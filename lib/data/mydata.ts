@@ -8,7 +8,7 @@
 //
 // Ε2 (απόφαση ιδιοκτήτη 24/11/2026): ΤΟ ΚΛΕΙΔΙ ΤΟΥ ΛΟΓΙΣΤΗ ΔΕΝ ΦΥΛΑΣΣΕΤΑΙ.
 // Το κρατά η κάρτα στη μνήμη της καρτέλας και το στέλνει στο σώμα κάθε
-// «Φέρε τώρα» προς τη συνάρτηση άκρου. Ποτέ σε κλήση της βάσης, ποτέ σε
+// «Φέρε παραστατικά» προς τη συνάρτηση άκρου. Ποτέ σε κλήση της βάσης, ποτέ σε
 // αποθήκευση του φυλλομετρητή (scripts/guard-mydata-key.mjs).
 // ═══════════════════════════════════════════════════════════════════════════
 import type { SupabaseClient, FunctionRegion } from '@supabase/supabase-js';
@@ -30,7 +30,7 @@ const FN = 'mydata-sync';
 export const MYDATA_FN_REGION = 'eu-central-1';
 
 /** Η σύνδεση του λογιστή: κατάσταση και αποδοχή της ρύθμισης. Κανένα διαπιστευτήριο. */
-export const CONNECTION_COLUMNS = 'status,last_sync_at,last_sync_new,last_error_code,lease_id,lease_at,last_manual_at,joint_version,joint_at,last_partial';
+export const CONNECTION_COLUMNS = 'status,last_sync_at,last_sync_new,last_error_code,lease_id,lease_at,lease_client,last_manual_at,joint_version,joint_at,last_partial';
 
 export async function connection(db: Db, accountantId: string): Promise<{ data: Connection | null; error: DbError | null }> {
   const { data, error } = await db.from('mydata_connections').select(CONNECTION_COLUMNS).eq('accountant_id', accountantId).maybeSingle();
@@ -64,12 +64,13 @@ async function invoke(db: Db, body: Record<string, unknown>): Promise<FnAnswer> 
 export interface Creds { aadeUserId: string; key: string }
 
 /**
- * «Φέρε τώρα». Η άντληση γίνεται μόνο όταν την ξεκινά ο λογιστής· το κλειδί
- * πηγαίνει στο σώμα της κλήσης και η συνάρτηση το ξεχνά με το τέλος της.
- * `partial`: έμειναν πελάτες ή σελίδες, η κάρτα ξαναπατά όσο είναι ανοιχτή.
+ * «Φέρε παραστατικά» για ΕΝΑΝ πελάτη (ιδιοκτήτης 24/11/2026). Η άντληση γίνεται
+ * μόνο όταν την ξεκινά ο λογιστής· το κλειδί πηγαίνει στο σώμα της κλήσης και
+ * η συνάρτηση το ξεχνά με το τέλος της. `partial`: έμειναν σελίδες του ίδιου
+ * πελάτη, η κάρτα ξαναπατά όσο είναι ανοιχτή.
  */
-export function sync(db: Db, creds: Creds): Promise<FnAnswer> {
-  return invoke(db, { action: 'sync', aadeUserId: creds.aadeUserId.trim(), key: creds.key.trim() });
+export function sync(db: Db, creds: Creds, clientId: string): Promise<FnAnswer> {
+  return invoke(db, { action: 'sync', clientId, aadeUserId: creds.aadeUserId.trim(), key: creds.key.trim() });
 }
 
 /** Ε-1: «Αποδέχομαι» τη ρύθμιση άρθρου 26 και τις δηλώσεις του γραφείου, με έκδοση και ώρα. */

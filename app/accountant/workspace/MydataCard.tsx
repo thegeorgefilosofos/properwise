@@ -3,17 +3,23 @@
 // «ΣΥΝΔΕΣΗ myDATA»: ΤΑ ΠΑΡΑΣΤΑΤΙΚΑ ΤΩΝ ΠΕΛΑΤΩΝ ΠΟΥ ΤΟ ΕΠΕΤΡΕΨΑΝ, ΧΩΡΙΣ ΛΗΨΕΙΣ
 // ─────────────────────────────────────────────────────────────────────────
 // ΕΝΑ ΣΗΜΕΙΟ ΕΣΤΙΑΣΗΣ ΑΝΑ ΟΨΗ. Πρώτα η ρύθμιση άρθρου 26 με τις δηλώσεις του
-// γραφείου (Ε-1). Μετά η γραμμή κατάστασης, τα user id και κλειδί και το
-// «Φέρε τώρα». Ο πίνακας των πελατών από κάτω, για όποιον θέλει τη λεπτομέρεια.
+// γραφείου (Ε-1). Μετά η γραμμή κατάστασης και τα user id και κλειδί. Από κάτω
+// οι πελάτες, ο καθένας με το δικό του «Φέρε παραστατικά».
+//
+// ΑΝΑ ΠΕΛΑΤΗ (ιδιοκτήτης 24/11/2026): «Όχι όλων των πελατών, ξεχωριστά του
+// κάθε πελάτη που χρησιμοποιεί το PROPERWISE, για να μην υπάρχει μπέρδεμα.»
+// Κανένα κουμπί για όλους. Κάθε γραμμή έχει «Φέρε παραστατικά» και «Τελευταία
+// άντληση: dd/mm/yyyy · N νέα»· τα παραστατικά πάνε μόνο στον λογαριασμό
+// αυτού του πελάτη (η βάση το φυλάει: lease_client, recipient_afm).
 //
 // ΟΙ ΟΨΕΙΣ (lib/mydata/status.ts, cardPhase): ρύθμιση · κλειδί που απορρίφθηκε
-// · άντληση σε εξέλιξη (με πρόοδο «Πελάτης 3 από 12 · 148 παραστατικά») ·
-// έτοιμη. Η επιτυχία, το μερικό αποτέλεσμα και η ΑΑΔΕ που δεν απαντά λέγονται
-// στη γραμμή κατάστασης και στη γραμμή κάθε πελάτη, με λύση.
+// · άντληση σε εξέλιξη («Άντληση για <πελάτη>…») · έτοιμη. Η ΑΑΔΕ που δεν
+// απαντά λέγεται στη γραμμή κατάστασης και στη γραμμή κάθε πελάτη, με λύση.
 //
 // Ε2 (απόφαση ιδιοκτήτη 24/11/2026): ΤΟ ΚΛΕΙΔΙ ΔΕΝ ΦΥΛΑΣΣΕΤΑΙ ΠΟΥΘΕΝΑ. Ζει
 // μόνο σε `useRef` αυτής της καρτέλας, ώσπου να κλείσει ή να πατηθεί «Ξέχνα το
-// κλειδί». Φεύγει στο σώμα κάθε «Φέρε τώρα». Ποτέ σε localStorage,
+// κλειδί». Ζητείται μία φορά ανά καρτέλα και φεύγει στο σώμα κάθε «Φέρε
+// παραστατικά», για όποιον πελάτη διαλέξει ο λογιστής. Ποτέ σε localStorage,
 // sessionStorage, βάση ή log (scripts/guard-mydata-key.mjs). Η άντληση γίνεται
 // μόνο όταν την ξεκινά ο λογιστής: κανένα αυτόματο τρέξιμο στο άνοιγμα. Οσο η
 // συνάρτηση απαντά `partial`, η κάρτα ξαναπατά με το ίδιο κλειδί.
@@ -33,8 +39,8 @@ import { notify, notifyError } from '@/components/Toast';
 import { downloadCsv } from '@/lib/core/download';
 import * as mydata from '@/lib/data/mydata';
 import {
-  cardPhase, syncedLine, progressLine, rowState, sortRows, filterRows, attention, manualWaitMinutes, keyShape, groupRows,
-  runReason, athensStamp, aadeDownLine, newCount, accessLogCsv, type ClientRow, type Connection, type SortKey,
+  cardPhase, rowState, sortRows, filterRows, attention, keyShape, groupRows, rowFetchLine, rowWaitMinutes,
+  runReason, aadeDownLine, accessLogCsv, type ClientRow, type Connection, type SortKey,
 } from '@/lib/mydata/status';
 import { MYDATA_JOINT_DECLARATIONS, MYDATA_JOINT_HREF, MYDATA_REQUEST_FORWARD_WORKDAYS } from '@/lib/legal/mydataJoint';
 import { IDENTITY } from '@/lib/legal/identity';
@@ -52,7 +58,7 @@ const KEY_HINT: Record<ReturnType<typeof keyShape>, string> = {
   empty: 'Το βρίσκεις στην εγγραφή σου στο myDATA REST API της ΑΑΔΕ.',
   short: 'Το κλειδί έχει 16 έως 200 χαρακτήρες.',
   chars: 'Μόνο λατινικά γράμματα και ψηφία, χωρίς κενά.',
-  ok: 'Η μορφή είναι σωστή. Ο έλεγχος στην ΑΑΔΕ γίνεται με το «Φέρε τώρα».',
+  ok: 'Η μορφή είναι σωστή. Ο έλεγχος στην ΑΑΔΕ γίνεται με το πρώτο «Φέρε παραστατικά».',
 };
 
 const TONE_COLOR: Record<string, string> = {
@@ -79,6 +85,8 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
   const [aadeUser, setAadeUser] = useState('');
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState<'accept' | 'sync' | 'log' | null>(null);
+  // Ο πελάτης που φέρνει τώρα αυτή η καρτέλα.
+  const [fetching, setFetching] = useState<string | null>(null);
   const [say, setSay] = useState('');
   const [find, setFind] = useState('');
   const [sort, setSort] = useState<SortKey>('status');
@@ -122,31 +130,32 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
 
   const forget = useCallback(() => { creds.current = null; setHeld(null); }, []);
 
-  // «ΦΕΡΕ ΤΩΡΑ». Πρώτα παίρνει το κλειδί από τη φόρμα (μία φορά ανά καρτέλα),
-  // μετά ξαναπατά όσο η άντληση απαντά `partial`, με το ίδιο κλειδί.
-  const fetchNow = async () => {
+  // «ΦΕΡΕ ΠΑΡΑΣΤΑΤΙΚΑ» ΓΙΑ ΕΝΑΝ ΠΕΛΑΤΗ. Πρώτα παίρνει το κλειδί από τη φόρμα
+  // (μία φορά ανά καρτέλα), μετά ξαναπατά για τον ίδιο πελάτη όσο η άντληση
+  // απαντά `partial`, με το ίδιο κλειδί.
+  const fetchFor = async (r: ClientRow) => {
     if (busy) return;
     if (!creds.current) {
-      if (keyShape(key) !== 'ok' || !aadeUser.trim()) return;
+      if (keyShape(key) !== 'ok' || !aadeUser.trim()) { setSay('Γράψε πρώτα user id και κλειδί.'); return; }
       creds.current = { aadeUserId: aadeUser.trim(), key: key.trim() };
       setHeld(aadeUser.trim());
       setKey('');
     }
-    setBusy('sync'); setSay('');
+    setBusy('sync'); setFetching(r.ownerId); setSay('');
     let msg = '';
     for (let round = 0; round < MAX_ROUNDS && creds.current; round++) {
-      const r = await mydata.sync(db, creds.current);
-      if (!r.ok) {
-        if (r.reason && DROP_KEY.has(r.reason)) forget();
-        msg = runReason(r.reason);
+      const a = await mydata.sync(db, creds.current, r.ownerId);
+      if (!a.ok) {
+        if (a.reason && DROP_KEY.has(a.reason)) forget();
+        msg = runReason(a.reason);
         break;
       }
-      if (!r.partial) { msg = ''; break; }
-      msg = 'Η άντληση έχει κι άλλο. Πάτα ξανά «Φέρε τώρα» για να συνεχίσει.';
+      if (!a.partial) { msg = ''; break; }
+      msg = `Η άντληση για ${r.name} έχει κι άλλο. Πάτα ξανά «Φέρε παραστατικά» για να συνεχίσει.`;
       setSay('Η άντληση συνεχίζει…');
       await load();
     }
-    setBusy(null);
+    setBusy(null); setFetching(null);
     setSay(msg);
     await load();
   };
@@ -186,7 +195,6 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
     await load();
   };
 
-  const wait = conn?.last_partial ? 0 : manualWaitMinutes(conn?.last_manual_at ?? null, now);
   const consented = rows.filter(r => r.consent).length;
   const shown = useMemo(() => sortRows(filterRows(rows, find), sort), [rows, find, sort]);
   const issues = attention(rows);
@@ -198,10 +206,10 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
   const status = phase === 'terms'
     ? (conn?.joint_version ? 'Η ρύθμιση για τη Σύνδεση myDATA άλλαξε. Η άντληση σταματά ώσπου να την αποδεχτείς ξανά.'
       : 'Πριν από την πρώτη άντληση, αποδέξου τη ρύθμιση από κοινού υπευθύνων με το PROPERWISE.')
-    : phase === 'syncing' && conn?.lease_at
-      ? progressLine(conn.lease_at, rows)
+    : phase === 'syncing' || busy === 'sync'
+      ? `Άντληση για ${rows.find(r => r.ownerId === (fetching ?? conn?.lease_client))?.name ?? 'τον πελάτη'}…`
     : phase === 'rejected' ? 'Η ΑΑΔΕ δεν δέχτηκε το κλειδί στην τελευταία άντληση. Δώσε user id και κλειδί ξανά.'
-    : aadeDownLine(rows) ?? `${syncedLine(conn?.last_sync_at ?? null, conn?.last_sync_new ?? 0)}${issues ? ` · ${issues === 1 ? '1 πελάτης θέλει' : `${issues}\u00a0πελάτες θέλουν`} προσοχή` : ''}`;
+    : aadeDownLine(rows) ?? `${consented === 1 ? '1 πελάτης' : `${consented.toLocaleString('el-GR')}\u00a0πελάτες`} με άδεια${issues ? ` · ${issues === 1 ? '1 θέλει' : `${issues}\u00a0θέλουν`} προσοχή` : ''}. Φέρνεις για τον καθένα χωριστά.`;
 
   // Το «Επιβεβαίωση ΑΦΜ» της γραμμής: ίδιο στον πίνακα και στις ομάδες του τηλεφώνου.
   const afmControl = (r: ClientRow) => (
@@ -228,6 +236,25 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
       )}
     </>
   );
+
+  // «Φέρε παραστατικά» της γραμμής: μόνο για πελάτη με άδεια και επιβεβαιωμένο ΑΦΜ.
+  const canKey = !!held || (keyShape(key) === 'ok' && !!aadeUser.trim());
+  // `nameId`: το όνομα του πελάτη στη γραμμή, ώστε κάθε κουμπί να λέει για ποιον είναι.
+  const fetchControl = (r: ClientRow, nameId: string) => {
+    if (!r.consent || !r.afmConfirmed || r.status === 'paused') return null;
+    const mine = fetching === r.ownerId || (phase === 'syncing' && conn?.lease_client === r.ownerId);
+    const left = rowWaitMinutes(r, now);
+    const label = mine ? 'Άντληση…' : left > 0 ? `Ξανά σε ${left}′` : 'Φέρε παραστατικά';
+    return (
+      <div style={{ marginTop: 6 }}>
+        <Btn variant="ghost" onClick={() => void fetchFor(r)} describedBy={nameId}
+          disabled={busy !== null || phase === 'syncing' || left > 0 || !canKey}
+          title={left > 0 ? 'Μία άντληση ανά 5\u00a0λεπτά για κάθε πελάτη' : !canKey ? 'Γράψε πρώτα user id και κλειδί' : undefined}>
+          {label}
+        </Btn>
+      </div>
+    );
+  };
 
   if (!loaded) return null;
 
@@ -276,7 +303,6 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
 
   const form = !held;
   const shape = keyShape(key);
-  const fetchLabel = phase === 'syncing' || busy === 'sync' ? 'Άντληση…' : 'Φέρε τώρα';
 
   return (
     <Card style={{ marginBottom: T.sp.lg }}>
@@ -292,34 +318,28 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
             <TextInput label="User id ΑΑΔΕ" value={aadeUser} onChange={v => { setAadeUser(v); setSay(''); }} />
             <div>
               <TextInput label="Subscription key" type="password" value={key} mono
-                onChange={v => { setKey(v); setSay(''); }}
-                onKeyDown={e => { if (e.key === 'Enter') void fetchNow(); }} />
+                onChange={v => { setKey(v); setSay(''); }} />
               <p id={hintId} aria-live="polite" style={{ ...TT.bodySm, margin: '6px 0 0', color: shape === 'ok' ? 'var(--text-secondary)' : 'var(--text-tertiary)' }}>
                 {KEY_HINT[shape]}
               </p>
             </div>
           </div>
           <p style={{ ...TT.bodySm, margin: `${T.sp.sm}px 0 0`, color: 'var(--text-tertiary)' }}>
-            Το κλειδί δεν αποθηκεύεται. Μένει μόνο σε αυτή την καρτέλα, ώσπου να την κλείσεις.
+            Το κλειδί δεν αποθηκεύεται. Το γράφεις μία φορά και μένει μόνο σε αυτή την καρτέλα, ώσπου να την κλείσεις. Μετά πατάς «Φέρε παραστατικά» στη γραμμή κάθε πελάτη.
           </p>
         </>
       )}
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: T.sp.sm, marginTop: form ? T.sp.md : 0 }}>
-        {held && (
+      {held && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: T.sp.sm }}>
           <p style={{ ...TT.bodySm, margin: 0, color: 'var(--text-tertiary)' }}>
             <span translate="no">{held}</span> · κλειδί <span aria-label="κρυμμένο">••••••••</span> μόνο σε αυτή την καρτέλα
           </p>
-        )}
-        <div className="act-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <Btn variant="primary" onClick={() => void fetchNow()} describedBy={form ? hintId : undefined}
-            disabled={busy !== null || phase === 'syncing' || wait > 0 || (form && (shape !== 'ok' || !aadeUser.trim()))}
-            title={wait > 0 ? 'Μία άντληση ανά 5\u00a0λεπτά' : undefined}>
-            {wait > 0 && fetchLabel === 'Φέρε τώρα' ? `Ξανά σε ${wait}′` : fetchLabel}
-          </Btn>
-          {held && <Btn variant="ghost" onClick={forget} disabled={busy === 'sync'}>Ξέχνα το κλειδί</Btn>}
+          <div className="act-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <Btn variant="ghost" onClick={forget} disabled={busy === 'sync'}>Ξέχνα το κλειδί</Btn>
+          </div>
         </div>
-      </div>
+      )}
 
       {say && <p aria-live="polite" style={{ ...TT.bodySm, margin: `${T.sp.sm}px 0 0`, color: 'var(--text-secondary)' }}>{say}</p>}
 
@@ -337,21 +357,14 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
             <div className="form-row form-row-2" style={{ gap: T.sp.sm, marginBottom: T.sp.sm }}>
               <TextInput ariaLabel="Αναζήτηση πελάτη" value={find} onChange={setFind} placeholder="Αναζήτηση πελάτη" />
               <CustomSelect ariaLabel="Ταξινόμηση" value={sort} onChange={v => setSort(v as SortKey)}
-                options={[{ value: 'status', label: 'Πρώτα όσοι θέλουν κάτι' }, { value: 'name', label: 'Αλφαβητικά' }, { value: 'last', label: 'Πιο πρόσφατος συγχρονισμός' }]} />
+                options={[{ value: 'status', label: 'Πρώτα όσοι θέλουν κάτι' }, { value: 'name', label: 'Αλφαβητικά' }, { value: 'last', label: 'Πιο πρόσφατη άντληση' }]} />
             </div>
           )}
           <style>{`
             .md-box { max-height: 520px; overflow-y: auto; }
             .md-table { width: 100%; }
-            .md-table td.md-num, .md-table th.md-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-            .md-table .md-when, .md-table .md-nw { white-space: nowrap; font-variant-numeric: tabular-nums; }
-            .md-table .md-when-inline { display: none; }
-            .md-table .md-new-inline { display: none; }
-            @media (max-width: 560px) { .md-table .md-when-col { display: none; } .md-table .md-when-inline { display: block; } }
-            @media (max-width: 400px) { .md-table .md-new-col { display: none; } .md-table .md-new-inline { display: inline; } }
             .md-groups { display: none; }
             .md-group + .md-group { margin-top: ${T.sp.md}px; padding-top: ${T.sp.md}px; border-top: 1px solid var(--border-subtle); }
-            .md-group .md-nw { white-space: nowrap; }
             .md-group ul { list-style: none; margin: ${T.sp.sm}px 0 0; padding: 0; display: grid; gap: 10px; }
             @media (max-width: 560px) { .md-wide { display: none; } .md-groups { display: block; } }
           `}</style>
@@ -366,13 +379,12 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
                 <ul>
                   {g.rows.map(r => (
                     <li key={r.ownerId}>
-                      <span style={{ ...TT.body, display: 'block', fontWeight: 600, color: 'var(--text-primary)' }}>{r.name}</span>
-                      {r.lastSyncAt && (
-                        <span style={{ ...TT.bodySm, display: 'block', color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>
-                          <span className="md-nw">{athensStamp(r.lastSyncAt)}</span>{r.consent ? <> · <span className="md-nw">{newCount(r.lastNew)}</span></> : null}
-                        </span>
+                      <span id={`mdg-${r.ownerId}`} style={{ ...TT.body, display: 'block', fontWeight: 600, color: 'var(--text-primary)' }}>{r.name}</span>
+                      {r.consent && (
+                        <span style={{ ...TT.bodySm, display: 'block', color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>{rowFetchLine(r)}</span>
                       )}
                       {afmControl(r)}
+                      {fetchControl(r, `mdg-${r.ownerId}`)}
                     </li>
                   ))}
                 </ul>
@@ -386,8 +398,7 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
                 <tr>
                   <th scope="col">Πελάτης</th>
                   <th scope="col">Κατάσταση</th>
-                  <th scope="col" className="md-when-col">Τελευταίος</th>
-                  <th scope="col" className="md-num md-new-col">Νέα</th>
+                  <th scope="col">Άντληση</th>
                 </tr>
               </thead>
               <tbody>
@@ -396,12 +407,9 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
                   return (
                     <tr key={r.ownerId}>
                       <th scope="row" style={{ fontWeight: 600 }}>
-                        {r.name}
-                        {r.lastSyncAt && (
-                          <span className="md-when-inline" style={{ ...TT.bodySm, fontWeight: 400, color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>
-                            <span className="md-nw">{athensStamp(r.lastSyncAt).slice(0, 10)}</span> <span className="md-nw">{athensStamp(r.lastSyncAt).slice(11)}</span>
-                            <span className="md-new-inline"> · <span className="md-nw">{newCount(r.lastNew)}</span></span>
-                          </span>
+                        <span id={`mdt-${r.ownerId}`}>{r.name}</span>
+                        {r.consent && (
+                          <span style={{ ...TT.bodySm, display: 'block', fontWeight: 400, color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>{rowFetchLine(r)}</span>
                         )}
                       </th>
                       <td>
@@ -409,13 +417,12 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
                         {st.fix && !(allDown && st.tone === 'wait') && <span style={{ ...TT.bodySm, display: 'block', color: 'var(--text-tertiary)' }}>{st.fix}</span>}
                         {afmControl(r)}
                       </td>
-                      <td className="md-when-col md-when">{r.lastSyncAt ? athensStamp(r.lastSyncAt) : ''}</td>
-                      <td className="md-num md-new-col">{r.consent && r.lastSyncAt ? r.lastNew.toLocaleString('el-GR') : ''}</td>
+                      <td>{fetchControl(r, `mdt-${r.ownerId}`)}</td>
                     </tr>
                   );
                 })}
                 {shown.length === 0 && (
-                  <tr><td colSpan={4} style={{ color: 'var(--text-tertiary)' }}>Κανένας πελάτης με αυτό το όνομα.</td></tr>
+                  <tr><td colSpan={3} style={{ color: 'var(--text-tertiary)' }}>Κανένας πελάτης με αυτό το όνομα.</td></tr>
                 )}
               </tbody>
             </table>

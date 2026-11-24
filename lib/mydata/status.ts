@@ -30,14 +30,8 @@ export function newCount(n: number): string {
   return n === 1 ? '1 νέο' : `${n.toLocaleString('el-GR')} νέα`;
 }
 
-/** Η μία γραμμή κατάστασης: «Συγχρονίστηκε 23/11/2026 03:10 · 12 νέα». */
-export function syncedLine(lastSyncAt: string | null, added: number): string {
-  if (!lastSyncAt) return 'Δεν έχει συγχρονιστεί ακόμη.';
-  return `Συγχρονίστηκε ${athensStamp(lastSyncAt)} · ${newCount(added)}`;
-}
-
 /**
- * Η ίδια γραμμή από την πλευρά του πελάτη: «Τελευταία άντληση από τον
+ * Η γραμμή του πελάτη στον Λογαριασμό: «Τελευταία άντληση από τον
  * λογιστή: 23/11/2026». Ε2: η άντληση γίνεται μόνο όταν την ξεκινά ο λογιστής,
  * οπότε η γραμμή λέει ποιος και πότε, όχι «συγχρόνισε».
  */
@@ -69,6 +63,10 @@ export interface ClientRow {
   quarantined?: number;
   /** Ο πελάτης άλλαξε το ΑΦΜ του προφίλ μετά τη σύνδεση (μόνο η ώρα, ποτέ η τιμή). */
   afmChangedAt?: string | null;
+  /** Πότε ζήτησε ο λογιστής άντληση γι’ αυτόν τον πελάτη (όριο 5 λεπτών ανά πελάτη). */
+  lastManualAt?: string | null;
+  /** Η τελευταία άντληση άφησε σελίδες: το επόμενο πάτημα συνεχίζει αμέσως. */
+  more?: boolean;
 }
 
 export type Tone = 'ok' | 'wait' | 'warn' | 'off';
@@ -97,22 +95,22 @@ export function rowState(r: ClientRow): RowState {
     return { label: 'Σε παύση', fix: 'Ο σύνδεσμος με τον πελάτη χρειάζεται ανανέωση ή αποδοχή των όρων του γραφείου.', tone: 'warn', rank: 0 };
   }
   if (r.error === 'quarantine' || (r.quarantined ?? 0) > 0) {
-    return { label: 'Θέλει έλεγχο', fix: 'Κάποια παραστατικά δεν διαβάστηκαν. Τα ελέγχουμε και ξαναζητούνται με το επόμενο «Φέρε τώρα».', tone: 'warn', rank: 0 };
+    return { label: 'Θέλει έλεγχο', fix: 'Κάποια παραστατικά δεν διαβάστηκαν. Τα ελέγχουμε και ξαναζητούνται με το επόμενο «Φέρε παραστατικά».', tone: 'warn', rank: 0 };
   }
   // Για ΑΦΜ χωρίς επιχείρηση η ΑΑΔΕ μπορεί να αρνείται· δεν ξαναδοκιμάζεται μόνο του.
   if (r.status === 'forbidden') return { label: 'Άρνηση ΑΑΔΕ', fix: 'Η ΑΑΔΕ δεν δίνει παραστατικά για αυτό το ΑΦΜ μέσω λογιστή. Έλεγξε την εξουσιοδότηση στο myAADE.', tone: 'warn', rank: 0 };
   if (r.status === 'error') {
     if (r.error && DOWN.has(r.error)) {
-      return { label: 'Η ΑΑΔΕ δεν απαντά', fix: 'Πάτα «Φέρε τώρα» σε λίγο.', tone: 'wait', rank: 1 };
+      return { label: 'Η ΑΑΔΕ δεν απαντά', fix: 'Πάτα «Φέρε παραστατικά» σε λίγο.', tone: 'wait', rank: 1 };
     }
     if (r.error === 'no_afm') return { label: 'Λείπει ΑΦΜ', fix: 'Ο πελάτης συμπληρώνει το ΑΦΜ του στον Λογαριασμό.', tone: 'warn', rank: 0 };
     if (r.error === 'parse' || r.error === 'aade_error') {
-      return { label: 'Μη αναγνώσιμη απάντηση', fix: 'Το ελέγχουμε. Ξαναδοκίμασε με «Φέρε τώρα».', tone: 'wait', rank: 1 };
+      return { label: 'Μη αναγνώσιμη απάντηση', fix: 'Το ελέγχουμε. Ξαναδοκίμασε με «Φέρε παραστατικά».', tone: 'wait', rank: 1 };
     }
-    return { label: 'Δεν ολοκληρώθηκε', fix: 'Πάτα «Φέρε τώρα».', tone: 'warn', rank: 0 };
+    return { label: 'Δεν ολοκληρώθηκε', fix: 'Πάτα «Φέρε παραστατικά».', tone: 'warn', rank: 0 };
   }
   if (r.status === 'ok') return { label: 'Εντάξει', fix: '', tone: 'ok', rank: 2 };
-  return { label: 'Σε αναμονή', fix: 'Τα πρώτα παραστατικά έρχονται με το «Φέρε τώρα».', tone: 'wait', rank: 1 };
+  return { label: 'Σε αναμονή', fix: 'Τα πρώτα παραστατικά έρχονται με το «Φέρε παραστατικά».', tone: 'wait', rank: 1 };
 }
 
 export type SortKey = 'status' | 'name' | 'last';
@@ -172,6 +170,8 @@ export interface Connection {
   joint_at: string | null;
   /** Το τελευταίο τρέξιμο σταμάτησε στο όριο χρόνου. */
   last_partial: boolean;
+  /** Ο ΕΝΑΣ πελάτης της άντλησης που τρέχει (ανά πελάτη, 24/11/2026). */
+  lease_client?: string | null;
 }
 
 export type CardPhase = 'terms' | 'rejected' | 'syncing' | 'ready';
@@ -188,15 +188,6 @@ export function cardPhase(c: Connection | null, now: Date = new Date()): CardPha
   return 'ready';
 }
 
-/** «Πελάτης 3 από 12 · 148 παραστατικά»: όσοι τελείωσαν ΜΕΤΑ την αρχή του τρεξίματος. */
-export function progressLine(leaseAt: string, rows: ClientRow[]): string {
-  const consented = rows.filter(r => r.consent);
-  const done = consented.filter(r => r.lastSyncAt && r.lastSyncAt >= leaseAt);
-  const docs = done.reduce((s, r) => s + (r.lastNew || 0), 0);
-  const at = Math.min(done.length + 1, Math.max(consented.length, 1));
-  return `Πελάτης ${at} από ${consented.length} · ${docs.toLocaleString('el-GR')} ${docs === 1 ? 'παραστατικό' : 'παραστατικά'}`;
-}
-
 /** Πόσοι πελάτες θέλουν κάτι από τον λογιστή μετά το τελευταίο τρέξιμο. */
 export function attention(rows: ClientRow[]): number {
   return rows.filter(r => r.consent && rowState(r).tone === 'warn').length;
@@ -211,7 +202,7 @@ export function aadeDownLine(rows: ClientRow[]): string | null {
   if (!on.length) return null;
   const down = on.filter(r => rowState(r).label === 'Η ΑΑΔΕ δεν απαντά');
   if (down.length !== on.length) return null;
-  return 'Η ΑΑΔΕ δεν απαντά. Πάτα «Φέρε τώρα» σε λίγο.';
+  return 'Η ΑΑΔΕ δεν απαντά. Πάτα «Φέρε παραστατικά» σε λίγο.';
 }
 
 /** Λεπτά ως το επόμενο «Συγχρονισμός τώρα» (όριο 5 λεπτών), ή 0. */
@@ -219,6 +210,20 @@ export function manualWaitMinutes(lastManualAt: string | null, now: Date = new D
   if (!lastManualAt) return 0;
   const left = Date.parse(lastManualAt) + 5 * 60_000 - now.getTime();
   return left > 0 ? Math.ceil(left / 60_000) : 0;
+}
+
+/**
+ * ΑΝΑ ΠΕΛΑΤΗ (ιδιοκτήτης 24/11/2026): η γραμμή του πελάτη στην οθόνη του
+ * λογιστή, «Τελευταία άντληση: 23/11/2026 · 3 νέα».
+ */
+export function rowFetchLine(r: ClientRow): string {
+  if (!r.lastSyncAt) return 'Καμία άντληση ακόμη';
+  return `Τελευταία άντληση: ${athensStamp(r.lastSyncAt).slice(0, 10)} · ${r.lastNew === 1 ? '1 νέο' : `${(r.lastNew || 0).toLocaleString('el-GR')} νέα`}`;
+}
+
+/** Λεπτά ως το επόμενο «Φέρε παραστατικά» γι’ αυτόν τον πελάτη· 0 όταν έμειναν σελίδες. */
+export function rowWaitMinutes(r: ClientRow, now: Date = new Date()): number {
+  return r.more ? 0 : manualWaitMinutes(r.lastManualAt ?? null, now);
 }
 
 /** Η απάντηση της συνάρτησης σε λέξεις, για το aria-live. */
@@ -232,6 +237,9 @@ export function runReason(reason: string | undefined): string {
     case 'bad_key_shape': return 'Το κλειδί έχει 16 έως 200 λατινικά γράμματα και ψηφία.';
     case 'bad_user': return 'Γράψε το user id χωρίς κενά.';
     case 'no_clients': return 'Πρόσθεσε πρώτα έναν πελάτη.';
+    case 'no_client': return 'Διάλεξε τον πελάτη και πάτα «Φέρε παραστατικά» στη γραμμή του.';
+    case 'no_consent': return 'Ο πελάτης δεν έχει ενεργή άδεια με επιβεβαιωμένο ΑΦΜ.';
+    case 'not_one_client': return 'Η άντληση γίνεται για έναν πελάτη τη φορά. Δοκίμασε ξανά.';
     case 'joint_terms': return 'Αποδέξου πρώτα τη ρύθμιση για τη Σύνδεση myDATA.';
     case 'no_actor': return 'Η άντληση ξεκινά μόνο από τον δικό σου λογαριασμό.';
     case 'mfa_required': return 'Ολοκλήρωσε πρώτα το δεύτερο βήμα σύνδεσης.';

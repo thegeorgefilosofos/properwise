@@ -7,7 +7,13 @@
 // ../_shared/mydataEngine.ts (σειρά βημάτων), δοκιμασμένα χωρίς δίκτυο.
 //
 // Μία ενέργεια (body.action):
-//   sync   λογιστής (JWT)  «Φέρε τώρα»: user id και κλειδί στο σώμα της κλήσης
+//   sync   λογιστής (JWT)  «Φέρε παραστατικά» για ΕΝΑΝ πελάτη (`clientId`):
+//                           user id και κλειδί στο σώμα της κλήσης
+//
+// ΑΝΑ ΠΕΛΑΤΗ (ιδιοκτήτης 24/11/2026): «Όχι όλων των πελατών, ξεχωριστά του
+// κάθε πελάτη». Καμία κλήση «για όλους». Ο πελάτης ελέγχεται εδώ (δικός του,
+// με άδεια και επιβεβαιωμένο ΑΦΜ) και ξανά στη βάση, που κρατά τον έναν
+// πελάτη στη μίσθωση και δεν γράφει παραστατικό με άλλο ΑΦΜ λήπτη.
 //
 // Ε2 (απόφαση ιδιοκτήτη 24/11/2026). Η άντληση γίνεται ΜΟΝΟ όταν την ξεκινά ο
 // λογιστής. Κανένα cron, καμία νυχτερινή, καμία αυτόματη επανάληψη. Το κλειδί
@@ -31,7 +37,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0'
 import { reportEdgeError } from '../_shared/report.ts'
 import { mydataBase, PARSER_VERSION } from '../_shared/mydata.ts'
-import { runAccountant, KEY_RE, USER_RE, type Store, type EngineDeps } from '../_shared/mydataEngine.ts'
+import { runClient, clientCanFetch, KEY_RE, USER_RE, CLIENT_RE, type Store, type EngineDeps } from '../_shared/mydataEngine.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SERVICE_KEY  = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -54,8 +60,8 @@ const json = (body: unknown, status = 200) =>
 
 /** Η βάση για τον κινητήρα. Καθε κλήση ελέγχει το `error` και πετά κωδικό, ποτέ δεδομένα. */
 const store: Store = {
-  async begin(accountantId, actor) {
-    const { data, error } = await admin.rpc('mydata_sync_begin', { p_accountant: accountantId, p_kind: 'manual', p_actor: actor })
+  async begin(accountantId, clientId, actor) {
+    const { data, error } = await admin.rpc('mydata_sync_begin', { p_accountant: accountantId, p_kind: 'manual', p_actor: actor, p_client: clientId })
     if (error) throw new Error('db_begin')
     return data as Awaited<ReturnType<Store['begin']>>
   },
@@ -163,7 +169,11 @@ Deno.serve(async (req) => {
       const keyShapeOk = KEY_RE.test(subscriptionKey)
       if (!keyShapeOk) return json({ ok: false, reason: 'bad_key_shape' }, 400)
       if (linked === 0) return json({ ok: false, reason: 'no_clients' }, 403)
-      const r = await runAccountant(deps(BASE, started), me, { aadeUserId, key: subscriptionKey }, me)
+      // ΕΝΑΣ ΠΕΛΑΤΗΣ: δικός του, με ενεργή άδεια και επιβεβαιωμένο ΑΦΜ.
+      const clientId = String(body.clientId ?? '').trim()
+      if (!CLIENT_RE.test(clientId)) return json({ ok: false, reason: 'no_client' }, 400)
+      if (!clientCanFetch(clientsNow, clientId)) return json({ ok: false, reason: 'no_consent' }, 403)
+      const r = await runClient(deps(BASE, started), me, clientId, { aadeUserId, key: subscriptionKey }, me)
       return json(r)
     }
 

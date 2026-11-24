@@ -70,6 +70,21 @@ create function pg_temp.joint(p uuid) returns void language sql as $$
   on conflict (accountant_id) do update set joint_version = excluded.joint_version, joint_at = excluded.joint_at;
 $$;
 
+-- ΑΝΑ ΠΕΛΑΤΗ: ο κινητήρας στέλνει με κάθε παραστατικό το ΑΦΜ λήπτη όπως ήρθε
+-- από την ΑΑΔΕ (`recipient_afm`). Οι παλιές δοκιμές γράφουν σελίδες του
+-- πελάτη της άδειας: αυτό το βοηθητικό βάζει το ΑΦΜ της άδειας, όπως ο
+-- κινητήρας. Ο έλεγχος για άλλο ή χωρίς ΑΦΜ λήπτη καλεί κατευθείαν τη
+-- `public.mydata_ingest` (§14).
+create function pg_temp.ing(p_lease uuid, p_consent uuid, p_docs jsonb, p_cancels jsonb, p_quarantine jsonb,
+  p_fetched integer, p_max_mark bigint, p_resume jsonb, p_done boolean, p_rejected integer default 0) returns json
+language sql as $$
+  select public.mydata_ingest(p_lease, p_consent,
+    coalesce((select jsonb_agg(case when e ? 'recipient_afm' then e
+                                    else e || jsonb_build_object('recipient_afm', (select c.afm from public.mydata_consents c where c.id = p_consent)) end)
+                from jsonb_array_elements(coalesce(p_docs, '[]'::jsonb)) e), '[]'::jsonb),
+    p_cancels, p_quarantine, p_fetched, p_max_mark, p_resume, p_done, p_rejected);
+$$;
+
 -- Οι λογιστές διεκδικούν τους πελάτες τους από τη δική τους πόρτα.
 select set_config('probe.uid', 'ad000000-0000-4000-8000-0000000000c1', true);
 set local role authenticated;
@@ -316,7 +331,7 @@ end $probe$;
 
 -- ── 2β. Ε-1: Η ΡΥΘΜΙΣΗ ΑΡΘΡΟΥ 26 ΓΙΝΕΤΑΙ ΔΕΚΤΗ ΜΕ ΕΚΔΟΣΗ ΚΑΙ ΩΡΑ, ΠΡΙΝ ΑΠΟ ΤΗΝ ΑΝΤΛΗΣΗ
 do $probe$ declare r json; begin
-  r := public.mydata_sync_begin('ad000000-0000-4000-8000-0000000000c1', 'manual', 'ad000000-0000-4000-8000-0000000000c1');
+  r := public.mydata_sync_begin('ad000000-0000-4000-8000-0000000000c1', 'manual', 'ad000000-0000-4000-8000-0000000000c1', 'ad000000-0000-4000-8000-0000000000a1');
   if (r->>'ok')::boolean or r->>'reason' <> 'joint_terms' then raise exception 'Ε-1: άντληση χωρίς αποδοχή της ρύθμισης: %', r; end if;
 end $probe$;
 select set_config('probe.uid', 'ad000000-0000-4000-8000-0000000000c1', true);
@@ -357,7 +372,7 @@ do $probe$ declare c record; begin
   end if;
   -- Ε-2: νέα έκδοση της ρύθμισης: η άντληση σταματά ώσπου να γίνει ξανά δεκτή.
   update public.mydata_connections set joint_version = '2026-01-01' where accountant_id = c.accountant_id;
-  if (public.mydata_sync_begin(c.accountant_id, 'manual', c.accountant_id))->>'reason' is distinct from 'joint_terms' then
+  if (public.mydata_sync_begin(c.accountant_id, 'manual', c.accountant_id, 'ad000000-0000-4000-8000-0000000000a1'))->>'reason' is distinct from 'joint_terms' then
     raise exception 'Ε-2: άντληση με ρύθμιση παλιάς έκδοσης';
   end if;
   update public.mydata_connections set joint_version = private.mydata_joint_version() where accountant_id = c.accountant_id;
@@ -380,37 +395,57 @@ begin
   if (r2->>'ok')::boolean or r2->>'reason' <> 'no_actor' then raise exception 'Ε2: «manual» χωρίς πρόσωπο: %', r2; end if;
   r2 := public.mydata_sync_begin(l1, 'manual', 'ad000000-0000-4000-8000-0000000000c2');
   if (r2->>'ok')::boolean or r2->>'reason' <> 'no_actor' then raise exception 'Ε2: τρέξιμο για λογαριασμό άλλου λογιστή: %', r2; end if;
-  r := public.mydata_sync_begin(l1, 'manual', l1);
+  -- ΑΝΑ ΠΕΛΑΤΗ: καμία άντληση «για όλους». Χωρίς πελάτη δεν ανοίγει μίσθωση.
+  r2 := public.mydata_sync_begin(l1, 'manual', l1);
+  if (r2->>'ok')::boolean or r2->>'reason' <> 'no_client' then raise exception 'ΑΝΑ ΠΕΛΑΤΗ: άντληση χωρίς πελάτη: %', r2; end if;
+  -- Πελάτης του Λ1 χωρίς άδεια (Π3) και πελάτης άλλου λογιστή (Π2): «no_consent».
+  r2 := public.mydata_sync_begin(l1, 'manual', l1, 'ad000000-0000-4000-8000-0000000000a3');
+  if (r2->>'ok')::boolean or r2->>'reason' <> 'no_consent' then raise exception 'ΑΝΑ ΠΕΛΑΤΗ: άντληση για πελάτη χωρίς άδεια: %', r2; end if;
+  r2 := public.mydata_sync_begin(l1, 'manual', l1, 'ad000000-0000-4000-8000-0000000000a2');
+  if (r2->>'ok')::boolean or r2->>'reason' <> 'no_consent' then raise exception 'ΑΝΑ ΠΕΛΑΤΗ: άντληση για πελάτη άλλου λογιστή: %', r2; end if;
+  if (select lease_id from public.mydata_connections where accountant_id = l1) is not null then
+    raise exception 'ΑΝΑ ΠΕΛΑΤΗ: άρνηση που άφησε μίσθωση';
+  end if;
+  r := public.mydata_sync_begin(l1, 'manual', l1, 'ad000000-0000-4000-8000-0000000000a1');
   if not (r->>'ok')::boolean then raise exception 'ΜΙΣΘΩΣΗ: η πρώτη απέτυχε: %', r; end if;
   -- M4: η μίσθωση ξέρει ποιος πάτησε «τώρα» και τι είδους τρέξιμο είναι.
   if (select lease_actor from public.mydata_connections where accountant_id = l1) is distinct from l1
      or (select lease_kind from public.mydata_connections where accountant_id = l1) <> 'manual' then
     raise exception 'M4: η μίσθωση δεν κράτησε πρόσωπο και είδος';
   end if;
+  if (select lease_client from public.mydata_connections where accountant_id = l1) is distinct from 'ad000000-0000-4000-8000-0000000000a1'::uuid then
+    raise exception 'ΑΝΑ ΠΕΛΑΤΗ: η μίσθωση δεν κράτησε τον πελάτη';
+  end if;
   -- Ε2: κάθε χρήση του κλειδιού γράφεται, χωρίς το κλειδί (πρώην «key_read»).
-  if not exists (select 1 from public.mydata_access_log where accountant_id = l1 and action = 'key_used' and actor_id = l1 and detail = 'manual') then
+  if not exists (select 1 from public.mydata_access_log where accountant_id = l1 and action = 'key_used' and actor_id = l1 and detail = 'manual'
+                  and client_id = 'ad000000-0000-4000-8000-0000000000a1') then
     raise exception 'Ε2: η χρήση του κλειδιού δεν γράφτηκε στο αρχείο πρόσβασης';
   end if;
-  r2 := public.mydata_sync_begin(l1, 'manual', l1);
+  r2 := public.mydata_sync_begin(l1, 'manual', l1, 'ad000000-0000-4000-8000-0000000000a1');
   if (r2->>'ok')::boolean or r2->>'reason' <> 'busy' then raise exception 'ΜΙΣΘΩΣΗ: δεύτερο τρέξιμο ενώ τρέχει το πρώτο: %', r2; end if;
   perform public.mydata_sync_end(l1, (r->>'lease')::uuid, null, 0);
-  r2 := public.mydata_sync_begin(l1, 'manual', l1);
+  r2 := public.mydata_sync_begin(l1, 'manual', l1, 'ad000000-0000-4000-8000-0000000000a1');
   if (r2->>'ok')::boolean or r2->>'reason' <> 'too_soon' or r2->>'retryAt' is null then
-    raise exception 'ΟΡΙΟ: «Φέρε τώρα» δύο φορές μέσα σε 5 λεπτά: %', r2;
+    raise exception 'ΟΡΙΟ: «Φέρε παραστατικά» δύο φορές μέσα σε 5 λεπτά: %', r2;
   end if;
-  -- Ε2: τρέξιμο που σταμάτησε στο όριο χρόνου (`partial`) συνεχίζει αμέσως με
-  -- το επόμενο πάτημα, χωρίς το όριο των 5 λεπτών και χωρίς cron.
-  update public.mydata_connections set last_manual_at = now() - interval '6 minutes' where accountant_id = l1;
-  r := public.mydata_sync_begin(l1, 'manual', l1);
-  perform public.mydata_sync_end(l1, (r->>'lease')::uuid, null, 0, true);
-  r := public.mydata_sync_begin(l1, 'manual', l1);
-  if not (r->>'ok')::boolean then raise exception 'Ε2: η συνέχεια μετά από «partial» περιμένει 5 λεπτά: %', r; end if;
+  -- Το όριο είναι ΑΝΑ ΠΕΛΑΤΗ: μετράει η ώρα της άδειας του Π1.
+  if (select last_manual_at from public.mydata_consents where client_id = 'ad000000-0000-4000-8000-0000000000a1' and revoked_at is null) is null then
+    raise exception 'ΑΝΑ ΠΕΛΑΤΗ: η ώρα του «Φέρε παραστατικά» δεν γράφτηκε στον πελάτη';
+  end if;
+  -- Ε2: άντληση που άφησε σελίδες (σημείο συνέχισης) συνεχίζει αμέσως με το
+  -- επόμενο πάτημα, χωρίς το όριο των 5 λεπτών και χωρίς cron.
+  update public.mydata_consents set resume = '{"partitionKey":"p","rowKey":"r","fromMark":"0","maxMark":"1"}'
+   where client_id = 'ad000000-0000-4000-8000-0000000000a1' and revoked_at is null;
+  r := public.mydata_sync_begin(l1, 'manual', l1, 'ad000000-0000-4000-8000-0000000000a1');
+  if not (r->>'ok')::boolean then raise exception 'Ε2: η συνέχεια περιμένει 5 λεπτά: %', r; end if;
+  update public.mydata_consents set resume = null where client_id = 'ad000000-0000-4000-8000-0000000000a1' and revoked_at is null;
   -- Μίσθωση που ξεχάστηκε (κομμένη συνάρτηση) λήγει στα 10 λεπτά.
-  update public.mydata_connections set lease_at = now() - interval '11 minutes', last_manual_at = now() - interval '11 minutes' where accountant_id = l1;
-  r := public.mydata_sync_begin(l1, 'manual', l1);
+  update public.mydata_connections set lease_at = now() - interval '11 minutes' where accountant_id = l1;
+  update public.mydata_consents set last_manual_at = now() - interval '11 minutes' where accountant_id = l1;
+  r := public.mydata_sync_begin(l1, 'manual', l1, 'ad000000-0000-4000-8000-0000000000a1');
   if not (r->>'ok')::boolean then raise exception 'ΜΙΣΘΩΣΗ: η ληγμένη δεν απελευθερώθηκε: %', r; end if;
   perform set_config('mydata.lease', r->>'lease', true);
-  raise notice 'probe: μόνο ο λογιστής ξεκινά, ένα τρέξιμο ανά λογιστή, «τώρα» ανά 5 λεπτά, συνέχεια αμέσως';
+  raise notice 'probe: μόνο ο λογιστής ξεκινά, για έναν πελάτη με άδεια, ένα τρέξιμο τη φορά, ανά πελάτη μία φορά στα 5 λεπτά, συνέχεια αμέσως';
 end $probe$;
 
 -- ── 4. ΠΟΙΟΥΣ ΠΕΛΑΤΕΣ ΖΗΤΑ Ο ΛΟΓΙΣΤΗΣ ─────────────────────────────────────────
@@ -460,7 +495,7 @@ begin
     jsonb_build_object('mark','400001000000130','counterpart_afm','099000037','counterpart_name',null,'doc_type','2.1','series','Δ','aa','1','issue_date','2026-11-03','title','Τιμολόγιο Παροχής Υπηρεσιών Δ 1','net_cents',806,'vat_cents',194,'gross_cents',1000,'is_credit',false,'cancelled',false,'cancellation_mark',null));
 
   -- Πρώτη σελίδα από δύο: γράφει, κρατά τη συνέχεια, ΔΕΝ προχωρά τον ΜΑΡΚ.
-  r := public.mydata_ingest(lease, k, docs, '[]'::jsonb, '[]'::jsonb, 7, 400001000000130, '{"partitionKey":"p","rowKey":"r","fromMark":"0","maxMark":"400001000000130"}'::jsonb, false);
+  r := pg_temp.ing(lease, k, docs, '[]'::jsonb, '[]'::jsonb, 7, 400001000000130, '{"partitionKey":"p","rowKey":"r","fromMark":"0","maxMark":"400001000000130"}'::jsonb, false);
   if not (r->>'ok')::boolean then raise exception 'ΡΟΗ: η εγγραφή απέτυχε: %', r; end if;
   -- M4: κάθε σελίδα στο αρχείο, με όσα ανακτήθηκαν και το είδος του τρεξίματος.
   if not exists (select 1 from public.mydata_access_log l where l.client_id = p1 and l.action = 'sync_fetch' and l.n = 7 and l.detail = 'manual') then
@@ -486,7 +521,7 @@ begin
   end if;
 
   -- Ξανά η ίδια σελίδα (επανάληψη μετά από κόψιμο): κανένα νέο, κανένα διπλό.
-  r := public.mydata_ingest(lease, k, docs, '[]'::jsonb, '[]'::jsonb, 7, 400001000000130, null, true);
+  r := pg_temp.ing(lease, k, docs, '[]'::jsonb, '[]'::jsonb, 7, 400001000000130, null, true);
   if (r->>'added')::int <> 0 then raise exception 'ΔΙΠΛΟΤΥΠΟ: ο ίδιος ΜΑΡΚ γράφτηκε δεύτερη φορά'; end if;
   select count(*) into n from public.mydata_docs where client_id = p1;
   if n <> 6 then raise exception 'ΔΙΠΛΟΤΥΠΟ: % γραμμές αντί για 6', n; end if;
@@ -494,17 +529,17 @@ begin
   if (select resume from public.mydata_consents where id = k) is not null then raise exception 'ΣΥΝΕΧΕΙΑ: έμεινε μετά το τέλος'; end if;
 
   -- Λάθος μίσθωση: τίποτα.
-  r := public.mydata_ingest(gen_random_uuid(), k, docs, '[]'::jsonb, '[]'::jsonb, 7, 1, null, true);
+  r := pg_temp.ing(gen_random_uuid(), k, docs, '[]'::jsonb, '[]'::jsonb, 7, 1, null, true);
   if (r->>'ok')::boolean then raise exception 'ΜΙΣΘΩΣΗ: εγγραφή χωρίς μίσθωση'; end if;
 
   -- H1: τα άκυρα σε καραντίνα με ΜΑΡΚ και αιτία· ο ΜΑΡΚ της άδειας δεν περνά από πάνω τους.
-  r := public.mydata_ingest(lease, k, '[]'::jsonb, '[]'::jsonb,
+  r := pg_temp.ing(lease, k, '[]'::jsonb, '[]'::jsonb,
     '[{"mark":"400001000000150","reason":"invoice_type"},{"mark":null,"reason":"mark"}]'::jsonb, 2, null, null, true);
   if not (r->>'ok')::boolean then raise exception 'H1: η σελίδα με άκυρα απέτυχε: %', r; end if;
   if (select count(*) from public.mydata_quarantine where consent_id = k) <> 2 then raise exception 'H1: τα άκυρα δεν μπήκαν σε καραντίνα'; end if;
   if (select last_mark from public.mydata_consents where id = k) <> 400001000000130 then raise exception 'H1: ο ΜΑΡΚ προχώρησε πάνω από άκυρο'; end if;
   -- Ξανά τα ίδια: καμία δεύτερη γραμμή.
-  perform public.mydata_ingest(lease, k, '[]'::jsonb, '[]'::jsonb,
+  perform pg_temp.ing(lease, k, '[]'::jsonb, '[]'::jsonb,
     '[{"mark":"400001000000150","reason":"invoice_type"},{"mark":null,"reason":"mark"}]'::jsonb, 2, null, null, true);
   if (select count(*) from public.mydata_quarantine where consent_id = k) <> 2 then raise exception 'H1: διπλή γραμμή καραντίνας'; end if;
   if not exists (select 1 from public.mydata_access_log where client_id = p1 and action = 'invalid_quarantined') then raise exception 'H1: η καραντίνα δεν καταγράφηκε'; end if;
@@ -538,10 +573,10 @@ begin
   -- που ο χρήστης καταχώρησε για το ΙΔΙΟ ακίνητο. Το 139 είναι αυτό.
   insert into public.expenses (user_id, property_id, amount, description, category, date, dedup_hash)
     values (p1, prop, 80.00, 'ΔΕΗ Οκτωβρίου', 'Ρεύμα', '2026-10-04', 'mydata:400001000000139');
-  perform public.mydata_ingest(lease, k, jsonb_build_array(doc_auto || jsonb_build_object('mark', '400001000000139', 'tier', 'review', 'gross_cents', 8000, 'net_cents', 6452, 'vat_cents', 1548, 'issue_date', '2026-10-04')),
+  perform pg_temp.ing(lease, k, jsonb_build_array(doc_auto || jsonb_build_object('mark', '400001000000139', 'tier', 'review', 'gross_cents', 8000, 'net_cents', 6452, 'vat_cents', 1548, 'issue_date', '2026-10-04')),
     '[]'::jsonb, '[]'::jsonb, 1, null, null, true);
   if (select status from public.mydata_docs where mark = 400001000000139) <> 'filed' then raise exception 'ΣΚΗΝΙΚΟ: το ιστορικό του 139 δεν καταχωρήθηκε'; end if;
-  r := public.mydata_ingest(lease, k, jsonb_build_array(doc_auto, doc_review, doc_bad), '[]'::jsonb, '[]'::jsonb, 6, null, null, true, 3);
+  r := pg_temp.ing(lease, k, jsonb_build_array(doc_auto, doc_review, doc_bad), '[]'::jsonb, '[]'::jsonb, 6, null, null, true, 3);
   if not (r->>'ok')::boolean then raise exception 'Α2: η σελίδα απέτυχε: %', r; end if;
   if (r->>'auto')::int <> 1 or (r->>'added')::int <> 3 then raise exception 'Α2: % αυτόματα και % νέα αντί για 1 και 3', r->>'auto', r->>'added'; end if;
 
@@ -569,13 +604,13 @@ begin
   if not exists (select 1 from public.mydata_access_log where client_id = p1 and action = 'auto_filed' and n = 1) then raise exception 'Α2: η αυτόματη καταχώρηση δεν γράφτηκε στο αρχείο'; end if;
 
   -- Επανάληψη της ίδιας σελίδας: καμία δεύτερη δαπάνη.
-  r := public.mydata_ingest(lease, k, jsonb_build_array(doc_auto, doc_review), '[]'::jsonb, '[]'::jsonb, 2, null, null, true);
+  r := pg_temp.ing(lease, k, jsonb_build_array(doc_auto, doc_review), '[]'::jsonb, '[]'::jsonb, 2, null, null, true);
   if (r->>'added')::int <> 0 or (select count(*) from public.expenses where dedup_hash = 'mydata:400001000000140') <> 1 then
     raise exception 'Α2: η επανάληψη γέννησε δεύτερη δαπάνη';
   end if;
   -- Ο χρήστης απέρριψε το 141· ξανάρχεται ως auto: δεν γίνεται δαπάνη.
   update public.mydata_docs set status = 'dismissed' where mark = 400001000000141;
-  perform public.mydata_ingest(lease, k, jsonb_build_array(doc_review || '{"tier":"auto","category_label":"Νερό","expense_group":"fixed"}'::jsonb), '[]'::jsonb, '[]'::jsonb, 1, null, null, true);
+  perform pg_temp.ing(lease, k, jsonb_build_array(doc_review || '{"tier":"auto","category_label":"Νερό","expense_group":"fixed"}'::jsonb), '[]'::jsonb, '[]'::jsonb, 1, null, null, true);
   if exists (select 1 from public.expenses where dedup_hash = 'mydata:400001000000141') then raise exception 'Α2: απορριμμένο έγινε δαπάνη στην επανάληψη'; end if;
 
   -- Ιστορικό: 139 (80,00€) και 140 (88,50€) μετρούν για τη ΔΕΗ, με κατηγορία· λάθος μίσθωση, τίποτα.
@@ -589,7 +624,7 @@ begin
   -- Δεύτερο ακίνητο: το auto πάει για έλεγχο με pick_property.
   insert into public.user_properties(id, user_id, name) values ('ad000000-0000-4000-8000-00000000f0a2', p1, 'Δεύτερο του Π1');
   doc_two := doc_auto || '{"mark":"400001000000143","aa":"143"}'::jsonb;
-  perform public.mydata_ingest(lease, k, jsonb_build_array(doc_two), '[]'::jsonb, '[]'::jsonb, 1, null, null, true);
+  perform pg_temp.ing(lease, k, jsonb_build_array(doc_two), '[]'::jsonb, '[]'::jsonb, 1, null, null, true);
   if (select status || '/' || tier from public.mydata_docs where mark = 400001000000143) <> 'pending/review'
      or not ((select review_reasons from public.mydata_docs where mark = 400001000000143) @> array['pick_property']) then
     raise exception 'Α2: με δύο ακίνητα το αυτόματο δεν πήγε για έλεγχο';
@@ -639,8 +674,8 @@ declare
   r json; r2 json;
 begin
   -- Ενα παραστατικό και για τον Π2, από τον Λ2.
-  r := public.mydata_sync_begin('ad000000-0000-4000-8000-0000000000c2', 'manual', 'ad000000-0000-4000-8000-0000000000c2');
-  r2 := public.mydata_ingest((r->>'lease')::uuid, (select id from public.mydata_consents where afm = '099000025'),
+  r := public.mydata_sync_begin('ad000000-0000-4000-8000-0000000000c2', 'manual', 'ad000000-0000-4000-8000-0000000000c2', 'ad000000-0000-4000-8000-0000000000a2');
+  r2 := pg_temp.ing((r->>'lease')::uuid, (select id from public.mydata_consents where afm = '099000025'),
     jsonb_build_array(jsonb_build_object('mark','500000000000001','counterpart_afm','099000037','counterpart_name',null,'doc_type','2.1','series','Ε','aa','1','issue_date','2026-11-10','title','Τ','net_cents',100,'vat_cents',24,'gross_cents',124,'is_credit',false,'cancelled',false,'cancellation_mark',null)),
     '[]'::jsonb, '[]'::jsonb, 1, 500000000000001, null, true);
   if (r2->>'added')::int <> 1 then raise exception 'ΣΚΗΝΙΚΟ: το παραστατικό του Π2 δεν γράφτηκε'; end if;
@@ -772,7 +807,7 @@ declare
   filed uuid := (select expense_id from public.mydata_docs where mark = 400001000000101);
   r json;
 begin
-  r := public.mydata_ingest(lease, k,
+  r := pg_temp.ing(lease, k,
     jsonb_build_array(jsonb_build_object('mark','400001000000140','counterpart_afm','099000049','counterpart_name',null,'doc_type','2.1','series','Ζ','aa','1','issue_date','2026-11-22','title','Τ','net_cents',100,'vat_cents',24,'gross_cents',124,'is_credit',false,'cancelled',false,'cancellation_mark',null)),
     jsonb_build_array(
       jsonb_build_object('invoice_mark','400001000000101','cancellation_mark','400001000000191'),
@@ -844,7 +879,7 @@ begin
   select * into c from public.mydata_consents where id = k;
   if c.status <> 'forbidden' or c.next_retry_at is not null then raise exception '403: έπρεπε «forbidden» χωρίς αυτόματη επανάληψη'; end if;
   select count(*) into n from public.mydata_sync_targets(l1, lease, 'manual');
-  if n <> 1 then raise exception '403: το «Φέρε τώρα» του λογιστή έπρεπε να ξαναδοκιμάσει'; end if;
+  if n <> 1 then raise exception '403: το «Φέρε παραστατικά» του λογιστή έπρεπε να ξαναδοκιμάσει'; end if;
 
   perform public.mydata_client_done(lease, k, 'Ocp-Apim-Subscription-Key abcd invalid', 0, false);
   if (select last_error_code from public.mydata_consents where id = k) <> 'unknown' then raise exception 'ΔΙΑΡΡΟΗ: ελεύθερο κείμενο γράφτηκε ως σφάλμα'; end if;
@@ -881,8 +916,8 @@ begin
   perform public.mydata_sync_end(l1, lease, 'auth', 0);
   if (select last_error_code from public.mydata_connections where accountant_id = l1) is distinct from 'auth' then raise exception '401: ο κωδικός δεν γράφτηκε'; end if;
   if not exists (select 1 from public.mydata_access_log where accountant_id = l1 and action = 'key_rejected') then raise exception '401: δεν γράφτηκε στο αρχείο'; end if;
-  update public.mydata_connections set last_manual_at = now() - interval '6 minutes' where accountant_id = l1;
-  r := public.mydata_sync_begin(l1, 'manual', l1);
+  update public.mydata_consents set last_manual_at = now() - interval '6 minutes' where accountant_id = l1;
+  r := public.mydata_sync_begin(l1, 'manual', l1, 'ad000000-0000-4000-8000-0000000000a1');
   if not (r->>'ok')::boolean then raise exception '401: νέο κλειδί δεν μπορεί να δοκιμαστεί: %', r; end if;
   perform set_config('mydata.lease', r->>'lease', true);
   raise notice 'probe: 403 απομονώνει τον πελάτη, 5xx γράφει κωδικό, 401 ζητά νέο κλειδί χωρίς να φυλάει τίποτα';
@@ -1026,7 +1061,7 @@ do $probe$ declare n int; r json; k uuid; begin
   if (select revoke_reason from public.mydata_consents where id = k) <> 'unlinked' then raise exception 'H3: λάθος αιτία ανάκλησης'; end if;
   if exists (select 1 from public.mydata_docs where consent_id = k) then raise exception 'H3: έμειναν παραστατικά μετά την αποσύνδεση'; end if;
   -- M4: σελίδα που ήρθε αφού κόπηκε η άδεια: απορρίπτεται ΚΑΙ γράφεται.
-  r := public.mydata_ingest(current_setting('mydata.lease')::uuid, k, '[]'::jsonb, '[]'::jsonb, '[]'::jsonb, 4, null, null, true);
+  r := pg_temp.ing(current_setting('mydata.lease')::uuid, k, '[]'::jsonb, '[]'::jsonb, '[]'::jsonb, 4, null, null, true);
   if (r->>'ok')::boolean then raise exception 'H3: εγγραφή σε άδεια που ανακλήθηκε'; end if;
   if not exists (select 1 from public.mydata_access_log l where l.action = 'page_rejected' and l.n = 4 and l.client_id = 'ad000000-0000-4000-8000-0000000000a1') then
     raise exception 'M4: η σελίδα που απορρίφθηκε δεν γράφτηκε στο αρχείο πρόσβασης';
@@ -1239,7 +1274,7 @@ declare
   r json; lease uuid; n int; c record;
 begin
   perform pg_temp.joint(l4);
-  r := public.mydata_sync_begin(l4, 'manual', l4);
+  r := public.mydata_sync_begin(l4, 'manual', l4, 'ad000000-0000-4000-8000-0000000000a7');
   lease := (r->>'lease')::uuid;
   -- N7: η χρήση του κλειδιού γράφεται στο αρχείο, χωρίς το κλειδί.
   if not exists (select 1 from public.mydata_access_log l where l.accountant_id = l4 and l.action = 'key_used' and l.actor_id = l4 and l.detail = 'manual') then
@@ -1248,7 +1283,8 @@ begin
 
   -- N3: καραντίνα που δεν λύθηκε: όχι κάθε νύχτα.
   select count(*) into n from public.mydata_sync_targets(l4, lease, 'nightly', 'r1');
-  if n <> 2 then raise exception 'ΣΚΗΝΙΚΟ: % στόχοι αντί για 2', n; end if;
+  -- ΑΝΑ ΠΕΛΑΤΗ: μόνο ο Π7, ο πελάτης της μίσθωσης· ο Π6 όχι.
+  if n <> 1 then raise exception 'ΑΝΑ ΠΕΛΑΤΗ: % στόχοι αντί για 1', n; end if;
   perform public.mydata_client_done(lease, k7, 'quarantine', 0, false);
   if (select count(*) from public.mydata_sync_targets(l4, lease, 'nightly', 'r1') t where t.consent_id = k7) <> 0 then
     raise exception 'N3: πελάτης σε καραντίνα ξαναζητείται την επόμενη νύχτα';
@@ -1424,17 +1460,17 @@ declare
   auto jsonb := '{"tier":"auto","category":"electricity","category_label":"Ρεύμα","expense_group":"fixed"}';
   r json; e uuid;
 begin
-  r := public.mydata_sync_begin(l8, 'manual', l8);
+  r := public.mydata_sync_begin(l8, 'manual', l8, 'ad000000-0000-4000-8000-0000000000a8');
   lease := (r->>'lease')::uuid;
   perform set_config('mydata.lease8', lease::text, true);
   -- Ιστορικό του ίδιου παρόχου με δαπάνη ΧΩΡΙΣ ακίνητο: δεν μετρά για το ακίνητο.
   insert into public.expenses (user_id, property_id, amount, description, category, date, dedup_hash)
     values (p8, null, 80.00, 'Ρεύμα σπιτιού', 'Ρεύμα', '2026-09-01', 'mydata:700000000000001') returning id into e;
-  r := public.mydata_ingest(lease, k, jsonb_build_array(
+  r := pg_temp.ing(lease, k, jsonb_build_array(
          pg_temp.md('700000000000001', '801000048', 8000, '2026-09-01', '{"category":"electricity"}')),
        '[]', '[]', 1, null, null, false);
   if (select status from public.mydata_docs where mark = 700000000000001) <> 'filed' then raise exception 'ΣΚΗΝΙΚΟ: το ιστορικό δεν καταχωρήθηκε'; end if;
-  r := public.mydata_ingest(lease, k, jsonb_build_array(pg_temp.md('700000000000002', '801000048', 8100, '2026-10-01', auto)),
+  r := pg_temp.ing(lease, k, jsonb_build_array(pg_temp.md('700000000000002', '801000048', 8100, '2026-10-01', auto)),
        '[]', '[]', 1, null, null, false);
   if (select status || '/' || tier from public.mydata_docs where mark = 700000000000002) <> 'pending/review'
      or not ((select review_reasons from public.mydata_docs where mark = 700000000000002) @> array['new_provider']) then
@@ -1442,7 +1478,7 @@ begin
   end if;
   -- Ιστορικό του ίδιου παρόχου ΣΤΟ ακίνητο: το επόμενο μπαίνει αυτόματα.
   update public.expenses set property_id = prop where id = e;
-  r := public.mydata_ingest(lease, k, jsonb_build_array(pg_temp.md('700000000000003', '801000048', 8200, '2026-11-01', auto)),
+  r := pg_temp.ing(lease, k, jsonb_build_array(pg_temp.md('700000000000003', '801000048', 8200, '2026-11-01', auto)),
        '[]', '[]', 1, null, null, false);
   if (select status || '/' || filed_by from public.mydata_docs where mark = 700000000000003) <> 'filed/auto' then
     raise exception 'Σ1: με ιστορικό στο ίδιο ακίνητο το αυτόματο δεν έγινε';
@@ -1468,7 +1504,7 @@ begin
   -- 11 ημέρες και 1,50€ διαφορά: όχι.
   insert into public.expenses (user_id, property_id, amount, description, category, date, supplier_afm)
     values (p8, prop, 21.50, 'Αλλο', 'Επισκευές', '2026-11-21', '801000050') returning id into tooFar;
-  r := public.mydata_ingest(lease, k, jsonb_build_array(
+  r := pg_temp.ing(lease, k, jsonb_build_array(
          pg_temp.md('700000000000010', '801000062', 5040, '2026-11-10', '{"category":"water","category_label":"Νερό"}'),
          pg_temp.md('700000000000012', '801000050', 7700, '2026-11-02', '{"aa":"0012"}'),
          pg_temp.md('700000000000013', '801000050', 2000, '2026-11-10', '{"aa":"77"}')),
@@ -1526,7 +1562,7 @@ declare
   r json;
 begin
   -- Η ακύρωση του 003 και η επανέκδοσή του (νέος ΜΑΡΚ, ίδιο ποσό) στην ίδια σελίδα.
-  r := public.mydata_ingest(lease, k,
+  r := pg_temp.ing(lease, k,
          jsonb_build_array(pg_temp.md('700000000000020', '801000048', 8200, '2026-11-03',
            '{"tier":"auto","category":"electricity","category_label":"Ρεύμα","expense_group":"fixed"}')),
          jsonb_build_array(jsonb_build_object('invoice_mark', '700000000000003', 'cancellation_mark', '700000000000090')),
@@ -1543,7 +1579,7 @@ begin
     raise exception 'Σ3: έμεινε ειδοποίηση ενώ η επανέκδοση κάλυψε τη δαπάνη';
   end if;
   -- Ακύρωση δεμένου με χειροκίνητη δαπάνη, χωρίς επανέκδοση: «Θέλει έλεγχο».
-  r := public.mydata_ingest(lease, k, '[]',
+  r := pg_temp.ing(lease, k, '[]',
          jsonb_build_array(jsonb_build_object('invoice_mark', '700000000000012', 'cancellation_mark', '700000000000091')),
          '[]', 1, null, null, false);
   if (select needs_attention from public.mydata_docs where mark = 700000000000012) is distinct from 'cancelled_linked' then
@@ -1568,7 +1604,7 @@ declare
   lease uuid := current_setting('mydata.lease8')::uuid;
   r json;
 begin
-  r := public.mydata_ingest(lease, k, jsonb_build_array(
+  r := pg_temp.ing(lease, k, jsonb_build_array(
          pg_temp.md('700000000000030', '801000074', 1500, '2026-11-12',
            '{"is_credit":true,"doc_type":"5.1","correlated_mark":"700000000000010","category":null}')),
        '[]', '[]', 1, null, null, false);
@@ -1585,7 +1621,7 @@ declare
   k uuid := (select id from public.mydata_consents where client_id = 'ad000000-0000-4000-8000-0000000000a8' and revoked_at is null);
   lease uuid := current_setting('mydata.lease8')::uuid;
 begin
-  perform public.mydata_ingest(lease, k, jsonb_build_array(
+  perform pg_temp.ing(lease, k, jsonb_build_array(
     pg_temp.md('700000000000040', '801000086', 3500, '2026-11-15', '{"counterpart_name":"Ιατρείο Παραδείγματος"}'),
     pg_temp.md('700000000000041', '801000098', 1200, '2026-11-16', '{"counterpart_name":"Φαρμακείο Παραδείγματος"}'),
     pg_temp.md('700000000000042', '801000098', 1300, '2026-11-17', '{"counterpart_name":"Φαρμακείο Παραδείγματος"}')),
@@ -1614,7 +1650,7 @@ declare
   k uuid := (select id from public.mydata_consents where client_id = 'ad000000-0000-4000-8000-0000000000a8' and revoked_at is null);
   r json;
 begin
-  r := public.mydata_ingest(current_setting('mydata.lease8')::uuid, k, jsonb_build_array(
+  r := pg_temp.ing(current_setting('mydata.lease8')::uuid, k, jsonb_build_array(
     pg_temp.md('700000000000040', '801000086', 3500, '2026-11-15', '{"counterpart_name":"Ιατρείο Παραδείγματος"}')),
     '[]', '[]', 1, null, null, false);
   if (r->>'added')::int <> 0 or (select counterpart_name from public.mydata_docs where mark = 700000000000040) is not null then
@@ -1644,7 +1680,7 @@ declare
   k uuid := (select id from public.mydata_consents where client_id = 'ad000000-0000-4000-8000-0000000000a8' and revoked_at is null);
   old_c uuid;
 begin
-  perform public.mydata_ingest(current_setting('mydata.lease8')::uuid, k, jsonb_build_array(
+  perform pg_temp.ing(current_setting('mydata.lease8')::uuid, k, jsonb_build_array(
     pg_temp.md('700000000000050', '801000110', 1000, '2026-08-01'),
     pg_temp.md('700000000000051', '801000110', 1100, '2026-08-02')),
     '[]', '[]', 2, null, null, false);
@@ -1724,9 +1760,15 @@ declare
   r json; lease uuid;
 begin
   if private.mydata_min_plan() <> 'owner' then raise exception 'ΠΑΚΕΤΟ: η βάση δεν ζητά «owner»'; end if;
-  update public.mydata_connections set last_manual_at = null, lease_id = null where accountant_id = l9;
-  r := public.mydata_sync_begin(l9, 'manual', l9);
+  update public.mydata_connections set lease_id = null where accountant_id = l9;
+  update public.mydata_consents set last_manual_at = null where accountant_id = l9;
+  r := public.mydata_sync_begin(l9, 'manual', l9, 'ad000000-0000-4000-8000-0000000000a8');
+  if (r->>'ok')::boolean or r->>'reason' <> 'no_consent' then raise exception 'ΠΑΚΕΤΟ: άντληση για πελάτη χωρίς «Ιδιοκτήτης+»: %', r; end if;
+  -- Και αν το πακέτο πέσει στη μέση της άντλησης: καμία σελίδα.
+  update public.billing_profiles set plan = 'owner' where user_id = 'ad000000-0000-4000-8000-0000000000a8';
+  r := public.mydata_sync_begin(l9, 'manual', l9, 'ad000000-0000-4000-8000-0000000000a8');
   lease := (r->>'lease')::uuid;
+  update public.billing_profiles set plan = 'solo' where user_id = 'ad000000-0000-4000-8000-0000000000a8';
   if exists (select 1 from public.mydata_sync_targets(l9, lease, 'manual') t where t.consent_id = k) then
     raise exception 'ΠΑΚΕΤΟ: η άντληση ζητά πελάτη χωρίς «Ιδιοκτήτης+»';
   end if;
@@ -1743,8 +1785,9 @@ end $probe$;
 reset role;
 update public.billing_profiles set plan = 'owner' where user_id = 'ad000000-0000-4000-8000-0000000000a8';
 do $probe$ declare l9 uuid := 'ad000000-0000-4000-8000-0000000000c9'; r json; lease uuid; begin
-  update public.mydata_connections set last_manual_at = null, lease_id = null where accountant_id = l9;
-  r := public.mydata_sync_begin(l9, 'manual', l9);
+  update public.mydata_connections set lease_id = null where accountant_id = l9;
+  update public.mydata_consents set last_manual_at = null where accountant_id = l9;
+  r := public.mydata_sync_begin(l9, 'manual', l9, 'ad000000-0000-4000-8000-0000000000a8');
   lease := (r->>'lease')::uuid;
   if not exists (select 1 from public.mydata_sync_targets(l9, lease, 'manual') t
                   where t.consent_id = (select id from public.mydata_consents where client_id = 'ad000000-0000-4000-8000-0000000000a8' and revoked_at is null)) then
@@ -1752,6 +1795,125 @@ do $probe$ declare l9 uuid := 'ad000000-0000-4000-8000-0000000000c9'; r json; le
   end if;
   perform public.mydata_sync_end(l9, lease, null, 0);
   raise notice 'probe: ΠΑΚΕΤΟ: η Σύνδεση myDATA θέλει «Ιδιοκτήτης+» για άδεια και για κάθε σελίδα';
+end $probe$;
+
+-- ── 14. ΑΝΑ ΠΕΛΑΤΗ (ιδιοκτήτης 24/11/2026) ─────────────────────────────────
+-- «Όχι όλων των πελατών, ξεχωριστά του κάθε πελάτη.» Ο Λ10 έχει δύο πελάτες
+-- με άδεια, Q1 και Q2. Η άντληση για τον Q1 δεν βλέπει, δεν γράφει και δεν
+-- σημειώνει τίποτα για τον Q2· παραστατικό με άλλο ΑΦΜ λήπτη δεν γράφεται πουθενά.
+do $probe$ begin
+  insert into auth.users(id, email) values
+    ('ad000000-0000-4000-8000-0000000000ca', 'l10@mydata.test'),
+    ('ad000000-0000-4000-8000-0000000000aa', 'q1@mydata.test'),
+    ('ad000000-0000-4000-8000-0000000000ab', 'q2@mydata.test');
+  insert into public.billing_profiles(user_id, afm, owner_name, plan) values
+    ('ad000000-0000-4000-8000-0000000000aa', '801000073', 'Πελάτης Q1', 'owner'),
+    ('ad000000-0000-4000-8000-0000000000ab', '801000085', 'Πελάτης Q2', 'owner')
+  on conflict (user_id) do update set afm = excluded.afm, owner_name = excluded.owner_name, plan = excluded.plan;
+  insert into public.accountant_links(user_id, token, active) values
+    ('ad000000-0000-4000-8000-0000000000aa', 'mydata-probe-q1', true),
+    ('ad000000-0000-4000-8000-0000000000ab', 'mydata-probe-q2', true);
+  perform pg_temp.joint('ad000000-0000-4000-8000-0000000000ca');
+end $probe$;
+select set_config('probe.uid', 'ad000000-0000-4000-8000-0000000000ca', true);
+set local role authenticated;
+do $probe$ declare r json; begin
+  r := public.accountant_claim('mydata-probe-q1'); if not (r->>'ok')::boolean then raise exception 'ΣΚΗΝΙΚΟ: Λ10→Q1 %', r; end if;
+  r := public.accountant_claim('mydata-probe-q2'); if not (r->>'ok')::boolean then raise exception 'ΣΚΗΝΙΚΟ: Λ10→Q2 %', r; end if;
+  r := public.mydata_confirm_afm('ad000000-0000-4000-8000-0000000000aa', '801000073'); if not (r->>'ok')::boolean then raise exception 'ΣΚΗΝΙΚΟ: ΑΦΜ Q1 %', r; end if;
+  r := public.mydata_confirm_afm('ad000000-0000-4000-8000-0000000000ab', '801000085'); if not (r->>'ok')::boolean then raise exception 'ΣΚΗΝΙΚΟ: ΑΦΜ Q2 %', r; end if;
+end $probe$;
+reset role;
+select set_config('probe.uid', 'ad000000-0000-4000-8000-0000000000aa', true);
+set local role authenticated;
+do $probe$ declare r json; begin
+  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000ca', extract(year from (now() at time zone 'Europe/Athens'))::int,
+         '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true, true);
+  if not (r->>'ok')::boolean then raise exception 'ΣΚΗΝΙΚΟ: άδεια Q1: %', r; end if;
+end $probe$;
+reset role;
+select set_config('probe.uid', 'ad000000-0000-4000-8000-0000000000ab', true);
+set local role authenticated;
+do $probe$ declare r json; begin
+  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000ca', extract(year from (now() at time zone 'Europe/Athens'))::int,
+         '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true, true);
+  if not (r->>'ok')::boolean then raise exception 'ΣΚΗΝΙΚΟ: άδεια Q2: %', r; end if;
+end $probe$;
+reset role;
+do $probe$
+declare
+  l10 uuid := 'ad000000-0000-4000-8000-0000000000ca';
+  q1  uuid := 'ad000000-0000-4000-8000-0000000000aa';
+  q2  uuid := 'ad000000-0000-4000-8000-0000000000ab';
+  k1  uuid := (select id from public.mydata_consents where client_id = 'ad000000-0000-4000-8000-0000000000aa' and revoked_at is null);
+  k2  uuid := (select id from public.mydata_consents where client_id = 'ad000000-0000-4000-8000-0000000000ab' and revoked_at is null);
+  r json; lease uuid; n int; c2 record; c2after record;
+  mine jsonb; foreign_doc jsonb; bare jsonb;
+begin
+  if k1 is null or k2 is null then raise exception 'ΣΚΗΝΙΚΟ: οι δύο άδειες του Λ10 λείπουν'; end if;
+  r := public.mydata_sync_begin(l10, 'manual', l10, q1);
+  if not (r->>'ok')::boolean then raise exception 'ΑΝΑ ΠΕΛΑΤΗ: η άντληση για τον Q1 απέτυχε: %', r; end if;
+  lease := (r->>'lease')::uuid;
+
+  -- Οι στόχοι: μόνο η άδεια του Q1, με το επιβεβαιωμένο ΑΦΜ του.
+  select count(*) into n from public.mydata_sync_targets(l10, lease, 'manual');
+  if n <> 1 then raise exception 'ΑΝΑ ΠΕΛΑΤΗ: % στόχοι αντί για 1', n; end if;
+  if (select t.afm from public.mydata_sync_targets(l10, lease, 'manual') t) <> '801000073' then
+    raise exception 'ΑΝΑ ΠΕΛΑΤΗ: ο στόχος δεν έχει το επιβεβαιωμένο ΑΦΜ του Q1';
+  end if;
+
+  -- Ο Q2, με τη μίσθωση του Q1: τίποτα.
+  select * into c2 from public.mydata_consents where id = k2;
+  if public.mydata_consent_live(k2, lease) then raise exception 'ΑΝΑ ΠΕΛΑΤΗ: η μίσθωση του Q1 περνά για τον Q2'; end if;
+  if public.mydata_provider_stats(lease, k2) <> '{}'::jsonb then raise exception 'ΑΝΑ ΠΕΛΑΤΗ: ιστορικό του Q2 με τη μίσθωση του Q1'; end if;
+  r := public.mydata_ingest(lease, k2, jsonb_build_array(pg_temp.md('800000000000001', '099000037', 1000, '2026-11-10', '{"recipient_afm":"801000085"}')),
+         '[]', '[]', 1, 800000000000001, null, true);
+  if (r->>'ok')::boolean then raise exception 'ΑΝΑ ΠΕΛΑΤΗ: σελίδα για τον Q2 με τη μίσθωση του Q1'; end if;
+  perform public.mydata_client_done(lease, k2, null, 9, false);
+  select * into c2after from public.mydata_consents where id = k2;
+  if c2after.last_new is distinct from c2.last_new or c2after.status is distinct from c2.status or c2after.last_sync_at is distinct from c2.last_sync_at
+     or c2after.last_mark is distinct from c2.last_mark then
+    raise exception 'ΑΝΑ ΠΕΛΑΤΗ: η κατάσταση του Q2 γράφτηκε από την άντληση του Q1';
+  end if;
+  if exists (select 1 from public.mydata_docs where client_id = q2) then raise exception 'ΑΝΑ ΠΕΛΑΤΗ: παραστατικό στον Q2'; end if;
+
+  -- ΜΟΝΟ Ο ΛΗΠΤΗΣ: δικό του γράφεται· με άλλο ΑΦΜ λήπτη ή χωρίς, πουθενά.
+  mine        := pg_temp.md('800000000000010', '099000037', 1200, '2026-11-10', '{"recipient_afm":"801000073"}');
+  foreign_doc := pg_temp.md('800000000000011', '099000037', 1300, '2026-11-10', '{"recipient_afm":"801000097"}');
+  bare        := pg_temp.md('800000000000012', '099000037', 1400, '2026-11-10');
+  r := public.mydata_ingest(lease, k1, jsonb_build_array(mine, foreign_doc, bare), '[]', '[]', 3, 800000000000012, null, true);
+  if not (r->>'ok')::boolean or (r->>'added')::int <> 1 then raise exception 'ΛΗΠΤΗΣ: αντί για 1 γράφτηκαν %', r; end if;
+  if not exists (select 1 from public.mydata_docs where consent_id = k1 and mark = 800000000000010) then
+    raise exception 'ΛΗΠΤΗΣ: το παραστατικό του Q1 δεν γράφτηκε';
+  end if;
+  if exists (select 1 from public.mydata_docs where mark in (800000000000011, 800000000000012))
+     or exists (select 1 from public.mydata_quarantine where mark in (800000000000011, 800000000000012))
+     or exists (select 1 from public.expenses where dedup_hash in ('mydata:800000000000011', 'mydata:800000000000012')) then
+    raise exception 'ΛΗΠΤΗΣ: παραστατικό με άλλο ή χωρίς ΑΦΜ λήπτη γράφτηκε κάπου';
+  end if;
+  if exists (select 1 from public.mydata_access_log where afm = '801000097' or detail like '%801000097%') then
+    raise exception 'ΛΗΠΤΗΣ: το ξένο ΑΦΜ λήπτη γράφτηκε στο αρχείο πρόσβασης';
+  end if;
+  perform public.mydata_client_done(lease, k1, null, 1, false);
+  if (select last_new from public.mydata_consents where id = k1) <> 1 then raise exception 'ΑΝΑ ΠΕΛΑΤΗ: η κατάσταση του Q1 δεν γράφτηκε'; end if;
+  perform public.mydata_sync_end(l10, lease, null, 1);
+  if (select lease_client from public.mydata_connections where accountant_id = l10) is not null then
+    raise exception 'ΑΝΑ ΠΕΛΑΤΗ: ο πελάτης έμεινε στη σύνδεση μετά το τέλος';
+  end if;
+
+  -- Το όριο των 5 λεπτών είναι ανά πελάτη: ο Q1 περιμένει, ο Q2 όχι.
+  r := public.mydata_sync_begin(l10, 'manual', l10, q1);
+  if (r->>'ok')::boolean or r->>'reason' <> 'too_soon' then raise exception 'ΑΝΑ ΠΕΛΑΤΗ: δεύτερη άντληση του Q1 μέσα σε 5 λεπτά: %', r; end if;
+  r := public.mydata_sync_begin(l10, 'manual', l10, q2);
+  if not (r->>'ok')::boolean then raise exception 'ΑΝΑ ΠΕΛΑΤΗ: ο Q2 περιμένει επειδή φέραμε τον Q1: %', r; end if;
+  if exists (select 1 from public.mydata_sync_targets(l10, (r->>'lease')::uuid, 'manual') t where t.consent_id = k1) then
+    raise exception 'ΑΝΑ ΠΕΛΑΤΗ: η άντληση του Q2 ζητά και τον Q1';
+  end if;
+  perform public.mydata_sync_end(l10, (r->>'lease')::uuid, null, 0);
+  if (select count(*) from public.mydata_access_log where accountant_id = l10 and action = 'key_used' and client_id in (q1, q2)) <> 2 then
+    raise exception 'ΑΝΑ ΠΕΛΑΤΗ: η χρήση του κλειδιού δεν γράφτηκε ανά πελάτη';
+  end if;
+  raise notice 'probe: ΑΝΑ ΠΕΛΑΤΗ: μία άντληση, ένας πελάτης· άλλο ΑΦΜ λήπτη δεν γράφεται πουθενά· όριο 5 λεπτών ανά πελάτη';
 end $probe$;
 
 rollback;

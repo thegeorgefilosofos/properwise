@@ -54,6 +54,12 @@
 --  11. Η ΑΝΑΙΡΕΣΗ ΑΥΤΟΜΑΤΗΣ ΚΑΤΑΧΩΡΗΣΗΣ μετρά τις 90 ημέρες από την αναίρεση (§10).
 --  12. Νέα έκδοση του κειμένου συναίνεσης (2026-11-24.2, Ε-4/Κ-7) και λόγος
 --      `provider_kind`: πάροχος χωρίς ΕΝΑ δηλωμένο είδος δεν καταχωρείται μόνος του.
+--  13. ΑΝΑ ΠΕΛΑΤΗ (ιδιοκτήτης 24/11/2026: «Όχι όλων των πελατών, ξεχωριστά του
+--      κάθε πελάτη»): κάθε άντληση για ΕΝΑΝ πελάτη με ενεργή άδεια και
+--      επιβεβαιωμένο ΑΦΜ (`mydata_sync_begin(..., p_client)`, `lease_client`).
+--      Στόχοι, έλεγχος άδειας, εγγραφή σελίδων, ιστορικό και κατάσταση δέχονται
+--      μόνο αυτόν. Παραστατικό με άλλο ή χωρίς ΑΦΜ λήπτη (`recipient_afm`) δεν
+--      γράφεται πουθενά. Το «μία ανά 5 λεπτά» μετρά ανά πελάτη (§8, §11, §13).
 --
 -- ΚΑΘΕ ΑΛΛΑΓΗ ΒΑΣΗΣ ΤΟΥ PR #629 ΖΕΙ ΣΕ ΑΥΤΟ ΤΟ ΑΡΧΕΙΟ, που δεν έχει εφαρμοστεί
 -- πουθενά. Είναι ιδιοδύναμο (db:replay το ξανατρέχει).
@@ -221,6 +227,9 @@ begin
         'lastNew',     c.last_new,
         'error',       c.last_error_code,
         'nextRetryAt', c.next_retry_at,
+        'lastManualAt', c.last_manual_at,
+        -- Η τελευταία άντληση άφησε σελίδες: το επόμενο πάτημα συνεχίζει αμέσως.
+        'more',        c.resume is not null,
         -- Μόνο πλήθος: το περιεχόμενο των εκκρεμών μένει στον ιδιοκτήτη.
         'pending',     (select count(*) from public.mydata_docs d where d.consent_id = c.id and d.status = 'pending'),
         'afmConfirmed', exists (select 1 from public.mydata_afm_confirmations f
@@ -603,6 +612,9 @@ begin
   end loop;
 
   for x in select * from jsonb_array_elements(coalesce(p_docs, '[]'::jsonb)) loop
+    -- ΜΟΝΟ Ο ΛΗΠΤΗΣ (ιδιοκτήτης 24/11/2026): παραστατικό με άλλο ΑΦΜ λήπτη από
+    -- το επιβεβαιωμένο της άδειας, ή χωρίς ΑΦΜ λήπτη, δεν γράφεται πουθενά.
+    if x->>'recipient_afm' is distinct from c.afm then continue; end if;
     if exists (select 1 from public.mydata_ignored_providers ip
                 where ip.client_id = c.client_id and ip.counterpart_afm = x->>'counterpart_afm') then
       v_rej := v_rej + 1;
@@ -877,6 +889,10 @@ alter table public.mydata_connections alter column aade_user_id drop not null;
 alter table public.mydata_connections add column if not exists joint_version text;
 alter table public.mydata_connections add column if not exists joint_at timestamptz;
 alter table public.mydata_connections add column if not exists last_partial boolean not null default false;
+-- ΑΝΑ ΠΕΛΑΤΗ (ιδιοκτήτης 24/11/2026): η μίσθωση ξέρει τον ΕΝΑ πελάτη της
+-- άντλησης και το «μία ανά 5 λεπτά» μετρά ανά πελάτη.
+alter table public.mydata_connections add column if not exists lease_client uuid;
+alter table public.mydata_consents add column if not exists last_manual_at timestamptz;
 update public.mydata_connections set has_key = false, aade_user_id = null where has_key or aade_user_id is not null;
 do $c$ begin
   if not exists (select 1 from pg_constraint where conname = 'mydata_connections_no_credentials') then
@@ -892,6 +908,10 @@ comment on table public.mydata_connections is
   'Η σύνδεση myDATA του λογιστή: αποδοχή της ρύθμισης άρθρου 26 (έκδοση, ώρα), κατάσταση και τελευταία άντληση. Κανένα κλειδί, κανένα user id (Ε2).';
 comment on column public.mydata_connections.joint_version is
   'Η έκδοση της ρύθμισης άρθρου 26 που δέχτηκε το γραφείο (lib/legal/mydataJoint.ts). ΓΚΠΔ 26§1, 5§2.';
+comment on column public.mydata_connections.lease_client is
+  'Ο ΕΝΑΣ πελάτης της άντλησης που τρέχει. Στόχοι, έλεγχος άδειας και εγγραφές δέχονται μόνο αυτόν.';
+comment on column public.mydata_consents.last_manual_at is
+  'Πότε ζήτησε ο λογιστής άντληση γι’ αυτόν τον πελάτη (όριο μίας ανά 5 λεπτά, ανά πελάτη).';
 comment on column public.mydata_connections.last_partial is
   'Το τελευταίο τρέξιμο σταμάτησε στο όριο χρόνου· το επόμενο πάτημα συνεχίζει χωρίς το όριο των 5 λεπτών.';
 
@@ -956,11 +976,16 @@ begin
   return json_build_object('ok', true);
 end $$;
 
--- Η ΑΡΧΗ ΕΝΟΣ ΤΡΕΞΙΜΑΤΟΣ: μόνο `manual`, μόνο από τον ίδιο τον λογιστή (το
+-- Η ΑΡΧΗ ΜΙΑΣ ΑΝΤΛΗΣΗΣ: μόνο `manual`, μόνο από τον ίδιο τον λογιστή (το
 -- `p_actor` το βάζει η συνάρτηση άκρου από το JWT), μόνο με αποδεκτή την
--- τρέχουσα ρύθμιση (Ε-1, Ε-2). Ενα τρέξιμο ανά λογιστή· «Φέρε τώρα» ανά 5
--- λεπτά, εκτός αν το προηγούμενο σταμάτησε στο όριο χρόνου (`last_partial`).
-create or replace function public.mydata_sync_begin(p_accountant uuid, p_kind text, p_actor uuid default null)
+-- τρέχουσα ρύθμιση (Ε-1, Ε-2) και ΓΙΑ ΕΝΑΝ ΠΕΛΑΤΗ (ιδιοκτήτης 24/11/2026:
+-- «Όχι όλων των πελατών, ξεχωριστά του κάθε πελάτη»). Ο πελάτης πρέπει να
+-- έχει ενεργή άδεια προς αυτόν τον λογιστή, επιβεβαιωμένο ΑΦΜ, ζωντανή
+-- σύνδεση και πακέτο. Ενα τρέξιμο ανά λογιστή τη φορά· «Φέρε παραστατικά»
+-- ανά 5 λεπτά ΑΝΑ ΠΕΛΑΤΗ, εκτός αν η προηγούμενη άντληση του ίδιου πελάτη
+-- άφησε σελίδες (`resume`).
+drop function if exists public.mydata_sync_begin(uuid, text, uuid);
+create or replace function public.mydata_sync_begin(p_accountant uuid, p_kind text, p_actor uuid default null, p_client uuid default null)
 returns json
 language plpgsql
 security definer
@@ -968,28 +993,38 @@ set search_path = ''
 as $$
 declare
   c public.mydata_connections%rowtype;
+  k public.mydata_consents%rowtype;
   v_lease uuid := gen_random_uuid();
 begin
   if p_kind is distinct from 'manual' then return json_build_object('ok', false, 'reason', 'bad_kind'); end if;
   if p_accountant is null or p_actor is null or p_actor <> p_accountant then
     return json_build_object('ok', false, 'reason', 'no_actor');
   end if;
+  if p_client is null then return json_build_object('ok', false, 'reason', 'no_client'); end if;
   select * into c from public.mydata_connections where accountant_id = p_accountant for update;
   if not found or c.joint_version is distinct from private.mydata_joint_version() then
     return json_build_object('ok', false, 'reason', 'joint_terms');
   end if;
+  select * into k from public.mydata_consents
+   where accountant_id = p_accountant and client_id = p_client and revoked_at is null and status <> 'paused'
+   for update;
+  if not found or not private.mydata_afm_bound(k.id) or not private.mydata_plan_ok(p_client)
+     or not public.accountant_link_live(p_accountant, p_client) then
+    return json_build_object('ok', false, 'reason', 'no_consent');
+  end if;
   if c.lease_id is not null and c.lease_at > now() - interval '10 minutes' then
     return json_build_object('ok', false, 'reason', 'busy');
   end if;
-  if c.last_manual_at > now() - interval '5 minutes' and not c.last_partial then
-    return json_build_object('ok', false, 'reason', 'too_soon', 'retryAt', c.last_manual_at + interval '5 minutes');
+  if k.last_manual_at > now() - interval '5 minutes' and k.resume is null then
+    return json_build_object('ok', false, 'reason', 'too_soon', 'retryAt', k.last_manual_at + interval '5 minutes');
   end if;
   update public.mydata_connections
      set lease_id = v_lease, lease_at = now(), lease_kind = 'manual', lease_actor = p_actor,
-         last_manual_at = now(), last_partial = false
+         lease_client = p_client, last_manual_at = now(), last_partial = false
    where accountant_id = p_accountant;
-  -- Κάθε χρήση του κλειδιού γράφεται: ποιος, πότε. Ποτέ το ίδιο το κλειδί.
-  perform private.mydata_log(null, p_accountant, p_actor, null, 'key_used', null, 'manual');
+  update public.mydata_consents set last_manual_at = now() where id = k.id;
+  -- Κάθε χρήση του κλειδιού γράφεται: ποιος, πότε, για ποιον πελάτη. Ποτέ το ίδιο το κλειδί.
+  perform private.mydata_log(p_client, p_accountant, p_actor, k.afm, 'key_used', null, 'manual');
   return json_build_object('ok', true, 'lease', v_lease);
 end $$;
 
@@ -1007,7 +1042,7 @@ declare v_err text := case when p_error is null then null
                            when p_error = any (private.mydata_error_codes()) then p_error else 'unknown' end;
 begin
   update public.mydata_connections
-     set lease_id = null, lease_at = null, lease_kind = null, lease_actor = null, lease_parser = null,
+     set lease_id = null, lease_at = null, lease_kind = null, lease_actor = null, lease_parser = null, lease_client = null,
          last_sync_at = case when v_err is null then now() else last_sync_at end,
          last_sync_new = case when v_err is null then greatest(coalesce(p_added, 0), 0) else last_sync_new end,
          last_error_code = v_err,
@@ -1063,7 +1098,8 @@ declare
 begin
   update public.mydata_consents
      set revoked_at = now(), revoke_reason = p_reason, resume = null, next_retry_at = null,
-         last_mark = 0, last_error_code = null, failures = 0, quarantine_at = null, parser_version = null
+         last_mark = 0, last_error_code = null, failures = 0, quarantine_at = null, parser_version = null,
+         last_manual_at = null
    where id = p_consent and revoked_at is null
   returning * into v;
   if not found then return 0; end if;
@@ -1159,13 +1195,16 @@ as $$
     select 1 from public.mydata_consents c
      where c.id = p_consent and c.revoked_at is null and c.status <> 'paused'
        and private.mydata_lease_ok(p_lease, c.accountant_id)
+       -- ΑΝΑ ΠΕΛΑΤΗ: μόνο ο πελάτης της μίσθωσης.
+       and c.client_id = (select k.lease_client from public.mydata_connections k
+                           where k.accountant_id = c.accountant_id and k.lease_id = p_lease)
        and public.accountant_link_live(c.accountant_id, c.client_id)
        and private.mydata_afm_bound(c.id)
        and private.mydata_plan_ok(c.client_id));
 $$;
 revoke all on function private.mydata_consent_ok(uuid, uuid) from public, anon, authenticated;
 
--- Ιδια με την 20261123100000, με το πακέτο του πελάτη.
+-- Ιδια με την 20261123100000, με το πακέτο του πελάτη και ΜΟΝΟ τον πελάτη της μίσθωσης.
 create or replace function public.mydata_sync_targets(p_accountant uuid, p_lease uuid, p_kind text, p_parser text default null)
 returns table (consent_id uuid, afm text, window_from date, last_mark bigint, resume jsonb)
 language plpgsql
@@ -1180,6 +1219,10 @@ begin
     select c.id, c.afm, c.window_from, c.last_mark, c.resume
       from public.mydata_consents c
      where c.accountant_id = p_accountant and c.revoked_at is null and c.status <> 'paused'
+       -- ΑΝΑ ΠΕΛΑΤΗ: μόνο η άδεια του πελάτη της μίσθωσης, με επιβεβαιωμένο ΑΦΜ.
+       and c.client_id = (select k.lease_client from public.mydata_connections k
+                           where k.accountant_id = p_accountant and k.lease_id = p_lease)
+       and private.mydata_afm_bound(c.id)
        and private.mydata_plan_ok(c.client_id)
        and (p_kind = 'manual' or c.last_error_code is distinct from 'quarantine'
             or c.quarantine_at is null or c.quarantine_at <= now() - interval '7 days'
@@ -1190,6 +1233,71 @@ begin
 end $$;
 revoke all on function public.mydata_sync_targets(uuid, uuid, text, text) from public, anon, authenticated;
 grant execute on function public.mydata_sync_targets(uuid, uuid, text, text) to service_role;
+
+-- ── 13. ΑΝΑ ΠΕΛΑΤΗ (ιδιοκτήτης 24/11/2026) ─────────────────────────────────
+-- «Όχι όλων των πελατών, ξεχωριστά του κάθε πελάτη που χρησιμοποιεί το
+-- PROPERWISE, για να μην υπάρχει μπέρδεμα.» Η μίσθωση κρατά τον ΕΝΑ πελάτη
+-- (`lease_client`)· στόχοι, έλεγχος άδειας, εγγραφή σελίδων και ιστορικό
+-- παρόχων τον ελέγχουν ήδη πιο πάνω (`mydata_consent_ok`,
+-- `mydata_sync_targets`). Εδώ το τέλος του πελάτη: ίδιο με την
+-- 20261123100000, μόνο για τον πελάτη της μίσθωσης.
+create or replace function public.mydata_client_done(
+  p_lease uuid, p_consent uuid, p_error text, p_added integer, p_more boolean)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  c public.mydata_consents%rowtype;
+  k public.mydata_connections%rowtype;
+  v_err text := case when p_error is null then null
+                     when p_error = any (private.mydata_error_codes()) then p_error else 'unknown' end;
+  v_transient boolean;
+begin
+  select * into c from public.mydata_consents where id = p_consent;
+  if not found or c.revoked_at is not null or not private.mydata_lease_ok(p_lease, c.accountant_id) then return; end if;
+  select * into k from public.mydata_connections where accountant_id = c.accountant_id;
+  -- ΑΝΑ ΠΕΛΑΤΗ: η κατάσταση γράφεται μόνο για τον πελάτη της μίσθωσης.
+  if c.client_id is distinct from k.lease_client then return; end if;
+  if v_err is null and coalesce(p_more, false)
+     and exists (select 1 from public.mydata_quarantine q where q.consent_id = p_consent) then
+    -- ΜΕΡΙΚΟ ΤΡΕΞΙΜΟ ΜΕ ΚΑΡΑΝΤΙΝΑ: η οθόνη λέει «Θέλει έλεγχο» από τώρα, όχι
+    -- «Εντάξει» ώσπου να τελειώσουν οι σελίδες. Το σημείο συνέχισης μένει.
+    update public.mydata_consents
+       set status = 'error', last_error_code = 'quarantine', last_sync_at = now(),
+           last_new = greatest(coalesce(p_added, 0), 0), next_retry_at = now() + interval '1 minute'
+     where id = p_consent;
+    return;
+  end if;
+  if v_err is null then
+    update public.mydata_consents
+       set status = 'ok', last_error_code = null, failures = 0, last_sync_at = now(),
+           last_new = greatest(coalesce(p_added, 0), 0), quarantine_at = null, parser_version = null,
+           next_retry_at = case when p_more then now() + interval '1 minute' end
+     where id = p_consent;
+    -- Ολόκληρο τρέξιμο χωρίς κανένα άκυρο: ό,τι ήταν σε καραντίνα διαβάστηκε
+    -- αυτή τη φορά (ο ΜΑΡΚ είχε σταματήσει πριν από αυτό).
+    if not coalesce(p_more, false) then delete from public.mydata_quarantine where consent_id = p_consent; end if;
+    perform private.mydata_log(c.client_id, c.accountant_id, k.lease_actor, c.afm, 'sync_done', greatest(coalesce(p_added, 0), 0), k.lease_kind);
+  elsif v_err = 'not_linked' then
+    return;
+  else
+    v_transient := v_err in ('rate','server','empty','network','timeout','unknown');
+    -- ΣΗΜΕΙΟ ΣΥΝΕΧΕΙΑΣ ΠΟΥ ΔΕΝ ΚΟΛΛΑ: σε μη παροδικό σφάλμα, ή μετά από τρεις
+    -- αποτυχίες στη σειρά, το token φεύγει και η επόμενη φορά ξεκινά από τον
+    -- ΜΑΡΚ (ιδιοδύναμο χάρη στο μοναδικό ΑΦΜ και ΜΑΡΚ).
+    update public.mydata_consents
+       set status = case when v_err = 'forbidden' then 'forbidden' else 'error' end,
+           last_error_code = v_err, failures = failures + 1,
+           resume = case when v_transient and failures + 1 < 3 then resume end,
+           next_retry_at = case when v_transient then now() + private.mydata_retry_after(failures + 1) end,
+           quarantine_at = case when v_err = 'quarantine' then now() else quarantine_at end,
+           parser_version = case when v_err = 'quarantine' then k.lease_parser else parser_version end
+     where id = p_consent;
+    perform private.mydata_log(c.client_id, c.accountant_id, k.lease_actor, c.afm, 'sync_failed', null, v_err);
+  end if;
+end $$;
 
 -- ── 12. ΔΙΚΑΙΩΜΑΤΑ ──────────────────────────────────────────────────────────
 revoke all on function
@@ -1210,9 +1318,11 @@ grant execute on function
 
 revoke all on function
   public.mydata_ingest(uuid, uuid, jsonb, jsonb, jsonb, integer, bigint, jsonb, boolean, integer),
-  public.mydata_sync_begin(uuid, text, uuid), public.mydata_sync_end(uuid, uuid, text, integer, boolean)
+  public.mydata_sync_begin(uuid, text, uuid, uuid), public.mydata_sync_end(uuid, uuid, text, integer, boolean),
+  public.mydata_client_done(uuid, uuid, text, integer, boolean)
   from public, anon, authenticated;
 grant execute on function
   public.mydata_ingest(uuid, uuid, jsonb, jsonb, jsonb, integer, bigint, jsonb, boolean, integer),
-  public.mydata_sync_begin(uuid, text, uuid), public.mydata_sync_end(uuid, uuid, text, integer, boolean)
+  public.mydata_sync_begin(uuid, text, uuid, uuid), public.mydata_sync_end(uuid, uuid, text, integer, boolean),
+  public.mydata_client_done(uuid, uuid, text, integer, boolean)
   to service_role;

@@ -2,10 +2,10 @@
 //
 // Ο,τι λέει η οθόνη για τον συγχρονισμό myDATA: γραμμή κατάστασης σε ώρα
 // Αθήνας, πρόοδος, κατάσταση ανά πελάτη με λύση σε μία φράση, ταξινόμηση και
-// αναζήτηση για 200 πελάτες, όριο «Φέρε τώρα», έλεγχος μορφής κλειδιού.
+// αναζήτηση για 200 πελάτες, όριο «Φέρε παραστατικά», έλεγχος μορφής κλειδιού.
 import {
-  athensStamp, syncedLine, clientSyncedLine, newCount, centsLabel, rowState, sortRows, filterRows,
-  cardPhase, progressLine, attention, aadeDownLine, manualWaitMinutes, keyShape, runReason, LOG_ACTION, groupRows, expiringSoon, accessLogCsv, type ClientRow, type Connection,
+  athensStamp, clientSyncedLine, newCount, centsLabel, rowState, sortRows, filterRows,
+  cardPhase, attention, aadeDownLine, manualWaitMinutes, keyShape, runReason, LOG_ACTION, groupRows, expiringSoon, accessLogCsv, rowFetchLine, rowWaitMinutes, type ClientRow, type Connection,
 } from './status';
 import { readFileSync } from 'node:fs';
 import { MYDATA_JOINT_VERSION } from '@/lib/legal/mydataJoint';
@@ -17,11 +17,9 @@ const ok = (name: string, cond: boolean) => { if (cond) pass++; else { fail++; c
 ok('χειμώνας: UTC+2', athensStamp('2026-11-23T01:10:00Z') === '23/11/2026 03:10');
 ok('καλοκαίρι: UTC+3', athensStamp('2026-07-01T00:10:00Z') === '01/07/2026 03:10');
 ok('αλλαγή μέρας στην Αθήνα', athensStamp('2026-12-31T22:30:00Z') === '01/01/2027 00:30');
-ok('η γραμμή του λογιστή', syncedLine('2026-11-23T01:10:00Z', 12) === 'Συγχρονίστηκε 23/11/2026 03:10 · 12 νέα');
 ok('ένα νέο, ενικός', newCount(1) === '1 νέο');
-ok('μηδέν: «κανένα νέο»', syncedLine('2026-11-23T01:10:00Z', 0).endsWith('· κανένα νέο'));
+ok('μηδέν: «κανένα νέο»', newCount(0) === 'κανένα νέο');
 ok('χιλιάδες με τελεία', newCount(1234) === '1.234 νέα');
-ok('ποτέ συγχρονισμένο', syncedLine(null, 0) === 'Δεν έχει συγχρονιστεί ακόμη.');
 ok('η γραμμή του πελάτη', clientSyncedLine('2026-11-23T01:10:00Z') === 'Τελευταία άντληση από τον λογιστή: 23/11/2026');
 
 // ── Ποσά από λεπτά, χωρίς επανυπολογισμό ──────────────────────────────────
@@ -37,12 +35,12 @@ const s403 = rowState(row({ status: 'forbidden', error: 'forbidden' }));
 ok('403: «Άρνηση ΑΑΔΕ» με λύση', s403.label === 'Άρνηση ΑΑΔΕ' && /myAADE/.test(s403.fix) && s403.tone === 'warn');
 const sDown = rowState(row({ status: 'error', error: 'server', nextRetryAt: '2026-11-23T12:05:00Z' }));
 // Ε2: καμία αυτόματη νέα προσπάθεια· ο λογιστής ξαναπατά.
-ok('5xx: «Η ΑΑΔΕ δεν απαντά» χωρίς υπόσχεση αυτόματης προσπάθειας', sDown.label === 'Η ΑΑΔΕ δεν απαντά' && sDown.fix === 'Πάτα «Φέρε τώρα» σε λίγο.');
+ok('5xx: «Η ΑΑΔΕ δεν απαντά» χωρίς υπόσχεση αυτόματης προσπάθειας', sDown.label === 'Η ΑΑΔΕ δεν απαντά' && sDown.fix === 'Πάτα «Φέρε παραστατικά» σε λίγο.');
 ok('429: ίδια όψη', rowState(row({ status: 'error', error: 'rate' })).label === 'Η ΑΑΔΕ δεν απαντά');
 ok('χωρίς άδεια: λύση από τον πελάτη', rowState(row({ consent: false, status: null })).fix.includes('«Επιτρέπω»'));
 ok('χωρίς ΑΦΜ: λύση', /ΑΦΜ/.test(rowState(row({ status: 'error', error: 'no_afm' })).fix));
 ok('σχήμα: δεν φορτώνει τον λογιστή', rowState(row({ status: 'error', error: 'parse' })).tone === 'wait');
-ok('άγνωστο: λέει τι να πατήσει', rowState(row({ status: 'error', error: 'unknown' })).fix === 'Πάτα «Φέρε τώρα».');
+ok('άγνωστο: λέει τι να πατήσει', rowState(row({ status: 'error', error: 'unknown' })).fix === 'Πάτα «Φέρε παραστατικά».');
 // Ε2: η ΑΑΔΕ μπορεί να αρνείται ΑΦΜ χωρίς επιχείρηση· η οθόνη το λέει τίμια.
 ok('403: λέει ότι η ΑΑΔΕ δεν δίνει παραστατικά για αυτό το ΑΦΜ', /δεν δίνει παραστατικά για αυτό το ΑΦΜ/.test(s403.fix));
 ok('εντάξει: χωρίς λύση', rowState(row({})).fix === '');
@@ -93,18 +91,13 @@ ok('Ε2: κλειδί που απορρίφθηκε στο τελευταίο τ
 ok('συγχρονισμός σε εξέλιξη', cardPhase(conn({ lease_id: 'l', lease_at: '2026-11-23T09:58:00Z' }), now) === 'syncing');
 ok('ξεχασμένη μίσθωση δεν δείχνει «σε εξέλιξη»', cardPhase(conn({ lease_id: 'l', lease_at: '2026-11-23T09:40:00Z' }), now) === 'ready');
 
-const prog = [
-  row({ lastSyncAt: '2026-11-23T09:59:00Z', lastNew: 100 }), row({ lastSyncAt: '2026-11-23T09:59:30Z', lastNew: 48 }),
-  row({ lastSyncAt: '2026-11-22T01:00:00Z', lastNew: 5 }), row({ consent: false }), row({}),
-];
-ok('πρόοδος: «Πελάτης 3 από 4 · 148 παραστατικά»', progressLine('2026-11-23T09:58:00Z', prog) === 'Πελάτης 3 από 4 · 148 παραστατικά');
 
 // ── Η ΑΑΔΕ εκτός ─────────────────────────────────────────────────────────
 const downRows = [
   row({ status: 'error', error: 'server', nextRetryAt: '2026-11-23T12:20:00Z' }),
   row({ status: 'error', error: 'rate', nextRetryAt: '2026-11-23T12:05:00Z' }), row({ consent: false, status: null }),
 ];
-ok('όλοι χωρίς απάντηση: χωρίς υπόσχεση αυτόματης προσπάθειας', aadeDownLine(downRows) === 'Η ΑΑΔΕ δεν απαντά. Πάτα «Φέρε τώρα» σε λίγο.');
+ok('όλοι χωρίς απάντηση: χωρίς υπόσχεση αυτόματης προσπάθειας', aadeDownLine(downRows) === 'Η ΑΑΔΕ δεν απαντά. Πάτα «Φέρε παραστατικά» σε λίγο.');
 ok('κάποιοι εντάξει: όχι «εκτός»', aadeDownLine([...downRows, row({})]) === null);
 ok('κανένας με άδεια: τίποτα', aadeDownLine([row({ consent: false, status: null })]) === null);
 
@@ -167,6 +160,21 @@ ok('Α2 αρχείο: αυτόματη καταχώρηση με λέξεις', 
   ok('Ε-9: επικεφαλίδα στα ελληνικά', lines[0] === 'Ημερομηνία;Ενέργεια;ΑΦΜ πελάτη;Πλήθος');
   ok('Ε-9: ώρα Αθήνας, λέξεις της ενέργειας', lines[1] === '23/11/2026 03:10;Ο λογιστής έφερε παραστατικά;099000013;7');
   ok('Ε-9: ασφαλές απέναντι σε τύπους λογιστικού φύλλου', !lines[2]?.includes(';=cmd'));
+}
+
+// ── ΑΝΑ ΠΕΛΑΤΗ (ιδιοκτήτης 24/11/2026) ─────────────────────────────────────
+{
+  const base: ClientRow = { ownerId: 'o', name: 'Π', consent: true, status: 'ok', lastSyncAt: '2026-11-23T01:10:00Z', lastNew: 3, error: null, nextRetryAt: null, pending: 0 };
+  ok('ΑΝΑ ΠΕΛΑΤΗ: «Τελευταία άντληση: dd/mm/yyyy · N νέα»', rowFetchLine(base) === 'Τελευταία άντληση: 23/11/2026 · 3 νέα');
+  ok('ΑΝΑ ΠΕΛΑΤΗ: ένα νέο', rowFetchLine({ ...base, lastNew: 1 }) === 'Τελευταία άντληση: 23/11/2026 · 1 νέο');
+  ok('ΑΝΑ ΠΕΛΑΤΗ: πριν από την πρώτη', rowFetchLine({ ...base, lastSyncAt: null }) === 'Καμία άντληση ακόμη');
+  const now = new Date('2026-11-23T10:00:00Z');
+  ok('ΑΝΑ ΠΕΛΑΤΗ: το όριο των 5 λεπτών μετρά ανά πελάτη', rowWaitMinutes({ ...base, lastManualAt: '2026-11-23T09:58:00Z' }, now) === 3);
+  ok('ΑΝΑ ΠΕΛΑΤΗ: άλλος πελάτης δεν περιμένει', rowWaitMinutes({ ...base, lastManualAt: null }, now) === 0);
+  ok('ΑΝΑ ΠΕΛΑΤΗ: άντληση με σελίδες που έμειναν συνεχίζει αμέσως', rowWaitMinutes({ ...base, lastManualAt: '2026-11-23T09:58:00Z', more: true }, now) === 0);
+  for (const r of ['no_client', 'no_consent', 'not_one_client']) {
+    ok(`ΑΝΑ ΠΕΛΑΤΗ: δική του λέξη για «${r}»`, runReason(r) !== runReason('x') && runReason(r).endsWith('.'));
+  }
 }
 
 console.log(`mydata status: ${pass} ✓ · ${fail} ✗`);

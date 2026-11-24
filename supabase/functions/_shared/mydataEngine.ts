@@ -7,13 +7,19 @@
 // Deno και χωρίς δίκτυο προς τα έξω.
 //
 // ΚΑΝΟΝΕΣ ΠΟΥ ΚΡΑΤΑ (σχέδιο ιδιοκτήτη 23/11/2026, «Πίνακας περιπτώσεων»):
-//   · ΕΝΑΣ ΣΥΓΧΡΟΝΙΣΜΟΣ ΑΝΑ ΛΟΓΙΣΤΗ: η βάση δίνει μίσθωση (`begin`) και κάθε
-//     εγγραφή την επαληθεύει. Δεύτερο τρέξιμο παίρνει «busy» και φεύγει.
+//   · ΚΑΘΕ ΑΝΤΛΗΣΗ ΓΙΑ ΕΝΑΝ ΠΕΛΑΤΗ (ιδιοκτήτης 24/11/2026: «Όχι όλων των
+//     πελατών, ξεχωριστά του κάθε πελάτη»). Ο λογιστής διαλέγει τον πελάτη· η
+//     βάση δίνει μίσθωση (`begin`) ΓΙΑ ΑΥΤΟΝ και οι στόχοι είναι μόνο η δική
+//     του άδεια. Αν η βάση δώσει άλλο πλήθος από έναν, δεν ζητείται τίποτα.
+//     Ενα τρέξιμο ανά λογιστή τη φορά: δεύτερο παίρνει «busy» και φεύγει.
+//   · ΜΟΝΟ Ο ΛΗΠΤΗΣ: entityVatNumber είναι μόνο το ΑΦΜ του πελάτη και κάθε
+//     παραστατικό με άλλο ΑΦΜ λήπτη πετιέται εδώ. Το ΑΦΜ λήπτη φεύγει με κάθε
+//     παραστατικό και η βάση το ξαναελέγχει (`recipient_afm`).
 //   · Η ΣΥΝΑΙΝΕΣΗ ΕΛΕΓΧΕΤΑΙ ΠΡΙΝ ΑΠΟ ΚΑΘΕ ΚΛΗΣΗ ΣΤΗΝ ΑΑΔΕ, όχι μία φορά στην
 //     αρχή: πελάτης που πάτησε «Ανάκληση» στη μέση του τρεξίματος δεν
 //     ξαναζητείται ούτε μία σελίδα.
-//   · ΑΠΟΤΥΧΙΑ ΕΝΟΣ ΠΕΛΑΤΗ ΔΕΝ ΡΙΧΝΕΙ ΤΟΥΣ ΑΛΛΟΥΣ. Μόνο το 401 (κλειδί που δεν
-//     ισχύει) σταματά τα πάντα, γιατί αφορά τον λογιστή και όχι τον πελάτη.
+//   · ΤΟ 401 (κλειδί που δεν ισχύει) αφορά τον λογιστή, όχι τον πελάτη: η
+//     κάρτα ξεχνά το κλειδί της μνήμης.
 //   · ΣΤΑΔΙΑΚΑ: μόνο ΜΑΡΚ μετά τον τελευταίο. Ο ΜΑΡΚ προχωρά μόνο όταν
 //     τελειώσουν ΟΛΕΣ οι σελίδες· ως τότε κρατιέται το σημείο συνέχισης
 //     (nextPartitionKey/nextRowKey), ώστε ένα κόψιμο να συνεχίζει από εκεί.
@@ -49,6 +55,21 @@ export interface Credentials {
 /** Ιδια μορφή με τον έλεγχο της συνάρτησης άκρου. */
 export const KEY_RE = /^[A-Za-z0-9]{16,200}$/
 export const USER_RE = /^\S{1,100}$/
+/** Το id του πελάτη (uuid του χρήστη). Ενα, ποτέ λίστα ή μοτίβο. */
+export const CLIENT_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * Η πύλη της συνάρτησης άκρου, με ό,τι απάντησε η βάση στο JWT του λογιστή
+ * (`mydata_clients_status`): ο πελάτης είναι δικός του, με ενεργή άδεια και
+ * επιβεβαιωμένο ΑΦΜ. Η βάση το ξαναελέγχει στη `mydata_sync_begin`.
+ */
+export function clientCanFetch(rows: unknown, clientId: string): boolean {
+  if (!Array.isArray(rows) || !CLIENT_RE.test(clientId)) return false
+  return rows.some(r => {
+    const x = r as { ownerId?: unknown; consent?: unknown; afmConfirmed?: unknown } | null
+    return !!x && x.ownerId === clientId && x.consent === true && x.afmConfirmed === true
+  })
+}
 
 export interface Target {
   consentId: string
@@ -76,6 +97,8 @@ export interface Resume {
 
 export interface IngestDoc {
   mark: string
+  /** Το ΑΦΜ λήπτη όπως ήρθε από την ΑΑΔΕ. Η βάση δεν γράφει παραστατικό με άλλο από της άδειας. */
+  recipient_afm: string
   counterpart_afm: string
   counterpart_name: string | null
   doc_type: string
@@ -125,8 +148,9 @@ export interface IngestInput {
 
 /** Η βάση, όπως τη χρειάζεται ο κινητήρας. Κάθε μέθοδος ελέγχει μόνη της ό,τι γράφει. */
 export interface Store {
-  /** Μόνο χειροκίνητο τρέξιμο, που το ξεκινά ο ίδιος ο λογιστής (Ε2). */
-  begin(accountantId: string, actor: string): Promise<{ ok: true; lease: string } | { ok: false; reason: string; retryAt?: string | null }>
+  /** Μόνο χειροκίνητο τρέξιμο, που το ξεκινά ο ίδιος ο λογιστής (Ε2), για ΕΝΑΝ πελάτη. */
+  begin(accountantId: string, clientId: string, actor: string): Promise<{ ok: true; lease: string } | { ok: false; reason: string; retryAt?: string | null }>
+  /** Μόνο η άδεια του πελάτη της μίσθωσης. */
   targets(accountantId: string, lease: string): Promise<Target[]>
   consentLive(consentId: string, lease: string): Promise<boolean>
   ingest(input: IngestInput): Promise<{ ok: boolean; added: number }>
@@ -211,20 +235,27 @@ async function fetchPage(d: EngineDeps, url: string, headers: Record<string, str
 }
 
 /**
- * Ενα τρέξιμο για έναν λογιστή. Επιστρέφει πάντα αποτέλεσμα· δεν πετά.
+ * Μία άντληση για ΕΝΑΝ πελάτη του λογιστή. Επιστρέφει πάντα αποτέλεσμα· δεν πετά.
  * Κανένα μήνυμα εδώ δεν περιέχει κλειδί, ΑΦΜ ή σώμα απάντησης.
  */
-export async function runAccountant(d: EngineDeps, accountantId: string, creds: Credentials | null, actor: string): Promise<RunResult> {
+export async function runClient(d: EngineDeps, accountantId: string, clientId: string, creds: Credentials | null, actor: string): Promise<RunResult> {
   const out: RunResult = { ok: false, clients: 0, added: 0, failed: 0, partial: false }
   if (!actor) return { ...out, reason: 'no_actor' }
+  if (!clientId) return { ...out, reason: 'no_client' }
   if (!creds || !USER_RE.test(creds.aadeUserId) || !KEY_RE.test(creds.key)) return { ...out, reason: 'no_key' }
-  const begun = await d.store.begin(accountantId, actor)
+  const begun = await d.store.begin(accountantId, clientId, actor)
   if (!begun.ok) return { ...out, reason: begun.reason, retryAt: begun.retryAt ?? null }
   const lease = begun.lease
   let connError: ErrorCode | null = null
   try {
     const headers = aadeHeaders(creds.aadeUserId, creds.key)
     const targets = await d.store.targets(accountantId, lease)
+    // ΕΝΑΣ ΠΕΛΑΤΗΣ ΑΚΡΙΒΩΣ. Κανένας: η άδεια δεν ισχύει. Περισσότεροι: η βάση
+    // δεν σεβάστηκε τη μίσθωση και δεν ζητείται τίποτα από κανέναν.
+    if (targets.length !== 1) {
+      out.reason = targets.length === 0 ? 'no_consent' : 'not_one_client'
+      return out
+    }
     let lastRequest = 0
 
     for (let ti = 0; ti < targets.length; ti++) {
@@ -271,6 +302,8 @@ export async function runAccountant(d: EngineDeps, accountantId: string, creds: 
           const docs: IngestDoc[] = []
           let rejected = 0
           for (const inv of parsed.invoices) {
+            // ΜΟΝΟ Ο ΛΗΠΤΗΣ: άλλο ΑΦΜ λήπτη δεν φτάνει πουθενά (και το toInboxDoc το πετά).
+            if (inv.counterpartAfm !== t.afm) continue
             const m = toInboxDoc(inv, t.afm)
             if (m.kind !== 'doc') continue
             const v = classifyDoc({
@@ -284,7 +317,7 @@ export async function runAccountant(d: EngineDeps, accountantId: string, creds: 
             // της ίδιας κατηγορίας (θωράκιση 24/11/2026). Το `tier` κρίνει το αυτόματο.
             const known = v.kind ? KIND_CATEGORY[v.kind] : null
             docs.push({
-              mark: m.mark, counterpart_afm: m.counterpartAfm, counterpart_name: m.counterpartName,
+              mark: m.mark, recipient_afm: t.afm, counterpart_afm: m.counterpartAfm, counterpart_name: m.counterpartName,
               doc_type: m.docType, series: m.series, aa: m.aa, issue_date: m.issueDate, title: m.title,
               net_cents: m.netCents, vat_cents: m.vatCents, gross_cents: m.grossCents,
               is_credit: m.credit, cancelled: m.cancelled, cancellation_mark: m.cancellationMark,
@@ -334,7 +367,7 @@ export async function runAccountant(d: EngineDeps, accountantId: string, creds: 
           next = parsed.next
         }
       } catch (e) {
-        // Ενας πελάτης που σκάει δεν σταματά τους άλλους. Το σφάλμα μένει κωδικός.
+        // Το σφάλμα του πελάτη μένει κωδικός· τίποτα άλλο δεν φεύγει.
         error = safeErrorCode((e as Error)?.message === 'bad_afm' ? 'no_afm' : 'unknown')
       }
       if (error) out.failed++

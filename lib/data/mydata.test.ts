@@ -45,11 +45,14 @@ void (async () => {
     functions: { invoke: async (name: string, opts: unknown) => { calls.push({ kind: 'fn', name, arg: opts }); return { data: { ok: true, partial: false }, error: null }; } },
     rpc: async (name: string, arg: unknown) => { calls.push({ kind: 'rpc', name, arg }); return { data: { ok: true }, error: null }; },
   } as unknown as mydata.Db;
-  const sync = (mydata as unknown as { sync?: (d: mydata.Db, c: { aadeUserId: string; key: string }) => Promise<unknown> }).sync;
+  const sync = (mydata as unknown as { sync?: (d: mydata.Db, c: { aadeUserId: string; key: string }, clientId: string) => Promise<unknown> }).sync;
   const KEY = 'abcdEFGH12345678abcdEFGH12345678';
-  await sync?.(db, { aadeUserId: ' logistis1 ', key: ` ${KEY} ` });
+  const CLIENT = '11111111-1111-4111-8111-111111111111';
+  await sync?.(db, { aadeUserId: ' logistis1 ', key: ` ${KEY} ` }, CLIENT);
   const fn = calls.find(c => c.kind === 'fn') as { arg: { body?: Record<string, unknown>; region?: string } } | undefined;
-  ok('Ε2: «Φέρε τώρα» στέλνει user id και κλειδί στο σώμα', fn?.arg.body?.action === 'sync' && fn?.arg.body?.aadeUserId === 'logistis1' && fn?.arg.body?.key === KEY);
+  ok('Ε2: «Φέρε παραστατικά» στέλνει user id και κλειδί στο σώμα', fn?.arg.body?.action === 'sync' && fn?.arg.body?.aadeUserId === 'logistis1' && fn?.arg.body?.key === KEY);
+  // Ανά πελάτη (ιδιοκτήτης 24/11/2026): κάθε κλήση για ΕΝΑΝ πελάτη.
+  ok('ΑΝΑ ΠΕΛΑΤΗ: η κλήση λέει ποιον πελάτη', fn?.arg.body?.clientId === CLIENT);
   ok('Κ-6: η κλήση ζητά εκτέλεση στη Φρανκφούρτη', fn?.arg.region === 'eu-central-1');
   ok('Ε2: το κλειδί δεν πηγαίνει σε καμία κλήση της βάσης', !calls.some(c => c.kind === 'rpc' && JSON.stringify(c.arg).includes(KEY)));
   ok('Ε2: δεν υπάρχει πια «Σύνδεση» που φυλάει ούτε «Αφαίρεση κλειδιού»', !('connect' in mydata) && !('removeKey' in mydata));

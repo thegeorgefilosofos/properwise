@@ -43,7 +43,8 @@ const client = (i: number, p: Row): Row => ({
 const CLIENTS: Record<string, Row[]> = {
   mydataNone: [],
   mydataRejected: [client(0, {}), client(1, {})],
-  mydataSyncing: Array.from({ length: 12 }, (_, i) => client(i, i < 2 ? { lastSyncAt: new Date(Date.now() - 30_000).toISOString(), lastNew: i ? 48 : 100 } : { lastSyncAt: SYNCED })),
+  // Ανά πελάτη: δύο φέρθηκαν μόλις (όριο 5 λεπτών στη γραμμή τους), ο τρίτος φέρνει τώρα.
+  mydataSyncing: Array.from({ length: 12 }, (_, i) => client(i, i < 2 ? { lastSyncAt: new Date(Date.now() - 30_000).toISOString(), lastNew: i ? 48 : 100, lastManualAt: new Date(Date.now() - 60_000).toISOString() } : { lastSyncAt: SYNCED })),
   // 200 πελάτες: οι περισσότεροι εντάξει, μερικοί με άρνηση της ΑΑΔΕ, μερικοί
   // σε αναμονή νέας προσπάθειας, μερικοί χωρίς άδεια. Δοκιμάζει αναζήτηση,
   // ταξινόμηση και καρφωμένη κεφαλίδα. Και οι καταστάσεις της αξιολόγησης:
@@ -61,7 +62,7 @@ const CLIENTS: Record<string, Row[]> = {
 const CONNECTION: Record<string, Row | null> = {
   mydataNone: null,
   mydataRejected: { status: 'active', last_sync_at: SYNCED, last_sync_new: 4, last_error_code: 'auth', lease_id: null, lease_at: null, last_manual_at: null, joint_version: MYDATA_JOINT_VERSION, joint_at: '2026-11-24T08:00:00Z', last_partial: false },
-  mydataSyncing: { status: 'active', last_sync_at: SYNCED, last_sync_new: 12, last_error_code: null, lease_id: 'l1', lease_at: LEASE, last_manual_at: LEASE, joint_version: MYDATA_JOINT_VERSION, joint_at: '2026-11-24T08:00:00Z', last_partial: false },
+  mydataSyncing: { status: 'active', last_sync_at: SYNCED, last_sync_new: 12, last_error_code: null, lease_id: 'l1', lease_at: LEASE, lease_client: 'o2', last_manual_at: LEASE, joint_version: MYDATA_JOINT_VERSION, joint_at: '2026-11-24T08:00:00Z', last_partial: false },
   mydataReady: { status: 'active', last_sync_at: new Date(Date.now() - 3600_000).toISOString(), last_sync_new: 148, last_error_code: null, lease_id: null, lease_at: null, last_manual_at: null, joint_version: MYDATA_JOINT_VERSION, joint_at: '2026-11-24T08:00:00Z', last_partial: false },
   mydataDown: { status: 'active', last_sync_at: new Date(Date.now() - 3600_000).toISOString(), last_sync_new: 0, last_error_code: null, lease_id: null, lease_at: null, last_manual_at: null, joint_version: MYDATA_JOINT_VERSION, joint_at: '2026-11-24T08:00:00Z', last_partial: false },
 };

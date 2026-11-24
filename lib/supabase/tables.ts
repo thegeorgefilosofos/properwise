@@ -1619,6 +1619,7 @@ export interface MydataConnectionsRow {
   joint_version: string | null;
   joint_at: string | null;
   last_partial: boolean | null;
+  lease_client: string | null;
 }
 
 export interface MydataConsentsRow {
@@ -1645,6 +1646,7 @@ export interface MydataConsentsRow {
   consent_text_version: string | null;
   consent_text_hash: string | null;
   health_consent: boolean | null;
+  last_manual_at: string | null;
 }
 
 export interface MydataDocsRow {
