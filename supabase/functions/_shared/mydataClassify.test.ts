@@ -150,7 +150,12 @@ ok('0: το όριο είναι σε λεπτά, θετικό', Number.isInteger
   const none = classifyDoc(doc(), seen, reg([]))
   ok('10β: πάροχος χωρίς είδος: για έλεγχο, με λόγο', none.tier === 'review' && none.kind === null && none.reasons.includes('provider_kind'))
   const two = classifyDoc(doc(), seen, reg(['electricity', 'gas']))
-  ok('10β: ρεύμα και αέριο: για έλεγχο, χωρίς κατηγορία από το μητρώο', two.tier === 'review' && two.kind === null && two.category === null && two.reasons.includes('provider_kind'))
+  // Απόφαση ιδιοκτήτη 24/11/2026: για ρεύμα και αέριο προτείνεται «Ρεύμα» και ο χρήστης διαλέγει.
+  ok('10β: ρεύμα και αέριο: για έλεγχο, με «Ρεύμα» προτεινόμενο', two.tier === 'review' && two.kind === null && two.category === KIND_CATEGORY.electricity.slug && two.reasons.includes('provider_kind'))
+  const chose = classifyDoc(doc(), { ...seen, category: KIND_CATEGORY.gas.slug }, reg(['electricity', 'gas']))
+  ok('10β: ρεύμα και αέριο: ό,τι διάλεξε ο χρήστης πριν για τον πάροχο μετρά πρώτο', chose.category === KIND_CATEGORY.gas.slug && chose.tier === 'review')
+  const gasWater = classifyDoc(doc(), seen, reg(['gas', 'water']))
+  ok('10β: άλλος συνδυασμός χωρίς ρεύμα: καμία πρόταση', gasWater.category === null && gasWater.tier === 'review')
   ok('10β: άγνωστος πάροχος δεν παίρνει provider_kind', !classifyDoc(doc({ counterpartAfm: UNKNOWN_AFM }), seen).reasons.includes('provider_kind'))
   const old = classifyDoc(doc({ counterpartAfm: '998283692' }), seen)
   ok('10β: παλιό ΑΦΜ (Watt+Volt) αναγνωρίζεται ως πάροχος του μητρώου', !old.reasons.includes('unknown_provider'))

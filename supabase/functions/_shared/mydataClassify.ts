@@ -94,7 +94,11 @@ export function classifyDoc(d: ClassifyDoc, history?: ProviderHistory | null, ru
   // Πάροχοι 24/11/2026: ΕΝΑ δηλωμένο είδος, αλλιώς κανένα. Δεν μαντεύουμε.
   const kind = providerKind(provider)
   const learned = history?.category && SLUG.test(history.category) ? history.category : null
-  const category = kind ? KIND_CATEGORY[kind].slug : learned
+  // Απόφαση ιδιοκτήτη 24/11/2026: πάροχος με ρεύμα ΚΑΙ αέριο προτείνει «Ρεύμα»
+  // και ο χρήστης διαλέγει (μένει για έλεγχο με `provider_kind`). Ο,τι διάλεξε
+  // ο χρήστης πριν για τον ίδιο πάροχο μετρά πρώτο.
+  const suggested = !kind && provider && provider.kinds.includes('electricity') && provider.kinds.includes('gas') ? KIND_CATEGORY.electricity.slug : null
+  const category = kind ? KIND_CATEGORY[kind].slug : learned ?? suggested
   const seen = !!history && history.n > 0
 
   const why = new Set<Reason>()
