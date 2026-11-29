@@ -61,6 +61,33 @@ void (async () => {
   const rpc = calls.find(c => c.kind === 'rpc' && c.name === 'mydata_joint_accept');
   ok('Ε-1: η αποδοχή στέλνει την τρέχουσα έκδοση της ρύθμισης', (rpc?.arg as { p_version?: string } | undefined)?.p_version === MYDATA_JOINT_VERSION);
 
+  // Πακέτο του ΠΕΛΑΤΗ (ιδιοκτήτης 29/11/2026): κάτω από «Ιδιοκτήτης+» η βάση δεν
+  // δένει το παραστατικό (`plan_required`). Η δαπάνη που μόλις γράφτηκε για
+  // αυτό σβήνει ξανά, ώστε να μη μείνει μισή καταχώρηση.
+  {
+    const log: string[] = [];
+    type Chain = Record<string, (...a: unknown[]) => unknown>;
+    const chain = (kind: string, result: unknown): Chain => {
+      const c: Chain = {};
+      for (const m of ['insert', 'select', 'delete', 'eq']) c[m] = (...a: unknown[]) => { log.push(`${kind}.${m}(${JSON.stringify(a)})`); return c; };
+      c.single = async () => result;
+      c.then = (res: unknown) => Promise.resolve(result).then(res as (v: unknown) => unknown);
+      return c;
+    };
+    let inserts = 0;
+    const db2 = {
+      from: (t: string) => t === 'expenses'
+        ? { insert: (r: unknown) => { inserts++; log.push('insert'); return chain('ins', { data: { id: 'e1' }, error: null }).select(r) },
+            delete: () => { log.push('delete'); return chain('del', { data: [{ id: 'e1' }], error: null }) } }
+        : chain(t, { data: null, error: null }),
+      rpc: async (name: string) => { log.push(`rpc:${name}`); return { data: { ok: false, reason: 'plan_required' }, error: null }; },
+    } as unknown as mydata.Db;
+    const out = await mydata.fileDoc(db2, doc, scope, 'Ρεύμα', 'ΔΕΗ');
+    ok('ΠΑΚΕΤΟ: χωρίς «Ιδιοκτήτης+» το παραστατικό δεν δένεται', out.linked === false && inserts === 1);
+    ok('ΠΑΚΕΤΟ: η δαπάνη που μόλις γράφτηκε σβήνει ξανά', log.includes('delete') && log.some(l => l.includes('mydata:400001000000101')));
+    ok('ΠΑΚΕΤΟ: η απάντηση λέει «plan_required»', out.error?.message === 'plan_required' && out.expenseId === null);
+  }
+
   console.log(`mydata data: ${pass} ✓ · ${fail} ✗`);
   if (fail) process.exit(1);
 })();

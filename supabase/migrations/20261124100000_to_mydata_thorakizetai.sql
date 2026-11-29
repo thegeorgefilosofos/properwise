@@ -60,6 +60,9 @@
 --      Στόχοι, έλεγχος άδειας, εγγραφή σελίδων, ιστορικό και κατάσταση δέχονται
 --      μόνο αυτόν. Παραστατικό με άλλο ή χωρίς ΑΦΜ λήπτη (`recipient_afm`) δεν
 --      γράφεται πουθενά. Το «μία ανά 5 λεπτά» μετρά ανά πελάτη (§8, §11, §13).
+--  14. ΠΑΚΕΤΟ ΤΟΥ ΠΕΛΑΤΗ (απόφαση ιδιοκτήτη 29/11/2026): άντληση ΚΑΙ καταχώρηση
+--      από τα Εισερχόμενα myDATA μόνο για πελάτη με δικό του «Ιδιοκτήτης+»
+--      (`plan_required`). Ο λογιστής βλέπει μόνο ναι/όχι (`planOk`).
 --
 -- ΚΑΘΕ ΑΛΛΑΓΗ ΒΑΣΗΣ ΤΟΥ PR #629 ΖΕΙ ΣΕ ΑΥΤΟ ΤΟ ΑΡΧΕΙΟ, που δεν έχει εφαρμοστεί
 -- πουθενά. Είναι ιδιοδύναμο (db:replay το ξανατρέχει).
@@ -230,6 +233,8 @@ begin
         'lastManualAt', c.last_manual_at,
         -- Η τελευταία άντληση άφησε σελίδες: το επόμενο πάτημα συνεχίζει αμέσως.
         'more',        c.resume is not null,
+        -- Το πακέτο του ΠΕΛΑΤΗ περιλαμβάνει τη Σύνδεση myDATA. Μόνο ναι/όχι· ποτέ ποιο πακέτο.
+        'planOk',      private.mydata_plan_ok(ac.owner_id),
         -- Μόνο πλήθος: το περιεχόμενο των εκκρεμών μένει στον ιδιοκτήτη.
         'pending',     (select count(*) from public.mydata_docs d where d.consent_id = c.id and d.status = 'pending'),
         'afmConfirmed', exists (select 1 from public.mydata_afm_confirmations f
@@ -510,6 +515,8 @@ begin
   if not private.mfa_satisfied() then
     raise exception 'mfa_required' using errcode = '42501';
   end if;
+  -- Πακέτο του πελάτη (29/11/2026): από «Ιδιοκτήτης+» (§13).
+  if not private.mydata_plan_ok(v_me) then return json_build_object('ok', false, 'reason', 'plan_required'); end if;
   select * into d from public.mydata_docs where id = p_doc and client_id = v_me and status = 'pending' for update;
   if not found then return json_build_object('ok', false, 'reason', 'not_found'); end if;
   if p_expense is null or p_expense is distinct from private.mydata_match_expense(
@@ -1297,6 +1304,45 @@ begin
      where id = p_consent;
     perform private.mydata_log(c.client_id, c.accountant_id, k.lease_actor, c.afm, 'sync_failed', null, v_err);
   end if;
+end $$;
+
+-- ΠΑΚΕΤΟ ΤΟΥ ΠΕΛΑΤΗ (απόφαση ιδιοκτήτη 29/11/2026): η Σύνδεση myDATA είναι του
+-- «Ιδιοκτήτης+» ΤΟΥ ΠΕΛΑΤΗ, όχι του λογιστή. Η άντληση τον ελέγχει ήδη
+-- (`mydata_plan_ok` στη begin, στους στόχους και σε κάθε σελίδα). Το ίδιο τώρα
+-- η καταχώρηση από τα Εισερχόμενα myDATA: δέσιμο (εδώ, ίδιο με την
+-- 20261123160000) και σύνδεση με υπάρχουσα δαπάνη (`mydata_doc_link`, πιο πάνω).
+create or replace function public.mydata_doc_filed(p_doc uuid, p_expense uuid, p_category text default null)
+returns json
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_me  uuid := auth.uid();
+  d     public.mydata_docs%rowtype;
+  e     record;
+  v_sig integer;
+begin
+  if not private.mfa_satisfied() then
+    raise exception 'mfa_required' using errcode = '42501';
+  end if;
+  if not private.mydata_plan_ok(v_me) then return json_build_object('ok', false, 'reason', 'plan_required'); end if;
+  select * into d from public.mydata_docs where id = p_doc and client_id = v_me;
+  if not found then return json_build_object('ok', false, 'reason', 'not_found'); end if;
+  if d.status not in ('pending', 'filed') then return json_build_object('ok', false, 'reason', 'not_pending'); end if;
+  select id, user_id, amount, vat_amount, dedup_hash into e from public.expenses where id = p_expense;
+  v_sig := case when d.is_credit then -1 else 1 end;
+  if not found or e.user_id is distinct from v_me
+     or e.dedup_hash is distinct from ('mydata:' || d.mark)
+     or round(e.amount * 100)::bigint <> v_sig * d.gross_cents
+     or round(coalesce(e.vat_amount, 0) * 100)::bigint <> v_sig * d.vat_cents then
+    return json_build_object('ok', false, 'reason', 'mismatch');
+  end if;
+  update public.mydata_docs
+     set status = 'filed', expense_id = p_expense, decided_at = now(), filed_by = 'user',
+         category = case when p_category ~ '^[a-z_]{1,32}$' then p_category else category end
+   where id = p_doc;
+  return json_build_object('ok', true);
 end $$;
 
 -- ── 12. ΔΙΚΑΙΩΜΑΤΑ ──────────────────────────────────────────────────────────

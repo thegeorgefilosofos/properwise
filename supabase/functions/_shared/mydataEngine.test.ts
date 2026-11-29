@@ -366,13 +366,16 @@ void (async () => {
     {
       const Q = '11111111-1111-4111-8111-111111111111', R = '22222222-2222-4222-8222-222222222222'
       const rows = [
-        { ownerId: Q, consent: true, afmConfirmed: true },
-        { ownerId: R, consent: false, afmConfirmed: true },
+        { ownerId: Q, consent: true, afmConfirmed: true, planOk: true },
+        { ownerId: R, consent: false, afmConfirmed: true, planOk: true },
       ]
       ok('21β: πελάτης με άδεια και επιβεβαιωμένο ΑΦΜ: ναι', clientCanFetch(rows, Q))
       ok('21β: πελάτης χωρίς άδεια: όχι', !clientCanFetch(rows, R))
       ok('21β: πελάτης που δεν είναι του λογιστή: όχι', !clientCanFetch(rows, '33333333-3333-4333-8333-333333333333'))
-      ok('21β: χωρίς επιβεβαιωμένο ΑΦΜ: όχι', !clientCanFetch([{ ownerId: Q, consent: true, afmConfirmed: false }], Q))
+      ok('21β: χωρίς επιβεβαιωμένο ΑΦΜ: όχι', !clientCanFetch([{ ownerId: Q, consent: true, afmConfirmed: false, planOk: true }], Q))
+      // Το πακέτο του ΠΕΛΑΤΗ (ιδιοκτήτης 29/11/2026): κάτω από «Ιδιοκτήτης+» δεν φέρνει κανείς.
+      ok('21β: πελάτης κάτω από «Ιδιοκτήτης+»: όχι', !clientCanFetch([{ ownerId: Q, consent: true, afmConfirmed: true, planOk: false }], Q))
+      ok('21β: χωρίς απάντηση για το πακέτο: όχι', !clientCanFetch([{ ownerId: Q, consent: true, afmConfirmed: true }], Q))
       ok('21β: σκουπίδια αντί για λίστα: όχι', !clientCanFetch(null, Q) && !clientCanFetch('x', Q))
       ok('21β: το id του πελάτη είναι uuid', CLIENT_RE.test(Q) && !CLIENT_RE.test('') && !CLIENT_RE.test(`${Q},${R}`) && !CLIENT_RE.test('*'))
     }

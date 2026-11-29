@@ -40,7 +40,7 @@ import { downloadCsv } from '@/lib/core/download';
 import * as mydata from '@/lib/data/mydata';
 import {
   cardPhase, rowState, sortRows, filterRows, attention, keyShape, groupRows, rowFetchLine, rowWaitMinutes,
-  runReason, aadeDownLine, accessLogCsv, type ClientRow, type Connection, type SortKey,
+  runReason, aadeDownLine, accessLogCsv, rowPlanLocked, MYDATA_PLAN_LOCK, type ClientRow, type Connection, type SortKey,
 } from '@/lib/mydata/status';
 import { MYDATA_JOINT_DECLARATIONS, MYDATA_JOINT_HREF, MYDATA_REQUEST_FORWARD_WORKDAYS } from '@/lib/legal/mydataJoint';
 import { IDENTITY } from '@/lib/legal/identity';
@@ -242,6 +242,8 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
   // `nameId`: το όνομα του πελάτη στη γραμμή, ώστε κάθε κουμπί να λέει για ποιον είναι.
   const fetchControl = (r: ClientRow, nameId: string) => {
     if (!r.consent || !r.afmConfirmed || r.status === 'paused') return null;
+    // Το πακέτο του ΠΕΛΑΤΗ δεν περιλαμβάνει τη Σύνδεση myDATA: ήσυχη γραμμή, όχι σφάλμα.
+    if (rowPlanLocked(r)) return <p style={{ ...TT.bodySm, margin: '6px 0 0', color: 'var(--text-tertiary)' }}>{MYDATA_PLAN_LOCK}</p>;
     const mine = fetching === r.ownerId || (phase === 'syncing' && conn?.lease_client === r.ownerId);
     const left = rowWaitMinutes(r, now);
     const label = mine ? 'Άντληση…' : left > 0 ? `Ξανά σε ${left}′` : 'Φέρε παραστατικά';

@@ -1781,6 +1781,25 @@ do $probe$ declare r json; begin
   r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c8', extract(year from (now() at time zone 'Europe/Athens'))::int,
          '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true, true);
   if (r->>'ok')::boolean or r->>'reason' <> 'plan_required' then raise exception 'ΠΑΚΕΤΟ: άδεια χωρίς «Ιδιοκτήτης+»: %', r; end if;
+  -- Πακέτο του ΠΕΛΑΤΗ (29/11/2026): η καταχώρηση από τα Εισερχόμενα myDATA δεν
+  -- δένει και δεν συνδέει, όποιο κι αν είναι το παραστατικό.
+  r := public.mydata_doc_filed(gen_random_uuid(), gen_random_uuid(), null);
+  if (r->>'ok')::boolean or r->>'reason' is distinct from 'plan_required' then raise exception 'ΠΑΚΕΤΟ: καταχώρηση από myDATA χωρίς «Ιδιοκτήτης+»: %', r; end if;
+  r := public.mydata_doc_link(gen_random_uuid(), gen_random_uuid(), null, 'Ρεύμα');
+  if (r->>'ok')::boolean or r->>'reason' is distinct from 'plan_required' then raise exception 'ΠΑΚΕΤΟ: σύνδεση παραστατικού χωρίς «Ιδιοκτήτης+»: %', r; end if;
+end $probe$;
+reset role;
+-- Ο λογιστής βλέπει ότι ο πελάτης δεν έχει το πακέτο (για την ήσυχη γραμμή
+-- «Από Ιδιοκτήτης+»), χωρίς να μάθει ποιο πακέτο έχει.
+select set_config('probe.uid', 'ad000000-0000-4000-8000-0000000000c9', true);
+select set_config('request.jwt.claims', '{"aal":"aal2"}', true);
+set local role authenticated;
+do $probe$ declare r json; begin
+  r := public.mydata_clients_status();
+  if not exists (select 1 from json_array_elements(r) e where e->>'ownerId' = 'ad000000-0000-4000-8000-0000000000a8' and e->>'planOk' = 'false') then
+    raise exception 'ΠΑΚΕΤΟ: ο λογιστής δεν βλέπει ότι ο πελάτης είναι κάτω από «Ιδιοκτήτης+»: %', r;
+  end if;
+  if r::text like '%solo%' then raise exception 'ΠΑΚΕΤΟ: ο λογιστής βλέπει το πακέτο του πελάτη'; end if;
 end $probe$;
 reset role;
 update public.billing_profiles set plan = 'owner' where user_id = 'ad000000-0000-4000-8000-0000000000a8';

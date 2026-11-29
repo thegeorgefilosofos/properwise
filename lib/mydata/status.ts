@@ -12,6 +12,8 @@ import { fe } from '@/lib/core/format';
 import { MYDATA_JOINT_VERSION } from '@/lib/legal/mydataJoint';
 import { csvCell } from '@/lib/core/csv';
 import { MYDATA_PENDING_DAYS, MYDATA_EXPIRY_NOTICE_DAYS } from './retention';
+import { PLANS } from '@/lib/billing/plans';
+import { FEATURE_MIN_PLAN } from '@/lib/billing/entitlements';
 
 const dt = new Intl.DateTimeFormat('en-GB', {
   timeZone: GREECE_TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
@@ -67,6 +69,8 @@ export interface ClientRow {
   lastManualAt?: string | null;
   /** Η τελευταία άντληση άφησε σελίδες: το επόμενο πάτημα συνεχίζει αμέσως. */
   more?: boolean;
+  /** Το ΔΙΚΟ του πακέτο του πελάτη περιλαμβάνει τη Σύνδεση myDATA (από «Ιδιοκτήτης+»). */
+  planOk?: boolean;
 }
 
 export type Tone = 'ok' | 'wait' | 'warn' | 'off';
@@ -219,6 +223,18 @@ export function manualWaitMinutes(lastManualAt: string | null, now: Date = new D
 export function rowFetchLine(r: ClientRow): string {
   if (!r.lastSyncAt) return 'Καμία άντληση ακόμη';
   return `Τελευταία άντληση: ${athensStamp(r.lastSyncAt).slice(0, 10)} · ${r.lastNew === 1 ? '1 νέο' : `${(r.lastNew || 0).toLocaleString('el-GR')} νέα`}`;
+}
+
+/**
+ * Το πακέτο του ΠΕΛΑΤΗ (απόφαση ιδιοκτήτη 29/11/2026): ο λογιστής φέρνει μόνο για
+ * πελάτη με δικό του πακέτο από «Ιδιοκτήτης+». Για τους άλλους η γραμμή λέει
+ * ήσυχα από ποιο πακέτο, χωρίς σφάλμα. Το πακέτο του λογιστή δεν αλλάζει τίποτα.
+ */
+export const MYDATA_PLAN_LOCK = `Από ${PLANS[FEATURE_MIN_PLAN.mydata_sync].name}`;
+
+/** Πελάτης με άδεια που το πακέτο του δεν περιλαμβάνει πια τη Σύνδεση myDATA. */
+export function rowPlanLocked(r: ClientRow): boolean {
+  return r.consent && r.planOk === false;
 }
 
 /** Λεπτά ως το επόμενο «Φέρε παραστατικά» γι’ αυτόν τον πελάτη· 0 όταν έμειναν σελίδες. */

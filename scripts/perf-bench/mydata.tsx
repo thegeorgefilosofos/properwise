@@ -37,12 +37,12 @@ type Row = Record<string, unknown>;
 const client = (i: number, p: Row): Row => ({
   ownerId: `o${i}`, name: `${SURNAMES[i % 10]} ${NAMES[(i * 3) % 10]}${i >= 10 ? ` ${Math.floor(i / 10)}` : ''}`,
   consent: true, status: 'ok', lastSyncAt: SYNCED, lastNew: (i * 7) % 13, error: null, nextRetryAt: null, pending: (i * 3) % 5,
-  afmConfirmed: true, quarantined: 0, ...p,
+  afmConfirmed: true, quarantined: 0, planOk: true, ...p,
 });
 
 const CLIENTS: Record<string, Row[]> = {
   mydataNone: [],
-  mydataRejected: [client(0, {}), client(1, {})],
+  mydataRejected: [client(0, {}), client(1, {}), client(2, { planOk: false })],
   // Ανά πελάτη: δύο φέρθηκαν μόλις (όριο 5 λεπτών στη γραμμή τους), ο τρίτος φέρνει τώρα.
   mydataSyncing: Array.from({ length: 12 }, (_, i) => client(i, i < 2 ? { lastSyncAt: new Date(Date.now() - 30_000).toISOString(), lastNew: i ? 48 : 100, lastManualAt: new Date(Date.now() - 60_000).toISOString() } : { lastSyncAt: SYNCED })),
   // 200 πελάτες: οι περισσότεροι εντάξει, μερικοί με άρνηση της ΑΑΔΕ, μερικοί
@@ -54,6 +54,8 @@ const CLIENTS: Record<string, Row[]> = {
     : i % 41 === 5 ? { status: 'error', error: 'server', nextRetryAt: '2026-11-23T12:05:00Z' }
     : i % 43 === 7 ? { status: 'paused' }
     : i % 47 === 11 ? { status: 'error', error: 'quarantine', quarantined: 2 }
+    // Πελάτης με άδεια που το δικό του πακέτο δεν έχει πια τη Σύνδεση myDATA.
+    : i % 53 === 13 ? { planOk: false }
     : i % 9 === 0 ? { consent: false, status: null, lastSyncAt: null, lastNew: 0, afmConfirmed: i % 18 === 0 }
     : {})),
   mydataDown: Array.from({ length: 6 }, (_, i) => client(i, { status: 'error', error: i % 2 ? 'rate' : 'server', nextRetryAt: i ? '2026-11-23T12:20:00Z' : '2026-11-23T12:05:00Z' })),

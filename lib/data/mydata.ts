@@ -14,7 +14,7 @@
 import type { SupabaseClient, FunctionRegion } from '@supabase/supabase-js';
 import type { DbError } from '@/lib/supabase/writeResult';
 import type { MydataDocsRow } from '@/lib/supabase/tables';
-import { row as expenseRow, addRow, idByDedup } from './expenses';
+import { row as expenseRow, addRow, idByDedup, removeByDedup } from './expenses';
 import type { ClientRow, Connection } from '@/lib/mydata/status';
 import { MYDATA_CONSENT_VERSION, MYDATA_CONSENT_HASH } from '@/lib/mydata/consentText';
 import { MYDATA_JOINT_VERSION } from '@/lib/legal/mydataJoint';
@@ -232,6 +232,12 @@ export async function fileDoc(
   }
   // Η κατηγορία (slug) μένει στο παραστατικό: το επόμενο του ίδιου παρόχου έρχεται με αυτήν.
   const { data: link, error: linkError } = await db.rpc('mydata_doc_filed', { p_doc: d.id, p_expense: expenseId, p_category: opts.slug ?? null });
+  // ΠΑΚΕΤΟ ΤΟΥ ΠΕΛΑΤΗ (29/11/2026): κάτω από «Ιδιοκτήτης+» η βάση δεν δένει.
+  // Η δαπάνη που γράφτηκε ΤΩΡΑ γι' αυτό σβήνει ξανά· μισή καταχώρηση δεν μένει.
+  if (!linkError && (link as { reason?: string } | null)?.reason === 'plan_required') {
+    if (data?.id) await removeByDedup(db, scope.userId, row.dedup_hash ?? '');
+    return { expenseId: null, error: { message: 'plan_required' } as DbError, linked: false };
+  }
   const linked = !linkError && (link as { ok?: boolean } | null)?.ok === true;
   return { expenseId, error: (linkError as DbError) ?? null, linked };
 }
