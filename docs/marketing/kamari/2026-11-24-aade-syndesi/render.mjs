@@ -7,11 +7,13 @@
 //   CHROMIUM_PATH=… node render.mjs full <916|45> <out.mp4> [από καρέ] [ως καρέ]
 //       λήψη 3×, 4 υποκαρέ, σ0,5 πριν από τη σμίκρυνση lanczos, x264 της συνταγής.
 //       v8: το καρέ 0 είναι το αγκίστρι (render(0)). Το εξώφυλλο βγαίνει χωριστά, με το stills.
+//   CHROMIUM_PATH=… node render.mjs layout <916|45|s1…s3> <out.json>
+//       v9: τα κουτιά του DOM σε κάθε καρέ (window.qaLayout), για το qa-overlap.mjs. Καμία λήψη εικόνας.
 //
 // Τα PNG δεν γράφονται στον δίσκο: περνούν από σωλήνα στο ffmpeg.
 import { chromium } from 'playwright-core';
 import { createServer } from 'node:http';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { dirname, join, resolve, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -87,6 +89,11 @@ if (mode === 'stills') {
     for (const t of ts) await write(stdin, await grab(s, t));
     stdin.end();
   });
+} else if (mode === 'layout') {
+  const T = JSON.parse(readFileSync(join(here, 'work/shots-light/boxes.json'), 'utf8')).text;
+  const frames = [];
+  for (let i = 0; i < N; i++) frames.push(await s.pg.evaluate(([t, T]) => { window.render(t); return { t, ...window.qaLayout(T) }; }, [i / FPS, T]));
+  writeFileSync(out, JSON.stringify(frames));
 } else if (mode === 'draft') {
   await run(['-y', '-v', 'error', '-framerate', String(FPS), '-f', 'image2pipe', '-c:v', 'png', '-i', '-',
     '-vf', 'format=yuv420p', '-c:v', 'libx264', '-crf', '20', '-preset', 'veryfast', out], async (stdin) => {

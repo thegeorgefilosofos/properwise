@@ -47,8 +47,10 @@
   .paper { position: absolute; background: var(--bg-surface); border-radius: 8px; padding: 34px 40px; box-shadow: 10px 16px 30px -12px color-mix(in srgb, var(--shadow-ink) 22%, transparent); }
   .paper .h { font-size: 38px; font-weight: 750; white-space: nowrap; } .paper .r { font-size: 34px; color: var(--text-secondary); line-height: 1.35; white-space: nowrap; }
   .paper .m { display: inline-block; position: relative; margin-top: 16px; font-size: 42px; font-weight: 750; }
-  .chipM { position: absolute; border-radius: 30px; background: var(--bg-elevated); border: 1.5px solid color-mix(in srgb, var(--accent) 35%, var(--border-default));
-    box-shadow: 26px 44px 80px -34px color-mix(in srgb, var(--shadow-ink) 32%, transparent), 0 0 60px 8px color-mix(in srgb, var(--accent) 14%, transparent); overflow: hidden; }
+  /* v9: αδιαφανής κάρτα (τίποτα δεν φαίνεται από πίσω) με σκιά από το φως πάνω αριστερά: τρία απαλά στρώματα προς τα κάτω δεξιά. */
+  .chipM { position: absolute; border-radius: 32px; background: var(--bg-elevated); border: 1.5px solid color-mix(in srgb, var(--accent) 30%, var(--border-default));
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 8%, transparent), 5px 12px 24px -8px color-mix(in srgb, var(--shadow-ink) 16%, transparent),
+      16px 38px 70px -22px color-mix(in srgb, var(--shadow-ink) 24%, transparent); overflow: hidden; }
   .mark { position: absolute; font-weight: 650; letter-spacing: 0.12em; color: var(--text-secondary); text-align: center; }
   /* Λεπτός, σταθερός κόκκος: σπάει τις λωρίδες (banding) στις απαλές διαβαθμίσεις κατά την κωδικοποίηση. */
   #grain { position: absolute; inset: 0; pointer-events: none; opacity: .05; mix-blend-mode: soft-light; }
@@ -70,7 +72,7 @@
   "land": [5.55, 5.75, 5.95, 6.15],
   "markGlow": 8.6,
   "paperGlow": 14.6,
-  "chip": 14.0,
+  "chip": 14.0, "chipOut": 16.9,
   "e9Land": [18.7, 18.95, 22.4],
   "e9Glow": 21.0,
   "close": 24.0,
@@ -162,8 +164,8 @@ const glass = add(ph, 'div', 'glass');
 const scr = (x, y) => ({ x: PB + x - PW / 2, y: PB + y - PH / 2 });
 const F_IN = scr(195, PSB + 300), F_E9 = scr(195, PSB - OY9 + 447 * K9), F_E9b = scr(195, PSB - OY9 + 612 * K9);
 // v8: πρώτα «Βρήκαμε 3 ακίνητα» με τα δύο πρώτα (× 2,5), μετά η κάμερα κατεβαίνει στο δεύτερο και στο τρίτο («ΣΚΟΥΦΑ 34»,
-// × 2,7), που προσγειώνεται τότε. Το πρώτο σβήνει στην κάθοδο, ώστε να μη μένει κομμένο κάτω από την ετικέτα,
-// και ξαναφαίνεται όταν η κάμερα ανοίγει στο κλείσιμο.
+// × 2,7), που προσγειώνεται τότε. Το πρώτο σβήνει στην κάθοδο (22,0 έως 22,3″, ο τίτλος του φτάνει στο σβήσιμο στο ~22,37″)
+// και ξαναμπαίνει στο άνοιγμα της κάμερας από το 24,6″ (ο τίτλος του ξαναβγαίνει κάτω από το σβήσιμο στο ~24,53″).
 
 // ── Το laptop του λογιστή και ο ΜΑΡΚ που αιωρείται (κεφάλαιο 3) ──────────
 const LW = 900, LH = 580;
@@ -179,10 +181,13 @@ add(paper, 'div', 'h', {}, INV[0]); add(paper, 'div', 'r', {}, INV[1]); add(pape
 const pm = add(paper, 'div', 'm', {}, INV[3]);
 const pg = add(pm, 'div', 'glow', { left: '-12px', top: '-6px', right: '-12px', bottom: '-6px' });
 const base = add(lap, 'div', 'base', { left: '-30px', top: LH + 'px', width: LW + 60 + 'px', height: '34px' });
-const MK = 52 / 12; // ο ΜΑΡΚ στα 52 px στην κάρτα· η κάμερα τον φέρνει στα ~58 px στο κάδρο
-const CHW = 750;
-const chip = add(rig, 'div', 'chipM fg', { width: CHW + 'px', height: '150px', marginLeft: -CHW / 2 + 'px', marginTop: '-75px' }); chip.dataset.qa = 'chip';
-img(chip, 'mark-word.png', 22, 75 - 9.5 * MK, 39 * MK, 19 * MK); img(chip, 'mark-num.png', 22 + 41.4 * MK, 75 - 9.5 * MK, 121 * MK, 19 * MK);
+// v9: η κάρτα του ΜΑΡΚ είναι στοιχείο του κάδρου (όχι της κάμερας): ακριβώς στα περιθώρια των 72 px, κάτω από τα σβησίματα
+// της κορυφής και του πάτου, ώστε να ανεβαίνει από το συμπαγές του πάτου και να ξαναγυρίζει εκεί. Ποτέ στον χώρο της λεζάντας.
+const CHX = 72, CHW = W - 2 * CHX, CHH = 160, CHP = 52;
+const MK = (CHW - 2 * CHP) / 162.4; // λέξη 39 + κενό 2,4 + αριθμός 121 px εφαρμογής → ~61 px γράμματα
+const CHY = fmt === '916' ? 1040 : 790; // κέντρο στη θέση ανάπαυσης
+const chip = add($('over'), 'div', 'chipM fg', { left: CHX + 'px', top: CHY - CHH / 2 + 'px', width: CHW + 'px', height: CHH + 'px' }); chip.dataset.qa = 'chip';
+img(chip, 'mark-word.png', CHP, CHH / 2 - 9.5 * MK, 39 * MK, 19 * MK); img(chip, 'mark-num.png', CHP + 41.4 * MK, CHH / 2 - 9.5 * MK, 121 * MK, 19 * MK);
 
 // ── Φράσεις (πέντε σε όλη την ταινία) και κλείσιμο ───────────────────────
 const over = $('over');
@@ -204,10 +209,10 @@ const LINES = [
 ];
 // v8 (αξιολογητής): οι λεζάντες διαδέχονται η μία την άλλη χωρίς κενό (η επόμενη μπαίνει 0,1″ αφού σβήσει η προηγούμενη)
 // και η τελευταία σβήνει όταν μπαίνει ο πρώτος τίτλος του κλεισίματος.
-const LT = [[-1.0, 5.2], [5.3, 12.2], [12.3, 18.2], [18.3, TL.titles[0] + 0.1]];
+const LT = [[-1.0, 5.2], [5.3, 12.2], [12.3, 18.2], [18.3, TL.titles[0] - 0.05]];
 // Στα stories η λεζάντα της σκηνής φαίνεται από το καρέ 0 ως το τέλος.
 // Η λεζάντα του story φαίνεται από το καρέ 0 και σβήνει πριν μπουν οι τίτλοι του κλεισίματος (ποτέ γράμματα πάνω σε γράμματα).
-if (ST) [0, 1, 2].forEach((i) => { if (ST.cap[i]) LT[i + 1] = [ST.keys[0][1] - 1.0, TL.titles[0] + 0.1]; });
+if (ST) [0, 1, 2].forEach((i) => { if (ST.cap[i]) LT[i + 1] = [ST.keys[0][1] - 1.0, TL.titles[0] - 0.05]; });
 const badge = add(over, 'div', 'badge fg', { left: '72px', fontSize: fmt === '916' ? '28px' : '24px' }, 'Δεδομένα επίδειξης'); badge.dataset.qa = 'line';
 const MSG = ['Τα χαρτιά της ΑΑΔΕ, στη θέση τους.'];
 const PLAN = 'Ιδιοκτήτης+';
@@ -219,7 +224,7 @@ const ctaEl = add(over, 'div', 'end fg', { fontSize: END.size + 'px', color: 'va
 const FOLLOW = 'Ακολούθησε για να το δεις πρώτος.';
 const followEl = add(over, 'div', 'end fg', { fontSize: (fmt === '916' ? 44 : 38) + 'px', fontWeight: 650 }, FOLLOW); followEl.dataset.qa = 'end';
 const urlEl = add(over, 'div', 'url fg', { fontSize: (fmt === '916' ? 38 : 32) + 'px', padding: '14px 36px' }, 'properwise.gr'); urlEl.dataset.qa = 'end';
-if (ST && !NOMARK) add(stage, 'div', 'mark', { left: px((W - 400) / 2) + 'px', top: '1556px', width: '400px', fontSize: '30px' }, `${SN}/3`);
+const markEl = ST && !NOMARK ? add(stage, 'div', 'mark', { left: px((W - 400) / 2) + 'px', top: '1556px', width: '400px', fontSize: '30px' }, `${SN}/3`) : null;
 if (ST) { const b = add(stage, 'div', 'studio', { top: '1500px' }); b.style.webkitMaskImage = b.style.maskImage = 'linear-gradient(180deg, transparent 0px, #000 50px)'; stage.insertBefore(b, $('grain')); }
 
 // Κόκκος: θόρυβος με σταθερό σπόρο (SVG feTurbulence), ίδιος σε κάθε καρέ.
@@ -283,19 +288,21 @@ function render(t) {
   shL.style.transform = `translate3d(30px, ${(-400 + LH / 2 + 150).toFixed(1)}px, ${(lz - 60).toFixed(1)}px)`;
   base.style.transform = 'rotateX(78deg)';
   pg.style.opacity = spring(t, TL.paperGlow, 10).toFixed(3);
-  const cu = spring(t, TL.chip, 9, 0.8), co = lin(t, TL.chip, 0.35) * (1 - lin(t, 16.9, 0.35));
-  chip.style.display = co > 0.001 ? 'block' : 'none'; chip.style.opacity = co.toFixed(3);
-  chip.style.transform = `translate3d(-22px, ${(-10 + (1 - cu) * 120 - 90 * smooth(lin(t, 16.9, 0.35))).toFixed(1)}px, ${(160 + (1 - cu) * 200).toFixed(1)}px)`;
+  // v9: η κάρτα ανεβαίνει από το συμπαγές του πάτου με ελατήριο (ζ = 0,78, μία μικρή υπερακόντιση) και φεύγει προς τα κάτω
+  // με επιτάχυνση. Πάντα αδιαφανής: κρύβει ό,τι έχει πίσω της, ποτέ μισοδιάφανη πάνω σε γράμματα.
+  const cu = spring(t, TL.chip, 8, 0.78), ce = lin(t, TL.chipOut, 0.5), drop = FB.solid + 30 - (CHY - CHH / 2);
+  chip.style.display = t >= TL.chip && ce < 1 ? 'block' : 'none'; chip.style.opacity = '1';
+  chip.style.transform = `translateY(${((1 - cu) * drop + ce * ce * drop).toFixed(1)}px) scale(${(1 - 0.03 * (1 - Math.min(1, cu))).toFixed(4)})`;
   // Κεφάλαιο 4: η οθόνη γίνεται το Ε9 όσο η κάμερα μπαίνει μέσα, τα ακίνητα γεμίζουν ένα ένα.
   const sw = smooth(lin(t, 18.5, 0.7));
   L1.style.opacity = (1 - sw).toFixed(3); L2.style.opacity = sw.toFixed(3);
   e9.forEach((im, i) => { const s = spring(t, TL.e9Land[i], 12, 0.72), o = lin(t, TL.e9Land[i], 0.2);
-    im.style.opacity = (o * (i === 0 ? 1 - smooth(lin(t, 22.15, 0.35)) * (1 - smooth(lin(t, 24.3, 0.3))) : 1)).toFixed(3); im.style.transform = `translateY(${((1 - s) * 60).toFixed(2)}px) scale(${(1 + (1 - s) * 0.06).toFixed(4)})`;
+    im.style.opacity = (o * (i === 0 ? 1 - smooth(lin(t, 22.0, 0.3)) * (1 - smooth(lin(t, 24.6, 0.2))) : 1)).toFixed(3); im.style.transform = `translateY(${((1 - s) * 60).toFixed(2)}px) scale(${(1 + (1 - s) * 0.06).toFixed(4)})`;
     im.style.filter = s < 0.995 ? `drop-shadow(${((1 - s) * 6).toFixed(1)}px ${((1 - s) * 14).toFixed(1)}px ${((1 - s) * 18).toFixed(1)}px color-mix(in srgb, var(--shadow-ink) ${px((1 - s) * 22)}%, transparent))` : 'none'; });
   ge.style.opacity = (spring(t, TL.e9Glow, 10) * (1 - lin(t, 21.8, 0.4))).toFixed(3);
   // Φράσεις: μπαίνουν ήρεμα και φεύγουν πριν από την επόμενη κίνηση.
   LINES.forEach((e, i) => { const [a, b] = LT[i], u = spring(t, a, 9), o = Math.min(1, u * 1.4) * (1 - lin(t, b - 0.4, 0.4));
-    e.style.display = o > 0.001 ? 'block' : 'none'; e.style.opacity = o.toFixed(3); e.style.transform = `translateY(${px((1 - u) * 22)}px)`; });
+    e.style.display = o > 0.001 ? 'block' : 'none'; e.style.opacity = o.toFixed(3); e.style.transform = `translateY(${px((1 - u) * 14)}px)`; });
   const bo = lin(t, 5.3, 0.4) * (1 - lin(t, TL.titles[0] - 0.3, 0.4)); badge.style.display = bo > 0.001 ? 'block' : 'none'; badge.style.opacity = bo.toFixed(3);
   // Κλείσιμο.
   [[logo, TL.titles[0]], [msgEl, TL.titles[1]], [ctaEl, TL.titles[2]], [followEl, TL.titles[3]], [urlEl, TL.titles[4]]].forEach(([e, a]) => { const u = spring(t, a, 9); e.style.opacity = Math.min(1, u * 1.4).toFixed(3); e.style.transform = `translateY(${px((1 - u) * 24)}px)`; e.style.display = t >= a ? 'block' : 'none'; });
@@ -315,6 +322,27 @@ window.ready = async () => {
   render(0); return true;
 };
 window.TL = ST ? { ...TL, dur: ST.keys[ST.keys.length - 1][0] } : TL;
+// v9 (qa-overlap.mjs): τα κουτιά του καρέ από το DOM. overlay: λεζάντες, ετικέτα, κάρτα ΜΑΡΚ, κλείσιμο, σημάδι story.
+// ui: οι γραμμές κειμένου κάθε ορατής λήψης της οθόνης (T = boxes.text του capture.mjs), προβαλλόμενες με τον
+// μετασχηματισμό της κάμερας και κομμένες στην οθόνη του κινητού. o: η ορατότητα (γινόμενο των opacity ως τη σκηνή).
+window.qaLayout = (T) => {
+  const op = (el) => { let o = 1; for (let e = el; e && e !== stage; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return 0; o *= +cs.opacity; } return o; };
+  const R = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+  const overlay = [];
+  const push = (k, el, text) => { const o = op(el); if (o > 0.02) overlay.push({ k, text: text ?? el.textContent, b: R(el), o, opaque: el === chip, under: el === chip }); };
+  LINES.forEach((e) => push('λεζάντα', e)); push('ετικέτα', badge); push('κάρτα ΜΑΡΚ', chip, 'ΜΑΡΚ');
+  [logo, msgEl, ctaEl, followEl, urlEl].forEach((e) => push('κλείσιμο', e, e === logo ? 'σήμα' : undefined));
+  if (markEl) push('σημάδι', markEl);
+  const sc = R(screen), ui = [];
+  for (const im of screen.querySelectorAll('img')) {
+    const name = im.getAttribute('src').split('/').pop().replace('.png', ''), m = T[name]; if (!m) continue;
+    const o = op(im); if (o <= 0.02) continue;
+    const b = R(im), fx = (b[2] - b[0]) / m.w, fy = (b[3] - b[1]) / m.h;
+    const lines = m.r.map(([x, y, w, h]) => [b[0] + x * fx, b[1] + y * fy, b[0] + Math.min(x + w, m.w) * fx, b[1] + (y + h) * fy]);
+    ui.push({ name, o, lines, clip: sc, card: /^(e9n-item|inbox-part)/.test(name) });
+  }
+  return { overlay, ui, topf: TOPF, fb: FB, H };
+};
 })();
 </script>
 </body>

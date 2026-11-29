@@ -70,6 +70,29 @@ async function open(scene, { width = 390, height = 844, dsf = BASE } = {}) {
 const box = (h) => h.evaluate((el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; });
 const fontOf = (h) => h.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
 const clipShot = (p, name, r) => p.screenshot({ path: join(out, name + '.png'), clip: { x: r.x, y: r.y, width: r.w, height: r.h } });
+// v9 (qa-overlap.mjs): οι γραμμές κειμένου που φαίνονται σε κάθε λήψη, σε px της λήψης. Μετρούν μόνο όσες είναι ορατές
+// (όχι display:none, visibility:hidden ή κρυμμένες κάτω από άλλο στοιχείο, π.χ. κάτω από το φύλλο).
+boxes.text = {};
+const textShot = async (p, name, c) => { boxes.text[name] = await p.evaluate((c) => {
+  const r = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let n; while ((n = w.nextNode())) {
+    if (!n.textContent.trim()) continue;
+    const el = n.parentElement; let ok = true;
+    for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) { ok = false; break; } }
+    if (!ok) continue;
+    const g = document.createRange(); g.selectNodeContents(n);
+    for (const q of g.getClientRects()) {
+      if (q.width < 1 || q.height < 1) continue;
+      const top = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2);
+      if (!top || !(top === el || el.contains(top) || top.contains(el))) continue;
+      const x = q.x - c.x, y = q.y - c.y;
+      if (x + q.width <= 0 || y + q.height <= 0 || x >= c.w || y >= c.h) continue;
+      r.push([+x.toFixed(1), +y.toFixed(1), +q.width.toFixed(1), +q.height.toFixed(1)]);
+    }
+  }
+  return { w: c.w, h: c.h, r };
+}, c); };
+const shotT = async (p, name, r) => { await textShot(p, name, r); await clipShot(p, name, r); };
 // Το στοιχείο του κειμένου και ο πρώτος πρόγονός του που ικανοποιεί το κριτήριο.
 const find = (p, text, test) => p.evaluateHandle(([text, test]) => {
   const own = [...document.querySelectorAll('body *')].find((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.includes(text)));
@@ -139,7 +162,7 @@ const goneConsent = async (p) => {
   const reg = { x: 0, y: card.y, w: 390, h: end.y + end.h + 12 - card.y };
   const shown = partBoxes.map((r, i) => ({ ...r, i })).filter((r) => r.y + r.h <= reg.y + reg.h);
   await clipShot(p, 'inbox', reg);
-  for (const r of shown) await clipShot(p, `inbox-part-${r.i}`, r);
+  for (const r of shown) await shotT(p, `inbox-part-${r.i}`, r);
   await setVis(p, parts, false); await p.waitForTimeout(150);
   await clipShot(p, 'inbox-empty', reg);
   await setVis(p, parts, true);
@@ -171,9 +194,9 @@ const goneConsent = async (p) => {
   const list = { x: 0, y: itemBoxes[0].y - 10, w: 320, h: bar.y - (itemBoxes[0].y - 10) };
   const clipIn = (r) => ({ ...r, h: Math.min(r.h, bar.y - r.y) });
   await clipShot(p, 'e9n-list', list);
-  await clipShot(p, 'e9n-item-0', clipIn(itemBoxes[0]));
-  await clipShot(p, 'e9n-item-1', clipIn(itemBoxes[1]));
-  await clipShot(p, 'e9n-item-2', clipIn(itemBoxes[2]));
+  await shotT(p, 'e9n-item-0', clipIn(itemBoxes[0]));
+  await shotT(p, 'e9n-item-1', clipIn(itemBoxes[1]));
+  await shotT(p, 'e9n-item-2', clipIn(itemBoxes[2]));
   await setVis(p, items, false); await p.waitForTimeout(150);
   await clipShot(p, 'e9n-list-empty', list);
   await setVis(p, items, true);
@@ -260,9 +283,9 @@ const goneConsent = async (p) => {
   const kids = await item.evaluateHandle((el) => [...el.children]);
   const n = await kids.evaluate((a) => a.length);
   const parts = []; for (let i = 0; i < n; i++) parts.push(await kids.evaluateHandle((a, i) => a[i], i));
-  await clipShot(p, 'ph9-inbox-3', full);
+  await shotT(p, 'ph9-inbox-3', full);
   await setVis(p, parts, false); await p.waitForTimeout(150);
-  await clipShot(p, 'ph9-inbox-empty', full);
+  await shotT(p, 'ph9-inbox-empty', full);
   p = await open('bulkE9', { width: 320 });
   await p.evaluate(() => {
     const w = document.createTreeWalker(document.querySelector('ul'), NodeFilter.SHOW_TEXT);
@@ -272,9 +295,9 @@ const goneConsent = async (p) => {
   const nl = await lis.evaluate((a) => a.length);
   const items = []; for (let i = 0; i < nl; i++) items.push(await lis.evaluateHandle((a, i) => a[i], i));
   const f320 = { x: 0, y: 0, w: 320, h: 844 };
-  await clipShot(p, 'ph9-e9', f320);
+  await shotT(p, 'ph9-e9', f320);
   await setVis(p, items, false); await p.waitForTimeout(150);
-  await clipShot(p, 'ph9-e9-empty', f320);
+  await shotT(p, 'ph9-e9-empty', f320);
 }
 
 writeFileSync(join(out, 'boxes.json'), JSON.stringify(boxes, null, 1));
