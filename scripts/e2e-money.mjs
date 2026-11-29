@@ -199,12 +199,20 @@ console.log('\nΔιαδρομές που κοστίζουν χρήματα\n');
   await s.close();
 }
 
+// ΤΙΠΟΤΑ ΔΕΝ ΑΝΟΙΓΕΙ ΜΟΝΟ ΤΟΥ (αξιολόγηση «πιο απλό», 29/11/2026): η ουρά του
+// email δείχνει μόνο γραμμές· ο άνθρωπος πατά την πρώτη και ανοίγει η φόρμα.
+async function openInbound(s) {
+  await s.page.waitForSelector('text=Από email')
+  await s.page.locator('.inbound-row').first().click()
+  await s.page.waitForSelector('button:has-text("Δεν είναι δαπάνη")')
+}
+
 // ── 8 ────────────────────────────────────────────────────────────────────
 // ΤΟ ΠΟΣΟ ΠΟΥ ΔΕΝ ΔΙΑΒΑΣΤΗΚΕ ΖΗΤΙΕΤΑΙ, ΔΕΝ ΜΑΝΤΕΥΕΤΑΙ. Ενα προσυμπληρωμένο
 // μηδέν θα ήταν λάθος αριθμός σε φορολογικά βιβλία, γραμμένος με βεβαιότητα.
 {
   const s = await open('inbox-no-amount');
-  await s.page.waitForSelector('text=Ήρθαν με email');
+  await openInbound(s);
   ok('8. χωρίς ποσό, η καταχώρηση είναι κλειστή', await s.primary().isDisabled());
   await s.page.locator('input[inputmode="decimal"], input[type="number"]').first().fill('87,45');
   await s.page.waitForTimeout(120);
@@ -223,7 +231,7 @@ console.log('\nΔιαδρομές που κοστίζουν χρήματα\n');
 // φαινόταν στη φορολογική δήλωση και όχι στην οθόνη.
 {
   const s = await open('inbox-amount');
-  await s.page.waitForSelector('text=Ήρθαν με email');
+  await openInbound(s);
   await s.page.locator('[role="combobox"]').first().click();
   await s.page.getByRole('option', { name: 'Κοινόχρηστα' }).click();
   await s.primary().click();
@@ -242,7 +250,7 @@ console.log('\nΔιαδρομές που κοστίζουν χρήματα\n');
 // τίποτα και δεν επιτρέπεται να γραφτεί κανόνας στο όνομά του.
 {
   const s = await open('inbox-amount');
-  await s.page.waitForSelector('text=Ήρθαν με email');
+  await openInbound(s);
   await s.primary().click();
   await settle(s.page);
   const e = await s.writes('expenses');
@@ -263,7 +271,7 @@ console.log('\nΔιαδρομές που κοστίζουν χρήματα\n');
 // που έβγαζαν ημερομηνία, χιλιάδες ή αριθμό λογαριασμού στη θέση του ποσού.
 {
   const s = await open('inbox-amount')
-  await s.page.waitForSelector('text=Ήρθαν με email')
+  await openInbound(s)
   const field = s.page.locator('input[inputmode="decimal"], input[type="number"]').first()
   ok('10β. το πεδίο του ποσού υπάρχει ΚΑΙ όταν το ποσό διαβάστηκε', await field.count() > 0)
   // Το πεδίο δείχνει ελληνικό κόμμα, όπως κάθε ποσό της εφαρμογής.

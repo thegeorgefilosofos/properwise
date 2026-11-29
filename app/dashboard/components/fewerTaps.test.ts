@@ -41,9 +41,12 @@ const quiet = <T>(f: () => T): T => {
     { key: 'setup:afm', title: 'ΑΦΜ', note: '', due: null, daysLeft: null, action: { label: 'Ρυθμίσεις', tab: 'settings' }, origin: 'setup', weight: 1 } as AgendaItem,
   ]
   const withDone = quiet(() => renderToStaticMarkup(createElement(AgendaPanel, { items, total: 2, onNavigate: () => {}, onDone: () => {} })))
-  ok('η γραμμή της δόσης έχει «Πληρώθηκε»', withDone.includes('>Πληρώθηκε</button>'))
+  // Ο ΚΥΚΛΟΣ ΤΟΥ ΗΜΕΡΟΛΟΓΙΟΥ, ΟΧΙ ΚΟΥΜΠΙ ΜΕ ΚΕΙΜΕΝΟ (αξιολόγηση «πιο απλό»): η λέξη
+  // μένει μόνο στο όνομα για τον αναγνώστη οθόνης.
+  ok('η γραμμή της δόσης έχει τον κύκλο', withDone.includes('class="agenda-check"'))
   ok('το κουμπί λέει ποια γραμμή κλείνει', withDone.includes('aria-label="Πληρώθηκε: ΕΝΦΙΑ, 9η δόση"'))
-  ok('μόνο μία γραμμή το έχει', withDone.split('>Πληρώθηκε</button>').length === 2)
+  ok('μόνο μία γραμμή τον έχει', withDone.split('class="agenda-check"').length === 2)
+  ok('χωρίς ορατή λέξη «Πληρώθηκε»', !withDone.includes('>Πληρώθηκε<'))
   const without = quiet(() => renderToStaticMarkup(createElement(AgendaPanel, { items, total: 2, onNavigate: () => {} })))
   ok('χωρίς χειριστή δεν εμφανίζεται', !without.includes('Πληρώθηκε'))
   const ov = src('app/dashboard/components/OverviewTab.tsx')

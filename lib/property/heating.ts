@@ -80,11 +80,6 @@ export function normalizeHeating(v: string | null | undefined): string {
   return LEGACY[raw] ?? '';
 }
 
-/** Η ετικέτα που βλέπει ο χρήστης. Κενή όταν δεν ξέρουμε: δεν μαντεύουμε. */
-export function heatingLabel(v: string | null | undefined): string {
-  return BY_VALUE.get(normalizeHeating(v)) ?? '';
-}
-
 /** Καίει φυσικό αέριο; Το ρωτά η καρτέλα του αερίου για να δώσει συμβουλή. */
 export const usesGas = (v: string | null | undefined): boolean => {
   const k = normalizeHeating(v);
