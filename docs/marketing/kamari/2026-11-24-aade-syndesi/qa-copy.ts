@@ -18,6 +18,8 @@ const visible: string[] = [];
 const nl = (x: string) => x.replace(/\\n/g, ' ');
 for (const m of film.matchAll(/\[CUT\[\d\], CUT\[\d\], '([^']+)'\]/g)) visible.push(nl(m[1]));
 for (const m of film.matchAll(/cap: \{ \d: '([^']+)' \}/g)) visible.push(nl(m[1]));
+// v12: η πρόσκληση κάθε story.
+for (const m of film.matchAll(/cta: '([^']+)'/g)) visible.push(m[1]);
 // v5: οι ετικέτες της σκηνής 4, τα στοιχεία του χαρτιού του λογιστή και η ετικέτα επίδειξης.
 for (const m of film.matchAll(/'chip', \{[^}]*\}, '([^']+)'/g)) visible.push(m[1]);
 // v6: οι φράσεις της ταινίας.
@@ -78,7 +80,30 @@ for (const c of captions) {
   if (!OWNER_WORDS.includes(c) && words > 8) fails.push(`λεζάντα με ${words} λέξεις (ως 8): «${c}»`);
 }
 for (const w of OWNER_WORDS) if (!captions.includes(w)) fails.push(`λείπει η φράση του ιδιοκτήτη: «${w}»`);
-for (const w of ['Τα δεδομένα της ΑΑΔΕ, στη θέση τους.', 'Έρχεται από το Ιδιοκτήτης+.', 'Ακολούθησε για να το δεις πρώτος.']) if (!visible.includes(w)) fails.push(`λείπει το κλείσιμο: «${w}»`);
+// v12: η φράση του κλεισίματος (MSG) την επιλέγει ο ιδιοκτήτης από το storyboard· η πρόσκληση και το «Ακολούθησε» μένουν αυτούσια.
+for (const w of ['Έρχεται από το Ιδιοκτήτης+.', 'Ακολούθησε για να το δεις πρώτος.']) if (!visible.includes(w)) fails.push(`λείπει το κλείσιμο: «${w}»`);
+
+// v12 (εντολή ιδιοκτήτη: λόγια που δεν επαναλαμβάνονται): καμία λέξη περιεχομένου (θέμα, πρώτα 5 γράμματα χωρίς τόνους)
+// δύο φορές στις λεζάντες ενός κομματιού. Κομμάτι = η ταινία (λεζάντες και κλείσιμο) ή κάθε story χωριστά. Εξαιρούνται τα
+// ονόματα (PROPERWISE, myDATA, myAADE, ΑΑΔΕ, Ε9, Ιδιοκτήτης+) και οι λειτουργικές λέξεις.
+const plain = (w: string) => w.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const STOP = new Set('ο η το οι τα του της των τον την τη στο στη στην στον στα στις στους σου σας μου μας με για και κι από σε ένα ένας μία μια να θα που ότι ό,τι όλα κάθε ως πριν μετά χωρίς πιο ή αν δεν μη μην'.split(' ').map(plain));
+const NAMES = /^(properwise|mydata|myaade|ααδε|ε9|ιδιοκτητης\+?)$/i;
+const stems = (text: string) => text.split(/[\s,.:;«»!?·()]+/).map((w) => w.trim()).filter(Boolean)
+  .filter((w) => !NAMES.test(plain(w)) && !STOP.has(plain(w).replace(/[^\p{L}]/gu, '')) && /\p{L}{3,}/u.test(w))
+  .map((w) => plain(w).replace(/[^\p{L}\d]/gu, '').slice(0, 5));
+const pieces: { name: string; lines: string[] }[] = [];
+const filmLines = [...film.matchAll(/line\(\d, '([^']+)'\)/g)].map((x) => nl(x[1]));
+pieces.push({ name: 'ταινία', lines: [...filmLines, MSG_TEXT(), CTA, ...[...film.matchAll(/const FOLLOW = '([^']+)'/g)].map((x) => x[1])] });
+for (const m of film.matchAll(/(\d): \{ cap: \{ \d: '([^']+)' \}(?:, cta: '([^']*)')?/g)) pieces.push({ name: `story ${m[1]}`, lines: [nl(m[2]), ...(m[3] ? [m[3]] : [])] });
+function MSG_TEXT() { const x = /const MSG = \['([^']+)'\]/.exec(film); return x ? x[1] : ''; }
+for (const pc of pieces) {
+  const seen = new Map<string, string>();
+  for (const l of pc.lines) for (const st of new Set(stems(l))) {
+    if (seen.has(st)) fails.push(`${pc.name}: η λέξη «${st}…» επαναλαμβάνεται («${seen.get(st)}» και «${l}»)`);
+    else seen.set(st, l);
+  }
+}
 
 // Κάθε ψηφίο των ορατών κειμένων και του share-copy στον πίνακα αριθμών του plan.md.
 const table = plan.slice(plan.indexOf('## Αριθμοί'), plan.indexOf('## Αποφάσεις'));

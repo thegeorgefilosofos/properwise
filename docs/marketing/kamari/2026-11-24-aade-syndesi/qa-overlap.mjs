@@ -16,6 +16,7 @@
 //   5. η αντανάκλαση ή οι σκιές του κινητού στο δάπεδο τέμνουν την κάρτα ΜΑΡΚ·
 //   6. το κείμενο της κάρτας ΜΑΡΚ δεν είναι ο πραγματικός ΜΑΡΚ (INV[3]) ή ο αριθμός κινείται, σε όποιο καρέ φαίνεται:
 //      ένας σταθερός αριθμός, ποτέ ενδιάμεσες τιμές·
+//   7. το σήμα του PROPERWISE (γωνία ή κάρτα κλεισίματος) δεν φαίνεται καθαρά (ορατότητα > 0,5) για πάνω από 0,3″·
 //   3. μια κάρτα της οθόνης (ακίνητο του Ε9, κομμάτι του παραστατικού) φαίνεται ενώ ο τίτλος της είναι κάτω από το
 //      σβήσιμο της κορυφής: κομμάτι κάρτας χωρίς τίτλο κάτω από την ετικέτα.
 // Ορατό κείμενο της οθόνης = ό,τι βρίσκεται μέσα στην οθόνη του κινητού και κάτω από το συμπαγές της κορυφής
@@ -42,6 +43,7 @@ for (const tg of TARGETS) {
   if (st !== 0) { console.log(`✗ ${NAME[tg]}: το render.mjs layout απέτυχε (${st})`); total++; continue; }
   const frames = JSON.parse(readFileSync(out, 'utf8'));
   const found = new Map(); // μήνυμα → [πρώτο t, τελευταίο t, πλήθος, παράδειγμα]
+  let noBrand = 0, noBrandFrom = 0;
   const note = (msg, t, ex) => { const r = found.get(msg); if (r) { r[1] = t; r[2]++; } else found.set(msg, [t, t, 1, ex]); };
   for (const fr of frames) {
     const { t, overlay, ui, topf, fb } = fr;
@@ -76,6 +78,8 @@ for (const tg of TARGETS) {
       note(`${fl.k} του κινητού πάνω στην κάρτα ΜΑΡΚ`, t, `${f(a.b)} ∩ ${f(fl.b)}, ορατότητα ${fl.o.toFixed(2)}`);
     // 6. ο ΜΑΡΚ της κάρτας: ένας σταθερός, πραγματικός αριθμός
     if (fr.mark && fr.mark.num > OPAQUE_MIN && (fr.mark.text !== fr.mark.expect || fr.mark.moving)) note('η κάρτα ΜΑΡΚ δείχνει άλλο κείμενο από τον πραγματικό ΜΑΡΚ ή ο αριθμός κινείται', t, `«${fr.mark.text}» ≠ «${fr.mark.expect}»`);
+    // 7. το σήμα ορατό σε όλη τη διάρκεια (διάκενο ως 9 καρέ στη διασταύρωση γωνίας και κάρτας)
+    if (fr.brandOn === false) { if (!noBrand) noBrandFrom = t; noBrand++; if (noBrand > 9) note('το σήμα του PROPERWISE δεν φαίνεται', t, `από ${noBrandFrom.toFixed(2)}″`); } else noBrand = 0;
     // 3. κάρτα χωρίς τίτλο κάτω από το σβήσιμο της κορυφής
     for (const L of ui) {
       if (!L.card || !L.lines.length) continue;
