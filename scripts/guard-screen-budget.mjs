@@ -28,6 +28,17 @@
 //      όριο: η μέτρηση πρέπει να ισούται με τη βάση. Πάνω από τη βάση είναι
 //      οπισθοδρόμηση· κάτω από αυτήν, η βελτίωση κλειδώνει στο αρχείο βάσης.
 //
+// ΤΑ ΝΟΜΙΚΑ ΚΕΙΜΕΝΑ ΔΕΝ ΕΙΝΑΙ ΟΘΟΝΕΣ (29/11/2026). Η Πολιτική απορρήτου και οι
+// Οροι (και όποια σελίδα νομικού κειμένου προστεθεί: cookies, dpa) δεν
+// μετρούν ΛΕΞΕΙΣ. Το μήκος τους το ορίζει ο νόμος (ΓΚΠΔ 13 και 14, δίκαιο
+// καταναλωτή), όχι η σχεδίαση: μια λέξη που λείπει από εκεί είναι παράλειψη
+// ενημέρωσης, όχι απλούστευση. ΤΟ ΠΕΡΙΣΤΑΤΙΚΟ: οι ενότητες myDATA του #629
+// (Πολιτική `#mydata`, Οροι `#mydata-grafeia` και `#mydata-diloseis`), από
+// εγκεκριμένα σχέδια και πίσω από σημαία, έβγαλαν +951 και +1006 λέξεις πάνω
+// από τη βάση που μετρήθηκε στο main χωρίς αυτές. Ο φύλακας ζητούσε να
+// φύγουν. Ο κανόνας του ενός κύριου κουμπιού ισχύει κανονικά και εκεί, με
+// όριο 1 χωρίς γραμμή στη βάση.
+//
 // ΤΙ ΔΕΝ ΒΛΕΠΕΙ. Ό,τι αποδίδεται από άλλο αρχείο (π.χ. ένα δεύτερο κύριο μέσα
 // σε κάρτα που ζει αλλού). Αυτό το πιάνει μόνο ο πάγκος, με μέτρηση στην
 // οθόνη· ο φύλακας πιάνει τη λάθος πρόθεση πριν τρέξει οτιδήποτε.
@@ -41,6 +52,8 @@ const BASE = JSON.parse(readFileSync(BASE_FILE, 'utf8'))
 const PRIMARY_MAX = 1
 
 const isScreen = f => /^app\/dashboard\/components\/(Tab[^/]*|OverviewTab)\.tsx$/.test(f) || /^app\/(.+\/)?page\.tsx$/.test(f)
+/** Σελίδες νομικού κειμένου: μόνο ο κανόνας του κύριου κουμπιού, όχι λέξεις. */
+const isLegalDoc = f => /^app\/(en\/)?(privacy|terms|cookies|dpa)\/page\.tsx$/.test(f)
 const files = projectFiles("'app/**/*.tsx'").filter(f => isScreen(f) && existsSync(f)).sort()
 
 const GREEK = /[Ͱ-Ͽἀ-῿]/
@@ -93,6 +106,11 @@ for (const f of files) {
   const m = measure(f)
   const b = BASE.files[f]
   seen.add(f)
+  if (isLegalDoc(f)) {
+    if (m.primary > PRIMARY_MAX) problems.push(`${f}: ${m.primary} κύρια κουμπιά, όριο ${PRIMARY_MAX}. Κράτα ένα «variant="primary"»· τα άλλα γίνονται secondary.`)
+    if (b) tighter.push(`${f}: νομικό κείμενο, δεν μετρά λέξεις· βγαίνει από τη βάση`)
+    continue
+  }
   if (!b) { problems.push(`${f}: νέα οθόνη χωρίς βάση (κύρια ${m.primary}, λέξεις ${m.words}). Πρόσθεσέ τη στο ${BASE_FILE}.`); continue }
   const limit = Math.max(PRIMARY_MAX, b.primary)
   if (m.primary > limit) problems.push(`${f}: ${m.primary} κύρια κουμπιά, όριο ${limit}. Κράτα ένα «variant="primary"»· τα άλλα γίνονται secondary ή μπαίνουν στο «⋯».`)
