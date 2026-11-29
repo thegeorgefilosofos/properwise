@@ -187,7 +187,10 @@ const CHX = 72, CHW = W - 2 * CHX, CHH = 160, CHP = 52;
 const MK = (CHW - 2 * CHP) / 162.4; // λέξη 39 + κενό 2,4 + αριθμός 121 px εφαρμογής → ~61 px γράμματα
 // v9 (επιλογή α): όσο φαίνεται η κάρτα, το κινητό μικραίνει και ανεβαίνει (k: κλίμακα, cy: κέντρο του rig) και η κάρτα
 // κάθεται στον κενό χώρο από κάτω, ≥ 48 px από το κάτω άκρο του (qa-overlap.mjs, κανόνας 4). Ένα ελατήριο κινεί και τα δύο.
-const CM = ST ? { k: 0.447, cy: 778, chy: 1170 } : fmt === '916' ? { k: 0.495, cy: 795, chy: 1215 } : { k: 0.64, cy: 568, chy: 975 };
+// v9.1: κινητό και κάρτα είναι μία ομάδα, κεντραρισμένη κάθετα στο ορατό κομμάτι ανάμεσα στο σβήσιμο της κορυφής και στο
+// σβήσιμο του πάτου, που σε αυτό το κεφάλαιο στενεύει σε 40 px (FBT). Το κινητό όσο μεγαλύτερο χωρά με κενό ≥ 48 px.
+const CM = ST ? { k: 0.64, cy: 852, chy: 1355 } : fmt === '916' ? { k: 0.70, cy: 896, chy: 1433 } : { k: 0.88, cy: 668, chy: 1177 };
+const FBT = 40;
 const CHY = CM.chy; // κέντρο της κάρτας στη θέση ανάπαυσης
 const chip = add($('over'), 'div', 'chipM fg', { left: CHX + 'px', top: CHY - CHH / 2 + 'px', width: CHW + 'px', height: CHH + 'px' }); chip.dataset.qa = 'chip';
 img(chip, 'mark-word.png', CHP, CHH / 2 - 9.5 * MK, 39 * MK, 19 * MK); img(chip, 'mark-num.png', CHP + 41.4 * MK, CHH / 2 - 9.5 * MK, 121 * MK, 19 * MK);
@@ -261,11 +264,18 @@ const camAt = (t) => {
 };
 
 // ── render(t) ────────────────────────────────────────────────────────────
+let reflA = 1;
 function render(t) {
   const c = camAt(t);
   // Κεφάλαιο 3: ένα ελατήριο για την κάρτα και το κινητό (cu: είσοδος, ζ = 0,78) και επιτάχυνση στην έξοδο (g).
   const cu = spring(t, TL.chip, 8, 0.78), ce = lin(t, TL.chipOut, 0.5), g = ce * ce, cm = cu * (1 - g);
   c.s *= 1 + (CM.k - 1) * cm; c.cy += (CM.cy - c.cy) * cm;
+  // Αντανάκλαση και σκιές του κινητού στο δάπεδο: σβήνουν (και το σβήσιμο του πάτου στενεύει) πριν βγει η κάρτα,
+  // με το ίδιο ελατήριο (η κάρτα φαίνεται από cm ≈ 0,45 και μετά).
+  const rf = 1 - smooth(Math.min(1, Math.max(0, cm) / 0.35)); reflA = rf;
+  ph.style.webkitBoxReflect = `below 30px linear-gradient(transparent 70%, color-mix(in srgb, var(--bg-surface) ${px(18 * rf)}%, transparent))`;
+  const fbTop = FB.top + (FB.solid - FBT - FB.top) * (1 - rf);
+  fadeBot.style.top = fbTop + 'px'; fadeBot.style.height = H - fbTop + 'px'; fadeBot.style.setProperty('--solid', `${((H - FB.solid) / (H - fbTop) * 100).toFixed(1)}%`);
   rig.style.transform = `translate3d(${W / 2}px, ${c.cy.toFixed(2)}px, 0) rotateX(${c.rx.toFixed(3)}deg) rotateY(${c.ry.toFixed(3)}deg) scale(${c.s.toFixed(4)}) translate3d(${(-c.fx).toFixed(2)}px, ${(-c.fy).toFixed(2)}px, 0)`;
   const bob = Math.sin(t * 0.9) * 8 * (1 - smooth(lin(t, 5, 2.5))) + Math.sin(t * 0.9) * 8 * smooth(lin(t, 12.5, 1)) * (1 - smooth(lin(t, 18, 1.2))) + Math.sin(t * 0.8) * 6 * smooth(lin(t, 24.5, 1.5));
   ph.style.transform = `translate3d(${c.px.toFixed(2)}px, ${(c.py + bob).toFixed(2)}px, ${c.pz.toFixed(2)}px) rotateY(${c.pr.toFixed(3)}deg)`;
@@ -273,7 +283,7 @@ function render(t) {
   const floorY = c.py + PH / 2 + 110, lift = 1 - bob / 40;
   shA.style.transform = `translate3d(${(c.px + 60).toFixed(1)}px, ${floorY.toFixed(1)}px, ${(c.pz - 40).toFixed(1)}px) scale(${(1.02 - 0.04 * lift).toFixed(3)}, 1)`;
   shC.style.transform = `translate3d(${(c.px + 34).toFixed(1)}px, ${(floorY - 30).toFixed(1)}px, ${(c.pz - 10).toFixed(1)}px)`;
-  shC.style.opacity = shA.style.opacity = (0.95 * lift).toFixed(3);
+  shC.style.opacity = shA.style.opacity = (0.95 * lift * reflA).toFixed(3);
   // Λωρίδα φωτός στο γυαλί: από πάνω αριστερά, όπως το φως του στούντιο.
   const su = ((t + 0.6) / 6) % 1;
   glass.style.background = `linear-gradient(118deg, transparent ${px(su * 170 - 55)}%, color-mix(in srgb, var(--bg-surface) 34%, transparent) ${px(su * 170 - 42)}%, transparent ${px(su * 170 - 29)}%)`;
@@ -341,6 +351,9 @@ window.qaLayout = (T) => {
   [logo, msgEl, ctaEl, followEl, urlEl].forEach((e) => push('κλείσιμο', e, e === logo ? 'σήμα' : undefined));
   if (markEl) push('σημάδι', markEl);
   const phone = { b: R(ph), o: op(ph) };
+  // Αντανάκλαση (κάτω από το κινητό, ίσο ύψος) και σκιές στο δάπεδο, με την ορατότητά τους.
+  const floor = [{ k: 'αντανάκλαση', b: [phone.b[0], phone.b[3], phone.b[2], 2 * phone.b[3] - phone.b[1]], o: reflA * phone.o },
+    { k: 'σκιά', b: R(shA), o: op(shA) }, { k: 'σκιά', b: R(shC), o: op(shC) }];
   const sc = R(screen), ui = [];
   for (const im of screen.querySelectorAll('img')) {
     const name = im.getAttribute('src').split('/').pop().replace('.png', ''), m = T[name]; if (!m) continue;
@@ -349,7 +362,7 @@ window.qaLayout = (T) => {
     const lines = m.r.map(([x, y, w, h]) => [b[0] + x * fx, b[1] + y * fy, b[0] + Math.min(x + w, m.w) * fx, b[1] + (y + h) * fy]);
     ui.push({ name, o, lines, clip: sc, card: /^(e9n-item|inbox-part)/.test(name) });
   }
-  return { overlay, ui, phone, topf: TOPF, fb: FB, H };
+  return { overlay, ui, phone, floor, topf: TOPF, fb: FB, H };
 };
 })();
 </script>
