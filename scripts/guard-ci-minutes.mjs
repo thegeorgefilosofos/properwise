@@ -231,14 +231,27 @@ function parse(file) {
   const body = src.slice(jobsAt)
   const heads = [...body.matchAll(/^ {2}([A-Za-z0-9_-]+):\s*$/gm)]
   const conditional = []
+  const publicOnly = []
   let jobs = 0
   for (let i = 0; i < heads.length; i++) {
     const seg = body.slice(heads[i].index, heads[i + 1]?.index ?? body.length)
     const cond = seg.match(/^ {4}if:\s*(.+)$/m)?.[1]?.trim() ?? ''
     if (/\b(failure|cancelled)\s*\(\s*\)/.test(cond)) { conditional.push(heads[i][1]); continue }
+    // ΔΟΥΛΕΙΑ ΠΟΥ ΤΡΕΧΕΙ ΜΟΝΟ ΣΕ ΔΗΜΟΣΙΟ ΑΠΟΘΕΤΗΡΙΟ δεν χρεώνεται από αυτό το
+    // δάπεδο, για δύο λόγους που ισχύουν ταυτόχρονα: όταν το αποθετήριο είναι
+    // ιδιωτικό, το `private != true` είναι ψευδές και η δουλειά ΔΕΝ ξεκινά, άρα
+    // δεν αγγίζει τα 2.000 δωρεάν λεπτά· όταν είναι δημόσιο, τα τυπικά λεπτά
+    // Actions είναι ΔΩΡΕΑΝ και δεν μετρούν στο όριο. Αν το αποθετήριο ξαναγίνει
+    // ιδιωτικό, η δουλειά απλώς σταματά να ξεκινά και η μέτρηση μένει σωστή.
+    // Εξαιρείται όπως οι failure()/cancelled(): η παραδοχή είναι γραμμένη εδώ,
+    // δεν κρύβεται. ΠΕΡΙΣΤΑΤΙΚΟ 29/11/2026: το research.yml (βοηθοί έρευνας, που
+    // έχουν `if: github.event.repository.private != true`) έριχνε τον μετρητή
+    // από 20 σε 19 εκτελέσεις, σε αποθετήριο που ο ιδιοκτήτης έκανε σκόπιμα
+    // δημόσιο — κόκκινο για κόστος που δεν υπάρχει.
+    if (/\bgithub\.event\.repository\.private\s*(?:!=\s*true|==\s*false)\b/.test(cond)) { publicOnly.push(heads[i][1]); continue }
     jobs++
   }
-  return { file, crons, jobs, conditional }
+  return { file, crons, jobs, conditional, publicOnly }
 }
 
 const flows = readdirSync(DIR).filter(f => /\.ya?ml$/.test(f)).map(parse)
@@ -287,6 +300,11 @@ const skipped = flows.filter(f => f.crons.length && f.conditional.length)
 if (skipped.length) {
   console.log('\n  Δεν χρεώνονται, τρέχουν μόνο σε αποτυχία:')
   for (const f of skipped) console.log(`    ${f.file.replace(/\.ya?ml$/, '')} → ${f.conditional.join(', ')}`)
+}
+const publicOnlyFlows = flows.filter(f => f.crons.length && f.publicOnly?.length)
+if (publicOnlyFlows.length) {
+  console.log('\n  Δεν χρεώνονται, τρέχουν μόνο σε δημόσιο αποθετήριο (δωρεάν λεπτά):')
+  for (const f of publicOnlyFlows) console.log(`    ${f.file.replace(/\.ya?ml$/, '')} → ${f.publicOnly.join(', ')}`)
 }
 console.log(`\n  ${fmt(scheduled).padStart(5)} λεπτά  προγραμματισμένα`)
 console.log(`  ${fmt(eventBudget).padStart(5)} λεπτά  περισσεύουν για ό,τι ξυπνά από συμβάν`)

@@ -855,6 +855,11 @@ export const MUTATIONS = {
   'ci-minutes': { every: [
     { file: '.github/workflows/db-backup.yml', from: 'cron:', to: "cron: '*/5 * * * *'   # μετάλλαξη\n    # cron:" },
     { file: '.github/workflows/weekly-quality.yml', from: "cron: '47 20 * * 0'", to: "cron: '47 20 * * *'" },
+    // Αν σβήσει το `if: private != true` από τους βοηθούς έρευνας, η δουλειά
+    // ξαναμετριέται ως ιδιωτική και ο μετρητής πέφτει κάτω από το δάπεδο: ο
+    // φύλακας ΠΡΕΠΕΙ να ξανακοκκινίσει. Αλλιώς η εξαίρεση «δημόσιο» θα έκρυβε
+    // πραγματικό κόστος σε μελλοντικό ιδιωτικό αποθετήριο.
+    { file: '.github/workflows/research.yml', from: '    if: github.event.repository.private != true\n', to: '' },
   ] },
   // Ένα npm script που δείχνει σε αρχείο του scripts/ και δεν το καλεί κανένα
   // workflow: ακριβώς το «γραμμένος και μη συνδεδεμένος».
