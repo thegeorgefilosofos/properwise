@@ -1,0 +1,184 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// ΤΙ ΞΕΡΕΙ ΤΟ ΑΠΟΘΕΤΗΡΙΟ ΣΗΜΕΡΑ: ΤΟ ΠΛΑΙΣΙΟ ΚΑΘΕ ΘΕΜΑΤΟΣ
+// ─────────────────────────────────────────────────────────────────────────
+// Το μοντέλο δεν διαβάζει τον κώδικα. Παίρνει μια λίστα εγγραφών που βγαίνουν
+// από τα ΥΠΑΡΧΟΝΤΑ μητρώα, όχι από δεύτερη χειρόγραφη λίστα:
+//
+//   lib/legal/validity.ts          κάθε ρυθμιζόμενο μέγεθος, πού ζει, πηγή, λήξη
+//   data/accounting-sources.json   νόμοι και αποφάσεις στους οποίους κλειδώσαμε
+//   data/price-sources.json        πηγές και ημερομηνία ελέγχου των τιμών
+//   lib/core/publicTools.ts        οι δημόσιοι υπολογιστές
+//   docs/legal/*                   Οροι και Απόρρητο
+//
+// Κάθε εγγραφή έχει σταθερό αναγνωριστικό και θέση (αρχείο:γραμμή) που τη
+// βρίσκει ο ΚΩΔΙΚΑΣ. Το μοντέλο αναφέρει μόνο το αναγνωριστικό· η γραμμή δεν
+// είναι ποτέ δική του εικασία.
+// ═══════════════════════════════════════════════════════════════════════════
+import { readFileSync, existsSync } from 'node:fs';
+import { REGULATED } from '../../lib/legal/validity';
+import { PUBLIC_TOOLS } from '../../lib/core/publicTools';
+import { OFFICIAL_DOMAINS, TERMS_FILES, type Topic } from './config';
+
+export type Item = {
+  id: string;
+  label: string;
+  /** Τι λέει σήμερα (τιμή ή περιγραφή). */
+  current: string;
+  /** Τα αρχεία όπου ζει η τιμή. Το πρώτο είναι το κύριο. */
+  files: string[];
+  /** Η εγγραφή στο μητρώο της, ως αρχείο:γραμμή. */
+  where: string;
+  source: string;
+  validTo: string | null;
+};
+
+type Reader = (path: string) => string | null;
+
+const readRepo: Reader = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : null);
+
+/** Η πρώτη γραμμή (από 1) που περιέχει το κείμενο, ή null. */
+export function lineOf(text: string | null, needle: string): number | null {
+  if (!text || !needle.trim()) return null;
+  const i = text.indexOf(needle);
+  if (i < 0) return null;
+  return text.slice(0, i).split('\n').length;
+}
+
+/**
+ * Πού δείχνει ένα εύρημα. Αν το μοντέλο έδωσε απόσπασμα που ΥΠΑΡΧΕΙ σε αρχείο
+ * της εγγραφής, η γραμμή του αποσπάσματος. Αλλιώς η γραμμή της εγγραφής στο
+ * μητρώο της. Ποτέ γραμμή που δεν επαληθεύτηκε εδώ.
+ */
+export function locate(item: Item, currentText: string, read: Reader = readRepo): { path: string; exact: boolean } {
+  const t = currentText.trim();
+  if (t.length >= 3) {
+    for (const f of item.files) {
+      const n = lineOf(read(f), t);
+      if (n) return { path: `${f}:${n}`, exact: true };
+    }
+  }
+  return { path: item.where, exact: false };
+}
+
+function registryLine(file: string, needle: string, read: Reader): string {
+  const n = lineOf(read(file), needle);
+  return n ? `${file}:${n}` : file;
+}
+
+type AccountingEntry = { title: string; pinned?: string; uses?: string[]; watch?: string; checkedAt?: string };
+type PriceSection = { checkedAt?: string; label?: string; sources?: { url: string }[]; providers?: { name: string; url: string; checkedAt?: string }[] };
+
+function json<T>(path: string, read: Reader): T {
+  const t = read(path);
+  if (!t) throw new Error(`λείπει το ${path}`);
+  return JSON.parse(t) as T;
+}
+
+/** Ολες οι εγγραφές που αφορούν ένα θέμα. */
+export function itemsFor(topic: Topic, read: Reader = readRepo): Item[] {
+  const items: Item[] = [];
+  const V = 'lib/legal/validity.ts';
+  for (const r of REGULATED) {
+    if (!topic.validity.test(r.id)) continue;
+    items.push({
+      id: `validity/${r.id}`,
+      label: r.label,
+      current: r.recheck,
+      files: [r.where],
+      where: registryLine(V, `id: '${r.id}'`, read),
+      source: r.source,
+      validTo: r.validTo,
+    });
+  }
+
+  const A = 'data/accounting-sources.json';
+  const acc = json<Record<string, AccountingEntry | string[]>>(A, read);
+  for (const [k, v] of Object.entries(acc)) {
+    if (k === '_' || Array.isArray(v) || !topic.accounting.test(k)) continue;
+    items.push({
+      id: `sources/${k}`,
+      label: v.title,
+      current: v.pinned ?? '',
+      files: v.uses ?? [],
+      where: registryLine(A, `"${k}": {`, read),
+      source: v.watch ?? '',
+      validTo: null,
+    });
+  }
+
+  const P = 'data/price-sources.json';
+  const prices = json<Record<string, PriceSection | string>>(P, read);
+  for (const [k, v] of Object.entries(prices)) {
+    if (typeof v === 'string' || !topic.prices.test(k)) continue;
+    const urls = [...(v.sources ?? []).map((s) => s.url), ...(v.providers ?? []).map((p) => p.url)];
+    const checked = v.checkedAt ?? (v.providers ?? []).map((p) => `${p.name} ${p.checkedAt ?? '-'}`).join(', ');
+    items.push({
+      id: `prices/${k}`,
+      label: `Τιμές ${k} (${v.label ?? 'ανά πάροχο'})`,
+      current: `έλεγχος: ${checked}`,
+      files: [P, ...topic.extraFiles.filter((f) => f.startsWith('lib/energy/'))],
+      where: registryLine(P, `"${k}": {`, read),
+      source: urls.slice(0, 6).join(' '),
+      validTo: null,
+    });
+  }
+
+  const T = 'lib/core/publicTools.ts';
+  for (const t of PUBLIC_TOOLS) {
+    if (!topic.tools.test(t.href)) continue;
+    items.push({ id: `tools${t.href}`, label: `Υπολογιστής: ${t.label}`, current: t.desc, files: [T], where: registryLine(T, `'${t.href}'`, read), source: '', validTo: null });
+  }
+
+  for (const f of topic.extraFiles) {
+    items.push({ id: `file/${f}`, label: `Τιμές στο ${f}`, current: '', files: [f], where: `${f}:1`, source: '', validTo: null });
+  }
+
+  for (const f of TERMS_FILES) {
+    items.push({ id: `legal/${f.split('/').pop()!.replace(/\.md$/, '')}`, label: `Νομικό κείμενο ${f}`, current: '', files: [f], where: `${f}:1`, source: '', validTo: null });
+  }
+  return items;
+}
+
+/** Οι επίσημοι τομείς: η σταθερή λίστα συν οι σελίδες των παρόχων από το data/price-sources.json. */
+export function officialDomains(read: Reader = readRepo): string[] {
+  const out = new Set<string>(OFFICIAL_DOMAINS);
+  const prices = json<Record<string, PriceSection | string>>('data/price-sources.json', read);
+  for (const v of Object.values(prices)) {
+    if (typeof v === 'string') continue;
+    for (const u of [...(v.sources ?? []), ...(v.providers ?? [])]) {
+      try {
+        out.add(new URL(u.url).hostname.replace(/^www\./, ''));
+      } catch {
+        /* άκυρη διεύθυνση στο μητρώο: δεν γίνεται επίσημη */
+      }
+    }
+  }
+  return [...out].sort();
+}
+
+/** Η διεύθυνση ανήκει σε επίσημο τομέα (ακριβώς ή υποτομέας του). */
+export function isOfficial(url: string, domains: readonly string[]): boolean {
+  let host: string;
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return false;
+    host = u.hostname.toLowerCase().replace(/\.$/, '');
+  } catch {
+    return false;
+  }
+  return domains.some((d) => host === d || host.endsWith(`.${d}`));
+}
+
+/** Το πλαίσιο ως κείμενο για το μοντέλο. Σταθερή σειρά: κρατά τη μνήμη (cache) έγκυρη. */
+export function renderItems(items: Item[]): string {
+  return items
+    .map((i) => {
+      const parts = [`[${i.id}] ${i.label}`];
+      if (i.current) parts.push(`σήμερα: ${i.current}`);
+      if (i.files.length) parts.push(`αρχεία: ${i.files.join(', ')}`);
+      if (i.source) parts.push(`πηγή μας: ${i.source}`);
+      if (i.validTo) parts.push(`ισχύει ως: ${i.validTo}`);
+      return parts.join(' · ');
+    })
+    .join('\n');
+}
