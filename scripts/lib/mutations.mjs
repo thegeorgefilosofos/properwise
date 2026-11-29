@@ -99,6 +99,8 @@ export const MUTATIONS = {
   'screen-budget': { every: [
     { file: 'app/dashboard/components/TabAccounting.tsx', from: "{income && <Btn variant=\"secondary\" onClick", to: "{income && <Btn variant=\"primary\" onClick" },
     { file: 'app/dashboard/components/TabAccounting.tsx', from: "margin:0, letterSpacing:'0.1px' }}>Λογιστική</h1>", to: "margin:0, letterSpacing:'0.1px' }}>Λογιστική</h1><p>Έσοδα, φόρος και καθαρό αποτέλεσμα.</p>" },
+    // Τα νομικά κείμενα δεν μετρούν λέξεις, αλλά το ένα κύριο κουμπί ισχύει κι εκεί.
+    { add: 'app/cookies/page.tsx', content: "import { Btn } from '@/components/Theme'\nexport default function Page() {\n  return <><Btn variant=\"primary\">Αποδοχή</Btn><Btn variant=\"primary\">Απόρριψη</Btn></>\n}\n" },
   ] },
   'facts-sums': { add: 'app/dashboard/components/__mut_sums__.tsx', content: "export default function MutationProbe({ rows }: { rows: { amount: number }[] }) {\n  const total = rows.reduce((s, r) => s + r.amount, 0)\n  return <span>{total}</span>\n}\n" },
 
