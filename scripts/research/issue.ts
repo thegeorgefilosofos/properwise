@@ -55,7 +55,11 @@ export function labelsFor(item: Item, location: string, termsImpact: boolean): s
 /** Μία γραμμή, χωρίς τίποτα που αλλάζει τη δομή του σώματος. */
 export function clean(s: string, max = 400): string {
   return s
-    .replace(/<!--|-->/g, '')
+    // Κανένα `<` ή `>` από σελίδα τρίτου: χωρίς αυτά δεν ανοίγει ούτε σχόλιο
+    // HTML ούτε ετικέτα, άρα δεν πλαστογραφείται αποτύπωμα. Ενα φίλτρο που
+    // σβήνει μόνο `<!--`/`-->` παρακάμπτεται (`<!-<!---->-`, `--!>`).
+    .replace(/</g, '‹')
+    .replace(/>/g, '›')
     .replace(/[\r\n\t]+/g, ' ')
     .replace(/#{2,}/g, '#')
     .replace(/@(?=\w)/g, '@​')
