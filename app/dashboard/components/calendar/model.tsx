@@ -133,10 +133,9 @@ export const EMPTY_FORM: FormState = {
 // Το `fmtShort` έγραφε «25 Δεκ» και το `fmt` «25/12/2026»: στην ίδια οθόνη η
 // λωρίδα των συμβολαίων έλεγε «Ανανέωση ασφαλιστηρίου (25 Δεκ)» και η ράγα
 // «Επόμενα» από κάτω «25/12/2026» για το ίδιο γεγονός. Και οι δύο περνούν πια
-// από το `grDate` (lib/core/format), τη γραφή του σπιτιού. Το όνομα `fmtShort`
-// μένει για να μην αλλάξουν οι καλούντες.
+// από το `grDate` (lib/core/format), τη γραφή του σπιτιού. Το `fmtShort` έφυγε
+// μαζί με τη λωρίδα των συμβολαίων (αξιολόγηση σχεδίασης 3).
 export function fmt(date: string) { return date ? grDate(date) : '' }
-export const fmtShort = fmt
 // Τρέχουσα στιγμή σε ώρα Ελλάδας (Europe/Athens), ανεξάρτητα από τη ζώνη της
 // συσκευής — ώστε «σήμερα», η γραμμή «τώρα» και οι υπενθυμίσεις να είναι σωστές.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -176,6 +175,10 @@ export function isPastNotice(e: CalEvent) { const s=pastStateOf(e); return s==='
 // είκοσι τρεις, το άθροισμά τους τριάντα· η «Αργότερα» παίρνει ό,τι περισσεύει.
 export function isThisWeek(e: CalEvent) { const d=daysUntil(e.event_date); return e.status==='pending'&&d>=0&&d<=6 }
 export function isThisMonth(e: CalEvent){ const d=daysUntil(e.event_date); return e.status==='pending'&&d>6&&d<=29 }
-export function isExpiring(e: CalEvent) { const d=daysUntil(e.event_date); return e.category==='contract'&&e.status==='pending'&&d>=0&&d<=60 }
+// ΤΟ ΠΑΡΑΘΥΡΟ ΤΗΣ ΛΗΞΗΣ ΕΙΝΑΙ ΕΝΑ ΝΟΥΜΕΡΟ, ΟΧΙ ΔΥΟ. Το μπάνερ του Ημερολογίου
+// έγραφε «εντός 60 ημερών» με το χέρι δίπλα σε αυτό το φίλτρο: αν άλλαζε το
+// όριο εδώ, το κείμενο θα έλεγε άλλο από τη λίστα (αξιολόγηση σχεδίασης 3).
+export const EXPIRING_WINDOW_DAYS = 60
+export function isExpiring(e: CalEvent) { const d=daysUntil(e.event_date); return e.category==='contract'&&e.status==='pending'&&d>=0&&d<=EXPIRING_WINDOW_DAYS }
 export function todayStr() { return athensToday() }
 export function addDaysStr(date:string, days:number) { const [y,m,d]=date.split('-').map(Number); const dt=new Date(Date.UTC(y,m-1,d+days)); return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth()+1).padStart(2,'0')}-${String(dt.getUTCDate()).padStart(2,'0')}` }

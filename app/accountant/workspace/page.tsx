@@ -22,8 +22,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { T, TT, Card, Btn, Skeleton, Chip, EmptyState } from '@/components/Theme';
-import { TextInput, CustomSelect, Toggle } from '@/app/dashboard/components/UIComponents';
+import { T, TT, Card, Btn, Skeleton, Chip, EmptyState, Modal } from '@/components/Theme';
+import { TextInput, CustomSelect } from '@/app/dashboard/components/UIComponents';
 import { ActionMenu } from '@/components/ActionMenu';
 import {
   myFirm, myFirmInvites, answerInvite, acceptFirmTerms, termsGap, clientLevels, assign, dropFirmClient, saveFirm,
@@ -37,6 +37,10 @@ import FirmView from './FirmView';
 import SecondStep from './SecondStep';
 import RequestSheet, { type AskTarget } from './RequestSheet';
 import { PortalBar, PortalTitle, portalWrap } from '../Chrome';
+import { InfoHint } from '@/app/dashboard/components/InfoHint';
+
+/** Ποιους βλέπει ο λογιστής. Πίσω από το ⓘ του τίτλου «Οι πελάτες σου». */
+const WHO_YOU_SEE = 'Βλέπεις μόνο τους πελάτες που έχουν εξουσιοδοτήσει το γραφείο. Η πρόσβαση λήγει αμέσως με την ανάκλησή της από τον πελάτη ή με την αποχώρησή σου από το γραφείο.';
 import { Users, Filter } from 'lucide-react';
 import { claim, clients, clientData, request, withdrawRequest, dropClient, gapsOf, readinessOf, aadeStateOf, aadeStateLabel, joinRequests, type ClientCounts } from '@/lib/data/accountant';
 import { fileBytes } from '@/lib/data/e2Prefilled';
@@ -132,6 +136,8 @@ export default function AccountantWorkspace() {
   // «Δεν διαβάστηκε» δεν είναι «δεν υπάρχουν». Δες lib/data/accountant.ts.
   const [readFailed, setReadFailed] = useState(false);
   const [token, setToken] = useState('');
+  // Η προσθήκη πελάτη σε φύλλο, μόλις υπάρχει λίστα (αξιολόγηση σχεδίασης 3).
+  const [addOpen, setAddOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState('');
   // ── ΤΑ ΠΟΣΑ ΕΙΝΑΙ ΕΠΙΛΟΓΗ, ΟΧΙ ΠΡΟΕΠΙΛΟΓΗ ──────────────────────────────
@@ -539,6 +545,38 @@ export default function AccountantWorkspace() {
     );
   }
 
+  // Ενα σημείο για το πεδίο και το κουμπί της προσθήκης: η κάρτα της κενής
+  // λίστας και το φύλλο του «⋯» αποδίδουν το ίδιο.
+  const addForm = (
+    <>
+        {/* ΤΟ ΠΕΔΙΟ ΚΑΙ ΤΟ ΚΟΥΜΠΙ ΕΙΝΑΙ ΤΑ ΚΟΙΝΑ ΤΗΣ ΕΦΑΡΜΟΓΗΣ. Ηταν ζωγραφισμένα
+            εδώ, με δικό τους ύψος, δικό τους περίγραμμα και δική τους
+            απενεργοποίηση: η μία οθόνη που βλέπει ο λογιστής πρώτη έμοιαζε με
+            άλλο προϊόν από τις υπόλοιπες. */}
+        <div style={{ display: 'flex', gap: T.sp.sm, marginTop: T.sp.sm, flexWrap: 'wrap', alignItems: 'center' }}>
+          <div style={{ flex: '1 1 340px' }}>
+            <TextInput
+              ariaLabel="Σύνδεσμος που σου έστειλε ο ιδιοκτήτης"
+              value={token}
+              onChange={v => { setToken(v); setNotice(''); }}
+              onKeyDown={e => { if (e.key === 'Enter') void addClient(); }}
+              placeholder="Ο σύνδεσμος του ιδιοκτήτη"
+            />
+          </div>
+          {/* Στο τηλέφωνο, όταν πέφτει κάτω από το πεδίο, πιάνει όλο το πλάτος του. */}
+          <style>{`@media (max-width:560px){.np-add{flex:1 1 100%;display:grid}}`}</style>
+          <div className="np-add">
+            <Btn variant="primary" size="lg" onClick={() => void addClient()} disabled={adding || !token.trim()}>
+              {adding ? 'Προσθήκη…' : 'Πρόσθεσε'}
+            </Btn>
+          </div>
+        </div>
+        {notice && (
+          <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-secondary)', margin: '10px 0 0', fontFamily: T.font.sans }}>{notice}</p>
+        )}
+    </>
+  );
+
   return (
     <div className="po-floor" style={{ background: 'var(--bg-base)', minHeight: '100vh', paddingBottom: 72 }}>
       <PortalBar year={year} onYear={setYear} firmOnly={firm?.firmOnly} firmLink={firm ? (team ? 'Το γραφείο' : 'Το γραφείο μου') : undefined} />
@@ -546,16 +584,22 @@ export default function AccountantWorkspace() {
         {/* Η ΣΥΝΟΨΗ ΛΕΕΙ ΤΙ ΑΞΙΖΕΙ ΝΑ ΚΟΙΤΑΞΕΙΣ ΠΡΩΤΑ. Ο τίτλος έλεγε μόνο πόσοι
             είναι: με ογδόντα πελάτες, ο αριθμός «80» δεν οδηγεί σε καμία κίνηση,
             ενώ το «3 δεν κλείνουν» οδηγεί κατευθείαν στις τρεις πρώτες κάρτες. */}
-        <PortalTitle over={`${rows?.length ?? 0} ${(rows?.length ?? 0) === 1 ? 'πελάτης' : 'πελάτες'}`}
+        {/* ΚΑΘΕ ΑΡΙΘΜΟΣ ΜΙΑ ΦΟΡΑ (αξιολόγηση σχεδίασης 3). Το πλήθος ήταν
+            eyebrow πάνω από τον τίτλο και η χρήση γραμμή κάτω από αυτόν, ενώ
+            τη λέει ήδη ο επιλογέας της μπάρας. Μένει μία γραμμή: πόσοι, πόσοι
+            περιμένουν, πόσοι είναι έτοιμοι. Ο κανόνας της πρόσβασης, που
+            καθόταν ενότητα στο τέλος της σελίδας, πάει στο ⓘ του τίτλου. */}
+        <PortalTitle
           title="Οι πελάτες σου"
+          info={<InfoHint label="Ποιους βλέπεις">{WHO_YOU_SEE}</InfoHint>}
           meta={
-            /* ΔΥΟ ΓΡΑΜΜΕΣ ΑΠΟ ΠΡΟΘΕΣΗ, ΟΧΙ ΑΠΟ ΤΥΧΗ. Σε μία γραμμή, δίπλα σε τέσσερα
-               κουμπιά, το meta έσπαγε όπου τύχαινε και το «·» έμενε μόνο του στο
-               τέλος της σειράς. Η χρήση πάνω, η εικόνα της λίστας από κάτω. */
+            /* ΜΙΑ ΓΡΑΜΜΗ ΣΕ ΔΙΚΟ ΤΗΣ ΜΠΛΟΚ. Σε μία γραμμή δίπλα στα κουμπιά
+               το meta έσπαγε όπου τύχαινε και το «·» έμενε μόνο του στο
+               τέλος της σειράς. */
             <>
-              <span style={{ display: 'block' }}>Χρήση 01/01/{year} έως 31/12/{year}</span>
               {ordered.length > 0 && (
                 <span style={{ display: 'block' }}>
+                  {`${rows?.length ?? 0} · `}
                   <strong style={{ color: stuck > 0 ? 'var(--text-primary)' : 'inherit' }}>
                     {stuck === 0 ? 'Κανένας με εκκρεμότητες' : stuck === 1 ? '1\u00a0με\u00a0εκκρεμότητες' : `${stuck}\u00a0με\u00a0εκκρεμότητες`}
                   </strong>{` · ${done === 1 ? '1\u00a0έτοιμος' : `${done}\u00a0έτοιμοι`}`}
@@ -567,20 +611,28 @@ export default function AccountantWorkspace() {
             <>
               {/* ΜΙΑ ΚΥΡΙΑ ΕΝΕΡΓΕΙΑ, ΟΧΙ ΤΕΣΣΕΡΙΣ ΙΣΟΒΑΡΕΙΣ (Μ18, 23/11/2026). Ηταν
                   «Το γραφείο», «Δείξε ποσά», «Κατέβασε τα βιβλία» και «Ο φάκελος»
-                  στο ίδιο σχήμα, δηλαδή 2 × 2 στο τηλέφωνο χωρίς να λέει ποιο
-                  μετρά. Το γραφείο πήγε στο μενού του λογαριασμού (το «D»), τα
-                  ποσά έγιναν διακόπτης, γιατί είναι κατάσταση της λίστας και όχι
-                  ενέργεια. Η λήψη των βιβλίων είναι η κύρια κίνηση. */}
-              <Toggle on={showMoney} onChange={() => { if (busy !== 'money') void toggleMoney(); }} label={busy === 'money' ? 'Φόρτωση…' : 'Ποσά'} />
-              {/* ΟΙ ΦΑΚΕΛΟΙ ΚΑΙ ΟΧΙ ΤΑ ΒΙΒΛΙΑ. Τα βιβλία δίνουν τις καταστάσεις
-                  εσόδων και δαπανών· αυτό δίνει ό,τι έστειλε κάθε πελάτης: Ε2,
-                  έλεγχο, παραστατικά και κωδικούς. */}
-              {packRefs.length > 0 && (
-                <Btn variant="secondary" onClick={() => void downloadAllPacks()} disabled={busy !== null}
-                  title={bundleMode(packRefs) === 'one' ? undefined : 'Πολλοί ή βαριοί φάκελοι: κατεβαίνουν ένας ένας'}>
-                  {busy === 'packs' ? `Κατεβαίνουν${packProgress ? ` ${packProgress}` : '…'}` : packRefs.length === 1 ? 'Το πακέτο' : `Τα ${packRefs.length} πακέτα`}
-                </Btn>
-              )}
+                  στο ίδιο σχήμα. Το γραφείο πήγε στο μενού του λογαριασμού (το «D»).
+
+                  ΚΑΙ Ο ΔΙΑΚΟΠΤΗΣ ΚΑΙ ΤΑ ΠΑΚΕΤΑ ΣΤΟ «⋯» (αξιολόγηση σχεδίασης 3).
+                  Διακόπτης, δευτερεύον και κύριο στην ίδια σειρά ήταν τρία σχήματα
+                  για τρία πράγματα που ο λογιστής κάνει σπάνια. Στο «⋯» μπαίνει και
+                  η προσθήκη πελάτη, που καθόταν μόνιμα πάνω από τη λίστα. Στην
+                  κεφαλίδα μένει η λήψη των βιβλίων, η κύρια κίνηση. */}
+              <ActionMenu iconOnly label="Περισσότερα" items={[
+                { key: 'add', label: 'Νέος πελάτης', description: 'Με τον σύνδεσμο που σου έστειλε ο ιδιοκτήτης.', onClick: () => { setNotice(''); setAddOpen(true); } },
+                { key: 'money', label: showMoney ? 'Κρύψε τα ποσά' : 'Δείξε τα ποσά', busy: busy === 'money', busyLabel: 'Φόρτωση…', onClick: () => { void toggleMoney(); } },
+                // ΟΙ ΦΑΚΕΛΟΙ ΚΑΙ ΟΧΙ ΤΑ ΒΙΒΛΙΑ. Τα βιβλία δίνουν τις καταστάσεις
+                // εσόδων και δαπανών· αυτό δίνει ό,τι έστειλε κάθε πελάτης: Ε2,
+                // έλεγχο, παραστατικά και κωδικούς.
+                ...(packRefs.length > 0 ? [{
+                  key: 'packs',
+                  label: packRefs.length === 1 ? 'Το πακέτο' : `Τα ${packRefs.length} πακέτα`,
+                  description: bundleMode(packRefs) === 'one' ? undefined : 'Πολλοί ή βαριοί φάκελοι: κατεβαίνουν ένας ένας',
+                  busy: busy === 'packs', busyLabel: `Κατεβαίνουν${packProgress ? ` ${packProgress}` : '…'}`,
+                  disabled: busy !== null,
+                  onClick: () => { void downloadAllPacks(); },
+                }] : []),
+              ]} />
               <Btn variant="primary" onClick={() => void downloadEverything()} disabled={busy !== null}>
                 {busy === 'zip' ? 'Ετοιμάζεται…' : 'Κατέβασε τα βιβλία'}
               </Btn>
@@ -637,34 +689,19 @@ export default function AccountantWorkspace() {
       )}
 
       {actor && <>
+      {/* ΣΠΑΝΙΑ ΚΙΝΗΣΗ, ΟΧΙ ΜΟΝΙΜΗ ΚΑΡΤΑ (αξιολόγηση σχεδίασης 3). Με λίστα
+          πελατών η φόρμα καθόταν πάνω από τα φίλτρα, με απενεργοποιημένο κουμπί,
+          σε κάθε επίσκεψη. Τώρα ανοίγει από το «⋯» σε φύλλο. Χωρίς πελάτες μένει
+          εδώ, γιατί τότε είναι η πρώτη κίνηση. */}
+      {ordered.length === 0 && (
       <Card gap={false} className="po-noprint">
         <p style={label}>Νέος πελάτης</p>
-        {/* ΤΟ ΠΕΔΙΟ ΚΑΙ ΤΟ ΚΟΥΜΠΙ ΕΙΝΑΙ ΤΑ ΚΟΙΝΑ ΤΗΣ ΕΦΑΡΜΟΓΗΣ. Ηταν ζωγραφισμένα
-            εδώ, με δικό τους ύψος, δικό τους περίγραμμα και δική τους
-            απενεργοποίηση: η μία οθόνη που βλέπει ο λογιστής πρώτη έμοιαζε με
-            άλλο προϊόν από τις υπόλοιπες. */}
-        <div style={{ display: 'flex', gap: T.sp.sm, marginTop: T.sp.sm, flexWrap: 'wrap', alignItems: 'center' }}>
-          <div style={{ flex: '1 1 340px' }}>
-            <TextInput
-              ariaLabel="Σύνδεσμος που σου έστειλε ο ιδιοκτήτης"
-              value={token}
-              onChange={v => { setToken(v); setNotice(''); }}
-              onKeyDown={e => { if (e.key === 'Enter') void addClient(); }}
-              placeholder="Ο σύνδεσμος του ιδιοκτήτη"
-            />
-          </div>
-          {/* Στο τηλέφωνο, όταν πέφτει κάτω από το πεδίο, πιάνει όλο το πλάτος του. */}
-          <style>{`@media (max-width:560px){.np-add{flex:1 1 100%;display:grid}}`}</style>
-          <div className="np-add">
-            <Btn variant="primary" size="lg" onClick={() => void addClient()} disabled={adding || !token.trim()}>
-              {adding ? 'Προσθήκη…' : 'Πρόσθεσε'}
-            </Btn>
-          </div>
-        </div>
-        {notice && (
-          <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-secondary)', margin: '10px 0 0', fontFamily: T.font.sans }}>{notice}</p>
-        )}
+        {addForm}
       </Card>
+      )}
+      <Modal open={addOpen && ordered.length > 0} onClose={() => setAddOpen(false)} title="Νέος πελάτης" size="sm">
+        {addForm}
+      </Modal>
 
       {/* Η ΠΡΟΣΚΛΗΣΗ ΜΕ EMAIL ΖΗΤΑ ΠΑΚΕΤΟ (20261021120000)· ο λογαριασμός
           γραφείου δεν έχει πακέτο ούτε βλέπει οθόνη αγοράς. Μένει για όσους
@@ -1018,15 +1055,6 @@ export default function AccountantWorkspace() {
         />
       )}
 
-      {/* Ο ΚΑΝΟΝΑΣ ΤΗΣ ΠΡΟΣΒΑΣΗΣ, ΣΤΟ ΠΛΑΤΟΣ ΤΗΣ ΣΕΛΙΔΑΣ. Με όριο 65 χαρακτήρων
-          έσπαγε στη μέση της φράσης και άφηνε κενό δεξιά, ενώ όλα τα μπλοκ από
-          πάνω πιάνουν όλο το πλάτος (απόφαση ιδιοκτήτη, 09/11/2026). */}
-      <div style={{ margin: `${T.sp.section}px 0 0` }}>
-        <p style={{ ...TT.label, color: 'var(--text-tertiary)', margin: 0 }}>Ποιους βλέπεις</p>
-      <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-secondary)', margin: `${T.sp.xs}px 0 0`, lineHeight: 1.6, fontFamily: T.font.sans }}>
-          Βλέπεις μόνο τους πελάτες που έχουν εξουσιοδοτήσει το γραφείο. Η πρόσβαση λήγει αμέσως με την ανάκλησή της από τον πελάτη ή με την αποχώρησή σου από το γραφείο.
-        </p>
-      </div>
       </main>
     </div>
   );

@@ -29,7 +29,7 @@ import { GlueTail } from './TextGlue';
 
 // Τα στοιχεία του κρίσιμου μονοπατιού ζουν στο ThemeCore.tsx (δες εκεί γιατί)
 // και ξαναεξάγονται εδώ αυτούσια.
-export { quietFocus, OVERLAY_BASE_Z, ABOVE_ASSISTANT_Z, isOverlayOpen, lockScroll, useOverlayShell, CloseButton, MODAL_WIDTH, Modal, pressable, Btn, IconBtn, ChipToggle, LinkBtn } from './ThemeCore';
+export { quietFocus, OVERLAY_BASE_Z, ABOVE_ASSISTANT_Z, isOverlayOpen, lockScroll, useOverlayShell, CloseButton, MODAL_WIDTH, Modal, pressable, Btn, IconBtn, ChipToggle, Segmented, LinkBtn } from './ThemeCore';
 export type { ModalSize } from './ThemeCore';
 import { useOverlayShell, CloseButton, MODAL_WIDTH, Btn, type ModalSize } from './ThemeCore';
 
@@ -329,6 +329,8 @@ export interface KPIItem {
    *  γράψει δικά της πλακίδια για να κρατήσει τις επεξηγήσεις της — και έτσι
    *  απέκτησε δεύτερο, παράλληλο σύστημα καρτών. */
   title?: string;
+  /** Εξήγηση πίσω από ⓘ δίπλα στην ετικέτα, όπου η γραμμή τη ζητά. */
+  hint?: string;
   /** Χρώμα για τη γραμμή `sub` (π.χ. μεταβολή vs πέρσι). */
   subTone?: Tone;
   /**
