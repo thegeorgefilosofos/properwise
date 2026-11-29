@@ -34,7 +34,9 @@ import * as billStore from '@/lib/data/bills'
 import { ledgerSource } from '@/lib/data/ledgerSource'
 import ExpenseCompare from './ExpenseCompare';
 import type { Spend } from '@/lib/expenses/compare';
-import { T, TT, fe, fn, Btn, LinkBtn, Card, EmptyState, Modal, Skeleton, fixedCols, ABSENT_DATE, Stat, ChipToggle } from '@/components/Theme';
+import { T, TT, fe, fn, Btn, LinkBtn, Card, EmptyState, Modal, Skeleton, fixedCols, ABSENT_DATE, Stat, Disclosure, Segmented } from '@/components/Theme';
+
+type LedgerSeg = 'all' | 'overdue' | 'pending' | 'buckets';
 import {
   ChevronRight, Search, Check, CalendarClock, TrendingUp, Pencil, Trash2, Receipt, Zap, Droplet, Flame, Thermometer, Wifi, Building2, ShieldCheck,
   Lock, Repeat, Wrench, Plug, Sparkles, Sprout, ArrowUpDown, Snowflake, Waves, Bug, Hammer, Landmark, Scale,
@@ -62,7 +64,7 @@ import { InfoHint } from './InfoHint';
 import { athensToday, athensMonth, daysUntil } from '@/lib/core/time';
 import { matchesLedgerFilter, isOverdue, isPendingNotOverdue, type LedgerFilter } from '@/lib/expenses/attention';
 import { monthYearLabel, monthNom } from '@/lib/core/months';
-import { UNPAID_LABEL, UNPAID_PARTS } from '@/lib/facts/labels';
+import { UNPAID_LABEL, UNPAID_PARTS, unpaidNote } from '@/lib/facts/labels';
 import { afmDigits, isValidAfm, parseAmount } from '@/lib/core/greek';
 import { Dictation } from '@/components/dictation/MicButton';
 import { useAppEn } from '@/lib/i18n/appEn';
@@ -93,6 +95,14 @@ interface Props {
    * εικονοστοιχεία κάτω, κάτω από μια κάρτα email και μια γραμμή τράπεζας.
    */
   inbox?: ReactNode;
+  /** Πόσα νέα έχει η ουρά (email + myDATA): μαζί με τα πάγια που λείπουν και
+   *  τις χρεώσεις που άλλαξαν γίνονται το «N νέα» της γραμμής «Εισερχόμενα». */
+  inboxCount?: number;
+  /** Αυξάνεται όταν τα Εισερχόμενα καταχώρησαν γραμμή: ξαναδιαβάζει χωρίς να
+   *  ξαναχτιστεί, ώστε η ανοιχτή ουρά να μη κλείνει μετά από κάθε καταχώρηση. */
+  reloadNonce?: number;
+  /** Η γραμμή φαίνεται και με μηδέν νέα, όταν μέσα της ζει κάτι μόνιμο (τράπεζα). */
+  inboxAlways?: boolean;
   /**
    * ΤΟ ΦΙΛΤΡΟ ΕΡΧΕΤΑΙ ΚΑΙ ΑΠΟ ΕΞΩ (13/11/2026). Τα τσιπ «Χρειάζονται εσένα» του
    * Προϋπολογισμού ανοίγουν τη λίστα ήδη φιλτραρισμένη: ληξιπρόθεσμα, εκκρεμή
@@ -166,10 +176,8 @@ const dueIn = (E: ExpensesEn | null, due: string) => (E ? E.due(daysUntil(due) ?
 /** «1 ανεξόφλητη», «4 ανεξόφλητες»: η ίδια λέξη με το πλακίδιο, το φίλτρο και τον Προϋπολογισμό. */
 const unpaidBillsLabel = (n: number): string =>
   `${n} ${n === 1 ? 'ανεξόφλητη' : 'ανεξόφλητες'}`;
-/** «1 δαπάνη», «4 δαπάνες»: κάτω από την ετικέτα «Ανεξόφλητες» η λέξη δεν ξαναλέγεται. */
-const expensesN = (n: number): string => `${n} ${n === 1 ? 'δαπάνη' : 'δαπάνες'}`;
 
-export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce, handledAddNonce, onAddHandled, inbox, filter: filterProp, onFilterChange }: Props) {
+export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce, handledAddNonce, onAddHandled, inbox, inboxCount = 0, reloadNonce = 0, inboxAlways = false, filter: filterProp, onFilterChange }: Props) {
   const [ownFilter, setOwnFilter] = useState<LedgerFilter | null>(null);
   const filter = filterProp !== undefined ? filterProp : ownFilter;
   const setFilter = onFilterChange ?? setOwnFilter;
@@ -290,6 +298,13 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [supabase, propertyId, userId]);
+
+  // Σε επόμενο βήμα, όπως η ζωντανή ενημέρωση από κάτω: όχι setState μέσα στο effect.
+  useEffect(() => {
+    if (reloadNonce === 0) return;
+    const t = setTimeout(() => { void load(); }, 0);
+    return () => clearTimeout(t);
+  }, [reloadNonce, load]);
 
   // Ζωντανή ενημέρωση: μια δαπάνη που μπαίνει από τη σάρωση ή από άλλη οθόνη
   // εμφανίζεται εδώ χωρίς να χρειαστεί ανανέωση.
@@ -717,80 +732,99 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
         {/* ΔΥΟ ΠΛΑΚΙΔΙΑ ΕΛΕΓΑΝ ΤΗΝ ΙΔΙΑ ΓΡΑΜΜΗ. Το «Ανεξόφλητες» λέει πλέον
             πόσες από αυτές έχουν ήδη λήξει: αυτό ζητά κίνηση σήμερα. */}
         <Stat label={E ? E.unpaidStat : UNPAID_LABEL} value={loading ? null : fe(unpaidTotal)}
-          sub={unpaid.length ? `${E ? unpaidN(unpaid.length) : expensesN(unpaid.length)}${overdueN ? (E ? E.overdueTail(overdueN) : `, ${overdueN} ${overdueN === 1 ? 'ληξιπρόθεσμη' : UNPAID_PARTS.overdue}`) : ''}` : undefined} />
+          sub={unpaid.length ? (E ? `${unpaidN(unpaid.length)}${overdueN ? E.overdueTail(overdueN) : ''}` : unpaidNote(unpaid.length, overdueN)) : undefined} />
         <Stat label={E ? E.yearStat(thisMonth.slice(0, 4)) : thisMonth.slice(0, 4)} value={loading ? null : fe(yearTotal)}
           sub={yearExcluded > 0 ? (E ? E.excluded(yearExcluded) : `${fe(yearExcluded)} εκτός στατιστικών`) : undefined} />
       </div>
 
-      {inbox}
+      {/* ═══ ΜΙΑ ΓΡΑΜΜΗ «ΕΙΣΕΡΧΟΜΕΝΑ · N ΝΕΑ» (αξιολόγηση «πιο απλό», 29/11/2026) ═══
+          Πέντε πηγές «νέων» στοιβάζονταν ανάμεσα στα νούμερα και στη λίστα:
+          email (με την πρώτη εγγραφή ανοιχτή φόρμα), myDATA, τράπεζα, «ένα πάγιο
+          δεν έχει καταχωρηθεί» και «μία χρέωση άλλαξε ποσό». Τώρα είναι μία
+          ουρά πίσω από μία γραμμή, κλειστή. Το περιεχόμενο μένει προσαρτημένο
+          (Disclosure), οπότε το πλήθος μετρά και πριν ανοίξει. Τίποτα δεν
+          ανοίγει μόνο του. */}
+      {(() => {
+        const newN = (loading ? 0 : missing.length + changed.length) + inboxCount;
+        return (
+          // Με μηδέν νέα και τίποτα μόνιμο μέσα, η γραμμή κρύβεται· τα παιδιά μένουν
+          // προσαρτημένα για να μετρούν (`hidden` = display: none).
+          <div className="exp-inbox" hidden={newN === 0 && !inboxAlways} style={{ borderBottom: '1px solid var(--border-subtle)', paddingBottom: T.sp.sm, marginBottom: T.sp.lg }}>
+            <Disclosure summary={E ? E.inbox : 'Εισερχόμενα'}
+              meta={newN > 0 ? <span className="exp-inbox-badge">{E ? E.inboxNew(newN) : `${newN} νέα`}</span> : undefined}>
+              {inbox}
+              {/* ── ΤΙ ΛΕΙΠΕΙ ────────────────────────────────────────────────────────
+                  Μία γραμμή, όχι πίνακας. Δεν είναι σφάλμα και δεν παρουσιάζεται ως
+                  τέτοιο: είναι παρατήρηση από το ιστορικό, με το τυπικό ποσό δίπλα ώστε
+                  ο χρήστης να ξέρει τι ψάχνει. Χωρίς χρώμα προειδοποίησης — ένας
+                  λογαριασμός που άργησε τρεις μέρες δεν είναι πρόβλημα. */}
+              {!loading && missing.length > 0 && (
+                <div className="exp-note">
+                  {/* Εικονίδιο σε απαλό accent αντί για γκρι τελεία (17/11/2026): παρατήρηση, όχι προειδοποίηση. */}
+                  <span className="exp-note-ico"><CalendarClock size={15} aria-hidden="true" /></span>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ ...TT.bodySm, color: 'var(--text-primary)', fontWeight: 600 }}>
+                      {E ? E.missingTitle(missing.length) : missing.length === 1 ? 'Ένα πάγιο δεν έχει καταχωρηθεί ακόμη' : `${missing.length} πάγια δεν έχουν καταχωρηθεί ακόμη`}
+                    </div>
+                    {/* ── ΜΙΑ ΓΡΑΜΜΗ ΑΝΑ ΠΑΓΙΟ, ΜΕ ΤΗΝ ΕΝΕΡΓΕΙΑ ΔΙΠΛΑ ────────────────
+                        ΠΡΙΝ ήταν μία πρόταση με τελείες ανάμεσα: ο χρήστης διάβαζε ότι
+                        λείπει η ΔΕΗ και μετά πήγαινε να τη γράψει από την αρχή, σαν να
+                        μην το είχε πει κανείς. Η γνώση υπήρχε και δεν πήγαινε πουθενά.
+                        ΤΩΡΑ το «Καταχώρηση» ανοίγει τη φόρμα με περιγραφή, κατηγορία και
+                        ημερομηνία συμπληρωμένες. Το ποσό μένει κενό ΕΠΙΤΗΔΕΣ: είναι το
+                        μόνο που δεν το ξέρουμε και το λέμε δίπλα («συνήθως…») ώστε ο
+                        χρήστης να ξέρει τι ψάχνει στον λογαριασμό. */}
+                    <div style={{ display: 'grid', gap: 6, marginTop: 6 }}>
+                      {missing.slice(0, 4).map(m => (
+                        // ΣΥΝΔΕΣΜΟΣ ΣΤΗ ΓΡΑΜΜΗ, ΟΧΙ ΚΟΥΜΠΙ ΔΙΠΛΑ ΤΗΣ (20.10.2026). Ηταν
+                        // `Btn variant="ghost"` ύψους 36 σε στοίχιση γραμμής βάσης: το
+                        // κουτί του έσπρωχνε τη σειρά, ο τίτλος απείχε 43 από το κείμενο
+                        // ενώ στη διπλανή ειδοποίηση 31· η κάρτα έβγαινε 84 έναντι 64.
+                        // Το `LinkBtn` κάθεται στη γραμμή κειμένου, όπως το «Αλλαγή».
+                        <div key={m.key} style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', fontSize: 'var(--fs-xs)', lineHeight: 1.6 }}>
+                          <span style={{ ...TT.caption, lineHeight: 1.6, minWidth: 0 }}>
+                            {E ? E.missingLine(nameIn(E, m), m.typicalAmount, E.cadence(m.everyMonths), shortDate(m.expectedDate)) : <>{entryName(m)}, συνήθως {fe(m.typicalAmount)} {cadenceLabel(m.everyMonths)} · το περιμέναμε {shortDate(m.expectedDate)}</>}
+                          </span>
+                          <LinkBtn onClick={() => {
+                            setSeed({ id: m.key, what: m.title, date: m.expectedDate, slug: resolveCategory(m.category) || '' });
+                            setAdding(true);
+                          }}>{E ? E.record : 'Καταχώρηση'}</LinkBtn>
+                        </div>
+                      ))}
+                      {missing.length > 4 && (
+                        <span style={{ ...TT.caption }}>{E ? E.andMore(missing.length - 4) : <>και άλλα {missing.length - 4}</>}</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* ── ΤΙ ΑΛΛΑΞΕ ΤΙΜΗ ─────────────────────────────────────────────────
+                  Ίδιο σχήμα με τη γραμμή «τι λείπει» από πάνω: μία παρατήρηση, χωρίς
+                  χρώμα προειδοποίησης. Μια αύξηση δεν είναι σφάλμα του χρήστη. */}
+              {!loading && changed.length > 0 && (
+                <div className="exp-note">
+                  <span className="exp-note-ico"><TrendingUp size={15} aria-hidden="true" /></span>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ ...TT.bodySm, color: 'var(--text-primary)', fontWeight: 600 }}>
+                      {E ? E.changedTitle(changed.length) : changed.length === 1 ? 'Μία χρέωση άλλαξε ποσό' : `${changed.length} χρεώσεις άλλαξαν ποσό`}
+                    </div>
+                    <div style={{ ...TT.caption, marginTop: 4, lineHeight: 1.6 }}>
+                      {changed.slice(0, 3).map(c => (E ? E.changedLine(nameIn(E, c), c.flatRate, c.previous, c.current, c.deltaEur, (c.deltaEur / c.previous) * 100) : c.message)).join(' ')}
+                      {changed.length > 3 ? (E ? E.andOthers(changed.length - 3) : ` Και άλλες ${changed.length - 3}.`) : ''}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+            </Disclosure>
+          </div>
+        );
+      })()}
 
       {/* Τα τρία νούμερα πρώτα, μετά η σύγκριση: το ανοιχτό και το ετήσιο
           είναι ό,τι ήρθε να δει ο χρήστης και κάθονταν κάτω από μια κάρτα
           πεντακοσίων εικονοστοιχείων. Η σύγκριση απαντά στο «γιατί». */}
-
-      {/* ── ΤΙ ΛΕΙΠΕΙ ────────────────────────────────────────────────────────
-          Μία γραμμή, όχι πίνακας. Δεν είναι σφάλμα και δεν παρουσιάζεται ως
-          τέτοιο: είναι παρατήρηση από το ιστορικό, με το τυπικό ποσό δίπλα ώστε
-          ο χρήστης να ξέρει τι ψάχνει. Χωρίς χρώμα προειδοποίησης — ένας
-          λογαριασμός που άργησε τρεις μέρες δεν είναι πρόβλημα. */}
-      {!loading && missing.length > 0 && (
-        <div className="exp-note">
-          {/* Εικονίδιο σε απαλό accent αντί για γκρι τελεία (17/11/2026): παρατήρηση, όχι προειδοποίηση. */}
-          <span className="exp-note-ico"><CalendarClock size={15} aria-hidden="true" /></span>
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ ...TT.bodySm, color: 'var(--text-primary)', fontWeight: 600 }}>
-              {E ? E.missingTitle(missing.length) : missing.length === 1 ? 'Ένα πάγιο δεν έχει καταχωρηθεί ακόμη' : `${missing.length} πάγια δεν έχουν καταχωρηθεί ακόμη`}
-            </div>
-            {/* ── ΜΙΑ ΓΡΑΜΜΗ ΑΝΑ ΠΑΓΙΟ, ΜΕ ΤΗΝ ΕΝΕΡΓΕΙΑ ΔΙΠΛΑ ────────────────
-                ΠΡΙΝ ήταν μία πρόταση με τελείες ανάμεσα: ο χρήστης διάβαζε ότι
-                λείπει η ΔΕΗ και μετά πήγαινε να τη γράψει από την αρχή, σαν να
-                μην το είχε πει κανείς. Η γνώση υπήρχε και δεν πήγαινε πουθενά.
-                ΤΩΡΑ το «Καταχώρηση» ανοίγει τη φόρμα με περιγραφή, κατηγορία και
-                ημερομηνία συμπληρωμένες. Το ποσό μένει κενό ΕΠΙΤΗΔΕΣ: είναι το
-                μόνο που δεν το ξέρουμε και το λέμε δίπλα («συνήθως…») ώστε ο
-                χρήστης να ξέρει τι ψάχνει στον λογαριασμό. */}
-            <div style={{ display: 'grid', gap: 6, marginTop: 6 }}>
-              {missing.slice(0, 4).map(m => (
-                // ΣΥΝΔΕΣΜΟΣ ΣΤΗ ΓΡΑΜΜΗ, ΟΧΙ ΚΟΥΜΠΙ ΔΙΠΛΑ ΤΗΣ (20.10.2026). Ηταν
-                // `Btn variant="ghost"` ύψους 36 σε στοίχιση γραμμής βάσης: το
-                // κουτί του έσπρωχνε τη σειρά, ο τίτλος απείχε 43 από το κείμενο
-                // ενώ στη διπλανή ειδοποίηση 31· η κάρτα έβγαινε 84 έναντι 64.
-                // Το `LinkBtn` κάθεται στη γραμμή κειμένου, όπως το «Αλλαγή».
-                <div key={m.key} style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', fontSize: 'var(--fs-xs)', lineHeight: 1.6 }}>
-                  <span style={{ ...TT.caption, lineHeight: 1.6, minWidth: 0 }}>
-                    {E ? E.missingLine(nameIn(E, m), m.typicalAmount, E.cadence(m.everyMonths), shortDate(m.expectedDate)) : <>{entryName(m)}, συνήθως {fe(m.typicalAmount)} {cadenceLabel(m.everyMonths)} · το περιμέναμε {shortDate(m.expectedDate)}</>}
-                  </span>
-                  <LinkBtn onClick={() => {
-                    setSeed({ id: m.key, what: m.title, date: m.expectedDate, slug: resolveCategory(m.category) || '' });
-                    setAdding(true);
-                  }}>{E ? E.record : 'Καταχώρηση'}</LinkBtn>
-                </div>
-              ))}
-              {missing.length > 4 && (
-                <span style={{ ...TT.caption }}>{E ? E.andMore(missing.length - 4) : <>και άλλα {missing.length - 4}</>}</span>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── ΤΙ ΑΛΛΑΞΕ ΤΙΜΗ ─────────────────────────────────────────────────
-          Ίδιο σχήμα με τη γραμμή «τι λείπει» από πάνω: μία παρατήρηση, χωρίς
-          χρώμα προειδοποίησης. Μια αύξηση δεν είναι σφάλμα του χρήστη. */}
-      {!loading && changed.length > 0 && (
-        <div className="exp-note">
-          <span className="exp-note-ico"><TrendingUp size={15} aria-hidden="true" /></span>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ ...TT.bodySm, color: 'var(--text-primary)', fontWeight: 600 }}>
-              {E ? E.changedTitle(changed.length) : changed.length === 1 ? 'Μία χρέωση άλλαξε ποσό' : `${changed.length} χρεώσεις άλλαξαν ποσό`}
-            </div>
-            <div style={{ ...TT.caption, marginTop: 4, lineHeight: 1.6 }}>
-              {changed.slice(0, 3).map(c => (E ? E.changedLine(nameIn(E, c), c.flatRate, c.previous, c.current, c.deltaEur, (c.deltaEur / c.previous) * 100) : c.message)).join(' ')}
-              {changed.length > 3 ? (E ? E.andOthers(changed.length - 3) : ` Και άλλες ${changed.length - 3}.`) : ''}
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* ── ΜΙΑ ΕΝΕΡΓΕΙΑ, ΣΤΗΝ ΚΟΡΥΦΗ ────────────────────────────────────────
           Ήταν τρία κουμπιά σε σειρά, ΚΑΤΩ από τα νούμερα: «Φωτογραφία» (μπλε),
@@ -819,11 +853,19 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
           πιο πάνω: ο χρήστης πατούσε «Ληξιπρόθεσμες» και το αποτέλεσμα ήταν
           900 εικονοστοιχεία πιο κάτω. Η σύγκριση πήγε κάτω από τη λίστα. */}
       {(unpaid.length > 0 || filter) && (
-        <div role="group" aria-label={E ? E.filter : 'Φίλτρο δαπανών'} className="po-rail ledger-rail" style={{ marginBottom: T.sp.lg }}>
-          <ChipToggle shape="seg" on={!filter} onClick={() => setFilter(null)}>{E ? E.all : 'Όλες'}</ChipToggle>
-          {(overdueN > 0 || filter?.kind === 'overdue') && <ChipToggle shape="seg" on={filter?.kind === 'overdue'} onClick={() => setFilter(filter?.kind === 'overdue' ? null : { kind: 'overdue' })}>{E ? E.overdue(overdueN) : `${UNPAID_PARTS.overdueChip} ${overdueN}`}</ChipToggle>}
-          {(pendingN > 0 || filter?.kind === 'pending') && <ChipToggle shape="seg" on={filter?.kind === 'pending'} onClick={() => setFilter(filter?.kind === 'pending' ? null : { kind: 'pending' })}>{E ? E.pending(pendingN) : `${UNPAID_PARTS.notDueChip} ${pendingN}`}</ChipToggle>}
-          {filter?.kind === 'buckets' && <ChipToggle shape="seg" on onClick={() => setFilter(null)} title={E ? E.clearFilter : 'Καθαρισμός φίλτρου'}>{E ? E.overBudget(filter.label) : `Σε υπέρβαση: ${filter.label}`}</ChipToggle>}
+        // ΤΟ ΚΟΙΝΟ `Segmented` (αξιολόγηση «πιο απλό»), όχι χειροποίητη ράγα.
+        // «Ληξιπρόθεσμες» και «Μέλλουν»: τα δύο μέρη των «Ανεξόφλητων» με τις
+        // λέξεις του lib/facts/labels (UNPAID_PARTS), ίδιες σε κάθε οθόνη.
+        <div style={{ marginBottom: T.sp.lg, maxWidth: '100%', overflowX: 'auto' }}>
+          <Segmented<LedgerSeg> label={E ? E.filter : 'Φίλτρο δαπανών'}
+            value={filter?.kind === 'overdue' ? 'overdue' : filter?.kind === 'pending' ? 'pending' : filter?.kind === 'buckets' ? 'buckets' : 'all'}
+            onChange={v => setFilter(v === filter?.kind || v === 'buckets' || v === 'all' ? null : v === 'overdue' ? { kind: 'overdue' } : { kind: 'pending' })}
+            options={[
+              { value: 'all', label: E ? E.all : 'Όλες' },
+              ...((overdueN > 0 || filter?.kind === 'overdue') ? [{ value: 'overdue' as const, label: E ? E.overdue(overdueN) : `${UNPAID_PARTS.overdueChip} ${overdueN}` }] : []),
+              ...((pendingN > 0 || filter?.kind === 'pending') ? [{ value: 'pending' as const, label: E ? E.pending(pendingN) : `${UNPAID_PARTS.notDueChip} ${pendingN}` }] : []),
+              ...(filter?.kind === 'buckets' ? [{ value: 'buckets' as const, label: E ? E.overBudget(filter.label) : `Σε υπέρβαση: ${filter.label}`, title: E ? E.clearFilter : 'Καθαρισμός φίλτρου' }] : []),
+            ]} />
         </div>
       )}
 

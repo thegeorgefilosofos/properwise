@@ -3014,6 +3014,33 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
    διακριτική ένδειξη που δεν φαίνεται δεν είναι διακριτική, είναι ανύπαρκτη. */
 .acc-toggle:focus-visible { outline: none; border-radius: 10px; box-shadow: 0 0 0 2px var(--accent); }
 
+/* ═══ Disclosure (components/Theme.tsx): ΜΙΑ ΑΝΟΙΓΟΜΕΝΗ ΓΡΑΜΜΗ ΓΙΑ ΟΛΕΣ (`.po-disc`) ═
+   Τίτλος αριστερά, τιμή δεξιά, βέλος στην άκρη. Στόχος αφής το ύψος των
+   κύριων πεδίων (40, 44 σε αφή). Η κάρτα γύρω της, αν χρειάζεται, είναι του
+   γονέα· η γραμμή δεν φέρνει δικό της πλαίσιο. */
+.po-disc { min-width: 0; }
+.po-row-btn {
+  display: flex; align-items: center; gap: 12px; min-height: var(--h-lg);
+  cursor: pointer; list-style: none; color: var(--text-primary);
+  font-family: inherit; font-size: var(--fs-md); font-weight: 600;
+  border-radius: 10px;
+}
+/* Η ΙΔΙΑ ΓΡΑΜΜΗ ΩΣ ΚΟΥΜΠΙ (RowButton): ανοίγει φύλλο ή πάει αλλού, δεν
+   απλώνει από κάτω. Ιδια όψη, ώστε «ανοίγει» και «πάει» να διαβάζονται ίδια. */
+.po-row-btn { width: 100%; padding: 0; background: none; border: none; text-align: left; }
+.po-row-btn:focus { outline: none; }
+.po-row-btn:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+.po-row-btn:disabled { cursor: default; color: var(--text-tertiary); }
+.po-disclosure-title { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.po-disclosure-meta { flex: 0 0 auto; color: var(--text-secondary); font-weight: 600; font-variant-numeric: tabular-nums; }
+.po-disclosure-chev { flex: 0 0 auto; color: var(--text-tertiary); transition: transform .2s cubic-bezier(.2,0,0,1); }
+.po-disc[data-open] > .po-row-btn .po-disclosure-chev { transform: rotate(90deg); }
+.po-disclosure-body[hidden] { display: none; }
+.po-disclosure-body { padding-top: 12px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+@media (prefers-reduced-motion: reduce) { .po-disclosure-chev { transition: none; } }
+/* «N νέα» της γραμμής «Εισερχόμενα»: το ένα σήμα για ό,τι ήρθε μόνο του. */
+.exp-inbox-badge { display: inline-flex; align-items: center; min-height: 24px; padding: 0 8px; border-radius: 100px; background: var(--accent-soft); color: var(--accent); font-size: var(--fs-xs); font-weight: 600; }
+
 /* ═══ Η ΓΡΑΜΜΗ ΤΗΣ ΑΞΙΟΠΟΙΗΣΗΣ: ΤΙΤΛΟΣ, ΙΔΙΟΤΗΤΑ, ΒΕΛΑΚΙ ══════════════════
    Τρεις στήλες σε οθόνη γραφείου: ο τίτλος απλώνεται, η ιδιότητα («Εσύ»,
    «Μηχανικός», «Επιδότηση») κλείνει πάντα στο ίδιο δεξιό άκρο, το βελάκι στην
