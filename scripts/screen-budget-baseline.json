@@ -221,10 +221,6 @@
       "primary": 3,
       "words": 201
     },
-    "app/privacy/page.tsx": {
-      "primary": 0,
-      "words": 5828
-    },
     "app/prothesmies/[mina]/page.tsx": {
       "primary": 0,
       "words": 44
@@ -252,10 +248,6 @@
     "app/tameio/page.tsx": {
       "primary": 1,
       "words": 15
-    },
-    "app/terms/page.tsx": {
-      "primary": 0,
-      "words": 4985
     },
     "app/trust/page.tsx": {
       "primary": 0,
