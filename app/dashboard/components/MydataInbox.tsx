@@ -42,6 +42,8 @@ interface Props {
   userId: string;
   properties?: { id: string; name: string }[];
   onFiled?: () => void;
+  /** Πόσα θέλουν ματιά: το «N νέα» της γραμμής «Εισερχόμενα» (TabFinances). */
+  onCount?: (n: number) => void;
 }
 
 const dayMonth = (iso: string): string => {
@@ -54,7 +56,7 @@ const WARN = new Set(['over_limit', 'credit', 'amounts', 'unusual_amount']);
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n.toLocaleString('el-GR')} ${many}`);
 
-export default function MydataInbox({ propertyId, userId, properties = [], onFiled }: Props) {
+export default function MydataInbox({ propertyId, userId, properties = [], onFiled, onCount }: Props) {
   const supabase = useMemo(() => createClient(), []);
   const [rows, setRows] = useState<mydata.PendingDoc[]>([]);
   const [alerts, setAlerts] = useState<mydata.PendingDoc[]>([]);
@@ -79,6 +81,10 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
       .subscribe();
     return () => { live = false; void supabase.removeChannel(ch); };
   }, [supabase, userId, nonce]);
+
+  // ΤΟ ΠΛΗΘΟΣ ΑΝΕΒΑΙΝΕΙ ΣΤΗ ΓΡΑΜΜΗ «Εισερχόμενα»: όσα θέλουν απόφαση, όχι όσα μπήκαν μόνα τους.
+  const pendingN = rows.length + alerts.length;
+  useEffect(() => { onCount?.(pendingN); }, [pendingN, onCount]);
 
   if (!rows.length && !alerts.length && !auto.length) return null;
 
@@ -160,7 +166,7 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
                 {displayName(d)} · {d.title}{' '}· {fd(d.issue_date)} · {centsLabel(Number(d.gross_cents), d.is_credit)}. Την είχες καταχωρήσει ως δαπάνη.
               </span>
               <div className="act-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <Btn variant="primary" onClick={() => void ack(d, true)} disabled={busy === d.id}>Σβήσε τη δαπάνη</Btn>
+                <Btn variant="secondary" onClick={() => void ack(d, true)} disabled={busy === d.id}>Σβήσε τη δαπάνη</Btn>
                 <Btn variant="secondary" onClick={() => void ack(d, false)} disabled={busy === d.id}>Κράτησέ τη</Btn>
               </div>
             </div>
@@ -216,13 +222,13 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
               <div className="act-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {bank ? (
                   <>
-                    <Btn variant="primary" onClick={() => void file(d, { method: 'Ηλεκτρονική πληρωμή' })} disabled={!dr.slug || busyHere}>
+                    <Btn variant="secondary" onClick={() => void file(d, { method: 'Ηλεκτρονική πληρωμή' })} disabled={!dr.slug || busyHere}>
                       {busyHere ? 'Καταχώρηση…' : 'Ναι, σωστό'}
                     </Btn>
                     <Btn variant="secondary" onClick={() => void file(d, { method: 'Μετρητά' })} disabled={!dr.slug || busyHere}>Μετρητά</Btn>
                   </>
                 ) : (
-                  <Btn variant="primary" onClick={() => void file(d)} disabled={!dr.slug || busyHere}>{busyHere ? 'Καταχώρηση…' : 'Σωστό'}</Btn>
+                  <Btn variant="secondary" onClick={() => void file(d)} disabled={!dr.slug || busyHere}>{busyHere ? 'Καταχώρηση…' : 'Σωστό'}</Btn>
                 )}
                 <Btn variant="ghost" onClick={() => void dismiss(d)} disabled={busyHere}>Δεν αφορά ακίνητο</Btn>
               </div>

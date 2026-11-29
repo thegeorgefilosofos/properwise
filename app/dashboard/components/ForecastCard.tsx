@@ -22,7 +22,7 @@
 // κουμπιά των 44 κάτω από το γράφημα και η στήλη του φωτίζεται.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { T, Btn, IconBtn, LinkBtn, EmptyState, fe, feWhole } from '@/components/Theme';
 import { feSigned, grDate } from '@/lib/core/format';
 import { monthNom, monthShort, monthAcc } from '@/lib/core/months';
@@ -34,7 +34,6 @@ import { InfoHint } from './InfoHint';
 const FORECAST_NOTE = 'Από μισθώσεις, δόσεις και λογαριασμούς που ήδη υπάρχουν. Δεν ξέρουμε το υπόλοιπο της τράπεζας, οπότε κάθε μήνας μετρά από το μηδέν. Ό,τι έχει ήδη λήξει φαίνεται πιο πάνω.';
 import type { createClient } from '@/lib/supabase/client';
 import { niceTicks } from './LoanShared';
-import { CalendarRange } from 'lucide-react';
 
 type SupaClient = ReturnType<typeof createClient>;
 
@@ -65,6 +64,9 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
   notes: string[];
 }) {
   const { months, tightest } = forecast;
+  // Κλειστό: η γραμμή λέει την απάντηση· το γράφημα ανοίγει με πάτημα.
+  const [open, setOpen] = useState(false);
+  const bodyId = useId();
   const firstWithLines = Math.max(0, months.findIndex(m => m.lines.length > 0 || m.gaps.length > 0));
   const [sel, setSel] = useState<number>(tightest?.index ?? firstWithLines);
   const [table, setTable] = useState(false);
@@ -75,9 +77,11 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
   // «φορτώθηκε» δεν σημαίνει «την είδε». Μία φορά ανά ακίνητο και άνοιγμα.
   const sent = useRef<string | null>(null);
   const { monthsWithLines, gapCount, empty } = forecast;
+  // ΜΕΤΡΙΕΤΑΙ ΟΤΑΝ ΑΝΟΙΞΕΙ (αξιολόγηση «πιο απλό»): κλειστή, η κάρτα είναι μία
+  // γραμμή και το γράφημα δεν το είδε κανείς.
   useEffect(() => {
     const el = cardRef.current;
-    if (!el || sent.current === propertyId || typeof IntersectionObserver === 'undefined') return;
+    if (!open || !el || sent.current === propertyId || typeof IntersectionObserver === 'undefined') return;
     const io = new IntersectionObserver(entries => {
       if (!entries.some(e => e.isIntersecting) || sent.current === propertyId) return;
       sent.current = propertyId;
@@ -88,7 +92,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
     }, { threshold: 0.4 });
     io.observe(el);
     return () => io.disconnect();
-  }, [propertyId, supabase, monthsWithLines, gapCount, empty]);
+  }, [open, propertyId, supabase, monthsWithLines, gapCount, empty]);
 
 
   // ── Η ΚΟΙΝΗ ΚΛΙΜΑΚΑ ─────────────────────────────────────────────────────
@@ -155,7 +159,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
   const steps = EMPTY_STEPS.filter(s => tabVisible(s.tab));
   const isEmpty = forecast.empty || months.length === 0;
   return (
-    <section ref={cardRef} className="fc" aria-label="Οι επόμενοι 12 μήνες">
+    <section ref={cardRef} className="fc" data-open={open || undefined} aria-label="Οι επόμενοι 12 μήνες">
       {/* ═══ Η ΚΕΦΑΛΙΔΑ ΖΕΙ ΜΕΣΑ ΣΤΟ return, ΟΧΙ ΣΕ ΜΕΤΑΒΛΗΤΗ ════════════════
           Ηταν `const head = (<div className="fc-head">…)`. Το styled-jsx βάζει
           την κλάση εμβέλειας μόνο στα στοιχεία της απόδοσης· στη μεταβλητή το
@@ -167,8 +171,20 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
             μισθώσεις, δόσεις και λογαριασμούς» και η πρόταση για το υπόλοιπο
             της τράπεζας κάτω από τις μπάρες ήταν η ίδια εξήγηση: πώς μετρά η
             κάρτα. Διαβάζεται μία φορά, πίσω από το ⓘ του τίτλου. */}
-        <h2 className="fc-title"><CalendarRange size={15} aria-hidden="true" className="section-ico" />Οι επόμενοι 12 μήνες{!isEmpty && <InfoHint label="Πώς μετρά">{FORECAST_NOTE}{notes.map(n => <span key={n}> {n}</span>)}</InfoHint>}</h2>
+        {/* ΜΙΑ ΓΡΑΜΜΗ, ΤΟ ΓΡΑΦΗΜΑ ΜΕ ΠΑΤΗΜΑ (αξιολόγηση «πιο απλό», 29/11/2026).
+            Γράφημα, λεζάντα και λίστα πέντε γραμμών σε κάθε άνοιγμα της πρώτης
+            οθόνης. Μένει η απάντηση (ο δυσκολότερος μήνας και το καθαρό του,
+            από το ίδιο `tightest`) και όλα τα άλλα ανοίγουν από εδώ. */}
+        <h2 className="fc-title-row">
+          <button type="button" className="po-row-btn" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(o => !o)}>
+            <span className="po-disclosure-title">{tight ? 'Δυσκολότερος μήνας' : 'Οι επόμενοι 12 μήνες'}</span>
+            {tight && <span className="po-disclosure-meta">{monthShort(tight.month - 1)} {tight.year} · {feSigned(tight.net)}</span>}
+            <svg aria-hidden="true" className="po-disclosure-chev" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'rotate(90deg)' : undefined }}><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </h2>
       </div>
+      <div id={bodyId} hidden={!open}>
+      {!isEmpty && <p className="fc-how">Πώς μετρά<InfoHint label="Πώς μετρά">{FORECAST_NOTE}{notes.map(n => <span key={n}> {n}</span>)}</InfoHint></p>}
       {isEmpty ? (
       <div className="fc-body">
         <EmptyState title="Καμία προγραμματισμένη χρέωση ακόμη"
@@ -348,6 +364,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
         )}
       </div>
       )}
+      </div>
       {/* Η ΙΔΙΑ ΕΠΙΦΑΝΕΙΑ ΜΕ ΤΗΝ ΑΤΖΕΝΤΑ ΑΠΟ ΠΑΝΩ: ίδιο περίγραμμα, γωνία, φως
           και κεφαλίδα. Δύο κάρτες στη σειρά που διαβάζονται ως μία οικογένεια. */}
       <style jsx>{`
@@ -361,10 +378,13 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
     margin-bottom: 20px;
     overflow: hidden;
   }
+  .fc:not([data-open]) .fc-head { border-bottom: none; }
   .fc-head {
     display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap;
     gap: 4px 12px; padding: 14px 18px 12px; border-bottom: 1px solid var(--border-subtle);
   }
+  .fc-title-row { margin: 0; width: 100%; font-family: ${T.font.sans}; }
+  .fc-how { margin: 0; padding: 12px 18px 0; font-family: ${T.font.sans}; font-size: var(--fs-note); color: var(--text-tertiary); }
   .fc-title {
     margin: 0; display: inline-flex; align-items: center; gap: 8px; font-family: ${T.font.sans}; font-size: var(--fs-base); font-weight: 600; line-height: 1.3; color: var(--text-secondary);
   }

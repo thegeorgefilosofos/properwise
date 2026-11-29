@@ -24,7 +24,7 @@
 
 import { navLabel } from '@/lib/nav/labels';
 import { useState } from 'react';
-import { T, Btn, ChipToggle, PageTitle } from '@/components/Theme';
+import { T, Btn, Segmented } from '@/components/Theme';
 import ExpenseLedger from './ExpenseLedger';
 import { useAppEn } from '@/lib/i18n/appEn';
 import InboundInbox from './InboundInbox';
@@ -35,6 +35,7 @@ import { MYDATA_ON } from '@/lib/mydata/flag';
 // κατεβαίνει μόνο όταν η σημαία είναι ανοιχτή, αλλιώς δεν υπάρχει καν.
 const MydataInbox = MYDATA_ON ? dynamic(() => import('./MydataInbox'), { ssr: false }) : null;
 import { BankLinkRow } from './BankLink';
+import { bankLinkState } from '@/lib/bank/link';
 import TabBills from './TabBills';
 import { type LegalForm } from '@/lib/accounting/dossier';
 import BillsBudget from './BillsBudget';
@@ -112,6 +113,9 @@ export default function TabFinances({
   // ο ιδιοκτήτης πατά «Καταχώρηση», η δαπάνη γράφεται και η λίστα από κάτω
   // συνεχίζει να μην τη δείχνει — δηλαδή μοιάζει να μην έγινε τίποτα.
   const [ledgerKey, setLedgerKey] = useState(0);
+  // Τα «νέα» κάθε πηγής, για τη μία γραμμή «Εισερχόμενα · N νέα» του καθολικού.
+  const [emailN, setEmailN] = useState(0);
+  const [mydataN, setMydataN] = useState(0);
 
   const segs: { k: View; label: string }[] = [
     { k: 'expenses', label: tabName },
@@ -154,29 +158,19 @@ export default function TabFinances({
           η εφαρμογή βάζει παντού την κύρια ενέργεια. Είναι ορατή πάντα, με ή
           χωρίς δαπάνες. */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: T.sp.xl }}>
-      <div className="po-seg-strong" style={{
-        display: 'inline-flex', padding: 4, gap: 2,
-        background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)',
-        borderRadius: T.radius.pill, maxWidth: '100%', overflowX: 'auto',
-      }}>
-        {/* shape="seg" και όχι "chip": η ράγα από πάνω έχει ήδη δικό της περίγραμμα.
-            Το ύψος μένει T.h.sm, οπότε η ομάδα βγαίνει 40 δίπλα στη «Νέα δαπάνη». */}
-        {tabs.map(t => (
-          // ═══ ΜΙΑ ΓΡΑΜΜΗ ΠΟΥ ΚΥΛΑΕΙ ΔΕΝ ΣΥΡΡΙΚΝΩΝΕΤΑΙ ═══════════════════════
-          // Το δοχείο έχει «overflow-x: auto», δηλαδή η πρόθεση ήταν «αν δεν
-          // χωρούν, κύλησε». Σε flex όμως τα παιδιά συρρικνώνονται ΠΡΩΤΑ
-          // (flex-shrink: 1 από προεπιλογή) και μόνο αν δεν συρρικνώνονται άλλο
-          // εμφανίζεται κύλιση: μετρημένο στα 320, το «Προϋπολογισμός» έπεφτε 7
-          // εικονοστοιχεία πάνω στο «Συμβόλαια». Το περιτύλιγμα κρατά το μέτρο,
-          // γιατί η συρρίκνωση είναι διάταξη της ράγας κι όχι όψη του πλακιδίου.
-          <span key={t.k} style={{ flexShrink: 0, display: 'inline-flex' }}>
-            <ChipToggle on={active === t.k} shape="seg"
-              onClick={() => { if (t.k === 'contracts') { setContracts(true); } else { setContracts(false); setLedgerFilter(null); setView(t.k as View); } }}>
-              {t.label}
-            </ChipToggle>
-          </span>
-        ))}
+      {/* ΤΟ ΚΟΙΝΟ `Segmented` (αξιολόγηση «πιο απλό», 29/11/2026), όχι χειροποίητη
+          ράγα: ίδια όψη με κάθε άλλη επιλογή όψης της εφαρμογής. ΕΙΝΑΙ ΚΑΙ Ο
+          ΤΙΤΛΟΣ: το ορατό «Δαπάνες» από κάτω έλεγε δεύτερη φορά την ίδια λέξη,
+          οπότε το h1 μένει μόνο για τον αναγνώστη οθόνης. */}
+      {/* Κυλά οριζόντια αντί να βγει έξω: στα 320 οι τρεις λέξεις δεν χωρούν. */}
+      <div style={{ maxWidth: '100%', overflowX: 'auto' }}>
+        <Segmented<View | 'contracts'> label={tabName} value={active}
+          onChange={k => { if (k === 'contracts') { setContracts(true); } else { setContracts(false); setLedgerFilter(null); setView(k); } }}
+          options={tabs.map(t => ({ value: t.k, label: t.label }))} />
       </div>
+      {!contracts && view === 'expenses' && (onNewExpense ?? onScan) && (
+        <Btn variant="primary" size="lg" onClick={onNewExpense ?? onScan}>{E ? E.newExpense : 'Νέα δαπάνη'}</Btn>
+      )}
         {/* Η σάρωση αφορά ΜΟΝΟ τις δαπάνες. Στον Προϋπολογισμό και στα
             Συμβόλαια δεν υπάρχει τίποτα να σαρωθεί, οπότε δεν προσφέρεται. */}
         {/* ΛΕΓΕΤΑΙ «ΝΕΑ ΔΑΠΑΝΗ», ΓΙΑΤΙ ΑΥΤΟ ΚΑΝΕΙ. Το «Σάρωσε δαπάνη» υπόσχεται
@@ -196,8 +190,7 @@ export default function TabFinances({
         // ΠΑΝΩ από τον τίτλο «Δαπάνες», δηλαδή η ενέργεια πριν από το όνομα της
         // οθόνης. Στο `right` της κεφαλίδας κάθεται όπως σε κάθε άλλη καρτέλα:
         // δεξιά του τίτλου στον υπολογιστή, κάτω από αυτόν στο κινητό.
-        <PageTitle title={tabName}
-          right={(onNewExpense ?? onScan) ? <Btn variant="primary" size="lg" onClick={onNewExpense ?? onScan}>{E ? E.newExpense : 'Νέα δαπάνη'}</Btn> : undefined} />
+        <h1 className="sr-only">{tabName}</h1>
       )}
       {contracts
         ? <TabBills propertyId={propertyId} userId={userId} legalForm={legalForm} />
@@ -209,13 +202,13 @@ export default function TabFinances({
           // Η ΣΕΙΡΑ ΕΙΝΑΙ Η ΙΕΡΑΡΧΙΑ: τίτλος, τα τρία νούμερα, μετά τα
           // εισερχόμενα. Η γραμμή της τράπεζας εμφανίζεται μόνο όταν η σύνδεση
           // είναι ανοιχτή· ως τότε θα ήταν υπόσχεση στην πιο ακριβή θέση.
-          ? <ExpenseLedger key={ledgerKey} propertyId={propertyId} userId={userId} onScan={onScan} openAddNonce={openAddNonce} handledAddNonce={handledAddNonce} onAddHandled={onAddHandled}
-              filter={ledgerFilter} onFilterChange={setLedgerFilter}
+          ? <ExpenseLedger reloadNonce={ledgerKey} inboxAlways={bankLinkState() === 'open'} propertyId={propertyId} userId={userId} onScan={onScan} openAddNonce={openAddNonce} handledAddNonce={handledAddNonce} onAddHandled={onAddHandled}
+              filter={ledgerFilter} onFilterChange={setLedgerFilter} inboxCount={emailN + mydataN}
               inbox={<>
                 <InboundInbox propertyId={propertyId} userId={userId} propertyName={propertyName} properties={properties}
-                  onFiled={() => setLedgerKey(k => k + 1)} />
+                  onFiled={() => setLedgerKey(k => k + 1)} onCount={setEmailN} />
                 {MydataInbox && <MydataInbox propertyId={propertyId} userId={userId} properties={properties}
-                  onFiled={() => setLedgerKey(k => k + 1)} />}
+                  onFiled={() => setLedgerKey(k => k + 1)} onCount={setMydataN} />}
                 <BankLinkRow />
               </>} />
           // Η «Νέα δαπάνη» και στον Προϋπολογισμό: ίδια φόρμα, ίδια θέση. Η

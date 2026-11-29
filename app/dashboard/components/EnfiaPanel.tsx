@@ -287,8 +287,10 @@ const ROUTE_HELP: Record<Route, string> = {
   estimate: 'Ζώνη, εμβαδόν, όροφος και παλαιότητα. Όσα δεν ξέρεις μένουν ουδέτερα, δεν μαντεύονται.',
 };
 
-export default function EnfiaPanel({ propertyId, userId, year, enfia }: {
+export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = false }: {
   propertyId: string; userId: string;
+  /** Μέσα σε φύλλο με δικό του τίτλο: χωρίς δεύτερη κεφαλίδα, μόνο οι ενέργειες. */
+  inSheet?: boolean;
   /** Το έτος της Λογιστικής: ο πίνακας δεν διαλέγει δικό του. */
   year: number;
   enfia: EnfiaState;
@@ -377,16 +379,18 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia }: {
 
   return (
     <div style={{ fontFamily: T.font.sans, color: 'var(--text-primary)' }}>
-      <SecHdr label="Υπολογισμός ΕΝΦΙΑ"
-        sub="Πόσο είναι ο φόρος του ακινήτου και πόσα να βάζεις στην άκρη κάθε μήνα"
-        right={<div className="enfia-hdr-actions">
+      {(() => { const actions = (<div className="enfia-hdr-actions">
           {/* Η ΠΡΑΞΗ ΑΠΟ ΤΟ myAADE ΓΡΑΦΕΙ ΤΟ ΣΥΝΟΛΟ: δόσεις και υπενθυμίσεις βγαίνουν από αυτό. */}
           <Btn variant="secondary" onClick={() => openMyaadeImport()}>Ενημέρωσε από την πράξη</Btn>
           {/* ΙΔΙΟ ΥΨΟΣ ΜΕ ΤΟ ΔΙΠΛΑΝΟ (14/11/2026). Η πιλούλα της ΑΑΔΕ ήταν 27
               δίπλα σε κουμπί 36 ή 44: δύο ενέργειες της ίδιας σειράς σε δύο
               σχήματα. Τώρα είναι κουμπί-σύνδεσμος ίδιου σχήματος, ήσυχο. */}
           <Btn variant="ghost" href={AADE_DESTINATIONS.enfia.url} newTab title={aadeTitle('enfia')}>Ε9 και ΕΝΦΙΑ<ArrowUpRight size={13} aria-hidden="true" /></Btn>
-        </div>}/>
+        </div>);
+        // ΣΕ ΦΥΛΛΟ Ο ΤΙΤΛΟΣ ΕΙΝΑΙ ΤΟΥ ΦΥΛΛΟΥ (αξιολόγηση «πιο απλό»): εδώ μένουν οι ενέργειες.
+        return inSheet
+          ? <div style={{ marginBottom: 12 }}>{actions}</div>
+          : <SecHdr label="Υπολογισμός ΕΝΦΙΑ" sub="Πόσο είναι ο φόρος του ακινήτου και πόσα να βάζεις στην άκρη κάθε μήνα" right={actions}/>; })()}
       {/* Οι συντελεστές και τα όρια του υπολογισμού, με το πότε τα έλεγξε
           άνθρωπος και ό,τι εκκρεμεί για αυτά (lib/facts/taxLimits). */}
       <AsOfNote fact={taxLimitAsOf('enfia')} pending={taxLimitPending('enfia')} style={{ margin: '-4px 0 12px' }} />

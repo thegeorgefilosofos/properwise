@@ -44,6 +44,8 @@ interface Props {
   properties?: { id: string; name: string }[];
   /** Ειδοποιεί το καθολικό ότι μπήκε γραμμή, ώστε να ξαναδιαβάσει. */
   onFiled?: () => void;
+  /** Πόσα περιμένουν: το «N νέα» της γραμμής «Εισερχόμενα» (TabFinances). */
+  onCount?: (n: number) => void;
 }
 
 /** Η γραμμή όπως τη διορθώνει ο άνθρωπος πριν την καταχωρήσει. */
@@ -58,7 +60,7 @@ const dayMonth = (iso: string): string => {
   return y === athensToday().slice(0, 4) ? `${d}/${m}` : `${d}/${m}/${y.slice(2)}`;
 };
 
-export default function InboundInbox({ propertyId, userId, propertyName, properties = [], onFiled }: Props) {
+export default function InboundInbox({ propertyId, userId, propertyName, properties = [], onFiled, onCount }: Props) {
   const supabase = createClient();
   const [rows, setRows] = useState<inbound.MessageRow[]>([]);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
@@ -116,6 +118,8 @@ export default function InboundInbox({ propertyId, userId, propertyName, propert
     return () => { live = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, reloadNonce]);
+
+  useEffect(() => { onCount?.(rows.length); }, [rows.length, onCount]);
 
   if (!rows.length) return null;
 
@@ -225,7 +229,10 @@ export default function InboundInbox({ propertyId, userId, propertyName, propert
     properties.find(p => p.id === id)?.name || (id === propertyId ? propertyName || '' : '');
 
   // Αν το ανοιχτό καταχωρήθηκε ή απορρίφθηκε, ανοίγει το επόμενο της ουράς.
-  const anoixtoId = rows.some(x => x.id === anoixto) ? anoixto : rows[0]?.id;
+  // ΤΙΠΟΤΑ ΔΕΝ ΑΝΟΙΓΕΙ ΜΟΝΟ ΤΟΥ (αξιολόγηση «πιο απλό», 29/11/2026). Η πρώτη
+  // εγγραφή ήταν ανοιχτή φόρμα με τέσσερα πεδία και δεύτερο κύριο κουμπί στην
+  // ίδια οθόνη με τη «Νέα δαπάνη». Τώρα όλες είναι γραμμές· ανοίγει όποια πατηθεί.
+  const anoixtoId = rows.some(x => x.id === anoixto) ? anoixto : null;
 
   return (
     <Card style={{ marginBottom: T.sp.lg }}>
@@ -235,7 +242,7 @@ export default function InboundInbox({ propertyId, userId, propertyName, propert
       {/* ΧΩΡΙΣ ΥΠΟΤΙΤΛΟ (αξιολόγηση σχεδίασης 3). «Η καταχώρηση γράφεται στο
           ακίνητο …» ήταν πρόταση πριν από το πρώτο πεδίο για κάτι που η σελίδα
           ήδη λέει. Με πολλά ακίνητα το λέει η γραμμή και το πεδίο «Ακίνητο». */}
-      <SecHdr label="Ήρθαν με email"
+      <SecHdr label="Από email"
         right={allLabel ? <Btn variant="secondary" onClick={() => { void fileAll(); }} disabled={busy !== null}>{busy === 'all' ? 'Καταχώρηση…' : allLabel}</Btn> : undefined} />
       <div style={{ display: 'grid', gap: 10 }}>
         {rows.map(r => {
@@ -405,7 +412,8 @@ export default function InboundInbox({ propertyId, userId, propertyName, propert
                   το «Δεν είναι δαπάνη» έπεφταν σε δύο σειρές διαφορετικού
                   πλάτους μέσα στην ίδια κάρτα. */}
               <div className="act-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <Btn variant="primary" onClick={() => file(r)} disabled={!ready || busy === r.id}>
+                {/* Δευτερεύον: το κύριο της οθόνης είναι η «Νέα δαπάνη». */}
+                <Btn variant="secondary" onClick={() => file(r)} disabled={!ready || busy === r.id}>
                   {busy === r.id ? 'Καταχώρηση…' : 'Καταχώρηση'}
                 </Btn>
                 <Btn variant="secondary" onClick={() => drop(r.id)} disabled={busy === r.id}>Δεν είναι δαπάνη</Btn>

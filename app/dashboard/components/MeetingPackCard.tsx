@@ -32,7 +32,9 @@ const card: React.CSSProperties = { background: 'var(--surface-raised)', borderR
 export const PACK_CONTENTS = 'Ένα πακέτο ανά ΑΦΜ: σύνοψη σε μία σελίδα, το Ε2, η σύγκριση με το προσυμπληρωμένο της ΑΑΔΕ, τα ποσά και τα παραστατικά ανά ακίνητο, η βραχυχρόνια και τι λείπει.';
 const eyebrow: React.CSSProperties = { fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)', fontFamily: T.font.sans, margin: 0 };
 
-export default function MeetingPackCard({ userId, year, ownerName, dossier, onEditProperty, bare = false, onOwners }: {
+export default function MeetingPackCard({ userId, year, ownerName, dossier, onEditProperty, bare = false, onOwners, quiet = false }: {
+  /** Χρονιά χωρίς κίνηση: η κύρια ενέργεια της οθόνης είναι αλλού, το κατέβασμα δευτερεύει. */
+  quiet?: boolean;
   userId: string;
   /** Μόνο οι γραμμές ανά ΑΦΜ, χωρίς δική τους κάρτα και τίτλο. */
   bare?: boolean;
@@ -129,8 +131,8 @@ export default function MeetingPackCard({ userId, year, ownerName, dossier, onEd
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <Btn variant="primary" onClick={() => void download(o.afm)} disabled={!!busy}>
-                    <Download size={14} />{running && busy?.kind === 'download' ? 'Ετοιμάζεται' : 'Κατέβασε'}
+                  <Btn variant={quiet ? 'secondary' : 'primary'} onClick={() => void download(o.afm)} disabled={!!busy}>
+                    <Download size={14} />{running && busy?.kind === 'download' ? 'Ετοιμάζεται' : 'Κατέβασε πακέτο'}
                   </Btn>
                   <Btn variant="secondary" onClick={() => void share(o.afm)} disabled={!!busy}>
                     <Send size={14} />{running && busy?.kind === 'share' ? 'Αποστέλλεται' : st?.sharedAt ? 'Ξαναστείλε' : 'Στείλε'}

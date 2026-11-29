@@ -24,7 +24,7 @@ import { ACCOUNTANT_SEND_ID } from './accountantSend'
 import dynamic from 'next/dynamic'
 import { useState, useEffect, useMemo, useRef, useCallback, useId } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { T, TT, SelectBox, Bar, Btn, ChipToggle } from '@/components/Theme'
+import { T, TT, SelectBox, Bar, Btn, ChipToggle, Disclosure } from '@/components/Theme'
 import { ActionMenu, type ActionMenuItem } from '@/components/ActionMenu'
 import { ChevronDown, ChevronRight, Download, FileSpreadsheet } from 'lucide-react'
 import { InfoHint } from './InfoHint'
@@ -50,8 +50,6 @@ import AccountantInvites from './AccountantInvites';
 /** Το αρχείο ενός ακινήτου. «Φάκελος» λέγεται μόνο η καρτέλα των αρχείων (Μ3). */
 const BOOK_LABEL = 'Βιβλίο εργασίας ακινήτου'
 
-/** Σύντομη ετικέτα που δεν σπάει στη γραμμή: τα κενά της γίνονται αδιάσπαστα. */
-const nb = (s: string) => s.replace(/ /g, '\u00a0')
 
 // Φαίνεται μόνο σε όποιον έχει δώσει πρόσβαση σε γραφείο· φορτώνεται στον περιηγητή.
 const FirmDaySummary = dynamic(() => import('./FirmAccess').then(m => m.FirmDaySummary), { ssr: false })
@@ -245,10 +243,11 @@ function Row({ r, checked, onToggle, attribute, fromData, inWait = false }: {
         : <span className="acd-row-box"><SelectBox checked={checked} onChange={onToggle} label={r.title} /></span>}
       <div className="acd-row-text">
         <p className="acd-row-title" style={{ color: checked ? 'var(--text-secondary)' : 'var(--text-primary)' }}>
-          {r.title}
+          {r.title}{r.why && <InfoHint label={r.title}>{r.why}</InfoHint>}
           {!r.blocking && !inWait && <span className="acd-row-opt"><span className="acd-row-dot" aria-hidden="true">{' · '}</span>Μπορεί να περιμένει</span>}
         </p>
-        <p className="acd-row-why">{r.why}</p>
+        {/* Η ΕΞΗΓΗΣΗ ΚΑΘΕ ΓΡΑΜΜΗΣ ΣΤΟ ⓘ (αξιολόγηση «πιο απλό»): έξι γραμμές, έξι
+            προτάσεις από κάτω, όλες ανοιχτές. Μένει ο τίτλος. */}
         {open && (
           <div id={detailsId} className="acd-row-details">
             {/* ΑΠΟ ΠΟΙΟ ΑΚΙΝΗΤΟ. Ο φάκελος είναι ένας για όλο το χαρτοφυλάκιο και ζει
@@ -456,7 +455,6 @@ export default function AccountantDossier({
   yearData?: YearData
 }) {
   const { profile, setProfile, have, toggle, error, retry } = state
-  const [assumptionsOpen, setAssumptionsOpen] = useState(false)
   const [listOpen, setListOpen] = useState(false)
   const [sections, toggleSection] = useSections(userId)
   const [downloaded, setDownloaded] = useState(false)
@@ -576,50 +574,31 @@ export default function AccountantDossier({
         {/* Ο ΦΑΚΕΛΟΣ ΕΙΝΑΙ ΟΛΟΥ ΤΟΥ ΧΑΡΤΟΦΥΛΑΚΙΟΥ ΚΑΙ ΤΟ ΛΕΕΙ. Στη σελίδα
             ενός ακινήτου, το «Λείπουν 6 πράγματα» διαβαζόταν ως δικό του. */}
         <p style={eyebrow}>Για τον λογιστή · {year}{properties.length > 1 ? ` · ${properties.length}\u00a0ακίνητα` : ''}</p>
-        <p style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans, letterSpacing: '-0.01em', lineHeight: 1.45, margin: '10px 0 0' }}>
-          {headline}
-        </p>
-
-        {/* Πρόοδος: μία λεπτή γραμμή, χωρίς ποσοστά σε μεγάλα γράμματα. */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '16px 0 0' }}>
-          {/* ΕΝΑΣ ΜΕΤΡΗΤΗΣ (αξιολόγηση 2, Μ1): τον αριθμό τον λέει η φράση από
-              πάνω. Το «2/8» δίπλα στη μπάρα και το «0/6» της λίστας από κάτω
-              διαβάζονταν ως αντιφατικά. Η μπάρα μένει, με το κλάσμα στο όνομά της. */}
-          <Bar pct={pct} height={4} track="var(--bg-elevated)" label={`Έτοιμα για τη δήλωση: ${counts.done} από ${counts.total}`} style={{ flex: 1 }} />
-        </div>
-
-        {/* ΠΟΙΟΣ ΚΑΝΕΙ ΤΙ: τα έτοιμα ΜΕΤΡΟΥΝ ήδη στο «x / y» από πάνω· όσα
-            περιμένουν δεδομένα λένε τι περιμένουν. Και ΤΙ ΘΑ ΒΡΕΙ ΜΕΣΑ ο
-            λογιστής, πίσω από το ⓘ: η περιγραφή του βιβλίου διαβάζεται μία
-            φορά, δεν χρειάζεται δική της παράγραφο κάθε φορά. Το ⓘ κολλά στην
-            τελευταία λέξη, για να μη μείνει μόνο του σε δική του σειρά. */}
+        {/* Η ΕΞΗΓΗΣΗ ΠΙΣΩ ΑΠΟ ΤΟ ⓘ ΤΟΥ ΤΙΤΛΟΥ (αξιολόγηση «πιο απλό», 29/11/2026).
+            «Τα 2 από τα 8 τα βγάζουμε ήδη…» ήταν δική του παράγραφος κάτω από τη
+            μπάρα, σε κάθε άνοιγμα. Τα ίδια λόγια, ίδια πηγή, ένα πάτημα μακριά. */}
         {(() => {
           const summary = [
             appReturnDone > 0 ? `${appReturnDone === 1 ? `Το ένα από τα ${counts.total} το βγάζουμε` : `Τα ${appReturnDone} από τα ${counts.total} τα βγάζουμε`} ήδη από τα δεδομένα σου.` : '',
             appReturnWaiting > 0 ? `${appReturnDone > 0
               ? (appReturnWaiting === 1 ? 'Ένα ακόμη θα βγει' : `Άλλα ${appReturnWaiting} θα βγουν`)
               : (appReturnWaiting === 1 ? `Το ένα από τα ${counts.total} θα το βγάλουμε` : `Τα ${appReturnWaiting} από τα ${counts.total} θα τα βγάλουμε`)} μόλις καταχωρήσεις έσοδα και έξοδα.` : '',
-          ].filter(Boolean).join(' ') || 'Τι περιέχει ο φάκελος.'
-          const cut = summary.lastIndexOf(' ')
+          ].filter(Boolean).join(' ')
           return (
-            <p className="acd-head-note">
-              {summary.slice(0, cut + 1)}
-              <span style={{ whiteSpace: 'nowrap' }}>{summary.slice(cut + 1)}{'\u00a0'}<InfoHint label="Τι περιέχει το πακέτο">
-                {PACK_CONTENTS} Το βιβλίο εργασίας ακινήτου, στο «⋯», έχει μόνο το ανοιχτό ακίνητο, με τα παραστατικά του αριθμημένα.
-              </InfoHint></span>
+            <p style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans, letterSpacing: '-0.01em', lineHeight: 1.45, margin: '10px 0 0' }}>
+              {headline}{'\u00a0'}<InfoHint label="Τι περιέχει το πακέτο">
+                {summary ? `${summary} ` : ''}{PACK_CONTENTS} Το βιβλίο εργασίας ακινήτου, στο «⋯», έχει μόνο το ανοιχτό ακίνητο, με τα παραστατικά του αριθμημένα.
+              </InfoHint>
             </p>
           )
         })()}
 
-        {/* ── ΤΟ ΠΑΚΕΤΟ ΑΝΑ ΑΦΜ, ΜΕΣΑ ΣΤΗΝ ΙΔΙΑ ΚΑΡΤΑ (αξιολόγηση 2, Υ5) ──────
-            Ηταν δεύτερη κάρτα από κάτω, «Ο φάκελος για τον λογιστή», με
-            «Κατέβασε» και «Στείλε στον λογιστή» δίπλα σε αυτή εδώ με «Φάκελος
-            του ακινήτου» και «Στείλε στον λογιστή σου». Τέσσερα κουμπιά για δύο
-            πράξεις. Τώρα μία γραμμή ανά ΑΦΜ με «Κατέβασε» και «Στείλε». Το βιβλίο
-            εργασίας ενός ακινήτου πάει στο «⋯» (Μ3: «φάκελος» λέγεται μόνο η
-            καρτέλα των αρχείων). */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '16px 0 0' }}>
+          <Bar pct={pct} height={4} track="var(--bg-elevated)" label={`Έτοιμα για τη δήλωση: ${counts.done} από ${counts.total}`} style={{ flex: 1 }} />
+        </div>
+
         {userId && (
-          <MeetingPackCard bare userId={userId} year={year} ownerName={exportSource.ownerName ?? null} onEditProperty={onEditProperty}
+          <MeetingPackCard bare quiet={compact} userId={userId} year={year} ownerName={exportSource.ownerName ?? null} onEditProperty={onEditProperty}
             onOwners={n => setPackOwners(n ? 'some' : 'none')}
             dossier={{
               form: profile.form, books: profile.books, hasRenovation: profile.hasRenovation,
@@ -629,7 +608,7 @@ export default function AccountantDossier({
 
         <div className="acd-head-actions">
           {bookVisible && (
-            <Btn variant="primary" onClick={download} disabled={preparing}>
+            <Btn variant={compact ? 'secondary' : 'primary'} onClick={download} disabled={preparing}>
               <Download size={14} aria-hidden="true" />{preparing ? 'Ετοιμάζεται' : downloaded ? 'Κατέβηκε' : BOOK_LABEL}
             </Btn>
           )}
@@ -680,9 +659,9 @@ export default function AccountantDossier({
       {groups.filter(g => g.who !== 'app').map(g => {
         return (
           <Section key={g.who} title={g.label} open={!!sections[g.who]} onToggle={() => toggleSection(g.who)}>
-            <p className="acd-sec-sub">
-              {g.who === 'owner' ? 'Σημείωσε ό,τι έχεις ήδη βρει.' : 'Τα ετοιμάζει ο λογιστής από όσα του δίνεις. Σημείωσε ό,τι έχει ήδη γίνει.'}
-            </p>
+            {/* ΧΩΡΙΣ «ΣΗΜΕΙΩΣΕ Ο,ΤΙ ΕΧΕΙΣ ΗΔΗ ΒΡΕΙ» (αξιολόγηση «πιο απλό»): το
+                κουτάκι δίπλα σε κάθε γραμμή το λέει. */}
+            {g.who !== 'owner' && <p className="acd-sec-sub">Τα ετοιμάζει ο λογιστής από όσα του δίνεις.</p>}
             <GroupRows items={g.items} isDone={id => !!byId.get(id)?.done} render={(r, inWait) => (
               <Row key={r.id} r={r} inWait={inWait} checked={!!byId.get(r.id)?.done} onToggle={() => toggle(r.id)} attribute={properties.length > 1}
                 fromData={byId.get(r.id)?.by === 'data' ? { missingFor: byId.get(r.id)?.missingFor } : undefined} />
@@ -713,21 +692,10 @@ export default function AccountantDossier({
       {/* ── Οι παραδοχές: κλειστές, γιατί σπάνια αλλάζουν ─────────────────── */}
       <div style={card}>
         {/* ΒΕΛΟΣ ΔΕΞΙΑ, ΟΠΩΣ ΚΑΘΕ ΑΝΟΙΓΟΚΛΕΙΣΤΟ ΤΗΣ ΚΑΡΤΕΛΑΣ (αξιολόγηση 2, Χ2). */}
-        <button onClick={() => setAssumptionsOpen(o => !o)} aria-expanded={assumptionsOpen} className="acc-toggle acc-row">
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <p style={eyebrow}>Από τι βγαίνει αυτή η λίστα</p>
-            <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', margin: '4px 0 0', fontFamily: T.font.sans }}>
-              {/* Το «·» μένει με ό,τι προηγείται: στα 375 η γραμμή άρχιζε με το «·».
-                  Και κάθε στοιχείο μένει ακέραιο («Χωρίς / βιβλία» έσπαγε στα δύο). */}
-              {nb(LEGAL_FORM_LABEL[profile.form])}{'\u00a0· '}{nb(BOOKS_LABEL[profile.books])}
-              {properties.length > 0 && `\u00a0· ${properties.length === 1 ? '1 ακίνητο' : `${properties.length} ακίνητα`}`}
-            </p>
-          </div>
-          <ChevronDown size={18} aria-hidden="true" style={{ color: 'var(--text-tertiary)', flexShrink: 0, transform: assumptionsOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.18s' }} />
-        </button>
-
-        {assumptionsOpen && (
-          <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 16 }}>
+        {/* ΚΛΕΙΣΤΟ, ΧΩΡΙΣ ΥΠΟΤΙΤΛΟ (αξιολόγηση «πιο απλό»): η μορφή, τα βιβλία
+            και το πλήθος ακινήτων λέγονται μέσα, εκεί όπου αλλάζουν. */}
+        <Disclosure summary="Από τι βγαίνει αυτή η λίστα">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div>
               <p style={{ fontSize: 'var(--fs-note)', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 8px', fontFamily: T.font.sans }}>Νομική μορφή</p>
               {/* ΤΕΣΣΕΡΙΣ ΜΟΡΦΕΣ, ΜΙΑ ΑΠΑΝΤΗΣΗ: ΕΠΙΛΟΓΕΑΣ (14/11/2026). Ως πιλούλες
@@ -795,7 +763,7 @@ export default function AccountantDossier({
               Ο κατάλογος λέει ποια παραστατικά χρειάζονται και ποιος τα φέρνει. Δεν υποκαθιστά τη φορολογική συμβουλή του λογιστή σου.
             </p>
           </div>
-        )}
+        </Disclosure>
       </div>
       </>)}
     </div>
