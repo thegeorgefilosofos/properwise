@@ -8,7 +8,7 @@
 //   0 έως 5,6″      εισαγωγή: πατάκι, απαλά πιτσικάτα σε όγδοα, hi-hat στα αντίχρονα από το 2ο μέτρο, ανοδικό σβουρ·
 //   5,556″          ανύψωση στη στιγμή του myDATA (το παραστατικό προσγειώνεται): μπότα σε κάθε χτύπο, μπάσο που
 //                   πάλλεται σε όγδοα, παλαμάκια στο 2 και στο 4, hi-hat σε δέκατα έκτα, θέμα·
-//   12 έως 18″      παραλλαγή: ανοιχτά hi-hat, δεύτερη φωνή ψηλά· τικ στην κύλιση των ψηφίων του ΜΑΡΚ·
+//   12 έως 18″      παραλλαγή: ανοιχτά hi-hat, δεύτερη φωνή ψηλά· καμπανάκι στη λάμψη της κάρτας ΜΑΡΚ·
 //   18 έως 24,4″    χτίσιμο: αρπίσματα σε δέκατα έκτα, ανοδικό σβουρ, σιωπή της μπότας ένα χτύπο πριν από τη λύση·
 //   24,444″         λύση στο Fmaj9 (πρώτος χτύπος του 12ου μέτρου), μπότα στο μισό τέμπο, καμπανάκι στο
 //                   «Έρχεται από το Ιδιοκτήτης+.», ουρά ως το τέλος.
@@ -24,7 +24,7 @@ const json = /<script id="timeline" type="application\/json">([\s\S]*?)<\/script
 if (!json) throw new Error('Λείπει το χρονολόγιο από το film.html');
 const TL = JSON.parse(json[1]) as {
   dur: number; bpm: number; cuts: number[]; land: number[]; markGlow: number; chip: number; chipOut: number;
-  e9Land: number[]; e9Glow: number; lift: number; resolve: number; titles: number[];
+  e9Land: number[]; e9Glow: number; shine: number; lift: number; resolve: number; titles: number[];
 };
 const out = process.argv[2];
 if (!out) throw new Error('Δώσε αρχείο εξόδου');
@@ -110,9 +110,9 @@ const tap = (at: number, g = 0.07, pan = 0) => { m.click(at, 2300, g, pan); m.cl
 TL.land.forEach((t, i) => tap(t, 0.07, i % 2 ? 0.15 : -0.15));
 TL.e9Land.forEach((t, i) => tap(t, 0.075, i % 2 ? 0.2 : -0.2));
 tap(TL.markGlow, 0.06); tap(TL.e9Glow, 0.06);
-// Η κάρτα ΜΑΡΚ: ένα ταπ όταν μπαίνει και τικ μετρητή στην κύλιση των ψηφίων (ένα ανά δέκατο έκτο).
+// Η κάρτα ΜΑΡΚ: ένα ταπ όταν μπαίνει και ένα απαλό ψηλό καμπανάκι στη λάμψη (TL.shine).
 tap(TL.chip, 0.06);
-for (let i = 1; i <= 5; i++) m.click(TL.chip + i * B / 4, 3200, 0.018, 0.1);
+m.bell(TL.shine, 96, 0.006, 0.25); m.bell(TL.shine + 0.09, 103, 0.004, 0.35);
 // Σβουρ στις αλλαγές κεφαλαίου, να κορυφώνεται στον χτύπο.
 for (const c of TL.cuts.slice(1)) { const at = onBeat(c); m.whoosh(at - 0.55, 0.7, 0.045, true); }
 // Καμπανάκι στο «Έρχεται από το Ιδιοκτήτης+.» (TL.titles[2]): Φα5, Ντο6, Φα6.

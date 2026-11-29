@@ -50,9 +50,10 @@
   /* v10: η κάρτα ΜΑΡΚ σε ζωντανό κείμενο, με κύλιση των ψηφίων. */
   .chipM { display: flex; align-items: center; gap: 0.34em; padding: 0 52px; box-sizing: border-box; font-size: 62px; }
   .chipM .mk { font-weight: 600; letter-spacing: 0.02em; color: var(--text-secondary); }
-  .chipM .mn { display: flex; font-weight: 640; color: var(--text-primary); font-variant-numeric: tabular-nums; }
-  .chipM .dc { height: 1.2em; line-height: 1.2em; overflow: hidden; -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 86%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 86%, transparent 100%); }
-  .chipM .st { display: block; will-change: transform; }
+  .chipM .mn { font-weight: 640; color: var(--text-primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  /* v11: μία λάμψη που περνά μία φορά πάνω από την κάρτα (φως στην επιφάνειά της, όχι στοιχείο). */
+  .chipM .shine { position: absolute; top: 0; bottom: 0; left: 0; width: 46%; pointer-events: none;
+    background: linear-gradient(105deg, transparent 0%, color-mix(in srgb, var(--bg-surface) 70%, transparent) 50%, transparent 100%); }
   .logo { position: absolute; left: 128px; }
   .url { position: absolute; left: 128px; border: 2px solid var(--accent); border-radius: 999px; color: var(--accent); font-weight: 650; text-align: center; }
   .badge { position: absolute; border-radius: 999px; white-space: nowrap; color: var(--text-secondary); background: color-mix(in srgb, var(--bg-surface) 80%, transparent);
@@ -89,7 +90,7 @@
   "land": [5.556, 5.694, 5.972, 6.111],
   "markGlow": 8.611,
   "paperGlow": 14.583,
-  "chip": 14.028, "chipOut": 16.944,
+  "chip": 14.028, "chipOut": 16.944, "shine": 14.583,
   "e9Land": [18.75, 18.889, 22.361],
   "e9Glow": 20.972,
   "close": 24.0,
@@ -208,11 +209,12 @@ const CM = ST ? { k: 0.64, cy: 852, chy: 1355 } : fmt === '916' ? { k: 0.70, cy:
 const FBT = 40;
 const CHY = CM.chy; // κέντρο της κάρτας στη θέση ανάπαυσης
 const chip = add($('over'), 'div', 'chipM fg', { left: CHX + 'px', top: CHY - CHH / 2 + 'px', width: CHW + 'px', height: CHH + 'px' }); chip.dataset.qa = 'chip';
-// v10: ο ΜΑΡΚ του παραστατικού του πάγκου (INV[3]) σε κείμενο· κάθε ψηφίο κυλά 20 θέσεις και κάθεται στη θέση του.
+// v11: ο ΜΑΡΚ του παραστατικού του πάγκου (INV[3]) σε κείμενο, ολόκληρος και σωστός από το πρώτο καρέ που φαίνεται:
+// μαλακό σβήσιμο προς τα μέσα και μία λάμψη· κανένα ψηφίο δεν κινείται (η κύλιση της v10 έδειχνε ΜΑΡΚ που δεν υπάρχουν).
 const MARKNUM = '400001000000101';
 add(chip, 'span', 'mk', {}, 'ΜΑΡΚ');
-const mn = add(chip, 'span', 'mn');
-const digits = [...MARKNUM].map((d) => { const c = add(mn, 'span', 'dc'); const st = add(c, 'span', 'st'); st.innerHTML = Array.from({ length: 30 }, (_, k) => k % 10).join('<br>'); return { st, d: +d }; });
+const mn = add(chip, 'span', 'mn', {}, MARKNUM);
+const shine = add(chip, 'div', 'shine');
 
 // ── Φράσεις (πέντε σε όλη την ταινία) και κλείσιμο ───────────────────────
 const over = $('over');
@@ -337,7 +339,11 @@ function render(t) {
   // Η κάρτα ξεκινά 330 px κάτω από το συμπαγές του πάτου: με το ίδιο ελατήριο βγαίνει όταν το κινητό έχει ήδη μικρύνει.
   const drop = FB.solid + 330 - (CHY - CHH / 2);
   chip.style.display = t >= TL.chip && ce < 1 ? 'flex' : 'none'; chip.style.opacity = '1';
-  digits.forEach(({ st, d }, i) => { const u = Math.min(1, spring(t, TL.chip + 0.14 + i * 0.028, 9)); st.style.transform = `translateY(${(-(20 + d) * u * 1.2).toFixed(4)}em)`; });
+  // ΜΑΡΚ: ο αριθμός σβήνει προς τα μέσα όσο η κάρτα κάθεται (από το πρώτο δέκατο έκτο, 0,3″) και μία λάμψη περνά
+  // από αριστερά προς τα δεξιά (TL.shine, 0,7″).
+  mn.style.opacity = smooth(lin(t, TL.chip + 60 / TL.bpm / 4, 0.3)).toFixed(3);
+  const sh = lin(t, TL.shine, 0.7); shine.style.display = sh > 0 && sh < 1 ? 'block' : 'none';
+  shine.style.transform = `translateX(${(-110 + 330 * smooth(sh)).toFixed(1)}%)`; shine.style.opacity = Math.sin(Math.PI * sh).toFixed(3);
   chip.style.transform = `translateY(${((1 - cu) * drop + g * drop).toFixed(1)}px) scale(${(1 - 0.03 * (1 - Math.min(1, cu))).toFixed(4)})`;
   // Κεφάλαιο 4: η οθόνη γίνεται το Ε9 όσο η κάμερα μπαίνει μέσα, τα ακίνητα γεμίζουν ένα ένα.
   const sw = smooth(lin(t, 18.5, 0.7));
@@ -351,10 +357,10 @@ function render(t) {
     e.style.display = o > 0.001 ? 'block' : 'none'; e.style.opacity = o.toFixed(3); e.style.transform = `translateY(${px((1 - u) * 14)}px)`; });
   const bo = lin(t, 5.3, 0.4) * (1 - lin(t, TL.titles[0] - 0.7, 0.4)); badge.style.display = bo > 0.001 ? 'block' : 'none'; badge.style.opacity = bo.toFixed(3);
   // Κλείσιμο: η κάρτα ανεβαίνει λίγο πριν από το σήμα, μετά η στοίβα μία μία γραμμή· η γραμμή με το «Ακολούθησε».
-  { const a = TL.titles[0] - 0.22, u = spring(t, a, 8, 0.86); endCard.style.display = t >= a ? 'block' : 'none';
+  { const a = TL.titles[0], u = spring(t, a, 8, 0.86); // v11: η κάρτα μπαίνει μαζί με το σήμα και τον τίτλο, ποτέ άδεια endCard.style.display = t >= a ? 'block' : 'none';
     endCard.style.opacity = Math.min(1, u * 1.6).toFixed(3); endCard.style.transform = `translateY(${px((1 - u) * 46)}px) scale(${(0.985 + 0.015 * Math.min(1, u)).toFixed(4)})`;
     const r = spring(t, TL.titles[3], 9); endRule.style.display = t >= TL.titles[3] ? 'block' : 'none'; endRule.style.opacity = Math.min(1, r).toFixed(3); endRule.style.transform = `scaleX(${Math.min(1, r).toFixed(4)})`; endRule.style.transformOrigin = '0 50%'; }
-  [[logo, TL.titles[0]], [msgEl, TL.titles[1]], [ctaEl, TL.titles[2]], [followEl, TL.titles[3]], [urlEl, TL.titles[4]]].forEach(([e, a]) => { const u = spring(t, a, 9); e.style.opacity = Math.min(1, u * 1.4).toFixed(3); e.style.transform = `translateY(${px((1 - u) * 24)}px)`; e.style.display = t >= a ? 'block' : 'none'; });
+  [[logo, TL.titles[0]], [msgEl, TL.titles[0]], [ctaEl, TL.titles[2]], [followEl, TL.titles[3]], [urlEl, TL.titles[4]]].forEach(([e, a]) => { const u = spring(t, a, 9); e.style.opacity = Math.min(1, u * 1.4).toFixed(3); e.style.transform = `translateY(${px((1 - u) * 24)}px)`; e.style.display = t >= a ? 'block' : 'none'; });
   return t.toFixed(4);
 }
 window.render = ST ? (ts) => render(filmT(ts)) : render;
@@ -396,7 +402,10 @@ window.qaLayout = (T) => {
     const lines = m.r.map(([x, y, w, h]) => [b[0] + x * fx, b[1] + y * fy, b[0] + Math.min(x + w, m.w) * fx, b[1] + (y + h) * fy]);
     ui.push({ name, o, lines, clip: sc, card: /^(e9n-item|inbox-part)/.test(name) });
   }
-  return { overlay, ui, phone, floor, topf: TOPF, fb: FB, H };
+  // Τα ψηφία του ΜΑΡΚ: η θέση κάθε λωρίδας σε γραμμές (πρέπει να είναι ακέραια: ένα ολόκληρο ψηφίο ανά θέση).
+  // Το κείμενο της κάρτας ΜΑΡΚ όπως φαίνεται (με το ορατό κομμάτι του αριθμού): πρέπει να είναι ο πραγματικός ΜΑΡΚ.
+  const mark = getComputedStyle(chip).display !== 'none' ? { text: chip.textContent, expect: 'ΜΑΡΚ' + INV[3].replace('ΜΑΡΚ ', ''), num: op(mn), moving: getComputedStyle(mn).transform !== 'none' } : null;
+  return { overlay, ui, phone, floor, mark, topf: TOPF, fb: FB, H };
 };
 })();
 </script>
