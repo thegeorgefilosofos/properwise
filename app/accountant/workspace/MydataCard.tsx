@@ -2,49 +2,70 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // «ΣΥΝΔΕΣΗ myDATA»: ΤΑ ΠΑΡΑΣΤΑΤΙΚΑ ΤΩΝ ΠΕΛΑΤΩΝ ΠΟΥ ΤΟ ΕΠΕΤΡΕΨΑΝ, ΧΩΡΙΣ ΛΗΨΕΙΣ
 // ─────────────────────────────────────────────────────────────────────────
-// ΕΝΑ ΣΗΜΕΙΟ ΕΣΤΙΑΣΗΣ ΑΝΑ ΟΨΗ. Χωρίς σύνδεση: μία πρόταση και η φόρμα. Με
-// σύνδεση: η γραμμή κατάστασης και το «Συγχρονισμός τώρα». Ο πίνακας των
-// πελατών από κάτω, για όποιον θέλει τη λεπτομέρεια.
+// ΕΝΑ ΣΗΜΕΙΟ ΕΣΤΙΑΣΗΣ ΑΝΑ ΟΨΗ. Πρώτα η ρύθμιση άρθρου 26 με τις δηλώσεις του
+// γραφείου (Ε-1). Μετά η γραμμή κατάστασης και τα user id και κλειδί. Από κάτω
+// οι πελάτες, ο καθένας με το δικό του «Φέρε παραστατικά».
 //
-// ΟΙ ΟΨΕΙΣ (lib/mydata/status.ts, cardPhase): χωρίς σύνδεση · κλειδί που
-// απορρίφθηκε · συγχρονισμός σε εξέλιξη (με πρόοδο «Πελάτης 3 από 12 · 148
-// παραστατικά») · έτοιμη. Η επιτυχία, το μερικό αποτέλεσμα και η ΑΑΔΕ που δεν
-// απαντά λέγονται στη γραμμή κατάστασης και στη γραμμή κάθε πελάτη, με λύση.
+// ΑΝΑ ΠΕΛΑΤΗ (ιδιοκτήτης 24/11/2026): «Όχι όλων των πελατών, ξεχωριστά του
+// κάθε πελάτη που χρησιμοποιεί το PROPERWISE, για να μην υπάρχει μπέρδεμα.»
+// Κανένα κουμπί για όλους. Κάθε γραμμή έχει «Φέρε παραστατικά» και «Τελευταία
+// άντληση: dd/mm/yyyy · N νέα»· τα παραστατικά πάνε μόνο στον λογαριασμό
+// αυτού του πελάτη (η βάση το φυλάει: lease_client, recipient_afm).
 //
-// ΤΟ ΚΛΕΙΔΙ. Φεύγει μία φορά προς τη συνάρτηση άκρου και δεν ξαναγυρίζει: μετά
-// τη σύνδεση η οθόνη δείχνει μόνο τελείες, γιατί δεν το ξέρει. Η μορφή του
-// ελέγχεται αμέσως, όσο γράφεται, πριν φύγει οτιδήποτε.
+// ΟΙ ΟΨΕΙΣ (lib/mydata/status.ts, cardPhase): ρύθμιση · κλειδί που απορρίφθηκε
+// · άντληση σε εξέλιξη («Άντληση για <πελάτη>…») · έτοιμη. Η ΑΑΔΕ που δεν
+// απαντά λέγεται στη γραμμή κατάστασης και στη γραμμή κάθε πελάτη, με λύση.
+//
+// Ε2 (απόφαση ιδιοκτήτη 24/11/2026): ΤΟ ΚΛΕΙΔΙ ΔΕΝ ΦΥΛΑΣΣΕΤΑΙ ΠΟΥΘΕΝΑ. Ζει
+// μόνο σε `useRef` αυτής της καρτέλας, ώσπου να κλείσει ή να πατηθεί «Ξέχνα το
+// κλειδί». Ζητείται μία φορά ανά καρτέλα και φεύγει στο σώμα κάθε «Φέρε
+// παραστατικά», για όποιον πελάτη διαλέξει ο λογιστής. Ποτέ σε localStorage,
+// sessionStorage, βάση ή log (scripts/guard-mydata-key.mjs). Η άντληση γίνεται
+// μόνο όταν την ξεκινά ο λογιστής: κανένα αυτόματο τρέξιμο στο άνοιγμα. Οσο η
+// συνάρτηση απαντά `partial`, η κάρτα ξαναπατά με το ίδιο κλειδί.
+//
+// ΔΕΥΤΕΡΟ ΒΗΜΑ ΓΙΑ ΚΑΘΕ ΕΝΕΡΓΕΙΑ (θωράκιση 24/11/2026, Σ1 νομικού ελέγχου). Η
+// βάση αρνείται αποδοχή, προβολή πελατών και άντληση χωρίς `aal2` ακόμη και
+// στον λογιστή που δουλεύει μόνος του.
 //
 // ΖΩΝΤΑΝΑ. Συνδρομή Realtime στη σύνδεση και στις άδειες (ίδια RLS): η γραμμή
-// και ο πίνακας αλλάζουν όσο τρέχει ο συγχρονισμός, χωρίς ανανέωση. Ανοίγοντας
-// τον χώρο, αν ο τελευταίος συγχρονισμός είναι 12 ώρες πίσω, ξεκινά μόνος του.
+// και ο πίνακας αλλάζουν όσο τρέχει η άντληση, χωρίς ανανέωση.
 // ═══════════════════════════════════════════════════════════════════════════
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { T, TT, Card, Btn, SecHdr } from '@/components/Theme';
 import { TextInput, CustomSelect } from '@/app/dashboard/components/UIComponents';
-import { confirmDialog } from '@/components/confirmBus';
 import { notify, notifyError } from '@/components/Toast';
+import { downloadCsv } from '@/lib/core/download';
 import * as mydata from '@/lib/data/mydata';
 import {
-  cardPhase, syncedLine, progressLine, rowState, sortRows, filterRows, attention, manualWaitMinutes, keyShape, groupRows,
-  runReason, connectReason, athensStamp, aadeDownLine, newCount, type ClientRow, type Connection, type SortKey,
+  cardPhase, rowState, sortRows, filterRows, attention, keyShape, groupRows, rowFetchLine, rowWaitMinutes,
+  runReason, aadeDownLine, accessLogCsv, rowPlanLocked, MYDATA_PLAN_LOCK, type ClientRow, type Connection, type SortKey,
 } from '@/lib/mydata/status';
-import { shouldAutoSync } from '@/lib/mydata/autoSync';
+import { MYDATA_JOINT_DECLARATIONS, MYDATA_JOINT_HREF, MYDATA_REQUEST_FORWARD_WORKDAYS } from '@/lib/legal/mydataJoint';
+import { IDENTITY } from '@/lib/legal/identity';
 
 /** Από πόσους πελάτες και πάνω εμφανίζονται αναζήτηση και ταξινόμηση. */
 const TOOLS_FROM = 8;
+
+/** Πόσες φορές ξαναπατά μόνη της η κάρτα όσο η άντληση απαντά `partial`. */
+const MAX_ROUNDS = 12;
+
+/** Απαντήσεις που σημαίνουν ότι το κλειδί της μνήμης δεν κάνει: ξεχνιέται. */
+const DROP_KEY = new Set(['auth', 'key_rejected', 'bad_key_shape', 'bad_user', 'no_key']);
 
 const KEY_HINT: Record<ReturnType<typeof keyShape>, string> = {
   empty: 'Το βρίσκεις στην εγγραφή σου στο myDATA REST API της ΑΑΔΕ.',
   short: 'Το κλειδί έχει 16 έως 200 χαρακτήρες.',
   chars: 'Μόνο λατινικά γράμματα και ψηφία, χωρίς κενά.',
-  ok: 'Η μορφή είναι σωστή. Ο έλεγχος στην ΑΑΔΕ γίνεται με τη «Σύνδεση».',
+  ok: 'Η μορφή είναι σωστή. Ο έλεγχος στην ΑΑΔΕ γίνεται με το πρώτο «Φέρε παραστατικά».',
 };
 
 const TONE_COLOR: Record<string, string> = {
   ok: 'var(--text-secondary)', wait: 'var(--text-secondary)', warn: 'var(--warning-on-container)', off: 'var(--text-tertiary)',
 };
+
+const LINK = { display: 'inline-flex', alignItems: 'center', minHeight: 44, color: 'var(--accent)', textDecorationLine: 'underline', textUnderlineOffset: 2, fontWeight: 600 } as const;
 
 /** Ήσυχος δείκτης δίπλα στη γραμμή κατάστασης· ίδιο ύψος με το κείμενο, χωρίς μετατόπιση. */
 function Busy() {
@@ -56,27 +77,36 @@ function Busy() {
   );
 }
 
-export default function MydataCard({ db, userId }: { db: SupabaseClient; userId: string }) {
+export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseClient; userId: string; onSecondStep?: () => void }) {
   const [conn, setConn] = useState<Connection | null>(null);
+  const [needStep, setNeedStep] = useState(false);
   const [rows, setRows] = useState<ClientRow[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [aadeUser, setAadeUser] = useState('');
   const [key, setKey] = useState('');
-  const [busy, setBusy] = useState<'connect' | 'sync' | 'remove' | null>(null);
+  const [busy, setBusy] = useState<'accept' | 'sync' | 'log' | null>(null);
+  // Ο πελάτης που φέρνει τώρα αυτή η καρτέλα.
+  const [fetching, setFetching] = useState<string | null>(null);
   const [say, setSay] = useState('');
   const [find, setFind] = useState('');
   const [sort, setSort] = useState<SortKey>('status');
   const [now, setNow] = useState(() => new Date());
+  const [agreed, setAgreed] = useState(false);
   // «Επιβεβαίωση ΑΦΜ»: ο λογιστής το γράφει ο ίδιος, χωρίς προσυμπλήρωση. Η άδεια
   // του πελάτη δίνεται μόνο αν συμφωνεί με το προφίλ του.
   const [afmFor, setAfmFor] = useState<string | null>(null);
   const [afmVal, setAfmVal] = useState('');
   const [afmSay, setAfmSay] = useState('');
-  const autoTried = useRef(false);
+  // Ε2: ΤΟ ΚΛΕΙΔΙ ΜΟΝΟ ΣΤΗ ΜΝΗΜΗ ΤΗΣ ΚΑΡΤΕΛΑΣ. Το `held` λέει στην οθόνη ότι
+  // υπάρχει, χωρίς να το ξέρει.
+  const creds = useRef<mydata.Creds | null>(null);
+  const [held, setHeld] = useState<string | null>(null);
   const hintId = useId();
+  const agreeId = useId();
 
   const load = useCallback(async () => {
     const [c, r] = await Promise.all([mydata.connection(db, userId), mydata.clientsStatus(db)]);
+    setNeedStep(r.secondStep);
     if (!c.error) setConn(c.data);
     if (!r.error) setRows(r.rows);
     setLoaded(true);
@@ -91,56 +121,64 @@ export default function MydataCard({ db, userId }: { db: SupabaseClient; userId:
       .on('postgres_changes', { event: '*', schema: 'public', table: 'mydata_consents', filter: `accountant_id=eq.${userId}` }, () => { if (alive) void load(); })
       .subscribe();
     const tick = setInterval(() => setNow(new Date()), 30_000);
-    return () => { alive = false; clearInterval(tick); void db.removeChannel(ch); };
+    // Το κλειδί δεν επιζεί της κάρτας.
+    const held = creds;
+    return () => { alive = false; held.current = null; clearInterval(tick); void db.removeChannel(ch); };
   }, [db, userId, load]);
 
   const phase = cardPhase(conn, now);
 
-  const runSync = useCallback(async (kind: 'manual' | 'auto') => {
-    setBusy('sync');
-    if (kind === 'manual') setSay('');
-    const r = await mydata.sync(db, kind);
-    setBusy(null);
-    await load();
-    if (kind === 'auto' && (r.ok || r.reason === 'fresh' || r.reason === 'busy')) return;
-    if (!r.ok) setSay(runReason(r.reason));
-    else if (r.partial) setSay('Ο συγχρονισμός συνεχίζει μόνος του σε λίγα λεπτά.');
-  }, [db, load]);
+  const forget = useCallback(() => { creds.current = null; setHeld(null); }, []);
 
-  // Ο ΚΑΝΟΝΑΣ ΤΩΝ 12 ΩΡΩΝ, ΜΙΑ ΦΟΡΑ ΑΝΑ ΑΝΟΙΓΜΑ. Η βάση τον ξαναελέγχει: δύο
-  // καρτέλες ανοιχτές δεν φέρνουν δύο συγχρονισμούς.
-  useEffect(() => {
-    if (autoTried.current || phase !== 'ready' || !conn) return;
-    autoTried.current = true;
-    if (shouldAutoSync(conn.last_sync_at)) Promise.resolve().then(() => runSync('auto'));
-  }, [phase, conn, runSync]);
-
-  const shape = keyShape(key);
-  const connect = async () => {
-    if (busy || shape !== 'ok' || !aadeUser.trim()) return;
-    setBusy('connect'); setSay('Έλεγχος στην ΑΑΔΕ…');
-    const r = await mydata.connect(db, aadeUser, key);
-    setBusy(null);
-    if (!r.ok) { setSay(connectReason(r.reason)); return; }
-    setKey('');
-    setSay(r.verified ? '' : 'Η ΑΑΔΕ δεν απάντησε τώρα· το κλειδί φυλάχτηκε και ελέγχεται στον πρώτο συγχρονισμό.');
-    notify('Η σύνδεση myDATA έγινε');
+  // «ΦΕΡΕ ΠΑΡΑΣΤΑΤΙΚΑ» ΓΙΑ ΕΝΑΝ ΠΕΛΑΤΗ. Πρώτα παίρνει το κλειδί από τη φόρμα
+  // (μία φορά ανά καρτέλα), μετά ξαναπατά για τον ίδιο πελάτη όσο η άντληση
+  // απαντά `partial`, με το ίδιο κλειδί.
+  const fetchFor = async (r: ClientRow) => {
+    if (busy) return;
+    if (!creds.current) {
+      if (keyShape(key) !== 'ok' || !aadeUser.trim()) { setSay('Γράψε πρώτα user id και κλειδί.'); return; }
+      creds.current = { aadeUserId: aadeUser.trim(), key: key.trim() };
+      setHeld(aadeUser.trim());
+      setKey('');
+    }
+    setBusy('sync'); setFetching(r.ownerId); setSay('');
+    let msg = '';
+    for (let round = 0; round < MAX_ROUNDS && creds.current; round++) {
+      const a = await mydata.sync(db, creds.current, r.ownerId);
+      if (!a.ok) {
+        if (a.reason && DROP_KEY.has(a.reason)) forget();
+        msg = runReason(a.reason);
+        break;
+      }
+      if (!a.partial) { msg = ''; break; }
+      msg = `Η άντληση για ${r.name} έχει κι άλλο. Πάτα ξανά «Φέρε παραστατικά» για να συνεχίσει.`;
+      setSay('Η άντληση συνεχίζει…');
+      await load();
+    }
+    setBusy(null); setFetching(null);
+    setSay(msg);
     await load();
-    void runSync('manual');
   };
 
-  const remove = async () => {
-    if (!await confirmDialog({
-      title: 'Αφαίρεση κλειδιού;',
-      message: 'Σβήνει από το PROPERWISE και οι συγχρονισμοί σταματούν. Ό,τι έχει ήδη έρθει μένει στους πελάτες.',
-      confirmLabel: 'Αφαίρεση', tone: 'negative',
-    })) return;
-    setBusy('remove');
-    const r = await mydata.removeKey(db);
+  const accept = async () => {
+    if (busy || !agreed) return;
+    setBusy('accept');
+    const r = await mydata.acceptJoint(db);
     setBusy(null);
-    if (!r.ok) { notifyError('Το κλειδί δεν αφαιρέθηκε'); return; }
-    setSay('');
+    if (!r.ok) { setSay(runReason(r.reason)); return; }
+    setAgreed(false); setSay('');
+    notify('Η ρύθμιση έγινε δεκτή');
     await load();
+  };
+
+  // Ε-9: το αρχείο πρόσβασης για τους πελάτες του, ως CSV.
+  const exportLog = async () => {
+    if (busy) return;
+    setBusy('log');
+    const r = await mydata.accountantAccessLog(db, userId);
+    setBusy(null);
+    if (r.error) { notifyError('Το αρχείο πρόσβασης δεν κατέβηκε'); return; }
+    downloadCsv(accessLogCsv(r.rows), 'mydata-arxeio-prosvasis.csv');
   };
 
   const saveAfm = async (ownerId: string, name: string) => {
@@ -157,23 +195,21 @@ export default function MydataCard({ db, userId }: { db: SupabaseClient; userId:
     await load();
   };
 
-  const wait = manualWaitMinutes(conn?.last_manual_at ?? null, now);
   const consented = rows.filter(r => r.consent).length;
   const shown = useMemo(() => sortRows(filterRows(rows, find), sort), [rows, find, sort]);
   const issues = attention(rows);
   const groups = useMemo(() => groupRows(shown), [shown]);
-  // Η ΑΑΔΕ εκτός για όλους: η ώρα λέγεται μία φορά, στη γραμμή κατάστασης, όχι σε κάθε γραμμή.
+  // Η ΑΑΔΕ εκτός για όλους: λέγεται μία φορά, στη γραμμή κατάστασης, όχι σε κάθε γραμμή.
   const allDown = aadeDownLine(rows) !== null;
 
   // ── Η ΓΡΑΜΜΗ ΚΑΤΑΣΤΑΣΗΣ: ΜΙΑ, ΠΑΝΤΑ ΣΤΗΝ ΙΔΙΑ ΘΕΣΗ ─────────────────────
-  const status = phase === 'syncing' && conn?.lease_at
-    ? progressLine(conn.lease_at, rows)
-    : phase === 'ready' && conn && aadeDownLine(rows)
-      ? aadeDownLine(rows)!
-    : phase === 'ready' && conn
-      ? `${syncedLine(conn.last_sync_at, conn.last_sync_new)}${issues ? ` · ${issues === 1 ? '1 πελάτης θέλει' : `${issues}\u00a0πελάτες θέλουν`} προσοχή` : ''}`
-      : phase === 'rejected' ? 'Η ΑΑΔΕ δεν δέχεται το κλειδί. Βάλε νέο για να συνεχίσουν οι συγχρονισμοί.'
-      : 'Φέρνει τα παραστατικά όσων πελατών πατήσουν «Επιτρέπω», χωρίς λήψεις και ανεβάσματα.';
+  const status = phase === 'terms'
+    ? (conn?.joint_version ? 'Η ρύθμιση για τη Σύνδεση myDATA άλλαξε. Η άντληση σταματά ώσπου να την αποδεχτείς ξανά.'
+      : 'Πριν από την πρώτη άντληση, αποδέξου τη ρύθμιση από κοινού υπευθύνων με το PROPERWISE.')
+    : phase === 'syncing' || busy === 'sync'
+      ? `Άντληση για ${rows.find(r => r.ownerId === (fetching ?? conn?.lease_client))?.name ?? 'τον πελάτη'}…`
+    : phase === 'rejected' ? 'Η ΑΑΔΕ δεν δέχτηκε το κλειδί στην τελευταία άντληση. Δώσε user id και κλειδί ξανά.'
+    : aadeDownLine(rows) ?? `${consented === 1 ? '1 πελάτης' : `${consented.toLocaleString('el-GR')}\u00a0πελάτες`} με άδεια${issues ? ` · ${issues === 1 ? '1 θέλει' : `${issues}\u00a0θέλουν`} προσοχή` : ''}. Φέρνεις για τον καθένα χωριστά.`;
 
   // Το «Επιβεβαίωση ΑΦΜ» της γραμμής: ίδιο στον πίνακα και στις ομάδες του τηλεφώνου.
   const afmControl = (r: ClientRow) => (
@@ -201,9 +237,74 @@ export default function MydataCard({ db, userId }: { db: SupabaseClient; userId:
     </>
   );
 
+  // «Φέρε παραστατικά» της γραμμής: μόνο για πελάτη με άδεια και επιβεβαιωμένο ΑΦΜ.
+  const canKey = !!held || (keyShape(key) === 'ok' && !!aadeUser.trim());
+  // `nameId`: το όνομα του πελάτη στη γραμμή, ώστε κάθε κουμπί να λέει για ποιον είναι.
+  const fetchControl = (r: ClientRow, nameId: string) => {
+    if (!r.consent || !r.afmConfirmed || r.status === 'paused') return null;
+    // Το πακέτο του ΠΕΛΑΤΗ δεν περιλαμβάνει τη Σύνδεση myDATA: ήσυχη γραμμή, όχι σφάλμα.
+    if (rowPlanLocked(r)) return <p style={{ ...TT.bodySm, margin: '6px 0 0', color: 'var(--text-tertiary)' }}>{MYDATA_PLAN_LOCK}</p>;
+    const mine = fetching === r.ownerId || (phase === 'syncing' && conn?.lease_client === r.ownerId);
+    const left = rowWaitMinutes(r, now);
+    const label = mine ? 'Άντληση…' : left > 0 ? `Ξανά σε ${left}′` : 'Φέρε παραστατικά';
+    return (
+      <div style={{ marginTop: 6 }}>
+        <Btn variant="ghost" onClick={() => void fetchFor(r)} describedBy={nameId}
+          disabled={busy !== null || phase === 'syncing' || left > 0 || !canKey}
+          title={left > 0 ? 'Μία άντληση ανά 5\u00a0λεπτά για κάθε πελάτη' : !canKey ? 'Γράψε πρώτα user id και κλειδί' : undefined}>
+          <span style={{ whiteSpace: 'nowrap' }}>{label}</span>
+        </Btn>
+      </div>
+    );
+  };
+
   if (!loaded) return null;
 
-  const form = phase === 'none' || phase === 'rejected';
+  if (needStep) return (
+    <Card style={{ marginBottom: T.sp.lg }}>
+      <SecHdr label="Σύνδεση myDATA" />
+      <p role="status" style={{ ...TT.body, margin: `0 0 ${T.sp.sm}px`, color: 'var(--text-primary)' }}>
+        Η σύνδεση myDATA θέλει δεύτερο βήμα ταυτοποίησης.
+      </p>
+      <p style={{ ...TT.bodySm, margin: `0 0 ${T.sp.md}px`, color: 'var(--text-secondary)' }}>
+        Το κλειδί σου ανοίγει στην ΑΑΔΕ όλους τους πελάτες σου. Γι’ αυτό η αποδοχή της ρύθμισης, η λίστα πελατών και η άντληση γίνονται μόνο μετά το δεύτερο βήμα, ακόμη κι αν δουλεύεις χωρίς γραφείο.
+      </p>
+      {onSecondStep && (
+        <div className="act-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <Btn variant="primary" onClick={onSecondStep}>Δεύτερο βήμα</Btn>
+        </div>
+      )}
+    </Card>
+  );
+
+  // ── Ε-1: Η ΡΥΘΜΙΣΗ ΑΡΘΡΟΥ 26, ΠΡΙΝ ΑΠΟ ΤΗΝ ΠΡΩΤΗ ΑΝΤΛΗΣΗ ──────────────────
+  if (phase === 'terms') return (
+    <Card style={{ marginBottom: T.sp.lg }}>
+      <SecHdr label="Σύνδεση myDATA" />
+      <p role="status" aria-live="polite" style={{ ...TT.body, margin: `0 0 ${T.sp.sm}px`, color: 'var(--text-primary)' }}>{status}</p>
+      <p style={{ ...TT.bodySm, margin: `0 0 ${T.sp.sm}px`, color: 'var(--text-secondary)' }}>
+        Για την άντληση από την ΑΑΔΕ είμαστε από κοινού υπεύθυνοι επεξεργασίας (άρθρο 26 ΓΚΠΔ). Το κλειδί σου δεν το φυλάμε: το δίνεις όταν ξεκινάς άντληση. Δηλώνεις ότι:
+      </p>
+      <ul style={{ ...TT.bodySm, margin: `0 0 ${T.sp.sm}px`, paddingLeft: 20, display: 'grid', gap: 6, color: 'var(--text-secondary)' }}>
+        {MYDATA_JOINT_DECLARATIONS.map(t => <li key={t}>{t}</li>)}
+      </ul>
+      <p style={{ ...TT.bodySm, margin: `0 0 ${T.sp.sm}px` }}>
+        <a href={MYDATA_JOINT_HREF} target="_blank" rel="noreferrer" style={LINK}>Ολόκληρη η ρύθμιση στους Όρους</a>
+      </p>
+      <label htmlFor={agreeId} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, cursor: 'pointer', minHeight: 44 }}>
+        <input id={agreeId} type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)}
+          style={{ width: 18, height: 18, marginTop: 2, accentColor: 'var(--accent)', flexShrink: 0 }} />
+        <span style={{ ...TT.bodySm, color: 'var(--text-primary)' }}>Αποδέχομαι τη ρύθμιση και τις δηλώσεις</span>
+      </label>
+      <div className="act-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: T.sp.md }}>
+        <Btn variant="primary" onClick={() => void accept()} disabled={busy !== null || !agreed}>{busy === 'accept' ? 'Αποδοχή…' : 'Αποδοχή'}</Btn>
+      </div>
+      {say && <p aria-live="polite" style={{ ...TT.bodySm, margin: `${T.sp.sm}px 0 0`, color: 'var(--text-secondary)' }}>{say}</p>}
+    </Card>
+  );
+
+  const form = !held;
+  const shape = keyShape(key);
 
   return (
     <Card style={{ marginBottom: T.sp.lg }}>
@@ -216,63 +317,56 @@ export default function MydataCard({ db, userId }: { db: SupabaseClient; userId:
       {form && (
         <>
           <div className="form-row form-row-2" style={{ gap: T.sp.sm, alignItems: 'start' }}>
-            <TextInput label="User id ΑΑΔΕ" value={aadeUser} onChange={v => { setAadeUser(v); setSay(''); }}
-              placeholder={conn?.aade_user_id ?? ''} />
+            <TextInput label="User id ΑΑΔΕ" value={aadeUser} onChange={v => { setAadeUser(v); setSay(''); }} />
             <div>
               <TextInput label="Subscription key" type="password" value={key} mono
-                onChange={v => { setKey(v); setSay(''); }}
-                onKeyDown={e => { if (e.key === 'Enter') void connect(); }} />
+                onChange={v => { setKey(v); setSay(''); }} />
               <p id={hintId} aria-live="polite" style={{ ...TT.bodySm, margin: '6px 0 0', color: shape === 'ok' ? 'var(--text-secondary)' : 'var(--text-tertiary)' }}>
                 {KEY_HINT[shape]}
               </p>
             </div>
           </div>
-          <div className="act-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: T.sp.md }}>
-            <Btn variant="primary" onClick={() => void connect()} disabled={busy === 'connect' || shape !== 'ok' || !aadeUser.trim()} describedBy={hintId}>
-              {busy === 'connect' ? 'Έλεγχος…' : 'Σύνδεση'}
-            </Btn>
-          </div>
+          <p style={{ ...TT.bodySm, margin: `${T.sp.sm}px 0 0`, color: 'var(--text-tertiary)' }}>
+            Το κλειδί δεν αποθηκεύεται. Το γράφεις μία φορά και μένει μόνο σε αυτή την καρτέλα, ώσπου να την κλείσεις. Μετά πατάς «Φέρε παραστατικά» στη γραμμή κάθε πελάτη.
+          </p>
         </>
       )}
 
-      {!form && conn && (
+      {held && (
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: T.sp.sm }}>
           <p style={{ ...TT.bodySm, margin: 0, color: 'var(--text-tertiary)' }}>
-            <span translate="no">{conn.aade_user_id}</span> · κλειδί <span aria-label="κρυμμένο">••••••••</span>
+            <span translate="no">{held}</span> · κλειδί <span aria-label="κρυμμένο">••••••••</span> μόνο σε αυτή την καρτέλα
           </p>
           <div className="act-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <Btn variant="primary" onClick={() => void runSync('manual')} disabled={busy !== null || phase === 'syncing' || wait > 0}
-              title={wait > 0 ? 'Ένας συγχρονισμός ανά 5\u00a0λεπτά' : undefined}>
-              {phase === 'syncing' || busy === 'sync' ? 'Συγχρονισμός…' : wait > 0 ? `Ξανά σε ${wait}′` : 'Συγχρονισμός τώρα'}
-            </Btn>
-            <Btn variant="ghost" onClick={() => void remove()} disabled={busy !== null}>Αφαίρεση κλειδιού</Btn>
+            <Btn variant="ghost" onClick={forget} disabled={busy === 'sync'}>Ξέχνα το κλειδί</Btn>
           </div>
         </div>
       )}
 
       {say && <p aria-live="polite" style={{ ...TT.bodySm, margin: `${T.sp.sm}px 0 0`, color: 'var(--text-secondary)' }}>{say}</p>}
 
-      {!form && rows.length > 0 && (
+      {/* Ε-5, Ε-9: ό,τι χρειάζεται το γραφείο ως από κοινού υπεύθυνος. */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: T.sp.sm, marginTop: T.sp.md }}>
+        <Btn variant="ghost" onClick={() => void exportLog()} disabled={busy !== null}>{busy === 'log' ? 'Ετοιμάζεται…' : 'Αρχείο πρόσβασης (CSV)'}</Btn>
+        <p style={{ ...TT.bodySm, margin: 0, color: 'var(--text-tertiary)' }}>
+          Αίτημα πελάτη για τα δεδομένα της άντλησης; Στείλ’ το μας μέσα σε {MYDATA_REQUEST_FORWARD_WORKDAYS}{'\u00a0'}εργάσιμες: <a href={`mailto:${IDENTITY.privacyEmail}?subject=${encodeURIComponent('Αίτημα πελάτη για τα δεδομένα myDATA')}`} style={LINK}>{IDENTITY.privacyEmail}</a>
+        </p>
+      </div>
+
+      {rows.length > 0 && (
         <section aria-label="Πελάτες myDATA" style={{ marginTop: T.sp.lg }}>
           {rows.length >= TOOLS_FROM && (
             <div className="form-row form-row-2" style={{ gap: T.sp.sm, marginBottom: T.sp.sm }}>
               <TextInput ariaLabel="Αναζήτηση πελάτη" value={find} onChange={setFind} placeholder="Αναζήτηση πελάτη" />
               <CustomSelect ariaLabel="Ταξινόμηση" value={sort} onChange={v => setSort(v as SortKey)}
-                options={[{ value: 'status', label: 'Πρώτα όσοι θέλουν κάτι' }, { value: 'name', label: 'Αλφαβητικά' }, { value: 'last', label: 'Πιο πρόσφατος συγχρονισμός' }]} />
+                options={[{ value: 'status', label: 'Πρώτα όσοι θέλουν κάτι' }, { value: 'name', label: 'Αλφαβητικά' }, { value: 'last', label: 'Πιο πρόσφατη άντληση' }]} />
             </div>
           )}
           <style>{`
             .md-box { max-height: 520px; overflow-y: auto; }
             .md-table { width: 100%; }
-            .md-table td.md-num, .md-table th.md-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-            .md-table .md-when, .md-table .md-nw { white-space: nowrap; font-variant-numeric: tabular-nums; }
-            .md-table .md-when-inline { display: none; }
-            .md-table .md-new-inline { display: none; }
-            @media (max-width: 560px) { .md-table .md-when-col { display: none; } .md-table .md-when-inline { display: block; } }
-            @media (max-width: 400px) { .md-table .md-new-col { display: none; } .md-table .md-new-inline { display: inline; } }
             .md-groups { display: none; }
             .md-group + .md-group { margin-top: ${T.sp.md}px; padding-top: ${T.sp.md}px; border-top: 1px solid var(--border-subtle); }
-            .md-group .md-nw { white-space: nowrap; }
             .md-group ul { list-style: none; margin: ${T.sp.sm}px 0 0; padding: 0; display: grid; gap: 10px; }
             @media (max-width: 560px) { .md-wide { display: none; } .md-groups { display: block; } }
           `}</style>
@@ -287,13 +381,12 @@ export default function MydataCard({ db, userId }: { db: SupabaseClient; userId:
                 <ul>
                   {g.rows.map(r => (
                     <li key={r.ownerId}>
-                      <span style={{ ...TT.body, display: 'block', fontWeight: 600, color: 'var(--text-primary)' }}>{r.name}</span>
-                      {r.lastSyncAt && (
-                        <span style={{ ...TT.bodySm, display: 'block', color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>
-                          <span className="md-nw">{athensStamp(r.lastSyncAt)}</span>{r.consent ? <> · <span className="md-nw">{newCount(r.lastNew)}</span></> : null}
-                        </span>
+                      <span id={`mdg-${r.ownerId}`} style={{ ...TT.body, display: 'block', fontWeight: 600, color: 'var(--text-primary)' }}>{r.name}</span>
+                      {r.consent && (
+                        <span style={{ ...TT.bodySm, display: 'block', color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>{rowFetchLine(r)}</span>
                       )}
                       {afmControl(r)}
+                      {fetchControl(r, `mdg-${r.ownerId}`)}
                     </li>
                   ))}
                 </ul>
@@ -307,8 +400,6 @@ export default function MydataCard({ db, userId }: { db: SupabaseClient; userId:
                 <tr>
                   <th scope="col">Πελάτης</th>
                   <th scope="col">Κατάσταση</th>
-                  <th scope="col" className="md-when-col">Τελευταίος</th>
-                  <th scope="col" className="md-num md-new-col">Νέα</th>
                 </tr>
               </thead>
               <tbody>
@@ -317,26 +408,22 @@ export default function MydataCard({ db, userId }: { db: SupabaseClient; userId:
                   return (
                     <tr key={r.ownerId}>
                       <th scope="row" style={{ fontWeight: 600 }}>
-                        {r.name}
-                        {r.lastSyncAt && (
-                          <span className="md-when-inline" style={{ ...TT.bodySm, fontWeight: 400, color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>
-                            <span className="md-nw">{athensStamp(r.lastSyncAt).slice(0, 10)}</span> <span className="md-nw">{athensStamp(r.lastSyncAt).slice(11)}</span>
-                            <span className="md-new-inline"> · <span className="md-nw">{newCount(r.lastNew)}</span></span>
-                          </span>
+                        <span id={`mdt-${r.ownerId}`}>{r.name}</span>
+                        {r.consent && (
+                          <span style={{ ...TT.bodySm, display: 'block', fontWeight: 400, color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>{rowFetchLine(r)}</span>
                         )}
                       </th>
                       <td>
                         <span style={{ color: TONE_COLOR[st.tone], fontWeight: st.tone === 'warn' ? 600 : 400 }}>{st.label}</span>
                         {st.fix && !(allDown && st.tone === 'wait') && <span style={{ ...TT.bodySm, display: 'block', color: 'var(--text-tertiary)' }}>{st.fix}</span>}
                         {afmControl(r)}
+                        {fetchControl(r, `mdt-${r.ownerId}`)}
                       </td>
-                      <td className="md-when-col md-when">{r.lastSyncAt ? athensStamp(r.lastSyncAt) : ''}</td>
-                      <td className="md-num md-new-col">{r.consent && r.lastSyncAt ? r.lastNew.toLocaleString('el-GR') : ''}</td>
                     </tr>
                   );
                 })}
                 {shown.length === 0 && (
-                  <tr><td colSpan={4} style={{ color: 'var(--text-tertiary)' }}>Κανένας πελάτης με αυτό το όνομα.</td></tr>
+                  <tr><td colSpan={2} style={{ color: 'var(--text-tertiary)' }}>Κανένας πελάτης με αυτό το όνομα.</td></tr>
                 )}
               </tbody>
             </table>
