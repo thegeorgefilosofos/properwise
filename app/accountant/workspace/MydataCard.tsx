@@ -250,7 +250,7 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
         <Btn variant="ghost" onClick={() => void fetchFor(r)} describedBy={nameId}
           disabled={busy !== null || phase === 'syncing' || left > 0 || !canKey}
           title={left > 0 ? 'Μία άντληση ανά 5\u00a0λεπτά για κάθε πελάτη' : !canKey ? 'Γράψε πρώτα user id και κλειδί' : undefined}>
-          {label}
+          <span style={{ whiteSpace: 'nowrap' }}>{label}</span>
         </Btn>
       </div>
     );
@@ -398,7 +398,6 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
                 <tr>
                   <th scope="col">Πελάτης</th>
                   <th scope="col">Κατάσταση</th>
-                  <th scope="col">Άντληση</th>
                 </tr>
               </thead>
               <tbody>
@@ -416,13 +415,13 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
                         <span style={{ color: TONE_COLOR[st.tone], fontWeight: st.tone === 'warn' ? 600 : 400 }}>{st.label}</span>
                         {st.fix && !(allDown && st.tone === 'wait') && <span style={{ ...TT.bodySm, display: 'block', color: 'var(--text-tertiary)' }}>{st.fix}</span>}
                         {afmControl(r)}
+                        {fetchControl(r, `mdt-${r.ownerId}`)}
                       </td>
-                      <td>{fetchControl(r, `mdt-${r.ownerId}`)}</td>
                     </tr>
                   );
                 })}
                 {shown.length === 0 && (
-                  <tr><td colSpan={3} style={{ color: 'var(--text-tertiary)' }}>Κανένας πελάτης με αυτό το όνομα.</td></tr>
+                  <tr><td colSpan={2} style={{ color: 'var(--text-tertiary)' }}>Κανένας πελάτης με αυτό το όνομα.</td></tr>
                 )}
               </tbody>
             </table>
