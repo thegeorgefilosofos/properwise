@@ -1,0 +1,129 @@
+name: "Βοηθοί έρευνας"
+
+# ═══════════════════════════════════════════════════════════════════════════
+# ΤΟ ΠΡΟΒΛΗΜΑ ΠΟΥ ΛΥΝΕΙ
+# Οι υπολογιστές, οι οδηγοί, τα επιτόκια και οι τιμές παρόχων είναι σωστά τη
+# μέρα που γράφτηκαν. Μετά βγαίνει μια απόφαση της ΑΑΔΕ, ένα ΦΕΚ, ένα νέο
+# τιμολόγιο ρεύματος ή ανοίγει ένα κρατικό πρόγραμμα και τίποτα δεν κοκκινίζει:
+# ο τύπος είναι σωστός, τα τεστ περνούν, η οθόνη δείχνει παλιό αριθμό με
+# σιγουριά. Τα μητρώα (lib/legal/validity.ts, data/*-sources.json) ξέρουν ΠΟΤΕ
+# λήγει κάτι· δεν ξέρουν αν άλλαξε νωρίτερα.
+#
+# ΤΙ ΚΑΝΕΙ (απόφαση ιδιοκτήτη 29/11/2026: βοηθοί έρευνας με κλειδί Console,
+# όριο 33$/μήνα στο Console, 30$/μήνα στον κώδικα)
+# Τρία θέματα, το καθένα με τον ρυθμό που αλλάζουν οι πηγές του:
+#   καθημερινά 05:17 UTC   ΑΑΔΕ, ΦΕΚ, Υπουργείο Οικονομικών, eforologia, taxheaven
+#   Δευτέρα 05:47 UTC      ΕΚΤ και επιτόκια, στεγαστικά, Σπίτι μου, Ανακαινίζω, αγορά
+#   4 και 19 06:13 UTC     ρεύμα, αέριο, νερό, τηλεπικοινωνίες (ΡΑΑΕΥ, energycost.gr)
+# Η σάρωση (scripts/research/) συγκρίνει ό,τι βρει με τα μητρώα του αποθετηρίου.
+# Μόνο όταν βρει υποψήφια αλλαγή, δεύτερο ισχυρότερο μοντέλο την ξαναδιαβάζει
+# από την ΕΠΙΣΗΜΗ πηγή. Ο,τι επιβεβαιωθεί γίνεται ένα ζήτημα με τα πέντε πεδία
+# της γέφυρας και ετικέτα `research` (και `protected`, `terms` όπου ισχύει).
+# Κάθε εκτέλεση γράφει tokens, αναζητήσεις και δολάρια στο ζήτημα «Έρευνα:
+# κόστος ΕΕΕΕ-ΜΜ» και δεν ξεκινά αν ο μήνας θα περνούσε τα 30$.
+#
+# ΤΙ ΔΕΝ ΚΑΝΕΙ
+# Δεν αλλάζει κώδικα, δεν ανοίγει PR, δεν γράφει `checkedAt` (σημαίνει «το είδε
+# άνθρωπος») και δεν βάζει ΠΟΤΕ την ετικέτα `claude`: αυτή τη βάζει άνθρωπος,
+# και τότε η γέφυρα (grok-gefyra.yml) ανοίγει PR που κρίνει το CI και συγχωνεύει
+# άνθρωπος. Ειδησεογραφικό site μόνο του δεν αρκεί για ζήτημα. Δεν διαβάζει
+# σελίδες πίσω από σύνδεση· μόνο δημόσιες σελίδες, λίγες ανακτήσεις ανά εκτέλεση.
+#
+# ΧΩΡΙΣ ΚΛΕΙΔΙ, ΗΣΥΧΙΑ
+# Οσο λείπει το μυστικό ANTHROPIC_API_KEY, η ροή σταματά στο πρώτο βήμα χωρίς να
+# κοκκινίσει, όπως η γέφυρα. Για να σβήσει: σβήσε το μυστικό ή απενεργοποίησε
+# τη ροή από την καρτέλα Actions. Τεκμηρίωση: docs/org/ergaleia/erevna.md
+# ═══════════════════════════════════════════════════════════════════════════
+
+on:
+  schedule:
+    - cron: '17 5 * * *'      # καθημερινά: ΑΑΔΕ, ΦΕΚ, ΥΠΟΙΚ, φορολογικά νέα
+    - cron: '47 5 * * 1'      # Δευτέρα: επιτόκια, δάνεια, προγράμματα, αγορά
+    - cron: '13 6 4,19 * *'   # 4 και 19: τιμολόγια ρεύματος, αερίου, νερού, τηλεφωνίας
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: 'Θέμα'
+        type: choice
+        options: [daily, weekly, tariffs]
+        default: daily
+      dry_run:
+        description: 'Δοκιμή: χωρίς ζητήματα (το κόστος γράφεται κανονικά)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+# Δευτέρα 05:17 και 05:47 δεν τρέχουν παράλληλα: ο φραγμός διαβάζει το σύνολο
+# του μήνα και δύο ταυτόχρονες εκτελέσεις θα έβλεπαν το ίδιο υπόλοιπο.
+concurrency:
+  group: research
+  cancel-in-progress: false
+
+jobs:
+  erevna:
+    # Μόνο σε δημόσιο αποθετήριο, όπου τα λεπτά των δρομέων δεν χρεώνονται. Σε
+    # ιδιωτικό, τα 2.000 δωρεάν λεπτά δεν χωράνε ~37 εκτελέσεις τον μήνα χωρίς
+    # να πέσει το CI κάτω από τις 20 πλήρεις εκτελέσεις (scripts/guard-ci-minutes.mjs):
+    # η δουλειά τότε δεν ξεκινά καθόλου και δεν τρώει ούτε ένα λεπτό.
+    if: github.event.repository.private != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Το `secrets` δεν διαβάζεται σε `if` επιπέδου εργασίας· διαβάζεται ως
+      # `env` βήματος. Ολα τα επόμενα βήματα κρέμονται από αυτή την έξοδο.
+      - name: Υπάρχει κλειδί;
+        id: kleidi
+        env:
+          KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$KEY" ]; then
+            echo "yparxei=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "yparxei=no" >> "$GITHUB_OUTPUT"
+            echo "Δεν υπάρχει ANTHROPIC_API_KEY. Οι βοηθοί έρευνας μένουν κλειστοί, χωρίς σφάλμα."
+          fi
+
+      - name: Ποιο θέμα;
+        id: thema
+        if: steps.kleidi.outputs.yparxei == 'yes'
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT_TOPIC: ${{ inputs.topic }}
+        run: |
+          case "$SCHEDULE" in
+            '47 5 * * 1')    T=weekly ;;
+            '13 6 4,19 * *') T=tariffs ;;
+            '17 5 * * *')    T=daily ;;
+            *)               T="$INPUT_TOPIC" ;;
+          esac
+          case "$T" in daily|weekly|tariffs) ;; *) echo "Άγνωστο θέμα: $T"; exit 1 ;; esac
+          echo "topic=$T" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        if: steps.kleidi.outputs.yparxei == 'yes'
+
+      - uses: actions/setup-node@v7
+        if: steps.kleidi.outputs.yparxei == 'yes'
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+        if: steps.kleidi.outputs.yparxei == 'yes'
+
+      - name: Ερευνα
+        if: steps.kleidi.outputs.yparxei == 'yes'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TOPIC: ${{ steps.thema.outputs.topic }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            npm run research -- --topic "$TOPIC" --dry-run
+          else
+            npm run research -- --topic "$TOPIC"
+          fi

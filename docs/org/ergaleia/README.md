@@ -8,6 +8,7 @@
 | `grok.md` | Grok και οι αυτοματισμοί του | Ένα Project στο grok.com και τέσσερις αυτοματισμοί στο grok.com/tasks |
 | `chatgpt.md` | ChatGPT Plus | Ένα Project στο chatgpt.com με τις οδηγίες και τα αρχεία του |
 | `codex.md` | Codex | chatgpt.com/codex, σύνδεση με το αποθετήριο, μόνο αξιολόγηση |
+| `erevna.md` | Βοηθοί έρευνας (κλειδί Console) | Μυστικό `ANTHROPIC_API_KEY` στο GitHub· η ροή `research.yml` κάνει τα υπόλοιπα |
 
 Το Claude Code δεν χρειάζεται prompt: διαβάζει το `CLAUDE.md`, το `AGENTS.md` και
 τα skills του αποθετηρίου. Οι ρουτίνες του είναι στο §6 του σχεδίου. Τα skills
