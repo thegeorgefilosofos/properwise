@@ -77,6 +77,13 @@ export const MUTATIONS = {
   // σε τέσσερις οθόνες (05.10.2026).
   // Ο πίνακας τιμών internet χάνει ξανά τη γραμμή «Τελευταία ενημέρωση · Πηγή».
   'price-asof': { file: 'app/dashboard/components/BillsProviders.tsx', from: '<AsOfNote fact={telecomAsOf(s.internetProvider, provData?.label)} />', to: '' },
+  // Ακριβώς ό,τι έκοψε το «Πιο απλό, 1» (29/11/2026): δεύτερο γεμάτο κουμπί στη
+  // Λογιστική (το «Νέα δαπάνη» της άδειας χρονιάς ξανά κύριο) και ο υπότιτλος
+  // «Έσοδα, φόρος και καθαρό αποτέλεσμα.» ξανά ορατός στην κεφαλίδα της.
+  'screen-budget': { every: [
+    { file: 'app/dashboard/components/TabAccounting.tsx', from: "{income && <Btn variant=\"secondary\" onClick", to: "{income && <Btn variant=\"primary\" onClick" },
+    { file: 'app/dashboard/components/TabAccounting.tsx', from: "margin:0, letterSpacing:'0.1px' }}>Λογιστική</h1>", to: "margin:0, letterSpacing:'0.1px' }}>Λογιστική</h1><p>Έσοδα, φόρος και καθαρό αποτέλεσμα.</p>" },
+  ] },
   'facts-sums': { add: 'app/dashboard/components/__mut_sums__.tsx', content: "export default function MutationProbe({ rows }: { rows: { amount: number }[] }) {\n  const total = rows.reduce((s, r) => s + r.amount, 0)\n  return <span>{total}</span>\n}\n" },
 
   // Η ΜΕΤΑΛΛΑΞΗ ΓΡΑΦΕΙ ΤΟ ΔΟΛΩΜΑ, ΟΧΙ ΤΗ ΔΙΕΥΘΥΝΣΗ. Ο φύλακας κρατά και το

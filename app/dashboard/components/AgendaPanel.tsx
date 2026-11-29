@@ -129,6 +129,19 @@ export default function AgendaPanel({ items, total, onNavigate, incomplete = fal
             const done = onDone ? doneLabel(it.key) : null;
             return (
               <li key={it.key} className={`agenda-row${d.overdue ? ' is-late' : ''}${toCalendar ? ' agenda-row--link' : ''}`}>
+                {/* Ο ΚΥΚΛΟΣ ΤΟΥ ΗΜΕΡΟΛΟΓΙΟΥ, ΟΧΙ ΚΟΥΜΠΙ ΜΕ ΚΕΙΜΕΝΟ (αξιολόγηση «πιο απλό»,
+                    29/11/2026). Κάθε γραμμή είχε από κάτω ένα «Πληρώθηκε» ή «Έγινε»:
+                    πέντε κουμπιά με λέξεις και γραμμές 120 εικονοστοιχείων στο
+                    κινητό. Τώρα ένας κύκλος αριστερά, ίδιος με την κάρτα γεγονότος
+                    του Ημερολογίου. Το όνομα της πράξης το ακούει ο αναγνώστης
+                    οθόνης· η αναίρεση μένει ως έχει. */}
+                {done && (
+                  <button type="button" className="agenda-check" aria-label={`${done}: ${it.title}`} title={done} onClick={() => onDone!(it)}>
+                    <span className="agenda-ring" aria-hidden="true">
+                      <svg width={12} height={12} viewBox="0 0 12 12" fill="none"><path d="M2.5 6.3l2.2 2.2L9.5 3.6" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                    </span>
+                  </button>
+                )}
                 {toCalendar && (
                   <button type="button" className="agenda-cover" aria-label={`${it.title}: ${actionLabel(it)}`} onClick={() => onNavigate('calendar')} />
                 )}
@@ -170,9 +183,6 @@ export default function AgendaPanel({ items, total, onNavigate, incomplete = fal
                     τη δόση» ήθελε τρία: γραμμή, εύρεση στο Ημερολόγιο, «Ολοκλήρωση».
                     Το κουμπί κάθεται πάνω από το κάλυμμα της γραμμής, οπότε το
                     υπόλοιπο της γραμμής ανοίγει ακόμη το Ημερολόγιο. */}
-                {done && (
-                  <button type="button" className="agenda-done" aria-label={`${done}: ${it.title}`} onClick={() => onDone!(it)}>{done}</button>
-                )}
                 {(it.amount || it.action) && (
                   <div className="agenda-side">
                     {it.amount && (
@@ -334,23 +344,29 @@ export default function AgendaPanel({ items, total, onNavigate, incomplete = fal
         }
         .agenda-go:hover { border-color: var(--accent); color: var(--accent); }
         .agenda-go:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-        /* Ήσυχο κουμπί με περίγραμμα, όπως το «πήγαινε»: η γραμμή έχει ήδη τον
-           τόνο της στο ποσό. Πάνω από το κάλυμμα (z-index), ώστε να πατιέται. */
-        .agenda-done {
-          position: relative; z-index: 2; align-self: center; flex-shrink: 0;
-          height: 30px; padding: 0 12px; border-radius: 100px;
-          border: 1px solid var(--border-default); background: var(--bg-elevated);
-          color: var(--text-secondary); font-family: ${T.font.sans}; font-size: 12px; font-weight: 700;
-          white-space: nowrap; cursor: pointer;
+        /* Ο ΚΥΚΛΟΣ: 22 ορατά, 44 στόχος αφής. Το κουμπί είναι το τετράγωνο των
+           44 (το θέλει και ο κανόνας αφής του globals.css), κεντραρισμένο στη
+           στήλη των 22 με αρνητικό περιθώριο· ο κύκλος ζωγραφίζεται μέσα του.
+           Πάνω από το κάλυμμα της γραμμής (z-index), ώστε το υπόλοιπο να
+           ανοίγει το Ημερολόγιο. */
+        .agenda-check {
+          position: relative; z-index: 2; align-self: start; justify-self: center;
+          width: 44px; height: 44px; margin: -10px -11px; padding: 0;
+          border: none; background: transparent; border-radius: 50%;
+          display: inline-flex; align-items: center; justify-content: center;
+          color: transparent; cursor: pointer;
         }
-        .agenda-done:hover { border-color: var(--accent); color: var(--accent); }
-        .agenda-done:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-        .agenda-row:has(.agenda-done) { grid-template-columns: 72px minmax(0, 1fr) auto auto; }
-        .agenda--undated .agenda-row:has(.agenda-done) { grid-template-columns: minmax(0, 1fr) auto auto; }
-        /* ΤΑ ΚΟΥΜΠΙΑ ΣΤΟΙΧΙΖΟΝΤΑΙ ΚΑΘΕΤΑ. Κάθε γραμμή είναι δικό της πλέγμα και το
-           ποσό υπάρχει μόνο σε μερικές: χωρίς σταθερό πλάτος η στήλη του ποσού
-           έσπρωχνε το κουμπί κλεισίματος σε άλλο σημείο σε κάθε γραμμή. */
-        .agenda-row:has(.agenda-done) .agenda-side { min-width: 112px; justify-content: flex-end; }
+        .agenda-ring {
+          width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%;
+          border: 2px solid var(--border-default);
+          display: inline-flex; align-items: center; justify-content: center;
+          transition: border-color .16s ${T.ease.standard}, color .16s ${T.ease.standard};
+        }
+        .agenda-check:hover { color: var(--accent); }
+        .agenda-check:hover .agenda-ring { border-color: var(--accent); }
+        .agenda-check:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+        .agenda-row:has(.agenda-check) { grid-template-columns: 22px 72px minmax(0, 1fr) auto; }
+        .agenda--undated .agenda-row:has(.agenda-check) { grid-template-columns: 22px minmax(0, 1fr) auto; }
         /* Η γραμμή-σύνδεσμος: το κουμπί την καλύπτει ολόκληρη, το βέλος δεξιά. */
         .agenda-cover {
           position: absolute; inset: 0; z-index: 1; width: 100%; padding: 0;
@@ -411,9 +427,12 @@ export default function AgendaPanel({ items, total, onNavigate, incomplete = fal
           .agenda-item-title { grid-area: title; }
           .agenda-amt { grid-area: amt; align-self: start; }
           .agenda-go { grid-area: go; justify-self: start; margin-top: 10px; }
-          .agenda-done { grid-area: go; justify-self: start; margin-top: 10px; }
-          .agenda-row:has(.agenda-done) { grid-template-columns: minmax(0, 1fr) auto; }
-          .agenda-row:has(.agenda-done) .agenda-side { min-width: 0; }
+          .agenda-check { grid-area: chk; }
+          .agenda-row:has(.agenda-check),
+          .agenda--undated .agenda-row:has(.agenda-check) {
+            grid-template-columns: 22px minmax(0, 1fr) auto;
+            grid-template-areas: "chk when when" "chk title amt" "chk go go";
+          }
           /* Ποσό και βέλος μαζί, στη δεξιά άκρη της σειράς του τίτλου. */
           .agenda-row--link .agenda-side {
             display: flex; grid-area: amt; flex-direction: row; align-items: center; gap: 8px; align-self: start;

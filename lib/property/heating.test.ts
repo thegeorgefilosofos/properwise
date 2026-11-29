@@ -1,4 +1,4 @@
-import { HEATING_TYPES, heatingLabel, isCentralHeating, normalizeHeating, usesGas } from './heating';
+import { HEATING_TYPES, isCentralHeating, normalizeHeating, usesGas } from './heating';
 
 let pass = 0, fail = 0;
 const ok = (name: string, cond: boolean) => { if (cond) { pass++ } else { fail++; console.error('✗', name) } };
@@ -28,8 +28,8 @@ ok('κενό μένει κενό', normalizeHeating('') === '');
 ok('null μένει κενό', normalizeHeating(null) === '');
 ok('το «άλλο» δεν σημαίνει τίποτα', normalizeHeating('other') === '');
 ok('άγνωστο κλειδί δεν περνά', normalizeHeating('ξυλόσομπα-του-παππού') === '');
-ok('άγνωστο κλειδί δεν τυπώνεται ωμό', heatingLabel('combi123') === '');
-ok('κάθε κανονικό κλειδί έχει ετικέτα', HEATING_TYPES.every(h => heatingLabel(h.value) === h.label));
+ok('άγνωστο κλειδί δεν τυπώνεται ωμό', normalizeHeating('combi123') === '');
+ok('κάθε κανονικό κλειδί μένει ίδιο', HEATING_TYPES.every(h => normalizeHeating(h.value) === h.value));
 
 // ── ΟΙ ΔΥΟ ΕΡΩΤΗΣΕΙΣ ΠΟΥ ΚΑΝΟΥΝ ΟΙ ΟΘΟΝΕΣ ───────────────────────────────
 ok('αυτόνομο αέριο καίει αέριο', usesGas('autonomous_gas'));

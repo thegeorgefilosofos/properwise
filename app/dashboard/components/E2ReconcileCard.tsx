@@ -22,7 +22,7 @@ import { EditDetailsLink } from './EditDetailsLink';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FileUp, Search } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { T, TT, EmptyState, Btn, ChipToggle, StatStrip, fe, fd } from '@/components/Theme';
+import { T, TT, EmptyState, Btn, ChipToggle, StatStrip, RowButton, fe, fd } from '@/components/Theme';
 import { loadE2Rows } from './sheets';
 import { downloadFile } from '@/lib/core/download';
 import { notify, notifyError } from '@/components/Toast';
@@ -223,13 +223,46 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
   const lastUpload = rows.reduce<StoredE2Row | null>((a, r) => (!a || r.updatedAt > a.updatedAt ? r : a), null);
   const known = current ? current.idx.map(i => ({ atak: loaded.properties[i].atak, name: loaded.properties[i].name || loaded.properties[i].address || 'Ακίνητο' })) : [];
 
+  // ═══ ΜΙΑ ΓΡΑΜΜΗ ΩΣΠΟΥ ΝΑ ΑΝΕΒΕΙ ΤΟ Ε2 (αξιολόγηση «πιο απλό», 29/11/2026) ═══
+  // Πριν από το ανέβασμα η κάρτα είχε τέσσερις παραγράφους, μια σημείωση για
+  // ΑΦΜ που λείπουν και τρία πεδία ΑΤΑΚ: πάνω από 120 λέξεις για μία πράξη. Τα
+  // ΑΤΑΚ τα ζητά ήδη το «Χρειάζεται από εσένα» του φακέλου, από πάνω. Μένει η
+  // πράξη και, δίπλα της, η εξαγωγή του δικού σου Ε2, που δεν θέλει ανέβασμα.
+  if (current && !readFailed && withAfm.length <= 1 && (!result || result.status === 'not_uploaded')) {
+    return (
+      <div style={{ ...card, paddingTop: 4, paddingBottom: 4, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ flex: '1 1 160px', minWidth: 0 }}>
+          <RowButton haspopup="dialog" onClick={() => setImporting(true)} label="Ανέβασε το προσυμπληρωμένο Ε2" />
+        </div>
+        <FeatureBtn variant="ghost" locked={!canExport} onUpgrade={() => onUpgrade?.()} onClick={exportE2} disabled={exporting}>
+          {exporting ? 'Σε εξέλιξη…' : 'Κατέβασε Ε2'}
+        </FeatureBtn>
+        {/* ΤΑ ΑΚΙΝΗΤΑ ΧΩΡΙΣ ΑΦΜ ΙΔΙΟΚΤΗΤΗ ΛΕΓΟΝΤΑΙ ΚΑΙ ΕΔΩ: ο φάκελος από πάνω δεν
+            τα ζητά και χωρίς τη γραμμή θα έμεναν εκτός σύγκρισης σιωπηλά. */}
+        {noAfmGroup && (
+          <p style={{ ...TT.caption, margin: '0 0 8px', flexBasis: '100%' }}>
+            {noAfmGroup.idx.length === 1 ? 'Ένα ακίνητο χωρίς ΑΦΜ ιδιοκτήτη μένει εκτός.' : `${noAfmGroup.idx.length} ακίνητα χωρίς ΑΦΜ ιδιοκτήτη μένουν εκτός.`} Όρισέ το στην <EditDetailsLink properties={noAfmGroup.idx.map(i => loaded?.properties[i] ?? {})} onEdit={onEditProperty} />.
+          </p>
+        )}
+        {importing && (
+          <E2PrefilledImport
+            ownerId={userId} year={year} afms={withAfm.map(g => g.afm)} initialAfm={current.afm}
+            known={known} existing={rows}
+            onClose={() => setImporting(false)}
+            onSaved={(_, savedAfm) => { setImporting(false); setAfm(savedAfm); setReload(n => n + 1); }}
+          />
+        )}
+      </div>
+    );
+  }
+
   return (
     <div style={card}>
       <div style={{ marginBottom: 14 }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
           <p style={{ ...TT.h2 }}>Σύγκριση με το προσυμπληρωμένο Ε2 · {year}</p>
           <FeatureBtn locked={!canExport} onUpgrade={() => onUpgrade?.()} onClick={exportE2} disabled={exporting}>
-            {exporting ? 'Σε εξέλιξη…' : 'Λήψη Ε2 σε Excel'}
+            {exporting ? 'Σε εξέλιξη…' : 'Κατέβασε Ε2 σε Excel'}
           </FeatureBtn>
         </div>
         <p style={{ ...TT.bodySm, marginTop: 4 }}>

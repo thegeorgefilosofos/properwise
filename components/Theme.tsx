@@ -16,7 +16,7 @@
 // --negative, --bg-*, --text-*, --border-*).
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { ReactNode, CSSProperties, type MouseEvent, useState, useEffect } from 'react';
+import { ReactNode, CSSProperties, type MouseEvent, useState, useEffect, useId } from 'react';
 
 // Τα tokens ζουν σε module ΧΩΡΙΣ React (components/tokens.ts) ώστε να μπορεί να
 // τα εισάγει και Server Component. Εδώ ξανα-εξάγονται αυτούσια, ώστε τα ~600
@@ -242,6 +242,65 @@ export function SecHdr({ label, sub, info, right }: { label: string; sub?: strin
       </div>
       {right}
     </div>
+  );
+}
+
+// ═══ Disclosure, η μία ανοιγόμενη γραμμή ═══════════════════════════════════
+//
+// ΕΠΤΑ ΥΛΟΠΟΙΗΣΕΙΣ ΤΟΥ ΙΔΙΟΥ ΠΡΑΓΜΑΤΟΣ (αξιολόγηση «πιο απλό», 29/11/2026):
+// `Fold`, `Section`, `MiniSection`, `CollapsibleSection`, η καθεμιά με δικό της
+// βέλος, δική της θέση βέλους και δικό της ύψος. Εδώ γράφεται μία φορά: τίτλος
+// αριστερά, προαιρετική τιμή δεξιά (ένα ποσό διαβάζεται χωρίς άνοιγμα), βέλος
+// στη δεξιά άκρη που γυρίζει κάτω όταν ανοίξει.
+//
+// ΓΙΑΤΙ ΚΟΥΜΠΙ ΜΕ `hidden` ΚΑΙ ΟΧΙ <details>. Το περιεχόμενο μένει ΠΡΟΣΑΡΤΗΜΕΝΟ
+// όσο είναι κλειστό: μια ουρά που μετρά τα νέα της (τα Εισερχόμενα) μετρά και
+// πριν ανοίξει. Στο κλειστό <details> όμως ο Chromium δίνει ακόμη διαστάσεις
+// στο κρυμμένο κείμενο και κάθε σαρωτής του πάγκου (διάταξη, λέξεις, στόχοι
+// αφής) το μετρούσε σαν ορατό. Το `hidden` είναι `display: none`: τίποτα δεν
+// μετριέται, τίποτα δεν εστιάζεται. Τίποτα δεν ανοίγει μόνο του.
+export function Disclosure({ summary, meta, children, onToggle, className, defaultOpen = false }: {
+  summary: ReactNode;
+  /** Ορατό και κλειστό: ένα ποσό ή ένα πλήθος δίπλα στο βέλος. */
+  meta?: ReactNode;
+  children: ReactNode;
+  onToggle?: (open: boolean) => void;
+  className?: string;
+  /** Μόνο για ό,τι άνοιξε ο ίδιος ο χρήστης πριν, π.χ. από σύνδεσμο. */
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  const id = useId();
+  return (
+    <div className={className ? `po-disc ${className}` : 'po-disc'} data-open={open || undefined}>
+      <button type="button" className="po-row-btn" aria-expanded={open} aria-controls={id}
+        onClick={() => { setOpen(!open); onToggle?.(!open); }}>
+        <span className="po-disclosure-title">{summary}</span>
+        {meta != null && meta !== false && <span className="po-disclosure-meta">{meta}</span>}
+        <svg aria-hidden="true" className="po-disclosure-chev" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+      <div id={id} className="po-disclosure-body" hidden={!open}>{children}</div>
+    </div>
+  );
+}
+
+/**
+ * Η ΙΔΙΑ ΓΡΑΜΜΗ ΜΕ ΤΟ Disclosure, ΩΣ ΚΟΥΜΠΙ. Για ό,τι ανοίγει φύλλο ή οδηγεί
+ * σε άλλη οθόνη: τίτλος, τιμή, βέλος. Ένα σχήμα για «υπάρχει κάτι πίσω από
+ * αυτό», όπως οι γραμμές των Ρυθμίσεων του κινητού.
+ */
+export function RowButton({ label, meta, onClick, haspopup, disabled, className }: {
+  label: ReactNode; meta?: ReactNode; onClick: () => void;
+  /** «dialog» όταν ανοίγει φύλλο: ο αναγνώστης οθόνης το προαναγγέλλει. */
+  haspopup?: 'dialog' | 'menu';
+  disabled?: boolean; className?: string;
+}) {
+  return (
+    <button type="button" className={className ? `po-row-btn ${className}` : 'po-row-btn'} onClick={onClick} aria-haspopup={haspopup} disabled={disabled}>
+      <span className="po-disclosure-title">{label}</span>
+      {meta != null && meta !== false && <span className="po-disclosure-meta">{meta}</span>}
+      <svg aria-hidden="true" className="po-disclosure-chev" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+    </button>
   );
 }
 

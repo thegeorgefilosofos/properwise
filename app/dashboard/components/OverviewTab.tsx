@@ -2,7 +2,6 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // Η ΕΠΙΣΚΟΠΗΣΗ: Η ΠΡΩΤΗ ΚΑΡΤΕΛΑ ΚΑΘΕ ΑΚΙΝΗΤΟΥ
 // ═══════════════════════════════════════════════════════════════════════════
-import { heatingLabel } from '@/lib/property/heating'
 import { propertyTypeLabel } from '@/lib/property/types'
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
@@ -20,16 +19,12 @@ import * as inventory from '@/lib/data/inventory'
 import { readStatus, statusLabel as statusLabelOf, isShortTerm, isLet } from '@/lib/property/status'
 import { enfiaDeadline, enfiaOutsidePlan } from '@/lib/onboarding/firstTax'
 import { taxpayerScope } from '@/lib/facts/taxpayer'
-import { FIXED_MONTHLY_LABEL } from '@/lib/facts/labels'
 import { ownershipPctOf } from '@/lib/accounting/taxpayerIncome'
 import { type StayAmountLike } from '@/lib/clients/stayAmounts'
 import MonthlyFeedbackNudge from './MonthlyFeedbackNudge'
 import type { LegalForm } from '@/lib/accounting/dossier'
-import type { OpenerContext } from '@/lib/assistant/openers'
-import { canCompare } from '@/lib/property/visibility'
 import { navLabel } from '@/lib/nav/labels'
 import { mergeLedger } from '@/lib/expenses/ledger'
-import { contractOverview } from '@/lib/contracts/overview'
 import { useAppPreferences } from './useAppPreferences'
 import {
   T, Btn, LinkBtn, SkeletonKPIs, Skeleton, EmptyState, SecHdr, InfoBanner, fp, feOr, fd, type KPIItem,
@@ -64,12 +59,11 @@ import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive'
 import { FIRST_MONTH_BANK_RECEIPT, FIRST_YEAR_BANK_RECEIPT } from '@/lib/billing/greekTax'
 import { fpRate, grDateOf } from '@/lib/core/format'
 import { useAppEn } from '@/lib/i18n/appEn'
-import AthensNow from './AthensNow'
 import CashHero from './CashHero'
 import { SpeakAmount } from '@/components/SpeakAmount'
 import RentReceived, { receivableLines } from './RentReceived'
 import AgendaPanel from './AgendaPanel'
-import AssistantStrip from './AssistantStrip'
+import { ActionMenu } from '@/components/ActionMenu'
 import ForecastCard from './ForecastCard'
 import { forecast12, type IncomeTaxStatement } from '@/lib/home/forecast12'
 import { cashPosition } from '@/lib/home/cash'
@@ -557,21 +551,6 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // Τώρα και τα δύο πατούν στην ίδια προβολή έτους· η απόδοση μένει προ φόρου.
   const { annualRent, grossYield, netYield } = computeYields(incomeMonthly, propValue, costs.total);
 
-  // ΜΕΣΟΣ ΟΡΟΣ ΑΝΑ ΤΥΠΟ ΛΟΓΑΡΙΑΣΜΟΥ, ΥΠΟΛΟΓΙΣΜΕΝΟΣ. Η κάρτα λεγόταν «Μέσοι
-  // λογαριασμοί» και έδειχνε το ποσό του τελευταίου. Ο μέσος όρος βγαίνει από
-  // τις γραμμές που ήδη έχουμε φορτώσει: καμία επιπλέον κλήση, καμία δεύτερη
-  // πηγή και το πλήθος γράφεται δίπλα ώστε να φαίνεται σε τι στηρίζεται.
-  //
-  // ΚΑΙ Ο ΙΔΙΟΣ ΜΕ ΤΟΥΣ ΛΟΓΑΡΙΑΣΜΟΥΣ. Εδώ υπολογιζόταν αριθμητικός μέσος ΑΝΑ
-  // ΛΟΓΑΡΙΑΣΜΟ σε όλα τα έτη, μαζί με τους μελλοντικούς απλήρωτους: «Ρεύμα (5)
-  // 71,40€». Η οθόνη των Λογαριασμών έγραφε για τα ίδια δεδομένα «34,50€ τον
-  // μήνα, από 4 λογαριασμούς». Τώρα διαβάζεται η ίδια μηχανή (`contractOverview`,
-  // διάμεσος ανά μήνα, ο διμηνιαίος μοιρασμένος στους μήνες του).
-  // Χωρίς `useMemo`: ο μεταγλωττιστής της React το απομνημονεύει μόνος του.
-  const billAverages = contractOverview(ledger.entries, new Date(`${todayAthens}T12:00:00`))
-    .filter(c => c.known && c.monthly != null)
-    .map(c => ({ type: c.label, monthly: c.monthly as number, count: c.occurrences }))
-    .sort((a, b) => b.monthly - a.monthly);
 
   // ── Σύνοψη εκκρεμοτήτων για τα πλακίδια ────────────────────────────────────
   // ΑΦΑΙΡΕΘΗΚΕ ο πίνακας `alerts`: 25 γραμμές που κατασκεύαζαν επτά ειδοποιήσεις
@@ -581,7 +560,6 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // ο πίνακας ήταν τρίτη, αόρατη μηχανή που πλήρωνε ερωτήματα χωρίς αποδέκτη.
   // Μένουν μόνο τα μεγέθη που εμφανίζονται πραγματικά στα πλακίδια.
   // Ιδια πολιτική με τις άλλες οθόνες, γραμμένη μία φορά (lib/core/time).
-  const openChk = chk.length;
 
   // ── ΦΟΡΟΣ: ΕΝΑΣ ΦΟΡΟΛΟΓΟΥΜΕΝΟΣ, ΟΧΙ ΤΡΕΙΣ ────────────────────────────────
   // Πριν: rentalIncomeTax(annualRent) ανά ακίνητο. Ο ιδιοκτήτης τριών
@@ -662,9 +640,6 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // ποσά, κανένα σύνολο της οθόνης δεν είναι αληθινό: το κεντρικό ποσό γίνεται
   // «—», το Ταμείο και η ζώνη της χρονιάς κρύβονται και το PDF περιμένει.
   const moneyGap = moneyIncomplete(failedReads);
-  // Οι μέσοι όροι λογαριασμών βγαίνουν από το ημερολόγιο (λογαριασμοί και
-  // δαπάνες μαζί). Περιμένουν μόνο αυτές τις δύο αναγνώσεις, όχι τα ενοίκια.
-  const ledgerGap = failedReads.includes('Λογαριασμοί') || failedReads.includes('Δαπάνες');
   const taxNote = consolidationSummary(portfolioTax, fmtEur);
   // Εισπράττεται το ενοίκιο ΑΥΤΟΥ του ακινήτου μέσω τράπεζας; Κρίνει το κείμενο
   // δίπλα στον φόρο, όπως ο ίδιος έλεγχος κρίνει και το ποσό.
@@ -739,28 +714,6 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
     ...(isLet(prop) && !personTax ? ['Ο φόρος εισοδήματος δεν μπαίνει εδώ: σε επιχείρηση οι δόσεις ακολουθούν άλλους κανόνες.'] : []),
   ];
 
-  // ── ΤΑ ΝΟΥΜΕΡΑ ΠΟΥ ΔΙΝΟΥΜΕ ΣΤΗ ΝΟΑ ───────────────────────────────────────
-  // Ίδια δομή με αυτήν που φτιάχνει ο ίδιος ο βοηθός (PropertyAssistant), γιατί
-  // την παράγει η ίδια μηχανή (lib/assistant/openers.ts) και ο κανόνας της είναι
-  // ένας: κανένα νούμερο που δεν υπάρχει. Γι' αυτό `null` όσο φορτώνει — ο
-  // χαιρετισμός τότε λέει «κοιτάζω τα στοιχεία σου», όχι «δεν έχεις τίποτα».
-  //
-  // Χωρίς useMemo: είναι εννέα αναθέσεις πεδίων σε ένα αντικείμενο — ο
-  // μεταγλωττιστής του React το απομνημονεύει μόνος του και μια χειροκίνητη
-  // απομνημόνευση εδώ τον εμποδίζει να βελτιστοποιήσει ΟΛΟ το component.
-  const assistantCtx: OpenerContext | null = loading ? null : {
-    propertyName: prop.name,
-    monthlyRent: rent || undefined,
-    propertyValue: propValue || undefined,
-    expensesYtd: totalExpToDate || undefined,
-    openTasks: openChk,
-    overdueRent: cash.owedToMe.overdue || undefined,
-    hasLoan: loans.length > 0,
-    // Μόνο ο ΕΝΦΙΑ που γράφτηκε (εκκαθαριστικό ή καρτέλα), όχι η εκτίμηση.
-    enfia: enfiaNow.declaredFrom ? enfiaNow.annual || undefined : undefined,
-    isShortTerm: isShortTerm(prop),
-    propertyCount: properties.length || undefined,
-  };
 
   // ── Έξυπνα insights: ο «σύμβουλος» διαβάζει τα δεδομένα και προτεραιοποιεί ──
   const insights = computeInsights({
@@ -924,13 +877,6 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       } } : undefined,
     });
   };
-  // Η ΝΟΑ ΤΗΣ ΕΠΙΣΚΟΠΗΣΗΣ ΡΩΤΑ ΓΙΑ ΟΣΑ ΕΧΕΙ Η ΟΘΟΝΗ (feedback χρήστη #1): την
-  // επόμενη προθεσμία της λίστας και σύγκριση μόνο όταν υπάρχουν ακίνητα που συγκρίνονται.
-  const stripCtx: OpenerContext | null = assistantCtx && {
-    ...assistantCtx,
-    comparable: canCompare(properties),
-    nextDeadline: EO ? undefined : agendaAll.find(it => it.due !== null)?.title,
-  };
 
   if (loading) return (
     <div>
@@ -1004,10 +950,9 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           {taxHero && !rentMissing && !moneyGap && (
             <div style={{fontFamily:T.font.sans,fontSize:'var(--fs-sm)',color:'var(--text-secondary)',marginTop:4,fontVariantNumeric:'tabular-nums'}}>{EO ? EO.hero.taxLine(year, EO.f.fe(estTax)) : `Φόρος ενοικίων ${year} · ${fmtEur(estTax)}`}</div>
           )}
-          {/* Η ΩΡΑ ΕΛΛΑΔΑΣ ΚΑΤΩ ΑΠΟ ΤΟ ΠΟΣΟ, ΟΧΙ ΠΑΝΩ (κριτική σχεδίασης r2). Δίνει
-              νόημα στο «ως σήμερα» των εισπράξεων, άρα μένει ως υποσημείωση. Στο
-              ακίνητο χωρίς έσοδα είναι η πρώτη, ουδέτερη γραμμή, πριν από τον ΕΝΦΙΑ. */}
-          {!enfiaMissing && <AthensNow style={{fontFamily:T.font.sans,fontSize:'var(--fs-xs)',color:'var(--text-tertiary)',marginTop:4,marginBottom:enfiaHero ? 4 : 0,minHeight:15}}/>}
+          {/* ΧΩΡΙΣ ΓΡΑΜΜΗ ΩΡΑΣ (αξιολόγηση «πιο απλό», 29/11/2026). «Κυριακή
+              29/11/2026, 19:18» κάτω από το ποσό: η ώρα δεν είναι πληροφορία· το
+              «με ό,τι ξέρουμε σήμερα» το λέει ήδη η ετικέτα από πάνω. */}
           {/* Ο ΕΝΦΙΑ ΤΟΥ ΠΡΩΤΟΥ ΑΚΙΝΗΤΟΥ ΧΩΡΙΣ ΕΣΟΔΑ, ΣΕ ΜΙΚΡΗ ΓΡΑΜΜΗ: το ποσό του
               έτους (ίδια `enfiaYear` με τα στοιχεία), ή μόνο ο μήνας όσο το
               εκκαθαριστικό δεν έχει εκδοθεί (r7). */}
@@ -1050,7 +995,14 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
           {EO ? EO.hero.scan : 'Σάρωσε έγγραφο'}
         </Btn>
-        <Btn disabled={moneyGap} title={EO ? (moneyGap ? EO.hero.pdfWaiting : EO.hero.pdfTitle) : moneyGap ? 'Η αναφορά περιμένει να φορτωθούν όλα τα ποσά' : undefined} onClick={()=>printPropertyStatement({
+        {/* ΤΟ PDF ΚΑΙ ΤΑ ΣΤΟΙΧΕΙΑ ΣΤΟ «⋯» (αξιολόγηση «πιο απλό», 29/11/2026). Η
+            «Αναφορά σε PDF» ήταν δεύτερο κουμπί με κείμενο δίπλα στο κύριο· η
+            κάρτα «Στοιχεία ακινήτου» (έντεκα σειρές) έφυγε από την οθόνη και
+            ανοίγει από εδώ, στην επεξεργασία, όπου και αλλάζουν. */}
+        <ActionMenu iconOnly label={EO ? EO.hero.more : 'Περισσότερα'} title={EO ? EO.hero.more : 'Περισσότερα'} align="right" items={[
+          { key:'pdf', label: EO ? EO.hero.pdf : 'Κατέβασε αναφορά PDF', icon:<FileText size={14} aria-hidden="true"/>, disabled: moneyGap,
+            description: moneyGap ? (EO ? EO.hero.pdfWaiting : 'Η αναφορά περιμένει να φορτωθούν όλα τα ποσά') : EO ? EO.hero.pdfTitle : undefined,
+            onClick: ()=>printPropertyStatement({
           propName: prop.name, address: prop.address||undefined, postalCode: prop.postal_code||undefined,
           propType: propertyTypeLabel(prop.prop_type)||'Ακίνητο',
           status: statusLabelOf(prop), year, propValue: propValue||undefined,
@@ -1066,10 +1018,9 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           monthlyRent: isShortTerm(prop) && annualRent > 0 ? annualRent / 12 : rent, rentIsEstimate: incomeIsEstimate, annualRent, grossYield, netYield,
           expensesYTD: totalExpYear, categories: catEntries, branding,
           taxShare: { tax: estTax, ofPortfolio: portfolioTax.count > 1 },
-        })}>
-          <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
-          {EO ? EO.hero.pdf : 'Αναφορά σε PDF'}
-        </Btn>
+        }) },
+          { key:'facts', label: EO ? EO.hero.facts : 'Στοιχεία ακινήτου', icon:<Building2 size={14} aria-hidden="true"/>, onClick: ()=>onNavigate('edit') },
+        ]} />
         </div>
       </div>
       {startSlot}
@@ -1126,8 +1077,11 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           κάθε γραμμή της λίστας οδηγεί ήδη στο Ημερολόγιο. */}
       <AgendaPanel items={agenda} total={agendaAll.length} onNavigate={onNavigate} incomplete={failedReads.length > 0} onDone={markAgendaDone} />
 
-      {/* Με μισά ποσά η Νόα θα έλεγε «βλέπω» για όσα δεν διάβασε. */}
-      {!moneyGap && <AssistantStrip ctx={stripCtx} />}
+      {/* Ο ΧΑΙΡΕΤΙΣΜΟΣ ΤΗΣ ΝΟΑΣ ΠΙΣΩ ΑΠΟ ΤΟ «Ν» (αξιολόγηση «πιο απλό», 29/11/2026).
+          «Γεια σου. Ρώτα με για τα 6 ακίνητά σου» και δύο έτοιμες ερωτήσεις, σε
+          κάθε άνοιγμα, ανάμεσα στις Εκκρεμότητες και στο Ταμείο. Ο ίδιος
+          χαιρετισμός και οι ίδιες προτάσεις (lib/assistant/openers) ανοίγουν
+          όταν πατηθεί το «Ν» της Νόας (PropertyAssistant). */}
 
       {/* ΤΟ «ΣΟΥ ΟΦΕΙΛΟΥΝ» ΜΟΝΟ ΣΕ ΜΑΚΡΟΧΡΟΝΙΑ.
           Το `isLet` περιλαμβάνει και τη βραχυχρόνια, όπου όμως: το ποσό
@@ -1160,93 +1114,12 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       )}
 
 
-      {/* ═══ ΤΟ ΑΚΙΝΗΤΟ ΠΡΙΝ ΑΠΟ ΤΙΣ ΑΝΑΛΥΣΕΙΣ (feedback χρήστη #1, 23/11/2026) ═══
-          «Στοιχεία ακινήτου» και «Λογαριασμοί ανά μήνα» ήταν κάτω από την
-          πρόβλεψη του επόμενου χρόνου και ο ιδιοκτήτης τα ήθελε ψηλά. Ανεβαίνουν πάνω
-          από τα γραφήματα, όχι πάνω από τις ενέργειες: πρώτα οι Εκκρεμότητες και
-          το Ταμείο (η δουλειά της οθόνης είναι «τι χρειάζεται τώρα»), μετά η
-          ενημέρωση, μετά οι αναλύσεις. */}
-      {/* Χωρίς κεφαλίδα «Το ακίνητο / Στοιχεία και πάγια κόστη» (αξιολόγηση 2, Χ1):
-          οι δύο κάρτες από κάτω λένε ήδη το όνομά τους. */}
-      <div className="grid-main">
-        {/* ═══ ΔΕΚΑΤΡΕΙΣ ΣΕΙΡΕΣ ΔΙΠΛΑ ΣΕ ΠΕΝΤΕ ══════════════════════════════
-            Ο πίνακας στοιχείων ήταν μία στήλη ζευγαριών σε πλέγμα τριών ίσων
-            καρτών: γέμιζε δεκατρείς σειρές ενώ οι διπλανές κάρτες γέμιζαν πέντε
-            και η σειρά τελείωνε με μισή κάρτα κείμενο και δυόμισι κάρτες κενό.
-            Τα ίδια ζεύγη σε ΔΥΟ στήλες πέφτουν στις επτά σειρές και ζυγίζουν με
-            το διπλανό — η ίδια πληροφορία, χωρίς το κενό. */}
-        <div className="card">
-          <h3 className="section-label"><Building2 size={15} aria-hidden="true" className="section-ico" />Στοιχεία ακινήτου</h3>
-          {/* ═══ ΤΟ ΤΕΛΕΥΤΑΙΟ ΣΤΟΙΧΕΙΟ ΕΜΕΝΕ ΜΟΝΟ ΤΟΥ, ΜΕ ΤΡΥΠΑ ΔΙΠΛΑ ΤΟΥ ══════
-              ΤΟ ΠΡΩΤΟ ΕΥΡΗΜΑ ΤΗΣ ΠΡΩΤΗΣ ΣΑΡΩΣΗΣ ΑΥΤΗΣ ΤΗΣ ΟΘΟΝΗΣ. Μετρημένο σε
-              768 και 820: έντεκα στοιχεία σε δύο στήλες δίνουν 2+2+2+2+2+1 και
-              το «Εκτιμώμενος ΕΝΦΙΑ» έμενε μισό, με κενό ίσου μεγέθους δεξιά του.
-              Το πλήθος το ορίζουν ΤΑ ΔΕΔΟΜΕΝΑ (πόσα πεδία έχει συμπληρώσει ο
-              ιδιοκτήτης), οπότε η μονή περίπτωση δεν είναι σπάνια: είναι η μισή.
-
-              ΚΑΙ ΤΟ `auto-fit` ΔΕΝ ΜΠΟΡΕΙ ΝΑ ΤΟ ΛΥΣΕΙ, γιατί δεν ξέρει πόσες
-              στήλες έβγαλε: ο κανόνας του ορφανού χρειάζεται να ισχύει ΜΟΝΟ στις
-              δύο στήλες (στις τρεις, δύο στοιχεία στην τελευταία σειρά είναι
-              σειρά που τελείωσε, όχι ορφανό). Οι στήλες γράφονται ρητά, στα ίδια
-              ακριβώς πλάτη που έβγαζε το `auto-fit`: μία ως τα 700, δύο ως τα
-              900, τρεις από εκεί και πάνω. */}
-          <div className="prop-facts">
-            {(([['Διεύθυνση',prop.address],['Τύπος',propertyTypeLabel(prop.prop_type)],['Εμβαδόν',prop.sqm?`${prop.sqm} τ.μ.`:null],['Υπνοδωμάτια',prop.bedrooms?String(prop.bedrooms):null],['ΑΤΑΚ',prop.atak],['Έτος κατασκευής',prop.year_built?String(prop.year_built):null],['Όροφος',prop.floor!=null?String(prop.floor):null],['Θέρμανση',heatingLabel(prop.heating)||null],['Ενεργειακή κλάση',prop.pea_class],['Θέσεις στάθμευσης',prop.parking_spaces?String(prop.parking_spaces):null],['Αποθήκη',prop.storage_sqm?`${prop.storage_sqm} τ.μ.`:null],['Αντικειμενική αξία',prop.obj_value?fmtEur(prop.obj_value):null],[enfiaNow.label,enfiaNow.annual>0?fmtEur(enfiaNow.annual):null]] as [string,string|null][])).filter(([,v])=>v).map(([k,v], i, list) => (
-              // ΔΥΟ ΣΤΗΛΕΣ ΚΑΙ ΣΤΟ ΤΗΛΕΦΩΝΟ (αξιολόγηση 2, Χ4). Έντεκα σειρές σε μία
-              // στήλη, περίπου 700 εικονοστοιχεία, για τιμές μιας λέξης. Η διεύθυνση
-              // πρώτη και σε όλο το πλάτος (`data-wide`)· αν τα υπόλοιπα βγουν μονά,
-              // το τελευταίο απλώνεται (`data-orphan`), ώστε να μη μείνει τρύπα.
-              <div key={k} data-wide={k==='Διεύθυνση' ? '' : undefined}
-                data-orphan={i === list.length - 1 && k !== 'Διεύθυνση' && (list.length - (list[0][0]==='Διεύθυνση' ? 1 : 0)) % 2 === 1 ? '' : undefined}
-                title={k==='ΑΤΑΚ'?'Αριθμός Ταυτότητας Ακινήτου, από το έντυπο Ε9':k==='Εκτιμώμενος ΕΝΦΙΑ'?'Ενιαίος Φόρος Ιδιοκτησίας Ακινήτων: ο ετήσιος φόρος περιουσίας':undefined}
-                style={{padding:'9px 0',borderBottom:'1px solid var(--border-subtle)',minWidth:0}}>
-                {/* ══ Η ΤΙΜΗ ΚΟΒΟΤΑΝ ΚΑΙ ΜΑΖΙ ΤΗΣ ΚΟΒΟΤΑΝ ΚΑΙ ΤΟ ΠΟΣΟ ══════════
-                    Ετικέτα και τιμή κάθονταν στην ΙΔΙΑ γραμμή, η μία απέναντι
-                    στην άλλη, με τρεις τελείες όταν δεν χωρούσαν. Σε τρεις
-                    στήλες η τιμή παίρνει ό,τι περισσεύει από την ετικέτα, που
-                    δεν είναι πολύ: η διεύθυνση γινόταν «Υμηττού 100,…» και ο
-                    ΕΝΦΙΑ «340…». Μια κομμένη διεύθυνση είναι μισή διεύθυνση·
-                    ένα κομμένο ποσό είναι ΛΑΘΟΣ ποσό, γιατί το «340…» διαβάζεται
-                    ως τριακόσια σαράντα και μπορεί να είναι 3.400.
-
-                    Η ετικέτα ανεβαίνει από πάνω, μικρή και ήσυχη· και η τιμή
-                    παίρνει ΟΛΟ το πλάτος της στήλης και τυλίγεται όσο χρειάζεται.
-                    Ιδιο ιδίωμα με τη γραμμή στοιχείων της κάρτας δανείου: όνομα
-                    πάνω, μέγεθος κάτω, τίποτα κρυμμένο πίσω από τελείες. */}
-                <span style={{display:'block',fontFamily:T.font.sans,color:'var(--text-tertiary)',fontSize: 'var(--fs-base)', lineHeight: 1.3,fontWeight:600,marginBottom: 4}}>{k}</span>
-                <span style={{display:'block',fontFamily:T.font.sans,color:'var(--text-primary)',fontSize: 'var(--fs-base)',letterSpacing:'0.25px',minWidth:0,overflowWrap:'anywhere'}}>{v}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-        {/* ΤΟ ΥΨΟΣ ΤΟ ΟΡΙΖΕΙ ΤΟ ΠΕΡΙΕΧΟΜΕΝΟ ΤΗΣ. Το πλέγμα τέντωνε την κάρτα στο ύψος
-            των δεκατριών στοιχείων δίπλα της: τρεις γραμμές λογαριασμών και από
-            κάτω διακόσια εικονοστοιχεία άδειας κάρτας. */}
-        <div className="card" style={{alignSelf:'start'}}>
-          <h3 className="section-label"><Receipt size={15} aria-hidden="true" className="section-ico" />{FIXED_MONTHLY_LABEL}</h3>
-          {ledgerGap
-            ? <EmptyState icon={<FileText size={20}/>} title="Δεν φορτώθηκαν οι λογαριασμοί" hint="Πάτησε «Δοκίμασε ξανά» στην ειδοποίηση πιο πάνω."/>
-            : billAverages.length===0
-            ? <EmptyState icon={<FileText size={20}/>} title="Κανένας λογαριασμός ακόμη" hint="Πρόσθεσε ρεύμα, νερό και πάγια για να δεις μέσους όρους."/>
-            : <div style={{display:'flex',flexDirection:'column',gap:8}}>
-                {billAverages.slice(0,5).map(b => (
-                  <div key={b.type} style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:12}}>
-                    <div style={{minWidth:0,display:'flex',alignItems:'baseline',gap:4,fontFamily: T.font.sans,fontSize: 'var(--fs-base)',color:'var(--text-secondary)',letterSpacing:'0.25px'}}>
-                      <span style={{minWidth:0}}>{b.type}</span>
-                      {/* ΤΟ ΠΛΗΘΟΣ ΛΕΓΕΤΑΙ. Ένας «μέσος όρος» από έναν λογαριασμό δεν
-                          είναι μέσος όρος και ο χρήστης πρέπει να ξέρει σε πόσα
-                          στηρίζεται το νούμερο πριν χτίσει πάνω του προϋπολογισμό.
-                          Δικό του κουτί που δεν κονταίνει: στα 320 κοβόταν μαζί
-                          με το όνομα και έμενε μισό έξω από τη γραμμή. */}
-                      <span style={{flexShrink:0,color:'var(--text-tertiary)',fontSize: 'var(--fs-xs)'}} title={`Από ${b.count} ${b.count===1?'λογαριασμό':'λογαριασμούς'}`}>({b.count})</span>
-                    </div>
-                    <div style={{fontFamily: T.font.num,fontSize: 'var(--fs-base)',color:'var(--text-primary)',fontVariantNumeric:'tabular-nums',flexShrink:0}}>{fmtEur(b.monthly)} <span style={{fontFamily:T.font.sans,color:'var(--text-tertiary)',fontSize:'var(--fs-xs)'}}>τον μήνα</span></div>
-                  </div>
-                ))}
-              </div>
-          }
-        </div>
-      </div>
+      {/* ═══ ΧΩΡΙΣ «ΣΤΟΙΧΕΙΑ ΑΚΙΝΗΤΟΥ» ΚΑΙ «ΠΑΓΙΑ ΑΝΑ ΜΗΝΑ» (αξιολόγηση «πιο απλό») ═══
+          Έντεκα σειρές στοιχείων επεξεργασίας και τρεις μέσοι όροι παγίων, σε
+          κάθε άνοιγμα της πρώτης οθόνης. Δεν χάθηκε τίποτα: τα στοιχεία ανοίγουν
+          από το «⋯» της κεφαλίδας στην επεξεργασία του ακινήτου, όπου και
+          αλλάζουν· τα πάγια ζουν στα Συμβόλαια, με την ίδια μηχανή
+          (`contractOverview`) και το ίδιο όνομα. */}
 
       {/* ΤΙ ΕΡΧΕΤΑΙ, ΜΕΤΑ ΑΠΟ ΤΟ ΤΙ ΧΡΕΙΑΖΕΤΑΙ ΤΩΡΑ. Με έστω μία ανάγνωση πεσμένη
           η κάρτα δεν αποδίδεται: μισή πρόβλεψη θα έδειχνε λάθος «σφιχτό μήνα». */}
@@ -1467,23 +1340,38 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
                 αριθμός είναι οι δαπάνες. Τα ίδια ποσά, οι ίδιες εξηγήσεις
                 (`title`) και τα ίδια `data-fact` για τον έλεγχο ίδιου αριθμού. */}
             {(() => {
-              const all = [...items, ...extra];
+              // ΤΕΣΣΕΡΑ ΠΛΑΚΙΔΙΑ, ΟΧΙ ΕΠΤΑ (αξιολόγηση «πιο απλό», 29/11/2026). Μένει η
+              // αλυσίδα έσοδα, δαπάνες, φόρος και, ως τέταρτο, το καθαρό όταν δεν
+              // το λέει ήδη η κεφαλίδα, αλλιώς η δόση του δανείου. Η μεικτή
+              // απόδοση ζει στην Απόδοση και οι εισπράξεις στους Επισκέπτες, με
+              // τους ίδιους αριθμούς από τις ίδιες συναρτήσεις.
+              const headerNet = heroIsNet && !rentMissing && !enfiaMissing;
+              const loanTile = extra.find(k => k.label === 'Δόση δανείου');
+              const all = (income
+                ? [...items.filter(k => !(headerNet && k.label === 'Καθαρό έτους')), ...(headerNet && loanTile ? [loanTile] : [])]
+                : [...items, ...(loanTile ? [loanTile] : [])]).slice(0, 4)
+                // ΟΙ ΥΠΟΤΙΤΛΟΙ ΣΤΟ ⓘ: «1.548,00€ πληρωμένες + …» έπιανε δύο σειρές
+                // κάτω από κάθε ποσό. Τα ίδια λόγια, ένα πάτημα μακριά.
+                .map(k => ({ ...k, hint: [k.sub, k.hint].filter(Boolean).join(' ') || undefined, sub: undefined }));
+              // Ό,τι δεν δείχνεται εδώ κρατά το `data-fact` του, κρυφό: ο έλεγχος
+              // ίδιου αριθμού (e2e-same-number-dashboard) συγκρίνει την ίδια τιμή.
+              const dropped = [...items, ...extra].filter(k => k.fact && !all.some(a => a.label === k.label));
               // ΕΝΑΣ ΜΕΓΑΛΟΣ ΑΡΙΘΜΟΣ ΣΤΗΝ ΟΘΟΝΗ (αξιολόγηση 2, Υ2). Όταν η κεφαλίδα της
               // Επισκόπησης δείχνει ήδη το καθαρό (`heroIsNet`), η κάρτα το έγραφε
               // ξανά με τα ίδια ψηφία και ίδιο βάρος: δύο εστίες. Τώρα η κάρτα δεν
               // έχει ήρωα· το «Καθαρό έτους» μένει μια σειρά, στη θέση του στην
               // αλυσίδα έσοδα, δαπάνες, φόρος, καθαρό, με τον ίδιο τίτλο.
-              const headerShowsNet = heroIsNet && !rentMissing && !enfiaMissing;
-              const hero = headerShowsNet ? null : income ? all.find(k => k.label === 'Καθαρό έτους') ?? all[0] : all[0];
+              const hero = headerNet ? null : income ? all.find(k => k.label === 'Καθαρό έτους') ?? all[0] : all[0];
               const rows = all.filter(k => k !== hero);
               const factAttrs = (k: KPIItem) => ({ 'data-fact': k.fact, 'data-fact-value': k.fact ? k.value : undefined });
               const hidden = (k: KPIItem) => k.facts && Object.entries(k.facts).map(([n, v]) => <span key={n} hidden data-fact={n} data-fact-value={v} />);
               return (
                 <section className="tn-sum ov-year" aria-label={`Η χρονιά ${year}`} data-flat={hero ? undefined : ''}>
+                  {dropped.map(k => <span key={k.fact} hidden data-fact={k.fact} data-fact-value={k.value} />)}
                   {hero && (
                   <div className="tn-sum-hero" title={hero.title} {...factAttrs(hero)}>
                     {hidden(hero)}
-                    <div className="tn-sum-label">{yearIcon(hero.label, 15)}{hero.label}</div>
+                    <div className="tn-sum-label">{yearIcon(hero.label, 15)}{hero.label}{hero.hint && <InfoHint label={hero.label}>{hero.hint}</InfoHint>}</div>
                     <div className="tn-sum-big">{hero.value}</div>
                     {hero.sub && <div className="tn-sum-sub">{hero.sub}</div>}
                   </div>

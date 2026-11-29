@@ -5,6 +5,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { T, TT } from '@/components/Theme'
 import { ChevronDown, ArrowUpRight } from 'lucide-react'
+import { InfoHint } from '../InfoHint'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Ο ΣΥΝΔΕΣΜΟΣ ΠΡΟΣ ΤΑ ΕΞΩ, ΓΡΑΜΜΕΝΟΣ ΜΙΑ ΦΟΡΑ
@@ -128,17 +129,21 @@ export function Check({ checked, onChange, label, hint, align='center' }:{ check
 // Γραμμένος με το βάρος και το χρώμα του κανονικού, διαβαζόταν ως οικονομία.
 // Εδώ μένει στο μέγεθος του TT.kpi, με το βάρος και το χρώμα του δευτερεύοντος
 // κειμένου. Η σημείωση από κάτω λέει τι λείπει.
-export function Kpi({ label, value, note, hot, onHover, muted = false }:{
+export function Kpi({ label, value, note, warn, hot, onHover, muted = false }:{
   label:string; value:string; note:React.ReactNode; hot:boolean; onHover:(v:boolean)=>void; muted?:boolean
+  /** Ό,τι ΔΕΝ πάει πίσω από το ⓘ: μια επιφύλαξη που αλλάζει την ανάγνωση του αριθμού. */
+  warn?:React.ReactNode
 }){
   return (
     <div onMouseEnter={()=>onHover(true)} onMouseLeave={()=>onHover(false)}
       style={{ ...card, padding:'18px 20px', minWidth:0, borderColor:hot?'var(--border-default)':undefined, transition:'border-color 0.15s' }}>
-      <p style={{ ...TT.label, color:'var(--text-tertiary)', margin:0 }}>{label}</p>
+      {/* Η ΕΞΗΓΗΣΗ ΠΙΣΩ ΑΠΟ ΤΟ ⓘ (αξιολόγηση «πιο απλό», 29/11/2026). Ηταν
+          παράγραφος τριών γραμμών κάτω από τον αριθμό, σε κάθε άνοιγμα. */}
+      <p style={{ ...TT.label, color:'var(--text-tertiary)', margin:0 }}>{label}<InfoHint label={label}>{note}</InfoHint></p>
       <p style={muted
         ? { ...TT.kpi, fontWeight:500, color:'var(--text-secondary)', margin:'11px 0 0' }
         : { ...TT.kpi, fontSize:24, color:hot?'var(--accent)':'var(--text-primary)', margin:'11px 0 0', transition:'color 0.15s' }}>{value}</p>
-      <p style={{ fontSize: 'var(--fs-note)', color:'var(--text-tertiary)', margin:'9px 0 0', fontFamily: T.font.sans, lineHeight:1.5 }}>{note}</p>
+      {warn && <p style={{ fontSize: 'var(--fs-note)', color:'var(--text-secondary)', fontWeight:600, margin:'9px 0 0', fontFamily: T.font.sans, lineHeight:1.5 }}>{warn}</p>}
     </div>
   )
 }

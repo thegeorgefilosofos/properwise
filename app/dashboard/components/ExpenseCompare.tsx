@@ -17,7 +17,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { T, TT, Card, ChipToggle, fe } from '@/components/Theme';
+import { T, TT, Card, ChipToggle, Disclosure, fe } from '@/components/Theme';
 import { feSigned, fpSigned } from '@/lib/core/format';
 import { MONTHS_SHORT } from '@/lib/core/months';
 import {
@@ -384,6 +384,9 @@ export default function ExpenseCompare({ spends, today }: Props) {
     // Γέμισμα 16 όπως κάθε άλλη κάρτα των Δαπανών· ήταν 20 και η σύγκριση
     // διαβαζόταν ως άλλου είδους επιφάνεια ανάμεσα σε δύο κάρτες των 16.
     <Card style={{ marginBottom: 16 }}>
+      {/* ΚΛΕΙΣΤΗ (αξιολόγηση «πιο απλό», 29/11/2026): σύγκριση, «πού πήγε η
+          διαφορά» και δώδεκα μήνες απαντούν στο «γιατί». Ανοίγουν όταν ρωτηθεί. */}
+      <Disclosure summary={C ? C.analysis : 'Ανάλυση'}>
       {anyBasis && (
         <>
           {/* ΜΙΑ ΠΡΟΤΑΣΗ, ΟΧΙ ΔΥΟ ΑΚΡΑ. Με `space-between` η ετικέτα καθόταν
@@ -479,6 +482,7 @@ export default function ExpenseCompare({ spends, today }: Props) {
       )}
 
       {hasHistory && <HistoryBars points={points} currentKey={currentKey} />}
+      </Disclosure>
     </Card>
   );
 }
