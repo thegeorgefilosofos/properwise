@@ -185,7 +185,10 @@ const base = add(lap, 'div', 'base', { left: '-30px', top: LH + 'px', width: LW 
 // της κορυφής και του πάτου, ώστε να ανεβαίνει από το συμπαγές του πάτου και να ξαναγυρίζει εκεί. Ποτέ στον χώρο της λεζάντας.
 const CHX = 72, CHW = W - 2 * CHX, CHH = 160, CHP = 52;
 const MK = (CHW - 2 * CHP) / 162.4; // λέξη 39 + κενό 2,4 + αριθμός 121 px εφαρμογής → ~61 px γράμματα
-const CHY = fmt === '916' ? 1040 : 790; // κέντρο στη θέση ανάπαυσης
+// v9 (επιλογή α): όσο φαίνεται η κάρτα, το κινητό μικραίνει και ανεβαίνει (k: κλίμακα, cy: κέντρο του rig) και η κάρτα
+// κάθεται στον κενό χώρο από κάτω, ≥ 48 px από το κάτω άκρο του (qa-overlap.mjs, κανόνας 4). Ένα ελατήριο κινεί και τα δύο.
+const CM = ST ? { k: 0.447, cy: 778, chy: 1170 } : fmt === '916' ? { k: 0.495, cy: 795, chy: 1215 } : { k: 0.64, cy: 568, chy: 975 };
+const CHY = CM.chy; // κέντρο της κάρτας στη θέση ανάπαυσης
 const chip = add($('over'), 'div', 'chipM fg', { left: CHX + 'px', top: CHY - CHH / 2 + 'px', width: CHW + 'px', height: CHH + 'px' }); chip.dataset.qa = 'chip';
 img(chip, 'mark-word.png', CHP, CHH / 2 - 9.5 * MK, 39 * MK, 19 * MK); img(chip, 'mark-num.png', CHP + 41.4 * MK, CHH / 2 - 9.5 * MK, 121 * MK, 19 * MK);
 
@@ -260,6 +263,9 @@ const camAt = (t) => {
 // ── render(t) ────────────────────────────────────────────────────────────
 function render(t) {
   const c = camAt(t);
+  // Κεφάλαιο 3: ένα ελατήριο για την κάρτα και το κινητό (cu: είσοδος, ζ = 0,78) και επιτάχυνση στην έξοδο (g).
+  const cu = spring(t, TL.chip, 8, 0.78), ce = lin(t, TL.chipOut, 0.5), g = ce * ce, cm = cu * (1 - g);
+  c.s *= 1 + (CM.k - 1) * cm; c.cy += (CM.cy - c.cy) * cm;
   rig.style.transform = `translate3d(${W / 2}px, ${c.cy.toFixed(2)}px, 0) rotateX(${c.rx.toFixed(3)}deg) rotateY(${c.ry.toFixed(3)}deg) scale(${c.s.toFixed(4)}) translate3d(${(-c.fx).toFixed(2)}px, ${(-c.fy).toFixed(2)}px, 0)`;
   const bob = Math.sin(t * 0.9) * 8 * (1 - smooth(lin(t, 5, 2.5))) + Math.sin(t * 0.9) * 8 * smooth(lin(t, 12.5, 1)) * (1 - smooth(lin(t, 18, 1.2))) + Math.sin(t * 0.8) * 6 * smooth(lin(t, 24.5, 1.5));
   ph.style.transform = `translate3d(${c.px.toFixed(2)}px, ${(c.py + bob).toFixed(2)}px, ${c.pz.toFixed(2)}px) rotateY(${c.pr.toFixed(3)}deg)`;
@@ -290,9 +296,10 @@ function render(t) {
   pg.style.opacity = spring(t, TL.paperGlow, 10).toFixed(3);
   // v9: η κάρτα ανεβαίνει από το συμπαγές του πάτου με ελατήριο (ζ = 0,78, μία μικρή υπερακόντιση) και φεύγει προς τα κάτω
   // με επιτάχυνση. Πάντα αδιαφανής: κρύβει ό,τι έχει πίσω της, ποτέ μισοδιάφανη πάνω σε γράμματα.
-  const cu = spring(t, TL.chip, 8, 0.78), ce = lin(t, TL.chipOut, 0.5), drop = FB.solid + 30 - (CHY - CHH / 2);
+  // Η κάρτα ξεκινά 330 px κάτω από το συμπαγές του πάτου: με το ίδιο ελατήριο βγαίνει όταν το κινητό έχει ήδη μικρύνει.
+  const drop = FB.solid + 330 - (CHY - CHH / 2);
   chip.style.display = t >= TL.chip && ce < 1 ? 'block' : 'none'; chip.style.opacity = '1';
-  chip.style.transform = `translateY(${((1 - cu) * drop + ce * ce * drop).toFixed(1)}px) scale(${(1 - 0.03 * (1 - Math.min(1, cu))).toFixed(4)})`;
+  chip.style.transform = `translateY(${((1 - cu) * drop + g * drop).toFixed(1)}px) scale(${(1 - 0.03 * (1 - Math.min(1, cu))).toFixed(4)})`;
   // Κεφάλαιο 4: η οθόνη γίνεται το Ε9 όσο η κάμερα μπαίνει μέσα, τα ακίνητα γεμίζουν ένα ένα.
   const sw = smooth(lin(t, 18.5, 0.7));
   L1.style.opacity = (1 - sw).toFixed(3); L2.style.opacity = sw.toFixed(3);
@@ -333,6 +340,7 @@ window.qaLayout = (T) => {
   LINES.forEach((e) => push('λεζάντα', e)); push('ετικέτα', badge); push('κάρτα ΜΑΡΚ', chip, 'ΜΑΡΚ');
   [logo, msgEl, ctaEl, followEl, urlEl].forEach((e) => push('κλείσιμο', e, e === logo ? 'σήμα' : undefined));
   if (markEl) push('σημάδι', markEl);
+  const phone = { b: R(ph), o: op(ph) };
   const sc = R(screen), ui = [];
   for (const im of screen.querySelectorAll('img')) {
     const name = im.getAttribute('src').split('/').pop().replace('.png', ''), m = T[name]; if (!m) continue;
@@ -341,7 +349,7 @@ window.qaLayout = (T) => {
     const lines = m.r.map(([x, y, w, h]) => [b[0] + x * fx, b[1] + y * fy, b[0] + Math.min(x + w, m.w) * fx, b[1] + (y + h) * fy]);
     ui.push({ name, o, lines, clip: sc, card: /^(e9n-item|inbox-part)/.test(name) });
   }
-  return { overlay, ui, topf: TOPF, fb: FB, H };
+  return { overlay, ui, phone, topf: TOPF, fb: FB, H };
 };
 })();
 </script>
