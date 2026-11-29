@@ -50,6 +50,8 @@ for (const tg of TARGETS) {
     // 1. στοιχεία του κάδρου μεταξύ τους
     for (let i = 0; i < overlay.length; i++) for (let j = i + 1; j < overlay.length; j++) {
       const a = overlay[i], b = overlay[j];
+      // Η κάρτα του κλεισίματος περιέχει τη στοίβα του κλεισίματος: εκεί η τομή είναι το ζητούμενο.
+      if ((a.container && b.k === 'κλείσιμο') || (b.container && a.k === 'κλείσιμο')) continue;
       if (hit(a.b, b.b)) note(`«${a.text}» (${a.k}) τέμνει «${b.text}» (${b.k})`, t, `${f(a.b)} ∩ ${f(b.b)}`);
     }
     // 2. στοιχεία του κάδρου πάνω σε ορατό κείμενο της οθόνης

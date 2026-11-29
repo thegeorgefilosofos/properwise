@@ -62,12 +62,24 @@ const FORBIDDEN: [RegExp, string][] = [
   [/απευθείας/i, '«απευθείας»'], [/gov\.gr/i, 'gov.gr'],
   // v2: τα μισθωτήρια δεν έχουν ακόμη οθόνη· δεν αναφέρονται πουθενά.
   [/μισθωτήρι/i, '«μισθωτήρια»'],
+  // v10 (εντολή ιδιοκτήτη): όχι «χαρτιά» και κανένα θαυμαστικό.
+  [/χαρτ/i, '«χαρτιά»'], [/!/, 'θαυμαστικό'],
   // Κανένας μήνας κυκλοφορίας (ο κώδικας δεν έχει ημερομηνία). Ο «Ιούνιος» του LinkedIn Β είναι η εποχή των δηλώσεων.
   [/Ιανουάρ|Φεβρουάρ|Μάρτ|Απρίλ|Μάι|Ιούλ|Αύγουστ|Σεπτέμβρ|Οκτώβρ|Νοέμβρ|Δεκέμβρ/, 'ημερομηνία κυκλοφορίας'],
 ];
 for (const s of [...visible.map((text) => ({ where: 'ταινία', text })), ...sections, ...li]) {
   for (const [re, what] of FORBIDDEN) if (re.test(s.text)) fails.push(`${s.where}: ${what}`);
 }
+// v10: κάθε λεζάντα ως 8 λέξεις. Εξαιρούνται μόνο ο τίτλος και η κύρια λεζάντα, με τα λόγια του ιδιοκτήτη.
+const OWNER_WORDS = ['Τα δεδομένα της ΑΑΔΕ, οργανωμένα στο PROPERWISE.', 'Τα παραστατικά του myDATA στο κινητό σου, με την έγκριση του λογιστή.'];
+const captions = [...film.matchAll(/line\(\d, '([^']+)'\)/g), ...film.matchAll(/cap: \{ \d: '([^']+)' \}/g)].map((x) => nl(x[1]));
+for (const c of captions) {
+  const words = c.split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length;
+  if (!OWNER_WORDS.includes(c) && words > 8) fails.push(`λεζάντα με ${words} λέξεις (ως 8): «${c}»`);
+}
+for (const w of OWNER_WORDS) if (!captions.includes(w)) fails.push(`λείπει η φράση του ιδιοκτήτη: «${w}»`);
+for (const w of ['Τα δεδομένα της ΑΑΔΕ, στη θέση τους.', 'Έρχεται από το Ιδιοκτήτης+.', 'Ακολούθησε για να το δεις πρώτος.']) if (!visible.includes(w)) fails.push(`λείπει το κλείσιμο: «${w}»`);
+
 // Κάθε ψηφίο των ορατών κειμένων και του share-copy στον πίνακα αριθμών του plan.md.
 const table = plan.slice(plan.indexOf('## Αριθμοί'), plan.indexOf('## Αποφάσεις'));
 const all = [...visible, ...sections.map((s) => s.text.replace(/https?:\S+/g, '').replace(/`[^`]*`/g, ''))].join('\n');
