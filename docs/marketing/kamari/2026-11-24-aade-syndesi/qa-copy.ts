@@ -17,7 +17,14 @@ const visible: string[] = [];
 // v3: οι λεζάντες έχουν γραμμένη αλλαγή γραμμής (\\n)· ελέγχονται ως μία πρόταση.
 const nl = (x: string) => x.replace(/\\n/g, ' ');
 for (const m of film.matchAll(/\[CUT\[\d\], CUT\[\d\], '([^']+)'\]/g)) visible.push(nl(m[1]));
-for (const m of film.matchAll(/cap: '([^']+)'/g)) visible.push(nl(m[1]));
+for (const m of film.matchAll(/cap: \{ \d: '([^']+)' \}/g)) visible.push(nl(m[1]));
+// v5: οι ετικέτες της σκηνής 4, τα στοιχεία του χαρτιού του λογιστή και η ετικέτα επίδειξης.
+for (const m of film.matchAll(/'chip', \{[^}]*\}, '([^']+)'/g)) visible.push(m[1]);
+// v6: οι φράσεις της ταινίας.
+for (const m of film.matchAll(/line\(\d, '([^']+)'\)/g)) visible.push(m[1]);
+for (const m of film.matchAll(/'badge fg', \{[^}]*\}, '([^']+)'/g)) visible.push(m[1]);
+for (const m of film.matchAll(/const INV = \[([^\]]+)\]/g)) for (const x of m[1].matchAll(/'([^']+)'/g)) visible.push(x[1]);
+for (const m of film.matchAll(/'badge', \{[^}]*\}, '([^']+)'/g)) visible.push(m[1]);
 for (const m of film.matchAll(/const (?:HOOK|TITLE|MSG) = \[([^\]]+)\]/g)) for (const x of m[1].matchAll(/'([^']+)'/g)) visible.push(x[1]);
 for (const m of film.matchAll(/const (?:TEASE|SUB|PLAN|FOLLOW) = '([^']+)'/g)) visible.push(m[1]);
 for (const m of film.matchAll(/<div id="badge">([^<]+)<\/div>/g)) visible.push(m[1]);

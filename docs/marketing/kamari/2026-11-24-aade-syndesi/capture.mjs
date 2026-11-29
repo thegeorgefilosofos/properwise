@@ -20,7 +20,17 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../../../..');
-const out = join(here, 'work/shots9');
+// v5: LIGHT=1 βγάζει τις ίδιες λήψεις στο φωτεινό θέμα της εφαρμογής (data-mode="light") στο work/shots-light.
+const LIGHT = !!process.env.LIGHT;
+// Οι αντικαταστάσεις των οδών (με τη σειρά: πρώτα οι μεγαλύτερες φράσεις).
+const STREETS = [
+  ['ΟΔΟΣ ΠΑΡΑΔΕΙΓΜΑΤΟΣ (ΠΡΩΗΝ ΔΟΚΙΜΗΣ) 11', 'ΔΙΑΜΑΝΤΟΠΟΥΛΟΥ 12'],
+  ['ΠΑΡΑΔΕΙΓΜΑΤΟΣ 12', 'ΖΑΠΠΕΙΟΥ 51'],
+  ['ΠΑΡΑΔΕΙΓΜΑΤΟΣ 13', 'ΣΚΟΥΦΑ 34'],
+  ['Οδός Παραδείγματος', 'Διαμαντοπούλου'],
+  ['Διαμέρισμα Παραδείγματος', 'Διαμέρισμα Διαμαντοπούλου'],
+];
+const out = join(here, LIGHT ? 'work/shots-light' : 'work/shots9');
 mkdirSync(out, { recursive: true });
 const BASE = 9;
 const NOW = new Date('2026-11-23T09:41:00+02:00');
@@ -30,11 +40,30 @@ let ctx = null;
 
 async function open(scene, { width = 390, height = 844, dsf = BASE } = {}) {
   if (ctx) await ctx.close();
-  ctx = await b.newContext({ viewport: { width, height }, deviceScaleFactor: dsf });
+  ctx = await b.newContext({ viewport: { width, height }, deviceScaleFactor: dsf, colorScheme: LIGHT ? 'light' : 'dark' });
   await ctx.clock.setFixedTime(NOW);
   const p = await ctx.newPage();
   await p.goto(pathToFileURL(join(root, '.perf-bench/mobile.html')).href + `?c=${scene}&n=6`, { waitUntil: 'networkidle' });
+  if (LIGHT) await p.evaluate(() => document.documentElement.setAttribute('data-mode', 'light'));
   await p.waitForTimeout(1500);
+  // v6 (εντολή ιδιοκτήτη: «κανονικά ονόματα οδών»): μόνο σε αυτή τη λήψη, οι οδοί επίδειξης του πάγκου γίνονται
+  // αληθοφανείς διευθύνσεις. Τα fixtures των δοκιμών και ο πάγκος δεν αλλάζουν· οι ΑΤΑΚ μένουν στη μορφή 999…
+  await p.evaluate((pairs) => {
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let n; while ((n = w.nextNode())) { let s = n.textContent; for (const [a, b] of pairs) s = s.split(a).join(b); if (s !== n.textContent) n.textContent = s; }
+  }, STREETS);
+  // v8 (αξιολογητής: «Βρήκαμε 3 ακίνητα» με δύο ορατά διαβάζεται ως λάθος): στη λήψη του Ε9 φαίνονται και τα τρία
+  // ακίνητα. Για να χωρέσουν πάνω από το κουμπί κρύβονται μόνο στη λήψη η ενότητα «Το Ε9 του 2026» και τα κουμπιά
+  // «Επεξεργασία». Ο πάγκος (bulkDoc(3)) και η εφαρμογή δεν αλλάζουν.
+  if (scene === 'bulkE9') await p.evaluate(() => {
+    const own = [...document.querySelectorAll('body *')].find((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.includes('Το Ε9 του')));
+    const sec = own && own.closest('section'); if (sec) sec.style.display = 'none';
+    document.querySelectorAll('.mya-disclose').forEach((el) => { el.style.display = 'none'; });
+    // Και η γραμμή «Επιλογή όλων»: στο κοντινό έπεφτε μισή κάτω από την ετικέτα (αξιολογητής v8).
+    const all = [...document.querySelectorAll('body *')].find((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.includes('Επιλογή όλων')));
+    let row = all; while (row && row.parentElement && row.parentElement.getBoundingClientRect().height < 40) row = row.parentElement;
+    if (row) row.style.display = 'none';
+  });
   await p.evaluate(() => document.fonts.ready);
   return p;
 }
@@ -90,7 +119,7 @@ const goneConsent = async (p) => {
   const issuerH = await find(p, 'Ηλεκτρική Ενέργεια', 'r.width >= 290');
   const issuer = await box(issuerH);
   // v2: το προτεινόμενο ακίνητο (το πεδίο «Ακίνητο») και τα μεγέθη γραμμάτων.
-  const propSel = await box(await find(p, 'Διαμέρισμα Παραδείγματος', 'r.width >= 280'));
+  const propSel = await box(await find(p, 'Διαμέρισμα Διαμαντοπούλου', 'r.width >= 280'));
   const fonts = { issuer: await fontOf(await find(p, 'Ηλεκτρική Ενέργεια', 'true')), mark: await fontOf(await find(p, 'ΜΑΡΚ', 'true')) };
   // v4: ο ΜΑΡΚ ως ήρωας. Τα κουτιά της λέξης «ΜΑΡΚ» και του αριθμού (σε δύο γραμμές στην εφαρμογή), με το ίδιο ύψος γραμμής.
   const markRects = await p.evaluate(() => {
@@ -134,7 +163,7 @@ const goneConsent = async (p) => {
   for (let i = 0; i < nl; i++) items.push(await lis.evaluateHandle((a, i) => a[i], i));
   const itemBoxes = await Promise.all(items.map(box));
   const bar = await box(await find(p, 'Καταχώρηση', 'r.width >= 300'));
-  const titleH = await items[0].evaluateHandle((el) => [...el.querySelectorAll('*')].find((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.includes('ΠΑΡΑΔΕΙΓΜΑΤΟΣ'))));
+  const titleH = await items[0].evaluateHandle((el) => [...el.querySelectorAll('*')].find((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.includes('ΔΙΑΜΑΝΤΟΠΟΥΛΟΥ'))));
   const title0 = await box(titleH);
   const metaH = await items[0].evaluateHandle((el) => [...el.querySelectorAll('*')].find((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.includes('ΑΤΑΚ'))));
   const fonts = { title: await fontOf(titleH), meta: await fontOf(metaH), btn: await fontOf(await find(p, 'Καταχώρηση', 'r.width >= 100')) };
@@ -144,9 +173,10 @@ const goneConsent = async (p) => {
   await clipShot(p, 'e9n-list', list);
   await clipShot(p, 'e9n-item-0', clipIn(itemBoxes[0]));
   await clipShot(p, 'e9n-item-1', clipIn(itemBoxes[1]));
-  await setVis(p, [items[0], items[1]], false); await p.waitForTimeout(150);
+  await clipShot(p, 'e9n-item-2', clipIn(itemBoxes[2]));
+  await setVis(p, items, false); await p.waitForTimeout(150);
   await clipShot(p, 'e9n-list-empty', list);
-  await setVis(p, [items[0], items[1]], true);
+  await setVis(p, items, true);
   // Κάτω: κύλιση της λίστας ως το τέλος (το τρίτο ακίνητο) και το κουμπί «Καταχώρηση · 3 νέα».
   await items[nl - 1].evaluate((el) => el.scrollIntoView({ block: 'end' })); await p.waitForTimeout(300);
   const last = await box(items[nl - 1]);
@@ -167,7 +197,7 @@ const goneConsent = async (p) => {
   const nl = await list.evaluate((a) => a.length);
   const rows = []; for (let i = 0; i < nl; i++) rows.push(await list.evaluateHandle((a, i) => a[i], i));
   const rowBoxes = await Promise.all(rows.map(box));
-  const select = await box(await find(p, 'Διαμέρισμα Παραδείγματος', 'r.width >= 300'));
+  const select = await box(await find(p, 'Διαμέρισμα Διαμαντοπούλου', 'r.width >= 300'));
   const issuer = await box(await find(p, 'Ηλεκτρική Ενέργεια', 'r.width >= 600'));
   await clipShot(p, 'lap-inbox-3', full);
   await setVis(p, rows.slice(1), false); await p.waitForTimeout(150);
@@ -210,7 +240,7 @@ const goneConsent = async (p) => {
   await setVis(p, [...parts.slice(1), ...rows], false); await p.waitForTimeout(150);
   await clipShot(p, 'ph-inbox-0', full);
   await setVis(p, [...parts, ...rows], true);
-  const sel = await box(await find(p, 'Διαμέρισμα Παραδείγματος', 'r.width >= 280'));
+  const sel = await box(await find(p, 'Διαμέρισμα Διαμαντοπούλου', 'r.width >= 280'));
   boxes.phInbox = { select: sel };
   p = await open('bulkE9', P);
   const lis = await p.evaluateHandle(() => [...document.querySelectorAll('ul > li')]);
@@ -220,6 +250,31 @@ const goneConsent = async (p) => {
   await setVis(p, items, false); await p.waitForTimeout(150);
   await clipShot(p, 'ph-e9-0', full);
   await setVis(p, items, true);
+}
+
+// ── 7. (v6) Ολόκληρη η οθόνη σε dsf 9, για τα κοντινά της κάμερας (κλίμακα 3: τα γράμματα 12 px → 36 px χωρίς θόλωμα) ──
+{
+  const full = { x: 0, y: 0, w: 390, h: 844 };
+  let p = await open('mydataInbox');
+  const item = await find(p, 'Ηλεκτρική Ενέργεια', 'r.height > 200');
+  const kids = await item.evaluateHandle((el) => [...el.children]);
+  const n = await kids.evaluate((a) => a.length);
+  const parts = []; for (let i = 0; i < n; i++) parts.push(await kids.evaluateHandle((a, i) => a[i], i));
+  await clipShot(p, 'ph9-inbox-3', full);
+  await setVis(p, parts, false); await p.waitForTimeout(150);
+  await clipShot(p, 'ph9-inbox-empty', full);
+  p = await open('bulkE9', { width: 320 });
+  await p.evaluate(() => {
+    const w = document.createTreeWalker(document.querySelector('ul'), NodeFilter.SHOW_TEXT);
+    let t; while ((t = w.nextNode())) if (t.textContent.includes(' · ')) t.textContent = t.textContent.replaceAll(' · ', ' · ');
+  });
+  const lis = await p.evaluateHandle(() => [...document.querySelectorAll('ul > li')]);
+  const nl = await lis.evaluate((a) => a.length);
+  const items = []; for (let i = 0; i < nl; i++) items.push(await lis.evaluateHandle((a, i) => a[i], i));
+  const f320 = { x: 0, y: 0, w: 320, h: 844 };
+  await clipShot(p, 'ph9-e9', f320);
+  await setVis(p, items, false); await p.waitForTimeout(150);
+  await clipShot(p, 'ph9-e9-empty', f320);
 }
 
 writeFileSync(join(out, 'boxes.json'), JSON.stringify(boxes, null, 1));

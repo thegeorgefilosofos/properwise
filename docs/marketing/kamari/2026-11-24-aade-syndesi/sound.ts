@@ -1,68 +1,72 @@
-// Ο ήχος της ανακοίνωσης, συντεθειμένος με το scripts/marketing/synth.ts (ίδια συνταγή με την ταινία 2026-11-23-ena-meros).
+// Ο ήχος της ανακοίνωσης (v6), συντεθειμένος με το scripts/marketing/synth.ts.
 // Οι χρόνοι έρχονται από το χρονολόγιο του film.html (μία πηγή), σε δευτερόλεπτα.
 //
 //   npx tsx docs/marketing/kamari/2026-11-24-aade-syndesi/sound.ts <έξοδος.wav>
 //
-// v2: αγκίστρι με ένα χτύπημα ανά λέξη, ήπιος ρυθμός από το «Κάτι έρχεται.», πλήρης από τις οθόνες,
-// κλείσιμο με ένα χτύπημα και μετά μόνο πατάκι, πιο χαμηλά.
+// Δυναμικό χτίσιμο στα 72 BPM:
+//   0 έως 5″    πιάνο μόνο, αραιό: θεμελιώδης και μία νότα θέματος ανά μέτρο·
+//   5 έως 12″   μπαίνουν τα έγχορδα (πατάκι) και τα αρπίσματα σε τέταρτα· «τικ» σε κάθε προσγείωση·
+//   12 έως 18″  μπάσο και πιο γεμάτο πατάκι· καμπάνα στον ΜΑΡΚ·
+//   18 έως 24″  αρπίσματα σε όγδοα, το θέμα μία οκτάβα πάνω· τα ακίνητα του Ε9 με νότες·
+//   24″         κορύφωση: ανοιχτή συγχορδία σε όλο το εύρος με καμπάνα που αφήνεται να σβήσει ως το 29″.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Mix, n, ch, SR } from '../../../../scripts/marketing/synth';
+import { Mix, n, ch, hz } from '../../../../scripts/marketing/synth';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(join(here, 'film.html'), 'utf8');
 const json = /<script id="timeline" type="application\/json">([\s\S]*?)<\/script>/.exec(html);
 if (!json) throw new Error('Λείπει το χρονολόγιο από το film.html');
-const TL = JSON.parse(json[1]) as {
-  dur: number; bpm: number; cuts: number[]; full: number; hook: number[]; inboxParts: number[]; phE9: number; lapInbox: number[];
-  taps: number[]; dings: number[]; close: number; chords: [number, string[]][];
-};
+const TL = JSON.parse(json[1]) as { dur: number; bpm: number; cuts: number[]; land: number[]; e9Land: number[]; close: number; bells: number[]; chords: [number, string[]][] };
 const out = process.argv[2];
 if (!out) throw new Error('Δώσε αρχείο εξόδου');
-const BEAT = 60 / TL.bpm, START = TL.cuts[0], END = TL.close;
+const BEAT = 60 / TL.bpm, TAU = 2 * Math.PI;
+const [C2, C3, C4] = TL.cuts;
 
 const m = new Mix(TL.dur);
-const chords = TL.chords.map(([t, notes]) => [t, ch(...notes)] as [number, number[]]);
-const chordAt = (t: number) => [...TL.chords].reverse().find(([ct]) => ct <= t)![1];
-m.pad(chords, .02);
-m.bass(chords, START, END, .05);
-
-const kicks: number[] = [];
-for (let t = START; t < END - 1e-6; t += BEAT) {
-  const k = Math.round((t - START) / BEAT);
-  const full = t >= TL.full - 1e-6;
-  m.kick(t, full ? .9 : .5); kicks.push(t);
-  m.hat(t + BEAT / 2, full ? .03 : .016, k % 2 ? .35 : -.35);
-  if (full) { m.hat(t + BEAT / 4, .012, .5); m.hat(t + 3 * BEAT / 4, .012, -.5); }
-  if (full && k % 2 === 1) m.clap(t, .055);
-  if (full) m.pluck(t + BEAT / 2, n(chordAt(t)[0]) + 12, .03, 0, .05);
-}
-// Χτύπημα στο καρέ 0, στο «Κάτι έρχεται.» και στο κλείσιμο. Κάθε κοπή: σύντομο φύσημα.
-m.boom(0, .22); m.clap(0, .07);
-m.boom(START, .2); m.clap(START, .06);
-m.boom(END, .16); m.clap(END, .05);
-for (const c of TL.cuts.slice(0, -1)) m.whoosh(c - .12, .3, .028, true);
-// v2: κάθε λέξη του αγκιστριού ένα χτύπημα (χωρίς ρυθμό ακόμη).
-TL.hook.forEach((t, i) => { const h = Math.max(0, t); m.kick(h, .55); m.click(h, 1800 + 200 * i, .12, i % 2 ? .2 : -.2); });
-// Τα μέρη του παραστατικού και το δεύτερο ακίνητο του Ε9.
-for (const list of [TL.lapInbox, TL.inboxParts.slice(1), [TL.phE9]]) list.forEach((t, i) => {
-  const notes = chordAt(t); m.pluck(t, n(notes[i % notes.length]) + 12, .024, i % 2 ? .25 : -.25);
-});
-for (const t of TL.dings) { m.bell(t, n('B5'), .05, .1); m.bell(t + .09, n('E6'), .035, -.1); }
-m.bell(END + .05, n('E5'), .045);
-
-m.duck(kicks, .28);
-const LEVELS: [number, number][] = [[0, .75], [START, .6], [TL.full, 1], [END, 1]];
-const levelAt = (t: number) => {
-  let g = LEVELS[0][1];
-  for (let k = 1; k < LEVELS.length; k++) g += (LEVELS[k][1] - LEVELS[k - 1][1]) * Math.min(1, Math.max(0, (t - LEVELS[k][0]) / .15));
-  return g;
+// Πιάνο: αρμονικές με ελαφριά ανομοιογένεια, χτύπημα σφυριού, δύο ρυθμοί απόσβεσης.
+const piano = (at: number, midi: number, vel: number, pan = 0, len = 3.2) => {
+  const f = hz(midi), B = 0.0004;
+  m.add(at, len, pan, 0.45, (t) => {
+    let v = 0;
+    for (let h = 1; h <= 7; h++) v += Math.sin(TAU * f * h * Math.sqrt(1 + B * h * h) * t) * Math.pow(0.62, h - 1) * Math.exp(-t * (0.9 + 0.55 * h));
+    const hammer = Math.exp(-t * 90) * 0.25 * Math.sin(TAU * f * 6.1 * t);
+    return (v + hammer) * Math.min(1, t / 0.004) * (0.7 * Math.exp(-t * 1.1) + 0.3 * Math.exp(-t * 0.25)) * Math.min(1, (len - t) / 0.3) * vel;
+  });
 };
-for (let i = 0; i < m.idx(END); i++) { const g = levelAt(i / SR); m.L[i] *= g; m.R[i] *= g; }
-m.duck(TL.taps.map((t) => t - .02), .45);
-for (const t of TL.taps) { m.click(t, 2200, .38, .1); m.click(t + .03, 1100, .14, .1); m.kick(t, .25); }
-for (let i = m.idx(END + .4); i < m.N; i++) { const g = 1 - .75 * Math.min(1, (i - m.idx(END + .4)) / m.idx(.5)); m.L[i] *= g; m.R[i] *= g; }
-m.reverb(.5);
-m.write(out, .6);
+const chords = TL.chords.map(([t, notes]) => [t, ch(...notes)] as [number, number[]]);
+
+chords.forEach(([t, notes], ci) => {
+  const end = ci + 1 < chords.length ? chords[ci + 1][0] : TL.dur;
+  if (t >= TL.close - 1e-6) {
+    // Κορύφωση: ανοιχτή συγχορδία σε όλο το εύρος, μαλακά αρπισμένη.
+    notes.forEach((x, i) => piano(t + 0.03 * i, x, 0.05 - 0.004 * i, i % 2 ? 0.25 : -0.2, TL.dur - t));
+    piano(t, notes[0] - 12, 0.06, -0.2, TL.dur - t);
+    piano(t + 0.5, notes[notes.length - 1] + 12, 0.025, 0.3, TL.dur - t - 0.5);
+    return;
+  }
+  const lvl = t < C2 ? 0.75 : t < C3 ? 0.9 : 1;
+  piano(t, notes[0] - 12, 0.05 * lvl, -0.25, 3.4);
+  if (t >= C2) piano(t + 0.03, notes[0] - 5, 0.03, -0.2, 3.2);
+  // Θέμα: μία νότα στην αρχή κάθε μέτρου (από το 18″ μία οκτάβα πάνω).
+  piano(t, notes[3] + (t >= C4 ? 24 : 12), 0.03 * lvl, 0.15, 3.0);
+  // Αρπίσματα: τέταρτα από το 5″, όγδοα από το 18″.
+  const step = t >= C4 ? BEAT / 2 : BEAT;
+  if (t >= C2 - 1e-6) for (let k = 0, at = t; at < end - 0.05; k++, at = t + k * step) {
+    const nn = [notes[1], notes[2], notes[3], notes[2]][k % 4] + 12;
+    piano(at, nn, (k % 4 === 0 ? 0.026 : 0.019) * lvl, k % 2 ? 0.3 : 0.05, 2.2);
+  }
+});
+// Έγχορδα από το 5″· πιο γεμάτα από το 12″ και φουσκώνουν προς την κορύφωση.
+m.pad(chords.filter(([t]) => t >= C2 - 0.01 && t < C3 - 0.01), 0.009);
+m.pad(chords.filter(([t]) => t >= C3 - 0.01), 0.014);
+m.bass(chords, C3, TL.dur, 0.035);
+// Οι προσγειώσεις: ένα απαλό «τικ» (το χαρτί που ακουμπά) και τα ακίνητα του Ε9 με νότες.
+for (const t of TL.land) m.click(t + 0.12, 1400, 0.05, 0.1);
+TL.e9Land.forEach((t, i) => piano(t + 0.1, n(['C5', 'E5', 'G5'][i % 3]), 0.03, 0.2, 2));
+for (const t of TL.bells) { m.bell(t, n('C6'), 0.018, 0.2); m.bell(t + 0.12, n('G6'), 0.012, -0.2); }
+m.bell(TL.close + 0.05, n('F5'), 0.03, 0); m.bell(TL.close + 0.17, n('C6'), 0.02, 0.2);
+m.reverb(0.62);
+m.write(out, 2.0);
 console.log(`✓ ${out} · ${TL.dur.toFixed(2)}″`);
