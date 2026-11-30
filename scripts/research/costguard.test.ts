@@ -90,7 +90,22 @@ async function main() {
     ok('γεμάτο όριο: καμία επαλήθευση', seen.length === 1);
     ok('γεμάτο όριο: το σύνολο κάτω από το ανώτατο', total(g.comments) <= CAP);
   }
-  // Επαλήθευση από τον ιστό: Sonnet, φραγμένη· η κρίση πάνω σε έγγραφο: Opus.
+  // Ο δρομέας ΠΡΩΤΑ (από το #verify-runner): το ΦΕΚ κατεβαίνει, μία κρίση Opus χωρίς εργαλεία.
+  {
+    const logs: string[] = [];
+    const docVerify = () => ({ model: 'claude-opus-5-5', stop_reason: 'tool_use', usage: usage(), content: [{ type: 'tool_use', id: 't3', name: 'report_verdicts', input: { verdicts: [verdict({})] } }] });
+    const { client, seen } = fake([scanWith(usage(), [{ ...finding, subject: 'sources/etmear', newValue: '0,019 €/kWh' }]), docVerify]);
+    const g = repo();
+    const text = `ΦΕΚ Α 188. ${QUOTE}. 0,019 €/kWh`;
+    await run({ ...base, client, repo: g.r, log: (s: string) => logs.push(s), http: async (u: string) => (u === FEK ? new Response(text, { status: 200, headers: { 'content-type': 'text/plain' } }) : new Response('', { status: 404 })), pdfToText: jsPdfText });
+    ok('δρομέας πρώτα: ανάκτηση api.et.gr', logs.some((l) => l.includes('ανάκτηση από τον δρομέα: api.et.gr')));
+    ok('κρίση πάνω στο έγγραφο: Opus', seen[1]?.model === 'claude-opus-5-5');
+    ok('κρίση πάνω στο έγγραφο: max_tokens έως 3.000', !!seen[1] && seen[1].max_tokens <= 3000);
+    ok('ζήτημα μετά την κρίση πάνω στο έγγραφο', g.created.length === 1);
+    ok('καμία απόρριψη', rejectedIn(g.comments).size === 0);
+  }
+  // Ο δρομέας αποτυγχάνει· με επίσημη διεύθυνση, η επαλήθευση ιστού είναι μόνο ανάκτηση
+  // (χωρίς αναζήτηση), φθηνή: Sonnet, φραγμένη.
   {
     const logs: string[] = [];
     const failedVerify = () => ({ model: 'claude-sonnet-5-5', stop_reason: 'tool_use', usage: usage(), content: [
@@ -98,23 +113,18 @@ async function main() {
       { type: 'web_fetch_tool_result', tool_use_id: 'f1', content: { type: 'web_fetch_tool_result_error', error_code: 'url_not_accessible' } },
       { type: 'tool_use', id: 't2', name: 'report_verdicts', input: { verdicts: [verdict({ verdict: 'uncertain' })] } },
     ] });
-    const docVerify = () => ({ model: 'claude-opus-5-5', stop_reason: 'tool_use', usage: usage(), content: [{ type: 'tool_use', id: 't3', name: 'report_verdicts', input: { verdicts: [verdict({})] } }] });
-    const { client, seen } = fake([scanWith(usage(), [{ ...finding, subject: 'sources/etmear', newValue: '0,019 €/kWh' }]), failedVerify, docVerify]);
+    const { client, seen } = fake([scanWith(usage(), [{ ...finding, subject: 'sources/etmear', newValue: '0,019 €/kWh' }]), failedVerify]);
     const g = repo();
-    const text = `ΦΕΚ Α 188. ${QUOTE}. 0,019 €/kWh`;
-    await run({ ...base, client, repo: g.r, log: (s: string) => logs.push(s), http: async (u: string) => (u === FEK ? new Response(text, { status: 200, headers: { 'content-type': 'text/plain' } }) : new Response('', { status: 404 })), pdfToText: jsPdfText });
+    await run({ ...base, client, repo: g.r, log: (s: string) => logs.push(s), http: async () => new Response('', { status: 403 }), pdfToText: jsPdfText });
     const web = seen[1];
     ok('επαλήθευση ιστού: Sonnet', web?.model === 'claude-sonnet-5-5');
     ok('επαλήθευση ιστού: max_tokens έως 4.000', !!web && web.max_tokens <= 4000);
     const fetchTool = web?.tools?.find((t) => t.name === 'web_fetch');
     ok('επαλήθευση ιστού: ανάκτηση έως 2, έως 4.000 tokens', !!fetchTool && (fetchTool.max_uses ?? 99) <= 2 && (fetchTool.max_content_tokens ?? 1e9) <= 4000);
     ok('επαλήθευση ιστού με επίσημη διεύθυνση: χωρίς αναζήτηση', !web?.tools?.some((t) => t.name === 'web_search'));
-    // «Αβέβαιο» μετά από αποτυχημένη επίσημη ανάκτηση: ο δρομέας ΠΡΕΠΕΙ να δοκιμάσει.
-    ok('αβέβαιο + αποτυχία api.et.gr: ανάκτηση από τον δρομέα', logs.some((l) => l.includes('ανάκτηση από τον δρομέα: api.et.gr')));
-    ok('κρίση πάνω στο έγγραφο: Opus', seen[2]?.model === 'claude-opus-5-5');
-    ok('κρίση πάνω στο έγγραφο: max_tokens έως 3.000', !!seen[2] && seen[2].max_tokens <= 3000);
-    ok('ζήτημα μετά την κρίση πάνω στο έγγραφο', g.created.length === 1);
-    ok('καμία απόρριψη', rejectedIn(g.comments).size === 0);
+    ok('ο δρομέας δεν ξαναδοκιμάζει ό,τι ήδη δοκίμασε', seen.length === 2);
+    ok('αβέβαιο, θα ξαναδοκιμαστεί', logs.some((l) => l.includes('αβέβαιο') && l.includes('θα ξαναδοκιμαστεί')));
+    ok('καμία απόρριψη (αποτυχία δρομέα)', rejectedIn(g.comments).size === 0);
   }
 
   // Ακριβώς η περίπτωση του run 46390028650: άνοιξε ΑΛΛΗ επίσημη σελίδα, το ΦΕΚ
@@ -128,7 +138,9 @@ async function main() {
       { type: 'tool_use', id: 't2', name: 'report_verdicts', input: { verdicts: [verdict({ verdict: 'uncertain', officialUrl: 'https://www.aade.gr/' })] } },
     ] });
     const docVerify = () => ({ model: 'claude-opus-5-5', stop_reason: 'tool_use', usage: usage(), content: [{ type: 'tool_use', id: 't3', name: 'report_verdicts', input: { verdicts: [verdict({})] } }] });
-    const { client, seen } = fake([scanWith(usage(), [{ ...finding, subject: 'sources/etmear', newValue: '0,019 €/kWh' }]), ambiguous, docVerify]);
+    // Η σάρωση έδωσε άλλη επίσημη σελίδα (404 στον δρομέα)· η επαλήθευση ιστού άνοιξε
+    // την αρχική της ΑΑΔΕ, το ΦΕΚ απέτυχε: ο δρομέας δοκιμάζει το ΦΕΚ.
+    const { client, seen } = fake([scanWith(usage(), [{ ...finding, subject: 'sources/etmear', newValue: '0,019 €/kWh', officialUrl: 'https://www.aade.gr/x' }]), ambiguous, docVerify]);
     const g = repo();
     await run({ ...base, client, repo: g.r, log: (s: string) => logs.push(s), http: async (u: string) => (u === FEK ? new Response(`ΦΕΚ. ${QUOTE}. 0,019 €/kWh`, { status: 200, headers: { 'content-type': 'text/plain' } }) : new Response('', { status: 404 })), pdfToText: jsPdfText });
     ok('διφορούμενη πηγή + αποτυχία api.et.gr: ανάκτηση από τον δρομέα', logs.some((l) => l.includes('ανάκτηση από τον δρομέα: api.et.gr')));

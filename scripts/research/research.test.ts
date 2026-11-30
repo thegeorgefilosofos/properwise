@@ -586,27 +586,39 @@ async function secondaryFixes() {
   const scanOne = (f: Finding) => () => ({ model: 'claude-sonnet-5-5', stop_reason: 'tool_use', usage: usage(1000, 100, 1), content: [{ type: 'web_search_tool_result', tool_use_id: 's', content: [] }, { type: 'tool_use', id: 't1', name: 'report_findings', input: { findings: [f], note: '' } }] });
   const firstText = (c: unknown) => String((c as { messages: { content: unknown }[] }).messages[0].content);
   const uses = (c: unknown, n: string) => ((c as { tools: { name: string; max_uses?: number }[] }).tools.find((t) => t.name === n)?.max_uses ?? 0);
-  // Μόνο δευτερογενής: πάει στην επαλήθευση, που βρίσκει μόνη της το επίσημο κείμενο.
+  // Μόνο δευτερογενής, χωρίς ΦΕΚ: η επαλήθευση μέσω ιστού (αναζήτηση σε επίσημους
+  // τομείς, 200.000 tokens στο χειρότερο) δεν χωράει στα 0,60$ (run 46400083216):
+  // καμία κλήση, «αβέβαιο», νέα δοκιμή αύριο.
   {
-    const { client, calls } = fakeClient([scanOne(finding({ officialUrl: '', secondUrl: news })), verifyReply(verdict(), page.get('https://www.raaey.gr/apofasi-123')!)]);
+    const logs: string[] = [];
+    const { client, calls } = fakeClient([scanOne(finding({ officialUrl: '', secondUrl: news }))]);
     const g = fakeRepo([]);
-    await runResearch({ ...base, client, repo: g.repo });
-    eq('μόνο δευτερογενής: γίνεται επαλήθευση', calls.length, 2);
-    const t = calls[1] ? firstText(calls[1]) : '';
+    await runResearch({ ...base, client, repo: g.repo, log: (s) => logs.push(s) });
+    eq('μόνο δευτερογενής χωρίς ΦΕΚ: καμία επαλήθευση ιστού', calls.length, 1);
+    ok('μόνο δευτερογενής χωρίς ΦΕΚ: αβέβαιο, δεν χωράει', logs.some((l) => l.includes('αβέβαιο') && l.includes('δεν χωράει')));
+  }
+  // Το μήνυμα και τα εργαλεία της επαλήθευσης ιστού, όταν χωράει (εδώ με όριο 10$).
+  {
+    const { client, calls } = fakeClient([verifyReply(verdict({ verdict: 'uncertain' }), null)]);
+    const item = itemsFor(TOPICS.tariffs).find((i) => i.id === 'sources/etmear')!;
+    await agentMod.verify(client, finding({ officialUrl: '', secondUrl: news }), item, officialDomains(), 10, 0);
+    const t = calls[0] ? firstText(calls[0]) : '';
     // Σύγκριση ΑΚΡΙΒΩΣ, όχι με υποσυμβολοσειρά: οι τομείς ως ολόκληρα tokens και
     // η διεύθυνση ως ολόκληρο URL που εξάγεται από το κείμενο.
     const tokens = new Set(t.split(/[\s,()·]+/).map((w) => w.replace(/[.:;]+$/, '')));
     ok('ο ελεγκτής ξέρει ότι πρέπει να βρει το επίσημο κείμενο', ['hellenicparliament.gr', 'et.gr', 'aade.gr', 'minfin.gov.gr'].every((d) => tokens.has(d)));
     const urls = [...t.matchAll(/https?:\/\/[^\s()]+/g)].map((m) => m[0]);
     ok('η δευτερογενής δίνεται ως ένδειξη, όχι ως επίσημη', urls.some((u) => u === news) && !/Επίσημη διεύθυνση προς ανάκτηση: \s*$/m.test(t));
-    ok('μία αναζήτηση όταν λείπει η επίσημη (και καμία όταν υπάρχει)', !!calls[1] && uses(calls[1], 'web_search') === 1);
-    eq('με επίσημη σελίδα που βρέθηκε: ζήτημα', g.created.length, 1);
+    ok('μία αναζήτηση όταν λείπει η επίσημη', !!calls[0] && uses(calls[0], 'web_search') === 1);
   }
-  // Ειδησεογραφική διεύθυνση γραμμένη ως «επίσημη»: μετρά ως δευτερογενής.
+  // Ειδησεογραφική διεύθυνση γραμμένη ως «επίσημη»: μετρά ως δευτερογενής (άρα ούτε
+  // ο δρομέας την κατεβάζει, ούτε χωράει επαλήθευση ιστού).
   {
-    const { client, calls } = fakeClient([scanOne(finding({ officialUrl: news, secondUrl: '' })), verifyReply(verdict({ verdict: 'uncertain' }), null)]);
-    await runResearch({ ...base, client, repo: fakeRepo([]).repo });
-    eq('ειδησεογραφική στη θέση της επίσημης: γίνεται επαλήθευση', calls.length, 2);
+    const logs: string[] = [];
+    const { client, calls } = fakeClient([scanOne(finding({ officialUrl: news, secondUrl: '' }))]);
+    await runResearch({ ...base, client, repo: fakeRepo([]).repo, log: (s: string) => logs.push(s), http: async () => { throw new Error('δεν πρέπει να κατέβει μη επίσημη'); } } as never);
+    eq('ειδησεογραφική στη θέση της επίσημης: ούτε δρομέας ούτε επαλήθευση ιστού', calls.length, 1);
+    ok('ειδησεογραφική: αβέβαιο', logs.some((l) => l.includes('αβέβαιο')));
   }
 }
 
