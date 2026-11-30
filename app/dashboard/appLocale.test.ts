@@ -60,6 +60,10 @@ import MeetingPackCard from './components/MeetingPackCard';
 import E2PrefilledImport from './components/E2PrefilledImport';
 import { EditDetailsLink } from './components/EditDetailsLink';
 import { AccountingReadFailed, AccountingStart } from './components/TabAccounting';
+import { reconcilePrefilled, type AppLeaseLine } from '@/lib/billing/e2Reconcile';
+import type { AadeE2Row } from '@/lib/tax/aadeE2';
+import { incomeStatement } from '@/lib/accounting/statement';
+import { CashFlowFold, TrialBalanceFold } from './components/accounting/AdvancedTools';
 
 let passed = 0, failed = 0;
 const fails: string[] = [];
@@ -156,6 +160,45 @@ async function main() {
   ok('μετρητής: τίτλος δικαιολογητικού από το αναγνωριστικό του', enLater.items.some(i => i.label === ACCOUNTING_EN.docs.e2_prefilled) && enLater.items.every(i => !GREEK.test(strip(i.label))));
   const yrDone: YearReadyInput = { ...yrIn, properties: [{ ...yrIn.properties[0], rent: [{ month: 1, paid: true }], atak: '01234567890' }], expenses: [], mydata: true, docs: [] };
   ok('μετρητής: έτοιμη χρονιά στα αγγλικά', yearReady(yrDone, ACCOUNTING_EN.ready).headline === 'Your 2026 is ready for your accountant' && yearReady(yrDone).headline === yearReady(yrDone, undefined).headline);
+  // ── Φάση 5β: τα ευρήματα του Ε2, ο φάκελος, η κατάσταση αποτελεσμάτων ──
+  const T1 = '123456783';
+  const lease = (o: Partial<AppLeaseLine> = {}): AppLeaseLine => ({
+    key: 'p1:0', propertyId: 'p1', propertyName: 'Σπίτι Κηφισιά', atak: '01234567890', tenantName: 'Μαρία Παπαδοπούλου', tenantAfm: T1,
+    months: 12, monthly: 600, ownershipPct: 100, gross: 7200, incomeColumn: 13, from: '2025-01-01', to: '2025-12-31',
+    monthsFromRecords: true, estimated: false, shortTerm: false, declRef: null, ...o,
+  });
+  const row = (o: Partial<AadeE2Row> = {}): AadeE2Row => ({
+    rowNo: 1, atak: '01234567890', address: 'Σπίτι Κηφισιά', category: null, tenantName: null, tenantAfm: T1,
+    from: '2025-01-01', to: '2025-12-31', months: 12, monthlyRent: 600, ownershipPct: 100, gross: 7200, incomeColumn: 13, leaseDeclRef: null, ...o,
+  });
+  const e2Cases: [AppLeaseLine[], AadeE2Row[]][] = [
+    [[lease()], [row()]],
+    [[lease()], [row({ months: 10, gross: 6000 })]],
+    [[lease({ ownershipPct: 50, gross: 3600 })], [row({ ownershipPct: 100 })]],
+    [[lease({ incomeColumn: 16 })], [row({ incomeColumn: 15, tenantAfm: '000000000' })]],
+    [[lease(), lease({ key: 'p2:0', atak: null, tenantAfm: null })], [row(), row({ rowNo: 2, atak: '09999999999', tenantAfm: '094014201', gross: 1200, months: 2 })]],
+  ];
+  for (const [i, [a, b]] of e2Cases.entries()) {
+    const el = reconcilePrefilled(a, b), en = reconcilePrefilled(a, b, ACCOUNTING_EN.e2Find);
+    ok(`Ε2 ${i}: ίδια ευρήματα στις δύο γλώσσες`, JSON.stringify(el.lines.map(l => [l.status, l.findings.map(f => [f.kind, f.fixIn, f.diff])])) === JSON.stringify(en.lines.map(l => [l.status, l.findings.map(f => [f.kind, f.fixIn, f.diff])])) && el.differences === en.differences);
+    ok(`Ε2 ${i}: τα ελληνικά δεν άλλαξαν`, JSON.stringify(reconcilePrefilled(a, b, undefined)) === JSON.stringify(el));
+    const text = [en.headline ?? '', ...en.lines.flatMap(l => [...l.findings.flatMap(f => [f.text, f.action, ...(f.reasons ?? []).map(r => r.text)])])].join(' ');
+    ok(`Ε2 ${i}: ευρήματα χωρίς ελληνικό γράμμα`, !GREEK.test(strip(text)));
+  }
+  const dossierReqs = new Map<string, { why?: string; trap?: string }>();
+  for (const form of LEGAL_FORMS) for (const books of ['none', 'single_entry', 'double_entry'] as const) {
+    for (const r of requirementsFor({ form, books, statuses: STATUSES.map(st => st.key), hasRenovation: true, hasLoan: true, ownershipChanged: true })) dossierReqs.set(r.id, r);
+  }
+  ok('φάκελος: κάθε εξήγηση στα αγγλικά', [...dossierReqs].every(([id, r]) => !r.why || !!ACCOUNTING_EN.dossier.why[id]));
+  ok('φάκελος: κάθε παγίδα στα αγγλικά', [...dossierReqs].every(([id, r]) => !r.trap || !!ACCOUNTING_EN.dossier.trap[id]));
+  for (const m of [{ missing: 0, blocking: 0, bYours: 0, yours: 0, waitOwner: 0, waitAcc: 0, gaps: 0 }, { missing: 3, blocking: 0, bYours: 0, yours: 1, waitOwner: 1, waitAcc: 2, gaps: 0 }, { missing: 4, blocking: 2, bYours: 1, yours: 2, waitOwner: 0, waitAcc: 0, gaps: 1 }, { missing: 2, blocking: 2, bYours: 0, yours: 0, waitOwner: 0, waitAcc: 0, gaps: 0 }]) {
+    ok(`φάκελος: η φράση στα αγγλικά ${JSON.stringify(m)}`, ACCOUNTING_EN.dossier.message(m).length > 10 && !GREEK.test(ACCOUNTING_EN.dossier.message(m)));
+  }
+  const stmtLines = [
+    ...incomeStatement({ regime: 'business', grossIncome: 12000, itemizedExpenses: 900, depreciation: 120, loanInterest: 200, buildingDepreciation: 300, ekfaContributions: 600, businessForm: 'company', companyDistribution: 50 } as never).lines,
+    ...incomeStatement({ regime: 'individual_longterm', grossIncome: 9000 }).lines,
+  ];
+  ok('κατάσταση αποτελεσμάτων: κάθε γραμμή έχει αγγλικό όνομα', stmtLines.length > 5 && stmtLines.every(l => !!ACCOUNTING_EN.tax.line(l.key, { business: true, rate: '5%', dividend: '5%', enfia: 'declared', claimed: false, kind: l.kind })));
   ok('μετρητής: χωρίς ακίνητο', yearReady({ ...yrIn, properties: [] }, ACCOUNTING_EN.ready).headline === 'Add your first property');
 
   // ── Ο ενοικιαστής: οι τιμές της βάσης μένουν ελληνικές, η οθόνη τις λέει αγγλικά ──
@@ -292,6 +335,8 @@ async function main() {
     ['επεξεργασία στοιχείων, ένα ακίνητο', () => createElement(EditDetailsLink, { properties: [{ id: 'p1', name: 'Σπίτι Κηφισιά' }], onEdit: nav })],
     ['επεξεργασία στοιχείων, πολλά', () => createElement(EditDetailsLink, { properties: Array.from({ length: 8 }, (_, i) => ({ id: `p${i}`, name: i ? 'Σπίτι Κηφισιά' : null })), onEdit: nav })],
     ['επεξεργασία στοιχείων, από το μενού', () => createElement(EditDetailsLink, { properties: [{ id: 'p1', name: 'Σπίτι Κηφισιά' }] })],
+    ['ταμειακές ροές', () => createElement(CashFlowFold, { cashOpen: true, setCashOpen: nav, cash: Array.from({ length: 12 }, (_, i) => ({ income: i % 3 ? 650 : 0, expense: i % 4 ? 80 : 0 })), year: 2026, maxCash: 650 } as never)],
+    ['κενό ισοζύγιο', () => createElement(TrialBalanceFold, { balanceOpen: true, setBalanceOpen: nav, trial: [], year: 2026, jTotals: { debit: 0, credit: 0, balanced: true } } as never)],
     ['λογιστική που δεν διαβάστηκε', () => createElement(AccountingReadFailed, { onRetry: nav })],
     ['άδεια χρονιά, μακροχρόνια', () => createElement(AccountingStart, { year: 2026, income: { tab: 'tenant', label: 'Καταχώρηση ενοικίου', noun: 'ενοίκια' }, onIncome: nav, onExpense: nav })],
     ['άδεια χρονιά, χωρίς έσοδο', () => createElement(AccountingStart, { year: 2026, income: null, onIncome: nav, onExpense: nav })],

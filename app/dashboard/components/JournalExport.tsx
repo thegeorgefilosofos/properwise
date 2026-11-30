@@ -33,6 +33,7 @@ import { downloadCsv } from '@/lib/core/download';
 import { failed } from '@/lib/core/dbError';
 import { monthEndIso } from '@/lib/core/time';
 import { roundHalfUp } from '@/lib/core/money';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 // Δόση δανείου (από περιγραφή/κατηγορία εξόδου) — ελληνικά & αγγλικά.
 const LOAN_RE = /δάνει|δόσ\w*\s*δάν|τοκοχρε|χρεολ|loan|installment|mortgage|στεγαστ/i;
@@ -67,6 +68,10 @@ const eur = (n: number) => `${(n || 0).toLocaleString('el-GR', { minimumFraction
 export default function JournalExport({ open, onClose, userId, supabase }: {
   open: boolean; onClose: () => void; userId: string; supabase: SupabaseClient;
 }) {
+  // Τα αγγλικά του παραθύρου, ή `null` στα ελληνικά. Τα αρχεία, τα ονόματα των
+  // λογαριασμών και οι έλεγχοι του lib/accounting/journal.ts μένουν ελληνικά.
+  const J = useAppEn('accounting')?.journal
+  const JX = useAppEn('errors')
   const nowYear = new Date().getFullYear();
   const [props, setProps] = useState<Prop[]>([]);
   const [propIds, setPropIds] = useState<Set<string>>(new Set());
@@ -235,23 +240,23 @@ export default function JournalExport({ open, onClose, userId, supabase }: {
   };
 
   const doPreview = async () => {
-    setErr(''); if (!selIds.length) { setErr('Διάλεξε τουλάχιστον ένα ακίνητο.'); return; }
+    setErr(''); if (!selIds.length) { setErr(J ? J.pickOne : 'Διάλεξε τουλάχιστον ένα ακίνητο.'); return; }
     setBusy(true);
     try {
       const lines = await gather();
-      if (!lines.length) { setErr('Δεν υπάρχουν εγγραφές εσόδων/εξόδων για την περίοδο.'); setPreview(null); setTotals(null); setAudit(null); return; }
+      if (!lines.length) { setErr(J ? J.noLines : 'Δεν υπάρχουν εγγραφές εσόδων/εξόδων για την περίοδο.'); setPreview(null); setTotals(null); setAudit(null); return; }
       applyChecks(lines);
     }
-    catch (e) { setErr(failed('Ο υπολογισμός δεν ολοκληρώθηκε', e)); }
+    catch (e) { setErr(J && JX ? JX.failed(J.calcFailed, e) : failed('Ο υπολογισμός δεν ολοκληρώθηκε', e)); }
     finally { setBusy(false); }
   };
 
   const download = async () => {
-    setErr(''); if (!selIds.length) { setErr('Διάλεξε τουλάχιστον ένα ακίνητο.'); return; }
+    setErr(''); if (!selIds.length) { setErr(J ? J.pickOne : 'Διάλεξε τουλάχιστον ένα ακίνητο.'); return; }
     setBusy(true);
     try {
       const lines = await gather();
-      if (!lines.length) { setErr('Δεν υπάρχουν εγγραφές εσόδων/εξόδων για την περίοδο.'); setBusy(false); return; }
+      if (!lines.length) { setErr(J ? J.noLines : 'Δεν υπάρχουν εγγραφές εσόδων/εξόδων για την περίοδο.'); setBusy(false); return; }
       if (format === 'excel') {
         downloadJournalWorkbook({ lines, periodLabel, entityName: 'PROPERWISE', year, month });
       } else {
@@ -259,12 +264,12 @@ export default function JournalExport({ open, onClose, userId, supabase }: {
         downloadCsv(csv, `Ημερολόγιο_${format}_${periodLabel}.csv`);
       }
       applyChecks(lines);
-    } catch (e) { setErr(failed('Η εξαγωγή δεν ολοκληρώθηκε', e)); }
+    } catch (e) { setErr(J && JX ? JX.failed(J.exportFailed, e) : failed('Η εξαγωγή δεν ολοκληρώθηκε', e)); }
     finally { setBusy(false); }
   };
 
 
-  const footerInfo = <>{selIds.length} {selIds.length === 1 ? 'ακίνητο' : 'ακίνητα'} · {periodLabel}</>;
+  const footerInfo = J ? <>{J.props(selIds.length)} · {J.period(year, month)}</> : <>{selIds.length} {selIds.length === 1 ? 'ακίνητο' : 'ακίνητα'} · {periodLabel}</>;
   const footer = (
     <>
       {/* Ήσυχο και όχι δευτερεύον: κάθεται δίπλα στη «Λήψη» χωρίς περίγραμμα, ώστε
@@ -273,40 +278,40 @@ export default function JournalExport({ open, onClose, userId, supabase }: {
           γιατί το `onClick` του Btn δεν παίρνει γεγονός. */}
       <Btn variant="ghost" onClick={() => { (document.activeElement as HTMLElement | null)?.blur(); doPreview(); }} disabled={busy || !selIds.length}>
         <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-        {busy ? 'Έλεγχος…' : preview ? 'Επανέλεγχος' : 'Έλεγχος ισοζυγίου'}
+        {J ? (busy ? J.checking : preview ? J.recheck : J.check) : busy ? 'Έλεγχος…' : preview ? 'Επανέλεγχος' : 'Έλεγχος ισοζυγίου'}
       </Btn>
-      <Btn variant="primary" onClick={download} disabled={busy || !selIds.length}>{busy ? 'Εξαγωγή…' : (format === 'excel' ? 'Λήψη Excel' : 'Λήψη CSV')}</Btn>
+      <Btn variant="primary" onClick={download} disabled={busy || !selIds.length}>{J ? (busy ? J.exporting : format === 'excel' ? J.getExcel : J.getCsv) : busy ? 'Εξαγωγή…' : (format === 'excel' ? 'Λήψη Excel' : 'Λήψη CSV')}</Btn>
     </>
   );
 
   return (
     <Modal open={open} onClose={onClose} size="lg"
-      title="Λογιστικό ημερολόγιο"
-      subtitle="Διπλογραφικό, έτοιμο για τον λογιστή · SoftOne · Epsilon · QuickBooks · Xero"
+      title={J ? J.title : 'Λογιστικό ημερολόγιο'}
+      subtitle={J ? J.subtitle : 'Διπλογραφικό, έτοιμο για τον λογιστή · SoftOne · Epsilon · QuickBooks · Xero'}
       icon={<svg aria-hidden="true" width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16v16H4z"/><path d="M4 10h16M10 4v16"/></svg>}
       footer={footer} footerInfo={footerInfo}>
       <>
           <div>
-            <div style={{ ...TT.label, marginBottom: 8 }}>Περίοδος</div>
+            <div style={{ ...TT.label, marginBottom: 8 }}>{J ? J.periodLabel : 'Περίοδος'}</div>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <div style={{ minWidth: 120 }}>
-                <CustomSelect ariaLabel="Έτος" value={String(year)} onChange={v => setYear(Number(v))}
+                <CustomSelect ariaLabel={J ? J.year : 'Έτος'} value={String(year)} onChange={v => setYear(Number(v))}
                   options={yearsAvail.map(y => ({ value: String(y), label: String(y) }))} />
               </div>
               <div style={{ minWidth: 160 }}>
-                <CustomSelect ariaLabel="Μήνας" value={String(month)} onChange={v => setMonth(Number(v))}
-                  options={[{ value: '0', label: 'Όλο το έτος' }, ...MONTHS_NOM.map((m, i) => ({ value: String(i + 1), label: m }))]} />
+                <CustomSelect ariaLabel={J ? J.month : 'Μήνας'} value={String(month)} onChange={v => setMonth(Number(v))}
+                  options={[{ value: '0', label: J ? J.wholeYear : 'Όλο το έτος' }, ...MONTHS_NOM.map((m, i) => ({ value: String(i + 1), label: J ? J.monthName(i) : m }))]} />
               </div>
             </div>
           </div>
 
           <div>
-            <div style={{ ...TT.label, marginBottom: 8 }}>Ακίνητα</div>
+            <div style={{ ...TT.label, marginBottom: 8 }}>{J ? J.properties : 'Ακίνητα'}</div>
             <PropertyPicker items={props} selected={propIds} onChange={setPropIds} loading={loading} />
           </div>
 
           <div>
-            <div style={{ ...TT.label, marginBottom: 8 }}>Μορφή</div>
+            <div style={{ ...TT.label, marginBottom: 8 }}>{J ? J.format : 'Μορφή'}</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8 }}>
               {FORMATS.map(f => {
                 const on = format === f.key;
@@ -320,7 +325,7 @@ export default function JournalExport({ open, onClose, userId, supabase }: {
                   <ChipToggle key={f.key} on={on} onClick={() => setFormat(f.key)}>
                     <span style={{ minWidth: 0, flex: 1, textAlign: 'left', padding: '9px 0' }}>
                       <span style={{ display: 'block', fontSize: 'var(--fs-base)', fontWeight: T.weight.emphasis, letterSpacing: '-0.01em', color: on ? 'var(--accent)' : 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.label}</span>
-                      <span style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 400, color: 'var(--text-tertiary)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.hint}</span>
+                      <span style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 400, color: 'var(--text-tertiary)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{J ? J.hint[f.key] ?? f.hint : f.hint}</span>
                     </span>
                     {on && <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, alignSelf: 'flex-start', marginTop: 11 }}><path d="M20 6 9 17l-5-5"/></svg>}
                   </ChipToggle>
@@ -334,9 +339,9 @@ export default function JournalExport({ open, onClose, userId, supabase }: {
             <div>
               <button onClick={() => setShowBalance(s => !s)} aria-expanded={showBalance} className="acc-toggle acc-row" style={{ marginBottom: showBalance ? 8 : 0 }}>
                 <svg aria-hidden="true" width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--text-tertiary)', transform: showBalance ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s', flexShrink: 0 }}><path d="M9 6l6 6-6 6"/></svg>
-                <span style={{ ...TT.label }}>Ισοζύγιο</span>
-                <Badge tone={audit ? (audit.tone === 'positive' ? 'neutral' : audit.tone) : (totals.balanced ? 'neutral' : 'negative')}>{audit ? (audit.tone === 'positive' ? 'Ισοσκελισμένο' : audit.tone === 'warning' ? 'Ισοσκελισμένο · προσοχή' : 'Απαιτεί διόρθωση') : (totals.balanced ? 'Ισοσκελισμένο' : 'Ασυμφωνία')}</Badge>
-                <span style={{ marginLeft: 'auto', fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, fontWeight: 600 }}>{showBalance ? 'Σύμπτυξη' : 'Προβολή'}</span>
+                <span style={{ ...TT.label }}>{J ? J.trial : 'Ισοζύγιο'}</span>
+                <Badge tone={audit ? (audit.tone === 'positive' ? 'neutral' : audit.tone) : (totals.balanced ? 'neutral' : 'negative')}>{J ? (audit ? (audit.tone === 'positive' ? J.balanced : audit.tone === 'warning' ? J.balancedWarn : J.needsFix) : totals.balanced ? J.balanced : J.mismatch) : audit ? (audit.tone === 'positive' ? 'Ισοσκελισμένο' : audit.tone === 'warning' ? 'Ισοσκελισμένο · προσοχή' : 'Απαιτεί διόρθωση') : (totals.balanced ? 'Ισοσκελισμένο' : 'Ασυμφωνία')}</Badge>
+                <span style={{ marginLeft: 'auto', fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, fontWeight: 600 }}>{J ? (showBalance ? J.collapse : J.show) : showBalance ? 'Σύμπτυξη' : 'Προβολή'}</span>
               </button>
               {showBalance && (<>
               {/* ═══ ΤΟ ΙΣΟΖΥΓΙΟ ΕΙΝΑΙ ΠΙΝΑΚΑΣ, ΟΧΙ ΤΡΙΑ ΠΛΕΓΜΑΤΑ ══════════════
@@ -360,7 +365,7 @@ export default function JournalExport({ open, onClose, userId, supabase }: {
                     να στριμώξει τη στήλη που κουβαλά το νόημα. */}
                 <div className="po-scroll-x">
                   <table className="po-table tbl-fixed" style={{ ['--tbl-min' as string]: '420px', ['--tbl-fs' as string]: 'var(--fs-base)' }}>
-                    <caption>Ισοζύγιο περιόδου</caption>
+                    <caption>{J ? J.trialPeriod : 'Ισοζύγιο περιόδου'}</caption>
                     <colgroup>
                       <col />
                       <col style={{ width: 132 }} />
@@ -368,15 +373,15 @@ export default function JournalExport({ open, onClose, userId, supabase }: {
                     </colgroup>
                     <thead>
                       <tr>
-                        <th scope="col">ΛΟΓΑΡΙΑΣΜΟΣ</th>
-                        <th scope="col" className="num">ΧΡΕΩΣΗ</th>
-                        <th scope="col" className="num">ΠΙΣΤΩΣΗ</th>
+                        <th scope="col">{J ? J.cols[0] : 'ΛΟΓΑΡΙΑΣΜΟΣ'}</th>
+                        <th scope="col" className="num">{J ? J.cols[1] : 'ΧΡΕΩΣΗ'}</th>
+                        <th scope="col" className="num">{J ? J.cols[2] : 'ΠΙΣΤΩΣΗ'}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {preview.map(r => (
                         <tr key={r.code}>
-                          <th scope="row" style={{ color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><span style={{ fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', fontSize: 12, color: 'var(--text-tertiary)', marginRight: 10 }}>{r.code}</span>{r.account}</th>
+                          <th scope="row" style={{ color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><span style={{ fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', fontSize: 12, color: 'var(--text-tertiary)', marginRight: 10 }}>{r.code}</span>{J ? <span lang="el">{r.account}</span> : r.account}</th>
                           <td className="num">{r.debit ? eur(r.debit) : ''}</td>
                           <td className="num">{r.credit ? eur(r.credit) : ''}</td>
                         </tr>
@@ -387,7 +392,7 @@ export default function JournalExport({ open, onClose, userId, supabase }: {
                           κεφαλίδα της γραμμής τη γράφει μόνη της, αλλιώς η
                           γραμμή των συνόλων ξεκινούσε από τη δεύτερη στήλη. */}
                       <tr className="is-total" style={{ background: 'var(--bg-elevated)', fontWeight: 700 }}>
-                        <th scope="row" style={{ borderTop: '1px solid var(--border-default)', fontSize: 'var(--fs-xs)', fontWeight: 700, letterSpacing: '0.05em', color: 'var(--text-secondary)' }}>ΣΥΝΟΛΑ</th>
+                        <th scope="row" style={{ borderTop: '1px solid var(--border-default)', fontSize: 'var(--fs-xs)', fontWeight: 700, letterSpacing: '0.05em', color: 'var(--text-secondary)' }}>{J ? J.cols[3] : 'ΣΥΝΟΛΑ'}</th>
                         <td className="num">{eur(totals.debit)}</td>
                         <td className="num">{eur(totals.credit)}</td>
                       </tr>
@@ -404,7 +409,7 @@ export default function JournalExport({ open, onClose, userId, supabase }: {
                   <span style={{ position: 'absolute', top: '50%', left: '50%', width: 'calc(50% - 7px)', height: 1.5, transform: 'translateY(-50%)', background: totals.balanced ? 'var(--text-tertiary)' : 'var(--negative)' }} />
                   <span style={{ position: 'absolute', top: '50%', left: '50%', width: 9, height: 9, transform: 'translate(-50%,-50%) rotate(45deg)', background: 'var(--bg-surface)', border: `1.5px solid ${totals.balanced ? 'var(--text-secondary)' : 'var(--negative)'}` }} />
                 </div>
-                <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--text-tertiary)' }}>Χρέωση <span style={{ fontWeight: 700, color: 'var(--text-tertiary)' }}>=</span> Πίστωση · {totals.balanced ? 'ισοσκελισμένο' : 'ασυμφωνία'}</span>
+                <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--text-tertiary)' }}>{J ? J.debit : 'Χρέωση'} <span style={{ fontWeight: 700, color: 'var(--text-tertiary)' }}>=</span> {J ? `${J.credit} · ${totals.balanced ? J.balancedLow : J.mismatchLow}` : <>Πίστωση · {totals.balanced ? 'ισοσκελισμένο' : 'ασυμφωνία'}</>}</span>
               </div>
               </>)}
 
@@ -417,18 +422,18 @@ export default function JournalExport({ open, onClose, userId, supabase }: {
                   <div style={{ marginTop: T.sp.lg }}>
                     {/* Ετυμηγορία — ήρεμη, σαν λογιστής */}
                     <div style={{ paddingLeft: 14, borderLeft: `2px solid ${toneVar}` }}>
-                      <div style={{ fontSize: 'var(--fs-base)', fontWeight: 500, color: 'var(--text-primary)', lineHeight: 1.55 }}>{audit.summary}</div>
+                      <div style={{ fontSize: 'var(--fs-base)', fontWeight: 500, color: 'var(--text-primary)', lineHeight: 1.55 }} lang={J ? 'el' : undefined}>{audit.summary}</div>
                     </div>
 
                     {/* Αναλυτικοί έλεγχοι — μαζεύουν από default */}
                     <div style={{ marginTop: 14, borderTop: '1px solid var(--border-subtle)' }}>
                       <button onClick={() => setShowChecks(s => !s)} aria-expanded={showChecks} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '13px 2px 4px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: T.font.sans, fontSize: 12, color: 'var(--text-secondary)' }}>
                         <svg aria-hidden="true" width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--text-tertiary)', transform: showChecks ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s' }}><path d="M9 6l6 6-6 6"/></svg>
-                        Αναλυτικοί έλεγχοι
+                        {J ? J.checks : 'Αναλυτικοί έλεγχοι'}
                         <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 12, fontWeight: 600 }}>
-                          <span style={{ color: 'var(--text-tertiary)' }}>{pass} εντάξει</span>
-                          {warn > 0 && <span style={{ color: 'var(--warning-on-container)' }}>{warn} προσοχή</span>}
-                          {fail > 0 && <span style={{ color: 'var(--negative)' }}>{fail} σφάλμα</span>}
+                          <span style={{ color: 'var(--text-tertiary)' }}>{J ? J.ok(pass) : <>{pass} εντάξει</>}</span>
+                          {warn > 0 && <span style={{ color: 'var(--warning-on-container)' }}>{J ? J.warn(warn) : <>{warn} προσοχή</>}</span>}
+                          {fail > 0 && <span style={{ color: 'var(--negative)' }}>{J ? J.fail(fail) : <>{fail} σφάλμα</>}</span>}
                         </span>
                       </button>
                       {showChecks && (
@@ -439,14 +444,14 @@ export default function JournalExport({ open, onClose, userId, supabase }: {
                             const ink = c.status === 'warn' ? 'var(--warning-on-container)' : 'var(--negative)';
                             return (
                               <div key={c.key} style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 14, alignItems: 'start', padding: '11px 2px', borderTop: i ? '1px solid var(--border-subtle)' : 'none' }}>
-                                <span style={{ minWidth: 0 }}>
+                                <span style={{ minWidth: 0 }} lang={J ? 'el' : undefined}>
                                   <div style={{ fontSize: 'var(--fs-base)', fontWeight: T.weight.medium, color: 'var(--text-primary)' }}>{c.label}</div>
                                   <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4, lineHeight: 1.5 }}>{c.detail}</div>
                                   {!isPass && c.fix && (
                                     <>
                                       <div style={{ marginTop: 8, display: 'flex', gap: 8, alignItems: 'flex-start', padding: '9px 11px', borderRadius: T.radius.chip, background: 'var(--bg-elevated)' }}>
                                         <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="po-lead-ico" style={{ color: 'var(--text-tertiary)' }}><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2h6c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
-                                        <span style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--text-secondary)' }}><b style={{ color: 'var(--text-primary)', fontWeight: T.weight.emphasis }}>Πρόταση:</b> {c.fix}</span>
+                                        <span style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--text-secondary)' }}><b style={{ color: 'var(--text-primary)', fontWeight: T.weight.emphasis }}>{J ? J.suggestion : 'Πρόταση:'}</b> {c.fix}</span>
                                       </div>
                                       {/* Το περιθώριο και η γραμματοσειρά ζουν στο περιτύλιγμα:
                                           ο σύνδεσμος κληρονομεί το `font` και δεν κρατά δική
@@ -462,7 +467,7 @@ export default function JournalExport({ open, onClose, userId, supabase }: {
                                 </span>
                                 <span className="po-lead-ico" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-xs)', fontWeight: 600, ...(isPass ? { color: 'var(--text-tertiary)' } : { color: ink, background: `color-mix(in srgb, ${col} 12%, transparent)`, padding: '3px 10px', borderRadius: T.radius.pill }) }}>
                                   {isPass && <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg>}
-                                  {c.status === 'pass' ? 'Εντάξει' : c.status === 'warn' ? 'Προσοχή' : 'Σφάλμα'}
+                                  {J ? J.status[c.status] : c.status === 'pass' ? 'Εντάξει' : c.status === 'warn' ? 'Προσοχή' : 'Σφάλμα'}
                                 </span>
                               </div>
                             );

@@ -12,6 +12,8 @@ import type { PropertyStatus } from '@/lib/property/status';
 import { ASSISTANT_NAME_EN } from '@/lib/i18n/en/noa';
 
 export const SHELL_EN = {
+  /** Το προεπιλεγμένο όνομα του ⓘ (InfoHint) για τον αναγνώστη οθόνης. */
+  infoMore: 'More information',
   loading: 'Loading…',
   account: 'Account',
   /** Τα ονόματα των καρτελών, ένα ανά κωδικό (lib/nav/labels.ts). */
