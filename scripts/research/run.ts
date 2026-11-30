@@ -17,7 +17,7 @@ import { isOfficial, itemsFor, locate, officialDomains, type Item } from './cont
 import { callLine, DOC_VERIFY_RESERVE_USD, scan, verify, verifyWithDocument, type Client } from './agent';
 import { excerptAround, jsPdfText, runnerFetch, termsFor, type HttpFetch, type PdfToText } from './runnerFetch';
 import { QUESTIONS, questionMarker } from './questions';
-import { resolveTargets } from './resolve';
+import { resolveFek, resolveTargets } from './resolve';
 import { decide } from './accept';
 import { claimHash, hashesIn, isProtected, issueBody, issueTitle, labelsFor, ledgerComment, ledgerTitle, ledgerTotal, normValue, rejectedIn, type Accepted } from './issue';
 import type { Finding, Verdict } from './schema';
@@ -226,7 +226,7 @@ export async function runResearch(d: Deps): Promise<Outcome> {
         if (!d.http) { retry('ανάκτηση από τον δρομέα ανενεργή σε αυτό το περιβάλλον'); continue; }
         if (!canSpend(tally.usd, DOC_VERIFY_RESERVE_USD, runCap)) { retry('δεν χωράει στο όριο της εκτέλεσης'); continue; }
         const r = await runnerFetch(q.officialUrl, official, { fetch: d.http, pdfToText: d.pdfToText ?? jsPdfText });
-        d.log(`  ${subject}: ανάκτηση από τον δρομέα: ${r.host} · ${r.bytes} bytes · κείμενο: ${r.ok && r.text ? 'ναι' : 'όχι'}${r.ok ? '' : ` (${r.why})`}.`);
+        d.log(`  ${subject}: ανάκτηση από τον δρομέα: ${r.host} · HTTP ${r.status ?? '-'} · ${r.bytes} bytes · κείμενο: ${r.ok && r.text ? 'ναι' : 'όχι'}${r.ok ? '' : ` (${r.why})`}.`);
         if (!r.ok || !r.text) { retry('η επίσημη πηγή δεν κατέβηκε'); continue; }
         const ex = excerptAround(r.text, q.terms);
         if (!ex) { retry('οι όροι του ερωτήματος δεν βρέθηκαν στο έγγραφο'); continue; }
@@ -254,7 +254,7 @@ export async function runResearch(d: Deps): Promise<Outcome> {
       if (!d.http) { d.log(`  ${f.subject}: ανάκτηση από τον δρομέα ανενεργή σε αυτό το περιβάλλον.`); return null; }
       if (!canSpend(tally.usd, DOC_VERIFY_RESERVE_USD, runCap)) { d.log(`  ${f.subject}: δεν χωράει κρίση πάνω σε έγγραφο.`); return null; }
       const r = await runnerFetch(target, official, { fetch: d.http, pdfToText: d.pdfToText ?? jsPdfText });
-      d.log(`  ${f.subject}: ανάκτηση από τον δρομέα: ${r.host} · ${r.bytes} bytes · κείμενο: ${r.ok && r.text ? 'ναι' : 'όχι'}${r.ok ? '' : ` (${r.why})`}.`);
+      d.log(`  ${f.subject}: ανάκτηση από τον δρομέα: ${r.host} · HTTP ${r.status ?? '-'} · ${r.bytes} bytes · κείμενο: ${r.ok && r.text ? 'ναι' : 'όχι'}${r.ok ? '' : ` (${r.why})`}.`);
       if (!r.ok || !r.text) return null;
       const ex = excerptAround(r.text, termsFor([f.claim, f.newValue, hint?.newValue ?? '', hint?.quote ?? ''], [hint?.newValue || f.newValue, hint?.quote ?? '']));
       if (!ex) { d.log(`  ${f.subject}: ο αριθμός του νόμου και η νέα τιμή δεν βρέθηκαν στο έγγραφο.`); return null; }
@@ -283,6 +283,7 @@ export async function runResearch(d: Deps): Promise<Outcome> {
       // 1. Ο ΔΡΟΜΕΑΣ ΠΡΩΤΑ (run 46400083216: η επαλήθευση μέσω ιστού κόστισε 0,5041$).
       // Το ΦΕΚ του ευρήματος και η επίσημη διεύθυνση της σάρωσης, χωρίς εργαλεία
       // ιστού του μοντέλου (resolve.ts).
+      for (const x of resolveFek(asked)) d.log(`  ${f.subject}: ΦΕΚ: ${x.label} από ${x.from}.`);
       for (const target of resolveTargets(asked, official).slice(0, 2)) {
         if (stopped) break;
         tried.add(target);
