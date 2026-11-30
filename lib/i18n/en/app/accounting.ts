@@ -395,7 +395,73 @@ const DOSSIER_EN = {
   notApplicable: 'Doesn’t apply',
 };
 
+/**
+ * Τα προχωρημένα εργαλεία (accounting/AdvancedTools.tsx). Οι προτάσεις
+ * (lib/accounting/advisory.ts), οι αλλαγές του 2026 (updates2026.ts) και τα
+ * ονόματα του λογιστικού σχεδίου μένουν ελληνικά, σημειωμένα `lang="el"`·
+ * η κάρτα το λέει.
+ */
+const ADV_EN = {
+  scaleBusiness: '2026 business income scale',
+  scaleRent: 'Rental income tax scale',
+  over: 'Over',
+  consolidation: 'Portfolio consolidation',
+  noOther: (year: number) => `No income on other properties for ${year}.`,
+  progressive: ['Personal income tax is progressive on ', 'all', ' your rent together (as on form E1), not per property.'],
+  totals: ['Total income', 'Total tax', 'Average rate'],
+  tax: (amount: string) => `tax ${amount}`,
+  deductibleTitle: 'Deductible expenses',
+  deductible: ['Deductible', 'Not deductible'],
+  deductNote: ['For an individual, expenses aren’t itemized. Under ', 'Business (Greek accounting standards)', ' they are fully deductible.'],
+  deductHint: (rate: string, depr: string, interest: string) => `An individual with a long-term residential lease gets the ${rate} standard deduction instead of itemized expenses. As a business, expenses are itemized, along with equipment depreciation (${depr} a year) and loan interest (${interest} a year).`,
+  advisory: 'Advice',
+  advisoryCount: (n: number) => `${n === 1 ? 'One idea' : `${n} ideas`} on tax, financing and making the most of the property, from your own data. The ideas are in Greek.`,
+  tone: { opportunity: 'Opportunity', action: 'Action', insight: 'Idea', caution: 'Caution' } as Record<string, string>,
+  more: 'More',
+  advisoryNote: 'Suggestions for information, not official advice.',
+  advisoryHint: 'The suggestions don’t replace your accountant, lawyer or notary. For official conclusions and filings, ask a certified professional.',
+  changes: 'What changed in 2026',
+  changesCount: (n: number) => `${n === 1 ? 'One current rule' : `${n} current rules`} for your profile. The rules are in Greek, as published.`,
+  effective: 'In force: ',
+  source: 'Source',
+  changesNote: 'For information, with official sources.',
+  changesHint: 'Rules change. Confirm on myAADE or gov.gr, or with your accountant.',
+  xfer: 'Cost of buying and selling',
+  xferSub: 'Taxes, notary and agent fees. An estimate before the transfer.',
+  side: 'Side', buy: 'Buying', sell: 'Selling', buyPrice: 'Purchase price', sellPrice: 'Sale price',
+  firstHome: 'First home',
+  firstHomeHint: (limit: string) => `Transfer tax exemption up to ${limit}: tax only on what exceeds the limit.`,
+  family: 'Family status', single: 'Single', married: 'Married', children: 'Children',
+  limit: (limit: string) => `Exemption limit ${limit}`,
+  agent: 'Agent',
+  agentHint: 'Agent’s fee plus VAT.',
+  xferLine: {
+    vat: 'VAT on a new build', transferTax: 'Transfer tax', notary: 'Notary fees', lawyer: 'Lawyer', agent: 'Agent’s fee',
+    cadastre: 'Land registry fees', certs: 'Certificates and fees', pea: 'Energy performance certificate (PEA)',
+    buildingId: 'Electronic Building ID / engineer’s certificates', capitalGains: 'Capital gains tax',
+  } as Record<string, string>,
+  xferTotal: 'Total costs and taxes',
+  cashOut: 'Total outlay',
+  netProceeds: 'Net proceeds from the sale',
+  xferNote: 'An indicative estimate. A notary or AADE sets the exact amounts.',
+  xferHint: 'The rates are the current ones. Scaled notary fees, the objective value and exemptions are finalized by a notary, a lawyer or AADE. Capital gains tax is suspended.',
+  givePrice: 'Enter a price to see the cost breakdown.',
+  cash: 'Cash flow',
+  noMoves: (year: number) => `No transactions for ${year}.`,
+  out: 'Expenses', in: 'Income', net: 'Net flow', total: 'Total',
+  month: (i: number) => MONTHS_EN[i] ?? '',
+  trial: 'Double-entry trial balance',
+  noTrial: (year: number) => `No receipts or payments for ${year} to build a trial balance.`,
+  trialCols: ['Account code', 'Account (in Greek)', 'Debit', 'Credit', 'Balance'],
+  totalsRow: 'Totals',
+  balanced: 'Balanced',
+  difference: (amount: string) => `Difference ${amount}`,
+  cashBasis: 'Cash basis, under the Greek Accounting Standards.',
+  cashBasisHint: 'The chart of accounts of Law 4308/2014, the one that feeds form E3. Every entry balances (debit equals credit), ready for your accountant to post. The mapping to the old chart of accounts travels in the Excel file.',
+};
+
 export const ACCOUNTING_EN = {
+  adv: ADV_EN,
   dossier: DOSSIER_EN,
   tax: TAX_EN,
   docs: DOCS,
