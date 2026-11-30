@@ -14,6 +14,7 @@ import { inspectBlocks, searchBroken, webTools, type Client } from './agent';
 import * as runMod from './run';
 import * as cfgMod from './config';
 import * as issueMod from './issue';
+import * as agentMod from './agent';
 import { REGULATED } from '../../lib/legal/validity';
 import { readFileSync } from 'node:fs';
 
@@ -504,7 +505,72 @@ async function catchupFixes() {
   ok('cli: διαβάζει --since', readFileSync('scripts/research/cli.ts', 'utf8').includes("'--since'"));
 }
 
-pipeline().then(fixes).then(costFixes).then(catchupFixes).then(
+// ═══ Η ΣΕΛΙΔΑ ΠΟΥ ΔΕΝ ΑΝΟΙΞΕ ΔΕΝ ΕΙΝΑΙ ΑΠΟΡΡΙΨΗ (run 46362340237) ════════════
+async function fetchFixes() {
+  const I = issueMod as unknown as Record<string, unknown>;
+  const rejectedIn = I.rejectedIn as (c: string[]) => Set<string>;
+  const C = cfgMod as unknown as Record<string, unknown>;
+  const fetchUse = { type: 'server_tool_use', id: 'f9', name: 'web_fetch', input: { url: 'https://search.et.gr/el/fek/?fek_id=123' } };
+  const fetchFail = { type: 'web_fetch_tool_result', tool_use_id: 'f9', content: { type: 'web_fetch_tool_result_error', error_code: 'url_not_accessible' } };
+  const scanOne = (findings: Finding[]) => () => ({ model: 'claude-sonnet-5-5', stop_reason: 'tool_use', usage: usage(1000, 100, 1), content: [{ type: 'web_search_tool_result', tool_use_id: 's', content: [] }, { type: 'tool_use', id: 't1', name: 'report_findings', input: { findings, note: '' } }] });
+  const verdictOnly = (v: Verdict, extra: unknown[] = []) => () => ({ model: 'claude-opus-5-5', stop_reason: 'tool_use', usage: usage(1000, 100, 0), content: [...extra, { type: 'tool_use', id: 't2', name: 'report_verdicts', input: { verdicts: [v] } }] });
+
+  // Ο ελεγκτής λέει «rejected» χωρίς να έχει ανοίξει καμία επίσημη σελίδα.
+  {
+    const logs: string[] = [];
+    const { client } = fakeClient([scanOne([finding()]), verdictOnly(verdict({ verdict: 'rejected' }), [fetchUse, fetchFail])]);
+    const g = fakeRepo([]);
+    await runResearch({ ...base, client, repo: g.repo, log: (s) => logs.push(s) });
+    eq('αποτυχία ανάκτησης: ΚΑΜΙΑ απόρριψη στον λογαριασμό', rejectedIn(g.comments).size, 0);
+    ok('αποτυχία ανάκτησης: «αβέβαιο, θα ξαναδοκιμαστεί»', logs.some((l) => l.includes('αβέβαιο') && l.includes('θα ξαναδοκιμαστεί')));
+  }
+  // Ο ελεγκτής λέει «confirmed» αλλά η σελίδα δεν ανακτήθηκε: επίσης αβέβαιο, όχι απόρριψη.
+  {
+    const logs: string[] = [];
+    const { client } = fakeClient([scanOne([finding()]), verdictOnly(verdict(), [fetchUse, fetchFail])]);
+    const g = fakeRepo([]);
+    await runResearch({ ...base, client, repo: g.repo, log: (s) => logs.push(s) });
+    eq('confirmed χωρίς σελίδα: κανένα ζήτημα', g.created.length, 0);
+    eq('confirmed χωρίς σελίδα: καμία απόρριψη', rejectedIn(g.comments).size, 0);
+    ok('confirmed χωρίς σελίδα: αβέβαιο στο αρχείο καταγραφής', logs.some((l) => l.includes('αβέβαιο')));
+  }
+  // Πραγματική απόρριψη: η επίσημη σελίδα ανοίχτηκε και δεν το λέει.
+  {
+    const { client } = fakeClient([scanOne([finding()]), verifyReply(verdict({ verdict: 'rejected' }), 'Η απόφαση δεν αλλάζει το ΕΤΜΕΑΡ.')]);
+    const g = fakeRepo([]);
+    await runResearch({ ...base, client, repo: g.repo });
+    ok('απόρριψη με ανοιγμένη σελίδα: γράφεται', rejectedIn(g.comments).has(claimHash('sources/etmear', '0,019 €/kWh')));
+  }
+  // Ποια διεύθυνση απέτυχε: μόνο ο τομέας, ποτέ περιεχόμενο ή διαδρομή.
+  {
+    const errs: string[] = [];
+    inspectBlocks([fetchUse, fetchFail] as never, new Map(), errs);
+    eq('ο κωδικός φέρει τον τομέα που απέτυχε', errs, ['web_fetch:url_not_accessible@search.et.gr']);
+    eq('η σύνοψη κρατά τον τομέα', errorCodes(errs), 'web_fetch:url_not_accessible@search.et.gr ×1');
+    ok('η σύνοψη δεν κρατά διαδρομή ή ερώτημα', !errorCodes(['web_fetch:x@a.gr/path?q=<b>']).includes('/'));
+  }
+  // Εναλλακτικοί επίσημοι τομείς για το ίδιο κείμενο νόμου.
+  {
+    ok('hellenicparliament.gr στους επίσημους τομείς', officialDomains().includes('hellenicparliament.gr'));
+    const sys = String((agentMod as unknown as Record<string, unknown>).VERIFY_SYSTEM ?? '');
+    ok('ο ελεγκτής ξέρει τη σειρά: Βουλή, ΦΕΚ, ΑΑΔΕ/ΥΠΟΙΚ', /hellenicparliament\.gr[\s\S]*et\.gr[\s\S]*aade\.gr/.test(sys));
+    const { client, calls } = fakeClient([scanOne([finding()]), verifyReply(verdict(), page.get('https://www.raaey.gr/apofasi-123')!)]);
+    await runResearch({ ...base, client, repo: fakeRepo([]).repo });
+    const tool = (n: string) => (calls[1].tools as { name: string; max_uses?: number }[]).find((t) => t.name === n);
+    ok('επαλήθευση: τουλάχιστον 3 ανακτήσεις', (tool('web_fetch')?.max_uses ?? 0) >= 3);
+    ok('επαλήθευση: τουλάχιστον 2 αναζητήσεις', (tool('web_search')?.max_uses ?? 0) >= 2);
+  }
+  // Ως 3 επαληθεύσεις ανά εκτέλεση, όσο χωράει το όριο· το σκληρό ανώτατο μένει 0,60$.
+  {
+    eq('σκληρό ανώτατο 0,60$', C.RUN_HARD_CAP_USD, 0.6);
+    const four = ['a', 'b', 'c', 'd'].map((x) => finding({ subject: 'validity/rental-brackets', newValue: `${x.charCodeAt(0)}%` }));
+    const { client, calls } = fakeClient([scanOne(four), ...four.map(() => verdictOnly(verdict({ verdict: 'uncertain' })))]);
+    await runResearch({ ...base, topic: 'daily', client, repo: fakeRepo([]).repo, since: '2026-11-01' } as never);
+    eq('ανάκτηση: τρεις επαληθεύσεις, όχι τέσσερις', calls.length - 1, 3);
+  }
+}
+
+pipeline().then(fixes).then(costFixes).then(catchupFixes).then(fetchFixes).then(
   () => {
     console.log(`\nresearch: ${pass} passed, ${fail} failed`);
     if (fail) process.exit(1);

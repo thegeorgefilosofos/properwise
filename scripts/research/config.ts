@@ -37,7 +37,7 @@ export const MAX_CATCHUP_DAYS = 60;
  * απόσπασμα, γι' αυτό παίρνει περισσότερα.
  */
 export const SCAN_FETCH_TOKENS = 4000;
-export const VERIFY_FETCH_TOKENS = 8000;
+export const VERIFY_FETCH_TOKENS = 6000;
 
 /** Σάρωση: φθηνό μοντέλο με αναζήτηση. Επαλήθευση: ισχυρότερο, μόνο όταν υπάρχει εύρημα. */
 export const SCAN_MODEL = 'claude-sonnet-5-5';
@@ -213,7 +213,7 @@ export const TOPICS: Record<TopicId, Topic> = {
 };
 
 /** Πόσα ευρήματα επαληθεύονται σε μία εκτέλεση. Τα υπόλοιπα περιμένουν την επόμενη. */
-export const MAX_VERIFY_PER_RUN = 4;
+export const MAX_VERIFY_PER_RUN = 3;
 
 /** Κάτω από αυτή τη βεβαιότητα της επαλήθευσης, δεν ανοίγει ζήτημα. */
 export const MIN_CONFIDENCE = 0.7;

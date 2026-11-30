@@ -16,6 +16,9 @@ import { FEATURE_MIN_PLAN, isTabPurchasable, planAtLeast, requiredPlanForTab } f
 import { PLANS } from '@/lib/billing/plans'
 import EnfiaPanel from './EnfiaPanel';
 import AccountantDossier from './AccountantDossier'
+import YearReadyCard from './YearReadyCard'
+import { dossierCompleteness } from '@/lib/facts/completeness'
+import type { ReadyItem } from '@/lib/accounting/yearReady'
 import { ACCOUNTANT_SEND_LABEL } from './accountantSend'
 import { UNCOLLECTED_RENT_RULE as UNCOLLECTED_RULE } from '@/lib/accounting/dossier'
 import { statusLabel, type StatusRow } from '@/lib/property/status'
@@ -54,7 +57,9 @@ import { STAY_CHANNEL_LABELS } from '@/lib/clients/clients'
 const OTHER_CHANNEL_FEE = `Προμήθεια ${STAY_CHANNEL_LABELS.other}`
 const moveLabel = (description: string): string => description === OTHER_CHANNEL_FEE ? PLATFORM_FEE_CATEGORY : description
 
-export default function TabAccounting({ propertyId, userId, profileType='individual', legalForm='individual', plan='free', status='rent_long', onNavigate, onAddExpense, onEditProperty }: AccountingProps & {
+export default function TabAccounting({ propertyId, userId, profileType='individual', legalForm='individual', plan='free', status='rent_long', onNavigate, onAddExpense, onEditProperty, onOpenProperty }: AccountingProps & {
+  /** Ανοίγει άλλο ακίνητο σε καρτέλα: τα βήματα του «Έτοιμη για τον λογιστή» αφορούν όλο το χαρτοφυλάκιο. */
+  onOpenProperty?: (propertyId: string, tab: string) => void
   /** Ανοίγει τη φόρμα νέας δαπάνης στις Δαπάνες, όχι μόνο την καρτέλα. */
   onAddExpense?: () => void
   /** Ανοίγει τον οδηγό του ακινήτου στο ΑΦΜ του ιδιοκτήτη, από όπου το ζητούν οι κάρτες. */
@@ -151,6 +156,22 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
   // Ο κανόνας «έτοιμο όταν υπάρχουν τα δεδομένα» ζει στο lib/facts/completeness
   // (`appItemReady`)· εδώ μόνο του δίνουμε τι έχει η χρήση.
   const yearData = { rent: rentThisYear, stays: staysThisYear, costs: costsThisYear }
+
+  const readyDocs = dossierCompleteness({
+    form: dossier.profile.form, books: dossier.profile.books, properties: dossierProps,
+    hasRenovation: dossier.profile.hasRenovation, hasLoan: dossier.profile.hasLoan, ownershipChanged: dossier.profile.ownershipChanged,
+    ticked: dossier.have, data: yearData, gaps: dossierExport.gaps,
+  }).items.filter(i => i.who === 'owner' && i.blocking).map(i => ({ id: i.id, title: i.title, done: i.done }))
+  // Κάθε βήμα οδηγεί στη διόρθωσή του: στο ίδιο ακίνητο με την καρτέλα, σε
+  // άλλο ακίνητο αφού ανοίξει εκείνο.
+  const fixReady = (i: ReadyItem) => {
+    const go = (tab: string) => (i.propertyId && i.propertyId !== propertyId && onOpenProperty ? onOpenProperty(i.propertyId, tab) : onNavigate?.(tab))
+    if (i.fix === 'rent') go('tenant')
+    else if (i.fix === 'expenses') onNavigate?.('finances')
+    else if (i.fix === 'mydata') onNavigate?.('settings')
+    else if (i.fix === 'property' && i.propertyId) onEditProperty?.(i.propertyId)
+    else document.getElementById('acd-dossier')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   // Πού γράφεται το έσοδο αυτού του ακινήτου, από τη ΜΙΑ πηγή που ξέρει και την
   // ορατότητα των καρτελών. Δοκιμή τα σταυρώνει: ό,τι προτείνεται εδώ είναι
@@ -395,8 +416,16 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
           ακόμη τίποτα έβλεπε πρώτα τι θα ζητήσει ο λογιστής και μετά πώς να
           ξεκινήσει. Τώρα ξεκινά από το «ξεκίνα» και ο κατάλογος ανοίγει με ένα
           πάτημα. */}
+      {/* «ΕΤΟΙΜΗ ΓΙΑ ΤΟΝ ΛΟΓΙΣΤΗ» (lib/accounting/yearReady.ts): μία γραμμή πάνω
+          από τον φάκελο. Τα δικαιολογητικά τα μετρά ο ίδιος μετρητής με τον
+          φάκελο (lib/facts/completeness): μόνο όσα είναι δουλειά του ιδιοκτήτη
+          και σταματούν τη δήλωση. */}
+      {hasActivity && <YearReadyCard userId={userId} year={year} properties={dossierProps} rent={allRent} docs={readyDocs}
+        book={book} ownerName={dossierExport.ownerName} propName={dossierExport.propName} onFix={fixReady} />}
+      <div id="acd-dossier">
       <AccountantDossier userId={userId} onEditProperty={onEditProperty} state={dossier} year={year} properties={dossierProps} exportSource={dossierExport} actions={accountantActions} more={accountantMore} send={accountantSend} canShareLink={canAccountantPortal}
         compact={!hasActivity} yearData={yearData} />
+      </div>
 
       {/* ══ ΠΡΩΤΑ ΟΣΑ ΘΕΛΟΥΝ ΚΑΤΙ ΑΠΟ ΣΕΝΑ, ΜΕΤΑ ΟΣΑ ΣΕ ΕΝΗΜΕΡΩΝΟΥΝ ═════════════
           Feedback χρήστη (23/11/2026): «χάος· κάποιες ενότητες ανοιχτές, κάποιες

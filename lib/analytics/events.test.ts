@@ -7,7 +7,7 @@
 // αναφέρει πλέον στο captureError, αλλά μετά το ανέβασμα. Ο έλεγχος γίνεται
 // λοιπόν ΚΑΙ ΕΔΩ, όπου φαίνεται πριν.
 // ═══════════════════════════════════════════════════════════════════════════
-import { PRODUCT_EVENTS, WIZARD_FROM, FORECAST_STATES, onboardingProps, forecastProps, track, trackOnboarding, type ProductEvent, type OnboardingStep, type ForecastState } from './events';
+import { PRODUCT_EVENTS, WIZARD_FROM, FORECAST_STATES, EXPORT_FORMAT_WORDS, onboardingProps, forecastProps, yearReadyProps, exportSentProps, track, trackOnboarding, type ProductEvent, type OnboardingStep, type ForecastState } from './events';
 import { readFileSync } from 'node:fs';
 
 let passed = 0, failed = 0;
@@ -23,7 +23,7 @@ const NAME_RULE = /^[a-z][a-z0-9_]{2,47}$/;
   ok('κάθε όνομα περνά τον έλεγχο της βάσης', names.every(n => NAME_RULE.test(n)));
   ok('το κλειδί είναι ίδιο με την τιμή', Object.entries(PRODUCT_EVENTS).every(([k, v]) => k === v));
   ok('κανένα διπλότυπο', new Set(names).size === names.length);
-  ok('δέκα σκαλιά της αξίας (με το «Πλήρωσα»), τρία της υποδοχής και η πρόβλεψη', names.length === 14);
+  ok('δέκα σκαλιά της αξίας (με το «Πλήρωσα»), τρία της υποδοχής, η πρόβλεψη και τα δύο του λογιστή', names.length === 16);
 }
 
 // ── ΤΟ ΧΩΝΙ ΕΧΕΙ ΣΕΙΡΑ ΚΑΙ Η ΣΕΙΡΑ ΕΧΕΙ ΝΟΗΜΑ ───────────────────────────
@@ -80,6 +80,19 @@ const NAME_RULE = /^[a-z][a-z0-9_]{2,47}$/;
   ok('οι καταστάσεις είναι σταθερές πεζές λέξεις', FORECAST_STATES.every(w => /^[a-z]+$/.test(w)));
   const src = readFileSync('app/dashboard/components/ForecastCard.tsx', 'utf8');
   ok('η κάρτα καλεί το forecast_viewed με το καθαρό φορτίο', /PRODUCT_EVENTS\.forecast_viewed,\s*forecastProps\(/.test(src));
+}
+
+// ── «ΕΤΟΙΜΗ ΓΙΑ ΤΟΝ ΛΟΓΙΣΤΗ»: Ο ΒΟΡΕΙΟΣ ΑΣΤΕΡΑΣ, ΧΩΡΙΣ ΠΟΣΑ ΚΑΙ ΧΩΡΙΣ ΟΝΟΜΑΤΑ ──
+{
+  const idx = (e: ProductEvent) => Object.values(PRODUCT_EVENTS).indexOf(e);
+  ok('η έτοιμη χρονιά έρχεται μετά το πρώτο ακίνητο', idx(PRODUCT_EVENTS.year_ready) > idx(PRODUCT_EVENTS.property_added));
+  ok('το αρχείο στον λογιστή μετά την έτοιμη χρονιά', idx(PRODUCT_EVENTS.export_sent) > idx(PRODUCT_EVENTS.year_ready));
+  ok('year_ready: χρονιά και πλήθος ακινήτων', JSON.stringify(yearReadyProps({ year: 2025, properties: 3 })) === '{"year":2025,"properties":3}');
+  const sneakyYear = yearReadyProps({ year: 'Οδός Αθηνάς 12' as unknown as number, properties: 1e6 });
+  ok('year_ready: κείμενο ή τεράστιο γίνεται 0', sneakyYear.year === 0 && sneakyYear.properties === 0);
+  ok('export_sent: μορφή και αν διάλεξε ο λογιστής', JSON.stringify(exportSentProps({ format: 'pylon_kiniseis', byAccountant: true, ready: false })) === '{"format":"pylon_kiniseis","by_accountant":true,"ready":false}');
+  ok('export_sent: άγνωστη μορφή γίνεται «other»', exportSentProps({ format: 'george@example.com', byAccountant: false, ready: true }).format === 'other');
+  ok('οι λέξεις της μορφής είναι σταθερές πεζές', EXPORT_FORMAT_WORDS.every(w => /^[a-z_]+$/.test(w)));
 }
 
 // ── ΚΑΙ ΚΑΘΕ ΣΚΑΛΙ ΤΗΣ ΥΠΟΔΟΧΗΣ ΚΑΛΕΙΤΑΙ ΚΑΠΟΥ ───────────────────────────

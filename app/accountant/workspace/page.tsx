@@ -53,6 +53,7 @@ import E2PrefilledImport, { type KnownProperty } from '@/app/dashboard/component
 import { loadStatements, downloadAll, downloadPacks, bundleMode, lastMove, type BulkClient, type ClientStatement, type PackRef } from '../bulk';
 import { readZipEntry } from '@/lib/accounting/zip';
 import BulkInvite from './BulkInvite';
+import ExportFormatCard from './ExportFormatCard';
 import dynamic from 'next/dynamic';
 import { MYDATA_ON } from '@/lib/mydata/flag';
 
@@ -708,6 +709,7 @@ export default function AccountantWorkspace() {
           λογιστές την είχαν πριν από τα γραφεία. */}
       {!firm?.firmOnly && <BulkInvite db={supabase} label={label} />}
       {MydataCard && me && <MydataCard db={supabase} userId={me.id} onSecondStep={() => setSecondStep(true)} />}
+      {me && <ExportFormatCard db={supabase} userId={me.id} />}
       </>}
 
       {/* ΤΑ ΦΙΛΤΡΑ ΤΟΥ ΓΡΑΦΕΙΟΥ, ΜΙΑ ΣΕΙΡΑ CHIPS (design-audit-3 §Πύλη 2· «πιο
