@@ -24,6 +24,7 @@ import PortfolioTab from '@/app/dashboard/components/PortfolioTab';
 import CashHero from '@/app/dashboard/components/CashHero';
 import RentReceived from '@/app/dashboard/components/RentReceived';
 import InboundInbox from '@/app/dashboard/components/InboundInbox';
+import ProvidersAdmin from '@/app/dashboard/paroxoi/ProvidersAdmin';
 import { CustomSelect } from '@/app/dashboard/components/UIComponents';
 import ExpenseLedger from '@/app/dashboard/components/ExpenseLedger';
 import TabFinances from '@/app/dashboard/components/TabFinances';
@@ -182,7 +183,13 @@ const respond: Responder = (call) => {
   if (which.startsWith('bulk') && (call.table === 'user_properties' || call.table === 'clients')) return { data: [], error: null };
   if (which.startsWith('myaade') && call.table === 'user_properties') return { data: MYAADE_KNOWN, error: null };
   if (which.startsWith('myaade') && call.table === 'clients') return { data: MYAADE_OWNERS, error: null };
+  // Γ1: όσα μπήκαν μόνα τους, μόνο στη σκηνή «inboxAuto» (οι άλλες μένουν ίδιες).
+  if (call.table === 'inbound_messages' && call.filters.some(f => f[1] === 'auto_filed')) {
+    return { data: which === 'inboxAuto' ? inboundRows.slice(0, 2).map(r => ({ ...r, category: 'Ρεύμα', expense_id: `e-${r.id}` })) : [], error: null };
+  }
   if (call.table === 'inbound_messages') return { data: inboundRows, error: null };
+  // Γ1: μία επαλήθευση, για να φανεί και η γραμμή «Επαληθεύτηκε».
+  if (call.table === 'provider_verifications') return { data: [{ afm: '090000045', verified_at: '2026-11-29T10:00:00Z', kinds: ['electricity', 'gas'] }], error: null };
   const firmRows = firmRespond(which, call.table);
   if (firmRows) return firmRows;
   const mydataRows = mydataRespond(which, call.table, call.filters);
@@ -488,6 +495,8 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   cash: () => <CashHero cash={cash} showIncome onNavigate={() => {}} onRecordRent={() => {}} />,
   rent: () => <RentReceived onClose={() => {}} lines={lines} supabase={supabase} propertyId={null} tenantId={null} leaseViaBank today="2026-08-23" onSaved={() => {}} />,
   inbox: () => <InboundInbox propertyId="p0" userId="u1" propertyName="Ακίνητο 1" onFiled={() => {}} />,
+  inboxAuto: () => <InboundInbox propertyId="p0" userId="u1" propertyName="Ακίνητο 1" onFiled={() => {}} />,
+  providers: () => <ProvidersAdmin />,
   ledger: () => <ExpenseLedger propertyId="p0" userId="u1" />,
   // Η ΚΑΡΤΕΛΑ ΟΛΟΚΛΗΡΗ, ΟΧΙ ΜΟΝΟ ΤΟ ΒΙΒΛΙΟ. Η σκηνή «ledger» αποδίδει σκέτο το
   // ExpenseLedger, οπότε η σειρά καρτελών, η γραμμή τράπεζας και η κύρια

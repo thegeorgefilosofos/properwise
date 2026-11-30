@@ -107,6 +107,13 @@ const store: Store = {
     }
     return out
   },
+  // Γ1: οι πάροχοι που επαλήθευσε άνθρωπος (ΑΦΜ και είδη, ποτέ ποιος).
+  async verifiedProviders() {
+    const { data, error } = await admin.rpc('verified_providers')
+    if (error) throw new Error('db_verified')
+    return ((data ?? []) as { afm: string; kinds: string[] | null; verified: boolean }[])
+      .filter(r => r.verified === true).map(r => ({ afm: r.afm, kinds: r.kinds ?? [] }))
+  },
 }
 
 const deps = (base: string, started: number): EngineDeps => ({

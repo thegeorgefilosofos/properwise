@@ -63,6 +63,9 @@ const dayMonth = (iso: string): string => {
 export default function InboundInbox({ propertyId, userId, propertyName, properties = [], onFiled, onCount }: Props) {
   const supabase = createClient();
   const [rows, setRows] = useState<inbound.MessageRow[]>([]);
+  // Γ1: όσα μπήκαν μόνα τους (επαληθευμένος πάροχος, ένα είδος), με «Αναίρεση».
+  const [auto, setAuto] = useState<inbound.AutoRow[]>([]);
+  const [showAuto, setShowAuto] = useState<boolean | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [hints, setHints] = useState<Hint[]>([]);
@@ -108,6 +111,7 @@ export default function InboundInbox({ propertyId, userId, propertyName, propert
         propertyId,
       }])));
     });
+    inbound.autoFiled(supabase, userId).then(({ rows: found }) => { if (live) setAuto(found); });
     // ΟΙ ΚΑΝΟΝΕΣ ΤΟΥ ΙΔΙΟΚΤΗΤΗ ΔΙΑΒΑΖΟΝΤΑΙ ΓΙΑ ΔΥΟ ΛΟΓΟΥΣ: για να ξέρει η οθόνη
     // ΓΙΑΤΙ μια κατηγορία ήρθε έτσι και για να μη γραφτεί ξανά κανόνας που
     // υπάρχει ήδη. Η αποτυχία δεν έχει μήνυμα: τα εισερχόμενα δουλεύουν και
@@ -121,7 +125,7 @@ export default function InboundInbox({ propertyId, userId, propertyName, propert
 
   useEffect(() => { onCount?.(rows.length); }, [rows.length, onCount]);
 
-  if (!rows.length) return null;
+  if (!rows.length && !auto.length) return null;
 
   const patch = (id: string, part: Partial<Draft>) =>
     setDrafts(d => ({ ...d, [id]: { ...d[id], ...part } }));
@@ -202,6 +206,20 @@ export default function InboundInbox({ propertyId, userId, propertyName, propert
     });
   };
   const allLabel = bulkLabel(ready.length);
+
+  // «Αναίρεση» αυτόματης καταχώρησης: η δαπάνη σβήνει, το μήνυμα ξαναγίνεται «για έλεγχο».
+  const undoAuto = async (r: inbound.AutoRow) => {
+    if (!r.expense_id) return;
+    setBusy(r.id);
+    const { error } = await inbound.unfile(supabase, r.id, r.expense_id);
+    setBusy(null);
+    if (error) { notifyError('Η αναίρεση δεν έγινε'); return; }
+    setAuto(list => list.filter(x => x.id !== r.id));
+    setAnoixto(r.id);
+    setReloadNonce(n => n + 1);
+    onFiled?.();
+  };
+  const autoOpen = showAuto ?? !rows.length;
 
   const drop = async (id: string) => {
     setBusy(id);
@@ -422,6 +440,28 @@ export default function InboundInbox({ propertyId, userId, propertyName, propert
           );
         })}
       </div>
+      {auto.length > 0 && (
+        <div style={{ marginTop: rows.length ? T.sp.md : 0 }}>
+          <Btn variant="ghost" onClick={() => setShowAuto(!autoOpen)} expanded={autoOpen} controls="in-auto-list">
+            {autoOpen ? 'Κρύψε όσα καταχωρήθηκαν αυτόματα' : `Καταχωρήθηκαν αυτόματα · ${auto.length.toLocaleString('el-GR')}`}
+          </Btn>
+          {autoOpen && (
+            <ul id="in-auto-list" style={{ listStyle: 'none', margin: `${T.sp.sm}px 0 0`, padding: 0, display: 'grid', gap: 8 }}>
+              {auto.map(r => (
+                <li key={r.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '10px 14px', borderRadius: T.radius.card, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}>
+                  <span style={{ ...TT.bodySm, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
+                    <span style={{ fontWeight: 600 }}>{r.vendor || r.from_address || 'Άγνωστος αποστολέας'}</span>
+                    {r.amount !== null ? ` · ${fe(Number(r.amount))}` : ''}
+                    {r.due_date || r.issue_date ? ` · ${dayMonth((r.due_date || r.issue_date)!)}` : ''}
+                    {r.category ? ` · ${r.category}` : ''}
+                  </span>
+                  <Btn variant="ghost" onClick={() => void undoAuto(r)} disabled={busy === r.id}>Αναίρεση</Btn>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </Card>
   );
 }

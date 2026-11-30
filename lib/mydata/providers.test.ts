@@ -6,12 +6,13 @@
 // έβαζε ξένα παραστατικά ως δαπάνες ακινήτου· γι' αυτό ελέγχονται όλες οι
 // εγγραφές, όχι δείγμα. Η κατηγορία κάθε είδους πρέπει να είναι ΑΚΡΙΒΩΣ αυτή
 // της ταξινομίας (ετικέτα και ομάδα), αφού η βάση τη γράφει χωρίς την εφαρμογή.
-import { PROVIDERS, NOT_PROPERTY, KIND_CATEGORY, KINDS, providerByAfm, providerName, providerKind, kadNotProperty, NOT_PROPERTY_KAD, type Provider } from './providers';
+import { PROVIDERS, NOT_PROPERTY, KIND_CATEGORY, KINDS, providerByAfm, providerName, providerKind, kadNotProperty, NOT_PROPERTY_KAD, registryWith, providerVerified, type Provider } from './providers';
 
 // Οι τιμές E3_585_001 έως 016 του ExpensesClassificationTypeClassificationType στο
 // SimpleTypes-v2.0.2.xsd της ΑΑΔΕ, όπως τις απαριθμεί το σχήμα.
 const AADE_EXPENSE_CODES: ReadonlySet<string> = new Set(Array.from({ length: 16 }, (_, i) => `E3_585_${String(i + 1).padStart(3, '0')}`));
 import { BY_SLUG } from '../expenses/taxonomy';
+import { SUGGESTED_KINDS, suggestedKinds } from './suggestedKinds';
 import { groupForCategory } from '../expenses/groups';
 import { isValidAfm } from '../core/greek';
 import { BANK_PAYMENT_LIMIT_CENTS, UNUSUAL_FACTOR } from './limits';
@@ -30,6 +31,8 @@ for (const p of PROVIDERS) {
   ok(`${p.name}: γνωστά είδη`, Array.isArray(p.kinds) && p.kinds.every(k => KINDS.includes(k)));
   // Πάροχοι 24/11/2026: κανένας δεν έχει ελεγχθεί από άνθρωπο ακόμη.
   ok(`${p.name}: checkedAt null ως τον έλεγχο του ιδιοκτήτη`, p.checkedAt === null);
+  // Γ1: το «επαληθευμένο» της βάσης δεν γράφεται ποτέ στο αρχείο.
+  ok(`${p.name}: καμία σφραγίδα επαλήθευσης στο αρχείο`, !('verified' in p));
   for (const f of p.formerAfm ?? []) {
     ok(`${p.name} πρώην ${f.name}: ΑΦΜ με σωστό ψηφίο ελέγχου`, isValidAfm(f.afm));
     ok(`${p.name} πρώην ${f.name}: μοναδικό ΑΦΜ μαζί με τα τρέχοντα`, !afms.has(f.afm));
@@ -100,6 +103,37 @@ ok('συντελεστής ασυνήθιστου ποσού: 2', UNUSUAL_FACTOR
   ok('ΚΑΔ: κενό ή σκουπίδια: τίποτα', kadNotProperty('') === null && kadNotProperty('abc') === null);
   ok('ΚΑΔ: κάθε γραμμή έχει πηγή και περιγραφή', NOT_PROPERTY_KAD.every(k => /^\d{2,4}$/.test(k.prefix) && k.label.length > 3 && k.source.length > 10));
 }
+
+// ── Γ1 (29/11/2026): ΕΠΑΛΗΘΕΥΜΕΝΟΣ = `checkedAt` Ή ΓΡΑΜΜΗ ΣΤΟ provider_verifications ──
+// Τη γραμμή τη γράφει μόνο διαχειριστής που πάτησε «Επαλήθευσα». Εδώ κρίνεται
+// μόνο η ένωση των δύο, με αντίγραφα και ψεύτικες γραμμές.
+{
+  const dei = PROVIDERS.find(p => p.afm === '090000045')!;
+  ok('Γ1: χωρίς γραμμή και χωρίς checkedAt: όχι επαληθευμένος', !providerVerified(dei));
+  ok('Γ1: checkedAt μόνο του αρκεί', providerVerified({ ...dei, checkedAt: '2026-11-29' }));
+  ok('Γ1: κανένας πάροχος: όχι επαληθευμένος', !providerVerified(null));
+  const none = registryWith([]);
+  ok('Γ1: χωρίς γραμμές: όπως το μητρώο', !providerVerified(none('090000045')) && none('090000045')?.afm === '090000045');
+  const reg = registryWith([{ afm: '090000045', kinds: ['electricity', 'gas'] }, { afm: '094079101', kinds: ['water', 'fuel'] }, { afm: '099000049', kinds: ['water'] }]);
+  ok('Γ1: γραμμή: επαληθευμένος', providerVerified(reg('090000045')));
+  ok('Γ1: τα είδη της γραμμής αντικαθιστούν τα κενά του μητρώου', JSON.stringify(reg('090000045')?.kinds) === JSON.stringify(['electricity', 'gas']));
+  ok('Γ1: άγνωστο είδος της γραμμής πετιέται', JSON.stringify(reg('094079101')?.kinds) === JSON.stringify(['water']));
+  ok('Γ1: γραμμή για ΑΦΜ εκτός μητρώου δεν φτιάχνει πάροχο', reg('099000049') === null);
+  ok('Γ1: το checkedAt δεν αλλάζει από τη γραμμή', reg('090000045')?.checkedAt === dei.checkedAt);
+  ok('Γ1: το μητρώο δεν αλλάζει από τη γραμμή', !providerVerified(providerByAfm('090000045')) && providerByAfm('090000045')?.kinds.length === dei.kinds.length);
+  const former = PROVIDERS.find(p => p.formerAfm?.length)!;
+  ok('Γ1: παλιό ΑΦΜ του ίδιου παρόχου: επαληθευμένο μαζί του', providerVerified(registryWith([{ afm: former.afm, kinds: ['telecom'] }])(former.formerAfm![0].afm)));
+  ok('Γ1: γραμμή στο παλιό ΑΦΜ δεν μετρά', !providerVerified(registryWith([{ afm: former.formerAfm![0].afm, kinds: ['telecom'] }])(former.afm)));
+}
+
+// ── Γ1: ΟΙ ΠΡΟΤΑΣΕΙΣ ΤΗΣ ΟΘΟΝΗΣ «Πάροχοι» ΒΡΙΣΚΟΥΝ ΠΑΡΟΧΟ (ΕΚΤΟΣ ΑΠΟ ΟΣΟΥΣ ΔΕΝ ΜΠΗΚΑΝ) ──
+for (const k of Object.keys(SUGGESTED_KINDS)) {
+  const n = PROVIDERS.filter(p => suggestedKinds(p).length && (p.name === k || p.name.startsWith(`${k} `))).length;
+  ok(`πρόταση «${k}»: ένας πάροχος ή κανένας ακόμη (ΕΥΑΘ)`, n === 1 || (k === 'ΕΥΑΘ' && n === 0));
+}
+ok('πρόταση: ΔΕΗ ρεύμα και αέριο', JSON.stringify(suggestedKinds({ name: 'ΔΕΗ' })) === JSON.stringify(['electricity', 'gas']));
+ok('πρόταση: Protergia (METLEN) βρίσκεται', suggestedKinds({ name: 'Protergia (METLEN)' }).includes('electricity'));
+ok('πρόταση: όχι με κοινό πρόθεμα χωρίς κενό', suggestedKinds({ name: 'Novatel' }).length === 0);
 
 console.log(`mydata providers: ${pass} ✓ · ${fail} ✗`);
 if (fail) process.exit(1);

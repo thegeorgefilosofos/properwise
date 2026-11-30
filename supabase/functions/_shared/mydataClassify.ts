@@ -8,7 +8,8 @@
 //      κινητήρας δεν το στέλνει καν στη βάση· μετρά μόνο το πλήθος. Ο ΜΑΡΚ
 //      προχωρά ούτως ή άλλως (ο δρομέας μετρά όλα όσα ήρθαν).
 //   2. ΑΥΤΟΜΑΤΑ: ΜΟΝΟ εκδότης του μητρώου παρόχων (lib/mydata/providers.ts) που
-//      έχει ελέγξει άνθρωπος (`checkedAt` ≠ null) και που ο χρήστης έχει ήδη
+//      έχει ελέγξει άνθρωπος (`checkedAt` ≠ null ή «Επαλήθευσα» στην οθόνη
+//      «Πάροχοι», Γ1 29/11/2026, μέσω `rules.registry`) και που ο χρήστης έχει ήδη
 //      καταχωρήσει τουλάχιστον μία φορά, με τύπο από τους συνηθισμένους
 //      λογαριασμούς, ποσά που κλείνουν όπως τα δίνει η ΑΑΔΕ, όχι πιστωτικό, με
 //      καθαρή αξία (προ ΦΠΑ) ως το όριο και ως 2× τον μέσο όρο του ίδιου
@@ -25,7 +26,7 @@
 //
 // Χωρίς δίκτυο, χωρίς βάση, χωρίς ρολόι: τρέχει ίδια σε Deno και σε Node.
 // ═══════════════════════════════════════════════════════════════════════════
-import { providerByAfm, providerKind, cleanAfm, kadNotProperty, KIND_CATEGORY, NOT_PROPERTY, type ProviderKind, type Provider } from '../../../lib/mydata/providers.ts'
+import { providerByAfm, providerKind, providerVerified, cleanAfm, kadNotProperty, KIND_CATEGORY, NOT_PROPERTY, type ProviderKind, type Provider } from '../../../lib/mydata/providers.ts'
 import { BANK_PAYMENT_LIMIT_CENTS, UNUSUAL_FACTOR } from '../../../lib/mydata/limits.ts'
 
 export type Tier = 'auto' | 'review' | 'reject'
@@ -78,7 +79,10 @@ export interface Verdict {
 export interface ClassifyRules {
   /** ΑΦΜ που δεν αφορούν ακίνητα. Προεπιλογή: η λίστα του αποθετηρίου. */
   notProperty?: ReadonlySet<string>
-  /** Το μητρώο παρόχων. Προεπιλογή: lib/mydata/providers.ts (οι δοκιμές δίνουν αντίγραφο). */
+  /**
+   * Το μητρώο παρόχων. Προεπιλογή: lib/mydata/providers.ts. Ο κινητήρας δίνει
+   * `registryWith(γραμμές της βάσης)`, ώστε να μετρούν οι επαληθεύσεις (Γ1).
+   */
   registry?: (afm: string) => Provider | null
 }
 
@@ -111,7 +115,8 @@ export function classifyDoc(d: ClassifyDoc, history?: ProviderHistory | null, ru
   if (!AUTO_TYPES.has(d.docType)) why.add('doc_type')
   if (!seen) why.add('new_provider')
   if (!provider) why.add('unknown_provider')
-  else if (provider.checkedAt === null) why.add('provider_unchecked')
+  // Γ1 (29/11/2026): `checkedAt` Ή «Επαλήθευσα» στην οθόνη «Πάροχοι» (registryWith).
+  else if (!providerVerified(provider)) why.add('provider_unchecked')
   if (provider && !kind) why.add('provider_kind')
 
   const reasons = REASONS.filter(r => why.has(r))

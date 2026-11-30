@@ -78,8 +78,8 @@ export async function mailboxOfToken(db: Db, token: string): Promise<ReadOneResu
  * έρχονται από έξω και δεν έχουν όριο: χωρίς κόψιμο, ο πίνακας γίνεται
  * αποθήκη για ό,τι στείλει ο καθένας.
  */
-export async function record(db: Db, m: IncomingMessage): Promise<{ error: DbError | null }> {
-  const { error } = await db.from(TABLE).insert({
+export async function record(db: Db, m: IncomingMessage): Promise<{ id: string | null; error: DbError | null }> {
+  const { data, error } = await db.from(TABLE).insert({
     user_id: m.userId,
     provider_id: m.providerId,
     from_address: cut(m.from, 200),
@@ -91,8 +91,8 @@ export async function record(db: Db, m: IncomingMessage): Promise<{ error: DbErr
     category: m.category,
     expense_group: m.expenseGroup,
     attachments: m.attachments,
-  });
-  return { error: error as DbError | null };
+  }).select('id').single();
+  return { id: (data as { id?: string } | null)?.id ?? null, error: error as DbError | null };
 }
 
 /** Το ίδιο μήνυμα ξαναήρθε: υπάρχει ήδη πρόταση, δεν είναι αποτυχία. */
@@ -119,6 +119,16 @@ export async function pending(db: Db, userId: string, limit = 20): Promise<ReadR
   return read<MessageRow>(db.from(TABLE).select(MESSAGE_COLUMNS)
     .eq('user_id', userId).eq('status', 'pending')
     .order('received_at', { ascending: false }).limit(limit));
+}
+
+/** Γ1: όσα μπήκαν μόνα τους τις τελευταίες ημέρες, για το «Καταχωρήθηκαν αυτόματα». */
+export type AutoRow = MessageRow & Pick<InboundMessagesRow, 'expense_id'>;
+
+export async function autoFiled(db: Db, userId: string, days = 30, now: Date = new Date()): Promise<ReadResult<AutoRow>> {
+  const since = new Date(now.getTime() - days * 86_400_000).toISOString();
+  return read<AutoRow>(db.from(TABLE).select(`${MESSAGE_COLUMNS},expense_id`)
+    .eq('user_id', userId).eq('status', 'filed').eq('auto_filed', true).gte('received_at', since)
+    .order('received_at', { ascending: false }).limit(20));
 }
 
 /** Το εισερχόμενο δεν ήταν δαπάνη. Μένει ως ίχνος, με την κατάστασή του. */
@@ -152,6 +162,11 @@ export interface FileInput {
   vendor?: string | null;
   /** Πληρωμένο ή απλώς καταχωρημένο. Ο λογαριασμός που ήρθε δεν είναι πληρωμένος. */
   paid?: boolean;
+  /**
+   * Γ1: καταχώρηση χωρίς πάτημα (επαληθευμένος πάροχος με ένα είδος,
+   * lib/inbound/autoFile.ts). Φαίνεται στο «Καταχωρήθηκαν αυτόματα» με «Αναίρεση».
+   */
+  auto?: boolean;
 }
 
 export interface FileResult {
@@ -188,7 +203,7 @@ export async function fileAsExpense(db: Db, messageId: string, input: FileInput)
   if (error || !data?.id) return { expenseId: null, error: (error as DbError) ?? null, orphaned: false };
 
   const { error: markError } = await db.from(TABLE)
-    .update({ status: 'filed', expense_id: data.id }).eq('id', messageId);
+    .update({ status: 'filed', expense_id: data.id, auto_filed: input.auto === true }).eq('id', messageId);
   return { expenseId: data.id, error: (markError as DbError) ?? null, orphaned: !!markError };
 }
 
@@ -201,7 +216,7 @@ export async function fileAsExpense(db: Db, messageId: string, input: FileInput)
  * εισερχόμενο ανοιχτό δίπλα σε ζωντανή δαπάνη θα καταχωρούνταν δεύτερη φορά.
  */
 export async function unfile(db: Db, messageId: string, expenseId: string): Promise<{ error: DbError | null }> {
-  const { error } = await db.from(TABLE).update({ status: 'pending', expense_id: null }).eq('id', messageId);
+  const { error } = await db.from(TABLE).update({ status: 'pending', expense_id: null, auto_filed: false }).eq('id', messageId);
   if (error) return { error: error as DbError };
   const { error: delError } = await expenses.remove(db, expenseId);
   if (delError) {

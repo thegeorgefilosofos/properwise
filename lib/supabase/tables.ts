@@ -766,6 +766,7 @@ export interface InboundMessagesRow {
   attachments: number;
   status: string;
   expense_id: string | null;
+  auto_filed: boolean | null;
 }
 
 export interface InventoryRow {
@@ -1204,6 +1205,14 @@ export interface PropertySettingsRow {
   insurance_expiry: string | null;
   notes: string | null;
   kwh_price: number | null;
+}
+
+export interface ProviderVerificationsRow {
+  afm: string | null;
+  verified_by: string | null;
+  verified_at: string;
+  source_url: string | null;
+  kinds: string[];
 }
 
 export interface PushSubscriptionsRow {
@@ -1784,6 +1793,7 @@ export interface Tables {
   property_documents: PropertyDocumentsRow;
   property_plan: PropertyPlanRow;
   property_settings: PropertySettingsRow;
+  provider_verifications: ProviderVerificationsRow;
   push_subscriptions: PushSubscriptionsRow;
   referral_codes: ReferralCodesRow;
   referral_partners: ReferralPartnersRow;

@@ -44,6 +44,13 @@ import * as hintStore from '@/lib/data/categoryHints';
 import { categoryWithHints } from '@/lib/expenses/hints';
 import { classifyExpense } from '@/lib/expenses/classify';
 import { reportRoute, codeOf } from '@/lib/observability/route';
+import * as verifications from '@/lib/data/providerVerifications';
+import * as properties from '@/lib/data/properties';
+import { registryWith } from '@/lib/mydata/providers';
+import { inboundDecision } from '@/lib/inbound/autoFile';
+import { expenseTitle } from '@/lib/inbound/parse';
+import { BY_SLUG, resolveCategory } from '@/lib/expenses/taxonomy';
+import { groupForCategory } from '@/lib/expenses/groups';
 
 const log = (...parts: unknown[]) => console.info('[inbound]', ...parts);
 
@@ -210,9 +217,25 @@ export async function POST(request: Request) {
   // ΟΜΑΔΑ ΚΑΙ ΕΚΠΕΣΙΜΟΤΗΤΑ ΑΚΟΛΟΥΘΟΥΝ ΤΗΝ ΚΑΤΗΓΟΡΙΑ, ΠΑΝΤΑ. Μια κατηγορία που
   // αλλάζει χωρίς την ομάδα της δίνει δαπάνη που φαίνεται εκπεστέα σε μία οθόνη
   // και μη εκπεστέα στην άλλη.
-  const cls = chosen.learned ? classifyExpense(chosen.category) : parsed;
+  const learnedCls = chosen.learned ? classifyExpense(chosen.category) : null;
 
-  const { error } = await inbound.record(db, {
+  // ── Γ1: ΕΠΑΛΗΘΕΥΜΕΝΟΣ ΠΑΡΟΧΟΣ ΜΕ ΕΝΑ ΕΙΔΟΣ ΜΠΑΙΝΕΙ ΜΟΝΟΣ ΤΟΥ ──────────────────
+  // Ο κανόνας ζει στο lib/inbound/autoFile.ts. Οποια ανάγνωση αποτύχει, το
+  // μήνυμα πάει για έλεγχο όπως πριν: η αποτυχία δεν χαλαρώνει τίποτα.
+  const { rows: verified, error: verifiedError } = await verifications.verifiedSet(db);
+  if (verifiedError) log('οι επαληθευμένοι πάροχοι δεν διαβάστηκαν:', verifiedError.message);
+  const { rows: props, error: propsError } = await properties.listWithError<{ id: string }>(db, box.user_id, { columns: 'id' });
+  if (propsError) log('τα ακίνητα δεν διαβάστηκαν:', propsError.message);
+  const decision = inboundDecision({
+    afms: parsed.afms, amount: parsed.amount, date: parsed.dueDate ?? parsed.issueDate,
+    propertyIds: propsError ? [] : props.map(p => p.id),
+    learnedSlug: learnedCls ? resolveCategory(learnedCls.category) : null,
+  }, registryWith(verified));
+  const known = decision.slug ? BY_SLUG[decision.slug] : null;
+  // ΟΜΑΔΑ ΚΑΙ ΕΚΠΕΣΙΜΟΤΗΤΑ ΑΚΟΛΟΥΘΟΥΝ ΤΗΝ ΚΑΤΗΓΟΡΙΑ, ΠΑΝΤΑ.
+  const cls = known ? { category: known.label, group: groupForCategory(known) } : learnedCls ?? parsed;
+
+  const { id: messageId, error } = await inbound.record(db, {
     userId: box.user_id,
     providerId: event.emailId,
     from: event.from,
@@ -236,6 +259,24 @@ export async function POST(request: Request) {
     log('η εγγραφή του εισερχομένου απέτυχε:', error.message);
     void reportRoute('api/inbound', 'write failed', { status: 502, code: codeOf(error) });
     return NextResponse.json({ error: 'write_failed' }, { status: 502 });
+  }
+
+  if (decision.auto && decision.propertyId && messageId && parsed.amount !== null) {
+    const filed = await inbound.fileAsExpense(db, messageId, {
+      propertyId: decision.propertyId, userId: box.user_id,
+      description: expenseTitle(parsed.vendor, event.subject || '', cls.category),
+      amount: parsed.amount, date: (parsed.dueDate ?? parsed.issueDate)!,
+      category: cls.category, expenseGroup: cls.group, vendor: parsed.vendor, auto: true,
+    });
+    // Η ΑΠΟΤΥΧΙΑ ΑΦΗΝΕΙ ΤΟ ΜΗΝΥΜΑ ΓΙΑ ΕΛΕΓΧΟ. Η γραμμή υπάρχει ήδη ως εκκρεμής·
+    // αν η δαπάνη γράφτηκε αλλά το σημάδι όχι, το λέει το αρχείο καταγραφής.
+    if (filed.error) {
+      log(filed.orphaned ? 'η αυτόματη δαπάνη γράφτηκε, το σημάδι όχι' : 'η αυτόματη καταχώρηση δεν έγινε, μένει για έλεγχο');
+      void reportRoute('api/inbound', filed.orphaned ? 'auto file orphaned' : 'auto file failed', { status: 200, code: codeOf(filed.error) });
+    } else {
+      log(`αυτόματη καταχώρηση: ${cls.category}`);
+      return NextResponse.json({ ok: true, stored: true, filed: true });
+    }
   }
 
   log(`νέα πρόταση δαπάνης: ${cls.category}${chosen.learned ? ' (κανόνας του ιδιοκτήτη)' : ''}${parsed.amount === null ? ', χωρίς ποσό' : ''}${parsed.missing.length ? `, λείπουν ${parsed.missing.join(' και ')}` : ''}`);

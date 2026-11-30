@@ -49,6 +49,12 @@ export interface Provider {
   /** Το κείμενο της πηγής που γράφει το ΑΦΜ. */
   quote: string;
   checkedAt: string | null;
+  /**
+   * Γ1 (29/11/2026): άνθρωπος πάτησε «Επαλήθευσα» στην οθόνη «Πάροχοι» (γραμμή
+   * στο `provider_verifications`). Το βάζει ΜΟΝΟ το `registryWith`, από τη βάση·
+   * ποτέ γραμμένο σε αυτό το αρχείο (providers.test.ts).
+   */
+  verified?: true;
   /** Παλιά ΑΦΜ εκδοτών που απορροφήθηκαν· αναγνωρίζονται ως ο ίδιος πάροχος. */
   formerAfm?: readonly FormerAfm[];
 }
@@ -272,6 +278,34 @@ const BY_AFM: ReadonlyMap<string, Hit> = new Map<string, Hit>([
 /** Το είδος του παρόχου, μόνο όταν είναι ΕΝΑ. Με κανένα ή πολλά: κανένα (δεν μαντεύουμε). */
 export function providerKind(p: Provider | null | undefined): ProviderKind | null {
   return p && p.kinds.length === 1 ? p.kinds[0] : null;
+}
+
+/**
+ * Επαληθευμένος από άνθρωπο: `checkedAt` στο αρχείο Ή «Επαλήθευσα» στην οθόνη
+ * «Πάροχοι» (Γ1, απόφαση ιδιοκτήτη 29/11/2026). Κανένα από τα δύο δεν το βάζει κώδικας.
+ */
+export function providerVerified(p: Provider | null | undefined): boolean {
+  return !!p && (p.checkedAt !== null || p.verified === true);
+}
+
+/** Μία γραμμή του `verified_providers()`: ΑΦΜ και είδη, ποτέ ποιος επαλήθευσε. */
+export interface ProviderVerification { afm: string; kinds: readonly string[] }
+
+const isKind = (k: string): k is ProviderKind => (KINDS as readonly string[]).includes(k);
+
+/**
+ * Το μητρώο μαζί με τις επαληθεύσεις της βάσης. Μετρά μόνο γραμμή για το
+ * ΤΡΕΧΟΝ ΑΦΜ παρόχου του μητρώου· τα είδη της αντικαθιστούν τα (κενά) είδη του
+ * αρχείου, γιατί τα επιβεβαίωσε ο ίδιος άνθρωπος. Το `checkedAt` δεν αγγίζεται.
+ */
+export function registryWith(rows: readonly ProviderVerification[]): (afm: string) => Provider | null {
+  const byAfm = new Map(rows.map(r => [cleanAfm(String(r.afm ?? '')), r]));
+  return (afm: string) => {
+    const p = providerByAfm(afm);
+    const row = p ? byAfm.get(p.afm) : undefined;
+    if (!p || !row) return p;
+    return { ...p, kinds: [...new Set((row.kinds ?? []).filter(isKind))], verified: true };
+  };
 }
 
 /** Το ΑΦΜ χωρίς κενά και χωρίς το πρόθεμα χώρας «EL». */

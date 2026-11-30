@@ -26,7 +26,7 @@
 // παρόχου είναι τα δύο σημεία που γράφτηκαν για να ΠΟΥΝ τι είναι το μήνυμα.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { parseAmount, parseDate } from '@/lib/core/greek';
+import { parseAmount, parseDate, isValidAfm } from '@/lib/core/greek';
 import { classifyExpense } from '@/lib/expenses/classify';
 
 /** Το μήνυμα όπως το δίνει ο πάροχος, αφού ζητήσουμε και το σώμα του. */
@@ -50,6 +50,8 @@ export interface Parsed {
   group: string;
   deductible: boolean;
   missing: Missing[];
+  /** Γ1: τα ΑΦΜ με ετικέτα και σωστό ψηφίο ελέγχου, με τη σειρά, μία φορά το καθένα. */
+  afms: string[];
 }
 
 // ── Κείμενο ────────────────────────────────────────────────────────────────
@@ -340,6 +342,25 @@ export function expenseTitle(vendor: string | null, subject: string, category: s
  * Δεν γράφει τίποτα και δεν αποφασίζει τίποτα: γυρίζει ό,τι διάβασε και ό,τι
  * ΔΕΝ διάβασε. Την απόφαση την παίρνει ο ιδιοκτήτης με ένα πάτημα.
  */
+// ── Το ΑΦΜ (Γ1) ────────────────────────────────────────────────────────────
+
+/**
+ * Ετικέτα ΑΦΜ στο κανονικοποιημένο κείμενο («αφμ», «α.φ.μ.», «vat no»), με
+ * εννέα ψηφία αμέσως μετά. Χωρίς ετικέτα, ένα εννιαψήφιο είναι αριθμός παροχής
+ * ή λογαριασμού όσο συχνά είναι ΑΦΜ.
+ */
+const AFM_RE = /(?<![\p{L}\d])(?:α\.? ?φ\.? ?μ\.?|vat(?: (?:no\.?|number|reg\.?))?) ?[:.]? ?(?:el ?)?(\d{9})(?!\d)/gu;
+
+/**
+ * Τα ΑΦΜ που γράφει το μήνυμα. ΟΧΙ «το ΑΦΜ του εκδότη»: ο λογαριασμός γράφει
+ * και του πελάτη. Ποιο είναι του παρόχου το κρίνει το μητρώο (lib/inbound/autoFile.ts).
+ */
+export function afmsIn(flat: string): string[] {
+  const out: string[] = [];
+  for (const m of flat.matchAll(AFM_RE)) if (isValidAfm(m[1]) && !out.includes(m[1])) out.push(m[1]);
+  return out;
+}
+
 export function parseInbound(src: InboundSource): Parsed {
   const body = bodyOf(src);
   const fwd = forwardedFrom(body);
@@ -366,5 +387,6 @@ export function parseInbound(src: InboundSource): Parsed {
     group: cls.group,
     deductible: cls.deductible,
     missing,
+    afms: afmsIn(flat),
   };
 }
