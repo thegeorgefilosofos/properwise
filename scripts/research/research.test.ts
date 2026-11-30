@@ -61,7 +61,7 @@ ok('χωρίς λίστα απορρίπτεται', validateFindings({ note: ''
 ok('άγνωστο subject απορρίπτεται', validateFindings({ findings: [finding({ subject: 'validity/kati-allo' })] }, SUBJECTS).rejected.length === 1);
 ok('βεβαιότητα πάνω από 1 απορρίπτεται', validateFindings({ findings: [finding({ confidence: 1.5 })] }, SUBJECTS).rejected.length === 1);
 ok('ημερομηνία όχι ISO απορρίπτεται', validateFindings({ findings: [finding({ effectiveDate: '1/1/2027' })] }, SUBJECTS).rejected.length === 1);
-ok('διεύθυνση javascript: απορρίπτεται', validateFindings({ findings: [finding({ officialUrl: 'javascript:alert(1)' })] }, SUBJECTS).rejected.length === 1);
+eq('διεύθυνση javascript: δεν περνά ως διεύθυνση (γίνεται κενή)', validateFindings({ findings: [finding({ officialUrl: 'javascript:alert(1)' })] }, SUBJECTS).ok[0]?.officialUrl, '');
 ok('επιπλέον πεδίο (π.χ. «action») απορρίπτεται', validateFindings({ findings: [{ ...finding(), action: 'open_pr' }] }, SUBJECTS).rejected.length === 1);
 ok('κενή νέα τιμή απορρίπτεται', validateFindings({ findings: [finding({ newValue: ' ' })] }, SUBJECTS).rejected.length === 1);
 eq('έγκυρη κρίση περνά', validateVerdicts({ verdicts: [verdict()] }, 1).ok.length, 1);
@@ -245,7 +245,7 @@ async function pipeline() {
     const out = await runResearch({ ...base, client, repo: g.repo });
     eq('επαλήθευση με το ισχυρότερο μοντέλο', calls[1]?.model, 'claude-opus-5-5');
     const vt = (calls[1].tools as { name: string; allowed_domains?: string[] }[]).find((t) => t.name === 'web_fetch');
-    ok('η ανάκτηση της επαλήθευσης μόνο σε επίσημους τομείς', !!vt?.allowed_domains?.includes('raaey.gr') && !vt.allowed_domains.includes('eforologia.gr'));
+    ok('η ανάκτηση της επαλήθευσης μόνο σε επίσημους τομείς', !!vt?.allowed_domains?.some((d) => d === 'raaey.gr') && !vt.allowed_domains.some((d) => d === 'eforologia.gr'));
     eq('ένα ζήτημα', g.created.length, 1);
     eq('ετικέτες: research + protected (data/accounting-sources)', g.created[0]?.labels, ['research', 'protected']);
     ok('το ζήτημα έχει τα πέντε πεδία', FIELDS.every((x) => g.created[0]?.body.includes(x)));
@@ -411,13 +411,13 @@ async function costFixes() {
     await runResearch({ ...base, client, repo: fakeRepo([]).repo });
     ok('η πρώτη επαλήθευση είναι η προστατευμένη', firstText(calls[1] as never).includes('sources/etmear'));
   }
-  // Χωρίς επίσημη διεύθυνση από τη σάρωση: καμία πληρωμένη επαλήθευση.
+  // Χωρίς ΚΑΜΙΑ διεύθυνση (ούτε επίσημη ούτε δευτερογενή): καμία πληρωμένη επαλήθευση.
   {
     const logs: string[] = [];
-    const { client, calls } = fakeClient([scanOf([finding({ officialUrl: 'https://www.eforologia.gr/x' })])]);
+    const { client, calls } = fakeClient([scanOf([finding({ officialUrl: '', secondUrl: '' })])]);
     await runResearch({ ...base, client, repo: fakeRepo([]).repo, log: (s) => logs.push(s) });
-    eq('μη επίσημη: μόνο η σάρωση', calls.length, 1);
-    ok('μη επίσημη: το λέει το αρχείο καταγραφής', logs.some((l) => l.includes('όχι επίσημη')));
+    eq('χωρίς διεύθυνση: μόνο η σάρωση', calls.length, 1);
+    ok('χωρίς διεύθυνση: το λέει το αρχείο καταγραφής', logs.some((l) => l.includes('καμία διεύθυνση')));
   }
   // Ο,τι απορρίφθηκε δεν ξαναπληρώνεται μέσα στον μήνα.
   {
@@ -551,7 +551,7 @@ async function fetchFixes() {
   }
   // Εναλλακτικοί επίσημοι τομείς για το ίδιο κείμενο νόμου.
   {
-    ok('hellenicparliament.gr στους επίσημους τομείς', officialDomains().includes('hellenicparliament.gr'));
+    ok('hellenicparliament.gr στους επίσημους τομείς', officialDomains().some((d) => d === 'hellenicparliament.gr'));
     const sys = String((agentMod as unknown as Record<string, unknown>).VERIFY_SYSTEM ?? '');
     ok('ο ελεγκτής ξέρει τη σειρά: Βουλή, ΦΕΚ, ΑΑΔΕ/ΥΠΟΙΚ', /hellenicparliament\.gr[\s\S]*et\.gr[\s\S]*aade\.gr/.test(sys));
     const { client, calls } = fakeClient([scanOne([finding()]), verifyReply(verdict(), page.get('https://www.raaey.gr/apofasi-123')!)]);
@@ -570,7 +570,45 @@ async function fetchFixes() {
   }
 }
 
-pipeline().then(fixes).then(costFixes).then(catchupFixes).then(fetchFixes).then(
+// ═══ ΜΟΝΟ ΔΕΥΤΕΡΟΓΕΝΗΣ ΠΗΓΗ (run 46369094005: 5 πετάχτηκαν από το σχήμα) ═════
+async function secondaryFixes() {
+  const news = 'https://www.eforologia.gr/arthro/n-5355-2026';
+  // Το σχήμα κρατά το εύρημα· ό,τι δεν είναι διεύθυνση γίνεται κενό.
+  {
+    const v = validateFindings({ findings: [finding({ officialUrl: 'ΦΕΚ Α΄ 188/13.11.2026', secondUrl: news })] }, SUBJECTS);
+    eq('κείμενο αντί για διεύθυνση: το εύρημα κρατιέται', v.ok.length, 1);
+    eq('και η επίσημη διεύθυνση γίνεται κενή', v.ok[0]?.officialUrl, '');
+    eq('κενή επίσημη διεύθυνση: κρατιέται', validateFindings({ findings: [finding({ officialUrl: '', secondUrl: news })] }, SUBJECTS).ok.length, 1);
+    eq('μη έγκυρη δευτερογενής γίνεται κενή', validateFindings({ findings: [finding({ secondUrl: 'eforologia' })] }, SUBJECTS).ok[0]?.secondUrl, '');
+  }
+  const scanOne = (f: Finding) => () => ({ model: 'claude-sonnet-5-5', stop_reason: 'tool_use', usage: usage(1000, 100, 1), content: [{ type: 'web_search_tool_result', tool_use_id: 's', content: [] }, { type: 'tool_use', id: 't1', name: 'report_findings', input: { findings: [f], note: '' } }] });
+  const firstText = (c: unknown) => String((c as { messages: { content: unknown }[] }).messages[0].content);
+  const uses = (c: unknown, n: string) => ((c as { tools: { name: string; max_uses?: number }[] }).tools.find((t) => t.name === n)?.max_uses ?? 0);
+  // Μόνο δευτερογενής: πάει στην επαλήθευση, που βρίσκει μόνη της το επίσημο κείμενο.
+  {
+    const { client, calls } = fakeClient([scanOne(finding({ officialUrl: '', secondUrl: news })), verifyReply(verdict(), page.get('https://www.raaey.gr/apofasi-123')!)]);
+    const g = fakeRepo([]);
+    await runResearch({ ...base, client, repo: g.repo });
+    eq('μόνο δευτερογενής: γίνεται επαλήθευση', calls.length, 2);
+    const t = calls[1] ? firstText(calls[1]) : '';
+    // Σύγκριση ΑΚΡΙΒΩΣ, όχι με υποσυμβολοσειρά: οι τομείς ως ολόκληρα tokens και
+    // η διεύθυνση ως ολόκληρο URL που εξάγεται από το κείμενο.
+    const tokens = new Set(t.split(/[\s,()·]+/).map((w) => w.replace(/[.:;]+$/, '')));
+    ok('ο ελεγκτής ξέρει ότι πρέπει να βρει το επίσημο κείμενο', ['hellenicparliament.gr', 'et.gr', 'aade.gr', 'minfin.gov.gr'].every((d) => tokens.has(d)));
+    const urls = [...t.matchAll(/https?:\/\/[^\s()]+/g)].map((m) => m[0]);
+    ok('η δευτερογενής δίνεται ως ένδειξη, όχι ως επίσημη', urls.some((u) => u === news) && !/Επίσημη διεύθυνση προς ανάκτηση: \s*$/m.test(t));
+    ok('περισσότερες αναζητήσεις όταν λείπει η επίσημη', !!calls[1] && uses(calls[1], 'web_search') >= 3);
+    eq('με επίσημη σελίδα που βρέθηκε: ζήτημα', g.created.length, 1);
+  }
+  // Ειδησεογραφική διεύθυνση γραμμένη ως «επίσημη»: μετρά ως δευτερογενής.
+  {
+    const { client, calls } = fakeClient([scanOne(finding({ officialUrl: news, secondUrl: '' })), verifyReply(verdict({ verdict: 'uncertain' }), null)]);
+    await runResearch({ ...base, client, repo: fakeRepo([]).repo });
+    eq('ειδησεογραφική στη θέση της επίσημης: γίνεται επαλήθευση', calls.length, 2);
+  }
+}
+
+pipeline().then(fixes).then(costFixes).then(catchupFixes).then(fetchFixes).then(secondaryFixes).then(
   () => {
     console.log(`\nresearch: ${pass} passed, ${fail} failed`);
     if (fail) process.exit(1);

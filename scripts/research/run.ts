@@ -145,7 +145,9 @@ export async function runResearch(d: Deps): Promise<Outcome> {
   const rejectedNow: string[] = [];
 
   try {
-    const items = itemsFor(topic, d.read);
+    const items = itemsFor(topic, d.read, { day: d.now.getUTCDate() });
+    const guides = items.filter((i) => i.id.startsWith('guides/')).map((i) => i.id.replace('guides/', ''));
+    d.log(`Οδηγοί σε αυτή την εκτέλεση: ${guides.length ? guides.join(', ') : 'κανένας'}.`);
     const byId = new Map<string, Item>(items.map((i) => [i.id, i]));
     const official = officialDomains(d.read);
 
@@ -162,11 +164,12 @@ export async function runResearch(d: Deps): Promise<Outcome> {
     const open = await d.repo.openIssues('research');
     const fresh = freshFindings(s.findings, new Set([...hashesIn(open.map((i) => i.body)), ...rejectedBefore]));
     d.log(`Νέα μετά την αφαίρεση των ήδη ανοιχτών και όσων απορρίφθηκαν αυτόν τον μήνα: ${fresh.length}.`);
-    // Χωρίς επίσημη διεύθυνση από τη σάρωση, η επαλήθευση θα έψαχνε από το
-    // μηδέν με το ακριβό μοντέλο. Μένει για την επόμενη σάρωση, που ίσως τη βρει.
+    // Επαλήθευση όταν υπάρχει ΚΑΠΟΙΑ διεύθυνση: επίσημη, ή δευτερογενής που
+    // δείχνει πού να ψάξει ο ελεγκτής το επίσημο κείμενο. Χωρίς καμία, θα έψαχνε
+    // από το μηδέν με το ακριβό μοντέλο· μένει για την επόμενη σάρωση.
     const candidates = fresh.filter((f) => {
-      if (isOfficial(f.officialUrl, official)) return true;
-      d.log(`  ${f.subject}: όχι επίσημη διεύθυνση από τη σάρωση (${f.officialUrl}), χωρίς επαλήθευση.`);
+      if (f.officialUrl || f.secondUrl) return true;
+      d.log(`  ${f.subject}: καμία διεύθυνση από τη σάρωση (ούτε επίσημη ούτε δευτερογενής), χωρίς επαλήθευση.`);
       return false;
     });
 
@@ -176,7 +179,9 @@ export async function runResearch(d: Deps): Promise<Outcome> {
         break;
       }
       const item = byId.get(f.subject)!;
-      const v = await verify(d.client, f, item, official, runCap, tally.usd, s.variant);
+      // Ειδησεογραφική διεύθυνση στη θέση της επίσημης μετρά ως δευτερογενής.
+      const asked = isOfficial(f.officialUrl, official) ? f : { ...f, officialUrl: '', secondUrl: f.secondUrl || f.officialUrl };
+      const v = await verify(d.client, asked, item, official, runCap, tally.usd, s.variant);
       tally = sumTally(tally, v.tally);
       for (const c of v.calls) d.log(`  κλήση επαλήθευσης ${f.subject}, ${callLine(c)}`);
       if (v.toolErrors.length) d.log(`  ${f.subject}: κωδικοί σφάλματος επαλήθευσης: ${errorCodes(v.toolErrors)}.`);
