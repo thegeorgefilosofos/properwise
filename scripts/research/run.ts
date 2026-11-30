@@ -14,7 +14,7 @@
 import { MAX_CATCHUP_DAYS, MAX_VERIFY_PER_RUN, MONTHLY_CAP_USD, RUN_HARD_CAP_USD, TOPICS, type TopicId } from './config';
 import { budgetGate, canSpend, emptyTally, sumTally, usd, type Tally } from './cost';
 import { isOfficial, itemsFor, locate, officialDomains, type Item } from './context';
-import { callLine, DOC_VERIFY_RESERVE_USD, scan, verify, verifyWithDocument, VERIFY_RESERVE_USD, type Client } from './agent';
+import { callLine, DOC_VERIFY_RESERVE_USD, scan, verify, verifyWithDocument, type Client } from './agent';
 import { excerptAround, jsPdfText, runnerFetch, termsFor, type HttpFetch, type PdfToText } from './runnerFetch';
 import { QUESTIONS, questionMarker } from './questions';
 import { resolveTargets } from './resolve';
