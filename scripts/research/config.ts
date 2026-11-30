@@ -92,6 +92,9 @@ export const TERMS_FILES = ['docs/legal/terms-of-service.md', 'docs/legal/privac
 export const OFFICIAL_DOMAINS = [
   'aade.gr',
   'et.gr',
+  // Η Αρχή Προστασίας Δεδομένων: αποφάσεις και οδηγίες που αλλάζουν τι πρέπει
+  // να λέει η Πολιτική απορρήτου μιας υπηρεσίας SaaS.
+  'dpa.gr',
   'minfin.gov.gr',
   'gov.gr',
   'hellenicparliament.gr',
@@ -158,8 +161,8 @@ export const TOPICS: Record<TopicId, Topic> = {
     title: 'ΑΑΔΕ, ΦΕΚ, Υπουργείο Οικονομικών, φορολογικά νέα',
     cron: '17 5 * * *',
     focus:
-      'Νέες ανακοινώσεις, αποφάσεις και εγκύκλιοι της ΑΑΔΕ, νέα ΦΕΚ, νόμοι και τροπολογίες του Υπουργείου Οικονομικών που αλλάζουν φόρο ακινήτων, ενοίκια, ΕΝΦΙΑ, προθεσμίες, βραχυχρόνια μίσθωση, myDATA, Ε1/Ε2/Ε9, μεταβίβαση.',
-    sources: ['aade.gr', 'et.gr', 'minfin.gov.gr', 'eforologia.gr', 'taxheaven.gr', 'opengov.gr'],
+      'Νέες ανακοινώσεις, αποφάσεις και εγκύκλιοι της ΑΑΔΕ, νέα ΦΕΚ, νόμοι και τροπολογίες του Υπουργείου Οικονομικών που αλλάζουν φόρο ακινήτων, ενοίκια, ΕΝΦΙΑ, προθεσμίες, βραχυχρόνια μίσθωση, myDATA, Ε1/Ε2/Ε9, μεταβίβαση. Και αλλαγές στο καταναλωτικό δίκαιο, στην προστασία δεδομένων (GDPR, αποφάσεις και οδηγίες της ΑΠΔΠΧ) και στο ηλεκτρονικό εμπόριο που επηρεάζουν τους Ορους ή την Πολιτική απορρήτου μιας συνδρομητικής υπηρεσίας SaaS (termsImpact).',
+    sources: ['aade.gr', 'et.gr', 'minfin.gov.gr', 'eforologia.gr', 'taxheaven.gr', 'opengov.gr', 'dpa.gr'],
     validity: /^(rental-brackets|income-tax-instalments|deposit-interest|business-brackets|self-employed|advance-tax|depreciation|enfia|climate-levy|municipal|str-|lease-declaration|rent-adjustment|transfer-tax|presumptive|vacant|renovation|new-build|capital-gains|vat-rates|enforcement|debt-|servicer|bilateral)/,
     accounting: /^(mydata|elp|kfe|vat|income|rent|self|renovation|enfia|digital|annual|transfer|lease|building|myaade|str|parepidimounton|property|income_tax|deposit|enforcement|consumer)/,
     prices: /^$/,

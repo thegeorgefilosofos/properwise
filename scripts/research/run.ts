@@ -145,7 +145,9 @@ export async function runResearch(d: Deps): Promise<Outcome> {
   const rejectedNow: string[] = [];
 
   try {
-    const items = itemsFor(topic, d.read);
+    const items = itemsFor(topic, d.read, { day: d.now.getUTCDate() });
+    const guides = items.filter((i) => i.id.startsWith('guides/')).map((i) => i.id.replace('guides/', ''));
+    d.log(`Οδηγοί σε αυτή την εκτέλεση: ${guides.length ? guides.join(', ') : 'κανένας'}.`);
     const byId = new Map<string, Item>(items.map((i) => [i.id, i]));
     const official = officialDomains(d.read);
 
