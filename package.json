@@ -53,6 +53,7 @@
     "e2e:hscroll": "node scripts/e2e-hscroll.mjs",
     "e2e:mobile": "node scripts/perf-bench/build-mobile.mjs && node scripts/e2e-mobile.mjs",
     "posts": "tsx scripts/marketing/posts.ts",
+    "research": "tsx scripts/research/cli.ts",
     "noa:eval": "tsx scripts/noa-eval.ts",
     "metrics:report": "tsx scripts/metrics-report.ts",
     "reel": "tsx scripts/marketing/reel.ts",
@@ -151,6 +152,7 @@
     "xlsx-js-style": "^1.2.0"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
