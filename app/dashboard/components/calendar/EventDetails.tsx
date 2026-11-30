@@ -14,6 +14,7 @@
 // γράφονται ως ονόματα, γιατί η επεξήγηση δεν δέχεται πάτημα. Στο φύλλο της
 // ημέρας είναι σύνδεσμοι που ανοίγουν σε νέα καρτέλα.
 // ═══════════════════════════════════════════════════════════════════════════
+import { useAppEn } from '@/lib/i18n/appEn'
 import { T, fe } from '@/components/Theme'
 import { grDate } from '@/lib/core/format'
 import { noteParts } from '@/lib/calendar/noteParts'
@@ -46,13 +47,14 @@ export function EventDetails({ event, interactive = false, header = true }: {
   /** Χωρίς κεφαλίδα όταν ο τίτλος φαίνεται ήδη από πάνω (φύλλο ημέρας). */
   header?: boolean
 }) {
+  const C = useAppEn('calendar')
   const p = eventDetailParts(event)
   const cat = CATEGORIES[event.category]
   const d = daysUntil(event.event_date)
   const rows: [string, string][] = []
-  if (p.who) rows.push(['Ποιος', p.who])
-  if (p.where.length) rows.push(['Πού', p.where.join(' › ')])
-  if (p.deadline) rows.push(['Προθεσμία', CONFIDENCE_LABEL[p.deadline]])
+  if (p.who) rows.push([C ? C.who : 'Ποιος', p.who])
+  if (p.where.length) rows.push([C ? C.whereLabel : 'Πού', p.where.join(' › ')])
+  if (p.deadline) rows.push([C ? C.deadline : 'Προθεσμία', C ? C.confidence[p.deadline] ?? CONFIDENCE_LABEL[p.deadline] : CONFIDENCE_LABEL[p.deadline]])
 
   return (
     <div className="cal-det" style={{ display: 'flex', flexDirection: 'column', gap: 8, fontFamily: T.font.sans, minWidth: 0 }}>
@@ -89,7 +91,7 @@ export function EventDetails({ event, interactive = false, header = true }: {
       )}
       {p.links.length > 0 && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 12, color: 'var(--text-tertiary)' }}>
-          <span>Πηγές</span>
+          <span>{C ? C.sources : 'Πηγές'}</span>
           {p.links.map(l => interactive
             ? <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className="cal-det-link" style={{ color: 'var(--accent)', fontWeight: 600, textDecoration: 'none', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>{l.label}</a>
             : <span key={l.href} style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{l.label}</span>)}
