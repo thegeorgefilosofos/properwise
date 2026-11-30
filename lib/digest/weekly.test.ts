@@ -13,6 +13,8 @@ import { yearReady } from '@/lib/accounting/yearReady';
 import { rentDueThisMonth } from '@/lib/home/rentTap';
 import { dueText } from '@/lib/facts/deadlines';
 import { fe } from '@/lib/core/format';
+import { readLaunchShortcut } from '@/lib/nav/history';
+import { inboxLinkOpen } from '@/lib/nav/inboxLink';
 
 let passed = 0, failed = 0;
 function ok(name: string, cond: boolean) { if (cond) { passed++ } else { failed++; console.log('  ✗ ' + name) } }
@@ -73,7 +75,13 @@ ok('μετρητής που δεν διαβάστηκε και τίποτα άλ
   ok('ένα θέμα για τη χρονιά', items.length === 1 && items[0].section === 'year');
   ok('η φράση του μετρητή αυτούσια', items[0].title.includes(notReady.headline));
   ok('τα βήματα ως λεπτομέρεια', notReady.items.every(i => (items[0].detail || '').includes(i.label)));
-  ok('οδηγεί στο πρώτο βήμα: ενοίκια του ακινήτου', items[0].href === screenUrl(APP, 'tenant', 'p1'));
+  // Η ΓΡΑΜΜΗ ΕΙΝΑΙ Η ΧΡΟΝΙΑ, ΟΧΙ ΤΟ ΠΡΩΤΟ ΒΗΜΑ. Τα βήματα γράφονται ως
+  // λεπτομέρεια της ίδιας γραμμής, άρα ο σύνδεσμος πάει εκεί που ζει ο μετρητής
+  // με όλα του τα βήματα και τα κουμπιά τους: στη Λογιστική.
+  ok('η χρονιά οδηγεί στη Λογιστική', items[0].href === screenUrl(APP, 'accounting'));
+  ok('όχι στον Ενοικιαστή του πρώτου βήματος', !items[0].href.includes('tab=tenant'));
+  const u = new URL(items[0].href);
+  ok('η πύλη του πίνακα τη δέχεται ως καρτέλα', readLaunchShortcut(u.search, u.hash, ['accounting', 'tenant']).hash === '#accounting');
 }
 
 // ── Το ενοίκιο του μήνα ───────────────────────────────────────────────────
@@ -106,7 +114,14 @@ ok('μετρητής που δεν διαβάστηκε και τίποτα άλ
 {
   const items = weeklyDigestItems({ ...empty, inbox: 2 });
   ok('έγγραφα στα Εισερχόμενα', items.length === 1 && items[0].title.includes('2') && items[0].title.includes('Εισερχόμενα'));
-  ok('οδηγεί στις Δαπάνες', items[0].href === screenUrl(APP, 'finances'));
+  // ΤΑ ΕΙΣΕΡΧΟΜΕΝΑ ΕΙΝΑΙ ΚΛΕΙΣΤΗ ΕΝΟΤΗΤΑ ΜΕΣΑ ΣΤΙΣ ΔΑΠΑΝΕΣ (ExpenseLedger,
+  // Disclosure «Εισερχόμενα»). Σκέτο `?tab=finances` θα άνοιγε το καθολικό και
+  // ο χρήστης θα έψαχνε. Ο σύνδεσμος κουβαλά και το `inbox=open`.
+  const u = new URL(items[0].href);
+  ok('οδηγεί στις Δαπάνες', readLaunchShortcut(u.search, u.hash, ['finances']).hash === '#finances');
+  const rest = readLaunchShortcut(u.search, u.hash, ['finances']).search;
+  ok('το «άνοιξε τα Εισερχόμενα» επιζεί από τη μετάφραση της καρτέλας', inboxLinkOpen(rest));
+  ok('χωρίς το κλειδί, τα Εισερχόμενα μένουν κλειστά', !inboxLinkOpen('?tab=finances') && !inboxLinkOpen(''));
   ok('ένα έγγραφο, ενικός', weeklyDigestItems({ ...empty, inbox: 1 })[0].title.includes('περιμένει'));
 }
 
