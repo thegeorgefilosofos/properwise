@@ -50,7 +50,7 @@ export const TOOL_SOURCES_EN = {
     + 'average rate on new mortgages and Euribor: European Central Bank, with Bank of Greece data',
   buy: `Transfer tax ${pct(TRANSFER_TAX_MAIN_RATE * 100)} and municipal surcharge ${pct(MUNICIPAL_SURCHARGE_RATE * 100)}, first-home exemption: `
     + `Law 5219/2025, Articles 24 to 27 and 40 to 44 · VAT on new builds ${pct(NEW_BUILD_VAT_RATE * 100)}: VAT Code (Government Gazette A 162/2024), Articles 24 and 26, `
-    + `suspended until ${f.date(regulated('new-build-vat-suspension').validTo)} (Article 70, Law 5246/2025)`,
+    + `suspended until ${f.date(regulated('new-build-vat-suspension').validTo)} (Article 70, as amended by Article 17 of Law 5355/2026, Government Gazette A 188/13.11.2026)`,
   power: 'Prices: providers’ tariffs, cross-checked with the comparison tool of the energy regulator RAAEY (energycost.gr) · '
     + `ETMEAR levy: Law 4001/2011 · VAT ${pct(ELECTRICITY_VAT_PCT)} on electricity: VAT Code (Law 2859/2000)`,
   adjust: `Cap of ${pct(COMMERCIAL_RENT_CAP_2026.pct)} on rent increases in existing commercial leases (Presidential Decree 34/1995), `
