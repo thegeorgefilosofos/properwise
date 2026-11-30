@@ -29,7 +29,8 @@ export type Client = { beta: { messages: { create(p: Params): Promise<B> } } };
 // περίπου 0,10-0,20$ και μια επαλήθευση 0,08-0,15$ (εκτίμηση από τις τιμές του
 // config.ts· η πραγματική τιμή κάθε κλήσης γράφεται στο αρχείο καταγραφής).
 export const SCAN_RESERVE_USD = 0.2;
-export const VERIFY_RESERVE_USD = 0.15;
+// Μετρημένο στην ανάκτηση της 30/11/2026: 0,18$ ανά επαλήθευση (run 46362340237).
+export const VERIFY_RESERVE_USD = 0.18;
 
 /** Μία κλήση στο API, για το αρχείο καταγραφής: πού πήγαν τα tokens και τα δολάρια. */
 export type CallRecord = {
@@ -80,9 +81,14 @@ export const VERIFY_SYSTEM = [
   '',
   'ΓΙΑ ΤΟ ΕΥΡΗΜΑ',
   '1. Ανέκτησε ΞΑΝΑ την επίσημη σελίδα (η ανάκτηση επιτρέπεται μόνο σε επίσημους τομείς). Αν η διεύθυνση δεν είναι η σωστή, βρες την επίσημη με αναζήτηση.',
+  '   Αν δεν ανοίγει (το search.et.gr συχνά δίνει τα ΦΕΚ μέσω JavaScript), ψάξε το ΙΔΙΟ κείμενο σε άλλον επίσημο τομέα, με αυτή τη σειρά:',
+  '   α) hellenicparliament.gr, το ψηφισμένο κείμενο του νόμου·',
+  '   β) et.gr, απευθείας σύνδεσμος στο PDF του ΦΕΚ·',
+  '   γ) aade.gr ή minfin.gov.gr, εγκύκλιος ή ανακοίνωση που εφαρμόζει τη διάταξη.',
+  '   Ειδησεογραφικό ή λογιστικό site δεν μετρά, ακόμη κι αν αναπαράγει το κείμενο.',
   '2. `confirmed` μόνο αν η επίσημη σελίδα γράφει ρητά τη νέα τιμή ή κανόνα. Το `quote` είναι ΑΥΤΟΛΕΞΕΙ απόσπασμα της σελίδας, μία πρόταση έως 200 χαρακτήρες που περιέχει τη νέα τιμή, όχι παράφραση. `reason` έως 2 προτάσεις.',
   '3. `rejected` αν η επίσημη σελίδα δεν το λέει, αν το στηρίζουν μόνο ειδήσεις, αν είναι σχέδιο ή διαβούλευση, ή αν η τιμή είναι ίδια με το «σήμερα».',
-  '4. `uncertain` αν δεν μπόρεσες να ανακτήσεις την επίσημη σελίδα ή αν είναι διφορούμενη.',
+  '4. `uncertain` αν δεν μπόρεσες να ανακτήσεις ΚΑΜΙΑ επίσημη σελίδα ή αν είναι διφορούμενη. Μη γράφεις `rejected` για σελίδα που δεν άνοιξε.',
   '5. `officialUrl`: η διεύθυνση που ανέκτησες. `newValue`: η τιμή όπως την γράφει η επίσημη πηγή. `index`: ο αριθμός του ευρήματος.',
 ].join('\n');
 
@@ -114,6 +120,18 @@ type Block = Anthropic.Beta.Messages.BetaContentBlock;
 /** Μαζεύει από μια απάντηση τις σελίδες, τους κωδικούς σφάλματος και τις πετυχημένες αναζητήσεις. */
 export function inspectBlocks(content: Block[], fetched: Map<string, string | null>, toolErrors: string[]): number {
   let ok = 0;
+  // Ποια διεύθυνση ζήτησε κάθε ανάκτηση. Το σφάλμα δεν φέρει διεύθυνση· τη
+  // φέρει το `server_tool_use` με το ίδιο id. Κρατάμε ΜΟΝΟ τον τομέα.
+  const hostOf = new Map<string, string>();
+  for (const b of content) {
+    if (b.type !== 'server_tool_use' || b.name !== 'web_fetch') continue;
+    const url = (b.input as { url?: unknown } | null)?.url;
+    try {
+      if (typeof url === 'string') hostOf.set(b.id, new URL(url).hostname.toLowerCase().replace(/[^a-z0-9.-]/g, ''));
+    } catch {
+      /* άκυρη διεύθυνση: χωρίς τομέα στο σφάλμα */
+    }
+  }
   for (const b of content) {
     if (b.type === 'web_search_tool_result') {
       if (Array.isArray(b.content)) ok++;
@@ -123,7 +141,8 @@ export function inspectBlocks(content: Block[], fetched: Map<string, string | nu
         const src = b.content.content.source;
         fetched.set(b.content.url, src.type === 'text' ? src.data : null);
       } else {
-        toolErrors.push(`web_fetch:${b.content.error_code}`);
+        const host = hostOf.get(b.tool_use_id);
+        toolErrors.push(`web_fetch:${b.content.error_code}${host ? `@${host}` : ''}`);
       }
     }
   }
@@ -287,7 +306,9 @@ export async function verify(client: Client, f: Finding, item: Item, official: s
     system: textBlocks(VERIFY_SYSTEM, renderItems([item])),
     // Απευθείας κλήσεις, χωρίς φιλτράρισμα από κώδικα: το κείμενο της σελίδας
     // φτάνει αυτούσιο, ώστε ο έλεγχος του αποσπάσματος να έχει τι να συγκρίνει.
-    tools: [...webTools(variant, { searches: 1, fetches: 2, contentTokens: VERIFY_FETCH_TOKENS, domains }), VERDICTS_TOOL],
+    // Τρεις ανακτήσεις: η πρώτη επίσημη διεύθυνση συχνά δεν ανοίγει και η
+    // δεύτερη/τρίτη είναι ο εναλλακτικός επίσημος τομέας του ίδιου κειμένου.
+    tools: [...webTools(variant, { searches: 2, fetches: 3, contentTokens: VERIFY_FETCH_TOKENS, domains }), VERDICTS_TOOL],
     tool_choice: { type: 'auto' },
   };
   const first = [

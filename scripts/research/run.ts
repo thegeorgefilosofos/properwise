@@ -72,7 +72,7 @@ export function errorCodes(errors: string[]): string {
   if (!errors.length) return 'κανένας';
   const counts = new Map<string, number>();
   for (const e of errors) {
-    const safe = e.replace(/[^a-z0-9_:]/gi, '').slice(0, 80);
+    const safe = e.replace(/[^a-z0-9_:@.-]/gi, '').slice(0, 100);
     counts.set(safe, (counts.get(safe) ?? 0) + 1);
   }
   return [...counts].map(([k, n]) => `${k} ×${n}`).join(', ');
@@ -182,6 +182,15 @@ export async function runResearch(d: Deps): Promise<Outcome> {
       if (v.toolErrors.length) d.log(`  ${f.subject}: κωδικοί σφάλματος επαλήθευσης: ${errorCodes(v.toolErrors)}.`);
       if (!v.verdict) {
         d.log(`  ${f.subject}: χωρίς κρίση (${v.why}).`);
+        continue;
+      }
+      // ΑΠΟΤΥΧΙΑ ΑΝΑΚΤΗΣΗΣ ΔΕΝ ΕΙΝΑΙ ΑΠΟΡΡΙΨΗ. Αν δεν άνοιξε καμία επίσημη σελίδα,
+      // η κρίση είναι «αβέβαιο», όποια λέξη κι αν έγραψε ο ελεγκτής και το εύρημα
+      // ξαναδοκιμάζεται. Μόνο απόρριψη πάνω σε σελίδα που διαβάστηκε μπαίνει στον
+      // λογαριασμό: εκείνη μπλοκάρει νέα επαλήθευση για όλο τον μήνα.
+      const opened = [...v.fetched.keys()].some((u) => isOfficial(u, official));
+      if (!opened || v.verdict.verdict === 'uncertain') {
+        d.log(`  ${f.subject}: αβέβαιο (${opened ? 'διφορούμενη πηγή' : 'καμία επίσημη σελίδα δεν άνοιξε'}), θα ξαναδοκιμαστεί στην επόμενη εκτέλεση.`);
         continue;
       }
       if (v.verdict.verdict === 'rejected') rejectedNow.push(claimHash(f.subject, f.newValue));
