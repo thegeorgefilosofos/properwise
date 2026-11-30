@@ -9,19 +9,13 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import type { AppEnKey } from '@/lib/i18n/appEn';
 
-/**
- * Το όνομα κάθε αγγλικής οθόνης, όπως το γράφει το μενού (SHELL_EN.nav).
- *
- * Η ΛΟΓΙΣΤΙΚΗ ΔΕΝ ΜΠΑΙΝΕΙ ΑΚΟΜΗ (φάση 5, 30/11/2026). Το λεξικό της καλύπτει
- * τον μετρητή, το αρχείο του λογιστή, το πακέτο, το Ε2 και την κεφαλίδα· η
- * κατάσταση αποτελεσμάτων, ο φόρος και τα προχωρημένα εργαλεία είναι ακόμη
- * ελληνικά. Η πρόταση θα έλεγε ψέματα. Μπαίνει μαζί με εκείνα.
- */
-export const APP_EN_SCREENS: Record<Exclude<AppEnKey, 'shell' | 'errors' | 'accounting'>, string> = {
+/** Το όνομα κάθε αγγλικής οθόνης, όπως το γράφει το μενού (SHELL_EN.nav). */
+export const APP_EN_SCREENS: Record<Exclude<AppEnKey, 'shell' | 'errors'>, string> = {
   overview: 'Overview',
   expenses: 'Expenses',
   tenants: 'Tenants',
   settings: 'Account',
+  accounting: 'Accounting',
 };
 
 const names = Object.values(APP_EN_SCREENS);
