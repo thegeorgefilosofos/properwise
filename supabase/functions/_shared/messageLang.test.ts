@@ -134,6 +134,9 @@ const EL_SHA: Record<string, string> = {
   'catalog-digest_obligations-bare': 'a3fd3699be76c54a',
   'catalog-digest_str_today': '7dd1e63c9fee9ab2',
   'catalog-digest_str_today-bare': 'ff17f110d1aa8bde',
+  // Νέο μήνυμα (εβδομαδιαία σύνοψη, 30/11/2026): το αποτύπωμα γράφτηκε μαζί του.
+  'catalog-digest_weekly': '23914e653b22989d',
+  'catalog-digest_weekly-bare': '74f2d7c167d3d135',
   'catalog-digest_tax': 'e3e44bbe76c9148c',
   'catalog-digest_tax-bare': 'b01b0a4923c654ab',
   'catalog-document_pack': '69e7f267a468f6e6',
