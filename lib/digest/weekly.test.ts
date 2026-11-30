@@ -6,7 +6,7 @@
 // από το `fe`, η απόσταση από το `dueText` και ο ορίζοντας από τη σταθερά.
 // ═══════════════════════════════════════════════════════════════════════════
 import {
-  weeklyDigestItems, weeklyDigestText, isDigestDay, weekKey, screenUrl, MAX_DEADLINES, type WeeklyInput,
+  weeklyDigestItems, isDigestDay, weekKey, screenUrl, MAX_DEADLINES, type WeeklyInput,
 } from './weekly';
 import { weeklyDigestOn, weeklyDigestPatch, WEEKLY_HORIZON_DAYS, WEEKLY_DIGEST_KEY, WEEKLY_DIGEST_COPY_ID } from './weeklyPref';
 import { yearReady } from '@/lib/accounting/yearReady';
@@ -127,9 +127,6 @@ ok('μετρητής που δεν διαβάστηκε και τίποτα άλ
   ok('αγγλικά: χωρίς ελληνικά στα δικά μας λόγια', en.every(i => !GREEK.test(i.title) && !GREEK.test(i.detail || '')));
   ok('αγγλικά: ο αριθμός των βημάτων από τον μετρητή', en[0].title.includes(String(notReady.total - notReady.done)));
 
-  const text = weeklyDigestText(all, { lang: 'el', unsubUrl: `${APP}/unsubscribe/tok?only=weekly` });
-  ok('απλό κείμενο: κάθε θέμα με τον σύνδεσμό του', all.every(i => text.includes(i.title) && text.includes(i.href)));
-  ok('απλό κείμενο: σύνδεσμος απεγγραφής', text.includes(`${APP}/unsubscribe/tok?only=weekly`));
 }
 
 console.log(`digest/weekly.test.ts: ${passed} passed, ${failed} failed`);

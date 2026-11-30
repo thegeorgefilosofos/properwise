@@ -23,6 +23,7 @@ import { ACCOUNTANT_INVITE_RETENTION_DAYS } from '@/supabase/functions/_shared/a
 import { FIRM_ACCESS_LOG_MONTHS, FIRM_UNDO_DAYS } from '@/lib/legal/firms';
 import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE } from '@/lib/i18n/locale';
 import { MYDATA_ON } from '@/lib/mydata/flag';
+import { WEEKLY_HORIZON_DAYS } from '@/lib/digest/weeklyPref';
 import { MYDATA_LOG_MONTHS, MYDATA_DECIDED_DAYS, MYDATA_PAUSE_DAYS, MYDATA_PENDING_DAYS, MYDATA_REVOKED_YEARS, MYDATA_QUARANTINE_DAYS } from '@/lib/mydata/retention';
 import { identityPendingEn, subprocessorLineEn, subprocessorNameEn, TRANSFER_SAFEGUARDS_EN } from './common';
 
@@ -68,6 +69,7 @@ export function privacySectionsEn(): LegalSection[] {
       'Artificial intelligence (Noa, document scanning): performance of a contract, because you use them at your own request (Article 6(1)(b)).',
       'Updates about PROPERWISE features: consent (Article 6(1)(a) GDPR). You receive them only if you tick their own box at sign-up, which starts unticked and is separate from the market newsletter. You can stop them at any time from the unsubscribe link in every message. We do not send third-party advertising messages.',
       'Property market newsletter: consent (Article 6(1)(a) GDPR), with its own separate box at sign-up, which starts unticked. You can stop it from the unsubscribe link in every message, separately from the feature updates.',
+      `Weekly summary email: performance of a contract (Article 6(1)(b)), because you ask for it. It is off by default and you turn it on in Settings, under “Notifications”. Every Monday it tells you only what is pending in your own data: how many steps are left for the year, this month’s rent not yet marked as paid, deadlines in the next ${WEEKLY_HORIZON_DAYS} days and documents in your Inbox. If nothing is pending, nothing is sent. It contains no advertising. We keep your choice and when you changed it. You stop it from Settings or from the link in every message, without changing anything in the newsletters. The content of each summary stays in the email sending queue and is erased like every email in it (see “Retention”).`,
       'Market statistics from community data: consent (Article 6(1)(a)), only if you have turned on your contribution.',
       'Cookie-free traffic measurement: legitimate interest in improving the Service (Article 6(1)(f)). Details in the section “Cookies and similar technologies”.',
       'Recording your account’s key steps and sign-in dates, for aggregate weekly counts: legitimate interest in knowing whether the Service is useful (Article 6(1)(f)). Details in the section “Cookies and similar technologies”.',

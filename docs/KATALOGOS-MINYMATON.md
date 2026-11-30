@@ -30,8 +30,8 @@ npm run katalogos
 | RELATIONSHIP | 2 | Σχέση με τον χρήστη: επέτειοι, ευχαριστίες |
 | VALUE | 8 | Απόδειξη αξίας με τα δικά του νούμερα |
 | NEWS | 5 | Ενημερωτικό δελτίο |
-| DIGESTS | 3 | Συνόψεις αγοράς και χαρτοφυλακίου |
-| **ΣΥΝΟΛΟ** | **120** | |
+| DIGESTS | 4 | Συνόψεις αγοράς και χαρτοφυλακίου |
+| **ΣΥΝΟΛΟ** | **121** | |
 
 ## ONBOARDING
 
@@ -268,6 +268,7 @@ npm run katalogos
 
 | Αναγνωριστικό | Θέμα | Πυροδοτείται από |
 |---|---|---|
+| `digest_weekly` | n === 1 ? 'Η εβδομάδα σου: 1 εκκρεμότητα' : `Η εβδομάδα σου: ${n} εκκρεμότητες`, html: emailShell({ | `lib/digest/weeklyPref.ts`, `supabase/functions/_shared/emailTemplates.ts` |
 | `digest_obligations` | n > 1 ? `${n} θέματα χρειάζονται την προσοχή σου` : 'Ένα θέμα χρειάζεται την προσοχή σου', html: emailShell({ | `supabase/functions/_shared/verify-policy.ts` |
 | `digest_tax` | Οι φορολογικές σου προθεσμίες | `supabase/functions/_shared/verify-policy.ts` |
 | `digest_str_today` | Το πρόγραμμα της ημέρας | `supabase/functions/_shared/verify-policy.ts` |

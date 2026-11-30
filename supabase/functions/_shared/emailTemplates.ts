@@ -358,10 +358,17 @@ img{border:0;outline:none;text-decoration:none;-ms-interpolation-mode:bicubic;}
  * υποσέλιδου δεν αρκεί: είναι μέσα στο σώμα και δεν τον διαβάζει ο πάροχος.
  * Το POST φτάνει στο app/unsubscribe/[token]/one-click/route.ts.
  */
-export const listUnsubscribeHeaders = (unsubUrl?: string): Record<string, string> | undefined =>
-  unsubUrl && /\/unsubscribe\/[^/]+$/.test(unsubUrl)
-    ? { 'List-Unsubscribe': `<${unsubUrl}/one-click>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' }
+//
+// Η ΕΒΔΟΜΑΔΙΑΙΑ ΣΥΝΟΨΗ ΣΤΑΜΑΤΑ ΜΟΝΗ ΤΗΣ. Ο σύνδεσμός της τελειώνει σε
+// `?only=weekly` και το ίδιο εύρος περνά στο one-click: το κουμπί του Gmail
+// πάνω στη σύνοψη σβήνει τη σύνοψη, όχι τα ενημερωτικά. Αλλο ερώτημα δεν δίνει
+// κεφαλίδα.
+export const listUnsubscribeHeaders = (unsubUrl?: string): Record<string, string> | undefined => {
+  const m = unsubUrl ? /^(.*\/unsubscribe\/[^/?#]+)(\?only=weekly)?$/.exec(unsubUrl) : null;
+  return m
+    ? { 'List-Unsubscribe': `<${m[1]}/one-click${m[2] ?? ''}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' }
     : undefined;
+};
 
 /** «Ονοματεπώνυμο · διεύθυνση» του αποστολέα, ή κενό όσο δεν έχει οριστεί. */
 export function senderIdentity(): string {
@@ -455,7 +462,9 @@ export interface Personal extends Ctx {
   sharePct?: number;         // ποσοστό συνιδιοκτησίας
   // Ενοποιημένα (digests): όταν πολλά μηνύματα της ίδιας μέρας συγχωνεύονται σε ένα,
   // ο scheduler περνά εδώ τη λίστα των θεμάτων (τίτλος + σύντομη λεπτομέρεια).
-  digestItems?: Array<{ title: string; detail?: string; copyId?: string }>;
+  // Η εβδομαδιαία σύνοψη (`digest_weekly`) βάζει και τη διαδρομή της οθόνης
+  // κάθε γραμμής (`/dashboard?tab=…`)· το πρότυπο τη δέχεται μόνο μέσα στην εφαρμογή.
+  digestItems?: Array<{ title: string; detail?: string; copyId?: string; href?: string }>;
   // Φύλο παραλήπτη/ενοικιαστή (από το όνομα, βλ. gender.ts) ώστε το κείμενο να
   // απευθύνεται σωστά· 'unknown' → ουδέτερη, πάντα ασφαλής διατύπωση.
   gender?: 'male' | 'female' | 'unknown';

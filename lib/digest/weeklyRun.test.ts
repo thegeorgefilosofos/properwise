@@ -68,7 +68,9 @@ async function main() {
     ok('το κλειδί της εβδομάδας', sent[0].dedupKey === weekKey('a', '2026-11-30'));
     ok('λειτουργικό, όχι εμπορικό', sent[0].category === 'operational');
     const items = (sent[0].params.digestItems as { title: string; href: string }[]);
-    ok('τα θέματα με τους συνδέσμους τους', items.length === 1 && items[0].href.startsWith(`${APP}/dashboard`));
+    // Σχετική διαδρομή: τη διεύθυνση της εφαρμογής τη βάζει το πρότυπο από τη
+    // δική του ρύθμιση, ώστε Vercel και Supabase να μη χρειάζεται να συμφωνούν.
+    ok('τα θέματα με τους συνδέσμους τους, ως διαδρομή της εφαρμογής', items.length === 1 && items[0].href.startsWith('/dashboard?tab='));
     ok('ο λογαριασμός στα params, για τον έλεγχο στην αποστολή', sent[0].params.userId === 'a');
   }
 

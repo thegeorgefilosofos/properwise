@@ -164,6 +164,8 @@ export const UNSUB_EN = {
   market: 'Unsubscribe from market data',
   all: 'Unsubscribe from everything',
   none: 'You’ve unsubscribed from all newsletters.',
+  weekly: 'Unsubscribe from the summary',
+  weeklyDone: 'You’ve unsubscribed from the weekly summary.',
 };
 
 /** Η επιβεβαίωση της διεύθυνσης υπενθυμίσεων (app/epivevaiosi-email/[token]). */

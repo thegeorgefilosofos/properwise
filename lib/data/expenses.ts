@@ -230,6 +230,17 @@ export async function ledgerOfUser<T = LedgerRowWithProperty>(
 }
 
 /**
+ * Το ίδιο, με το σφάλμα ορατό και σε σελίδες: για την εβδομαδιαία σύνοψη
+ * (lib/digest/weeklyLoad.ts), όπου μια αποτυχία δεν πρέπει να γίνει «καμία
+ * δαπάνη χωρίς κατηγορία» σε email που λέει πόσα βήματα μένουν.
+ */
+export async function ledgerOfUserWithError<T = LedgerRowWithProperty>(
+  db: Db, userId: string, from: string, columns = `${LEDGER_COLUMNS},property_id`,
+): Promise<ReadResult<T>> {
+  return readAll<T>((a, b) => scoped(db, columns).eq('user_id', userId).gte('date', from).order('id', { ascending: true }).range(a, b));
+}
+
+/**
  * Δαπάνες πολλών ακινήτων μέσα σε διάστημα, με το σφάλμα ορατό — αναφορές,
  * ημερολόγιο λογιστή. Δεν υπάρχει σιωπηλή εκδοχή: εκεί το [] γίνεται «μηδέν
  * δαπάνες» σε παραστατικό και σε λογιστικές εγγραφές.
