@@ -46,6 +46,7 @@ import { aadeTitle } from '@/components/AadeLink';
 import { aadePath, AADE_DESTINATIONS } from '@/lib/tax/aade';
 import MeetingPackCard, { PACK_CONTENTS } from './MeetingPackCard';
 import AccountantInvites from './AccountantInvites';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 /** Το αρχείο ενός ακινήτου. «Φάκελος» λέγεται μόνο η καρτέλα των αρχείων (Μ3). */
 const BOOK_LABEL = 'Βιβλίο εργασίας ακινήτου'
@@ -99,6 +100,9 @@ const DEFAULTS: DossierProfile = { form: 'individual', books: 'none', hasRenovat
  */
 export function useAccountantDossier(userId: string, year: number, seed?: Partial<DossierProfile>): DossierState {
   const supabase = useMemo(() => createClient(), [])
+  // Τα μηνύματα σφάλματος στα αγγλικά, ή `null` στα ελληνικά (φάση 5β).
+  const L = useAppEn('accounting')?.dossier
+  const LX = useAppEn('errors')
   const [profile, setProfileState] = useState<DossierProfile>({ ...DEFAULTS, ...seed })
   const [have, setHave] = useState<string[]>([])
   const [loaded, setLoaded] = useState(false)
@@ -145,7 +149,7 @@ export function useAccountantDossier(userId: string, year: number, seed?: Partia
         setHave([])
         if (err) console.warn('accountant_dossier: αν ο πίνακας λείπει, δεν έχει εφαρμοστεί το migration του', err)
       }
-      setError(err ? failed('Οι σημειώσεις του φακέλου δεν φορτώθηκαν', err) : null)
+      setError(err ? (L && LX ? LX.failed(L.notesNotLoaded, err) : failed('Οι σημειώσεις του φακέλου δεν φορτώθηκαν', err)) : null)
       setErrorKind(err ? 'load' : null)
       setLoaded(true)
     })()
@@ -167,7 +171,7 @@ export function useAccountantDossier(userId: string, year: number, seed?: Partia
     if (err) console.warn('accountant_dossier: αν ο πίνακας λείπει, δεν έχει εφαρμοστεί το migration του', err)
     // Η συνέπεια μπαίνει στην ίδια πρόταση, πριν από το «Δοκίμασε ξανά.» που
     // προσθέτει η `failed`: αλλιώς η οθόνη έγραφε δύο φορές την προτροπή.
-    setError(err ? failed('Οι σημειώσεις δεν αποθηκεύτηκαν και θα χαθούν αν κλείσεις τη σελίδα', err) : null)
+    setError(err ? (L && LX ? LX.failed(L.notesNotSaved, err) : failed('Οι σημειώσεις δεν αποθηκεύτηκαν και θα χαθούν αν κλείσεις τη σελίδα', err)) : null)
     setErrorKind(err ? 'save' : null)
   }, [supabase, userId, year])
 
@@ -231,20 +235,26 @@ function Row({ r, checked, onToggle, attribute, fromData, inWait = false }: {
 }) {
   const [open, setOpen] = useState(false)
   const detailsId = useId()
+  // Τίτλος, εξήγηση και πηγή από το αναγνωριστικό της γραμμής, ή τα ελληνικά της.
+  const A = useAppEn('accounting')
+  const D = A?.dossier
+  const k = r.id === 'e2_prefilled' && r.trap?.startsWith('Η πλατφόρμα') ? 'e2_prefilled_str' : r.id
+  const title = (A && A.docs[r.id]) || r.title
+  const why = r.why && D ? D.why[k] ?? r.why : r.why
   const hasDetails = !!fromData || (attribute && !!r.forProperties?.length) || !!(r.aade || r.source)
   return (
     <div className="acd-row">
       {fromData
-        ? <span role="img" aria-label={checked ? 'Υπάρχει στα στοιχεία' : 'Λείπει από τα στοιχεία'} className="acd-row-box"
+        ? <span role="img" aria-label={D ? (checked ? D.inData : D.notInData) : checked ? 'Υπάρχει στα στοιχεία' : 'Λείπει από τα στοιχεία'} className="acd-row-box"
             style={{ width: 18, height: 18, flexShrink: 0, borderRadius: T.radius.xs, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
               border: `1.5px dashed ${checked ? 'var(--accent)' : 'var(--border-control)'}`, background: checked ? 'var(--accent)' : 'transparent', color: 'var(--accent-text)' }}>
             {checked && <svg width={11} height={11} viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 6.3l2.2 2.2L9.5 3.6" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>}
           </span>
-        : <span className="acd-row-box"><SelectBox checked={checked} onChange={onToggle} label={r.title} /></span>}
+        : <span className="acd-row-box"><SelectBox checked={checked} onChange={onToggle} label={title} /></span>}
       <div className="acd-row-text">
         <p className="acd-row-title" style={{ color: checked ? 'var(--text-secondary)' : 'var(--text-primary)' }}>
-          {r.title}{r.why && <InfoHint label={r.title}>{r.why}</InfoHint>}
-          {!r.blocking && !inWait && <span className="acd-row-opt"><span className="acd-row-dot" aria-hidden="true">{' · '}</span>Μπορεί να περιμένει</span>}
+          {title}{why && <InfoHint label={title}>{why}</InfoHint>}
+          {!r.blocking && !inWait && <span className="acd-row-opt"><span className="acd-row-dot" aria-hidden="true">{' · '}</span>{D ? D.canWait : 'Μπορεί να περιμένει'}</span>}
         </p>
         {/* Η ΕΞΗΓΗΣΗ ΚΑΘΕ ΓΡΑΜΜΗΣ ΣΤΟ ⓘ (αξιολόγηση «πιο απλό»): έξι γραμμές, έξι
             προτάσεις από κάτω, όλες ανοιχτές. Μένει ο τίτλος. */}
@@ -254,21 +264,21 @@ function Row({ r, checked, onToggle, attribute, fromData, inWait = false }: {
                 στη σελίδα ενός ακινήτου· χωρίς το όνομα, η δήλωση μίσθωσης ενός
                 άλλου διαμερίσματος διαβαζόταν ως δική του. */}
             {fromData && (
-              <p>{checked
+              <p>{D ? (checked ? D.fromData : D.missingFrom((fromData.missingFor ?? []).join(', '))) : checked
                 ? 'Από τα στοιχεία των ακινήτων σου.'
                 : `Λείπει από τα στοιχεία: ${(fromData.missingFor ?? []).join(', ')}. Συμπλήρωσέ το στα στοιχεία του ακινήτου.`}</p>
             )}
-            {attribute && r.forProperties && r.forProperties.length > 0 && <p>Για: {r.forProperties.join(', ')}</p>}
+            {attribute && r.forProperties && r.forProperties.length > 0 && <p>{D ? D.forProps(r.forProperties.join(', ')) : <>Για: {r.forProperties.join(', ')}</>}</p>}
             {/* ΤΟ «ΠΟΥ» ΕΙΝΑΙ ΔΡΟΜΟΣ ΚΑΙ ΓΡΑΦΕΤΑΙ ΙΔΙΑ ΠΑΝΤΟΥ: η διαδρομή ως κείμενο και
                 ο σύνδεσμος ως ενέργεια στο τέλος της. */}
             {(r.aade || r.source) && (
               <p>
-                Πού: {r.aade ? aadePath(r.aade) : r.source}
+                {D ? <>{D.where}{r.aade ? <span lang="el">{aadePath(r.aade)}</span> : D.source[r.id] ?? r.source}</> : <>Πού: {r.aade ? aadePath(r.aade) : r.source}</>}
                 {r.aade && (
                   // Αδιάσπαστο κενό ΠΡΙΝ από την τελεία: αν ο σύνδεσμος πέσει στην
                   // επόμενη σειρά, η τελεία μένει στο τέλος της προηγούμενης.
                   <>{'\u00a0· '}<a className="po-tap-inline" href={AADE_DESTINATIONS[r.aade].url} target="_blank" rel="noopener noreferrer" title={aadeTitle(r.aade)}
-                    style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}>Άνοιξε στο myAADE</a></>
+                    style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}>{D ? D.openMyaade : 'Άνοιξε στο myAADE'}</a></>
                 )}
               </p>
             )}
@@ -280,7 +290,7 @@ function Row({ r, checked, onToggle, attribute, fromData, inWait = false }: {
       {!hasDetails && <span className="acd-row-more acd-row-more-empty" aria-hidden="true" />}
       {hasDetails && (
         <button type="button" className="acd-row-more acc-toggle" aria-expanded={open} aria-controls={open ? detailsId : undefined}
-          aria-label={`Λεπτομέρειες: ${r.title}`} onClick={() => setOpen(o => !o)}>
+          aria-label={D ? D.details(title) : `Λεπτομέρειες: ${r.title}`} onClick={() => setOpen(o => !o)}>
           <ChevronDown size={16} aria-hidden="true" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.18s' }} />
         </button>
       )}
@@ -358,6 +368,7 @@ function Fold({ label, children }: { label: string; children: React.ReactNode })
 function GroupRows({ items, isDone, render }: {
   items: readonly Requirement[]; isDone: (id: string) => boolean; render: (r: Requirement, inWait?: boolean) => React.ReactNode
 }) {
+  const D = useAppEn('accounting')?.dossier
   const left = items.filter(r => r.blocking && !isDone(r.id))
   const wait = items.filter(r => !r.blocking)
   const waitOpen = wait.filter(r => !isDone(r.id)).length
@@ -367,8 +378,8 @@ function GroupRows({ items, isDone, render }: {
       {left.map(r => render(r))}
       {/* Ο αριθμός είναι όσα μένουν ανοιχτά, ίδιος με τη φράση της κεφαλίδας
           (`waitOpen`, `canWaitPhrase`)· τα τσεκαρισμένα μένουν μέσα, σημειωμένα. */}
-      {wait.length > 0 && <Fold label={waitOpen > 0 ? `Μπορούν να περιμένουν (${waitOpen})` : 'Μπορούν να περιμένουν · όλα έτοιμα'}>{[...wait.filter(r => !isDone(r.id)), ...wait.filter(r => isDone(r.id))].map(r => render(r, true))}</Fold>}
-      {done.length > 0 && <Fold label={`Ολοκληρωμένα (${done.length})`}>{done.map(r => render(r))}</Fold>}
+      {wait.length > 0 && <Fold label={D ? (waitOpen > 0 ? D.waitOpen(waitOpen) : D.waitDone) : waitOpen > 0 ? `Μπορούν να περιμένουν (${waitOpen})` : 'Μπορούν να περιμένουν · όλα έτοιμα'}>{[...wait.filter(r => !isDone(r.id)), ...wait.filter(r => isDone(r.id))].map(r => render(r, true))}</Fold>}
+      {done.length > 0 && <Fold label={D ? D.done(done.length) : `Ολοκληρωμένα (${done.length})`}>{done.map(r => render(r))}</Fold>}
     </>
   )
 }
@@ -464,6 +475,8 @@ export default function AccountantDossier({
   }), [profile, properties, have, data, exportSource.gaps])
   const reqs = comp.items
   const ready = comp
+  const A = useAppEn('accounting')
+  const D = A?.dossier
   const byId = useMemo(() => new Map(comp.items.map(i => [i.id, i])), [comp])
   // ΕΝΑ ΣΥΝΟΛΟ ΝΟΥΜΕΡΩΝ (lib/accounting/dossier.ts, `returnCounts`): μπάρα,
   // σύνοψη και μετρητές ομάδων μετρούν ό,τι μπλοκάρει τη δήλωση, όπως η φράση
@@ -542,15 +555,19 @@ export default function AccountantDossier({
   // ανά ΑΦΜ να κατέβει, αλλιώς πρώτη γραμμή του «⋯».
   const bookVisible = !userId || packOwners === 'none'
   const menu: ActionMenuItem[] = bookVisible ? more : [
-    { key: 'book', label: BOOK_LABEL, icon: <FileSpreadsheet size={14} aria-hidden="true" />, onClick: () => { void download() },
-      busy: preparing, busyLabel: 'Ετοιμάζεται',
-      description: 'Τα λογιστικά του ανοιχτού ακινήτου σε ένα αρχείο Excel, με τα παραστατικά του αριθμημένα.' },
+    { key: 'book', label: D ? D.book : BOOK_LABEL, icon: <FileSpreadsheet size={14} aria-hidden="true" />, onClick: () => { void download() },
+      busy: preparing, busyLabel: D ? D.preparing : 'Ετοιμάζεται',
+      description: D ? D.bookDesc : 'Τα λογιστικά του ανοιχτού ακινήτου σε ένα αρχείο Excel, με τα παραστατικά του αριθμημένα.' },
     ...more,
   ]
 
   // Η επικεφαλίδα βγαίνει από τη μηχανή (lib/accounting/dossier.ts), ίδια
   // στην οθόνη και στο αρχείο που κατεβαίνει.
-  const headline = ready.message
+  const headline = D ? D.message({
+    missing: ready.blocking.length + ready.pending.length, blocking: ready.blocking.length,
+    bYours: ready.blocking.filter(r => r.who === 'owner').length, yours: ready.yours,
+    waitOwner: counts.byWho.owner.waitOpen, waitAcc: counts.byWho.accountant.waitOpen, gaps: ready.gaps.length,
+  }) : ready.message
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -563,12 +580,12 @@ export default function AccountantDossier({
       <div className="acd-head" style={{ ...card, padding: '20px 22px' }}>
         {/* Ο ΦΑΚΕΛΟΣ ΕΙΝΑΙ ΟΛΟΥ ΤΟΥ ΧΑΡΤΟΦΥΛΑΚΙΟΥ ΚΑΙ ΤΟ ΛΕΕΙ. Στη σελίδα
             ενός ακινήτου, το «Λείπουν 6 πράγματα» διαβαζόταν ως δικό του. */}
-        <p style={eyebrow}>Για τον λογιστή · {year}{properties.length > 1 ? ` · ${properties.length}\u00a0ακίνητα` : ''}</p>
+        <p style={eyebrow}>{D ? D.eyebrow(year, properties.length) : <>Για τον λογιστή · {year}{properties.length > 1 ? ` · ${properties.length}\u00a0ακίνητα` : ''}</>}</p>
         {/* Η ΕΞΗΓΗΣΗ ΠΙΣΩ ΑΠΟ ΤΟ ⓘ ΤΟΥ ΤΙΤΛΟΥ (αξιολόγηση «πιο απλό», 29/11/2026).
             «Τα 2 από τα 8 τα βγάζουμε ήδη…» ήταν δική του παράγραφος κάτω από τη
             μπάρα, σε κάθε άνοιγμα. Τα ίδια λόγια, ίδια πηγή, ένα πάτημα μακριά. */}
         {(() => {
-          const summary = [
+          const summary = D ? D.summary(appReturnDone, appReturnWaiting, counts.total) : [
             appReturnDone > 0 ? `${appReturnDone === 1 ? `Το ένα από τα ${counts.total} το βγάζουμε` : `Τα ${appReturnDone} από τα ${counts.total} τα βγάζουμε`} ήδη από τα δεδομένα σου.` : '',
             appReturnWaiting > 0 ? `${appReturnDone > 0
               ? (appReturnWaiting === 1 ? 'Ένα ακόμη θα βγει' : `Άλλα ${appReturnWaiting} θα βγουν`)
@@ -576,15 +593,15 @@ export default function AccountantDossier({
           ].filter(Boolean).join(' ')
           return (
             <p style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans, letterSpacing: '-0.01em', lineHeight: 1.45, margin: '10px 0 0' }}>
-              {headline}{'\u00a0'}<InfoHint label="Τι περιέχει το πακέτο">
-                {summary ? `${summary} ` : ''}{PACK_CONTENTS} Το βιβλίο εργασίας ακινήτου, στο «⋯», έχει μόνο το ανοιχτό ακίνητο, με τα παραστατικά του αριθμημένα.
+              {headline}{'\u00a0'}<InfoHint label={D ? D.packLabel : 'Τι περιέχει το πακέτο'}>
+                {D && A ? `${summary ? `${summary} ` : ''}${A.pack.contents} ${D.bookNote}` : <>{summary ? `${summary} ` : ''}{PACK_CONTENTS} Το βιβλίο εργασίας ακινήτου, στο «⋯», έχει μόνο το ανοιχτό ακίνητο, με τα παραστατικά του αριθμημένα.</>}
               </InfoHint>
             </p>
           )
         })()}
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '16px 0 0' }}>
-          <Bar pct={pct} height={4} track="var(--bg-elevated)" label={`Έτοιμα για τη δήλωση: ${counts.done} από ${counts.total}`} style={{ flex: 1 }} />
+          <Bar pct={pct} height={4} track="var(--bg-elevated)" label={D ? D.bar(counts.done, counts.total) : `Έτοιμα για τη δήλωση: ${counts.done} από ${counts.total}`} style={{ flex: 1 }} />
         </div>
 
         {userId && (
@@ -599,14 +616,14 @@ export default function AccountantDossier({
         <div className="acd-head-actions">
           {bookVisible && (
             <Btn variant={compact ? 'secondary' : 'primary'} onClick={download} disabled={preparing}>
-              <Download size={14} aria-hidden="true" />{preparing ? 'Ετοιμάζεται' : downloaded ? 'Κατέβηκε' : BOOK_LABEL}
+              <Download size={14} aria-hidden="true" />{D ? (preparing ? D.preparing : downloaded ? D.downloaded : D.book) : preparing ? 'Ετοιμάζεται' : downloaded ? 'Κατέβηκε' : BOOK_LABEL}
             </Btn>
           )}
-          {send && <span id={ACCOUNTANT_SEND_ID}><Btn variant="secondary" onClick={send.onClick} disabled={send.busy} title={send.title}>{send.busy ? 'Δημιουργία…' : send.label}</Btn></span>}
+          {send && <span id={ACCOUNTANT_SEND_ID}><Btn variant="secondary" onClick={send.onClick} disabled={send.busy} title={send.title}>{send.busy ? (D ? D.creating : 'Δημιουργία…') : send.label}</Btn></span>}
           {/* «⋯» ΚΑΙ ΟΧΙ ΛΕΞΗ: με λεκτικό τα δύο δεν χωρούσαν σε μία σειρά στα 375 και
               το «Περισσότερα» έπεφτε μόνο του από κάτω. Το όνομα το ακούει ο
               αναγνώστης οθόνης και το δείχνει το `title`. */}
-          {menu.length > 0 && <ActionMenu iconOnly label="Περισσότερα" title="Περισσότερα: άλλες εξαγωγές για τον λογιστή" items={menu} align="right" />}
+          {menu.length > 0 && <ActionMenu iconOnly label={D ? D.more : 'Περισσότερα'} title={D ? D.moreTitle : 'Περισσότερα: άλλες εξαγωγές για τον λογιστή'} items={menu} align="right" />}
         </div>
 
         {/* Η κάρτα του συνδέσμου, όταν υπάρχει (TabAccounting). */}
@@ -626,7 +643,7 @@ export default function AccountantDossier({
             <p style={{ flex: 1, minWidth: 220, fontSize: 'var(--fs-note)', color: 'var(--negative)', margin: 0, fontFamily: T.font.sans, lineHeight: 1.5 }}>
               {error}
             </p>
-            <Btn variant="secondary" onClick={retry}>Δοκίμασε ξανά</Btn>
+            <Btn variant="secondary" onClick={retry}>{D ? D.retry : 'Δοκίμασε ξανά'}</Btn>
           </div>
         )}
 
@@ -637,7 +654,7 @@ export default function AccountantDossier({
           <div style={{ margin: '14px 0 0' }}>
             <Btn variant="ghost" onClick={() => setListOpen(o => !o)} expanded={listOpen}>
               <ChevronRight size={14} style={{ transform: listOpen ? 'rotate(90deg)' : 'none', transition: 'transform 0.18s' }} />
-              {listOpen ? 'Κλείσε τον κατάλογο' : 'Δες τι θα χρειαστεί ο λογιστής'}
+              {D ? (listOpen ? D.close : D.open) : listOpen ? 'Κλείσε τον κατάλογο' : 'Δες τι θα χρειαστεί ο λογιστής'}
             </Btn>
           </div>
         )}
@@ -648,10 +665,10 @@ export default function AccountantDossier({
       {/* ── Οι ομάδες: πρώτα τα δικά σου ──────────────────────────────────── */}
       {groups.filter(g => g.who !== 'app').map(g => {
         return (
-          <Section key={g.who} title={g.label} open={!!sections[g.who]} onToggle={() => toggleSection(g.who)}>
+          <Section key={g.who} title={D ? D.who[g.who] : g.label} open={!!sections[g.who]} onToggle={() => toggleSection(g.who)}>
             {/* ΧΩΡΙΣ «ΣΗΜΕΙΩΣΕ Ο,ΤΙ ΕΧΕΙΣ ΗΔΗ ΒΡΕΙ» (αξιολόγηση «πιο απλό»): το
                 κουτάκι δίπλα σε κάθε γραμμή το λέει. */}
-            {g.who !== 'owner' && <p className="acd-sec-sub">Τα ετοιμάζει ο λογιστής από όσα του δίνεις.</p>}
+            {g.who !== 'owner' && <p className="acd-sec-sub">{D ? D.accountantPrepares : 'Τα ετοιμάζει ο λογιστής από όσα του δίνεις.'}</p>}
             <GroupRows items={g.items} isDone={id => !!byId.get(id)?.done} render={(r, inWait) => (
               <Row key={r.id} r={r} inWait={inWait} checked={!!byId.get(r.id)?.done} onToggle={() => toggle(r.id)} attribute={properties.length > 1}
                 fromData={byId.get(r.id)?.by === 'data' ? { missingFor: byId.get(r.id)?.missingFor } : undefined} />
@@ -662,14 +679,14 @@ export default function AccountantDossier({
 
       {/* ── Παγίδες: συμβουλή, όχι κατηγορία ──────────────────────────────── */}
       {warnings.length > 0 && (
-        <Section title="Πριν τον στείλεις" count={`${warnings.length} ${warnings.length === 1 ? 'έλεγχος' : 'έλεγχοι'}`} open={!!sections.traps} onToggle={() => toggleSection('traps')}>
+        <Section title={D ? D.traps : 'Πριν τον στείλεις'} count={D ? D.trapCount(warnings.length) : `${warnings.length} ${warnings.length === 1 ? 'έλεγχος' : 'έλεγχοι'}`} open={!!sections.traps} onToggle={() => toggleSection('traps')}>
           <p className="acd-sec-sub">
-            {warnings.length === 1 ? 'Ένα σημείο που κοστίζει όταν πάει στραβά.' : `${warnings.length} σημεία που κοστίζουν όταν πάνε στραβά.`}
+            {D ? D.trapIntro(warnings.length) : warnings.length === 1 ? 'Ένα σημείο που κοστίζει όταν πάει στραβά.' : `${warnings.length} σημεία που κοστίζουν όταν πάνε στραβά.`}
           </p>
           {/* ΤΡΕΙΣ ΣΤΗΛΕΣ, ΣΤΑΘΕΡΑ. Το ελάχιστο 360 δίνει τρεις στήλες σε κάθε
               οθόνη υπολογιστή και μία σε στενή. */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))', gap: '18px 24px', alignItems: 'start', marginTop: 12 }}>
-            {warnings.map(t => (
+            {(D && A ? reqs.filter(r => r.trap).map(r => { const k = r.id === 'e2_prefilled' && r.trap?.startsWith('Η πλατφόρμα') ? 'e2_prefilled_str' : r.id; return { title: A.docs[r.id] || r.title, trap: D.trap[k] ?? r.trap as string } }) : warnings).map(t => (
               <div key={t.title} style={{ paddingLeft: 12, borderLeft: '2px solid var(--border-default)' }}>
                 <p style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', margin: 0, fontFamily: T.font.sans, lineHeight: 1.4 }}>{t.title}</p>
                 <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-secondary)', margin: '4px 0 0', fontFamily: T.font.sans, lineHeight: 1.55 }}>{t.trap}</p>
@@ -684,43 +701,43 @@ export default function AccountantDossier({
         {/* ΒΕΛΟΣ ΔΕΞΙΑ, ΟΠΩΣ ΚΑΘΕ ΑΝΟΙΓΟΚΛΕΙΣΤΟ ΤΗΣ ΚΑΡΤΕΛΑΣ (αξιολόγηση 2, Χ2). */}
         {/* ΚΛΕΙΣΤΟ, ΧΩΡΙΣ ΥΠΟΤΙΤΛΟ (αξιολόγηση «πιο απλό»): η μορφή, τα βιβλία
             και το πλήθος ακινήτων λέγονται μέσα, εκεί όπου αλλάζουν. */}
-        <Disclosure summary="Από τι βγαίνει αυτή η λίστα">
+        <Disclosure summary={D ? D.basis : 'Από τι βγαίνει αυτή η λίστα'}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div>
-              <p style={{ fontSize: 'var(--fs-note)', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 8px', fontFamily: T.font.sans }}>Νομική μορφή</p>
+              <p style={{ fontSize: 'var(--fs-note)', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 8px', fontFamily: T.font.sans }}>{D ? D.form : 'Νομική μορφή'}</p>
               {/* ΤΕΣΣΕΡΙΣ ΜΟΡΦΕΣ, ΜΙΑ ΑΠΑΝΤΗΣΗ: ΕΠΙΛΟΓΕΑΣ (14/11/2026). Ως πιλούλες
                   τύλιγαν σε δύο σειρές άνισου πλάτους, «Ατομική επιχείρηση» μόνη
                   της στη δεύτερη. Ίδιες τιμές, ίδιο `setProfile`. */}
               <div className="choice-select">
-                <CustomSelect ariaLabel="Νομική μορφή" value={profile.form}
+                <CustomSelect ariaLabel={D ? D.form : 'Νομική μορφή'} value={profile.form}
                   onChange={v => setProfile({ form: v as LegalForm })}
-                  options={(Object.keys(LEGAL_FORM_LABEL) as LegalForm[]).map(f => ({ value: f, label: LEGAL_FORM_LABEL[f] }))} />
+                  options={(Object.keys(LEGAL_FORM_LABEL) as LegalForm[]).map(f => ({ value: f, label: D ? D.forms[f] : LEGAL_FORM_LABEL[f] }))} />
               </div>
             </div>
 
             {/* Τα βιβλία υπάρχουν μόνο όπου υπάρχουν. Ο ιδιώτης δεν βλέπει τη λέξη. */}
             {profile.form !== 'individual' && (
               <div>
-                <p style={{ fontSize: 'var(--fs-note)', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 8px', fontFamily: T.font.sans }}>Βιβλία</p>
+                <p style={{ fontSize: 'var(--fs-note)', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 8px', fontFamily: T.font.sans }}>{D ? D.booksLabel : 'Βιβλία'}</p>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   {(['single_entry', 'double_entry'] as BookKeeping[]).map(b => (
-                    <ChipToggle key={b} on={profile.books === b} onClick={() => setProfile({ books: b })}>{BOOKS_LABEL[b]}</ChipToggle>
+                    <ChipToggle key={b} on={profile.books === b} onClick={() => setProfile({ books: b })}>{D ? D.books[b] : BOOKS_LABEL[b]}</ChipToggle>
                   ))}
                 </div>
                 <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', margin: '8px 0 0', fontFamily: T.font.sans, lineHeight: 1.5 }}>
-                  Ο ισολογισμός και το προσάρτημα υπάρχουν μόνο στα διπλογραφικά. Οι ΟΕ/ΕΕ περνούν σε διπλογραφικά πάνω από όριο τζίρου.
+                  {D ? D.booksNote : 'Ο ισολογισμός και το προσάρτημα υπάρχουν μόνο στα διπλογραφικά. Οι ΟΕ/ΕΕ περνούν σε διπλογραφικά πάνω από όριο τζίρου.'}
                 </p>
               </div>
             )}
 
             <div>
-              <p style={{ fontSize: 'var(--fs-note)', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 8px', fontFamily: T.font.sans }}>Μέσα στο {year}</p>
+              <p style={{ fontSize: 'var(--fs-note)', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 8px', fontFamily: T.font.sans }}>{D ? D.within(year) : <>Μέσα στο {year}</>}</p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {([
                   ['hasRenovation', 'Έγιναν εργασίες ανακαίνισης ή βελτίωσης', 'Προσθέτει τα τιμολόγια και τις άδειες που ζητά ο λογιστής.'],
                   ['hasLoan', 'Υπάρχει δάνειο για το ακίνητο', 'Χρειάζεται η ετήσια βεβαίωση τόκων από την τράπεζα.'],
                   ['ownershipChanged', 'Άλλαξε κάτι στην ιδιοκτησία (αγορά, πώληση, κληρονομιά)', 'Τότε και μόνο τότε υποβάλλεται Ε9.'],
-                ] as [keyof DossierProfile, string, string][]).map(([key, label, hint]) => (
+                ] as [keyof DossierProfile, string, string][]).map(([key, labelEl, hintEl]) => { const label = D ? D.flags[key][0] : labelEl; const hint = D ? D.flags[key][1] : hintEl; return (
                   <div key={key} style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
                     <SelectBox checked={!!profile[key]} onChange={() => setProfile({ [key]: !profile[key] } as Partial<DossierProfile>)} label={label} />
                     <div style={{ minWidth: 0 }}>
@@ -728,29 +745,29 @@ export default function AccountantDossier({
                       <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', margin: '2px 0 0', fontFamily: T.font.sans, lineHeight: 1.45 }}>{hint}</p>
                     </div>
                   </div>
-                ))}
+                ) })}
               </div>
             </div>
 
             {properties.length > 0 && (
               <div>
-                <p style={{ fontSize: 'var(--fs-note)', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 8px', fontFamily: T.font.sans }}>Τα ακίνητά σου</p>
+                <p style={{ fontSize: 'var(--fs-note)', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 8px', fontFamily: T.font.sans }}>{D ? D.yourProps : 'Τα ακίνητά σου'}</p>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   {properties.map((p, i) => (
                     <div key={`${p.name}-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 'var(--fs-base)', fontFamily: T.font.sans }}>
                       <span style={{ flex: 1, minWidth: 0, color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
-                      <span style={{ color: 'var(--text-tertiary)' }}>{yearStatusLabel(p)}</span>
+                      <span style={{ color: 'var(--text-tertiary)' }}>{D ? D.yearStatus(D.status[p.status], (p.yearStatuses?.length ? p.yearStatuses : [p.status]).filter(s => s !== p.status).map(s => D.status[s])) : yearStatusLabel(p)}</span>
                     </div>
                   ))}
                 </div>
                 <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', margin: '8px 0 0', fontFamily: T.font.sans, lineHeight: 1.5 }}>
-                  Η κατάσταση κάθε ακινήτου ορίζει τι ζητά ο λογιστής. Αλλάζει από την Επισκόπηση του ακινήτου.
+                  {D ? D.propsNote : 'Η κατάσταση κάθε ακινήτου ορίζει τι ζητά ο λογιστής. Αλλάζει από την Επισκόπηση του ακινήτου.'}
                 </p>
               </div>
             )}
 
             <p style={{ ...TT.caption, margin: 0, lineHeight: 1.55 }}>
-              Ο κατάλογος λέει ποια παραστατικά χρειάζονται και ποιος τα φέρνει. Δεν υποκαθιστά τη φορολογική συμβουλή του λογιστή σου.
+              {D ? D.disclaimer : 'Ο κατάλογος λέει ποια παραστατικά χρειάζονται και ποιος τα φέρνει. Δεν υποκαθιστά τη φορολογική συμβουλή του λογιστή σου.'}
             </p>
           </div>
         </Disclosure>
@@ -772,6 +789,7 @@ export default function AccountantDossier({
  */
 function AccountantAsks() {
   const supabase = useMemo(() => createClient(), [])
+  const D = useAppEn('accounting')?.dossier
   const [asks, setAsks] = useState<OpenRequest[]>([])
 
   useEffect(() => { void openRequests(supabase).then(setAsks) }, [supabase])
@@ -785,7 +803,7 @@ function AccountantAsks() {
   return (
     <div style={{ margin: '16px 0 0', paddingTop: 14, borderTop: '1px solid var(--border-subtle)' }}>
       <p style={{ fontWeight: 600, fontSize: 'var(--fs-base)', lineHeight: 1.3, color: 'var(--text-tertiary)', margin: 0, fontFamily: T.font.sans }}>
-        {asks.length === 1 ? 'Ο λογιστής σου ζήτησε' : `Ο λογιστής σου ζήτησε ${asks.length} πράγματα`}
+        {D ? D.asked(asks.length) : asks.length === 1 ? 'Ο λογιστής σου ζήτησε' : `Ο λογιστής σου ζήτησε ${asks.length} πράγματα`}
       </p>
       <ul style={{ listStyle: 'none', padding: 0, margin: '10px 0 0', display: 'grid', gap: 0 }}>
         {asks.map(a => (
@@ -795,9 +813,9 @@ function AccountantAsks() {
               {a.note ? <span style={{ color: 'var(--text-tertiary)' }}>{` · ${a.note}`}</span> : null}
             </span>
             <span style={{ display: 'flex', gap: 8 }}>
-              <Btn variant="secondary" onClick={() => void answer(a.id, 'done')}>Το έστειλα</Btn>
+              <Btn variant="secondary" onClick={() => void answer(a.id, 'done')}>{D ? D.sent : 'Το έστειλα'}</Btn>
               {/* ghost για το «Δεν ισχύει»: ήταν επίτηδες πιο ήσυχο από το «Το έστειλα» δίπλα του */}
-              <Btn variant="ghost" onClick={() => void answer(a.id, 'dismissed')}>Δεν ισχύει</Btn>
+              <Btn variant="ghost" onClick={() => void answer(a.id, 'dismissed')}>{D ? D.notApplicable : 'Δεν ισχύει'}</Btn>
             </span>
           </li>
         ))}
