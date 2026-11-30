@@ -74,6 +74,17 @@ export const PRODUCT_EVENTS = {
    * Φορτίο: `paidProps`, μόνο η λέξη της αφετηρίας.
    */
   paid_marked: 'paid_marked',
+  /**
+   * Η χρονιά του ιδιοκτήτη έγινε «έτοιμη για τον λογιστή»
+   * (lib/accounting/yearReady.ts). Ο βόρειος αστέρας: πόσοι ιδιοκτήτες φτάνουν
+   * εδώ. Μία φορά ανά χρονιά και περιηγητή. Φορτίο: `yearReadyProps`.
+   */
+  year_ready: 'year_ready',
+  /**
+   * Πήρε το αρχείο για τον λογιστή, στη μορφή που διάλεξε ο λογιστής
+   * (lib/accounting/exportFormats.ts). Φορτίο: `exportSentProps`.
+   */
+  export_sent: 'export_sent',
   /** Ξεκίνησε δοκιμή. */
   trial_started: 'trial_started',
   /** Πλήρωσε. Το μόνο γεγονός που μετρά στο τέλος. */
@@ -142,6 +153,27 @@ export type PaidVia = typeof PAID_VIA[number];
 /** Το φορτίο του `paid_marked`: μόνο μία λέξη του `PAID_VIA`. Κανένα ποσό, καμία προθεσμία. */
 export function paidProps(via: PaidVia): EventProps {
   return { via: (PAID_VIA as readonly string[]).includes(via) ? via : 'app' };
+}
+
+/** Το φορτίο του `year_ready`: η χρονιά και πόσα ακίνητα. Κανένα όνομα, κανένα ποσό. */
+export function yearReadyProps(p: { year: number; properties: number }): EventProps {
+  const y = Math.floor(Number(p.year));
+  return { year: Number.isFinite(y) && y >= 2000 && y <= 2100 ? y : 0, properties: ordinal(p.properties) };
+}
+
+/** Οι μορφές του αρχείου του λογιστή που περνούν ως λέξη (lib/accounting/exportFormats.ts). */
+export const EXPORT_FORMAT_WORDS = ['pylon_kiniseis', 'neutral_csv'] as const;
+
+/**
+ * Το φορτίο του `export_sent`: η μορφή ως σταθερή λέξη, αν τη διάλεξε λογιστής
+ * και αν η χρονιά ήταν έτοιμη τη στιγμή της λήψης.
+ */
+export function exportSentProps(p: { format: string; byAccountant: boolean; ready: boolean }): EventProps {
+  return {
+    format: (EXPORT_FORMAT_WORDS as readonly string[]).includes(p.format) ? p.format : 'other',
+    by_accountant: p.byAccountant === true,
+    ready: p.ready === true,
+  };
 }
 
 /** Καταγράφει ένα σκαλί της υποδοχής. Όπως η `track`: δεν πετάει, καλείται με `void`. */

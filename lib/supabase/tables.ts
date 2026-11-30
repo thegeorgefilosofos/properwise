@@ -48,6 +48,12 @@ export interface AccountantDossierRow {
   updated_at: string;
 }
 
+export interface AccountantExportPrefsRow {
+  accountant_id: string | null;
+  format: string;
+  updated_at: string;
+}
+
 export interface AccountantInviteOptoutsRow {
   address_sha256: string | null;
   created_at: string;
@@ -1701,6 +1707,7 @@ export interface Tables {
   account_deletion_incidents: AccountDeletionIncidentsRow;
   accountant_clients: AccountantClientsRow;
   accountant_dossier: AccountantDossierRow;
+  accountant_export_prefs: AccountantExportPrefsRow;
   accountant_invite_optouts: AccountantInviteOptoutsRow;
   accountant_invites: AccountantInvitesRow;
   accountant_links: AccountantLinksRow;
