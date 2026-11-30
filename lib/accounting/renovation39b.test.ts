@@ -45,6 +45,17 @@ ok('ανά έτος: 3.200, 1.500, 0, 3.200, 2.000', JSON.stringify(t.byYear) ==
 ok('σύνολο που δίνεται: 9.900, όχι 16.000', t.applied === 9900 && t.total === 16000)
 ok('χωρίς φόρους δεν επινοείται byYear', a.byYear === undefined && a.applied === undefined)
 
+// ── Λεπτά: το άθροισμα των πέντε ετών είναι ακριβώς η μείωση (έλεγχος 29/11/2026) ──
+{
+  const odd = renovationCredit({ services: 10000.01, materials: 0 })
+  const sum = Math.round(odd.shares.reduce((x, y) => x + y, 0) * 100) / 100
+  ok('10.000,01€: άθροισμα ετών = 10.000,01€', sum === 10000.01)
+  ok('10.000,01€: τα τέσσερα πρώτα 2.000,00€', odd.shares.slice(0, 4).every(v => v === 2000))
+  ok('10.000,01€: το πέμπτο παίρνει το υπόλοιπο', odd.shares[4] === 2000.01)
+  const capd = renovationCredit({ services: 30000, materials: 0 })
+  ok('πλαφόν: 5 × 3.200€', capd.shares.every(v => v === 3200))
+}
+
 // ── Κανένα κείμενο δεν λέει πια τον κανόνα του 2020 ──────────────────────────
 const OLD = /6\.400|40%/
 const reno = REGULATORY_UPDATES_2026.find(u => /39Β/.test(u.summary))
