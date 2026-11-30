@@ -92,6 +92,7 @@ import { useRemembered, useRememberedFlag } from '@/components/useRememberedFlag
 import { eur, athensNow, athensYear, todayAthens, readElp, writeElp, readNum, writeNum } from './model'
 import { relockYear } from './bookLock'
 import { declarationYear } from '@/lib/core/declarationYear'
+import { useAppEn } from '@/lib/i18n/appEn'
 
 // Τα μισθώματα της χρήσης ανά μήνα (Ιανουάριος πρώτος). Τα χρειάζεται η κύρωση
 // της τραπεζικής είσπραξης, που το 2027 πιάνει μόνο τους μήνες από τον Ιούλιο
@@ -289,6 +290,8 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
   const [acctLink,setAcctLink] = useState<string|null>(null)
   const [acctRevoked,setAcctRevoked] = useState(false)
   const [acctUntil,setAcctUntil] = useState('')
+  // Τα μηνύματα του συνδέσμου λογιστή στα αγγλικά, ή `null` στα ελληνικά (φάση 5).
+  const L = useAppEn('accounting')?.screen
   const updateAge=setAge
   const updateEkfa=setEkfa
   // ── ΤΙ ΑΚΡΙΒΩΣ ΖΗΤΑΕΙ ΚΑΘΕ ΕΡΩΤΗΜΑ ──────────────────────────────────────
@@ -1029,8 +1032,8 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
       // lib/data/accountantLink.ts. Εδώ ήταν γραμμένες δεύτερη φορά και η
       // εκδοχή των Ρυθμίσεων είχε ήδη αποκλίνει.
       const link = await accountantLink.issue(supabase, userId)
-      if(link === MFA_REQUIRED){ notifyError(accountantLink.MFA_LINK_SAY); return }
-      if(!link){ notifyError('Ο σύνδεσμος για τον λογιστή δεν δημιουργήθηκε'); return }
+      if(link === MFA_REQUIRED){ notifyError(L ? L.mfa : accountantLink.MFA_LINK_SAY); return }
+      if(!link){ notifyError(L ? L.linkNotCreated : 'Ο σύνδεσμος για τον λογιστή δεν δημιουργήθηκε'); return }
       setAcctLink(link.url)
       setAcctUntil(accountantLink.expiryLabel(link))
       try{ await navigator.clipboard.writeText(link.url); setAcctCopied(true); setTimeout(()=>setAcctCopied(false),2600) }catch{ /* ο σύνδεσμος φαίνεται πλέον στο πλαίσιο, ο χρήστης τον αντιγράφει χειροκίνητα */ }
@@ -1051,9 +1054,9 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
     setAcctBusy(true)
     try{
       const link = await accountantLink.rotate(supabase, userId)
-      if(link === 'insecure'){ notifyError('Ο περιηγητής δεν μπορεί να παραγάγει ασφαλή σύνδεσμο. Δοκίμασε από ασφαλή σύνδεση (https).'); return }
-      if(link === MFA_REQUIRED){ notifyError(accountantLink.MFA_LINK_SAY); return }
-      if(!link){ notifyError('Ο σύνδεσμος δεν ανακλήθηκε'); return }
+      if(link === 'insecure'){ notifyError(L ? L.insecure : 'Ο περιηγητής δεν μπορεί να παραγάγει ασφαλή σύνδεσμο. Δοκίμασε από ασφαλή σύνδεση (https).'); return }
+      if(link === MFA_REQUIRED){ notifyError(L ? L.mfa : accountantLink.MFA_LINK_SAY); return }
+      if(!link){ notifyError(L ? L.linkNotRevoked : 'Ο σύνδεσμος δεν ανακλήθηκε'); return }
       setAcctLink(link.url)
       setAcctUntil(accountantLink.expiryLabel(link))
       setAcctCopied(false); setAcctRevoked(true); setTimeout(()=>setAcctRevoked(false),2600)

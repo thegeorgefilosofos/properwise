@@ -24,6 +24,7 @@ import { track, PRODUCT_EVENTS, exportSentProps } from '@/lib/analytics/events'
 import { downloadAccountantFile } from './sheets'
 import { useYearReady, YearReadyMeter, type ReadyCardProperty } from './YearReadyMeter'
 import type { ReadyRentRow } from '@/lib/accounting/yearReadyInputs'
+import { useAppEn } from '@/lib/i18n/appEn'
 
 export interface YearReadyCardProps {
   userId: string
@@ -46,6 +47,10 @@ export default function YearReadyCard({ userId, year, properties, rent, docs, bo
   const r = useYearReady({ userId, year, properties, rent, docs })
   const [pref, setPref] = useState<{ format: string | null; hasAccountant: boolean }>({ format: null, hasAccountant: false })
   const [busy, setBusy] = useState(false)
+  // Τα αγγλικά της κάρτας, ή `null` στα ελληνικά. Το ΑΡΧΕΙΟ μένει ελληνικό:
+  // το διαβάζει το πρόγραμμα του λογιστή και η οθόνη το λέει δίπλα στο κουμπί.
+  const A = useAppEn('accounting')
+  const E = A?.file
 
   useEffect(() => {
     let alive = true
@@ -60,10 +65,10 @@ export default function YearReadyCard({ userId, year, properties, rent, docs, bo
       const format = resolveFormat(pref.format)
       const file = buildExport(format.id, { year, owner: ownerName || propName, movements: movementsFromBook(book, { owner: ownerName }) })
       const ok = await downloadAccountantFile(file)
-      if (!ok) { notifyError('Το αρχείο δεν κατέβηκε. Δοκίμασε ξανά.'); return }
+      if (!ok) { notifyError(E ? E.failed : 'Το αρχείο δεν κατέβηκε. Δοκίμασε ξανά.'); return }
       void track(supabase, PRODUCT_EVENTS.export_sent, exportSentProps({ format: format.id, byAccountant: !!pref.format, ready: r.ready }))
-      notify(pref.format ? 'Κατέβηκε στη μορφή που δουλεύει ο λογιστής σου.' : 'Κατέβηκε. Ανοίγει σε κάθε λογιστικό πρόγραμμα.')
-    } catch { notifyError('Το αρχείο δεν κατέβηκε. Δοκίμασε ξανά.') }
+      notify(E ? (pref.format ? E.doneByAccountant : E.done) : pref.format ? 'Κατέβηκε στη μορφή που δουλεύει ο λογιστής σου.' : 'Κατέβηκε. Ανοίγει σε κάθε λογιστικό πρόγραμμα.')
+    } catch { notifyError(E ? E.failed : 'Το αρχείο δεν κατέβηκε. Δοκίμασε ξανά.') }
     finally { setBusy(false) }
   }
 
@@ -71,13 +76,15 @@ export default function YearReadyCard({ userId, year, properties, rent, docs, bo
     <YearReadyMeter r={r} onFix={onFix} aside={
       <div style={{ display: 'grid', gap: 4, justifyItems: 'start' }}>
         <Btn variant="secondary" onClick={() => void exportFile()} disabled={busy || book.length === 0}
-          title={pref.hasAccountant ? 'Στη μορφή που διάλεξε ο λογιστής σου' : undefined}>
-          {busy ? 'Ετοιμάζεται…' : 'Αρχείο για τον λογιστή'}
+          title={pref.hasAccountant ? (E ? E.title : 'Στη μορφή που διάλεξε ο λογιστής σου') : undefined}>
+          {E ? (busy ? E.busy : E.button) : busy ? 'Ετοιμάζεται…' : 'Αρχείο για τον λογιστή'}
         </Btn>
         {/* ΤΟ ΑΡΧΕΙΟ ΤΑΞΙΔΕΥΕΙ ΜΕ ΤΟ ΠΑΚΕΤΟ (meetingPackExport.ts): ο λογιστής το
             βρίσκει μέσα στον φάκελο του ΑΦΜ, στη μορφή του. Μία ήσυχη γραμμή,
             μόνο όταν υπάρχει λογιστής να το πάρει. */}
-        {pref.hasAccountant && <span style={{ ...TT.caption, margin: 0 }}>Ο λογιστής σου το παίρνει μαζί με το πακέτο.</span>}
+        {pref.hasAccountant && <span style={{ ...TT.caption, margin: 0 }}>{E ? E.withPack : 'Ο λογιστής σου το παίρνει μαζί με το πακέτο.'}</span>}
+        {/* Μόνο στα αγγλικά: το αρχείο είναι ελληνικό, όπως το θέλουν ΑΑΔΕ και λογιστής. */}
+        {A && <span style={{ ...TT.caption, margin: 0 }}>{A.greekFile}</span>}
       </div>
     } />
   )

@@ -58,7 +58,7 @@ import {
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive'
 import { FIRST_MONTH_BANK_RECEIPT, FIRST_YEAR_BANK_RECEIPT } from '@/lib/billing/greekTax'
 import { fpRate, grDateOf } from '@/lib/core/format'
-import { useAppEn } from '@/lib/i18n/appEn'
+import { useAppEn, withAppEn } from '@/lib/i18n/appEn'
 import CashHero from './CashHero'
 import { SpeakAmount } from '@/components/SpeakAmount'
 import RentReceived, { receivableLines } from './RentReceived'
@@ -89,7 +89,7 @@ import { YearReadySkeleton } from './YearReadyMeter'
 import type { ReadyItem } from '@/lib/accounting/yearReady'
 // «Η ΧΡΟΝΙΑ ΣΟΥ» ΣΤΗΝ ΚΟΡΥΦΗ (Πιο απλό, 3). Χωριστό πακέτο: φέρνει μαζί του τον
 // φάκελο του λογιστή, που η υπόλοιπη αρχική δεν χρειάζεται.
-const HomeYearReady = dynamic(() => import('./HomeYearReady'), { ssr: false, loading: () => <YearReadySkeleton /> })
+const HomeYearReady = dynamic(withAppEn(['accounting'], () => import('./HomeYearReady')), { ssr: false, loading: () => <YearReadySkeleton /> })
 import { athensToday, isoYear, isoMonth } from '@/lib/core/time'
 import { type IncomeRent } from '@/lib/income/propertyIncome'
 import { yearExpensesOf, expenseParts, expensePartsShort, EXPENSE_LABELS, INCOME_LABELS, rentIncome, yieldIncome, propertyStatus, hostingReceipts, hostingParts, hostingPartsShort, HOSTING_LABELS, YIELD_LABELS, YIELD_SHORT_LABELS, YIELD_INCOME_SHORT_LABELS, yieldCosts, yieldPlatformFees, PLATFORM_FEE_LABELS, enfiaYear, closedTaxRefs, propertyRentTax, targetMonthlyOf, rentTaxBasisLabel } from '@/lib/facts'

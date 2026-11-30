@@ -1,3 +1,4 @@
+'use client';
 // ═══════════════════════════════════════════════════════════════════════════
 // «ΕΠΙΣΤΡΕΨΕ ΣΤΑ ΣΤΟΙΧΕΙΑ ΤΟΥ ΑΚΙΝΗΤΟΥ», ΜΕ ΕΝΑ ΠΑΤΗΜΑ
 // ─────────────────────────────────────────────────────────────────────────
@@ -14,6 +15,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { Fragment } from 'react';
 import { LinkBtn } from '@/components/Theme';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 type Target = { id?: string | null; name?: string | null };
 
@@ -24,23 +26,25 @@ export function EditDetailsLink({ properties, onEdit }: {
   properties: readonly Target[];
   onEdit?: (propertyId: string) => void;
 }) {
+  // Τα αγγλικά, ή `null` στα ελληνικά (τα λέει η κάρτα που το καλεί, φάση 5).
+  const E = useAppEn('accounting')?.editLink;
   const targets = properties.filter((p): p is { id: string; name?: string | null } => !!p.id);
-  if (!onEdit || targets.length === 0) return <>«Επεξεργασία στοιχείων» από το μενού του ακινήτου</>;
+  if (!onEdit || targets.length === 0) return <>{E ? E.fromMenu : '«Επεξεργασία στοιχείων» από το μενού του ακινήτου'}</>;
   if (targets.length === 1) {
-    return <><LinkBtn onClick={() => onEdit(targets[0].id)}>Επεξεργασία στοιχείων</LinkBtn> του ακινήτου</>;
+    return <><LinkBtn onClick={() => onEdit(targets[0].id)}>{E ? E.one : 'Επεξεργασία στοιχείων'}</LinkBtn>{E ? E.oneTail : ' του ακινήτου'}</>;
   }
   const shown = targets.slice(0, MAX_NAMED);
   const rest = targets.length - shown.length;
   return (
     <>
-      «Επεξεργασία στοιχείων» κάθε ακινήτου:{' '}
+      {E ? E.each : <>«Επεξεργασία στοιχείων» κάθε ακινήτου:{' '}</>}
       {shown.map((p, i) => (
         <Fragment key={p.id}>
           {i > 0 && ' · '}
-          <LinkBtn onClick={() => onEdit(p.id)}>{p.name?.trim() || 'Ακίνητο'}</LinkBtn>
+          <LinkBtn onClick={() => onEdit(p.id)}>{p.name?.trim() || (E ? E.property : 'Ακίνητο')}</LinkBtn>
         </Fragment>
       ))}
-      {rest > 0 && ` και ${rest === 1 ? '1 ακόμη' : `${rest} ακόμη`}`}
+      {rest > 0 && (E ? E.more(rest) : ` και ${rest === 1 ? '1 ακόμη' : `${rest} ακόμη`}`)}
     </>
   );
 }

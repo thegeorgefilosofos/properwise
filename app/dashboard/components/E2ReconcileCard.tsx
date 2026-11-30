@@ -37,6 +37,7 @@ import { afmGroups, compareGroup, type E2Loaded } from './e2Compare';
 import type { ReconLine } from '@/lib/billing/e2Reconcile';
 import E2PrefilledImport from './E2PrefilledImport';
 import { openMyaadeImport } from './myaadeOpen';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 // Χρώμα ΜΟΝΟ όπου υπάρχει κάτι να γίνει. Η συμφωνία είναι η αναμενόμενη
 // κατάσταση και γράφεται με τον τόνο του κειμένου.
@@ -62,6 +63,10 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
   // ανοιχτή σε όλους: είναι ο λόγος που ο δοκιμαστής καταλαβαίνει τι αγοράζει.
   const canExport = hasFeature({ plan }, 'e2_export');
   const supabase = useMemo(() => createClient(), []);
+  // Τα αγγλικά της κάρτας, ή `null` στα ελληνικά. Το Ε2 σε Excel μένει ελληνικό:
+  // είναι το έντυπο της ΑΑΔΕ και η οθόνη το λέει δίπλα στο κουμπί.
+  const E = useAppEn('accounting')?.e2;
+  const X = useAppEn('errors');
   const [loaded, setLoaded] = useState<E2Loaded | null>(null);
   const [aade, setAade] = useState<StoredE2Row[]>([]);
   const [readFailed, setReadFailed] = useState(false);
@@ -96,15 +101,15 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
       const isJson = (res.headers.get('content-type') || '').includes('application/json');
       if (!res.ok) {
         const msg = isJson ? (await res.json().catch(() => null))?.error : null;
-        notifyError(msg || 'Η εξαγωγή δεν ολοκληρώθηκε. Δοκίμασε ξανά.');
+        notifyError(E ? E.exportFailed : msg || 'Η εξαγωγή δεν ολοκληρώθηκε. Δοκίμασε ξανά.');
         return;
       }
-      if (isJson) { notifyError('Δεν υπάρχει ακίνητο για εξαγωγή.'); return; }
+      if (isJson) { notifyError(E ? E.nothingToExport : 'Δεν υπάρχει ακίνητο για εξαγωγή.'); return; }
       const n = Number(res.headers.get('X-Property-Count')) || 0;
       downloadFile(await res.blob(), `Έντυπο Ε2 ${year}.xlsx`);
-      notify(`Το Ε2 ${year} κατέβηκε · ${n} ${n === 1 ? 'ακίνητο' : 'ακίνητα'}`);
+      notify(E ? E.exported(year, n) : `Το Ε2 ${year} κατέβηκε · ${n} ${n === 1 ? 'ακίνητο' : 'ακίνητα'}`);
     } catch {
-      notifyError('Η εξαγωγή δεν ολοκληρώθηκε. Δοκίμασε ξανά.');
+      notifyError(E ? E.exportFailed : 'Η εξαγωγή δεν ολοκληρώθηκε. Δοκίμασε ξανά.');
     } finally { setExporting(false); }
   };
 
@@ -168,16 +173,16 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
     setSavingAtak(propertyId);
     const { error } = await propertyStore.update(supabase, propertyId, { atak: value }, userId);
     setSavingAtak('');
-    if (error) { notifyError(failed('Ο ΑΤΑΚ δεν αποθηκεύτηκε', error)); return; }
-    notify('Ο ΑΤΑΚ καταχωρήθηκε');
+    if (error) { notifyError(X && E ? X.failed(E.atakNotSaved, error) : failed('Ο ΑΤΑΚ δεν αποθηκεύτηκε', error)); return; }
+    notify(E ? E.atakSaved : 'Ο ΑΤΑΚ καταχωρήθηκε');
     setAtakDraft(d => { const n = { ...d }; delete n[propertyId]; return n; });
     setReload(n => n + 1);
-  }, [atakDraft, supabase, userId]);
+  }, [atakDraft, supabase, userId, E, X]);
 
   const openOriginal = async (path: string) => {
     const url = await fileUrl(supabase, path);
     if (url) window.open(url, '_blank', 'noopener');
-    else notifyError('Το πρωτότυπο δεν ανοίγει αυτή τη στιγμή. Δοκίμασε ξανά.');
+    else notifyError(E ? E.originalFailed : 'Το πρωτότυπο δεν ανοίγει αυτή τη στιγμή. Δοκίμασε ξανά.');
   };
 
   const card: React.CSSProperties = {
@@ -199,9 +204,9 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
       <div style={card}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <p role="alert" style={{ ...TT.bodySm, color: 'var(--negative)', margin: 0, flex: 1, minWidth: 220 }}>
-            Τα στοιχεία σου για το Ε2 {year} δεν διαβάστηκαν. Δεν σημαίνει ότι λείπουν.
+            {E ? E.loadFailed(year) : <>Τα στοιχεία σου για το Ε2 {year} δεν διαβάστηκαν. Δεν σημαίνει ότι λείπουν.</>}
           </p>
-          <Btn variant="secondary" onClick={() => setReload(n => n + 1)}>Δοκίμασε ξανά</Btn>
+          <Btn variant="secondary" onClick={() => setReload(n => n + 1)}>{E ? E.retry : 'Δοκίμασε ξανά'}</Btn>
         </div>
       </div>
     );
@@ -211,8 +216,8 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
     return (
       <div style={card}>
         <EmptyState
-          title="Σύγκριση με το προσυμπληρωμένο Ε2"
-          hint="Με ένα ακίνητο που έχει ΑΤΑΚ και καταχωρημένα μισθώματα, η σύγκριση με το προσυμπληρωμένο έντυπο γίνεται εδώ, πριν υπογράψεις."
+          title={E ? E.emptyTitle : 'Σύγκριση με το προσυμπληρωμένο Ε2'}
+          hint={E ? E.emptyHint : 'Με ένα ακίνητο που έχει ΑΤΑΚ και καταχωρημένα μισθώματα, η σύγκριση με το προσυμπληρωμένο έντυπο γίνεται εδώ, πριν υπογράψεις.'}
         />
       </div>
     );
@@ -221,7 +226,7 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
   const noAtak = loaded.properties.filter(p => !(p.atak || '').trim());
   const noAfmGroup = groups.find(g => !g.afm);
   const lastUpload = rows.reduce<StoredE2Row | null>((a, r) => (!a || r.updatedAt > a.updatedAt ? r : a), null);
-  const known = current ? current.idx.map(i => ({ atak: loaded.properties[i].atak, name: loaded.properties[i].name || loaded.properties[i].address || 'Ακίνητο' })) : [];
+  const known = current ? current.idx.map(i => ({ atak: loaded.properties[i].atak, name: loaded.properties[i].name || loaded.properties[i].address || (E ? E.property : 'Ακίνητο') })) : [];
 
   // ═══ ΜΙΑ ΓΡΑΜΜΗ ΩΣΠΟΥ ΝΑ ΑΝΕΒΕΙ ΤΟ Ε2 (αξιολόγηση «πιο απλό», 29/11/2026) ═══
   // Πριν από το ανέβασμα η κάρτα είχε τέσσερις παραγράφους, μια σημείωση για
@@ -232,16 +237,16 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
     return (
       <div style={{ ...card, paddingTop: 4, paddingBottom: 4, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <div style={{ flex: '1 1 160px', minWidth: 0 }}>
-          <RowButton haspopup="dialog" onClick={() => setImporting(true)} label="Ανέβασε το προσυμπληρωμένο Ε2" />
+          <RowButton haspopup="dialog" onClick={() => setImporting(true)} label={E ? E.upload : 'Ανέβασε το προσυμπληρωμένο Ε2'} />
         </div>
         <FeatureBtn variant="ghost" locked={!canExport} onUpgrade={() => onUpgrade?.()} onClick={exportE2} disabled={exporting}>
-          {exporting ? 'Σε εξέλιξη…' : 'Κατέβασε Ε2'}
+          {E ? (exporting ? E.exporting : E.download) : exporting ? 'Σε εξέλιξη…' : 'Κατέβασε Ε2'}
         </FeatureBtn>
         {/* ΤΑ ΑΚΙΝΗΤΑ ΧΩΡΙΣ ΑΦΜ ΙΔΙΟΚΤΗΤΗ ΛΕΓΟΝΤΑΙ ΚΑΙ ΕΔΩ: ο φάκελος από πάνω δεν
             τα ζητά και χωρίς τη γραμμή θα έμεναν εκτός σύγκρισης σιωπηλά. */}
         {noAfmGroup && (
           <p style={{ ...TT.caption, margin: '0 0 8px', flexBasis: '100%' }}>
-            {noAfmGroup.idx.length === 1 ? 'Ένα ακίνητο χωρίς ΑΦΜ ιδιοκτήτη μένει εκτός.' : `${noAfmGroup.idx.length} ακίνητα χωρίς ΑΦΜ ιδιοκτήτη μένουν εκτός.`} Όρισέ το στην <EditDetailsLink properties={noAfmGroup.idx.map(i => loaded?.properties[i] ?? {})} onEdit={onEditProperty} />.
+            {E ? (noAfmGroup.idx.length === 1 ? E.noAfmOne : E.noAfmMany(noAfmGroup.idx.length)) : noAfmGroup.idx.length === 1 ? 'Ένα ακίνητο χωρίς ΑΦΜ ιδιοκτήτη μένει εκτός.' : `${noAfmGroup.idx.length} ακίνητα χωρίς ΑΦΜ ιδιοκτήτη μένουν εκτός.`}{E ? E.setIt : ' Όρισέ το στην '}<EditDetailsLink properties={noAfmGroup.idx.map(i => loaded?.properties[i] ?? {})} onEdit={onEditProperty} />.
           </p>
         )}
         {importing && (
@@ -260,21 +265,21 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
     <div style={card}>
       <div style={{ marginBottom: 14 }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
-          <p style={{ ...TT.h2 }}>Σύγκριση με το προσυμπληρωμένο Ε2 · {year}</p>
+          <p style={{ ...TT.h2 }}>{E ? E.title(year) : <>Σύγκριση με το προσυμπληρωμένο Ε2 · {year}</>}</p>
           <FeatureBtn locked={!canExport} onUpgrade={() => onUpgrade?.()} onClick={exportE2} disabled={exporting}>
-            {exporting ? 'Σε εξέλιξη…' : 'Κατέβασε Ε2 σε Excel'}
+            {E ? (exporting ? E.exporting : E.downloadXlsx) : exporting ? 'Σε εξέλιξη…' : 'Κατέβασε Ε2 σε Excel'}
           </FeatureBtn>
         </div>
         <p style={{ ...TT.bodySm, marginTop: 4 }}>
-          Η ΑΑΔΕ στέλνει το Ε2 προσυμπληρωμένο, συχνά με λάθη. Ανέβασέ το μία φορά και η εφαρμογή το συγκρίνει μίσθωση προς μίσθωση με τα δικά σου στοιχεία.
+          {E ? E.intro : 'Η ΑΑΔΕ στέλνει το Ε2 προσυμπληρωμένο, συχνά με λάθη. Ανέβασέ το μία φορά και η εφαρμογή το συγκρίνει μίσθωση προς μίσθωση με τα δικά σου στοιχεία.'}
         </p>
       </div>
 
       {withAfm.length > 1 && (
-        <div role="group" aria-label="ΑΦΜ υπόχρεου" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
+        <div role="group" aria-label={E ? E.afmGroup : 'ΑΦΜ υπόχρεου'} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
           {withAfm.map(g => (
             <ChipToggle key={g.afm} on={g.afm === current?.afm} onClick={() => setAfm(g.afm)}>
-              {`ΑΦΜ ${g.afm} · ${g.idx.length === 1 ? '1 ακίνητο' : `${g.idx.length} ακίνητα`}`}
+              {E ? E.afmChip(g.afm, g.idx.length) : `ΑΦΜ ${g.afm} · ${g.idx.length === 1 ? '1 ακίνητο' : `${g.idx.length} ακίνητα`}`}
             </ChipToggle>
           ))}
         </div>
@@ -283,22 +288,22 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
       {readFailed ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <p role="alert" style={{ ...TT.bodySm, color: 'var(--negative)', margin: 0, flex: 1, minWidth: 220 }}>
-            Το αποθηκευμένο προσυμπληρωμένο δεν διαβάστηκε. Δεν σημαίνει ότι δεν ανέβηκε.
+            {E ? E.storedFailed : 'Το αποθηκευμένο προσυμπληρωμένο δεν διαβάστηκε. Δεν σημαίνει ότι δεν ανέβηκε.'}
           </p>
-          <Btn variant="secondary" onClick={() => setReload(n => n + 1)}>Δοκίμασε ξανά</Btn>
+          <Btn variant="secondary" onClick={() => setReload(n => n + 1)}>{E ? E.retry : 'Δοκίμασε ξανά'}</Btn>
         </div>
       ) : !current ? (
         <p style={{ ...TT.bodySm, margin: 0 }}>
-          Το Ε2 υποβάλλεται ανά ΑΦΜ και η σύγκριση ανοίγει εδώ μόλις οριστεί. Όρισε το ΑΦΜ του ιδιοκτήτη στην <EditDetailsLink properties={loaded?.properties ?? []} onEdit={onEditProperty} />.
+          {E ? E.perAfm : 'Το Ε2 υποβάλλεται ανά ΑΦΜ και η σύγκριση ανοίγει εδώ μόλις οριστεί. Όρισε το ΑΦΜ του ιδιοκτήτη στην '}<EditDetailsLink properties={loaded?.properties ?? []} onEdit={onEditProperty} />.
         </p>
       ) : !result || result.status === 'not_uploaded' ? (
         <div style={{ padding: '14px 16px', background: 'var(--bg-elevated)', borderRadius: T.radius.inner }}>
-          <p style={{ ...TT.body, fontWeight: 600, margin: 0 }}>Δεν έχει ανέβει ακόμη το προσυμπληρωμένο για το ΑΦΜ {current.afm}.</p>
+          <p style={{ ...TT.body, fontWeight: 600, margin: 0 }}>{E ? E.notUploaded(current.afm) : <>Δεν έχει ανέβει ακόμη το προσυμπληρωμένο για το ΑΦΜ {current.afm}.</>}</p>
           <p style={{ ...TT.caption, margin: '4px 0 12px' }}>
-            {`Η εφαρμογή έχει ${result ? fe(result.totalOurs) : fe(0)} σε ${current.idx.length === 1 ? '1 ακίνητο' : `${current.idx.length} ακίνητα`}. Το ανεβάζεις εσύ ή ο λογιστής σου.`}
+            {E ? E.appHas(result ? fe(result.totalOurs) : fe(0), current.idx.length) : `Η εφαρμογή έχει ${result ? fe(result.totalOurs) : fe(0)} σε ${current.idx.length === 1 ? '1 ακίνητο' : `${current.idx.length} ακίνητα`}. Το ανεβάζεις εσύ ή ο λογιστής σου.`}
           </p>
           {/* Στα 320 το κουμπί έσπαγε σε δύο γραμμές (234×50). */}
-          <Btn variant="primary" onClick={() => setImporting(true)}><FileUp size={15} /><span className="lp-hide-xxs">Ανέβασε το προσυμπληρωμένο</span><span className="lp-only-xxs">Ανέβασε το Ε2</span></Btn>
+          <Btn variant="primary" onClick={() => setImporting(true)}><FileUp size={15} /><span className="lp-hide-xxs">{E ? E.upload : 'Ανέβασε το προσυμπληρωμένο'}</span><span className="lp-only-xxs">{E ? E.uploadShort : 'Ανέβασε το Ε2'}</span></Btn>
         </div>
       ) : (
         <>
@@ -307,13 +312,13 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
               padding: '12px 14px', marginBottom: 14, background: 'var(--bg-elevated)', borderRadius: T.radius.inner,
               borderLeft: `2px solid ${result.differences === 0 ? 'var(--border-default)' : 'var(--warning)'}`,
             }}>
-              <span style={{ ...TT.body, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{result.headline}</span>
+              <span lang={E ? 'el' : undefined} style={{ ...TT.body, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{result.headline}</span>
             </div>
           )}
           <StatStrip items={[
-            { label: 'Η ΑΑΔΕ γράφει', value: fe(result.totalTheirs) },
-            { label: 'Η εφαρμογή', value: fe(result.totalOurs), strong: true },
-            { label: 'Διαφορά', value: fe(Math.abs(result.totalDiff)), tone: Math.abs(result.totalDiff) > 1 ? 'warning' : undefined },
+            { label: E ? E.aadeSays : 'Η ΑΑΔΕ γράφει', value: fe(result.totalTheirs) },
+            { label: E ? E.app : 'Η εφαρμογή', value: fe(result.totalOurs), strong: true },
+            { label: E ? E.difference : 'Διαφορά', value: fe(Math.abs(result.totalDiff)), tone: Math.abs(result.totalDiff) > 1 ? 'warning' : undefined },
           ]} />
 
           <div style={{ display: 'flex', flexDirection: 'column', marginTop: 8 }}>
@@ -325,16 +330,16 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
                     <div style={{ flex: 1, minWidth: 200 }}>
                       <div style={{ ...TT.body, fontWeight: 600 }}>{l.propertyName}{l.tenant ? ` · ${l.tenant}` : ''}</div>
                       <div style={{ ...TT.caption, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>
-                        {l.atak ? `ΑΤΑΚ ${l.atak} · ` : ''}
-                        {l.app ? `Εφαρμογή ${fe(l.app.gross)}` : 'Δεν υπάρχει στην εφαρμογή'}
+                        {l.atak ? (E ? `ATAK ${l.atak} · ` : `ΑΤΑΚ ${l.atak} · `) : ''}
+                        {l.app ? (E ? E.appAmount(fe(l.app.gross)) : `Εφαρμογή ${fe(l.app.gross)}`) : E ? E.notInApp : 'Δεν υπάρχει στην εφαρμογή'}
                         {' · '}
-                        {l.aade ? `ΑΑΔΕ ${fe(l.aade.gross)}` : 'δεν υπάρχει στην ΑΑΔΕ'}
+                        {l.aade ? (E ? E.aadeAmount(fe(l.aade.gross)) : `ΑΑΔΕ ${fe(l.aade.gross)}`) : E ? E.notInAade : 'δεν υπάρχει στην ΑΑΔΕ'}
                       </div>
                     </div>
-                    <span style={{ ...TT.bodySm, fontWeight: 600, color: tone.color }}>{tone.label}</span>
+                    <span style={{ ...TT.bodySm, fontWeight: 600, color: tone.color }}>{E ? E.status[l.status] : tone.label}</span>
                   </div>
                   {l.findings.length > 0 && (
-                    <div style={{ marginTop: 10, paddingLeft: 12, borderLeft: `2px solid ${tone.color}`, display: 'grid', gap: 10 }}>
+                    <div lang={E ? 'el' : undefined} style={{ marginTop: 10, paddingLeft: 12, borderLeft: `2px solid ${tone.color}`, display: 'grid', gap: 10 }}>
                       {l.findings.map(f => (
                         <div key={f.kind}>
                           <p style={{ ...TT.bodySm, margin: 0, fontVariantNumeric: 'tabular-nums' }}>{f.text}</p>
@@ -352,18 +357,19 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border-subtle)' }}>
             <p style={{ ...TT.caption, margin: 0, flex: 1, minWidth: 220 }}>
               {lastUpload
-                ? `${rows.length === 1 ? '1 γραμμή' : `${rows.length} γραμμές`} της ΑΑΔΕ · ανέβηκαν ${SOURCE_LABEL[lastUpload.source]} ${lastUpload.uploadedBy === 'accountant' ? 'από τον λογιστή σου' : 'από εσένα'} στις ${fd(lastUpload.updatedAt)}`
+                ? E ? E.uploaded(rows.length, E.source[lastUpload.source], lastUpload.uploadedBy === 'accountant', fd(lastUpload.updatedAt))
+                : `${rows.length === 1 ? '1 γραμμή' : `${rows.length} γραμμές`} της ΑΑΔΕ · ανέβηκαν ${SOURCE_LABEL[lastUpload.source]} ${lastUpload.uploadedBy === 'accountant' ? 'από τον λογιστή σου' : 'από εσένα'} στις ${fd(lastUpload.updatedAt)}`
                 : ''}
             </p>
-            {lastUpload?.sourceFile && <Btn variant="ghost" onClick={() => void openOriginal(lastUpload.sourceFile!)}>Το πρωτότυπο</Btn>}
-            <Btn variant="secondary" onClick={() => setImporting(true)}>Αντικατάσταση</Btn>
+            {lastUpload?.sourceFile && <Btn variant="ghost" onClick={() => void openOriginal(lastUpload.sourceFile!)}>{E ? E.original : 'Το πρωτότυπο'}</Btn>}
+            <Btn variant="secondary" onClick={() => setImporting(true)}>{E ? E.replace : 'Αντικατάσταση'}</Btn>
           </div>
         </>
       )}
 
       {noAfmGroup && current && (
         <p style={{ ...TT.caption, margin: '12px 0 0' }}>
-          {noAfmGroup.idx.length === 1 ? 'Ένα ακίνητο δεν έχει' : `${noAfmGroup.idx.length} ακίνητα δεν έχουν`} ΑΦΜ ιδιοκτήτη και μένουν εκτός σύγκρισης. Όρισέ το στην <EditDetailsLink properties={noAfmGroup.idx.map(i => loaded?.properties[i] ?? {})} onEdit={onEditProperty} />.
+          {E ? (noAfmGroup.idx.length === 1 ? E.noAfmLeftOne : E.noAfmLeftMany(noAfmGroup.idx.length)) : <>{noAfmGroup.idx.length === 1 ? 'Ένα ακίνητο δεν έχει' : `${noAfmGroup.idx.length} ακίνητα δεν έχουν`} ΑΦΜ ιδιοκτήτη και μένουν εκτός σύγκρισης.</>}{E ? E.setIt : ' Όρισέ το στην '}<EditDetailsLink properties={noAfmGroup.idx.map(i => loaded?.properties[i] ?? {})} onEdit={onEditProperty} />.
         </p>
       )}
 
@@ -383,35 +389,35 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
         const hidden = noAtak.length - ATAK_VISIBLE;
         return (
         <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border-subtle)' }}>
-          <p style={{ ...TT.caption, margin: '0 0 8px' }}>Χωρίς ΑΤΑΚ η ταύτιση με την ΑΑΔΕ γίνεται μόνο με ΑΦΜ μισθωτή. {ATAK_SOURCE}</p>
+          <p style={{ ...TT.caption, margin: '0 0 8px' }}>{E ? E.withoutAtak + E.atakSource(ATAK_DIGITS) : <>Χωρίς ΑΤΑΚ η ταύτιση με την ΑΑΔΕ γίνεται μόνο με ΑΦΜ μισθωτή. {ATAK_SOURCE}</>}</p>
           {noAtak.length > 1 && (
             <div style={{ margin: '0 0 8px' }}>
-              <Btn variant="secondary" onClick={() => openMyaadeImport()}><FileUp size={15} />Συμπλήρωσε από το Ε9</Btn>
+              <Btn variant="secondary" onClick={() => openMyaadeImport()}><FileUp size={15} />{E ? E.fromE9 : 'Συμπλήρωσε από το Ε9'}</Btn>
             </div>
           )}
           {atakAll && noAtak.length > ATAK_VISIBLE && (
             <div className="po-search" style={{ margin: '4px 0 6px' }}>
               <Search size={15} aria-hidden="true" className="po-search-icon" />
               <input type="search" value={atakQ} onChange={ev => setAtakQ(ev.target.value)}
-                placeholder="Όνομα ή διεύθυνση" className="po-search-input" aria-label="Αναζήτηση ακινήτου χωρίς ΑΤΑΚ" />
+                placeholder={E ? E.searchPlaceholder : 'Όνομα ή διεύθυνση'} className="po-search-input" aria-label={E ? E.searchLabel : 'Αναζήτηση ακινήτου χωρίς ΑΤΑΚ'} />
             </div>
           )}
           {list.map(p => (
             <div key={p.id} className="atak-row" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '6px 0' }}>
-              <label htmlFor={`atak-${p.id}`} style={{ ...TT.bodySm, flex: 1, minWidth: 160 }}>{p.name || p.address || 'Ακίνητο'}</label>
+              <label htmlFor={`atak-${p.id}`} style={{ ...TT.bodySm, flex: 1, minWidth: 160 }}>{p.name || p.address || (E ? E.property : 'Ακίνητο')}</label>
               <input id={`atak-${p.id}`} inputMode="numeric" autoComplete="off" style={inp}
-                placeholder={`${ATAK_DIGITS} ψηφία`} value={atakDraft[p.id] ?? ''}
+                placeholder={E ? E.digits(ATAK_DIGITS) : `${ATAK_DIGITS} ψηφία`} value={atakDraft[p.id] ?? ''}
                 onChange={e => setAtakDraft(d => ({ ...d, [p.id]: atakDigits(e.target.value) }))}
                 onKeyDown={e => { if (e.key === 'Enter') void saveAtak(p.id); }} />
               <Btn size="lg" onClick={() => void saveAtak(p.id)} disabled={!isAtak(atakDraft[p.id]) || savingAtak === p.id}>
-                {savingAtak === p.id ? 'Αποθήκευση…' : 'Αποθήκευση'}
+                {E ? (savingAtak === p.id ? E.saving : E.save) : savingAtak === p.id ? 'Αποθήκευση…' : 'Αποθήκευση'}
               </Btn>
             </div>
           ))}
-          {atakAll && q && list.length === 0 && <p style={{ ...TT.caption, margin: '6px 0 0' }}>{`Κανένα ακίνητο δεν ταιριάζει με «${atakQ.trim()}».`}</p>}
+          {atakAll && q && list.length === 0 && <p style={{ ...TT.caption, margin: '6px 0 0' }}>{E ? E.noMatch(atakQ.trim()) : `Κανένα ακίνητο δεν ταιριάζει με «${atakQ.trim()}».`}</p>}
           {hidden > 0 && (
             <Btn variant="ghost" onClick={() => { setAtakAll(v => !v); setAtakQ(''); }} expanded={atakAll}>
-              {atakAll ? 'Λιγότερα' : `+${hidden} ${hidden === 1 ? 'ακίνητο' : 'ακίνητα'} χωρίς ΑΤΑΚ`}
+              {atakAll ? (E ? E.fewer : 'Λιγότερα') : E ? E.moreWithout(hidden) : `+${hidden} ${hidden === 1 ? 'ακίνητο' : 'ακίνητα'} χωρίς ΑΤΑΚ`}
             </Btn>
           )}
         </div>
@@ -419,7 +425,7 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
       })()}
 
       <p style={{ ...TT.caption, marginTop: 14 }}>
-        Όπου τα στοιχεία δεν λένε ποιο νούμερο είναι σωστό, το αποφασίζεις με τον λογιστή σου. Εδώ φαίνεται πού διαφέρουν, γιατί και πού διορθώνεται.
+        {E ? E.foot : 'Όπου τα στοιχεία δεν λένε ποιο νούμερο είναι σωστό, το αποφασίζεις με τον λογιστή σου. Εδώ φαίνεται πού διαφέρουν, γιατί και πού διορθώνεται.'}
       </p>
 
       {importing && current && (

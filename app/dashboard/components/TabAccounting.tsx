@@ -26,7 +26,8 @@ import { statusLabel, type StatusRow } from '@/lib/property/status'
 import { feSigned, fpRate, grDateOf } from '@/lib/core/format'
 import { AsOfNote } from '@/components/AsOfNote'
 import { taxLimitAsOf } from '@/lib/facts/taxLimits'
-import { incomeEntry } from '@/lib/property/visibility'
+import { incomeEntry, type IncomeEntry } from '@/lib/property/visibility'
+import { useAppEn } from '@/lib/i18n/appEn'
 import { printAccountingReport, downloadOfficialAccountingReport, type ReconLite } from './accountingReport'
 import ReportBuilder from './ReportBuilder'
 import JournalExport from './JournalExport'
@@ -56,6 +57,86 @@ import { STAY_CHANNEL_LABELS } from '@/lib/clients/clients'
 // γράφει το όνομα της κατηγορίας, χωρίς να αλλάζει η πηγή ή το αρχείο του λογιστή.
 const OTHER_CHANNEL_FEE = `Προμήθεια ${STAY_CHANNEL_LABELS.other}`
 const moveLabel = (description: string): string => description === OTHER_CHANNEL_FEE ? PLATFORM_FEE_CATEGORY : description
+
+// ── ΔΥΟ ΚΑΤΑΣΤΑΣΕΙΣ ΤΗΣ ΟΘΟΝΗΣ, ΩΣ ΔΙΚΑ ΤΟΥΣ ΚΟΜΜΑΤΙΑ (φάση 5) ───────────────
+// Η ανάγνωση που απέτυχε και η άδεια χρονιά. Χωριστά ώστε το τεστ δύο γλωσσών
+// (app/dashboard/appLocale.test.ts) να τα αποδίδει χωρίς βάση· η εικόνα και τα
+// ελληνικά είναι τα ίδια με πριν, ως το byte.
+
+/** Τα οικονομικά δεδομένα δεν διαβάστηκαν: η οθόνη το λέει πριν από κάθε εξαγωγή. */
+export function AccountingReadFailed({ onRetry }: { onRetry: () => void }) {
+  const E = useAppEn('accounting')?.screen
+  return (
+    <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
+      <div role="alert" style={{ padding:'14px 16px', borderRadius:T.radius.card, background:'var(--bg-elevated)', border:'1px solid var(--border-default)' }}>
+        <p style={{ fontSize:14, fontWeight:600, color:'var(--text-primary)', fontFamily:T.font.sans, margin:0 }}>
+          {E ? E.readFailed : 'Τα οικονομικά δεδομένα δεν διαβάστηκαν'}
+        </p>
+        <p style={{ fontSize: 'var(--fs-base)', lineHeight:1.6, color:'var(--text-secondary)', fontFamily:T.font.sans, margin:'6px 0 0' }}>
+          {E ? E.readFailedBody : <>Τα έσοδα, οι δαπάνες και οι διαμονές δεν φορτώθηκαν. Μην εξαγάγεις Ε2,
+          βεβαίωση ενοικίου ή φάκελο λογιστή πριν φορτωθούν: θα έβγαιναν με
+          μηδενικά. Τα δεδομένα σου δεν έχουν χαθεί.</>}
+        </p>
+        <div style={{ marginTop:12 }}>
+          <Btn variant="secondary" onClick={onRetry}>{E ? E.retry : 'Δοκίμασε ξανά'}</Btn>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Η άδεια χρονιά: ένας τίτλος και η κίνηση που έχει νόημα για αυτό το ακίνητο. */
+export function AccountingStart({ year, income, onIncome, onExpense }: {
+  year: number
+  /** Το έσοδο της κατάστασης (`incomeEntry`), ή `null` όπου δεν υπάρχει. */
+  income: IncomeEntry | null
+  onIncome: () => void
+  onExpense: () => void
+}) {
+  const E = useAppEn('accounting')?.screen
+  return (
+    <div style={{ ...card, padding:'26px 24px' }}>
+      <div style={{ display:'flex', alignItems:'flex-start', gap:16, flexWrap:'wrap' }}>
+        <span style={{ width:44, height:44, borderRadius: T.radius.popup, flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center', background:'var(--bg-elevated)', border:'1px solid var(--border-subtle)', color:'var(--text-secondary)' }}>
+          <svg aria-hidden="true" width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+        </span>
+        <div style={{ flex:1, minWidth:240 }}>
+          {/* ΕΝΑΣ ΤΙΤΛΟΣ ΚΑΙ ΜΙΑ ΚΙΝΗΣΗ (αξιολόγηση «πιο απλό»). Η εξήγηση και οι
+              τρεις κουκκίδες («Έσοδα και πρόβλεψη φόρου» κ.λπ.) πήγαν πίσω από
+              το ⓘ: τις διαβάζει όποιος ρωτά, όχι κάθε φορά. */}
+          <p style={{ fontSize:16, fontWeight:700, color:'var(--text-primary)', margin:0, fontFamily: T.font.sans, letterSpacing:'0.1px' }}>{E ? E.start(year) : <>Ξεκίνα τη λογιστική σου για το {year}</>}<InfoHint label={E ? E.startHintLabel : 'Τι θα βγει'}>{E
+            ? (income ? E.startHintIncome(E.income[income.tab]?.[1] ?? income.noun) : E.startHint)
+            : income
+            ? `Καταχώρησε ${income.noun} και δαπάνες. Από αυτά βγαίνουν ο φόρος, το ταμειακό υπόλοιπο και οι αναφορές για τον λογιστή σου.`
+            : 'Καταχώρησε τις δαπάνες του ακινήτου. Από αυτά βγαίνουν το ταμειακό υπόλοιπο και οι αναφορές για τον λογιστή σου.'}</InfoHint></p>
+          <div style={{ display:'flex', alignItems:'center', gap:10, margin:'18px 0 0', flexWrap:'wrap' }}>
+            {/* ═══ ΤΟ ΚΟΥΜΠΙ ΠΗΓΑΙΝΕ ΣΕ ΚΑΡΤΕΛΑ ΠΟΥ ΔΕΝ ΥΠΑΡΧΕΙ ═══════════
+                Το κύριο κουμπί έλεγε πάντα «Καταχώρηση ενοικίου» και καλούσε
+                `onNavigate('tenant')`. Ομως ο Ενοικιαστής είναι ορατός ΜΟΝΟ
+                σε μακροχρόνια μίσθωση: σε βραχυχρόνια, κενό, ιδιοχρησία,
+                ανακαίνιση, προς πώληση και νομική εκκρεμότητα κρύβεται με
+                γραμμένο λόγο. Η Λογιστική όμως φαίνεται και στις επτά.
+                Το `navSafe` της σελίδας ρίχνει σιωπηλά στην Επισκόπηση
+                όποιον ζητήσει αόρατη καρτέλα, άρα σε έξι στις επτά
+                καταστάσεις το κύριο, μπλε κουμπί της κενής οθόνης πετούσε
+                τον χρήστη αλλού χωρίς λέξη εξήγησης.
+
+                Τώρα η κενή οθόνη προτείνει ό,τι ΥΠΑΡΧΕΙ για αυτό το ακίνητο:
+                ενοίκιο στη μακροχρόνια, διαμονή στη βραχυχρόνια· όπου
+                δεν υπάρχει έσοδο, κύρια ενέργεια γίνεται το έξοδο — που
+                είναι και η μόνη καρτέλα ορατή σε κάθε κατάσταση. */}
+            {/* ΕΝΑ ΚΥΡΙΟ (guard-screen-budget): το έσοδο όπου υπάρχει, αλλιώς η δαπάνη. */}
+            <Btn variant="primary" onClick={income ? onIncome : onExpense}>{income ? (E && E.income[income.tab] ? E.income[income.tab][0] : income.label) : E ? E.newExpense : 'Νέα δαπάνη'}</Btn>
+            {/* Το έξοδο γίνεται κύρια ενέργεια μόνο όταν δεν υπάρχει έσοδο δίπλα του. */}
+            {/* Ανοίγει τη φόρμα και όχι μόνο την καρτέλα· λέγεται όπως το
+                κουμπί των Δαπανών. */}
+            {income && <Btn variant="secondary" onClick={onExpense}>{E ? E.newExpense : 'Νέα δαπάνη'}</Btn>}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export default function TabAccounting({ propertyId, userId, profileType='individual', legalForm='individual', plan='free', status='rent_long', onNavigate, onAddExpense, onEditProperty, onOpenProperty }: AccountingProps & {
   /** Ανοίγει άλλο ακίνητο σε καρτέλα: τα βήματα του «Έτοιμη για τον λογιστή» αφορούν όλο το χαρτοφυλάκιο. */
@@ -96,6 +177,9 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
   // άλλη 0,00€ χωρίς εξήγηση. Ο αριθμός της Επισκόπησης γράφεται εδώ με τη βάση
   // του, από την `propertyRentTax` μέσω του `usePropertyRentTax`, όχι ξανά.
   const rentTaxYear = usePropertyRentTax(propertyId, userId, profileType)
+  // Τα αγγλικά της κεφαλίδας, των μενού και του συνδέσμου λογιστή, ή `null` στα
+  // ελληνικά. Οι αναφορές PDF και τα αρχεία μένουν ελληνικά· το λέει το μενού.
+  const E = useAppEn('accounting')?.screen
   // Ο υπολογισμός ΕΝΦΙΑ ανοίγει σε φύλλο από μία γραμμή (αξιολόγηση «πιο απλό»).
   const [enfiaOpen, setEnfiaOpen] = useState(false)
 
@@ -190,19 +274,19 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
   // γραμμής του μενού, ορατή παντού. Το κλείδωμα του πακέτου λέγεται εκεί.
   const lockIcon = <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
   const accountantMore: ActionMenuItem[] = [
-    { key:'excel', label:'Κατέβασε μόνο το Excel', icon:<Download size={14}/>, onClick:exportBundle,
-      description:'Κινήσεις και κατάσταση αποτελεσμάτων σε ένα αρχείο. Περιέχεται ήδη στο βιβλίο εργασίας ακινήτου.' },
+    { key:'excel', label:E ? E.excel[0] : 'Κατέβασε μόνο το Excel', icon:<Download size={14}/>, onClick:exportBundle,
+      description:E ? E.excel[1] : 'Κινήσεις και κατάσταση αποτελεσμάτων σε ένα αρχείο. Περιέχεται ήδη στο βιβλίο εργασίας ακινήτου.' },
     // Ο ΣΥΝΔΕΣΜΟΣ ΒΓΗΚΕ ΑΠΟ ΤΟ «⋯» (17/11/2026): είναι πια το ορατό κουμπί
     // «Στείλε στον λογιστή σου» δίπλα στον φάκελο (`accountantSend` πιο κάτω).
     // ΤΟ ΚΛΕΙΔΩΜΕΝΟ ΦΑΙΝΕΤΑΙ ΕΚΕΙ ΠΟΥ ΠΑΤΙΕΤΑΙ: το λουκέτο στη θέση του
     // εικονιδίου, το πάτημα πηγαίνει στα πακέτα. Μόνο σε όποιον κρατά
     // διπλογραφικά βιβλία, δηλαδή σε όποιον το ημερολόγιο άρθρων χρησιμεύει.
-    ...(doubleEntry ? [{ key:'journal', label:'Ημερολόγιο άρθρων',
+    ...(doubleEntry ? [{ key:'journal', label:E ? E.journal : 'Ημερολόγιο άρθρων',
       onClick:()=>{ if(!canJournal){ onNavigate?.('settings'); return } setJournalOpen(true) },
       icon: canJournal
         ? <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16v16H4z"/><path d="M4 10h16M10 4v16"/></svg>
         : lockIcon,
-      description: canJournal
+      description: E ? (canJournal ? E.journalOn : E.journalLocked(FEATURE_MIN_PLAN.accounting_journal)) : canJournal
         ? 'Πλήρες ημερολόγιο άρθρων και εξαγωγή CSV (SoftOne, Epsilon, QuickBooks, Xero).'
         : `Το ημερολόγιο άρθρων και το ισοζύγιο διπλογραφικής περιλαμβάνονται από το πακέτο «${journalPlanName}» και πάνω.` }] : []),
   ]
@@ -211,8 +295,8 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
   // «ΣΥΝΔΕΣΜΟΣ» ΚΑΙ ΟΧΙ «ΣΤΕΙΛΕ» (αξιολόγηση 2, Υ5). Δίπλα του το πακέτο ανά ΑΦΜ
   // έχει το δικό του «Στείλε», που στέλνει αρχείο. Αυτό εδώ δίνει πρόσβαση
   // ανάγνωσης: δύο διαφορετικές πράξεις, δύο διαφορετικές λέξεις.
-  const accountantSend = { label: acctLink ? 'Ο σύνδεσμος είναι έτοιμος' : ACCOUNTANT_SEND_LABEL, onClick: shareWithAccountant, busy: acctBusy,
-    title: canAccountantPortal ? 'Σύνδεσμος χωρίς κωδικούς και χωρίς email, μόνο για ανάγνωση. Καλύπτει όλα τα ακίνητά σου.' : `Περιλαμβάνεται από το πακέτο «${PLANS[FEATURE_MIN_PLAN.e2_export].name}» και πάνω, όπως και η εξαγωγή Ε2.` }
+  const accountantSend = { label: acctLink ? (E ? E.linkReady : 'Ο σύνδεσμος είναι έτοιμος') : E ? E.send : ACCOUNTANT_SEND_LABEL, onClick: shareWithAccountant, busy: acctBusy,
+    title: E ? (canAccountantPortal ? E.sendTitle : E.sendLocked(FEATURE_MIN_PLAN.e2_export)) : canAccountantPortal ? 'Σύνδεσμος χωρίς κωδικούς και χωρίς email, μόνο για ανάγνωση. Καλύπτει όλα τα ακίνητά σου.' : `Περιλαμβάνεται από το πακέτο «${PLANS[FEATURE_MIN_PLAN.e2_export].name}» και πάνω, όπως και η εξαγωγή Ε2.` }
   const accountantActions = acctLink ? (
     <>
       {acctLink && (
@@ -232,14 +316,14 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
             <span className="acct-link-icon" aria-hidden="true">
               <svg aria-hidden="true" width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>
             </span>
-            <input aria-label="Σύνδεσμος λογιστή" readOnly value={acctLink} onFocus={e=>e.currentTarget.select()} style={{ flex:1, minWidth:0, border:'none', background:'transparent', color:'var(--text-secondary)', fontSize:12, fontFamily: T.font.sans, outline:'none', textOverflow:'ellipsis' }} />
+            <input aria-label={E ? E.linkLabel : 'Σύνδεσμος λογιστή'} readOnly value={acctLink} onFocus={e=>e.currentTarget.select()} style={{ flex:1, minWidth:0, border:'none', background:'transparent', color:'var(--text-secondary)', fontSize:12, fontFamily: T.font.sans, outline:'none', textOverflow:'ellipsis' }} />
           </div>
           <div className="acct-link-actions">
             {/* ΜΕΝΕΙ ΧΕΙΡΟΠΟΙΗΤΟ: κάθεται σε σειρά με το «Άνοιγμα πύλης» των T.h.sm
                 και το minHeight T.h.md του Btn θα ψήλωνε μόνο αυτό, σπάζοντας τη
                 στοίχιση της γραμμής. */}
-            <button onClick={async ()=>{ try{ await navigator.clipboard.writeText(acctLink); setAcctCopied(true); setTimeout(()=>setAcctCopied(false),2000) }catch{ notifyError('Ο σύνδεσμος δεν αντιγράφηκε. Ο φυλλομετρητής δεν έδωσε πρόσβαση στο πρόχειρο.') } }} style={{ display:'inline-flex', alignItems:'center', justifyContent:'center', height:T.h.sm, padding:'0 12px', borderRadius:T.radius.pill, border:'1px solid var(--border-default)', background:'var(--bg-surface)', color:acctCopied?'var(--positive)':'var(--text-secondary)', fontSize:12, fontWeight:600, cursor:'pointer', fontFamily: T.font.sans, whiteSpace:'nowrap' }}>{acctCopied?'Αντιγράφηκε':'Αντιγραφή'}</button>
-            <a href={acctLink} target="_blank" rel="noreferrer" style={{ display:'inline-flex', alignItems:'center', justifyContent:'center', gap: 4, height:T.h.sm, padding:'0 13px', borderRadius:T.radius.pill, background:'var(--accent)', color:'var(--accent-text)', fontSize:12, fontWeight:600, textDecoration:'none', fontFamily: T.font.sans, whiteSpace:'nowrap' }}>Άνοιγμα πύλης<ArrowUpRight size={13}/></a>
+            <button onClick={async ()=>{ try{ await navigator.clipboard.writeText(acctLink); setAcctCopied(true); setTimeout(()=>setAcctCopied(false),2000) }catch{ notifyError(E ? E.copyFailed : 'Ο σύνδεσμος δεν αντιγράφηκε. Ο φυλλομετρητής δεν έδωσε πρόσβαση στο πρόχειρο.') } }} style={{ display:'inline-flex', alignItems:'center', justifyContent:'center', height:T.h.sm, padding:'0 12px', borderRadius:T.radius.pill, border:'1px solid var(--border-default)', background:'var(--bg-surface)', color:acctCopied?'var(--positive)':'var(--text-secondary)', fontSize:12, fontWeight:600, cursor:'pointer', fontFamily: T.font.sans, whiteSpace:'nowrap' }}>{E ? (acctCopied ? E.copied : E.copy) : acctCopied?'Αντιγράφηκε':'Αντιγραφή'}</button>
+            <a href={acctLink} target="_blank" rel="noreferrer" style={{ display:'inline-flex', alignItems:'center', justifyContent:'center', gap: 4, height:T.h.sm, padding:'0 13px', borderRadius:T.radius.pill, background:'var(--accent)', color:'var(--accent-text)', fontSize:12, fontWeight:600, textDecoration:'none', fontFamily: T.font.sans, whiteSpace:'nowrap' }}>{E ? E.openPortal : 'Άνοιγμα πύλης'}<ArrowUpRight size={13}/></a>
           </div>
           <div className="acct-link-foot">
             {/* Η ΕΜΒΕΛΕΙΑ ΛΕΓΕΤΑΙ ΕΚΕΙ ΠΟΥ ΠΑΙΡΝΕΤΑΙ Η ΑΠΟΦΑΣΗ. Ο πίνακας
@@ -250,10 +334,10 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
                 εδώ». Η μόνη ένδειξη ήταν σε tooltip που δεν ανοίγει σε κινητό.
                 Το «όλα» τονίζεται με βάρος, όχι με κεφαλαία: μέσα σε πρόταση τα
                 κεφαλαία διαβάζονται ως φωνή. */}
-            <span className="acct-link-meta" style={{ color:acctRevoked?'var(--positive)':'var(--text-tertiary)' }}>{acctRevoked?'Ο παλιός σύνδεσμος ακυρώθηκε και ο λογιστής βγήκε.':<>Πρόσβαση μόνο για ανάγνωση, σε <strong style={{ fontWeight:600, color:'var(--text-secondary)' }}>όλα</strong> τα ακίνητά σου, όχι μόνο σε αυτό.{acctUntil?` Ισχύει ${acctUntil}.`:''}</>}</span>
+            <span className="acct-link-meta" style={{ color:acctRevoked?'var(--positive)':'var(--text-tertiary)' }}>{acctRevoked?(E ? E.revoked : 'Ο παλιός σύνδεσμος ακυρώθηκε και ο λογιστής βγήκε.'):E ? <>{E.scope[0]}<strong style={{ fontWeight:600, color:'var(--text-secondary)' }}>{E.scope[1]}</strong>{E.scope[2]}{acctUntil ? E.until(acctUntil.replace(/^\D+/, '')) : ''}</> : <>Πρόσβαση μόνο για ανάγνωση, σε <strong style={{ fontWeight:600, color:'var(--text-secondary)' }}>όλα</strong> τα ακίνητά σου, όχι μόνο σε αυτό.{acctUntil?` Ισχύει ${acctUntil}.`:''}</>}</span>
             {/* LinkBtn και όχι Btn ghost: η ενέργεια είναι κείμενο χωρίς κουτί.
                 Ο τόνος `danger` λέει ότι η ανάκληση σβήνει τον σύνδεσμο. */}
-            <LinkBtn tone="danger" className="acct-link-revoke" onClick={revokeAccountantLink} disabled={acctBusy} title="Ακυρώνει τον τρέχοντα σύνδεσμο και δημιουργεί καινούριο· ο παλιός παύει αμέσως να λειτουργεί και όποιος λογιστής τον είχε ήδη ανοίξει χάνει την πρόσβαση">Ανάκληση</LinkBtn>
+            <LinkBtn tone="danger" className="acct-link-revoke" onClick={revokeAccountantLink} disabled={acctBusy} title={E ? E.revokeTitle : 'Ακυρώνει τον τρέχοντα σύνδεσμο και δημιουργεί καινούριο· ο παλιός παύει αμέσως να λειτουργεί και όποιος λογιστής τον είχε ήδη ανοίξει χάνει την πρόσβαση'}>{E ? E.revoke : 'Ανάκληση'}</LinkBtn>
           </div>
         </div>
       )}
@@ -269,23 +353,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
   // Δεν κρύβεται η οθόνη: ο ιδιοκτήτης μπορεί να θέλει να δει ό,τι φόρτωσε.
   // Λέγεται όμως, πάνω από όλα, ότι η εικόνα ΔΕΝ είναι πλήρης — πριν πατήσει
   // «Φάκελος λογιστή».
-  if(readFailed) return (
-    <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
-      <div role="alert" style={{ padding:'14px 16px', borderRadius:T.radius.card, background:'var(--bg-elevated)', border:'1px solid var(--border-default)' }}>
-        <p style={{ fontSize:14, fontWeight:600, color:'var(--text-primary)', fontFamily:T.font.sans, margin:0 }}>
-          Τα οικονομικά δεδομένα δεν διαβάστηκαν
-        </p>
-        <p style={{ fontSize: 'var(--fs-base)', lineHeight:1.6, color:'var(--text-secondary)', fontFamily:T.font.sans, margin:'6px 0 0' }}>
-          Τα έσοδα, οι δαπάνες και οι διαμονές δεν φορτώθηκαν. Μην εξαγάγεις Ε2,
-          βεβαίωση ενοικίου ή φάκελο λογιστή πριν φορτωθούν: θα έβγαιναν με
-          μηδενικά. Τα δεδομένα σου δεν έχουν χαθεί.
-        </p>
-        <div style={{ marginTop:12 }}>
-          <Btn variant="secondary" onClick={()=>setRefreshKey(k=>k+1)}>Δοκίμασε ξανά</Btn>
-        </div>
-      </div>
-    </div>
-  )
+  if(readFailed) return <AccountingReadFailed onRetry={()=>setRefreshKey(k=>k+1)} />
 
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
@@ -296,7 +364,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
               ιεραρχία χωρίς κορυφή και η πλοήγηση ανά επικεφαλίδα ξεκινούσε από
               το δεύτερο επίπεδο. Η εμφάνιση δεν αλλάζει: ίδιο μέγεθος, ίδιο
               βάρος, ίδια απόσταση — αλλάζει μόνο τι ακούει ο αναγνώστης οθόνης. */}
-          <h1 style={{ fontFamily: T.font.sans, fontSize:20, fontWeight:700, color:'var(--text-primary)', margin:0, letterSpacing:'0.1px' }}>Λογιστική</h1>
+          <h1 style={{ fontFamily: T.font.sans, fontSize:20, fontWeight:700, color:'var(--text-primary)', margin:0, letterSpacing:'0.1px' }}>{E ? E.title : 'Λογιστική'}</h1>
           {/* Η ΚΑΤΑΣΤΑΣΗ ΦΑΙΝΕΤΑΙ ΗΔΗ ΣΤΗ ΜΠΑΡΑ (αξιολόγηση 2, Χ1): ο υπότιτλος λέει μόνο τι έχει η οθόνη. */}
           {/* ΧΩΡΙΣ ΥΠΟΤΙΤΛΟ (αξιολόγηση «πιο απλό», 29/11/2026). «Έσοδα, φόρος και
               καθαρό αποτέλεσμα.» έλεγε ό,τι λένε οι αριθμοί από κάτω. Η επιχείρηση
@@ -313,7 +381,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
               ══════════════════════════════════════════════════════════════ */}
           {isCoOwned && (
             <p style={{ fontSize: 'var(--fs-base)', color:'var(--text-secondary)', margin:'6px 0 0', fontFamily: T.font.sans }}>
-              Συνιδιοκτησία {fpRate(ownPct)}<InfoHint label="Συνιδιοκτησία">Κάθε ποσό εδώ είναι το ΔΙΚΟ σου μερίδιο, όχι το σύνολο του ακινήτου. Οι δαπάνες που δήλωσες μοιρασμένες κρατούν το δικό τους ποσοστό.</InfoHint>
+              {E ? E.coOwned(fpRate(ownPct)) : <>Συνιδιοκτησία {fpRate(ownPct)}</>}<InfoHint label={E ? E.coOwnedLabel : 'Συνιδιοκτησία'}>{E ? E.coOwnedHint : 'Κάθε ποσό εδώ είναι το ΔΙΚΟ σου μερίδιο, όχι το σύνολο του ακινήτου. Οι δαπάνες που δήλωσες μοιρασμένες κρατούν το δικό τους ποσοστό.'}</InfoHint>
             </p>
           )}
         </div>
@@ -325,10 +393,10 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
               φυσικού προσώπου φορολογείται με το άρθρο 40, ακόμη κι όταν ο
               ιδιοκτήτης έχει επιχείρηση για κάτι άλλο. */}
           {mode==='professional'&&(
-            <Segmented label="Φορολόγηση" value={elp} onChange={setElp}
+            <Segmented label={E ? E.taxation : 'Φορολόγηση'} value={elp} onChange={setElp}
               options={[
-                {value:'personal',label:'Ενοίκια ιδιώτη',title:`Άρθρο 40: δική του κλίμακα, με τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE*100)}`},
-                {value:'business',label:'Μέσω επιχείρησης',title:'Άρθρο 15 ή εταιρικός συντελεστής, όταν το ακίνητο ανήκει στην επιχείρηση'},
+                {value:'personal',label:E ? E.personal : 'Ενοίκια ιδιώτη',title:E ? E.personalTitle(fpRate(PRESUMPTIVE_DEDUCTION_RATE*100)) : `Άρθρο 40: δική του κλίμακα, με τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE*100)}`},
+                {value:'business',label:E ? E.business : 'Μέσω επιχείρησης',title:E ? E.businessTitle : 'Άρθρο 15 ή εταιρικός συντελεστής, όταν το ακίνητο ανήκει στην επιχείρηση'},
               ]}/>
           )}
           {/* «Επίσημη» έλεγε ότι το έγγραφο το εκδίδει αρχή. Το PDF φέρει αριθμό
@@ -338,72 +406,34 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
           {/* ΕΝΑ «⋯» ΓΙΑ ΟΛΑ (αξιολόγηση «πιο απλό»): ήταν πλάκα με εικονίδιο,
               τρεις λέξεις και βέλος, η πιο φαρδιά ενέργεια της κεφαλίδας για
               πράξεις που γίνονται μία φορά τον χρόνο. */}
-          <ActionMenu iconOnly label="Περισσότερα" title="Αναφορές και ενέργειες" align="right" items={[
-            { key:'print', label:'Κατέβασε λογιστική αναφορά', description:'Σύνοψη εσόδων, φόρου και καθαρού σε PDF, έτοιμη για τον λογιστή', icon:<Printer size={16}/>, onClick:printReport },
-            { key:'official', label:'Κατέβασε αναφορά με επαλήθευση', description:'PDF με αριθμό εγγράφου και QR για να ελέγξει ο λογιστής ότι δεν άλλαξε', icon:<ShieldCheck size={16}/>, onClick:officialReport, busy:genOfficial },
+          <ActionMenu iconOnly label={E ? E.more : 'Περισσότερα'} title={E ? E.moreTitle : 'Αναφορές και ενέργειες'} align="right" items={[
+            { key:'print', label:E ? E.print[0] : 'Κατέβασε λογιστική αναφορά', description:E ? E.print[1] : 'Σύνοψη εσόδων, φόρου και καθαρού σε PDF, έτοιμη για τον λογιστή', icon:<Printer size={16}/>, onClick:printReport },
+            { key:'official', label:E ? E.official[0] : 'Κατέβασε αναφορά με επαλήθευση', description:E ? E.official[1] : 'PDF με αριθμό εγγράφου και QR για να ελέγξει ο λογιστής ότι δεν άλλαξε', icon:<ShieldCheck size={16}/>, onClick:officialReport, busy:genOfficial },
             ...(status==='rent_long' ? [
-              { key:'adjust', label:'Αναπροσαρμογή ενοικίου', description:'Νόμιμη ειδοποίηση προς τον μισθωτή, με ηλεκτρονική υπογραφή', icon:<svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>, onClick:()=>setAdjustOpen(true) },
+              { key:'adjust', label:E ? E.adjust[0] : 'Αναπροσαρμογή ενοικίου', description:E ? E.adjust[1] : 'Νόμιμη ειδοποίηση προς τον μισθωτή, με ηλεκτρονική υπογραφή', icon:<svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>, onClick:()=>setAdjustOpen(true) },
             ] : []),
             ...(canPortfolioReport ? [
-              { key:'builder', label:'Σύνθεση αναφοράς', description:'Προσαρμοσμένη αναφορά για όλο το χαρτοφυλάκιο', icon:<svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>, onClick:()=>setReportBuilderOpen(true) },
+              { key:'builder', label:E ? E.builder[0] : 'Σύνθεση αναφοράς', description:E ? E.builder[1] : 'Προσαρμοσμένη αναφορά για όλο το χαρτοφυλάκιο', icon:<svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>, onClick:()=>setReportBuilderOpen(true) },
             ] : []),
             ...(canBankImport ? [
-              { key:'bank', label:'Εισαγωγή από τράπεζα', description:'Ανέβασε κίνηση λογαριασμού και αντιστοίχισε αυτόματα τις εισπράξεις', icon:<Landmark size={16}/>, onClick:()=>setShowBankImport(true) },
+              { key:'bank', label:E ? E.bank[0] : 'Εισαγωγή από τράπεζα', description:E ? E.bank[1] : 'Ανέβασε κίνηση λογαριασμού και αντιστοίχισε αυτόματα τις εισπράξεις', icon:<Landmark size={16}/>, onClick:()=>setShowBankImport(true) },
             ] : []),
             ...(canOwnerSplit ? [
-              { key:'split', label:'Κατανομή σε ιδιοκτήτες', description:'Καθαρό ανά συνιδιοκτήτη, με διαχειριστική αμοιβή', icon:<svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>, onClick:()=>setSplitOpen(true) },
+              { key:'split', label:E ? E.split[0] : 'Κατανομή σε ιδιοκτήτες', description:E ? E.split[1] : 'Καθαρό ανά συνιδιοκτήτη, με διαχειριστική αμοιβή', icon:<svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>, onClick:()=>setSplitOpen(true) },
             ] : []),
           ]}/>
           <div style={{ display:'flex', alignItems:'center', gap:4 }}>
-            <IconBtn label="Προηγούμενο έτος" onClick={()=>setYear(y=>y-1)}><ChevronLeft size={17}/></IconBtn>
+            <IconBtn label={E ? E.prevYear : 'Προηγούμενο έτος'} onClick={()=>setYear(y=>y-1)}><ChevronLeft size={17}/></IconBtn>
             <span style={{ fontSize:16, fontWeight:700, color:'var(--text-primary)', fontFamily: T.font.sans, minWidth:60, textAlign:'center', fontVariantNumeric:'tabular-nums' }}>{year}</span>
-            <IconBtn label="Επόμενο έτος" onClick={()=>setYear(y=>y+1)}><ChevronRight size={17}/></IconBtn>
+            <IconBtn label={E ? E.nextYear : 'Επόμενο έτος'} onClick={()=>setYear(y=>y+1)}><ChevronRight size={17}/></IconBtn>
           </div>
         </div>
       </div>
 
       {/* Αφετηρία — όταν δεν υπάρχει καμία κίνηση για το έτος. Πρώτη, πριν από
           τον φάκελο: είναι η μόνη ενέργεια που έχει νόημα σε άδεια χρονιά. */}
-      {!hasActivity && (
-        <div style={{ ...card, padding:'26px 24px' }}>
-          <div style={{ display:'flex', alignItems:'flex-start', gap:16, flexWrap:'wrap' }}>
-            <span style={{ width:44, height:44, borderRadius: T.radius.popup, flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center', background:'var(--bg-elevated)', border:'1px solid var(--border-subtle)', color:'var(--text-secondary)' }}>
-              <svg aria-hidden="true" width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
-            </span>
-            <div style={{ flex:1, minWidth:240 }}>
-              {/* ΕΝΑΣ ΤΙΤΛΟΣ ΚΑΙ ΜΙΑ ΚΙΝΗΣΗ (αξιολόγηση «πιο απλό»). Η εξήγηση και οι
-                  τρεις κουκκίδες («Έσοδα και πρόβλεψη φόρου» κ.λπ.) πήγαν πίσω από
-                  το ⓘ: τις διαβάζει όποιος ρωτά, όχι κάθε φορά. */}
-              <p style={{ fontSize:16, fontWeight:700, color:'var(--text-primary)', margin:0, fontFamily: T.font.sans, letterSpacing:'0.1px' }}>Ξεκίνα τη λογιστική σου για το {year}<InfoHint label="Τι θα βγει">{income
-                ? `Καταχώρησε ${income.noun} και δαπάνες. Από αυτά βγαίνουν ο φόρος, το ταμειακό υπόλοιπο και οι αναφορές για τον λογιστή σου.`
-                : 'Καταχώρησε τις δαπάνες του ακινήτου. Από αυτά βγαίνουν το ταμειακό υπόλοιπο και οι αναφορές για τον λογιστή σου.'}</InfoHint></p>
-              <div style={{ display:'flex', alignItems:'center', gap:10, margin:'18px 0 0', flexWrap:'wrap' }}>
-                {/* ═══ ΤΟ ΚΟΥΜΠΙ ΠΗΓΑΙΝΕ ΣΕ ΚΑΡΤΕΛΑ ΠΟΥ ΔΕΝ ΥΠΑΡΧΕΙ ═══════════
-                    Το κύριο κουμπί έλεγε πάντα «Καταχώρηση ενοικίου» και καλούσε
-                    `onNavigate('tenant')`. Ομως ο Ενοικιαστής είναι ορατός ΜΟΝΟ
-                    σε μακροχρόνια μίσθωση: σε βραχυχρόνια, κενό, ιδιοχρησία,
-                    ανακαίνιση, προς πώληση και νομική εκκρεμότητα κρύβεται με
-                    γραμμένο λόγο. Η Λογιστική όμως φαίνεται και στις επτά.
-                    Το `navSafe` της σελίδας ρίχνει σιωπηλά στην Επισκόπηση
-                    όποιον ζητήσει αόρατη καρτέλα, άρα σε έξι στις επτά
-                    καταστάσεις το κύριο, μπλε κουμπί της κενής οθόνης πετούσε
-                    τον χρήστη αλλού χωρίς λέξη εξήγησης.
-
-                    Τώρα η κενή οθόνη προτείνει ό,τι ΥΠΑΡΧΕΙ για αυτό το ακίνητο:
-                    ενοίκιο στη μακροχρόνια, διαμονή στη βραχυχρόνια· όπου
-                    δεν υπάρχει έσοδο, κύρια ενέργεια γίνεται το έξοδο — που
-                    είναι και η μόνη καρτέλα ορατή σε κάθε κατάσταση. */}
-                {/* ΕΝΑ ΚΥΡΙΟ (guard-screen-budget): το έσοδο όπου υπάρχει, αλλιώς η δαπάνη. */}
-                <Btn variant="primary" onClick={()=>income ? onNavigate?.(income.tab) : (onAddExpense ? onAddExpense() : onNavigate?.('finances'))}>{income ? income.label : 'Νέα δαπάνη'}</Btn>
-                {/* Το έξοδο γίνεται κύρια ενέργεια μόνο όταν δεν υπάρχει έσοδο δίπλα του. */}
-                {/* Ανοίγει τη φόρμα και όχι μόνο την καρτέλα· λέγεται όπως το
-                    κουμπί των Δαπανών. */}
-                {income && <Btn variant="secondary" onClick={()=>onAddExpense ? onAddExpense() : onNavigate?.('finances')}>Νέα δαπάνη</Btn>}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {!hasActivity && <AccountingStart year={year} income={income}
+        onIncome={()=>income && onNavigate?.(income.tab)} onExpense={()=>onAddExpense ? onAddExpense() : onNavigate?.('finances')} />}
 
       {/* Ο ΦΑΚΕΛΟΣ, ΜΠΡΟΣΤΑ ΑΠΟ ΟΛΑ. Είναι η ερώτηση που έχει ο ιδιοκτήτης πριν
           από κάθε άλλη — «τι πρέπει να πάω στον λογιστή και τι μου λείπει;» —

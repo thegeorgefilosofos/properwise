@@ -69,7 +69,7 @@ export const TabSettings = dynamic(withAppEn(['settings'], () => import('./TabSe
 export const TabReferral = dynamic(() => import('./TabReferral'), { loading: TabWait, ssr: false });
 export const TabTenant = dynamic(withAppEn(['tenants', 'errors'], () => import('./TabTenant')), { loading: TabWait, ssr: false });
 export const TabLoan = dynamic(() => import('./TabLoan'), { loading: TabWait, ssr: false });
-export const TabAccounting = dynamic(() => import('./TabAccounting'), { loading: TabWait, ssr: false });
+export const TabAccounting = dynamic(withAppEn(['accounting', 'errors'], () => import('./TabAccounting')), { loading: TabWait, ssr: false });
 export const TabInventory = dynamic(() => import('./TabInventory'), { loading: TabWait, ssr: false });
 export const TabContacts = dynamic(() => import('./TabContacts'), { loading: TabWait, ssr: false });
 export const TabChecklist = dynamic(() => import('./TabChecklist'), { loading: TabWait, ssr: false });
