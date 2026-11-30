@@ -20,7 +20,7 @@
 // ημερολόγιο (που γεμίζει το lib/calendar/taxSync από το lib/tax), η απόσταση
 // από το `dueText`.
 // ═══════════════════════════════════════════════════════════════════════════
-import type { YearReady, ReadyFix } from '@/lib/accounting/yearReady';
+import type { YearReady } from '@/lib/accounting/yearReady';
 import type { RentTap } from '@/lib/home/rentTap';
 import type { FeedItem } from '@/lib/calendar/feed';
 import { athensParts } from '@/lib/core/time';
@@ -29,6 +29,7 @@ import { dueTextEn } from '@/lib/i18n/en/app/overview';
 import { MONTHS_EN } from '@/lib/i18n/en/dates';
 import { fe } from '@/lib/core/format';
 import { WEEKLY_DIGEST_COPY_ID, WEEKLY_HORIZON_DAYS } from './weeklyPref';
+import { INBOX_QUERY } from '@/lib/nav/inboxLink';
 
 export type WeeklySection = 'year' | 'rent' | 'deadline' | 'inbox';
 
@@ -74,16 +75,12 @@ export function weekKey(userId: string, today: string): string {
   return `${WEEKLY_DIGEST_COPY_ID}:${userId}:${today}`;
 }
 
-/** Η διεύθυνση μιας καρτέλας, με το ακίνητο όταν υπάρχει. */
-export function screenUrl(appUrl: string, tab: string, propertyId?: string | null): string {
-  const base = `${appUrl}/dashboard?tab=${encodeURIComponent(tab)}`;
+/** Η διεύθυνση μιας καρτέλας, με επιπλέον κλειδιά ερωτήματος και το ακίνητο όταν υπάρχουν. */
+export function screenUrl(appUrl: string, tab: string, propertyId?: string | null, query: Record<string, string> = {}): string {
+  const q = new URLSearchParams({ tab, ...query }).toString();
+  const base = `${appUrl}/dashboard?${q}`;
   return propertyId ? `${base}#${tab}/${encodeURIComponent(propertyId)}` : base;
 }
-
-/** Ο ίδιος δρόμος με το «Η χρονιά σου» της αρχικής (OverviewTab, fixReady). */
-const FIX_TAB: Record<ReadyFix, string> = {
-  rent: 'tenant', expenses: 'finances', mydata: 'settings', documents: 'accounting', property: 'accounting',
-};
 
 function plusDays(iso: string, n: number): string {
   const d = new Date(Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)) + n));
@@ -119,13 +116,16 @@ export function weeklyDigestItems(i: WeeklyInput): WeeklyItem[] {
   // εκκρεμότητα της εβδομάδας, είναι η αρχή της εφαρμογής.
   const r = i.year?.ready;
   if (i.year && r && !r.ready && r.total > 0 && r.items.length) {
-    const first = r.items[0];
     out.push({
       section: 'year',
       title: i.lang === 'el' ? WORDS.el.year(i.year.year, r.headline) : WORDS.en.year(i.year.year, r.headline, r.total - r.done),
       // Τα βήματα ονομαστικά μόνο στα ελληνικά: εκεί τα γράφει ο μετρητής.
       ...(i.lang === 'el' ? { detail: r.items.map(x => x.label).join(' · ') } : {}),
-      href: screenUrl(i.appUrl, FIX_TAB[first.fix], first.fix === 'rent' ? first.propertyId : null),
+      // ΜΙΑ ΓΡΑΜΜΗ, ΕΝΑΣ ΣΥΝΔΕΣΜΟΣ: Η ΧΡΟΝΙΑ. Τα βήματα είναι η λεπτομέρεια της
+      // ίδιας γραμμής, όχι δικές τους γραμμές· ο σύνδεσμος πάει εκεί όπου ο
+      // μετρητής δείχνει όλα τα βήματα με το κουμπί του καθενός (Λογιστική,
+      // YearReadyCard), όχι στον προορισμό μόνο του πρώτου.
+      href: screenUrl(i.appUrl, 'accounting'),
     });
   }
 
@@ -149,7 +149,7 @@ export function weeklyDigestItems(i: WeeklyInput): WeeklyItem[] {
   if (due.length > MAX_DEADLINES) out.push({ section: 'deadline', title: w.more(due.length - MAX_DEADLINES), href: calendar });
 
   // ── Εισερχόμενα ──────────────────────────────────────────────────────────
-  if (i.inbox > 0) out.push({ section: 'inbox', title: w.inbox(i.inbox), href: screenUrl(i.appUrl, 'finances') });
+  if (i.inbox > 0) out.push({ section: 'inbox', title: w.inbox(i.inbox), href: screenUrl(i.appUrl, 'finances', null, { ...INBOX_QUERY }) });
 
   return out;
 }
