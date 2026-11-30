@@ -129,11 +129,12 @@ const SN = fmt === '916' ? Number(Q.get('s')) || 0 : 0;
 const STORIES = {
   // v12: κάθε story αυτοτελές, μία ιδέα, μία φράση (ποτέ ίδια με της ταινίας), το σήμα και κάτω πρόσκληση με χώρο για αυτοκόλλητο.
   // Story 1: οι σκόρπιες πηγές και το παραστατικό που προσγειώνεται. Story 2: η κάρτα ΜΑΡΚ. Story 3: ό,τι έρχεται (η σύνδεση
-  // myDATA, FEATURE_MIN_PLAN.mydata_sync = 'owner'), από το κοντινό του παραστατικού κατευθείαν στην κάρτα του κλεισίματος.
+  // myDATA, FEATURE_MIN_PLAN.mydata_sync = 'owner'): η κάμερα ανοίγει από το κοντινό, το κινητό με το myDATA μικραίνει και από
+  // κάτω του μπαίνει η δική του κάρτα (σήμα, «Ακολούθησε…», properwise.gr), χωρίς κοπή (αξιολογητής v12).
   // Η εισαγωγή του Ε9 είναι ήδη διαθέσιμη (MyaadeImport, χωρίς πακέτο, μόνο με τις θέσεις ακινήτων του πακέτου), άρα δεν «έρχεται».
   1: { cap: { 4: 'Τα παραστατικά σου, μαζεμένα σε ένα σημείο.' }, cta: 'Σύντομα · properwise.gr', keys: [[0, 0.8], [6.0, 6.8]] },
-  2: { cap: { 1: 'Το ίδιο παραστατικό δεν μπαίνει ποτέ δύο φορές.' }, cta: 'Σύντομα · properwise.gr', keys: [[0, 12.6], [5.4, 18.0]] },
-  3: { cap: { 0: 'Σύντομα στο Ιδιοκτήτης+: το myDATA στο κινητό σου.' }, cta: '', keys: [[0, 8.2], [3.6, 11.8], [3.6, 25.3], [7.0, 28.4]] },
+  2: { cap: { 1: 'Από το myDATA, κάθε παραστατικό μπαίνει μία φορά.' }, cta: 'Σύντομα · properwise.gr', keys: [[0, 12.6], [5.4, 18.0]] },
+  3: { cap: { 0: 'Σύντομα στο Ιδιοκτήτης+: το myDATA στο κινητό σου.' }, cta: '', close: true, keys: [[0, 8.2], [3.2, 11.8], [6.0, 13.6]] },
 };
 const ST = STORIES[SN] || null;
 const NOMARK = !!ST && Q.has('nomark');
@@ -241,13 +242,13 @@ const LINES = [
   line(4, 'myAADE, myDATA, email. Κάθε χρόνο το ίδιο κυνήγι.'),
   line(3, 'Τα δεδομένα της ΑΑΔΕ, οργανωμένα στο PROPERWISE.'),
   line(0, 'Τα παραστατικά του myDATA στο κινητό σου, με την έγκριση του λογιστή.'),
-  line(1, 'Ένας ΜΑΡΚ, μία καταχώρηση. Ποτέ διπλή.'),
+  line(1, 'Ένας ΜΑΡΚ, μία καταχώρηση.'), // v12: χωρίς «Ποτέ διπλή» (το dedupOf πιάνει μόνο ό,τι έρχεται από το myDATA)
   line(2, 'Τα ακίνητα του Ε9, χωρίς πληκτρολόγηση.'),
 ];
 // v8 (αξιολογητής): οι λεζάντες διαδέχονται η μία την άλλη χωρίς κενό (η επόμενη μπαίνει 0,1″ αφού σβήσει η προηγούμενη)
 // και η τελευταία σβήνει όταν μπαίνει ο πρώτος τίτλος του κλεισίματος.
 // v12: πόνος (0 έως 4,3″), στροφή με τον τίτλο, πώς (myDATA, ΜΑΡΚ), αξία (Ε9), κλείσιμο.
-const LT = [[1.95, 4.3], [4.4, 7.6], [7.7, 12.2], [12.3, 18.2], [18.3, TL.titles[0] - 0.3]]; // v12: το αγκίστρι μετά το μεγάλο σήμα
+const LT = [[1.95, 4.35], [4.35, 7.65], [7.65, 12.25], [12.25, 18.25], [18.25, TL.titles[0] - 0.3]]; // v12: η επόμενη μπαίνει τη στιγμή που έχει σβήσει η προηγούμενη
 // Στα stories η λεζάντα της σκηνής φαίνεται από το καρέ 0 ως το τέλος.
 // Η λεζάντα του story φαίνεται από το καρέ 0 και σβήνει πριν μπουν οι τίτλοι του κλεισίματος (ποτέ γράμματα πάνω σε γράμματα).
 if (ST) LINES.forEach((e, k) => { LT[k] = ST.cap[e.dataset.cap] ? [ST.keys[0][1] - 1.0, TL.titles[0] - 0.3] : [-9, -8]; });
@@ -266,6 +267,16 @@ const brand = add(over, 'img', 'fg', { position: 'absolute', right: '72px', top:
 const SRC = (fmt === '916' ? [['myAADE', 72, 780, 'l'], ['myDATA', 72, 980, 'r'], ['email', 72, 1180, 'l']] : [['myAADE', 72, 560, 'l'], ['myDATA', 72, 740, 'r'], ['email', 72, 920, 'l']])
   .map(([text, x, y, side]) => { const e = add(over, 'div', 'src fg', { top: y + 'px', [side === 'l' ? 'left' : 'right']: x + 'px', fontSize: (fmt === '916' ? 34 : 30) + 'px' }, text); e.dataset.side = side; return e; });
 const endCard = add(over, 'div', 'endcard fg'); endCard.dataset.qa = 'end';
+// Story 3: η δική του κάρτα κάτω από το κινητό (S3E: ζώνη της κάρτας, S3P: κλίμακα και κέντρο του κινητού).
+const S3E = { top: 1112, h: 378 }, S3P = { k: 0.48, cy: 840 };
+const CTA_S3 = 'Έρχεται από το Ιδιοκτήτης+.';
+const s3Card = SN === 3 ? add(over, 'div', 'endcard fg', { top: S3E.top + 'px', height: S3E.h + 'px' }) : null;
+if (s3Card) {
+  const lg = add(s3Card, 'img', '', { position: 'absolute', left: '56px', top: '52px', height: '54px' }); lg.src = '/brand/properwise-logotypo-skouro.svg';
+  add(s3Card, 'div', '', { position: 'absolute', left: '56px', top: '128px', fontSize: '48px', fontWeight: 780, letterSpacing: '-0.026em', color: 'var(--accent)' }, CTA_S3);
+  add(s3Card, 'div', '', { position: 'absolute', left: '56px', top: '204px', fontSize: '40px', fontWeight: 560, letterSpacing: '-0.016em', color: 'var(--text-primary)' }, 'Ακολούθησε για να το δεις πρώτος.');
+  add(s3Card, 'div', 'url', { left: '56px', top: '268px', fontSize: '34px', padding: '10px 30px' }, 'properwise.gr');
+}
 const logo = add(over, 'img', 'logo fg', { width: '360px', height: '58px' }); logo.src = '/brand/properwise-logotypo-skouro.svg'; logo.dataset.qa = 'end';
 const msgEl = add(over, 'div', 'end fg', { fontSize: END.size + 'px', whiteSpace: 'pre-line' }, MSG[0].replace(', ', ',\n')); // v12: αλλαγή γραμμής μετά το «τους,» msgEl.dataset.qa = 'end';
 const ctaEl = add(over, 'div', 'end fg', { fontSize: END.cta + 'px', color: 'var(--accent)', letterSpacing: '-0.024em' }, CTA); ctaEl.dataset.qa = 'end';
@@ -315,9 +326,12 @@ function render(t) {
   // Κεφάλαιο 3: ένα ελατήριο για την κάρτα και το κινητό (cu: είσοδος, ζ = 0,78) και επιτάχυνση στην έξοδο (g).
   const cu = spring(t, TL.chip, 8, 0.78), ce = lin(t, TL.chipOut, 0.5), g = ce * ce, cm = cu * (1 - g);
   c.s *= 1 + (CM.k - 1) * cm; c.cy += (CM.cy - c.cy) * cm;
+  // Story 3: από το 11,8″ (χρόνος ταινίας) το κινητό μικραίνει και ανεβαίνει για να χωρέσει από κάτω η κάρτα.
+  const s3m = s3Card ? smooth(lin(t, 11.8, 0.8)) : 0;
+  if (s3m > 0) { const T3 = C916(S3P.cy, 0, 0, wide(S3P.k), O, P0); for (const k of Object.keys(c)) c[k] = mixv(c[k], T3[k], s3m); }
   // Αντανάκλαση και σκιές του κινητού στο δάπεδο: σβήνουν (και το σβήσιμο του πάτου στενεύει) πριν βγει η κάρτα,
   // με το ίδιο ελατήριο (η κάρτα φαίνεται από cm ≈ 0,45 και μετά).
-  const rf = 1 - smooth(Math.min(1, Math.max(0, cm) / 0.35)); reflA = rf;
+  const rf = 1 - smooth(Math.min(1, Math.max(0, cm, s3Card ? smooth(lin(t, 11.8, 0.8)) : 0) / 0.35)); reflA = rf;
   ph.style.webkitBoxReflect = `below 30px linear-gradient(transparent 70%, color-mix(in srgb, var(--bg-surface) ${px(18 * rf)}%, transparent))`;
   const fbTop = FB.top + (FB.solid - FBT - FB.top) * (1 - rf);
   fadeBot.style.top = fbTop + 'px'; fadeBot.style.height = H - fbTop + 'px'; fadeBot.style.setProperty('--solid', `${((H - FB.solid) / (H - fbTop) * 100).toFixed(1)}%`);
@@ -359,7 +373,7 @@ function render(t) {
   // με επιτάχυνση. Πάντα αδιαφανής: κρύβει ό,τι έχει πίσω της, ποτέ μισοδιάφανη πάνω σε γράμματα.
   // Η κάρτα ξεκινά 330 px κάτω από το συμπαγές του πάτου: με το ίδιο ελατήριο βγαίνει όταν το κινητό έχει ήδη μικρύνει.
   const drop = FB.solid + 330 - (CHY - CHH / 2);
-  chip.style.display = t >= TL.chip && ce < 1 ? 'flex' : 'none'; chip.style.opacity = '1';
+  chip.style.display = t >= TL.chip && ce < 1 ? 'flex' : 'none'; const cTop = CHY - CHH / 2 + (1 - cu) * drop + g * drop; chip.style.opacity = clamp((FB.solid - FBT - cTop - CHH) / (CHH * 0.6) + 1, 0, 1).toFixed(3); // v12: αδιαφανής μόνο όταν όλη η κάρτα είναι πάνω από τη ζώνη σβησίματος
   // ΜΑΡΚ: ο αριθμός σβήνει προς τα μέσα όσο η κάρτα κάθεται (από το πρώτο δέκατο έκτο, 0,3″) και μία λάμψη περνά
   // από αριστερά προς τα δεξιά (TL.shine, 0,7″).
   mn.style.opacity = smooth(lin(t, TL.chip + 60 / TL.bpm / 4, 0.3)).toFixed(3);
@@ -374,7 +388,7 @@ function render(t) {
     im.style.filter = s < 0.995 ? `drop-shadow(${((1 - s) * 6).toFixed(1)}px ${((1 - s) * 14).toFixed(1)}px ${((1 - s) * 18).toFixed(1)}px color-mix(in srgb, var(--shadow-ink) ${px((1 - s) * 22)}%, transparent))` : 'none'; });
   ge.style.opacity = (spring(t, TL.e9Glow, 10) * (1 - lin(t, 21.8, 0.4))).toFixed(3);
   // Φράσεις: μπαίνουν ήρεμα και φεύγουν πριν από την επόμενη κίνηση.
-  LINES.forEach((e, i) => { const [a, b] = LT[i], u = spring(t, a, 9), o = Math.min(1, u * 1.4) * (1 - lin(t, b - 0.4, 0.4));
+  LINES.forEach((e, i) => { const [a, b] = LT[i], u = spring(t, a, 9), o = Math.min(1, u * 1.4) * (1 - lin(t, b - 0.25, 0.25));
     e.style.display = o > 0.001 ? 'block' : 'none'; e.style.opacity = o.toFixed(3); e.style.transform = `translateY(${px((1 - u) * 14)}px)`; });
   const bo = lin(t, 5.3, 0.4) * (1 - lin(t, TL.titles[0] - 0.7, 0.4)); badge.style.display = bo > 0.001 ? 'block' : 'none'; badge.style.opacity = bo.toFixed(3);
   // Σήμα: μεγάλο στο άνοιγμα, μικραίνει στη γωνία (1,6 έως 2,4″)· σβήνει όταν μπαίνει η κάρτα του κλεισίματος.
@@ -382,11 +396,13 @@ function render(t) {
   { const k = ST ? 1 : smooth(lin(t, 1.2, 0.8)), sc = 1 + (BR.big / BR.small - 1) * (1 - k);
     const dx = -(W - 144 - BR.big * 563 / 90) * (1 - k), dy = (LINE.y - BR.top) * (1 - k); // 563 × 90: η αναλογία του αρχείου
     brand.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${sc.toFixed(4)})`;
-    const bo2 = ST && SN !== 3 ? 1 : 1 - lin(t, TL.titles[0] - 0.25, 0.25); brand.style.opacity = bo2.toFixed(3); brand.style.display = bo2 > 0.001 ? 'block' : 'none'; }
+    const bo2 = SN === 3 ? 1 - lin(t, 12.3, 0.2) : ST ? 1 : 1 - lin(t, TL.titles[0] - 0.25, 0.25); brand.style.opacity = bo2.toFixed(3); brand.style.display = bo2 > 0.001 ? 'block' : 'none'; }
   // Πηγές: μπαίνουν μία μία (0,2 έως 0,8″), αιωρούνται και στη στροφή (3,7 έως 4,15″) μαζεύονται προς το κινητό και σβήνουν, χωρίς να το αγγίξουν.
   SRC.forEach((e, i) => { const a = 0.2 + 0.3 * i, u = spring(t, a, 9), g2 = smooth(lin(t, 3.7, 0.45)), dir = e.dataset.side === 'l' ? 1 : -1;
     const o = ST && SN !== 1 ? 0 : Math.min(1, u * 1.4) * (1 - g2); e.style.display = o > 0.001 ? 'block' : 'none'; e.style.opacity = o.toFixed(3);
     e.style.transformOrigin = dir > 0 ? '100% 50%' : '0 50%'; e.style.transform = `translateY(${((1 - u) * 18 + Math.sin(t * 1.3 + i) * 5).toFixed(1)}px) scale(${(1 - 0.1 * g2).toFixed(4)})`; });
+  if (s3Card) { const u = spring(t, 12.45, 8, 0.86); s3Card.style.display = t >= 12.45 ? 'block' : 'none'; s3Card.style.opacity = Math.min(1, u * 1.6).toFixed(3);
+    s3Card.style.transform = `translateY(${px((1 - u) * 40)}px)`; }
   // Κλείσιμο: η κάρτα ανεβαίνει λίγο πριν από το σήμα, μετά η στοίβα μία μία γραμμή· η γραμμή με το «Ακολούθησε».
   { const a = TL.titles[0], u = spring(t, a, 8, 0.86); // v11: η κάρτα μπαίνει μαζί με το σήμα και τον τίτλο, ποτέ άδεια endCard.style.display = t >= a ? 'block' : 'none';
     endCard.style.opacity = Math.min(1, u * 1.6).toFixed(3); endCard.style.transform = `translateY(${px((1 - u) * 46)}px) scale(${(0.985 + 0.015 * Math.min(1, u)).toFixed(4)})`;
@@ -422,10 +438,10 @@ window.qaLayout = (T) => {
   const overlay = [];
   const push = (k, el, text) => { const o = op(el); if (o > 0.02) overlay.push({ k, text: text ?? el.textContent, b: R(el), o, opaque: el === chip, under: el === chip, container: el === endCard }); };
   LINES.forEach((e) => push('λεζάντα', e)); push('ετικέτα', badge); push('κάρτα ΜΑΡΚ', chip, 'ΜΑΡΚ');
-  [logo, msgEl, ctaEl, followEl, urlEl].forEach((e) => push('κλείσιμο', e, e === logo ? 'σήμα' : undefined)); push('κλείσιμο', endCard, 'κάρτα κλεισίματος');
+  [logo, msgEl, ctaEl, followEl, urlEl].forEach((e) => push('κλείσιμο', e, e === logo ? 'σήμα' : undefined)); push('κλείσιμο', endCard, 'κάρτα κλεισίματος'); if (s3Card) push('κλείσιμο', s3Card, 'κάρτα story 3');
   if (markEl) push('σημάδι', markEl);
   push('σήμα γωνίας', brand, 'PROPERWISE'); SRC.forEach((e) => push('πηγή', e));
-  const brandOn = Math.max(op(brand), op(logo)) > 0.5;
+  const brandOn = Math.max(op(brand), op(logo), s3Card ? op(s3Card) : 0) > 0.5;
   const phone = { b: R(ph), o: op(ph) };
   // Αντανάκλαση (κάτω από το κινητό, ίσο ύψος) και σκιές στο δάπεδο, με την ορατότητά τους.
   const floor = [{ k: 'αντανάκλαση', b: [phone.b[0], phone.b[3], phone.b[2], 2 * phone.b[3] - phone.b[1]], o: reflA * phone.o },

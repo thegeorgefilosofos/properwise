@@ -95,7 +95,7 @@ const stems = (text: string) => text.split(/[\s,.:;«»!?·()]+/).map((w) => w.t
 const pieces: { name: string; lines: string[] }[] = [];
 const filmLines = [...film.matchAll(/line\(\d, '([^']+)'\)/g)].map((x) => nl(x[1]));
 pieces.push({ name: 'ταινία', lines: [...filmLines, MSG_TEXT(), CTA, ...[...film.matchAll(/const FOLLOW = '([^']+)'/g)].map((x) => x[1])] });
-for (const m of film.matchAll(/(\d): \{ cap: \{ \d: '([^']+)' \}(?:, cta: '([^']*)')?/g)) pieces.push({ name: `story ${m[1]}`, lines: [nl(m[2]), ...(m[3] ? [m[3]] : [])] });
+for (const m of film.matchAll(/(\d): \{ cap: \{ \d: '([^']+)' \}(?:, cta: '([^']*)')?(, close: true)?/g)) pieces.push({ name: `story ${m[1]}`, lines: [nl(m[2]), ...(m[3] ? [m[3]] : []), ...(m[4] ? ['Έρχεται από το Ιδιοκτήτης+.', 'Ακολούθησε για να το δεις πρώτος.'] : [])] });
 function MSG_TEXT() { const x = /const MSG = \['([^']+)'\]/.exec(film); return x ? x[1] : ''; }
 for (const pc of pieces) {
   const seen = new Map<string, string>();
