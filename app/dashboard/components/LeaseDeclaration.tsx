@@ -18,7 +18,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import * as properties from '@/lib/data/properties';
 import * as tenantStore from '@/lib/data/tenants';
-import { T, TT, Btn, IconBtn, Modal, Spinner, fd } from '@/components/Theme';
+import { T, TT, Btn, IconBtn, Modal, fd, Skeleton } from '@/components/Theme';
 import { Copy, Check, ExternalLink, Printer, AlertTriangle, Clock } from 'lucide-react';
 import { notifyError } from '@/components/Toast';
 import { must } from '@/lib/supabase/must';
@@ -276,12 +276,12 @@ export default function LeaseDeclaration({ open, onClose, propertyId, userId, su
         </Btn>
       </>}>
 
-      {loading ? <Spinner size={18} label="Φόρτωση…" /> : <>
+      {loading ? <Skeleton rows={3} h={44} r={T.radius.inner} /> : <>
 
         {/* Ετυμηγορία */}
         <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '13px 15px', borderRadius: T.radius.inner,
                       background: `color-mix(in srgb, ${toneVar} 8%, transparent)`, border: `1px solid color-mix(in srgb, ${toneVar} 28%, transparent)` }}>
-          <span className="po-lead-ico" style={{ width: 22, height: 22, borderRadius: '50%', background: toneVar, color: 'var(--on-tone)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700 }}>
+          <span className="po-lead-ico" style={{ width: 22, height: 22, borderRadius: T.radius.pill, background: toneVar, color: 'var(--on-tone)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700 }}>
             {decl.readiness === 'ready' ? '✓' : decl.readiness === 'invalid' ? '✕' : '!'}
           </span>
           <span style={{ fontSize: 'var(--fs-base)', color: 'var(--text-primary)', lineHeight: 1.5 }}>{decl.summary}</span>

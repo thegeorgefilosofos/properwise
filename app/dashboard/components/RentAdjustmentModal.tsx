@@ -11,7 +11,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import * as properties from '@/lib/data/properties';
 import * as tenantStore from '@/lib/data/tenants';
 import { saved } from '@/components/dbWrite';
-import { T, TT, Btn, Segmented, Spinner, EmptyState, Modal, InfoBanner, fixedCols } from '@/components/Theme';
+import { T, TT, Btn, Segmented, EmptyState, Modal, InfoBanner, fixedCols, Skeleton } from '@/components/Theme';
 import { Building2 } from 'lucide-react';
 import { InfoHint } from './InfoHint';
 
@@ -446,7 +446,7 @@ export default function RentAdjustmentModal({ open, onClose, userId, supabase, b
           {/* Κοινά primitives αντί για δύο γυμνές γραμμές κειμένου: η ίδια «Φόρτωση…»
               και το ίδιο «δεν υπάρχουν ακίνητα» υπήρχαν αυτούσια σε LeaseModal και
               OwnerSplit, με διαφορετική στοίχιση σε κάθε παράθυρο. */}
-          {loading ? <Spinner size={18} label="Φόρτωση…" /> : props.length === 0 ? <EmptyState icon={<Building2 size={20} />} title="Κανένα ακίνητο ακόμη" hint="Πρόσθεσε ακίνητο για να συντάξεις δήλωση αναπροσαρμογής." /> : (
+          {loading ? <Skeleton rows={3} h={44} r={T.radius.inner} /> : props.length === 0 ? <EmptyState icon={<Building2 size={20} />} title="Κανένα ακίνητο ακόμη" hint="Πρόσθεσε ακίνητο για να συντάξεις δήλωση αναπροσαρμογής." /> : (
             <>
               <ScanButton onExtract={doc => {
                 if (doc.tenant_name) setTenant(doc.tenant_name);

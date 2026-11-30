@@ -39,8 +39,8 @@ export function ContactRow({ contact, onOpen, selected, onSelect, bulkMode, scop
         aria-label={bulkMode ? `Επιλογή ${name}` : undefined}
         style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 12, minHeight: CONTACT_ROW_H, padding: '8px 4px', border: 0, background: 'transparent', color: 'inherit', textAlign: 'left', cursor: 'pointer', font: 'inherit' }}>
         {extra.avatar_url
-          ? <RuntimeImg src={extra.avatar_url} alt="" style={{ width: AVATAR, height: AVATAR, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
-          : <span aria-hidden="true" style={{ width: AVATAR, height: AVATAR, borderRadius: '50%', background: 'var(--accent-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, color: 'var(--accent)', flexShrink: 0 }}>{initialsOf(contact.full_name) || <GroupIcon size={14} />}</span>}
+          ? <RuntimeImg src={extra.avatar_url} alt="" style={{ width: AVATAR, height: AVATAR, borderRadius: T.radius.pill, objectFit: 'cover', flexShrink: 0 }} />
+          : <span aria-hidden="true" style={{ width: AVATAR, height: AVATAR, borderRadius: T.radius.pill, background: 'var(--accent-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, color: 'var(--accent)', flexShrink: 0 }}>{initialsOf(contact.full_name) || <GroupIcon size={14} />}</span>}
         <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span className="po-elide" title={name} style={{ fontSize: 'var(--fs-md)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-primary)' }}>{name}</span>
           <span className="po-elide" style={{ fontSize: 'var(--fs-xs)', lineHeight: 1.3, color: overdue ? 'var(--negative)' : 'var(--text-tertiary)', display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -52,7 +52,7 @@ export function ContactRow({ contact, onOpen, selected, onSelect, bulkMode, scop
       {contact.phone && !bulkMode && (
         <a href={'tel:' + contact.phone} aria-label={`Κλήση ${name}`} title={displayPhone(contact.phone)}
           className="ct-row-call"
-          style={{ width: T.h.lg, height: T.h.lg, flexShrink: 0, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent)', textDecoration: 'none' }}>
+          style={{ width: T.h.lg, height: T.h.lg, flexShrink: 0, borderRadius: T.radius.pill, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent)', textDecoration: 'none' }}>
           <Phone size={17} aria-hidden="true" />
         </a>
       )}
@@ -95,7 +95,7 @@ export function CompactRow({ contact, onOpen, onEdit, onDelete, selected, onSele
           «κατάσταση σχέσης» — τέσσερα χρώματα για μια επιλογή χωρίς συνέπεια. */}
       {/* Το χρώμα και το title δεν φτάνουν στον αναγνώστη οθόνης· το κρυφό
           κείμενο ναι. */}
-      <div title={overdue ? 'Ληξιπρόθεσμο ραντεβού' : undefined} style={{ width: 8, height: 8, borderRadius: '50%', background: overdue ? 'var(--negative)' : 'var(--border-default)', flexShrink: 0 }}>
+      <div title={overdue ? 'Ληξιπρόθεσμο ραντεβού' : undefined} style={{ width: 8, height: 8, borderRadius: T.radius.pill, background: overdue ? 'var(--negative)' : 'var(--border-default)', flexShrink: 0 }}>
         {overdue && <span className="sr-only">Ληξιπρόθεσμο ραντεβού</span>}
       </div>
       <div {...pressable(() => onOpen && !bulkMode && onOpen())} style={{ width: 200, minWidth: 120, flexShrink: 1, cursor: onOpen && !bulkMode ? 'pointer' : 'default' }}>

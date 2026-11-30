@@ -510,7 +510,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
     {calAlert&&(
       <button type="button" className="cal-alerts" onClick={()=>setViewMode('agenda')}
         style={{ display:'inline-flex', alignItems:'center', gap:6, minHeight:T.h.md, padding:0, border:0, background:'transparent', color:'var(--text-secondary)', fontFamily:T.font.sans, fontSize:'var(--fs-xs)', textAlign:'left', cursor:'pointer' }}>
-        <span aria-hidden="true" style={{ width:8, height:8, borderRadius:'50%', flexShrink:0, background: overdue.length>0 ? 'var(--negative)' : 'var(--warning)' }}/>
+        <span aria-hidden="true" style={{ width:8, height:8, borderRadius: T.radius.pill, flexShrink:0, background: overdue.length>0 ? 'var(--negative)' : 'var(--warning)' }}/>
         <span style={{ fontVariantNumeric:'tabular-nums' }}>{calAlert}</span>
         <ChevronRight size={14} aria-hidden="true" style={{ color:'var(--text-tertiary)', flexShrink:0 }}/>
       </button>
@@ -523,7 +523,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
   </>)
   const menuNode = (
         <div ref={menuRef} style={{ position:'relative' }}>
-          <button ref={menuBtnRef} aria-label="Περισσότερα" aria-haspopup="menu" aria-expanded={showMenu} title="Περισσότερα" onClick={()=>setShowMenu(m=>!m)} style={{ width:T.h.lg, height:T.h.lg, borderRadius:'50%', border:'1px solid '+(showMenu?'var(--border-default)':'var(--border-subtle)'), background:showMenu?'var(--bg-elevated)':'var(--bg-surface)', cursor:'pointer', color:'var(--text-secondary)', display:'flex', alignItems:'center', justifyContent:'center' }}><MoreHorizontal size={18}/></button>
+          <button ref={menuBtnRef} aria-label="Περισσότερα" aria-haspopup="menu" aria-expanded={showMenu} title="Περισσότερα" onClick={()=>setShowMenu(m=>!m)} style={{ width:T.h.lg, height:T.h.lg, borderRadius: T.radius.pill, border:'1px solid '+(showMenu?'var(--border-default)':'var(--border-subtle)'), background:showMenu?'var(--bg-elevated)':'var(--bg-surface)', cursor:'pointer', color:'var(--text-secondary)', display:'flex', alignItems:'center', justifyContent:'center' }}><MoreHorizontal size={18}/></button>
           {showMenu&&createPortal(
             <div ref={menuPopRef} role="menu" style={{ position:'fixed', top:menuCoords.top, left:menuCoords.left, transform:menuCoords.up?'translateY(-100%)':'none', width:248, maxHeight:'min(392px, calc(80vh / var(--zoom, 1)))', overflowY:'auto', background:'var(--bg-elevated)', border:'1px solid var(--border-subtle)', borderRadius: T.radius.popup, boxShadow:'var(--elev-3)', padding:6, zIndex:3000 }}>
               {([

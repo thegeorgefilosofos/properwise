@@ -836,7 +836,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
         {steps.map((st, i) => (
           <div key={i} className="ref-step" style={{ ...card, padding: T.sp.lg, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span className="ref-step-n" style={{ width: 26, height: 26, borderRadius: '50%', background: 'var(--bg-overlay)', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, transition: 'background .18s, color .18s' }}>{st.n}</span>
+              <span className="ref-step-n" style={{ width: 26, height: 26, borderRadius: T.radius.pill, background: 'var(--bg-overlay)', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, transition: 'background .18s, color .18s' }}>{st.n}</span>
               <span className="ref-step-ic" style={{ color: 'var(--text-tertiary)', transition: 'color .18s' }}><Ic d={st.d2} s={20} /></span>
             </div>
             <div style={{ ...TT.h2, fontSize: 'var(--fs-base)' }}>{st.t}</div>

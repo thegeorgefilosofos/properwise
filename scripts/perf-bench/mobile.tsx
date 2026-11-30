@@ -96,6 +96,9 @@ import { OverviewTab } from '@/app/dashboard/components/OverviewTab';
 // της εφαρμογής και σε καμία σκηνή του πάγκου: ό,τι σκέπαζε δεν το μετρούσε
 // κανείς. Με `?noa=1` αποδίδεται ΠΑΝΩ από τη σκηνή, όπως στο app/dashboard/page.tsx.
 import PropertyAssistant from '@/app/dashboard/components/PropertyAssistant';
+// ΤΟ ΗΣΥΧΟ «N ΝΕΑ» ΖΕΙ ΣΤΗ ΜΠΑΡΑ (Πιο απλό, 3), άρα και στην αντιγραφή της εδώ.
+import NewsChip from '@/app/dashboard/components/NewsChip';
+import { REGULATORY_UPDATES_2026 } from '@/lib/accounting/updates2026';
 import TabPlan from '@/app/dashboard/components/TabPlan';
 import PropertySwitcher from '@/app/dashboard/components/PropertySwitcher';
 import { BOTTOM_NAV } from '@/app/dashboard/components/shell/nav';
@@ -205,6 +208,11 @@ window.__respond = respond;
 // Η ΕΝΗΜΕΡΩΣΗ ΤΩΝ ΓΡΑΦΕΙΩΝ (ΑΠ-11). Ο ψεύτικος λογαριασμός δεν έχει ημερομηνία
 // δημιουργίας, οπότε η Επισκόπηση δείχνει τη γενική γραμμή. Εδώ είναι
 // ιδιοκτήτης από πριν από την έκδοση των γραφείων και βλέπει την κάρτα.
+// «N ΝΕΑ» ΜΕ ΔΥΟ ΝΕΑ (Πιο απλό, 3). Ο περιηγητής θυμάται όλα τα γεγονότα της
+// έρευνας εκτός από τα δύο τελευταία: το σήμα της μπάρας γράφει «2 νέα».
+if (which === 'overviewNews') {
+  try { localStorage.setItem('pw:news-seen:u1', JSON.stringify(REGULATORY_UPDATES_2026.slice(0, -2).map(u => `research:${u.id}`))); } catch { /* χωρίς αποθήκευση: το σήμα δεν φαίνεται */ }
+}
 if (which === 'overviewFirmNotice') {
   const auth = (createClient() as unknown as { auth: { getUser: () => Promise<unknown> } }).auth;
   auth.getUser = async () => ({ data: { user: { id: 'u1', email: 'dokimi@example.com', created_at: '2026-09-01T09:00:00Z', user_metadata: {} } }, error: null });
@@ -490,6 +498,7 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   bulkPlan: () => <MyaadeImport userId="u1" limit={1} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialDoc={bulkDoc(3)} />,
   bulkWrongDoc: () => <MyaadeImport userId="u1" limit={3} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialFailure={wrongDoc(INCOME_TAX_REASON)} />,
   overview: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
+  overviewNews: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
   overviewFirmNotice: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
   portfolio: () => <PortfolioTab properties={bench.properties} userId="u1" onSelectProperty={() => {}} />,
   cash: () => <CashHero cash={cash} showIncome onNavigate={() => {}} onRecordRent={() => {}} />,
@@ -663,6 +672,7 @@ function BenchTopbar() {
           ΔΕΝ ΥΠΗΡΧΕ στην εφαρμογή, όπου η λέξη δεν γράφεται ποτέ και το κουμπί
           είναι φακός με τη συντόμευση δίπλα, κρυμμένη σε κινητό. Ενας πάγκος
           που γράφει δικό του σήμα μετράει τον εαυτό του. */}
+      <NewsChip userId="u1" onNavigate={() => {}} />
       <button aria-label="Αναζήτηση" className="topbar-search" style={{ display: 'flex', alignItems: 'center', gap: 8, height: T.h.md, padding: '0 10px 0 12px', borderRadius: T.radius.modal, border: '1px solid var(--border-default)', background: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer', flexShrink: 0 }}>
         <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
         <span className="desktop-only" style={{ fontSize: 11, fontFamily: T.font.mono, color: 'var(--text-tertiary)', border: '1px solid var(--border-subtle)', borderRadius: 6, padding: '1px 5px' }}>Ctrl K</span>

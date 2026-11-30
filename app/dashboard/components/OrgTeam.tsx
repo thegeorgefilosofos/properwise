@@ -388,7 +388,7 @@ export default function OrgTeam({ userId }: { userId: string }) {
           <div style={{ marginTop: 12 }}>
             {me.canEdit ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--positive)', fontFamily: T.font.sans }}>
-                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--positive)', flexShrink: 0 }} />
+                <span style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: 'var(--positive)', flexShrink: 0 }} />
                 Έχεις δικαιώματα επεξεργασίας στο χαρτοφυλάκιο.
               </div>
             ) : editPending ? (

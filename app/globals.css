@@ -956,19 +956,53 @@ body {
    MD3 CARDS — Google's exact elevation system
 ══════════════════════════════════════════════════════════════ */
 
-/* Elevated card (Google's default) */
+/* ═══ ΕΝΑ ΣΥΣΤΗΜΑ: ΜΙΑ ΓΩΝΙΑ, ΜΙΑ ΣΚΙΑ, ΜΙΑ ΚΙΝΗΣΗ («Πιο απλό, 3», 30/11/2026)
+   Κάρτα, μενού, φύλλο και παράθυρο έχουν την ίδια γωνία (`--radius`, ίδια με
+   το T.radius.surface) και την ίδια σκιά (`--shadow`). Ανοίγουν και κλείνουν
+   με την ίδια κίνηση (`--motion`, `--ease-out`, ίδια με το T.motion). Το
+   `--shadow` γράφεται μία φορά: τα `--elev-1` και `--highlight-inset` που
+   δένει τα ξαναγράφει κάθε θέμα στο ίδιο στοιχείο. Με λιγότερη κίνηση, από τη
+   συσκευή ή από τις Ρυθμίσεις, η διάρκεια γίνεται μηδέν. */
+:root {
+  --radius: 14px;
+  --motion: 180ms;
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+}
+/* Η σκιά δηλώνεται ΚΑΙ σε κάθε περιτύλιγμα θέματος: μια custom property λύνει
+   τα var() της εκεί όπου δηλώνεται. Χωρίς αυτό, ένας οδηγός με δικό του
+   `data-mode="dark"` θα κληρονομούσε τη σκιά του φωτεινού από τη ρίζα. */
+:root, [data-mode] { --shadow: var(--highlight-inset), var(--elev-1); }
+@media (prefers-reduced-motion: reduce) { :root { --motion: 0.001ms; } }
+:root[data-motion="reduce"] { --motion: 0.001ms; }
+
 /* ΕΝΙΑΙΑ κάρτα — μία και μόνη αισθητική για ΟΛΟ το app (Google outlined):
-   λεπτό border, ίδια ακτίνα 14, χωρίς βαριά σκιά. Ταυτίζεται με το <Card> του
-   Theme.tsx ώστε global .card και component Card να δείχνουν πανομοιότυπα. */
+   λεπτό border, η γωνία και η σκιά του συστήματος. Ταυτίζεται με το <Card>
+   του Theme.tsx ώστε global .card και component Card να δείχνουν πανομοιότυπα.
+   ΗΣΥΧΗ: δεν σηκώνεται όταν περνά από πάνω το ποντίκι. Μια κάρτα που δεν
+   πατιέται δεν λέει «πάτησέ με». */
 .card {
   background: var(--surface-raised);
   border: 1px solid var(--border-raised);
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 16px;
-  box-shadow: var(--highlight-inset), var(--elev-1);
-  transition: border-color 0.2s cubic-bezier(0.2,0,0,1), box-shadow 0.2s cubic-bezier(0.2,0,0,1);
+  box-shadow: var(--shadow);
 }
-.card:hover { box-shadow: var(--highlight-inset-strong), var(--elev-2); border-color: var(--border-default); }
+/* ΚΑΡΤΑ ΜΕΣΑ ΣΕ ΚΑΡΤΑ ΔΕΝ ΧΩΡΙΖΕΙ ΤΙΠΟΤΑ. Η εσωτερική χάνει πλαίσιο, σκιά και
+   φόντο και μένει μόνο ως ομάδα· το ίδιο κάνει το <Card> με το SurfaceContext. */
+.card .card { background: transparent; border: 0; box-shadow: none; padding: 0; border-radius: 0; }
+
+/* ΤΟ ΗΣΥΧΟ ΣΗΜΑ «N ΝΕΑ» (NewsChip). Πιλούλα στον τόνο, χωρίς περίγραμμα: δεν
+   φωνάζει, απλώς υπάρχει. Ανοίγει τη λίστα με όσα ήρθαν μόνα τους. */
+.po-news-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: var(--h-sm); padding: 0 12px;
+  border: 0; border-radius: 999px; background: var(--accent-soft); color: var(--accent-on-container);
+  font-family: inherit; font-size: var(--fs-note); font-weight: 600; line-height: 1; cursor: pointer; white-space: nowrap;
+  transition: background-color var(--motion) var(--ease-out);
+}
+.po-news-chip::before { content: ''; width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+.po-news-chip:hover, .po-news-chip[aria-expanded="true"] { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.po-news-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.po-news-word { white-space: pre; }
 
 /* ══════════════════════════════════════════════════════════════════════════
    Η ΚΑΡΤΑ ΕΓΓΡΑΦΗΣ — ΤΟ ΤΕΤΑΡΤΟ ΣΥΣΤΑΤΙΚΟ ΤΟΥ ΒΙΒΛΙΟΥ
@@ -3033,7 +3067,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .po-row-btn:disabled { cursor: default; color: var(--text-tertiary); }
 .po-disclosure-title { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .po-disclosure-meta { flex: 0 0 auto; color: var(--text-secondary); font-weight: 600; font-variant-numeric: tabular-nums; }
-.po-disclosure-chev { flex: 0 0 auto; color: var(--text-tertiary); transition: transform .2s cubic-bezier(.2,0,0,1); }
+.po-disclosure-chev { flex: 0 0 auto; color: var(--text-tertiary); transition: transform var(--motion) var(--ease-out); }
 .po-disc[data-open] > .po-row-btn .po-disclosure-chev,
 .po-disc[data-open] > .po-disc-h > .po-row-btn .po-disclosure-chev { transform: rotate(90deg); }
 .po-disc-h { margin: 0; font: inherit; }
@@ -3044,6 +3078,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .po-disc-flat > .po-row-btn, .po-disc-flat > .po-disc-h > .po-row-btn { font-size: var(--fs-base); }
 .po-disclosure-body[hidden] { display: none; }
 .po-disclosure-body { padding-top: 12px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+/* Το άνοιγμα με την κίνηση του συστήματος: ήπια εμφάνιση και 4px κάθοδος. */
+@keyframes po-open { from { opacity: 0; transform: translateY(-4px); } }
+.po-disc[data-open] > .po-disclosure-body { animation: po-open var(--motion) var(--ease-out); }
 @media (prefers-reduced-motion: reduce) { .po-disclosure-chev { transition: none; } }
 /* «N νέα» της γραμμής «Εισερχόμενα»: το ένα σήμα για ό,τι ήρθε μόνο του. */
 .exp-inbox-badge { display: inline-flex; align-items: center; min-height: 24px; padding: 0 8px; border-radius: 100px; background: var(--accent-soft); color: var(--accent); font-size: var(--fs-xs); font-weight: 600; }
@@ -3705,6 +3742,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .app-topbar .topbar-switch { width: fit-content; max-width: calc(100% + 10px); }
   .app-topbar .topbar-status-wrap { grid-column: 1 / 3; grid-row: 2; justify-self: start; max-width: 100%; }
   .app-topbar .topbar-search { grid-column: 3; grid-row: 2; margin-right: 0; }
+  /* Το «N νέα» στη δεύτερη σειρά, δίπλα στον φακό, μόνο με τον αριθμό. */
+  .app-topbar .po-news { grid-column: 2; grid-row: 2; justify-self: end; }
+  .app-topbar .po-news-word { display: none; }
+  .app-topbar:has(.po-news) .topbar-status-wrap { max-width: calc(100% - 64px); }
   .app-content { padding: 14px 16px 28px; }
 
   /* ═══ Η ΠΡΩΤΗ ΟΘΟΝΗ ΕΙΝΑΙ ΓΙΑ ΤΟ ΠΕΡΙΕΧΟΜΕΝΟ, ΟΧΙ ΓΙΑ ΤΗΝ ΤΑΜΠΕΛΑ ═══════
@@ -4311,7 +4352,7 @@ body { hyphens: none; }
    μπάρα αφής του iPhone (`env`) μακριά από τα κουμπιά. Ταμπλέτα και γραφείο:
    ίδια όπως πριν, κεντραρισμένο. */
 .po-modal-scrim { display: flex; align-items: center; justify-content: center; padding: 16px; }
-.po-modal { position: relative; width: min(var(--modal-w, 620px), 100%); max-height: calc(92dvh / var(--zoom, 1)); border-radius: var(--modal-r, 18px); }
+.po-modal { position: relative; width: min(var(--modal-w, 620px), 100%); max-height: calc(92dvh / var(--zoom, 1)); border-radius: var(--radius); animation: po-open var(--motion) var(--ease-out); }
 .po-modal-body { padding: 24px; }
 .po-modal-foot { padding: 14px 24px; }
 .po-modal-grip { display: none; }
@@ -4323,11 +4364,11 @@ body { hyphens: none; }
   .po-modal {
     width: 100%;
     max-height: min(calc(90dvh / var(--zoom, 1)), calc(var(--vvh, calc(100dvh / var(--zoom, 1))) - 16px));
-    border-radius: var(--modal-r, 18px) var(--modal-r, 18px) 0 0;
+    border-radius: var(--radius) var(--radius) 0 0;
     border-bottom: 0 !important;
     /* Χωρίς `fill-mode`: μετά την είσοδο το transform φεύγει εντελώς, ώστε οι
        λίστες με position: fixed μέσα στο παράθυρο να μετρούν από την οθόνη. */
-    animation: po-sheet-up 0.2s cubic-bezier(0.2, 0, 0, 1);
+    animation: po-sheet-up var(--motion) var(--ease-out);
   }
   .po-modal-grip {
     display: block; position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
@@ -8995,7 +9036,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .tn-sum {
   display: grid; gap: 16px; padding: 20px; margin-bottom: 16px;
   background: var(--bg-surface); border: 1px solid var(--border-subtle);
-  border-radius: 14px; box-shadow: var(--shadow-sm);
+  border-radius: var(--radius); box-shadow: var(--shadow);
 }
 .tn-sum-label { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); font-weight: 600; color: var(--text-secondary); }
 .tn-sum-label svg { color: var(--accent); flex-shrink: 0; }
@@ -9007,8 +9048,11 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .tn-sum-rows { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .tn-sum-row {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px;
-  padding: 10px 12px; border-radius: 12px; background: var(--bg-elevated);
+  padding: 10px 0; border-top: 1px solid var(--border-subtle);
 }
+/* ΓΡΑΜΜΕΣ, ΟΧΙ ΠΛΑΚΙΔΙΑ ΜΕΣΑ ΣΤΗΝ ΚΑΡΤΑ («Πιο απλό, 3»): κάθε σειρά ήταν δεύτερο
+   γκρι κουτί μέσα στην κάρτα. Τώρα τη χωρίζει μια λεπτή γραμμή, όπως μια λίστα. */
+.tn-sum-rows { gap: 0; }
 .tn-sum-ico {
   width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
@@ -9017,7 +9061,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .tn-sum-name { display: flex; flex-direction: column; min-width: 0; font-size: var(--fs-md); font-weight: 500; color: var(--text-primary); }
 .tn-sum-name small { margin-top: 2px; font-size: var(--fs-sm); font-weight: 400; color: var(--text-tertiary); }
 .tn-sum-val { font-size: var(--fs-md); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-primary); white-space: nowrap; }
-.tn-sum-row[data-tone="negative"] { background: var(--negative-dim); }
+/* Ο τόνος το λέει το εικονίδιο και το κείμενο, όχι ένα δεύτερο κουτί (Πιο απλό, 3). */
 .tn-sum-row[data-tone="negative"] .tn-sum-ico { background: var(--negative-soft); color: var(--negative); }
 .tn-sum-row[data-tone="negative"] .tn-sum-val,
 .tn-sum-row[data-tone="negative"] .tn-sum-name small { color: var(--negative); }
@@ -9026,7 +9070,6 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   .tn-sum-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 }
 /* Ο τόνος προσοχής της σύνοψης: ανοιχτά ποσά που περιμένουν (Χαρτοφυλάκιο). */
-.tn-sum-row[data-tone="warning"] { background: var(--warning-dim); }
 .tn-sum-row[data-tone="warning"] .tn-sum-ico { background: var(--warning-soft); color: var(--warning); }
 .tn-sum-row[data-tone="warning"] .tn-sum-name small { color: var(--warning-on-container); }
 
@@ -9039,7 +9082,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .pf-sum .tn-sum-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .pf-sum .tn-sum-row {
   grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 12px; row-gap: 2px;
-  align-items: center; padding: 10px 12px;
+  align-items: center; padding: 10px 0;
 }
 .pf-sum .tn-sum-ico { grid-row: 1 / span 2; width: 28px; height: 28px; border-radius: 8px; }
 .pf-sum .tn-sum-name { grid-column: 2; grid-row: 1; font-size: var(--fs-sm); color: var(--text-secondary); }
@@ -9065,11 +9108,11 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 @media (max-width: 899px) {
   .pf-sum { gap: 12px; padding: 20px; }
   .pf-sum .tn-sum-rows { gap: 10px; }
-  .pf-sum .tn-sum-row { padding: 12px; }
+  .pf-sum .tn-sum-row { padding: 12px 0; }
 }
 @media (min-width: 900px) {
   .pf-sum { grid-template-columns: minmax(0, 0.8fr) minmax(0, 3fr); padding: 14px 20px; gap: 24px; }
-  .pf-sum .tn-sum-row { padding: 8px 12px; }
+  .pf-sum .tn-sum-row { padding: 8px 0; }
   .pf-sum .tn-sum-rows { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 }
 .pf-pending {
@@ -9148,10 +9191,10 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    υπόλοιπα κελιά-στοίβες (εικονίδιο, όνομα, ποσό, σημείωση). Δύο ανά σειρά στο
    τηλέφωνο, τρία στον υπολογιστή. Η σημείωση μένει: λέει από πού βγαίνει το
    ποσό (εκτίμηση, ως σήμερα) και αυτό είναι κατάσταση, όχι διακόσμηση. */
-.ov-year .tn-sum-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ov-year .tn-sum-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
 .ov-year .tn-sum-row {
   grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto auto; column-gap: 12px; row-gap: 2px;
-  align-items: start; align-content: start; padding: 12px;
+  align-items: start; align-content: start; padding: 12px 0;
 }
 .ov-year .tn-sum-ico { grid-row: 1 / span 2; width: 28px; height: 28px; border-radius: 8px; }
 .ov-year .tn-sum-name { grid-column: 2; grid-row: 1; font-size: var(--fs-sm); color: var(--text-secondary); }
@@ -9163,8 +9206,8 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 @media (max-width: 599px) {
   .ov-year { padding: 16px; }
   .ov-year .tn-sum-hero { padding: 0 4px; }
-  .ov-year .tn-sum-rows { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .ov-year .tn-sum-row { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; padding: 10px 12px; align-items: center; }
+  .ov-year .tn-sum-rows { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .ov-year .tn-sum-row { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; padding: 10px 0; align-items: center; }
   .ov-year .tn-sum-ico { grid-row: 1; }
   .ov-year .tn-sum-name { font-size: var(--fs-md); color: var(--text-primary); }
   .ov-year .tn-sum-val { grid-column: 3; grid-row: 1; text-align: right; }
@@ -9253,6 +9296,11 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
      γραμμή σταματά πριν από τη λωρίδα του «Ν», όπως οι γραμμές των Ρυθμίσεων, ώστε το
      χειριστήριο να μη βρίσκεται κάτω από το κουμπί σε κορυφή ή μέση. */
   :root:has(.pa-fab-wrap) .md-row-2 { width: calc(100% - var(--fab-lane, 64px) + 16px); padding-right: 14px; }
+  /* «Πιο απλό, 3»: η χρονιά μπήκε στην κορυφή της αρχικής και το Ταμείο κατέβηκε
+     στη μέση της κύλισης, κάτω από το «Ν» (8 χειριστήρια, 360–430). Η κάρτα και
+     τα βήματα της χρονιάς σταματούν πριν από τη λωρίδα, όπως οι γραμμές πιο πάνω. */
+  :root:has(.pa-fab-wrap) .cash-hero,
+  :root:has(.pa-fab-wrap) .yr-fix { width: calc(100% - var(--fab-lane, 64px) + 16px); }
 }
 /* Το κελί του «Τι έρχεται» (SettingsRoadmap): αιώρηση σε CSS, ουδέτερο εικονίδιο. */
 .rm-item { border: 1px solid var(--border-subtle); transition: border-color .15s, box-shadow .15s; }

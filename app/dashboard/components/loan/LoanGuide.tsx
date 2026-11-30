@@ -88,7 +88,7 @@ export function LoanGuide({ advType, openCalcDocs, market, profile, plan = 'free
             {step:6,title:'Συμβόλαιο και εκταμίευση',time:'1 έως 2 εβδομάδες',desc:'Αγοραπωλητήριο ενώπιον συμβολαιογράφου. Η εκταμίευση γίνεται αφού εγγραφεί η προσημείωση υποθήκης και μεταγραφεί το συμβόλαιο στο Κτηματολόγιο.',tip:'Νεόδμητα: απαιτείται ΠΕΑ για τη μεταβίβαση.',warning:'Η φορολογική ενημερότητα ισχύει δύο μήνες, ή έναν με ρυθμισμένες οφειλές. Η ασφαλιστική ισχύει έξι μήνες, ή δύο με ρύθμιση. Συντόνισε την έκδοση με την ημέρα υπογραφής.',url:null},
           ].map((step,i,arr)=>(
             <div key={i} style={{display:'flex',gap:16,alignItems:'flex-start',paddingBottom:20,borderBottom:i<arr.length-1?'1px solid var(--border-subtle)':'none',marginBottom:i<arr.length-1?20:0}}>
-              <div style={{width:32,height:32,borderRadius:'50%',background:'var(--bg-surface)',border:'1px solid var(--border-default)',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>
+              <div style={{width:32,height:32,borderRadius: T.radius.pill,background:'var(--bg-surface)',border:'1px solid var(--border-default)',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>
                 <span style={{fontSize: 'var(--fs-base)',fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',color:'var(--text-secondary)',fontWeight:600}}>{step.step}</span>
               </div>
               <div style={{flex:1,minWidth:0}}>
@@ -222,7 +222,7 @@ export function LoanGuide({ advType, openCalcDocs, market, profile, plan = 'free
                 <div style={{display:'flex',flexDirection:'column',gap: 4,marginBottom:10}}>
                   {t.facts.map((f,i)=>(
                     <div key={i} style={{display:'flex',alignItems:'flex-start',gap: 8}}>
-                      <span style={{width:5,height:5,borderRadius:'50%',background:'var(--border-default)',flexShrink:0,marginTop:6}}/>
+                      <span style={{width:5,height:5,borderRadius: T.radius.pill,background:'var(--border-default)',flexShrink:0,marginTop:6}}/>
                       <span style={{fontSize:12,color:'var(--text-secondary)',lineHeight:1.5,fontFamily: T.font.sans}}>{f}</span>
                     </div>
                   ))}

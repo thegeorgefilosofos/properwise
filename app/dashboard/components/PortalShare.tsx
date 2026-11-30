@@ -368,7 +368,7 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
           ) : !token ? (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
               <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.5, flex: 1, minWidth: 200 }}>Ενεργοποίησε έναν ασφαλή σύνδεσμο για τον ενοικιαστή σου: βλέπει ενοίκιο και στοιχεία μίσθωσης και στέλνει αιτήματα βλάβης.</div>
-              <Btn variant="primary" onClick={enable} disabled={busy}>{busy ? 'Ενεργοποίηση…' : 'Ενεργοποίηση πύλης'}</Btn>
+              <Btn variant="secondary" onClick={enable} disabled={busy}>{busy ? 'Ενεργοποίηση…' : 'Ενεργοποίηση πύλης'}</Btn>
               <div style={{ flexBasis: '100%', display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <Toggle on={withPin} onChange={setWithPin} label="Με κωδικό PIN" />
                 <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5 }}>

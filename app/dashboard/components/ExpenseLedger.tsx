@@ -945,7 +945,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
           background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)',
           borderRadius: T.radius.inner,
         }}>
-          <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--warning)', flexShrink: 0, marginTop: 6 }} />
+          <span style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: 'var(--warning)', flexShrink: 0, marginTop: 6 }} />
           <div style={{ minWidth: 0 }}>
             <div style={{ ...TT.body, fontWeight: 600, marginBottom: 2 }}>
               {E ? E.needsEye(needsEye.length) : <>{needsEye.length} {needsEye.length === 1 ? 'γραμμή θέλει μια ματιά' : 'γραμμές θέλουν μια ματιά'}</>}

@@ -564,7 +564,7 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
   if (step === 'done' && edited) {
     return (
       <div style={{ textAlign: 'center', padding: '48px 20px', fontFamily: T.font.sans }}>
-        <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'var(--positive-soft)', border: '1px solid var(--positive-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
+        <div style={{ width: 56, height: 56, borderRadius: T.radius.pill, background: 'var(--positive-soft)', border: '1px solid var(--positive-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
           <svg aria-hidden="true" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="var(--positive)" strokeWidth="2.5" strokeLinecap="round"><path d="M20 6L9 17l-5-5" /></svg>
         </div>
         <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6, letterSpacing: '-0.01em' }}>{W ? W.saved : 'Καταχωρήθηκε'}</div>
@@ -952,7 +952,7 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
           {scanning && (
             <>
               <div role="status" style={{ ...TT.bodySm, display: 'flex', alignItems: 'center', gap: T.sp.md, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', borderRadius: T.radius.inner, padding: '12px 16px' }}>
-                <span aria-hidden="true" className="live-dot" style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--accent)', flexShrink: 0 }} />
+                <span aria-hidden="true" className="live-dot" style={{ width: 8, height: 8, borderRadius: T.radius.pill, background: 'var(--accent)', flexShrink: 0 }} />
                 Διαβάζω το έγγραφο…
               </div>
               <div aria-hidden="true" style={{ display: 'flex', flexDirection: 'column', gap: T.sp.md }}>

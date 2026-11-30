@@ -12,7 +12,7 @@
 
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { T, TT, Btn, Spinner } from '@/components/Theme';
+import { T, TT, Btn, Skeleton } from '@/components/Theme';
 import { grDate } from '@/lib/core/format';
 import { PLANS } from '@/lib/billing/plans';
 import { Dictation } from '@/components/dictation/MicButton';
@@ -176,7 +176,7 @@ export default function Feedback({ target = 'general', onDone, embedded }: {
   // Χωρίς το `!embedded`, μέσα σε παράθυρο η φόρτωση δεν έδειχνε ΤΙΠΟΤΑ: ο χρήστης
   // άνοιγε τη φόρμα και έβλεπε άδειο κουτί μέχρι να απαντήσει ο server.
   if (loading) {
-    return <div style={shell}><Spinner size={20} label="Φόρτωση…" /></div>;
+    return <div style={shell}><Skeleton rows={3} h={44} r={T.radius.inner} /></div>;
   }
 
   return (

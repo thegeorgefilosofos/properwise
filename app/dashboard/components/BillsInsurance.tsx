@@ -696,7 +696,7 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
       {/* ── Checklist renewal banner ──────────────────────────────────────── */}
       {checklistRenewal && checklistRenewal.daysLeft !== null && checklistRenewal.daysLeft <= 60 && (
         <div style={{ background: checklistRenewal.daysLeft <= 7 ? 'var(--negative-soft)' : 'var(--warning-soft)', border: `1px solid ${checklistRenewal.daysLeft <= 7 ? 'var(--negative-border)' : 'var(--warning-border)'}`, borderRadius: T.radius.inner, padding: '11px 18px', marginBottom: 12, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-          <div style={{ width: 6, height: 6, borderRadius: '50%', background: checklistRenewal.daysLeft <= 7 ? 'var(--negative)' : 'var(--warning)', flexShrink: 0 }}/>
+          <div style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: checklistRenewal.daysLeft <= 7 ? 'var(--negative)' : 'var(--warning)', flexShrink: 0 }}/>
           {/* Το κείμενο κρατά 12em και η πιλούλα κατεβαίνει όταν δεν χωρά: στα
               320 έμενε στήλη 94 εικονοστοιχείων, μία λέξη ανά γραμμή (21/10/2026). */}
           <div style={{ flex: '1 1 12em', fontSize: 12, fontFamily: T.font.sans }}>
@@ -744,7 +744,7 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
           if (!warning) return null;
           return (
             <div style={{ background: 'var(--warning-soft)', border: '1px solid var(--warning-border)', borderRadius: T.radius.inner, padding: '10px 16px', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 10, fontSize: 'var(--fs-xs)', fontFamily: T.font.sans }}>
-              <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--warning)', flexShrink: 0 }}/>
+              <div style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: 'var(--warning)', flexShrink: 0 }}/>
               <span style={{ color: 'var(--text-secondary)' }}>{warning}</span>
             </div>
           );
@@ -762,7 +762,7 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
         {/* ── Renewal alerts ──────────────────────────────────────────────── */}
         {renewalAlerts.map((a, i) => (
           <div key={i} style={{ background: a.type === 'danger' ? 'var(--negative-soft)' : a.type === 'warning' ? 'var(--warning-soft)' : 'var(--accent-soft)', border: `1px solid ${a.type === 'danger' ? 'var(--negative)' : a.type === 'warning' ? 'var(--warning)' : 'var(--accent)'}`, borderRadius: T.radius.inner, padding: '10px 16px', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 10, fontSize: 'var(--fs-xs)', fontFamily: T.font.sans }}>
-            <div style={{ width: 6, height: 6, borderRadius: '50%', background: a.type === 'danger' ? 'var(--negative)' : a.type === 'warning' ? 'var(--warning)' : 'var(--accent)', flexShrink: 0 }}/>
+            <div style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: a.type === 'danger' ? 'var(--negative)' : a.type === 'warning' ? 'var(--warning)' : 'var(--accent)', flexShrink: 0 }}/>
             <strong>{a.name}</strong>: {a.daysLeft === 0 ? 'Λήγει σήμερα' : `Λήγει σε ${a.daysLeft} ${a.daysLeft === 1 ? 'ημέρα' : 'ημέρες'}`}
             {/* Η υπενθύμιση δίπλα στην ειδοποίηση, όχι σε άλλη οθόνη: τη στιγμή
                 που ο χρήστης το μαθαίνει είναι και η μόνη στιγμή που θα κάνει
@@ -984,7 +984,7 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
             <div style={{ marginBottom: 14 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: quotesLoading ? 'var(--text-tertiary)' : liveQuotes.length > 0 ? 'var(--accent)' : 'var(--border-default)', flexShrink: 0, transition: 'background 0.3s' }}/>
+                  <div style={{ width: 8, height: 8, borderRadius: T.radius.pill, background: quotesLoading ? 'var(--text-tertiary)' : liveQuotes.length > 0 ? 'var(--accent)' : 'var(--border-default)', flexShrink: 0, transition: 'background 0.3s' }}/>
                   <span title="Εκτιμήσεις ασφαλίστρων ανά εταιρεία και πρόγραμμα" style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.sans }}>
                     {quotesLoading
                       ? 'Υπολογισμός…'

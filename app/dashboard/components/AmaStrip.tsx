@@ -139,7 +139,7 @@ export default function AmaStrip({ userId, propertyId }: { userId: string; prope
     }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
         <span style={{
-          width: 7, height: 7, borderRadius: '50%', flexShrink: 0, marginTop: 6,
+          width: 7, height: 7, borderRadius: T.radius.pill, flexShrink: 0, marginTop: 6,
           background: allOk ? 'var(--border-strong)' : `var(--${tone})`,
         }} />
         <div style={{ flex: 1, minWidth: 0 }}>

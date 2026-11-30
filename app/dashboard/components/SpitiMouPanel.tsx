@@ -161,12 +161,12 @@ export default function SpitiMouPanel({
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 8 }}>
           {crit.map(c => (
             <div key={c.label} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: 10 }}>
-              <span style={{ width: 18, height: 18, flexShrink: 0, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: c.status === 'pass' ? 'var(--accent-dim)' : 'var(--bg-elevated)', border: c.status === 'pass' ? 'none' : '1px solid var(--border-subtle)' }}>
+              <span style={{ width: 18, height: 18, flexShrink: 0, borderRadius: T.radius.pill, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: c.status === 'pass' ? 'var(--accent-dim)' : 'var(--bg-elevated)', border: c.status === 'pass' ? 'none' : '1px solid var(--border-subtle)' }}>
                 {c.status === 'pass'
                   ? <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2"><polyline points="20 6 9 17 4 12" /></svg>
                   : c.status === 'fail'
                   ? <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--negative)" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
-                  : <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--text-tertiary)' }} />}
+                  : <span style={{ width: 5, height: 5, borderRadius: T.radius.pill, background: 'var(--text-tertiary)' }} />}
               </span>
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: 'block', fontSize: 'var(--fs-base)', color: c.status === 'fail' ? 'var(--negative)' : 'var(--text-primary)', fontFamily: FONT, fontWeight: 500 }}>{c.label}</span>
@@ -184,7 +184,7 @@ export default function SpitiMouPanel({
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {ranked.map((r, i) => (
               <div key={r.bankId} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 14px', background: 'var(--bg-surface)', border: `1px solid ${i === 0 ? 'var(--border-accent)' : 'var(--border-subtle)'}`, borderRadius: 10 }}>
-                <span style={{ width: 22, height: 22, flexShrink: 0, borderRadius: '50%', background: i === 0 ? 'var(--accent-dim)' : 'var(--bg-elevated)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--fs-xs)', fontWeight: 700, color: i === 0 ? 'var(--accent)' : 'var(--text-tertiary)', fontFamily: FONT }}>{i + 1}</span>
+                <span style={{ width: 22, height: 22, flexShrink: 0, borderRadius: T.radius.pill, background: i === 0 ? 'var(--accent-dim)' : 'var(--bg-elevated)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--fs-xs)', fontWeight: 700, color: i === 0 ? 'var(--accent)' : 'var(--text-tertiary)', fontFamily: FONT }}>{i + 1}</span>
                 <span style={{ flex: 1, minWidth: 0, fontSize: 'var(--fs-base)', fontWeight: 500, color: 'var(--text-primary)', fontFamily: FONT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.bankName}</span>
                 <span style={{ textAlign: 'right' as const, flexShrink: 0 }}>
                   <span style={{ display: 'block', fontSize: 'var(--fs-base)', fontWeight: 700, color: 'var(--text-primary)', fontFamily: FONT, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{fmtEur(r.monthlyPayment)}</span>

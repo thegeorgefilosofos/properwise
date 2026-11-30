@@ -405,7 +405,7 @@ export default function BillsElectricity({ propertyId, userId, onNavigateTab }: 
       {/* ── Contract expiry alert ── */}
       {contractExpiry && contractExpiry.expired && (
         <div style={{ marginBottom: 14, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--text-tertiary)' }}/>
+          <div style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: 'var(--text-tertiary)' }}/>
           <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans }}>
             Η σύμβαση ρεύματος έληξε στις {contractExpiry.date}. Αν την ανανέωσες, ενημέρωσε την ημερομηνία έναρξης.
           </span>
@@ -413,7 +413,7 @@ export default function BillsElectricity({ propertyId, userId, onNavigateTab }: 
       )}
       {contractExpiry && !contractExpiry.expired && contractExpiry.daysLeft <= 60 && (
         <div style={{ marginBottom: 14, background: contractExpiry.daysLeft <= 14 ? 'color-mix(in srgb, var(--negative) 6%, transparent)' : 'color-mix(in srgb, var(--warning) 5%, transparent)', border: `1px solid ${contractExpiry.daysLeft <= 14 ? 'color-mix(in srgb, var(--negative) 20%, transparent)' : 'color-mix(in srgb, var(--warning) 20%, transparent)'}`, borderRadius: T.radius.inner, padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ width: 6, height: 6, borderRadius: '50%', background: contractExpiry.daysLeft <= 14 ? 'var(--negative)' : 'var(--warning)' }}/>
+          <div style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: contractExpiry.daysLeft <= 14 ? 'var(--negative)' : 'var(--warning)' }}/>
           <span style={{ fontSize: 12, fontFamily: T.font.sans, color: 'var(--text-primary)', fontWeight: 600 }}>
             Η σύμβαση ρεύματος λήγει σε {contractExpiry.daysLeft} {contractExpiry.daysLeft === 1 ? 'ημέρα' : 'ημέρες'}, στις {contractExpiry.date}
           </span>
@@ -695,7 +695,7 @@ export default function BillsElectricity({ propertyId, userId, onNavigateTab }: 
           </div>
           {canRank && savings > 1 && (
             <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '10px 16px', marginBottom: 14, display: 'flex', gap: 10, alignItems: 'center' }}>
-              <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--text-tertiary)' }}/>
+              <div style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: 'var(--text-tertiary)' }}/>
               <span style={{ fontSize: 12, fontFamily: T.font.sans, color: 'var(--text-primary)' }}>
                 {/* Αριθμός ΜΕΣΑ σε πρόταση: το `tokens.ts` το ορίζει ρητά — «μεγάλοι αριθμοί
                     με σφιχτή sans και tabular ψηφία, χωρίς τα πλατιά κενά του
@@ -982,7 +982,7 @@ export default function BillsElectricity({ propertyId, userId, onNavigateTab }: 
               const s = SEV_STYLE[h.severity];
               return (
                 <div key={i} style={{ background: s.bg, border: `1px solid ${s.border}`, borderRadius: T.radius.inner, padding: '10px 14px', display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-                  <div style={{ width: 6, height: 6, borderRadius: '50%', background: s.dot, flexShrink: 0, marginTop: 4 }}/>
+                  <div style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: s.dot, flexShrink: 0, marginTop: 4 }}/>
                   <div style={{ flex: 1, fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.5 }}>
                     {h.text}
                   </div>

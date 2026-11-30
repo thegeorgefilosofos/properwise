@@ -520,7 +520,7 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
                   <p style={{...labelStyle,marginBottom:10}}>Κριτήρια επιλεξιμότητας</p>
                   {prog.criteria.map((c,i)=>(
                     <div key={i} style={{display:'flex',alignItems:'flex-start',gap:8,marginBottom:6}}>
-                      <span style={{width:5,height:5,borderRadius:'50%',background:'var(--border-subtle)',flexShrink:0,marginTop: 4}}/>
+                      <span style={{width:5,height:5,borderRadius: T.radius.pill,background:'var(--border-subtle)',flexShrink:0,marginTop: 4}}/>
                       <span style={{fontSize:12,color:'var(--text-secondary)',lineHeight:1.4,fontFamily: T.font.sans}}>{c}</span>
                     </div>
                   ))}

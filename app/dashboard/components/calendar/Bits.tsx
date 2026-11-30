@@ -53,7 +53,7 @@ export function StatusDot({ status }: { status: EventStatus }) {
   const s = STATUSES[status]
   return (
     <span style={{ display:'inline-flex', alignItems:'center', gap:4, fontSize:12, fontFamily: T.font.sans, color:s.color, letterSpacing:'0.25px' }}>
-      <span style={{ width:6, height:6, borderRadius:'50%', background:s.color, display:'inline-block', flexShrink:0 }}/>
+      <span style={{ width:6, height:6, borderRadius: T.radius.pill, background:s.color, display:'inline-block', flexShrink:0 }}/>
       {s.label}
     </span>
   )

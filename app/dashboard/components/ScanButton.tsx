@@ -55,7 +55,7 @@ export default function ScanButton({ label = SCAN_LABEL, hint = SCAN_HINT, onExt
           είναι η φωτογραφική μηχανή, όπως σε κάθε «Σάρωση» της εφαρμογής. */}
       <Btn variant="secondary" onClick={() => ref.current?.click()} disabled={busy}>
         {busy
-          ? <><span className="live-dot" style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--accent)', display: 'inline-block' }} />Ανάγνωση…</>
+          ? <><span className="live-dot" style={{ width: 8, height: 8, borderRadius: T.radius.pill, background: 'var(--accent)', display: 'inline-block' }} />Ανάγνωση…</>
           : <><svg aria-hidden="true" width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>{label}</>}
       </Btn>
       {hint && !busy && !err && <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.4 }}>{hint}</span>}
