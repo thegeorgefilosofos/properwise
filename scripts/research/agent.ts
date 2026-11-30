@@ -362,7 +362,7 @@ export const DOC_VERIFY_RESERVE_USD = 0.08;
  * μπλοκ εγγράφου, δηλαδή ως δεδομένο και όχι ως οδηγία. Η διεύθυνση της κρίσης
  * είναι αυτή που κατέβηκε, όποια κι αν γράψει το μοντέλο.
  */
-export async function verifyWithDocument(client: Client, f: Finding, item: Item, url: string, excerpt: string, cap: number, spentBefore: number): Promise<VerifyResult> {
+export async function verifyWithDocument(client: Client, f: Finding, item: Item, url: string, excerpt: string, cap: number, spentBefore: number, mode: 'finding' | 'question' = 'finding'): Promise<VerifyResult> {
   const base: Omit<Params, 'messages'> = {
     ...FALLBACK,
     model: VERIFY_MODEL,
@@ -382,7 +382,9 @@ export async function verifyWithDocument(client: Client, f: Finding, item: Item,
         JSON.stringify(f, null, 1),
         '```',
         `Το έγγραφο παραπάνω είναι απόσπασμα του επίσημου κειμένου, που το κατέβασε ο κώδικας από ${url}, γύρω από τον αριθμό του νόμου και τη νέα τιμή.`,
-        'Δεν έχεις εργαλεία ιστού. Κρίνε ΜΟΝΟ από το έγγραφο: `confirmed` με αυτολεξεί `quote` αν το γράφει, `rejected` αν το έγγραφο λέει κάτι άλλο, `uncertain` αν το απόσπασμα δεν φτάνει.',
+        mode === 'question'
+          ? 'Είναι ΕΡΩΤΗΜΑ, όχι εύρημα (το `claim`). Δεν έχεις εργαλεία ιστού. Απάντησε ΜΟΝΟ από το έγγραφο: `confirmed` με `newValue` τη σύντομη απάντηση και `quote` το αυτολεξεί κομμάτι της διάταξης που την κρίνει· `uncertain` αν το απόσπασμα δεν φτάνει. Μη γράφεις `rejected`.'
+          : 'Δεν έχεις εργαλεία ιστού. Κρίνε ΜΟΝΟ από το έγγραφο: `confirmed` με αυτολεξεί `quote` αν το γράφει, `rejected` αν το έγγραφο λέει κάτι άλλο, `uncertain` αν το απόσπασμα δεν φτάνει.',
         `\`officialUrl\`: ${url}. Κάλεσε το report_verdicts.`,
       ].join('\n'),
     },

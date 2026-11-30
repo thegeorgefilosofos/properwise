@@ -16,6 +16,7 @@ import { PROTECTED_PATHS, TERMS_FILES } from './config';
 import type { Finding, Verdict } from './schema';
 import type { Item } from './context';
 import type { Tally } from './cost';
+import { questionMarker } from './questions';
 
 export const HASH_MARK = 'erevna-hash';
 export const RUN_MARK = 'erevna-run';
@@ -102,7 +103,9 @@ export function issueBody(a: Accepted, topicTitle: string, runUrl: string): stri
     `2. Ανοιξε \`${location}\` και σύγκρινε με την τιμή που γράφουμε.`,
     '',
     '## ΤΕΛΕΙΩΣΕ ΟΤΑΝ',
-    `- \`grep -n "${newValue.replace(/"/g, '')}" ${file}\` βρίσκει τη νέα τιμή, με την πηγή σε σχόλιο δίπλα της.`,
+    ...(item.id.startsWith('questions/')
+      ? [`- Ανθρωπος διάβασε τη διάταξη στην πηγή και αποφάσισε αν αλλάζει κάτι στο \`${file}\` (με ΦΕΚ στο PR, αν ναι)· το ερώτημα σβήνεται από το \`scripts/research/questions.ts\`.`]
+      : [`- \`grep -n "${newValue.replace(/"/g, '')}" ${file}\` βρίσκει τη νέα τιμή, με την πηγή σε σχόλιο δίπλα της.`]),
     '- `npm run guards; echo $?` και `npm test; echo $?` δίνουν 0.',
     '- Το `checkedAt` το γράφει άνθρωπος που διάβασε την πηγή, ποτέ ο βοηθός.',
     ...(prot ? ['- **Προστατευμένη διαδρομή:** η αλλαγή γίνεται από άνθρωπο, με το ΦΕΚ ή την απόφαση στην περιγραφή του PR. Η γέφυρα δεν γράφει εδώ.'] : []),
@@ -114,6 +117,7 @@ export function issueBody(a: Accepted, topicTitle: string, runUrl: string): stri
     `- Βεβαιότητα: επαλήθευση ${v.confidence.toFixed(2)}, σάρωση ${f.confidence.toFixed(2)}. ${clean(v.reason, 300)}`,
     '',
     `<!-- ${HASH_MARK}: ${claimHash(f.subject, v.newValue || f.newValue)} -->`,
+    ...(item.id.startsWith('questions/') ? [questionMarker(item.id.slice('questions/'.length))] : []),
   ].join('\n');
 }
 
