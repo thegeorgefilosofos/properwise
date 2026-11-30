@@ -291,10 +291,10 @@ const ROUTE_HELP: Record<Route, string> = {
 
 /** Οι επιλογές στα αγγλικά, με τα ίδια κλειδιά και τις ίδιες τιμές. */
 type EnfiaEn = typeof ENFIA_EN
-const zoneOptionsEn = (N: EnfiaEn) => ZONE_OPTIONS.map((o, i) => ({ value: o.value, label: N.zones[i] ?? o.label }))
-const floorOptionsEn = (N: EnfiaEn) => FLOOR_OPTIONS.map(o => ({ value: o.value, label: N.floors[o.value] ?? o.label }))
+const zoneOptionsEn = (N: EnfiaEn) => ZONE_OPTIONS.map(o => ({ value: o.value, label: N.zoneLabel(o.value) }))
+const floorOptionsEn = (N: EnfiaEn) => FLOOR_OPTIONS.map(o => ({ value: o.value, label: N.floors[o.value] ?? N.dontKnow }))
 const ageOptionsEn = (N: EnfiaEn, year: number) => ageOptions(year).map(o => ({ value: o.value, label: N.age(o.value, o.label.match(/\d+/g) ?? []) }))
-const countOptionsEn = (N: EnfiaEn) => INSTALMENT_OPTIONS.map(o => ({ value: o.value, label: N.counts[o.value] ?? o.label }))
+const countOptionsEn = (N: EnfiaEn) => INSTALMENT_OPTIONS.map(o => ({ value: o.value, label: N.count(o.value) }))
 
 export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = false }: {
   propertyId: string; userId: string;

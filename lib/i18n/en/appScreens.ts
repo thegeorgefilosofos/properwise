@@ -10,12 +10,13 @@
 import type { AppEnKey } from '@/lib/i18n/appEn';
 
 /** Το όνομα κάθε αγγλικής οθόνης, όπως το γράφει το μενού (SHELL_EN.nav). */
-export const APP_EN_SCREENS: Record<Exclude<AppEnKey, 'shell' | 'errors'>, string> = {
+export const APP_EN_SCREENS: Record<Exclude<AppEnKey, 'shell' | 'errors' | 'enfia'>, string> = {
   overview: 'Overview',
   expenses: 'Expenses',
   tenants: 'Tenants',
   settings: 'Account',
   accounting: 'Accounting',
+  calendar: 'Calendar',
 };
 
 const names = Object.values(APP_EN_SCREENS);

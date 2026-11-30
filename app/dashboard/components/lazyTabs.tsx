@@ -60,7 +60,7 @@ function TabWait() {
 // δεν διαβάζεται στη μεταγλώττιση. Το αντίγραφο είναι απαίτηση του εργαλείου.
 
 export const TabFinances = dynamic(withAppEn(['expenses'], () => import('./TabFinances')), { loading: TabWait, ssr: false });
-export const TabCalendar = dynamic(() => import('./TabCalendar'), { loading: TabWait, ssr: false });
+export const TabCalendar = dynamic(withAppEn(['calendar', 'errors'], () => import('./TabCalendar')), { loading: TabWait, ssr: false });
 export const TabRentROI = dynamic(() => import('./TabRentROI'), { loading: TabWait, ssr: false });
 export const TabPricing = dynamic(() => import('./TabPricing'), { loading: TabWait, ssr: false });
 // Στα αγγλικά η καρτέλα περιμένει και το λεξικό της (lib/i18n/appEn.tsx): ούτε
@@ -69,7 +69,7 @@ export const TabSettings = dynamic(withAppEn(['settings'], () => import('./TabSe
 export const TabReferral = dynamic(() => import('./TabReferral'), { loading: TabWait, ssr: false });
 export const TabTenant = dynamic(withAppEn(['tenants', 'errors'], () => import('./TabTenant')), { loading: TabWait, ssr: false });
 export const TabLoan = dynamic(() => import('./TabLoan'), { loading: TabWait, ssr: false });
-export const TabAccounting = dynamic(withAppEn(['accounting', 'errors'], () => import('./TabAccounting')), { loading: TabWait, ssr: false });
+export const TabAccounting = dynamic(withAppEn(['accounting', 'errors', 'enfia'], () => import('./TabAccounting')), { loading: TabWait, ssr: false });
 export const TabInventory = dynamic(() => import('./TabInventory'), { loading: TabWait, ssr: false });
 export const TabContacts = dynamic(() => import('./TabContacts'), { loading: TabWait, ssr: false });
 export const TabChecklist = dynamic(() => import('./TabChecklist'), { loading: TabWait, ssr: false });
