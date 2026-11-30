@@ -36,8 +36,8 @@ export type PdfToText = (bytes: Uint8Array) => Promise<string | null>;
 export type RunnerDeps = { fetch: HttpFetch; pdfToText: PdfToText };
 
 export type RunnerResult =
-  | { ok: true; url: string; host: string; bytes: number; text: string | null }
-  | { ok: false; url: string; host: string; bytes: number; why: string };
+  | { ok: true; url: string; host: string; bytes: number; status: number; text: string | null }
+  | { ok: false; url: string; host: string; bytes: number; status?: number; why: string };
 
 const hostOf = (u: URL): string => u.hostname.toLowerCase().replace(/[^a-z0-9.-]/g, '');
 
@@ -138,7 +138,7 @@ export async function runnerFetch(raw: string, official: readonly string[], deps
         u = next;
         continue;
       }
-      if (res.status !== 200) return { ok: false, url: u.href, host: hostOf(u), bytes: 0, why: `HTTP ${res.status}` };
+      if (res.status !== 200) return { ok: false, url: u.href, host: hostOf(u), bytes: 0, status: res.status, why: `HTTP ${res.status}` };
       const declared = Number(res.headers.get('content-length') ?? 0);
       if (declared > RUNNER_MAX_BYTES) return { ok: false, url: u.href, host: hostOf(u), bytes: declared, why: 'πάνω από 10 MB' };
       const body = await readCapped(res);
@@ -146,7 +146,7 @@ export async function runnerFetch(raw: string, official: readonly string[], deps
       const type = (res.headers.get('content-type') ?? '').toLowerCase();
       const isPdf = type.includes('pdf') || (body[0] === 0x25 && body[1] === 0x50 && body[2] === 0x44 && body[3] === 0x46);
       const text = isPdf ? await deps.pdfToText(body) : htmlToText(new TextDecoder('utf-8').decode(body));
-      return { ok: true, url: u.href, host: hostOf(u), bytes: body.byteLength, text: text && text.trim() ? text : null };
+      return { ok: true, url: u.href, host: hostOf(u), bytes: body.byteLength, status: res.status, text: text && text.trim() ? text : null };
     }
     return { ok: false, url: u.href, host: hostOf(u), bytes: 0, why: 'πολλές ανακατευθύνσεις' };
   } catch (e) {

@@ -69,7 +69,7 @@ ok('κρίση εκτός ορίων index', validateVerdicts({ verdicts: [verdi
 ok('επιβεβαίωση χωρίς απόσπασμα απορρίπτεται', validateVerdicts({ verdicts: [verdict({ quote: '' })] }, 1).rejected.length === 1);
 ok('διπλό index απορρίπτεται', validateVerdicts({ verdicts: [verdict(), verdict()] }, 1).rejected.length === 1);
 ok('τα εργαλεία είναι strict', FINDINGS_TOOL.strict && VERDICTS_TOOL.strict);
-eq('το σχήμα των ευρημάτων ζητά όλα τα πεδία', FINDINGS_TOOL.input_schema.properties.findings.items.required.length, 10);
+eq('το σχήμα των ευρημάτων ζητά όλα τα πεδία (μαζί με το fek)', FINDINGS_TOOL.input_schema.properties.findings.items.required.length, 11);
 
 // ═══ ΤΟ ΑΠΟΤΥΠΩΜΑ ══════════════════════════════════════════════════════════
 eq('ίδιο θέμα, ίδια τιμή με άλλη γραφή, ίδιο αποτύπωμα', claimHash('sources/etmear', '0,019 €/kWh'), claimHash('sources/etmear', ' 0.019 €/KWH'));

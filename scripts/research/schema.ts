@@ -28,6 +28,8 @@ export type Finding = {
   confidence: number;
   /** Χρειάζεται ματιά στους Ορους ή στο Απόρρητο; */
   termsImpact: boolean;
+  /** Το ΦΕΚ, αν η πηγή το αναφέρει («ΦΕΚ Α΄ 188/2026»), αλλιώς κενό. Από εδώ ο δρομέας βρίσκει το έγγραφο. */
+  fek?: string;
 };
 
 export type Verdict = {
@@ -56,6 +58,7 @@ const FINDING_PROPS = {
   secondUrl: str,
   confidence: { type: 'number' },
   termsImpact: { type: 'boolean' },
+  fek: str,
 } as const;
 
 export const FINDINGS_TOOL = {
@@ -176,6 +179,7 @@ function findingProblem(f: Record<string, unknown>, subjects: ReadonlySet<string
   if (f.secondUrl !== '' && !isHttpUrl(f.secondUrl)) return 'secondUrl όχι διεύθυνση';
   if (!okConfidence(f.confidence)) return 'confidence εκτός 0..1';
   if (typeof f.termsImpact !== 'boolean') return 'termsImpact';
+  if (f.fek !== undefined && (typeof f.fek !== 'string' || f.fek.length > 60)) return 'fek';
   return null;
 }
 
