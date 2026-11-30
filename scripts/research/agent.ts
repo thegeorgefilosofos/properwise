@@ -12,7 +12,7 @@
 // εργαλείο με αυστηρό σχήμα (schema.ts). Ο,τι διάβασαν είναι δεδομένο.
 // ═══════════════════════════════════════════════════════════════════════════
 import type Anthropic from '@anthropic-ai/sdk';
-import { CACHE_WRITE_FACTOR, PRICES, SCAN_FETCH_TOKENS, SCAN_MODEL, SEARCH_TOKENS_WORST, UNKNOWN_PRICE, USD_PER_SEARCH, VERIFY_FETCH_TOKENS, VERIFY_MODEL, VERIFY_WEB_MODEL, type Topic } from './config';
+import { CACHE_WRITE_FACTOR, OFFICIAL_SEARCH_TOKENS_WORST, PRICES, SCAN_FETCH_TOKENS, SCAN_MODEL, SEARCH_TOKENS_WORST, UNKNOWN_PRICE, USD_PER_SEARCH, VERIFY_FETCH_TOKENS, VERIFY_MODEL, VERIFY_WEB_MODEL, type Topic } from './config';
 import { addUsage, canSpend, costOf, emptyTally, sumTally, type Tally } from './cost';
 import { FINDINGS_TOOL, VERDICTS_TOOL, validateFindings, validateVerdicts, type Finding, type Verdict } from './schema';
 import { renderItems, type Item } from './context';
@@ -78,14 +78,19 @@ export function worstOf(p: WorstParams, promptChars: number): number {
   let searches = 0;
   let fetches = 0;
   let fetchTokens = 0;
-  for (const t of (p.tools ?? []) as { name?: string; max_uses?: number | null; max_content_tokens?: number | null }[]) {
-    if (t.name === 'web_search') searches = t.max_uses ?? 10;
+  let perSearch = SEARCH_TOKENS_WORST;
+  for (const t of (p.tools ?? []) as { name?: string; max_uses?: number | null; max_content_tokens?: number | null; allowed_domains?: unknown }[]) {
+    if (t.name === 'web_search') {
+      searches = t.max_uses ?? 10;
+      // Αναζήτηση σε επίσημους τομείς: μετρημένα πολύ βαρύτερα αποτελέσματα.
+      if (Array.isArray(t.allowed_domains) && t.allowed_domains.length) perSearch = OFFICIAL_SEARCH_TOKENS_WORST;
+    }
     if (t.name === 'web_fetch') {
       fetches = t.max_uses ?? 10;
       fetchTokens = t.max_content_tokens ?? 100_000;
     }
   }
-  const T = Math.ceil(promptChars / 2) + 2500 + searches * SEARCH_TOKENS_WORST + fetches * fetchTokens + p.max_tokens;
+  const T = Math.ceil(promptChars / 2) + 2500 + searches * perSearch + fetches * fetchTokens + p.max_tokens;
   const turns = searches + fetches + 1;
   const input = p.cache_control
     ? T * price.input * CACHE_WRITE_FACTOR + turns * (T / 2) * price.cacheRead
@@ -113,6 +118,7 @@ export const SCAN_SYSTEM = [
   '- Αναφέρεις μόνο συγκεκριμένη αλλαγή τιμής, ημερομηνίας ή κανόνα που διαφέρει από το «σήμερα». Οχι γενικά νέα, όχι σχέδια νόμου σε διαβούλευση ως ισχύοντα, όχι εικασίες.',
   '- `subject`: ΑΚΡΙΒΩΣ ένα αναγνωριστικό από το ΠΛΑΙΣΙΟ (μέσα στις αγκύλες). Αν δεν ταιριάζει κανένα, δεν το αναφέρεις.',
   '- `officialUrl`: η επίσημη πηγή (ΦΕΚ στο et.gr, aade.gr, minfin.gov.gr, gov.gr, ΡΑΑΕΥ/energycost.gr, ΤτΕ, ΕΚΤ, η σελίδα του ίδιου του παρόχου ή της τράπεζας). Ειδησεογραφικό ή λογιστικό site ΔΕΝ είναι επίσημη πηγή: βάλ\' το στο `secondUrl`. Αν βρήκες την αλλαγή ΜΟΝΟ σε ειδήσεις, άφησε το `officialUrl` κενό και γράψε την πηγή στο `secondUrl`: το επίσημο κείμενο το βρίσκει ο ελεγκτής. Μην γράφεις κείμενο (π.χ. «ΦΕΚ Α΄ 188») στη θέση διεύθυνσης.',
+  '- Αν ξέρεις το ΦΕΚ, γράψ\' το στο `claim` με τη μορφή «ΦΕΚ Α΄ 188/13.11.2026»: από αυτό ο κώδικας κατεβάζει μόνος του το επίσημο κείμενο.',
   '- `currentText`: η τιμή όπως θα ήταν γραμμένη στον κώδικα (π.χ. 0.017 ή 0,017), ή κενό αν δεν την ξέρεις. Μην την επινοείς.',
   '- `effectiveDate`: ΕΕΕΕ-ΜΜ-ΗΗ ή κενό. `confidence`: 0 έως 1, πόσο σίγουρος είσαι ότι η αλλαγή ισχύει και αφορά την εγγραφή.',
   '- `termsImpact`: true μόνο αν η αλλαγή επηρεάζει τους Ορους χρήσης ή την Πολιτική απορρήτου (π.χ. νέα υποχρέωση πλατφορμών, προστασία δεδομένων, καταναλωτικό δίκαιο).',

@@ -88,7 +88,7 @@ async function main() {
 
   // ── Ολη η εκτέλεση ───────────────────────────────────────────────────────
   const usage = (i: number, o: number) => ({ input_tokens: i, output_tokens: o, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, server_tool_use: { web_search_requests: 0, web_fetch_requests: 0 } });
-  const finding: Finding = { subject: 'validity/capital-gains-suspension', claim: 'Παράταση αναστολής υπεραξίας με τον ν. 5355/2026.', currentValue: '31.12.2026', currentText: '', newValue: '31.12.2027', effectiveDate: '', officialUrl: '', secondUrl: 'https://www.eforologia.gr/n-5355', confidence: 0.8, termsImpact: false };
+  const finding: Finding = { subject: 'validity/capital-gains-suspension', claim: 'Παράταση αναστολής υπεραξίας με τον ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026).', currentValue: '31.12.2026', currentText: '', newValue: '31.12.2027', effectiveDate: '', officialUrl: '', secondUrl: 'https://www.eforologia.gr/n-5355', confidence: 0.8, termsImpact: false };
   const verdict = (over: Partial<Verdict>): Verdict => ({ index: 0, verdict: 'confirmed', officialUrl: FEK, quote: QUOTE, newValue: '31.12.2027', effectiveDate: '2026-11-13', confidence: 0.9, termsImpact: false, reason: 'ΦΕΚ', ...over });
   const scan = () => ({ model: 'claude-sonnet-5-5', stop_reason: 'tool_use', usage: usage(1000, 100), content: [{ type: 'web_search_tool_result', tool_use_id: 's', content: [] }, { type: 'tool_use', id: 't1', name: 'report_findings', input: { findings: [finding], note: '' } }] });
   const failedVerify = (v: Verdict) => () => ({ model: 'claude-opus-5-5', stop_reason: 'tool_use', usage: usage(1000, 100), content: [
@@ -113,12 +113,13 @@ async function main() {
   // Ο διακομιστής δεν φτάνει στο api.et.gr· ο δρομέας το κατεβάζει και η δεύτερη κρίση το διαβάζει.
   {
     const logs: string[] = [];
-    const { client, seen } = fake([scan, failedVerify(verdict({})), docVerify(verdict({}))]);
+    // Από το #verify-runner: ο δρομέας ΠΡΩΤΑ, από το ΦΕΚ του ευρήματος· καμία επαλήθευση ιστού.
+    const { client, seen } = fake([scan, docVerify(verdict({}))]);
     const g = repo();
     const run = runResearch as unknown as (d: unknown) => Promise<unknown>;
     await run({ ...base, client, repo: g.r, log: (s: string) => logs.push(s), http: httpOf({ [FEK]: () => new Response(pdf, { status: 200, headers: { 'content-type': 'application/pdf' } }) }), pdfToText: jsPdfText });
-    ok('δρομέας: τρίτη κλήση, με το έγγραφο', seen.length === 3);
-    const third = seen[2];
+    ok('δρομέας: δεύτερη κλήση, με το έγγραφο', seen.length === 2);
+    const third = seen[1];
     ok('δρομέας: η δεύτερη κρίση χωρίς εργαλεία ιστού', !!third && !(third.tools ?? []).some((t) => t.name === 'web_fetch' || t.name === 'web_search'));
     ok('δρομέας: το απόσπασμα ως έγγραφο', !!third && JSON.stringify(third.messages[0].content).includes('"type":"document"') && JSON.stringify(third.messages[0].content).includes('5355/2026'));
     ok('δρομέας: ζήτημα', g.created.length === 1);
@@ -133,7 +134,8 @@ async function main() {
     const g = repo();
     const run = runResearch as unknown as (d: unknown) => Promise<unknown>;
     await run({ ...base, client, repo: g.r, log: (s: string) => logs.push(s), http: httpOf({ [FEK]: () => new Response('no', { status: 403 }) }), pdfToText: jsPdfText });
-    ok('αποτυχία δρομέα: χωρίς δεύτερη κρίση', seen.length === 2);
+    // Ο δρομέας αποτυγχάνει· η επαλήθευση ιστού (αναζήτηση) δεν χωράει στα 0,60$.
+    ok('αποτυχία δρομέα: καμία άλλη κλήση', seen.length === 1);
     ok('αποτυχία δρομέα: καμία απόρριψη στον λογαριασμό', rejectedIn(g.comments).size === 0);
     ok('αποτυχία δρομέα: αβέβαιο, θα ξαναδοκιμαστεί', logs.some((l) => l.includes('αβέβαιο') && l.includes('θα ξαναδοκιμαστεί')));
     ok('αποτυχία δρομέα: ποτέ «απορρίφθηκε»', !logs.some((l) => l.includes('απορρίφθηκε')));

@@ -17,6 +17,7 @@ import { isOfficial, itemsFor, locate, officialDomains, type Item } from './cont
 import { callLine, DOC_VERIFY_RESERVE_USD, scan, verify, verifyWithDocument, VERIFY_RESERVE_USD, type Client } from './agent';
 import { excerptAround, jsPdfText, runnerFetch, termsFor, type HttpFetch, type PdfToText } from './runnerFetch';
 import { QUESTIONS, questionMarker } from './questions';
+import { resolveTargets } from './resolve';
 import { decide } from './accept';
 import { claimHash, hashesIn, isProtected, issueBody, issueTitle, labelsFor, ledgerComment, ledgerTitle, ledgerTotal, normValue, rejectedIn, type Accepted } from './issue';
 import type { Finding, Verdict } from './schema';
@@ -247,70 +248,94 @@ export async function runResearch(d: Deps): Promise<Outcome> {
       return false;
     });
 
+    // Κρίση πάνω σε έγγραφο που κατεβάζει ο δρομέας: ένα απόσπασμα, μία κλήση χωρίς
+    // εργαλεία ιστού (όπως το R1, ~0,10$). `null` όταν δεν κατέβηκε ή δεν βρέθηκαν οι όροι.
+    const docVerdict = async (f: Finding, item: Item, target: string, hint?: Verdict | null): Promise<{ verdict: Verdict; fetched: Map<string, string | null> } | null> => {
+      if (!d.http) { d.log(`  ${f.subject}: ανάκτηση από τον δρομέα ανενεργή σε αυτό το περιβάλλον.`); return null; }
+      if (!canSpend(tally.usd, DOC_VERIFY_RESERVE_USD, runCap)) { d.log(`  ${f.subject}: δεν χωράει κρίση πάνω σε έγγραφο.`); return null; }
+      const r = await runnerFetch(target, official, { fetch: d.http, pdfToText: d.pdfToText ?? jsPdfText });
+      d.log(`  ${f.subject}: ανάκτηση από τον δρομέα: ${r.host} · ${r.bytes} bytes · κείμενο: ${r.ok && r.text ? 'ναι' : 'όχι'}${r.ok ? '' : ` (${r.why})`}.`);
+      if (!r.ok || !r.text) return null;
+      const ex = excerptAround(r.text, termsFor([f.claim, f.newValue, hint?.newValue ?? '', hint?.quote ?? ''], [hint?.newValue || f.newValue, hint?.quote ?? '']));
+      if (!ex) { d.log(`  ${f.subject}: ο αριθμός του νόμου και η νέα τιμή δεν βρέθηκαν στο έγγραφο.`); return null; }
+      const w = await verifyWithDocument(d.client, f, item, r.url, ex, runCap, tally.usd);
+      tally = sumTally(tally, w.tally);
+      for (const c of w.calls) d.log(`  κλήση κρίσης πάνω στο έγγραφο ${f.subject}, ${callLine(c)}`);
+      if (w.overrun) { overran(f.subject); return null; }
+      if (!w.verdict) { d.log(`  ${f.subject}: χωρίς κρίση πάνω στο έγγραφο (${w.why}).`); return null; }
+      return { verdict: w.verdict, fetched: new Map([[r.url, r.text]]) };
+    };
+
     for (const f of verificationOrder(candidates, byId).slice(0, MAX_VERIFY_PER_RUN)) {
       if (stopped) break;
-      if (!canSpend(tally.usd, VERIFY_RESERVE_USD, runCap)) {
+      if (!canSpend(tally.usd, DOC_VERIFY_RESERVE_USD, runCap)) {
         d.log('Δεν χωράει άλλη επαλήθευση σε αυτή την εκτέλεση· τα υπόλοιπα θα ξαναβρεθούν στην επόμενη.');
         break;
       }
       const item = byId.get(f.subject)!;
       // Ειδησεογραφική διεύθυνση στη θέση της επίσημης μετρά ως δευτερογενής.
       const asked = isOfficial(f.officialUrl, official) ? f : { ...f, officialUrl: '', secondUrl: f.secondUrl || f.officialUrl };
-      const v = await verify(d.client, asked, item, official, runCap, tally.usd, s.variant);
-      tally = sumTally(tally, v.tally);
-      if (v.overrun) { for (const c of v.calls) d.log(`  κλήση επαλήθευσης ${f.subject}, ${callLine(c)}`); overran(f.subject); break; }
-      for (const c of v.calls) d.log(`  κλήση επαλήθευσης ${f.subject}, ${callLine(c)}`);
-      if (v.toolErrors.length) d.log(`  ${f.subject}: κωδικοί σφάλματος επαλήθευσης: ${errorCodes(v.toolErrors)}.`);
+      let verdict: Verdict | null = null;
+      let fetched = new Map<string, string | null>();
+      let noVerdictWhy = 'καμία επίσημη πηγή δεν διαβάστηκε';
+      const tried = new Set<string>();
+
+      // 1. Ο ΔΡΟΜΕΑΣ ΠΡΩΤΑ (run 46400083216: η επαλήθευση μέσω ιστού κόστισε 0,5041$).
+      // Το ΦΕΚ του ευρήματος και η επίσημη διεύθυνση της σάρωσης, χωρίς εργαλεία
+      // ιστού του μοντέλου (resolve.ts).
+      for (const target of resolveTargets(asked, official).slice(0, 2)) {
+        if (stopped) break;
+        tried.add(target);
+        const got = await docVerdict(f, item, target);
+        if (got) {
+          verdict = got.verdict;
+          fetched = got.fetched;
+          if (verdict.verdict !== 'uncertain') break;
+        }
+      }
+      if (stopped) break;
+
       // ΑΠΟΤΥΧΙΑ ΑΝΑΚΤΗΣΗΣ ΔΕΝ ΕΙΝΑΙ ΑΠΟΡΡΙΨΗ. Αν η επίσημη σελίδα δεν διαβάστηκε
       // (καμία δεν άνοιξε, ή άνοιξε άλλη από αυτή που ονόμασε ο ελεγκτής), η
       // κρίση είναι «αβέβαιο», όποια λέξη κι αν έγραψε και το εύρημα
       // ξαναδοκιμάζεται. Μόνο απόρριψη πάνω σε σελίδα που διαβάστηκε μπαίνει στον
       // λογαριασμό: εκείνη μπλοκάρει νέα επαλήθευση για όλο τον μήνα.
-      let verdict = v.verdict;
-      let fetched = v.fetched;
       const pageMissing = (): boolean => {
         if (!verdict || ![...fetched.keys()].some((u) => isOfficial(u, official))) return true;
         if (verdict.verdict === 'uncertain') return false;
         const x = decide(verdict, official, fetched);
         return !x.ok && x.missing === true;
       };
-      // Ο ΔΡΟΜΕΑΣ ΔΟΚΙΜΑΖΕΙ ΟΤΑΝ Η ΚΡΙΣΗ ΔΕΝ ΚΑΤΑΛΗΓΕΙ: σελίδα που δεν διαβάστηκε
-      // ή «αβέβαιο» (run 46390028650: «διφορούμενη πηγή» με το ΦΕΚ σε
-      // url_not_accessible, χωρίς να δοκιμάσει ο δρομέας).
       const settled = (): boolean => !!verdict && verdict.verdict !== 'uncertain' && !pageMissing();
+
+      // 2. ΤΕΛΕΥΤΑΙΑ ΛΥΣΗ: επαλήθευση μέσω ιστού. Το converse την αρνείται αν το
+      // χειρότερο κόστος της (200.000 tokens ανά αναζήτηση σε επίσημους τομείς)
+      // δεν χωράει στο υπόλοιπο: τότε «αβέβαιο», νέα δοκιμή αύριο.
       if (!settled()) {
-        // Ο ΔΡΟΜΕΑΣ ΚΑΤΕΒΑΖΕΙ ΤΟ ΕΓΓΡΑΦΟ (run 46379719377: ο διακομιστής του API
-        // δεν φτάνει στο api.et.gr). Πρώτα η διεύθυνση που ονόμασε ο ελεγκτής,
-        // μετά όσες δεν μπόρεσε να ανακτήσει, μετά της σάρωσης· μόνο επίσημες.
-        // Πρώτα ό,τι ΑΠΕΤΥΧΕ στον διακομιστή, μετά η διεύθυνση του ελεγκτή και της
-        // σάρωσης· ποτέ ξανά μια σελίδα που ήδη διαβάστηκε.
-        const target = [...v.failedFetches, verdict?.officialUrl, asked.officialUrl].find((u) => officialHttps(u, official) && !fetched.has(u));
-        if (!target) d.log(`  ${f.subject}: καμία επίσημη διεύθυνση για ανάκτηση από τον δρομέα.`);
-        else if (!d.http) d.log(`  ${f.subject}: ανάκτηση από τον δρομέα ανενεργή σε αυτό το περιβάλλον.`);
-        else if (!canSpend(tally.usd, DOC_VERIFY_RESERVE_USD, runCap)) d.log(`  ${f.subject}: δεν χωράει δεύτερη κρίση πάνω σε έγγραφο.`);
-        else {
-          const r = await runnerFetch(target, official, { fetch: d.http, pdfToText: d.pdfToText ?? jsPdfText });
-          const textFound = r.ok && !!r.text;
-          d.log(`  ${f.subject}: ανάκτηση από τον δρομέα: ${r.host} · ${r.bytes} bytes · κείμενο: ${textFound ? 'ναι' : 'όχι'}${r.ok ? '' : ` (${r.why})`}.`);
-          if (r.ok && r.text) {
-            const terms = termsFor([f.claim, f.newValue, verdict?.newValue ?? '', verdict?.quote ?? ''], [verdict?.newValue || f.newValue, verdict?.quote ?? '']);
-            const ex = excerptAround(r.text, terms);
-            if (!ex) d.log(`  ${f.subject}: ο αριθμός του νόμου και η νέα τιμή δεν βρέθηκαν στο έγγραφο.`);
-            else {
-              const w = await verifyWithDocument(d.client, f, item, r.url, ex, runCap, tally.usd);
-              tally = sumTally(tally, w.tally);
-              if (w.overrun) overran(f.subject);
-              for (const c of w.calls) d.log(`  κλήση κρίσης πάνω στο έγγραφο ${f.subject}, ${callLine(c)}`);
-              if (w.verdict) {
-                verdict = w.verdict;
-                fetched = new Map([[r.url, r.text]]);
-              } else d.log(`  ${f.subject}: χωρίς κρίση πάνω στο έγγραφο (${w.why}).`);
+        const v = await verify(d.client, asked, item, official, runCap, tally.usd, s.variant);
+        tally = sumTally(tally, v.tally);
+        for (const c of v.calls) d.log(`  κλήση επαλήθευσης ${f.subject}, ${callLine(c)}`);
+        if (v.overrun) { overran(f.subject); break; }
+        if (v.toolErrors.length) d.log(`  ${f.subject}: κωδικοί σφάλματος επαλήθευσης: ${errorCodes(v.toolErrors)}.`);
+        if (v.verdict) {
+          verdict = v.verdict;
+          fetched = v.fetched;
+        } else if (v.why === 'όριο εκτέλεσης') noVerdictWhy = 'η επαλήθευση μέσω ιστού δεν χωράει στο όριο της εκτέλεσης';
+        else noVerdictWhy = `χωρίς κρίση: ${v.why}`;
+        // Ο δρομέας ξαναδοκιμάζει ό,τι απέτυχε στον διακομιστή (π.χ. api.et.gr).
+        if (!settled()) {
+          const target = [...v.failedFetches, verdict?.officialUrl].find((u) => officialHttps(u, official) && !fetched.has(u) && !tried.has(u));
+          if (target) {
+            const got = await docVerdict(f, item, target, verdict);
+            if (got) {
+              verdict = got.verdict;
+              fetched = got.fetched;
             }
           }
         }
       }
       if (!verdict || pageMissing() || verdict.verdict === 'uncertain') {
-        const why = !verdict ? `χωρίς κρίση: ${v.why}` : verdict.verdict === 'uncertain' && !pageMissing() ? 'διφορούμενη πηγή' : 'η επίσημη σελίδα δεν διαβάστηκε';
+        const why = !verdict ? noVerdictWhy : verdict.verdict === 'uncertain' && !pageMissing() ? 'διφορούμενη πηγή' : 'η επίσημη σελίδα δεν διαβάστηκε';
         d.log(`  ${f.subject}: αβέβαιο (${why}), θα ξαναδοκιμαστεί στην επόμενη εκτέλεση.`);
         continue;
       }
