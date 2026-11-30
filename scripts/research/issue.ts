@@ -19,6 +19,7 @@ import type { Tally } from './cost';
 
 export const HASH_MARK = 'erevna-hash';
 export const RUN_MARK = 'erevna-run';
+export const REJECTED_MARK = 'erevna-rejected';
 
 /** Η τιμή όπως συγκρίνεται: χωρίς κενά, πεζά, υποδιαστολή ως τελεία. */
 export function normValue(v: string): string {
@@ -150,13 +151,29 @@ export type RunSummary = {
   opened: number;
   skipped?: string;
   runUrl: string;
+  /** Αποτυπώματα που ο ελεγκτής απέρριψε: δεν ξαναπληρώνονται μέσα στον μήνα. */
+  rejected?: string[];
 };
+
+/**
+ * Τα αποτυπώματα που απορρίφθηκαν αυτόν τον μήνα. Χωρίς αυτό, ένα εύρημα που
+ * η επίσημη πηγή δεν στηρίζει ξαναβγαίνει κάθε πρωί και πληρώνεται κάθε πρωί
+ * μια νέα επαλήθευση. Ο λογαριασμός είναι ανά μήνα, άρα ένα εύρημα ξαναελέγχεται
+ * τον επόμενο μήνα: αρκετό για νόμο που δημοσιεύτηκε στο μεταξύ.
+ */
+export function rejectedIn(comments: (string | null | undefined)[]): Set<string> {
+  const out = new Set<string>();
+  const re = new RegExp(`<!-- ${REJECTED_MARK}: ([0-9a-f,]+) -->`, 'g');
+  for (const c of comments) for (const m of (c ?? '').matchAll(re)) for (const h of m[1].split(',')) if (/^[0-9a-f]{16}$/.test(h)) out.add(h);
+  return out;
+}
 
 export function ledgerComment(s: RunSummary): string {
   const t = s.tally;
   const mark = JSON.stringify({ usd: Number(t.usd.toFixed(6)), topic: s.topic, when: s.when });
   return [
     `<!-- ${RUN_MARK} ${mark} -->`,
+    ...(s.rejected?.length ? [`<!-- ${REJECTED_MARK}: ${s.rejected.join(',')} -->`] : []),
     `**${s.when} · ${s.topic}** · $${t.usd.toFixed(4)}${s.skipped ? ` · δεν έτρεξε: ${s.skipped}` : ''}`,
     '',
     '| είσοδος | έξοδος | εγγραφή cache | ανάγνωση cache | αναζητήσεις | ανακτήσεις | κλήσεις |',
