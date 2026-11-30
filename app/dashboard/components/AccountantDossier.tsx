@@ -106,7 +106,8 @@ export function useAccountantDossier(userId: string, year: number, seed?: Partia
   const [profile, setProfileState] = useState<DossierProfile>({ ...DEFAULTS, ...seed })
   const [have, setHave] = useState<string[]>([])
   const [loaded, setLoaded] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  // Το σφάλμα κρατιέται ως αιτία· το μήνυμα γράφεται στην απόδοση, στη γλώσσα της.
+  const [errorSrc, setErrorSrc] = useState<unknown>(null)
   const [errorKind, setErrorKind] = useState<'load' | 'save' | null>(null)
   // Κάθε αύξηση ξαναδιαβάζει τον φάκελο (το «Δοκίμασε ξανά» μετά από φόρτωση).
   const [attempt, setAttempt] = useState(0)
@@ -149,7 +150,7 @@ export function useAccountantDossier(userId: string, year: number, seed?: Partia
         setHave([])
         if (err) console.warn('accountant_dossier: αν ο πίνακας λείπει, δεν έχει εφαρμοστεί το migration του', err)
       }
-      setError(err ? (L && LX ? LX.failed(L.notesNotLoaded, err) : failed('Οι σημειώσεις του φακέλου δεν φορτώθηκαν', err)) : null)
+      setErrorSrc(err ?? null)
       setErrorKind(err ? 'load' : null)
       setLoaded(true)
     })()
@@ -171,7 +172,7 @@ export function useAccountantDossier(userId: string, year: number, seed?: Partia
     if (err) console.warn('accountant_dossier: αν ο πίνακας λείπει, δεν έχει εφαρμοστεί το migration του', err)
     // Η συνέπεια μπαίνει στην ίδια πρόταση, πριν από το «Δοκίμασε ξανά.» που
     // προσθέτει η `failed`: αλλιώς η οθόνη έγραφε δύο φορές την προτροπή.
-    setError(err ? (L && LX ? LX.failed(L.notesNotSaved, err) : failed('Οι σημειώσεις δεν αποθηκεύτηκαν και θα χαθούν αν κλείσεις τη σελίδα', err)) : null)
+    setErrorSrc(err ?? null)
     setErrorKind(err ? 'save' : null)
   }, [supabase, userId, year])
 
@@ -201,6 +202,9 @@ export function useAccountantDossier(userId: string, year: number, seed?: Partia
     else void persist(profile, have)
   }, [errorKind, persist, profile, have])
 
+  const error = errorSrc == null ? null : errorKind === 'save'
+    ? (L && LX ? LX.failed(L.notesNotSaved, errorSrc) : failed('Οι σημειώσεις δεν αποθηκεύτηκαν και θα χαθούν αν κλείσεις τη σελίδα', errorSrc))
+    : (L && LX ? LX.failed(L.notesNotLoaded, errorSrc) : failed('Οι σημειώσεις του φακέλου δεν φορτώθηκαν', errorSrc))
   return { profile, setProfile, have, toggle, loaded, error, errorKind, retry }
 }
 
