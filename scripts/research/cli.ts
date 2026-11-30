@@ -12,9 +12,11 @@ async function cli(): Promise<number> {
   const args = process.argv.slice(2);
   const topic = args[args.indexOf('--topic') + 1] as TopicId;
   if (!args.includes('--topic') || !(topic in TOPICS)) {
-    console.error(`Χρήση: --topic ${Object.keys(TOPICS).join('|')} [--dry-run]`);
+    console.error(`Χρήση: --topic ${Object.keys(TOPICS).join('|')} [--since ΕΕΕΕ-ΜΜ-ΗΗ] [--dry-run]`);
     return 2;
   }
+  // Ανάκτηση: η runResearch ελέγχει ότι η ημερομηνία υπάρχει και είναι έως 60 ημέρες πίσω.
+  const since = args.includes('--since') ? (args[args.indexOf('--since') + 1] ?? '') : undefined;
   if (!process.env.ANTHROPIC_API_KEY) {
     console.log('Δεν υπάρχει ANTHROPIC_API_KEY: ο βοηθός έρευνας μένει κλειστός, χωρίς σφάλμα.');
     return 0;
@@ -34,6 +36,7 @@ async function cli(): Promise<number> {
     now: new Date(),
     runUrl,
     dryRun: args.includes('--dry-run'),
+    since,
     log: (s) => console.log(s),
   });
   console.log(out.ran ? `Τέλος: ${out.opened.length} νέα ζητήματα.` : `Δεν έτρεξε: ${out.skipped}.`);

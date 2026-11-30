@@ -30,6 +30,8 @@ export type Item = {
   where: string;
   source: string;
   validTo: string | null;
+  /** Ο νόμος ή η απόφαση που περιμένει η εγγραφή και από πότε. */
+  pending?: { title: string; since: string };
 };
 
 type Reader = (path: string) => string | null;
@@ -79,7 +81,10 @@ export function itemsFor(topic: Topic, read: Reader = readRepo): Item[] {
   const items: Item[] = [];
   const V = 'lib/legal/validity.ts';
   for (const r of REGULATED) {
-    if (!topic.validity.test(r.id)) continue;
+    // Οσες περιμένουν νόμο ή απόφαση μπαίνουν σε ΚΑΘΕ καθημερινή εκτέλεση, όποιο
+    // κι αν είναι το θέμα τους: το κείμενο που περιμένουν μπορεί να δημοσιευτεί
+    // οποιαδήποτε μέρα και δεν πρέπει να «παλιώσει» έξω από το παράθυρο.
+    if (!topic.validity.test(r.id) && !(topic.id === 'daily' && r.pending)) continue;
     items.push({
       id: `validity/${r.id}`,
       label: r.label,
@@ -88,6 +93,7 @@ export function itemsFor(topic: Topic, read: Reader = readRepo): Item[] {
       where: registryLine(V, `id: '${r.id}'`, read),
       source: r.source,
       validTo: r.validTo,
+      ...(r.pending ? { pending: { title: r.pending.title, since: r.pending.since } } : {}),
     });
   }
 
@@ -126,7 +132,7 @@ export function itemsFor(topic: Topic, read: Reader = readRepo): Item[] {
   const T = 'lib/core/publicTools.ts';
   for (const t of PUBLIC_TOOLS) {
     if (!topic.tools.test(t.href)) continue;
-    items.push({ id: `tools${t.href}`, label: `Υπολογιστής: ${t.label}`, current: t.desc, files: [T], where: registryLine(T, `'${t.href}'`, read), source: '', validTo: null });
+    items.push({ id: `tools${t.href}`, label: `Υπολογιστής: ${t.label}`, current: '', files: [T], where: registryLine(T, `'${t.href}'`, read), source: '', validTo: null });
   }
 
   for (const f of topic.extraFiles) {
@@ -180,9 +186,10 @@ const clip = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n -
 export function renderItems(items: Item[]): string {
   return items
     .map((i) => {
-      const parts = [`[${i.id}] ${clip(i.label, 90)}`];
-      if (i.current) parts.push(`σήμερα: ${clip(i.current, 110)}`);
+      const parts = [`[${i.id}] ${clip(i.label, 70)}`];
+      if (i.current) parts.push(`σήμερα: ${clip(i.current, 80)}`);
       if (i.validTo) parts.push(`ως ${i.validTo}`);
+      if (i.pending) parts.push(`ΕΚΚΡΕΜΕΙ από ${i.pending.since}: ${clip(i.pending.title, 60)}`);
       return parts.join(' · ');
     })
     .join('\n');

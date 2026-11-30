@@ -11,7 +11,7 @@
 //
 // Δεν γράφει αρχεία. Δεν αγγίζει `checkedAt`. Δεν ανοίγει PR.
 // ═══════════════════════════════════════════════════════════════════════════
-import { MAX_VERIFY_PER_RUN, MONTHLY_CAP_USD, RUN_HARD_CAP_USD, TOPICS, type TopicId } from './config';
+import { MAX_CATCHUP_DAYS, MAX_VERIFY_PER_RUN, MONTHLY_CAP_USD, RUN_HARD_CAP_USD, TOPICS, type TopicId } from './config';
 import { budgetGate, canSpend, emptyTally, sumTally, usd, type Tally } from './cost';
 import { isOfficial, itemsFor, locate, officialDomains, type Item } from './context';
 import { callLine, scan, verify, VERIFY_RESERVE_USD, type Client } from './agent';
@@ -39,7 +39,28 @@ export type Deps = {
   dryRun: boolean;
   log: (s: string) => void;
   read?: (path: string) => string | null;
+  /** Ανάκτηση: η πρώτη ημέρα του παραθύρου (ISO), το πολύ 60 ημέρες πίσω. */
+  since?: string;
 };
+
+const DAY = 86_400_000;
+
+/** Ελέγχει το `--since`: ISO ημερομηνία που υπάρχει, όχι στο μέλλον, το πολύ 60 ημέρες πίσω. */
+export function parseSince(s: string, today: string): { ok: true; since: string } | { ok: false; why: string } {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return { ok: false, why: `«${s}» δεν είναι ΕΕΕΕ-ΜΜ-ΗΗ` };
+  const t = Date.parse(`${s}T00:00:00Z`);
+  if (Number.isNaN(t) || new Date(t).toISOString().slice(0, 10) !== s) return { ok: false, why: `«${s}» δεν είναι υπαρκτή ημερομηνία` };
+  const days = Math.round((Date.parse(`${today}T00:00:00Z`) - t) / DAY);
+  if (days < 0) return { ok: false, why: `«${s}» είναι στο μέλλον` };
+  if (days > MAX_CATCHUP_DAYS) return { ok: false, why: `«${s}» είναι ${days} ημέρες πίσω, όριο ${MAX_CATCHUP_DAYS}` };
+  return { ok: true, since: s };
+}
+
+/** Η πρώτη ημέρα του παραθύρου: το `since`, αλλιώς σήμερα μείον τις ημέρες του θέματος. */
+export function windowFrom(days: number, today: string, since?: string): string {
+  if (since) return since;
+  return new Date(Date.parse(`${today}T00:00:00Z`) - days * DAY).toISOString().slice(0, 10);
+}
 
 export type Outcome = { ran: boolean; tally: Tally; scanned: number; verified: number; opened: number[]; skipped?: string };
 
@@ -95,11 +116,18 @@ export function verificationOrder(findings: Finding[], byId: Map<string, Item>):
 export async function runResearch(d: Deps): Promise<Outcome> {
   const topic = TOPICS[d.topic];
   const iso = d.now.toISOString();
+  // Ανάκτηση πέρα από το όριο: σταματά ΠΡΙΝ από κάθε κλήση και κάθε χρέωση.
+  const sinceCheck = d.since === undefined ? null : parseSince(d.since, iso.slice(0, 10));
+  if (sinceCheck && !sinceCheck.ok) throw new Error(`--since: ${sinceCheck.why}`);
+  const catchup = !!sinceCheck;
+  const label = catchup ? `${topic.id} από ${d.since}` : topic.id;
   const when = `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
   const ledgerNo = await d.repo.ledger(ledgerTitle(iso.slice(0, 7)), LEDGER_LABEL);
   const ledgerComments = await d.repo.comments(ledgerNo);
   const spent = ledgerTotal(ledgerComments);
-  const worst = Math.min(topic.maxRunUsd, RUN_HARD_CAP_USD);
+  // Η ανάκτηση παίρνει το σκληρό ανώτατο, όχι το όριο της κανονικής εκτέλεσης.
+  const topicMax = catchup ? RUN_HARD_CAP_USD : topic.maxRunUsd;
+  const worst = Math.min(topicMax, RUN_HARD_CAP_USD);
   const gate = budgetGate(spent, worst, MONTHLY_CAP_USD);
   d.log(`Θέμα ${topic.id}: ξοδεμένα του μήνα ${usd(spent)} από ${usd(MONTHLY_CAP_USD)}.`);
 
@@ -108,11 +136,11 @@ export async function runResearch(d: Deps): Promise<Outcome> {
   if (!gate.run) {
     out.skipped = gate.why;
     d.log(`Δεν τρέχει: ${gate.why}.`);
-    await d.repo.comment(ledgerNo, ledgerComment({ when, topic: topic.id, tally, scanned: 0, verified: 0, opened: 0, skipped: gate.why, runUrl: d.runUrl }));
+    await d.repo.comment(ledgerNo, ledgerComment({ when, topic: label, tally, scanned: 0, verified: 0, opened: 0, skipped: gate.why, runUrl: d.runUrl }));
     return out;
   }
   out.ran = true;
-  const runCap = runCapFor(topic.maxRunUsd, gate.left);
+  const runCap = runCapFor(topicMax, gate.left);
   const rejectedBefore = rejectedIn(ledgerComments);
   const rejectedNow: string[] = [];
 
@@ -121,7 +149,9 @@ export async function runResearch(d: Deps): Promise<Outcome> {
     const byId = new Map<string, Item>(items.map((i) => [i.id, i]));
     const official = officialDomains(d.read);
 
-    const s = await scan(d.client, topic, items, iso.slice(0, 10), runCap);
+    const from = windowFrom(topic.windowDays, iso.slice(0, 10), d.since);
+    if (catchup) d.log(`Ανάκτηση: παράθυρο από ${from}, έως ${topic.catchup.maxSearches} αναζητήσεις και ${topic.catchup.maxFetches} ανακτήσεις.`);
+    const s = await scan(d.client, topic, items, iso.slice(0, 10), runCap, { from, catchup });
     tally = sumTally(tally, s.tally);
     out.scanned = s.findings.length;
     d.log(`Σάρωση: ${s.findings.length} υποψήφια, ${s.rejected.length} απορρίφθηκαν από το σχήμα, τέλος «${s.stop}». ${s.note}`);
@@ -179,7 +209,7 @@ export async function runResearch(d: Deps): Promise<Outcome> {
     d.log(`Κόστος: ${usd(tally.usd)} · είσοδος ${tally.input} · έξοδος ${tally.output} · αναζητήσεις ${tally.searches} · ανακτήσεις ${tally.fetches}.`);
     await d.repo.comment(
       ledgerNo,
-      ledgerComment({ when, topic: topic.id, tally, scanned: out.scanned, verified: out.verified, opened: out.opened.length, runUrl: d.runUrl, rejected: rejectedNow }),
+      ledgerComment({ when, topic: label, tally, scanned: out.scanned, verified: out.verified, opened: out.opened.length, runUrl: d.runUrl, rejected: rejectedNow }),
     );
   }
   return out;

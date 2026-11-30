@@ -227,7 +227,15 @@ export type ScanResult = {
   calls: CallRecord[];
 };
 
-export async function scan(client: Client, topic: Topic, items: Item[], today: string, cap: number, maxContentTokens = SCAN_FETCH_TOKENS): Promise<ScanResult> {
+export type ScanOpts = {
+  /** Η πρώτη ημέρα του παραθύρου (ISO). */
+  from: string;
+  /** Εκτέλεση ανάκτησης: ο μεγαλύτερος, με όριο, προϋπολογισμός του θέματος. */
+  catchup: boolean;
+};
+
+export async function scan(client: Client, topic: Topic, items: Item[], today: string, cap: number, opts: ScanOpts, maxContentTokens = SCAN_FETCH_TOKENS): Promise<ScanResult> {
+  const budget = opts.catchup ? topic.catchup : { maxSearches: topic.maxSearches, maxFetches: topic.maxFetches };
   const base = (variant: WebVariant): Omit<Params, 'messages'> => ({
     ...FALLBACK,
     model: SCAN_MODEL,
@@ -235,12 +243,14 @@ export async function scan(client: Client, topic: Topic, items: Item[], today: s
     cache_control: { type: 'ephemeral' },
     output_config: { effort: 'medium' },
     system: textBlocks(SCAN_SYSTEM, renderItems(items)),
-    tools: [...webTools(variant, { searches: topic.maxSearches, fetches: topic.maxFetches, contentTokens: maxContentTokens }), FINDINGS_TOOL],
+    tools: [...webTools(variant, { searches: budget.maxSearches, fetches: budget.maxFetches, contentTokens: maxContentTokens }), FINDINGS_TOOL],
     tool_choice: { type: 'auto' },
   });
   const first = [
     `Σήμερα: ${today}. Θέμα: ${topic.title}.`,
     `Τι ψάχνεις: ${topic.focus}`,
+    `Χρονικό παράθυρο: δημοσιεύσεις από ${opts.from} ως ${today}.`,
+    'Εξαίρεση από το παράθυρο: για τις εγγραφές με «ΕΚΚΡΕΜΕΙ» ψάχνεις ΚΑΘΕ φορά αν δημοσιεύτηκε ο νόμος, το ΦΕΚ ή η απόφαση που περιμένουν, από την ημερομηνία «από» και μετά, ακόμη κι αν είναι παλαιότερη του παραθύρου. Μία αναζήτηση για όλες μαζί αρκεί.',
     `Πού κοιτάς πρώτα: ${topic.sources.join(', ')}.`,
     'Σύγκρινε με το ΠΛΑΙΣΙΟ και κάλεσε το report_findings.',
   ].join('\n');
