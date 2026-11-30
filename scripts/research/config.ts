@@ -37,11 +37,29 @@ export const MAX_CATCHUP_DAYS = 60;
  * απόσπασμα, γι' αυτό παίρνει περισσότερα.
  */
 export const SCAN_FETCH_TOKENS = 4000;
-export const VERIFY_FETCH_TOKENS = 6000;
+export const VERIFY_FETCH_TOKENS = 4000;
+
+/**
+ * ΤΟ ΧΕΙΡΟΤΕΡΟ ΜΙΑΣ ΑΝΑΖΗΤΗΣΗΣ, ΜΕΤΡΗΜΕΝΟ. Στο run 46390028650 μία κλήση
+ * επαλήθευσης με 3 αναζητήσεις σε επίσημους τομείς έγραψε 203.931 tokens στη
+ * μνήμη: περίπου 60.000 ανά αναζήτηση. Το όριο ανάκτησης φράζει τις σελίδες,
+ * τίποτα όμως δεν φράζει το μέγεθος των αποτελεσμάτων μιας αναζήτησης. Ο
+ * φραγμός ανά κλήση (agent.ts, worstOf) υπολογίζει με αυτό το νούμερο και κάθε
+ * κλήση που το ξεπερνά σταματά όλη την εκτέλεση.
+ */
+export const SEARCH_TOKENS_WORST = 60_000;
 
 /** Σάρωση: φθηνό μοντέλο με αναζήτηση. Επαλήθευση: ισχυρότερο, μόνο όταν υπάρχει εύρημα. */
 export const SCAN_MODEL = 'claude-sonnet-5-5';
 export const VERIFY_MODEL = 'claude-opus-5-5';
+
+/**
+ * Η επαλήθευση ΜΕΣΩ ΙΣΤΟΥ (αναζήτηση/ανάκτηση) με το φθηνότερο μοντέλο. Εκεί
+ * πάνε τα tokens των σελίδων· ο πραγματικός φύλακας της ποιότητας είναι ο έλεγχος
+ * του αυτολεξεί αποσπάσματος από τον κώδικα. Το ισχυρότερο (VERIFY_MODEL)
+ * κρατιέται για τη σύντομη κρίση πάνω στο έγγραφο που κατέβασε ο δρομέας.
+ */
+export const VERIFY_WEB_MODEL = 'claude-sonnet-5-5';
 
 /** Δολάρια ανά εκατομμύριο tokens. */
 export type Price = { input: number; output: number; cacheRead: number };
@@ -146,7 +164,12 @@ export type Topic = {
   maxFetches: number;
   /** Πόσες ημέρες πίσω κοιτά μια κανονική εκτέλεση. */
   windowDays: number;
-  /** Ο προϋπολογισμός μιας εκτέλεσης ανάκτησης (`--since`): μεγαλύτερος, με όριο. */
+  /**
+   * Ο προϋπολογισμός μιας εκτέλεσης ανάκτησης (`--since`). ΠΕΡΙΣΣΟΤΕΡΕΣ ΑΝΑΚΤΗΣΕΙΣ,
+   * ΟΧΙ ΑΝΑΖΗΤΗΣΕΙΣ: με 60.000 tokens στο χειρότερο ανά αναζήτηση (SEARCH_TOKENS_WORST),
+   * τρίτη αναζήτηση δεν χωράει σε 0,60$ ανά εκτέλεση. Μια ανάκτηση φράζεται στα
+   * 4.000 tokens και κοστίζει ελάχιστα.
+   */
   catchup: { maxSearches: number; maxFetches: number };
   /**
    * Ανώτατο κόστος μιας εκτέλεσης, σάρωση και επαλήθευση μαζί. Είναι και το
@@ -168,10 +191,10 @@ export const TOPICS: Record<TopicId, Topic> = {
     prices: /^$/,
     tools: /enfia|anakainisis|forou|apodosi|vraxyxronia|anaprosarmogi|e2|exoda/,
     extraFiles: ['lib/tax/greekTaxCalendar.ts', 'lib/facts/deadlines.ts'],
-    maxSearches: 4,
+    maxSearches: 2,
     maxFetches: 2,
     windowDays: 3,
-    catchup: { maxSearches: 8, maxFetches: 4 },
+    catchup: { maxSearches: 2, maxFetches: 4 },
     maxRunUsd: 0.5,
   },
   weekly: {
@@ -186,10 +209,10 @@ export const TOPICS: Record<TopicId, Topic> = {
     prices: /^insurance$/,
     tools: /stegastikou|exoda|apodosi/,
     extraFiles: ['lib/loans/programStatus.ts', 'lib/loans/energyPrograms.ts', 'lib/loans/rateFeed.ts', 'lib/market/ecb.ts'],
-    maxSearches: 5,
+    maxSearches: 2,
     maxFetches: 3,
     windowDays: 7,
-    catchup: { maxSearches: 8, maxFetches: 4 },
+    catchup: { maxSearches: 2, maxFetches: 4 },
     maxRunUsd: 0.6,
   },
   tariffs: {
@@ -204,10 +227,10 @@ export const TOPICS: Record<TopicId, Topic> = {
     prices: /^(electricity|gas|telecom|water)$/,
     tools: /revmatos/,
     extraFiles: ['lib/energy/catalogue.ts', 'lib/energy/tariff.ts', 'lib/energy/gas.ts', 'lib/energy/raaeyCatalogue.ts'],
-    maxSearches: 4,
+    maxSearches: 2,
     maxFetches: 4,
     windowDays: 16,
-    catchup: { maxSearches: 6, maxFetches: 5 },
+    catchup: { maxSearches: 2, maxFetches: 5 },
     maxRunUsd: 0.6,
   },
 };

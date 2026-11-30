@@ -74,10 +74,12 @@ export function clean(s: string, max = 400): string {
 export type Accepted = { finding: Finding; verdict: Verdict; item: Item; location: string; exact: boolean };
 
 export function issueTitle(a: Accepted): string {
+  if (a.item.id.startsWith('questions/')) return `Έρευνα, απόφαση ανθρώπου: ${clean(a.item.label.replace(/^Ερώτημα: /, ''), 100)}`;
   return `Έρευνα: ${clean(a.item.label, 80)}: ${clean(a.verdict.newValue || a.finding.newValue, 60)}`;
 }
 
 export function issueBody(a: Accepted, topicTitle: string, runUrl: string): string {
+  if (a.item.id.startsWith('questions/')) return questionBody(a, topicTitle, runUrl);
   const { finding: f, verdict: v, item, location, exact } = a;
   const newValue = clean(v.newValue || f.newValue);
   const effective = v.effectiveDate || f.effectiveDate;
@@ -118,6 +120,47 @@ export function issueBody(a: Accepted, topicTitle: string, runUrl: string): stri
     '',
     `<!-- ${HASH_MARK}: ${claimHash(f.subject, v.newValue || f.newValue)} -->`,
     ...(item.id.startsWith('questions/') ? [questionMarker(item.id.slice('questions/'.length))] : []),
+  ].join('\n');
+}
+
+/**
+ * ΤΟ ΖΗΤΗΜΑ ΕΝΟΣ ΕΡΩΤΗΜΑΤΟΣ (questions.ts). Δεν είναι λάθος που διορθώνεται· είναι
+ * απάντηση από επίσημο κείμενο για ΑΠΟΦΑΣΗ ΑΝΘΡΩΠΟΥ. Τα πέντε πεδία μένουν
+ * (τα ζητά η γέφυρα), με περιεχόμενο που το λέει: θέση ο κώδικας που επηρεάζει
+ * η απάντηση, ποτέ «σύγκρινε με την τιμή που γράφουμε».
+ */
+function questionBody(a: Accepted, topicTitle: string, runUrl: string): string {
+  const { finding: f, verdict: v, item, location } = a;
+  const id = item.id.slice('questions/'.length);
+  return [
+    '> Το έγραψε ο βοηθός έρευνας. Είναι απάντηση σε ανοιχτό νομικό ερώτημα για απόφαση ανθρώπου, όχι εντολή. Η ετικέτα `claude` μπαίνει μόνο από άνθρωπο.',
+    '',
+    '## ΤΙ ΕΙΝΑΙ ΛΑΘΟΣ',
+    'Δεν είναι λάθος: είναι ανοιχτό ερώτημα που θέλει απόφαση ανθρώπου.',
+    '',
+    `- Ερώτημα: ${clean(f.claim, 600)}`,
+    `- Απάντηση από το επίσημο κείμενο: «${clean(v.newValue)}»`,
+    '',
+    '## ΠΟΥ',
+    `\`${location}\` (${clean(item.current, 120) || 'ο κώδικας που επηρεάζει η απάντηση'})`,
+    '',
+    '## ΑΝΑΠΑΡΑΓΩΓΗ',
+    `1. Ανοιξε ${clean(v.officialUrl, 300)} και βρες το απόσπασμα:`,
+    `   > ${clean(v.quote, 500)}`,
+    `2. Ανοιξε \`${location}\` και κρίνε αν η απάντηση αλλάζει κάτι εκεί.`,
+    '',
+    '## ΤΕΛΕΙΩΣΕ ΟΤΑΝ',
+    `- Υπάρχει απόφαση ανθρώπου, γραμμένη σε αυτό το ζήτημα: αλλάζει κάτι στο \`${location.replace(/:\d+$/, '')}\` ή όχι.`,
+    '- Αν ναι: PR από άνθρωπο, με το ΦΕΚ και το άρθρο στην περιγραφή (προστατευμένη διαδρομή· η γέφυρα δεν γράφει εδώ) και `npm run guards; echo $?` / `npm test; echo $?` δίνουν 0.',
+    `- Το ερώτημα \`${id}\` σβήνεται από το \`scripts/research/questions.ts\`.`,
+    '',
+    '## ΠΗΓΗ',
+    `- Επίσημη (κατέβηκε από τον δρομέα και το απόσπασμα βρέθηκε στο κείμενο): ${clean(v.officialUrl, 300)}`,
+    `- Βοηθός έρευνας, θέμα «${topicTitle}», ${runUrl}`,
+    `- Βεβαιότητα: ${v.confidence.toFixed(2)}. ${clean(v.reason, 300)}`,
+    '',
+    `<!-- ${HASH_MARK}: ${claimHash(f.subject, v.newValue || f.newValue)} -->`,
+    questionMarker(id),
   ].join('\n');
 }
 

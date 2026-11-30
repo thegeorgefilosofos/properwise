@@ -28,6 +28,8 @@ export type Question = {
   officialUrl: string;
   /** Το αρχείο που θα κοίταζε άνθρωπος. Μόνο για τη θέση και την ετικέτα του ζητήματος. */
   files: string[];
+  /** Ο κώδικας που επηρεάζει η απάντηση: αρχείο και κείμενο που βρίσκει τη γραμμή. */
+  code: { file: string; needle: string; what: string };
   /** Οροι γύρω από τους οποίους κόβεται το απόσπασμα του εγγράφου. */
   terms: string[];
 };
@@ -41,6 +43,7 @@ export const QUESTIONS: readonly Question[] = [
     officialUrl:
       `${AADE_HOME}/sites/default/files/2025-11/%CE%91%CE%A0%CE%9F%CE%A3%CE%A0%CE%91%CE%A3%CE%9C%CE%91%20%CE%A6%CE%95%CE%9A%20%CE%91%20198_2025%20%CE%9D%205246_2025.pdf`,
     files: ['lib/billing/greekTax.ts'],
+    code: { file: 'lib/billing/greekTax.ts', needle: 'export const RENTAL_TAX_BRACKETS_2026', what: 'η κλίμακα φόρου ενοικίων' },
     terms: ['άρθρο 15', 'άρθρου 15', 'άρθρο 29', 'άρθρου 29', 'άρθρο 40', 'άρθρου 40', 'ηλικίας', 'ακίνητη περιουσία'],
   },
 ];
