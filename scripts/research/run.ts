@@ -19,8 +19,9 @@ import { anchorExcerpt, excerptAround, jsPdfText, runnerFetch, type HttpFetch, t
 import { QUESTIONS, questionMarker } from './questions';
 import { resolveFek, resolveTargets } from './resolve';
 import { decide } from './accept';
-import { claimHash, hashesIn, isProtected, issueBody, issueTitle, labelsFor, ledgerComment, ledgerTitle, ledgerTotal, normValue, rejectedIn, type Accepted } from './issue';
+import { claimHash, hashesIn, isProtected, issueBody, issueTitle, labelsFor, ledgerComment, ledgerTitle, ledgerTotal, normValue, rejectedIn, RUN_MARK, type Accepted } from './issue';
 import type { Finding, Verdict } from './schema';
+import { FEED_PRUNE_AFTER, failuresIn, leadsFor, nextFailures, renderLeads, type FeedRead, type Lead } from './feedRead';
 
 export const LEDGER_LABEL = 'research-cost';
 
@@ -51,7 +52,48 @@ export type Deps = {
    */
   http?: HttpFetch;
   pdfToText?: PdfToText;
+  /** Οι ροές ειδήσεων που διάβασε ήδη ο δρομέας σε αυτή τη δουλειά (feedRead.ts). */
+  feeds?: FeedRead;
+  /**
+   * Νωρίς εκτέλεση weekly ή tariffs μέσα στη δουλειά του daily: τρέχει μόνο αν
+   * ήρθε νέα ένδειξη για το θέμα μετά την τελευταία του εκτέλεση και αν ο μήνας
+   * χωρά και τις daily που απομένουν (earlyRoom).
+   */
+  early?: boolean;
 };
+
+/** Η ώρα της τελευταίας εκτέλεσης του θέματος που κόστισε κάτι, από τον λογαριασμό. */
+export function lastRunOf(topic: TopicId, comments: (string | null | undefined)[]): Date | null {
+  let last: Date | null = null;
+  const re = new RegExp(`<!-- ${RUN_MARK} (\\{[^\\n]*?\\}) -->`);
+  for (const c of comments) {
+    const m = (c ?? '').match(re);
+    if (!m) continue;
+    try {
+      const j = JSON.parse(m[1]) as { usd?: unknown; topic?: unknown; when?: unknown };
+      if (typeof j.topic !== 'string' || j.topic.split(' ')[0] !== topic || !(Number(j.usd) > 0) || typeof j.when !== 'string') continue;
+      const t = Date.parse(j.when.replace(' UTC', 'Z').replace(' ', 'T'));
+      if (!Number.isNaN(t) && (!last || t > last.getTime())) last = new Date(t);
+    } catch {
+      /* χαλασμένο σχόλιο */
+    }
+  }
+  return last;
+}
+
+/**
+ * Χωράει νωρίς εκτέλεση; Ο μήνας πρέπει να χωρά το χειρότερο της κόστος ΚΑΙ τις
+ * κανονικές daily εκτελέσεις ως το τέλος του (χειρότερο η καθεμία), ώστε η
+ * καθημερινή σάρωση να μη μείνει ποτέ χωρίς προϋπολογισμό.
+ */
+export function earlyRoom(spent: number, worst: number, now: Date): { run: true } | { run: false; why: string } {
+  const y = now.getUTCFullYear();
+  const mo = now.getUTCMonth();
+  const daysLeft = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate() - now.getUTCDate();
+  const reserve = daysLeft * Math.min(TOPICS.daily.maxRunUsd, RUN_HARD_CAP_USD);
+  if (spent + worst + reserve > MONTHLY_CAP_USD) return { run: false, why: `ξοδεμένα ${usd(spent)} + ${usd(worst)} + ${daysLeft} daily ως το τέλος του μήνα ${usd(reserve)} > ${usd(MONTHLY_CAP_USD)}` };
+  return { run: true };
+}
 
 /** Η διεύθυνση είναι https σε επίσημο τομέα (με new URL(), όχι με σύγκριση κειμένου). */
 function officialHttps(u: string | undefined, official: readonly string[]): u is string {
@@ -140,7 +182,7 @@ export async function runResearch(d: Deps): Promise<Outcome> {
   const sinceCheck = d.since === undefined ? null : parseSince(d.since, iso.slice(0, 10));
   if (sinceCheck && !sinceCheck.ok) throw new Error(`--since: ${sinceCheck.why}`);
   const catchup = !!sinceCheck;
-  const label = catchup ? `${topic.id} από ${d.since}` : topic.id;
+  const label = catchup ? `${topic.id} από ${d.since}` : d.early ? `${topic.id} νωρίς` : topic.id;
   const when = `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
   const ledgerNo = await d.repo.ledger(ledgerTitle(iso.slice(0, 7)), LEDGER_LABEL);
   const ledgerComments = await d.repo.comments(ledgerNo);
@@ -149,14 +191,47 @@ export async function runResearch(d: Deps): Promise<Outcome> {
   const topicMax = catchup ? RUN_HARD_CAP_USD : topic.maxRunUsd;
   const worst = Math.min(topicMax, RUN_HARD_CAP_USD);
   const gate = budgetGate(spent, worst, MONTHLY_CAP_USD);
-  d.log(`Θέμα ${topic.id}: ξοδεμένα του μήνα ${usd(spent)} από ${usd(MONTHLY_CAP_USD)}.`);
+  d.log(`Θέμα ${label}: ξοδεμένα του μήνα ${usd(spent)} από ${usd(MONTHLY_CAP_USD)}.`);
+
+  // ΡΟΕΣ ΕΙΔΗΣΕΩΝ: οι ενδείξεις του θέματος μέσα στο παράθυρο, μόνο τίτλοι.
+  const from = windowFrom(topic.windowDays, iso.slice(0, 10), d.since);
+  const leads: Lead[] = d.feeds ? leadsFor(d.feeds, topic.id, from) : [];
+  if (d.feeds) {
+    const answered = d.feeds.status.filter((s) => s.ok).length;
+    d.log(`ροές: ${answered}/${d.feeds.status.length} απάντησαν · ${leads.length} τίτλοι ταίριαξαν`);
+  }
+  // Ροή που αποτυγχάνει συνεχώς γράφεται για κλάδεμα· η εκτέλεση δεν κοκκινίζει.
+  // Μετρά μόνο η κανονική daily, ώστε η Δευτέρα (daily + weekly) να μη μετρά διπλά.
+  let feedFails: Record<string, number> | undefined;
+  if (d.feeds && topic.id === 'daily' && !d.early && !catchup) {
+    feedFails = nextFailures(failuresIn(ledgerComments), d.feeds.status);
+    for (const [name, n] of Object.entries(feedFails)) {
+      if (n >= FEED_PRUNE_AFTER) d.log(`ροή «${name}»: απέτυχε ${n} συνεχόμενες εκτελέσεις· υποψήφια για αφαίρεση από το scripts/research/feeds.ts (η εκτέλεση συνεχίζει).`);
+    }
+  }
+
+  // ΝΩΡΙΣ ΕΚΤΕΛΕΣΗ: μόνο με νέα ένδειξη και μόνο αν ο μήνας χωρά τις daily που μένουν.
+  // Οτι δεν τρέχει δεν γράφει σχόλιο στον λογαριασμό: δεν ξοδεύτηκε τίποτα.
+  if (d.early) {
+    const last = lastRunOf(topic.id, ledgerComments);
+    const fresh = leads.filter((l) => !last || Date.parse(l.date) > last.getTime());
+    const skip = (why: string): Outcome => {
+      d.log(`${label}: δεν τρέχει, ${why}.`);
+      return { ran: false, tally: emptyTally(), scanned: 0, verified: 0, opened: [], skipped: why };
+    };
+    if (!fresh.length) return skip(`καμία νέα ένδειξη μετά την τελευταία εκτέλεση${last ? ` (${last.toISOString().slice(0, 16)}Z)` : ''}`);
+    const room = gate.run ? earlyRoom(spent ?? 0, worst, d.now) : { run: false as const, why: gate.why };
+    if (!room.run) return skip(room.why);
+    if (d.dryRun) return skip(`[δοκιμή] θα έτρεχε με ${fresh.length} νέες ενδείξεις`);
+    d.log(`${label}: ${fresh.length} νέες ενδείξεις μετά την τελευταία εκτέλεση.`);
+  }
 
   let tally = emptyTally();
   const out: Outcome = { ran: false, tally, scanned: 0, verified: 0, opened: [] };
   if (!gate.run) {
     out.skipped = gate.why;
     d.log(`Δεν τρέχει: ${gate.why}.`);
-    await d.repo.comment(ledgerNo, ledgerComment({ when, topic: label, tally, scanned: 0, verified: 0, opened: 0, skipped: gate.why, runUrl: d.runUrl }));
+    await d.repo.comment(ledgerNo, ledgerComment({ when, topic: label, tally, scanned: 0, verified: 0, opened: 0, skipped: gate.why, runUrl: d.runUrl, feedFails }));
     return out;
   }
   out.ran = true;
@@ -171,9 +246,10 @@ export async function runResearch(d: Deps): Promise<Outcome> {
     const byId = new Map<string, Item>(items.map((i) => [i.id, i]));
     const official = officialDomains(d.read);
 
-    const from = windowFrom(topic.windowDays, iso.slice(0, 10), d.since);
     if (catchup) d.log(`Ανάκτηση: παράθυρο από ${from}, έως ${topic.catchup.maxSearches} αναζητήσεις και ${topic.catchup.maxFetches} ανακτήσεις.`);
-    const s = await scan(d.client, topic, items, iso.slice(0, 10), runCap, { from, catchup });
+    const leadBlock = renderLeads(leads);
+    if (leadBlock) d.log(`Ενδείξεις στη σάρωση: ${leads.length} τίτλοι, ${leadBlock.length} χαρακτήρες.`);
+    const s = await scan(d.client, topic, items, iso.slice(0, 10), runCap, { from, catchup, leads: leadBlock || undefined });
     tally = sumTally(tally, s.tally);
     // Κλήση που ξεπέρασε το χειρότερο κόστος της: η εκτέλεση σταματά εδώ.
     let stopped = !!s.overrun;
@@ -364,7 +440,7 @@ export async function runResearch(d: Deps): Promise<Outcome> {
     d.log(`Κόστος: ${usd(tally.usd)} · είσοδος ${tally.input} · έξοδος ${tally.output} · αναζητήσεις ${tally.searches} · ανακτήσεις ${tally.fetches}.`);
     await d.repo.comment(
       ledgerNo,
-      ledgerComment({ when, topic: label, tally, scanned: out.scanned, verified: out.verified, opened: out.opened.length, runUrl: d.runUrl, rejected: rejectedNow }),
+      ledgerComment({ when, topic: label, tally, scanned: out.scanned, verified: out.verified, opened: out.opened.length, runUrl: d.runUrl, rejected: rejectedNow, feedFails }),
     );
   }
   return out;

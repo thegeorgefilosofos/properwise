@@ -144,8 +144,7 @@ export const OFFICIAL_DOMAINS = [
   'optimabank.gr',
 ] as const;
 
-/** Οι πηγές που διαβάζει η σάρωση για να εντοπίσει αλλαγές. Δεν αποδεικνύουν τίποτα μόνες τους. */
-export const NEWS_DOMAINS = ['eforologia.gr', 'taxheaven.gr', 'e-forologia.gr', 'capital.gr', 'naftemporiki.gr', 'newmoney.gr', 'mononews.gr', 'kathimerini.gr'] as const;
+// Οι ειδησεογραφικοί τομείς (NEWS_DOMAINS) ζουν στο feeds.ts, μαζί με τις ροές τους: μία λίστα.
 
 // ── ΤΑ ΘΕΜΑΤΑ ───────────────────────────────────────────────────────────────
 export type TopicId = 'daily' | 'weekly' | 'tariffs';
