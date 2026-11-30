@@ -460,7 +460,54 @@ const ADV_EN = {
   cashBasisHint: 'The chart of accounts of Law 4308/2014, the one that feeds form E3. Every entry balances (debit equals credit), ready for your accountant to post. The mapping to the old chart of accounts travels in the Excel file.',
 };
 
+/** Το λογιστικό ημερολόγιο (JournalExport). Τα αρχεία και οι λογαριασμοί μένουν ελληνικοί. */
+const JOURNAL_EN = {
+  pickOne: 'Choose at least one property.',
+  noLines: 'There are no income or expense entries for this period.',
+  calcFailed: 'The calculation didn’t finish',
+  exportFailed: 'The export didn’t finish',
+  props: (n: number) => count(n, 'property', 'properties'),
+  period: (year: number, month: number) => (month === 0 ? `${year}` : `${MONTHS_EN[month - 1]} ${year}`),
+  checking: 'Checking…', recheck: 'Check again', check: 'Check the trial balance',
+  exporting: 'Exporting…', getExcel: 'Download Excel', getCsv: 'Download CSV',
+  title: 'Accounting journal',
+  subtitle: 'Double-entry, ready for your accountant · SoftOne · Epsilon · QuickBooks · Xero. The files and account names are in Greek.',
+  periodLabel: 'Period', year: 'Year', month: 'Month', wholeYear: 'Whole year',
+  monthName: (i: number) => MONTHS_EN[i] ?? '',
+  properties: 'Properties', format: 'Format',
+  hint: { excel: 'Full book', generic: 'Journal entries' } as Record<string, string>,
+  trial: 'Trial balance', balanced: 'Balanced', balancedWarn: 'Balanced · check', needsFix: 'Needs fixing', mismatch: 'Mismatch',
+  collapse: 'Collapse', show: 'Show',
+  trialPeriod: 'Trial balance for the period',
+  cols: ['ACCOUNT', 'DEBIT', 'CREDIT', 'TOTALS'],
+  debit: 'Debit', credit: 'Credit', balancedLow: 'balanced', mismatchLow: 'mismatch',
+  checks: 'Detailed checks (in Greek)',
+  suggestion: 'Suggestion:',
+  ok: (n: number) => `${n} OK`, warn: (n: number) => `${n} to check`, fail: (n: number) => `${n} ${n === 1 ? 'error' : 'errors'}`,
+  status: { pass: 'OK', warn: 'Check', fail: 'Error' } as Record<string, string>,
+};
+
+/** Τα αιτήματα πρόσβασης λογιστή (AccountantInvites). Συγκατάθεση: πιστή απόδοση. */
+const INVITES_EN = {
+  confirmTitle: (who: string) => `Let the account ${who} see your file?`,
+  confirmBody: 'It will see, read-only, everything in your file: tax number, properties, leases, rent, expenses and your tenants’ details.\nAccept only if you know the sender. You can withdraw access at any time in Settings.',
+  confirm: 'Yes, give access',
+  mfa: 'Giving your accountant access needs two-step verification. Turn it on in your Account, under Security, and try again.',
+  linkNotCreated: 'The link for your accountant wasn’t created.',
+  acceptFailed: 'Accepting didn’t go through.',
+  replyFailed: 'Your reply wasn’t sent.',
+  accepted: (who: string) => `The account ${who} can now see your file, read-only`,
+  heading: (n: number) => (n === 1 ? 'A request to access your file' : `${n} requests to access your file`),
+  only: 'Accept only if you know the sender. The address belongs to the account that is asking; the name was written by its owner.',
+  asks: (claimed: string | null) => `${claimed ? ` · says “${claimed}”` : ''} · asks to see your file, read-only`,
+  locked: (id: PlanId) => `The link for your accountant comes with the “${plan(id)}” plan and above.`,
+  accept: 'Accept',
+  no: 'No',
+};
+
 export const ACCOUNTING_EN = {
+  invites: INVITES_EN,
+  journal: JOURNAL_EN,
   adv: ADV_EN,
   dossier: DOSSIER_EN,
   tax: TAX_EN,
