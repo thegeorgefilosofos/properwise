@@ -16,7 +16,8 @@ const CUSTOMER = '099000049';
 const P1 = 'aaaaaaaa-0000-4000-8000-000000000001';
 
 const facts = (f: Partial<InboundFacts> = {}): InboundFacts => ({
-  afms: [CUSTOMER, DEI], amount: 88.5, date: '2026-11-20', propertyIds: [P1], learnedSlug: null, ...f,
+  afms: [CUSTOMER, DEI], amount: 88.5, date: '2026-11-20', propertyIds: [P1], learnedSlug: null,
+  parsedSlug: null, history: { n: 2, avg: 80 }, duplicate: false, ...f,
 });
 const one = registryWith([{ afm: DEI, kinds: ['electricity'] }]);
 
@@ -54,6 +55,21 @@ const one = registryWith([{ afm: DEI, kinds: ['electricity'] }]);
   const two = registryWith([{ afm: DEI, kinds: ['electricity'] }, { afm: EYDAP, kinds: ['water'] }]);
   const d = inboundDecision(facts({ afms: [DEI, EYDAP] }), two);
   ok('δύο πάροχοι στο ίδιο μήνυμα: για έλεγχο, χωρίς μαντεψιά', !d.auto && d.provider === null && d.slug === null);
+}
+
+// Ασφάλεια (αξιολόγηση κώδικα): το email δεν επαληθεύει αποστολέα. Αυτόματα
+// μόνο για πάροχο που ο ίδιος χρήστης έχει καταχωρήσει με το χέρι, με ποσό
+// στα συνηθισμένα του και όχι για τον ίδιο λογαριασμό δεύτερη φορά.
+{
+  ok('χωρίς καταχώρηση του χρήστη από τον ίδιο πάροχο: για έλεγχο', !inboundDecision(facts({ history: null }), one).auto);
+  ok('ιστορικό με μηδέν: για έλεγχο', !inboundDecision(facts({ history: { n: 0, avg: 0 } }), one).auto);
+  ok('πάνω από 2× τον μέσο όρο: για έλεγχο', !inboundDecision(facts({ amount: 161, history: { n: 2, avg: 80 } }), one).auto);
+  ok('ως 2× τον μέσο όρο: αυτόματα', inboundDecision(facts({ amount: 160, history: { n: 2, avg: 80 } }), one).auto);
+  ok('ίδιος λογαριασμός ξανά (ποσό και ημερομηνία): για έλεγχο', !inboundDecision(facts({ duplicate: true }), one).auto);
+  const gas = inboundDecision(facts({ parsedSlug: 'gas' }), registryWith([{ afm: DEI, kinds: ['electricity', 'gas'] }]));
+  ok('ρεύμα και αέριο, το θέμα λέει αέριο: πρόταση «Φυσικό αέριο»', !gas.auto && gas.slug === 'gas');
+  const odd = inboundDecision(facts({ parsedSlug: 'repair' }), registryWith([{ afm: DEI, kinds: ['electricity', 'gas'] }]));
+  ok('ρεύμα και αέριο, άσχετη ανάγνωση θέματος: πρόταση «Ρεύμα»', odd.slug === KIND_CATEGORY.electricity.slug);
 }
 
 console.log(`inbound autoFile: ${pass} ✓ · ${fail} ✗`);

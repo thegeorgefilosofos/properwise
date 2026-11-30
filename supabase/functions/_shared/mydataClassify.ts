@@ -102,7 +102,7 @@ export function classifyDoc(d: ClassifyDoc, history?: ProviderHistory | null, ru
   // και ο χρήστης διαλέγει (μένει για έλεγχο με `provider_kind`). Ο,τι διάλεξε
   // ο χρήστης πριν για τον ίδιο πάροχο μετρά πρώτο.
   const suggested = !kind && provider && provider.kinds.includes('electricity') && provider.kinds.includes('gas') ? KIND_CATEGORY.electricity.slug : null
-  const category = kind ? KIND_CATEGORY[kind].slug : learned ?? suggested
+  const category = learned ?? (kind ? KIND_CATEGORY[kind].slug : suggested)
   const seen = !!history && history.n > 0
 
   const why = new Set<Reason>()
@@ -118,6 +118,9 @@ export function classifyDoc(d: ClassifyDoc, history?: ProviderHistory | null, ru
   // Γ1 (29/11/2026): `checkedAt` Ή «Επαλήθευσα» στην οθόνη «Πάροχοι» (registryWith).
   else if (!providerVerified(provider)) why.add('provider_unchecked')
   if (provider && !kind) why.add('provider_kind')
+  // Ο χρήστης έχει διαλέξει άλλη κατηγορία για τον ίδιο πάροχο: μετρά η δική
+  // του και πάει για έλεγχο (απόφαση 24/11/2026: ό,τι διάλεξε ο χρήστης πρώτο).
+  if (kind && learned && learned !== KIND_CATEGORY[kind].slug) why.add('provider_kind')
 
   const reasons = REASONS.filter(r => why.has(r))
   return { tier: reasons.length ? 'review' : 'auto', kind, category, reasons }

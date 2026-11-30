@@ -336,12 +336,6 @@ export function expenseTitle(vendor: string | null, subject: string, category: s
   return (flatten(s).includes(flatten(v)) ? s : `${v} ${s}`).slice(0, 120);
 }
 
-/**
- * Η πρόταση δαπάνης που θα δει ο άνθρωπος.
- *
- * Δεν γράφει τίποτα και δεν αποφασίζει τίποτα: γυρίζει ό,τι διάβασε και ό,τι
- * ΔΕΝ διάβασε. Την απόφαση την παίρνει ο ιδιοκτήτης με ένα πάτημα.
- */
 // ── Το ΑΦΜ (Γ1) ────────────────────────────────────────────────────────────
 
 /**
@@ -361,6 +355,13 @@ export function afmsIn(flat: string): string[] {
   return out;
 }
 
+/**
+ * Η πρόταση δαπάνης που θα δει ο άνθρωπος.
+ *
+ * Δεν γράφει τίποτα και δεν αποφασίζει τίποτα: γυρίζει ό,τι διάβασε και ό,τι
+ * ΔΕΝ διάβασε. Την απόφαση την παίρνει ο ιδιοκτήτης με ένα πάτημα, ή ο κανόνας του
+ * lib/inbound/autoFile.ts για επαληθευμένο πάροχο.
+ */
 export function parseInbound(src: InboundSource): Parsed {
   const body = bodyOf(src);
   const fwd = forwardedFrom(body);

@@ -46,6 +46,8 @@ interface Props {
   onFiled?: () => void;
   /** Πόσα περιμένουν: το «N νέα» της γραμμής «Εισερχόμενα» (TabFinances). */
   onCount?: (n: number) => void;
+  /** Γ1: πόσα μπήκαν μόνα τους, ώστε η γραμμή «Εισερχόμενα» να μένει ορατή για την «Αναίρεση». */
+  onAuto?: (n: number) => void;
 }
 
 /** Η γραμμή όπως τη διορθώνει ο άνθρωπος πριν την καταχωρήσει. */
@@ -60,7 +62,7 @@ const dayMonth = (iso: string): string => {
   return y === athensToday().slice(0, 4) ? `${d}/${m}` : `${d}/${m}/${y.slice(2)}`;
 };
 
-export default function InboundInbox({ propertyId, userId, propertyName, properties = [], onFiled, onCount }: Props) {
+export default function InboundInbox({ propertyId, userId, propertyName, properties = [], onFiled, onCount, onAuto }: Props) {
   const supabase = createClient();
   const [rows, setRows] = useState<inbound.MessageRow[]>([]);
   // Γ1: όσα μπήκαν μόνα τους (επαληθευμένος πάροχος, ένα είδος), με «Αναίρεση».
@@ -124,6 +126,7 @@ export default function InboundInbox({ propertyId, userId, propertyName, propert
   }, [userId, reloadNonce]);
 
   useEffect(() => { onCount?.(rows.length); }, [rows.length, onCount]);
+  useEffect(() => { onAuto?.(auto.length); }, [auto.length, onAuto]);
 
   if (!rows.length && !auto.length) return null;
 
@@ -211,7 +214,7 @@ export default function InboundInbox({ propertyId, userId, propertyName, propert
   const undoAuto = async (r: inbound.AutoRow) => {
     if (!r.expense_id) return;
     setBusy(r.id);
-    const { error } = await inbound.unfile(supabase, r.id, r.expense_id);
+    const { error } = await inbound.unfile(supabase, r.id, r.expense_id, true);
     setBusy(null);
     if (error) { notifyError('Η αναίρεση δεν έγινε'); return; }
     setAuto(list => list.filter(x => x.id !== r.id));

@@ -767,6 +767,7 @@ export interface InboundMessagesRow {
   status: string;
   expense_id: string | null;
   auto_filed: boolean | null;
+  issuer_afm: string | null;
 }
 
 export interface InventoryRow {

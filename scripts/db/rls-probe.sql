@@ -5097,10 +5097,15 @@ end $probe$;
 
 reset role;
 set session "request.jwt.claims" = '{"aal":"aal2"}';
+-- Η διαγραφή του διαχειριστή που επαλήθευσε ολοκληρώνεται· η επαλήθευση μένει, χωρίς όνομα.
 do $probe$
+declare who uuid;
 begin
-  delete from public.provider_verifications where afm = '090000045';
-  delete from public.app_admins where email = 'pv-admin@probe.test';
   perform public.erase_account('6d6d6d6d-0000-4000-8000-000000000002');
   perform public.erase_account('6d6d6d6d-0000-4000-8000-000000000001');
+  select verified_by into who from public.provider_verifications where afm = '090000045';
+  if not found or who is not null then raise exception 'Η διαγραφή του διαχειριστή δεν άφησε την επαλήθευση χωρίς όνομα'; end if;
+  delete from public.provider_verifications where afm = '090000045';
+  delete from public.app_admins where email = 'pv-admin@probe.test';
+  raise notice 'probe: ο διαχειριστής που επαλήθευσε σβήνεται, η επαλήθευση μένει χωρίς όνομα';
 end $probe$;

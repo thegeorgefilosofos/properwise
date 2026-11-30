@@ -50,6 +50,14 @@ language plpgsql
 set search_path to ''
 as $$
 begin
+  -- Το ξένο κλειδί `on delete set null` (σβήσιμο του λογαριασμού που
+  -- επαλήθευσε) αλλάζει ΜΟΝΟ το verified_by σε κενό: περνά χωρίς σφραγίδα,
+  -- αλλιώς η διαγραφή λογαριασμού διαχειριστή δεν θα ολοκληρωνόταν ποτέ.
+  if tg_op = 'UPDATE' and new.verified_by is null and old.verified_by is not null
+     and new.afm = old.afm and new.kinds = old.kinds and new.verified_at = old.verified_at
+     and new.source_url is not distinct from old.source_url then
+    return new;
+  end if;
   if auth.uid() is null then
     raise exception 'PROVIDER_VERIFY_HUMAN: την επαλήθευση την κάνει συνδεδεμένος διαχειριστής'
       using errcode = '42501';
@@ -98,6 +106,11 @@ grant execute on function public.verified_providers() to authenticated, service_
 
 -- ── Τα email: ό,τι μπήκε μόνο του φαίνεται με «Αναίρεση» ───────────────────
 alter table public.inbound_messages add column if not exists auto_filed boolean not null default false;
+-- Το ΑΦΜ του παρόχου του μητρώου που βρέθηκε στο μήνυμα (μόνο αυτό, ποτέ του
+-- πελάτη). Δίνει το ιστορικό «ο χρήστης έχει καταχωρήσει ο ίδιος αυτόν τον
+-- πάροχο» και τον έλεγχο διπλού (ίδιο ΑΦΜ, ποσό, ημερομηνία).
+alter table public.inbound_messages add column if not exists issuer_afm text check (issuer_afm is null or issuer_afm ~ '^[0-9]{9}$');
+create index if not exists inbound_messages_issuer on public.inbound_messages (user_id, issuer_afm) where issuer_afm is not null;
 
 comment on column public.inbound_messages.auto_filed is
   'Γ1: καταχωρήθηκε χωρίς πάτημα (επαληθευμένος πάροχος με ένα είδος). Η «Αναίρεση» το ξαναφέρνει για έλεγχο.';

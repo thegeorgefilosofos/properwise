@@ -203,6 +203,9 @@ ok('10: σήμερα κανένας πάροχος του μητρώου δεν 
   const no = classifyDoc(doc(), seen, { registry: registryWith([]) })
   ok('13: χωρίς γραμμή: provider_unchecked', no.tier === 'review' && no.reasons.includes('provider_unchecked'))
   ok('13: επαληθευμένος αλλά νέος για τον χρήστη: για έλεγχο', classifyDoc(doc(), null, reg(['electricity'])).tier === 'review')
+  const mine = classifyDoc(doc(), { ...seen, category: 'repair' }, reg(['electricity']))
+  ok('13: ο χρήστης διάλεξε άλλη κατηγορία: για έλεγχο με τη δική του', mine.tier === 'review' && mine.category === 'repair')
+  ok('13: ίδια κατηγορία με το είδος: αυτόματα', classifyDoc(doc(), { ...seen, category: KIND_CATEGORY.electricity.slug }, reg(['electricity'])).tier === 'auto')
 }
 
 console.log(`mydata classify: ${pass} ✓ · ${fail} ✗`)
