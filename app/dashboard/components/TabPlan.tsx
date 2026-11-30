@@ -63,8 +63,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { ChevronRight } from 'lucide-react';
-import { T, TT, Btn, Card, SecHdr, PageTitle, fixedCols, feAuto, pageShell, Bar } from '@/components/Theme';
+import { ChevronRight, Pencil } from 'lucide-react';
+import { T, TT, Btn, Card, SecHdr, PageTitle, Disclosure, fixedCols, feAuto, pageShell, Bar } from '@/components/Theme';
 import { hy } from '@/components/Hyphen';
 import { InfoHint, HintedText } from './InfoHint';
 import { SegmentControl, NumberInput, CustomSelect, fieldLabelStyle } from './UIComponents';
@@ -481,14 +481,18 @@ function VacancyPanel<P extends PlanProperty>({ propertyId, userId, property, ow
   const hint = (k: keyof VacancyCostInput, fallback: string) => (fromKnown.includes(k) ? KNOWN_HINT[k] ?? fallback : fallback);
 
   return (
-    <Panel label="Τι κοστίζει ο μήνας που περνάει"
+    <Panel label="Κόστος κενού μήνα"
       info={<InfoHint label="Τι μετράει και τι όχι">
         Μόνο όσα φεύγουν από τον λογαριασμό σου. Το ενοίκιο που δεν εισπράττεις είναι άλλη συζήτηση.
+        {ready && drain.monthly > 0 && <> {drain.parts.map(p => `${p.label} ${feAuto(p.monthly)}`).join(' · ')}.</>}
       </InfoHint>}
       right={ready && drain.monthly > 0
-        /* Μένει χειροποίητο: το LinkBtn δεν δέχεται aria-expanded και η αποκάλυψη θα έπαυε να ανακοινώνεται. */
-        ? <button type="button" style={quietBtn} onClick={() => setOpenState(!open)} aria-expanded={open}>
-            {open ? 'Σύμπτυξη' : 'Αλλαγή δεδομένων'}
+        /* ΜΟΛΥΒΙ ΔΙΠΛΑ ΣΤΟΝ ΑΡΙΘΜΟ («πιο απλό», 29/11/2026), όχι «Αλλαγή δεδομένων»
+           ως πρώτο πατήσιμο της οθόνης. Μένει χειροποίητο: το IconBtn δεν δέχεται
+           aria-expanded και η αποκάλυψη θα έπαυε να ανακοινώνεται. */
+        ? <button type="button" style={{ ...quietBtn, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 44, minHeight: 44 }}
+            onClick={() => setOpenState(!open)} aria-expanded={open} aria-label="Αλλαγή δεδομένων" title="Αλλαγή δεδομένων">
+            <Pencil size={16} aria-hidden="true" />
           </button>
         : undefined}>
       {open && (
@@ -506,11 +510,8 @@ function VacancyPanel<P extends PlanProperty>({ propertyId, userId, property, ow
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
             <span style={{ ...TT.kpi }}>{feAuto(drain.monthly)}</span>
             <span style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>
-              κάθε μήνα που μένει κενό · {feAuto(drain.yearly)} τον χρόνο
+              τον μήνα · {feAuto(drain.yearly)} τον χρόνο
             </span>
-          </div>
-          <div style={{ ...TT.caption, color: 'var(--text-tertiary)', marginTop: 8 }}>
-            {drain.parts.map(p => `${p.label} ${feAuto(p.monthly)}`).join(' · ')}
           </div>
         </div>
       )}
@@ -576,12 +577,18 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
   // θα έλεγε «Πρόσθεσε στις Εργασίες» και μετά από ανανέωση σελίδας θα το ξανάλεγε
   // για εργασία που υπάρχει ήδη — δηλαδή θα υποσχόταν κάτι που δεν θα έκανε.
   const [pushedIds, setPushedIds] = useState<string[]>([]);
+  // Για ποιο ακίνητο διαβάστηκε ΕΠΙΤΥΧΩΣ τι υπάρχει ήδη στις Εκκρεμότητες. Ως
+  // τότε το μαζικό κουμπί δεν φαίνεται: χωρίς αυτή τη γνώση θα έγραφε δεύτερη
+  // φορά όσα μπήκαν σε προηγούμενη επίσκεψη.
+  const [pushedFor, setPushedFor] = useState<string | null>(null);
   const [pushing, setPushing] = useState(false);
   useEffect(() => {
     let alive = true;
     (async () => {
-      const have = await checklist.templateIds(createClient(), propertyId, userId, TASK_PREFIX);
-      if (alive) setPushedIds([...have].map(t => t.slice(TASK_PREFIX.length)));
+      const { rows, error } = await checklist.templateIdsWithError(createClient(), propertyId, userId, TASK_PREFIX);
+      if (!alive || error) return;
+      setPushedIds(rows.map(r => r.template_id).filter((t): t is string => !!t).map(t => t.slice(TASK_PREFIX.length)));
+      setPushedFor(propertyId);
     })().catch(() => { /* η ανάγνωση δεν πρέπει να μπλοκάρει την οθόνη */ });
     return () => { alive = false };
   }, [propertyId, userId]);
@@ -590,45 +597,40 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
   // Η σημείωση κουβαλά ό,τι ξέρει το βήμα και δεν χωρά στον τίτλο: τι σημαίνει,
   // πότε γίνεται, τι κοστίζει αν παραλειφθεί. Χωρίς αυτά, στις Εργασίες θα
   // έφτανε μια προστακτική χωρίς συμφραζόμενα.
-  const pushToTasks = useCallback(async (step: Step) => {
+  // ═══ ΕΝΑ ΚΟΥΜΠΙ ΓΙΑ ΟΛΗ ΤΗ ΣΕΙΡΑ («πιο απλό», 29/11/2026) ════════════════
+  // Ηταν «Πρόσθεσε στις Εκκρεμότητες» κάτω από το επόμενο βήμα, ένα ένα. Τώρα
+  // «Βάλ' τα στις Εκκρεμότητες (N)» πάνω από τη σειρά: όσα βήματα δεν έγιναν
+  // και δεν είναι ήδη εκεί, μαζί, χωρίς προθεσμία (καμία δεν επινοείται). Ο
+  // διπλός έλεγχος με `template_id` μένει: δεύτερο πάτημα δεν διπλασιάζει. Η
+  // αναίρεση τα βγάζει ξανά, όσα μπήκαν τώρα και μόνο αυτά.
+  const pushAll = useCallback(async (steps: readonly Step[]) => {
+    if (!steps.length) return;
     setPushing(true);
     try {
-      const note = [step.detail, step.when && `Πότε: ${step.when}`, step.cost && `Αν παραλειφθεί: ${step.cost}`]
-        .filter(Boolean).join('\n');
-      const ok = await saved('Η εργασία δεν δημιουργήθηκε', checklist.add(createClient(), {
+      const db = createClient();
+      const ok = await saved('Οι εργασίες δεν δημιουργήθηκαν', checklist.addMany(db, steps.map(step => ({
         property_id: propertyId, user_id: userId, status: 'pending', completed: false,
         template_id: `${TASK_PREFIX}${step.id}`, category: 'legal', priority: 'normal',
-        recurring: 'none', due_date: null, note, estimated_cost: 0, actual_cost: 0, sort_order: 0,
-        description: step.title,
-      }));
-      if (ok) {
-        setPushedIds(prev => prev.includes(step.id) ? prev : [...prev, step.id]);
-        notifyOk(`Μπήκε στις ${navLabel('checklist')}, χωρίς προθεσμία`);
-      }
+        recurring: 'none', due_date: null,
+        note: [step.detail, step.when && `Πότε: ${step.when}`, step.cost && `Αν παραλειφθεί: ${step.cost}`].filter(Boolean).join('\n'),
+        estimated_cost: 0, actual_cost: 0, sort_order: 0, description: step.title,
+      }))));
+      if (!ok) return;
+      const ids = steps.map(s => s.id);
+      setPushedIds(prev => [...prev, ...ids.filter(id => !prev.includes(id))]);
+      notifyOk(`Μπήκαν ${steps.length} στις ${navLabel('checklist')}, χωρίς προθεσμία`, { action: { label: 'Αναίρεση', onClick: () => {
+        void (async () => {
+          // Βγαίνουν από τη λίστα μόνο όσα σβήστηκαν πράγματι.
+          const gone: string[] = [];
+          for (const id of ids) if (await saved('Η εργασία δεν αφαιρέθηκε', checklist.removeByTemplate(db, propertyId, userId, `${TASK_PREFIX}${id}`))) gone.push(id);
+          setPushedIds(prev => prev.filter(x => !gone.includes(x)));
+        })();
+      } } });
     } finally {
       setPushing(false);
     }
   }, [propertyId, userId]);
 
-  // ══ ΚΑΙ ΒΓΑΙΝΕΙ, ΜΕ ΤΟ ΙΔΙΟ ΚΛΕΙΔΙ ══════════════════════════════════════
-  // Το «Είναι στις Εργασίες» ήταν κουμπί που δεν έκανε τίποτα: έλεγε μια
-  // κατάσταση και δεν έδινε δρόμο πίσω. Οποιος το έβαλε κατά λάθος, ή άλλαξε
-  // γνώμη, έπρεπε να πάει στις Εργασίες και να ψάξει ποια ήταν. Η αφαίρεση
-  // γίνεται από εδώ, με το `template_id` που το έβαλε.
-  const removeFromTasks = useCallback(async (step: Step) => {
-    setPushing(true);
-    try {
-      const ok = await saved('Η εργασία δεν αφαιρέθηκε', checklist.removeByTemplate(createClient(), propertyId, userId, `${TASK_PREFIX}${step.id}`));
-      if (ok) {
-        setPushedIds(prev => prev.filter(id => id !== step.id));
-        notifyOk(`Βγήκε από τις ${navLabel('checklist')}`);
-      }
-    } finally {
-      setPushing(false);
-    }
-  }, [propertyId, userId]);
-
-  // ══ ΤΟ ΑΝΟΙΓΜΑ: Η ΒΑΣΗ ΚΑΙ ΜΙΑ ΦΟΡΑ ΟΤΙ ΕΜΕΙΝΕ ΣΤΗ ΣΥΣΚΕΥΗ ════════════════
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -726,6 +728,8 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
   const checked = new Set(done);
   const isDispute = plan.status === 'disputed';
   const groups = groupSteps(plan.steps);
+  // Όσα βήματα δεν έγιναν και δεν μπήκαν ακόμη στις Εκκρεμότητες.
+  const toPush = plan.steps.filter(s => !checked.has(s.id) && !pushedIds.includes(s.id));
 
   /**
    * Ένα βήμα πάνω στη ράγα.
@@ -781,40 +785,12 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
               hint={{ label: `Τι σημαίνει: ${s.title}`, body: <Tip lead={s.detail} rows={[['Πότε', s.when], ['Αν παραλειφθεί', s.cost]]} /> }} />
             {/* Στο τηλέφωνο ο ρόλος γίνεται υπότιτλος του βήματος (globals.css,
                 `.plan-tag-sub`), σε πεζά, ώστε να μη διαβάζεται ως επικεφαλίδα. */}
-            <span className="plan-tag-sub" style={{ ...TT.caption, color: 'var(--text-tertiary)' }}>{ACTOR_LABEL[s.who]}</span>
+            {/* Ο ΡΟΛΟΣ ΛΕΓΕΤΑΙ ΜΟΝΟ ΟΤΑΝ ΔΕΝ ΕΙΣΑΙ ΕΣΥ («πιο απλό», 29/11/2026):
+                «Εσύ» κάτω από κάθε δεύτερο βήμα ήταν η πιο συχνή λέξη της οθόνης. */}
+            {s.who !== 'you' && <span className="plan-tag-sub" style={{ ...TT.caption, color: 'var(--text-tertiary)' }}>{ACTOR_LABEL[s.who]}</span>}
           </span>
-          <Tag>{ACTOR_LABEL[s.who]}</Tag>
+          {s.who !== 'you' ? <Tag>{ACTOR_LABEL[s.who]}</Tag> : <span />}
         </div>
-        {/* ══ Η ΠΡΑΞΗ ΚΑΘΕΤΑΙ ΠΑΝΩ ΣΤΟ ΒΗΜΑ ΠΟΥ ΤΗ ΖΗΤΑΕΙ ════════════════════
-            ΗΤΑΝ ΚΑΡΤΑ ΠΑΝΩ ΑΠΟ ΤΗ ΣΕΙΡΑ ΚΑΙ ΕΓΡΑΦΕ ΤΑ ΙΔΙΑ ΛΟΓΙΑ ΔΕΥΤΕΡΗ ΦΟΡΑ.
-            Μετρημένο στην πώληση στα 375: ο τίτλος «Βεβαιώσου ότι ο τίτλος είναι
-            καθαρός και στο όνομά σου» τυπωνόταν στα 260 ΚΑΙ στα 562 — η ίδια
-            πρόταση δύο φορές στην ίδια οθόνη, σε μια καρτέλα που έχει γραμμένο
-            στην κορυφή της «ΜΙΑ ΓΡΑΜΜΗ ΑΝΑ ΠΡΑΓΜΑ». Και το κουμπί της
-            «Ολοκληρώθηκε» έκανε ΑΚΡΙΒΩΣ ό,τι ο κρίκος τρακόσια εικονοστοιχεία
-            πιο κάτω: `toggle(plan.next.id)` και στα δύο.
-
-            Ολη η κάρτα υπήρχε ήδη εδώ: ο τίτλος στη γραμμή, ο ρόλος στην ετικέτα
-            δεξιά, το «πότε» και το «αν παραλειφθεί» μέσα στο ⓘ της. Εμεινε το
-            ΕΝΑ πράγμα που δεν υπήρχε — το πέρασμα στις Εργασίες.
-
-            ΚΑΙ ΔΕΝ ΕΠΙΝΟΕΙΤΑΙ ΠΡΟΘΕΣΜΙΑ. Το βήμα λέει «πριν βγει η αγγελία», όχι
-            μια ημερομηνία: ημερομηνία βγαλμένη από το πουθενά θα γινόταν
-            ειδοποίηση για προθεσμία που δεν υπάρχει. Η εργασία μπαίνει χωρίς
-            προθεσμία και ο χρήστης της βάζει τη δική του. Ο διπλός έλεγχος
-            γίνεται με `template_id`, όπως και στον Ενοικιαστή: δεύτερο πάτημα
-            δεν φτιάχνει δεύτερη εργασία.
-
-            ΤΟ ΚΟΥΜΠΙ ΦΕΥΓΕΙ ΜΟΛΙΣ ΤΣΕΚΑΡΙΣΤΕΙ ΤΟ ΒΗΜΑ, γιατί τότε το βήμα δεν
-            είναι πια το επόμενο — και ένα «πρόσθεσε στις Εργασίες» κάτω από
-            διαγραμμένη γραμμή ζητά κάτι που μόλις τελείωσε. */}
-        {isNext && !on && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '2px 0 10px' }}>
-            {pushedIds.includes(s.id)
-              ? <Btn onClick={() => removeFromTasks(s)} disabled={pushing}>Βγάλ’ το από τις {navLabel('checklist')}</Btn>
-              : <Btn onClick={() => pushToTasks(s)} disabled={pushing}>Πρόσθεσε στις {navLabel('checklist')}</Btn>}
-          </div>
-        )}
         </div>
       </div>
     );
@@ -834,7 +810,10 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
           «Αξιοποίηση · Προς πώληση» έγραφε ξανά ό,τι λέει το σήμα κατάστασης
           στην πάνω μπάρα, δίπλα στο όνομα του ακινήτου. Μένει το όνομα της
           καρτέλας, όπως σε κάθε άλλη. */}
-      <PageTitle over={navLabel('plan')} title={plan.headline} lede={plan.lede} />
+      {/* ΕΝΑΣ ΤΙΤΛΟΣ («πιο απλό», 29/11/2026). Ηταν υπέρτιτλος «Αξιοποίηση»,
+          τίτλος-πρόταση και εισαγωγική παράγραφος: τρία μπλοκ πριν από το πρώτο
+          νούμερο. Ο αριθμός του κενού, από κάτω, λέει ό,τι έλεγε η πρόταση. */}
+      <PageTitle title={navLabel('plan')} />
 
       {/* ── ΤΙ ΕΙΔΟΥΣ ΕΚΚΡΕΜΟΤΗΤΑ: αλλάζει ΟΛΗ τη σειρά, άρα ρωτιέται πρώτο ──
           Ο υπότιτλος ήταν η εξήγηση του ΕΠΙΛΕΓΜΕΝΟΥ είδους, τυπωμένη κάτω από
@@ -896,6 +875,11 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
             </span>
           </div>
         }>
+        {pushedFor === propertyId && toPush.length > 0 && (
+          <div style={{ marginBottom: T.sp.md }}>
+            <Btn onClick={() => pushAll(toPush)} disabled={pushing}>{`Βάλ’ τα στις ${navLabel('checklist')} (${toPush.length})`}</Btn>
+          </div>
+        )}
         {groups.map((g, gi) => {
           const doneHere = g.items.filter(s => checked.has(s.id)).length;
           const finished = doneHere === g.items.length;
@@ -945,8 +929,12 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
           Τώρα το λέει η δομή: `<th scope="col">` για τον άξονα του πίνακα και
           `<th scope="row">` για την επιλογή. Τα κρυφά αντίγραφα έφυγαν επειδή
           έλεγαν ό,τι λέει πια το `scope` — ούτε λέξη παραπάνω. */}
+      {/* ΚΛΕΙΣΤΕΣ, ΜΙΑ ΓΡΑΜΜΗ («πιο απλό», 29/11/2026): έξι επιλογές με τρεις
+          άξονες η καθεμιά ήταν η μισή οθόνη πριν καν διαλέξεις. Ανοίγουν όταν
+          τις ζητήσεις· τι σημαίνει η καθεμιά το λέει το ⓘ της. */}
       {plan.options.length > 0 && (
-        <Panel label={plan.optionsTitle}>
+        <Card pad="lg" gap={false} style={{ marginBottom: T.sp.lg }}>
+        <Disclosure heading={2} lazy summary={plan.optionsTitle} meta={plan.options.length}>
           {/* ΤΟ ΠΛΑΙΣΙΟ ΤΟ ΔΙΝΕΙ ΗΔΗ Η ΚΑΡΤΑ ΤΗΣ ΕΝΟΤΗΤΑΣ: δεύτερο `.po-table-box`
               θα έβαζε περίγραμμα μέσα σε περίγραμμα. Το ελάχιστο πλάτος είναι
               άθροισμα, όχι εκτίμηση: οι 92 + 92 + 172 του παλιού πλέγματος κάνουν
@@ -1004,7 +992,8 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
               </li>
             ))}
           </ul>
-        </Panel>
+        </Disclosure>
+        </Card>
       )}
 
       {/* ── ΚΑΘΑΡΑ ΕΣΟΔΑ ΠΩΛΗΣΗΣ (όταν υπάρχει καταχωρημένη αξία) ────────── */}
@@ -1144,19 +1133,11 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
           ακορντεόν μέσα σε ακορντεόν: άνοιγες τη «Αναφορά» και έβρισκες επτά
           γραμμές που άνοιγαν κι αυτές, με το ίδιο βελάκι, στην ίδια στήλη. Τώρα
           το βελάκι ανοίγει τη λίστα και το κυκλάκι εξηγεί τη γραμμή. */}
+      {/* ΤΟ ΚΟΙΝΟ `Disclosure` («πιο απλό», 29/11/2026): ο υπότιτλος της
+          γραμμής («Κανόνες που κοστίζουν χρήματα…») το λέει η πρώτη υποκεφαλίδα
+          μόλις ανοίξει. */}
       <Card pad="lg" gap={false} style={{ marginBottom: T.sp.lg }}>
-        <button type="button" className="acc-toggle plan-row plan-row-bare" aria-expanded={refOpen} aria-label="Αναφορά"
-          onClick={() => setRefOpen(o => !o)}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: T.font.sans }}>
-          <span style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap', minWidth: 0 }}>
-            <span style={{ ...TT.label, fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)' }}>Αναφορά</span>
-            <span style={{ ...TT.caption, color: 'var(--text-tertiary)' }}>
-              Κανόνες που κοστίζουν χρήματα και όσα αλλάζουν από χρονιά σε χρονιά.
-            </span>
-          </span>
-          <span style={{ display: 'flex', justifyContent: 'flex-end' }}><Caret open={refOpen} /></span>
-        </button>
-
+        <Disclosure heading={2} summary="Αναφορά" open={refOpen} onToggle={setRefOpen}>
         {refOpen && (
           /* ΔΥΟ ΣΤΗΛΕΣ ΔΕΝ ΖΥΓΙΖΟΝΤΑΙ ΠΟΤΕ, ΓΙΑΤΙ ΤΟ ΠΕΡΙΕΧΟΜΕΝΟ ΤΟΥΣ ΔΕΝ ΕΙΝΑΙ
              ΙΣΟ. Τέσσερις κανόνες με παραγράφους αριστερά, τρία ερωτήματα με από
@@ -1205,6 +1186,7 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
             ))}
           </div>
         )}
+        </Disclosure>
       </Card>
 
       {/* Η ΓΡΑΜΜΗ ΕΔΩ ΦΤΑΝΕΙ 101 ΧΑΡΑΚΤΗΡΕΣ, ΣΕ ΥΨΟΣ ΓΡΑΜΜΗΣ ΛΕΖΑΝΤΑΣ. Μετρημένο

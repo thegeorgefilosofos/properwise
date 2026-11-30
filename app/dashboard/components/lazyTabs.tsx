@@ -79,17 +79,11 @@ export const TabPlan = dynamic(() => import('./TabPlan'), { loading: TabWait, ss
 export const TabClients = dynamic(() => import('./TabClients'), { loading: TabWait, ssr: false });
 export const PortfolioTab = dynamic(() => import('./PortfolioTab'), { loading: TabWait, ssr: false });
 
-// ── ΚΑΙ ΤΑ ΤΡΙΑ ΠΑΡΑΘΥΡΑ ────────────────────────────────────────────────
-// Ο οδηγός προσθήκης ακινήτου, η σάρωση εγγράφου και το καλωσόρισμα ανοίγουν
-// με πάτημα και κλείνουν. Δεν υπάρχει λόγος να ταξιδεύουν με το πρώτο
-// φόρτωμα — και το καλωσόρισμα το βλέπει κανείς ΜΙΑ φορά στη ζωή του
-// λογαριασμού του.
+// ── ΚΑΙ ΤΑ ΔΥΟ ΠΑΡΑΘΥΡΑ ─────────────────────────────────────────────────
+// Ο οδηγός προσθήκης ακινήτου και η σάρωση εγγράφου ανοίγουν με πάτημα και
+// κλείνουν. Δεν υπάρχει λόγος να ταξιδεύουν με το πρώτο φόρτωμα.
 //
 // ΧΩΡΙΣ ΣΧΗΜΑ ΑΝΑΜΟΝΗΣ, ΕΠΙΤΗΔΕΣ. Ενα σκελετό μέσα σε παράθυρο που δεν έχει
 // ακόμη πλαίσιο θα ζωγράφιζε τρεις γκρίζες μπάρες στη μέση της οθόνης.
 export const AddPropertyWizard = dynamic(() => import('./AddPropertyWizard'), { ssr: false });
 export const DocumentScan = dynamic(withAppEn(['expenses'], () => import('./DocumentScan')), { ssr: false });
-export const WelcomeOnboarding = dynamic(() => import('./WelcomeOnboarding'), { ssr: false });
-// Η περιήγηση: μόνο για όποιον πατήσει «Σύντομη περιήγηση». Κανένας άλλος δεν
-// την κατεβάζει.
-export const ProductTour = dynamic(() => import('./ProductTour'), { ssr: false });

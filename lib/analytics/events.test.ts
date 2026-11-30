@@ -23,7 +23,7 @@ const NAME_RULE = /^[a-z][a-z0-9_]{2,47}$/;
   ok('κάθε όνομα περνά τον έλεγχο της βάσης', names.every(n => NAME_RULE.test(n)));
   ok('το κλειδί είναι ίδιο με την τιμή', Object.entries(PRODUCT_EVENTS).every(([k, v]) => k === v));
   ok('κανένα διπλότυπο', new Set(names).size === names.length);
-  ok('δέκα σκαλιά της αξίας (με το «Πλήρωσα»), τέσσερα της υποδοχής και η πρόβλεψη', names.length === 15);
+  ok('δέκα σκαλιά της αξίας (με το «Πλήρωσα»), τρία της υποδοχής και η πρόβλεψη', names.length === 14);
 }
 
 // ── ΤΟ ΧΩΝΙ ΕΧΕΙ ΣΕΙΡΑ ΚΑΙ Η ΣΕΙΡΑ ΕΧΕΙ ΝΟΗΜΑ ───────────────────────────
@@ -37,7 +37,7 @@ const NAME_RULE = /^[a-z][a-z0-9_]{2,47}$/;
   ok('η δοκιμή έρχεται πριν από τη συνδρομή',
     idx(PRODUCT_EVENTS.trial_started) < idx(PRODUCT_EVENTS.subscription_started));
   ok('τα σκαλιά της υποδοχής είναι ανάμεσα στην εγγραφή και στο πρώτο ακίνητο',
-    ([PRODUCT_EVENTS.welcome_later, PRODUCT_EVENTS.wizard_opened, PRODUCT_EVENTS.wizard_closed, PRODUCT_EVENTS.scan_opened] as ProductEvent[])
+    ([PRODUCT_EVENTS.wizard_opened, PRODUCT_EVENTS.wizard_closed, PRODUCT_EVENTS.scan_opened] as ProductEvent[])
       .every(e => idx(e) > idx(PRODUCT_EVENTS.signed_up) && idx(e) < idx(PRODUCT_EVENTS.property_added)));
 }
 
@@ -48,22 +48,22 @@ const NAME_RULE = /^[a-z][a-z0-9_]{2,47}$/;
   const onlyFixed = (p: Record<string, unknown>) => Object.values(p).every(v =>
     typeof v === 'number' || (typeof v === 'string' && (WIZARD_FROM as readonly string[]).includes(v)));
   ok('οι αφετηρίες είναι σταθερές πεζές λέξεις', WIZARD_FROM.every(w => /^[a-z]+$/.test(w)));
-  ok('«Αργότερα» στην κάρτα 2: { card: 2 }', JSON.stringify(onboardingProps({ event: 'welcome_later', card: 2 })) === '{"card":2}');
-  ok('οδηγός από την υποδοχή', JSON.stringify(onboardingProps({ event: 'wizard_opened', from: 'welcome' })) === '{"from":"welcome"}');
+  ok('οδηγός από την κενή οθόνη', JSON.stringify(onboardingProps({ event: 'wizard_opened', from: 'empty' })) === '{"from":"empty"}');
+  ok('η παλιά αφετηρία «welcome» γίνεται «other»', JSON.stringify(onboardingProps({ event: 'wizard_opened', from: 'welcome' as never })) === '{"from":"other"}');
   ok('κλείσιμο στο βήμα 2', JSON.stringify(onboardingProps({ event: 'wizard_closed', step: 2 })) === '{"step":2}');
   ok('η σάρωση χωρίς φορτίο', JSON.stringify(onboardingProps({ event: 'scan_opened' })) === '{}');
   const sneaky = [
     { event: 'wizard_opened', from: 'Οδός Αθηνάς 12' },
-    { event: 'welcome_later', card: 'george@example.com' },
+    { event: 'wizard_closed', step: 'george@example.com' },
     { event: 'wizard_closed', step: 2.7 },
     { event: 'wizard_closed', step: -1 },
-    { event: 'welcome_later', card: 1e9 },
+    { event: 'wizard_closed', step: 1e9 },
   ] as unknown as OnboardingStep[];
   const out = sneaky.map(onboardingProps);
   ok('κείμενο στην αφετηρία γίνεται «other»', out[0].from === 'other');
-  ok('κείμενο στην κάρτα γίνεται 0', out[1].card === 0);
+  ok('κείμενο στο βήμα γίνεται 0', out[1].step === 0);
   ok('δεκαδικό βήμα κόβεται σε ακέραιο', out[2].step === 2);
-  ok('αρνητικό ή τεράστιο γίνεται 0', out[3].step === 0 && out[4].card === 0);
+  ok('αρνητικό ή τεράστιο γίνεται 0', out[3].step === 0 && out[4].step === 0);
   ok('κανένα φορτίο δεν έχει ελεύθερο κείμενο', out.every(onlyFixed));
 }
 
@@ -86,13 +86,13 @@ const NAME_RULE = /^[a-z][a-z0-9_]{2,47}$/;
 // Σκαλί που δεν το γράφει κανείς δείχνει μηδέν και διαβάζεται ως «κανείς δεν
 // έφτασε εδώ». Κάθε όνομα πρέπει να εμφανίζεται σε κλήση `trackOnboarding`.
 {
-  const src = ['app/dashboard/components/WelcomeOnboarding.tsx', 'app/dashboard/components/AddPropertyWizard.tsx',
+  const src = ['app/dashboard/components/AddPropertyWizard.tsx',
     'app/dashboard/components/shell/useDashboard.ts', 'app/dashboard/components/DocumentScan.tsx']
     .map(f => readFileSync(f, 'utf8')).join('\n');
-  for (const e of ['welcome_later', 'wizard_opened', 'wizard_closed', 'scan_opened'])
+  for (const e of ['wizard_opened', 'wizard_closed', 'scan_opened'])
     ok(`το ${e} καλείται`, new RegExp(`trackOnboarding\\([^;]*PRODUCT_EVENTS\\.${e}\\b`).test(src));
   const page = readFileSync('app/dashboard/page.tsx', 'utf8');
-  ok('η υποδοχή ανοίγει τον οδηγό με αφετηρία', page.includes("openWizard('welcome')") && page.includes("openWizard('scan')"));
+  ok('χωρίς υποδοχή και χωρίς περιήγηση', !page.includes('WelcomeOnboarding') && !page.includes('ProductTour'));
   ok('ο άδειος πίνακας ανοίγει τον οδηγό με αφετηρία', page.includes("tryAddProperty('empty')"));
 }
 

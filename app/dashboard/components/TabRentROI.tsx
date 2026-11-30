@@ -30,6 +30,7 @@ import { readStatus, type StatusRow } from '@/lib/property/status'
 import { businessFormOf } from '@/lib/accounting/taxProfile'
 import type { LegalForm as DossierLegalForm } from '@/lib/accounting/dossier'
 import { Skeleton, SkeletonKPIs, PageTitle, EmptyState, fe, fp, fixedCols, Tile, Btn } from '@/components/Theme';
+import { ActionMenu } from '@/components/ActionMenu';
 import { ArrowUpRight, ShieldCheck } from 'lucide-react';
 import { yields, compound, leverage, compareInvestments, propertyTotalReturn, projectLine, yieldGrade, dealAnalysis, type LeverageResult, type YieldGrade } from '@/lib/market/returns';
 import { shortTermEstimate, breakEvenOccupancy, adrReference, assumesMarket, MARKET_ESTIMATE_LABEL } from '@/lib/market/shortTerm';
@@ -681,23 +682,20 @@ export default function TabRentROI({ propertyId, userId, propertyValue, profileT
           ο κωδικός `roi` λεγόταν «Απόδοση» στο μενού και «Αποδόσεις» εδώ. */}
       <PageTitle
         title={navLabel('roi')}
-        sub={`${regimeLabel} · η απόδοση του ακινήτου σου και σύγκριση με την αγορά.`}
-        right={empty ? undefined : (<>
-          {/* ΤΑ ΔΥΟ ΟΝΟΜΑΤΑ ΧΩΡΑΝΕ ΣΤΟ ΜΙΣΟ ΠΛΑΤΟΣ ΤΟΥ ΚΙΝΗΤΟΥ. Το «Για τράπεζα ή
-              λογιστή» έσπαγε σε δύο γραμμές στα 390. Το όνομα λέει τι είναι το
-              αρχείο· για ποιον είναι το λέει το title. «Επίσημο» δεν γράφεται:
-              το έγγραφο δεν το εκδίδει αρχή. */}
-          <Btn variant="secondary" onClick={printReport}>
-            <ArrowUpRight size={14} /> PDF για μένα
-          </Btn>
-          <Btn variant="secondary" onClick={officialReport} disabled={genOfficial} title="PDF με αριθμό εγγράφου και QR, για να ελέγξει η τράπεζα ή ο λογιστής ότι δεν άλλαξε">
-            <ShieldCheck size={14} /> {genOfficial ? 'Δημιουργία…' : 'PDF με QR'}
-          </Btn>
-        </>)}
+        right={empty ? undefined : (
+          /* ΕΝΑ ΜΕΝΟΥ PDF ΑΝΤΙ ΓΙΑ ΔΥΟ ΚΟΥΜΠΙΑ («πιο απλό», 29/11/2026), όπως στη
+             Λογιστική. Ο υπότιτλος («Ιδιώτης · η απόδοση…») έφυγε: το καθεστώς
+             το λέει η Λογιστική, την απόδοση ο τίτλος. «Επίσημο» δεν γράφεται:
+             το έγγραφο δεν το εκδίδει αρχή. */
+          <ActionMenu label="PDF" items={[
+            { key: 'print', label: 'Κατέβασε αναφορά PDF', icon: <ArrowUpRight size={16} />, onClick: printReport },
+            { key: 'official', label: 'Κατέβασε PDF με επαλήθευση', icon: <ShieldCheck size={16} />, onClick: officialReport, busy: genOfficial },
+          ]} />
+        )}
       />
 
-      <InputsCard inputsOpen={inputsOpen} setInputsPinned={setInputsPinned} empty={empty} term={term} nVal={nVal}
-        stOcc={stOcc} stBasis={stBasis} rent={rent} stAdr={stAdr} opex={opex} stCosts={stCosts} reg={reg}
+      <InputsCard inputsOpen={inputsOpen} setInputsPinned={setInputsPinned} empty={empty} term={term}
+        stOcc={stOcc} rent={rent} stAdr={stAdr} opex={opex}
         value={value} setValue={setValue} setRent={setRent} setScenario={setScenario} setOpex={setOpex}
         setOpexYear={setOpexYear} setOpexCats={setOpexCats} region={region} setRegion={setRegion} opexYear={opexYear}
         showEstValue={showEstValue} pSqm={pSqm} estValue={estValue} fromBookings={fromBookings} booked={booked}
@@ -707,15 +705,16 @@ export default function TabRentROI({ propertyId, userId, propertyValue, profileT
         {/* KPIs */}
         <div {...g4box}>
           <Tile label="Μεικτή απόδοση" value={fp(y.grossYield)} fact={useRecorded ? 'yield-gross' : undefined}
-            facts={useRecorded ? { 'income-year': fe(y.annualRent) } : undefined} sub={useRecorded && yi ? (yi.basis === 'lease' ? `${fe(y.annualRent)} τον χρόνο ${yi.shortLabel}` : yi.basis === 'stays' ? `${fe(y.annualRent)} το ${taxYear}, ${yi.shortLabel}` : `${fe(y.annualRent)} τον χρόνο, από ${fe(yi.received ?? 0)} ως σήμερα`) : mkt(`${fe(y.annualRent)} έσοδα τον χρόνο`)} info={<TermInfo term="Μεικτή απόδοση" text={G.gross_yield} />} />
+            facts={useRecorded ? { 'income-year': fe(y.annualRent) } : undefined} sub={marketEstimate ? MARKET_ESTIMATE_LABEL : undefined} info={<TermInfo term="Μεικτή απόδοση" text={`${G.gross_yield} ${useRecorded && yi ? (yi.basis === 'lease' ? `${fe(y.annualRent)} τον χρόνο ${yi.shortLabel}` : yi.basis === 'stays' ? `${fe(y.annualRent)} το ${taxYear}, ${yi.shortLabel}` : `${fe(y.annualRent)} τον χρόνο, από ${fe(yi.received ?? 0)} ως σήμερα`) : `${fe(y.annualRent)} έσοδα τον χρόνο`}.`} />} />
           {/* Η ΚΑΘΑΡΗ ΛΕΕΙ ΑΝ ΜΕΣΑ ΤΗΣ ΥΠΑΡΧΕΙ ΕΚΤΙΜΗΣΗ. Μόνο με καταγραφές είναι ο
               ίδιος αριθμός με τον Προϋπολογισμό· με κόστη του μοντέλου που δεν έχουν
               καταγραφεί είναι «Εκτιμώμενη» και το λέει ποια. */}
           <Tile label={netPreTaxLabel(costs, true)} value={fp(y.netYield)}
             facts={useRecorded ? { 'yield-net-recorded': fp(netRecorded) } : undefined}
-            sub={mkt(`${yieldCostParts(costs, fe)}, ${YIELD_PRE_TAX_SUB}`)}
+            sub={marketEstimate ? MARKET_ESTIMATE_LABEL : undefined}
             info={<TermInfo term={netLabel} text={[
               G.net_yield,
+              `${yieldCostParts(costs, fe)}, ${YIELD_PRE_TAX_SUB}.`.replace(/^μ/, 'Μ'),
               costs.stayFees > 0 ? `Αφαιρούνται ${fe(costs.stayFees)} ${PLATFORM_FEE_LABELS.fromStays}. ${PLATFORM_FEE_LABELS.note}${stayFees && stayFees.ownMonths > 0 ? ` ${PLATFORM_FEE_LABELS.ownMonths}` : ''}` : null,
               costs.basis === 'estimated' ? `Εδώ αφαιρούνται και εκτιμήσεις για ό,τι δεν έχεις καταγράψει φέτος ως δαπάνη: ${costs.modelledKinds.map(k => MODELLED_COST_LABELS[k]).join(', ')}.` : null,
               // Ο ΙΔΙΟΣ ΑΡΙΘΜΟΣ ΧΩΡΙΣ ΤΙΣ ΕΚΤΙΜΗΣΕΙΣ. Η Επισκόπηση δεν γράφει πια δική
@@ -728,8 +727,8 @@ export default function TabRentROI({ propertyId, userId, propertyValue, profileT
               στη διανομή· ο υπολογισμός υποθέτει πλήρη διανομή και το λέει. */}
           <Tile label={YIELD_SHORT_LABELS.net_after_tax} value={fp(y.netYieldAfterTax)}
             facts={useRecorded && !pro ? { 'tax-year': fe(annualTax) } : undefined}
-            sub={mkt(consolidated ? `μερίδιο φόρου ${taxYear} ${fe(annualTax)}` : pro && entity === 'company' ? `φόρος ${taxYear} ${fe(annualTax)}, με πλήρη διανομή κερδών` : `φόρος ${taxYear} ${fe(annualTax)}`)}
-            tone="accent" info={<TermInfo term="Απόδοση μετά τον φόρο" text={consolidated ? `${G.after_tax_yield} ${CONSOLIDATION_NOTE}` : G.after_tax_yield} />} />
+            sub={mkt(consolidated ? `μερίδιο φόρου ${fe(annualTax)}` : `φόρος ${fe(annualTax)}`)}
+            tone="accent" info={<TermInfo term="Απόδοση μετά τον φόρο" text={[consolidated ? `${G.after_tax_yield} ${CONSOLIDATION_NOTE}` : G.after_tax_yield, pro && entity === 'company' ? `Φόρος ${taxYear} με πλήρη διανομή κερδών.` : null].filter(Boolean).join(' ')} />} />
           {canInvest
             ? <Tile label="Απόδοση ιδίων κεφαλαίων" value={fpSigned(lev.cashOnCash)} sub={mkt(lev.cashOnCash >= 0 ? 'θετική μόχλευση' : (lev.positiveCarry ? 'θετική μόχλευση, αρνητική ροή' : 'αρνητική μόχλευση'))} info={<TermInfo term="Απόδοση ιδίων κεφαλαίων" text={G.cash_on_cash} />} />
             : term === 'short'

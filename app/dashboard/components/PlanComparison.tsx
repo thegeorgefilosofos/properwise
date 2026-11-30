@@ -16,7 +16,7 @@
 import { useState } from 'react';
 import { PLANS, PLAN_ORDER, annualPerMonth, type PlanId } from '@/lib/billing/plans';
 import { ASSISTANT_ACC } from '@/lib/assistant/identity';
-import { T, TT, Card, SecHdr, Btn, ChipToggle, Chip, feAuto, fixedCols } from '@/components/Theme';
+import { T, TT, Card, SecHdr, Btn, Segmented, Chip, feAuto, fixedCols } from '@/components/Theme';
 import { roundHalfUp } from '@/lib/core/money';
 
 // ── Ποια πλάνα συγκρίνονται εδώ ─────────────────────────────────────────────
@@ -74,15 +74,8 @@ export default function PlanComparison({ profileType, currentPlan, paidPlan = 'f
       {/* ── 1+2. Κεφαλίδα με διακόπτη κύκλου + στήλες πλάνων ───────────────── */}
       <Card className="acc-section" style={{ animationDelay: '0ms' }}>
         <SecHdr label="Σύγκριση πακέτων" right={
-          <div style={{ display: 'inline-flex', padding: 4, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.pill }}>
-            {/* shape="seg" και όχι "chip": η ράγα από πάνω έχει ήδη δικό της περίγραμμα,
-                οπότε δεύτερο περίγραμμα ανά πλακίδιο θα έδινε διπλή γραμμή. */}
-            {(['monthly', 'annual'] as const).map(c => (
-              <ChipToggle key={c} on={cycle === c} onClick={() => setCycle(c)} shape="seg">
-                {c === 'monthly' ? 'Μηνιαία' : 'Ετήσια'}
-              </ChipToggle>
-            ))}
-          </div>
+          <Segmented label="Χρέωση" value={cycle} onChange={setCycle}
+            options={[{ value: 'monthly', label: 'Μηνιαία' }, { value: 'annual', label: 'Ετήσια' }]} />
         } />
 
         {/* ═══ Ο ΒΟΗΘΟΣ ΔΕΝ ΕΙΝΑΙ ΠΡΟΝΟΜΙΟ ΤΩΝ ΑΚΡΙΒΩΝ ΠΑΚΕΤΩΝ ═══════════════

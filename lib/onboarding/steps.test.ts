@@ -1,8 +1,9 @@
 // npx tsx lib/onboarding/steps.test.ts
 //
-// Ο ΔΡΟΜΟΣ ΩΣ ΤΟΝ ΠΡΩΤΟ ΦΟΡΟ ΕΙΝΑΙ ΕΝΑΣ. Η υποδοχή και ο οδηγός διαβάζουν τον
-// ίδιο πίνακα· εδώ κλειδώνουν ο αριθμός, η σειρά, η γραφή των ονομάτων και το
-// ότι οι δύο οθόνες πράγματι τον εισάγουν αντί να γράφουν δικά τους ονόματα.
+// Ο ΔΡΟΜΟΣ ΩΣ ΤΟΝ ΠΡΩΤΟ ΦΟΡΟ ΕΙΝΑΙ ΕΝΑΣ. Ο οδηγός διαβάζει τον πίνακα· εδώ
+// κλειδώνουν ο αριθμός, η σειρά, η γραφή των ονομάτων και το ότι ο οδηγός
+// πράγματι τον εισάγει αντί να γράφει δικά του ονόματα. (Η υποδοχή, που τον
+// διάβαζε επίσης, έφυγε στις 29/11/2026.)
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -37,19 +38,16 @@ ok('ανακαίνιση: ανοίγει η λίστα των υπολοίπων
 ok('κενό: η λίστα μένει κλειστή', !statusNeedsMore('vacant') && !statusNeedsMore(null));
 
 ok('μη νοικιασμένο: το δεύτερο βήμα λέγεται ΕΝΦΙΑ, όχι Μίσθωμα', stepLabels(false)[1] === NOT_RENTED_STEP_LABEL && !stepLabels(false).includes('Μίσθωμα'));
-ok('νοικιασμένο ή χωρίς κατάσταση: τα βήματα της υποδοχής', stepLabels(true).join() === ONBOARDING_STEPS.map(s => s.label).join() && stepLabels(null).join() === stepLabels(true).join());
+ok('νοικιασμένο ή χωρίς κατάσταση: τα βασικά βήματα', stepLabels(true).join() === ONBOARDING_STEPS.map(s => s.label).join() && stepLabels(null).join() === stepLabels(true).join());
 ok('όνομα: η διεύθυνση όταν υπάρχει', defaultPropertyName('Διαμέρισμα', ' Σόλωνος 12 ') === 'Σόλωνος 12');
 ok('όνομα: ο τύπος χωρίς διεύθυνση', defaultPropertyName('Διαμέρισμα', '') === 'Διαμέρισμα' && defaultPropertyName('Μονοκατοικία') === 'Μονοκατοικία');
 
-// ΟΙ ΔΥΟ ΟΘΟΝΕΣ ΔΙΑΒΑΖΟΥΝ ΤΟΝ ΠΙΝΑΚΑ. Αν κάποια ξαναγράψει τα ονόματα με το
-// χέρι, τα δύο θα αποκλίνουν την πρώτη φορά που αλλάξει το ένα.
+// Ο ΟΔΗΓΟΣ ΔΙΑΒΑΖΕΙ ΤΟΝ ΠΙΝΑΚΑ. Αν ξαναγράψει τα ονόματα με το χέρι, θα
+// αποκλίνουν την πρώτη φορά που αλλάξει ο πίνακας.
 const root = process.cwd();
-const welcome = readFileSync(join(root, 'app/dashboard/components/WelcomeOnboarding.tsx'), 'utf8');
 const wizard = readFileSync(join(root, 'app/dashboard/components/AddPropertyWizard.tsx'), 'utf8');
-ok('η υποδοχή εισάγει τα βήματα', /ONBOARDING_STEPS/.test(welcome));
 ok('ο οδηγός εισάγει τα βήματα', /stepLabels\(/.test(wizard));
 for (const l of labels) {
-  ok(`η υποδοχή δεν γράφει με το χέρι «${l}»`, !welcome.includes(`'${l}'`));
   ok(`ο οδηγός δεν γράφει με το χέρι «${l}»`, !wizard.includes(`'${l}'`));
 }
 

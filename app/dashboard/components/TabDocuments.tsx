@@ -125,6 +125,8 @@ interface Item {
   isImage: boolean;
   sizeBytes: number | null;
   note: string | null;
+  /** Λογαριασμός που δεν πληρώθηκε: τελεία χρώματος, όχι οι λέξεις «Σε εκκρεμότητα». */
+  pending?: boolean;
   category: string | null;
   raw?: DocRow;          // μόνο για διαγραφή property_documents
   // Τα τρία πεδία των όψεων. Παράγονται σε ΕΝΑ σημείο (enrich, πριν το setItems)
@@ -473,7 +475,10 @@ export default function TabDocuments({
         date: b.due_date || b.created_at || null,
         value: numOrNull(b.amount),
         url: null, isImage: false, sizeBytes: null,
-        note: [b.period, b.paid ? 'Πληρωμένος' : 'Σε εκκρεμότητα'].filter(Boolean).join(' · ') || null,
+        // «ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ» ΓΙΝΕΤΑΙ ΤΕΛΕΙΑ («πιο απλό», 29/11/2026). Η λέξη σε κάθε
+        // γραμμή ήταν ο μισός θόρυβος του αρχείου· το «Πληρωμένος» δεν λέγεται.
+        note: b.period || null,
+        pending: !b.paid,
         category: b.category || null,
       });
     });
@@ -1197,7 +1202,9 @@ function MonthGroups({ groups, a }: { groups: readonly { key: string; label: str
               onClick={() => setShut(prev => ({ ...prev, [m]: !closed }))}>
               <span className="acc-month-dot"/>
               <span className="acc-month-label">{label}</span>
-              <span className="acc-month-count">{its.length} {its.length === 1 ? 'αρχείο' : 'αρχεία'}</span>
+              {/* Μόνο ο αριθμός («πιο απλό»): «1 αρχείο» σε δεκατέσσερις μήνες. Η λέξη
+                  μένει στο όνομα της γραμμής για τον αναγνώστη οθόνης. */}
+              <span className="acc-month-count">{its.length}</span>
               <svg aria-hidden="true" className="acc-month-chevron" width={16} height={16} viewBox="0 0 24 24" fill="none"
                 stroke="var(--text-tertiary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>
             </button>
@@ -1326,6 +1333,7 @@ function FileRow({ i, a }: { i: Item; a: FileActions }) {
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span className="po-elide" title={i.title} style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', maxWidth: 360 }}>{shownName(i)}</span>
+          {i.pending && <span role="img" aria-label="Σε εκκρεμότητα" title="Σε εκκρεμότητα" style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--warning)', flexShrink: 0 }} />}
           <OriginTag i={i} hide={a.showFolder ? FOLDER_LABEL[i.folder] : undefined}/>
           {a.showFolder && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--accent)', fontWeight: 600 }}>{FOLDER_LABEL[i.folder]}</span>}
         </div>

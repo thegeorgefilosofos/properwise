@@ -703,7 +703,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
   // ΜΙΑ ΓΡΑΜΜΗ, Η ΔΗΛΩΣΗ ΤΟΥ ΙΔΙΟΥ ΕΙΣΟΔΗΜΑΤΟΣ (κριτική σχεδίασης r3). Το
   // ποσό είναι ο φόρος των ενοικίων του `draftTax.year`· η γραμμή είναι η
   // δήλωση που τον φορολογεί, τον επόμενο χρόνο, με την ετικέτα βεβαιότητας
-  // του ημερολογίου. Ίδια συνάρτηση με την υποδοχή (`taxDeadlineRow`).
+  // του ημερολογίου. Η συνάρτηση `taxDeadlineRow`.
   //
   // ΑΚΙΝΗΤΟ ΠΟΥ ΔΕΝ ΝΟΙΚΙΑΖΕΤΑΙ: Η ΚΑΡΤΑ ΕΙΝΑΙ Ο ΕΝΦΙΑ (κριτική σχεδίασης r4). Το
   // βήμα λέγεται «ΕΝΦΙΑ» και η κάρτα έλεγε μόνο τι ΔΕΝ ισχύει («Φόρος
@@ -1074,7 +1074,9 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
             κουμπί στη μέση· τώρα εκείνο πιάνει όλο το πλάτος (`act-fill`). */}
         {step > 0 && <Btn variant="ghost" size="lg" onClick={() => goStep(s => s - 1)}>Πίσω</Btn>}
         {step < pages.length - 1
-          ? <Btn variant="primary" size="lg" className="act-fill" onClick={next}>Συνέχεια</Btn>
+          // Στο πρώτο βήμα, με το Ε9 ως κύριο δρόμο, το «Συνέχεια» μένει
+          // δευτερεύον ώσπου να διαλεχτεί κατάσταση: ένα κύριο κάθε στιγμή.
+          ? <Btn variant={step === 0 && !isEdit && onBulkImport && !statusKey ? 'secondary' : 'primary'} size="lg" className="act-fill" onClick={next}>Συνέχεια</Btn>
           : <Btn variant="primary" size="lg" onClick={save} disabled={saving}>{saving ? 'Αποθήκευση…' : 'Αποθήκευση'}</Btn>}
       </>}>
 
@@ -1150,6 +1152,10 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
       {/* STEP 1, Τύπος & Κατάσταση */}
       {page === 'type' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
+          {/* Η ΜΑΖΙΚΗ ΑΠΟ ΤΟ Ε9 ΠΡΩΤΗ ΚΑΙ ΚΥΡΙΑ (feedback χρήστη, 29/11/2026): ο
+              γρηγορότερος δρόμος, χωρίς πληκτρολόγηση. Κύρια ώσπου να διαλεχτεί
+              κατάσταση· μετά κύριο γίνεται το «Συνέχεια» (BulkImportCard). */}
+          {!isEdit && onBulkImport && <BulkImportCard onStart={onBulkImport} hasProperties={hasProperties} primary={!statusKey} />}
           <div>
             {/* ΕΝΑ ΜΟΤΙΒΟ ΓΙΑ «ΔΕΙΞΕ ΚΙ ΑΛΛΑ», ΣΤΟΥΣ ΤΥΠΟΥΣ ΚΑΙ ΣΤΙΣ ΚΑΤΑΣΤΑΣΕΙΣ
                 (κριτική σχεδίασης r2). Κουμπί κειμένου στη γραμμή της ετικέτας,
@@ -1223,10 +1229,6 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
               </p>
             )}
           </div>
-          {/* Η ΜΑΖΙΚΗ ΚΑΤΑΧΩΡΗΣΗ ΜΕΤΑ ΤΙΣ ΔΥΟ ΕΡΩΤΗΣΕΙΣ, ΣΕ ΚΑΘΕ ΠΛΑΤΟΣ (κριτική
-              σχεδίασης r3). Στο παράθυρο ήταν ακόμη πρώτη και η βαρύτερη γραμμή
-              της οθόνης· τώρα μία θέση και μία όψη παντού (BulkImportCard). */}
-          {!isEdit && onBulkImport && <BulkImportCard onStart={onBulkImport} hasProperties={hasProperties} />}
 
           {/* Ο ΔΙΑΚΟΠΤΗΣ «Βραχυχρόνια μίσθωση (Airbnb / Booking)» ΕΦΥΓΕ.
               Έκανε ό,τι ακριβώς και το chip «Βραχυχρόνια μίσθωση» — έγραφε

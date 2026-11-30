@@ -3034,7 +3034,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .po-disclosure-title { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .po-disclosure-meta { flex: 0 0 auto; color: var(--text-secondary); font-weight: 600; font-variant-numeric: tabular-nums; }
 .po-disclosure-chev { flex: 0 0 auto; color: var(--text-tertiary); transition: transform .2s cubic-bezier(.2,0,0,1); }
-.po-disc[data-open] > .po-row-btn .po-disclosure-chev { transform: rotate(90deg); }
+.po-disc[data-open] > .po-row-btn .po-disclosure-chev,
+.po-disc[data-open] > .po-disc-h > .po-row-btn .po-disclosure-chev { transform: rotate(90deg); }
+.po-disc-h { margin: 0; font: inherit; }
+/* Η ΕΝΟΤΗΤΑ-ΚΑΡΤΑ (Fold, Section, MiniSection): ίδια γραμμή, σώμα σε ροή
+   κειμένου, όπως ήταν· τα περιθώρια των παιδιών τους μένουν όπως γράφτηκαν. */
+.po-disc-block > .po-disclosure-body { display: block; padding-top: 14px; }
+.po-disc-block > .po-disclosure-body[hidden] { display: none; }
+.po-disc-flat > .po-row-btn, .po-disc-flat > .po-disc-h > .po-row-btn { font-size: var(--fs-base); }
 .po-disclosure-body[hidden] { display: none; }
 .po-disclosure-body { padding-top: 12px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 @media (prefers-reduced-motion: reduce) { .po-disclosure-chev { transition: none; } }
@@ -8334,25 +8341,10 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 }
 
 
-/* ═══ ΥΠΟΔΟΧΗ ΚΑΙ ΠΕΡΙΗΓΗΣΗ ΤΗΣ ΠΡΩΤΗΣ ΕΙΣΟΔΟΥ ═══════════════════════════════
-   Το γιατί ζει στα WelcomeOnboarding.tsx και ProductTour.tsx. Μόνο υπάρχοντα
-   tokens: επιφάνεια, περίγραμμα, σκιά, πέπλο και τόνος της εφαρμογής, με τις
-   ακτίνες της κλίμακας (παράθυρο 18, κάρτα 14). Καμία νέα όψη.
-
-   Η υποδοχή κάθεται πάνω από τα παράθυρα (3000), όπως και πριν: από εδώ ανοίγει
-   ο οδηγός, όχι από πάνω του. Η περιήγηση παίρνει το βάθος της από τη στοίβα
-   των επικαλύψεων (useOverlayShell).
-
-   ΤΟ ΦΟΝΤΟ ΤΗΣ ΥΠΟΔΟΧΗΣ ΔΕΝ ΔΙΑΒΑΖΕΤΑΙ. Με το απλό `--scrim` η κενή οθόνη
-   από πίσω έμενε ευανάγνωστη: εικονίδιο, μισός τίτλος και τρία κουμπιά που
-   έλεγαν τα ίδια με την υποδοχή, κάτω από αυτήν. Εδώ το φόντο γίνεται μία ήρεμη
-   επιφάνεια: η βάση του θέματος σχεδόν αδιαφανής, με θόλωμα από πάνω.
-
-   ΕΝΑ ΦΟΝΤΟ ΣΕ ΟΛΗ ΤΗ ΔΙΑΔΡΟΜΗ (κριτική σχεδίασης, 13/11/2026). Υποδοχή και
-   οδηγός νέου ακινήτου είχαν δύο διαφορετικά πέπλα (θολό και επίπεδο γκρι)
-   και η μετάβαση από το ένα στο άλλο έμοιαζε με δεύτερη σελίδα. Τώρα και τα
-   δύο διαβάζουν τις ίδιες δύο τιμές. Το πέπλο του οδηγού είναι ΜΟΝΟ του οδηγού
-   (`.wiz-scrim`): τα άλλα παράθυρα της εφαρμογής δεν αλλάζουν. */
+/* ═══ ΤΟ ΠΕΠΛΟ ΤΗΣ ΠΡΩΤΗΣ ΕΙΣΟΔΟΥ ══════════════════════════════════════════
+   Η υποδοχή και η περιήγηση έφυγαν (απόφαση ιδιοκτήτη, 29/11/2026): η κενή
+   οθόνη είναι το καλωσόρισμα. Μένει το πέπλο του οδηγού νέου ακινήτου
+   (`.wiz-scrim`): η βάση του θέματος σχεδόν αδιαφανής, με θόλωμα από πάνω. */
 :root {
   --ob-veil: color-mix(in srgb, var(--bg-base) 88%, transparent);
   --ob-blur: 8px;
@@ -8362,152 +8354,11 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
      θόλωμα ο σκελετός από πίσω διαβαζόταν σαν οθόνη που φορτώνει. */
   :root { --ob-veil: color-mix(in srgb, var(--bg-base) 94%, transparent); --ob-blur: 16px; }
 }
-.ob-scrim {
-  position: fixed; inset: 0; z-index: 3000; display: flex; padding: 16px;
-  overflow-y: auto; overscroll-behavior: contain;
-  background: var(--ob-veil);
-  -webkit-backdrop-filter: blur(var(--ob-blur)); backdrop-filter: blur(var(--ob-blur));
-}
-/* Μία οικογένεια ακτίνων (παράθυρο, εσωτερικό) και ένα επίπεδο σκιάς
-   (--elev-3) για ΚΑΘΕ επικάλυψη της πρώτης εισόδου. Οι ακτίνες έρχονται από
-   την κλίμακα (components/tokens.ts: `T.radius.modal`, `T.radius.inner`) ως
-   μεταβλητές που γράφει το ίδιο το στοιχείο (`--modal-r`, `--radius-inner`),
-   όπως στο `.po-modal`· η τιμή μετά το κόμμα είναι μόνο δίχτυ. */
-.ob-card {
-  position: relative; width: min(440px, 100%); margin: auto; padding: 40px 40px 28px; outline: none;
-  background: var(--bg-surface); border: 1px solid var(--border-subtle);
-  border-radius: var(--modal-r, 18px); box-shadow: var(--elev-3);
-  animation: ob-rise 0.22s cubic-bezier(0, 0, 0, 1) both;
-}
-.ob-title {
-  margin: 0; font-family: 'Inter', system-ui, sans-serif; font-size: 24px; font-weight: 600;
-  letter-spacing: -0.015em; line-height: 1.2; color: var(--text-primary); text-wrap: balance;
-}
-.ob-sub {
-  margin: 8px 0 0; max-width: 30ch; font-size: var(--fs-base); line-height: 1.5;
-  color: var(--text-secondary); text-wrap: balance;
-}
-/* Η μικρογραφία της κάρτας του φόρου: επιφάνεια χωρίς περίγραμμα, ώστε να μη
-   γίνει κουτί μέσα σε κουτί. */
-.ob-preview {
-  margin-top: 24px; padding: 16px; border-radius: var(--radius-inner, 10px); background: var(--bg-elevated);
-  animation: ob-rise 0.22s cubic-bezier(0, 0, 0, 1) 80ms both;
-}
-.ob-preview-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-secondary); }
-.ob-preview-tag {
-  padding: 2px 8px; border-radius: 100px; background: var(--bg-surface);
-  font-weight: 500; color: var(--text-tertiary);
-}
-.ob-preview-amount {
-  margin-top: 4px; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2;
-  font-variant-numeric: tabular-nums; color: var(--text-primary);
-}
-.ob-preview-row {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
-  margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-subtle);
-  font-size: var(--fs-xs); color: var(--text-secondary);
-}
-.ob-preview-date { flex: none; font-variant-numeric: tabular-nums; color: var(--text-tertiary); }
-/* Ο κάθετος οδηγός βημάτων: κόμβοι που ενώνει μια γραμμή 1px. Ο πρώτος, το
-   «τώρα», στον τόνο της εφαρμογής· οι επόμενοι ουδέτεροι. */
-.ob-steps { list-style: none; margin: 24px 0 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
-.ob-step {
-  position: relative; display: flex; align-items: center; gap: 12px; min-height: 24px;
-  animation: ob-rise 0.22s cubic-bezier(0, 0, 0, 1) both;
-}
-.ob-step + .ob-step::before {
-  content: ""; position: absolute; left: 11.5px; bottom: 100%; width: 1px; height: 16px;
-  background: var(--border-default);
-}
-.ob-node {
-  flex: none; width: 24px; height: 24px; border-radius: 100px; box-sizing: border-box;
-  display: inline-flex; align-items: center; justify-content: center;
-  border: 1px solid var(--border-default); background: var(--bg-surface); color: var(--text-tertiary);
-  font-size: var(--fs-xs); font-weight: 600; font-variant-numeric: tabular-nums;
-}
-.ob-step[data-now] .ob-node { border-color: transparent; background: var(--accent-soft); color: var(--accent); }
-/* Ο προορισμός, όπως στη ράγα του οδηγού: διακεκομμένος κύκλος χωρίς αριθμό. */
-.ob-node[data-state="dest"] { border-style: dashed; background: transparent; }
-.ob-step-label { font-size: var(--fs-base); font-weight: 500; line-height: 1.3; color: var(--text-secondary); }
-.ob-step[data-now] .ob-step-label { color: var(--text-primary); font-weight: 600; }
-.ob-actions { display: grid; gap: 12px; margin-top: 32px; }
-@keyframes ob-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-
-/* ΣΕ ΚΙΝΗΤΟ, ΦΥΛΛΟ. Ακουμπά στο κάτω μέρος, με το περιθώριο της ασφαλούς
-   περιοχής, αντί για κάρτα στη μέση με κενό από πάνω και από κάτω. Χωρίς λαβή:
-   δεν σερνόταν, άρα υποσχόταν κίνηση που δεν υπήρχε. */
-@media (max-width: 480px) {
-  .ob-scrim { padding: 0; }
-  .ob-card {
-    width: 100%; margin: auto 0 0; padding: 28px 24px calc(16px + env(safe-area-inset-bottom, 0px));
-    border-radius: var(--modal-r, 18px) var(--modal-r, 18px) 0 0; border-bottom: none;
-  }
-}
-
-/* Η περιήγηση. Το πέπλο είναι η σκιά του φωτεινού παραθύρου (`.ob-spot`):
-   ένα στοιχείο που ακολουθεί τον στόχο, αντί για τέσσερα κομμάτια γύρω του. */
-.ob-tour {
-  position: fixed; inset: 0; pointer-events: none;
-  /* ΤΟ ΠΕΠΛΟ ΤΗΣ ΠΕΡΙΗΓΗΣΗΣ ΕΧΕΙ ΔΙΚΗ ΤΟΥ ΠΥΚΝΟΤΗΤΑ ΑΝΑ ΘΕΜΑ. Το σκούρο
-     `--scrim` πάνω σε σκούρα σελίδα σχεδόν δεν φαινόταν: ο στόχος δεν
-     ξεχώριζε από τα γύρω του. Σκούρο 80%, ανοιχτό 45% σε μπλε του σχιστόλιθου. */
-  --tour-veil: rgba(0, 0, 0, 0.8);
-}
-:root[data-mode="light"] .ob-tour { --tour-veil: rgba(15, 23, 42, 0.45); }
-.ob-tour-catch { position: absolute; inset: 0; pointer-events: auto; }
-.ob-spot {
-  position: fixed; pointer-events: none;
-  /* Δακτύλιος 2px και πέπλο, τίποτε άλλο. Το απαλό φωτοστέφανο των 6px
-     έπεφτε πάνω στα διπλανά στοιχεία της μπάρας και τα έδειχνε κι εκείνα. Η
-     ακτίνα έρχεται από τον στόχο συν το περιθώριο (ProductTour.tsx). */
-  box-shadow: 0 0 0 2px var(--accent), 0 0 0 9999px var(--tour-veil);
-  transition: top 0.24s cubic-bezier(0.2, 0, 0, 1), left 0.24s cubic-bezier(0.2, 0, 0, 1),
-              width 0.24s cubic-bezier(0.2, 0, 0, 1), height 0.24s cubic-bezier(0.2, 0, 0, 1);
-}
-.ob-tour-card {
-  position: fixed; pointer-events: auto; padding: 20px 20px 16px; outline: none;
-  background: var(--bg-surface); border: 1px solid var(--border-subtle);
-  border-radius: var(--modal-r, 18px); box-shadow: var(--elev-3);
-  transition: top 0.24s cubic-bezier(0.2, 0, 0, 1), left 0.24s cubic-bezier(0.2, 0, 0, 1);
-  animation: ob-in 0.24s cubic-bezier(0.2, 0, 0, 1);
-}
-.ob-tour-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.ob-tour-head h2 { padding-top: 6px; }
-/* «Παράλειψη» στη γωνία: μικρή, ήσυχη, με στόχο αφής του θέματος. */
-.ob-tour-skip.po-btn { flex: none; margin: -2px -12px 0 0; color: var(--text-tertiary); font-weight: 500; }
-.ob-tour-skip-ico.po-ico { margin: -4px -10px 0 0; }
-/* Σταθερό πλάτος για «Επόμενο» και «Τέλος»: το «Πίσω» δεν μετακινείται. */
-.ob-tour-next.po-btn { min-width: 112px; }
-/* Στη στενή κάρτα (στήλη της πλαϊνής μπάρας, 320) το κουμπί παίρνει το πλάτος
-   του λεκτικού: κουκκίδες, βέλος «Πίσω» και κύριο κουμπί χωρούν στη σειρά. */
-.ob-tour-card[data-compact] .ob-tour-next.po-btn { min-width: 0; }
-.ob-tour-foot { display: flex; align-items: center; gap: 8px; margin-top: 20px; }
-/* Το βέλος: τετράγωνο στραμμένο 45°, με την επιφάνεια και το περίγραμμα της κάρτας. */
-.ob-caret {
-  position: absolute; width: 12px; height: 12px; background: var(--bg-surface);
-  border: 1px solid var(--border-subtle); transform: translate(-50%, -50%) rotate(45deg);
-}
-.ob-caret[data-edge="top"] { top: 0; border-right: none; border-bottom: none; }
-.ob-caret[data-edge="bottom"] { top: 100%; border-left: none; border-top: none; }
-.ob-caret[data-edge="left"] { left: 0; border-top: none; border-right: none; }
-.ob-caret[data-edge="right"] { left: 100%; border-bottom: none; border-left: none; }
-.ob-dots { display: flex; gap: 6px; flex: 1; }
-.ob-dots span {
-  width: 6px; height: 6px; border-radius: 100px; background: var(--border-default);
-  transition: width 0.24s cubic-bezier(0.2, 0, 0, 1), background-color 0.24s cubic-bezier(0.2, 0, 0, 1);
-}
-.ob-dots span.on { width: 18px; background: var(--accent); }
-@keyframes ob-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) {
-  .ob-card, .ob-tour-card, .ob-preview, .ob-step { animation: none; }
-  .ob-spot, .ob-tour-card, .ob-dots span { transition: none; }
-}
-
 /* ═══ Ο ΟΔΗΓΟΣ ΑΚΙΝΗΤΟΥ (AddPropertyWizard.tsx) ════════════════════════════
    Το γιατί ζει στο αρχείο του οδηγού. Εδώ μόνο η γεωμετρία, στο πλέγμα των 4
    και με τα tokens του θέματος.
 
-   ΤΟ ΠΕΠΛΟ ΕΙΝΑΙ ΤΟ ΙΔΙΟ ΜΕ ΤΗΣ ΥΠΟΔΟΧΗΣ (`--ob-veil`, `--ob-blur`). Το Modal
+   ΤΟ ΠΕΠΛΟ ΕΙΝΑΙ ΤΟ `--ob-veil`, `--ob-blur`. Το Modal
    γράφει το δικό του επίπεδο πέπλο ενσωματωμένο, γι' αυτό το `!important`:
    ισχύει μόνο για το παράθυρο που φορά `.wiz-scrim`. */
 .wiz-scrim {
@@ -8733,8 +8584,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .wiz-scrim [role="combobox"] .po-field-value[data-empty] { opacity: 0.6; }
 
 /* Ο φόρος καθώς γράφεται το μίσθωμα: εσωτερική επιφάνεια (ακτίνα 10), χωρίς
-   περίγραμμα, ώστε να μη γίνει κουτί μέσα σε κουτί. Ίδια όψη με τη μικρογραφία
-   της υποδοχής (`.ob-preview`). */
+   περίγραμμα, ώστε να μη γίνει κουτί μέσα σε κουτί. */
 .wiz-tax { padding: 16px; border-radius: var(--radius-inner, 10px); background: var(--bg-elevated); }
 .wiz-tax-label { font-size: var(--fs-xs); font-weight: 600; line-height: 1.3; color: var(--text-secondary); }
 .wiz-tax-amount {
@@ -8762,17 +8612,14 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 }
 .wiz-tax-date { flex: none; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
 
-/* Η μαζική καταχώρηση (BulkImportCard.tsx): μία ήσυχη γραμμή κειμένου κάτω από
-   την κατάσταση, ίδια σε κάθε πλάτος, 44 ύψος. */
-.bulk-wrap { margin-top: -8px; }
-.bulk-line {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0;
-  border: 0; background: none; cursor: pointer; text-align: left;
-  font: inherit; font-size: var(--fs-base); font-weight: 500; line-height: 1.3; color: var(--accent);
+/* Η μαζική καταχώρηση (BulkImportCard.tsx): πρώτη στο βήμα, κουμπί σε όλο το
+   πλάτος, μία γραμμή από κάτω και ο διαχωριστής «ή συμπλήρωσε με το χέρι». */
+.bulk-wrap { display: flex; flex-direction: column; gap: 8px; }
+.bulk-or {
+  display: flex; align-items: center; gap: 12px; margin: 16px 0 0;
+  font-size: var(--fs-xs); color: var(--text-tertiary);
 }
-.bulk-line svg { flex: none; }
-@media (hover: hover) { .bulk-line:hover { text-decoration: underline; text-underline-offset: 3px; } }
-.bulk-line:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.bulk-or::before, .bulk-or::after { content: ''; flex: 1; border-top: 1px solid var(--border-subtle); }
 .bulk-note { margin: 0; font-size: var(--fs-xs); line-height: 1.4; color: var(--text-tertiary); }
 
 /* ═══ «ΑΠΟ ΠΟΥ ΞΕΚΙΝΑΣ» (StartPanel.tsx) ════════════════════════════════════
@@ -8867,15 +8714,9 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .acd-actions { margin: 12px 0 0; }
 
 .acd-sec { padding-top: 6px !important; padding-bottom: 6px !important; }
-.acd-sec-h { margin: 0; font: inherit; }
-.acd-sec-toggle {
-  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px;
-  padding: 0; background: none; border: none; cursor: pointer; text-align: left;
-  color: var(--text-primary); font-family: inherit;
-}
+.acd-sec .po-row-btn { min-height: 48px; }
 .acd-sec-title { flex: 1; min-width: 0; font-size: var(--fs-base); font-weight: 600; line-height: 1.35; }
-.acd-sec-count { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
-.acd-sec-chev { flex-shrink: 0; color: var(--text-tertiary); transition: transform 0.18s; }
+.acd-sec .po-disclosure-meta { font-size: 12px; }
 .acd-sec-sub {
   font-size: var(--fs-note); color: var(--text-tertiary); line-height: 1.5;
   margin: 0 0 6px; padding-left: 30px;
@@ -8921,13 +8762,11 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   content: ''; position: absolute; top: 0; left: 30px; right: 0;
   border-top: 1px solid var(--border-subtle);
 }
-.acd-done-toggle {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  width: 100%; min-height: 44px; padding: 0 0 0 30px; background: none; border: none;
-  cursor: pointer; color: var(--text-secondary); font-family: inherit;
-  font-size: var(--fs-note); font-weight: 600; text-align: left;
+.acd-done > .po-row-btn {
+  min-height: 44px; padding-left: 30px; color: var(--text-secondary);
+  font-size: var(--fs-note); font-weight: 600;
 }
-.acd-done-toggle > svg { color: var(--text-tertiary); flex-shrink: 0; }
+.acd-done > .po-disclosure-body { padding-top: 0; }
 .acd-done > div[hidden] { display: none; }
 
 /* ΕΝΦΙΑ: οι δύο ενέργειες της κεφαλίδας στο ίδιο ύψος, στην ίδια σειρά. */
@@ -9369,27 +9208,22 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    της μέσα στην ίδια κάρτα, κάτω από τη γραμμή της. */
 .set-group { overflow: hidden; }
 .set-item + .set-item { border-top: 1px solid var(--border-subtle); }
-.set-item-btn {
-  appearance: none; border: none; background: transparent; width: 100%; cursor: pointer; text-align: left;
-  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px;
-  padding: 12px 16px; min-height: 60px; box-sizing: border-box; font-family: inherit; color: inherit;
+.set-item > .po-row-btn {
+  padding: 12px 16px; min-height: 56px; box-sizing: border-box; border-radius: 0;
   transition: background .15s;
 }
-.set-item-btn:hover { background: var(--bg-hover); }
+.set-item > .po-row-btn:hover { background: var(--bg-hover); }
+.set-item > .po-row-btn .po-disclosure-title { gap: 12px; flex-wrap: nowrap; }
 .set-item-ico {
   width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
   background: var(--accent-soft); color: var(--accent);
 }
-.set-item-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.set-item-title { font-size: var(--fs-md); font-weight: 600; line-height: 1.3; color: var(--text-primary); }
-.set-item-hint { font-size: var(--fs-sm); line-height: 1.4; color: var(--text-tertiary); overflow-wrap: anywhere; }
-.set-item-chev { flex-shrink: 0; transition: transform .2s cubic-bezier(0.2, 0, 0, 1); }
-.set-item[data-open] .set-item-chev { transform: rotate(180deg); }
-.set-item[data-open] .set-item-btn { border-bottom: 1px solid var(--border-subtle); }
-.set-item-panel { padding: 16px; }
-.set-item-panel[hidden] { display: none; }
-@media (min-width: 768px) { .set-item-btn { padding: 12px 20px; } .set-item-panel { padding: 20px; } }
+.set-item-title { font-size: var(--fs-md); font-weight: 600; line-height: 1.3; color: var(--text-primary); min-width: 0; }
+.set-item[data-open] > .po-row-btn { border-bottom: 1px solid var(--border-subtle); }
+.set-item > .po-disclosure-body { display: block; padding: 16px; }
+.set-item > .po-disclosure-body[hidden] { display: none; }
+@media (min-width: 768px) { .set-item > .po-row-btn { padding: 12px 20px; } .set-item > .po-disclosure-body { padding: 20px; } }
 .set-plan { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .set-plan-name { display: block; font-size: 16px; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; color: var(--text-primary); }
 .set-plan-tag { display: block; margin-top: 2px; font-size: var(--fs-sm); line-height: 1.4; color: var(--text-tertiary); }
@@ -9402,7 +9236,11 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 /* Στο τηλέφωνο η γραμμή σταματά πριν από τη λωρίδα της Νόας, όπως οι μήνες του
    Αρχείου (.ad-months): το πλωτό κουμπί δεν σκεπάζει το βελάκι ούτε τον στόχο. */
 @media (max-width: 768px) {
-  :root:has(.pa-fab-wrap) .set-item-btn { width: calc(100% - var(--fab-lane, 64px) + 16px); }
+  :root:has(.pa-fab-wrap) .set-item > .po-row-btn { width: calc(100% - var(--fab-lane, 64px) + 16px); }
+  /* Κάθε ανοιγόμενη γραμμή (Disclosure) σταματά πριν από τη λωρίδα του «Ν»:
+     το βέλος δεξιά δεν περνά κάτω από το κουμπί στην κύλιση (e2e-noa-cover). */
+  :root:has(.pa-fab-wrap) .po-disc > .po-row-btn,
+  :root:has(.pa-fab-wrap) .po-disc > .po-disc-h > .po-row-btn { max-width: calc(100% - var(--fab-lane, 64px) + 16px); }
   /* Το ίδιο στη Λογιστική: ο έλεγχος του Ε2 ανέβηκε στις ενέργειες (feedback
      23/11/2026) και στη μέση της κύλισης το «Καταχώρηση» του ΑΤΑΚ και οι
      κεφαλίδες των ενοτήτων έπεφταν στη γωνία του «Ν» (12 χειριστήρια, 360–430). */
@@ -9412,7 +9250,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
      στο πρώτο κάδρο (360). Το κουτί μένει σε όλο το πλάτος, το ποσό φεύγει από τη γωνία. */
   :root:has(.pa-fab-wrap) .md-row { padding-right: calc(var(--fab-lane, 64px) - 16px); }
   /* Α2: οι κλειστές γραμμές σε δύο σειρές είναι πιο ψηλές και περισσότερες· η
-     γραμμή σταματά πριν από τη λωρίδα του «Ν», όπως το .set-item-btn, ώστε το
+     γραμμή σταματά πριν από τη λωρίδα του «Ν», όπως οι γραμμές των Ρυθμίσεων, ώστε το
      χειριστήριο να μη βρίσκεται κάτω από το κουμπί σε κορυφή ή μέση. */
   :root:has(.pa-fab-wrap) .md-row-2 { width: calc(100% - var(--fab-lane, 64px) + 16px); padding-right: 14px; }
 }
@@ -9445,6 +9283,18 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 }
 .po-segmented[data-fill] { display: flex; width: 100%; }
 .po-segmented[data-stack] { display: flex; flex-direction: column; width: 100%; }
+/* Τυλίγεται αντί να βγει έξω: με «Πολύ μεγάλο» κείμενο στα 320 οι επιλογές
+   θέλουν περισσότερο πλάτος από όσο μένει (ExpenseCompare, εγγραφή). */
+.po-segmented[data-wrap] { flex-wrap: wrap; }
+/* Οι φακοί του Δανείου μοιράζουν το πλάτος σε στήλες (`.lens-bar`, πιο πάνω). */
+.po-segmented.lens-bar { display: flex; }
+/* Το «Πρόσθεσε στο ημερολόγιο» μένει μικρό δεξιά από τον τίτλο (Feedback II):
+   στο τηλέφωνο φεύγει το ρήμα και μένει «Στο ημερολόγιο» με το εικονίδιο. */
+@media (max-width: 480px) {
+  .cal-sync .cal-sync-verb { display: none; }
+  .cal-sync .cal-sync-rest { display: inline-block; }
+  .cal-sync .cal-sync-rest::first-letter { text-transform: uppercase; }
+}
 .po-segmented > .po-chip { color: var(--text-secondary); }
 .po-segmented > .po-chip[aria-pressed="true"] {
   background: var(--surface-raised); color: var(--text-primary); box-shadow: var(--shadow-sm);
@@ -9492,4 +9342,8 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   .page-head:has(> .act-row > .po-more:only-child) { flex-wrap: nowrap !important; align-items: flex-start !important; }
   .page-head:has(> .act-row > .po-more:only-child) > .page-head-main { flex: 1 1 auto; }
   .page-head:has(> .act-row > .po-more:only-child) > .act-row { width: auto !important; flex: 0 0 auto; }
+  /* Το ίδιο για το «Στο ημερολόγιο» του Ημερολογίου (Feedback II): μικρό, δεξιά. */
+  .page-head:has(> .act-row > .cal-sync:only-child) { flex-wrap: nowrap !important; align-items: center !important; }
+  .page-head:has(> .act-row > .cal-sync:only-child) > .page-head-main { flex: 1 1 auto; }
+  .page-head:has(> .act-row > .cal-sync:only-child) > .act-row { width: auto !important; flex: 0 0 auto; }
 }

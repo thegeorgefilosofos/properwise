@@ -325,37 +325,27 @@ function useSections(userId?: string) {
   return [state.uid === userId ? state.open : readSections(userId), toggle] as const
 }
 
-/** Η κάρτα μιας ομάδας: η κεφαλίδα είναι κουμπί, το σώμα φαίνεται όταν ανοίξει. */
+/**
+ * Η κάρτα μιας ομάδας: το κοινό `Disclosure` ως επικεφαλίδα h2 («πιο απλό»,
+ * 29/11/2026). Το άνοιγμα το θυμάται ο γονέας (`useSections`).
+ */
 function Section({ title, count, open, onToggle, children }: {
   title: string; count?: string; open: boolean; onToggle: () => void; children: React.ReactNode
 }) {
-  const bodyId = useId()
   return (
-    <section className="acd-sec" style={card}>
-      <h2 className="acd-sec-h">
-        <button type="button" className="acd-sec-toggle acc-toggle" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
-          <span className="acd-sec-title">{title}</span>
-          {count && <span className="acd-sec-count" style={num}>{count}</span>}
-          <ChevronDown size={18} aria-hidden="true" className="acd-sec-chev" style={{ transform: open ? 'rotate(180deg)' : 'none' }} />
-        </button>
-      </h2>
-      <div id={bodyId} hidden={!open}>{open && children}</div>
-    </section>
+    <Disclosure heading={2} open={open} onToggle={onToggle} lazy className="acd-sec po-disc-block" style={card}
+      summary={<span className="acd-sec-title">{title}</span>} meta={count ? <span style={num}>{count}</span> : undefined}>
+      {children}
+    </Disclosure>
   )
 }
 
-/** Υποομάδα μέσα σε ομάδα: μία σειρά με αριθμό, κλειστή εξ αρχής. */
+/** Υποομάδα μέσα σε ομάδα: μία σειρά με αριθμό, κλειστή εξ αρχής (το κοινό `Disclosure`). */
 function Fold({ label, children }: { label: string; children: React.ReactNode }) {
-  const [open, setOpen] = useState(false)
-  const id = useId()
   return (
-    <div className="acd-done">
-      <button type="button" className="acd-done-toggle acc-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(o => !o)}>
-        <span>{label}</span>
-        <ChevronDown size={16} aria-hidden="true" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.18s' }} />
-      </button>
-      <div id={id} hidden={!open}>{open && children}</div>
-    </div>
+    <Disclosure lazy className="acd-done po-disc-block" summary={label}>
+      {children}
+    </Disclosure>
   )
 }
 

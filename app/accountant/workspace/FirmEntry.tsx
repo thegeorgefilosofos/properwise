@@ -183,7 +183,7 @@ export default function FirmEntry({ db, ownerId, ownerName, kind, onClose, onUnd
       footer={
         <>
           <Btn variant="ghost" onClick={onClose}>Ακύρωση</Btn>
-          <Btn variant="primary" onClick={() => void save()} disabled={!canSave}>{busy ? 'Αποθήκευση…' : 'Καταχώρηση'}</Btn>
+          <Btn variant="primary" onClick={() => void save()} disabled={!canSave}>{busy ? 'Αποθήκευση…' : 'Αποθήκευση'}</Btn>
         </>
       }>
       {props === null ? <Skeleton h={120} /> : propList.length === 0 ? (

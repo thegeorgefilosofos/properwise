@@ -137,8 +137,6 @@ export function lockScroll(): () => void {
   };
 }
 
-// Εξάγεται για τη μία επικάλυψη που ΔΕΝ είναι Modal (WelcomeOnboarding): παίρνει
-// την ίδια εστίαση και παγίδα Tab, με `onClose` που δεν κάνει τίποτα.
 export function useOverlayShell(open: boolean, onClose: () => void) {
   const panelRef = useRef<HTMLDivElement>(null);
   // Πού γυρίζει η εστίαση όταν κλείσει. Χωρίς αυτό, ο χρήστης πληκτρολογίου
@@ -840,7 +838,7 @@ export interface SegmentedOption<V extends string> {
   title?: string;
   disabled?: boolean;
 }
-export function Segmented<V extends string>({ options, value, onChange, label, fill, stack, className }: {
+export function Segmented<V extends string>({ options, value, onChange, label, fill, stack, wrap, disabled, className }: {
   options: readonly SegmentedOption<V>[];
   value: V;
   onChange: (v: V) => void;
@@ -850,16 +848,20 @@ export function Segmented<V extends string>({ options, value, onChange, label, f
   fill?: boolean;
   /** Μία επιλογή ανά γραμμή, για λεκτικά που δεν χωρούν δίπλα δίπλα (πακέτα). */
   stack?: boolean;
+  /** Κατεβαίνει σε δεύτερη σειρά αντί να βγει έξω, για μεγάλα κείμενα στα 320. */
+  wrap?: boolean;
+  /** Όλη η ράγα ανενεργή, π.χ. όσο γράφεται η προηγούμενη επιλογή. */
+  disabled?: boolean;
   /** Διάταξη από τον γονέα (π.χ. `cal-seg`), όχι όψη. */
   className?: string;
 }) {
   return (
     <div role="group" aria-label={label}
       className={className ? `po-segmented ${className}` : 'po-segmented'}
-      data-fill={fill || undefined} data-stack={stack || undefined}>
+      data-fill={fill || undefined} data-stack={stack || undefined} data-wrap={wrap || undefined}>
       {options.map(o => (
         <ChipToggle key={o.value} shape="seg" grow={fill || stack} on={o.value === value}
-          title={o.title} disabled={o.disabled} onClick={() => onChange(o.value)}>
+          title={o.title} disabled={disabled || o.disabled} onClick={() => onChange(o.value)}>
           {o.label}
         </ChipToggle>
       ))}
