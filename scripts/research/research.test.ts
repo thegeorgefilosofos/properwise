@@ -245,7 +245,7 @@ async function pipeline() {
     const out = await runResearch({ ...base, client, repo: g.repo });
     eq('επαλήθευση με το ισχυρότερο μοντέλο', calls[1]?.model, 'claude-opus-5-5');
     const vt = (calls[1].tools as { name: string; allowed_domains?: string[] }[]).find((t) => t.name === 'web_fetch');
-    ok('η ανάκτηση της επαλήθευσης μόνο σε επίσημους τομείς', !!vt?.allowed_domains?.includes('raaey.gr') && !vt.allowed_domains.includes('eforologia.gr'));
+    ok('η ανάκτηση της επαλήθευσης μόνο σε επίσημους τομείς', !!vt?.allowed_domains?.some((d) => d === 'raaey.gr') && !vt.allowed_domains.some((d) => d === 'eforologia.gr'));
     eq('ένα ζήτημα', g.created.length, 1);
     eq('ετικέτες: research + protected (data/accounting-sources)', g.created[0]?.labels, ['research', 'protected']);
     ok('το ζήτημα έχει τα πέντε πεδία', FIELDS.every((x) => g.created[0]?.body.includes(x)));
@@ -551,7 +551,7 @@ async function fetchFixes() {
   }
   // Εναλλακτικοί επίσημοι τομείς για το ίδιο κείμενο νόμου.
   {
-    ok('hellenicparliament.gr στους επίσημους τομείς', officialDomains().includes('hellenicparliament.gr'));
+    ok('hellenicparliament.gr στους επίσημους τομείς', officialDomains().some((d) => d === 'hellenicparliament.gr'));
     const sys = String((agentMod as unknown as Record<string, unknown>).VERIFY_SYSTEM ?? '');
     ok('ο ελεγκτής ξέρει τη σειρά: Βουλή, ΦΕΚ, ΑΑΔΕ/ΥΠΟΙΚ', /hellenicparliament\.gr[\s\S]*et\.gr[\s\S]*aade\.gr/.test(sys));
     const { client, calls } = fakeClient([scanOne([finding()]), verifyReply(verdict(), page.get('https://www.raaey.gr/apofasi-123')!)]);
@@ -591,8 +591,12 @@ async function secondaryFixes() {
     await runResearch({ ...base, client, repo: g.repo });
     eq('μόνο δευτερογενής: γίνεται επαλήθευση', calls.length, 2);
     const t = calls[1] ? firstText(calls[1]) : '';
-    ok('ο ελεγκτής ξέρει ότι πρέπει να βρει το επίσημο κείμενο', t.includes('hellenicparliament.gr') && t.includes('et.gr') && t.includes('aade.gr') && t.includes('minfin.gov.gr'));
-    ok('η δευτερογενής δίνεται ως ένδειξη, όχι ως επίσημη', t.includes(news) && !/Επίσημη διεύθυνση προς ανάκτηση: \s*$/m.test(t));
+    // Σύγκριση ΑΚΡΙΒΩΣ, όχι με υποσυμβολοσειρά: οι τομείς ως ολόκληρα tokens και
+    // η διεύθυνση ως ολόκληρο URL που εξάγεται από το κείμενο.
+    const tokens = new Set(t.split(/[\s,()·]+/).map((w) => w.replace(/[.:;]+$/, '')));
+    ok('ο ελεγκτής ξέρει ότι πρέπει να βρει το επίσημο κείμενο', ['hellenicparliament.gr', 'et.gr', 'aade.gr', 'minfin.gov.gr'].every((d) => tokens.has(d)));
+    const urls = [...t.matchAll(/https?:\/\/[^\s()]+/g)].map((m) => m[0]);
+    ok('η δευτερογενής δίνεται ως ένδειξη, όχι ως επίσημη', urls.some((u) => u === news) && !/Επίσημη διεύθυνση προς ανάκτηση: \s*$/m.test(t));
     ok('περισσότερες αναζητήσεις όταν λείπει η επίσημη', !!calls[1] && uses(calls[1], 'web_search') >= 3);
     eq('με επίσημη σελίδα που βρέθηκε: ζήτημα', g.created.length, 1);
   }

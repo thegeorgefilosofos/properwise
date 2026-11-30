@@ -58,7 +58,7 @@ ok('κάθε δημόσιος υπολογιστής έχει σταθερές',
 
 // ═══ ΝΟΜΙΚΑ ΚΕΙΜΕΝΑ ════════════════════════════════════════════════════════
 ok('daily: καταναλωτικό δίκαιο, GDPR/ΑΠΔΠΧ, ηλεκτρονικό εμπόριο', /καταναλωτ/.test(TOPICS.daily.focus) && /GDPR|ΑΠΔΠΧ/.test(TOPICS.daily.focus) && /ηλεκτρονικ/.test(TOPICS.daily.focus));
-ok('daily: η ΑΠΔΠΧ στις πηγές', TOPICS.daily.sources.includes('dpa.gr'));
+ok('daily: η ΑΠΔΠΧ στις πηγές', TOPICS.daily.sources.some((d) => d === 'dpa.gr'));
 ok('η ΑΠΔΠΧ επίσημη πηγή', ctx.isOfficial('https://www.dpa.gr/el/enimerwtiko/nea', ctx.officialDomains()));
 
 console.log(`\nresearch-guides: ${pass} passed, ${fail} failed`);
