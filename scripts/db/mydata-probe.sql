@@ -111,12 +111,12 @@ declare
   y  int  := extract(year from (now() at time zone 'Europe/Athens'))::int;
   r  json;
 begin
-  r := public.mydata_consent_grant(l2, y, '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true);
+  r := public.mydata_consent_grant(l2, y, '2026-11-30', '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0', true);
   if (r->>'ok')::boolean or r->>'reason' <> 'not_linked' then raise exception 'ΑΝΟΙΧΤΗ ΠΟΡΤΑ: άδεια σε λογιστή που δεν συνδέθηκε: %', r; end if;
-  r := public.mydata_consent_grant(l1, y - 5, '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true);
+  r := public.mydata_consent_grant(l1, y - 5, '2026-11-30', '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0', true);
   if (r->>'ok')::boolean or r->>'reason' <> 'bad_period' then raise exception 'ΠΕΡΙΟΔΟΣ: δέχτηκε έτος % (%)', y - 5, r; end if;
   -- B1: χωρίς ΑΦΜ επιβεβαιωμένο από τον λογιστή δεν δίνεται άδεια.
-  r := public.mydata_consent_grant(l1, y - 1, '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true);
+  r := public.mydata_consent_grant(l1, y - 1, '2026-11-30', '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0', true);
   if (r->>'ok')::boolean or r->>'reason' <> 'afm_unconfirmed' then raise exception 'B1: άδεια με ΑΦΜ που ο λογιστής δεν επιβεβαίωσε: %', r; end if;
 end $probe$;
 reset role;
@@ -150,7 +150,7 @@ declare
   y  int  := extract(year from (now() at time zone 'Europe/Athens'))::int;
   r  json;
 begin
-  r := public.mydata_consent_grant(l1, y - 1, '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true);
+  r := public.mydata_consent_grant(l1, y - 1, '2026-11-30', '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0', true);
   if not (r->>'ok')::boolean then raise exception 'ΡΟΗ: η άδεια του Π1 απέτυχε: %', r; end if;
   if (select afm from public.mydata_consents where client_id = auth.uid()) <> '099000013' then
     raise exception 'ΡΟΗ: το ΑΦΜ δεν καθαρίστηκε από κενά';
@@ -158,7 +158,7 @@ begin
   if (select window_from from public.mydata_consents where client_id = auth.uid()) <> make_date(y - 1, 1, 1) then
     raise exception 'ΠΕΡΙΟΔΟΣ: λάθος αρχή παραθύρου';
   end if;
-  r := public.mydata_consent_grant(l1, y - 1, '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true);
+  r := public.mydata_consent_grant(l1, y - 1, '2026-11-30', '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0', true);
   if not (r->>'existing')::boolean then raise exception 'ΡΟΗ: δεύτερο «Επιτρέπω» έγραψε δεύτερη γραμμή'; end if;
   raise notice 'probe: άδεια μόνο σε συνδεδεμένο λογιστή, για τρέχον ή προηγούμενο έτος';
 end $probe$;
@@ -167,7 +167,7 @@ reset role;
 select set_config('probe.uid', 'ad000000-0000-4000-8000-0000000000a3', true);
 set local role authenticated;
 do $probe$ declare r json; begin
-  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c1', extract(year from now())::int, '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true);
+  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c1', extract(year from now())::int, '2026-11-30', '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0', true);
   if (r->>'ok')::boolean or r->>'reason' <> 'no_afm' then raise exception 'ΑΦΜ: άδεια με ΑΦΜ που δεν περνά τον έλεγχο: %', r; end if;
   raise notice 'probe: χωρίς έγκυρο ΑΦΜ δεν δίνεται άδεια';
 end $probe$;
@@ -176,7 +176,7 @@ reset role;
 select set_config('probe.uid', 'ad000000-0000-4000-8000-0000000000a2', true);
 set local role authenticated;
 do $probe$ declare r json; begin
-  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c2', extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true);
+  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c2', extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-11-30', '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0', true);
   if not (r->>'ok')::boolean then raise exception 'ΡΟΗ: η άδεια του Π2 απέτυχε: %', r; end if;
   -- Κανείς δεν γράφει απευθείας.
   begin
@@ -195,7 +195,7 @@ select set_config('probe.uid', 'ad000000-0000-4000-8000-0000000000a3', true);
 set local role authenticated;
 do $probe$ declare r json; y int := extract(year from (now() at time zone 'Europe/Athens'))::int; begin
   update public.billing_profiles set afm = '099000049' where user_id = auth.uid();
-  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c1', y, '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true);
+  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c1', y, '2026-11-30', '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0', true);
   if (r->>'ok')::boolean or r->>'reason' <> 'afm_unconfirmed' then raise exception 'B1: ο Π3 πήρε άδεια με ξένο ΑΦΜ χωρίς επιβεβαίωση: %', r; end if;
 end $probe$;
 reset role;
@@ -209,10 +209,10 @@ reset role;
 select set_config('probe.uid', 'ad000000-0000-4000-8000-0000000000a3', true);
 set local role authenticated;
 do $probe$ declare r json; y int := extract(year from (now() at time zone 'Europe/Athens'))::int; begin
-  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c1', y, '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true);
+  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c1', y, '2026-11-30', '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0', true);
   if (r->>'ok')::boolean or r->>'reason' <> 'afm_mismatch' then raise exception 'B1: ο Π3 πήρε άδεια με ΑΦΜ άλλο από αυτό που επιβεβαίωσε ο λογιστής: %', r; end if;
   update public.billing_profiles set afm = '099000025' where user_id = auth.uid();
-  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c1', y, '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true);
+  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c1', y, '2026-11-30', '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0', true);
   if (r->>'ok')::boolean then raise exception 'B1: ο Π3 πήρε άδεια με το ΑΦΜ του Π2: %', r; end if;
 end $probe$;
 reset role;
@@ -227,7 +227,7 @@ reset role;
 select set_config('probe.uid', 'ad000000-0000-4000-8000-0000000000a3', true);
 set local role authenticated;
 do $probe$ declare r json; y int := extract(year from (now() at time zone 'Europe/Athens'))::int; begin
-  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c1', y, '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true);
+  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c1', y, '2026-11-30', '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0', true);
   if (r->>'ok')::boolean or r->>'reason' <> 'afm_taken' then raise exception 'B1: δεύτερη ενεργή άδεια στο ίδιο ΑΦΜ: %', r; end if;
   update public.billing_profiles set afm = '123456789' where user_id = auth.uid();
 end $probe$;
@@ -259,7 +259,7 @@ do $probe$ declare r json; y int := extract(year from (now() at time zone 'Europ
     raise exception 'B1: η ανάκληση δεν έγραψε «afm_changed»';
   end if;
   update public.billing_profiles set afm = '099 000 013' where user_id = auth.uid();
-  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c1', y - 1, '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true);
+  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c1', y - 1, '2026-11-30', '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0', true);
   if not (r->>'ok')::boolean then raise exception 'B1: η άδεια με το σωστό ΑΦΜ δεν ξαναδόθηκε: %', r; end if;
   raise notice 'probe: B1: αλλαγή ΑΦΜ στο προφίλ ανακαλεί την άδεια αμέσως';
 end $probe$;
@@ -1003,14 +1003,14 @@ reset role;
 select set_config('probe.uid', 'ad000000-0000-4000-8000-0000000000a1', true);
 set local role authenticated;
 do $probe$ declare r json; y int := extract(year from (now() at time zone 'Europe/Athens'))::int; begin
-  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c1', y, '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true);
+  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c1', y, '2026-11-30', '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0', true);
   -- Σ6: χωρίς ρητή επιβεβαίωση ο προηγούμενος λογιστής δεν ανακαλείται.
-  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c2', y, '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true);
+  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c2', y, '2026-11-30', '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0', true);
   if (r->>'ok')::boolean or r->>'reason' <> 'switch_confirm' then raise exception 'Σ6: αλλαγή λογιστή χωρίς επιβεβαίωση: %', r; end if;
   if (select accountant_id from public.mydata_consents where client_id = auth.uid() and revoked_at is null) <> 'ad000000-0000-4000-8000-0000000000c1' then
     raise exception 'Σ6: η άρνηση άλλαξε τον λογιστή';
   end if;
-  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c2', y, '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true, true);
+  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c2', y, '2026-11-30', '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0', true, true);
   if not (r->>'ok')::boolean then raise exception 'ΑΛΛΑΓΗ: η άδεια στον Λ2 απέτυχε: %', r; end if;
   if (select count(*) from public.mydata_consents where client_id = auth.uid() and revoked_at is null) <> 1 then raise exception 'ΑΛΛΑΓΗ: δύο ενεργοί συγχρονιστές'; end if;
   if (select accountant_id from public.mydata_consents where client_id = auth.uid() and revoked_at is null) <> 'ad000000-0000-4000-8000-0000000000c2' then raise exception 'ΑΛΛΑΓΗ: έμεινε ο Λ1'; end if;
@@ -1046,7 +1046,7 @@ select set_config('probe.uid', 'ad000000-0000-4000-8000-0000000000a1', true);
 set local role authenticated;
 do $probe$ declare r json; begin
   update public.accountant_clients set active = true where owner_id = auth.uid() and accountant_id = 'ad000000-0000-4000-8000-0000000000c1';
-  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c1', extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true);
+  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c1', extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-11-30', '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0', true);
   if not (r->>'ok')::boolean then raise exception 'ΣΚΗΝΙΚΟ: ξανά άδεια στον Λ1: %', r; end if;
 end $probe$;
 reset role;
@@ -1084,7 +1084,7 @@ end $probe$;
 select set_config('probe.uid', 'ad000000-0000-4000-8000-0000000000a5', true);
 set local role authenticated;
 do $probe$ declare r json; begin
-  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c3', extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true);
+  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c3', extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-11-30', '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0', true);
   if (r->>'ok')::boolean or r->>'reason' <> 'not_linked' then raise exception 'M5: άδεια σε μέλος γραφείου χωρίς δική του γραμμή: %', r; end if;
   raise notice 'probe: M5: άδεια μόνο σε λογιστή με δική του γραμμή σύνδεσης';
 end $probe$;
@@ -1104,7 +1104,7 @@ reset role;
 select set_config('probe.uid', 'ad000000-0000-4000-8000-0000000000a5', true);
 set local role authenticated;
 do $probe$ declare r json; begin
-  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c3', extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true);
+  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c3', extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-11-30', '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0', true);
   if not (r->>'ok')::boolean then raise exception 'ΣΚΗΝΙΚΟ: άδεια του Π5 στον Λ3: %', r; end if;
 end $probe$;
 reset role;
@@ -1123,7 +1123,7 @@ end $probe$;
 select set_config('probe.uid', 'ad000000-0000-4000-8000-0000000000a5', true);
 set local role authenticated;
 do $probe$ declare r json; begin
-  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c3', extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true);
+  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c3', extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-11-30', '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0', true);
   if not (r->>'ok')::boolean then raise exception 'ΣΚΗΝΙΚΟ: ξανά άδεια του Π5 στον Λ3: %', r; end if;
 end $probe$;
 reset role;
@@ -1255,14 +1255,14 @@ reset role;
 select set_config('probe.uid', 'ad000000-0000-4000-8000-0000000000a7', true);
 set local role authenticated;
 do $probe$ declare r json; begin
-  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c4', extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true);
+  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c4', extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-11-30', '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0', true);
   if not (r->>'ok')::boolean then raise exception 'ΣΚΗΝΙΚΟ: άδεια Π7: %', r; end if;
 end $probe$;
 reset role;
 select set_config('probe.uid', 'ad000000-0000-4000-8000-0000000000a6', true);
 set local role authenticated;
 do $probe$ declare r json; begin
-  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c4', extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true);
+  r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c4', extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-11-30', '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0', true);
   if not (r->>'ok')::boolean then raise exception 'ΣΚΗΝΙΚΟ: άδεια Π6: %', r; end if;
 end $probe$;
 reset role;
@@ -1425,7 +1425,7 @@ do $probe$
 declare
   l8 uuid := 'ad000000-0000-4000-8000-0000000000c8';
   y  int  := extract(year from (now() at time zone 'Europe/Athens'))::int;
-  h  text := 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417';
+  h  text := '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0';
   r  json;
 begin
   r := public.mydata_consent_grant(l8, y, '2026-11-24', repeat('0', 64), true);
@@ -1435,14 +1435,14 @@ begin
   if (r->>'ok')::boolean or r->>'reason' <> 'text_outdated' then raise exception 'Ε-4: άδεια με το παλιό κείμενο: %', r; end if;
   r := public.mydata_consent_grant(l8, y, '2026-11-23', h, true);
   if (r->>'ok')::boolean or r->>'reason' <> 'text_outdated' then raise exception 'Κ4: άδεια με άλλη έκδοση: %', r; end if;
-  r := public.mydata_consent_grant(l8, y, '2026-11-24.2', h, false);
+  r := public.mydata_consent_grant(l8, y, '2026-11-30', h, false);
   if (r->>'ok')::boolean or r->>'reason' <> 'health_unchecked' then raise exception 'Κ4: άδεια χωρίς το τικ για την υγεία: %', r; end if;
-  r := public.mydata_consent_grant(l8, y, '2026-11-24.2', h, null);
+  r := public.mydata_consent_grant(l8, y, '2026-11-30', h, null);
   if (r->>'ok')::boolean then raise exception 'Κ4: άδεια με κενό τικ για την υγεία'; end if;
-  r := public.mydata_consent_grant(l8, y, '2026-11-24.2', h, true);
+  r := public.mydata_consent_grant(l8, y, '2026-11-30', h, true);
   if not (r->>'ok')::boolean then raise exception 'Κ4: η σωστή άδεια απέτυχε: %', r; end if;
   if not exists (select 1 from public.mydata_consents where client_id = auth.uid() and revoked_at is null
-                  and consent_text_version = '2026-11-24.2' and consent_text_hash = h and health_consent) then
+                  and consent_text_version = '2026-11-30' and consent_text_hash = h and health_consent) then
     raise exception 'Κ4: η άδεια δεν κράτησε έκδοση, αποτύπωμα και τικ';
   end if;
   raise notice 'probe: Κ4: η άδεια κρατά ποιο κείμενο διάβασε ο χρήστης και το ρητό τικ';
@@ -1732,15 +1732,15 @@ do $probe$
 declare
   l9 uuid := 'ad000000-0000-4000-8000-0000000000c9';
   y  int  := extract(year from (now() at time zone 'Europe/Athens'))::int;
-  h  text := 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417';
+  h  text := '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0';
   kept int := (select count(*) from public.expenses where user_id = auth.uid());
   r json;
 begin
-  r := public.mydata_consent_grant(l9, y, '2026-11-24.2', h, true);
+  r := public.mydata_consent_grant(l9, y, '2026-11-30', h, true);
   if (r->>'ok')::boolean or r->>'reason' <> 'switch_confirm' or (r->>'pending')::int < 1 then
     raise exception 'Σ6: αλλαγή λογιστή χωρίς επιβεβαίωση, ή χωρίς πλήθος όσων σβήνουν: %', r;
   end if;
-  r := public.mydata_consent_grant(l9, y, '2026-11-24.2', h, true, true);
+  r := public.mydata_consent_grant(l9, y, '2026-11-30', h, true, true);
   if not (r->>'ok')::boolean then raise exception 'Σ6: η επιβεβαιωμένη αλλαγή απέτυχε: %', r; end if;
   if (select count(*) from public.expenses where user_id = auth.uid()) <> kept then raise exception 'Σ6: η αλλαγή λογιστή έσβησε δαπάνες'; end if;
   if (select accountant_id from public.mydata_consents where client_id = auth.uid() and revoked_at is null) <> l9 then raise exception 'Σ6: ο λογιστής δεν άλλαξε'; end if;
@@ -1779,7 +1779,7 @@ select set_config('probe.uid', 'ad000000-0000-4000-8000-0000000000a8', true);
 set local role authenticated;
 do $probe$ declare r json; begin
   r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000c8', extract(year from (now() at time zone 'Europe/Athens'))::int,
-         '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true, true);
+         '2026-11-30', '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0', true, true);
   if (r->>'ok')::boolean or r->>'reason' <> 'plan_required' then raise exception 'ΠΑΚΕΤΟ: άδεια χωρίς «Ιδιοκτήτης+»: %', r; end if;
   -- Πακέτο του ΠΕΛΑΤΗ (29/11/2026): η καταχώρηση από τα Εισερχόμενα myDATA δεν
   -- δένει και δεν συνδέει, όποιο κι αν είναι το παραστατικό.
@@ -1847,7 +1847,7 @@ select set_config('probe.uid', 'ad000000-0000-4000-8000-0000000000aa', true);
 set local role authenticated;
 do $probe$ declare r json; begin
   r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000ca', extract(year from (now() at time zone 'Europe/Athens'))::int,
-         '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true, true);
+         '2026-11-30', '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0', true, true);
   if not (r->>'ok')::boolean then raise exception 'ΣΚΗΝΙΚΟ: άδεια Q1: %', r; end if;
 end $probe$;
 reset role;
@@ -1855,7 +1855,7 @@ select set_config('probe.uid', 'ad000000-0000-4000-8000-0000000000ab', true);
 set local role authenticated;
 do $probe$ declare r json; begin
   r := public.mydata_consent_grant('ad000000-0000-4000-8000-0000000000ca', extract(year from (now() at time zone 'Europe/Athens'))::int,
-         '2026-11-24.2', 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417', true, true);
+         '2026-11-30', '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0', true, true);
   if not (r->>'ok')::boolean then raise exception 'ΣΚΗΝΙΚΟ: άδεια Q2: %', r; end if;
 end $probe$;
 reset role;
