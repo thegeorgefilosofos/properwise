@@ -17,6 +17,7 @@ import type { Finding, Verdict } from './schema';
 import type { Item } from './context';
 import type { Tally } from './cost';
 import { questionMarker } from './questions';
+import { FEED_FAIL_MARK } from './feedRead';
 
 export const HASH_MARK = 'erevna-hash';
 export const RUN_MARK = 'erevna-run';
@@ -200,6 +201,8 @@ export type RunSummary = {
   runUrl: string;
   /** Αποτυπώματα που ο ελεγκτής απέρριψε: δεν ξαναπληρώνονται μέσα στον μήνα. */
   rejected?: string[];
+  /** Συνεχόμενες αποτυχίες ανά ροή (feedRead.ts), για τον επόμενο μετρητή. */
+  feedFails?: Record<string, number>;
 };
 
 /**
@@ -221,6 +224,7 @@ export function ledgerComment(s: RunSummary): string {
   return [
     `<!-- ${RUN_MARK} ${mark} -->`,
     ...(s.rejected?.length ? [`<!-- ${REJECTED_MARK}: ${s.rejected.join(',')} -->`] : []),
+    ...(s.feedFails ? [`<!-- ${FEED_FAIL_MARK}: ${JSON.stringify(s.feedFails).replace(/--/g, '- -')} -->`] : []),
     `**${s.when} · ${s.topic}** · $${t.usd.toFixed(4)}${s.skipped ? ` · δεν έτρεξε: ${s.skipped}` : ''}`,
     '',
     '| είσοδος | έξοδος | εγγραφή cache | ανάγνωση cache | αναζητήσεις | ανακτήσεις | κλήσεις |',
