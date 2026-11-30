@@ -60,6 +60,13 @@ export interface RenovationCredit {
   /** Μείωση ανά έτος, στα πέντε έτη, ΠΡΙΝ το όριο του φόρου κάθε έτους. */
   perYear: number;
   /**
+   * Το μερίδιο ΚΑΘΕ έτους. Τα τέσσερα πρώτα είναι `perYear` και το πέμπτο παίρνει
+   * το υπόλοιπο, ώστε το άθροισμα να είναι ακριβώς `total`: με 10.000,01€ το
+   * «διά πέντε» σε λεπτά έδινε 5 × 2.000,00 και χανόταν 0,01€ (έλεγχος ακρίβειας
+   * 29/11/2026). Κατανομή σε πέντε έτη: Α.1153/2025.
+   */
+  shares: number[];
+  /**
    * Η μείωση που πράγματι δίνεται κάθε έτος: `perYear`, κομμένη στον φόρο του
    * έτους. Υπάρχει μόνο όταν δόθηκαν οι φόροι των ετών (`yearTaxes`).
    */
@@ -83,9 +90,11 @@ export function renovationCredit(i: { services: number; materials: number; yearT
   const eligible = cents(services + materialsCounted);
   const total = Math.min(eligible, RENO_39B_CAP);
   const perYear = cents(total / RENO_39B_YEARS);
-  if (!i.yearTaxes) return { materialsCounted, eligible, total, perYear };
-  const byYear = i.yearTaxes.slice(0, RENO_39B_YEARS).map(t => renovationYearReduction(perYear, t));
-  return { materialsCounted, eligible, total, perYear, byYear, applied: cents(byYear.reduce((a, b) => a + b, 0)) };
+  const shares = Array.from({ length: RENO_39B_YEARS }, (_, k) =>
+    k < RENO_39B_YEARS - 1 ? perYear : cents(total - perYear * (RENO_39B_YEARS - 1)));
+  if (!i.yearTaxes) return { materialsCounted, eligible, total, perYear, shares };
+  const byYear = i.yearTaxes.slice(0, RENO_39B_YEARS).map((t, k) => renovationYearReduction(shares[k], t));
+  return { materialsCounted, eligible, total, perYear, shares, byYear, applied: cents(byYear.reduce((a, b) => a + b, 0)) };
 }
 
 /**
