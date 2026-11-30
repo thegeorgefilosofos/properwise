@@ -16,7 +16,9 @@
 import { FEED_HOSTS, FEEDS, TAG_KEYWORDS, TAG_TOPIC, type Feed, type FeedTag } from './feeds';
 import type { TopicId } from './config';
 
-export const FEED_UA = 'PROPERWISE-erevna/1.0 (+https://properwise.gr; ανάγνωση ροών RSS μία φορά την ημέρα)';
+// ΜΟΝΟ ASCII: κεφαλίδα HTTP με ελληνικά κάνει το fetch του Node να πετάξει
+// (run 46447242274: 0/28 ροές, όλες «robots.txt δεν διαβάστηκε»).
+export const FEED_UA = 'PROPERWISE-erevna/1.0 (+https://properwise.gr; RSS reader, once a day)';
 export const FEED_MAX_BYTES = 2 * 1024 * 1024;
 export const FEED_TIMEOUT_MS = 15_000;
 export const FEED_MAX_REDIRECTS = 3;
@@ -237,33 +239,46 @@ const looksLikeFeed = (t: string) => /<(rss|feed|rdf:RDF)\b/i.test(t.slice(0, 20
 export async function readFeeds(http: FeedHttp, now: Date, o: { feeds?: readonly Feed[]; log?: (s: string) => void; parallel?: number } = {}): Promise<FeedRead> {
   const feeds = o.feeds ?? FEEDS;
   const log = o.log ?? (() => {});
-  const robotsCache = new Map<string, Promise<string | null>>();
-  const robotsTxt = (origin: string): Promise<string | null> => {
+  type Robots = { txt: string } | { why: string };
+  const robotsCache = new Map<string, Promise<Robots>>();
+  const robotsTxt = (origin: string): Promise<Robots> => {
     let p = robotsCache.get(origin);
     if (!p) {
-      // Το robots.txt ζητείται χωρίς έλεγχο robots (θα ήταν κύκλος).
-      p = (async () => {
-        const ctl = new AbortController();
-        const timer = setTimeout(() => ctl.abort(), FEED_TIMEOUT_MS);
-        try {
-          const res = await http(`${origin}/robots.txt`, { redirect: 'manual', signal: ctl.signal, headers: { 'user-agent': FEED_UA } });
-          if (res.status === 200) return (await readCapped(res)) ?? '';
-          if (res.status >= 400 && res.status < 500) return '';
-          return null;
-        } catch {
-          return null;
-        } finally {
-          clearTimeout(timer);
+      // Το robots.txt ζητείται χωρίς έλεγχο robots (θα ήταν κύκλος). Ακολουθεί
+      // ανακατευθύνσεις μόνο σε τομείς της λίστας (π.χ. www. ↔ χωρίς www.).
+      p = (async (): Promise<Robots> => {
+        let url = `${origin}/robots.txt`;
+        for (let hop = 0; hop <= FEED_MAX_REDIRECTS; hop++) {
+          const ctl = new AbortController();
+          const timer = setTimeout(() => ctl.abort(), FEED_TIMEOUT_MS);
+          try {
+            const res = await http(url, { redirect: 'manual', signal: ctl.signal, headers: { 'user-agent': FEED_UA } });
+            if (res.status >= 300 && res.status < 400) {
+              const nu = allowedUrl(res.headers.get('location') ?? '', url);
+              if (!nu) return { why: `robots.txt: ανακατεύθυνση εκτός λίστας (HTTP ${res.status})` };
+              url = nu.href;
+              continue;
+            }
+            if (res.status === 200) return { txt: (await readCapped(res)) ?? '' };
+            // 4xx: δεν υπάρχει robots.txt, άρα κανένας περιορισμός (όπως οι μηχανές αναζήτησης).
+            if (res.status >= 400 && res.status < 500) return { txt: '' };
+            return { why: `robots.txt: HTTP ${res.status}` };
+          } catch (e) {
+            return { why: ctl.signal.aborted ? 'robots.txt: λήξη χρόνου' : `robots.txt: ${(e instanceof Error ? e.message : String(e)).replace(/[^\w :.-]/g, '').slice(0, 60)}` };
+          } finally {
+            clearTimeout(timer);
+          }
         }
+        return { why: 'robots.txt: πολλές ανακατευθύνσεις' };
       })();
       robotsCache.set(origin, p);
     }
     return p;
   };
   const robots = async (u: URL): Promise<string | null> => {
-    const txt = await robotsTxt(u.origin);
-    if (txt === null) return 'robots.txt δεν διαβάστηκε';
-    return robotsAllows(txt, u.pathname + u.search) ? null : 'το robots.txt το απαγορεύει';
+    const r = await robotsTxt(u.origin);
+    if ('why' in r) return r.why;
+    return robotsAllows(r.txt, u.pathname + u.search) ? null : 'το robots.txt το απαγορεύει';
   };
 
   const status: FeedStatus[] = new Array(feeds.length);

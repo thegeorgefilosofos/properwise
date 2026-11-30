@@ -106,6 +106,9 @@ async function main() {
     ok('ένα αίτημα για τη ροή', calls.filter((c) => c.url === FEED.url).length === 1);
     ok('robots.txt διαβάστηκε μία φορά', calls.filter((c) => c.url.endsWith('/robots.txt')).length === 1);
     ok('τίμιος, γενικός πράκτορας χρήστη', calls.every((c) => /PROPERWISE/i.test(c.ua) && !/Mozilla/.test(c.ua)));
+    // Run 46447242274: ελληνικά στον πράκτορα, το fetch του Node πέταξε (κεφαλίδα μόνο ASCII) και 0/28 ροές απάντησαν.
+    ok('πράκτορας χρήστη μόνο ASCII (αλλιώς το fetch του Node πετά)', calls.every((c) => /^[\x20-\x7e]+$/.test(c.ua)));
+    ok('οι κεφαλίδες γίνονται δεκτές από πραγματικό Headers', (() => { try { new Headers({ 'user-agent': calls[0]?.ua ?? '' }); return true; } catch { return false; } })());
     ok('κατάσταση: απάντησε', got.status[0]?.ok === true && got.status[0]?.items === 5);
     ok('ενδείξεις: μόνο όσες ταιριάζουν και έχουν ημερομηνία', got.leads.every((l) => l.date) && !got.leads.some((l) => l.title.includes('Ποδόσφαιρο')));
     ok('ενδείξεις: χωρίς σώμα', !JSON.stringify(got.leads).includes('ΣΩΜΑ'));
@@ -113,6 +116,17 @@ async function main() {
     ok('daily: ΕΝΦΙΑ μέσα, παλιό ΕΝΦΙΑ 2024 έξω από το παράθυρο', daily.some((l) => l.title.startsWith('ΕΝΦΙΑ 2027')) && !daily.some((l) => l.title.includes('2024')));
     ok('tariffs: το τιμολόγιο ρεύματος', leadsFor(got, 'tariffs', '2026-11-14').some((l) => l.title.includes('τιμολόγιο')));
     ok('daily: όχι το τιμολόγιο (άλλο θέμα)', !daily.some((l) => l.title.includes('τιμολόγιο')));
+  }
+  // ── robots.txt με ανακατεύθυνση στον ίδιο τομέα: ακολουθείται ─────────────
+  {
+    const http = async (url: string) => {
+      if (url === 'https://www.taxheaven.gr/robots.txt') return new Response('', { status: 301, headers: { location: 'https://taxheaven.gr/robots.txt' } });
+      if (url === 'https://taxheaven.gr/robots.txt') return new Response('User-agent: *\nDisallow: /admin', { status: 200 });
+      if (url === FEED.url) return text(RSS);
+      return new Response('', { status: 404 });
+    };
+    const got = await readFeeds(http, NOW, { feeds: [FEED] });
+    ok('robots.txt με ανακατεύθυνση: η ροή διαβάστηκε', got.status[0]?.ok === true);
   }
   // ── robots απαγορεύει: κανένα αίτημα στη ροή ─────────────────────────────
   {
@@ -130,7 +144,7 @@ async function main() {
       return new Response('', { status: 302, headers: { location: 'https://evil.example.com/rss' } });
     };
     const got = await readFeeds(http, NOW, { feeds: [FEED] });
-    ok('ανακατεύθυνση εκτός λίστας: όχι αίτημα εκεί', !calls.some((u) => u.includes('evil.example.com')) && got.status[0]?.ok === false);
+    ok('ανακατεύθυνση εκτός λίστας: όχι αίτημα εκεί', !calls.some((u) => new URL(u).hostname === 'evil.example.com') && got.status[0]?.ok === false);
   }
   // ── Εύρεση ροής από την αρχική σελίδα ───────────────────────────────────
   {
@@ -144,7 +158,7 @@ async function main() {
     };
     const got = await readFeeds(http, NOW, { feeds: [noUrl], log: (s) => logs.push(s) });
     ok('autodiscovery: διάβασε τη ροή', got.status[0]?.ok === true && got.status[0]?.url === 'https://www.taxheaven.gr/feed.xml');
-    ok('autodiscovery: γράφει τη διεύθυνση για καρφίτσωμα', logs.some((l) => l.includes('https://www.taxheaven.gr/feed.xml')));
+    ok('autodiscovery: γράφει τη διεύθυνση για καρφίτσωμα', logs.some((l) => l.split(/\s+/).some((w) => w === 'https://www.taxheaven.gr/feed.xml')));
   }
   // ── Δίκτυο που σκάει: ποτέ εξαίρεση ─────────────────────────────────────
   {
@@ -160,7 +174,7 @@ async function main() {
     ok('χωρίς διπλούς τίτλους', new Set(out.map((l) => l.title)).size === out.length);
     ok('νεότερες πρώτα', out[0].date >= out[out.length - 1].date);
     const block = renderLeads([{ title: 'Τίτλος <!-- x --> @someone\nνέα γραμμή', source: 'Πηγή', date: '2026-11-29T06:00:00.000Z', link: 'https://a.gr/1', topics: ['daily'] }]);
-    ok('απόδοση: χωρίς <, @ ή αλλαγή γραμμής μέσα στον τίτλο', !block.includes('<!--') && !block.includes('@someone') && block.includes('2026-11-29') && block.includes('https://a.gr/1'));
+    ok('απόδοση: χωρίς <, @ ή αλλαγή γραμμής μέσα στον τίτλο', !block.includes('<!--') && !block.includes('@someone') && block.includes('2026-11-29') && block.split('\n')[1]?.split(' · ').at(-1) === 'https://a.gr/1');
     ok('απόδοση: δηλώνει ότι δεν είναι αποδείξεις', /όχι αποδείξεις/.test(block));
   }
 
