@@ -195,3 +195,135 @@ export function termsFor(texts: string[], literals: string[]): string[] {
   for (const t of literals) if (t.trim().length >= 6) out.add(t.trim().slice(0, 60));
   return [...out];
 }
+
+// ── ΑΓΚΥΡΩΣΗ ΣΕ ΜΑΚΡΥ ΝΟΜΟ ─────────────────────────────────────────────────
+// ΤΟ ΠΕΡΙΣΤΑΤΙΚΟ (run 46429194047). Το api.et.gr έδωσε το ΦΕΚ Α΄ 188/2026
+// (824.879 bytes) και η κρίση δεν έτρεξε ποτέ: «ο αριθμός του νόμου και η νέα
+// τιμή δεν βρέθηκαν στο έγγραφο». Μέσα στο ΦΕΚ ο νόμος γράφεται «ΝΟΜΟΣ ΥΠ’ ΑΡΙΘΜ.
+// 5355», όχι «5355/2026», μόνο στην κεφαλίδα και το σχετικό άρθρο απέχει
+// εκατοντάδες σελίδες. Η νέα τιμή ήταν γραμμένη αλλιώς (31/12/2027 ↔ 31.12.2027).
+//
+// ΤΩΡΑ. Οροι από το εύρημα και την εγγραφή του μητρώου, με βάρος: ημερομηνίες σε
+// κάθε μορφή και άρθρα (3), ρίζες λέξεων του θέματος (2), αριθμός νόμου και
+// άλλοι αριθμοί (1). Η αναζήτηση γίνεται χωρίς τόνους και κεφαλαία, πάνω σε
+// κείμενο ίδιου μήκους, ώστε το απόσπασμα να κόβεται από το ΑΥΤΟΥΣΙΟ κείμενο
+// (ο έλεγχος του αποσπάσματος το χρειάζεται). Κερδίζουν τα παράθυρα με τους
+// περισσότερους ΔΙΑΦΟΡΕΤΙΚΟΥΣ όρους· έως 4 παράθυρα, έως 12.000 χαρακτήρες.
+
+/** Πεζά, χωρίς τόνους, ίδιο μήκος με το αρχικό (ένας χαρακτήρας για έναν). */
+export function foldSameLength(s: string): string {
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    const base = c.normalize('NFD')[0] ?? c;
+    let low = base.toLowerCase();
+    if (low === 'ς') low = 'σ';
+    out += low.length === 1 ? low : c;
+  }
+  return out;
+}
+
+const STOP = new Set(['σύμφωνα', 'διατάξεις', 'διάταξη', 'ισχύουν', 'ισχύει', 'αντικατάσταση', 'τροποποίηση', 'παράγραφος', 'περίπτωση', 'επιβάλλεται'].map(foldSameLength));
+
+type Anchor = { term: string; weight: number };
+type AnchorSource = { claim: string; newValue: string; currentValue?: string; fek?: string };
+
+function anchorsOf(f: AnchorSource, label = ''): Anchor[] {
+  const out = new Map<string, number>();
+  const add = (t: string, w: number) => {
+    const k = foldSameLength(t.trim());
+    if (k.length >= 3 && (out.get(k) ?? 0) < w) out.set(k, w);
+  };
+  const text = `${f.claim} ${f.newValue} ${f.currentValue ?? ''}`;
+  // Ημερομηνίες σε κάθε μορφή, με και χωρίς μηδενικά. Η τρέχουσα τιμή ΔΕΝ μετρά
+  // εδώ: είναι αυτό που αλλάζει.
+  for (const m of `${f.claim} ${f.newValue}`.matchAll(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/g)) {
+    const d = Number(m[1]);
+    const mo = Number(m[2]);
+    for (const dd of new Set([String(d), String(d).padStart(2, '0')])) {
+      for (const mm of new Set([String(mo), String(mo).padStart(2, '0')])) {
+        for (const sep of ['.', '/', '-']) add(`${dd}${sep}${mm}${sep}${m[3]}`, 3);
+      }
+    }
+  }
+  for (const m of text.matchAll(/άρθρ(?:ο|ου)\s+(\d{1,3}[Α-Ωα-ω]?)/g)) add(`άρθρο ${m[1]}`, 3);
+  // Ρίζες λέξεων του θέματος (εύρημα και ετικέτα του μητρώου).
+  for (const w of `${f.claim} ${label}`.split(/[^\p{L}]+/u)) {
+    const k = foldSameLength(w);
+    if (k.length < 6 || STOP.has(k)) continue;
+    add(k.slice(0, Math.max(5, k.length - 3)), 2);
+  }
+  // Ο αριθμός του νόμου μόνος του, όπως τον γράφει το ΦΕΚ και ποσά/ποσοστά της νέας τιμής.
+  for (const m of `${text} ${f.fek ?? ''}`.matchAll(/ν\.\s*(\d{3,5})\s*\/\s*\d{4}/g)) add(m[1], 1);
+  for (const m of f.newValue.matchAll(/\d+[.,]\d+|\d+%/g)) if (!/^\d{1,2}[./-]\d{1,2}$/.test(m[0])) add(m[0], 1);
+  return [...out].map(([term, weight]) => ({ term, weight }));
+}
+
+/** Το απόσπασμα γύρω από τα καλύτερα σημεία, ή `null` όταν δεν βρέθηκε σημείο αναφοράς. */
+export function anchorExcerpt(text: string, f: AnchorSource, label = ''): { excerpt: string; hits: string[] } | null {
+  const hay = foldSameLength(text);
+  const anchors = anchorsOf(f, label);
+  const hits: { pos: number; a: number }[] = [];
+  anchors.forEach((x, a) => {
+    let n = 0;
+    for (let i = hay.indexOf(x.term); i >= 0 && n < 400; i = hay.indexOf(x.term, i + x.term.length), n++) hits.push({ pos: i, a });
+  });
+  if (!hits.length) return null;
+  hits.sort((p, q) => p.pos - q.pos);
+  const windows: [number, number, string[]][] = [];
+  const used = new Array<boolean>(hits.length).fill(false);
+  let total = 0;
+  while (windows.length < 4) {
+    // Το καλύτερο κέντρο: άθροισμα βαρών των ΔΙΑΦΟΡΕΤΙΚΩΝ όρων μέσα στο παράθυρο.
+    let best = -1;
+    let bestScore = 0;
+    let bestTerms: number[] = [];
+    const count = new Map<number, number>();
+    let lo = 0;
+    let hi = 0;
+    for (let c = 0; c < hits.length; c++) {
+      const from = hits[c].pos - EXCERPT_RADIUS;
+      const to = hits[c].pos + EXCERPT_RADIUS;
+      while (hi < hits.length && hits[hi].pos <= to) {
+        if (!used[hi]) count.set(hits[hi].a, (count.get(hits[hi].a) ?? 0) + 1);
+        hi++;
+      }
+      while (lo < hits.length && hits[lo].pos < from) {
+        if (!used[lo]) {
+          const k = hits[lo].a;
+          const v = (count.get(k) ?? 1) - 1;
+          if (v) count.set(k, v);
+          else count.delete(k);
+        }
+        lo++;
+      }
+      if (used[c]) continue;
+      let score = 0;
+      for (const k of count.keys()) score += anchors[k].weight;
+      if (score > bestScore) {
+        best = c;
+        bestScore = score;
+        bestTerms = [...count.keys()];
+      }
+    }
+    if (best < 0 || bestScore < 3) break;
+    const a = Math.max(0, hits[best].pos - EXCERPT_RADIUS);
+    const b = Math.min(text.length, hits[best].pos + EXCERPT_RADIUS);
+    if (windows.length && total + (b - a) + 5 > EXCERPT_MAX) break;
+    windows.push([a, b, bestTerms.map((k) => anchors[k].term)]);
+    total += b - a + 5;
+    hits.forEach((h, i) => {
+      if (h.pos >= a && h.pos <= b) used[i] = true;
+    });
+  }
+  if (!windows.length) return null;
+  windows.sort((x, y) => x[0] - y[0]);
+  const merged: [number, number][] = [];
+  for (const [a, b] of windows) {
+    const last = merged[merged.length - 1];
+    if (last && a <= last[1]) last[1] = Math.max(last[1], b);
+    else merged.push([a, b]);
+  }
+  const excerpt = merged.map(([a, b]) => text.slice(a, b)).join('\n[…]\n').slice(0, EXCERPT_MAX);
+  return { excerpt, hits: [...new Set(windows.flatMap((w) => w[2]))] };
+}
