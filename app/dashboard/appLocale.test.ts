@@ -64,6 +64,17 @@ import { reconcilePrefilled, type AppLeaseLine } from '@/lib/billing/e2Reconcile
 import type { AadeE2Row } from '@/lib/tax/aadeE2';
 import { incomeStatement } from '@/lib/accounting/statement';
 import { CashFlowFold, TrialBalanceFold } from './components/accounting/AdvancedTools';
+import { CALENDAR_EN } from '@/lib/i18n/en/app/calendar';
+import { ENFIA_EN } from '@/lib/i18n/en/app/enfia';
+import { CATEGORIES as CAL_CATEGORIES, STATUSES as CAL_STATUSES, PRIORITIES as CAL_PRIORITIES, RECURRING_OPTIONS, EMPTY_FORM } from './components/calendar/model';
+import { PAST_LABEL } from '@/lib/calendar/pastState';
+import { ENFIA_FLOOR_LABEL } from '@/lib/billing/enfiaFloors';
+import { enfiaAgeChoices } from '@/lib/billing/enfia';
+import { EventCard } from './components/calendar/EventCard';
+import { EventModal } from './components/calendar/EventModal';
+import { SubscribeModal } from './components/calendar/SubscribeModal';
+import { DaySheet } from './components/calendar/MonthView';
+import CalendarFeedRow from './components/CalendarFeedRow';
 
 let passed = 0, failed = 0;
 const fails: string[] = [];
@@ -133,6 +144,23 @@ async function main() {
   await loadAppEn('expenses');
   await loadAppEn('tenants');
   await loadAppEn('accounting');
+  await loadAppEn('calendar');
+  await loadAppEn('enfia');
+
+  // ── Φάση 6: Ημερολόγιο και ΕΝΦΙΑ ─────────────────────────────────────
+  ok('ημερολόγιο: κάθε κατηγορία, κατάσταση, προτεραιότητα, επανάληψη έχει αγγλικό όνομα',
+    Object.keys(CAL_CATEGORIES).every(k => !!CALENDAR_EN.cat[k]) && Object.keys(CAL_STATUSES).every(k => !!CALENDAR_EN.status[k])
+    && Object.keys(CAL_PRIORITIES).every(k => !!CALENDAR_EN.priority[k]) && RECURRING_OPTIONS.every(o => !!CALENDAR_EN.repeat[o.value]));
+  ok('ημερολόγιο: κάθε κατάσταση προθεσμίας έχει αγγλικό όνομα', Object.keys(PAST_LABEL).every(k => !!CALENDAR_EN.past[k]));
+  ok('ημερολόγιο: προθεσμία στα αγγλικά', CALENDAR_EN.dueStart(0) === 'Today' && CALENDAR_EN.dueStart(3) === 'In 3 days' && CALENDAR_EN.dueStart(-2) === '2 days ago');
+  ok('ημερολόγιο: η γραμμή των ειδοποιήσεων', CALENDAR_EN.alert(2, 1) === '2 overdue · 1 expires' && CALENDAR_EN.alert(0, 0) === null);
+  ok('ΕΝΦΙΑ: κάθε όροφος έχει αγγλικό όνομα', Object.keys(ENFIA_FLOOR_LABEL).every(k => !!ENFIA_EN.floors[k]));
+  for (const y of [2025, 2026, 2027]) for (const b of enfiaAgeChoices(y)) {
+    const en = ENFIA_EN.age(b.key, b.label.match(/\d+/g) ?? []);
+    ok(`ΕΝΦΙΑ ${y}: παλαιότητα ${b.key} στα αγγλικά, με τους ίδιους αριθμούς`, !GREEK.test(en) && en !== ENFIA_EN.dontKnow && (b.label.match(/\d+/g) ?? []).every(n => en.includes(n)));
+  }
+  ok('ΕΝΦΙΑ: ζώνη από την τιμή της επιλογής', ENFIA_EN.zoneLabel('751_1500') === '751 to 1.500€ per m²' && ENFIA_EN.zoneLabel('0_750') === 'Up to 750€ per m²' && ENFIA_EN.zoneLabel('over_5000') === 'Over 5.000€ per m²');
+  ok('ημερολόγιο και ΕΝΦΙΑ: λεξικά χωρίς ελληνικό γράμμα', !GREEK.test(JSON.stringify(CALENDAR_EN)) && !GREEK.test(JSON.stringify(ENFIA_EN)));
 
   // ── Η Λογιστική: ο μετρητής μετρά τα ίδια, λέει τα αγγλικά ─────────────
   const reqIds = new Set<string>();
@@ -337,6 +365,11 @@ async function main() {
     ['επεξεργασία στοιχείων, από το μενού', () => createElement(EditDetailsLink, { properties: [{ id: 'p1', name: 'Σπίτι Κηφισιά' }] })],
     ['ταμειακές ροές', () => createElement(CashFlowFold, { cashOpen: true, setCashOpen: nav, cash: Array.from({ length: 12 }, (_, i) => ({ income: i % 3 ? 650 : 0, expense: i % 4 ? 80 : 0 })), year: 2026, maxCash: 650 } as never)],
     ['κενό ισοζύγιο', () => createElement(TrialBalanceFold, { balanceOpen: true, setBalanceOpen: nav, trial: [], year: 2026, jTotals: { debit: 0, credit: 0, balanced: true } } as never)],
+    ['γεγονός ημερολογίου', () => createElement(EventCard, { event: { id: 'e1', title: 'Σπίτι Κηφισιά', category: 'bills', event_date: '2026-12-05', event_time: '10:00', amount: 80, status: 'pending', priority: 'medium', recurring: true, recurring_interval: 'monthly', notes: null, source: 'manual', property_id: 'p1', user_id: 'u1' } as never, onToggleStatus: nav, onEdit: nav, onDelete: nav })],
+    ['νέο γεγονός', () => createElement(EventModal, { form: { ...EMPTY_FORM, title: 'Σπίτι Κηφισιά', event_date: '2026-12-08', event_time: '10:00', amount: '50', recurring: true, recurrence_end_mode: 'count' }, setForm: nav, onSave: nav, onClose: nav, editing: false, saving: false, conflicts: 2 } as never)],
+    ['συνδρομή ημερολογίου', () => createElement(SubscribeModal, { token: null, propertyId: 'p1', onClose: nav })],
+    ['ημέρα του μήνα', () => createElement(DaySheet, { date: '2026-12-08', events: [], onClose: nav, onPick: nav, onNew: nav } as never)],
+    ['ημερολόγιο προθεσμιών', () => createElement(CalendarFeedRow, { userId: 'u1' })],
     ['λογιστική που δεν διαβάστηκε', () => createElement(AccountingReadFailed, { onRetry: nav })],
     ['άδεια χρονιά, μακροχρόνια', () => createElement(AccountingStart, { year: 2026, income: { tab: 'tenant', label: 'Καταχώρηση ενοικίου', noun: 'ενοίκια' }, onIncome: nav, onExpense: nav })],
     ['άδεια χρονιά, χωρίς έσοδο', () => createElement(AccountingStart, { year: 2026, income: null, onIncome: nav, onExpense: nav })],

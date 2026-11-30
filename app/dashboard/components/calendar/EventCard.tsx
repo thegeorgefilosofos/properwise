@@ -40,6 +40,7 @@ function downloadEventIcs(e: CalEvent) {
 // μη κόβεται. Καλύπτει Google / Outlook / Office 365 / Apple(.ics) / Yahoo και
 // κοινοποίηση σε WhatsApp / Viber. Καθαροί σύνδεσμοι, χωρίς backend.
 function AddToCalendarMenu({ event, onEdit, onDelete, onOpenChange }: { event: CalEvent; onEdit?:(e:CalEvent)=>void; onDelete?:(id:string)=>void; onOpenChange?:(open:boolean)=>void }) {
+  const C = useAppEn('calendar')
   const [open,setOpen]=useState(false)
   const btnRef=useRef<HTMLButtonElement>(null)
   const popRef=useRef<HTMLDivElement>(null)
@@ -72,25 +73,25 @@ function AddToCalendarMenu({ event, onEdit, onDelete, onOpenChange }: { event: C
   const openExt=(href:string)=>window.open(href,'_blank','noopener,noreferrer')
   return (
     <>
-      <button ref={btnRef} type="button" aria-label="Ενέργειες" title="Ενέργειες" onClick={e=>{e.stopPropagation();setOpenX(o=>!o)}}
+      <button ref={btnRef} type="button" aria-label={C ? C.card.actions : 'Ενέργειες'} title={C ? C.card.actions : 'Ενέργειες'} onClick={e=>{e.stopPropagation();setOpenX(o=>!o)}}
         style={{ display:'flex',alignItems:'center',justifyContent:'center',width:30,height:30,borderRadius: T.radius.pill,border:'1px solid '+(open?'var(--border-default)':'transparent'),background:open?'var(--bg-elevated)':'transparent',cursor:'pointer',color:'var(--text-secondary)',flexShrink:0,transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s' }}>
         <MoreHorizontal size={16}/>
       </button>
       {open&&createPortal(
         <div ref={popRef} style={{ position:'fixed',top:pos.top,left:pos.left,transform:pos.up?'translateY(-100%)':'none',width:232,maxHeight:pos.maxH,overflowY:'auto',overscrollBehavior:'contain',background:'var(--bg-elevated)',border:'1px solid var(--border-subtle)',borderRadius: T.radius.popup,boxShadow:'var(--elev-3)',padding:6,zIndex:2000 }}>
-          <div style={{ fontSize: 'var(--fs-base)', lineHeight: 1.3,fontWeight: 600,color:'var(--text-tertiary)',padding:'6px 12px 4px',fontFamily: T.font.sans }}>Πρόσθεσε σε ημερολόγιο</div>
+          <div style={{ fontSize: 'var(--fs-base)', lineHeight: 1.3,fontWeight: 600,color:'var(--text-tertiary)',padding:'6px 12px 4px',fontFamily: T.font.sans }}>{C ? C.card.addTo : 'Πρόσθεσε σε ημερολόγιο'}</div>
           {row('Google Calendar',()=>openExt(links.google),<Calendar size={15}/>)}
           {row('Outlook',()=>openExt(links.outlook),<Calendar size={15}/>)}
           {row('Office 365',()=>openExt(links.office),<Calendar size={15}/>)}
-          {row('Apple / λήψη .ics',()=>downloadEventIcs(event),<Download size={15}/>)}
+          {row(C ? C.card.apple : 'Apple / λήψη .ics',()=>downloadEventIcs(event),<Download size={15}/>)}
           {row('Yahoo',()=>openExt(links.yahoo),<Calendar size={15}/>)}
           <div style={{ height:1,background:'var(--border-subtle)',margin:'6px 8px' }}/>
-          <div style={{ fontSize: 'var(--fs-base)', lineHeight: 1.3,fontWeight: 600,color:'var(--text-tertiary)',padding:'2px 12px 4px',fontFamily: T.font.sans }}>Κοινοποίηση</div>
+          <div style={{ fontSize: 'var(--fs-base)', lineHeight: 1.3,fontWeight: 600,color:'var(--text-tertiary)',padding:'2px 12px 4px',fontFamily: T.font.sans }}>{C ? C.card.share : 'Κοινοποίηση'}</div>
           {row('WhatsApp',()=>openExt(links.whatsapp),<Share2 size={15}/>)}
           {row('Viber',()=>openExt(links.viber),<Share2 size={15}/>)}
           {(onEdit||onDelete)&&<div style={{ height:1,background:'var(--border-subtle)',margin:'6px 8px' }}/>}
-          {onEdit&&row('Επεξεργασία',()=>onEdit(event),<Edit2 size={15}/>)}
-          {onDelete&&row('Διαγραφή',()=>onDelete(event.id),<Trash2 size={15}/>,true)}
+          {onEdit&&row(C ? C.card.edit : 'Επεξεργασία',()=>onEdit(event),<Edit2 size={15}/>)}
+          {onDelete&&row(C ? C.del : 'Διαγραφή',()=>onDelete(event.id),<Trash2 size={15}/>,true)}
         </div>, document.body)}
     </>
   )
@@ -109,11 +110,12 @@ export function EventCard({ event, onToggleStatus, onEdit, onDelete, selected, o
   /** Δεν αλλάζει πια τη γραφή της ημερομηνίας· βλ. το σχόλιο πάνω από την κάρτα. */
   sameMonth?:boolean
 }) {
+  const C = useAppEn('calendar')
   // Ληξιπρόθεσμο μόνο ό,τι οφείλεται. Η ημέρα λήξης του ΠΕΑ που πέρασε λέει
   // «Έληξε»· οι υπενθυμίσεις 90 και 30 ημερών που πέρασαν, τίποτα (lib/calendar/pastState.ts).
   const past    = pastStateOf(event)
   const overdue = past==='overdue'
-  const pastWord = past&&past!=='passed' ? PAST_LABEL[past] : null
+  const pastWord = past&&past!=='passed' ? (C ? C.past[past] : PAST_LABEL[past]) : null
   const done    = event.status==='paid'||event.status==='cancelled'
   const O = useAppEn('overview')
   const cat     = CATEGORIES[event.category]
@@ -141,7 +143,7 @@ export function EventCard({ event, onToggleStatus, onEdit, onDelete, selected, o
       borderRadius:10, opacity:done?0.62:1, transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s', boxShadow:'var(--shadow-sm)',
     }}>
       {bulkMode&&onSelect&&(
-        <button aria-label="Επιλογή" aria-pressed={selected} onClick={()=>onSelect(event.id)} style={{ background:'none', border:'none', cursor:'pointer', padding:0, display:'flex', flexShrink:0, marginTop:2 }}>
+        <button aria-label={C ? C.card.select : 'Επιλογή'} aria-pressed={selected} onClick={()=>onSelect(event.id)} style={{ background:'none', border:'none', cursor:'pointer', padding:0, display:'flex', flexShrink:0, marginTop:2 }}>
           <span style={{ width:18, height:18, borderRadius: T.radius.xs, border:`2px solid ${selected?'var(--accent)':'var(--border-default)'}`, background:selected?'var(--accent)':'transparent', display:'flex', alignItems:'center', justifyContent:'center', transition: 'background-color 0.13s, border-color 0.13s, color 0.13s, box-shadow 0.13s, transform 0.13s, opacity 0.13s' }}>
             {selected&&<Check size={12} color="var(--accent-text)" strokeWidth={3}/>}
           </span>
@@ -153,7 +155,7 @@ export function EventCard({ event, onToggleStatus, onEdit, onDelete, selected, o
           μετέτρεπε μια μέτρηση σε επιβράβευση. Το ημερολόγιο δεν πήρε ποτέ την
           ίδια διόρθωση. Το μπλε μένει το χρώμα της πράξης, εδώ και εκεί. */}
       {!bulkMode&&(
-        <button className="po-box po-lead-ico" aria-label={done?'Αναίρεση':'Ολοκλήρωση'} onClick={()=>onToggleStatus(event)} style={{ width:18, height:18, borderRadius: T.radius.pill, border:`2px solid ${done?'var(--accent)':'var(--border-default)'}`, background:done?'var(--accent)':'transparent', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s' }}>
+        <button className="po-box po-lead-ico" aria-label={C ? (done ? C.card.undo : C.card.complete) : done?'Αναίρεση':'Ολοκλήρωση'} onClick={()=>onToggleStatus(event)} style={{ width:18, height:18, borderRadius: T.radius.pill, border:`2px solid ${done?'var(--accent)':'var(--border-default)'}`, background:done?'var(--accent)':'transparent', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s' }}>
           {done&&<Check size={9} color="var(--accent-text)"/>}
         </button>
       )}
@@ -169,12 +171,12 @@ export function EventCard({ event, onToggleStatus, onEdit, onDelete, selected, o
           <span className="po-elide" style={{ fontFamily: T.font.sans, fontSize:14, fontWeight:500, color:done?'var(--text-tertiary)':'var(--text-primary)', textDecoration:done?'line-through':'none', letterSpacing:'0.1px' }}>
             {event.title}
           </span>
-          {event.recurring&&<Tooltip text="Επαναλαμβανόμενο"><RotateCcw size={11} color="var(--text-tertiary)" style={{ flexShrink:0 }}/></Tooltip>}
+          {event.recurring&&<Tooltip text={C ? C.card.recurring : 'Επαναλαμβανόμενο'}><RotateCcw size={11} color="var(--text-tertiary)" style={{ flexShrink:0 }}/></Tooltip>}
         </div>
         <div style={{ display:'flex', alignItems:'center', gap: 8, flexWrap:'wrap' }}>
           <span style={{ display:'inline-flex', alignItems:'center', gap: 4 }}>
             <span style={{ width:7, height:7, borderRadius:3, background:cat.color, flexShrink:0 }}/>
-            <span style={{ fontSize:12, fontFamily: T.font.sans, color:'var(--text-tertiary)', letterSpacing:'0.3px' }}>{cat.label}</span>
+            <span style={{ fontSize:12, fontFamily: T.font.sans, color:'var(--text-tertiary)', letterSpacing:'0.3px' }}>{C ? C.cat[event.category] ?? cat.label : cat.label}</span>
           </span>
           {event.status!=='pending'&&<StatusDot status={event.status}/>}
           {event.amount!=null&&(
@@ -191,7 +193,7 @@ export function EventCard({ event, onToggleStatus, onEdit, onDelete, selected, o
           )}
           {event.attachment_url&&(
             <a href={event.attachment_url} target="_blank" rel="noreferrer" style={{ fontSize:12, color:'var(--accent)', display:'flex', alignItems:'center', gap:2, fontFamily: T.font.sans }}>
-              Σύνδεσμος <ArrowRight size={9}/>
+              {C ? C.card.link : 'Σύνδεσμος'} <ArrowRight size={9}/>
             </a>
           )}
         </div>
@@ -205,9 +207,9 @@ export function EventCard({ event, onToggleStatus, onEdit, onDelete, selected, o
             κορδέλα των φορολογικών προθεσμιών πάνω από τη λίστα. */}
         {taxInfo&&(
           <div style={{ display:'flex', alignItems:'center', gap:6, flexWrap:'wrap', marginTop: 8 }}>
-            <Chip tone="neutral" title="Ποιος κάνει αυτή τη δουλειά">{WHO_LABEL[taxInfo.who]}</Chip>
-            <Chip tone="neutral" title={CONFIDENCE_HINT[taxInfo.confidence]}>
-              {CONFIDENCE_LABEL[taxInfo.confidence]}
+            <Chip tone="neutral" title={C ? C.card.whoTitle : 'Ποιος κάνει αυτή τη δουλειά'}>{C ? C.whoLabel[taxInfo.who] : WHO_LABEL[taxInfo.who]}</Chip>
+            <Chip tone="neutral" title={C ? C.confidenceHint[taxInfo.confidence] : CONFIDENCE_HINT[taxInfo.confidence]}>
+              {C ? C.confidence[taxInfo.confidence] : CONFIDENCE_LABEL[taxInfo.confidence]}
             </Chip>
           </div>
         )}
@@ -227,7 +229,7 @@ export function EventCard({ event, onToggleStatus, onEdit, onDelete, selected, o
             κάτω: σε μία σειρά έκοβε τον τίτλο του γεγονότος στα 390. */}
         {pastWord && <span style={{ fontSize:12, fontFamily: T.font.sans, fontWeight:600, color:'var(--text-primary)' }}>{pastWord}</span>}
         <span style={{ fontSize:12, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', fontWeight:due===0?600:400, color:due===0?'var(--text-primary)':'var(--text-secondary)' }}>
-          {pastWord||due===0||due===1?dueTextStart(due):fmt(event.event_date)}{event.event_time?` · ${event.event_time}`:''}
+          {pastWord||due===0||due===1?(C ? C.dueStart(due) : dueTextStart(due)):fmt(event.event_date)}{event.event_time?` · ${event.event_time}`:''}
         </span>
       </div>
         {!bulkMode&&(
@@ -254,11 +256,18 @@ export function EventCard({ event, onToggleStatus, onEdit, onDelete, selected, o
 // Το ποσό στα δεξιά είναι της ΕΠΟΜΕΝΗΣ δόσης, όχι το σύνολο: αυτό είναι που θα
 // φύγει από τον λογαριασμό. Το σύνολο λέγεται με λέξεις από κάτω, ώστε να μη
 // μπερδεύεται με το ποσό της γραμμής.
+/** Η συχνότητα της σειράς (lib/calendar/series.ts) ως κλειδί του αγγλικού λεξικού. */
+const CADENCE_KEY: Record<string, string> = {
+  'κάθε μήνα': 'm1', 'κάθε δίμηνο': 'm2', 'κάθε τρίμηνο': 'm3', 'κάθε τετράμηνο': 'm4', 'κάθε εξάμηνο': 'm6', 'κάθε χρόνο': 'm12',
+  'κάθε ημέρα': 'd1', 'κάθε εβδομάδα': 'd7', 'κάθε δεύτερη εβδομάδα': 'd14',
+}
+
 function SeriesCard({ group, onToggle, onEdit, onDelete, bulkMode, selectedIds, onSelect }: {
   group: SeriesRow<CalEvent> & { kind:'series' }
   onToggle:(e:CalEvent)=>void; onEdit:(e:CalEvent)=>void; onDelete:(id:string)=>void
   bulkMode?:boolean; selectedIds?:Set<string>; onSelect?:(id:string)=>void
 }) {
+  const C = useAppEn('calendar')
   const [open,setOpen]=useState(false)
   const { lead, rest, count, cadence, lastDate, totalAmount } = group
   const cat = CATEGORIES[lead.category]
@@ -267,7 +276,7 @@ function SeriesCard({ group, onToggle, onEdit, onDelete, bulkMode, selectedIds, 
       <div style={{ display:'flex', alignItems:'center', gap: 12, padding:'12px 15px', background:'var(--bg-surface)',
         border:'1px solid var(--border-subtle)', borderLeft:`3px solid color-mix(in srgb, ${cat.color} 50%, transparent)`,
         borderRadius:10, boxShadow:'var(--shadow-sm)' }}>
-        <span title="Επαναλαμβανόμενη σειρά" style={{ flexShrink:0, width:18, height:18, borderRadius: T.radius.pill, border:'2px solid var(--border-default)', display:'flex', alignItems:'center', justifyContent:'center', color:'var(--text-tertiary)' }}>
+        <span title={C ? C.card.series : 'Επαναλαμβανόμενη σειρά'} style={{ flexShrink:0, width:18, height:18, borderRadius: T.radius.pill, border:'2px solid var(--border-default)', display:'flex', alignItems:'center', justifyContent:'center', color:'var(--text-tertiary)' }}>
           <Repeat size={9}/>
         </span>
         <div style={{ flex:1, minWidth:0 }}>
@@ -279,8 +288,8 @@ function SeriesCard({ group, onToggle, onEdit, onDelete, bulkMode, selectedIds, 
               έμεινε πίσω, γιατί η διόρθωση έγινε σε ένα σημείο αντί για δύο. */}
           <p className="po-elide" style={{ fontSize:14, fontFamily: T.font.sans, color:'var(--text-primary)', margin:0, letterSpacing:'0.1px' }}>{lead.title}</p>
           <p style={{ fontSize: 'var(--fs-note)', fontFamily: T.font.sans, color:'var(--text-tertiary)', margin:'3px 0 0' }}>
-            {[cadence, `επόμενη ${fmt(lead.event_date)}`, `${count} συνολικά έως ${fmt(lastDate)}`].filter(Boolean).join(' · ')}
-            {totalAmount!=null&&<> · σύνολο <span style={{ fontVariantNumeric:'tabular-nums' }}>{fe(totalAmount)}</span></>}
+            {(C ? [cadence ? C.cadence[CADENCE_KEY[cadence] ?? ''] ?? cadence : null, C.card.next(fmt(lead.event_date)), C.card.until(count, fmt(lastDate))] : [cadence, `επόμενη ${fmt(lead.event_date)}`, `${count} συνολικά έως ${fmt(lastDate)}`]).filter(Boolean).join(' · ')}
+            {totalAmount!=null&&<>{C ? C.card.total : ' · σύνολο '}<span style={{ fontVariantNumeric:'tabular-nums' }}>{fe(totalAmount)}</span></>}
           </p>
         </div>
         {lead.amount!=null&&(
@@ -288,7 +297,7 @@ function SeriesCard({ group, onToggle, onEdit, onDelete, bulkMode, selectedIds, 
         )}
         <button onClick={()=>setOpen(o=>!o)} aria-expanded={open}
           style={{ flexShrink:0, display:'flex', alignItems:'center', gap:6, height:T.h.sm, padding:'0 11px', borderRadius:T.radius.pill, border:'1px solid var(--border-subtle)', background:'var(--bg-elevated)', color:'var(--text-secondary)', fontSize:12, fontFamily: T.font.sans, cursor:'pointer', whiteSpace:'nowrap' }}>
-          {open?'Σύμπτυξη':'Ανάλυση'}
+          {C ? (open ? C.card.collapse : C.card.expand) : open?'Σύμπτυξη':'Ανάλυση'}
           <ChevronDown size={12} style={{ transform:open?'rotate(180deg)':'none', transition:'transform 0.2s' }}/>
         </button>
       </div>

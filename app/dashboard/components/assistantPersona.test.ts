@@ -1032,7 +1032,7 @@ ok('κενό → undefined', normalizeBookTime('') === undefined);
     && p.includes('Ανοίγει οποιαδήποτε στιγμή') && p.includes('«Ανέβασε το Ε9»') && p.includes('«Ενημέρωσε από την πράξη»')
     && p.includes('«Μαζική καταχώρηση από Ε9 ή ΕΝΦΙΑ»') && page.includes("label: 'Μαζική καταχώρηση από Ε9 ή ΕΝΦΙΑ'")
     && p.includes('«Καταχώρησε όλα τα ακίνητα»') && scan.includes('>Καταχώρησε όλα τα ακίνητα</Btn>')
-    && readFileSync('app/dashboard/components/EnfiaPanel.tsx', 'utf8').includes('Ενημέρωσε από την πράξη</Btn>') && !page.includes('>Από Ε9 ή ΕΝΦΙΑ</Btn>') && !p.includes('«Από Ε9 ή ΕΝΦΙΑ» στην αρχική')
+    && readFileSync('app/dashboard/components/EnfiaPanel.tsx', 'utf8').includes("Ενημέρωσε από την πράξη'}</Btn>") && !page.includes('>Από Ε9 ή ΕΝΦΙΑ</Btn>') && !p.includes('«Από Ε9 ή ΕΝΦΙΑ» στην αρχική')
     && !p.includes('δεν διπλασιάζονται'));
   // Το «Πλήρωσα» της συσκευής σημειώνει κατευθείαν (public/sw.js)· του email περνά από σελίδα.
   ok('πλήρωσα: η συσκευή σημειώνει αμέσως', readFileSync('public/sw.js', 'utf8').includes("fetch('/api/plirosa'")

@@ -29,6 +29,8 @@ import type { EXPENSES_EN } from './en/app/expenses';
 import type { TENANTS_EN } from './en/app/tenants';
 import type { ERRORS_EN } from './en/app/errors';
 import type { ACCOUNTING_EN } from './en/app/accounting';
+import type { CALENDAR_EN } from './en/app/calendar';
+import type { ENFIA_EN } from './en/app/enfia';
 
 /** Ενα κλειδί ανά οθόνη ή ομάδα οθονών. */
 export type AppEn = {
@@ -39,6 +41,10 @@ export type AppEn = {
   tenants: typeof TENANTS_EN;
   /** Η Λογιστική, ο μετρητής «Έτοιμη για τον λογιστή» και το Ε2 (φάση 5). */
   accounting: typeof ACCOUNTING_EN;
+  /** Το Ημερολόγιο και οι προθεσμίες (φάση 6). */
+  calendar: typeof CALENDAR_EN;
+  /** Οι πίνακες του ΕΝΦΙΑ (φάση 6). */
+  enfia: typeof ENFIA_EN;
   /** Τα σφάλματα των ειδοποιήσεων (toast), δίδυμο του lib/core/dbError.ts. */
   errors: typeof ERRORS_EN;
 };
@@ -51,6 +57,8 @@ const LOADERS: { [K in AppEnKey]: () => Promise<AppEn[K]> } = {
   expenses: () => import('./en/app/expenses').then(m => m.EXPENSES_EN),
   tenants: () => import('./en/app/tenants').then(m => m.TENANTS_EN),
   accounting: () => import('./en/app/accounting').then(m => m.ACCOUNTING_EN),
+  calendar: () => import('./en/app/calendar').then(m => m.CALENDAR_EN),
+  enfia: () => import('./en/app/enfia').then(m => m.ENFIA_EN),
   errors: () => import('./en/app/errors').then(m => m.ERRORS_EN),
 };
 

@@ -48,6 +48,7 @@
 // περσινό, μετά εκτίμηση. Η οθόνη λέει ΠΑΝΤΑ ποιο από τα τρία χρησιμοποιεί.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { useAppEn } from '@/lib/i18n/appEn'
 import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 // Οι ρυθμίσεις ανά ενότητα έχουν ένα σπίτι: lib/data/settings.
@@ -69,6 +70,7 @@ import { ENFIA_UNKNOWN as UNKNOWN, type EnfiaState } from './useEnfia';
 import { ENFIA_INSTALMENTS, ENFIA_MIN_INSTALMENT, enfiaInstalmentCount } from '@/lib/tools/enfiaSchedule';
 import { parseAmount } from '@/lib/core/greek';
 import { fpRate } from '@/lib/core/format';
+import type { ENFIA_EN } from '@/lib/i18n/en/app/enfia';
 
 const ZONE_OPTIONS = [
   { value: UNKNOWN,      label: 'Δεν γνωρίζω ακόμη'                 },
@@ -287,6 +289,13 @@ const ROUTE_HELP: Record<Route, string> = {
   estimate: 'Ζώνη, εμβαδόν, όροφος και παλαιότητα. Όσα δεν ξέρεις μένουν ουδέτερα, δεν μαντεύονται.',
 };
 
+/** Οι επιλογές στα αγγλικά, με τα ίδια κλειδιά και τις ίδιες τιμές. */
+type EnfiaEn = typeof ENFIA_EN
+const zoneOptionsEn = (N: EnfiaEn) => ZONE_OPTIONS.map(o => ({ value: o.value, label: N.zoneLabel(o.value) }))
+const floorOptionsEn = (N: EnfiaEn) => FLOOR_OPTIONS.map(o => ({ value: o.value, label: N.floors[o.value] ?? N.dontKnow }))
+const ageOptionsEn = (N: EnfiaEn, year: number) => ageOptions(year).map(o => ({ value: o.value, label: N.age(o.value, o.label.match(/\d+/g) ?? []) }))
+const countOptionsEn = (N: EnfiaEn) => INSTALMENT_OPTIONS.map(o => ({ value: o.value, label: N.count(o.value) }))
+
 export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = false }: {
   propertyId: string; userId: string;
   /** Μέσα σε φύλλο με δικό του τίτλο: χωρίς δεύτερη κεφαλίδα, μόνο οι ενέργειες. */
@@ -295,6 +304,9 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
   year: number;
   enfia: EnfiaState;
 }) {
+  // Τα αγγλικά του ΕΝΦΙΑ, ή `null` στα ελληνικά. Οι μειώσεις, οι όροφοι και η
+  // παλαιότητα έρχονται από το lib/billing/enfia (προστατευμένο).
+  const N = useAppEn('enfia')
   const { settings: s, update: upd, loading, now } = enfia;
   // ΕΝΑ «ΔΕΝ ΤΟ ΕΧΕΙ ΑΠΟΦΑΣΙΣΕΙ ΑΚΟΜΗ Ο ΧΡΗΣΤΗΣ», ΟΧΙ ΤΡΙΑ.
   // Το `null` σημαίνει «κανείς δεν πάτησε ακόμη», οπότε ισχύει ο κανόνας. Μόλις
@@ -360,6 +372,7 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
   const sourceNote = inUse.source === 'declared' && now.declaredFrom === 'property' ? PROPERTY_NOTE
     : inUse.source === 'estimate' && now.estimateFrom === 'facts' ? FACTS_NOTE[now.estimateBasis ?? 'market']
     : SOURCE_NOTE[inUse.source];
+  const sourceNoteShown = N ? (inUse.source === 'declared' && now.declaredFrom === 'property' ? N.propertyNote : inUse.source === 'estimate' && now.estimateFrom === 'facts' ? N.factsNote[now.estimateBasis ?? 'market'] : N.sourceNote[inUse.source] ?? '') : sourceNote
 
   const toggleReduction = (key: string) => {
     const cur = s.enfiaReductions || [];
@@ -381,16 +394,16 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
     <div style={{ fontFamily: T.font.sans, color: 'var(--text-primary)' }}>
       {(() => { const actions = (<div className="enfia-hdr-actions">
           {/* Η ΠΡΑΞΗ ΑΠΟ ΤΟ myAADE ΓΡΑΦΕΙ ΤΟ ΣΥΝΟΛΟ: δόσεις και υπενθυμίσεις βγαίνουν από αυτό. */}
-          <Btn variant="secondary" onClick={() => openMyaadeImport()}>Ενημέρωσε από την πράξη</Btn>
+          <Btn variant="secondary" onClick={() => openMyaadeImport()}>{N ? N.fromAct : 'Ενημέρωσε από την πράξη'}</Btn>
           {/* ΙΔΙΟ ΥΨΟΣ ΜΕ ΤΟ ΔΙΠΛΑΝΟ (14/11/2026). Η πιλούλα της ΑΑΔΕ ήταν 27
               δίπλα σε κουμπί 36 ή 44: δύο ενέργειες της ίδιας σειράς σε δύο
               σχήματα. Τώρα είναι κουμπί-σύνδεσμος ίδιου σχήματος, ήσυχο. */}
-          <Btn variant="ghost" href={AADE_DESTINATIONS.enfia.url} newTab title={aadeTitle('enfia')}>Ε9 και ΕΝΦΙΑ<ArrowUpRight size={13} aria-hidden="true" /></Btn>
+          <Btn variant="ghost" href={AADE_DESTINATIONS.enfia.url} newTab title={aadeTitle('enfia')}>{N ? N.e9Link : 'Ε9 και ΕΝΦΙΑ'}<ArrowUpRight size={13} aria-hidden="true" /></Btn>
         </div>);
         // ΣΕ ΦΥΛΛΟ Ο ΤΙΤΛΟΣ ΕΙΝΑΙ ΤΟΥ ΦΥΛΛΟΥ (αξιολόγηση «πιο απλό»): εδώ μένουν οι ενέργειες.
         return inSheet
           ? <div style={{ marginBottom: 12 }}>{actions}</div>
-          : <SecHdr label="Υπολογισμός ΕΝΦΙΑ" sub="Πόσο είναι ο φόρος του ακινήτου και πόσα να βάζεις στην άκρη κάθε μήνα" right={actions}/>; })()}
+          : <SecHdr label={N ? N.title : 'Υπολογισμός ΕΝΦΙΑ'} sub={N ? N.sub : 'Πόσο είναι ο φόρος του ακινήτου και πόσα να βάζεις στην άκρη κάθε μήνα'} right={actions}/>; })()}
       {/* Οι συντελεστές και τα όρια του υπολογισμού, με το πότε τα έλεγξε
           άνθρωπος και ό,τι εκκρεμεί για αυτά (lib/facts/taxLimits). */}
       <AsOfNote fact={taxLimitAsOf('enfia')} pending={taxLimitPending('enfia')} style={{ margin: '-4px 0 12px' }} />
@@ -402,10 +415,10 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
       <div style={{ ...card, borderTop: '2px solid var(--accent)' }}>
         {inUse.source === 'none' ? (
           <div>
-            <div style={{ ...TT.h2 }}>Δεν ξέρουμε ακόμη τον ΕΝΦΙΑ σου</div>
+            <div style={{ ...TT.h2 }}>{N ? N.unknownTitle : 'Δεν ξέρουμε ακόμη τον ΕΝΦΙΑ σου'}</div>
             <div style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: 6, maxWidth: 620 }}>
-              Ο συντομότερος δρόμος είναι το περσινό ποσό, παρακάτω. Είναι ακριβέστερο από κάθε
-              υπολογισμό ζώνης και ορόφου.
+              {N ? N.unknownHint : <>Ο συντομότερος δρόμος είναι το περσινό ποσό, παρακάτω. Είναι ακριβέστερο από κάθε
+              υπολογισμό ζώνης και ορόφου.</>}
             </div>
           </div>
         ) : (
@@ -422,25 +435,25 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
                 μέγεθος και η άλλη δηλώνει από πού βγήκε. */}
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
               <div>
-                <div style={{ ...TT.label, color: 'var(--text-tertiary)', marginBottom: 8 }}>ΕΝΦΙΑ {year}</div>
+                <div style={{ ...TT.label, color: 'var(--text-tertiary)', marginBottom: 8 }}>{N ? `ENFIA ${year}` : <>ΕΝΦΙΑ {year}</>}</div>
                 <div style={{ ...TT.display }}>{fe(inUse.annual)}</div>
               </div>
               <span style={{ ...TT.label, fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.pill, padding: '4px 12px' }}>
-                {SOURCE_LABEL[inUse.source]}
+                {N ? N.source[inUse.source] ?? '' : SOURCE_LABEL[inUse.source]}
               </span>
             </div>
             <div style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: 10 }}>
-              Σύνολο για τη χρονιά. Το ένα δωδέκατο είναι {fe(inUse.monthly)} τον μήνα, για να το βάζεις στην άκρη.
+              {N ? N.yearTotal(fe(inUse.monthly)) : <>Σύνολο για τη χρονιά. Το ένα δωδέκατο είναι {fe(inUse.monthly)} τον μήνα, για να το βάζεις στην άκρη.</>}
             </div>
             <div style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border-subtle)' }}>
-              {sourceNote}
+              {sourceNoteShown}
             </div>
             {/* ΤΟ ΠΛΗΘΟΣ ΤΩΝ ΔΟΣΕΩΝ ΔΕΝ ΓΡΑΦΕΤΑΙ ΩΣ ΒΕΒΑΙΟΤΗΤΑ. Άλλαξε τρεις
                 φορές την τελευταία δεκαετία και η ίδια η εφαρμογή το έλεγε με
                 τρία διαφορετικά νούμερα σε τρία σημεία. Οι ημερομηνίες ζουν στο
                 φορολογικό ημερολόγιο, όπου φέρουν και την επιφύλαξή τους. */}
             <div style={{ ...TT.caption, marginTop: 8 }}>
-              Ο αριθμός των δόσεων και οι λήξεις τους αλλάζουν κάθε χρόνο· τις κρατά το Ημερολόγιο.
+              {N ? N.instalmentsNote : 'Ο αριθμός των δόσεων και οι λήξεις τους αλλάζουν κάθε χρόνο· τις κρατά το Ημερολόγιο.'}
             </div>
           </>
         )}
@@ -450,8 +463,8 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
           Η σειρά των επιλογών ΕΙΝΑΙ η σειρά προτεραιότητας, οπότε το «ποιο
           νικά» διαβάζεται από πάνω προς τα κάτω χωρίς να γραφτεί. */}
       <div style={card}>
-        <SecHdr label="Από πού βγαίνει"
-          sub="Τρεις δρόμοι για το ίδιο ποσό. Υπερισχύει ο πρώτος που έχει νούμερο."/>
+        <SecHdr label={N ? N.where : 'Από πού βγαίνει'}
+          sub={N ? N.whereSub : 'Τρεις δρόμοι για το ίδιο ποσό. Υπερισχύει ο πρώτος που έχει νούμερο.'}/>
         {/* ΕΝΑΣ ΕΠΙΛΟΓΕΑΣ ΑΝΤΙ ΓΙΑ ΤΡΙΑ ΠΛΑΚΙΔΙΑ (16/11/2026). Στο τηλέφωνο τα τρία
             πλακίδια στοιβάζονταν σε όλο το πλάτος, 62 το καθένα, για μία
             επιλογή ανάμεσα σε τρία. Οι τρεις ετικέτες δεν χωρούν σε μία σειρά
@@ -459,49 +472,49 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
             μένει η σειρά προτεραιότητας, το ποσό κάθε δρόμου γράφεται κάτω
             από το όνομά του και η κουκκίδα λέει ποιο ποσό είναι σε χρήση. */}
         <div className="choice-select">
-        <CustomSelect ariaLabel="Από πού βγαίνει" value={activeRoute} onChange={v => setRoute(v as Route)}
+        <CustomSelect ariaLabel={N ? N.where : 'Από πού βγαίνει'} value={activeRoute} onChange={v => setRoute(v as Route)}
           options={ROUTES.map(r => ({
             value: r,
-            label: SOURCE_LABEL[r],
+            label: N ? N.source[r] : SOURCE_LABEL[r],
             description: routeValue[r] > 0
-              ? `${fe(routeValue[r])}${inUse.source === r ? ' · σε χρήση στο ποσό πάνω' : ''}`
-              : 'Χωρίς ποσό ακόμη',
+              ? `${fe(routeValue[r])}${inUse.source === r ? (N ? N.inUse : ' · σε χρήση στο ποσό πάνω') : ''}`
+              : N ? N.noAmount : 'Χωρίς ποσό ακόμη',
             ...(inUse.source === r ? { dot: 'var(--accent)' } : {}),
           }))}/>
         </div>
         <div style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--border-subtle)' }}>
-          {ROUTE_HELP[activeRoute]}
+          {N ? N.routeHelp[activeRoute] : ROUTE_HELP[activeRoute]}
           {/* Η ΜΟΝΗ ΠΡΟΤΑΣΗ ΠΟΥ ΧΡΕΙΑΖΕΤΑΙ Η ΙΕΡΑΡΧΙΑ ΚΑΙ ΜΟΝΟ ΟΤΑΝ ΧΡΕΙΑΖΕΤΑΙ.
               Δύο γεμάτοι δρόμοι ταυτόχρονα είναι η στιγμή που ο ιδιοκτήτης
               απορεί ποιο ποσό μετράει. Αν ο δρόμος που κοιτάζει είναι κενός,
               το λέει ήδη το πλακίδιό του και δεν ξαναλέγεται εδώ. */}
           {routeValue[activeRoute] > 0 && inUse.source !== activeRoute && (
-            <> Δεν είναι αυτός ο δρόμος σε χρήση· κρατιέται για σύγκριση.</>
+            <>{N ? N.notInUse : ' Δεν είναι αυτός ο δρόμος σε χρήση· κρατιέται για σύγκριση.'}</>
           )}
         </div>
 
         <div style={{ marginTop: 16 }}>
         {activeRoute === 'lastYear' && (<>
           <div {...fixedCols(3, 14)}>
-            <NumberInput label="Περσινός ΕΝΦΙΑ, σύνολο έτους" value={s.enfiaLastAnnual}
+            <NumberInput label={N ? N.lastAnnual : 'Περσινός ΕΝΦΙΑ, σύνολο έτους'} value={s.enfiaLastAnnual}
               onChange={v => upd({ enfiaLastAnnual: v })} suffix="€"/>
-            <NumberInput label="Ποσό μίας δόσης" value={s.enfiaLastInstalment}
+            <NumberInput label={N ? N.oneInstalment : 'Ποσό μίας δόσης'} value={s.enfiaLastInstalment}
               onChange={v => upd({ enfiaLastInstalment: v })} suffix="€"/>
-            <CustomSelect label="Σε πόσες δόσεις" value={s.enfiaLastCount}
-              onChange={v => upd({ enfiaLastCount: v })} options={INSTALMENT_OPTIONS}/>
+            <CustomSelect label={N ? N.howMany : 'Σε πόσες δόσεις'} value={s.enfiaLastCount}
+              onChange={v => upd({ enfiaLastCount: v })} options={N ? countOptionsEn(N) : INSTALMENT_OPTIONS}/>
           </div>
           {lastYear > 0 && !s.enfiaLastAnnual && (
             <div style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: 12 }}>
               {s.enfiaLastCount === '1'
-                ? `Εφάπαξ ${fe(lastYear)} τον χρόνο.`
-                : `${s.enfiaLastCount} δόσεις επί ${fe(parseFloat(s.enfiaLastInstalment) || 0)} δίνουν ${fe(lastYear)} τον χρόνο.`}
+                ? (N ? N.lump(fe(lastYear)) : `Εφάπαξ ${fe(lastYear)} τον χρόνο.`)
+                : N ? N.times(s.enfiaLastCount, fe(parseFloat(s.enfiaLastInstalment) || 0), fe(lastYear)) : `${s.enfiaLastCount} δόσεις επί ${fe(parseFloat(s.enfiaLastInstalment) || 0)} δίνουν ${fe(lastYear)} τον χρόνο.`}
             </div>
           )}
           {/* Η ΕΛΛΕΙΨΗ ΛΕΓΕΤΑΙ, ΔΕΝ ΚΑΛΥΠΤΕΤΑΙ ΜΕ ΥΠΟΘΕΣΗ. Ποσό δόσης χωρίς
               πλήθος δόσεων δεν είναι ετήσιο ποσό. */}
           {!s.enfiaLastAnnual && parseFloat(s.enfiaLastInstalment) > 0 && !s.enfiaLastCount && (
             <div style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: 12 }}>
-              Διάλεξε σε πόσες δόσεις πληρώθηκε, για να βγει το ετήσιο ποσό.
+              {N ? N.pickCount : 'Διάλεξε σε πόσες δόσεις πληρώθηκε, για να βγει το ετήσιο ποσό.'}
             </div>
           )}
         </>)}
@@ -521,7 +534,7 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
                 το πεδίο ήταν ΚΕΝΟ: ο χρήστης διάβαζε νούμερο που δεν υπήρχε
                 πουθενά να το αλλάξει. Τώρα το βρίσκει γραμμένο· μόλις το
                 αγγίξει μεταφέρεται στο κανονικό του κλειδί. */}
-            <NumberInput label="Φετινός ΕΝΦΙΑ, σύνολο έτους"
+            <NumberInput label={N ? N.thisAnnual : 'Φετινός ΕΝΦΙΑ, σύνολο έτους'}
               value={s.enfiaAnnual || (declaredAnnual > 0 ? declaredAnnual.toFixed(2) : '')}
               onChange={v => upd({ enfiaAnnual: v, enfiaMonthly: '' })}
               suffix="€"/>
@@ -545,29 +558,29 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
               Το πλήθος γράφεται ρητά, οπότε τα σπασίματα είναι τα ίδια με κάθε
               άλλη φόρμα της εφαρμογής: τέσσερα σε δύο, τρία σε ένα. */}
           <div {...fixedCols(4, 14)}>
-            <NumberInput label="Εμβαδόν" value={s.enfiaSqm} onChange={v => upd({ enfiaSqm: v })} suffix="τ.μ."/>
-            <NumberInput label="Ποσοστό ιδιοκτησίας" value={s.enfiaOwnership} onChange={v => upd({ enfiaOwnership: v })} suffix="%" max={100}/>
-            <CustomSelect label="Τιμή ζώνης" value={s.enfiaZone} onChange={v => upd({ enfiaZone: v })} options={ZONE_OPTIONS}/>
-            <CustomSelect label="Όροφος" value={s.enfiaFloor} onChange={v => upd({ enfiaFloor: v })} options={FLOOR_OPTIONS}/>
+            <NumberInput label={N ? N.sqm : 'Εμβαδόν'} value={s.enfiaSqm} onChange={v => upd({ enfiaSqm: v })} suffix={N ? 'm²' : 'τ.μ.'}/>
+            <NumberInput label={N ? N.share : 'Ποσοστό ιδιοκτησίας'} value={s.enfiaOwnership} onChange={v => upd({ enfiaOwnership: v })} suffix="%" max={100}/>
+            <CustomSelect label={N ? N.zone : 'Τιμή ζώνης'} value={s.enfiaZone} onChange={v => upd({ enfiaZone: v })} options={N ? zoneOptionsEn(N) : ZONE_OPTIONS}/>
+            <CustomSelect label={N ? N.floor : 'Όροφος'} value={s.enfiaFloor} onChange={v => upd({ enfiaFloor: v })} options={N ? floorOptionsEn(N) : FLOOR_OPTIONS}/>
           </div>
           <div {...fixedCols(3, 14)} style={{ ...fixedCols(3, 14).style, marginTop: 14 }}>
-            <CustomSelect label="Παλαιότητα" value={now.ageKey} onChange={v => upd({ enfiaAge: v })} options={ageOptions(enfiaYear)}/>
-            <NumberInput label="Συνολική αξία όλων των ακινήτων" value={s.enfiaTotalVal} onChange={v => upd({ enfiaTotalVal: v })} suffix="€"
-              labelInfo={`Από αυτήν εξαρτάται η αυτόματη μείωση και η προσαύξηση πάνω από τις ${feWhole(ENFIA_SURCHARGE_THRESHOLD)}.`}/>
-            <NumberInput label="Αντικειμενική αξία αυτού του ακινήτου" value={s.enfiaPropVal} onChange={v => upd({ enfiaPropVal: v })} suffix="€"
-              labelInfo={`Πρόσθετος φόρος επιβάλλεται όταν η αξία του ενός ακινήτου ξεπερνά τις ${feWhole(ENFIA_EXTRA_TAX_FREE)}.`}/>
+            <CustomSelect label={N ? N.ageLabel : 'Παλαιότητα'} value={now.ageKey} onChange={v => upd({ enfiaAge: v })} options={N ? ageOptionsEn(N, enfiaYear) : ageOptions(enfiaYear)}/>
+            <NumberInput label={N ? N.totalValue : 'Συνολική αξία όλων των ακινήτων'} value={s.enfiaTotalVal} onChange={v => upd({ enfiaTotalVal: v })} suffix="€"
+              labelInfo={N ? N.totalValueInfo(feWhole(ENFIA_SURCHARGE_THRESHOLD)) : `Από αυτήν εξαρτάται η αυτόματη μείωση και η προσαύξηση πάνω από τις ${feWhole(ENFIA_SURCHARGE_THRESHOLD)}.`}/>
+            <NumberInput label={N ? N.propValue : 'Αντικειμενική αξία αυτού του ακινήτου'} value={s.enfiaPropVal} onChange={v => upd({ enfiaPropVal: v })} suffix="€"
+              labelInfo={N ? N.propValueInfo(feWhole(ENFIA_EXTRA_TAX_FREE)) : `Πρόσθετος φόρος επιβάλλεται όταν η αξία του ενός ακινήτου ξεπερνά τις ${feWhole(ENFIA_EXTRA_TAX_FREE)}.`}/>
           </div>
 
           {insured && !(s.enfiaReductions || []).includes('insurance') && (
             <div style={{ marginTop: T.sp.lg, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', borderRadius: T.radius.inner, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
               <span style={{ ...TT.bodySm, color: 'var(--text-secondary)', flex: 1, minWidth: 240 }}>
-                {ENFIA_INSURANCE_NOTE}
+                {N ? N.insuranceNote : ENFIA_INSURANCE_NOTE}
               </span>
-              <Btn variant="primary" onClick={() => toggleReduction('insurance')}>Εφαρμογή</Btn>
+              <Btn variant="primary" onClick={() => toggleReduction('insurance')}>{N ? N.apply : 'Εφαρμογή'}</Btn>
             </div>
           )}
 
-          <div style={{ ...TT.label, color: 'var(--text-secondary)', margin: '20px 0 8px' }}>Μειώσεις</div>
+          <div style={{ ...TT.label, color: 'var(--text-secondary)', margin: '20px 0 8px' }}>{N ? N.reductions : 'Μειώσεις'}</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {ENFIA_REDUCTIONS.map(r => {
               // ΤΟ ΜΕΤΡΟ ΠΟΥ ΕΛΗΞΕ ΦΑΙΝΕΤΑΙ, ΔΕΝ ΕΞΑΦΑΝΙΖΕΤΑΙ. Ο λογιστής που το
@@ -599,7 +612,7 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
                     {active && <svg aria-hidden="true" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="var(--accent-text)" strokeWidth="3.5" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>}
                   </span>
                   <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ ...TT.bodySm, color: 'var(--text-primary)', fontWeight: active ? 600 : 400, display: 'block' }}>{r.label}</span>
+                    <span style={{ ...TT.bodySm, color: 'var(--text-primary)', fontWeight: active ? 600 : 400, display: 'block' }} lang={N ? 'el' : undefined}>{r.label}</span>
                     {/* Η σημείωση της μείωσης 50% έφτασε τους 123 χαρακτήρες ανά γραμμή σε
                         οθόνη 1440 όταν μπήκε η τρίτη βαθμίδα αξίας (150.000€). Ο μετρητής
                         κρατά τη γραμμή κάτω από το όριο ανάγνωσης του e2e:layout. */}
@@ -607,12 +620,12 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
                     {!inForce && (
                       <span style={{ ...TT.caption, display: 'block', marginTop: 2, color: 'var(--text-tertiary)' }}>
                         {lapsed
-                          ? `Δεν ισχύει για τον ΕΝΦΙΑ ${enfiaYear}: το μέτρο εφαρμόστηκε ως και το ${r.untilYear}.`
+                          ? (N ? N.until(enfiaYear, r.untilYear!) : `Δεν ισχύει για τον ΕΝΦΙΑ ${enfiaYear}: το μέτρο εφαρμόστηκε ως και το ${r.untilYear}.`)
                           : notYet
-                            ? `Δεν ισχύει για τον ΕΝΦΙΑ ${enfiaYear}: το μέτρο ξεκινά από το ${r.sinceYear}.`
+                            ? (N ? N.since(enfiaYear, r.sinceYear!) : `Δεν ισχύει για τον ΕΝΦΙΑ ${enfiaYear}: το μέτρο ξεκινά από το ${r.sinceYear}.`)
                             : attica
-                              ? 'Δεν δίνεται στην Περιφέρεια Αττικής, εκτός από την Περιφερειακή Ενότητα Νήσων (κρίνεται από τον ταχυδρομικό κώδικα του ακινήτου).'
-                              : `Δεν δίνεται σε αυτή την αξία: το όριο του μέτρου είναι ${fe(r.maxHomeValue!)}.`}
+                              ? (N ? N.attica : 'Δεν δίνεται στην Περιφέρεια Αττικής, εκτός από την Περιφερειακή Ενότητα Νήσων (κρίνεται από τον ταχυδρομικό κώδικα του ακινήτου).')
+                              : N ? N.maxValue(fe(r.maxHomeValue!)) : `Δεν δίνεται σε αυτή την αξία: το όριο του μέτρου είναι ${fe(r.maxHomeValue!)}.`}
                       </span>
                     )}
                   </span>
@@ -625,13 +638,13 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
           {est ? (
             <div style={{ marginTop: T.sp.lg, paddingTop: 14, borderTop: '1px solid var(--border-subtle)' }}>
               {[
-                { label: 'Κύριος φόρος κτισμάτων', val: est.basic },
-                ...(est.extra > 0 ? [{ label: `Πρόσθετος φόρος, αξία πάνω από ${feWhole(ENFIA_EXTRA_TAX_FREE)}`, val: est.extra }] : []),
-                ...(est.supplementary > 0 ? [{ label: `Προσαύξηση, συνολική αξία πάνω από ${feWhole(ENFIA_SURCHARGE_THRESHOLD)}`, val: est.supplementary }] : []),
+                { label: N ? N.basic : 'Κύριος φόρος κτισμάτων', val: est.basic },
+                ...(est.extra > 0 ? [{ label: N ? N.extra(feWhole(ENFIA_EXTRA_TAX_FREE)) : `Πρόσθετος φόρος, αξία πάνω από ${feWhole(ENFIA_EXTRA_TAX_FREE)}`, val: est.extra }] : []),
+                ...(est.supplementary > 0 ? [{ label: N ? N.surcharge(feWhole(ENFIA_SURCHARGE_THRESHOLD)) : `Προσαύξηση, συνολική αξία πάνω από ${feWhole(ENFIA_SURCHARGE_THRESHOLD)}`, val: est.supplementary }] : []),
                 // Το ποσοστό ΕΔΩ είναι το συνδυασμένο, όχι το ονομαστικό της κάθε
               // μείωσης που γράφεται πιο πάνω δίπλα στην επιλογή. Διάλεγες 50%
               // και διάβαζες 65% χωρίς λέξη που να το εξηγεί.
-              ...(est.reductionAmount > 0 ? [{ label: `Μειώσεις, συνολικά ${fpRate(est.reductionPct)}`, val: -est.reductionAmount }] : []),
+              ...(est.reductionAmount > 0 ? [{ label: N ? N.reductionTotal(fpRate(est.reductionPct)) : `Μειώσεις, συνολικά ${fpRate(est.reductionPct)}`, val: -est.reductionAmount }] : []),
               ].map(row => (
                 <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '8px 0', borderBottom: '1px solid var(--border-subtle)' }}>
                   <span style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>{row.label}</span>
@@ -643,15 +656,15 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
                   πάνω στο πλακίδιό της. Εδώ κλείνει μια πρόσθεση, δεν
                   ανακοινώνει απάντηση: παίρνει βάρος, όχι μέγεθος. */}
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, paddingTop: 12 }}>
-                <span style={{ ...TT.bodySm, fontWeight: 700, color: 'var(--text-primary)' }}>Εκτίμηση ΕΝΦΙΑ</span>
+                <span style={{ ...TT.bodySm, fontWeight: 700, color: 'var(--text-primary)' }}>{N ? N.estimate : 'Εκτίμηση ΕΝΦΙΑ'}</span>
                 <span style={{ ...TT.figure, fontWeight: 700 }}>{fe(est.annual)}</span>
               </div>
             </div>
           ) : (
             <div style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: T.sp.lg, paddingTop: 14, borderTop: '1px solid var(--border-subtle)' }}>
-              Χρειάζονται εμβαδόν και τιμή ζώνης. Το εμβαδόν το βρίσκεις στο Ε9 σου, την τιμή ζώνης στον χάρτη αντικειμενικών αξιών.
+              {N ? N.needs : 'Χρειάζονται εμβαδόν και τιμή ζώνης. Το εμβαδόν το βρίσκεις στο Ε9 σου, την τιμή ζώνης στον χάρτη αντικειμενικών αξιών.'}
               {now.estimateFrom === 'facts' && now.estimate > 0 && (
-                <> Ως τότε η εκτίμηση βγαίνει από {FACTS_BASIS[now.estimateBasis ?? 'market']} και τα τετραγωνικά του ακινήτου: {fe(now.estimate)}.</>
+                <>{N ? N.meanwhile(now.estimateBasis ?? 'market', fe(now.estimate)) : <> Ως τότε η εκτίμηση βγαίνει από {FACTS_BASIS[now.estimateBasis ?? 'market']} και τα τετραγωνικά του ακινήτου: {fe(now.estimate)}.</>}</>
               )}
             </div>
           )}
@@ -670,19 +683,22 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
 // χαθεί καμία. Αρκεί σε ένα ακίνητο του ίδιου ΑΦΜ· αν διαφωνούν, μετρά το
 // μεγαλύτερο.
 function StatementTotal({ year, value, onChange }: { year: number; value: string; onChange: (v: string) => void }) {
+  // Τα αγγλικά του ΕΝΦΙΑ, ή `null` στα ελληνικά. Οι μειώσεις, οι όροφοι και η
+  // παλαιότητα έρχονται από το lib/billing/enfia (προστατευμένο).
+  const N = useAppEn('enfia')
   const total = parseAmount(value) ?? 0;
   const n = total > 0 ? enfiaInstalmentCount(total) : 0;
   return (
     <div style={{ marginTop: 14 }}>
       <div {...fixedCols(1, 14)}>
-        <NumberInput label={`Σύνολο εκκαθαριστικού ${year}, όλα τα ακίνητα του ΑΦΜ`} value={value}
+        <NumberInput label={N ? N.statementTotal(year) : `Σύνολο εκκαθαριστικού ${year}, όλα τα ακίνητα του ΑΦΜ`} value={value}
           onChange={onChange} suffix="€"
-          labelInfo={`Κάθε δόση είναι τουλάχιστον ${feWhole(ENFIA_MIN_INSTALMENT)}, έως ${ENFIA_INSTALMENTS} δόσεις. Από το σύνολο βγαίνει πόσες υπενθυμίσεις θα πάρεις.`}/>
+          labelInfo={N ? N.statementInfo(feWhole(ENFIA_MIN_INSTALMENT), ENFIA_INSTALMENTS) : `Κάθε δόση είναι τουλάχιστον ${feWhole(ENFIA_MIN_INSTALMENT)}, έως ${ENFIA_INSTALMENTS} δόσεις. Από το σύνολο βγαίνει πόσες υπενθυμίσεις θα πάρεις.`}/>
       </div>
       <div style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: 10 }}>
         {n > 0
-          ? `${n === 1 ? 'Μία δόση' : `${n} δόσεις`} στο Ημερολόγιο και στις υπενθυμίσεις, από τον επόμενο συγχρονισμό. Ισχύει για όλα τα ακίνητα του ίδιου ΑΦΜ.`
-          : `Χωρίς σύνολο κρατάμε και τις ${ENFIA_INSTALMENTS} δόσεις στις υπενθυμίσεις, για να μη χάσεις καμία.`}
+          ? N ? N.instalmentsSet(n) : `${n === 1 ? 'Μία δόση' : `${n} δόσεις`} στο Ημερολόγιο και στις υπενθυμίσεις, από τον επόμενο συγχρονισμό. Ισχύει για όλα τα ακίνητα του ίδιου ΑΦΜ.`
+          : N ? N.noTotal(ENFIA_INSTALMENTS) : `Χωρίς σύνολο κρατάμε και τις ${ENFIA_INSTALMENTS} δόσεις στις υπενθυμίσεις, για να μη χάσεις καμία.`}
       </div>
     </div>
   );
