@@ -4,13 +4,13 @@
 // προστατευμένων διαδρομών, σώμα ζητήματος και ολόκληρη η εκτέλεση με ψεύτικο
 // API και ψεύτικο GitHub. Καμία κλήση δεν φεύγει από τον υπολογιστή.
 import { FINDINGS_TOOL, VERDICTS_TOOL, validateFindings, validateVerdicts, type Finding, type Verdict } from './schema';
-import { budgetGate, canSpend, costOf } from './cost';
+import { addUsage, budgetGate, canSpend, costOf, emptyTally } from './cost';
 import { claimHash, clean, hashesIn, isProtected, issueBody, labelsFor, ledgerComment, ledgerTotal, HASH_MARK, type Accepted } from './issue';
 import { isOfficial, itemsFor, lineOf, locate, officialDomains, type Item } from './context';
 import { decide, quoteIn } from './accept';
-import { freshFindings, runResearch, type Repo } from './run';
+import { errorCodes, freshFindings, runResearch, type Repo } from './run';
 import { MONTHLY_CAP_USD, TOPICS } from './config';
-import type { Client } from './agent';
+import { inspectBlocks, searchBroken, webTools, type Client } from './agent';
 
 let pass = 0, fail = 0;
 function ok(name: string, cond: boolean) { if (cond) { pass++; } else { fail++; console.error(`✗ ${name}`); } }
@@ -301,7 +301,64 @@ async function pipeline() {
   }
 }
 
-pipeline().then(
+// ═══ Η ΑΝΑΖΗΤΗΣΗ ΠΟΥ ΔΕΝ ΕΚΑΝΕ ΤΙΠΟΤΑ (30/11/2026) ════════════════════════
+const searchError = (code: string) => ({ type: 'web_search_tool_result', tool_use_id: 's', content: { type: 'web_search_tool_result_error', error_code: code } });
+const fetchError = (code: string) => ({ type: 'web_fetch_tool_result', tool_use_id: 'f', content: { type: 'web_fetch_tool_result_error', error_code: code } });
+const searchOk = { type: 'web_search_tool_result', tool_use_id: 's', content: [] };
+
+async function fixes() {
+  // Οι κωδικοί σφάλματος μαζεύονται, μόνο κωδικοί.
+  {
+    const errs: string[] = [];
+    const n = inspectBlocks([searchError('invalid_tool_input'), searchError('invalid_tool_input'), fetchError('url_not_allowed'), searchOk] as never, new Map(), errs);
+    eq('κωδικοί σφάλματος από τα μπλοκ', errs, ['web_search:invalid_tool_input', 'web_search:invalid_tool_input', 'web_fetch:url_not_allowed']);
+    eq('μετρά τις πετυχημένες αναζητήσεις', n, 1);
+    eq('σύνοψη κωδικών με πλήθος', errorCodes(errs), 'web_search:invalid_tool_input ×2, web_fetch:url_not_allowed ×1');
+    eq('χωρίς σφάλματα', errorCodes([]), 'κανένας');
+    eq('τίποτα έξω από κωδικό δεν περνά στη σύνοψη', errorCodes(['web_search:<script>κείμενο σελίδας']), 'web_search:script ×1');
+    ok('σπασμένη αναζήτηση: σφάλματα και καμία επιτυχία', searchBroken({ toolErrors: errs, searchesOk: 0 }));
+    ok('όχι σπασμένη αν μία πέτυχε', !searchBroken({ toolErrors: errs, searchesOk: 1 }));
+    ok('όχι σπασμένη αν απέτυχε μόνο η ανάκτηση', !searchBroken({ toolErrors: ['web_fetch:url_not_allowed'], searchesOk: 0 }));
+  }
+  // Τα εργαλεία: απευθείας κλήση στο 20260209, βασικά στην εφεδρεία.
+  {
+    const d = webTools('direct', { searches: 3, fetches: 2, contentTokens: 100 }) as { type: string; allowed_callers?: string[] }[];
+    eq('απευθείας: τύποι', d.map((t) => t.type), ['web_search_20260209', 'web_fetch_20260209']);
+    ok('απευθείας: χωρίς εκτέλεση κώδικα', d.every((t) => JSON.stringify(t.allowed_callers) === '["direct"]'));
+    const b = webTools('basic', { searches: 3, fetches: 2, contentTokens: 100, domains: ['aade.gr'] }) as { type: string; allowed_domains?: string[] }[];
+    eq('βασικά: τύποι', b.map((t) => t.type), ['web_search_20250305', 'web_fetch_20250910']);
+    ok('βασικά: κρατούν τους επίσημους τομείς', b.every((t) => t.allowed_domains?.[0] === 'aade.gr'));
+  }
+  // Η είσοδος μετρά και τη μνήμη.
+  {
+    const t = addUsage(emptyTally(), { input_tokens: 10, output_tokens: 5, cache_creation_input_tokens: 3000, cache_read_input_tokens: 7000 }, 'claude-sonnet-5-5');
+    eq('είσοδος = απλή + εγγραφή + ανάγνωση μνήμης', t.input, 10010);
+    eq('η εγγραφή μνήμης και χωριστά', t.cacheWrite, 3000);
+    eq('η ανάγνωση μνήμης και χωριστά', t.cacheRead, 7000);
+  }
+  // Ολη η εκτέλεση: όλες οι αναζητήσεις σε σφάλμα, εφεδρεία στα βασικά, κωδικοί στο αρχείο καταγραφής.
+  {
+    const logs: string[] = [];
+    const broken = () => ({ model: 'claude-sonnet-5-5', stop_reason: 'tool_use', usage: usage(1000, 100, 0), content: [searchError('invalid_tool_input'), searchError('invalid_tool_input'), { type: 'tool_use', id: 't', name: 'report_findings', input: { findings: [], note: 'η αναζήτηση απέτυχε' } }] });
+    const fine = () => ({ model: 'claude-sonnet-5-5', stop_reason: 'tool_use', usage: usage(1000, 100, 1), content: [searchOk, { type: 'tool_use', id: 't', name: 'report_findings', input: { findings: [], note: '' } }] });
+    const { client, calls } = fakeClient([broken, fine]);
+    const g = fakeRepo([]);
+    await runResearch({ ...base, client, repo: g.repo, log: (s) => logs.push(s) });
+    eq('εφεδρεία: δύο σαρώσεις', calls.length, 2);
+    eq('πρώτα απευθείας 20260209', (calls[0].tools as { type?: string }[])[0].type, 'web_search_20260209');
+    eq('μετά τα βασικά', (calls[1].tools as { type?: string }[]).slice(0, 2).map((t) => t.type), ['web_search_20250305', 'web_fetch_20250910']);
+    ok('ο κωδικός σφάλματος γράφεται στο αρχείο καταγραφής', logs.some((l) => l.includes('web_search:invalid_tool_input ×2') && l.includes('basic')));
+    eq('ένα σχόλιο κόστους για όλη την εκτέλεση', g.comments.length, 1);
+  }
+  // Οταν η αναζήτηση δουλεύει, καμία δεύτερη σάρωση.
+  {
+    const { client, calls } = fakeClient([() => ({ model: 'claude-sonnet-5-5', stop_reason: 'tool_use', usage: usage(1000, 100, 1), content: [searchOk, { type: 'tool_use', id: 't', name: 'report_findings', input: { findings: [], note: '' } }] })]);
+    await runResearch({ ...base, client, repo: fakeRepo([]).repo });
+    eq('χωρίς σφάλμα: μία σάρωση', calls.length, 1);
+  }
+}
+
+pipeline().then(fixes).then(
   () => {
     console.log(`\nresearch: ${pass} passed, ${fail} failed`);
     if (fail) process.exit(1);
