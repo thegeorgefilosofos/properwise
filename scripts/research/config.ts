@@ -22,6 +22,15 @@ export const MONTHLY_CAP_USD = 30;
 export const RUN_HARD_CAP_USD = 0.6;
 
 /**
+ * ΑΝΑΚΤΗΣΗ ΤΟΥ ΧΑΜΕΝΟΥ ΧΡΟΝΟΥ (`--since`), το πολύ 60 ημέρες πίσω. Η δεύτερη
+ * δοκιμή βρήκε τον ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026) μόνο από δευτερογενείς
+ * πηγές. Από την επόμενη μέρα ήταν «παλαιότερα του παραθύρου» των τριών
+ * ημερών και καμία εκτέλεση δεν θα τον ξανάβλεπε. Πέρα από 60 ημέρες, ό,τι
+ * χάθηκε το πιάνουν οι λήξεις του μητρώου ισχύος, όχι η αναζήτηση.
+ */
+export const MAX_CATCHUP_DAYS = 60;
+
+/**
  * Πόσα tokens φέρνει μια ανάκτηση σελίδας. Ενα ΦΕΚ είναι εκατοντάδες σελίδες·
  * χωρίς όριο, μία ανάκτηση γεμίζει το πλαίσιο και την ξαναδιαβάζει κάθε γύρος
  * του βρόχου. Η σάρωση χρειάζεται μόνο να ΕΝΤΟΠΙΣΕΙ· η επαλήθευση χρειάζεται το
@@ -132,6 +141,10 @@ export type Topic = {
   extraFiles: string[];
   maxSearches: number;
   maxFetches: number;
+  /** Πόσες ημέρες πίσω κοιτά μια κανονική εκτέλεση. */
+  windowDays: number;
+  /** Ο προϋπολογισμός μιας εκτέλεσης ανάκτησης (`--since`): μεγαλύτερος, με όριο. */
+  catchup: { maxSearches: number; maxFetches: number };
   /**
    * Ανώτατο κόστος μιας εκτέλεσης, σάρωση και επαλήθευση μαζί. Είναι και το
    * «χειρότερο» που ρωτά ο φραγμός του μήνα πριν ξεκινήσει η εκτέλεση.
@@ -145,7 +158,7 @@ export const TOPICS: Record<TopicId, Topic> = {
     title: 'ΑΑΔΕ, ΦΕΚ, Υπουργείο Οικονομικών, φορολογικά νέα',
     cron: '17 5 * * *',
     focus:
-      'Νέες ανακοινώσεις, αποφάσεις και εγκύκλιοι της ΑΑΔΕ, νέα ΦΕΚ, νόμοι και τροπολογίες του Υπουργείου Οικονομικών των τελευταίων 3 ημερών που αλλάζουν φόρο ακινήτων, ενοίκια, ΕΝΦΙΑ, προθεσμίες, βραχυχρόνια μίσθωση, myDATA, Ε1/Ε2/Ε9, μεταβίβαση.',
+      'Νέες ανακοινώσεις, αποφάσεις και εγκύκλιοι της ΑΑΔΕ, νέα ΦΕΚ, νόμοι και τροπολογίες του Υπουργείου Οικονομικών που αλλάζουν φόρο ακινήτων, ενοίκια, ΕΝΦΙΑ, προθεσμίες, βραχυχρόνια μίσθωση, myDATA, Ε1/Ε2/Ε9, μεταβίβαση.',
     sources: ['aade.gr', 'et.gr', 'minfin.gov.gr', 'eforologia.gr', 'taxheaven.gr', 'opengov.gr'],
     validity: /^(rental-brackets|income-tax-instalments|deposit-interest|business-brackets|self-employed|advance-tax|depreciation|enfia|climate-levy|municipal|str-|lease-declaration|rent-adjustment|transfer-tax|presumptive|vacant|renovation|new-build|capital-gains|vat-rates|enforcement|debt-|servicer|bilateral)/,
     accounting: /^(mydata|elp|kfe|vat|income|rent|self|renovation|enfia|digital|annual|transfer|lease|building|myaade|str|parepidimounton|property|income_tax|deposit|enforcement|consumer)/,
@@ -154,6 +167,8 @@ export const TOPICS: Record<TopicId, Topic> = {
     extraFiles: ['lib/tax/greekTaxCalendar.ts', 'lib/facts/deadlines.ts'],
     maxSearches: 4,
     maxFetches: 2,
+    windowDays: 3,
+    catchup: { maxSearches: 8, maxFetches: 4 },
     maxRunUsd: 0.5,
   },
   weekly: {
@@ -170,6 +185,8 @@ export const TOPICS: Record<TopicId, Topic> = {
     extraFiles: ['lib/loans/programStatus.ts', 'lib/loans/energyPrograms.ts', 'lib/loans/rateFeed.ts', 'lib/market/ecb.ts'],
     maxSearches: 5,
     maxFetches: 3,
+    windowDays: 7,
+    catchup: { maxSearches: 8, maxFetches: 4 },
     maxRunUsd: 0.6,
   },
   tariffs: {
@@ -186,6 +203,8 @@ export const TOPICS: Record<TopicId, Topic> = {
     extraFiles: ['lib/energy/catalogue.ts', 'lib/energy/tariff.ts', 'lib/energy/gas.ts', 'lib/energy/raaeyCatalogue.ts'],
     maxSearches: 4,
     maxFetches: 4,
+    windowDays: 16,
+    catchup: { maxSearches: 6, maxFetches: 5 },
     maxRunUsd: 0.6,
   },
 };

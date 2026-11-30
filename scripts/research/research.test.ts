@@ -14,6 +14,8 @@ import { inspectBlocks, searchBroken, webTools, type Client } from './agent';
 import * as runMod from './run';
 import * as cfgMod from './config';
 import * as issueMod from './issue';
+import { REGULATED } from '../../lib/legal/validity';
+import { readFileSync } from 'node:fs';
 
 let pass = 0, fail = 0;
 function ok(name: string, cond: boolean) { if (cond) { pass++; } else { fail++; console.error(`✗ ${name}`); } }
@@ -436,7 +438,73 @@ async function costFixes() {
   }
 }
 
-pipeline().then(fixes).then(costFixes).then(
+// ═══ ΤΟ ΚΕΝΟ ΤΗΣ ΑΝΑΚΛΗΣΗΣ (30/11/2026): ν. 5355/2026 «παλαιότερα του παραθύρου» ═
+async function catchupFixes() {
+  const R = runMod as unknown as Record<string, unknown>;
+  const C = cfgMod as unknown as Record<string, unknown>;
+  type Since = { ok: true; since: string } | { ok: false; why: string };
+  const parseSince = R.parseSince as ((s: string, today: string) => Since) | undefined;
+  const windowFrom = R.windowFrom as ((days: number, today: string, since?: string) => string) | undefined;
+  ok('υπάρχει όριο 60 ημερών προς τα πίσω', C.MAX_CATCHUP_DAYS === 60);
+  ok('parseSince: έγκυρη ημερομηνία', !!parseSince && parseSince('2026-11-01', '2026-11-30').ok);
+  ok('parseSince: πάνω από 60 ημέρες κόβεται', !!parseSince && !parseSince('2026-09-01', '2026-11-30').ok);
+  ok('parseSince: ακριβώς 60 ημέρες περνά', !!parseSince && parseSince('2026-10-01', '2026-11-30').ok);
+  ok('parseSince: μελλοντική κόβεται', !!parseSince && !parseSince('2026-12-05', '2026-11-30').ok);
+  ok('parseSince: άκυρη μορφή κόβεται', !!parseSince && !parseSince('1/11/2026', '2026-11-30').ok && !parseSince('2026-02-31', '2026-11-30').ok);
+  ok('το παράθυρο χωρίς since: σήμερα μείον τις ημέρες του θέματος', !!windowFrom && windowFrom(3, '2026-11-30') === '2026-11-27');
+  ok('το παράθυρο με since', !!windowFrom && windowFrom(3, '2026-11-30', '2026-11-01') === '2026-11-01');
+  ok('κάθε θέμα έχει ημέρες παραθύρου και προϋπολογισμό ανάκτησης', Object.values(TOPICS).every((t) => {
+    const x = t as unknown as { windowDays?: number; catchup?: { maxSearches: number; maxFetches: number } };
+    return typeof x.windowDays === 'number' && !!x.catchup && x.catchup.maxSearches > t.maxSearches && x.catchup.maxSearches <= 12;
+  }));
+  ok('το «3 ημερών» δεν είναι πια γραμμένο μέσα στο θέμα', !/ημερών/.test(TOPICS.daily.focus));
+
+  // Οι εγγραφές που περιμένουν νόμο ή απόφαση: σε ΚΑΘΕ καθημερινή εκτέλεση.
+  const daily = itemsFor(TOPICS.daily);
+  const pendingIds = REGULATED.filter((r) => r.pending).map((r) => `validity/${r.id}`);
+  ok('υπάρχουν εγγραφές σε εκκρεμότητα στο μητρώο', pendingIds.length > 0);
+  ok('όλες μπαίνουν στο daily', pendingIds.every((id) => daily.some((i) => i.id === id)));
+  const ctx = renderItems(daily);
+  ok('το πλαίσιο τις σημαδεύει «ΕΚΚΡΕΜΕΙ»', pendingIds.every((id) => ctx.split('\n').some((l) => l.startsWith(`[${id}]`) && l.includes('ΕΚΚΡΕΜΕΙ'))));
+  ok('το πλαίσιο μένει μικρό', ctx.length <= 14000);
+
+  const scanEmpty = () => ({ model: 'claude-sonnet-5-5', stop_reason: 'tool_use', usage: usage(5000, 500, 1), content: [{ type: 'web_search_tool_result', tool_use_id: 's', content: [] }, { type: 'tool_use', id: 't1', name: 'report_findings', input: { findings: [], note: '' } }] });
+  const firstText = (c: unknown) => String((c as { messages: { content: unknown }[] }).messages[0].content);
+  const searchUses = (c: unknown) => ((c as { tools: { name: string; max_uses?: number }[] }).tools.find((t) => t.name === 'web_search')?.max_uses ?? 0);
+  // Κανονική καθημερινή εκτέλεση.
+  {
+    const { client, calls } = fakeClient([scanEmpty]);
+    await runResearch({ ...base, topic: 'daily', client, repo: fakeRepo([]).repo });
+    ok('κανονική: παράθυρο 3 ημερών στο μήνυμα', firstText(calls[0]).includes('2026-11-26'));
+    ok('κανονική: ο κανόνας της εκκρεμότητας στο μήνυμα', firstText(calls[0]).includes('ΕΚΚΡΕΜΕΙ'));
+  }
+  // Ανάκτηση από 1/11.
+  {
+    const { client, calls } = fakeClient([scanEmpty]);
+    const g = fakeRepo([]);
+    await runResearch({ ...base, topic: 'daily', client, repo: g.repo, since: '2026-11-01' } as never);
+    ok('ανάκτηση: το παράθυρο ξεκινά 1/11', firstText(calls[0]).includes('2026-11-01'));
+    ok('ανάκτηση: περισσότερες αναζητήσεις από την κανονική', searchUses(calls[0]) > TOPICS.daily.maxSearches);
+    ok('ανάκτηση: ο λογαριασμός το γράφει', g.comments[0]?.includes('2026-11-01'));
+    const runCapFor = R.runCapFor as (m: number, l: number) => number;
+    ok('ανάκτηση: κάτω από το σκληρό ανώτατο', runCapFor(5, 30) <= (C.RUN_HARD_CAP_USD as number));
+  }
+  // Ανάκτηση πέρα από 60 ημέρες: δεν τρέχει, καμία κλήση.
+  {
+    const { client, calls } = fakeClient([]);
+    let threw = false;
+    try { await runResearch({ ...base, topic: 'daily', client, repo: fakeRepo([]).repo, since: '2026-08-01' } as never); } catch { threw = true; }
+    ok('πάνω από 60 ημέρες: απορρίπτεται πριν από κάθε κλήση', threw && calls.length === 0);
+  }
+  // Η ροή: είσοδος since, έλεγχος μορφής, πέρασμα στο cli.
+  const wf = readFileSync('.github/workflows/research.yml', 'utf8');
+  ok('ροή: είσοδος since', /^\s{6}since:\s*$/m.test(wf));
+  ok('ροή: έλεγχος μορφής ΕΕΕΕ-ΜΜ-ΗΗ', wf.includes('[0-9]{4}-[0-9]{2}-[0-9]{2}'));
+  ok('ροή: περνά --since', wf.includes('--since'));
+  ok('cli: διαβάζει --since', readFileSync('scripts/research/cli.ts', 'utf8').includes("'--since'"));
+}
+
+pipeline().then(fixes).then(costFixes).then(catchupFixes).then(
   () => {
     console.log(`\nresearch: ${pass} passed, ${fail} failed`);
     if (fail) process.exit(1);
