@@ -7,6 +7,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { TOPICS, type TopicId } from './config';
 import { GitHub } from './github';
 import { runResearch } from './run';
+import { pdftotextCli } from './runnerFetch';
 
 async function cli(): Promise<number> {
   const args = process.argv.slice(2);
@@ -37,6 +38,10 @@ async function cli(): Promise<number> {
     runUrl,
     dryRun: args.includes('--dry-run'),
     since,
+    // Ο δρομέας κατεβάζει μόνος του επίσημα έγγραφα που ο διακομιστής του API
+    // δεν φτάνει (runnerFetch.ts: μόνο https σε επίσημους τομείς, έως 10 MB).
+    http: fetch,
+    pdfToText: pdftotextCli,
     log: (s) => console.log(s),
   });
   console.log(out.ran ? `Τέλος: ${out.opened.length} νέα ζητήματα.` : `Δεν έτρεξε: ${out.skipped}.`);

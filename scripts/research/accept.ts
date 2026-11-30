@@ -56,7 +56,8 @@ export function quoteIn(quote: string, text: string): boolean {
   return false;
 }
 
-export type Decision = { ok: true; officialUrl: string } | { ok: false; why: string };
+/** `missing`: η επίσημη σελίδα δεν ανακτήθηκε. Δεν είναι κρίση περιεχομένου· είναι «αβέβαιο». */
+export type Decision = { ok: true; officialUrl: string } | { ok: false; why: string; missing?: true };
 
 export function decide(v: Verdict, official: readonly string[], fetched: Map<string, string | null>): Decision {
   if (v.verdict !== 'confirmed') return { ok: false, why: `ο ελεγκτής: ${v.verdict}` };
@@ -70,7 +71,7 @@ export function decide(v: Verdict, official: readonly string[], fetched: Map<str
     const host = new URL(v.officialUrl).hostname.replace(/^www\./, '');
     page = [...fetched].find(([u]) => isOfficial(u, official) && new URL(u).hostname.replace(/^www\./, '') === host);
   }
-  if (!page) return { ok: false, why: 'η επίσημη σελίδα δεν ανακτήθηκε στην επαλήθευση' };
+  if (!page) return { ok: false, why: 'η επίσημη σελίδα δεν ανακτήθηκε στην επαλήθευση', missing: true };
   const [url, text] = page;
   if (text !== null && !quoteIn(v.quote, text)) return { ok: false, why: 'το απόσπασμα δεν βρέθηκε στη σελίδα που ανακτήθηκε' };
   return { ok: true, officialUrl: url };
