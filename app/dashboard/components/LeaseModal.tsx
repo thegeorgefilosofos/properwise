@@ -19,7 +19,7 @@ import * as tenantStore from '@/lib/data/tenants';
 // ΟΙ ΔΟΣΕΙΣ ΓΕΝΝΙΟΥΝΤΑΙ ΜΕ ΤΗ ΜΙΣΘΩΣΗ, ΟΧΙ ΟΤΑΝ ΤΙΣ ΚΟΙΤΑΞΕΙ ΚΑΝΕΙΣ.
 import { syncInstalments } from './rentInstalments';
 import type { Tenant } from './TabTenantTypes';
-import { T, TT, Btn, ChipToggle, Spinner, EmptyState, Modal, fp, fixedCols } from '@/components/Theme';
+import { T, TT, Btn, Segmented, Spinner, EmptyState, Modal, fp, fixedCols } from '@/components/Theme';
 import { Building2 } from 'lucide-react';
 import { InfoHint } from './InfoHint';
 import { savedData } from '@/components/dbWrite';
@@ -442,14 +442,8 @@ export default function LeaseModal({ open, onClose, userId, supabase, branding, 
                 <div><div style={lbl}>Ακίνητο</div><Select ariaLabel="Ακίνητο" value={propId} onChange={setPropId} options={props.map(p => ({ value: p.id, label: p.name }))} placeholder="Επιλογή ακινήτου" /></div>
                 <div>
                   <div style={lbl}>Χρήση</div>
-                  {/* `seg` και όχι `chip`: η ράγα έχει ήδη δικό της περίγραμμα, οπότε
-                      το ενεργό ανασηκώνεται με επιφάνεια και σκιά αντί να αποκτήσει
-                      δεύτερη γραμμή. Η ράγα κατεβαίνει σε `bg-base` για να ξεχωρίζει
-                      το ανασηκωμένο πλακίδιο, όπως σε κάθε άλλη ράγα της εφαρμογής. */}
-                  <div style={{ display: 'flex', gap: 4, padding: 4, background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner }}>
-                    <ChipToggle shape="seg" grow on={use === 'residence'} onClick={() => setUse('residence')}>Κατοικία</ChipToggle>
-                    <ChipToggle shape="seg" grow on={use === 'professional'} onClick={() => setUse('professional')}>Επαγγελματική</ChipToggle>
-                  </div>
+                  <Segmented label="Χρήση" fill value={use} onChange={setUse}
+                    options={[{ value: 'residence', label: 'Κατοικία' }, { value: 'professional', label: 'Επαγγελματική' }]} />
                 </div>
               </div>
 

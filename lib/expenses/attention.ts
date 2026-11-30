@@ -66,8 +66,8 @@ export function matchesLedgerFilter(e: AttentionEntry, f: LedgerFilter | null | 
 }
 
 /** «1 ληξιπρόθεσμη», «3 ληξιπρόθεσμες»: η λέξη είναι η δαπάνη, θηλυκό. */
-export const overdueWord = (n: number): string => `${n} ${n === 1 ? 'ληξιπρόθεσμη' : 'ληξιπρόθεσμες'}`;
-/** «1 δεν έληξε», «2 δεν έληξαν»: οι λέξεις του φίλτρου των Δαπανών (UNPAID_PARTS). */
-export const pendingWord = (n: number): string => `${n} ${n === 1 ? 'δεν έληξε' : UNPAID_PARTS.notDue}`;
+export const overdueWord = (n: number): string => `${n} ${n === 1 ? UNPAID_PARTS.overdueOne : UNPAID_PARTS.overdue}`;
+/** «1 μέλλει», «2 μέλλουν»: οι λέξεις του φίλτρου των Δαπανών (UNPAID_PARTS). */
+export const pendingWord = (n: number): string => `${n} ${n === 1 ? UNPAID_PARTS.notDueOne : UNPAID_PARTS.notDue}`;
 /** «1 κατηγορία σε υπέρβαση», «4 κατηγορίες σε υπέρβαση». */
 export const overWord = (n: number): string => `${n} ${n === 1 ? 'κατηγορία' : 'κατηγορίες'} σε υπέρβαση`;

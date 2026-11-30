@@ -7,7 +7,7 @@ import * as billStore from '@/lib/data/bills';
 import * as settings from '@/lib/data/settings';
 import { NumberInput, CustomSelect, ToggleField, DatePicker } from './UIComponents';
 import { useBillsSettings } from './BillsSettings';
-import { T, fe, fn, fd, feRate, Skeleton, histInputStyle, ABSENT_SHORT, fixedCols, Btn, ChipToggle } from '@/components/Theme';
+import { T, fe, fn, fd, feRate, Skeleton, histInputStyle, ABSENT_SHORT, fixedCols, Btn, Segmented } from '@/components/Theme';
 import { CONTRACT_LABEL } from '@/lib/contracts/overview';
 import { monthlyCost, compareTariffs, estimateUsage, exceedsFlatAllowance, type Tariff, type Usage } from '@/lib/energy/tariff';
 import { PROVIDERS, COMPARABLE_TARIFFS, FLAT_WITHOUT_ALLOWANCE, BADGE_MEANING, TARIFFS_VERIFIED, TARIFFS_MAX_AGE_DAYS, CATALOGUE_MONTH_GEN, PRICES_SOURCE, PRICES_UPDATED_LINE, priceMonthNote, conditionNote } from '@/lib/energy/catalogue';
@@ -690,15 +690,8 @@ export default function BillsElectricity({ propertyId, userId, onNavigateTab }: 
                 αριθμό και η κατάταξη έχει κουμπί για τα υπόλοιπα. */}
             {secHdr('Κατάταξη Τιμολογίων',
               `${allTariffs.length} τιμολόγια για ${fn(kwh)} κιλοβατώρες τον μήνα, τιμές ${CATALOGUE_MONTH_GEN} εκτός όπου γράφεται άλλος μήνας`)}
-            <div style={{ display: 'flex', background: 'var(--bg-base)', borderRadius: T.radius.pill, padding: 4, border: '1px solid var(--border-default)' }}>
-              {/* shape="seg" και όχι "chip": η ράγα από πάνω έχει ήδη δικό της
-                  περίγραμμα, οπότε δεύτερο ανά πλακίδιο θα έδινε διπλή γραμμή. */}
-              {(['residential', 'business'] as const).map(seg => (
-                <ChipToggle key={seg} on={segmentFilter === seg} shape="seg" onClick={() => setSegmentFilter(seg)}>
-                  {seg === 'residential' ? 'Οικιακό' : 'Επιχειρηματικό'}
-                </ChipToggle>
-              ))}
-            </div>
+            <Segmented label="Τύπος παροχής" value={segmentFilter} onChange={setSegmentFilter}
+              options={[{ value: 'residential', label: 'Οικιακό' }, { value: 'business', label: 'Επιχειρηματικό' }]} />
           </div>
           {canRank && savings > 1 && (
             <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '10px 16px', marginBottom: 14, display: 'flex', gap: 10, alignItems: 'center' }}>

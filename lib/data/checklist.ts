@@ -130,6 +130,26 @@ export async function all<T = Partial<ChecklistItemsRow>>(
 }
 
 /**
+ * Τα `template_id` με πρόθεμα, με το σφάλμα ορατό. Το μαζικό «Βάλ’ τα στις
+ * Εκκρεμότητες» (TabPlan) δεν προσφέρεται όσο δεν ξέρει τι υπάρχει ήδη.
+ */
+export async function templateIdsWithError(
+  db: Db, propertyId: string, userId: string, prefix: string,
+): Promise<ReadResult<{ template_id: string | null }>> {
+  return read<{ template_id: string | null }>(db.from(TABLE).select('template_id')
+    .eq('property_id', propertyId).eq('user_id', userId).like('template_id', `${prefix}%`));
+}
+
+/**
+ * Πόσες εργασίες έχει το ακίνητο, με το σφάλμα ορατό. Η αυτόματη προσθήκη των
+ * υποχρεώσεων (TabChecklist) γράφει μόνο σε λίστα που ΞΕΡΕΙ ότι είναι άδεια:
+ * αποτυχημένη ανάγνωση δεν σημαίνει «καμία εργασία».
+ */
+export async function idsWithError(db: Db, propertyId: string, userId: string): Promise<ReadResult<{ id: string }>> {
+  return read<{ id: string }>(db.from(TABLE).select('id').eq('property_id', propertyId).eq('user_id', userId).limit(1));
+}
+
+/**
  * Εργασίες που η περιγραφή τους ταιριάζει σε μοτίβο.
  *
  * Η ασφάλιση ρωτά «υπάρχει εκκρεμότητα ανανέωσης ασφαλιστηρίου;» — ερώτηση στο

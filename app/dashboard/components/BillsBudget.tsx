@@ -20,7 +20,8 @@
 
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { NumberInput, TextInput, Toggle, ToggleTrack, InfoDot, CustomSelect } from './UIComponents';
-import { T, TT, fd, feAuto, fn, ABSENT_SHORT, KPIGrid, Skeleton, Btn, IconBtn, LinkBtn, Card, Modal, ChipToggle } from '@/components/Theme';
+import { T, TT, fd, feAuto, fn, ABSENT_SHORT, KPIGrid, Skeleton, Btn, IconBtn, LinkBtn, Card, Modal, ChipToggle, SecHdr } from '@/components/Theme';
+import { UNPAID_LABEL } from '@/lib/facts/labels';
 import { feSigned, fpSigned, fpRate } from '@/lib/core/format';
 import { notify } from '@/components/Toast';
 import { categoryStatus, type RecurringCharge } from '@/lib/billing/budget';
@@ -60,18 +61,8 @@ const Chevron = ({ dir = 'right', size = 16 }: { dir?: 'right' | 'left' | 'down'
   </svg>
 );
 
-/** Επικεφαλίδα κάρτας: ίδιο ύψος, ίδιο κενό, ίδια γραμμή σε κάθε κάρτα της οθόνης. */
-function CardHead({ title, info, right, level = 2 }: { title: string; info?: string; right?: ReactNode; level?: 2 | 3 }) {
-  const H = level === 2 ? 'h2' : 'h3';
-  return (
-    <div className="bud-card-head">
-      <H style={{ ...TT.label, color: 'var(--text-primary)', margin: 0, display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-        {title}{info && <InfoDot text={info} />}
-      </H>
-      {right}
-    </div>
-  );
-}
+// Η ΕΠΙΚΕΦΑΛΙΔΑ ΚΑΡΤΑΣ ΕΙΝΑΙ ΤΟ ΚΟΙΝΟ `SecHdr` («πιο απλό», 29/11/2026), ίδια με
+// τα Συμβόλαια δίπλα. Ηταν δική της `CardHead`, τέταρτη μορφή της ίδιας κεφαλίδας.
 
 export default function BillsBudget({ propertyId, userId = '', profileType = 'individual', onScan, onOpenLedger }: Props) {
   const b = useBudget({ propertyId, userId, profileType });
@@ -209,18 +200,18 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
             τρέχοντα μήνα μπαίνει και το μηνιαίο μερίδιο όσων δεν καταχωρήθηκαν
             (ΕΝΦΙΑ, ασφάλιστρο, συνδρομές από τις ρυθμίσεις). Δίπλα στο
             «Νοέμβριος 0,00€» των Δαπανών, το «Ξόδεψες 12,95€» έμοιαζε με λάθος. */}
-        <span style={{ ...TT.label }}>{withEstimates ? 'Αναλογεί στον μήνα' : 'Ξόδεψες'}</span>
+        {/* ΤΟ «ΚΑΤΑΧΩΡΗΜΕΝΕΣ · ΜΗΝΙΑΙΟ ΜΕΡΙΔΙΟ» ΠΗΓΕ ΣΤΟ ⓘ («πιο απλό», 29/11/2026):
+            μία πρόταση κάτω από το ποσό που την ήθελε όποιος ρωτούσε «από πού». */}
+        <span style={{ ...TT.label, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          {withEstimates ? 'Αναλογεί στον μήνα' : 'Ξόδεψες'}
+          {withEstimates && <InfoDot label="Από τι βγαίνει" text={`Καταχωρημένες ${feAuto(viewRecordedTotal)} · μηνιαίο μερίδιο όσων δεν καταχωρήθηκαν ${feAuto(viewActualTotal - viewRecordedTotal)}`} />}
+        </span>
         {masterBudget != null && <button type="button" className="bud-textbtn" onClick={() => setTargetOpen(true)}>Αλλαγή στόχου</button>}
       </div>
       <div className="bud-hero-fig">
         <span className="bud-big">{feAuto(viewActualTotal)}</span>
         <span style={{ ...TT.body, color: 'var(--text-secondary)' }}>{masterBudget != null ? <>από <span className="bud-num">{feAuto(masterBudget)}</span></> : 'χωρίς στόχο'}</span>
       </div>
-      {withEstimates && (
-        <div style={{ ...TT.caption, marginTop: T.sp.xs }}>
-          Καταχωρημένες <span className="bud-num">{feAuto(viewRecordedTotal)}</span> · μηνιαίο μερίδιο όσων δεν καταχωρήθηκαν <span className="bud-num">{feAuto(viewActualTotal - viewRecordedTotal)}</span>
-        </div>
-      )}
       {prog ? (
         <>
           <div className="bud-bar bud-bar-lg" aria-hidden="true">
@@ -253,14 +244,12 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
         <div className="bud-hero-cash">
             <div className="bud-cash-label" style={{ ...TT.bodySm, color: 'var(--text-primary)' }}>
               {hasIncome ? (isPro ? 'Ταμειακή ροή του μήνα' : 'Διαθέσιμο του μήνα') : 'Μηνιαίο κόστος ακινήτου'}
-              <InfoDot text={hasIncome
+              {/* Η ΣΥΝΘΕΣΗ ΜΕ ΤΑ ΠΟΣΑ ΜΠΗΚΕ ΣΤΟ ⓘ ΠΟΥ ΗΤΑΝ ΗΔΗ ΔΙΠΛΑ («πιο απλό»). */}
+              <InfoDot text={`${hasIncome
+                ? `${rentalMode === 'short_term' ? 'Εισπράξεις' : 'Ενοίκιο'} ${feAuto(income)}${parts.length ? ` μείον ${listOf(parts.map(p => `${p.l} ${feAuto(p.v)}`))}` : ''}.`
+                : `${listOf(parts.map(p => `${p.l} ${feAuto(p.v)}`))}.`} ${hasIncome
                 ? (waterfall ? 'Εισπράξεις μετά την προμήθεια και την εκτίμηση φόρου, μείον πάγια και δόση δανείου. Ενδεικτικό.' : 'Ενοίκιο του μήνα μείον πάγια και δόση δανείου, προ φόρου. Ενδεικτικό.')
-                : 'Τα πάγια του μήνα (ρεύμα, νερό, θέρμανση, τηλέφωνο, ασφάλεια, συνδρομές, κοινόχρηστα) και η δόση του δανείου.'} />
-            </div>
-            <div className="bud-cash-sub" style={{ ...TT.caption }}>
-              {hasIncome
-                ? `${rentalMode === 'short_term' ? 'Εισπράξεις' : 'Ενοίκιο'} ${feAuto(income)}${parts.length ? ` μείον ${listOf(parts.map(p => `${p.l} ${feAuto(p.v)}`))}` : ''}`
-                : listOf(parts.map(p => `${p.l} ${feAuto(p.v)}`))}
+                : 'Τα πάγια του μήνα (ρεύμα, νερό, θέρμανση, τηλέφωνο, ασφάλεια, συνδρομές, κοινόχρηστα) και η δόση του δανείου.'}`} />
             </div>
           <span className="bud-num bud-cash-val" style={{ ...TT.h2, fontFamily: T.font.num, color: hasIncome && safeRaw < 0 ? 'var(--negative)' : 'var(--text-primary)', whiteSpace: 'nowrap' }}>
             {feSigned(hasIncome ? safeRaw : monthlyCost)}
@@ -290,10 +279,12 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   if (overBudget.length > 0) attnRows.push({ key: 'over', label: overWord(overBudget.length), amount: null, tone: 'var(--negative)',
     go: () => onOpenLedger?.({ kind: 'buckets', buckets: overBudget.map(c => c.key), month: _curYm, label: overBudget.map(c => c.label).join(', ') }) });
   const strWarn = !isPro && strPropCount >= STR_BUSINESS_FROM;
+  // «Ανεξόφλητες» μόνο όταν όλες οι γραμμές είναι ανεξόφλητες· αλλιώς ουδέτερο.
+  const attnTitle = !strWarn && attnRows.length > 0 && attnRows.every(r => r.key !== 'over') ? UNPAID_LABEL : 'Θέλουν προσοχή';
   const attentionBlock = (attnRows.length > 0 || strWarn) ? (
     <Card gap={false}>
-      <section aria-label="Θέλουν την προσοχή σου">
-        <CardHead title="Θέλουν την προσοχή σου" right={<span style={{ ...TT.caption }}>Σήμερα</span>} />
+      <section aria-label={attnTitle}>
+        <SecHdr label={attnTitle} />
         {attnRows.length > 0 && (
           <ul className="bud-cats">
             {attnRows.map(r => (
@@ -368,7 +359,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   };
   const categories = (
     <Card gap={false}>
-      <CardHead title="Ανά κατηγορία" info="Πάτησε μια κατηγορία για να δεις τις κινήσεις της, να αλλάξεις τον στόχο ή να εξαιρέσεις κάτι. Οι αλλαγές αποθηκεύονται μόνες τους." />
+      <SecHdr label="Ανά κατηγορία" info={<InfoDot text="Πάτησε μια κατηγορία για να δεις τις κινήσεις της, να αλλάξεις τον στόχο ή να εξαιρέσεις κάτι. Οι αλλαγές αποθηκεύονται μόνες τους." />} />
       <ul className="bud-cats">
         {active.map(catRow)}
         {showIdle && idle.map(catRow)}
@@ -384,7 +375,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
           στο πλωτό κουμπί της Νόας: δεξιά στοιχισμένο, το «+ Νέα κατηγορία»
           καθόταν από κάτω του (e2e-noa-cover). Στον υπολογιστή η σειρά αντιστρέφεται. */}
       <div className="bud-cats-foot">
-        <button type="button" className="bud-textbtn bud-textbtn-accent" onClick={() => setAddOpen(true)}>+ Νέα κατηγορία</button>
+        <button type="button" className="bud-textbtn bud-textbtn-accent" onClick={() => setAddOpen(true)}>Νέα κατηγορία</button>
         {idle.length > 0 && (
           <button type="button" className="bud-textbtn" onClick={() => setShowIdle(v => !v)} aria-expanded={showIdle}>
             {showIdle ? 'Λιγότερες κατηγορίες' : `Δείξε ${idle.length} χωρίς κινήσεις`}
@@ -500,7 +491,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   const yearPace = monthsElapsed > 0 ? (ytdActual / monthsElapsed) * 12 : 0;
   const annualCard = (Object.keys(monthTotals).length > 0) && (
     <Card gap={false}>
-      <CardHead title="Ετήσια εικόνα" right={<span className="bud-num" style={{ ...TT.caption }}>{String(new Date().getFullYear())}</span>} />
+      <SecHdr label="Ετήσια εικόνα" right={<span className="bud-num" style={{ ...TT.caption }}>{String(new Date().getFullYear())}</span>} />
       <div className="bud-kv">
         <span>Από την αρχή του έτους</span>
         <span className="bud-num"><strong style={{ color: 'var(--text-primary)' }}>{feAuto(ytdActual)}</strong>{ytdTarget != null && <span style={{ color: 'var(--text-tertiary)' }}> / {feAuto(ytdTarget)}</span>}</span>
@@ -523,7 +514,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   const recMonthly = sumCents(recurring.map(r => r.monthlyEquivalent));
   const recurringCard = recurring.length > 0 && (
     <Card gap={false}>
-      <CardHead title="Επαναλαμβανόμενες χρεώσεις" info="Συνδρομές και πάγια που εντοπίζονται από τις καταχωρημένες δαπάνες σου, όταν ο ίδιος πάροχος επαναλαμβάνεται σε πολλούς μήνες."
+      <SecHdr label="Επαναλαμβανόμενες χρεώσεις" info={<InfoDot text="Συνδρομές και πάγια που εντοπίζονται από τις καταχωρημένες δαπάνες σου, όταν ο ίδιος πάροχος επαναλαμβάνεται σε πολλούς μήνες." />}
         right={<span className="bud-num" style={{ ...TT.caption }}>{feAuto(recMonthly)}/μήνα</span>} />
       <ul className="bud-list">
         {recurring.slice(0, wide ? 5 : 10).map(r => (
@@ -546,7 +537,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   // ── ΤΑ ΥΠΟΛΟΙΠΑ, ΚΑΤΩ ΑΠΟ ΤΟ «ΠΕΡΙΣΣΟΤΕΡΑ» ──────────────────────────────────
   const weekCard = isCurMonth && weekTotalV > 0 && (
     <Card gap={false}>
-      <CardHead title="Αυτή την εβδομάδα" right={<span className="bud-num" style={{ ...TT.caption }}>{feAuto(weekTotalV)}</span>} />
+      <SecHdr label="Αυτή την εβδομάδα" right={<span className="bud-num" style={{ ...TT.caption }}>{feAuto(weekTotalV)}</span>} />
       <ul className="bud-list">
         {weekCats.map(c => (
           <li key={c.label} className="bud-week-row">
@@ -562,7 +553,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   const excludedHere = viewItems.filter(it => !!excludedMap[it.id]);
   const exclCard = excludedHere.length > 0 && (
     <Card gap={false}>
-      <CardHead title={`Εξαιρέσεις (${excludedHere.length})`} info="Κινήσεις που δεν μετρούν στον προϋπολογισμό, π.χ. γιατί τις πλήρωσε άλλος. Εξαιρείς μια κίνηση από το φύλλο της κατηγορίας της." />
+      <SecHdr label={`Εξαιρέσεις (${excludedHere.length})`} info={<InfoDot text="Κινήσεις που δεν μετρούν στον προϋπολογισμό, π.χ. γιατί τις πλήρωσε άλλος. Εξαιρείς μια κίνηση από το φύλλο της κατηγορίας της." />} />
       <ul className="bud-list">
         {excludedHere.map(it => (
           <li key={it.id} className="bud-list-row">
@@ -579,7 +570,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
 
   const suggestionsCard = isCurMonth && (targetSuggestions.length > 0 || insights.length > 0) && (
     <Card gap={false}>
-      <CardHead title="Παρατηρήσεις" />
+      <SecHdr label="Παρατηρήσεις" />
       <ul className="bud-list">
         {insights.map((t, i) => <li key={`i${i}`} style={{ ...TT.bodySm, padding: `${T.sp.sm}px 0` }}>{t}</li>)}
         {targetSuggestions.map(s => (
@@ -597,7 +588,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
 
   const strCard = isCurMonth && isSTR && waterfall && (
     <Card gap={false}>
-      <CardHead title="Από μεικτό σε καθαρό" info="Το έσοδο βραχυχρόνιας του μήνα μείον προμήθεια πλατφόρμας, τέλος ανθεκτικότητας ανά διανυκτέρευση, διαχείριση και εκτίμηση φόρου. Εκτίμηση· αλλάζεις τις παραδοχές από κάτω."
+      <SecHdr label="Από μεικτό σε καθαρό" info={<InfoDot text="Το έσοδο βραχυχρόνιας του μήνα μείον προμήθεια πλατφόρμας, τέλος ανθεκτικότητας ανά διανυκτέρευση, διαχείριση και εκτίμηση φόρου. Εκτίμηση· αλλάζεις τις παραδοχές από κάτω." />}
         right={strNights > 0 ? <span className="bud-num" style={{ ...TT.caption }}>{strNights === 1 ? '1 διανυκτέρευση' : `${fn(strNights)} διανυκτερεύσεις`}</span> : undefined} />
       {[
         { l: 'Μεικτό έσοδο', v: waterfall.gross as number | null, sub: false },
@@ -629,7 +620,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
 
   const proCard = isPro && invReturns && (
     <Card gap={false}>
-      <CardHead title="Απόδοση επένδυσης" info={`Καθαρό προ δόσης: έσοδα μείον λειτουργικές δαπάνες, χωρίς τη δόση. Ταμειακή ροή: αυτό μείον τη δόση. Καθαρή απόδοση: καθαρό προ δόσης / ${invReturns.onPurchase ? 'τιμή αγοράς' : 'τρέχουσα αξία'}, πριν από τον φόρο. Απόδοση ιδίων κεφαλαίων: ταμειακή ροή / ίδια κεφάλαια. Ενδεικτικά, σε ετήσια βάση.`} />
+      <SecHdr label="Απόδοση επένδυσης" info={<InfoDot text={`Καθαρό προ δόσης: έσοδα μείον λειτουργικές δαπάνες, χωρίς τη δόση. Ταμειακή ροή: αυτό μείον τη δόση. Καθαρή απόδοση: καθαρό προ δόσης / ${invReturns.onPurchase ? 'τιμή αγοράς' : 'τρέχουσα αξία'}, πριν από τον φόρο. Απόδοση ιδίων κεφαλαίων: ταμειακή ροή / ίδια κεφάλαια. Ενδεικτικά, σε ετήσια βάση.`} />} />
       {/* ΔΥΟ ΣΤΗΛΕΣ: στον υπολογιστή η κάρτα ζει στη στενή δεξιά στήλη και τέσσερα
           πλακίδια στη σειρά έσπαγαν τις ετικέτες σε δύο γραμμές, με τα νούμερα
           σε διαφορετικό ύψος (e2e-tile-row, budgetPro στα 1280). */}
@@ -647,7 +638,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
 
   const businessCard = isPro && (
     <Card gap={false}>
-      <CardHead title="Επιχειρηματικές υποχρεώσεις" />
+      <SecHdr label="Επιχειρηματικές υποχρεώσεις" />
       <p style={{ ...TT.bodySm, margin: 0 }}>
         Εκτός από τον φόρο εισοδήματος, ως επιχείρηση έχεις τις μηνιαίες εισφορές ΕΦΚΑ, την προκαταβολή φόρου για την επόμενη χρήση και, αν παρέχεις υπηρεσίες, τον ΦΠΑ. Τα ακριβή ποσά είναι στη Λογιστική.
       </p>
@@ -665,7 +656,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   );
   const settingsCard = (
     <Card gap={false}>
-      <CardHead title="Ρυθμίσεις" />
+      <SecHdr label="Ρυθμίσεις" />
       <div style={{ display: 'grid', gap: T.sp.sm }}>
         {settingToggle('notifyOverspend', notifyOn, 'Ειδοποίηση σε υπέρβαση', 'Μήνυμα όταν μια κατηγορία περάσει τον στόχο, με email και στο Ημερολόγιο.')}
         {settingToggle('rollover', rolloverOn, 'Μεταφορά υπολοίπου', 'Ό,τι περισσέψει ή λείψει μεταφέρεται στον επόμενο μήνα.')}
@@ -676,13 +667,12 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   // Ο υπότιτλος λέει ΜΟΝΟ ό,τι υπάρχει από κάτω, με τη σειρά του.
   const moreList: [ReactNode, string][] = [
     [!wide && annualCard, 'ετήσια εικόνα'], [!wide && recurringCard, 'επαναλαμβανόμενες'],
-    [wide && catYtd.length > 0 && <Card gap={false}><CardHead title="Κατανομή ανά κατηγορία" /><Donut slices={catYtd} /></Card>, 'κατανομή'],
+    [wide && catYtd.length > 0 && <Card gap={false}><SecHdr label="Κατανομή ανά κατηγορία" /><Donut slices={catYtd} /></Card>, 'κατανομή'],
     [suggestionsCard, 'παρατηρήσεις'], [weekCard, 'εβδομάδα'], [exclCard, 'εξαιρέσεις'], [strCard, 'μεικτό και καθαρό'],
     [proCard, 'απόδοση'], [businessCard, 'υποχρεώσεις'], [settingsCard, 'ρυθμίσεις'],
   ];
   const present = moreList.filter(([n]) => !!n);
   const moreItems = present.map(([n]) => n);
-  const moreSummary = (() => { const w = present.map(([, l]) => l); const t = listOf(w); return t.charAt(0).toUpperCase() + t.slice(1); })();
   const more = (
     <div className="bud-col">
       {/* ΚΟΥΜΠΙ ΣΤΟ ΜΕΓΕΘΟΣ ΤΗΣ ΛΕΞΗΣ, Ο ΥΠΟΤΙΤΛΟΣ ΑΠΟ ΚΑΤΩ. Ως κάρτα σε όλο το
@@ -693,11 +683,10 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
           Με μία μόνο κάρτα η οθόνη διάβαζε «Ρυθμίσεις» και αμέσως από κάτω τον
           τίτλο «Ρυθμίσεις»: η ίδια λέξη δύο φορές, χωρίς λόγο. */}
       <div className="bud-more-head">
-        <button type="button" className="bud-more" aria-expanded={moreOpen} aria-controls="bud-more-body" aria-describedby={moreOpen ? undefined : 'bud-more-sum'} onClick={() => toggleCollapse('more')}>
+        <button type="button" className="bud-more" aria-expanded={moreOpen} aria-controls="bud-more-body" onClick={() => toggleCollapse('more')}>
           <span>Περισσότερα</span>
           <Chevron dir={moreOpen ? 'down' : 'right'} />
         </button>
-        {!moreOpen && <p id="bud-more-sum" className="bud-more-sum">{moreSummary}</p>}
       </div>
       {moreOpen && <div id="bud-more-body" className="bud-col">{moreItems.map((x, i) => <div key={i}>{x}</div>)}</div>}
     </div>
@@ -816,8 +805,6 @@ function BudgetStyles() {
       .bud-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: ${T.sp.lg}px; align-items: start; }
       @media (min-width: 1024px) { .bud-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: ${T.sp.xxl}px; } }
       .bud-col { display: grid; gap: ${T.sp.lg}px; min-width: 0; }
-      .bud-card-head > :last-child:not(h2):not(h3) { white-space: nowrap; flex-shrink: 0; }
-      .bud-card-head { display: flex; align-items: center; justify-content: space-between; gap: ${T.sp.md}px; min-height: 24px; margin-bottom: ${T.sp.md}px; }
       .bud-hero-top { display: flex; align-items: center; justify-content: space-between; gap: ${T.sp.md}px; margin-bottom: ${T.sp.sm}px; min-height: 22px; }
       .bud-hero-top .bud-textbtn { margin: -12px 0; }
             .bud-hero-fig { display: flex; align-items: baseline; gap: ${T.sp.sm}px; flex-wrap: wrap; }
@@ -829,7 +816,6 @@ function BudgetStyles() {
       .bud-hero-cash { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: ${T.sp.md}px; row-gap: 2px; align-items: center; margin-top: ${T.sp.lg}px; padding-top: ${T.sp.md}px; border-top: 1px solid var(--border-subtle); }
       .bud-cash-label { grid-column: 1; grid-row: 1; display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
       .bud-cash-val { grid-column: 2; grid-row: 1; }
-      .bud-cash-sub { grid-column: 1 / -1; grid-row: 2; }
       .bud-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
       .bud-cats, .bud-list, .bud-items { list-style: none; margin: 0; padding: 0; }
       .bud-cat { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto 16px; grid-template-rows: auto 16px auto; column-gap: ${T.sp.md}px; row-gap: 6px; align-items: center; width: calc(100% + 16px); margin: 0 -8px; padding: 10px 8px; min-height: 56px; border-radius: ${T.radius.inner}px; cursor: pointer; transition: background 0.15s; }
@@ -863,7 +849,6 @@ function BudgetStyles() {
       .bud-more-head { display: grid; justify-items: start; gap: 2px; }
       .bud-more { display: inline-flex; align-items: center; gap: ${T.sp.sm}px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--text-primary); font: inherit; font-size: var(--fs-md); font-weight: 600; cursor: pointer; transition: color 0.15s; }
       .bud-more:hover { color: var(--accent); }
-      .bud-more-sum { margin: 0; font-size: var(--fs-note); color: var(--text-tertiary); }
       .bud-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       .bud-setting { width: 100%; display: flex; align-items: center; gap: ${T.sp.md}px; padding: ${T.sp.md}px; border-radius: ${T.radius.inner}px; border: 1px solid var(--border-subtle); background: var(--bg-elevated); color: inherit; font: inherit; text-align: left; cursor: pointer; }
       .bud-setting:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

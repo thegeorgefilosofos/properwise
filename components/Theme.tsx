@@ -259,7 +259,7 @@ export function SecHdr({ label, sub, info, right }: { label: string; sub?: strin
 // στο κρυμμένο κείμενο και κάθε σαρωτής του πάγκου (διάταξη, λέξεις, στόχοι
 // αφής) το μετρούσε σαν ορατό. Το `hidden` είναι `display: none`: τίποτα δεν
 // μετριέται, τίποτα δεν εστιάζεται. Τίποτα δεν ανοίγει μόνο του.
-export function Disclosure({ summary, meta, children, onToggle, className, defaultOpen = false }: {
+export function Disclosure({ summary, meta, children, onToggle, className, defaultOpen = false, lazy = false, open: openProp, heading, style }: {
   summary: ReactNode;
   /** Ορατό και κλειστό: ένα ποσό ή ένα πλήθος δίπλα στο βέλος. */
   meta?: ReactNode;
@@ -268,18 +268,37 @@ export function Disclosure({ summary, meta, children, onToggle, className, defau
   className?: string;
   /** Μόνο για ό,τι άνοιξε ο ίδιος ο χρήστης πριν, π.χ. από σύνδεσμο. */
   defaultOpen?: boolean;
+  /**
+   * Το περιεχόμενο στήνεται μόνο όσο είναι ανοιχτό. Για ενότητες που φέρνουν
+   * δικά τους δεδομένα (Ρυθμίσεις: ομάδα, ιστορικό, ασφάλεια): κλειστές δεν
+   * ρωτούν τη βάση. Οχι για ουρές που μετρούν τα νέα τους πριν ανοίξουν.
+   */
+  lazy?: boolean;
+  /**
+   * Ελεγχόμενο: το άνοιγμα ανήκει στον γονέα (θυμάται τις ενότητες, ή τις
+   * ανοίγει από αλλού). Χωρίς αυτό, η γραμμή κρατά μόνη της την κατάστασή της.
+   */
+  open?: boolean;
+  /** Η κεφαλίδα ως επικεφαλίδα εγγράφου (h2/h3), για ενότητες σελίδας. */
+  heading?: 2 | 3;
+  /** Το πλαίσιο γύρω από τη γραμμή (κάρτα), όταν το δίνει η ίδια η ενότητα. */
+  style?: CSSProperties;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const [own, setOwn] = useState(defaultOpen);
+  const open = openProp ?? own;
   const id = useId();
+  const btn = (
+    <button type="button" className="po-row-btn" aria-expanded={open} aria-controls={id}
+      onClick={() => { if (openProp === undefined) setOwn(!open); onToggle?.(!open); }}>
+      <span className="po-disclosure-title">{summary}</span>
+      {meta != null && meta !== false && <span className="po-disclosure-meta">{meta}</span>}
+      <svg aria-hidden="true" className="po-disclosure-chev" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+    </button>
+  );
   return (
-    <div className={className ? `po-disc ${className}` : 'po-disc'} data-open={open || undefined}>
-      <button type="button" className="po-row-btn" aria-expanded={open} aria-controls={id}
-        onClick={() => { setOpen(!open); onToggle?.(!open); }}>
-        <span className="po-disclosure-title">{summary}</span>
-        {meta != null && meta !== false && <span className="po-disclosure-meta">{meta}</span>}
-        <svg aria-hidden="true" className="po-disclosure-chev" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-      </button>
-      <div id={id} className="po-disclosure-body" hidden={!open}>{children}</div>
+    <div className={className ? `po-disc ${className}` : 'po-disc'} data-open={open || undefined} style={style}>
+      {heading === 2 ? <h2 className="po-disc-h">{btn}</h2> : heading === 3 ? <h3 className="po-disc-h">{btn}</h3> : btn}
+      <div id={id} className="po-disclosure-body" hidden={!open}>{lazy && !open ? null : children}</div>
     </div>
   );
 }

@@ -15,7 +15,7 @@ import BrandMark from '@/components/BrandMark';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { T, Btn, feAuto, feOr, fdLong, ABSENT_DATE } from '@/components/Theme';
+import { T, Btn, InfoBanner, Disclosure, feAuto, feOr, fdLong, ABSENT_DATE } from '@/components/Theme';
 import { MONTHS_NOM } from '@/lib/core/months';
 import { fmtFor } from '@/lib/core/format';
 import { callPortalWrite, portalWriteMessage, portalWriteOutcome, PORTAL_SAY, type RpcCall } from '@/lib/portal/writes';
@@ -376,7 +376,7 @@ export default function TenantPortal() {
                 // Το αραίωμα είναι για τα ψηφία· στο placeholder έβγαζε «Κ ω δ ι κ ό ς».
                 style={{ ...field, textAlign: 'center', letterSpacing: pin ? '0.3em' : undefined }}
               />
-              {pinErr && <div style={{ background: 'var(--negative-soft)', border: '1px solid var(--negative-border)', borderRadius: 10, padding: '10px 16px', fontSize: 13, color: 'var(--negative)' }}>{pinErr}</div>}
+              {pinErr && <div role="alert"><InfoBanner tone="negative">{pinErr}</InfoBanner></div>}
               {/* size="lg" γιατί είναι δημόσια σελίδα κινητού: το ύψος πεδίου φτάνει τα 44 στο δάχτυλο. */}
               <Btn variant="primary" size="lg" onClick={submitPin} disabled={pinChecking || !pin.trim()}>{pinChecking ? (E ? E.pinChecking : 'Έλεγχος…') : (E ? E.pinEnter : 'Είσοδος')}</Btn>
             </div>
@@ -418,10 +418,11 @@ export default function TenantPortal() {
                   {!due && <div style={{ ...label, marginBottom: 0 }}>{E ? E.payMethod : 'Τρόπος πληρωμής'}</div>}
                   {link && (
                     <div>
-                      <a href={link} target="_blank" rel="noopener noreferrer"
-                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 48, borderRadius: T.radius.pill, background: 'var(--accent)', color: 'var(--accent-text)', fontSize: 15, fontWeight: 700, textDecoration: 'none', fontFamily: 'inherit' }}>
+                      {/* ΤΟ ΚΟΙΝΟ ΚΥΡΙΟ ΚΟΥΜΠΙ («πιο απλό», 29/11/2026), όχι χειροποίητο
+                          `<a>` σε χάπι accent: η μία κύρια κίνηση της πύλης. */}
+                      <Btn variant="primary" field href={link} newTab>
                         {E ? E.payNow : 'Πληρωμή τώρα'}
-                      </a>
+                      </Btn>
                       <div style={{ fontSize: 12, color: 'var(--text-tertiary)', textAlign: 'center', marginTop: 8, lineHeight: 1.5 }}>{E ? E.payNowNote : 'Η πληρωμή γίνεται στον πάροχο του ιδιοκτήτη.'}</div>
                     </div>
                   )}
@@ -479,7 +480,7 @@ export default function TenantPortal() {
                           </div>
                         ))}
                       </div>
-                      {declareErr && <div role="alert" style={{ background: 'var(--negative-soft)', border: '1px solid var(--negative-border)', borderRadius: 10, padding: '10px 16px', fontSize: 13, color: 'var(--negative)', marginTop: 12 }}>{declareErr}</div>}
+                      {declareErr && <div role="alert" style={{ marginTop: 12 }}><InfoBanner tone="negative">{declareErr}</InfoBanner></div>}
                     </>
                   )}
                 </section>
@@ -492,13 +493,15 @@ export default function TenantPortal() {
                   διαλέξει κατηγορία πριν γράψει· το «πάνελ διαχείρισης» είναι
                   λέξη του ιδιοκτήτη, όχι δική του. Επικεφαλίδα, ώστε η πλοήγηση
                   ανά επικεφαλίδα να προσγειώνεται εδώ. */}
-              <h2 style={{ fontSize: 15, fontWeight: 700, margin: '0 0 4px' }}>{E ? E.requestTitle : 'Στείλε αίτημα στον ιδιοκτήτη'}</h2>
-              <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 16, lineHeight: 1.5 }}>{E ? E.requestSub : 'Βλάβη, ερώτηση ή ό,τι χρειάζεσαι. Το βλέπει αμέσως.'}</div>
-
+              {/* ΚΛΕΙΣΤΗ ΦΟΡΜΑ, ΜΙΑ ΓΡΑΜΜΗ («πιο απλό», 29/11/2026). Ηταν πάντα
+                  ανοιχτή, με τέσσερα πεδία και δεύτερο γεμάτο κουμπί κάτω από
+                  το «Πληρωμή τώρα». Ανοίγει όταν τη ζητήσεις· «Βλάβη, ερώτηση…»
+                  το λένε τα πεδία της. */}
+              <Disclosure heading={2} summary={E ? E.requestTitle : 'Στείλε αίτημα στον ιδιοκτήτη'} defaultOpen={sent}>
               {sent ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
-                  <div role="status" style={{ alignSelf: 'stretch', background: 'var(--positive-soft)', border: '1px solid var(--positive-border)', borderRadius: 10, padding: '14px 16px', color: 'var(--positive)', fontSize: 14, fontWeight: 600 }}>
-                    {E ? E.sent : 'Το αίτημα στάλθηκε. Ευχαριστούμε!'}
+                  <div role="status" style={{ alignSelf: 'stretch' }}><InfoBanner tone="positive">
+                    <strong style={{ color: 'var(--text-primary)' }}>{E ? E.sent : 'Το αίτημα στάλθηκε. Ευχαριστούμε!'}</strong>
                     {/* Η ΕΠΙΒΕΒΑΙΩΣΗ ΛΕΕΙ ΚΑΙ ΤΙ ΔΕΝ ΕΓΙΝΕ. Ενα «στάλθηκε» που
                         κρύβει τις φωτογραφίες που χάθηκαν είναι χειρότερο από
                         σφάλμα: ο ενοικιαστής φεύγει ήσυχος. */}
@@ -517,7 +520,7 @@ export default function TenantPortal() {
                             </>}
                       </div>
                     )}
-                  </div>
+                  </InfoBanner></div>
                   <Btn variant="secondary" onClick={newRequest}>{E ? E.newRequest : 'Νέο αίτημα'}</Btn>
                 </div>
               ) : (
@@ -557,10 +560,12 @@ export default function TenantPortal() {
                     {photoNote && <div role="status" style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 8, lineHeight: 1.5 }}>{photoNote}</div>}
                   </div>
 
-                  {err && <div role="alert" style={{ background: 'var(--negative-soft)', border: '1px solid var(--negative-border)', borderRadius: 10, padding: '10px 16px', fontSize: 13, color: 'var(--negative)' }}>{err}</div>}
-                  <Btn variant="primary" size="lg" type="submit" disabled={sending || !title.trim()}>{sending ? (L ? L.sending : 'Αποστολή…') : (E ? E.send : 'Αποστολή αιτήματος')}</Btn>
+                  {err && <div role="alert"><InfoBanner tone="negative">{err}</InfoBanner></div>}
+                  {/* Δευτερεύον: η κύρια κίνηση της πύλης είναι η πληρωμή. */}
+                  <Btn variant="secondary" size="lg" type="submit" disabled={sending || !title.trim()}>{sending ? (L ? L.sending : 'Αποστολή…') : (E ? E.send : 'Στείλε αίτημα')}</Btn>
                 </form>
               )}
+              </Disclosure>
             </section>
 
             {/* ═══ Η ΜΙΣΘΩΣΗ, ΓΙΑ ΑΝΑΦΟΡΑ ══════════════════════════════════════════

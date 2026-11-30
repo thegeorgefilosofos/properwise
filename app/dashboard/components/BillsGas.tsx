@@ -9,7 +9,7 @@ import { NumberInput, CustomSelect, DatePicker } from './UIComponents';
 import { useBillsSettings } from './BillsSettings';
 import { usePropertyHeating } from './usePropertyHeating';
 import { usesGas } from '@/lib/property/heating';
-import { T, fe, fn, feRate, Spinner, fixedCols, ChipToggle } from '@/components/Theme';
+import { T, fe, fn, feRate, Spinner, fixedCols, Segmented } from '@/components/Theme';
 import { canRecommend, freshness, RAAEY_COMPARE, RAAEY_NAME } from '@/lib/energy/freshness';
 // Ο κατάλογος είναι δεδομένα και ζει στο lib, όπως και του ρεύματος. Η οθόνη
 // τον διαβάζει, δεν τον φιλοξενεί: 130 γραμμές τιμών μέσα σε React component
@@ -348,14 +348,8 @@ export default function BillsGas({ propertyId, userId = '' }: Props) {
             {secHdr('Σύγκριση παρόχων', ownInView === 0
               ? `${allTariffs.length} τιμολόγια της ΡΑΑΕΥ σε ${fn(kwh)} kWh τον μήνα, χρέωση προμήθειας`
               : `${allTariffs.length} τιμολόγια σε ${fn(kwh)} kWh τον μήνα, χρέωση προμήθειας: ${allTariffs.length - ownInView} της ΡΑΑΕΥ και ${ownInView} με τιμή από τον τιμοκατάλογο του παρόχου`)}
-            <div style={{ display: 'flex', background: 'var(--bg-base)', borderRadius: T.radius.pill, padding: 4, border: '1px solid var(--border-default)' }}>
-              {/* shape="seg" και όχι "chip": η ράγα από πάνω έχει ήδη δικό της περίγραμμα. */}
-              {(['residential', 'business'] as const).map(seg => (
-                <ChipToggle key={seg} on={segmentFilter === seg} shape="seg" onClick={() => setSegmentFilter(seg)}>
-                  {seg === 'residential' ? 'Οικιακό' : 'Επιχειρηματικό'}
-                </ChipToggle>
-              ))}
-            </div>
+            <Segmented label="Τύπος παροχής" value={segmentFilter} onChange={setSegmentFilter}
+              options={[{ value: 'residential', label: 'Οικιακό' }, { value: 'business', label: 'Επιχειρηματικό' }]} />
           </div>
 
           {canRank && savings > 1 && (

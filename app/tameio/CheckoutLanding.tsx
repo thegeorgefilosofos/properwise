@@ -27,7 +27,7 @@ import { SecuredBy } from '../paketa/SecuredBy';
 import { SellerLine } from '../paketa/SellerLine';
 import { T } from '@/components/tokens';
 import { StandaloneCard, CARD_TITLE, CARD_BODY, CARD_NOTE } from '../StandaloneCard';
-import { ChipToggle, Btn } from '@/components/Theme';
+import { Segmented, Btn } from '@/components/Theme';
 import { authClient } from '@/lib/supabase/lazy';
 import { PLANS, PLAN_ORDER, type PlanId, type BillingCycle } from '@/lib/billing/plans';
 import { planFromParam, cycleFromParam } from '@/lib/billing/entitlements';
@@ -173,16 +173,9 @@ export default function CheckoutLanding({ firstCharge, moneyBack, securedBy, sec
             είναι το μόνο που αποφασίζει πραγματικά ποιο πακέτο χρειάζεται. */}
         {stage === 'choose' && (
           <div style={{ paddingTop: T.sp.xl }}>
-            {/* Η ράγα έμεινε χωρίς γέμισμα: το ενεργό `seg` ανεβαίνει με ΤΟ ΙΔΙΟ --bg-elevated
-                και πάνω σε γεμισμένη ράγα δεν θα ξεχώριζε από αυτήν. */}
-            <div style={{ display: 'flex', gap: 4, padding: 4, marginBottom: 14,
-              border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner }}>
-              {([['monthly', 'Μηνιαία'], ['annual', 'Ετήσια']] as const).map(([v, lab]) => (
-                // seg επειδή η ράγα από πάνω έχει ήδη δικό της περίγραμμα, grow για ίσα μερίδια
-                <ChipToggle key={v} on={cycle === v} onClick={() => setCycle(v)} shape="seg" grow>
-                  {lab}
-                </ChipToggle>
-              ))}
+            <div style={{ marginBottom: 14 }}>
+              <Segmented label="Χρέωση" fill value={cycle} onChange={setCycle}
+                options={[{ value: 'monthly', label: 'Μηνιαία' }, { value: 'annual', label: 'Ετήσια' }]} />
             </div>
 
             <div style={{ display: 'grid', gap: 8 }}>

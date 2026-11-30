@@ -36,7 +36,6 @@ import { createClient } from '@/lib/supabase/client';
 import * as expenseStore from '@/lib/data/expenses'
 import * as billStore from '@/lib/data/bills'
 import { T, fe, fixedCols, Skeleton, Btn, ChipToggle, PageTitle } from '@/components/Theme';
-import { navLabel } from '@/lib/nav/labels';
 import { mergeLedger, type LedgerEntry } from '@/lib/expenses/ledger';
 import { cadenceLabel } from '@/lib/expenses/expected';
 import { contractOverview, totalMonthly, CONTRACT_EMPTY_HINT, CONTRACT_LABEL, type ContractCard, type ContractKind } from '@/lib/contracts/overview';
@@ -124,13 +123,15 @@ const knownCols = (k: number): number => (k <= 5 ? Math.max(k, 1) : k === 6 ? 3 
 
 function ContractTile({ card, active, onOpen }: { card: ContractCard; active: boolean; onOpen: () => void }) {
   const period = card.everyMonths === 1 ? '' : cadenceLabel(card.everyMonths);
-  const meta = card.known
-    ? [card.provider, period, `από ${card.occurrences} ${card.occurrences === 1 ? 'λογαριασμό' : 'λογαριασμούς'}`].filter(Boolean).join(' · ')
-    : CONTRACT_EMPTY_HINT[card.kind];
+  // «ΚΑΘΕ ΔΙΜΗΝΟ · ΑΠΟ 5 ΛΟΓΑΡΙΑΣΜΟΥΣ» ΠΑΕΙ ΣΤΗΝ ΕΞΗΓΗΣΗ («πιο απλό», 29/11/2026).
+  // Ορατός μένει μόνο ο πάροχος· το πώς βγήκε το ποσό το λέει το `title` και ο
+  // αναγνώστης οθόνης. Κουμπί μέσα στο κουμπί της κάρτας (ⓘ) δεν επιτρέπεται.
+  const how = card.known ? [period, `από ${card.occurrences} ${card.occurrences === 1 ? 'λογαριασμό' : 'λογαριασμούς'}`].filter(Boolean).join(' · ') : '';
+  const meta = card.known ? (card.provider ?? '') : CONTRACT_EMPTY_HINT[card.kind];
   const Icon = KIND_ICON[card.kind];
 
   return (
-    <button type="button" onClick={onOpen} aria-pressed={active}
+    <button type="button" onClick={onOpen} aria-pressed={active} title={how || undefined}
       className="ct-tile" data-known={card.known ? '' : undefined}>
       <span className="ct-tile-top">
         <span className="ct-tile-ico"><Icon size={17} aria-hidden="true" /></span>
@@ -147,7 +148,8 @@ function ContractTile({ card, active, onOpen }: { card: ContractCard; active: bo
           <span className="ct-tile-unit">τον μήνα</span>
         </span>
       )}
-      <span className="ct-tile-meta">{meta}</span>
+      {meta && <span className="ct-tile-meta">{meta}</span>}
+      {how && <span className="sr-only">{how}</span>}
     </button>
   );
 }
@@ -229,7 +231,9 @@ export default function TabBills({
           έμοιαζε με ετικέτα ενότητας δίπλα στα μεγάλα «Δαπάνες» και
           «Προϋπολογισμός». Τώρα είναι το κοινό `PageTitle`, με το όνομα της
           καρτέλας που το ανοίγει. */}
-      <PageTitle title="Συμβόλαια" sub={`Τι έχεις και τι πληρώνεις. Οι καταχωρήσεις γίνονται στις ${navLabel('finances')}.`}
+      {/* Ο ΤΕΛΕΥΤΑΙΟΣ ΥΠΟΤΙΤΛΟΣ ΣΕΛΙΔΑΣ ΕΦΥΓΕ («πιο απλό», 29/11/2026): «Τι έχεις
+          και τι πληρώνεις…». Ο τίτλος και οι κάρτες το λένε. */}
+      <PageTitle title="Συμβόλαια"
         right={(showSkeleton || (strip.recurringPerMonth !== null && strip.recurringPerMonth > 0)) ? (
         <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           {/* Η ΠΡΑΣΙΝΗ ΚΟΥΚΚΙΔΑ «LIVE» ΕΦΥΓΕ. Δεν ήταν πληροφορία του ιδιοκτήτη:

@@ -194,7 +194,6 @@ export const OVERVIEW_EN = {
     ok: 'OK',
     whatChanged: 'See what changed',
   },
-  calendarFeed: 'Put the deadlines in your phone’s calendar. Once, then it updates by itself. Event titles are in Greek.',
   cash: {
     calm: 'Cash',
     owedToMe: 'Owed to you',
@@ -222,7 +221,6 @@ export const OVERVIEW_EN = {
     left: (steps: number, d: number) => `${steps} ${steps === 1 ? 'step' : 'steps'} to go, ${days(Math.max(0, Math.round(d)))} left`,
     done: (done: number, total: number) => `${done} of ${total} steps done.`,
     example: 'See an example',
-    tour: 'Short tour',
     exampleNote: 'The example is a property with a full year in PROPERWISE, so you can see what the app does.',
     steps: {
       property: ['Your first property', 'Type, status and rent. The tax comes out right away.', 'Add'],
