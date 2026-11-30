@@ -37,18 +37,18 @@ export type Feed = {
 export const FEEDS: readonly Feed[] = [
   // ── Φορολογικά και λογιστικά ──
   { name: 'ΑΑΔΕ', home: AADE_HOME, kind: 'official', tags: ['tax'] },
-  { name: 'Υπουργείο Οικονομικών', home: 'https://minfin.gov.gr/', kind: 'official', tags: ['tax', 'programmes'] },
+  { name: 'Υπουργείο Οικονομικών', home: 'https://minfin.gov.gr/', url: 'https://minfin.gov.gr/feed/', kind: 'official', tags: ['tax', 'programmes'] },
   { name: 'taxheaven', home: 'https://www.taxheaven.gr/', url: 'https://www.taxheaven.gr/bibliothiki/soft/xml/soft_new.xml', kind: 'news', tags: ['tax', 'legal'] },
   { name: 'eforologia', home: 'https://www.eforologia.gr/', kind: 'news', tags: ['tax'] },
   { name: 'e-forologia', home: 'https://www.e-forologia.gr/', kind: 'news', tags: ['tax'] },
-  { name: 'forologikanea', home: 'https://www.forologikanea.gr/', kind: 'news', tags: ['tax'] },
+  { name: 'forologikanea', home: 'https://www.forologikanea.gr/', url: 'https://www.forologikanea.gr/RSS/news/', kind: 'news', tags: ['tax'] },
   { name: 'ot.gr', home: 'https://www.ot.gr/', kind: 'news', tags: ['tax', 'market', 'programmes'] },
   { name: 'capital.gr', home: 'https://www.capital.gr/', url: 'https://www.capital.gr/api/tags/all/', kind: 'news', tags: ['tax', 'market'] },
-  { name: 'naftemporiki', home: 'https://www.naftemporiki.gr/', kind: 'news', tags: ['tax', 'market', 'utilities'] },
+  { name: 'naftemporiki', home: 'https://www.naftemporiki.gr/', url: 'https://www.naftemporiki.gr/feed/', kind: 'news', tags: ['tax', 'market', 'utilities'] },
   { name: 'newmoney', home: 'https://www.newmoney.gr/', kind: 'news', tags: ['tax', 'market'] },
   { name: 'mononews', home: 'https://www.mononews.gr/', kind: 'news', tags: ['tax', 'market', 'utilities'] },
   { name: 'Καθημερινή, Οικονομία', home: 'https://www.kathimerini.gr/economy/', kind: 'news', tags: ['tax', 'market', 'legal'] },
-  { name: 'in.gr, Οικονομία', home: 'https://www.in.gr/economy/', kind: 'news', tags: ['tax', 'market'] },
+  { name: 'in.gr, Οικονομία', home: 'https://www.in.gr/economy/', url: 'https://www.in.gr/economy/feed/', kind: 'news', tags: ['tax', 'market'] },
   // ── Νομικά, ακίνητα, δεδομένα ──
   { name: 'Κτηματολόγιο', home: 'https://www.ktimatologio.gr/', kind: 'official', tags: ['legal'] },
   { name: 'ΤΕΕ', home: 'https://web.tee.gr/', kind: 'official', tags: ['legal'] },
@@ -64,8 +64,8 @@ export const FEEDS: readonly Feed[] = [
   { name: 'ΔΕΔΔΗΕ', home: 'https://deddie.gr/', kind: 'official', tags: ['utilities'] },
   { name: 'ΔΕΗ', home: 'https://www.dei.gr/', kind: 'official', tags: ['utilities'] },
   { name: 'ΕΥΔΑΠ', home: 'https://www.eydap.gr/', kind: 'official', tags: ['utilities'] },
-  { name: 'ΕΥΑΘ', home: 'https://www.eyath.gr/', kind: 'official', tags: ['utilities'] },
-  { name: 'ΕΕΤΤ', home: 'https://www.eett.gr/', kind: 'official', tags: ['utilities'] },
+  { name: 'ΕΥΑΘ', home: 'https://www.eyath.gr/', url: 'https://www.eyath.gr/feed/', kind: 'official', tags: ['utilities'] },
+  { name: 'ΕΕΤΤ', home: 'https://www.eett.gr/', url: 'https://www.eett.gr/feed/', kind: 'official', tags: ['utilities'] },
   // ── Αγορά ──
   { name: 'ΕΛΣΤΑΤ', home: 'https://www.statistics.gr/', kind: 'official', tags: ['market'] },
 ];
