@@ -37,7 +37,7 @@ import { bracketsLabelForYear } from '@/lib/billing/greekTax';
 import { asOfLine } from '@/lib/facts/prices';
 import { taxLimitAsOf } from '@/lib/facts/taxLimits';
 import { PRESUMPTIVE_RULE } from '@/lib/billing/consolidate';
-import { T, TT, feAuto, fn, Card, Btn } from '@/components/Theme';
+import { T, TT, feAuto, fn, Card, Btn, Skeleton } from '@/components/Theme';
 import { fpRate } from '@/lib/core/format';
 // Η ΠΥΛΗ ΤΟΥ ΛΟΓΙΣΤΗ ΕΙΝΑΙ ΔΙΚΗ ΤΗΣ ΔΙΑΔΡΟΜΗ ΚΑΙ ΚΟΥΒΑΛΟΥΣΕ ΚΙ ΕΚΕΙΝΗ ΤΑ
 // 2,5 MB: ο λογιστής ανοίγει έναν σύνδεσμο, κοιτάζει και συνήθως δεν κατεβάζει
@@ -221,7 +221,7 @@ export default function AccountantPortal() {
 
       <div style={portalWrap}>
         {state === 'loading' && (
-          <div style={{ textAlign: 'center', color: 'var(--text-tertiary)', padding: 72, fontSize: 13 }}>Φόρτωση…</div>
+          <Skeleton rows={4} h={44} r={T.radius.inner} style={{ padding: `${T.sp.section}px 0` }} />
         )}
 
         {/* ΔΥΟ ΑΣΤΟΧΙΕΣ, ΔΥΟ ΜΗΝΥΜΑΤΑ. «Δεν βρέθηκε» σημαίνει ότι ο σύνδεσμος

@@ -987,7 +987,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
                                 {feWhole(d.price)}
                               </span>
                             )}
-                            {d.isHoliday && !d.booked && <span style={{ position: 'absolute', top: 3, right: 3, width: 4, height: 4, borderRadius: '50%', background: 'var(--text-secondary)' }} />}
+                            {d.isHoliday && !d.booked && <span style={{ position: 'absolute', top: 3, right: 3, width: 4, height: 4, borderRadius: T.radius.pill, background: 'var(--text-secondary)' }} />}
                           </button>
                         );
                       })}
@@ -1000,7 +1000,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
               <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 44, height: 10, borderRadius: 3, background: 'linear-gradient(90deg, color-mix(in srgb, var(--accent) 12%, transparent), var(--accent))' }} />τιμή ανά νύχτα, από χαμηλή σε υψηλή</span>
               {/* «υψηλή ζήτηση» έφυγε: το σημάδι δηλώνει ΑΡΓΙΑ, που είναι
                   ημερολογιακό γεγονός. Δεδομένο ζήτησης δεν έχουμε. */}
-              <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ width: 4, height: 4, borderRadius: '50%', background: 'var(--accent)' }} />αργία</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ width: 4, height: 4, borderRadius: T.radius.pill, background: 'var(--accent)' }} />αργία</span>
               {/* ΤΟ ΥΠΟΜΝΗΜΑ ΞΑΝΑΠΟΚΤΑ ΤΗΝ ΤΡΙΤΗ ΓΡΑΜΜΗ ΤΟΥ, ΤΩΡΑ ΜΕ ΛΟΓΟ.
                   Είχε αφαιρεθεί σωστά, όταν εξηγούσε μια παύλα που δεν υπήρχε
                   πουθενά. Στη συνέχεια η κλεισμένη ημέρα έγραφε τη λέξη

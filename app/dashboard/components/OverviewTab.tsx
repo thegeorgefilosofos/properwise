@@ -81,6 +81,12 @@ import { taxProfileOf } from '@/lib/tax/greekTaxCalendar'
 import PortalShare from './PortalShare'
 import OccupancyPanel from './OccupancyPanel'
 import PolicyNotice from './PolicyNotice'
+import dynamic from 'next/dynamic'
+import { YearReadySkeleton } from './YearReadyMeter'
+import type { ReadyItem } from '@/lib/accounting/yearReady'
+// «Η ΧΡΟΝΙΑ ΣΟΥ» ΣΤΗΝ ΚΟΡΥΦΗ (Πιο απλό, 3). Χωριστό πακέτο: φέρνει μαζί του τον
+// φάκελο του λογιστή, που η υπόλοιπη αρχική δεν χρειάζεται.
+const HomeYearReady = dynamic(() => import('./HomeYearReady'), { ssr: false, loading: () => <YearReadySkeleton /> })
 import { athensToday, isoYear, isoMonth } from '@/lib/core/time'
 import { type IncomeRent } from '@/lib/income/propertyIncome'
 import { yearExpensesOf, expenseParts, expensePartsShort, EXPENSE_LABELS, INCOME_LABELS, rentIncome, yieldIncome, propertyStatus, hostingReceipts, hostingParts, hostingPartsShort, HOSTING_LABELS, YIELD_LABELS, YIELD_SHORT_LABELS, YIELD_INCOME_SHORT_LABELS, yieldCosts, yieldPlatformFees, PLATFORM_FEE_LABELS, enfiaYear, closedTaxRefs, propertyRentTax, targetMonthlyOf, rentTaxBasisLabel } from '@/lib/facts'
@@ -133,7 +139,11 @@ function stepFitsProperty(key: string, prop: Property): boolean {
 /** Πόσο μένει η αναίρεση στην οθόνη: όσο και στα Εισερχόμενα και στον Προϋπολογισμό. */
 const UNDO_MS = 6000;
 
-export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, profileType = 'individual', legalForm = 'individual', startSlot, agendaExclude }: { prop: Property;
+export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, profileType = 'individual', legalForm = 'individual', startSlot, agendaExclude, onOpenProperty, onEditProperty }: { prop: Property;
+  /** Ανοίγει άλλο ακίνητο σε καρτέλα: τα βήματα του «Η χρονιά σου» αφορούν όλο το χαρτοφυλάκιο. */
+  onOpenProperty?: (propertyId: string, tab: string) => void;
+  /** Ανοίγει τον οδηγό άλλου ακινήτου (το ΑΤΑΚ που λείπει από το Ε9). */
+  onEditProperty?: (propertyId: string) => void;
   /**
    * Η λίστα «Από πού ξεκινάς», ΚΑΤΩ από το κεντρικό ποσό (13/11/2026). Ηταν
    * πάνω από όλα και στο τηλέφωνο έσπρωχνε τον φόρο του νέου χρήστη κάτω από
@@ -878,8 +888,21 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
     });
   };
 
+  // Κάθε βήμα του «Η χρονιά σου» οδηγεί στη διόρθωσή του, όπως στη Λογιστική:
+  // στο ίδιο ακίνητο με την καρτέλα, σε άλλο αφού ανοίξει εκείνο. Τα
+  // δικαιολογητικά ζουν στον φάκελο της Λογιστικής.
+  const fixReady = (i: ReadyItem) => {
+    const other = i.propertyId && i.propertyId !== prop.id ? i.propertyId : null
+    if (i.fix === 'rent') { if (other && onOpenProperty) onOpenProperty(other, 'tenant'); else onNavigate('tenant') }
+    else if (i.fix === 'expenses') onNavigate('finances')
+    else if (i.fix === 'mydata') onNavigate('settings')
+    else if (i.fix === 'property') { if (i.propertyId && onEditProperty) onEditProperty(i.propertyId); else onNavigate('edit') }
+    else onNavigate('accounting')
+  }
+
   if (loading) return (
     <div>
+      <div style={{marginBottom:T.sp.section}}><YearReadySkeleton /></div>
       <SkeletonKPIs n={5} />
       <div className="grid-main">
         <div className="card"><Skeleton w={140} h={11} style={{marginBottom:16}}/><Skeleton h={120} r={10}/></div>
@@ -904,6 +927,15 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       <h1 className="sr-only" ref={headingRef} tabIndex={-1}>{ES ? ES.nav.overview : navLabel('overview')}</h1>
       <p role="status" className="sr-only">{EO && retryNote ? (retryNote === 'Φορτώθηκαν όλα.' ? EO.failed.allLoaded : EO.failed.notAll) : retryNote}</p>
 
+      {/* ═══ ΜΙΑ ΠΡΟΤΑΣΗ ΣΤΗΝ ΚΟΡΥΦΗ («Πιο απλό, 3», 30/11/2026) ════════════════
+          Η αρχική λέει ένα πράγμα: πόσο απέχει η χρονιά από τον λογιστή. Ο ίδιος
+          μετρητής με τη Λογιστική (YearReadyMeter)· το επόμενο βήμα του είναι το
+          ΜΟΝΟ κύριο κουμπί της οθόνης. Ολα τα άλλα ακολουθούν, ήσυχα. */}
+      <div style={{marginBottom:T.sp.section}}>
+        <HomeYearReady userId={userId} properties={properties}
+          profileType={profileType} legalForm={legalForm} hasLoan={loans.length > 0} onFix={fixReady} />
+      </div>
+
       {/* ═══ Η ΚΕΦΑΛΙΔΑ ΠΟΥ ΕΛΕΙΠΕ ══════════════════════════════════════════
           Η οθόνη άνοιγε με ένα μοναχικό κουμπί «Αναφορά (PDF)» στοιχισμένο
           δεξιά, σε δική του γραμμή: μια ολόκληρη ζώνη ύψους για μια
@@ -923,7 +955,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           {(heroIsNet || enfiaMissing) && (
           <div style={{fontFamily:T.font.sans,fontSize:'var(--fs-note)',color:'var(--text-secondary)'}}>{EO
             ? (enfiaMissing ? EO.hero.enfia(enfiaNext?.year ?? year) : EO.hero.net(year))
-            : enfiaMissing ? `ΕΝΦΙΑ ${enfiaNext?.year ?? year}` : `Καθαρό ${year}, με ό,τι ξέρουμε σήμερα`}</div>
+            : enfiaMissing ? `ΕΝΦΙΑ ${enfiaNext?.year ?? year}` : `Καθαρό ${year} ως σήμερα`}</div>
           )}
           {enfiaMissing
             ? <div style={{marginTop:4}}>
@@ -991,7 +1023,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
             μπάρα είναι συρτάρι. Η «Αναφορά σε PDF» μένει δευτερεύουσα. */}
         {/* ΕΝΑ ΕΙΚΟΝΙΔΙΟ ΓΙΑ ΤΗ ΣΑΡΩΣΗ (κριτική σχεδίασης r3): η φωτογραφική μηχανή
             της πλαϊνής μπάρας, όχι πλαίσιο σάρωσης εδώ και μηχανή εκεί. */}
-        <Btn variant="primary" className="tour-scan ov-scan-hero" onClick={()=>onNavigate('scan')}>
+        <Btn variant="secondary" className="tour-scan ov-scan-hero" onClick={()=>onNavigate('scan')}>
           <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
           {EO ? EO.hero.scan : 'Σάρωσε έγγραφο'}
         </Btn>

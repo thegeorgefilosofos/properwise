@@ -17,8 +17,8 @@ import { PLANS } from '@/lib/billing/plans'
 import EnfiaPanel from './EnfiaPanel';
 import AccountantDossier from './AccountantDossier'
 import YearReadyCard from './YearReadyCard'
-import { dossierCompleteness } from '@/lib/facts/completeness'
 import type { ReadyItem } from '@/lib/accounting/yearReady'
+import { readyDocsOf } from '@/lib/accounting/yearReadyInputs'
 import { ACCOUNTANT_SEND_LABEL } from './accountantSend'
 import { UNCOLLECTED_RENT_RULE as UNCOLLECTED_RULE } from '@/lib/accounting/dossier'
 import { statusLabel, type StatusRow } from '@/lib/property/status'
@@ -157,11 +157,8 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
   // (`appItemReady`)· εδώ μόνο του δίνουμε τι έχει η χρήση.
   const yearData = { rent: rentThisYear, stays: staysThisYear, costs: costsThisYear }
 
-  const readyDocs = dossierCompleteness({
-    form: dossier.profile.form, books: dossier.profile.books, properties: dossierProps,
-    hasRenovation: dossier.profile.hasRenovation, hasLoan: dossier.profile.hasLoan, ownershipChanged: dossier.profile.ownershipChanged,
-    ticked: dossier.have, data: yearData, gaps: dossierExport.gaps,
-  }).items.filter(i => i.who === 'owner' && i.blocking).map(i => ({ id: i.id, title: i.title, done: i.done }))
+  // Ο ίδιος υπολογισμός με την αρχική (lib/accounting/yearReadyInputs.ts).
+  const readyDocs = readyDocsOf(dossier, dossierProps)
   // Κάθε βήμα οδηγεί στη διόρθωσή του: στο ίδιο ακίνητο με την καρτέλα, σε
   // άλλο ακίνητο αφού ανοίξει εκείνο.
   const fixReady = (i: ReadyItem) => {
@@ -856,7 +853,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
           return (
           <div style={{ ...card, display:'flex', alignItems:'center', gap:12, flexWrap:'wrap', borderColor: st==='drift'?'var(--warning)':'var(--border-subtle)' }}>
             <span style={{ display:'inline-flex', alignItems:'center', gap:6, height:26, padding:'0 10px', borderRadius: T.radius.chip, background: st==='drift' ? `color-mix(in srgb, var(--warning) 12%, transparent)` : 'var(--bg-elevated)', color: st==='drift' ? 'var(--warning)' : 'var(--text-secondary)', fontSize: 'var(--fs-xs)', fontWeight:700, letterSpacing:'0.5px', fontFamily: T.font.sans }}>
-              {st==='unknown'?<Unlock size={12}/>:st==='open'?(isCurrent?<span className="live-dot" style={{ width:7, height:7, borderRadius:'50%', background:'var(--accent)', flexShrink:0 }}/>:<Unlock size={12}/>):<Lock size={12}/>}{meta.label}
+              {st==='unknown'?<Unlock size={12}/>:st==='open'?(isCurrent?<span className="live-dot" style={{ width:7, height:7, borderRadius: T.radius.pill, background:'var(--accent)', flexShrink:0 }}/>:<Unlock size={12}/>):<Lock size={12}/>}{meta.label}
             </span>
             <span style={{ fontSize: 'var(--fs-base)', color:'var(--text-secondary)', fontFamily: T.font.sans }}>
               {st==='unknown'?<>Δεν μπορέσαμε να διαβάσουμε αν η χρήση {year} είναι κλειδωμένη. Δεν εμφανίζεται κουμπί κλειδώματος: αν είναι ήδη κλειδωμένη, ένα νέο κλείδωμα θα έσβηνε το αρχικό στιγμιότυπο. Ανανέωσε τη σελίδα.</>:st==='open'?(isCurrent?<>Χρήση {year} σε εξέλιξη · μήνας {provMonth} από 12.</>:isFuture?<>Η χρήση {year} δεν έχει ξεκινήσει ακόμη.</>:<>Χρήση {year} ολοκληρωμένη, έτοιμη για κλείδωμα.</>):st==='drift'?<>Η χρήση {year} κλειδώθηκε, αλλά τα δεδομένα άλλαξαν έκτοτε.</>:<>Χρήση {year}, κλειδωμένη στις {new Date(closing!.locked_at).toLocaleDateString('el-GR')}.</>}

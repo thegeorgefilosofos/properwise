@@ -16,7 +16,7 @@
 // --negative, --bg-*, --text-*, --border-*).
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { ReactNode, CSSProperties, type MouseEvent, useState, useEffect, useId } from 'react';
+import { ReactNode, CSSProperties, type MouseEvent, useState, useEffect, useId, useContext } from 'react';
 
 // Τα tokens ζουν σε module ΧΩΡΙΣ React (components/tokens.ts) ώστε να μπορεί να
 // τα εισάγει και Server Component. Εδώ ξανα-εξάγονται αυτούσια, ώστε τα ~600
@@ -31,7 +31,7 @@ import { GlueTail } from './TextGlue';
 // και ξαναεξάγονται εδώ αυτούσια.
 export { quietFocus, OVERLAY_BASE_Z, ABOVE_ASSISTANT_Z, isOverlayOpen, lockScroll, useOverlayShell, CloseButton, MODAL_WIDTH, Modal, pressable, Btn, IconBtn, ChipToggle, Segmented, LinkBtn } from './ThemeCore';
 export type { ModalSize } from './ThemeCore';
-import { useOverlayShell, CloseButton, MODAL_WIDTH, Btn, type ModalSize } from './ThemeCore';
+import { useOverlayShell, CloseButton, MODAL_WIDTH, Btn, InSurface, type ModalSize } from './ThemeCore';
 
 // ═══ RuntimeImg, η εικόνα που ΔΕΝ υπάρχει τη στιγμή του build ════════════
 //
@@ -71,7 +71,25 @@ export function RuntimeImg(
 }
 
 // ═══ Skeleton, placeholder φόρτωσης (αντικαθιστά τα «Φόρτωση…») ══════════
-export function Skeleton({ w = '100%', h = 14, r = 8, style }: { w?: number | string; h?: number | string; r?: number; style?: CSSProperties }) {
+//
+// ΚΑΙ ΓΙΑ ΟΛΟΚΛΗΡΗ ΕΝΟΤΗΤΑ («Πιο απλό, 3», 30/11/2026). Με `rows` γίνεται
+// στοίβα από γραμμές στο ύψος `h`, με `role="status"` και όνομα για τον
+// αναγνώστη οθόνης: η θέση των «Φόρτωση…» και των κύκλων που γύριζαν στις
+// κύριες οθόνες. Ενα σχήμα φόρτωσης σε όλη την εφαρμογή.
+export function Skeleton({ w = '100%', h = 14, r = 8, style, rows, label = 'Φόρτωση' }: {
+  w?: number | string; h?: number | string; r?: number; style?: CSSProperties;
+  /** Πόσες γραμμές, για ενότητα που φορτώνει ολόκληρη. */
+  rows?: number;
+  /** Το όνομα της στοίβας για τον αναγνώστη οθόνης. */
+  label?: string;
+}) {
+  if (rows) return (
+    <div role="status" aria-label={label} style={{ display: 'grid', gap: T.sp.sm, ...style }}>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="skeleton" style={{ width: i === rows - 1 && rows > 1 ? '60%' : w, height: h, borderRadius: r }} />
+      ))}
+    </div>
+  );
   return <div className="skeleton" style={{ width: w, height: h, borderRadius: r, ...style }} />;
 }
 
@@ -108,7 +126,7 @@ export function SkeletonKPIs({ n = 4 }: { n?: number }) {
 export function Spinner({ size = 22, label }: { size?: number; label?: string }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: 40 }}>
-      <div style={{ width: size, height: size, borderRadius: '50%', border: `${Math.max(2, size / 12)}px solid var(--border-subtle)`, borderTopColor: 'var(--accent)', animation: 'spin 0.7s linear infinite' }} />
+      <div style={{ width: size, height: size, borderRadius: T.radius.pill, border: `${Math.max(2, size / 12)}px solid var(--border-subtle)`, borderTopColor: 'var(--accent)', animation: 'spin 0.7s linear infinite' }} />
       {label && <span style={{ ...TT.bodySm, color: 'var(--text-tertiary)' }}>{label}</span>}
     </div>
   );
@@ -136,6 +154,12 @@ const toneVars = (tone: Tone) => {
 // αλλάξει όψη.
 const CARD_PAD = { sm: T.sp.lg, md: 18, lg: T.sp.xl } as const;
 
+// ΚΑΡΤΑ ΜΕΣΑ ΣΕ ΚΑΡΤΑ («Πιο απλό, 3»). Η εσωτερική δεν ζωγραφίζει δεύτερο
+// πλαίσιο: μένει ομάδα χωρίς περίγραμμα, σκιά και φόντο, εκτός αν ο καλών
+// δίνει ρητά δικό του (π.χ. περίγραμμα προειδοποίησης). Ο κανόνας `.card
+// .card` του globals.css κάνει το ίδιο για τις κάρτες που γράφονται ως κλάση.
+// Το σήμα (`InSurface`) ζει στο ThemeCore: το Modal το μηδενίζει.
+
 export function Card({ children, style, className, pad = 'sm', gap = true, elevation = 'raised', tabIndex }: {
   children: ReactNode; style?: CSSProperties; className?: string;
   /** Εστιάσιμη κάρτα: το tap σε κινητό αποκαλύπτει ό,τι το hover σε desktop (focus-within). */
@@ -148,14 +172,20 @@ export function Card({ children, style, className, pad = 'sm', gap = true, eleva
   elevation?: 'raised' | 'flat';
 }) {
   const flat = elevation === 'flat';
+  const nested = useContext(InSurface);
+  if (nested) return (
+    <div className={className} tabIndex={tabIndex} style={{ marginBottom: gap ? T.sp.lg : 0, background: 'transparent', border: 'none', boxShadow: 'none', padding: 0, ...style }}>
+      {children}
+    </div>
+  );
   return (
     <div className={className} tabIndex={tabIndex} style={{
       background: 'var(--surface-raised)',
       border: flat ? 'none' : '1px solid var(--border-raised)',
-      borderRadius: T.radius.card, padding: CARD_PAD[pad], marginBottom: gap ? T.sp.lg : 0,
-      boxShadow: flat ? 'var(--elev-1)' : 'var(--highlight-inset), var(--elev-1)', ...style,
+      borderRadius: 'var(--radius)', padding: CARD_PAD[pad], marginBottom: gap ? T.sp.lg : 0,
+      boxShadow: flat ? 'var(--elev-1)' : 'var(--shadow)', ...style,
     }}>
-      {children}
+      <InSurface.Provider value>{children}</InSurface.Provider>
     </div>
   );
 }
@@ -192,7 +222,7 @@ export function SideSheet({ open, onClose, ariaLabel, size = 'md', header, foote
     <div {...backdrop} role="dialog" aria-modal="true" aria-label={ariaLabel}
       style={{ position: 'fixed', inset: 0, background: T.scrim, display: 'flex', justifyContent: 'flex-end', zIndex: z, overscrollBehavior: 'contain' }}>
       <div ref={panelRef} tabIndex={-1} onClick={e => e.stopPropagation()}
-        style={{ width: `min(${MODAL_WIDTH[size]}px, 100%)`, height: '100%', background: 'var(--bg-surface)', borderLeft: '1px solid var(--border-subtle)', boxShadow: 'var(--elev-3)', display: 'flex', flexDirection: 'column', overflow: 'hidden', outline: 'none', overscrollBehavior: 'contain', animation: 'sheetIn 0.22s cubic-bezier(0.2,0,0,1) both' }}>
+        style={{ width: `min(${MODAL_WIDTH[size]}px, 100%)`, height: '100%', background: 'var(--bg-surface)', borderLeft: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow)', display: 'flex', flexDirection: 'column', overflow: 'hidden', outline: 'none', overscrollBehavior: 'contain', animation: `sheetIn ${T.motion.css} both` }}>
         <style>{`@keyframes sheetIn{from{transform:translateX(28px);opacity:0}to{transform:none;opacity:1}}
           @media (prefers-reduced-motion: reduce){@keyframes sheetIn{from{opacity:1}to{opacity:1}}}`}</style>
 
@@ -202,7 +232,7 @@ export function SideSheet({ open, onClose, ariaLabel, size = 'md', header, foote
         </div>
 
         <div style={{ flex: 1, padding: T.sp.xxl, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: T.sp.xl }}>
-          {children}
+          <InSurface.Provider value={false}>{children}</InSurface.Provider>
         </div>
 
         {footer && (
@@ -1020,7 +1050,7 @@ export function InfoBanner({ children, tone = 'info', className }: { children: R
   const tv = toneVars(tone);
   return (
     <div style={{ background: tv.bg, border: `1px solid ${tv.border}`, borderRadius: T.radius.inner, padding: '10px 16px', marginBottom: 10, display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-      <div style={{ width: 6, height: 6, borderRadius: '50%', background: tv.color, flexShrink: 0, marginTop: 6 }}/>
+      <div style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: tv.color, flexShrink: 0, marginTop: 6 }}/>
       <div className={className} style={{ flex: 1, fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.6 }}>{children}</div>
     </div>
   );

@@ -1083,7 +1083,7 @@ export default function TabDocuments({
       {lightbox && lightbox.url && (
         <div {...pressable(() => setLightbox(null))}
           style={{ position: 'fixed', inset: 0, background: T.scrim, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: T.sp.xxl, flexDirection: 'column', gap: T.sp.md }}>
-          <CloseButton onClose={() => setLightbox(null)} tone="onMedia" style={{ position: 'absolute', top: T.sp.lg, right: T.sp.lg, borderRadius: '50%' }} />
+          <CloseButton onClose={() => setLightbox(null)} tone="onMedia" style={{ position: 'absolute', top: T.sp.lg, right: T.sp.lg, borderRadius: T.radius.pill }} />
           {/* Η ΑΚΤΙΝΑ ΜΕΝΕΙ T.radius.inner (10), ΟΧΙ T.radius.modal (18). Είχε γίνει
               «modal» στο πέρασμα των tokens, αλλά αυτό ακριβώς λέει το σχόλιο από
               πάνω ότι ΔΕΝ είναι: δεν υπάρχει επιφάνεια παραθύρου εδώ. Η ακτίνα δεν
@@ -1243,7 +1243,7 @@ function FileInner({ items, a }: { items: Item[]; a: FileActions }) {
 // media βάφει λευκό 0,14 χωρίς θόλωμα, εδώ είναι το σκίαστρο 0,55 με blur(2px).
 const OverlayBtn = ({ title, onClick, children }: { title: string; onClick: (e: React.MouseEvent) => void; children: React.ReactNode }) => (
   <button onClick={onClick} title={title} className="po-box"
-    style={{ width: 26, height: 26, borderRadius: '50%', border: 'none', background: 'var(--scrim-media)', color: 'var(--on-media)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{children}</button>
+    style={{ width: 26, height: 26, borderRadius: T.radius.pill, border: 'none', background: 'var(--scrim-media)', color: 'var(--on-media)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{children}</button>
 );
 
 function FileCard({ i, a }: { i: Item; a: FileActions }) {
@@ -1333,7 +1333,7 @@ function FileRow({ i, a }: { i: Item; a: FileActions }) {
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span className="po-elide" title={i.title} style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', maxWidth: 360 }}>{shownName(i)}</span>
-          {i.pending && <span role="img" aria-label="Σε εκκρεμότητα" title="Σε εκκρεμότητα" style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--warning)', flexShrink: 0 }} />}
+          {i.pending && <span role="img" aria-label="Σε εκκρεμότητα" title="Σε εκκρεμότητα" style={{ width: 8, height: 8, borderRadius: T.radius.pill, background: 'var(--warning)', flexShrink: 0 }} />}
           <OriginTag i={i} hide={a.showFolder ? FOLDER_LABEL[i.folder] : undefined}/>
           {a.showFolder && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--accent)', fontWeight: 600 }}>{FOLDER_LABEL[i.folder]}</span>}
         </div>
@@ -1420,7 +1420,7 @@ function OriginTag({ i, hide }: { i: Item; hide?: string }) {
 
 // Μικρός σπίνερ γραμμής (ίδια γλώσσα με το Spinner του Theme, χωρίς το padding του).
 const RowSpinner = () => (
-  <span style={{ width: 13, height: 13, borderRadius: '50%', border: '2px solid var(--border-subtle)', borderTopColor: 'var(--accent)', animation: 'spin 0.7s linear infinite', display: 'inline-block', flexShrink: 0 }}/>
+  <span style={{ width: 13, height: 13, borderRadius: T.radius.pill, border: '2px solid var(--border-subtle)', borderTopColor: 'var(--accent)', animation: 'spin 0.7s linear infinite', display: 'inline-block', flexShrink: 0 }}/>
 );
 
 const STAGE_TEXT: Record<DraftStatus, string> = {

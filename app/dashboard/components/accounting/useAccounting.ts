@@ -48,7 +48,7 @@ import {
 } from '@/lib/accounting/statement'
 import {
   shortTermYearSummary, derivedPlatformFees, monthsWithOwnPlatformFee, staysMissingPlatformFee,
-  isHouseType, yearShare,
+  isHouseType,
 } from '@/lib/tax/shortTermTax'
 import { bankReceiptMatters, presumptiveDeductionRateForYear } from '@/lib/billing/consolidate'
 import { resolveEnfia } from '@/lib/billing/propertyFacts'
@@ -78,8 +78,9 @@ import { CAPITALISABLE } from '@/lib/tax/elpAccounts'
 import { CATEGORIES, isDeductible, resolveCategory } from '@/lib/expenses/taxonomy'
 import { useAccountantDossier } from '../AccountantDossier'
 import { fetchDossierPapers } from '../dossierPapers'
-import { defaultBookkeeping, statusesForYear, type LegalForm } from '@/lib/accounting/dossier'
+import { defaultBookkeeping, type LegalForm } from '@/lib/accounting/dossier'
 import type { CompletenessProperty } from '@/lib/facts/completeness'
+import { readyDossierProps, dossierSeedForm } from '@/lib/accounting/yearReadyInputs'
 import { readStatus, type PropertyStatus, type StatusRow } from '@/lib/property/status'
 import { strBusinessNotice } from '@/lib/property/ama'
 import { printRentCertificate, downloadOfficialRentCertificate } from '../rentCertificate'
@@ -837,20 +838,16 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
   // ΚΑΙ ΜΕ ΤΟ ΑΤΑΚ ΚΑΙ ΤΟΝ ΑΜΑ ΤΟΥΣ. Ο μετρητής πληρότητας (lib/facts/completeness)
   // τα κρίνει από τα στοιχεία, όχι από το κουτάκι· `undefined` όταν η γραμμή
   // ήρθε χωρίς αυτά (το ανοιχτό ακίνητο, όταν η λίστα δεν διαβάστηκε).
-  const dossierProps = useMemo(():CompletenessProperty[]=>{
-    const rows:{ id?:string|null; name?:string|null; status_detail?:string|null; rental_mode?:string|null; atak?:string|null; ama?:string|null }[] = allProps.length ? allProps : (prop?[prop]:[])
-    return rows.map(p=>{
-      const status = readStatus(p) as PropertyStatus
-      const rentPeriods = allRent.filter(r=>r.property_id===p.id&&r.period_year===year).length
-      const stayCount = allStays.filter(st=>st.property_id===p.id&&yearShare(st,year)>0).length
-      return { id: p.id || undefined, name: p.name || 'Ακίνητο', status, yearStatuses: statusesForYear(status, { rentPeriods, stays: stayCount }), atak: p.atak, ama: p.ama }
-    })
-  },[allProps,prop,allRent,allStays,year])
+  // Η μετατροπή ζει στο lib/accounting/yearReadyInputs.ts: την κάνει με τον
+  // ίδιο τρόπο και η αρχική, για τον μετρητή «Η χρονιά σου».
+  const dossierProps = useMemo(():CompletenessProperty[]=>
+    readyDossierProps(allProps.length ? allProps : (prop?[prop]:[]), allRent, allStays, year)
+  ,[allProps,prop,allRent,allStays,year])
   // Αφετηρία, μόνο για χρήστη που δεν έχει δηλώσει ακόμη τίποτα: ό,τι ήδη ξέρουμε.
   // Η μορφή έρχεται από τη δήλωση της υποδοχής, όχι από τη δυαδική περίληψη:
   // μια ΟΕ δεν είναι ΑΕ και τα βιβλία τους διαφέρουν.
   const dossierSeed = useMemo(()=>{
-    const form:LegalForm = businessMode ? (legalForm==='individual' ? 'sole_trader' : legalForm) : 'individual'
+    const form:LegalForm = dossierSeedForm(businessMode, legalForm)
     return { form, books: defaultBookkeeping(form), hasLoan: loans.length>0 }
   },[businessMode,legalForm,loans])
   const dossier = useAccountantDossier(userId, year, dossierSeed)

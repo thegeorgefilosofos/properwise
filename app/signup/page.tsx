@@ -822,7 +822,7 @@ export default function SignupPage() {
                   και το κρίνει ο server. */}
               {isReferralCode(refCode) && (
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '12px 14px', marginBottom: chosenPlan ? 12 : 24, borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}>
-                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--text-tertiary)', flexShrink: 0, marginTop: 8 }} />
+                  <span style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: 'var(--text-tertiary)', flexShrink: 0, marginTop: 8 }} />
                   {/* ΤΕΣΣΕΡΙΣ ΩΣ ΠΕΝΤΕ ΓΡΑΜΜΕΣ ΣΕ ΣΤΗΛΗ 400. Το πλαίσιο αφαιρεί το γέμισμα των 14 κι
                       την κουκκίδα με το κενό της, οπότε στο κείμενο μένουν 354: 208 χαρακτήρες
                       στα 13. Ριγμένη δεξιά άκρη ακριβώς πάνω από το πλαίσιο του τιμοκαταλόγου

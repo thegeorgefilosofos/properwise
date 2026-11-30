@@ -882,7 +882,7 @@ export default function TabChecklist({ propertyId, userId, embedded, profileType
             const catDone = items.filter(i => i.category === c.id && i.status === 'done').length
             return (
               <ChipToggle key={c.id} on={filterCat === c.id} onClick={() => setFilterCat(filterCat === c.id ? 'all' : c.id)}>
-                <div style={{ width: 6, height: 6, borderRadius: '50%', background: c.color, flexShrink: 0 }} />
+                <div style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: c.color, flexShrink: 0 }} />
                 {c.label}
           {/* ═══ Η ΘΑΜΠΑΔΑ ΤΟΥ ΚΕΙΜΕΝΟΥ ΔΕΝ ΕΙΝΑΙ `opacity` ════════════════════
               ΜΕΤΡΗΜΕΝΟ ΣΤΟ ΦΩΤΕΙΝΟ ΘΕΜΑ, ΠΟΥ ΔΕΝ ΕΙΧΕ ΣΑΡΩΘΕΙ ΠΟΤΕ: ο πάγκος
@@ -972,7 +972,7 @@ export default function TabChecklist({ propertyId, userId, embedded, profileType
             return (
               <div key={cat.id}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: cat.color, flexShrink: 0 }} />
+                  <div style={{ width: 8, height: 8, borderRadius: T.radius.pill, background: cat.color, flexShrink: 0 }} />
                   <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)', fontFamily: T.font.sans }}>{cat.label}</span>
                   <div style={{ flex: 1, height: 1, background: 'linear-gradient(to right, var(--border-default), transparent)' }} />
                   {/* ΔΥΟ ΔΙΟΡΘΩΣΕΙΣ ΣΕ ΜΙΑ ΓΡΑΜΜΗ.

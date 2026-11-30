@@ -52,7 +52,7 @@ import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 // Οι ρυθμίσεις ανά ενότητα έχουν ένα σπίτι: lib/data/settings.
 import * as settings from '@/lib/data/settings';
-import { T, TT, fe, feWhole, fp, SecHdr, Spinner, fixedCols, Btn } from '@/components/Theme';
+import { T, TT, fe, feWhole, fp, SecHdr, fixedCols, Btn, Skeleton } from '@/components/Theme';
 import { openMyaadeImport } from './myaadeOpen';
 import { NumberInput, CustomSelect } from './UIComponents';
 import { aadeTitle } from '@/components/AadeLink';
@@ -366,7 +366,7 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
     upd({ enfiaReductions: cur.includes(key) ? cur.filter(k => k !== key) : [...cur, key] });
   };
 
-  if (loading) return <Spinner label="Φόρτωση…" />;
+  if (loading) return <Skeleton rows={4} h={44} r={T.radius.inner} style={{ padding: T.sp.lg }} />;
 
   // Οι δύο κάρτες του ΕΝΦΙΑ φοράνε τη συνταγή της `.card` του globals.css, με
   // τις ΙΔΙΕΣ μεταβλητές: ήταν οι τελευταίες δύο της εφαρμογής που κάθονταν

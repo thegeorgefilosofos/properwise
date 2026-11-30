@@ -82,10 +82,10 @@ export default function MonthlyFeedbackNudge() {
         {/* Το `flex: 1` ζει στον γονέα του κουμπιού: το Btn είναι inline-flex και δεν απλώνεται μόνο του,
             οπότε το `field` του δίνει το πλήρες πλάτος του κελιού και το ύψος πεδίου που είχε. */}
         <div style={{ flex: 1, minWidth: 0, display: 'flex' }}>
-          <Btn variant="primary" onClick={give} field>Πες τη γνώμη σου</Btn>
+          <Btn variant="secondary" onClick={give} field>Πες τη γνώμη σου</Btn>
         </div>
         {/* `size="lg"` και όχι `field`: κρατά το ύψος πεδίου χωρίς να διεκδικήσει πλάτος. */}
-        <Btn variant="secondary" onClick={close} size="lg">Άλλη φορά</Btn>
+        <Btn variant="ghost" onClick={close} size="lg">Άλλη φορά</Btn>
       </div>
       <div style={{ marginTop: 12, paddingTop: 2, borderTop: '1px solid var(--border-subtle)' }}>
         {/* Σύνδεσμος μόνος του σε γραμμή, άρα χειριστήριο: 44 ύψος αφής. Οσο ήταν

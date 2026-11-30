@@ -106,7 +106,7 @@ export function ItemRow({ item, allItems, onToggle, onEdit, onDelete, onAddToCal
         // θα το τέντωνε σε 20 επί 44 και θα χάλαγε τον κύκλο. Η κλάση po-box
         // δίνει αόρατη ζώνη 44 επί 44 γύρω του, χωρίς να κουνηθεί η διάταξη.
         <button type="button" className="po-box" onClick={() => { if (!blocked) onToggle() }} aria-label={done ? 'Αναίρεση ολοκλήρωσης' : 'Ολοκλήρωση'}
-          style={{ width: 20, height: 20, borderRadius: '50%', flexShrink: 0, border: '2px solid ' + cbColor, background: cbBg, cursor: blocked ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s', animation: pop ? 'taskCheckPop 0.44s cubic-bezier(.34,1.56,.64,1)' : undefined }}
+          style={{ width: 20, height: 20, borderRadius: T.radius.pill, flexShrink: 0, border: '2px solid ' + cbColor, background: cbBg, cursor: blocked ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s', animation: pop ? 'taskCheckPop 0.44s cubic-bezier(.34,1.56,.64,1)' : undefined }}
           onMouseEnter={e => { if (!done && !blocked) { e.currentTarget.style.borderColor = 'var(--accent)'; e.currentTarget.style.background = 'var(--accent-soft)' } }}
           onMouseLeave={e => { if (!done && !blocked) { e.currentTarget.style.borderColor = overdue ? 'var(--negative)' : 'var(--border-default)'; e.currentTarget.style.background = 'transparent' } }}>
           {done && (
@@ -124,7 +124,7 @@ export function ItemRow({ item, allItems, onToggle, onEdit, onDelete, onAddToCal
       <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 10px' }}>
         {/* Η ΕΚΠΡΟΘΕΣΜΗ ΣΕΙΡΑ ΕΧΕΙ ΗΔΗ ΤΗΝ ΕΝΔΕΙΞΗ ΤΗΣ: κόκκινο κουτάκι και κόκκινη
             προθεσμία. Η τελεία προτεραιότητας από πάνω έκανε δύο σήματα για ένα. */}
-        {priShowDot(item.priority) && !(overdue && !done) && <span title={'Προτεραιότητα: ' + getPri(item.priority).label} style={{ width: 7, height: 7, borderRadius: '50%', background: item.priority === 'critical' ? priDotColor(item.priority) : 'transparent', border: item.priority === 'critical' ? 'none' : '1.5px solid var(--text-tertiary)', boxSizing: 'border-box', flexShrink: 0 }} />}
+        {priShowDot(item.priority) && !(overdue && !done) && <span title={'Προτεραιότητα: ' + getPri(item.priority).label} style={{ width: 7, height: 7, borderRadius: T.radius.pill, background: item.priority === 'critical' ? priDotColor(item.priority) : 'transparent', border: item.priority === 'critical' ? 'none' : '1.5px solid var(--text-tertiary)', boxSizing: 'border-box', flexShrink: 0 }} />}
         {/* Η ΔΙΑΓΡΑΦΗ ΛΕΕΙ «ΕΓΙΝΕ», ΟΧΙ Η ΔΙΑΦΑΝΕΙΑ. Με 0,6 πάνω στο δευτερεύον
             γκρι η αντίθεση έπεφτε στο 3,85:1, κάτω από το 4,5 του WCAG AA. */}
         <span style={{ fontSize: 14, fontWeight: 500, color: done || blocked ? 'var(--text-secondary)' : 'var(--text-primary)', textDecoration: done ? 'line-through' : 'none', fontFamily: T.font.sans, transition: 'color 0.3s ease' }} className="po-elide">
@@ -173,7 +173,7 @@ export function ItemRow({ item, allItems, onToggle, onEdit, onDelete, onAddToCal
           που θα ξανάγραφαν ενσωματωμένο στυλ πάνω στην `.po-ico`. */}
       {!selecting && (
         <button ref={menuBtnRef} type="button" className="po-box" onClick={openMenu} title="Ενέργειες" aria-label="Ενέργειες"
-          style={{ width: 30, height: 30, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', border: '1px solid ' + (showMenu ? 'var(--border-default)' : 'transparent'), background: showMenu ? 'var(--bg-elevated)' : 'transparent', color: 'var(--text-secondary)', opacity: hov || coarse || showMenu ? 1 : 0, transition: 'opacity 0.15s, background 0.15s' }}
+          style={{ width: 30, height: 30, borderRadius: T.radius.pill, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', border: '1px solid ' + (showMenu ? 'var(--border-default)' : 'transparent'), background: showMenu ? 'var(--bg-elevated)' : 'transparent', color: 'var(--text-secondary)', opacity: hov || coarse || showMenu ? 1 : 0, transition: 'opacity 0.15s, background 0.15s' }}
           onMouseEnter={e => { e.currentTarget.style.background = 'var(--bg-elevated)' }}
           onMouseLeave={e => { if (!showMenu) e.currentTarget.style.background = 'transparent' }}>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>

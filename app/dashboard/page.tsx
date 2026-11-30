@@ -37,12 +37,13 @@ import { backTarget } from '@/lib/nav/history';
 import StartPanel from './components/StartPanel';
 import DemoPreview from './components/DemoPreview';
 import { CommandPalette, type CommandItem } from './components/CommandPalette';
-import { T, Btn, Modal, Spinner, SecHdr } from '@/components/Theme';
+import { T, Btn, Modal, Skeleton, SecHdr } from '@/components/Theme';
 import PropertyAssistant from './components/PropertyAssistant';
 import PropertySwitcher from './components/PropertySwitcher';
 import DpaModal from './components/DpaModal';
 import CookieConsent from '@/app/CookieConsent';
 import UpdateWatcher from './components/UpdateWatcher';
+import NewsChip from './components/NewsChip';
 import { planBriefing } from './components/assistantPersona';
 import UpgradeModal from './components/UpgradeModal';
 import dynamic from 'next/dynamic';
@@ -161,8 +162,12 @@ export default function Dashboard() {
   const tabName = (id: string) => (E ? E.nav[id] ?? id : navLabel(id));
 
   if (loading || !user || (locale === 'en' && (!E || !EO))) return (
-    <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:'calc(100vh / var(--zoom, 1))',background:'var(--bg-base)'}}>
-      <Spinner size={48} label={E ? E.loading : 'Φόρτωση…'} />
+    // ΣΚΕΛΕΤΟΣ, ΟΧΙ ΚΥΚΛΟΣ ΠΟΥ ΓΥΡΙΖΕΙ («Πιο απλό, 3»): το σχήμα της αρχικής,
+    // με τη γραμμή της χρονιάς πρώτη, ώσπου να έρθει ο λογαριασμός.
+    <div style={{minHeight:'calc(100vh / var(--zoom, 1))',background:'var(--bg-base)',padding:`${T.sp.section*2}px ${T.sp.lg}px`}}>
+      <div style={{maxWidth:720,margin:'0 auto'}}>
+        <Skeleton rows={4} h={44} r={T.radius.inner} label={E ? E.loading : 'Φόρτωση'} />
+      </div>
     </div>
   );
 
@@ -507,7 +512,7 @@ export default function Dashboard() {
                       της ετικέτας σε στενή οθόνη. */}
                   <div className="topbar-status-wrap" style={{position:'relative',minWidth:0}}>
                     <button onClick={()=>setStatusDropdown(v=>!v)} className="topbar-status" title={E ? E.statusTitle : 'Κατάσταση ακινήτου και εργαλεία (επεξεργασία, διαγραφή)'} aria-haspopup="menu" aria-expanded={statusDropdown} style={{display:'flex',alignItems:'center',gap: 8,minHeight:T.h.sm,padding:'0 10px 0 12px',borderRadius: T.radius.chip,border:'1px solid var(--border-default)',background:statusDropdown?'var(--bg-hover)':'transparent',cursor:'pointer',fontFamily: T.font.sans,fontSize:12,fontWeight:500,color:'var(--text-primary)',transition:'background 0.15s'}} onMouseEnter={e=>{if(!statusDropdown)e.currentTarget.style.background='var(--bg-hover)'}} onMouseLeave={e=>{if(!statusDropdown)e.currentTarget.style.background='transparent'}}>
-                      <div style={{width:6,height:6,borderRadius:'50%',background:statusColor,flexShrink:0}}/>
+                      <div style={{width:6,height:6,borderRadius: T.radius.pill,background:statusColor,flexShrink:0}}/>
                       {/* ΤΟ ΨΑΛΙΔΙ ΘΕΛΕΙ ΣΤΟΙΧΕΙΟ ΓΙΑ ΝΑ ΠΙΑΣΕΙ. Η ετικέτα ήταν
                           γυμνό κείμενο ανάμεσα σε δύο στοιχεία, οπότε το
                           `text-overflow: ellipsis` δεν είχε πάνω σε τι να
@@ -528,7 +533,7 @@ export default function Dashboard() {
                           const active = readStatus(selected)===k;
                           return (
                             <button className="po-hov-fill" key={k} role="menuitem" onClick={()=>updateStatus(k)} style={{display:'flex',alignItems:'flex-start',gap:12,width:'100%',padding:'10px 16px',border:'none',cursor:'pointer',fontFamily: T.font.sans,fontSize:14,fontWeight:active?600:400,color:'var(--text-primary)',textAlign:'left'}} >
-                              <div style={{width:8,height:8,borderRadius:'50%',background:STATUS_COLORS[k],flexShrink:0,marginTop:4}}/>
+                              <div style={{width:8,height:8,borderRadius: T.radius.pill,background:STATUS_COLORS[k],flexShrink:0,marginTop:4}}/>
                               {/* Η εξήγηση δεν είναι διακόσμηση: «Βραχυχρόνια»
                                   και «Μακροχρόνια» καθορίζουν ΠΟΙΑ εργαλεία
                                   εμφανίζονται, οπότε η επιλογή πρέπει να είναι
@@ -590,6 +595,10 @@ export default function Dashboard() {
                   `topbar-search` είναι που το κάνει 44 κεντραρισμένο στο κινητό·
                   σε υπολογιστή δείχνει και το πλακίδιο του ⌘K, άρα δεν είναι
                   ούτε καθαρό εικονοκούμπι. */}
+              {/* ΤΟ ΗΣΥΧΟ «N ΝΕΑ» («Πιο απλό, 3»): ό,τι ήρθε μόνο του (μηνύματα,
+                  myDATA, νόμος, νέα έκδοση), στη μπάρα για να φαίνεται από κάθε
+                  καρτέλα. Μόνο όταν υπάρχει κάτι· ποτέ αναδυόμενο. */}
+              <NewsChip userId={user.id} onNavigate={(t)=>setNav(t)} />
               <button onClick={()=>setCmdkOpen(true)} className="topbar-search po-hov-fill" title={E ? E.searchTitle(kbdHint) : `Αναζήτηση και γρήγορες ενέργειες (${kbdHint})`} aria-label={E ? E.search : 'Αναζήτηση'} style={{display:'flex',alignItems:'center',gap:8,height:T.h.md,padding:'0 10px 0 12px',borderRadius: T.radius.pill,border:'1px solid var(--border-default)',color:'var(--text-secondary)',cursor:'pointer',flexShrink:0}} >
                 <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
                 <span className="desktop-only" style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.mono,color:'var(--text-tertiary)',border:'1px solid var(--border-subtle)',borderRadius: T.radius.xs,padding:'1px 5px'}}>{kbdHint}</span>
@@ -697,7 +706,9 @@ export default function Dashboard() {
               {navSafe==='overview'  && <OverviewTab key={selected.id} prop={selected}
                 startSlot={<StartPanel state={startState} collapsed={startCollapsed} onToggle={toggleStartPanel}
                   onNavigate={(t)=> t==='scan' ? setQuickAddOpen(true) : t==='add' ? tryAddProperty() : t==='edit-basics' ? (setEditFocus('basics'), setEditProperty(selected)) : setNav(t)}
-                  onPreview={()=>setShowPreview(true)} />} agendaExclude={agendaCoveredByStart(startState)} properties={properties} userId={user.id} onNavigate={(t)=> t==='scan' ? setQuickAddOpen(true) : t==='edit' ? setEditProperty(selected) : t==='edit-rent' ? (setEditFocus('rent'), setEditProperty(selected)) : t==='edit-enfia' ? (setEditFocus('enfia'), setEditProperty(selected)) : setNav(t)} tabVisible={navVisible} profileType={effProfileType} legalForm={taxForm}/>}
+                  onPreview={()=>setShowPreview(true)} />} agendaExclude={agendaCoveredByStart(startState)} properties={properties} userId={user.id} onNavigate={(t)=> t==='scan' ? setQuickAddOpen(true) : t==='edit' ? setEditProperty(selected) : t==='edit-rent' ? (setEditFocus('rent'), setEditProperty(selected)) : t==='edit-enfia' ? (setEditFocus('enfia'), setEditProperty(selected)) : setNav(t)} tabVisible={navVisible} profileType={effProfileType} legalForm={taxForm}
+                onOpenProperty={(id,t)=>{ const p=properties.find(x=>x.id===id); if(p){ setSelected(p); setNav(t); } }}
+                onEditProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setEditFocus('owner_afm'); setEditProperty(p); } }}/>}
               {nav==='finances'  && <TabFinances key={selected.id} propertyId={selected.id} userId={user.id} propertyName={selected.name} properties={financeProperties} profileType={effProfileType} legalForm={taxForm} onScan={()=>setQuickAddOpen(true)} onNewExpense={()=>setManualExpense(n=>n+1)} openAddNonce={manualExpense} handledAddNonce={handledExpense} onAddHandled={setHandledExpense} />}
               {nav==='calendar'  && <TabCalendar key={selected.id} propertyId={selected.id} userId={user.id} openTasks={checklistAlerts} onOpenTasks={()=>setNav('checklist')}/>}
               {/* ═══ Η ΒΡΑΧΥΧΡΟΝΙΑ ΣΤΕΚΕΤΑΙ ΜΟΝΗ ΤΗΣ ═══════════════════════════

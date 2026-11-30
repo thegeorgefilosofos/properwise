@@ -296,7 +296,7 @@ const RowTitle = ({ state, text, hint }: {
  */
 const Check = ({ on, next }: { on: boolean; next?: boolean }) => (
   <span aria-hidden style={{
-    width: 20, height: 20, borderRadius: '50%', flexShrink: 0, boxSizing: 'border-box',
+    width: 20, height: 20, borderRadius: T.radius.pill, flexShrink: 0, boxSizing: 'border-box',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     background: on ? 'var(--accent)' : 'var(--surface-raised)',
     border: `2px solid ${on ? 'var(--accent)' : next ? 'var(--border-default)' : 'var(--border-subtle)'}`,

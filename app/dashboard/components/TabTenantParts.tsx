@@ -30,7 +30,7 @@ import type { TenantsEn } from '@/lib/i18n/en/app/tenants';
 export const InfoBlock = ({ title, children, tone }: { title: string; children: React.ReactNode; tone?: string }) => (
   <div style={{ padding:'14px 0', borderBottom:'1px solid var(--border-subtle)' }}>
     <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:6 }}>
-      <div style={{ width:5, height:5, borderRadius:'50%', background:tone||'var(--accent)' }}/>
+      <div style={{ width:5, height:5, borderRadius: T.radius.pill, background:tone||'var(--accent)' }}/>
       <span style={{ fontSize:12, fontWeight:600, color:'var(--text-primary)', fontFamily:T.font.sans }}>{title}</span>
     </div>
     <div style={{ fontSize:12, color:'var(--text-secondary)', fontFamily:T.font.sans, lineHeight:1.7, paddingLeft: 12 }}>{children}</div>
@@ -308,7 +308,7 @@ export function FilePickRow({ label, hint, busy, docs, onPick, en }: {
         <div style={{ marginTop:12, display:'flex', flexDirection:'column' as const, gap:6 }}>
           {docs.map(d=>(
             <div key={d.id} style={{ display:'flex', alignItems:'center', gap:8, fontSize:12, color:'var(--text-secondary)', fontFamily:T.font.sans, minWidth:0 }}>
-              <span style={{ width:5, height:5, borderRadius:'50%', background:'var(--text-tertiary)', flexShrink:0 }}/>
+              <span style={{ width:5, height:5, borderRadius: T.radius.pill, background:'var(--text-tertiary)', flexShrink:0 }}/>
               <span style={{ overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' as const }}>{d.file_name}</span>
             </div>
           ))}

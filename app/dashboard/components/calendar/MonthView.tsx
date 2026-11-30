@@ -399,8 +399,8 @@ export function MonthView({ events, currentDate, selectedDate, onDayClick, onDay
                   {day!=null&&(
                     <>
                       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom: 4 }}>
-                        <span aria-current={isToday?'date':undefined} style={{ fontSize: 'var(--fs-base)', fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', fontWeight:isToday||isSelected?700:400, color:isToday?'var(--accent-text)':isSelected?'var(--accent)':wknd||hol?'var(--text-tertiary)':'var(--text-secondary)', width:24, height:24, borderRadius:'50%', background:isToday?'var(--accent)':'transparent', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>{day}</span>
-                        {hasOverdue&&<span style={{ width:6, height:6, borderRadius:'50%', background:'var(--negative)' }}/>}
+                        <span aria-current={isToday?'date':undefined} style={{ fontSize: 'var(--fs-base)', fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', fontWeight:isToday||isSelected?700:400, color:isToday?'var(--accent-text)':isSelected?'var(--accent)':wknd||hol?'var(--text-tertiary)':'var(--text-secondary)', width:24, height:24, borderRadius: T.radius.pill, background:isToday?'var(--accent)':'transparent', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>{day}</span>
+                        {hasOverdue&&<span style={{ width:6, height:6, borderRadius: T.radius.pill, background:'var(--negative)' }}/>}
                       </div>
                       {/* Η αργία, κολλητά στην ημερομηνία της. Ο χώρος κρατιέται
                           και στα κελιά χωρίς αργία, ώστε ο διάδρομος από κάτω να

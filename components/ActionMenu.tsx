@@ -47,6 +47,8 @@ export function ActionMenu({
   glyph,
   heading,
   size = 'md',
+  chip = false,
+  onOpenChange,
 }: {
   label: string;
   icon?: React.ReactNode;
@@ -65,6 +67,13 @@ export function ActionMenu({
   heading?: React.ReactNode;
   /** `lg` όταν κάθεται δίπλα σε πεδίο ή επιλογέα (T.h.lg), για ίσα ύψη στη σειρά. */
   size?: 'md' | 'lg';
+  /**
+   * Το ήσυχο σήμα «N νέα» (NewsChip, «Πιο απλό, 3»): πιλούλα στο χρώμα του
+   * τόνου, χωρίς περίγραμμα και χωρίς βέλος. Ανοίγει την ίδια λίστα.
+   */
+  chip?: boolean;
+  /** Ανοιγε ή έκλεισε η λίστα (το σήμα σημειώνει τα νέα ως ειδωμένα). */
+  onOpenChange?: (open: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState(false);
@@ -132,6 +141,15 @@ export function ActionMenu({
     setPos({ top, left, width, maxHeight: Math.max(0, cssViewH() - top - EDGE) });
   }, [align]);
 
+  // Ο γονέας μαθαίνει κάθε αλλαγή, από όπου κι αν ήρθε (πάτημα, Escape, έξω).
+  const openChange = useRef(onOpenChange);
+  useEffect(() => { openChange.current = onOpenChange; });
+  const firstRun = useRef(true);
+  useEffect(() => {
+    if (firstRun.current) { firstRun.current = false; return; }
+    openChange.current?.(open);
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     // rAF and cleanup run outside the effect body, so no synchronous setState here.
@@ -161,24 +179,24 @@ export function ActionMenu({
   return (
     // `po-more`: το «⋯» κρατά το τετράγωνό του σε σειρά ενεργειών που μοιράζει
     // το πλάτος ίσα (globals.css, μπλοκ της αξιολόγησης σχεδίασης 3).
-    <div ref={ref} className={iconOnly ? 'po-more' : undefined} style={{ position: 'relative' }}>
+    <div ref={ref} className={chip ? 'po-news' : iconOnly ? 'po-more' : undefined} style={{ position: 'relative' }}>
       <button
         type="button"
         title={title}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={iconOnly ? label : undefined}
+        aria-label={iconOnly || chip ? label : undefined}
         ref={btnRef}
         onPointerDown={() => { byPointer.current = true; }}
         onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') byPointer.current = false; }}
         onClick={() => { place(); setOpen(o => !o); }}
-        className="po-hov-accent"
-        style={{
+        className={chip ? 'po-news-chip' : 'po-hov-accent'}
+        style={chip ? undefined : {
           // ΤΟ ΜΕΝΟΥ ΕΙΝΑΙ ΚΟΥΜΠΙ, ΟΧΙ ΚΟΥΜΠΑΚΙ. Με `T.h.sm` έβγαινε 32 ενώ το
           // `Btn` δίπλα του είναι 36: μετρημένο στις Επαφές, «Περισσότερα» και
           // «Σάρωση κάρτας» στην ίδια σειρά με τέσσερα εικονοστοιχεία διαφορά.
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: size === 'lg' ? T.h.lg : T.h.md,
-          ...(iconOnly ? { width: size === 'lg' ? T.h.lg : T.h.md, padding: 0, borderRadius: T.radius.pill } : { padding: '0 13px', borderRadius: T.radius.modal }),
+          ...(iconOnly ? { width: size === 'lg' ? T.h.lg : T.h.md, padding: 0, borderRadius: T.radius.pill } : { padding: '0 13px', borderRadius: T.radius.pill }),
           // ΤΟ ΧΡΩΜΑ ΤΟΥ ΠΕΡΙΓΡΑΜΜΑΤΟΣ ΚΑΙ ΤΟΥ ΚΕΙΜΕΝΟΥ ΤΑ ΔΙΝΕΙ Η ΚΛΑΣΗ. Ηταν
           // γραμμένα εδώ ως τριαδικοί πάνω στο `open`· επειδή το ενσωματωμένο
           // στυλ νικά κάθε κανόνα κλάσης, η `po-hov-accent` ΔΕΝ ίσχυε ποτέ: ούτε
@@ -189,10 +207,11 @@ export function ActionMenu({
           fontFamily: T.font.sans, transition: 'background-color 0.13s, border-color 0.13s, color 0.13s, box-shadow 0.13s, transform 0.13s, opacity 0.13s', whiteSpace: 'nowrap',
         }}
       >
-        {iconOnly ? (glyph ?? <MoreHorizontal size={18} aria-hidden="true" />) : <>
+        {/* Στο τηλέφωνο το σήμα γράφει μόνο τον αριθμό· η λέξη μένει στο όνομά του. */}
+        {chip ? <>{label.split(' ')[0]}<span className="po-news-word">{label.slice(label.indexOf(' '))}</span></> : iconOnly ? (glyph ?? <MoreHorizontal size={18} aria-hidden="true" />) : <>
           {icon}
           {label}
-          <ChevronDown size={14} style={{ transition: 'transform 0.18s ease', transform: open ? 'rotate(180deg)' : 'none', opacity: 0.7 }} />
+          <ChevronDown size={14} style={{ transition: `transform ${T.motion.css}`, transform: open ? 'rotate(180deg)' : 'none', opacity: 0.7 }} />
         </>}
       </button>
 
@@ -203,10 +222,10 @@ export function ActionMenu({
             position: 'fixed', top: pos.top, left: pos.left,
             width: pos.width, minWidth: Math.min(MENU_WIDTH, pos.width),
             maxHeight: pos.maxHeight, overflowY: 'auto', overscrollBehavior: 'contain',
-            background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.popup,
-            boxShadow: 'var(--elev-3)', padding: 6, zIndex: 200,
+            background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius)',
+            boxShadow: 'var(--shadow)', padding: 6, zIndex: 200,
             opacity: shown ? 1 : 0, transform: shown ? 'translateY(0)' : 'translateY(-4px)',
-            transition: 'opacity 0.14s ease, transform 0.14s ease',
+            transition: `opacity ${T.motion.css}, transform ${T.motion.css}`,
           }}
         >
           {heading && (

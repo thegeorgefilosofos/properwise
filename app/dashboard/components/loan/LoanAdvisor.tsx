@@ -382,7 +382,7 @@ export function LoanAdvisor({
               <div>
                 {sorted.map((item,i)=>(
                   <FindingRow key={item.id} last={i===sorted.length-1}
-                    lead={<span className="po-lead-ico" style={{width:20,height:20,borderRadius:'50%',background:item.el?'var(--accent-dim)':'var(--bg-elevated)',border:item.el?'none':'1px solid var(--border-subtle)',display:'flex',alignItems:'center',justifyContent:'center'}}>
+                    lead={<span className="po-lead-ico" style={{width:20,height:20,borderRadius: T.radius.pill,background:item.el?'var(--accent-dim)':'var(--bg-elevated)',border:item.el?'none':'1px solid var(--border-subtle)',display:'flex',alignItems:'center',justifyContent:'center'}}>
                       {item.el
                         ?<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
                         :<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="2.5" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>}

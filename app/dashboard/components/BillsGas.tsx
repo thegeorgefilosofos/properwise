@@ -9,7 +9,7 @@ import { NumberInput, CustomSelect, DatePicker } from './UIComponents';
 import { useBillsSettings } from './BillsSettings';
 import { usePropertyHeating } from './usePropertyHeating';
 import { usesGas } from '@/lib/property/heating';
-import { T, fe, fn, feRate, Spinner, fixedCols, Segmented } from '@/components/Theme';
+import { T, fe, fn, feRate, fixedCols, Segmented, Skeleton } from '@/components/Theme';
 import { canRecommend, freshness, RAAEY_COMPARE, RAAEY_NAME } from '@/lib/energy/freshness';
 // Ο κατάλογος είναι δεδομένα και ζει στο lib, όπως και του ρεύματος. Η οθόνη
 // τον διαβάζει, δεν τον φιλοξενεί: 130 γραμμές τιμών μέσα σε React component
@@ -209,7 +209,7 @@ export default function BillsGas({ propertyId, userId = '' }: Props) {
     .map(t => ({ value: t.id, label: `${t.name}, ${t.badge}, ${t.kwh != null ? `${fk(t.kwh)}/kWh` : 'χωρίς γνωστή τιμή'}` }));
   const networkOptions  = NETWORK_OPERATORS.map(n => ({ value: n.value, label: `${n.label} (${n.region})` }));
 
-  if (loading) return <Spinner label="Φόρτωση…" />;
+  if (loading) return <Skeleton rows={4} h={44} r={T.radius.inner} style={{ padding: T.sp.lg }} />;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -354,7 +354,7 @@ export default function BillsGas({ propertyId, userId = '' }: Props) {
 
           {canRank && savings > 1 && (
             <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '10px 16px', marginBottom: 14, display: 'flex', gap: 10, alignItems: 'center' }}>
-              <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--text-tertiary)' }}/>
+              <div style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: 'var(--text-tertiary)' }}/>
               <span style={{ fontSize: 12, fontFamily: T.font.sans, color: 'var(--text-primary)' }}>
                 Δυνητική εξοικονόμηση <strong style={{ fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', color: 'var(--text-primary)' }}>{fe(savings)} τον μήνα</strong> ({fe(savings * 12)} τον χρόνο) με το φθηνότερο τιμολόγιο, στη χρέωση προμήθειας. Δίκτυο, ΕΦΚ και ΦΠΑ είναι ίδια σε κάθε πάροχο και δεν εξοικονομούνται. Επιβεβαίωσε την τρέχουσα προσφορά στον πάροχο.
               </span>
@@ -472,7 +472,7 @@ export default function BillsGas({ propertyId, userId = '' }: Props) {
               const sv = SEV_STYLE[h.severity];
               return (
                 <div key={i} style={{ background: sv.bg, border: `1px solid ${sv.border}`, borderRadius: T.radius.inner, padding: '10px 14px', display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-                  <div style={{ width: 6, height: 6, borderRadius: '50%', background: sv.dot, flexShrink: 0, marginTop: 4 }}/>
+                  <div style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: sv.dot, flexShrink: 0, marginTop: 4 }}/>
                   <div style={{ flex: 1, fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.5 }}>{h.text}</div>
                 </div>
               );

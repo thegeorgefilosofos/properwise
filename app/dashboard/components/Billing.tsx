@@ -26,7 +26,7 @@ import * as properties from '@/lib/data/properties';
 import * as billing from '@/lib/data/billing';
 import { nameDaysLeft, nameLockedError, NAME_LOCK_DAYS, NAME_LOCKED_TEXT } from './nameLock';
 import { TextInput, CustomSelect, FIELD_LABEL_ROW } from './UIComponents';
-import { T, Btn, LinkBtn, InfoBanner, Spinner, Card, SecHdr, Chip, Segmented, fixedCols, fe, fd } from '@/components/Theme';
+import { T, Btn, LinkBtn, InfoBanner, Card, SecHdr, Chip, Segmented, fixedCols, fe, fd, Skeleton } from '@/components/Theme';
 import { PLANS, PLAN_ORDER, normalizePlan, annualPerMonth, type PlanId, type BillingCycle } from '@/lib/billing/plans';
 // Η ΦΑΣΗ ΤΗΣ ΣΥΝΔΡΟΜΗΣ ΔΕΝ ΚΡΙΝΕΤΑΙ ΕΔΩ. Οι καταστάσεις τις ονομάζει ο
 // έμπορος και τις γράφει ο webhook· η οθόνη τις διαβάζει από την ίδια πηγή.
@@ -182,7 +182,7 @@ export default function Billing({ userId, wantPlan = null, wantCycle = null, onP
     else setSaveErr(nameLockedError(error) ? NAME_LOCKED_TEXT : 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.');
   };
 
-  if (loading) return <Spinner label="Φόρτωση…" />;
+  if (loading) return <Skeleton rows={4} h={44} r={T.radius.inner} style={{ padding: T.sp.lg }} />;
   const isInvoice = d.doc_type === 'invoice';
   const country = (d.country || 'GR').toUpperCase();
   const isGr = country === 'GR';

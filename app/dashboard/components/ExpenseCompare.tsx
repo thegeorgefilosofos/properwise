@@ -453,7 +453,7 @@ export default function ExpenseCompare({ spends, today }: Props) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: c.drivers.length > 0 ? 16 : 0 }}>
               {c.caveats.map((t, i) => (
                 <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-                  <span aria-hidden style={{ width: 4, height: 4, borderRadius: '50%', background: 'var(--text-tertiary)', flexShrink: 0, marginTop: 8 }} />
+                  <span aria-hidden style={{ width: 4, height: 4, borderRadius: T.radius.pill, background: 'var(--text-tertiary)', flexShrink: 0, marginTop: 8 }} />
                   <span style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>{C && c.oneOff ? C.oneOff(c.oneOff.dir, c.oneOff.title || (EX ? EX.categoryEn(c.oneOff.category) : ''), c.baseKey) : t}</span>
                 </div>
               ))}

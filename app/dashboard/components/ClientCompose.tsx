@@ -210,7 +210,7 @@ export default function ClientCompose({ open, onClose, clients, supabase }: {
             // ── Αποτέλεσμα αποστολής ────────────────────────────────────────
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-                <div style={{ width: 34, height: 34, borderRadius: '50%', background: (summary?.failed ? 'var(--warning-soft)' : 'var(--positive-soft)'), border: `1px solid ${summary?.failed ? 'var(--warning-border)' : 'var(--positive-border)'}`, color: summary?.failed ? 'var(--warning)' : 'var(--positive)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>✓</div>
+                <div style={{ width: 34, height: 34, borderRadius: T.radius.pill, background: (summary?.failed ? 'var(--warning-soft)' : 'var(--positive-soft)'), border: `1px solid ${summary?.failed ? 'var(--warning-border)' : 'var(--positive-border)'}`, color: summary?.failed ? 'var(--warning)' : 'var(--positive)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>✓</div>
                 <div>
                   <div style={{ ...TT.h2 }}>Στάλθηκε</div>
                   <div style={{ ...TT.bodySm }}>{summary?.sent || 0} στάλθηκαν{summary?.failed ? ` · ${summary.failed} απέτυχαν` : ''}</div>

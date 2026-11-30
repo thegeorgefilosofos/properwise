@@ -82,7 +82,7 @@ export default function ActivityLog() {
           display: 'flex', alignItems: 'flex-start', gap: 12, padding: '11px 0',
           borderBottom: i < rows.length - 1 ? '1px solid var(--border-subtle)' : 'none',
         }}>
-          <span aria-hidden style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--border-raised)', flexShrink: 0, marginTop: 6 }} />
+          <span aria-hidden style={{ width: 7, height: 7, borderRadius: T.radius.pill, background: 'var(--border-raised)', flexShrink: 0, marginTop: 6 }} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 'var(--fs-base)', color: 'var(--text-primary)', fontFamily: T.font.sans, lineHeight: 1.4 }}>
               {activityLabel(r)}

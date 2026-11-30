@@ -189,7 +189,7 @@ export default function ApprovalPanel({
           <div style={{padding:'12px 16px',background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',borderRadius:10,display:'flex',flexDirection:'column',gap:8}}>
             {res.suggestions.map((s,i)=>(
               <div key={i} style={{display:'flex',alignItems:'flex-start',gap: 8}}>
-                <span style={{width:5,height:5,borderRadius:'50%',background:'var(--border-default)',flexShrink:0,marginTop:6}}/>
+                <span style={{width:5,height:5,borderRadius: T.radius.pill,background:'var(--border-default)',flexShrink:0,marginTop:6}}/>
                 <span style={{fontSize: 'var(--fs-base)',color:'var(--text-secondary)',lineHeight:1.55,fontFamily: T.font.sans}}>{s}</span>
               </div>
             ))}
