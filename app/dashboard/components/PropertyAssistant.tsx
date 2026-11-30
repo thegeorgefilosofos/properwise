@@ -571,7 +571,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
               {/* ΜΙΑ ΠΡΟΤΑΣΗ ΑΝΑ ΓΡΑΜΜΗ. Ως ενιαίο κείμενο έσπαγε σε τρεις
                   κεντραρισμένες γραμμές στη μέση της φράσης. */}
               <p style={{ ...TT.caption, color: 'var(--text-tertiary)', textAlign: 'center', margin: '8px 14px 0', textWrap: 'pretty' }}>
-                {(E ? E.disclosure : aiDisclosureLines(prefs.formal)).map((l, i) => <span key={i} style={{ display: 'block' }}>{l}</span>)}
+                {aiDisclosureLines(prefs.formal).map((l, i) => <span key={i} style={{ display: 'block' }}>{E ? E.disclosure[i] : l}</span>)}
               </p>
               {(E ? quotaLineEn(quota) : remainingLine(quota, prefs.formal)) && (
                 <div style={{ ...TT.caption, color: 'var(--text-tertiary)', textAlign: 'center', marginTop: 4 }}>
