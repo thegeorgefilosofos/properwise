@@ -18,6 +18,7 @@ import * as rentStore from '@/lib/data/rent'
 import * as stayStore from '@/lib/data/stays'
 import { declarationYear } from '@/lib/core/declarationYear'
 import { athensToday } from '@/lib/core/time'
+import { withPaid } from '@/lib/home/rentTap'
 import { defaultBookkeeping, type LegalForm } from '@/lib/accounting/dossier'
 import type { ReadyItem } from '@/lib/accounting/yearReady'
 import {
@@ -26,7 +27,7 @@ import {
 import { useAccountantDossier } from './AccountantDossier'
 import { useYearReady, YearReadyMeter, YearReadySkeleton } from './YearReadyMeter'
 
-export default function HomeYearReady({ userId, properties, profileType = 'individual', legalForm = 'individual', hasLoan = false, onFix }: {
+export default function HomeYearReady({ userId, properties, profileType = 'individual', legalForm = 'individual', hasLoan = false, onFix, refreshKey = 0, justPaid = null }: {
   userId: string
   /** Όλο το χαρτοφυλάκιο, όπως το διάβασε η σελίδα (`*`, άρα και ΑΤΑΚ και ΑΜΑ). */
   properties: readonly ReadyPropRow[]
@@ -35,6 +36,13 @@ export default function HomeYearReady({ userId, properties, profileType = 'indiv
   /** Η αφετηρία του φακέλου για όποιον δεν τον έχει ανοίξει ποτέ, όπως στη Λογιστική. */
   hasLoan?: boolean
   onFix: (item: ReadyItem) => void
+  /** Αλλάζει μετά από κάθε είσπραξη ή αναίρεση: τα ενοίκια ξαναδιαβάζονται. */
+  refreshKey?: number
+  /**
+   * Ο μήνας που μόλις πατήθηκε «Πληρώθηκε». Φεύγει από τα βήματα αμέσως
+   * (`withPaid`), πριν γυρίσει η νέα ανάγνωση· η βάση λέει το ίδιο μετά.
+   */
+  justPaid?: { propertyId: string; year: number; month: number } | null
 }) {
   const supabase = useMemo(() => createClient(), [])
   const year = useMemo(() => declarationYear(athensToday()), [])
@@ -55,16 +63,17 @@ export default function HomeYearReady({ userId, properties, profileType = 'indiv
       setRent(rR.rows); setStays(sR.rows); setFailed(!!rR.error || !!sR.error); setLoaded(true)
     })()
     return () => { alive = false }
-  }, [supabase, userId])
+  }, [supabase, userId, refreshKey])
 
   const seed = useMemo(() => {
     const form = dossierSeedForm(defaultBusinessMode(profileType === 'professional', legalForm), legalForm)
     return { form, books: defaultBookkeeping(form), hasLoan }
   }, [profileType, legalForm, hasLoan])
   const dossier = useAccountantDossier(userId, year, seed)
-  const props = useMemo(() => readyDossierProps(properties, rent, stays, year), [properties, rent, stays, year])
+  const rentNow = useMemo(() => (justPaid ? withPaid(rent, justPaid) : rent), [rent, justPaid])
+  const props = useMemo(() => readyDossierProps(properties, rentNow, stays, year), [properties, rentNow, stays, year])
   const docs = useMemo(() => readyDocsOf(dossier, props), [dossier, props])
-  const r = useYearReady({ userId, year, properties: props, rent, docs })
+  const r = useYearReady({ userId, year, properties: props, rent: rentNow, docs })
 
   // Ως να διαβαστούν ενοίκια, φάκελος, δαπάνες και myDATA, ο αριθμός θα ήταν
   // λάθος για ένα καρέ. Αν κάτι δεν διαβάστηκε, η κορυφή μένει ήσυχη: ένας

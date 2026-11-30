@@ -29,7 +29,7 @@ import type { CompletenessProperty, YearData } from '@/lib/facts/completeness';
 
 const card: React.CSSProperties = { background: 'var(--surface-raised)', borderRadius: T.radius.card, padding: T.sp.lg, boxShadow: 'var(--elev-1)' };
 /** Τι έχει μέσα το πακέτο: η ίδια φράση στην κάρτα και στο ⓘ της Λογιστικής. */
-export const PACK_CONTENTS = 'Ένα πακέτο ανά ΑΦΜ: σύνοψη σε μία σελίδα, το Ε2, η σύγκριση με το προσυμπληρωμένο της ΑΑΔΕ, τα ποσά και τα παραστατικά ανά ακίνητο, η βραχυχρόνια και τι λείπει.';
+export const PACK_CONTENTS = 'Ένα πακέτο ανά ΑΦΜ: σύνοψη σε μία σελίδα, το Ε2, η σύγκριση με το προσυμπληρωμένο της ΑΑΔΕ, τα ποσά και τα παραστατικά ανά ακίνητο, η βραχυχρόνια, τι λείπει και το αρχείο της χρονιάς στη μορφή του λογιστή σου.';
 const eyebrow: React.CSSProperties = { fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)', fontFamily: T.font.sans, margin: 0 };
 
 export default function MeetingPackCard({ userId, year, ownerName, dossier, onEditProperty, bare = false, onOwners, quiet = false }: {
