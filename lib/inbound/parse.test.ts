@@ -1,7 +1,7 @@
 // npx tsx lib/inbound/parse.test.ts
 import {
   parseInbound, textFromHtml, bodyOf, flatten, senderName, forwardedFrom,
-  amountIn, dateIn, expenseTitle, MAX_BODY_CHARS,
+  amountIn, dateIn, expenseTitle, afmsIn, MAX_BODY_CHARS,
   DUE_LABELS, ISSUE_LABELS, AMOUNT_LABELS, type InboundSource,
 } from './parse';
 
@@ -163,6 +163,21 @@ const noisy = parseInbound(src({
   text: 'Στους όρους αναφέρονται νερό, φυσικό αέριο και ασφάλιση. Πληρωτέο ποσό 50,00€',
 }));
 eq(noisy.category, 'Ρεύμα', 'ΤΟ ΣΩΜΑ ΔΕΝ ΟΡΙΖΕΙ ΚΑΤΗΓΟΡΙΑ: θέμα και πάροχος την ορίζουν');
+
+// ── Γ1: ΤΟ ΑΦΜ ΤΟΥ ΕΚΔΟΤΗ, ΜΟΝΟ ΜΕ ΕΤΙΚΕΤΑ ΚΑΙ ΣΩΣΤΟ ΨΗΦΙΟ ΕΛΕΓΧΟΥ ──────────────
+// Σχέδιο Γ1, Α.11 §9: «ΑΦΜ: 090000045» διαβάζεται· σκέτο εννιαψήφιο χωρίς
+// ετικέτα όχι· άκυρο ψηφίο ελέγχου όχι.
+{
+  const a = (t: string) => afmsIn(flatten(t)).join(',');
+  eq(a('ΔΕΗ Α.Ε. ΑΦΜ: 090000045, ΔΟΥ ΦΑΕ Αθηνών'), '090000045', 'ΑΦΜ με άνω τελεία');
+  eq(a('Α.Φ.Μ. 090000045'), '090000045', 'Α.Φ.Μ. με τελείες');
+  eq(a('VAT No EL090000045'), '090000045', 'VAT με πρόθεμα EL');
+  eq(a('Αριθμός παροχής 090000045'), '', 'σκέτο εννιαψήφιο χωρίς ετικέτα δεν διαβάζεται');
+  eq(a('ΑΦΜ: 090000046'), '', 'άκυρο ψηφίο ελέγχου δεν διαβάζεται');
+  eq(a('ΑΦΜ: 0900000451'), '', 'δέκα ψηφία δεν είναι ΑΦΜ');
+  eq(a('ΑΦΜ 090000045 και ξανά Α.Φ.Μ.: 090000045, πελάτης ΑΦΜ 094079101'), '090000045,094079101', 'κάθε ΑΦΜ μία φορά, με τη σειρά');
+  eq(parseInbound(src({ subject: 'Λογαριασμός', text: 'ΑΦΜ: 090000045' })).afms.join(','), '090000045', 'το parseInbound τα δίνει');
+}
 
 console.log(`\ninbound/parse.ts — ${p} passed, ${f} failed`);
 if (f > 0) process.exit(1);

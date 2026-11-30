@@ -116,6 +116,8 @@ export default function TabFinances({
   // Τα «νέα» κάθε πηγής, για τη μία γραμμή «Εισερχόμενα · N νέα» του καθολικού.
   const [emailN, setEmailN] = useState(0);
   const [mydataN, setMydataN] = useState(0);
+  // Γ1: όσα email μπήκαν μόνα τους. Δεν είναι «νέα», αλλά κρατούν τη γραμμή ορατή για την «Αναίρεση».
+  const [emailAuto, setEmailAuto] = useState(0);
 
   const segs: { k: View; label: string }[] = [
     { k: 'expenses', label: tabName },
@@ -202,11 +204,11 @@ export default function TabFinances({
           // Η ΣΕΙΡΑ ΕΙΝΑΙ Η ΙΕΡΑΡΧΙΑ: τίτλος, τα τρία νούμερα, μετά τα
           // εισερχόμενα. Η γραμμή της τράπεζας εμφανίζεται μόνο όταν η σύνδεση
           // είναι ανοιχτή· ως τότε θα ήταν υπόσχεση στην πιο ακριβή θέση.
-          ? <ExpenseLedger reloadNonce={ledgerKey} inboxAlways={bankLinkState() === 'open'} propertyId={propertyId} userId={userId} onScan={onScan} openAddNonce={openAddNonce} handledAddNonce={handledAddNonce} onAddHandled={onAddHandled}
+          ? <ExpenseLedger reloadNonce={ledgerKey} inboxAlways={bankLinkState() === 'open' || emailAuto > 0} propertyId={propertyId} userId={userId} onScan={onScan} openAddNonce={openAddNonce} handledAddNonce={handledAddNonce} onAddHandled={onAddHandled}
               filter={ledgerFilter} onFilterChange={setLedgerFilter} inboxCount={emailN + mydataN}
               inbox={<>
                 <InboundInbox propertyId={propertyId} userId={userId} propertyName={propertyName} properties={properties}
-                  onFiled={() => setLedgerKey(k => k + 1)} onCount={setEmailN} />
+                  onFiled={() => setLedgerKey(k => k + 1)} onCount={setEmailN} onAuto={setEmailAuto} />
                 {MydataInbox && <MydataInbox propertyId={propertyId} userId={userId} properties={properties}
                   onFiled={() => setLedgerKey(k => k + 1)} onCount={setMydataN} />}
                 <BankLinkRow />

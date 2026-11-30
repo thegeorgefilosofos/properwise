@@ -121,6 +121,10 @@
       "primary": 1,
       "words": 190
     },
+    "app/dashboard/paroxoi/page.tsx": {
+      "primary": 0,
+      "words": 0
+    },
     "app/doro/[token]/page.tsx": {
       "primary": 0,
       "words": 106

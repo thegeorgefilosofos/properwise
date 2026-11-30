@@ -141,7 +141,17 @@ const nextConfig: NextConfig = {
     // index.node.js, το index.edge.js δεν το ονομάζει κανένα αρχείο που τρέχει
     // (μόνο ένα .map). Οι δύο μαζί κάλυψαν τις δύο νέες συναρτήσεις της κλήρωσης
     // (/doro/[token], /api/doro): 190,4 → 188,9 MB στο χτίσιμο του CI (Turbopack).
-    '**/*': ['node_modules/@img/**', 'node_modules/sharp/**', 'node_modules/react/cjs/react.development.js', 'node_modules/next/dist/compiled/fast-jwt/**', 'node_modules/next/dist/compiled/@vercel/og/**/LICENSE', 'node_modules/next/dist/compiled/ws/**', 'node_modules/next/dist/compiled/hash.js/**', 'node_modules/next/dist/compiled/@vercel/og/index.edge.js'],
+    //
+    // ΚΑΙ ΤΟ @opentelemetry/api ΤΟΥ node_modules (29/11/2026). Ηρθε ως εξάρτηση του
+    // @anthropic-ai/sdk, που το καλούν ΜΟΝΟ τα scripts/research/** (#635), όχι
+    // συνάρτηση της εφαρμογής. Το next το παίρνει όμως σε ΚΑΘΕ συνάρτηση, γιατί
+    // το server/lib/trace/tracer.js και το instrumentation-node-extensions.js
+    // δοκιμάζουν πρώτα `require('@opentelemetry/api')` και, αν λείπει, πέφτουν στο
+    // ενσωματωμένο next/dist/compiled/@opentelemetry/api (μέσα σε try/catch,
+    // ίδια API, ήδη στο ίχνος). Το instrumentation.ts δεν γράφει παροχέα OTel.
+    // 5,91 MB ανά ανάπτυξη· κάλυψαν τη νέα συνάρτηση /dashboard/paroxoi (Γ1).
+    // Αν μπει ποτέ δικός μας παροχέας OTel, η εξαίρεση φεύγει.
+    '**/*': ['node_modules/@img/**', 'node_modules/sharp/**', 'node_modules/react/cjs/react.development.js', 'node_modules/next/dist/compiled/fast-jwt/**', 'node_modules/next/dist/compiled/@vercel/og/**/LICENSE', 'node_modules/next/dist/compiled/ws/**', 'node_modules/next/dist/compiled/hash.js/**', 'node_modules/next/dist/compiled/@vercel/og/index.edge.js', 'node_modules/@opentelemetry/api/**'],
   },
   // ── ΟΙ ΔΙΕΥΘΥΝΣΕΙΣ ΠΟΥ ΠΛΗΚΤΡΟΛΟΓΕΙ Ο ΚΟΣΜΟΣ ─────────────────────────────
   // Τα αγγλικά ονόματα που δοκιμάζει όποιος ψάχνει τιμές, εργαλεία ή cookies.

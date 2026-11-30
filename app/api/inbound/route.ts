@@ -44,6 +44,14 @@ import * as hintStore from '@/lib/data/categoryHints';
 import { categoryWithHints } from '@/lib/expenses/hints';
 import { classifyExpense } from '@/lib/expenses/classify';
 import { reportRoute, codeOf } from '@/lib/observability/route';
+import * as verifications from '@/lib/data/providerVerifications';
+import * as properties from '@/lib/data/properties';
+import * as expenses from '@/lib/data/expenses';
+import { registryWith } from '@/lib/mydata/providers';
+import { inboundDecision } from '@/lib/inbound/autoFile';
+import { expenseTitle } from '@/lib/inbound/parse';
+import { BY_SLUG, resolveCategory } from '@/lib/expenses/taxonomy';
+import { groupForCategory } from '@/lib/expenses/groups';
 
 const log = (...parts: unknown[]) => console.info('[inbound]', ...parts);
 
@@ -210,9 +218,36 @@ export async function POST(request: Request) {
   // ΟΜΑΔΑ ΚΑΙ ΕΚΠΕΣΙΜΟΤΗΤΑ ΑΚΟΛΟΥΘΟΥΝ ΤΗΝ ΚΑΤΗΓΟΡΙΑ, ΠΑΝΤΑ. Μια κατηγορία που
   // αλλάζει χωρίς την ομάδα της δίνει δαπάνη που φαίνεται εκπεστέα σε μία οθόνη
   // και μη εκπεστέα στην άλλη.
-  const cls = chosen.learned ? classifyExpense(chosen.category) : parsed;
+  const learnedCls = chosen.learned ? classifyExpense(chosen.category) : null;
 
-  const { error } = await inbound.record(db, {
+  // ── Γ1: ΕΠΑΛΗΘΕΥΜΕΝΟΣ ΠΑΡΟΧΟΣ ΜΕ ΕΝΑ ΕΙΔΟΣ ΜΠΑΙΝΕΙ ΜΟΝΟΣ ΤΟΥ ──────────────────
+  // Ο κανόνας ζει στο lib/inbound/autoFile.ts. Οποια ανάγνωση αποτύχει, το
+  // μήνυμα πάει για έλεγχο όπως πριν: η αποτυχία δεν χαλαρώνει τίποτα.
+  const { rows: verified, error: verifiedError } = await verifications.verifiedSet(db);
+  if (verifiedError) log('οι επαληθευμένοι πάροχοι δεν διαβάστηκαν:', verifiedError.message);
+  const { rows: props, error: propsError } = await properties.listWithError<{ id: string }>(db, box.user_id, { columns: 'id' });
+  if (propsError) log('τα ακίνητα δεν διαβάστηκαν:', propsError.message);
+  const registry = registryWith(verified);
+  const date = parsed.dueDate ?? parsed.issueDate;
+  // Το ΑΦΜ του ΜΟΝΟΥ παρόχου του μητρώου στο μήνυμα· με κανέναν ή πολλούς, κανένα.
+  const issuers = [...new Set(parsed.afms.map(a => registry(a)?.afm).filter((a): a is string => !!a))];
+  const issuerAfm = issuers.length === 1 ? issuers[0] : null;
+  const { rows: before, error: beforeError } = issuerAfm ? await inbound.issuerFiled(db, box.user_id, issuerAfm) : { rows: [], error: null };
+  if (beforeError) log('το ιστορικό του παρόχου δεν διαβάστηκε:', beforeError.message);
+  const byHand = before.filter(r => !r.auto_filed && r.amount !== null).map(r => Number(r.amount));
+  const decision = inboundDecision({
+    afms: parsed.afms, amount: parsed.amount, date,
+    propertyIds: propsError ? [] : props.map(p => p.id),
+    learnedSlug: learnedCls ? resolveCategory(learnedCls.category) : null,
+    parsedSlug: resolveCategory(parsed.category),
+    history: beforeError || !byHand.length ? null : { n: byHand.length, avg: byHand.reduce((a, b) => a + b, 0) / byHand.length },
+    duplicate: before.some(r => r.amount !== null && Math.abs(Number(r.amount) - (parsed.amount ?? -1)) < 0.005 && (r.due_date ?? r.issue_date) === date),
+  }, registry);
+  const known = decision.slug ? BY_SLUG[decision.slug] : null;
+  // ΟΜΑΔΑ ΚΑΙ ΕΚΠΕΣΙΜΟΤΗΤΑ ΑΚΟΛΟΥΘΟΥΝ ΤΗΝ ΚΑΤΗΓΟΡΙΑ, ΠΑΝΤΑ.
+  const cls = known ? { category: known.label, group: groupForCategory(known) } : learnedCls ?? parsed;
+
+  const { id: messageId, error } = await inbound.record(db, {
     userId: box.user_id,
     providerId: event.emailId,
     from: event.from,
@@ -224,6 +259,7 @@ export async function POST(request: Request) {
     category: cls.category,
     expenseGroup: cls.group,
     attachments: event.attachments,
+    issuerAfm,
   });
 
   if (error) {
@@ -236,6 +272,29 @@ export async function POST(request: Request) {
     log('η εγγραφή του εισερχομένου απέτυχε:', error.message);
     void reportRoute('api/inbound', 'write failed', { status: 502, code: codeOf(error) });
     return NextResponse.json({ error: 'write_failed' }, { status: 502 });
+  }
+
+  if (decision.auto && decision.propertyId && messageId && parsed.amount !== null) {
+    const filed = await inbound.fileAsExpense(db, messageId, {
+      propertyId: decision.propertyId, userId: box.user_id,
+      description: expenseTitle(parsed.vendor, event.subject || '', cls.category),
+      amount: parsed.amount, date: (parsed.dueDate ?? parsed.issueDate)!,
+      category: cls.category, expenseGroup: cls.group, vendor: parsed.vendor, auto: true,
+    });
+    // Η ΑΠΟΤΥΧΙΑ ΑΦΗΝΕΙ ΤΟ ΜΗΝΥΜΑ ΓΙΑ ΕΛΕΓΧΟ, ΚΑΘΑΡΑ. Αν η δαπάνη γράφτηκε αλλά
+    // το σημάδι όχι, η δαπάνη σβήνει: αλλιώς ο χρήστης θα έβλεπε εκκρεμή
+    // πρόταση δίπλα σε ζωντανή δαπάνη και θα την καταχωρούσε δεύτερη φορά.
+    if (filed.orphaned && filed.expenseId) {
+      const { error: undoError } = await expenses.remove(db, filed.expenseId);
+      if (undoError) log('η μισή αυτόματη δαπάνη δεν σβήστηκε');
+    }
+    if (filed.error) {
+      log(filed.orphaned ? 'η αυτόματη δαπάνη γράφτηκε, το σημάδι όχι' : 'η αυτόματη καταχώρηση δεν έγινε, μένει για έλεγχο');
+      void reportRoute('api/inbound', filed.orphaned ? 'auto file orphaned' : 'auto file failed', { status: 200, code: codeOf(filed.error) });
+    } else {
+      log(`αυτόματη καταχώρηση: ${cls.category}`);
+      return NextResponse.json({ ok: true, stored: true, filed: true });
+    }
   }
 
   log(`νέα πρόταση δαπάνης: ${cls.category}${chosen.learned ? ' (κανόνας του ιδιοκτήτη)' : ''}${parsed.amount === null ? ', χωρίς ποσό' : ''}${parsed.missing.length ? `, λείπουν ${parsed.missing.join(' και ')}` : ''}`);

@@ -44,7 +44,7 @@ import {
   athensIso, maxMark, safeErrorCode, type ContinuationToken, type ErrorCode, type ParseError, type InvalidDoc,
 } from './mydata.ts'
 import { classifyDoc, type ClassifyRules, type ProviderHistory, type Reason } from './mydataClassify.ts'
-import { KIND_CATEGORY, providerName } from '../../../lib/mydata/providers.ts'
+import { KIND_CATEGORY, providerName, registryWith, type ProviderVerification } from '../../../lib/mydata/providers.ts'
 
 /** Τα διαπιστευτήρια του λογιστή, μόνο για τη διάρκεια μιας κλήσης. */
 export interface Credentials {
@@ -165,6 +165,12 @@ export interface Store {
    * πάνε για έλεγχο: η έλλειψη δεν χαλαρώνει τίποτα.
    */
   providerStats?(lease: string, consentId: string): Promise<Record<string, ProviderHistory>>
+  /**
+   * Γ1: οι πάροχοι που επαλήθευσε άνθρωπος στην οθόνη «Πάροχοι»
+   * (`verified_providers()`). Χωρίς αυτό, ή αν αποτύχει, μετρά μόνο το
+   * `checkedAt` του αρχείου: η έλλειψη δεν χαλαρώνει τίποτα.
+   */
+  verifiedProviders?(): Promise<ProviderVerification[]>
 }
 
 export interface EngineDeps {
@@ -258,6 +264,8 @@ export async function runClient(d: EngineDeps, accountantId: string, clientId: s
       return out
     }
     let lastRequest = 0
+    // Γ1: οι επαληθεύσεις μία φορά ανά τρέξιμο. Αποτυχία = μόνο το `checkedAt`.
+    const verified = d.store.verifiedProviders ? await d.store.verifiedProviders().catch(() => []) : []
 
     for (let ti = 0; ti < targets.length; ti++) {
       const t = targets[ti]
@@ -278,6 +286,7 @@ export async function runClient(d: EngineDeps, accountantId: string, clientId: s
         // Α2: το ιστορικό μία φορά ανά πελάτη. Μέσα στο ίδιο τρέξιμο ένας νέος
         // πάροχος μένει νέος για όλα του τα παραστατικά (πιο αυστηρό, όχι πιο χαλαρό).
         const history = d.store.providerStats ? await d.store.providerStats(lease, t.consentId) : {}
+        const rules = d.classifyRules?.registry ? d.classifyRules : { ...d.classifyRules, registry: registryWith(verified) }
         for (let page = 0; ; page++) {
           if (page >= MAX_PAGES || Date.now() > d.deadline - RESERVE_MS) { more = true; out.partial = true; break }
           // Η ΣΥΝΑΙΝΕΣΗ, ΠΡΙΝ ΑΠΟ ΚΑΘΕ ΣΕΛΙΔΑ.
@@ -310,7 +319,7 @@ export async function runClient(d: EngineDeps, accountantId: string, clientId: s
             const v = classifyDoc({
               counterpartAfm: m.counterpartAfm, docType: m.docType, netCents: m.netCents, vatCents: m.vatCents,
               grossCents: m.grossCents, credit: m.credit, amountsClose: m.amountsClose,
-            }, history[m.counterpartAfm] ?? null, d.classifyRules)
+            }, history[m.counterpartAfm] ?? null, rules)
             // ΑΠΟΡΡΙΨΗ ΧΩΡΙΣ ΑΠΟΘΗΚΕΥΣΗ: ούτε όνομα ούτε ποσό φεύγουν προς τη βάση.
             if (v.tier === 'reject') { rejected++; continue }
             const cat = v.tier === 'auto' && v.kind ? KIND_CATEGORY[v.kind] : null
