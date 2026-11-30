@@ -210,9 +210,9 @@ const scanReply = (findings: Finding[]) => () => ({
   ],
 });
 const verifyReply = (v: Verdict, pageText: string | null) => () => ({
-  model: 'claude-opus-5-5',
+  model: 'claude-sonnet-5-5',
   stop_reason: 'tool_use',
-  usage: usage(30000, 3000, 0),
+  usage: usage(3000, 500, 0),
   content: [
     { type: 'web_fetch_tool_result', tool_use_id: 'f1', content: { type: 'web_fetch_result', url: v.officialUrl, retrieved_at: null, content: { type: 'document', title: null, citations: null, source: pageText === null ? { type: 'base64', media_type: 'application/pdf', data: '' } : { type: 'text', media_type: 'text/plain', data: pageText } } } },
     { type: 'tool_use', id: 't2', name: 'report_verdicts', input: { verdicts: [v] } },
@@ -243,7 +243,7 @@ async function pipeline() {
     const { client, calls } = fakeClient([scanReply([f]), verifyReply(verdict(), page.get('https://www.raaey.gr/apofasi-123')!)]);
     const g = fakeRepo(['<!-- erevna-run {"usd":3.5} -->']);
     const out = await runResearch({ ...base, client, repo: g.repo });
-    eq('επαλήθευση με το ισχυρότερο μοντέλο', calls[1]?.model, 'claude-opus-5-5');
+    eq('επαλήθευση ιστού με το φθηνότερο μοντέλο (η κρίση πάνω σε έγγραφο μένει στο Opus)', calls[1]?.model, 'claude-sonnet-5-5');
     const vt = (calls[1].tools as { name: string; allowed_domains?: string[] }[]).find((t) => t.name === 'web_fetch');
     ok('η ανάκτηση της επαλήθευσης μόνο σε επίσημους τομείς', !!vt?.allowed_domains?.some((d) => d === 'raaey.gr') && !vt.allowed_domains.some((d) => d === 'eforologia.gr'));
     eq('ένα ζήτημα', g.created.length, 1);
@@ -456,7 +456,7 @@ async function catchupFixes() {
   ok('το παράθυρο με since', !!windowFrom && windowFrom(3, '2026-11-30', '2026-11-01') === '2026-11-01');
   ok('κάθε θέμα έχει ημέρες παραθύρου και προϋπολογισμό ανάκτησης', Object.values(TOPICS).every((t) => {
     const x = t as unknown as { windowDays?: number; catchup?: { maxSearches: number; maxFetches: number } };
-    return typeof x.windowDays === 'number' && !!x.catchup && x.catchup.maxSearches > t.maxSearches && x.catchup.maxSearches <= 12;
+    return typeof x.windowDays === 'number' && !!x.catchup && x.catchup.maxFetches > t.maxFetches && x.catchup.maxSearches <= t.maxSearches;
   }));
   ok('το «3 ημερών» δεν είναι πια γραμμένο μέσα στο θέμα', !/ημερών/.test(TOPICS.daily.focus));
 
@@ -485,7 +485,8 @@ async function catchupFixes() {
     const g = fakeRepo([]);
     await runResearch({ ...base, topic: 'daily', client, repo: g.repo, since: '2026-11-01' } as never);
     ok('ανάκτηση: το παράθυρο ξεκινά 1/11', firstText(calls[0]).includes('2026-11-01'));
-    ok('ανάκτηση: περισσότερες αναζητήσεις από την κανονική', searchUses(calls[0]) > TOPICS.daily.maxSearches);
+    // Από το #cost-guard: η ανάκτηση παίρνει περισσότερες ΑΝΑΚΤΗΣΕΙΣ, όχι αναζητήσεις (60.000 tokens η καθεμία στο χειρότερο).
+    ok('ανάκτηση: περισσότερες ανακτήσεις από την κανονική', ((calls[0] as unknown as { tools: { name: string; max_uses?: number }[] }).tools.find((t) => t.name === 'web_fetch')?.max_uses ?? 0) > TOPICS.daily.maxFetches && searchUses(calls[0]) <= TOPICS.daily.maxSearches);
     ok('ανάκτηση: ο λογαριασμός το γράφει', g.comments[0]?.includes('2026-11-01'));
     const runCapFor = R.runCapFor as (m: number, l: number) => number;
     ok('ανάκτηση: κάτω από το σκληρό ανώτατο', runCapFor(5, 30) <= (C.RUN_HARD_CAP_USD as number));
@@ -557,8 +558,9 @@ async function fetchFixes() {
     const { client, calls } = fakeClient([scanOne([finding()]), verifyReply(verdict(), page.get('https://www.raaey.gr/apofasi-123')!)]);
     await runResearch({ ...base, client, repo: fakeRepo([]).repo });
     const tool = (n: string) => (calls[1].tools as { name: string; max_uses?: number }[]).find((t) => t.name === n);
-    ok('επαλήθευση: τουλάχιστον 3 ανακτήσεις', (tool('web_fetch')?.max_uses ?? 0) >= 3);
-    ok('επαλήθευση: τουλάχιστον 2 αναζητήσεις', (tool('web_search')?.max_uses ?? 0) >= 2);
+    // Φράγμα κόστους (run 46390028650): 2 ανακτήσεις· όταν αποτύχουν, αναλαμβάνει ο δρομέας.
+    ok('επαλήθευση: 2 ανακτήσεις', (tool('web_fetch')?.max_uses ?? 0) === 2);
+    ok('επαλήθευση με επίσημη διεύθυνση: καμία αναζήτηση', !tool('web_search'));
   }
   // Ως 3 επαληθεύσεις ανά εκτέλεση, όσο χωράει το όριο· το σκληρό ανώτατο μένει 0,60$.
   {
@@ -597,7 +599,7 @@ async function secondaryFixes() {
     ok('ο ελεγκτής ξέρει ότι πρέπει να βρει το επίσημο κείμενο', ['hellenicparliament.gr', 'et.gr', 'aade.gr', 'minfin.gov.gr'].every((d) => tokens.has(d)));
     const urls = [...t.matchAll(/https?:\/\/[^\s()]+/g)].map((m) => m[0]);
     ok('η δευτερογενής δίνεται ως ένδειξη, όχι ως επίσημη', urls.some((u) => u === news) && !/Επίσημη διεύθυνση προς ανάκτηση: \s*$/m.test(t));
-    ok('περισσότερες αναζητήσεις όταν λείπει η επίσημη', !!calls[1] && uses(calls[1], 'web_search') >= 3);
+    ok('μία αναζήτηση όταν λείπει η επίσημη (και καμία όταν υπάρχει)', !!calls[1] && uses(calls[1], 'web_search') === 1);
     eq('με επίσημη σελίδα που βρέθηκε: ζήτημα', g.created.length, 1);
   }
   // Ειδησεογραφική διεύθυνση γραμμένη ως «επίσημη»: μετρά ως δευτερογενής.

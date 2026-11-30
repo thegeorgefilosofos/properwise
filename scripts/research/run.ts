@@ -174,6 +174,13 @@ export async function runResearch(d: Deps): Promise<Outcome> {
     if (catchup) d.log(`Ανάκτηση: παράθυρο από ${from}, έως ${topic.catchup.maxSearches} αναζητήσεις και ${topic.catchup.maxFetches} ανακτήσεις.`);
     const s = await scan(d.client, topic, items, iso.slice(0, 10), runCap, { from, catchup });
     tally = sumTally(tally, s.tally);
+    // Κλήση που ξεπέρασε το χειρότερο κόστος της: η εκτέλεση σταματά εδώ.
+    let stopped = !!s.overrun;
+    const overran = (who: string) => {
+      stopped = true;
+      d.log(`  ${who}: κόστος πάνω από την εκτίμηση της κλήσης· η εκτέλεση σταματά χωρίς άλλη κλήση.`);
+    };
+    if (s.overrun) overran('σάρωση');
     out.scanned = s.findings.length;
     d.log(`Σάρωση: ${s.findings.length} υποψήφια, ${s.rejected.length} απορρίφθηκαν από το σχήμα, τέλος «${s.stop}». ${s.note}`);
     for (const r of s.rejected) d.log(`  σχήμα: ${r.why}`);
@@ -208,7 +215,7 @@ export async function runResearch(d: Deps): Promise<Outcome> {
     // και η κρίση γίνεται πάνω στο απόσπασμα: φθηνό, χωρίς αναζήτηση. Οτι δεν
     // απαντηθεί με αυτολεξεί απόσπασμα που βρίσκεται στο κείμενο είναι «αβέβαιο»
     // και δεν γράφει ποτέ αποτύπωμα απόρριψης.
-    if (topic.id === 'daily') {
+    if (topic.id === 'daily' && !stopped) {
       for (const q of QUESTIONS) {
         const subject = `questions/${q.id}`;
         if (open.some((i) => (i.body ?? '').split('\n').some((l) => l.trim() === questionMarker(q.id)))) continue;
@@ -226,6 +233,7 @@ export async function runResearch(d: Deps): Promise<Outcome> {
         const w = await verifyWithDocument(d.client, f, item, r.url, ex, runCap, tally.usd, 'question');
         tally = sumTally(tally, w.tally);
         for (const c of w.calls) d.log(`  κλήση απάντησης ${subject}, ${callLine(c)}`);
+        if (w.overrun) { overran(subject); break; }
         if (!w.verdict || w.verdict.verdict !== 'confirmed') { retry(w.verdict ? `ο ελεγκτής: ${w.verdict.verdict}` : `χωρίς κρίση: ${w.why}`); continue; }
         const dec = decide(w.verdict, official, new Map([[r.url, r.text]]));
         if (!dec.ok) { retry(dec.why); continue; }
@@ -240,6 +248,7 @@ export async function runResearch(d: Deps): Promise<Outcome> {
     });
 
     for (const f of verificationOrder(candidates, byId).slice(0, MAX_VERIFY_PER_RUN)) {
+      if (stopped) break;
       if (!canSpend(tally.usd, VERIFY_RESERVE_USD, runCap)) {
         d.log('Δεν χωράει άλλη επαλήθευση σε αυτή την εκτέλεση· τα υπόλοιπα θα ξαναβρεθούν στην επόμενη.');
         break;
@@ -249,6 +258,7 @@ export async function runResearch(d: Deps): Promise<Outcome> {
       const asked = isOfficial(f.officialUrl, official) ? f : { ...f, officialUrl: '', secondUrl: f.secondUrl || f.officialUrl };
       const v = await verify(d.client, asked, item, official, runCap, tally.usd, s.variant);
       tally = sumTally(tally, v.tally);
+      if (v.overrun) { for (const c of v.calls) d.log(`  κλήση επαλήθευσης ${f.subject}, ${callLine(c)}`); overran(f.subject); break; }
       for (const c of v.calls) d.log(`  κλήση επαλήθευσης ${f.subject}, ${callLine(c)}`);
       if (v.toolErrors.length) d.log(`  ${f.subject}: κωδικοί σφάλματος επαλήθευσης: ${errorCodes(v.toolErrors)}.`);
       // ΑΠΟΤΥΧΙΑ ΑΝΑΚΤΗΣΗΣ ΔΕΝ ΕΙΝΑΙ ΑΠΟΡΡΙΨΗ. Αν η επίσημη σελίδα δεν διαβάστηκε
@@ -264,11 +274,17 @@ export async function runResearch(d: Deps): Promise<Outcome> {
         const x = decide(verdict, official, fetched);
         return !x.ok && x.missing === true;
       };
-      if (pageMissing()) {
+      // Ο ΔΡΟΜΕΑΣ ΔΟΚΙΜΑΖΕΙ ΟΤΑΝ Η ΚΡΙΣΗ ΔΕΝ ΚΑΤΑΛΗΓΕΙ: σελίδα που δεν διαβάστηκε
+      // ή «αβέβαιο» (run 46390028650: «διφορούμενη πηγή» με το ΦΕΚ σε
+      // url_not_accessible, χωρίς να δοκιμάσει ο δρομέας).
+      const settled = (): boolean => !!verdict && verdict.verdict !== 'uncertain' && !pageMissing();
+      if (!settled()) {
         // Ο ΔΡΟΜΕΑΣ ΚΑΤΕΒΑΖΕΙ ΤΟ ΕΓΓΡΑΦΟ (run 46379719377: ο διακομιστής του API
         // δεν φτάνει στο api.et.gr). Πρώτα η διεύθυνση που ονόμασε ο ελεγκτής,
         // μετά όσες δεν μπόρεσε να ανακτήσει, μετά της σάρωσης· μόνο επίσημες.
-        const target = [verdict?.officialUrl, ...v.failedFetches, asked.officialUrl].find((u) => officialHttps(u, official));
+        // Πρώτα ό,τι ΑΠΕΤΥΧΕ στον διακομιστή, μετά η διεύθυνση του ελεγκτή και της
+        // σάρωσης· ποτέ ξανά μια σελίδα που ήδη διαβάστηκε.
+        const target = [...v.failedFetches, verdict?.officialUrl, asked.officialUrl].find((u) => officialHttps(u, official) && !fetched.has(u));
         if (!target) d.log(`  ${f.subject}: καμία επίσημη διεύθυνση για ανάκτηση από τον δρομέα.`);
         else if (!d.http) d.log(`  ${f.subject}: ανάκτηση από τον δρομέα ανενεργή σε αυτό το περιβάλλον.`);
         else if (!canSpend(tally.usd, DOC_VERIFY_RESERVE_USD, runCap)) d.log(`  ${f.subject}: δεν χωράει δεύτερη κρίση πάνω σε έγγραφο.`);
@@ -283,6 +299,7 @@ export async function runResearch(d: Deps): Promise<Outcome> {
             else {
               const w = await verifyWithDocument(d.client, f, item, r.url, ex, runCap, tally.usd);
               tally = sumTally(tally, w.tally);
+              if (w.overrun) overran(f.subject);
               for (const c of w.calls) d.log(`  κλήση κρίσης πάνω στο έγγραφο ${f.subject}, ${callLine(c)}`);
               if (w.verdict) {
                 verdict = w.verdict;
