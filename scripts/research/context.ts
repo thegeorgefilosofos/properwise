@@ -20,6 +20,7 @@ import { PUBLIC_TOOLS } from '../../lib/core/publicTools';
 import { GUIDES } from '../../app/odigos/guides';
 import { OFFICIAL_DOMAINS, TERMS_FILES, type Topic } from './config';
 import { TOOL_FACTS } from './toolFacts';
+import { QUESTIONS } from './questions';
 
 export { TOOL_FACTS };
 
@@ -184,6 +185,15 @@ export function itemsFor(topic: Topic, read: Reader = readRepo, opts: { day?: nu
 
   for (const f of topic.extraFiles) {
     items.push({ id: `file/${f}`, label: `Τιμές στο ${f}`, current: '', files: [f], where: `${f}:1`, source: '', validTo: null });
+  }
+
+  // Ανοιχτά νομικά ερωτήματα (questions.ts): στο daily, με θέση το αρχείο που
+  // θα κοίταζε άνθρωπος. Τα απαντά ο κώδικας από την επίσημη πηγή (run.ts).
+  if (topic.id === 'daily') {
+    const Q = 'scripts/research/questions.ts';
+    for (const q of QUESTIONS) {
+      items.push({ id: `questions/${q.id}`, label: `Ερώτημα: ${q.label}`, current: '', files: q.files, where: registryLine(Q, `id: '${q.id}'`, read), source: q.officialUrl, validTo: null });
+    }
   }
 
   for (const f of TERMS_FILES) {

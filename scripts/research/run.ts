@@ -14,10 +14,12 @@
 import { MAX_CATCHUP_DAYS, MAX_VERIFY_PER_RUN, MONTHLY_CAP_USD, RUN_HARD_CAP_USD, TOPICS, type TopicId } from './config';
 import { budgetGate, canSpend, emptyTally, sumTally, usd, type Tally } from './cost';
 import { isOfficial, itemsFor, locate, officialDomains, type Item } from './context';
-import { callLine, scan, verify, VERIFY_RESERVE_USD, type Client } from './agent';
+import { callLine, DOC_VERIFY_RESERVE_USD, scan, verify, verifyWithDocument, VERIFY_RESERVE_USD, type Client } from './agent';
+import { excerptAround, jsPdfText, runnerFetch, termsFor, type HttpFetch, type PdfToText } from './runnerFetch';
+import { QUESTIONS, questionMarker } from './questions';
 import { decide } from './accept';
 import { claimHash, hashesIn, isProtected, issueBody, issueTitle, labelsFor, ledgerComment, ledgerTitle, ledgerTotal, normValue, rejectedIn, type Accepted } from './issue';
-import type { Finding } from './schema';
+import type { Finding, Verdict } from './schema';
 
 export const LEDGER_LABEL = 'research-cost';
 
@@ -41,7 +43,24 @@ export type Deps = {
   read?: (path: string) => string | null;
   /** Ανάκτηση: η πρώτη ημέρα του παραθύρου (ISO), το πολύ 60 ημέρες πίσω. */
   since?: string;
+  /**
+   * Ανάκτηση επίσημου εγγράφου από τον ίδιο τον δρομέα, όταν ο διακομιστής του
+   * API δεν φτάνει στη σελίδα (runnerFetch.ts). Χωρίς αυτό (π.χ. στα τεστ),
+   * δεν γίνεται καμία κλήση δικτύου από τον κώδικα.
+   */
+  http?: HttpFetch;
+  pdfToText?: PdfToText;
 };
+
+/** Η διεύθυνση είναι https σε επίσημο τομέα (με new URL(), όχι με σύγκριση κειμένου). */
+function officialHttps(u: string | undefined, official: readonly string[]): u is string {
+  if (!u) return false;
+  try {
+    return new URL(u).protocol === 'https:' && isOfficial(u, official);
+  } catch {
+    return false;
+  }
+}
 
 const DAY = 86_400_000;
 
@@ -167,6 +186,53 @@ export async function runResearch(d: Deps): Promise<Outcome> {
     // Επαλήθευση όταν υπάρχει ΚΑΠΟΙΑ διεύθυνση: επίσημη, ή δευτερογενής που
     // δείχνει πού να ψάξει ο ελεγκτής το επίσημο κείμενο. Χωρίς καμία, θα έψαχνε
     // από το μηδέν με το ακριβό μοντέλο· μένει για την επόμενη σάρωση.
+    // Ενα ζήτημα για επιβεβαιωμένο εύρημα ή απαντημένο ερώτημα. Ποτέ `claude`, ποτέ κώδικας.
+    const openIssue = async (f: Finding, verdict: Verdict, item: Item, officialUrl: string) => {
+      out.verified++;
+      const loc = locate(item, f.currentText, d.read);
+      const accepted: Accepted = { finding: f, verdict: { ...verdict, officialUrl }, item, location: loc.path, exact: loc.exact };
+      const labels = labelsFor(item, loc.path, verdict.termsImpact || f.termsImpact);
+      const title = issueTitle(accepted);
+      const body = issueBody(accepted, topic.title, d.runUrl);
+      if (d.dryRun) {
+        d.log(`  [δοκιμή] θα άνοιγε: ${title} [${labels.join(', ')}]\n${body}`);
+      } else {
+        const n = await d.repo.createIssue(title, body, labels);
+        out.opened.push(n);
+        d.log(`  ζήτημα #${n}: ${title} [${labels.join(', ')}]`);
+      }
+    };
+
+    // ΑΝΟΙΧΤΑ ΝΟΜΙΚΑ ΕΡΩΤΗΜΑΤΑ (questions.ts), μόνο στο daily. Ο δρομέας κατεβάζει
+    // την επίσημη πηγή κατευθείαν (ο διακομιστής του API παίρνει 403 στο aade.gr)
+    // και η κρίση γίνεται πάνω στο απόσπασμα: φθηνό, χωρίς αναζήτηση. Οτι δεν
+    // απαντηθεί με αυτολεξεί απόσπασμα που βρίσκεται στο κείμενο είναι «αβέβαιο»
+    // και δεν γράφει ποτέ αποτύπωμα απόρριψης.
+    if (topic.id === 'daily') {
+      for (const q of QUESTIONS) {
+        const subject = `questions/${q.id}`;
+        if (open.some((i) => (i.body ?? '').split('\n').some((l) => l.trim() === questionMarker(q.id)))) continue;
+        const item = byId.get(subject);
+        if (!item) continue;
+        const retry = (why: string) => d.log(`  ${subject}: αβέβαιο (${why}), θα ξαναδοκιμαστεί στην επόμενη εκτέλεση.`);
+        if (!d.http) { retry('ανάκτηση από τον δρομέα ανενεργή σε αυτό το περιβάλλον'); continue; }
+        if (!canSpend(tally.usd, DOC_VERIFY_RESERVE_USD, runCap)) { retry('δεν χωράει στο όριο της εκτέλεσης'); continue; }
+        const r = await runnerFetch(q.officialUrl, official, { fetch: d.http, pdfToText: d.pdfToText ?? jsPdfText });
+        d.log(`  ${subject}: ανάκτηση από τον δρομέα: ${r.host} · ${r.bytes} bytes · κείμενο: ${r.ok && r.text ? 'ναι' : 'όχι'}${r.ok ? '' : ` (${r.why})`}.`);
+        if (!r.ok || !r.text) { retry('η επίσημη πηγή δεν κατέβηκε'); continue; }
+        const ex = excerptAround(r.text, q.terms);
+        if (!ex) { retry('οι όροι του ερωτήματος δεν βρέθηκαν στο έγγραφο'); continue; }
+        const f: Finding = { subject, claim: q.question, currentValue: '', currentText: '', newValue: 'απάντηση από το επίσημο κείμενο', effectiveDate: '', officialUrl: r.url, secondUrl: '', confidence: 1, termsImpact: false };
+        const w = await verifyWithDocument(d.client, f, item, r.url, ex, runCap, tally.usd, 'question');
+        tally = sumTally(tally, w.tally);
+        for (const c of w.calls) d.log(`  κλήση απάντησης ${subject}, ${callLine(c)}`);
+        if (!w.verdict || w.verdict.verdict !== 'confirmed') { retry(w.verdict ? `ο ελεγκτής: ${w.verdict.verdict}` : `χωρίς κρίση: ${w.why}`); continue; }
+        const dec = decide(w.verdict, official, new Map([[r.url, r.text]]));
+        if (!dec.ok) { retry(dec.why); continue; }
+        await openIssue(f, w.verdict, item, dec.officialUrl);
+      }
+    }
+
     const candidates = fresh.filter((f) => {
       if (f.officialUrl || f.secondUrl) return true;
       d.log(`  ${f.subject}: καμία διεύθυνση από τη σάρωση (ούτε επίσημη ούτε δευτερογενής), χωρίς επαλήθευση.`);
@@ -185,38 +251,59 @@ export async function runResearch(d: Deps): Promise<Outcome> {
       tally = sumTally(tally, v.tally);
       for (const c of v.calls) d.log(`  κλήση επαλήθευσης ${f.subject}, ${callLine(c)}`);
       if (v.toolErrors.length) d.log(`  ${f.subject}: κωδικοί σφάλματος επαλήθευσης: ${errorCodes(v.toolErrors)}.`);
-      if (!v.verdict) {
-        d.log(`  ${f.subject}: χωρίς κρίση (${v.why}).`);
-        continue;
-      }
-      // ΑΠΟΤΥΧΙΑ ΑΝΑΚΤΗΣΗΣ ΔΕΝ ΕΙΝΑΙ ΑΠΟΡΡΙΨΗ. Αν δεν άνοιξε καμία επίσημη σελίδα,
-      // η κρίση είναι «αβέβαιο», όποια λέξη κι αν έγραψε ο ελεγκτής και το εύρημα
+      // ΑΠΟΤΥΧΙΑ ΑΝΑΚΤΗΣΗΣ ΔΕΝ ΕΙΝΑΙ ΑΠΟΡΡΙΨΗ. Αν η επίσημη σελίδα δεν διαβάστηκε
+      // (καμία δεν άνοιξε, ή άνοιξε άλλη από αυτή που ονόμασε ο ελεγκτής), η
+      // κρίση είναι «αβέβαιο», όποια λέξη κι αν έγραψε και το εύρημα
       // ξαναδοκιμάζεται. Μόνο απόρριψη πάνω σε σελίδα που διαβάστηκε μπαίνει στον
       // λογαριασμό: εκείνη μπλοκάρει νέα επαλήθευση για όλο τον μήνα.
-      const opened = [...v.fetched.keys()].some((u) => isOfficial(u, official));
-      if (!opened || v.verdict.verdict === 'uncertain') {
-        d.log(`  ${f.subject}: αβέβαιο (${opened ? 'διφορούμενη πηγή' : 'καμία επίσημη σελίδα δεν άνοιξε'}), θα ξαναδοκιμαστεί στην επόμενη εκτέλεση.`);
+      let verdict = v.verdict;
+      let fetched = v.fetched;
+      const pageMissing = (): boolean => {
+        if (!verdict || ![...fetched.keys()].some((u) => isOfficial(u, official))) return true;
+        if (verdict.verdict === 'uncertain') return false;
+        const x = decide(verdict, official, fetched);
+        return !x.ok && x.missing === true;
+      };
+      if (pageMissing()) {
+        // Ο ΔΡΟΜΕΑΣ ΚΑΤΕΒΑΖΕΙ ΤΟ ΕΓΓΡΑΦΟ (run 46379719377: ο διακομιστής του API
+        // δεν φτάνει στο api.et.gr). Πρώτα η διεύθυνση που ονόμασε ο ελεγκτής,
+        // μετά όσες δεν μπόρεσε να ανακτήσει, μετά της σάρωσης· μόνο επίσημες.
+        const target = [verdict?.officialUrl, ...v.failedFetches, asked.officialUrl].find((u) => officialHttps(u, official));
+        if (!target) d.log(`  ${f.subject}: καμία επίσημη διεύθυνση για ανάκτηση από τον δρομέα.`);
+        else if (!d.http) d.log(`  ${f.subject}: ανάκτηση από τον δρομέα ανενεργή σε αυτό το περιβάλλον.`);
+        else if (!canSpend(tally.usd, DOC_VERIFY_RESERVE_USD, runCap)) d.log(`  ${f.subject}: δεν χωράει δεύτερη κρίση πάνω σε έγγραφο.`);
+        else {
+          const r = await runnerFetch(target, official, { fetch: d.http, pdfToText: d.pdfToText ?? jsPdfText });
+          const textFound = r.ok && !!r.text;
+          d.log(`  ${f.subject}: ανάκτηση από τον δρομέα: ${r.host} · ${r.bytes} bytes · κείμενο: ${textFound ? 'ναι' : 'όχι'}${r.ok ? '' : ` (${r.why})`}.`);
+          if (r.ok && r.text) {
+            const terms = termsFor([f.claim, f.newValue, verdict?.newValue ?? '', verdict?.quote ?? ''], [verdict?.newValue || f.newValue, verdict?.quote ?? '']);
+            const ex = excerptAround(r.text, terms);
+            if (!ex) d.log(`  ${f.subject}: ο αριθμός του νόμου και η νέα τιμή δεν βρέθηκαν στο έγγραφο.`);
+            else {
+              const w = await verifyWithDocument(d.client, f, item, r.url, ex, runCap, tally.usd);
+              tally = sumTally(tally, w.tally);
+              for (const c of w.calls) d.log(`  κλήση κρίσης πάνω στο έγγραφο ${f.subject}, ${callLine(c)}`);
+              if (w.verdict) {
+                verdict = w.verdict;
+                fetched = new Map([[r.url, r.text]]);
+              } else d.log(`  ${f.subject}: χωρίς κρίση πάνω στο έγγραφο (${w.why}).`);
+            }
+          }
+        }
+      }
+      if (!verdict || pageMissing() || verdict.verdict === 'uncertain') {
+        const why = !verdict ? `χωρίς κρίση: ${v.why}` : verdict.verdict === 'uncertain' && !pageMissing() ? 'διφορούμενη πηγή' : 'η επίσημη σελίδα δεν διαβάστηκε';
+        d.log(`  ${f.subject}: αβέβαιο (${why}), θα ξαναδοκιμαστεί στην επόμενη εκτέλεση.`);
         continue;
       }
-      if (v.verdict.verdict === 'rejected') rejectedNow.push(claimHash(f.subject, f.newValue));
-      const dec = decide(v.verdict, official, v.fetched);
+      if (verdict.verdict === 'rejected') rejectedNow.push(claimHash(f.subject, f.newValue));
+      const dec = decide(verdict, official, fetched);
       if (!dec.ok) {
         d.log(`  ${f.subject}: απορρίφθηκε, ${dec.why}.`);
         continue;
       }
-      out.verified++;
-      const loc = locate(item, f.currentText, d.read);
-      const accepted: Accepted = { finding: f, verdict: { ...v.verdict, officialUrl: dec.officialUrl }, item, location: loc.path, exact: loc.exact };
-      const labels = labelsFor(item, loc.path, v.verdict.termsImpact || f.termsImpact);
-      const title = issueTitle(accepted);
-      const body = issueBody(accepted, topic.title, d.runUrl);
-      if (d.dryRun) {
-        d.log(`  [δοκιμή] θα άνοιγε: ${title} [${labels.join(', ')}]\n${body}`);
-      } else {
-        const n = await d.repo.createIssue(title, body, labels);
-        out.opened.push(n);
-        d.log(`  ζήτημα #${n}: ${title} [${labels.join(', ')}]`);
-      }
+      await openIssue(f, verdict, item, dec.officialUrl);
     }
   } finally {
     out.tally = tally;

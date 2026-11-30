@@ -121,6 +121,15 @@ jobs:
       - run: npm ci
         if: steps.kleidi.outputs.yparxei == 'yes'
 
+      # pdftotext για τα ΦΕΚ που κατεβάζει ο ίδιος ο δρομέας, όταν ο διακομιστής
+      # ανάκτησης του API δεν φτάνει στο api.et.gr (scripts/research/runnerFetch.ts).
+      # Αν η εγκατάσταση αποτύχει, ο κώδικας πέφτει στον αναγνώστη PDF του
+      # αποθετηρίου (lib/pdf/pdfText.ts), γι' αυτό το βήμα δεν σταματά τη ροή.
+      - name: pdftotext (poppler-utils)
+        if: steps.kleidi.outputs.yparxei == 'yes'
+        continue-on-error: true
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends poppler-utils
+
       - name: Ερευνα
         if: steps.kleidi.outputs.yparxei == 'yes'
         env:
