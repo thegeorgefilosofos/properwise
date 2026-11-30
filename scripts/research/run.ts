@@ -15,7 +15,7 @@ import { MAX_CATCHUP_DAYS, MAX_VERIFY_PER_RUN, MONTHLY_CAP_USD, RUN_HARD_CAP_USD
 import { budgetGate, canSpend, emptyTally, sumTally, usd, type Tally } from './cost';
 import { isOfficial, itemsFor, locate, officialDomains, type Item } from './context';
 import { callLine, DOC_VERIFY_RESERVE_USD, scan, verify, verifyWithDocument, type Client } from './agent';
-import { excerptAround, jsPdfText, runnerFetch, termsFor, type HttpFetch, type PdfToText } from './runnerFetch';
+import { anchorExcerpt, excerptAround, jsPdfText, runnerFetch, type HttpFetch, type PdfToText, type RunnerResult } from './runnerFetch';
 import { QUESTIONS, questionMarker } from './questions';
 import { resolveFek, resolveTargets } from './resolve';
 import { decide } from './accept';
@@ -243,22 +243,33 @@ export async function runResearch(d: Deps): Promise<Outcome> {
     }
 
     const candidates = fresh.filter((f) => {
-      if (f.officialUrl || f.secondUrl) return true;
-      d.log(`  ${f.subject}: καμία διεύθυνση από τη σάρωση (ούτε επίσημη ούτε δευτερογενής), χωρίς επαλήθευση.`);
+      if (f.officialUrl || f.secondUrl || resolveFek(f).length) return true;
+      d.log(`  ${f.subject}: καμία διεύθυνση ούτε ΦΕΚ από τη σάρωση, χωρίς επαλήθευση.`);
       return false;
     });
 
     // Κρίση πάνω σε έγγραφο που κατεβάζει ο δρομέας: ένα απόσπασμα, μία κλήση χωρίς
     // εργαλεία ιστού (όπως το R1, ~0,10$). `null` όταν δεν κατέβηκε ή δεν βρέθηκαν οι όροι.
+    // ΕΝΑ ΚΑΤΕΒΑΣΜΑ ΑΝΑ ΕΓΓΡΑΦΟ ΑΝΑ ΕΚΤΕΛΕΣΗ (run 46429194047: το ίδιο ΦΕΚ των
+    // 825 KB κατέβηκε τρεις φορές για τρία ευρήματα).
+    const downloaded = new Map<string, RunnerResult>();
     const docVerdict = async (f: Finding, item: Item, target: string, hint?: Verdict | null): Promise<{ verdict: Verdict; fetched: Map<string, string | null> } | null> => {
       if (!d.http) { d.log(`  ${f.subject}: ανάκτηση από τον δρομέα ανενεργή σε αυτό το περιβάλλον.`); return null; }
       if (!canSpend(tally.usd, DOC_VERIFY_RESERVE_USD, runCap)) { d.log(`  ${f.subject}: δεν χωράει κρίση πάνω σε έγγραφο.`); return null; }
-      const r = await runnerFetch(target, official, { fetch: d.http, pdfToText: d.pdfToText ?? jsPdfText });
-      d.log(`  ${f.subject}: ανάκτηση από τον δρομέα: ${r.host} · HTTP ${r.status ?? '-'} · ${r.bytes} bytes · κείμενο: ${r.ok && r.text ? 'ναι' : 'όχι'}${r.ok ? '' : ` (${r.why})`}.`);
+      let r = downloaded.get(target);
+      if (r) d.log(`  ${f.subject}: ήδη κατεβασμένο σε αυτή την εκτέλεση: ${r.host} · ${r.bytes} bytes.`);
+      else {
+        r = await runnerFetch(target, official, { fetch: d.http, pdfToText: d.pdfToText ?? jsPdfText });
+        downloaded.set(target, r);
+        d.log(`  ${f.subject}: ανάκτηση από τον δρομέα: ${r.host} · HTTP ${r.status ?? '-'} · ${r.bytes} bytes · κείμενο: ${r.ok && r.text ? 'ναι' : 'όχι'}${r.ok ? '' : ` (${r.why})`}.`);
+      }
       if (!r.ok || !r.text) return null;
-      const ex = excerptAround(r.text, termsFor([f.claim, f.newValue, hint?.newValue ?? '', hint?.quote ?? ''], [hint?.newValue || f.newValue, hint?.quote ?? '']));
-      if (!ex) { d.log(`  ${f.subject}: ο αριθμός του νόμου και η νέα τιμή δεν βρέθηκαν στο έγγραφο.`); return null; }
-      const w = await verifyWithDocument(d.client, f, item, r.url, ex, runCap, tally.usd);
+      // Αγκύρωση στο ΘΕΜΑ του ευρήματος, όχι μόνο στον αριθμό του νόμου (που στο ΦΕΚ
+      // γράφεται «ΝΟΜΟΣ ΥΠ’ ΑΡΙΘΜ. 5355», μόνο στην κεφαλίδα).
+      const a = anchorExcerpt(r.text, { claim: `${f.claim} ${hint?.quote ?? ''}`, newValue: hint?.newValue || f.newValue, currentValue: f.currentValue, fek: f.fek }, item.label);
+      if (!a) { d.log(`  ${f.subject}: δεν βρέθηκε σημείο αναφοράς στο έγγραφο (θέμα, ημερομηνίες, άρθρα, αριθμός νόμου).`); return null; }
+      d.log(`  ${f.subject}: απόσπασμα: ${a.excerpt.length} χαρακτήρες γύρω από ${a.hits.slice(0, 6).map((h) => `«${h}»`).join(', ')}.`);
+      const w = await verifyWithDocument(d.client, f, item, r.url, a.excerpt, runCap, tally.usd);
       tally = sumTally(tally, w.tally);
       for (const c of w.calls) d.log(`  κλήση κρίσης πάνω στο έγγραφο ${f.subject}, ${callLine(c)}`);
       if (w.overrun) { overran(f.subject); return null; }
