@@ -10,7 +10,7 @@ import { InfoHint } from './InfoHint'
 import BankImport from './BankImport'
 import E2ReconcileCard from './E2ReconcileCard'
 import { Landmark, Lock, Unlock } from 'lucide-react'
-import { bracketsLabelForYear, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT, BUSINESS_INCOME_BRACKETS_2026, NEW_PROFESSIONAL_BRACKETS_2026, CORPORATE_TAX_RATE_2026, ADVANCE_TAX_RATE_SOLE, ADVANCE_TAX_RATE_COMPANY, DIVIDEND_WITHHOLDING_RATE, STR_INDIVIDUAL_MAX_PROPERTIES } from '@/lib/billing/greekTax'
+import { rentalBracketsForYear, RENTAL_TAX_BRACKETS_2026, bracketsLabelForYear, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT, BUSINESS_INCOME_BRACKETS_2026, NEW_PROFESSIONAL_BRACKETS_2026, CORPORATE_TAX_RATE_2026, ADVANCE_TAX_RATE_SOLE, ADVANCE_TAX_RATE_COMPANY, DIVIDEND_WITHHOLDING_RATE, STR_INDIVIDUAL_MAX_PROPERTIES } from '@/lib/billing/greekTax'
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/accounting/statement'
 import { FEATURE_MIN_PLAN, isTabPurchasable, planAtLeast, requiredPlanForTab } from '@/lib/billing/entitlements'
 import { PLANS } from '@/lib/billing/plans'
@@ -180,6 +180,9 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
   // Τα αγγλικά της κεφαλίδας, των μενού και του συνδέσμου λογιστή, ή `null` στα
   // ελληνικά. Οι αναφορές PDF και τα αρχεία μένουν ελληνικά· το λέει το μενού.
   const E = useAppEn('accounting')?.screen
+  const X = useAppEn('accounting')?.tax
+  // Η κλίμακα της χρονιάς στα αγγλικά, από τα ίδια κλιμάκια με το ελληνικό `bracketsLabelForYear`.
+  const scaleEn = (y: number) => { const b = rentalBracketsForYear(y); return X ? X.scale(b === RENTAL_TAX_BRACKETS_2026, b.map(r => fn(r.rate*100)).join('/')) : '' }
   // Ο υπολογισμός ΕΝΦΙΑ ανοίγει σε φύλλο από μία γραμμή (αξιολόγηση «πιο απλό»).
   const [enfiaOpen, setEnfiaOpen] = useState(false)
 
@@ -475,7 +478,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
           ήδη κάνει έναρξη. */}
       {strNotice && !strNoticeSeen && (
         <InfoBanner tone="warning">
-          <strong>{strNotice.title}</strong> {strNotice.body} <LinkBtn onClick={()=>setStrNoticeSeen(true)}>Το έχω ήδη τακτοποιήσει</LinkBtn>
+          {X ? <><strong>{X.strTitle(strNotice.title.match(/\d+/)?.[0] ?? '')}</strong> {X.strBody(fn(STR_INDIVIDUAL_MAX_PROPERTIES))} </> : <><strong>{strNotice.title}</strong> {strNotice.body} </>}<LinkBtn onClick={()=>setStrNoticeSeen(true)}>{X ? X.strDone : 'Το έχω ήδη τακτοποιήσει'}</LinkBtn>
         </InfoBanner>
       )}
 
@@ -523,12 +526,12 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
           γράφεται ήσυχα (`muted`) ώστε να μη διαβάζεται ως οικονομία. Το
           ελάχιστο τεκμαρτό του άρθρου 28Α ΜΕΤΡΑ ήδη στην ατομική (useAccounting,
           `presumptiveMinIncome`) και λέγεται κι αυτό. */}
-      <Kpi label={provision.propertyTaxes>0 ? `Φόροι και τέλη ${year}` : `Φόρος εισοδήματος ${year}`} value={eur(provision.annualTaxTotal)}
+      <Kpi label={X ? X.kpi(provision.propertyTaxes>0, year) : provision.propertyTaxes>0 ? `Φόροι και τέλη ${year}` : `Φόρος εισοδήματος ${year}`} value={eur(provision.annualTaxTotal)}
         hot={taxHot} onHover={setTaxHot} muted={businessMode}
         // Η ΕΠΙΦΥΛΑΞΗ ΤΗΣ ΕΠΙΧΕΙΡΗΣΗΣ ΜΕΝΕΙ ΟΡΑΤΗ, ΟΧΙ ΠΙΣΩ ΑΠΟ ΤΟ ⓘ: χωρίς αυτήν ο
         // μικρότερος αριθμός διαβάζεται ως οικονομία (αξιολόγηση λογιστή, 20/10/2026).
-        warn={businessMode ? 'Δεν περιλαμβάνονται: εισφορές ΕΦΚΑ, ΦΠΑ, τήρηση βιβλίων και αμοιβή λογιστή.' : undefined}
-        note={<>
+        warn={businessMode ? X ? X.notIncluded : 'Δεν περιλαμβάνονται: εισφορές ΕΦΚΑ, ΦΠΑ, τήρηση βιβλίων και αμοιβή λογιστή.' : undefined}
+        note={X ? X.kpiNote({ business: businessMode, sole: elpForm==='sole'&&grossIncome>0, basis: X.recorded(year), propertyTaxes: provision.propertyTaxes>0 ? eur(provision.propertyTaxes) : null, incomeTax: provision.annualTaxTotal-provision.propertyTaxes>0 ? eur(provision.annualTaxTotal-provision.propertyTaxes) : null, monthly: year===athensYear() ? null : eur(provision.monthly), overview: !businessMode && year===athensYear() && rentTaxYear && Math.abs(rentTaxYear.tax-(provision.annualTaxTotal-provision.propertyTaxes))>=0.005 ? X.overviewTax(rentTaxYear.income.basis==='received' ? X.received : X.fullYear(year), eur(rentTaxYear.tax), isCoOwned) : null }) : <>
           {businessMode && <>
             {elpForm==='sole'&&grossIncome>0 ? ' Περιλαμβάνεται το ελάχιστο τεκμαρτό εισόδημα του άρθρου 28Α.' : ''}
             {' Γι\' αυτό ο αριθμός δεν είναι σύγκριση με τα ενοίκια ιδιώτη: τη σύγκριση την κάνει ο λογιστής σου. '}
@@ -557,7 +560,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
       {/* Κατάσταση Αποτελεσμάτων + Πρόβλεψη φόρου */}
       <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap:16 }}>
         <div className="po-fig-card" style={card}>
-          <p style={cardTitle}>Κατάσταση αποτελεσμάτων</p>
+          <p style={cardTitle}>{X ? X.statement : 'Κατάσταση αποτελεσμάτων'}</p>
           <div style={{ display:'flex', flexDirection:'column' }}>
             {statement.lines.map((l)=>{
               const strong = l.kind==='subtotal'||l.kind==='result'
@@ -567,7 +570,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
                       13,5 δίπλα σε ποσό 14: το τελευταίο μέγεθος της εφαρμογής που
                       δεν ανήκε σε καμία κλίμακα· προσπαθούσε να πει «σχεδόν 14».
                       Την έμφαση τη λέει ήδη το βάρος, 600 έναντι 400. */}
-                  <span style={{ flex:1, fontSize:strong?14:13, fontFamily: T.font.sans, fontWeight:strong?600:400, color:l.kind==='result'?'var(--text-primary)':'var(--text-secondary)' }}>{l.label}</span>
+                  <span style={{ flex:1, fontSize:strong?14:13, fontFamily: T.font.sans, fontWeight:strong?600:400, color:l.kind==='result'?'var(--text-primary)':'var(--text-secondary)' }}>{X ? X.line(l.key, { business: businessMode, rate: fpRate(PRESUMPTIVE_DEDUCTION_RATE*100), dividend: fpRate(DIVIDEND_WITHHOLDING_RATE*100), enfia: enfiaEstimated ? 'estimate' : enfiaSource==='lastYear' ? 'lastYear' : 'declared', claimed: claimedUncollected, kind: l.kind }) ?? l.label : l.label}</span>
                   <span className="po-fig" data-tone={l.kind==='result'?(l.amount>=0?'accent':'negative'):undefined} style={{ fontSize:strong?14:13, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', fontWeight:strong?700:500 }}>{/* Μηδενικός φόρος γράφεται «0,00€», όχι «−0,00€»: το μείον λέει «αφαιρείται κάτι». */}{feSigned(l.negative && l.amount ? -l.amount : l.amount)}</span>
                 </div>
               )
@@ -588,24 +591,24 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
               {regime==='individual_longterm' && bankMatters && (
                 <div>
                   <div style={{ display:'flex', alignItems:'center', gap: 8, flexWrap:'wrap' }}>
-                    <Check checked={rentsBank} onChange={v=>setRentsBankOverride(v===collection.viaBank?null:v)} label={<span style={{ fontSize:12, color:'var(--text-secondary)' }}>Τα ενοίκια εισπράττονται <strong style={{ color:'var(--text-primary)' }}>μέσω τράπεζας</strong>.</span>}/>
-                    <InfoHint>Από {grDateOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT)} (ν. 5222/2025, άρθρο 210· έναρξη με την απόφαση ΑΑΔΕ Α.1187/2026) τα μισθώματα κατοικίας θα πρέπει να εισπράττονται με τραπεζικό ή ηλεκτρονικό μέσο (κατάθεση, IRIS, έμβασμα). Με μετρητά θα χάνεται η τεκμαρτή έκπτωση {fpRate(PRESUMPTIVE_DEDUCTION_RATE*100)} και θα φορολογείσαι στο 100% του ενοικίου. Για τις χρήσεις 2025-2026 η έκπτωση δίνεται ανεξάρτητα από τον τρόπο είσπραξης.</InfoHint>
+                    <Check checked={rentsBank} onChange={v=>setRentsBankOverride(v===collection.viaBank?null:v)} label={X ? <span style={{ fontSize:12, color:'var(--text-secondary)' }}>{X.viaBank[0]}<strong style={{ color:'var(--text-primary)' }}>{X.viaBank[1]}</strong>{X.viaBank[2]}</span> : <span style={{ fontSize:12, color:'var(--text-secondary)' }}>Τα ενοίκια εισπράττονται <strong style={{ color:'var(--text-primary)' }}>μέσω τράπεζας</strong>.</span>}/>
+                    <InfoHint>{X ? X.bankRule(grDateOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT), fpRate(PRESUMPTIVE_DEDUCTION_RATE*100)) : <>Από {grDateOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT)} (ν. 5222/2025, άρθρο 210· έναρξη με την απόφαση ΑΑΔΕ Α.1187/2026) τα μισθώματα κατοικίας θα πρέπει να εισπράττονται με τραπεζικό ή ηλεκτρονικό μέσο (κατάθεση, IRIS, έμβασμα). Με μετρητά θα χάνεται η τεκμαρτή έκπτωση {fpRate(PRESUMPTIVE_DEDUCTION_RATE*100)} και θα φορολογείσαι στο 100% του ενοικίου. Για τις χρήσεις 2025-2026 η έκπτωση δίνεται ανεξάρτητα από τον τρόπο είσπραξης.</>}</InfoHint>
                   </div>
                   {/* ΑΠΟ ΠΟΥ ΤΟ ΞΕΡΕΙ. Χωρίς αυτή τη γραμμή, ο χρήστης βλέπει ένα
                       τσεκαρισμένο κουτάκι και δεν έχει λόγο να το ελέγξει — που
                       είναι ακριβώς πώς περνά απαρατήρητος ένας μικρότερος φόρος. */}
                   {/* Οι δύο γραμμές κρέμονται κάτω από την ετικέτα: κουτάκι 17 συν το κενό της σειράς. */}
                   <p style={{ margin:'4px 0 0', paddingLeft: 17 + T.sp.sm, fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight:1.5 }}>
-                    {collectionModeReason(collection)}
-                    {rentsBankOverride !== null && ' Το άλλαξες εσύ· μετράει η δική σου απάντηση.'}
+                    {X ? <span lang="el">{collectionModeReason(collection)}</span> : collectionModeReason(collection)}
+                    {rentsBankOverride !== null && (X ? X.yourAnswer : ' Το άλλαξες εσύ· μετράει η δική σου απάντηση.')}
                   </p>
-                  {!rentsBank && <p style={{ margin:'4px 0 0', paddingLeft: 17 + T.sp.sm, fontSize: 'var(--fs-note)', color:'var(--negative)', fontFamily: T.font.sans }}>Χωρίς τραπεζική είσπραξη ο φόρος υπολογίζεται στο 100% των ενοικίων.</p>}
+                  {!rentsBank && <p style={{ margin:'4px 0 0', paddingLeft: 17 + T.sp.sm, fontSize: 'var(--fs-note)', color:'var(--negative)', fontFamily: T.font.sans }}>{X ? X.cash : 'Χωρίς τραπεζική είσπραξη ο φόρος υπολογίζεται στο 100% των ενοικίων.'}</p>}
                 </div>
               )}
               {uncollectedRent>0 && (
                 <Check align="start" checked={claimedUncollected} onChange={setClaimedUncollected}
-                  hint={UNCOLLECTED_RULE}
-                  label={<span style={{ fontSize:12, color:'var(--text-secondary)' }}>Τα ανείσπρακτα ({eur(uncollectedRent)}) έχουν <strong style={{ color:'var(--text-primary)' }}>διεκδικηθεί νομικά</strong>, να μη φορολογηθούν φέτος.</span>} />
+                  hint={X ? X.uncollectedRule : UNCOLLECTED_RULE}
+                  label={X ? <span style={{ fontSize:12, color:'var(--text-secondary)' }}>{X.uncollected[0](eur(uncollectedRent))}<strong style={{ color:'var(--text-primary)' }}>{X.uncollected[1]}</strong>{X.uncollected[2]}</span> : <span style={{ fontSize:12, color:'var(--text-secondary)' }}>Τα ανείσπρακτα ({eur(uncollectedRent)}) έχουν <strong style={{ color:'var(--text-primary)' }}>διεκδικηθεί νομικά</strong>, να μη φορολογηθούν φέτος.</span>} />
               )}
             </div>
           )}
@@ -623,7 +626,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
             μια ερώτηση που κάνει κανείς μία φορά. Τα κείμενα και τα ψηφία δεν
             αλλάζουν: έρχονται από τις ίδιες συναρτήσεις, πίσω από ένα πάτημα. */}
         <div className="po-fig-card" style={{ ...card, display:'flex', flexDirection:'column', paddingTop:8, paddingBottom:8 }}>
-          <Disclosure summary="Πώς βγαίνει ο φόρος">
+          <Disclosure summary={X ? X.how : 'Πώς βγαίνει ο φόρος'}>
           {/* ΠΕΡΑ ΠΕΡΑ, ΟΧΙ ΡΙΓΜΕΝΗ ΔΕΞΙΑ ΑΚΡΗ. Με όλες τις προτάσεις παρούσες η
               εξήγηση βγαίνει 283 χαρακτήρες σε κουτί 510 — δύο στήλες του
               πλέγματος μείον το γέμισμα της κάρτας — δηλαδή τέσσερις γραμμές
@@ -632,7 +635,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
               Πάνε μαζί — `po-just` στο κουτί που κρατά το κείμενο, `hy()` γύρω
               από το κείμενο. */}
           <p className="po-just" style={{ fontSize: 'var(--fs-base)', color:'var(--text-secondary)', margin:0, fontFamily: T.font.sans, lineHeight:1.6 }}>
-            {hy(<>
+            {X ? X.howText({ business: businessMode, company: elpForm==='company', longTerm: regime==='individual_longterm', corporate: fpRate(CORPORATE_TAX_RATE_2026*100), rate: fpRate(PRESUMPTIVE_DEDUCTION_RATE*100), scale: scaleEn(year), share: myTaxShare!=null&&(consolidation?.count??0)>1, incomeTax: statement.incomeTax>0 ? [eur(statement.incomeTax), eur(statement.taxableIncome), pct(statement.effectiveRate)] : null, perMonth: year===athensYear()&&provision.perRemainingMonth>0 ? eur(provision.perRemainingMonth) : null, enfia: enfia>0, advance: provision.advanceTax>0 ? [eur(provision.advanceTax), eur(provision.firstYearTotal)] : null }) : hy(<>
             {businessMode
               ? (elpForm==='company' ? <>Σταθερός συντελεστής <strong style={{ color:'var(--text-primary)' }}>{fpRate(CORPORATE_TAX_RATE_2026*100)}</strong> στα καθαρά κέρδη, μετά από εκπιπτόμενα έξοδα, αποσβέσεις και τόκους.</> : <>Κλίμακα άρθρου 15 στα καθαρά κέρδη, μετά από εκπιπτόμενα έξοδα, εισφορές ΕΦΚΑ, αποσβέσεις και τόκους.</>)
               : (regime==='individual_longterm'
@@ -659,8 +662,9 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
           {/* Η ΚΛΙΜΑΚΑ ΚΑΙ ΤΟ 5% ΜΕ ΤΟ ΠΟΤΕ ΤΑ ΕΙΔΕ ΑΝΘΡΩΠΟΣ (lib/facts/taxLimits). */}
           <AsOfNote fact={taxLimitAsOf(businessMode ? 'business' : 'rent')} />
           <p style={{ fontSize: 'var(--fs-note)', color:'var(--text-tertiary)', margin:0, paddingTop:12, borderTop:'1px solid var(--border-subtle)', fontFamily: T.font.sans, lineHeight:1.55 }}>
-            Ενδεικτικά ποσά. Το τελικό ποσό το επιβεβαιώνει ο λογιστής σου ή το εκκαθαριστικό στο <a href={AADE_CALENDAR_URL} target="_blank" rel="noreferrer" style={{ color:'var(--accent)', textDecoration:'none' }}>myAADE</a>.
+            {X ? X.indicative : 'Ενδεικτικά ποσά. Το τελικό ποσό το επιβεβαιώνει ο λογιστής σου ή το εκκαθαριστικό στο '}<a href={AADE_CALENDAR_URL} target="_blank" rel="noreferrer" style={{ color:'var(--accent)', textDecoration:'none' }}>myAADE</a>.
             <InfoHint>
+              {X ? X.info({ business: businessMode, company: elpForm==='company', longTerm: regime==='individual_longterm', corporate: fpRate(CORPORATE_TAX_RATE_2026*100), advanceCompany: fpRate(ADVANCE_TAX_RATE_COMPANY*100), dividend: fpRate(DIVIDEND_WITHHOLDING_RATE*100), soleFrom: fpRate(BUSINESS_INCOME_BRACKETS_2026[0].rate*100), soleTo: fpRate(BUSINESS_INCOME_BRACKETS_2026[BUSINESS_INCOME_BRACKETS_2026.length-1].rate*100), minNet: eur(minNetIncome.amount), minNetYear: minNetIncome.sourceYear!==year ? [minNetIncome.sourceYear, year] : null, advanceSole: fpRate(ADVANCE_TAX_RATE_SOLE*100), rate: fpRate(PRESUMPTIVE_DEDUCTION_RATE*100), strMax: strNotice ? fn(STR_INDIVIDUAL_MAX_PROPERTIES) : null, enfiaEstimate: enfiaEstimated&&provision.propertyTaxes>0 ? [eur(enfia), enfiaNow.estimateFrom==='facts' ? (enfiaNow.estimateBasis==='objective' ? 'objective' : 'market') : 'form'] : null, enfiaLastYear: enfiaSource==='lastYear'&&provision.propertyTaxes>0 ? eur(enfia) : null, enfiaBlock: !!enfiaBlock }) : <>
               {businessMode
                 ? (elpForm==='company' ? `Νομικό πρόσωπο: ${fpRate(CORPORATE_TAX_RATE_2026*100)} επί των καθαρών κερδών (μετά από εκπιπτόμενα έξοδα, αποσβέσεις κτιρίου και εξοπλισμού, καθώς και τόκους), συν προκαταβολή φόρου ${fpRate(ADVANCE_TAX_RATE_COMPANY*100)} και ${fpRate(DIVIDEND_WITHHOLDING_RATE*100)} φόρος στη διανομή μερίσματος.` : `Ατομική επιχείρηση: κλίμακα άρθρου 15 (${fpRate(BUSINESS_INCOME_BRACKETS_2026[0].rate*100)} έως ${fpRate(BUSINESS_INCOME_BRACKETS_2026[BUSINESS_INCOME_BRACKETS_2026.length-1].rate*100)}) επί των καθαρών κερδών, μετά από εκπιπτόμενα έξοδα, ΕΦΚΑ, αποσβέσεις και τόκους, με τεκμαρτό ελάχιστο καθαρό εισόδημα ${eur(minNetIncome.amount)}${minNetIncome.sourceYear!==year?` (ποσό ${minNetIncome.sourceYear}: για το ${year} δεν έχει ανακοινωθεί κατώτατος μισθός)`:''} και προκαταβολή φόρου ${fpRate(ADVANCE_TAX_RATE_SOLE*100)}.`)
                 : (regime==='individual_longterm' ? `Μακροχρόνια μίσθωση φυσικού προσώπου: το εισόδημα φορολογείται κατά το άρθρο 40, με τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE*100)} για επισκευές και συντήρηση. Οι λοιπές δαπάνες, ο ΕΝΦΙΑ και οι τόκοι δανείου δεν εκπίπτουν.` : `Βραχυχρόνια μίσθωση φυσικού προσώπου: εισόδημα ακινήτων, με τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE*100)} στα μεικτά (άρθρο 39 ΚΦΕ). Οι πραγματικές δαπάνες δεν εκπίπτουν. Επιπλέον το τέλος ανθεκτικότητας ανά διανυκτέρευση και το τέλος παρεπιδημούντων όπου ισχύει.${strNotice?` Με περισσότερα από ${fn(STR_INDIVIDUAL_MAX_PROPERTIES)} ακίνητα σε βραχυχρόνια ισχύουν οι κανόνες του επιχειρηματικού εισοδήματος και ο φόρος εδώ δεν τους ακολουθεί.`:''}`)}
@@ -674,6 +678,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
                   μικρότερη από την πραγματική και ο ιδιοκτήτης δεν είχε τρόπο
                   να δει γιατί το ποσό δεν εμφανίστηκε ποτέ. */}
               {enfiaBlock?` ${enfiaBlock} Το ποσό λείπει από την πρόβλεψη ώσπου να το γράψεις στη γραμμή «ΕΝΦΙΑ», πιο κάτω.`:''}
+              </>}
             </InfoHint>
           </p>
           </Disclosure>
@@ -700,39 +705,39 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
         <div style={{ ...card, display:'flex', gap:14, flexWrap:'wrap', alignItems:'stretch' }}>
           {elpForm==='sole'&&(
             <div style={{ display:'flex', flexDirection:'column', gap: 4, minWidth:150 }}>
-              <span style={{ fontSize:12, color:'var(--text-secondary)', fontFamily: T.font.sans, fontWeight:500 }}>Εισφορές ΕΦΚΑ / έτος</span>
-              <input aria-label="Εισφορές ΕΦΚΑ ανά έτος" type="number" inputMode="numeric" min={0} value={ekfa} onChange={e=>updateEkfa(e.target.value===''?'':Math.max(0,Number(e.target.value)))} placeholder=""
+              <span style={{ fontSize:12, color:'var(--text-secondary)', fontFamily: T.font.sans, fontWeight:500 }}>{X ? X.efka : 'Εισφορές ΕΦΚΑ / έτος'}</span>
+              <input aria-label={X ? X.efkaLabel : 'Εισφορές ΕΦΚΑ ανά έτος'} type="number" inputMode="numeric" min={0} value={ekfa} onChange={e=>updateEkfa(e.target.value===''?'':Math.max(0,Number(e.target.value)))} placeholder=""
                 onFocus={e=>e.currentTarget.style.borderColor='var(--accent)'} onBlur={e=>e.currentTarget.style.borderColor='var(--border-default)'}
                 style={{ width:110, height:T.h.lg, padding:'10px 16px', borderRadius:10, border:'1px solid var(--border-default)', background:'var(--bg-elevated)', color:'var(--text-primary)', fontSize:14, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', textAlign:'right', outline:'none', transition:'border-color 0.14s' }}/>
-              <span style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily: T.font.sans }}>Εκπίπτουν και μειώνουν το ταμείο.</span>
+              <span style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily: T.font.sans }}>{X ? X.efkaNote : 'Εκπίπτουν και μειώνουν το ταμείο.'}</span>
             </div>
           )}
           {elpForm==='sole'&&(
             <div style={{ display:'flex', flexDirection:'column', gap: 4, minWidth:150 }}>
-              <span style={{ fontSize:12, color:'var(--text-secondary)', fontFamily: T.font.sans, fontWeight:500 }}>Ηλικία</span>
-              <input aria-label="Ηλικία" type="number" inputMode="numeric" min={16} max={99} value={age} onChange={e=>updateAge(e.target.value===''?'':Math.max(0,Number(e.target.value)))} placeholder="Παράδειγμα: 30"
-                title="Προαιρετικό. Ενεργοποιεί τη μειωμένη κλίμακα νέων (ν. 5246/2025) στην ατομική επιχείρηση."
+              <span style={{ fontSize:12, color:'var(--text-secondary)', fontFamily: T.font.sans, fontWeight:500 }}>{X ? X.age : 'Ηλικία'}</span>
+              <input aria-label={X ? X.age : 'Ηλικία'} type="number" inputMode="numeric" min={16} max={99} value={age} onChange={e=>updateAge(e.target.value===''?'':Math.max(0,Number(e.target.value)))} placeholder={X ? X.agePlaceholder : 'Παράδειγμα: 30'}
+                title={X ? X.ageTitle : 'Προαιρετικό. Ενεργοποιεί τη μειωμένη κλίμακα νέων (ν. 5246/2025) στην ατομική επιχείρηση.'}
                 onFocus={e=>e.currentTarget.style.borderColor='var(--accent)'} onBlur={e=>e.currentTarget.style.borderColor='var(--border-default)'}
                 style={{ width:90, height:T.h.lg, padding:'10px 16px', borderRadius:10, border:'1px solid var(--border-default)', background:'var(--bg-elevated)', color:'var(--text-primary)', fontSize:14, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', textAlign:'right', outline:'none', transition:'border-color 0.14s' }}/>
-              <span style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily: T.font.sans }}>Μειωμένη κλίμακα νέων (έως 30 ετών).</span>
+              <span style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily: T.font.sans }}>{X ? X.ageNote : 'Μειωμένη κλίμακα νέων (έως 30 ετών).'}</span>
             </div>
           )}
           {elpForm==='company'&&(
             <div style={{ display:'flex', flexDirection:'column', gap: 4, minWidth:150 }}>
-              <span style={{ fontSize:12, color:'var(--text-secondary)', fontFamily: T.font.sans, fontWeight:500 }}>Διανομή κερδών</span>
+              <span style={{ fontSize:12, color:'var(--text-secondary)', fontFamily: T.font.sans, fontWeight:500 }}>{X ? X.distribution : 'Διανομή κερδών'}</span>
               <div style={{ display:'flex', alignItems:'center', gap:6 }}>
-                <input aria-label="Διανομή κερδών σε ποσοστό" type="number" inputMode="numeric" min={0} max={100} value={distribution} onChange={e=>setDistribution(e.target.value===''?'':Math.min(100,Math.max(0,Number(e.target.value))))} placeholder=""
+                <input aria-label={X ? X.distributionLabel : 'Διανομή κερδών σε ποσοστό'} type="number" inputMode="numeric" min={0} max={100} value={distribution} onChange={e=>setDistribution(e.target.value===''?'':Math.min(100,Math.max(0,Number(e.target.value))))} placeholder=""
                   onFocus={e=>{ e.currentTarget.style.borderColor='var(--accent)'; e.currentTarget.style.boxShadow='0 0 0 3px var(--accent-soft)' }} onBlur={e=>{ e.currentTarget.style.borderColor='var(--border-control)'; e.currentTarget.style.boxShadow='none' }}
                   style={{ width:74, height:T.h.lg, padding:'10px 16px', borderRadius:10, border:'1px solid var(--border-control)', background:'var(--bg-elevated)', color:'var(--text-primary)', fontSize:14, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', textAlign:'right', outline:'none', transition:'border-color 0.14s' }}/>
                 <span style={{ color:'var(--text-tertiary)', fontSize:14 }}>%</span>
               </div>
-              <span style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily: T.font.sans }}>Το μέρισμα φορολογείται επιπλέον με {fpRate(DIVIDEND_WITHHOLDING_RATE*100)}.</span>
+              <span style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily: T.font.sans }}>{X ? X.dividendNote(fpRate(DIVIDEND_WITHHOLDING_RATE*100)) : <>Το μέρισμα φορολογείται επιπλέον με {fpRate(DIVIDEND_WITHHOLDING_RATE*100)}.</>}</span>
             </div>
           )}
           <div style={{ display:'flex', flexDirection:'column', gap:6, justifyContent:'center', paddingLeft:14, borderLeft:'1px solid var(--border-subtle)', minWidth:220 }}>
-            <Check checked={firstYears} onChange={updateFirstYears} label={<span style={{ fontWeight:500, color:'var(--text-primary)' }}>Νέα επιχείρηση (πρώτη τριετία)</span>} align="start" />
+            <Check checked={firstYears} onChange={updateFirstYears} label={<span style={{ fontWeight:500, color:'var(--text-primary)' }}>{X ? X.newBusiness : 'Νέα επιχείρηση (πρώτη τριετία)'}</span>} align="start" />
             {/* Κρέμασμα κάτω από την ετικέτα: κουτάκι 17 συν το κενό της σειράς. */}
-            <span style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight:1.5, paddingLeft: 17 + T.sp.sm }}>Τα πρώτα 3 έτη δραστηριότητας: 1ο κλιμάκιο {fpRate(NEW_PROFESSIONAL_BRACKETS_2026[0].rate*100)} (αντί {fpRate(BUSINESS_INCOME_BRACKETS_2026[0].rate*100)}) και προκαταβολή φόρου μειωμένη κατά 50%.</span>
+            <span style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight:1.5, paddingLeft: 17 + T.sp.sm }}>{X ? X.newBusinessNote(fpRate(NEW_PROFESSIONAL_BRACKETS_2026[0].rate*100), fpRate(BUSINESS_INCOME_BRACKETS_2026[0].rate*100)) : <>Τα πρώτα 3 έτη δραστηριότητας: 1ο κλιμάκιο {fpRate(NEW_PROFESSIONAL_BRACKETS_2026[0].rate*100)} (αντί {fpRate(BUSINESS_INCOME_BRACKETS_2026[0].rate*100)}) και προκαταβολή φόρου μειωμένη κατά 50%.</>}</span>
           </div>
         </div>
       )}
@@ -765,18 +770,18 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
           χαρά και η αλλαγή θα τους έτρωγε χώρο χωρίς λόγο. */}
       <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 430px), 1fr))', gap:16, alignItems:'start' }}>
         {!isShort && (
-          <Fold open={reconOpen} onToggle={()=>setReconOpen(o=>!o)} title="Συμφωνία ενοικίων"
-            right={<span style={{ fontSize:12, color:'var(--text-secondary)', fontFamily: T.font.sans }}>Εισπράχθηκαν <strong style={{ color:'var(--text-primary)' }}>{eur(rs.collectedTotal)}</strong> / {eur(rs.expectedTotal)}</span>}>
+          <Fold open={reconOpen} onToggle={()=>setReconOpen(o=>!o)} title={X ? X.recon : 'Συμφωνία ενοικίων'}
+            right={<span style={{ fontSize:12, color:'var(--text-secondary)', fontFamily: T.font.sans }}>{X ? X.collected : 'Εισπράχθηκαν'} <strong style={{ color:'var(--text-primary)' }}>{eur(rs.collectedTotal)}</strong> / {eur(rs.expectedTotal)}</span>}>
           {recon.length===0?(
-            <p style={{ fontSize: 'var(--fs-base)', color:'var(--text-tertiary)', fontFamily: T.font.sans, padding:'12px 0' }}>Δεν υπάρχουν καταχωρημένα ενοίκια για το {year}.</p>
+            <p style={{ fontSize: 'var(--fs-base)', color:'var(--text-tertiary)', fontFamily: T.font.sans, padding:'12px 0' }}>{X ? X.noRent(year) : <>Δεν υπάρχουν καταχωρημένα ενοίκια για το {year}.</>}</p>
           ):(
             <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
               {recon.map((r,i)=>{ const m=STATUS_META[r.status]; return (
                 <div key={i} style={{ display:'flex', alignItems:'center', gap:10, padding:'8px 10px', borderRadius:10, background:'var(--bg-surface)', border:'1px solid var(--border-subtle)' }}>
                   {/* Η κουκκίδα έφυγε: έλεγε με χρώμα ό,τι λέει η λέξη δίπλα της. */}
-                  <span style={{ flex:1, fontSize: 'var(--fs-base)', fontWeight:m.strong?600:400, color:'var(--text-primary)', fontFamily: T.font.sans }}>{r.expected.label}</span>
+                  <span style={{ flex:1, fontSize: 'var(--fs-base)', fontWeight:m.strong?600:400, color:'var(--text-primary)', fontFamily: T.font.sans }}>{X ? X.monthLabel(r.expected.id) : r.expected.label}</span>
                   <span style={{ fontSize: 'var(--fs-base)', color:'var(--text-secondary)', fontVariantNumeric:'tabular-nums', fontFamily: T.font.sans }}>{eur(r.paidAmount)} / {eur(r.expected.amount)}</span>
-                  <span style={{ fontSize: 'var(--fs-xs)', fontWeight:600, ...toneStyle(m.tone), borderRadius: T.radius.modal, padding:'2px 9px', fontFamily: T.font.sans, minWidth:78, textAlign:'center' }}>{m.label}</span>
+                  <span style={{ fontSize: 'var(--fs-xs)', fontWeight:600, ...toneStyle(m.tone), borderRadius: T.radius.modal, padding:'2px 9px', fontFamily: T.font.sans, minWidth:78, textAlign:'center' }}>{X ? X.reconStatus[r.status] : m.label}</span>
                 </div>
               )})}
             </div>
@@ -787,20 +792,20 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
                   ζει στο περιτύλιγμα γιατί το «Επίσημο PDF» απενεργοποιείται όσο
                   ετοιμάζεται το αρχείο και το απενεργοποιημένο κουμπί δεν δείχνει
                   παντού το δικό του tooltip. */}
-              <span style={{ display:'inline-flex' }} title="Ετήσια βεβαίωση καταβληθέντων ενοικίων (PDF) για τον μισθωτή">
-                <Btn variant="secondary" onClick={printCertificate}><Printer size={13}/>Βεβαίωση ενοικίου</Btn>
+              <span style={{ display:'inline-flex' }} title={X ? X.certTitle : 'Ετήσια βεβαίωση καταβληθέντων ενοικίων (PDF) για τον μισθωτή'}>
+                <Btn variant="secondary" onClick={printCertificate}><Printer size={13}/>{X ? X.cert : 'Βεβαίωση ενοικίου'}</Btn>
               </span>
-              <span style={{ display:'inline-flex' }} title="Η βεβαίωση ενοικίου σε PDF με αριθμό εγγράφου και QR, για να ελέγξει όποιος τη λάβει ότι δεν άλλαξε">
-                <Btn variant="secondary" onClick={officialRentCertificate} disabled={genOfficialCert}><ShieldCheck size={14}/>{genOfficialCert?'Δημιουργία…':'PDF με επαλήθευση'}</Btn>
+              <span style={{ display:'inline-flex' }} title={X ? X.certOfficialTitle : 'Η βεβαίωση ενοικίου σε PDF με αριθμό εγγράφου και QR, για να ελέγξει όποιος τη λάβει ότι δεν άλλαξε'}>
+                <Btn variant="secondary" onClick={officialRentCertificate} disabled={genOfficialCert}><ShieldCheck size={14}/>{X ? (genOfficialCert ? X.creating : X.certOfficial) : genOfficialCert?'Δημιουργία…':'PDF με επαλήθευση'}</Btn>
               </span>
             </div>
           )}
           </Fold>
         )}
 
-        <Fold open={ledgerOpen} onToggle={()=>setLedgerOpen(o=>!o)} title={mode==='professional'?'Βιβλίο εσόδων-εξόδων':'Πρόσφατες κινήσεις'}>
+        <Fold open={ledgerOpen} onToggle={()=>setLedgerOpen(o=>!o)} title={X ? (mode==='professional' ? X.book : X.recent) : mode==='professional'?'Βιβλίο εσόδων-εξόδων':'Πρόσφατες κινήσεις'}>
           {recentLedger.length===0?(
-            <p style={{ fontSize: 'var(--fs-base)', color:'var(--text-tertiary)', fontFamily: T.font.sans, padding:'8px 0' }}>Καμία κίνηση για το {year}.</p>
+            <p style={{ fontSize: 'var(--fs-base)', color:'var(--text-tertiary)', fontFamily: T.font.sans, padding:'8px 0' }}>{X ? X.noMoves(year) : <>Καμία κίνηση για το {year}.</>}</p>
           ):(
             <div style={{ display:'flex', flexDirection:'column' }}>
                 {/* ═══ Η ΧΡΟΝΙΑ ΕΙΝΑΙ ΛΙΠΟΣ ΣΕ ΚΑΡΤΕΛΑ ΠΟΥ ΕΧΕΙ ΗΔΗ ΧΡΟΝΙΑ ══════════════
@@ -820,19 +825,19 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
                   την κίνηση και χωρίς όνομα διαβαζόταν ως δεύτερο ποσό. */}
               {mode==='professional'&&(
                 <div aria-hidden style={{ display:'flex', alignItems:'center', gap:10, padding:'4px 0 6px', borderBottom:'1px solid var(--border-subtle)', fontSize:'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily: T.font.sans }}>
-                  <span style={{ width:46, flexShrink:0 }}>Ημ/νία</span>
-                  <span style={{ flex:1, minWidth:'8ch' }}>Περιγραφή</span>
+                  <span style={{ width:46, flexShrink:0 }}>{X ? X.cols[0] : 'Ημ/νία'}</span>
+                  <span style={{ flex:1, minWidth:'8ch' }}>{X ? X.cols[1] : 'Περιγραφή'}</span>
                   {/* Πρώτα το ποσό, μετά το υπόλοιπο που αφήνει: η σειρά κάθε βιβλίου. */}
-                  <span style={{ width:92, textAlign:'right' }}>Ποσό</span>
-                  <span style={{ width:80, textAlign:'right' }}>Υπόλοιπο</span>
+                  <span style={{ width:92, textAlign:'right' }}>{X ? X.cols[2] : 'Ποσό'}</span>
+                  <span style={{ width:80, textAlign:'right' }}>{X ? X.cols[3] : 'Υπόλοιπο'}</span>
                 </div>
               )}
               {(mode==='professional'?book.slice(-14).reverse():recentLedger).map((e,i,arr)=>(
                 <div key={i} style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 0', borderBottom:i<arr.length-1?'1px solid var(--border-subtle)':'none' }}>
                   <span style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', width:46, flexShrink:0 }}>{e.date.slice(8,10)}/{e.date.slice(5,7)}</span>
-                  <span className="po-elide" style={{ flex:1, minWidth:'8ch', fontSize: 'var(--fs-base)', color:'var(--text-primary)', fontFamily: T.font.sans }}>{moveLabel(e.description)}</span>
+                  <span className="po-elide" style={{ flex:1, minWidth:'8ch', fontSize: 'var(--fs-base)', color:'var(--text-primary)', fontFamily: T.font.sans }} lang={X ? 'el' : undefined}>{moveLabel(e.description)}</span>
                   <span style={{ fontSize: 'var(--fs-base)', fontWeight:600, color:'var(--text-primary)', fontVariantNumeric:'tabular-nums', fontFamily: T.font.sans, width:92, textAlign:'right' }}>{e.type==='income'?'+':'−'}{eur(e.amount)}</span>
-                  {mode==='professional'&&<span title="Υπόλοιπο μετά την κίνηση" style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', width:80, textAlign:'right' }}><span className="sr-only">Υπόλοιπο μετά την κίνηση </span>{feSigned(e.balance)}</span>}
+                  {mode==='professional'&&<span title={X ? X.balanceAfter : 'Υπόλοιπο μετά την κίνηση'} style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', width:80, textAlign:'right' }}><span className="sr-only">{X ? `${X.balanceAfter} ` : 'Υπόλοιπο μετά την κίνηση '}</span>{feSigned(e.balance)}</span>}
                 </div>
               ))}
             </div>
@@ -848,15 +853,15 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
           παράγραφοι και φόρμα, κάθε φορά. Το ποσό διαβάζεται χωρίς άνοιγμα και
           έρχεται από το ίδιο `enfiaState` (`now.inUse`) που δίνει και η φόρμα. */}
       <div className="po-fig-card" style={{ ...card, paddingTop:4, paddingBottom:4 }}>
-        <RowButton haspopup="dialog" onClick={()=>setEnfiaOpen(true)} label={`ΕΝΦΙΑ ${year}`}
-          meta={enfiaNow.inUse.source==='none' ? 'Γράψε το ποσό'
+        <RowButton haspopup="dialog" onClick={()=>setEnfiaOpen(true)} label={X ? `ENFIA ${year}` : `ΕΝΦΙΑ ${year}`}
+          meta={X ? X.enfiaMeta(enfiaNow.inUse.source, fe(enfiaNow.inUse.annual)) : enfiaNow.inUse.source==='none' ? 'Γράψε το ποσό'
             // Η ΠΗΓΗ ΛΕΓΕΤΑΙ ΟΤΑΝ ΔΕΝ ΕΙΝΑΙ ΤΟ ΕΚΚΑΘΑΡΙΣΤΙΚΟ: εκτίμηση και περσινό ποσό
             // δεν διαβάζονται σαν δηλωμένο ποσό.
             : enfiaNow.inUse.source==='estimate' ? `${fe(enfiaNow.inUse.annual)} · εκτίμηση`
             : enfiaNow.inUse.source==='lastYear' ? `${fe(enfiaNow.inUse.annual)} · περσινό`
             : fe(enfiaNow.inUse.annual)} />
       </div>
-      <Modal open={enfiaOpen} onClose={()=>setEnfiaOpen(false)} title={`ΕΝΦΙΑ ${year}`} size="lg">
+      <Modal open={enfiaOpen} onClose={()=>setEnfiaOpen(false)} title={X ? `ENFIA ${year}` : `ΕΝΦΙΑ ${year}`} size="lg">
         <EnfiaPanel propertyId={propertyId} userId={userId} year={year} enfia={enfiaState} inSheet />
       </Modal>
 
@@ -868,7 +873,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
       <div style={card}>
         <button onClick={()=>setAdvancedOpen(o=>!o)} aria-expanded={advancedOpen} className="acc-toggle acc-row">
           <div style={{ flex:1, minWidth:0 }}>
-            <p style={{ ...cardTitle, margin:0 }}>Προχωρημένα εργαλεία</p>
+            <p style={{ ...cardTitle, margin:0 }}>{X ? X.advanced : 'Προχωρημένα εργαλεία'}</p>
           </div>
           <ChevronDown size={18} aria-hidden style={{ color:'var(--text-tertiary)', flexShrink:0, transform:advancedOpen?'rotate(180deg)':'none', transition:'transform 0.18s' }}/>
         </button>
@@ -880,28 +885,29 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
           const isFuture = year>athensYear()
           const st = closingErr?'unknown':drift?'drift':closing?'locked':'open'
           const meta = { open:{ c:isCurrent?'var(--accent)':'var(--text-tertiary)', label:'ΑΝΟΙΧΤΟ' }, locked:{ c:'var(--positive)', label:'ΚΛΕΙΣΜΕΝΟ' }, drift:{ c:'var(--warning)', label:'ΑΠΟΚΛΙΣΗ' }, unknown:{ c:'var(--text-tertiary)', label:'ΑΓΝΩΣΤΗ ΚΑΤΑΣΤΑΣΗ' } }[st]
+          const lockLabel = X ? X.lock.badge[st] : meta.label
           return (
           <div style={{ ...card, display:'flex', alignItems:'center', gap:12, flexWrap:'wrap', borderColor: st==='drift'?'var(--warning)':'var(--border-subtle)' }}>
             <span style={{ display:'inline-flex', alignItems:'center', gap:6, height:26, padding:'0 10px', borderRadius: T.radius.chip, background: st==='drift' ? `color-mix(in srgb, var(--warning) 12%, transparent)` : 'var(--bg-elevated)', color: st==='drift' ? 'var(--warning)' : 'var(--text-secondary)', fontSize: 'var(--fs-xs)', fontWeight:700, letterSpacing:'0.5px', fontFamily: T.font.sans }}>
-              {st==='unknown'?<Unlock size={12}/>:st==='open'?(isCurrent?<span className="live-dot" style={{ width:7, height:7, borderRadius: T.radius.pill, background:'var(--accent)', flexShrink:0 }}/>:<Unlock size={12}/>):<Lock size={12}/>}{meta.label}
+              {st==='unknown'?<Unlock size={12}/>:st==='open'?(isCurrent?<span className="live-dot" style={{ width:7, height:7, borderRadius: T.radius.pill, background:'var(--accent)', flexShrink:0 }}/>:<Unlock size={12}/>):<Lock size={12}/>}{lockLabel}
             </span>
             <span style={{ fontSize: 'var(--fs-base)', color:'var(--text-secondary)', fontFamily: T.font.sans }}>
-              {st==='unknown'?<>Δεν μπορέσαμε να διαβάσουμε αν η χρήση {year} είναι κλειδωμένη. Δεν εμφανίζεται κουμπί κλειδώματος: αν είναι ήδη κλειδωμένη, ένα νέο κλείδωμα θα έσβηνε το αρχικό στιγμιότυπο. Ανανέωσε τη σελίδα.</>:st==='open'?(isCurrent?<>Χρήση {year} σε εξέλιξη · μήνας {provMonth} από 12.</>:isFuture?<>Η χρήση {year} δεν έχει ξεκινήσει ακόμη.</>:<>Χρήση {year} ολοκληρωμένη, έτοιμη για κλείδωμα.</>):st==='drift'?<>Η χρήση {year} κλειδώθηκε, αλλά τα δεδομένα άλλαξαν έκτοτε.</>:<>Χρήση {year}, κλειδωμένη στις {new Date(closing!.locked_at).toLocaleDateString('el-GR')}.</>}
-              <InfoHint>Το κλείδωμα κρατά αμετάβλητο στιγμιότυπο των αριθμών του έτους (χρήσιμο μετά την υποβολή στην ΑΑΔΕ). Αν αργότερα αλλάξεις ενοίκια ή έξοδα, εμφανίζεται προειδοποίηση απόκλισης, χωρίς να χαθεί το αρχικό κλείδωμα.</InfoHint>
+              {X ? X.lock.text(st, year, isCurrent, isFuture, provMonth, closing ? closing.locked_at : null) : st==='unknown'?<>Δεν μπορέσαμε να διαβάσουμε αν η χρήση {year} είναι κλειδωμένη. Δεν εμφανίζεται κουμπί κλειδώματος: αν είναι ήδη κλειδωμένη, ένα νέο κλείδωμα θα έσβηνε το αρχικό στιγμιότυπο. Ανανέωσε τη σελίδα.</>:st==='open'?(isCurrent?<>Χρήση {year} σε εξέλιξη · μήνας {provMonth} από 12.</>:isFuture?<>Η χρήση {year} δεν έχει ξεκινήσει ακόμη.</>:<>Χρήση {year} ολοκληρωμένη, έτοιμη για κλείδωμα.</>):st==='drift'?<>Η χρήση {year} κλειδώθηκε, αλλά τα δεδομένα άλλαξαν έκτοτε.</>:<>Χρήση {year}, κλειδωμένη στις {new Date(closing!.locked_at).toLocaleDateString('el-GR')}.</>}
+              <InfoHint>{X ? X.lock.hint : <>Το κλείδωμα κρατά αμετάβλητο στιγμιότυπο των αριθμών του έτους (χρήσιμο μετά την υποβολή στην ΑΑΔΕ). Αν αργότερα αλλάξεις ενοίκια ή έξοδα, εμφανίζεται προειδοποίηση απόκλισης, χωρίς να χαθεί το αρχικό κλείδωμα.</>}</InfoHint>
               {lockErr && <span style={{ display:'block', marginTop:4, color:'var(--negative)', fontSize:12 }}>{lockErr}</span>}
               {closingErr && <span style={{ display:'block', marginTop:4, color:'var(--negative)', fontSize:12 }}>{closingErr}</span>}
             </span>
             <div style={{ flex:1 }}/>
             {st==='unknown' ? null : st==='open'
-              ? (isFuture ? null : <Btn variant="secondary" onClick={lockYear}><Lock size={13}/>Κλείδωμα έτους</Btn>)
+              ? (isFuture ? null : <Btn variant="secondary" onClick={lockYear}><Lock size={13}/>{X ? X.lock.lock : 'Κλείδωμα έτους'}</Btn>)
               : <>
                   {/* ΜΕΝΕΙ ΧΕΙΡΟΠΟΙΗΤΟ: το περίγραμμα και το κείμενο είναι --warning
                       και ο τόνος προειδοποίησης δεν είναι ρόλος του Btn· ως secondary
                       θα έχανε τη μόνη ένδειξη ότι τα δεδομένα άλλαξαν μετά το κλείδωμα. */}
-                  {st==='drift'&&<button onClick={lockYear} style={{ height:T.h.sm, padding:'0 13px', borderRadius: T.radius.card, border:'1px solid var(--warning)', background:'transparent', color:'var(--warning)', fontSize: 'var(--fs-base)', fontWeight:500, cursor:'pointer', fontFamily: T.font.sans }}>Ενημέρωση</button>}
+                  {st==='drift'&&<button onClick={lockYear} style={{ height:T.h.sm, padding:'0 13px', borderRadius: T.radius.card, border:'1px solid var(--warning)', background:'transparent', color:'var(--warning)', fontSize: 'var(--fs-base)', fontWeight:500, cursor:'pointer', fontFamily: T.font.sans }}>{X ? X.lock.update : 'Ενημέρωση'}</button>}
                   {/* `ghost`: ήταν ήδη διάφανο και χωρίς περίγραμμα, δίπλα στο
                       «Ενημέρωση» που κρατά τον τόνο της προειδοποίησης. */}
-                  <Btn variant="ghost" onClick={unlockYear}><Unlock size={13}/>Ξεκλείδωμα</Btn>
+                  <Btn variant="ghost" onClick={unlockYear}><Unlock size={13}/>{X ? X.lock.unlock : 'Ξεκλείδωμα'}</Btn>
                 </>}
           </div>
         )})()}
@@ -921,18 +927,18 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
         ) : (
           <div style={{ ...card, display:'flex', alignItems:'center', justifyContent:'space-between', gap:20, flexWrap:'wrap' }}>
             <div style={{ minWidth:0, flex:1 }}>
-              <p style={{ ...cardTitle, margin:0 }}>Νομικό πρόσωπο</p>
+              <p style={{ ...cardTitle, margin:0 }}>{X ? X.entity : 'Νομικό πρόσωπο'}</p>
               {/* ΙΔΙΟ ΣΧΗΜΑ ΜΕ ΤΗΝ ΕΞΗΓΗΣΗ ΤΟΥ ΦΟΡΟΥ, ΙΔΙΑ ΔΟΥΛΕΙΑ. 190 χαρακτήρες
                   σε κουτί 560 —το `maxWidth` της ίδιας γραμμής— βγάζουν τρεις
                   γραμμές στον υπολογιστή· στα 430 το κουτί πέφτει κοντά στα 380
                   κι οι γραμμές γίνονται τέσσερις. Στοίχιση πέρα πέρα με μαλακά
                   ενωτικά από κάτω: χωριστά, η μία τεντώνει τα κενά κι ο άλλος
                   δεν έχει τι να κλείσει. */}
-              <p className="po-just" style={{ fontSize: 'var(--fs-base)', color:'var(--text-secondary)', margin:'7px 0 0', fontFamily: T.font.sans, lineHeight:1.6, maxWidth:560 }}>{hy(<>Σταθερός φόρος <strong style={{ color:'var(--text-primary)' }}>{fpRate(CORPORATE_TAX_RATE_2026*100)}</strong> επί των καθαρών κερδών, ανεξαρτήτως ύψους εισοδήματος (ΑΕ, ΕΠΕ, ΙΚΕ, ΟΕ, ΕΕ). Στη διανομή μερίσματος προστίθεται φόρος {fpRate(DIVIDEND_WITHHOLDING_RATE*100)} και ισχύει προκαταβολή φόρου για το επόμενο έτος.</>)}</p>
+              <p className="po-just" style={{ fontSize: 'var(--fs-base)', color:'var(--text-secondary)', margin:'7px 0 0', fontFamily: T.font.sans, lineHeight:1.6, maxWidth:560 }}>{X ? X.entityText(fpRate(CORPORATE_TAX_RATE_2026*100), fpRate(DIVIDEND_WITHHOLDING_RATE*100)) : hy(<>Σταθερός φόρος <strong style={{ color:'var(--text-primary)' }}>{fpRate(CORPORATE_TAX_RATE_2026*100)}</strong> επί των καθαρών κερδών, ανεξαρτήτως ύψους εισοδήματος (ΑΕ, ΕΠΕ, ΙΚΕ, ΟΕ, ΕΕ). Στη διανομή μερίσματος προστίθεται φόρος {fpRate(DIVIDEND_WITHHOLDING_RATE*100)} και ισχύει προκαταβολή φόρου για το επόμενο έτος.</>)}</p>
             </div>
             <div style={{ display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', minWidth:104, height:76, borderRadius: T.radius.popup, background:'var(--bg-elevated)', border:'1px solid var(--border-subtle)', flexShrink:0 }}>
               <span style={{ fontSize:28, fontWeight:700, color:'var(--text-primary)', fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', lineHeight:1 }}>{fpRate(CORPORATE_TAX_RATE_2026*100)}</span>
-              <span style={{ fontWeight: 600, fontSize: 'var(--fs-base)', lineHeight: 1.3, color:'var(--text-tertiary)', fontFamily: T.font.sans, marginTop: 4 }}>Συντελεστής</span>
+              <span style={{ fontWeight: 600, fontSize: 'var(--fs-base)', lineHeight: 1.3, color:'var(--text-tertiary)', fontFamily: T.font.sans, marginTop: 4 }}>{X ? X.rate : 'Συντελεστής'}</span>
             </div>
           </div>
         )}
