@@ -23,6 +23,7 @@ import { MYDATA_ON } from '@/lib/mydata/flag'
 import { athensToday } from '@/lib/core/time'
 import { track, PRODUCT_EVENTS, yearReadyProps } from '@/lib/analytics/events'
 import { card } from './accounting/Bits'
+import { useAppEn } from '@/lib/i18n/appEn'
 
 /** Ενα ακίνητο της χρήσης, όπως το δίνουν και οι δύο οθόνες. */
 export interface ReadyCardProperty { id?: string; name: string; status: string; yearStatuses?: readonly string[]; atak?: string | null }
@@ -55,6 +56,8 @@ export function useYearReady({ userId, year, properties, rent, docs }: {
   docs: readonly { id: string; title: string; done: boolean }[]
 }): YearReady & { loaded: boolean; failed: boolean } {
   const supabase = useMemo(() => createClient(), [])
+  // Τα αγγλικά των βημάτων, ή `null` στα ελληνικά: ίδιος αριθμός, άλλο κείμενο.
+  const en = useAppEn('accounting')?.ready
   const [expenses, setExpenses] = useState<{ category: string | null }[]>([])
   const [mydata, setMydata] = useState<boolean | undefined>(undefined)
   // Ως να έρθουν δαπάνες και myDATA, το «έτοιμη» μπορεί να είναι ψεύτικο: λείπει
@@ -80,7 +83,7 @@ export function useYearReady({ userId, year, properties, rent, docs }: {
   const r = useMemo(() => yearReady({
     year, throughMonth: throughMonthFor(year, athensToday()),
     properties: readyPropertiesOf(properties, rent, year), expenses, mydata, docs,
-  }), [properties, rent, year, expenses, mydata, docs])
+  }, en), [properties, rent, year, expenses, mydata, docs, en])
 
   // Ο ΒΟΡΕΙΟΣ ΑΣΤΕΡΑΣ: μία φορά ανά χρονιά και περιηγητή, από όποια οθόνη το δει πρώτη.
   const sent = useRef(false)
@@ -100,7 +103,7 @@ export function useYearReady({ userId, year, properties, rent, docs }: {
  * ήσυχες γραμμές (η αρχική). Χωρίς αυτό, όλα γραμμές (η Λογιστική, που έχει
  * δικό της κύριο κουμπί). Το `aside` κάθεται δεξιά από τη γραμμή.
  */
-export function YearReadyMeter({ r, onFix, primary = false, aside, framed = true, label = 'Έτοιμη για τον λογιστή' }: {
+export function YearReadyMeter({ r, onFix, primary = false, aside, framed = true, label: labelIn }: {
   r: YearReady
   onFix: (item: ReadyItem) => void
   primary?: boolean
@@ -109,6 +112,8 @@ export function YearReadyMeter({ r, onFix, primary = false, aside, framed = true
   framed?: boolean
   label?: string
 }) {
+  const E = useAppEn('accounting')?.meter
+  const label = labelIn ?? (E ? E.label : 'Έτοιμη για τον λογιστή')
   const [first, ...rest] = r.items
   const rows = primary ? rest : r.items
   const list = (
@@ -126,13 +131,13 @@ export function YearReadyMeter({ r, onFix, primary = false, aside, framed = true
   return (
     <section className="yr-card" style={{ ...(framed ? card : { maxWidth: 640 }), display: 'grid', gap: T.sp.md }} aria-label={label}>
       <div style={{ display: 'flex', alignItems: 'center', gap: T.sp.md, flexWrap: 'wrap' }}>
-        <div role="img" aria-label={`${r.done} από ${r.total} έτοιμα`} style={{ display: 'inline-flex' }}><Ring ratio={r.ratio} ready={r.ready} /></div>
+        <div role="img" aria-label={E ? E.ring(r.done, r.total) : `${r.done} από ${r.total} έτοιμα`} style={{ display: 'inline-flex' }}><Ring ratio={r.ratio} ready={r.ready} /></div>
         <p style={framed
           ? { flex: '1 1 180px', margin: 0, fontSize: 'var(--fs-md)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans, lineHeight: 1.35 }
           : { ...TT.h1, flex: '1 1 180px', margin: 0 }}>
           {/* Στην αρχική η φράση στέκεται μόνη της, χωρίς τον τίτλο «Λογιστική» από
               πάνω: «Η χρονιά σου: 3 βήματα ως τον λογιστή». */}
-          {primary && !r.ready ? `Η χρονιά σου: ${r.headline}` : r.headline}
+          {primary && !r.ready ? (E ? E.yourYear(r.headline) : `Η χρονιά σου: ${r.headline}`) : r.headline}
         </p>
         {aside}
       </div>
@@ -142,7 +147,7 @@ export function YearReadyMeter({ r, onFix, primary = false, aside, framed = true
       {/* Στην αρχική τα υπόλοιπα βήματα κλειστά, πίσω από ένα «Ακόμη N»: η οθόνη
           λέει ένα πράγμα και δίνει μία κίνηση. Στη Λογιστική φαίνονται όλα. */}
       {rows.length > 0 && (primary
-        ? <Disclosure summary={`Ακόμη ${rows.length}`}>{list}</Disclosure>
+        ? <Disclosure summary={E ? E.more(rows.length) : `Ακόμη ${rows.length}`}>{list}</Disclosure>
         : list)}
     </section>
   )
@@ -150,8 +155,9 @@ export function YearReadyMeter({ r, onFix, primary = false, aside, framed = true
 
 /** Το σχήμα του μετρητή, ώσπου να έρθουν τα δεδομένα: δακτύλιος, γραμμή, κουμπί. */
 export function YearReadySkeleton() {
+  const E = useAppEn('accounting')?.meter
   return (
-    <div role="status" aria-label="Η χρονιά σου" style={{ display: 'grid', gap: T.sp.md }}>
+    <div role="status" aria-label={E ? E.yours : 'Η χρονιά σου'} style={{ display: 'grid', gap: T.sp.md }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: T.sp.md }}>
         <Skeleton w={40} h={40} r={T.radius.pill} />
         <Skeleton w="min(260px, 60%)" h={18} />

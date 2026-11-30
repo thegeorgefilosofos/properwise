@@ -26,6 +26,7 @@ import {
 } from '@/lib/accounting/yearReadyInputs'
 import { useAccountantDossier } from './AccountantDossier'
 import { useYearReady, YearReadyMeter, YearReadySkeleton } from './YearReadyMeter'
+import { useAppEn } from '@/lib/i18n/appEn'
 
 export default function HomeYearReady({ userId, properties, profileType = 'individual', legalForm = 'individual', hasLoan = false, onFix, refreshKey = 0, justPaid = null }: {
   userId: string
@@ -74,11 +75,12 @@ export default function HomeYearReady({ userId, properties, profileType = 'indiv
   const props = useMemo(() => readyDossierProps(properties, rentNow, stays, year), [properties, rentNow, stays, year])
   const docs = useMemo(() => readyDocsOf(dossier, props), [dossier, props])
   const r = useYearReady({ userId, year, properties: props, rent: rentNow, docs })
+  const E = useAppEn('accounting')
 
   // Ως να διαβαστούν ενοίκια, φάκελος, δαπάνες και myDATA, ο αριθμός θα ήταν
   // λάθος για ένα καρέ. Αν κάτι δεν διαβάστηκε, η κορυφή μένει ήσυχη: ένας
   // σίγουρος αλλά λάθος αριθμός είναι χειρότερος από κανέναν.
   if (failed || r.failed || dossier.errorKind === 'load') return null
   if (!loaded || !dossier.loaded || !r.loaded) return <YearReadySkeleton />
-  return <YearReadyMeter r={r} onFix={onFix} primary framed={false} label="Η χρονιά σου" />
+  return <YearReadyMeter r={r} onFix={onFix} primary framed={false} label={E ? E.meter.yours : 'Η χρονιά σου'} />
 }

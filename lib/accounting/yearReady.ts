@@ -69,6 +69,23 @@ export interface YearReady {
   headline: string;
 }
 
+/**
+ * Τα αγγλικά του μετρητή (lib/i18n/en/app/accounting.ts). Ίδια βήματα, ίδια
+ * σειρά, ίδιος αριθμός· αλλάζει μόνο το κείμενο. Χωρίς αυτά, ελληνικά όπως πριν.
+ */
+export interface YearReadyEn {
+  firstProperty: string;
+  addRent: (name: string) => string;
+  monthsUnpaid: (name: string, n: number) => string;
+  uncategorised: (n: number) => string;
+  /** Ο τίτλος ενός δικαιολογητικού από το αναγνωριστικό του. */
+  doc: (id: string) => string | undefined;
+  e9: (n: number) => string;
+  mydata: string;
+  ready: (year: number) => string;
+  steps: (n: number) => string;
+}
+
 /** Τα βήματα που φαίνονται. Περισσότερα γίνονται λίστα που δεν διαβάζεται. */
 export const MAX_ITEMS = 3;
 
@@ -106,12 +123,12 @@ function missingRentMonths(p: ReadyProperty, through: number): number {
 /** Ο ΑΤΑΚ το κρίνει ο έλεγχος του Ε9· στα δικαιολογητικά δεν μετρά δεύτερη φορά. */
 const OWN_CHECKS = new Set(['atak']);
 
-export function yearReady(input: YearReadyInput): YearReady {
+export function yearReady(input: YearReadyInput, en?: YearReadyEn): YearReady {
   const { year, throughMonth, properties } = input;
   if (!properties.length) {
     return {
-      done: 0, total: 0, ratio: 0, ready: false, headline: 'Πρόσθεσε το πρώτο σου ακίνητο',
-      items: [{ key: 'no_properties', label: 'Πρόσθεσε το πρώτο σου ακίνητο', fix: 'property' }],
+      done: 0, total: 0, ratio: 0, ready: false, headline: en ? en.firstProperty : 'Πρόσθεσε το πρώτο σου ακίνητο',
+      items: [{ key: 'no_properties', label: en ? en.firstProperty : 'Πρόσθεσε το πρώτο σου ακίνητο', fix: 'property' }],
     };
   }
 
@@ -126,8 +143,8 @@ export function yearReady(input: YearReadyInput): YearReady {
     const missing = missingRentMonths(p, throughMonth);
     if (missing === 0) { done++; continue; }
     rentItems.push(missing < 0
-      ? { key: `rent:${p.id}`, label: `${p.name}: πρόσθεσε τα ενοίκια`, fix: 'rent', propertyId: p.id, weight: 13 }
-      : { key: `rent:${p.id}`, label: `${p.name}: ${plural(missing, 'μήνας', 'μήνες')} χωρίς είσπραξη`, fix: 'rent', propertyId: p.id, weight: missing });
+      ? { key: `rent:${p.id}`, label: en ? en.addRent(p.name) : `${p.name}: πρόσθεσε τα ενοίκια`, fix: 'rent', propertyId: p.id, weight: 13 }
+      : { key: `rent:${p.id}`, label: en ? en.monthsUnpaid(p.name, missing) : `${p.name}: ${plural(missing, 'μήνας', 'μήνες')} χωρίς είσπραξη`, fix: 'rent', propertyId: p.id, weight: missing });
   }
   rentItems.sort((a, b) => b.weight - a.weight);
 
@@ -136,7 +153,7 @@ export function yearReady(input: YearReadyInput): YearReady {
     total++;
     const n = input.expenses.filter(e => blank(e.category)).length;
     if (n === 0) done++;
-    else later.push({ key: 'uncategorised', label: plural(n, 'δαπάνη χωρίς κατηγορία', 'δαπάνες χωρίς κατηγορία'), fix: 'expenses' });
+    else later.push({ key: 'uncategorised', label: en ? en.uncategorised(n) : plural(n, 'δαπάνη χωρίς κατηγορία', 'δαπάνες χωρίς κατηγορία'), fix: 'expenses' });
   }
 
   // ── Δικαιολογητικά ──────────────────────────────────────────────────────
@@ -144,7 +161,7 @@ export function yearReady(input: YearReadyInput): YearReady {
     if (OWN_CHECKS.has(d.id)) continue;
     total++;
     if (d.done) done++;
-    else later.push({ key: `doc:${d.id}`, label: d.title, fix: 'documents' });
+    else later.push({ key: `doc:${d.id}`, label: (en && en.doc(d.id)) || d.title, fix: 'documents' });
   }
 
   // ── Ε9: ΑΤΑΚ σε κάθε ακίνητο ────────────────────────────────────────────
@@ -153,7 +170,7 @@ export function yearReady(input: YearReadyInput): YearReady {
     const without = properties.filter(p => blank(p.atak));
     if (!without.length) done++;
     else later.push({
-      key: 'e9', label: `Φέρε το Ε9: λείπει το ΑΤΑΚ σε ${plural(without.length, 'ακίνητο', 'ακίνητα')}`,
+      key: 'e9', label: en ? en.e9(without.length) : `Φέρε το Ε9: λείπει το ΑΤΑΚ σε ${plural(without.length, 'ακίνητο', 'ακίνητα')}`,
       fix: 'property', propertyId: without[0].id,
     });
   }
@@ -162,7 +179,7 @@ export function yearReady(input: YearReadyInput): YearReady {
   if (input.mydata !== undefined) {
     total++;
     if (input.mydata) done++;
-    else later.push({ key: 'mydata', label: 'Σύνδεσε το myDATA μέσω του λογιστή σου', fix: 'mydata' });
+    else later.push({ key: 'mydata', label: en ? en.mydata : 'Σύνδεσε το myDATA μέσω του λογιστή σου', fix: 'mydata' });
   }
 
   const items = [...rentItems.map(({ weight: _w, ...i }) => i), ...later].slice(0, MAX_ITEMS);
@@ -172,7 +189,7 @@ export function yearReady(input: YearReadyInput): YearReady {
     done, total, ready, items,
     ratio: total > 0 ? done / total : 0,
     headline: ready
-      ? `Η χρονιά ${year} είναι έτοιμη για τον λογιστή`
-      : `${plural(left, 'βήμα', 'βήματα')} ως τον λογιστή`,
+      ? (en ? en.ready(year) : `Η χρονιά ${year} είναι έτοιμη για τον λογιστή`)
+      : (en ? en.steps(left) : `${plural(left, 'βήμα', 'βήματα')} ως τον λογιστή`),
   };
 }

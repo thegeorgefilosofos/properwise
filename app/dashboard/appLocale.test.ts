@@ -50,6 +50,16 @@ import type { Tenant, RentPayment } from './components/TabTenantTypes';
 import type { FieldDecision } from '@/lib/property/fields';
 import type { CashLine } from '@/lib/home/cash';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { ACCOUNTING_EN } from '@/lib/i18n/en/app/accounting';
+import { yearReady, type YearReadyInput } from '@/lib/accounting/yearReady';
+import { requirementsFor, LEGAL_FORMS } from '@/lib/accounting/dossier';
+import { STATUSES } from '@/lib/property/status';
+import { YearReadyMeter, YearReadySkeleton } from './components/YearReadyMeter';
+import YearReadyCard from './components/YearReadyCard';
+import MeetingPackCard from './components/MeetingPackCard';
+import E2PrefilledImport from './components/E2PrefilledImport';
+import { EditDetailsLink } from './components/EditDetailsLink';
+import { AccountingReadFailed, AccountingStart } from './components/TabAccounting';
 
 let passed = 0, failed = 0;
 const fails: string[] = [];
@@ -118,6 +128,35 @@ async function main() {
   await loadAppEn('overview');
   await loadAppEn('expenses');
   await loadAppEn('tenants');
+  await loadAppEn('accounting');
+
+  // ── Η Λογιστική: ο μετρητής μετρά τα ίδια, λέει τα αγγλικά ─────────────
+  const reqIds = new Set<string>();
+  for (const form of LEGAL_FORMS) for (const books of ['none', 'single_entry', 'double_entry'] as const) {
+    for (const r of requirementsFor({ form, books, statuses: STATUSES.map(st => st.key), hasRenovation: true, hasLoan: true, ownershipChanged: true })) reqIds.add(r.id);
+  }
+  ok('κάθε δικαιολογητικό του φακέλου έχει αγγλικό τίτλο', reqIds.size > 20 && [...reqIds].every(id => !!ACCOUNTING_EN.docs[id]));
+  ok('αγγλικοί τίτλοι δικαιολογητικών χωρίς ελληνικό γράμμα', !GREEK.test(JSON.stringify(ACCOUNTING_EN)));
+  const yrIn: YearReadyInput = {
+    year: 2026, throughMonth: 11,
+    properties: [
+      { id: 'a', name: 'Σπίτι Κηφισιά', longTerm: true, rent: [{ month: 1, paid: true }, { month: 2, paid: false }, { month: 3, paid: false }], atak: '' },
+      { id: 'b', name: 'Σπίτι Κηφισιά', longTerm: true, rent: [], atak: null },
+    ],
+    expenses: [{ category: null }, { category: null }, { category: 'water' }], mydata: false,
+    docs: [{ id: 'lease_contract', title: 'Μισθωτήριο συμβόλαιο', done: false }],
+  };
+  const elYr = yearReady(yrIn), enYr = yearReady(yrIn, ACCOUNTING_EN.ready);
+  ok('μετρητής: ίδια βήματα, ίδια σειρά, ίδιος αριθμός', elYr.items.map(i => `${i.key}:${i.fix}`).join() === enYr.items.map(i => `${i.key}:${i.fix}`).join() && elYr.done === enYr.done && elYr.total === enYr.total && elYr.items.length === 3);
+  ok('μετρητής: τα ελληνικά δεν άλλαξαν', JSON.stringify(yearReady(yrIn, undefined)) === JSON.stringify(elYr));
+  for (const i of enYr.items) ok(`μετρητής: βήμα χωρίς ελληνικό γράμμα (${i.label})`, !GREEK.test(strip(i.label)));
+  ok('μετρητής: η γραμμή στα αγγλικά', enYr.headline === `${elYr.total - elYr.done} steps to your accountant`);
+  const yrLater: YearReadyInput = { ...yrIn, properties: [yrIn.properties[0]], expenses: [{ category: null }], mydata: undefined, docs: [{ id: 'e2_prefilled', title: 'Τ', done: false }, { id: 'lease_contract', title: 'Τ', done: false }] };
+  const enLater = yearReady(yrLater, ACCOUNTING_EN.ready);
+  ok('μετρητής: τίτλος δικαιολογητικού από το αναγνωριστικό του', enLater.items.some(i => i.label === ACCOUNTING_EN.docs.e2_prefilled) && enLater.items.every(i => !GREEK.test(strip(i.label))));
+  const yrDone: YearReadyInput = { ...yrIn, properties: [{ ...yrIn.properties[0], rent: [{ month: 1, paid: true }], atak: '01234567890' }], expenses: [], mydata: true, docs: [] };
+  ok('μετρητής: έτοιμη χρονιά στα αγγλικά', yearReady(yrDone, ACCOUNTING_EN.ready).headline === 'Your 2026 is ready for your accountant' && yearReady(yrDone).headline === yearReady(yrDone, undefined).headline);
+  ok('μετρητής: χωρίς ακίνητο', yearReady({ ...yrIn, properties: [] }, ACCOUNTING_EN.ready).headline === 'Add your first property');
 
   // ── Ο ενοικιαστής: οι τιμές της βάσης μένουν ελληνικές, η οθόνη τις λέει αγγλικά ──
   ok('κάθε τρόπος πληρωμής έχει αγγλικό όνομα', TENANTS_EN.payMethods.length === PAY_METHODS.length);
@@ -159,6 +198,9 @@ async function main() {
     { label: 'Ενοίκιο Οκτωβρίου 2026', amount: 650, due: '2026-10-05', daysLeft: -10, rent: { id: 'b', year: 2026, month: 10 } },
   ] as CashLine[];
   const supa = {} as SupabaseClient;
+  const Meter = (p: { input: YearReadyInput; primary?: boolean }) => { const E = useAppEn('accounting'); return createElement(YearReadyMeter, { r: yearReady(p.input, E?.ready), onFix: () => {}, primary: p.primary, framed: !p.primary }); };
+  const accBook = [{ date: '2026-03-05', type: 'income' as const, category: 'rent', description: 'Ενοίκιο', amount: 650, source: 'rent' }];
+  const packDossier = { form: 'individual', books: 'none', have: [], properties: [{ id: 'p1', name: 'Σπίτι Κηφισιά', status: 'rent_long' }] } as never;
 
   // ── Οι δαπάνες: κάθε κατηγορία της ταξινομίας έχει αγγλικό όνομα ────────
   ok('κάθε κατηγορία έχει αγγλικό όνομα', CATEGORIES.every(c => !!CATEGORY_EN[c.slug]));
@@ -240,6 +282,19 @@ async function main() {
     ['αιτήματα βλάβης', () => createElement(MaintenanceView, { tenant: tenantRow, propertyId: 'p1', userId: 'u1', requests: [{ id: 'm1', property_id: 'p1', user_id: 'u1', tenant_id: 't1', title: 'Μαρία Παπαδοπούλου', description: null, contact: null, category: null, status: 'in_progress', resolved_at: null, photos: null, assignee_name: null, assignee_contact: null, created_at: '2026-10-01' }], others: [{ id: 'm2', property_id: 'p1', user_id: 'u1', tenant_id: 't0', title: 'Μαρία Παπαδοπούλου', description: null, contact: null, category: null, status: 'done', resolved_at: '2026-02-01', photos: null, assignee_name: null, assignee_contact: null, created_at: '2026-01-01' }], onRefresh: nav })],
     ['ανανέωση και αναπροσαρμογή', () => createElement(RenewalView, { tenant: { ...tenantRow, lease_end: '2026-11-30' } as Tenant, userId: 'u1', comps: [], sqm: null })],
     ['ανανέωση, επαγγελματική με συγκρίσιμα', () => createElement(RenewalView, { tenant: { ...tenantRow, lease_category: 'commercial', lease_start: '2020-01-01' } as Tenant, userId: 'u1', comps: [{ id: 'c1', property_id: 'p1', title: 'x', area: null, sqm: 50, rent: 600, rent_per_sqm: null, listing_type: 'rent', source: null, url: null }, { id: 'c2', property_id: 'p1', title: 'y', area: null, sqm: 120, rent: 1100, rent_per_sqm: null, listing_type: 'rent', source: null, url: null }], sqm: 60 })],
+    ['μετρητής χρονιάς', () => createElement(Meter, { input: yrIn })],
+    ['μετρητής στην αρχική', () => createElement(Meter, { input: yrIn, primary: true })],
+    ['μετρητής, έτοιμη χρονιά', () => createElement(Meter, { input: { ...yrIn, properties: [{ ...yrIn.properties[0], rent: [{ month: 1, paid: true }], atak: '01234567890' }], expenses: [], mydata: true, docs: [] } })],
+    ['σκελετός μετρητή', () => createElement(YearReadySkeleton)],
+    ['αρχείο για τον λογιστή', () => createElement(YearReadyCard, { userId: 'u1', year: 2026, properties: [{ id: 'p1', name: 'Σπίτι Κηφισιά', status: 'rent_long', atak: null }], rent: [], docs: [{ id: 'lease_contract', title: 'Μισθωτήριο συμβόλαιο', done: false }], book: accBook, propName: 'Σπίτι Κηφισιά', onFix: nav })],
+    ['πακέτο για τον λογιστή', () => createElement(MeetingPackCard, { userId: 'u1', year: 2026, ownerName: null, dossier: packDossier })],
+    ['προσυμπληρωμένο Ε2', () => createElement(E2PrefilledImport, { ownerId: 'u1', year: 2026, afms: ['123456783'], known: [{ atak: '01234567890', name: 'Σπίτι Κηφισιά' }], onClose: nav, onSaved: nav })],
+    ['επεξεργασία στοιχείων, ένα ακίνητο', () => createElement(EditDetailsLink, { properties: [{ id: 'p1', name: 'Σπίτι Κηφισιά' }], onEdit: nav })],
+    ['επεξεργασία στοιχείων, πολλά', () => createElement(EditDetailsLink, { properties: Array.from({ length: 8 }, (_, i) => ({ id: `p${i}`, name: i ? 'Σπίτι Κηφισιά' : null })), onEdit: nav })],
+    ['επεξεργασία στοιχείων, από το μενού', () => createElement(EditDetailsLink, { properties: [{ id: 'p1', name: 'Σπίτι Κηφισιά' }] })],
+    ['λογιστική που δεν διαβάστηκε', () => createElement(AccountingReadFailed, { onRetry: nav })],
+    ['άδεια χρονιά, μακροχρόνια', () => createElement(AccountingStart, { year: 2026, income: { tab: 'tenant', label: 'Καταχώρηση ενοικίου', noun: 'ενοίκια' }, onIncome: nav, onExpense: nav })],
+    ['άδεια χρονιά, χωρίς έσοδο', () => createElement(AccountingStart, { year: 2026, income: null, onIncome: nav, onExpense: nav })],
     ['εγγύηση', () => createElement(DepositView, { tenant: tenantRow, payments, damages: [], onReturned: nav })],
     ['είσπραξη από την Επισκόπηση', () => createElement(RentReceived, { onClose: nav, lines: rentLines, supabase: supa, propertyId: 'p1', tenantId: 't1', leaseViaBank: false, today: '2026-10-15', onSaved: nav })],
     ['μία δόση από την Επισκόπηση', () => createElement(RentReceived, { onClose: nav, lines: rentLines.slice(0, 1), supabase: supa, propertyId: 'p1', tenantId: 't1', leaseViaBank: true, today: '2026-10-15', onSaved: nav })],
@@ -274,6 +329,11 @@ async function main() {
   ok('είσπραξη στα αγγλικά: ο τρόπος της βάσης γράφεται αγγλικά', enPay.includes('Cash'));
   const enRr = renderToStaticMarkup(createElement(AppLocaleProvider, { locale: 'en' }, more[more.length - 2][1]()));
   ok('είσπραξη από την Επισκόπηση: μήνας από τη δόση', enRr.includes('September 2026') || enRr.includes('Rent for September'));
+  // ── Ό,τι φεύγει προς τον λογιστή μένει ελληνικό και η οθόνη το λέει ──
+  const enFile = renderToStaticMarkup(createElement(AppLocaleProvider, { locale: 'en' }, more.find(m => m[0] === 'αρχείο για τον λογιστή')![1]()));
+  ok('αρχείο για τον λογιστή: λέει ότι είναι στα ελληνικά', enFile.includes(ACCOUNTING_EN.greekFile) && enFile.includes('File for your accountant'));
+  const enPack = renderToStaticMarkup(createElement(AppLocaleProvider, { locale: 'en' }, more.find(m => m[0] === 'πακέτο για τον λογιστή')![1]()));
+  ok('πακέτο: λέει ότι τα αρχεία είναι στα ελληνικά', enPack.includes('The files are in Greek'));
   const lang = renderToStaticMarkup(createElement(AppLocaleProvider, { locale: 'en' }, createElement(LanguageSetting)));
   ok('ο επιλογέας λέει «Language»', lang.includes('Language'));
 
