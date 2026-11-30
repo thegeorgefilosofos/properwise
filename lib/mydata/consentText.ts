@@ -19,9 +19,11 @@ import { MYDATA_PENDING_DAYS, MYDATA_DECIDED_DAYS, MYDATA_LOG_MONTHS, MYDATA_REV
 // μοντέλο Γ, Ε2): από κοινού υπεύθυνοι, λήψη μόνο όταν την ξεκινά ο λογιστής,
 // τι βλέπει ο λογιστής με τη γενική πρόσβαση γραφείου, τικ υγείας που λέει
 // ότι ό,τι καταχωρηθεί το βλέπει και ο λογιστής, αποδείξεις λιανικής.
-export const MYDATA_CONSENT_VERSION = '2026-11-24.2';
+// Η 2026-11-30 (απόφαση ιδιοκτήτη 30/11/2026): ο τίτλος λέει «αντλεί» αντί για
+// «φέρνει». Κανείς δεν είχε δώσει άδεια με την 2026-11-24.2 (MYDATA_ON κλειστό).
+export const MYDATA_CONSENT_VERSION = '2026-11-30';
 
-export const MYDATA_CONSENT_TITLE = 'Ο λογιστής σου φέρνει από το myDATA τα παραστατικά εξόδων σου';
+export const MYDATA_CONSENT_TITLE = 'Ο λογιστής σου αντλεί από το myDATA τα παραστατικά των εξόδων σου.';
 
 /** Οι προτάσεις πριν από το «Επιτρέπω», με τη σειρά που φαίνονται. */
 export const MYDATA_CONSENT_POINTS: readonly string[] = [
@@ -43,4 +45,4 @@ export const MYDATA_PRIVACY_HREF = '/privacy#mydata';
  * SHA-256, σε δεκαεξαδική μορφή, του κειμένου όπως αποτυπώνεται: έκδοση,
  * τίτλος, προτάσεις, πλαίσιο υγείας και σύνδεσμος, ένα ανά γραμμή (\n).
  */
-export const MYDATA_CONSENT_HASH = 'd07487075d483d2a9852f5da1c3d840babcf131d93078c720047be9774311417';
+export const MYDATA_CONSENT_HASH = '9b108bb3255561ee793b5991090d421b894d11fb38d56d9986e859048b15cbf0';

@@ -107,9 +107,9 @@ export default function MydataConsent({ userId, allowed = false }: { userId: str
       setBusy(false);
       if (!await confirmDialog({
         title: 'Αλλαγή λογιστή;',
-        message: `${holder?.name ?? 'Ο τωρινός λογιστής'} σταματά αμέσως να φέρνει παραστατικά και δεν βλέπει πια τίποτα από το myDATA. `
+        message: `${holder?.name ?? 'Ο τωρινός λογιστής'} σταματά αμέσως να αντλεί παραστατικά και δεν βλέπει πια τίποτα από το myDATA. `
           + (r.pending ? `Σβήνουν ${plural(r.pending)} που δεν καταχώρησες. ` : '')
-          + `Οι δαπάνες που καταχώρησες μένουν στον λογαριασμό σου. Από εδώ και πέρα τα φέρνει ${chosenName}.`,
+          + `Οι δαπάνες που καταχώρησες μένουν στον λογαριασμό σου. Από εδώ και πέρα τα αντλεί ${chosenName}.`,
         confirmLabel: 'Αλλαγή', tone: 'negative',
       })) return;
       setBusy(true);
@@ -127,7 +127,7 @@ export default function MydataConsent({ userId, allowed = false }: { userId: str
     if (!consent) return;
     if (!await confirmDialog({
       title: 'Ανάκληση άδειας myDATA;',
-      message: 'Ο λογιστής σταματά να φέρνει παραστατικά. Τα παραστατικά που ήρθαν με την άδεια σβήνουν· οι δαπάνες σου μένουν.',
+      message: 'Ο λογιστής σταματά να αντλεί παραστατικά. Τα παραστατικά που ήρθαν με την άδεια σβήνουν· οι δαπάνες σου μένουν.',
       confirmLabel: 'Ανάκληση', tone: 'negative',
     })) return;
     setBusy(true);
