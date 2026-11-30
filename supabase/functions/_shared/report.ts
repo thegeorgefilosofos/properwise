@@ -17,8 +17,11 @@ function parseDsn(d: string): { endpoint: string; key: string } | null {
   }
 }
 
-const PII_KEY = /(email|phone|iban|pin|token|password|afm|vat|address|full_?name)/i
-function scrub(extra?: Extra): Extra | undefined {
+// Και κλειδιά/μυστικά: το κλειδί myDATA και το όνομα χρήστη της ΑΑΔΕ
+// περνά από τις συναρτήσεις άκρου. Ενα `extra` με όνομα σαν `key` ή `secret`
+// δεν πρέπει να φτάσει ποτέ σε καταγραφή ή στο Sentry (νομικός έλεγχος Φ1, Κ37).
+const PII_KEY = /(email|phone|iban|pin|token|password|afm|vat|address|full_?name|key|secret|subscription|apim|aade|authori[sz]ation|cookie|credential)/i
+export function scrub(extra?: Extra): Extra | undefined {
   if (!extra) return undefined
   const out: Extra = {}
   for (const [k, v] of Object.entries(extra)) out[k] = PII_KEY.test(k) ? '[redacted]' : v
@@ -28,7 +31,8 @@ function scrub(extra?: Extra): Extra | undefined {
 // Report a caught edge error. Never throws. `fn` is the function name for tagging.
 export function reportEdgeError(fn: string, err: unknown, extra?: Extra): void {
   try {
-    console.error(`[${fn}]`, err, extra ?? '')
+    // Μόνο το καθαρισμένο `extra` φτάνει στην καταγραφή, όχι το ωμό.
+    console.error(`[${fn}]`, err, scrub(extra) ?? '')
     const dsn = Deno.env.get('SENTRY_DSN') || ''
     if (!dsn) return
     const parsed = parseDsn(dsn)

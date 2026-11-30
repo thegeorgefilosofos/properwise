@@ -491,7 +491,7 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
       <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
         <Btn variant="primary" onClick={handleSave} disabled={saving}>{saving?'Αποθήκευση…':'Αποθήκευση δανείου'}</Btn>
         <Btn variant="secondary" onClick={addScen}>+ Προσθήκη σεναρίου</Btn>
-        <ActionMenu label="Περισσότερα" align="left" items={[
+        <ActionMenu iconOnly label="Περισσότερα" align="left" items={[
           { key:'calendar', label:'Δόσεις στο ημερολόγιο', description:'Μία υπενθύμιση για κάθε δόση, από την ημερομηνία έναρξης', onClick:async()=>{await onSaveToCalendar(monthly,Y,startDate,bankName)} },
           { key:'expenses', label:'Δόση στις δαπάνες', description:'Η μηνιαία δόση ως επαναλαμβανόμενη δαπάνη του ακινήτου', onClick:async()=>{await onSaveToExpenses(monthly,bankName)} },
           { key:'reset', label:'Επαναφορά', description:'Όλα τα πεδία στις αρχικές τιμές', onClick:resetAll },

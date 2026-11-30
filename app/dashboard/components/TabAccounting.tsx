@@ -1,11 +1,11 @@
 'use client'
-import { ACCOUNTANT_SEND_LABEL } from './accountantSend'
+import { useState } from 'react'
 import { track, PRODUCT_EVENTS } from '@/lib/analytics/events';
 import { collectionModeReason } from '@/lib/tax/rentCollectionMode';
-import { T, Btn, IconBtn, ChipToggle, LinkBtn, Skeleton, SkeletonKPIs, InfoBanner, fn } from '@/components/Theme'
+import { T, Btn, IconBtn, Segmented, LinkBtn, Skeleton, SkeletonKPIs, InfoBanner, Disclosure, RowButton, Modal, fe, fn } from '@/components/Theme'
 import { hy } from '@/components/Hyphen'
 import { ActionMenu, type ActionMenuItem } from '@/components/ActionMenu'
-import { ChevronLeft, ChevronRight, Download, ArrowUpRight } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Download, ArrowUpRight } from 'lucide-react'
 import { InfoHint } from './InfoHint'
 import BankImport from './BankImport'
 import E2ReconcileCard from './E2ReconcileCard'
@@ -16,8 +16,12 @@ import { FEATURE_MIN_PLAN, isTabPurchasable, planAtLeast, requiredPlanForTab } f
 import { PLANS } from '@/lib/billing/plans'
 import EnfiaPanel from './EnfiaPanel';
 import AccountantDossier from './AccountantDossier'
+import YearReadyCard from './YearReadyCard'
+import type { ReadyItem } from '@/lib/accounting/yearReady'
+import { readyDocsOf } from '@/lib/accounting/yearReadyInputs'
+import { ACCOUNTANT_SEND_LABEL } from './accountantSend'
 import { UNCOLLECTED_RENT_RULE as UNCOLLECTED_RULE } from '@/lib/accounting/dossier'
-import { readStatus, statusLabel, type StatusRow } from '@/lib/property/status'
+import { statusLabel, type StatusRow } from '@/lib/property/status'
 // Το λογιστικό πρόσημο: τυπογραφικό μείον, όχι ενωτικό και ποτέ «−0,00€».
 import { feSigned, fpRate, grDateOf } from '@/lib/core/format'
 import { AsOfNote } from '@/components/AsOfNote'
@@ -44,8 +48,18 @@ import {
   TaxScaleCard, ConsolidationCard, AdvisoryCard, ChangesCard, TransferCostCard, CashFlowFold,
   TrialBalanceFold,
 } from './accounting/AdvancedTools'
+import { PLATFORM_FEE_CATEGORY } from '@/lib/tax/shortTermTax'
+import { STAY_CHANNEL_LABELS } from '@/lib/clients/clients'
 
-export default function TabAccounting({ propertyId, userId, profileType='individual', legalForm='individual', plan='free', status='rent_long', onNavigate, onAddExpense, onEditProperty }: AccountingProps & {
+// «ΠΡΟΜΗΘΕΙΑ ΑΛΛΟ» (αξιολόγηση 2, Μ15). Η κίνηση βγαίνει από το lib/tax/shortTermTax
+// (`Προμήθεια ${κανάλι}`), προστατευμένη διαδρομή. Για το κανάλι «Άλλο» η οθόνη
+// γράφει το όνομα της κατηγορίας, χωρίς να αλλάζει η πηγή ή το αρχείο του λογιστή.
+const OTHER_CHANNEL_FEE = `Προμήθεια ${STAY_CHANNEL_LABELS.other}`
+const moveLabel = (description: string): string => description === OTHER_CHANNEL_FEE ? PLATFORM_FEE_CATEGORY : description
+
+export default function TabAccounting({ propertyId, userId, profileType='individual', legalForm='individual', plan='free', status='rent_long', onNavigate, onAddExpense, onEditProperty, onOpenProperty }: AccountingProps & {
+  /** Ανοίγει άλλο ακίνητο σε καρτέλα: τα βήματα του «Έτοιμη για τον λογιστή» αφορούν όλο το χαρτοφυλάκιο. */
+  onOpenProperty?: (propertyId: string, tab: string) => void
   /** Ανοίγει τη φόρμα νέας δαπάνης στις Δαπάνες, όχι μόνο την καρτέλα. */
   onAddExpense?: () => void
   /** Ανοίγει τον οδηγό του ακινήτου στο ΑΦΜ του ιδιοκτήτη, από όπου το ζητούν οι κάρτες. */
@@ -82,6 +96,8 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
   // άλλη 0,00€ χωρίς εξήγηση. Ο αριθμός της Επισκόπησης γράφεται εδώ με τη βάση
   // του, από την `propertyRentTax` μέσω του `usePropertyRentTax`, όχι ξανά.
   const rentTaxYear = usePropertyRentTax(propertyId, userId, profileType)
+  // Ο υπολογισμός ΕΝΦΙΑ ανοίγει σε φύλλο από μία γραμμή (αξιολόγηση «πιο απλό»).
+  const [enfiaOpen, setEnfiaOpen] = useState(false)
 
   // Το σκαλί της εξόδου: ο χρήστης πήρε κάτι που δίνεται σε τρίτον. Μετριέται
   // ΠΟΙΟ είδος αναφοράς, όχι το περιεχόμενό της.
@@ -125,9 +141,6 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
   // μακροχρόνιο για κάθε ακίνητο που δεν είναι βραχυχρόνιο, οπότε ένα κενό
   // ακίνητο έβγαινε «Μακροχρόνια μίσθωση» και στο PDF του λογιστή.
   const regimeLabel = businessMode ? 'Επιχείρηση (ΕΛΠ)' : statusLabel(prop as StatusRow)
-  // Στον υπότιτλο το σκέτο «Κενό» διαβαζόταν ως «Κενό · έσοδα, φόρος…», δηλαδή
-  // σαν να είναι άδεια τα έσοδα. Το ουσιαστικό λέει ότι είναι το ακίνητο.
-  const subjectLabel = !businessMode && readStatus(prop as StatusRow)==='vacant' ? 'Κενό ακίνητο' : regimeLabel
   // Έχει το έτος πραγματική κίνηση; Αν όχι, αντί για τοίχο από «0€» δείχνουμε μια
   // ήρεμη, καθοδηγητική αφετηρία (τι θα ξεκλειδώσει μόλις μπουν δεδομένα).
   const hasActivity = grossIncome>0 || expensesTotal>0 || rentAccruedYear>0 || book.length>0
@@ -144,6 +157,19 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
   // (`appItemReady`)· εδώ μόνο του δίνουμε τι έχει η χρήση.
   const yearData = { rent: rentThisYear, stays: staysThisYear, costs: costsThisYear }
 
+  // Ο ίδιος υπολογισμός με την αρχική (lib/accounting/yearReadyInputs.ts).
+  const readyDocs = readyDocsOf(dossier, dossierProps)
+  // Κάθε βήμα οδηγεί στη διόρθωσή του: στο ίδιο ακίνητο με την καρτέλα, σε
+  // άλλο ακίνητο αφού ανοίξει εκείνο.
+  const fixReady = (i: ReadyItem) => {
+    const go = (tab: string) => (i.propertyId && i.propertyId !== propertyId && onOpenProperty ? onOpenProperty(i.propertyId, tab) : onNavigate?.(tab))
+    if (i.fix === 'rent') go('tenant')
+    else if (i.fix === 'expenses') onNavigate?.('finances')
+    else if (i.fix === 'mydata') onNavigate?.('settings')
+    else if (i.fix === 'property' && i.propertyId) onEditProperty?.(i.propertyId)
+    else document.getElementById('acd-dossier')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   // Πού γράφεται το έσοδο αυτού του ακινήτου, από τη ΜΙΑ πηγή που ξέρει και την
   // ορατότητα των καρτελών. Δοκιμή τα σταυρώνει: ό,τι προτείνεται εδώ είναι
   // ορατό· όπου δεν υπάρχει έσοδο δεν προτείνεται καρτέλα εσόδου.
@@ -152,13 +178,6 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
   const income = incomeEntry(status, {
     guestsReachable: isTabPurchasable(profileType, 'clients') || planAtLeast(plan, requiredPlanForTab('clients')),
   })
-  // Η περίληψη των προχωρημένων λέει ΤΙ κρύβει, ώστε κανείς να μη χρειαστεί να
-  // το ανοίξει «μήπως». Το ισοζύγιο αναφέρεται μόνο σε όποιον όντως το έχει.
-  const advancedSummary = [
-    'Κλείσιμο χρήσης', 'φορολογική κλίμακα', 'ταμειακές ροές', 'κόστος αγοράς και πώλησης',
-    ...(mode==='professional' && elp==='personal' ? ['ενοποίηση χαρτοφυλακίου'] : []),
-    ...(canJournal && doubleEntry ? ['ισοζύγιο διπλογραφικής'] : []),
-  ].join(', ') + '.'
 
   // ── ΤΑ ΚΟΥΜΠΙΑ ΠΟΥ ΦΕΥΓΟΥΝ ΠΡΟΣ ΤΟΝ ΛΟΓΙΣΤΗ ────────────────────────────
   // Πηγαίνουν μέσα στην κάρτα του φακέλου, γιατί απαντούν την ίδια ερώτηση.
@@ -171,8 +190,8 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
   // γραμμής του μενού, ορατή παντού. Το κλείδωμα του πακέτου λέγεται εκεί.
   const lockIcon = <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
   const accountantMore: ActionMenuItem[] = [
-    { key:'excel', label:'Μόνο το Excel', icon:<Download size={14}/>, onClick:exportBundle,
-      description:'Κινήσεις και κατάσταση αποτελεσμάτων σε ένα αρχείο. Περιέχεται ήδη στον φάκελο.' },
+    { key:'excel', label:'Κατέβασε μόνο το Excel', icon:<Download size={14}/>, onClick:exportBundle,
+      description:'Κινήσεις και κατάσταση αποτελεσμάτων σε ένα αρχείο. Περιέχεται ήδη στο βιβλίο εργασίας ακινήτου.' },
     // Ο ΣΥΝΔΕΣΜΟΣ ΒΓΗΚΕ ΑΠΟ ΤΟ «⋯» (17/11/2026): είναι πια το ορατό κουμπί
     // «Στείλε στον λογιστή σου» δίπλα στον φάκελο (`accountantSend` πιο κάτω).
     // ΤΟ ΚΛΕΙΔΩΜΕΝΟ ΦΑΙΝΕΤΑΙ ΕΚΕΙ ΠΟΥ ΠΑΤΙΕΤΑΙ: το λουκέτο στη θέση του
@@ -189,6 +208,9 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
   ]
   // Χωρίς πακέτο το πάτημα πηγαίνει στις Ρυθμίσεις (shareWithAccountant), όπως
   // έκανε και η γραμμή του μενού που αντικαθιστά.
+  // «ΣΥΝΔΕΣΜΟΣ» ΚΑΙ ΟΧΙ «ΣΤΕΙΛΕ» (αξιολόγηση 2, Υ5). Δίπλα του το πακέτο ανά ΑΦΜ
+  // έχει το δικό του «Στείλε», που στέλνει αρχείο. Αυτό εδώ δίνει πρόσβαση
+  // ανάγνωσης: δύο διαφορετικές πράξεις, δύο διαφορετικές λέξεις.
   const accountantSend = { label: acctLink ? 'Ο σύνδεσμος είναι έτοιμος' : ACCOUNTANT_SEND_LABEL, onClick: shareWithAccountant, busy: acctBusy,
     title: canAccountantPortal ? 'Σύνδεσμος χωρίς κωδικούς και χωρίς email, μόνο για ανάγνωση. Καλύπτει όλα τα ακίνητά σου.' : `Περιλαμβάνεται από το πακέτο «${PLANS[FEATURE_MIN_PLAN.e2_export].name}» και πάνω, όπως και η εξαγωγή Ε2.` }
   const accountantActions = acctLink ? (
@@ -275,7 +297,10 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
               το δεύτερο επίπεδο. Η εμφάνιση δεν αλλάζει: ίδιο μέγεθος, ίδιο
               βάρος, ίδια απόσταση — αλλάζει μόνο τι ακούει ο αναγνώστης οθόνης. */}
           <h1 style={{ fontFamily: T.font.sans, fontSize:20, fontWeight:700, color:'var(--text-primary)', margin:0, letterSpacing:'0.1px' }}>Λογιστική</h1>
-          <p style={{ fontSize: 'var(--fs-base)', color:'var(--text-secondary)', margin:'4px 0 0', fontFamily: T.font.sans }}>{subjectLabel} · έσοδα, φόρος και καθαρό αποτέλεσμα, με βάση τα πραγματικά σου δεδομένα.</p>
+          {/* Η ΚΑΤΑΣΤΑΣΗ ΦΑΙΝΕΤΑΙ ΗΔΗ ΣΤΗ ΜΠΑΡΑ (αξιολόγηση 2, Χ1): ο υπότιτλος λέει μόνο τι έχει η οθόνη. */}
+          {/* ΧΩΡΙΣ ΥΠΟΤΙΤΛΟ (αξιολόγηση «πιο απλό», 29/11/2026). «Έσοδα, φόρος και
+              καθαρό αποτέλεσμα.» έλεγε ό,τι λένε οι αριθμοί από κάτω. Η επιχείρηση
+              λέγεται μόνο όταν ισχύει, ως σήμα δίπλα στον διακόπτη. */}
           {/* ══════════════════════════════════════════════════════════════
               Ο ΣΥΝΙΔΙΟΚΤΗΤΗΣ ΠΡΕΠΕΙ ΝΑ ΞΕΡΕΙ ΤΙ ΚΟΙΤΑΖΕΙ
 
@@ -288,7 +313,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
               ══════════════════════════════════════════════════════════════ */}
           {isCoOwned && (
             <p style={{ fontSize: 'var(--fs-base)', color:'var(--text-secondary)', margin:'6px 0 0', fontFamily: T.font.sans }}>
-              Συνιδιοκτησία {fpRate(ownPct)}: κάθε ποσό εδώ είναι το ΔΙΚΟ σου μερίδιο, όχι το σύνολο του ακινήτου. Οι δαπάνες που δήλωσες μοιρασμένες κρατούν το δικό τους ποσοστό.
+              Συνιδιοκτησία {fpRate(ownPct)}<InfoHint label="Συνιδιοκτησία">Κάθε ποσό εδώ είναι το ΔΙΚΟ σου μερίδιο, όχι το σύνολο του ακινήτου. Οι δαπάνες που δήλωσες μοιρασμένες κρατούν το δικό τους ποσοστό.</InfoHint>
             </p>
           )}
         </div>
@@ -300,23 +325,22 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
               φυσικού προσώπου φορολογείται με το άρθρο 40, ακόμη κι όταν ο
               ιδιοκτήτης έχει επιχείρηση για κάτι άλλο. */}
           {mode==='professional'&&(
-            <div style={{ display:'flex', background:'var(--bg-elevated)', border:'1px solid var(--border-subtle)', borderRadius:10, padding:2, gap:2 }}>
-              {/* `seg` και όχι `chip`: η ράγα από πάνω έχει ήδη δικό της περίγραμμα. */}
-              {([['personal','Ενοίκια ιδιώτη'],['business','Μέσω επιχείρησης']] as [typeof elp,string][]).map(([e,label])=>(
-                <ChipToggle key={e} on={elp===e} shape="seg" onClick={()=>setElp(e)}
-                  title={e==='personal'?`Άρθρο 40: δική του κλίμακα, με τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE*100)}`:'Άρθρο 15 ή εταιρικός συντελεστής, όταν το ακίνητο ανήκει στην επιχείρηση'}>
-                  {label}
-                </ChipToggle>
-              ))}
-            </div>
+            <Segmented label="Φορολόγηση" value={elp} onChange={setElp}
+              options={[
+                {value:'personal',label:'Ενοίκια ιδιώτη',title:`Άρθρο 40: δική του κλίμακα, με τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE*100)}`},
+                {value:'business',label:'Μέσω επιχείρησης',title:'Άρθρο 15 ή εταιρικός συντελεστής, όταν το ακίνητο ανήκει στην επιχείρηση'},
+              ]}/>
           )}
           {/* «Επίσημη» έλεγε ότι το έγγραφο το εκδίδει αρχή. Το PDF φέρει αριθμό
               εγγράφου και QR για να ελέγξει ο λογιστής ότι δεν άλλαξε· αυτό
               λέει και το όνομά του. Η αναπροσαρμογή ενοικίου εμφανίζεται μόνο
               όπου υπάρχει μισθωτής να ειδοποιηθεί. */}
-          <ActionMenu label="Αναφορές και ενέργειες" align="left" icon={<Printer size={14}/>} items={[
-            { key:'print', label:'Λογιστική αναφορά', description:'Σύνοψη εσόδων, φόρου και καθαρού σε PDF, έτοιμη για τον λογιστή σου', icon:<Printer size={16}/>, onClick:printReport },
-            { key:'official', label:'Αναφορά με επαλήθευση', description:'PDF με αριθμό εγγράφου και QR για να ελέγξει ο λογιστής ότι δεν άλλαξε', icon:<ShieldCheck size={16}/>, onClick:officialReport, busy:genOfficial },
+          {/* ΕΝΑ «⋯» ΓΙΑ ΟΛΑ (αξιολόγηση «πιο απλό»): ήταν πλάκα με εικονίδιο,
+              τρεις λέξεις και βέλος, η πιο φαρδιά ενέργεια της κεφαλίδας για
+              πράξεις που γίνονται μία φορά τον χρόνο. */}
+          <ActionMenu iconOnly label="Περισσότερα" title="Αναφορές και ενέργειες" align="right" items={[
+            { key:'print', label:'Κατέβασε λογιστική αναφορά', description:'Σύνοψη εσόδων, φόρου και καθαρού σε PDF, έτοιμη για τον λογιστή', icon:<Printer size={16}/>, onClick:printReport },
+            { key:'official', label:'Κατέβασε αναφορά με επαλήθευση', description:'PDF με αριθμό εγγράφου και QR για να ελέγξει ο λογιστής ότι δεν άλλαξε', icon:<ShieldCheck size={16}/>, onClick:officialReport, busy:genOfficial },
             ...(status==='rent_long' ? [
               { key:'adjust', label:'Αναπροσαρμογή ενοικίου', description:'Νόμιμη ειδοποίηση προς τον μισθωτή, με ηλεκτρονική υπογραφή', icon:<svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>, onClick:()=>setAdjustOpen(true) },
             ] : []),
@@ -347,21 +371,12 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
               <svg aria-hidden="true" width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
             </span>
             <div style={{ flex:1, minWidth:240 }}>
-              <p style={{ fontSize:16, fontWeight:700, color:'var(--text-primary)', margin:0, fontFamily: T.font.sans, letterSpacing:'0.1px' }}>Ξεκίνα τη λογιστική σου για το {year}</p>
-              <p style={{ fontSize: 'var(--fs-base)', color:'var(--text-secondary)', margin:'6px 0 0', lineHeight:1.6, fontFamily: T.font.sans, maxWidth:520 }}>{income
+              {/* ΕΝΑΣ ΤΙΤΛΟΣ ΚΑΙ ΜΙΑ ΚΙΝΗΣΗ (αξιολόγηση «πιο απλό»). Η εξήγηση και οι
+                  τρεις κουκκίδες («Έσοδα και πρόβλεψη φόρου» κ.λπ.) πήγαν πίσω από
+                  το ⓘ: τις διαβάζει όποιος ρωτά, όχι κάθε φορά. */}
+              <p style={{ fontSize:16, fontWeight:700, color:'var(--text-primary)', margin:0, fontFamily: T.font.sans, letterSpacing:'0.1px' }}>Ξεκίνα τη λογιστική σου για το {year}<InfoHint label="Τι θα βγει">{income
                 ? `Καταχώρησε ${income.noun} και δαπάνες. Από αυτά βγαίνουν ο φόρος, το ταμειακό υπόλοιπο και οι αναφορές για τον λογιστή σου.`
-                : 'Καταχώρησε τις δαπάνες του ακινήτου. Από αυτά βγαίνουν το ταμειακό υπόλοιπο και οι αναφορές για τον λογιστή σου.'}</p>
-              <div style={{ display:'flex', alignItems:'center', gap:16, margin:'14px 0 0', flexWrap:'wrap' }}>
-                {/* ΤΑ ΟΝΟΜΑΤΑ ΕΙΝΑΙ ΤΑ ΟΝΟΜΑΤΑ ΠΟΥ ΘΑ ΔΕΙ. Η κενή οθόνη υποσχόταν «Καθαρό
-                    ταμείο», ταμπέλα που δεν υπάρχει σε καμία γεμάτη οθόνη: εκεί η
-                    γραμμή λέγεται «Ταμειακό υπόλοιπο». Οποιος το ψάχνει μετά την
-                    πρώτη καταχώρηση δεν το βρίσκει με το όνομα που του δόθηκε. */}
-                {['Έσοδα και πρόβλεψη φόρου','Ταμειακό υπόλοιπο','Αναφορές και PDF'].map(t=>(
-                  <span key={t} style={{ display:'inline-flex', alignItems:'center', gap: 8, fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans }}>
-                    <span style={{ width:5, height:5, borderRadius:'50%', background:'var(--border-default)', flexShrink:0 }}/>{t}
-                  </span>
-                ))}
-              </div>
+                : 'Καταχώρησε τις δαπάνες του ακινήτου. Από αυτά βγαίνουν το ταμειακό υπόλοιπο και οι αναφορές για τον λογιστή σου.'}</InfoHint></p>
               <div style={{ display:'flex', alignItems:'center', gap:10, margin:'18px 0 0', flexWrap:'wrap' }}>
                 {/* ═══ ΤΟ ΚΟΥΜΠΙ ΠΗΓΑΙΝΕ ΣΕ ΚΑΡΤΕΛΑ ΠΟΥ ΔΕΝ ΥΠΑΡΧΕΙ ═══════════
                     Το κύριο κουμπί έλεγε πάντα «Καταχώρηση ενοικίου» και καλούσε
@@ -378,13 +393,12 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
                     ενοίκιο στη μακροχρόνια, διαμονή στη βραχυχρόνια· όπου
                     δεν υπάρχει έσοδο, κύρια ενέργεια γίνεται το έξοδο — που
                     είναι και η μόνη καρτέλα ορατή σε κάθε κατάσταση. */}
-                {income && (
-                  <Btn variant="primary" onClick={()=>onNavigate?.(income.tab)}>{income.label}</Btn>
-                )}
+                {/* ΕΝΑ ΚΥΡΙΟ (guard-screen-budget): το έσοδο όπου υπάρχει, αλλιώς η δαπάνη. */}
+                <Btn variant="primary" onClick={()=>income ? onNavigate?.(income.tab) : (onAddExpense ? onAddExpense() : onNavigate?.('finances'))}>{income ? income.label : 'Νέα δαπάνη'}</Btn>
                 {/* Το έξοδο γίνεται κύρια ενέργεια μόνο όταν δεν υπάρχει έσοδο δίπλα του. */}
                 {/* Ανοίγει τη φόρμα και όχι μόνο την καρτέλα· λέγεται όπως το
                     κουμπί των Δαπανών. */}
-                <Btn variant={income?'secondary':'primary'} onClick={()=>onAddExpense ? onAddExpense() : onNavigate?.('finances')}>Νέα δαπάνη</Btn>
+                {income && <Btn variant="secondary" onClick={()=>onAddExpense ? onAddExpense() : onNavigate?.('finances')}>Νέα δαπάνη</Btn>}
               </div>
             </div>
           </div>
@@ -399,8 +413,16 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
           ακόμη τίποτα έβλεπε πρώτα τι θα ζητήσει ο λογιστής και μετά πώς να
           ξεκινήσει. Τώρα ξεκινά από το «ξεκίνα» και ο κατάλογος ανοίγει με ένα
           πάτημα. */}
+      {/* «ΕΤΟΙΜΗ ΓΙΑ ΤΟΝ ΛΟΓΙΣΤΗ» (lib/accounting/yearReady.ts): μία γραμμή πάνω
+          από τον φάκελο. Τα δικαιολογητικά τα μετρά ο ίδιος μετρητής με τον
+          φάκελο (lib/facts/completeness): μόνο όσα είναι δουλειά του ιδιοκτήτη
+          και σταματούν τη δήλωση. */}
+      {hasActivity && <YearReadyCard userId={userId} year={year} properties={dossierProps} rent={allRent} docs={readyDocs}
+        book={book} ownerName={dossierExport.ownerName} propName={dossierExport.propName} onFix={fixReady} />}
+      <div id="acd-dossier">
       <AccountantDossier userId={userId} onEditProperty={onEditProperty} state={dossier} year={year} properties={dossierProps} exportSource={dossierExport} actions={accountantActions} more={accountantMore} send={accountantSend} canShareLink={canAccountantPortal}
         compact={!hasActivity} yearData={yearData} />
+      </div>
 
       {/* ══ ΠΡΩΤΑ ΟΣΑ ΘΕΛΟΥΝ ΚΑΤΙ ΑΠΟ ΣΕΝΑ, ΜΕΤΑ ΟΣΑ ΣΕ ΕΝΗΜΕΡΩΝΟΥΝ ═════════════
           Feedback χρήστη (23/11/2026): «χάος· κάποιες ενότητες ανοιχτές, κάποιες
@@ -473,9 +495,11 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
           `presumptiveMinIncome`) και λέγεται κι αυτό. */}
       <Kpi label={provision.propertyTaxes>0 ? `Φόροι και τέλη ${year}` : `Φόρος εισοδήματος ${year}`} value={eur(provision.annualTaxTotal)}
         hot={taxHot} onHover={setTaxHot} muted={businessMode}
+        // Η ΕΠΙΦΥΛΑΞΗ ΤΗΣ ΕΠΙΧΕΙΡΗΣΗΣ ΜΕΝΕΙ ΟΡΑΤΗ, ΟΧΙ ΠΙΣΩ ΑΠΟ ΤΟ ⓘ: χωρίς αυτήν ο
+        // μικρότερος αριθμός διαβάζεται ως οικονομία (αξιολόγηση λογιστή, 20/10/2026).
+        warn={businessMode ? 'Δεν περιλαμβάνονται: εισφορές ΕΦΚΑ, ΦΠΑ, τήρηση βιβλίων και αμοιβή λογιστή.' : undefined}
         note={<>
           {businessMode && <>
-            <strong style={{ fontWeight:600, color:'var(--text-secondary)' }}>Δεν περιλαμβάνονται: εισφορές ΕΦΚΑ, ΦΠΑ, τήρηση βιβλίων και αμοιβή λογιστή.</strong>
             {elpForm==='sole'&&grossIncome>0 ? ' Περιλαμβάνεται το ελάχιστο τεκμαρτό εισόδημα του άρθρου 28Α.' : ''}
             {' Γι\' αυτό ο αριθμός δεν είναι σύγκριση με τα ενοίκια ιδιώτη: τη σύγκριση την κάνει ο λογιστής σου. '}
           </>}
@@ -486,7 +510,10 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
               : 'Χωρίς φόρο εισοδήματος: όλο το ποσό είναι φόροι και τέλη ακινήτου. ')
             : ''}
           {year===athensYear() ? 'Ενδεικτικά.' : `Ενδεικτικά. Το ένα δωδέκατο είναι ${eur(provision.monthly)} τον μήνα.`}
-          {!businessMode && year===athensYear() && rentTaxYear && <>
+          {/* Ο ΙΔΙΟΣ ΑΡΙΘΜΟΣ ΔΕΝ ΓΡΑΦΕΤΑΙ ΔΕΥΤΕΡΗ ΦΟΡΑ (αξιολόγηση 2, Μ2). Οταν η
+              εκτίμηση όλης της χρονιάς βγαίνει ίδια με τον φόρο εισοδήματος από
+              πάνω, η πρόταση έλεγε το ίδιο ποσό δεύτερη φορά. */}
+          {!businessMode && year===athensYear() && rentTaxYear && Math.abs(rentTaxYear.tax-(provision.annualTaxTotal-provision.propertyTaxes))>=0.005 && <>
             {' '}<strong style={{ fontWeight:600, color:'var(--text-secondary)' }}>{rentTaxBasisLabel(rentTaxYear.income.basis, year)}: {eur(rentTaxYear.tax)}</strong>
             {` φόρος ενοικίων${isCoOwned ? ' για όλο το ακίνητο' : ''}, ο ίδιος αριθμός με την ${navLabel('overview')}.`}
           </>}
@@ -560,8 +587,13 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
             δεν χωρά σε πλακίδιο: από πού βγαίνει, τι μέρος του είναι φόροι
             ακινήτου και τι πληρώνεται πότε. Και η επιφύλαξη, που ήταν
             ΞΕΧΩΡΙΣΤΗ ΚΑΡΤΑ για μία πρόταση, έγινε το υποσέλιδό της. */}
-        <div className="po-fig-card" style={{ ...card, display:'flex', flexDirection:'column' }}>
-          <p style={cardTitle}>Πώς βγαίνει ο φόρος</p>
+      </div>
+        {/* ΚΛΕΙΣΤΟ ΑΝΟΙΓΟΜΕΝΟ (αξιολόγηση «πιο απλό», 29/11/2026). Δύο παράγραφοι,
+            δύο γραμμές πηγής και μια επιφύλαξη, ανοιχτά σε κάθε επίσκεψη, για
+            μια ερώτηση που κάνει κανείς μία φορά. Τα κείμενα και τα ψηφία δεν
+            αλλάζουν: έρχονται από τις ίδιες συναρτήσεις, πίσω από ένα πάτημα. */}
+        <div className="po-fig-card" style={{ ...card, display:'flex', flexDirection:'column', paddingTop:8, paddingBottom:8 }}>
+          <Disclosure summary="Πώς βγαίνει ο φόρος">
           {/* ΠΕΡΑ ΠΕΡΑ, ΟΧΙ ΡΙΓΜΕΝΗ ΔΕΞΙΑ ΑΚΡΗ. Με όλες τις προτάσεις παρούσες η
               εξήγηση βγαίνει 283 χαρακτήρες σε κουτί 510 — δύο στήλες του
               πλέγματος μείον το γέμισμα της κάρτας — δηλαδή τέσσερις γραμμές
@@ -596,8 +628,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
           </p>
           {/* Η ΚΛΙΜΑΚΑ ΚΑΙ ΤΟ 5% ΜΕ ΤΟ ΠΟΤΕ ΤΑ ΕΙΔΕ ΑΝΘΡΩΠΟΣ (lib/facts/taxLimits). */}
           <AsOfNote fact={taxLimitAsOf(businessMode ? 'business' : 'rent')} />
-          <div style={{ flex:1 }}/>
-          <p style={{ fontSize: 'var(--fs-note)', color:'var(--text-tertiary)', margin:'14px 0 0', paddingTop:12, borderTop:'1px solid var(--border-subtle)', fontFamily: T.font.sans, lineHeight:1.55 }}>
+          <p style={{ fontSize: 'var(--fs-note)', color:'var(--text-tertiary)', margin:0, paddingTop:12, borderTop:'1px solid var(--border-subtle)', fontFamily: T.font.sans, lineHeight:1.55 }}>
             Ενδεικτικά ποσά. Το τελικό ποσό το επιβεβαιώνει ο λογιστής σου ή το εκκαθαριστικό στο <a href={AADE_CALENDAR_URL} target="_blank" rel="noreferrer" style={{ color:'var(--accent)', textDecoration:'none' }}>myAADE</a>.
             <InfoHint>
               {businessMode
@@ -607,16 +638,16 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
                   ενώ η εκτίμηση διαβάζει πλέον ΤΕΣΣΕΡΑ. Ο ιδιοκτήτης που
                   συμπλήρωσε έτος κατασκευής ή όροφο έβλεπε το νούμερο να
                   αλλάζει χωρίς να λέει τίποτα η οθόνη από πού ήρθε. */}
-              {enfiaEstimated&&provision.propertyTaxes>0?` Ο ΕΝΦΙΑ (${eur(enfia)}) είναι εκτίμηση${enfiaNow.estimateFrom==='facts'?` από τα καταχωρημένα στοιχεία του ακινήτου: ${enfiaNow.estimateBasis==='objective'?'αντικειμενική αξία':'εμπορική αξία (δεν έχεις γράψει αντικειμενική)'}, τ.μ., έτος κατασκευής και όροφος`:' από τη φόρμα του Υπολογισμού ΕΝΦΙΑ'}. Γράψε το περσινό ή το φετινό ποσό στον Υπολογισμό ΕΝΦΙΑ, πιο κάτω.`:''}
-              {enfiaSource==='lastYear'&&provision.propertyTaxes>0?` Ο ΕΝΦΙΑ (${eur(enfia)}) είναι το περσινό ποσό που έγραψες. Μόλις βγει το φετινό εκκαθαριστικό, γράψε το στον Υπολογισμό ΕΝΦΙΑ.`:''}
+              {enfiaEstimated&&provision.propertyTaxes>0?` Ο ΕΝΦΙΑ (${eur(enfia)}) είναι εκτίμηση${enfiaNow.estimateFrom==='facts'?` από τα καταχωρημένα στοιχεία του ακινήτου: ${enfiaNow.estimateBasis==='objective'?'αντικειμενική αξία':'εμπορική αξία (δεν έχεις γράψει αντικειμενική)'}, τ.μ., έτος κατασκευής και όροφος`:' από τη φόρμα της γραμμής «ΕΝΦΙΑ»'}. Γράψε το περσινό ή το φετινό ποσό στη γραμμή «ΕΝΦΙΑ», πιο κάτω.`:''}
+              {enfiaSource==='lastYear'&&provision.propertyTaxes>0?` Ο ΕΝΦΙΑ (${eur(enfia)}) είναι το περσινό ποσό που έγραψες. Μόλις βγει το φετινό εκκαθαριστικό, γράψε το στη γραμμή «ΕΝΦΙΑ».`:''}
               {/* Ο ΕΝΦΙΑ ΠΟΥ ΛΕΙΠΕΙ ΛΕΓΕΤΑΙ. Η πρόβλεψη χωρίς αυτόν είναι
                   μικρότερη από την πραγματική και ο ιδιοκτήτης δεν είχε τρόπο
                   να δει γιατί το ποσό δεν εμφανίστηκε ποτέ. */}
-              {enfiaBlock?` ${enfiaBlock} Το ποσό λείπει από την πρόβλεψη ώσπου να το γράψεις στον Υπολογισμό ΕΝΦΙΑ, πιο κάτω.`:''}
+              {enfiaBlock?` ${enfiaBlock} Το ποσό λείπει από την πρόβλεψη ώσπου να το γράψεις στη γραμμή «ΕΝΦΙΑ», πιο κάτω.`:''}
             </InfoHint>
           </p>
+          </Disclosure>
         </div>
-      </div>
       </>)}
 
       {/* ═══════════════════════════════════════════════════════════════════
@@ -769,7 +800,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
               {(mode==='professional'?book.slice(-14).reverse():recentLedger).map((e,i,arr)=>(
                 <div key={i} style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 0', borderBottom:i<arr.length-1?'1px solid var(--border-subtle)':'none' }}>
                   <span style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', width:46, flexShrink:0 }}>{e.date.slice(8,10)}/{e.date.slice(5,7)}</span>
-                  <span className="po-elide" style={{ flex:1, minWidth:'8ch', fontSize: 'var(--fs-base)', color:'var(--text-primary)', fontFamily: T.font.sans }}>{e.description}</span>
+                  <span className="po-elide" style={{ flex:1, minWidth:'8ch', fontSize: 'var(--fs-base)', color:'var(--text-primary)', fontFamily: T.font.sans }}>{moveLabel(e.description)}</span>
                   <span style={{ fontSize: 'var(--fs-base)', fontWeight:600, color:'var(--text-primary)', fontVariantNumeric:'tabular-nums', fontFamily: T.font.sans, width:92, textAlign:'right' }}>{e.type==='income'?'+':'−'}{eur(e.amount)}</span>
                   {mode==='professional'&&<span title="Υπόλοιπο μετά την κίνηση" style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', width:80, textAlign:'right' }}><span className="sr-only">Υπόλοιπο μετά την κίνηση </span>{feSigned(e.balance)}</span>}
                 </div>
@@ -782,7 +813,22 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
       {/* Ο ΕΝΦΙΑ, ΜΕΤΑ ΤΗΝ ΕΙΚΟΝΑ ΤΗΣ ΧΡΗΣΗΣ: πρώτα «πόσα βγάζω και τι φόρο»,
           μετά το έντυπο του ακινήτου. Ο έλεγχος του προσυμπληρωμένου Ε2 ανέβηκε
           στις ενέργειες, κάτω από τον φάκελο (δες εκεί). */}
-      <EnfiaPanel propertyId={propertyId} userId={userId} year={year} enfia={enfiaState} />
+      {/* ΜΙΑ ΓΡΑΜΜΗ ΠΟΥ ΑΝΟΙΓΕΙ ΦΥΛΛΟ (αξιολόγηση «πιο απλό», 29/11/2026). Ο
+          υπολογισμός ήταν ολόκληρος μέσα στη σελίδα: εκκρεμότητες νόμου, τρεις
+          παράγραφοι και φόρμα, κάθε φορά. Το ποσό διαβάζεται χωρίς άνοιγμα και
+          έρχεται από το ίδιο `enfiaState` (`now.inUse`) που δίνει και η φόρμα. */}
+      <div className="po-fig-card" style={{ ...card, paddingTop:4, paddingBottom:4 }}>
+        <RowButton haspopup="dialog" onClick={()=>setEnfiaOpen(true)} label={`ΕΝΦΙΑ ${year}`}
+          meta={enfiaNow.inUse.source==='none' ? 'Γράψε το ποσό'
+            // Η ΠΗΓΗ ΛΕΓΕΤΑΙ ΟΤΑΝ ΔΕΝ ΕΙΝΑΙ ΤΟ ΕΚΚΑΘΑΡΙΣΤΙΚΟ: εκτίμηση και περσινό ποσό
+            // δεν διαβάζονται σαν δηλωμένο ποσό.
+            : enfiaNow.inUse.source==='estimate' ? `${fe(enfiaNow.inUse.annual)} · εκτίμηση`
+            : enfiaNow.inUse.source==='lastYear' ? `${fe(enfiaNow.inUse.annual)} · περσινό`
+            : fe(enfiaNow.inUse.annual)} />
+      </div>
+      <Modal open={enfiaOpen} onClose={()=>setEnfiaOpen(false)} title={`ΕΝΦΙΑ ${year}`} size="lg">
+        <EnfiaPanel propertyId={propertyId} userId={userId} year={year} enfia={enfiaState} inSheet />
+      </Modal>
 
       {/* ── ΠΡΟΧΩΡΗΜΕΝΑ ───────────────────────────────────────────────────────
           Ο απλός ιδιοκτήτης θέλει τέσσερα πράγματα: έσοδα, έξοδα, φόρους και τι
@@ -791,11 +837,10 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
           του ανθρώπου που θέλει μόνο να ξέρει πού βρίσκεται. */}
       <div style={card}>
         <button onClick={()=>setAdvancedOpen(o=>!o)} aria-expanded={advancedOpen} className="acc-toggle acc-row">
-          <ChevronRight size={16} style={{ color:'var(--text-tertiary)', flexShrink:0, transform:advancedOpen?'rotate(90deg)':'none', transition:'transform 0.18s' }}/>
           <div style={{ flex:1, minWidth:0 }}>
             <p style={{ ...cardTitle, margin:0 }}>Προχωρημένα εργαλεία</p>
-            <p style={{ fontSize: 'var(--fs-note)', color:'var(--text-tertiary)', margin:'3px 0 0', fontFamily: T.font.sans, lineHeight:1.5 }}>{advancedSummary}</p>
           </div>
+          <ChevronDown size={18} aria-hidden style={{ color:'var(--text-tertiary)', flexShrink:0, transform:advancedOpen?'rotate(180deg)':'none', transition:'transform 0.18s' }}/>
         </button>
         {advancedOpen && (
         <div style={{ display:'flex', flexDirection:'column', gap:16, marginTop:16 }}>
@@ -808,7 +853,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
           return (
           <div style={{ ...card, display:'flex', alignItems:'center', gap:12, flexWrap:'wrap', borderColor: st==='drift'?'var(--warning)':'var(--border-subtle)' }}>
             <span style={{ display:'inline-flex', alignItems:'center', gap:6, height:26, padding:'0 10px', borderRadius: T.radius.chip, background: st==='drift' ? `color-mix(in srgb, var(--warning) 12%, transparent)` : 'var(--bg-elevated)', color: st==='drift' ? 'var(--warning)' : 'var(--text-secondary)', fontSize: 'var(--fs-xs)', fontWeight:700, letterSpacing:'0.5px', fontFamily: T.font.sans }}>
-              {st==='unknown'?<Unlock size={12}/>:st==='open'?(isCurrent?<span className="live-dot" style={{ width:7, height:7, borderRadius:'50%', background:'var(--accent)', flexShrink:0 }}/>:<Unlock size={12}/>):<Lock size={12}/>}{meta.label}
+              {st==='unknown'?<Unlock size={12}/>:st==='open'?(isCurrent?<span className="live-dot" style={{ width:7, height:7, borderRadius: T.radius.pill, background:'var(--accent)', flexShrink:0 }}/>:<Unlock size={12}/>):<Lock size={12}/>}{meta.label}
             </span>
             <span style={{ fontSize: 'var(--fs-base)', color:'var(--text-secondary)', fontFamily: T.font.sans }}>
               {st==='unknown'?<>Δεν μπορέσαμε να διαβάσουμε αν η χρήση {year} είναι κλειδωμένη. Δεν εμφανίζεται κουμπί κλειδώματος: αν είναι ήδη κλειδωμένη, ένα νέο κλείδωμα θα έσβηνε το αρχικό στιγμιότυπο. Ανανέωσε τη σελίδα.</>:st==='open'?(isCurrent?<>Χρήση {year} σε εξέλιξη · μήνας {provMonth} από 12.</>:isFuture?<>Η χρήση {year} δεν έχει ξεκινήσει ακόμη.</>:<>Χρήση {year} ολοκληρωμένη, έτοιμη για κλείδωμα.</>):st==='drift'?<>Η χρήση {year} κλειδώθηκε, αλλά τα δεδομένα άλλαξαν έκτοτε.</>:<>Χρήση {year}, κλειδωμένη στις {new Date(closing!.locked_at).toLocaleDateString('el-GR')}.</>}

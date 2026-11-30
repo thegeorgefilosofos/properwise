@@ -19,7 +19,7 @@ import * as tenantStore from '@/lib/data/tenants';
 // ΟΙ ΔΟΣΕΙΣ ΓΕΝΝΙΟΥΝΤΑΙ ΜΕ ΤΗ ΜΙΣΘΩΣΗ, ΟΧΙ ΟΤΑΝ ΤΙΣ ΚΟΙΤΑΞΕΙ ΚΑΝΕΙΣ.
 import { syncInstalments } from './rentInstalments';
 import type { Tenant } from './TabTenantTypes';
-import { T, TT, Btn, ChipToggle, Spinner, EmptyState, Modal, fp, fixedCols } from '@/components/Theme';
+import { T, TT, Btn, Segmented, EmptyState, Modal, fp, fixedCols, Skeleton } from '@/components/Theme';
 import { Building2 } from 'lucide-react';
 import { InfoHint } from './InfoHint';
 import { savedData } from '@/components/dbWrite';
@@ -427,7 +427,7 @@ export default function LeaseModal({ open, onClose, userId, supabase, branding, 
       icon={<svg aria-hidden="true" width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M9 13h6M9 17h4" /></svg>}
       footer={footer} footerInfo={footerInfo}>
       <>
-          {loading ? <Spinner size={18} label="Φόρτωση…" /> : props.length === 0 ? <EmptyState icon={<Building2 size={20} />} title="Κανένα ακίνητο ακόμη" hint="Πρόσθεσε ακίνητο για να συντάξεις μισθωτήριο." /> : (
+          {loading ? <Skeleton rows={3} h={44} r={T.radius.inner} /> : props.length === 0 ? <EmptyState icon={<Building2 size={20} />} title="Κανένα ακίνητο ακόμη" hint="Πρόσθεσε ακίνητο για να συντάξεις μισθωτήριο." /> : (
             <>
               <ScanButton onExtract={doc => {
                 if (doc.tenant_name) setTenant(doc.tenant_name);
@@ -442,14 +442,8 @@ export default function LeaseModal({ open, onClose, userId, supabase, branding, 
                 <div><div style={lbl}>Ακίνητο</div><Select ariaLabel="Ακίνητο" value={propId} onChange={setPropId} options={props.map(p => ({ value: p.id, label: p.name }))} placeholder="Επιλογή ακινήτου" /></div>
                 <div>
                   <div style={lbl}>Χρήση</div>
-                  {/* `seg` και όχι `chip`: η ράγα έχει ήδη δικό της περίγραμμα, οπότε
-                      το ενεργό ανασηκώνεται με επιφάνεια και σκιά αντί να αποκτήσει
-                      δεύτερη γραμμή. Η ράγα κατεβαίνει σε `bg-base` για να ξεχωρίζει
-                      το ανασηκωμένο πλακίδιο, όπως σε κάθε άλλη ράγα της εφαρμογής. */}
-                  <div style={{ display: 'flex', gap: 4, padding: 4, background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner }}>
-                    <ChipToggle shape="seg" grow on={use === 'residence'} onClick={() => setUse('residence')}>Κατοικία</ChipToggle>
-                    <ChipToggle shape="seg" grow on={use === 'professional'} onClick={() => setUse('professional')}>Επαγγελματική</ChipToggle>
-                  </div>
+                  <Segmented label="Χρήση" fill value={use} onChange={setUse}
+                    options={[{ value: 'residence', label: 'Κατοικία' }, { value: 'professional', label: 'Επαγγελματική' }]} />
                 </div>
               </div>
 

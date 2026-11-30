@@ -7,7 +7,7 @@
 
 import { sendToAccountant, ACCOUNTANT_SEND_LABEL } from './accountantSend'
 import dynamic from 'next/dynamic';
-import { useState, useEffect, useRef, useId, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { leaveDevice } from '@/lib/localPrivacy';
 import { createClient } from '@/lib/supabase/client';
 import { hardNavigate } from '@/lib/core/navigate';
@@ -20,7 +20,7 @@ import * as billing from '@/lib/data/billing';
 import { nameDaysLeft, nameLockedError, NAME_LOCKED_TEXT } from './nameLock';
 import NotificationSettings from './NotificationSettings';
 import { CustomSelect, Toggle } from './UIComponents';
-import { T, TT, Card, SecHdr, Btn, LinkBtn, PageTitle, fdLong, fn, settingsField, ABSENT, pageShell, Bar } from '@/components/Theme';
+import { T, TT, Card, SecHdr, Btn, LinkBtn, PageTitle, Disclosure, fdLong, fn, settingsField, ABSENT, pageShell } from '@/components/Theme';
 import { SetList, SetRow, SaveNote, useAutosave } from './SettingsKit';
 import { AppPreferences, DEFAULT_PREFERENCES } from './useAppPreferences';
 import { downloadTableXlsx } from './exportCsv';
@@ -28,8 +28,7 @@ import Billing from './Billing';
 import ReportBranding from './ReportBranding';
 import { ThemeToggle } from './ThemeToggle';
 import SettingsRoadmap from './SettingsRoadmap';
-import Feedback from './Feedback';
-import SupportForm from './SupportForm';
+import WriteToUs from './WriteToUs';
 import PlanComparison from './PlanComparison';
 import SecuritySettings from './SecuritySettings';
 import InboundAddress from './InboundAddress';
@@ -39,24 +38,27 @@ import OrgTeam from './OrgTeam';
 import { exportAllData, FILES_NOT_IN_EXPORT } from '@/lib/dataExport';
 import * as accountantLink from '@/lib/data/accountantLink';
 import { confirmDialog } from '@/components/confirmBus';
-import { PLANS, PLAN_ORDER, normalizePlan, type PlanId } from '@/lib/billing/plans';
+import { PLANS, normalizePlan, type PlanId } from '@/lib/billing/plans';
 import { hasVerifiedFactor } from '@/lib/auth/mfa';
 
 import { PLAN_COLUMNS, planFieldsFromRow, type PlanProfileRow } from '@/lib/billing/planRefresh';
-import { effectivePlan, activeComp, planAtLeast, propertyLimit, trialState, isOpenEnded } from '@/lib/billing/entitlements';
+import { effectivePlan, activeComp, planAtLeast, propertyLimit, trialState, isOpenEnded, hasFeature } from '@/lib/billing/entitlements';
 import { athensToday } from '@/lib/core/time';
 import { notifyError } from '@/components/Toast';
 import { SAY, failed } from '@/lib/core/dbError';
 import { useLoad } from '@/app/hooks/useLoad';
-import { Users, Bell, Palette, Accessibility, ShieldCheck, History, Database, Mail, UserRound, BadgeCheck } from 'lucide-react';
+import { Users, Bell, Palette, Accessibility, ShieldCheck, History, Database, Mail, UserRound, BadgeCheck, MessageSquare } from 'lucide-react';
 import { AccessibilitySettings } from './AccessibilitySettings';
 import { useBillingWords } from './useBillingWords';
 import { useAppEn } from '@/lib/i18n/appEn';
 import LanguageSetting from './LanguageSetting';
+import { MYDATA_ON } from '@/lib/mydata/flag';
 import MsgLanguageSetting from './MsgLanguageSetting';
 
 // Φαίνεται μόνο σε όποιον έχει δώσει πρόσβαση σε γραφείο· φορτώνεται στον περιηγητή.
 const FirmAccess = dynamic(() => import('./FirmAccess').then(m => m.FirmAccess), { ssr: false });
+// Η άδεια myDATA προς τον λογιστή (σημαία ως την απόφαση πακέτου): μόνο με τη σημαία ανοιχτή.
+const MydataConsent = MYDATA_ON ? dynamic(() => import('./MydataConsent'), { ssr: false }) : null;
 
 type ProfileType = 'individual' | 'professional';
 
@@ -98,37 +100,19 @@ const SETTINGS_FIELDS: readonly (readonly [string, string])[] = [
 const divider = { borderTop: '1px solid var(--border-subtle)', paddingTop: 16, marginTop: 16 } as const;
 
 /**
- * Ενότητα ρυθμίσεων που ελαχιστοποιείται. Ξεκινά κλειστή· ανοίγει με ένα κλικ.
- *
- * Η `hint` ΕΙΝΑΙ Ο ΛΟΓΟΣ ΠΟΥ ΤΟ ΚΛΕΙΣΤΟ ΔΕΝ ΕΙΝΑΙ ΚΡΥΦΟ. Έξι κλειστές
- * κεφαλίδες η μία κάτω από την άλλη έλεγαν μόνο το όνομά τους: για να μάθει ο
- * χρήστης αν το «Δεδομένα και απόρρητο» περιέχει τη διαγραφή λογαριασμού,
- * έπρεπε να το ανοίξει. Τρεις λέξεις δίπλα στον τίτλο λύνουν έξι ανοίγματα και
- * σβήνουν μόλις η ενότητα ανοίξει, γιατί τότε το λέει το ίδιο το περιεχόμενο.
+ * Ενότητα ρυθμίσεων: μία γραμμή της λίστας, το κοινό `Disclosure` (αξιολόγηση
+ * «πιο απλό», 29/11/2026). Ηταν δική της υλοποίηση, με υπότιτλο κάτω από
+ * κάθε τίτλο («Γλώσσα, θέμα και προθεσμίες»): επτά υπότιτλοι για επτά
+ * τίτλους που λένε ήδη τι περιέχουν. Το περιεχόμενο στήνεται μόνο ανοιχτό
+ * (`lazy`): η ομάδα, το ιστορικό και η ασφάλεια ρωτούν τη βάση μόνο όταν
+ * τα ζητήσεις.
  */
-function CollapsibleSection({ title, hint, icon, defaultOpen = false, children }: { title: string; hint?: string; icon: React.ReactNode; defaultOpen?: boolean; children: React.ReactNode }) {
-  const [open, setOpen] = useState(defaultOpen);
-  const panelId = useId();
-  // ═══ ΜΙΑ ΛΙΣΤΑ, ΟΧΙ ΕΞΙ ΚΑΡΤΕΣ (17/11/2026) ═══════════════════════════════
-  // Κάθε ενότητα ήταν δική της κάρτα με 16 κενό από κάτω· στο τηλέφωνο η
-  // υπόδειξη έπεφτε άλλοτε δίπλα και άλλοτε κάτω από τον τίτλο, ανάλογα με το
-  // μήκος της. Τώρα είναι γραμμές μιας ομάδας (`.set-group`), όπως στις
-  // ρυθμίσεις του τηλεφώνου: εικονίδιο στο απαλό accent, τίτλος, υπόδειξη
-  // πάντα από κάτω, βελάκι δεξιά. Το βελάκι δεν τυλίγεται ποτέ.
+function SettingsSection({ label, en, icon, children }: { label: string; en?: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="set-item" data-open={open || undefined}>
-      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-controls={panelId} className="po-sec-toggle set-item-btn">
-        <span className="set-item-ico" aria-hidden="true">{icon}</span>
-        <span className="set-item-text">
-          <span className="set-item-title">{title}</span>
-          {hint && !open && <span className="set-item-hint">{hint}</span>}
-        </span>
-        <svg aria-hidden="true" focusable="false" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="set-item-chev">
-          <path d="M6 9l6 6 6-6" />
-        </svg>
-      </button>
-      <div id={panelId} hidden={!open} className="set-item-panel">{open && children}</div>
-    </div>
+    <Disclosure lazy className="set-item"
+      summary={<><span className="set-item-ico" aria-hidden="true">{icon}</span><span className="set-item-title">{en ?? label}</span></>}>
+      {children}
+    </Disclosure>
   );
 }
 
@@ -531,9 +515,6 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
   const chosenType: ProfileType = declaredType ?? profileType;
   // Το αγγλικό λεξικό του Λογαριασμού, ή `null` στα ελληνικά (lib/i18n/appEn.tsx).
   const E = useAppEn('settings');
-  /** Τίτλος και υπότιτλος μιας ενότητας: ελληνικά όπως ήταν, ή τα αγγλικά της. */
-  const sec = (key: string, el: { title: string; hint: string }): { title: string; hint: string } =>
-    E ? { title: E.sections[key][0], hint: E.sections[key][1] } : el;
   const supabase = createClient();
 
   // Ταυτότητα λογαριασμού & χρέωσης
@@ -733,7 +714,6 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
   const billingWords = useBillingWords();
   const propLimit = propertyLimit(ent);
   const propLimitLabel = propLimit === Infinity ? 'απεριόριστα' : String(propLimit);
-  const usagePct = propLimit === Infinity || !propertyCount ? 0 : Math.min(100, Math.round((propertyCount / propLimit) * 100));
   const atLimit = propLimit !== Infinity && (propertyCount ?? 0) >= propLimit;
   const nearLimit = propLimit !== Infinity && !atLimit && propLimit > 1 && (propertyCount ?? 0) >= propLimit - 1;
   const planMeta = PLANS[effPlan];
@@ -781,9 +761,10 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
   // Ο ΤΡΟΠΟΣ ΧΡΗΣΗΣ ΔΕΝ ΛΕΓΕΤΑΙ ΟΠΩΣ ΤΟ ΠΑΚΕΤΟ. Η κάρτα «Επαγγελματίας»
   // στεκόταν κάτω από το «Πακέτο Επαγγελματίας» της ίδιας ενότητας και ο
   // χρήστης δεν ήξερε ποιο από τα δύο διαλέγει. Οι κάρτες λένε για ποιον είναι.
-  const PROFILE_OPTS: { v: ProfileType; title: string; sub: string }[] = [
-    { v: 'individual', title: 'Για τα δικά μου ακίνητα', sub: 'Λίγα ακίνητα, με όσα χρειάζονται η δήλωση και ο λογιστής.' },
-    { v: 'professional', title: 'Για πελάτες ή χαρτοφυλάκιο', sub: 'Πολλά ακίνητα, με χαρτοφυλάκιο, σύγκριση και ομάδα.' },
+  // Ο υπότιτλος κάθε κάρτας («Λίγα ακίνητα») έφυγε («πιο απλό»): ο τίτλος το λέει.
+  const PROFILE_OPTS: { v: ProfileType; title: string }[] = [
+    { v: 'individual', title: 'Για τα δικά μου ακίνητα' },
+    { v: 'professional', title: 'Για πελάτες ή χαρτοφυλάκιο' },
   ];
 
   return (
@@ -794,13 +775,13 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
           σειρά: Προφίλ, Συνδρομή, Ειδοποιήσεις, Ασφάλεια, Δεδομένα. Ο ίδιος
           κατάλογος δύο φορές, σε απόσταση σαράντα εικονοστοιχείων. Ο υπότιτλος
           λέει τώρα τι ΕΙΝΑΙ η σελίδα· τι περιέχει το λένε οι κεφαλίδες της. */}
-      <PageTitle title={E ? E.title : 'Λογαριασμός'} sub={E ? E.sub : 'Ό,τι αφορά εσένα και τα δεδομένα σου'} />
+      <PageTitle title={E ? E.title : 'Λογαριασμός'} />
 
       {/* ── 1. ΠΡΟΦΙΛ ─────────────────────────────────────────────────── */}
       <ProfileCard userId={userId} email={accountEmail} />
 
       {/* ── 2. ΣΥΝΔΡΟΜΗ (hero) ────────────────────────────────────────── */}
-      <Card className="acc-section" style={{ animationDelay: '70ms', background: 'var(--surface-hero)', boxShadow: 'var(--highlight-inset), var(--elev-2)' }}>
+      <Card className="acc-section" style={{ animationDelay: '70ms' }}>
         {/* ΤΡΕΙΣ ΛΕΞΕΙΣ ΓΙΑ ΔΥΟ ΠΡΑΓΜΑΤΑ, ΣΤΗΝ ΙΔΙΑ ΚΑΡΤΑ. Το μετάλλιο έγραφε
             «ΙΔΙΟΤΗΤΑ · Επαγγελματίας» — που είναι ο ΤΡΟΠΟΣ ΧΡΗΣΗΣ, όχι το πακέτο
             — ακριβώς δίπλα στο «Πακέτο Επαγγελματίας», που είναι το πακέτο. Δύο
@@ -811,79 +792,29 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
             το «Πακέτο Επαγγελματίας» και δεν καταλάβαινε ποιο ισχύει.
             Και το μετάλλιο έφυγε κι αυτό: το πακέτο γράφεται με το όνομά του
             τρεις γραμμές πιο κάτω, οπότε το σήμα ήταν τέταρτη επανάληψη. */}
-        <SecHdr label="Συνδρομή" />
-
-        {/* Τρέχον πλάνο */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
-          <div style={{ minWidth: 0 }}>
-            {/* ΤΟ ΠΑΚΕΤΟ ΕΙΝΑΙ Ο ΤΙΤΛΟΣ ΤΗΣ ΚΑΡΤΑΣ, ΟΧΙ ΕΝΑ ΣΗΜΑΤΑΚΙ (17/11/2026).
-                Ηταν χάπι 12 με τελεία, μικρότερο από το κουμπί δίπλα του. Τώρα
-                εικονίδιο στο απαλό accent, όνομα και από κάτω η περιγραφή. */}
-            <div className="set-plan">
-              <span className="set-item-ico" aria-hidden="true"><BadgeCheck size={16} /></span>
-              <span style={{ minWidth: 0 }}>
-                <span className="set-plan-name">Πακέτο {planMeta.name}</span>
-                <span className="set-plan-tag">{planMeta.tagline}</span>
-              </span>
-            </div>
+        {/* ═══ Η ΣΥΝΔΡΟΜΗ ΜΙΑ ΓΡΑΜΜΗ (αξιολόγηση σχεδίασης 3) ═══════════════════
+            Η κάρτα έδειχνε όλη τη σκάλα των πακέτων με τα όρια ακινήτων και
+            μπάρα χρήσης, ενώ η σελίδα της Συνδρομής δείχνει ξανά τα πακέτα. Στο
+            Stripe οι ρυθμίσεις λένε «Plan: Pro · Manage». Εδώ: το πακέτο, πόσα
+            ακίνητα από πόσα και η διαχείριση ένα πάτημα δεξιά. Το όριο που
+            πλησιάζει μένει ορατό, γιατί αλλάζει τι κάνεις. */}
+        <div className="set-plan-line" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+          <div className="set-plan" style={{ minWidth: 0 }}>
+            <span className="set-item-ico" aria-hidden="true"><BadgeCheck size={16} /></span>
+            <span style={{ minWidth: 0 }}>
+              <span className="set-plan-name">{planMeta.name}</span>
+              {propertyCount != null && (
+                <span className="set-plan-tag" style={{ fontVariantNumeric: 'tabular-nums', color: atLimit ? 'var(--warning-on-container)' : undefined }}>
+                  {propertyCount} από {propLimitLabel} {propLimit === 1 ? 'ακίνητο' : 'ακίνητα'}{atLimit ? ' · στο όριο' : nearLimit ? ' · ένα ακόμη και φτάνεις το όριο' : ''}
+                </span>
+              )}
+            </span>
           </div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <Btn variant={showManage ? 'secondary' : 'primary'} onClick={() => showManage ? setShowManage(false) : openManage()}>
-              {showManage ? 'Κλείσιμο' : 'Διαχείριση συνδρομής'}
-            </Btn>
-          </div>
+          {/* ΔΕΥΤΕΡΕΥΟΝ: οι Ρυθμίσεις δεν έχουν μία κύρια κίνηση. */}
+          <Btn variant="secondary" onClick={() => showManage ? setShowManage(false) : openManage()}>
+            {showManage ? 'Κλείσιμο' : 'Διαχείριση'}
+          </Btn>
         </div>
-
-        {/* ═══ ΤΑ ΤΕΣΣΕΡΑ ΠΑΚΕΤΑ, ΟΡΑΤΑ ΜΕΣΑ ΣΤΗΝ ΕΦΑΡΜΟΓΗ ══════════════════
-            ΠΕΝΤΕ ΣΚΑΛΙΑ, ΟΧΙ ΤΕΣΣΕΡΑ: ο «Ιδιοκτήτης» είναι πια δωρεάν πακέτο και όχι
-            κατάσταση «χωρίς συνδρομή», άρα ο δωρεάν χρήστης βλέπει πού στέκεται.
-            Η οθόνη έλεγε μόνο ΠΟΙΟ πακέτο έχεις. Τα ονόματα των άλλων τριών
-            ζούσαν στην αρχική σελίδα και σε ένα παράθυρο που άνοιγε με κουμπί:
-            ο συνδρομητής δεν είχε τρόπο να δει τη σκάλα ολόκληρη, ούτε πού
-            βρίσκεται πάνω της. Τέσσερα ονόματα, μία σειρά, το δικό σου
-            σημαδεμένο. Χωρίς τιμές και χωρίς πίεση — η σύγκριση ανοίγει με το
-            «Διαχείριση συνδρομής» για όποιον τη θέλει. */}
-        <div className="plan-ladder" style={{ marginTop: 16, gap: 6 }}>
-          {PLAN_ORDER.map(id => {
-            const on = id === effPlan;
-            // ΜΟΝΟ ΤΟ ΔΙΚΟ ΣΟΥ ΚΕΛΙ ΕΧΕΙ ΠΛΑΙΣΙΟ. Τέσσερα κουτιά με περίγραμμα
-            // δίπλα στο «Διαχείριση συνδρομής» διαβάζονταν ως κουμπιά που δεν
-            // πατιούνται. Η σκάλα είναι ένδειξη θέσης· τα υπόλοιπα είναι ετικέτες.
-            // Το διάφανο περίγραμμα κρατά ίδιο το ύψος και των τεσσάρων.
-            return (
-              <div key={id} className="plan-ladder-cell" style={{
-                padding: '9px 6px', borderRadius: T.radius.inner,
-                border: `1px solid ${on ? 'var(--accent-border)' : 'transparent'}`,
-                background: on ? 'var(--accent-dim)' : 'transparent',
-              }}>
-                <div style={{ fontSize: 12, fontWeight: on ? 700 : 500, color: on ? 'var(--accent)' : 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.3 }}>{PLANS[id].name}</div>
-                <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>
-                  {PLANS[id].maxProperties === Infinity ? 'απεριόριστα' : `${PLANS[id].maxProperties} ${PLANS[id].maxProperties === 1 ? 'ακίνητο' : 'ακίνητα'}`}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Μετρητής ακινήτων: προ-πουλά ήρεμα το όριο, χωρίς τοίχο-έκπληξη */}
-        {propertyCount != null && (
-          <div style={{ marginTop: 16 }}>
-            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
-              <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans }}>Ακίνητα</span>
-              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.sans, fontVariantNumeric: 'tabular-nums' }}>{propertyCount} από {propLimitLabel}</span>
-            </div>
-            {propLimit !== Infinity && (
-              <Bar pct={usagePct} tone={atLimit ? 'var(--warning)' : 'var(--accent)'} track="var(--bg-elevated)" label="Ακίνητα σε χρήση" />
-            )}
-            {(atLimit || nearLimit) && (
-              <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginTop: 8, lineHeight: 1.5 }}>
-                {atLimit
-                  ? 'Έφτασες το όριο του πακέτου σου. Για περισσότερα ακίνητα χρειάζεται μεγαλύτερο πακέτο.'
-                  : 'Ένα ακόμη ακίνητο και φτάνεις το όριο του πακέτου σου.'}
-              </div>
-            )}
-          </div>
-        )}
 
         {/* ── Η ΤΟΠΙΚΗ ΔΟΚΙΜΗ, ΔΗΛΑΔΗ ΑΥΤΗ ΧΩΡΙΣ ΚΑΡΤΑ ──────────────────────
             ΤΟ ΠΛΑΙΣΙΟ ΔΕΝ ΕΜΦΑΝΙΖΕΤΑΙ ΠΟΤΕ ΣΕ ΟΠΟΙΟΝ ΕΧΕΙ ΔΩΣΕΙ ΚΑΡΤΑ και
@@ -929,12 +860,16 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
           </div>
         )}
 
-        {/* Τρόπος χρήσης: Ιδιώτης / Επαγγελματίας */}
-        <div style={divider}>
-          <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans, marginBottom: 4 }}>Τρόπος χρήσης</div>
-          <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginBottom: 14, lineHeight: 1.5 }}>
-            Αλλάζει όποτε θέλεις.{partner ? ' Είσαι ενεργός συνεργάτης PROPERWISE.' : ''}
-          </div>
+        {/* Τρόπος χρήσης: Ιδιώτης / Επαγγελματίας. ΜΕΣΑ ΣΤΗ «ΔΙΑΧΕΙΡΙΣΗ»
+            («πιο απλό», 29/11/2026): δύο μεγάλες κάρτες επιλογής για κάτι που
+            αλλάζει μία φορά στη ζωή του λογαριασμού δεν μένουν πάντα ανοιχτές. */}
+        {showManage && <div style={divider}>
+          {/* «Αλλάζει όποτε θέλεις» έφυγε (αξιολόγηση σχεδίασης 3): δύο κάρτες
+              επιλογής το λένε μόνες τους. */}
+          <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans, marginBottom: partner ? 4 : 14 }}>Τρόπος χρήσης</div>
+          {partner && (
+            <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginBottom: 14, lineHeight: 1.5 }}>Είσαι ενεργός συνεργάτης PROPERWISE.</div>
+          )}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 12 }}>
             {PROFILE_OPTS.map(o => {
               const on = chosenType === o.v;
@@ -950,11 +885,10 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
                   style={{ textAlign: 'left', cursor: 'pointer', borderRadius: T.radius.card, padding: T.sp.lg, border: `1px solid ${on ? 'var(--accent)' : 'var(--border-default)'}`, background: on ? 'var(--accent-soft)' : 'var(--bg-surface)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                     <span style={{ fontSize: 15, fontWeight: 700, color: on ? 'var(--accent)' : 'var(--text-primary)', fontFamily: T.font.sans }}>{o.title}</span>
-                    <span style={{ width: 20, height: 20, borderRadius: '50%', flexShrink: 0, border: `2px solid ${on ? 'var(--accent)' : 'var(--border-default)'}`, background: on ? 'var(--accent)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <span style={{ width: 20, height: 20, borderRadius: T.radius.pill, flexShrink: 0, border: `2px solid ${on ? 'var(--accent)' : 'var(--border-default)'}`, background: on ? 'var(--accent)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       {on && <svg aria-hidden="true" width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="var(--accent-text)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>}
                     </span>
                   </div>
-                  <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, marginTop: 4, lineHeight: 1.5 }}>{o.sub}</div>
                   {needsPlan && (
                     <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginTop: 8 }}>Ανοίγει με το πακέτο «{PLANS.agency.name}».</div>
                   )}
@@ -962,7 +896,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
               );
             })}
           </div>
-        </div>
+        </div>}
 
         {/* ═══ Η ΠΡΟΩΡΗ ΠΡΟΣΒΑΣΗ ΕΦΥΓΕ ΑΠΟ ΕΔΩ ══════════════════════════════
             Δύο σειρές κειμένου για εφαρμογή κινητού που δεν έχει βγει και δεν
@@ -998,16 +932,16 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
       <Card className="acc-section set-group" style={{ animationDelay: '140ms', padding: 0 }}>
       {/* ── ΟΡΓΑΝΙΣΜΟΣ & ΟΜΑΔΑ (Επαγγελματίας ή μέλος ομάδας) ───────────── */}
       {(profileType === 'professional' || inOrg) && (
-        <CollapsibleSection {...sec('org', { title: 'Οργανισμός και ομάδα', hint: 'Μέλη και δικαιώματα' })} icon={<Users size={16} />}>
+        <SettingsSection label="Οργανισμός και ομάδα" en={E?.sections.org[0]} icon={<Users size={16} />}>
           <OrgTeam userId={userId} />
-        </CollapsibleSection>
+        </SettingsSection>
       )}
 
-      <CollapsibleSection {...sec('notifications', { title: 'Ειδοποιήσεις', hint: 'Υπενθυμίσεις και μηνύματα' })} icon={<Bell size={16} />}>
+      <SettingsSection label="Ειδοποιήσεις" en={E?.sections.notifications[0]} icon={<Bell size={16} />}>
         <NotificationSettings userId={userId} />
-      </CollapsibleSection>
+      </SettingsSection>
 
-      <CollapsibleSection {...sec('appearance', { title: 'Εμφάνιση και γλώσσα', hint: 'Γλώσσα, θέμα και προθεσμίες' })} icon={<Palette size={16} />}>
+      <SettingsSection label="Εμφάνιση και γλώσσα" en={E?.sections.appearance[0]} icon={<Palette size={16} />}>
         <SetList>
           {/* Η ΓΛΩΣΣΑ ΗΤΑΝ ΣΤΟΝ ΤΙΤΛΟ ΤΗΣ ΕΝΟΤΗΤΑΣ ΚΑΙ ΠΟΥΘΕΝΑ ΑΛΛΟΥ. Τώρα είναι η
               πρώτη της γραμμή (LanguageSetting.tsx). */}
@@ -1054,21 +988,21 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
             <SaveNote state={prefsState} />
           </div>
         </SetList>
-      </CollapsibleSection>
+      </SettingsSection>
 
-      <CollapsibleSection {...sec('a11y', { title: 'Προσβασιμότητα', hint: 'Κείμενο, αντίθεση, κίνηση, φωνή' })} icon={<Accessibility size={16} />}>
+      <SettingsSection label="Προσβασιμότητα" en={E?.sections.a11y[0]} icon={<Accessibility size={16} />}>
         <AccessibilitySettings />
-      </CollapsibleSection>
+      </SettingsSection>
 
-      <CollapsibleSection {...sec('security', { title: 'Ασφάλεια', hint: 'Κωδικός και επαλήθευση δύο βημάτων' })} icon={<ShieldCheck size={16} />}>
+      <SettingsSection label="Ασφάλεια" en={E?.sections.security[0]} icon={<ShieldCheck size={16} />}>
         <SecuritySettings />
-      </CollapsibleSection>
+      </SettingsSection>
 
-      <CollapsibleSection {...sec('activity', { title: 'Δραστηριότητα', hint: 'Το ιστορικό των ενεργειών σου' })} icon={<History size={16} />}>
+      <SettingsSection label="Δραστηριότητα" en={E?.sections.activity[0]} icon={<History size={16} />}>
         <ActivityLog />
-      </CollapsibleSection>
+      </SettingsSection>
 
-      <CollapsibleSection {...sec('data', { title: 'Δεδομένα και απόρρητο', hint: 'Εισαγωγή, εξαγωγή, λογιστής, διαγραφή' })} icon={<Database size={16} />}>
+      <SettingsSection label="Δεδομένα και απόρρητο" en={E?.sections.data[0]} icon={<Database size={16} />}>
         <SetList>
           {/* Η ΕΙΣΑΓΩΓΗ ΠΡΩΤΗ. Ολα τα υπόλοιπα εδώ βγάζουν δεδομένα προς τα έξω
               ή τα κλείνουν· αυτό είναι το μόνο που τα φέρνει μέσα και είναι το
@@ -1078,16 +1012,17 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
               ΜΕΣΑ, το ημερολόγιο βγάζει τις προθεσμίες ΕΞΩ, εκεί που ο
               ιδιοκτήτης κοιτάζει ήδη κάθε μέρα. */}
           <CalendarFeedRow userId={userId} />
-          <SetRow title="Εξαγωγή όλων των δεδομένων" desc={`Κάθε εγγραφή που σε αφορά, σε ένα αρχείο JSON: η μορφή που ζητά το δικαίωμα φορητότητας, για μεταφορά σε άλλη υπηρεσία. ${FILES_NOT_IN_EXPORT} Για ανάγνωση, κάθε καρτέλα έχει δική της εξαγωγή Excel.`}
+          <SetRow title="Εξαγωγή όλων των δεδομένων" desc={`Όλες οι εγγραφές σου σε ένα αρχείο JSON, για μεταφορά σε άλλη υπηρεσία. ${FILES_NOT_IN_EXPORT}`}
             control={<Btn variant="secondary" onClick={exportAll} disabled={exporting}>{exporting ? 'Εξαγωγή…' : 'Εξαγωγή όλων'}</Btn>}>
             {exportErr && <div style={{ ...TT.bodySm, color: 'var(--negative)' }}>{exportErr}</div>}
             {exportOk && <div style={{ ...TT.bodySm }}>{exportOk}</div>}
           </SetRow>
-          <SetRow title="Εξαγωγή ρυθμίσεων ακινήτου" desc="Ιδιοκτήτης, πάροχοι, διαχειριστής και ασφάλεια αυτού του ακινήτου, σε φύλλο Excel."
+          <SetRow title="Εξαγωγή ρυθμίσεων ακινήτου" desc="Ιδιοκτήτης, πάροχοι, διαχειριστής και ασφάλεια, σε Excel."
             control={<Btn variant="secondary" onClick={exportSettingsSheet}>Εξαγωγή Excel</Btn>}>
             {sheetNote && <div style={{ ...TT.bodySm }}>{sheetNote}</div>}
           </SetRow>
           <AccountantAccess userId={userId} />
+          {MydataConsent && <MydataConsent userId={userId} allowed={hasFeature({ plan: effPlan }, 'mydata_sync')} />}
           <FirmAccess />
           <MarketDataSharing userId={userId} />
           {/* Η εμπιστοσύνη δεν είναι μόνο για τη σελίδα πωλήσεων: ο υπάρχων χρήστης
@@ -1102,26 +1037,23 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
           </SetRow>
           <DeleteAccount />
         </SetList>
-      </CollapsibleSection>
+      </SettingsSection>
+
+      {/* ── ΓΡΑΨΕ ΜΑΣ, ΩΣ ΓΡΑΜΜΗ ΤΗΣ ΛΙΣΤΑΣ (Μ17· «πιο απλό», 29/11/2026) ──
+          Μία φόρμα με «Πρόβλημα / Ιδέα» (WriteToUs.tsx). Ηταν πάντα ανοιχτή κάτω
+          από τη λίστα και η «Αποστολή» της ήταν το μόνο γεμάτο κουμπί της
+          σελίδας. Τώρα ανοίγει όταν τη ζητήσεις. Το «Τι έρχεται» δεν είναι
+          ρύθμιση: ζει μέσα στη «Γράψε μας», κάτω από τη φόρμα, κλειστό. */}
+      <SettingsSection label="Γράψε μας" en={E?.writeUs.title} icon={<MessageSquare size={16} />}>
+        <WriteToUs plan={releaseFrom} en={E?.writeUs} />
+        <div style={{ marginTop: T.sp.lg }}>
+          <Disclosure lazy summary={E ? E.sections.roadmap[0] : 'Τι έρχεται'}>
+            <SettingsRoadmap userId={userId} releaseFrom={releaseFrom} bare />
+          </Disclosure>
+        </div>
+      </SettingsSection>
 
       </Card>
-
-      {/* ── ΤΙ ΕΡΧΕΤΑΙ ΚΑΙ ΜΕΤΑ Η ΓΝΩΜΗ ΣΟΥ ─────────────────────────────
-          Στο τέλος, όχι επειδή μετρούν λιγότερο, αλλά επειδή δεν είναι
-          ρυθμίσεις: κοιτούν μπροστά, ενώ όλα τα παραπάνω ρυθμίζουν το τώρα. */}
-      <Card className="acc-section" style={{ animationDelay: '290ms' }}>
-        <SettingsRoadmap userId={userId} releaseFrom={releaseFrom} />
-      </Card>
-
-      {/* ΥΠΟΣΤΗΡΙΞΗ ΜΕ ΑΠΟΣΤΟΛΕΑ ΤΗ ΣΥΝΕΔΡΙΑ: η προτεραιότητα του πακέτου
-          είναι εγγυημένη εδώ, όχι στο email (app/api/support). */}
-      <Card className="acc-section" style={{ animationDelay: '305ms' }}>
-        <SupportForm plan={releaseFrom} />
-      </Card>
-
-      <div className="acc-section" style={{ animationDelay: '320ms', marginBottom: T.sp.lg }}>
-        <Feedback target="general" />
-      </div>
 
     </div>
   );

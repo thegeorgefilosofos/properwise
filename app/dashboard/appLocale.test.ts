@@ -19,6 +19,7 @@ import LanguageSetting from './components/LanguageSetting';
 import MsgLanguageSetting from './components/MsgLanguageSetting';
 import AgendaPanel from './components/AgendaPanel';
 import CashHero from './components/CashHero';
+import RentTap from './components/RentTap';
 import StartPanel from './components/StartPanel';
 import ExpenseCompare from './components/ExpenseCompare';
 import { CATEGORIES } from '@/lib/expenses/taxonomy';
@@ -208,11 +209,15 @@ async function main() {
     { key: 'document', title: 'Τ', hint: 'Η', nav: 'scan', cta: 'Κ', done: false },
   ] } as unknown as StartPanelState;
   const nav = () => {};
+  const rentTap = { id: 'r1', amount: 500, due: '2026-11-05', year: 2026, month: 11, tenantId: 't1', label: 'Ενοίκιο Νοεμβρίου' };
   const more: [string, () => ReactElement][] = [
     ['λίστα', () => createElement(AgendaPanel, { items: agenda, total: 4, onNavigate: nav })],
     ['άδεια λίστα', () => createElement(AgendaPanel, { items: [], total: 0, onNavigate: nav, incomplete: true })],
     ['ταμείο', () => createElement(CashHero, { cash, showIncome: true, onNavigate: nav, onRecordRent: nav })],
     ['ήσυχο ταμείο', () => createElement(CashHero, { cash: { owedToMe: sideOf(0), owedByMe: sideOf(0) } as unknown as CashPosition, showIncome: false, onNavigate: nav, onRecordRent: null })],
+    // «Πληρώθηκε» σε ένα πάτημα: η δόση του μήνα, στο ταμείο με οφειλή και στο ήσυχο.
+    ['πληρώθηκε σε ένα πάτημα', () => createElement(CashHero, { cash, showIncome: true, onNavigate: nav, onRecordRent: nav, rentTap: createElement(RentTap, { tap: rentTap, onPaid: nav, onDetails: nav }) })],
+    ['πληρώθηκε, ήσυχο ταμείο', () => createElement(CashHero, { cash: { owedToMe: sideOf(0), owedByMe: sideOf(0) } as unknown as CashPosition, showIncome: true, onNavigate: nav, onRecordRent: null, rentTap: createElement(RentTap, { tap: rentTap, onPaid: nav, onDetails: nav }) })],
     ['από πού ξεκινάς', () => createElement(StartPanel, { state: start, collapsed: false, onToggle: nav, onNavigate: nav, onPreview: nav })],
     ['σύγκριση μηνών', () => createElement(ExpenseCompare, { spends, today: new Date('2026-11-17T10:00:00Z') })],
     ['από πού ξεκινάς, κλειστό', () => createElement(StartPanel, { state: start, collapsed: true, onToggle: nav, onNavigate: nav, onPreview: nav })],

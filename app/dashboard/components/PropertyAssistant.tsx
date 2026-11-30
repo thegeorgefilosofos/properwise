@@ -120,19 +120,13 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
   // Το σήμα δεν το επινοούμε: κάθε παράθυρο δηλώνει `aria-modal="true"` — και
   // όσα δεν το δήλωναν, τώρα το δηλώνουν. Όσο υπάρχει ένα ανοιχτό, ο βοηθός
   // αποσύρεται. Μόλις κλείσει, επιστρέφει.
-  //
-  // ΜΙΑ ΕΞΑΙΡΕΣΗ: ΤΟ ΒΗΜΑ ΤΗΣ ΠΕΡΙΗΓΗΣΗΣ ΠΟΥ ΔΕΙΧΝΕΙ ΑΥΤΟ ΤΟ ΚΟΥΜΠΙ
-  // (ProductTour.tsx, `data-keeps-fab`). Στα άλλα βήματα το κουμπί αποσύρεται
-  // όπως σε κάθε παράθυρο, ώστε να μη σκεπάζει την κάρτα· στο δικό του μένει,
-  // αλλιώς η περιήγηση θα φώτιζε το κενό. Το χαρακτηριστικό αλλάζει από βήμα
-  // σε βήμα, γι' αυτό το παρακολουθεί και ο παρατηρητής.
   const [overlayOpen, setOverlayOpen] = useState(false);
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    const check = () => setOverlayOpen(!!document.querySelector('[aria-modal="true"]:not([data-keeps-fab])'));
+    const check = () => setOverlayOpen(!!document.querySelector('[aria-modal="true"]'));
     check();
     const mo = new MutationObserver(check);
-    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-modal', 'data-keeps-fab'] });
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-modal'] });
     return () => mo.disconnect();
   }, []);
   const fabBox = () => {
@@ -347,7 +341,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
           </div>
           {(listening || speaking) && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: 'var(--accent-dim)', borderBottom: '1px solid var(--border-subtle)' }}>
-              <span style={{ width: 8, height: 8, borderRadius: '50%', background: listening ? 'var(--negative)' : 'var(--accent)', animation: 'pa-pulse 1.1s infinite' }} />
+              <span style={{ width: 8, height: 8, borderRadius: T.radius.pill, background: listening ? 'var(--negative)' : 'var(--accent)', animation: 'pa-pulse 1.1s infinite' }} />
               <span style={{ fontFamily: T.font.sans, fontSize: 12, color: 'var(--text-secondary)', flex: 1 }}>{listening ? 'Ακούω' : speakingLabel()}</span>
               {/* Το περιτύλιγμα κρατά την τυπογραφία των 12/700: το LinkBtn κληρονομεί γραμματοσειρά από τον γονέα του */}
               {speaking && <span style={{ fontFamily: T.font.sans, fontSize: 12, fontWeight: 700 }}><LinkBtn onClick={stopSpeaking}>Σταμάτα</LinkBtn></span>}
@@ -493,7 +487,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
                     </button>
                   </div>
                 )}
-                {busy && <div style={{ display: 'flex', gap: 4, padding: '4px 2px' }}><span className="sr-only">Η {ASSISTANT_NAME} γράφει…</span>{[0, 1, 2].map(i => <span key={i} aria-hidden="true" style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--text-tertiary)', animation: `pa-bounce 1s ${i * 0.15}s infinite ease-in-out` }} />)}</div>}
+                {busy && <div style={{ display: 'flex', gap: 4, padding: '4px 2px' }}><span className="sr-only">Η {ASSISTANT_NAME} γράφει…</span>{[0, 1, 2].map(i => <span key={i} aria-hidden="true" style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: 'var(--text-tertiary)', animation: `pa-bounce 1s ${i * 0.15}s infinite ease-in-out` }} />)}</div>}
                 {/* Το κουτί του σφάλματος μετρά 332 εικονοστοιχεία: πάνελ 390,
                     μείον 32 το γέμισμα του σώματος, μείον 26 το δικό του. Το μήνυμα
                     του κλειδιού είναι 126 χαρακτήρες στα 12 — τρεις γραμμές με
@@ -535,12 +529,12 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
                   // [[scan]], πρώτα ο οδηγός και η σάρωση πάνω στο νέο ακίνητο.
                   if (!propertyId) runAction({ type: 'scan' }); else imgRef.current?.click();
                 }} disabled={busy} aria-label="Φωτογραφία απόδειξης, λογαριασμού ή αντικειμένου" title={propertyId ? `Φωτογράφισε απόδειξη ή λογαριασμό (καταχωρείται στις Δαπάνες) ή αντικείμενο (μπαίνει στα «${navLabel('inventory')}»)` : 'Φωτογράφισε ένα έγγραφο: πρώτα προσθέτεις το ακίνητο και μετά διαβάζεται'}
-                  style={{ width: 42, height: 42, flexShrink: 0, borderRadius: '50%', border: 'none', background: 'var(--bg-elevated)', color: 'var(--text-secondary)', cursor: busy ? 'default' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  style={{ width: 42, height: 42, flexShrink: 0, borderRadius: T.radius.pill, border: 'none', background: 'var(--bg-elevated)', color: 'var(--text-secondary)', cursor: busy ? 'default' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg aria-hidden="true" width={17} height={17} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z" /><circle cx="12" cy="13" r="3.2" /></svg>
                 </button>
                 {supportsSTT && (
                   <button onClick={toggleMic} disabled={busy} className="po-box" aria-label="Υπαγόρευση" aria-pressed={listening} title={listening ? 'Σταμάτα' : 'Μίλα στα ελληνικά'}
-                    style={{ width: 42, height: 42, flexShrink: 0, borderRadius: '50%', border: 'none', background: listening ? 'var(--negative)' : 'var(--bg-elevated)', color: listening ? 'var(--on-tone)' : 'var(--text-secondary)', cursor: busy ? 'default' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', animation: listening ? 'pa-pulse 1.1s infinite' : 'none' }}>
+                    style={{ width: 42, height: 42, flexShrink: 0, borderRadius: T.radius.pill, border: 'none', background: listening ? 'var(--negative)' : 'var(--bg-elevated)', color: listening ? 'var(--on-tone)' : 'var(--text-secondary)', cursor: busy ? 'default' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', animation: listening ? 'pa-pulse 1.1s infinite' : 'none' }}>
                     <svg aria-hidden="true" width={17} height={17} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10a7 7 0 0 0 14 0M12 17v4" /></svg>
                   </button>
                 )}
@@ -549,7 +543,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
                   onFocus={e => { e.currentTarget.style.borderColor = 'var(--accent)'; e.currentTarget.style.boxShadow = '0 0 0 3px var(--accent-soft)'; }}
                   onBlur={e => { e.currentTarget.style.borderColor = 'var(--border-control)'; e.currentTarget.style.boxShadow = 'none'; }} />
                 <button onClick={() => ask(input)} disabled={busy || !input.trim()} aria-label="Αποστολή"
-                  style={{ width: 42, height: 42, flexShrink: 0, borderRadius: '50%', border: 'none', background: input.trim() && !busy ? 'var(--accent)' : 'var(--bg-elevated)', color: input.trim() && !busy ? 'var(--accent-text)' : 'var(--text-tertiary)', cursor: input.trim() && !busy ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  style={{ width: 42, height: 42, flexShrink: 0, borderRadius: T.radius.pill, border: 'none', background: input.trim() && !busy ? 'var(--accent)' : 'var(--bg-elevated)', color: input.trim() && !busy ? 'var(--accent-text)' : 'var(--text-tertiary)', cursor: input.trim() && !busy ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg aria-hidden="true" width={17} height={17} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" /></svg>
                 </button>
               </div>

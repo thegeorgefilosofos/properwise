@@ -3,8 +3,9 @@
 // ΤΑ ΜΙΚΡΑ ΚΟΜΜΑΤΙΑ ΤΗΣ ΛΟΓΙΣΤΙΚΗΣ: ΚΑΡΤΑ, ΠΤΥΣΣΟΜΕΝΗ ΕΝΟΤΗΤΑ, ΚΟΥΤΑΚΙ,
 // ΠΛΑΚΙΔΙΟ, ΣΥΝΔΕΣΜΟΣ ΠΡΟΣ ΤΑ ΕΞΩ
 // ═══════════════════════════════════════════════════════════════════════════
-import { T, TT } from '@/components/Theme'
-import { ChevronRight, ArrowUpRight } from 'lucide-react'
+import { T, TT, Disclosure } from '@/components/Theme'
+import { ArrowUpRight } from 'lucide-react'
+import { InfoHint } from '../InfoHint'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Ο ΣΥΝΔΕΣΜΟΣ ΠΡΟΣ ΤΑ ΕΞΩ, ΓΡΑΜΜΕΝΟΣ ΜΙΑ ΦΟΡΑ
@@ -58,33 +59,18 @@ export function Fold({ open, onToggle, title, sub, right, children }: {
   open: boolean; onToggle: () => void; title: React.ReactNode;
   sub?: React.ReactNode; right?: React.ReactNode; children: React.ReactNode;
 }) {
+  // ΛΕΠΤΟ ΠΕΡΙΤΥΛΙΓΜΑ ΤΟΥ `Disclosure` («πιο απλό», 29/11/2026): η κάρτα, ο
+  // τίτλος και το δεξί στοιχείο μένουν· η γραμμή, το βέλος δεξιά και το
+  // `aria-expanded` είναι τα κοινά. Το σώμα στήνεται μόνο ανοιχτό, όπως πριν.
   return (
-    <div style={card}>
-      <div style={{ display:'flex', alignItems:'center', gap:12, flexWrap:'wrap' }}>
-        {/* ══ ΤΟ `minWidth: 0` ΕΠΙΤΡΕΠΕΙ ΑΠΕΡΙΟΡΙΣΤΗ ΣΥΝΘΛΙΨΗ ══════════════════
-            ΜΕΤΡΗΜΕΝΟ ΣΤΑ 320 ΜΕ ΚΕΙΜΕΝΟ ×1,3: ο τίτλος «Συμφωνία ενοικίων»
-            έμενε σε κουμπί ΕΙΚΟΣΙ εικονοστοιχείων. Η σειρά έχει `flexWrap`,
-            άρα υπήρχε ο χώρος να κατέβει το δεξί μέρος από κάτω — αλλά με
-            `flex:1` και `minWidth:0` το flexbox προτιμά να συνθλίψει το
-            εύκαμπτο στοιχείο παρά να τυλίξει. Το κουμπί γινόταν στόχος αφής
-            20px αντί για 44 και ο τίτλος ξεχείλιζε έξω από το κουτί του.
-            Με βάση 190 (ποτέ πάνω από το πλάτος του γονέα) η σειρά τυλίγεται
-            όπως σχεδιάστηκε. */}
-        {/* ΜΕΝΕΙ ΧΕΙΡΟΠΟΙΗΤΟ: το `aria-expanded` δεν περνά σε κανένα πρωτογενές. Το
-            ChipToggle λέει `aria-pressed` («πατημένο»), που είναι άλλη πληροφορία:
-            ο αναγνώστης οθόνης θα έπαυε να ακούει αν η ενότητα είναι ανοιχτή. */}
-        <button type="button" onClick={onToggle} aria-expanded={open} className="acc-toggle"
-          style={{ display:'flex', alignItems:'center', gap: 8, flex:'1 1 190px', minWidth:'min(100%, 190px)', background:'none', border:'none', padding:0, cursor:'pointer', textAlign:'left', fontFamily: T.font.sans }}>
-          <ChevronRight size={16} aria-hidden style={{ color:'var(--text-tertiary)', flexShrink:0, transform:open?'rotate(90deg)':'none', transition:'transform 0.18s' }}/>
-          <span style={{ minWidth:0 }}>
-            <span style={{ ...cardTitle, margin:0, display:'block' }}>{title}</span>
-            {sub&&<span style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, fontWeight:400, display:'block', marginTop: 4 }}>{sub}</span>}
-          </span>
-        </button>
-        {right}
-      </div>
-      {open&&<div style={{ marginTop:14 }}>{children}</div>}
-    </div>
+    <Disclosure open={open} onToggle={onToggle} lazy className="po-disc-block" style={card}
+      summary={<span style={{ display:'block', minWidth:0 }}>
+        <span style={{ ...cardTitle, margin:0, display:'block' }}>{title}</span>
+        {sub&&<span style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, fontWeight:400, display:'block', marginTop: 4 }}>{sub}</span>}
+        {right&&<span style={{ display:'block', marginTop: 4, fontWeight:400 }}>{right}</span>}
+      </span>}>
+      {children}
+    </Disclosure>
   )
 }
 
@@ -124,17 +110,21 @@ export function Check({ checked, onChange, label, hint, align='center' }:{ check
 // Γραμμένος με το βάρος και το χρώμα του κανονικού, διαβαζόταν ως οικονομία.
 // Εδώ μένει στο μέγεθος του TT.kpi, με το βάρος και το χρώμα του δευτερεύοντος
 // κειμένου. Η σημείωση από κάτω λέει τι λείπει.
-export function Kpi({ label, value, note, hot, onHover, muted = false }:{
+export function Kpi({ label, value, note, warn, hot, onHover, muted = false }:{
   label:string; value:string; note:React.ReactNode; hot:boolean; onHover:(v:boolean)=>void; muted?:boolean
+  /** Ό,τι ΔΕΝ πάει πίσω από το ⓘ: μια επιφύλαξη που αλλάζει την ανάγνωση του αριθμού. */
+  warn?:React.ReactNode
 }){
   return (
     <div onMouseEnter={()=>onHover(true)} onMouseLeave={()=>onHover(false)}
       style={{ ...card, padding:'18px 20px', minWidth:0, borderColor:hot?'var(--border-default)':undefined, transition:'border-color 0.15s' }}>
-      <p style={{ ...TT.label, color:'var(--text-tertiary)', margin:0 }}>{label}</p>
+      {/* Η ΕΞΗΓΗΣΗ ΠΙΣΩ ΑΠΟ ΤΟ ⓘ (αξιολόγηση «πιο απλό», 29/11/2026). Ηταν
+          παράγραφος τριών γραμμών κάτω από τον αριθμό, σε κάθε άνοιγμα. */}
+      <p style={{ ...TT.label, color:'var(--text-tertiary)', margin:0 }}>{label}<InfoHint label={label}>{note}</InfoHint></p>
       <p style={muted
         ? { ...TT.kpi, fontWeight:500, color:'var(--text-secondary)', margin:'11px 0 0' }
         : { ...TT.kpi, fontSize:24, color:hot?'var(--accent)':'var(--text-primary)', margin:'11px 0 0', transition:'color 0.15s' }}>{value}</p>
-      <p style={{ fontSize: 'var(--fs-note)', color:'var(--text-tertiary)', margin:'9px 0 0', fontFamily: T.font.sans, lineHeight:1.5 }}>{note}</p>
+      {warn && <p style={{ fontSize: 'var(--fs-note)', color:'var(--text-secondary)', fontWeight:600, margin:'9px 0 0', fontFamily: T.font.sans, lineHeight:1.5 }}>{warn}</p>}
     </div>
   )
 }

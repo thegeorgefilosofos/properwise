@@ -1,0 +1,193 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// mydata-sync — ο λογιστής φέρνει τα παραστατικά των πελατών που το επέτρεψαν
+// ─────────────────────────────────────────────────────────────────────────
+// Πηγή: ΑΑΔΕ, myDATA REST API, τεκμηρίωση ERP v2.0.2 (09/2026), §4.1
+// (κεφαλίδες) και §4.2 (RequestDocs με entityVatNumber για λογιστή). Η λογική
+// ζει στο ../_shared/mydata.ts (ανάγνωση, αντιστοίχιση, σφάλματα) και στο
+// ../_shared/mydataEngine.ts (σειρά βημάτων), δοκιμασμένα χωρίς δίκτυο.
+//
+// Μία ενέργεια (body.action):
+//   sync   λογιστής (JWT)  «Φέρε παραστατικά» για ΕΝΑΝ πελάτη (`clientId`):
+//                           user id και κλειδί στο σώμα της κλήσης
+//
+// ΑΝΑ ΠΕΛΑΤΗ (ιδιοκτήτης 24/11/2026): «Όχι όλων των πελατών, ξεχωριστά του
+// κάθε πελάτη». Καμία κλήση «για όλους». Ο πελάτης ελέγχεται εδώ (δικός του,
+// με άδεια και επιβεβαιωμένο ΑΦΜ) και ξανά στη βάση, που κρατά τον έναν
+// πελάτη στη μίσθωση και δεν γράφει παραστατικό με άλλο ΑΦΜ λήπτη.
+//
+// Ε2 (απόφαση ιδιοκτήτη 24/11/2026). Η άντληση γίνεται ΜΟΝΟ όταν την ξεκινά ο
+// λογιστής. Κανένα cron, καμία νυχτερινή, καμία αυτόματη επανάληψη. Το κλειδί
+// ΔΕΝ ΦΥΛΑΣΣΕΤΑΙ ΠΟΥΘΕΝΑ: ούτε σε βάση, ούτε σε Vault, ούτε σε logs ή Sentry.
+// Ζει στη μνήμη της καρτέλας του λογιστή και στο σώμα κάθε κλήσης. Πηγή για
+// τον τρόπο: ΑΑΔΕ, FAQ «Εξουσιοδοτήσεις» (22/02/2023) ερ. 9-10, `entityVatNumber`
+// από εξουσιοδοτημένο λογιστή, με το δικό του κλειδί.
+//
+// ΑΣΦΑΛΕΙΑ
+//   · Ο λογιστής βγαίνει από το JWT, ποτέ από το αίτημα. Ο,τι κρίνει ποιοι
+//     πελάτες ζητούνται ζει στη βάση (mydata_sync_targets, mydata_consent_live
+//     πριν από ΚΑΘΕ σελίδα και ξανά μέσα στη mydata_ingest).
+//   · Το κλειδί: έρχεται στο σώμα, ελέγχεται η μορφή του, μπαίνει μόνο στις
+//     δύο κεφαλίδες της §4.1 και ξεχνιέται με το τέλος της κλήσης. Δεν
+//     επιστρέφει, δεν καταγράφεται, δεν περνά σε καμία κλήση της βάσης. Ο
+//     φύλακας scripts/guard-mydata-key.mjs το κρατά έτσι.
+//   · Περιβάλλον: χωρίς `MYDATA_ENV` πάει στο ΔΟΚΙΜΑΣΤΙΚΟ της ΑΑΔΕ. Η παραγωγή
+//     θέλει ρητό `MYDATA_ENV=prod`. Χωρίς `MYDATA_SYNC_ENABLED=1` δεν τρέχει
+//     τίποτα (σημαία ως την απόφαση του ιδιοκτήτη για το πακέτο).
+// ═══════════════════════════════════════════════════════════════════════════
+import { createClient } from 'npm:@supabase/supabase-js@2.119.2'
+import { reportEdgeError } from '../_shared/report.ts'
+import { mydataBase, PARSER_VERSION } from '../_shared/mydata.ts'
+import { runClient, clientCanFetch, KEY_RE, USER_RE, CLIENT_RE, type Store, type EngineDeps } from '../_shared/mydataEngine.ts'
+
+const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
+const SERVICE_KEY  = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+const ANON_KEY     = Deno.env.get('SUPABASE_ANON_KEY')!
+const ENABLED      = Deno.env.get('MYDATA_SYNC_ENABLED') === '1'
+const BASE         = mydataBase(Deno.env.get('MYDATA_ENV'), Deno.env.get('MYDATA_FAKE_URL'))
+
+/** Πόσο τρέχει μια κλήση. Το όριο των συναρτήσεων άκρου είναι 150″. */
+const BUDGET_MS = 140_000
+
+const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } })
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-region',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } })
+
+/** Η βάση για τον κινητήρα. Καθε κλήση ελέγχει το `error` και πετά κωδικό, ποτέ δεδομένα. */
+const store: Store = {
+  async begin(accountantId, clientId, actor) {
+    const { data, error } = await admin.rpc('mydata_sync_begin', { p_accountant: accountantId, p_kind: 'manual', p_actor: actor, p_client: clientId })
+    if (error) throw new Error('db_begin')
+    return data as Awaited<ReturnType<Store['begin']>>
+  },
+  async targets(accountantId, lease) {
+    const { data, error } = await admin.rpc('mydata_sync_targets', { p_accountant: accountantId, p_lease: lease, p_kind: 'manual', p_parser: PARSER_VERSION })
+    if (error) throw new Error('db_targets')
+    return ((data ?? []) as { consent_id: string; afm: string; window_from: string; last_mark: number | string; resume: unknown }[])
+      .map(r => ({
+        consentId: r.consent_id, afm: r.afm, windowFrom: r.window_from, lastMark: String(r.last_mark),
+        resume: (r.resume && typeof r.resume === 'object') ? r.resume as NonNullable<Awaited<ReturnType<Store['targets']>>[number]['resume']> : null,
+      }))
+  },
+  async consentLive(consentId, lease) {
+    const { data, error } = await admin.rpc('mydata_consent_live', { p_consent: consentId, p_lease: lease })
+    if (error) throw new Error('db_live')
+    return data === true
+  },
+  async ingest(i) {
+    const { data, error } = await admin.rpc('mydata_ingest', {
+      p_lease: i.lease, p_consent: i.consentId, p_docs: i.docs, p_cancels: i.cancels,
+      p_quarantine: i.quarantine, p_fetched: i.fetched, p_rejected: i.rejected,
+      p_max_mark: i.maxMark, p_resume: i.resume, p_done: i.done,
+    })
+    if (error) throw new Error('db_ingest')
+    const r = data as { ok?: boolean; added?: number } | null
+    return { ok: r?.ok === true, added: Number(r?.added ?? 0) }
+  },
+  async clientDone(lease, consentId, err, added, more) {
+    const { error } = await admin.rpc('mydata_client_done', { p_lease: lease, p_consent: consentId, p_error: err, p_added: added, p_more: more })
+    if (error) throw new Error('db_client_done')
+  },
+  async end(accountantId, lease, err, added, partial) {
+    const { error } = await admin.rpc('mydata_sync_end', { p_accountant: accountantId, p_lease: lease, p_error: err, p_added: added, p_partial: partial })
+    if (error) reportEdgeError('mydata-sync', new Error('db_end'))
+  },
+  // Α2: τα επιβεβαιωμένα ανά πάροχο, για το «νέος πάροχος» και το «2× τον μέσο όρο».
+  async providerStats(lease, consentId) {
+    const { data, error } = await admin.rpc('mydata_provider_stats', { p_lease: lease, p_consent: consentId })
+    if (error) throw new Error('db_stats')
+    const out: Record<string, { n: number; avgCents: number; category: string | null }> = {}
+    for (const [afm, v] of Object.entries((data ?? {}) as Record<string, { n?: number; avg?: number; cat?: string | null }>)) {
+      out[afm] = { n: Number(v?.n ?? 0), avgCents: Math.round(Number(v?.avg ?? 0)), category: typeof v?.cat === 'string' ? v.cat : null }
+    }
+    return out
+  },
+  // Γ1: οι πάροχοι που επαλήθευσε άνθρωπος (ΑΦΜ και είδη, ποτέ ποιος).
+  async verifiedProviders() {
+    const { data, error } = await admin.rpc('verified_providers')
+    if (error) throw new Error('db_verified')
+    return ((data ?? []) as { afm: string; kinds: string[] | null; verified: boolean }[])
+      .filter(r => r.verified === true).map(r => ({ afm: r.afm, kinds: r.kinds ?? [] }))
+  },
+}
+
+const deps = (base: string, started: number): EngineDeps => ({
+  store, base,
+  fetch: (url, init) => fetch(url, init),
+  now: () => new Date(),
+  sleep: (ms) => new Promise(r => setTimeout(r, ms)),
+  deadline: started + BUDGET_MS,
+  // ΑΛΛΑΓΗ ΣΧΗΜΑΤΟΣ ΑΠΟ ΤΗΝ ΑΑΔΕ: τίποτα δεν γράφτηκε, ειδοποίηση σε εμάς.
+  // Μόνο ο κωδικός· ποτέ σώμα απάντησης, ΑΦΜ ή όνομα.
+  alert: (code, aadeCodes) => reportEdgeError('mydata-sync', new Error(`schema:${code}`), { aadeCodes: aadeCodes.join(',') }),
+})
+
+/**
+ * Το όνομα του βήματος που απέτυχε, μόνο αν είναι ένας από τους δικούς μας
+ * κωδικούς («db_ingest»). Μήνυμα τρίτου (βιβλιοθήκη, δίκτυο) δεν περνά ποτέ:
+ * θα μπορούσε να κουβαλά διεύθυνση με ΑΦΜ ή κεφαλίδα.
+ */
+const codeOf = (e: unknown): string => {
+  const m = e instanceof Error ? e.message : ''
+  return /^db_[a-z_]{1,20}$/.test(m) ? m : 'unknown'
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
+  const started = Date.now()
+  try {
+    const body = await req.json().catch(() => ({})) as Record<string, unknown>
+    const action = String(body.action || '')
+    if (!ENABLED) return json({ ok: false, reason: 'disabled' }, 503)
+    if (!BASE) {
+      reportEdgeError('mydata-sync', new Error('config:MYDATA_ENV'))
+      return json({ ok: false, reason: 'config' }, 500)
+    }
+
+    // ── Λογιστής, με το δικό του JWT ─────────────────────────────────────────
+    const authHeader = req.headers.get('Authorization') || ''
+    const token = authHeader.replace(/^Bearer\s+/i, '')
+    if (!token) return json({ ok: false, reason: 'anonymous' }, 401)
+    const userClient = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false } })
+    const { data: who, error: whoErr } = await userClient.auth.getUser(token)
+    if (whoErr || !who?.user) return json({ ok: false, reason: 'anonymous' }, 401)
+    const me = who.user.id
+
+    // Η ΠΥΛΗ: ο ίδιος κανόνας με την οθόνη, ρωτημένος με το JWT του χρήστη.
+    // Χωρίς δεύτερο βήμα (όπου απαιτείται) η βάση απαντά mfa_required.
+    const { data: clientsNow, error: gateErr } = await userClient.rpc('mydata_clients_status')
+    if (gateErr) {
+      const second = gateErr.code === '42501'
+      return json({ ok: false, reason: second ? 'mfa_required' : 'db' }, second ? 403 : 503)
+    }
+    const linked = Array.isArray(clientsNow) ? clientsNow.length : 0
+
+    if (action === 'sync') {
+      // Η μορφή ελέγχεται ΠΡΙΝ από οτιδήποτε άλλο. Τα διαπιστευτήρια μένουν σε
+      // τοπικές μεταβλητές αυτής της κλήσης και δεν επιστρέφουν.
+      const aadeUserId = String(body.aadeUserId ?? '').trim()
+      const subscriptionKey = String(body.key ?? '').trim()
+      if (!USER_RE.test(aadeUserId)) return json({ ok: false, reason: 'bad_user' }, 400)
+      const keyShapeOk = KEY_RE.test(subscriptionKey)
+      if (!keyShapeOk) return json({ ok: false, reason: 'bad_key_shape' }, 400)
+      if (linked === 0) return json({ ok: false, reason: 'no_clients' }, 403)
+      // ΕΝΑΣ ΠΕΛΑΤΗΣ: δικός του, με ενεργή άδεια και επιβεβαιωμένο ΑΦΜ.
+      const clientId = String(body.clientId ?? '').trim()
+      if (!CLIENT_RE.test(clientId)) return json({ ok: false, reason: 'no_client' }, 400)
+      if (!clientCanFetch(clientsNow, clientId)) return json({ ok: false, reason: 'no_consent' }, 403)
+      const r = await runClient(deps(BASE, started), me, clientId, { aadeUserId, key: subscriptionKey }, me)
+      return json(r)
+    }
+
+    return json({ ok: false, reason: 'unknown_action' }, 400)
+  } catch (e) {
+    // Μόνο το όνομα του βήματος: τα μηνύματα του κινητήρα είναι κωδικοί.
+    reportEdgeError('mydata-sync', new Error(`fatal:${codeOf(e)}`))
+    return json({ ok: false, reason: 'error' }, 500)
+  }
+})

@@ -75,7 +75,6 @@ export const PORTAL_EN = {
   property: 'Property',
   noLease: 'The lease details haven’t been filled in yet.',
   requestTitle: 'Send a request to the owner',
-  requestSub: 'A repair, a question or anything else you need. The owner sees it right away.',
   sent: 'Request sent. Thank you.',
   newRequest: 'New request',
   photosLostOne: 'One photo didn’t upload.',

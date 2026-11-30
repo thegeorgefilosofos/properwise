@@ -15,7 +15,7 @@
 export const SCENES = [
   'overview', 'portfolio', 'cash', 'rent', 'inbox', 'ledger', 'finances', 'checklist',
   'modal', 'select', 'compare', 'loan', 'loanAdvisor', 'pricing', 'bills', 'contacts',
-  'wizard', 'roi', 'roi-pro', 'tenant', 'scan', 'scanReview', 'accounting', 'accounting-pro',
+  'wizard', 'roi', 'roi-pro', 'tenant', 'scan', 'scanReview', 'accounting', 'accounting-pro', 'accounting-owner',
   'budget', 'budgetPro',
   'calendar', 'calendarDay', 'clients', 'documents', 'inventory', 'settings', 'settingsPro',
   'billing', 'branding', 'referral', 'referralPro', 'plan', 'planReno', 'planSale',
@@ -30,6 +30,19 @@ export const SCENES = [
   'firmWorkspaceEmpty', 'firmQuiet', 'firmAsk', 'firmAskChannels', 'firmAskSent', 'firmBulkPick', 'firmAccount',
   // Η Επισκόπηση με την ενημέρωση των γραφείων (ΑΠ-11, lib/legal/policyNotice.ts).
   'overviewFirmNotice',
+  // myDATA μέσω λογιστή (scripts/perf-bench/mydata.tsx): η κάρτα του λογιστή σε
+  // πέντε όψεις, η άδεια του πελάτη σε τέσσερις, τα Εισερχόμενα «Από το myDATA»
+  // με τα επίπεδα του Α2.
+  'mydataNone', 'mydataRejected', 'mydataSyncing', 'mydataReady', 'mydataDown',
+  'mydataConsentNone', 'mydataConsent', 'mydataConsentDenied', 'mydataConsentPaused', 'mydataInbox',
+  'mydataInboxCancelled',
+  // Α2: τα επίπεδα (για έλεγχο με δύο ακίνητα, όλα αυτόματα).
+  'mydataInboxTwo', 'mydataInboxAuto',
+  // Θωράκιση 24/11/2026: λογιστής χωρίς δεύτερο βήμα, δύο λογιστές στην άδεια,
+  // «Πώς πληρώθηκε;» με «Είναι η ίδια με …;».
+  'mydataSecondStep', 'mydataConsentTwo', 'mydataInboxPay',
+  // Πακέτο χωρίς τη Σύνδεση myDATA (από το «Ιδιοκτήτης+», 24/11/2026).
+  'mydataConsentPlan',
 ];
 
 // ═══ ΟΙ ΣΚΗΝΕΣ ΤΗΣ ΠΥΛΗΣ ΤΟΥ ΛΟΓΙΣΤΗ ════════════════════════════════════════
@@ -42,6 +55,8 @@ export const PORTAL_SCENES = new Set([
   'firmEntryDocument', 'firmEntryBill', 'firmEntryTax', 'firmEntryLoan', 'firmEntryRent', 'firmEntryTenant',
   'firmSecondStep', 'firmClientGone', 'firmClientSecondStep',
   'firmWorkspaceEmpty', 'firmQuiet', 'firmAsk', 'firmAskChannels', 'firmAskSent', 'firmBulkPick', 'firmAccount',
+  // Η κάρτα «Σύνδεση myDATA» ζει στον χώρο του λογιστή.
+  'mydataNone', 'mydataRejected', 'mydataSyncing', 'mydataReady', 'mydataDown', 'mydataSecondStep',
 ]);
 
 /** Οι σκηνές που ζητά η `E2E_ONLY`, αλλιώς όλες. */

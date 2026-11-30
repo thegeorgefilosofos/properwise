@@ -13,7 +13,7 @@ import { useState, useEffect, CSSProperties } from 'react';
 import { leaveDevice } from '@/lib/localPrivacy';
 import { createClient } from '@/lib/supabase/client';
 import { hardNavigate } from '@/lib/core/navigate';
-import { T, TT, Btn, settingsField, Spinner, ABSENT, ABSENT_DATE, fixedCols, InfoBanner } from '@/components/Theme';
+import { T, TT, Btn, settingsField, ABSENT, ABSENT_DATE, fixedCols, InfoBanner, Skeleton } from '@/components/Theme';
 import { SetList, SetRow, SetFact } from './SettingsKit';
 import { logActivity } from '@/lib/activity';
 import { checkPassword, PASSWORD_MIN_LABEL, PASSWORD_MSG } from '@/lib/auth/password';
@@ -433,7 +433,7 @@ export default function SecuritySettings() {
         desc="Δεύτερο επίπεδο ασφάλειας, με οποιαδήποτε εφαρμογή επαλήθευσης (Google Authenticator, Authy, Microsoft Authenticator, 1Password).">
 
         {mfaState === 'loading' && (
-          <Spinner size={18} label="Έλεγχος κατάστασης…" />
+          <Skeleton rows={2} h={36} r={T.radius.inner} label="Έλεγχος κατάστασης" />
         )}
 
         {mfaUnavailable && (

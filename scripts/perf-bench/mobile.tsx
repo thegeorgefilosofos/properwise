@@ -24,6 +24,7 @@ import PortfolioTab from '@/app/dashboard/components/PortfolioTab';
 import CashHero from '@/app/dashboard/components/CashHero';
 import RentReceived from '@/app/dashboard/components/RentReceived';
 import InboundInbox from '@/app/dashboard/components/InboundInbox';
+import ProvidersAdmin from '@/app/dashboard/paroxoi/ProvidersAdmin';
 import { CustomSelect } from '@/app/dashboard/components/UIComponents';
 import ExpenseLedger from '@/app/dashboard/components/ExpenseLedger';
 import TabFinances from '@/app/dashboard/components/TabFinances';
@@ -80,6 +81,7 @@ import TabRentROI from '@/app/dashboard/components/TabRentROI';
 // μετρηθεί ΔΕΝ σήμαινε ότι ήταν εντάξει· σήμαινε ότι δεν το ξέραμε.
 import TabAccounting from '@/app/dashboard/components/TabAccounting';
 import { FIRM_VIEWS, FIRM_PORTAL_SCENES, firmRpc, firmRespond } from './firms';
+import { MYDATA_VIEWS, mydataRpc, mydataRespond } from './mydata';
 import TabSettings from '@/app/dashboard/components/TabSettings';
 import TabCalendar from '@/app/dashboard/components/TabCalendar';
 import { DaySheet } from '@/app/dashboard/components/calendar/MonthView';
@@ -94,11 +96,15 @@ import { OverviewTab } from '@/app/dashboard/components/OverviewTab';
 // της εφαρμογής και σε καμία σκηνή του πάγκου: ό,τι σκέπαζε δεν το μετρούσε
 // κανείς. Με `?noa=1` αποδίδεται ΠΑΝΩ από τη σκηνή, όπως στο app/dashboard/page.tsx.
 import PropertyAssistant from '@/app/dashboard/components/PropertyAssistant';
+// ΤΟ ΗΣΥΧΟ «N ΝΕΑ» ΖΕΙ ΣΤΗ ΜΠΑΡΑ (Πιο απλό, 3), άρα και στην αντιγραφή της εδώ.
+import NewsChip from '@/app/dashboard/components/NewsChip';
+import { REGULATORY_UPDATES_2026 } from '@/lib/accounting/updates2026';
 import TabPlan from '@/app/dashboard/components/TabPlan';
 import PropertySwitcher from '@/app/dashboard/components/PropertySwitcher';
 import { BOTTOM_NAV } from '@/app/dashboard/components/shell/nav';
 import { T, TT, Modal, Btn, PageTitle, InfoBanner, fieldRow } from '@/components/Theme';
 import { ConfirmHost } from '@/components/ConfirmDialog';
+import { ToastHost } from '@/components/Toast';
 import { createClient } from '@/lib/supabase/client';
 import MyaadeImport, { wrongDoc } from '@/app/dashboard/components/MyaadeImport';
 import { CenterState, DoneView, MYAADE_CSS } from '@/app/dashboard/components/MyaadeSteps';
@@ -180,9 +186,17 @@ const respond: Responder = (call) => {
   if (which.startsWith('bulk') && (call.table === 'user_properties' || call.table === 'clients')) return { data: [], error: null };
   if (which.startsWith('myaade') && call.table === 'user_properties') return { data: MYAADE_KNOWN, error: null };
   if (which.startsWith('myaade') && call.table === 'clients') return { data: MYAADE_OWNERS, error: null };
+  // Γ1: όσα μπήκαν μόνα τους, μόνο στη σκηνή «inboxAuto» (οι άλλες μένουν ίδιες).
+  if (call.table === 'inbound_messages' && call.filters.some(f => f[1] === 'auto_filed')) {
+    return { data: which === 'inboxAuto' ? inboundRows.slice(0, 2).map(r => ({ ...r, category: 'Ρεύμα', expense_id: `e-${r.id}` })) : [], error: null };
+  }
   if (call.table === 'inbound_messages') return { data: inboundRows, error: null };
+  // Γ1: μία επαλήθευση, για να φανεί και η γραμμή «Επαληθεύτηκε».
+  if (call.table === 'provider_verifications') return { data: [{ afm: '090000045', verified_at: '2026-11-29T10:00:00Z', kinds: ['electricity', 'gas'] }], error: null };
   const firmRows = firmRespond(which, call.table);
   if (firmRows) return firmRows;
+  const mydataRows = mydataRespond(which, call.table, call.filters);
+  if (mydataRows) return { data: call.single && Array.isArray(mydataRows.data) ? (mydataRows.data[0] ?? null) : mydataRows.data, error: null };
   const rows = bench.rows[call.table];
   if (!rows) return { data: call.single ? null : [], error: null };
   const kept = which === 'portfolio' ? rows : applyEq(rows, call.filters);
@@ -190,10 +204,15 @@ const respond: Responder = (call) => {
 };
 window.__respond = respond;
 // Οι συναρτήσεις της βάσης: για τα γραφεία, οι απαντήσεις του scripts/perf-bench/firms.tsx.
-(window as unknown as { __rpc: (fn: string, args?: unknown) => unknown }).__rpc = (fn: string, args?: unknown) => firmRpc(which, fn, args);
+(window as unknown as { __rpc: (fn: string, args?: unknown) => unknown }).__rpc = (fn: string, args?: unknown) => mydataRpc(which, fn) ?? firmRpc(which, fn, args);
 // Η ΕΝΗΜΕΡΩΣΗ ΤΩΝ ΓΡΑΦΕΙΩΝ (ΑΠ-11). Ο ψεύτικος λογαριασμός δεν έχει ημερομηνία
 // δημιουργίας, οπότε η Επισκόπηση δείχνει τη γενική γραμμή. Εδώ είναι
 // ιδιοκτήτης από πριν από την έκδοση των γραφείων και βλέπει την κάρτα.
+// «N ΝΕΑ» ΜΕ ΔΥΟ ΝΕΑ (Πιο απλό, 3). Ο περιηγητής θυμάται όλα τα γεγονότα της
+// έρευνας εκτός από τα δύο τελευταία: το σήμα της μπάρας γράφει «2 νέα».
+if (which === 'overviewNews') {
+  try { localStorage.setItem('pw:news-seen:u1', JSON.stringify(REGULATORY_UPDATES_2026.slice(0, -2).map(u => `research:${u.id}`))); } catch { /* χωρίς αποθήκευση: το σήμα δεν φαίνεται */ }
+}
 if (which === 'overviewFirmNotice') {
   const auth = (createClient() as unknown as { auth: { getUser: () => Promise<unknown> } }).auth;
   auth.getUser = async () => ({ data: { user: { id: 'u1', email: 'dokimi@example.com', created_at: '2026-09-01T09:00:00Z', user_metadata: {} } }, error: null });
@@ -446,6 +465,7 @@ function ScanReviewScene() {
 const VIEWS: Record<string, () => React.ReactElement> = {
   // Τα λογιστικά γραφεία (scripts/perf-bench/firms.tsx).
   ...FIRM_VIEWS,
+  ...MYDATA_VIEWS,
   // Η εισαγωγή από το myAADE, σε όλες τις καταστάσεις της. Το ίδιο το
   // παράθυρο για την επιλογή αρχείου και την προεπισκόπηση· για το «Έτοιμο» και
   // το σφάλμα αρχείου οι ίδιες οθόνες του MyaadeSteps, με σταθερά δεδομένα.
@@ -478,11 +498,14 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   bulkPlan: () => <MyaadeImport userId="u1" limit={1} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialDoc={bulkDoc(3)} />,
   bulkWrongDoc: () => <MyaadeImport userId="u1" limit={3} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialFailure={wrongDoc(INCOME_TAX_REASON)} />,
   overview: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
+  overviewNews: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
   overviewFirmNotice: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
   portfolio: () => <PortfolioTab properties={bench.properties} userId="u1" onSelectProperty={() => {}} />,
   cash: () => <CashHero cash={cash} showIncome onNavigate={() => {}} onRecordRent={() => {}} />,
   rent: () => <RentReceived onClose={() => {}} lines={lines} supabase={supabase} propertyId={null} tenantId={null} leaseViaBank today="2026-08-23" onSaved={() => {}} />,
   inbox: () => <InboundInbox propertyId="p0" userId="u1" propertyName="Ακίνητο 1" onFiled={() => {}} />,
+  inboxAuto: () => <InboundInbox propertyId="p0" userId="u1" propertyName="Ακίνητο 1" onFiled={() => {}} />,
+  providers: () => <ProvidersAdmin />,
   ledger: () => <ExpenseLedger propertyId="p0" userId="u1" />,
   // Η ΚΑΡΤΕΛΑ ΟΛΟΚΛΗΡΗ, ΟΧΙ ΜΟΝΟ ΤΟ ΒΙΒΛΙΟ. Η σκηνή «ledger» αποδίδει σκέτο το
   // ExpenseLedger, οπότε η σειρά καρτελών, η γραμμή τράπεζας και η κύρια
@@ -519,6 +542,11 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   // υπάρχουν σε πραγματικούς χρήστες, οπότε και οι δύο μετριούνται.
   'roi-pro': () => <TabRentROI propertyId="p0" userId="u1" propertyValue={185000} profileType="professional" legalForm="company" plan="agency" />,
   'accounting-pro': () => <TabAccounting propertyId="p0" userId="u1" profileType="professional" legalForm="company" plan="agency" />,
+  // Η ΛΟΓΙΣΤΙΚΗ ΤΟΥ «ΙΔΙΟΚΤΗΤΗ+» (24/11/2026). Από εδώ ο ιδιώτης βρίσκει την
+  // εισαγωγή κινήσεων τράπεζας, χωρίς τον επαγγελματικό τρόπο. Στο p1, που
+  // έχει μισθωτή και ανεξόφλητα ενοίκια για να ταιριάξουν. Με τον δικό της
+  // ToastHost: το «Καταχώρηση όλων» λέει τι έγραψε και δίνει αναίρεση εκεί.
+  'accounting-owner': () => <><TabAccounting propertyId="p1" userId="u1" plan="owner" /><ToastHost /></>,
   // ΣΤΟ p1, ΟΧΙ ΣΤΟ p0. Το p0 είναι βραχυχρόνιο (`short = i % 4 === 0`) και δεν
   // έχει μισθωτή: η σκηνή απέδιδε την ΚΕΝΗ κατάσταση και η κάρτα ενοικιαστή —
   // με τη λωρίδα μεγεθών και τις κομμένες ετικέτες της — δεν είχε δει σαρωτή ποτέ.
@@ -644,6 +672,7 @@ function BenchTopbar() {
           ΔΕΝ ΥΠΗΡΧΕ στην εφαρμογή, όπου η λέξη δεν γράφεται ποτέ και το κουμπί
           είναι φακός με τη συντόμευση δίπλα, κρυμμένη σε κινητό. Ενας πάγκος
           που γράφει δικό του σήμα μετράει τον εαυτό του. */}
+      <NewsChip userId="u1" onNavigate={() => {}} />
       <button aria-label="Αναζήτηση" className="topbar-search" style={{ display: 'flex', alignItems: 'center', gap: 8, height: T.h.md, padding: '0 10px 0 12px', borderRadius: T.radius.modal, border: '1px solid var(--border-default)', background: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer', flexShrink: 0 }}>
         <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
         <span className="desktop-only" style={{ fontSize: 11, fontFamily: T.font.mono, color: 'var(--text-tertiary)', border: '1px solid var(--border-subtle)', borderRadius: 6, padding: '1px 5px' }}>Ctrl K</span>

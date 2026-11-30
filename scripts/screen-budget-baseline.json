@@ -1,0 +1,297 @@
+{
+  "σημείωση": "Καστάνια του scripts/guard-screen-budget.mjs (αξιολόγηση «πιο απλό», 29/11/2026). Ανά αρχείο-οθόνη: κύρια κουμπιά (όριο 1· όσες είχαν περισσότερα κρατούν τη βάση τους, που μόνο κατεβαίνει) και ελληνικές λέξεις σε JSX και συμβολοσειρές, έξω από InfoHint, title και aria. Οι αριθμοί μόνο κατεβαίνουν. Πρώτη μέτρηση με το PR «Πιο απλό, 1: Επισκόπηση, Δαπάνες, Λογιστική». «Πιο απλό, 3» (30/11/2026): η αρχική λέει ένα πράγμα («Η χρονιά σου», με το επόμενο βήμα ως μόνο κύριο κουμπί), η γραμμή των Όρων γίνεται μία γραμμή με «Εντάξει», οι κύκλοι φόρτωσης γίνονται σκελετοί.",
+  "files": {
+    "app/accountant/[token]/page.tsx": {
+      "primary": 3,
+      "words": 309
+    },
+    "app/accountant/workspace/page.tsx": {
+      "primary": 6,
+      "words": 485
+    },
+    "app/anaprosarmogi-enoikiou/page.tsx": {
+      "primary": 0,
+      "words": 380
+    },
+    "app/checkin/[token]/page.tsx": {
+      "primary": 2,
+      "words": 147
+    },
+    "app/dashboard/components/OverviewTab.tsx": {
+      "primary": 1,
+      "words": 245
+    },
+    "app/dashboard/components/TabAccounting.tsx": {
+      "primary": 1,
+      "words": 627
+    },
+    "app/dashboard/components/TabBills.tsx": {
+      "primary": 0,
+      "words": 13
+    },
+    "app/dashboard/components/TabBoundary.tsx": {
+      "primary": 1,
+      "words": 25
+    },
+    "app/dashboard/components/TabCalendar.tsx": {
+      "primary": 1,
+      "words": 341
+    },
+    "app/dashboard/components/TabChecklist.tsx": {
+      "primary": 2,
+      "words": 329
+    },
+    "app/dashboard/components/TabClients.tsx": {
+      "primary": 5,
+      "words": 525
+    },
+    "app/dashboard/components/TabComparison.tsx": {
+      "primary": 2,
+      "words": 458
+    },
+    "app/dashboard/components/TabContacts.tsx": {
+      "primary": 3,
+      "words": 441
+    },
+    "app/dashboard/components/TabDocuments.tsx": {
+      "primary": 7,
+      "words": 526
+    },
+    "app/dashboard/components/TabFinances.tsx": {
+      "primary": 1,
+      "words": 4
+    },
+    "app/dashboard/components/TabInventory.tsx": {
+      "primary": 4,
+      "words": 438
+    },
+    "app/dashboard/components/TabLoan.tsx": {
+      "primary": 1,
+      "words": 249
+    },
+    "app/dashboard/components/TabLoanCalculator.tsx": {
+      "primary": 1,
+      "words": 150
+    },
+    "app/dashboard/components/TabLoanData.tsx": {
+      "primary": 0,
+      "words": 2077
+    },
+    "app/dashboard/components/TabPlan.tsx": {
+      "primary": 0,
+      "words": 191
+    },
+    "app/dashboard/components/TabPricing.tsx": {
+      "primary": 0,
+      "words": 632
+    },
+    "app/dashboard/components/TabReferral.tsx": {
+      "primary": 4,
+      "words": 645
+    },
+    "app/dashboard/components/TabRentROI.tsx": {
+      "primary": 0,
+      "words": 249
+    },
+    "app/dashboard/components/TabSettings.tsx": {
+      "primary": 1,
+      "words": 460
+    },
+    "app/dashboard/components/TabTenant.tsx": {
+      "primary": 4,
+      "words": 615
+    },
+    "app/dashboard/components/TabTenantCare.tsx": {
+      "primary": 4,
+      "words": 1111
+    },
+    "app/dashboard/components/TabTenantHelpers.tsx": {
+      "primary": 0,
+      "words": 148
+    },
+    "app/dashboard/components/TabTenantMoney.tsx": {
+      "primary": 5,
+      "words": 1319
+    },
+    "app/dashboard/components/TabTenantParts.tsx": {
+      "primary": 0,
+      "words": 59
+    },
+    "app/dashboard/page.tsx": {
+      "primary": 1,
+      "words": 190
+    },
+    "app/dashboard/paroxoi/page.tsx": {
+      "primary": 0,
+      "words": 0
+    },
+    "app/doro/[token]/page.tsx": {
+      "primary": 0,
+      "words": 106
+    },
+    "app/en/[[...slug]]/page.tsx": {
+      "primary": 0,
+      "words": 0
+    },
+    "app/epivevaiosi-email/[token]/page.tsx": {
+      "primary": 1,
+      "words": 117
+    },
+    "app/ergaleia/page.tsx": {
+      "primary": 0,
+      "words": 164
+    },
+    "app/exoda-agoras-akinitou/page.tsx": {
+      "primary": 0,
+      "words": 468
+    },
+    "app/kathari-apodosi/page.tsx": {
+      "primary": 0,
+      "words": 410
+    },
+    "app/login/page.tsx": {
+      "primary": 1,
+      "words": 110
+    },
+    "app/logistes/page.tsx": {
+      "primary": 0,
+      "words": 1226
+    },
+    "app/odigos/airbnb-takk-2026/page.tsx": {
+      "primary": 0,
+      "words": 2003
+    },
+    "app/odigos/ekptosi-forou-anakainisis/page.tsx": {
+      "primary": 0,
+      "words": 883
+    },
+    "app/odigos/enfia-2026-pliromi-doseis-pistopoiitiko/page.tsx": {
+      "primary": 0,
+      "words": 1109
+    },
+    "app/odigos/enoikio-meso-trapezas/page.tsx": {
+      "primary": 0,
+      "words": 890
+    },
+    "app/odigos/forologia-enoikion-2026/page.tsx": {
+      "primary": 0,
+      "words": 816
+    },
+    "app/odigos/forologikes-prothesmies-idioktiton/page.tsx": {
+      "primary": 0,
+      "words": 914
+    },
+    "app/odigos/kathari-apodosi-akinitou/page.tsx": {
+      "primary": 0,
+      "words": 761
+    },
+    "app/odigos/page.tsx": {
+      "primary": 0,
+      "words": 254
+    },
+    "app/odigos/plafon-3-emporikes-misthoseis-2026/page.tsx": {
+      "primary": 0,
+      "words": 801
+    },
+    "app/odigos/pos-ypologizetai-o-enfia/page.tsx": {
+      "primary": 0,
+      "words": 1197
+    },
+    "app/odigos/spiti-mou-3-ti-allazei/page.tsx": {
+      "primary": 0,
+      "words": 468
+    },
+    "app/odigos/vraxyxronia-ama-prodiagrafes-2026/page.tsx": {
+      "primary": 0,
+      "words": 1140
+    },
+    "app/offline/page.tsx": {
+      "primary": 0,
+      "words": 38
+    },
+    "app/page.tsx": {
+      "primary": 0,
+      "words": 250
+    },
+    "app/paketa/page.tsx": {
+      "primary": 0,
+      "words": 43
+    },
+    "app/plirosa/[token]/page.tsx": {
+      "primary": 0,
+      "words": 28
+    },
+    "app/portal/[token]/page.tsx": {
+      "primary": 3,
+      "words": 193
+    },
+    "app/prothesmies/[mina]/page.tsx": {
+      "primary": 0,
+      "words": 44
+    },
+    "app/prothesmies/page.tsx": {
+      "primary": 0,
+      "words": 56
+    },
+    "app/reset-password/page.tsx": {
+      "primary": 3,
+      "words": 143
+    },
+    "app/signup/page.tsx": {
+      "primary": 1,
+      "words": 291
+    },
+    "app/sygkrisi-timologion-revmatos/page.tsx": {
+      "primary": 0,
+      "words": 372
+    },
+    "app/symplirosi-e2/page.tsx": {
+      "primary": 0,
+      "words": 286
+    },
+    "app/tameio/page.tsx": {
+      "primary": 1,
+      "words": 15
+    },
+    "app/trust/page.tsx": {
+      "primary": 0,
+      "words": 1085
+    },
+    "app/unsubscribe/[token]/page.tsx": {
+      "primary": 1,
+      "words": 129
+    },
+    "app/verify/[id]/page.tsx": {
+      "primary": 0,
+      "words": 214
+    },
+    "app/verify/page.tsx": {
+      "primary": 0,
+      "words": 19
+    },
+    "app/vraxyxronia-i-makroxronia/page.tsx": {
+      "primary": 0,
+      "words": 547
+    },
+    "app/ypanaxorisi/page.tsx": {
+      "primary": 0,
+      "words": 240
+    },
+    "app/ypologismos-ekptosis-anakainisis/page.tsx": {
+      "primary": 0,
+      "words": 269
+    },
+    "app/ypologismos-enfia/page.tsx": {
+      "primary": 0,
+      "words": 543
+    },
+    "app/ypologismos-forou-enoikion/page.tsx": {
+      "primary": 0,
+      "words": 510
+    },
+    "app/ypologismos-stegastikou-daneiou/page.tsx": {
+      "primary": 0,
+      "words": 882
+    }
+  }
+}

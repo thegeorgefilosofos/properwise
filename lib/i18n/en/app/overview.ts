@@ -16,7 +16,7 @@ import { APP_FMT } from '@/lib/i18n/en/app/format';
 import { athensParts, athensTime } from '@/lib/core/time';
 import { obligationTitleEn } from '@/lib/i18n/en/deadlines';
 import { categoryEn } from '@/lib/i18n/en/app/categories';
-import { monthYearEn } from '@/lib/i18n/en/dates';
+import { monthYearEn, MONTHS_EN } from '@/lib/i18n/en/dates';
 import type { TaxDeadlineRow } from '@/lib/onboarding/firstTax';
 import type { TaxObligation } from '@/lib/tax/greekTaxCalendar';
 
@@ -134,7 +134,9 @@ export const OVERVIEW_EN = {
     notLoaded: 'Didn’t load',
     taxLine: (y: number, v: string) => `Rental income tax ${y} · ${v}`,
     scan: 'Scan a document',
-    pdf: 'PDF report',
+    pdf: 'Download PDF report',
+    more: 'More',
+    facts: 'Property details',
     pdfTitle: 'The report is in Greek, as your accountant and AADE use it.',
     pdfWaiting: 'The report waits until all amounts have loaded',
   },
@@ -150,8 +152,6 @@ export const OVERVIEW_EN = {
   agenda: {
     title: 'To-dos',
     late: (n: number) => `${n} overdue`,
-    byPriority: (n: number) => `${n} by priority`,
-    items: (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`,
     none: 'Nothing is pending.',
     noneIncomplete: 'Not all to-dos loaded.',
     incomplete: 'The list may not be complete.',
@@ -160,7 +160,7 @@ export const OVERVIEW_EN = {
     pending: 'pending',
     estimate: 'estimate',
     today: 'today', tomorrow: 'tomorrow', now: 'now',
-    unit: (n: number, late: boolean) => (late ? (n === 1 ? 'day late' : 'days late') : (n === 1 ? 'day' : 'days')),
+    unit: (n: number, late: boolean) => (late ? (n === 1 ? 'day late' : 'days late') : (n === 1 ? 'day left' : 'days left')),
     /** Η κοινή προϋπόθεση των δόσεων του φόρου εισοδήματος (lib/home/agenda.ts, withCondition). */
     incomeCondition: 'Only if your tax return left tax to pay that you didn’t settle in one payment.',
     /** Ενέργειες που δεν είναι καρτέλα του μενού. */
@@ -177,15 +177,39 @@ export const OVERVIEW_EN = {
     pricing: ['See your suggested price', 'Dynamic nightly price and the tax picture of short-term renting'],
     inv: ['Start the inventory', 'Equipment, warranties and depreciation'],
   } as Record<string, readonly [string, string]>,
-  /** «Στείλε στον λογιστή σου» (accountantSend.ts): η κάρτα της Επισκόπησης και οι Ρυθμίσεις. */
-  accountantSend: 'Send to your accountant',
-  calendarFeed: 'Put the deadlines in your phone’s calendar. Once, then it updates by itself. Event titles are in Greek.',
+  /** «Σύνδεσμος για τον λογιστή» (accountantSend.ts): η κάρτα της Επισκόπησης και οι Ρυθμίσεις. */
+  accountantSend: 'Link for your accountant',
+  /** Η ενημέρωση για τους Όρους (PolicyNotice.tsx). Το κείμενο των αλλαγών μένει ελληνικό, όπως οι ίδιοι οι Όροι. */
+  policyNotice: {
+    aria: 'What changed in the terms',
+    short: 'New Terms and Privacy Policy.',
+    open: 'What changed',
+    hide: 'Hide',
+    dismiss: 'Got it',
+    greekNote: 'This summary is in Greek.',
+    termsLink: 'See the Terms',
+    privacyLink: 'See the Privacy Policy',
+    firmTitle: 'New: access for your accounting firm',
+    firmBody: 'You can give your accounting firm access to your file: you choose the level, see each day what they recorded and revoke it whenever you want. That is why we updated the Privacy Policy.',
+    ok: 'OK',
+    whatChanged: 'See what changed',
+  },
   cash: {
     calm: 'Cash',
     owedToMe: 'Owed to you',
     owedByMe: 'You owe',
     openIn: (tab: string) => `Open in ${tab}`,
     rentIn: 'Rent received',
+    /** «Πληρώθηκε» σε ένα πάτημα (RentTap, lib/home/rentTap.ts). */
+    tap: {
+      label: (month0: number) => `${MONTHS_EN[month0] ?? ''} rent`.trim(),
+      paid: 'Paid',
+      details: 'Details',
+      note: (month0: number) => `${MONTHS_EN[month0] ? `${MONTHS_EN[month0]} rent` : 'Rent'} recorded with today’s date.`,
+      undo: 'Undo',
+      failed: 'The payment was not recorded. Please try again.',
+      undoFailed: 'The undo did not go through. Please try again.',
+    },
     nothingLate: 'Nothing overdue',
     nothingUnpaid: 'Nothing unpaid',
     /** Η σημείωση κάτω από το ποσό (lib/home/cash.ts, cashSideNote). */
@@ -207,7 +231,6 @@ export const OVERVIEW_EN = {
     left: (steps: number, d: number) => `${steps} ${steps === 1 ? 'step' : 'steps'} to go, ${days(Math.max(0, Math.round(d)))} left`,
     done: (done: number, total: number) => `${done} of ${total} steps done.`,
     example: 'See an example',
-    tour: 'Short tour',
     exampleNote: 'The example is a property with a full year in PROPERWISE, so you can see what the app does.',
     steps: {
       property: ['Your first property', 'Type, status and rent. The tax comes out right away.', 'Add'],

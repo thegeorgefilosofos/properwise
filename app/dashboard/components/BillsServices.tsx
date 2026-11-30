@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/client';
 import * as expenseStore from '@/lib/data/expenses';
 import { NumberInput, CustomSelect, TextInput, Toggle, DatePicker, FIELD_HEIGHT, FIELD_RADIUS, fieldLabelStyle } from './UIComponents';
 import { useBillsSettings } from './BillsSettings';
-import { T, fe, fieldRow, fixedCols, fp, Spinner, histInputStyle, Bar, Btn, IconBtn } from '@/components/Theme';
+import { T, fe, fieldRow, fixedCols, fp, histInputStyle, Bar, Btn, IconBtn, Skeleton } from '@/components/Theme';
 import { estimateENFIA, enfiaInUse, enfiaLastYearAnnual, atticaMainlandFromPostcode } from '@/lib/billing/enfia';
 import * as properties from '@/lib/data/properties';
 import { MONTHS_SHORT } from '@/lib/core/months';
@@ -181,7 +181,7 @@ export default function BillsServices({ propertyId, userId = '' }: Props) {
   const delOther   = (i: number) => upd({ otherServices: (s.otherServices || []).filter((_, j) => j !== i) });
   const updHistory = (i: number, v: string) => { const n = [...(s.dimotikaHistory || [])]; n[i] = v; upd({ dimotikaHistory: n }); };
 
-  if (loading) return <Spinner label="Φόρτωση…" />;
+  if (loading) return <Skeleton rows={4} h={44} r={T.radius.inner} style={{ padding: T.sp.lg }} />;
 
   // ── Section header ────────────────────────────────────────────────────────
   // Ο τίτλος κρατά 12em και η πιλούλα του συνδέσμου κατεβαίνει όταν δεν χωρά,

@@ -148,7 +148,7 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
           δεμένη στο επιλεγμένο ακίνητο. Εδώ υπήρχε δεύτερο αντίγραφο χωρίς
           `propertyId`: ο χρήστης έβλεπε την ίδια προειδοποίηση δύο φορές, τη μία
           για όλα τα ακίνητα μαζί. Δύο φορές το ίδιο δεν είναι έμφαση. */}
-      <PageTitle title={navLabel('clients')} sub="Κρατήσεις, δηλωτέα ποσά και εκκρεμείς δηλώσεις διαμονής"
+      <PageTitle title={navLabel('clients')}
         right={(
           // ΜΙΑ ΚΥΡΙΑ ΕΝΕΡΓΕΙΑ ΚΑΙ ΕΝΑ ΜΕΝΟΥ, ΟΠΩΣ ΣΤΙΣ ΕΠΑΦΕΣ ΚΑΙ ΣΤΗΝ ΑΠΟΓΡΑΦΗ.
           // Πέντε ισοβαρή κουμπιά τύλιγαν σε δύο σειρές στο κινητό, με το
@@ -156,7 +156,7 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
           // Οι εισαγωγές, το μαζικό μήνυμα και η εξαγωγή πάνε στο «Περισσότερα»,
           // που υπάρχει πάντα: η κενή κατάσταση παραπέμπει σε αυτό.
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <ActionMenu label="Περισσότερα" items={[
+            <ActionMenu iconOnly label="Περισσότερα" items={[
               { key: 'email', label: 'Εισαγωγή από email', description: 'Επικόλλησε το email της κράτησης και διαβάζονται τα στοιχεία της.', onClick: () => { setEmailOpen(true); setEmailDraft(null); setEmailErr(''); } },
               ...(props.length > 0 ? [{ key: 'ical', label: 'Σύνδεση ημερολογίου', description: 'Οι κρατήσεις έρχονται από τον σύνδεσμο iCal του καναλιού σου.', onClick: openIcal }] : []),
               ...(clients.length > 0 ? [{ key: 'compose', label: 'Μαζικό μήνυμα', description: 'Ένα κείμενο σε πολλούς επισκέπτες μαζί.', onClick: () => setComposeOpen(true) }] : []),
@@ -1013,7 +1013,7 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
                     <div key={nt.id} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '10px 0', borderBottom: '1px solid var(--border-subtle)' }}>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 4, flexWrap: 'wrap' }}>
-                          <span style={{ width: 7, height: 7, borderRadius: '50%', flexShrink: 0, background: nt.kind === 'damage' ? 'var(--negative)' : 'var(--accent)' }} />
+                          <span style={{ width: 7, height: 7, borderRadius: T.radius.pill, flexShrink: 0, background: nt.kind === 'damage' ? 'var(--negative)' : 'var(--accent)' }} />
                           <Badge tone={nt.kind === 'damage' ? 'negative' : 'neutral'}>{NOTE_KIND_LABELS[nt.kind as keyof typeof NOTE_KIND_LABELS] || nt.kind}</Badge>
                           <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>{fd(nt.created_at)}</span>
                         </div>

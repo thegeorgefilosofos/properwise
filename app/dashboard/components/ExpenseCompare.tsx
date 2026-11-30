@@ -17,7 +17,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { T, TT, Card, ChipToggle, fe } from '@/components/Theme';
+import { T, TT, Card, Segmented, Disclosure, fe } from '@/components/Theme';
 import { feSigned, fpSigned } from '@/lib/core/format';
 import { MONTHS_SHORT } from '@/lib/core/months';
 import {
@@ -78,17 +78,9 @@ function BasisSwitch({ value, onChange, enabled, labels }: {
     // ΤΥΛΙΓΕΤΑΙ ΑΝΤΙ ΝΑ ΒΓΕΙ ΕΞΩ. Με «Πολύ μεγάλο» κείμενο στα 320 οι δύο
     // επιλογές θέλουν περισσότερο πλάτος από όσο μένει και η δεύτερη κοβόταν
     // στην άκρη της οθόνης. Τώρα κατεβαίνει σε δεύτερη σειρά.
-    <div style={{ display: 'inline-flex', flexWrap: 'wrap', maxWidth: '100%', gap: 2, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.chip, padding: 4 }}>
-      {/* `seg` και όχι `chip`: η ράγα έχει ήδη δικό της περίγραμμα, οπότε ένα
-          δεύτερο ανά πλακίδιο θα έδινε διπλή γραμμή. */}
-      {opts.map(id => (
-        <ChipToggle key={id} on={value === id} disabled={!enabled[id]} shape="seg"
-          onClick={() => onChange(id)}
-          title={enabled[id] ? undefined : C ? C.noData : 'Δεν υπάρχουν καταχωρημένες δαπάνες σε αυτή την περίοδο.'}>
-          {labels[id]}
-        </ChipToggle>
-      ))}
-    </div>
+    <Segmented label={C ? C.periodLabel : 'Σε σχέση με'} wrap value={value} onChange={onChange}
+      options={opts.map(id => ({ value: id, label: labels[id], disabled: !enabled[id],
+        title: enabled[id] ? undefined : C ? C.noData : 'Δεν υπάρχουν καταχωρημένες δαπάνες σε αυτή την περίοδο.' }))} />
   );
 }
 
@@ -384,6 +376,9 @@ export default function ExpenseCompare({ spends, today }: Props) {
     // Γέμισμα 16 όπως κάθε άλλη κάρτα των Δαπανών· ήταν 20 και η σύγκριση
     // διαβαζόταν ως άλλου είδους επιφάνεια ανάμεσα σε δύο κάρτες των 16.
     <Card style={{ marginBottom: 16 }}>
+      {/* ΚΛΕΙΣΤΗ (αξιολόγηση «πιο απλό», 29/11/2026): σύγκριση, «πού πήγε η
+          διαφορά» και δώδεκα μήνες απαντούν στο «γιατί». Ανοίγουν όταν ρωτηθεί. */}
+      <Disclosure summary={C ? C.analysis : 'Ανάλυση'}>
       {anyBasis && (
         <>
           {/* ΜΙΑ ΠΡΟΤΑΣΗ, ΟΧΙ ΔΥΟ ΑΚΡΑ. Με `space-between` η ετικέτα καθόταν
@@ -458,7 +453,7 @@ export default function ExpenseCompare({ spends, today }: Props) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: c.drivers.length > 0 ? 16 : 0 }}>
               {c.caveats.map((t, i) => (
                 <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-                  <span aria-hidden style={{ width: 4, height: 4, borderRadius: '50%', background: 'var(--text-tertiary)', flexShrink: 0, marginTop: 8 }} />
+                  <span aria-hidden style={{ width: 4, height: 4, borderRadius: T.radius.pill, background: 'var(--text-tertiary)', flexShrink: 0, marginTop: 8 }} />
                   <span style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>{C && c.oneOff ? C.oneOff(c.oneOff.dir, c.oneOff.title || (EX ? EX.categoryEn(c.oneOff.category) : ''), c.baseKey) : t}</span>
                 </div>
               ))}
@@ -479,6 +474,7 @@ export default function ExpenseCompare({ spends, today }: Props) {
       )}
 
       {hasHistory && <HistoryBars points={points} currentKey={currentKey} />}
+      </Disclosure>
     </Card>
   );
 }

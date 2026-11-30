@@ -39,19 +39,21 @@
 // όχι με κόκκινο. Το κόκκινο θα ήταν ετυμηγορία· η σειρά είναι πληροφορία.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import type { ReactNode } from 'react';
 import { T, fe } from '@/components/Theme';
 import { ListChecks } from 'lucide-react';
 import { itemDue, overdueCount, ENFIA_IMPORT_TAB, type AgendaItem, type DueParts } from '@/lib/home/agenda';
 import { openMyaadeImport } from './myaadeOpen';
+import { doneLabel } from '@/lib/home/markDone';
 import { useAppEn } from '@/lib/i18n/appEn';
+import { navLabel } from '@/lib/nav/labels';
 
 /** Ο τίτλος της λίστας. Σταθερά, γιατί τον αναφέρουν οδηγίες άλλων οθονών (guard-dangling-refs).
  *  «Εκκρεμότητες», όπως λέγονται παντού αλλού στην εφαρμογή (feedback χρήστη #1, 23/11/2026):
- *  ήταν «Τι χρειάζεται τώρα», δεύτερο όνομα για το ίδιο πράγμα. */
-const AGENDA_LABEL = 'Εκκρεμότητες';
+ *  ήταν «Τι χρειάζεται τώρα», δεύτερο όνομα για το ίδιο πράγμα. Από το μενού
+ *  (lib/nav/labels.ts), ώστε η λίστα και η καρτέλα όπου οδηγεί να μη χωρίσουν ποτέ. */
+const AGENDA_LABEL = navLabel('checklist');
 
-export default function AgendaPanel({ items, total, onNavigate, incomplete = false, footer }: {
+export default function AgendaPanel({ items, total, onNavigate, incomplete = false, onDone }: {
   items: AgendaItem[];
   /** Πόσα υπάρχουν συνολικά — η λίστα δείχνει τα πρώτα. */
   total: number;
@@ -62,11 +64,10 @@ export default function AgendaPanel({ items, total, onNavigate, incomplete = fal
    */
   incomplete?: boolean;
   /**
-   * Η τελευταία γραμμή της κάρτας, κάτω από το «Όλες οι εκκρεμότητες». Εκεί
-   * κάθεται η πρόταση «Βάλε τις προθεσμίες στο ημερολόγιο του κινητού σου»:
-   * δίπλα στις ίδιες τις προθεσμίες, όχι στον Λογαριασμό.
+   * «Πληρώθηκε» ή «Έγινε» από τη γραμμή, για όσες κλείνουν από εκεί (`doneLabel`).
+   * Χωρίς αυτό η λίστα μένει όπως ήταν: η αναίρεση και η εγγραφή ζουν στον καλούντα.
    */
-  footer?: ReactNode;
+  onDone?: (it: AgendaItem) => void;
 }) {
   // Τα αγγλικά της λίστας και τα ονόματα των καρτελών, ή `null` στα ελληνικά.
   const E = useAppEn('overview');
@@ -82,7 +83,6 @@ export default function AgendaPanel({ items, total, onNavigate, incomplete = fal
   /** Το όνομα της ενέργειας: η καρτέλα όπως τη λέει το μενού. */
   const actionLabel = (it: AgendaItem) => (S && A && it.action ? (S.nav[it.action.tab] ?? A.actions[it.action.tab] ?? it.action.label) : it.action?.label ?? '');
   const late = overdueCount(items);
-  // «Σε σειρά προθεσμίας» μόνο όταν υπάρχουν προθεσμίες· αλλιώς το πλήθος.
   const dated = items.some(i => i.daysLeft != null);
 
   return (
@@ -92,13 +92,13 @@ export default function AgendaPanel({ items, total, onNavigate, incomplete = fal
       <div className="agenda-head">
         {/* Τίτλος ενότητας για τον αναγνώστη οθόνης· η εμφάνιση μένει ίδια. */}
         <h2 className="agenda-title"><ListChecks size={15} aria-hidden="true" className="section-ico" />{A ? A.title : AGENDA_LABEL}</h2>
-        {items.length > 0 && (
+        {/* ΠΛΗΘΟΣ ΜΟΝΟ ΟΤΑΝ ΚΑΤΙ ΕΧΕΙ ΛΗΞΕΙ (αξιολόγηση 2, Υ1 και Χ1). Το «5 κατά
+            προτεραιότητα» μετρούσε τις γραμμές που φαίνονται ήδη από κάτω και,
+            δίπλα στο «3» της καρτέλας με το ίδιο όνομα, διαβαζόταν ως αντίφαση.
+            Το ληξιπρόθεσμο είναι είδηση· το πλήθος των γραμμών δεν είναι. */}
+        {late > 0 && (
           <span className="agenda-count">
-            {A ? (late > 0 ? A.late(late) : dated ? A.byPriority(items.length) : A.items(items.length)) : late > 0
-              ? `${late} ${late === 1 ? 'ληξιπρόθεσμο' : 'ληξιπρόθεσμα'}`
-              : dated
-                ? `${items.length} κατά προτεραιότητα`
-                : `${items.length} ${items.length === 1 ? 'θέμα' : 'θέματα'}`}
+            {A ? A.late(late) : `${late} ${late === 1 ? 'ληξιπρόθεσμο' : 'ληξιπρόθεσμα'}`}
           </span>
         )}
       </div>
@@ -126,8 +126,22 @@ export default function AgendaPanel({ items, total, onNavigate, incomplete = fal
             // καλύπτει, με το όνομα της γραμμής) και δεξιά μένει ένα ήσυχο
             // βέλος. Κουμπί μένει μόνο όπου η ενέργεια είναι άλλη.
             const toCalendar = it.action?.tab === 'calendar';
+            const done = onDone ? doneLabel(it.key) : null;
             return (
               <li key={it.key} className={`agenda-row${d.overdue ? ' is-late' : ''}${toCalendar ? ' agenda-row--link' : ''}`}>
+                {/* Ο ΚΥΚΛΟΣ ΤΟΥ ΗΜΕΡΟΛΟΓΙΟΥ, ΟΧΙ ΚΟΥΜΠΙ ΜΕ ΚΕΙΜΕΝΟ (αξιολόγηση «πιο απλό»,
+                    29/11/2026). Κάθε γραμμή είχε από κάτω ένα «Πληρώθηκε» ή «Έγινε»:
+                    πέντε κουμπιά με λέξεις και γραμμές 120 εικονοστοιχείων στο
+                    κινητό. Τώρα ένας κύκλος αριστερά, ίδιος με την κάρτα γεγονότος
+                    του Ημερολογίου. Το όνομα της πράξης το ακούει ο αναγνώστης
+                    οθόνης· η αναίρεση μένει ως έχει. */}
+                {done && (
+                  <button type="button" className="agenda-check" aria-label={`${done}: ${it.title}`} title={done} onClick={() => onDone!(it)}>
+                    <span className="agenda-ring" aria-hidden="true">
+                      <svg width={12} height={12} viewBox="0 0 12 12" fill="none"><path d="M2.5 6.3l2.2 2.2L9.5 3.6" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                    </span>
+                  </button>
+                )}
                 {toCalendar && (
                   <button type="button" className="agenda-cover" aria-label={`${it.title}: ${actionLabel(it)}`} onClick={() => onNavigate('calendar')} />
                 )}
@@ -151,29 +165,26 @@ export default function AgendaPanel({ items, total, onNavigate, incomplete = fal
 
                 <div className="agenda-body">
                   <span className="agenda-item-title">{it.title}</span>
-                  {/* Η ΕΞΗΓΗΣΗ ΦΑΙΝΕΤΑΙ — ΑΛΛΑ ΜΟΝΟ ΟΠΟΥ ΑΛΛΑΖΕΙ ΤΙ ΚΑΝΕΙΣ.
-                      Ήταν πίσω από κλικ, που σε οθόνη αφής δεν ανακοινώνεται καν.
-                      Το να ανοίξουν όμως ΟΛΕΣ πρόσθετε 250 εικονοστοιχεία στην
-                      πρώτη οθόνη: για προθεσμία 204 ημερών ο τίτλος και ο
-                      αριθμός τα λένε όλα. Μένει όπου επείγει (εκπρόθεσμο) ή όπου
-                      δεν υπάρχει ημερομηνία — εκεί η σημείωση ΕΙΝΑΙ η οδηγία. */}
-                  {it.note && (d.overdue || d.value == null) ? (
-                    <span className="agenda-note">{it.note}</span>
-                  ) : it.condition && (
-                    // Η ΠΡΟΫΠΟΘΕΣΗ ΤΟΥ ΗΜΕΡΟΛΟΓΙΟΥ (κριτική σχεδίασης r7): η δόση φόρου
-                    // εισοδήματος δεν αφορά όλους και η γραμμή δεν το κρύβει.
-                    <span className="agenda-note">{it.condition}</span>
-                  )}
+                  {/* ΜΙΑ ΓΡΑΜΜΗ ΑΝΑ ΕΚΚΡΕΜΟΤΗΤΑ, ΧΩΡΙΣ ΣΗΜΕΙΩΣΗ (αξιολόγηση σχεδίασης 3).
+                      Η σημείωση φαινόταν στο εκπρόθεσμο και στο χωρίς ημερομηνία,
+                      η προϋπόθεση της δόσης φόρου σε όλα: μία γραμμή στις πέντε
+                      έβγαινε τριπλάσια σε ύψος. Ο τίτλος, ο χρόνος και το ποσό
+                      λένε τι επείγει· η εξήγηση μένει στο γεγονός του Ημερολογίου
+                      και στην καρτέλα όπου οδηγεί η γραμμή. */}
                 </div>
 
                 {/* ΠΟΣΟ ΚΑΙ ΕΝΕΡΓΕΙΑ ΣΤΗΝ ΙΔΙΑ ΘΕΣΗ ΣΕ ΚΑΘΕ ΓΡΑΜΜΗ. Η δόση ΕΝΦΙΑ
                     ερχόταν χωρίς ποσό και χωρίς κουμπί, ενώ οι γειτονικές είχαν
                     κουμπί: τρεις μορφές γραμμής σε μία λίστα πέντε γραμμών. */}
+                {/* ΙΔΙΑ ΑΝΑΤΟΜΙΑ ΣΕ ΚΑΘΕ ΓΡΑΜΜΗ (αξιολόγηση 2, Μ11): ποσό αν υπάρχει,
+                    βέλος αν η γραμμή ανοίγει. Η δόση ΕΝΦΙΑ με ποσό έχανε το βέλος
+                    της, ενώ πατιόταν όπως οι υπόλοιπες. */}
+                {/* ΕΝΑ ΠΑΤΗΜΑ ΓΙΑ ΤΗΝ ΠΙΟ ΣΥΧΝΗ ΚΙΝΗΣΗ (αξιολόγηση σχεδίασης 3). «Πλήρωσα
+                    τη δόση» ήθελε τρία: γραμμή, εύρεση στο Ημερολόγιο, «Ολοκλήρωση».
+                    Το κουμπί κάθεται πάνω από το κάλυμμα της γραμμής, οπότε το
+                    υπόλοιπο της γραμμής ανοίγει ακόμη το Ημερολόγιο. */}
                 {(it.amount || it.action) && (
                   <div className="agenda-side">
-                    {toCalendar && !it.amount && (
-                      <svg aria-hidden="true" className="agenda-chev" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
-                    )}
                     {it.amount && (
                       <span className="agenda-amt">
                         {fmt(it.amount.value)}
@@ -184,6 +195,9 @@ export default function AgendaPanel({ items, total, onNavigate, incomplete = fal
                       <button type="button" className="agenda-go" onClick={() => it.action!.tab === ENFIA_IMPORT_TAB ? openMyaadeImport() : onNavigate(it.action!.tab)}>
                         {actionLabel(it)}
                       </button>
+                    )}
+                    {toCalendar && (
+                      <svg aria-hidden="true" className="agenda-chev" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
                     )}
                   </div>
                 )}
@@ -217,7 +231,6 @@ export default function AgendaPanel({ items, total, onNavigate, incomplete = fal
           {A ? (total > items.length ? A.more : A.all) : total > items.length ? 'Δες λοιπές εκκρεμότητες' : 'Όλες οι εκκρεμότητες'}
         </button>
       </div>
-      {footer}
 
       <style jsx>{`
         .agenda {
@@ -307,10 +320,6 @@ export default function AgendaPanel({ items, total, onNavigate, incomplete = fal
           font-family: ${T.font.sans}; font-size: 14px; font-weight: 600;
           line-height: 1.4; color: var(--text-primary);
         }
-        .agenda-note {
-          font-family: ${T.font.sans}; font-size: 12px; line-height: 1.55;
-          color: var(--text-tertiary); text-wrap: pretty;
-        }
         .agenda-side {
           align-self: center; display: flex; flex-direction: column; align-items: flex-end;
           gap: 4px; min-width: 0;
@@ -335,6 +344,29 @@ export default function AgendaPanel({ items, total, onNavigate, incomplete = fal
         }
         .agenda-go:hover { border-color: var(--accent); color: var(--accent); }
         .agenda-go:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        /* Ο ΚΥΚΛΟΣ: 22 ορατά, 44 στόχος αφής. Το κουμπί είναι το τετράγωνο των
+           44 (το θέλει και ο κανόνας αφής του globals.css), κεντραρισμένο στη
+           στήλη των 22 με αρνητικό περιθώριο· ο κύκλος ζωγραφίζεται μέσα του.
+           Πάνω από το κάλυμμα της γραμμής (z-index), ώστε το υπόλοιπο να
+           ανοίγει το Ημερολόγιο. */
+        .agenda-check {
+          position: relative; z-index: 2; align-self: start; justify-self: center;
+          width: 44px; height: 44px; margin: -10px -11px; padding: 0;
+          border: none; background: transparent; border-radius: 50%;
+          display: inline-flex; align-items: center; justify-content: center;
+          color: transparent; cursor: pointer;
+        }
+        .agenda-ring {
+          width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%;
+          border: 2px solid var(--border-default);
+          display: inline-flex; align-items: center; justify-content: center;
+          transition: border-color .16s ${T.ease.standard}, color .16s ${T.ease.standard};
+        }
+        .agenda-check:hover { color: var(--accent); }
+        .agenda-check:hover .agenda-ring { border-color: var(--accent); }
+        .agenda-check:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+        .agenda-row:has(.agenda-check) { grid-template-columns: 22px 72px minmax(0, 1fr) auto; }
+        .agenda--undated .agenda-row:has(.agenda-check) { grid-template-columns: 22px minmax(0, 1fr) auto; }
         /* Η γραμμή-σύνδεσμος: το κουμπί την καλύπτει ολόκληρη, το βέλος δεξιά. */
         .agenda-cover {
           position: absolute; inset: 0; z-index: 1; width: 100%; padding: 0;
@@ -342,6 +374,7 @@ export default function AgendaPanel({ items, total, onNavigate, incomplete = fal
         }
         .agenda-cover:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
         .agenda-chev { color: var(--text-tertiary); flex: none; }
+        .agenda-row--link .agenda-side { flex-direction: row; align-items: center; gap: 8px; }
         .agenda-foot { border-top: 1px solid var(--border-subtle); }
         .agenda-more {
           display: inline-flex; align-items: center; min-height: 44px; text-align: left;
@@ -382,7 +415,7 @@ export default function AgendaPanel({ items, total, onNavigate, incomplete = fal
           .agenda-head { flex-direction: column; align-items: flex-start; }
           .agenda-row {
             grid-template-columns: minmax(0, 1fr) auto;
-            grid-template-areas: "when when" "title amt" "note note" "go go";
+            grid-template-areas: "when when" "title amt" "go go";
             column-gap: 12px; row-gap: 0;
           }
           .agenda--undated .agenda-row { grid-template-columns: minmax(0, 1fr) auto; }
@@ -393,9 +426,18 @@ export default function AgendaPanel({ items, total, onNavigate, incomplete = fal
           }
           .agenda-item-title { grid-area: title; }
           .agenda-amt { grid-area: amt; align-self: start; }
-          .agenda-note { grid-area: note; margin-top: 4px; }
           .agenda-go { grid-area: go; justify-self: start; margin-top: 10px; }
-          .agenda-chev { grid-area: amt; align-self: center; justify-self: end; }
+          .agenda-check { grid-area: chk; }
+          .agenda-row:has(.agenda-check),
+          .agenda--undated .agenda-row:has(.agenda-check) {
+            grid-template-columns: 22px minmax(0, 1fr) auto;
+            grid-template-areas: "chk when when" "chk title amt" "chk go go";
+          }
+          /* Ποσό και βέλος μαζί, στη δεξιά άκρη της σειράς του τίτλου. */
+          .agenda-row--link .agenda-side {
+            display: flex; grid-area: amt; flex-direction: row; align-items: center; gap: 8px; align-self: start;
+          }
+          .agenda-row--link .agenda-amt { grid-area: auto; }
           .agenda-num { font-size: 15px; }
           /* Στο κινητό ο χρόνος είναι γραμμή ΠΑΝΩ από τον τίτλο, όχι στήλη:
              το «εκκρεμεί» δεν κρατά άξονα εδώ, μόνο ύψος. */

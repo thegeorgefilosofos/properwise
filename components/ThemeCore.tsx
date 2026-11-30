@@ -16,7 +16,7 @@
 // φορτώνουν σε δημόσια σελίδα εισάγουν από ΕΔΩ.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { type ReactNode, type CSSProperties, type MouseEvent, type PointerEvent, type Ref, useState, useEffect, useRef, useSyncExternalStore, useId, useContext } from 'react';
+import { type ReactNode, type CSSProperties, type MouseEvent, type PointerEvent, type Ref, useState, useEffect, useRef, useSyncExternalStore, useId, useContext, createContext } from 'react';
 import { T, TT } from './tokens';
 import { backdropDismiss } from '@/lib/ui/dismiss';
 import { LocaleOverrideContext } from '@/lib/i18n/useLocale';
@@ -137,8 +137,6 @@ export function lockScroll(): () => void {
   };
 }
 
-// Εξάγεται για τη μία επικάλυψη που ΔΕΝ είναι Modal (WelcomeOnboarding): παίρνει
-// την ίδια εστίαση και παγίδα Tab, με `onClose` που δεν κάνει τίποτα.
 export function useOverlayShell(open: boolean, onClose: () => void) {
   const panelRef = useRef<HTMLDivElement>(null);
   // Πού γυρίζει η εστίαση όταν κλείσει. Χωρίς αυτό, ο χρήστης πληκτρολογίου
@@ -382,6 +380,13 @@ function useKeyboardInset(open: boolean, ref: { current: HTMLElement | null }) {
   }, [open, ref]);
 }
 
+/**
+ * ΚΑΡΤΑ ΜΕΣΑ ΣΕ ΚΑΡΤΑ («Πιο απλό, 3»): η εσωτερική δεν ζωγραφίζει δεύτερο πλαίσιο
+ * (Card στο Theme.tsx). Το παράθυρο και το φύλλο ξεκινούν νέα επιφάνεια, οπότε
+ * μηδενίζουν το σήμα: οι κάρτες μέσα τους είναι πρώτου επιπέδου.
+ */
+export const InSurface = createContext(false);
+
 export function Modal({ open, onClose, title, ariaLabel, subtitle, icon, size = 'md', children, footer, footerInfo, className }: {
   open: boolean; onClose: () => void;
   /** Προστίθεται στο πέπλο (`po-modal-scrim`): για όψη που αφορά ένα μόνο παράθυρο, π.χ. το φόντο του οδηγού. */
@@ -404,7 +409,7 @@ export function Modal({ open, onClose, title, ariaLabel, subtitle, icon, size = 
       aria-labelledby={ariaLabel ? undefined : titleId} aria-describedby={subtitle ? subId : undefined}
       style={{ position: 'fixed', inset: 0, background: T.scrim, zIndex: z, overscrollBehavior: 'contain' }}>
       <div ref={panelRef} tabIndex={-1} onClick={e => e.stopPropagation()} className="po-modal"
-        style={{ '--modal-w': `${MODAL_WIDTH[size]}px`, '--modal-r': `${T.radius.modal}px`, '--radius-inner': `${T.radius.inner}px`, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: 'var(--elev-3)', outline: 'none', overscrollBehavior: 'contain' } as CSSProperties}>
+        style={{ '--modal-w': `${MODAL_WIDTH[size]}px`, '--radius-inner': `${T.radius.inner}px`, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: 'var(--shadow)', outline: 'none', overscrollBehavior: 'contain' } as CSSProperties}>
         {/* Λαβή: μόνο σήμα «φύλλο», στο τηλέφωνο. Δεν σέρνεται· κλείνεις με ×, φόντο ή Escape. */}
         <span className="po-modal-grip" aria-hidden="true" />
 
@@ -420,7 +425,7 @@ export function Modal({ open, onClose, title, ariaLabel, subtitle, icon, size = 
         </div>
 
         <div className="po-modal-body" style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: T.sp.xl }}>
-          {children}
+          <InSurface.Provider value={false}>{children}</InSurface.Provider>
         </div>
 
         {(footer || footerInfo) && (
@@ -814,6 +819,60 @@ export function ChipToggle({ children, on, onClick, shape = 'chip', disabled, ti
         ...(grow ? { flex: 1, minWidth: 0 } : null),
       }}
     >{children}</button>
+  );
+}
+
+// ═══ Segmented · ΕΝΑ ΣΧΗΜΑ ΓΙΑ ΚΑΘΕ ΤΜΗΜΑΤΙΚΟ ΕΠΙΛΟΓΕΑ ══════════════════
+//
+// ΠΕΝΤΕ ΣΧΗΜΑΤΑ ΓΙΑ ΤΟ ΙΔΙΟ ΧΕΙΡΙΣΤΗΡΙΟ (αξιολόγηση σχεδίασης 3, 23/11/2026).
+// Δαπάνες με γεμάτο accent σε ράγα χαπιού, Ημερολόγιο με εικονίδια σε ράγα
+// ακτίνας 10, Φάκελος με δύο ράγες χαπιού δίπλα δίπλα, Τιμολόγηση με πρόθεμα
+// «Έτος», Συνδρομή με άλλο component και πακέτα χωρίς ράγα. Ο χρήστης έβλεπε
+// τρία είδη «καρτέλας» σε τρεις γειτονικές οθόνες.
+//
+// Τώρα ένα: βυθισμένη ράγα, το ενεργό ανασηκωμένο με επιφάνεια και σκιά,
+// γράμματα του κειμένου και όχι του accent. Το accent μένει στην κύρια
+// ενέργεια της οθόνης, ώστε να υπάρχει ένα γεμάτο σχήμα ανά οθόνη και όχι δύο.
+// Η όψη ζει στην `.po-segmented` του globals.css.
+//
+// ΓΙΑΤΙ `aria-pressed` ΚΑΙ ΟΧΙ `tablist`. Ο κανόνας του `SegmentControl` ισχύει
+// εδώ: ένα ιδίωμα ανά στοιχείο. Και ο σαρωτής διάταξης ανοίγει κάθε κατάσταση
+// πίσω από `aria-pressed="false"`, άρα κάθε όψη που αλλάζει από εδώ μετριέται.
+export interface SegmentedOption<V extends string> {
+  value: V;
+  label: ReactNode;
+  /** Για επιλογή χωρίς λέξη ή με λέξη που χρειάζεται εξήγηση. */
+  title?: string;
+  disabled?: boolean;
+}
+export function Segmented<V extends string>({ options, value, onChange, label, fill, stack, wrap, disabled, className }: {
+  options: readonly SegmentedOption<V>[];
+  value: V;
+  onChange: (v: V) => void;
+  /** Το όνομα της ομάδας για τον αναγνώστη οθόνης («Προβολή», «Έτος»). */
+  label: string;
+  /** Οι επιλογές μοιράζονται ίσα όλο το πλάτος (φόρμες, κάρτες). */
+  fill?: boolean;
+  /** Μία επιλογή ανά γραμμή, για λεκτικά που δεν χωρούν δίπλα δίπλα (πακέτα). */
+  stack?: boolean;
+  /** Κατεβαίνει σε δεύτερη σειρά αντί να βγει έξω, για μεγάλα κείμενα στα 320. */
+  wrap?: boolean;
+  /** Όλη η ράγα ανενεργή, π.χ. όσο γράφεται η προηγούμενη επιλογή. */
+  disabled?: boolean;
+  /** Διάταξη από τον γονέα (π.χ. `cal-seg`), όχι όψη. */
+  className?: string;
+}) {
+  return (
+    <div role="group" aria-label={label}
+      className={className ? `po-segmented ${className}` : 'po-segmented'}
+      data-fill={fill || undefined} data-stack={stack || undefined} data-wrap={wrap || undefined}>
+      {options.map(o => (
+        <ChipToggle key={o.value} shape="seg" grow={fill || stack} on={o.value === value}
+          title={o.title} disabled={disabled || o.disabled} onClick={() => onChange(o.value)}>
+          {o.label}
+        </ChipToggle>
+      ))}
+    </div>
   );
 }
 

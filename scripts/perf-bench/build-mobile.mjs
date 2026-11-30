@@ -68,11 +68,37 @@ writeBenchCss(root, out);
 //
 // Η προεπιλογή μένει ό,τι ήταν, ώστε καμία υπάρχουσα μέτρηση να μη μετακινηθεί.
 const MODE = process.env.BENCH_MODE || 'dark';
+
+// ═══ ΤΟ «ΣΗΜΕΡΑ» ΤΟΥ ΠΑΓΚΟΥ ΕΙΝΑΙ ΣΤΑΘΕΡΟ ════════════════════════════════════
+// ΤΙ ΕΓΙΝΕ (29/11/2026). Το πρώτο κάδρο της Νόας μετρούσε 35571 px² στις 24/11
+// και 38201 px² στις 29/11 πάνω στον ΙΔΙΟ κώδικα (b8112f2): σκηνές με
+// ημερομηνίες σε σχέση με σήμερα («Πριν από 4 ημέρες», «Ληξιπρόθεσμο»,
+// προθεσμίες, τιμολόγηση) άλλαζαν κείμενο και μήκος με το ημερολόγιο και η
+// καστάνια κοκκίνιζε σε κάθε κλαδί χωρίς καμία αλλαγή. Μια μέτρηση που
+// εξαρτάται από τη μέρα που τρέχει δεν είναι μέτρηση.
+//
+// ΤΙ ΚΑΝΕΙ. Πριν από οποιονδήποτε κώδικα του πάγκου, το `Date` της σελίδας
+// ξεκινά από το `BENCH_NOW` και προχωρά με τον πραγματικό χρόνο που περνά
+// (χρονόμετρα, κινήσεις και «πριν από 30″» δουλεύουν όπως πριν). Ημερομηνία
+// με όρισμα (`new Date('2026-01-01')`) μένει όπως ήταν. Η προεπιλογή είναι η
+// τελευταία μέρα που όλες οι σαρώσεις ήταν πράσινες στο CI· `BENCH_NOW=…`
+// αλλάζει τη μέρα για όποιον θέλει να δει μια σκηνή σε άλλη ημερομηνία.
+const BENCH_NOW = process.env.BENCH_NOW || '2026-11-24T10:00:00+02:00';
+if (!Number.isFinite(Date.parse(BENCH_NOW))) {
+  console.error(`✗ BENCH_NOW=${BENCH_NOW}: δεν είναι ημερομηνία ISO`);
+  process.exit(2);
+}
+const CLOCK = `(()=>{const R=Date,T0=R.parse(${JSON.stringify(BENCH_NOW)}),S=R.now();`
+  + `const now=()=>T0+(R.now()-S);`
+  + `class D extends R{constructor(...a){a.length?super(...a):super(now())}static now(){return now()}}`
+  + `window.Date=D})();`;
+
 writeFileSync(join(out, 'mobile.html'), `<!doctype html><html lang="el" data-mode="${MODE}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Πάγκος κινητού</title>
 <link rel="stylesheet" href="./globals.css">
 <style>html,body{margin:0;padding:0}</style>
+<script>${CLOCK}</script>
 </head><body><script src="./mobile.js"></script></body></html>`);
 
-console.log(`✓ ο πάγκος κινητού χτίστηκε στο .perf-bench/mobile.html · ${MODE}`);
+console.log(`✓ ο πάγκος κινητού χτίστηκε στο .perf-bench/mobile.html · ${MODE} · σήμερα ${BENCH_NOW}`);

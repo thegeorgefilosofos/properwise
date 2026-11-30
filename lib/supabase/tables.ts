@@ -48,6 +48,12 @@ export interface AccountantDossierRow {
   updated_at: string;
 }
 
+export interface AccountantExportPrefsRow {
+  accountant_id: string | null;
+  format: string;
+  updated_at: string;
+}
+
 export interface AccountantInviteOptoutsRow {
   address_sha256: string | null;
   created_at: string;
@@ -689,6 +695,7 @@ export interface ExpensesRow {
   supply: string | null;
   supplier_afm: string | null;
   dedup_hash: string | null;
+  paid_on: string | null;
 }
 
 export interface FeedbackCampaignWinnersRow {
@@ -765,6 +772,8 @@ export interface InboundMessagesRow {
   attachments: number;
   status: string;
   expense_id: string | null;
+  auto_filed: boolean | null;
+  issuer_afm: string | null;
 }
 
 export interface InventoryRow {
@@ -1205,6 +1214,14 @@ export interface PropertySettingsRow {
   kwh_price: number | null;
 }
 
+export interface ProviderVerificationsRow {
+  afm: string | null;
+  verified_by: string | null;
+  verified_at: string;
+  source_url: string | null;
+  kinds: string[];
+}
+
 export interface PushSubscriptionsRow {
   id: string;
   user_id: string;
@@ -1580,10 +1597,127 @@ export interface WithdrawalRequestsRow {
 }
 
 /** Όνομα πίνακα → τύπος γραμμής, για γενικούς βοηθούς. */
+export interface MydataAccessLogRow {
+  id: number | null;
+  at: string;
+  client_id: string | null;
+  accountant_id: string | null;
+  actor_id: string | null;
+  afm: string | null;
+  action: string;
+  n: number | null;
+  detail: string | null;
+}
+
+export interface MydataAfmConfirmationsRow {
+  accountant_id: string;
+  client_id: string;
+  afm: string;
+  confirmed_at: string;
+}
+
+export interface MydataConnectionsRow {
+  accountant_id: string | null;
+  aade_user_id: string | null;
+  has_key: boolean;
+  status: string;
+  last_sync_at: string | null;
+  last_sync_new: number;
+  last_error_code: string | null;
+  lease_id: string | null;
+  lease_at: string | null;
+  lease_kind: string | null;
+  lease_actor: string | null;
+  lease_parser: string | null;
+  last_manual_at: string | null;
+  created_at: string;
+  updated_at: string;
+  joint_version: string | null;
+  joint_at: string | null;
+  last_partial: boolean | null;
+  lease_client: string | null;
+}
+
+export interface MydataConsentsRow {
+  id: string | null;
+  client_id: string;
+  accountant_id: string | null;
+  afm: string;
+  window_from: string;
+  granted_at: string;
+  revoked_at: string | null;
+  revoke_reason: string | null;
+  last_mark: number;
+  resume: Json | null;
+  status: string;
+  last_sync_at: string | null;
+  last_new: number;
+  last_error_code: string | null;
+  failures: number;
+  next_retry_at: string | null;
+  paused_at: string | null;
+  quarantine_at: string | null;
+  parser_version: string | null;
+  not_property: number | null;
+  consent_text_version: string | null;
+  consent_text_hash: string | null;
+  health_consent: boolean | null;
+  last_manual_at: string | null;
+}
+
+export interface MydataDocsRow {
+  id: string | null;
+  consent_id: string;
+  client_id: string;
+  client_afm: string;
+  mark: number;
+  counterpart_afm: string | null;
+  counterpart_name: string | null;
+  doc_type: string | null;
+  series: string | null;
+  aa: string | null;
+  issue_date: string | null;
+  title: string | null;
+  net_cents: number | null;
+  vat_cents: number | null;
+  gross_cents: number | null;
+  is_credit: boolean;
+  status: string;
+  cancellation_mark: number | null;
+  expense_id: string | null;
+  needs_attention: string | null;
+  fetched_at: string;
+  decided_at: string | null;
+  tier: string | null;
+  category: string | null;
+  review_reasons: string[] | null;
+  filed_by: string | null;
+  prev_expense_id: string | null;
+  correlated_mark: number | null;
+  correlated_doc_id: string | null;
+}
+
+export interface MydataIgnoredProvidersRow {
+  client_id: string;
+  counterpart_afm: string;
+  created_at: string;
+}
+
+export interface MydataQuarantineRow {
+  id: number | null;
+  consent_id: string;
+  client_id: string;
+  client_afm: string;
+  mark: number | null;
+  reason: string;
+  seen_at: string;
+}
+
 export interface Tables {
   account_deletion_incidents: AccountDeletionIncidentsRow;
   accountant_clients: AccountantClientsRow;
   accountant_dossier: AccountantDossierRow;
+  accountant_export_prefs: AccountantExportPrefsRow;
   accountant_invite_optouts: AccountantInviteOptoutsRow;
   accountant_invites: AccountantInvitesRow;
   accountant_links: AccountantLinksRow;
@@ -1646,6 +1780,13 @@ export interface Tables {
   market_rates: MarketRatesRow;
   mobile_waitlist: MobileWaitlistRow;
   myaade_imports: MyaadeImportsRow;
+  mydata_access_log: MydataAccessLogRow;
+  mydata_afm_confirmations: MydataAfmConfirmationsRow;
+  mydata_connections: MydataConnectionsRow;
+  mydata_consents: MydataConsentsRow;
+  mydata_docs: MydataDocsRow;
+  mydata_ignored_providers: MydataIgnoredProvidersRow;
+  mydata_quarantine: MydataQuarantineRow;
   notification_log: NotificationLogRow;
   notification_preferences: NotificationPreferencesRow;
   onboarding_progress: OnboardingProgressRow;
@@ -1660,6 +1801,7 @@ export interface Tables {
   property_documents: PropertyDocumentsRow;
   property_plan: PropertyPlanRow;
   property_settings: PropertySettingsRow;
+  provider_verifications: ProviderVerificationsRow;
   push_subscriptions: PushSubscriptionsRow;
   referral_codes: ReferralCodesRow;
   referral_partners: ReferralPartnersRow;

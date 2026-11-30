@@ -46,7 +46,7 @@ import {
   Skeleton,
   SkeletonKPIs,
   IconBtn,
-  ChipToggle,
+  Segmented,
   fixedCols,
   TT,
   RecordCard,
@@ -70,6 +70,7 @@ import {
 } from '@/components/Toast';
 import { saved } from '@/components/dbWrite';
 import { propertyStatus } from '@/lib/facts/status';
+import { showTool } from '@/lib/ui/thresholds';
 import { confirmDialog } from '@/components/ConfirmDialog';
 import LeaseModal from './LeaseModal';
 import LeaseDeclaration from './LeaseDeclaration';
@@ -142,6 +143,10 @@ import { avatar } from './clients/Bits';
 import { navLabel } from '@/lib/nav/labels';
 import { cleanDigits } from '@/lib/property/powerSupply';
 import { useAppEn } from '@/lib/i18n/appEn';
+import { athensToday } from '@/lib/core/time';
+import { rentDueThisMonth, type RentTap as Tap } from '@/lib/home/rentTap';
+import RentTap from './RentTap';
+import { payFromTap } from './rentPaid';
 import type { TenantsEn } from '@/lib/i18n/en/app/tenants';
 
 // ─── Design tokens, shared source of truth (components/Theme) ────────────────
@@ -209,6 +214,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
   const E=useAppEn('tenants');
   const S=useAppEn('shell');
   const X=useAppEn('errors');
+  const EOv=useAppEn('overview');
   /** Γραφή στη βάση με το σφάλμα στη γλώσσα της οθόνης. */
   const sv=(el:string,k:string,q:Parameters<typeof saved>[1])=>saved(el,q,X&&E?(e:unknown)=>X.failed(E.err[k]??el,e):undefined);
   const fail=(el:string,k:string,e:unknown)=>X&&E?X.failed(E.err[k]??el,e):failed(el,e);
@@ -385,6 +391,30 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
   },[payments]);
 
   const currentTenants=useMemo(()=>tenants.filter(t=>!isPastTenant(t)),[tenants]);
+
+  // ═══ «ΠΛΗΡΩΘΗΚΕ» ΣΤΗΝ ΚΑΡΤΑ ΤΟΥ ΕΝΟΙΚΙΑΣΤΗ (lib/home/rentTap.ts) ═════════
+  // Η δόση του μήνα κάθε τρέχουσας μίσθωσης, με το ποσό που έγραψε η μίσθωση.
+  // Ενα πάτημα γράφει την είσπραξη· το «Λεπτομέρειες» ανοίγει τις πληρωμές
+  // του φακέλου. Η δόση φεύγει από την κάρτα πριν γυρίσει η βάση.
+  const [tapGone,setTapGone]=useState<string|null>(null);
+  const todayA=athensToday();
+  const tapByTenant=useMemo(()=>{
+    const m=new Map<string,Tap>();
+    for(const t of currentTenants){
+      const tap=rentDueThisMonth(payments.filter(p=>p.tenant_id===t.id),todayA);
+      if(tap&&tap.id!==tapGone) m.set(t.id,tap);
+    }
+    return m;
+  },[currentTenants,payments,todayA,tapGone]);
+  const payTap=async(t:Tenant,tap:Tap)=>{
+    setTapGone(tap.id);
+    const ok=await payFromTap(supabase,tap,{
+      propertyId, viaBank:t.e_payment!==false, today:todayA, words:EOv?.cash.tap,
+      onUndone:()=>{ setTapGone(null); void refresh(); },
+    });
+    if(!ok){ setTapGone(null); return; }
+    void refresh();
+  };
   const pastTenants=useMemo(()=>tenants.filter(isPastTenant),[tenants]);
 
   // Τα νούμερα της σύνοψης. Τα γράφει η `TenantSummary` πιο κάτω.
@@ -397,19 +427,28 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
     past:pastTenants.length,
   }),[currentTenants,pastTenants,overdueByTenant]);
 
+  // ═══ ΕΝΑΣ ΜΙΣΘΩΤΗΣ, ΜΙΑ ΚΑΡΤΑ (Μ8, αξιολόγηση 23/11/2026) ══════════════
+  // Με έναν ενοικιαστή η οθόνη έδειχνε σύνοψη που ξανάγραφε ένα προς ένα τα
+  // ποσά της μοναδικής κάρτας (450 / 0 / 1.350), πεδίο αναζήτησης και τριπλό
+  // φίλτρο για ένα άτομο. Η σύνοψη και το φίλτρο εμφανίζονται από δύο
+  // μισθώσεις, η αναζήτηση από οκτώ (lib/ui/thresholds.ts, ο κανόνας των
+  // Επαφών και του Αρχείου). Ό,τι δεν φαίνεται ΔΕΝ φιλτράρει: ένας μόνος
+  // προηγούμενος ενοικιαστής δεν κρύβεται πίσω από το «Τρέχοντες».
+  const segOn=showTool('filter',tenants.length), searchOn=showTool('search',tenants.length);
   const filtered=useMemo(()=>{
-    const q=search.trim().toLowerCase();
+    const q=searchOn?search.trim().toLowerCase():'';
+    const seg=segOn?segment:'all';
     return tenants.filter(t=>{
-      if(segment==='current'&&isPastTenant(t)) return false;
-      if(segment==='past'&&!isPastTenant(t)) return false;
-      if(segment==='overdue'&&!overdueByTenant.has(t.id)) return false;
+      if(seg==='current'&&isPastTenant(t)) return false;
+      if(seg==='past'&&!isPastTenant(t)) return false;
+      if(seg==='overdue'&&!overdueByTenant.has(t.id)) return false;
       if(q){
         const hay=`${t.full_name} ${t.afm||''} ${t.phone||''}`.toLowerCase();
         if(!hay.includes(q)) return false;
       }
       return true;
     });
-  },[tenants,search,segment,overdueByTenant]);
+  },[tenants,search,segment,overdueByTenant,segOn,searchOn]);
 
   // ── Φόρμα ────────────────────────────────────────────────────────────────────
   const openAdd=()=>{ setForm({ ...blank(), ...propDefaults }); setFieldErr(null); setEditId(null); setFormDocs([]); setMoreOpen(false); setError(null); setIsForm(true); };
@@ -730,22 +769,24 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
 
       {/* Ο ΤΙΤΛΟΣ ΕΙΝΑΙ ΤΟ ΟΝΟΜΑ ΤΟΥ ΜΕΝΟΥ. Ηταν «Ενοικιαστής» με το χέρι, πάνω
           από λίστα με φίλτρα «Όλοι», «Τρέχοντες», «Προηγούμενοι». */}
-      <PageTitle title={S?S.nav.tenant:navLabel('tenant')} sub={E?E.sub:'Τρέχουσες και παλαιότερες μισθώσεις, με τον φάκελο κάθε ενοικιαστή'}
+      <PageTitle title={S?S.nav.tenant:navLabel('tenant')}
         right={tenants.length>0?<div style={{ display:'flex', gap:8, flexWrap:'wrap', alignItems:'center' }}>
           {/* ΜΙΑ ΚΥΡΙΑ ΕΝΕΡΓΕΙΑ ΚΑΙ ΕΝΑ ΜΕΝΟΥ, ΟΠΩΣ ΣΤΙΣ ΕΠΑΦΕΣ. Τέσσερα ισοβαρή
               κουμπιά έβγαιναν πλέγμα 2×2 στο κινητό, με το «Σύνταξη μισθωτηρίου»
               σε δύο σειρές δίπλα σε κουμπί μίας. Η ίδια ενέργεια λεγόταν κάποτε
               «Μισθωτήριο» εδώ και «Σύνταξη μισθωτηρίου» στην κενή κατάσταση: το
               όνομα μένει ένα. */}
-          <ActionMenu label={E?E.more:'Περισσότερα'} items={[
-            { key:'lease', label:'Σύνταξη μισθωτηρίου', description:'Ιδιωτικό συμφωνητικό, με υπογραφή και των δύο μερών.', onClick:()=>setLeaseOpen(true) },
-            { key:'decl', label:'Δήλωση μίσθωσης', description:'Τα πεδία της δήλωσης στην ΑΑΔΕ, ελεγμένα και έτοιμα για αντιγραφή.', onClick:()=>setDeclOpen(true) },
-            { key:'xlsx', label:'Εξαγωγή Excel', description:'Όλοι οι ενοικιαστές σε υπολογιστικό φύλλο.', onClick:exportRoster },
-          ].map(it=>E?{ ...it, label:E.menu[it.key][0], description:E.menu[it.key][1] }:it)}/>
+          {/* «⋯» ΚΑΙ ΟΧΙ Η ΛΕΞΗ «ΠΕΡΙΣΣΟΤΕΡΑ» («πιο απλό», 29/11/2026), όπως σε κάθε
+              άλλη οθόνη. */}
+          <ActionMenu iconOnly label={E?E.more:'Περισσότερα'} items={[
+            { key:'lease', label:'Σύνταξη μισθωτηρίου', onClick:()=>setLeaseOpen(true) },
+            { key:'decl', label:'Δήλωση μίσθωσης', onClick:()=>setDeclOpen(true) },
+            { key:'xlsx', label:'Κατέβασε Excel', onClick:exportRoster },
+          ].map(it=>E?{ ...it, label:E.menu[it.key][0] }:it)}/>
           <Btn variant="primary" onClick={openAdd}>{E?E.newTenant:'Νέος ενοικιαστής'}</Btn>
         </div>:undefined}/>
 
-      {tenants.length>0&&<TenantSummary {...summary} en={E?.summary}/>}
+      {segOn&&<TenantSummary {...summary} en={E?.summary}/>}
 
       {/* ═══ ΑΝΑΖΗΤΗΣΗ ΚΑΙ ΦΙΛΤΡΟ, ΟΠΩΣ ΣΤΟ ΑΡΧΕΙΟ (16.11.2026) ═══════════════
           Ηταν πεδίο χωρίς εικονίδιο με γωνίες 10 και, δίπλα, τρία ανεξάρτητα
@@ -756,19 +797,16 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
           σχήμα χαπιού) και τμηματικός επιλογέας σε ράγα, που στο τηλέφωνο
           πιάνει όλο το πλάτος με τρία ίσα κομμάτια. Η υπόδειξη λέει ΤΙ
           ψάχνεται· το «Αναζήτηση» ζει στην ετικέτα του αναγνώστη οθόνης. */}
-      {tenants.length>0&&<div className="po-tools">
-        <div className="po-search">
+      {segOn&&<div className="po-tools">
+        {searchOn&&<div className="po-search">
           <Search size={15} aria-hidden="true" className="po-search-icon"/>
           <input value={search} onChange={e=>setSearch(e.target.value)} type="search"
             className="po-search-input" aria-label={E?E.searchLabel:'Αναζήτηση ενοικιαστή'} placeholder={E?E.searchHint:'Όνομα, ΑΦΜ ή τηλέφωνο'}/>
-        </div>
+        </div>}
         {/* «Όλοι», «Τρέχοντες», «Προηγούμενοι»: πληθυντικοί, γιατί φιλτράρουν
             ΛΙΣΤΑ. Το «Τρέχων» μένει στη σήμανση ΕΝΟΣ ενοικιαστή. */}
-        <div role="group" aria-label={E?E.segLabel:'Ποιοι ενοικιαστές φαίνονται'} className="po-rail">
-          {([['all','Όλοι'],['current','Τρέχοντες'],['past','Προηγούμενοι']] as [typeof segment,string][]).map(([v,l])=>(
-            <ChipToggle key={v} shape="seg" on={segment===v} onClick={()=>setSegment(v)}>{E?E.segs[v]:l}</ChipToggle>
-          ))}
-        </div>
+        <Segmented className="po-rail" label={E?E.segLabel:'Ενοικιαστές'} value={segment} onChange={setSegment}
+          options={(['all','current','past'] as const).map(v=>({value:v,label:E?E.segs[v]:{all:'Όλοι',current:'Τρέχοντες',past:'Προηγούμενοι'}[v]}))}/>
       </div>}
 
       {tenants.length===0?(
@@ -790,14 +828,16 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
                   <RecordCard key={t.id} onOpen={()=>{setOpenId(t.id);setDossierTab('overview');}}
                     openLabel={E?E.openCard(t.full_name):`Άνοιγμα καρτέλας: ${t.full_name}`}
                     lead={avatar(t.full_name, 42)}
-                    tone={od?'negative':undefined}
                     title={t.full_name}
                     sub={<>
                       <span style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.sans }}>{E?(t.lease_start||t.lease_end?E.period(fD(t.lease_start),fD(t.lease_end)):E.noPeriod):t.lease_start||t.lease_end?`${fmtD(t.lease_start)} έως ${fmtD(t.lease_end)}`:'χωρίς περίοδο μίσθωσης'}</span>
                       {t.afm&&<span style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums' }}>{E?E.afm(t.afm):<>ΑΦΜ {t.afm}</>}</span>}
                     </>}
                     badges={<>
-                      {statusBadge(t)}
+                      {/* ΤΟ ΚΟΚΚΙΝΟ ΛΕΓΕΤΑΙ ΜΙΑ ΦΟΡΑ (Μ8). Ηταν σήμα «Ληξιπρόθεσμο»,
+                          κόκκινο περίγραμμα και κόκκινο ποσό στην ίδια κάρτα. Μένει
+                          το ποσό, κάτω από τη λέξη «Ληξιπρόθεσμα»: λέει και πόσα. */}
+                      {!od&&statusBadge(t)}
                       {(declaredByTenant.get(t.id)||0)>0&&<Badge tone="accent">{E?E.badge.declared:'Δηλωμένη πληρωμή'}</Badge>}
                     </>}
                     actions={
@@ -825,8 +865,11 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
                     <StatStrip items={[
                       { label:E?E.strip.rent:'Ενοίκιο', value:fmt(t.monthly_rent), strong:true },
                       { label:E?E.strip.deposit:'Εγγύηση', value:fmt(t.deposit_amount) },
-                      { label:E?E.strip.overdue:'Ληξιπρόθεσμα', value:fmt(od?od.amount:0), tone:od?'negative':undefined },
+                      // Μόνο όταν υπάρχει οφειλή: «Ληξιπρόθεσμα 0,00€» δεν λέει τίποτα.
+                      ...(od?[{ label:E?E.strip.overdue:'Ληξιπρόθεσμα', value:fmt(od.amount), tone:'negative' as const }]:[]),
                     ]} />
+                    {tapByTenant.has(t.id)&&<RentTap tap={tapByTenant.get(t.id)!} onPaid={()=>{ void payTap(t,tapByTenant.get(t.id)!); }}
+                      onDetails={()=>{ setOpenId(t.id); setDossierTab('lease'); }}/>}
                     {/* ΤΟ ΡΑΝΤΕΒΟΥ ΤΗΣ ΑΝΑΠΡΟΣΑΡΜΟΓΗΣ ΛΕΓΕΤΑΙ. Το «Μηνιαίο ενοίκιο» από
                         πάνω δείχνει το ποσό που ΙΣΧΥΕΙ σήμερα· χωρίς αυτή τη γραμμή, η
                         υπογεγραμμένη ειδοποίηση θα ζούσε μόνο σε ένα PDF και η αλλαγή

@@ -48,7 +48,7 @@ import {
 } from '@/lib/accounting/statement'
 import {
   shortTermYearSummary, derivedPlatformFees, monthsWithOwnPlatformFee, staysMissingPlatformFee,
-  isHouseType, yearShare,
+  isHouseType,
 } from '@/lib/tax/shortTermTax'
 import { bankReceiptMatters, presumptiveDeductionRateForYear } from '@/lib/billing/consolidate'
 import { resolveEnfia } from '@/lib/billing/propertyFacts'
@@ -64,7 +64,8 @@ import {
   rentalBracketsForYear,
 } from '@/lib/billing/greekTax'
 import { useReportBranding } from '@/lib/reportBranding'
-import { hasFeature, planAtLeast, FEATURE_MIN_PLAN } from '@/lib/billing/entitlements'
+import { hasFeature, FEATURE_MIN_PLAN } from '@/lib/billing/entitlements'
+import { planActions } from './planActions'
 import type { VatDeduction } from '@/lib/tax/myData'
 import { PLANS, type PlanId } from '@/lib/billing/plans'
 import { toMovement } from '../accountantTypes'
@@ -73,12 +74,14 @@ import {
   buildRegister, chargeForYear, RENTED_PROPERTY_ACCOUNT, EQUIPMENT_ACCOUNT,
 } from '@/lib/accounting/fixedAssets'
 import { declarableGrossOrTotal } from '@/lib/clients/stayAmounts'
+import { bookEntries } from '@/lib/accounting/bookEntries'
 import { CAPITALISABLE } from '@/lib/tax/elpAccounts'
 import { CATEGORIES, isDeductible, resolveCategory } from '@/lib/expenses/taxonomy'
 import { useAccountantDossier } from '../AccountantDossier'
 import { fetchDossierPapers } from '../dossierPapers'
-import { defaultBookkeeping, statusesForYear, type LegalForm } from '@/lib/accounting/dossier'
+import { defaultBookkeeping, type LegalForm } from '@/lib/accounting/dossier'
 import type { CompletenessProperty } from '@/lib/facts/completeness'
+import { readyDossierProps, dossierSeedForm } from '@/lib/accounting/yearReadyInputs'
 import { readStatus, type PropertyStatus, type StatusRow } from '@/lib/property/status'
 import { strBusinessNotice } from '@/lib/property/ama'
 import { printRentCertificate, downloadOfficialRentCertificate } from '../rentCertificate'
@@ -251,7 +254,9 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
   // κάρτα του πακέτου. Το `doubleEntry` μένει δίπλα του γιατί απαντά άλλο
   // ερώτημα — όχι «το πληρώνει;» αλλά «το έχει;»: ισοζύγιο χωρίς διπλογραφικά
   // βιβλία δεν υπάρχει, σε κανένα πλάνο.
-  const canJournal = hasFeature({ plan }, 'accounting_journal')
+  // Τα τέσσερα ερωτήματα του πακέτου ζουν στο planActions.ts, με τεστ.
+  const actions = planActions(plan)
+  const canJournal = actions.journal
   // Το όνομα του πακέτου διαβάζεται από το μητρώο, ποτέ γραμμένο στο χέρι:
   // αλλιώς την ημέρα που το ημερολόγιο άρθρων αλλάξει σκαλί, η οθόνη θα
   // συνέχιζε να στέλνει τον χρήστη σε λάθος πακέτο.
@@ -263,21 +268,18 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
   // ΚΑΘΕΝΑ ΡΩΤΑΕΙ ΓΙΑ ΤΟΝ ΕΑΥΤΟ ΤΟΥ. Και τα τρία κρέμονταν από ένα κλειδί, το
   // `bank_import`. Σήμερα δεν φαίνεται γιατί όλα ξεκλειδώνουν στο ίδιο σκαλί —
   // την ημέρα όμως που η εισαγωγή κινήσεων κατέβει ένα πακέτο, θα κατέβαινε
-  // μαζί της και η σύνθεση αναφοράς, χωρίς να το ζητήσει κανείς.
+  // μαζί της και η σύνθεση αναφοράς, χωρίς να το ζητήσει κανείς. Η ημέρα ήρθε
+  // στις 24/11/2026 (απόφαση ιδιοκτήτη: κινήσεις τράπεζας από «Ιδιοκτήτης+»)
+  // και κατέβηκε μόνο η εισαγωγή.
   // Η ΠΥΛΗ ΛΟΓΙΣΤΗ ΕΙΝΑΙ Η ΕΞΑΓΩΓΗ Ε2 ΜΕ ΑΛΛΗ ΠΟΡΤΑ, άρα ΙΔΙΟ χαρακτηριστικό.
   // Δεύτερο όνομα εδώ θα σήμαινε δύο κατώφλια για ένα παραδοτέο, που θα
   // απέκλιναν στην πρώτη αλλαγή τιμολόγησης. Η πραγματική κλειδαριά ζει στη
   // βάση (get_accountant_data, 20260819120000)· εδώ είναι η ΕΞΗΓΗΣΗ, ώστε ο
   // ιδιοκτήτης να μη μοιράσει σύνδεσμο που δεν θα ανοίξει.
   const canAccountantPortal = hasFeature({ plan }, 'e2_export')
-  const canBankImport = hasFeature({ plan }, 'bank_import')
-  // Η σύνθεση αναφοράς κατεβάζει τη σύγκριση ΟΛΟΚΛΗΡΟΥ του χαρτοφυλακίου: είναι
-  // η ίδια δυνατότητα με την καρτέλα «Χαρτοφυλάκιο», από άλλη πόρτα.
-  const canPortfolioReport = hasFeature({ plan }, 'portfolio')
-  // Η κατανομή σε συνιδιοκτήτες δεν πωλείται χωριστά και δεν έχει δική της
-  // εγγραφή στο μητρώο δυνατοτήτων. Έρχεται ολόκληρη με το «Επαγγελματίας» και
-  // το γράφουμε έτσι αντί να τη δανειστούμε από ξένο κλειδί.
-  const canOwnerSplit = planAtLeast(plan, 'agency')
+  const canBankImport = actions.bankImport
+  const canPortfolioReport = actions.portfolioReport
+  const canOwnerSplit = actions.ownerSplit
   // Τα προχωρημένα εργαλεία ξεκινούν κλειστά για ΟΛΟΥΣ. Ο επαγγελματίας τα
   // βρίσκει με ένα κλικ· ο ιδιώτης δεν χρειάζεται να τα προσπεράσει κάθε φορά.
   const [advancedOpen,setAdvancedOpen] = useState(false)
@@ -296,7 +298,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
   // με `any[]` έβγαινε ως `undefined` και κατέληγε σε μηδενικό ποσό στην οθόνη.
   // Το `id`, το `bill_id` και το `paid` ζητούνται για ΕΝΑ λόγο: να ξέρει η
   // συγχώνευση με τους λογαριασμούς ποιος λογαριασμός έχει ήδη γίνει δαπάνη.
-  type ExpenseRow  = Pick<ExpensesRow, 'id'|'bill_id'|'paid'|'date'|'amount'|'category'|'expense_group'|'description'|'supplier_country'|'supply'|'supplier_afm'|'paid_by'|'share_percent'>
+  type ExpenseRow  = Pick<ExpensesRow, 'id'|'bill_id'|'paid'|'date'|'amount'|'category'|'expense_group'|'description'|'supplier_country'|'supply'|'supplier_afm'|'paid_by'|'share_percent'|'store_vendor'|'vat_amount'>
   // Το `base_rent` χωρίζει το μίσθωμα από τις υπηρεσίες της ίδιας δόσης: ο φόρος
   // μετρά μόνο το πρώτο (lib/rent/split.ts).
   type RentRow     = Pick<RentPaymentsRow, 'period_year'|'period_month'|'amount'|'base_rent'|'services_charge'|'paid'|'paid_date'|'due_date'|'method'>
@@ -350,7 +352,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
       //
       // Ολα αυτά παρουσιάζονταν ως υπολογισμός, με κουμπί εξαγωγής από κάτω.
       const [exR, rpR, stR, lnR, prR, apsR, arpR, astR, invR, tnR, ownR, blR, ocR] = await Promise.all([
-        expenseStore.ledgerWithError<ExpenseRow>(supabase,propertyId,{ columns:'id,bill_id,paid,date,amount,category,expense_group,description,supplier_country,supply,supplier_afm,paid_by,share_percent' }),
+        expenseStore.ledgerWithError<ExpenseRow>(supabase,propertyId,{ columns:'id,bill_id,paid,date,amount,category,expense_group,description,supplier_country,supply,supplier_afm,paid_by,share_percent,store_vendor,vat_amount' }),
         // Ο ΤΡΟΠΟΣ ΠΛΗΡΩΜΗΣ ΕΙΝΑΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟΙΧΕΙΟ, ΟΧΙ ΔΙΑΚΟΣΜΗΤΙΚΟ: από
         // αυτόν κρίνεται η τεκμαρτή έκπτωση 5%. Μία στήλη παραπάνω στο ίδιο ερώτημα.
         rentStore.ofPropertyWithError<RentRow>(supabase,propertyId,`${rentStore.LEDGER_COLUMNS},base_rent,services_charge,method`,userId),
@@ -763,33 +765,27 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
   const provision = useMemo(()=>taxProvision(statement, provMonth),[statement,provMonth])
 
   // Ενοποιημένο καθολικό & ταμειακές ροές (όπως πριν, αλλά με τη νέα μηχανή για φόρο)
-  const entries = useMemo<LedgerInput[]>(()=>{
-    const out:LedgerInput[]=[]
-    for(const p of rent){ if(p.paid&&(p.amount||0)>0){ out.push({ date:rentStore.bookDate(p), type:'income', category:'Ενοίκιο', description:`Ενοίκιο ${MONTHS_SHORT[(p.period_month||1)-1]} ${p.period_year}`, amount:p.amount, source:'rent' }) } }
-    // ═══ Η ΠΡΟΜΗΘΕΙΑ ΑΦΑΙΡΟΥΝΤΑΝ ΔΥΟ ΦΟΡΕΣ ═══════════════════════════════
-    // Το `total` μιας διαμονής ΔΕΝ είναι πάντα το ακαθάριστο: όταν το
-    // `amount_basis` είναι «payout», είναι ΗΔΗ καθαρό από την προμήθεια της
-    // πλατφόρμας. Εδώ γραφόταν αυτούσιο ως έσοδο και τρεις γραμμές πιο κάτω
-    // η ΙΔΙΑ προμήθεια ξαναμπαίνει ως δαπάνη. Δηλαδή αφαιρούνταν δύο φορές,
-    // ακριβώς στις κρατήσεις που έχουν ανάλυση, δηλαδή στις εισαγόμενες από
-    // πλατφόρμα.
-    //
-    // Το lib/clients/stayAmounts.ts το γράφει ρητά στην κεφαλίδα του: «η
-    // προμήθεια αφαιρείται ΜΕΤΑ το ακαθάριστο επίτηδες, εκπίπτει ως δαπάνη,
-    // δεν μειώνει το δηλωτέο έσοδο». Και η σωστή γραφή υπήρχε ήδη είκοσι
-    // αρχεία δίπλα, στο JournalExport.
-    //
-    // ΠΟΥ ΕΦΤΑΝΕ ΤΟ ΛΑΘΟΣ: στις «Κινήσεις», στο ταμειακό γράφημα και μέσω του
-    // `book` στο ΠΡΩΤΟ ΦΥΛΛΟ του φακέλου του λογιστή («ΣΥΝΟΛΑ ΕΤΟΥΣ»), όπου
-    // διαφωνούσε με την «Κατάσταση αποτελεσμάτων» του διπλανού φύλλου κατά
-    // ολόκληρη την προμήθεια. Ενα βιβλίο που αντιφάσκει με τον εαυτό του στο
-    // εξώφυλλο δεν διορθώνεται από τον λογιστή: απορρίπτεται.
-    for(const s of stays){ const g=declarableGrossOrTotal(s); if(g>0&&s.check_in){ out.push({ date:s.check_in, type:'income', category:'Βραχυχρόνια', description:`Κράτηση ${s.channel||''}`.trim(), amount:g, source:'stay' }) } }
-    for(const e of expenses){ if((e.amount||0)>0&&e.date){ out.push({ date:e.date, type:'expense', category:e.category||'Δαπάνες', description:e.description||'Δαπάνη', amount:e.amount, source:'expense', supplier_country:e.supplier_country, supply:e.supply, supplier_afm:e.supplier_afm }) } }
-    // Η προμήθεια της κάθε κράτησης, δίπλα στο έσοδο της ίδιας κράτησης.
-    for(const f of platformFeeRows){ out.push({ date:f.date, type:'expense', category:f.category, description:f.description, amount:f.amount, source:'expense' }) }
-    return out
-  },[rent,stays,expenses,platformFeeRows])
+  // Ο ΚΑΝΟΝΑΣ ΤΟΥ ΒΙΒΛΙΟΥ ΖΕΙ ΣΤΟ lib/accounting/bookEntries.ts: από εκεί βγαίνει
+  // και το αρχείο της χρονιάς μέσα στο πακέτο του λογιστή, ανά ΑΦΜ.
+  // ═══ Η ΠΡΟΜΗΘΕΙΑ ΑΦΑΙΡΟΥΝΤΑΝ ΔΥΟ ΦΟΡΕΣ ═══════════════════════════════
+  // Το `total` μιας διαμονής ΔΕΝ είναι πάντα το ακαθάριστο: όταν το
+  // `amount_basis` είναι «payout», είναι ΗΔΗ καθαρό από την προμήθεια της
+  // πλατφόρμας. Εδώ γραφόταν αυτούσιο ως έσοδο και τρεις γραμμές πιο κάτω
+  // η ΙΔΙΑ προμήθεια ξαναμπαίνει ως δαπάνη. Δηλαδή αφαιρούνταν δύο φορές,
+  // ακριβώς στις κρατήσεις που έχουν ανάλυση, δηλαδή στις εισαγόμενες από
+  // πλατφόρμα.
+  //
+  // Το lib/clients/stayAmounts.ts το γράφει ρητά στην κεφαλίδα του: «η
+  // προμήθεια αφαιρείται ΜΕΤΑ το ακαθάριστο επίτηδες, εκπίπτει ως δαπάνη,
+  // δεν μειώνει το δηλωτέο έσοδο». Και η σωστή γραφή υπήρχε ήδη είκοσι
+  // αρχεία δίπλα, στο JournalExport.
+  //
+  // ΠΟΥ ΕΦΤΑΝΕ ΤΟ ΛΑΘΟΣ: στις «Κινήσεις», στο ταμειακό γράφημα και μέσω του
+  // `book` στο ΠΡΩΤΟ ΦΥΛΛΟ του φακέλου του λογιστή («ΣΥΝΟΛΑ ΕΤΟΥΣ»), όπου
+  // διαφωνούσε με την «Κατάσταση αποτελεσμάτων» του διπλανού φύλλου κατά
+  // ολόκληρη την προμήθεια. Ενα βιβλίο που αντιφάσκει με τον εαυτό του στο
+  // εξώφυλλο δεν διορθώνεται από τον λογιστή: απορρίπτεται.
+  const entries = useMemo<LedgerInput[]>(()=>bookEntries({ rent, stays, expenses, platformFees: platformFeeRows }),[rent,stays,expenses,platformFeeRows])
   const yearEntries = useMemo(()=>entries.filter(e=>e.date.slice(0,4)===String(year)),[entries,year])
   const cash = useMemo(()=>cashflowByYear(entries,year),[entries,year])
   const book = useMemo(()=>buildLedger(yearEntries),[yearEntries])
@@ -837,20 +833,16 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
   // ΚΑΙ ΜΕ ΤΟ ΑΤΑΚ ΚΑΙ ΤΟΝ ΑΜΑ ΤΟΥΣ. Ο μετρητής πληρότητας (lib/facts/completeness)
   // τα κρίνει από τα στοιχεία, όχι από το κουτάκι· `undefined` όταν η γραμμή
   // ήρθε χωρίς αυτά (το ανοιχτό ακίνητο, όταν η λίστα δεν διαβάστηκε).
-  const dossierProps = useMemo(():CompletenessProperty[]=>{
-    const rows:{ id?:string|null; name?:string|null; status_detail?:string|null; rental_mode?:string|null; atak?:string|null; ama?:string|null }[] = allProps.length ? allProps : (prop?[prop]:[])
-    return rows.map(p=>{
-      const status = readStatus(p) as PropertyStatus
-      const rentPeriods = allRent.filter(r=>r.property_id===p.id&&r.period_year===year).length
-      const stayCount = allStays.filter(st=>st.property_id===p.id&&yearShare(st,year)>0).length
-      return { id: p.id || undefined, name: p.name || 'Ακίνητο', status, yearStatuses: statusesForYear(status, { rentPeriods, stays: stayCount }), atak: p.atak, ama: p.ama }
-    })
-  },[allProps,prop,allRent,allStays,year])
+  // Η μετατροπή ζει στο lib/accounting/yearReadyInputs.ts: την κάνει με τον
+  // ίδιο τρόπο και η αρχική, για τον μετρητή «Η χρονιά σου».
+  const dossierProps = useMemo(():CompletenessProperty[]=>
+    readyDossierProps(allProps.length ? allProps : (prop?[prop]:[]), allRent, allStays, year)
+  ,[allProps,prop,allRent,allStays,year])
   // Αφετηρία, μόνο για χρήστη που δεν έχει δηλώσει ακόμη τίποτα: ό,τι ήδη ξέρουμε.
   // Η μορφή έρχεται από τη δήλωση της υποδοχής, όχι από τη δυαδική περίληψη:
   // μια ΟΕ δεν είναι ΑΕ και τα βιβλία τους διαφέρουν.
   const dossierSeed = useMemo(()=>{
-    const form:LegalForm = businessMode ? (legalForm==='individual' ? 'sole_trader' : legalForm) : 'individual'
+    const form:LegalForm = dossierSeedForm(businessMode, legalForm)
     return { form, books: defaultBookkeeping(form), hasLoan: loans.length>0 }
   },[businessMode,legalForm,loans])
   const dossier = useAccountantDossier(userId, year, dossierSeed)

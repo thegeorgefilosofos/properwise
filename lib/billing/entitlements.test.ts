@@ -9,6 +9,7 @@ import {
   checkoutLanding, type EntitlementInput,
 } from './entitlements';
 import { PAST_DUE_GRACE_DAYS } from './subscription';
+import { readFileSync } from 'node:fs';
 
 let p = 0, f = 0;
 const ok = (c: boolean, m: string) => { if (c) p++; else { f++; console.error('✗', m); } };
@@ -93,9 +94,21 @@ ok(hasFeature(owner, 'clients') === false, 'owner ΔΕΝ έχει clients');
 ok(hasFeature(owner, 'portfolio') === false, 'owner ΔΕΝ έχει portfolio');
 ok(hasFeature(owner, 'report_branding') === false, 'owner ΔΕΝ έχει report_branding');
 
+// ── ΚΙΝΗΣΕΙΣ ΤΡΑΠΕΖΑΣ ΑΠΟ «ΙΔΙΟΚΤΗΤΗΣ+» (απόφαση ιδιοκτήτη 24/11/2026) ──
+// Η εισαγωγή CSV με αντιστοίχιση ενοικίων κατέβηκε ένα σκαλί. Το ημερολόγιο
+// άρθρων μένει στο «Επαγγελματίας»: οι δύο δεν κρέμονται πια από το ίδιο σκαλί.
+ok(FEATURE_MIN_PLAN.bank_import === 'owner', 'bank_import ≥ owner');
+ok(FEATURE_MIN_PLAN.accounting_journal === 'agency', 'accounting_journal μένει ≥ agency');
+ok(hasFeature(owner, 'bank_import') === true, 'owner έχει bank_import');
+ok(hasFeature({ plan: 'owner', profileType: 'individual' }, 'bank_import') === true, 'owner ιδιώτης έχει bank_import');
+ok(hasFeature(owner, 'accounting_journal') === false, 'owner ΔΕΝ έχει accounting_journal');
+ok(hasFeature(free, 'bank_import') === false, 'free ΔΕΝ έχει bank_import');
+ok(hasFeature({ plan: 'solo' }, 'bank_import') === false, 'solo ΔΕΝ έχει bank_import');
+ok(requiredPlanForFeature('bank_import') === 'owner', 'required feature bank_import = owner');
+
 // agency έχει τα πάντα
 const agency: EntitlementInput = { plan: 'agency' };
-(['multi_property','comparison','e2_export','rent_collection','clients','portfolio','report_branding'] as const)
+(['multi_property','comparison','e2_export','rent_collection','clients','portfolio','report_branding','bank_import'] as const)
   .forEach(feat => ok(hasFeature(agency, feat) === true, `agency έχει ${feat}`));
 
 // partner (free βάση) έχει τα πάντα μέσω ανύψωσης
@@ -360,6 +373,20 @@ for (const id of ['free', 'solo', 'owner', 'agency', 'office'] as const) {
      'past_due μετά τη χάρη: δωρεάν, όπως στη βάση');
   ok(livePlan({ plan: 'agency', subscription_status: 'past_due', mor_past_due_at: null }, T) === 'agency',
      'past_due χωρίς ώρα: η στήλη αποφασίζει');
+}
+
+// ── Σύνδεση myDATA: από το «Ιδιοκτήτης+» (απόφαση ιδιοκτήτη 24/11/2026) ──
+{
+  const F = 'mydata_sync' as Parameters<typeof hasFeature>[1];
+  const paid = { trialUsedAt: '2026-01-01T00:00:00Z' };
+  ok(FEATURE_MIN_PLAN[F] === 'owner', 'myDATA: ελάχιστο πακέτο owner');
+  ok(hasFeature({ plan: 'owner', ...paid }, F), 'myDATA: owner ναι');
+  ok(hasFeature({ plan: 'agency', ...paid }, F), 'myDATA: agency ναι (ό,τι ανοίγει μένει ανοιχτό)');
+  ok(!hasFeature({ plan: 'solo', ...paid }, F), 'myDATA: solo (βασικό) όχι');
+  ok(!hasFeature({ plan: 'free', ...paid }, F), 'myDATA: free όχι');
+  // Ιδια τιμή με τη βάση (`private.mydata_min_plan()`, 20261124100000).
+  const sql = readFileSync('supabase/migrations/20261124100000_to_mydata_thorakizetai.sql', 'utf8');
+  ok(new RegExp(`function private\\.mydata_min_plan\\(\\)[\\s\\S]*?select '${FEATURE_MIN_PLAN[F]}'::text`).test(sql), 'myDATA: η βάση ζητά το ίδιο πακέτο');
 }
 
 console.log(`\nbilling/entitlements.ts — ${p} passed, ${f} failed`);

@@ -18,6 +18,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { fe } from '../core/format';
+import { unpaidNote } from '../facts/labels';
 import { MONTHS_GEN } from '../core/months';
 
 /** Περίοδος ενοικίου από το `rent_payments`. Το `paid` είναι η πηγή αλήθειας. */
@@ -206,7 +207,7 @@ export function cashPosition(input: {
  * όπου αλλού θα έμπαινε χρώμα. Λέει ΠΟΣΑ και ΑΠΟ ΠΟΤΕ, όχι «προσοχή».
  */
 export function cashSideNote(s: CashSide, kind: 'in' | 'out'): string {
-  if (s.count === 0) return kind === 'in' ? 'Τίποτα σε καθυστέρηση' : 'Τίποτα απλήρωτο';
+  if (s.count === 0) return kind === 'in' ? 'Τίποτα σε καθυστέρηση' : 'Τίποτα ανεξόφλητο';
   const first = s.lines[0];
   const d = first?.daysLeft;
   // ΔΟΣΕΙΣ ΚΑΙ ΑΠΛΗΡΩΤΑ, ΟΧΙ «ΕΚΚΡΕΜΟΤΗΤΕΣ». Η λέξη ανήκει στη λίστα ελέγχου:
@@ -216,11 +217,18 @@ export function cashSideNote(s: CashSide, kind: 'in' | 'out'): string {
   // ΚΑΙ ΤΟ ΓΕΝΟΣ ΑΚΟΛΟΥΘΕΙ ΤΟ ΟΥΣΙΑΣΤΙΚΟ. Η ουρά έγραφε «η παλαιότερη» και για
   // τις δύο πλευρές: σωστό για τις δόσεις, λάθος δίπλα στα «απλήρωτα». Η πλευρά
   // «Οφείλεις» μετρά λογαριασμούς, με την ίδια λέξη που γράφουν οι Δαπάνες.
-  const items = kind === 'in'
-    ? `${s.count} ${s.count === 1 ? 'δόση' : 'δόσεις'}`
-    : `${s.count} ${s.count === 1 ? 'απλήρωτος' : 'απλήρωτοι'}`;
-  const oldest = kind === 'in' ? 'η παλαιότερη' : 'ο παλαιότερος';
-  const firstOne = kind === 'in' ? 'η πρώτη' : 'ο πρώτος';
+  // ΟΙ ΑΝΕΞΟΦΛΗΤΕΣ ΜΕ ΤΙΣ ΛΕΞΕΙΣ ΤΩΝ ΔΑΠΑΝΩΝ (αξιολόγηση «πιο απλό», 29/11/2026).
+  // Η πλευρά αυτή έγραφε «4 απλήρωτοι · ο παλαιότερος 324 ημέρες πίσω» για τα
+  // ίδια ποσά που οι Δαπάνες λένε «4 δαπάνες, 2 ληξιπρόθεσμες». Μία γραμμή, μία
+  // πηγή (`unpaidNote`). Η προθεσμία λέγεται μόνο όταν δεν έχει λήξει τίποτα.
+  if (kind === 'out') {
+    if (s.overdueCount > 0 || d == null || d < 0) return unpaidNote(s.count, s.overdueCount);
+    const head = unpaidNote(s.count, 0);
+    return d === 0 ? `${head} · η πρώτη λήγει σήμερα` : `${head} · η πρώτη σε ${d} ${d === 1 ? 'ημέρα' : 'ημέρες'}`;
+  }
+  const items = `${s.count} ${s.count === 1 ? 'δόση' : 'δόσεις'}`;
+  const oldest = 'η παλαιότερη';
+  const firstOne = 'η πρώτη';
   if (d != null && d < 0) {
     const late = Math.abs(d);
     // ΤΟ ΛΗΞΙΠΡΟΘΕΣΜΟ ΠΟΣΟ ΛΕΓΕΤΑΙ ΕΔΩ, ΟΧΙ ΑΛΛΟΥ.

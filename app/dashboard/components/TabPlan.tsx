@@ -63,14 +63,21 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { ChevronRight } from 'lucide-react';
-import { T, TT, Btn, Card, SecHdr, PageTitle, fixedCols, feAuto, pageShell, Bar } from '@/components/Theme';
+import { ChevronRight, Pencil } from 'lucide-react';
+import { T, TT, Btn, Card, SecHdr, PageTitle, Disclosure, fixedCols, feAuto, pageShell, Bar } from '@/components/Theme';
 import { hy } from '@/components/Hyphen';
 import { InfoHint, HintedText } from './InfoHint';
 import { SegmentControl, NumberInput, CustomSelect, fieldLabelStyle } from './UIComponents';
 import { createClient } from '@/lib/supabase/client';
 import * as checklist from '@/lib/data/checklist';
 import * as planData from '@/lib/data/plan';
+import * as billStore from '@/lib/data/bills';
+import * as expenseStore from '@/lib/data/expenses';
+import { mergeLedger } from '@/lib/expenses/ledger';
+import { contractOverview } from '@/lib/contracts/overview';
+import { enfiaYear } from '@/lib/facts';
+import { athensToday } from '@/lib/core/time';
+import { useEnfiaSettings, useEnfiaInstalmentCounts } from './useEnfia';
 import { readCosts, EMPTY_PLAN, type PlanState } from '@/lib/data/plan';
 import { saved } from '@/components/dbWrite';
 import { notify, notifyOk } from '@/components/Toast';
@@ -79,7 +86,7 @@ import { navLabel } from '@/lib/nav/labels';
 import { hyphenate } from '@/lib/core/hyphenate';
 import type { PropertyStatus } from '@/lib/property/status';
 import {
-  planFor, groupSteps, vacancyCost, renovationLoan, saleEstimate,
+  planFor, groupSteps, vacancyCost, knownVacancyCosts, vacancyInputs, renovationLoan, saleEstimate,
   ACTOR_LABEL, EFFORT_LABEL, RISK_LABEL, FUNDING_KIND_LABEL, DISPUTE_KINDS, PLAN_DISCLAIMER,
   type Step, type Option, type DisputeKind, type VacancyCostInput,
 } from '@/lib/property/plan';
@@ -96,6 +103,12 @@ interface PlanProperty {
   year_built?: number | null;
   postal_code?: string | null;
   prop_type?: string | null;
+  // Για τον ΕΝΦΙΑ και το ασφάλιστρο του κενού: τα ίδια πεδία με την Επισκόπηση.
+  enfia?: number | null;
+  obj_value?: number | string | null;
+  floor?: string | number | null;
+  ownership?: number | string | null;
+  insurance_amount?: number | null;
 }
 
 // Υποθέσεις ΜΟΝΟ για το μέγεθος της δόσης επισκευαστικού, δηλωμένες ρητά στην
@@ -283,7 +296,7 @@ const RowTitle = ({ state, text, hint }: {
  */
 const Check = ({ on, next }: { on: boolean; next?: boolean }) => (
   <span aria-hidden style={{
-    width: 20, height: 20, borderRadius: '50%', flexShrink: 0, boxSizing: 'border-box',
+    width: 20, height: 20, borderRadius: T.radius.pill, flexShrink: 0, boxSizing: 'border-box',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     background: on ? 'var(--accent)' : 'var(--surface-raised)',
     border: `2px solid ${on ? 'var(--accent)' : next ? 'var(--border-default)' : 'var(--border-subtle)'}`,
@@ -399,6 +412,113 @@ function importLocal(base: string): PlanState | null {
   return empty ? null : { done, disputeKind: kind === 'unknown' ? null : kind, vacancyCosts: costs, useAgent: true };
 }
 
+// ── ΤΟ ΝΟΥΜΕΡΟ ΤΟΥ ΚΕΝΟΥ ─────────────────────────────────────────────────
+// ΞΕΚΙΝΑ ΑΠΟ Ο,ΤΙ ΗΔΗ ΞΕΡΕΙ Η ΕΦΑΡΜΟΓΗ (Υ9, αξιολόγηση 23/11/2026). Η οθόνη
+// άνοιγε με τέσσερα άδεια πεδία και ζητούσε ΕΝΦΙΑ, κοινόχρηστα και ασφάλιστρο
+// που η Επισκόπηση έδειχνε δύο κλικ πριν. Τώρα οι γνωστές τιμές έρχονται από
+// τις ίδιες πηγές (`enfiaYear`, τα Συμβόλαια, η ασφάλεια κατοικίας) και η
+// πρώτη εικόνα είναι το ποσό. Αποθηκεύεται μόνο ό,τι αλλάξει ο χρήστης
+// (lib/property/plan.ts, `vacancyInputs`).
+//
+// ΤΑ ΠΕΔΙΑ ΔΕΝ ΜΑΖΕΥΟΝΤΑΙ ΚΑΤΩ ΑΠΟ ΤΑ ΔΑΧΤΥΛΑ ΤΟΥ ΧΡΗΣΤΗ. Το αν η φόρμα είναι
+// ανοιχτή κρίνεται ΜΙΑ φορά, μόλις έρθουν και τα δικά του και τα γνωστά:
+// όποιος βρίσκει ποσό βλέπει το ποσό, όποιος δεν βρίσκει γράφει χωρίς να
+// του κλείσει η φόρμα με το πρώτο ψηφίο.
+const KNOWN_HINT: Partial<Record<keyof VacancyCostInput, string>> = {
+  enfiaYear: 'Ίδιος με την Επισκόπηση',
+  commonMonthly: 'Από τα Συμβόλαια',
+  insuranceYear: 'Από την ασφάλεια κατοικίας',
+};
+
+function VacancyPanel<P extends PlanProperty>({ propertyId, userId, property, own, loaded, setCost }: {
+  propertyId: string;
+  userId: string;
+  property: P;
+  own: VacancyCostInput;
+  loaded: boolean;
+  setCost: (field: keyof VacancyCostInput, v: number | undefined) => void;
+}) {
+  const [enfiaSettings, , enfiaLoading] = useEnfiaSettings(propertyId, userId);
+  const enfiaCounts = useEnfiaInstalmentCounts(propertyId, userId);
+  const year = Number(athensToday().slice(0, 4));
+  const enfiaAnnual = enfiaLoading ? null : enfiaYear(enfiaSettings, year, {
+    stored: property.enfia ?? null, value: property.value ?? null,
+    objValue: property.obj_value == null ? null : Number(property.obj_value),
+    sqm: property.sqm ?? null, yearBuilt: property.year_built ?? null, floor: property.floor ?? null,
+    propType: property.prop_type ?? null, ownershipPct: property.ownership == null ? null : Number(property.ownership),
+    postalCode: property.postal_code ?? null, instalmentCounts: enfiaCounts,
+  }).annual;
+
+  // Τα κοινόχρηστα του μήνα, από την ίδια μηχανή με τα Συμβόλαια. Αν η ανάγνωση
+  // αποτύχει, το πεδίο απλώς μένει για τον χρήστη: τίποτα δεν μαντεύεται.
+  const [common, setCommon] = useState<{ key: string; monthly: number | null } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const db = createClient();
+    void Promise.all([
+      billStore.ofProperty(db, propertyId, billStore.LEDGER_COLUMNS, userId),
+      expenseStore.ledger(db, propertyId),
+    ]).then(([bills, rows]) => {
+      const { entries } = mergeLedger(bills as never[], rows as never[]);
+      const card = contractOverview(entries, new Date()).find(c => c.kind === 'common');
+      if (alive) setCommon({ key: propertyId, monthly: card?.monthly ?? null });
+    }).catch(() => { if (alive) setCommon({ key: propertyId, monthly: null }); });
+    return () => { alive = false };
+  }, [propertyId, userId]);
+  const commonReady = common?.key === propertyId;
+
+  const known = knownVacancyCosts({
+    enfiaAnnual, insuranceMonthly: property.insurance_amount ?? null,
+    commonMonthly: commonReady ? common.monthly : null,
+  });
+  const { values, fromKnown } = vacancyInputs(own, known);
+  const drain = vacancyCost(values);
+  const ready = loaded && !enfiaLoading && commonReady;
+
+  const [openState, setOpenState] = useState<boolean | null>(null);
+  if (openState === null && ready) setOpenState(drain.monthly === 0);
+  const open = openState === true;
+  const hint = (k: keyof VacancyCostInput, fallback: string) => (fromKnown.includes(k) ? KNOWN_HINT[k] ?? fallback : fallback);
+
+  return (
+    <Panel label="Κόστος κενού μήνα"
+      info={<InfoHint label="Τι μετράει και τι όχι">
+        Μόνο όσα φεύγουν από τον λογαριασμό σου. Το ενοίκιο που δεν εισπράττεις είναι άλλη συζήτηση.
+        {ready && drain.monthly > 0 && <> {drain.parts.map(p => `${p.label} ${feAuto(p.monthly)}`).join(' · ')}.</>}
+      </InfoHint>}
+      right={ready && drain.monthly > 0
+        /* ΜΟΛΥΒΙ ΔΙΠΛΑ ΣΤΟΝ ΑΡΙΘΜΟ («πιο απλό», 29/11/2026), όχι «Αλλαγή δεδομένων»
+           ως πρώτο πατήσιμο της οθόνης. Μένει χειροποίητο: το IconBtn δεν δέχεται
+           aria-expanded και η αποκάλυψη θα έπαυε να ανακοινώνεται. */
+        ? <button type="button" style={{ ...quietBtn, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 44, minHeight: 44 }}
+            onClick={() => setOpenState(!open)} aria-expanded={open} aria-label="Αλλαγή δεδομένων" title="Αλλαγή δεδομένων">
+            <Pencil size={16} aria-hidden="true" />
+          </button>
+        : undefined}>
+      {open && (
+        /* ΡΗΤΕΣ ΤΕΣΣΕΡΙΣ ΣΤΗΛΕΣ, ΟΧΙ auto-fit: ίδια διάταξη σε κάθε zoom (`fixedCols`).
+           Στοίχιση στην κορυφή, γιατί κάθε πεδίο κουβαλά υπόδειξη από κάτω. */
+        <div {...fixedCols(4, 20, 'start')}>
+          <MoneyField label="ΕΝΦΙΑ (έτος)" hint={hint('enfiaYear', 'Από το εκκαθαριστικό')} value={values.enfiaYear} onChange={v => setCost('enfiaYear', v)} />
+          <MoneyField label="Κοινόχρηστα (μήνας)" hint={hint('commonMonthly', 'Ό,τι πληρώνεις κλειστό')} value={values.commonMonthly} onChange={v => setCost('commonMonthly', v)} />
+          <MoneyField label="Πάγια ρεύμα/νερό (μήνας)" hint="Χωρίς κατανάλωση" value={values.utilitiesMonthly} onChange={v => setCost('utilitiesMonthly', v)} />
+          <MoneyField label="Ασφάλιστρο (έτος)" hint={hint('insuranceYear', 'Αν υπάρχει')} value={values.insuranceYear} onChange={v => setCost('insuranceYear', v)} />
+        </div>
+      )}
+      {ready && drain.monthly > 0 && (
+        <div style={{ marginTop: open ? T.sp.xl : 0, paddingTop: open ? T.sp.lg : 0, borderTop: open ? '1px solid var(--border-subtle)' : 'none' }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
+            <span style={{ ...TT.kpi }}>{feAuto(drain.monthly)}</span>
+            <span style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>
+              τον μήνα · {feAuto(drain.yearly)} τον χρόνο
+            </span>
+          </div>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
 // ── Η καρτέλα ─────────────────────────────────────────────────────────────
 
 /**
@@ -451,25 +571,24 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
   // όντως ανοίγουν και κλείνουν: οι ομάδες της σειράς και ο φάκελος αναφοράς.
   const [shutGroups, setShutGroups] = useState<Record<string, boolean>>({});
   const [refOpen, setRefOpen] = useState(false);
-  // ΤΑ ΠΕΔΙΑ ΤΟΥ ΚΕΝΟΥ ΜΑΖΕΥΟΝΤΑΝ ΚΑΤΩ ΑΠΟ ΤΑ ΔΑΧΤΥΛΑ ΤΟΥ ΧΡΗΣΤΗ. Η κατάσταση
-  // υπολογιζόταν από το τρέχον σύνολο («υπάρχει νούμερο, άρα κλείσε»), οπότε με
-  // το που έμπαινε ο ΕΝΦΙΑ — πρώτο από τα τέσσερα πεδία — η φόρμα εξαφανιζόταν
-  // και τα άλλα τρία δεν συμπληρώνονταν ποτέ. Το κριτήριο είναι «τι ήξερε η
-  // οθόνη ΟΤΑΝ ΑΝΟΙΞΕ»: όποιος ξαναμπαίνει με συμπληρωμένα δεδομένα βλέπει το
-  // αποτέλεσμα, όποιος τα γράφει τώρα δεν χάνει τη φόρμα από μπροστά του.
-  const [costsOpen, setCostsOpen] = useState(() => vacancyCost(costs).monthly === 0);
 
   // ══ ΠΟΙΑ ΒΗΜΑΤΑ ΕΧΟΥΝ ΗΔΗ ΓΙΝΕΙ ΕΡΓΑΣΙΕΣ ═════════════════════════════════
   // Διαβάζεται ΜΙΑ φορά, από τη βάση, με πρόθεμα `plan:`. Χωρίς αυτό το κουμπί
   // θα έλεγε «Πρόσθεσε στις Εργασίες» και μετά από ανανέωση σελίδας θα το ξανάλεγε
   // για εργασία που υπάρχει ήδη — δηλαδή θα υποσχόταν κάτι που δεν θα έκανε.
   const [pushedIds, setPushedIds] = useState<string[]>([]);
+  // Για ποιο ακίνητο διαβάστηκε ΕΠΙΤΥΧΩΣ τι υπάρχει ήδη στις Εκκρεμότητες. Ως
+  // τότε το μαζικό κουμπί δεν φαίνεται: χωρίς αυτή τη γνώση θα έγραφε δεύτερη
+  // φορά όσα μπήκαν σε προηγούμενη επίσκεψη.
+  const [pushedFor, setPushedFor] = useState<string | null>(null);
   const [pushing, setPushing] = useState(false);
   useEffect(() => {
     let alive = true;
     (async () => {
-      const have = await checklist.templateIds(createClient(), propertyId, userId, TASK_PREFIX);
-      if (alive) setPushedIds([...have].map(t => t.slice(TASK_PREFIX.length)));
+      const { rows, error } = await checklist.templateIdsWithError(createClient(), propertyId, userId, TASK_PREFIX);
+      if (!alive || error) return;
+      setPushedIds(rows.map(r => r.template_id).filter((t): t is string => !!t).map(t => t.slice(TASK_PREFIX.length)));
+      setPushedFor(propertyId);
     })().catch(() => { /* η ανάγνωση δεν πρέπει να μπλοκάρει την οθόνη */ });
     return () => { alive = false };
   }, [propertyId, userId]);
@@ -478,45 +597,40 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
   // Η σημείωση κουβαλά ό,τι ξέρει το βήμα και δεν χωρά στον τίτλο: τι σημαίνει,
   // πότε γίνεται, τι κοστίζει αν παραλειφθεί. Χωρίς αυτά, στις Εργασίες θα
   // έφτανε μια προστακτική χωρίς συμφραζόμενα.
-  const pushToTasks = useCallback(async (step: Step) => {
+  // ═══ ΕΝΑ ΚΟΥΜΠΙ ΓΙΑ ΟΛΗ ΤΗ ΣΕΙΡΑ («πιο απλό», 29/11/2026) ════════════════
+  // Ηταν «Πρόσθεσε στις Εκκρεμότητες» κάτω από το επόμενο βήμα, ένα ένα. Τώρα
+  // «Βάλ' τα στις Εκκρεμότητες (N)» πάνω από τη σειρά: όσα βήματα δεν έγιναν
+  // και δεν είναι ήδη εκεί, μαζί, χωρίς προθεσμία (καμία δεν επινοείται). Ο
+  // διπλός έλεγχος με `template_id` μένει: δεύτερο πάτημα δεν διπλασιάζει. Η
+  // αναίρεση τα βγάζει ξανά, όσα μπήκαν τώρα και μόνο αυτά.
+  const pushAll = useCallback(async (steps: readonly Step[]) => {
+    if (!steps.length) return;
     setPushing(true);
     try {
-      const note = [step.detail, step.when && `Πότε: ${step.when}`, step.cost && `Αν παραλειφθεί: ${step.cost}`]
-        .filter(Boolean).join('\n');
-      const ok = await saved('Η εργασία δεν δημιουργήθηκε', checklist.add(createClient(), {
+      const db = createClient();
+      const ok = await saved('Οι εργασίες δεν δημιουργήθηκαν', checklist.addMany(db, steps.map(step => ({
         property_id: propertyId, user_id: userId, status: 'pending', completed: false,
         template_id: `${TASK_PREFIX}${step.id}`, category: 'legal', priority: 'normal',
-        recurring: 'none', due_date: null, note, estimated_cost: 0, actual_cost: 0, sort_order: 0,
-        description: step.title,
-      }));
-      if (ok) {
-        setPushedIds(prev => prev.includes(step.id) ? prev : [...prev, step.id]);
-        notifyOk(`Μπήκε στις ${navLabel('checklist')}, χωρίς προθεσμία`);
-      }
+        recurring: 'none', due_date: null,
+        note: [step.detail, step.when && `Πότε: ${step.when}`, step.cost && `Αν παραλειφθεί: ${step.cost}`].filter(Boolean).join('\n'),
+        estimated_cost: 0, actual_cost: 0, sort_order: 0, description: step.title,
+      }))));
+      if (!ok) return;
+      const ids = steps.map(s => s.id);
+      setPushedIds(prev => [...prev, ...ids.filter(id => !prev.includes(id))]);
+      notifyOk(`Μπήκαν ${steps.length} στις ${navLabel('checklist')}, χωρίς προθεσμία`, { action: { label: 'Αναίρεση', onClick: () => {
+        void (async () => {
+          // Βγαίνουν από τη λίστα μόνο όσα σβήστηκαν πράγματι.
+          const gone: string[] = [];
+          for (const id of ids) if (await saved('Η εργασία δεν αφαιρέθηκε', checklist.removeByTemplate(db, propertyId, userId, `${TASK_PREFIX}${id}`))) gone.push(id);
+          setPushedIds(prev => prev.filter(x => !gone.includes(x)));
+        })();
+      } } });
     } finally {
       setPushing(false);
     }
   }, [propertyId, userId]);
 
-  // ══ ΚΑΙ ΒΓΑΙΝΕΙ, ΜΕ ΤΟ ΙΔΙΟ ΚΛΕΙΔΙ ══════════════════════════════════════
-  // Το «Είναι στις Εργασίες» ήταν κουμπί που δεν έκανε τίποτα: έλεγε μια
-  // κατάσταση και δεν έδινε δρόμο πίσω. Οποιος το έβαλε κατά λάθος, ή άλλαξε
-  // γνώμη, έπρεπε να πάει στις Εργασίες και να ψάξει ποια ήταν. Η αφαίρεση
-  // γίνεται από εδώ, με το `template_id` που το έβαλε.
-  const removeFromTasks = useCallback(async (step: Step) => {
-    setPushing(true);
-    try {
-      const ok = await saved('Η εργασία δεν αφαιρέθηκε', checklist.removeByTemplate(createClient(), propertyId, userId, `${TASK_PREFIX}${step.id}`));
-      if (ok) {
-        setPushedIds(prev => prev.filter(id => id !== step.id));
-        notifyOk(`Βγήκε από τις ${navLabel('checklist')}`);
-      }
-    } finally {
-      setPushing(false);
-    }
-  }, [propertyId, userId]);
-
-  // ══ ΤΟ ΑΝΟΙΓΜΑ: Η ΒΑΣΗ ΚΑΙ ΜΙΑ ΦΟΡΑ ΟΤΙ ΕΜΕΙΝΕ ΣΤΗ ΣΥΣΚΕΥΗ ════════════════
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -545,9 +659,6 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
       setKind((st.disputeKind ?? 'unknown') as DisputeKind);
       setCosts(st.vacancyCosts as VacancyCostInput);
       setUseAgent(st.useAgent);
-      // Η φόρμα των παγίων ανοίγει μόνο όταν δεν ξέρουμε ακόμη κόστος. Το
-      // κριτήριο κρίνεται ΜΕ ΟΣΑ ΗΡΘΑΝ, όχι με το άδειο αρχικό.
-      setCostsOpen(vacancyCost(st.vacancyCosts as VacancyCostInput).monthly === 0);
       setLoaded(true);
     })().catch(() => { if (alive) setLoaded(true) });
     return () => { alive = false };
@@ -604,7 +715,6 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
     yearBuilt: property.year_built ?? null,
   }), [status, done, kind, property.sqm, property.value, property.year_built]);
 
-  const drain = useMemo(() => vacancyCost(costs), [costs]);
   const sale = useMemo(() => saleEstimate(property.value ?? 0, { useAgent }), [property.value, useAgent]);
   // Ενδεικτική δόση επισκευαστικού: το τοκοχρεολύσιο έρχεται από το lib/loans και
   // το επιτόκιο δηλώνεται ρητά ως υπόθεση, ακριβώς κάτω από τον αριθμό.
@@ -618,6 +728,8 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
   const checked = new Set(done);
   const isDispute = plan.status === 'disputed';
   const groups = groupSteps(plan.steps);
+  // Όσα βήματα δεν έγιναν και δεν μπήκαν ακόμη στις Εκκρεμότητες.
+  const toPush = plan.steps.filter(s => !checked.has(s.id) && !pushedIds.includes(s.id));
 
   /**
    * Ένα βήμα πάνω στη ράγα.
@@ -673,40 +785,12 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
               hint={{ label: `Τι σημαίνει: ${s.title}`, body: <Tip lead={s.detail} rows={[['Πότε', s.when], ['Αν παραλειφθεί', s.cost]]} /> }} />
             {/* Στο τηλέφωνο ο ρόλος γίνεται υπότιτλος του βήματος (globals.css,
                 `.plan-tag-sub`), σε πεζά, ώστε να μη διαβάζεται ως επικεφαλίδα. */}
-            <span className="plan-tag-sub" style={{ ...TT.caption, color: 'var(--text-tertiary)' }}>{ACTOR_LABEL[s.who]}</span>
+            {/* Ο ΡΟΛΟΣ ΛΕΓΕΤΑΙ ΜΟΝΟ ΟΤΑΝ ΔΕΝ ΕΙΣΑΙ ΕΣΥ («πιο απλό», 29/11/2026):
+                «Εσύ» κάτω από κάθε δεύτερο βήμα ήταν η πιο συχνή λέξη της οθόνης. */}
+            {s.who !== 'you' && <span className="plan-tag-sub" style={{ ...TT.caption, color: 'var(--text-tertiary)' }}>{ACTOR_LABEL[s.who]}</span>}
           </span>
-          <Tag>{ACTOR_LABEL[s.who]}</Tag>
+          {s.who !== 'you' ? <Tag>{ACTOR_LABEL[s.who]}</Tag> : <span />}
         </div>
-        {/* ══ Η ΠΡΑΞΗ ΚΑΘΕΤΑΙ ΠΑΝΩ ΣΤΟ ΒΗΜΑ ΠΟΥ ΤΗ ΖΗΤΑΕΙ ════════════════════
-            ΗΤΑΝ ΚΑΡΤΑ ΠΑΝΩ ΑΠΟ ΤΗ ΣΕΙΡΑ ΚΑΙ ΕΓΡΑΦΕ ΤΑ ΙΔΙΑ ΛΟΓΙΑ ΔΕΥΤΕΡΗ ΦΟΡΑ.
-            Μετρημένο στην πώληση στα 375: ο τίτλος «Βεβαιώσου ότι ο τίτλος είναι
-            καθαρός και στο όνομά σου» τυπωνόταν στα 260 ΚΑΙ στα 562 — η ίδια
-            πρόταση δύο φορές στην ίδια οθόνη, σε μια καρτέλα που έχει γραμμένο
-            στην κορυφή της «ΜΙΑ ΓΡΑΜΜΗ ΑΝΑ ΠΡΑΓΜΑ». Και το κουμπί της
-            «Ολοκληρώθηκε» έκανε ΑΚΡΙΒΩΣ ό,τι ο κρίκος τρακόσια εικονοστοιχεία
-            πιο κάτω: `toggle(plan.next.id)` και στα δύο.
-
-            Ολη η κάρτα υπήρχε ήδη εδώ: ο τίτλος στη γραμμή, ο ρόλος στην ετικέτα
-            δεξιά, το «πότε» και το «αν παραλειφθεί» μέσα στο ⓘ της. Εμεινε το
-            ΕΝΑ πράγμα που δεν υπήρχε — το πέρασμα στις Εργασίες.
-
-            ΚΑΙ ΔΕΝ ΕΠΙΝΟΕΙΤΑΙ ΠΡΟΘΕΣΜΙΑ. Το βήμα λέει «πριν βγει η αγγελία», όχι
-            μια ημερομηνία: ημερομηνία βγαλμένη από το πουθενά θα γινόταν
-            ειδοποίηση για προθεσμία που δεν υπάρχει. Η εργασία μπαίνει χωρίς
-            προθεσμία και ο χρήστης της βάζει τη δική του. Ο διπλός έλεγχος
-            γίνεται με `template_id`, όπως και στον Ενοικιαστή: δεύτερο πάτημα
-            δεν φτιάχνει δεύτερη εργασία.
-
-            ΤΟ ΚΟΥΜΠΙ ΦΕΥΓΕΙ ΜΟΛΙΣ ΤΣΕΚΑΡΙΣΤΕΙ ΤΟ ΒΗΜΑ, γιατί τότε το βήμα δεν
-            είναι πια το επόμενο — και ένα «πρόσθεσε στις Εργασίες» κάτω από
-            διαγραμμένη γραμμή ζητά κάτι που μόλις τελείωσε. */}
-        {isNext && !on && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '2px 0 10px' }}>
-            {pushedIds.includes(s.id)
-              ? <Btn onClick={() => removeFromTasks(s)} disabled={pushing}>Βγάλ’ το από τις {navLabel('checklist')}</Btn>
-              : <Btn onClick={() => pushToTasks(s)} disabled={pushing}>Πρόσθεσε στις {navLabel('checklist')}</Btn>}
-          </div>
-        )}
         </div>
       </div>
     );
@@ -726,7 +810,10 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
           «Αξιοποίηση · Προς πώληση» έγραφε ξανά ό,τι λέει το σήμα κατάστασης
           στην πάνω μπάρα, δίπλα στο όνομα του ακινήτου. Μένει το όνομα της
           καρτέλας, όπως σε κάθε άλλη. */}
-      <PageTitle over={navLabel('plan')} title={plan.headline} lede={plan.lede} />
+      {/* ΕΝΑΣ ΤΙΤΛΟΣ («πιο απλό», 29/11/2026). Ηταν υπέρτιτλος «Αξιοποίηση»,
+          τίτλος-πρόταση και εισαγωγική παράγραφος: τρία μπλοκ πριν από το πρώτο
+          νούμερο. Ο αριθμός του κενού, από κάτω, λέει ό,τι έλεγε η πρόταση. */}
+      <PageTitle title={navLabel('plan')} />
 
       {/* ── ΤΙ ΕΙΔΟΥΣ ΕΚΚΡΕΜΟΤΗΤΑ: αλλάζει ΟΛΗ τη σειρά, άρα ρωτιέται πρώτο ──
           Ο υπότιτλος ήταν η εξήγηση του ΕΠΙΛΕΓΜΕΝΟΥ είδους, τυπωμένη κάτω από
@@ -757,44 +844,7 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
           νούμερο, η φόρμα δεν έχει τι άλλο να πει: μαζεύεται και μένει το
           αποτέλεσμα, που είναι και ο λόγος που ζητήθηκαν. */}
       {plan.status === 'vacant' && (
-        <Panel label="Τι κοστίζει ο μήνας που περνάει"
-          info={<InfoHint label="Τι μετράει και τι όχι">
-            Μόνο όσα φεύγουν από τον λογαριασμό σου. Το ενοίκιο που δεν εισπράττεις είναι άλλη συζήτηση.
-          </InfoHint>}
-          right={drain.monthly > 0
-            /* Μένει χειροποίητο: το LinkBtn δεν δέχεται aria-expanded και η αποκάλυψη θα έπαυε να ανακοινώνεται. */
-            ? <button type="button" style={quietBtn} onClick={() => setCostsOpen(o => !o)} aria-expanded={costsOpen}>
-                {costsOpen ? 'Σύμπτυξη' : 'Αλλαγή δεδομένων'}
-              </button>
-            : undefined}>
-          {costsOpen && (
-            /* ΡΗΤΕΣ ΤΕΣΣΕΡΙΣ ΣΤΗΛΕΣ, ΟΧΙ auto-fit. Με ελάχιστο 170 το ίδιο
-               πλέγμα έβγαζε τέσσερα πεδία στο 100% zoom και «τρία και ένα» στο
-               125%: η ίδια οθόνη, άλλη διάταξη σε κάθε ρύθμιση περιηγητή. Το
-               `fixedCols` είναι η μία απάντηση της εφαρμογής σε αυτό. Στοίχιση
-               στην κορυφή: κάθε πεδίο κουβαλά υπόδειξη ΑΠΟ ΚΑΤΩ, οπότε το κάτω
-               άκρο δεν είναι το κουτί. */
-            <div {...fixedCols(4, 20, 'start')}>
-              <MoneyField label="ΕΝΦΙΑ (έτος)" hint="Από το εκκαθαριστικό" value={costs.enfiaYear} onChange={v => setCost('enfiaYear', v)} />
-              <MoneyField label="Κοινόχρηστα (μήνας)" hint="Ό,τι πληρώνεις κλειστό" value={costs.commonMonthly} onChange={v => setCost('commonMonthly', v)} />
-              <MoneyField label="Πάγια ρεύμα/νερό (μήνας)" hint="Χωρίς κατανάλωση" value={costs.utilitiesMonthly} onChange={v => setCost('utilitiesMonthly', v)} />
-              <MoneyField label="Ασφάλιστρο (έτος)" hint="Αν υπάρχει" value={costs.insuranceYear} onChange={v => setCost('insuranceYear', v)} />
-            </div>
-          )}
-          {drain.monthly > 0 && (
-            <div style={{ marginTop: costsOpen ? T.sp.xl : 0, paddingTop: costsOpen ? T.sp.lg : 0, borderTop: costsOpen ? '1px solid var(--border-subtle)' : 'none' }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
-                <span style={{ ...TT.kpi }}>{feAuto(drain.monthly)}</span>
-                <span style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>
-                  κάθε μήνα που μένει κενό · {feAuto(drain.yearly)} τον χρόνο
-                </span>
-              </div>
-              <div style={{ ...TT.caption, color: 'var(--text-tertiary)', marginTop: 8 }}>
-                {drain.parts.map(p => `${p.label} ${feAuto(p.monthly)}`).join(' · ')}
-              </div>
-            </div>
-          )}
-        </Panel>
+        <VacancyPanel propertyId={propertyId} userId={userId} property={property} own={costs} loaded={loaded} setCost={setCost} />
       )}
 
       {/* ── Η ΣΕΙΡΑ ──────────────────────────────────────────────────────
@@ -825,6 +875,11 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
             </span>
           </div>
         }>
+        {pushedFor === propertyId && toPush.length > 0 && (
+          <div style={{ marginBottom: T.sp.md }}>
+            <Btn onClick={() => pushAll(toPush)} disabled={pushing}>{`Βάλ’ τα στις ${navLabel('checklist')} (${toPush.length})`}</Btn>
+          </div>
+        )}
         {groups.map((g, gi) => {
           const doneHere = g.items.filter(s => checked.has(s.id)).length;
           const finished = doneHere === g.items.length;
@@ -874,8 +929,12 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
           Τώρα το λέει η δομή: `<th scope="col">` για τον άξονα του πίνακα και
           `<th scope="row">` για την επιλογή. Τα κρυφά αντίγραφα έφυγαν επειδή
           έλεγαν ό,τι λέει πια το `scope` — ούτε λέξη παραπάνω. */}
+      {/* ΚΛΕΙΣΤΕΣ, ΜΙΑ ΓΡΑΜΜΗ («πιο απλό», 29/11/2026): έξι επιλογές με τρεις
+          άξονες η καθεμιά ήταν η μισή οθόνη πριν καν διαλέξεις. Ανοίγουν όταν
+          τις ζητήσεις· τι σημαίνει η καθεμιά το λέει το ⓘ της. */}
       {plan.options.length > 0 && (
-        <Panel label={plan.optionsTitle}>
+        <Card pad="lg" gap={false} style={{ marginBottom: T.sp.lg }}>
+        <Disclosure heading={2} lazy summary={plan.optionsTitle} meta={plan.options.length}>
           {/* ΤΟ ΠΛΑΙΣΙΟ ΤΟ ΔΙΝΕΙ ΗΔΗ Η ΚΑΡΤΑ ΤΗΣ ΕΝΟΤΗΤΑΣ: δεύτερο `.po-table-box`
               θα έβαζε περίγραμμα μέσα σε περίγραμμα. Το ελάχιστο πλάτος είναι
               άθροισμα, όχι εκτίμηση: οι 92 + 92 + 172 του παλιού πλέγματος κάνουν
@@ -933,7 +992,8 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
               </li>
             ))}
           </ul>
-        </Panel>
+        </Disclosure>
+        </Card>
       )}
 
       {/* ── ΚΑΘΑΡΑ ΕΣΟΔΑ ΠΩΛΗΣΗΣ (όταν υπάρχει καταχωρημένη αξία) ────────── */}
@@ -1073,19 +1133,11 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
           ακορντεόν μέσα σε ακορντεόν: άνοιγες τη «Αναφορά» και έβρισκες επτά
           γραμμές που άνοιγαν κι αυτές, με το ίδιο βελάκι, στην ίδια στήλη. Τώρα
           το βελάκι ανοίγει τη λίστα και το κυκλάκι εξηγεί τη γραμμή. */}
+      {/* ΤΟ ΚΟΙΝΟ `Disclosure` («πιο απλό», 29/11/2026): ο υπότιτλος της
+          γραμμής («Κανόνες που κοστίζουν χρήματα…») το λέει η πρώτη υποκεφαλίδα
+          μόλις ανοίξει. */}
       <Card pad="lg" gap={false} style={{ marginBottom: T.sp.lg }}>
-        <button type="button" className="acc-toggle plan-row plan-row-bare" aria-expanded={refOpen} aria-label="Αναφορά"
-          onClick={() => setRefOpen(o => !o)}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: T.font.sans }}>
-          <span style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap', minWidth: 0 }}>
-            <span style={{ ...TT.label, fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)' }}>Αναφορά</span>
-            <span style={{ ...TT.caption, color: 'var(--text-tertiary)' }}>
-              Κανόνες που κοστίζουν χρήματα και όσα αλλάζουν από χρονιά σε χρονιά.
-            </span>
-          </span>
-          <span style={{ display: 'flex', justifyContent: 'flex-end' }}><Caret open={refOpen} /></span>
-        </button>
-
+        <Disclosure heading={2} summary="Αναφορά" open={refOpen} onToggle={setRefOpen}>
         {refOpen && (
           /* ΔΥΟ ΣΤΗΛΕΣ ΔΕΝ ΖΥΓΙΖΟΝΤΑΙ ΠΟΤΕ, ΓΙΑΤΙ ΤΟ ΠΕΡΙΕΧΟΜΕΝΟ ΤΟΥΣ ΔΕΝ ΕΙΝΑΙ
              ΙΣΟ. Τέσσερις κανόνες με παραγράφους αριστερά, τρία ερωτήματα με από
@@ -1134,6 +1186,7 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
             ))}
           </div>
         )}
+        </Disclosure>
       </Card>
 
       {/* Η ΓΡΑΜΜΗ ΕΔΩ ΦΤΑΝΕΙ 101 ΧΑΡΑΚΤΗΡΕΣ, ΣΕ ΥΨΟΣ ΓΡΑΜΜΗΣ ΛΕΖΑΝΤΑΣ. Μετρημένο

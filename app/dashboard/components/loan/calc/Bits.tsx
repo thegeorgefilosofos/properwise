@@ -6,8 +6,7 @@
 // Τα μοιράζονται η καρτέλα και οι φακοί του loan/calc/. Η ενότητα κρατά τη
 // δική της κατάσταση «ανοιχτό/κλειστό», όπως όταν ζούσε στο TabLoanCalculator.
 // ═══════════════════════════════════════════════════════════════════════════
-import { useState } from 'react'
-import { T, TT } from '@/components/Theme'
+import { T, TT, Disclosure } from '@/components/Theme'
 import { fieldLabelStyle } from '../../UIComponents'
 import { panelStyle } from '../../LoanShared'
 
@@ -27,21 +26,19 @@ export const SectionLabel = ({label,right}:{label:string;right?:React.ReactNode}
 )
 
 export function Section({title,sub,children,defaultOpen=false,badge}:{title:string;sub?:string;children:React.ReactNode;defaultOpen?:boolean;badge?:string}) {
-  const [open,setOpen] = useState(defaultOpen)
+  // ΤΟ ΚΟΙΝΟ `Disclosure` («πιο απλό», 29/11/2026): τίτλος και σήμα στη γραμμή,
+  // ο υπότιτλος μέσα, μαζί με ό,τι εξηγεί.
   return (
-    <div style={panelStyle}>
-      <button onClick={()=>setOpen(o=>!o)} aria-expanded={open} className="acc-toggle acc-row acc-apart" style={{ '--acc-pad': '16px 16px' }}>
-        <div>
-          <div style={{display:'flex',alignItems:'center',gap:8}}>
-            <p style={{fontSize:14,color:'var(--text-primary)',fontFamily: T.font.sans,fontWeight:600}}>{title}</p>
-            {badge&&<span style={{fontSize: 'var(--fs-xs)',padding:'2px 7px',borderRadius: T.radius.chip,background:'var(--bg-surface)',color:'var(--text-secondary)',border:'1px solid var(--border-subtle)',fontFamily: T.font.sans,fontWeight:500}}>{badge}</span>}
-          </div>
-          {sub&&<p style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',marginTop: 4,lineHeight:1.4,fontFamily: T.font.sans}}>{sub}</p>}
-        </div>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" strokeWidth="2" aria-hidden="true" style={{transform:open?'rotate(180deg)':'none',transition:'transform 0.2s',flexShrink:0}}><polyline points="6 9 12 15 18 9"/></svg>
-      </button>
-      {open&&<div style={{padding:'0 16px 16px'}}>{children}</div>}
-    </div>
+    <Disclosure defaultOpen={defaultOpen} lazy className="po-disc-block" style={{...panelStyle,padding:'4px 16px'}}
+      summary={<>
+        <span style={{fontSize:14,color:'var(--text-primary)',fontFamily: T.font.sans,fontWeight:600}}>{title}</span>
+        {badge&&<span style={{fontSize: 'var(--fs-xs)',padding:'2px 7px',borderRadius: T.radius.chip,background:'var(--bg-surface)',color:'var(--text-secondary)',border:'1px solid var(--border-subtle)',fontFamily: T.font.sans,fontWeight:500,marginLeft:4}}>{badge}</span>}
+      </>}>
+      <div style={{paddingBottom:12}}>
+        {sub&&<p style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',margin:'0 0 12px',lineHeight:1.4,fontFamily: T.font.sans}}>{sub}</p>}
+        {children}
+      </div>
+    </Disclosure>
   )
 }
 

@@ -14,7 +14,7 @@
 // σελίδα σε σελίδα είναι ο τίτλος του εγγράφου, όχι το όνομα του σπιτιού.
 // ═══════════════════════════════════════════════════════════════════════════
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { LogOut, Repeat, LayoutDashboard } from 'lucide-react';
+import { LogOut, Repeat, LayoutDashboard, Building2 } from 'lucide-react';
 import BrandMark from '@/components/BrandMark';
 import { T, TT } from '@/components/Theme';
 import { ActionMenu } from '@/components/ActionMenu';
@@ -49,7 +49,7 @@ export function portalYears(): number[] {
  * χρονολογίες επάνω του (ημερομηνία έκδοσης, ημερομηνίες δαπανών) δεν λέει τι
  * αλλάζει αν το πειράξεις.
  */
-export function PortalBar({ year, onYear, back, home = PORTAL_HOME, firmOnly }: {
+export function PortalBar({ year, onYear, back, home = PORTAL_HOME, firmOnly, firmLink }: {
   year?: number;
   onYear?: (y: number) => void;
   /** Πού γυρνά ο άνθρωπος από εδώ. Λείπει όταν δεν υπάρχει πουθενά να γυρίσει. */
@@ -58,6 +58,8 @@ export function PortalBar({ year, onYear, back, home = PORTAL_HOME, firmOnly }: 
   home?: string;
   /** Λογαριασμός μόνο για το γραφείο (my_firm.firmOnly): χωρίς πίνακα ιδιοκτήτη. */
   firmOnly?: boolean;
+  /** Το όνομα της σελίδας του γραφείου στο μενού του λογαριασμού· λείπει χωρίς γραφείο. */
+  firmLink?: string;
 }) {
   return (
     <header style={{ borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-surface)' }}>
@@ -109,7 +111,7 @@ export function PortalBar({ year, onYear, back, home = PORTAL_HOME, firmOnly }: 
                 options={portalYears().map(y => ({ value: String(y), label: `Χρήση ${y}` }))} />
             </div>
           )}
-          <AccountMenu firmOnly={firmOnly} />
+          <AccountMenu firmOnly={firmOnly} firmLink={firmLink} />
         </div>
       </div>
     </header>
@@ -127,7 +129,7 @@ export function PortalBar({ year, onYear, back, home = PORTAL_HOME, firmOnly }: 
  *
  * Χωρίς συνδεδεμένο χρήστη (π.χ. ιδιοκτήτης με σύνδεσμο) δεν αποδίδεται τίποτα.
  */
-function AccountMenu({ firmOnly }: { firmOnly?: boolean }) {
+function AccountMenu({ firmOnly, firmLink }: { firmOnly?: boolean; firmLink?: string }) {
   const supabase = useMemo(() => createClient(), []);
   const [who, setWho] = useState<{ name: string | null; email: string; firm: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -164,6 +166,10 @@ function AccountMenu({ firmOnly }: { firmOnly?: boolean }) {
         <span style={{ display: 'block', fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', lineHeight: 1.35 }}>{who.email}</span>
       </>}
       items={[
+        // ΤΟ ΓΡΑΦΕΙΟ ΖΕΙ ΣΤΟΝ ΛΟΓΑΡΙΑΣΜΟ (Μ18, 23/11/2026). Ηταν πρώτο από τέσσερα
+        // ισοβαρή κουμπιά στην κεφαλίδα της λίστας: μια σελίδα που ανοίγεις
+        // σπάνια, στη θέση της δουλειάς της ημέρας.
+        ...(firmLink ? [{ key: 'firm', label: firmLink, icon: <Building2 size={16} />, onClick: () => hardNavigate('/accountant/workspace?view=firm') }] : []),
         ...(owner ? [{ key: 'owner', label: 'Μετάβαση στον πίνακα ιδιοκτήτη', icon: <LayoutDashboard size={16} />, onClick: () => hardNavigate('/dashboard') }] : []),
         { key: 'switch', label: 'Σύνδεση με άλλο λογαριασμό', icon: <Repeat size={16} />, busy, busyLabel: 'Αποσύνδεση…', onClick: () => void leave('/login') },
         { key: 'out', label: 'Αποσύνδεση', icon: <LogOut size={16} />, busy, busyLabel: 'Αποσύνδεση…', onClick: () => void leave('/') },
@@ -186,8 +192,12 @@ function AccountMenu({ firmOnly }: { firmOnly?: boolean }) {
  * ΠΑΝΤΑ κάτω από το meta, αριστερά (στα 768 τα τέσσερα κουμπιά δεν χωρούσαν
  * δεξιά και το τέταρτο έπεφτε μόνο του σε δεύτερη σειρά).
  */
-export function PortalTitle({ over, title, meta, right }: {
-  over: string; title: string; meta?: ReactNode; right?: ReactNode;
+export function PortalTitle({ over, title, info, meta, right }: {
+  /** Η γραμμή πάνω από τον τίτλο. Λείπει όταν θα ξανάλεγε ό,τι λέει η σελίδα. */
+  over?: string; title: string;
+  /** Το ⓘ δίπλα στον τίτλο, για εξήγηση που διαβάζεται μία φορά. */
+  info?: ReactNode;
+  meta?: ReactNode; right?: ReactNode;
 }) {
   return (
     <div style={{ margin: `${T.sp.section}px 0 ${T.sp.xxl}px` }}>
@@ -196,20 +206,24 @@ export function PortalTitle({ over, title, meta, right }: {
           όποιο δεν χωρά, πέφτει ολόκληρο στην επόμενη. Στο τηλέφωνο πλέγμα με
           στήλες τουλάχιστον 140: τέσσερα κουμπιά γίνονται 2 × 2 ίσα, ένα πιάνει
           όλο το πλάτος (με «flex: auto» η δεύτερη σειρά είχε άλλα πλάτη).
+          ΤΟ «⋯» ΚΡΑΤΑ ΤΟ ΤΕΤΡΑΓΩΝΟ ΤΟΥ (αξιολόγηση σχεδίασης 3): δίπλα στο ένα
+          κύριο κουμπί η σειρά γίνεται flex και το κύριο γεμίζει τα υπόλοιπα.
           ΠΑΝΤΑ ΔΥΟ ΣΤΗΛΕΣ ΚΑΙ ΤΟ ΜΟΝΟ ΤΕΛΕΥΤΑΙΟ ΑΠΛΩΝΕΤΑΙ. Με «auto-fit» τρία
           κουμπιά έβγαιναν 2 + 1, με το τρίτο μόνο του και κενό δεξιά του
           (σαρωτής διάταξης, 375 έως 440). */}
       <style>{`.pb-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:${T.sp.xl}px;align-items:start;margin-top:${T.sp.xs + 2}px}
 .pb-acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:${T.sp.sm}px;max-width:min(560px,60vw)}
 @media (max-width:960px){.pb-head{grid-template-columns:minmax(0,1fr)}.pb-acts{justify-content:flex-start;max-width:none}}
-@media (max-width:560px){.pb-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.pb-acts>*{white-space:nowrap}.pb-acts>:last-child:nth-child(odd){grid-column:1/-1}}`}</style>
-      <p style={{ ...TT.label, color: 'var(--text-tertiary)', margin: 0 }}>
-        {over}
-      </p>
+@media (max-width:560px){.pb-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.pb-acts>*{white-space:nowrap}.pb-acts>:last-child:nth-child(odd){grid-column:1/-1}.pb-acts:has(>.po-more){display:flex}.pb-acts:has(>.po-more)>*{flex:1 1 0}.pb-acts>.po-more{flex:0 0 auto}}`}</style>
+      {over && (
+        <p style={{ ...TT.label, color: 'var(--text-tertiary)', margin: 0 }}>
+          {over}
+        </p>
+      )}
       <div className="pb-head">
         <div style={{ minWidth: 0 }}>
           <h1 style={{ ...TT.displaySm, margin: 0 }}>
-            {title}
+            {title}{info}
           </h1>
           {meta && (
             <p style={{ ...TT.bodySm, color: 'var(--text-tertiary)', margin: `${T.sp.sm}px 0 0`, fontVariantNumeric: 'tabular-nums' }}>

@@ -22,7 +22,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { T, TT, Card, Btn, Skeleton, Chip, EmptyState } from '@/components/Theme';
+import { T, TT, Card, Btn, Skeleton, Chip, ChipToggle, EmptyState, Modal } from '@/components/Theme';
 import { TextInput, CustomSelect } from '@/app/dashboard/components/UIComponents';
 import { ActionMenu } from '@/components/ActionMenu';
 import {
@@ -37,6 +37,10 @@ import FirmView from './FirmView';
 import SecondStep from './SecondStep';
 import RequestSheet, { type AskTarget } from './RequestSheet';
 import { PortalBar, PortalTitle, portalWrap } from '../Chrome';
+import { InfoHint } from '@/app/dashboard/components/InfoHint';
+
+/** Ποιους βλέπει ο λογιστής. Πίσω από το ⓘ του τίτλου «Οι πελάτες σου». */
+const WHO_YOU_SEE = 'Βλέπεις μόνο τους πελάτες που έχουν εξουσιοδοτήσει το γραφείο. Η πρόσβαση λήγει αμέσως με την ανάκλησή της από τον πελάτη ή με την αποχώρησή σου από το γραφείο.';
 import { Users, Filter } from 'lucide-react';
 import { claim, clients, clientData, request, withdrawRequest, dropClient, gapsOf, readinessOf, aadeStateOf, aadeStateLabel, joinRequests, type ClientCounts } from '@/lib/data/accountant';
 import { fileBytes } from '@/lib/data/e2Prefilled';
@@ -49,6 +53,12 @@ import E2PrefilledImport, { type KnownProperty } from '@/app/dashboard/component
 import { loadStatements, downloadAll, downloadPacks, bundleMode, lastMove, type BulkClient, type ClientStatement, type PackRef } from '../bulk';
 import { readZipEntry } from '@/lib/accounting/zip';
 import BulkInvite from './BulkInvite';
+import ExportFormatCard from './ExportFormatCard';
+import dynamic from 'next/dynamic';
+import { MYDATA_ON } from '@/lib/mydata/flag';
+
+// «Σύνδεση myDATA» (σημαία ως την απόφαση πακέτου): μόνο με τη σημαία ανοιχτή.
+const MydataCard = MYDATA_ON ? dynamic(() => import('./MydataCard'), { ssr: false }) : null;
 import { foldName } from '@/lib/contacts/alpha';
 import { notify, notifyError } from '@/components/Toast';
 import { confirmDialog } from '@/components/confirmBus';
@@ -81,10 +91,14 @@ const defaultYear = () => declarationYear(athensToday());
 const metaLine: React.CSSProperties = { fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', margin: 0, lineHeight: 1.5, fontFamily: T.font.sans };
 
 /** Μία ενότητα της κάρτας του πελάτη: ετικέτα και γραμμές, με διαχωριστικό από πάνω. */
-function CardSection({ label, children }: { label: string; children: React.ReactNode }) {
+function CardSection({ label, action, children }: { label: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section style={{ marginTop: T.sp.md, paddingTop: T.sp.md, borderTop: '1px solid var(--border-subtle)' }}>
-      <h3 style={{ ...TT.label, color: 'var(--text-tertiary)', margin: 0 }}>{label}</h3>
+      {action
+        ? <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: T.sp.md, flexWrap: 'wrap' }}>
+            <h3 style={{ ...TT.label, color: 'var(--text-tertiary)', margin: 0 }}>{label}</h3>{action}
+          </div>
+        : <h3 style={{ ...TT.label, color: 'var(--text-tertiary)', margin: 0 }}>{label}</h3>}
       <ul className="po-item-rows" style={{ listStyle: 'none', padding: 0, margin: `${T.sp.xs}px 0 0` }}>{children}</ul>
     </section>
   );
@@ -123,6 +137,8 @@ export default function AccountantWorkspace() {
   // «Δεν διαβάστηκε» δεν είναι «δεν υπάρχουν». Δες lib/data/accountant.ts.
   const [readFailed, setReadFailed] = useState(false);
   const [token, setToken] = useState('');
+  // Η προσθήκη πελάτη σε φύλλο, μόλις υπάρχει λίστα (αξιολόγηση σχεδίασης 3).
+  const [addOpen, setAddOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState('');
   // ── ΤΑ ΠΟΣΑ ΕΙΝΑΙ ΕΠΙΛΟΓΗ, ΟΧΙ ΠΡΟΕΠΙΛΟΓΗ ──────────────────────────────
@@ -177,6 +193,21 @@ export default function AccountantWorkspace() {
   const [inviteTerms, setInviteTerms] = useState<Record<string, boolean>>({});
   const [termsTick, setTermsTick] = useState(false);
   const [termsBusy, setTermsBusy] = useState(false);
+  // myDATA: ο πελάτης άλλαξε το ΑΦΜ του προφίλ ΜΕΤΑ τη σύνδεση. Η κάρτα του το
+  // σημαδεύει, ώστε το ΑΦΜ που φαίνεται εδώ να μη γίνει «επιβεβαίωση» χωρίς
+  // έλεγχο στο myAADE. Μόνο ημερομηνία από τη βάση, καμία τιμή.
+  const [afmChanged, setAfmChanged] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    if (!MYDATA_ON || !me) return;
+    let alive = true;
+    void Promise.all([import('@/lib/data/mydata'), import('@/lib/mydata/status')]).then(async ([data, st]) => {
+      const { rows: list } = await data.clientsStatus(supabase);
+      if (!alive) return;
+      // dd/mm/yyyy, ώρα Αθήνας.
+      setAfmChanged(new Map(list.filter(r => r.afmChangedAt).map(r => [r.ownerId, st.athensStamp(r.afmChangedAt as string).slice(0, 10)])));
+    });
+    return () => { alive = false; };
+  }, [supabase, me]);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -278,8 +309,11 @@ export default function AccountantWorkspace() {
   // ιδιοκτήτη «λείπει δαπάνη» και τον λογιστή τον έστελνε στο τηλέφωνο για να
   // πει ποια, από πότε και γιατί τη θέλει τώρα. Το αίτημα γράφεται ΠΑΝΤΑ στην
   // εφαρμογή, όποιο κανάλι κι αν διαλέξει ο λογιστής στο παράθυρο.
-  const ask = async (t: AskTarget, note: string | undefined): Promise<boolean> => {
-    if (!await request(supabase, t.ownerId, t.item, note)) return false;
+  // Ένα αίτημα ανά στοιχείο: ο πελάτης τα βλέπει και τα κλείνει ένα ένα στη
+  // Λογιστική του, ακόμη κι όταν ο λογιστής τα ζήτησε με ένα μήνυμα.
+  const ask = async (t: AskTarget, note: string | undefined, items: AskTarget['items']): Promise<boolean> => {
+    const done = await Promise.all(items.map(i => request(supabase, t.ownerId, i.item, note)));
+    if (done.some(d => !d)) { await load(year); return false; }
     await load(year);
     return true;
   };
@@ -305,7 +339,7 @@ export default function AccountantWorkspace() {
     setPackBusy(path);
     const bytes = await fileBytes(supabase, path);
     setPackBusy('');
-    if (!bytes) { notifyError('Ο φάκελος δεν κατέβηκε. Αν ο πελάτης ανακάλεσε την πρόσβαση, δεν είναι πια διαθέσιμος· αλλιώς δοκίμασε ξανά.'); return; }
+    if (!bytes) { notifyError('Το πακέτο δεν κατέβηκε. Αν ο πελάτης ανακάλεσε την πρόσβαση, δεν είναι πια διαθέσιμο· αλλιώς δοκίμασε ξανά.'); return; }
     downloadFile(new Blob([bytes.slice().buffer as ArrayBuffer], { type: 'application/zip' }), `${c.name} · ${PACK_FILES.zip(year, afm)}`, 'application/zip');
   };
 
@@ -318,9 +352,9 @@ export default function AccountantWorkspace() {
     setPackBusy(k);
     const bytes = await fileBytes(supabase, path);
     setPackBusy('');
-    if (!bytes) { notifyError('Ο φάκελος δεν κατέβηκε. Αν ο πελάτης ανακάλεσε την πρόσβαση, δεν είναι πια διαθέσιμος· αλλιώς δοκίμασε ξανά.'); return; }
+    if (!bytes) { notifyError('Το πακέτο δεν κατέβηκε. Αν ο πελάτης ανακάλεσε την πρόσβαση, δεν είναι πια διαθέσιμο· αλλιώς δοκίμασε ξανά.'); return; }
     const sheet = readZipEntry(bytes, PACK_FILES.codes);
-    if (!sheet) { notifyError('Ο φάκελος στάλθηκε πριν μπει το φύλλο κωδικών. Ζήτησε από τον πελάτη να τον ξαναστείλει.'); return; }
+    if (!sheet) { notifyError('Το πακέτο στάλθηκε πριν μπει το φύλλο κωδικών. Ζήτησε από τον πελάτη να το ξαναστείλει.'); return; }
     downloadFile(new Blob([sheet.slice().buffer as ArrayBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
       `${c.name} · ${PACK_FILES.codesFile(year, afm)}`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   };
@@ -512,23 +546,61 @@ export default function AccountantWorkspace() {
     );
   }
 
+  // Ενα σημείο για το πεδίο και το κουμπί της προσθήκης: η κάρτα της κενής
+  // λίστας και το φύλλο του «⋯» αποδίδουν το ίδιο.
+  const addForm = (
+    <>
+        {/* ΤΟ ΠΕΔΙΟ ΚΑΙ ΤΟ ΚΟΥΜΠΙ ΕΙΝΑΙ ΤΑ ΚΟΙΝΑ ΤΗΣ ΕΦΑΡΜΟΓΗΣ. Ηταν ζωγραφισμένα
+            εδώ, με δικό τους ύψος, δικό τους περίγραμμα και δική τους
+            απενεργοποίηση: η μία οθόνη που βλέπει ο λογιστής πρώτη έμοιαζε με
+            άλλο προϊόν από τις υπόλοιπες. */}
+        <div style={{ display: 'flex', gap: T.sp.sm, marginTop: T.sp.sm, flexWrap: 'wrap', alignItems: 'center' }}>
+          <div style={{ flex: '1 1 340px' }}>
+            <TextInput
+              ariaLabel="Σύνδεσμος που σου έστειλε ο ιδιοκτήτης"
+              value={token}
+              onChange={v => { setToken(v); setNotice(''); }}
+              onKeyDown={e => { if (e.key === 'Enter') void addClient(); }}
+              placeholder="Ο σύνδεσμος του ιδιοκτήτη"
+            />
+          </div>
+          {/* Στο τηλέφωνο, όταν πέφτει κάτω από το πεδίο, πιάνει όλο το πλάτος του. */}
+          <style>{`@media (max-width:560px){.np-add{flex:1 1 100%;display:grid}}`}</style>
+          <div className="np-add">
+            <Btn variant="primary" size="lg" onClick={() => void addClient()} disabled={adding || !token.trim()}>
+              {adding ? 'Προσθήκη…' : 'Πρόσθεσε'}
+            </Btn>
+          </div>
+        </div>
+        {notice && (
+          <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-secondary)', margin: '10px 0 0', fontFamily: T.font.sans }}>{notice}</p>
+        )}
+    </>
+  );
+
   return (
     <div className="po-floor" style={{ background: 'var(--bg-base)', minHeight: '100vh', paddingBottom: 72 }}>
-      <PortalBar year={year} onYear={setYear} firmOnly={firm?.firmOnly} />
+      <PortalBar year={year} onYear={setYear} firmOnly={firm?.firmOnly} firmLink={firm ? (team ? 'Το γραφείο' : 'Το γραφείο μου') : undefined} />
       <main style={wrap}>
         {/* Η ΣΥΝΟΨΗ ΛΕΕΙ ΤΙ ΑΞΙΖΕΙ ΝΑ ΚΟΙΤΑΞΕΙΣ ΠΡΩΤΑ. Ο τίτλος έλεγε μόνο πόσοι
             είναι: με ογδόντα πελάτες, ο αριθμός «80» δεν οδηγεί σε καμία κίνηση,
             ενώ το «3 δεν κλείνουν» οδηγεί κατευθείαν στις τρεις πρώτες κάρτες. */}
-        <PortalTitle over={`${rows?.length ?? 0} ${(rows?.length ?? 0) === 1 ? 'πελάτης' : 'πελάτες'}`}
+        {/* ΚΑΘΕ ΑΡΙΘΜΟΣ ΜΙΑ ΦΟΡΑ (αξιολόγηση σχεδίασης 3). Το πλήθος ήταν
+            eyebrow πάνω από τον τίτλο και η χρήση γραμμή κάτω από αυτόν, ενώ
+            τη λέει ήδη ο επιλογέας της μπάρας. Μένει μία γραμμή: πόσοι, πόσοι
+            περιμένουν, πόσοι είναι έτοιμοι. Ο κανόνας της πρόσβασης, που
+            καθόταν ενότητα στο τέλος της σελίδας, πάει στο ⓘ του τίτλου. */}
+        <PortalTitle
           title="Οι πελάτες σου"
+          info={<InfoHint label="Ποιους βλέπεις">{WHO_YOU_SEE}</InfoHint>}
           meta={
-            /* ΔΥΟ ΓΡΑΜΜΕΣ ΑΠΟ ΠΡΟΘΕΣΗ, ΟΧΙ ΑΠΟ ΤΥΧΗ. Σε μία γραμμή, δίπλα σε τέσσερα
-               κουμπιά, το meta έσπαγε όπου τύχαινε και το «·» έμενε μόνο του στο
-               τέλος της σειράς. Η χρήση πάνω, η εικόνα της λίστας από κάτω. */
+            /* ΜΙΑ ΓΡΑΜΜΗ ΣΕ ΔΙΚΟ ΤΗΣ ΜΠΛΟΚ. Σε μία γραμμή δίπλα στα κουμπιά
+               το meta έσπαγε όπου τύχαινε και το «·» έμενε μόνο του στο
+               τέλος της σειράς. */
             <>
-              <span style={{ display: 'block' }}>Χρήση 01/01/{year} έως 31/12/{year}</span>
               {ordered.length > 0 && (
                 <span style={{ display: 'block' }}>
+                  {`${rows?.length ?? 0} · `}
                   <strong style={{ color: stuck > 0 ? 'var(--text-primary)' : 'inherit' }}>
                     {stuck === 0 ? 'Κανένας με εκκρεμότητες' : stuck === 1 ? '1\u00a0με\u00a0εκκρεμότητες' : `${stuck}\u00a0με\u00a0εκκρεμότητες`}
                   </strong>{` · ${done === 1 ? '1\u00a0έτοιμος' : `${done}\u00a0έτοιμοι`}`}
@@ -536,29 +608,35 @@ export default function AccountantWorkspace() {
               )}
             </>
           }
-          right={ordered.length > 0 || firm ? (
+          right={ordered.length > 0 && actor ? (
             <>
-              {/* ΙΔΙΟ ΣΧΗΜΑ ΓΙΑ ΤΙΣ ΙΣΟΤΙΜΕΣ ΕΝΕΡΓΕΙΕΣ. Τα δύο πρώτα ήταν «ghost»,
-                  χωρίς περίγραμμα, δίπλα σε δύο με περίγραμμα: στο τηλέφωνο
-                  έμοιαζαν με λεζάντες που αιωρούνται πάνω από τα κουμπιά. */}
-              {firm && <Btn variant="secondary" href="/accountant/workspace?view=firm">{team ? 'Το γραφείο' : 'Το γραφείο μου'}</Btn>}
-              {ordered.length > 0 && actor && <>
-              <Btn variant="secondary" onClick={() => void toggleMoney()} disabled={busy === 'money'}>
-                {busy === 'money' ? 'Φόρτωση…' : showMoney ? 'Κρύψε ποσά' : 'Δείξε ποσά'}
-              </Btn>
-              <Btn variant="secondary" onClick={() => void downloadEverything()} disabled={busy !== null}>
+              {/* ΜΙΑ ΚΥΡΙΑ ΕΝΕΡΓΕΙΑ, ΟΧΙ ΤΕΣΣΕΡΙΣ ΙΣΟΒΑΡΕΙΣ (Μ18, 23/11/2026). Ηταν
+                  «Το γραφείο», «Δείξε ποσά», «Κατέβασε τα βιβλία» και «Ο φάκελος»
+                  στο ίδιο σχήμα. Το γραφείο πήγε στο μενού του λογαριασμού (το «D»).
+
+                  ΚΑΙ Ο ΔΙΑΚΟΠΤΗΣ ΚΑΙ ΤΑ ΠΑΚΕΤΑ ΣΤΟ «⋯» (αξιολόγηση σχεδίασης 3).
+                  Διακόπτης, δευτερεύον και κύριο στην ίδια σειρά ήταν τρία σχήματα
+                  για τρία πράγματα που ο λογιστής κάνει σπάνια. Στο «⋯» μπαίνει και
+                  η προσθήκη πελάτη, που καθόταν μόνιμα πάνω από τη λίστα. Στην
+                  κεφαλίδα μένει η λήψη των βιβλίων, η κύρια κίνηση. */}
+              <ActionMenu iconOnly label="Περισσότερα" items={[
+                { key: 'add', label: 'Νέος πελάτης', description: 'Με τον σύνδεσμο που σου έστειλε ο ιδιοκτήτης.', onClick: () => { setNotice(''); setAddOpen(true); } },
+                { key: 'money', label: showMoney ? 'Κρύψε τα ποσά' : 'Δείξε τα ποσά', busy: busy === 'money', busyLabel: 'Φόρτωση…', onClick: () => { void toggleMoney(); } },
+                // ΟΙ ΦΑΚΕΛΟΙ ΚΑΙ ΟΧΙ ΤΑ ΒΙΒΛΙΑ. Τα βιβλία δίνουν τις καταστάσεις
+                // εσόδων και δαπανών· αυτό δίνει ό,τι έστειλε κάθε πελάτης: Ε2,
+                // έλεγχο, παραστατικά και κωδικούς.
+                ...(packRefs.length > 0 ? [{
+                  key: 'packs',
+                  label: packRefs.length === 1 ? 'Το πακέτο' : `Τα ${packRefs.length} πακέτα`,
+                  description: bundleMode(packRefs) === 'one' ? undefined : 'Πολλοί ή βαριοί φάκελοι: κατεβαίνουν ένας ένας',
+                  busy: busy === 'packs', busyLabel: `Κατεβαίνουν${packProgress ? ` ${packProgress}` : '…'}`,
+                  disabled: busy !== null,
+                  onClick: () => { void downloadAllPacks(); },
+                }] : []),
+              ]} />
+              <Btn variant="primary" onClick={() => void downloadEverything()} disabled={busy !== null}>
                 {busy === 'zip' ? 'Ετοιμάζεται…' : 'Κατέβασε τα βιβλία'}
               </Btn>
-              {/* ΟΙ ΦΑΚΕΛΟΙ ΚΑΙ ΟΧΙ ΤΑ ΒΙΒΛΙΑ. Το «Κατέβασε τα όλα» δίνει τις
-                  καταστάσεις εσόδων και δαπανών· αυτό δίνει ό,τι έστειλε κάθε
-                  πελάτης: Ε2, έλεγχο, παραστατικά και κωδικούς. */}
-              {packRefs.length > 0 && (
-                <Btn variant="secondary" onClick={() => void downloadAllPacks()} disabled={busy !== null}
-                  title={bundleMode(packRefs) === 'one' ? undefined : 'Πολλοί ή βαριοί φάκελοι: κατεβαίνουν ένας ένας'}>
-                  {busy === 'packs' ? `Κατεβαίνουν${packProgress ? ` ${packProgress}` : '…'}` : packRefs.length === 1 ? 'Ο φάκελος' : `Οι ${packRefs.length} φάκελοι`}
-                </Btn>
-              )}
-              </>}
             </>
           ) : undefined} />
 
@@ -612,55 +690,47 @@ export default function AccountantWorkspace() {
       )}
 
       {actor && <>
+      {/* ΣΠΑΝΙΑ ΚΙΝΗΣΗ, ΟΧΙ ΜΟΝΙΜΗ ΚΑΡΤΑ (αξιολόγηση σχεδίασης 3). Με λίστα
+          πελατών η φόρμα καθόταν πάνω από τα φίλτρα, με απενεργοποιημένο κουμπί,
+          σε κάθε επίσκεψη. Τώρα ανοίγει από το «⋯» σε φύλλο. Χωρίς πελάτες μένει
+          εδώ, γιατί τότε είναι η πρώτη κίνηση. */}
+      {ordered.length === 0 && (
       <Card gap={false} className="po-noprint">
         <p style={label}>Νέος πελάτης</p>
-        {/* ΤΟ ΠΕΔΙΟ ΚΑΙ ΤΟ ΚΟΥΜΠΙ ΕΙΝΑΙ ΤΑ ΚΟΙΝΑ ΤΗΣ ΕΦΑΡΜΟΓΗΣ. Ηταν ζωγραφισμένα
-            εδώ, με δικό τους ύψος, δικό τους περίγραμμα και δική τους
-            απενεργοποίηση: η μία οθόνη που βλέπει ο λογιστής πρώτη έμοιαζε με
-            άλλο προϊόν από τις υπόλοιπες. */}
-        <div style={{ display: 'flex', gap: T.sp.sm, marginTop: T.sp.sm, flexWrap: 'wrap', alignItems: 'center' }}>
-          <div style={{ flex: '1 1 340px' }}>
-            <TextInput
-              ariaLabel="Σύνδεσμος που σου έστειλε ο ιδιοκτήτης"
-              value={token}
-              onChange={v => { setToken(v); setNotice(''); }}
-              onKeyDown={e => { if (e.key === 'Enter') void addClient(); }}
-              placeholder="Ο σύνδεσμος του ιδιοκτήτη"
-            />
-          </div>
-          {/* Στο τηλέφωνο, όταν πέφτει κάτω από το πεδίο, πιάνει όλο το πλάτος του. */}
-          <style>{`@media (max-width:560px){.np-add{flex:1 1 100%;display:grid}}`}</style>
-          <div className="np-add">
-            <Btn variant="primary" size="lg" onClick={() => void addClient()} disabled={adding || !token.trim()}>
-              {adding ? 'Προσθήκη…' : 'Πρόσθεσε'}
-            </Btn>
-          </div>
-        </div>
-        {notice && (
-          <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-secondary)', margin: '10px 0 0', fontFamily: T.font.sans }}>{notice}</p>
-        )}
+        {addForm}
       </Card>
+      )}
+      <Modal open={addOpen && ordered.length > 0} onClose={() => setAddOpen(false)} title="Νέος πελάτης" size="sm">
+        {addForm}
+      </Modal>
 
       {/* Η ΠΡΟΣΚΛΗΣΗ ΜΕ EMAIL ΖΗΤΑ ΠΑΚΕΤΟ (20261021120000)· ο λογαριασμός
           γραφείου δεν έχει πακέτο ούτε βλέπει οθόνη αγοράς. Μένει για όσους
           λογιστές την είχαν πριν από τα γραφεία. */}
       {!firm?.firmOnly && <BulkInvite db={supabase} label={label} />}
+      {MydataCard && me && <MydataCard db={supabase} userId={me.id} onSecondStep={() => setSecondStep(true)} />}
+      {me && <ExportFormatCard db={supabase} userId={me.id} />}
       </>}
 
-      {/* ΤΑ ΦΙΛΤΡΑ ΤΟΥ ΓΡΑΦΕΙΟΥ. Τρία dropdown σε μία γραμμή, ίδια με της
-          υπόλοιπης εφαρμογής· εμφανίζονται μόνο όταν το γραφείο έχει δεύτερο μέλος. */}
+      {/* ΤΑ ΦΙΛΤΡΑ ΤΟΥ ΓΡΑΦΕΙΟΥ, ΜΙΑ ΣΕΙΡΑ CHIPS (design-audit-3 §Πύλη 2· «πιο
+          απλό», 29/11/2026). Ηταν τρία dropdown σε όλο το πλάτος με γράμματα 16,
+          που έγραφαν την προεπιλογή («Όλοι οι πελάτες», «Κάθε κατάσταση») σαν να
+          ήταν επιλογή. Τώρα ό,τι δεν είναι πατημένο δεν λέγεται: «Δικοί μου»,
+          «Με εκκρεμότητες», «Έτοιμοι». Ο υπεύθυνος, που έχει όσες τιμές και τα
+          μέλη, μένει επιλογέας στην ίδια σειρά. Μόνο με δεύτερο μέλος. */}
       {team && (rows?.length ?? 0) > 0 && (
-        <div className={`form-row form-row-${manager ? 3 : 2} po-noprint`} style={{ gap: T.sp.sm }}>
-          <CustomSelect ariaLabel="Ποιοι πελάτες" value={scope} onChange={v => { setScope(v as Scope); setPicked(new Set()); }}
-            options={[{ value: 'all', label: 'Όλοι οι πελάτες' }, { value: 'mine', label: 'Οι πελάτες μου' }]} />
+        <div className="po-noprint" role="group" aria-label="Φίλτρα πελατών" style={{ display: 'flex', alignItems: 'center', gap: T.sp.sm, flexWrap: 'wrap', marginBottom: T.sp.md }}>
+          <ChipToggle size="lg" on={scope === 'mine'} onClick={() => { setScope(scope === 'mine' ? 'all' : 'mine'); setPicked(new Set()); }}>Δικοί μου</ChipToggle>
+          <ChipToggle size="lg" on={status === 'blocked'} onClick={() => { setStatus(status === 'blocked' ? 'all' : 'blocked'); setPicked(new Set()); }}>Με εκκρεμότητες</ChipToggle>
+          <ChipToggle size="lg" on={status === 'ready'} onClick={() => { setStatus(status === 'ready' ? 'all' : 'ready'); setPicked(new Set()); }}>Έτοιμοι</ChipToggle>
           {manager && (
+            <div style={{ minWidth: 0, flex: '0 1 220px' }}>
             <CustomSelect ariaLabel="Υπεύθυνος" value={assignee || 'any'} onChange={v => { setAssignee(v === 'any' ? '' : v); setPicked(new Set()); }}
               options={[{ value: 'any', label: 'Κάθε υπεύθυνος' },
                 ...activeMembers.map(m => ({ value: m.userId as string, label: memberName(m.userId as string, m.email) })),
                 { value: '-', label: 'Χωρίς υπεύθυνο' }]} />
+            </div>
           )}
-          <CustomSelect ariaLabel="Κατάσταση" value={status} onChange={v => { setStatus(v as StatusFilter); setPicked(new Set()); }}
-            options={[{ value: 'all', label: 'Κάθε κατάσταση' }, { value: 'blocked', label: 'Με εκκρεμότητες' }, { value: 'ready', label: 'Έτοιμοι' }]} />
         </div>
       )}
 
@@ -798,19 +868,21 @@ export default function AccountantWorkspace() {
                       {c.properties === 1 ? '1\u00a0ακίνητο' : `${c.properties}\u00a0ακίνητα`}
                       {c.afm ? ` · ΑΦΜ ${c.afm}` : ''}
                     </p>
+                    {afmChanged.has(c.ownerId) && (
+                      <p style={{ ...metaLine, color: 'var(--warning-on-container)', fontWeight: 600 }}>
+                        Ο πελάτης άλλαξε το ΑΦΜ του {afmChanged.get(c.ownerId)}. Για το myDATA έλεγξέ το στο myAADE σου.
+                      </p>
+                    )}
                     {/* ΠΟΤΕ ΚΙΝΗΘΗΚΕ ΤΕΛΕΥΤΑΙΑ ΦΟΡΑ. Δύο πελάτες με τα ίδια κενά
                         είναι εντελώς διαφορετική δουλειά όταν ο ένας καταχώρησε
                         χθες και ο άλλος τον Μάρτιο. */}
-                    <p style={metaLine}>{lastMove(c.lastActivity)}</p>
-                    {/* Ο ΥΠΕΥΘΥΝΟΣ ΣΕ ΔΙΚΗ ΤΟΥ ΓΡΑΜΜΗ. Κολλημένος πίσω από την
-                        «Τελευταία καταχώρηση» τύλιγε και το email του έπεφτε
-                        μόνο του στην επόμενη σειρά. */}
-                    {team && (
-                      <p style={{ ...metaLine, overflowWrap: 'anywhere' }}>
-                        {(c.assignees ?? []).length === 0 ? 'Χωρίς υπεύθυνο'
-                          : `${(c.assignees ?? []).length === 1 ? 'Υπεύθυνος' : 'Υπεύθυνοι'}: ${(c.assignees ?? []).map(a => memberName(a.userId, a.name)).join(', ')}`}
-                      </p>
-                    )}
+                    {/* ΜΙΑ ΓΡΑΜΜΗ META («πιο απλό», 29/11/2026): πότε κινήθηκε και ποιος
+                        τον έχει. Το email ενός υπευθύνου σπάει όπου χρειάζεται
+                        (`anywhere`), αντί να πέφτει μόνο του σε δεύτερη σειρά. */}
+                    <p style={{ ...metaLine, overflowWrap: 'anywhere' }}>
+                      {lastMove(c.lastActivity)}
+                      {team && ` · ${(c.assignees ?? []).length === 0 ? 'χωρίς υπεύθυνο' : (c.assignees ?? []).map(a => memberName(a.userId, a.name)).join(', ')}`}
+                    </p>
                     {/* ΤΟ ΜΗΔΕΝ ΔΕΝ ΓΡΑΦΕΤΑΙ ΩΣ ΠΟΣΟ. Πελάτης χωρίς καμία
                         καταχώρηση δεν έχει έσοδα «0,00€»: δεν έχει μέτρηση. Και
                         όποιος δεν απάντησε λείπει, δεν μηδενίζεται. Η ετικέτα
@@ -840,7 +912,7 @@ export default function AccountantWorkspace() {
                   {((kinds.length > 0 && act) || (firm ? manager : true)) && (
                     <div className="po-noprint" style={{ display: 'flex', alignItems: 'center', gap: T.sp.sm, minHeight: T.h.md }}>
                       {kinds.length > 0 && act && (
-                        <ActionMenu label="Καταχώρηση" title={`Καταχώρηση για ${c.name}`}
+                        <ActionMenu label="Νέα εγγραφή" title={`Νέα εγγραφή για ${c.name}`}
                           items={kinds.map(k => ({ key: k, label: ENTRY_LABEL[k], onClick: () => setEntry({ c, kind: k }) }))} />
                       )}
                       {(firm ? manager : true) && (
@@ -868,24 +940,42 @@ export default function AccountantWorkspace() {
                   const upload = (label: string) => (
                     <Btn className="po-noprint" variant="secondary" onClick={() => void openImport(c)}>{label}</Btn>
                   );
+                  // «ΖΗΤΗΘΗΚΕ» ΣΗΜΑ, Η ΑΝΑΚΛΗΣΗ ΣΤΟ «⋯» («πιο απλό», 29/11/2026): ένα
+                  // «Πάρ’ το πίσω» δίπλα σε κάθε αίτημα ήταν η πιο ορατή κίνηση της
+                  // κάρτας, ενώ είναι η πιο σπάνια.
                   const withdraw = (ids: string[]) => (
-                    <Btn className="po-noprint" variant="ghost" onClick={() => void unask(ids)} disabled={withdrawing !== null}>Πάρ’ το πίσω</Btn>
+                    <span className="po-noprint">
+                      <ActionMenu iconOnly label={`Ενέργειες για το αίτημα`}
+                        items={[{ key: 'unask', label: 'Πάρ’ το πίσω', onClick: () => { if (withdrawing === null) void unask(ids); } }]} />
+                    </span>
                   );
                   const asked = (at: string) => (
                     <Chip>{`Ζητήθηκε ${fd(at)}`}</Chip>
                   );
                   return <>
-                    {gapRows.length > 0 && (
-                      <CardSection label="Τι λείπει">
+                    {gapRows.length > 0 && (() => {
+                      // ΕΝΑ «ΖΗΤΗΣΕ ΟΛΑ», ΟΧΙ ΕΝΑ ΚΟΥΜΠΙ ΑΝΑ ΓΡΑΜΜΗ (Μ18, 23/11/2026).
+                      // Με δύο ή περισσότερα που δεν έχουν ζητηθεί, το κουμπί πάει
+                      // στην κεφαλίδα της ενότητας και στέλνει ένα μήνυμα· στο
+                      // παράθυρο ο λογιστής βγάζει όποιο δεν θέλει τώρα.
+                      const open = gapRows.filter(r => r.requests.length === 0).map(r => ({ key: r.gap.key, item: r.gap.item }));
+                      const together = act && open.length > 1;
+                      return (
+                      <CardSection label="Τι λείπει" action={together ? (
+                        <Btn className="po-noprint" variant="secondary" haspopup="dialog"
+                          onClick={() => setAskFor({ ownerId: c.ownerId, ownerName: c.name, items: open, contact: { email: c.email, phone: c.phone } })}>
+                          {`Ζήτησε όλα (${open.length})`}
+                        </Btn>
+                      ) : undefined}>
                         {gapRows.map(({ gap: g, requests: rq }) => (
                           <ItemRow key={g.key}
                             text={<span style={{ color: g.blocking ? 'var(--text-primary)' : 'var(--text-secondary)', fontWeight: g.blocking ? 600 : 400 }}>{g.item}</span>}
                             note={rq[0]?.note ? `«${rq[0].note}»` : undefined}>
                             {rq.length > 0 && asked(rq[0].createdAt)}
                             {act && rq.length > 0 && withdraw(rq.map(r => r.id))}
-                            {act && rq.length === 0 && (
+                            {act && rq.length === 0 && !together && (
                               <Btn className="po-noprint" variant="secondary" haspopup="dialog"
-                                onClick={() => setAskFor({ ownerId: c.ownerId, ownerName: c.name, key: g.key, item: g.item, contact: { email: c.email, phone: c.phone } })}>
+                                onClick={() => setAskFor({ ownerId: c.ownerId, ownerName: c.name, items: [{ key: g.key, item: g.item }], contact: { email: c.email, phone: c.phone } })}>
                                 Ζήτησέ το
                               </Btn>
                             )}
@@ -895,7 +985,8 @@ export default function AccountantWorkspace() {
                           </ItemRow>
                         ))}
                       </CardSection>
-                    )}
+                      );
+                    })()}
 
                     {/* Ο ΠΕΛΑΤΗΣ ΠΟΥ ΕΡΧΕΤΑΙ ΕΤΟΙΜΟΣ: σύγκριση με την ΑΑΔΕ και φάκελος. */}
                     {(aadeLine || packs.length > 0) && (
@@ -950,7 +1041,7 @@ export default function AccountantWorkspace() {
 
       {askFor && (
         <RequestSheet target={askFor} year={year} from={firm?.name} onClose={() => setAskFor(null)}
-          onSend={note => ask(askFor, note)} />
+          onSend={(note, items) => ask(askFor, note, items)} />
       )}
 
       {entry && (
@@ -974,15 +1065,6 @@ export default function AccountantWorkspace() {
         />
       )}
 
-      {/* Ο ΚΑΝΟΝΑΣ ΤΗΣ ΠΡΟΣΒΑΣΗΣ, ΣΤΟ ΠΛΑΤΟΣ ΤΗΣ ΣΕΛΙΔΑΣ. Με όριο 65 χαρακτήρων
-          έσπαγε στη μέση της φράσης και άφηνε κενό δεξιά, ενώ όλα τα μπλοκ από
-          πάνω πιάνουν όλο το πλάτος (απόφαση ιδιοκτήτη, 09/11/2026). */}
-      <div style={{ margin: `${T.sp.section}px 0 0` }}>
-        <p style={{ ...TT.label, color: 'var(--text-tertiary)', margin: 0 }}>Ποιους βλέπεις</p>
-      <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-secondary)', margin: `${T.sp.xs}px 0 0`, lineHeight: 1.6, fontFamily: T.font.sans }}>
-          Βλέπεις μόνο τους πελάτες που έχουν εξουσιοδοτήσει το γραφείο. Η πρόσβαση λήγει αμέσως με την ανάκλησή της από τον πελάτη ή με την αποχώρησή σου από το γραφείο.
-        </p>
-      </div>
       </main>
     </div>
   );

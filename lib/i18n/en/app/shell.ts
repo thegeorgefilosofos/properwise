@@ -78,16 +78,8 @@ export const SHELL_EN = {
     retry: 'Try again',
   },
   empty: {
-    title: 'Start with one property',
-    body: 'The type, the status and a name are enough, for example “Downtown apartment”. You can fill in the rest whenever you like.',
-    steps: [
-      ['The basics', 'Type, status and a name.'],
-      ['One bill', 'Take a photo, check the amounts and it is filed under the property.'],
-      ['Your ENFIA', 'An estimate of Greece’s annual property tax, with what is still missing for your accountant.'],
-    ] as readonly (readonly [string, string])[],
-    add: 'Add your property',
-    fromE9: 'From form E9 or ENFIA',
-    example: 'See an example',
+    welcome: (name: string) => (name ? `Welcome, ${name}` : 'Welcome'),
+    add: 'Add your first property',
   },
   back: (tab: string) => `Back: ${tab}`,
   mainNav: 'Main navigation',

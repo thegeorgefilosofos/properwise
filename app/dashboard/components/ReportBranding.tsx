@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { T, TT, Btn, InfoBanner, Spinner, Card, SecHdr, fixedCols, RuntimeImg } from '@/components/Theme';
+import { T, TT, Btn, InfoBanner, Card, SecHdr, fixedCols, RuntimeImg, Skeleton } from '@/components/Theme';
 import { TextInput, Toggle } from './UIComponents';
 import { PLANS, type PlanId } from '@/lib/billing/plans';
 import { planAtLeast, FEATURE_MIN_PLAN } from '@/lib/billing/entitlements';
@@ -99,7 +99,7 @@ export default function ReportBranding({ userId, plan, onUpgrade }: { userId: st
     setSaved(true); setTimeout(() => setSaved(false), 2000);
   };
 
-  if (loading) return <Spinner label="Φόρτωση…" />;
+  if (loading) return <Skeleton rows={4} h={44} r={T.radius.inner} style={{ padding: T.sp.lg }} />;
 
   // ΤΟ «ΔΙΑΦΟΡΕΤΙΚΟ ΑΠΟ agency» ΕΚΛΕΙΝΕ ΕΞΩ ΤΟΝ ΑΚΡΙΒΟΤΕΡΟ ΣΥΝΔΡΟΜΗΤΗ.
   // Ο κάτοχος του «Επαγγελματίας+» πληρώνει 79,90€ τον μήνα για ένα πακέτο που

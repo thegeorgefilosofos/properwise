@@ -7,7 +7,7 @@
 // πώλησης, ταμειακές ροές, ισοζύγιο. Παίρνουν ό,τι δείχνουν από την κατάσταση
 // της καρτέλας (useAccounting) και δεν γράφουν τίποτα μόνες τους.
 // ═══════════════════════════════════════════════════════════════════════════
-import { T, fixedCols, Stat, widestOf, ChipToggle, fe } from '@/components/Theme'
+import { T, fixedCols, Stat, widestOf, Segmented, fe } from '@/components/Theme'
 import { card, cardTitle, Fold, OutLink, Check } from './Bits'
 import type { AccountingProps, AccountingState } from './useAccounting'
 import { Layers, ChevronRight, Lightbulb, Landmark } from 'lucide-react'
@@ -287,12 +287,8 @@ export function TransferCostCard({
           </div>
         </button>
         {xferOpen&&(
-        <div style={{ display:'flex', background:'var(--bg-elevated)', border:'1px solid var(--border-subtle)', borderRadius:10, padding:2, gap:2 }}>
-          {/* `seg` και όχι `chip`: το πλαίσιο γύρω τους έχει ήδη περίγραμμα. */}
-          {([['buy','Αγορά'],['sell','Πώληση']] as ['buy'|'sell',string][]).map(([s,label])=>(
-            <ChipToggle key={s} on={xferSide===s} shape="seg" onClick={()=>setXferSide(s)}>{label}</ChipToggle>
-          ))}
-        </div>
+        <Segmented label="Πλευρά" value={xferSide} onChange={setXferSide}
+          options={[{value:'buy',label:'Αγορά'},{value:'sell',label:'Πώληση'}]}/>
         )}
       </div>
       {xferOpen&&(<>
@@ -309,11 +305,8 @@ export function TransferCostCard({
         )}
         {xferSide==='buy'&&xferFirstHome&&(
           <>
-            <div role="group" aria-label="Οικογενειακή κατάσταση" style={{ display:'flex', background:'var(--bg-elevated)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.inner, padding:2, gap:2 }}>
-              {([[false,'Άγαμος'],[true,'Έγγαμος']] as [boolean,string][]).map(([m,label])=>(
-                <ChipToggle key={label} on={xferMarried===m} shape="seg" onClick={()=>setXferMarried(m)}>{label}</ChipToggle>
-              ))}
-            </div>
+            <Segmented label="Οικογενειακή κατάσταση" value={xferMarried?'married':'single'} onChange={v=>setXferMarried(v==='married')}
+              options={[{value:'single',label:'Άγαμος'},{value:'married',label:'Έγγαμος'}]}/>
             <label style={{ display:'flex', alignItems:'center', gap:8, fontSize: 'var(--fs-base)', color:'var(--text-secondary)', fontFamily: T.font.sans }}>
               <span>Τέκνα</span>
               <input id="xfer-children" type="number" inputMode="numeric" min={0} max={20} value={xferChildren} onKeyDown={e=>{ if(e.key==='-'||e.key==='e'||e.key==='+'||e.key==='.'||e.key===',') e.preventDefault() }} onChange={e=>setXferChildren(Math.min(20,Math.max(0,Math.floor(Number(e.target.value)||0))))}

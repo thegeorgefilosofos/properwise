@@ -5,7 +5,7 @@ import { NumberInput, CustomSelect, TextInput, Toggle, DatePicker } from './UICo
 import { useBillsSettings } from './BillsSettings';
 import { usePropertyHeating } from './usePropertyHeating';
 import { HEATING_TYPES, isCentralHeating } from '@/lib/property/heating';
-import { T, fe, feRate, fieldRow, fixedCols, fp, Spinner, pressable } from '@/components/Theme';
+import { T, fe, feRate, fieldRow, fixedCols, fp, pressable, Skeleton } from '@/components/Theme';
 import { waterMonthly, waterMonthlyText } from '@/lib/energy/tariff';
 import { AsOfNote } from '@/components/AsOfNote';
 import { telecomAsOf, asOfDate } from '@/lib/facts/prices';
@@ -567,7 +567,7 @@ export default function BillsProviders({ propertyId, userId = '', only }: Props)
     );
   };
 
-  if (loading) return <Spinner label="Φόρτωση…" />;
+  if (loading) return <Skeleton rows={4} h={44} r={T.radius.inner} style={{ padding: T.sp.lg }} />;
 
   return (
     <div style={{ fontFamily: T.font.sans, color: 'var(--text-primary)' }}>
@@ -621,7 +621,7 @@ export default function BillsProviders({ propertyId, userId = '', only }: Props)
 
           {selectedPlan && (
             <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '11px 16px', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 10, fontSize: 'var(--fs-xs)', fontFamily: T.font.sans }}>
-              <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--border-default)', flexShrink: 0 }}/>
+              <div style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: 'var(--border-default)', flexShrink: 0 }}/>
               <span style={{ color: 'var(--text-secondary)', flex: 1 }}>{selectedPlan.note} · {selectedPlan.hasPhone === null ? 'Σταθερό τηλέφωνο: δεν επιβεβαιώθηκε' : selectedPlan.hasPhone ? 'Περιλαμβάνει σταθερό τηλέφωνο' : 'Χωρίς σταθερό τηλέφωνο'}</span>
               {provData?.url && (
                 <a href={provData.url} target="_blank" rel="noopener noreferrer" className="tap-link"
@@ -666,7 +666,7 @@ export default function BillsProviders({ propertyId, userId = '', only }: Props)
             if (days > 90 || days < 0) return null;
             return (
               <div style={{ background: days <= 14 ? 'color-mix(in srgb, var(--negative) 7%, transparent)' : 'color-mix(in srgb, var(--warning) 7%, transparent)', border: `1px solid ${days <= 14 ? 'color-mix(in srgb, var(--negative) 25%, transparent)' : 'color-mix(in srgb, var(--warning) 25%, transparent)'}`, borderRadius: T.radius.inner, padding: '10px 16px', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 10, fontSize: 12, fontFamily: T.font.sans }}>
-                <div style={{ width: 6, height: 6, borderRadius: '50%', background: days <= 14 ? 'var(--negative)' : 'var(--warning)', flexShrink: 0 }}/>
+                <div style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: days <= 14 ? 'var(--negative)' : 'var(--warning)', flexShrink: 0 }}/>
                 <span style={{ color: 'var(--text-secondary)' }}>
                   Λήξη συμβολαίου Internet σε{' '}
                   <strong style={{ color: days <= 14 ? 'var(--negative)' : 'var(--warning)' }}>{days} {days === 1 ? 'ημέρα' : 'ημέρες'}</strong>
@@ -687,7 +687,7 @@ export default function BillsProviders({ propertyId, userId = '', only }: Props)
                 {phoneFeatures.map(f => (
                   <div key={f.key} {...pressable(f.toggle)} title={f.tip}
                     style={{ display: 'flex', alignItems: 'center', gap: 6, background: f.val ? 'var(--accent-soft)' : 'var(--bg-base)', border: `1px solid ${f.val ? 'var(--accent)' : 'var(--border-subtle)'}`, borderRadius: T.radius.btn, padding: '7px 14px', cursor: 'pointer', transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s' }}>
-                    <div style={{ width: 6, height: 6, borderRadius: '50%', background: f.val ? 'var(--accent)' : 'var(--border-default)', flexShrink: 0 }}/>
+                    <div style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: f.val ? 'var(--accent)' : 'var(--border-default)', flexShrink: 0 }}/>
                     <span style={{ fontSize: 'var(--fs-xs)', color: f.val ? 'var(--accent)' : 'var(--text-secondary)', fontWeight: f.val ? 600 : 400, fontFamily: T.font.sans }}>{f.label}</span>
                   </div>
                 ))}

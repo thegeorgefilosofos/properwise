@@ -27,6 +27,24 @@ const wfRun = (body) => `name: m\non: workflow_dispatch\njobs:\n  m:\n    runs-o
 
 export const MUTATIONS = {
   // Το `.limit(2000)` του προγραμματιστή της ουράς, ξαναφερμένο: ο διακομιστής το κόβει στις 1.000.
+  // Το κλειδί του λογιστή σε log: ακριβώς το σφάλμα του guard-mydata-key.
+  // Ε2 (24/11/2026): κάθε κανόνας χωριστά. Το κλειδί σε log, σε αποθήκευση του
+  // φυλλομετρητή, σε κλήση της βάσης· συνάρτηση που το φυλάει ή cron που αντλεί
+  // χωρίς τον λογιστή, ζωντανά στο τέλος των μεταναστεύσεων.
+  'mydata-key': { every: [
+    { file: 'supabase/functions/mydata-sync/index.ts', from: "      const subscriptionKey = String(body.key ?? '').trim()\n", to: "      const subscriptionKey = String(body.key ?? '').trim()\n      console.log('mydata creds', subscriptionKey)\n" },
+    { add: 'lib/mydata/__mut_storage__.ts', content: "export const keep = (k: string) => window.sessionStorage.setItem('mydata', k)\n" },
+    { add: 'lib/mydata/__mut_rpc__.ts', content: "export const save = (db: any, key: string) => db.rpc('mydata_save', { p_key: key })\n" },
+    { add: 'supabase/migrations/29991231235959_mut_mydata_key.sql', content: "create or replace function public.mydata_key_store(p_accountant uuid, p_user_id text, p_key text)\nreturns void language sql as $$ select 1 $$;\n" },
+    { add: 'supabase/migrations/29991231235958_mut_mydata_cron.sql', content: "select cron.schedule('mydata-sync-nightly', '17 1 * * *', format($cron$ select net.http_post(url := %L) $cron$, 'https://x/functions/v1/mydata-sync'));\n" },
+  ] },
+  // Πάροχοι 24/11/2026: λάθος ψηφίο ελέγχου, ΑΦΜ δύο φορές (ως παλιό άλλου
+  // παρόχου), και το ΑΦΜ καυσίμων που δεν μπαίνει ποτέ.
+  'provider-afm': { every: [
+    { file: 'lib/mydata/providers.ts', from: "afm: '090000045', name: 'ΔΕΗ'", to: "afm: '090000046', name: 'ΔΕΗ'" },
+    { file: 'lib/mydata/providers.ts', from: "afm: '998808439', name: 'VOLTERRA Α.Ε.'", to: "afm: '998283692', name: 'VOLTERRA Α.Ε.'" },
+    { file: 'lib/mydata/providers.ts', from: "afm: '800750372', name: 'Volton'", to: "afm: '094014201', name: 'Volton'" },
+  ] },
   'server-row-cap': { add: 'lib/__mut__.ts', content: "export const q = (db: any) => db.from('email_outbox').select('id').limit(2000)\n" },
   // Προστασία ιδιοκτήτη (12/11/2026): κάθε κανόνας του φύλακα, χωριστά.
   'enforcement-rules': { every: [
@@ -75,6 +93,15 @@ export const MUTATIONS = {
   // σε τέσσερις οθόνες (05.10.2026).
   // Ο πίνακας τιμών internet χάνει ξανά τη γραμμή «Τελευταία ενημέρωση · Πηγή».
   'price-asof': { file: 'app/dashboard/components/BillsProviders.tsx', from: '<AsOfNote fact={telecomAsOf(s.internetProvider, provData?.label)} />', to: '' },
+  // Ακριβώς ό,τι έκοψε το «Πιο απλό, 1» (29/11/2026): δεύτερο γεμάτο κουμπί στη
+  // Λογιστική (το «Νέα δαπάνη» της άδειας χρονιάς ξανά κύριο) και ο υπότιτλος
+  // «Έσοδα, φόρος και καθαρό αποτέλεσμα.» ξανά ορατός στην κεφαλίδα της.
+  'screen-budget': { every: [
+    { file: 'app/dashboard/components/TabAccounting.tsx', from: "{income && <Btn variant=\"secondary\" onClick", to: "{income && <Btn variant=\"primary\" onClick" },
+    { file: 'app/dashboard/components/TabAccounting.tsx', from: "margin:0, letterSpacing:'0.1px' }}>Λογιστική</h1>", to: "margin:0, letterSpacing:'0.1px' }}>Λογιστική</h1><p>Έσοδα, φόρος και καθαρό αποτέλεσμα.</p>" },
+    // Τα νομικά κείμενα δεν μετρούν λέξεις, αλλά το ένα κύριο κουμπί ισχύει κι εκεί.
+    { add: 'app/cookies/page.tsx', content: "import { Btn } from '@/components/Theme'\nexport default function Page() {\n  return <><Btn variant=\"primary\">Αποδοχή</Btn><Btn variant=\"primary\">Απόρριψη</Btn></>\n}\n" },
+  ] },
   'facts-sums': { add: 'app/dashboard/components/__mut_sums__.tsx', content: "export default function MutationProbe({ rows }: { rows: { amount: number }[] }) {\n  const total = rows.reduce((s, r) => s + r.amount, 0)\n  return <span>{total}</span>\n}\n" },
 
   // Η ΜΕΤΑΛΛΑΞΗ ΓΡΑΦΕΙ ΤΟ ΔΟΛΩΜΑ, ΟΧΙ ΤΗ ΔΙΕΥΘΥΝΣΗ. Ο φύλακας κρατά και το
@@ -828,6 +855,11 @@ export const MUTATIONS = {
   'ci-minutes': { every: [
     { file: '.github/workflows/db-backup.yml', from: 'cron:', to: "cron: '*/5 * * * *'   # μετάλλαξη\n    # cron:" },
     { file: '.github/workflows/weekly-quality.yml', from: "cron: '47 20 * * 0'", to: "cron: '47 20 * * *'" },
+    // Αν σβήσει το `if: private != true` από τους βοηθούς έρευνας, η δουλειά
+    // ξαναμετριέται ως ιδιωτική και ο μετρητής πέφτει κάτω από το δάπεδο: ο
+    // φύλακας ΠΡΕΠΕΙ να ξανακοκκινίσει. Αλλιώς η εξαίρεση «δημόσιο» θα έκρυβε
+    // πραγματικό κόστος σε μελλοντικό ιδιωτικό αποθετήριο.
+    { file: '.github/workflows/research.yml', from: '    if: github.event.repository.private != true\n', to: '' },
   ] },
   // Ένα npm script που δείχνει σε αρχείο του scripts/ και δεν το καλεί κανένα
   // workflow: ακριβώς το «γραμμένος και μη συνδεδεμένος».

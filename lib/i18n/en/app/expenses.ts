@@ -62,6 +62,7 @@ export const EXPENSES_EN = {
   scan: SCAN_EN,
   /** Η σύγκριση μηνών (ExpenseCompare). */
   compare: {
+    analysis: 'Analysis',
     monthOf,
     short: (m0: number) => (MONTHS_EN[m0] ?? '').slice(0, 3),
     vs: (key: string) => `${monthOf(key)} compared with`,
@@ -72,6 +73,7 @@ export const EXPENSES_EN = {
     isNew: 'new', stopped: 'stopped',
     rest: 'Other',
     noData: 'No expenses recorded in this period.',
+    periodLabel: 'Compared with',
     fromLastYear: 'from last year',
     twelve: 'Twelve months',
     average: 'average',
@@ -103,7 +105,9 @@ export const EXPENSES_EN = {
   filter: 'Filter expenses',
   all: 'All',
   overdue: (n: number) => `Overdue ${n}`,
-  pending: (n: number) => `Pending ${n}`,
+  pending: (n: number) => `Not due ${n}`,
+  inbox: 'Inbox',
+  inboxNew: (n: number) => `${n} new`,
   clearFilter: 'Clear filter',
   overBudget: (label: string) => `Over budget: ${label}`,
   missingTitle: (n: number) => (n === 1 ? 'One recurring expense hasn’t been recorded yet' : `${n} recurring expenses haven’t been recorded yet`),

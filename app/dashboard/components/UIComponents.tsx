@@ -8,7 +8,7 @@ import { LocaleOverrideContext } from '@/lib/i18n/useLocale';
 // ελληνικά, ίδια ως το byte.
 const useAppIsEn = () => useContext(LocaleOverrideContext) === 'en';
 import { createPortal } from 'react-dom';
-import { Btn, IconBtn, ChipToggle } from '@/components/ThemeCore';
+import { Btn, IconBtn, Segmented } from '@/components/ThemeCore';
 import { T, localDay } from '@/components/tokens';
 import { Z } from '@/components/tokens';
 import { acceptNumeric, forDisplay } from '@/lib/core/numInput';
@@ -190,7 +190,7 @@ export const FIELD_LABEL_ROW = (fieldLabelStyle.minHeight as number) + (fieldLab
 export const INFO_GLYPH = 15;
 export function InfoGlyph() {
   return (
-    <span aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: INFO_GLYPH, height: INFO_GLYPH, borderRadius: '50%', border: '1px solid var(--border-default)', color: 'var(--text-tertiary)', flexShrink: 0, boxSizing: 'border-box' }}>
+    <span aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: INFO_GLYPH, height: INFO_GLYPH, borderRadius: T.radius.pill, border: '1px solid var(--border-default)', color: 'var(--text-tertiary)', flexShrink: 0, boxSizing: 'border-box' }}>
       <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 8h.01M11 12h1v4h1" /></svg>
     </span>
   );
@@ -241,7 +241,7 @@ export function InfoDot({ text, label }: { text: string; label?: string }) {
         onPointerLeave={(e) => { if (e.pointerType === 'mouse') hide() }}
         onFocus={(e) => { if (e.target.matches(':focus-visible')) show() }} onBlur={hide}
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (open) { hide() } else { show() } }}
-        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', verticalAlign: 'middle', marginLeft: 0, marginTop: -8, marginBottom: -8, padding: 0, width: T.h.sm, height: T.h.sm, borderRadius: '50%', border: 'none', background: 'transparent', color: 'var(--text-tertiary)', cursor: 'help', flexShrink: 0 }}>
+        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', verticalAlign: 'middle', marginLeft: 0, marginTop: -8, marginBottom: -8, padding: 0, width: T.h.sm, height: T.h.sm, borderRadius: T.radius.pill, border: 'none', background: 'transparent', color: 'var(--text-tertiary)', cursor: 'help', flexShrink: 0 }}>
         <InfoGlyph />
       </button>
       {open && typeof document !== 'undefined' && createPortal(
@@ -911,7 +911,7 @@ export function CustomSelect({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
-          {selected?.dot && <div style={{ width: 8, height: 8, borderRadius: '50%', background: selected.dot, flexShrink: 0 }}/>}
+          {selected?.dot && <div style={{ width: 8, height: 8, borderRadius: T.radius.pill, background: selected.dot, flexShrink: 0 }}/>}
           {selected?.color && <div style={{ width: 10, height: 10, borderRadius: 3, background: selected.color, flexShrink: 0 }}/>}
           {/* `po-field-value`: 16 στην αφή, όπως κάθε <input> δίπλα του (globals.css). */}
           <span className="po-elide po-field-value" data-empty={selected ? undefined : ''} style={{
@@ -981,7 +981,7 @@ export function CustomSelect({
                 transition: 'background 0.1s',
               }}
             >
-              {opt.dot && <div style={{ width: 8, height: 8, borderRadius: '50%', background: opt.dot, flexShrink: 0 }}/>}
+              {opt.dot && <div style={{ width: 8, height: 8, borderRadius: T.radius.pill, background: opt.dot, flexShrink: 0 }}/>}
               {opt.color && <div style={{ width: 10, height: 10, borderRadius: 3, background: opt.color, flexShrink: 0 }}/>}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ overflowWrap: 'anywhere', textWrap: 'balance' }}>{opt.label}</div>
@@ -1153,7 +1153,7 @@ export function DatePickerPanel({ value, today, initialView = 'days', onPick, on
                 aria-pressed={isSelected}
                 style={{
                   width: '100%', aspectRatio: '1',
-                  borderRadius: '50%',
+                  borderRadius: T.radius.pill,
                   border: 'none',
                   background: isSelected ? 'var(--accent)' : 'transparent',
                   color: isSelected ? 'var(--accent-text)' : isToday ? 'var(--accent)' : 'var(--text-primary)',
@@ -1167,7 +1167,7 @@ export function DatePickerPanel({ value, today, initialView = 'days', onPick, on
               >
                 {day}
                 {isToday && !isSelected && (
-                  <div style={{ position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)', width: 4, height: 4, borderRadius: '50%', background: 'var(--accent)' }}/>
+                  <div style={{ position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)', width: 4, height: 4, borderRadius: T.radius.pill, background: 'var(--accent)' }}/>
                 )}
               </button>
             );
@@ -1506,7 +1506,7 @@ export function ToggleTrack({ on }: { on: boolean }) {
       <span style={{
         display: 'block',
         width: thumb, height: thumb,
-        borderRadius: '50%',
+        borderRadius: T.radius.pill,
         background: on ? 'var(--accent-text)' : 'var(--text-secondary)',
         position: 'absolute',
         top: '50%',
@@ -1816,7 +1816,7 @@ export function ServiceBySelect({ label, value, onChange, labels }: { label: str
               fontWeight: 500,
               letterSpacing: '0.1px',
               cursor: 'pointer',
-              borderRadius: T.radius.modal,
+              borderRadius: T.radius.pill,
               border: `1px solid ${value === v ? SB_COLORS[v] : 'var(--border-default)'}`,
               background: value === v ? `var(--accent-dim)` : 'transparent',
               color: value === v ? SB_COLORS[v] : 'var(--text-secondary)',
@@ -1857,32 +1857,11 @@ interface SegmentOption { value: string; label: string; }
  * σχήμα είναι χειρότερη από μία ατελή. Ένα ιδίωμα ανά στοιχείο.
  */
 export function SegmentControl({ options, value, onChange, ariaLabel }: { options: SegmentOption[]; value: string; onChange: (v: string) => void; ariaLabel?: string }) {
-  return (
-    // ══ ΤΟ ΕΠΙΛΕΓΜΕΝΟ ΠΛΑΚΙΔΙΟ ΗΤΑΝ ΠΙΟ ΣΚΟΥΡΟ ΑΠΟ ΤΗ ΡΑΓΑ ΤΟΥ ═══════════════
-    // ΜΕΤΡΗΜΕΝΟ ΣΤΟ ΣΚΟΥΡΟ ΘΕΜΑ: η ράγα ήταν `--bg-elevated`, rgb(53,54,58)· και
-    // το επιλεγμένο κουμπί `--bg-surface`, rgb(41,42,45). Δηλαδή αυτό που είναι
-    // ΕΝΕΡΓΟ βυθιζόταν και ό,τι δεν είναι έμοιαζε να επιπλέει. Η αντίθεση του
-    // κειμένου ήταν μια χαρά (6,67:1)· ανάποδη ήταν η ΕΠΙΦΑΝΕΙΑ· και γι' αυτό
-    // το ανεπίλεκτο διαβαζόταν ως «πολύ σκούρο».
-    //
-    // Η ΜΠΑΡΑ ΦΑΚΩΝ ΤΟΥ ΔΑΝΕΙΟΥ ΤΟ ΕΚΑΝΕ ΗΔΗ ΣΩΣΤΑ: ράγα `--bg-surface`,
-    // ενεργό `--bg-elevated` με σκιά. Ιδιο χειριστήριο, δύο υλοποιήσεις, η μία
-    // ανεστραμμένη. Πλέον μία: η ράγα βυθισμένη, το ενεργό σηκωμένο.
-    <div role="group" aria-label={ariaLabel} style={{
-      display: 'flex',
-      background: 'var(--bg-surface)',
-      border: '1px solid var(--border-subtle)',
-      borderRadius: T.radius.chip,
-      padding: 4,
-      gap: 2,
-    }}>
-      {/* `seg` γιατί η ράγα από πάνω έχει ήδη περίγραμμα: δεύτερο περίγραμμα ανά
-          πλακίδιο θα έδινε διπλή γραμμή. Το ενεργό ξεχωρίζει με επιφάνεια και σκιά. */}
-      {options.map(o => (
-        <ChipToggle key={o.value} shape="seg" grow on={o.value === value} onClick={() => onChange(o.value)}>
-          {o.label}
-        </ChipToggle>
-      ))}
-    </div>
-  );
+  // ══ ΛΕΠΤΟ ΠΕΡΙΤΥΛΙΓΜΑ ΤΟΥ `Segmented` (αξιολόγηση σχεδίασης 3, 23/11/2026) ══
+  // Ηταν δεύτερη υλοποίηση της ίδιας ράγας, με δική της επιφάνεια και δικό της
+  // γέμισμα: η Συνδρομή έδειχνε άλλο σχήμα από το Ημερολόγιο δίπλα. Η όψη ζει
+  // πια σε ένα σημείο (`.po-segmented`), με τη ράγα βυθισμένη και το ενεργό
+  // σηκωμένο, όπως το είχε ήδη η μπάρα φακών του δανείου. Εδώ μένει μόνο το
+  // συμβόλαιο που ξέρουν οι καλούντες.
+  return <Segmented fill label={ariaLabel ?? ''} value={value} onChange={onChange} options={options} />;
 }

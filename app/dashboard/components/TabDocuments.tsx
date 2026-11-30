@@ -1,10 +1,12 @@
 'use client';
 
+import { useNarrow } from '@/components/useNarrow';
+import { ActionMenu } from '@/components/ActionMenu';
 import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import * as expenses from '@/lib/data/expenses';
 import * as billStore from '@/lib/data/bills';
-import { T, fd, fe, fn, Modal, Skeleton, EmptyState, InfoBanner, PageTitle, SecHdr, SelectBox, Chip, Btn, IconBtn, ChipToggle, ExportButton, ABSENT_DATE, pressable, CloseButton, RuntimeImg } from '@/components/Theme';
+import { T, fd, fe, fn, Modal, Skeleton, EmptyState, InfoBanner, PageTitle, SecHdr, SelectBox, Chip, Btn, IconBtn, Segmented, ABSENT_DATE, pressable, CloseButton, RuntimeImg } from '@/components/Theme';
 import { useCoarsePointer } from '@/components/useCoarsePointer';
 import { showTool } from '@/lib/ui/thresholds';
 import { fmtBytes } from '@/lib/core/bytes';
@@ -123,6 +125,8 @@ interface Item {
   isImage: boolean;
   sizeBytes: number | null;
   note: string | null;
+  /** Λογαριασμός που δεν πληρώθηκε: τελεία χρώματος, όχι οι λέξεις «Σε εκκρεμότητα». */
+  pending?: boolean;
   category: string | null;
   raw?: DocRow;          // μόνο για διαγραφή property_documents
   // Τα τρία πεδία των όψεων. Παράγονται σε ΕΝΑ σημείο (enrich, πριν το setItems)
@@ -183,8 +187,6 @@ const enrich = (raw: RawItem): Item => {
 };
 /** Οι σύνδεσμοι κάτω από την προεπισκόπηση (Άνοιγμα, Λήψη): ένα σχήμα για δύο. */
 const LB_LINK: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: T.sp.sm, height: T.h.sm, fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--on-media)', textDecoration: 'none', padding: `0 ${T.sp.lg}px`, borderRadius: T.radius.pill, background: 'rgba(255,255,255,0.14)' };
-/** Η ομάδα δύο κουμπιών ύψους 40: ένα σχήμα για τους τρεις διακόπτες. */
-const SEG: React.CSSProperties = { display: 'flex', gap: 0, height: T.h.lg, alignItems: 'stretch', border: '1px solid var(--border-subtle)', borderRadius: T.radius.badge, overflow: 'hidden', boxSizing: 'border-box' };
 const parseLayout = (raw: string | null): 'columns' | 'list' => (raw === 'list' ? 'list' : 'columns');
 /** Το όνομα που βλέπει ο χρήστης: το κοινό για όσα είναι αρχεία, ο τίτλος για τα υπόλοιπα. */
 const shownName = (i: Item) => (i.raw || i.url ? i.fileName : i.title);
@@ -315,7 +317,13 @@ export default function TabDocuments({
   // Η λογική ζει στο lib/archive/facets.ts, με τα δικά της τεστ.
   const [sel, setSel] = useState<Selection>({});
   const [query, setQuery] = useState('');
-  const [view, setView] = useState<'grid' | 'list'>('grid');
+  // ΛΙΣΤΑ ΣΤΟ ΤΗΛΕΦΩΝΟ (Χ5, 23/11/2026). Το πλέγμα έδινε σε κάθε λογαριασμό
+  // κάρτα 170 εικονοστοιχείων με ένα γενικό εικονίδιο αρχείου: δύο χαρτιά ανά
+  // οθόνη. Κάτω από τα 600 η προεπιλογή είναι η λίστα· ό,τι διαλέξει ο χρήστης
+  // κρατιέται όσο μένει στην καρτέλα.
+  const narrow = useNarrow();
+  const [viewPick, setView] = useState<'grid' | 'list' | null>(null);
+  const view = viewPick ?? (narrow ? 'list' : 'grid');
   // ΜΗΝΕΣ Ή ΦΑΚΕΛΟΙ. Δύο προβολές του ΙΔΙΟΥ φιλτραρισμένου συνόλου· η επιλογή
   // μένει στη συσκευή, ώστε όποιος δουλεύει με φακέλους να τους βρίσκει ξανά.
   const [fbLayout, setFbLayout] = useRemembered<'columns' | 'list'>('pw.archive.layout', parseLayout, v => v, 'columns');
@@ -467,7 +475,10 @@ export default function TabDocuments({
         date: b.due_date || b.created_at || null,
         value: numOrNull(b.amount),
         url: null, isImage: false, sizeBytes: null,
-        note: [b.period, b.paid ? 'Πληρωμένος' : 'Σε εκκρεμότητα'].filter(Boolean).join(' · ') || null,
+        // «ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ» ΓΙΝΕΤΑΙ ΤΕΛΕΙΑ («πιο απλό», 29/11/2026). Η λέξη σε κάθε
+        // γραμμή ήταν ο μισός θόρυβος του αρχείου· το «Πληρωμένος» δεν λέγεται.
+        note: b.period || null,
+        pending: !b.paid,
         category: b.category || null,
       });
     });
@@ -835,12 +846,22 @@ export default function TabDocuments({
   // ΧΩΡΙΣ ΠΕΡΙΤΥΛΙΓΜΑ. Το PageTitle δίνει ήδη flex, κενό 8 και αναδίπλωση στις
   // ενέργειές του· σε τηλέφωνο τις στήνει σε πλέγμα δύο στηλών. Ενα δεύτερο
   // flex από μέσα ακύρωνε το πλέγμα, γιατί τα κουμπιά έπαυαν να είναι παιδιά του.
-  const headerActions = (
+  // ΕΝΑ ΚΥΡΙΟ, ΤΑ ΥΠΟΛΟΙΠΑ ΣΤΟ «⋯» (αξιολόγηση σχεδίασης 3). «Εξαγωγή Excel» και
+  // «Νέο αρχείο» είχαν το ίδιο πλάτος, μισό μισό στα 390: η εξαγωγή διαβαζόταν
+  // ως ισότιμη επιλογή με την καταχώρηση. Μαζί της πάει και η εναλλαγή πλέγμα
+  // ή λίστα, που ήταν τρίτη ράγα με εικονίδια στη σειρά των εργαλείων.
+  const moreItems = [
+    { key: 'xlsx', label: 'Εξαγωγή σε Excel', onClick: exportCsv },
+    ...(showTool('view', items.length) && arrange === 'month'
+      ? [{ key: 'view', label: view === 'grid' ? 'Προβολή σε λίστα' : 'Προβολή σε πλέγμα', onClick: () => setView(view === 'grid' ? 'list' : 'grid') }]
+      : []),
+  ];
+  const headerActions = items.length > 0 ? (
     <>
-      {items.length > 0 && <ExportButton onClick={exportCsv} />}
-      {items.length > 0 && uploadBtn}
+      <ActionMenu iconOnly label="Περισσότερα" items={moreItems} />
+      {uploadBtn}
     </>
-  );
+  ) : null;
   const fileActions = (showFolder: boolean): FileActions => ({
     view, showFolder, selected,
     onToggleSel: toggleSel, onOpenLightbox: setLightbox,
@@ -859,7 +880,6 @@ export default function TabDocuments({
           ακριβώς αυτό: τα χαρτιά, οι άνθρωποι και τα πράγματά του. */}
       {!embedded && (
         <PageTitle title={navLabel('documents')}
-          sub="Τα χαρτιά, οι επαφές και ο εξοπλισμός του ακινήτου"
           right={headerActions}/>
       )}
 
@@ -978,30 +998,17 @@ export default function TabDocuments({
             onClear={k => setSel(s => (k ? clearFacet(s, k as FacetKey) : clearAll()))}/>
         )}
         <div className="ad-toggles">
+          {/* ΤΟ ΕΝΙΑΙΟ `Segmented` (αξιολόγηση σχεδίασης 3). Ηταν δύο ράγες χαπιού
+              δίπλα δίπλα, η μία με εικονίδια, σε τρία πλάτη. Το πλέγμα ή η λίστα
+              ζει πια στο «⋯» της κεφαλίδας. */}
           {showTool('view', items.length) && (
-          <div role="group" aria-label="Οργάνωση αρχείων" style={SEG}>
-            {([['month', 'Μήνες'], ['folder', 'Φάκελοι']] as const).map(([k, label]) => (
-              <ChipToggle key={k} on={arrange === k} onClick={() => setArrange(k)} shape="seg">{label}</ChipToggle>
-            ))}
-          </div>
+          <Segmented label="Οργάνωση αρχείων" value={arrange} onChange={setArrange}
+            options={[{ value: 'month', label: 'Μήνες' }, { value: 'folder', label: 'Φάκελοι' }]} />
           )}
           {/* Στήλες ή λίστα: μόνο στους φακέλους και μόνο όπου χωρούν στήλες (≥1280). */}
           {showTool('view', items.length) && arrange === 'folder' && (
-          <div role="group" aria-label="Προβολή φακέλων" className="ad-wide-only" style={SEG}>
-            {([['columns', 'Στήλες'], ['list', 'Λίστα']] as const).map(([k, label]) => (
-              <ChipToggle key={k} on={fbLayout === k} onClick={() => setFbLayout(k)} shape="seg">{label}</ChipToggle>
-            ))}
-          </div>
-          )}
-          {showTool('view', items.length) && arrange === 'month' && (
-          <div role="group" aria-label="Εμφάνιση" style={SEG}>
-            {([['grid', 'Πλέγμα', <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>],
-               ['list', 'Λίστα', <><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></>]] as const).map(([k, title, ic]) => (
-              <ChipToggle key={k} on={view === k} onClick={() => setView(k)} title={title} shape="seg">
-                <svg aria-hidden="true" {...S} width={15} height={15}>{ic}</svg>
-              </ChipToggle>
-            ))}
-          </div>
+          <Segmented label="Προβολή φακέλων" className="ad-wide-only" value={fbLayout} onChange={setFbLayout}
+            options={[{ value: 'columns', label: 'Στήλες' }, { value: 'list', label: 'Λίστα' }]} />
           )}
         </div>
         {embedded && headerActions}
@@ -1076,7 +1083,7 @@ export default function TabDocuments({
       {lightbox && lightbox.url && (
         <div {...pressable(() => setLightbox(null))}
           style={{ position: 'fixed', inset: 0, background: T.scrim, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: T.sp.xxl, flexDirection: 'column', gap: T.sp.md }}>
-          <CloseButton onClose={() => setLightbox(null)} tone="onMedia" style={{ position: 'absolute', top: T.sp.lg, right: T.sp.lg, borderRadius: '50%' }} />
+          <CloseButton onClose={() => setLightbox(null)} tone="onMedia" style={{ position: 'absolute', top: T.sp.lg, right: T.sp.lg, borderRadius: T.radius.pill }} />
           {/* Η ΑΚΤΙΝΑ ΜΕΝΕΙ T.radius.inner (10), ΟΧΙ T.radius.modal (18). Είχε γίνει
               «modal» στο πέρασμα των tokens, αλλά αυτό ακριβώς λέει το σχόλιο από
               πάνω ότι ΔΕΝ είναι: δεν υπάρχει επιφάνεια παραθύρου εδώ. Η ακτίνα δεν
@@ -1155,8 +1162,8 @@ function FileList({ items, groups, tree, openAll = false, empty, a, onUpload }: 
    κάνει 124. Δεν είναι πολλά λόγια· είναι πολύς αέρας. Με έναν χρόνο χρήσης
    πίσω του, το ίδιο μοτίβο δίνει πενήντα οθόνες.
 
-   ΤΙ ΑΛΛΑΖΕΙ. Ανοιχτοί μένουν οι ΔΥΟ πιο πρόσφατοι μήνες — «Αυτόν τον μήνα»
-   και «Τον προηγούμενο» — που είναι το σύνολο εργασίας. Οι παλιότεροι
+   ΤΙ ΑΛΛΑΖΕΙ. Ανοιχτοί μένουν οι ΔΥΟ πιο πρόσφατοι μήνες, ο τρέχων και ο
+   προηγούμενος, που είναι το σύνολο εργασίας. Οι παλιότεροι
    διπλώνουν. Δεν κρύβεται τίποτα χωρίς σήμα: ο μετρητής αρχείων μένει πάντα
    στην κεφαλίδα, οπότε βλέπεις ότι υπάρχουν και πόσα.
 
@@ -1195,7 +1202,9 @@ function MonthGroups({ groups, a }: { groups: readonly { key: string; label: str
               onClick={() => setShut(prev => ({ ...prev, [m]: !closed }))}>
               <span className="acc-month-dot"/>
               <span className="acc-month-label">{label}</span>
-              <span className="acc-month-count">{its.length} {its.length === 1 ? 'αρχείο' : 'αρχεία'}</span>
+              {/* Μόνο ο αριθμός («πιο απλό»): «1 αρχείο» σε δεκατέσσερις μήνες. Η λέξη
+                  μένει στο όνομα της γραμμής για τον αναγνώστη οθόνης. */}
+              <span className="acc-month-count">{its.length}</span>
               <svg aria-hidden="true" className="acc-month-chevron" width={16} height={16} viewBox="0 0 24 24" fill="none"
                 stroke="var(--text-tertiary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>
             </button>
@@ -1234,7 +1243,7 @@ function FileInner({ items, a }: { items: Item[]; a: FileActions }) {
 // media βάφει λευκό 0,14 χωρίς θόλωμα, εδώ είναι το σκίαστρο 0,55 με blur(2px).
 const OverlayBtn = ({ title, onClick, children }: { title: string; onClick: (e: React.MouseEvent) => void; children: React.ReactNode }) => (
   <button onClick={onClick} title={title} className="po-box"
-    style={{ width: 26, height: 26, borderRadius: '50%', border: 'none', background: 'var(--scrim-media)', color: 'var(--on-media)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{children}</button>
+    style={{ width: 26, height: 26, borderRadius: T.radius.pill, border: 'none', background: 'var(--scrim-media)', color: 'var(--on-media)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{children}</button>
 );
 
 function FileCard({ i, a }: { i: Item; a: FileActions }) {
@@ -1303,14 +1312,19 @@ const RowBtn = ({ title, onClick, children }: { title: string; onClick: () => vo
 function FileRow({ i, a }: { i: Item; a: FileActions }) {
   const [hov, setHov] = useState(false);
   const coarse = useCoarsePointer();
-  const shown = hov || coarse;
+  // ΣΤΟ ΤΗΛΕΦΩΝΟ ΟΙ ΕΝΕΡΓΕΙΕΣ ΣΕ ΕΝΑ «⋯» (Χ5, 23/11/2026). Με τη λίστα ως
+  // προεπιλογή κάτω από τα 600, τα κουμπιά των 44 στη σειρά άφηναν στο όνομα
+  // του αρχείου στήλη μίας λέξης ανά γραμμή (σαρωτής διάταξης, 320 ως 440).
+  // Μένουν το εικονίδιο και το «⋯»· το ποσό πάει στη γραμμή κάτω από το όνομα.
+  const compact = useNarrow();
+  const shown = (hov || coarse) && !compact;
   const sel = a.selected.has(i.id);
   const canFix = !!i.raw && i.raw.kind === 'document';
   const selectable = !!i.raw || !!i.url;
   return (
     <div onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
       style={{ display: 'flex', alignItems: 'center', gap: 12, background: sel ? 'var(--accent-soft)' : 'var(--bg-elevated)', border: `1px solid ${sel ? 'var(--accent-border)' : 'var(--border-subtle)'}`, borderRadius: T.radius.inner, padding: '10px 14px', transition: `background 0.14s ${T.ease.standard}` }}>
-      <div style={{ width: 18, display: 'flex', flexShrink: 0 }}>{selectable && (shown || sel) && <SelectBox checked={sel} onChange={() => a.onToggleSel(i.id)} label={`Επιλογή ${i.title}`}/>}</div>
+      {(!compact || sel) && <div style={{ width: 18, display: 'flex', flexShrink: 0 }}>{selectable && (shown || sel) && <SelectBox checked={sel} onChange={() => a.onToggleSel(i.id)} label={`Επιλογή ${i.title}`}/>}</div>}
       {i.isImage && i.url
         ? <RuntimeImg src={i.url} alt="" onClick={() => a.onOpenLightbox(i)} style={{ width: 44, height: 44, borderRadius: T.radius.badge, objectFit: 'cover', flexShrink: 0, cursor: 'pointer', border: '1px solid var(--border-subtle)' }}/>
         : <div {...pressable(() => { if (canPreview(i)) a.onOpenLightbox(i); })} style={{ width: 44, height: 44, borderRadius: T.radius.badge, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: 'var(--accent)', cursor: canPreview(i) ? 'pointer' : 'default' }}>
@@ -1319,14 +1333,15 @@ function FileRow({ i, a }: { i: Item; a: FileActions }) {
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span className="po-elide" title={i.title} style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', maxWidth: 360 }}>{shownName(i)}</span>
-          <OriginTag i={i}/>
+          {i.pending && <span role="img" aria-label="Σε εκκρεμότητα" title="Σε εκκρεμότητα" style={{ width: 8, height: 8, borderRadius: T.radius.pill, background: 'var(--warning)', flexShrink: 0 }} />}
+          <OriginTag i={i} hide={a.showFolder ? FOLDER_LABEL[i.folder] : undefined}/>
           {a.showFolder && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--accent)', fontWeight: 600 }}>{FOLDER_LABEL[i.folder]}</span>}
         </div>
         <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 2 }}>
-          {[i.date ? fd(i.date) : null, i.sizeBytes ? fmtBytes(i.sizeBytes) : null, i.note, i.originalName ? `Αρχικό: ${i.originalName}` : null].filter(Boolean).join(' · ')}
+          {[compact && i.value != null ? fe(i.value) : null, i.date ? fd(i.date) : null, i.sizeBytes ? fmtBytes(i.sizeBytes) : null, i.note, i.originalName ? `Αρχικό: ${i.originalName}` : null].filter(Boolean).join(' · ')}
         </div>
       </div>
-      {i.value != null && <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{fe(i.value)}</span>}
+      {i.value != null && !compact && <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{fe(i.value)}</span>}
       {shown && i.raw && (
         <>
           {i.downloadUrl && <RowBtn title={`Λήψη ως ${i.fileName}`} onClick={() => window.open(i.downloadUrl!, '_blank', 'noopener')}><IconDownload size={14}/></RowBtn>}
@@ -1334,9 +1349,20 @@ function FileRow({ i, a }: { i: Item; a: FileActions }) {
           {canFix && <RowBtn title="Διόρθωση αναγνώρισης" onClick={() => a.onFix(i)}><IconMoveFolder size={14}/></RowBtn>}
         </>
       )}
-      {i.url && <a className="po-box" href={i.url} target="_blank" rel="noopener noreferrer"
+      {i.url && !compact && <a className="po-box" href={i.url} target="_blank" rel="noopener noreferrer"
         style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--accent)', textDecoration: 'none', padding: '6px 12px', border: '1px solid var(--accent-border)', borderRadius: T.radius.badge, whiteSpace: 'nowrap' }}>Άνοιγμα</a>}
-      {i.raw && <RowBtn title="Διαγραφή" onClick={() => a.onDelete(i)}><IconX/></RowBtn>}
+      {i.raw && !compact && <RowBtn title="Διαγραφή" onClick={() => a.onDelete(i)}><IconX/></RowBtn>}
+      {(i.raw || i.url) && compact && (
+        <ActionMenu iconOnly label={`Ενέργειες για ${shownName(i)}`} items={[
+          ...(i.url ? [{ key: 'open', label: 'Άνοιγμα', onClick: () => { window.open(i.url!, '_blank', 'noopener'); } }] : []),
+          ...(i.downloadUrl ? [{ key: 'dl', label: `Λήψη ως ${i.fileName}`, icon: <IconDownload size={15}/>, onClick: () => { window.open(i.downloadUrl!, '_blank', 'noopener'); } }] : []),
+          ...(i.raw ? [
+            { key: 'rename', label: 'Μετονομασία', icon: <IconPencil size={15}/>, onClick: () => a.onRename(i) },
+            ...(canFix ? [{ key: 'fix', label: 'Διόρθωση αναγνώρισης', icon: <IconMoveFolder size={15}/>, onClick: () => a.onFix(i) }] : []),
+            { key: 'del', label: 'Διαγραφή', danger: true, icon: <IconX size={15}/>, onClick: () => a.onDelete(i) },
+          ] : []),
+        ]}/>
+      )}
     </div>
   );
 }
@@ -1356,8 +1382,12 @@ function FileRow({ i, a }: { i: Item; a: FileActions }) {
    γιατί πρέπει να λένε ό,τι ακριβώς λέει και το μενού· μπαίνουν λοιπόν σε
    εισαγωγικά, όπως ήδη γίνεται στους Πελάτες και στον Βοηθό. Έτσι το όνομα
    μένει αυτούσιο και η πρόταση στέκει. */
-function OriginTag({ i }: { i: Item }) {
-  const label = ORIGIN_LABEL[i.source];
+// Η ΠΗΓΗ ΜΙΑ ΦΟΡΑ (αξιολόγηση σχεδίασης 3). Στη λίστα με φακέλους το chip
+// «από «Λογαριασμοί»» καθόταν ακριβώς πριν από τον φάκελο «Λογαριασμοί»: η ίδια
+// λέξη δύο φορές. Οταν το λέει ήδη ο φάκελος (`hide`), το chip δεν μπαίνει.
+function OriginTag({ i, hide }: { i: Item; hide?: string }) {
+  const origin = ORIGIN_LABEL[i.source];
+  const label = origin && origin !== hide ? origin : undefined;
   if (!i.provider && !label) return null;
   // ΤΟ CHIP ΔΕΝ ΣΥΜΠΙΕΖΕΤΑΙ, ΑΛΛΑΖΕΙ ΓΡΑΜΜΗ (29/10/2026). Ως απλό στοιχείο
   // γραμμής που τυλίγεται, το chip μίκραινε για να χωρέσει δίπλα στο ποσό και
@@ -1390,7 +1420,7 @@ function OriginTag({ i }: { i: Item }) {
 
 // Μικρός σπίνερ γραμμής (ίδια γλώσσα με το Spinner του Theme, χωρίς το padding του).
 const RowSpinner = () => (
-  <span style={{ width: 13, height: 13, borderRadius: '50%', border: '2px solid var(--border-subtle)', borderTopColor: 'var(--accent)', animation: 'spin 0.7s linear infinite', display: 'inline-block', flexShrink: 0 }}/>
+  <span style={{ width: 13, height: 13, borderRadius: T.radius.pill, border: '2px solid var(--border-subtle)', borderTopColor: 'var(--accent)', animation: 'spin 0.7s linear infinite', display: 'inline-block', flexShrink: 0 }}/>
 );
 
 const STAGE_TEXT: Record<DraftStatus, string> = {

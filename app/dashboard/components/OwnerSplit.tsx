@@ -14,7 +14,7 @@ import * as expenses from '@/lib/data/expenses';
 import * as stayStore from '@/lib/data/stays';
 import { hostPayout, type StayAmountLike } from '@/lib/clients/stayAmounts';
 import { stayTotal } from '@/lib/clients/clients';
-import { T, TT, Btn, IconBtn, Badge, EmptyState, Modal, Spinner, ABSENT } from '@/components/Theme';
+import { T, TT, Btn, IconBtn, Badge, EmptyState, Modal, ABSENT, Skeleton } from '@/components/Theme';
 import { acceptNumeric, PCT_MAX } from '@/lib/core/numInput';
 import { Building2 } from 'lucide-react';
 import { InfoHint } from './InfoHint';
@@ -352,7 +352,7 @@ export default function OwnerSplit({ open, onClose, userId, supabase, branding }
         <Btn variant="secondary" onClick={async () => { if (await saveLayout()) onClose(); }}>Αποθήκευση και κλείσιμο</Btn>
         <Btn variant="primary" onClick={exportPdf} disabled={busy || !result.valid || !figures}>{busy ? 'Δημιουργία…' : 'Κατάσταση κατανομής (PDF)'}</Btn>
       </>}>
-      {loading ? <Spinner size={18} label="Φόρτωση…" /> : props.length === 0 ? <EmptyState icon={<Building2 size={20} />} title="Κανένα ακίνητο ακόμη" hint="Πρόσθεσε ακίνητο για να ορίσεις ποσοστά συνιδιοκτησίας." /> : (
+      {loading ? <Skeleton rows={3} h={44} r={T.radius.inner} /> : props.length === 0 ? <EmptyState icon={<Building2 size={20} />} title="Κανένα ακίνητο ακόμη" hint="Πρόσθεσε ακίνητο για να ορίσεις ποσοστά συνιδιοκτησίας." /> : (
       <>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <div style={{ flex: '2 1 200px', minWidth: 0 }}>
