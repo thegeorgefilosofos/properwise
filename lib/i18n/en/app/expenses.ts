@@ -73,6 +73,7 @@ export const EXPENSES_EN = {
     isNew: 'new', stopped: 'stopped',
     rest: 'Other',
     noData: 'No expenses recorded in this period.',
+    periodLabel: 'Compared with',
     fromLastYear: 'from last year',
     twelve: 'Twelve months',
     average: 'average',

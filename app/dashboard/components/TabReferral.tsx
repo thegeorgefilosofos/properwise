@@ -605,7 +605,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
           <Btn variant="secondary" onClick={copyMsg}>
             <Ic d={msgCopied ? 'M20 6 9 17l-5-5' : 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'} s={15} c="var(--text-tertiary)" />{msgCopied ? 'Αντιγράφηκε' : 'Μήνυμα'}
           </Btn>
-          <ActionMenu label="Περισσότερα" items={[
+          <ActionMenu iconOnly label="Περισσότερα" items={[
             { key: 'email', label: 'Ηλεκτρονικό ταχυδρομείο', description: 'Ανοίγει νέο μήνυμα με το κείμενο της πρόσκλησης.', onClick: () => { window.location.href = emailHref; } },
             { key: 'qr', label: 'Κωδικός QR', description: 'Για να τον σαρώσει κάποιος δίπλα σου.', onClick: () => setQrOpen(true) },
           ]} />

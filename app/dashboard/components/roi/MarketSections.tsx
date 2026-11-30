@@ -32,7 +32,7 @@ export function AreaSection({ term, y, stRef, reg, stBasis, verdictLabel, stExac
   commStat: { postal: string; count: number; median: number; p25: number; p75: number } | null;
 }) {
   return (
-    <Section icon={<Landmark size={15} />} title="Η περιοχή σου" sub={`Σύγκριση με τα δεδομένα της αγοράς (${MARKET_DATA_ASOF})`} defaultOpen>
+    <Section icon={<Landmark size={15} />} title="Η περιοχή σου" sub={`Σύγκριση με τα δεδομένα της αγοράς (${MARKET_DATA_ASOF})`}>
       {term === 'short' ? (() => {
         const m = Math.max(y.grossYield, stRef.grossYield, reg?.grossYield || 5) * 1.1;
         return (

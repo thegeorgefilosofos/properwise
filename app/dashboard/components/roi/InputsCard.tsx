@@ -11,7 +11,7 @@ import { T, fe, fp, fn, Btn } from '@/components/Theme';
 import { NumberInput, CustomSelect } from '../UIComponents';
 import { ChevronRight, Percent } from 'lucide-react';
 import { MAX_ST_GROSS_YIELD_WARN } from '@/lib/market/shortTerm';
-import { REGIONS, type RegionYield } from '@/lib/market/greekMarket';
+import { REGIONS } from '@/lib/market/greekMarket';
 import type { YieldBreakdown } from '@/lib/market/returns';
 import type { TrailingStays } from '@/lib/clients/reports';
 import { GLOSSARY as G } from '@/lib/market/glossary';
@@ -28,13 +28,12 @@ import { SANS, card, titleStyle, subStyle, TermInfo, g4, type SetState } from '.
     με ένα κλικ. Όταν λείπουν στοιχεία, ανοίγουν μόνα τους: τότε ΕΙΝΑΙ το
     περιεχόμενο. */
 export function InputsCard({
-  inputsOpen, setInputsPinned, empty, term, nVal, stOcc, stBasis, rent, stAdr, opex, stCosts, reg,
+  inputsOpen, setInputsPinned, empty, term, stOcc, rent, stAdr, opex,
   value, setValue, setRent, setScenario, setOpex, setOpexYear, setOpexCats, region, setRegion, opexYear,
   showEstValue, pSqm, estValue, fromBookings, booked, setStOcc, setStAdr, stClean, setStClean, stFee, setStFee, y,
 }: {
   inputsOpen: boolean; setInputsPinned: SetState<boolean | null>; empty: boolean; term: 'long' | 'short';
-  nVal: number; stOcc: string; stBasis: 'bookings' | 'area' | 'own'; rent: string; stAdr: string; opex: string;
-  stCosts: number; reg: RegionYield | undefined;
+  stOcc: string; rent: string; stAdr: string; opex: string;
   value: string; setValue: SetState<string>; setRent: SetState<string>; setScenario: SetState<boolean>;
   setOpex: SetState<string>; setOpexYear: SetState<number | null>; setOpexCats: SetState<string[]>;
   region: string; setRegion: SetState<string>; opexYear: number | null;
@@ -56,23 +55,14 @@ export function InputsCard({
               γραμμές με αποσιωπητικά (`.po-elide-lines`) και στα 390 έφευγε
               ακριβώς το τελευταίο σκέλος: «· εκτίμηση…». Μια ανακεφαλαίωση που
               κόβεται δεν ανακεφαλαιώνει· είναι πέντε σύντομα σκέλη και τυλίγουν. */}
-          <p style={subStyle}>
-            {empty
-              ? (term === 'short' ? 'Συμπλήρωσε αξία, πληρότητα και τιμή ανά νύχτα' : 'Συμπλήρωσε αξία ακινήτου και μηνιαίο μίσθωμα')
-              // ΑΠΟ ΠΟΥ ΕΙΝΑΙ ΤΑ ΝΟΥΜΕΡΑ ΚΑΙ ΤΙ ΑΛΛΟ ΑΦΑΙΡΕΙΤΑΙ. Η λωρίδα έγραφε
-              // «1.152,00€ έξοδα τον χρόνο» ενώ η καθαρή απόδοση αφαιρούσε
-              // περίπου 6.600€: προμήθειες, καθαρισμοί και τέλη ήταν αόρατα.
-              : [
-                  `Αξία ${fe(nVal)}`,
-                  term === 'short'
-                    ? `${fp(Number(stOcc) || 0)} πληρότητα ${stBasis === 'bookings' ? 'από τις κρατήσεις των τελευταίων 12 μηνών' : stBasis === 'area' ? 'αναφοράς περιοχής' : ''}`.trim()
-                    : `${fe(Number(rent) || 0)} τον μήνα`,
-                  term === 'short' ? `${fe(Number(stAdr) || 0)} ανά νύχτα` : null,
-                  `${fe(Number(opex) || 0)} έξοδα τον χρόνο`,
-                  term === 'short' && stCosts > 0 ? `εκτίμηση κόστους βραχυχρόνιας ${fe(stCosts)}` : null,
-                  reg?.label || null,
-                ].filter(Boolean).join(' · ')}
-          </p>
+          {/* ΓΕΜΑΤΗ, Η ΓΡΑΜΜΗ ΚΡΑΤΑ ΜΟΝΟ ΤΟΝ ΤΙΤΛΟ («πιο απλό», 29/11/2026). Η
+              ανακεφαλαίωση έξι μετρήσεων σε μία πρόταση ξανάγραφε ό,τι δείχνουν
+              τα πεδία μόλις ανοίξει· άδεια μένει η οδηγία, γιατί λέει τι λείπει. */}
+          {empty && (
+            <p style={subStyle}>
+              {term === 'short' ? 'Συμπλήρωσε αξία, πληρότητα και τιμή ανά νύχτα' : 'Συμπλήρωσε αξία ακινήτου και μηνιαίο μίσθωμα'}
+            </p>
+          )}
         </div>
         <ChevronRight size={17} style={{ color: 'var(--text-tertiary)', flexShrink: 0, transform: inputsOpen ? 'rotate(90deg)' : 'none', transition: 'transform 0.18s' }} />
       </button>

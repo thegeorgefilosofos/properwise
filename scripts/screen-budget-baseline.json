@@ -7,7 +7,7 @@
     },
     "app/accountant/workspace/page.tsx": {
       "primary": 6,
-      "words": 491
+      "words": 485
     },
     "app/anaprosarmogi-enoikiou/page.tsx": {
       "primary": 0,
@@ -27,7 +27,7 @@
     },
     "app/dashboard/components/TabBills.tsx": {
       "primary": 0,
-      "words": 22
+      "words": 13
     },
     "app/dashboard/components/TabBoundary.tsx": {
       "primary": 1,
@@ -39,7 +39,7 @@
     },
     "app/dashboard/components/TabChecklist.tsx": {
       "primary": 2,
-      "words": 340
+      "words": 329
     },
     "app/dashboard/components/TabClients.tsx": {
       "primary": 5,
@@ -55,7 +55,7 @@
     },
     "app/dashboard/components/TabDocuments.tsx": {
       "primary": 7,
-      "words": 531
+      "words": 526
     },
     "app/dashboard/components/TabFinances.tsx": {
       "primary": 1,
@@ -63,7 +63,7 @@
     },
     "app/dashboard/components/TabInventory.tsx": {
       "primary": 4,
-      "words": 442
+      "words": 438
     },
     "app/dashboard/components/TabLoan.tsx": {
       "primary": 1,
@@ -79,7 +79,7 @@
     },
     "app/dashboard/components/TabPlan.tsx": {
       "primary": 0,
-      "words": 216
+      "words": 191
     },
     "app/dashboard/components/TabPricing.tsx": {
       "primary": 0,
@@ -91,15 +91,15 @@
     },
     "app/dashboard/components/TabRentROI.tsx": {
       "primary": 0,
-      "words": 257
+      "words": 249
     },
     "app/dashboard/components/TabSettings.tsx": {
       "primary": 1,
-      "words": 469
+      "words": 460
     },
     "app/dashboard/components/TabTenant.tsx": {
       "primary": 4,
-      "words": 639
+      "words": 615
     },
     "app/dashboard/components/TabTenantCare.tsx": {
       "primary": 4,
@@ -119,7 +119,7 @@
     },
     "app/dashboard/page.tsx": {
       "primary": 1,
-      "words": 244
+      "words": 190
     },
     "app/doro/[token]/page.tsx": {
       "primary": 0,
@@ -219,7 +219,7 @@
     },
     "app/portal/[token]/page.tsx": {
       "primary": 3,
-      "words": 201
+      "words": 193
     },
     "app/prothesmies/[mina]/page.tsx": {
       "primary": 0,
@@ -235,7 +235,7 @@
     },
     "app/signup/page.tsx": {
       "primary": 1,
-      "words": 292
+      "words": 291
     },
     "app/sygkrisi-timologion-revmatos/page.tsx": {
       "primary": 0,

@@ -281,7 +281,7 @@ export default function AccountantPortal() {
                    ΕΓΓΡΑΦΟΥ. Δίπλα στο ποιος και για πότε, όχι στο τέλος της
                    σελίδας όπου θα το έβρισκε μόνο όποιος κύλησε ως κάτω. */
                 <span className="po-noprint">
-                  <Btn variant="primary" onClick={download}>Λήψη κατάστασης</Btn>
+                  <Btn variant="primary" onClick={download}>Κατέβασε κατάσταση</Btn>
                 </span>
               ) : undefined}
             />

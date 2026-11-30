@@ -169,15 +169,20 @@ export function isOfficial(url: string, domains: readonly string[]): boolean {
   return domains.some((d) => host === d || host.endsWith(`.${d}`));
 }
 
-/** Το πλαίσιο ως κείμενο για το μοντέλο. Σταθερή σειρά: κρατά τη μνήμη (cache) έγκυρη. */
+const clip = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+
+/**
+ * Το πλαίσιο ως κείμενο για το μοντέλο. Σταθερή σειρά: κρατά τη μνήμη (cache)
+ * έγκυρη. ΣΥΜΠΑΓΕΣ: το πλαίσιο του daily έπεφτε 21.000 χαρακτήρες και το
+ * ξαναδιάβαζε κάθε γύρος του βρόχου αναζήτησης. Τα αρχεία και τις πηγές μας
+ * δεν τα χρειάζεται το μοντέλο: τη θέση τη βρίσκει ο κώδικας από το `id`.
+ */
 export function renderItems(items: Item[]): string {
   return items
     .map((i) => {
-      const parts = [`[${i.id}] ${i.label}`];
-      if (i.current) parts.push(`σήμερα: ${i.current}`);
-      if (i.files.length) parts.push(`αρχεία: ${i.files.join(', ')}`);
-      if (i.source) parts.push(`πηγή μας: ${i.source}`);
-      if (i.validTo) parts.push(`ισχύει ως: ${i.validTo}`);
+      const parts = [`[${i.id}] ${clip(i.label, 90)}`];
+      if (i.current) parts.push(`σήμερα: ${clip(i.current, 110)}`);
+      if (i.validTo) parts.push(`ως ${i.validTo}`);
       return parts.join(' · ');
     })
     .join('\n');

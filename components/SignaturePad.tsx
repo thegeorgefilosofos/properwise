@@ -11,7 +11,7 @@
 // ευανάγνωστη στο λευκό PDF, ανεξάρτητα από το θέμα της οθόνης.
 // ═══════════════════════════════════════════════════════════════════════════
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { T, TT, Btn, ChipToggle } from '@/components/Theme';
+import { T, TT, Btn, Segmented } from '@/components/Theme';
 
 type Pt = { x: number; y: number };
 
@@ -113,12 +113,8 @@ export default function SignaturePad({ onChange, height = 116 }: { onChange: (da
           πλαίσιο ήταν κουμπί που δεν έκανε τίποτα — και το «τίποτα» το μαθαίνει
           ο χρήστης μόνο αφού το πατήσει. */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
-        <div style={{ display: 'flex', gap: 4, padding: 4, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner }}>
-          {/* shape="seg" επειδή η ράγα από πάνω έχει ήδη δικό της περίγραμμα: δεύτερο
-              περίγραμμα ανά πλακίδιο θα έδινε διπλή γραμμή. */}
-          <ChipToggle on={mode === 'draw'} onClick={() => setMode('draw')} shape="seg">Σχεδίαση</ChipToggle>
-          <ChipToggle on={mode === 'type'} onClick={() => setMode('type')} shape="seg">Πληκτρολόγηση</ChipToggle>
-        </div>
+        <Segmented label="Τρόπος υπογραφής" value={mode} onChange={setMode}
+          options={[{ value: 'draw', label: 'Σχεδίαση' }, { value: 'type', label: 'Πληκτρολόγηση' }]} />
         {signed && <Btn variant="ghost" onClick={clear}>Καθαρισμός</Btn>}
       </div>
 

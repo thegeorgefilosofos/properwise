@@ -330,7 +330,7 @@ export default function FirmView() {
         footer={
           <>
             <Btn variant="ghost" onClick={() => setInviting(false)}>Ακύρωση</Btn>
-            <Btn variant="primary" onClick={() => void sendInvite()} disabled={sending || !inv.email.trim()}>{sending ? 'Καταχώρηση…' : 'Καταχώρηση πρόσκλησης'}</Btn>
+            <Btn variant="primary" onClick={() => void sendInvite()} disabled={sending || !inv.email.trim()}>{sending ? 'Αποστολή…' : 'Στείλε πρόσκληση'}</Btn>
           </>
         }>
         <div style={{ display: 'grid', gap: T.sp.lg }}>

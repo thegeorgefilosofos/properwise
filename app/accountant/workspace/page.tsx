@@ -22,7 +22,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { T, TT, Card, Btn, Skeleton, Chip, EmptyState, Modal } from '@/components/Theme';
+import { T, TT, Card, Btn, Skeleton, Chip, ChipToggle, EmptyState, Modal } from '@/components/Theme';
 import { TextInput, CustomSelect } from '@/app/dashboard/components/UIComponents';
 import { ActionMenu } from '@/components/ActionMenu';
 import {
@@ -712,20 +712,25 @@ export default function AccountantWorkspace() {
       {me && <ExportFormatCard db={supabase} userId={me.id} />}
       </>}
 
-      {/* ΤΑ ΦΙΛΤΡΑ ΤΟΥ ΓΡΑΦΕΙΟΥ. Τρία dropdown σε μία γραμμή, ίδια με της
-          υπόλοιπης εφαρμογής· εμφανίζονται μόνο όταν το γραφείο έχει δεύτερο μέλος. */}
+      {/* ΤΑ ΦΙΛΤΡΑ ΤΟΥ ΓΡΑΦΕΙΟΥ, ΜΙΑ ΣΕΙΡΑ CHIPS (design-audit-3 §Πύλη 2· «πιο
+          απλό», 29/11/2026). Ηταν τρία dropdown σε όλο το πλάτος με γράμματα 16,
+          που έγραφαν την προεπιλογή («Όλοι οι πελάτες», «Κάθε κατάσταση») σαν να
+          ήταν επιλογή. Τώρα ό,τι δεν είναι πατημένο δεν λέγεται: «Δικοί μου»,
+          «Με εκκρεμότητες», «Έτοιμοι». Ο υπεύθυνος, που έχει όσες τιμές και τα
+          μέλη, μένει επιλογέας στην ίδια σειρά. Μόνο με δεύτερο μέλος. */}
       {team && (rows?.length ?? 0) > 0 && (
-        <div className={`form-row form-row-${manager ? 3 : 2} po-noprint`} style={{ gap: T.sp.sm }}>
-          <CustomSelect ariaLabel="Ποιοι πελάτες" value={scope} onChange={v => { setScope(v as Scope); setPicked(new Set()); }}
-            options={[{ value: 'all', label: 'Όλοι οι πελάτες' }, { value: 'mine', label: 'Οι πελάτες μου' }]} />
+        <div className="po-noprint" role="group" aria-label="Φίλτρα πελατών" style={{ display: 'flex', alignItems: 'center', gap: T.sp.sm, flexWrap: 'wrap', marginBottom: T.sp.md }}>
+          <ChipToggle size="lg" on={scope === 'mine'} onClick={() => { setScope(scope === 'mine' ? 'all' : 'mine'); setPicked(new Set()); }}>Δικοί μου</ChipToggle>
+          <ChipToggle size="lg" on={status === 'blocked'} onClick={() => { setStatus(status === 'blocked' ? 'all' : 'blocked'); setPicked(new Set()); }}>Με εκκρεμότητες</ChipToggle>
+          <ChipToggle size="lg" on={status === 'ready'} onClick={() => { setStatus(status === 'ready' ? 'all' : 'ready'); setPicked(new Set()); }}>Έτοιμοι</ChipToggle>
           {manager && (
+            <div style={{ minWidth: 0, flex: '0 1 220px' }}>
             <CustomSelect ariaLabel="Υπεύθυνος" value={assignee || 'any'} onChange={v => { setAssignee(v === 'any' ? '' : v); setPicked(new Set()); }}
               options={[{ value: 'any', label: 'Κάθε υπεύθυνος' },
                 ...activeMembers.map(m => ({ value: m.userId as string, label: memberName(m.userId as string, m.email) })),
                 { value: '-', label: 'Χωρίς υπεύθυνο' }]} />
+            </div>
           )}
-          <CustomSelect ariaLabel="Κατάσταση" value={status} onChange={v => { setStatus(v as StatusFilter); setPicked(new Set()); }}
-            options={[{ value: 'all', label: 'Κάθε κατάσταση' }, { value: 'blocked', label: 'Με εκκρεμότητες' }, { value: 'ready', label: 'Έτοιμοι' }]} />
         </div>
       )}
 
@@ -871,16 +876,13 @@ export default function AccountantWorkspace() {
                     {/* ΠΟΤΕ ΚΙΝΗΘΗΚΕ ΤΕΛΕΥΤΑΙΑ ΦΟΡΑ. Δύο πελάτες με τα ίδια κενά
                         είναι εντελώς διαφορετική δουλειά όταν ο ένας καταχώρησε
                         χθες και ο άλλος τον Μάρτιο. */}
-                    <p style={metaLine}>{lastMove(c.lastActivity)}</p>
-                    {/* Ο ΥΠΕΥΘΥΝΟΣ ΣΕ ΔΙΚΗ ΤΟΥ ΓΡΑΜΜΗ. Κολλημένος πίσω από την
-                        «Τελευταία καταχώρηση» τύλιγε και το email του έπεφτε
-                        μόνο του στην επόμενη σειρά. */}
-                    {team && (
-                      <p style={{ ...metaLine, overflowWrap: 'anywhere' }}>
-                        {(c.assignees ?? []).length === 0 ? 'Χωρίς υπεύθυνο'
-                          : `${(c.assignees ?? []).length === 1 ? 'Υπεύθυνος' : 'Υπεύθυνοι'}: ${(c.assignees ?? []).map(a => memberName(a.userId, a.name)).join(', ')}`}
-                      </p>
-                    )}
+                    {/* ΜΙΑ ΓΡΑΜΜΗ META («πιο απλό», 29/11/2026): πότε κινήθηκε και ποιος
+                        τον έχει. Το email ενός υπευθύνου σπάει όπου χρειάζεται
+                        (`anywhere`), αντί να πέφτει μόνο του σε δεύτερη σειρά. */}
+                    <p style={{ ...metaLine, overflowWrap: 'anywhere' }}>
+                      {lastMove(c.lastActivity)}
+                      {team && ` · ${(c.assignees ?? []).length === 0 ? 'χωρίς υπεύθυνο' : (c.assignees ?? []).map(a => memberName(a.userId, a.name)).join(', ')}`}
+                    </p>
                     {/* ΤΟ ΜΗΔΕΝ ΔΕΝ ΓΡΑΦΕΤΑΙ ΩΣ ΠΟΣΟ. Πελάτης χωρίς καμία
                         καταχώρηση δεν έχει έσοδα «0,00€»: δεν έχει μέτρηση. Και
                         όποιος δεν απάντησε λείπει, δεν μηδενίζεται. Η ετικέτα
@@ -910,7 +912,7 @@ export default function AccountantWorkspace() {
                   {((kinds.length > 0 && act) || (firm ? manager : true)) && (
                     <div className="po-noprint" style={{ display: 'flex', alignItems: 'center', gap: T.sp.sm, minHeight: T.h.md }}>
                       {kinds.length > 0 && act && (
-                        <ActionMenu label="Καταχώρηση" title={`Καταχώρηση για ${c.name}`}
+                        <ActionMenu label="Νέα εγγραφή" title={`Νέα εγγραφή για ${c.name}`}
                           items={kinds.map(k => ({ key: k, label: ENTRY_LABEL[k], onClick: () => setEntry({ c, kind: k }) }))} />
                       )}
                       {(firm ? manager : true) && (
@@ -938,8 +940,14 @@ export default function AccountantWorkspace() {
                   const upload = (label: string) => (
                     <Btn className="po-noprint" variant="secondary" onClick={() => void openImport(c)}>{label}</Btn>
                   );
+                  // «ΖΗΤΗΘΗΚΕ» ΣΗΜΑ, Η ΑΝΑΚΛΗΣΗ ΣΤΟ «⋯» («πιο απλό», 29/11/2026): ένα
+                  // «Πάρ’ το πίσω» δίπλα σε κάθε αίτημα ήταν η πιο ορατή κίνηση της
+                  // κάρτας, ενώ είναι η πιο σπάνια.
                   const withdraw = (ids: string[]) => (
-                    <Btn className="po-noprint" variant="ghost" onClick={() => void unask(ids)} disabled={withdrawing !== null}>Πάρ’ το πίσω</Btn>
+                    <span className="po-noprint">
+                      <ActionMenu iconOnly label={`Ενέργειες για το αίτημα`}
+                        items={[{ key: 'unask', label: 'Πάρ’ το πίσω', onClick: () => { if (withdrawing === null) void unask(ids); } }]} />
+                    </span>
                   );
                   const asked = (at: string) => (
                     <Chip>{`Ζητήθηκε ${fd(at)}`}</Chip>

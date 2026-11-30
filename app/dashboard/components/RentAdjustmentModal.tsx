@@ -11,7 +11,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import * as properties from '@/lib/data/properties';
 import * as tenantStore from '@/lib/data/tenants';
 import { saved } from '@/components/dbWrite';
-import { T, TT, Btn, ChipToggle, Spinner, EmptyState, Modal, InfoBanner, fixedCols } from '@/components/Theme';
+import { T, TT, Btn, Segmented, Spinner, EmptyState, Modal, InfoBanner, fixedCols } from '@/components/Theme';
 import { Building2 } from 'lucide-react';
 import { InfoHint } from './InfoHint';
 
@@ -461,12 +461,8 @@ export default function RentAdjustmentModal({ open, onClose, userId, supabase, b
 
               <div>
                 <div style={lbl}>Μέθοδος αναπροσαρμογής</div>
-                <div style={{ display: 'flex', gap: 4, padding: 4, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner }}>
-                  {/* `seg` γιατί η ράγα γύρω τους έχει ήδη περίγραμμα, `grow` για τα τρία ίσα μερίδια. */}
-                  <ChipToggle shape="seg" grow on={method === 'percent'} onClick={() => setMethod('percent')}>Ποσοστό</ChipToggle>
-                  <ChipToggle shape="seg" grow on={method === 'cpi'} onClick={() => setMethod('cpi')}>ΔΤΚ (ΕΛΣΤΑΤ)</ChipToggle>
-                  <ChipToggle shape="seg" grow on={method === 'manual'} onClick={() => setMethod('manual')}>Χειροκίνητο</ChipToggle>
-                </div>
+                <Segmented label="Μέθοδος αναπροσαρμογής" fill value={method} onChange={setMethod}
+                  options={[{ value: 'percent', label: 'Ποσοστό' }, { value: 'cpi', label: 'ΔΤΚ (ΕΛΣΤΑΤ)' }, { value: 'manual', label: 'Χειροκίνητο' }]} />
                 <div style={{ ...TT.bodySm, marginTop: 8, lineHeight: 1.5 }}>{METHOD_HINT[method]}</div>
                 {/* ΠΟΙΑ ΒΑΣΗ, ΤΟ ΛΕΕΙ ΤΟ ΜΙΣΘΩΤΗΡΙΟ. Ο νόμος δίνει δύο και δίνουν
                     διαφορετικό νούμερο από τον ΙΔΙΟ δείκτη: 4,40% ή 3,30%. Χωρίς
@@ -474,9 +470,9 @@ export default function RentAdjustmentModal({ open, onClose, userId, supabase, b
                     σε έγγραφο που υπογράφει ο ίδιος. */}
                 {method === 'cpi' && (
                   <>
-                    <div style={{ display: 'flex', gap: 4, padding: 4, marginTop: 10, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner }}>
-                      <ChipToggle shape="seg" grow on={cpiShare75 === false} onClick={() => setCpiShare75(false)}>Ολόκληρη η μεταβολή</ChipToggle>
-                      <ChipToggle shape="seg" grow on={cpiShare75 === true} onClick={() => setCpiShare75(true)}>75% της μεταβολής</ChipToggle>
+                    <div style={{ marginTop: 10 }}>
+                      <Segmented label="Βάση του δείκτη" fill value={cpiShare75 ? 'share75' : 'full'} onChange={v => setCpiShare75(v === 'share75')}
+                        options={[{ value: 'full', label: 'Ολόκληρη η μεταβολή' }, { value: 'share75', label: '75% της μεταβολής' }]} />
                     </div>
                     <div style={{ ...TT.bodySm, marginTop: 8, lineHeight: 1.5 }}>
                       Το 75% ισχύει συνήθως στις επαγγελματικές μισθώσεις. Ο όρος του μισθωτηρίου αποφασίζει.

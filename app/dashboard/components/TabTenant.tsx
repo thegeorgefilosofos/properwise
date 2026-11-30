@@ -46,7 +46,7 @@ import {
   Skeleton,
   SkeletonKPIs,
   IconBtn,
-  ChipToggle,
+  Segmented,
   fixedCols,
   TT,
   RecordCard,
@@ -747,11 +747,13 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
               σε δύο σειρές δίπλα σε κουμπί μίας. Η ίδια ενέργεια λεγόταν κάποτε
               «Μισθωτήριο» εδώ και «Σύνταξη μισθωτηρίου» στην κενή κατάσταση: το
               όνομα μένει ένα. */}
-          <ActionMenu label={E?E.more:'Περισσότερα'} items={[
-            { key:'lease', label:'Σύνταξη μισθωτηρίου', description:'Ιδιωτικό συμφωνητικό, με υπογραφή και των δύο μερών.', onClick:()=>setLeaseOpen(true) },
-            { key:'decl', label:'Δήλωση μίσθωσης', description:'Τα πεδία της δήλωσης στην ΑΑΔΕ, ελεγμένα και έτοιμα για αντιγραφή.', onClick:()=>setDeclOpen(true) },
-            { key:'xlsx', label:'Εξαγωγή Excel', description:'Όλοι οι ενοικιαστές σε υπολογιστικό φύλλο.', onClick:exportRoster },
-          ].map(it=>E?{ ...it, label:E.menu[it.key][0], description:E.menu[it.key][1] }:it)}/>
+          {/* «⋯» ΚΑΙ ΟΧΙ Η ΛΕΞΗ «ΠΕΡΙΣΣΟΤΕΡΑ» («πιο απλό», 29/11/2026), όπως σε κάθε
+              άλλη οθόνη. */}
+          <ActionMenu iconOnly label={E?E.more:'Περισσότερα'} items={[
+            { key:'lease', label:'Σύνταξη μισθωτηρίου', onClick:()=>setLeaseOpen(true) },
+            { key:'decl', label:'Δήλωση μίσθωσης', onClick:()=>setDeclOpen(true) },
+            { key:'xlsx', label:'Κατέβασε Excel', onClick:exportRoster },
+          ].map(it=>E?{ ...it, label:E.menu[it.key][0] }:it)}/>
           <Btn variant="primary" onClick={openAdd}>{E?E.newTenant:'Νέος ενοικιαστής'}</Btn>
         </div>:undefined}/>
 
@@ -774,11 +776,8 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
         </div>}
         {/* «Όλοι», «Τρέχοντες», «Προηγούμενοι»: πληθυντικοί, γιατί φιλτράρουν
             ΛΙΣΤΑ. Το «Τρέχων» μένει στη σήμανση ΕΝΟΣ ενοικιαστή. */}
-        <div role="group" aria-label={E?E.segLabel:'Ποιοι ενοικιαστές φαίνονται'} className="po-rail">
-          {([['all','Όλοι'],['current','Τρέχοντες'],['past','Προηγούμενοι']] as [typeof segment,string][]).map(([v,l])=>(
-            <ChipToggle key={v} shape="seg" on={segment===v} onClick={()=>setSegment(v)}>{E?E.segs[v]:l}</ChipToggle>
-          ))}
-        </div>
+        <Segmented className="po-rail" label={E?E.segLabel:'Ενοικιαστές'} value={segment} onChange={setSegment}
+          options={(['all','current','past'] as const).map(v=>({value:v,label:E?E.segs[v]:{all:'Όλοι',current:'Τρέχοντες',past:'Προηγούμενοι'}[v]}))}/>
       </div>}
 
       {tenants.length===0?(
@@ -837,7 +836,8 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
                     <StatStrip items={[
                       { label:E?E.strip.rent:'Ενοίκιο', value:fmt(t.monthly_rent), strong:true },
                       { label:E?E.strip.deposit:'Εγγύηση', value:fmt(t.deposit_amount) },
-                      { label:E?E.strip.overdue:'Ληξιπρόθεσμα', value:fmt(od?od.amount:0), tone:od?'negative':undefined },
+                      // Μόνο όταν υπάρχει οφειλή: «Ληξιπρόθεσμα 0,00€» δεν λέει τίποτα.
+                      ...(od?[{ label:E?E.strip.overdue:'Ληξιπρόθεσμα', value:fmt(od.amount), tone:'negative' as const }]:[]),
                     ]} />
                     {/* ΤΟ ΡΑΝΤΕΒΟΥ ΤΗΣ ΑΝΑΠΡΟΣΑΡΜΟΓΗΣ ΛΕΓΕΤΑΙ. Το «Μηνιαίο ενοίκιο» από
                         πάνω δείχνει το ποσό που ΙΣΧΥΕΙ σήμερα· χωρίς αυτή τη γραμμή, η

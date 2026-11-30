@@ -11,7 +11,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { useId, useState, type CSSProperties, type ReactNode } from 'react';
 import { T } from '@/components/tokens';
-import { ChipToggle } from '@/components/ThemeCore';
+import { Segmented } from '@/components/ThemeCore';
 import { fn, fmtFor } from '@/lib/core/format';
 import { useLocale } from '@/lib/i18n/useLocale';
 import { parseAmount } from '@/lib/core/greek';
@@ -174,25 +174,13 @@ export function ToolSeg<V extends string>({ label, value, onChange, options, hin
 }) {
   const id = useId();
   return (
-    <div className={spanClass(span)} role="group" aria-labelledby={`${id}-l`}
-      aria-describedby={hint ? `${id}-h` : undefined}>
-      <span id={`${id}-l`} style={TOOL_LABEL}>{label}</span>
-      {/* Η ΡΑΓΑ ΤΗΣ ΕΦΑΡΜΟΓΗΣ, ΟΧΙ ΓΕΜΑΤΟ ΧΑΠΙ (02.11.2026). Η κλάση
-          `.po-tool-seg` γέμιζε το επιλεγμένο τμήμα με το χρώμα έμφασης, ενώ σε
-          κάθε τμηματικό επιλογέα του πίνακα ελέγχου (LeaseModal, Αναπροσαρμογή)
-          το ενεργό ανασηκώνεται με επιφάνεια, σκιά και γράμματα έμφασης
-          (`.po-chip[data-shape="seg"]`). Ιδια ράγα εδώ: ύψος των πεδίων
-          (3 γέμισμα + 1 περίγραμμα γύρω από το πλακίδιο) και το περίγραμμά τους. */}
-      <div style={{
-        display: 'flex', gap: 4, padding: 3, background: 'var(--bg-base)',
-        border: '1px solid var(--border-default)', borderRadius: T.radius.btn,
-      }}>
-        {options.map(o => (
-          <ChipToggle key={o.value} shape="seg" grow on={value === o.value} onClick={() => onChange(o.value)}>
-            {o.label}
-          </ChipToggle>
-        ))}
-      </div>
+    <div className={spanClass(span)}>
+      {/* Η ομάδα και το όνομά της είναι του `Segmented` (role="group", aria-label):
+          η ορατή ετικέτα δεν ξαναδιαβάζεται. */}
+      <span aria-hidden="true" style={TOOL_LABEL}>{label}</span>
+      {/* Η ΡΑΓΑ ΤΗΣ ΕΦΑΡΜΟΓΗΣ (02.11.2026· από 29/11/2026 το ίδιο `Segmented`
+          με κάθε τμηματικό επιλογέα του πίνακα ελέγχου, όχι αντίγραφό του). */}
+      <Segmented label={label} fill value={value} onChange={onChange} options={options} />
       {hint && <ToolHint id={`${id}-h`}>{hint}</ToolHint>}
     </div>
   );

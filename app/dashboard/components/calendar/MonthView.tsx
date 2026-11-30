@@ -157,8 +157,12 @@ export function DaySheet({ date, events, onClose, onPick, onNew }: {
   )
 }
 
-export function MonthView({ events, currentDate, selectedDate, onDayClick, onDayOpen, onEventClick, drag, stays=[] }: {
+export function MonthView({ events, currentDate, selectedDate, onDayClick, onDayOpen, onEventClick, drag, stays=[], head, corner }: {
   events: CalEvent[]; currentDate: Date; selectedDate?:string; onDayClick:(date:string)=>void; onDayOpen:(date:string)=>void; onEventClick:(e:CalEvent)=>void; drag?:DragCtl; stays?:StaySpan[]
+  /** Ληξιπρόθεσμα και Εκκρεμότητες, στην αρχή της γραμμής-κεφαλίδας (TabCalendar). */
+  head?: React.ReactNode
+  /** Το «⋯» της καρτέλας, στη γωνία του πίνακα. */
+  corner?: React.ReactNode
 }) {
   // ═══ ΔΥΟ ΣΤΟΧΟΙ ΟΝΤΑΣ Ο ΕΝΑΣ ΜΕΣΑ ΣΤΟΝ ΑΛΛΟ ΚΑΙ Ο ΕΣΩΤΕΡΙΚΟΣ 20 ΨΗΛΟΣ ═══
   // Το τσιπάκι του γεγονότος είχε δικό του `role="button"` μέσα σε κελί που
@@ -258,9 +262,9 @@ export function MonthView({ events, currentDate, selectedDate, onDayClick, onDay
   const eventsForDay=(day:number)=>{ const ds=`${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`; return events.filter(e=>e.event_date===ds&&!(e.source||'').startsWith('booking:')) }
   const monthPendingAmt=events.filter(e=>e.status==='pending').reduce((s,e)=>s+(e.amount||0),0)
   // ═══ Η ΜΕΤΡΗΣΗ ΜΕΤΡΑ Ο,ΤΙ ΔΕΙΧΝΕΙ ΤΟ ΠΛΕΓΜΑ ═════════════════════════════
-  // Η κεφαλίδα έγραφε «1 γεγονός» πάνω από μήνα με δύο μπάρες κράτησης: μετρούσε
-  // ΟΛΑ τα γεγονότα, μαζί με τα «booking:» που το πλέγμα κρύβει (τα δείχνει
-  // ως μπάρα) και καμία κράτηση. Τώρα λέει τα δύο χωριστά, όπως φαίνονται.
+  // Χωρίς τα «booking:» που το πλέγμα δείχνει ως μπάρα· οι κρατήσεις χωριστά.
+  // ΜΙΑ ΓΡΑΜΜΗ ΓΙΑ ΟΛΑ (Feedback II, χρήστρια, 29/11/2026): εδώ μπαίνουν και τα
+  // ληξιπρόθεσμα και οι Εκκρεμότητες (`head`), με το «⋯» στη γωνία (`corner`).
   const gridEventCount=events.filter(e=>!(e.source||'').startsWith('booking:')).length
   const monthFirst=`${year}-${p2(month+1)}-01`, monthLast=`${year}-${p2(month+1)}-${p2(new Date(year,month+1,0).getDate())}`
   const monthStayCount=stays.filter(s=>s.start<=monthLast&&s.end>=monthFirst).length
@@ -274,7 +278,9 @@ export function MonthView({ events, currentDate, selectedDate, onDayClick, onDay
     <div style={{ display:'flex', gap:12 }}>
       <div style={{ flex:1, minWidth:0 }}>
         <div className="cal-bleed" style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, overflow:'hidden', boxShadow:'var(--shadow-sm)' }}>
-          <div style={{ display:'flex', alignItems:'center', gap:16, padding:'8px 16px', borderBottom:'1px solid var(--border-subtle)', background:'var(--bg-elevated)' }}>
+          {(head||corner||countLine||monthPendingAmt>0||monthPaid.length>0)&&<div className="cal-statusbar" style={{ position:'relative', display:'flex', alignItems:'center', gap:'4px 16px', flexWrap:'wrap', padding: corner ? '6px 60px 6px 16px' : '6px 16px', minHeight:T.h.lg + 12, boxSizing:'border-box', borderBottom:'1px solid var(--border-subtle)', background:'var(--bg-elevated)' }}>
+            {head}
+            {countLine&&<span style={{ fontSize:12, fontFamily: T.font.sans, color:'var(--text-secondary)', fontVariantNumeric:'tabular-nums' }}>{countLine}</span>}
             {/* ═══ ΕΠΤΑ ΚΟΥΚΚΙΔΕΣ ΣΤΟ ΙΔΙΟ ΓΚΡΙ ══════════════════════════════
                 Ο υπόμνημα κατηγοριών έπιανε όλη τη δεξιά πλευρά της γραμμής:
                 επτά τετραγωνάκια δίπλα σε επτά λέξεις. ΚΑΙ ΤΑ ΕΠΤΑ έχουν
@@ -290,14 +296,15 @@ export function MonthView({ events, currentDate, selectedDate, onDayClick, onDay
                 και από κάτω με ολόκληρη κενή κατάσταση. Ο ίδιος συλλογισμός που
                 έβγαλε το «0 πληρωμένα» δίπλα του — η μέτρηση έχει νόημα όταν
                 υπάρχει κάτι να μετρηθεί. */}
-            {countLine&&<span style={{ fontSize:12, fontFamily: T.font.sans, color:'var(--text-secondary)', letterSpacing:'0.4px' }}>{countLine}</span>}
             {monthPendingAmt>0&&<span title="Άθροισμα των εκκρεμών ποσών, μόνο αυτού του μήνα" style={{ fontSize:12, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', color:'var(--accent)' }}>{fe(monthPendingAmt)} εκκρεμή</span>}
             {/* ΤΟ «0 ΠΛΗΡΩΜΕΝΑ» ΔΙΠΛΑ ΣΤΟ «0 ΓΕΓΟΝΟΤΑ» ΔΕΝ ΛΕΕΙ ΤΙΠΟΤΑ. Σε άδειο
                 μήνα η γραμμή έγραφε δύο μηδενικά στη σειρά — δύο μετρήσεις για το
                 ίδιο κενό. Ο αριθμός των πληρωμένων έχει νόημα μόνο όταν υπάρχει
                 κάτι πληρωμένο· αλλιώς μιλά η κενή κατάσταση από κάτω. */}
             {monthPaid.length>0&&<span style={{ fontSize:12, fontFamily: T.font.sans, color:'var(--text-secondary)' }}>{monthPaid.length===1?'1 πληρωμένο':`${monthPaid.length} πληρωμένα`}</span>}
-          </div>
+            {/* Η ΓΩΝΙΑ ΤΟΥ ΠΙΝΑΚΑ: το «⋯» μένει πάνω δεξιά όσο κι αν τυλίξει η γραμμή. */}
+            {corner&&<span style={{ position:'absolute', top:6, right:8, display:'flex' }}>{corner}</span>}
+          </div>}
           {/* ═══ ΤΟ ΠΛΕΓΜΑ ΕΙΝΑΙ ΠΛΕΓΜΑ, ΟΧΙ ΤΡΙΑΝΤΑ ΚΟΥΜΠΙΑ ΣΤΗ ΣΕΙΡΑ ═══════════
               Με μία μόνο στάση Tab, ο ρόλος πρέπει να το ΛΕΕΙ. Ενα `role="button"`
               που δεν δέχεται Tab είναι χειρότερο από πριν: ο αναγνώστης οθόνης

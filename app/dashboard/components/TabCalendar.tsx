@@ -32,7 +32,7 @@ import { T, Btn, IconBtn, ChipToggle, Segmented, LinkBtn, Skeleton, EmptyState, 
 import type { XlsxSheet, XlsxCol } from './exportXlsx';
 import { downloadXlsx } from './sheets';
 import {
-  Plus, X, ChevronLeft, ChevronRight,
+  X, ChevronLeft, ChevronRight,
   FileText,
   Filter, Download,
   RotateCcw,
@@ -69,7 +69,6 @@ import { usePointerDrag, DaySheet, MonthView } from './calendar/MonthView'
 import { AutoPullPanel } from './calendar/AutoPullPanel'
 import { EventModal, ScopeModal } from './calendar/EventModal'
 import { SubscribeModal } from './calendar/SubscribeModal'
-import { CalendarQuickAdd } from './calendar/CalendarQuickAdd'
 import { alertLine, dayTapOpensForm } from './calendar/alerts'
 import { dueTextStart, incomeInstalmentsAfter } from '@/lib/facts/deadlines'
 import { belowGrid } from '@/lib/calendar/belowGrid'
@@ -114,6 +113,10 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
   const [showMenu,setShowMenu]=useState(false)
   const [showSubscribe,setShowSubscribe]=useState(false)
   const [feedToken,setFeedToken]=useState<string|null>(null)
+  // Αν κάποιο ημερολόγιο διάβασε ήδη τη συνδρομή: τότε το «Πρόσθεσε στο
+  // ημερολόγιο» δεν χρειάζεται. `null` ώσπου να διαβαστεί, για να μην αναβοσβήνει.
+  const [feedLinked,setFeedLinked]=useState<boolean|null>(null)
+  useEffect(()=>{ let alive=true; void feedStore.feed(createClient(),userId).then(({ row })=>{ if(!alive) return; setFeedToken(row?.token||null); setFeedLinked(feedStore.feedConnected(row)) }); return ()=>{ alive=false } },[userId])
   const menuRef=useRef<HTMLDivElement>(null)
   const menuBtnRef=useRef<HTMLButtonElement>(null)
   const menuPopRef=useRef<HTMLDivElement>(null)
@@ -498,105 +501,27 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
 
   // Βάση κουμπιού σε ύφος Google
 
-  return (
-    <div className="cal-root" style={{ display:'flex', flexDirection:'column', gap:16 }}>
-      {/* ── Η ΟΘΟΝΗ ΕΧΕΙ ΟΝΟΜΑ, ΟΠΩΣ ΚΑΘΕ ΑΛΛΗ ΚΑΡΤΕΛΑ ────────────────────────
-          Ηταν `h1` κρυφό οπτικά: ο αναγνώστης οθόνης είχε κορυφή, το μάτι όχι·
-          το Ημερολόγιο ήταν η μόνη καρτέλα χωρίς ορατό τίτλο δίπλα στον
-          Ενοικιαστή, τις Επαφές και τους Επισκέπτες. Το όνομα έρχεται από το
-          `lib/nav/labels.ts`, την ίδια πηγή με το μενού και τη Νόα.
-
-          ΟΙ ΕΚΚΡΕΜΟΤΗΤΕΣ ΑΝΟΙΓΟΥΝ ΑΠΟ ΕΔΩ. Ηταν δική τους γραμμή στην πλαϊνή
-          μπάρα, στα «Εργαλεία». Είναι όμως προθεσμίες και τις προθεσμίες τις
-          ψάχνει κανείς στο ημερολόγιο: μία λέξη με τον αριθμό των ανοιχτών,
-          στη θέση της ενέργειας του τίτλου. Σύνδεσμος και όχι κουμπί: κάθεται
-          ως λέξη, χωρίς κουτί. */}
-      <PageTitle title={navLabel('calendar')}
-        right={onOpenTasks ? (
-          <LinkBtn onClick={onOpenTasks}>
-            Εκκρεμότητες{openTasks > 0 && <span style={{ fontFamily: T.font.num, fontVariantNumeric:'tabular-nums', color:'var(--text-tertiary)', fontWeight:500, marginLeft:6 }}>{openTasks}</span>}
-          </LinkBtn>
-        ) : undefined} />
-
-      {/* ═══ ΜΙΑ ΓΡΑΜΜΗ ΜΕ ΤΑ ΠΛΗΘΗ, ΟΧΙ ΔΥΟ ΠΛΑΙΣΙΑ ΚΑΙ ΜΙΑ ΚΑΡΤΑ (αξιολόγηση σχεδίασης 3) ═══
-          Πάνω από το πλέγμα κάθονταν το πλαίσιο των ληξιπρόθεσμων, το πλαίσιο
-          των λήξεων συμβολαίων με τα ονόματά τους και η κάρτα συγχρονισμού με
-          δύο κουμπιά: στα 390 η πρώτη σειρά ημερών φαινόταν στο 80% της
-          πρώτης οθόνης. Τώρα μία γραμμή («10 ληξιπρόθεσμα · 1 λήγει») που
-          ανοίγει την Ατζέντα, όπου τα ίδια είναι γραμμένα ένα ένα. Ο
-          συγχρονισμός πάει κάτω από το πλέγμα και στο «⋯». */}
-      {viewMode==='month'&&calAlert&&(
-        <button type="button" className="cal-alerts" onClick={()=>setViewMode('agenda')}
-          style={{ display:'flex', alignItems:'center', gap:8, minHeight:T.h.lg, padding:0, border:0, background:'transparent', color:'var(--text-secondary)', fontFamily:T.font.sans, fontSize:14, textAlign:'left', cursor:'pointer', alignSelf:'flex-start' }}>
-          <span aria-hidden="true" style={{ width:8, height:8, borderRadius:'50%', flexShrink:0, background: overdue.length>0 ? 'var(--negative)' : 'var(--warning)' }}/>
-          <span style={{ fontVariantNumeric:'tabular-nums' }}>{calAlert}</span>
-          <ChevronRight size={15} aria-hidden="true" style={{ color:'var(--text-tertiary)', flexShrink:0 }}/>
-        </button>
-      )}
-
-      {/* Toolbar — καθαρή, ένα πρωτεύον κουμπί· τα δευτερεύοντα σε ένα ήσυχο μενού */}
-      {/* Στο τηλέφωνο η γραμμή γίνεται τρεις ζυγισμένες σειρές: οι δύο όψεις σε
-          όλο το πλάτος, ο μήνας κεντραρισμένος ανάμεσα στα βέλη με το «Σήμερα»
-          στην άκρη και η εύρεση με τις δύο ενέργειες. Οι κανόνες ζουν στην
-          `.cal-toolbar` του globals.css (02/11/2026). */}
-      <div className="cal-toolbar" style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap' }}>
-        {/* ΤΟ ΕΝΙΑΙΟ `Segmented`, ΧΩΡΙΣ ΕΙΚΟΝΙΔΙΑ (αξιολόγηση σχεδίασης 3). Ηταν
-            δική του ράγα με εικονίδιο σε κάθε όψη: τρίτο σχήμα «καρτέλας» δίπλα
-            στις Δαπάνες και στον Φάκελο. Η λέξη λέει ήδη την όψη. */}
-        <Segmented className="cal-seg" label="Προβολή" value={viewMode} onChange={setViewMode}
-          options={[{ value: 'month', label: 'Μήνας' }, { value: 'agenda', label: 'Ατζέντα' }]} />
-
-        {viewMode!=='agenda'&&(
-          <div className="cal-nav" style={{ display:'flex', alignItems:'center', gap:4 }}>
-            <IconBtn label="Προηγούμενο" title="Προηγούμενο" size="md" onClick={prevPeriod}><ChevronLeft size={18}/></IconBtn>
-            <span aria-live="polite" className="cal-period" style={{ fontSize:15, fontWeight:600, fontFamily: T.font.sans, color:'var(--text-primary)', minWidth:150, textAlign:'center', letterSpacing:'0.1px', whiteSpace:'nowrap' }}>{periodLabel()}</span>
-            <IconBtn label="Επόμενο" title="Επόμενο" size="md" onClick={nextPeriod}><ChevronRight size={18}/></IconBtn>
-            {/* size="lg" γιατί η γραμμή εργαλείων είναι όλη στα 40, μαζί με το πεδίο αναζήτησης δίπλα.
-                ΗΣΥΧΟ ΚΕΙΜΕΝΟ-ΚΟΥΜΠΙ, ΟΠΩΣ ΣΤΟ ΗΜΕΡΟΛΟΓΙΟ ΤΟΥ iPHONE (αξιολόγηση
-                σχεδίασης 3). Με περίγραμμα ήταν τέταρτο σχήμα στη σειρά, δίπλα σε
-                στρογγυλά βέλη, χάπι εύρεσης και γεμάτο «Νέο». Είναι επιστροφή,
-                όχι ενέργεια. */}
-            <Btn size="lg" variant="ghost" className="cal-today" onClick={()=>setCurrentDate(athensNow())}>Σήμερα</Btn>
-          </div>
-        )}
-
-        {/* ═══ ΕΥΡΕΣΗ, «ΝΕΟ» ΚΑΙ «⋯» ΤΥΛΙΓΟΥΝ ΜΑΖΙ (16.11.2026) ═══════════════
-            Ηταν τρία χωριστά παιδιά της γραμμής. Στα 768 δεν χωρούσαν όλα σε μία
-            σειρά και το τύλιγμα έριχνε ΜΟΝΟ το «Νέο» και το «⋯» στη δεύτερη,
-            αριστερά, κάτω από τις όψεις: η κύρια ενέργεια της οθόνης ορφανή,
-            χωριστά από την εύρεση που είναι η αδελφή της. Τώρα είναι μία ομάδα
-            με ελάχιστο πλάτος 360: όταν δεν χωρά, κατεβαίνει ολόκληρη και
-            πιάνει τη σειρά, με την εύρεση να γεμίζει και τις ενέργειες δεξιά. */}
-        <div className="cal-actions" style={{ display:'flex', alignItems:'center', gap:10, flex:'1 1 360px', minWidth:0 }}>
-        <div className="cal-search" style={{ flex:1, minWidth:100, position:'relative' }}>
-          {/* Το «Τίτλος γεγονότος» ζητούσε 143 εικονοστοιχεία και το πεδίο δίνει
-              116 στα 320: κοβόταν στο «Τίτλος γεγον…». Το σκέτο «Τίτλος» όμως,
-              χωρίς φακό και δίπλα στο «+ Νέο», διαβαζόταν ως πεδίο γρήγορης
-              προσθήκης. Ο φακός και η λέξη «Αναζήτηση» λένε τι είναι το πεδίο,
-              όπως στην αναζήτηση του Φακέλου· το πλήρες νόημα το έχει η ετικέτα.
-              Η λέξη είναι «Εύρεση» και όχι «Αναζήτηση»: στα 360 το πεδίο δίνει 82
-              και η «Αναζήτηση» θέλει 89. */}
-          {/* ΠΙΣΩ ΑΠΟ ΤΟΝ ΦΑΚΟ (αξιολόγηση σχεδίασης 3). Το πεδίο ήταν μόνιμο χάπι
-              ανάμεσα στο μήνα και στο «Νέο», τρίτο σχήμα στη σειρά εργαλείων. Η
-              εύρεση είναι σπάνια κίνηση: ο φακός κρατά τη θέση της και ανοίγει το
-              πεδίο στο πάτημα. Με γραμμένη αναζήτηση το πεδίο μένει ανοιχτό,
-              για να φαίνεται γιατί η λίστα είναι μικρότερη. */}
-          {searchOpen||searchQ ? (<>
-          <Search size={15} aria-hidden="true" style={{ position:'absolute', left:12, top:'50%', transform:'translateY(-50%)', color:'var(--text-tertiary)', pointerEvents:'none' }}/>
-          <input className="po-field" aria-label="Αναζήτηση γεγονότος με τον τίτλο του" placeholder="Εύρεση" value={searchQ} onChange={e=>setSearchQ(e.target.value)} autoFocus={searchOpen}
-            onKeyDown={e=>{ if(e.key==='Escape'&&!searchQ) setSearchOpen(false) }}
-            style={{ width:'100%', height:T.h.lg, background:'var(--bg-surface)', border:'1px solid var(--border-control)', borderRadius: T.radius.btn, padding:'0 10px 0 34px', color:'var(--text-primary)', fontSize:14, fontFamily: T.font.sans, outline:'none' }}
-            onFocus={e=>e.currentTarget.style.borderColor='var(--accent)'} onBlur={e=>{ e.currentTarget.style.borderColor='var(--border-control)'; if(!e.currentTarget.value) setSearchOpen(false) }}/>
-          </>) : (
-            <IconBtn label="Εύρεση γεγονότος" title="Εύρεση" size="md" onClick={()=>setSearchOpen(true)} style={{ width:T.h.lg, height:T.h.lg, minWidth:T.h.lg, minHeight:T.h.lg }}><Search size={17}/></IconBtn>
-          )}
-        </div>
-
-        <Btn variant="primary" size="lg" onClick={()=>openNew()} title="Νέο γεγονός">
-          <Plus size={15}/>Νέο
-        </Btn>
-
-        {/* Ένα ήσυχο μενού για όλα τα δευτερεύοντα */}
+  // ═══ ΟΛΑ ΤΑ ΠΛΗΘΗ ΣΕ ΜΙΑ ΓΡΑΜΜΗ, ΠΑΝΩ ΑΠΟ ΤΟ ΠΛΕΓΜΑ (Feedback II, 29/11/2026) ═══
+  // Η χρήστρια σχεδίασε βέλος: «Όλα εδώ». Οι «Εκκρεμότητες N» κάθονταν πάνω
+  // δεξιά, το «N ληξιπρόθεσμα ›» κάτω από τον τίτλο και το «N γεγονότα» πάνω
+  // από το πλέγμα. Τώρα και τα τρία ζουν στη γραμμή-κεφαλίδα του πλέγματος,
+  // με το «⋯» στη γωνία του πίνακα, όχι δίπλα στο «Νέο γεγονός».
+  const statusNode = (<>
+    {calAlert&&(
+      <button type="button" className="cal-alerts" onClick={()=>setViewMode('agenda')}
+        style={{ display:'inline-flex', alignItems:'center', gap:6, minHeight:T.h.md, padding:0, border:0, background:'transparent', color:'var(--text-secondary)', fontFamily:T.font.sans, fontSize:'var(--fs-xs)', textAlign:'left', cursor:'pointer' }}>
+        <span aria-hidden="true" style={{ width:8, height:8, borderRadius:'50%', flexShrink:0, background: overdue.length>0 ? 'var(--negative)' : 'var(--warning)' }}/>
+        <span style={{ fontVariantNumeric:'tabular-nums' }}>{calAlert}</span>
+        <ChevronRight size={14} aria-hidden="true" style={{ color:'var(--text-tertiary)', flexShrink:0 }}/>
+      </button>
+    )}
+    {onOpenTasks&&(
+      <LinkBtn onClick={onOpenTasks}>
+        Εκκρεμότητες{openTasks > 0 && <span style={{ fontFamily: T.font.num, fontVariantNumeric:'tabular-nums', color:'var(--text-tertiary)', fontWeight:500, marginLeft:6 }}>{openTasks}</span>}
+      </LinkBtn>
+    )}
+  </>)
+  const menuNode = (
         <div ref={menuRef} style={{ position:'relative' }}>
           <button ref={menuBtnRef} aria-label="Περισσότερα" aria-haspopup="menu" aria-expanded={showMenu} title="Περισσότερα" onClick={()=>setShowMenu(m=>!m)} style={{ width:T.h.lg, height:T.h.lg, borderRadius:'50%', border:'1px solid '+(showMenu?'var(--border-default)':'var(--border-subtle)'), background:showMenu?'var(--bg-elevated)':'var(--bg-surface)', cursor:'pointer', color:'var(--text-secondary)', display:'flex', alignItems:'center', justifyContent:'center' }}><MoreHorizontal size={18}/></button>
           {showMenu&&createPortal(
@@ -605,10 +530,10 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
                 {label: bulkMode?'Τέλος επιλογής':'Μαζική επιλογή', icon:<CheckSquare size={15}/>, on:()=>{setBulkMode(b=>!b);setSelectedIds(new Set());setShowMenu(false)}},
                 {label: showFilters?'Απόκρυψη φίλτρων':'Φίλτρα', icon:<Filter size={15}/>, on:()=>{setShowFilters(f=>!f);setShowMenu(false)}},
                 {label:'Ανανέωση τώρα', icon:<RefreshCw size={15}/>, on:()=>{setShowAutoPull(f=>!f);setShowMenu(false)}},
-                {label:'Συνδρομή σε ζωντανό ημερολόγιο', icon:<CalendarPlus size={15}/>, on:openSubscribe},
-                {label:'Λήψη αρχείου .ics', icon:<Download size={15}/>, on:()=>{exportICal();setShowMenu(false)}},
+                {label:'Στο κινητό μου', icon:<CalendarPlus size={15}/>, on:openSubscribe},
+                {label:'Κατέβασε .ics', icon:<Download size={15}/>, on:()=>{exportICal();setShowMenu(false)}},
                 {label:'Εισαγωγή από .ics', icon:<CalendarDays size={15}/>, on:()=>{importRef.current?.click()}},
-                {label:'Εξαγωγή σε Excel', icon:<FileText size={15}/>, on:()=>{
+                {label:'Κατέβασε Excel', icon:<FileText size={15}/>, on:()=>{
                   // Καθαρός, φιλτραρίσιμος πίνακας: κάθε πεδίο σε δικό του κελί, αριθμοί
                   // ως αριθμοί (2 δεκαδικά), στήλες Έτος/Μήνας/Προθεσμία για φιλτράρισμα,
                   // και ξεχωριστά φύλλα «Εκπρόθεσμα»/«Επερχόμενα».
@@ -656,6 +581,89 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
             document.body
           )}
         </div>
+  )
+
+  return (
+    <div className="cal-root" style={{ display:'flex', flexDirection:'column', gap:16 }}>
+      {/* ── Η ΟΘΟΝΗ ΕΧΕΙ ΟΝΟΜΑ, ΟΠΩΣ ΚΑΘΕ ΑΛΛΗ ΚΑΡΤΕΛΑ ────────────────────────
+          Ηταν `h1` κρυφό οπτικά: ο αναγνώστης οθόνης είχε κορυφή, το μάτι όχι·
+          το Ημερολόγιο ήταν η μόνη καρτέλα χωρίς ορατό τίτλο δίπλα στον
+          Ενοικιαστή, τις Επαφές και τους Επισκέπτες. Το όνομα έρχεται από το
+          `lib/nav/labels.ts`, την ίδια πηγή με το μενού και τη Νόα.
+
+          ΟΙ ΕΚΚΡΕΜΟΤΗΤΕΣ ΑΝΟΙΓΟΥΝ ΑΠΟ ΕΔΩ. Ηταν δική τους γραμμή στην πλαϊνή
+          μπάρα, στα «Εργαλεία». Είναι όμως προθεσμίες και τις προθεσμίες τις
+          ψάχνει κανείς στο ημερολόγιο: μία λέξη με τον αριθμό των ανοιχτών,
+          στη θέση της ενέργειας του τίτλου. Σύνδεσμος και όχι κουμπί: κάθεται
+          ως λέξη, χωρίς κουτί. */}
+      {/* ΔΕΞΙΑ, ΕΝΑ ΜΙΚΡΟ «ΠΡΟΣΘΕΣΕ ΣΤΟ ΗΜΕΡΟΛΟΓΙΟ» (Feedback II, χρήστρια,
+          29/11/2026). Ηταν ολόκληρη σειρά με πρόταση και δύο κουμπιά. Ανοίγει την
+          επιλογή Google ή Apple/Outlook, όπου ζει και η εξήγηση. Μόνο όσο δεν
+          έχει συνδεθεί ημερολόγιο· μετά μένει στο «⋯ › Στο κινητό μου». Οι
+          «Εκκρεμότητες» κατέβηκαν στη μία γραμμή πάνω από το πλέγμα. */}
+      <PageTitle title={navLabel('calendar')}
+        right={feedLinked === false ? (
+          <span className="cal-sync"><Btn variant="ghost" haspopup="dialog" onClick={openSubscribe}><CalendarPlus size={15} aria-hidden="true"/><span><span className="cal-sync-verb">Πρόσθεσε </span><span className="cal-sync-rest">στο ημερολόγιο</span></span></Btn></span>
+        ) : undefined} />
+
+      {/* Toolbar — καθαρή, ένα πρωτεύον κουμπί· τα δευτερεύοντα σε ένα ήσυχο μενού */}
+      {/* Στο τηλέφωνο η γραμμή γίνεται τρεις ζυγισμένες σειρές: οι δύο όψεις σε
+          όλο το πλάτος, ο μήνας κεντραρισμένος ανάμεσα στα βέλη με το «Σήμερα»
+          στην άκρη και η εύρεση με τις δύο ενέργειες. Οι κανόνες ζουν στην
+          `.cal-toolbar` του globals.css (02/11/2026). */}
+      <div className="cal-toolbar" style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap' }}>
+        {/* ΤΟ ΕΝΙΑΙΟ `Segmented`, ΧΩΡΙΣ ΕΙΚΟΝΙΔΙΑ (αξιολόγηση σχεδίασης 3). Ηταν
+            δική του ράγα με εικονίδιο σε κάθε όψη: τρίτο σχήμα «καρτέλας» δίπλα
+            στις Δαπάνες και στον Φάκελο. Η λέξη λέει ήδη την όψη. */}
+        <Segmented className="cal-seg" label="Προβολή" value={viewMode} onChange={setViewMode}
+          options={[{ value: 'month', label: 'Μήνας' }, { value: 'agenda', label: 'Ατζέντα' }]} />
+
+        {viewMode!=='agenda'&&(
+          <div className="cal-nav" style={{ display:'flex', alignItems:'center', gap:4 }}>
+            <IconBtn label="Προηγούμενο" title="Προηγούμενο" size="md" onClick={prevPeriod}><ChevronLeft size={18}/></IconBtn>
+            <span aria-live="polite" className="cal-period" style={{ fontSize:15, fontWeight:600, fontFamily: T.font.sans, color:'var(--text-primary)', minWidth:150, textAlign:'center', letterSpacing:'0.1px', whiteSpace:'nowrap' }}>{periodLabel()}</span>
+            <IconBtn label="Επόμενο" title="Επόμενο" size="md" onClick={nextPeriod}><ChevronRight size={18}/></IconBtn>
+            {/* ΤΟ «ΣΗΜΕΡΑ» ΕΦΥΓΕ (Feedback II, χρήστρια, 29/11/2026): η σημερινή μέρα
+                σημαδεύεται ήδη στο πλέγμα και τα βέλη φέρνουν πίσω τον μήνα. */}
+          </div>
+        )}
+
+        {/* ═══ ΕΥΡΕΣΗ, «ΝΕΟ» ΚΑΙ «⋯» ΤΥΛΙΓΟΥΝ ΜΑΖΙ (16.11.2026) ═══════════════
+            Ηταν τρία χωριστά παιδιά της γραμμής. Στα 768 δεν χωρούσαν όλα σε μία
+            σειρά και το τύλιγμα έριχνε ΜΟΝΟ το «Νέο» και το «⋯» στη δεύτερη,
+            αριστερά, κάτω από τις όψεις: η κύρια ενέργεια της οθόνης ορφανή,
+            χωριστά από την εύρεση που είναι η αδελφή της. Τώρα είναι μία ομάδα
+            με ελάχιστο πλάτος 360: όταν δεν χωρά, κατεβαίνει ολόκληρη και
+            πιάνει τη σειρά, με την εύρεση να γεμίζει και τις ενέργειες δεξιά. */}
+        <div className="cal-actions" style={{ display:'flex', alignItems:'center', gap:10, flex:'1 1 360px', minWidth:0 }}>
+        <div className="cal-search" style={{ flex:1, minWidth:100, position:'relative' }}>
+          {/* Το «Τίτλος γεγονότος» ζητούσε 143 εικονοστοιχεία και το πεδίο δίνει
+              116 στα 320: κοβόταν στο «Τίτλος γεγον…». Το σκέτο «Τίτλος» όμως,
+              χωρίς φακό και δίπλα στο «+ Νέο», διαβαζόταν ως πεδίο γρήγορης
+              προσθήκης. Ο φακός και η λέξη «Αναζήτηση» λένε τι είναι το πεδίο,
+              όπως στην αναζήτηση του Φακέλου· το πλήρες νόημα το έχει η ετικέτα.
+              Η λέξη είναι «Εύρεση» και όχι «Αναζήτηση»: στα 360 το πεδίο δίνει 82
+              και η «Αναζήτηση» θέλει 89. */}
+          {/* ΠΙΣΩ ΑΠΟ ΤΟΝ ΦΑΚΟ (αξιολόγηση σχεδίασης 3). Το πεδίο ήταν μόνιμο χάπι
+              ανάμεσα στο μήνα και στο «Νέο», τρίτο σχήμα στη σειρά εργαλείων. Η
+              εύρεση είναι σπάνια κίνηση: ο φακός κρατά τη θέση της και ανοίγει το
+              πεδίο στο πάτημα. Με γραμμένη αναζήτηση το πεδίο μένει ανοιχτό,
+              για να φαίνεται γιατί η λίστα είναι μικρότερη. */}
+          {searchOpen||searchQ ? (<>
+          <Search size={15} aria-hidden="true" style={{ position:'absolute', left:12, top:'50%', transform:'translateY(-50%)', color:'var(--text-tertiary)', pointerEvents:'none' }}/>
+          <input className="po-field" aria-label="Αναζήτηση γεγονότος με τον τίτλο του" placeholder="Εύρεση" value={searchQ} onChange={e=>setSearchQ(e.target.value)} autoFocus={searchOpen}
+            onKeyDown={e=>{ if(e.key==='Escape'&&!searchQ) setSearchOpen(false) }}
+            style={{ width:'100%', height:T.h.lg, background:'var(--bg-surface)', border:'1px solid var(--border-control)', borderRadius: T.radius.btn, padding:'0 10px 0 34px', color:'var(--text-primary)', fontSize:14, fontFamily: T.font.sans, outline:'none' }}
+            onFocus={e=>e.currentTarget.style.borderColor='var(--accent)'} onBlur={e=>{ e.currentTarget.style.borderColor='var(--border-control)'; if(!e.currentTarget.value) setSearchOpen(false) }}/>
+          </>) : (
+            <IconBtn label="Εύρεση γεγονότος" title="Εύρεση" size="md" onClick={()=>setSearchOpen(true)} style={{ width:T.h.lg, height:T.h.lg, minWidth:T.h.lg, minHeight:T.h.lg }}><Search size={17}/></IconBtn>
+          )}
+        </div>
+
+        {/* ΧΩΡΙΣ ΕΙΚΟΝΙΔΙΟ, «ΝΕΟ ΓΕΓΟΝΟΣ» («πιο απλό», 29/11/2026): ίδιο με κάθε
+            κύριο κουμπί της εφαρμογής, «Νέα δαπάνη», «Νέος ενοικιαστής». */}
+        <Btn variant="primary" size="lg" onClick={()=>openNew()}>Νέο γεγονός</Btn>
+
         </div>
       </div>
 
@@ -769,7 +777,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
       {!loading&&viewMode==='month'&&(
         <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
           {/* ΤΟ ΔΕΥΤΕΡΟ ΠΑΤΗΜΑ ΣΤΗΝ ΙΔΙΑ ΗΜΕΡΑ ΓΥΡΙΖΕΙ ΣΤΟΝ ΜΗΝΑ, όπως και το «Όλος ο μήνας». */}
-          <MonthView events={monthEvents} currentDate={currentDate} selectedDate={selectedDate} onDayClick={d=>{ if(!bulkMode&&dayTapOpensForm(monthEvents.filter(e=>e.event_date===d&&!(e.source||'').startsWith('booking:')).length)){ setSelectedDate(d); openNew(d); return } setSelectedDate(d);setCurrentDate(new Date(d+'T00:00:00'));setPickedDay(p=>p===d?null:d)}} onDayOpen={d=>{setSelectedDate(d);setSheetDate(d)}} onEventClick={openEdit} drag={drag} stays={stays}/>
+          <MonthView events={monthEvents} currentDate={currentDate} selectedDate={selectedDate} onDayClick={d=>{ if(!bulkMode&&dayTapOpensForm(monthEvents.filter(e=>e.event_date===d&&!(e.source||'').startsWith('booking:')).length)){ setSelectedDate(d); openNew(d); return } setSelectedDate(d);setCurrentDate(new Date(d+'T00:00:00'));setPickedDay(p=>p===d?null:d)}} onDayOpen={d=>{setSelectedDate(d);setSheetDate(d)}} onEventClick={openEdit} drag={drag} stays={stays} head={statusNode} corner={menuNode}/>
           {(()=>{
             const pad=(n:number)=>String(n).padStart(2,'0')
             const list=belowGrid(monthEvents, pickedDay, `${currentDate.getFullYear()}-${pad(currentDate.getMonth()+1)}`)
@@ -803,12 +811,16 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
         </div>
       )}
 
-      {/* Η ΣΥΝΔΡΟΜΗ ΣΤΟ ΚΙΝΗΤΟ ΚΑΤΩ ΑΠΟ ΤΟ ΠΛΕΓΜΑ. Φεύγει μόνη της μόλις
-          συνδεθεί ημερολόγιο· ως τότε δεν σπρώχνει πια τον μήνα κάτω. */}
-      {!loading&&viewMode==='month'&&<CalendarQuickAdd userId={userId} framed />}
+      {/* Η ΣΥΝΔΡΟΜΗ ΣΤΟ ΚΙΝΗΤΟ ΖΕΙ ΣΤΟ «⋯ › Στο κινητό μου» («πιο απλό», 29/11/2026).
+          Ηταν κάρτα με δύο κουμπιά κάτω από το πλέγμα, σε κάθε άνοιγμα, ώσπου να
+          συνδεθεί ημερολόγιο. */}
 
       {!loading&&viewMode==='agenda'&&(
         <div style={{ display:'flex', flexDirection:'column', gap:20 }}>
+          <div className="cal-statusbar" style={{ display:'flex', alignItems:'center', gap:16, flexWrap:'wrap' }}>
+            {statusNode}
+            <span style={{ marginLeft:'auto' }}>{menuNode}</span>
+          </div>
           {overdue.length>0&&<Section title="Ληξιπρόθεσμα" color="var(--negative)" events={overdue} onToggle={toggleStatus} onEdit={openEdit} onDelete={deleteEvent} bulkMode={bulkMode} selectedIds={selectedIds} onSelect={toggleSelect}/>}
           {pastNotices.length>0&&<Section title="Περασμένες υπενθυμίσεις" color="var(--text-secondary)" events={pastNotices} onToggle={toggleStatus} onEdit={openEdit} onDelete={deleteEvent} desc bulkMode={bulkMode} selectedIds={selectedIds} onSelect={toggleSelect}/>}
           {thisWeek.length>0&&<Section title="Επόμενες 7 ημέρες" color="var(--accent)" events={thisWeek} onToggle={toggleStatus} onEdit={openEdit} onDelete={deleteEvent} bulkMode={bulkMode} selectedIds={selectedIds} onSelect={toggleSelect}/>}

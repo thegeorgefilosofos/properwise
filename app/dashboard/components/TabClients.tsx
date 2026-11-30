@@ -156,7 +156,7 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
           // Οι εισαγωγές, το μαζικό μήνυμα και η εξαγωγή πάνε στο «Περισσότερα»,
           // που υπάρχει πάντα: η κενή κατάσταση παραπέμπει σε αυτό.
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <ActionMenu label="Περισσότερα" items={[
+            <ActionMenu iconOnly label="Περισσότερα" items={[
               { key: 'email', label: 'Εισαγωγή από email', description: 'Επικόλλησε το email της κράτησης και διαβάζονται τα στοιχεία της.', onClick: () => { setEmailOpen(true); setEmailDraft(null); setEmailErr(''); } },
               ...(props.length > 0 ? [{ key: 'ical', label: 'Σύνδεση ημερολογίου', description: 'Οι κρατήσεις έρχονται από τον σύνδεσμο iCal του καναλιού σου.', onClick: openIcal }] : []),
               ...(clients.length > 0 ? [{ key: 'compose', label: 'Μαζικό μήνυμα', description: 'Ένα κείμενο σε πολλούς επισκέπτες μαζί.', onClick: () => setComposeOpen(true) }] : []),

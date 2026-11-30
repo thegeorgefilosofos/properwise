@@ -8,7 +8,7 @@ import { useState, useCallback, useMemo } from 'react'
 import { createClient as createSupabaseClient } from '@/lib/supabase/client'
 import * as tenantStore from '@/lib/data/tenants'
 import { CustomSelect, TextInput } from './UIComponents'
-import { T, PageTitle, KPIGrid, Btn, IconBtn, ChipToggle, EmptyState, Skeleton, SkeletonKPIs, fe, feRate, fn, pressable, Bar, RuntimeImg } from '@/components/Theme'
+import { T, PageTitle, KPIGrid, Btn, IconBtn, ChipToggle, Segmented, EmptyState, Skeleton, SkeletonKPIs, fe, feRate, fn, pressable, Bar, RuntimeImg } from '@/components/Theme'
 import { PackageOpen, SearchX, Archive } from 'lucide-react'
 import { portfolioSummary, replacementSuggestion, NOT_TAX_DEPRECIATION_NOTE } from '@/lib/inventory/depreciation'
 import { inventoryFormContext, type FieldContext } from '@/lib/property/fields'
@@ -402,12 +402,8 @@ function ItemsTab({items,photoUrls,kwhPrice,onAdd,onEdit,onDelete,onRepair,onQR,
             έκοβε ένα εικονοστοιχείο από κάθε πλακίδιο. Το μέτρησε ο σαρωτής του
             ζωγραφισμένου. Ως ελάχιστο, η ράγα πιάνει το ύψος του πεδίου στο
             ποντίκι ΚΑΙ μεγαλώνει όσο χρειάζεται στο δάχτυλο, χωρίς να κόψει. */}
-        <div style={{display:'flex',alignItems:'center',minHeight:T.h.lg,boxSizing:'border-box',border:'1px solid var(--border-subtle)',borderRadius:T.radius.pill,overflow:'hidden',padding:'0 4px',background:'var(--bg-elevated)'}}>
-          {/* `seg` κι όχι `chip`: η ομάδα έχει ήδη δικό της περίγραμμα — δεύτερο ανά πλακίδιο θα έδινε διπλή γραμμή. */}
-          {(['grid','list'] as const).map(m=>(
-            <ChipToggle key={m} on={viewMode===m} shape="seg" onClick={()=>setViewMode(m)}>{m==='grid'?'Κάρτες':'Λίστα'}</ChipToggle>
-          ))}
-        </div>
+        <Segmented label="Προβολή" value={viewMode} onChange={setViewMode}
+          options={[{value:'grid',label:'Κάρτες'},{value:'list',label:'Λίστα'}]}/>
       </div>
       {selectMode?(
         <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',padding:'10px 14px',background:'var(--accent-soft)',border:'1px solid var(--accent-border)',borderRadius:T.radius.card}}>
@@ -915,17 +911,13 @@ export default function TabInventory({propertyId,userId,profileType='individual'
 
       {!embedded && <PageTitle
         title="Έπιπλα και εξοπλισμός"
-        /* Ο ΥΠΟΤΙΤΛΟΣ ΕΛΕΓΕ ΞΑΝΑ ΤΟΝ ΤΙΤΛΟ. «Διαχείριση εξοπλισμού» κάτω από το
-           «Έπιπλα και εξοπλισμός» είναι η ίδια λέξη δύο φορές συν ένα ρήμα που
-           δεν λέει τίποτα: κάθε καρτέλα διαχειρίζεται αυτό που ονομάζει.
-           Μένουν τα τέσσερα πράγματα που ΚΡΑΤΑ η καρτέλα και δεν φαίνονται
-           από το όνομά της. */
-        sub="Αξία, εγγυήσεις, κατανάλωση και παράδοση"
+        /* ΧΩΡΙΣ ΥΠΟΤΙΤΛΟ («πιο απλό», 29/11/2026), όπως κάθε άλλη καρτέλα: το
+           «Αξία, εγγυήσεις, κατανάλωση και παράδοση» το λένε οι κάρτες από κάτω. */
         /* ΕΝΑ ΚΟΥΜΠΙ ΚΑΙ ΕΝΑ ΜΕΝΟΥ. Ήταν τρία κουμπιά στην κεφαλίδα και άλλες
            τρεις εξαγωγές σε δική τους κάρτα στο τέλος της σελίδας — έξι ενέργειες
            για μια οθόνη που έχει ΜΙΑ κύρια: πρόσθεσε αντικείμενο. */
         right={<>
-          <ActionMenu label="Περισσότερα" items={[
+          <ActionMenu iconOnly label="Περισσότερα" items={[
             // ══ Η ΜΑΖΙΚΗ ΕΙΣΑΓΩΓΗ ΠΡΟΣΦΕΡΟΤΑΝ, Η ΜΕΜΟΝΩΜΕΝΗ ΟΧΙ ══════════════
             // Οταν η απογραφή δεν έχει ανοίξει ακόμη, το «Νέο αντικείμενο» δεν
             // εμφανίζεται (θέλει `items.length>0`) και η κενή κατάσταση με τους

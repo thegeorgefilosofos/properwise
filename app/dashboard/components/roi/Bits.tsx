@@ -7,9 +7,9 @@
 // ενότητες του φακέλου roi/, οπότε γράφονται μία φορά, εδώ.
 // ═══════════════════════════════════════════════════════════════════════════
 import { useState } from 'react';
-import { feCompact, T, fixedCols, Bar, Stat } from '@/components/Theme';
+import { feCompact, T, fixedCols, Bar, Stat, Disclosure } from '@/components/Theme';
 import { Toggle as Switch, TOGGLE } from '../UIComponents';
-import { ChevronRight, ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import type { YieldGrade } from '@/lib/market/returns';
 import type { YieldLever } from '@/lib/market/greekMarket';
 import { GLOSSARY as G } from '@/lib/market/glossary';
@@ -80,22 +80,22 @@ export function TermInfo({ term, text }: { term: string; text: string }) {
 // για την επεξήγηση, κανένα μέσα στο άλλο.
 // ═══════════════════════════════════════════════════════════════════════════
 export function Section({ icon, title, sub, info, children, defaultOpen = false }: { icon: React.ReactNode; title: string; sub?: string; info?: string; children: React.ReactNode; defaultOpen?: boolean }) {
-  const [open, setOpen] = useState(defaultOpen);
+  // ΤΟ ΚΟΙΝΟ `Disclosure` («πιο απλό», 29/11/2026). Κλειστή, η ενότητα λέει
+  // μόνο τον τίτλο της· ο υπότιτλος και η επεξήγηση ανοίγουν μαζί της, οπότε
+  // κανένα κουμπί δεν κάθεται πια μέσα στο κουμπί της κεφαλίδας.
   return (
-    <div style={card}>
-      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10 }}>
-        <button onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label={title} className="acc-toggle"
-          style={{ position: 'absolute', inset: 0, width: '100%', background: 'none', border: 'none', padding: 0, cursor: 'pointer' }} />
-        <span className="roi-sec-ico" style={{ position: 'relative', pointerEvents: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: T.radius.chip, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)', flexShrink: 0 }}>{icon}</span>
-        <div style={{ position: 'relative', pointerEvents: 'none', flex: 1, minWidth: 0 }}>
-          <p style={titleStyle}>{title}</p>
-          {sub && <p style={subStyle}>{sub}</p>}
-        </div>
-        {info && <span style={{ position: 'relative', display: 'inline-flex', flexShrink: 0 }}><TermInfo term={title} text={info} /></span>}
-        <ChevronRight size={17} style={{ position: 'relative', pointerEvents: 'none', color: 'var(--text-tertiary)', flexShrink: 0, transform: open ? 'rotate(90deg)' : 'none', transition: 'transform 0.18s' }} />
-      </div>
-      {open && <div style={{ marginTop: 16 }}>{children}</div>}
-    </div>
+    <Disclosure defaultOpen={defaultOpen} lazy className="po-disc-block" style={card}
+      summary={<>
+        <span className="roi-sec-ico" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: T.radius.chip, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)', flexShrink: 0, marginRight: 6 }}>{icon}</span>
+        <span style={titleStyle}>{title}</span>
+      </>}>
+      {(sub || info) && (
+        <p style={{ ...subStyle, margin: '0 0 12px', display: 'flex', alignItems: 'center', flexWrap: 'wrap' }}>
+          {sub}{info && <TermInfo term={title} text={info} />}
+        </p>
+      )}
+      {children}
+    </Disclosure>
   );
 }
 
@@ -124,11 +124,11 @@ export function GradeCard({ grade, note }: { grade: YieldGrade; note: string }) 
       </div>
       <div className="roi-grade-main" style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', margin: 0, fontFamily: SANS, display: 'flex', alignItems: 'center' }}>Βαθμός απόδοσης<TermInfo term="Βαθμός απόδοσης" text={G.grade} /></p>
+          <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', margin: 0, fontFamily: SANS, display: 'flex', alignItems: 'center' }}>Βαθμός απόδοσης<TermInfo term="Βαθμός απόδοσης" text={`${G.grade} ${note}`} /></p>
           <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: SANS, fontVariantNumeric: 'tabular-nums' }}>{grade.label} · {grade.score} / 100</span>
         </div>
         <Bar pct={Math.max(3, grade.score)} track="var(--bg-elevated)" label="Βαθμός απόδοσης" style={{ marginTop: 8 }} />
-        <p className="roi-grade-note" style={{ margin: '8px 0 0', fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', fontFamily: SANS, lineHeight: 1.5 }}>{note}</p>
+        {/* Η ΣΗΜΕΙΩΣΗ («σε σχέση με…») ΠΗΓΕ ΣΤΟ ⓘ ΤΟΥ ΒΑΘΜΟΥ («πιο απλό», 29/11/2026). */}
       </div>
     </div>
   );

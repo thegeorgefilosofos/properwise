@@ -17,7 +17,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { T, TT, Card, ChipToggle, Disclosure, fe } from '@/components/Theme';
+import { T, TT, Card, Segmented, Disclosure, fe } from '@/components/Theme';
 import { feSigned, fpSigned } from '@/lib/core/format';
 import { MONTHS_SHORT } from '@/lib/core/months';
 import {
@@ -78,17 +78,9 @@ function BasisSwitch({ value, onChange, enabled, labels }: {
     // ΤΥΛΙΓΕΤΑΙ ΑΝΤΙ ΝΑ ΒΓΕΙ ΕΞΩ. Με «Πολύ μεγάλο» κείμενο στα 320 οι δύο
     // επιλογές θέλουν περισσότερο πλάτος από όσο μένει και η δεύτερη κοβόταν
     // στην άκρη της οθόνης. Τώρα κατεβαίνει σε δεύτερη σειρά.
-    <div style={{ display: 'inline-flex', flexWrap: 'wrap', maxWidth: '100%', gap: 2, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.chip, padding: 4 }}>
-      {/* `seg` και όχι `chip`: η ράγα έχει ήδη δικό της περίγραμμα, οπότε ένα
-          δεύτερο ανά πλακίδιο θα έδινε διπλή γραμμή. */}
-      {opts.map(id => (
-        <ChipToggle key={id} on={value === id} disabled={!enabled[id]} shape="seg"
-          onClick={() => onChange(id)}
-          title={enabled[id] ? undefined : C ? C.noData : 'Δεν υπάρχουν καταχωρημένες δαπάνες σε αυτή την περίοδο.'}>
-          {labels[id]}
-        </ChipToggle>
-      ))}
-    </div>
+    <Segmented label={C ? C.periodLabel : 'Σε σχέση με'} wrap value={value} onChange={onChange}
+      options={opts.map(id => ({ value: id, label: labels[id], disabled: !enabled[id],
+        title: enabled[id] ? undefined : C ? C.noData : 'Δεν υπάρχουν καταχωρημένες δαπάνες σε αυτή την περίοδο.' }))} />
   );
 }
 

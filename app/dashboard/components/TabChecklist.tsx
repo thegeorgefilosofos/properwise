@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef, useEffectEvent } from 'react'
 import { createClient as createSupabaseClient } from '@/lib/supabase/client'
 import * as properties from '@/lib/data/properties'
 import * as billStore from '@/lib/data/bills'
@@ -10,7 +10,7 @@ import { BulkActionBar } from './UIComponents'
 import * as loanStore from '@/lib/data/loans'
 import * as contactStore from '@/lib/data/contacts'
 import * as billing from '@/lib/data/billing'
-import { T, fn, fe, PageTitle, InfoBanner, Btn, IconBtn, ChipToggle, EmptyState, Skeleton, SkeletonKPIs, isOverlayOpen, Bar } from '@/components/Theme'
+import { T, fn, fe, PageTitle, Btn, IconBtn, ChipToggle, Segmented, EmptyState, Skeleton, SkeletonKPIs, isOverlayOpen, Bar } from '@/components/Theme'
 import { showTool } from '@/lib/ui/thresholds'
 import { confirmDialog } from '@/components/confirmBus'
 import { notify, notifyOk, notifyError } from '@/components/Toast'
@@ -299,6 +299,9 @@ export default function TabChecklist({ propertyId, userId, embedded, profileType
   // δείχνουν. Είναι να μη ΠΡΟΤΕΙΝΕΤΑΙ ξανά ό,τι υπάρχει ήδη αλλού. Το «Λείπουν
   // Ν υποχρεώσεις» μετρά πλέον μόνο όσες δεν έχει ούτε το ημερολόγιο.
   const [calendarTax, setCalendarTax] = useState<{ source: string; status: string | null }[]>([])
+  // Για ποιο ακίνητο διαβάστηκε το ημερολόγιο: χωρίς αυτό, η αυτόματη
+  // προσθήκη θα έγραφε υποχρεώσεις που το ημερολόγιο έχει ήδη.
+  const [calendarFor, setCalendarFor] = useState<string | null>(null)
   useEffect(() => {
     if (!propertyId) return
     let alive = true
@@ -307,7 +310,7 @@ export default function TabChecklist({ propertyId, userId, embedded, profileType
       // του γεγονότος μπαίνει αυτούσιο· κόβοντας το πρόθεμα δεν θα ταίριαζε ποτέ.
       // Και η ΚΑΤΑΣΤΑΣΗ: δόση πληρωμένη στο Ημερολόγιο είναι κλειστή και εδώ.
       const rows = await calendar.sourceStates(supabase, propertyId, { prefix: 'tax:' })
-      if (alive) setCalendarTax(rows)
+      if (alive) { setCalendarTax(rows); setCalendarFor(propertyId) }
     })()
     return () => { alive = false }
   }, [propertyId])
@@ -502,8 +505,8 @@ export default function TabChecklist({ propertyId, userId, embedded, profileType
   // κάνει») και τις αλλαγές νομοθεσίας που ζητούν κίνηση. Το `ref` κάνει την
   // ενέργεια επαναληπτική χωρίς διπλότυπα: δεύτερο πάτημα δεν γράφει τίποτα.
   // Χωρίς `estimated_cost`: καμία υποχρέωση δεν ξέρει πόσο κοστίζει.
-  const loadObligations = async () => {
-    const fresh = pendingObligations
+  const loadObligations = () => addObligations(pendingObligations)
+  const addObligations = async (fresh: typeof pendingObligations) => {
     if (fresh.length === 0) { notify('Δεν λείπει καμία υποχρέωση', { tone: 'info' }); return }
     const rows = fresh.map((d, i) => ({
       property_id: propertyId, user_id: userId,
@@ -518,11 +521,58 @@ export default function TabChecklist({ propertyId, userId, embedded, profileType
       estimated_cost: 0, actual_cost: 0, sort_order: i,
       template_id: isTaxTaskRef(d.ref) ? 'tax_calendar' : 'legal_updates',
     }))
-    const { error } = await checklist.addMany(supabase, rows)
-    if (error) { notify('Δεν προστέθηκαν οι υποχρεώσεις. Δοκίμασε ξανά.', { tone: 'negative' }); return }
+    const inserted = await savedData<{ id: string; sort_order: number }[]>('Δεν προστέθηκαν οι υποχρεώσεις. Δοκίμασε ξανά.',
+      checklist.addManyReturning(supabase, rows))
+    if (!inserted) return
+    rememberAuto(fresh.map(d => d.ref))
     fetchAll()
-    notifyOk(`Προστέθηκαν ${fresh.length} ${fresh.length === 1 ? 'υποχρέωση' : 'υποχρεώσεις'}, με ημερομηνία και πηγή`)
+    // ΜΕ ΑΝΑΙΡΕΣΗ (Μ10): όταν μπαίνουν μόνες τους, ο χρήστης πρέπει να μπορεί
+    // να τις βγάλει με ένα πάτημα. Δεν ξαναμπαίνουν αυτόματα σε αυτή τη συσκευή.
+    const ids = inserted.map(r => r.id)
+    notifyOk(`Μπήκαν ${fresh.length} ${fresh.length === 1 ? 'υποχρέωση' : 'υποχρεώσεις'} του νόμου`, { action: { label: 'Αναίρεση', onClick: () => {
+      void (async () => { await saved('Οι υποχρεώσεις δεν αφαιρέθηκαν', checklist.removeMany(supabase, ids)); fetchAll() })()
+    } } })
   }
+
+  // ═══ ΟΙ ΥΠΟΧΡΕΩΣΕΙΣ ΤΟΥ ΝΟΜΟΥ ΜΠΑΙΝΟΥΝ ΜΟΝΕΣ ΤΟΥΣ (audit-2 Μ10, 29/11/2026) ═══
+  // Η εφαρμογή ήξερε ποιες υποχρεώσεις αφορούν το ακίνητο και περίμενε κουμπί:
+  // «Λείπουν 11 υποχρεώσεις… Πρόσθεσε 11 υποχρεώσεις». Τώρα, στη ΝΕΑ λίστα,
+  // μπαίνουν μόλις ανοίξει, με ημερομηνία, πηγή και μήνυμα με «Αναίρεση».
+  //
+  // ΤΡΕΙΣ ΦΡΑΧΤΕΣ, ΓΙΑΤΙ ΜΙΑ ΔΙΠΛΗ ΕΓΓΡΑΦΗ ΔΕΝ ΞΕΓΡΑΦΕΤΑΙ ΜΟΝΗ ΤΗΣ:
+  //   1. Ξαναδιαβάζονται λίστα και ημερολόγιο ΜΕ το σφάλμα ορατό. Αποτυχία
+  //      σημαίνει «δεν ξέρουμε», όχι «δεν υπάρχει τίποτα»: δεν γράφεται τίποτα.
+  //   2. Μόνο σε λίστα χωρίς καμία εργασία. Οποιος έχει ήδη εργασίες (ή έσβησε
+  //      κάποιες υποχρεώσεις) δεν παίρνει τίποτα χωρίς πάτημα, σε καμία συσκευή:
+  //      του μένει το κουμπί από κάτω.
+  //   3. Ό,τι μπήκε μία φορά δεν ξαναμπαίνει αυτόματα σε αυτή τη συσκευή
+  //      (`localStorage`), ακόμη κι αν ο χρήστης άδειασε όλη τη λίστα.
+  const autoKey = `pw-obl-auto:${userId}:${propertyId}`
+  const readAuto = (): Set<string> => {
+    try { return new Set(JSON.parse(localStorage.getItem(autoKey) || '[]') as string[]) } catch { return new Set() }
+  }
+  function rememberAuto(refs: readonly string[]) {
+    try { localStorage.setItem(autoKey, JSON.stringify([...new Set([...readAuto(), ...refs])])) } catch { /* ιδιωτικό παράθυρο */ }
+  }
+  const autoRan = useRef<string | null>(null)
+  // Η πράξη διαβάζει την τελευταία λίστα χωρίς να ξανατρέχει σε κάθε απόδοση.
+  const autoAdd = useEffectEvent(async () => {
+    const seen = readAuto()
+    const fresh = pendingObligations.filter(d => !seen.has(d.ref))
+    if (fresh.length === 0 || items.length > 0) return
+    const [list, cal] = await Promise.all([
+      checklist.idsWithError(supabase, propertyId, userId),
+      calendar.sourceStatesWithError(supabase, propertyId, { prefix: 'tax:' }),
+    ])
+    if (list.error || cal.error || list.rows.length > 0 || cal.rows.length !== calendarTax.length) return
+    void addObligations(fresh)
+  })
+  useEffect(() => {
+    // Μία φορά ανά ακίνητο (`autoRan`), όταν φορτώσουν και τα δύο.
+    if (loading || calendarFor !== propertyId || autoRan.current === propertyId) return
+    autoRan.current = propertyId
+    void autoAdd()
+  }, [loading, calendarFor, propertyId])
 
   // ΔΥΟ ΕΡΩΤΗΜΑΤΑ, ΟΧΙ ΕΝΑ ΑΝΑ ΕΡΓΑΣΙΑ.
   // Ήταν σειριακός βρόχος με ένα INSERT ανά γραμμή προτύπου: σε πρότυπο είκοσι
@@ -723,23 +773,13 @@ export default function TabChecklist({ propertyId, userId, embedded, profileType
       />}
 
 
-      {/* ΟΙ ΥΠΟΧΡΕΩΣΕΙΣ ΠΟΥ ΛΕΙΠΟΥΝ, ΣΤΗΝ ΟΘΟΝΗ ΚΑΙ ΟΧΙ ΜΕΣΑ ΣΕ ΜΕΝΟΥ. Ο χρήστης
-          που δεν άνοιξε ποτέ τα «Πρότυπα» δεν είχε τρόπο να μάθει ότι υπάρχει
-          προθεσμία που τον αφορά. Δεν γράφεται τίποτα αυτόματα: το κουμπί είναι
-          δική του απόφαση, με την πρώτη προθεσμία ονομαστικά μπροστά του. */}
+      {/* ΤΟ ΠΛΑΙΣΙΟ «ΛΕΙΠΟΥΝ N ΥΠΟΧΡΕΩΣΕΙΣ» ΕΓΙΝΕ ΕΝΑ ΚΟΥΜΠΙ (Μ10, 29/11/2026).
+          Στη νέα λίστα οι υποχρεώσεις μπαίνουν μόνες τους (autoAdd)· σε λίστα
+          που έχει ήδη εργασίες, όσες λείπουν μπαίνουν με ένα πάτημα. */}
       {!loading && items.length > 0 && pendingObligations.length > 0 && (
-        <InfoBanner tone="warning">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-            <span style={{ flex: 1, minWidth: 200 }}>
-              {/* ΛΙΓΟΤΕΡΑ ΛΟΓΙΑ (Μ10): η ημερομηνία και η πηγή μπαίνουν μαζί με την
-                  υποχρέωση και το λέει το μήνυμα μετά το πάτημα· εδώ αρκεί τι
-                  λείπει και ποιο λήγει πρώτο. */}
-              <strong style={{ color: 'var(--text-primary)' }}>{pendingObligations.length === 1 ? 'Λείπει 1 υποχρέωση του νόμου.' : `Λείπουν ${pendingObligations.length} υποχρεώσεις του νόμου.`}</strong>
-              {nextObligation ? ` ${firstDueLine(nextObligation)}` : ''}
-            </span>
-            <Btn variant="secondary" onClick={loadObligations}>{obligationsCta(pendingObligations.length)}</Btn>
-          </div>
-        </InfoBanner>
+        <div style={{ marginBottom: T.sp.md }}>
+          <Btn variant="secondary" onClick={loadObligations}>{obligationsCta(pendingObligations.length)}</Btn>
+        </div>
       )}
 
       {/* Η ΠΡΟΟΔΟΣ ΩΣ ΓΡΑΜΜΗ, ΧΩΡΙΣ ΔΙΚΗ ΤΗΣ ΕΤΙΚΕΤΑ.
@@ -824,20 +864,11 @@ export default function TabChecklist({ propertyId, userId, embedded, profileType
             Ελάχιστο ΚΑΙ όχι σταθερό, για τον ίδιο λόγο με τη ράγα της απογραφής:
             στην αφή το πλακίδιο πιάνει το δάπεδο των 44 και μια ράγα καρφωμένη
             στα 44 θα το έκοβε με το `overflow` της. */}
-        <div className="seg-two" style={{ display: 'flex', alignItems: 'center', minHeight: T.h.lg, boxSizing: 'border-box', gap: 2, padding: '0 4px', background: 'var(--bg-surface)', borderRadius: T.radius.btn, border: '1px solid var(--border-subtle)' }}>
-          {/* ΔΥΟ ΔΙΑΤΑΞΕΙΣ, ΟΧΙ ΤΡΕΙΣ. Ο «Πίνακας» ήταν kanban: τέσσερις στήλες
-              κατάστασης, με κάρτες που μετακινούνται. Για έξι εκκρεμότητες ενός
-              διαμερίσματος είναι εργαλείο ομάδας λογισμικού, όχι ιδιοκτήτη — και
-              η αλλαγή κατάστασης γίνεται ήδη με ένα κλικ στη σειρά. Έμειναν οι
-              δύο που απαντούν σε πραγματικές ερωτήσεις: «τι έχω ανά κατηγορία»
-              και «τι λήγει πότε». */}
-          {/* `seg` κι όχι `chip`: η ράγα .seg-two έχει ήδη δικό της περίγραμμα — δεύτερο ανά πλακίδιο θα έδινε διπλή γραμμή. */}
-          {(['list', 'timeline'] as ViewMode[]).map(v => (
-            <ChipToggle key={v} on={viewMode === v} title={v === 'timeline' ? 'Κατά προθεσμία' : 'Ανά κατηγορία'} shape="seg" onClick={() => { setViewMode(v); if (v !== 'list') exitSelectMode() }}>
-              {v === 'list' ? 'Ανά κατηγορία' : 'Κατά προθεσμία'}
-            </ChipToggle>
-          ))}
-        </div>
+        {/* ΔΥΟ ΔΙΑΤΑΞΕΙΣ, ΟΧΙ ΤΡΕΙΣ: «τι έχω ανά κατηγορία» και «τι λήγει πότε»
+            (ο kanban έφυγε). Το κοινό `Segmented`, με την ίδια `.seg-two` για
+            τη θέση του στη `.filter-bar`. */}
+        <Segmented className="seg-two" label="Διάταξη" value={viewMode} onChange={v => { setViewMode(v); if (v !== 'list') exitSelectMode() }}
+          options={[{ value: 'list', label: 'Ανά κατηγορία' }, { value: 'timeline', label: 'Κατά προθεσμία' }]} />
         {/* Ο καθαρισμός φίλτρων ήταν κόκκινος, σαν διαγραφή. Δεν σβήνει τίποτα:
             επαναφέρει την όψη. */}
         {hasFilters && <Btn size="lg" onClick={clearFilters}>Καθαρισμός φίλτρων</Btn>}
@@ -900,7 +931,7 @@ export default function TabChecklist({ propertyId, userId, embedded, profileType
             ? (pendingObligations.length === 1 ? 'Μία υποχρέωση του νόμου, εκτός λίστας' : `${fn(pendingObligations.length)} υποχρεώσεις του νόμου, εκτός λίστας`)
             : 'Όλα καθαρά εδώ'}
           hint={pendingObligations.length > 0
-            ? `${firstDueLine(nextObligation)} Μπαίνουν στη λίστα με ημερομηνία και επίσημη πηγή, χωρίς να γραφτεί τίποτα από μόνο του.`.trim()
+            ? `${firstDueLine(nextObligation)} Μπαίνουν στη λίστα με ημερομηνία και επίσημη πηγή.`.trim()
             : 'Ξεκίνα με ένα έτοιμο πρότυπο ή πρόσθεσε τη δική σου εκκρεμότητα.'}
           action={
             /* ΜΙΑ ΚΥΡΙΑ ΕΝΕΡΓΕΙΑ ΚΑΙ ΦΑΙΝΕΤΑΙ ΠΟΙΑ. Τα τρία κουμπιά είχαν

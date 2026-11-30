@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { track, PRODUCT_EVENTS } from '@/lib/analytics/events';
 import { collectionModeReason } from '@/lib/tax/rentCollectionMode';
-import { T, Btn, IconBtn, ChipToggle, LinkBtn, Skeleton, SkeletonKPIs, InfoBanner, Disclosure, RowButton, Modal, fe, fn } from '@/components/Theme'
+import { T, Btn, IconBtn, Segmented, LinkBtn, Skeleton, SkeletonKPIs, InfoBanner, Disclosure, RowButton, Modal, fe, fn } from '@/components/Theme'
 import { hy } from '@/components/Hyphen'
 import { ActionMenu, type ActionMenuItem } from '@/components/ActionMenu'
 import { ChevronDown, ChevronLeft, ChevronRight, Download, ArrowUpRight } from 'lucide-react'
@@ -328,15 +328,11 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
               φυσικού προσώπου φορολογείται με το άρθρο 40, ακόμη κι όταν ο
               ιδιοκτήτης έχει επιχείρηση για κάτι άλλο. */}
           {mode==='professional'&&(
-            <div style={{ display:'flex', background:'var(--bg-elevated)', border:'1px solid var(--border-subtle)', borderRadius:10, padding:2, gap:2 }}>
-              {/* `seg` και όχι `chip`: η ράγα από πάνω έχει ήδη δικό της περίγραμμα. */}
-              {([['personal','Ενοίκια ιδιώτη'],['business','Μέσω επιχείρησης']] as [typeof elp,string][]).map(([e,label])=>(
-                <ChipToggle key={e} on={elp===e} shape="seg" onClick={()=>setElp(e)}
-                  title={e==='personal'?`Άρθρο 40: δική του κλίμακα, με τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE*100)}`:'Άρθρο 15 ή εταιρικός συντελεστής, όταν το ακίνητο ανήκει στην επιχείρηση'}>
-                  {label}
-                </ChipToggle>
-              ))}
-            </div>
+            <Segmented label="Φορολόγηση" value={elp} onChange={setElp}
+              options={[
+                {value:'personal',label:'Ενοίκια ιδιώτη',title:`Άρθρο 40: δική του κλίμακα, με τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE*100)}`},
+                {value:'business',label:'Μέσω επιχείρησης',title:'Άρθρο 15 ή εταιρικός συντελεστής, όταν το ακίνητο ανήκει στην επιχείρηση'},
+              ]}/>
           )}
           {/* «Επίσημη» έλεγε ότι το έγγραφο το εκδίδει αρχή. Το PDF φέρει αριθμό
               εγγράφου και QR για να ελέγξει ο λογιστής ότι δεν άλλαξε· αυτό
@@ -346,7 +342,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
               τρεις λέξεις και βέλος, η πιο φαρδιά ενέργεια της κεφαλίδας για
               πράξεις που γίνονται μία φορά τον χρόνο. */}
           <ActionMenu iconOnly label="Περισσότερα" title="Αναφορές και ενέργειες" align="right" items={[
-            { key:'print', label:'Κατέβασε λογιστική αναφορά', description:'Σύνοψη εσόδων, φόρου και καθαρού σε PDF, έτοιμη για τον λογιστή σου', icon:<Printer size={16}/>, onClick:printReport },
+            { key:'print', label:'Κατέβασε λογιστική αναφορά', description:'Σύνοψη εσόδων, φόρου και καθαρού σε PDF, έτοιμη για τον λογιστή', icon:<Printer size={16}/>, onClick:printReport },
             { key:'official', label:'Κατέβασε αναφορά με επαλήθευση', description:'PDF με αριθμό εγγράφου και QR για να ελέγξει ο λογιστής ότι δεν άλλαξε', icon:<ShieldCheck size={16}/>, onClick:officialReport, busy:genOfficial },
             ...(status==='rent_long' ? [
               { key:'adjust', label:'Αναπροσαρμογή ενοικίου', description:'Νόμιμη ειδοποίηση προς τον μισθωτή, με ηλεκτρονική υπογραφή', icon:<svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>, onClick:()=>setAdjustOpen(true) },

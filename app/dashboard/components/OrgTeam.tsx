@@ -18,7 +18,7 @@
 import { Fragment, useEffect, useState, type CSSProperties } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import * as properties from '@/lib/data/properties';
-import { T, Btn, ChipToggle, Chip, EmptyState, Skeleton, settingsField, ABSENT } from '@/components/Theme';
+import { T, Btn, ChipToggle, Segmented, Chip, EmptyState, Skeleton, settingsField, ABSENT } from '@/components/Theme';
 import { Users } from 'lucide-react';
 import { logActivity } from '@/lib/activity';
 import { isPlanRequired } from '@/lib/core/dbError';
@@ -600,11 +600,9 @@ export default function OrgTeam({ userId }: { userId: string }) {
                                   <Btn variant="secondary" onClick={() => setMemberEdit(m.email, false)} disabled={busy}>Όχι</Btn>
                                 </div>
                               ) : (
-                                // seg επειδή η ράγα έχει ήδη δικό της περίγραμμα με ακτίνα: το ενεργό ξεχωρίζει με επιφάνεια αντί για δεύτερη γραμμή
-                                <div role="group" aria-label="Πρόσβαση" style={{ display: 'inline-flex', border: '1px solid var(--border-default)', borderRadius: T.radius.chip, overflow: 'hidden', opacity: busy ? 0.6 : 1 }}>
-                                  <ChipToggle on={!m.can_edit} disabled={busy} shape="seg" onClick={() => { if (m.can_edit) void setMemberEdit(m.email, false); }}>Ανάγνωση</ChipToggle>
-                                  <ChipToggle on={m.can_edit} disabled={busy} shape="seg" onClick={() => { if (!m.can_edit) void setMemberEdit(m.email, true); }}>Επεξεργασία</ChipToggle>
-                                </div>
+                                <Segmented label="Πρόσβαση" disabled={busy} value={m.can_edit ? 'edit' : 'read'}
+                                  onChange={v => { if ((v === 'edit') !== m.can_edit) void setMemberEdit(m.email, v === 'edit'); }}
+                                  options={[{ value: 'read', label: 'Ανάγνωση' }, { value: 'edit', label: 'Επεξεργασία' }]} />
                               )}
                               <span style={{ flex: 1 }} />
                               <Btn variant="secondary" onClick={() => revoke(m.email)} disabled={busy}>Αφαίρεση</Btn>
@@ -625,10 +623,9 @@ export default function OrgTeam({ userId }: { userId: string }) {
                                     <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans }}>Οικονομικά στοιχεία</div>
                                     <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginTop: 2 }}>Ενοίκια, δαπάνες, λογαριασμοί, δάνεια και λογιστική.</div>
                                   </div>
-                                  <div style={{ display: 'inline-flex', border: '1px solid var(--border-default)', borderRadius: T.radius.chip, overflow: 'hidden', opacity: busy ? 0.6 : 1 }}>
-                                    <ChipToggle on={m.can_view_financials} disabled={busy} shape="seg" onClick={() => { if (!m.can_view_financials) void setMemberScope(m.email, { can_view_financials: true }); }}>Ορατά</ChipToggle>
-                                    <ChipToggle on={!m.can_view_financials} disabled={busy} shape="seg" onClick={() => { if (m.can_view_financials) void setMemberScope(m.email, { can_view_financials: false }); }}>Κρυφά</ChipToggle>
-                                  </div>
+                                  <Segmented label="Οικονομικά στοιχεία" disabled={busy} value={m.can_view_financials ? 'shown' : 'hidden'}
+                                    onChange={v => { if ((v === 'shown') !== m.can_view_financials) void setMemberScope(m.email, { can_view_financials: v === 'shown' }); }}
+                                    options={[{ value: 'shown', label: 'Ορατά' }, { value: 'hidden', label: 'Κρυφά' }]} />
                                 </div>
 
                                 <div>
@@ -637,10 +634,9 @@ export default function OrgTeam({ userId }: { userId: string }) {
                                       <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans }}>Ακίνητα</div>
                                       <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginTop: 2 }}>Σε ποια ακίνητα έχει πρόσβαση το μέλος.</div>
                                     </div>
-                                    <div style={{ display: 'inline-flex', border: '1px solid var(--border-default)', borderRadius: T.radius.chip, overflow: 'hidden', opacity: busy ? 0.6 : 1 }}>
-                                      <ChipToggle on={!scoped} disabled={busy} shape="seg" onClick={() => { if (scoped) void setMemberScope(m.email, { property_scope: null }); }}>Όλα</ChipToggle>
-                                      <ChipToggle on={scoped} disabled={busy} shape="seg" onClick={() => { if (!scoped && orgProps[0]) void setMemberScope(m.email, { property_scope: [orgProps[0].id] }); }}>Επιλεγμένα</ChipToggle>
-                                    </div>
+                                    <Segmented label="Ακίνητα" disabled={busy} value={scoped ? 'some' : 'all'}
+                                      onChange={v => { if (v === 'all' && scoped) void setMemberScope(m.email, { property_scope: null }); else if (v === 'some' && !scoped && orgProps[0]) void setMemberScope(m.email, { property_scope: [orgProps[0].id] }); }}
+                                      options={[{ value: 'all', label: 'Όλα' }, { value: 'some', label: 'Επιλεγμένα' }]} />
                                   </div>
                                   {scoped && (
                                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>

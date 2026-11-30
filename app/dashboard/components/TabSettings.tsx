@@ -7,7 +7,7 @@
 
 import { sendToAccountant, ACCOUNTANT_SEND_LABEL } from './accountantSend'
 import dynamic from 'next/dynamic';
-import { useState, useEffect, useRef, useId, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { leaveDevice } from '@/lib/localPrivacy';
 import { createClient } from '@/lib/supabase/client';
 import { hardNavigate } from '@/lib/core/navigate';
@@ -20,7 +20,7 @@ import * as billing from '@/lib/data/billing';
 import { nameDaysLeft, nameLockedError, NAME_LOCKED_TEXT } from './nameLock';
 import NotificationSettings from './NotificationSettings';
 import { CustomSelect, Toggle } from './UIComponents';
-import { T, TT, Card, SecHdr, Btn, LinkBtn, PageTitle, fdLong, fn, settingsField, ABSENT, pageShell } from '@/components/Theme';
+import { T, TT, Card, SecHdr, Btn, LinkBtn, PageTitle, Disclosure, fdLong, fn, settingsField, ABSENT, pageShell } from '@/components/Theme';
 import { SetList, SetRow, SaveNote, useAutosave } from './SettingsKit';
 import { AppPreferences, DEFAULT_PREFERENCES } from './useAppPreferences';
 import { downloadTableXlsx } from './exportCsv';
@@ -47,7 +47,7 @@ import { athensToday } from '@/lib/core/time';
 import { notifyError } from '@/components/Toast';
 import { SAY, failed } from '@/lib/core/dbError';
 import { useLoad } from '@/app/hooks/useLoad';
-import { Users, Bell, Palette, Accessibility, ShieldCheck, History, Database, Mail, UserRound, BadgeCheck, Sparkles } from 'lucide-react';
+import { Users, Bell, Palette, Accessibility, ShieldCheck, History, Database, Mail, UserRound, BadgeCheck, MessageSquare } from 'lucide-react';
 import { AccessibilitySettings } from './AccessibilitySettings';
 import { useBillingWords } from './useBillingWords';
 import { useAppEn } from '@/lib/i18n/appEn';
@@ -100,37 +100,19 @@ const SETTINGS_FIELDS: readonly (readonly [string, string])[] = [
 const divider = { borderTop: '1px solid var(--border-subtle)', paddingTop: 16, marginTop: 16 } as const;
 
 /**
- * Ενότητα ρυθμίσεων που ελαχιστοποιείται. Ξεκινά κλειστή· ανοίγει με ένα κλικ.
- *
- * Η `hint` ΕΙΝΑΙ Ο ΛΟΓΟΣ ΠΟΥ ΤΟ ΚΛΕΙΣΤΟ ΔΕΝ ΕΙΝΑΙ ΚΡΥΦΟ. Έξι κλειστές
- * κεφαλίδες η μία κάτω από την άλλη έλεγαν μόνο το όνομά τους: για να μάθει ο
- * χρήστης αν το «Δεδομένα και απόρρητο» περιέχει τη διαγραφή λογαριασμού,
- * έπρεπε να το ανοίξει. Τρεις λέξεις δίπλα στον τίτλο λύνουν έξι ανοίγματα και
- * σβήνουν μόλις η ενότητα ανοίξει, γιατί τότε το λέει το ίδιο το περιεχόμενο.
+ * Ενότητα ρυθμίσεων: μία γραμμή της λίστας, το κοινό `Disclosure` (αξιολόγηση
+ * «πιο απλό», 29/11/2026). Ηταν δική της υλοποίηση, με υπότιτλο κάτω από
+ * κάθε τίτλο («Γλώσσα, θέμα και προθεσμίες»): επτά υπότιτλοι για επτά
+ * τίτλους που λένε ήδη τι περιέχουν. Το περιεχόμενο στήνεται μόνο ανοιχτό
+ * (`lazy`): η ομάδα, το ιστορικό και η ασφάλεια ρωτούν τη βάση μόνο όταν
+ * τα ζητήσεις.
  */
-function CollapsibleSection({ title, hint, icon, defaultOpen = false, children }: { title: string; hint?: string; icon: React.ReactNode; defaultOpen?: boolean; children: React.ReactNode }) {
-  const [open, setOpen] = useState(defaultOpen);
-  const panelId = useId();
-  // ═══ ΜΙΑ ΛΙΣΤΑ, ΟΧΙ ΕΞΙ ΚΑΡΤΕΣ (17/11/2026) ═══════════════════════════════
-  // Κάθε ενότητα ήταν δική της κάρτα με 16 κενό από κάτω· στο τηλέφωνο η
-  // υπόδειξη έπεφτε άλλοτε δίπλα και άλλοτε κάτω από τον τίτλο, ανάλογα με το
-  // μήκος της. Τώρα είναι γραμμές μιας ομάδας (`.set-group`), όπως στις
-  // ρυθμίσεις του τηλεφώνου: εικονίδιο στο απαλό accent, τίτλος, υπόδειξη
-  // πάντα από κάτω, βελάκι δεξιά. Το βελάκι δεν τυλίγεται ποτέ.
+function SettingsSection({ label, en, icon, children }: { label: string; en?: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="set-item" data-open={open || undefined}>
-      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-controls={panelId} className="po-sec-toggle set-item-btn">
-        <span className="set-item-ico" aria-hidden="true">{icon}</span>
-        <span className="set-item-text">
-          <span className="set-item-title">{title}</span>
-          {hint && !open && <span className="set-item-hint">{hint}</span>}
-        </span>
-        <svg aria-hidden="true" focusable="false" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="set-item-chev">
-          <path d="M6 9l6 6 6-6" />
-        </svg>
-      </button>
-      <div id={panelId} hidden={!open} className="set-item-panel">{open && children}</div>
-    </div>
+    <Disclosure lazy className="set-item"
+      summary={<><span className="set-item-ico" aria-hidden="true">{icon}</span><span className="set-item-title">{en ?? label}</span></>}>
+      {children}
+    </Disclosure>
   );
 }
 
@@ -533,9 +515,6 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
   const chosenType: ProfileType = declaredType ?? profileType;
   // Το αγγλικό λεξικό του Λογαριασμού, ή `null` στα ελληνικά (lib/i18n/appEn.tsx).
   const E = useAppEn('settings');
-  /** Τίτλος και υπότιτλος μιας ενότητας: ελληνικά όπως ήταν, ή τα αγγλικά της. */
-  const sec = (key: string, el: { title: string; hint: string }): { title: string; hint: string } =>
-    E ? { title: E.sections[key][0], hint: E.sections[key][1] } : el;
   const supabase = createClient();
 
   // Ταυτότητα λογαριασμού & χρέωσης
@@ -782,9 +761,10 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
   // Ο ΤΡΟΠΟΣ ΧΡΗΣΗΣ ΔΕΝ ΛΕΓΕΤΑΙ ΟΠΩΣ ΤΟ ΠΑΚΕΤΟ. Η κάρτα «Επαγγελματίας»
   // στεκόταν κάτω από το «Πακέτο Επαγγελματίας» της ίδιας ενότητας και ο
   // χρήστης δεν ήξερε ποιο από τα δύο διαλέγει. Οι κάρτες λένε για ποιον είναι.
-  const PROFILE_OPTS: { v: ProfileType; title: string; sub: string }[] = [
-    { v: 'individual', title: 'Για τα δικά μου ακίνητα', sub: 'Λίγα ακίνητα' },
-    { v: 'professional', title: 'Για πελάτες ή χαρτοφυλάκιο', sub: 'Πολλά ακίνητα και ομάδα' },
+  // Ο υπότιτλος κάθε κάρτας («Λίγα ακίνητα») έφυγε («πιο απλό»): ο τίτλος το λέει.
+  const PROFILE_OPTS: { v: ProfileType; title: string }[] = [
+    { v: 'individual', title: 'Για τα δικά μου ακίνητα' },
+    { v: 'professional', title: 'Για πελάτες ή χαρτοφυλάκιο' },
   ];
 
   return (
@@ -880,8 +860,10 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
           </div>
         )}
 
-        {/* Τρόπος χρήσης: Ιδιώτης / Επαγγελματίας */}
-        <div style={divider}>
+        {/* Τρόπος χρήσης: Ιδιώτης / Επαγγελματίας. ΜΕΣΑ ΣΤΗ «ΔΙΑΧΕΙΡΙΣΗ»
+            («πιο απλό», 29/11/2026): δύο μεγάλες κάρτες επιλογής για κάτι που
+            αλλάζει μία φορά στη ζωή του λογαριασμού δεν μένουν πάντα ανοιχτές. */}
+        {showManage && <div style={divider}>
           {/* «Αλλάζει όποτε θέλεις» έφυγε (αξιολόγηση σχεδίασης 3): δύο κάρτες
               επιλογής το λένε μόνες τους. */}
           <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans, marginBottom: partner ? 4 : 14 }}>Τρόπος χρήσης</div>
@@ -907,7 +889,6 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
                       {on && <svg aria-hidden="true" width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="var(--accent-text)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>}
                     </span>
                   </div>
-                  <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, marginTop: 4, lineHeight: 1.5 }}>{o.sub}</div>
                   {needsPlan && (
                     <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginTop: 8 }}>Ανοίγει με το πακέτο «{PLANS.agency.name}».</div>
                   )}
@@ -915,7 +896,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
               );
             })}
           </div>
-        </div>
+        </div>}
 
         {/* ═══ Η ΠΡΟΩΡΗ ΠΡΟΣΒΑΣΗ ΕΦΥΓΕ ΑΠΟ ΕΔΩ ══════════════════════════════
             Δύο σειρές κειμένου για εφαρμογή κινητού που δεν έχει βγει και δεν
@@ -951,16 +932,16 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
       <Card className="acc-section set-group" style={{ animationDelay: '140ms', padding: 0 }}>
       {/* ── ΟΡΓΑΝΙΣΜΟΣ & ΟΜΑΔΑ (Επαγγελματίας ή μέλος ομάδας) ───────────── */}
       {(profileType === 'professional' || inOrg) && (
-        <CollapsibleSection {...sec('org', { title: 'Οργανισμός και ομάδα', hint: 'Μέλη και δικαιώματα' })} icon={<Users size={16} />}>
+        <SettingsSection label="Οργανισμός και ομάδα" en={E?.sections.org[0]} icon={<Users size={16} />}>
           <OrgTeam userId={userId} />
-        </CollapsibleSection>
+        </SettingsSection>
       )}
 
-      <CollapsibleSection {...sec('notifications', { title: 'Ειδοποιήσεις', hint: 'Υπενθυμίσεις και μηνύματα' })} icon={<Bell size={16} />}>
+      <SettingsSection label="Ειδοποιήσεις" en={E?.sections.notifications[0]} icon={<Bell size={16} />}>
         <NotificationSettings userId={userId} />
-      </CollapsibleSection>
+      </SettingsSection>
 
-      <CollapsibleSection {...sec('appearance', { title: 'Εμφάνιση και γλώσσα', hint: 'Γλώσσα, θέμα και προθεσμίες' })} icon={<Palette size={16} />}>
+      <SettingsSection label="Εμφάνιση και γλώσσα" en={E?.sections.appearance[0]} icon={<Palette size={16} />}>
         <SetList>
           {/* Η ΓΛΩΣΣΑ ΗΤΑΝ ΣΤΟΝ ΤΙΤΛΟ ΤΗΣ ΕΝΟΤΗΤΑΣ ΚΑΙ ΠΟΥΘΕΝΑ ΑΛΛΟΥ. Τώρα είναι η
               πρώτη της γραμμή (LanguageSetting.tsx). */}
@@ -1007,21 +988,21 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
             <SaveNote state={prefsState} />
           </div>
         </SetList>
-      </CollapsibleSection>
+      </SettingsSection>
 
-      <CollapsibleSection {...sec('a11y', { title: 'Προσβασιμότητα', hint: 'Κείμενο, αντίθεση, κίνηση, φωνή' })} icon={<Accessibility size={16} />}>
+      <SettingsSection label="Προσβασιμότητα" en={E?.sections.a11y[0]} icon={<Accessibility size={16} />}>
         <AccessibilitySettings />
-      </CollapsibleSection>
+      </SettingsSection>
 
-      <CollapsibleSection {...sec('security', { title: 'Ασφάλεια', hint: 'Κωδικός και επαλήθευση δύο βημάτων' })} icon={<ShieldCheck size={16} />}>
+      <SettingsSection label="Ασφάλεια" en={E?.sections.security[0]} icon={<ShieldCheck size={16} />}>
         <SecuritySettings />
-      </CollapsibleSection>
+      </SettingsSection>
 
-      <CollapsibleSection {...sec('activity', { title: 'Δραστηριότητα', hint: 'Το ιστορικό των ενεργειών σου' })} icon={<History size={16} />}>
+      <SettingsSection label="Δραστηριότητα" en={E?.sections.activity[0]} icon={<History size={16} />}>
         <ActivityLog />
-      </CollapsibleSection>
+      </SettingsSection>
 
-      <CollapsibleSection {...sec('data', { title: 'Δεδομένα και απόρρητο', hint: 'Εισαγωγή, εξαγωγή, λογιστής, διαγραφή' })} icon={<Database size={16} />}>
+      <SettingsSection label="Δεδομένα και απόρρητο" en={E?.sections.data[0]} icon={<Database size={16} />}>
         <SetList>
           {/* Η ΕΙΣΑΓΩΓΗ ΠΡΩΤΗ. Ολα τα υπόλοιπα εδώ βγάζουν δεδομένα προς τα έξω
               ή τα κλείνουν· αυτό είναι το μόνο που τα φέρνει μέσα και είναι το
@@ -1031,12 +1012,12 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
               ΜΕΣΑ, το ημερολόγιο βγάζει τις προθεσμίες ΕΞΩ, εκεί που ο
               ιδιοκτήτης κοιτάζει ήδη κάθε μέρα. */}
           <CalendarFeedRow userId={userId} />
-          <SetRow title="Εξαγωγή όλων των δεδομένων" desc={`Κάθε εγγραφή που σε αφορά, σε ένα αρχείο JSON: η μορφή που ζητά το δικαίωμα φορητότητας, για μεταφορά σε άλλη υπηρεσία. ${FILES_NOT_IN_EXPORT} Για ανάγνωση, κάθε καρτέλα έχει δική της εξαγωγή Excel.`}
+          <SetRow title="Εξαγωγή όλων των δεδομένων" desc={`Όλες οι εγγραφές σου σε ένα αρχείο JSON, για μεταφορά σε άλλη υπηρεσία. ${FILES_NOT_IN_EXPORT}`}
             control={<Btn variant="secondary" onClick={exportAll} disabled={exporting}>{exporting ? 'Εξαγωγή…' : 'Εξαγωγή όλων'}</Btn>}>
             {exportErr && <div style={{ ...TT.bodySm, color: 'var(--negative)' }}>{exportErr}</div>}
             {exportOk && <div style={{ ...TT.bodySm }}>{exportOk}</div>}
           </SetRow>
-          <SetRow title="Εξαγωγή ρυθμίσεων ακινήτου" desc="Ιδιοκτήτης, πάροχοι, διαχειριστής και ασφάλεια αυτού του ακινήτου, σε φύλλο Excel."
+          <SetRow title="Εξαγωγή ρυθμίσεων ακινήτου" desc="Ιδιοκτήτης, πάροχοι, διαχειριστής και ασφάλεια, σε Excel."
             control={<Btn variant="secondary" onClick={exportSettingsSheet}>Εξαγωγή Excel</Btn>}>
             {sheetNote && <div style={{ ...TT.bodySm }}>{sheetNote}</div>}
           </SetRow>
@@ -1056,24 +1037,22 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
           </SetRow>
           <DeleteAccount />
         </SetList>
-      </CollapsibleSection>
+      </SettingsSection>
 
-      <CollapsibleSection {...sec('roadmap', { title: 'Τι έρχεται', hint: 'Εφαρμογή κινητού, σύνδεση με τράπεζα' })} icon={<Sparkles size={16} />}>
-        <SettingsRoadmap userId={userId} releaseFrom={releaseFrom} bare />
-      </CollapsibleSection>
-
-      </Card>
-
-      {/* ── ΓΡΑΨΕ ΜΑΣ ─────────────────────────────────────────────────────
-          ΜΙΑ ΦΟΡΜΑ, ΟΧΙ ΔΥΟ (Μ17, 23/11/2026). Η «Υποστήριξη» και το «Κάνε το
-          PROPERWISE καλύτερο» ήταν δύο κάρτες με πεδίο κειμένου και «Αποστολή»
-          η μία κάτω από την άλλη. Τώρα ο χρήστης λέει αν γράφει για πρόβλημα ή
-          για ιδέα και φεύγει από τον σωστό δρόμο (WriteToUs.tsx). Το «Τι
-          έρχεται» δεν είναι ρύθμιση ούτε διαφήμιση ανάμεσά τους: έγινε γραμμή
-          της λίστας, πιο πάνω. Η υποστήριξη στέλνει με τη συνεδρία, οπότε η
-          προτεραιότητα του πακέτου είναι εγγυημένη (app/api/support). */}
-      <Card className="acc-section" style={{ animationDelay: '290ms', marginBottom: T.sp.lg }}>
+      {/* ── ΓΡΑΨΕ ΜΑΣ, ΩΣ ΓΡΑΜΜΗ ΤΗΣ ΛΙΣΤΑΣ (Μ17· «πιο απλό», 29/11/2026) ──
+          Μία φόρμα με «Πρόβλημα / Ιδέα» (WriteToUs.tsx). Ηταν πάντα ανοιχτή κάτω
+          από τη λίστα και η «Αποστολή» της ήταν το μόνο γεμάτο κουμπί της
+          σελίδας. Τώρα ανοίγει όταν τη ζητήσεις. Το «Τι έρχεται» δεν είναι
+          ρύθμιση: ζει μέσα στη «Γράψε μας», κάτω από τη φόρμα, κλειστό. */}
+      <SettingsSection label="Γράψε μας" en={E?.writeUs.title} icon={<MessageSquare size={16} />}>
         <WriteToUs plan={releaseFrom} en={E?.writeUs} />
+        <div style={{ marginTop: T.sp.lg }}>
+          <Disclosure lazy summary={E ? E.sections.roadmap[0] : 'Τι έρχεται'}>
+            <SettingsRoadmap userId={userId} releaseFrom={releaseFrom} bare />
+          </Disclosure>
+        </div>
+      </SettingsSection>
+
       </Card>
 
     </div>
