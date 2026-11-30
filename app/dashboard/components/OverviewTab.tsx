@@ -62,6 +62,9 @@ import { useAppEn } from '@/lib/i18n/appEn'
 import CashHero from './CashHero'
 import { SpeakAmount } from '@/components/SpeakAmount'
 import RentReceived, { receivableLines } from './RentReceived'
+import RentTap from './RentTap'
+import { payFromTap } from './rentPaid'
+import { rentDueThisMonth, tapLine } from '@/lib/home/rentTap'
 import AgendaPanel from './AgendaPanel'
 import { ActionMenu } from '@/components/ActionMenu'
 import ForecastCard from './ForecastCard'
@@ -208,7 +211,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // Το ΤΑΜΕΙΟ: περίοδοι ενοικίου και συντηρήσεις εξοπλισμού. Διαβάζονται ΕΔΩ και
   // όχι σε δικό τους panel, γιατί τροφοδοτούν την ΕΝΙΑΙΑ λίστα «τι χρειάζεται
   // τώρα» — αν κάθε κάρτα διάβαζε τα δικά της, θα ξαναγεννιόνταν τα διπλότυπα.
-  const [rentPeriods, setRentPeriods] = useState<{ id:string|null; amount:number|null; due_date:string|null; paid:boolean|null; period_year:number|null; period_month:number|null }[]>([]);
+  const [rentPeriods, setRentPeriods] = useState<{ id:string|null; amount:number|null; due_date:string|null; paid:boolean|null; period_year:number|null; period_month:number|null; tenant_id:string|null }[]>([]);
   const [maint, setMaint] = useState<OblMaint[]>([]);
   /** Πότε καταγράφηκε η υποβολή της δήλωσης μίσθωσης· κλείνει την υποχρέωση. */
   const [leaseDecl, setLeaseDecl] = useState<DeclRecord|null>(null);
@@ -238,8 +241,21 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // αληθής ΑΜΕΣΩΣ, οπότε δεν φαίνεται ποτέ καρέ με τα νούμερα του προηγούμενου.
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const loading = loadedFor !== `${prop.id}|${year}`;
-  /** Ανοιχτό παράθυρο είσπραξης ενοικίου από την κάρτα του Ταμείου. */
-  const [receivingRent, setReceivingRent] = useState(false);
+  /**
+   * Ανοιχτό παράθυρο είσπραξης ενοικίου: από το «Μπήκε το ενοίκιο» του Ταμείου
+   * (`cash`) ή από το «Λεπτομέρειες» της δόσης του μήνα (`tap`), που το ανοίγει
+   * με αυτή τη δόση επιλεγμένη.
+   */
+  const [receivingRent, setReceivingRent] = useState<false | 'cash' | 'tap'>(false);
+  /** Η δόση που μόλις πατήθηκε «Πληρώθηκε»: φεύγει από την οθόνη πριν γυρίσει η βάση. */
+  const [tapGone, setTapGone] = useState<string | null>(null);
+  /**
+   * «Η ΧΡΟΝΙΑ ΣΟΥ» ΜΕΤΡΑ ΑΜΕΣΩΣ. Ο μήνας που μόλις εισπράχθηκε φεύγει από τα
+   * βήματα του μετρητή χωρίς να περιμένει τη βάση (`justPaid`) και ο μετρητής
+   * ξαναδιαβάζει τα ενοίκια (`yearKey`) μετά από κάθε είσπραξη ή αναίρεση.
+   */
+  const [justPaid, setJustPaid] = useState<{ propertyId: string; year: number; month: number } | null>(null);
+  const [yearKey, setYearKey] = useState(0);
   /** Οι περιοχές που δεν διαβάστηκαν στην τελευταία φόρτωση. Κενό σημαίνει όλα. */
   const [failedReads, setFailedReads] = useState<string[]>([]);
   /** Το «Δοκίμασε ξανά» τρέχει: το κουμπί σβήνει ώσπου να γυρίσει η απάντηση. */
@@ -286,7 +302,8 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       // ζουν στον Ενοικιαστή. Ό,τι δεν εμφανίζεται, δεν κατεβαίνει.
       // ΚΑΙ ΤΟ `id`: με αυτό η κάρτα του Ταμείου εισπράττει επιτόπου, αντί να
       // στέλνει τον ιδιοκτήτη να ξαναβρεί τη δόση που μόλις του έδειξε.
-      rentStore.ofPropertyWithError<{ id:string|null; amount:number|null; due_date:string|null; paid:boolean|null; period_year:number|null; period_month:number|null }>(supabase,prop.id,'id,amount,due_date,paid,period_year,period_month',userId,{ paid:false }),
+      // Το `tenant_id`: το «Πληρώθηκε» κλείνει την υπενθύμιση της ΣΩΣΤΗΣ μίσθωσης.
+      rentStore.ofPropertyWithError<{ id:string|null; amount:number|null; due_date:string|null; paid:boolean|null; period_year:number|null; period_month:number|null; tenant_id:string|null }>(supabase,prop.id,'id,amount,due_date,paid,period_year,period_month,tenant_id',userId,{ paid:false }),
       supabase.from('inventory_maintenance').select('task,item_name,next_due,est_cost').eq('property_id',prop.id),
       // ΠΟΤΕ ΚΑΤΑΓΡΑΦΗΚΕ Η ΔΗΛΩΣΗ ΜΙΣΘΩΣΗΣ. Η υποχρέωση εμφανιζόταν για ενενήντα
       // μέρες γύρω από την προθεσμία ασχέτως υποβολής, ενώ υποβάλλεται μία φορά.
@@ -685,6 +702,30 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // ενέργεια που δεν έχει τι να γράψει είναι ψεύτικη υπόσχεση.
   const receivableRent = useMemo(() => receivableLines(cash.owedToMe.lines), [cash]);
 
+  // ═══ «ΠΛΗΡΩΘΗΚΕ» ΣΕ ΕΝΑ ΠΑΤΗΜΑ (lib/home/rentTap.ts) ══════════════════════
+  // Η δόση του μήνα, μόνο σε μακροχρόνια μίσθωση. Γράφεται η ΥΠΑΡΧΟΥΣΑ δόση,
+  // με το ποσό που έγραψε η μίσθωση· χωρίς ποσό, κανένα ένα πάτημα.
+  const rentTap = useMemo(() => {
+    if (readStatus(prop) !== 'rent_long') return null;
+    const t = rentDueThisMonth(rentPeriods, todayIso);
+    return t && t.id !== tapGone ? t : null;
+  }, [prop, rentPeriods, todayIso, tapGone]);
+  const afterRent = () => { setYearKey(k => k + 1); void reload({ immediate: true }); };
+  const payTap = async () => {
+    if (!rentTap) return;
+    const t = rentTap;
+    setTapGone(t.id);
+    setJustPaid({ propertyId: prop.id, year: t.year, month: t.month });
+    const ok = await payFromTap(supabase, t, {
+      propertyId: prop.id, viaBank: tenantFull?.e_payment !== false, today: todayIso, words: EO?.cash.tap,
+      onUndone: () => { setTapGone(null); setJustPaid(null); afterRent(); },
+    });
+    if (!ok) { setTapGone(null); setJustPaid(null); return; }
+    afterRent();
+  };
+  // Το «Λεπτομέρειες»: η δόση του μήνα πρώτη και επιλεγμένη, οι ληξιπρόθεσμες μετά.
+  const tapLines = rentTap ? [tapLine(rentTap, todayIso), ...receivableRent.filter(l => l.rent?.id !== rentTap.id)] : receivableRent;
+
   // ── ΟΙ ΕΠΟΜΕΝΟΙ 12 ΜΗΝΕΣ (lib/home/forecast12.ts) ─────────────────────
   // ΚΑΘΕ ΠΟΣΟ ΑΠΟ ΜΗΧΑΝΗ ΠΟΥ ΔΟΥΛΕΥΕΙ ΗΔΗ ΣΕ ΑΥΤΗ ΤΗΝ ΟΘΟΝΗ: ο ΕΝΦΙΑ με τα ίδια
   // στοιχεία με τα «Στοιχεία ακινήτου», η δόση με το πλακίδιο «Δόση δανείου»,
@@ -932,7 +973,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           μετρητής με τη Λογιστική (YearReadyMeter)· το επόμενο βήμα του είναι το
           ΜΟΝΟ κύριο κουμπί της οθόνης. Ολα τα άλλα ακολουθούν, ήσυχα. */}
       <div style={{marginBottom:T.sp.section}}>
-        <HomeYearReady userId={userId} properties={properties}
+        <HomeYearReady userId={userId} properties={properties} refreshKey={yearKey} justPaid={justPaid}
           profileType={profileType} legalForm={legalForm} hasLoan={loans.length > 0} onFix={fixReady} />
       </div>
 
@@ -1126,7 +1167,8 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           από την πλατφόρμα. */}
       {!moneyGap && (
         <CashHero cash={cash} showIncome={readStatus(prop) === 'rent_long'} onNavigate={onNavigate}
-                  onRecordRent={receivableRent.length ? () => setReceivingRent(true) : null} />
+                  onRecordRent={receivableRent.length ? () => setReceivingRent('cash') : null}
+                  rentTap={rentTap && <RentTap tap={rentTap} onPaid={() => { void payTap(); }} onDetails={() => setReceivingRent('tap')} />} />
       )}
 
       {/* ΤΟ ΠΑΡΑΘΥΡΟ ΠΡΟΣΑΡΤΑΤΑΙ ΟΤΑΝ ΑΝΟΙΓΕΙ. Έτσι η ημερομηνία είσπραξης και ο
@@ -1135,13 +1177,13 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       {receivingRent && (
         <RentReceived
           onClose={() => setReceivingRent(false)}
-          lines={receivableRent}
+          lines={receivingRent === 'tap' ? tapLines : receivableRent}
           supabase={supabase}
           propertyId={prop.id}
           tenantId={tenantFull?.id ?? null}
           leaseViaBank={rentViaBank}
           today={todayIso}
-          onSaved={() => { void reload({ immediate: true }); }}
+          onSaved={afterRent}
         />
       )}
 

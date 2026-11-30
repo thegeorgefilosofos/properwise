@@ -15,7 +15,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { Btn } from '@/components/Theme'
+import { Btn, TT } from '@/components/Theme'
 import { notify, notifyError } from '@/components/Toast'
 import type { ReadyItem } from '@/lib/accounting/yearReady'
 import { buildExport, movementsFromBook, resolveFormat, type BookLine } from '@/lib/accounting/exportFormats'
@@ -69,10 +69,16 @@ export default function YearReadyCard({ userId, year, properties, rent, docs, bo
 
   return (
     <YearReadyMeter r={r} onFix={onFix} aside={
-      <Btn variant="secondary" onClick={() => void exportFile()} disabled={busy || book.length === 0}
-        title={pref.hasAccountant ? 'Στη μορφή που διάλεξε ο λογιστής σου' : undefined}>
-        {busy ? 'Ετοιμάζεται…' : 'Αρχείο για τον λογιστή'}
-      </Btn>
+      <div style={{ display: 'grid', gap: 4, justifyItems: 'start' }}>
+        <Btn variant="secondary" onClick={() => void exportFile()} disabled={busy || book.length === 0}
+          title={pref.hasAccountant ? 'Στη μορφή που διάλεξε ο λογιστής σου' : undefined}>
+          {busy ? 'Ετοιμάζεται…' : 'Αρχείο για τον λογιστή'}
+        </Btn>
+        {/* ΤΟ ΑΡΧΕΙΟ ΤΑΞΙΔΕΥΕΙ ΜΕ ΤΟ ΠΑΚΕΤΟ (meetingPackExport.ts): ο λογιστής το
+            βρίσκει μέσα στον φάκελο του ΑΦΜ, στη μορφή του. Μία ήσυχη γραμμή,
+            μόνο όταν υπάρχει λογιστής να το πάρει. */}
+        {pref.hasAccountant && <span style={{ ...TT.caption, margin: 0 }}>Ο λογιστής σου το παίρνει μαζί με το πακέτο.</span>}
+      </div>
     } />
   )
 }

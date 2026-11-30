@@ -134,7 +134,7 @@ function Side({ label, side, kind, onOpen, actionLabel, action, compact, solo }:
   );
 }
 
-export default function CashHero({ cash, showIncome, onNavigate, onRecordRent }: {
+export default function CashHero({ cash, showIncome, onNavigate, onRecordRent, rentTap }: {
   cash: CashPosition;
   /**
    * Εκμισθώνεται το ακίνητο; ΣΕ ΚΕΝΟ Ή ΙΔΙΟΧΡΗΣΙΑ ΔΕΝ ΥΠΑΡΧΕΙ «ΣΟΥ ΟΦΕΙΛΟΥΝ».
@@ -153,6 +153,13 @@ export default function CashHero({ cash, showIncome, onNavigate, onRecordRent }:
    * δεν έχει τι να γράψει δεν εμφανίζεται.
    */
   onRecordRent: (() => void) | null;
+  /**
+   * «ΠΛΗΡΩΘΗΚΕ» ΣΕ ΕΝΑ ΠΑΤΗΜΑ (RentTap): η δόση του μήνα με τα κουμπιά της.
+   * Οταν υπάρχει, παίρνει τη θέση του «Μπήκε το ενοίκιο»: το «Λεπτομέρειες»
+   * ανοίγει το ίδιο παράθυρο, με όλες τις ανοιχτές δόσεις. Φαίνεται και στο
+   * ήσυχο ταμείο, γιατί η δόση του μήνα έρχεται πριν λήξει.
+   */
+  rentTap?: ReactNode;
 }) {
   // ═══ ΟΤΑΝ ΔΕΝ ΤΡΕΧΕΙ ΤΙΠΟΤΑ, ΤΟ ΤΑΜΕΙΟ ΕΙΝΑΙ ΜΙΑ ΓΡΑΜΜΗ ══════════════════
   //
@@ -174,6 +181,7 @@ export default function CashHero({ cash, showIncome, onNavigate, onRecordRent }:
       <div className="card cash-hero" style={{ padding: 0, marginBottom: 20 }}>
         <Side compact label={C ? C.calm : CASH_LABELS.calm} side={cash.owedByMe} kind="out"
               actionLabel={openIn('finances', `Άνοιγμα στις ${navLabel('finances')}`)} onOpen={() => onNavigate('finances')} />
+        {showIncome && rentTap && <div style={{ padding: '0 18px 14px' }}>{rentTap}</div>}
       </div>
     );
   }
@@ -201,7 +209,7 @@ export default function CashHero({ cash, showIncome, onNavigate, onRecordRent }:
           <>
             <Side label={C ? C.owedToMe : CASH_LABELS.owedToMe} side={cash.owedToMe} kind="in"
                   actionLabel={openIn('tenant', `Άνοιγμα στους ${navLabel('tenant')}`)} onOpen={() => onNavigate('tenant')}
-                  action={onRecordRent && <Btn onClick={onRecordRent}>{C ? C.rentIn : 'Μπήκε το ενοίκιο'}</Btn>} />
+                  action={rentTap ?? (onRecordRent && <Btn onClick={onRecordRent}>{C ? C.rentIn : 'Μπήκε το ενοίκιο'}</Btn>)} />
             {/* Ο διαχωριστής είναι η δήλωση ότι τα δύο ΔΕΝ αθροίζονται. */}
             <div aria-hidden className="cash-divider" />
           </>

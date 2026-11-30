@@ -89,6 +89,8 @@ export interface MeetingPackInput {
   requirements: readonly PackRequirement[];
   /** Οσα παραστατικά δεν χώρεσαν ή δεν κατέβηκαν, με το όνομά τους. */
   paperNotes: readonly string[];
+  /** Το όνομα του αρχείου της χρονιάς μέσα στο πακέτο, όταν μπήκε. */
+  movementsFile?: string | null;
 }
 
 /** Μία γραμμή του «Τι λείπει». */
@@ -190,6 +192,11 @@ export const PACK_FILES = {
   codes: '05 Κωδικοί Ε1 και Ε2.xlsx',
   /** Το φύλλο κωδικών όταν κατεβαίνει μόνο του, έξω από τον φάκελο. */
   codesFile: (year: number, afm: string) => `Κωδικοί Ε1 και Ε2 ${year} ΑΦΜ ${afm}.xlsx`,
+  /**
+   * Το αρχείο της χρονιάς στη μορφή που διάλεξε ο λογιστής (Pylon ή ουδέτερο
+   * CSV, lib/accounting/exportFormats.ts). Κρατά το όνομα που του δίνει η μορφή.
+   */
+  movements: (filename: string) => `06 ${filename}`,
 } as const;
 
 /** Ονομα φακέλου ακινήτου: χωρίς χαρακτήρες που δεν δέχονται τα Windows. */
@@ -212,6 +219,8 @@ export function packEntries(o: {
   original?: { name: string; bytes: Uint8Array } | null;
   /** Το φύλλο κωδικών Ε1 και Ε2. Λείπει σε καλούντα που δεν το φτιάχνει. */
   codes?: Uint8Array | null;
+  /** Το αρχείο της χρονιάς για το πρόγραμμα του λογιστή. Λείπει σε χρονιά χωρίς κίνηση. */
+  movements?: { filename: string; bytes: Uint8Array } | null;
 }): ZipFile[] {
   const files: ZipFile[] = [
     { path: PACK_FILES.cover, data: o.cover },
@@ -233,6 +242,7 @@ export function packEntries(o: {
   }
   if (o.original) files.push({ path: `${PACK_FILES.aade}/${folderName(o.original.name)}`, data: o.original.bytes });
   if (o.codes) files.push({ path: PACK_FILES.codes, data: o.codes });
+  if (o.movements) files.push({ path: PACK_FILES.movements(o.movements.filename), data: o.movements.bytes });
   return files;
 }
 
@@ -296,7 +306,7 @@ export function coverModel(input: MeetingPackInput, meta: { id: string; issuedAt
     rows: missing.length
       ? [...cut(missing).map(m => [m.blocking ? `${m.what} (απαραίτητο)` : m.what, m.scope, m.who]), ...(missing.length > COVER_ROWS ? [[`Και ${missing.length - COVER_ROWS} ακόμη στο «02 Έλεγχος φακέλου».`, '', '']] : [])]
       : [['Τίποτα. Ο φάκελος είναι πλήρης.', '', '']] });
-  sections.push({ type: 'note', title: 'Περιεχόμενα', text: `${PACK_FILES.e2(input.year)}: το έντυπο Ε2 του ΑΦΜ. ${PACK_FILES.review}: σύγκριση με την ΑΑΔΕ, ανά ακίνητο, βραχυχρόνια και τι λείπει. ${PACK_FILES.papers}: τα παραστατικά της χρήσης ανά ακίνητο.${input.aade ? ` ${PACK_FILES.aade}: το πρωτότυπο προσυμπληρωμένο.` : ''} ${PACK_FILES.codes}: οι κωδικοί του Ε1 και οι γραμμές του Ε2 για το Taxisnet, με τον έλεγχο κάθε γραμμής.` });
+  sections.push({ type: 'note', title: 'Περιεχόμενα', text: `${PACK_FILES.e2(input.year)}: το έντυπο Ε2 του ΑΦΜ. ${PACK_FILES.review}: σύγκριση με την ΑΑΔΕ, ανά ακίνητο, βραχυχρόνια και τι λείπει. ${PACK_FILES.papers}: τα παραστατικά της χρήσης ανά ακίνητο.${input.aade ? ` ${PACK_FILES.aade}: το πρωτότυπο προσυμπληρωμένο.` : ''} ${PACK_FILES.codes}: οι κωδικοί του Ε1 και οι γραμμές του Ε2 για το Taxisnet, με τον έλεγχο κάθε γραμμής.${input.movementsFile ? ` ${PACK_FILES.movements(input.movementsFile)}: οι κινήσεις της χρονιάς, έτοιμες για εισαγωγή στο πρόγραμμα του λογιστή.` : ''}` });
 
   const share = input.properties.some(p => p.ownershipPct < 100)
     ? ` Τα ποσά είναι το μερίδιο του υπόχρεου (${input.properties.filter(p => p.ownershipPct < 100).map(p => `${p.name} ${fp(p.ownershipPct)}`).join(', ')}).`

@@ -74,6 +74,7 @@ import {
   buildRegister, chargeForYear, RENTED_PROPERTY_ACCOUNT, EQUIPMENT_ACCOUNT,
 } from '@/lib/accounting/fixedAssets'
 import { declarableGrossOrTotal } from '@/lib/clients/stayAmounts'
+import { bookEntries } from '@/lib/accounting/bookEntries'
 import { CAPITALISABLE } from '@/lib/tax/elpAccounts'
 import { CATEGORIES, isDeductible, resolveCategory } from '@/lib/expenses/taxonomy'
 import { useAccountantDossier } from '../AccountantDossier'
@@ -764,33 +765,27 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
   const provision = useMemo(()=>taxProvision(statement, provMonth),[statement,provMonth])
 
   // Ενοποιημένο καθολικό & ταμειακές ροές (όπως πριν, αλλά με τη νέα μηχανή για φόρο)
-  const entries = useMemo<LedgerInput[]>(()=>{
-    const out:LedgerInput[]=[]
-    for(const p of rent){ if(p.paid&&(p.amount||0)>0){ out.push({ date:rentStore.bookDate(p), type:'income', category:'Ενοίκιο', description:`Ενοίκιο ${MONTHS_SHORT[(p.period_month||1)-1]} ${p.period_year}`, amount:p.amount, source:'rent' }) } }
-    // ═══ Η ΠΡΟΜΗΘΕΙΑ ΑΦΑΙΡΟΥΝΤΑΝ ΔΥΟ ΦΟΡΕΣ ═══════════════════════════════
-    // Το `total` μιας διαμονής ΔΕΝ είναι πάντα το ακαθάριστο: όταν το
-    // `amount_basis` είναι «payout», είναι ΗΔΗ καθαρό από την προμήθεια της
-    // πλατφόρμας. Εδώ γραφόταν αυτούσιο ως έσοδο και τρεις γραμμές πιο κάτω
-    // η ΙΔΙΑ προμήθεια ξαναμπαίνει ως δαπάνη. Δηλαδή αφαιρούνταν δύο φορές,
-    // ακριβώς στις κρατήσεις που έχουν ανάλυση, δηλαδή στις εισαγόμενες από
-    // πλατφόρμα.
-    //
-    // Το lib/clients/stayAmounts.ts το γράφει ρητά στην κεφαλίδα του: «η
-    // προμήθεια αφαιρείται ΜΕΤΑ το ακαθάριστο επίτηδες, εκπίπτει ως δαπάνη,
-    // δεν μειώνει το δηλωτέο έσοδο». Και η σωστή γραφή υπήρχε ήδη είκοσι
-    // αρχεία δίπλα, στο JournalExport.
-    //
-    // ΠΟΥ ΕΦΤΑΝΕ ΤΟ ΛΑΘΟΣ: στις «Κινήσεις», στο ταμειακό γράφημα και μέσω του
-    // `book` στο ΠΡΩΤΟ ΦΥΛΛΟ του φακέλου του λογιστή («ΣΥΝΟΛΑ ΕΤΟΥΣ»), όπου
-    // διαφωνούσε με την «Κατάσταση αποτελεσμάτων» του διπλανού φύλλου κατά
-    // ολόκληρη την προμήθεια. Ενα βιβλίο που αντιφάσκει με τον εαυτό του στο
-    // εξώφυλλο δεν διορθώνεται από τον λογιστή: απορρίπτεται.
-    for(const s of stays){ const g=declarableGrossOrTotal(s); if(g>0&&s.check_in){ out.push({ date:s.check_in, type:'income', category:'Βραχυχρόνια', description:`Κράτηση ${s.channel||''}`.trim(), amount:g, source:'stay' }) } }
-    for(const e of expenses){ if((e.amount||0)>0&&e.date){ out.push({ date:e.date, type:'expense', category:e.category||'Δαπάνες', description:e.description||'Δαπάνη', amount:e.amount, source:'expense', supplier_country:e.supplier_country, supply:e.supply, supplier_afm:e.supplier_afm, vendor:e.store_vendor, vat:e.vat_amount }) } }
-    // Η προμήθεια της κάθε κράτησης, δίπλα στο έσοδο της ίδιας κράτησης.
-    for(const f of platformFeeRows){ out.push({ date:f.date, type:'expense', category:f.category, description:f.description, amount:f.amount, source:'expense' }) }
-    return out
-  },[rent,stays,expenses,platformFeeRows])
+  // Ο ΚΑΝΟΝΑΣ ΤΟΥ ΒΙΒΛΙΟΥ ΖΕΙ ΣΤΟ lib/accounting/bookEntries.ts: από εκεί βγαίνει
+  // και το αρχείο της χρονιάς μέσα στο πακέτο του λογιστή, ανά ΑΦΜ.
+  // ═══ Η ΠΡΟΜΗΘΕΙΑ ΑΦΑΙΡΟΥΝΤΑΝ ΔΥΟ ΦΟΡΕΣ ═══════════════════════════════
+  // Το `total` μιας διαμονής ΔΕΝ είναι πάντα το ακαθάριστο: όταν το
+  // `amount_basis` είναι «payout», είναι ΗΔΗ καθαρό από την προμήθεια της
+  // πλατφόρμας. Εδώ γραφόταν αυτούσιο ως έσοδο και τρεις γραμμές πιο κάτω
+  // η ΙΔΙΑ προμήθεια ξαναμπαίνει ως δαπάνη. Δηλαδή αφαιρούνταν δύο φορές,
+  // ακριβώς στις κρατήσεις που έχουν ανάλυση, δηλαδή στις εισαγόμενες από
+  // πλατφόρμα.
+  //
+  // Το lib/clients/stayAmounts.ts το γράφει ρητά στην κεφαλίδα του: «η
+  // προμήθεια αφαιρείται ΜΕΤΑ το ακαθάριστο επίτηδες, εκπίπτει ως δαπάνη,
+  // δεν μειώνει το δηλωτέο έσοδο». Και η σωστή γραφή υπήρχε ήδη είκοσι
+  // αρχεία δίπλα, στο JournalExport.
+  //
+  // ΠΟΥ ΕΦΤΑΝΕ ΤΟ ΛΑΘΟΣ: στις «Κινήσεις», στο ταμειακό γράφημα και μέσω του
+  // `book` στο ΠΡΩΤΟ ΦΥΛΛΟ του φακέλου του λογιστή («ΣΥΝΟΛΑ ΕΤΟΥΣ»), όπου
+  // διαφωνούσε με την «Κατάσταση αποτελεσμάτων» του διπλανού φύλλου κατά
+  // ολόκληρη την προμήθεια. Ενα βιβλίο που αντιφάσκει με τον εαυτό του στο
+  // εξώφυλλο δεν διορθώνεται από τον λογιστή: απορρίπτεται.
+  const entries = useMemo<LedgerInput[]>(()=>bookEntries({ rent, stays, expenses, platformFees: platformFeeRows }),[rent,stays,expenses,platformFeeRows])
   const yearEntries = useMemo(()=>entries.filter(e=>e.date.slice(0,4)===String(year)),[entries,year])
   const cash = useMemo(()=>cashflowByYear(entries,year),[entries,year])
   const book = useMemo(()=>buildLedger(yearEntries),[yearEntries])

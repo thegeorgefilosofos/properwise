@@ -97,6 +97,10 @@ const input = (o: Partial<MeetingPackInput> = {}): MeetingPackInput => ({
   ok('ο ΑΤΑΚ που λείπει γράφεται «Λείπει»', props?.type === 'table' && props.rows[1][1] === 'Λείπει');
   ok('οι διαφορές με πού διορθώνονται', m.sections.some(s => s.type === 'table' && s.title === 'Διαφορές με το προσυμπληρωμένο'));
   ok('η βραχυχρόνια με ΤΑΚΚ', m.sections.some(s => s.type === 'rows' && s.title === 'Βραχυχρόνια'));
+  const contents = (x: typeof m) => { const n = x.sections.find(s => s.type === 'note' && s.title === 'Περιεχόμενα'); return n?.type === 'note' ? n.text : ''; };
+  ok('χωρίς αρχείο χρονιάς τα περιεχόμενα δεν το αναφέρουν', !contents(m).includes('06 '));
+  const withFile = coverModel(input({ movementsFile: 'Κινήσεις 2025 Χ.csv' }), { id: 'PO-TEST', issuedAt: '2026-03-12T10:00:00Z', verifyUrl: '' });
+  ok('με αρχείο χρονιάς τα περιεχόμενα το λένε με το όνομά του', contents(withFile).includes('06 Κινήσεις 2025 Χ.csv: οι κινήσεις της χρονιάς'));
   const dd = buildDocDefinition(m);
   ok('το PDF χτίζεται στο ίδιο σύστημα με τα επίσημα έγγραφα (Α4, υποσέλιδο)', dd.pageSize === 'A4' && typeof dd.footer === 'function');
   // «Όλο το ΑΦΜ» σε μία γραμμή: η στήλη «Για» δεν σπάει.
@@ -133,6 +137,12 @@ const input = (o: Partial<MeetingPackInput> = {}): MeetingPackInput => ({
   ok('δύο ακίνητα με το ίδιο όνομα: δύο φάκελοι', twins.some(f => f.path === '03 Παραστατικά/Α (2)/y.pdf'));
   const withCodes = packEntries({ year: 2025, cover: b(''), e2: b(''), review: b(''), papers: [], codes: b('codes') });
   eq('το φύλλο κωδικών μπαίνει τελευταίο, στη ρίζα', withCodes.map(f => f.path).at(-1), '05 Κωδικοί Ε1 και Ε2.xlsx');
+  // ΤΟ ΑΡΧΕΙΟ ΤΗΣ ΧΡΟΝΙΑΣ ΣΤΗ ΜΟΡΦΗ ΤΟΥ ΛΟΓΙΣΤΗ, ΜΕΣΑ ΣΤΟ ΠΑΚΕΤΟ.
+  const withFile = packEntries({ year: 2025, cover: b(''), e2: b(''), review: b(''), papers: [], codes: b('codes'),
+    movements: { filename: 'Κινήσεις Pylon 2025 Μαρία Παπαδοπούλου Κωνσταντινίδου του Γεωργίου.xlsx', bytes: b('mv') } });
+  eq('το αρχείο της χρονιάς μπαίνει μετά τους κωδικούς, με ολόκληρο το όνομά του', withFile.map(f => f.path).at(-1),
+    '06 Κινήσεις Pylon 2025 Μαρία Παπαδοπούλου Κωνσταντινίδου του Γεωργίου.xlsx');
+  ok('χωρίς αρχείο χρονιάς: τίποτα δεν προστίθεται', !withCodes.some(f => f.path.startsWith('06 ')));
   const unz = unzipSync(buildZip(files));
   ok('το zip ανοίγει και έχει τα αρχεία', strFromU8(unz['04 ΑΑΔΕ/Ε2 2025.pdf']) === 'aade' && strFromU8(unz['03 Παραστατικά/Πατησίων/02 Νερό.pdf']) === '3');
 }
