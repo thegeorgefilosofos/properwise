@@ -143,11 +143,23 @@ export function validateFindings(input: unknown, subjects: ReadonlySet<string>):
     out.rejected.push({ item: input, why: 'λείπει η λίστα findings' });
     return out;
   }
-  for (const f of list as Record<string, unknown>[]) {
+  for (const raw of list as Record<string, unknown>[]) {
+    // Ο,τι δεν είναι διεύθυνση στα δύο πεδία URL γίνεται κενό, δεν πετά το
+    // εύρημα. Η δοκιμή ανάκτησης (run 46369094005) πέταξε πέντε ευρήματα του
+    // ν. 5355/2026 με «officialUrl όχι διεύθυνση»: η σάρωση τα είχε βρει μόνο σε
+    // ειδήσεις και έγραψε στο πεδίο «ΦΕΚ Α΄ 188/...». Το επίσημο κείμενο το
+    // βρίσκει μετά η επαλήθευση (run.ts, agent.ts).
+    const f = raw && typeof raw === 'object' ? clearUrls(raw) : raw;
     const why = findingProblem(f, subjects);
     if (why) out.rejected.push({ item: f, why });
     else out.ok.push(f as unknown as Finding);
   }
+  return out;
+}
+
+function clearUrls(f: Record<string, unknown>): Record<string, unknown> {
+  const out = { ...f };
+  for (const k of ['officialUrl', 'secondUrl']) if (k in out && !isHttpUrl(out[k])) out[k] = '';
   return out;
 }
 
@@ -160,7 +172,7 @@ function findingProblem(f: Record<string, unknown>, subjects: ReadonlySet<string
   if (!shortText(f.currentText, true)) return 'currentText';
   if (!shortText(f.newValue)) return 'newValue κενό';
   if (!okDate(f.effectiveDate)) return 'effectiveDate όχι ISO';
-  if (!isHttpUrl(f.officialUrl)) return 'officialUrl όχι διεύθυνση';
+  if (f.officialUrl !== '' && !isHttpUrl(f.officialUrl)) return 'officialUrl όχι διεύθυνση';
   if (f.secondUrl !== '' && !isHttpUrl(f.secondUrl)) return 'secondUrl όχι διεύθυνση';
   if (!okConfidence(f.confidence)) return 'confidence εκτός 0..1';
   if (typeof f.termsImpact !== 'boolean') return 'termsImpact';
