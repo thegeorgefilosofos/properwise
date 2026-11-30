@@ -190,9 +190,10 @@ export function itemsFor(topic: Topic, read: Reader = readRepo, opts: { day?: nu
   // Ανοιχτά νομικά ερωτήματα (questions.ts): στο daily, με θέση το αρχείο που
   // θα κοίταζε άνθρωπος. Τα απαντά ο κώδικας από την επίσημη πηγή (run.ts).
   if (topic.id === 'daily') {
-    const Q = 'scripts/research/questions.ts';
     for (const q of QUESTIONS) {
-      items.push({ id: `questions/${q.id}`, label: `Ερώτημα: ${q.label}`, current: '', files: q.files, where: registryLine(Q, `id: '${q.id}'`, read), source: q.officialUrl, validTo: null });
+      // Η θέση είναι ο ΚΩΔΙΚΑΣ που επηρεάζει η απάντηση (π.χ. η κλίμακα ενοικίων),
+      // όχι η εγγραφή στο questions.ts· εκεί κοιτάζει ο άνθρωπος που αποφασίζει.
+      items.push({ id: `questions/${q.id}`, label: `Ερώτημα: ${q.label}`, current: q.code.what, files: q.files, where: registryLine(q.code.file, q.code.needle, read), source: q.officialUrl, validTo: null });
     }
   }
 
@@ -257,7 +258,7 @@ export function renderItems(items: Item[]): string {
   return items
     .map((i) => {
       const parts = [`[${i.id}] ${clip(i.label, 70)}`];
-      if (i.current) parts.push(`σήμερα: ${clip(i.current, currentMax(i.id))}`);
+      if (i.current && !i.id.startsWith('questions/')) parts.push(`σήμερα: ${clip(i.current, currentMax(i.id))}`);
       if (i.validTo) parts.push(`ως ${i.validTo}`);
       if (i.pending) parts.push(`ΕΚΚΡΕΜΕΙ από ${i.pending.since}: ${clip(i.pending.title, 60)}`);
       return parts.join(' · ');
