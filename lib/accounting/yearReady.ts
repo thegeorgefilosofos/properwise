@@ -1,0 +1,178 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// «ΕΤΟΙΜΗ ΓΙΑ ΤΟΝ ΛΟΓΙΣΤΗ»: ΠΟΣΟ ΑΠΕΧΕΙ Η ΧΡΟΝΙΑ ΤΟΥ ΙΔΙΟΚΤΗΤΗ
+// ─────────────────────────────────────────────────────────────────────────
+// Η ΥΠΟΣΧΕΣΗ. Η χρονιά του ακινήτου έτοιμη για τον λογιστή, χωρίς
+// πληκτρολόγηση. Αυτός ο μετρητής λέει σε μία γραμμή πόσο μακριά είναι και
+// τα ΤΡΙΑ το πολύ πράγματα που την κλείνουν, καθένα με τον δρόμο του.
+//
+// ΤΙ ΜΕΤΡΑ, ΑΠΟ ΔΕΔΟΜΕΝΑ ΠΟΥ ΥΠΑΡΧΟΥΝ ΗΔΗ:
+//   · ενοίκια: κάθε μισθωμένο ακίνητο, ανά μήνα της χρήσης, έχει είσπραξη·
+//   · δαπάνες: καμία χωρίς κατηγορία (ο ίδιος κανόνας με τη λίστα του λογιστή,
+//     `accountant_clients_overview`: κενή κατηγορία)·
+//   · Ε9: κάθε ακίνητο έχει ΑΤΑΚ (από το Ε9 ή γραμμένο με το χέρι)·
+//   · myDATA: συνδεδεμένο μέσω του λογιστή, μόνο όταν η σημαία είναι ανοιχτή·
+//   · δικαιολογητικά: όσα λείπουν από τον φάκελο (lib/facts/completeness).
+//
+// ΤΙ ΔΕΝ ΚΡΙΝΕΙ. Οτι δεν ξέρουμε, δεν μετρά ούτε υπέρ ούτε κατά: ΑΤΑΚ που δεν
+// διαβάστηκε, myDATA με κλειστή σημαία, ακίνητο που δεν μισθώθηκε. Ενας
+// μετρητής που χρεώνει κάτι που δεν μπορεί να ξέρει διδάσκει να τον αγνοείς.
+//
+// ΚΑΝΕΝΑ ΠΟΣΟ. Μετρά ΤΙ λείπει, όχι πόσα χρήματα.
+// ═══════════════════════════════════════════════════════════════════════════
+
+/** Πού οδηγεί κάθε βήμα. Η οθόνη το μεταφράζει σε καρτέλα ή φόρμα. */
+export type ReadyFix = 'rent' | 'expenses' | 'documents' | 'property' | 'mydata';
+
+export interface ReadyItem {
+  /** Σταθερό κλειδί για τη λίστα της οθόνης. */
+  key: string;
+  /** Τι λείπει, σε μία φράση που στέκεται μόνη της. */
+  label: string;
+  fix: ReadyFix;
+  /** Το ακίνητο του βήματος, όταν αφορά ένα. */
+  propertyId?: string;
+}
+
+export interface ReadyProperty {
+  id: string;
+  name: string;
+  /** Μισθώθηκε μακροχρόνια μέσα στη χρήση: περιμένουμε ενοίκια. */
+  longTerm: boolean;
+  /** Οι περίοδοι ενοικίου της χρήσης, όπως τις γεννά η μίσθωση. */
+  rent: readonly { month: number; paid: boolean }[];
+  /** Το ΑΤΑΚ. `undefined` = δεν διαβάστηκε, οπότε δεν κρίνεται. */
+  atak?: string | null;
+}
+
+export interface YearReadyInput {
+  year: number;
+  /** Ο τελευταίος μήνας που μετρά (`throughMonthFor`). */
+  throughMonth: number;
+  properties: readonly ReadyProperty[];
+  /** Οι δαπάνες της χρήσης, όλου του χαρτοφυλακίου. */
+  expenses: readonly { category: string | null }[];
+  /** myDATA: `true` συνδεδεμένο, `false` όχι, `undefined` δεν μετρά. */
+  mydata?: boolean;
+  /** Τα δικαιολογητικά του φακέλου που μπλοκάρουν τη δήλωση, με το αν έγιναν. */
+  docs: readonly { id: string; title: string; done: boolean }[];
+}
+
+export interface YearReady {
+  done: number;
+  total: number;
+  /** 0 ως 1, για τον δακτύλιο. */
+  ratio: number;
+  ready: boolean;
+  /** Το πολύ τρία, με σειρά: ό,τι κοστίζει περισσότερο στον λογιστή πρώτο. */
+  items: ReadyItem[];
+  /** Η μία γραμμή της οθόνης. */
+  headline: string;
+}
+
+/** Τα βήματα που φαίνονται. Περισσότερα γίνονται λίστα που δεν διαβάζεται. */
+export const MAX_ITEMS = 3;
+
+/**
+ * Ως ποιον μήνα μετρά η χρήση: δώδεκα για περασμένη, ο τρέχων για τη φετινή,
+ * κανένας για μελλοντική. `today` σε ώρα Αθήνας (lib/core/time `athensToday`).
+ */
+export function throughMonthFor(year: number, today: string): number {
+  const y = Number(today.slice(0, 4));
+  if (year < y) return 12;
+  if (year > y) return 0;
+  return Number(today.slice(5, 7));
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const blank = (s: string | null | undefined) => !String(s ?? '').trim();
+
+/**
+ * Οι μήνες χωρίς είσπραξη. Η περίοδος γεννιέται από τη μίσθωση, οπότε:
+ * λείπει ο μήνας που έχει περίοδο απλήρωτη ή που λείπει ανάμεσα σε δύο
+ * περιόδους. Μετά την τελευταία περίοδο η μίσθωση είχε λήξει· πριν από την
+ * πρώτη δεν είχε αρχίσει. Μήνας μετά το `through` δεν έχει έρθει ακόμη.
+ */
+function missingRentMonths(p: ReadyProperty, through: number): number {
+  const rows = p.rent.filter(r => r.month >= 1 && r.month <= 12);
+  if (!rows.length) return -1;
+  const paid = new Set(rows.filter(r => r.paid).map(r => r.month));
+  const first = Math.min(...rows.map(r => r.month));
+  const last = Math.min(Math.max(...rows.map(r => r.month)), through);
+  let n = 0;
+  for (let m = first; m <= last; m++) if (!paid.has(m)) n++;
+  return n;
+}
+
+/** Ο ΑΤΑΚ το κρίνει ο έλεγχος του Ε9· στα δικαιολογητικά δεν μετρά δεύτερη φορά. */
+const OWN_CHECKS = new Set(['atak']);
+
+export function yearReady(input: YearReadyInput): YearReady {
+  const { year, throughMonth, properties } = input;
+  if (!properties.length) {
+    return {
+      done: 0, total: 0, ratio: 0, ready: false, headline: 'Πρόσθεσε το πρώτο σου ακίνητο',
+      items: [{ key: 'no_properties', label: 'Πρόσθεσε το πρώτο σου ακίνητο', fix: 'property' }],
+    };
+  }
+
+  let total = 0, done = 0;
+  const rentItems: (ReadyItem & { weight: number })[] = [];
+  const later: ReadyItem[] = [];
+
+  // ── Ενοίκια, ένας έλεγχος ανά μισθωμένο ακίνητο ──────────────────────────
+  for (const p of properties) {
+    if (!p.longTerm || throughMonth < 1) continue;
+    total++;
+    const missing = missingRentMonths(p, throughMonth);
+    if (missing === 0) { done++; continue; }
+    rentItems.push(missing < 0
+      ? { key: `rent:${p.id}`, label: `${p.name}: πρόσθεσε τα ενοίκια`, fix: 'rent', propertyId: p.id, weight: 13 }
+      : { key: `rent:${p.id}`, label: `${p.name}: ${plural(missing, 'μήνας', 'μήνες')} χωρίς είσπραξη`, fix: 'rent', propertyId: p.id, weight: missing });
+  }
+  rentItems.sort((a, b) => b.weight - a.weight);
+
+  // ── Δαπάνες χωρίς κατηγορία ─────────────────────────────────────────────
+  if (input.expenses.length) {
+    total++;
+    const n = input.expenses.filter(e => blank(e.category)).length;
+    if (n === 0) done++;
+    else later.push({ key: 'uncategorised', label: plural(n, 'δαπάνη χωρίς κατηγορία', 'δαπάνες χωρίς κατηγορία'), fix: 'expenses' });
+  }
+
+  // ── Δικαιολογητικά ──────────────────────────────────────────────────────
+  for (const d of input.docs) {
+    if (OWN_CHECKS.has(d.id)) continue;
+    total++;
+    if (d.done) done++;
+    else later.push({ key: `doc:${d.id}`, label: d.title, fix: 'documents' });
+  }
+
+  // ── Ε9: ΑΤΑΚ σε κάθε ακίνητο ────────────────────────────────────────────
+  if (properties.every(p => p.atak !== undefined)) {
+    total++;
+    const without = properties.filter(p => blank(p.atak));
+    if (!without.length) done++;
+    else later.push({
+      key: 'e9', label: `Φέρε το Ε9: λείπει το ΑΤΑΚ σε ${plural(without.length, 'ακίνητο', 'ακίνητα')}`,
+      fix: 'property', propertyId: without[0].id,
+    });
+  }
+
+  // ── myDATA ──────────────────────────────────────────────────────────────
+  if (input.mydata !== undefined) {
+    total++;
+    if (input.mydata) done++;
+    else later.push({ key: 'mydata', label: 'Σύνδεσε το myDATA μέσω του λογιστή σου', fix: 'mydata' });
+  }
+
+  const items = [...rentItems.map(({ weight: _w, ...i }) => i), ...later].slice(0, MAX_ITEMS);
+  const ready = total > 0 && done === total;
+  const left = total - done;
+  return {
+    done, total, ready, items,
+    ratio: total > 0 ? done / total : 0,
+    headline: ready
+      ? `Η χρονιά ${year} είναι έτοιμη για τον λογιστή`
+      : `${plural(left, 'βήμα', 'βήματα')} ως τον λογιστή`,
+  };
+}

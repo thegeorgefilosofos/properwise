@@ -296,7 +296,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
   // με `any[]` έβγαινε ως `undefined` και κατέληγε σε μηδενικό ποσό στην οθόνη.
   // Το `id`, το `bill_id` και το `paid` ζητούνται για ΕΝΑ λόγο: να ξέρει η
   // συγχώνευση με τους λογαριασμούς ποιος λογαριασμός έχει ήδη γίνει δαπάνη.
-  type ExpenseRow  = Pick<ExpensesRow, 'id'|'bill_id'|'paid'|'date'|'amount'|'category'|'expense_group'|'description'|'supplier_country'|'supply'|'supplier_afm'|'paid_by'|'share_percent'>
+  type ExpenseRow  = Pick<ExpensesRow, 'id'|'bill_id'|'paid'|'date'|'amount'|'category'|'expense_group'|'description'|'supplier_country'|'supply'|'supplier_afm'|'paid_by'|'share_percent'|'store_vendor'|'vat_amount'>
   // Το `base_rent` χωρίζει το μίσθωμα από τις υπηρεσίες της ίδιας δόσης: ο φόρος
   // μετρά μόνο το πρώτο (lib/rent/split.ts).
   type RentRow     = Pick<RentPaymentsRow, 'period_year'|'period_month'|'amount'|'base_rent'|'services_charge'|'paid'|'paid_date'|'due_date'|'method'>
@@ -350,7 +350,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
       //
       // Ολα αυτά παρουσιάζονταν ως υπολογισμός, με κουμπί εξαγωγής από κάτω.
       const [exR, rpR, stR, lnR, prR, apsR, arpR, astR, invR, tnR, ownR, blR, ocR] = await Promise.all([
-        expenseStore.ledgerWithError<ExpenseRow>(supabase,propertyId,{ columns:'id,bill_id,paid,date,amount,category,expense_group,description,supplier_country,supply,supplier_afm,paid_by,share_percent' }),
+        expenseStore.ledgerWithError<ExpenseRow>(supabase,propertyId,{ columns:'id,bill_id,paid,date,amount,category,expense_group,description,supplier_country,supply,supplier_afm,paid_by,share_percent,store_vendor,vat_amount' }),
         // Ο ΤΡΟΠΟΣ ΠΛΗΡΩΜΗΣ ΕΙΝΑΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟΙΧΕΙΟ, ΟΧΙ ΔΙΑΚΟΣΜΗΤΙΚΟ: από
         // αυτόν κρίνεται η τεκμαρτή έκπτωση 5%. Μία στήλη παραπάνω στο ίδιο ερώτημα.
         rentStore.ofPropertyWithError<RentRow>(supabase,propertyId,`${rentStore.LEDGER_COLUMNS},base_rent,services_charge,method`,userId),
@@ -785,7 +785,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
     // ολόκληρη την προμήθεια. Ενα βιβλίο που αντιφάσκει με τον εαυτό του στο
     // εξώφυλλο δεν διορθώνεται από τον λογιστή: απορρίπτεται.
     for(const s of stays){ const g=declarableGrossOrTotal(s); if(g>0&&s.check_in){ out.push({ date:s.check_in, type:'income', category:'Βραχυχρόνια', description:`Κράτηση ${s.channel||''}`.trim(), amount:g, source:'stay' }) } }
-    for(const e of expenses){ if((e.amount||0)>0&&e.date){ out.push({ date:e.date, type:'expense', category:e.category||'Δαπάνες', description:e.description||'Δαπάνη', amount:e.amount, source:'expense', supplier_country:e.supplier_country, supply:e.supply, supplier_afm:e.supplier_afm }) } }
+    for(const e of expenses){ if((e.amount||0)>0&&e.date){ out.push({ date:e.date, type:'expense', category:e.category||'Δαπάνες', description:e.description||'Δαπάνη', amount:e.amount, source:'expense', supplier_country:e.supplier_country, supply:e.supply, supplier_afm:e.supplier_afm, vendor:e.store_vendor, vat:e.vat_amount }) } }
     // Η προμήθεια της κάθε κράτησης, δίπλα στο έσοδο της ίδιας κράτησης.
     for(const f of platformFeeRows){ out.push({ date:f.date, type:'expense', category:f.category, description:f.description, amount:f.amount, source:'expense' }) }
     return out

@@ -24,6 +24,9 @@ export interface LedgerInput {
   supply?: string | null
   /** ΑΦΜ εκδότη, εννέα ψηφία. Ό,τι δεν είναι ΑΦΜ δεν φτάνει στο αρχείο. */
   supplier_afm?: string | null
+  /** Ο προμηθευτής και ο ΦΠΑ της δαπάνης, για το αρχείο του λογιστή (lib/accounting/exportFormats.ts). */
+  vendor?: string | null
+  vat?: number | null
 }
 
 export interface LedgerEntry extends LedgerInput {
