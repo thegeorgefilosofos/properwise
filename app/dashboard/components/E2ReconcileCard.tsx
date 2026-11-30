@@ -65,7 +65,8 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
   const supabase = useMemo(() => createClient(), []);
   // Τα αγγλικά της κάρτας, ή `null` στα ελληνικά. Το Ε2 σε Excel μένει ελληνικό:
   // είναι το έντυπο της ΑΑΔΕ και η οθόνη το λέει δίπλα στο κουμπί.
-  const E = useAppEn('accounting')?.e2;
+  const A = useAppEn('accounting');
+  const E = A?.e2;
   const X = useAppEn('errors');
   const [loaded, setLoaded] = useState<E2Loaded | null>(null);
   const [aade, setAade] = useState<StoredE2Row[]>([]);
@@ -151,8 +152,8 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
   const current = useMemo(() => withAfm.find(g => g.afm === afm) ?? withAfm[0] ?? null, [withAfm, afm]);
   const rows = useMemo(() => aade.filter(r => r.ownerAfm === current?.afm), [aade, current]);
   const result = useMemo(
-    () => (loaded && current ? compareGroup(loaded, current, aade, year, declRefs) : null),
-    [loaded, current, aade, year, declRefs],
+    () => (loaded && current ? compareGroup(loaded, current, aade, year, declRefs, A?.e2Find) : null),
+    [loaded, current, aade, year, declRefs, A],
   );
 
   // ── Η ΚΑΤΑΣΤΑΣΗ ΦΤΑΝΕΙ ΣΤΟΝ ΛΟΓΙΣΤΗ ──────────────────────────────────────
@@ -312,7 +313,7 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
               padding: '12px 14px', marginBottom: 14, background: 'var(--bg-elevated)', borderRadius: T.radius.inner,
               borderLeft: `2px solid ${result.differences === 0 ? 'var(--border-default)' : 'var(--warning)'}`,
             }}>
-              <span lang={E ? 'el' : undefined} style={{ ...TT.body, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{result.headline}</span>
+              <span style={{ ...TT.body, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{result.headline}</span>
             </div>
           )}
           <StatStrip items={[
@@ -339,7 +340,7 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
                     <span style={{ ...TT.bodySm, fontWeight: 600, color: tone.color }}>{E ? E.status[l.status] : tone.label}</span>
                   </div>
                   {l.findings.length > 0 && (
-                    <div lang={E ? 'el' : undefined} style={{ marginTop: 10, paddingLeft: 12, borderLeft: `2px solid ${tone.color}`, display: 'grid', gap: 10 }}>
+                    <div style={{ marginTop: 10, paddingLeft: 12, borderLeft: `2px solid ${tone.color}`, display: 'grid', gap: 10 }}>
                       {l.findings.map(f => (
                         <div key={f.kind}>
                           <p style={{ ...TT.bodySm, margin: 0, fontVariantNumeric: 'tabular-nums' }}>{f.text}</p>

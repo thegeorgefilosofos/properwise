@@ -21,6 +21,7 @@ import { APP_FMT } from '@/lib/i18n/en/app/format';
 import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
 import type { PlanId } from '@/lib/billing/plans';
 import type { YearReadyEn } from '@/lib/accounting/yearReady';
+import type { E2ReconcileEn } from '@/lib/billing/e2Reconcile';
 
 const f = APP_FMT;
 const count = (n: number, one: string, many: string) => `${f.fn(n)} ${n === 1 ? one : many}`;
@@ -73,6 +74,51 @@ const DOCS: Record<string, string> = {
   loan_interest: 'Loan interest certificate',
 };
 
+const months = (n: number) => count(n, 'month', 'months');
+
+/** Τα ευρήματα της σύγκρισης με το προσυμπληρωμένο Ε2 (lib/billing/e2Reconcile.ts). */
+const E2_FIND_EN: E2ReconcileEn = {
+  fix: { aade: 'Fix it on myAADE', app: 'Fix it in the app', check: 'Check with your accountant' },
+  column: { 13: 'col. 13 (leased)', 14: 'col. 14 (given at no cost)', 15: 'col. 15 (own use)', 16: 'col. 16 (unpaid rent)' },
+  months: (app, aade, d, perMonth, amount) => `The app counts ${months(app)}, AADE ${aade}: ${months(d)} × ${perMonth} = ${amount}.`,
+  ownership: (aadeGross, pct, appGross) => `AADE shows the whole rent (${aadeGross}). Your share, ${pct}, is ${appGross}.`,
+  platformFee: fees => `The difference equals the platform fee (${fees}). The platform reports gross amounts. If you recorded what reached your account, the fee is missing: it is an expense, not a reduction of income.`,
+  climateLevy: levy => `The difference equals the climate crisis resilience fee you collected and paid over (${levy}). It isn’t your income.`,
+  unpaid: unpaid => `You have ${unpaid} of unpaid rent. Form E2 declares what is owed, whether or not it was collected. It moves to col. 16 only with a payment order or a lawsuit.`,
+  estimated: 'The app’s amount is an estimate from the monthly rent, not a record of payments.',
+  columnText: (ours, theirs) => `The app puts the amount in ${ours}, AADE in ${theirs}.`,
+  columnAction: 'the type of use decides the column and the tax.',
+  whatEstimated: 'record the year’s actual rent and look at the comparison again.',
+  whatOwnership: (gross, pct) => `declare only your share, ${gross}, with ${pct} in col. 12.`,
+  whatPlatform: 'record the stays with the gross amount and the fee separately.',
+  whatLevy: levy => `take the climate fee (${levy}) out of the gross amount.`,
+  whatMonths: (n, gross) => `the lease dates give ${months(n)}; the gross amount is ${gross}.`,
+  whatUnexplained: amount => `${amount} isn’t explained by the app’s details.`,
+  whatDecide: 'the difference is explained, but the fix needs a decision.',
+  gross: (app, aade, diff) => `Gross: the app ${app}, AADE ${aade}, difference ${diff}.`,
+  monthsText: (app, aade, diff) => `Months: the app ${app}, AADE ${aade}, difference ${diff}.`,
+  monthsAade: n => `in col. 10 write ${n}, the months the lease covers within the year.`,
+  monthsApp: 'fill in the lease dates, so the months come from them.',
+  share: (app, aade) => `Share: the app ${app}, AADE ${aade}.`,
+  shareAction: pct => `AADE’s share comes from form E9. If form E9 is right, set ${pct} on the property.`,
+  tenantAfm: (app, appOk, aade, aadeOk) => `Tenant’s tax number: the app ${app}${appOk ? '' : ' (invalid)'}, AADE ${aade}${aadeOk ? '' : ' (invalid)'}.`,
+  tenantAfmApp: 'the tenant’s tax number isn’t valid. Use the one on the lease.',
+  tenantAfmAade: 'the tax number on the lease declaration isn’t valid. Correct the declaration.',
+  tenantAfmCheck: 'one of the two is wrong. Compare them with the lease.',
+  declRef: (app, aade) => `Lease declaration number: the app ${app}, AADE ${aade}.`,
+  declRefAction: ref => `AADE issues the number. Write ${ref} in the property’s lease declaration.`,
+  power: (app, aade) => `Electricity supply number: the app ${app}, AADE ${aade}.`,
+  powerAction: 'compare with the property’s electricity bill and fix whichever side differs.',
+  missingInAade: (gross, n, hasAtak) => `Missing from AADE: the app has ${gross}${n ? ` for ${months(n)}` : ''}${hasAtak ? '' : ' (no ATAK in the app)'}.`,
+  missingInAadeEstimated: 'the amount is an estimate. If there was no lease, change the property’s status.',
+  missingInAadeAdd: hasAtak => `add the row to form E2${hasAtak ? '' : ' and fill in the ATAK in the app, so the rows can be matched'}.`,
+  aadeRow: atak => (atak ? `ATAK ${atak}` : 'AADE row'),
+  missingInApp: (gross, n, afm) => `Missing from the app: AADE shows ${gross}${n ? ` for ${months(n)}` : ''}${afm ? `, tenant ${afm}` : ''}.`,
+  missingInAppAction: 'record the lease with its ATAK and the tenant’s tax number. If there was no such lease, ask for a correction on myAADE.',
+  matches: (n, total) => `AADE and the app agree ${n === 1 ? 'on the one row' : `on all ${n} rows`}: ${total}.`,
+  differences: (theirs, ours, n) => `AADE shows ${theirs}, the app ${ours}. ${n === 1 ? 'One row needs' : `${n} rows need`} fixing.`,
+};
+
 /** Ο μετρητής: ίδια βήματα, ίδια σειρά, αγγλικό κείμενο. */
 const READY_EN: YearReadyEn = {
   firstProperty: 'Add your first property',
@@ -89,6 +135,7 @@ const READY_EN: YearReadyEn = {
 export const ACCOUNTING_EN = {
   docs: DOCS,
   ready: READY_EN,
+  e2Find: E2_FIND_EN,
   greekFile: GREEK_FILE,
 
   /** Η εικόνα του μετρητή (YearReadyMeter). */

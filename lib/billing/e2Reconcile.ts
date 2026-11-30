@@ -167,6 +167,53 @@ export interface PrefilledReconciliation {
   headline: string | null;
 }
 
+/**
+ * Τα αγγλικά της σύγκρισης (lib/i18n/en/app/accounting.ts, `e2Find`). Ίδια
+ * ευρήματα, ίδια σειρά, ίδια ποσά· αλλάζει μόνο το κείμενο. Χωρίς αυτά,
+ * ελληνικά όπως πριν· ό,τι πάει στο πακέτο του λογιστή μένει ελληνικό.
+ */
+export interface E2ReconcileEn {
+  fix: Record<FixIn, string>;
+  column: Record<E2IncomeColumn, string>;
+  months: (appMonths: number, aadeMonths: number, d: number, perMonth: string, amount: string) => string;
+  ownership: (aadeGross: string, pct: string, appGross: string) => string;
+  platformFee: (fees: string) => string;
+  climateLevy: (levy: string) => string;
+  unpaid: (unpaid: string) => string;
+  estimated: string;
+  columnText: (ours: string, theirs: string) => string;
+  columnAction: string;
+  whatEstimated: string;
+  whatOwnership: (gross: string, pct: string) => string;
+  whatPlatform: string;
+  whatLevy: (levy: string) => string;
+  whatMonths: (months: number, gross: string) => string;
+  whatUnexplained: (amount: string) => string;
+  whatDecide: string;
+  gross: (app: string, aade: string, diff: string) => string;
+  monthsText: (app: number, aade: number, diff: number) => string;
+  monthsAade: (months: number) => string;
+  monthsApp: string;
+  share: (app: string, aade: string) => string;
+  shareAction: (pct: string) => string;
+  tenantAfm: (app: string, appOk: boolean, aade: string, aadeOk: boolean) => string;
+  tenantAfmApp: string;
+  tenantAfmAade: string;
+  tenantAfmCheck: string;
+  declRef: (app: string, aade: string) => string;
+  declRefAction: (ref: string) => string;
+  power: (app: string, aade: string) => string;
+  powerAction: string;
+  missingInAade: (gross: string, months: number | null, hasAtak: boolean) => string;
+  missingInAadeEstimated: string;
+  missingInAadeAdd: (hasAtak: boolean) => string;
+  aadeRow: (atak: string | null) => string;
+  missingInApp: (gross: string, months: number | null, tenantAfm: string | null) => string;
+  missingInAppAction: string;
+  matches: (matched: number, total: string) => string;
+  differences: (theirs: string, ours: string, n: number) => string;
+}
+
 export const FIX_LABEL: Record<FixIn, string> = {
   aade: 'Διόρθωσε στο myAADE',
   app: 'Διόρθωσε στην εφαρμογή',
@@ -184,7 +231,7 @@ const near = (a: number, b: number) => Math.abs(a - b) <= TOLERANCE;
 const family = (c: E2IncomeColumn): 'rent' | 'free' | 'own_use' => (c === 15 ? 'own_use' : c === 14 ? 'free' : 'rent');
 
 /** Οι λόγοι μιας διαφοράς ποσού, πρώτα όσοι εξηγούν τα περισσότερα ευρώ. */
-function explainGross(app: AppLeaseLine, aade: AadeE2Row, diff: number): Reason[] {
+function explainGross(app: AppLeaseLine, aade: AadeE2Row, diff: number, en?: E2ReconcileEn): Reason[] {
   const out: Reason[] = [];
   const abs = Math.abs(diff);
   // Μήνες: η συχνότερη πραγματική αιτία. Λέγεται ΜΟΝΟ όταν οι μήνες διαφέρουν.
@@ -193,7 +240,7 @@ function explainGross(app: AppLeaseLine, aade: AadeE2Row, diff: number): Reason[
     const pm = app.gross / app.months;
     out.push({
       code: 'months',
-      text: `Η εφαρμογή μετρά ${plural(app.months, 'μήνα', 'μήνες')}, η ΑΑΔΕ ${aade.months}: ${plural(Math.abs(d), 'μήνας', 'μήνες')} × ${fe(pm)} = ${fe(Math.abs(pm * d))}.`,
+      text: en ? en.months(app.months, aade.months, Math.abs(d), fe(pm), fe(Math.abs(pm * d))) : `Η εφαρμογή μετρά ${plural(app.months, 'μήνα', 'μήνες')}, η ΑΑΔΕ ${aade.months}: ${plural(Math.abs(d), 'μήνας', 'μήνες')} × ${fe(pm)} = ${fe(Math.abs(pm * d))}.`,
       amount: Math.round(pm * d),
     });
   }
@@ -203,7 +250,7 @@ function explainGross(app: AppLeaseLine, aade: AadeE2Row, diff: number): Reason[
     if (Math.abs(full - aade.gross) <= Math.max(TOLERANCE, aade.gross * 0.01)) {
       out.push({
         code: 'ownership',
-        text: `Η ΑΑΔΕ γράφει ολόκληρο το μίσθωμα (${fe(aade.gross)}). Το μερίδιό σου, ${fp(app.ownershipPct)}, είναι ${fe(app.gross)}.`,
+        text: en ? en.ownership(fe(aade.gross), fp(app.ownershipPct), fe(app.gross)) : `Η ΑΑΔΕ γράφει ολόκληρο το μίσθωμα (${fe(aade.gross)}). Το μερίδιό σου, ${fp(app.ownershipPct)}, είναι ${fe(app.gross)}.`,
         amount: Math.round(app.gross - aade.gross),
       });
     }
@@ -213,7 +260,7 @@ function explainGross(app: AppLeaseLine, aade: AadeE2Row, diff: number): Reason[
   if (app.shortTerm && fees > 0 && diff < 0 && Math.abs(abs - fees) <= Math.max(TOLERANCE, fees * 0.2)) {
     out.push({
       code: 'platform_fee',
-      text: `Η διαφορά είναι όση η προμήθεια της πλατφόρμας (${fe(fees)}). Η πλατφόρμα δηλώνει ακαθάριστα· αν καταχώρησες το ποσό που μπήκε στον λογαριασμό σου, λείπει η προμήθεια, που είναι έξοδο και όχι μείωση του εσόδου.`,
+      text: en ? en.platformFee(fe(fees)) : `Η διαφορά είναι όση η προμήθεια της πλατφόρμας (${fe(fees)}). Η πλατφόρμα δηλώνει ακαθάριστα· αν καταχώρησες το ποσό που μπήκε στον λογαριασμό σου, λείπει η προμήθεια, που είναι έξοδο και όχι μείωση του εσόδου.`,
       amount: -Math.round(fees),
     });
   }
@@ -222,7 +269,7 @@ function explainGross(app: AppLeaseLine, aade: AadeE2Row, diff: number): Reason[
   if (app.shortTerm && levy > 0 && diff < 0 && Math.abs(abs - levy) <= Math.max(TOLERANCE, levy * 0.2)) {
     out.push({
       code: 'climate_levy',
-      text: `Η διαφορά είναι όσο το τέλος ανθεκτικότητας που εισέπραξες και απέδωσες (${fe(levy)}). Δεν είναι έσοδό σου.`,
+      text: en ? en.climateLevy(fe(levy)) : `Η διαφορά είναι όσο το τέλος ανθεκτικότητας που εισέπραξες και απέδωσες (${fe(levy)}). Δεν είναι έσοδό σου.`,
       amount: -Math.round(levy),
     });
   }
@@ -231,14 +278,14 @@ function explainGross(app: AppLeaseLine, aade: AadeE2Row, diff: number): Reason[
   if (unpaid > 0 && diff > 0) {
     out.push({
       code: 'unpaid',
-      text: `Έχεις ${fe(unpaid)} ανείσπρακτα. Το Ε2 δηλώνει ό,τι οφείλεται, ανεξάρτητα από την είσπραξη· μεταφέρονται στη στ. 16 μόνο με διαταγή πληρωμής ή αγωγή.`,
+      text: en ? en.unpaid(fe(unpaid)) : `Έχεις ${fe(unpaid)} ανείσπρακτα. Το Ε2 δηλώνει ό,τι οφείλεται, ανεξάρτητα από την είσπραξη· μεταφέρονται στη στ. 16 μόνο με διαταγή πληρωμής ή αγωγή.`,
       amount: null,
     });
   }
   if (app.estimated) {
     out.push({
       code: 'ours_estimated',
-      text: 'Το ποσό της εφαρμογής είναι εκτίμηση από το μηνιαίο μίσθωμα, όχι καταγραφή εισπράξεων.',
+      text: en ? en.estimated : 'Το ποσό της εφαρμογής είναι εκτίμηση από το μηνιαίο μίσθωμα, όχι καταγραφή εισπράξεων.',
       amount: null,
     });
   }
@@ -246,38 +293,39 @@ function explainGross(app: AppLeaseLine, aade: AadeE2Row, diff: number): Reason[
 }
 
 /** Τα ευρήματα ενός ζευγαριού γραμμών. Κενό σημαίνει ότι συμφωνούν. */
-function compare(app: AppLeaseLine, aade: AadeE2Row): Finding[] {
+function compare(app: AppLeaseLine, aade: AadeE2Row, en?: E2ReconcileEn): Finding[] {
+  const FIX = en ? en.fix : FIX_LABEL;
   const out: Finding[] = [];
 
   // ── Ποσό και στήλη ─────────────────────────────────────────────────────
   if (family(app.incomeColumn) !== family(aade.incomeColumn) && (app.gross > 0 || aade.gross > 0)) {
     out.push({
       kind: 'column',
-      text: `Η εφαρμογή γράφει το ποσό στη ${COLUMN_LABEL[app.incomeColumn]}, η ΑΑΔΕ στη ${COLUMN_LABEL[aade.incomeColumn]}.`,
+      text: en ? en.columnText(en.column[app.incomeColumn], en.column[aade.incomeColumn]) : `Η εφαρμογή γράφει το ποσό στη ${COLUMN_LABEL[app.incomeColumn]}, η ΑΑΔΕ στη ${COLUMN_LABEL[aade.incomeColumn]}.`,
       ours: COLUMN_LABEL[app.incomeColumn], theirs: COLUMN_LABEL[aade.incomeColumn], diff: null,
       fixIn: 'check',
-      action: `${FIX_LABEL.check}: το είδος της χρήσης κρίνει τη στήλη και τον φόρο.`,
+      action: en ? `${FIX.check}: ${en.columnAction}` : `${FIX_LABEL.check}: το είδος της χρήσης κρίνει τη στήλη και τον φόρο.`,
     });
   }
   const diff = roundHalfUp((app.gross - aade.gross), 2);
   if (!near(app.gross, aade.gross)) {
-    const reasons = explainGross(app, aade, diff);
+    const reasons = explainGross(app, aade, diff, en);
     const explained = reasons.reduce((s, r) => s + (r.amount ?? 0), 0);
     const rest = Math.round(diff - explained);
     const has = (c: string) => reasons.some(r => r.code === c);
     let fixIn: FixIn;
     let what: string;
-    if (app.estimated) { fixIn = 'app'; what = 'καταχώρησε τα πραγματικά μισθώματα του έτους και ξαναδές τη σύγκριση.'; }
-    else if (has('ownership') && Math.abs(rest) <= TOLERANCE) { fixIn = 'aade'; what = `δήλωσε μόνο το μερίδιό σου, ${fe(app.gross)}, με ποσοστό ${fp(app.ownershipPct)} στη στ. 12.`; }
-    else if (has('platform_fee') && Math.abs(rest) <= TOLERANCE) { fixIn = 'app'; what = 'καταχώρησε τις διαμονές με το ακαθάριστο ποσό και την προμήθεια χωριστά.'; }
-    else if (has('climate_levy') && Math.abs(rest) <= TOLERANCE) { fixIn = 'aade'; what = `αφαίρεσε το τέλος ανθεκτικότητας (${fe(app.climateLevy ?? 0)}) από το ακαθάριστο.`; }
-    else if (has('months') && Math.abs(rest) <= TOLERANCE && app.monthsFromRecords) { fixIn = 'aade'; what = `οι μήνες είναι ${app.months} κατά τις ημερομηνίες της μίσθωσης· το ακαθάριστο είναι ${fe(app.gross)}.`; }
-    else { fixIn = 'check'; what = Math.abs(rest) > TOLERANCE ? `${fe(Math.abs(rest))} δεν εξηγούνται από τα στοιχεία της εφαρμογής.` : 'η διαφορά εξηγείται, αλλά η διόρθωση θέλει απόφαση.'; }
+    if (app.estimated) { fixIn = 'app'; what = en ? en.whatEstimated : 'καταχώρησε τα πραγματικά μισθώματα του έτους και ξαναδές τη σύγκριση.'; }
+    else if (has('ownership') && Math.abs(rest) <= TOLERANCE) { fixIn = 'aade'; what = en ? en.whatOwnership(fe(app.gross), fp(app.ownershipPct)) : `δήλωσε μόνο το μερίδιό σου, ${fe(app.gross)}, με ποσοστό ${fp(app.ownershipPct)} στη στ. 12.`; }
+    else if (has('platform_fee') && Math.abs(rest) <= TOLERANCE) { fixIn = 'app'; what = en ? en.whatPlatform : 'καταχώρησε τις διαμονές με το ακαθάριστο ποσό και την προμήθεια χωριστά.'; }
+    else if (has('climate_levy') && Math.abs(rest) <= TOLERANCE) { fixIn = 'aade'; what = en ? en.whatLevy(fe(app.climateLevy ?? 0)) : `αφαίρεσε το τέλος ανθεκτικότητας (${fe(app.climateLevy ?? 0)}) από το ακαθάριστο.`; }
+    else if (has('months') && Math.abs(rest) <= TOLERANCE && app.monthsFromRecords) { fixIn = 'aade'; what = en ? en.whatMonths(app.months ?? 0, fe(app.gross)) : `οι μήνες είναι ${app.months} κατά τις ημερομηνίες της μίσθωσης· το ακαθάριστο είναι ${fe(app.gross)}.`; }
+    else { fixIn = 'check'; what = en ? (Math.abs(rest) > TOLERANCE ? en.whatUnexplained(fe(Math.abs(rest))) : en.whatDecide) : Math.abs(rest) > TOLERANCE ? `${fe(Math.abs(rest))} δεν εξηγούνται από τα στοιχεία της εφαρμογής.` : 'η διαφορά εξηγείται, αλλά η διόρθωση θέλει απόφαση.'; }
     out.push({
       kind: 'gross',
-      text: `Ακαθάριστο: η εφαρμογή ${fe(app.gross)}, η ΑΑΔΕ ${fe(aade.gross)}, διαφορά ${fe(Math.abs(diff))}.`,
+      text: en ? en.gross(fe(app.gross), fe(aade.gross), fe(Math.abs(diff))) : `Ακαθάριστο: η εφαρμογή ${fe(app.gross)}, η ΑΑΔΕ ${fe(aade.gross)}, διαφορά ${fe(Math.abs(diff))}.`,
       ours: fe(app.gross), theirs: fe(aade.gross), diff,
-      fixIn, action: `${FIX_LABEL[fixIn]}: ${what}`, reasons,
+      fixIn, action: `${FIX[fixIn]}: ${what}`, reasons,
     });
   }
 
@@ -286,12 +334,12 @@ function compare(app: AppLeaseLine, aade: AadeE2Row): Finding[] {
     const fixIn: FixIn = app.monthsFromRecords && !app.estimated ? 'aade' : 'app';
     out.push({
       kind: 'months',
-      text: `Μήνες: η εφαρμογή ${app.months}, η ΑΑΔΕ ${aade.months}, διαφορά ${Math.abs(app.months - aade.months)}.`,
+      text: en ? en.monthsText(app.months, aade.months, Math.abs(app.months - aade.months)) : `Μήνες: η εφαρμογή ${app.months}, η ΑΑΔΕ ${aade.months}, διαφορά ${Math.abs(app.months - aade.months)}.`,
       ours: String(app.months), theirs: String(aade.months), diff: app.months - aade.months,
       fixIn,
       action: fixIn === 'aade'
-        ? `${FIX_LABEL.aade}: στη στ. 10 γράψε ${app.months}, όσους μήνες καλύπτει η μίσθωση μέσα στο έτος.`
-        : `${FIX_LABEL.app}: συμπλήρωσε τις ημερομηνίες της μίσθωσης, ώστε οι μήνες να βγαίνουν από αυτές.`,
+        ? en ? `${FIX.aade}: ${en.monthsAade(app.months)}` : `${FIX_LABEL.aade}: στη στ. 10 γράψε ${app.months}, όσους μήνες καλύπτει η μίσθωση μέσα στο έτος.`
+        : en ? `${FIX.app}: ${en.monthsApp}` : `${FIX_LABEL.app}: συμπλήρωσε τις ημερομηνίες της μίσθωσης, ώστε οι μήνες να βγαίνουν από αυτές.`,
     });
   }
 
@@ -299,10 +347,10 @@ function compare(app: AppLeaseLine, aade: AadeE2Row): Finding[] {
   if (aade.ownershipPct != null && Math.abs(aade.ownershipPct - app.ownershipPct) > 0.01) {
     out.push({
       kind: 'share',
-      text: `Ποσοστό: η εφαρμογή ${fp(app.ownershipPct)}, η ΑΑΔΕ ${fp(aade.ownershipPct)}.`,
+      text: en ? en.share(fp(app.ownershipPct), fp(aade.ownershipPct)) : `Ποσοστό: η εφαρμογή ${fp(app.ownershipPct)}, η ΑΑΔΕ ${fp(aade.ownershipPct)}.`,
       ours: fp(app.ownershipPct), theirs: fp(aade.ownershipPct), diff: roundHalfUp((app.ownershipPct - aade.ownershipPct), 2),
       fixIn: 'app',
-      action: `${FIX_LABEL.app}: το ποσοστό της ΑΑΔΕ έρχεται από το Ε9. Αν το Ε9 είναι σωστό, γράψε ${fp(aade.ownershipPct)} στο ακίνητο.`,
+      action: en ? `${FIX.app}: ${en.shareAction(fp(aade.ownershipPct))}` : `${FIX_LABEL.app}: το ποσοστό της ΑΑΔΕ έρχεται από το Ε9. Αν το Ε9 είναι σωστό, γράψε ${fp(aade.ownershipPct)} στο ακίνητο.`,
     });
   }
 
@@ -312,9 +360,9 @@ function compare(app: AppLeaseLine, aade: AadeE2Row): Finding[] {
     const fixIn: FixIn = !appOk && aadeOk ? 'app' : appOk && !aadeOk ? 'aade' : 'check';
     out.push({
       kind: 'tenant_afm',
-      text: `ΑΦΜ μισθωτή: η εφαρμογή ${app.tenantAfm}${appOk ? '' : ' (άκυρο)'}, η ΑΑΔΕ ${aade.tenantAfm}${aadeOk ? '' : ' (άκυρο)'}.`,
+      text: en ? en.tenantAfm(String(app.tenantAfm), appOk, String(aade.tenantAfm), aadeOk) : `ΑΦΜ μισθωτή: η εφαρμογή ${app.tenantAfm}${appOk ? '' : ' (άκυρο)'}, η ΑΑΔΕ ${aade.tenantAfm}${aadeOk ? '' : ' (άκυρο)'}.`,
       ours: app.tenantAfm, theirs: aade.tenantAfm, diff: null, fixIn,
-      action: fixIn === 'app' ? `${FIX_LABEL.app}: το ΑΦΜ του μισθωτή δεν είναι έγκυρο· γράψε αυτό του μισθωτηρίου.`
+      action: en ? `${FIX[fixIn]}: ${fixIn === 'app' ? en.tenantAfmApp : fixIn === 'aade' ? en.tenantAfmAade : en.tenantAfmCheck}` : fixIn === 'app' ? `${FIX_LABEL.app}: το ΑΦΜ του μισθωτή δεν είναι έγκυρο· γράψε αυτό του μισθωτηρίου.`
         : fixIn === 'aade' ? `${FIX_LABEL.aade}: το ΑΦΜ στη δήλωση μίσθωσης δεν είναι έγκυρο· διόρθωσέ τη.`
         : `${FIX_LABEL.check}: ένα από τα δύο είναι λάθος· σύγκρινέ τα με το μισθωτήριο.`,
     });
@@ -324,9 +372,9 @@ function compare(app: AppLeaseLine, aade: AadeE2Row): Finding[] {
   if (app.declRef && aade.leaseDeclRef && norm(app.declRef) !== norm(aade.leaseDeclRef)) {
     out.push({
       kind: 'decl_ref',
-      text: `Αριθμός δήλωσης μίσθωσης: η εφαρμογή ${app.declRef}, η ΑΑΔΕ ${aade.leaseDeclRef}.`,
+      text: en ? en.declRef(String(app.declRef), String(aade.leaseDeclRef)) : `Αριθμός δήλωσης μίσθωσης: η εφαρμογή ${app.declRef}, η ΑΑΔΕ ${aade.leaseDeclRef}.`,
       ours: app.declRef, theirs: aade.leaseDeclRef, diff: null, fixIn: 'app',
-      action: `${FIX_LABEL.app}: τον αριθμό τον δίνει η ΑΑΔΕ· γράψε ${aade.leaseDeclRef} στη δήλωση μίσθωσης του ακινήτου.`,
+      action: en ? `${FIX.app}: ${en.declRefAction(String(aade.leaseDeclRef))}` : `${FIX_LABEL.app}: τον αριθμό τον δίνει η ΑΑΔΕ· γράψε ${aade.leaseDeclRef} στη δήλωση μίσθωσης του ακινήτου.`,
     });
   }
 
@@ -336,9 +384,9 @@ function compare(app: AppLeaseLine, aade: AadeE2Row): Finding[] {
   if (ourPower && theirPower && ourPower !== theirPower) {
     out.push({
       kind: 'power_supply',
-      text: `Αριθμός παροχής ρεύματος: η εφαρμογή ${ourPower}, η ΑΑΔΕ ${theirPower}.`,
+      text: en ? en.power(String(ourPower), String(theirPower)) : `Αριθμός παροχής ρεύματος: η εφαρμογή ${ourPower}, η ΑΑΔΕ ${theirPower}.`,
       ours: ourPower, theirs: theirPower, diff: null, fixIn: 'check',
-      action: `${FIX_LABEL.check}: σύγκρινε με τον λογαριασμό ρεύματος του ακινήτου και διόρθωσε όποια πλευρά διαφέρει.`,
+      action: en ? `${FIX.check}: ${en.powerAction}` : `${FIX_LABEL.check}: σύγκρινε με τον λογαριασμό ρεύματος του ακινήτου και διόρθωσε όποια πλευρά διαφέρει.`,
     });
   }
   return out;
@@ -356,7 +404,7 @@ const overlapDays = (a: AppLeaseLine, b: AadeE2Row): number => {
  * προσυμπληρωμένου. Ιδιο έτος και ίδιο ΑΦΜ υπόχρεου: η επιλογή γίνεται από
  * τον καλούντα.
  */
-export function reconcilePrefilled(app: readonly AppLeaseLine[], aade: readonly AadeE2Row[]): PrefilledReconciliation {
+export function reconcilePrefilled(app: readonly AppLeaseLine[], aade: readonly AadeE2Row[], en?: E2ReconcileEn): PrefilledReconciliation {
   const freeApp = new Set(app.map((_, i) => i));
   const freeAade = new Set(aade.map((_, i) => i));
   const pairs: { a: number; d: number; by: NonNullable<ReconLine['matchedBy']> }[] = [];
@@ -409,7 +457,7 @@ export function reconcilePrefilled(app: readonly AppLeaseLine[], aade: readonly 
   const lines: ReconLine[] = [];
   for (const { a, d, by } of pairs) {
     const x = app[a], y = aade[d];
-    const findings = compare(x, y);
+    const findings = compare(x, y, en);
     lines.push({
       key: x.key, propertyName: x.propertyName, atak: x.atak ?? y.atak,
       tenant: x.tenantName || y.tenantName || x.tenantAfm || y.tenantAfm || null,
@@ -428,9 +476,9 @@ export function reconcilePrefilled(app: readonly AppLeaseLine[], aade: readonly 
       app: x, aade: null, matchedBy: null, status: 'missing_in_aade',
       findings: [{
         kind: 'missing_in_aade',
-        text: `Λείπει από την ΑΑΔΕ: η εφαρμογή έχει ${fe(x.gross)}${x.months ? ` για ${plural(x.months, 'μήνα', 'μήνες')}` : ''}${x.atak ? '' : ' (χωρίς ΑΤΑΚ στην εφαρμογή)'}.`,
+        text: en ? en.missingInAade(fe(x.gross), x.months ?? null, !!x.atak) : `Λείπει από την ΑΑΔΕ: η εφαρμογή έχει ${fe(x.gross)}${x.months ? ` για ${plural(x.months, 'μήνα', 'μήνες')}` : ''}${x.atak ? '' : ' (χωρίς ΑΤΑΚ στην εφαρμογή)'}.`,
         ours: fe(x.gross), theirs: '', diff: x.gross, fixIn,
-        action: fixIn === 'app'
+        action: en ? (fixIn === 'app' ? `${en.fix.app}: ${en.missingInAadeEstimated}` : `${en.fix.aade}: ${en.missingInAadeAdd(!!x.atak)}`) : fixIn === 'app'
           ? `${FIX_LABEL.app}: το ποσό είναι εκτίμηση· αν η μίσθωση δεν υπήρξε, άλλαξε την κατάσταση του ακινήτου.`
           : `${FIX_LABEL.aade}: πρόσθεσε τη γραμμή στο Ε2${x.atak ? '' : ' και συμπλήρωσε τον ΑΤΑΚ στην εφαρμογή για να γίνεται η ταύτιση'}.`,
       }],
@@ -439,13 +487,13 @@ export function reconcilePrefilled(app: readonly AppLeaseLine[], aade: readonly 
   for (const d of freeAade) {
     const y = aade[d];
     lines.push({
-      key: `aade:${d}`, propertyName: y.address || (y.atak ? `ΑΤΑΚ ${y.atak}` : 'Γραμμή της ΑΑΔΕ'),
+      key: `aade:${d}`, propertyName: y.address || (en ? en.aadeRow(y.atak) : y.atak ? `ΑΤΑΚ ${y.atak}` : 'Γραμμή της ΑΑΔΕ'),
       atak: y.atak, tenant: y.tenantName || y.tenantAfm, app: null, aade: y, matchedBy: null, status: 'missing_in_app',
       findings: [{
         kind: 'missing_in_app',
-        text: `Λείπει από την εφαρμογή: η ΑΑΔΕ γράφει ${fe(y.gross)}${y.months ? ` για ${plural(y.months, 'μήνα', 'μήνες')}` : ''}${y.tenantAfm ? `, μισθωτής ${y.tenantAfm}` : ''}.`,
+        text: en ? en.missingInApp(fe(y.gross), y.months ?? null, y.tenantAfm ?? null) : `Λείπει από την εφαρμογή: η ΑΑΔΕ γράφει ${fe(y.gross)}${y.months ? ` για ${plural(y.months, 'μήνα', 'μήνες')}` : ''}${y.tenantAfm ? `, μισθωτής ${y.tenantAfm}` : ''}.`,
         ours: '', theirs: fe(y.gross), diff: -y.gross, fixIn: 'app',
-        action: `${FIX_LABEL.app}: καταχώρησε τη μίσθωση με ΑΤΑΚ και ΑΦΜ μισθωτή. Αν δεν υπήρξε τέτοια μίσθωση, ζήτα διόρθωση στο myAADE.`,
+        action: en ? `${en.fix.app}: ${en.missingInAppAction}` : `${FIX_LABEL.app}: καταχώρησε τη μίσθωση με ΑΤΑΚ και ΑΦΜ μισθωτή. Αν δεν υπήρξε τέτοια μίσθωση, ζήτα διόρθωση στο myAADE.`,
       }],
     });
   }
@@ -461,9 +509,9 @@ export function reconcilePrefilled(app: readonly AppLeaseLine[], aade: readonly 
 
   let headline: string | null = null;
   const status: PrefilledReconciliation['status'] = aade.length === 0 ? 'not_uploaded' : differences === 0 ? 'matches' : 'differences';
-  if (status === 'matches') headline = `Η ΑΑΔΕ και η εφαρμογή συμφωνούν ${matched === 1 ? 'στη μία γραμμή' : `και στις ${matched} γραμμές`}: ${fe(totalTheirs)}.`;
+  if (status === 'matches') headline = en ? en.matches(matched, fe(totalTheirs)) : `Η ΑΑΔΕ και η εφαρμογή συμφωνούν ${matched === 1 ? 'στη μία γραμμή' : `και στις ${matched} γραμμές`}: ${fe(totalTheirs)}.`;
   else if (status === 'differences') {
-    headline = `Η ΑΑΔΕ γράφει ${fe(totalTheirs)}, η εφαρμογή ${fe(totalOurs)}. ${differences === 1 ? 'Μία γραμμή θέλει' : `${differences} γραμμές θέλουν`} διόρθωση.`;
+    headline = en ? en.differences(fe(totalTheirs), fe(totalOurs), differences) : `Η ΑΑΔΕ γράφει ${fe(totalTheirs)}, η εφαρμογή ${fe(totalOurs)}. ${differences === 1 ? 'Μία γραμμή θέλει' : `${differences} γραμμές θέλουν`} διόρθωση.`;
   }
   return { lines, totalOurs, totalTheirs, totalDiff, differences, matched, status, headline };
 }
