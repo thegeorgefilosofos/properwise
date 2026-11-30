@@ -48,7 +48,7 @@ function openers(ctx: OpenerContext | null = {}): string[] {
   return out.slice(0, MAX);
 }
 
-/** Ο χαιρετισμός: τι βλέπει η Νόα, και ότι απαντά στα ελληνικά. */
+/** Ο χαιρετισμός: τι βλέπει η Νόα και ότι απαντά στα ελληνικά. */
 function greeting(ctx: OpenerContext | null = {}): string {
   if (ctx === null) return `Hi, I’m ${NOA}. I’m looking at your details… ${GREEK_NOTE}`;
   if (ctx.setup) return `Hi, I’m ${NOA}. You haven’t added a property yet, so I answer in general terms. Once you add one, I’ll answer with your own figures. ${GREEK_NOTE}`;
