@@ -68,6 +68,7 @@ import { UNPAID_LABEL, UNPAID_PARTS, unpaidNote } from '@/lib/facts/labels';
 import { afmDigits, isValidAfm, parseAmount } from '@/lib/core/greek';
 import { Dictation } from '@/components/dictation/MicButton';
 import { useAppEn } from '@/lib/i18n/appEn';
+import { inboxLinkOpen } from '@/lib/nav/inboxLink';
 import type { ExpensesEn } from '@/lib/i18n/en/app/expenses';
 
 interface Props {
@@ -178,6 +179,8 @@ const unpaidBillsLabel = (n: number): string =>
   `${n} ${n === 1 ? 'ανεξόφλητη' : 'ανεξόφλητες'}`;
 
 export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce, handledAddNonce, onAddHandled, inbox, inboxCount = 0, reloadNonce = 0, inboxAlways = false, filter: filterProp, onFilterChange }: Props) {
+  // Μία φορά, στην προσάρτηση: ο σύνδεσμος ζήτησε ανοιχτά Εισερχόμενα (lib/nav/inboxLink.ts).
+  const [inboxRequested] = useState(() => typeof window !== 'undefined' && inboxLinkOpen(window.location.search));
   const [ownFilter, setOwnFilter] = useState<LedgerFilter | null>(null);
   const filter = filterProp !== undefined ? filterProp : ownFilter;
   const setFilter = onFilterChange ?? setOwnFilter;
@@ -750,7 +753,8 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
           // Με μηδέν νέα και τίποτα μόνιμο μέσα, η γραμμή κρύβεται· τα παιδιά μένουν
           // προσαρτημένα για να μετρούν (`hidden` = display: none).
           <div className="exp-inbox" hidden={newN === 0 && !inboxAlways} style={{ borderBottom: '1px solid var(--border-subtle)', paddingBottom: T.sp.sm, marginBottom: T.sp.lg }}>
-            <Disclosure summary={E ? E.inbox : 'Εισερχόμενα'}
+            {/* Ανοιχτή όταν ο σύνδεσμος το ζήτησε (`?inbox=open`, εβδομαδιαία σύνοψη). */}
+            <Disclosure summary={E ? E.inbox : 'Εισερχόμενα'} defaultOpen={inboxRequested}
               meta={newN > 0 ? <span className="exp-inbox-badge">{E ? E.inboxNew(newN) : `${newN} νέα`}</span> : undefined}>
               {inbox}
               {/* ── ΤΙ ΛΕΙΠΕΙ ────────────────────────────────────────────────────────

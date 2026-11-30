@@ -13,6 +13,16 @@ export const dash = (c: Personal) => `${app(c)}/dashboard`
 export const esc = (v: unknown) => String(v ?? '').replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch] || ch))
 /** Για τιμή μέσα σε χαρακτηριστικό (href="…"): διαφεύγουν και τα εισαγωγικά. */
 export const escAttr = (v: unknown) => esc(v).replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+/**
+ * Σύνδεσμος ΜΟΝΟ μέσα στην εφαρμογή: διαδρομή `/…` (όχι `//…`) γίνεται
+ * διεύθυνση της εφαρμογής, πλήρης διεύθυνση περνά μόνο αν είναι ήδη της
+ * εφαρμογής. Οτιδήποτε άλλο δίνει κενό και η γραμμή μένει απλό κείμενο.
+ */
+export const inAppLink = (c: Personal, href: unknown): string => {
+  const h = String(href ?? '').trim()
+  if (/^\/(?!\/)/.test(h)) return `${app(c)}${h}`
+  return h.startsWith(`${app(c)}/`) ? h : ''
+}
 export const has = (n: unknown): n is number => typeof n === 'number' && isFinite(n) && n > 0
 export const plural = (n: number, one: string, many: string) => `${n.toLocaleString('el-GR')} ${n === 1 ? one : many}`
 

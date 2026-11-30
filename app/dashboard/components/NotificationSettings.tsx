@@ -25,6 +25,7 @@ import { TT, Btn, settingsField } from '@/components/Theme'
 import { Toggle } from './UIComponents'
 import { SetList, SetRow, SetGroup, SaveNote, useAutosave } from './SettingsKit'
 import DeviceNotifications from './DeviceNotifications'
+import WeeklyDigestSetting from './WeeklyDigestSetting'
 
 interface NotifPrefs {
   email_enabled: boolean
@@ -284,6 +285,11 @@ export default function NotificationSettings({ userId }: { userId: string }) {
           Δεν κρέμεται από το `email_enabled`: είναι άλλος δρόμος, όχι ρύθμιση
           του email. Αποθηκεύεται μόνο του, γι' αυτό στέκει κάτω από την ένδειξη
           αποθήκευσης των υπολοίπων και όχι μέσα της. */}
+      {/* Η ΕΒΔΟΜΑΔΙΑΙΑ ΣΥΝΟΨΗ ΔΕΝ ΚΡΕΜΕΤΑΙ ΑΠΟ ΤΙΣ ΥΠΕΝΘΥΜΙΣΕΙΣ. Αλλο μήνυμα, στη
+          διεύθυνση του λογαριασμού, με δικό του διακόπτη που αποθηκεύεται μόνος
+          του (WeeklyDigestSetting). Κλειστός ώσπου να τον ανοίξει ο χρήστης. */}
+      <WeeklyDigestSetting />
+
       <DeviceNotifications userId={userId} />
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', minHeight: 18 }}>
