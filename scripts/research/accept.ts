@@ -29,14 +29,31 @@ export function squash(s: string): string {
   return s.normalize('NFC').toLowerCase().replace(/[«»"“”„'’]/g, '').replace(/\s+/g, ' ').trim();
 }
 
-/** Κάθε κομμάτι του αποσπάσματος (χωρισμένο σε αποσιωπητικά) πρέπει να υπάρχει στο κείμενο. */
+/** Πόσοι χαρακτήρες του αποσπάσματος πρέπει να βρεθούν αυτούσιοι. */
+export const QUOTE_EXCERPT = 60;
+
+/**
+ * Το απόσπασμα υπάρχει στη σελίδα αν ένα αυτούσιο κομμάτι του, τουλάχιστον
+ * 60 χαρακτήρων (ή όλο, αν είναι μικρότερο), βρίσκεται στο κείμενό της. Σε PDF
+ * και ΦΕΚ το κείμενο έχει συλλαβισμούς στο τέλος γραμμής και κεφαλίδες σελίδας
+ * που το μοντέλο δεν αντιγράφει· ένα ολόκληρο απόσπασμα 300 χαρακτήρων δεν
+ * ταιριάζει ποτέ αυτολεξεί. Ενα αυτούσιο κομμάτι 60 χαρακτήρων από επίσημη
+ * σελίδα δεν προκύπτει κατά τύχη.
+ */
 export function quoteIn(quote: string, text: string): boolean {
   const hay = squash(text);
   const parts = squash(quote)
     .split(/…|\.\.\./)
     .map((p) => p.trim())
     .filter((p) => p.length >= 15);
-  return parts.length > 0 && parts.every((p) => hay.includes(p));
+  for (const p of parts) {
+    if (p.length <= QUOTE_EXCERPT) {
+      if (hay.includes(p)) return true;
+      continue;
+    }
+    for (let i = 0; i + QUOTE_EXCERPT <= p.length; i += 10) if (hay.includes(p.slice(i, i + QUOTE_EXCERPT))) return true;
+  }
+  return false;
 }
 
 export type Decision = { ok: true; officialUrl: string } | { ok: false; why: string };

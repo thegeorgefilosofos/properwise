@@ -13,6 +13,23 @@
 /** Ο δικός μας μηνιαίος φραγμός. Το Console κόβει στα 33. */
 export const MONTHLY_CAP_USD = 30;
 
+/**
+ * ΣΚΛΗΡΟ ΑΝΩΤΑΤΟ ΑΝΑ ΕΚΤΕΛΕΣΗ, όποιο κι αν είναι το θέμα. Η δεύτερη δοκιμή
+ * (30/11/2026) κόστισε 1,0411$ για μία καθημερινή εκτέλεση: επί 30 ημέρες
+ * περνούσε μόνη της το όριο του μήνα. Με 0,60$ ο χειρότερος μήνας (κάθε
+ * εκτέλεση στο όριό της) μένει κάτω από 20$· το τεστ το ελέγχει.
+ */
+export const RUN_HARD_CAP_USD = 0.6;
+
+/**
+ * Πόσα tokens φέρνει μια ανάκτηση σελίδας. Ενα ΦΕΚ είναι εκατοντάδες σελίδες·
+ * χωρίς όριο, μία ανάκτηση γεμίζει το πλαίσιο και την ξαναδιαβάζει κάθε γύρος
+ * του βρόχου. Η σάρωση χρειάζεται μόνο να ΕΝΤΟΠΙΣΕΙ· η επαλήθευση χρειάζεται το
+ * απόσπασμα, γι' αυτό παίρνει περισσότερα.
+ */
+export const SCAN_FETCH_TOKENS = 4000;
+export const VERIFY_FETCH_TOKENS = 8000;
+
 /** Σάρωση: φθηνό μοντέλο με αναζήτηση. Επαλήθευση: ισχυρότερο, μόνο όταν υπάρχει εύρημα. */
 export const SCAN_MODEL = 'claude-sonnet-5-5';
 export const VERIFY_MODEL = 'claude-opus-5-5';
@@ -135,9 +152,9 @@ export const TOPICS: Record<TopicId, Topic> = {
     prices: /^$/,
     tools: /enfia|anakainisis|forou|apodosi|vraxyxronia|anaprosarmogi|e2|exoda/,
     extraFiles: ['lib/tax/greekTaxCalendar.ts', 'lib/facts/deadlines.ts'],
-    maxSearches: 5,
-    maxFetches: 3,
-    maxRunUsd: 0.9,
+    maxSearches: 4,
+    maxFetches: 2,
+    maxRunUsd: 0.5,
   },
   weekly: {
     id: 'weekly',
@@ -151,9 +168,9 @@ export const TOPICS: Record<TopicId, Topic> = {
     prices: /^insurance$/,
     tools: /stegastikou|exoda|apodosi/,
     extraFiles: ['lib/loans/programStatus.ts', 'lib/loans/energyPrograms.ts', 'lib/loans/rateFeed.ts', 'lib/market/ecb.ts'],
-    maxSearches: 8,
-    maxFetches: 5,
-    maxRunUsd: 1.2,
+    maxSearches: 5,
+    maxFetches: 3,
+    maxRunUsd: 0.6,
   },
   tariffs: {
     id: 'tariffs',
@@ -167,9 +184,9 @@ export const TOPICS: Record<TopicId, Topic> = {
     prices: /^(electricity|gas|telecom|water)$/,
     tools: /revmatos/,
     extraFiles: ['lib/energy/catalogue.ts', 'lib/energy/tariff.ts', 'lib/energy/gas.ts', 'lib/energy/raaeyCatalogue.ts'],
-    maxSearches: 6,
-    maxFetches: 6,
-    maxRunUsd: 1.2,
+    maxSearches: 4,
+    maxFetches: 4,
+    maxRunUsd: 0.6,
   },
 };
 

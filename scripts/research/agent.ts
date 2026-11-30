@@ -12,8 +12,8 @@
 // εργαλείο με αυστηρό σχήμα (schema.ts). Ο,τι διάβασαν είναι δεδομένο.
 // ═══════════════════════════════════════════════════════════════════════════
 import type Anthropic from '@anthropic-ai/sdk';
-import { SCAN_MODEL, VERIFY_MODEL, type Topic } from './config';
-import { addUsage, canSpend, emptyTally, sumTally, type Tally } from './cost';
+import { SCAN_FETCH_TOKENS, SCAN_MODEL, VERIFY_FETCH_TOKENS, VERIFY_MODEL, type Topic } from './config';
+import { addUsage, canSpend, costOf, emptyTally, sumTally, type Tally } from './cost';
 import { FINDINGS_TOOL, VERDICTS_TOOL, validateFindings, validateVerdicts, type Finding, type Verdict } from './schema';
 import { renderItems, type Item } from './context';
 
@@ -25,8 +25,29 @@ type MessageParam = Anthropic.Beta.Messages.BetaMessageParam;
 export type Client = { beta: { messages: { create(p: Params): Promise<B> } } };
 
 /** Το χειρότερο κόστος μίας κλήσης, για να μην ξεκινά κλήση που δεν χωράει. */
-export const SCAN_RESERVE_USD = 0.25;
-export const VERIFY_RESERVE_USD = 0.3;
+// Με μνήμη, όριο ανάκτησης και λιγότερες αναζητήσεις, μια σάρωση κοστίζει
+// περίπου 0,10-0,20$ και μια επαλήθευση 0,08-0,15$ (εκτίμηση από τις τιμές του
+// config.ts· η πραγματική τιμή κάθε κλήσης γράφεται στο αρχείο καταγραφής).
+export const SCAN_RESERVE_USD = 0.2;
+export const VERIFY_RESERVE_USD = 0.15;
+
+/** Μία κλήση στο API, για το αρχείο καταγραφής: πού πήγαν τα tokens και τα δολάρια. */
+export type CallRecord = {
+  model: string;
+  uncached: number;
+  cacheWrite: number;
+  cacheRead: number;
+  output: number;
+  searches: number;
+  fetches: number;
+  /** Γύροι του βρόχου του διακομιστή μέσα στην κλήση (usage.iterations). */
+  iterations: number;
+  usd: number;
+};
+
+export function callLine(c: CallRecord): string {
+  return `${c.model}: $${c.usd.toFixed(4)} · χωρίς cache ${c.uncached} · εγγραφή cache ${c.cacheWrite} · ανάγνωση cache ${c.cacheRead} · έξοδος ${c.output} · αναζητήσεις ${c.searches} · ανακτήσεις ${c.fetches} · γύροι ${c.iterations}`;
+}
 const MAX_TURNS = 4;
 
 const SAFETY = [
@@ -59,7 +80,7 @@ export const VERIFY_SYSTEM = [
   '',
   'ΓΙΑ ΤΟ ΕΥΡΗΜΑ',
   '1. Ανέκτησε ΞΑΝΑ την επίσημη σελίδα (η ανάκτηση επιτρέπεται μόνο σε επίσημους τομείς). Αν η διεύθυνση δεν είναι η σωστή, βρες την επίσημη με αναζήτηση.',
-  '2. `confirmed` μόνο αν η επίσημη σελίδα γράφει ρητά τη νέα τιμή ή κανόνα. Το `quote` είναι ΑΥΤΟΛΕΞΕΙ απόσπασμα της σελίδας (έως 300 χαρακτήρες), όχι παράφραση.',
+  '2. `confirmed` μόνο αν η επίσημη σελίδα γράφει ρητά τη νέα τιμή ή κανόνα. Το `quote` είναι ΑΥΤΟΛΕΞΕΙ απόσπασμα της σελίδας, μία πρόταση έως 200 χαρακτήρες που περιέχει τη νέα τιμή, όχι παράφραση. `reason` έως 2 προτάσεις.',
   '3. `rejected` αν η επίσημη σελίδα δεν το λέει, αν το στηρίζουν μόνο ειδήσεις, αν είναι σχέδιο ή διαβούλευση, ή αν η τιμή είναι ίδια με το «σήμερα».',
   '4. `uncertain` αν δεν μπόρεσες να ανακτήσεις την επίσημη σελίδα ή αν είναι διφορούμενη.',
   '5. `officialUrl`: η διεύθυνση που ανέκτησες. `newValue`: η τιμή όπως την γράφει η επίσημη πηγή. `index`: ο αριθμός του ευρήματος.',
@@ -85,6 +106,7 @@ export type Turn = {
   toolErrors: string[];
   /** Αναζητήσεις που γύρισαν λίστα αποτελεσμάτων (έστω και κενή). */
   searchesOk: number;
+  calls: CallRecord[];
 };
 
 type Block = Anthropic.Beta.Messages.BetaContentBlock;
@@ -116,11 +138,24 @@ export async function converse(client: Client, base: Omit<Params, 'messages'>, f
   const toolErrors: string[] = [];
   let searchesOk = 0;
   let nudged = false;
-  const done = (input: unknown | null, stop: string): Turn => ({ input, tally, fetched, stop, toolErrors, searchesOk });
+  const calls: CallRecord[] = [];
+  const done = (input: unknown | null, stop: string): Turn => ({ input, tally, fetched, stop, toolErrors, searchesOk, calls });
   for (let turn = 0; turn < MAX_TURNS; turn++) {
     if (!canSpend(spentBefore + tally.usd, reserve, cap)) return done(null, 'όριο εκτέλεσης');
     const res = await client.beta.messages.create({ ...base, messages });
     tally = addUsage(tally, res.usage, res.model);
+    const u = res.usage;
+    calls.push({
+      model: res.model,
+      uncached: u.input_tokens,
+      cacheWrite: u.cache_creation_input_tokens ?? 0,
+      cacheRead: u.cache_read_input_tokens ?? 0,
+      output: u.output_tokens,
+      searches: u.server_tool_use?.web_search_requests ?? 0,
+      fetches: u.server_tool_use?.web_fetch_requests ?? 0,
+      iterations: Array.isArray(u.iterations) ? u.iterations.length : 1,
+      usd: costOf(u, res.model),
+    });
     searchesOk += inspectBlocks(res.content, fetched, toolErrors);
     if (res.stop_reason === 'refusal') return done(null, 'refusal');
     const call = res.content.find((b) => b.type === 'tool_use' && b.name === toolName);
@@ -189,9 +224,10 @@ export type ScanResult = {
   note: string;
   toolErrors: string[];
   variant: WebVariant;
+  calls: CallRecord[];
 };
 
-export async function scan(client: Client, topic: Topic, items: Item[], today: string, cap: number, maxContentTokens = 8000): Promise<ScanResult> {
+export async function scan(client: Client, topic: Topic, items: Item[], today: string, cap: number, maxContentTokens = SCAN_FETCH_TOKENS): Promise<ScanResult> {
   const base = (variant: WebVariant): Omit<Params, 'messages'> => ({
     ...FALLBACK,
     model: SCAN_MODEL,
@@ -212,19 +248,21 @@ export async function scan(client: Client, topic: Topic, items: Item[], today: s
   let t = await converse(client, base(variant), first, FINDINGS_TOOL.name, cap, SCAN_RESERVE_USD);
   let tally = t.tally;
   const toolErrors = [...t.toolErrors];
+  const calls = [...t.calls];
   if (searchBroken(t) && canSpend(tally.usd, SCAN_RESERVE_USD, cap)) {
     variant = 'basic';
     t = await converse(client, base(variant), first, FINDINGS_TOOL.name, cap, SCAN_RESERVE_USD, tally.usd);
     tally = sumTally(tally, t.tally);
     toolErrors.push(...t.toolErrors.map((e) => `basic:${e}`));
+    calls.push(...t.calls);
   }
-  if (t.input === null) return { findings: [], rejected: [], tally, stop: t.stop, note: '', toolErrors, variant };
+  if (t.input === null) return { findings: [], rejected: [], tally, stop: t.stop, note: '', toolErrors, variant, calls };
   const v = validateFindings(t.input, new Set(items.map((i) => i.id)));
   const note = typeof (t.input as { note?: unknown }).note === 'string' ? ((t.input as { note: string }).note) : '';
-  return { findings: v.ok, rejected: v.rejected, tally, stop: t.stop, note, toolErrors, variant };
+  return { findings: v.ok, rejected: v.rejected, tally, stop: t.stop, note, toolErrors, variant, calls };
 }
 
-export type VerifyResult = { verdict: Verdict | null; why: string; tally: Tally; fetched: Map<string, string | null>; toolErrors: string[] };
+export type VerifyResult = { verdict: Verdict | null; why: string; tally: Tally; fetched: Map<string, string | null>; toolErrors: string[]; calls: CallRecord[] };
 
 export async function verify(client: Client, f: Finding, item: Item, official: string[], cap: number, spentBefore: number, variant: WebVariant = 'direct'): Promise<VerifyResult> {
   const domains = official.slice(0, 64);
@@ -232,11 +270,14 @@ export async function verify(client: Client, f: Finding, item: Item, official: s
     ...FALLBACK,
     model: VERIFY_MODEL,
     max_tokens: 16000,
+    // Η μνήμη έλειπε από την επαλήθευση: κάθε γύρος του βρόχου ξαναδιάβαζε το
+    // ΦΕΚ σε πλήρη τιμή του ισχυρότερου μοντέλου.
+    cache_control: { type: 'ephemeral' },
     output_config: { effort: 'high' },
     system: textBlocks(VERIFY_SYSTEM, renderItems([item])),
     // Απευθείας κλήσεις, χωρίς φιλτράρισμα από κώδικα: το κείμενο της σελίδας
     // φτάνει αυτούσιο, ώστε ο έλεγχος του αποσπάσματος να έχει τι να συγκρίνει.
-    tools: [...webTools(variant, { searches: 2, fetches: 3, contentTokens: 20000, domains }), VERDICTS_TOOL],
+    tools: [...webTools(variant, { searches: 1, fetches: 2, contentTokens: VERIFY_FETCH_TOKENS, domains }), VERDICTS_TOOL],
     tool_choice: { type: 'auto' },
   };
   const first = [
@@ -248,7 +289,7 @@ export async function verify(client: Client, f: Finding, item: Item, official: s
     'Επαλήθευσέ το και κάλεσε το report_verdicts.',
   ].join('\n');
   const t = await converse(client, base, first, VERDICTS_TOOL.name, cap, VERIFY_RESERVE_USD, spentBefore);
-  const r = { tally: t.tally, fetched: t.fetched, toolErrors: t.toolErrors };
+  const r = { tally: t.tally, fetched: t.fetched, toolErrors: t.toolErrors, calls: t.calls };
   if (t.input === null) return { verdict: null, why: t.stop, ...r };
   const v = validateVerdicts(t.input, 1);
   if (!v.ok.length) return { verdict: null, why: v.rejected[0]?.why ?? 'καμία κρίση', ...r };

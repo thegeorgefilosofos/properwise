@@ -176,7 +176,12 @@ export function validateVerdicts(input: unknown, count: number): Checked<Verdict
     return out;
   }
   const seen = new Set<number>();
-  for (const v of list as Record<string, unknown>[]) {
+  for (const raw of list as Record<string, unknown>[]) {
+    // Μακρύ κείμενο ΚΟΒΕΤΑΙ, δεν πετά την κρίση: στη δεύτερη δοκιμή
+    // (30/11/2026) μια επαλήθευση χάθηκε ολόκληρη με «κείμενο πολύ μεγάλο»
+    // επειδή το απόσπασμα από ΦΕΚ ξεπερνούσε τους 600 χαρακτήρες. Ενα κομμένο
+    // αυτολεξεί απόσπασμα μένει αυτολεξεί και ο κώδικας το ψάχνει στη σελίδα.
+    const v = raw && typeof raw === 'object' ? clipVerdict(raw) : raw;
     const why = verdictProblem(v, count, seen);
     if (why) out.rejected.push({ item: v, why });
     else {
@@ -184,6 +189,14 @@ export function validateVerdicts(input: unknown, count: number): Checked<Verdict
       out.ok.push(v as unknown as Verdict);
     }
   }
+  return out;
+}
+
+const CLIP: Record<string, number> = { quote: 300, reason: 300, newValue: 200 };
+
+function clipVerdict(v: Record<string, unknown>): Record<string, unknown> {
+  const out = { ...v };
+  for (const [k, n] of Object.entries(CLIP)) if (typeof out[k] === 'string') out[k] = (out[k] as string).slice(0, n);
   return out;
 }
 
