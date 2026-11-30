@@ -25,6 +25,7 @@
 // το δείχνει.
 // ═══════════════════════════════════════════════════════════════════════════
 import { isOfficial } from './context';
+import { LAW_FEK } from './lawFek';
 import type { Finding } from './schema';
 
 export type FekRef = { issue: string; number: number; year: number };
@@ -54,9 +55,46 @@ export function fekUrl(r: FekRef): string | null {
   return `https://api.et.gr/apiFEK/${code}/${r.year}/${r.number}/pdf`;
 }
 
+/** «ν. 5355/2026», «ν.5246/2025», «νόμος 5355/2026». */
+export function lawRefs(text: string): string[] {
+  const out: string[] = [];
+  for (const m of text.matchAll(/(?:ν\.|νόμο[υς]?|νόμος)\s*(\d{3,5})\s*\/\s*(\d{4})/g)) {
+    const key = `${m[1]}/${m[2]}`;
+    if (!out.includes(key)) out.push(key);
+  }
+  return out;
+}
+
+export type ResolvedFek = { url: string; label: string; from: string };
+
+const labelOf = (r: FekRef): string => `${r.issue}΄ ${r.number}/${r.year}`;
+
 /**
- * Οι επίσημες διευθύνσεις που δοκιμάζει ο δρομέας, με σειρά: ΦΕΚ από το κείμενο
- * του ευρήματος, μετά η επίσημη διεύθυνση της σάρωσης. Μόνο https σε επίσημο τομέα.
+ * Τα ΦΕΚ ενός ευρήματος, με την πηγή του καθενός (για το αρχείο καταγραφής):
+ * πρώτα το πεδίο `fek` της σάρωσης, μετά «ΦΕΚ Α΄ N/ΕΤΟΣ» σε οποιοδήποτε κείμενό
+ * του, μετά ο αριθμός νόμου μέσω του χάρτη (lawFek.ts). Μόνο όσα έχουν
+ * τεκμηριωμένη διεύθυνση (fekUrl).
+ */
+export function resolveFek(f: Finding): ResolvedFek[] {
+  const out: ResolvedFek[] = [];
+  const add = (r: FekRef, from: string) => {
+    const url = fekUrl(r);
+    if (url && !out.some((x) => x.url === url)) out.push({ url, label: labelOf(r), from });
+  };
+  for (const r of fekRefs(f.fek ?? '')) add(r, 'το πεδίο fek της σάρωσης');
+  const text = [f.claim, f.newValue, f.currentValue, f.currentText].join(' ');
+  for (const r of fekRefs(text)) add(r, 'το κείμενο του ευρήματος');
+  for (const law of lawRefs(`${text} ${f.fek ?? ''}`)) {
+    const r = LAW_FEK[law];
+    if (r) add(r, `τον χάρτη νόμων (ν. ${law}, scripts/research/lawFek.ts)`);
+  }
+  return out;
+}
+
+/**
+ * Οι επίσημες διευθύνσεις που δοκιμάζει ο δρομέας, με σειρά: τα ΦΕΚ του
+ * ευρήματος (resolveFek), μετά η επίσημη διεύθυνση της σάρωσης. Μόνο https σε
+ * επίσημο τομέα.
  */
 export function resolveTargets(f: Finding, official: readonly string[]): string[] {
   const out: string[] = [];
@@ -68,7 +106,7 @@ export function resolveTargets(f: Finding, official: readonly string[]): string[
       /* άκυρη διεύθυνση */
     }
   };
-  for (const r of fekRefs(`${f.claim} ${f.newValue} ${f.currentValue}`)) add(fekUrl(r));
+  for (const r of resolveFek(f)) add(r.url);
   add(f.officialUrl);
   add(f.secondUrl);
   return out;
