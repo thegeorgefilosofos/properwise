@@ -277,7 +277,7 @@ export function keyShape(key: string): 'empty' | 'short' | 'chars' | 'ok' {
 export const LOG_ACTION: Record<string, string> = {
   consent_granted: 'Έδωσες άδεια',
   consent_revoked: 'Η άδεια ανακλήθηκε',
-  sync_fetch: 'Ο λογιστής έφερε παραστατικά',
+  sync_fetch: 'Ο λογιστής άντλησε παραστατικά',
   sync_failed: 'Ο συγχρονισμός δεν ολοκληρώθηκε',
   provider_ignored: 'Αγνοείς έναν πάροχο',
   consent_paused: 'Η άδεια σε παύση ως την ανανέωση του συνδέσμου',
