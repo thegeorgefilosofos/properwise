@@ -45,7 +45,11 @@ export function costOf(usage: UsageLike, model: string): number {
 export function addUsage(t: Tally, usage: UsageLike, model: string): Tally {
   return {
     usd: t.usd + costOf(usage, model),
-    input: t.input + usage.input_tokens,
+    // Με μνήμη (cache) το `input_tokens` μετρά μόνο ό,τι ήρθε ΜΕΤΑ το τελευταίο
+    // σημείο μνήμης· η πρώτη δοκιμή (30/11/2026) έγραψε «10» ενώ διαβάστηκαν
+    // χιλιάδες. Η είσοδος που γράφουμε είναι ΟΛΗ: απλή + εγγραφή + ανάγνωση. Οι δύο
+    // τελευταίες μένουν και χωριστά, γιατί κοστίζουν διαφορετικά (costOf).
+    input: t.input + usage.input_tokens + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0),
     output: t.output + usage.output_tokens,
     cacheWrite: t.cacheWrite + (usage.cache_creation_input_tokens ?? 0),
     cacheRead: t.cacheRead + (usage.cache_read_input_tokens ?? 0),

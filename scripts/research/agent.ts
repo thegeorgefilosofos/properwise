@@ -13,7 +13,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import type Anthropic from '@anthropic-ai/sdk';
 import { SCAN_MODEL, VERIFY_MODEL, type Topic } from './config';
-import { addUsage, canSpend, emptyTally, type Tally } from './cost';
+import { addUsage, canSpend, emptyTally, sumTally, type Tally } from './cost';
 import { FINDINGS_TOOL, VERDICTS_TOOL, validateFindings, validateVerdicts, type Finding, type Verdict } from './schema';
 import { renderItems, type Item } from './context';
 
@@ -78,27 +78,53 @@ export type Turn = {
   /** Οι σελίδες που ανακτήθηκαν: διεύθυνση → κείμενο (null για PDF). */
   fetched: Map<string, string | null>;
   stop: string;
+  /**
+   * Οι κωδικοί σφάλματος των εργαλείων ιστού, π.χ. `web_search:invalid_tool_input`.
+   * ΜΟΝΟ κωδικοί: ποτέ περιεχόμενο σελίδας, που είναι δεδομένα τρίτου.
+   */
+  toolErrors: string[];
+  /** Αναζητήσεις που γύρισαν λίστα αποτελεσμάτων (έστω και κενή). */
+  searchesOk: number;
 };
+
+type Block = Anthropic.Beta.Messages.BetaContentBlock;
+
+/** Μαζεύει από μια απάντηση τις σελίδες, τους κωδικούς σφάλματος και τις πετυχημένες αναζητήσεις. */
+export function inspectBlocks(content: Block[], fetched: Map<string, string | null>, toolErrors: string[]): number {
+  let ok = 0;
+  for (const b of content) {
+    if (b.type === 'web_search_tool_result') {
+      if (Array.isArray(b.content)) ok++;
+      else toolErrors.push(`web_search:${b.content.error_code}`);
+    } else if (b.type === 'web_fetch_tool_result') {
+      if (b.content.type === 'web_fetch_result') {
+        const src = b.content.content.source;
+        fetched.set(b.content.url, src.type === 'text' ? src.data : null);
+      } else {
+        toolErrors.push(`web_fetch:${b.content.error_code}`);
+      }
+    }
+  }
+  return ok;
+}
 
 /** Ο βρόχος μιας συνομιλίας: συνεχίζει μετά από `pause_turn`, σταματά στο εργαλείο αναφοράς ή στο όριο. */
 export async function converse(client: Client, base: Omit<Params, 'messages'>, first: string, toolName: string, cap: number, reserve: number, spentBefore = 0): Promise<Turn> {
   const messages: MessageParam[] = [{ role: 'user', content: first }];
   let tally = emptyTally();
   const fetched = new Map<string, string | null>();
+  const toolErrors: string[] = [];
+  let searchesOk = 0;
   let nudged = false;
+  const done = (input: unknown | null, stop: string): Turn => ({ input, tally, fetched, stop, toolErrors, searchesOk });
   for (let turn = 0; turn < MAX_TURNS; turn++) {
-    if (!canSpend(spentBefore + tally.usd, reserve, cap)) return { input: null, tally, fetched, stop: 'όριο εκτέλεσης' };
+    if (!canSpend(spentBefore + tally.usd, reserve, cap)) return done(null, 'όριο εκτέλεσης');
     const res = await client.beta.messages.create({ ...base, messages });
     tally = addUsage(tally, res.usage, res.model);
-    for (const b of res.content) {
-      if (b.type === 'web_fetch_tool_result' && b.content.type === 'web_fetch_result') {
-        const src = b.content.content.source;
-        fetched.set(b.content.url, src.type === 'text' ? src.data : null);
-      }
-    }
-    if (res.stop_reason === 'refusal') return { input: null, tally, fetched, stop: 'refusal' };
+    searchesOk += inspectBlocks(res.content, fetched, toolErrors);
+    if (res.stop_reason === 'refusal') return done(null, 'refusal');
     const call = res.content.find((b) => b.type === 'tool_use' && b.name === toolName);
-    if (call && call.type === 'tool_use') return { input: call.input, tally, fetched, stop: 'ok' };
+    if (call && call.type === 'tool_use') return done(call.input, 'ok');
     if (res.stop_reason === 'pause_turn') {
       messages.push({ role: 'assistant', content: res.content });
       continue;
@@ -109,46 +135,98 @@ export async function converse(client: Client, base: Omit<Params, 'messages'>, f
       messages.push({ role: 'user', content: `Κάλεσε τώρα το ${toolName} με ό,τι έχεις βρει.` });
       continue;
     }
-    return { input: null, tally, fetched, stop: res.stop_reason ?? 'άγνωστο' };
+    return done(null, res.stop_reason ?? 'άγνωστο');
   }
-  return { input: null, tally, fetched, stop: 'πολλοί γύροι' };
+  return done(null, 'πολλοί γύροι');
+}
+
+// ── ΤΑ ΕΡΓΑΛΕΙΑ ΙΣΤΟΥ ────────────────────────────────────────────────────────
+// ΤΟ ΠΕΡΙΣΤΑΤΙΚΟ (30/11/2026, πρώτη δοκιμαστική εκτέλεση): η σάρωση έκανε ΜΗΔΕΝ
+// αναζητήσεις· το μοντέλο ανέφερε ότι το web_search «επέστρεφε σφάλμα εισόδου σε
+// όλες τις προσπάθειες». Στο `web_search_20260209` το `allowed_callers` έχει
+// προεπιλογή `["code_execution_20260120"]` (τεκμηρίωση web search, «Dynamic
+// filtering»): την αναζήτηση δεν την καλεί το μοντέλο αλλά κώδικας Python που
+// γράφει το μοντέλο μέσα σε εκτέλεση κώδικα και αυτός ο κώδικας περνά τις
+// παραμέτρους. Ο κωδικός `invalid_tool_input` σημαίνει «άκυρη παράμετρος
+// αναζήτησης». Με `allowed_callers: ["direct"]` καλεί το ίδιο το μοντέλο, με το
+// σχήμα του εργαλείου, χωρίς ενδιάμεσο κώδικα: τεκμηριωμένος τρόπος, απλώς χωρίς
+// φιλτράρισμα των αποτελεσμάτων από κώδικα.
+//
+// ΚΑΙ ΑΝ ΟΥΤΕ ΑΥΤΟ ΔΟΥΛΕΨΕΙ: όταν σε μια σάρωση ΚΑΜΙΑ αναζήτηση δεν πετύχει και
+// υπάρχουν σφάλματα, η σάρωση ξανατρέχει μία φορά με τα βασικά εργαλεία
+// (`web_search_20250305`, `web_fetch_20250910`), που δεν έχουν καθόλου εκτέλεση
+// κώδικα. Οι κωδικοί σφάλματος γράφονται στο αρχείο καταγραφής κάθε φορά.
+export type WebVariant = 'direct' | 'basic';
+
+type WebOpts = { searches: number; fetches: number; contentTokens: number; domains?: string[] };
+
+export function webTools(variant: WebVariant, o: WebOpts): Anthropic.Beta.Messages.BetaToolUnion[] {
+  const dom = o.domains ? { allowed_domains: o.domains } : {};
+  if (variant === 'basic') {
+    return [
+      { type: 'web_search_20250305', name: 'web_search', max_uses: o.searches, ...dom },
+      { type: 'web_fetch_20250910', name: 'web_fetch', max_uses: o.fetches, max_content_tokens: o.contentTokens, ...dom },
+    ];
+  }
+  return [
+    { type: 'web_search_20260209', name: 'web_search', max_uses: o.searches, allowed_callers: ['direct'], ...dom },
+    { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: o.fetches, max_content_tokens: o.contentTokens, allowed_callers: ['direct'], ...dom },
+  ];
+}
+
+/** Η αναζήτηση απέτυχε ολόκληρη: σφάλματα αναζήτησης και καμία επιτυχία. */
+export function searchBroken(t: Pick<Turn, 'toolErrors' | 'searchesOk'>): boolean {
+  return t.searchesOk === 0 && t.toolErrors.some((e) => e.startsWith('web_search:'));
 }
 
 const FALLBACK = { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const };
 
-export type ScanResult = { findings: Finding[]; rejected: { item: unknown; why: string }[]; tally: Tally; stop: string; note: string };
+export type ScanResult = {
+  findings: Finding[];
+  rejected: { item: unknown; why: string }[];
+  tally: Tally;
+  stop: string;
+  note: string;
+  toolErrors: string[];
+  variant: WebVariant;
+};
 
 export async function scan(client: Client, topic: Topic, items: Item[], today: string, cap: number, maxContentTokens = 8000): Promise<ScanResult> {
-  const base: Omit<Params, 'messages'> = {
+  const base = (variant: WebVariant): Omit<Params, 'messages'> => ({
     ...FALLBACK,
     model: SCAN_MODEL,
     max_tokens: 16000,
     cache_control: { type: 'ephemeral' },
     output_config: { effort: 'medium' },
     system: textBlocks(SCAN_SYSTEM, renderItems(items)),
-    tools: [
-      { type: 'web_search_20260209', name: 'web_search', max_uses: topic.maxSearches },
-      { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: topic.maxFetches, max_content_tokens: maxContentTokens },
-      FINDINGS_TOOL,
-    ],
+    tools: [...webTools(variant, { searches: topic.maxSearches, fetches: topic.maxFetches, contentTokens: maxContentTokens }), FINDINGS_TOOL],
     tool_choice: { type: 'auto' },
-  };
+  });
   const first = [
     `Σήμερα: ${today}. Θέμα: ${topic.title}.`,
     `Τι ψάχνεις: ${topic.focus}`,
     `Πού κοιτάς πρώτα: ${topic.sources.join(', ')}.`,
     'Σύγκρινε με το ΠΛΑΙΣΙΟ και κάλεσε το report_findings.',
   ].join('\n');
-  const t = await converse(client, base, first, FINDINGS_TOOL.name, cap, SCAN_RESERVE_USD);
-  if (t.input === null) return { findings: [], rejected: [], tally: t.tally, stop: t.stop, note: '' };
+  let variant: WebVariant = 'direct';
+  let t = await converse(client, base(variant), first, FINDINGS_TOOL.name, cap, SCAN_RESERVE_USD);
+  let tally = t.tally;
+  const toolErrors = [...t.toolErrors];
+  if (searchBroken(t) && canSpend(tally.usd, SCAN_RESERVE_USD, cap)) {
+    variant = 'basic';
+    t = await converse(client, base(variant), first, FINDINGS_TOOL.name, cap, SCAN_RESERVE_USD, tally.usd);
+    tally = sumTally(tally, t.tally);
+    toolErrors.push(...t.toolErrors.map((e) => `basic:${e}`));
+  }
+  if (t.input === null) return { findings: [], rejected: [], tally, stop: t.stop, note: '', toolErrors, variant };
   const v = validateFindings(t.input, new Set(items.map((i) => i.id)));
   const note = typeof (t.input as { note?: unknown }).note === 'string' ? ((t.input as { note: string }).note) : '';
-  return { findings: v.ok, rejected: v.rejected, tally: t.tally, stop: t.stop, note };
+  return { findings: v.ok, rejected: v.rejected, tally, stop: t.stop, note, toolErrors, variant };
 }
 
-export type VerifyResult = { verdict: Verdict | null; why: string; tally: Tally; fetched: Map<string, string | null> };
+export type VerifyResult = { verdict: Verdict | null; why: string; tally: Tally; fetched: Map<string, string | null>; toolErrors: string[] };
 
-export async function verify(client: Client, f: Finding, item: Item, official: string[], cap: number, spentBefore: number): Promise<VerifyResult> {
+export async function verify(client: Client, f: Finding, item: Item, official: string[], cap: number, spentBefore: number, variant: WebVariant = 'direct'): Promise<VerifyResult> {
   const domains = official.slice(0, 64);
   const base: Omit<Params, 'messages'> = {
     ...FALLBACK,
@@ -156,13 +234,9 @@ export async function verify(client: Client, f: Finding, item: Item, official: s
     max_tokens: 16000,
     output_config: { effort: 'high' },
     system: textBlocks(VERIFY_SYSTEM, renderItems([item])),
-    tools: [
-      { type: 'web_search_20260209', name: 'web_search', max_uses: 2, allowed_domains: domains },
-      // Χωρίς φιλτράρισμα από κώδικα: το κείμενο της σελίδας φτάνει αυτούσιο,
-      // ώστε ο έλεγχος του αποσπάσματος παρακάτω να έχει τι να συγκρίνει.
-      { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 3, max_content_tokens: 20000, allowed_domains: domains, allowed_callers: ['direct'] },
-      VERDICTS_TOOL,
-    ],
+    // Απευθείας κλήσεις, χωρίς φιλτράρισμα από κώδικα: το κείμενο της σελίδας
+    // φτάνει αυτούσιο, ώστε ο έλεγχος του αποσπάσματος να έχει τι να συγκρίνει.
+    tools: [...webTools(variant, { searches: 2, fetches: 3, contentTokens: 20000, domains }), VERDICTS_TOOL],
     tool_choice: { type: 'auto' },
   };
   const first = [
@@ -174,8 +248,9 @@ export async function verify(client: Client, f: Finding, item: Item, official: s
     'Επαλήθευσέ το και κάλεσε το report_verdicts.',
   ].join('\n');
   const t = await converse(client, base, first, VERDICTS_TOOL.name, cap, VERIFY_RESERVE_USD, spentBefore);
-  if (t.input === null) return { verdict: null, why: t.stop, tally: t.tally, fetched: t.fetched };
+  const r = { tally: t.tally, fetched: t.fetched, toolErrors: t.toolErrors };
+  if (t.input === null) return { verdict: null, why: t.stop, ...r };
   const v = validateVerdicts(t.input, 1);
-  if (!v.ok.length) return { verdict: null, why: v.rejected[0]?.why ?? 'καμία κρίση', tally: t.tally, fetched: t.fetched };
-  return { verdict: v.ok[0], why: 'ok', tally: t.tally, fetched: t.fetched };
+  if (!v.ok.length) return { verdict: null, why: v.rejected[0]?.why ?? 'καμία κρίση', ...r };
+  return { verdict: v.ok[0], why: 'ok', ...r };
 }

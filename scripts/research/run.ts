@@ -43,6 +43,20 @@ export type Deps = {
 
 export type Outcome = { ran: boolean; tally: Tally; scanned: number; verified: number; opened: number[]; skipped?: string };
 
+/**
+ * Οι κωδικοί σφάλματος με πλήθος, π.χ. «web_search:invalid_tool_input ×5».
+ * Μόνο κωδικοί του API (λατινικά, κάτω παύλες): τίποτα από σελίδα τρίτου.
+ */
+export function errorCodes(errors: string[]): string {
+  if (!errors.length) return 'κανένας';
+  const counts = new Map<string, number>();
+  for (const e of errors) {
+    const safe = e.replace(/[^a-z0-9_:]/gi, '').slice(0, 80);
+    counts.set(safe, (counts.get(safe) ?? 0) + 1);
+  }
+  return [...counts].map(([k, n]) => `${k} ×${n}`).join(', ');
+}
+
 /** Αφαιρεί όσα δεν είναι νέα: ήδη ανοιχτά, διπλά μέσα στην ίδια σάρωση, ή ίδια τιμή με σήμερα. */
 export function freshFindings(findings: Finding[], openHashes: Set<string>): Finding[] {
   const seen = new Set(openHashes);
@@ -87,6 +101,7 @@ export async function runResearch(d: Deps): Promise<Outcome> {
     out.scanned = s.findings.length;
     d.log(`Σάρωση: ${s.findings.length} υποψήφια, ${s.rejected.length} απορρίφθηκαν από το σχήμα, τέλος «${s.stop}». ${s.note}`);
     for (const r of s.rejected) d.log(`  σχήμα: ${r.why}`);
+    d.log(`Εργαλεία ιστού: ${s.variant}, κωδικοί σφάλματος: ${errorCodes(s.toolErrors)}.`);
 
     const open = await d.repo.openIssues('research');
     const fresh = freshFindings(s.findings, hashesIn(open.map((i) => i.body)));
@@ -98,8 +113,9 @@ export async function runResearch(d: Deps): Promise<Outcome> {
         break;
       }
       const item = byId.get(f.subject)!;
-      const v = await verify(d.client, f, item, official, runCap, tally.usd);
+      const v = await verify(d.client, f, item, official, runCap, tally.usd, s.variant);
       tally = sumTally(tally, v.tally);
+      if (v.toolErrors.length) d.log(`  ${f.subject}: κωδικοί σφάλματος επαλήθευσης: ${errorCodes(v.toolErrors)}.`);
       if (!v.verdict) {
         d.log(`  ${f.subject}: χωρίς κρίση (${v.why}).`);
         continue;
