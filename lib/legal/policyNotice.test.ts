@@ -1,6 +1,6 @@
 // npx tsx lib/legal/policyNotice.test.ts
 import { readFileSync } from 'node:fs'
-import { policyNoticeDue, policyNoticeCopy, sawLegalReview, sawBulkImport, sawBackups, sawKeepCopy, LEGAL_REVIEW_VERSION, BULK_VERSION, BACKUP_VERSION, KEEP_COPY_VERSION, firmNoticeDue, FIRM_NOTICE_VERSION, FIRM_NOTICE_BODY, FIRM_NOTICE_TITLE, FIRM_NOTICE_HREF, FIRM_NOTICE_POLICIES } from './policyNotice'
+import { policyNoticeDue, policyNoticeCopy, sawLegalReview, sawBulkImport, sawBackups, sawKeepCopy, sawTrialTerms, LEGAL_REVIEW_VERSION, BULK_VERSION, BACKUP_VERSION, KEEP_COPY_VERSION, TRIAL_TERMS_VERSION, firmNoticeDue, FIRM_NOTICE_VERSION, FIRM_NOTICE_BODY, FIRM_NOTICE_TITLE, FIRM_NOTICE_HREF, FIRM_NOTICE_POLICIES } from './policyNotice'
 import { POLICY_VERSION, POLICY_DATE, versionSeq } from './identity'
 import { athensToday } from '@/lib/core/time'
 import { MERCHANT_NAMES } from './merchant'
@@ -32,34 +32,48 @@ ok('έκλεισε παλιότερη ενημέρωση: τη βλέπει', po
 // Καμία ειδοποίηση δεν χάνεται επειδή ήρθε νεότερη: η 2026-11-09 (νομικός
 // έλεγχος), η 2026-11-10 (μαζική), η 2026-11-11 (αντίγραφα ασφαλείας), η
 // 2026-11-12 (αντίγραφο της σάρωσης, PR 547) και η 2026-11-12.2 (Όροι, PR 559).
+const sawTrial = policyNoticeCopy({ policy_notice_seen: '2026-11-12.2' }, null)
 const sawKeep = policyNoticeCopy({ policy_notice_seen: '2026-11-12' }, null)
 const sawBackup = policyNoticeCopy({ policy_notice_seen: '2026-11-11' }, null)
 const sawBulk = policyNoticeCopy({ policy_notice_seen: '2026-11-10' }, null)
 const sawReview = policyNoticeCopy({ policy_notice_seen: '2026-11-09' }, null)
 const missedReview = policyNoticeCopy({ policy_notice_seen: '2026-10-03', consent_policy_version: '2026-09' }, '2026-10-03')
 const never = policyNoticeCopy(null, null)
+// `all`: όσοι έχουν ακόμη την αλλαγή των Όρων της 2026-11-12.2. `every`: και όποιος την είδε.
 const all = [sawKeep, sawBackup, sawBulk, sawReview, missedReview, never]
+const every = [sawTrial, ...all]
+const accuracy = (c: { summary: string }) => c.summary.includes('Πολιτική απορρήτου λέει πλέον ότι τη μετατροπή της φωνής σε κείμενο την κάνει ο περιηγητής σου') && c.summary.includes('καταγραφή σφαλμάτων') && c.summary.includes('καταχωρείται αυτόματα ως δαπάνη') && c.summary.includes('χωρίς το κείμενό τους') && c.summary.includes('προτάσεις για το ακίνητο') && c.summary.includes('ιστορικό των υπενθυμίσεων')
 const backups = (c: { summary: string }) => c.summary.includes('αντίγραφα ασφαλείας φυλάσσονται στη Φρανκφούρτη') && c.summary.includes('κάθε Κυριακή') && c.summary.includes('μόνο το κλειδί')
 const keepCopy = (c: { summary: string }) => c.summary.includes('«Κράτα αντίγραφο στον Φάκελο»') && c.summary.includes('ΑΦΜ') && c.summary.includes('το πρωτότυπο μπαίνει ολόκληρο')
 const trialTerms = (c: { summary: string }) => c.summary.includes('Οι Όροι λένε πλέον ότι η δοκιμή έχει δικό της όριο') && c.summary.includes('κοινό μηνιαίο απόθεμα') && c.summary.includes('έχουν τα όρια του πακέτου τους') && c.summary.includes('πότε αλλάζεις πακέτο')
 // Η ΕΚΔΟΣΗ: νέα, μετά την 2026-11-12 που ήδη είναι στην παραγωγή, χωρίς μελλοντική ημερομηνία.
-ok('η έκδοση είναι η δεύτερη της 2026-11-12', POLICY_VERSION === '2026-11-12.2' && POLICY_DATE === '2026-11-12' && versionSeq(POLICY_VERSION) === '2' && versionSeq('2026-11-12') === '')
-ok('ως κείμενο: μετά την 2026-11-12, πριν από την 2026-11-13', POLICY_VERSION > '2026-11-12' && POLICY_VERSION < '2026-11-13')
+ok('η έκδοση είναι η 2026-11-30, χωρίς αύξον', POLICY_VERSION === '2026-11-30' && POLICY_DATE === '2026-11-30' && versionSeq(POLICY_VERSION) === '' && versionSeq(TRIAL_TERMS_VERSION) === '2')
+ok('ως κείμενο: μετά την 2026-11-12.2', POLICY_VERSION > TRIAL_TERMS_VERSION && TRIAL_TERMS_VERSION > KEEP_COPY_VERSION)
 ok('η ημερομηνία της έκδοσης δεν είναι μελλοντική', POLICY_DATE <= athensToday())
+// ── Η 2026-11-30: μόνο η Πολιτική απορρήτου, ειδοποίηση μία φορά (όπως το #521) ──
+ok('όλοι μαθαίνουν τις διορθώσεις ακρίβειας της 2026-11-30', every.every(accuracy))
+ok('η 2026-11-30 έρχεται τελευταία', every.every(c => c.summary.endsWith('τα βήματα του λογαριασμού.')))
+ok('είδε την 2026-11-12.2: ΜΟΝΟ η 2026-11-30, με σύνδεσμο στην Πολιτική', sawTrial.summary.startsWith('Η Πολιτική απορρήτου λέει πλέον ότι τη μετατροπή της φωνής') && !trialTerms(sawTrial) && !keepCopy(sawTrial)
+  && sawTrial.href === '/privacy' && sawTrial.headline === 'Ενημερώσαμε την Πολιτική απορρήτου.' && !sawTrial.short.includes('Όροι') && sawTrial.short.includes('Πολιτική απορρήτου'))
+ok('είδε την 2026-11-12.2 σε αυτή τη συσκευή: το ίδιο', policyNoticeCopy({}, TRIAL_TERMS_VERSION).summary === sawTrial.summary)
+ok('εγγράφηκε με την 2026-11-12.2: μόνο η 2026-11-30', sawTrialTerms({ consent_policy_version: '2026-11-12.2' }, null) && !sawTrialTerms({ consent_policy_version: '2026-11-12' }, null)
+  && policyNoticeCopy({ consent_policy_version: '2026-11-12.2' }, null).summary === sawTrial.summary)
+ok('όποιος έκλεισε την ειδοποίηση της 2026-11-12.2 τη βλέπει ξανά, μία φορά', policyNoticeDue({ policy_notice_seen: '2026-11-12.2' }, '2026-11-12.2') && !policyNoticeDue({ policy_notice_seen: POLICY_VERSION }, null))
+ok('όποιος εγγράφεται με την 2026-11-30 δεν τη βλέπει', !policyNoticeDue({ consent_policy_version: '2026-11-30' }, null))
+ok('το «2026-11-30» μετρά ως «είδε» κάθε παλιότερη', sawTrialTerms({ policy_notice_seen: '2026-11-30' }, null) && sawLegalReview(null, '2026-11-30'))
 ok('όλοι μαθαίνουν για τη δοκιμή, τα δώρα και την αλλαγή πακέτου', all.every(trialTerms))
-ok('η αλλαγή των Όρων έρχεται τελευταία', all.every(c => c.summary.endsWith('μέσα από την εφαρμογή.')))
-ok('η 2026-11-12.2 στέλνει στους Όρους', all.every(c => c.href === '/terms' && c.headline.includes('Όρους')))
+ok('η αλλαγή των Όρων έρχεται πριν από την 2026-11-30', all.every(c => c.summary.indexOf('μέσα από την εφαρμογή.') < c.summary.indexOf('τη μετατροπή της φωνής')))
+ok('όσοι δεν είδαν την 2026-11-12.2 πάνε στους Όρους', all.every(c => c.href === '/terms' && c.headline.includes('Όρους')))
 // Η 2026-11-12.2 άλλαξε ΚΑΙ την Πολιτική απορρήτου (όρια της δοκιμής, έλεγχος PR 559):
 // και όποιος είδε την 2026-11-12 πρέπει να το μάθει από την επικεφαλίδα.
 const privacyLimits = (c: { summary: string }) => c.summary.includes('η Πολιτική απορρήτου λέει ότι το όριο των σαρώσεων της δοκιμής') && c.summary.includes('ισχύουν μόνο στη δοκιμή και στον συνεργάτη που δεν έχει σε ισχύ μήνες χωρίς χρέωση')
-ok('είδε την 2026-11-12: ΜΟΝΟ η 2026-11-12.2, σε Όρους και Πολιτική', !keepCopy(sawKeep) && !backups(sawKeep) && sawKeep.headline === 'Ενημερώσαμε τους Όρους και την Πολιτική απορρήτου.' && sawKeep.short === 'Νέοι Όροι και Απόρρητο.')
+ok('είδε την 2026-11-12: η 2026-11-12.2 και η 2026-11-30, σε Όρους και Πολιτική', !keepCopy(sawKeep) && !backups(sawKeep) && sawKeep.headline === 'Ενημερώσαμε τους Όρους και την Πολιτική απορρήτου.' && sawKeep.short === 'Νέοι Όροι και Απόρρητο.')
 ok('όλοι μαθαίνουν ότι άλλαξε η Πολιτική απορρήτου για τα όρια της δοκιμής', all.every(privacyLimits) && all.every(c => c.headline.includes('Πολιτική απορρήτου') && c.short.includes('Απόρρητο')))
 ok('τα όρια της Πολιτικής έρχονται πριν από τους Όρους', all.every(c => c.summary.indexOf('η Πολιτική απορρήτου λέει ότι το όριο') < c.summary.indexOf('Οι Όροι λένε πλέον')))
 ok('τα όρια της Πολιτικής έρχονται μετά το αντίγραφο της σάρωσης', [sawBackup, sawBulk, sawReview, missedReview, never].every(c => c.summary.indexOf('Κράτα αντίγραφο') < c.summary.indexOf('η Πολιτική απορρήτου λέει ότι το όριο')))
 ok('είδε την 2026-11-12 σε αυτή τη συσκευή: το ίδιο', policyNoticeCopy({}, KEEP_COPY_VERSION).summary === sawKeep.summary)
 ok('εγγράφηκε με την 2026-11-12: μόνο οι Όροι', sawKeepCopy({ consent_policy_version: '2026-11-12' }, null) && !sawKeepCopy({ consent_policy_version: '2026-11-11' }, null))
 ok('όποιος έκλεισε την ειδοποίηση της 2026-11-12 τη βλέπει ξανά, μία φορά', policyNoticeDue({ policy_notice_seen: '2026-11-12' }, '2026-11-12') && !policyNoticeDue({ policy_notice_seen: POLICY_VERSION }, null) && !policyNoticeDue({}, POLICY_VERSION))
-ok('όποιος εγγράφεται με την 2026-11-12.2 δεν τη βλέπει', !policyNoticeDue({ consent_policy_version: '2026-11-12.2' }, null))
 ok('το «2026-11-12.2» μετρά ως «είδε» κάθε παλιότερη', sawKeepCopy({ policy_notice_seen: '2026-11-12.2' }, null) && sawLegalReview(null, '2026-11-12.2'))
 ok('άκυρο αύξον δεν μετρά', !sawKeepCopy({ policy_notice_seen: '2026-11-12.x' }, null) && !sawKeepCopy({ policy_notice_seen: '2026-11-12.10' }, null))
 const notKeep = [sawBackup, sawBulk, sawReview, missedReview, never]
@@ -85,11 +99,11 @@ ok('δεν είδε την 2026-11-09: πρώτα ο νομικός έλεγχο
 ok('δεν είδε την 2026-11-09: «Ενημερώσαμε τους Όρους και την Πολιτική απορρήτου.»', missedReview.headline === 'Ενημερώσαμε τους Όρους και την Πολιτική απορρήτου.' && missedReview.href === '/terms')
 ok('χωρίς κανένα ίχνος: όπως όποιος δεν την είδε', never.summary === missedReview.summary && never.headline === missedReview.headline)
 ok('άκυρο ίχνος δεν μετρά ως «είδε»', !sawLegalReview({ policy_notice_seen: 'x', consent_policy_version: 20261109 }, 'ναι'))
-ok('η περίληψη δεν λέει «εγγύηση»', all.every(c => !/εγγύηση/i.test(c.summary)))
-ok('η περίληψη δεν γράφει αριθμούς', all.every(c => !/\d/.test(c.summary + c.headline + c.short)))
-ok('κανένα κόμμα πριν από «και» στην περίληψη', all.every(c => !/,\s+και\s/.test(c.summary + c.headline + c.short)))
-ok('καμία παύλα στην περίληψη', all.every(c => !/[—–]/.test(c.summary + c.headline + c.short)))
-ok('δεν ονομάζει πωλητή που ίσως δεν πουλά', all.every(c => !Object.values(MERCHANT_NAMES).some(n => c.summary.includes(n))))
+ok('η περίληψη δεν λέει «εγγύηση»', every.every(c => !/εγγύηση/i.test(c.summary)))
+ok('η περίληψη δεν γράφει αριθμούς', every.every(c => !/\d/.test(c.summary + c.headline + c.short)))
+ok('κανένα κόμμα πριν από «και» στην περίληψη', every.every(c => !/,\s+και\s/.test(c.summary + c.headline + c.short)))
+ok('καμία παύλα στην περίληψη', every.every(c => !/[—–]/.test(c.summary + c.headline + c.short)))
+ok('δεν ονομάζει πωλητή που ίσως δεν πουλά', every.every(c => !Object.values(MERCHANT_NAMES).some(n => c.summary.includes(n))))
 ok('όποιος έκλεισε την ειδοποίηση της 2026-11-09 βλέπει τη νέα', (POLICY_VERSION as string) !== '2026-11-09' && policyNoticeDue({ policy_notice_seen: '2026-11-09' }, '2026-11-09'))
 ok('όποιος έκλεισε την ειδοποίηση της 2026-11-10 τη βλέπει ξανά, μία φορά', (POLICY_VERSION as string) !== '2026-11-10' && policyNoticeDue({ policy_notice_seen: '2026-11-10' }, '2026-11-10') && !policyNoticeDue({ policy_notice_seen: POLICY_VERSION }, null))
 ok('η ενημέρωση της 3.10 δεν καλύπτει τη νέα έκδοση', policyNoticeDue({ policy_notice_seen: '2026-10-03' }, '2026-10-03'))
@@ -114,6 +128,7 @@ ok('στην 2026-11-10 τη βλέπει ακόμη', firmNoticeDue(owner, null
 ok('στην 2026-11-11 τη βλέπει ακόμη', firmNoticeDue(owner, null, '2026-11-11'))
 ok('στην 2026-11-12 τη βλέπει ακόμη', firmNoticeDue(owner, null, '2026-11-12'))
 ok('στην 2026-11-12.2 τη βλέπει ακόμη', firmNoticeDue(owner, null, '2026-11-12.2'))
+ok('στην 2026-11-30 τη βλέπει ακόμη', firmNoticeDue(owner, null, '2026-11-30'))
 ok('όποιος την έκλεισε δεν την ξαναβλέπει στην 2026-11-11', !firmNoticeDue({ ...owner, user_metadata: { firm_notice_seen: V } }, null, '2026-11-11'))
 ok('όποιος την έκλεισε δεν την ξαναβλέπει στην 2026-11-10', !firmNoticeDue({ ...owner, user_metadata: { firm_notice_seen: V } }, null, '2026-11-10'))
 ok('όποιος την έκλεισε στην 2026-11-05 δεν την ξαναβλέπει στην 2026-11-09', !firmNoticeDue({ ...owner, user_metadata: { firm_notice_seen: V } }, null, '2026-11-09'))

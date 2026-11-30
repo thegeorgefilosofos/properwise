@@ -25,6 +25,8 @@ import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE } from '@/lib/i18n/locale';
 import { MYDATA_ON } from '@/lib/mydata/flag';
 import { WEEKLY_HORIZON_DAYS } from '@/lib/digest/weeklyPref';
 import { MYDATA_LOG_MONTHS, MYDATA_DECIDED_DAYS, MYDATA_PAUSE_DAYS, MYDATA_PENDING_DAYS, MYDATA_REVOKED_YEARS, MYDATA_QUARANTINE_DAYS } from '@/lib/mydata/retention';
+import { OUTBOX_SCRUB_DAYS, OUTBOX_DELETE_DAYS, NOTIFICATION_LOG_MONTHS } from '@/lib/legal/logsRetention';
+import { SUGGESTIONS_EVENTS, SUGGESTIONS_EXPENSES } from '@/supabase/functions/_shared/smartSuggestionsInput';
 import { identityPendingEn, subprocessorLineEn, subprocessorNameEn, TRANSFER_SAFEGUARDS_EN } from './common';
 
 export const PRIVACY_EN = {
@@ -56,6 +58,9 @@ export function privacySectionsEn(): LegalSection[] {
       'Security activity log: password changes, enabling two-step verification, sign-outs, changes to team members. You can see it yourself in your Account.',
       'Contribution to community data: only if you turn it on yourself under “Account” · “Data and privacy”, basic figures about your properties (area, type, floor area, price) contribute anonymously to aggregate market statistics. The switch is off by default; we record when you turned it on, so that consent can be demonstrated (Article 7(1) GDPR), and you can turn it off whenever you like.',
       'Technical and usage data: the sign-in session cookies (Supabase), preferences kept in your browser’s local storage (localStorage) and basic technical logs for security and stability (see the section “Cookies and similar technologies”).',
+      'Bills you forward by email: the sender, the subject and the bill details read from the message, without its text (see the section “Bills you forward by email”).',
+      'Booking sync (iCal): if you add a property’s calendar link from Airbnb, Booking or another channel, we keep the link and our server downloads it regularly. From each booking we keep only the check-in and check-out dates, the channel and its identifier in the calendar, with no name or other details of the guest.',
+      'If you are an accountant: the file format you chose for your clients. Only a client who has you connected at that moment can see it, so that the files they download come out in that format. It is deleted with your account.',
     ] },
     { h: 'Which details are mandatory', p: [
       'Article 13(2)(e) GDPR requires that you know which data you must provide and what happens if you don’t. Mandatory, in the sense that the contract cannot be performed without them, are only your email address and password: without them there is no account.',
@@ -172,6 +177,7 @@ export function privacySectionsEn(): LegalSection[] {
       'the documents and photos you scan',
     ], after: [
       'The myAADE import (adding properties in bulk from the E9 or the ENFIA assessment) reads the PDF file only on your device. The file is not sent and not stored. If you upload a photo of the document instead of the PDF, the photo is sent through our server to the AI provider, as with document scanning, so that the properties can be read; the photo is not stored. We keep only the details you confirm (properties and, from the assessment, the ENFIA amount). The tax number (AFM) on the document is not stored. If, from document scanning, you choose “Keep a copy in the folder”, the file or photo is stored in full in the property’s folder, with everything it shows, including the tax number (AFM), like any document you upload. To support undo and the daily limit, we keep the fact that the import happened, with nothing from the file’s content.',
+      `The “Noa · Suggestions” card under a property’s “To-dos”, when you press “See what’s coming”, sends the same provider, through our server, the property’s details (name, type, floor area, value, target rent, address, heating, energy class), up to ${SUGGESTIONS_EVENTS} of its calendar events (title, category, amount, date, recurrence, status), its bills (name, amount, category, whether paid, due date) and its ${SUGGESTIONS_EXPENSES} most recent expenses (description, amount, category, date). It sends no details of tenants, clients or contacts, other than what you have written yourself in an event title, bill name or expense description. It counts towards the same limit as questions to Noa. A suggestion goes into the calendar only if you add it.`,
       'The phone numbers and tax numbers (AFM) of your clients and contacts are not sent to the AI provider; the provider sees only whether they exist. If you type a number in your question yourself, it goes with the question, and the app sends only the name of the person it matches. This is also third-party data; if you do not want it transferred, do not use Noa or document scanning.',
       'We do not use your data to train models. The AI provider is contractually bound not to train models.',
       'AI answers are supportive and indicative. No automated decisions producing legal effects for you, within the meaning of Article 22 GDPR, are made; every action stays under your control and you can correct it.',
@@ -180,6 +186,15 @@ export function privacySectionsEn(): LegalSection[] {
     { h: 'Voice input (dictation and Noa)', p: [
       'Voice input is optional and starts only when you press the microphone. Speech-to-text is performed by your browser, with its own speech recognition service. In Chrome the audio is usually sent to Google and in Edge to Microsoft. In Safari the conversion often happens on the device or at Apple.',
       'PROPERWISE never receives, records or stores audio. It receives only the text that appears in the field and stores it only if you save it. In Noa the text is sent as a question as soon as you stop speaking, like a question you type (see “Artificial intelligence (AI)”). Reading aloud (of Noa’s answers and of amounts) is done by the browser and sends nothing to us.',
+    ] },
+    { h: 'Bills you forward by email', id: 'email', labelled: true, p: [
+      'Your account has its own private receiving address. When you forward a bill there (e.g. electricity or water), the message is first received by the email provider (see “Recipients and processors”) and we read it so that it becomes an expense. The following apply:',
+    ], list: [
+      'What we keep: the sender, the subject, the provider, the amount, the issue date and the due date, the expense category, how many attachments the message had and the provider’s tax number (AFM), when the provider is in our list. We keep no other tax number from the message.',
+      'What we do not keep: the text of the message. We read it once to find the above and do not store it. We do not open attachments, we only count them. Nothing from the message is sent to the AI provider.',
+      'What happens to each message: most are suggested to you in the Inbox for review. A bill from a provider we have verified, and whose bills you have already entered yourself, may be entered automatically as an expense: you see it in the Inbox and undo it with one tap.',
+      'How long we keep it: for as long as your account exists. Messages you dismiss stay too. All are deleted with your account; if you want them deleted sooner, write to us.',
+      'Legal basis: performance of a contract (Article 6(1)(b)), because you forward bills yourself so that they are entered.',
     ] },
     { h: 'Recipients and processors', part: 'C. Where it goes, how long it stays, how it is protected', p: [
       'We do not sell your data. We share it only with the providers below, and the role of each is stated. A processor acts only on our behalf and on our instructions. An independent controller decides for itself about the data it receives, and its own privacy policy applies to that data.',
@@ -205,6 +220,10 @@ export function privacySectionsEn(): LegalSection[] {
       'Maintenance requests from the tenant portal: for as long as the property exists; they are deleted with it or with your account.',
       'Security activity log: at the latest until your account is deleted.',
       'Email preferences and unsubscribes: for as long as your account exists, so that we do not send you again what you stopped; they are deleted with it.',
+      `Emails the Service sends you (sending queue): ${OUTBOX_SCRUB_DAYS} days after sending, the content and the recipient’s name are erased. The address and a key remain, so that the same message is not sent twice. Those tied to a specific period (day, month, quarter or year) are deleted entirely after ${OUTBOX_DELETE_DAYS} days. One-off messages, such as the welcome email, stay without content until you delete your account, when all emails to your address are deleted.`,
+      `Reminder history (which reminder we sent you and when): ${NOTIFICATION_LOG_MONTHS} months. Two kinds stay longer: your account’s first reminder, for aggregate measurement; and those about an event or rent instalment that is still open, so that they are not sent to you again from the start. The whole history is deleted when you delete your account.`,
+      'Basic account steps (see “Cookies and similar technologies”): for as long as your account exists; they are deleted with it.',
+      'Bills you forward by email, including dismissed ones: for as long as your account exists; they are deleted with it (see “Bills you forward by email”).',
       'Data needed for tax and accounting records: kept for as long as tax law requires.',
       'Invitation program data (the “who referred whom” relationship, rewards): for as long as your account exists, and deleted with it.',
       `Access requests from a professional: the address of anyone who did not reply is erased after ${ACCOUNTANT_INVITE_RETENTION_DAYS} days; the fingerprint of an objection stays as proof of it (see the section “Access requests from an accountant or other professional”).`,
