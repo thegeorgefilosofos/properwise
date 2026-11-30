@@ -31,6 +31,7 @@ import type { ERRORS_EN } from './en/app/errors';
 import type { ACCOUNTING_EN } from './en/app/accounting';
 import type { CALENDAR_EN } from './en/app/calendar';
 import type { ENFIA_EN } from './en/app/enfia';
+import type { NOA_EN } from './en/app/noa';
 
 /** Ενα κλειδί ανά οθόνη ή ομάδα οθονών. */
 export type AppEn = {
@@ -45,6 +46,8 @@ export type AppEn = {
   calendar: typeof CALENDAR_EN;
   /** Οι πίνακες του ΕΝΦΙΑ (φάση 6). */
   enfia: typeof ENFIA_EN;
+  /** Το περίβλημα της Νόας (φάση 7). Οι απαντήσεις της μένουν ελληνικές. */
+  noa: typeof NOA_EN;
   /** Τα σφάλματα των ειδοποιήσεων (toast), δίδυμο του lib/core/dbError.ts. */
   errors: typeof ERRORS_EN;
 };
@@ -59,6 +62,7 @@ const LOADERS: { [K in AppEnKey]: () => Promise<AppEn[K]> } = {
   accounting: () => import('./en/app/accounting').then(m => m.ACCOUNTING_EN),
   calendar: () => import('./en/app/calendar').then(m => m.CALENDAR_EN),
   enfia: () => import('./en/app/enfia').then(m => m.ENFIA_EN),
+  noa: () => import('./en/app/noa').then(m => m.NOA_EN),
   errors: () => import('./en/app/errors').then(m => m.ERRORS_EN),
 };
 
