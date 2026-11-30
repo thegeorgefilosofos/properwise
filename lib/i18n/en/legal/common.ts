@@ -51,7 +51,7 @@ export const SUBPROCESSOR_EN: Record<string, { name?: string; where: string; pur
   },
   Sentry: {
     where: 'United States or European Union',
-    purpose: 'Recording app errors.',
+    purpose: 'Recording app errors: the type and message of the error, the call stack and the app version. When the error happens in your browser, the report is sent from there, so the provider sees your IP address and your browser. Before sending, fields such as email, phone, IBAN, tax number (AFM), address and full name are removed from the additional details of the report. The safeguard for the transfer outside the EEA has not yet been recorded.',
   },
   Cloudflare: {
     where: 'United States',
@@ -82,6 +82,9 @@ const copyOf = (s: Subprocessor) => (s.role === 'mixed' ? MERCHANT_EN : SUBPROCE
 
 export const subprocessorNameEn = (s: Subprocessor): string => SUBPROCESSOR_EN[keyOf(s)]?.name ?? s.name;
 
+/** Η παραλαβή email, όπως το `INBOUND_PURPOSE` του μητρώου (με την αυτόματη καταχώρηση του #639). */
+const INBOUND_EN = ' Receiving email: what you forward to your account’s receiving address, so that it becomes expenses; and what you send to our contact addresses. Most messages are suggested to you for review. A bill from a provider we have verified, whose bills you have already recorded yourself, may be recorded automatically: you see it in the Inbox and undo it with one tap.';
+
 /** Η ίδια γραμμή με το `subprocessorLine`, στα αγγλικά. Ιδια κατάσταση, ίδια σειρά. */
 export function subprocessorLineEn(s: Subprocessor): string {
   const c = copyOf(s);
@@ -89,7 +92,7 @@ export function subprocessorLineEn(s: Subprocessor): string {
   // Οι ίδιες προσθήκες που κάνει το μητρώο ανάλογα με το περιβάλλον.
   if ((s.name === 'Sentry' || s.name === 'Cloudflare') && !s.active) purpose += ' It is switched on only if a key is set, and none is set today.';
   if (s.name === PUSH_SERVICES && !s.active) purpose += ' Not switched on.';
-  if (s.name === 'Resend' && inboundDomain(process.env.NEXT_PUBLIC_INBOUND_DOMAIN) !== '') purpose += ' Receiving email: what you forward to your account’s receiving address, so that it can be suggested as expenses; and what you send to our contact addresses.';
+  if (s.name === 'Resend' && inboundDomain(process.env.NEXT_PUBLIC_INBOUND_DOMAIN) !== '') purpose += INBOUND_EN;
   if (s.role === 'mixed') purpose += ` ${billingWordsEn().merchantRow}`;
   const entity = c?.entity ?? (s.entity && !/\p{Script=Greek}/u.test(s.entity) ? s.entity : null);
   return `${subprocessorNameEn(s)} (${c?.where ?? s.where}), ${ROLE_EN[s.role]}.${entity ? ` Legal entity: ${entity.replace(/\.?$/, '.')}` : ''} ${purpose}`;
@@ -109,7 +112,7 @@ export function subprocessorRowEn(s: Subprocessor): { name: string; entity: stri
   let what = c?.purpose ?? s.purpose;
   if ((s.name === 'Sentry' || s.name === 'Cloudflare') && !s.active) what += ' It is switched on only if a key is set, and none is set today.';
   if (s.name === PUSH_SERVICES && !s.active) what += ' Not switched on.';
-  if (s.name === 'Resend' && inboundDomain(process.env.NEXT_PUBLIC_INBOUND_DOMAIN) !== '') what += ' Receiving email: what you forward to your account’s receiving address, so that it can be suggested as expenses; and what you send to our contact addresses.';
+  if (s.name === 'Resend' && inboundDomain(process.env.NEXT_PUBLIC_INBOUND_DOMAIN) !== '') what += INBOUND_EN;
   if (s.role === 'mixed') what += ` ${billingWordsEn().merchantRow}`;
   const entity = c?.entity ?? (s.entity && !/\p{Script=Greek}/u.test(s.entity) ? s.entity : null);
   return { name: subprocessorNameEn(s), entity, what, where: c?.where ?? s.where, planned: !s.active };
