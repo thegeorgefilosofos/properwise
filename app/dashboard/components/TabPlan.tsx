@@ -90,6 +90,7 @@ import {
   ACTOR_LABEL, EFFORT_LABEL, RISK_LABEL, FUNDING_KIND_LABEL, DISPUTE_KINDS, PLAN_DISCLAIMER,
   type Step, type Option, type DisputeKind, type VacancyCostInput,
 } from '@/lib/property/plan';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 // Το ελάχιστο σχήμα ακινήτου που χρειάζεται η οθόνη. Μπαίνει ως παράμετρος τύπου
 // ώστε να δέχεται και αντικείμενα με ΠΕΡΙΣΣΟΤΕΡΑ πεδία (η γραμμή της βάσης έχει
@@ -438,6 +439,7 @@ function VacancyPanel<P extends PlanProperty>({ propertyId, userId, property, ow
   loaded: boolean;
   setCost: (field: keyof VacancyCostInput, v: number | undefined) => void;
 }) {
+  const PL = useAppEn('plan');
   const [enfiaSettings, , enfiaLoading] = useEnfiaSettings(propertyId, userId);
   const enfiaCounts = useEnfiaInstalmentCounts(propertyId, userId);
   const year = Number(athensToday().slice(0, 4));
@@ -478,20 +480,18 @@ function VacancyPanel<P extends PlanProperty>({ propertyId, userId, property, ow
   const [openState, setOpenState] = useState<boolean | null>(null);
   if (openState === null && ready) setOpenState(drain.monthly === 0);
   const open = openState === true;
-  const hint = (k: keyof VacancyCostInput, fallback: string) => (fromKnown.includes(k) ? KNOWN_HINT[k] ?? fallback : fallback);
+  const hint = (k: keyof VacancyCostInput, fallback: string) => (fromKnown.includes(k) ? (PL ? PL.knownHint[k] : KNOWN_HINT[k]) ?? fallback : fallback);
 
   return (
-    <Panel label="Κόστος κενού μήνα"
-      info={<InfoHint label="Τι μετράει και τι όχι">
-        Μόνο όσα φεύγουν από τον λογαριασμό σου. Το ενοίκιο που δεν εισπράττεις είναι άλλη συζήτηση.
-        {ready && drain.monthly > 0 && <> {drain.parts.map(p => `${p.label} ${feAuto(p.monthly)}`).join(' · ')}.</>}
+    <Panel label={PL ? PL.costOfAnEmpty : 'Κόστος κενού μήνα'}
+      info={<InfoHint label={PL ? PL.whatCountsAndWhat : 'Τι μετράει και τι όχι'}>{PL ? PL.onlyWhatLeavesYour : 'Μόνο όσα φεύγουν από τον λογαριασμό σου. Το ενοίκιο που δεν εισπράττεις είναι άλλη συζήτηση.'}{ready && drain.monthly > 0 && <> {drain.parts.map(p => `${PL ? PL.vacancyPart(p.label) : p.label} ${feAuto(p.monthly)}`).join(' · ')}.</>}
       </InfoHint>}
       right={ready && drain.monthly > 0
         /* ΜΟΛΥΒΙ ΔΙΠΛΑ ΣΤΟΝ ΑΡΙΘΜΟ («πιο απλό», 29/11/2026), όχι «Αλλαγή δεδομένων»
            ως πρώτο πατήσιμο της οθόνης. Μένει χειροποίητο: το IconBtn δεν δέχεται
            aria-expanded και η αποκάλυψη θα έπαυε να ανακοινώνεται. */
         ? <button type="button" style={{ ...quietBtn, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 44, minHeight: 44 }}
-            onClick={() => setOpenState(!open)} aria-expanded={open} aria-label="Αλλαγή δεδομένων" title="Αλλαγή δεδομένων">
+            onClick={() => setOpenState(!open)} aria-expanded={open} aria-label={PL ? PL.changeTheFigures : 'Αλλαγή δεδομένων'} title={PL ? PL.changeTheFigures : 'Αλλαγή δεδομένων'}>
             <Pencil size={16} aria-hidden="true" />
           </button>
         : undefined}>
@@ -499,19 +499,17 @@ function VacancyPanel<P extends PlanProperty>({ propertyId, userId, property, ow
         /* ΡΗΤΕΣ ΤΕΣΣΕΡΙΣ ΣΤΗΛΕΣ, ΟΧΙ auto-fit: ίδια διάταξη σε κάθε zoom (`fixedCols`).
            Στοίχιση στην κορυφή, γιατί κάθε πεδίο κουβαλά υπόδειξη από κάτω. */
         <div {...fixedCols(4, 20, 'start')}>
-          <MoneyField label="ΕΝΦΙΑ (έτος)" hint={hint('enfiaYear', 'Από το εκκαθαριστικό')} value={values.enfiaYear} onChange={v => setCost('enfiaYear', v)} />
-          <MoneyField label="Κοινόχρηστα (μήνας)" hint={hint('commonMonthly', 'Ό,τι πληρώνεις κλειστό')} value={values.commonMonthly} onChange={v => setCost('commonMonthly', v)} />
-          <MoneyField label="Πάγια ρεύμα/νερό (μήνας)" hint="Χωρίς κατανάλωση" value={values.utilitiesMonthly} onChange={v => setCost('utilitiesMonthly', v)} />
-          <MoneyField label="Ασφάλιστρο (έτος)" hint={hint('insuranceYear', 'Αν υπάρχει')} value={values.insuranceYear} onChange={v => setCost('insuranceYear', v)} />
+          <MoneyField label={PL ? PL.enfiaYear : 'ΕΝΦΙΑ (έτος)'} hint={hint('enfiaYear', (PL ? PL.fromTheAssessmentNotice : 'Από το εκκαθαριστικό'))} value={values.enfiaYear} onChange={v => setCost('enfiaYear', v)} />
+          <MoneyField label={PL ? PL.buildingFeesMonth : 'Κοινόχρηστα (μήνας)'} hint={hint('commonMonthly', (PL ? PL.whatYouPayWhile : 'Ό,τι πληρώνεις κλειστό'))} value={values.commonMonthly} onChange={v => setCost('commonMonthly', v)} />
+          <MoneyField label={PL ? PL.electricityWaterStandingCharges : 'Πάγια ρεύμα/νερό (μήνας)'} hint={PL ? PL.withoutConsumption : 'Χωρίς κατανάλωση'} value={values.utilitiesMonthly} onChange={v => setCost('utilitiesMonthly', v)} />
+          <MoneyField label={PL ? PL.insurancePremiumYear : 'Ασφάλιστρο (έτος)'} hint={hint('insuranceYear', (PL ? PL.ifThereIsOne : 'Αν υπάρχει'))} value={values.insuranceYear} onChange={v => setCost('insuranceYear', v)} />
         </div>
       )}
       {ready && drain.monthly > 0 && (
         <div style={{ marginTop: open ? T.sp.xl : 0, paddingTop: open ? T.sp.lg : 0, borderTop: open ? '1px solid var(--border-subtle)' : 'none' }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
             <span style={{ ...TT.kpi }}>{feAuto(drain.monthly)}</span>
-            <span style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>
-              τον μήνα · {feAuto(drain.yearly)} τον χρόνο
-            </span>
+            <span style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>{PL ? PL.aMonth : 'τον μήνα · '}{feAuto(drain.yearly)}{PL ? PL.aYear : ' τον χρόνο'}</span>
           </div>
         </div>
       )}
@@ -541,6 +539,17 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
   status: PropertyStatus;
   property: P;
 }) {
+  const PL = useAppEn('plan');
+  const SH = useAppEn('shell');
+  const ER = useAppEn('errors');
+  // Τα αγγλικά μηνύματα φτάνουν στα εφέ και στις ενέργειες από ref: το λεξικό
+  // φορτώνει μία φορά και δεν πρέπει να ξανατρέξει ούτε ανάγνωση ούτε εγγραφή.
+  const en = useRef({ PL, SH, ER });
+  useEffect(() => { en.current = { PL, SH, ER } });
+  const failIn = useCallback((msg: (P: NonNullable<typeof PL>) => string) => {
+    const { PL: P, ER: E } = en.current;
+    return P && E ? (e: unknown) => E.failed(msg(P), e) : undefined;
+  }, []);
   const base = `pos-plan-${userId}-${propertyId}`;
 
   // Η οθόνη ανοίγει άδεια και γεμίζει μόλις απαντήσει η βάση. Δεν αντιγράφει
@@ -614,22 +623,23 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
         recurring: 'none', due_date: null,
         note: [step.detail, step.when && `Πότε: ${step.when}`, step.cost && `Αν παραλειφθεί: ${step.cost}`].filter(Boolean).join('\n'),
         estimated_cost: 0, actual_cost: 0, sort_order: 0, description: step.title,
-      }))));
+      }))), failIn(P => P.theTasksWerenT));
       if (!ok) return;
       const ids = steps.map(s => s.id);
       setPushedIds(prev => [...prev, ...ids.filter(id => !prev.includes(id))]);
-      notifyOk(`Μπήκαν ${steps.length} στις ${navLabel('checklist')}, χωρίς προθεσμία`, { action: { label: 'Αναίρεση', onClick: () => {
+      const { PL: P, SH: S } = en.current;
+      notifyOk((P ? P.addedToWithNo(steps.length, S ? S.nav.checklist : navLabel('checklist')) : `Μπήκαν ${steps.length} στις ${navLabel('checklist')}, χωρίς προθεσμία`), { action: { label: (P ? P.undo : 'Αναίρεση'), onClick: () => {
         void (async () => {
           // Βγαίνουν από τη λίστα μόνο όσα σβήστηκαν πράγματι.
           const gone: string[] = [];
-          for (const id of ids) if (await saved('Η εργασία δεν αφαιρέθηκε', checklist.removeByTemplate(db, propertyId, userId, `${TASK_PREFIX}${id}`))) gone.push(id);
+          for (const id of ids) if (await saved('Η εργασία δεν αφαιρέθηκε', checklist.removeByTemplate(db, propertyId, userId, `${TASK_PREFIX}${id}`), failIn(P => P.theTaskWasnT))) gone.push(id);
           setPushedIds(prev => prev.filter(x => !gone.includes(x)));
         })();
       } } });
     } finally {
       setPushing(false);
     }
-  }, [propertyId, userId]);
+  }, [propertyId, userId, failIn]);
 
   useEffect(() => {
     let alive = true;
@@ -640,7 +650,7 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
       // μένει ψευδές, οπότε καμία αποθήκευση δεν ξεκινά: αλλιώς η οθόνη θα
       // έγραφε το άδειο ΠΑΝΩ στη γραμμή που υπάρχει και ο χρήστης θα έχανε ό,τι
       // είχε τσεκάρει, χωρίς να το πατήσει ποτέ.
-      if (error) { if (alive) notify('Το σχέδιο δεν φορτώθηκε. Δοκίμασε ανανέωση.'); return }
+      if (error) { const P = en.current.PL; if (alive) notify((P ? P.thePlanDidnT : 'Το σχέδιο δεν φορτώθηκε. Δοκίμασε ανανέωση.')); return }
       let st = fromDb;
       const blank = Object.keys(st.done).length === 0 && !st.disputeKind
         && Object.keys(st.vacancyCosts).length === 0;
@@ -693,10 +703,10 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
     if (JSON.stringify(next) === JSON.stringify(whole.current)) return;
     whole.current = next;
     const t = setTimeout(() => {
-      void saved('Το σχέδιο δεν αποθηκεύτηκε', planData.save(createClient(), propertyId, userId, next));
+      void saved('Το σχέδιο δεν αποθηκεύτηκε', planData.save(createClient(), propertyId, userId, next), failIn(P => P.thePlanWasnT));
     }, 700);
     return () => clearTimeout(t);
-  }, [loaded, done, kind, costs, useAgent, status, propertyId, userId]);
+  }, [loaded, done, kind, costs, useAgent, status, propertyId, userId, failIn]);
 
   const toggle = useCallback((id: string) => {
     setDone(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
@@ -708,12 +718,16 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
     setCosts(prev => ({ ...prev, [field]: v }));
   }, []);
 
-  const plan = useMemo(() => planFor({
+  const planGr = useMemo(() => planFor({
     status, done, disputeKind: kind,
     sqm: property.sqm ?? null,
     value: property.value ?? null,
     yearBuilt: property.year_built ?? null,
   }), [status, done, kind, property.sqm, property.value, property.year_built]);
+  // ΣΤΑ ΑΓΓΛΙΚΑ ΤΟ ΙΔΙΟ ΣΧΕΔΙΟ ΜΕ ΑΓΓΛΙΚΕΣ ΛΕΞΕΙΣ (lib/i18n/en/app/plan.ts).
+  // Οι εργασίες που μπαίνουν στις Εκκρεμότητες γράφονται στη βάση, οπότε
+  // παίρνουν πάντα το ελληνικό κείμενο, όπως κάθε αποθηκευμένη εγγραφή.
+  const plan = useMemo(() => (planGr && PL ? PL.translate(planGr) : planGr), [planGr, PL]);
 
   const sale = useMemo(() => saleEstimate(property.value ?? 0, { useAgent }), [property.value, useAgent]);
   // Ενδεικτική δόση επισκευαστικού: το τοκοχρεολύσιο έρχεται από το lib/loans και
@@ -729,7 +743,7 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
   const isDispute = plan.status === 'disputed';
   const groups = groupSteps(plan.steps);
   // Όσα βήματα δεν έγιναν και δεν μπήκαν ακόμη στις Εκκρεμότητες.
-  const toPush = plan.steps.filter(s => !checked.has(s.id) && !pushedIds.includes(s.id));
+  const toPush = (planGr ?? plan).steps.filter(s => !checked.has(s.id) && !pushedIds.includes(s.id));
 
   /**
    * Ένα βήμα πάνω στη ράγα.
@@ -760,7 +774,7 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
               και η συνεχής ράγα διαβαζόταν ως διακεκομμένη. */}
           {/* Μένει χειροποίητο: το IconBtn δεν παίρνει ούτε aria-pressed ούτε το αρνητικό περιθώριο των 12 που κρατά τη ράγα συνεχή. */}
           <button type="button" onClick={() => toggle(s.id)} aria-pressed={on}
-            aria-label={on ? `Αναίρεση: ${s.title}` : `Ολοκληρώθηκε: ${s.title}`}
+            aria-label={on ? (PL ? PL.undo2(s.title) : `Αναίρεση: ${s.title}`) : (PL ? PL.done(s.title) : `Ολοκληρώθηκε: ${s.title}`)}
             style={{
               background: 'none', border: 'none', padding: 0, cursor: 'pointer', lineHeight: 0,
               width: 44, height: 44, margin: -12, flexShrink: 0,
@@ -782,14 +796,14 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
                 κάρτα από πάνω ξανάγραφε τον ίδιο τίτλο· η κάρτα έφυγε και το
                 τυπογραφικό βάρος ξαναγίνεται το μόνο σήμα του επόμενου. */}
             <RowTitle state={on ? 'done' : isNext ? 'next' : 'plain'} text={s.title}
-              hint={{ label: `Τι σημαίνει: ${s.title}`, body: <Tip lead={s.detail} rows={[['Πότε', s.when], ['Αν παραλειφθεί', s.cost]]} /> }} />
+              hint={{ label: (PL ? PL.whatItMeans(s.title) : `Τι σημαίνει: ${s.title}`), body: <Tip lead={s.detail} rows={[[(PL ? PL.when : 'Πότε'), s.when], [(PL ? PL.ifSkipped : 'Αν παραλειφθεί'), s.cost]]} /> }} />
             {/* Στο τηλέφωνο ο ρόλος γίνεται υπότιτλος του βήματος (globals.css,
                 `.plan-tag-sub`), σε πεζά, ώστε να μη διαβάζεται ως επικεφαλίδα. */}
             {/* Ο ΡΟΛΟΣ ΛΕΓΕΤΑΙ ΜΟΝΟ ΟΤΑΝ ΔΕΝ ΕΙΣΑΙ ΕΣΥ («πιο απλό», 29/11/2026):
                 «Εσύ» κάτω από κάθε δεύτερο βήμα ήταν η πιο συχνή λέξη της οθόνης. */}
-            {s.who !== 'you' && <span className="plan-tag-sub" style={{ ...TT.caption, color: 'var(--text-tertiary)' }}>{ACTOR_LABEL[s.who]}</span>}
+            {s.who !== 'you' && <span className="plan-tag-sub" style={{ ...TT.caption, color: 'var(--text-tertiary)' }}>{PL ? PL.actor[s.who] : ACTOR_LABEL[s.who]}</span>}
           </span>
-          {s.who !== 'you' ? <Tag>{ACTOR_LABEL[s.who]}</Tag> : <span />}
+          {s.who !== 'you' ? <Tag>{PL ? PL.actor[s.who] : ACTOR_LABEL[s.who]}</Tag> : <span />}
         </div>
         </div>
       </div>
@@ -813,7 +827,7 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
       {/* ΕΝΑΣ ΤΙΤΛΟΣ («πιο απλό», 29/11/2026). Ηταν υπέρτιτλος «Αξιοποίηση»,
           τίτλος-πρόταση και εισαγωγική παράγραφος: τρία μπλοκ πριν από το πρώτο
           νούμερο. Ο αριθμός του κενού, από κάτω, λέει ό,τι έλεγε η πρόταση. */}
-      <PageTitle title={navLabel('plan')} />
+      <PageTitle title={SH ? SH.nav.plan : navLabel('plan')} />
 
       {/* ── ΤΙ ΕΙΔΟΥΣ ΕΚΚΡΕΜΟΤΗΤΑ: αλλάζει ΟΛΗ τη σειρά, άρα ρωτιέται πρώτο ──
           Ο υπότιτλος ήταν η εξήγηση του ΕΠΙΛΕΓΜΕΝΟΥ είδους, τυπωμένη κάτω από
@@ -821,9 +835,9 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
           ποια πιλούλα είναι πατημένη, δεκαπέντε εικονοστοιχεία μακριά της. Πάει
           στο κυκλάκι της, όπου διαβάζεται δίπλα στο πράγμα που περιγράφει. */}
       {isDispute && (
-        <Panel label="Τι είδους εκκρεμότητα είναι"
-          info={<InfoHint label="Τι σημαίνει κάθε είδος">
-            <Tip rows={DISPUTE_KINDS.map(k => [k.label, k.hint] as const)} />
+        <Panel label={PL ? PL.whatKindOfDispute : 'Τι είδους εκκρεμότητα είναι'}
+          info={<InfoHint label={PL ? PL.whatEachKindMeans : 'Τι σημαίνει κάθε είδος'}>
+            <Tip rows={DISPUTE_KINDS.map(k => (PL ? PL.disputeKinds[k.key] : [k.label, k.hint] as const))} />
           </InfoHint>}>
           {/* ΕΞΙ ΠΙΛΟΥΛΕΣ ΣΤΟΙΒΑΓΜΕΝΕΣ ΕΓΙΝΑΝ ΕΝΑΣ ΕΠΙΛΟΓΕΑΣ (14/11/2026). Μία
               απάντηση από έξι, με λεκτικά τεσσάρων και πέντε λέξεων: στο κινητό
@@ -832,9 +846,9 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
               είναι επιλογέας (scripts/guard-choice-chips.mjs). Ίδιες τιμές, ίδια
               προεπιλογή, ίδιο `pickKind`· τι σημαίνει το καθένα το λέει το ⓘ. */}
           <div className="choice-select">
-            <CustomSelect ariaLabel="Τι είδους εκκρεμότητα είναι" value={kind}
+            <CustomSelect ariaLabel={PL ? PL.whatKindOfDispute : 'Τι είδους εκκρεμότητα είναι'} value={kind}
               onChange={v => pickKind(v as DisputeKind)}
-              options={DISPUTE_KINDS.map(k => ({ value: k.key, label: k.label }))} />
+              options={DISPUTE_KINDS.map(k => ({ value: k.key, label: PL ? PL.disputeKinds[k.key][0] : k.label }))} />
           </div>
         </Panel>
       )}
@@ -855,7 +869,7 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
           καλύτερα, χωρίς λέξη. Ένα κυκλάκι που επαναλαμβάνει ό,τι δείχνει το
           σχήμα δεν είναι διακριτικότητα, είναι η ίδια επανάληψη πιο μικρή. */}
       <Panel
-        label="Η σειρά"
+        label={PL ? PL.theOrder : 'Η σειρά'}
         right={
           /* Η ΠΡΟΟΔΟΣ ΖΕΙ ΣΤΗΝ ΕΠΙΚΕΦΑΛΙΔΑ ΤΟΥ ΠΡΑΓΜΑΤΟΣ ΠΟΥ ΜΕΤΡΑΕΙ. Ήταν δικό
              της μπλοκ κάτω από την εισαγωγή, με δικό του περιθώριο: μια γραμμή
@@ -868,16 +882,16 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
              δεν χρειάζεται ουσιαστικό για να διαβαστεί. */
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
             {plan.progress.done > 0 && (
-              <Bar pct={plan.progress.pct} height={3} tone="var(--text-primary)" label="Πρόοδος σχεδίου" style={{ width: 88 }} />
+              <Bar pct={plan.progress.pct} height={3} tone="var(--text-primary)" label={PL ? PL.planProgress : 'Πρόοδος σχεδίου'} style={{ width: 88 }} />
             )}
             <span style={{ ...TT.caption, color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-              {plan.progress.done} από {plan.progress.total}
+              {plan.progress.done}{PL ? PL.of : ' από '}{plan.progress.total}
             </span>
           </div>
         }>
         {pushedFor === propertyId && toPush.length > 0 && (
           <div style={{ marginBottom: T.sp.md }}>
-            <Btn onClick={() => pushAll(toPush)} disabled={pushing}>{`Βάλ’ τα στις ${navLabel('checklist')} (${toPush.length})`}</Btn>
+            <Btn onClick={() => pushAll(toPush)} disabled={pushing}>{(PL ? PL.addThemTo(SH ? SH.nav.checklist : navLabel('checklist'), toPush.length) : `Βάλ’ τα στις ${navLabel('checklist')} (${toPush.length})`)}</Btn>
           </div>
         )}
         {groups.map((g, gi) => {
@@ -899,7 +913,7 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
                   }}>
                   <span style={{ ...TT.label, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', flex: 1, minWidth: 0 }}>{g.group}</span>
                   <span style={{ ...TT.caption, color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>
-                    {doneHere} από {g.items.length}
+                    {doneHere}{PL ? PL.of : ' από '}{g.items.length}
                   </span>
                   <Caret open={!shut} />
                 </button>
@@ -910,11 +924,8 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
         })}
         {!plan.next && (
           <div style={{ marginTop: T.sp.lg, paddingTop: T.sp.lg, borderTop: '1px solid var(--border-subtle)' }}>
-            <div style={{ ...TT.h2 }}>Δεν μένει κάτι ανοιχτό.</div>
-            <div style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: 6 }}>
-              Πέρασες όλη τη σειρά. Αν άλλαξε κάτι στο ακίνητο, άλλαξε και την κατάστασή του: αυτή η καρτέλα
-              υπάρχει για όσο διαρκεί η μεταβατική περίοδος, όχι για πάντα.
-            </div>
+            <div style={{ ...TT.h2 }}>{PL ? PL.nothingIsLeftOpen : 'Δεν μένει κάτι ανοιχτό.'}</div>
+            <div style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: 6 }}>{PL ? PL.youHaveBeenThrough : 'Πέρασες όλη τη σειρά. Αν άλλαξε κάτι στο ακίνητο, άλλαξε και την κατάστασή του: αυτή η καρτέλα υπάρχει για όσο διαρκεί η μεταβατική περίοδος, όχι για πάντα.'}</div>
           </div>
         )}
       </Panel>
@@ -955,10 +966,10 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
               <thead>
                 <tr>
                   {/* Το κενό κελί της γωνίας: υπάρχει για τη δομή, δεν λέει τίποτα. */}
-                  <th scope="col"><span className="sr-only">Επιλογή</span></th>
-                  <th scope="col">Κόπος</th>
-                  <th scope="col">Ρίσκο</th>
-                  <th scope="col">Χρόνος</th>
+                  <th scope="col"><span className="sr-only">{PL ? PL.option : 'Επιλογή'}</span></th>
+                  <th scope="col">{PL ? PL.effort2 : 'Κόπος'}</th>
+                  <th scope="col">{PL ? PL.risk2 : 'Ρίσκο'}</th>
+                  <th scope="col">{PL ? PL.time : 'Χρόνος'}</th>
                 </tr>
               </thead>
               <tbody>
@@ -966,10 +977,10 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
                   <tr key={o.id}>
                     <th scope="row">
                       <RowTitle state="plain" text={o.title}
-                        hint={{ label: `Τι σημαίνει: ${o.title}`, body: <Tip lead={o.payoff} rows={[['Ταιριάζει αν', o.fits], ['Τι πληρώνεις', o.cost]]} /> }} />
+                        hint={{ label: (PL ? PL.whatItMeans2(o.title) : `Τι σημαίνει: ${o.title}`), body: <Tip lead={o.payoff} rows={[[(PL ? PL.suitsYouIf : 'Ταιριάζει αν'), o.fits], [(PL ? PL.whatYouPay : 'Τι πληρώνεις'), o.cost]]} /> }} />
                     </th>
-                    <td style={AXIS_CELL}>{EFFORT_LABEL[o.effort]}</td>
-                    <td style={AXIS_CELL}>{RISK_LABEL[o.risk]}</td>
+                    <td style={AXIS_CELL}>{PL ? PL.effort[o.effort] : EFFORT_LABEL[o.effort]}</td>
+                    <td style={AXIS_CELL}>{PL ? PL.risk[o.risk] : RISK_LABEL[o.risk]}</td>
                     <td style={AXIS_CELL}>{o.speed}</td>
                   </tr>
                 ))}
@@ -985,9 +996,8 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
             {plan.options.map((o: Option, i) => (
               <li key={o.id} style={{ padding: '10px 0', borderTop: i === 0 ? 'none' : '1px solid var(--border-subtle)' }}>
                 <RowTitle state="plain" text={o.title}
-                  hint={{ label: `Τι σημαίνει: ${o.title}`, body: <Tip lead={o.payoff} rows={[['Ταιριάζει αν', o.fits], ['Τι πληρώνεις', o.cost]]} /> }} />
-                <div style={{ ...TT.caption, marginTop: 4 }}>
-                  Κόπος: {EFFORT_LABEL[o.effort]} · Ρίσκο: {RISK_LABEL[o.risk]} · Χρόνος: {o.speed}
+                  hint={{ label: (PL ? PL.whatItMeans3(o.title) : `Τι σημαίνει: ${o.title}`), body: <Tip lead={o.payoff} rows={[[(PL ? PL.suitsYouIf : 'Ταιριάζει αν'), o.fits], [(PL ? PL.whatYouPay : 'Τι πληρώνεις'), o.cost]]} /> }} />
+                <div style={{ ...TT.caption, marginTop: 4 }}>{PL ? PL.effort3 : 'Κόπος: '}{PL ? PL.effort[o.effort] : EFFORT_LABEL[o.effort]}{PL ? PL.risk3 : ' · Ρίσκο: '}{PL ? PL.risk[o.risk] : RISK_LABEL[o.risk]}{PL ? PL.time2 : ' · Χρόνος: '}{o.speed}
                 </div>
               </li>
             ))}
@@ -1002,9 +1012,9 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
            Το «Τι μένει καθαρό» δεν έλεγε καθαρό ΑΠΟ ΤΙ. Ο όρος του χρήστη το λέει·
            το «ενδεικτικά» μένει πάνω στο σύνολο, γιατί είναι εκτίμηση και δεν
            πρέπει να διαβάζεται ως βέβαιο ποσό. Ίδια ποσά, ίδιος υπολογισμός. */
-        <Panel label="Καθαρά έσοδα πώλησης"
-          info={<InfoHint label="Πάνω σε τι υπολογίζεται">
-            <Tip lead={`Ενδεικτικά, με βάση την αξία που έχεις καταχωρήσει (${feAuto(sale.price)}).`} />
+        <Panel label={PL ? PL.netProceedsOfThe : 'Καθαρά έσοδα πώλησης'}
+          info={<InfoHint label={PL ? PL.whatItIsBased : 'Πάνω σε τι υπολογίζεται'}>
+            <Tip lead={(PL ? PL.anEstimateBasedOn(feAuto(sale.price)) : `Ενδεικτικά, με βάση την αξία που έχεις καταχωρήσει (${feAuto(sale.price)}).`)} />
           </InfoHint>}
           right={
             /* ΔΥΟ ΧΩΡΙΣΤΑ ΧΑΠΑΚΙΑ ΓΙΑ ΕΝΑ «Η ΤΟ ΕΝΑ Η ΤΟ ΑΛΛΟ». Η εφαρμογή έχει
@@ -1016,12 +1026,12 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
                «Με μεσίτη» έσπαγε σε δύο σειρές ακόμη και στα 1.440, δίπλα σε
                «Μόνος σου» μίας: δύο επιλογές σε δύο ύψη. */
             <div style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
-              <SegmentControl ariaLabel="Πώς πουλάς" value={useAgent ? 'agent' : 'owner'}
+              <SegmentControl ariaLabel={PL ? PL.howYouSell : 'Πώς πουλάς'} value={useAgent ? 'agent' : 'owner'}
                 onChange={v => setUseAgent(v === 'agent')}
-                options={[{ value: 'agent', label: 'Με μεσίτη' }, { value: 'owner', label: 'Μόνος σου' }]} />
+                options={[{ value: 'agent', label: (PL ? PL.withAnAgent : 'Με μεσίτη') }, { value: 'owner', label: (PL ? PL.onYourOwn : 'Μόνος σου') }]} />
             </div>
           }>
-          {sale.lines.map((l, i) => (
+          {sale.lines.map(gr => { const [label, note] = PL ? PL.saleLine(gr.label, gr.note) : [gr.label, gr.note]; return { ...gr, label, note } }).map((l, i) => (
             <div key={l.label} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '10px 0', borderTop: i === 0 ? 'none' : '1px solid var(--border-subtle)' }}>
               {/* Η ΒΑΣΗ ΤΟΥ ΠΟΣΟΥ ΚΑΤΩ ΑΠΟ ΤΟ ΟΝΟΜΑ. Η σημείωση κάθε γραμμής
                   («Ενδεικτικά 2% + ΦΠΑ.», «Υποχρεωτικό στην πώληση.») υπήρχε στο
@@ -1039,13 +1049,13 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
             </div>
           ))}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, padding: '14px 0 0', borderTop: '1px solid var(--border-default)', marginTop: 4 }}>
-            <span style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-base)', fontWeight: 700, color: 'var(--text-primary)' }}>Καθαρά έσοδα πώλησης, ενδεικτικά</span>
+            <span style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-base)', fontWeight: 700, color: 'var(--text-primary)' }}>{PL ? PL.netProceedsOfThe2 : 'Καθαρά έσοδα πώλησης, ενδεικτικά'}</span>
             <span style={{ ...TT.kpi, fontSize: 20 }}>{feAuto(sale.net)}</span>
           </div>
           {/* Η ΕΠΙΦΥΛΑΞΗ ΣΤΕΚΕΤΑΙ ΚΑΤΩ ΑΠΟ ΤΟ ΣΥΝΟΛΟ, ΟΧΙ ΠΙΣΩ ΑΠΟ ΤΟ ⓘ. Το
               `sale.note` είναι γραμμένο για να «εμφανίζεται πάντα»· κρυμμένο σε
               υπόδειξη, το ποσό διαβαζόταν ως καθαρό χωρίς φόρο υπεραξίας. */}
-          <p style={{ ...TT.caption, margin: '8px 0 0', lineHeight: 1.55 }}>{sale.note} Το τελικό ποσό με τον λογιστή ή τον συμβολαιογράφο.</p>
+          <p style={{ ...TT.caption, margin: '8px 0 0', lineHeight: 1.55 }}>{PL ? PL.saleNote : sale.note}{PL ? PL.settleTheFinalAmount : ' Το τελικό ποσό με τον λογιστή ή τον συμβολαιογράφο.'}</p>
         </Panel>
       )}
 
@@ -1055,17 +1065,15 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
           που μόλις έμαθε ότι υπάρχουν: ποια είναι, τι είδους χρήμα είναι και πού
           διαβάζονται οι όροι τους. */}
       {plan.funding.length > 0 && (
-        <Panel label="Ποιος μπορεί να πληρώσει τι"
-          info={<InfoHint label="Πότε γράφεται ποσοστό">
-            Ποσοστό γράφεται μόνο για τον κύκλο που έχει ΦΕΚ. Για τα υπόλοιπα προγράμματα οι όροι αλλάζουν σε κάθε κύκλο, γι’ αυτό τους διαβάζεις στην επίσημη σελίδα.
-          </InfoHint>}>
+        <Panel label={PL ? PL.whoCanPayFor : 'Ποιος μπορεί να πληρώσει τι'}
+          info={<InfoHint label={PL ? PL.whenARateIs : 'Πότε γράφεται ποσοστό'}>{PL ? PL.aRateIsShown : 'Ποσοστό γράφεται μόνο για τον κύκλο που έχει ΦΕΚ. Για τα υπόλοιπα προγράμματα οι όροι αλλάζουν σε κάθε κύκλο, γι’ αυτό τους διαβάζεις στην επίσημη σελίδα.'}</InfoHint>}>
           {plan.funding.map((f, i) => (
             <div key={f.id} className="plan-row plan-row-fund" style={{ borderTop: i === 0 ? 'none' : '1px solid var(--border-subtle)' }}>
               <span style={{ minWidth: 0 }}>
                 <RowTitle state="plain" text={f.title}
-                  hint={{ label: `Τι σημαίνει: ${f.title}`, body: <Tip lead={f.what} rows={[['Επιβεβαίωσε', f.confirm]]} /> }} />
+                  hint={{ label: (PL ? PL.whatItMeans4(f.title) : `Τι σημαίνει: ${f.title}`), body: <Tip lead={f.what} rows={[[(PL ? PL.confirm : 'Επιβεβαίωσε'), f.confirm]]} /> }} />
               </span>
-              <Tag>{FUNDING_KIND_LABEL[f.kind]}</Tag>
+              <Tag>{PL ? PL.fundingKind[f.kind] : FUNDING_KIND_LABEL[f.kind]}</Tag>
               {/* ΔΥΟ ΜΠΛΕ ΣΤΗΝ ΙΔΙΑ ΟΘΟΝΗ ΚΑΙ ΤΟ ΕΝΑ ΕΙΧΕ ΔΗΛΩΣΕΙ ΑΠΟΚΛΕΙΣΤΙΚΟΤΗΤΑ.
                   Το σχόλιο στην κορυφή αυτού του αρχείου γράφει: «το μπλε εμφανίζεται
                   ΜΟΝΟ στην κύρια ενέργεια, ώστε το μάτι να ξέρει πάντα πού να πάει».
@@ -1083,9 +1091,7 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
                       // επόμενης σειράς, σαν δεύτερη γραμμή (29/10/2026).
                       textDecoration: 'underline', textDecorationColor: 'var(--border-default)',
                       textUnderlineOffset: 3,
-                    }}>
-                    Επίσημη σελίδα
-                  </a>
+                    }}>{PL ? PL.officialPage : 'Επίσημη σελίδα'}</a>
                 : <span />}
             </div>
           ))}
@@ -1102,16 +1108,13 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
           }}>
             <div style={{ display: 'flex', alignItems: 'flex-end', gap: 20, flexWrap: 'wrap' }}>
               <div style={{ width: 180 }}>
-                <MoneyField label="Ποσό ανακαίνισης" value={loanAmount} onChange={v => setLoanAmount(v ?? null)} />
+                <MoneyField label={PL ? PL.renovationAmount : 'Ποσό ανακαίνισης'} value={loanAmount} onChange={v => setLoanAmount(v ?? null)} />
               </div>
               {loan && (
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', paddingBottom: 2 }}>
                   <span style={{ ...TT.kpi, fontSize: 20 }}>{feAuto(loan.monthly)}</span>
-                  <span style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>
-                    τον μήνα για {ASSUMED_YEARS} έτη · συνολικοί τόκοι {feAuto(loan.interest)}
-                    <InfoHint label="Πάνω σε τι υπολογίζεται η δόση">
-                      Ενδεικτική δόση επισκευαστικού με υποθετικό επιτόκιο {fpRate(ASSUMED_RATE_PCT)} σε {ASSUMED_YEARS} έτη.
-                      Τα σημερινά επιτόκια και τα έξοδα συγκρίνονται στην καρτέλα «{navLabel('loan')}».
+                  <span style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>{PL ? PL.aMonthFor : 'τον μήνα για '}{ASSUMED_YEARS}{PL ? PL.yearsTotalInterest : ' έτη · συνολικοί τόκοι '}{feAuto(loan.interest)}
+                    <InfoHint label={PL ? PL.whatTheInstallmentIs : 'Πάνω σε τι υπολογίζεται η δόση'}>{PL ? PL.anIndicativeHomeImprovement : 'Ενδεικτική δόση επισκευαστικού με υποθετικό επιτόκιο '}{fpRate(ASSUMED_RATE_PCT)}{PL ? PL.over : ' σε '}{ASSUMED_YEARS}{PL ? PL.yearsTodaySRates : ' έτη. Τα σημερινά επιτόκια και τα έξοδα συγκρίνονται στην καρτέλα «'}{SH ? SH.nav.loan : navLabel('loan')}{PL ? '”.' : '».'}
                     </InfoHint>
                   </span>
                 </div>
@@ -1137,7 +1140,7 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
           γραμμής («Κανόνες που κοστίζουν χρήματα…») το λέει η πρώτη υποκεφαλίδα
           μόλις ανοίξει. */}
       <Card pad="lg" gap={false} style={{ marginBottom: T.sp.lg }}>
-        <Disclosure heading={2} summary="Αναφορά" open={refOpen} onToggle={setRefOpen}>
+        <Disclosure heading={2} summary={PL ? PL.reference : 'Αναφορά'} open={refOpen} onToggle={setRefOpen}>
         {refOpen && (
           /* ΔΥΟ ΣΤΗΛΕΣ ΔΕΝ ΖΥΓΙΖΟΝΤΑΙ ΠΟΤΕ, ΓΙΑΤΙ ΤΟ ΠΕΡΙΕΧΟΜΕΝΟ ΤΟΥΣ ΔΕΝ ΕΙΝΑΙ
              ΙΣΟ. Τέσσερις κανόνες με παραγράφους αριστερά, τρία ερωτήματα με από
@@ -1152,7 +1155,7 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
                 «Προς επιβεβαίωση». Τώρα `.ls-head` και `.ls-row` (globals.css,
                 «ΣΕΙΡΕΣ ΛΙΣΤΑΣ»): ίδιο γέμισμα σε κάθε σειρά, διαχωριστική μόνο
                 ΑΝΑΜΕΣΑ, ίδια απόσταση κάθε υποκεφαλίδας από τη γραμμή της. */}
-            <div className="ls-head">Οι κανόνες που κοστίζουν χρήματα</div>
+            <div className="ls-head">{PL ? PL.theRulesThatCost : 'Οι κανόνες που κοστίζουν χρήματα'}</div>
             {/* ΟΙ ΓΡΑΜΜΕΣ ΤΗΣ ΑΝΑΦΟΡΑΣ ΕΠΛΕΑΝ ΧΩΡΙΣ ΤΙΠΟΤΑ ΝΑ ΤΙΣ ΧΩΡΙΖΕΙ. Επτά
                 τίτλοι ο ένας κάτω από τον άλλον, με μόνο το κενό ανάμεσά τους:
                 στον ίδιο πίνακα, δύο ενότητες πιο πάνω, οι σειρές της σύγκρισης
@@ -1162,7 +1165,7 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
             {plan.rules.map(r => (
               <div key={r.id} className="ls-row">
                 <span style={{ minWidth: 0 }}>
-                  <RowTitle state="plain" text={r.title} hint={{ label: `Ο κανόνας: ${r.title}`, body: r.body }} />
+                  <RowTitle state="plain" text={r.title} hint={{ label: (PL ? PL.theRule(r.title) : `Ο κανόνας: ${r.title}`), body: r.body }} />
                 </span>
               </div>
             ))}
@@ -1170,16 +1173,16 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
             {/* ΤΟ ΠΟΡΤΟΚΑΛΙ ΣΗΜΑ ΜΕ ΤΟ «3» ΕΦΥΓΕ. Ένα γυμνό «3» δεν λέει καν
                 τρία τι και ήταν γραμμένο στο χρώμα που η εφαρμογή κρατά για
                 εκκρεμότητες — σε ενότητα που ρητά δεν ζητά καμία ενέργεια. */}
-            <div className="ls-head">Προς επιβεβαίωση</div>
+            <div className="ls-head">{PL ? PL.toConfirm : 'Προς επιβεβαίωση'}</div>
             {plan.verify.map(v => (
               <div key={v.id} className="ls-row">
                 {/* ΔΕΝ ΕΙΝΑΙ ΤΙΤΛΟΣ, ΕΙΝΑΙ ΕΡΩΤΗΜΑ και γι᾽ αυτό δεν φοράει το
                     βάρος του τίτλου κανόνα από πάνω: μια ερώτηση δύο σειρών σε
                     14/600 διαβάζεται σαν κραυγή. */}
                 <span style={{ minWidth: 0 }}>
-                  <HintedText text={v.what} label={`Πού ελέγχεται: ${v.what}`}
+                  <HintedText text={v.what} label={(PL ? PL.whereToCheck(v.what) : `Πού ελέγχεται: ${v.what}`)}
                     style={{ ...TT.body, color: 'var(--text-secondary)' }}>
-                    <Tip rows={[['Πού', v.where], ['Γιατί αλλάζει', v.why]]} />
+                    <Tip rows={[[(PL ? PL.where : 'Πού'), v.where], [(PL ? PL.whyItChanges : 'Γιατί αλλάζει'), v.why]]} />
                   </HintedText>
                 </span>
               </div>
@@ -1199,7 +1202,7 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
           μέσα από το spread και το ενσωματωμένο κερδίζει ΠΑΝΤΑ την κλάση: ο
           σαρωτής το έπιασε σε τέσσερις σκηνές στα 768 και στα 810. */}
       <p className="po-prose po-just" style={{ ...TT.caption, lineHeight: undefined, color: 'var(--text-tertiary)', margin: 0, padding: '0 2px' }}>
-        {hy(<>{PLAN_DISCLAIMER}</>)}
+        {PL ? PL.disclaimer : hy(<>{PLAN_DISCLAIMER}</>)}
       </p>
     </div>
   );

@@ -65,8 +65,8 @@ export const TabRentROI = dynamic(withAppEn(['returns', 'errors'], () => import(
 export const TabPricing = dynamic(withAppEn(['rental', 'errors'], () => import('./TabPricing')), { loading: TabWait, ssr: false });
 // Στα αγγλικά η καρτέλα περιμένει και το λεξικό της (lib/i18n/appEn.tsx): ούτε
 // ένα καρέ ελληνικά. Στα ελληνικά ο φορτωτής είναι ο ίδιος, χωρίς αναμονή.
-export const TabSettings = dynamic(withAppEn(['settings'], () => import('./TabSettings')), { loading: TabWait, ssr: false });
-export const TabReferral = dynamic(() => import('./TabReferral'), { loading: TabWait, ssr: false });
+export const TabSettings = dynamic(withAppEn(['settings', 'account', 'billing', 'errors'], () => import('./TabSettings')), { loading: TabWait, ssr: false });
+export const TabReferral = dynamic(withAppEn(['referral', 'errors'], () => import('./TabReferral')), { loading: TabWait, ssr: false });
 export const TabTenant = dynamic(withAppEn(['tenants', 'errors'], () => import('./TabTenant')), { loading: TabWait, ssr: false });
 export const TabLoan = dynamic(() => import('./TabLoan'), { loading: TabWait, ssr: false });
 export const TabAccounting = dynamic(withAppEn(['accounting', 'errors', 'enfia'], () => import('./TabAccounting')), { loading: TabWait, ssr: false });
@@ -75,9 +75,9 @@ export const TabContacts = dynamic(withAppEn(['contacts', 'errors'], () => impor
 export const TabChecklist = dynamic(withAppEn(['checklist', 'errors'], () => import('./TabChecklist')), { loading: TabWait, ssr: false });
 export const TabDocuments = dynamic(() => import('./TabDocuments'), { loading: TabWait, ssr: false });
 export const TabComparison = dynamic(() => import('./TabComparison'), { loading: TabWait, ssr: false });
-export const TabPlan = dynamic(() => import('./TabPlan'), { loading: TabWait, ssr: false });
+export const TabPlan = dynamic(withAppEn(['plan', 'errors'], () => import('./TabPlan')), { loading: TabWait, ssr: false });
 export const TabClients = dynamic(withAppEn(['guests', 'rental', 'errors'], () => import('./TabClients')), { loading: TabWait, ssr: false });
-export const PortfolioTab = dynamic(() => import('./PortfolioTab'), { loading: TabWait, ssr: false });
+export const PortfolioTab = dynamic(withAppEn(['portfolio', 'errors'], () => import('./PortfolioTab')), { loading: TabWait, ssr: false });
 
 // ── ΚΑΙ ΤΑ ΔΥΟ ΠΑΡΑΘΥΡΑ ─────────────────────────────────────────────────
 // Ο οδηγός προσθήκης ακινήτου και η σάρωση εγγράφου ανοίγουν με πάτημα και

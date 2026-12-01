@@ -172,6 +172,26 @@ import { activityLabel } from '@/lib/activity';
 import { SETTINGS_EN } from '@/lib/i18n/en/app/settings';
 import { ENABLE_REASONS } from '@/lib/push/enable';
 import { parseQuickAdd } from '@/lib/calendar/quickAdd';
+// Φάση 13: Σχεδιασμός, Χαρτοφυλάκιο, συνεργάτες, υπόλοιπος Λογαριασμός
+import TabPlan from './components/TabPlan';
+import PortfolioTab from './components/PortfolioTab';
+import TabReferral from './components/TabReferral';
+import SecuritySettings from './components/SecuritySettings';
+import ReportBranding from './components/ReportBranding';
+import SettingsRoadmap from './components/SettingsRoadmap';
+import SupportForm from './components/SupportForm';
+import Feedback from './components/Feedback';
+import PlanComparison from './components/PlanComparison';
+import Billing from './components/Billing';
+import { SaveNote } from './components/SettingsKit';
+import { BulkActionBar } from './components/UIComponents';
+import { planFor, PLAN_STATUSES, DISPUTE_KINDS, type DisputeKind } from '@/lib/property/plan';
+import { LEVELS } from '@/lib/data/firms';
+import { PLANS } from '@/lib/billing/plans';
+import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
+import { RENO_39B_CAP } from '@/lib/accounting/renovation39b';
+import { ANAK_CAP } from '@/lib/accounting/anakainisi2026';
+import { APP_FMT } from '@/lib/i18n/en/app/format';
 
 let passed = 0, failed = 0;
 const fails: string[] = [];
@@ -262,6 +282,53 @@ async function main() {
   await loadAppEn('contacts');
   await loadAppEn('checklist');
   await loadAppEn('returns');
+  await loadAppEn('plan');
+  await loadAppEn('portfolio');
+  await loadAppEn('referral');
+  await loadAppEn('account');
+  await loadAppEn('billing');
+
+  // ── Φάση 13: ο Σχεδιασμός, με το περιεχόμενο του σχεδίου ──────────────
+  const P13 = (await import('@/lib/i18n/en/app/plan')).PLAN_EN;
+  ok('σχεδιασμός: λεξικό χωρίς ελληνικό γράμμα', !GREEK.test(JSON.stringify(P13)));
+  const kinds13: (DisputeKind | undefined)[] = DISPUTE_KINDS.map(k => k.key);
+  for (const status of PLAN_STATUSES) {
+    for (const disputeKind of status === 'disputed' ? kinds13 : [undefined]) {
+      const gr = planFor({ status, disputeKind, yearBuilt: 1970 })!;
+      const en = P13.translate(gr);
+      const words = { label: en.label, headline: en.headline, lede: en.lede, optionsTitle: en.optionsTitle, steps: en.steps, options: en.options, rules: en.rules, funding: en.funding, verify: en.verify };
+      const name = `σχέδιο «${status}${disputeKind ? ` · ${disputeKind}` : ''}»`;
+      ok(`${name}: όλο στα αγγλικά`, !GREEK.test(JSON.stringify(words)));
+      ok(`${name}: ίδια βήματα, ίδια σειρά, ίδια πρόοδος`, en.steps.map(x => x.id).join() === gr.steps.map(x => x.id).join() && en.progress === gr.progress && en.next?.id === gr.next?.id);
+      ok(`${name}: ίδιος ρόλος και ίδιες ομάδες βημάτων`, en.steps.every((x, i) => x.who === gr.steps[i].who && !!x.group === !!gr.steps[i].group));
+    }
+  }
+  const reno13 = P13.translate(planFor({ status: 'renovation', yearBuilt: 1970 })!);
+  ok('σχεδιασμός: το έτος κατασκευής φτάνει και στα αγγλικά', reno13.steps.some(x => x.detail.includes('1970')));
+  ok('σχεδιασμός: το όριο της έκπτωσης φόρου από τον κώδικα', reno13.funding.some(f => f.what.includes(APP_FMT.feWhole(RENO_39B_CAP))));
+  ok('σχεδιασμός: το όριο του «Ανακαινίζω» από τον κώδικα', reno13.funding.some(f => f.what.includes(APP_FMT.feWhole(ANAK_CAP))));
+  ok('σχεδιασμός: κάθε είδος εκκρεμότητας στα αγγλικά', DISPUTE_KINDS.every(k => !!P13.disputeKinds[k.key]?.[0] && !!P13.disputeKinds[k.key]?.[1]));
+
+  // ── Φάση 13: Χαρτοφυλάκιο, συνεργάτες, Λογαριασμός, πακέτα ────────────
+  const PO13 = (await import('@/lib/i18n/en/app/portfolio')).PORTFOLIO_EN;
+  const RF13 = (await import('@/lib/i18n/en/app/referral')).REFERRAL_EN;
+  const AC13 = (await import('@/lib/i18n/en/app/account')).ACCOUNT_EN;
+  const BL13 = (await import('@/lib/i18n/en/app/billing')).BILLING_EN;
+  for (const [n, d] of [['χαρτοφυλάκιο', PO13], ['συνεργάτες', RF13], ['λογαριασμός', AC13], ['πακέτα', BL13]] as const) {
+    ok(`${n}: λεξικό χωρίς ελληνικό γράμμα`, !GREEK.test(JSON.stringify(d)));
+  }
+  ok('λογιστικά γραφεία: κάθε επίπεδο με όνομα και εξήγηση', LEVELS.every(l => !!AC13.levels[l]?.[0] && !!AC13.levels[l]?.[1]));
+  const day13 = AC13.daySentence({ firmId: 'f', firmName: 'Λογιστική Α', total: 3, counts: { bill: 2, document: 1 } }, AC13.days[0][1]);
+  ok('λογιστικά γραφεία: η σύνοψη της μέρας στα αγγλικά', day13 === '“Λογιστική Α” recorded 2 payments and 1 document today.');
+  ok('λογιστικά γραφεία: η γραμμή του ημερολογίου στα αγγλικά', AC13.logLine({ kind: 'bill', action: 'update', label: 'ΔΕΗ', fields: ['amount', 'due_date'] }) === 'Bill “ΔΕΗ” · amount and due date changed');
+  ok('πακέτα: τα ονόματα από το PLAN_COPY_EN', (Object.keys(PLANS) as (keyof typeof PLANS)[]).every(id => BL13.planName(id) === PLAN_COPY_EN[id].name && AC13.planName(id) === PLAN_COPY_EN[id].name));
+  ok('πακέτα: η λέξη «free» δεν γράφεται δίπλα σε πακέτο', !/\bfree\b/i.test(JSON.stringify(BL13)));
+  const plansEn13 = renderToStaticMarkup(createElement(AppLocaleProvider, { locale: 'en' }, createElement(PlanComparison, { profileType: 'individual', currentPlan: 'owner', paidPlan: 'free', onUpgrade: () => {} })));
+  ok('πακέτα: η τιμή από τον κώδικα, όπως στα ελληνικά', plansEn13.includes(PLAN_COPY_EN.owner.name) && plansEn13.includes(fe(PLANS.owner.priceAnnual).replace(/,00€$/, '')) );
+  ok('πακέτα: ο σύνδεσμος στον αγγλικό τιμοκατάλογο', plansEn13.includes('href="/en/pricing"'));
+  ok('πακέτα: η δοκιμή μένει ελληνική, σημειωμένη', plansEn13.includes('lang="el"'));
+  const refEn13 = renderToStaticMarkup(createElement(AppLocaleProvider, { locale: 'en' }, createElement(TabReferral, { userId: 'u1', plan: 'free', profileType: 'individual' } as never)));
+  ok('συνεργάτες: οι ανταμοιβές μένουν ελληνικές και το λέει', refEn13.includes(RF13.rewardsGreek) && refEn13.includes('lang="el"') && refEn13.includes('href="/en/terms#systaseis"'));
 
   // ── Φάση 12: Επαφές ──────────────────────────────────────────────────
   const C12 = (await import('@/lib/i18n/en/app/contacts')).CONTACTS_EN;
@@ -588,6 +655,7 @@ async function main() {
   const item11 = { id: 'i1', property_id: 'p1', user_id: 'u1', name: 'Bosch', category: INVENTORY_CATEGORIES[1], room: ROOM_PRESETS[2], brand: 'Bosch', model: 'X', serial_number: 'S1', purchase_value: 500, current_value: 0, purchase_date: '2020-01-01', warranty_expiry: '2027-01-01', condition: CONDITIONS[3], notes: '', photo_url: '', photos: [], energy_class: 'A', power_watts: 0, daily_hours_use: 0, energy_mode: null, kwh_per_100_cycles: 0, cycles_per_month: 0, annual_kwh: 0, replacement_cost: 600 } as unknown as InventoryItem;
   const contact12 = { id: 'c1', property_id: 'p1', user_id: 'u1', role: 'plumber', full_name: 'Nikos', phone: '6900000000', email: null, notes: null, _extra: { tags: ['x'] } } as never;
   const task12 = { id: 'i1', property_id: 'p1', user_id: 'u1', category: 'maintenance', description: 'Boiler', note: null, completed: false, completed_at: null, created_at: '2026-01-01', priority: 'critical', due_date: '2026-11-20', recurring: 'yearly', assigned_contact_id: null, assigned_contact_name: 'Nikos', estimated_cost: 100, actual_cost: 0, status: 'pending', template_id: null, sort_order: 0 } as never;
+  const prop13 = { id: 'p1', name: 'Σπίτι Κηφισιά', prop_type: 'apartment', value: 200000, year_built: 1970, sqm: 80 };
   const props12 = [{ id: 'p1', name: 'A', status_detail: 'rent_long', prop_type: 'apartment' }, { id: 'p2', name: 'B', status_detail: 'rent_long', prop_type: 'apartment' }] as never;
   const handover11 = { id: 'h', property_id: 'p1', handover_type: 'check_in' as const, tenant_name: 'Anna', tenant_phone: '', handover_date: '2026-10-01', notes: '', items_snapshot: [{ item_id: 'i1', name: 'Bosch', category: INVENTORY_CATEGORIES[1], condition_at_handover: CONDITIONS[3], condition_notes: '', photo_url: '' }], created_at: '2026-10-01' };
   const archiveFile = (id: string, kind: string, nameDate: string | null, value: number | null): BrowserFile => ({ id, kind, provider: null, nameDate, value, fileName: `${id}.pdf`, title: id, date: nameDate, isImage: false, url: null, downloadUrl: null, originalName: null, afm: null, sizeBytes: 1200 });
@@ -715,6 +783,25 @@ async function main() {
     ['αποδόσεις: βαθμός', () => createElement(GradeCard, { grade: { grade: 'B', score: 70, label: 'Πολύ καλή απόδοση' }, note: 'x' })],
     ['αποδόσεις: ευαισθησία', () => createElement(SensitivitySection, { scenarios: sensitivityScenarios({ nVal: 200000, ltv: '50', loanRate: '4', nLoanYears: 20, grossYieldExact: 5, opexPctOfRent: 20, ifree: '0', netYield: 4, nAppr: 2 }), term: 'short', breakEvenOcc: 55 })],
     ['αποδόσεις: ιστορική διαδρομή', () => createElement(HistorySection, { histYears: '10', setHistYears: nav, hist: [{ year: 2016, value: 100 }, { year: 2026, value: 150 }], histStart: 100, histEnd: 150 } as never)],
+    // Φάση 13: Σχεδιασμός, Χαρτοφυλάκιο, συνεργάτες, υπόλοιπος Λογαριασμός
+    ['σχεδιασμός: κενό', () => createElement(TabPlan, { propertyId: 'p1', userId: 'u1', status: 'vacant', property: prop13 } as never)],
+    ['σχεδιασμός: αμφισβητούμενο', () => createElement(TabPlan, { propertyId: 'p1', userId: 'u1', status: 'disputed', property: prop13 } as never)],
+    ['σχεδιασμός: πώληση', () => createElement(TabPlan, { propertyId: 'p1', userId: 'u1', status: 'for_sale', property: prop13 } as never)],
+    ['σχεδιασμός: ανακαίνιση', () => createElement(TabPlan, { propertyId: 'p1', userId: 'u1', status: 'renovation', property: prop13 } as never)],
+    ['χαρτοφυλάκιο: χωρίς ακίνητα', () => createElement(PortfolioTab, { properties: [], userId: 'u1', onSelectProperty: nav } as never)],
+    ['χαρτοφυλάκιο: φόρτωση', () => createElement(PortfolioTab, { properties: [prop13], userId: 'u1', onSelectProperty: nav } as never)],
+    ['συνεργάτες: ιδιώτης', () => createElement(TabReferral, { userId: 'u1', plan: 'free', profileType: 'individual' } as never)],
+    ['συνεργάτες: επαγγελματίας', () => createElement(TabReferral, { userId: 'u1', plan: 'agency', profileType: 'professional' } as never)],
+    ['ασφάλεια', () => createElement(SecuritySettings)],
+    ['επωνυμία: κλειδωμένη', () => createElement(ReportBranding, { userId: 'u1', plan: 'free', onUpgrade: nav } as never)],
+    ['τι έρχεται', () => createElement(SettingsRoadmap, { userId: 'u1', releaseFrom: 'owner' } as never)],
+    ['υποστήριξη', () => createElement(SupportForm, { plan: 'agency' } as never)],
+    ['γνώμη', () => createElement(Feedback, { target: 'general', embedded: true } as never)],
+    ['σύγκριση πακέτων', () => createElement(PlanComparison, { profileType: 'professional', currentPlan: 'owner', paidPlan: 'owner', onUpgrade: nav } as never)],
+    ['τιμολόγηση', () => createElement(Billing, { userId: 'u1' } as never)],
+    ['αποθήκευση: σφάλμα', () => createElement(SaveNote, { state: 'error' })],
+    ['αποθήκευση: έγινε', () => createElement(SaveNote, { state: 'saved' })],
+    ['μαζική επιλογή', () => createElement(BulkActionBar, { count: 2, countLabel: '2', actions: [], onClear: nav } as never)],
     ['λογιστική που δεν διαβάστηκε', () => createElement(AccountingReadFailed, { onRetry: nav })],
     ['άδεια χρονιά, μακροχρόνια', () => createElement(AccountingStart, { year: 2026, income: { tab: 'tenant', label: 'Καταχώρηση ενοικίου', noun: 'ενοίκια' }, onIncome: nav, onExpense: nav })],
     ['άδεια χρονιά, χωρίς έσοδο', () => createElement(AccountingStart, { year: 2026, income: null, onIncome: nav, onExpense: nav })],
@@ -780,7 +867,8 @@ async function main() {
   ok('δραστηριότητα: άγνωστη ενέργεια, το κλειδί όπως στα ελληνικά', activityEn(S9.activity, { action: 'x_y', metadata: {} } as never) === 'x_y');
   const writeEn = renderToStaticMarkup(createElement(AppLocaleProvider, { locale: 'en' }, createElement(WriteToUs, { en: S9.writeUs })));
   const writeEl = renderToStaticMarkup(createElement(WriteToUs, {}));
-  ok('γράψε μας: στα αγγλικά η φόρμα σημειώνεται ελληνική', writeEn.includes(S9.writeUs.greek) && writeEn.includes('lang="el"') && !writeEl.includes('lang="el"'));
+  // Φάση 13: οι δύο φόρμες έχουν πια δικό τους λεξικό· τίποτα δεν μένει ελληνικό.
+  ok('γράψε μας: η φόρμα στα αγγλικά, χωρίς ελληνικό κομμάτι', writeEn.includes('Your message') && !writeEn.includes('lang="el"') && !GREEK.test(strip(writeEn)) && !writeEl.includes('lang="el"'));
   const qaEn = renderToStaticMarkup(createElement(AppLocaleProvider, { locale: 'en' }, createElement(EventModal, { form: { ...EMPTY_FORM, title: 'Boiler service tomorrow 10am', event_date: '', event_time: '' }, setForm: nav, onSave: nav, onClose: nav, editing: false, saving: false, conflicts: 0 } as never)));
   ok('γρήγορη καταχώρηση στα αγγλικά: «tomorrow 10am»', qaEn.includes('10:00') && qaEn.includes('Boiler service»'));
   ok('γρήγορη καταχώρηση στα ελληνικά: χωρίς αγγλικές λέξεις', parseQuickAdd('Boiler service tomorrow 10am', new Date()).date === null);

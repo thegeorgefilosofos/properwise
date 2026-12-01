@@ -19,14 +19,14 @@
 // η κάρτα το λέει καθαρά αντί να δείχνει απενεργοποιημένο κουμπί.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import * as properties from '@/lib/data/properties';
 // Το προφίλ χρέωσης έχει ένα σπίτι: lib/data/billing.
 import * as billing from '@/lib/data/billing';
 import { nameDaysLeft, nameLockedError, NAME_LOCK_DAYS, NAME_LOCKED_TEXT } from './nameLock';
 import { TextInput, CustomSelect, FIELD_LABEL_ROW } from './UIComponents';
-import { T, Btn, LinkBtn, InfoBanner, Card, SecHdr, Chip, Segmented, fixedCols, fe, fd, Skeleton } from '@/components/Theme';
+import { T, TT, Btn, LinkBtn, InfoBanner, Card, SecHdr, Chip, Segmented, fixedCols, fe, fd, Skeleton } from '@/components/Theme';
 import { PLANS, PLAN_ORDER, normalizePlan, annualPerMonth, type PlanId, type BillingCycle } from '@/lib/billing/plans';
 // Η ΦΑΣΗ ΤΗΣ ΣΥΝΔΡΟΜΗΣ ΔΕΝ ΚΡΙΝΕΤΑΙ ΕΔΩ. Οι καταστάσεις τις ονομάζει ο
 // έμπορος και τις γράφει ο webhook· η οθόνη τις διαβάζει από την ίδια πηγή.
@@ -40,6 +40,7 @@ import { determineVat, vatTreatmentLabel } from '@/lib/billing/invoicing';
 import { isReferralCode } from '@/lib/referral/referral';
 import { doorErrorMessage, testerErrorMessage, type ErrorBody } from '@/lib/billing/billingErrors';
 import { WITHDRAWAL_DAYS, WITHDRAWAL_LABEL, WITHDRAWAL_PATH } from '@/lib/legal/withdrawalLabels';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 interface BillingData {
   doc_type: string; full_name: string; company_name: string; afm: string; doy: string;
@@ -69,6 +70,22 @@ const INIT: BillingData = {
   mor_subscription_id: '', tester_since: '', hold_plan: '', hold_until: '',
 };
 
+/**
+ * Η ΣΥΝΔΡΟΜΗ ΚΑΙ Η ΥΠΑΝΑΧΩΡΗΣΗ ΜΕΝΟΥΝ ΕΛΛΗΝΙΚΕΣ ΣΤΑ ΑΓΓΛΙΚΑ. Λένε χρέωση,
+ * ανανέωση, κάρτα, δοκιμή και επιστροφή χρημάτων: λέξεις που γράφονται μόνο στο
+ * lib/legal/billingWords.ts. Μια αγγλική διατύπωση εδώ θα ήταν νέα δέσμευση.
+ * Στα ελληνικά δεν προσθέτει τίποτα στη σελίδα.
+ */
+function InGreek({ note, children }: { note?: string; children: ReactNode }) {
+  if (!note) return <>{children}</>;
+  return (
+    <div>
+      <p lang="en" style={{ ...TT.caption, margin: `0 0 ${T.sp.sm}px` }}>{note}</p>
+      <div lang="el">{children}</div>
+    </div>
+  );
+}
+
 export default function Billing({ userId, wantPlan = null, wantCycle = null, onPlanChanged, refreshKey = 0 }: {
   userId: string;
   /**
@@ -85,6 +102,7 @@ export default function Billing({ userId, wantPlan = null, wantCycle = null, onP
   /** Ο κύκλος που είχε η σύγκριση τη στιγμή της επιλογής. */
   wantCycle?: BillingCycle | null;
 }) {
+  const BL = useAppEn('billing');
   const supabase = createClient();
   const [d, setD] = useState<BillingData>(INIT);
   const [loading, setLoading] = useState(true);
@@ -179,16 +197,16 @@ export default function Billing({ userId, wantPlan = null, wantCycle = null, onP
       if (savedName && now !== savedName) setNameLockDays(NAME_LOCK_DAYS);
       setSavedName(now);
     }
-    else setSaveErr(nameLockedError(error) ? NAME_LOCKED_TEXT : 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.');
+    else setSaveErr(nameLockedError(error) ? NAME_LOCKED_TEXT : (BL ? BL.notSavedTryAgain : 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.'));
   };
 
-  if (loading) return <Skeleton rows={4} h={44} r={T.radius.inner} style={{ padding: T.sp.lg }} />;
+  if (loading) return <Skeleton rows={4} h={44} r={T.radius.inner} style={{ padding: T.sp.lg }} label={BL ? BL.loading : undefined} />;
   const isInvoice = d.doc_type === 'invoice';
   const country = (d.country || 'GR').toUpperCase();
   const isGr = country === 'GR';
   const reverseCharge = isReverseCharge(d);
-  const vatLabel = isEuCountry(country) ? 'VAT (VIES)' : 'Φορολογικό μητρώο';
-  const vatSummary = vatTreatmentLabel(determineVat(d));
+  const vatLabel = isEuCountry(country) ? 'VAT (VIES)' : (BL ? BL.taxRegistry : 'Φορολογικό μητρώο');
+  const vatSummary = BL ? BL.vat(determineVat(d)) : vatTreatmentLabel(determineVat(d));
 
   return (
     <div>
@@ -204,7 +222,7 @@ export default function Billing({ userId, wantPlan = null, wantCycle = null, onP
           ΚΑΙ ΔΕΝ ΕΙΝΑΙ ΠΡΟΑΠΑΙΤΟΥΜΕΝΟ. Το ταμείο δεν ζει σε αυτή τη σελίδα: ο
           διακομιστής βγάζει σύνδεσμο μιας χρήσης προς τον έμπορο, που ζητά ο
           ίδιος ό,τι του λείπει. Η σειρά δεν ήταν ροή — ήταν συνήθεια. */}
-      <Subscription d={d} wantPlan={wantPlan} wantCycle={wantCycle} wishPlan={wishPlan} wishCycle={wishCycle} onChanged={reload} onLive={setBillingLive} />
+      <InGreek note={BL?.billingGreek}><Subscription d={d} wantPlan={wantPlan} wantCycle={wantCycle} wishPlan={wishPlan} wishCycle={wishCycle} onChanged={reload} onLive={setBillingLive} /></InGreek>
 
       {/* ═══ Η ΥΠΑΝΑΧΩΡΗΣΗ ΕΙΝΑΙ ΠΑΝΤΑ ΕΔΩ, ΟΧΙ ΜΟΝΟ ΟΣΟ ΤΡΕΧΕΙ ΣΥΝΔΡΟΜΗ ═══════════
           Το άρθ. 11α της Οδηγίας 2011/83/ΕΕ (Οδηγία (ΕΕ) 2023/2673· άρθ. 3ζα
@@ -214,13 +232,15 @@ export default function Billing({ userId, wantPlan = null, wantCycle = null, onP
           χωρίς σύνδεση και εδώ έρχεται συμπληρωμένη (lib/legal/withdrawal.ts).
           Χωρίς όρο εμφάνισης: η οθόνη δεν ξέρει την ημερομηνία αγοράς και ένα
           κουμπί που χάνεται τη λάθος μέρα είναι χειρότερο από ένα που μένει. */}
+      <InGreek note={BL?.withdrawalGreek}>
       <Card>
         <SecHdr label="Υπαναχώρηση" />
         <div style={{ fontSize: 13, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55, marginTop: -6, marginBottom: 12 }}>
           Ως καταναλωτής υπαναχωρείς από τη σύμβαση μέσα σε {WITHDRAWAL_DAYS} ημέρες από τη σύναψή της, χωρίς αιτιολογία. Βλέπεις τη δήλωση πριν την επιβεβαιώσεις και λαμβάνεις αποδεικτικό στο email σου.
         </div>
-        <Btn variant="secondary" href={WITHDRAWAL_PATH}>{WITHDRAWAL_LABEL}</Btn>
+        <Btn variant="secondary" href={BL ? '/en/withdrawal' : WITHDRAWAL_PATH}>{WITHDRAWAL_LABEL}</Btn>
       </Card>
+      </InGreek>
 
       {/* ΧΩΡΙΣ ΤΑΜΕΙΟ, ΧΩΡΙΣ ΦΟΡΜΑ. Η οθόνη ζητούσε ΑΦΜ, ΔΟΥ, διεύθυνση και
           τηλέφωνο «για να μη σου ζητηθεί τίποτα στην ενεργοποίηση», ενώ το
@@ -239,9 +259,8 @@ export default function Billing({ userId, wantPlan = null, wantCycle = null, onP
           στοιχείων ιδιοκτήτη σε νέο ακίνητο (AddPropertyWizard). Οι στήλες
           μένουν στη βάση· απλώς δεν ζητούνται. */}
       {billingLive === true && <Card>
-        <SecHdr label="Στοιχεία τιμολόγησης" />
-        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5, marginTop: -6, marginBottom: 14 }}>
-          Τα στοιχεία του παραστατικού τα δίνεις στο ταμείο, όταν πληρώνεις. Εδώ κρατάμε μόνο όσα δείχνουν το καθεστώς ΦΠΑ και συμπληρώνουν τα στοιχεία ιδιοκτήτη σε νέο ακίνητο.{prefilled ? ' Προσυμπληρωμένα από το ακίνητό σου.' : ''}
+        <SecHdr label={BL ? BL.invoiceDetails : 'Στοιχεία τιμολόγησης'} />
+        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5, marginTop: -6, marginBottom: 14 }}>{BL ? BL.youGiveTheDetails : 'Τα στοιχεία του παραστατικού τα δίνεις στο ταμείο, όταν πληρώνεις. Εδώ κρατάμε μόνο όσα δείχνουν το καθεστώς ΦΠΑ και συμπληρώνουν τα στοιχεία ιδιοκτήτη σε νέο ακίνητο.'}{prefilled ? (BL ? BL.preFilledFromYour : ' Προσυμπληρωμένα από το ακίνητό σου.') : ''}
         </div>
         {/* ΤΕΣΣΕΡΙΣ ΣΤΗΛΕΣ, ΓΡΑΜΜΕΝΕΣ ΩΣ ΑΠΟΦΑΣΗ. Το `formGrid` κόβει κάθε στήλη
             σε σταθερό μέγιστο, οπότε στην κάρτα των ρυθμίσεων έβγαζε δύο πεδία
@@ -256,18 +275,18 @@ export default function Billing({ userId, wantPlan = null, wantCycle = null, onP
             Η στοίχιση είναι στην ΚΟΡΥΦΗ: μια ετικέτα δύο γραμμών δεν σπρώχνει
             το διπλανό πεδίο πιο κάτω από τα υπόλοιπα της σειράς. */}
         <div {...fixedCols(4, 14, 'start', 'fc-roomy')}>
-          <CustomSelect label="Τύπος παραστατικού" value={d.doc_type} onChange={v => set('doc_type', v)}
-            options={[{ value: 'receipt', label: 'Απόδειξη (ιδιώτης)' }, { value: 'invoice', label: 'Τιμολόγιο (επιχείρηση)' }]} />
-          <CustomSelect label="Χώρα" value={country} onChange={v => set('country', v)}
-            options={ALL_COUNTRIES.map(c => ({ value: c.code, label: c.name }))} />
-          <TextInput label="Ονοματεπώνυμο" value={d.full_name} onChange={v => set('full_name', v)} placeholder="Όνομα και επώνυμο"
+          <CustomSelect label={BL ? BL.documentType : 'Τύπος παραστατικού'} value={d.doc_type} onChange={v => set('doc_type', v)}
+            options={[{ value: 'receipt', label: (BL ? BL.receiptIndividual : 'Απόδειξη (ιδιώτης)') }, { value: 'invoice', label: (BL ? BL.invoiceBusiness : 'Τιμολόγιο (επιχείρηση)') }]} />
+          <CustomSelect label={BL ? BL.country2 : 'Χώρα'} value={country} onChange={v => set('country', v)}
+            options={ALL_COUNTRIES.map(c => ({ value: c.code, label: BL ? BL.country(c.code, c.name) : c.name }))} />
+          <TextInput label={BL ? BL.fullName : 'Ονοματεπώνυμο'} value={d.full_name} onChange={v => set('full_name', v)} placeholder={BL ? BL.firstAndLastName : 'Όνομα και επώνυμο'}
             disabled={nameLockDays > 0}
-            labelInfo={nameLockDays > 0 ? `${NAME_LOCKED_TEXT} Ξανά σε ${nameLockDays} ${nameLockDays === 1 ? 'ημέρα' : 'ημέρες'}.` : undefined} />
-          {isInvoice && <TextInput label="Επωνυμία εταιρείας" value={d.company_name} onChange={v => set('company_name', v)} placeholder="Παράδειγμα Ε.Ε." />}
+            labelInfo={nameLockDays > 0 ? (BL ? BL.theNameCanChange(nameLockDays, nameLockDays === 1 ? 'day' : 'days') : `${NAME_LOCKED_TEXT} Ξανά σε ${nameLockDays} ${nameLockDays === 1 ? 'ημέρα' : 'ημέρες'}.`) : undefined} />
+          {isInvoice && <TextInput label={BL ? BL.companyName : 'Επωνυμία εταιρείας'} value={d.company_name} onChange={v => set('company_name', v)} placeholder={BL ? BL.exampleLtd : 'Παράδειγμα Ε.Ε.'} />}
           {/* Φορολογικό αναγνωριστικό: ΑΦΜ για Ελλάδα, κοινοτικό VAT (VIES) για ΕΕ, μητρώο για εκτός ΕΕ */}
-          {isInvoice && isGr && <TextInput label="ΑΦΜ" value={d.afm} onChange={v => set('afm', v)} placeholder="123456789" />}
-          {isInvoice && !isGr && <TextInput label={vatLabel} value={d.vat_number} onChange={v => set('vat_number', v)} placeholder={isEuCountry(country) ? `${country}XXXXXXXXX` : 'Αριθμός μητρώου'} />}
-          <TextInput label="Τηλέφωνο" value={d.phone} onChange={v => set('phone', v)} placeholder="69XXXXXXXX" />
+          {isInvoice && isGr && <TextInput label={BL ? BL.taxNumberAfm : 'ΑΦΜ'} value={d.afm} onChange={v => set('afm', v)} placeholder="123456789" />}
+          {isInvoice && !isGr && <TextInput label={vatLabel} value={d.vat_number} onChange={v => set('vat_number', v)} placeholder={isEuCountry(country) ? `${country}XXXXXXXXX` : (BL ? BL.registryNumber : 'Αριθμός μητρώου')} />}
+          <TextInput label={BL ? BL.phone : 'Τηλέφωνο'} value={d.phone} onChange={v => set('phone', v)} placeholder="69XXXXXXXX" />
           {/* ═══ Η ΑΠΟΘΗΚΕΥΣΗ ΕΙΝΑΙ ΤΟ ΤΕΛΕΥΤΑΙΟ ΚΟΥΤΙ ΤΗΣ ΦΟΡΜΑΣ ═══════════════════
               Καθόταν σε δική της σειρά από κάτω, δηλαδή μια ολόκληρη γραμμή για
               ένα κουμπί, ενώ η σειρά ακριβώς από πάνω τελείωνε με άδειο κελί.
@@ -287,7 +306,7 @@ export default function Billing({ userId, wantPlan = null, wantCycle = null, onP
               επιβεβαίωση χαλούσε τη διάταξη που επιβεβαίωνε. */}
           <div style={{ paddingTop: FIELD_LABEL_ROW }}>
             <Btn variant="primary" field onClick={save} disabled={saving}>
-              {saving ? 'Αποθήκευση…' : saved ? 'Αποθηκεύτηκε' : 'Αποθήκευση στοιχείων'}
+              {saving ? (BL ? BL.saving : 'Αποθήκευση…') : saved ? (BL ? BL.saved : 'Αποθηκεύτηκε') : (BL ? BL.saveDetails : 'Αποθήκευση στοιχείων')}
             </Btn>
           </div>
         </div>
@@ -299,8 +318,8 @@ export default function Billing({ userId, wantPlan = null, wantCycle = null, onP
         )}
 
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 12, fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.55 }}>
-          <span style={{ fontWeight: 700, color: 'var(--text-secondary)' }}>Καθεστώς ΦΠΑ</span>
-          <span>{vatSummary}{reverseCharge ? '. Χρειάζεται έγκυρος κοινοτικός VAT (VIES).' : ''}</span>
+          <span style={{ fontWeight: 700, color: 'var(--text-secondary)' }}>{BL ? BL.vatStatus : 'Καθεστώς ΦΠΑ'}</span>
+          <span>{vatSummary}{reverseCharge ? (BL ? BL.aValidEuVat : '. Χρειάζεται έγκυρος κοινοτικός VAT (VIES).') : ''}</span>
         </div>
       </Card>}
     </div>

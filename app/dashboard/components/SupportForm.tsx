@@ -14,6 +14,7 @@ import { PLANS, PLAN_ORDER, type PlanId } from '@/lib/billing/plans';
 import { PRIORITY_FROM } from '@/lib/inbound/priority';
 import { SUPPORT_SUBJECT_MAX, SUPPORT_MESSAGE_MAX, SUPPORT_MESSAGE_MIN } from '@/lib/support/form';
 import { Dictation } from '@/components/dictation/MicButton';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 const field = (focused: boolean) => ({
   width: '100%', boxSizing: 'border-box' as const, padding: '10px 14px', borderRadius: T.radius.inner,
@@ -28,6 +29,7 @@ export default function SupportForm({ plan = 'free', bare }: {
   /** Χωρίς τη δική της κεφαλίδα: ζει μέσα στο «Γράψε μας» (WriteToUs.tsx). */
   bare?: boolean;
 }) {
+  const AC = useAppEn('account');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [focus, setFocus] = useState<'s' | 'm' | null>(null);
@@ -46,11 +48,11 @@ export default function SupportForm({ plan = 'free', bare }: {
         body: JSON.stringify({ subject, message }),
       });
       const data = await res.json().catch(() => ({})) as { error?: string };
-      if (!res.ok) { setError(data.error || 'Το μήνυμα δεν στάλθηκε.'); return; }
+      if (!res.ok) { setError(data.error || (AC ? AC.theMessageWasnT : 'Το μήνυμα δεν στάλθηκε.')); return; }
       setSent(true); setSubject(''); setMessage('');
-      notify('Το μήνυμά σου στάλθηκε. Θα σου απαντήσουμε στο email του λογαριασμού.');
+      notify((AC ? AC.yourMessageWasSent : 'Το μήνυμά σου στάλθηκε. Θα σου απαντήσουμε στο email του λογαριασμού.'));
     } catch {
-      setError('Το μήνυμα δεν στάλθηκε. Έλεγξε τη σύνδεσή σου και ξαναδοκίμασε.');
+      setError((AC ? AC.theMessageWasnT2 : 'Το μήνυμα δεν στάλθηκε. Έλεγξε τη σύνδεσή σου και ξαναδοκίμασε.'));
     } finally {
       setBusy(false);
     }
@@ -62,20 +64,16 @@ export default function SupportForm({ plan = 'free', bare }: {
           στο απαλό accent και τίτλος, ώστε οι δύο κάρτες να διαβάζονται ζευγάρι. */}
       {!bare && <div className="set-head">
         <span className="set-head-ico" aria-hidden="true"><LifeBuoy size={15} /></span>
-        <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.sans, letterSpacing: '-0.01em' }}>
-          Υποστήριξη
-        </span>
+        <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.sans, letterSpacing: '-0.01em' }}>{AC ? AC.support : 'Υποστήριξη'}</span>
       </div>}
-      <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5, margin: bare ? '12px 0 0' : '8px 0 0' }}>
-        Η απάντηση έρχεται στο email του λογαριασμού σου.
-        {priority && ` Με το «${PLANS[plan].name}» τα μηνύματα από εδώ απαντώνται κατά προτεραιότητα.`}
+      <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5, margin: bare ? '12px 0 0' : '8px 0 0' }}>{AC ? AC.theReplyComesTo : 'Η απάντηση έρχεται στο email του λογαριασμού σου.'}{priority && (AC ? AC.withMessagesFromHere(AC.planName(plan)) : ` Με το «${PLANS[plan].name}» τα μηνύματα από εδώ απαντώνται κατά προτεραιότητα.`)}
       </p>
       {/* ΣΤΟ «ΓΡΑΨΕ ΜΑΣ» ΧΩΡΙΣ ΘΕΜΑ: το λέει ήδη η επιλογή «Πρόβλημα» και ένα
           προαιρετικό πεδίο πάνω από το μήνυμα είναι ένα βήμα που δεν χρειάζεται. */}
       {!bare && <Dictation value={subject} style={{ marginTop: 12 }}
         onChange={v => { setSubject(v.slice(0, SUPPORT_SUBJECT_MAX)); if (error) setError(null); }}>
         <input
-          aria-label="Θέμα" value={subject} maxLength={SUPPORT_SUBJECT_MAX} placeholder="Θέμα (προαιρετικό)"
+          aria-label={AC ? AC.subject : 'Θέμα'} value={subject} maxLength={SUPPORT_SUBJECT_MAX} placeholder={AC ? AC.subjectOptional : 'Θέμα (προαιρετικό)'}
           onChange={e => { setSubject(e.target.value); if (error) setError(null); }}
           onFocus={() => setFocus('s')} onBlur={() => setFocus(null)}
           style={field(focus === 's')}
@@ -84,17 +82,17 @@ export default function SupportForm({ plan = 'free', bare }: {
       <Dictation multiline value={message} style={{ marginTop: bare ? 12 : 8 }}
         onChange={v => { setMessage(v.slice(0, SUPPORT_MESSAGE_MAX)); if (error) setError(null); if (sent) setSent(false); }}>
         <textarea
-          aria-label="Το μήνυμά σου" value={message} maxLength={SUPPORT_MESSAGE_MAX} rows={4}
-          placeholder="Τι χρειάζεσαι;"
+          aria-label={AC ? AC.yourMessage2 : 'Το μήνυμά σου'} value={message} maxLength={SUPPORT_MESSAGE_MAX} rows={4}
+          placeholder={AC ? AC.whatDoYouNeed : 'Τι χρειάζεσαι;'}
           onChange={e => { setMessage(e.target.value); if (error) setError(null); if (sent) setSent(false); }}
           onFocus={() => setFocus('m')} onBlur={() => setFocus(null)}
           style={{ ...field(focus === 'm'), resize: 'vertical', minHeight: 96 }}
         />
       </Dictation>
       {error && <div role="alert" style={{ fontSize: 12, color: 'var(--negative)', fontFamily: T.font.sans, marginTop: 6 }}>{error}</div>}
-      {sent && !error && <div role="status" style={{ fontSize: 12, color: 'var(--positive)', fontFamily: T.font.sans, marginTop: 6 }}>Στάλθηκε.</div>}
+      {sent && !error && <div role="status" style={{ fontSize: 12, color: 'var(--positive)', fontFamily: T.font.sans, marginTop: 6 }}>{AC ? AC.sent : 'Στάλθηκε.'}</div>}
       <div style={{ marginTop: 12 }}>
-        <Btn variant="primary" onClick={() => { void send(); }} disabled={!ready}>{busy ? 'Αποστολή…' : 'Αποστολή'}</Btn>
+        <Btn variant="primary" onClick={() => { void send(); }} disabled={!ready}>{busy ? (AC ? AC.sending2 : 'Αποστολή…') : (AC ? AC.send2 : 'Αποστολή')}</Btn>
       </div>
     </div>
   );
