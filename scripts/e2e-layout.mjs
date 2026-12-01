@@ -251,12 +251,25 @@ const PROBE = () => {
     return `${el.tagName.toLowerCase()}${cls}${lab ? ` [${lab}]` : ''}`
   }
   const cv = document.createElement('canvas').getContext('2d')
+  // ── ΤΟ ΠΛΑΤΟΣ ΒΓΑΙΝΕΙ ΑΠΟ ΤΟ ΚΟΥΤΙ, ΟΧΙ ΑΠΟ ΤΟ `clientWidth` ─────────────
+  // Με τον Chrome 159 (Playwright 1.65.1) ο έλεγχος κοκκίνισε σε 95 οθόνες,
+  // ακόμη και στα 1440: «185000» 56 σε 38, σε πεδίο με σταθερό `width: 104`
+  // και `padding: 10px 16px`. Το κουτί αφήνει 104 − 2 − 32 = 70 για κείμενο,
+  // και μέτρησε 38, δηλαδή 70 − 32: το `clientWidth` του `input` επέστρεφε
+  // ήδη το πλάτος ΧΩΡΙΣ το γέμισμα και ο έλεγχος το αφαιρούσε δεύτερη φορά.
+  // Πεδίο σταθερού πλάτους δεν στενεύει από την οθόνη· άλλαξε η μέτρηση, όχι
+  // η εικόνα. Το ίδιο σχήμα είχε το ανεξήγητο «250» 31 σε 17 του Safari πιο
+  // κάτω. Το `offsetWidth` είναι το πλάτος διάταξης του κουτιού και δεν
+  // εξαρτάται από το πώς ο περιηγητής στήνει το εσωτερικό του πεδίου.
+  const roomOf = (el, cs) => el.offsetWidth
+    - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth)
+    - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
   for (const el of document.querySelectorAll('input[placeholder]')) {
     const ph = el.getAttribute('placeholder')
     if (!ph || !el.checkVisibility?.()) continue
     const cs = getComputedStyle(el)
     cv.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
-    const room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+    const room = roomOf(el, cs)
     const need = cv.measureText(ph).width
     // Ενα εικονοστοιχείο είναι στρογγυλοποίηση· τέσσερα είναι χαμένο γράμμα.
     if (need > room + 4) add('ΚΟΜΜΕΝΟ ΠΑΡΑΔΕΙΓΜΑ', ph, `${Math.round(need)} σε ${Math.round(room)} · ${who(el)}`)
@@ -295,7 +308,7 @@ const PROBE = () => {
     }
     const cs = getComputedStyle(el)
     cv.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
-    const room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+    const room = roomOf(el, cs)
     const need = cv.measureText(v).width
     if (need > room + 4) add('ΚΟΜΜΕΝΗ ΤΙΜΗ ΠΕΔΙΟΥ', v, `${Math.round(need)} σε ${Math.round(room)} · ${who(el)}`)
   }
