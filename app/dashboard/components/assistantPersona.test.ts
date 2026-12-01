@@ -353,7 +353,7 @@ for (const prefs of [id(), id({ formal: true }), id({ memory: false }), id({ com
     ok('γνώση: μηνιαία κατάσταση με email', p.includes('«Μηνιαία κατάσταση»') && p.includes('όσο είναι ανοιχτές οι «Υπενθυμίσεις με email»')
       && ['Πλήρης', 'Μερική', 'Ληξιπρόθεσμο', 'Χωρίς μίσθωμα'].every(w => fn.includes(`'${w}'`) && p.includes(`«${w}»`))
       && fn.includes('Μηνιαία κατάσταση') && fn.includes("rpc('reminder_recipients')")
-      && readFileSync('app/dashboard/components/NotificationSettings.tsx', 'utf8').includes('title="Υπενθυμίσεις με email"'));
+      && readFileSync('app/dashboard/components/NotificationSettings.tsx', 'utf8').includes("title={N ? N.email : 'Υπενθυμίσεις με email'}"));
   }
   // Οι ανταμοιβές του προγράμματος συνεργατών από τις σταθερές του lib/referral,
   // με «χωρίς χρέωση» όπως η καρτέλα (TabReferral.tsx), όχι «δωρεάν».

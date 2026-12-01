@@ -1,7 +1,6 @@
 // npx tsx lib/i18n/langOffer.test.ts
 // Η πρόταση γλώσσας της εφαρμογής: μία φορά, μόνο σε αγγλικό περιηγητή, ποτέ αυτόματα.
-import { prefersEnglish, shouldOfferEnglish } from './langOffer'
-import { APP_LANG_OFFER_EN } from './en/langOffer'
+import { prefersEnglish, shouldOfferEnglish, LANG_OFFER_TEXT as APP_LANG_OFFER_EN } from './langOffer'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import AppLangOffer, { LangOfferCard } from '@/app/dashboard/components/AppLangOffer'

@@ -6,6 +6,9 @@
 // Φτάνει μόνο στα αγγλικά, με δυναμικό import() (lib/i18n/appEn.tsx).
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
+import type { PlanId } from '@/lib/billing/plans';
+
 export const SETTINGS_EN = {
   title: 'Account',
   /** Ό,τι μένει ακόμη ελληνικό μέσα στον Λογαριασμό το λέει, αντί να εμφανίζεται σιωπηλά. */
@@ -67,6 +70,8 @@ export const SETTINGS_EN = {
     cancel: 'Cancel',
   },
   plan: {
+    /** Το όνομα του πακέτου από το PLAN_COPY_EN, ποτέ γραμμένο εδώ. */
+    name: (id: PlanId) => PLAN_COPY_EN[id].name,
     count: (n: number, limit: string, one: boolean) => `${n} of ${limit} ${one ? 'property' : 'properties'}`,
     unlimited: 'unlimited',
     atLimit: ' · at the limit',

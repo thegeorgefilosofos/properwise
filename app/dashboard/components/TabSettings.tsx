@@ -54,7 +54,6 @@ import { useAppEn } from '@/lib/i18n/appEn';
 import LanguageSetting from './LanguageSetting';
 import { MYDATA_ON } from '@/lib/mydata/flag';
 import MsgLanguageSetting from './MsgLanguageSetting';
-import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
 import type { SettingsEn } from '@/lib/i18n/en/app/settings';
 
 // Φαίνεται μόνο σε όποιον έχει δώσει πρόσβαση σε γραφείο· φορτώνεται στον περιηγητή.
@@ -837,7 +836,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
           <div className="set-plan" style={{ minWidth: 0 }}>
             <span className="set-item-ico" aria-hidden="true"><BadgeCheck size={16} /></span>
             <span style={{ minWidth: 0 }}>
-              <span className="set-plan-name">{E ? PLAN_COPY_EN[effPlan].name : planMeta.name}</span>
+              <span className="set-plan-name">{E ? E.plan.name(effPlan) : planMeta.name}</span>
               {propertyCount != null && (
                 <span className="set-plan-tag" style={{ fontVariantNumeric: 'tabular-nums', color: atLimit ? 'var(--warning-on-container)' : undefined }}>
                   {E ? <>{E.plan.count(propertyCount, propLimit === Infinity ? E.plan.unlimited : String(propLimit), propLimit === 1)}{atLimit ? E.plan.atLimit : nearLimit ? E.plan.nearLimit : ''}</> : <>{propertyCount} από {propLimitLabel} {propLimit === 1 ? 'ακίνητο' : 'ακίνητα'}{atLimit ? ' · στο όριο' : nearLimit ? ' · ένα ακόμη και φτάνεις το όριο' : ''}</>}
@@ -925,7 +924,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
                     </span>
                   </div>
                   {needsPlan && (
-                    <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginTop: 8 }}>{E ? E.plan.opensWith(PLAN_COPY_EN.agency.name) : <>Ανοίγει με το πακέτο «{PLANS.agency.name}».</>}</div>
+                    <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginTop: 8 }}>{E ? E.plan.opensWith(E.plan.name('agency')) : <>Ανοίγει με το πακέτο «{PLANS.agency.name}».</>}</div>
                   )}
                 </button>
               );

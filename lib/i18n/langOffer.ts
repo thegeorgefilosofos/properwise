@@ -11,6 +11,20 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { browserLacksGreek, type Locale } from './locale';
 
+/**
+ * ΤΑ ΚΕΙΜΕΝΑ ΕΙΝΑΙ ΑΓΓΛΙΚΑ ΚΑΙ ΖΟΥΝ ΕΔΩ, ΟΧΙ ΣΤΟ lib/i18n/en. Η πρόταση φαίνεται
+ * σε ελληνική σελίδα, όπου κανένα αγγλικό λεξικό δεν κατεβαίνει (φύλακας
+ * guard-en-client). Είναι λίγες λέξεις και αποδίδονται με `lang="en"`.
+ */
+export const LANG_OFFER_TEXT = {
+  region: 'Language',
+  text: 'The app is also available in English.',
+  switch: 'Switch to English',
+  switching: 'Switching…',
+  keep: 'Keep Greek',
+  failed: 'The language didn’t change. Try again, or use Account › Appearance and language.',
+};
+
 /** Το κλειδί της συσκευής: η πρόταση έκλεισε εδώ. */
 export const LANG_OFFER_KEY = 'properwise.langOffer';
 

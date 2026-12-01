@@ -3,7 +3,7 @@
 // «THE APP IS ALSO IN ENGLISH»: ΜΙΑ ΠΡΟΤΑΣΗ ΣΤΗΝ ΕΛΛΗΝΙΚΗ ΕΦΑΡΜΟΓΗ
 // ─────────────────────────────────────────────────────────────────────────
 // Ο κανόνας είναι στο lib/i18n/langOffer.ts. Εδώ μόνο διαβάζονται ο
-// περιηγητής, η συσκευή και ο λογαριασμός, και οι δύο κινήσεις:
+// περιηγητής, η συσκευή και ο λογαριασμός. Οι δύο κινήσεις:
 //   «Switch to English»: η ίδια αλλαγή με τις Ρυθμίσεις (LanguageSetting).
 //   «Keep Greek» ή «×»: η πρόταση κλείνει και δεν ξαναβγαίνει.
 // Στον διακομιστή δεν αποδίδεται τίποτα: η ελληνική σελίδα μένει ίδια.
@@ -13,7 +13,8 @@ import { createClient } from '@/lib/supabase/client';
 import { LOCALE_COOKIE, LOCALE_META_KEY, type Locale } from '@/lib/i18n/locale';
 import { rememberAppLocale } from '@/lib/i18n/appEn';
 import { LANG_OFFER_KEY, shouldOfferEnglish } from '@/lib/i18n/langOffer';
-import { APP_LANG_OFFER_EN as T } from '@/lib/i18n/en/langOffer';
+import { LANG_OFFER_TEXT as T } from '@/lib/i18n/langOffer';
+import { LinkBtn } from '@/components/Theme';
 
 const NEVER_CHANGES = () => () => {};
 
@@ -32,10 +33,7 @@ export function LangOfferCard({ busy, error, onSwitch, onKeep }: { busy: boolean
     <div lang="en" role="region" aria-label={T.region} className="po-noprint pw-lang-suggest">
       <p>
         {error ? T.failed : T.text}{' '}
-        <button type="button" onClick={onSwitch} disabled={busy}
-          style={{ background: 'none', border: 0, padding: 0, font: 'inherit', color: 'var(--accent)', fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 2, cursor: 'pointer', whiteSpace: 'nowrap' }}>
-          {busy ? T.switching : T.switch}
-        </button>
+        <LinkBtn onClick={onSwitch} disabled={busy}>{busy ? T.switching : T.switch}</LinkBtn>
       </p>
       <button type="button" aria-label={T.keep} title={T.keep} className="pw-lang-suggest-x" onClick={onKeep} disabled={busy}>
         <svg aria-hidden="true" focusable="false" width={16} height={16} viewBox="0 0 24 24" fill="none"
