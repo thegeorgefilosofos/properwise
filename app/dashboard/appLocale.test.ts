@@ -78,6 +78,21 @@ import CalendarFeedRow from './components/CalendarFeedRow';
 import { NOA_EN } from '@/lib/i18n/en/app/noa';
 import { suggestedOpeners, greeting as noaGreeting, type OpenerContext } from '@/lib/assistant/openers';
 import { AssistantSettings } from './components/assistant/AssistantSettings';
+// Φάση 10: Φάκελος ακινήτου και Δάνειο
+import { FolderBrowser, type BrowserFile } from './components/archive/FolderBrowser';
+import { ArchiveFilters, ActiveFilterTags, type FilterFacet } from './components/archive/ArchiveFilters';
+import { archiveShowMap } from './components/archive/useArchiveShow';
+import { folderTree, NO_PROVIDER, NO_YEAR, PHOTOS } from '@/lib/archive/tree';
+import { KINDS as ARCHIVE_KINDS } from '@/lib/archive/naming';
+import { ARCHIVE_CATEGORIES, FOLDERS } from '@/lib/billing/documents';
+import { PHOTO_CATEGORIES } from '@/lib/billing/scanPrompt';
+import { SavedLoans } from './components/loan/SavedLoans';
+import { Scenarios } from './components/loan/calc/Scenarios';
+import DocChecklist from './components/DocChecklist';
+import ApprovalPanel from './components/ApprovalPanel';
+import { fmtEur, type SavedLoan, type LoanScenario } from './components/TabLoanData';
+import { loanOptionsEn, euriborPeriodEn } from './components/loan/calc/enOptions';
+import { MONTH_MEAN } from '@/lib/market/ecb';
 import { ACCOUNTANT_EN } from '@/lib/i18n/en/app/accountant';
 import { gapsOf, readinessOf, aadeStateLabel, type AadeState, type ClientCounts } from '@/lib/data/accountant';
 import { reasonText, ENTRY_LABEL, ACTION_LABEL, ROLE_HINT } from '@/lib/data/firms';
@@ -136,7 +151,14 @@ const noGreekMarked = (h: string) => {
     const a = h.indexOf(' lang="el"', i);
     if (a < 0) return out + h.slice(i);
     const open = h.lastIndexOf('<', a), tag = /^<(\w+)/.exec(h.slice(open))?.[1] ?? 'span';
-    const gt = h.indexOf('>', a), end = h.indexOf(`</${tag}>`, gt);
+    const gt = h.indexOf('>', a);
+    // Το κλείσιμο του ΙΔΙΟΥ στοιχείου: μετρά τα εμφωλευμένα ομώνυμα (div μέσα σε div).
+    let depth = 1, at = gt, end = -1;
+    while (depth > 0) {
+      const o = h.indexOf(`<${tag}`, at + 1), c = h.indexOf(`</${tag}>`, at + 1);
+      if (c < 0) break;
+      if (o >= 0 && o < c && /[\s>]/.test(h[o + tag.length + 1] ?? '')) { depth++; at = o; } else { depth--; at = c; if (!depth) end = c; }
+    }
     out += h.slice(i, gt + 1);
     if (end < 0) return out;
     i = end;
@@ -180,6 +202,24 @@ async function main() {
   await loadAppEn('enfia');
   await loadAppEn('noa');
   await loadAppEn('accountant');
+  await loadAppEn('archive');
+  await loadAppEn('loan');
+
+  // ── Φάση 10: ο Φάκελος ακινήτου ─────────────────────────────────────
+  const AR = (await import('@/lib/i18n/en/app/archive')).ARCHIVE_EN;
+  ok('φάκελος: κάθε είδος, ράφι και κατηγορία φωτογραφίας στα αγγλικά, στην ίδια σειρά',
+    AR.kinds.length === ARCHIVE_KINDS.length && AR.categories.length === ARCHIVE_CATEGORIES.length && AR.photoCats.length === PHOTO_CATEGORIES.length && FOLDERS.every(f => !!AR.folders[f.key]));
+  const showMap = archiveShowMap(AR);
+  for (const v of [...ARCHIVE_KINDS, ...ARCHIVE_CATEGORIES, ...PHOTO_CATEGORIES, ...FOLDERS.map(f => f.label), NO_PROVIDER, NO_YEAR, PHOTOS])
+    ok(`φάκελος: «${v}» φαίνεται αγγλικά`, !!showMap.get(v) && !GREEK.test(showMap.get(v)!));
+  ok('φάκελος: λεξικό χωρίς ελληνικό γράμμα', !GREEK.test(JSON.stringify(AR)));
+
+  // ── Φάση 10: το Δάνειο ───────────────────────────────────────────────
+  const LN10 = (await import('@/lib/i18n/en/app/loan')).LOAN_EN;
+  const opts10 = loanOptionsEn(LN10);
+  for (const [k, list] of Object.entries(opts10)) ok(`δάνειο: οι επιλογές «${k}» στα αγγλικά`, list.length > 0 && list.every(o => !!o.label && !GREEK.test(`${o.label} ${o.description ?? ''}`)));
+  ok('δάνειο: λεξικό χωρίς ελληνικό γράμμα', !GREEK.test(JSON.stringify(LN10)) && !GREEK.test(Object.values(LN10).filter(v => typeof v === 'function').map(f => String(f)).join(' ')));
+  ok('δάνειο: μέσος όρος μήνα στα αγγλικά', euriborPeriodEn(LN10, '2026-09-30', MONTH_MEAN).includes('September 2026') && euriborPeriodEn(LN10, '2026-09-30', 'x') === '30/09/2026');
 
   // ── Φάση 8: ο χώρος του λογιστή και τα γραφεία ──────────────────────
   const A8 = ACCOUNTANT_EN;
@@ -408,6 +448,19 @@ async function main() {
     { key: 'document', title: 'Τ', hint: 'Η', nav: 'scan', cta: 'Κ', done: false },
   ] } as unknown as StartPanelState;
   const nav = () => {};
+  const archiveFile = (id: string, kind: string, nameDate: string | null, value: number | null): BrowserFile => ({ id, kind, provider: null, nameDate, value, fileName: `${id}.pdf`, title: id, date: nameDate, isImage: false, url: null, downloadUrl: null, originalName: null, afm: null, sizeBytes: 1200 });
+  const archiveNodes = folderTree([archiveFile('a1', ARCHIVE_KINDS[0], '2026-03-01', 35.66), archiveFile('a2', ARCHIVE_KINDS[1], null, null)]);
+  // Ο Φάκελος δίνει στα κομμάτια του ετικέτες ήδη στη γλώσσα της οθόνης (TabDocuments): το ίδιο κι εδώ.
+  function ArchiveCaller({ part }: { part: 'tree' | 'empty' | 'filters' | 'tags' }) {
+    const AR10 = useAppEn('archive');
+    const facets: FilterFacet[] = [{ key: 'category', label: AR10 ? AR10.facets.category : 'Είδος', options: [{ value: ARCHIVE_KINDS[0], count: 1, selected: true }, { value: ARCHIVE_KINDS[1], count: 1, selected: false }] }];
+    const root = AR10 ? AR10.foldersTitle : 'Φάκελοι';
+    if (part === 'filters') return createElement(ArchiveFilters, { facets, onToggle: nav, onClear: nav, resultCount: 2 });
+    if (part === 'tags') return createElement(ActiveFilterTags, { facets, onToggle: nav, onClear: nav });
+    return createElement(FolderBrowser<BrowserFile>, { nodes: part === 'tree' ? archiveNodes : [], focused: part === 'tree', rootLabel: root, onOpen: nav, onUpload: nav });
+  }
+  const savedLoan = { id: 'l1', property_id: 'p1', user_id: 'u1', bank: 'Alpha Bank', loan_type: 'purchase', amount: 120000, property_value: 180000, rate: 3.5, rate_type: 'variable', years: 25, start_date: '2022-01-01', status: 'active', notes: '' } as SavedLoan;
+  const loanScens: LoanScenario[] = [{ id: 's1', label: 'A', amount: 120000, rate: 3.5, years: 25, rateType: 'variable' }, { id: 's2', label: 'B', amount: 120000, rate: 3.2, years: 30, rateType: 'fixed' }];
   const rentTap = { id: 'r1', amount: 500, due: '2026-11-05', year: 2026, month: 11, tenantId: 't1', label: 'Ενοίκιο Νοεμβρίου' };
   const more: [string, () => ReactElement][] = [
     ['λίστα', () => createElement(AgendaPanel, { items: agenda, total: 4, onNavigate: nav })],
@@ -471,6 +524,16 @@ async function main() {
     ['λογαριασμός: διεύθυνση για λογαριασμούς', () => createElement(InboundAddress, { userId: 'u1' })],
     ['λογαριασμός: ειδοποιήσεις', () => createElement(NotificationSettings, { userId: 'u1' })],
     ['λογαριασμός: πρόσβαση λογιστή', () => createElement(AccountantAccess, { userId: 'u1' })],
+    // Φάση 10: Φάκελος ακινήτου και Δάνειο
+    ['φάκελος: φάκελοι με αρχεία', () => createElement(ArchiveCaller, { part: 'tree' })],
+    ['φάκελος: άδειος', () => createElement(ArchiveCaller, { part: 'empty' })],
+    ['φάκελος: φίλτρα', () => createElement(ArchiveCaller, { part: 'filters' })],
+    ['φάκελος: ενεργά φίλτρα', () => createElement(ArchiveCaller, { part: 'tags' })],
+    ['δάνειο: αποθηκευμένα, κανένα', () => createElement(SavedLoans, { savedLoans: [], exportSavedLoans: nav, deleteLoan: nav } as never)],
+    ['δάνειο: αποθηκευμένα, ένα', () => createElement(SavedLoans, { savedLoans: [savedLoan], exportSavedLoans: nav, deleteLoan: nav } as never)],
+    ['δάνειο: σενάρια', () => createElement(Scenarios, { scenarios: loanScens, totalInt: 40000, editingId: null, setEditingId: nav, updScen: nav, applyScen: nav, delScen: nav, scenChart: [] } as never)],
+    ['δάνειο: δικαιολογητικά', () => createElement(DocChecklist, { docs: [{ name: 'Tax return E1' }] })],
+    ['δάνειο: έγκριση', () => createElement(ApprovalPanel, { amount: 120000, years: 25, ratePct: 3.5, propertyValue: 180000, incomeMonthly: 2500, fmtEur })],
     ['λογιστική που δεν διαβάστηκε', () => createElement(AccountingReadFailed, { onRetry: nav })],
     ['άδεια χρονιά, μακροχρόνια', () => createElement(AccountingStart, { year: 2026, income: { tab: 'tenant', label: 'Καταχώρηση ενοικίου', noun: 'ενοίκια' }, onIncome: nav, onExpense: nav })],
     ['άδεια χρονιά, χωρίς έσοδο', () => createElement(AccountingStart, { year: 2026, income: null, onIncome: nav, onExpense: nav })],
