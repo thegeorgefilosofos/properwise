@@ -18,6 +18,7 @@ import { CustomSelect } from '@/app/dashboard/components/UIComponents';
 import { notify, notifyError } from '@/components/Toast';
 import { EXPORT_FORMATS, DEFAULT_FORMAT, resolveFormat, type ReadyFormat } from '@/lib/accounting/exportFormats';
 import { myExportFormat, saveExportFormat } from '@/lib/data/exportPrefs';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 const READY = EXPORT_FORMATS.filter((f): f is ReadyFormat => f.status === 'ready');
 const SOON = EXPORT_FORMATS.filter(f => f.status === 'soon').map(f => f.label);
@@ -27,6 +28,7 @@ export default function ExportFormatCard({ db, userId }: { db: SupabaseClient; u
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [open, setOpen] = useState(false);
+  const A = useAppEn('accountant');
 
   useEffect(() => {
     let alive = true;
@@ -40,9 +42,9 @@ export default function ExportFormatCard({ db, userId }: { db: SupabaseClient; u
     setFormat(next); setSaving(true);
     const ok = await saveExportFormat(db, userId, next);
     setSaving(false);
-    if (!ok) { setFormat(before); notifyError('Η επιλογή δεν αποθηκεύτηκε. Δοκίμασε ξανά.'); return; }
+    if (!ok) { setFormat(before); notifyError(A ? A.formatNotSaved : 'Η επιλογή δεν αποθηκεύτηκε. Δοκίμασε ξανά.'); return; }
     setOpen(false);
-    notify('Αποθηκεύτηκε. Οι πελάτες σου θα παίρνουν αυτή τη μορφή.');
+    notify(A ? A.formatSaved : 'Αποθηκεύτηκε. Οι πελάτες σου θα παίρνουν αυτή τη μορφή.');
   }
 
   const current = resolveFormat(format ?? DEFAULT_FORMAT);
@@ -50,18 +52,18 @@ export default function ExportFormatCard({ db, userId }: { db: SupabaseClient; u
   if (format && !open) {
     return (
       <Card gap={false} className="po-noprint">
-        <RowButton label="Αρχεία πελατών" meta={current.label} onClick={() => setOpen(true)} />
+        <RowButton label={A ? A.clientFiles : 'Αρχεία πελατών'} meta={A ? A.formatLabel[current.id] ?? current.label : current.label} onClick={() => setOpen(true)} />
       </Card>
     );
   }
   return (
     <Card gap={false} className="po-noprint">
-      <SecHdr label="Αρχεία πελατών" />
+      <SecHdr label={A ? A.clientFiles : 'Αρχεία πελατών'} />
       <div style={{ display: 'grid', gap: T.sp.sm }}>
-        <CustomSelect label="Το πρόγραμμά σου" value={current.id} onChange={v => void choose(v)} disabled={saving}
-          options={READY.map(f => ({ value: f.id, label: f.label, description: f.note }))} />
+        <CustomSelect label={A ? A.yourSoftware : 'Το πρόγραμμά σου'} value={current.id} onChange={v => void choose(v)} disabled={saving}
+          options={READY.map(f => ({ value: f.id, label: A ? A.formatLabel[f.id] ?? f.label : f.label, description: A ? A.formatHint[f.id] ?? f.note : f.note }))} />
         <p style={{ margin: 0, fontSize: 'var(--fs-note)', color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.5 }}>
-          {`Κάθε πελάτης σου κατεβάζει τις κινήσεις του σε αυτή τη μορφή. Σύντομα: ${SOON.join(', ')}.`}
+          {A ? A.formatNote(SOON.join(', ')) : `Κάθε πελάτης σου κατεβάζει τις κινήσεις του σε αυτή τη μορφή. Σύντομα: ${SOON.join(', ')}.`}
         </p>
       </div>
     </Card>

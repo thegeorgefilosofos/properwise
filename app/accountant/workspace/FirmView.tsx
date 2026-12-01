@@ -36,6 +36,7 @@ import {
   ROLE_LABEL, ROLE_HINT, ROLES, KIND_LABEL, ACTION_LABEL, canManage,
   type Firm, type FirmFields, type FirmKind, type FirmRole, type AccessEntry,
 } from '@/lib/data/firms';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 const label: React.CSSProperties = { ...TT.label, color: 'var(--text-tertiary)', margin: 0 };
 const note: React.CSSProperties = { fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', margin: 0, fontFamily: T.font.sans, lineHeight: 1.6 };
@@ -72,6 +73,9 @@ export default function FirmView() {
   // από το προφίλ τιμολόγησης· ο λογαριασμός γραφείου συχνά δεν έχει. Η
   // δική μου γραμμή έδειχνε σκέτο email.
   const [myName, setMyName] = useState<string | null>(null);
+  const A = useAppEn('accountant');
+  const why = (r: string) => (A ? A.reason(r) : reasonText(r));
+  const roleOf = (r: FirmRole) => (A ? A.role[r] : ROLE_LABEL[r]);
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       setMe(data.user?.id ?? null);
@@ -117,8 +121,8 @@ export default function FirmView() {
     setSaving(true);
     const r = await saveFirm(supabase, { ...fields, name: fields.name.trim(), afm: fields.afm.trim() });
     setSaving(false);
-    if (!r.ok) { notifyError(reasonText(r.reason)); return; }
-    notify('Τα στοιχεία του γραφείου αποθηκεύτηκαν.');
+    if (!r.ok) { notifyError(why(r.reason)); return; }
+    notify(A ? A.saved : 'Τα στοιχεία του γραφείου αποθηκεύτηκαν.');
     await load();
   };
 
@@ -130,7 +134,7 @@ export default function FirmView() {
     setInvErr(''); setSending(true);
     const email = inv.email.trim().toLowerCase();
     const r = await invite(supabase, email, inv.role);
-    if (!r.ok) { setSending(false); setInvErr(reasonText(r.reason)); return; }
+    if (!r.ok) { setSending(false); setInvErr(why(r.reason)); return; }
     // ΤΟ EMAIL ΦΕΥΓΕΙ ΜΟΝΟ ΣΕ ΕΚΚΡΕΜΗ ΠΡΟΣΚΛΗΣΗ. Η οθόνη έγραφε «Η πρόσκληση
     // στάλθηκε.» ενώ δεν έφευγε κανένα μήνυμα. Τώρα το λέει μόνο αν έφυγε.
     const existing = r.data?.existing === true;
@@ -142,7 +146,7 @@ export default function FirmView() {
     // ΤΟ TOAST ΛΕΕΙ ΜΟΝΟ Ο,ΤΙ ΕΓΙΝΕ. «Στάλθηκε email» μόνο όταν η συνάρτηση
     // απάντησε `sent: true`· αλλιώς η πρόσκληση υπάρχει και το μέλος μπαίνει
     // στην πύλη με αυτή τη διεύθυνση (lib/data/firms.ts, `inviteOutcome`).
-    notify(inviteOutcome({ existing, member, mail, email, portal: `${SITE_HOST}${PORTAL_HOME}` }), mail === 'sent' || member ? undefined : { duration: 9000 });
+    notify((A ? A.inviteOutcome : inviteOutcome)({ existing, member, mail, email, portal: `${SITE_HOST}${PORTAL_HOME}` }), mail === 'sent' || member ? undefined : { duration: 9000 });
     await load();
   };
 
@@ -151,22 +155,22 @@ export default function FirmView() {
     setRoleBusy(id);
     const r = await setRole(supabase, id, role);
     setRoleBusy(null);
-    if (!r.ok) notifyError(reasonText(r.reason));
+    if (!r.ok) notifyError(why(r.reason));
     await load();
   };
 
   const remove = async (id: string, who: string, invited: boolean, self: boolean) => {
     const ok = await confirmDialog({
-      title: self ? 'Αποχώρηση από το γραφείο' : invited ? 'Ακύρωση πρόσκλησης' : `Αφαίρεση μέλους: ${who}`,
-      message: self
+      title: A ? (self ? A.leaveFirm : invited ? A.cancelInvite : A.removeMember(who)) : self ? 'Αποχώρηση από το γραφείο' : invited ? 'Ακύρωση πρόσκλησης' : `Αφαίρεση μέλους: ${who}`,
+      message: A ? (self ? A.leaveMsg : invited ? A.cancelInviteMsg : A.removeMemberMsg) : self
         ? 'Δεν θα βλέπεις πια τους πελάτες του γραφείου.'
         : invited ? 'Η πρόσκληση παύει να ισχύει.' : 'Χάνει αμέσως την πρόσβαση στους πελάτες του γραφείου. Οι αναθέσεις του σβήνονται.',
-      confirmLabel: self ? 'Αποχώρηση' : invited ? 'Ακύρωση πρόσκλησης' : 'Αφαίρεση',
+      confirmLabel: A ? (self ? A.leave : invited ? A.cancelInvite : A.remove) : self ? 'Αποχώρηση' : invited ? 'Ακύρωση πρόσκλησης' : 'Αφαίρεση',
       tone: 'negative',
     });
     if (!ok) return;
     const r = await removeMember(supabase, id);
-    if (!r.ok) { notifyError(reasonText(r.reason)); return; }
+    if (!r.ok) { notifyError(why(r.reason)); return; }
     // ΠΛΗΡΗΣ ΦΟΡΤΩΣΗ: με `router.push` στην ίδια σελίδα η λίστα έμενε με τους
     // πελάτες του γραφείου που μόλις άφησε.
     if (self) { hardNavigate(PORTAL_HOME); return; }
@@ -177,12 +181,12 @@ export default function FirmView() {
 
   return (
     <div className="po-floor" style={{ background: 'var(--bg-base)', minHeight: '100vh', paddingBottom: 72 }}>
-      <PortalBar back={{ href: PORTAL_HOME, label: 'Οι πελάτες σου' }} firmOnly={firm?.firmOnly} />
+      <PortalBar back={{ href: PORTAL_HOME, label: A ? A.backToClients : 'Οι πελάτες σου' }} firmOnly={firm?.firmOnly} />
       <main style={wrap}>
         {failed ? (
           <Card style={{ marginTop: T.sp.xl }}>
-            <p style={{ ...note, color: 'var(--text-secondary)', marginBottom: T.sp.md }}>Δεν φόρτωσαν τα στοιχεία του γραφείου. Δεν σημαίνει ότι λείπουν· απλώς δεν πήραμε απάντηση.</p>
-            <Btn onClick={() => void load()}>Δοκίμασε ξανά</Btn>
+            <p style={{ ...note, color: 'var(--text-secondary)', marginBottom: T.sp.md }}>{A ? A.firmFailed : 'Δεν φόρτωσαν τα στοιχεία του γραφείου. Δεν σημαίνει ότι λείπουν· απλώς δεν πήραμε απάντηση.'}</p>
+            <Btn onClick={() => void load()}>{A ? A.retry : 'Δοκίμασε ξανά'}</Btn>
           </Card>
         ) : firm === undefined ? (
           <div style={{ marginTop: T.sp.xl, display: 'grid', gap: T.sp.md }} aria-busy="true">
@@ -190,13 +194,13 @@ export default function FirmView() {
           </div>
         ) : firm === null ? (
           <>
-            <PortalTitle over="Νέο γραφείο" title="Τα στοιχεία του γραφείου"
-              meta="Η επωνυμία φαίνεται στους ιδιοκτήτες που σε εξουσιοδοτούν και στα μέλη που προσκαλείς." />
+            <PortalTitle over={A ? A.newFirm : 'Νέο γραφείο'} title={A ? A.firmDetailsTitle : 'Τα στοιχεία του γραφείου'}
+              meta={A ? A.firmDetailsMeta : 'Η επωνυμία φαίνεται στους ιδιοκτήτες που σε εξουσιοδοτούν και στα μέλη που προσκαλείς.'} />
             <Card>
               <FirmForm fields={fields} onChange={setFields} afmBad={afmBad} disabled={saving} />
               <div style={{ marginTop: T.sp.xl }}>
                 <Btn variant="primary" onClick={() => void save()} disabled={saving || afmBad || !fields.name.trim()}>
-                  {saving ? 'Δημιουργία…' : 'Δημιουργία γραφείου'}
+                  {saving ? (A ? A.creating : 'Δημιουργία…') : (A ? A.createFirm : 'Δημιουργία γραφείου')}
                 </Btn>
               </div>
             </Card>
@@ -204,10 +208,10 @@ export default function FirmView() {
         ) : (
           <>
             <PortalTitle
-              over={KIND_LABEL[firm.kind]}
+              over={A ? A.kind[firm.kind] : KIND_LABEL[firm.kind]}
               title={firm.name}
-              meta={[firm.afm ? `ΑΦΜ ${firm.afm}` : '', ROLE_LABEL[firm.role]].filter(Boolean).join(' · ')}
-              right={manager ? <Btn variant="primary" onClick={() => { setInvErr(''); setInviting(true); }}>Πρόσκληση μέλους</Btn> : undefined}
+              meta={[firm.afm ? `${A ? A.afmLabel : 'ΑΦΜ'} ${firm.afm}` : '', roleOf(firm.role)].filter(Boolean).join(' · ')}
+              right={manager ? <Btn variant="primary" onClick={() => { setInvErr(''); setInviting(true); }}>{A ? A.inviteMember : 'Πρόσκληση μέλους'}</Btn> : undefined}
             />
 
             {/* ── ΜΕΛΗ ── */}
@@ -217,7 +221,7 @@ export default function FirmView() {
                 αναμονή» της πρόσκλησης 16 εικονοστοιχεία πιο μέσα από τα ονόματα. */}
             <style>{`@media (max-width:560px){.firm-role-side{flex:1 1 100%!important}.firm-role-col{flex:1 1 auto!important;width:auto!important;padding-left:0!important}}`}</style>
             <section aria-labelledby="firm-members">
-              <h2 id="firm-members" style={{ ...label, margin: `0 0 ${T.sp.sm}px` }}>Μέλη</h2>
+              <h2 id="firm-members" style={{ ...label, margin: `0 0 ${T.sp.sm}px` }}>{A ? A.members : 'Μέλη'}</h2>
               <Card gap={false} style={{ padding: 0 }}>
                 <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
                   {firm.members.map((m, i) => {
@@ -237,27 +241,27 @@ export default function FirmView() {
                           <p style={{ ...note, marginTop: 2 }}>
                             {name ? `${m.email} · ` : ''}
                             {invited
-                              ? <span style={num}>{`Πρόσκληση στις ${fd(m.invitedAt)}`}</span>
-                              : <span style={num}>{`${m.clients === 1 ? '1 πελάτης' : `${m.clients} πελάτες`}${m.joinedAt ? ` · από ${fd(m.joinedAt)}` : ''}`}</span>}
+                              ? <span style={num}>{A ? A.invitedOn(fd(m.invitedAt)) : `Πρόσκληση στις ${fd(m.invitedAt)}`}</span>
+                              : <span style={num}>{A ? A.memberClients(m.clients, m.joinedAt ? fd(m.joinedAt) : null) : `${m.clients === 1 ? '1 πελάτης' : `${m.clients} πελάτες`}${m.joinedAt ? ` · από ${fd(m.joinedAt)}` : ''}`}</span>}
                           </p>
                         </div>
                         <div className="firm-role-side" style={{ display: 'flex', alignItems: 'center', gap: T.sp.sm, flex: '0 1 auto', minWidth: 0 }}>
                           {manager && !invited ? (
                             <div className="firm-role-col" style={{ width: ROLE_COL }}>
-                              <CustomSelect ariaLabel={`Ρόλος: ${who}`} value={m.role} disabled={roleBusy !== null}
+                              <CustomSelect ariaLabel={A ? A.roleOf(who) : `Ρόλος: ${who}`} value={m.role} disabled={roleBusy !== null}
                                 onChange={v => void changeRole(m.id, v as FirmRole)}
-                                options={ROLES.map(r => ({ value: r, label: ROLE_LABEL[r] }))} />
+                                options={ROLES.map(r => ({ value: r, label: roleOf(r) }))} />
                             </div>
                           ) : (
                             /* Ίδιο πλάτος με το dropdown: η στήλη των ρόλων στοιχίζεται και χωρίς αυτό. */
                             <span className="firm-role-col" style={{ flex: '0 1 auto', width: manager ? ROLE_COL : undefined, paddingLeft: manager ? 16 : 0, boxSizing: 'border-box', fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', fontFamily: T.font.sans, whiteSpace: 'nowrap' }}>
-                              {invited ? `${ROLE_LABEL[m.role]} · σε αναμονή` : ROLE_LABEL[m.role]}
+                              {invited ? `${roleOf(m.role)} · ${A ? A.pending : 'σε αναμονή'}` : roleOf(m.role)}
                             </span>
                           )}
                           {menu && (
-                            <ActionMenu iconOnly label={`Ενέργειες για ${who}`} title={`Ενέργειες για ${who}`} items={[{
+                            <ActionMenu iconOnly label={A ? A.actionsFor(who) : `Ενέργειες για ${who}`} title={A ? A.actionsFor(who) : `Ενέργειες για ${who}`} items={[{
                               key: 'remove',
-                              label: self ? 'Αποχώρηση από το γραφείο' : invited ? 'Ακύρωση πρόσκλησης' : 'Αφαίρεση από το γραφείο',
+                              label: A ? (self ? A.leaveFirm : invited ? A.cancelInvite : A.removeFromFirm) : self ? 'Αποχώρηση από το γραφείο' : invited ? 'Ακύρωση πρόσκλησης' : 'Αφαίρεση από το γραφείο',
                               danger: true,
                               onClick: () => void remove(m.id, who, invited, self),
                             }]} />
@@ -272,13 +276,13 @@ export default function FirmView() {
 
             {/* ── ΣΤΟΙΧΕΙΑ ── */}
             <section aria-labelledby="firm-details" style={{ marginTop: T.sp.section }}>
-              <h2 id="firm-details" style={{ ...label, margin: `0 0 ${T.sp.sm}px` }}>Στοιχεία γραφείου</h2>
+              <h2 id="firm-details" style={{ ...label, margin: `0 0 ${T.sp.sm}px` }}>{A ? A.firmDetails : 'Στοιχεία γραφείου'}</h2>
               <Card gap={false}>
                 {manager ? <FirmForm fields={fields} onChange={setFields} afmBad={afmBad} disabled={saving} /> : <FirmFacts firm={firm} />}
                 {manager && (
                   <div style={{ marginTop: T.sp.xl }}>
                     <Btn variant="secondary" onClick={() => void save()} disabled={!dirty || saving || afmBad || !fields.name.trim()}>
-                      {saving ? 'Αποθήκευση…' : 'Αποθήκευση'}
+                      {saving ? (A ? A.saving : 'Αποθήκευση…') : (A ? A.save : 'Αποθήκευση')}
                     </Btn>
                   </div>
                 )}
@@ -288,10 +292,10 @@ export default function FirmView() {
             {/* ── ΙΣΤΟΡΙΚΟ ── */}
             {manager && (
               <section aria-labelledby="firm-history" style={{ marginTop: T.sp.section }}>
-                <h2 id="firm-history" style={{ ...label, margin: `0 0 ${T.sp.sm}px` }}>Ιστορικό πρόσβασης</h2>
+                <h2 id="firm-history" style={{ ...label, margin: `0 0 ${T.sp.sm}px` }}>{A ? A.history : 'Ιστορικό πρόσβασης'}</h2>
                 {history !== null && history.length === 0 ? (
-                  <EmptyState page icon={<History size={20} />} title="Κανένα άνοιγμα ακόμη"
-                    hint="Εδώ φαίνεται ποιο μέλος άνοιξε ποιον πελάτη και πότε, μόλις ανοίξει ο πρώτος φάκελος." />
+                  <EmptyState page icon={<History size={20} />} title={A ? A.historyEmptyTitle : 'Κανένα άνοιγμα ακόμη'}
+                    hint={A ? A.historyEmptyHint : 'Εδώ φαίνεται ποιο μέλος άνοιξε ποιον πελάτη και πότε, μόλις ανοίξει ο πρώτος φάκελος.'} />
                 ) : (
                 <Card gap={false} style={history && history.length > 0 ? { padding: 0 } : undefined}>
                   {history === null ? <Skeleton h={48} /> : (
@@ -306,14 +310,14 @@ export default function FirmView() {
                             <span style={{ ...num, color: 'var(--text-tertiary)' }}>{fd(h.at)}</span>
                             <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                               <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{h.member}</strong>
-                              {` · ${ACTION_LABEL[h.action] ?? h.action} · ${h.owner}`}
+                              {` · ${(A ? A.accessAction[h.action] : ACTION_LABEL[h.action]) ?? h.action} · ${h.owner}`}
                             </span>
                           </li>
                         ))}
                       </ul>
                       {history.length > HISTORY_SHOWN && !allHistory && (
                         <div style={{ padding: `${T.sp.sm}px ${T.sp.lg}px ${T.sp.md}px`, borderTop: '1px solid var(--border-subtle)' }}>
-                          <Btn variant="ghost" onClick={() => setAllHistory(true)}>{`Όλο το ιστορικό (${history.length})`}</Btn>
+                          <Btn variant="ghost" onClick={() => setAllHistory(true)}>{A ? A.allHistory(history.length) : `Όλο το ιστορικό (${history.length})`}</Btn>
                         </div>
                       )}
                     </>
@@ -326,22 +330,22 @@ export default function FirmView() {
         )}
       </main>
 
-      <Modal open={inviting} onClose={() => setInviting(false)} title="Πρόσκληση μέλους" size="sm"
+      <Modal open={inviting} onClose={() => setInviting(false)} title={A ? A.inviteMember : 'Πρόσκληση μέλους'} size="sm"
         footer={
           <>
-            <Btn variant="ghost" onClick={() => setInviting(false)}>Ακύρωση</Btn>
-            <Btn variant="primary" onClick={() => void sendInvite()} disabled={sending || !inv.email.trim()}>{sending ? 'Αποστολή…' : 'Στείλε πρόσκληση'}</Btn>
+            <Btn variant="ghost" onClick={() => setInviting(false)}>{A ? A.cancel : 'Ακύρωση'}</Btn>
+            <Btn variant="primary" onClick={() => void sendInvite()} disabled={sending || !inv.email.trim()}>{sending ? (A ? A.sending : 'Αποστολή…') : (A ? A.sendInvite : 'Στείλε πρόσκληση')}</Btn>
           </>
         }>
         <div style={{ display: 'grid', gap: T.sp.lg }}>
-          <TextInput label="Ηλεκτρονικό ταχυδρομείο" type="email" inputMode="email" value={inv.email}
+          <TextInput label={A ? A.email : 'Ηλεκτρονικό ταχυδρομείο'} type="email" inputMode="email" value={inv.email}
             onChange={v => { setInv(s => ({ ...s, email: v })); setInvErr(''); }}
             onKeyDown={e => { if (e.key === 'Enter') void sendInvite(); }}
             placeholder="onoma@grafeio.gr" />
           <div>
-            <CustomSelect label="Ρόλος" value={inv.role} onChange={v => setInv(s => ({ ...s, role: v as FirmRole }))}
-              options={ROLES.map(r => ({ value: r, label: ROLE_LABEL[r] }))} />
-            <p style={{ ...note, marginTop: T.sp.xs + 2 }}>{ROLE_HINT[inv.role]}</p>
+            <CustomSelect label={A ? A.roleLabel : 'Ρόλος'} value={inv.role} onChange={v => setInv(s => ({ ...s, role: v as FirmRole }))}
+              options={ROLES.map(r => ({ value: r, label: roleOf(r) }))} />
+            <p style={{ ...note, marginTop: T.sp.xs + 2 }}>{A ? A.roleHint[inv.role] : ROLE_HINT[inv.role]}</p>
           </div>
           {invErr && <p role="alert" style={{ ...note, color: 'var(--negative)' }}>{invErr}</p>}
         </div>
@@ -352,8 +356,9 @@ export default function FirmView() {
 
 /** Τα στοιχεία για όσους δεν τα αλλάζουν: κείμενο, όχι κλειδωμένα πεδία. */
 function FirmFacts({ firm }: { firm: Firm }) {
+  const A = useAppEn('accountant');
   const rows: [string, string | null][] = [
-    ['Επωνυμία', firm.name], ['ΑΦΜ', firm.afm], ['Είδος', KIND_LABEL[firm.kind]], ['Τηλέφωνο', firm.phone], ['Διεύθυνση', firm.address],
+    [A ? A.name : 'Επωνυμία', firm.name], [A ? A.afmLabel : 'ΑΦΜ', firm.afm], [A ? A.kindLabel : 'Είδος', A ? A.kind[firm.kind] : KIND_LABEL[firm.kind]], [A ? A.phone : 'Τηλέφωνο', firm.phone], [A ? A.address : 'Διεύθυνση', firm.address],
   ];
   return (
     <dl style={{ display: 'grid', gridTemplateColumns: 'minmax(96px, auto) minmax(0, 1fr)', gap: `${T.sp.sm}px ${T.sp.lg}px`, margin: 0 }}>
@@ -371,6 +376,7 @@ function FirmFacts({ firm }: { firm: Firm }) {
 export function FirmForm({ fields, onChange, afmBad, disabled }: {
   fields: FirmFields; onChange: (f: FirmFields) => void; afmBad: boolean; disabled?: boolean;
 }) {
+  const A = useAppEn('accountant');
   const set = <K extends keyof FirmFields>(k: K) => (v: FirmFields[K]) => onChange({ ...fields, [k]: v });
   return (
     // ΣΕΙΡΑ ΠΕΔΙΩΝ ΠΟΥ ΓΕΜΙΖΕΙ ΤΟ ΠΛΑΤΟΣ (fieldRow), ΟΧΙ ΣΤΗΛΕΣ ΜΕ ΤΑΒΑΝΙ. Το
@@ -380,18 +386,18 @@ export function FirmForm({ fields, onChange, afmBad, disabled }: {
       {/* ΕΠΩΝΥΜΙΑ ΚΑΙ ΔΙΕΥΘΥΝΣΗ ΤΥΛΙΓΟΝΤΑΙ. Είναι μακριές στην πράξη και σε
           μονόγραμμο πεδίο κόβονταν στα 320 και στα 390. */}
       <div style={{ flexBasis: '100%' }}>
-        <Textarea label="Επωνυμία" value={fields.name} onChange={set('name')} rows={1} autoGrow />
+        <Textarea label={A ? A.name : 'Επωνυμία'} value={fields.name} onChange={set('name')} rows={1} autoGrow />
       </div>
       <div>
-        <TextInput label="ΑΦΜ" value={fields.afm} onChange={v => set('afm')(v.replace(/\D/g, '').slice(0, 9))}
+        <TextInput label={A ? A.afmLabel : 'ΑΦΜ'} value={fields.afm} onChange={v => set('afm')(v.replace(/\D/g, '').slice(0, 9))}
           inputMode="numeric" disabled={disabled} placeholder="123456789" />
-        {afmBad && <p role="alert" style={{ ...note, color: 'var(--negative)', marginTop: T.sp.xs }}>Ο ΑΦΜ δεν είναι έγκυρος. Έλεγξε τα ψηφία.</p>}
+        {afmBad && <p role="alert" style={{ ...note, color: 'var(--negative)', marginTop: T.sp.xs }}>{A ? A.afmBad : 'Ο ΑΦΜ δεν είναι έγκυρος. Έλεγξε τα ψηφία.'}</p>}
       </div>
-      <CustomSelect label="Είδος" value={fields.kind} onChange={v => set('kind')(v as FirmKind)} disabled={disabled}
-        options={(Object.keys(KIND_LABEL) as FirmKind[]).map(k => ({ value: k, label: KIND_LABEL[k] }))} />
-      <TextInput label="Τηλέφωνο" type="tel" inputMode="tel" value={fields.phone} onChange={set('phone')} disabled={disabled} />
+      <CustomSelect label={A ? A.kindLabel : 'Είδος'} value={fields.kind} onChange={v => set('kind')(v as FirmKind)} disabled={disabled}
+        options={(Object.keys(KIND_LABEL) as FirmKind[]).map(k => ({ value: k, label: A ? A.kind[k] : KIND_LABEL[k] }))} />
+      <TextInput label={A ? A.phone : 'Τηλέφωνο'} type="tel" inputMode="tel" value={fields.phone} onChange={set('phone')} disabled={disabled} />
       <div style={{ flexBasis: '100%' }}>
-        <Textarea label="Διεύθυνση" value={fields.address} onChange={set('address')} rows={1} autoGrow />
+        <Textarea label={A ? A.address : 'Διεύθυνση'} value={fields.address} onChange={set('address')} rows={1} autoGrow />
       </div>
     </div>
   );

@@ -25,6 +25,7 @@ import { TextInput } from '@/app/dashboard/components/UIComponents';
 import { MFA_SAY, MFA_NAME_CONFLICT, pendingTotpIds, totpFriendlyName } from '@/lib/auth/mfa';
 import { logActivity } from '@/lib/activity';
 import { PortalBar, PortalTitle, portalWrap } from '../Chrome';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 type Step =
   | { kind: 'loading' }
@@ -86,6 +87,8 @@ export default function SecondStep({ onDone }: { onDone: () => void }) {
   const [err, setErr] = useState('');
   const [tries, setTries] = useState(0);
   const [copied, setCopied] = useState(false);
+  const A = useAppEn('accountant');
+  const say = A ? { ask: A.mfaAsk, wrong: A.mfaWrong, stuck: A.mfaStuck } : MFA_SAY;
 
   const copySecret = async (secret: string) => {
     try {
@@ -125,7 +128,7 @@ export default function SecondStep({ onDone }: { onDone: () => void }) {
 
   const verify = async () => {
     if (step.kind !== 'enroll' && step.kind !== 'challenge') return;
-    if (code.length !== 6) { setErr(MFA_SAY.wrong); return; }
+    if (code.length !== 6) { setErr(say.wrong); return; }
     setBusy(true); setErr('');
     const { data: ch, error: chErr } = await supabase.auth.mfa.challenge({ factorId: step.id });
     const { error } = ch && !chErr
@@ -134,7 +137,7 @@ export default function SecondStep({ onDone }: { onDone: () => void }) {
     setBusy(false);
     // ΕΝΑ ΜΗΝΥΜΑ ΓΙΑ ΚΑΘΕ ΑΠΟΤΥΧΙΑ: «λάθος κωδικός» και «έληξε η πρόκληση»
     // δεν ξεχωρίζουν από έξω (app/login/page.tsx).
-    if (error) { setErr(MFA_SAY.wrong); setCode(''); return; }
+    if (error) { setErr(say.wrong); setCode(''); return; }
     if (step.kind === 'enroll') void logActivity(supabase, 'mfa_enabled', 'security');
     onDone();
   };
@@ -145,13 +148,13 @@ export default function SecondStep({ onDone }: { onDone: () => void }) {
           δίπλα δίπλα δεν χωρούσαν στα 390 και το κουμπί έβγαινε έξω από την κάρτα. */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: T.sp.sm, alignItems: 'center', maxWidth: 420 }}>
         <div style={{ flex: '999 1 180px', minWidth: 0 }}>
-          <TextInput ariaLabel="Εξαψήφιος κωδικός" inputMode="numeric" mono placeholder="123456"
+          <TextInput ariaLabel={A ? A.mfaCodeAria : 'Εξαψήφιος κωδικός'} inputMode="numeric" mono placeholder="123456"
             value={code} onChange={v => { setCode(v.replace(/\D/g, '').slice(0, 6)); setErr(''); }}
             onKeyDown={e => { if (e.key === 'Enter') void verify(); }} />
         </div>
         <div style={{ flex: '1 1 auto', display: 'grid' }}>
           <Btn variant="primary" size="lg" onClick={() => void verify()} disabled={busy || code.length !== 6}>
-            {busy ? 'Επιβεβαίωση…' : step.kind === 'enroll' ? 'Ενεργοποίηση' : 'Συνέχεια'}
+            {busy ? (A ? A.mfaChecking : 'Επιβεβαίωση…') : step.kind === 'enroll' ? (A ? A.mfaEnable : 'Ενεργοποίηση') : (A ? A.mfaContinue : 'Συνέχεια')}
           </Btn>
         </div>
       </div>
@@ -169,19 +172,19 @@ export default function SecondStep({ onDone }: { onDone: () => void }) {
             ίδια δεξιά άκρη· η εξήγηση δεν σέρνεται πέρα από την κάρτα. */}
         <div style={{ maxWidth: 640 }}>
         <PortalTitle
-          over={enrolling ? 'Πριν από τον πρώτο πελάτη' : 'Δεύτερο βήμα'}
-          title="Επαλήθευση δύο βημάτων"
+          over={enrolling ? (A ? A.mfaBeforeFirst : 'Πριν από τον πρώτο πελάτη') : (A ? A.mfaSecond : 'Δεύτερο βήμα')}
+          title={A ? A.mfaTitle : 'Επαλήθευση δύο βημάτων'}
           meta={enrolling
-            ? 'Το γραφείο βλέπει φακέλους άλλων ανθρώπων. Γι’ αυτό κάθε μέλος μπαίνει με τον κωδικό του και με την εφαρμογή επαλήθευσης στο κινητό.'
-            : MFA_SAY.ask}
+            ? (A ? A.mfaWhy : 'Το γραφείο βλέπει φακέλους άλλων ανθρώπων. Γι’ αυτό κάθε μέλος μπαίνει με τον κωδικό του και με την εφαρμογή επαλήθευσης στο κινητό.')
+            : say.ask}
         />
 
         {step.kind === 'loading' && <Card><Skeleton h={168} /></Card>}
 
         {step.kind === 'unavailable' && (
           <Card>
-            <p style={{ ...TT.body, color: 'var(--text-secondary)', margin: '0 0 14px' }}>{MFA_SAY.stuck}</p>
-            <Btn onClick={() => { setStep({ kind: 'loading' }); setTries(t => t + 1); }}>Δοκίμασε ξανά</Btn>
+            <p style={{ ...TT.body, color: 'var(--text-secondary)', margin: '0 0 14px' }}>{say.stuck}</p>
+            <Btn onClick={() => { setStep({ kind: 'loading' }); setTries(t => t + 1); }}>{A ? A.retry : 'Δοκίμασε ξανά'}</Btn>
           </Card>
         )}
 
@@ -194,19 +197,19 @@ export default function SecondStep({ onDone }: { onDone: () => void }) {
                   εξαψήφιος. Το ίδιο πλάτος σε οθόνη και κινητό, ώστε τα κείμενα να
                   μη σέρνονται σε όλη την οθόνη ούτε να σπάνε σε λέξη μόνη της. */}
               <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-                <Stage n={1} title="Κατέβασε την εφαρμογή"
-                  text="Google Authenticator ή Microsoft Authenticator, στο κινητό σου." />
-                <Stage n={2} title="Σάρωσε τον κωδικό QR"
-                  text="Στην εφαρμογή πάτα «+» και στόχευσε τον κωδικό.">
+                <Stage n={1} title={A ? A.mfaStep1 : 'Κατέβασε την εφαρμογή'}
+                  text={A ? A.mfaStep1Text : 'Google Authenticator ή Microsoft Authenticator, στο κινητό σου.'} />
+                <Stage n={2} title={A ? A.mfaStep2 : 'Σάρωσε τον κωδικό QR'}
+                  text={A ? A.mfaStep2Text : 'Στην εφαρμογή πάτα «+» και στόχευσε τον κωδικό.'}>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: T.sp.lg, alignItems: 'center' }}>
                     <div style={{ display: 'inline-flex', padding: T.sp.sm, background: 'var(--bg-surface)', borderRadius: T.radius.inner, border: '1px solid var(--border-default)' }}>
                       {/* Ο ΚΩΔΙΚΟΣ ΕΙΝΑΙ data: URI ΤΟΥ SUPABASE, όχι εικόνα για βελτιστοποίηση:
                           φόντο αντί για <img>, χωρίς σίγαση του ESLint. */}
-                      <span role="img" aria-label="Κωδικός QR για την εφαρμογή επαλήθευσης"
+                      <span role="img" aria-label={A ? A.mfaQrAria : 'Κωδικός QR για την εφαρμογή επαλήθευσης'}
                         style={{ display: 'block', width: 152, aspectRatio: '1 / 1', backgroundImage: `url("${cssDataUri(step.qr)}")`, backgroundSize: 'contain', backgroundRepeat: 'no-repeat' }} />
                     </div>
                     <div style={{ flex: '1 1 200px', minWidth: 0, display: 'grid', gap: T.sp.sm }}>
-                      <p style={quiet}>Από το ίδιο κινητό; Αντίγραψε τον κωδικό και επικόλλησέ τον στην εφαρμογή.</p>
+                      <p style={quiet}>{A ? A.mfaSamePhone : 'Από το ίδιο κινητό; Αντίγραψε τον κωδικό και επικόλλησέ τον στην εφαρμογή.'}</p>
                       {/* ΤΕΣΣΕΡΙΣ ΤΕΤΡΑΔΕΣ ΑΝΑ ΣΕΙΡΑ. Ο κωδικός είναι 32 χαρακτήρες: σε
                           ελεύθερη ροή έβγαιναν επτά τετράδες και μία μόνη της από κάτω.
                           Τα κενά δεν πειράζουν: οι εφαρμογές τα αγνοούν. */}
@@ -216,15 +219,15 @@ export default function SecondStep({ onDone }: { onDone: () => void }) {
                       <div style={{ ...TT.mono, userSelect: 'all', display: 'grid', gridTemplateColumns: 'repeat(4, max-content)', columnGap: T.sp.md, rowGap: T.sp.xs, letterSpacing: '0.04em', padding: `${T.sp.sm}px ${T.sp.md}px`, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner }}>
                         {(step.secret.match(/.{1,4}/g) ?? []).map((g, i) => <span key={i}>{g}</span>)}
                       </div>
-                      <Btn variant="secondary" onClick={() => void copySecret(step.secret)}>{copied ? 'Αντιγράφηκε' : 'Αντιγραφή κωδικού'}</Btn>
+                      <Btn variant="secondary" onClick={() => void copySecret(step.secret)}>{copied ? (A ? A.mfaCopied : 'Αντιγράφηκε') : (A ? A.mfaCopy : 'Αντιγραφή κωδικού')}</Btn>
                       </div>
                     </div>
                   </div>
                 </Stage>
-                <Stage n={3} last title="Γράψε τον εξαψήφιο κωδικό"
-                  text="Αυτόν που δείχνει τώρα η εφαρμογή.">
+                <Stage n={3} last title={A ? A.mfaStep3 : 'Γράψε τον εξαψήφιο κωδικό'}
+                  text={A ? A.mfaStep3Text : 'Αυτόν που δείχνει τώρα η εφαρμογή.'}>
                   {codeRow}
-                  <p style={quiet}>Από εδώ και πέρα, κάθε σύνδεση θα ζητά και τον εξαψήφιο κωδικό.</p>
+                  <p style={quiet}>{A ? A.mfaFromNow : 'Από εδώ και πέρα, κάθε σύνδεση θα ζητά και τον εξαψήφιο κωδικό.'}</p>
                 </Stage>
               </ol>
             </Card>

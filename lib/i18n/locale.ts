@@ -72,9 +72,15 @@ export function recipientLocale(chosen: string | null | undefined, acceptLanguag
 // και η εφαρμογή τους δεν αλλάζει γλώσσα χωρίς να το ζητήσουν.
 // ═══════════════════════════════════════════════════════════════════════════
 const APP_PREFIX = '/dashboard';
+/**
+ * Ο χώρος του λογιστή (φάση 8): ιδιωτικός και `noindex` όπως ο πίνακας, με
+ * την ίδια γλώσσα από την ίδια επιλογή. Ο δημόσιος σύνδεσμος ανάγνωσης
+ * (/accountant/[token]) ΔΕΝ είναι εδώ: τον ανοίγει τρίτος.
+ */
+const APP_PREFIXES = [APP_PREFIX, '/accountant/workspace'] as const;
 
 /** Σελίδα της εφαρμογής: ίδια διεύθυνση και στις δύο γλώσσες. */
-export const isAppPath = (path: string): boolean => path === APP_PREFIX || path.startsWith(APP_PREFIX + '/');
+export const isAppPath = (path: string): boolean => APP_PREFIXES.some(p => path === p || path.startsWith(p + '/'));
 
 /** Η γλώσσα της εφαρμογής: αγγλικά μόνο με ρητή επιλογή, αλλιώς ελληνικά. */
 export const appLocale = (chosen: string | null | undefined): Locale => (chosen === 'en' ? 'en' : 'el');
