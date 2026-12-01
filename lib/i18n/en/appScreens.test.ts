@@ -38,8 +38,8 @@ ok('Επαφές, Εκκρεμότητες, Αποδόσεις: όχι στα ε
 // Φάση 13: Σχεδιασμός, Χαρτοφυλάκιο και Πρόγραμμα συνεργατών. Καμία καρτέλα δεν μένει ελληνική.
 ok('καμία καρτέλα στα ελληνικά εργαλεία', !!greekTabs && Object.keys(greekTabs).length === 0)
 ok('κάθε καρτέλα του μενού είναι αγγλική', Object.keys(SHELL_EN.nav).every(id => ENGLISH_TABS.includes(id)))
-ok('η πρόταση: αγγλικά, εκτός από τα αρχεία για ΑΑΔΕ και λογιστή',
-  APP_LANGUAGE_EN === 'The app is in English, apart from the files for AADE and your accountant, which stay in Greek.')
+ok('η πρόταση λέει ακριβώς τι μένει ελληνικό',
+  APP_LANGUAGE_EN === 'The app is in English. Subscription and billing details, Noa’s answers and the files for AADE and your accountant stay in Greek.')
 ok('δεν λέει πια «A few tools … are still in Greek»', !/still in Greek|A few tools/.test(APP_LANGUAGE_EN))
 
 console.log(`appScreens: ${pass} πέρασαν, ${fail} απέτυχαν`)
