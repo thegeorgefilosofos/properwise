@@ -134,7 +134,7 @@ export function buyFaqEn(x: { vatUntil: string }) {
     },
     {
       q: 'Do new builds pay VAT?',
-      a: `New builds sold by a developer are subject to VAT of ${VAT_PCT_EN}. At the developer’s request, VAT is suspended until ${x.vatUntil} and you pay transfer tax instead (Article 70, as amended by Law 5246/2025). Ask the seller whether the suspension applies.`,
+      a: `New builds sold by a developer are subject to VAT of ${VAT_PCT_EN}. At the developer’s request, VAT is suspended until ${x.vatUntil} and you pay transfer tax instead (Article 70, as amended by Article 17 of Law 5355/2026). Ask the seller whether the suspension applies.`,
     },
     {
       q: 'What is the objective value?',

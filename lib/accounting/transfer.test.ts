@@ -1,5 +1,5 @@
 // Τεστ για το κόστος αγοράς/πώλησης ακινήτου (lib/accounting/transfer.ts).
-import { transferCosts, transferTaxOn, firstHomeExemption, TRANSFER_TAX_RATE, TRANSFER_TAX_MAIN_RATE, MUNICIPAL_SURCHARGE_RATE, CADASTRE_RATE, CADASTRE_FIXED } from './transfer'
+import { transferCosts, transferTaxOn, firstHomeExemption, TRANSFER_TAX_RATE, TRANSFER_TAX_MAIN_RATE, MUNICIPAL_SURCHARGE_RATE, CADASTRE_RATE, CADASTRE_FIXED, NEW_BUILD_VAT_SUSPENDED_UNTIL } from './transfer'
 
 let passed = 0, failed = 0
 function ok(name: string, cond: boolean) { if (cond) { passed++ } else { failed++; console.log('  ✗ ' + name) } }
@@ -111,6 +111,11 @@ const near = (a: number, b: number, eps = 0.5) => Math.abs(a - b) <= eps
   ok('πρόσθετος υπέρ Δήμων 3% του φόρου', MUNICIPAL_SURCHARGE_RATE === 0.03)
   ok('3% × (1 + 3%) = 3,09%', Math.abs(TRANSFER_TAX_MAIN_RATE * (1 + MUNICIPAL_SURCHARGE_RATE) - TRANSFER_TAX_RATE) < 1e-12)
 }
+
+// ── Η αναστολή ΦΠΑ στα νεόδμητα ως 31.12.2027 (ν. 5355/2026, άρθρο 17) ─────
+// Η οθόνη τη διαβάζει από το μητρώο ισχύος· ο ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026)
+// άλλαξε στο άρθρο 70 Κώδικα ΦΠΑ το «31η.12.2026» σε «31η.12.2027».
+ok('αναστολή ΦΠΑ νεόδμητων έως 31/12/2027', NEW_BUILD_VAT_SUSPENDED_UNTIL === '31/12/2027')
 
 console.log(`transfer.ts — ${passed} passed, ${failed} failed (σύνολο ${passed + failed})`)
 if (failed > 0) { process.exit(1) }

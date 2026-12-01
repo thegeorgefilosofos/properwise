@@ -35,8 +35,11 @@ const CAP_YEAR = Number(RENT_CAP.from.slice(0, 4))
 // Το παράθυρο της τριετούς απαλλαγής, όπως η εγγραφή `vacant-rental-exemption` του
 // μητρώου ισχύος, που δείχνει σε αυτό το αρχείο. Δεν διαβάζεται από το μητρώο, για να
 // μη φτάνει όλο στον browser· η δοκιμή updates2026.facts κρατά τα δύο ίδια.
-const VACANT = { validFrom: '2024-09-08', validTo: '2026-12-31' } as const
-const VACANT_WINDOW = `${grDate(VACANT.validFrom)}–${grDate(VACANT.validTo)}`
+// Το τέλος του παραθύρου: υποπερ. αα΄ της παρ. 91 του άρθρου 72 ΚΦΕ, όπως την
+// άλλαξε το άρθρο 13 παρ. 2 ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026), «31ης
+// Δεκεμβρίου 2026» → «31ης Δεκεμβρίου 2027». Από εδώ το παίρνει και η Νόα.
+const VACANT = { validFrom: '2024-09-08', validTo: '2027-12-31' } as const
+export const VACANT_WINDOW = `${grDate(VACANT.validFrom)}–${grDate(VACANT.validTo)}`
 const pct = (r: number) => fpRate(r * 100)
 
 // Οι δύο ζώνες αναστολής ΑΜΑ λήγουν όποτε λέει η σταθερά της καθεμιάς· η εγγραφή ισχύει ως την πιο αργή.
@@ -103,7 +106,7 @@ export const REGULATORY_UPDATES_2026: RegulatoryUpdate[] = [
     area: 'rental_income', audiences: ['long_term', 'short_term'],
     title: '3ετής απαλλαγή ενοικίου: προϋποθέσεις',
     summary: `Η απαλλαγή φόρου εισοδήματος έως 3 έτη (για κατοικίες που από κλειστές/βραχυχρόνιες περνούν σε μακροχρόνια) έχει προϋποθέσεις: ακίνητο έως 120 τ.μ. (+20 τ.μ. ανά εξαρτώμενο τέκνο), σύναψη μίσθωσης στο παράθυρο ${VACANT_WINDOW} και το ακίνητο να ήταν κενό ή σε βραχυχρόνια την προηγούμενη τριετία. Αν εκκενωθεί νωρίς, ο φόρος επιστρέφεται.`,
-    effective: yearSpan(VACANT.validFrom, VACANT.validTo), legalBasis: 'κίνητρο στέγασης (ΚΦΕ)',
+    effective: yearSpan(VACANT.validFrom, VACANT.validTo), legalBasis: 'παρ. 91 άρθρου 72 ΚΦΕ · ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026) άρθρο 13 παρ. 2',
     sourceLabel: 'Μισθώσεις ακινήτων (ΑΑΔΕ)', sourceHref: SRC.aadeRentals, severity: 'info',
   },
   {
