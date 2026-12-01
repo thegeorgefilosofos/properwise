@@ -128,6 +128,10 @@ export default function Dashboard() {
   const [myaadeFromScan, setMyaadeFromScan] = useState<BulkFromScan | null>(null);
   // Το αρχείο που γυρίζει από τη μαζική στην κανονική σάρωση.
   const [scanBackFile, setScanBackFile] = useState<File | null>(null);
+  // Το αρχείο του `scanBackFile` ήρθε από το «Σάρωσε έγγραφο» της Επισκόπησης
+  // (true) ή γύρισε από τη μαζική (false). Το πρώτο περνά από τον έλεγχο Ε9/ΕΝΦΙΑ
+  // όπως κάθε αρχείο που διαλέγεται μέσα στη Σάρωση· το δεύτερο τον έχει περάσει.
+  const [scanSniff, setScanSniff] = useState(false);
   const openMyaade = (file: File | null = null, fromScan: BulkFromScan | null = null) => { setMyaadeFile(file); setMyaadeFromScan(fromScan); setMyaadeOpen(true); };
   // Η σάρωση χωρίς ακίνητο: μόνο με μετρημένα άδεια λίστα, όχι στη φόρτωση ή σε σφάλμα.
   const scanNoProperty = !selected && !loading && !loadError && properties.length === 0;
@@ -713,7 +717,8 @@ export default function Dashboard() {
                   onNavigate={(t)=> t==='scan' ? setQuickAddOpen(true) : t==='add' ? tryAddProperty() : t==='edit-basics' ? (setEditFocus('basics'), setEditProperty(selected)) : setNav(t)}
                   onPreview={()=>setShowPreview(true)} />} agendaExclude={agendaCoveredByStart(startState)} properties={properties} userId={user.id} onNavigate={(t)=> t==='scan' ? setQuickAddOpen(true) : t==='edit' ? setEditProperty(selected) : t==='edit-rent' ? (setEditFocus('rent'), setEditProperty(selected)) : t==='edit-enfia' ? (setEditFocus('enfia'), setEditProperty(selected)) : setNav(t)} tabVisible={navVisible} profileType={effProfileType} legalForm={taxForm}
                 onOpenProperty={(id,t)=>{ const p=properties.find(x=>x.id===id); if(p){ setSelected(p); setNav(t); } }}
-                onEditProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setEditFocus('owner_afm'); setEditProperty(p); } }}/>}
+                onEditProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setEditFocus('owner_afm'); setEditProperty(p); } }}
+                onScanFile={(f)=>{ setScanSniff(true); setScanBackFile(f); setQuickAddOpen(true); }}/>}
               {nav==='finances'  && <TabFinances key={selected.id} propertyId={selected.id} userId={user.id} propertyName={selected.name} properties={financeProperties} profileType={effProfileType} legalForm={taxForm} onScan={()=>setQuickAddOpen(true)} onNewExpense={()=>setManualExpense(n=>n+1)} openAddNonce={manualExpense} handledAddNonce={handledExpense} onAddHandled={setHandledExpense} />}
               {nav==='calendar'  && <TabCalendar key={selected.id} propertyId={selected.id} userId={user.id} openTasks={checklistAlerts} onOpenTasks={()=>setNav('checklist')}/>}
               {/* ═══ Η ΒΡΑΧΥΧΡΟΝΙΑ ΣΤΕΚΕΤΑΙ ΜΟΝΗ ΤΗΣ ═══════════════════════════
@@ -962,7 +967,7 @@ export default function Dashboard() {
             έλεγχο που ήταν στη μέση. Το ακίνητο της σάρωσης το κρατά το ίδιο το
             DocumentScan (`targetId`). Ξαναστήνεται μόνο στο πέρασμα από «χωρίς
             ακίνητο» σε «με ακίνητο», όπου υπάρχει μόνο η πρώτη οθόνη. */}
-        {user&&(selected||scanNoProperty)&&<DocumentScan key={selected ? 'property' : 'none'} propertyId={selected?.id ?? null} initialFile={scanBackFile ?? undefined} userId={user.id} properties={properties} onBusyChange={setScanBusy} onDirtyChange={setScanDirty}
+        {user&&(selected||scanNoProperty)&&<DocumentScan key={selected ? 'property' : 'none'} propertyId={selected?.id ?? null} initialFile={scanBackFile ?? undefined} initialSniff={scanSniff} userId={user.id} properties={properties} onBusyChange={setScanBusy} onDirtyChange={setScanDirty}
           onManual={()=>{ closeQuickAdd(); setNav('finances'); setManualExpense(n=>n+1); }}
           onOpenAccounting={()=>{ closeQuickAdd(); setNav('accounting'); }}
           onBulkImport={(file, fromScan)=>{ closeQuickAdd(); setScanBackFile(null); openMyaade(file, fromScan ?? null); }}
@@ -1009,7 +1014,7 @@ export default function Dashboard() {
         fromScan={myaadeFromScan ?? undefined}
         // «ΣΑΡΩΣΕ ΤΟ ΩΣ ΕΓΓΡΑΦΟ»: πίσω στη Σάρωση με το ίδιο αρχείο, μόνο όταν η
         // σάρωση είχε ακίνητο (χωρίς ακίνητο ένα έγγραφο δεν έχει πού να μπει).
-        onScanAsDocument={myaadeFromScan?.propertyId && myaadeFile ? ()=>{ const f = myaadeFile; closeMyaade(); setScanBackFile(f); setQuickAddOpen(true); } : undefined}
+        onScanAsDocument={myaadeFromScan?.propertyId && myaadeFile ? ()=>{ const f = myaadeFile; closeMyaade(); setScanSniff(false); setScanBackFile(f); setQuickAddOpen(true); } : undefined}
         onUpgrade={()=>{ closeMyaade(); setShowUpgrade(true); }}
         onClose={closeMyaade}
         onSaved={async()=>{ await fetchProperties(user.id); }}

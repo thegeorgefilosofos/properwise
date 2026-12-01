@@ -157,7 +157,12 @@ ok('το κλείσιμο καθαρίζει το αρχείο', /const closeMya
   ok('«Σάρωσέ το ως έγγραφο» στην αποτυχία', /failure\.hint[\s\S]{0,400}backToScan && <Btn variant="ghost" onClick=\{backToScan\}>Σάρωσέ το ως έγγραφο<\/Btn>/.test(importer));
   ok('«Σάρωσέ το ως έγγραφο» στο όριο της ημέρας', /title="Έφτασες το όριο της ημέρας"[\s\S]{0,300}label: 'Σάρωσέ το ως έγγραφο'/.test(importer) && /left === 0 && backToScan/.test(importer));
   ok('η σελίδα γυρίζει το αρχείο στη Σάρωση', page.includes('setScanBackFile(f); setQuickAddOpen(true);') && page.includes('initialFile={scanBackFile ?? undefined}'));
-  ok('η επιστροφή δεν ξαναδιαβάζεται στη συσκευή', scan.includes('loadFileRef.current(initialFile, { skipSniff: true })') && load.includes('!opts?.skipSniff'));
+  // Το «Σάρωσε έγγραφο» της αρχικής (docs/ux/tria-klik.md) περνά κι αυτό από το
+  // `initialFile`, αλλά ΜΕ ανάγνωση στη συσκευή· η επιστροφή από τη μαζική χωρίς.
+  ok('η επιστροφή δεν ξαναδιαβάζεται στη συσκευή', scan.includes('loadFileRef.current(initialFile, { skipSniff: !initialSniff })')
+    && scan.includes('initialSniff = false') && page.includes('setScanSniff(false); setScanBackFile(f); setQuickAddOpen(true);') && load.includes('!opts?.skipSniff'));
+  ok('το αρχείο της αρχικής διαβάζεται στη συσκευή όπως κάθε άλλο', page.includes('setScanSniff(true); setScanBackFile(f); setQuickAddOpen(true);')
+    && page.includes('initialSniff={scanSniff}'));
   // 4. Η γραμμή απορρήτου δεν υπόσχεται ανάγνωση στη συσκευή χωρίς όρο.
   ok('η γραμμή απορρήτου λέει «αν αναγνωριστεί»', scan.includes('αν αναγνωριστεί ως Ε9 ή πράξη ΕΝΦΙΑ, δεν στέλνεται στον πάροχο AI') && !scan.includes('σε PDF του myAADE διαβάζονται στη συσκευή σου'));
 }
