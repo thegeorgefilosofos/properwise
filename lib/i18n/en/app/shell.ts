@@ -37,6 +37,8 @@ export const SHELL_EN = {
     settings: 'Account',
   } as Record<string, string>,
   partnerProgram: 'Partner program',
+  /** Η ενότητα της σύγκρισης μέσα στις Αποδόσεις (page.tsx). */
+  vsOtherProperties: 'Compared with your other properties',
   /** Η κατάσταση του ακινήτου, με την εξήγησή της (lib/property/status.ts). */
   status: {
     rent_long: ['Long-term rental', 'A tenant with a lease and monthly rent'],

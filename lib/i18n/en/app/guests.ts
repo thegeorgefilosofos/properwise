@@ -391,6 +391,8 @@ export const GUESTS_EN = {
   night: 'night',
   nights5: 'nights',
   blocked: ' · blocked',
+  /** ABSENT_DATE */
+  noDate: 'No date',
 };
 
 export type GuestsEn = typeof GUESTS_EN;

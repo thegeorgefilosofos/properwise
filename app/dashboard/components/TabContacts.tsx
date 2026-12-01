@@ -25,7 +25,7 @@ import { useLoad } from '@/app/hooks/useLoad';
 import { toggleIn } from '@/lib/core/toggleSet';
 import {
   supabase, type ContactExtra, type Contact, type TabContactsProps, type SortMode,
-  type ViewMode, GROUPS, ROLE_META, roleMeta, ROLE_SELECT_OPTIONS, parseContact, serializeNotes,
+  type ViewMode, GROUPS, ROLE_META, roleMeta, ROLE_SELECT_OPTIONS, roleLabelIn, parseContact, serializeNotes,
   EMPTY_EXTRA, EMPTY_FORM, isOverdue, digitsOf, isOtherRole, roleToSave,
 } from './contacts/model'
 import {
@@ -41,9 +41,13 @@ import {
   ContactRow, ContactList, CONTACT_ACTIONS_W, CONTACT_ROW_MIN, CompactRow, GroupDivider, AlphaRail,
 } from './contacts/ContactCard'
 import { Dictation } from '@/components/dictation/MicButton'
+import { useAppEn } from '@/lib/i18n/appEn'
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function TabContacts({ propertyId, userId, embedded, profileType = 'individual', properties = [] }: TabContactsProps) {
+  const C = useAppEn('contacts');
+  const ER = useAppEn('errors');
+  const onFail = (msg?: string) => (msg && ER ? (e: unknown) => ER.failed(msg, e) : undefined);
   const isPro = profileType === 'professional'
   const branding = useReportBranding(userId)
   const [contacts, setContacts] = useState<Contact[]>([])
@@ -108,10 +112,10 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
       const sys = 'Είσαι βοηθός καταχώρησης επαφών για διαχείριση ακινήτων. Από επαγγελματική κάρτα ή τιμολόγιο, εξάγεις τα στοιχεία του επαγγελματία/εταιρείας. Σε τιμολόγιο, κράτα τον ΕΚΔΟΤΗ/προμηθευτή (όχι τον πελάτη). Απάντησε ΜΟΝΟ με έγκυρο JSON χωρίς επεξήγηση, με κλειδιά: full_name (string), role (μία λέξη στα αγγλικά που περιγράφει την ειδικότητα, π.χ. plumber, electrician, accountant, lawyer, notary, hvac· αλλιώς κενό), phone, phone2, email, website, address, afm (μόνο ψηφία), iban, specialty. Ό,τι δεν υπάρχει, κενή συμβολοσειρά.'
       const res = await fetch('/api/anthropic', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'scan', model: 'claude-sonnet-5', max_tokens: 900, system: sys, messages: [{ role: 'user', content: [contentPart, { type: 'text', text: 'Εξάγαγε τα στοιχεία επαφής από αυτό το έγγραφο.' }] }] }) })
       const data = await res.json()
-      if (!res.ok || data?.error) { setScanning(false); notifyError(res.status === 429 && typeof data?.error === 'string' ? data.error : 'Η σάρωση δεν είναι διαθέσιμη τώρα'); return }
+      if (!res.ok || data?.error) { setScanning(false); notifyError(res.status === 429 && typeof data?.error === 'string' ? data.error : (C ? C.scanningIsnTAvailable : 'Η σάρωση δεν είναι διαθέσιμη τώρα')); return }
       const text = (data.content || []).find((c: { type: string }) => c.type === 'text')?.text || '{}'
       let d: Record<string, string> = {}
-      try { d = JSON.parse(text.replace(/```json?|```/g, '').trim()) } catch { setScanning(false); notifyError('Η κάρτα δεν διαβάστηκε καθαρά. Δοκίμασε με πιο καθαρή φωτογραφία.'); return }
+      try { d = JSON.parse(text.replace(/```json?|```/g, '').trim()) } catch { setScanning(false); notifyError((C ? C.theCardCouldnT : 'Η κάρτα δεν διαβάστηκε καθαρά. Δοκίμασε με πιο καθαρή φωτογραφία.')); return }
       const roleVal = (d.role && ROLE_META[d.role.trim().toLowerCase()]) ? d.role.trim().toLowerCase() : inferRole([d.role, d.specialty, d.full_name].filter(Boolean).join(' ')) || 'other'
       const has = (v?: string) => (v || '').trim()
       setEditContact(null); setRoleOther('')
@@ -121,8 +125,8 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
       })
       setShowMore(!!(has(d.afm) || has(d.iban) || has(d.website) || has(d.address) || has(d.specialty)))
       setError(null); setScanning(false); setShowModal(true)
-      notify(has(d.full_name) ? 'Έλεγξε τα στοιχεία και αποθήκευσε' : 'Συμπλήρωσε τα στοιχεία που λείπουν', { tone: 'info' })
-    } catch { setScanning(false); notifyError('Η σάρωση δεν ολοκληρώθηκε. Δοκίμασε ξανά.') }
+      notify(has(d.full_name) ? (C ? C.checkTheDetailsAnd : 'Έλεγξε τα στοιχεία και αποθήκευσε') : (C ? C.fillInTheMissing : 'Συμπλήρωσε τα στοιχεία που λείπουν'), { tone: 'info' })
+    } catch { setScanning(false); notifyError((C ? C.theScanDidnT : 'Η σάρωση δεν ολοκληρώθηκε. Δοκίμασε ξανά.')) }
   }
   // ΕΔΩ ΗΤΑΝ ΔΥΟ ΔΙΑΔΡΟΜΕΣ ΕΙΣΑΓΩΓΗΣ (~60 γραμμές): αρχείο .vcf/.csv και Contacts
   // Picker του κινητού. Έφυγαν και οι δύο. Η πρώτη έσπαγε σε κάθε πραγματικό CSV
@@ -188,24 +192,24 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
       const mergedNotes = [target._freeNotes, form.freeNotes].filter(Boolean).join('\n').trim()
       const mergedRole = (finalRole && finalRole !== 'other') ? finalRole : target.role
       const { error: e } = await contactStore.update(supabase, target.id, { full_name: name || target.full_name, role: mergedRole, phone: form.phone.trim() || target.phone, email: form.email.trim() || target.email, notes: serializeNotes(mergedExtra, mergedNotes) })
-      if (e) { setError(failed('Η επαφή δεν αποθηκεύτηκε', e)); setSaving(false); return }
+      if (e) { setError((C && ER ? ER.failed(C.theContactWasnT, e) : failed('Η επαφή δεν αποθηκεύτηκε', e))); setSaving(false); return }
       await syncContactReminder(target.id, name || target.full_name)
-      setSaving(false); setDup(null); closeModal(); fetchContacts(); notifyOk('Οι επαφές συγχωνεύθηκαν'); return
+      setSaving(false); setDup(null); closeModal(); fetchContacts(); notifyOk((C ? C.contactsMerged : 'Οι επαφές συγχωνεύθηκαν')); return
     }
     const payload = { full_name: name, role: finalRole, phone: form.phone.trim() || null, email: form.email.trim() || null, notes: serializeNotes(form.extra, form.freeNotes) }
     if (mode === 'update' && editContact) {
       const { error: e } = await contactStore.update(supabase, editContact.id, payload)
-      if (e) { setError(failed('Η επαφή δεν αποθηκεύτηκε', e)); setSaving(false); return }
+      if (e) { setError((C && ER ? ER.failed(C.theContactWasnT, e) : failed('Η επαφή δεν αποθηκεύτηκε', e))); setSaving(false); return }
       await syncContactReminder(editContact.id, name)
-      setSaving(false); closeModal(); fetchContacts(); notifyOk('Η επαφή ενημερώθηκε'); return
+      setSaving(false); closeModal(); fetchContacts(); notifyOk((C ? C.contactUpdated : 'Η επαφή ενημερώθηκε')); return
     }
     // Νέα επαφή: πρώτα η σύμβαση επεξεργασίας (lib/legal/dpa.ts). Οι Όροι
     // ονομάζουν «τους συνεργάτες σου». Η φόρμα μένει ανοιχτή με ό,τι γράφτηκε.
-    if (!(await ensureDpa(supabase))) { setError('Η επαφή δεν αποθηκεύτηκε: χρειάζεται αποδοχή της σύμβασης επεξεργασίας.'); setSaving(false); return }
+    if (!(await ensureDpa(supabase))) { setError((C ? C.theContactWasnT2 : 'Η επαφή δεν αποθηκεύτηκε: χρειάζεται αποδοχή της σύμβασης επεξεργασίας.')); setSaving(false); return }
     const { data: ins, error: e } = await contactStore.addReturningId(supabase, propertyId, userId, payload)
-    if (e) { setError(failed('Η επαφή δεν αποθηκεύτηκε', e)); setSaving(false); return }
+    if (e) { setError((C && ER ? ER.failed(C.theContactWasnT, e) : failed('Η επαφή δεν αποθηκεύτηκε', e))); setSaving(false); return }
     if (ins?.id) await syncContactReminder(ins.id, name)
-    setSaving(false); setDup(null); closeModal(); fetchContacts(); notifyOk('Η επαφή προστέθηκε')
+    setSaving(false); setDup(null); closeModal(); fetchContacts(); notifyOk((C ? C.contactAdded : 'Η επαφή προστέθηκε'))
   }
 
   const handleSave = async () => {
@@ -219,9 +223,9 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
     // Διαγραμμένη η επαφή, τα μονοπάτια τους δεν είναι πουθενά γραμμένα.
     const gone = contacts.find(c => c.id === id)?._extra?.files ?? []
     if (gone.length) await removeFiles(supabase, gone)
-    if (!await saved('Η επαφή δεν διαγράφηκε', contactStore.remove(supabase, id))) return
-    await saved('Η υπενθύμιση της επαφής δεν καθαρίστηκε', calendar.clearSource(supabase, { propertyId, userId }, { source: `contact:${id}:reminder` }))
-    fetchContacts(); notify('Η επαφή διαγράφηκε')
+    if (!await saved('Η επαφή δεν διαγράφηκε', contactStore.remove(supabase, id), onFail(C?.theContactWasnT3))) return
+    await saved('Η υπενθύμιση της επαφής δεν καθαρίστηκε', calendar.clearSource(supabase, { propertyId, userId }, { source: `contact:${id}:reminder` }), onFail(C?.theContactSReminder))
+    fetchContacts(); notify((C ? C.contactDeleted : 'Η επαφή διαγράφηκε'))
   }
   // ΜΙΑ ΕΡΩΤΗΣΗ ΓΙΑ ΤΕΣΣΕΡΑ ΚΟΥΜΠΙΑ. Το «Διαγραφή» της κάρτας, της γραμμής
   // λίστας, του μενού «···» και του ντοσιέ άναβαν όλα την ίδια κατάσταση
@@ -232,7 +236,7 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
     // Ενοικιαστή και στους Επισκέπτες. Σημειώσεις και αρχεία ζουν στη γραμμή
     // της επαφής· οι δαπάνες κρατούν τη δική τους γραμμή με `contact_id` κενό
     // (on delete set null, 20260824100000).
-    if (!await confirmDialog({ title: `Διαγραφή «${c.full_name}»;`, message: 'Διαγράφονται μαζί οι σημειώσεις και τα αρχεία της επαφής. Οι δαπάνες που συνδέθηκαν μαζί της μένουν, χωρίς επαφή. Η διαγραφή δεν αναιρείται.', confirmLabel: 'Διαγραφή', tone: 'negative' })) return
+    if (!await confirmDialog({ title: (C ? C.delete(c.full_name) : `Διαγραφή «${c.full_name}»;`), message: (C ? C.theContactSNotes : 'Διαγράφονται μαζί οι σημειώσεις και τα αρχεία της επαφής. Οι δαπάνες που συνδέθηκαν μαζί της μένουν, χωρίς επαφή. Η διαγραφή δεν αναιρείται.'), confirmLabel: (C ? C.delete2 : 'Διαγραφή'), tone: 'negative' })) return
     await handleDelete(c.id)
   }
   const toggleSelect = (id: string) => setSelected(p => { return toggleIn(p, id) })
@@ -244,27 +248,26 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
     // ΑΛΛΕΣ επαφές από όσες ανέφερε το μήνυμα — και σε άλλο πλήθος από το `n`.
     const ids = [...selected]
     const n = ids.length
-    if (!n || !(await confirmDialog(`Διαγραφή ${n} ${n === 1 ? 'επαφής' : 'επαφών'};`, { tone: 'negative', confirmLabel: 'Διαγραφή' }))) return
+    if (!n || !(await confirmDialog((C ? C.deleteN(n) : `Διαγραφή ${n} ${n === 1 ? 'επαφής' : 'επαφών'};`), { tone: 'negative', confirmLabel: (C ? C.delete2 : 'Διαγραφή') }))) return
     if (!await saved(`${n === 1 ? 'Η επαφή δεν διαγράφηκε' : 'Οι επαφές δεν διαγράφηκαν'}`,
-      contactStore.removeMany(supabase, ids))) return
+      contactStore.removeMany(supabase, ids), onFail(C ? (n === 1 ? C.contactNotDeleted : C.contactsNotDeleted) : undefined))) return
     // Καθαρισμός των υπενθυμίσεων ημερολογίου (ισοτιμία με τη μεμονωμένη διαγραφή).
-    await saved('Οι υπενθυμίσεις των επαφών δεν καθαρίστηκαν', calendar.clearSource(supabase, { propertyId, userId }, { sources: ids.map(id => `contact:${id}:reminder`) }))
-    setSelected(new Set()); setBulkMode(false); fetchContacts(); notify(`${n} ${n === 1 ? 'επαφή διαγράφηκε' : 'επαφές διαγράφηκαν'}`)
+    await saved('Οι υπενθυμίσεις των επαφών δεν καθαρίστηκαν', calendar.clearSource(supabase, { propertyId, userId }, { sources: ids.map(id => `contact:${id}:reminder`) }), onFail(C?.theContactsRemindersWeren))
+    setSelected(new Set()); setBulkMode(false); fetchContacts(); notify((C ? C.deletedN(n) : `${n} ${n === 1 ? 'επαφή διαγράφηκε' : 'επαφές διαγράφηκαν'}`))
   }
-  const bulkEmail = () => { const emails = contacts.filter(c => selected.has(c.id) && c.email).map(c => c.email).join(','); if (emails) window.open('mailto:' + emails); else notify('Καμία από τις επιλεγμένες δεν έχει email', { tone: 'warning' }) }
+  const bulkEmail = () => { const emails = contacts.filter(c => selected.has(c.id) && c.email).map(c => c.email).join(','); if (emails) window.open('mailto:' + emails); else notify((C ? C.noneOfTheSelected : 'Καμία από τις επιλεγμένες δεν έχει email'), { tone: 'warning' }) }
   const bulkVcard = () => { const sel = contacts.filter(c => selected.has(c.id)); if (sel.length) downloadVcf(sel, 'epafes-epilogi.vcf') }
   // Το ραντεβού που κλείνεται από το προφίλ γράφεται και στην ΙΔΙΑ την επαφή
   // (πεδίο «επόμενο ραντεβού»), ώστε να ανάβει το badge/η παρακολούθηση ληξιπρόθεσμων.
   const linkAppointmentToContact = async (c: Contact | null, date: string) => {
     if (!c || !date) return
     const extra = { ...EMPTY_EXTRA, ...(c._extra || {}), next_appointment: date }
-    if (!await saved('Το ραντεβού δεν γράφτηκε στην επαφή',
-      contactStore.update(supabase, c.id, { notes: serializeNotes(extra, c._freeNotes || '') }))) return
+    if (!await saved('Το ραντεβού δεν γράφτηκε στην επαφή', contactStore.update(supabase, c.id, { notes: serializeNotes(extra, c._freeNotes || '') }), onFail(C?.theAppointmentWasnT))) return
     // Υπενθύμιση ημερολογίου μία ημέρα πριν (idempotent ανά επαφή).
     const src = `contact:${c.id}:reminder`
     const remind = new Date(date + 'T00:00:00'); remind.setDate(remind.getDate() - 1)
     await saved('Η υπενθύμιση ραντεβού δεν δημιουργήθηκε', calendar.replaceSource(supabase, { propertyId, userId }, { source: src },
-      [{ title: `Υπενθύμιση ραντεβού: ${c.full_name}`, category: 'reminder', event_date: isoDate(remind) }]))
+      [{ title: `Υπενθύμιση ραντεβού: ${c.full_name}`, category: 'reminder', event_date: isoDate(remind) }]), onFail(C?.theAppointmentReminderWasn))
     fetchContacts()
   }
 
@@ -325,8 +328,8 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
   // Το ΑΦΜ δεν είναι γραφειοκρατία: χωρίς αυτό, ένα τιμολόγιο του συνεργάτη δεν
   // δένει με την επαφή του και η δαπάνη μένει ανώνυμη στο βιβλίο.
   const needsAttention = ([
-    { id: 'overdue' as const, label: 'Ληγμένο ραντεβού', count: overdueContacts.length },
-    { id: 'no-afm' as const, label: 'Χωρίς ΑΦΜ', count: missingAfm },
+    { id: 'overdue' as const, label: (C ? C.overdueAppointment : 'Ληγμένο ραντεβού'), count: overdueContacts.length },
+    { id: 'no-afm' as const, label: (C ? C.noTaxNumberAfm : 'Χωρίς ΑΦΜ'), count: missingAfm },
   ]).filter(a => a.count > 0)
   // Ποια πεδία βλέπει ΑΥΤΟΣ ο χρήστης. Η «εμβέλεια» π.χ. δεν έχει νόημα με ένα
   // ακίνητο, οπότε δεν υπάρχει καθόλου — δεν είναι ρύθμιση, είναι θόρυβος.
@@ -368,10 +371,10 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
           Ο role="status" αντικαθιστά το role="dialog": ο αναγνώστης οθόνης
           ανακοινώνει την πρόοδο αντί να ψάχνει χειριστήρια που δεν υπάρχουν. */}
       {scanning && (
-        <div role="status" aria-live="polite" aria-label="Ανάλυση κάρτας" style={{ position: 'fixed', inset: 0, background: T.scrim, zIndex: 2100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div role="status" aria-live="polite" aria-label={C ? C.readingTheCard : 'Ανάλυση κάρτας'} style={{ position: 'fixed', inset: 0, background: T.scrim, zIndex: 2100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.modal, padding: '26px 32px', display: 'flex', alignItems: 'center', gap: 14, boxShadow: 'var(--elev-3)' }}>
             <div style={{ width: 22, height: 22, border: '2.5px solid var(--border-default)', borderTopColor: 'var(--accent)', borderRadius: T.radius.pill, animation: 'contactsSpin 0.7s linear infinite' }} />
-            <div><div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>Ανάλυση κάρτας…</div><div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>Διαβάζονται τα στοιχεία της επαφής</div></div>
+            <div><div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>{C ? C.readingTheCard2 : 'Ανάλυση κάρτας…'}</div><div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>{C ? C.readingTheContactS : 'Διαβάζονται τα στοιχεία της επαφής'}</div></div>
           </div>
           <style>{`@keyframes contactsSpin{to{transform:rotate(360deg)}}`}</style>
         </div>
@@ -410,24 +413,24 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
       // iPhone, ένα κύριο «Νέα επαφή» ανοίγει τη φόρμα, με τη «Σάρωση κάρτας»
       // στην κορυφή της. Το «⋯» κρατά τις εξαγωγές και την πολλαπλή επιλογή.
       const actions = <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          {contacts.length > 0 && <ActionMenu iconOnly label="Περισσότερα" items={[
-            { key: 'xlsx', label: 'Κατάλογος σε Excel', description: 'Όλα τα πεδία, για υπολογιστικό φύλλο.', onClick: () => exportContactsExcel(contacts) },
-            { key: 'pdf', label: 'Κατάλογος σε PDF', description: 'Έτοιμος για εκτύπωση ή αποστολή.', onClick: () => exportContactsPDF(contacts, branding) },
-            { key: 'vcf', label: 'Επαφές στο κινητό', description: 'Αρχείο vCard για το τηλεφωνικό σου ευρετήριο.', onClick: () => downloadVcf(contacts, 'epafes.vcf') },
+          {contacts.length > 0 && <ActionMenu iconOnly label={C ? C.more : 'Περισσότερα'} items={[
+            { key: 'xlsx', label: (C ? C.directoryInExcelIn : 'Κατάλογος σε Excel'), description: (C ? C.everyFieldForA : 'Όλα τα πεδία, για υπολογιστικό φύλλο.'), onClick: () => exportContactsExcel(contacts) },
+            { key: 'pdf', label: (C ? C.directoryAsPdfIn : 'Κατάλογος σε PDF'), description: (C ? C.readyToPrintOr : 'Έτοιμος για εκτύπωση ή αποστολή.'), onClick: () => exportContactsPDF(contacts, branding) },
+            { key: 'vcf', label: (C ? C.contactsOnYourPhone : 'Επαφές στο κινητό'), description: (C ? C.aVcardFileFor : 'Αρχείο vCard για το τηλεφωνικό σου ευρετήριο.'), onClick: () => downloadVcf(contacts, 'epafes.vcf') },
             ...(!bulkMode && showTool('bulk', processed.length)
-              ? [{ key: 'bulk', label: 'Επιλογή πολλαπλών', onClick: () => { setBulkMode(true); setSelected(new Set()) } }]
+              ? [{ key: 'bulk', label: (C ? C.selectSeveral : 'Επιλογή πολλαπλών'), onClick: () => { setBulkMode(true); setSelected(new Set()) } }]
               : []),
           ]} />}
           {/* Με άδειο κατάλογο η κενή κατάσταση ΕΙΝΑΙ η πρόσκληση, με τους δύο
               δρόμους της. Το κουμπί της κεφαλίδας εμφανίζεται μόλις υπάρχει
               κατάλογος, ώστε να μη στέκονται δύο γεμάτα κουμπιά για το ίδιο. */}
           {contacts.length > 0 && (
-            <Btn variant="primary" onClick={openAdd}><UserPlus size={15} />Νέα επαφή</Btn>
+            <Btn variant="primary" onClick={openAdd}><UserPlus size={15} />{C ? C.newContact : 'Νέα επαφή'}</Btn>
           )}
         </div>;
       return embedded
-        ? <SecHdr label="Επαφές του ακινήτου" sub="Πάροχοι, τεχνικοί, τράπεζες, ασφαλιστές" right={actions}/>
-        : <PageTitle title="Επαφές" right={actions}/>;
+        ? <SecHdr label={C ? C.propertyContacts : 'Επαφές του ακινήτου'} sub={C ? C.providersTechniciansBanksInsurers : 'Πάροχοι, τεχνικοί, τράπεζες, ασφαλιστές'} right={actions}/>
+        : <PageTitle title={C ? C.contacts : 'Επαφές'} right={actions}/>;
       })()}
 
       {/* ══ ΤΙ ΧΡΕΙΑΖΕΤΑΙ ΠΡΟΣΟΧΗ ══════════════════════════════════════════
@@ -459,20 +462,20 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
         return (
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: '11px 16px', marginBottom: T.sp.lg, flexWrap: 'wrap', boxShadow: 'var(--elev-1)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <SelectBox checked={allOn} indeterminate={someOn} onChange={masterToggle} label="Επιλογή όλων" />
+              <SelectBox checked={allOn} indeterminate={someOn} onChange={masterToggle} label={C ? C.selectAll : 'Επιλογή όλων'} />
               <span style={{ fontSize: 14, fontWeight: 600, color: none ? 'var(--text-secondary)' : 'var(--text-primary)', fontFamily: T.font.sans, whiteSpace: 'nowrap' }}>
-                {none ? `Επιλογή όλων (${processed.length})` : `${selected.size} ${selected.size === 1 ? 'επιλεγμένη' : 'επιλεγμένες'}`}
+                {none ? (C ? C.selectAll2(processed.length) : `Επιλογή όλων (${processed.length})`) : (C ? C.selectedN(selected.size) : `${selected.size} ${selected.size === 1 ? 'επιλεγμένη' : 'επιλεγμένες'}`)}
               </span>
             </div>
             <div style={{ width: 1, height: 22, background: 'var(--border-subtle)', flexShrink: 0 }} />
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              <BulkBtn icon={Mail} label="Ηλεκτρονικό ταχυδρομείο" onClick={bulkEmail} disabled={!hasEmail} />
-              <BulkBtn icon={FileText} label="Εξαγωγή vCard" onClick={bulkVcard} disabled={none} />
-              <BulkBtn icon={Trash2} label="Διαγραφή" onClick={bulkDelete} disabled={none} danger />
+              <BulkBtn icon={Mail} label={C ? C.email : 'Ηλεκτρονικό ταχυδρομείο'} onClick={bulkEmail} disabled={!hasEmail} />
+              <BulkBtn icon={FileText} label={C ? C.exportVcard : 'Εξαγωγή vCard'} onClick={bulkVcard} disabled={none} />
+              <BulkBtn icon={Trash2} label={C ? C.delete2 : 'Διαγραφή'} onClick={bulkDelete} disabled={none} danger />
             </div>
             {/* Το `marginLeft: auto` ζει στον γονέα: το Btn δεν παίρνει θέση, μόνο ρόλο. */}
             <div style={{ marginLeft: 'auto' }}>
-              <Btn variant="ghost" onClick={() => { setBulkMode(false); setSelected(new Set()) }}><X size={14} />Τέλος</Btn>
+              <Btn variant="ghost" onClick={() => { setBulkMode(false); setSelected(new Set()) }}><X size={14} />{C ? C.done : 'Τέλος'}</Btn>
             </div>
           </div>
         )
@@ -480,7 +483,7 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
 
       {preferred.length > 0 && (
         <div style={{ marginBottom: T.sp.xl, padding: '16px 20px', background: 'var(--bg-surface)', borderRadius: T.radius.card, border: '1px solid var(--border-subtle)' }}>
-          <SecHdr label="Γρήγορη πρόσβαση" />
+          <SecHdr label={C ? C.quickAccess : 'Γρήγορη πρόσβαση'} />
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             {preferred.map(c => {
               const meta = roleMeta(c.role)
@@ -494,7 +497,7 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
                   </div>
                   <div title={c.full_name} style={{ minWidth: 0 }}>
                     <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.full_name}</div>
-                    <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{meta.label}</div>
+                    <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{roleLabelIn(meta, C?.roles)}</div>
                   </div>
                   <div style={{ display: 'flex', gap: 4, marginLeft: 4, flexShrink: 0 }}>
                     {c.phone && <a href={'tel:' + c.phone} onClick={e => e.stopPropagation()} style={{ textDecoration: 'none', color: 'var(--text-tertiary)', display: 'flex', alignItems: 'center', padding: 4 }}><Phone size={13} /></a>}
@@ -526,25 +529,25 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
               στο κέντρο του πεδίου και όταν από κάτω γραφτεί μήνυμα σφάλματος. */}
           <Dictation value={search} onChange={setSearch}>
             <Search size={14} style={{ position: 'absolute', left: 13, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-tertiary)', pointerEvents: 'none' }} />
-            <input value={search} aria-label="Αναζήτηση επαφής" onChange={e => setSearch(e.target.value)} placeholder="Όνομα, τηλέφωνο, email, ΑΦΜ ή IBAN" style={{ ...iStyle, paddingLeft: 38 }} onFocus={e => { e.target.style.borderColor = 'var(--accent)'; e.target.style.boxShadow = '0 0 0 3px var(--accent-dim)' }} onBlur={e => { e.target.style.borderColor = 'var(--border-default)'; e.target.style.boxShadow = 'none' }} />
+            <input value={search} aria-label={C ? C.searchContacts : 'Αναζήτηση επαφής'} onChange={e => setSearch(e.target.value)} placeholder={C ? C.namePhoneEmailAfm : 'Όνομα, τηλέφωνο, email, ΑΦΜ ή IBAN'} style={{ ...iStyle, paddingLeft: 38 }} onFocus={e => { e.target.style.borderColor = 'var(--accent)'; e.target.style.boxShadow = '0 0 0 3px var(--accent-dim)' }} onBlur={e => { e.target.style.borderColor = 'var(--border-default)'; e.target.style.boxShadow = 'none' }} />
           </Dictation>
         </div>
         )}
         {allTags.length > 0 && (
           <div style={{ minWidth: 170 }}>
-            <CustomSelect ariaLabel="Ετικέτα" value={filterTag} onChange={setFilterTag} placeholder="Όλες οι ετικέτες"
-              options={[{ value: '', label: 'Όλες οι ετικέτες' }, ...allTags.map(t => ({ value: t, label: t }))]} />
+            <CustomSelect ariaLabel={C ? C.tag : 'Ετικέτα'} value={filterTag} onChange={setFilterTag} placeholder={C ? C.allTags : 'Όλες οι ετικέτες'}
+              options={[{ value: '', label: (C ? C.allTags : 'Όλες οι ετικέτες') }, ...allTags.map(t => ({ value: t, label: t }))]} />
           </div>
         )}
         {/* Ταξινόμηση: δύο επιλογές, ορατές. Ένα αναδυόμενο μενού για δύο τιμές
             κρύβει τη μισή πληροφορία πίσω από ένα κλικ, χωρίς λόγο. */}
         {showTool('sort', contacts.length) && (
-        <Segmented label="Ταξινόμηση" value={sortMode} onChange={setSortMode}
-          options={[{ value: 'recent', label: 'Πρόσφατες' }, { value: 'alpha', label: 'Αλφαβητικά' }]} />
+        <Segmented label={C ? C.sort : 'Ταξινόμηση'} value={sortMode} onChange={setSortMode}
+          options={[{ value: 'recent', label: (C ? C.recent : 'Πρόσφατες') }, { value: 'alpha', label: (C ? C.alphabetical : 'Αλφαβητικά') }]} />
         )}
         {showTool('view', contacts.length) && (
-        <Segmented label="Προβολή" value={viewMode} onChange={setViewMode}
-          options={[{ value: 'cards', label: 'Λίστα' }, { value: 'compact', label: 'Πίνακας' }]} />
+        <Segmented label={C ? C.view : 'Προβολή'} value={viewMode} onChange={setViewMode}
+          options={[{ value: 'cards', label: (C ? C.list : 'Λίστα') }, { value: 'compact', label: (C ? C.table : 'Πίνακας') }]} />
         )}
       </div>
       )}
@@ -561,11 +564,11 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
           δεν υπήρχε. */}
       {isPro && scopeKinds > 1 && (
         <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap', alignItems: 'center' }}>
-          <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)' }}>Εμβέλεια</span>
+          <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)' }}>{C ? C.scope : 'Εμβέλεια'}</span>
           {([
-            { id: 'all' as const, label: 'Όλες', Icon: Users },
-            { id: 'portfolio' as const, label: 'Όλο το χαρτοφυλάκιο', Icon: Globe },
-            { id: 'property' as const, label: 'Ανά ακίνητο', Icon: Building2 },
+            { id: 'all' as const, label: (C ? C.all : 'Όλες'), Icon: Users },
+            { id: 'portfolio' as const, label: (C ? C.wholePortfolio : 'Όλο το χαρτοφυλάκιο'), Icon: Globe },
+            { id: 'property' as const, label: (C ? C.perProperty : 'Ανά ακίνητο'), Icon: Building2 },
           ]).map(o => { const active = filterScope === o.id; const Ico = o.Icon; return (
             <ChipToggle key={o.id} on={active} onClick={() => setFilterScope(o.id)}>
               <Ico size={12} />{o.label}
@@ -583,7 +586,7 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
             const count = contacts.filter(c => roleMeta(c.role).groupId === g.id).length; const active = filterGroup === g.id; const GroupIcon = g.Icon
             return (
               <ChipToggle key={g.id} on={active} onClick={() => setFilterGroup(active ? 'all' : g.id)}>
-                <GroupIcon size={12} />{g.label}<span style={{ background: active ? 'var(--border-raised)' : 'var(--bg-elevated)', color: active ? 'var(--text-primary)' : 'var(--text-secondary)', borderRadius: T.radius.pill, padding: '1px 7px', fontSize: 'var(--fs-xs)', fontWeight: 700 }}>{count}</span>
+                <GroupIcon size={12} />{C ? C.groups[g.id] ?? g.label : g.label}<span style={{ background: active ? 'var(--border-raised)' : 'var(--bg-elevated)', color: active ? 'var(--text-primary)' : 'var(--text-secondary)', borderRadius: T.radius.pill, padding: '1px 7px', fontSize: 'var(--fs-xs)', fontWeight: 700 }}>{count}</span>
               </ChipToggle>
             )
           })}
@@ -597,8 +600,8 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14, flexWrap: 'wrap' }}>
         <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>
           {processed.length === contacts.length
-            ? `${fn(contacts.length)} ${contacts.length === 1 ? 'επαφή' : 'επαφές'}`
-            : `${fn(processed.length)} από ${fn(contacts.length)}`}
+            ? (C ? C.contactsN(fn(contacts.length), contacts.length) : `${fn(contacts.length)} ${contacts.length === 1 ? 'επαφή' : 'επαφές'}`)
+            : (C ? C.of(fn(processed.length), fn(contacts.length)) : `${fn(processed.length)} από ${fn(contacts.length)}`)}
         </span>
       </div>
       </>)}
@@ -623,30 +626,30 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
         // δηλαδή από πού έρχεται η φωτογραφία.
         <EmptyState
           icon={<Users size={20} />}
-          title="Καμία επαφή ακόμη"
-          hint="Η κάρτα ή ένα τιμολόγιο του συνεργάτη διαβάζεται και συμπληρώνει τα πεδία, μαζί με το IBAN. Τίποτα δεν αποθηκεύεται πριν το ελέγξεις."
+          title={C ? C.noContactsYet : 'Καμία επαφή ακόμη'}
+          hint={C ? C.aBusinessCardOr : 'Η κάρτα ή ένα τιμολόγιο του συνεργάτη διαβάζεται και συμπληρώνει τα πεδία, μαζί με το IBAN. Τίποτα δεν αποθηκεύεται πριν το ελέγξεις.'}
           action={<div className="route-two" style={contactRouteGrid}>
-            <ContactActionTile Icon={Camera} label="Σάρωσε" sub={scanning ? 'Ανάλυση…' : 'Με την κάμερα ή από αρχείο'} onClick={() => cardRef.current?.click()} primary />
+            <ContactActionTile Icon={Camera} label={C ? C.scan : 'Σάρωσε'} sub={scanning ? (C ? C.reading : 'Ανάλυση…') : (C ? C.withTheCameraOr : 'Με την κάμερα ή από αρχείο')} onClick={() => cardRef.current?.click()} primary />
             {/* «Τέσσερα πεδία» ήταν σωστό και αόριστο: τα πεδία ονομάζονται, όσα
                 χωρούν σε μία γραμμή, ώστε ο χρήστης να ξέρει τι τον περιμένει. */}
-            <ContactActionTile Icon={UserPlus} label="Καταχώρησε" sub="Όνομα, τηλέφωνο, ΑΦΜ" onClick={openAdd} />
+            <ContactActionTile Icon={UserPlus} label={C ? C.enter : 'Καταχώρησε'} sub={C ? C.namePhoneAfm : 'Όνομα, τηλέφωνο, ΑΦΜ'} onClick={openAdd} />
           </div>}
         />
       ) : processed.length === 0 ? (
-        <EmptyState icon={<SearchX size={20} />} title="Δεν βρέθηκαν επαφές"
-          hint={letter ? `Καμία επαφή στο «${letter}» με τα ενεργά φίλτρα.` : 'Ο συνδυασμός αναζήτησης, κατηγορίας και φίλτρων δεν αφήνει καμία επαφή.'}
-          action={<Btn variant="secondary" onClick={() => { setSearch(''); setFilterGroup('all'); setFilterTag(''); setLetterFilter(null); setAttention(null) }}>Εκκαθάριση φίλτρων</Btn>} />
+        <EmptyState icon={<SearchX size={20} />} title={C ? C.noContactsFound : 'Δεν βρέθηκαν επαφές'}
+          hint={letter ? (C ? C.noContactUnderWith(letter) : `Καμία επαφή στο «${letter}» με τα ενεργά φίλτρα.`) : (C ? C.theCombinationOfSearch : 'Ο συνδυασμός αναζήτησης, κατηγορίας και φίλτρων δεν αφήνει καμία επαφή.')}
+          action={<Btn variant="secondary" onClick={() => { setSearch(''); setFilterGroup('all'); setFilterTag(''); setLetterFilter(null); setAttention(null) }}>{C ? C.clearFilters : 'Εκκαθάριση φίλτρων'}</Btn>} />
       ) : viewMode === 'compact' ? (
         <div style={{ background: 'var(--bg-surface)', borderRadius: T.radius.card, border: '1px solid var(--border-subtle)', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
           <div style={{ minWidth: CONTACT_ROW_MIN }}>
           <div style={{ display: 'flex', gap: 12, padding: '10px 16px', borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-elevated)' }}>
             {bulkMode && <div style={{ width: 18, flexShrink: 0 }} />}
             <div style={{ width: 8, flexShrink: 0 }} />
-            <div style={{ width: 200, minWidth: 120, flexShrink: 1, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>Όνομα</div>
-            <div style={{ width: 140, minWidth: 100, flexShrink: 1, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>Τηλέφωνο</div>
-            <div style={{ flex: 1, minWidth: 160, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>Ηλεκτρονικό ταχυδρομείο</div>
-            <div style={{ width: 120, flexShrink: 0, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>Ετικέτες</div>
-            <div style={{ width: 120, minWidth: 90, flexShrink: 1, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>ΑΦΜ</div>
+            <div style={{ width: 200, minWidth: 120, flexShrink: 1, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>{C ? C.name : 'Όνομα'}</div>
+            <div style={{ width: 140, minWidth: 100, flexShrink: 1, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>{C ? C.phone : 'Τηλέφωνο'}</div>
+            <div style={{ flex: 1, minWidth: 160, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>{C ? C.email : 'Ηλεκτρονικό ταχυδρομείο'}</div>
+            <div style={{ width: 120, flexShrink: 0, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>{C ? C.tags : 'Ετικέτες'}</div>
+            <div style={{ width: 120, minWidth: 90, flexShrink: 1, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>{C ? C.afm : 'ΑΦΜ'}</div>
             {/* Η στήλη των ενεργειών υπάρχει και στην κεφαλίδα, αλλιώς όλες οι
                 από πάνω της στέκονται 306 εικονοστοιχεία αριστερότερα από τα
                 δεδομένα τους. Κενή, γιατί οι ενέργειες δεν έχουν όνομα. */}
@@ -700,14 +703,14 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
         const RoleIcon = formRole?.GroupIcon || Users
         return (
         <Modal open onClose={requestCloseModal}
-          title={editContact ? 'Επεξεργασία επαφής' : 'Νέα επαφή'}
+          title={editContact ? (C ? C.editContact : 'Επεξεργασία επαφής') : (C ? C.newContact : 'Νέα επαφή')}
           subtitle={editContact ? editContact.full_name : undefined}
           icon={formRole ? <RoleIcon size={17} /> : undefined}
           size="md"
           footer={<>
-            <Btn onClick={requestCloseModal} disabled={saving}>Ακύρωση</Btn>
+            <Btn onClick={requestCloseModal} disabled={saving}>{C ? C.cancel : 'Ακύρωση'}</Btn>
             <Btn variant="primary" onClick={handleSave} disabled={saving}>
-              {saving ? 'Αποθήκευση…' : editContact ? 'Αποθήκευση αλλαγών' : 'Προσθήκη επαφής'}
+              {saving ? (C ? C.saving : 'Αποθήκευση…') : editContact ? (C ? C.saveChanges : 'Αποθήκευση αλλαγών') : (C ? C.addContact : 'Προσθήκη επαφής')}
             </Btn>
           </>}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
@@ -715,7 +718,7 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
                 διαβάζεται και συμπληρώνει τα ίδια πεδία από κάτω, για έλεγχο. */}
             {!editContact && (
               <div>
-                <Btn onClick={() => cardRef.current?.click()} disabled={scanning}><Camera size={15} />{scanning ? 'Σάρωση…' : 'Σάρωση κάρτας'}</Btn>
+                <Btn onClick={() => cardRef.current?.click()} disabled={scanning}><Camera size={15} />{scanning ? (C ? C.scanning : 'Σάρωση…') : (C ? C.scanCard : 'Σάρωση κάρτας')}</Btn>
               </div>
             )}
 
@@ -737,13 +740,13 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
                 μία οθόνη. Σε κινητό η σειρά σπάει μόνη της. */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <CField d={cf('contact.name')} required>
-                <Inp value={form.full_name} onChange={v => setForm(f => ({ ...f, full_name: v }))} placeholder="Γιώργος Παπαδόπουλος" />
+                <Inp value={form.full_name} onChange={v => setForm(f => ({ ...f, full_name: v }))} placeholder={C ? C.georgePapadopoulos : 'Γιώργος Παπαδόπουλος'} />
               </CField>
               <div {...fieldRow(160, 16, { alignItems: 'start' })}>
                 <CField d={cf('contact.role')}>
-                  <CustomSelect ariaLabel="Ρόλος επαφής" value={form.role} onChange={v => setForm(f => ({ ...f, role: v }))}
-                    options={ROLE_SELECT_OPTIONS.filter(o => !o.disabled).map(o => ({ value: o.value, label: o.label }))} />
-                  {isOtherRole(form.role) && <div style={{ marginTop: 10 }}><Inp value={roleOther} onChange={setRoleOther} placeholder="Κατηγορία" /></div>}
+                  <CustomSelect ariaLabel={C ? C.contactRole : 'Ρόλος επαφής'} value={form.role} onChange={v => setForm(f => ({ ...f, role: v }))}
+                    options={ROLE_SELECT_OPTIONS.filter(o => !o.disabled).map(o => ({ value: o.value, label: C ? C.roles[o.value] ?? o.label : o.label }))} />
+                  {isOtherRole(form.role) && <div style={{ marginTop: 10 }}><Inp value={roleOther} onChange={setRoleOther} placeholder={C ? C.category : 'Κατηγορία'} /></div>}
                 </CField>
                 <CField d={cf('contact.phone')}>
                   <Inp value={form.phone} onChange={v => setForm(f => ({ ...f, phone: v }))} placeholder="2101234567" />
@@ -761,14 +764,14 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
             {/* ΜΕΝΕΙ ΧΕΙΡΟΠΟΙΗΤΟ: ίδιος λόγος με τη ζώνη προσθήκης αρχείου — το
                 διακεκομμένο περίγραμμα της αποκάλυψης δεν υπάρχει στο Btn. */}
             <button type="button" onClick={() => setShowMore(m => !m)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '10px 0', border: '1px dashed var(--border-default)', borderRadius: T.radius.inner, background: 'transparent', color: 'var(--text-secondary)', fontSize: 'var(--fs-base)', fontWeight: 600, cursor: 'pointer', fontFamily: T.font.sans }}>
-              {showMore ? 'Λιγότερες λεπτομέρειες' : 'Περισσότερες λεπτομέρειες'}
+              {showMore ? (C ? C.fewerDetails : 'Λιγότερες λεπτομέρειες') : (C ? C.moreDetails : 'Περισσότερες λεπτομέρειες')}
               <svg aria-hidden="true" width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: showMore ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}><path d="m6 9 6 6 6-6" /></svg>
             </button>
 
             {showMore && (
               <>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                  <SecHead>Επικοινωνία και πληρωμές</SecHead>
+                  <SecHead>{C ? C.contactAndPayments : 'Επικοινωνία και πληρωμές'}</SecHead>
                   <div {...fieldRow(190, 16, { alignItems: 'start' })}>
                     <CField d={cf('contact.email')}>
                       <Inp value={form.email} onChange={v => setForm(f => ({ ...f, email: v }))} placeholder="info@example.gr" />
@@ -788,17 +791,17 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
                   </CField>
                   <CField d={cf('contact.iris')}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', background: 'var(--bg-surface)', borderRadius: T.radius.inner, border: '1px solid var(--border-subtle)' }}>
-                      <span style={{ fontSize: 'var(--fs-base)', color: 'var(--text-primary)' }}>Δέχεται πληρωμή με IRIS</span>
-                      <Toggle on={!!form.extra.iris} onChange={v => setExtra('iris', v)} ariaLabel="Δέχεται πληρωμή με IRIS" />
+                      <span style={{ fontSize: 'var(--fs-base)', color: 'var(--text-primary)' }}>{C ? C.acceptsPaymentWithIris : 'Δέχεται πληρωμή με IRIS'}</span>
+                      <Toggle on={!!form.extra.iris} onChange={v => setExtra('iris', v)} ariaLabel={C ? C.acceptsPaymentWithIris : 'Δέχεται πληρωμή με IRIS'} />
                     </div>
                   </CField>
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                  <SecHead>Στοιχεία συνεργάτη</SecHead>
+                  <SecHead>{C ? C.partnerDetails : 'Στοιχεία συνεργάτη'}</SecHead>
                   <div {...fieldRow(190, 16, { alignItems: 'start' })}>
                     <CField d={cf('contact.specialty')}>
-                      <Inp value={form.extra.specialty || ''} onChange={v => setExtra('specialty', v)} placeholder="Ειδικός σε κεντρική θέρμανση" />
+                      <Inp value={form.extra.specialty || ''} onChange={v => setExtra('specialty', v)} placeholder={C ? C.centralHeatingSpecialist : 'Ειδικός σε κεντρική θέρμανση'} />
                     </CField>
                     <CField d={cf('contact.website')}>
                       <Inp value={form.extra.website || ''} onChange={v => setExtra('website', v)} placeholder="www.example.gr" />
@@ -809,7 +812,7 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
                       τρίτου προσώπου, εκτός της υποδομής μας. */}
                   <div {...fieldRow(190, 16, { alignItems: 'start' })}>
                     <CField d={cf('contact.address')}>
-                      <Inp value={form.extra.office_address || ''} onChange={v => setExtra('office_address', v)} placeholder="Οδός, αριθμός, πόλη" />
+                      <Inp value={form.extra.office_address || ''} onChange={v => setExtra('office_address', v)} placeholder={C ? C.streetNumberTown : 'Οδός, αριθμός, πόλη'} />
                     </CField>
                     <CField d={cf('contact.next_appointment')}>
                       <DatePicker value={form.extra.next_appointment || ''} onChange={v => setExtra('next_appointment', v)} />
@@ -817,7 +820,7 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
                   </div>
                   <CField d={cf('contact.scope')}>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                      {([{ v: 'property' as const, label: 'Συγκεκριμένο ακίνητο', Icon: Building2 }, { v: 'portfolio' as const, label: 'Όλο το χαρτοφυλάκιο', Icon: Globe }]).map(o => {
+                      {([{ v: 'property' as const, label: (C ? C.aSpecificProperty : 'Συγκεκριμένο ακίνητο'), Icon: Building2 }, { v: 'portfolio' as const, label: (C ? C.wholePortfolio : 'Όλο το χαρτοφυλάκιο'), Icon: Globe }]).map(o => {
                         const active = (form.extra.scope || 'property') === o.v; const Ico = o.Icon; return (
                           <ChipToggle key={o.v} on={active} onClick={() => setExtra('scope', o.v)}>
                             <Ico size={14} />{o.label}
@@ -827,24 +830,24 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
                     </div>
                     {(form.extra.scope || 'property') !== 'portfolio' && properties.length > 0 && (
                       <div style={{ marginTop: 12 }}>
-                        <CustomSelect ariaLabel="Ακίνητο" value={form.extra.scope_property_id || propertyId} onChange={v => setExtra('scope_property_id', v)}
+                        <CustomSelect ariaLabel={C ? C.property : 'Ακίνητο'} value={form.extra.scope_property_id || propertyId} onChange={v => setExtra('scope_property_id', v)}
                           options={properties.map(p => ({ value: p.id, label: p.name }))} />
                       </div>
                     )}
                   </CField>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', background: 'var(--bg-surface)', borderRadius: T.radius.inner, border: '1px solid var(--border-subtle)' }}>
-                    <div><div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>Προτιμώμενη επαφή</div><div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>Ανεβαίνει στη γρήγορη πρόσβαση, για να τη βρίσκεις αμέσως</div></div>
-                    <Toggle on={!!form.extra.preferred} onChange={v => setExtra('preferred', v)} ariaLabel="Προτιμώμενη επαφή" />
+                    <div><div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>{C ? C.preferredContact : 'Προτιμώμενη επαφή'}</div><div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>{C ? C.itMovesUpTo : 'Ανεβαίνει στη γρήγορη πρόσβαση, για να τη βρίσκεις αμέσως'}</div></div>
+                    <Toggle on={!!form.extra.preferred} onChange={v => setExtra('preferred', v)} ariaLabel={C ? C.preferredContact : 'Προτιμώμενη επαφή'} />
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                  <SecHead>Σημειώσεις και αρχεία</SecHead>
+                  <SecHead>{C ? C.notesAndFiles : 'Σημειώσεις και αρχεία'}</SecHead>
                   <CField d={cf('contact.tags')}>
                     <TagEditor tags={form.extra.tags || []} onChange={v => setExtra('tags', v)} />
                   </CField>
                   <CField d={cf('contact.notes')}>
-                    <Txt value={form.freeNotes} onChange={v => setForm(f => ({ ...f, freeNotes: v }))} placeholder="Ιστορικό, τιμές, συμφωνίες…" rows={4} />
+                    <Txt value={form.freeNotes} onChange={v => setForm(f => ({ ...f, freeNotes: v }))} placeholder={C ? C.historyPricesAgreements : 'Ιστορικό, τιμές, συμφωνίες…'} rows={4} />
                   </CField>
                   <CField d={cf('contact.files')}>
                     <FileUploader files={form.extra.files || []} onChange={v => setExtra('files', v)} contactId={editContact?.id} />
@@ -864,29 +867,29 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
           οπότε σβήστηκε και αυτή: η ερώτηση ζει τώρα μέσα στο `askDelete`. */}
 
       {dup && (
-        <Modal open onClose={requestCloseDup} title="Υπάρχει ήδη παρόμοια επαφή" size="sm"
+        <Modal open onClose={requestCloseDup} title={C ? C.aSimilarContactAlready : 'Υπάρχει ήδη παρόμοια επαφή'} size="sm"
           footer={<>
-            <Btn onClick={requestCloseDup} disabled={saving}>Ακύρωση</Btn>
-            <Btn onClick={() => persist('insert')} disabled={saving}>Ξεχωριστή</Btn>
-            <Btn variant="primary" onClick={() => persist('merge', dup)} disabled={saving}>{saving ? 'Συγχώνευση…' : 'Συγχώνευση'}</Btn>
+            <Btn onClick={requestCloseDup} disabled={saving}>{C ? C.cancel : 'Ακύρωση'}</Btn>
+            <Btn onClick={() => persist('insert')} disabled={saving}>{C ? C.keepSeparate : 'Ξεχωριστή'}</Btn>
+            <Btn variant="primary" onClick={() => persist('merge', dup)} disabled={saving}>{saving ? (C ? C.merging : 'Συγχώνευση…') : (C ? C.merge : 'Συγχώνευση')}</Btn>
           </>}>
           {/* ΔΕΝ ΕΙΝΑΙ ΕΡΩΤΗΣΗ ΝΑΙ/ΟΧΙ, ΑΡΑ ΔΕΝ ΕΙΝΑΙ confirmDialog: οι απαντήσεις
               είναι ΤΡΕΙΣ (ακύρωση, ξεχωριστή εγγραφή, συγχώνευση) και ανάμεσά
               τους στέκει η καρτέλα της επαφής που βρέθηκε — χωρίς αυτήν ο
               χρήστης δεν ξέρει ΜΕ ΠΟΙΑΝ θα συγχωνεύσει. */}
-          <p style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.55 }}>Βρέθηκε επαφή με το ίδιο τηλέφωνο ή ΑΦΜ. Θέλεις να τη συγχωνεύσεις (να συμπληρωθούν τα νέα στοιχεία) ή να δημιουργήσεις ξεχωριστή εγγραφή;</p>
+          <p style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.55 }}>{C ? C.aContactWithThe : 'Βρέθηκε επαφή με το ίδιο τηλέφωνο ή ΑΦΜ. Θέλεις να τη συγχωνεύσεις (να συμπληρωθούν τα νέα στοιχεία) ή να δημιουργήσεις ξεχωριστή εγγραφή;'}</p>
           <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '12px 14px' }}>
             <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>{dup.full_name}</div>
             <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               {dup.phone && <span style={{ fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{dup.phone}</span>}
-              {dup._extra?.afm && <span title="Αριθμός Φορολογικού Μητρώου">ΑΦΜ {dup._extra.afm}</span>}
+              {dup._extra?.afm && <span title={C ? C.taxIdentificationNumber : 'Αριθμός Φορολογικού Μητρώου'}>{C ? C.afm2 : 'ΑΦΜ '}{dup._extra.afm}</span>}
             </div>
           </div>
         </Modal>
       )}
 
-      {quickExpense && <QuickExpenseModal contact={quickExpense} propertyId={propertyId} userId={userId} onClose={() => setQuickExpense(null)} onSaved={() => { notifyOk('Η δαπάνη αποθηκεύτηκε'); setDossierRefresh(x => x + 1) }} />}
-      {quickCalendar && <QuickCalendarModal contact={quickCalendar} propertyId={propertyId} userId={userId} onClose={() => setQuickCalendar(null)} onSaved={(date) => { linkAppointmentToContact(quickCalendar, date); notifyOk('Το ραντεβού προστέθηκε, καταχωρήθηκε και στην επαφή') }} />}
+      {quickExpense && <QuickExpenseModal contact={quickExpense} propertyId={propertyId} userId={userId} onClose={() => setQuickExpense(null)} onSaved={() => { notifyOk((C ? C.expenseSaved : 'Η δαπάνη αποθηκεύτηκε')); setDossierRefresh(x => x + 1) }} />}
+      {quickCalendar && <QuickCalendarModal contact={quickCalendar} propertyId={propertyId} userId={userId} onClose={() => setQuickCalendar(null)} onSaved={(date) => { linkAppointmentToContact(quickCalendar, date); notifyOk((C ? C.appointmentAddedAndRecorded : 'Το ραντεβού προστέθηκε, καταχωρήθηκε και στην επαφή')) }} />}
       {historyContact && <HistoryModal contact={historyContact} propertyId={propertyId} onClose={() => setHistoryContact(null)} />}
       {qrContact && <QRCodeModal contact={qrContact} onClose={() => setQrContact(null)} />}
     </div>

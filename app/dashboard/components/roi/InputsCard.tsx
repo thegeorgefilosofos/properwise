@@ -14,8 +14,9 @@ import { MAX_ST_GROSS_YIELD_WARN } from '@/lib/market/shortTerm';
 import { REGIONS } from '@/lib/market/greekMarket';
 import type { YieldBreakdown } from '@/lib/market/returns';
 import type { TrailingStays } from '@/lib/clients/reports';
-import { GLOSSARY as G } from '@/lib/market/glossary';
+import { useGlossary } from './useGlossary';
 import { SANS, card, titleStyle, subStyle, TermInfo, g4, type SetState } from './Bits';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 /* ═══ ΟΚΤΩ ΠΕΔΙΑ ΑΝΑΜΕΣΑ ΣΤΟΝ ΧΡΗΣΤΗ ΚΑΙ ΣΤΟ ΑΠΟΤΕΛΕΣΜΑ ══════════════════
     Η κάρτα των στοιχείων ήταν πάντα ανοιχτή: τέσσερα πεδία, μια γραμμή
@@ -41,12 +42,14 @@ export function InputsCard({
   setStOcc: SetState<string>; setStAdr: SetState<string>; stClean: string; setStClean: SetState<string>;
   stFee: string; setStFee: SetState<string>; y: YieldBreakdown;
 }) {
+  const RO = useAppEn('returns');
+  const G = useGlossary();
   return (
     <div style={card}>
       <button onClick={() => setInputsPinned(!inputsOpen)} aria-expanded={inputsOpen} className="acc-toggle acc-row">
         <span className="roi-sec-ico" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: T.radius.chip, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)', flexShrink: 0 }}><Percent size={15} /></span>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={titleStyle}>Στοιχεία υπολογισμού</p>
+          <p style={titleStyle}>{RO ? RO.calculationInputs : 'Στοιχεία υπολογισμού'}</p>
           {/* ΟΤΑΝ ΕΙΝΑΙ ΟΔΗΓΙΑ, ΔΙΑΒΑΖΕΤΑΙ ΟΛΟΚΛΗΡΗ. Η ίδια γραμμή έχει δύο ρόλους:
               άδεια λέει ΤΙ ΝΑ ΣΥΜΠΛΗΡΩΣΕΙΣ, γεμάτη ανακεφαλαιώνει. Με μία κοινή
               αποκοπή σε μία γραμμή, στα 390 εικονοστοιχεία έγραφε «Συμπλήρωσε
@@ -60,7 +63,7 @@ export function InputsCard({
               τα πεδία μόλις ανοίξει· άδεια μένει η οδηγία, γιατί λέει τι λείπει. */}
           {empty && (
             <p style={subStyle}>
-              {term === 'short' ? 'Συμπλήρωσε αξία, πληρότητα και τιμή ανά νύχτα' : 'Συμπλήρωσε αξία ακινήτου και μηνιαίο μίσθωμα'}
+              {term === 'short' ? (RO ? RO.fillInTheValue : 'Συμπλήρωσε αξία, πληρότητα και τιμή ανά νύχτα') : (RO ? RO.fillInTheProperty : 'Συμπλήρωσε αξία ακινήτου και μηνιαίο μίσθωμα')}
             </p>
           )}
         </div>
@@ -68,53 +71,49 @@ export function InputsCard({
       </button>
       {inputsOpen && (<div style={{ marginTop: 16 }}>
       <div {...g4}>
-        <NumberInput label="Αξία ακινήτου" value={value} onChange={setValue} suffix="€" />
+        <NumberInput label={RO ? RO.propertyValue : 'Αξία ακινήτου'} value={value} onChange={setValue} suffix="€" />
         {/* Η ΜΟΝΑΔΑ ΧΡΟΝΟΥ ΔΕΝ ΦΕΥΓΕΙ ΑΠΟ ΤΗΝ ΕΤΙΚΕΤΑ ΟΤΑΝ ΑΛΛΑΖΕΙ Ο ΤΡΟΠΟΣ.
             Σε βραχυχρόνια η ετικέτα γινόταν σκέτο «Ενοίκιο μακροχρόνιας» και
             καθόταν δίπλα στα «Ετήσια έξοδα»: δύο πεδία, ένα με μονάδα και ένα
             χωρίς, ενώ το ποσό είναι μηνιαίο και πολλαπλασιάζεται επί δώδεκα. */}
         {/* Στη βραχυχρόνια η μονάδα πάει στο επίθεμα: το «Μηνιαίο ενοίκιο
             μακροχρόνιας» έπιανε δύο γραμμές δίπλα σε τρεις ετικέτες μίας. */}
-        <NumberInput label={term === 'short' ? 'Ενοίκιο μακροχρόνιας' : 'Μηνιαίο ενοίκιο'} value={rent} onChange={v => { setRent(v); setScenario(true); }} suffix={term === 'short' ? '€/μήνα' : '€'} />
-        <NumberInput label="Ετήσια έξοδα" value={opex} onChange={v => { setOpex(v); setOpexYear(null); setOpexCats([]); }} suffix="€" />
-        <CustomSelect label="Περιοχή" value={region} onChange={setRegion} options={REGIONS.map((r, i) => ({ value: r.key, label: r.label, header: r.region !== REGIONS[i - 1]?.region ? r.region : undefined }))} />
+        <NumberInput label={term === 'short' ? (RO ? RO.longTermRent : 'Ενοίκιο μακροχρόνιας') : (RO ? RO.monthlyRent : 'Μηνιαίο ενοίκιο')} value={rent} onChange={v => { setRent(v); setScenario(true); }} suffix={term === 'short' ? (RO ? RO.month : '€/μήνα') : '€'} />
+        <NumberInput label={RO ? RO.annualExpenses : 'Ετήσια έξοδα'} value={opex} onChange={v => { setOpex(v); setOpexYear(null); setOpexCats([]); }} suffix="€" />
+        <CustomSelect label={RO ? RO.area : 'Περιοχή'} value={region} onChange={setRegion} options={REGIONS.map((r, i) => ({ value: r.key, label: r.label, header: r.region !== REGIONS[i - 1]?.region ? r.region : undefined }))} />
       </div>
       {opexYear !== null && (
-        <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', margin: '10px 0 0', fontFamily: SANS, lineHeight: 1.55 }}>
-          Τα «Ετήσια έξοδα» προσυμπληρώθηκαν με όσα έξοδα του {opexYear} έχεις καταχωρήσει. Η χρονιά δεν έχει κλείσει, οπότε το ετήσιο ποσό μπορεί να είναι μεγαλύτερο.
-        </p>
+        <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', margin: '10px 0 0', fontFamily: SANS, lineHeight: 1.55 }}>{RO ? RO.annualExpensesWasPrefilled : 'Τα «Ετήσια έξοδα» προσυμπληρώθηκαν με όσα έξοδα του '}{opexYear}{RO ? RO.theYearIsnT : ' έχεις καταχωρήσει. Η χρονιά δεν έχει κλείσει, οπότε το ετήσιο ποσό μπορεί να είναι μεγαλύτερο.'}</p>
       )}
       {showEstValue && (
         <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 'var(--fs-base)', fontFamily: SANS, color: 'var(--text-secondary)' }}>
-          <span>Ενδεικτική εκτίμηση αξίας για την περιοχή{pSqm ? ` (${pSqm} τ.μ.)` : ''}: <strong style={{ color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{fe(estValue)}</strong></span>
-          <TermInfo term="Ενδεικτική εκτίμηση αξίας" text={`Ενδεικτικός υπολογισμός: μέση τιμή ανά τετραγωνικό μέτρο στην περιοχή, επί τα τ.μ. και τον συντελεστή τύπου του ακινήτου. Δεν υποκαθιστά την αντικειμενική αξία ούτε την εκτίμηση πιστοποιημένου εκτιμητή. Χρησιμοποίησέ την ως αφετηρία και προσάρμοσέ την στην πραγματική κατάσταση, τον όροφο και τη θέση του ακινήτου.`} />
+          <span>{RO ? RO.indicativeValueEstimateFor : 'Ενδεικτική εκτίμηση αξίας για την περιοχή'}{pSqm ? (RO ? RO.sqM(pSqm) : ` (${pSqm} τ.μ.)`) : ''}: <strong style={{ color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{fe(estValue)}</strong></span>
+          <TermInfo term={RO ? RO.indicativeValueEstimate : 'Ενδεικτική εκτίμηση αξίας'} text={(RO ? RO.anIndicativeCalculationThe : `Ενδεικτικός υπολογισμός: μέση τιμή ανά τετραγωνικό μέτρο στην περιοχή, επί τα τ.μ. και τον συντελεστή τύπου του ακινήτου. Δεν υποκαθιστά την αντικειμενική αξία ούτε την εκτίμηση πιστοποιημένου εκτιμητή. Χρησιμοποίησέ την ως αφετηρία και προσάρμοσέ την στην πραγματική κατάσταση, τον όροφο και τη θέση του ακινήτου.`)} />
           {/* Ο τόνος accent δεν ταξιδεύει: η όψη ζει στο `.po-btn` και το κουμπί
               είναι δευτερεύουσα ενέργεια, όχι η κύρια της κάρτας. Το ύψος 28
               ανεβαίνει στην κοινή κλίμακα, που σε δάχτυλο γίνεται στόχος αφής. */}
-          <Btn variant="secondary" onClick={() => setValue(String(estValue))}>Χρήση</Btn>
+          <Btn variant="secondary" onClick={() => setValue(String(estValue))}>{RO ? RO.use : 'Χρήση'}</Btn>
         </div>
       )}
       {term === 'short' && (
         <div style={{ marginTop: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-            <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)', fontFamily: SANS }}>Παράμετροι βραχυχρόνιας</span>
+            <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)', fontFamily: SANS }}>{RO ? RO.shortTermParameters : 'Παράμετροι βραχυχρόνιας'}</span>
             <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: SANS }}>
               {fromBookings && booked
-                ? `· πληρότητα και τιμή από ${fn(booked.nights, 0)} νύχτες των τελευταίων 12 μηνών`
-                : `· προσυμπληρωμένες από τα δεδομένα αναφοράς της περιοχής${pSqm ? `, για ${pSqm} τ.μ.` : ''}`}
+                ? (RO ? RO.occupancyAndPriceFrom(fn(booked.nights, 0)) : `· πληρότητα και τιμή από ${fn(booked.nights, 0)} νύχτες των τελευταίων 12 μηνών`)
+                : (RO ? RO.prefilledFromTheArea(pSqm ? `, for ${pSqm}\u00a0sq m` : '') : `· προσυμπληρωμένες από τα δεδομένα αναφοράς της περιοχής${pSqm ? `, για ${pSqm} τ.μ.` : ''}`)}
             </span>
           </div>
           <div {...g4}>
-            <NumberInput label="Πληρότητα 12 μηνών" value={stOcc} onChange={v => { setStOcc(v); setScenario(true); }} suffix="%" max={100} labelInfo={<TermInfo term="Πληρότητα 12 μηνών" text={G.occupancy} />} />
-            <NumberInput label="Μέση τιμή ανά νύχτα" value={stAdr} onChange={v => { setStAdr(v); setScenario(true); }} suffix="€" labelInfo={<TermInfo term="Μέση τιμή ανά νύχτα" text={G.adr} />} />
-            <NumberInput label="Καθαρισμός ανά διαμονή" value={stClean} onChange={setStClean} suffix="€" />
-            <NumberInput label="Προμήθεια πλατφόρμας" value={stFee} onChange={setStFee} suffix="%" max={100} labelInfo={<TermInfo term="Προμήθεια πλατφόρμας" text={G.platform_fee} />} />
+            <NumberInput label={RO ? RO.occupancyOverTheLast : 'Πληρότητα 12 μηνών'} value={stOcc} onChange={v => { setStOcc(v); setScenario(true); }} suffix="%" max={100} labelInfo={<TermInfo term={RO ? RO.occupancyOverTheLast : 'Πληρότητα 12 μηνών'} text={G.occupancy} />} />
+            <NumberInput label={RO ? RO.averagePricePerNight : 'Μέση τιμή ανά νύχτα'} value={stAdr} onChange={v => { setStAdr(v); setScenario(true); }} suffix="€" labelInfo={<TermInfo term={RO ? RO.averagePricePerNight : 'Μέση τιμή ανά νύχτα'} text={G.adr} />} />
+            <NumberInput label={RO ? RO.cleaningPerStay : 'Καθαρισμός ανά διαμονή'} value={stClean} onChange={setStClean} suffix="€" />
+            <NumberInput label={RO ? RO.platformCommission : 'Προμήθεια πλατφόρμας'} value={stFee} onChange={setStFee} suffix="%" max={100} labelInfo={<TermInfo term={RO ? RO.platformCommission : 'Προμήθεια πλατφόρμας'} text={G.platform_fee} />} />
           </div>
           {!empty && y.grossYield > MAX_ST_GROSS_YIELD_WARN && (
             <div style={{ marginTop: 12, padding: '10px 12px', borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}>
-              <p style={{ margin: 0, fontSize: 'var(--fs-note)', color: 'var(--text-secondary)', fontFamily: SANS, lineHeight: 1.5 }}>
-                Η μεικτή απόδοση προκύπτει <strong style={{ color: 'var(--text-primary)' }}>{fp(y.grossYield)}</strong>, ασυνήθιστα υψηλή. Σε ισχυρές τουριστικές αγορές μπορεί να είναι πραγματική· διαφορετικά έλεγξε την αξία και τη μέση τιμή ανά νύχτα.
-              </p>
+              <p style={{ margin: 0, fontSize: 'var(--fs-note)', color: 'var(--text-secondary)', fontFamily: SANS, lineHeight: 1.5 }}>{RO ? RO.theGrossYieldComes : 'Η μεικτή απόδοση προκύπτει '}<strong style={{ color: 'var(--text-primary)' }}>{fp(y.grossYield)}</strong>{RO ? RO.unusuallyHighInStrong : ', ασυνήθιστα υψηλή. Σε ισχυρές τουριστικές αγορές μπορεί να είναι πραγματική· διαφορετικά έλεγξε την αξία και τη μέση τιμή ανά νύχτα.'}</p>
             </div>
           )}
         </div>

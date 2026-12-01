@@ -117,6 +117,32 @@ import ClientCompose from './components/ClientCompose';
 import { EmailStayModal, IcalImportModal } from './components/clients/ImportModals';
 import TabPricing from './components/TabPricing';
 import TabInventory from './components/TabInventory';
+// Φάση 12: Επαφές, Εκκρεμότητες, Αποδόσεις
+import TabContacts from './components/TabContacts';
+import TabChecklist from './components/TabChecklist';
+import TabRentROI from './components/TabRentROI';
+import TabComparison from './components/TabComparison';
+import { ContactRow, CompactRow, GroupDivider } from './components/contacts/ContactCard';
+import { QuickExpenseModal, QuickCalendarModal, QRCodeModal } from './components/contacts/modals';
+import { GROUPS } from './components/contacts/model';
+import { CONTACT_FIELDS } from '@/lib/property/fields';
+import { ItemModal } from './components/checklist/ItemModal';
+import { ItemRow } from './components/checklist/ItemRow';
+import { TemplateModal } from './components/checklist/TemplateModal';
+import { TimelineView } from './components/checklist/TimelineView';
+import { ReceiptScanModal } from './components/checklist/ReceiptScanModal';
+import { ExportMenu } from './components/checklist/Bits';
+import SmartSuggestions from './components/SmartSuggestions';
+import { TEMPLATES, ITEM_TAGS, RECURRING_OPTIONS as TASK_RECURRING } from './components/checklist/model';
+import { TASK_CATEGORIES, TASK_PRIORITIES, TASK_STATUSES } from '@/lib/checklist/taxonomy';
+import { LeversSection, SourcesCard } from './components/roi/ClosingSections';
+import { GradeCard } from './components/roi/Bits';
+import { SensitivitySection } from './components/roi/InvestSections';
+import { HistorySection } from './components/roi/MarketSections';
+import { sensitivityScenarios, SENSITIVITY_DEFS } from './components/roi/model';
+import { GLOSSARY } from '@/lib/market/glossary';
+import { BENCHMARKS } from '@/lib/market/greekMarket';
+import { yieldCostParts, MODELLED_COST_KINDS } from '@/lib/facts/yield';
 import { SPITI_MOU, SPITI_MOU_FUNDING } from '@/lib/loans/recommend';
 import { fe, fpRate } from '@/lib/core/format';
 import { ACCOUNTANT_EN } from '@/lib/i18n/en/app/accountant';
@@ -233,6 +259,36 @@ async function main() {
   await loadAppEn('rental');
   await loadAppEn('guests');
   await loadAppEn('inventory');
+  await loadAppEn('contacts');
+  await loadAppEn('checklist');
+  await loadAppEn('returns');
+
+  // ── Φάση 12: Επαφές ──────────────────────────────────────────────────
+  const C12 = (await import('@/lib/i18n/en/app/contacts')).CONTACTS_EN;
+  ok('επαφές: λεξικό χωρίς ελληνικό γράμμα', !GREEK.test(JSON.stringify(C12)));
+  ok('επαφές: κάθε ομάδα και κάθε ρόλος στα αγγλικά', GROUPS.every(g => !!C12.groups[g.id] && g.roles.every(r => !!C12.roles[r.value])));
+  ok('επαφές: κάθε πεδίο με όνομα και «γιατί»', CONTACT_FIELDS.every(f => !!C12.fields[f.id]?.[0] && !!C12.fields[f.id]?.[1]));
+
+  // ── Φάση 12: Εκκρεμότητες ────────────────────────────────────────────
+  const K12 = (await import('@/lib/i18n/en/app/checklist')).CHECKLIST_EN;
+  ok('εκκρεμότητες: λεξικό χωρίς ελληνικό γράμμα', !GREEK.test(JSON.stringify(K12)));
+  ok('εκκρεμότητες: κατηγορίες, προτεραιότητες, καταστάσεις, επαναλήψεις', TASK_CATEGORIES.every(c => !!K12.cats[c.id]) && TASK_PRIORITIES.every(p => !!K12.pris[p.value]) && TASK_STATUSES.every(x => !!K12.statuses[x.value]) && TASK_RECURRING.every(r => !!K12.recurs[r.value]));
+  ok('εκκρεμότητες: ετικέτες στην ίδια σειρά', K12.tagNames.length === ITEM_TAGS.length);
+  for (const [key, t] of Object.entries(TEMPLATES)) {
+    const en = K12.tpls[key];
+    ok(`πρότυπο «${key}»: αγγλικό όνομα και εργασίες στο ίδιο πλήθος`, !!en?.label && (key === 'str_specs' ? !en.items : en.items?.length === t.items.length));
+  }
+  ok('εκκρεμότητες: η κουκκίδα προθεσμίας στα αγγλικά', K12.obligationsCta(1) === 'Add 1 obligation' && K12.obligationsCta(3) === 'Add 3 obligations');
+
+  // ── Φάση 12: Αποδόσεις ───────────────────────────────────────────────
+  const RO12 = (await import('@/lib/i18n/en/app/returns')).RETURNS_EN;
+  ok('αποδόσεις: λεξικό χωρίς ελληνικό γράμμα', !GREEK.test(JSON.stringify(RO12)));
+  ok('αποδόσεις: το αγγλικό γλωσσάριο έχει μόνο υπαρκτούς όρους και κανέναν αριθμό', Object.entries(RO12.glossary).every(([k, v]) => k in GLOSSARY && !/\d/.test(v)));
+  ok('αποδόσεις: κάθε εναλλακτική επένδυση, κάθε σενάριο, κάθε βαθμός', BENCHMARKS.every(b => !!RO12.bench[b.key]) && SENSITIVITY_DEFS.every(d => !!RO12.sensLabel[d.key]) && ['A', 'B', 'C', 'D', 'F'].every(g => !!RO12.gradeLabel[g]));
+  ok('αποδόσεις: κάθε εκτιμώμενο κόστος', MODELLED_COST_KINDS.every(k => !!RO12.costKinds[k]));
+  const parts12 = { recorded: 1200, stayFees: 300, modelled: 150 };
+  const fe12 = (n: number) => `${n}€`;
+  ok('αποδόσεις: τα κόστη με την ίδια σειρά και τα ίδια ποσά', ['1200€', '300€', '150€'].every(x => RO12.costParts(parts12, fe12).includes(x) && yieldCostParts(parts12, fe12).includes(x)));
 
   // ── Φάση 11: ένα κενό που έμενε έξω από το JSX γινόταν δύο ─────────────
   // Το εργαλείο της φάσης 10 έκοβε το κείμενο JSX από την πρώτη λέξη και άφηνε το
@@ -530,6 +586,9 @@ async function main() {
   ] } as unknown as StartPanelState;
   const nav = () => {};
   const item11 = { id: 'i1', property_id: 'p1', user_id: 'u1', name: 'Bosch', category: INVENTORY_CATEGORIES[1], room: ROOM_PRESETS[2], brand: 'Bosch', model: 'X', serial_number: 'S1', purchase_value: 500, current_value: 0, purchase_date: '2020-01-01', warranty_expiry: '2027-01-01', condition: CONDITIONS[3], notes: '', photo_url: '', photos: [], energy_class: 'A', power_watts: 0, daily_hours_use: 0, energy_mode: null, kwh_per_100_cycles: 0, cycles_per_month: 0, annual_kwh: 0, replacement_cost: 600 } as unknown as InventoryItem;
+  const contact12 = { id: 'c1', property_id: 'p1', user_id: 'u1', role: 'plumber', full_name: 'Nikos', phone: '6900000000', email: null, notes: null, _extra: { tags: ['x'] } } as never;
+  const task12 = { id: 'i1', property_id: 'p1', user_id: 'u1', category: 'maintenance', description: 'Boiler', note: null, completed: false, completed_at: null, created_at: '2026-01-01', priority: 'critical', due_date: '2026-11-20', recurring: 'yearly', assigned_contact_id: null, assigned_contact_name: 'Nikos', estimated_cost: 100, actual_cost: 0, status: 'pending', template_id: null, sort_order: 0 } as never;
+  const props12 = [{ id: 'p1', name: 'A', status_detail: 'rent_long', prop_type: 'apartment' }, { id: 'p2', name: 'B', status_detail: 'rent_long', prop_type: 'apartment' }] as never;
   const handover11 = { id: 'h', property_id: 'p1', handover_type: 'check_in' as const, tenant_name: 'Anna', tenant_phone: '', handover_date: '2026-10-01', notes: '', items_snapshot: [{ item_id: 'i1', name: 'Bosch', category: INVENTORY_CATEGORIES[1], condition_at_handover: CONDITIONS[3], condition_notes: '', photo_url: '' }], created_at: '2026-10-01' };
   const archiveFile = (id: string, kind: string, nameDate: string | null, value: number | null): BrowserFile => ({ id, kind, provider: null, nameDate, value, fileName: `${id}.pdf`, title: id, date: nameDate, isImage: false, url: null, downloadUrl: null, originalName: null, afm: null, sizeBytes: 1200 });
   const archiveNodes = folderTree([archiveFile('a1', ARCHIVE_KINDS[0], '2026-03-01', 35.66), archiveFile('a2', ARCHIVE_KINDS[1], null, null)]);
@@ -632,6 +691,30 @@ async function main() {
     ['εξοπλισμός: κατάσταση', () => createElement(InlineConditionEdit, { item: item11, onUpdate: nav })],
     ['εξοπλισμός: χώρος', () => createElement(RoomInput, { value: ROOM_PRESETS[2], onChange: nav })],
     ['εξοπλισμός: πρόταση αντικατάστασης', () => createElement(ReplacementHint, { item: item11 })],
+    // Φάση 12: Επαφές, Εκκρεμότητες, Αποδόσεις
+    ['επαφές: η καρτέλα', () => createElement(TabContacts, { propertyId: 'p1', userId: 'u1' } as never)],
+    ['επαφές: γραμμή', () => createElement(ContactRow, { contact: contact12, onOpen: nav })],
+    ['επαφές: γραμμή πίνακα', () => createElement(CompactRow, { contact: contact12, onEdit: nav, onDelete: nav })],
+    ['επαφές: ομάδα', () => createElement(GroupDivider, { group: GROUPS[3] })],
+    ['επαφές: νέα δαπάνη', () => createElement(QuickExpenseModal, { contact: contact12, propertyId: 'p1', userId: 'u1', onClose: nav, onSaved: nav })],
+    ['επαφές: νέο ραντεβού', () => createElement(QuickCalendarModal, { contact: contact12, propertyId: 'p1', userId: 'u1', onClose: nav, onSaved: nav })],
+    ['επαφές: QR', () => createElement(QRCodeModal, { contact: contact12, onClose: nav })],
+    ['εκκρεμότητες: η καρτέλα', () => createElement(TabChecklist, { propertyId: 'p1', userId: 'u1' } as never)],
+    ['εκκρεμότητες: νέα', () => createElement(ItemModal, { contacts: [], onSave: nav, onClose: nav } as never)],
+    ['εκκρεμότητες: επεξεργασία', () => createElement(ItemModal, { item: task12, contacts: [], onSave: nav, onClose: nav } as never)],
+    ['εκκρεμότητες: γραμμή', () => createElement(ItemRow, { item: task12, allItems: [task12], onToggle: nav, onEdit: nav, onDelete: nav, onAddToCalendar: nav, onScanReceipt: nav, onDuplicate: nav })],
+    ['εκκρεμότητες: πρότυπα', () => createElement(TemplateModal, { onSelect: nav, onLoadObligations: nav, onClose: nav, ctx: { status: 'rent_long', business: false, doubleEntry: false, propertyCount: 3 } as never, pending: [], smart: [] })],
+    ['εκκρεμότητες: χρονολόγιο', () => createElement(TimelineView, { items: [task12], onEdit: nav })],
+    ['εκκρεμότητες: παραστατικό', () => createElement(ReceiptScanModal, { item: task12, propertyId: 'p1', userId: 'u1', onClose: nav, onSaved: nav })],
+    ['εκκρεμότητες: εξαγωγή', () => createElement(ExportMenu, { onExcel: nav, onPdf: nav, onHandover: nav })],
+    ['εκκρεμότητες: προτάσεις', () => createElement(SmartSuggestions, { userId: 'u1', propertyId: 'p1' })],
+    ['αποδόσεις: η καρτέλα', () => createElement(TabRentROI, { propertyId: 'p1', userId: 'u1' } as never)],
+    ['αποδόσεις: σύγκριση ακινήτων', () => createElement(TabComparison, { properties: props12, userId: 'u1', onNavigate: nav } as never)],
+    ['αποδόσεις: μοχλοί', () => createElement(LeversSection, { pro: false })],
+    ['αποδόσεις: πηγές', () => createElement(SourcesCard)],
+    ['αποδόσεις: βαθμός', () => createElement(GradeCard, { grade: { grade: 'B', score: 70, label: 'Πολύ καλή απόδοση' }, note: 'x' })],
+    ['αποδόσεις: ευαισθησία', () => createElement(SensitivitySection, { scenarios: sensitivityScenarios({ nVal: 200000, ltv: '50', loanRate: '4', nLoanYears: 20, grossYieldExact: 5, opexPctOfRent: 20, ifree: '0', netYield: 4, nAppr: 2 }), term: 'short', breakEvenOcc: 55 })],
+    ['αποδόσεις: ιστορική διαδρομή', () => createElement(HistorySection, { histYears: '10', setHistYears: nav, hist: [{ year: 2016, value: 100 }, { year: 2026, value: 150 }], histStart: 100, histEnd: 150 } as never)],
     ['λογιστική που δεν διαβάστηκε', () => createElement(AccountingReadFailed, { onRetry: nav })],
     ['άδεια χρονιά, μακροχρόνια', () => createElement(AccountingStart, { year: 2026, income: { tab: 'tenant', label: 'Καταχώρηση ενοικίου', noun: 'ενοίκια' }, onIncome: nav, onExpense: nav })],
     ['άδεια χρονιά, χωρίς έσοδο', () => createElement(AccountingStart, { year: 2026, income: null, onIncome: nav, onExpense: nav })],
