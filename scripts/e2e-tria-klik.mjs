@@ -117,7 +117,11 @@ const TASKS = [
       await page.locator('input[type=number]').first().fill('500');
       await tap(page.getByRole('button', { name: 'Αποθήκευση' }), '«Αποθήκευση» (το μίσθωμα πληκτρολογείται)');
     },
-    done: async ({ writes }) => (await writes()).some(w => /^(insert|upsert):user_properties$/.test(w)),
+    // ΤΕΛΟΣ ΕΙΝΑΙ ΚΑΙ ΤΟ ΝΕΟ ΑΚΙΝΗΤΟ ΑΝΟΙΧΤΟ. Ως τις 01/12/2026 άνοιγε μόνο το
+    // πρώτο του λογαριασμού· από το δεύτερο ο χρήστης έμενε στο «Ακίνητο 1».
+    done: async ({ page, writes }) => (await writes()).some(w => /^(insert|upsert):user_properties$/.test(w))
+      && await page.locator('.topbar-main').getByRole('button', { name: /^Διαμέρισμα/ }).first()
+        .waitFor({ timeout: 5000 }).then(() => true),
   },
   {
     id: 'rent', name: 'Το ενοίκιο του μήνα πληρώθηκε', cap: 3,

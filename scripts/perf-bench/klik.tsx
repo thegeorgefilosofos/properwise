@@ -31,7 +31,15 @@ const applyEq = (rows: unknown[], filters: Array<[string, string, unknown]>) => 
   return out;
 };
 
+let seq = 0;
 const respond: Responder = (call) => {
+  // ΤΟ ΝΕΟ ΑΚΙΝΗΤΟ ΜΕΝΕΙ ΣΤΗ «ΒΑΣΗ». Αλλιώς η λίστα μετά την αποθήκευση δεν το
+  // έχει και δεν μετριέται ποιο ακίνητο ανοίγει (δουλειά «add» στο e2e-tria-klik).
+  if (call.table === 'user_properties' && call.op === 'insert') {
+    const row = { id: `new${++seq}`, created_at: new Date().toISOString(), ...(call.payload as object) };
+    (bench.rows.user_properties as unknown[]).push(row);
+    return { data: call.single ? row : [row], error: null };
+  }
   if (call.op !== 'select') return { data: null, error: null };
   const rows = bench.rows[call.table];
   if (!rows) return { data: call.single ? null : [], error: null };
