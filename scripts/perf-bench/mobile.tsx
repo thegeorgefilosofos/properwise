@@ -106,7 +106,8 @@ import { T, TT, Modal, Btn, PageTitle, InfoBanner, fieldRow } from '@/components
 import { ConfirmHost } from '@/components/ConfirmDialog';
 import { ToastHost } from '@/components/Toast';
 import { createClient } from '@/lib/supabase/client';
-import MyaadeImport, { wrongDoc } from '@/app/dashboard/components/MyaadeImport';
+import MyaadeImport from '@/app/dashboard/components/MyaadeImport';
+import { wrongDoc } from '@/app/dashboard/components/myaadeRead';
 import { CenterState, DoneView, MYAADE_CSS } from '@/app/dashboard/components/MyaadeSteps';
 import { parseEnfiaAct } from '@/lib/myaade/enfiaAct';
 import { fakeAtak } from '@/lib/myaade/fixtures';

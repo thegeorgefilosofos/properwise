@@ -98,12 +98,18 @@ const stepNo: React.CSSProperties = {
  * Τα τρία βήματα του myAADE. Η διαδρομή του μενού βγαίνει από το μητρώο
  * (lib/tax/aade.ts): το Ε9 και ο ΕΝΦΙΑ είναι η ίδια εφαρμογή, με τα ίδια βήματα.
  */
-export function MyaadeSteps() {
+export function MyaadeSteps({ en }: {
+  /**
+   * Τα λεκτικά στα αγγλικά (πρώτη είσοδος, E9Onboard.tsx). Η διαδρομή του
+   * μενού μένει ελληνική, σημειωμένη με `lang="el"`: έτσι τη γράφει το myAADE.
+   */
+  en?: { label: string; login: string; save: string };
+} = {}) {
   const d = AADE_DESTINATIONS.enfia;
   const crumbs = d.steps.slice(0, 3);
   const items: ReactNode[] = [
-    <a key="login" href={d.url} target="_blank" rel="noopener noreferrer" className="po-tap-inline" style={{ color: 'var(--accent)', fontWeight: 600 }}>Σύνδεση με TAXISnet</a>,
-    <span key="path" style={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', columnGap: T.sp.xs }}>
+    <a key="login" href={d.url} target="_blank" rel="noopener noreferrer" className="po-tap-inline" style={{ color: 'var(--accent)', fontWeight: 600 }}>{en ? en.login : 'Σύνδεση με TAXISnet'}</a>,
+    <span key="path" lang={en ? 'el' : undefined} style={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', columnGap: T.sp.xs }}>
       {crumbs.map((c, i) => (
         <Fragment key={c}>
           {i > 0 && <><ChevronRight size={14} aria-hidden style={{ color: 'var(--text-tertiary)' }} /><span className="sr-only">, </span></>}
@@ -111,10 +117,10 @@ export function MyaadeSteps() {
         </Fragment>
       ))}
     </span>,
-    <span key="save">Αποθήκευση του Ε9 ή της πράξης ως PDF</span>,
+    <span key="save">{en ? en.save : 'Αποθήκευση του Ε9 ή της πράξης ως PDF'}</span>,
   ];
   return (
-    <ol aria-label="Πώς κατεβάζεις το Ε9 ή την πράξη" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: T.sp.sm }}>
+    <ol aria-label={en ? en.label : 'Πώς κατεβάζεις το Ε9 ή την πράξη'} style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: T.sp.sm }}>
       {items.map((c, i) => (
         <li key={i} style={{ display: 'flex', gap: T.sp.md, alignItems: 'center' }}>
           <span aria-hidden style={stepNo}>{i + 1}</span>

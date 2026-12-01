@@ -44,6 +44,7 @@ import { grDate } from '@/lib/core/format';
 import { athensToday, athensTime } from '@/lib/core/time';
 import { fillOnlyEmpty, type KnownProperty } from './match';
 import { planStatement, type Replaced, type SettingsTotal } from './statement';
+import { writeStatus, type PropertyStatus } from '@/lib/property/status';
 
 const TABLE = 'myaade_imports';
 
@@ -69,6 +70,11 @@ export interface CommitRow {
   storageSqm?: number | null;
   /** Ο φόρος της γραμμής της πράξης, αυτούσιος → `user_properties.enfia`. Ποτέ το σύνολο. */
   enfia?: number | null;
+  /**
+   * Τι κάνει το ακίνητο, όπως το διάλεξε ο χρήστης (lib/myaade/onboard.ts). Μόνο
+   * στο νέο ακίνητο, με το `writeStatus`. Λείπει = η προεπιλογή της βάσης.
+   */
+  status?: PropertyStatus | null;
 }
 
 /** Τα πεδία που η αναίρεση ξαναδειάζει στο υπάρχον ακίνητο, αν τα συμπλήρωσε η εισαγωγή. */
@@ -109,6 +115,8 @@ export function newPropertyRow(userId: string, r: CommitRow, clientId: string | 
   if (r.yearBuilt && Number.isInteger(r.yearBuilt) && r.yearBuilt >= 1800 && r.yearBuilt <= 2100) row.year_built = r.yearBuilt;
   if (r.storageSqm && r.storageSqm > 0) row.storage_sqm = r.storageSqm;
   if (r.enfia && r.enfia > 0) row.enfia = r.enfia;
+  // ΟΧΙ ΣΙΩΠΗΛΑ «ΚΕΝΟ»: η επιλογή του χρήστη με τις δύο στήλες μαζί.
+  if (r.status) Object.assign(row, writeStatus(r.status));
   return row;
 }
 
