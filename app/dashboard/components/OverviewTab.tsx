@@ -60,6 +60,7 @@ import { FIRST_MONTH_BANK_RECEIPT, FIRST_YEAR_BANK_RECEIPT } from '@/lib/billing
 import { fpRate, grDateOf } from '@/lib/core/format'
 import { useAppEn, withAppEn } from '@/lib/i18n/appEn'
 import CashHero from './CashHero'
+import { SCAN_ACCEPT } from './scanAccept'
 import { SpeakAmount } from '@/components/SpeakAmount'
 import RentReceived, { receivableLines } from './RentReceived'
 import RentTap from './RentTap'
@@ -142,7 +143,13 @@ function stepFitsProperty(key: string, prop: Property): boolean {
 /** Πόσο μένει η αναίρεση στην οθόνη: όσο και στα Εισερχόμενα και στον Προϋπολογισμό. */
 const UNDO_MS = 6000;
 
-export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, profileType = 'individual', legalForm = 'individual', startSlot, agendaExclude, onOpenProperty, onEditProperty }: { prop: Property;
+export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, profileType = 'individual', legalForm = 'individual', startSlot, agendaExclude, onOpenProperty, onEditProperty, onScanFile }: { prop: Property;
+  /**
+   * Το αρχείο που διάλεξε ο χρήστης από το «Σάρωσε έγγραφο» της κορυφής: η
+   * Σάρωση ανοίγει κατευθείαν στον έλεγχο, χωρίς την οθόνη επιλογής τρόπου
+   * (docs/ux/tria-klik.md). Χωρίς αυτό, το κουμπί ανοίγει τη Σάρωση όπως πριν.
+   */
+  onScanFile?: (file: File) => void;
   /** Ανοίγει άλλο ακίνητο σε καρτέλα: τα βήματα του «Η χρονιά σου» αφορούν όλο το χαρτοφυλάκιο. */
   onOpenProperty?: (propertyId: string, tab: string) => void;
   /** Ανοίγει τον οδηγό άλλου ακινήτου (το ΑΤΑΚ που λείπει από το Ε9). */
@@ -178,6 +185,8 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // Το αγγλικό λεξικό της Επισκόπησης και του κελύφους, ή `null` στα ελληνικά
   // (lib/i18n/appEn.tsx). Στα ελληνικά τίποτα παρακάτω δεν αλλάζει.
   const EO = useAppEn('overview');
+  // Το κρυφό πεδίο αρχείου του «Σάρωσε έγγραφο» (βλ. την κορυφή παρακάτω).
+  const scanPickRef = useRef<HTMLInputElement>(null);
   const ES = useAppEn('shell');
   const supabase = createClient();
   const branding = useReportBranding(userId);
@@ -1057,14 +1066,29 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
         {/* «ΣΑΡΩΣΕ ΕΓΓΡΑΦΟ» ΣΤΗΝ ΠΡΩΤΗ ΟΘΟΝΗ ΚΑΙ ΣΤΟ ΚΙΝΗΤΟ. Στα 390 εικονοστοιχεία
             η σάρωση ήθελε κύλιση· είναι η πιο συχνή πράξη του ιδιοκτήτη. */}
         <div className="ov-head-actions" style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-        {/* ΕΝΑ ΓΕΜΑΤΟ ΚΟΥΜΠΙ ΑΝΑ ΟΘΟΝΗ (κριτική σχεδίασης r2). Από τα 1025 και
-            πάνω η πλαϊνή μπάρα έχει ήδη το «Σάρωσε έγγραφο» ως κύριο κουμπί·
-            εδώ ήταν η ίδια πράξη δεύτερη φορά, με άλλο εικονίδιο. Κρύβεται εκεί
-            (`.ov-scan-hero`, globals.css) και μένει κάτω από τα 1025, όπου η
-            μπάρα είναι συρτάρι. Η «Αναφορά σε PDF» μένει δευτερεύουσα. */}
+        {/* ΤΡΙΑ ΠΑΤΗΜΑΤΑ ΓΙΑ ΕΝΑΝ ΛΟΓΑΡΙΑΣΜΟ (docs/ux/tria-klik.md, 01/12/2026).
+            Το κουμπί άνοιγε την οθόνη «Φωτογράφισε · Ανέβασε αρχείο · Γράψε το
+            χειροκίνητα · …» και ο λογαριασμός ήθελε τέσσερα πατήματα: Σάρωσε,
+            Ανέβασε αρχείο, το αρχείο, Καταχώρηση. Τώρα ανοίγει κατευθείαν το
+            παράθυρο αρχείων της συσκευής (στο τηλέφωνο αυτό προσφέρει και την
+            κάμερα) και η Σάρωση ανοίγει στον έλεγχο: τρία. Οι άλλοι τρόποι
+            (φωτογραφία, χειροκίνητα, τράπεζα, Ε9) μένουν στο κουμπί της πλαϊνής
+            μπάρας· η χειροκίνητη δαπάνη και στις Δαπάνες.
+
+            ΚΑΙ ΣΤΟΝ ΥΠΟΛΟΓΙΣΤΗ. Από τα 1025 και πάνω κρυβόταν, επειδή έκανε ό,τι
+            και το κουμπί της πλαϊνής μπάρας (κριτική σχεδίασης r2). Δεν το κάνει
+            πια: εκείνο ανοίγει τους τρόπους, αυτό το αρχείο. Μένει δευτερεύον,
+            οπότε το γεμάτο κουμπί της οθόνης παραμένει ένα.
+
+            Το πεδίο καλείται ΜΕΣΑ στο πάτημα: το Safari του iPhone ανοίγει το
+            παράθυρο αρχείων μόνο από χειρονομία του χρήστη. */}
         {/* ΕΝΑ ΕΙΚΟΝΙΔΙΟ ΓΙΑ ΤΗ ΣΑΡΩΣΗ (κριτική σχεδίασης r3): η φωτογραφική μηχανή
             της πλαϊνής μπάρας, όχι πλαίσιο σάρωσης εδώ και μηχανή εκεί. */}
-        <Btn variant="secondary" className="tour-scan ov-scan-hero" onClick={()=>onNavigate('scan')}>
+        {onScanFile && (
+          <input ref={scanPickRef} type="file" accept={SCAN_ACCEPT} hidden data-scan-pick aria-label={EO ? EO.hero.scan : 'Σάρωσε έγγραφο'}
+            onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onScanFile(f); }} />
+        )}
+        <Btn variant="secondary" className="tour-scan" onClick={()=>{ if (onScanFile && scanPickRef.current) scanPickRef.current.click(); else onNavigate('scan'); }}>
           <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
           {EO ? EO.hero.scan : 'Σάρωσε έγγραφο'}
         </Btn>

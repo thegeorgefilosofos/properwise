@@ -44,6 +44,7 @@ import { saved, savedData } from '@/components/dbWrite';
 import { uploadPath } from '@/lib/core/uploadPath';
 // Το Αρχείο έχει ένα σπίτι: lib/data/documents.
 import * as documents from '@/lib/data/documents';
+import { SCAN_TYPES, SCAN_EXT, SCAN_ACCEPT } from './scanAccept';
 import { navLabel } from '@/lib/nav/labels';
 import { findDuplicates, duplicateNotice, withoutOpenBillDebts, type ExpenseLike } from '@/lib/expenses/duplicates';
 import {
@@ -125,12 +126,9 @@ const numify = (v: unknown): number | undefined => {
 // ΚΑΙ ΜΟΝΟ Ο,ΤΙ ΧΩΡΑΕΙ ΣΤΟΝ ΦΑΚΕΛΟ. Η σάρωση αρχειοθετεί το πρωτότυπο, οπότε
 // ένας τύπος που διαβάζεται αλλά δεν αποθηκεύεται (GIF) θα έβγαζε κάθε φορά
 // «Δεν ενημερώθηκε: Φάκελος». Η τομή των δύο λιστών: JPEG, PNG, WEBP, PDF.
-export const SCAN_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'] as const;
-const SCAN_EXT: Record<string, string> = {
-  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', pdf: 'application/pdf',
-};
-/** Το `accept` του πεδίου αρχείου: ό,τι δεν διαβάζεται δεν προσφέρεται καν. */
-export const SCAN_ACCEPT = [...SCAN_TYPES, ...Object.keys(SCAN_EXT).map(e => `.${e}`)].join(',');
+// Οι σταθερές ζουν στο scanAccept.ts, ώστε η Επισκόπηση να παίρνει το `accept`
+// χωρίς να φορτώνει αυτό το αρχείο.
+export { SCAN_TYPES, SCAN_ACCEPT };
 
 /**
  * ΤΙ ΚΡΑΤΑ Ο ΦΑΚΕΛΟΣ: ό,τι δέχεται ο κάδος `property-files`. Αντίγραφο του
