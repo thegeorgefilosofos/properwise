@@ -114,8 +114,9 @@ export function amaSummary<T extends AmaRow>(rows: T[]): AmaSummary<T> {
  * γραμμένος σε δύο οθόνες, με την πηγή μόνο σε σχόλιο: ο χρήστης διάβαζε ένα
  * στατιστικό χωρίς να μάθει ποτέ από πού βγήκε.
  */
+export const AMA_DEACTIVATED = { year: 2025, count: 12_145 } as const;
 export const AMA_DEACTIVATIONS =
-  'Το 2025 στάλθηκαν 12.145 καταχωρήσεις για απενεργοποίηση επειδή ο ΑΜΑ έλειπε ή ήταν άκυρος (στοιχεία ΑΑΔΕ).';
+  `Το ${AMA_DEACTIVATED.year} στάλθηκαν ${fn(AMA_DEACTIVATED.count)} καταχωρήσεις για απενεργοποίηση επειδή ο ΑΜΑ έλειπε ή ήταν άκυρος (στοιχεία ΑΑΔΕ).`;
 
 /** Το κείμενο της γραμμής, ίδιο σε «Πελάτες» και «Τιμολόγηση». */
 export const AMA_COPY: Record<Exclude<AmaState, 'not_required'>, { title: string; body: string; tone: 'negative' | 'warning' | 'positive' }> = {

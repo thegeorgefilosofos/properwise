@@ -39,7 +39,7 @@ export default function DocChecklist({ docs, storageKey, title, compact = false 
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: compact ? 10 : 12 }}>
         <p style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)', fontFamily: font }}>{title ?? (LN ? LN.documentsYouWillNeed : 'Δικαιολογητικά που θα χρειαστείς')}</p>
-        <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 500, color: complete ? 'var(--accent)' : 'var(--text-tertiary)', fontFamily: font, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{count}/{total} {LN ? LN.ready : ' έτοιμα'}</span>
+        <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 500, color: complete ? 'var(--accent)' : 'var(--text-tertiary)', fontFamily: font, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{count}/{total}{LN ? LN.ready : ' έτοιμα'}</span>
       </div>
       <Bar pct={pct} height={4} track="var(--bg-surface)" label={LN ? LN.readyDocuments : 'Έτοιμα δικαιολογητικά'} style={{ marginBottom: compact ? 10 : 12 }} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: compact ? 6 : 7 }}>

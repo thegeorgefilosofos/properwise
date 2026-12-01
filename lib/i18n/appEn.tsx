@@ -35,6 +35,9 @@ import type { NOA_EN } from './en/app/noa';
 import type { ACCOUNTANT_EN } from './en/app/accountant';
 import type { ARCHIVE_EN } from './en/app/archive';
 import type { LOAN_EN } from './en/app/loan';
+import type { RENTAL_EN } from './en/app/rental';
+import type { GUESTS_EN } from './en/app/guests';
+import type { INVENTORY_EN } from './en/app/inventory';
 
 /** Ενα κλειδί ανά οθόνη ή ομάδα οθονών. */
 export type AppEn = {
@@ -57,6 +60,9 @@ export type AppEn = {
   archive: typeof ARCHIVE_EN;
   /** Το Δάνειο (φάση 10). Οι κανόνες των προγραμμάτων μένουν ελληνικοί. */
   loan: typeof LOAN_EN;
+  rental: typeof RENTAL_EN;
+  guests: typeof GUESTS_EN;
+  inventory: typeof INVENTORY_EN;
   /** Τα σφάλματα των ειδοποιήσεων (toast), δίδυμο του lib/core/dbError.ts. */
   errors: typeof ERRORS_EN;
 };
@@ -75,6 +81,9 @@ const LOADERS: { [K in AppEnKey]: () => Promise<AppEn[K]> } = {
   accountant: () => import('./en/app/accountant').then(m => m.ACCOUNTANT_EN),
   archive: () => import('./en/app/archive').then(m => m.ARCHIVE_EN),
   loan: () => import('./en/app/loan').then(m => m.LOAN_EN),
+  rental: () => import('./en/app/rental').then(m => m.RENTAL_EN),
+  guests: () => import('./en/app/guests').then(m => m.GUESTS_EN),
+  inventory: () => import('./en/app/inventory').then(m => m.INVENTORY_EN),
   errors: () => import('./en/app/errors').then(m => m.ERRORS_EN),
 };
 

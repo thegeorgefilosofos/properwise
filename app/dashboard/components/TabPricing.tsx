@@ -58,12 +58,16 @@ import {
   recommendPrices, summarize, suggestBase, suggestGuardrails, bookedDatesFromStays,
   realizedAdr, findGaps, estimateSeasonalOccupancy, MIN_NIGHTS_FOR_OCCUPANCY, SEASON_PHRASE, SEASON_GENITIVE,
   type DayPrice, type PricingStay, type Gap, type Season,
+  FIXED_HOLIDAYS, HOLIDAY_SEASON, HOLIDAY_EASTER, type PriceFactor,
 } from '@/lib/pricing/dynamicPricing';
+import { MUNICIPAL_ACCOM_TAX_RATE } from '@/lib/billing/greekTax';
+import type { RentalEn } from '@/lib/i18n/en/app/rental';
 import { guestPriceBreakdown } from '@/lib/tax/shortTermTax';
 import { platformFeeRate, type StayAmountLike } from '@/lib/clients/stayAmounts';
 import { athensToday } from '@/lib/core/time';
 import { MONTHS_NOM } from '@/lib/core/months';
 import { failed } from '@/lib/core/dbError';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 interface Props {
   propertyId: string; userId: string; propertyName?: string; propertySqm?: number;
@@ -113,6 +117,18 @@ const TAX_BASE_PCT = fpRate((1 - PRESUMPTIVE_DEDUCTION_RATE) * 100);
 /** Το ⓘ του ημερολογίου τιμών: ήταν πλαίσιο πάνω από τους δείκτες και υπότιτλος
  *  κάτω από τον τίτλο, δύο προτάσεις για το ίδιο (αξιολόγηση σχεδίασης 3). */
 const PRICE_CAL_NOTE = 'Προτάσεις που δεν αλλάζουν τα κανάλια. Όσο πιο έντονο το χρώμα, τόσο υψηλότερη η τιμή. Πάτησε μια ημέρα για να δεις από πού βγαίνει.';
+// Η αργία στα αγγλικά: το όνομα μένει η ελληνική τιμή της μηχανής, εδώ μόνο φαίνεται αγγλικά.
+function holidayEn(R: RentalEn, name: string): string {
+  const day = Object.keys(FIXED_HOLIDAYS).find(k => FIXED_HOLIDAYS[k] === name);
+  if (day) return R.holidays[day] ?? name;
+  return name === HOLIDAY_SEASON ? R.holidaySeason : name === HOLIDAY_EASTER ? R.easter : name;
+}
+/** Η ετικέτα ενός παράγοντα τιμής στα αγγλικά, από το σταθερό του κλειδί. */
+function factorEn(R: RentalEn, f: PriceFactor): string {
+  if (f.key === 'holiday') return holidayEn(R, f.label);
+  if (f.key === 'season' && f.season) return R.factorSeason(R.seasonLabel[f.season]);
+  return R.factor[f.key] ?? f.label;
+}
 const addDaysIso = (d: string, n: number) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 
 // ΓΙΑΤΙ ΕΞΩ ΑΠΟ ΤΟ COMPONENT. Γραμμένο μέσα στο σώμα του TabPricing, το
@@ -178,6 +194,11 @@ const MoneySteps = ({ steps, scale = 'lead' }: { steps: MoneyStep[]; scale?: 'le
 };
 
 export default function TabPricing({ propertyId, userId, propertyName, propertySqm, profileType = 'individual', legalForm = 'individual', onNavigate }: Props) {
+  const R = useAppEn('rental');
+  const SH = useAppEn('shell');
+  const X = useAppEn('errors');
+  const showHoliday = (name: string) => (R ? holidayEn(R, name) : name);
+  const seasonPhrase = (s: Season) => (R ? R.seasonPhrase[s] : SEASON_PHRASE[s]);
   // Φτάνει ποτέ τους «Επισκέπτες»; Ο ιδιώτης όχι, με κανένα πακέτο του, οπότε
   // ούτε παραπομπή ούτε κουμπί προς τα εκεί.
   const guestsReachable = isTabPurchasable(profileType, 'clients');
@@ -321,7 +342,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
     saved('Η τιμολόγηση δεν αποθηκεύτηκε', supabase.from('pricing_settings').upsert({
       user_id: userId, property_id: propertyId, base: v.base, min_price: v.min || null, max_price: v.max || null,
       weekend_premium: v.wknd / 100, min_stay: v.minStay, updated_at: new Date().toISOString(),
-    }, { onConflict: 'user_id,property_id' })), [userId, propertyId, supabase]);
+    }, { onConflict: 'user_id,property_id' }), R && X ? (e: unknown) => X.failed(R.pricingWasnTSaved, e) : undefined), [userId, propertyId, supabase, R, X]);
   useEffect(() => {
     if (unread || !touched || base <= 0) return;
     const t = setTimeout(async () => {
@@ -330,10 +351,10 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
       // Το μήνυμα λέει ΤΙ ΙΣΧΥΕΙ, όχι τι θα κερδίσεις: η πρόβλεψη εσόδων έφυγε
       // επειδή ήταν ταυτολογία και μαζί της κάθε υπόσχεση ποσού.
       const range = `${fe(min || base)}–${fe(max || base)}`;
-      setSaveNote(`Αποθηκεύτηκε. Βάση ${fe(base)}, εύρος ${range}, Σαββατοκύριακο +${fpRate(wknd)}, ελάχιστη διαμονή ${minStay} ${minStay === 1 ? 'νύχτα' : 'νύχτες'}.`);
+      setSaveNote((R ? R.savedNote(fe(base), range, fpRate(wknd), minStay) : `Αποθηκεύτηκε. Βάση ${fe(base)}, εύρος ${range}, Σαββατοκύριακο +${fpRate(wknd)}, ελάχιστη διαμονή ${minStay} ${minStay === 1 ? 'νύχτα' : 'νύχτες'}.`));
     }, 700);
     return () => clearTimeout(t);
-  }, [base, min, max, wknd, minStay, touched, unread, persist]);
+  }, [base, min, max, wknd, minStay, touched, unread, persist, R]);
   // Το μήνυμα σβήνει διακριτικά μετά από λίγο — μένει «ζωντανό», όχι μόνιμο.
   useEffect(() => { if (!saveNote) return; const t = setTimeout(() => setSaveNote(null), 5200); return () => clearTimeout(t); }, [saveNote]);
   // Flush κατά την έξοδο: η τελευταία αλλαγή δεν χάνεται αν φύγεις μέσα στα 700ms.
@@ -416,26 +437,26 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
   );
 
   const kpis = useMemo(() => [
-    { label: 'Μέση τιμή ανά νύχτα', value: base > 0 ? fe(sum.avg) : fe(0), sub: 'Διαθέσιμες ημέρες' },
-    { label: 'Κατώτατη πρόταση', value: base > 0 ? fe(sum.min) : fe(0), sub: 'Χαμηλότερη ημέρα' },
-    { label: 'Υψηλότερη πρόταση', value: base > 0 ? fe(sum.max) : fe(0), sub: 'Ακριβότερη ημέρα' },
+    { label: (R ? R.averagePricePerNight : 'Μέση τιμή ανά νύχτα'), value: base > 0 ? fe(sum.avg) : fe(0), sub: (R ? R.availableDays : 'Διαθέσιμες ημέρες') },
+    { label: (R ? R.lowestSuggestion : 'Κατώτατη πρόταση'), value: base > 0 ? fe(sum.min) : fe(0), sub: (R ? R.cheapestDay : 'Χαμηλότερη ημέρα') },
+    { label: (R ? R.highestSuggestion : 'Υψηλότερη πρόταση'), value: base > 0 ? fe(sum.max) : fe(0), sub: (R ? R.mostExpensiveDay : 'Ακριβότερη ημέρα') },
     {
       // ΠΟΙΑΣ ΠΕΡΙΟΔΟΥ (02.11.2026). «Πληρότητα από το ιστορικό» με 21% δίπλα
       // στο 19,50% της Επισκόπησης έμοιαζε με το ίδιο μέγεθος. Είναι η πληρότητα
       // των εποχών που απομένουν στον πίνακα, από όλο το ιστορικό: το λέει.
       label: occMeasure && occMeasure.seasons.length === 1
-        ? `Πληρότητα ${SEASON_GENITIVE[occMeasure.seasons[0]]}`
-        : 'Πληρότητα εποχών πίνακα',
+        ? (R ? R.occSeason(occMeasure.seasons[0]) : `Πληρότητα ${SEASON_GENITIVE[occMeasure.seasons[0]]}`)
+        : (R ? R.occupancyOfTheSeasons : 'Πληρότητα εποχών πίνακα'),
       // Χωρίς μέτρηση η τιμή είναι «Εκκρεμεί», όχι «0%»: το μηδέν είναι μέτρηση.
       value: measuredOcc != null ? fpRate(measuredOcc) : ABSENT_SHORT,
       // Ο υπότιτλος είναι η ΔΙΑΙΡΕΣΗ που δίνει το ποσοστό, όχι άλλο μέγεθος.
       // Οι νύχτες είναι όλου του ιστορικού, όχι μόνο του έτους: γι' αυτό δεν
       // γράφεται έτος, που θα τις διάβαζε ως νύχτες του τρέχοντος έτους.
       sub: occMeasure
-        ? `${fn(occMeasure.booked)} κλεισμένες από ${fn(occMeasure.open)} νύχτες, στους μήνες με κρατήσεις`
-        : `Χρειάζονται τουλάχιστον ${MIN_NIGHTS_FOR_OCCUPANCY} νύχτες ανά εποχή`,
+        ? (R ? R.bookedOfNightsIn(fn(occMeasure.booked), fn(occMeasure.open)) : `${fn(occMeasure.booked)} κλεισμένες από ${fn(occMeasure.open)} νύχτες, στους μήνες με κρατήσεις`)
+        : (R ? R.atLeastNightsPer(MIN_NIGHTS_FOR_OCCUPANCY) : `Χρειάζονται τουλάχιστον ${MIN_NIGHTS_FOR_OCCUPANCY} νύχτες ανά εποχή`),
     },
-  ], [sum, base, measuredOcc, occMeasure]);
+  ], [sum, base, measuredOcc, occMeasure, R]);
 
   // ΟΙ ΑΛΛΕΣ ΠΗΓΕΣ ΤΟΥ ΦΟΡΟΥ, ΟΠΩΣ ΣΤΗΝ ΕΠΙΣΚΟΠΗΣΗ ΚΑΙ ΣΤΙΣ ΑΠΟΔΟΣΕΙΣ (02.11.2026).
   // Τα άλλα ακίνητα μετρούσαν εδώ το `rent_config` × 12, ακόμη και τα
@@ -457,25 +478,25 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
       const costs = taxSummary.platformFees + opex + taxSummary.municipalTax + taxSummary.levyShortfall;
       const stB = incomeStatement({ regime: 'business', businessForm: form, grossIncome: gross, itemizedExpenses: costs, companyDistribution: form === 'company' ? 1 : undefined });
       return {
-        amount: stB.incomeTax + (stB.dividendTax || 0), label: 'Φόρος εισοδήματος',
+        amount: stB.incomeTax + (stB.dividendTax || 0), label: (R ? R.incomeTax : 'Φόρος εισοδήματος'),
         note: form === 'company'
-          ? 'Στα καθαρά κέρδη της εταιρείας, μετά τα έξοδα, συν φόρος μερίσματος στη διανομή, όπως στην Απόδοση.'
-          : 'Κλίμακα επιχειρηματικής δραστηριότητας στα καθαρά κέρδη, μετά τα έξοδα, όπως στην Απόδοση.',
+          ? (R ? R.onTheCompanyS : 'Στα καθαρά κέρδη της εταιρείας, μετά τα έξοδα, συν φόρος μερίσματος στη διανομή, όπως στην Απόδοση.')
+          : (R ? R.businessIncomeScaleOn : 'Κλίμακα επιχειρηματικής δραστηριότητας στα καθαρά κέρδη, μετά τα έξοδα, όπως στην Απόδοση.'),
         onGross: false,
       };
     }
     // Όσο φορτώνει ή αν απέτυχε η ανάγνωση των άλλων ακινήτων: ο φόρος μόνο
     // αυτού, με ετικέτα που το λέει.
     if (rentTax == null) {
-      return { amount: taxSummary.incomeTax, onGross: true, note: undefined as string | undefined, label: `Φόρος εισοδήματος ${nowYear} (αν ήταν το μόνο σου ακίνητο)` };
+      return { amount: taxSummary.incomeTax, onGross: true, note: undefined as string | undefined, label: (R ? R.incomeTaxIfIt(nowYear) : `Φόρος εισοδήματος ${nowYear} (αν ήταν το μόνο σου ακίνητο)`) };
     }
     return {
-      amount: rentTax.tax, label: `Φόρος εισοδήματος ${nowYear}`, onGross: true,
+      amount: rentTax.tax, label: (R ? R.incomeTax2(nowYear) : `Φόρος εισοδήματος ${nowYear}`), onGross: true,
       note: rentTax.consolidated.count > 1
-        ? 'Το μερίδιο αυτού του ακινήτου στον φόρο όλων των ενοικίων σου, όπως στο Ε1, στην Επισκόπηση και στην Απόδοση.'
+        ? (R ? R.thisPropertySShare : 'Το μερίδιο αυτού του ακινήτου στον φόρο όλων των ενοικίων σου, όπως στο Ε1, στην Επισκόπηση και στην Απόδοση.')
         : undefined,
     };
-  }, [taxSummary, opex, profileType, legalForm, rentTax, nowYear]);
+  }, [taxSummary, opex, profileType, legalForm, rentTax, nowYear, R]);
   const cashflow = useMemo(
     () => shortTermCashflow({
       grossRevenue: taxSummary.grossRevenue,
@@ -566,9 +587,9 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
     const title = gapTitle(g);
     if (gapTitles.has(title)) {
       const { error } = await calendar.clearSource(supabase, { propertyId, userId }, { source: 'pricing_gap', title });
-      if (error) { notifyError(failed('Η υπενθύμιση δεν αφαιρέθηκε από το ημερολόγιο', error)); return; }
+      if (error) { notifyError((R && X ? X.failed(R.theReminderWasnT, error) : failed('Η υπενθύμιση δεν αφαιρέθηκε από το ημερολόγιο', error))); return; }
       setGapTitles(prev => { const n = new Set(prev); n.delete(title); return n; });
-      notify('Αφαιρέθηκε από το Ημερολόγιο');
+      notify((R ? R.removedFromTheCalendar : 'Αφαιρέθηκε από το Ημερολόγιο'));
       return;
     }
     const rd = (() => { const wanted = addDaysIso(g.start, -5); return wanted < todayIso() ? todayIso() : wanted; })();
@@ -576,18 +597,18 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
       title, category: 'reminder', event_date: rd, priority: g.soon ? 'high' : 'medium',
       notes: `${g.nights} κενές νύχτες. Προτεινόμενη τιμή πλήρωσης ${fe(g.fillPrice)}/νύχτα${minStay > 1 ? `, ελάχιστη διαμονή ${minStay} νύχτες` : ''}.`,
     })]);
-    if (error) { notifyError(failed('Η υπενθύμιση δεν μπήκε στο ημερολόγιο', error)); return; }
+    if (error) { notifyError((R && X ? X.failed(R.theReminderWasnT2, error) : failed('Η υπενθύμιση δεν μπήκε στο ημερολόγιο', error))); return; }
     setGapTitles(prev => new Set(prev).add(title));
-    notifyOk('Προστέθηκε στο Ημερολόγιο');
+    notifyOk((R ? R.addedToTheCalendar : 'Προστέθηκε στο Ημερολόγιο'));
   };
   // Ενέργεια: αντιγραφή κειμένου προσφοράς last minute.
   // Το «αντιγράφηκε» ΜΕΤΑ την αντιγραφή: το `writeText` είναι υπόσχεση και ο
   // φυλλομετρητής μπορεί να την αρνηθεί (χωρίς άδεια, χωρίς εστίαση, http).
   const copyOffer = async (g: Gap) => {
-    const txt = `Τελευταία διαθεσιμότητα ${fd(g.start)} – ${fd(g.end)} (${g.nights} ${g.nights === 1 ? 'νύχτα' : 'νύχτες'}) σε ειδική τιμή ${fe(g.fillPrice)} ανά νύχτα${minStay > 1 ? `, ελάχιστη διαμονή ${minStay} νύχτες` : ''}. Κλείσε τώρα, οι ημερομηνίες είναι περιορισμένες.`;
+    const txt = (R ? R.offerText(fd(g.start), fd(g.end), g.nights, fe(g.fillPrice), minStay) : `Τελευταία διαθεσιμότητα ${fd(g.start)} – ${fd(g.end)} (${g.nights} ${g.nights === 1 ? 'νύχτα' : 'νύχτες'}) σε ειδική τιμή ${fe(g.fillPrice)} ανά νύχτα${minStay > 1 ? `, ελάχιστη διαμονή ${minStay} νύχτες` : ''}. Κλείσε τώρα, οι ημερομηνίες είναι περιορισμένες.`);
     try { await navigator.clipboard.writeText(txt); }
-    catch { notifyError('Το κείμενο δεν αντιγράφηκε. Ο φυλλομετρητής δεν έδωσε πρόσβαση στο πρόχειρο.'); return; }
-    notifyOk('Το κείμενο προσφοράς αντιγράφηκε');
+    catch { notifyError((R ? R.theTextWasnT : 'Το κείμενο δεν αντιγράφηκε. Ο φυλλομετρητής δεν έδωσε πρόσβαση στο πρόχειρο.')); return; }
+    notifyOk((R ? R.offerTextCopied : 'Το κείμενο προσφοράς αντιγράφηκε'));
   };
 
   // Εξαγωγή επαγγελματικού .xlsx (Σύνοψη + Ημερήσιες τιμές + Ανά μήνα).
@@ -652,18 +673,18 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
     const change = levyChange(date, end);
     const after = change ? guestPriceBreakdown(change.date, price, { sqm: propertySqm ?? null, isHouse, platformFeeRate: feeRate }) : null;
     const steps: MoneyStep[] = [
-      { key: 'levy', label: 'Τέλος ανθεκτικότητας', amount: b.climateLevy, kind: 'out' },
-      { key: 'gross', label: 'Δηλωτέο ακαθάριστο', amount: b.declarableGross, kind: 'total' },
+      { key: 'levy', label: (R ? R.climateResilienceLevy : 'Τέλος ανθεκτικότητας'), amount: b.climateLevy, kind: 'out' },
+      { key: 'gross', label: (R ? R.declarableGross : 'Δηλωτέο ακαθάριστο'), amount: b.declarableGross, kind: 'total' },
     ];
-    if (b.platformFee != null) steps.push({ key: 'fee', label: 'Προμήθεια πλατφόρμας', amount: b.platformFee, kind: 'out' });
-    if (b.payout != null) steps.push({ key: 'payout', label: 'Μένει σε εσένα', amount: b.payout, kind: 'total' });
+    if (b.platformFee != null) steps.push({ key: 'fee', label: (R ? R.platformCommission : 'Προμήθεια πλατφόρμας'), amount: b.platformFee, kind: 'out' });
+    if (b.payout != null) steps.push({ key: 'payout', label: (R ? R.leftForYou : 'Μένει σε εσένα'), amount: b.payout, kind: 'total' });
     return (
       <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border-subtle)' }}>
         <MoneySteps steps={steps} scale="note" />
         {change && after && (
           <div style={{ marginTop: 6, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', lineHeight: 1.6, fontFamily: T.font.sans }}>
-            Από {fd(change.date)} το τέλος γίνεται <strong style={{ fontFamily: T.font.num }}>{fe(after.climateLevy)}</strong>
-            {after.payout != null && <> και μένουν <strong style={{ fontFamily: T.font.num }}>{fe(after.payout)}</strong></>}.
+            {R ? R.from : 'Από '}{fd(change.date)}{R ? R.theLevyBecomes : ' το τέλος γίνεται '}<strong style={{ fontFamily: T.font.num }}>{fe(after.climateLevy)}</strong>
+            {after.payout != null && <>{R ? R.andYouKeep : ' και μένουν '}<strong style={{ fontFamily: T.font.num }}>{fe(after.payout)}</strong></>}.
           </div>
         )}
       </div>
@@ -677,16 +698,16 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
   // τέλος ανήκει στο κράτος και ότι η προμήθεια είναι δαπάνη ισχύει για όλη την
   // καρτέλα. Λέγεται μία φορά, εκεί που πρωτοεμφανίζεται η ανάλυση.
   // ΠΙΣΩ ΑΠΟ ⓘ (αξιολόγηση σχεδίασης 3): ήταν υποσημείωση κάτω από τα κενά.
-  const priceAnatomy = 'Το τέλος ανθεκτικότητας εισπράττεται για το κράτος και δεν είναι έσοδό σου. '
+  const priceAnatomy = (R ? R.theClimateResilienceLevy : 'Το τέλος ανθεκτικότητας εισπράττεται για το κράτος και δεν είναι έσοδό σου. ')
     + (feeRate != null && feeRate > 0
-      ? `Η προμήθεια (${fp(feeRate * 100)}, από τις δικές σου καταγεγραμμένες διαμονές) είναι δαπάνη και δεν μειώνει το δηλωτέο έσοδο.`
-      : 'Η προμήθεια της πλατφόρμας δεν φαίνεται σε καμία καταγεγραμμένη διαμονή, οπότε δεν μπαίνει στον υπολογισμό.');
+      ? (R ? R.theCommissionFromYour(fp(feeRate * 100)) : `Η προμήθεια (${fp(feeRate * 100)}, από τις δικές σου καταγεγραμμένες διαμονές) είναι δαπάνη και δεν μειώνει το δηλωτέο έσοδο.`)
+      : (R ? R.noRecordedStayShows : 'Η προμήθεια της πλατφόρμας δεν φαίνεται σε καμία καταγεγραμμένη διαμονή, οπότε δεν μπαίνει στον υπολογισμό.'));
   // Η βάση του φόρου της χρονιάς, πίσω από το ⓘ του «Τι μένει σε εσένα». Ηταν
   // υποσημείωση κάτω από τη στήλη, με τα ποσοστά από τον κώδικα όπως και τώρα.
   const taxBasisNote = (tax.onGross
-    ? `Ο φόρος υπολογίζεται στο ${TAX_BASE_PCT} των ακαθάριστων (τεκμαρτή έκπτωση ${DEDUCTION_PCT}) με την κλίμακα ενοικίων, όχι στο υπόλοιπο μετά τα έξοδα.`
-    : 'Ο φόρος υπολογίζεται στα καθαρά κέρδη, μετά τα έξοδα.')
-    + ` Δεν περιλαμβάνονται ο ΕΝΦΙΑ και οι δόσεις δανείου: τα αφαιρεί η Κατάσταση αποτελεσμάτων στη ${navLabel('accounting')}.`;
+    ? (R ? R.taxIsCalculatedOn(TAX_BASE_PCT, DEDUCTION_PCT) : `Ο φόρος υπολογίζεται στο ${TAX_BASE_PCT} των ακαθάριστων (τεκμαρτή έκπτωση ${DEDUCTION_PCT}) με την κλίμακα ενοικίων, όχι στο υπόλοιπο μετά τα έξοδα.`)
+    : (R ? R.taxIsCalculatedOn2 : 'Ο φόρος υπολογίζεται στα καθαρά κέρδη, μετά τα έξοδα.'))
+    + (R ? R.enfiaAndLoanInstalments(SH ? SH.nav.accounting : navLabel('accounting')) : ` Δεν περιλαμβάνονται ο ΕΝΦΙΑ και οι δόσεις δανείου: τα αφαιρεί η Κατάσταση αποτελεσμάτων στη ${navLabel('accounting')}.`);
 
   return (
     <div style={{ fontFamily: T.font.sans, color: 'var(--text-primary)' }}>
@@ -703,12 +724,12 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
       {/* ΤΟ ΟΝΟΜΑ ΤΗΣ ΚΑΡΤΕΛΑΣ, ΟΧΙ ΤΟ CHIP ΑΠΟ ΠΑΝΩ (απόφαση ιδιοκτήτη, 23/11/2026).
           Ο τίτλος «Βραχυχρόνια μίσθωση» ήταν ίδιος με το chip κατάστασης της
           μπάρας. Η καρτέλα λέγεται «Τιμές», από την ίδια πηγή με το μενού. */}
-      <PageTitle title={navLabel('pricing')} titleHint="Προτεινόμενη τιμή ανά νύχτα από τα δικά σου δεδομένα και την ελληνική εποχικότητα. Οι τιμές είναι προτάσεις, τις εφαρμόζεις εσύ στα κανάλια."
+      <PageTitle title={SH ? SH.nav.pricing : navLabel('pricing')} titleHint={R ? R.suggestedPricePerNight : 'Προτεινόμενη τιμή ανά νύχτα από τα δικά σου δεδομένα και την ελληνική εποχικότητα. Οι τιμές είναι προτάσεις, τις εφαρμόζεις εσύ στα κανάλια.'}
         right={rows.length > 0 ? (
           // ΤΟ ΔΕΥΤΕΡΕΥΟΝ ΔΕΝ ΕΙΝΑΙ ΤΟ ΠΡΩΤΟ ΧΕΙΡΙΣΤΗΡΙΟ ΤΗΣ ΣΕΛΙΔΑΣ (αξιολόγηση
           // σχεδίασης 3). Η «Εξαγωγή Excel» καθόταν κάτω από τον τίτλο πριν από
           // κάθε πεδίο τιμής. Μένει ένα πάτημα μακριά, στο «⋯».
-          <ActionMenu iconOnly label="Περισσότερα" items={[{ key: 'xlsx', label: 'Εξαγωγή σε Excel', onClick: exportXlsx }]} />
+          <ActionMenu iconOnly label={R ? R.more : 'Περισσότερα'} items={[{ key: 'xlsx', label: (R ? R.exportToExcelIn : 'Εξαγωγή σε Excel'), onClick: exportXlsx }]} />
         ) : undefined} />
 
       {/* ═══ ΟΙ ΡΥΘΜΙΣΕΙΣ ΤΙΜΗΣ ΔΙΠΛΩΜΕΝΕΣ, Η ΑΠΑΝΤΗΣΗ ΠΡΩΤΗ (αξιολόγηση σχεδίασης 3) ═══
@@ -721,10 +742,10 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
       <div className="card" style={{ marginBottom: T.sp.lg }}>
         <div className="po-disclosure" {...pressable(() => setSettingsOpen(!settingsShown))} aria-expanded={settingsShown}>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)' }}>Ρυθμίσεις τιμών</div>
+            <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)' }}>{R ? R.priceSettings : 'Ρυθμίσεις τιμών'}</div>
             {!settingsShown && base > 0 && (
               <div className="po-subline" style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>
-                {fe(base)} ανά νύχτα · {fe(min)} έως {fe(max)}
+                {fe(base)}{R ? R.perNight : ' ανά νύχτα · '}{fe(min)}{R ? R.to : ' έως '}{fe(max)}
               </div>
             )}
           </div>
@@ -733,20 +754,20 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
         {settingsShown && (
           <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--border-subtle)' }}>
           <div {...fieldRow(150, 14, { margin: '18px 0 6px' })}>
-            <NumberInput label="Βασική τιμή ανά νύχτα" value={base ? String(base) : ''} onChange={v => mark(setBase)(Number(v) || 0)} suffix="€" />
-            <NumberInput label="Κατώτατο όριο" value={min ? String(min) : ''} onChange={v => mark(setMin)(Number(v) || 0)} suffix="€" />
-            <NumberInput label="Ανώτατο όριο" value={max ? String(max) : ''} onChange={v => mark(setMax)(Number(v) || 0)} suffix="€" />
+            <NumberInput label={R ? R.basePricePerNight : 'Βασική τιμή ανά νύχτα'} value={base ? String(base) : ''} onChange={v => mark(setBase)(Number(v) || 0)} suffix="€" />
+            <NumberInput label={R ? R.minimum : 'Κατώτατο όριο'} value={min ? String(min) : ''} onChange={v => mark(setMin)(Number(v) || 0)} suffix="€" />
+            <NumberInput label={R ? R.maximum : 'Ανώτατο όριο'} value={max ? String(max) : ''} onChange={v => mark(setMax)(Number(v) || 0)} suffix="€" />
             {/* Το 18 δεν το έγραψε ο χρήστης: είναι η αφετηρία της μηχανής και το
                 πεδίο το παρουσίαζε σαν δική του καταχώρηση. Λέγεται ρητά. */}
-            <NumberInput label="Προσαύξηση σαββατοκύριακου" labelInfo="Πόσο ακριβότερη είναι η Παρασκευή και το Σάββατο από τις καθημερινές. Ξεκινά από την αφετηρία της εφαρμογής· άλλαξέ την και οι προτάσεις προσαρμόζονται." value={String(wknd)} onChange={v => mark(setWknd)(Number(v) || 0)} suffix="%" />
+            <NumberInput label={R ? R.weekendPremium : 'Προσαύξηση σαββατοκύριακου'} labelInfo={R ? R.howMuchMoreFriday : 'Πόσο ακριβότερη είναι η Παρασκευή και το Σάββατο από τις καθημερινές. Ξεκινά από την αφετηρία της εφαρμογής· άλλαξέ την και οι προτάσεις προσαρμόζονται.'} value={String(wknd)} onChange={v => mark(setWknd)(Number(v) || 0)} suffix="%" />
             {/* «1 ΝΥΧΤΕΣ» ΔΕΝ ΕΙΝΑΙ ΕΛΛΗΝΙΚΑ. Η μονάδα ήταν καρφωμένη στον πληθυντικό
                 και η προεπιλογή του πεδίου είναι ένα, δηλαδή η πιο συχνή τιμή του
                 έγραφε λάθος. Η μονάδα ακολουθεί τον αριθμό, όπως κάθε άλλη
                 μονάδα της εφαρμογής. */}
-            <NumberInput label="Ελάχιστη διαμονή" value={String(minStay)} onChange={v => mark(setMinStay)(Math.max(1, Number(v) || 1))} suffix={minStay === 1 ? 'νύχτα' : 'νύχτες'} />
+            <NumberInput label={R ? R.minimumStay : 'Ελάχιστη διαμονή'} value={String(minStay)} onChange={v => mark(setMinStay)(Math.max(1, Number(v) || 1))} suffix={minStay === 1 ? (R ? R.night : 'νύχτα') : (R ? R.nights : 'νύχτες')} />
           </div>
           <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginBottom: 16, minHeight: 16 }}>
-            {adr > 0 && <>Μέση πραγματική τιμή (ADR): <strong style={{ color: 'var(--text-secondary)', fontFamily: T.font.num }}>{fe(adr)}</strong>/νύχτα από {stays.length} διαμονές. </>}
+            {adr > 0 && <>{R ? R.averageActualPriceAdr : 'Μέση πραγματική τιμή (ADR): '}<strong style={{ color: 'var(--text-secondary)', fontFamily: T.font.num }}>{fe(adr)}</strong>{R ? R.nightFrom : '/νύχτα από '}{stays.length}{R ? R.stays : ' διαμονές. '}</>}
             {saveNote && <span style={{ color: 'var(--text-secondary)' }}>{saveNote}</span>}
           </div>
           {/* Βαθμονόμηση βάσης από τον ανταγωνισμό (προαιρετικό, τοπικό) */}
@@ -759,11 +780,11 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
               <div style={{ marginTop: 8 }}>
                 <div className="po-disclosure" {...pressable(() => setCompsOpen(o => !o))}>
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)' }}>Βαθμονόμηση από τον ανταγωνισμό</div>
-                    <div className="po-subline" style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>Βάλε τις τιμές ανά νύχτα παρόμοιων ακινήτων της περιοχής για να δεις μια προτεινόμενη βάση.</div>
+                    <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)' }}>{R ? R.calibrateFromCompetitors : 'Βαθμονόμηση από τον ανταγωνισμό'}</div>
+                    <div className="po-subline" style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>{R ? R.enterTheNightlyPrices : 'Βάλε τις τιμές ανά νύχτα παρόμοιων ακινήτων της περιοχής για να δεις μια προτεινόμενη βάση.'}</div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-                    {median > 0 && <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--accent)', fontFamily: T.font.num }}>διάμεση {fe(median)}</span>}
+                    {median > 0 && <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--accent)', fontFamily: T.font.num }}>{R ? R.median : 'διάμεση '}{fe(median)}</span>}
                     <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: compsOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}><path d="m6 9 6 6 6-6" /></svg>
                   </div>
                 </div>
@@ -771,19 +792,18 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
                   <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--border-subtle)' }}>
                     <div style={{ ...formGrid(130, 190), gap: 10, marginBottom: 12 }}>
                       {[0, 1, 2, 3].map(i => (
-                        <NumberInput key={i} label={`Ανταγωνιστής ${i + 1}`} value={comps[i] || ''} onChange={v => setComp(i, v)} suffix="€" placeholder="" />
+                        <NumberInput key={i} label={(R ? R.competitor(i + 1) : `Ανταγωνιστής ${i + 1}`)} value={comps[i] || ''} onChange={v => setComp(i, v)} suffix="€" placeholder="" />
                       ))}
                     </div>
                     {compBase > 0 ? (
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '12px 14px' }}>
                         <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans }}>
-                          Προτεινόμενη βάση <strong style={{ color: 'var(--text-primary)', fontFamily: T.font.num }}>{fe(compBase)}</strong>/νύχτα
-                          <span style={{ color: 'var(--text-tertiary)' }}> (διάμεση − 10%, αφού η βάση αφορά καθημερινή εκτός αιχμής· η εποχή/ΣΚ προστίθενται από πάνω)</span>
+                          {R ? R.suggestedBase : 'Προτεινόμενη βάση '}<strong style={{ color: 'var(--text-primary)', fontFamily: T.font.num }}>{fe(compBase)}</strong>{R ? R.night2 : '/νύχτα'}<span style={{ color: 'var(--text-tertiary)' }}>{R ? R.aLittleBelowThe : ' (διάμεση − 10%, αφού η βάση αφορά καθημερινή εκτός αιχμής· η εποχή/ΣΚ προστίθενται από πάνω)'}</span>
                         </div>
-                        <Btn variant="secondary" onClick={() => { mark(setBase)(compBase); const g = suggestGuardrails(compBase); mark(setMin)(g.min); mark(setMax)(g.max); }}>Χρησιμοποίησε αυτή τη βάση</Btn>
+                        <Btn variant="secondary" onClick={() => { mark(setBase)(compBase); const g = suggestGuardrails(compBase); mark(setMin)(g.min); mark(setMax)(g.max); }}>{R ? R.useThisBase : 'Χρησιμοποίησε αυτή τη βάση'}</Btn>
                       </div>
                     ) : (
-                      <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>Πρόσθεσε 1 έως 4 τιμές ανταγωνιστών (π.χ. από Airbnb/Booking για παρόμοια ακίνητα) για να δεις προτεινόμενη βάση. Αποθηκεύεται τοπικά στη συσκευή σου.</div>
+                      <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>{R ? R.addCompetitorPricesFor : 'Πρόσθεσε 1 έως 4 τιμές ανταγωνιστών (π.χ. από Airbnb/Booking για παρόμοια ακίνητα) για να δεις προτεινόμενη βάση. Αποθηκεύεται τοπικά στη συσκευή σου.'}</div>
                     )}
                   </div>
                 )}
@@ -795,7 +815,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
       </div>
       {/* Η άρνηση λέγεται ΠΑΝΤΑ ακόμη και με κλειστές ρυθμίσεις: σιωπηλή αποθήκευση που
           δεν γίνεται είναι χειρότερη από αποτυχία που φαίνεται. */}
-      {unread && <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--warning)', marginBottom: 16 }}>Οι αποθηκευμένες τιμές δεν διαβάστηκαν, οπότε η αυτόματη αποθήκευση είναι κλειστή για να μη σβηστούν. Ανανέωσε τη σελίδα.</div>}
+      {unread && <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--warning)', marginBottom: 16 }}>{R ? R.theSavedPricesCouldn : 'Οι αποθηκευμένες τιμές δεν διαβάστηκαν, οπότε η αυτόματη αποθήκευση είναι κλειστή για να μη σβηστούν. Ανανέωσε τη σελίδα.'}</div>}
 
       {loading ? (
         // Σκελετός αντί για «Φόρτωση…»: το σχήμα του αποτελέσματος είναι γνωστό
@@ -804,15 +824,15 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
       ) : base <= 0 ? (
         <EmptyState
           icon={<Tag size={20} />}
-          title="Καμία βασική τιμή ακόμη"
+          title={R ? R.noBasePriceYet : 'Καμία βασική τιμή ακόμη'}
           /* Η υπόδειξη έστελνε σε «εισαγωγή iCal». Το χειριστήριο λέγεται
              «Σύνδεση ημερολογίου» και ζει στους Επισκέπτες — και το «Όρισε τιμή
              ανά νύχτα» δεν έλεγε ΠΟΥ, ενώ το πεδίο είναι δύο εκατοστά πιο πάνω. */
           /* Οι «Επισκέπτες» προτείνονται μόνο σε όποιον τους φτάνει. Στον
              ιδιώτη ήταν λουκέτο που δεν ανοίγει με κανένα πακέτο του. */
           hint={guestsReachable
-            ? `Συμπλήρωσε τη «Βασική τιμή ανά νύχτα» πιο πάνω. Εναλλακτικά καταχώρησε διαμονές στους ${navLabel('clients')}, χειροκίνητα ή με τη «Σύνδεση ημερολογίου» και η τιμή θα υπολογιστεί από το ιστορικό σου.`
-            : 'Συμπλήρωσε τη «Βασική τιμή ανά νύχτα» πιο πάνω. Από αυτή βγαίνουν οι τιμές κάθε ημέρας.'}
+            ? (R ? R.fillInBasePrice(SH ? SH.nav.clients : navLabel('clients')) : `Συμπλήρωσε τη «Βασική τιμή ανά νύχτα» πιο πάνω. Εναλλακτικά καταχώρησε διαμονές στους ${navLabel('clients')}, χειροκίνητα ή με τη «Σύνδεση ημερολογίου» και η τιμή θα υπολογιστεί από το ιστορικό σου.`)
+            : (R ? R.fillInBasePrice2 : 'Συμπλήρωσε τη «Βασική τιμή ανά νύχτα» πιο πάνω. Από αυτή βγαίνουν οι τιμές κάθε ημέρας.')}
         />
       ) : (
         <>
@@ -820,7 +840,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
               διαβαζόταν ως «πληρωμή». */}
           {gaps.length > 0 && (
             <div style={{ marginTop: 24 }}>
-              <SecHdr label="Κενές νύχτες για κράτηση" info={<InfoHint label="Τι μένει από την τιμή">{priceAnatomy}</InfoHint>} />
+              <SecHdr label={R ? R.emptyNightsToBook : 'Κενές νύχτες για κράτηση'} info={<InfoHint label={R ? R.whatSLeftOf : 'Τι μένει από την τιμή'}>{priceAnatomy}</InfoHint>} />
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {gaps.slice(0, 8).map((g, i) => (
                   <div key={i} className="po-fig-card" tabIndex={0} style={{ background: 'var(--surface-raised)', border: '1px solid var(--border-raised)', borderRadius: T.radius.card, padding: 16, boxShadow: 'var(--highlight-inset), var(--elev-1)' }}>
@@ -828,10 +848,10 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
                       <div style={{ minWidth: 0 }}>
                         <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                           {fd(g.start)} - {fd(g.end)}
-                          {g.hard && <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--text-secondary)', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.pill, padding: '1px 6px' }}>δύσκολο κενό</span>}
-                          {g.soon && <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--text-secondary)', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.pill, padding: '1px 6px' }}>άμεσα</span>}
+                          {g.hard && <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--text-secondary)', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.pill, padding: '1px 6px' }}>{R ? R.hardGap : 'δύσκολο κενό'}</span>}
+                          {g.soon && <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--text-secondary)', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.pill, padding: '1px 6px' }}>{R ? R.soon : 'άμεσα'}</span>}
                         </div>
-                        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4 }}>{g.nights} {g.nights === 1 ? 'νύχτα' : 'νύχτες'} · {SEASON_PHRASE[g.season]} · προτεινόμενη τιμή <strong className="po-fig" data-tone="accent" style={{ fontFamily: T.font.num }}>{fe(g.fillPrice)}</strong>/νύχτα</div>
+                        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4 }}>{g.nights} {g.nights === 1 ? (R ? R.night : 'νύχτα') : (R ? R.nights : 'νύχτες')} · {seasonPhrase(g.season)}{R ? R.suggestedPrice : ' · προτεινόμενη τιμή '}<strong className="po-fig" data-tone="accent" style={{ fontFamily: T.font.num }}>{fe(g.fillPrice)}</strong>{R ? R.night2 : '/νύχτα'}</div>
                       </div>
                       {/* ΤΑ ΔΥΟ ΚΟΥΜΠΙΑ ΤΥΛΙΓΟΝΤΑΙ ΜΕΤΑΞΥ ΤΟΥΣ. Με `flexShrink: 0`
                           και χωρίς άδεια αναδίπλωσης, το ζευγάρι ήταν ένα
@@ -841,8 +861,8 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
                           τυλίγει ήδη, αλλά έριχνε ολόκληρο το ζευγάρι σε δική
                           του σειρά, όπου πάλι δεν χωρούσε. */}
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                        <Btn variant="secondary" onClick={() => { void copyOffer(g) }}>Αντιγραφή προσφοράς</Btn>
-                        <Btn variant="secondary" onClick={() => toggleGap(g)}>{gapTitles.has(gapTitle(g)) ? 'Προστέθηκε στο Ημερολόγιο' : 'Υπενθύμιση'}</Btn>
+                        <Btn variant="secondary" onClick={() => { void copyOffer(g) }}>{R ? R.copyOffer : 'Αντιγραφή προσφοράς'}</Btn>
+                        <Btn variant="secondary" onClick={() => toggleGap(g)}>{gapTitles.has(gapTitle(g)) ? (R ? R.addedToTheCalendar : 'Προστέθηκε στο Ημερολόγιο') : (R ? R.reminder : 'Υπενθύμιση')}</Btn>
                       </div>
                     </div>
                     {/* Και εδώ, όχι μόνο στη λεπτομέρεια ημέρας: η τιμή προσφοράς
@@ -858,10 +878,10 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
           <div style={{ marginTop: 24 }}>
             {/* «Σκούρη» ίσχυε μόνο στο φωτεινό θέμα· στο σκοτεινό η ακριβότερη
                 ημέρα είναι η πιο φωτεινή. Η ένταση ισχύει και στα δύο. */}
-            <SecHdr label="Ημερολόγιο τιμών" info={<InfoHint label="Πώς διαβάζεται">{PRICE_CAL_NOTE}</InfoHint>}
+            <SecHdr label={R ? R.priceCalendar : 'Ημερολόγιο τιμών'} info={<InfoHint label={R ? R.howToReadIt : 'Πώς διαβάζεται'}>{R ? R.calNote : PRICE_CAL_NOTE}</InfoHint>}
               right={<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                {pastCount > 0 && <Btn variant="secondary" size="lg" onClick={() => setShowPast(v => !v)}>{showPast ? 'Κρύψε προηγούμενους μήνες' : `Δείξε προηγούμενους μήνες (${pastCount})`}</Btn>}
-                <Segmented label="Έτος" value={String(pyear)} onChange={v => setPyear(Number(v))}
+                {pastCount > 0 && <Btn variant="secondary" size="lg" onClick={() => setShowPast(v => !v)}>{showPast ? (R ? R.hidePreviousMonths : 'Κρύψε προηγούμενους μήνες') : (R ? R.showPreviousMonths(pastCount) : `Δείξε προηγούμενους μήνες (${pastCount})`)}</Btn>}
+                <Segmented label={R ? R.year : 'Έτος'} value={String(pyear)} onChange={v => setPyear(Number(v))}
                         options={[nowYear, nowYear + 1].map(y => ({ value: String(y), label: String(y) }))} />
               </div>} />
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }}>
@@ -879,7 +899,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
                 const daysInMonth = new Date(Date.UTC(yy, mm, 0)).getUTCDate();
                 return (
                   <div key={key} className="cal-month" style={{ flex: `1 1 ${CAL_MONTH_MIN}px`, minWidth: CAL_MONTH_MIN, background: 'var(--surface-raised)', border: '1px solid var(--border-raised)', borderRadius: T.radius.card, padding: 16, boxShadow: 'var(--highlight-inset), var(--elev-1)' }}>
-                    <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 12 }}>{MONTHS_NOM[mm - 1]} {yy}</div>
+                    <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 12 }}>{R ? R.months[mm - 1] : MONTHS_NOM[mm - 1]} {yy}</div>
                     {/* ═══ ΕΦΤΑ ΙΣΕΣ ΣΤΗΛΕΣ ΚΑΙ ΤΟ `1fr` ΔΕΝ ΤΟ ΕΓΓΥΑΤΑΙ ══════════
                         Το `1fr` σημαίνει `minmax(auto, 1fr)` και το `auto` ως
                         ΕΛΑΧΙΣΤΟ είναι το min-content του κελιού. Το κελί κρατά
@@ -899,8 +919,8 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
 
                         Το ίδιο σφάλμα είναι ήδη γραμμένο και διορθωμένο στο
                         `TabCalendar.tsx`, με το ίδιο σχόλιο. Εδώ είχε μείνει. */}
-                    <div role="grid" aria-label={`${MONTHS_NOM[mm - 1]} ${yy}`} style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
-                      {WEEKDAYS_SHORT.map(w => <div key={w} role="columnheader" style={{ textAlign: 'center', fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--text-tertiary)', paddingBottom: 4 }}>{w}</div>)}
+                    <div role="grid" aria-label={`${R ? R.months[mm - 1] : MONTHS_NOM[mm - 1]} ${yy}`} style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
+                      {(R ? R.days : WEEKDAYS_SHORT).map(w => <div key={w} role="columnheader" style={{ textAlign: 'center', fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--text-tertiary)', paddingBottom: 4 }}>{w}</div>)}
                       {Array.from({ length: lead }).map((_, i) => <div key={'b' + i} role="gridcell" />)}
                       {Array.from({ length: daysInMonth }).map((_, i) => {
                         const dayNum = i + 1;
@@ -914,8 +934,8 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
                             data-price-date={d.date}
                             tabIndex={d.date === rovingDate ? 0 : -1}
                             onKeyDown={e => dayKeys(e, d.date)}
-                            title={[d.holidayName, d.booked ? 'Ήδη κλεισμένη' : `Προτεινόμενη τιμή ${fe(d.price)}`].filter(Boolean).join(' · ')}
-                            aria-label={`${fd(d.date)}: ${d.booked ? 'ήδη κλεισμένη' : `προτεινόμενη τιμή ${fe(d.price)}`}${d.holidayName ? `, ${d.holidayName}` : ''}`}
+                            title={[d.holidayName && showHoliday(d.holidayName), d.booked ? (R ? R.alreadyBooked : 'Ήδη κλεισμένη') : (R ? R.suggestedPrice2(fe(d.price)) : `Προτεινόμενη τιμή ${fe(d.price)}`)].filter(Boolean).join(' · ')}
+                            aria-label={(R ? R.dayAria(fd(d.date), d.booked, fe(d.price), d.holidayName ? showHoliday(d.holidayName) : '') : `${fd(d.date)}: ${d.booked ? 'ήδη κλεισμένη' : `προτεινόμενη τιμή ${fe(d.price)}`}${d.holidayName ? `, ${d.holidayName}` : ''}`)}
                             /* ΤΟ `aria-pressed` ΔΕΝ ΥΠΑΡΧΕΙ ΣΕ ΚΕΛΙ ΠΛΕΓΜΑΤΟΣ. Ηταν σωστό όσο
                                το κελί ήταν κουμπί-διακόπτης· μέσα σε `grid` η επιλογή
                                λέγεται `aria-selected` και είναι αυτή που ανακοινώνει ο
@@ -997,10 +1017,10 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
               })}
             </div>
             <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 14, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', alignItems: 'center' }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 44, height: 10, borderRadius: 3, background: 'linear-gradient(90deg, color-mix(in srgb, var(--accent) 12%, transparent), var(--accent))' }} />τιμή ανά νύχτα, από χαμηλή σε υψηλή</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 44, height: 10, borderRadius: 3, background: 'linear-gradient(90deg, color-mix(in srgb, var(--accent) 12%, transparent), var(--accent))' }} />{R ? R.pricePerNightLow : 'τιμή ανά νύχτα, από χαμηλή σε υψηλή'}</span>
               {/* «υψηλή ζήτηση» έφυγε: το σημάδι δηλώνει ΑΡΓΙΑ, που είναι
                   ημερολογιακό γεγονός. Δεδομένο ζήτησης δεν έχουμε. */}
-              <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ width: 4, height: 4, borderRadius: T.radius.pill, background: 'var(--accent)' }} />αργία</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ width: 4, height: 4, borderRadius: T.radius.pill, background: 'var(--accent)' }} />{R ? R.holiday : 'αργία'}</span>
               {/* ΤΟ ΥΠΟΜΝΗΜΑ ΞΑΝΑΠΟΚΤΑ ΤΗΝ ΤΡΙΤΗ ΓΡΑΜΜΗ ΤΟΥ, ΤΩΡΑ ΜΕ ΛΟΓΟ.
                   Είχε αφαιρεθεί σωστά, όταν εξηγούσε μια παύλα που δεν υπήρχε
                   πουθενά. Στη συνέχεια η κλεισμένη ημέρα έγραφε τη λέξη
@@ -1010,8 +1030,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
                   κανείς μέσα στο κελί. */}
               <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <span style={{ width: 14, height: 14, borderRadius: T.radius.xs, border: '1px solid var(--border-subtle)', backgroundImage: 'repeating-linear-gradient(45deg, transparent 0 4px, var(--border-default) 4px 5px)' }} />
-                κλεισμένη
-              </span>
+                {R ? R.booked : 'κλεισμένη'}</span>
             </div>
           </div>
 
@@ -1020,17 +1039,17 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
             <div className="po-fig-card" tabIndex={0} style={{ marginTop: 20, background: 'var(--bg-base)', boxShadow: 'var(--well-inset)', borderRadius: T.radius.card, padding: T.sp.lg }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
                 <div>
-                  <div style={{ fontSize: 15, fontWeight: 700 }}>{fd(sel.date)}{sel.holidayName ? ` · ${sel.holidayName}` : ''}</div>
-                  <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 2 }}>{SEASON_PHRASE[sel.season].charAt(0).toUpperCase() + SEASON_PHRASE[sel.season].slice(1)}{sel.isWeekend ? ' · Σαββατοκύριακο' : ''}{sel.booked ? ' · Ήδη κλεισμένη' : ''}</div>
+                  <div style={{ fontSize: 15, fontWeight: 700 }}>{fd(sel.date)}{sel.holidayName ? ` · ${showHoliday(sel.holidayName)}` : ''}</div>
+                  <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 2 }}>{seasonPhrase(sel.season).charAt(0).toUpperCase() + seasonPhrase(sel.season).slice(1)}{sel.isWeekend ? (R ? R.weekend : ' · Σαββατοκύριακο') : ''}{sel.booked ? (R ? R.alreadyBooked2 : ' · Ήδη κλεισμένη') : ''}</div>
                 </div>
                 <div style={{ textAlign: 'right' }}>
                   <div className="po-fig" data-tone="accent" style={{ fontSize: 22, fontWeight: 700, fontFamily: T.font.num }}>{fe(sel.price)}</div>
-                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>ανά νύχτα</div>
+                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>{R ? R.perNight2 : 'ανά νύχτα'}</div>
                 </div>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--text-secondary)' }}>
-                  <span>Βάση</span><span className="po-fig" style={{ fontFamily: T.font.num }}>{fe(sel.base)}</span>
+                  <span>{R ? R.base : 'Βάση'}</span><span className="po-fig" style={{ fontFamily: T.font.num }}>{fe(sel.base)}</span>
                 </div>
                 {/* Κάθε πολλαπλασιαστής με ΤΗΝ ΠΗΓΗ ΤΟΥ: ο χρήστης βλέπει ποιο
                     νούμερο είναι μέτρηση, ποιο ημερολόγιο και ποιο παραδοχή μας. */}
@@ -1039,15 +1058,15 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
                   return (
                     <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 12, color: 'var(--text-secondary)' }}>
                       <span style={{ minWidth: 0 }}>
-                        {f.label}
-                        <span className="po-subline" style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', lineHeight: 1.5 }}>από: {f.source}</span>
+                        {R ? factorEn(R, f) : f.label}
+                        <span className="po-subline" style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', lineHeight: 1.5 }}>{R ? R.from2 : 'από: '}{R ? R.factorSource[f.key] : f.source}</span>
                       </span>
                       <span className="po-fig" data-tone={pct > 0 ? 'positive' : pct < 0 ? 'negative' : undefined} style={{ fontFamily: T.font.num, flexShrink: 0 }}>{pct > 0 ? '+' : ''}{pct}%</span>
                     </div>
                   );
                 })}
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--fs-base)', fontWeight: 700, borderTop: '1px solid var(--border-subtle)', paddingTop: 8, marginTop: 2 }}>
-                  <span>Προτεινόμενη τιμή</span><span className="po-fig" data-tone="accent" style={{ fontFamily: T.font.num }}>{fe(sel.price)}</span>
+                  <span>{R ? R.suggestedPrice3 : 'Προτεινόμενη τιμή'}</span><span className="po-fig" data-tone="accent" style={{ fontFamily: T.font.num }}>{fe(sel.price)}</span>
                 </div>
               </div>
               {priceLine(sel.date, sel.price)}
@@ -1075,13 +1094,13 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
               διαφορετικές ερωτήσεις, δύο διαφορετικές λέξεις. */}
           {taxSummary.stayCount > 0 && (
             <div className="card" style={{ marginTop: 20 }}>
-              <SecHdr label={`Τι μένει σε εσένα, ${nowYear}`}
-                info={<InfoHint label="Πώς βγαίνει ο φόρος">{taxBasisNote}</InfoHint>}
-                sub={`Από ${fn(taxSummary.totalNights)} διανυκτερεύσεις σε ${taxSummary.stayCount === 1 ? 'μία διαμονή' : `${fn(taxSummary.stayCount)} διαμονές`}`}
+              <SecHdr label={(R ? R.whatSLeftFor(nowYear) : `Τι μένει σε εσένα, ${nowYear}`)}
+                info={<InfoHint label={R ? R.howTheTaxIs : 'Πώς βγαίνει ο φόρος'}>{taxBasisNote}</InfoHint>}
+                sub={(R ? R.nightsIn(fn(taxSummary.totalNights), taxSummary.stayCount, fn(taxSummary.stayCount)) : `Από ${fn(taxSummary.totalNights)} διανυκτερεύσεις σε ${taxSummary.stayCount === 1 ? 'μία διαμονή' : `${fn(taxSummary.stayCount)} διαμονές`}`)}
                 // Το ποσοστό είχε μόνο tooltip· στο κινητό ήταν ένας γυμνός αριθμός.
                 right={cashflow.keptPct != null
-                  ? <span title="Ποσοστό των ακαθαρίστων που καταλήγει σε εσένα" style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>
-                      μένει το <span style={{ fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', fontSize: 'var(--fs-base)', fontWeight: 700, color: 'var(--text-primary)' }}>{fp(cashflow.keptPct)}</span>
+                  ? <span title={R ? R.shareOfTheGross : 'Ποσοστό των ακαθαρίστων που καταλήγει σε εσένα'} style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>
+                      {R ? R.youKeep : 'μένει το '}<span style={{ fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', fontSize: 'var(--fs-base)', fontWeight: 700, color: 'var(--text-primary)' }}>{fp(cashflow.keptPct)}</span>
                     </span>
                   : undefined} />
 
@@ -1093,10 +1112,10 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
               {taxSummary.undeclaredCount > 0 && (
                 <div style={{ marginTop: 14 }}>
                   <InfoBanner tone="warning">
-                    {taxSummary.undeclaredCount === 1 ? 'Μία διαμονή δεν έχει' : `${fn(taxSummary.undeclaredCount)} διαμονές δεν έχουν`} Δήλωση Βραχυχρόνιας Διαμονής. Υποβάλλεται μία ανά διαμονή στο myAADE{guestsReachable ? <>· στους {navLabel('clients')} φαίνονται σημειωμένες.</> : '.'}
+                    {taxSummary.undeclaredCount === 1 ? (R ? R.oneStayDoesnT : 'Μία διαμονή δεν έχει') : (R ? R.staysDonTHave(fn(taxSummary.undeclaredCount)) : `${fn(taxSummary.undeclaredCount)} διαμονές δεν έχουν`)}{R ? R.aShortTermStay : ' Δήλωση Βραχυχρόνιας Διαμονής. Υποβάλλεται μία ανά διαμονή στο myAADE'}{guestsReachable ? <>{R ? R.in : '· στους '}{SH ? SH.nav.clients : navLabel('clients')}{R ? R.theyAreMarked : ' φαίνονται σημειωμένες.'}</> : '.'}
                     <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-                      {onNavigate && guestsReachable && <Btn variant="secondary" onClick={() => onNavigate('clients')}>Δες ποιες</Btn>}
-                      <AadePill action="str-declaration" label="Άνοιξε στο myAADE" />
+                      {onNavigate && guestsReachable && <Btn variant="secondary" onClick={() => onNavigate('clients')}>{R ? R.seeWhich : 'Δες ποιες'}</Btn>}
+                      <AadePill action="str-declaration" label={R ? R.openInMyaade : 'Άνοιξε στο myAADE'} />
                     </span>
                   </InfoBanner>
                 </div>
@@ -1108,17 +1127,18 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
               <span hidden data-fact="income-year" data-fact-value={fe(taxSummary.grossRevenue)} />
               <MoneySteps scale="lead" steps={cashflow.steps.map(st => ({
                 ...st,
+                ...(R ? { label: R.steps[st.key]?.label ?? st.label, note: R.steps[st.key] ? R.stepNote(st.key, cashflow.net < 0, fpRate(MUNICIPAL_ACCOM_TAX_RATE * 100)) : st.note } : null),
                 // Η βάση της χρονιάς στην ετικέτα: όλες οι διαμονές του έτους μαζί με τις
                 // κλεισμένες που δεν έχουν έρθει ακόμη. Ο ίδιος ορισμός με το «Έσοδα
                 // έτους» της Επισκόπησης και τον φόρο (lib/facts/income, κανόνας 3).
-                ...(st.key === 'gross' ? { label: `Ακαθάριστα ${nowYear}, με τις κλεισμένες κρατήσεις` } : null),
-                ...(st.key === 'tax' ? { label: tax.label, note: tax.note ?? `Υπολογίζεται στο ${TAX_BASE_PCT} των ακαθάριστων (τεκμαρτή έκπτωση ${DEDUCTION_PCT}), όχι στο υπόλοιπο μετά τα έξοδα.` } : null),
+                ...(st.key === 'gross' ? { label: (R ? R.grossWithBookedReservations(nowYear) : `Ακαθάριστα ${nowYear}, με τις κλεισμένες κρατήσεις`) } : null),
+                ...(st.key === 'tax' ? { label: tax.label, note: tax.note ?? (R ? R.calculatedOnOfThe(TAX_BASE_PCT, DEDUCTION_PCT) : `Υπολογίζεται στο ${TAX_BASE_PCT} των ακαθάριστων (τεκμαρτή έκπτωση ${DEDUCTION_PCT}), όχι στο υπόλοιπο μετά τα έξοδα.`) } : null),
                 negative: st.kind === 'total' && cashflow.net < 0,
               }))} />
 
               {/* Η αναλογία με μια ματιά: πόσο από τη μπάρα μένει δικό σου. */}
               {cashflow.keptPct != null && cashflow.net > 0 && (
-                <Bar pct={cashflow.keptPct} track="var(--bg-overlay)" label="Μερίδιο που σου μένει" style={{ marginTop: 14 }} />
+                <Bar pct={cashflow.keptPct} track="var(--bg-overlay)" label={R ? R.shareLeftForYou : 'Μερίδιο που σου μένει'} style={{ marginTop: 14 }} />
               )}
 
               {/* Η ΕΚΤΙΜΗΣΗ ΜΕΝΕΙ ΟΡΑΤΗ. Η βάση του φόρου και τι δεν περιλαμβάνεται
@@ -1126,8 +1146,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
                   ακαθάριστα είναι εκτίμηση αλλάζει τι κάνεις, οπότε λέγεται εδώ. */}
               {taxSummary.unresolvedCount > 0 && (
                 <div style={{ marginTop: 14, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.65 }}>
-                  {taxSummary.unresolvedCount === 1 ? 'Μία διαμονή' : `${fn(taxSummary.unresolvedCount)} διαμονές`} χωρίς ανάλυση ποσού σε ακαθάριστο, προμήθεια και τέλος: τα ακαθάριστα είναι εκτίμηση ώσπου να συμπληρώσεις την ανάλυση.
-                </div>
+                  {taxSummary.unresolvedCount === 1 ? (R ? R.oneStay : 'Μία διαμονή') : (R ? R.stays2(fn(taxSummary.unresolvedCount)) : `${fn(taxSummary.unresolvedCount)} διαμονές`)}{R ? R.withoutAnAmountBreakdown : ' χωρίς ανάλυση ποσού σε ακαθάριστο, προμήθεια και τέλος: τα ακαθάριστα είναι εκτίμηση ώσπου να συμπληρώσεις την ανάλυση.'}</div>
               )}
             </div>
           )}
@@ -1137,8 +1156,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
               πληρότητας, θα παρήγαμε «κέρδος» που δεν μπορεί να βγει αρνητικό. */}
           {measuredOcc == null && occNights > 0 && (
             <div style={{ marginTop: 14, fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.6 }}>
-              Έχεις {fn(occNights)} καταγεγραμμένες νύχτες σε αυτό το ακίνητο. Η πληρότητα εμφανίζεται όταν συγκεντρωθούν {MIN_NIGHTS_FOR_OCCUPANCY}+ πραγματικές νύχτες σε μια εποχή. Κάτω από αυτό ο αριθμός θα ήταν εικασία με ετικέτα μέτρησης.
-            </div>
+              {R ? R.youHave : 'Έχεις '}{fn(occNights)}{R ? R.recordedNightsAtThis : ' καταγεγραμμένες νύχτες σε αυτό το ακίνητο. Η πληρότητα εμφανίζεται όταν συγκεντρωθούν '}{MIN_NIGHTS_FOR_OCCUPANCY}{R ? R.actualNightsInA : '+ πραγματικές νύχτες σε μια εποχή. Κάτω από αυτό ο αριθμός θα ήταν εικασία με ετικέτα μέτρησης.'}</div>
           )}
 
           </div>

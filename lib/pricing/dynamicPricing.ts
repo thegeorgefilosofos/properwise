@@ -36,7 +36,9 @@ export interface PricingOptions {
  * δεδομένα (κλεισμένες ημερομηνίες) και ποιος από παραδοχή μας (εποχικότητα).
  * Η διάκριση είναι όλη η διαφορά μεταξύ μέτρησης και εικασίας.
  */
-export interface PriceFactor { label: string; mult: number; source: string }
+/** `key`: σταθερό όνομα του παράγοντα, για την ετικέτα σε άλλη γλώσσα· η `label` μένει ελληνική. */
+export type PriceFactorKey = 'season' | 'weekend' | 'weekday' | 'holiday' | 'lastMinute' | 'nearby';
+export interface PriceFactor { key: PriceFactorKey; label: string; mult: number; source: string; season?: Season }
 
 export interface DayPrice {
   date: string;
@@ -94,7 +96,7 @@ const addDays = (isoDate: string, n: number) => {
 };
 
 // ── Σταθερές ελληνικές αργίες/υψηλή ζήτηση (MM-DD) ──────────────────────────
-const FIXED_HOLIDAYS: Record<string, string> = {
+export const FIXED_HOLIDAYS: Record<string, string> = {
   '01-01': 'Πρωτοχρονιά',
   '01-06': 'Θεοφάνεια',
   '03-25': 'Εικοστή Πέμπτη Μαρτίου',
@@ -106,18 +108,22 @@ const FIXED_HOLIDAYS: Record<string, string> = {
   '12-31': 'Παραμονή Πρωτοχρονιάς',
 };
 
+/** Οι δύο περίοδοι που δεν είναι μία ημερομηνία: οι γιορτές του Δεκεμβρίου και το Πάσχα. */
+export const HOLIDAY_SEASON = 'Εορτές';
+export const HOLIDAY_EASTER = 'Πάσχα';
+
 /** Επιστρέφει όνομα αργίας/περιόδου υψηλής ζήτησης για μια ημερομηνία, αλλιώς null. */
 export function holidayFor(date: string): string | null {
   const mmdd = date.slice(5);
   if (FIXED_HOLIDAYS[mmdd]) return FIXED_HOLIDAYS[mmdd];
   // Εορταστική περίοδος Χριστουγέννων/Πρωτοχρονιάς (24 Δεκ έως 2 Ιαν)
-  if (mmdd >= '12-24' || mmdd <= '01-02') return 'Εορτές';
+  if (mmdd >= '12-24' || mmdd <= '01-02') return HOLIDAY_SEASON;
   // Καρδιά Δεκαπενταύγουστου (12-17 Αυγ)
   if (mmdd >= '08-12' && mmdd <= '08-17') return 'Δεκαπενταύγουστος';
   // Ορθόδοξο Πάσχα: Μεγάλη Παρασκευή έως Δευτέρα του Πάσχα
   const y = Number(date.slice(0, 4));
   const easter = orthodoxEaster(y);
-  if (date >= addDays(easter, -2) && date <= addDays(easter, 1)) return 'Πάσχα';
+  if (date >= addDays(easter, -2) && date <= addDays(easter, 1)) return HOLIDAY_EASTER;
   return null;
 }
 
@@ -189,7 +195,7 @@ export function priceForDate(date: string, opts: PricingOptions): DayPrice {
   //    για Σαντορίνη και Ιωάννινα. Δεν έχουμε τοπικά δεδομένα εποχικότητας.
   const seasonMult = MONTH_MULT[m];
   factors.push({
-    label: `Εποχή (${SEASON_LABELS[monthSeason(m)]})`, mult: seasonMult,
+    key: 'season', season: monthSeason(m), label: `Εποχή (${SEASON_LABELS[monthSeason(m)]})`, mult: seasonMult,
     source: 'παραδοχή της εφαρμογής για την ελληνική τουριστική εποχικότητα, ίδια για όλη τη χώρα',
   });
 
@@ -200,7 +206,7 @@ export function priceForDate(date: string, opts: PricingOptions): DayPrice {
   if (isWeekend) dowMult = 1 + wknd;
   else if (dow === 0 || dow === 1) dowMult = 0.95;
   if (dowMult !== 1) factors.push({
-    label: isWeekend ? 'Σαββατοκύριακο' : 'Καθημερινή', mult: dowMult,
+    key: isWeekend ? 'weekend' : 'weekday', label: isWeekend ? 'Σαββατοκύριακο' : 'Καθημερινή', mult: dowMult,
     source: isWeekend ? 'ημερολόγιο και το premium που όρισες εσύ στις ρυθμίσεις' : 'ημερολόγιο (Κυριακή/Δευτέρα)',
   });
 
@@ -210,14 +216,14 @@ export function priceForDate(date: string, opts: PricingOptions): DayPrice {
   const seasonNow = monthSeason(m);
   const holidayMult = holidayName ? (seasonNow === 'peak' ? 1.40 : seasonNow === 'high' ? 1.30 : 1.22) : 1;
   if (holidayName) factors.push({
-    label: holidayName, mult: holidayMult,
+    key: 'holiday', label: holidayName, mult: holidayMult,
     source: 'ελληνικό ημερολόγιο αργιών (το Πάσχα υπολογισμένο, όχι καρφωμένο)',
   });
 
   // 4) Lead time (last-minute)
   const lm = leadMult(date, opts.today, opts.bookedDates);
   if (lm !== 1) factors.push({
-    label: 'Last minute', mult: lm,
+    key: 'lastMinute', label: 'Last minute', mult: lm,
     source: 'πόσες ημέρες απομένουν και η ημέρα είναι ακόμη κενή στα δικά σου δεδομένα',
   });
 
@@ -226,7 +232,7 @@ export function priceForDate(date: string, opts: PricingOptions): DayPrice {
   //    ημερομηνίες έχουμε.
   const occ = occupancyMult(date, opts.bookedDates);
   if (occ !== 1) factors.push({
-    label: 'Κλεισμένες γειτονικές ημέρες', mult: occ,
+    key: 'nearby', label: 'Κλεισμένες γειτονικές ημέρες', mult: occ,
     source: 'οι δικές σου κρατήσεις ±3 ημέρες (χειροκίνητες και από iCal)',
   });
 

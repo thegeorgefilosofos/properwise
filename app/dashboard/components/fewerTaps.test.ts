@@ -79,11 +79,12 @@ const quiet = <T>(f: () => T): T => {
 
 // ── 4. Τιμές: πρώτα η απάντηση ───────────────────────────────────────────
 {
+  // Φάση 11: οι ετικέτες είναι δίγλωσσες· ψάχνεται η ελληνική τους μορφή.
   const pr = src('app/dashboard/components/TabPricing.tsx')
-  const gaps = pr.indexOf('label="Κενές νύχτες για κράτηση"')
-  const cal = pr.indexOf('label="Ημερολόγιο τιμών"')
+  const gaps = pr.indexOf(": 'Κενές νύχτες για κράτηση'}")
+  const cal = pr.indexOf(": 'Ημερολόγιο τιμών'}")
   const kpis = pr.indexOf('<KPIGrid items={kpis}')
-  const fields = pr.indexOf('label="Βασική τιμή ανά νύχτα"')
+  const fields = pr.indexOf(": 'Βασική τιμή ανά νύχτα'}")
   ok('οι κενές νύχτες πριν από το ημερολόγιο τιμών', gaps > 0 && gaps < cal)
   ok('το ημερολόγιο πριν από τους δείκτες', cal > 0 && cal < kpis)
   ok('τα πεδία τιμής μέσα στις διπλωμένες ρυθμίσεις', fields > pr.indexOf('{settingsShown && ('))
