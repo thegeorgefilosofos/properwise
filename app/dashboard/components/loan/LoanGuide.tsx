@@ -2,14 +2,14 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // Ο ΟΔΗΓΟΣ ΔΑΝΕΙΟΥ: ΠΩΣ ΔΟΥΛΕΥΕΙ, ΤΙ ΧΡΕΙΑΖΕΤΑΙ, ΤΙ ΠΡΟΣΕΧΕΙΣ
 // ═══════════════════════════════════════════════════════════════════════════
-import { fp } from '@/lib/core/format'
+import { fp, fe, fpRate } from '@/lib/core/format'
 import { AADE_HOME } from '@/lib/tax/aade'
 import { T, fixedCols, Btn } from '@/components/Theme'
 import { greekWhen, seriesPage, ECB_SERIES } from '@/lib/market/ecb'
 import { LOAN_TYPES, rateRange, GLOSSARY, EURIBOR_HISTORY, SERVICERS_GUIDE, fmtPct, loanTaxNote } from '../TabLoanData'
 import { hy } from '@/components/Hyphen'
 import { athensToday } from '@/lib/core/time'
-import { spitiMouOpen, spitiMouClosedLine } from '@/lib/loans/recommend'
+import { SPITI_MOU, SPITI_MOU_FUNDING, spitiMouIncomeLimit, spitiMouOpen, spitiMouClosedLine } from '@/lib/loans/recommend'
 import Glossary from '../Glossary'
 import { InfoDot, InfoChip } from '../UIComponents'
 import { labelStyle } from '../LoanShared'
@@ -18,15 +18,17 @@ import type { LoanProps, LoanState } from './useLoan'
 import { ANAK_HREF } from '@/lib/accounting/anakainisi2026'
 import type { PlanId } from '@/lib/billing/plans'
 import ProstasiaEntry from '../prostasia/ProstasiaEntry'
+import { useAppEn } from '@/lib/i18n/appEn'
 
 export function LoanGuide({ advType, openCalcDocs, market, profile, plan = 'free', userId }: Pick<LoanProps & LoanState, 'advType' | 'openCalcDocs' | 'market' | 'profile'> & { plan?: PlanId; userId: string }) {
+  const LN = useAppEn('loan');
   // Οι δύο γραμμές των ειδικών κατηγοριών έλεγαν «το μισό δάνειο άτοκο» και
   // «+50% επιδότηση επιτοκίου» τέσσερις μήνες μετά το κλείσιμο των αιτήσεων,
   // ενώ τρεις ενότητες πιο πάνω ο ίδιος οδηγός έγραφε ότι το πρόγραμμα έκλεισε.
   const today = athensToday()
-  const spitiClosed = spitiMouClosedLine(today)
+  const spitiClosed = LN ? LN.spitiClosedLine : spitiMouClosedLine(today)
   return (
-    <LensPanel title="Οδηγός δανείου" subtitle="Πώς λειτουργεί η αγορά, τι ζητά η τράπεζα και πού βρίσκεις την πηγή">
+    <LensPanel title={LN ? LN.loanGuide : 'Οδηγός δανείου'} subtitle={LN ? LN.howTheMarketWorks : 'Πώς λειτουργεί η αγορά, τι ζητά η τράπεζα και πού βρίσκεις την πηγή'}>
       <div style={{display:'flex',flexDirection:'column',gap:12}}>
         {/* Ο οδηγός του τύπου δανείου καθόταν ΜΕΣΑ στην ανάλυση, με τίτλο
             «Οδηγός, …» — δηλαδή ένα πάνελ ονόματι «Οδηγός» μέσα σε φακό που
@@ -47,11 +49,11 @@ export function LoanGuide({ advType, openCalcDocs, market, profile, plan = 'free
             τον φακό «Πίνακας και έγγραφα» του Υπολογιστή και κυλά ως εκεί
             και ο τίτλος του κουμπιού είναι το όνομα του προορισμού. ═══ */}
         {(()=>{ const info=LOAN_TYPES[advType]; const facts=[
-          {k:'Τυπικό επιτόκιο αγοράς',v:rateRange(info)},
-          {k:'Δάνειο προς αξία έως',  v:fp(info.typical_ltv)},
+          {k:(LN ? LN.typicalMarketRate : 'Τυπικό επιτόκιο αγοράς'),v:LN ? LN.rateRange(fp(info.rate_from), fp(info.rate_to)) : rateRange(info)},
+          {k:(LN ? LN.loanToValueUp : 'Δάνειο προς αξία έως'),  v:fp(info.typical_ltv)},
         ]; return (
-          <MiniSection title={info.label} meta={<span style={{fontSize:12,color:'var(--text-tertiary)',fontFamily: T.font.sans,whiteSpace:'nowrap' as const}}>{info.docs.length} δικαιολογητικά</span>}>
-            <p className="po-prose po-just" style={{fontSize: 'var(--fs-base)',color:'var(--text-secondary)',fontFamily: T.font.sans,margin:'0 0 4px'}}>{hy(<>{info.desc}. {info.notes}.</>)}</p>
+          <MiniSection title={LN ? LN.loanTypes[advType] ?? info.label : info.label} meta={<span style={{fontSize:12,color:'var(--text-tertiary)',fontFamily: T.font.sans,whiteSpace:'nowrap' as const}}>{info.docs.length} {LN ? LN.documents : ' δικαιολογητικά'}</span>}>
+            <p className="po-prose po-just" lang={LN ? 'el' : undefined} title={LN ? LN.dataGreek : undefined} style={{fontSize: 'var(--fs-base)',color:'var(--text-secondary)',fontFamily: T.font.sans,margin:'0 0 4px'}}>{hy(<>{info.desc}. {info.notes}.</>)}</p>
             {/* Ευέλικτη ροή, όχι πλέγμα auto-fit: σε φαρδιά κάρτα το auto-fit
                 θα άνοιγε τρίτη κενή στήλη και η γραμμή θα σταματούσε στη μέση. */}
             <div style={{display:'flex',flexWrap:'wrap'}}>
@@ -62,13 +64,12 @@ export function LoanGuide({ advType, openCalcDocs, market, profile, plan = 'free
                 </div>
               ))}
               <div style={{flex:'1 1 100%',padding:'13px 0 15px',borderTop:'1px solid var(--border-subtle)'}}>
-                <div style={{...labelStyle,marginBottom:6}}>Φορολογικά και νομικά</div>
-                <p style={{fontSize: 'var(--fs-base)',color:'var(--text-secondary)',lineHeight:1.55,fontFamily: T.font.sans}}>{loanTaxNote(advType)}</p>
+                <div style={{...labelStyle,marginBottom:6}}>{LN ? LN.taxAndLegal : 'Φορολογικά και νομικά'}</div>
+                <p lang={LN ? 'el' : undefined} style={{fontSize: 'var(--fs-base)',color:'var(--text-secondary)',lineHeight:1.55,fontFamily: T.font.sans}}>{loanTaxNote(advType)}</p>
               </div>
             </div>
             <Btn variant="secondary" onClick={openCalcDocs}>
-              Απαραίτητα έγγραφα
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              {LN ? LN.requiredDocuments : 'Απαραίτητα έγγραφα'}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </Btn>
           </MiniSection>
         ); })()}
@@ -78,14 +79,14 @@ export function LoanGuide({ advType, openCalcDocs, market, profile, plan = 'free
             Και η επιφύλαξη «όχι νομική συμβουλή» γραφόταν ήδη στο τέλος της
             Στρατηγικής. Οδηγίες ανάγνωσης για μια λίστα δέκα σειρών είναι
             θόρυβος· η σειρά των τίτλων είναι η οδηγία. */}
-        <MiniSection title="Πώς λειτουργεί ένα στεγαστικό δάνειο στην Ελλάδα">
+        <MiniSection title={LN ? LN.howAMortgageWorks : 'Πώς λειτουργεί ένα στεγαστικό δάνειο στην Ελλάδα'}>
           {[
-            {step:1,title:'Προεπιλογή και προετοιμασία',time:'1 έως 2 εβδομάδες',desc:'Υπολόγισε πόσο αντέχεις και μάζεψε τα οικονομικά σου στοιχεία πριν μιλήσεις σε τράπεζα. Το «Σπίτι μου ΙΙ» έκλεισε για νέες αιτήσεις στις 31/05/2026.',tip:'Ξεκίνα από τη δόση που αντέχεις, όχι από το ποσό που θέλεις: η τράπεζα κρίνει με τον δείκτη δόσης προς εισόδημα.',warning:'Οι οφειλές σε ΔΟΥ ή ΕΦΚΑ δεν μπλοκάρουν αυτόματα την έγκριση. Η ενημερότητα ζητείται στο συμβόλαιο, κυρίως από τον πωλητή και εκδίδεται ακόμη και με οφειλές με παρακράτηση από το τίμημα.',url:null},
-            {step:2,title:'Συλλογή εγγράφων',time:'1 έως 3 εβδομάδες',desc:'Εκκαθαριστικά, μισθοδοτικές 3 μηνών, Ε9, πιστοποιητικό οικογενειακής κατάστασης. Ελεύθεροι επαγγελματίες: φορολογικές 2 ετών.',tip:'Ζήτησε κάθε έγγραφο εκ των προτέρων· η τράπεζα συχνά ζητά επιπλέον κατά τη διαδικασία.',warning:'Κατέβασε τα Ε1 και Ε9 από την ΑΑΔΕ και βεβαιώσου ότι είναι ενημερωμένα.',url:null},
-            {step:3,title:'Αίτηση στην τράπεζα',time:'1 ημέρα',desc:'Κατάθεσε αίτηση σε δύο ή τρεις τράπεζες και σύγκρινε γραπτές προσφορές, όχι προφορικές.',tip:'Ζήτησε το τυποποιημένο ευρωπαϊκό δελτίο πληροφοριών (ΕΣΔΠ, ESIS) γραπτώς. Ο ν. 4438/2016 προβλέπει προθεσμία μελέτης ανάμεσα στη δεσμευτική προσφορά και την υπογραφή: μη δεσμευτείς αυθημερόν.',warning:'Μην υπογράφεις τίποτα την πρώτη μέρα. Μελέτησε το τυποποιημένο ευρωπαϊκό δελτίο πληροφοριών (ESIS).',url:'https://www.bankofgreece.gr'},
-            {step:4,title:'Εκτίμηση ακινήτου και νομικός έλεγχος',time:'1 έως 3 εβδομάδες',desc:'Πιστοποιημένος εκτιμητής (RICS ή ΤΕΕ) αξιολογεί το ακίνητο. Νομικός έλεγχος τίτλων στο Κτηματολόγιο.',tip:'Αν η εκτίμηση είναι χαμηλότερη από την τιμή αγοράς, το δάνειο προς αξία υπολογίζεται επί αυτής και ίσως χρειαστείς επιπλέον κεφάλαια.',warning:'Αυθαίρετα (κλεισμένοι ημιυπαίθριοι, αλλαγές χωρίς άδεια) εμποδίζουν τη μεταβίβαση: ο ν. 4495/2017 απαιτεί βεβαίωση μηχανικού επί ποινή ακυρότητας. Δεν είναι οριστικό εμπόδιο: τακτοποιούνται πρώτα. Ζήτησε τεχνικό έλεγχο.',url:'https://www.ktimatologio.gr'},
-            {step:5,title:'Έγκριση δανείου',time:'3 έως 10 εργάσιμες',desc:'Η τράπεζα αξιολογεί εισόδημα, Τειρεσία, εκτίμηση και νομικά. Η διάρκεια ισχύος της έγκρισης δεν είναι ενιαία· την ορίζει κάθε τράπεζα: ρώτησε την ημέρα που θα την πάρεις.',tip:'Σε απόρριψη ζήτησε γραπτώς τον λόγο. Επανεξέτασε μετά από έξι μήνες ή άλλαξε τράπεζα.',warning:'Σφραγισμένη επιταγή που δεν εξοφλήθηκε μέσα σε 30 ημέρες καταχωρείται στον Τειρεσία, όπως και ανεξόφλητες οφειλές πάνω από 1.000€.',url:'https://www.tiresias.gr'},
-            {step:6,title:'Συμβόλαιο και εκταμίευση',time:'1 έως 2 εβδομάδες',desc:'Αγοραπωλητήριο ενώπιον συμβολαιογράφου. Η εκταμίευση γίνεται αφού εγγραφεί η προσημείωση υποθήκης και μεταγραφεί το συμβόλαιο στο Κτηματολόγιο.',tip:'Νεόδμητα: απαιτείται ΠΕΑ για τη μεταβίβαση.',warning:'Η φορολογική ενημερότητα ισχύει δύο μήνες, ή έναν με ρυθμισμένες οφειλές. Η ασφαλιστική ισχύει έξι μήνες, ή δύο με ρύθμιση. Συντόνισε την έκδοση με την ημέρα υπογραφής.',url:null},
+            {step:1,title:(LN ? LN.preliminaryCheckAndPreparation : 'Προεπιλογή και προετοιμασία'),time:(LN ? LN.n1To2Weeks : '1 έως 2 εβδομάδες'),desc:(LN ? LN.workOutWhatYou : 'Υπολόγισε πόσο αντέχεις και μάζεψε τα οικονομικά σου στοιχεία πριν μιλήσεις σε τράπεζα. Το «Σπίτι μου ΙΙ» έκλεισε για νέες αιτήσεις στις 31/05/2026.'),tip:(LN ? LN.startFromTheInstalment : 'Ξεκίνα από τη δόση που αντέχεις, όχι από το ποσό που θέλεις: η τράπεζα κρίνει με τον δείκτη δόσης προς εισόδημα.'),warning:(LN ? LN.debtsToTheTax : 'Οι οφειλές σε ΔΟΥ ή ΕΦΚΑ δεν μπλοκάρουν αυτόματα την έγκριση. Η ενημερότητα ζητείται στο συμβόλαιο, κυρίως από τον πωλητή και εκδίδεται ακόμη και με οφειλές με παρακράτηση από το τίμημα.'),url:null},
+            {step:2,title:(LN ? LN.gatheringDocuments : 'Συλλογή εγγράφων'),time:(LN ? LN.n1To3Weeks : '1 έως 3 εβδομάδες'),desc:(LN ? LN.taxAssessments3Months : 'Εκκαθαριστικά, μισθοδοτικές 3 μηνών, Ε9, πιστοποιητικό οικογενειακής κατάστασης. Ελεύθεροι επαγγελματίες: φορολογικές 2 ετών.'),tip:(LN ? LN.askForEveryDocument : 'Ζήτησε κάθε έγγραφο εκ των προτέρων· η τράπεζα συχνά ζητά επιπλέον κατά τη διαδικασία.'),warning:(LN ? LN.downloadE1AndE9 : 'Κατέβασε τα Ε1 και Ε9 από την ΑΑΔΕ και βεβαιώσου ότι είναι ενημερωμένα.'),url:null},
+            {step:3,title:(LN ? LN.applicationToTheBank : 'Αίτηση στην τράπεζα'),time:(LN ? LN.n1Day : '1 ημέρα'),desc:(LN ? LN.applyAtTwoOr : 'Κατάθεσε αίτηση σε δύο ή τρεις τράπεζες και σύγκρινε γραπτές προσφορές, όχι προφορικές.'),tip:(LN ? LN.askForTheEuropean : 'Ζήτησε το τυποποιημένο ευρωπαϊκό δελτίο πληροφοριών (ΕΣΔΠ, ESIS) γραπτώς. Ο ν. 4438/2016 προβλέπει προθεσμία μελέτης ανάμεσα στη δεσμευτική προσφορά και την υπογραφή: μη δεσμευτείς αυθημερόν.'),warning:(LN ? LN.donTSignAnything : 'Μην υπογράφεις τίποτα την πρώτη μέρα. Μελέτησε το τυποποιημένο ευρωπαϊκό δελτίο πληροφοριών (ESIS).'),url:'https://www.bankofgreece.gr'},
+            {step:4,title:(LN ? LN.propertyValuationAndLegal : 'Εκτίμηση ακινήτου και νομικός έλεγχος'),time:(LN ? LN.n1To3Weeks : '1 έως 3 εβδομάδες'),desc:(LN ? LN.aCertifiedValuerRics : 'Πιστοποιημένος εκτιμητής (RICS ή ΤΕΕ) αξιολογεί το ακίνητο. Νομικός έλεγχος τίτλων στο Κτηματολόγιο.'),tip:(LN ? LN.ifTheValuationIs : 'Αν η εκτίμηση είναι χαμηλότερη από την τιμή αγοράς, το δάνειο προς αξία υπολογίζεται επί αυτής και ίσως χρειαστείς επιπλέον κεφάλαια.'),warning:(LN ? LN.unauthorisedWorksEnclosedSemi : 'Αυθαίρετα (κλεισμένοι ημιυπαίθριοι, αλλαγές χωρίς άδεια) εμποδίζουν τη μεταβίβαση: ο ν. 4495/2017 απαιτεί βεβαίωση μηχανικού επί ποινή ακυρότητας. Δεν είναι οριστικό εμπόδιο: τακτοποιούνται πρώτα. Ζήτησε τεχνικό έλεγχο.'),url:'https://www.ktimatologio.gr'},
+            {step:5,title:(LN ? LN.loanApproval : 'Έγκριση δανείου'),time:(LN ? LN.n3To10Working : '3 έως 10 εργάσιμες'),desc:(LN ? LN.theBankAssessesIncome : 'Η τράπεζα αξιολογεί εισόδημα, Τειρεσία, εκτίμηση και νομικά. Η διάρκεια ισχύος της έγκρισης δεν είναι ενιαία· την ορίζει κάθε τράπεζα: ρώτησε την ημέρα που θα την πάρεις.'),tip:(LN ? LN.ifRefusedAskFor : 'Σε απόρριψη ζήτησε γραπτώς τον λόγο. Επανεξέτασε μετά από έξι μήνες ή άλλαξε τράπεζα.'),warning:(LN ? LN.aBouncedChequeNot : 'Σφραγισμένη επιταγή που δεν εξοφλήθηκε μέσα σε 30 ημέρες καταχωρείται στον Τειρεσία, όπως και ανεξόφλητες οφειλές πάνω από 1.000€.'),url:'https://www.tiresias.gr'},
+            {step:6,title:(LN ? LN.contractAndDisbursement : 'Συμβόλαιο και εκταμίευση'),time:(LN ? LN.n1To2Weeks : '1 έως 2 εβδομάδες'),desc:(LN ? LN.theSaleContractIs : 'Αγοραπωλητήριο ενώπιον συμβολαιογράφου. Η εκταμίευση γίνεται αφού εγγραφεί η προσημείωση υποθήκης και μεταγραφεί το συμβόλαιο στο Κτηματολόγιο.'),tip:(LN ? LN.newBuildsAnEnergy : 'Νεόδμητα: απαιτείται ΠΕΑ για τη μεταβίβαση.'),warning:(LN ? LN.theTaxClearanceCertificate : 'Η φορολογική ενημερότητα ισχύει δύο μήνες, ή έναν με ρυθμισμένες οφειλές. Η ασφαλιστική ισχύει έξι μήνες, ή δύο με ρύθμιση. Συντόνισε την έκδοση με την ημέρα υπογραφής.'),url:null},
           ].map((step,i,arr)=>(
             <div key={i} style={{display:'flex',gap:16,alignItems:'flex-start',paddingBottom:20,borderBottom:i<arr.length-1?'1px solid var(--border-subtle)':'none',marginBottom:i<arr.length-1?20:0}}>
               <div style={{width:32,height:32,borderRadius: T.radius.pill,background:'var(--bg-surface)',border:'1px solid var(--border-default)',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>
@@ -106,62 +107,62 @@ export function LoanGuide({ advType, openCalcDocs, market, profile, plan = 'free
                     ΠΕΡΙΓΡΑΦΗΣ. Ίδιο γκρι, ίδια στοίχιση, ένα εικονοστοιχείο
                     διαφορά στο μέγεθος: τίποτα δεν έλεγε ότι εδώ μπλοκάρει η
                     αίτηση. Μία λέξη μπροστά κάνει τη διαφορά. */}
-                <p style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',lineHeight:1.55,marginTop:6,fontFamily: T.font.sans}}><strong style={{color:'var(--text-secondary)',fontWeight:600}}>Προσοχή:</strong> {step.warning}{step.url&&<> · <InlineLink href={step.url}>πηγή</InlineLink></>}</p>
+                <p style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',lineHeight:1.55,marginTop:6,fontFamily: T.font.sans}}><strong style={{color:'var(--text-secondary)',fontWeight:600}}>{LN ? LN.careful : 'Προσοχή:'}</strong> {step.warning}{step.url&&<> · <InlineLink href={step.url}>{LN ? LN.source2 : 'πηγή'}</InlineLink></>}</p>
               </div>
             </div>
           ))}
         </MiniSection>
 
-        <MiniSection title="Γιατί απορρίπτεται μια αίτηση">
+        <MiniSection title={LN ? LN.whyAnApplicationIs : 'Γιατί απορρίπτεται μια αίτηση'}>
           <div style={{display:'flex',flexDirection:'column'}}>
             {[
-              {title:'Δυσμενή στοιχεία στον Τειρεσία',desc:'Στο αρχείο αθέτησης υποχρεώσεων καταχωρείται σφραγισμένη επιταγή που δεν εξοφλήθηκε μέσα σε 30 ημέρες και ανεξόφλητες οφειλές πάνω από 1.000€. Η καθυστέρηση δόσης δεν καταχωρείται από μόνη της: τα δάνεια περνούν στο αρχείο συγκέντρωσης κινδύνων, που βλέπουν οι τράπεζες ούτως ή άλλως. Τακτοποίησε τις οφειλές πριν την αίτηση.',url:'https://www.tiresias.gr'},
-              {title:'Χαμηλό εισόδημα ή υψηλός δείκτης δόσης',desc:'Όρια της Τράπεζας της Ελλάδος (ΠΕΕ 227/1/2024, ισχύς από 01/01/2025): δόση έως 50% του εισοδήματος για όσους δανείζονται για πρώτη φορά, 40% για τους υπόλοιπους.',url:'https://www.bankofgreece.gr'},
-              {title:'Αυθαίρετα στο ακίνητο',desc:'Αλλαγές χωρίς άδεια (βεράντα, πατάρι, αλλαγή χρήσης) μπλοκάρουν τη μεταβίβαση ή μειώνουν την εκτίμηση.',url:'https://www.ktimatologio.gr'},
-              {title:'Προβλήματα τίτλων',desc:'Ακαθόριστοι τίτλοι, αδήλωτα σε Ε9, εκκρεμείς κληρονομιές. Ο νομικός έλεγχος διαρκεί εβδομάδες.',url:null},
-              {title:'Χρέη σε ΔΟΥ ή ΕΦΚΑ',desc:'Απαιτείται φορολογική και ασφαλιστική ενημερότητα για υπογραφή συμβολαίου.',url:AADE_HOME},
-              {title:'Δείκτης δανείου προς αξία πάνω από το όριο',desc:'Όρια της Τράπεζας της Ελλάδος: έως 90% της αξίας για όσους δανείζονται για πρώτη φορά, έως 80% για τους υπόλοιπους. Δεν είναι προνόμιο κρατικού προγράμματος: ισχύει σε κάθε στεγαστικό. Χρειάζεσαι ίδια κεφάλαια για τη διαφορά και για τα έξοδα.',url:'https://www.bankofgreece.gr'},
+              {title:(LN ? LN.adverseRecordsInTiresias : 'Δυσμενή στοιχεία στον Τειρεσία'),desc:(LN ? LN.theDefaultRegisterRecords : 'Στο αρχείο αθέτησης υποχρεώσεων καταχωρείται σφραγισμένη επιταγή που δεν εξοφλήθηκε μέσα σε 30 ημέρες και ανεξόφλητες οφειλές πάνω από 1.000€. Η καθυστέρηση δόσης δεν καταχωρείται από μόνη της: τα δάνεια περνούν στο αρχείο συγκέντρωσης κινδύνων, που βλέπουν οι τράπεζες ούτως ή άλλως. Τακτοποίησε τις οφειλές πριν την αίτηση.'),url:'https://www.tiresias.gr'},
+              {title:(LN ? LN.lowIncomeOrA : 'Χαμηλό εισόδημα ή υψηλός δείκτης δόσης'),desc:(LN ? LN.bankOfGreeceLimits2 : 'Όρια της Τράπεζας της Ελλάδος (ΠΕΕ 227/1/2024, ισχύς από 01/01/2025): δόση έως 50% του εισοδήματος για όσους δανείζονται για πρώτη φορά, 40% για τους υπόλοιπους.'),url:'https://www.bankofgreece.gr'},
+              {title:(LN ? LN.unauthorisedWorksOnThe : 'Αυθαίρετα στο ακίνητο'),desc:(LN ? LN.changesWithoutAPermit : 'Αλλαγές χωρίς άδεια (βεράντα, πατάρι, αλλαγή χρήσης) μπλοκάρουν τη μεταβίβαση ή μειώνουν την εκτίμηση.'),url:'https://www.ktimatologio.gr'},
+              {title:(LN ? LN.titleProblems : 'Προβλήματα τίτλων'),desc:(LN ? LN.unclearTitlesPropertyNot : 'Ακαθόριστοι τίτλοι, αδήλωτα σε Ε9, εκκρεμείς κληρονομιές. Ο νομικός έλεγχος διαρκεί εβδομάδες.'),url:null},
+              {title:(LN ? LN.debtsToTheTax2 : 'Χρέη σε ΔΟΥ ή ΕΦΚΑ'),desc:(LN ? LN.taxAndSocialSecurity : 'Απαιτείται φορολογική και ασφαλιστική ενημερότητα για υπογραφή συμβολαίου.'),url:AADE_HOME},
+              {title:(LN ? LN.loanToValueAbove : 'Δείκτης δανείου προς αξία πάνω από το όριο'),desc:(LN ? LN.bankOfGreeceLimits22 : 'Όρια της Τράπεζας της Ελλάδος: έως 90% της αξίας για όσους δανείζονται για πρώτη φορά, έως 80% για τους υπόλοιπους. Δεν είναι προνόμιο κρατικού προγράμματος: ισχύει σε κάθε στεγαστικό. Χρειάζεσαι ίδια κεφάλαια για τη διαφορά και για τα έξοδα.'),url:'https://www.bankofgreece.gr'},
             ].sort((a,b)=>a.title.localeCompare(b.title,'el')).map((item,i,a)=>(
-              <CatRow key={item.title} title={item.title} desc={item.desc} url={item.url} linkLabel="έλεγχος" last={i===a.length-1}/>
+              <CatRow key={item.title} title={item.title} desc={item.desc} url={item.url} linkLabel={LN ? LN.check : 'έλεγχος'} last={i===a.length-1}/>
             ))}
           </div>
         </MiniSection>
 
         {/* Ειδικές κατηγορίες δανειοληπτών, σε συμπτυγμένη μορφή */}
-        <MiniSection title="Ειδικές κατηγορίες δανειοληπτών">
+        <MiniSection title={LN ? LN.specialGroupsOfBorrowers : 'Ειδικές κατηγορίες δανειοληπτών'}>
           <div style={{display:'flex',flexDirection:'column'}}>
             {[
-              {title:'Ένοπλες Δυνάμεις',desc:'Στεγαστική υποστήριξη σε εν ενεργεία στελέχη δίνουν ο Αυτόνομος Οικοδομικός Οργανισμός Αξιωματικών (ΑΟΟΑ) και το Ταμείο Παρακαταθηκών και Δανείων, με δικούς τους όρους. Το σταθερό εισόδημα βοηθά και στην τραπεζική αξιολόγηση.',url:'https://www.aooa.gr'},
-              {title:'Κάτοικοι εξωτερικού',desc:'Δάνειο έως 55% ή 70% της αξίας. Επίσημες μεταφράσεις, αποδεικτικό κατοικίας, εισοδήματα ξένης χώρας.',url:'https://www.nbg.gr/el/idiwtes/daneia/stegastika-daneia'},
+              {title:(LN ? LN.armedForces : 'Ένοπλες Δυνάμεις'),desc:(LN ? LN.housingSupportForServing : 'Στεγαστική υποστήριξη σε εν ενεργεία στελέχη δίνουν ο Αυτόνομος Οικοδομικός Οργανισμός Αξιωματικών (ΑΟΟΑ) και το Ταμείο Παρακαταθηκών και Δανείων, με δικούς τους όρους. Το σταθερό εισόδημα βοηθά και στην τραπεζική αξιολόγηση.'),url:'https://www.aooa.gr'},
+              {title:(LN ? LN.livingAbroad : 'Κάτοικοι εξωτερικού'),desc:(LN ? LN.loanUpTo55 : 'Δάνειο έως 55% ή 70% της αξίας. Επίσημες μεταφράσεις, αποδεικτικό κατοικίας, εισοδήματα ξένης χώρας.'),url:'https://www.nbg.gr/el/idiwtes/daneia/stegastika-daneia'},
               spitiMouOpen(today)
-                ? {title:'Νέοι 25 έως 50 ετών',desc:'Σπίτι μου ΙΙ: το μισό δάνειο άτοκο. Εισόδημα έως 25.000,00€ για άγαμο και 35.000,00€ για έγγαμους, συν 5.000,00€ ανά τέκνο. Ακίνητο έως 150 τ.μ.',url:'https://greece20.gov.gr/home-loans/'}
-                : {title:'Νέοι αγοραστές',desc:`Σπίτι μου ΙΙ: ${spitiClosed} Τα όρια δόσης προς εισόδημα της Τράπεζας της Ελλάδος είναι ευνοϊκότερα για όποιον δανείζεται για πρώτη φορά.`,url:'https://www.bankofgreece.gr/kyria-themata/epopteia/makroprolithiki-politiki'},
-              {title:'Ελεύθεροι επαγγελματίες',desc:'Μέσος όρος εισοδήματος διετίας. Δάνειο έως 65–70% της αξίας. Συνέπεια στις δηλώσεις.',url:AADE_HOME},
+                ? {title:(LN ? LN.youngPeopleAged25(SPITI_MOU.ageMin, SPITI_MOU.ageMax) : 'Νέοι 25 έως 50 ετών'),desc:(LN ? LN.spitiMouIiHalf(fpRate(SPITI_MOU_FUNDING.interestFreeShare * 100), fe(SPITI_MOU.incomeSingle), fe(SPITI_MOU.incomeMarriedBase), fe(SPITI_MOU.incomePerChild), SPITI_MOU.maxSqm) : 'Σπίτι μου ΙΙ: το μισό δάνειο άτοκο. Εισόδημα έως 25.000,00€ για άγαμο και 35.000,00€ για έγγαμους, συν 5.000,00€ ανά τέκνο. Ακίνητο έως 150 τ.μ.'),url:'https://greece20.gov.gr/home-loans/'}
+                : {title:(LN ? LN.newBuyers : 'Νέοι αγοραστές'),desc:(LN ? LN.spitiMouIiThe(spitiClosed) : `Σπίτι μου ΙΙ: ${spitiClosed} Τα όρια δόσης προς εισόδημα της Τράπεζας της Ελλάδος είναι ευνοϊκότερα για όποιον δανείζεται για πρώτη φορά.`),url:'https://www.bankofgreece.gr/kyria-themata/epopteia/makroprolithiki-politiki'},
+              {title:(LN ? LN.selfEmployed : 'Ελεύθεροι επαγγελματίες'),desc:(LN ? LN.averageIncomeOverTwo : 'Μέσος όρος εισοδήματος διετίας. Δάνειο έως 65–70% της αξίας. Συνέπεια στις δηλώσεις.'),url:AADE_HOME},
               spitiMouOpen(today)
-                ? {title:'Πολύτεκνοι και τρίτεκνοι',desc:'+50% επιδότηση επιτοκίου στο Σπίτι μου ΙΙ. Εισόδημα έως 45.000,00€ (2 παιδιά) ή 50.000,00€ (3+).',url:'https://greece20.gov.gr/home-loans/'}
-                : {title:'Πολύτεκνοι και τρίτεκνοι',desc:`Το όριο απαλλαγής από τον φόρο μεταβίβασης πρώτης κατοικίας ανεβαίνει με κάθε εξαρτώμενο τέκνο. Σπίτι μου ΙΙ: ${spitiClosed}`,url:AADE_HOME},
-              {title:'Εταιρείες και επαγγελματικά',desc:'Ισολογισμοί 3 ετών, απόφαση διοίκησης, προσωπική εγγύηση. Πλήρης έκπτωση τόκων.',url:'https://www.nbg.gr/el/epixeiriseis'},
+                ? {title:(LN ? LN.largeFamilies : 'Πολύτεκνοι και τρίτεκνοι'),desc:(LN ? LN.n50InterestRateSubsidy(fpRate(SPITI_MOU_FUNDING.largeFamilyRateCut * 100), fe(spitiMouIncomeLimit('married', SPITI_MOU_FUNDING.largeFamilyChildren - 1)), fe(spitiMouIncomeLimit('married', SPITI_MOU_FUNDING.largeFamilyChildren)), SPITI_MOU_FUNDING.largeFamilyChildren) : '+50% επιδότηση επιτοκίου στο Σπίτι μου ΙΙ. Εισόδημα έως 45.000,00€ (2 παιδιά) ή 50.000,00€ (3+).'),url:'https://greece20.gov.gr/home-loans/'}
+                : {title:(LN ? LN.largeFamilies : 'Πολύτεκνοι και τρίτεκνοι'),desc:(LN ? LN.theFirstHomeTransfer(spitiClosed) : `Το όριο απαλλαγής από τον φόρο μεταβίβασης πρώτης κατοικίας ανεβαίνει με κάθε εξαρτώμενο τέκνο. Σπίτι μου ΙΙ: ${spitiClosed}`),url:AADE_HOME},
+              {title:(LN ? LN.companiesAndCommercial : 'Εταιρείες και επαγγελματικά'),desc:(LN ? LN.balanceSheetsFor3 : 'Ισολογισμοί 3 ετών, απόφαση διοίκησης, προσωπική εγγύηση. Πλήρης έκπτωση τόκων.'),url:'https://www.nbg.gr/el/epixeiriseis'},
             ].sort((a,b)=>a.title.localeCompare(b.title,'el')).map((cat,i,a)=>(
-              <CatRow key={cat.title} title={cat.title} desc={cat.desc} url={cat.url} linkLabel="περισσότερα" last={i===a.length-1}/>
+              <CatRow key={cat.title} title={cat.title} desc={cat.desc} url={cat.url} linkLabel={LN ? LN.more2 : 'περισσότερα'} last={i===a.length-1}/>
             ))}
           </div>
         </MiniSection>
 
-        <MiniSection title="Ιστορικό Euribor τριμήνου, 2020 έως σήμερα" meta={/* Ο ΣΥΝΔΕΣΜΟΣ ΗΤΑΝ 13 ΕΙΚΟΝΟΣΤΟΙΧΕΙΑ ΨΗΛΟΣ. Κείμενο 11 σε γραμμή
+        <MiniSection title={LN ? LN.n3MonthEuriborHistory2 : 'Ιστορικό Euribor τριμήνου, 2020 έως σήμερα'} meta={/* Ο ΣΥΝΔΕΣΜΟΣ ΗΤΑΝ 13 ΕΙΚΟΝΟΣΤΟΙΧΕΙΑ ΨΗΛΟΣ. Κείμενο 11 σε γραμμή
                   χωρίς ύψος: στο κινητό ο στόχος αφής ήταν το ένα τρίτο των 44
                   που ζητά ο κανόνας· και δίπλα του κάθεται το βέλος που ανοίγει
                   την ενότητα — δηλαδή η αστοχία δεν ήταν «δεν άνοιξε», ήταν
                   «άνοιξε κάτι άλλο». Το ύψος έρχεται από την κλίμακα, που στο
                   κινητό γίνεται 44 από μόνη της· το κείμενο δεν μετακινείται,
                   γιατί η κεφαλίδα είναι ήδη ψηλότερη. */
-                <a href="https://data.ecb.europa.eu" target="_blank" rel="noreferrer" style={{display:'inline-flex',alignItems:'center',minHeight:T.h.md,fontSize: 'var(--fs-xs)',color:'var(--accent)',textDecoration:'none',fontFamily: T.font.sans,fontWeight:500}}>Πηγή: Ευρωπαϊκή Κεντρική Τράπεζα</a>}>
+                <a href="https://data.ecb.europa.eu" target="_blank" rel="noreferrer" style={{display:'inline-flex',alignItems:'center',minHeight:T.h.md,fontSize: 'var(--fs-xs)',color:'var(--accent)',textDecoration:'none',fontFamily: T.font.sans,fontWeight:500}}>{LN ? LN.sourceEuropeanCentralBank : 'Πηγή: Ευρωπαϊκή Κεντρική Τράπεζα'}</a>}>
           <EuriborArea data={EURIBOR_HISTORY}/>
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 130px), 1fr))',gap:10,marginTop:14}}>
             {[
-              {l:'Ιστορικό χαμηλό',v:fmtPct(Math.min(...EURIBOR_HISTORY.map(p=>p.val))),s:'2021'},
-              {l:'Ιστορικό υψηλό',v:fmtPct(Math.max(...EURIBOR_HISTORY.map(p=>p.val))),s:'Οκτώβριος 2023'},
-              {l:'Τρέχον',v:fmtPct(market.euribor_3m),s:market.provenance.euribor_3m?greekWhen(market.provenance.euribor_3m.asOf,market.provenance.euribor_3m.basis):'χωρίς ημερομηνία'},
-              {l:'Μείωση από το ανώτατο',v:`-${fmtPct(Math.max(...EURIBOR_HISTORY.map(p=>p.val))-market.euribor_3m)}`,s:'από το 2023'},
+              {l:(LN ? LN.historicLow : 'Ιστορικό χαμηλό'),v:fmtPct(Math.min(...EURIBOR_HISTORY.map(p=>p.val))),s:'2021'},
+              {l:(LN ? LN.historicHigh : 'Ιστορικό υψηλό'),v:fmtPct(Math.max(...EURIBOR_HISTORY.map(p=>p.val))),s:(LN ? LN.october2023 : 'Οκτώβριος 2023')},
+              {l:(LN ? LN.current : 'Τρέχον'),v:fmtPct(market.euribor_3m),s:market.provenance.euribor_3m?greekWhen(market.provenance.euribor_3m.asOf,market.provenance.euribor_3m.basis):(LN ? LN.noDate : 'χωρίς ημερομηνία')},
+              {l:(LN ? LN.fallFromThePeak : 'Μείωση από το ανώτατο'),v:`-${fmtPct(Math.max(...EURIBOR_HISTORY.map(p=>p.val))-market.euribor_3m)}`,s:(LN ? LN.since2023 : 'από το 2023')},
             ].map(item=>(
               <div key={item.l} style={{background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',borderRadius:10,padding:'11px 13px'}}>
                 <p style={{fontSize: 'var(--fs-base)', lineHeight: 1.3,color:'var(--text-tertiary)',fontWeight:600,fontFamily: T.font.sans,marginBottom:6}}>{item.l}</p>
@@ -171,21 +172,21 @@ export function LoanGuide({ advType, openCalcDocs, market, profile, plan = 'free
             ))}
           </div>
           <p style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',lineHeight:1.6,fontFamily: T.font.sans,marginTop:14}}>
-            Δάνεια που δόθηκαν το 2021 με Euribor −0,55% έχουν σήμερα πραγματικό επιτόκιο περίπου {fmtPct(market.euribor_3m+1.5)}. Η Ευρωπαϊκή Κεντρική Τράπεζα μείωσε το επιτόκιο 8 φορές από τον Ιούνιο 2024.
-          </p>
+            {LN ? LN.loansTakenIn2021 : 'Δάνεια που δόθηκαν το 2021 με Euribor −0,55% έχουν σήμερα πραγματικό επιτόκιο περίπου '}{fmtPct(market.euribor_3m+1.5)}{LN ? LN.theEuropeanCentralBank : '. Η Ευρωπαϊκή Κεντρική Τράπεζα μείωσε το επιτόκιο 8 φορές από τον Ιούνιο 2024.'}</p>
         </MiniSection>
 
         {/* Γλωσσάρι — σωστά ελληνικά, καθαρή λίστα ορισμών, ανάλογα με το προφίλ */}
         {/* ── Διαχειριστές (servicers) & κόκκινα δάνεια ── */}
-        <MiniSection title="Δάνεια σε διαχειριστές και κόκκινα δάνεια">
-          <p className="po-prose po-just" style={{fontSize:15,color:'var(--text-primary)',fontFamily: T.font.sans,fontWeight:500,letterSpacing:'-0.01em',marginBottom:8}}>{hy(<>{SERVICERS_GUIDE.lead}</>)}</p>
-          <p className="po-prose po-just" style={{fontSize: 'var(--fs-base)',color:'var(--text-secondary)',lineHeight:1.7,fontFamily: T.font.sans,marginBottom:16}}>{hy(<>{SERVICERS_GUIDE.intro}</>)}</p>
+        <MiniSection title={LN ? LN.loansWithServicersAnd : 'Δάνεια σε διαχειριστές και κόκκινα δάνεια'}>
+          {LN && <p lang="en" style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',fontFamily: T.font.sans,marginBottom:8}}>{LN.guideGreek}</p>}
+          <p className="po-prose po-just" lang={LN ? 'el' : undefined} style={{fontSize:15,color:'var(--text-primary)',fontFamily: T.font.sans,fontWeight:500,letterSpacing:'-0.01em',marginBottom:8}}>{hy(<>{SERVICERS_GUIDE.lead}</>)}</p>
+          <p className="po-prose po-just" lang={LN ? 'el' : undefined} style={{fontSize: 'var(--fs-base)',color:'var(--text-secondary)',lineHeight:1.7,fontFamily: T.font.sans,marginBottom:16}}>{hy(<>{SERVICERS_GUIDE.intro}</>)}</p>
           {/* ΠΡΟΣΤΑΣΙΑ ΙΔΙΟΚΤΗΤΗ: η κύρια είσοδος (προδιαγραφή §4.1). Το εργαλείο
               κατεβαίνει μόνο όταν πατηθεί. */}
           <div style={{marginBottom:T.sp.lg}}><ProstasiaEntry plan={plan} userId={userId}/></div>
 
           {/* Μαζεμένες σειρές· η επεξήγηση κρύβεται πίσω από ⓘ (όχι κατεβατό). */}
-          <p style={{...labelStyle,marginBottom:10}}>Τα δικαιώματά σου</p>
+          <p style={{...labelStyle,marginBottom:10}}>{LN ? LN.yourRights : 'Τα δικαιώματά σου'}</p>
           {/* Τέσσερα δικαιώματα, μία σειρά. Το `auto-fit` έβγαζε τρία και ένα
               σε οθόνη με zoom, γιατί το πλήθος στηλών του το ορίζει το
               διαθέσιμο πλάτος και όχι η λίστα. */}
@@ -193,18 +194,18 @@ export function LoanGuide({ advType, openCalcDocs, market, profile, plan = 'free
               μιας γραμμής κάθεται χαμηλότερα από το διπλανό του των δύο και
               τα τέσσερα πλακίδια διαβάζονται σαν σκαλοπάτια. Τεντωμένα στο ίδιο
               ύψος, το κείμενο κεντράρεται και η σειρά είναι μία ευθεία. */}
-          <div {...fixedCols(4, 8, 'stretch')} style={{...fixedCols(4, 8, 'stretch').style, marginBottom:T.sp.lg}}>
+          <div {...fixedCols(4, 8, 'stretch')} lang={LN ? 'el' : undefined} style={{...fixedCols(4, 8, 'stretch').style, marginBottom:T.sp.lg}}>
             {SERVICERS_GUIDE.rights.map(r=>(
               <InfoChip key={r.t} label={r.t} detail={r.d}
                 icon={<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" strokeWidth="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>}/>
             ))}
           </div>
 
-          <p style={{...labelStyle,marginBottom:10}}>Εργαλεία ρύθμισης και προστασίας</p>
+          <p style={{...labelStyle,marginBottom:10}}>{LN ? LN.settlementAndProtectionTools : 'Εργαλεία ρύθμισης και προστασίας'}</p>
           {/* Τρία εργαλεία, τρεις στήλες ίδιου ύψους: οι τρεις σύνδεσμοι
               «Επίσημη πηγή» κάθονται στην ίδια γραμμή βάσης, όσο άνισο κι αν
               είναι το κείμενο από πάνω τους. */}
-          <div {...fixedCols(3, 12, 'stretch')} style={{...fixedCols(3, 12, 'stretch').style, marginBottom:T.sp.lg}}>
+          <div {...fixedCols(3, 12, 'stretch')} lang={LN ? 'el' : undefined} style={{...fixedCols(3, 12, 'stretch').style, marginBottom:T.sp.lg}}>
             {SERVICERS_GUIDE.tools.map(t=>(
               <div key={t.name} style={{background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',borderRadius:T.radius.inner,padding:14,display:'flex',flexDirection:'column'}}>
                 {/* Τίτλος κάρτας σε βάρος τίτλου. Στο 500 διαβαζόταν ίδιος με
@@ -227,13 +228,13 @@ export function LoanGuide({ advType, openCalcDocs, market, profile, plan = 'free
                     </div>
                   ))}
                 </div>
-                <span style={{marginTop:'auto',fontSize:12,fontFamily: T.font.sans}}><InlineLink href={t.url}>Επίσημη πηγή</InlineLink></span>
+                <span style={{marginTop:'auto',fontSize:12,fontFamily: T.font.sans}}><InlineLink href={t.url}>{LN ? LN.officialSource : 'Επίσημη πηγή'}</InlineLink></span>
               </div>
             ))}
           </div>
 
-          <p style={{...labelStyle,marginBottom:10}}>Προσοχή στα ψιλά γράμματα</p>
-          <div style={{display:'flex',flexDirection:'column',gap:6,marginBottom:16}}>
+          <p style={{...labelStyle,marginBottom:10}}>{LN ? LN.watchTheSmallPrint : 'Προσοχή στα ψιλά γράμματα'}</p>
+          <div lang={LN ? 'el' : undefined} style={{display:'flex',flexDirection:'column',gap:6,marginBottom:16}}>
             {SERVICERS_GUIDE.redFlags.map((f,i)=>(
               <div key={i} style={{display:'flex',gap:10,padding:'10px 14px',background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',borderLeft:'3px solid var(--border-default)',borderRadius: T.radius.chip}}>
                 <svg aria-hidden="true" className="po-lead-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" strokeWidth="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
@@ -247,15 +248,14 @@ export function LoanGuide({ advType, openCalcDocs, market, profile, plan = 'free
               χρήστης δεν ξέρει ποια από τις δύο λίστες είναι «οι πηγές» και
               σε ποια να ψάξει. Μαζεύτηκαν όλες στη μία κάρτα, ταξινομημένες,
               με τη ρύθμιση οφειλών πρώτη ενότητα. */}
-          <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',lineHeight:1.6,fontFamily: T.font.sans}}>Ενημερωτικές πληροφορίες με βάση το ισχύον πλαίσιο, όχι νομική ή χρηματοοικονομική συμβουλή. Για την περίπτωσή σου συμβουλέψου δικηγόρο ή πιστοποιημένο σύμβουλο αναδιάρθρωσης.</p>
+          <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',lineHeight:1.6,fontFamily: T.font.sans}}>{LN ? LN.informationBasedOnThe : 'Ενημερωτικές πληροφορίες με βάση το ισχύον πλαίσιο, όχι νομική ή χρηματοοικονομική συμβουλή. Για την περίπτωσή σου συμβουλέψου δικηγόρο ή πιστοποιημένο σύμβουλο αναδιάρθρωσης.'}</p>
         </MiniSection>
 
-        <MiniSection title="Γλωσσάρι όρων" meta={<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily: T.font.sans}}>{profile==='business'?'Πλήρες':'Βασικοί όροι'}</span>}>
-          <Glossary items={[...GLOSSARY.filter(g=>profile==='business'||g.level==='basic')].sort((a,b)=>a.term.localeCompare(b.term,'el'))}/>
+        <MiniSection title={LN ? LN.glossary : 'Γλωσσάρι όρων'} meta={<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily: T.font.sans}}>{profile==='business'?(LN ? LN.full : 'Πλήρες'):(LN ? LN.basicTerms : 'Βασικοί όροι')}</span>}>
+          {(g => LN ? <div lang="el"><p lang="en" style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',fontFamily: T.font.sans,marginBottom:8}}>{LN.glossaryGreek}</p>{g}</div> : g)(<Glossary items={[...GLOSSARY.filter(g=>profile==='business'||g.level==='basic')].sort((a,b)=>a.term.localeCompare(b.term,'el'))}/>)}
           {profile!=='business'&&(
             <p style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',marginTop:14,lineHeight:1.55,fontFamily: T.font.sans}}>
-              Περισσότεροι, πιο εξειδικευμένοι όροι εμφανίζονται στη λειτουργία «Επαγγελματίας», που ανοίγει από τον «Λογαριασμό».
-            </p>
+              {LN ? LN.moreSpecialisedTermsAppear : 'Περισσότεροι, πιο εξειδικευμένοι όροι εμφανίζονται στη λειτουργία «Επαγγελματίας», που ανοίγει από τον «Λογαριασμό».'}</p>
           )}
         </MiniSection>
 
@@ -264,41 +264,41 @@ export function LoanGuide({ advType, openCalcDocs, market, profile, plan = 'free
             δίνει χρήματα (κρατικά προγράμματα), μετά ό,τι συγκρίνει (τράπεζες
             και επιτόκια), μετά ό,τι ελέγχεται (φορολογικά και τίτλοι) και
             τελευταία τα υπόλοιπα εργαλεία. */}
-        <MiniSection title="Επίσημες πηγές">
+        <MiniSection title={LN ? LN.officialSources : 'Επίσημες πηγές'}>
           {[
-            {category:'Ρύθμιση οφειλών και διαχειριστές',links:SERVICERS_GUIDE.sources.map(x=>({label:x.label,sub:x.sub,url:x.url}))},
-            {category:'Κρατικά προγράμματα',links:[
-              {label:'Σπίτι μου ΙΙ · επίσημη σελίδα',sub:'Κριτήρια και όροι του προγράμματος',url:'https://greece20.gov.gr/home-loans/'},
-              {label:'Αναβαθμίζω το Σπίτι μου',sub:'Ελληνική Αναπτυξιακή Τράπεζα, επίσημη πλατφόρμα',url:'https://hdb.gr/anavathmizo-to-spiti-mou/'},
-              {label:'Εξοικονομώ 2025',sub:'Επιδότηση ενεργειακής αναβάθμισης',url:'https://exoikonomo2025.gov.gr/'},
-              {label:'Ανακαινίζω 2026 · Ανακαίνιση Κατοικίας',sub:'Επιδότηση ανακαίνισης παλιών κατοικιών',url:ANAK_HREF},
+            {category:(LN ? LN.debtSettlementAndServicers : 'Ρύθμιση οφειλών και διαχειριστές'),links:SERVICERS_GUIDE.sources.map(x=>({label:x.label,sub:x.sub,url:x.url}))},
+            {category:(LN ? LN.stateProgrammes : 'Κρατικά προγράμματα'),links:[
+              {label:(LN ? LN.spitiMouIiOfficial : 'Σπίτι μου ΙΙ · επίσημη σελίδα'),sub:(LN ? LN.programmeCriteriaAndTerms : 'Κριτήρια και όροι του προγράμματος'),url:'https://greece20.gov.gr/home-loans/'},
+              {label:(LN ? LN.anavathmizoToSpitiMou : 'Αναβαθμίζω το Σπίτι μου'),sub:(LN ? LN.hellenicDevelopmentBankOfficial : 'Ελληνική Αναπτυξιακή Τράπεζα, επίσημη πλατφόρμα'),url:'https://hdb.gr/anavathmizo-to-spiti-mou/'},
+              {label:(LN ? LN.exoikonomo2025 : 'Εξοικονομώ 2025'),sub:(LN ? LN.energyUpgradeSubsidy : 'Επιδότηση ενεργειακής αναβάθμισης'),url:'https://exoikonomo2025.gov.gr/'},
+              {label:(LN ? LN.anakainizo2026HomeRenovation : 'Ανακαινίζω 2026 · Ανακαίνιση Κατοικίας'),sub:(LN ? LN.renovationSubsidyForOld : 'Επιδότηση ανακαίνισης παλιών κατοικιών'),url:ANAK_HREF},
               // Η «ΓΕΦΥΡΑ 3» ΕΦΥΓΕ (έλεγχος 10/11/2026): πρωτοβουλία τραπεζών, όχι
               // κρατικό πρόγραμμα, με προθεσμία αιτήσεων 31/07/2023 (TabLoanData.tsx).
             ]},
-            {category:'Τράπεζες και επιτόκια',links:[
-              {label:'Τράπεζα Ελλάδος · επιτόκια',sub:'Επίσημα μέσα επιτόκια αγοράς',url:'https://www.bankofgreece.gr/el/statistiki/nomismatiki-kai-trapeziki-statistiki/epitokia-katatheseon-kai-daneion'},
+            {category:(LN ? LN.banksAndRates : 'Τράπεζες και επιτόκια'),links:[
+              {label:(LN ? LN.bankOfGreeceRates : 'Τράπεζα Ελλάδος · επιτόκια'),sub:(LN ? LN.officialAverageMarketRates : 'Επίσημα μέσα επιτόκια αγοράς'),url:'https://www.bankofgreece.gr/el/statistiki/nomismatiki-kai-trapeziki-statistiki/epitokia-katatheseon-kai-daneion'},
               // ΔΥΟ ΣΥΓΚΡΙΤΙΚΟΙ ΙΣΤΟΤΟΠΟΙ ΕΦΥΓΑΝ (29.09.2026). Ο ένας περιγραφόταν
               // «πλατφόρμα Τράπεζας Ελλάδος · Επίσημη», που δεν είναι· και οι δύο
               // είναι πηγές που ο έλεγχος επιτοκίων (lib/loans/rateFeed.ts)
               // απορρίπτει ρητά. Επίσημη πηγή εδώ μένει η ίδια η Τράπεζα της
               // Ελλάδος και, για κάθε τράπεζα, το δελτίο της στη σύγκριση.
-              {label:'Τειρεσίας · έλεγχος πιστοληπτικής',sub:'Έλεγξε αν έχεις εγγραφές πριν αιτηθείς',url:'https://www.tiresias.gr'},
+              {label:(LN ? LN.tiresiasCreditCheck : 'Τειρεσίας · έλεγχος πιστοληπτικής'),sub:(LN ? LN.checkWhetherYouHave : 'Έλεγξε αν έχεις εγγραφές πριν αιτηθείς'),url:'https://www.tiresias.gr'},
             ]},
-            {category:'Φορολογικά και τίτλοι',links:[
-              {label:'ΑΑΔΕ · φορολογικά ακινήτων',sub:'Φόρος μεταβίβασης, ΕΝΦΙΑ, εισοδήματα ενοικίων',url:AADE_HOME},
-              {label:'Κτηματολόγιο · έλεγχος τίτλων',sub:'Ηλεκτρονικός έλεγχος εγγράφων',url:'https://www.ktimatologio.gr'},
-              {label:'Επιλεξιμότητα Σπίτι μου ΙΙ · gov.gr',sub:'Ηλεκτρονικός έλεγχος με κωδικούς Taxisnet',url:'https://www.gov.gr/ipiresies/periousia-kai-phorologia/akinhta/elegkhos-epile3imotetas-programmatos-spiti-mou-ii'},
+            {category:(LN ? LN.taxAndTitles : 'Φορολογικά και τίτλοι'),links:[
+              {label:(LN ? LN.aadePropertyTaxes : 'ΑΑΔΕ · φορολογικά ακινήτων'),sub:(LN ? LN.transferTaxEnfiaRental : 'Φόρος μεταβίβασης, ΕΝΦΙΑ, εισοδήματα ενοικίων'),url:AADE_HOME},
+              {label:(LN ? LN.landRegistryTitleCheck : 'Κτηματολόγιο · έλεγχος τίτλων'),sub:(LN ? LN.onlineDocumentCheck : 'Ηλεκτρονικός έλεγχος εγγράφων'),url:'https://www.ktimatologio.gr'},
+              {label:(LN ? LN.spitiMouIiEligibility : 'Επιλεξιμότητα Σπίτι μου ΙΙ · gov.gr'),sub:(LN ? LN.onlineCheckWithTaxisnet : 'Ηλεκτρονικός έλεγχος με κωδικούς Taxisnet'),url:'https://www.gov.gr/ipiresies/periousia-kai-phorologia/akinhta/elegkhos-epile3imotetas-programmatos-spiti-mou-ii'},
             ]},
-            {category:'Χρήσιμα εργαλεία',links:[
-              {label:'Ελληνική Αναπτυξιακή Τράπεζα',sub:'Διαχείριση κρατικών προγραμμάτων δανείων',url:'https://hdb.gr'},
-              {label:'Υπουργείο Περιβάλλοντος και Ενέργειας',sub:'Ενεργειακά προγράμματα, παρατάσεις, ανακοινώσεις',url:'https://ypen.gov.gr'},
-              {label:'Ταμείο Αλληλοβοηθείας Στρατού',sub:'Στεγαστικά για στελέχη Ενόπλων Δυνάμεων',url:'https://www.tap.gr'},
+            {category:(LN ? LN.usefulTools : 'Χρήσιμα εργαλεία'),links:[
+              {label:(LN ? LN.hellenicDevelopmentBank : 'Ελληνική Αναπτυξιακή Τράπεζα'),sub:(LN ? LN.managementOfStateLoan : 'Διαχείριση κρατικών προγραμμάτων δανείων'),url:'https://hdb.gr'},
+              {label:(LN ? LN.ministryOfEnvironmentAnd : 'Υπουργείο Περιβάλλοντος και Ενέργειας'),sub:(LN ? LN.energyProgrammesExtensionsAnnouncements : 'Ενεργειακά προγράμματα, παρατάσεις, ανακοινώσεις'),url:'https://ypen.gov.gr'},
+              {label:(LN ? LN.armyMutualAidFund : 'Ταμείο Αλληλοβοηθείας Στρατού'),sub:(LN ? LN.mortgagesForArmedForces : 'Στεγαστικά για στελέχη Ενόπλων Δυνάμεων'),url:'https://www.tap.gr'},
               /* Ο ΣΥΝΔΕΣΜΟΣ ΕΒΓΑΖΕ ΣΕ ΣΕΙΡΑ ΠΟΥ ΔΕΝ ΤΡΟΦΟΔΟΤΕΙ ΤΙΠΟΤΑ. Ηταν γραμμένο με το
                χέρι το ΠΑΛΙΟ κλειδί («RT0»), το ίδιο που χρησιμοποιούσε η εργασία
                πριν διορθωθεί: ο χρήστης πατούσε «Επίσημα δεδομένα» και έφτανε σε
                άλλη σειρά από αυτήν που δείχνει η οθόνη του. Παράγεται πλέον από
                τον κατάλογο, οπότε δεν μπορεί να αποκλίνει. */
-            {label:'Ευρωπαϊκή Κεντρική Τράπεζα · Euribor',sub:'Η σειρά που τροφοδοτεί την εφαρμογή',url:seriesPage(ECB_SERIES.find(x=>x.key==='euribor_3m')!.candidates[0])},
+            {label:(LN ? LN.europeanCentralBankEuribor : 'Ευρωπαϊκή Κεντρική Τράπεζα · Euribor'),sub:(LN ? LN.theSeriesThatFeeds : 'Η σειρά που τροφοδοτεί την εφαρμογή'),url:seriesPage(ECB_SERIES.find(x=>x.key==='euribor_3m')!.candidates[0])},
             ]},
           ].map(group=>(
             <div key={group.category} style={{marginBottom:16}}>
@@ -320,8 +320,7 @@ export function LoanGuide({ advType, openCalcDocs, market, profile, plan = 'free
           ))}
           <div style={{padding:'10px 14px',background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',borderRadius: T.radius.chip}}>
             <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',lineHeight:1.6,fontFamily: T.font.sans}}>
-              Ενημερωτικές πληροφορίες, δεν αποτελούν χρηματοοικονομική, νομική ή φορολογική συμβουλή.
-            </p>
+              {LN ? LN.informationOnlyNotFinancial : 'Ενημερωτικές πληροφορίες, δεν αποτελούν χρηματοοικονομική, νομική ή φορολογική συμβουλή.'}</p>
           </div>
         </MiniSection>
 

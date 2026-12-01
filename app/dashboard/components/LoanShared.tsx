@@ -1,5 +1,6 @@
 'use client'
 import { T, TT, Segmented } from '@/components/Theme'
+import { useAppEn } from '@/lib/i18n/appEn'
 
 // ── Κοινά primitives του Δανείου (μία πηγή αλήθειας για TabLoan + TabLoanCalculator) ──
 // Πριν υπήρχαν διπλά αντίγραφα που είχαν αποκλίνει (διαφορετικές ακτίνες/μεγέθη).
@@ -53,6 +54,7 @@ export const panelStyle: React.CSSProperties = { ...cardStyle, padding:0, overfl
 
 // Cockpit: εναλλαγή φακών επί τόπου (segmented control, ένα πάνελ τη φορά).
 export function LensBar({value,onChange,items,barRef}:{value:string;onChange:(v:string)=>void;items:{id:string;label:string}[];barRef?:React.Ref<HTMLDivElement>}) {
+  const LN = useAppEn('loan');
   return (
     /* ══ Ο ΤΕΤΑΡΤΟΣ ΦΑΚΟΣ ΕΒΓΑΙΝΕ ΕΞΩ ΑΠΟ ΤΗΝ ΟΘΟΝΗ ΣΤΟ ΚΙΝΗΤΟ ═══════════
        Μετρημένο στα 375: η μπάρα χωρά 349 εικονοστοιχεία και τα τέσσερα
@@ -69,7 +71,7 @@ export function LensBar({value,onChange,items,barRef}:{value:string;onChange:(v:
       {/* Το κοινό `Segmented`: το ενεργό ανασηκώνεται με επιφάνεια και σκιά. Το
           πλάτος το μοιράζει το `.lens-bar > *` με δική του βάση 168, γι' αυτό
           χωρίς `fill`: ένα ενσωματωμένο `flex: 1` θα της έτρωγε τη βάση. */}
-      <Segmented className="lens-bar" label="Ενότητα" value={value} onChange={onChange}
+      <Segmented className="lens-bar" label={LN ? LN.section : 'Ενότητα'} value={value} onChange={onChange}
         options={items.map(it=>({value:it.id,label:it.label}))}/>
     </div>
   )

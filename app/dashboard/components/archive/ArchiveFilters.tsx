@@ -15,6 +15,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { useEffect, useId, useRef, useState } from 'react';
 import { fn, lockScroll } from '@/components/Theme';
+import { useAppEn } from '@/lib/i18n/appEn';
+import { useArchiveShow } from './useArchiveShow';
 
 export interface FilterOption { value: string; count: number; selected: boolean }
 export interface FilterFacet { key: string; label: string; options: FilterOption[] }
@@ -35,25 +37,27 @@ const Check = () => (
 );
 
 /** «Πάροχος», «Πάροχος: ΔΕΗ» ή «Πάροχος · 2». */
-const buttonLabel = (f: FilterFacet) => {
+const buttonLabel = (f: FilterFacet, show: (v: string) => string = v => v) => {
   const on = f.options.filter(o => o.selected);
   if (on.length === 0) return f.label;
-  if (on.length === 1) return `${f.label}: ${on[0].value}`;
+  if (on.length === 1) return `${f.label}: ${show(on[0].value)}`;
   return `${f.label} · ${on.length}`;
 };
 
 /** Η λίστα επιλογών μιας όψης· κοινή στο popover και στο φύλλο. */
 function OptionList({ f, onToggle }: { f: FilterFacet; onToggle: Props['onToggle'] }) {
+  const AR = useAppEn('archive');
+  const show = useArchiveShow();
   const [q, setQ] = useState('');
   const id = useId();
   const shown = q.trim()
-    ? f.options.filter(o => o.value.toLocaleLowerCase('el').includes(q.trim().toLocaleLowerCase('el')))
+    ? f.options.filter(o => show(o.value).toLocaleLowerCase('el').includes(q.trim().toLocaleLowerCase('el')))
     : f.options;
   return (
     <div className="af-list-wrap">
       {f.options.length > 8 && (
         <input id={`${id}-q`} className="af-search" value={q} onChange={e => setQ(e.target.value)}
-          placeholder={`Αναζήτηση σε ${f.label.toLocaleLowerCase('el')}`} aria-label={`Αναζήτηση: ${f.label}`}/>
+          placeholder={(AR ? AR.searchIn(f.label.toLocaleLowerCase('el')) : `Αναζήτηση σε ${f.label.toLocaleLowerCase('el')}`)} aria-label={(AR ? AR.search(f.label) : `Αναζήτηση: ${f.label}`)}/>
       )}
       <ul className="af-list" role="group" aria-label={f.label}>
         {shown.map(o => (
@@ -61,12 +65,12 @@ function OptionList({ f, onToggle }: { f: FilterFacet; onToggle: Props['onToggle
             <label className="af-opt">
               <input type="checkbox" className="af-check-input" checked={o.selected} onChange={() => onToggle(f.key, o.value)}/>
               <span className="af-check" aria-hidden="true">{o.selected && <Check/>}</span>
-              <span className="af-opt-name">{o.value}</span>
+              <span className="af-opt-name">{show(o.value)}</span>
               <span className="af-opt-count">{fn(o.count)}</span>
             </label>
           </li>
         ))}
-        {shown.length === 0 && <li className="af-none">Καμία επιλογή για «{q}»</li>}
+        {shown.length === 0 && <li className="af-none">{AR ? AR.noOptionFor : 'Καμία επιλογή για «'}{q}»</li>}
       </ul>
     </div>
   );
@@ -74,6 +78,8 @@ function OptionList({ f, onToggle }: { f: FilterFacet; onToggle: Props['onToggle
 
 /** Ένα dropdown: κουμπί και popover που κλείνει με Escape ή κλικ έξω. */
 function Dropdown({ f, onToggle, onClear }: { f: FilterFacet; onToggle: Props['onToggle']; onClear: Props['onClear'] }) {
+  const AR = useAppEn('archive');
+  const show = useArchiveShow();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement | null>(null);
   const btn = useRef<HTMLButtonElement | null>(null);
@@ -92,7 +98,7 @@ function Dropdown({ f, onToggle, onClear }: { f: FilterFacet; onToggle: Props['o
       <button ref={btn} type="button" className="af-btn" data-active={active || undefined}
         disabled={f.options.length === 0}
         aria-expanded={open} aria-controls={`${id}-pop`} onClick={() => setOpen(o => !o)}>
-        <span className="af-btn-label">{buttonLabel(f)}</span>
+        <span className="af-btn-label">{buttonLabel(f, show)}</span>
         <Chevron/>
       </button>
       {open && (
@@ -100,7 +106,7 @@ function Dropdown({ f, onToggle, onClear }: { f: FilterFacet; onToggle: Props['o
           <OptionList f={f} onToggle={onToggle}/>
           {active && (
             <div className="af-pop-foot">
-              <button type="button" className="af-link" onClick={() => onClear(f.key)}>Καθαρισμός</button>
+              <button type="button" className="af-link" onClick={() => onClear(f.key)}>{AR ? AR.clear : 'Καθαρισμός'}</button>
             </div>
           )}
         </div>
@@ -111,6 +117,7 @@ function Dropdown({ f, onToggle, onClear }: { f: FilterFacet; onToggle: Props['o
 
 /** Το φύλλο από κάτω στο κινητό. */
 function Sheet({ facets, onToggle, onClear, resultCount, onClose }: Props & { onClose: () => void }) {
+  const AR = useAppEn('archive');
   const [openKey, setOpenKey] = useState<string | null>(facets[0]?.key ?? null);
   const panel = useRef<HTMLDivElement | null>(null);
   const titleId = useId();
@@ -135,8 +142,8 @@ function Sheet({ facets, onToggle, onClear, resultCount, onClose }: Props & { on
       <div ref={panel} tabIndex={-1} className="af-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="af-sheet-grip" aria-hidden="true"/>
         <div className="af-sheet-head">
-          <h3 id={titleId} className="af-sheet-title">Φίλτρα</h3>
-          {anyActive && <button type="button" className="af-link" onClick={() => onClear()}>Καθαρισμός όλων</button>}
+          <h3 id={titleId} className="af-sheet-title">{AR ? AR.filters : 'Φίλτρα'}</h3>
+          {anyActive && <button type="button" className="af-link" onClick={() => onClear()}>{AR ? AR.clearAll : 'Καθαρισμός όλων'}</button>}
         </div>
         <div className="af-sheet-body">
           {facets.map(f => {
@@ -156,7 +163,7 @@ function Sheet({ facets, onToggle, onClear, resultCount, onClose }: Props & { on
         </div>
         <div className="af-sheet-foot">
           <button type="button" className="af-primary" onClick={onClose}>
-            Εμφάνιση {fn(resultCount)} {resultCount === 1 ? 'αρχείου' : 'αρχείων'}
+            {AR ? AR.show : 'Εμφάνιση '}{fn(resultCount)} {resultCount === 1 ? (AR ? AR.file : 'αρχείου') : (AR ? AR.filesWord : 'αρχείων')}
           </button>
         </div>
       </div>
@@ -166,17 +173,18 @@ function Sheet({ facets, onToggle, onClear, resultCount, onClose }: Props & { on
 
 /** Τα κουμπιά των φίλτρων (υπολογιστής) ή το «Φίλτρα (n)» (κινητό). */
 export function ArchiveFilters(props: Props) {
+  const AR = useAppEn('archive');
   const [sheet, setSheet] = useState(false);
   // Πλήθος επιλογών, όχι ποσό: μετριέται με μήκος λίστας.
   const active = props.facets.flatMap(f => f.options.filter(o => o.selected)).length;
   return (
     <>
-      <div className="af-wide" role="group" aria-label="Φίλτρα">
+      <div className="af-wide" role="group" aria-label={AR ? AR.filters : 'Φίλτρα'}>
         {props.facets.map(f => <Dropdown key={f.key} f={f} onToggle={props.onToggle} onClear={props.onClear}/>)}
       </div>
       <button type="button" className="af-btn af-narrow" data-active={active > 0 || undefined} onClick={() => setSheet(true)}>
         <svg aria-hidden="true" width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
-        Φίλτρα{active > 0 ? ` (${fn(active)})` : ''}
+        {AR ? AR.filters : 'Φίλτρα'}{active > 0 ? ` (${fn(active)})` : ''}
       </button>
       {sheet && <Sheet {...props} onClose={() => setSheet(false)}/>}
     </>
@@ -185,19 +193,21 @@ export function ArchiveFilters(props: Props) {
 
 /** Τα ενεργά φίλτρα σε μία γραμμή, το καθένα αφαιρείται με «×». */
 export function ActiveFilterTags({ facets, onToggle, onClear }: Omit<Props, 'resultCount'>) {
+  const AR = useAppEn('archive');
+  const show = useArchiveShow();
   const tags = facets.flatMap(f => f.options.filter(o => o.selected).map(o => ({ key: f.key, label: f.label, value: o.value })));
   if (!tags.length) return null;
   return (
-    <div className="af-tags" aria-label="Ενεργά φίλτρα">
+    <div className="af-tags" aria-label={AR ? AR.activeFilters : 'Ενεργά φίλτρα'}>
       {tags.map(t => (
         <span key={`${t.key}:${t.value}`} className="af-tag">
-          <span className="af-tag-text">{t.value}</span>
-          <button type="button" className="af-tag-x" aria-label={`Αφαίρεση φίλτρου ${t.label}: ${t.value}`} onClick={() => onToggle(t.key, t.value)}>
+          <span className="af-tag-text">{show(t.value)}</span>
+          <button type="button" className="af-tag-x" aria-label={(AR ? AR.removeFilter(t.label, show(t.value)) : `Αφαίρεση φίλτρου ${t.label}: ${t.value}`)} onClick={() => onToggle(t.key, t.value)}>
             <svg aria-hidden="true" width={10} height={10} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
           </button>
         </span>
       ))}
-      <button type="button" className="af-link" onClick={() => onClear()}>Καθαρισμός</button>
+      <button type="button" className="af-link" onClick={() => onClear()}>{AR ? AR.clear : 'Καθαρισμός'}</button>
     </div>
   );
 }

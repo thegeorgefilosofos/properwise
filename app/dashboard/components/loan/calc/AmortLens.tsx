@@ -20,18 +20,20 @@ import { CADASTRE_RATE, CADASTRE_FIXED } from '@/lib/accounting/transfer'
 import { loanInsuranceYearly } from '@/lib/loans/mortgageCosts'
 import { Section, SectionLabel, labelStyle, type SetState } from './Bits'
 import { AmortDonut, AmortArea } from './charts'
+import { useAppEn } from '@/lib/i18n/appEn'
 
 export function AmortLens({ LA, totalInt, amortChart }: {
   LA: number; totalInt: number; amortChart: { year: string; Κεφάλαιο: number; Τόκοι: number }[];
 }) {
+  const LN = useAppEn('loan');
   return (
-    <Section title="Γράφημα αποπληρωμής" sub="Κεφάλαιο έναντι τόκων στη διάρκεια" defaultOpen>
+    <Section title={LN ? LN.repaymentChart : 'Γράφημα αποπληρωμής'} sub={LN ? LN.principalAgainstInterestOver : 'Κεφάλαιο έναντι τόκων στη διάρκεια'} defaultOpen>
       <div style={{display:'flex',gap:T.sp.lg,alignItems:'center',flexWrap:'wrap'}}>
         <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:10}}>
           <AmortDonut principal={LA} interest={totalInt}/>
           <div style={{display:'flex',gap:14}}>
-            <span style={{display:'flex',alignItems:'center',gap:6,fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily: T.font.sans}}><span style={{width:9,height:9,borderRadius:3,background:'var(--accent)'}}/>Κεφάλαιο {fmtEur(LA)}</span>
-            <span style={{display:'flex',alignItems:'center',gap:6,fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily: T.font.sans}}><span style={{width:9,height:9,borderRadius:3,background:'var(--text-tertiary)',opacity:0.5}}/>Τόκοι {fmtEur(totalInt)}</span>
+            <span style={{display:'flex',alignItems:'center',gap:6,fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily: T.font.sans}}><span style={{width:9,height:9,borderRadius:3,background:'var(--accent)'}}/>{LN ? LN.principal2 : 'Κεφάλαιο '}{fmtEur(LA)}</span>
+            <span style={{display:'flex',alignItems:'center',gap:6,fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily: T.font.sans}}><span style={{width:9,height:9,borderRadius:3,background:'var(--text-tertiary)',opacity:0.5}}/>{LN ? LN.interest : 'Τόκοι '}{fmtEur(totalInt)}</span>
           </div>
         </div>
         {/* ΤΟ ΔΑΠΕΔΟ ΔΕΝ ΕΠΙΤΡΕΠΕΤΑΙ ΝΑ ΞΕΠΕΡΝΑ ΤΗ ΘΗΚΗ ΤΟΥ. Στα 320 η κάρτα
@@ -42,8 +44,7 @@ export function AmortLens({ LA, totalInt, amortChart }: {
         <div style={{flex:1,minWidth:'min(100%, 260px)'}}>
           <AmortArea data={amortChart.map(d=>({year:d.year,cap:d.Κεφάλαιο,int:d.Τόκοι}))} fmt={fmtEur}/>
           <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginTop:6,lineHeight:1.5,fontFamily: T.font.sans}}>
-            Κάθε στήλη είναι η ετήσια δόση. Στην αρχή πληρώνεις κυρίως τόκους· σταδιακά υπερισχύει το κεφάλαιο. Η διακεκομμένη γραμμή δείχνει το έτος όπου το κεφάλαιο ξεπερνά τους τόκους.
-          </p>
+            {LN ? LN.eachColumnIsThe : 'Κάθε στήλη είναι η ετήσια δόση. Στην αρχή πληρώνεις κυρίως τόκους· σταδιακά υπερισχύει το κεφάλαιο. Η διακεκομμένη γραμμή δείχνει το έτος όπου το κεφάλαιο ξεπερνά τους τόκους.'}</p>
         </div>
       </div>
     </Section>
@@ -66,23 +67,22 @@ export function TableLens({
   hasAgent: boolean; AGNT: number; agentPct: string; hoverCost: number | null; setHoverCost: SetState<number | null>;
   notaryCosts: LoanPurchaseCosts; LA: number;
 }) {
+  const LN = useAppEn('loan');
   const insurance = loanInsuranceYearly(LA);
   return (
     <>
-      <Section title="Πίνακας αποπληρωμής" sub={`${Y*12} δόσεις αναλυτικά`} defaultOpen>
+      <Section title={LN ? LN.repaymentTable : 'Πίνακας αποπληρωμής'} sub={(LN ? LN.instalmentsInDetail(Y*12) : `${Y*12} δόσεις αναλυτικά`)} defaultOpen>
         <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:12}}>
           <Btn variant="primary" onClick={exportAmortPdf}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-            Εκτύπωση / PDF
-          </Btn>
-          <Btn variant="primary" onClick={officialAmort} disabled={genOfficial} title="Επίσημο PDF με αριθμό εγγράφου και QR επαλήθευσης· κατάλληλο για τράπεζες, ΔΟΥ και φορείς">
+            {LN ? LN.printPdf : 'Εκτύπωση / PDF'}</Btn>
+          <Btn variant="primary" onClick={officialAmort} disabled={genOfficial} title={LN ? LN.officialPdfInGreek : 'Επίσημο PDF με αριθμό εγγράφου και QR επαλήθευσης· κατάλληλο για τράπεζες, ΔΟΥ και φορείς'}>
             <ShieldCheck size={15}/>
-            {genOfficial?'Δημιουργία…':'Επίσημο PDF'}
+            {genOfficial?(LN ? LN.creating : 'Δημιουργία…'):(LN ? LN.officialPdf : 'Επίσημο PDF')}
           </Btn>
           <Btn variant="secondary" onClick={exportAmortCsv}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            Λήψη για Excel
-          </Btn>
+            {LN ? LN.downloadForExcel : 'Λήψη για Excel'}</Btn>
         </div>
         {/* Κύλιση με κολλημένη κεφαλίδα· ομοιόμορφοι λευκοί αριθμοί, γαλάζιο μόνο στη γραμμή που εξετάζεις */}
         {/* Ο ΤΕΛΕΥΤΑΙΟΣ ΧΕΙΡΟΠΟΙΗΤΟΣ ΠΙΝΑΚΑΣ ΤΟΥ ΤΑΜΠΛΟ. Εγραφε τη δική του
@@ -96,7 +96,7 @@ export function TableLens({
           <table className="po-table tbl-sticky" style={{'--tbl-min':'480px'}}>
             <thead>
               <tr>
-                {['Μήνας','Δόση','Κεφάλαιο','Τόκος','Υπόλοιπο','Συνολικοί τόκοι'].map(h=>(
+                {[(LN ? LN.month : 'Μήνας'),(LN ? LN.instalment2 : 'Δόση'),(LN ? LN.principal22 : 'Κεφάλαιο'),(LN ? LN.interest2 : 'Τόκος'),(LN ? LN.balance : 'Υπόλοιπο'),(LN ? LN.totalInterest : 'Συνολικοί τόκοι')].map(h=>(
                   <th key={h} scope="col" style={{textAlign:'right',borderBottom:'1px solid var(--border-default)',whiteSpace:'nowrap' as const}}>{h}</th>
                 ))}
               </tr>
@@ -123,10 +123,10 @@ export function TableLens({
             </tbody>
           </table>
         </div>
-        <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginTop:8,lineHeight:1.5,fontFamily: T.font.sans}}>Και οι {amort.length} δόσεις αναλυτικά. Κύλισε στον πίνακα· πέρασε τον δείκτη ή το δάχτυλο σε μια γραμμή για να δεις καθαρά τη δόση, το κεφάλαιο, τον τόκο, το υπόλοιπο και τους σωρευτικούς τόκους της.</p>
+        <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginTop:8,lineHeight:1.5,fontFamily: T.font.sans}}>{LN ? LN.all : 'Και οι '}{amort.length} {LN ? LN.instalmentsInDetailScroll : ' δόσεις αναλυτικά. Κύλισε στον πίνακα· πέρασε τον δείκτη ή το δάχτυλο σε μια γραμμή για να δεις καθαρά τη δόση, το κεφάλαιο, τον τόκο, το υπόλοιπο και τους σωρευτικούς τόκους της.'}</p>
       </Section>
 
-      <Section title="Απαραίτητα έγγραφα" sub={`${LOAN_TYPES[loanType].label} · ${propTypeLabel}`}>
+      <Section title={LN ? LN.requiredDocuments : 'Απαραίτητα έγγραφα'} sub={`${LOAN_TYPES[loanType].label} · ${propTypeLabel}`}>
         {/* ΔΥΟ ΣΤΗΛΕΣ ΠΟΥ ΔΕΝ ΜΠΟΡΟΥΣΑΝ ΝΑ ΖΥΓΙΣΟΥΝ, ΜΕΤΡΗΜΕΝΟ ΣΕ ΤΑΜΠΛΕΤΑ.
             Το πλέγμα ήταν `auto-fit` με ελάχιστο 240 εικονοστοιχεία. Στα 768 η
             ενότητα δίνει 712 εικονοστοιχεία περιεχομένου, δηλαδή ακριβώς ΔΥΟ
@@ -165,21 +165,21 @@ export function TableLens({
         <DocChecklist
           compact
           docs={isNewBuilding
-            ? [...LOAN_TYPES[loanType].docs, { name:'Άδεια οικοδομής και βεβαίωση ΦΠΑ', where:'Πολεοδομία' }]
+            ? [...LOAN_TYPES[loanType].docs, { name:(LN ? LN.buildingPermitAndVat : 'Άδεια οικοδομής και βεβαίωση ΦΠΑ'), where:(LN ? LN.townPlanning : 'Πολεοδομία') }]
             : LOAN_TYPES[loanType].docs}
           storageKey={`${propertyId}:calc:${loanType}${isNewBuilding?':new':''}`}
-          title="Γενικά δικαιολογητικά"/>
+          title={LN ? LN.generalDocuments : 'Γενικά δικαιολογητικά'}/>
         {(()=>{
-          const borrowerDocs:string[] = borrower==='professional'?['Φορολογικές δηλώσεις δύο ετών','Βεβαίωση δραστηριότητας ΔΟΥ']
-            : borrower==='company'?['Καταστατικό','Ισολογισμοί τριών ετών','Απόφαση διοικητικού συμβουλίου']
-            : borrower==='military'?['Βεβαίωση υπηρεσίας','Μισθολογική κατάσταση']
-            : borrower==='abroad'?['Αποδεικτικό κατοικίας εξωτερικού','Εισοδήματα ξένης χώρας','Επίσημες μεταφράσεις']
-            : ['Μισθοδοτικές τριών μηνών','Εκκαθαριστικό σημείωμα']
+          const borrowerDocs:string[] = borrower==='professional'?[(LN ? LN.taxReturnsForTwo : 'Φορολογικές δηλώσεις δύο ετών'),(LN ? LN.taxOfficeActivityCertificate : 'Βεβαίωση δραστηριότητας ΔΟΥ')]
+            : borrower==='company'?[(LN ? LN.articlesOfAssociation : 'Καταστατικό'),(LN ? LN.balanceSheetsForThree : 'Ισολογισμοί τριών ετών'),(LN ? LN.boardDecision : 'Απόφαση διοικητικού συμβουλίου')]
+            : borrower==='military'?[(LN ? LN.employmentCertificate : 'Βεβαίωση υπηρεσίας'),(LN ? LN.payslipStatement : 'Μισθολογική κατάσταση')]
+            : borrower==='abroad'?[(LN ? LN.proofOfResidenceAbroad : 'Αποδεικτικό κατοικίας εξωτερικού'),(LN ? LN.foreignIncome : 'Εισοδήματα ξένης χώρας'),(LN ? LN.officialTranslations : 'Επίσημες μεταφράσεις')]
+            : [(LN ? LN.payslipsForThreeMonths : 'Μισθοδοτικές τριών μηνών'),(LN ? LN.taxAssessmentNotice : 'Εκκαθαριστικό σημείωμα')]
           return (
             <div style={{marginTop:14,paddingTop:12,borderTop:'1px solid var(--border-subtle)'}}>
               <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap',marginBottom:10}}>
-                <p style={{fontSize: 'var(--fs-base)', lineHeight: 1.3,fontWeight: 600,color:'var(--text-secondary)',fontFamily: T.font.sans}}>Ανά τύπο δανειολήπτη</p>
-                <span style={{fontSize:12,color:'var(--text-tertiary)',fontFamily: T.font.sans,lineHeight:1.5}}>{BORROWER_PROFILES[borrower].tax_benefits}</span>
+                <p style={{fontSize: 'var(--fs-base)', lineHeight: 1.3,fontWeight: 600,color:'var(--text-secondary)',fontFamily: T.font.sans}}>{LN ? LN.byBorrowerType : 'Ανά τύπο δανειολήπτη'}</p>
+                <span lang={LN ? 'el' : undefined} style={{fontSize:12,color:'var(--text-tertiary)',fontFamily: T.font.sans,lineHeight:1.5}}>{BORROWER_PROFILES[borrower].tax_benefits}</span>
               </div>
               <div style={{display:'flex',flexWrap:'wrap',gap:8}}>
                 {borrowerDocs.map((d,i)=>(
@@ -195,7 +195,7 @@ export function TableLens({
       </Section>
 
       <div style={cardStyle}>
-        <SectionLabel label="Πλήρης ανάλυση κόστους απόκτησης" right={<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily: T.font.sans}}>{propTypeLabel}{SQM>0?` · ${SQM}τ.μ.`:''} · {areaLabel}</span>}/>
+        <SectionLabel label={LN ? LN.fullBreakdownOfThe : 'Πλήρης ανάλυση κόστους απόκτησης'} right={<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily: T.font.sans}}>{propTypeLabel}{SQM>0?(LN ? LN.sqM2(SQM) : ` · ${SQM}τ.μ.`):''} · {areaLabel}</span>}/>
         {/* ΟΚΤΩ ΚΟΣΤΗ, ΤΕΣΣΕΡΑ ΚΑΙ ΤΕΣΣΕΡΑ ΚΑΙ ΟΛΑ ΜΕ ΤΗΝ ΙΔΙΑ ΓΕΩΜΕΤΡΙΑ.
             Ήταν σειρές «ετικέτα αριστερά, ποσό δεξιά» με `space-between`: όταν η
             ετικέτα τύλιγε σε δεύτερη γραμμή, το ποσό κολλούσε πάνω της χωρίς
@@ -220,15 +220,15 @@ export function TableLens({
             είναι στοιχεία που εξετάζεις ένα ένα. */}
         <div {...fixedCols(3, 8, 'stretch')} style={{...fixedCols(3, 8, 'stretch').style,marginBottom:12}}>
           {[
-            {label:newBuildVat?'ΦΠΑ νεόδμητου':'Φόρος μεταβίβασης (ΦΜΑ)',value:fmaOwed===0?'Απαλλαγή':fmtEur(fmaOwed),sub:fmaSub},
+            {label:newBuildVat?(LN ? LN.newBuildVat : 'ΦΠΑ νεόδμητου'):(LN ? LN.transferTaxFma : 'Φόρος μεταβίβασης (ΦΜΑ)'),value:fmaOwed===0?(LN ? LN.exemption : 'Απαλλαγή'):fmtEur(fmaOwed),sub:fmaSub},
             // ΟΙ ΕΞΗΓΗΣΕΙΣ ΒΓΑΙΝΟΥΝ ΑΠΟ ΤΙΣ ΣΤΑΘΕΡΕΣ, ΟΠΩΣ ΤΑ ΠΟΣΑ. Εδώ έγραφε
             // «0,475% επί αξίας» με το χέρι, ενώ το ΦΕΚ λέει 5‰ συν πάγιο. Ό,τι
             // δεν έχει επίσημη πηγή γράφει «εκτίμηση» (lib/loans/mortgageCosts.ts).
-            {label:'Συμβολαιογραφικά',value:fmtEur(totalCosts.notary),sub:'Κλιμακωτή αμοιβή με ΦΠΑ, εκτίμηση'},
-            {label:'Κτηματολόγιο και εγγραφή',value:fmtEur(totalCosts.landReg),sub:`${fn(CADASTRE_RATE*1000)}‰ επί αξίας συν ${fe(CADASTRE_FIXED)}`},
-            {label:'Δικηγόρος ελέγχου τίτλων',value:fmtEur(totalCosts.legal),sub:'Με ΦΠΑ, εκτίμηση'},
-            {label:'Αμοιβή μεσίτη',value:hasAgent?fmtEur(AGNT):fe(0),sub:hasAgent?`${fpRate(parseFloat(agentPct)||0)} συν ΦΠΑ`:'Ανενεργό'},
-            {label:'Λοιπά',value:fmtEur(totalCosts.other),sub:'Πιστοποιητικά και εγγραφή υποθήκης, εκτίμηση'},
+            {label:(LN ? LN.notaryFees : 'Συμβολαιογραφικά'),value:fmtEur(totalCosts.notary),sub:(LN ? LN.tieredFeeWithVat : 'Κλιμακωτή αμοιβή με ΦΠΑ, εκτίμηση')},
+            {label:(LN ? LN.landRegistryAndRegistration : 'Κτηματολόγιο και εγγραφή'),value:fmtEur(totalCosts.landReg),sub:(LN ? LN.ofTheValuePlus(fn(CADASTRE_RATE*1000), fe(CADASTRE_FIXED)) : `${fn(CADASTRE_RATE*1000)}‰ επί αξίας συν ${fe(CADASTRE_FIXED)}`)},
+            {label:(LN ? LN.lawyerForTheTitle : 'Δικηγόρος ελέγχου τίτλων'),value:fmtEur(totalCosts.legal),sub:(LN ? LN.withVatEstimate : 'Με ΦΠΑ, εκτίμηση')},
+            {label:(LN ? LN.agentSFee : 'Αμοιβή μεσίτη'),value:hasAgent?fmtEur(AGNT):fe(0),sub:hasAgent?(LN ? LN.plusVat(fpRate(parseFloat(agentPct)||0)) : `${fpRate(parseFloat(agentPct)||0)} συν ΦΠΑ`):(LN ? LN.off : 'Ανενεργό')},
+            {label:(LN ? LN.other : 'Λοιπά'),value:fmtEur(totalCosts.other),sub:(LN ? LN.certificatesAndMortgageRegistration : 'Πιστοποιητικά και εγγραφή υποθήκης, εκτίμηση')},
           ].map((item,i:number)=>{
             const on=hoverCost===i
             return (
@@ -246,8 +246,8 @@ export function TableLens({
         </div>
         <div {...fixedCols(2, 8, 'stretch')} style={{...fixedCols(2, 8, 'stretch').style,marginBottom:14,paddingTop:12,borderTop:'1px solid var(--border-subtle)'}}>
           {[
-            {label:'Σύνολο εξόδων αγοράς',value:fmtEur(totalCosts.total),sub:'Εκτός δόσεων',strong:false},
-            {label:'Απαιτούμενα ίδια κεφάλαια',value:fmtEur(totalCosts.totalCash),sub:'Προκαταβολή + έξοδα',strong:true},
+            {label:(LN ? LN.totalPurchaseCosts : 'Σύνολο εξόδων αγοράς'),value:fmtEur(totalCosts.total),sub:(LN ? LN.notPartOfThe : 'Εκτός δόσεων'),strong:false},
+            {label:(LN ? LN.ownFundsNeeded : 'Απαιτούμενα ίδια κεφάλαια'),value:fmtEur(totalCosts.totalCash),sub:(LN ? LN.downPaymentCosts : 'Προκαταβολή + έξοδα'),strong:true},
           ].map(item=>(
             <div key={item.label} style={{display:'flex',flexDirection:'column',gap:6,padding:'12px 14px',borderRadius:T.radius.inner,background:'var(--bg-surface)',border:`1px solid ${item.strong?'var(--border-default)':'var(--border-subtle)'}`}}>
               <p style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontWeight:500,fontFamily: T.font.sans,lineHeight:1.35}}>{item.label}</p>
@@ -259,10 +259,10 @@ export function TableLens({
         {/* Πώς σπάει η αμοιβή του συμβολαιογράφου: ετικέτα αριστερά, ποσό στη
             δεξιά άκρη, ίδια κατακόρυφος με τα ποσά των πλακιδίων από πάνω. */}
         <div style={{padding:'12px 14px',background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',borderRadius:T.radius.inner,marginBottom:10}}>
-          <p style={{...labelStyle,marginBottom:8}}>Ανάλυση συμβολαιογραφικών</p>
-          {notaryCosts.breakdown.map(line=>(
+          <p style={{...labelStyle,marginBottom:8}}>{LN ? LN.notaryFeeBreakdown : 'Ανάλυση συμβολαιογραφικών'}</p>
+          {notaryCosts.breakdown.map((line,li)=>(
             <div key={line.l} style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:14,marginTop: 4}}>
-              <span style={{fontSize:12,color:'var(--text-secondary)',lineHeight:1.5,fontFamily: T.font.sans}}>{line.l}</span>
+              <span style={{fontSize:12,color:'var(--text-secondary)',lineHeight:1.5,fontFamily: T.font.sans}}>{LN ? LN.breakdown[li] ?? line.l : line.l}</span>
               <span style={{fontSize:12,color:'var(--text-primary)',fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',fontWeight:600,whiteSpace:'nowrap' as const}}>{fmtEur(line.v)}</span>
             </div>
           ))}
@@ -275,14 +275,13 @@ export function TableLens({
             έχει ήδη οκτώ πλακίδια και έναν ένθετο πίνακα, το τέταρτο πλαίσιο δεν
             προσθέτει έμφαση — προσθέτει βάρος. Μένει γραμμή κειμένου, δίπλα στην
             αδελφή της που λέει την πηγή. */}
-        <p style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily: T.font.sans,lineHeight:1.7,marginBottom:6}}>Ετήσιο κόστος ασφαλειών, εκτίμηση · Κατοικίας, υποχρεωτική: από {fmtEur(insurance.homeMin)} έως {fmtEur(insurance.homeMax)} · Ζωής: περίπου {fmtEur(insurance.life)}</p>
+        <p style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily: T.font.sans,lineHeight:1.7,marginBottom:6}}>{LN ? LN.yearlyInsuranceCostEstimate : 'Ετήσιο κόστος ασφαλειών, εκτίμηση · Κατοικίας, υποχρεωτική: από '}{fmtEur(insurance.homeMin)} {LN ? LN.to : ' έως '}{fmtEur(insurance.homeMax)} {LN ? LN.lifeAbout : ' · Ζωής: περίπου '}{fmtEur(insurance.life)}</p>
         {/* Η ΠΗΓΗ ΛΕΕΙ ΤΙ ΚΑΛΥΠΤΕΙ. Έγραφε «Πηγή: ΑΑΔΕ» κάτω από συμβολαιογραφικά
             και ασφάλειες, που η ΑΑΔΕ δεν ορίζει. */}
         <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',lineHeight:1.6,fontFamily: T.font.sans}}>
-          Ο φόρος μεταβίβασης κατά την{' '}
-          <a href={AADE_HOME} target="_blank" rel="noreferrer" title="ΑΑΔΕ: Ανεξάρτητη Αρχή Δημοσίων Εσόδων" style={{color:'var(--accent)',textDecoration:'none',fontWeight:500}}>ΑΑΔΕ</a>
-          , τα τέλη Κτηματολογίου κατά την απόφαση 2/2026. Συμβολαιογραφικά, δικηγόρος, υποθήκη και ασφάλειες είναι εκτιμήσεις χωρίς επίσημη πηγή: τα ακριβή ποσά τα δίνουν ο συμβολαιογράφος και η τράπεζα.
-        </p>
+          {LN ? LN.transferTaxAsSet : 'Ο φόρος μεταβίβασης κατά την'}{' '}
+          <a href={AADE_HOME} target="_blank" rel="noreferrer" title={LN ? LN.aadeIndependentAuthorityFor : 'ΑΑΔΕ: Ανεξάρτητη Αρχή Δημοσίων Εσόδων'} style={{color:'var(--accent)',textDecoration:'none',fontWeight:500}}>{LN ? LN.aade : 'ΑΑΔΕ'}</a>
+          {LN ? LN.theLandRegistryFees : ', τα τέλη Κτηματολογίου κατά την απόφαση 2/2026. Συμβολαιογραφικά, δικηγόρος, υποθήκη και ασφάλειες είναι εκτιμήσεις χωρίς επίσημη πηγή: τα ακριβή ποσά τα δίνουν ο συμβολαιογράφος και η τράπεζα.'}</p>
       </div>
     </>
   );
