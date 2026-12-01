@@ -94,6 +94,17 @@ import RequestSheet from '@/app/accountant/workspace/RequestSheet';
 import BulkInvite from '@/app/accountant/workspace/BulkInvite';
 import FirmEntry from '@/app/accountant/workspace/FirmEntry';
 import FirmView from '@/app/accountant/workspace/FirmView';
+import { AccessibilitySettings } from './components/AccessibilitySettings';
+import WeeklyDigestSetting from './components/WeeklyDigestSetting';
+import InboundAddress from './components/InboundAddress';
+import NotificationSettings from './components/NotificationSettings';
+import WriteToUs from './components/WriteToUs';
+import { AccountantAccess } from './components/TabSettings';
+import { activityEn } from './components/ActivityLog';
+import { activityLabel } from '@/lib/activity';
+import { SETTINGS_EN } from '@/lib/i18n/en/app/settings';
+import { ENABLE_REASONS } from '@/lib/push/enable';
+import { parseQuickAdd } from '@/lib/calendar/quickAdd';
 
 let passed = 0, failed = 0;
 const fails: string[] = [];
@@ -455,6 +466,11 @@ async function main() {
     ['νέα εγγραφή για πελάτη', () => createElement(FirmEntry, { db: supa, ownerId: 'o1', ownerName: 'Μαρία Παπαδοπούλου', kind: 'tenant', onClose: nav })],
     ['νέα πληρωμή για πελάτη', () => createElement(FirmEntry, { db: supa, ownerId: 'o1', ownerName: 'Μαρία Παπαδοπούλου', kind: 'bill', onClose: nav })],
     ['το γραφείο', () => createElement(FirmView)],
+    ['λογαριασμός: προσβασιμότητα', () => createElement(AccessibilitySettings)],
+    ['λογαριασμός: εβδομαδιαία σύνοψη', () => createElement(WeeklyDigestSetting)],
+    ['λογαριασμός: διεύθυνση για λογαριασμούς', () => createElement(InboundAddress, { userId: 'u1' })],
+    ['λογαριασμός: ειδοποιήσεις', () => createElement(NotificationSettings, { userId: 'u1' })],
+    ['λογαριασμός: πρόσβαση λογιστή', () => createElement(AccountantAccess, { userId: 'u1' })],
     ['λογιστική που δεν διαβάστηκε', () => createElement(AccountingReadFailed, { onRetry: nav })],
     ['άδεια χρονιά, μακροχρόνια', () => createElement(AccountingStart, { year: 2026, income: { tab: 'tenant', label: 'Καταχώρηση ενοικίου', noun: 'ενοίκια' }, onIncome: nav, onExpense: nav })],
     ['άδεια χρονιά, χωρίς έσοδο', () => createElement(AccountingStart, { year: 2026, income: null, onIncome: nav, onExpense: nav })],
@@ -507,6 +523,23 @@ async function main() {
   ok('όροι: σύνδεσμος στην αγγλική μετάφραση και ότι δεσμεύει το ελληνικό', enTerms.includes('href="/en/terms#grafeia"') && enTerms.includes(A8.termsGreek));
   const elTerms = renderToStaticMarkup(createElement(FirmTermsCheck, { id: 't1', checked: false, onChange: nav }));
   ok('όροι: στα ελληνικά ο ελληνικός σύνδεσμος', elTerms.includes('href="/terms#grafeia"'));
+
+  // ── Φάση 9: ο Λογαριασμός και η γρήγορη καταχώρηση ───────────────────
+  const S9 = SETTINGS_EN;
+  ok('ειδοποιήσεις συσκευής: κάθε λόγος στα αγγλικά', JSON.stringify(Object.keys(S9.device.reasons).sort()) === JSON.stringify(Object.keys(ENABLE_REASONS).sort()));
+  const acts = ['password_changed', 'mfa_enabled', 'mfa_disabled', 'signed_out_all', 'org_renamed', 'member_invited', 'member_role_changed', 'member_revoked', 'member_edit_granted', 'member_edit_revoked', 'lease_declaration_submitted'];
+  for (const a of acts) {
+    const row = { id: 'a', action: a, created_at: '2026-11-30T10:00:00Z', actor_email: null, metadata: { email: 'm@example.gr', role: 'admin', reference: '123' } } as never;
+    const en = activityEn(S9.activity, row);
+    ok(`δραστηριότητα «${a}»: αγγλικά`, en !== a && !GREEK.test(en) && activityLabel(row) !== a);
+  }
+  ok('δραστηριότητα: άγνωστη ενέργεια, το κλειδί όπως στα ελληνικά', activityEn(S9.activity, { action: 'x_y', metadata: {} } as never) === 'x_y');
+  const writeEn = renderToStaticMarkup(createElement(AppLocaleProvider, { locale: 'en' }, createElement(WriteToUs, { en: S9.writeUs })));
+  const writeEl = renderToStaticMarkup(createElement(WriteToUs, {}));
+  ok('γράψε μας: στα αγγλικά η φόρμα σημειώνεται ελληνική', writeEn.includes(S9.writeUs.greek) && writeEn.includes('lang="el"') && !writeEl.includes('lang="el"'));
+  const qaEn = renderToStaticMarkup(createElement(AppLocaleProvider, { locale: 'en' }, createElement(EventModal, { form: { ...EMPTY_FORM, title: 'Boiler service tomorrow 10am', event_date: '', event_time: '' }, setForm: nav, onSave: nav, onClose: nav, editing: false, saving: false, conflicts: 0 } as never)));
+  ok('γρήγορη καταχώρηση στα αγγλικά: «tomorrow 10am»', qaEn.includes('10:00') && qaEn.includes('Boiler service»'));
+  ok('γρήγορη καταχώρηση στα ελληνικά: χωρίς αγγλικές λέξεις', parseQuickAdd('Boiler service tomorrow 10am', new Date()).date === null);
 
   if (failed) {
     console.error(`✗ ${failed} αποτυχίες:\n  ` + fails.join('\n  '));
