@@ -2,14 +2,14 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // Ο ΟΔΗΓΟΣ ΔΑΝΕΙΟΥ: ΠΩΣ ΔΟΥΛΕΥΕΙ, ΤΙ ΧΡΕΙΑΖΕΤΑΙ, ΤΙ ΠΡΟΣΕΧΕΙΣ
 // ═══════════════════════════════════════════════════════════════════════════
-import { fp } from '@/lib/core/format'
+import { fp, fe, fpRate } from '@/lib/core/format'
 import { AADE_HOME } from '@/lib/tax/aade'
 import { T, fixedCols, Btn } from '@/components/Theme'
 import { greekWhen, seriesPage, ECB_SERIES } from '@/lib/market/ecb'
 import { LOAN_TYPES, rateRange, GLOSSARY, EURIBOR_HISTORY, SERVICERS_GUIDE, fmtPct, loanTaxNote } from '../TabLoanData'
 import { hy } from '@/components/Hyphen'
 import { athensToday } from '@/lib/core/time'
-import { spitiMouOpen, spitiMouClosedLine } from '@/lib/loans/recommend'
+import { SPITI_MOU, SPITI_MOU_FUNDING, spitiMouIncomeLimit, spitiMouOpen, spitiMouClosedLine } from '@/lib/loans/recommend'
 import Glossary from '../Glossary'
 import { InfoDot, InfoChip } from '../UIComponents'
 import { labelStyle } from '../LoanShared'
@@ -135,11 +135,11 @@ export function LoanGuide({ advType, openCalcDocs, market, profile, plan = 'free
               {title:(LN ? LN.armedForces : 'Ένοπλες Δυνάμεις'),desc:(LN ? LN.housingSupportForServing : 'Στεγαστική υποστήριξη σε εν ενεργεία στελέχη δίνουν ο Αυτόνομος Οικοδομικός Οργανισμός Αξιωματικών (ΑΟΟΑ) και το Ταμείο Παρακαταθηκών και Δανείων, με δικούς τους όρους. Το σταθερό εισόδημα βοηθά και στην τραπεζική αξιολόγηση.'),url:'https://www.aooa.gr'},
               {title:(LN ? LN.livingAbroad : 'Κάτοικοι εξωτερικού'),desc:(LN ? LN.loanUpTo55 : 'Δάνειο έως 55% ή 70% της αξίας. Επίσημες μεταφράσεις, αποδεικτικό κατοικίας, εισοδήματα ξένης χώρας.'),url:'https://www.nbg.gr/el/idiwtes/daneia/stegastika-daneia'},
               spitiMouOpen(today)
-                ? {title:(LN ? LN.youngPeopleAged25 : 'Νέοι 25 έως 50 ετών'),desc:(LN ? LN.spitiMouIiHalf : 'Σπίτι μου ΙΙ: το μισό δάνειο άτοκο. Εισόδημα έως 25.000,00€ για άγαμο και 35.000,00€ για έγγαμους, συν 5.000,00€ ανά τέκνο. Ακίνητο έως 150 τ.μ.'),url:'https://greece20.gov.gr/home-loans/'}
+                ? {title:(LN ? LN.youngPeopleAged25(SPITI_MOU.ageMin, SPITI_MOU.ageMax) : 'Νέοι 25 έως 50 ετών'),desc:(LN ? LN.spitiMouIiHalf(fpRate(SPITI_MOU_FUNDING.interestFreeShare * 100), fe(SPITI_MOU.incomeSingle), fe(SPITI_MOU.incomeMarriedBase), fe(SPITI_MOU.incomePerChild), SPITI_MOU.maxSqm) : 'Σπίτι μου ΙΙ: το μισό δάνειο άτοκο. Εισόδημα έως 25.000,00€ για άγαμο και 35.000,00€ για έγγαμους, συν 5.000,00€ ανά τέκνο. Ακίνητο έως 150 τ.μ.'),url:'https://greece20.gov.gr/home-loans/'}
                 : {title:(LN ? LN.newBuyers : 'Νέοι αγοραστές'),desc:(LN ? LN.spitiMouIiThe(spitiClosed) : `Σπίτι μου ΙΙ: ${spitiClosed} Τα όρια δόσης προς εισόδημα της Τράπεζας της Ελλάδος είναι ευνοϊκότερα για όποιον δανείζεται για πρώτη φορά.`),url:'https://www.bankofgreece.gr/kyria-themata/epopteia/makroprolithiki-politiki'},
               {title:(LN ? LN.selfEmployed : 'Ελεύθεροι επαγγελματίες'),desc:(LN ? LN.averageIncomeOverTwo : 'Μέσος όρος εισοδήματος διετίας. Δάνειο έως 65–70% της αξίας. Συνέπεια στις δηλώσεις.'),url:AADE_HOME},
               spitiMouOpen(today)
-                ? {title:(LN ? LN.largeFamilies : 'Πολύτεκνοι και τρίτεκνοι'),desc:(LN ? LN.n50InterestRateSubsidy : '+50% επιδότηση επιτοκίου στο Σπίτι μου ΙΙ. Εισόδημα έως 45.000,00€ (2 παιδιά) ή 50.000,00€ (3+).'),url:'https://greece20.gov.gr/home-loans/'}
+                ? {title:(LN ? LN.largeFamilies : 'Πολύτεκνοι και τρίτεκνοι'),desc:(LN ? LN.n50InterestRateSubsidy(fpRate(SPITI_MOU_FUNDING.largeFamilyRateCut * 100), fe(spitiMouIncomeLimit('married', SPITI_MOU_FUNDING.largeFamilyChildren - 1)), fe(spitiMouIncomeLimit('married', SPITI_MOU_FUNDING.largeFamilyChildren)), SPITI_MOU_FUNDING.largeFamilyChildren) : '+50% επιδότηση επιτοκίου στο Σπίτι μου ΙΙ. Εισόδημα έως 45.000,00€ (2 παιδιά) ή 50.000,00€ (3+).'),url:'https://greece20.gov.gr/home-loans/'}
                 : {title:(LN ? LN.largeFamilies : 'Πολύτεκνοι και τρίτεκνοι'),desc:(LN ? LN.theFirstHomeTransfer(spitiClosed) : `Το όριο απαλλαγής από τον φόρο μεταβίβασης πρώτης κατοικίας ανεβαίνει με κάθε εξαρτώμενο τέκνο. Σπίτι μου ΙΙ: ${spitiClosed}`),url:AADE_HOME},
               {title:(LN ? LN.companiesAndCommercial : 'Εταιρείες και επαγγελματικά'),desc:(LN ? LN.balanceSheetsFor3 : 'Ισολογισμοί 3 ετών, απόφαση διοίκησης, προσωπική εγγύηση. Πλήρης έκπτωση τόκων.'),url:'https://www.nbg.gr/el/epixeiriseis'},
             ].sort((a,b)=>a.title.localeCompare(b.title,'el')).map((cat,i,a)=>(

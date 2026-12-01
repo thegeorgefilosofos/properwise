@@ -93,6 +93,8 @@ import ApprovalPanel from './components/ApprovalPanel';
 import { fmtEur, type SavedLoan, type LoanScenario } from './components/TabLoanData';
 import { loanOptionsEn, euriborPeriodEn } from './components/loan/calc/enOptions';
 import { MONTH_MEAN } from '@/lib/market/ecb';
+import { SPITI_MOU, SPITI_MOU_FUNDING } from '@/lib/loans/recommend';
+import { fe, fpRate } from '@/lib/core/format';
 import { ACCOUNTANT_EN } from '@/lib/i18n/en/app/accountant';
 import { gapsOf, readinessOf, aadeStateLabel, type AadeState, type ClientCounts } from '@/lib/data/accountant';
 import { reasonText, ENTRY_LABEL, ACTION_LABEL, ROLE_HINT } from '@/lib/data/firms';
@@ -219,6 +221,10 @@ async function main() {
   const opts10 = loanOptionsEn(LN10);
   for (const [k, list] of Object.entries(opts10)) ok(`δάνειο: οι επιλογές «${k}» στα αγγλικά`, list.length > 0 && list.every(o => !!o.label && !GREEK.test(`${o.label} ${o.description ?? ''}`)));
   ok('δάνειο: λεξικό χωρίς ελληνικό γράμμα', !GREEK.test(JSON.stringify(LN10)) && !GREEK.test(Object.values(LN10).filter(v => typeof v === 'function').map(f => String(f)).join(' ')));
+  // «Σπίτι μου ΙΙ»: κανένα όριο γραμμένο με το χέρι στο αγγλικό κείμενο, όλα από το SPITI_MOU.
+  const half = LN10.spitiMouIiHalf(fpRate(SPITI_MOU_FUNDING.interestFreeShare * 100), fe(SPITI_MOU.incomeSingle), fe(SPITI_MOU.incomeMarriedBase), fe(SPITI_MOU.incomePerChild), SPITI_MOU.maxSqm);
+  ok('Σπίτι μου ΙΙ: τα όρια εισοδήματος από τα δεδομένα', half.includes(fe(SPITI_MOU.incomeSingle)) && half.includes(fe(SPITI_MOU.incomeMarriedBase)) && half.includes(`${SPITI_MOU.maxSqm} sq m`));
+  ok('Σπίτι μου ΙΙ: κανένα ποσό γραμμένο με το χέρι στο λεξικό', !/\d\.\d{3},\d{2}€/.test(JSON.stringify(LN10)));
   ok('δάνειο: μέσος όρος μήνα στα αγγλικά', euriborPeriodEn(LN10, '2026-09-30', MONTH_MEAN).includes('September 2026') && euriborPeriodEn(LN10, '2026-09-30', 'x') === '30/09/2026');
 
   // ── Φάση 8: ο χώρος του λογιστή και τα γραφεία ──────────────────────

@@ -8,7 +8,7 @@ import { programDateLabel, parseProgramDate } from '@/lib/loans/programStatus'
 import { T, Btn } from '@/components/Theme'
 import { RATES_DISCLAIMER, calcMonthly, fmtEur, fmtPct, MARKET_FALLBACK, rateTypeLabel } from '../TabLoanData'
 import { ENERGY_PROGRAM_IDS, joinGreek } from '@/lib/loans/energyPrograms'
-import { rankLoans, spitiMouEligibility, spitiMouOpen, spitiMouClosedLine, spitiMouClosedSentence, type UserLoanNeeds } from '@/lib/loans/recommend'
+import { SPITI_MOU_FUNDING, rankLoans, spitiMouEligibility, spitiMouOpen, spitiMouClosedLine, spitiMouClosedSentence, type UserLoanNeeds } from '@/lib/loans/recommend'
 import { hy } from '@/components/Hyphen'
 import { euriborInsight } from '@/lib/loans/affordability'
 import LoanDocScan from '../LoanDocScan'
@@ -262,7 +262,7 @@ export function LoanAdvisor({
           {spitiPanelShown && (
             // Το σήμα οφέλους μπαίνει ΜΟΝΟ όσο το πρόγραμμα δέχεται αιτήσεις:
             // «50% άτοκο» δίπλα σε κλειστό πρόγραμμα διαβάζεται ως «προλαβαίνεις».
-            <MiniSection title={spitiClosed ? (LN ? LN.spitiMouIi : 'Σπίτι μου ΙΙ') : (LN ? LN.spitiMouIiFor : 'Σπίτι μου ΙΙ, για σένα')} badges={spitiMouOpen(today) ? <span style={{fontSize: 'var(--fs-xs)',padding:'2px 8px',borderRadius: T.radius.chip,background:'var(--accent-dim)',border:'1px solid var(--border-accent)',color:'var(--accent)',fontWeight:600,fontFamily: T.font.sans}}>{LN ? LN.n50InterestFree : '50% άτοκο'}</span> : undefined}>
+            <MiniSection title={spitiClosed ? (LN ? LN.spitiMouIi : 'Σπίτι μου ΙΙ') : (LN ? LN.spitiMouIiFor : 'Σπίτι μου ΙΙ, για σένα')} badges={spitiMouOpen(today) ? <span style={{fontSize: 'var(--fs-xs)',padding:'2px 8px',borderRadius: T.radius.chip,background:'var(--accent-dim)',border:'1px solid var(--border-accent)',color:'var(--accent)',fontWeight:600,fontFamily: T.font.sans}}>{LN ? LN.n50InterestFree(fpRate(SPITI_MOU_FUNDING.interestFreeShare * 100)) : '50% άτοκο'}</span> : undefined}>
               {LN && <p lang="en" style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',fontFamily: T.font.sans,marginBottom:8}}>{LN.programsGreek}</p>}
               {(panel => LN ? <div lang="el">{panel}</div> : panel)(<SpitiMouPanel
                 amount={LA} propertyValue={cs.propertyValue} years={Y} bankRatePct={cs.effectiveRate}
@@ -537,7 +537,7 @@ export function LoanAdvisor({
               // Η ΣΥΜΒΟΥΛΗ ΕΛΕΓΕ «ΜΕΙΩΝΕΙ ΔΡΑΣΤΙΚΑ ΤΟ ΚΟΣΤΟΣ» ΤΕΣΣΕΡΙΣ ΜΗΝΕΣ ΜΕΤΑ
               // ΤΟ ΚΛΕΙΣΙΜΟ. Γραμμένη με το χέρι, δεν ήξερε ποια μέρα είναι.
               {t:(LN ? LN.usingStateProgrammes : 'Αξιοποίηση κρατικών προγραμμάτων'), b: spitiMouOpen(today)
-                ? (LN ? LN.forAFirstHome : 'Για πρώτη κατοικία, το «Σπίτι μου ΙΙ» μειώνει δραστικά το κόστος (50% άτοκο). Έλεγξε την επιλεξιμότητα πριν επιλέξεις τράπεζα· δεν επιτρέπονται ταυτόχρονες αιτήσεις.')
+                ? (LN ? LN.forAFirstHome(fpRate(SPITI_MOU_FUNDING.interestFreeShare * 100)) : 'Για πρώτη κατοικία, το «Σπίτι μου ΙΙ» μειώνει δραστικά το κόστος (50% άτοκο). Έλεγξε την επιλεξιμότητα πριν επιλέξεις τράπεζα· δεν επιτρέπονται ταυτόχρονες αιτήσεις.')
                 : LN ? LN.spitiClosedTip : `${spitiMouClosedSentence(today)} Για πρώτη κατοικία σύγκρινε τις τράπεζες με βάση το συνολικό κόστος και δες στα «Κρατικά προγράμματα» ποια δέχονται αιτήσεις σήμερα.`},
               {t:(LN ? LN.disciplineOnTheInstalment : 'Πειθαρχία στον δείκτη δόσης'), b:(LN ? LN.bankOfGreeceLimits : 'Όρια της Τράπεζας της Ελλάδος από 01/01/2025 (ΠΕΕ 227/1/2024): δόση έως 50% του εισοδήματος για όσους δανείζονται για πρώτη φορά, 40% για τους υπόλοιπους. Το κριτήριο είναι ο πρωτοαγοραστής, όχι η πρώτη κατοικία: όποιος έχει ήδη ακίνητο ή προηγούμενο στεγαστικό μετρά στο 40%.')},
               // Το ίδιο με το «Σπίτι μου ΙΙ» πιο πάνω: η συμβουλή πρότεινε
