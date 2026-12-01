@@ -1,9 +1,8 @@
 'use client';
 
-import BrandMark, { BrandLogo } from '@/components/BrandMark'
+import { BrandLogo } from '@/components/BrandMark'
 import Typesetter from '@/components/Typesetter';
 import { propertyTypeLabel } from '@/lib/property/types';
-import { vocative } from '@/lib/greekName';
 import TabBoundary  from './components/TabBoundary';
 // ΟΙ ΚΑΡΤΕΛΕΣ ΚΑΤΕΒΑΙΝΟΥΝ ΟΤΑΝ ΑΝΟΙΞΟΥΝ. Το «γιατί», μετρημένο, στο lazyTabs.tsx.
 import {
@@ -64,6 +63,8 @@ import { isTabAllowed, isTabPurchasable, canAddProperty, hasFeature, planAtLeast
 // αναγνώστης PDF δεν βαραίνουν την αρχική σελίδα του πίνακα.
 const MyaadeImport = dynamic(() => import('./components/MyaadeImport'), { ssr: false });
 // Ο πελάτης χωρίς ακίνητο δεν φτάνει στη Λογιστική, όπου ζουν τα αιτήματα του λογιστή.
+// Η πρώτη είσοδος (Ε9) μόνο σε όποιον δεν έχει ακίνητο: δεν βαραίνει τον πίνακα των υπολοίπων.
+const E9Onboard = dynamic(() => import('./components/E9Onboard'), { ssr: false });
 const AccountantInvites = dynamic(() => import('./components/AccountantInvites'), { ssr: false });
 import { hasAssistant } from '@/lib/billing/aiLimits';
 import { enfiaCarryWizard } from '@/lib/tools/enfiaCarry';
@@ -181,8 +182,6 @@ export default function Dashboard() {
   // πρώτα γράμματα και το τοπικό μέρος της διεύθυνσης. Αρχικά από το όνομα που
   // δήλωσε ο χρήστης· χωρίς όνομα, ένα γράμμα και η λέξη «Λογαριασμός».
   const fullName = String(user?.user_metadata?.full_name ?? '').trim();
-  // Ο χαιρετισμός της κενής οθόνης, σε κλητική («Καλώς ήρθες, Γιώργο»).
-  const greet = vocative(fullName);
   const nameWords = fullName.split(/\s+/).filter(Boolean);
   const userInitials = nameWords.length
     ? (nameWords[0][0] + (nameWords.length > 1 ? nameWords[nameWords.length - 1][0] : '')).toUpperCase()
@@ -631,17 +630,15 @@ export default function Dashboard() {
         ) : !selected ? (
           <div className="app-content" style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center'}}>
             <div style={{maxWidth:640,width:'100%',textAlign:'center'}}>
-              {/* Η ΚΕΝΗ ΟΘΟΝΗ ΕΙΝΑΙ ΤΟ ΚΑΛΩΣΟΡΙΣΜΑ (απόφαση ιδιοκτήτη, 29/11/2026).
-                  Ηταν παράθυρο υποδοχής με τρία βήματα και από πίσω του αυτή η
-                  οθόνη με τα ίδια τρία βήματα σε κάρτες και τρία κουμπιά. Τώρα:
-                  το σήμα, ένας χαιρετισμός και ένα κουμπί. Τα βήματα τα δείχνει
-                  η ράγα του οδηγού· η μαζική από Ε9 ή ΕΝΦΙΑ είναι η πρώτη
-                  κάρτα του (απόφαση ιδιοκτήτη 10/11/2026). */}
-              <div style={{width:80,height:80,borderRadius: T.radius.modal,background:'var(--accent-dim)',display:'flex',alignItems:'center',justifyContent:'center',margin:'0 auto 24px',color:'var(--accent)'}}>
-                <BrandMark size={52} />
-              </div>
-              <h1 style={{fontFamily: T.font.sans,fontSize:28,fontWeight:700,letterSpacing:'-0.025em',color:'var(--text-primary)',margin:'0 0 28px',textWrap:'balance'}}>{E ? E.empty.welcome(nameWords[0] ?? '') : greet ? `Καλώς ήρθες, ${greet}` : 'Καλώς ήρθες'}</h1>
-              <Btn variant="primary" size="lg" onClick={() => tryAddProperty('empty')}>{E ? E.empty.add : 'Πρόσθεσε το πρώτο ακίνητο'}</Btn>
+              {/* Η ΚΕΝΗ ΟΘΟΝΗ ΕΙΝΑΙ ΤΟ Ε9 (απόφαση ιδιοκτήτη, 01/12/2026). Ηταν
+                  χαιρετισμός και «Πρόσθεσε το πρώτο ακίνητο», που άνοιγε τον
+                  οδηγό. Τώρα: ανέβασε το Ε9, πες τι κάνει το καθένα, Επισκόπηση.
+                  Ο οδηγός μένει πίσω από το «Χωρίς Ε9». Ο χαιρετισμός έφυγε: η
+                  οθόνη λέει μόνο τι κάνεις τώρα. */}
+              <E9Onboard userId={user.id} limit={propertyLimit(ent)}
+                onManual={() => tryAddProperty('empty')}
+                onUpgrade={() => setShowUpgrade(true)}
+                onDone={async (firstId) => { const list = await fetchProperties(user.id); const p = list?.find(x => x.id === firstId) ?? list?.[0]; if (p) { setSelected(p); setNav('overview'); } }} />
               {user && <div style={{textAlign:'left'}}><AccountantInvites userId={user.id} canShare={hasFeature(ent,'e2_export')} /></div>}
             </div>
           </div>

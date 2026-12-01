@@ -32,6 +32,7 @@ ok('άλλη εικόνα δεν περνά', !isPhotoFile({ type: 'image/gif', 
 // 3. Τα πεδία αρχείου της ροής: κανένα accept γραμμένο με το χέρι, κανένα capture.
 const src = (p: string) => readFileSync(p, 'utf8');
 const imp = src('app/dashboard/components/MyaadeImport.tsx');
+const reader = src('app/dashboard/components/myaadeRead.ts');
 const steps = src('app/dashboard/components/MyaadeSteps.tsx');
 const inputs = imp.match(/<input[^>]*type="file"[^>]*>/g) ?? [];
 ok('το πεδίο του «Δοκίμασε άλλο αρχείο» υπάρχει', inputs.length >= 1, inputs.length);
@@ -41,7 +42,7 @@ ok('το πλακίδιο παίρνει το MYAADE_ACCEPT', /accept=\{MYAADE_A
 ok('χωρίς capture: η κάμερα δεν επιβάλλεται', !/\bcapture\b/.test(imp) && !/\bcapture=/.test(steps) && !/\bcapture=/.test(src('app/dashboard/components/DropZone.tsx')));
 
 // 4. Το σαρωμένο PDF στέλνει σε φωτογραφία, που τώρα ο επιλογέας δέχεται.
-ok('το σαρωμένο PDF προτείνει φωτογραφία', /no_text:[^\n]*φωτογραφία/.test(imp));
+ok('το σαρωμένο PDF προτείνει φωτογραφία', /no_text:[^\n]*φωτογραφία/.test(reader));
 
 console.log(`accept: ${pass} πέρασαν, ${fail} απέτυχαν`);
 if (fail) process.exit(1);
