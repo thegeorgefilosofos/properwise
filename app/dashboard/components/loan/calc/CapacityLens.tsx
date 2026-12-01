@@ -86,8 +86,8 @@ export function CapacityLens({
           )
         })()}
         {!aff.affordable
-          ? <div style={{padding:'11px 14px',background:'var(--bg-elevated)',border:'1px solid var(--border-default)',borderRadius:10}}><p style={{fontSize: 'var(--fs-base)',color:'var(--text-primary)',lineHeight:1.5,fontFamily: T.font.sans}}>{LN ? LN.theInstalmentExceedsThe : 'Η δόση υπερβαίνει το όριο κατά '}{fmtEur(aff.gapMonthly)} {LN ? LN.aMonthLowerThe : ' τον μήνα. Μείωσε το ποσό έως '}{fmtEur(aff.maxLoan)} {LN ? LN.orLengthenTheTerm : ' ή αύξησε τη διάρκεια.'}</p></div>
-          : <div style={{padding:'11px 14px',background:'var(--bg-elevated)',border:'1px solid var(--border-subtle)',borderLeft:'3px solid var(--border-default)',borderRadius:10}}><p style={{fontSize: 'var(--fs-base)',color:'var(--text-primary)',lineHeight:1.5,fontFamily: T.font.sans}}>{LN ? LN.theInstalmentIsComfortably : 'Η δόση καλύπτεται άνετα. Απομένει περιθώριο έως '}{fmtEur(aff.maxMonthly-aff.requestedMonthly)} {LN ? LN.aMonthMoreWhich : ' τον μήνα, που αντιστοιχεί σε επιπλέον δάνειο έως '}{fmtEur(aff.maxLoan-LA)}.</p></div>
+          ? <div style={{padding:'11px 14px',background:'var(--bg-elevated)',border:'1px solid var(--border-default)',borderRadius:10}}><p style={{fontSize: 'var(--fs-base)',color:'var(--text-primary)',lineHeight:1.5,fontFamily: T.font.sans}}>{LN ? LN.theInstalmentExceedsThe : 'Η δόση υπερβαίνει το όριο κατά '}{fmtEur(aff.gapMonthly)}{LN ? LN.aMonthLowerThe : ' τον μήνα. Μείωσε το ποσό έως '}{fmtEur(aff.maxLoan)}{LN ? LN.orLengthenTheTerm : ' ή αύξησε τη διάρκεια.'}</p></div>
+          : <div style={{padding:'11px 14px',background:'var(--bg-elevated)',border:'1px solid var(--border-subtle)',borderLeft:'3px solid var(--border-default)',borderRadius:10}}><p style={{fontSize: 'var(--fs-base)',color:'var(--text-primary)',lineHeight:1.5,fontFamily: T.font.sans}}>{LN ? LN.theInstalmentIsComfortably : 'Η δόση καλύπτεται άνετα. Απομένει περιθώριο έως '}{fmtEur(aff.maxMonthly-aff.requestedMonthly)}{LN ? LN.aMonthMoreWhich : ' τον μήνα, που αντιστοιχεί σε επιπλέον δάνειο έως '}{fmtEur(aff.maxLoan-LA)}.</p></div>
         }
       </Section>
         )
@@ -130,7 +130,7 @@ export function CapacityLens({
           <span style={{display:'flex',alignItems:'center',gap:6,fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily: T.font.sans}}><span style={{width:14,height:2.4,background:'var(--accent)',display:'inline-block'}}/>{LN ? LN.buyNet : 'Αγορά (καθαρό)'}</span>
           <span style={{display:'flex',alignItems:'center',gap:6,fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily: T.font.sans}}><span style={{width:14,height:2,borderTop:'2px dashed var(--text-tertiary)',display:'inline-block'}}/>{LN ? LN.rent : 'Ενοικίαση'}</span>
         </div>
-        <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginTop:10,lineHeight:1.6,fontFamily: T.font.sans}}>{LN ? LN.netCostOfBuying2 : '«Καθαρό κόστος αγοράς» = κόστος μείον περιουσία (αξία μείον υπόλοιπο δανείου). Από αυτό, '}<strong style={{color:'var(--text-secondary)',fontFamily:T.font.num}}>{fmtEur(rvb.interestAtHorizon)}</strong> {LN ? LN.isInterestThePart : ' είναι τόκοι: το μέρος που πληρώνεις χωρίς να γίνεται περιουσία σου, δηλαδή το αντίστοιχο του ενοικίου. Υποθέτει ήπια ανατίμηση ~2% · αύξηση ενοικίου ~2% τον χρόνο. Ενδεικτικό.'}</p>
+        <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginTop:10,lineHeight:1.6,fontFamily: T.font.sans}}>{LN ? LN.netCostOfBuying2 : '«Καθαρό κόστος αγοράς» = κόστος μείον περιουσία (αξία μείον υπόλοιπο δανείου). Από αυτό, '}<strong style={{color:'var(--text-secondary)',fontFamily:T.font.num}}>{fmtEur(rvb.interestAtHorizon)}</strong>{LN ? LN.isInterestThePart : ' είναι τόκοι: το μέρος που πληρώνεις χωρίς να γίνεται περιουσία σου, δηλαδή το αντίστοιχο του ενοικίου. Υποθέτει ήπια ανατίμηση ~2% · αύξηση ενοικίου ~2% τον χρόνο. Ενδεικτικό.'}</p>
       </Section>
         )
       })()}

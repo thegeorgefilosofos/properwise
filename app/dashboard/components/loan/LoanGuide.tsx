@@ -52,7 +52,7 @@ export function LoanGuide({ advType, openCalcDocs, market, profile, plan = 'free
           {k:(LN ? LN.typicalMarketRate : 'Τυπικό επιτόκιο αγοράς'),v:LN ? LN.rateRange(fp(info.rate_from), fp(info.rate_to)) : rateRange(info)},
           {k:(LN ? LN.loanToValueUp : 'Δάνειο προς αξία έως'),  v:fp(info.typical_ltv)},
         ]; return (
-          <MiniSection title={LN ? LN.loanTypes[advType] ?? info.label : info.label} meta={<span style={{fontSize:12,color:'var(--text-tertiary)',fontFamily: T.font.sans,whiteSpace:'nowrap' as const}}>{info.docs.length} {LN ? LN.documents : ' δικαιολογητικά'}</span>}>
+          <MiniSection title={LN ? LN.loanTypes[advType] ?? info.label : info.label} meta={<span style={{fontSize:12,color:'var(--text-tertiary)',fontFamily: T.font.sans,whiteSpace:'nowrap' as const}}>{info.docs.length}{LN ? LN.documents : ' δικαιολογητικά'}</span>}>
             <p className="po-prose po-just" lang={LN ? 'el' : undefined} title={LN ? LN.dataGreek : undefined} style={{fontSize: 'var(--fs-base)',color:'var(--text-secondary)',fontFamily: T.font.sans,margin:'0 0 4px'}}>{hy(<>{info.desc}. {info.notes}.</>)}</p>
             {/* Ευέλικτη ροή, όχι πλέγμα auto-fit: σε φαρδιά κάρτα το auto-fit
                 θα άνοιγε τρίτη κενή στήλη και η γραμμή θα σταματούσε στη μέση. */}

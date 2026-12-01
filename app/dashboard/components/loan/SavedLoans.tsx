@@ -217,7 +217,7 @@ export function SavedLoans({ savedLoans, exportSavedLoans, deleteLoan }: Pick<Lo
                   <p style={{...labelStyle,marginBottom:4}}>{LN ? LN.balanceToday : 'Υπόλοιπο σήμερα'}</p>
                   <p style={{fontSize:28,fontWeight:700,letterSpacing:'-0.025em',lineHeight:1.05,color:'var(--text-primary)',fontFamily:T.font.sans}}>{fe(prog.balance)}</p>
                   <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginTop:4,fontFamily:T.font.sans}}>
-                    {LN ? LN.of : 'από '}{fe(loan.amount)} {LN ? LN.estimateWithAFixed : ' · εκτίμηση με σταθερή δόση'}</p>
+                    {LN ? LN.of : 'από '}{fe(loan.amount)}{LN ? LN.estimateWithAFixed : ' · εκτίμηση με σταθερή δόση'}</p>
                 </div>
                 <div className="pole-right">
                   <p style={{...labelStyle,marginBottom:4}}>{LN ? LN.instalmentAMonth : 'Δόση τον μήνα'}</p>
@@ -235,7 +235,7 @@ export function SavedLoans({ savedLoans, exportSavedLoans, deleteLoan }: Pick<Lo
                 <Bar pct={prog.percentRepaid} label={LN ? LN.repaymentProgress : 'Ποσοστό αποπληρωμής'} track="var(--bg-elevated)" style={{borderRadius: T.radius.pill,border:'1px solid var(--border-subtle)'}}/>
                 <div className="po-stack-sm" style={{display:'flex',justifyContent:'space-between',gap:12,marginTop:6}}>
                   <span style={{fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily:T.font.sans}}>
-                    {LN ? LN.repaid : 'Εξοφλήθηκε '}{fp(prog.percentRepaid)} {LN ? LN.ofThePrincipalIn : ' του κεφαλαίου σε '}{prog.paidMonths} {LN ? LN.of2 : ' από '}{prog.totalMonths} {LN ? LN.instalmentsWith : ' δόσεις, με '}{fe(prog.interestPaid)} {LN ? LN.interestSoFar : ' τόκους ως τώρα'}</span>
+                    {LN ? LN.repaid : 'Εξοφλήθηκε '}{fp(prog.percentRepaid)}{LN ? LN.ofThePrincipalIn : ' του κεφαλαίου σε '}{prog.paidMonths}{LN ? LN.of2 : ' από '}{prog.totalMonths} {LN ? LN.instalmentsWith : ' δόσεις, με '}{fe(prog.interestPaid)}{LN ? LN.interestSoFar : ' τόκους ως τώρα'}</span>
                   {prog.endDate&&<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.num,fontVariantNumeric:'tabular-nums',whiteSpace:'nowrap'}}>{LN ? LN.ends : 'Λήξη '}{fd(prog.endDate)}</span>}
                 </div>
               </div>

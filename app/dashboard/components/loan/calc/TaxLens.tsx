@@ -107,7 +107,7 @@ export function TaxLens({
                   {LN ? LN.rentsWillBeCollected : 'Τα ενοίκια θα εισπράττονται μέσω τράπεζας'}</label>
                 <p className="po-prose po-just" style={{margin:'4px 0 0 23px',fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily: T.font.sans}}>{hy(<>{PRESUMPTIVE_RULE}</>)}</p>
                 <p style={{margin:'10px 0 0',fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily: T.font.sans,lineHeight:1.6}}>
-                  {LN ? LN.taxable : 'Φορολογητέο '}{fmtEur(taxableRental(renInc, rentsBank))} · <strong style={{color:'var(--text-primary)'}}>{LN ? LN.estimatedTax : 'εκτιμώμενος φόρος '}{fmtEur(renTax)} {LN ? LN.aYear : ' τον χρόνο'}</strong>{LN ? LN.rentTaxIsProgressive : '. Ο φόρος ενοικίων είναι προοδευτικός στο σύνολο των ακινήτων σου: αν έχεις κι άλλα, δες το πραγματικό ποσό στη Λογιστική.'}</p>
+                  {LN ? LN.taxable : 'Φορολογητέο '}{fmtEur(taxableRental(renInc, rentsBank))} · <strong style={{color:'var(--text-primary)'}}>{LN ? LN.estimatedTax : 'εκτιμώμενος φόρος '}{fmtEur(renTax)}{LN ? LN.aYear : ' τον χρόνο'}</strong>{LN ? LN.rentTaxIsProgressive : '. Ο φόρος ενοικίων είναι προοδευτικός στο σύνολο των ακινήτων σου: αν έχεις κι άλλα, δες το πραγματικό ποσό στη Λογιστική.'}</p>
               </div>
             </div>
           )}

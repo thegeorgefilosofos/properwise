@@ -931,7 +931,7 @@ export default function TabDocuments({
                 <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 4, lineHeight: 1.5 }}>
                   {/* Ο,ΤΙ ΚΡΑΤΑ Ο ΚΑΔΟΣ (scanDoc.ts: FOLDER_TYPES). Υποσχόταν «Word ή
                       Excel» που η αποθήκευση απέρριπτε σε κάθε προσπάθεια. */}
-                  {AR ? AR.photoOrPdfSeveral : 'Φωτογραφία ή PDF · πολλαπλά αρχεία · έως '}{MAX_SCAN_MB} {AR ? AR.mbPerFile : ' MB ανά αρχείο'}</div>
+                  {AR ? AR.photoOrPdfSeveral : 'Φωτογραφία ή PDF · πολλαπλά αρχεία · έως '}{MAX_SCAN_MB}{AR ? AR.mbPerFile : ' MB ανά αρχείο'}</div>
               </div>
               <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
                 <Btn variant="primary" onClick={() => cameraRef.current?.click()} disabled={busy}>
@@ -986,7 +986,7 @@ export default function TabDocuments({
             ? (AR ? AR.filesCount(fn(pool.length), pool.length === 1) : `${fn(pool.length)} ${pool.length === 1 ? 'αρχείο' : 'αρχεία'}`)
             : (AR ? AR.ofFiles(fn(visible.length), fn(pool.length)) : `${fn(visible.length)} από ${fn(pool.length)} αρχεία`)}
         </span>
-        {papers.sum > 0 && <> {AR ? AR.documents : ' · παραστατικά '}<span className="ad-summary-num">{money(papers.sum)}</span></>}
+        {papers.sum > 0 && <>{AR ? AR.documents : ' · παραστατικά '}<span className="ad-summary-num">{money(papers.sum)}</span></>}
       </p>
       <div className="ad-toolbar">
         {showTool('search', items.length) && (
@@ -1549,7 +1549,7 @@ function DraftCard({ d, onToggle, onPatch, onPatchDoc, onAnswer, onArchiveOnly, 
       {/* Δεν διαβάζεται: λέμε γιατί και ότι μπαίνει μόνο στον Φάκελο. */}
       {d.status === 'ready' && d.scanError === 'format' && (
         <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 1.5, marginTop: 8 }}>
-          {AR ? AR.scanErrors.format : d.scanErrorText || SCAN_ERROR_TEXT.format} {AR ? AR.itWillOnlyGo : ' Θα μπει μόνο στον Φάκελο.'}</div>
+          {AR ? AR.scanErrors.format : d.scanErrorText || SCAN_ERROR_TEXT.format}{AR ? AR.itWillOnlyGo : ' Θα μπει μόνο στον Φάκελο.'}</div>
       )}
 
       {/* Πιθανή διπλοεγγραφή — πριν γραφτεί οτιδήποτε. Ιδια κάρτα με τη σάρωση. */}

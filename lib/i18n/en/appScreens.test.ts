@@ -28,10 +28,12 @@ ok('αρχίζει από το ότι η εφαρμογή είναι στα αγ
 ok('ονομάζει τον χώρο του λογιστή', /accountant workspace/.test(APP_LANGUAGE_EN))
 ok('τα ελληνικά εργαλεία έχουν τα ονόματα του μενού', !!greekTabs && Object.entries(greekTabs).every(([id, n]) => SHELL_EN.nav[id] === n))
 // Κάθε καρτέλα του μενού είναι ή αγγλική οθόνη ή ονομασμένη ως ελληνική: καμία δεν ξεχνιέται.
-const ENGLISH_TABS = ['overview', 'calendar', 'finances', 'accounting', 'tenant', 'settings', 'documents', 'loan']
+const ENGLISH_TABS = ['overview', 'calendar', 'finances', 'accounting', 'tenant', 'settings', 'documents', 'loan', 'pricing', 'clients', 'inventory']
 ok('κάθε καρτέλα λογαριάζεται', !!greekTabs && Object.keys(SHELL_EN.nav).every(id => ENGLISH_TABS.includes(id) || id in greekTabs))
 // Φάση 10: ο Φάκελος ακινήτου και το Δάνειο δεν λέγονται πια ελληνικά.
 ok('Φάκελος ακινήτου και Δάνειο: όχι στα ελληνικά εργαλεία', !!greekTabs && !('documents' in greekTabs) && !('loan' in greekTabs) && !/Property File|Loan\b/.test(APP_LANGUAGE_EN.split('in Greek')[1] ?? ''))
+// Φάση 11: Βραχυχρόνια, Επισκέπτες και Εξοπλισμός δεν λέγονται πια ελληνικά.
+ok('Βραχυχρόνια, Επισκέπτες, Εξοπλισμός: όχι στα ελληνικά εργαλεία', !!greekTabs && !['pricing', 'clients', 'inventory'].some(id => id in greekTabs))
 ok('λέει ότι μερικά εργαλεία μένουν ελληνικά', !!greekTabs && Object.values(greekTabs).slice(0, 2).every(n => APP_LANGUAGE_EN.includes(n)))
 
 console.log(`appScreens: ${pass} πέρασαν, ${fail} απέτυχαν`)

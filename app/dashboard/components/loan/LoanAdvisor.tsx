@@ -229,7 +229,7 @@ export function LoanAdvisor({
                 <FindingRow last
                   right={cost('Τόκοι') ?? cost('Διάρκεια')}
                   title={(LN ? LN.totalInterestOfThe(fmtEur(cs.totalInterest), fp(interestRatio*100)) : `Συνολικοί τόκοι ${fmtEur(cs.totalInterest)}, ${fp(interestRatio*100)} επί του κεφαλαίου`)}
-                  body={<>{LN ? LN.for : 'Για '}{fmtEur(cs.loanAmount)} {LN ? LN.youRepayInTotal : ' αποπληρώνεις συνολικά '}{fmtEur(totalCost)}.
+                  body={<>{LN ? LN.for : 'Για '}{fmtEur(cs.loanAmount)}{LN ? LN.youRepayInTotal : ' αποπληρώνεις συνολικά '}{fmtEur(totalCost)}.
                     {cs.years>20&&savedByShortening>0
                       ? (LN ? LN.over20YearsThe(fmtEur(shortMonthly20), fmtEur(shortMonthly20-cs.monthly), fmtEur(savedByShortening)) : ` Σε 20 χρόνια η δόση γίνεται ${fmtEur(shortMonthly20)}, δηλαδή ${fmtEur(shortMonthly20-cs.monthly)} παραπάνω, με ${fmtEur(savedByShortening)} λιγότερους τόκους.`)
                       : (LN ? LN.anExtraPaymentOf(fn(extraPay100Saving,1)) : ` Έκτακτη πληρωμή 100€ τον μήνα κόβει ${fn(extraPay100Saving,1)} χρόνια από τη διάρκεια.`)}</>}
@@ -438,7 +438,7 @@ export function LoanAdvisor({
                   </div>
                   <div style={{textAlign:'right' as const,flexShrink:0}}>
                     <p style={{fontSize:22,fontWeight:700,color:recHover?'var(--accent)':'var(--text-primary)',fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',lineHeight:1,letterSpacing:'-0.03em',transition:'color 0.15s'}}>{fmtPct(topRec.effectiveRatePct)}</p>
-                    <p style={{fontSize: 'var(--fs-base)',color:'var(--text-primary)',marginTop: 4,fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',fontWeight:600}}>{fmtEur(topRec.monthlyPayment)} {LN ? LN.aMonth22 : ' τον μήνα'}</p>
+                    <p style={{fontSize: 'var(--fs-base)',color:'var(--text-primary)',marginTop: 4,fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',fontWeight:600}}>{fmtEur(topRec.monthlyPayment)}{LN ? LN.aMonth22 : ' τον μήνα'}</p>
                     <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginTop:2,fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums'}}>{LN ? LN.total2 : 'Σύνολο '}{fmtEur(topRec.totalCost)}</p>
                   </div>
                 </div>
@@ -453,7 +453,7 @@ export function LoanAdvisor({
                 <p style={{fontSize: 'var(--fs-base)',fontWeight:600,fontFamily: T.font.sans,color:'var(--text-primary)'}}>{LN ? LN.spitiMouIi : 'Σπίτι μου ΙΙ'}</p>
                 <p className="po-prose po-just" style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginTop:2,fontFamily: T.font.sans}}>{hy(<>{spitiClosed}</>)}</p>
                 </>) : (<>
-                <p style={{fontSize: 'var(--fs-base)',fontWeight:600,fontFamily: T.font.sans,color:'var(--text-primary)'}}>{LN ? LN.spitiMouIi2 : 'Σπίτι μου ΙΙ: '}{spiti.eligible?(LN ? LN.probablyEligible : 'πιθανώς επιλέξιμο'):(LN ? LN.notEligible : 'μη επιλέξιμο')} {spitiMouOpen(today)&&<span style={{color:'var(--text-secondary)',fontWeight:400}}>· {fpRate(Math.round(spiti.interestFreeShare*100))} {LN ? LN.interestFree2 : ' άτοκο'}</span>}</p>
+                <p style={{fontSize: 'var(--fs-base)',fontWeight:600,fontFamily: T.font.sans,color:'var(--text-primary)'}}>{LN ? LN.spitiMouIi2 : 'Σπίτι μου ΙΙ: '}{spiti.eligible?(LN ? LN.probablyEligible : 'πιθανώς επιλέξιμο'):(LN ? LN.notEligible : 'μη επιλέξιμο')} {spitiMouOpen(today)&&<span style={{color:'var(--text-secondary)',fontWeight:400}}>· {fpRate(Math.round(spiti.interestFreeShare*100))}{LN ? LN.interestFree2 : ' άτοκο'}</span>}</p>
                 <p className="po-prose po-just" style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginTop:2,fontFamily: T.font.sans}}>{hy(<>{spiti.reasons.slice(0,3).join(' · ')}{LN ? LN.indicativeConfirmItOn : '. Ενδεικτικό· επιβεβαίωσέ το στην πύλη.'}</>)}</p>
                 </>)}
               </div>

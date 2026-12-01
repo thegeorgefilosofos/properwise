@@ -61,9 +61,9 @@ export function PropertyCard({
           {hasAgent&&<ReadStat label={LN ? LN.agentSFee : 'Αμοιβή μεσίτη'} value={fmtEur(AGNT)}/>}
         </div>
         {isNewBuilding&&<div style={{padding:'9px 12px',background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',borderRadius:10}}><p title={LN ? LN.vatValueAddedTax : 'ΦΠΑ: Φόρος Προστιθέμενης Αξίας · ΦΜΑ: Φόρος Μεταβίβασης Ακινήτου'} style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily: T.font.sans}}>{newBuildVat
-          ? <>{LN ? LN.newBuildWithoutSuspension : 'Νεόδμητο χωρίς αναστολή: ο ΦΠΑ '}{fpRate(NEW_BUILD_VAT_RATE*100)} {LN ? LN.onThePrice : ' στο τίμημα ('}{fmtEur(vatOwed)}{LN ? LN.goesIntoTheCalculation : ') μπαίνει στον υπολογισμό αντί για ΦΜΑ.'}</>
-          : <>{LN ? LN.newBuildIfThe : 'Νεόδμητο: αν ο κατασκευαστής έχει υπαχθεί με αίτησή του σε αναστολή ΦΠΑ (έως '}{NEW_BUILD_VAT_SUSPENDED_UNTIL}{LN ? LN.youPayTransferTax : '), πληρώνεις ΦΜΑ '}{fpRate(TRANSFER_TAX_RATE*100)} {LN ? LN.insteadOfVat : ' αντί για ΦΠΑ '}{fpRate(NEW_BUILD_VAT_RATE*100)} ({fmtEur(vatOwed)}{LN ? LN.withoutSuspensionChooseThe : '). Χωρίς αναστολή, διάλεξε στον τύπο ακινήτου τη νεόδμητη κατοικία με ΦΠΑ.'}</>}</p></div>}
-        {isCommercial&&<div style={{padding:'9px 12px',background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',borderRadius:10}}><p title={LN ? LN.fmaPropertyTransferTax : 'ΦΜΑ: Φόρος Μεταβίβασης Ακινήτου (3% συν 3% υπέρ δήμων επί του φόρου)'} style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily: T.font.sans}}>{LN ? LN.commercialTransferTax : 'Επαγγελματικό: ΦΜΑ '}{fpRate(TRANSFER_TAX_RATE*100)} {LN ? LN.plusTheDigitalTransaction : ' + Ψηφιακό Τέλος Συναλλαγής 3,6% αν εκμισθωθεί'}</p></div>}
+          ? <>{LN ? LN.newBuildWithoutSuspension : 'Νεόδμητο χωρίς αναστολή: ο ΦΠΑ '}{fpRate(NEW_BUILD_VAT_RATE*100)}{LN ? LN.onThePrice : ' στο τίμημα ('}{fmtEur(vatOwed)}{LN ? LN.goesIntoTheCalculation : ') μπαίνει στον υπολογισμό αντί για ΦΜΑ.'}</>
+          : <>{LN ? LN.newBuildIfThe : 'Νεόδμητο: αν ο κατασκευαστής έχει υπαχθεί με αίτησή του σε αναστολή ΦΠΑ (έως '}{NEW_BUILD_VAT_SUSPENDED_UNTIL}{LN ? LN.youPayTransferTax : '), πληρώνεις ΦΜΑ '}{fpRate(TRANSFER_TAX_RATE*100)}{LN ? LN.insteadOfVat : ' αντί για ΦΠΑ '}{fpRate(NEW_BUILD_VAT_RATE*100)} ({fmtEur(vatOwed)}{LN ? LN.withoutSuspensionChooseThe : '). Χωρίς αναστολή, διάλεξε στον τύπο ακινήτου τη νεόδμητη κατοικία με ΦΠΑ.'}</>}</p></div>}
+        {isCommercial&&<div style={{padding:'9px 12px',background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',borderRadius:10}}><p title={LN ? LN.fmaPropertyTransferTax : 'ΦΜΑ: Φόρος Μεταβίβασης Ακινήτου (3% συν 3% υπέρ δήμων επί του φόρου)'} style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily: T.font.sans}}>{LN ? LN.commercialTransferTax : 'Επαγγελματικό: ΦΜΑ '}{fpRate(TRANSFER_TAX_RATE*100)}{LN ? LN.plusTheDigitalTransaction : ' + Ψηφιακό Τέλος Συναλλαγής 3,6% αν εκμισθωθεί'}</p></div>}
       </div>
     </div>
   );
@@ -155,7 +155,7 @@ export function LoanCard({
             <NumberInput label={LN ? LN.extraMonthlyPayment : 'Έκτακτη μηνιαία πληρωμή'} value={extraPay} onChange={setExtraPay} suffix="€" placeholder=""/>
             {extraSav&&EP>0&&(
               <div style={{marginTop:6,padding:'9px 12px',background:'var(--bg-elevated)',border:'1px solid var(--border-subtle)',borderRadius:10}}>
-                <p style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily: T.font.sans,fontWeight:500}}>{LN ? LN.youSave : 'Εξοικονομείς '}{Math.round(extraSav.savedMonths/12)} {LN ? LN.yearsAnd : ' χρόνια και '}{fmtEur(extraSav.savedInt)} {LN ? LN.inInterest : ' τόκους'}</p>
+                <p style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily: T.font.sans,fontWeight:500}}>{LN ? LN.youSave : 'Εξοικονομείς '}{Math.round(extraSav.savedMonths/12)} {LN ? LN.yearsAnd : ' χρόνια και '}{fmtEur(extraSav.savedInt)}{LN ? LN.inInterest : ' τόκους'}</p>
               </div>
             )}
           </div>

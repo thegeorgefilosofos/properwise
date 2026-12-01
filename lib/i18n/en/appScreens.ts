@@ -19,6 +19,9 @@ export const APP_EN_SCREENS: Record<Exclude<AppEnKey, 'shell' | 'errors' | 'enfi
   calendar: 'Calendar',
   archive: 'Property File',
   loan: 'Loan',
+  rental: 'Short-term rental',
+  guests: 'Guests',
+  inventory: 'Furniture and equipment',
 };
 
 /**
@@ -28,9 +31,6 @@ export const APP_EN_SCREENS: Record<Exclude<AppEnKey, 'shell' | 'errors' | 'enfi
  * πρόταση της αρχικής αλλάζει μόνη της. Πρώτες οι πιο συχνές.
  */
 export const APP_GREEK_TABS_EN: Record<string, string> = {
-  pricing: 'Short-term rental',
-  clients: 'Guests',
-  inventory: 'Furniture and equipment',
   contacts: 'Contacts',
   checklist: 'To-dos',
   roi: 'Returns',

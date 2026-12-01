@@ -275,7 +275,7 @@ export function TableLens({
             έχει ήδη οκτώ πλακίδια και έναν ένθετο πίνακα, το τέταρτο πλαίσιο δεν
             προσθέτει έμφαση — προσθέτει βάρος. Μένει γραμμή κειμένου, δίπλα στην
             αδελφή της που λέει την πηγή. */}
-        <p style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily: T.font.sans,lineHeight:1.7,marginBottom:6}}>{LN ? LN.yearlyInsuranceCostEstimate : 'Ετήσιο κόστος ασφαλειών, εκτίμηση · Κατοικίας, υποχρεωτική: από '}{fmtEur(insurance.homeMin)} {LN ? LN.to : ' έως '}{fmtEur(insurance.homeMax)} {LN ? LN.lifeAbout : ' · Ζωής: περίπου '}{fmtEur(insurance.life)}</p>
+        <p style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily: T.font.sans,lineHeight:1.7,marginBottom:6}}>{LN ? LN.yearlyInsuranceCostEstimate : 'Ετήσιο κόστος ασφαλειών, εκτίμηση · Κατοικίας, υποχρεωτική: από '}{fmtEur(insurance.homeMin)}{LN ? LN.to : ' έως '}{fmtEur(insurance.homeMax)}{LN ? LN.lifeAbout : ' · Ζωής: περίπου '}{fmtEur(insurance.life)}</p>
         {/* Η ΠΗΓΗ ΛΕΕΙ ΤΙ ΚΑΛΥΠΤΕΙ. Έγραφε «Πηγή: ΑΑΔΕ» κάτω από συμβολαιογραφικά
             και ασφάλειες, που η ΑΑΔΕ δεν ορίζει. */}
         <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',lineHeight:1.6,fontFamily: T.font.sans}}>

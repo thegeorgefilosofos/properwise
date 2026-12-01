@@ -16,6 +16,7 @@ import { T, TT, Btn, Badge, Modal } from '@/components/Theme';
 import { failed } from '@/lib/core/dbError';
 import { toggleIn } from '@/lib/core/toggleSet';
 import { Dictation } from '@/components/dictation/MicButton';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 // Ελάχιστο σχήμα πελάτη που χρειάζεται η σύνθεση (το Client του TabClients το ικανοποιεί).
 export interface ComposeClient {
@@ -40,6 +41,8 @@ const initials = (name: string) =>
 export default function ClientCompose({ open, onClose, clients, supabase }: {
   open: boolean; onClose: () => void; clients: ComposeClient[]; supabase: SupabaseClient;
 }) {
+  const G = useAppEn('guests');
+  const X = useAppEn('errors');
   // Επιλέξιμοι = όσοι έχουν έγκυρο email. Οι υπόλοιποι δεν εμφανίζονται.
   const emailable = useMemo(
     () => clients.filter(c => c.email && isEmail(String(c.email).trim())),
@@ -98,22 +101,22 @@ export default function ClientCompose({ open, onClose, clients, supabase }: {
       const data = await res.json();
       // Το κείμενο του διακομιστή είναι δικό μας και ελληνικό· ό,τι άλλο πετάξει
       // (δίκτυο, JSON) περνά από την `failed`, όχι ωμό στην οθόνη.
-      if (!res.ok) { setAiErr(typeof data?.error === 'string' && data.error ? data.error : failed('Η σύνταξη δεν ολοκληρώθηκε')); return; }
+      if (!res.ok) { setAiErr(typeof data?.error === 'string' && data.error ? data.error : (G && X ? X.failed(G.composingDidnTFinish) : failed('Η σύνταξη δεν ολοκληρώθηκε'))); return; }
       const raw = ((data.content || []) as { type: string; text?: string }[]).find(c => c.type === 'text')?.text?.replace(/```json?|```/g, '').trim() || '{}';
       const p = JSON.parse(raw);
       if (p.subject) setSubject(String(p.subject));
       if (p.body) setBody(String(p.body));
       setAiOpen(false);
     } catch (e) {
-      setAiErr(e instanceof SyntaxError ? 'Η απάντηση δεν ήταν έγκυρη. Δοκίμασε ξανά.' : failed('Η σύνταξη δεν ολοκληρώθηκε', e));
+      setAiErr(e instanceof SyntaxError ? (G ? G.theReplyWasnT : 'Η απάντηση δεν ήταν έγκυρη. Δοκίμασε ξανά.') : (G && X ? X.failed(G.composingDidnTFinish, e) : failed('Η σύνταξη δεν ολοκληρώθηκε', e)));
     } finally { setAiBusy(false); }
   };
 
   const send = async () => {
     setErr('');
     const recips = emailable.filter(c => selected.has(c.id)).map(c => ({ email: String(c.email), name: c.full_name, clientId: c.id }));
-    if (!subject.trim()) { setErr('Συμπλήρωσε θέμα.'); return; }
-    if (!recips.length) { setErr('Διάλεξε τουλάχιστον έναν παραλήπτη.'); return; }
+    if (!subject.trim()) { setErr((G ? G.fillInASubject : 'Συμπλήρωσε θέμα.')); return; }
+    if (!recips.length) { setErr((G ? G.pickAtLeastOne : 'Διάλεξε τουλάχιστον έναν παραλήπτη.')); return; }
     setSending(true);
     try {
       const { data, error } = await supabase.functions.invoke('send-client-email', {
@@ -129,7 +132,7 @@ export default function ClientCompose({ open, onClose, clients, supabase }: {
         // «έχει γίνει deploy η function send-client-email» και αν «υπάρχει το
         // RESEND_API_KEY» — δύο πράγματα που ούτε μπορεί ούτε πρέπει να δει.
         // Και ονομάτιζε δημόσια ένα μυστικό της υποδομής.
-        throw new Error(detail || 'Η αποστολή δεν έγινε. Δοκίμασε ξανά σε λίγο και αν επιμείνει γράψε μας.');
+        throw new Error(detail || (G ? G.theMessageWasnT : 'Η αποστολή δεν έγινε. Δοκίμασε ξανά σε λίγο και αν επιμείνει γράψε μας.'));
       }
       const campaignId = data?.campaignId as string | undefined;
       setSummary({ sent: Number(data?.sent) || 0, failed: Number(data?.failed) || 0 });
@@ -150,7 +153,7 @@ export default function ClientCompose({ open, onClose, clients, supabase }: {
         setResults(recips.map(r => ({ email: r.email, name: r.name, status: 'sent' })));
       }
     } catch (e) {
-      setErr(failed('Η αποστολή δεν ολοκληρώθηκε', e));
+      setErr((G && X ? X.failed(G.sendingDidnTFinish, e) : failed('Η αποστολή δεν ολοκληρώθηκε', e)));
     } finally { setSending(false); }
   };
 
@@ -183,26 +186,26 @@ export default function ClientCompose({ open, onClose, clients, supabase }: {
   const closeIfIdle = () => { if (sending) return; onClose(); };
 
   const footerInfo = results
-    ? 'Οι απαντήσεις των πελατών θα έρθουν στο email σου.'
-    : <>{selCount} παραλήπτ{selCount === 1 ? 'ης' : 'ες'} · οι απαντήσεις έρχονται στο email σου</>;
+    ? (G ? G.yourGuestsRepliesWill : 'Οι απαντήσεις των πελατών θα έρθουν στο email σου.')
+    : <>{G ? G.recipientsN(selCount) : <>{selCount} παραλήπτ{selCount === 1 ? 'ης' : 'ες'}</>}{G ? G.repliesComeToYour : ' · οι απαντήσεις έρχονται στο email σου'}</>;
 
   const footer = results ? (
     <>
-      <Btn variant="secondary" onClick={() => { reset(); setSubject(''); setBody(''); }}>Νέο μήνυμα</Btn>
-      <Btn variant="primary" onClick={onClose}>Κλείσιμο</Btn>
+      <Btn variant="secondary" onClick={() => { reset(); setSubject(''); setBody(''); }}>{G ? G.newMessage : 'Νέο μήνυμα'}</Btn>
+      <Btn variant="primary" onClick={onClose}>{G ? G.close : 'Κλείσιμο'}</Btn>
     </>
   ) : (
     <>
-      <Btn variant="secondary" onClick={onClose} disabled={sending}>Ακύρωση</Btn>
-      <Btn variant="primary" onClick={send} disabled={sending || !subject.trim() || selCount === 0}>{sending ? 'Αποστολή…' : `Αποστολή${selCount ? ` (${selCount})` : ''}`}</Btn>
+      <Btn variant="secondary" onClick={onClose} disabled={sending}>{G ? G.cancel2 : 'Ακύρωση'}</Btn>
+      <Btn variant="primary" onClick={send} disabled={sending || !subject.trim() || selCount === 0}>{sending ? (G ? G.sending : 'Αποστολή…') : (G ? G.send(selCount ? ` (${selCount})` : '') : `Αποστολή${selCount ? ` (${selCount})` : ''}`)}</Btn>
     </>
   );
 
   return (
     <Modal open={open} onClose={closeIfIdle} size="lg"
-      ariaLabel="Σύνταξη μηνύματος"
-      title="Σύνταξη email"
-      subtitle="Μαζική, στοχευμένη επικοινωνία με τους πελάτες σου"
+      ariaLabel={G ? G.composeMessage : 'Σύνταξη μηνύματος'}
+      title={G ? G.composeEmail : 'Σύνταξη email'}
+      subtitle={G ? G.groupTargetedMessagesTo : 'Μαζική, στοχευμένη επικοινωνία με τους πελάτες σου'}
       icon={<svg aria-hidden="true" width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>}
       footer={footer} footerInfo={footerInfo}>
       <>
@@ -212,15 +215,13 @@ export default function ClientCompose({ open, onClose, clients, supabase }: {
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
                 <div style={{ width: 34, height: 34, borderRadius: T.radius.pill, background: (summary?.failed ? 'var(--warning-soft)' : 'var(--positive-soft)'), border: `1px solid ${summary?.failed ? 'var(--warning-border)' : 'var(--positive-border)'}`, color: summary?.failed ? 'var(--warning)' : 'var(--positive)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>✓</div>
                 <div>
-                  <div style={{ ...TT.h2 }}>Στάλθηκε</div>
-                  <div style={{ ...TT.bodySm }}>{summary?.sent || 0} στάλθηκαν{summary?.failed ? ` · ${summary.failed} απέτυχαν` : ''}</div>
+                  <div style={{ ...TT.h2 }}>{G ? G.sent : 'Στάλθηκε'}</div>
+                  <div style={{ ...TT.bodySm }}>{summary?.sent || 0}{G ? G.sent2 : ' στάλθηκαν'}{summary?.failed ? (G ? G.failed(summary.failed) : ` · ${summary.failed} απέτυχαν`) : ''}</div>
                 </div>
               </div>
               <div style={{ border: '1px solid var(--border-subtle)', borderRadius: T.radius.popup, overflow: 'hidden' }}>
                 {detailUnread && (
-                  <div style={{ padding: '11px 14px', fontSize: 'var(--fs-xs)', color: 'var(--warning)', lineHeight: 1.55 }}>
-                    Η αναλυτική λίστα ανά παραλήπτη δεν διαβάστηκε. Τα μηνύματα στάλθηκαν κανονικά· αυτό που λείπει είναι μόνο η εικόνα του ποιος τα έλαβε. Άνοιξε ξανά το ιστορικό σε λίγο.
-                  </div>
+                  <div style={{ padding: '11px 14px', fontSize: 'var(--fs-xs)', color: 'var(--warning)', lineHeight: 1.55 }}>{G ? G.thePerRecipientList : 'Η αναλυτική λίστα ανά παραλήπτη δεν διαβάστηκε. Τα μηνύματα στάλθηκαν κανονικά· αυτό που λείπει είναι μόνο η εικόνα του ποιος τα έλαβε. Άνοιξε ξανά το ιστορικό σε λίγο.'}</div>
                 )}
                 {(results || []).map((r, i) => (
                   <div key={r.email + i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 14px', borderTop: i ? '1px solid var(--border-subtle)' : 'none' }}>
@@ -229,7 +230,7 @@ export default function ClientCompose({ open, onClose, clients, supabase }: {
                       {r.name && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginLeft: 8 }}>{r.email}</span>}
                     </span>
                     <Badge tone={r.status === 'sent' ? 'positive' : r.status === 'failed' ? 'negative' : 'neutral'}>
-                      {r.status === 'sent' ? 'Στάλθηκε' : r.status === 'failed' ? 'Απέτυχε' : 'Εκκρεμεί'}
+                      {r.status === 'sent' ? (G ? G.sent : 'Στάλθηκε') : r.status === 'failed' ? (G ? G.failed2 : 'Απέτυχε') : (G ? G.pending : 'Εκκρεμεί')}
                     </Badge>
                   </div>
                 ))}
@@ -240,21 +241,21 @@ export default function ClientCompose({ open, onClose, clients, supabase }: {
               {/* Παραλήπτες */}
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10, flexWrap: 'wrap' }}>
-                  <div style={{ ...TT.label }}>Παραλήπτες</div>
-                  <div style={{ ...TT.bodySm }}><b style={{ color: 'var(--text-primary)' }}>{selCount}</b> επιλεγμένοι από {emailable.length} με email</div>
+                  <div style={{ ...TT.label }}>{G ? G.recipients : 'Παραλήπτες'}</div>
+                  <div style={{ ...TT.bodySm }}><b style={{ color: 'var(--text-primary)' }}>{selCount}</b>{G ? G.selectedOf : ' επιλεγμένοι από '}{emailable.length}{G ? G.withAnEmail : ' με email'}</div>
                 </div>
                 {emailable.length === 0 ? (
-                  <div style={{ ...TT.bodySm, padding: '14px 0' }}>Κανένας πελάτης δεν έχει καταχωρημένο email. Πρόσθεσε emails στις καρτέλες πελατών για να στείλεις μαζικά.</div>
+                  <div style={{ ...TT.bodySm, padding: '14px 0' }}>{G ? G.noneOfYourGuests : 'Κανένας πελάτης δεν έχει καταχωρημένο email. Πρόσθεσε emails στις καρτέλες πελατών για να στείλεις μαζικά.'}</div>
                 ) : (
                   <>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
                       {/* Δευτερεύοντα και όχι πλακίδια: δεν κρατούν κατάσταση, είναι
                           ενέργειες μαζικής επιλογής που τις καλείς και τελειώνουν. */}
-                      <Btn variant="secondary" onClick={() => setMany(emailable.filter(c => !c.do_not_rent).map(c => c.id))}>Όλοι</Btn>
+                      <Btn variant="secondary" onClick={() => setMany(emailable.filter(c => !c.do_not_rent).map(c => c.id))}>{G ? G.all : 'Όλοι'}</Btn>
 
-                      <Btn variant="secondary" onClick={() => setMany([])}>Καθαρισμός</Btn>
+                      <Btn variant="secondary" onClick={() => setMany([])}>{G ? G.clear : 'Καθαρισμός'}</Btn>
                     </div>
-                    <input value={q} onChange={e => setQ(e.target.value)} placeholder="Όνομα ή email" aria-label="Αναζήτηση πελατών" style={{ ...field, marginBottom: 8 }} />
+                    <input value={q} onChange={e => setQ(e.target.value)} placeholder={G ? G.nameOrEmail : 'Όνομα ή email'} aria-label={G ? G.searchGuests2 : 'Αναζήτηση πελατών'} style={{ ...field, marginBottom: 8 }} />
                     <div style={{ maxHeight: 208, overflowY: 'auto', border: '1px solid var(--border-subtle)', borderRadius: T.radius.popup }}>
                       {visible.map((c, i) => {
                         const on = selected.has(c.id);
@@ -280,35 +281,33 @@ export default function ClientCompose({ open, onClose, clients, supabase }: {
               {/* Μήνυμα */}
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10 }}>
-                  <div style={{ ...TT.label }}>Μήνυμα</div>
+                  <div style={{ ...TT.label }}>{G ? G.message : 'Μήνυμα'}</div>
                   <Btn variant="ghost" onClick={() => setAiOpen(o => !o)}>
-                    <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v3m0 12v3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1M3 12h3m12 0h3M5.6 18.4l2.1-2.1m8.6-8.6 2.1-2.1"/></svg>
-                    Σύνταξη με AI
-                  </Btn>
+                    <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v3m0 12v3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1M3 12h3m12 0h3M5.6 18.4l2.1-2.1m8.6-8.6 2.1-2.1"/></svg>{G ? G.composeWithAi : 'Σύνταξη με AI'}</Btn>
                 </div>
 
                 {aiOpen && (
                   <div style={{ border: '1px solid var(--accent-border)', background: 'var(--accent-soft)', borderRadius: T.radius.popup, padding: 14, marginBottom: 12 }}>
-                    <div style={{ ...TT.bodySm, marginBottom: 8 }}>Πες μου με λίγα λόγια τι θέλεις να πεις· θα το γράψω επαγγελματικά.</div>
+                    <div style={{ ...TT.bodySm, marginBottom: 8 }}>{G ? G.tellMeBrieflyWhat : 'Πες μου με λίγα λόγια τι θέλεις να πεις· θα το γράψω επαγγελματικά.'}</div>
                     <Dictation multiline value={aiBrief} onChange={setAiBrief} style={{ marginBottom: 10 }}>
-                      <textarea aria-label="Τι θέλεις να λέει το μήνυμα" value={aiBrief} onChange={e => setAiBrief(e.target.value)} rows={2}
-                        placeholder="Ευχαριστήριο μετά τη διαμονή + κάλεσμα για κράτηση με 10% έκπτωση την επόμενη φορά"
+                      <textarea aria-label={G ? G.whatTheMessageShould : 'Τι θέλεις να λέει το μήνυμα'} value={aiBrief} onChange={e => setAiBrief(e.target.value)} rows={2}
+                        placeholder={G ? G.thankYouAfterThe : 'Ευχαριστήριο μετά τη διαμονή + κάλεσμα για κράτηση με 10% έκπτωση την επόμενη φορά'}
                         style={{ ...field, resize: 'vertical' }} />
                     </Dictation>
                     {aiErr && <div style={{ fontSize: 12, color: 'var(--negative)', marginBottom: 8 }}>{aiErr}</div>}
-                    <Btn variant="primary" onClick={generateAI} disabled={aiBusy || !aiBrief.trim()}>{aiBusy ? 'Σύνταξη…' : 'Σύνταξη κειμένου'}</Btn>
+                    <Btn variant="primary" onClick={generateAI} disabled={aiBusy || !aiBrief.trim()}>{aiBusy ? (G ? G.composing : 'Σύνταξη…') : (G ? G.composeText : 'Σύνταξη κειμένου')}</Btn>
                   </div>
                 )}
 
-                <input aria-label="Θέμα μηνύματος" value={subject} onChange={e => setSubject(e.target.value)} placeholder="Θέμα" style={{ ...field, marginBottom: 10 }} />
+                <input aria-label={G ? G.messageSubject : 'Θέμα μηνύματος'} value={subject} onChange={e => setSubject(e.target.value)} placeholder={G ? G.subject : 'Θέμα'} style={{ ...field, marginBottom: 10 }} />
                 <Dictation multiline value={body} onChange={setBody}>
-                  <textarea aria-label="Κείμενο μηνύματος" value={body} onChange={e => setBody(e.target.value)} rows={8}
-                    placeholder="Γράψε το μήνυμά σου εδώ…" style={{ ...field, resize: 'vertical', lineHeight: 1.6 }} />
+                  <textarea aria-label={G ? G.messageText : 'Κείμενο μηνύματος'} value={body} onChange={e => setBody(e.target.value)} rows={8}
+                    placeholder={G ? G.writeYourMessageHere : 'Γράψε το μήνυμά σου εδώ…'} style={{ ...field, resize: 'vertical', lineHeight: 1.6 }} />
                 </Dictation>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>Προσωποποίηση:</span>
+                  <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>{G ? G.personalisation : 'Προσωποποίηση:'}</span>
                   <code style={{ fontSize: 'var(--fs-xs)', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.xs, padding: '2px 6px', fontFamily: T.font.mono, color: 'var(--text-secondary)' }}>{'{{name}}'}</code>
-                  <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>γίνεται το όνομα κάθε παραλήπτη</span>
+                  <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>{G ? G.becomesEachRecipientS : 'γίνεται το όνομα κάθε παραλήπτη'}</span>
                 </div>
               </div>
 

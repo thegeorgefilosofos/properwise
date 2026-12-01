@@ -37,10 +37,14 @@ import {
   type Client, type Stay, type Note, type PropRow, type InvItem, type ClientDoc, type IcalFeed,
   type Checkin, todayStr, isRecord, type FormState, emptyForm, type StayForm, emptyStay,
 } from './model'
+import { useAppEn } from '@/lib/i18n/appEn'
 
 export type ClientsProps = { userId: string; onSelectProperty?: (id: string) => void }
 
 export function useClients({ userId }: ClientsProps) {
+  const G = useAppEn('guests');
+  const X = useAppEn('errors');
+  const onFail = (msg?: string) => (msg && X ? (e: unknown) => X.failed(msg, e) : undefined);
   const supabase = createClient();
   const [clients, setClients] = useState<Client[]>([]);
   const [props, setProps] = useState<PropRow[]>([]);
@@ -257,29 +261,29 @@ export function useClients({ userId }: ClientsProps) {
   // υπότιτλο «0 διαμονές» ήταν η ίδια πληροφορία, γραμμένη δύο φορές.
   const kpis = useMemo(() => {
     const tot = totals(stays);
-    const plural = (n: number) => (n === 1 ? 'διαμονή' : 'διαμονές');
+    const plural = (n: number) => (n === 1 ? (G ? G.stay2 : 'διαμονή') : (G ? G.stays3 : 'διαμονές'));
     return [
       {
-        label: 'Επισκέπτες',
+        label: (G ? G.guests : 'Επισκέπτες'),
         value: String(clients.length),
-        sub: tot.count > 0 ? `${tot.count} ${plural(tot.count)} συνολικά` : 'Καμία καταχωρημένη κράτηση',
+        sub: tot.count > 0 ? (G ? G.inTotal(tot.count, plural(tot.count)) : `${tot.count} ${plural(tot.count)} συνολικά`) : (G ? G.noBookingsRecorded : 'Καμία καταχωρημένη κράτηση'),
       },
       {
         // ΕΚΤΙΜΗΣΗ ΔΕΝ ΛΕΓΕΤΑΙ «ΔΗΛΩΤΕΑ». Με διαμονές χωρίς οριστικό ποσό το
         // σύνολο περιέχει ποσά που δεν ξέρουμε αν είναι ακαθάριστα ή καθαρά
         // (το λέει και η προειδοποίηση πιο κάτω), άρα δεν είναι ποσό προς δήλωση.
-        label: tot.unresolved > 0 ? 'Ακαθάριστα, ενδεικτικά' : 'Δηλωτέα ακαθάριστα',
+        label: tot.unresolved > 0 ? (G ? G.grossIndicative2 : 'Ακαθάριστα, ενδεικτικά') : (G ? G.declarableGross5 : 'Δηλωτέα ακαθάριστα'),
         value: fe(tot.revenue),
-        sub: tot.unresolved > 0 ? `${tot.unresolved} ${plural(tot.unresolved)} με απροσδιόριστο ποσό` : 'Χωρίς το τέλος ανθεκτικότητας',
+        sub: tot.unresolved > 0 ? (G ? G.withAnUnclearAmount2(tot.unresolved, plural(tot.unresolved)) : `${tot.unresolved} ${plural(tot.unresolved)} με απροσδιόριστο ποσό`) : (G ? G.withoutTheClimateResilience : 'Χωρίς το τέλος ανθεκτικότητας'),
         tone: (tot.unresolved > 0 ? 'warning' : 'neutral') as 'warning' | 'neutral',
       },
       {
-        label: 'Αδήλωτες διαμονές',
+        label: (G ? G.undeclaredStays : 'Αδήλωτες διαμονές'),
         value: String(tot.undeclared),
         // Μετρά όσες τελείωσαν· οι επερχόμενες λέγονται δίπλα, όχι μέσα στο νούμερο.
         sub: tot.upcoming > 0
-          ? `Χωρίς δήλωση στην ΑΑΔΕ · +${tot.upcoming} ${tot.upcoming === 1 ? 'επερχόμενη' : 'επερχόμενες'}`
-          : 'Χωρίς δήλωση στο μητρώο της ΑΑΔΕ',
+          ? (G ? G.notDeclaredUpcoming(tot.upcoming) : `Χωρίς δήλωση στην ΑΑΔΕ · +${tot.upcoming} ${tot.upcoming === 1 ? 'επερχόμενη' : 'επερχόμενες'}`)
+          : (G ? G.notDeclaredInThe : 'Χωρίς δήλωση στο μητρώο της ΑΑΔΕ'),
         // ═══ ΟΥΤΕ ΚΟΚΚΙΝΟ ΟΥΤΕ ΚΙΤΡΙΝΟ: ΤΟ ΓΚΡΙ ΤΗΣ ΕΦΑΡΜΟΓΗΣ ═══════════════
         // Πρώτα ήταν κόκκινο, δηλαδή «κάτι έσπασε» με το χρώμα που αλλού
         // σημαίνει ακριβώς αυτό. Μετά κίτρινο, που δεν έσπαγε τίποτα αλλά
@@ -294,12 +298,12 @@ export function useClients({ userId }: ClientsProps) {
         tone: 'neutral' as const,
       },
       {
-        label: 'Νύχτες',
+        label: (G ? G.nights4 : 'Νύχτες'),
         value: String(tot.nights),
-        sub: tot.count > 0 ? `Μέση διάρκεια ${fn(tot.nights / tot.count, 1)} νύχτες` : 'Χωρίς νύχτες ακόμη',
+        sub: tot.count > 0 ? (G ? G.averageLengthNights(fn(tot.nights / tot.count, 1)) : `Μέση διάρκεια ${fn(tot.nights / tot.count, 1)} νύχτες`) : (G ? G.noNightsYet : 'Χωρίς νύχτες ακόμη'),
       },
     ];
-  }, [clients, stays]);
+  }, [clients, stays, G]);
 
   // ── Φόρμα πελάτη ──────────────────────────────────────────────────────────
   const openNew = () => { setEditing(null); setForm(emptyForm()); setModalOpen(true); };
@@ -325,7 +329,7 @@ export function useClients({ userId }: ClientsProps) {
       const dup = np.length >= 8 ? clients.find(c => normalizePhone(c.phone) === np) : undefined;
       if (dup) {
         setSaving(true);
-        const ok = await confirmDialog(`Υπάρχει ήδη επισκέπτης με αυτό το τηλέφωνο: «${dup.full_name}». Θέλεις σίγουρα να δημιουργήσεις νέα εγγραφή;`);
+        const ok = await confirmDialog((G ? G.thereIsAlreadyA(dup.full_name) : `Υπάρχει ήδη επισκέπτης με αυτό το τηλέφωνο: «${dup.full_name}». Θέλεις σίγουρα να δημιουργήσεις νέα εγγραφή;`));
         if (!ok) { setSaving(false); return; }
       }
     }
@@ -335,7 +339,7 @@ export function useClients({ userId }: ClientsProps) {
     // Η σύμβαση των Όρων δεν ονομάζει ακόμη τους επισκέπτες στις κατηγορίες
     // υποκειμένων: η πύλη μένει, η επέκταση της σύμβασης είναι απόφαση του
     // ιδιοκτήτη του έργου (βλ. DpaModal.tsx).
-    if (!editing && !(await ensureDpa(supabase))) { setSaving(false); notifyError('Η καταχώρηση δεν αποθηκεύτηκε: χρειάζεται αποδοχή της σύμβασης επεξεργασίας.'); return; }
+    if (!editing && !(await ensureDpa(supabase))) { setSaving(false); notifyError((G ? G.theEntryWasnT : 'Η καταχώρηση δεν αποθηκεύτηκε: χρειάζεται αποδοχή της σύμβασης επεξεργασίας.')); return; }
     const payload = {
       user_id: userId, type: 'client', full_name: f.full_name.trim(),
       phone: f.phone.trim() || null, email: f.email.trim() || null,
@@ -344,7 +348,7 @@ export function useClients({ userId }: ClientsProps) {
     };
     const ok = await saved('Η καταχώρηση δεν αποθηκεύτηκε', editing
       ? supabase.from('clients').update(payload).eq('id', editing.id)
-      : supabase.from('clients').insert(payload));
+      : supabase.from('clients').insert(payload), onFail(G?.theEntryWasnT2));
     setSaving(false);
     if (!ok) return;
     setModalOpen(false); refresh();
@@ -354,7 +358,7 @@ export function useClients({ userId }: ClientsProps) {
     // ΤΟ ΜΗΝΥΜΑ ΛΕΕΙ ΤΙ ΧΑΝΕΤΑΙ. Η διαγραφή παίρνει μαζί της τις διαμονές
     // (δηλαδή έσοδα που μετρούν στα σύνολα) και τα έγγραφα. Το «Να διαγραφεί
     // η καταχώρηση;» δεν το έλεγε.
-    if (!(await confirmDialog(`Οριστική διαγραφή «${c.full_name}»; Διαγράφονται μαζί οι διαμονές του με τα έσοδά τους και τα έγγραφά του, όπως ταυτότητα ή διαβατήριο.`, { tone: 'negative', confirmLabel: 'Οριστική διαγραφή' }))) return;
+    if (!(await confirmDialog((G ? G.permanentlyDeleteTheirStays(c.full_name) : `Οριστική διαγραφή «${c.full_name}»; Διαγράφονται μαζί οι διαμονές του με τα έσοδά τους και τα έγγραφά του, όπως ταυτότητα ή διαβατήριο.`), { tone: 'negative', confirmLabel: (G ? G.deletePermanently : 'Οριστική διαγραφή') }))) return;
     // ΠΡΩΤΑ ΤΑ ΑΡΧΕΙΑ. Οι εγγραφές των εγγράφων σβήνονται με τον πελάτη, τα
     // αρχεία όμως ζουν στον χώρο αποθήκευσης και έμεναν εκεί για πάντα: ένα
     // διαβατήριο χωρίς κάτοχο στην οθόνη, που κανείς δεν μπορούσε να βρει.
@@ -362,12 +366,12 @@ export function useClients({ userId }: ClientsProps) {
     const { data: files, error: lsErr } = await supabase.storage.from('property-files').list(folder, { limit: 1000 });
     // Αν δεν ξέρουμε ποια αρχεία υπάρχουν, δεν διαγράφουμε τον πελάτη: θα
     // έμεναν ακριβώς τα αρχεία που αυτή η σειρά υπάρχει για να σβήσει.
-    if (lsErr) { notifyError(failed('Τα έγγραφα του επισκέπτη δεν βρέθηκαν, η διαγραφή σταμάτησε', lsErr)); return; }
+    if (lsErr) { notifyError((G && X ? X.failed(G.theGuestSDocuments, lsErr) : failed('Τα έγγραφα του επισκέπτη δεν βρέθηκαν, η διαγραφή σταμάτησε', lsErr))); return; }
     if (files && files.length > 0) {
       const { error: rmErr } = await supabase.storage.from('property-files').remove(files.map(x => `${folder}/${x.name}`));
-      if (rmErr) { notifyError(failed('Τα έγγραφα του επισκέπτη δεν διαγράφηκαν', rmErr)); return; }
+      if (rmErr) { notifyError((G && X ? X.failed(G.theGuestSDocuments2, rmErr) : failed('Τα έγγραφα του επισκέπτη δεν διαγράφηκαν', rmErr))); return; }
     }
-    if (!await saved('Η καταχώρηση δεν διαγράφηκε', supabase.from('clients').delete().eq('id', c.id))) return;
+    if (!await saved('Η καταχώρηση δεν διαγράφηκε', supabase.from('clients').delete().eq('id', c.id), onFail(G?.theEntryWasnT3))) return;
     if (openId === c.id) setOpenId(null);
     refresh();
   };
@@ -386,9 +390,9 @@ export function useClients({ userId }: ClientsProps) {
   const copyCheckinLink = async () => {
     if (!openId) return;
     // Ο σύνδεσμος ζητά από τον επισκέπτη αριθμό ταυτότητας και ημερομηνία γέννησης.
-    if (!(await ensureDpa(supabase))) { notifyError('Ο σύνδεσμος προ-άφιξης δεν δημιουργήθηκε: χρειάζεται αποδοχή της σύμβασης επεξεργασίας.'); return; }
+    if (!(await ensureDpa(supabase))) { notifyError((G ? G.thePreArrivalLink : 'Ο σύνδεσμος προ-άφιξης δεν δημιουργήθηκε: χρειάζεται αποδοχή της σύμβασης επεξεργασίας.')); return; }
     const propId = (propsByClient.get(openId) || [])[0]?.id || null;
-    const data = await savedData<{ token: string }>('Ο σύνδεσμος προ-άφιξης δεν δημιουργήθηκε',
+    const data = await savedData<{ token: string }>((G ? G.thePreArrivalLink2 : 'Ο σύνδεσμος προ-άφιξης δεν δημιουργήθηκε'),
       checkinLink.issue(supabase, userId, openId, propId, new Date()));
     if (!data?.token) return;
     // «ΑΝΤΙΓΡΑΦΗΚΕ» ΜΟΝΟ ΟΤΑΝ ΑΝΤΙΓΡΑΦΤΗΚΕ. Το `catch` κατάπινε την αποτυχία
@@ -398,7 +402,7 @@ export function useClients({ userId }: ClientsProps) {
     try {
       await navigator.clipboard.writeText(checkinLink.checkinUrl(data.token));
     } catch {
-      notifyError('Ο σύνδεσμος δεν μπήκε στο πρόχειρο. Άνοιξε την καρτέλα του πελάτη κι αντίγραψέ τον από εκεί.');
+      notifyError((G ? G.theLinkDidnT : 'Ο σύνδεσμος δεν μπήκε στο πρόχειρο. Άνοιξε την καρτέλα του πελάτη κι αντίγραψέ τον από εκεί.'));
       return;
     }
     setCopiedFor(openId); setTimeout(() => setCopiedFor(null), 2600);
@@ -407,7 +411,7 @@ export function useClients({ userId }: ClientsProps) {
   // Εισαγωγή κράτησης από email: ανάλυση με AI → πρόχειρη διαμονή προς αποθήκευση.
   const parseEmail = async () => {
     const text = emailText.trim();
-    if (text.length < 20) { setEmailErr('Επικόλλησε το κείμενο του email κράτησης.'); return; }
+    if (text.length < 20) { setEmailErr((G ? G.pasteTheTextOf : 'Επικόλλησε το κείμενο του email κράτησης.')); return; }
     setEmailBusy(true); setEmailErr('');
     try {
       const res = await fetch('/api/anthropic', {
@@ -439,7 +443,7 @@ export function useClients({ userId }: ClientsProps) {
       const data: unknown = await res.json();
       if (!res.ok) {
         const msg = isRecord(data) ? data.error : undefined;
-        setEmailErr(typeof msg === 'string' && msg ? msg : 'Η ανάλυση του email δεν ολοκληρώθηκε. Δοκίμασε ξανά.'); setEmailBusy(false); return;
+        setEmailErr(typeof msg === 'string' && msg ? msg : (G ? G.theEmailAnalysisDidn : 'Η ανάλυση του email δεν ολοκληρώθηκε. Δοκίμασε ξανά.')); setEmailBusy(false); return;
       }
       const content: unknown = isRecord(data) ? data.content : undefined;
       const blocks: readonly unknown[] = Array.isArray(content) ? content : [];
@@ -455,7 +459,7 @@ export function useClients({ userId }: ClientsProps) {
         gross: amt('gross_guest_paid'), fee: amt('platform_fee'), levy: amt('climate_levy'),
         channel: str('channel') || 'other',
       });
-    } catch { setEmailErr('Δεν ήταν δυνατή η ανάλυση. Δοκίμασε ξανά ή καταχώρησε χειροκίνητα.'); }
+    } catch { setEmailErr((G ? G.itCouldnTBe : 'Δεν ήταν δυνατή η ανάλυση. Δοκίμασε ξανά ή καταχώρησε χειροκίνητα.')); }
     setEmailBusy(false);
   };
   const saveEmailStay = async () => {
@@ -464,8 +468,8 @@ export function useClients({ userId }: ClientsProps) {
     const name = emailDraft.name.trim();
     let clientId = clients.find(c => c.full_name.trim().toLowerCase() === name.toLowerCase())?.id || null;
     if (!clientId) {
-      if (!(await ensureDpa(supabase))) { setEmailErr('Η κράτηση δεν αποθηκεύτηκε: χρειάζεται αποδοχή της σύμβασης επεξεργασίας.'); setEmailBusy(false); return; }
-      const data = await savedData<{ id?: string }>('Ο επισκέπτης δεν δημιουργήθηκε',
+      if (!(await ensureDpa(supabase))) { setEmailErr((G ? G.theBookingWasnT : 'Η κράτηση δεν αποθηκεύτηκε: χρειάζεται αποδοχή της σύμβασης επεξεργασίας.')); setEmailBusy(false); return; }
+      const data = await savedData<{ id?: string }>((G ? G.theGuestWasnT : 'Ο επισκέπτης δεν δημιουργήθηκε'),
         supabase.from('clients').insert({ user_id: userId, type: 'client', full_name: name }).select('id').maybeSingle());
       clientId = data?.id || null;
     }
@@ -482,19 +486,17 @@ export function useClients({ userId }: ClientsProps) {
         // επισκέπτης μείον το τέλος, που δεν είναι έσοδο του ιδιοκτήτη).
         total: gross ? Math.max(0, gross - levy) : null,
         amount_basis: gross ? 'gross' : 'unknown',
-      }]));
+      }]), onFail(G?.theBookingWasnT2));
     }
     setEmailBusy(false); setEmailOpen(false); setEmailText(''); setEmailDraft(null);
     refresh();
   };
 
   const linkProperty = async (clientId: string, propId: string) => {
-    if (await saved('Το ακίνητο δεν συνδέθηκε',
-      properties.update(supabase, propId, { client_id: propId ? clientId : null }, userId))) refresh();
+    if (await saved('Το ακίνητο δεν συνδέθηκε', properties.update(supabase, propId, { client_id: propId ? clientId : null }, userId), onFail(G?.thePropertyWasnT))) refresh();
   };
   const unlinkProperty = async (propId: string) => {
-    if (await saved('Το ακίνητο δεν αποσυνδέθηκε',
-      properties.update(supabase, propId, { client_id: null }, userId))) refresh();
+    if (await saved('Το ακίνητο δεν αποσυνδέθηκε', properties.update(supabase, propId, { client_id: null }, userId), onFail(G?.thePropertyWasnT2))) refresh();
   };
 
   // ── Διαμονές ──────────────────────────────────────────────────────────────
@@ -578,32 +580,30 @@ export function useClients({ userId }: ClientsProps) {
     };
     const ok = await saved('Η διαμονή δεν αποθηκεύτηκε', stayForm.id
       ? stayStore.update(supabase, stayForm.id, payload)
-      : stayStore.add(supabase, [payload]));
+      : stayStore.add(supabase, [payload]), onFail(G?.theStayWasnT));
     setSavingStay(false);
     if (!ok) return;
     setStayFormOpen(false); refresh();
   };
   const delStay = async (s: Stay) => {
-    if (!(await confirmDialog('Να διαγραφεί η διαμονή;', { tone: 'negative', confirmLabel: 'Διαγραφή' }))) return;
-    if (await saved('Η διαμονή δεν διαγράφηκε', stayStore.remove(supabase, s.id))) refresh();
+    if (!(await confirmDialog((G ? G.deleteTheStay : 'Να διαγραφεί η διαμονή;'), { tone: 'negative', confirmLabel: (G ? G.delete2 : 'Διαγραφή') }))) return;
+    if (await saved('Η διαμονή δεν διαγράφηκε', stayStore.remove(supabase, s.id), onFail(G?.theStayWasnT2))) refresh();
   };
   // Ένα κλικ από τη λίστα: δηλώθηκε / δεν δηλώθηκε. Η δήλωση βραχυχρόνιας
   // διαμονής είναι μία ανά κράτηση και η προθεσμία τρέχει — δεν πρέπει να
   // απαιτεί άνοιγμα φόρμας.
   const toggleDeclared = async (s: Stay) => {
-    if (await saved('Η δήλωση της διαμονής δεν άλλαξε',
-      stayStore.update(supabase, s.id, { declared_at: isDeclared(s) ? null : new Date().toISOString() }))) refresh();
+    if (await saved('Η δήλωση της διαμονής δεν άλλαξε', stayStore.update(supabase, s.id, { declared_at: isDeclared(s) ? null : new Date().toISOString() }), onFail(G?.theStaySDeclaration))) refresh();
   };
 
   // ── Σχόλια ────────────────────────────────────────────────────────────────
   const saveNote = async () => {
     if (!openId || !noteForm.body.trim()) return;
-    if (!await saved('Το σχόλιο δεν αποθηκεύτηκε',
-      supabase.from('client_notes').insert({ user_id: userId, client_id: openId, kind: noteForm.kind, body: noteForm.body.trim() }))) return;
+    if (!await saved('Το σχόλιο δεν αποθηκεύτηκε', supabase.from('client_notes').insert({ user_id: userId, client_id: openId, kind: noteForm.kind, body: noteForm.body.trim() }), onFail(G?.theCommentWasnT))) return;
     setNoteForm({ kind: 'note', body: '' }); loadNotes(openId);
   };
   const delNote = async (n: Note) => {
-    if (await saved('Το σχόλιο δεν διαγράφηκε', supabase.from('client_notes').delete().eq('id', n.id)) && openId) loadNotes(openId);
+    if (await saved('Το σχόλιο δεν διαγράφηκε', supabase.from('client_notes').delete().eq('id', n.id), onFail(G?.theCommentWasnT2)) && openId) loadNotes(openId);
   };
 
   // ── Έγγραφα πελάτη ────────────────────────────────────────────────────────
@@ -612,32 +612,32 @@ export function useClients({ userId }: ClientsProps) {
     // Ταυτότητα ή διαβατήριο επισκέπτη: στοιχεία τρίτου, άρα πρώτα η σύμβαση. Το
     // πεδίο αρχείου αδειάζει, ώστε το ίδιο αρχείο να ξαναδιαλέγεται μετά το «Όχι τώρα».
     const cid = openId;
-    if (!(await ensureDpa(supabase))) { setDocMsgOf({ clientId: cid, msg: { text: 'Το έγγραφο δεν ανέβηκε: χρειάζεται αποδοχή της σύμβασης επεξεργασίας.', error: true } }); if (docFileRef.current) docFileRef.current.value = ''; return; }
+    if (!(await ensureDpa(supabase))) { setDocMsgOf({ clientId: cid, msg: { text: (G ? G.theDocumentWasnT : 'Το έγγραφο δεν ανέβηκε: χρειάζεται αποδοχή της σύμβασης επεξεργασίας.'), error: true } }); if (docFileRef.current) docFileRef.current.value = ''; return; }
     setDocBusy(true); setDocMsgOf(null);
     const safe = file.name.replace(/[^\w.\-]+/g, '_');
     const path = `${userId}/clients/${openId}/${Date.now()}_${safe}`;
     const { error: upErr } = await supabase.storage.from('property-files').upload(path, file, { upsert: false, contentType: file.type || undefined });
-    if (upErr) { setDocMsgOf({ clientId: openId, msg: { text: failed('Το έγγραφο δεν ανέβηκε', upErr), error: true } }); setDocBusy(false); return; }
+    if (upErr) { setDocMsgOf({ clientId: openId, msg: { text: (G && X ? X.failed(G.theDocumentWasnT2, upErr) : failed('Το έγγραφο δεν ανέβηκε', upErr)), error: true } }); setDocBusy(false); return; }
     const { error: insErr } = await supabase.from('client_documents').insert({
       user_id: userId, client_id: openId, name: file.name, file_path: path,
       mime: file.type || null, size: file.size, kind: docKind,
     });
     if (insErr) {
       await supabase.storage.from('property-files').remove([path]);
-      setDocMsgOf({ clientId: openId, msg: { text: failed('Το έγγραφο δεν αποθηκεύτηκε', insErr), error: true } }); setDocBusy(false); return;
+      setDocMsgOf({ clientId: openId, msg: { text: (G && X ? X.failed(G.theDocumentWasnT3, insErr) : failed('Το έγγραφο δεν αποθηκεύτηκε', insErr)), error: true } }); setDocBusy(false); return;
     }
-    setDocBusy(false); setDocMsgOf({ clientId: openId, msg: { text: 'Το έγγραφο προστέθηκε' } });
+    setDocBusy(false); setDocMsgOf({ clientId: openId, msg: { text: (G ? G.documentAdded : 'Το έγγραφο προστέθηκε') } });
     setTimeout(() => setDocMsgOf(null), 3000);
     if (docFileRef.current) docFileRef.current.value = '';
     loadDocs(openId);
   };
   const delDoc = async (d: ClientDoc) => {
-    if (!(await confirmDialog('Να διαγραφεί οριστικά το έγγραφο;', { tone: 'negative', confirmLabel: 'Διαγραφή' }))) return;
+    if (!(await confirmDialog((G ? G.deleteTheDocumentPermanently : 'Να διαγραφεί οριστικά το έγγραφο;'), { tone: 'negative', confirmLabel: (G ? G.delete2 : 'Διαγραφή') }))) return;
     // ΠΡΩΤΑ Η ΓΡΑΜΜΗ, ΜΕΤΑ ΤΟ ΑΡΧΕΙΟ. Ανάποδα, μια αποτυχημένη διαγραφή γραμμής
     // άφηνε το έγγραφο στη λίστα με το αρχείο ήδη σβησμένο: ταυτότητα που φαίνεται
     // αλλά δεν ανοίγει. Αν τώρα αποτύχει το αρχείο, μένει ορφανό και το μαζεύει το
     // `purge-orphan-files`· ο χρήστης δεν βλέπει τίποτα σπασμένο.
-    if (!await saved('Το έγγραφο δεν διαγράφηκε', supabase.from('client_documents').delete().eq('id', d.id))) return;
+    if (!await saved('Το έγγραφο δεν διαγράφηκε', supabase.from('client_documents').delete().eq('id', d.id), onFail(G?.theDocumentWasnT4))) return;
     const { error: rmErr } = await supabase.storage.from('property-files').remove([d.file_path]);
     if (rmErr) console.warn('[clients] το αρχείο θα το μαζέψει το purge-orphan-files:', rmErr.message);
     if (openId) loadDocs(openId);
@@ -654,15 +654,15 @@ export function useClients({ userId }: ClientsProps) {
   const parseIcalInput = () => {
     setIcalMsg(null); setIcalEvents(null);
     const text = icalText.trim();
-    if (!text) { setIcalMsg({ text: 'Επικόλλησε το περιεχόμενο του .ics ή χρησιμοποίησε τον σύνδεσμο παραπάνω.', error: true }); return; }
+    if (!text) { setIcalMsg({ text: (G ? G.pasteTheContentsOf : 'Επικόλλησε το περιεχόμενο του .ics ή χρησιμοποίησε τον σύνδεσμο παραπάνω.'), error: true }); return; }
     const evs = parseICal(text);
-    if (evs.length === 0) { setIcalMsg({ text: 'Δεν βρέθηκαν εγγραφές ημερολογίου στο κείμενο.', error: true }); return; }
+    if (evs.length === 0) { setIcalMsg({ text: (G ? G.noCalendarEntriesWere : 'Δεν βρέθηκαν εγγραφές ημερολογίου στο κείμενο.'), error: true }); return; }
     setIcalEvents(evs);
   };
   // Ανάκτηση από URL μέσω edge function (server-side fetch, παρακάμπτει το CORS).
   const fetchIcalFromUrl = async () => {
     const url = icalUrl.trim();
-    if (!url) { setIcalMsg({ text: 'Δώσε τον σύνδεσμο iCal (URL).', error: true }); return; }
+    if (!url) { setIcalMsg({ text: (G ? G.enterTheIcalLink : 'Δώσε τον σύνδεσμο iCal (URL).'), error: true }); return; }
     setIcalBusy(true); setIcalMsg(null); setIcalEvents(null);
     const ch = guessChannel(url);
     if (ch !== 'other') setIcalChannel(ch);
@@ -672,27 +672,27 @@ export function useClients({ userId }: ClientsProps) {
         // Το κείμενο του διακομιστή περνά μόνο όταν είναι ελληνικό· το αγγλικό
         // «non-2xx status code» της βιβλιοθήκης δεν φτάνει στον χρήστη.
         const detail = typeof data?.error === 'string' && /[Α-ώ]/.test(data.error) ? data.error : '';
-        setIcalMsg({ text: `Το ημερολόγιο δεν ανακτήθηκε από τον σύνδεσμο${detail ? `: ${detail}` : ''}. Αν δεν έχει ενεργοποιηθεί ο αυτόματος συγχρονισμός, άνοιξε τον σύνδεσμο, αντίγραψε το .ics και επικόλλησέ το κάτω.`, error: true });
+        setIcalMsg({ text: (G ? G.theCalendarCouldnT(detail ? `: ${detail}` : '') : `Το ημερολόγιο δεν ανακτήθηκε από τον σύνδεσμο${detail ? `: ${detail}` : ''}. Αν δεν έχει ενεργοποιηθεί ο αυτόματος συγχρονισμός, άνοιξε τον σύνδεσμο, αντίγραψε το .ics και επικόλλησέ το κάτω.`), error: true });
         setIcalBusy(false); return;
       }
       setIcalEvents((data.events || []) as ICalEvent[]);
-      if (!data.events?.length) setIcalMsg({ text: 'Δεν βρέθηκαν κρατήσεις στο ημερολόγιο.', error: true });
+      if (!data.events?.length) setIcalMsg({ text: (G ? G.noBookingsWereFound : 'Δεν βρέθηκαν κρατήσεις στο ημερολόγιο.'), error: true });
     } catch (e) {
-      setIcalMsg({ text: failed('Το ημερολόγιο δεν ανακτήθηκε', e), error: true });
+      setIcalMsg({ text: (G && X ? X.failed(G.theCalendarCouldnT2, e) : failed('Το ημερολόγιο δεν ανακτήθηκε', e)), error: true });
     } finally { setIcalBusy(false); }
   };
   // Αποθήκευση συνδέσμου για αυτόματο συγχρονισμό + άμεσος πρώτος συγχρονισμός.
   const saveIcalFeed = async () => {
     const url = icalUrl.trim();
-    if (!url || !icalPropertyId) { setIcalMsg({ text: 'Επίλεξε ακίνητο και δώσε τον σύνδεσμο iCal.', error: true }); return; }
+    if (!url || !icalPropertyId) { setIcalMsg({ text: (G ? G.pickAPropertyAnd : 'Επίλεξε ακίνητο και δώσε τον σύνδεσμο iCal.'), error: true }); return; }
     setIcalBusy(true); setIcalMsg(null);
     const { error } = await supabase.from('ical_feeds').upsert({
       user_id: userId, property_id: icalPropertyId, channel: icalChannel, url, include_blocked: icalIncludeBlocked, active: true,
     }, { onConflict: 'user_id,property_id,url' });
-    if (error) { setIcalMsg({ text: failed('Ο σύνδεσμος δεν αποθηκεύτηκε', error), error: true }); setIcalBusy(false); return; }
+    if (error) { setIcalMsg({ text: (G && X ? X.failed(G.theLinkWasnT, error) : failed('Ο σύνδεσμος δεν αποθηκεύτηκε', error)), error: true }); setIcalBusy(false); return; }
     await loadIcalFeeds();
     setIcalBusy(false);
-    setIcalMsg({ text: 'Ο σύνδεσμος αποθηκεύτηκε. Ο συγχρονισμός θα τρέχει αυτόματα· μπορείς και χειροκίνητα με «Συγχρονισμός τώρα».' });
+    setIcalMsg({ text: (G ? G.theLinkWasSaved : 'Ο σύνδεσμος αποθηκεύτηκε. Ο συγχρονισμός θα τρέχει αυτόματα· μπορείς και χειροκίνητα με «Συγχρονισμός τώρα».') });
     syncIcalNow(icalPropertyId);
   };
   // Άμεσος συγχρονισμός των αποθηκευμένων συνδέσμων (όλων ή ενός ακινήτου).
@@ -701,21 +701,20 @@ export function useClients({ userId }: ClientsProps) {
     try {
       const { data, error } = await supabase.functions.invoke('ical-sync', { body: { action: 'sync', propertyId } });
       if (error || !data?.ok) {
-        setIcalMsg({ text: failed('Ο συγχρονισμός δεν ολοκληρώθηκε', error ?? undefined), error: true });
+        setIcalMsg({ text: (G && X ? X.failed(G.syncDidnTFinish, error ?? undefined) : failed('Ο συγχρονισμός δεν ολοκληρώθηκε', error ?? undefined)), error: true });
       } else {
         const failed = (data.results || []).filter((r: { ok: boolean }) => !r.ok).length;
-        setIcalMsg({ text: `Συγχρονισμός ολοκληρώθηκε: ${(data.inserted || 0) === 1 ? '1 νέα κράτηση' : `${data.inserted || 0} νέες κρατήσεις`} από ${data.feeds || 0} συνδέσμους${failed ? ` (${failed} με σφάλμα)` : ''}.`, error: failed > 0 });
+        setIcalMsg({ text: (G ? G.syncDone(data.inserted || 0, data.feeds || 0, failed) : `Συγχρονισμός ολοκληρώθηκε: ${(data.inserted || 0) === 1 ? '1 νέα κράτηση' : `${data.inserted || 0} νέες κρατήσεις`} από ${data.feeds || 0} συνδέσμους${failed ? ` (${failed} με σφάλμα)` : ''}.`), error: failed > 0 });
         refresh();
       }
       loadIcalFeeds();
     } catch (e) {
-      setIcalMsg({ text: failed('Ο συγχρονισμός δεν ολοκληρώθηκε', e), error: true });
+      setIcalMsg({ text: (G && X ? X.failed(G.syncDidnTFinish, e) : failed('Ο συγχρονισμός δεν ολοκληρώθηκε', e)), error: true });
     } finally { setIcalBusy(false); }
   };
   const delIcalFeed = async (f: IcalFeed) => {
-    if (!(await confirmDialog('Να αφαιρεθεί ο σύνδεσμος αυτόματου συγχρονισμού; Οι ήδη εισαγμένες κρατήσεις παραμένουν.', { tone: 'negative', confirmLabel: 'Αφαίρεση' }))) return;
-    if (await saved('Ο σύνδεσμος συγχρονισμού δεν αφαιρέθηκε',
-      supabase.from('ical_feeds').delete().eq('id', f.id))) loadIcalFeeds();
+    if (!(await confirmDialog((G ? G.removeTheAutomaticSync : 'Να αφαιρεθεί ο σύνδεσμος αυτόματου συγχρονισμού; Οι ήδη εισαγμένες κρατήσεις παραμένουν.'), { tone: 'negative', confirmLabel: (G ? G.remove : 'Αφαίρεση') }))) return;
+    if (await saved('Ο σύνδεσμος συγχρονισμού δεν αφαιρέθηκε', supabase.from('ical_feeds').delete().eq('id', f.id), onFail(G?.theSyncLinkWasn))) loadIcalFeeds();
   };
   // Συνθετικός πελάτης ανά κανάλι για τις εισαγόμενες κρατήσεις (το iCal δεν
   // περιέχει ταυτότητα επισκέπτη). Δημιουργείται μία φορά, με σαφή ονομασία.
@@ -740,14 +739,14 @@ export function useClients({ userId }: ClientsProps) {
     // δύο εισαγωγές από επικόλληση και μία από συγχρονισμό.
     const drafts = icalToStayDrafts(icalEvents, { propertyId: icalPropertyId, channel: icalChannel })
       .filter(d => !d.cancelled && (icalIncludeBlocked || !d.blocked));
-    if (drafts.length === 0) { setIcalMsg({ text: 'Δεν υπάρχουν κρατήσεις προς εισαγωγή (μόνο μπλοκαρίσματα ημερομηνιών).', error: true }); setIcalBusy(false); return; }
+    if (drafts.length === 0) { setIcalMsg({ text: (G ? G.thereAreNoBookings : 'Δεν υπάρχουν κρατήσεις προς εισαγωγή (μόνο μπλοκαρίσματα ημερομηνιών).'), error: true }); setIcalBusy(false); return; }
     const clientId = await ensureChannelClient(icalChannel);
-    if (!clientId) { setIcalMsg({ text: failed('Ο επισκέπτης του καναλιού δεν δημιουργήθηκε'), error: true }); setIcalBusy(false); return; }
+    if (!clientId) { setIcalMsg({ text: (G && X ? X.failed(G.theChannelSGuest) : failed('Ο επισκέπτης του καναλιού δεν δημιουργήθηκε')), error: true }); setIcalBusy(false); return; }
     // Αποφυγή διπλοεγγραφών: κλειδί ακίνητο+άφιξη+αναχώρηση απέναντι στις υπάρχουσες.
     const existingKeys = new Set(stays.map(s => stayKey(s.property_id || '', s.check_in || '', s.check_out || '')));
     const fresh = drafts.filter(d => !existingKeys.has(stayKey(d.property_id, d.check_in, d.check_out)));
     const skipped = drafts.length - fresh.length;
-    if (fresh.length === 0) { setIcalMsg({ text: `Όλες οι ${drafts.length} κρατήσεις υπάρχουν ήδη. Καμία νέα εισαγωγή.` }); setIcalBusy(false); refresh(); return; }
+    if (fresh.length === 0) { setIcalMsg({ text: (G ? G.allBookingsAlreadyExist(drafts.length) : `Όλες οι ${drafts.length} κρατήσεις υπάρχουν ήδη. Καμία νέα εισαγωγή.`) }); setIcalBusy(false); refresh(); return; }
     const rows = fresh.map(d => ({
       user_id: userId, client_id: clientId, property_id: d.property_id,
       check_in: d.check_in, check_out: d.check_out, nights: d.nights, channel: d.channel,
@@ -756,10 +755,10 @@ export function useClients({ userId }: ClientsProps) {
     // Η παρτίδα των πενήντα ήταν γραμμένη εδώ· είναι κανόνας του πίνακα, όχι
     // της οθόνης και ζει πλέον στο στρώμα μαζί με τη διακοπή στο πρώτο σφάλμα.
     const { error } = await stayStore.addBatched(supabase, rows);
-    if (error) { setIcalMsg({ text: failed('Οι κρατήσεις δεν αποθηκεύτηκαν', error), error: true }); setIcalBusy(false); refresh(); return; }
+    if (error) { setIcalMsg({ text: (G && X ? X.failed(G.theBookingsWerenT, error) : failed('Οι κρατήσεις δεν αποθηκεύτηκαν', error)), error: true }); setIcalBusy(false); refresh(); return; }
     const inserted = rows.length;
     setIcalBusy(false);
-    setIcalMsg({ text: `${inserted === 1 ? 'Εισήχθη 1 κράτηση' : `Εισήχθησαν ${inserted} κρατήσεις`}${skipped > 0 ? ` · ${skipped} υπήρχαν ήδη` : ''}.` });
+    setIcalMsg({ text: (G ? G.importedN(inserted, skipped) : `${inserted === 1 ? 'Εισήχθη 1 κράτηση' : `Εισήχθησαν ${inserted} κρατήσεις`}${skipped > 0 ? ` · ${skipped} υπήρχαν ήδη` : ''}.`) });
     setIcalEvents(null); setIcalText(''); setIcalUrl('');
     refresh();
   };

@@ -93,6 +93,30 @@ import ApprovalPanel from './components/ApprovalPanel';
 import { fmtEur, type SavedLoan, type LoanScenario } from './components/TabLoanData';
 import { loanOptionsEn, euriborPeriodEn } from './components/loan/calc/enOptions';
 import { MONTH_MEAN } from '@/lib/market/ecb';
+// Φάση 11: Βραχυχρόνια, Επισκέπτες, Εξοπλισμός
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { FIXED_HOLIDAYS, recommendPrices, type PriceFactorKey } from '@/lib/pricing/dynamicPricing';
+import { shortTermCashflow } from '@/lib/tax/shortTermCashflow';
+import { AMA_COPY, AMA_DEACTIVATED } from '@/lib/property/ama';
+import { STAY_CHANNELS, NOTE_KINDS } from '@/lib/clients/clients';
+import { MSG_TEMPLATES, RETURN_DISCOUNT_PCT } from '@/lib/clients/messages';
+import { AMOUNT_BASIS_LABELS } from '@/lib/clients/stayAmounts';
+import { DOC_KINDS } from './components/clients/model';
+import { INVENTORY_CATEGORIES, ROOM_PRESETS, CONDITIONS, STARTER_PACK, DEFAULT_MAINTENANCE, type InventoryItem } from './components/inventory/model';
+import { inventoryShowMap } from './components/inventory/useInventoryShow';
+import { calcAgeDisplay, warrantyStatus } from './components/inventory/calc';
+import { replacementSuggestion } from '@/lib/inventory/depreciation';
+import { ENERGY_MODE_LABEL } from '@/lib/property/energy';
+import { MaintenanceTab } from './components/inventory/MaintenanceTab';
+import { HandoverTab } from './components/inventory/HandoverTab';
+import { RepairModal } from './components/inventory/RepairModal';
+import { BulkImportModal } from './components/inventory/BulkImportModal';
+import { InlineConditionEdit, RoomInput, ReplacementHint } from './components/inventory/Bits';
+import ClientCompose from './components/ClientCompose';
+import { EmailStayModal, IcalImportModal } from './components/clients/ImportModals';
+import TabPricing from './components/TabPricing';
+import TabInventory from './components/TabInventory';
 import { SPITI_MOU, SPITI_MOU_FUNDING } from '@/lib/loans/recommend';
 import { fe, fpRate } from '@/lib/core/format';
 import { ACCOUNTANT_EN } from '@/lib/i18n/en/app/accountant';
@@ -206,6 +230,57 @@ async function main() {
   await loadAppEn('accountant');
   await loadAppEn('archive');
   await loadAppEn('loan');
+  await loadAppEn('rental');
+  await loadAppEn('guests');
+  await loadAppEn('inventory');
+
+  // ── Φάση 11: ένα κενό που έμενε έξω από το JSX γινόταν δύο ─────────────
+  // Το εργαλείο της φάσης 10 έκοβε το κείμενο JSX από την πρώτη λέξη και άφηνε το
+  // κενό μπροστά της έξω: «{x} {LN ? … : ' τον μήνα'}» αποδιδόταν «x  τον μήνα».
+  const tsxFiles = (dir: string): string[] => readdirSync(dir).flatMap(f => {
+    const p = join(dir, f);
+    return statSync(p).isDirectory() ? tsxFiles(p) : /\.tsx$/.test(f) ? [p] : [];
+  });
+  for (const f of tsxFiles(join(process.cwd(), 'app/dashboard/components'))) {
+    const twice = readFileSync(f, 'utf8').match(/[^\s] +\{(\w+) \? \1\.\w+ : ' [^']*'\}/g) ?? [];
+    ok(`χωρίς διπλό κενό στο JSX: ${f.replace(/.*components\//, '')}`, twice.length === 0);
+  }
+
+  // ── Φάση 11: Βραχυχρόνια ─────────────────────────────────────────────
+  const R11 = (await import('@/lib/i18n/en/app/rental')).RENTAL_EN;
+  ok('βραχυχρόνια: λεξικό χωρίς ελληνικό γράμμα', !GREEK.test(JSON.stringify(R11)));
+  ok('βραχυχρόνια: κάθε σταθερή αργία στα αγγλικά', Object.keys(FIXED_HOLIDAYS).every(k => !!R11.holidays[k] && !GREEK.test(R11.holidays[k])));
+  const factorKeys = new Set<PriceFactorKey>();
+  for (const day of recommendPrices('2026-01-01', 366, { base: 100, today: '2026-01-01', bookedDates: new Set(['2026-01-03', '2026-08-14', '2026-08-16']) })) for (const f of day.factors) factorKeys.add(f.key);
+  ok('βραχυχρόνια: κάθε παράγοντας έχει κλειδί και αγγλική πηγή', factorKeys.size >= 4 && [...factorKeys].every(k => !!R11.factorSource[k]));
+  const cf = shortTermCashflow({ grossRevenue: 10000, platformFees: 1000, operatingExpenses: 500, municipalTax: 50, levyShortfall: 20, incomeTax: 900 } as never);
+  ok('βραχυχρόνια: κάθε βήμα του καθαρού στα αγγλικά', cf.steps.length === 7 && cf.steps.every(st => !!R11.steps[st.key] && !!R11.stepNote(st.key, false, '0,5%')));
+  ok('ΑΜΑ: κάθε κατάσταση στα αγγλικά', Object.keys(AMA_COPY).every(k => !!R11.amaCopy[k as keyof typeof R11.amaCopy]));
+  ok('ΑΜΑ: ο αριθμός από το AMA_DEACTIVATED', R11.amaMissing(AMA_DEACTIVATED.year, '12.145').includes(`In ${AMA_DEACTIVATED.year}, 12.145 listings`));
+
+  // ── Φάση 11: Επισκέπτες ──────────────────────────────────────────────
+  const G11 = (await import('@/lib/i18n/en/app/guests')).GUESTS_EN;
+  ok('επισκέπτες: λεξικό χωρίς ελληνικό γράμμα', !GREEK.test(JSON.stringify(G11)));
+  ok('επισκέπτες: κανάλια, σχόλια, έγγραφα, βάση ποσού', STAY_CHANNELS.every(c => !!G11.channels[c]) && NOTE_KINDS.every(k => !!G11.noteKinds[k]) && DOC_KINDS.every(k => !!G11.docKinds[k]) && Object.keys(AMOUNT_BASIS_LABELS).every(k => k in G11.basis));
+  const ctx11 = { clientName: 'Anna Smith', propertyName: 'Sea View', address: 'Odos 1', checkIn: '2026-07-01', checkOut: '2026-07-05' };
+  for (const t of MSG_TEMPLATES) {
+    const m = G11.buildMessage(t.id, ctx11);
+    ok(`μήνυμα «${t.id}»: αγγλικό, με όνομα και κατάλυμα`, !!G11.msgLabel[t.id] && !GREEK.test(m) && m.includes('Anna') && m.includes('Sea View'));
+  }
+  ok('μήνυμα επιστροφής: η έκπτωση από τη σταθερά', G11.buildMessage('returning', ctx11).includes(`${RETURN_DISCOUNT_PCT}%`) && G11.buildMessage('returning', { ...ctx11, discountPct: 15 }).includes('15%'));
+  ok('μήνυμα: η ημέρα άφιξης χωρίς μετατόπιση ζώνης', G11.buildMessage('welcome', ctx11).includes('1 July'));
+
+  // ── Φάση 11: Εξοπλισμός ──────────────────────────────────────────────
+  const IV11 = (await import('@/lib/i18n/en/app/inventory')).INVENTORY_EN;
+  ok('εξοπλισμός: λεξικό χωρίς ελληνικό γράμμα', !GREEK.test(JSON.stringify(IV11)));
+  ok('εξοπλισμός: λίστες στο ίδιο μήκος με τις ελληνικές', IV11.categories.length === INVENTORY_CATEGORIES.length && IV11.rooms.length === ROOM_PRESETS.length && IV11.conditions.length === CONDITIONS.length && IV11.starterNames.length === STARTER_PACK.length && IV11.maintTasks.length === DEFAULT_MAINTENANCE.length);
+  const ivMap = inventoryShowMap(IV11);
+  for (const v of [...INVENTORY_CATEGORIES, ...ROOM_PRESETS, ...CONDITIONS]) ok(`εξοπλισμός: «${v}» φαίνεται αγγλικά`, !GREEK.test(ivMap.get(v) ?? 'Ω'));
+  ok('εξοπλισμός: κάθε τρόπος μέτρησης ρεύματος', Object.keys(ENERGY_MODE_LABEL).every(k => !!IV11.energyMode[k as keyof typeof IV11.energyMode]));
+  ok('εξοπλισμός: ηλικία και εγγύηση στα αγγλικά, τα ελληνικά ίδια', calcAgeDisplay('2020-01-01', IV11).includes('years') && GREEK.test(calcAgeDisplay('2020-01-01')) && warrantyStatus('', IV11).label === 'No warranty' && warrantyStatus('') .label === 'Χωρίς εγγύηση');
+  const oldItem = { category: 'Έπιπλα', purchase_value: 500, purchase_date: '2000-01-01', condition: 'Κακή', warranty_expiry: '' } as never;
+  const repl11 = replacementSuggestion(oldItem);
+  ok('εξοπλισμός: κάθε λόγος αντικατάστασης έχει κλειδί', !!repl11.codes && repl11.codes.length === repl11.reasons.length && repl11.codes.every(c => !!IV11.replReason[c]));
 
   // ── Φάση 10: ο Φάκελος ακινήτου ─────────────────────────────────────
   const AR = (await import('@/lib/i18n/en/app/archive')).ARCHIVE_EN;
@@ -454,6 +529,8 @@ async function main() {
     { key: 'document', title: 'Τ', hint: 'Η', nav: 'scan', cta: 'Κ', done: false },
   ] } as unknown as StartPanelState;
   const nav = () => {};
+  const item11 = { id: 'i1', property_id: 'p1', user_id: 'u1', name: 'Bosch', category: INVENTORY_CATEGORIES[1], room: ROOM_PRESETS[2], brand: 'Bosch', model: 'X', serial_number: 'S1', purchase_value: 500, current_value: 0, purchase_date: '2020-01-01', warranty_expiry: '2027-01-01', condition: CONDITIONS[3], notes: '', photo_url: '', photos: [], energy_class: 'A', power_watts: 0, daily_hours_use: 0, energy_mode: null, kwh_per_100_cycles: 0, cycles_per_month: 0, annual_kwh: 0, replacement_cost: 600 } as unknown as InventoryItem;
+  const handover11 = { id: 'h', property_id: 'p1', handover_type: 'check_in' as const, tenant_name: 'Anna', tenant_phone: '', handover_date: '2026-10-01', notes: '', items_snapshot: [{ item_id: 'i1', name: 'Bosch', category: INVENTORY_CATEGORIES[1], condition_at_handover: CONDITIONS[3], condition_notes: '', photo_url: '' }], created_at: '2026-10-01' };
   const archiveFile = (id: string, kind: string, nameDate: string | null, value: number | null): BrowserFile => ({ id, kind, provider: null, nameDate, value, fileName: `${id}.pdf`, title: id, date: nameDate, isImage: false, url: null, downloadUrl: null, originalName: null, afm: null, sizeBytes: 1200 });
   const archiveNodes = folderTree([archiveFile('a1', ARCHIVE_KINDS[0], '2026-03-01', 35.66), archiveFile('a2', ARCHIVE_KINDS[1], null, null)]);
   // Ο Φάκελος δίνει στα κομμάτια του ετικέτες ήδη στη γλώσσα της οθόνης (TabDocuments): το ίδιο κι εδώ.
@@ -540,6 +617,21 @@ async function main() {
     ['δάνειο: σενάρια', () => createElement(Scenarios, { scenarios: loanScens, totalInt: 40000, editingId: null, setEditingId: nav, updScen: nav, applyScen: nav, delScen: nav, scenChart: [] } as never)],
     ['δάνειο: δικαιολογητικά', () => createElement(DocChecklist, { docs: [{ name: 'Tax return E1' }] })],
     ['δάνειο: έγκριση', () => createElement(ApprovalPanel, { amount: 120000, years: 25, ratePct: 3.5, propertyValue: 180000, incomeMonthly: 2500, fmtEur })],
+    // Φάση 11: Βραχυχρόνια, Επισκέπτες, Εξοπλισμός
+    ['βραχυχρόνια: η καρτέλα', () => createElement(TabPricing, { propertyId: 'p1', userId: 'u1' } as never)],
+    ['επισκέπτες: μαζικό μήνυμα', () => createElement(ClientCompose, { open: true, onClose: nav, clients: [], supabase: supa })],
+    ['επισκέπτες: εισαγωγή από email', () => createElement(EmailStayModal, { emailOpen: true, setEmailOpen: nav, emailDraft: null, parseEmail: nav, emailBusy: false, emailText: '', setEmailDraft: nav, saveEmailStay: nav, setEmailText: nav, emailErr: '', fGrid: {} } as never)],
+    ['επισκέπτες: εισαγωγή iCal', () => createElement(IcalImportModal, { icalOpen: true, setIcalOpen: nav, icalEvents: null, importIcal: nav, icalBusy: false, icalPropertyId: 'p1', setIcalPropertyId: nav, props: [{ id: 'p1', name: 'Sea View' }], icalChannel: 'airbnb', setIcalChannel: nav, secHead: (t: string) => t, icalUrl: '', setIcalUrl: nav, fetchIcalFromUrl: nav, saveIcalFeed: nav, icalFeedsFailed: false, loadIcalFeeds: nav, icalFeeds: [{ id: 'f', property_id: 'p1', channel: 'other', url: 'https://x', last_synced_at: '2026-10-01', last_status: 'ok' }], syncIcalNow: nav, delIcalFeed: nav, icalText: '', setIcalText: nav, parseIcalInput: nav, icalIncludeBlocked: false, setIcalIncludeBlocked: nav, icalMsg: null } as never)],
+    ['εξοπλισμός: η καρτέλα', () => createElement(TabInventory, { propertyId: 'p1', userId: 'u1' } as never)],
+    ['εξοπλισμός: συντήρηση, καμία', () => createElement(MaintenanceTab, { items: [item11], schedules: [], propertyId: 'p1', userId: 'u1', onSaved: nav })],
+    ['εξοπλισμός: συντήρηση, μία', () => createElement(MaintenanceTab, { items: [item11], schedules: [{ id: 's', property_id: 'p1', user_id: 'u1', item_id: 'i1', item_name: '', task: 'Boiler', interval_months: 12, last_done: '2026-01-01', next_due: '2026-12-10', notes: '', est_cost: 80 }], propertyId: 'p1', userId: 'u1', onSaved: nav })],
+    ['εξοπλισμός: πρωτόκολλα, κανένα', () => createElement(HandoverTab, { items: [item11], handovers: [], propertyId: 'p1', userId: 'u1', onSaved: nav })],
+    ['εξοπλισμός: πρωτόκολλα, ένα', () => createElement(HandoverTab, { items: [item11], handovers: [handover11], propertyId: 'p1', userId: 'u1', onSaved: nav })],
+    ['εξοπλισμός: επισκευές', () => createElement(RepairModal, { item: item11, repairs: [{ id: 'r', item_id: 'i1', user_id: 'u1', repair_date: '2026-01-01', cost: 400, technician: 'Nikos', description: 'Fix' } as never], onAdd: nav, onClose: nav, propertyId: 'p1', userId: 'u1' })],
+    ['εξοπλισμός: μαζική εισαγωγή', () => createElement(BulkImportModal, { propertyId: 'p1', userId: 'u1', onImported: nav, onClose: nav })],
+    ['εξοπλισμός: κατάσταση', () => createElement(InlineConditionEdit, { item: item11, onUpdate: nav })],
+    ['εξοπλισμός: χώρος', () => createElement(RoomInput, { value: ROOM_PRESETS[2], onChange: nav })],
+    ['εξοπλισμός: πρόταση αντικατάστασης', () => createElement(ReplacementHint, { item: item11 })],
     ['λογιστική που δεν διαβάστηκε', () => createElement(AccountingReadFailed, { onRetry: nav })],
     ['άδεια χρονιά, μακροχρόνια', () => createElement(AccountingStart, { year: 2026, income: { tab: 'tenant', label: 'Καταχώρηση ενοικίου', noun: 'ενοίκια' }, onIncome: nav, onExpense: nav })],
     ['άδεια χρονιά, χωρίς έσοδο', () => createElement(AccountingStart, { year: 2026, income: null, onIncome: nav, onExpense: nav })],

@@ -469,7 +469,7 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
           διάρκεια, το λέμε δίπλα στα νούμερα αντί να το υπονοούμε. */}
       {(rateType==='fixed'||rateType==='mixed')&&Number(fixedPeriod)<Y&&(
         <p style={{ ...TT.caption, color:'var(--text-tertiary)', marginTop:8 }}>
-          {LN ? LN.theTotalsAssume : 'Τα σύνολα υποθέτουν '}{fmtPct(effRate)} {LN ? LN.forTheWholeTerm : ' σε όλη τη διάρκεια· μετά τα '}{fixedPeriod} {LN ? LN.yearsTheRateChanges : ' έτη το επιτόκιο αλλάζει, οπότε είναι ενδεικτικά.'}</p>
+          {LN ? LN.theTotalsAssume : 'Τα σύνολα υποθέτουν '}{fmtPct(effRate)}{LN ? LN.forTheWholeTerm : ' σε όλη τη διάρκεια· μετά τα '}{fixedPeriod} {LN ? LN.yearsTheRateChanges : ' έτη το επιτόκιο αλλάζει, οπότε είναι ενδεικτικά.'}</p>
       )}
 
       {/* Ακίνητο και σκοπός — ενιαία κάρτα, ενιαίο πλέγμα πεδίων (χωρίς άνισα ύψη) */}

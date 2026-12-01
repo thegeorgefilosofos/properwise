@@ -23,17 +23,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import * as properties from '@/lib/data/properties';
-import { T, Btn, LinkBtn, InfoBanner, fd } from '@/components/Theme';
+import { T, Btn, LinkBtn, InfoBanner, fd, fn } from '@/components/Theme';
 import { saved } from '@/components/dbWrite';
 import { TextInput } from './UIComponents';
-import { amaState, amaSummary, cleanAma, isValidAmaFormat, amaLengthLooksUnusual, AMA_COPY, type AmaRow } from '@/lib/property/ama';
+import { amaState, amaSummary, cleanAma, isValidAmaFormat, amaLengthLooksUnusual, AMA_COPY, AMA_DEACTIVATED, type AmaRow } from '@/lib/property/ama';
 import { randomSuffix } from '@/lib/core/uploadPath';
 import { failed } from '@/lib/core/dbError';
 import { useLoad } from '@/app/hooks/useLoad';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 interface AmaProperty extends AmaRow { id: string; name: string }
 
 export default function AmaStrip({ userId, propertyId }: { userId: string; propertyId?: string }) {
+  const R = useAppEn('rental');
+  const X = useAppEn('errors');
+  const onFail = (msg?: string) => (msg && X ? (e: unknown) => X.failed(msg, e) : undefined);
   const supabase = createClient();
   const [props, setProps] = useState<AmaProperty[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -56,11 +60,11 @@ export default function AmaStrip({ userId, propertyId }: { userId: string; prope
     const { data, error } = await q.order('created_at');
     // Σε αποτυχία ΔΕΝ σβήνουμε ό,τι έχει ήδη διαβαστεί: μια στιγμιαία αστοχία
     // μετά από αποθήκευση δεν πρέπει να εξαφανίζει τη γραμμή του ΑΜΑ.
-    if (error) { setReadErr(failed('Τα ακίνητά σου δεν διαβάστηκαν', error)); setLoaded(true); return; }
+    if (error) { setReadErr((R && X ? X.failed(R.yourPropertiesCouldnT, error) : failed('Τα ακίνητά σου δεν διαβάστηκαν', error))); setLoaded(true); return; }
     setReadErr('');
     setProps((data || []) as AmaProperty[]);
     setLoaded(true);
-  }, [userId, propertyId, supabase]);
+  }, [userId, propertyId, supabase, R, X]);
 
   useLoad(load);
 
@@ -89,7 +93,7 @@ export default function AmaStrip({ userId, propertyId }: { userId: string; prope
     setBusy(true);
     // Νέος ΑΜΑ ⇒ η προηγούμενη επιβεβαίωση αγγελίας ΔΕΝ ισχύει πια.
     const ok = await saved('Ο αριθμός μητρώου δεν αποθηκεύτηκε', properties.update(supabase, p.id,
-      { ama: v, ama_listed_confirmed_at: v === (p.ama || '') ? p.ama_listed_confirmed_at : null }, userId));
+      { ama: v, ama_listed_confirmed_at: v === (p.ama || '') ? p.ama_listed_confirmed_at : null }, userId), onFail(R?.theRegistryNumberWasn));
     setBusy(false);
     if (!ok) return;
     setEditing(null); setDraft('');
@@ -99,7 +103,7 @@ export default function AmaStrip({ userId, propertyId }: { userId: string; prope
   const confirmListed = async (p: AmaProperty, on: boolean) => {
     setBusy(true);
     await saved('Η επιβεβαίωση αγγελίας δεν αποθηκεύτηκε', properties.update(supabase, p.id,
-      { ama_listed_confirmed_at: on ? new Date().toISOString() : null }, userId));
+      { ama_listed_confirmed_at: on ? new Date().toISOString() : null }, userId), onFail(R?.theListingConfirmationWasn));
     setBusy(false);
     load();
   };
@@ -110,8 +114,7 @@ export default function AmaStrip({ userId, propertyId }: { userId: string; prope
   // όταν δεν έχουμε καμία γραμμή, γιατί τότε είναι το μόνο αληθινό που ξέρουμε.
   const notice = readErr ? (
     <InfoBanner tone="negative">
-      {readErr} Ώσπου να διαβαστούν, ο έλεγχος του ΑΜΑ δεν έγινε: δεν ξέρουμε αν λείπει από κάποιο ακίνητο ούτε αν αναγράφεται στην αγγελία.
-    </InfoBanner>
+      {readErr}{R ? R.untilTheyAreRead : ' Ώσπου να διαβαστούν, ο έλεγχος του ΑΜΑ δεν έγινε: δεν ξέρουμε αν λείπει από κάποιο ακίνητο ούτε αν αναγράφεται στην αγγελία.'}</InfoBanner>
   ) : null;
 
   // Κανένα ακίνητο βραχυχρόνιας ⇒ καμία γραμμή. Δεν ενοχλούμε όποιον δεν αφορά.
@@ -144,10 +147,10 @@ export default function AmaStrip({ userId, propertyId }: { userId: string; prope
         }} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 'var(--fs-base)', fontWeight: 700, color: allOk ? 'var(--text-secondary)' : `var(--${tone})` }}>
-            {AMA_COPY[worst].title}
+            {R ? R.amaCopy[worst].title : AMA_COPY[worst].title}
           </div>
           <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 1.6, marginTop: 4 }}>
-            {AMA_COPY[worst].body}
+            {R ? (worst === 'missing' ? R.amaMissing(AMA_DEACTIVATED.year, fn(AMA_DEACTIVATED.count)) : R.amaCopy[worst].body) : AMA_COPY[worst].body}
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: rows.length ? 12 : 0 }}>
@@ -167,26 +170,25 @@ export default function AmaStrip({ userId, propertyId }: { userId: string; prope
                   {isEditing ? (
                     <>
                       <div style={{ flex: '1 1 190px', minWidth: 150 }}>
-                        <TextInput ariaLabel={`Αριθμός Μητρώου Ακινήτου: ${p.name}`} value={draft} onChange={v => setDraft(cleanAma(v))} placeholder="Αριθμός Μητρώου Ακινήτου" />
+                        <TextInput ariaLabel={(R ? R.propertyRegistryNumberAma(p.name) : `Αριθμός Μητρώου Ακινήτου: ${p.name}`)} value={draft} onChange={v => setDraft(cleanAma(v))} placeholder={R ? R.propertyRegistryNumberAma2 : 'Αριθμός Μητρώου Ακινήτου'} />
                       </div>
-                      <Btn variant="primary" onClick={() => saveAma(p, draft)} disabled={busy || !isValidAmaFormat(draft)}>Αποθήκευση</Btn>
-                      <Btn variant="ghost" onClick={() => { setEditing(null); setDraft(''); }}>Ακύρωση</Btn>
+                      <Btn variant="primary" onClick={() => saveAma(p, draft)} disabled={busy || !isValidAmaFormat(draft)}>{R ? R.save : 'Αποθήκευση'}</Btn>
+                      <Btn variant="ghost" onClick={() => { setEditing(null); setDraft(''); }}>{R ? R.cancel : 'Ακύρωση'}</Btn>
                     </>
                   ) : st === 'missing' ? (
-                    <Btn variant="primary" onClick={() => { setEditing(p.id); setDraft(cleanAma(p.ama || '')); }}>Καταχώρησε τον ΑΜΑ</Btn>
+                    <Btn variant="primary" onClick={() => { setEditing(p.id); setDraft(cleanAma(p.ama || '')); }}>{R ? R.enterTheAma : 'Καταχώρησε τον ΑΜΑ'}</Btn>
                   ) : (
                     <>
-                      <span style={{ fontSize: 12, fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', color: 'var(--text-secondary)' }}>ΑΜΑ {p.ama}</span>
-                      <LinkBtn onClick={() => { setEditing(p.id); setDraft(cleanAma(p.ama || '')); }}>Αλλαγή</LinkBtn>
+                      <span style={{ fontSize: 12, fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', color: 'var(--text-secondary)' }}>{R ? R.ama : 'ΑΜΑ '}{p.ama}</span>
+                      <LinkBtn onClick={() => { setEditing(p.id); setDraft(cleanAma(p.ama || '')); }}>{R ? R.change : 'Αλλαγή'}</LinkBtn>
                       {/* Η επιβεβαίωση είναι ρητή πράξη με ημερομηνία, όχι σιωπηλή
                           παραδοχή: όποιος αλλάξει αγγελία πρέπει να την ξανακάνει. */}
                       <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12, color: 'var(--text-secondary)' }}>
                         <input type="checkbox" checked={st === 'ok'} disabled={busy}
                           onChange={e => confirmListed(p, e.target.checked)}
                           style={{ width: 15, height: 15, accentColor: 'var(--accent)', cursor: 'pointer' }} />
-                        Αναγράφεται στην αγγελία
-                        {st === 'ok' && p.ama_listed_confirmed_at && (
-                          <span style={{ ...lbl, color: 'var(--text-tertiary)' }}>επιβεβαιώθηκε {fd(p.ama_listed_confirmed_at)}</span>
+                        {R ? R.shownInTheListing : 'Αναγράφεται στην αγγελία'}{st === 'ok' && p.ama_listed_confirmed_at && (
+                          <span style={{ ...lbl, color: 'var(--text-tertiary)' }}>{R ? R.confirmed : 'επιβεβαιώθηκε '}{fd(p.ama_listed_confirmed_at)}</span>
                         )}
                       </label>
                     </>
@@ -198,8 +200,7 @@ export default function AmaStrip({ userId, propertyId }: { userId: string; prope
 
           {editing && amaLengthLooksUnusual(draft) && (
             <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--warning)', marginTop: 8 }}>
-              Ο αριθμός έχει {draft.length} ψηφία, που είναι ασυνήθιστο. Έλεγξέ τον στο myAADE πριν τον αποθηκεύσεις.
-            </div>
+              {R ? R.theNumberHas : 'Ο αριθμός έχει '}{draft.length}{R ? R.digitsWhichIsUnusual : ' ψηφία, που είναι ασυνήθιστο. Έλεγξέ τον στο myAADE πριν τον αποθηκεύσεις.'}</div>
           )}
         </div>
       </div>
