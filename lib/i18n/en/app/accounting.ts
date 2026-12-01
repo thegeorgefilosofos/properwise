@@ -30,7 +30,7 @@ const props = (n: number) => count(n, 'property', 'properties');
 const plan = (id: PlanId) => PLAN_COPY_EN[id].name;
 
 /** Ο,τι φεύγει προς τον λογιστή μένει ελληνικό· η οθόνη το λέει μία φορά. */
-const GREEK_FILE = 'The file is in Greek, as AADE and your accountant need it.';
+const GREEK_FILE = 'The official file stays in Greek, because AADE and your accountant receive it in Greek.';
 
 /**
  * Τα δικαιολογητικά του φακέλου (lib/accounting/dossier.ts), ανά αναγνωριστικό.
@@ -581,7 +581,7 @@ export const ACCOUNTING_EN = {
     source: { pdf: 'from a PDF', paste: 'by pasting', manual: 'by hand' } as Record<string, string>,
     exportFailed: 'The export didn’t finish. Try again.',
     nothingToExport: 'There is no property to export.',
-    exported: (year: number, n: number) => `Form E2 ${year} downloaded · ${props(n)}. The file is in Greek, as AADE needs it.`,
+    exported: (year: number, n: number) => `Form E2 ${year} downloaded · ${props(n)}. It is the schedule of property income you file with AADE; the file is in Greek, as AADE needs it.`,
     atakSaved: 'ATAK saved',
     atakNotSaved: 'The ATAK wasn’t saved',
     originalFailed: 'The original can’t be opened right now. Try again.',

@@ -11,8 +11,11 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { ACTIVATION_MIN_PROPERTIES, ACTIVATION_MIN_DOCUMENTS } from '@/lib/referral/referral';
+import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
+import type { PlanId } from '@/lib/billing/plans';
 
 export const REFERRAL_EN = {
+  planName: (id: PlanId) => PLAN_COPY_EN[id].name,
   rewardsGreek: 'Reward amounts and trial terms are shown in Greek. The program terms are in English.',
   ledePro: 'Every owner you invite reaches you with the same file, in the same structure, with file names that don’t change from year to year. You stop chasing documents in June.',
   ledeIndividual: 'Show them how to put their property in order.',

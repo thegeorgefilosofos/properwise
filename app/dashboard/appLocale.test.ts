@@ -192,6 +192,16 @@ import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
 import { RENO_39B_CAP } from '@/lib/accounting/renovation39b';
 import { ANAK_CAP } from '@/lib/accounting/anakainisi2026';
 import { APP_FMT } from '@/lib/i18n/en/app/format';
+// Φάση 14: χρέωση και Νόα στα αγγλικά
+import {
+  BILLING_SCREENS_EN, SUBSCRIPTION_NOTICES, SUBSCRIPTION_NOTICES_EN, REVOKED_CHECKOUT_REFUSAL_EN,
+  INVITE_ACCESS_EN, INVITE_PLAN_REFUSAL_EN, PROSTASIA_ACCESS_EN, MYDATA_ACCESS_EN,
+} from '@/lib/legal/billingWords';
+import { fillWords } from './components/useBillingWords';
+import { testerErrorMessage, TESTER_SAY } from '@/lib/billing/billingErrors';
+import { NOA_ENGLISH, wantsEnglish } from '@/lib/assistant/noaLanguage';
+import { noaSystemBlocks } from './components/assistantPersona';
+import { PLAN_COPY_EN as PLAN_COPY_EN14 } from '@/lib/i18n/en/plans';
 
 let passed = 0, failed = 0;
 const fails: string[] = [];
@@ -328,6 +338,22 @@ async function main() {
   ok('πακέτα: ο σύνδεσμος στον αγγλικό τιμοκατάλογο', plansEn13.includes('href="/en/pricing"'));
   ok('πακέτα: η δοκιμή μένει ελληνική, σημειωμένη', plansEn13.includes('lang="el"'));
   const refEn13 = renderToStaticMarkup(createElement(AppLocaleProvider, { locale: 'en' }, createElement(TabReferral, { userId: 'u1', plan: 'free', profileType: 'individual' } as never)));
+  // ── Φάση 14: οι λέξεις της χρέωσης στα αγγλικά, από το billingWords ─────
+  ok('χρέωση: οι αγγλικές φράσεις χωρίς ελληνικό γράμμα', !GREEK.test(JSON.stringify([BILLING_SCREENS_EN, SUBSCRIPTION_NOTICES_EN, REVOKED_CHECKOUT_REFUSAL_EN, INVITE_ACCESS_EN, INVITE_PLAN_REFUSAL_EN, PROSTASIA_ACCESS_EN, MYDATA_ACCESS_EN])));
+  ok('χρέωση: κάθε ειδοποίηση της συνδρομής έχει αγγλικό δίδυμο με το ίδιο {date}', Object.keys(SUBSCRIPTION_NOTICES).every(k => SUBSCRIPTION_NOTICES_EN[k as keyof typeof SUBSCRIPTION_NOTICES].includes('{date}')));
+  ok('χρέωση: κανένας αριθμός γραμμένος με το χέρι στις φράσεις των οθονών', !/\d/.test(JSON.stringify(BILLING_SCREENS_EN).replace(/1\.234,50€|02\/11\/2026/g, '')));
+  ok('χρέωση: η λέξη «free» δεν γράφεται δίπλα σε πακέτο', !/\bfree\b/i.test(JSON.stringify(BILLING_SCREENS_EN)));
+  ok('χρέωση: τα κενά γεμίζουν από τον κώδικα', fillWords(BILLING_SCREENS_EN.subscription.renews, { date: '02/11/2026' }) === 'Renews on 02/11/2026' && fillWords('{x} {y}', { x: 1 }) === '1 {y}');
+  ok('χρέωση: το πακέτο χωρίς συνδρομή με το όνομα του PLAN_COPY_EN', SUBSCRIPTION_NOTICES_EN.refund.includes(`“${PLAN_COPY_EN14.free.name}”`));
+  const say14 = BILLING_SCREENS_EN.subscription.testerSay;
+  ok('κωδικός δοκιμαστή: αγγλικές αρνήσεις, όχι ο ελληνικός λόγος του διακομιστή', testerErrorMessage(401, { error: 'Ελληνικό' }, say14) === say14.wrong && testerErrorMessage(429, { error: 'Ελληνικό' }, say14) === say14.tooMany && testerErrorMessage(500, null, say14) === say14.server);
+  ok('κωδικός δοκιμαστή: στα ελληνικά ίδια συμπεριφορά', testerErrorMessage(401, { error: 'Λάθος' }) === 'Λάθος' && testerErrorMessage(500, null) === TESTER_SAY.server);
+  // ── Φάση 14: η Νόα στα αγγλικά ──────────────────────────────────────
+  ok('Νόα: το μπλοκ της γλώσσας στα αγγλικά, χωρίς ελληνικό γράμμα', !GREEK.test(NOA_ENGLISH) && /Reply in clear, natural English/.test(NOA_ENGLISH));
+  ok('Νόα: τα ονόματα των οθονών όπως το αγγλικό μενού', /“Account”/.test(NOA_ENGLISH) && /“Overview”/.test(NOA_ENGLISH));
+  ok('Νόα: μόνο το ακριβές «en» ζητά αγγλικά', wantsEnglish('en') && !wantsEnglish('EN') && !wantsEnglish(true) && !wantsEnglish(undefined));
+  const blocks14 = noaSystemBlocks([{ role: 'user', content: 'x' }], 'p');
+  ok('Νόα: τα δύο ελληνικά μπλοκ δεν άλλαξαν', !!blocks14 && blocks14.length === 2 && blocks14[1].text === 'p');
   ok('συνεργάτες: οι ανταμοιβές μένουν ελληνικές και το λέει', refEn13.includes(RF13.rewardsGreek) && refEn13.includes('lang="el"') && refEn13.includes('href="/en/terms#systaseis"'));
 
   // ── Φάση 12: Επαφές ──────────────────────────────────────────────────
@@ -471,7 +497,8 @@ async function main() {
   for (const [i, c] of noaCtxs.entries()) {
     ok(`Νόα ${i}: ίδιο πλήθος προτεινόμενων ερωτήσεων`, NOA_EN.openers(c).length === suggestedOpeners(c).length);
     ok(`Νόα ${i}: ερωτήσεις και χαιρετισμός χωρίς ελληνικό γράμμα`, !GREEK.test(strip([...NOA_EN.openers(c), NOA_EN.greeting(c)].join(' '))));
-    ok(`Νόα ${i}: ο χαιρετισμός λέει ότι απαντά στα ελληνικά`, NOA_EN.greeting(c).includes(NOA_EN.greekNote));
+    // Φάση 14: η Νόα απαντά στα αγγλικά· ο χαιρετισμός δεν λέει πια «in Greek».
+    ok(`Νόα ${i}: ο χαιρετισμός δεν λέει ότι απαντά στα ελληνικά`, !/in Greek/i.test(NOA_EN.greeting(c)));
     ok(`Νόα ${i}: τα ελληνικά δεν άλλαξαν`, typeof noaGreeting('Νόα', c) === 'string');
   }
   ok('Νόα: λεξικό χωρίς ελληνικό γράμμα, χωρίς «assistant»', !GREEK.test(JSON.stringify(NOA_EN)) && !/assistant/i.test(JSON.stringify(NOA_EN)));

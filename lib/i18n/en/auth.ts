@@ -169,7 +169,7 @@ export const ASIDE_EN = {
     sub: 'Income, expenses, leases and taxes, for one property or a whole portfolio in Greece.',
     pillars: () => [
       { label: 'From photo to the right place', text: 'Photograph a bill, lease or insurance policy. The app reads it, you check the details, and it is filed.' },
-      { label: 'Noa, by voice or text', text: 'Ask in Greek and get answers from your own property data.' },
+      { label: 'Noa, by voice or text', text: 'Ask in English and get answers from your own property data.' },
       { label: 'Your finances, clearly', text: `Yield, bills, deadlines and ${declarationYear(athensToday())} taxes, on one screen.` },
     ],
   },

@@ -59,7 +59,7 @@ export const TOUR_EN = {
     'Every deadline shows the days left, ENFIA instalments included.',
     'Your rental tax, worked out from your own rent.',
     'A complete file for your accountant in Greece.',
-    `${NOA} answers in Greek, from your own numbers.`,
+    `${NOA} answers in English, from your own numbers.`,
   ] as const,
   note: `The video shows an English preview of the app. ${APP_LANGUAGE_EN}`,
 };
@@ -76,7 +76,7 @@ export const HOW_EN = {
 };
 
 export const featuresEn = (year: number) => [
-  { t: `${NOA}, in Greek`, d: 'Compares and suggests using your own numbers, not generalities.', i: 'M21 12a8 8 0 0 1-8 8H8l-5 3 1.4-4.2A8 8 0 1 1 21 12M8.5 12h.01M12 12h.01M15.5 12h.01' },
+  { t: `${NOA}, in English`, d: 'Compares and suggests using your own numbers, not generalities.', i: 'M21 12a8 8 0 0 1-8 8H8l-5 3 1.4-4.2A8 8 0 1 1 21 12M8.5 12h.01M12 12h.01M15.5 12h.01' },
   { t: 'Utilities and insurance', d: 'Electricity and home insurance, from published tariffs.', i: 'M3 12h4l3 8 4-16 3 8h4' },
   { t: 'Mortgages without surprises', d: 'Payments, rates and transfer costs, with a bank comparison.', i: 'M3 21h18M5 21V7l8-4v18M19 21V11l-6-4' },
   { t: 'Yield and letting scenarios', d: 'Net yield after tax, short-term lets side by side with long-term.', i: 'M18 7a6 6 0 1 0 0 10M4 10h9M4 14h9' },

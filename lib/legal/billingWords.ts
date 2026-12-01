@@ -64,6 +64,10 @@ import { SCAN_LIMITS } from '@/lib/billing/aiLimits';
 import { INVITE_LIMITS } from '@/lib/billing/inviteLimits';
 import { PROFESSIONAL_MIN_PLAN, FEATURE_MIN_PLAN } from '@/lib/billing/entitlements';
 import { PAST_DUE_GRACE_DAYS } from '@/lib/billing/subscription';
+import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
+
+/** Το όνομα ενός πακέτου στα αγγλικά, από το PLAN_COPY_EN, για τα αγγλικά δίδυμα πιο κάτω. */
+const planEn = (id: keyof typeof PLANS): string => PLAN_COPY_EN[id].name;
 
 // ── ΜΕΤΑ ΤΗ ΔΟΚΙΜΗ: ΤΟ ΔΩΡΕΑΝ ΠΑΚΕΤΟ, ΟΧΙ ΔΙΑΓΡΑΦΗ ────────────────────────
 // ΑΠΟΦΑΣΗ ΙΔΙΟΚΤΗΤΗ (25.09.2026). Ως τώρα, χωρίς συνδρομή ο λογαριασμός
@@ -323,6 +327,17 @@ export const SUBSCRIPTION_NOTICES = {
   dispute:
     `Η πληρωμή σου αμφισβητήθηκε στην τράπεζα στις {date} και η πρόσβαση στο πακέτο έκλεισε. Ο λογαριασμός συνεχίζει στο πακέτο «${PLANS.free.name}» και τα δεδομένα σου μένουν. Για τη συνδρομή σου γράψε μας από την υποστήριξη.`,
 } as const;
+/** Οι ίδιες ειδοποιήσεις στα αγγλικά, λέξη προς λέξη, για την εφαρμογή στα αγγλικά. */
+export const SUBSCRIPTION_NOTICES_EN = {
+  pastDue:
+    'The last charge did not go through. Your plan stays open until {date}, while the merchant retries the card. Update your card from subscription management.',
+  pastDueOver:
+    `The charge did not go through and the ${PAST_DUE_GRACE_DAYS} days of grace ended on {date}. The account continues on the “${planEn('free')}” plan without a subscription and your data stays. Update your card from subscription management: once the payment goes through, your plan opens again.`,
+  refund:
+    `Your payment was refunded on {date} and access to the plan closed. The account continues on the “${planEn('free')}” plan and your data stays. For your subscription, write to us from support.`,
+  dispute:
+    `Your payment was disputed with the bank on {date} and access to the plan closed. The account continues on the “${planEn('free')}” plan and your data stays. For your subscription, write to us from support.`,
+} as const;
 
 /**
  * Η ΑΡΝΗΣΗ ΝΕΟΥ ΤΑΜΕΙΟΥ ΜΕΤΑ ΑΠΟ ΕΠΙΣΤΡΟΦΗ Ή ΑΜΦΙΣΒΗΤΗΣΗ (έλεγχος του PR 558, M2).
@@ -331,6 +346,9 @@ export const SUBSCRIPTION_NOTICES = {
  */
 export const REVOKED_CHECKOUT_REFUSAL =
   'Η πρόσβαση στο πακέτο έκλεισε μετά από επιστροφή ή αμφισβήτηση πληρωμής. Πριν από νέα αγορά γράψε μας από την υποστήριξη, ώστε να κλείσει πρώτα η προηγούμενη συνδρομή.';
+/** Η ίδια άρνηση στα αγγλικά. */
+export const REVOKED_CHECKOUT_REFUSAL_EN =
+  'Access to the plan closed after a payment refund or dispute. Before a new purchase, write to us from support so the previous subscription is closed first.';
 
 /**
  * Ποιος στέλνει πρόσκληση πελατών με email και με ποια όρια στη δοκιμή.
@@ -349,6 +367,10 @@ const INVITE_TRIAL = `στη δοκιμή έως ${INVITE_LIMITS.trialPerDay} τ
 export const INVITE_ACCESS = `Για πακέτο «${PLANS[PROFESSIONAL_MIN_PLAN].name}» και πάνω· ${INVITE_TRIAL}.`;
 /** Η άρνηση της βάσης (`plan_required`), με τα ίδια όρια. */
 export const INVITE_PLAN_REFUSAL = `Η πρόσκληση με email ανοίγει στο πακέτο «${PLANS[PROFESSIONAL_MIN_PLAN].name}» και πάνω· ${INVITE_TRIAL}.`;
+const INVITE_TRIAL_EN = `in the trial up to ${INVITE_LIMITS.trialPerDay} a day and ${INVITE_LIMITS.trialTotal} in total`;
+/** Τα ίδια στα αγγλικά, με τα ίδια όρια. */
+export const INVITE_ACCESS_EN = `For the “${planEn(PROFESSIONAL_MIN_PLAN)}” plan and above; ${INVITE_TRIAL_EN}.`;
+export const INVITE_PLAN_REFUSAL_EN = `Email invitations open on the “${planEn(PROFESSIONAL_MIN_PLAN)}” plan and above; ${INVITE_TRIAL_EN}.`;
 
 /**
  * Από ποιο πακέτο ανοίγει η Προστασία ιδιοκτήτη (απόφαση ιδιοκτήτη 12/11/2026).
@@ -356,6 +378,7 @@ export const INVITE_PLAN_REFUSAL = `Η πρόσκληση με email ανοίγ�
  * οθόνη (ProstasiaEntry) το διαβάζει από το /api/billing/words.
  */
 export const PROSTASIA_ACCESS = `Η Προστασία ιδιοκτήτη περιλαμβάνεται από το πακέτο «${PLANS[FEATURE_MIN_PLAN.foreclosure_protection].name}» και πάνω.`;
+export const PROSTASIA_ACCESS_EN = `Owner protection is included from the “${planEn(FEATURE_MIN_PLAN.foreclosure_protection)}” plan and above.`;
 
 /**
  * Από ποιο πακέτο ανοίγει η Σύνδεση myDATA (απόφαση ιδιοκτήτη 24/11/2026). Ιδιος
@@ -363,6 +386,7 @@ export const PROSTASIA_ACCESS = `Η Προστασία ιδιοκτήτη περ
  * /api/billing/words.
  */
 export const MYDATA_ACCESS = `Η Σύνδεση myDATA περιλαμβάνεται από το πακέτο «${PLANS[FEATURE_MIN_PLAN.mydata_sync].name}» και πάνω.`;
+export const MYDATA_ACCESS_EN = `The myDATA connection is included from the “${planEn(FEATURE_MIN_PLAN.mydata_sync)}” plan and above.`;
 
 /**
  * Το δικαίωμα του νόμου για τον καταναλωτή, σε μία πρόταση για τα ψιλά του
@@ -740,3 +764,134 @@ export function billingWordsEn(
 export const TRIAL_LINE = { one: 'Δοκιμή · {n} ημέρα', many: 'Δοκιμή · {n} ημέρες' } as const;
 /** Η ίδια γραμμή στα αγγλικά, για την εφαρμογή στα αγγλικά (lib/i18n/appEn.tsx). */
 export const TRIAL_LINE_EN = { one: 'Trial · {n} day', many: 'Trial · {n} days' } as const;
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ΟΙ ΟΘΟΝΕΣ ΤΗΣ ΧΡΕΩΣΗΣ ΣΤΑ ΑΓΓΛΙΚΑ (φάση 14)
+// ─────────────────────────────────────────────────────────────────────────
+// Η κάρτα της συνδρομής (Billing.tsx), η υπαναχώρηση, οι ανταμοιβές του
+// Προγράμματος συνεργατών (TabReferral.tsx), η κλήρωση της γνώμης
+// (Feedback.tsx), οι γραμμές δοκιμής και δωρεάν μηνών του Λογαριασμού
+// (TabSettings.tsx) και το σήμα της δοκιμής στη σύγκριση πακέτων. Τα ελληνικά
+// τους μένουν στις οθόνες όπως ήταν· εδώ το αγγλικό δίδυμο, λέξη προς λέξη,
+// χωρίς νέα υπόσχεση. Αριθμοί, ημερομηνίες, τιμές και ονόματα πακέτων ΔΕΝ
+// γράφονται εδώ: μπαίνουν από την οθόνη στις θέσεις `{…}`, από τις ίδιες
+// σταθερές (lib/billing/**, lib/referral/referral.ts) με τα ελληνικά.
+// Φτάνουν στον περιηγητή από το /api/billing/words?lang=en.
+// ═══════════════════════════════════════════════════════════════════════════
+export const BILLING_SCREENS_EN = {
+  subscription: {
+    title: 'Subscription',
+    plan: 'Plan',
+    tester: 'Tester account. All plans are open without charge and you can change plan whenever you like.',
+    testerSince: 'The status was given on {date}. When the trial ends, we will tell you before anything changes.',
+    renews: 'Renews on {date}',
+    inTrial: 'In trial',
+    active: 'Active',
+    cancelledRunning: 'The subscription has been cancelled and runs until {date}. After that date the account continues on the no-subscription “{plan}” plan.',
+    cancelledOver: 'The subscription ended on {date}. The account continues on the no-subscription “{plan}” plan; choose a plan to get back what you had.',
+    holding: 'You asked to change to {to}. You keep {from} until {date}, because you have already paid for it.',
+    cycle: 'Billing cycle',
+    monthly: 'Monthly',
+    annual: 'Annual',
+    perMonth: 'Per month',
+    aMonth: 'a month',
+    withVat: ', incl. VAT',
+    billedAnnually: ', billed annually at {price}',
+    opening: 'Opening…',
+    payByCard: 'Pay by card',
+    changing: 'Changing…',
+    toCycle: { monthly: 'Change to monthly billing', annual: 'Change to annual billing' },
+    toPlan: 'Change to {plan}',
+    manage: 'Manage subscription',
+    trialChange: 'You are not charged today. The first charge is made {when}, at the new price.',
+    trialChangeOn: 'on {date}',
+    trialChangeEnd: 'when the trial ends',
+    downgrade: 'No money is refunded. You keep “{plan}” {until} and from then on you are charged the new price.',
+    downgradeUntil: 'until {date}',
+    downgradeRenewal: 'until the renewal',
+    upgrade: 'Only the difference is charged today, for the days left until the renewal.',
+    stopAnytime: 'You can stop whenever you like and the subscription runs until the end of the period you have paid for.',
+    unreachable: 'Card payment is not available right now. Your subscription does not change.',
+    unknownPlan: 'Unknown plan or cycle.',
+    alreadyActive: 'There is already an active subscription. Plan changes are made from subscription management.',
+    checkoutFailed: 'The checkout did not open.',
+    checkout: 'Checkout',
+    portal: 'Subscription management',
+    doorFailed: '{what} did not open. Check your connection and try again.',
+    doorLater: '{what} did not open. Try again shortly.',
+    planKept: 'You keep “{plan}” until {date}',
+    planNow: 'Your plan is now “{plan}”',
+    planFailed: 'The plan did not change. Try again.',
+    planOffline: 'The plan did not change. Check your connection.',
+    inviteCode: 'This is an invitation code. It only works through the sign-up link.',
+    testerCode: 'I have a tester code',
+    code: 'Code',
+    testerCodeAria: 'Tester code',
+    redeem: 'Redeem',
+    redeemed: 'Code redeemed',
+    redeemOffline: 'Redeeming did not finish. Check your connection.',
+    testerSay: {
+      wrong: 'The code is not recognised.',
+      tooMany: 'Too many attempts. Try again tomorrow.',
+      server: 'Redeeming did not finish. The code may be correct; try again shortly.',
+      origin: 'It did not go through. Refresh the page and try again.',
+      mfa: 'This needs the code from your authenticator app. Log in again and try once more.',
+    },
+  },
+  withdrawal: {
+    title: 'Withdrawal',
+    text: 'As a consumer you withdraw from the contract within {days} days of concluding it, without giving a reason. You see the statement before you confirm it and receive proof by email.',
+    label: 'Withdraw from the contract here',
+  },
+  comparison: { inTrial: 'In trial' },
+  account: {
+    trying: 'You are trying {plan} for {days}, without charge.',
+    oneMoreDay: 'one more day',
+    moreDays: '{n} more days',
+    comp: 'You have “{plan}” without charge{until}, from the Invitation program.',
+    compUntil: ' up to and including {date}',
+  },
+  referral: {
+    rewardSlot: 'One property without charge for {months}',
+    rewardMonths: '{months} “{plan}” without charge',
+    ledePro: 'Every owner you invite reaches you with the same file, in the same structure, with file names that don’t change from year to year. You stop chasing documents in June and earn months of “{plan}” without charge.',
+    ledeIndividual: 'Show them how to put their property in order. For every friend who {activates}, you earn one property slot for {months}.',
+    activates: 'adds {props} and scans {docs}',
+    stepProTitle: 'You earn subscription months',
+    stepProText: 'Months of “{plan}” without charge.',
+    stepIndividualText: 'One extra property for {months}.',
+    targetHold: '{hold} From then on, {target} subscribers in one month give +{months} of subscription without charge, and {streak} such months in a row give partner status.',
+    capLine: '{merge} Up to {months} in total.',
+    merge: 'Your rewards merge into the best plan you have earned.',
+    proPaidReward: '+{months} “{plan}” without charge',
+    partnerGift: '{months} “{plan}” as a gift, once you get it',
+    partnerMonthly: 'Each month that hits the target gives {months} of subscription without charge',
+    closesTomorrow: 'The month closes tomorrow.',
+    closesIn: 'The month closes in {n} days.',
+    shortOne: 'You are one subscriber short',
+    shortMany: 'You are {n} subscribers short',
+    toSecure: 'to secure the month without charge.',
+    toKeep: 'to keep your consecutive months.',
+    youSlot: 'One extra property',
+    youMonths: '+{months} “{plan}”',
+    youSlotText: 'for {months}, on your plan, for every friend who {activates}.',
+    youMonthsText: 'on your subscription, for every friend who {activates}.',
+    friendTrial: '{n} days of trial',
+    friendPlan: 'with the features of “{plan}”, like every new account.',
+    proBonus: '+{months} “{plan}”',
+    proBonusText: 'as soon as someone you invited subscribes to “{plan}”. A whole month, not one property.',
+    neverCash: 'Always in subscription months or property slots, never in cash.',
+    friendStart: 'You start with a {n}-day trial',
+    invitePro: 'For your property, I recommend PROPERWISE. It keeps your finances in order and prepares the details for your tax return correctly, so you don’t have to run around. {start}: {link}',
+    inviteIndividual: 'I organise my property with PROPERWISE and it has made life much easier: I scan bills and see taxes and returns. Take a look. {start}: {link}',
+    subjectPro: 'Invitation to PROPERWISE for your clients’ properties',
+    subjectIndividual: 'I recommend PROPERWISE for your property',
+  },
+  feedback: {
+    done: 'Done. The “{plan}” year was credited to your account and you can see it under Subscription.',
+    won: 'You won a year of “{plan}” subscription. It is credited the moment you accept.',
+    deadline: ' Deadline to accept: {date}.',
+    pooled: 'You are also in the draw for a year of “{plan}” subscription, without charge.',
+    draw: 'With one comment a month you enter the draw for a year of “{plan}” subscription.',
+  },
+} as const;
