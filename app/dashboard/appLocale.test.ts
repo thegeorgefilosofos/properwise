@@ -75,6 +75,9 @@ import { EventModal } from './components/calendar/EventModal';
 import { SubscribeModal } from './components/calendar/SubscribeModal';
 import { DaySheet } from './components/calendar/MonthView';
 import CalendarFeedRow from './components/CalendarFeedRow';
+import { NOA_EN } from '@/lib/i18n/en/app/noa';
+import { suggestedOpeners, greeting as noaGreeting, type OpenerContext } from '@/lib/assistant/openers';
+import { AssistantSettings } from './components/assistant/AssistantSettings';
 
 let passed = 0, failed = 0;
 const fails: string[] = [];
@@ -146,6 +149,23 @@ async function main() {
   await loadAppEn('accounting');
   await loadAppEn('calendar');
   await loadAppEn('enfia');
+  await loadAppEn('noa');
+
+  // ── Φάση 7: το περίβλημα της Νόας ────────────────────────────────────
+  const noaCtxs: (OpenerContext | null)[] = [
+    null, { setup: true }, {},
+    { propertyName: 'Σπίτι Κηφισιά', monthlyRent: 650, expensesYtd: 1200, propertyValue: 180000, hasLoan: true, openTasks: 2 },
+    { propertyCount: 3, overdueRent: 650, nextDeadline: 'Σπίτι Κηφισιά', isShortTerm: true, comparable: true },
+    { openTasks: 1 },
+  ];
+  for (const [i, c] of noaCtxs.entries()) {
+    ok(`Νόα ${i}: ίδιο πλήθος προτεινόμενων ερωτήσεων`, NOA_EN.openers(c).length === suggestedOpeners(c).length);
+    ok(`Νόα ${i}: ερωτήσεις και χαιρετισμός χωρίς ελληνικό γράμμα`, !GREEK.test(strip([...NOA_EN.openers(c), NOA_EN.greeting(c)].join(' '))));
+    ok(`Νόα ${i}: ο χαιρετισμός λέει ότι απαντά στα ελληνικά`, NOA_EN.greeting(c).includes(NOA_EN.greekNote));
+    ok(`Νόα ${i}: τα ελληνικά δεν άλλαξαν`, typeof noaGreeting('Νόα', c) === 'string');
+  }
+  ok('Νόα: λεξικό χωρίς ελληνικό γράμμα, χωρίς «assistant»', !GREEK.test(JSON.stringify(NOA_EN)) && !/assistant/i.test(JSON.stringify(NOA_EN)));
+  ok('Νόα: το υπόλοιπο ερωτήσεων', NOA_EN.remaining(3, 20, true) === '3 of 20 questions left today');
 
   // ── Φάση 6: Ημερολόγιο και ΕΝΦΙΑ ─────────────────────────────────────
   ok('ημερολόγιο: κάθε κατηγορία, κατάσταση, προτεραιότητα, επανάληψη έχει αγγλικό όνομα',
@@ -370,6 +390,7 @@ async function main() {
     ['συνδρομή ημερολογίου', () => createElement(SubscribeModal, { token: null, propertyId: 'p1', onClose: nav })],
     ['ημέρα του μήνα', () => createElement(DaySheet, { date: '2026-12-08', events: [], onClose: nav, onPick: nav, onNew: nav } as never)],
     ['ημερολόγιο προθεσμιών', () => createElement(CalendarFeedRow, { userId: 'u1' })],
+    ['ρυθμίσεις της Νόας', () => createElement(AssistantSettings, { draft: { memory: true, compare: true, formal: false }, onSave: nav, onCancel: nav, onClearMemory: nav, hasMemory: true, facts: [{ id: 'f1', text: 'Σπίτι Κηφισιά' }], onForgetFact: nav, onForgetAllFacts: nav } as never)],
     ['λογιστική που δεν διαβάστηκε', () => createElement(AccountingReadFailed, { onRetry: nav })],
     ['άδεια χρονιά, μακροχρόνια', () => createElement(AccountingStart, { year: 2026, income: { tab: 'tenant', label: 'Καταχώρηση ενοικίου', noun: 'ενοίκια' }, onIncome: nav, onExpense: nav })],
     ['άδεια χρονιά, χωρίς έσοδο', () => createElement(AccountingStart, { year: 2026, income: null, onIncome: nav, onExpense: nav })],

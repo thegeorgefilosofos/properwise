@@ -42,6 +42,7 @@ import {
   clampToView,
 } from './assistant/model'
 import { AssistantSettings } from './assistant/AssistantSettings'
+import { useAppEn } from '@/lib/i18n/appEn'
 import { useAssistant } from './assistant/useAssistant'
 import { useAssistantActions } from './assistant/useAssistantActions'
 import { useAssistantChat } from './assistant/useAssistantChat'
@@ -83,13 +84,26 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
   // Ο χαιρετισμός λέει ΤΙ ΒΛΕΠΕΙ, όχι τι είναι. Το «ρώτησέ με οτιδήποτε» δεν λέει
   // τίποτα· το «βλέπω τα ενοίκια και τις δαπάνες του Χ» λέει τα πάντα και είναι
   // ο λόγος που ο χρήστης θα ρωτήσει κάτι δικό του αντί για κάτι γενικό.
-  const greeting = buildGreeting(ASSISTANT_NAME, openerCtx, prefs.formal);
+  // Το περίβλημα της Νόας στα αγγλικά, ή `null` στα ελληνικά. Οι απαντήσεις
+  // της μένουν ελληνικές και ο χαιρετισμός το λέει (φάση 7).
+  const E = useAppEn('noa');
+  // Το υπόλοιπο ερωτήσεων στα αγγλικά: ίδιοι κανόνες με το `remainingLine`.
+  const quotaLineEn = (q: Parameters<typeof remainingLine>[0]): string => {
+    if (!E || !q) return '';
+    const monthLeft = q.monthLimit > 0 ? q.monthLimit - q.month : Infinity;
+    const dayLeft = q.dayLimit > 0 ? q.dayLimit - q.day : Infinity;
+    if (!Number.isFinite(monthLeft) && !Number.isFinite(dayLeft)) return '';
+    if (monthLeft <= 0) return E.monthUsed;
+    if (dayLeft <= 0) return E.dayUsed;
+    return dayLeft <= monthLeft ? E.remaining(dayLeft, q.dayLimit, true) : E.remaining(monthLeft, q.monthLimit, false);
+  };
+  const greeting = E ? E.greeting(openerCtx) : buildGreeting(ASSISTANT_NAME, openerCtx, prefs.formal);
   // Όλα τα σταθερά κείμενα βγαίνουν από την ταυτότητα — κανένα δεν γράφεται εδώ.
-  const cta = askCta(prefs.formal);
+  const cta = E ? E.askCta : askCta(prefs.formal);
   // Η ίδια προσφώνηση με την υπόλοιπη συνομιλία: ενικός, εκτός αν ο χρήστης
   // διάλεξε πληθυντικό ευγενείας.
-  const dragHint = prefs.formal ? 'Σύρετε για να το μετακινήσετε' : 'Σύρε για να το μετακινήσεις';
-  const placeholder = askPlaceholder(prefs.formal);
+  const dragHint = E ? E.dragHint : prefs.formal ? 'Σύρετε για να το μετακινήσετε' : 'Σύρε για να το μετακινήσεις';
+  const placeholder = E ? E.placeholder : askPlaceholder(prefs.formal);
 
   // ── Μετακίνηση του κουμπιού (σύρσιμο) ώστε να μην εμποδίζει το περιεχόμενο ──
   // Το κουμπί δεν είναι πια κύκλος σταθερών 60px: είναι πλήκτρο με το όνομα και
@@ -300,7 +314,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
       {!open && !overlayOpen && (
         <div className="pa-fab-wrap" style={fabFixed} data-scrolled={scrolled ? '1' : undefined}>
           <button ref={fabRef} className="pa-fab" onPointerDown={startFabDrag} onClick={fabToggle(true)}
-            aria-label={openAria()} title={dragHint}
+            aria-label={E ? E.openAria : openAria()} title={dragHint}
             style={{ cursor: dragging ? 'grabbing' : 'pointer' }}>
             <span className="pa-mark" aria-hidden><AssistantMark size={18} /></span>
             <span className="pa-fab-cta">{cta}</span>
@@ -309,13 +323,13 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
         </div>
       )}
       {open && (
-        <button ref={fabRef} className="pa-fab pa-fab-close" onPointerDown={startFabDrag} onClick={fabToggle(false)} aria-label="Κλείσιμο" title={dragHint} style={{ ...fabFixed, cursor: dragging ? 'grabbing' : 'pointer' }}>
+        <button ref={fabRef} className="pa-fab pa-fab-close" onPointerDown={startFabDrag} onClick={fabToggle(false)} aria-label={E ? E.close : 'Κλείσιμο'} title={dragHint} style={{ ...fabFixed, cursor: dragging ? 'grabbing' : 'pointer' }}>
           <svg aria-hidden="true" width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
         </button>
       )}
 
       {open && (
-        <div ref={panelRef} tabIndex={-1} className="pa-panel" role="dialog" aria-modal="false" aria-label={`Συνομιλία με ${ASSISTANT_ACC}`} style={panelFixed}>
+        <div ref={panelRef} tabIndex={-1} className="pa-panel" role="dialog" aria-modal="false" aria-label={E ? E.chatWith : `Συνομιλία με ${ASSISTANT_ACC}`} style={panelFixed}>
           {/* Κεφαλίδα */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderBottom: '1px solid var(--border-subtle)' }}>
             {/* Το 15 δεν υπάρχει στην κλίμακα (…13, 14, 16, 18…) — ήταν ένα από
@@ -323,18 +337,18 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
                 ίδια αναλογία μέσα στον δίσκο των 34 (0,44 → 0,47). */}
             <div aria-hidden style={{ width: 34, height: 34, borderRadius: T.radius.inner, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent)', flexShrink: 0 }}><AssistantMark size={17} /></div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ ...TT.h2, fontSize: 14 }}>{ASSISTANT_NAME}</div>
-              <div className="po-subline" style={{ ...TT.caption }}>{tagline(prefs.formal)}</div>
+              <div style={{ ...TT.h2, fontSize: 14 }}>{E ? E.name : ASSISTANT_NAME}</div>
+              <div className="po-subline" style={{ ...TT.caption }}>{E ? E.tagline : tagline(prefs.formal)}</div>
             </div>
             {(supportsSTT || supportsTTS) && (
               // Η αναμμένη κατάσταση περνά από γεμάτο πλακίδιο σε μελάνι accent: η `.po-ico` δεν έχει «πατημένο» και το κέρδος εδώ είναι ο στόχος αφής (ήταν 30)
               <IconBtn onClick={() => { const next = !handsFree; setHandsFree(next); if (next && supportsSTT) { setOpen(true); startListening(); } else { stopListening(); stopSpeaking(); } }}
-                title={handsFree ? 'Κλείσε τη λειτουργία φωνής' : 'Λειτουργία φωνής (μίλα ελεύθερα)'} label="Λειτουργία φωνής"
+                title={E ? (handsFree ? E.voiceOff : E.voiceOn) : handsFree ? 'Κλείσε τη λειτουργία φωνής' : 'Λειτουργία φωνής (μίλα ελεύθερα)'} label={E ? E.voiceLabel : 'Λειτουργία φωνής'}
                 tone={handsFree ? 'accent' : undefined}>
                 <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 0 1 18 0" /><path d="M21 12v3a2 2 0 0 1-2 2h-1v-5h3z" /><path d="M3 12v3a2 2 0 0 0 2 2h1v-5H3z" /></svg>
               </IconBtn>
             )}
-            <IconBtn onClick={() => setEditing(e => !e)} title={settingsTitle()} label={settingsTitle()}
+            <IconBtn onClick={() => setEditing(e => !e)} title={E ? E.settingsTitle : settingsTitle()} label={E ? E.settingsTitle : settingsTitle()}
               tone={editing ? 'accent' : undefined}>
               <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
             </IconBtn>
@@ -342,9 +356,9 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
           {(listening || speaking) && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: 'var(--accent-dim)', borderBottom: '1px solid var(--border-subtle)' }}>
               <span style={{ width: 8, height: 8, borderRadius: T.radius.pill, background: listening ? 'var(--negative)' : 'var(--accent)', animation: 'pa-pulse 1.1s infinite' }} />
-              <span style={{ fontFamily: T.font.sans, fontSize: 12, color: 'var(--text-secondary)', flex: 1 }}>{listening ? 'Ακούω' : speakingLabel()}</span>
+              <span style={{ fontFamily: T.font.sans, fontSize: 12, color: 'var(--text-secondary)', flex: 1 }}>{E ? (listening ? E.listening : E.speaking) : listening ? 'Ακούω' : speakingLabel()}</span>
               {/* Το περιτύλιγμα κρατά την τυπογραφία των 12/700: το LinkBtn κληρονομεί γραμματοσειρά από τον γονέα του */}
-              {speaking && <span style={{ fontFamily: T.font.sans, fontSize: 12, fontWeight: 700 }}><LinkBtn onClick={stopSpeaking}>Σταμάτα</LinkBtn></span>}
+              {speaking && <span style={{ fontFamily: T.font.sans, fontSize: 12, fontWeight: 700 }}><LinkBtn onClick={stopSpeaking}>{E ? E.stop : 'Σταμάτα'}</LinkBtn></span>}
             </div>
           )}
 
@@ -371,7 +385,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
                   ερώτηση και δεν άκουγε ποτέ την απάντηση. Το `log` διαβάζει
                   μόνο ό,τι ΠΡΟΣΤΙΘΕΤΑΙ: κάθε νέο μήνυμα και την ένδειξη ότι
                   η Νόα γράφει, όχι ξανά ολόκληρη τη συνομιλία. */}
-              <div ref={scrollRef} role="log" aria-live="polite" aria-relevant="additions" aria-label={`Συνομιλία με ${ASSISTANT_ACC}`} style={{ flex: 1, overflowY: 'auto', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div ref={scrollRef} role="log" aria-live="polite" aria-relevant="additions" aria-label={E ? E.chatWith : `Συνομιλία με ${ASSISTANT_ACC}`} style={{ flex: 1, overflowY: 'auto', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {/* Η ΠΡΩΤΗ ΟΘΟΝΗ. Ο χαιρετισμός ΔΕΝ είναι συννεφάκι συνομιλίας: είναι
                     δήλωση για το τι βλέπει αυτή τη στιγμή στο ακίνητό σου, άρα διαβάζεται
                     σαν κείμενο και όχι σαν μήνυμα. Από κάτω, οι ερωτήσεις-εκκίνησης σε
@@ -388,20 +402,20 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
                         αντί να το ανακαλύψει γράφοντας μια ερώτηση που δεν θα απαντηθεί. */}
                     {assistantLocked && (
                       <div style={{ padding: '14px 16px', borderRadius: T.radius.inner, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', display: 'flex', flexDirection: 'column', gap: 10 }}>
-                        <div style={{ ...TT.label, fontSize: 'var(--fs-xs)', color: 'var(--accent)' }}>{`Πακέτο «${PLANS.solo.name}»`}</div>
+                        <div style={{ ...TT.label, fontSize: 'var(--fs-xs)', color: 'var(--accent)' }}>{E ? E.planTitle : `Πακέτο «${PLANS.solo.name}»`}</div>
                         {/* Η ΤΙΜΗ ΣΕ ΔΙΚΗ ΤΗΣ ΓΡΑΜΜΗ. Μέσα στην πρόταση, «4,99€» και «30» είναι
                             λέξεις που δεν κόβονται και σε πάνελ 300 εικονοστοιχείων η στοίχιση
                             άνοιγε τρύπες γύρω τους. */}
-                        <p style={{ ...TT.body, fontSize: 14, lineHeight: 1.55, margin: 0 }}>{hy(`Η ${ASSISTANT_NAME} απαντά με τα δικά σου νούμερα, διαβάζει λογαριασμούς και σου θυμίζει προθεσμίες.`)}</p>
-                        <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{`${fe(PLANS.solo.priceMonthly)} τον μήνα · ${aiLimitsFor('solo').perMonth} ερωτήσεις`}</div>
-                        <div><Btn variant="primary" onClick={() => onNavigate('settings')}>Δες το πακέτο</Btn></div>
+                        <p style={{ ...TT.body, fontSize: 14, lineHeight: 1.55, margin: 0 }}>{E ? E.planBody : hy(`Η ${ASSISTANT_NAME} απαντά με τα δικά σου νούμερα, διαβάζει λογαριασμούς και σου θυμίζει προθεσμίες.`)}</p>
+                        <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{E ? E.planPrice(fe(PLANS.solo.priceMonthly), aiLimitsFor('solo').perMonth) : `${fe(PLANS.solo.priceMonthly)} τον μήνα · ${aiLimitsFor('solo').perMonth} ερωτήσεις`}</div>
+                        <div><Btn variant="primary" onClick={() => onNavigate('settings')}>{E ? E.seePlan : 'Δες το πακέτο'}</Btn></div>
                       </div>
                     )}
                     <p className="po-just" style={{ ...TT.body, fontSize: 14, lineHeight: 1.6, margin: 0, maxWidth: '36ch' }}>{hy(greeting)}</p>
                     <div>
-                      <div style={{ ...TT.label, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginBottom: 6 }}>{openersLabel()}</div>
+                      <div style={{ ...TT.label, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginBottom: 6 }}>{E ? E.openersLabel : openersLabel()}</div>
                       <div style={{ display: 'flex', flexDirection: 'column' }}>
-                        {suggestedOpeners(openerCtx).map((s, i) => (
+                        {(E ? E.openers(openerCtx) : suggestedOpeners(openerCtx)).map((s, i) => (
                           <button key={s} onClick={() => ask(s)}
                             style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', textAlign: 'left', padding: '11px 2px', background: 'transparent', border: 'none', borderTop: i === 0 ? 'none' : '1px solid var(--border-subtle)', cursor: 'pointer', fontFamily: T.font.sans, fontSize: 'var(--fs-base)', lineHeight: 1.45, color: 'var(--text-secondary)', transition: 'color 0.15s' }}
                             onMouseEnter={e => { e.currentTarget.style.color = 'var(--text-primary)'; }}
@@ -437,7 +451,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
                       const sameTab = ract.channel === 'call' || ract.channel === 'email';
                       return (
                         <Btn variant="secondary" href={link.url} newTab={!sameTab}>
-                          {reachLabel(ract.channel, ract.name)}
+                          {E ? E.reach[ract.channel](ract.name) : reachLabel(ract.channel, ract.name)}
                           <svg aria-hidden="true" width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
                         </Btn>
                       );
@@ -445,7 +459,8 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
                       const used = consumedActions.has(i);
                       return (
                       <Btn variant="secondary" disabled={used} onClick={() => { if (used) return; setConsumedActions(s => new Set(s).add(i)); runAction(m.action); }}>
-                        {m.action.type === 'add-property' ? 'Πρόσθεσε το ακίνητό σου'
+                        {E ? (m.action.type === 'add-property' ? E.actions.addProperty : m.action.type === 'scan' ? E.actions.scan : m.action.type === 'book' ? E.actions.book(fd(m.action.date)) : m.action.type === 'client' ? E.actions.client(m.action.name) : m.action.type === 'expense' ? E.actions.expense(eur(m.action.amount)) : m.action.type === 'checkin' ? E.actions.checkin(m.action.who) : m.action.type === 'contact' ? E.actions.contact(m.action.name) : m.action.type === 'paid' ? E.actions.paid(m.action.description) : m.action.type === 'task' ? E.actions.task : m.action.type === 'inventory' ? E.actions.inventory(m.action.name) : m.action.type === 'commit-doc' ? (m.action.allowDuplicate ? E.actions.commitAnyway : E.actions.commit(m.action.label)) : m.action.type === 'feedback' ? E.actions.feedback : E.actions.go(navLabel(m.action.tab)))
+                : m.action.type === 'add-property' ? 'Πρόσθεσε το ακίνητό σου'
                           : m.action.type === 'scan' ? 'Σάρωσε έγγραφο'
                           : m.action.type === 'book' ? `Κλείσε ραντεβού: ${fd(m.action.date)}`
                           : m.action.type === 'client' ? `Καταχώρησε: ${m.action.name}`
@@ -487,7 +502,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
                     </button>
                   </div>
                 )}
-                {busy && <div style={{ display: 'flex', gap: 4, padding: '4px 2px' }}><span className="sr-only">Η {ASSISTANT_NAME} γράφει…</span>{[0, 1, 2].map(i => <span key={i} aria-hidden="true" style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: 'var(--text-tertiary)', animation: `pa-bounce 1s ${i * 0.15}s infinite ease-in-out` }} />)}</div>}
+                {busy && <div style={{ display: 'flex', gap: 4, padding: '4px 2px' }}><span className="sr-only">{E ? E.typing : <>Η {ASSISTANT_NAME} γράφει…</>}</span>{[0, 1, 2].map(i => <span key={i} aria-hidden="true" style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: 'var(--text-tertiary)', animation: `pa-bounce 1s ${i * 0.15}s infinite ease-in-out` }} />)}</div>}
                 {/* Το κουτί του σφάλματος μετρά 332 εικονοστοιχεία: πάνελ 390,
                     μείον 32 το γέμισμα του σώματος, μείον 26 το δικό του. Το μήνυμα
                     του κλειδιού είναι 126 χαρακτήρες στα 12 — τρεις γραμμές με
@@ -497,17 +512,17 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
                 {err && (
                   <div className="po-just" style={{ background: err === 'key' ? 'var(--bg-elevated)' : 'var(--warning-soft)', border: `1px solid ${err === 'key' ? 'var(--border-subtle)' : 'var(--warning-border)'}`, borderRadius: T.radius.inner, padding: '10px 13px', fontFamily: T.font.sans, fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                     {hy(err === 'key'
-                      ? noKeyNotice(prefs.formal)
+                      ? (E ? E.noKey : noKeyNotice(prefs.formal))
                       : err === 'limit'
-                        ? (limitMsg || remainingLine(quota, prefs.formal) || (prefs.formal ? 'Φτάσατε το όριο ερωτήσεων.' : 'Έφτασες το όριο ερωτήσεων.'))
+                        ? (E ? (quotaLineEn(quota) || E.limitReached) : limitMsg || remainingLine(quota, prefs.formal) || (prefs.formal ? 'Φτάσατε το όριο ερωτήσεων.' : 'Έφτασες το όριο ερωτήσεων.'))
                         : err === 'plan'
                           // ΤΟ ΠΑΚΕΤΟ ΔΕΝ ΕΙΝΑΙ ΒΛΑΒΗ. Ο διακομιστής λέει σε ποιο πακέτο
                           // υπάρχει η Νόα (assistantLockedMessage)· η οθόνη το μεταφέρει
                           // και δείχνει πού αλλάζει, αντί για «δοκίμασε ξανά σε λίγο».
-                          ? (limitMsg || assistantLockedMessage())
-                          : (errDetail || (prefs.formal ? 'Δεν μπόρεσα να απαντήσω τώρα. Δοκιμάστε ξανά σε λίγο.' : 'Δεν μπόρεσα να απαντήσω τώρα. Δοκίμασε ξανά σε λίγο.')))}
+                          ? (E ? E.locked(false, aiLimitsFor('solo').perMonth) : limitMsg || assistantLockedMessage())
+                          : (E ? E.failed : errDetail || (prefs.formal ? 'Δεν μπόρεσα να απαντήσω τώρα. Δοκιμάστε ξανά σε λίγο.' : 'Δεν μπόρεσα να απαντήσω τώρα. Δοκίμασε ξανά σε λίγο.')))}
                     {err === 'plan' && (
-                      <div style={{ marginTop: 8 }}><Btn variant="secondary" onClick={() => onNavigate('settings')}>{prefs.formal ? 'Δείτε το πακέτο στις Ρυθμίσεις' : 'Δες το πακέτο στις Ρυθμίσεις'}</Btn></div>
+                      <div style={{ marginTop: 8 }}><Btn variant="secondary" onClick={() => onNavigate('settings')}>{E ? E.planInSettings : prefs.formal ? 'Δείτε το πακέτο στις Ρυθμίσεις' : 'Δες το πακέτο στις Ρυθμίσεις'}</Btn></div>
                     )}
                   </div>
                 )}
@@ -528,21 +543,21 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
                   // Χωρίς ακίνητο η φωτογραφία δεν έχει πού να πάει: ίδια ροή με το
                   // [[scan]], πρώτα ο οδηγός και η σάρωση πάνω στο νέο ακίνητο.
                   if (!propertyId) runAction({ type: 'scan' }); else imgRef.current?.click();
-                }} disabled={busy} aria-label="Φωτογραφία απόδειξης, λογαριασμού ή αντικειμένου" title={propertyId ? `Φωτογράφισε απόδειξη ή λογαριασμό (καταχωρείται στις Δαπάνες) ή αντικείμενο (μπαίνει στα «${navLabel('inventory')}»)` : 'Φωτογράφισε ένα έγγραφο: πρώτα προσθέτεις το ακίνητο και μετά διαβάζεται'}
+                }} disabled={busy} aria-label={E ? E.photoLabel : 'Φωτογραφία απόδειξης, λογαριασμού ή αντικειμένου'} title={E ? (propertyId ? E.photoTitle(navLabel('inventory')) : E.photoNoProperty) : propertyId ? `Φωτογράφισε απόδειξη ή λογαριασμό (καταχωρείται στις Δαπάνες) ή αντικείμενο (μπαίνει στα «${navLabel('inventory')}»)` : 'Φωτογράφισε ένα έγγραφο: πρώτα προσθέτεις το ακίνητο και μετά διαβάζεται'}
                   style={{ width: 42, height: 42, flexShrink: 0, borderRadius: T.radius.pill, border: 'none', background: 'var(--bg-elevated)', color: 'var(--text-secondary)', cursor: busy ? 'default' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg aria-hidden="true" width={17} height={17} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z" /><circle cx="12" cy="13" r="3.2" /></svg>
                 </button>
                 {supportsSTT && (
-                  <button onClick={toggleMic} disabled={busy} className="po-box" aria-label="Υπαγόρευση" aria-pressed={listening} title={listening ? 'Σταμάτα' : 'Μίλα στα ελληνικά'}
+                  <button onClick={toggleMic} disabled={busy} className="po-box" aria-label={E ? E.dictation : 'Υπαγόρευση'} aria-pressed={listening} title={E ? (listening ? E.stop : E.speakGreek) : listening ? 'Σταμάτα' : 'Μίλα στα ελληνικά'}
                     style={{ width: 42, height: 42, flexShrink: 0, borderRadius: T.radius.pill, border: 'none', background: listening ? 'var(--negative)' : 'var(--bg-elevated)', color: listening ? 'var(--on-tone)' : 'var(--text-secondary)', cursor: busy ? 'default' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', animation: listening ? 'pa-pulse 1.1s infinite' : 'none' }}>
                     <svg aria-hidden="true" width={17} height={17} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10a7 7 0 0 0 14 0M12 17v4" /></svg>
                   </button>
                 )}
-                <input value={input} ref={inputRef} aria-label={prefs.formal ? `Η ερώτησή σας προς ${ASSISTANT_ACC}` : `Η ερώτησή σου προς ${ASSISTANT_ACC}`} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') ask(input); }} placeholder={listening ? 'Ακούω' : placeholder} disabled={busy}
+                <input value={input} ref={inputRef} aria-label={E ? E.question : prefs.formal ? `Η ερώτησή σας προς ${ASSISTANT_ACC}` : `Η ερώτησή σου προς ${ASSISTANT_ACC}`} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') ask(input); }} placeholder={listening ? (E ? E.listening : 'Ακούω') : placeholder} disabled={busy}
                   style={{ flex: 1, minWidth: 0, background: 'var(--bg-base)', border: '1px solid var(--border-control)', borderRadius: T.radius.pill, padding: '10px 15px', color: 'var(--text-primary)', fontSize: 'var(--fs-base)', fontFamily: T.font.sans, outline: 'none' }}
                   onFocus={e => { e.currentTarget.style.borderColor = 'var(--accent)'; e.currentTarget.style.boxShadow = '0 0 0 3px var(--accent-soft)'; }}
                   onBlur={e => { e.currentTarget.style.borderColor = 'var(--border-control)'; e.currentTarget.style.boxShadow = 'none'; }} />
-                <button onClick={() => ask(input)} disabled={busy || !input.trim()} aria-label="Αποστολή"
+                <button onClick={() => ask(input)} disabled={busy || !input.trim()} aria-label={E ? E.send : 'Αποστολή'}
                   style={{ width: 42, height: 42, flexShrink: 0, borderRadius: T.radius.pill, border: 'none', background: input.trim() && !busy ? 'var(--accent)' : 'var(--bg-elevated)', color: input.trim() && !busy ? 'var(--accent-text)' : 'var(--text-tertiary)', cursor: input.trim() && !busy ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg aria-hidden="true" width={17} height={17} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" /></svg>
                 </button>
@@ -556,11 +571,11 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
               {/* ΜΙΑ ΠΡΟΤΑΣΗ ΑΝΑ ΓΡΑΜΜΗ. Ως ενιαίο κείμενο έσπαγε σε τρεις
                   κεντραρισμένες γραμμές στη μέση της φράσης. */}
               <p style={{ ...TT.caption, color: 'var(--text-tertiary)', textAlign: 'center', margin: '8px 14px 0', textWrap: 'pretty' }}>
-                {aiDisclosureLines(prefs.formal).map((l, i) => <span key={i} style={{ display: 'block' }}>{l}</span>)}
+                {aiDisclosureLines(prefs.formal).map((l, i) => <span key={i} style={{ display: 'block' }}>{E ? E.disclosure[i] : l}</span>)}
               </p>
-              {remainingLine(quota, prefs.formal) && (
+              {(E ? quotaLineEn(quota) : remainingLine(quota, prefs.formal)) && (
                 <div style={{ ...TT.caption, color: 'var(--text-tertiary)', textAlign: 'center', marginTop: 4 }}>
-                  {remainingLine(quota, prefs.formal)}
+                  {E ? quotaLineEn(quota) : remainingLine(quota, prefs.formal)}
                 </div>
               )}
             </>
@@ -591,7 +606,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
           («Αποστολή», «Άλλη φορά», «Κλείσιμο») τα δίνει το ίδιο το Feedback. */}
       {feedbackOpen && (
         <div style={{ position: 'relative', zIndex: ABOVE_ASSISTANT_Z }}>
-          <Modal open onClose={() => setFeedbackOpen(false)} title="Η γνώμη σου" size="sm">
+          <Modal open onClose={() => setFeedbackOpen(false)} title={E ? E.feedbackTitle : 'Η γνώμη σου'} size="sm">
             <Feedback target="assistant" embedded onDone={() => setFeedbackOpen(false)} />
           </Modal>
         </div>
