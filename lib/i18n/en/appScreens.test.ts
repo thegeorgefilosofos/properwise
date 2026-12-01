@@ -7,6 +7,8 @@
 import { APP_EN_SCREENS, APP_LANGUAGE_EN } from './appScreens'
 import { LANDING_EN, TOUR_EN } from './landing'
 import { AUTH_EN } from './auth'
+import * as screens from './appScreens'
+import { SHELL_EN } from './app/shell'
 
 let pass = 0, fail = 0
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n) } }
@@ -18,6 +20,17 @@ for (const [where, text] of [['αρχική', LANDING_EN.appLanguage], ['ξεν�
   ok(`${where}: η ίδια πρόταση`, text.includes(APP_LANGUAGE_EN))
 }
 ok('χωρίς κόμμα πριν από το «and»', !/, and /.test(APP_LANGUAGE_EN))
+
+// ── Φάση 9: η εφαρμογή ΕΙΝΑΙ στα αγγλικά· ό,τι μένει ελληνικό λέγεται με το όνομά του ──
+const greekTabs = (screens as Record<string, unknown>).APP_GREEK_TABS_EN as Record<string, string> | undefined
+ok('δεν λέει «the rest of the app is in Greek»', !/rest of the app is in Greek/i.test(APP_LANGUAGE_EN))
+ok('αρχίζει από το ότι η εφαρμογή είναι στα αγγλικά', /^The app is in English/.test(APP_LANGUAGE_EN))
+ok('ονομάζει τον χώρο του λογιστή', /accountant workspace/.test(APP_LANGUAGE_EN))
+ok('τα ελληνικά εργαλεία έχουν τα ονόματα του μενού', !!greekTabs && Object.entries(greekTabs).every(([id, n]) => SHELL_EN.nav[id] === n))
+// Κάθε καρτέλα του μενού είναι ή αγγλική οθόνη ή ονομασμένη ως ελληνική: καμία δεν ξεχνιέται.
+const ENGLISH_TABS = ['overview', 'calendar', 'finances', 'accounting', 'tenant', 'settings']
+ok('κάθε καρτέλα λογαριάζεται', !!greekTabs && Object.keys(SHELL_EN.nav).every(id => ENGLISH_TABS.includes(id) || id in greekTabs))
+ok('λέει ότι μερικά εργαλεία μένουν ελληνικά', !!greekTabs && Object.values(greekTabs).slice(0, 2).every(n => APP_LANGUAGE_EN.includes(n)))
 
 console.log(`appScreens: ${pass} πέρασαν, ${fail} απέτυχαν`)
 if (fail) process.exit(1)
