@@ -11,11 +11,9 @@ import type { PlanId } from '@/lib/billing/plans';
 
 export const SETTINGS_EN = {
   title: 'Account',
-  /** Ό,τι μένει ακόμη ελληνικό μέσα στον Λογαριασμό το λέει, αντί να εμφανίζεται σιωπηλά. */
-  stillGreek: 'This part is still in Greek.',
   sub: 'Everything about you and your data',
-  /** «Γράψε μας» (WriteToUs.tsx): ο τίτλος και οι δύο επιλογές· οι φόρμες είναι ακόμη ελληνικές. */
-  writeUs: { title: 'Write to us', problem: 'Problem', idea: 'Idea', greek: 'The form is in Greek for now. Write to us in English if you prefer.' },
+  /** «Γράψε μας» (WriteToUs.tsx): ο τίτλος και οι δύο επιλογές· οι φόρμες μεταφράζονται μόνες τους (φάση 13). */
+  writeUs: { title: 'Write to us', problem: 'Problem', idea: 'Idea' },
   sections: {
     org: ['Organization and team', 'Members and permissions'],
     notifications: ['Notifications', 'Reminders and messages'],

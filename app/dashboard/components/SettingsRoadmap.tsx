@@ -24,6 +24,7 @@ import { canPrompt, runPrompt, onHomeScreen, INSTALL_EVENT } from '@/lib/pwa/ins
 import { notify, notifyError } from '@/components/Toast';
 import { BANK_LINK_TITLE, BANK_LINK_TAGLINE } from '@/lib/bank/link';
 import { Landmark } from 'lucide-react';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 type ChipTone = 'accent' | 'neutral';
 
@@ -69,6 +70,7 @@ export default function SettingsRoadmap({ userId, releaseFrom = 'free', bare }: 
   /** Χωρίς τη δική του επικεφαλίδα: ζει σε γραμμή των Ρυθμίσεων, που τη γράφει ήδη. */
   bare?: boolean;
 }) {
+  const AC = useAppEn('account');
   const mobileEarly = hasEarlyAccess(releaseFrom);
   const supabase = createClient();
   const [confirmed, setConfirmed] = useState(false);
@@ -127,11 +129,11 @@ export default function SettingsRoadmap({ userId, releaseFrom = 'free', bare }: 
       const { error } = await supabase.rpc('leave_mobile_waitlist');
       if (error) throw error;
       setConfirmed(false);
-      notify('Βγήκες από τη λίστα. Μπορείς να ξαναμπείς όποτε θέλεις.');
+      notify((AC ? AC.youLeftTheList : 'Βγήκες από τη λίστα. Μπορείς να ξαναμπείς όποτε θέλεις.'));
     } catch {
       // Εδώ όχι σιωπηλά: ο χρήστης ζήτησε ρητά κάτι και πρέπει να ξέρει ότι
       // είναι ακόμη στη λίστα.
-      notifyError('Δεν βγήκες από τη λίστα. Δοκίμασε ξανά.');
+      notifyError((AC ? AC.youDidnTLeave : 'Δεν βγήκες από τη λίστα. Δοκίμασε ξανά.'));
     } finally {
       setBusy(false);
     }
@@ -144,18 +146,14 @@ export default function SettingsRoadmap({ userId, releaseFrom = 'free', bare }: 
       {/* Επικεφαλίδα ενότητας */}
       {!bare && <div className="acc-section" style={{ marginBottom: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)', fontFamily: T.font.sans }}>
-            Τι έρχεται
-          </span>
+          <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)', fontFamily: T.font.sans }}>{AC ? AC.whatSComing : 'Τι έρχεται'}</span>
         </div>
         {/* ΕΙΚΟΣΙ ΔΥΟ ΛΕΞΕΙΣ ΓΙΑ ΝΑ ΠΟΥΝ «ΧΩΡΙΣ ΗΜΕΡΟΜΗΝΙΕΣ». Η πρώτη πρόταση
             έλεγε ξανά την επικεφαλίδα «Τι έρχεται»· η δεύτερη περιέγραφε την
             πολιτική της λίστας, που ο χρήστης τη βλέπει ούτως ή άλλως: κανένα
             από τα τρία στοιχεία δεν έχει ημερομηνία. Μένει η μία λέξη που δεν
             φαίνεται από μόνη της. */}
-        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5, marginTop: 4 }}>
-          Χωρίς ημερομηνίες.
-        </div>
+        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5, marginTop: 4 }}>{AC ? AC.noDates : 'Χωρίς ημερομηνίες.'}</div>
       </div>}
 
       {/* HERO, η εφαρμογή κινητού */}
@@ -193,22 +191,16 @@ export default function SettingsRoadmap({ userId, releaseFrom = 'free', bare }: 
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               {/* Περιγραφή, όχι όνομα προϊόντος: το «PROPERWISE Mobile» δίπλα
                   σε «iOS» και «Android» διαβαζόταν ως εφαρμογή στα καταστήματα. */}
-              <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.sans, letterSpacing: '-0.01em' }}>
-                Εφαρμογή κινητού
-              </span>
+              <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.sans, letterSpacing: '-0.01em' }}>{AC ? AC.mobileApp : 'Εφαρμογή κινητού'}</span>
               <Chip tone="accent">
-                <span className="acc-live-dot accent" aria-hidden style={{ width: 6, height: 6, background: 'var(--accent)', display: 'inline-block' }} />
-                Σε ανάπτυξη
-              </Chip>
+                <span className="acc-live-dot accent" aria-hidden style={{ width: 6, height: 6, background: 'var(--accent)', display: 'inline-block' }} />{AC ? AC.inDevelopment : 'Σε ανάπτυξη'}</Chip>
             </div>
 
-            <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5, margin: '8px 0 0' }}>
-              Φωτογραφίζεις ένα παραστατικό και καταχωρείται μόνο του, όπου κι αν βρίσκεσαι.
-              {/* ΛΕΜΕ ΜΟΝΟ ΤΗ ΣΕΙΡΑ ΑΝΟΙΓΜΑΤΟΣ (τα κύματα της βάσης, lib/billing/rollout.ts),
+            <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5, margin: '8px 0 0' }}>{AC ? AC.youPhotographADocument : 'Φωτογραφίζεις ένα παραστατικό και καταχωρείται μόνο του, όπου κι αν βρίσκεσαι.'}{/* ΛΕΜΕ ΜΟΝΟ ΤΗ ΣΕΙΡΑ ΑΝΟΙΓΜΑΤΟΣ (τα κύματα της βάσης, lib/billing/rollout.ts),
                   όχι μηχανισμό: η εφαρμογή δεν υπάρχει ακόμη. Ημερομηνία δεν υπάρχει, άρα
                   δεν γράφεται. */}
-              {` Θα ανοίξει πρώτα για το «${PLANS[FIRST_IN_LINE].name}», μετά για ${EARLY_REST} και τους Συνεργάτες και αργότερα για όλους.`}
-              {mobileEarly && ` Το «${PLANS[releaseFrom].name}» είναι μέσα στην προτεραιότητα.`}
+              {(AC ? AC.itWillOpenFirst(AC.planName(FIRST_IN_LINE), AC.earlyRest) : ` Θα ανοίξει πρώτα για το «${PLANS[FIRST_IN_LINE].name}», μετά για ${EARLY_REST} και τους Συνεργάτες και αργότερα για όλους.`)}
+              {mobileEarly && (AC ? AC.isInThePriority(AC.planName(releaseFrom)) : ` Το «${PLANS[releaseFrom].name}» είναι μέσα στην προτεραιότητα.`)}
             </p>
 
             {/* Μέχρι να βγει η αυτόνομη εφαρμογή, το PROPERWISE εγκαθίσταται ήδη
@@ -216,20 +208,14 @@ export default function SettingsRoadmap({ userId, releaseFrom = 'free', bare }: 
                 αφήνουμε τον χρήστη να περιμένει κάτι που έχει ήδη σε άλλη μορφή. */}
             {installed ? (
               <div style={{ marginTop: 10, padding: '10px 12px', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55 }}>
-                <strong style={{ color: 'var(--text-primary)' }}>Το έχεις ήδη στην αρχική σου οθόνη.</strong>{' '}
-                Οι ειδοποιήσεις συσκευής ανάβουν από τον «Λογαριασμό», ενότητα «Ειδοποιήσεις».
-              </div>
+                <strong style={{ color: 'var(--text-primary)' }}>{AC ? AC.youAlreadyHaveIt : 'Το έχεις ήδη στην αρχική σου οθόνη.'}</strong>{' '}{AC ? AC.deviceNotificationsAreTurned : 'Οι ειδοποιήσεις συσκευής ανάβουν από τον «Λογαριασμό», ενότητα «Ειδοποιήσεις».'}</div>
             ) : (
               <div style={{ marginTop: 10, padding: '10px 12px', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10 }}>
                 <div>
-                  <strong style={{ color: 'var(--text-primary)' }}>Εγκατέστησέ το από τώρα στην αρχική σου οθόνη.</strong>{' '}
-                  Ανοίγει με δικό του εικονίδιο, χωρίς μπάρα διεύθυνσης· δέχεται και ειδοποιήσεις.
-                  {!installable && <>
-                    {' '}Σε <strong style={{ color: 'var(--text-primary)' }}>Android</strong>: μενού «⋮» · «Εγκατάσταση εφαρμογής».
-                    Σε <strong style={{ color: 'var(--text-primary)' }}>iPhone</strong>: «Κοινή χρήση» · «Προσθήκη στην οθόνη Αφετηρίας».
-                  </>}
+                  <strong style={{ color: 'var(--text-primary)' }}>{AC ? AC.installItOnYour : 'Εγκατέστησέ το από τώρα στην αρχική σου οθόνη.'}</strong>{' '}{AC ? AC.itOpensWithIts : 'Ανοίγει με δικό του εικονίδιο, χωρίς μπάρα διεύθυνσης· δέχεται και ειδοποιήσεις.'}{!installable && <>
+                    {' '}{AC ? AC.in : 'Σε '}<strong style={{ color: 'var(--text-primary)' }}>Android</strong>{AC ? AC.menuInstallAppIn : ': μενού «⋮» · «Εγκατάσταση εφαρμογής». Σε '}<strong style={{ color: 'var(--text-primary)' }}>iPhone</strong>{AC ? AC.shareAddToHome : ': «Κοινή χρήση» · «Προσθήκη στην οθόνη Αφετηρίας».'}</>}
                 </div>
-                {installable && <Btn variant="primary" onClick={() => { void runPrompt(); }}>Εγκατάσταση</Btn>}
+                {installable && <Btn variant="primary" onClick={() => { void runPrompt(); }}>{AC ? AC.install : 'Εγκατάσταση'}</Btn>}
               </div>
             )}
 
@@ -256,16 +242,14 @@ export default function SettingsRoadmap({ userId, releaseFrom = 'free', bare }: 
                       background: 'var(--positive-soft)', border: '1px solid var(--positive-border)', color: 'var(--positive)',
                     }}
                   >
-                    <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
-                    Θα σε ειδοποιήσουμε
-                  </span>
+                    <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>{AC ? AC.weLlLetYou : 'Θα σε ειδοποιήσουμε'}</span>
                   <Btn variant="ghost" onClick={leave} disabled={busy}>
-                    {busy ? 'Έξοδος…' : 'Βγες από τη λίστα'}
+                    {busy ? (AC ? AC.leaving : 'Έξοδος…') : (AC ? AC.leaveTheList : 'Βγες από τη λίστα')}
                   </Btn>
                 </div>
               ) : (
                 <Btn variant="primary" onClick={joinList} disabled={busy}>
-                  {busy ? 'Ειδοποίηση…' : 'Ειδοποίησέ με μόλις βγει'}
+                  {busy ? (AC ? AC.signingUp : 'Ειδοποίηση…') : (AC ? AC.notifyMeWhenIt : 'Ειδοποίησέ με μόλις βγει')}
                 </Btn>
               )}
             </div>
@@ -280,7 +264,7 @@ export default function SettingsRoadmap({ userId, releaseFrom = 'free', bare }: 
           χωράει. Με δύο στοιχεία, δύο ή ένα· με ένα, μία στήλη και όχι μισή
           κάρτα με τρύπα δίπλα της. */}
       <div {...fixedCols(Math.min(ITEMS.length, 2), 10, 'start')}>
-        {ITEMS.map((it, i) => {
+        {ITEMS.map((gr, i) => { const it = AC ? { ...gr, ...AC.items[i] } : gr;
           const isOpen = !!open[i];
           return (
             <button
@@ -328,7 +312,7 @@ export default function SettingsRoadmap({ userId, releaseFrom = 'free', bare }: 
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 'auto', paddingTop: 10, color: 'var(--text-tertiary)' }}>
                 <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, letterSpacing: '0.02em' }}>
-                  {isOpen ? 'Λιγότερα' : 'Περισσότερα'}
+                  {isOpen ? (AC ? AC.less : 'Λιγότερα') : (AC ? AC.more : 'Περισσότερα')}
                 </span>
                 <svg aria-hidden="true" focusable="false" width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ transition: 'transform 0.18s cubic-bezier(0.2,0,0,1)', transform: isOpen ? 'rotate(180deg)' : 'none' }}>
                   <path d="M6 9l6 6 6-6" />

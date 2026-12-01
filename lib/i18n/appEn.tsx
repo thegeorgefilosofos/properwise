@@ -41,6 +41,11 @@ import type { INVENTORY_EN } from './en/app/inventory';
 import type { CONTACTS_EN } from './en/app/contacts';
 import type { CHECKLIST_EN } from './en/app/checklist';
 import type { RETURNS_EN } from './en/app/returns';
+import type { PLAN_EN } from './en/app/plan';
+import type { PORTFOLIO_EN } from './en/app/portfolio';
+import type { REFERRAL_EN } from './en/app/referral';
+import type { ACCOUNT_EN } from './en/app/account';
+import type { BILLING_EN } from './en/app/billing';
 
 /** Ενα κλειδί ανά οθόνη ή ομάδα οθονών. */
 export type AppEn = {
@@ -69,6 +74,15 @@ export type AppEn = {
   contacts: typeof CONTACTS_EN;
   checklist: typeof CHECKLIST_EN;
   returns: typeof RETURNS_EN;
+  /** Ο Σχεδιασμός με το περιεχόμενο του σχεδίου (φάση 13). */
+  plan: typeof PLAN_EN;
+  portfolio: typeof PORTFOLIO_EN;
+  /** Το Πρόγραμμα συνεργατών· οι λέξεις χρέωσης έρχονται από τον διακομιστή. */
+  referral: typeof REFERRAL_EN;
+  /** Ο υπόλοιπος Λογαριασμός: ομάδα, ασφάλεια, επωνυμία, γραφεία, «Τι έρχεται», «Γράψε μας» (φάση 13). */
+  account: typeof ACCOUNT_EN;
+  /** Η σύγκριση πακέτων και τα στοιχεία τιμολόγησης· η συνδρομή μένει ελληνική. */
+  billing: typeof BILLING_EN;
   /** Τα σφάλματα των ειδοποιήσεων (toast), δίδυμο του lib/core/dbError.ts. */
   errors: typeof ERRORS_EN;
 };
@@ -93,6 +107,11 @@ const LOADERS: { [K in AppEnKey]: () => Promise<AppEn[K]> } = {
   contacts: () => import('./en/app/contacts').then(m => m.CONTACTS_EN),
   checklist: () => import('./en/app/checklist').then(m => m.CHECKLIST_EN),
   returns: () => import('./en/app/returns').then(m => m.RETURNS_EN),
+  plan: () => import('./en/app/plan').then(m => m.PLAN_EN),
+  portfolio: () => import('./en/app/portfolio').then(m => m.PORTFOLIO_EN),
+  referral: () => import('./en/app/referral').then(m => m.REFERRAL_EN),
+  account: () => import('./en/app/account').then(m => m.ACCOUNT_EN),
+  billing: () => import('./en/app/billing').then(m => m.BILLING_EN),
   errors: () => import('./en/app/errors').then(m => m.ERRORS_EN),
 };
 

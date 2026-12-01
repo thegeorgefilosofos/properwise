@@ -10,7 +10,7 @@
 import type { AppEnKey } from '@/lib/i18n/appEn';
 
 /** Το όνομα κάθε αγγλικής οθόνης, όπως το γράφει το μενού (SHELL_EN.nav). Η πύλη του λογιστή δεν είναι οθόνη του ιδιοκτήτη. */
-export const APP_EN_SCREENS: Record<Exclude<AppEnKey, 'shell' | 'errors' | 'enfia' | 'noa' | 'accountant'>, string> = {
+export const APP_EN_SCREENS: Record<Exclude<AppEnKey, 'shell' | 'errors' | 'enfia' | 'noa' | 'accountant' | 'account' | 'billing'>, string> = {
   overview: 'Overview',
   expenses: 'Expenses',
   tenants: 'Tenants',
@@ -25,29 +25,27 @@ export const APP_EN_SCREENS: Record<Exclude<AppEnKey, 'shell' | 'errors' | 'enfi
   contacts: 'Contacts',
   checklist: 'To-dos',
   returns: 'Returns',
-};
-
-/**
- * ΟΙ ΚΑΡΤΕΛΕΣ ΠΟΥ ΜΕΝΟΥΝ ΑΚΟΜΗ ΕΛΛΗΝΙΚΕΣ (φάση 9), με το όνομα του μενού
- * (SHELL_EN.nav). Το appScreens.test.ts ελέγχει ότι κάθε καρτέλα του μενού είναι
- * ή αγγλική οθόνη ή εδώ: όταν μεταφραστεί μία, φεύγει από τη λίστα και η
- * πρόταση της αρχικής αλλάζει μόνη της. Πρώτες οι πιο συχνές.
- */
-export const APP_GREEK_TABS_EN: Record<string, string> = {
   plan: 'Planning',
   portfolio: 'Portfolio',
   referral: 'Invitation program',
 };
 
-const names = Object.values(APP_EN_SCREENS);
+/**
+ * ΟΙ ΚΑΡΤΕΛΕΣ ΠΟΥ ΜΕΝΟΥΝ ΑΚΟΜΗ ΕΛΛΗΝΙΚΕΣ, με το όνομα του μενού (SHELL_EN.nav).
+ * Αδειασε στη φάση 13: κάθε καρτέλα έχει λεξικό. Το appScreens.test.ts ελέγχει
+ * ότι κάθε καρτέλα του μενού είναι αγγλική ή γραμμένη εδώ· αν ποτέ προστεθεί
+ * καρτέλα χωρίς λεξικό, μπαίνει εδώ και η πρόταση την ονομάζει μόνη της.
+ */
+export const APP_GREEK_TABS_EN: Record<string, string> = {};
+
 const greek = Object.values(APP_GREEK_TABS_EN);
 
 /**
- * «The app is in English: Α, Β and Γ, plus the accountant workspace. …» Η
- * εφαρμογή λέγεται αγγλική και ό,τι μένει ελληνικό λέγεται με το όνομά του.
- * Χωρίς κόμμα πριν από το «and», όπως στα ελληνικά.
+ * «The app is in English, apart from the files for AADE and your accountant,
+ * which stay in Greek.» Ο,τι αρχείο φεύγει για την ΑΑΔΕ ή τον λογιστή μένει
+ * ελληνικό, γιατί έτσι το διαβάζουν. Αν κάποτε μείνει καρτέλα ελληνική, η
+ * πρόταση τη λέει με το όνομά της. Χωρίς κόμμα πριν από το «and».
  */
-export const APP_LANGUAGE_EN =
-  `The app is in English: ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}, plus the accountant workspace.`
-  + (greek.length ? ` A few tools, such as ${greek.slice(0, 2).join(' and ')}, are still in Greek.` : '')
-  + ' Files for AADE and your accountant stay in Greek.';
+export const APP_LANGUAGE_EN = greek.length
+  ? `The app is in English, apart from ${greek.length === 1 ? greek[0] : `${greek.slice(0, -1).join(', ')} and ${greek[greek.length - 1]}`} and the files for AADE and your accountant, which stay in Greek.`
+  : 'The app is in English, apart from the files for AADE and your accountant, which stay in Greek.';

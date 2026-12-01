@@ -22,8 +22,9 @@
 // δεν ξέρουν αν είναι πρώτες ή τελευταίες και δεν χρειάζεται.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { T, TT } from '@/components/Theme';
+import { LocaleOverrideContext } from '@/lib/i18n/useLocale';
 
 /** Δοχείο μιας ενότητας ρυθμίσεων: δίνει τον κοινό ρυθμό στα παιδιά του. */
 export function SetList({ children, style }: { children: ReactNode; style?: CSSProperties }) {
@@ -93,13 +94,14 @@ export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
  * κρατά το χρώμα της, γιατί ζητά κίνηση.
  */
 export function SaveNote({ state }: { state: SaveState }) {
+  const en = useContext(LocaleOverrideContext) === 'en';
   if (state === 'idle') return null;
   if (state === 'error') {
-    return <span style={{ ...TT.bodySm, color: 'var(--negative)' }}>Δεν αποθηκεύτηκε. Δοκίμασε ξανά.</span>;
+    return <span style={{ ...TT.bodySm, color: 'var(--negative)' }}>{en ? 'Not saved. Try again.' : 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.'}</span>;
   }
   return (
     <span style={{ ...TT.bodySm, color: 'var(--text-secondary)', fontWeight: 600 }}>
-      {state === 'saving' ? 'Αποθήκευση…' : 'Αποθηκεύτηκε'}
+      {state === 'saving' ? (en ? 'Saving…' : 'Αποθήκευση…') : (en ? 'Saved' : 'Αποθηκεύτηκε')}
     </span>
   );
 }

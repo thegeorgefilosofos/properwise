@@ -108,21 +108,6 @@ const divider = { borderTop: '1px solid var(--border-subtle)', paddingTop: 16, m
  * (`lazy`): η ομάδα, το ιστορικό και η ασφάλεια ρωτούν τη βάση μόνο όταν
  * τα ζητήσεις.
  */
-/**
- * ΟΤΙ ΜΕΝΕΙ ΕΛΛΗΝΙΚΟ ΤΟ ΛΕΕΙ (φάση 9). Στα αγγλικά τα κομμάτια που δεν έχουν
- * ακόμη λεξικό (ομάδα, ασφάλεια, συνδρομή, γραφεία, «Γράψε μας») σημειώνονται
- * `lang="el"` με μια αγγλική γραμμή από πάνω. Στα ελληνικά δεν αλλάζει τίποτα.
- */
-function GreekPart({ note, children }: { note?: string; children: React.ReactNode }) {
-  if (!note) return <>{children}</>;
-  return (
-    <div>
-      <p lang="en" style={{ ...TT.caption, margin: `0 0 ${T.sp.sm}px` }}>{note}</p>
-      <div lang="el">{children}</div>
-    </div>
-  );
-}
-
 function SettingsSection({ label, en, icon, children }: { label: string; en?: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
     <Disclosure lazy className="set-item"
@@ -943,15 +928,15 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
 
       {/* Επωνυμία αναφορών (Επαγγελματίας): δική της ενότητα, χωρίς Card-in-Card. */}
       {profileType === 'professional' && (
-        <GreekPart note={E?.stillGreek}><ReportBranding userId={userId} plan={effPlan} onUpgrade={openComparison} /></GreekPart>
+        <ReportBranding userId={userId} plan={effPlan} onUpgrade={openComparison} />
       )}
 
       {/* Ενοποιημένη «Διαχείριση συνδρομής»: πρώτα η σύγκριση πλάνων (τι κερδίζεις),
           έπειτα τα στοιχεία τιμολόγησης και η χρέωση (νηφάλια). Μία αποκάλυψη. */}
       {showManage && (
         <div ref={manageRef} style={{ scrollMarginTop: 16 }}>
-          <GreekPart note={E ? E.plan.greekNote : undefined}><PlanComparison profileType={chosenType} currentPlan={effPlan} paidPlan={normalizePlan(plan)} onUpgrade={choosePlan} /></GreekPart>
-          <div ref={billingRef} style={{ scrollMarginTop: 16 }}><GreekPart note={E ? E.plan.greekNote : undefined}><Billing userId={userId} wantPlan={wantPlan} wantCycle={wantCycle} onPlanChanged={planChanged} refreshKey={planVersion} /></GreekPart></div>
+          <PlanComparison profileType={chosenType} currentPlan={effPlan} paidPlan={normalizePlan(plan)} onUpgrade={choosePlan} />
+          <div ref={billingRef} style={{ scrollMarginTop: 16 }}><Billing userId={userId} wantPlan={wantPlan} wantCycle={wantCycle} onPlanChanged={planChanged} refreshKey={planVersion} /></div>
         </div>
       )}
 
@@ -967,7 +952,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
       {/* ── ΟΡΓΑΝΙΣΜΟΣ & ΟΜΑΔΑ (Επαγγελματίας ή μέλος ομάδας) ───────────── */}
       {(profileType === 'professional' || inOrg) && (
         <SettingsSection label="Οργανισμός και ομάδα" en={E?.sections.org[0]} icon={<Users size={16} />}>
-          <GreekPart note={E?.stillGreek}><OrgTeam userId={userId} /></GreekPart>
+          <OrgTeam userId={userId} />
         </SettingsSection>
       )}
 
@@ -1029,7 +1014,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
       </SettingsSection>
 
       <SettingsSection label="Ασφάλεια" en={E?.sections.security[0]} icon={<ShieldCheck size={16} />}>
-        <GreekPart note={E?.stillGreek}><SecuritySettings /></GreekPart>
+        <SecuritySettings />
       </SettingsSection>
 
       <SettingsSection label="Δραστηριότητα" en={E?.sections.activity[0]} icon={<History size={16} />}>
@@ -1057,7 +1042,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
           </SetRow>
           <AccountantAccess userId={userId} />
           {MydataConsent && <MydataConsent userId={userId} allowed={hasFeature({ plan: effPlan }, 'mydata_sync')} />}
-          <GreekPart note={E?.stillGreek}><FirmAccess /></GreekPart>
+          <FirmAccess />
           <MarketDataSharing userId={userId} />
           {/* Η εμπιστοσύνη δεν είναι μόνο για τη σελίδα πωλήσεων: ο υπάρχων χρήστης
               πρέπει να βρίσκει με ένα κλικ πού ζουν τα δεδομένα του και ποιοι είμαστε. */}
@@ -1082,7 +1067,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
         <WriteToUs plan={releaseFrom} en={E?.writeUs} />
         <div style={{ marginTop: T.sp.lg }}>
           <Disclosure lazy summary={E ? E.sections.roadmap[0] : 'Τι έρχεται'}>
-            <GreekPart note={E?.stillGreek}><SettingsRoadmap userId={userId} releaseFrom={releaseFrom} bare /></GreekPart>
+            <SettingsRoadmap userId={userId} releaseFrom={releaseFrom} bare />
           </Disclosure>
         </div>
       </SettingsSection>
