@@ -19,8 +19,35 @@ export const APP_EN_SCREENS: Record<Exclude<AppEnKey, 'shell' | 'errors' | 'enfi
   calendar: 'Calendar',
 };
 
-const names = Object.values(APP_EN_SCREENS);
+/**
+ * ΟΙ ΚΑΡΤΕΛΕΣ ΠΟΥ ΜΕΝΟΥΝ ΑΚΟΜΗ ΕΛΛΗΝΙΚΕΣ (φάση 9), με το όνομα του μενού
+ * (SHELL_EN.nav). Το appScreens.test.ts ελέγχει ότι κάθε καρτέλα του μενού είναι
+ * ή αγγλική οθόνη ή εδώ: όταν μεταφραστεί μία, φεύγει από τη λίστα και η
+ * πρόταση της αρχικής αλλάζει μόνη της. Πρώτες οι πιο συχνές.
+ */
+export const APP_GREEK_TABS_EN: Record<string, string> = {
+  documents: 'Property File',
+  loan: 'Loan',
+  pricing: 'Short-term rental',
+  clients: 'Guests',
+  inventory: 'Furniture and equipment',
+  contacts: 'Contacts',
+  checklist: 'To-dos',
+  roi: 'Returns',
+  plan: 'Planning',
+  portfolio: 'Portfolio',
+  referral: 'Invitation program',
+};
 
-/** «Α, Β, Γ and Δ are in English.» Χωρίς κόμμα πριν από το «and», όπως στα ελληνικά. */
+const names = Object.values(APP_EN_SCREENS);
+const greek = Object.values(APP_GREEK_TABS_EN);
+
+/**
+ * «The app is in English: Α, Β and Γ, plus the accountant workspace. …» Η
+ * εφαρμογή λέγεται αγγλική και ό,τι μένει ελληνικό λέγεται με το όνομά του.
+ * Χωρίς κόμμα πριν από το «and», όπως στα ελληνικά.
+ */
 export const APP_LANGUAGE_EN =
-  `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} are in English. The rest of the app is in Greek for now.`;
+  `The app is in English: ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}, plus the accountant workspace.`
+  + (greek.length ? ` A few tools, such as ${greek.slice(0, 2).join(' and ')}, are still in Greek.` : '')
+  + ' Files for AADE and your accountant stay in Greek.';

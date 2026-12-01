@@ -18,6 +18,7 @@ import { useDictationSupported } from '@/components/dictation/useDictation';
 import { SpeakAmount } from '@/components/SpeakAmount';
 import { ttsSupported } from '@/lib/core/speak';
 import type { TextSize } from '@/lib/core/a11yPrefs';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 const NEVER = () => () => {};
 const REDUCED = '(prefers-reduced-motion: reduce)';
@@ -46,6 +47,7 @@ const SEG_WIDTH = { maxWidth: 440 } as const;
 const SAMPLE = [{ label: 'Παράδειγμα', amount: 1234.56 }];
 
 export function AccessibilitySettings() {
+  const A = useAppEn('settings')?.a11y;
   const [prefs, update] = useA11yPrefs();
   const osReduces = useSyncExternalStore(subscribeMotion, deviceReduces, () => false);
   const canSpeak = useSyncExternalStore(NEVER, ttsSupported, () => false);
@@ -53,33 +55,33 @@ export function AccessibilitySettings() {
 
   return (
     <SetList>
-      <SetRow title="Μέγεθος κειμένου" desc="Μεγαλώνει κείμενο, εικονίδια και κουμπιά μαζί, σε όλη την εφαρμογή.">
+      <SetRow title={A ? A.text : 'Μέγεθος κειμένου'} desc={A ? A.textDesc : 'Μεγαλώνει κείμενο, εικονίδια και κουμπιά μαζί, σε όλη την εφαρμογή.'}>
         <div style={SEG_WIDTH}>
-          <SegmentControl ariaLabel="Μέγεθος κειμένου" value={prefs.text}
-            onChange={v => update({ text: v as TextSize })} options={TEXT_OPTS} />
+          <SegmentControl ariaLabel={A ? A.text : 'Μέγεθος κειμένου'} value={prefs.text}
+            onChange={v => update({ text: v as TextSize })} options={A ? TEXT_OPTS.map(o => ({ value: o.value, label: A.sizes[o.value] })) : TEXT_OPTS} />
         </div>
       </SetRow>
-      <SetRow title="Υψηλή αντίθεση" desc="Κείμενο που ξεχωρίζει καθαρά από το φόντο και περιγράμματα που φαίνονται."
-        control={<Toggle on={prefs.contrast} onChange={v => update({ contrast: v })} ariaLabel="Υψηλή αντίθεση" />} />
-      <SetRow title="Λιγότερη κίνηση"
-        desc={osReduces
+      <SetRow title={A ? A.contrast : 'Υψηλή αντίθεση'} desc={A ? A.contrastDesc : 'Κείμενο που ξεχωρίζει καθαρά από το φόντο και περιγράμματα που φαίνονται.'}
+        control={<Toggle on={prefs.contrast} onChange={v => update({ contrast: v })} ariaLabel={A ? A.contrast : 'Υψηλή αντίθεση'} />} />
+      <SetRow title={A ? A.motion : 'Λιγότερη κίνηση'}
+        desc={A ? (osReduces ? A.motionOs : A.motionFollow) : osReduces
           ? 'Η συσκευή σου ζητά ήδη λιγότερη κίνηση και η εφαρμογή την ακολουθεί.'
           : 'Ακολουθεί τη συσκευή σου, εκτός αν διαλέξεις «Πάντα λιγότερη».'}>
         <div style={SEG_WIDTH}>
-          <SegmentControl ariaLabel="Λιγότερη κίνηση" value={prefs.motion}
+          <SegmentControl ariaLabel={A ? A.motion : 'Λιγότερη κίνηση'} value={prefs.motion}
             onChange={v => update({ motion: v === 'reduce' ? 'reduce' : 'system' })}
-            options={[{ value: 'system', label: 'Όπως η συσκευή' }, { value: 'reduce', label: 'Πάντα λιγότερη' }]} />
+            options={[{ value: 'system', label: A ? A.motionSystem : 'Όπως η συσκευή' }, { value: 'reduce', label: A ? A.motionReduce : 'Πάντα λιγότερη' }]} />
         </div>
       </SetRow>
       {canSpeak && (
-        <SetRow title="Ανάγνωση ποσών" desc="Ένα ηχείο δίπλα στον τίτλο «Η χρονιά» της Επισκόπησης. Πατάς και ακούς τα βασικά ποσά φωναχτά, ολογράφως."
-          control={<Toggle on={prefs.speakAmounts} onChange={v => update({ speakAmounts: v })} ariaLabel="Ανάγνωση ποσών" />}>
-          <SpeakAmount always title="" figures={SAMPLE} label="ένα παράδειγμα" text="Άκουσε ένα παράδειγμα" />
+        <SetRow title={A ? A.speak : 'Ανάγνωση ποσών'} desc={A ? A.speakDesc : 'Ένα ηχείο δίπλα στον τίτλο «Η χρονιά» της Επισκόπησης. Πατάς και ακούς τα βασικά ποσά φωναχτά, ολογράφως.'}
+          control={<Toggle on={prefs.speakAmounts} onChange={v => update({ speakAmounts: v })} ariaLabel={A ? A.speak : 'Ανάγνωση ποσών'} />}>
+          <SpeakAmount always title="" figures={A ? [{ label: A.sample, amount: SAMPLE[0].amount }] : SAMPLE} label={A ? A.sampleLabel : 'ένα παράδειγμα'} text={A ? A.sampleListen : 'Άκουσε ένα παράδειγμα'} />
         </SetRow>
       )}
       {canDictate && (
-        <SetRow title="Υπαγόρευση"
-          desc={<>
+        <SetRow title={A ? A.dictation : 'Υπαγόρευση'}
+          desc={A ? <>{A.dictationDesc}{' '}<InfoHint label={A.dictationWho}>{A.dictationWhoText}</InfoHint></> : <>
             Πάτα το μικρόφωνο σε ένα πεδίο και μίλα· πες «τελεία» ή «κόμμα» για στίξη. Τη φωνή την αναγνωρίζει ο περιηγητής σου και στην εφαρμογή φτάνει μόνο το κείμενο.{' '}
             <InfoHint label="Ποιος αναγνωρίζει τη φωνή">
               Ο περιηγητής συνήθως στέλνει τον ήχο για αναγνώριση στον πάροχό του: Google στο Chrome, Microsoft στο Edge, Apple στο Safari. Γράφονται ως στίξη και τα «ερωτηματικό», «θαυμαστικό» και «νέα γραμμή».

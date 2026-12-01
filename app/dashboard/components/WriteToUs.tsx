@@ -14,13 +14,14 @@ import { SegmentControl } from './UIComponents';
 import SupportForm from './SupportForm';
 import Feedback from './Feedback';
 import type { PlanId } from '@/lib/billing/plans';
+import { T, TT } from '@/components/Theme';
 
 type Kind = 'problem' | 'idea';
 
 export default function WriteToUs({ plan, en }: {
   plan?: PlanId;
   /** Τίτλος και επιλογές στα αγγλικά (settings.ts)· οι φόρμες μένουν ως έχουν. */
-  en?: { title: string; problem: string; idea: string };
+  en?: { title: string; problem: string; idea: string; greek?: string };
 }) {
   const [kind, setKind] = useState<Kind>('problem');
   return (
@@ -30,7 +31,11 @@ export default function WriteToUs({ plan, en }: {
         <SegmentControl ariaLabel={en ? en.title : 'Γράψε μας'} value={kind} onChange={v => setKind(v as Kind)}
           options={[{ value: 'problem', label: en ? en.problem : 'Πρόβλημα' }, { value: 'idea', label: en ? en.idea : 'Ιδέα' }]} />
       </div>
-      {kind === 'problem' ? <SupportForm plan={plan} bare /> : <Feedback target="general" embedded />}
+      {/* Στα αγγλικά οι φόρμες μένουν ελληνικές (φάση 9) και το λένε· γράφεις όπως θέλεις. */}
+      {en?.greek && <p lang="en" style={{ ...TT.caption, margin: `${T.sp.md}px 0 0` }}>{en.greek}</p>}
+      {en?.greek
+        ? <div lang="el">{kind === 'problem' ? <SupportForm plan={plan} bare /> : <Feedback target="general" embedded />}</div>
+        : kind === 'problem' ? <SupportForm plan={plan} bare /> : <Feedback target="general" embedded />}
     </div>
   );
 }

@@ -19,11 +19,14 @@ import { failed } from '@/lib/core/dbError'
 import { weeklyDigestOn, weeklyDigestPatch, WEEKLY_HORIZON_DAYS } from '@/lib/digest/weeklyPref'
 import { Toggle } from './UIComponents'
 import { SetRow } from './SettingsKit'
+import { useAppEn } from '@/lib/i18n/appEn'
 
 export default function WeeklyDigestSetting() {
   // Κλειστή ώσπου να διαβαστεί ο λογαριασμός: αυτή είναι και η προεπιλογή.
   const [on, setOn] = useState(false)
   const [busy, setBusy] = useState(false)
+  const W = useAppEn('settings')?.digest
+  const X = useAppEn('errors')
 
   useEffect(() => {
     let live = true
@@ -39,15 +42,15 @@ export default function WeeklyDigestSetting() {
     const { error } = await createClient().auth.updateUser({ data: weeklyDigestPatch(next) })
     setBusy(false)
     if (error) {
-      notifyError(failed(next ? 'Η εβδομαδιαία σύνοψη δεν άνοιξε' : 'Η εβδομαδιαία σύνοψη δεν έκλεισε', error))
+      notifyError(W && X ? X.failed(next ? W.onFailed : W.offFailed, error) : failed(next ? 'Η εβδομαδιαία σύνοψη δεν άνοιξε' : 'Η εβδομαδιαία σύνοψη δεν έκλεισε', error))
       return
     }
     setOn(next)
   }
 
   return (
-    <SetRow title="Εβδομαδιαία σύνοψη με email"
-      desc={`Κάθε Δευτέρα πρωί, ένα σύντομο μήνυμα στη διεύθυνση του λογαριασμού σου με ό,τι εκκρεμεί: πόσα βήματα μένουν ως τον λογιστή, ενοίκια του μήνα που δεν σημείωσες ως πληρωμένα, προθεσμίες των επόμενων ${WEEKLY_HORIZON_DAYS} ημερών και έγγραφα στα Εισερχόμενα. Αν δεν εκκρεμεί τίποτα, δεν σου στέλνουμε τίποτα. Το σταματάς από εδώ ή από τον σύνδεσμο σε κάθε μήνυμα.`}
-      control={<Toggle ariaLabel="Εβδομαδιαία σύνοψη με email" on={on} onChange={v => { void change(v) }} />} />
+    <SetRow title={W ? W.title : 'Εβδομαδιαία σύνοψη με email'}
+      desc={W ? W.desc(WEEKLY_HORIZON_DAYS) : `Κάθε Δευτέρα πρωί, ένα σύντομο μήνυμα στη διεύθυνση του λογαριασμού σου με ό,τι εκκρεμεί: πόσα βήματα μένουν ως τον λογιστή, ενοίκια του μήνα που δεν σημείωσες ως πληρωμένα, προθεσμίες των επόμενων ${WEEKLY_HORIZON_DAYS} ημερών και έγγραφα στα Εισερχόμενα. Αν δεν εκκρεμεί τίποτα, δεν σου στέλνουμε τίποτα. Το σταματάς από εδώ ή από τον σύνδεσμο σε κάθε μήνυμα.`}
+      control={<Toggle ariaLabel={W ? W.title : 'Εβδομαδιαία σύνοψη με email'} on={on} onChange={v => { void change(v) }} />} />
   )
 }

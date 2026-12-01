@@ -44,6 +44,8 @@ import DpaModal from './components/DpaModal';
 import CookieConsent from '@/app/CookieConsent';
 import UpdateWatcher from './components/UpdateWatcher';
 import NewsChip from './components/NewsChip';
+import AppLangOffer from './components/AppLangOffer';
+import { metaLocale } from '@/lib/i18n/locale';
 import { planBriefing } from './components/assistantPersona';
 import UpgradeModal from './components/UpgradeModal';
 import dynamic from 'next/dynamic';
@@ -608,6 +610,9 @@ export default function Dashboard() {
             <><div style={{flex:1,fontFamily: T.font.sans,fontSize:14,color:'var(--text-secondary)'}}>{E ? E.noPropertyYet : 'Κανένα ακίνητο ακόμη'}</div></>
           )}
         </header>
+
+        {/* Η ΠΡΟΤΑΣΗ ΓΛΩΣΣΑΣ (φάση 9): μία φορά, σε αγγλικό περιηγητή, ποτέ αυτόματα. */}
+        <AppLangOffer locale={locale} chosen={metaLocale(user.user_metadata)} />
 
         {!selected && loadError ? (
           <div className="app-content" style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center'}}>
