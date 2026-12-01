@@ -63,6 +63,8 @@ export default function BulkInvite({ db, label }: { db: SupabaseClient; label: R
   // (lib/legal/billingWords.ts), που είναι ελληνική: στα αγγλικά εμφανίζονται
   // όπως είναι, σημειωμένες `lang="el"` και με μια αγγλική γραμμή που το λέει.
   const el = A ? 'el' : undefined;
+  // Από τη φάση 14 το billingWords έχει και αγγλικά δίδυμα (`?lang=en`): ό,τι έρχεται από εκεί δεν σημειώνεται ελληνικό.
+  const elWords = A && !words?.screens ? 'el' : undefined;
   const planRefusal = words?.invitePlanRefusal ?? REFUSAL.plan;
 
   const emails = parseEmailList(text);
@@ -117,7 +119,7 @@ export default function BulkInvite({ db, label }: { db: SupabaseClient; label: R
         <div style={{ minWidth: 0 }}>
           <p style={label}>{A ? A.inviteClients : 'Πρόσκληση πελατών'}</p>
           {A && <p style={{ ...small, marginTop: 6 }}>{A.inviteIntro} {A.planGreek}</p>}
-          <p style={{ ...small, marginTop: 6 }} lang={el}>
+          <p style={{ ...small, marginTop: 6 }} lang={elWords}>
             {A ? (words?.inviteAccess ?? `Για πακέτο «${PLANS[PROFESSIONAL_MIN_PLAN].name}» και πάνω.`) : `Στείλε σε όλους μαζί ένα μήνυμα με αποστολέα τη διεύθυνσή σου. Ο καθένας αποφασίζει ο ίδιος· δεν βλέπεις τίποτα δικό του πριν πει «ναι». ${words?.inviteAccess ?? `Για πακέτο «${PLANS[PROFESSIONAL_MIN_PLAN].name}» και πάνω.`}`}
           </p>
         </div>
@@ -152,7 +154,7 @@ export default function BulkInvite({ db, label }: { db: SupabaseClient; label: R
           {allowance?.mode && (
             <p style={{ ...small, color: invitesLeft(allowance) === 0 ? 'var(--text-secondary)' : small.color }} lang={el}>{allowanceLine(allowance)}</p>
           )}
-          {allowance && !allowance.mode && <p style={small} lang={el}>{planRefusal}</p>}
+          {allowance && !allowance.mode && <p style={small} lang={elWords}>{planRefusal}</p>}
           <p style={small}>{A ? A.resend : 'Η ίδια διεύθυνση ξαναπαίρνει μήνυμα μετά από 7 ημέρες· όποιος απάντησε «όχι» δεν ξαναπαίρνει.'}</p>
 
           {results && (

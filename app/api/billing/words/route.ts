@@ -15,7 +15,10 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireSecondStep } from '@/lib/auth/secondStep';
-import { billingWords, INVITE_ACCESS, INVITE_PLAN_REFUSAL, PROSTASIA_ACCESS, MYDATA_ACCESS, SUBSCRIPTION_NOTICES, TRIAL_LINE, TRIAL_LINE_EN } from '@/lib/legal/billingWords';
+import {
+  billingWords, billingWordsEn, INVITE_ACCESS, INVITE_PLAN_REFUSAL, PROSTASIA_ACCESS, MYDATA_ACCESS, SUBSCRIPTION_NOTICES, TRIAL_LINE, TRIAL_LINE_EN,
+  INVITE_ACCESS_EN, INVITE_PLAN_REFUSAL_EN, PROSTASIA_ACCESS_EN, MYDATA_ACCESS_EN, SUBSCRIPTION_NOTICES_EN, BILLING_SCREENS_EN,
+} from '@/lib/legal/billingWords';
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -26,6 +29,23 @@ export async function GET(request: Request) {
   const denied = await requireSecondStep(supabase, user);
   if (denied) return denied;
 
+  // Η ΕΦΑΡΜΟΓΗ ΣΤΑ ΑΓΓΛΙΚΑ (`?lang=en`) ΠΑΙΡΝΕΙ ΤΑ ΑΓΓΛΙΚΑ ΔΙΔΥΜΑ, από το ίδιο
+  // αρχείο και στην ίδια συνθήκη. Τα ελληνικά δεν αλλάζουν σε τίποτα.
+  if (new URL(request.url).searchParams.get('lang') === 'en') {
+    const e = billingWordsEn();
+    return NextResponse.json(
+      {
+        live: e.live, afterTrialShort: e.afterTrialShort, partnerTarget: e.partnerTarget,
+        inviteAccess: INVITE_ACCESS_EN, invitePlanRefusal: INVITE_PLAN_REFUSAL_EN,
+        subscriptionNotices: SUBSCRIPTION_NOTICES_EN,
+        prostasiaAccess: PROSTASIA_ACCESS_EN,
+        mydataAccess: MYDATA_ACCESS_EN,
+        trialLine: TRIAL_LINE_EN,
+        screens: BILLING_SCREENS_EN,
+      },
+      { headers: { 'Cache-Control': 'private, max-age=300' } },
+    );
+  }
   const w = billingWords();
   return NextResponse.json(
     {
@@ -38,8 +58,7 @@ export async function GET(request: Request) {
       prostasiaAccess: PROSTASIA_ACCESS,
       mydataAccess: MYDATA_ACCESS,
       // Η γραμμή της δοκιμής στη λίστα «Από πού ξεκινάς» (StartPanel).
-      // Στα αγγλικά (`?lang=en`, η εφαρμογή στα αγγλικά) το δίδυμό της από το ίδιο αρχείο.
-      trialLine: new URL(request.url).searchParams.get('lang') === 'en' ? TRIAL_LINE_EN : TRIAL_LINE,
+      trialLine: TRIAL_LINE,
     },
     { headers: { 'Cache-Control': 'private, max-age=300' } },
   );

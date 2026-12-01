@@ -17,6 +17,7 @@ import { grDate } from '@/lib/core/format';
 import { PLANS } from '@/lib/billing/plans';
 import { Dictation } from '@/components/dictation/MicButton';
 import { useAppEn } from '@/lib/i18n/appEn';
+import { useBillingWords, fillWords } from './useBillingWords';
 
 const MIN_WORDS = 12;
 
@@ -33,6 +34,10 @@ export default function Feedback({ target = 'general', onDone, embedded }: {
   embedded?: boolean;   // true όταν ζει μέσα σε modal του βοηθού (χωρίς εξωτερικό περίγραμμα)
 }) {
   const AC = useAppEn('account');
+  // Η κλήρωση στα αγγλικά από το billingWords (φάση 14)· ώσπου να φτάσει, ελληνική.
+  const prizeW = useBillingWords()?.screens?.feedback ?? null;
+  const FW = AC ? prizeW : null;
+  const agency = AC ? AC.planName('agency') : PLANS.agency.name;
   const supabase = createClient();
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
@@ -114,11 +119,11 @@ export default function Feedback({ target = 'general', onDone, embedded }: {
       <div style={shell}>
         <div style={{ ...TT.label, color: 'var(--accent)', marginBottom: T.sp.xs }}>{AC ? AC.reviewDraw : 'Κλήρωση αξιολόγησης'}</div>
         {prize === 'done' ? (
-          <p role="status" lang={AC ? 'el' : undefined} style={{ ...TT.bodySm, margin: 0, color: 'var(--text-primary)' }}>{`Έγινε. Ο χρόνος «${PLANS.agency.name}» πιστώθηκε στον λογαριασμό σου και τον βλέπεις στη Συνδρομή.`}</p>
+          <p role="status" lang={AC && !FW ? 'el' : undefined} style={{ ...TT.bodySm, margin: 0, color: 'var(--text-primary)' }}>{FW ? fillWords(FW.done, { plan: agency }) : `Έγινε. Ο χρόνος «${PLANS.agency.name}» πιστώθηκε στον λογαριασμό σου και τον βλέπεις στη Συνδρομή.`}</p>
         ) : (
           <>
-            <p lang={AC ? 'el' : undefined} style={{ ...TT.bodySm, margin: `0 0 ${T.sp.md}px`, color: 'var(--text-primary)' }}>
-              {`Κέρδισες έναν χρόνο συνδρομής «${PLANS.agency.name}». Πιστώνεται τη στιγμή της αποδοχής.${until ? ` Προθεσμία αποδοχής: ${until}.` : ''}`}
+            <p lang={AC && !FW ? 'el' : undefined} style={{ ...TT.bodySm, margin: `0 0 ${T.sp.md}px`, color: 'var(--text-primary)' }}>
+              {FW ? `${fillWords(FW.won, { plan: agency })}${until ? fillWords(FW.deadline, { date: until }) : ''}` : `Κέρδισες έναν χρόνο συνδρομής «${PLANS.agency.name}». Πιστώνεται τη στιγμή της αποδοχής.${until ? ` Προθεσμία αποδοχής: ${until}.` : ''}`}
             </p>
             <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginBottom: T.sp.md, cursor: 'pointer', ...TT.bodySm, color: 'var(--text-primary)' }}>
               <input type="checkbox" checked={adult} onChange={e => setAdult(e.target.checked)} style={{ marginTop: 2, width: 18, height: 18, flexShrink: 0 }} />
@@ -158,8 +163,8 @@ export default function Feedback({ target = 'general', onDone, embedded }: {
                 : (AC ? AC.weAlreadyHaveYour(dayPhrase) : `Έχουμε ήδη το μήνυμά σου αυτόν τον μήνα και το επεξεργαζόμαστε. Πες μας ξανά τη γνώμη σου ${dayPhrase}.`)}
             </div>
             {pooled && (
-              <div lang={AC ? 'el' : undefined} style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55, marginTop: 8 }}>
-                Μπήκες και στην κλήρωση για έναν χρόνο συνδρομής «{PLANS.agency.name}», χωρίς χρέωση.
+              <div lang={AC && !FW ? 'el' : undefined} style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55, marginTop: 8 }}>
+                {FW ? fillWords(FW.pooled, { plan: agency }) : <>Μπήκες και στην κλήρωση για έναν χρόνο συνδρομής «{PLANS.agency.name}», χωρίς χρέωση.</>}
               </div>
             )}
           </div>
@@ -265,7 +270,7 @@ export default function Feedback({ target = 'general', onDone, embedded }: {
             {/* ΟΙ ΟΡΟΙ ΔΕΝ ΕΧΟΥΝ ΚΡΙΤΗΡΙΟ ΠΟΙΟΤΗΤΑΣ. Εγραφε «κάθε ουσιαστικό σχόλιο»:
                 κανόνας που δεν υπάρχει στο /terms#klirosi, όπου μετρά μία
                 συμμετοχή ανά λογαριασμό και ανά μήνα. */}
-            {AC ? <span lang="el">Με ένα σχόλιο τον μήνα μπαίνεις στην κλήρωση για <strong style={{ color: 'var(--text-secondary)', fontWeight: 700 }}>έναν χρόνο συνδρομής «{PLANS.agency.name}»</strong>.</span> : <>Με ένα σχόλιο τον μήνα μπαίνεις στην κλήρωση για <strong style={{ color: 'var(--text-secondary)', fontWeight: 700 }}>έναν χρόνο συνδρομής «{PLANS.agency.name}»</strong>.</>}
+            {FW ? fillWords(FW.draw, { plan: agency }) : AC ? <span lang="el">Με ένα σχόλιο τον μήνα μπαίνεις στην κλήρωση για <strong style={{ color: 'var(--text-secondary)', fontWeight: 700 }}>έναν χρόνο συνδρομής «{PLANS.agency.name}»</strong>.</span> : <>Με ένα σχόλιο τον μήνα μπαίνεις στην κλήρωση για <strong style={{ color: 'var(--text-secondary)', fontWeight: 700 }}>έναν χρόνο συνδρομής «{PLANS.agency.name}»</strong>.</>}
             {' '}<a href={AC ? '/en/terms#klirosi' : '/terms#klirosi'} target="_blank" rel="noreferrer" style={{ color: 'var(--text-tertiary)', textDecoration: 'none', borderBottom: '1px solid var(--border-default)' }}>{AC ? AC.drawTerms : 'Όροι κλήρωσης'}</a>
           </span>
         </div>

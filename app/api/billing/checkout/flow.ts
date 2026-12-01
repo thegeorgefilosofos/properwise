@@ -30,7 +30,7 @@ import { NextResponse } from 'next/server';
 import { PLANS, type PlanId, type BillingCycle } from '@/lib/billing/plans';
 import type { BillingEnv, MerchantPort } from '@/lib/billing/merchant';
 import { isEntitled, isMorStatus } from '@/lib/billing/subscription';
-import { billingWords, REVOKED_CHECKOUT_REFUSAL } from '@/lib/legal/billingWords';
+import { billingWords, billingWordsEn, REVOKED_CHECKOUT_REFUSAL, REVOKED_CHECKOUT_REFUSAL_EN, BILLING_SCREENS_EN } from '@/lib/legal/billingWords';
 import { checkoutState } from '@/lib/legal/checkout';
 import { IDENTITY } from '@/lib/legal/identity';
 import { SITE } from '@/lib/core/site';
@@ -56,7 +56,8 @@ export interface CheckoutProfile {
 export const CHECKOUT_PROFILE_COLUMNS =
   'profile_type, trial_used_at, tester_since, full_name, subscription_status, mor_ends_at, mor_revoked_at, mor_subscription_id';
 
-export interface CheckoutAsk { plan: string; cycle: string; probe: boolean }
+/** `lang: 'en'`: η εφαρμογή στα αγγλικά, που παίρνει τα αγγλικά δίδυμα του billingWords. */
+export interface CheckoutAsk { plan: string; cycle: string; probe: boolean; lang?: 'en' }
 
 export interface CheckoutDeps {
   env: BillingEnv;
@@ -72,7 +73,10 @@ export interface CheckoutDeps {
 export async function checkoutResponse(ask: CheckoutAsk, deps: CheckoutDeps): Promise<NextResponse> {
   const { env, mor } = deps;
   const { plan, cycle, probe } = ask;
-  const words = () => billingWords(env, IDENTITY, mor);
+  const words = () => (ask.lang === 'en' ? billingWordsEn : billingWords)(env, IDENTITY, mor);
+  const en = ask.lang === 'en';
+  const EN = BILLING_SCREENS_EN.subscription;
+  const revoked = en ? REVOKED_CHECKOUT_REFUSAL_EN : REVOKED_CHECKOUT_REFUSAL;
   /** Η απάντηση όταν δεν υπάρχει ταμείο. Ιδια διατύπωση με τους Ορους. */
   const closed = () => NextResponse.json({ available: false, url: null, note: words().chargingToday });
 
@@ -81,7 +85,7 @@ export async function checkoutResponse(ask: CheckoutAsk, deps: CheckoutDeps): Pr
   // `plan in PLANS` θα το άφηνε να περάσει και ο πάροχος θα ζητούσε προϊόν που
   // δεν υπάρχει.
   if (!Object.hasOwn(PLANS, plan) || plan === 'free' || (cycle !== 'monthly' && cycle !== 'annual')) {
-    return NextResponse.json({ error: 'Άγνωστο πακέτο ή κύκλος.' }, { status: 400 });
+    return NextResponse.json({ error: en ? EN.unknownPlan : 'Άγνωστο πακέτο ή κύκλος.' }, { status: 400 });
   }
 
   // ΞΕΡΕΙ Ο ΑΓΟΡΑΣΤΗΣ ΑΠΟ ΠΟΙΟΝ ΑΓΟΡΑΖΕΙ; Το ταμείο άνοιγε με μόνο ζωντανό
@@ -113,8 +117,8 @@ export async function checkoutResponse(ask: CheckoutAsk, deps: CheckoutDeps): Pr
   // κλειστό ώσπου η υποστήριξη να ακυρώσει την παλιά και να σβήσει την
   // καταγραφή. Και το probe το λέει, ώστε η οθόνη να μη δείξει κουμπί.
   if (profile?.mor_revoked_at && profile.mor_subscription_id) {
-    if (probe) return NextResponse.json({ available: false, url: null, revoked: true, note: REVOKED_CHECKOUT_REFUSAL });
-    return NextResponse.json({ error: REVOKED_CHECKOUT_REFUSAL }, { status: 409 });
+    if (probe) return NextResponse.json({ available: false, url: null, revoked: true, note: revoked });
+    return NextResponse.json({ error: revoked }, { status: 409 });
   }
 
   // ── ΔΕΥΤΕΡΟ ΤΑΜΕΙΟ ΠΑΝΩ ΣΕ ΣΥΝΔΡΟΜΗ ΠΟΥ ΙΣΧΥΕΙ ΑΚΟΜΗ ─────────────────────
@@ -134,7 +138,7 @@ export async function checkoutResponse(ask: CheckoutAsk, deps: CheckoutDeps): Pr
     // «ναι» (έλεγχος 27.09.2026, D6). Ταμείο δεν ανοίγει.
     if (probe) return NextResponse.json({ available: true, subscribed: true, url: null, note: words().chargingToday });
     return NextResponse.json({
-      error: 'Υπάρχει ήδη ενεργή συνδρομή. Η αλλαγή πακέτου γίνεται από τη διαχείριση συνδρομής.',
+      error: en ? EN.alreadyActive : 'Υπάρχει ήδη ενεργή συνδρομή. Η αλλαγή πακέτου γίνεται από τη διαχείριση συνδρομής.',
     }, { status: 409 });
   }
 
@@ -160,7 +164,7 @@ export async function checkoutResponse(ask: CheckoutAsk, deps: CheckoutDeps): Pr
     console.info(`[${mor.id}] το ταμείο δεν άνοιξε:`, error);
     // Το `error` του εμπόρου είναι ελεύθερο κείμενο: ταξιδεύει μόνο το όνομά του.
     deps.report?.('api/billing/checkout', `${mor.id} checkout not opened`, { status: 502 });
-    return NextResponse.json({ error: 'Το ταμείο δεν άνοιξε.' }, { status: 502 });
+    return NextResponse.json({ error: en ? EN.checkoutFailed : 'Το ταμείο δεν άνοιξε.' }, { status: 502 });
   }
   return NextResponse.json({ available: !!url, url, note: words().chargingToday });
 }

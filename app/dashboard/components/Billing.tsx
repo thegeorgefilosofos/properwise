@@ -31,14 +31,14 @@ import { PLANS, PLAN_ORDER, normalizePlan, annualPerMonth, type PlanId, type Bil
 // Η ΦΑΣΗ ΤΗΣ ΣΥΝΔΡΟΜΗΣ ΔΕΝ ΚΡΙΝΕΤΑΙ ΕΔΩ. Οι καταστάσεις τις ονομάζει ο
 // έμπορος και τις γράφει ο webhook· η οθόνη τις διαβάζει από την ίδια πηγή.
 import { subPhase, cardState, pastDueUntil } from '@/lib/billing/subscription';
-import { useBillingWords } from './useBillingWords';
+import { useBillingWords, fillWords } from './useBillingWords';
 import { ALLOWED_PLANS, planFromParam, cycleFromParam, type ProfileType } from '@/lib/billing/entitlements';
 import { SegmentControl } from './UIComponents';
 import { notifyError, notifyOk } from '@/components/Toast';
 import { ALL_COUNTRIES, isEuCountry, isReverseCharge } from '@/lib/billing/invoiceProfile';
 import { determineVat, vatTreatmentLabel } from '@/lib/billing/invoicing';
 import { isReferralCode } from '@/lib/referral/referral';
-import { doorErrorMessage, testerErrorMessage, type ErrorBody } from '@/lib/billing/billingErrors';
+import { doorErrorMessage, testerErrorMessage, serverReason, type ErrorBody } from '@/lib/billing/billingErrors';
 import { WITHDRAWAL_DAYS, WITHDRAWAL_LABEL, WITHDRAWAL_PATH } from '@/lib/legal/withdrawalLabels';
 import { useAppEn } from '@/lib/i18n/appEn';
 
@@ -71,10 +71,10 @@ const INIT: BillingData = {
 };
 
 /**
- * Η ΣΥΝΔΡΟΜΗ ΚΑΙ Η ΥΠΑΝΑΧΩΡΗΣΗ ΜΕΝΟΥΝ ΕΛΛΗΝΙΚΕΣ ΣΤΑ ΑΓΓΛΙΚΑ. Λένε χρέωση,
- * ανανέωση, κάρτα, δοκιμή και επιστροφή χρημάτων: λέξεις που γράφονται μόνο στο
- * lib/legal/billingWords.ts. Μια αγγλική διατύπωση εδώ θα ήταν νέα δέσμευση.
- * Στα ελληνικά δεν προσθέτει τίποτα στη σελίδα.
+ * Η ΣΥΝΔΡΟΜΗ ΚΑΙ Η ΥΠΑΝΑΧΩΡΗΣΗ ΣΤΑ ΑΓΓΛΙΚΑ ΜΙΛΟΥΝ ΜΟΝΟ ΜΕ ΤΙΣ ΛΕΞΕΙΣ ΤΟΥ
+ * lib/legal/billingWords.ts (φάση 14), που φτάνουν από το /api/billing/words.
+ * Ωσπου να φτάσουν, ή αν δεν φτάσουν, η κάρτα μένει ελληνική και το λέει: καμία
+ * φράση χρέωσης δεν γράφεται στην οθόνη. Στα ελληνικά δεν προσθέτει τίποτα.
  */
 function InGreek({ note, children }: { note?: string; children: ReactNode }) {
   if (!note) return <>{children}</>;
@@ -103,6 +103,9 @@ export default function Billing({ userId, wantPlan = null, wantCycle = null, onP
   wantCycle?: BillingCycle | null;
 }) {
   const BL = useAppEn('billing');
+  // Στα αγγλικά οι λέξεις της χρέωσης έρχονται από το billingWords (/api/billing/words?lang=en).
+  const words = useBillingWords();
+  const WD = BL ? words?.screens?.withdrawal ?? null : null;
   const supabase = createClient();
   const [d, setD] = useState<BillingData>(INIT);
   const [loading, setLoading] = useState(true);
@@ -222,7 +225,7 @@ export default function Billing({ userId, wantPlan = null, wantCycle = null, onP
           ΚΑΙ ΔΕΝ ΕΙΝΑΙ ΠΡΟΑΠΑΙΤΟΥΜΕΝΟ. Το ταμείο δεν ζει σε αυτή τη σελίδα: ο
           διακομιστής βγάζει σύνδεσμο μιας χρήσης προς τον έμπορο, που ζητά ο
           ίδιος ό,τι του λείπει. Η σειρά δεν ήταν ροή — ήταν συνήθεια. */}
-      <InGreek note={BL?.billingGreek}><Subscription d={d} wantPlan={wantPlan} wantCycle={wantCycle} wishPlan={wishPlan} wishCycle={wishCycle} onChanged={reload} onLive={setBillingLive} /></InGreek>
+      <InGreek note={words?.screens ? undefined : BL?.billingGreek}><Subscription d={d} wantPlan={wantPlan} wantCycle={wantCycle} wishPlan={wishPlan} wishCycle={wishCycle} onChanged={reload} onLive={setBillingLive} /></InGreek>
 
       {/* ═══ Η ΥΠΑΝΑΧΩΡΗΣΗ ΕΙΝΑΙ ΠΑΝΤΑ ΕΔΩ, ΟΧΙ ΜΟΝΟ ΟΣΟ ΤΡΕΧΕΙ ΣΥΝΔΡΟΜΗ ═══════════
           Το άρθ. 11α της Οδηγίας 2011/83/ΕΕ (Οδηγία (ΕΕ) 2023/2673· άρθ. 3ζα
@@ -232,13 +235,13 @@ export default function Billing({ userId, wantPlan = null, wantCycle = null, onP
           χωρίς σύνδεση και εδώ έρχεται συμπληρωμένη (lib/legal/withdrawal.ts).
           Χωρίς όρο εμφάνισης: η οθόνη δεν ξέρει την ημερομηνία αγοράς και ένα
           κουμπί που χάνεται τη λάθος μέρα είναι χειρότερο από ένα που μένει. */}
-      <InGreek note={BL?.withdrawalGreek}>
+      <InGreek note={words?.screens ? undefined : BL?.withdrawalGreek}>
       <Card>
-        <SecHdr label="Υπαναχώρηση" />
+        <SecHdr label={WD ? WD.title : 'Υπαναχώρηση'} />
         <div style={{ fontSize: 13, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55, marginTop: -6, marginBottom: 12 }}>
-          Ως καταναλωτής υπαναχωρείς από τη σύμβαση μέσα σε {WITHDRAWAL_DAYS} ημέρες από τη σύναψή της, χωρίς αιτιολογία. Βλέπεις τη δήλωση πριν την επιβεβαιώσεις και λαμβάνεις αποδεικτικό στο email σου.
+          {WD ? fillWords(WD.text, { days: WITHDRAWAL_DAYS }) : <>Ως καταναλωτής υπαναχωρείς από τη σύμβαση μέσα σε {WITHDRAWAL_DAYS} ημέρες από τη σύναψή της, χωρίς αιτιολογία. Βλέπεις τη δήλωση πριν την επιβεβαιώσεις και λαμβάνεις αποδεικτικό στο email σου.</>}
         </div>
-        <Btn variant="secondary" href={BL ? '/en/withdrawal' : WITHDRAWAL_PATH}>{WITHDRAWAL_LABEL}</Btn>
+        <Btn variant="secondary" href={BL ? '/en/withdrawal' : WITHDRAWAL_PATH}>{WD ? WD.label : WITHDRAWAL_LABEL}</Btn>
       </Card>
       </InGreek>
 
@@ -455,7 +458,13 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
   // ΤΑ ΛΟΓΙΑ ΤΗΣ ΑΠΟΤΥΧΗΜΕΝΗΣ ΠΛΗΡΩΜΗΣ ΚΑΙ ΤΗΣ ΕΠΙΣΤΡΟΦΗΣ ΕΡΧΟΝΤΑΙ ΑΠΟ ΤΟΝ
   // ΔΙΑΚΟΜΙΣΤΗ (lib/legal/billingWords.ts, SUBSCRIPTION_NOTICES). Χωρίς
   // απάντηση δεν λέγεται τίποτα: καμία οθόνη δεν μαντεύει στη θέση του.
-  const notices = useBillingWords()?.subscriptionNotices ?? null;
+  const billingW = useBillingWords();
+  const notices = billingW?.subscriptionNotices ?? null;
+  // ΣΤΑ ΑΓΓΛΙΚΑ: οι φράσεις της κάρτας από το billingWords, τα ονόματα πακέτων από το PLAN_COPY_EN.
+  const BLs = useAppEn('billing');
+  const S = BLs ? billingW?.screens?.subscription ?? null : null;
+  const nm = (id: PlanId) => (BLs ? BLs.planName(id) : PLANS[id].name);
+  const langQ = S ? '&lang=en' : '';
   const graceUntil = pastDueUntil(pastDueSince);
   const withDate = (text: string, iso: string | null) => text.replace('{date}', iso ? fd(iso) : '');
 
@@ -476,7 +485,7 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
     let alive = true;
     (async () => {
       try {
-        const res = await fetch(`/api/billing/checkout?plan=${target}&cycle=${cycle}&probe=1`);
+        const res = await fetch(`/api/billing/checkout?plan=${target}&cycle=${cycle}&probe=1${typeof document !== 'undefined' && document.documentElement.lang === 'en' ? '&lang=en' : ''}`);
         const body = await res.json() as { available?: boolean; note?: string; error?: string };
         // ΧΩΡΙΣ ΦΡΑΣΗ ΔΕΝ ΜΕΝΕΙ ΑΔΕΙΟ ΠΛΑΙΣΙΟ. Οι απαντήσεις 401/403/409
         // φέρνουν `error` αντί για `note` και το μπάνερ από κάτω έβγαινε κουτί
@@ -502,15 +511,20 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
       // Ο ΛΟΓΟΣ ΤΟΥ ΔΙΑΚΟΜΙΣΤΗ ΠΡΩΤΑ. Το 409 («υπάρχει ήδη ενεργή συνδρομή») και
       // το 403 του δεύτερου βήματος λένε τι να κάνει ο χρήστης· το γενικό
       // «δοκίμασε ξανά» τον έβαζε να ξαναπατά για την ίδια άρνηση.
-      if (!body.url) { notifyError(doorErrorMessage(res.status, body, what)); setBusy(false); return; }
+      if (!body.url) {
+        // Στα αγγλικά ο λόγος του διακομιστή περνά μόνο αν είναι αγγλικός· αλλιώς η φράση του billingWords.
+        if (S) notifyError(res.status >= 400 && serverReason(body) && !/[\u0370-\u03ff]/.test(serverReason(body)) ? serverReason(body) : fillWords(S.doorLater, { what }));
+        else notifyError(doorErrorMessage(res.status, body, what));
+        setBusy(false); return;
+      }
       window.location.href = body.url;
     } catch {
-      notifyError(`${what} δεν άνοιξε. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.`);
+      notifyError(S ? fillWords(S.doorFailed, { what }) : `${what} δεν άνοιξε. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.`);
       setBusy(false);
     }
   };
-  const go = () => open(`/api/billing/checkout?plan=${target}&cycle=${cycle}`, 'Το ταμείο');
-  const manage = () => open('/api/billing/portal', 'Η διαχείριση συνδρομής');
+  const go = () => open(`/api/billing/checkout?plan=${target}&cycle=${cycle}${langQ}`, S ? S.checkout : 'Το ταμείο');
+  const manage = () => open('/api/billing/portal', S ? S.portal : 'Η διαχείριση συνδρομής');
 
   // ── Ο ΔΟΚΙΜΑΣΤΗΣ ΔΕΝ ΕΧΕΙ ΣΥΝΔΡΟΜΗ ────────────────────────────────────
   // Δεν πληρώνει, δεν έχει πελάτη στον έμπορο, δεν υπάρχει πύλη διαχείρισης.
@@ -551,7 +565,7 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
     // του εικοσιτετραώρου. Η μορφή του είναι γνωστή, οπότε απαντιέται εδώ,
     // χωρίς κλήση και χωρίς να μετρήσει στο όριο.
     if (isReferralCode(code.trim().toUpperCase())) {
-      notifyError('Αυτός είναι κωδικός πρόσκλησης. Ισχύει μόνο μέσα από τον σύνδεσμο εγγραφής.');
+      notifyError(S ? S.inviteCode : 'Αυτός είναι κωδικός πρόσκλησης. Ισχύει μόνο μέσα από τον σύνδεσμο εγγραφής.');
       return;
     }
     setBusy(true);
@@ -564,13 +578,13 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
         // Το όριο προσπαθειών και η βλάβη δεν είναι «λάθος κωδικός»
         // (lib/billing/billingErrors.ts).
         const body = await res.json().catch(() => ({})) as ErrorBody;
-        notifyError(testerErrorMessage(res.status, body)); setBusy(false); return;
+        if (S) notifyError(testerErrorMessage(res.status, body, S.testerSay)); else notifyError(testerErrorMessage(res.status, body)); setBusy(false); return;
       }
-      notifyOk('Ο κωδικός εξαργυρώθηκε');
+      notifyOk(S ? S.redeemed : 'Ο κωδικός εξαργυρώθηκε');
       setCode(''); setCodeOpen(false);
       onChanged();
     } catch {
-      notifyError('Η εξαργύρωση δεν ολοκληρώθηκε. Έλεγξε τη σύνδεσή σου.');
+      notifyError(S ? S.redeemOffline : 'Η εξαργύρωση δεν ολοκληρώθηκε. Έλεγξε τη σύνδεσή σου.');
     }
     setBusy(false);
   };
@@ -594,28 +608,26 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
         kind?: string; holdPlan?: string | null; holdUntil?: string | null; error?: string;
       };
       if (!res.ok) {
-        notifyError(typeof body.error === 'string' && body.error ? body.error : 'Το πακέτο δεν άλλαξε. Δοκίμασε ξανά.');
+        notifyError(S ? S.planFailed : typeof body.error === 'string' && body.error ? body.error : 'Το πακέτο δεν άλλαξε. Δοκίμασε ξανά.');
         setBusy(false); return;
       }
       if (body.kind === 'downgrade' && body.holdPlan && body.holdUntil) {
-        notifyOk(`Κρατάς το «${PLANS[normalizePlan(body.holdPlan)].name}» ως τις ${fd(body.holdUntil)}`);
+        notifyOk(S ? fillWords(S.planKept, { plan: nm(normalizePlan(body.holdPlan)), date: fd(body.holdUntil) }) : `Κρατάς το «${PLANS[normalizePlan(body.holdPlan)].name}» ως τις ${fd(body.holdUntil)}`);
       } else {
-        notifyOk(`Το πακέτο έγινε «${PLANS[id].name}»`);
+        notifyOk(S ? fillWords(S.planNow, { plan: nm(id) }) : `Το πακέτο έγινε «${PLANS[id].name}»`);
       }
       setPick(null);
       onChanged();
     } catch {
-      notifyError('Το πακέτο δεν άλλαξε. Έλεγξε τη σύνδεσή σου.');
+      notifyError(S ? S.planOffline : 'Το πακέτο δεν άλλαξε. Έλεγξε τη σύνδεσή σου.');
     }
     setBusy(false);
   };
 
   if (isTester) return (
     <Card>
-      <SecHdr label="Συνδρομή" />
-      <InfoBanner tone="info">
-        Λογαριασμός δοκιμαστή. Όλα τα πακέτα είναι ανοιχτά χωρίς χρέωση και αλλάζεις πακέτο όποτε θέλεις.
-      </InfoBanner>
+      <SecHdr label={S ? S.title : 'Συνδρομή'} />
+      <InfoBanner tone="info">{S ? S.tester : 'Λογαριασμός δοκιμαστή. Όλα τα πακέτα είναι ανοιχτά χωρίς χρέωση και αλλάζεις πακέτο όποτε θέλεις.'}</InfoBanner>
       {/* ΟΛΑ ΤΑ ΠΑΚΕΤΑ, ΧΩΡΙΣ ΦΡΑΓΜΟ ΤΥΠΟΥ ΠΡΟΦΙΛ. Ο δοκιμαστής δεν αγοράζει:
           δοκιμάζει. Το να του κλείσουμε τα μισά θα ακύρωνε τον λόγο που του
           δώσαμε τον κωδικό. */}
@@ -623,11 +635,11 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
           ήταν γεμάτο κουμπί ανάμεσα σε περιγραμμένα: η κατάσταση έμοιαζε με
           κύρια ενέργεια. Ιδιο σχήμα με κάθε άλλο επιλογέα της εφαρμογής. */}
       <div style={{ marginTop: 16 }}>
-        <Segmented stack label="Πακέτο" value={current} onChange={id => { if (!busy && id !== current) void switchPlan(id); }}
-          options={PLAN_ORDER.filter(id => PLANS[id].priceMonthly > 0).map(id => ({ value: id, label: PLANS[id].name, disabled: busy }))} />
+        <Segmented stack label={S ? S.plan : 'Πακέτο'} value={current} onChange={id => { if (!busy && id !== current) void switchPlan(id); }}
+          options={PLAN_ORDER.filter(id => PLANS[id].priceMonthly > 0).map(id => ({ value: id, label: S ? nm(id) : PLANS[id].name, disabled: busy }))} />
       </div>
       <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.55, marginTop: 14 }}>
-        Η ιδιότητα δόθηκε στις {fd(d.tester_since)}. Όταν τελειώσει η δοκιμή θα σου το πούμε πριν αλλάξει οτιδήποτε.
+        {S ? fillWords(S.testerSince, { date: fd(d.tester_since) }) : <>Η ιδιότητα δόθηκε στις {fd(d.tester_since)}. Όταν τελειώσει η δοκιμή θα σου το πούμε πριν αλλάξει οτιδήποτε.</>}
       </div>
     </Card>
   );
@@ -639,18 +651,18 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
           πληρωμής από κάτω: δύο πλαίσια ίδιου ύφους με εντελώς άλλο βάρος. Τώρα
           είναι σήμα δίπλα στον τίτλο και η ανανέωση γραμμή από κάτω του. Τα
           πλαίσια μένουν για ό,τι ζητά προσοχή. */}
-      <SecHdr label="Συνδρομή"
-        sub={(tone === 'trial' || tone === 'active') && renewsAt ? `Ανανέωση στις ${fd(renewsAt)}` : undefined}
+      <SecHdr label={S ? S.title : 'Συνδρομή'}
+        sub={(tone === 'trial' || tone === 'active') && renewsAt ? (S ? fillWords(S.renews, { date: fd(renewsAt) }) : `Ανανέωση στις ${fd(renewsAt)}`) : undefined}
         right={tone === 'trial' || tone === 'active'
-          ? <Chip tone={tone === 'active' ? 'positive' : 'info'}>{tone === 'trial' ? 'Σε δοκιμή' : 'Ενεργή'}</Chip>
+          ? <Chip tone={tone === 'active' ? 'positive' : 'info'}>{tone === 'trial' ? (S ? S.inTrial : 'Σε δοκιμή') : (S ? S.active : 'Ενεργή')}</Chip>
           : undefined} />
       {/* Η ΑΚΥΡΩΣΗ ΕΙΝΑΙ ΔΕΔΟΜΕΝΟ, ΟΧΙ ΚΑΤΑΣΤΑΣΗ. Οσο τρέχει η πληρωμένη περίοδος
           η συνδρομή μένει ενεργή στον πάροχο· εκείνο που αλλάζει είναι ότι
           υπάρχει ημερομηνία λήξης αντί για ημερομηνία ανανέωσης. */}
       {tone === 'cancelled-running' ? (
-        <InfoBanner tone="warning">Η συνδρομή έχει ακυρωθεί και ισχύει ως τις <strong>{fd(endsAt)}</strong>. Μετά την ημερομηνία αυτή ο λογαριασμός συνεχίζει στο δωρεάν πακέτο «{PLANS.free.name}».</InfoBanner>
+        <InfoBanner tone="warning">{S ? fillWords(S.cancelledRunning, { date: fd(endsAt), plan: nm('free') }) : <>Η συνδρομή έχει ακυρωθεί και ισχύει ως τις <strong>{fd(endsAt)}</strong>. Μετά την ημερομηνία αυτή ο λογαριασμός συνεχίζει στο δωρεάν πακέτο «{PLANS.free.name}».</>}</InfoBanner>
       ) : tone === 'cancelled-over' ? (
-        <InfoBanner tone="warning">Η συνδρομή έληξε στις <strong>{fd(endsAt)}</strong>. Ο λογαριασμός συνεχίζει στο δωρεάν πακέτο «{PLANS.free.name}»· διάλεξε πακέτο για να ξαναπάρεις ό,τι είχες.</InfoBanner>
+        <InfoBanner tone="warning">{S ? fillWords(S.cancelledOver, { date: fd(endsAt), plan: nm('free') }) : <>Η συνδρομή έληξε στις <strong>{fd(endsAt)}</strong>. Ο λογαριασμός συνεχίζει στο δωρεάν πακέτο «{PLANS.free.name}»· διάλεξε πακέτο για να ξαναπάρεις ό,τι είχες.</>}</InfoBanner>
       ) : tone === 'retrying' && notices && graceUntil ? (
         <InfoBanner tone="warning">{withDate(notices.pastDue, graceUntil)}</InfoBanner>
       ) : tone === 'retrying-over' && notices ? (
@@ -666,7 +678,7 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
           γιατί «δεν εφαρμόστηκε» κάτι που εφαρμόστηκε σωστά. */}
       {holding && (
         <InfoBanner tone="info">
-          Ζήτησες αλλαγή σε <strong>{plan.name}</strong>. Κρατάς το <strong>{PLANS[heldPlan].name}</strong> ως τις <strong>{fd(heldUntil)}</strong>, γιατί το έχεις ήδη πληρώσει.
+          {S ? fillWords(S.holding, { to: nm(target), from: nm(heldPlan), date: fd(heldUntil) }) : <>Ζήτησες αλλαγή σε <strong>{plan.name}</strong>. Κρατάς το <strong>{PLANS[heldPlan].name}</strong> ως τις <strong>{fd(heldUntil)}</strong>, γιατί το έχεις ήδη πληρώσει.</>}
         </InfoBanner>
       )}
 
@@ -690,10 +702,10 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
         // Ιδιο πλάτος με τον κύκλο από κάτω (`.bill-cycle`): μία δεξιά άκρη για
         // τα δύο χειριστήρια της ίδιας απόφασης και στο τηλέφωνο όλο το πλάτος.
         <div className="bill-cycle" style={{ marginBottom: 8 }}>
-          <Segmented stack label="Πακέτο" value={target} onChange={setPick}
+          <Segmented stack label={S ? S.plan : 'Πακέτο'} value={target} onChange={setPick}
             options={choices.map(id => ({
               value: id, disabled: busy,
-              label: <><span>{PLANS[id].name}</span><span className="po-seg-aside">{fe(cycle === 'annual' ? annualPerMonth(id) : PLANS[id].priceMonthly)}</span></>,
+              label: <><span>{S ? nm(id) : PLANS[id].name}</span><span className="po-seg-aside">{fe(cycle === 'annual' ? annualPerMonth(id) : PLANS[id].priceMonthly)}</span></>,
             }))} />
         </div>
       )}
@@ -711,8 +723,8 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
           πακέτων γεμίζει το πλάτος και ο διακόπτης το ίδιο (`.bill-plans`,
           `.bill-cycle` στο globals.css). */}
       <div className="bill-cycle">
-        <SegmentControl value={cycle} onChange={v => setCycle(v as BillingCycle)} ariaLabel="Κύκλος χρέωσης"
-          options={[{ value: 'monthly', label: 'Μηνιαία' }, { value: 'annual', label: 'Ετήσια' }]} />
+        <SegmentControl value={cycle} onChange={v => setCycle(v as BillingCycle)} ariaLabel={S ? S.cycle : 'Κύκλος χρέωσης'}
+          options={[{ value: 'monthly', label: S ? S.monthly : 'Μηνιαία' }, { value: 'annual', label: S ? S.annual : 'Ετήσια' }]} />
       </div>
 
       {/* Η ΤΙΜΗ ΛΕΕΙ ΤΗ ΜΟΝΑΔΑ ΤΗΣ. Το ετήσιο δείχνεται ανά μήνα, όπως και στη
@@ -720,7 +732,7 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
       <div style={{ marginTop: 16 }}>
         {/* Το όνομα του πακέτου μόνο όταν δεν το λέει ο επιλογέας από πάνω: ήταν
             τρίτη φορά στην ίδια κάρτα (αξιολόγηση σχεδίασης 3). */}
-        {!running && <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>{plan.name}</div>}
+        {!running && <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>{S ? nm(target) : plan.name}</div>}
         {/* ΚΑΙ Η ΤΙΜΗ ΜΙΑ ΦΟΡΑ (αξιολόγηση σχεδίασης 3). Με τον επιλογέα από πάνω
             η τιμή κάθε πακέτου γράφεται ήδη στη γραμμή του· εδώ μένει η μονάδα. */}
         {!running && <div style={{ fontFamily: T.font.num, fontSize: 28, fontWeight: 700, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em', lineHeight: 1.1, marginTop: 4 }}>{fe(price)}</div>}
@@ -728,7 +740,7 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
           {/* ΜΕ ΦΠΑ ΜΟΝΟ ΟΠΟΥ ΙΣΧΥΕΙ. Οι τιμές του τιμοκαταλόγου είναι για
               καταναλωτή στην Ελλάδα, με ΦΠΑ (σελίδα «Πακέτα»)· για άλλη χώρα ο
               ΦΠΑ κρίνεται αλλιώς και το ποσό το λέει το ταμείο. */}
-          {running ? 'Ανά μήνα' : 'τον μήνα'}{determineVat(d).treatment === 'domestic' ? ', με ΦΠΑ' : ''}{cycle === 'annual' ? `, με ετήσια χρέωση ${fe(plan.priceAnnual)}` : ''}
+          {running ? (S ? S.perMonth : 'Ανά μήνα') : (S ? S.aMonth : 'τον μήνα')}{determineVat(d).treatment === 'domestic' ? (S ? S.withVat : ', με ΦΠΑ') : ''}{cycle === 'annual' ? (S ? fillWords(S.billedAnnually, { price: fe(plan.priceAnnual) }) : `, με ετήσια χρέωση ${fe(plan.priceAnnual)}`) : ''}
         </div>
       </div>
 
@@ -738,17 +750,17 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
       {(live === true && !running) || hasCustomer ? (
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: T.sp.lg }}>
           {live === true && !running && (
-            <Btn variant="primary" onClick={go} disabled={busy}>{busy ? 'Ανοίγει…' : 'Πληρωμή με κάρτα'}</Btn>
+            <Btn variant="primary" onClick={go} disabled={busy}>{busy ? (S ? S.opening : 'Ανοίγει…') : (S ? S.payByCard : 'Πληρωμή με κάρτα')}</Btn>
           )}
           {/* ΕΜΦΑΝΙΖΕΤΑΙ ΜΟΝΟ ΟΤΑΝ Η ΕΠΙΛΟΓΗ ΔΙΑΦΕΡΕΙ. Ενα μόνιμο «Αλλαγή
               πακέτου» που δεν αλλάζει τίποτα όταν πατηθεί είναι χειρότερο από
               κουμπί που λείπει. */}
           {moves && live === true && (
             <Btn variant="primary" onClick={() => switchPlan(target)} disabled={busy}>
-              {busy ? 'Αλλαγή…'
+              {busy ? (S ? S.changing : 'Αλλαγή…')
                 : target === current
-                  ? `Αλλαγή σε ${cycle === 'annual' ? 'ετήσια' : 'μηνιαία'} χρέωση`
-                  : `Αλλαγή σε ${plan.name}`}
+                  ? (S ? S.toCycle[cycle] : `Αλλαγή σε ${cycle === 'annual' ? 'ετήσια' : 'μηνιαία'} χρέωση`)
+                  : (S ? fillWords(S.toPlan, { plan: nm(target) }) : `Αλλαγή σε ${plan.name}`)}
             </Btn>
           )}
           {/* ΟΙ ΤΡΕΙΣ ΥΠΟΣΧΕΣΕΙΣ ΤΩΝ ΟΡΩΝ ΕΧΟΥΝ ΚΟΥΜΠΙ: ακύρωση, παραστατικά,
@@ -759,7 +771,7 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
             // γεμάτο δίπλα στο γεμάτο «Αλλαγή σε…»: δύο κύρια στην ίδια σειρά. Η
             // πύλη του εμπόρου είναι διαχείριση, όχι η κίνηση της οθόνης.
             <Btn variant="secondary" onClick={manage} disabled={busy}>
-              {busy ? 'Ανοίγει…' : 'Διαχείριση συνδρομής'}
+              {busy ? (S ? S.opening : 'Ανοίγει…') : (S ? S.manage : 'Διαχείριση συνδρομής')}
             </Btn>
           )}
         </div>
@@ -771,7 +783,11 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
           το μαθαίνει από την κίνηση της κάρτας του. */}
       {moves && live === true && (
         <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55, marginTop: 12 }}>
-          {phase === 'trial'
+          {S ? (phase === 'trial'
+            ? fillWords(S.trialChange, { when: renewsAt ? fillWords(S.trialChangeOn, { date: fd(renewsAt) }) : S.trialChangeEnd })
+            : goingDown
+              ? fillWords(S.downgrade, { plan: nm(current), until: renewsAt ? fillWords(S.downgradeUntil, { date: fd(renewsAt) }) : S.downgradeRenewal })
+              : S.upgrade) : phase === 'trial'
             ? `Δεν χρεώνεσαι σήμερα. Η πρώτη χρέωση γίνεται ${renewsAt ? `στις ${fd(renewsAt)}` : 'στη λήξη της δοκιμής'}, στη νέα τιμή.`
             : goingDown
               ? `Δεν επιστρέφονται χρήματα. Κρατάς το «${PLANS[current].name}» ${renewsAt ? `ως τις ${fd(renewsAt)}` : 'ως την ανανέωση'} και από εκεί χρεώνεσαι στη νέα τιμή.`
@@ -784,7 +800,7 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
           με τους Ορους και την Πολιτική απορρήτου, από την ίδια πηγή. */}
       {live === false && (
         <div style={{ marginTop: T.sp.lg }}>
-          <InfoBanner tone="info">{note || CHECKOUT_UNREACHABLE}</InfoBanner>
+          <InfoBanner tone="info">{note || (S ? S.unreachable : CHECKOUT_UNREACHABLE)}</InfoBanner>
         </div>
       )}
       {/* ΚΑΙ ΜΕ ΑΝΟΙΧΤΟ ΤΑΜΕΙΟ, αν λείπει κάτι (έλεγχος του PR 558, M3). */}
@@ -797,7 +813,7 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
           τον ΦΠΑ — και δεν τον αποδίδει αυτός. */}
       {live === true && note && (
         <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.55, marginTop: 14 }}>
-          {note} Σταματάς όποτε θέλεις και η συνδρομή τρέχει ως το τέλος της περιόδου που έχεις πληρώσει.
+          {note}{S ? ` ${S.stopAnytime}` : ' Σταματάς όποτε θέλεις και η συνδρομή τρέχει ως το τέλος της περιόδου που έχεις πληρώσει.'}
         </div>
       )}
 
@@ -810,16 +826,16 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
         {!codeOpen ? (
           /* `quiet` γιατί ο σύνδεσμος ήταν ήδη σβησμένος: το accent θα τον έκανε
              πιο δυνατό από την τιμή δίπλα του. */
-          <LinkBtn tone="quiet" onClick={() => setCodeOpen(true)}>Έχω κωδικό δοκιμαστή</LinkBtn>
+          <LinkBtn tone="quiet" onClick={() => setCodeOpen(true)}>{S ? S.testerCode : 'Έχω κωδικό δοκιμαστή'}</LinkBtn>
         ) : (
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
             {/* ΤΟ `placeholder` ΔΕΝ ΟΝΟΜΑΖΕΙ: σβήνεται με τον πρώτο χαρακτήρα και
                 το πεδίο ξαναμένει ανώνυμο για τον αναγνώστη οθόνης. */}
-            <input value={code} onChange={e => setCode(e.target.value)} placeholder="Κωδικός"
-              aria-label="Κωδικός δοκιμαστή"
+            <input value={code} onChange={e => setCode(e.target.value)} placeholder={S ? S.code : 'Κωδικός'}
+              aria-label={S ? S.testerCodeAria : 'Κωδικός δοκιμαστή'}
               autoComplete="off" spellCheck={false} onKeyDown={e => { if (e.key === 'Enter') redeem(); }}
               style={{ height: T.h.md, padding: '0 12px', borderRadius: T.radius.inner, border: '1px solid var(--border-default)', background: 'var(--bg-surface)', color: 'var(--text-primary)', fontSize: 14, fontFamily: T.font.sans, outline: 'none', minWidth: 180 }} />
-            <Btn variant="secondary" onClick={redeem} disabled={busy || !code.trim()}>Εξαργύρωση</Btn>
+            <Btn variant="secondary" onClick={redeem} disabled={busy || !code.trim()}>{S ? S.redeem : 'Εξαργύρωση'}</Btn>
           </div>
         )}
       </div>

@@ -49,7 +49,7 @@ import { SAY, failed } from '@/lib/core/dbError';
 import { useLoad } from '@/app/hooks/useLoad';
 import { Users, Bell, Palette, Accessibility, ShieldCheck, History, Database, Mail, UserRound, BadgeCheck, MessageSquare } from 'lucide-react';
 import { AccessibilitySettings } from './AccessibilitySettings';
-import { useBillingWords } from './useBillingWords';
+import { useBillingWords, fillWords } from './useBillingWords';
 import { useAppEn } from '@/lib/i18n/appEn';
 import LanguageSetting from './LanguageSetting';
 import { MYDATA_ON } from '@/lib/mydata/flag';
@@ -731,6 +731,8 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
   const trial = trialState(ent);
   const trialShowing = trial.active && normalizePlan(plan) === 'free' && !comp && !partner;
   const billingWords = useBillingWords();
+  // Στα αγγλικά οι γραμμές δοκιμής και δωρεάν μηνών από το billingWords (φάση 14).
+  const AW = E ? billingWords?.screens?.account ?? null : null;
   const propLimit = propertyLimit(ent);
   const propLimitLabel = propLimit === Infinity ? 'απεριόριστα' : String(propLimit);
   const atLimit = propLimit !== Infinity && (propertyCount ?? 0) >= propLimit;
@@ -848,8 +850,8 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
         {trialShowing && (
           <div style={{ marginTop: 14, display: 'flex', alignItems: 'flex-start', gap: 10, background: 'var(--accent-dim)', border: '1px solid var(--accent-border)', borderRadius: T.radius.inner, padding: '12px 14px' }}>
             <span className="acc-live-dot accent" style={{ width: 6, height: 6, background: 'var(--accent)', flexShrink: 0, marginTop: 6 }} />
-            <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55 }} lang={E ? 'el' : undefined} title={E ? E.plan.greekNote : undefined}>
-              Δοκιμάζεις το <strong style={{ color: 'var(--text-primary)' }}>{PLANS[effPlan].name}</strong> για {trial.daysLeft === 1 ? 'ακόμη μία ημέρα' : `ακόμη ${trial.daysLeft} ημέρες`}, χωρίς χρέωση.
+            <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55 }} lang={E && !AW ? 'el' : undefined} title={E && !AW ? E.plan.greekNote : undefined}>
+              {AW && E ? fillWords(AW.trying, { plan: E.plan.name(effPlan), days: trial.daysLeft === 1 ? AW.oneMoreDay : fillWords(AW.moreDays, { n: trial.daysLeft }) }) : <>Δοκιμάζεις το <strong style={{ color: 'var(--text-primary)' }}>{PLANS[effPlan].name}</strong> για {trial.daysLeft === 1 ? 'ακόμη μία ημέρα' : `ακόμη ${trial.daysLeft} ημέρες`}, χωρίς χρέωση.</>}
               {/* ΤΙ ΓΙΝΕΤΑΙ ΣΤΗ ΛΗΞΗ ΤΟ ΛΕΝΕ ΟΙ ΟΡΟΙ, ΟΧΙ ΑΥΤΗ Η ΟΘΟΝΗ. Εγραφε με
                   το χέρι «τα δεδομένα σου ανέπαφα», ενώ με ενεργή χρέωση οι Οροι
                   λένε διαγραφή μετά την περίοδο χάριτος. Η πρόταση έρχεται από το
@@ -863,7 +865,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
         {comp && (
           <div style={{ marginTop: 14, display: 'flex', alignItems: 'flex-start', gap: 10, background: 'var(--positive-soft)', border: '1px solid var(--positive-border)', borderRadius: T.radius.inner, padding: '12px 14px' }}>
             <span className="acc-live-dot" style={{ width: 6, height: 6, background: 'var(--positive)', flexShrink: 0, marginTop: 6 }} />
-            <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55 }} lang={E ? 'el' : undefined} title={E ? E.plan.greekNote : undefined}>
+            <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55 }} lang={E && !AW ? 'el' : undefined} title={E && !AW ? E.plan.greekNote : undefined}>
               {/* «ΕΩΣ ΤΙΣ 1 ΙΑΝΟΥΑΡΙΟΥ 2100». Δύο λάθη σε μία φράση. Το «τις»
                   θέλει πληθυντικό ημερομηνιών, όχι «1 Ιανουαρίου». Και το 2100
                   δεν είναι ημερομηνία: είναι η τιμή που γράφει ο κώδικας όταν η
@@ -873,8 +875,8 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
               {/* ΚΑΙ ΧΩΡΙΣ «ΧΩΡΙΣ ΗΜΕΡΟΜΗΝΙΑ ΛΗΞΗΣ». Υπόσχεση αόριστης διάρκειας
                   δίπλα σε πακέτο δεν γράφεται· όταν δεν υπάρχει ημερομηνία, η
                   πρόταση απλώς δεν λέει ημερομηνία. */}
-              Έχεις το «<strong style={{ color: 'var(--text-primary)' }}>{PLANS[comp.plan].name}</strong>» χωρίς χρέωση
-              {isOpenEnded(comp.until) ? null : <> έως και {fdLong(comp.until)}</>}, από το Πρόγραμμα πρόσκλησης.
+              {AW && E ? fillWords(AW.comp, { plan: E.plan.name(comp.plan), until: isOpenEnded(comp.until) ? '' : fillWords(AW.compUntil, { date: fd(comp.until) }) }) : <>Έχεις το «<strong style={{ color: 'var(--text-primary)' }}>{PLANS[comp.plan].name}</strong>» χωρίς χρέωση
+              {isOpenEnded(comp.until) ? null : <> έως και {fdLong(comp.until)}</>}, από το Πρόγραμμα πρόσκλησης.</>}
             </div>
           </div>
         )}

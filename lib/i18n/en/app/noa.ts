@@ -16,7 +16,7 @@ import type { OpenerContext } from '@/lib/assistant/openers';
 const f = APP_FMT;
 const MAX = 4;
 const has = (v: number | null | undefined) => typeof v === 'number' && v > 0;
-const GREEK_NOTE = `${NOA} answers in Greek for now. You can ask in English.`;
+// Η Νόα απαντά στα αγγλικά όταν η εφαρμογή είναι στα αγγλικά (φάση 14, lib/assistant/noaLanguage.ts).
 
 /** Οι προτεινόμενες ερωτήσεις: ίδιοι κανόνες με το `suggestedOpeners`. */
 function openers(ctx: OpenerContext | null = {}): string[] {
@@ -48,24 +48,23 @@ function openers(ctx: OpenerContext | null = {}): string[] {
   return out.slice(0, MAX);
 }
 
-/** Ο χαιρετισμός: τι βλέπει η Νόα και ότι απαντά στα ελληνικά. */
+/** Ο χαιρετισμός: τι βλέπει η Νόα. */
 function greeting(ctx: OpenerContext | null = {}): string {
-  if (ctx === null) return `Hi, I’m ${NOA}. I’m looking at your details… ${GREEK_NOTE}`;
-  if (ctx.setup) return `Hi, I’m ${NOA}. You haven’t added a property yet, so I answer in general terms. Once you add one, I’ll answer with your own figures. ${GREEK_NOTE}`;
+  if (ctx === null) return `Hi, I’m ${NOA}. I’m looking at your details…`;
+  if (ctx.setup) return `Hi, I’m ${NOA}. You haven’t added a property yet, so I answer in general terms. Once you add one, I’ll answer with your own figures.`;
   const name = (ctx.propertyName || '').trim();
   const many = (ctx.propertyCount ?? 0) > 1;
   const knows = has(ctx.monthlyRent) || has(ctx.expensesYtd) || !!ctx.hasLoan || has(ctx.enfia) || (ctx.openTasks ?? 0) > 0;
   const scope = many ? `your ${f.fn(ctx.propertyCount as number)} properties` : name ? `“${name}”` : 'your property';
-  if (!knows) return `Hi, I’m ${NOA}. Once you enter the first details for ${scope}, I’ll answer based on them. Ask me what to enter first. ${GREEK_NOTE}`;
-  return `Hi. Ask me about ${scope}. ${GREEK_NOTE}`;
+  if (!knows) return `Hi, I’m ${NOA}. Once you enter the first details for ${scope}, I’ll answer based on them. Ask me what to enter first.`;
+  return `Hi. Ask me about ${scope}.`;
 }
 
 export const NOA_EN = {
   name: NOA,
-  greekNote: GREEK_NOTE,
   openers,
   greeting,
-  tagline: 'Answers with your own data, in Greek',
+  tagline: 'Answers with your own data',
   disclosure: [`${AI_DISCLOSURE_EN} It can make mistakes.`, 'Amounts for taxes and loans are indicative.'] as [string, string],
   askCta: `Ask ${NOA}`,
   placeholder: 'Write your question',
@@ -78,12 +77,12 @@ export const NOA_EN = {
   close: 'Close',
   chatWith: `Chat with ${NOA}`,
   voiceOff: 'Turn off voice mode',
-  voiceOn: 'Voice mode (speak freely, in Greek)',
+  voiceOn: 'Voice mode (speak freely)',
   voiceLabel: 'Voice mode',
   listening: 'Listening',
   stop: 'Stop',
   planTitle: `“${PLAN_COPY_EN.solo.name}” plan`,
-  planBody: `${NOA} answers with your own figures, reads bills and reminds you of deadlines. ${NOA} answers in Greek for now.`,
+  planBody: `${NOA} answers with your own figures, reads bills and reminds you of deadlines.`,
   planPrice: (price: string, questions: number) => `${price} a month · ${f.fn(questions)} questions`,
   seePlan: 'See the plan',
   actions: {
@@ -105,7 +104,7 @@ export const NOA_EN = {
   photoTitle: (inventory: string) => `Photograph a receipt or bill (it goes into Expenses) or an item (it goes into ${inventory})`,
   photoNoProperty: 'Photograph a document: add the property first, then it is read',
   dictation: 'Dictation',
-  speakGreek: 'Speak in Greek',
+  speakGreek: 'Speak',
   question: `Your question to ${NOA}`,
   send: 'Send',
   feedbackTitle: 'Your feedback',
