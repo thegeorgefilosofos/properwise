@@ -113,8 +113,8 @@ export function EventModal({ form, setForm, onSave, onClose, editing, saving, co
             T.h.lg — ήταν το μοναδικό χειριστήριο του παραθύρου εκτός κλίμακας·
             η έμφαση του τίτλου μένει στα 16/500, δηλαδή σε μέγεθος και βάρος. */}
         <input ref={titleRef} id={fid('title')} value={form.title} onChange={e=>setForm(f=>({...f,title:e.target.value}))} onFocus={focus} onBlur={blur} placeholder={C ? C.modal.titlePh : 'Συντήρηση λέβητα, Παρασκευή 10:00'} style={{...fld, fontSize:16, fontWeight:500}}/>
-        {(()=>{ if(editing)return null; const qa=parseQuickAdd(form.title, new Date()); const hasExtra=!!(qa.date||qa.time)&&(qa.date!==form.event_date||qa.time!==(form.event_time||null)||qa.title!==form.title); if(!hasExtra)return null
-          const dLbl=qa.date?`${localDay(qa.date).toLocaleDateString('el-GR',{weekday:'short'})} ${grDate(qa.date)}`:''
+        {(()=>{ if(editing)return null; const qa=parseQuickAdd(form.title, new Date(), C ? 'en' : 'el'); const hasExtra=!!(qa.date||qa.time)&&(qa.date!==form.event_date||qa.time!==(form.event_time||null)||qa.title!==form.title); if(!hasExtra)return null
+          const dLbl=qa.date?`${localDay(qa.date).toLocaleDateString(C ? 'en-GB' : 'el-GR',{weekday:'short'})} ${grDate(qa.date)}`:''
           return (
             <button onClick={()=>setForm(f=>({...f,title:qa.title,event_date:qa.date||f.event_date,event_time:qa.time||f.event_time}))} style={{ display:'flex', alignItems:'center', gap: 8, marginTop:8, padding:'7px 12px', borderRadius:10, border:'1px solid var(--accent-border)', background:'var(--accent-soft)', color:'var(--accent)', fontSize: 'var(--fs-base)', fontWeight:500, cursor:'pointer', fontFamily: T.font.sans, width:'100%', textAlign:'left' }}>
               <Zap size={13}/>{C ? C.modal.set : 'Ορισμός: '}{[dLbl,qa.time].filter(Boolean).join(' · ')}, «{qa.title}»
