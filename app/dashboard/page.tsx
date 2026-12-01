@@ -991,8 +991,6 @@ export default function Dashboard() {
         onBulkImport={()=>{ setShowAddModal(false); setScanAfterAdd(false); dropEnfiaCarry(); openMyaade(); }}
         hasProperties={properties.length > 0}
         onClose={()=>{setShowAddModal(false);setScanAfterAdd(false);dropEnfiaCarry();}} onSaved={async(id)=>{
-        // Το πρώτο ακίνητο του λογαριασμού: μετρημένο ΠΡΙΝ την ανανέωση της λίστας.
-        const first = properties.length === 0;
         setShowAddModal(false);
         await commitEnfiaCarry(id);
         const list = await fetchProperties(user.id);
@@ -1003,7 +1001,11 @@ export default function Dashboard() {
         // Ο ΦΟΡΟΣ ΑΜΕΣΩΣ ΜΕΤΑ ΤΗΝ ΑΠΟΘΗΚΕΥΣΗ: η Επισκόπηση του νέου ακινήτου,
         // με τον φόρο ενοικίων στην κορυφή (OverviewTab). Οχι όταν ακολουθεί
         // σάρωση: εκεί ο χρήστης ζήτησε ήδη την επόμενη κίνηση.
-        else if (first && savedProp) { setSelected(savedProp); setNav('overview'); }
+        // ΚΑΘΕ ΝΕΟ ΑΚΙΝΗΤΟ, ΟΧΙ ΜΟΝΟ ΤΟ ΠΡΩΤΟ. Ως τις 01/12/2026 ίσχυε μόνο για το
+        // πρώτο του λογαριασμού· από το δεύτερο ο χρήστης έμενε στο ακίνητο που
+        // είχε ανοιχτό και το νέο φαινόταν μόνο στο κύριο κουμπί της αρχικής
+        // (e2e-tria-klik, δουλειά «add»). Η επεξεργασία δεν περνά από εδώ.
+        else if (savedProp) { setSelected(savedProp); setNav('overview'); }
       }}/>}
       {editProperty&&user&&<AddPropertyWizard userId={user.id} existing={editProperty} focus={editFocus}
         // Η επεξεργασία γυρίζει εκεί όπου άνοιξε: στην Επισκόπηση, που
