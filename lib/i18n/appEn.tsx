@@ -38,6 +38,9 @@ import type { LOAN_EN } from './en/app/loan';
 import type { RENTAL_EN } from './en/app/rental';
 import type { GUESTS_EN } from './en/app/guests';
 import type { INVENTORY_EN } from './en/app/inventory';
+import type { CONTACTS_EN } from './en/app/contacts';
+import type { CHECKLIST_EN } from './en/app/checklist';
+import type { RETURNS_EN } from './en/app/returns';
 
 /** Ενα κλειδί ανά οθόνη ή ομάδα οθονών. */
 export type AppEn = {
@@ -63,6 +66,9 @@ export type AppEn = {
   rental: typeof RENTAL_EN;
   guests: typeof GUESTS_EN;
   inventory: typeof INVENTORY_EN;
+  contacts: typeof CONTACTS_EN;
+  checklist: typeof CHECKLIST_EN;
+  returns: typeof RETURNS_EN;
   /** Τα σφάλματα των ειδοποιήσεων (toast), δίδυμο του lib/core/dbError.ts. */
   errors: typeof ERRORS_EN;
 };
@@ -84,6 +90,9 @@ const LOADERS: { [K in AppEnKey]: () => Promise<AppEn[K]> } = {
   rental: () => import('./en/app/rental').then(m => m.RENTAL_EN),
   guests: () => import('./en/app/guests').then(m => m.GUESTS_EN),
   inventory: () => import('./en/app/inventory').then(m => m.INVENTORY_EN),
+  contacts: () => import('./en/app/contacts').then(m => m.CONTACTS_EN),
+  checklist: () => import('./en/app/checklist').then(m => m.CHECKLIST_EN),
+  returns: () => import('./en/app/returns').then(m => m.RETURNS_EN),
   errors: () => import('./en/app/errors').then(m => m.ERRORS_EN),
 };
 

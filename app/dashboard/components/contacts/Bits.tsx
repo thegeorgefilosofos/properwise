@@ -8,6 +8,7 @@ import { InfoDot } from '../UIComponents'
 import { T, IconBtn } from '@/components/Theme'
 import type { FieldDecision } from '@/lib/property/fields'
 import { Dictation } from '@/components/dictation/MicButton'
+import { useAppEn } from '@/lib/i18n/appEn'
 
 // ── Δομικά του ντοσιέ επαφής ──────────────────────────────────────────────
 // ΣΕ MODULE SCOPE: ορισμένα μέσα στο DossierPanel, ξαναγεννιούνταν σε κάθε
@@ -15,13 +16,16 @@ import { Dictation } from '@/components/dictation/MicButton'
 // αποσυναρμολογούσε και ξανάχτιζε ΟΛΟ το ντοσιέ — δεκαοκτώ κόμβοι, σε κάθε
 // πληκτρολόγηση ή ανανέωση. Δεν είναι μόνο σπατάλη: ό,τι state ζει μέσα τους
 // (scroll, focus, επιλογή κειμένου) χανόταν.
-export const DossierRow = ({ icon: Ic, children, onCopy }: { icon: React.ComponentType<{ size?: number; color?: string; style?: React.CSSProperties }>; children: React.ReactNode; onCopy?: () => void }) => (
+export const DossierRow = ({ icon: Ic, children, onCopy }: { icon: React.ComponentType<{ size?: number; color?: string; style?: React.CSSProperties }>; children: React.ReactNode; onCopy?: () => void }) => {
+  const C = useAppEn('contacts');
+  return (
   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
     <Ic size={14} color="var(--text-tertiary)" style={{ flexShrink: 0 }} />
     <span style={{ flex: 1, fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', minWidth: 0, wordBreak: 'break-word' }}>{children}</span>
-    {onCopy && <IconBtn label="Αντιγραφή" title="Αντιγραφή" onClick={onCopy}><Copy size={13} /></IconBtn>}
+    {onCopy && <IconBtn label={C ? C.copy : 'Αντιγραφή'} title={C ? C.copy : 'Αντιγραφή'} onClick={onCopy}><Copy size={13} /></IconBtn>}
   </div>
-)
+  )
+}
 export const DossierSection = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: '15px 16px', boxShadow: 'var(--elev-1)' }}>
     <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)', marginBottom: 12 }}>{title}</div>
@@ -78,14 +82,17 @@ export function Txt({ value, onChange, placeholder, rows = 4, ariaLabel }: { val
 // ούτε για τον αναγνώστη οθόνης: το `InfoDot` το γράφει σε κρυφό κόμβο που
 // ανακοινώνεται με το κουμπί του.
 export function CField({ d, required, children }: { d?: FieldDecision; required?: boolean; children: React.ReactNode }) {
+  const C = useAppEn('contacts');
   if (!d) return null
+  const label = C?.fields[d.id]?.[0] ?? d.label
+  const why = (C ? C.fields[d.id]?.[1] : undefined) ?? d.why
   return (
     <div>
-      <FL>{d.label}{required || d.critical ? ' *' : ''}{!d.selfEvident && d.why ? <InfoDot text={d.why} /> : null}</FL>
+      <FL>{label}{required || d.critical ? ' *' : ''}{!d.selfEvident && why ? <InfoDot text={why} /> : null}</FL>
       {/* Η ετικέτα που μόλις γράφτηκε ταξιδεύει και ΜΕΣΑ στο πεδίο, ως όνομα για
           τον αναγνώστη οθόνης. Το `why` δεν μπαίνει: είναι περιγραφή, όχι όνομα·
           ένα όνομα δύο προτάσεων ακούγεται σε κάθε εστίαση. */}
-      <FieldName.Provider value={d.label}>{children}</FieldName.Provider>
+      <FieldName.Provider value={label}>{children}</FieldName.Provider>
     </div>
   )
 }
@@ -117,6 +124,7 @@ export function SecHead({ children }: { children: React.ReactNode }) {
 
 // ─── Tag Editor ───────────────────────────────────────────────────────────────
 export function TagEditor({ tags, onChange }: { tags: string[]; onChange: (t: string[]) => void }) {
+  const C = useAppEn('contacts');
   const [input, setInput] = useState('')
   const add = (t: string) => { const v = t.trim(); if (v && !tags.includes(v)) onChange([...tags, v]); setInput('') }
   return (
@@ -130,15 +138,15 @@ export function TagEditor({ tags, onChange }: { tags: string[]; onChange: (t: st
                   φούσκωνε στα 40 σε κάθε ετικέτα. Η περιοχή πατήματος είναι όμως στο ύψος χειριστηρίου (44 στο δάχτυλο):
                   τα αρνητικά περιθώρια την απλώνουν γύρω από το Χ χωρίς να μεγαλώνει
                   το πλακίδιο. Και το κουμπί λέει τι σβήνει, όχι σκέτο «κουμπί». */}
-              {t}<button type="button" aria-label={`Αφαίρεση ετικέτας ${t}`} onClick={() => onChange(tags.filter(x => x !== t))} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, width: T.h.lg, height: T.h.lg, margin: `calc((12px - ${T.h.lg}) / 2)`, flexShrink: 0 }}><X size={12} aria-hidden /></button>
+              {t}<button type="button" aria-label={(C ? C.removeTag(t) : `Αφαίρεση ετικέτας ${t}`)} onClick={() => onChange(tags.filter(x => x !== t))} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, width: T.h.lg, height: T.h.lg, margin: `calc((12px - ${T.h.lg}) / 2)`, flexShrink: 0 }}><X size={12} aria-hidden /></button>
             </span>
           ))}
         </div>
       )}
       <div style={{ display: 'flex', gap: 8 }}>
-        <input value={input} aria-label="Νέα ετικέτα" onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), add(input))} placeholder="Νέα ετικέτα…" style={{ ...iStyle, flex: 1 }} />
+        <input value={input} aria-label={C ? C.newTag : 'Νέα ετικέτα'} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), add(input))} placeholder={C ? C.newTag2 : 'Νέα ετικέτα…'} style={{ ...iStyle, flex: 1 }} />
         {/* `size="md"` γιατί κάθεται δίπλα σε πεδίο· το «+» δεν έχει λεκτικό, οπότε το όνομα το δίνει το `label`. */}
-        <IconBtn label="Προσθήκη ετικέτας" title="Προσθήκη ετικέτας" tone="accent" size="md" onClick={() => add(input)}>
+        <IconBtn label={C ? C.addTag : 'Προσθήκη ετικέτας'} title={C ? C.addTag : 'Προσθήκη ετικέτας'} tone="accent" size="md" onClick={() => add(input)}>
           <span style={{ fontSize: 14, fontWeight: 700, lineHeight: 1 }}>+</span>
         </IconBtn>
       </div>

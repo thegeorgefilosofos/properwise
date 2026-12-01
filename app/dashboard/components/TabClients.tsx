@@ -604,7 +604,7 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
                         βγαίνει null στην πράξη. Αν όμως έβγαινε, το `new Date(null)`
                         δίνει την εποχή Unix: «01 Ιαν 1970» δίπλα στο όνομα του
                         επισκέπτη. Το ABSENT_DATE είναι η καθιερωμένη ένδειξη. */}
-                    <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{ci.created_at ? fd(ci.created_at) : ABSENT_DATE}</span>
+                    <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{ci.created_at ? fd(ci.created_at) : (G ? G.noDate : ABSENT_DATE)}</span>
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4, lineHeight: 1.5 }}>
                     {[ci.id_number && (G ? G.id(ci.id_number) : `Ταυτότητα ${ci.id_number}`), ci.nationality, ci.birth_date && (G ? G.born(fd(ci.birth_date)) : `γεν. ${fd(ci.birth_date)}`), ci.phone, ci.arrival_date && (G ? G.arrival(fd(ci.arrival_date)) : `άφιξη ${fd(ci.arrival_date)}`), ci.guests_count && (G ? G.people(ci.guests_count) : `${ci.guests_count} άτομα`), ci.accepts_rules && (G ? G.acceptedTheHouseRules : 'αποδοχή κανόνων')].filter(Boolean).join(' · ')}

@@ -189,6 +189,8 @@ export const RENTAL_EN = {
   confirmed: 'confirmed ',
   theNumberHas: 'The number has ',
   digitsWhichIsUnusual: ' digits, which is unusual. Check it in myAADE before saving.',
+  /** ABSENT_SHORT: λείπει μέτρηση. */
+  pending: 'Pending',
 };
 
 export type RentalEn = typeof RENTAL_EN;

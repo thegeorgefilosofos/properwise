@@ -43,6 +43,13 @@ const BENCH_SHORT: Record<string, string> = {
 };
 export const benchShort = (key: string, fallback: string) => BENCH_SHORT[key] || fallback;
 
+/** Τα τρία σενάρια ευαισθησίας· οι μεταβολές (`rate`, `appr`) είναι και η πηγή της αγγλικής σημείωσης. */
+export const SENSITIVITY_DEFS = [
+  { key: 'bad', label: 'Δυσμενές', note: 'επιτόκιο +1,50% · ανατίμηση −2,00%', appr: -2, rate: +1.5 },
+  { key: 'base', label: 'Βασικό', note: 'τρέχουσες παραδοχές', appr: 0, rate: 0 },
+  { key: 'good', label: 'Ευνοϊκό', note: 'επιτόκιο −1,00% · ανατίμηση +2,00%', appr: +2, rate: -1 },
+] as const;
+
 // ── ΠΑΡΑΔΟΧΕΣ ΠΟΥ ΔΕΝ ΦΑΙΝΟΝΤΑΝ ΠΟΥΘΕΝΑ ─────────────────────────────────────
 // Οι τιμές αυτές έμπαιναν σιωπηλά στη μηχανή (leverage/dealAnalysis) και έβγαζαν
 // IRR, NPV και DSCR που ο χρήστης διάβαζε ως γεγονός. Τώρα είναι πεδία που
@@ -76,11 +83,7 @@ export function sensitivityScenarios({ nVal, ltv, loanRate, nLoanYears, grossYie
   opexPctOfRent: number; ifree: string; netYield: number; nAppr: number;
 }): SensitivityRow[] {
   const rows: SensitivityRow[] = [];
-  const defs = [
-    { key: 'bad', label: 'Δυσμενές', note: 'επιτόκιο +1,50% · ανατίμηση −2,00%', appr: -2, rate: +1.5 },
-    { key: 'base', label: 'Βασικό', note: 'τρέχουσες παραδοχές', appr: 0, rate: 0 },
-    { key: 'good', label: 'Ευνοϊκό', note: 'επιτόκιο −1,00% · ανατίμηση +2,00%', appr: +2, rate: -1 },
-  ];
+  const defs = SENSITIVITY_DEFS;
   for (const d of defs) {
     const l = leverage({ price: nVal, ltvPct: parseFloat(ltv) || 0, loanRatePct: Math.max(0, (parseFloat(loanRate) || 0) + d.rate), loanYears: nLoanYears, grossYieldPct: grossYieldExact, opexPctOfRent, interestFreePct: parseFloat(ifree) || 0 });
     rows.push({ key: d.key, label: d.label, note: d.note, totalReturn: clampReturn(propertyTotalReturn(netYield, nAppr + d.appr)), roe: l.cashOnCash, cashFlow: l.cashFlow });

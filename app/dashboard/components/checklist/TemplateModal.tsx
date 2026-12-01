@@ -7,10 +7,12 @@
 // στο ακίνητο: ο ιδιοκτήτης κενού ακινήτου δεν χρειάζεται λίστα αποχώρησης.
 // ═══════════════════════════════════════════════════════════════════════════
 import { T, Modal } from '@/components/Theme'
-import { obligationsCta, firstDueLine } from './calc'
+import { obligationsCta, firstDueLine, fmtDate } from './calc'
 import { TEMPLATES, type SmartSuggestion } from './model'
 import type { ChecklistTaskDraft } from '@/lib/checklist/obligationTasks'
 import type { FieldContext } from '@/lib/property/fields'
+import { useAppEn } from '@/lib/i18n/appEn'
+import { useChecklistLabels } from './useChecklistLabels'
 
 
 // ─── TemplateModal ────────────────────────────────────────────────────────────
@@ -18,6 +20,8 @@ export function TemplateModal({ onSelect, onLoadObligations, onClose, ctx, pendi
   onSelect: (key: string) => void; onLoadObligations: () => void; onClose: () => void
   ctx: FieldContext; pending: ChecklistTaskDraft[]; smart?: SmartSuggestion[]
 }) {
+  const K = useAppEn('checklist');
+  const L = useChecklistLabels();
   // Το ίδιο φίλτρο ΚΑΙ στα «Προτεινόμενα»: μια πρόταση που το `when` κρύβει από
   // τη λίστα δεν επιτρέπεται να μπει από την πίσω πόρτα ως «προτεινόμενη».
   const visibleSmart = smart.filter(sg => { const t = TEMPLATES[sg.templateKey]; return !t || !t.when || t.when(ctx) })
@@ -38,11 +42,11 @@ export function TemplateModal({ onSelect, onLoadObligations, onClose, ctx, pendi
   // περιεχόμενο, που είναι και το μόνο που ήταν δικό του.
   return (
     <Modal open onClose={onClose} size="md"
-      title="Έτοιμα πρότυπα"
-      subtitle="Έτοιμες λίστες εργασιών και οι υποχρεώσεις που προκύπτουν από τον νόμο για αυτό το ακίνητο.">
+      title={K ? K.readyMadeTemplates : 'Έτοιμα πρότυπα'}
+      subtitle={K ? K.readyMadeTaskLists : 'Έτοιμες λίστες εργασιών και οι υποχρεώσεις που προκύπτουν από τον νόμο για αυτό το ακίνητο.'}>
       {visibleSmart.length > 0 && (
         <div>
-          <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginBottom: 10 }}>Προτεινόμενα για εσένα</div>
+          <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginBottom: 10 }}>{K ? K.suggestedForYou : 'Προτεινόμενα για εσένα'}</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {visibleSmart.map(s => {
               const t = TEMPLATES[s.templateKey]
@@ -55,8 +59,8 @@ export function TemplateModal({ onSelect, onLoadObligations, onClose, ctx, pendi
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l2.4 7.4H22l-6 4.6 2.3 7.4-6.3-4.6L5.7 21 8 14 2 9.4h7.6z"/></svg>
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans }}>{s.title}</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>{s.reason}{t ? ` · ${t.items.length} εργασίες` : ''}</div>
+                    <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans }}>{t ? L.tpl(s.templateKey, t) : s.title}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>{K ? K.smartReason[s.templateKey] ?? s.reason : s.reason}{t ? (K ? K.tasks(t.items.length) : ` · ${t.items.length} εργασίες`) : ''}</div>
                   </div>
                   <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M9 18l6-6-6-6"/></svg>
                 </button>
@@ -66,7 +70,7 @@ export function TemplateModal({ onSelect, onLoadObligations, onClose, ctx, pendi
         </div>
       )}
       <div>
-        <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginBottom: 10 }}>Υποχρεώσεις &amp; νομοθεσία</div>
+        <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginBottom: 10 }}>{K ? K.obligationsAndLegislation : <>Υποχρεώσεις &amp; νομοθεσία</>}</div>
         {/* ΟΧΙ «Ημερολόγιο ΑΑΔΕ 2026» με δέκα σταθερές ημερομηνίες 1ης του
             μήνα. Οι υποχρεώσεις υπολογίζονται για ΑΥΤΟ το ακίνητο, από το ένα
             φορολογικό ημερολόγιο και από τις αλλαγές νομοθεσίας που το
@@ -74,7 +78,7 @@ export function TemplateModal({ onSelect, onLoadObligations, onClose, ctx, pendi
             πλήθος: όταν δεν λείπει καμία, η κάρτα το λέει και δεν γράφει τίποτα. */}
         <button type="button" onClick={() => { if (pending.length > 0) { onLoadObligations(); onClose() } }}
           disabled={pending.length === 0}
-          title={pending.length === 0 ? 'Δεν λείπει καμία υποχρέωση αυτή τη στιγμή' : 'Προσθήκη των υποχρεώσεων που λείπουν'}
+          title={pending.length === 0 ? (K ? K.noObligationIsMissing2 : 'Δεν λείπει καμία υποχρέωση αυτή τη στιγμή') : (K ? K.addTheMissingObligations : 'Προσθήκη των υποχρεώσεων που λείπουν')}
           style={{ display: 'flex', alignItems: 'center', gap: 14, width: '100%', padding: '14px 16px', borderRadius: T.radius.card, border: '1px solid ' + (pending.length === 0 ? 'var(--border-subtle)' : 'var(--accent-border)'), background: pending.length === 0 ? 'var(--bg-surface)' : 'var(--accent-soft)', cursor: pending.length === 0 ? 'default' : 'pointer', textAlign: 'left', transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s' }}
           onMouseEnter={e => { if (pending.length > 0) e.currentTarget.style.borderColor = 'var(--accent)' }}
           onMouseLeave={e => { if (pending.length > 0) e.currentTarget.style.borderColor = 'var(--accent-border)' }}>
@@ -83,19 +87,19 @@ export function TemplateModal({ onSelect, onLoadObligations, onClose, ctx, pendi
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans }}>
-              {pending.length === 0 ? 'Οι υποχρεώσεις είναι όλες μέσα' : obligationsCta(pending.length)}
+              {pending.length === 0 ? (K ? K.allObligationsAreIn : 'Οι υποχρεώσεις είναι όλες μέσα') : (K ? K.obligationsCta(pending.length) : obligationsCta(pending.length))}
             </div>
             <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
               {pending.length === 0
-                ? 'Τίποτα δεν λείπει από το φορολογικό ημερολόγιο για αυτό το ακίνητο.'
-                : firstDue ? firstDueLine(firstDue) : 'Αλλαγές νομοθεσίας που αφορούν αυτό το ακίνητο'}
+                ? (K ? K.nothingIsMissingFrom : 'Τίποτα δεν λείπει από το φορολογικό ημερολόγιο για αυτό το ακίνητο.')
+                : firstDue ? (K ? K.firstDueLine(firstDue.description, fmtDate(firstDue.due_date ?? '')) : firstDueLine(firstDue)) : (K ? K.changesInLegislationThat : 'Αλλαγές νομοθεσίας που αφορούν αυτό το ακίνητο')}
             </div>
           </div>
           {pending.length > 0 && <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M9 18l6-6-6-6"/></svg>}
         </button>
       </div>
       <div>
-        <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginBottom: 10 }}>Λίστες εργασιών</div>
+        <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginBottom: 10 }}>{K ? K.taskLists : 'Λίστες εργασιών'}</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 230px), 1fr))', gap: 10 }}>
           {entries.map(([key, t]) => {
             const icons: Record<string, string> = {
@@ -117,11 +121,11 @@ export function TemplateModal({ onSelect, onLoadObligations, onClose, ctx, pendi
                   <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{path.split(' M').map((seg, j) => <path key={j} d={(j === 0 ? '' : 'M') + seg} />)}</svg>
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans }}>{t.label}</div>
+                  <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans }}>{L.tpl(key, t)}</div>
                   {/* ΚΑΝΕΝΑ «~1.850€» ΕΔΩ. Το σύνολο ήταν άθροισμα 24 σταθερών
                       χωρίς πηγή, έτος ή περιοχή. Στη θέση του μπαίνει ο λόγος
                       που το πρότυπο εμφανίζεται σε αυτόν τον χρήστη. */}
-                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 2 }}>{t.items.length} εργασίες{t.why ? ` · ${t.why}` : ''}</div>
+                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 2 }}>{t.items.length}{K ? K.tasks2 : ' εργασίες'}{t.why ? ` · ${K ? K.tpls[key]?.why ?? t.why : t.why}` : ''}</div>
                 </div>
               </button>
             )

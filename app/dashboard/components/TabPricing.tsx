@@ -448,7 +448,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
         ? (R ? R.occSeason(occMeasure.seasons[0]) : `Πληρότητα ${SEASON_GENITIVE[occMeasure.seasons[0]]}`)
         : (R ? R.occupancyOfTheSeasons : 'Πληρότητα εποχών πίνακα'),
       // Χωρίς μέτρηση η τιμή είναι «Εκκρεμεί», όχι «0%»: το μηδέν είναι μέτρηση.
-      value: measuredOcc != null ? fpRate(measuredOcc) : ABSENT_SHORT,
+      value: measuredOcc != null ? fpRate(measuredOcc) : (R ? R.pending : ABSENT_SHORT),
       // Ο υπότιτλος είναι η ΔΙΑΙΡΕΣΗ που δίνει το ποσοστό, όχι άλλο μέγεθος.
       // Οι νύχτες είναι όλου του ιστορικού, όχι μόνο του έτους: γι' αυτό δεν
       // γράφεται έτος, που θα τις διάβαζε ως νύχτες του τρέχοντος έτους.
