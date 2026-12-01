@@ -25,6 +25,7 @@ import {
   askChannels, askHref, askText, askSentText, ASK_CHANNEL_LABEL,
   type AskChannel, type AskContact, type AskItem,
 } from '@/lib/accountant/ask';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 const ICON: Record<AskChannel, typeof Mail> = {
   app: AppWindow, email: Mail, whatsapp: MessageCircle, viber: MessageSquare, sms: MessageSquareText,
@@ -39,6 +40,8 @@ export interface AskTarget {
   /** Όσα ζητιούνται. Ένα από τη γραμμή του, περισσότερα από το «Ζήτησε όλα». */
   items: AskItem[];
   contact?: AskContact | null;
+  /** Στα αγγλικά: η φράση κάθε στοιχείου για την οθόνη. Το αίτημα φεύγει με το ελληνικό `item`. */
+  labels?: Record<string, string>;
 }
 
 export default function RequestSheet({ target, year, from, onClose, onSend }: {
@@ -58,6 +61,9 @@ export default function RequestSheet({ target, year, from, onClose, onSend }: {
   // Μετά την καταγραφή, για εξωτερικό κανάλι: ο σύνδεσμος που ανοίγει την εφαρμογή του.
   const [sent, setSent] = useState<{ ch: AskChannel; href: string | null; at: Date } | null>(null);
   const hintId = useId();
+  const A = useAppEn('accountant');
+  // Στα αγγλικά η οθόνη δείχνει τη φράση της, το αίτημα φεύγει ελληνικό.
+  const shown = (i: AskItem) => (A ? target.labels?.[i.key] ?? i.item : i.item);
   // ΤΟ «ΖΗΤΗΣΕ ΟΛΑ» ΞΕΚΙΝΑ ΜΕ ΟΛΑ ΕΠΙΛΕΓΜΕΝΑ (Μ18): ένα κουμπί στην κάρτα και
   // εδώ ο λογιστής βγάζει όποιο δεν θέλει να ζητήσει τώρα. Ένα μήνυμα, όχι τρία.
   const many = target.items.length > 1;
@@ -74,26 +80,26 @@ export default function RequestSheet({ target, year, from, onClose, onSend }: {
     if (!chosen.length) return;
     const ok = await onSend(text.trim() || undefined, chosen);
     setBusy(false);
-    if (!ok) { setError('Το αίτημα δεν στάλθηκε. Έλεγξε τη σύνδεση και δοκίμασε ξανά.'); return; }
+    if (!ok) { setError(A ? A.askNotSent : 'Το αίτημα δεν στάλθηκε. Έλεγξε τη σύνδεση και δοκίμασε ξανά.'); return; }
     setSent({ ch, href: askHref(ch, target.contact, message), at: new Date() });
   };
 
-  const openLabel = sent?.ch === 'email' ? 'Άνοιξε το email' : sent?.ch === 'sms' ? 'Άνοιξε το SMS' : sent ? `Άνοιξε το ${ASK_CHANNEL_LABEL[sent.ch]}` : '';
+  const openLabel = A && sent ? A.openChannel(sent.ch) : sent?.ch === 'email' ? 'Άνοιξε το email' : sent?.ch === 'sms' ? 'Άνοιξε το SMS' : sent ? `Άνοιξε το ${ASK_CHANNEL_LABEL[sent.ch]}` : '';
 
   return (
-    <Modal open onClose={onClose} size="sm" title={many ? 'Ζήτησε όλα' : 'Ζήτησέ το'} subtitle={`${target.ownerName} · Χρήση ${year}`}
+    <Modal open onClose={onClose} size="sm" title={many ? (A ? A.askAllTitle : 'Ζήτησε όλα') : (A ? A.askItTitle : 'Ζήτησέ το')} subtitle={A ? A.askSubtitle(target.ownerName, year) : `${target.ownerName} · Χρήση ${year}`}
       footer={sent ? (
         <>
-          <Btn variant={sent.href ? 'ghost' : 'primary'} onClick={onClose}>Κλείσιμο</Btn>
+          <Btn variant={sent.href ? 'ghost' : 'primary'} onClick={onClose}>{A ? A.close : 'Κλείσιμο'}</Btn>
           {sent.href && (
             <Btn variant="primary" href={sent.href} newTab={sent.ch === 'whatsapp'} onClick={() => { setTimeout(onClose, 0); }}>{openLabel}</Btn>
           )}
         </>
       ) : (
         <>
-          <Btn variant="ghost" onClick={onClose} disabled={busy}>Ακύρωση</Btn>
+          <Btn variant="ghost" onClick={onClose} disabled={busy}>{A ? A.cancel : 'Ακύρωση'}</Btn>
           <Btn variant="primary" onClick={() => void send()} disabled={busy || !chosen.length} describedBy={external ? hintId : undefined}>
-            {busy ? 'Αποστολή…' : ch === 'email' ? 'Στείλε με email' : external ? `Στείλε με ${ASK_CHANNEL_LABEL[ch]}` : 'Στείλε'}
+            {A ? (busy ? A.sending : external ? A.sendWith(ch) : A.send) : busy ? 'Αποστολή…' : ch === 'email' ? 'Στείλε με email' : external ? `Στείλε με ${ASK_CHANNEL_LABEL[ch]}` : 'Στείλε'}
           </Btn>
         </>
       )}>
@@ -103,9 +109,9 @@ export default function RequestSheet({ target, year, from, onClose, onSend }: {
             <Check size={16} />
           </span>
           <div style={{ minWidth: 0 }}>
-            <p style={{ ...TT.body, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>{`Στάλθηκε στην εφαρμογή στις ${fd(sent.at)}`}</p>
+            <p style={{ ...TT.body, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>{A ? A.sentAt(fd(sent.at)) : `Στάλθηκε στην εφαρμογή στις ${fd(sent.at)}`}</p>
             <p style={{ ...note, marginTop: T.sp.xs }}>
-              {sent.href
+              {A ? (sent.href ? A.sentExternal(sent.ch) : chosen.length === 1 ? A.sentOne : A.sentMany) : sent.href
                 ? askSentText(sent.ch).replace('Στάλθηκε στην εφαρμογή. ', '')
                 : chosen.length === 1 ? `Ο πελάτης το βλέπει στη Λογιστική του: «${chosen[0].item}».` : 'Ο πελάτης τα βλέπει στη Λογιστική του.'}
             </p>
@@ -115,35 +121,35 @@ export default function RequestSheet({ target, year, from, onClose, onSend }: {
         <>
           {many ? (
             <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-              <legend style={{ ...label, padding: 0 }}>Τι ζητάς</legend>
+              <legend style={{ ...label, padding: 0 }}>{A ? A.whatYouAsk : 'Τι ζητάς'}</legend>
               <div style={{ display: 'grid', gap: T.sp.sm, marginTop: T.sp.sm }}>
                 {target.items.map(i => (
                   <ChipToggle key={i.key} on={picked.includes(i.key)} size="lg" grow
                     onClick={() => setPicked(p => p.includes(i.key) ? p.filter(k => k !== i.key) : [...p, i.key])}>
-                    {i.item}
+                    {shown(i)}
                   </ChipToggle>
                 ))}
               </div>
             </fieldset>
           ) : (
           <div>
-            <p style={label}>Τι ζητάς</p>
-            <p style={{ ...TT.body, fontWeight: 600, color: 'var(--text-primary)', margin: `${T.sp.xs}px 0 0` }}>{target.items[0]?.item}</p>
+            <p style={label}>{A ? A.whatYouAsk : 'Τι ζητάς'}</p>
+            <p style={{ ...TT.body, fontWeight: 600, color: 'var(--text-primary)', margin: `${T.sp.xs}px 0 0` }}>{target.items[0] && shown(target.items[0])}</p>
           </div>
           )}
 
-          <Textarea dictation label="Σημείωση, προαιρετικά" value={text} onChange={setText} rows={2} autoGrow
-            placeholder="Π.χ. του Οκτωβρίου, με τις αποδείξεις" />
+          <Textarea dictation label={A ? A.note : 'Σημείωση, προαιρετικά'} value={text} onChange={setText} rows={2} autoGrow
+            placeholder={A ? A.notePh : 'Π.χ. του Οκτωβρίου, με τις αποδείξεις'} />
 
           {/* ΜΟΝΟ ΜΕ ΔΕΥΤΕΡΟ ΚΑΝΑΛΙ ΥΠΑΡΧΕΙ ΕΠΙΛΟΓΗ. Σήμερα το γραφείο δεν βλέπει
               email ή κινητό του πελάτη (lib/data/accountant.ts), οπότε το αίτημα
               φεύγει στην εφαρμογή και η ομάδα «Στείλε με» με ένα πλακίδιο θα ήταν
               επιλογή χωρίς επιλογές. */}
           {channels.length === 1 ? (
-            <p style={note}>Ο πελάτης το βλέπει στη Λογιστική του, μαζί με τη σημείωσή σου.</p>
+            <p style={note}>{A ? A.inAppNote : 'Ο πελάτης το βλέπει στη Λογιστική του, μαζί με τη σημείωσή σου.'}</p>
           ) : (
           <div role="group" aria-labelledby={`${hintId}-l`}>
-            <p id={`${hintId}-l`} style={label}>Στείλε με</p>
+            <p id={`${hintId}-l`} style={label}>{A ? A.sendWithLabel : 'Στείλε με'}</p>
             {/* ΚΑΘΕ ΣΕΙΡΑ ΓΕΜΙΖΕΙ ΤΟ ΠΛΑΤΟΣ: πέντε πλακίδια με πλάτος λεκτικού άφηναν
                 τη δεύτερη γραμμή με δύο κοντά κουτιά και κενό δεξιά. Κάθε πλακίδιο
                 ξεκινά από το λεκτικό του και μεγαλώνει ώσπου να κλείσει η σειρά. */}
@@ -153,14 +159,14 @@ export default function RequestSheet({ target, year, from, onClose, onSend }: {
                 return (
                   <div key={c} style={{ display: 'flex', flex: '1 1 auto' }}>
                     <ChipToggle on={ch === c} onClick={() => setCh(c)} size="lg" grow>
-                      <Icon size={16} aria-hidden="true" />{ASK_CHANNEL_LABEL[c]}
+                      <Icon size={16} aria-hidden="true" />{A ? A.channel[c] : ASK_CHANNEL_LABEL[c]}
                     </ChipToggle>
                   </div>
                 );
               })}
             </div>
             <p id={hintId} style={{ ...note, marginTop: T.sp.sm }}>
-              {ch === 'viber'
+              {A ? (ch === 'viber' ? A.viberHint : external ? A.externalHint(ch) : A.inAppHint) : ch === 'viber'
                 ? 'Καταγράφεται στην εφαρμογή και ανοίγει το Viber με το μήνυμα έτοιμο: διάλεξε την επαφή στο Viber.'
                 : external
                   ? `Καταγράφεται στην εφαρμογή και ανοίγει ${ch === 'email' ? 'το email' : ch === 'sms' ? 'το SMS' : 'το WhatsApp'} με το μήνυμα έτοιμο.`
@@ -171,10 +177,11 @@ export default function RequestSheet({ target, year, from, onClose, onSend }: {
 
           {external && (
             <div>
-              <p style={label}>Το μήνυμα</p>
-              <p style={{ ...TT.bodySm, color: 'var(--text-secondary)', margin: `${T.sp.sm}px 0 0`, padding: `${T.sp.md}px ${T.sp.lg}px`, background: 'var(--bg-elevated)', borderRadius: T.radius.chip, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+              <p style={label}>{A ? A.message : 'Το μήνυμα'}</p>
+              <p style={{ ...TT.bodySm, color: 'var(--text-secondary)', margin: `${T.sp.sm}px 0 0`, padding: `${T.sp.md}px ${T.sp.lg}px`, background: 'var(--bg-elevated)', borderRadius: T.radius.chip, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }} lang={A ? 'el' : undefined}>
                 {message.body}
               </p>
+              {A && <p style={{ ...note, marginTop: T.sp.xs }}>{A.messageGreek}</p>}
             </div>
           )}
 

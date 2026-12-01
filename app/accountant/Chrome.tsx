@@ -13,6 +13,7 @@
 // ΕΝΑ όνομα για αυτόν τον χώρο και είναι «Πύλη λογιστή». Ο,τι αλλάζει από
 // σελίδα σε σελίδα είναι ο τίτλος του εγγράφου, όχι το όνομα του σπιτιού.
 // ═══════════════════════════════════════════════════════════════════════════
+import { useAppEn } from '@/lib/i18n/appEn';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { LogOut, Repeat, LayoutDashboard, Building2 } from 'lucide-react';
 import BrandMark from '@/components/BrandMark';
@@ -61,6 +62,7 @@ export function PortalBar({ year, onYear, back, home = PORTAL_HOME, firmOnly, fi
   /** Το όνομα της σελίδας του γραφείου στο μενού του λογαριασμού· λείπει χωρίς γραφείο. */
   firmLink?: string;
 }) {
+  const A = useAppEn('accountant');
   return (
     <header style={{ borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-surface)' }}>
       <div style={{ ...portalWrap, minHeight: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -94,21 +96,21 @@ export function PortalBar({ year, onYear, back, home = PORTAL_HOME, firmOnly, fi
           {/* ΤΟ ΣΗΜΑ ΓΥΡΙΖΕΙ ΣΤΗΝ ΑΡΧΗ (09/11/2026). Ηταν εικόνα και λέξη χωρίς
               προορισμό· σε κάθε εφαρμογή το σήμα πάνω αριστερά είναι ο δρόμος για
               το σπίτι. Σύνδεσμος, όχι κουμπί: ανοίγει και σε νέα καρτέλα. */}
-          <a href={home} aria-label={`${PORTAL_NAME}: αρχή`} className="pb-home" style={{
+          <a href={home} aria-label={A ? A.portalHome : `${PORTAL_NAME}: αρχή`} className="pb-home" style={{
             display: 'inline-flex', alignItems: 'center', gap: T.sp.sm + 2, minWidth: 0, minHeight: T.h.lg,
             padding: `0 ${T.sp.sm}px`, margin: `0 -${T.sp.sm}px`, borderRadius: T.radius.btn, textDecoration: 'none', color: 'inherit',
           }}>
             <BrandMark />
             <span className="pb-label" style={{ fontSize: 'var(--fs-md)', fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.sans, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {PORTAL_NAME}
+              {A ? A.portal : PORTAL_NAME}
             </span>
           </a>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: T.sp.sm, flex: '0 0 auto' }}>
           {year !== undefined && onYear && (
             <div style={{ minWidth: 152 }}>
-              <CustomSelect ariaLabel="Χρήση" value={String(year)} onChange={v => onYear(parseInt(v, 10))}
-                options={portalYears().map(y => ({ value: String(y), label: `Χρήση ${y}` }))} />
+              <CustomSelect ariaLabel={A ? A.yearAria : 'Χρήση'} value={String(year)} onChange={v => onYear(parseInt(v, 10))}
+                options={portalYears().map(y => ({ value: String(y), label: A ? A.yearOption(y) : `Χρήση ${y}` }))} />
             </div>
           )}
           <AccountMenu firmOnly={firmOnly} firmLink={firmLink} />
@@ -130,6 +132,7 @@ export function PortalBar({ year, onYear, back, home = PORTAL_HOME, firmOnly, fi
  * Χωρίς συνδεδεμένο χρήστη (π.χ. ιδιοκτήτης με σύνδεσμο) δεν αποδίδεται τίποτα.
  */
 function AccountMenu({ firmOnly, firmLink }: { firmOnly?: boolean; firmLink?: string }) {
+  const A = useAppEn('accountant');
   const supabase = useMemo(() => createClient(), []);
   const [who, setWho] = useState<{ name: string | null; email: string; firm: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -150,7 +153,7 @@ function AccountMenu({ firmOnly, firmLink }: { firmOnly?: boolean; firmLink?: st
     setBusy(true);
     const ok = await endSession(supabase);
     setBusy(false);
-    if (!ok) { notifyError(SIGN_OUT_FAILED, { duration: 0 }); return; }
+    if (!ok) { notifyError(A ? A.signOutFailed : SIGN_OUT_FAILED, { duration: 0 }); return; }
     // Πλήρης φόρτωση: μετά την αποσύνδεση δεν μένει τίποτα ζωντανό στη μνήμη.
     hardNavigate(to);
   };
@@ -159,7 +162,7 @@ function AccountMenu({ firmOnly, firmLink }: { firmOnly?: boolean; firmLink?: st
     .map(w => w[0]?.toLocaleUpperCase('el-GR')).join('');
 
   return (
-    <ActionMenu iconOnly size="lg" label="Λογαριασμός" title="Λογαριασμός"
+    <ActionMenu iconOnly size="lg" label={A ? A.account : 'Λογαριασμός'} title={A ? A.account : 'Λογαριασμός'}
       glyph={<span aria-hidden="true" style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, letterSpacing: '0.02em', color: 'var(--text-primary)' }}>{initials || '?'}</span>}
       heading={<>
         {who.name && <span style={{ display: 'block', fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.35 }}>{who.name}</span>}
@@ -170,9 +173,9 @@ function AccountMenu({ firmOnly, firmLink }: { firmOnly?: boolean; firmLink?: st
         // ισοβαρή κουμπιά στην κεφαλίδα της λίστας: μια σελίδα που ανοίγεις
         // σπάνια, στη θέση της δουλειάς της ημέρας.
         ...(firmLink ? [{ key: 'firm', label: firmLink, icon: <Building2 size={16} />, onClick: () => hardNavigate('/accountant/workspace?view=firm') }] : []),
-        ...(owner ? [{ key: 'owner', label: 'Μετάβαση στον πίνακα ιδιοκτήτη', icon: <LayoutDashboard size={16} />, onClick: () => hardNavigate('/dashboard') }] : []),
-        { key: 'switch', label: 'Σύνδεση με άλλο λογαριασμό', icon: <Repeat size={16} />, busy, busyLabel: 'Αποσύνδεση…', onClick: () => void leave('/login') },
-        { key: 'out', label: 'Αποσύνδεση', icon: <LogOut size={16} />, busy, busyLabel: 'Αποσύνδεση…', onClick: () => void leave('/') },
+        ...(owner ? [{ key: 'owner', label: A ? A.toOwner : 'Μετάβαση στον πίνακα ιδιοκτήτη', icon: <LayoutDashboard size={16} />, onClick: () => hardNavigate('/dashboard') }] : []),
+        { key: 'switch', label: A ? A.switchAccount : 'Σύνδεση με άλλο λογαριασμό', icon: <Repeat size={16} />, busy, busyLabel: A ? A.signingOut : 'Αποσύνδεση…', onClick: () => void leave('/login') },
+        { key: 'out', label: A ? A.signOut : 'Αποσύνδεση', icon: <LogOut size={16} />, busy, busyLabel: A ? A.signingOut : 'Αποσύνδεση…', onClick: () => void leave('/') },
       ]} />
   );
 }

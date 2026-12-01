@@ -38,6 +38,7 @@ import SecondStep from './SecondStep';
 import RequestSheet, { type AskTarget } from './RequestSheet';
 import { PortalBar, PortalTitle, portalWrap } from '../Chrome';
 import { InfoHint } from '@/app/dashboard/components/InfoHint';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 /** Ποιους βλέπει ο λογιστής. Πίσω από το ⓘ του τίτλου «Οι πελάτες σου». */
 const WHO_YOU_SEE = 'Βλέπεις μόνο τους πελάτες που έχουν εξουσιοδοτήσει το γραφείο. Η πρόσβαση λήγει αμέσως με την ανάκλησή της από τον πελάτη ή με την αποχώρησή σου από το γραφείο.';
@@ -131,6 +132,10 @@ function ItemRow({ text, note, children }: { text: React.ReactNode; note?: strin
 export default function AccountantWorkspace() {
   const supabase = useMemo(() => createClient(), []);
   const view = useSyncExternalStore(SEARCH_NEVER_CHANGES, readView, () => null);
+  // Στα αγγλικά μόνο η οθόνη· αιτήματα, βιβλία και φάκελοι φεύγουν ελληνικά.
+  const A = useAppEn('accountant');
+  const why = (r: string) => (A ? A.reason(r) : reasonText(r));
+  const roleOf = (r: keyof typeof ROLE_LABEL) => (A ? A.role[r] : ROLE_LABEL[r]);
   const [email, setEmail] = useState<string | null | undefined>(undefined);
   const [year, setYear] = useState(defaultYear);
   const [rows, setRows] = useState<ClientCounts[] | null>(null);
@@ -296,12 +301,12 @@ export default function AccountantWorkspace() {
     setAdding(false);
     if (res.ok) {
       setToken('');
-      setNotice(`Προστέθηκε: ${res.owner}`);
+      setNotice(A ? A.added(res.owner) : `Προστέθηκε: ${res.owner}`);
       await load(year);
     } else {
       setNotice(res.reason === 'self'
-        ? 'Αυτός ο σύνδεσμος είναι δικός σου.'
-        : 'Ο σύνδεσμος δεν ισχύει. Ζήτησε καινούριο από τον ιδιοκτήτη.');
+        ? (A ? A.linkSelf : 'Αυτός ο σύνδεσμος είναι δικός σου.')
+        : (A ? A.linkBad : 'Ο σύνδεσμος δεν ισχύει. Ζήτησε καινούριο από τον ιδιοκτήτη.'));
     }
   };
 
@@ -329,7 +334,7 @@ export default function AccountantWorkspace() {
     const done = await Promise.all(ids.map(id => withdrawRequest(supabase, id)));
     await load(year);
     setWithdrawing(null);
-    if (done.some(d => !d)) notifyError('Το αίτημα δεν αποσύρθηκε');
+    if (done.some(d => !d)) notifyError(A ? A.unaskFailed : 'Το αίτημα δεν αποσύρθηκε');
   };
 
   // ── ΤΟ ΠΡΟΣΥΜΠΛΗΡΩΜΕΝΟ ΚΑΙ Ο ΦΑΚΕΛΟΣ ──────────────────────────────────────
@@ -339,7 +344,7 @@ export default function AccountantWorkspace() {
     setPackBusy(path);
     const bytes = await fileBytes(supabase, path);
     setPackBusy('');
-    if (!bytes) { notifyError('Το πακέτο δεν κατέβηκε. Αν ο πελάτης ανακάλεσε την πρόσβαση, δεν είναι πια διαθέσιμο· αλλιώς δοκίμασε ξανά.'); return; }
+    if (!bytes) { notifyError(A ? A.packFailed : 'Το πακέτο δεν κατέβηκε. Αν ο πελάτης ανακάλεσε την πρόσβαση, δεν είναι πια διαθέσιμο· αλλιώς δοκίμασε ξανά.'); return; }
     downloadFile(new Blob([bytes.slice().buffer as ArrayBuffer], { type: 'application/zip' }), `${c.name} · ${PACK_FILES.zip(year, afm)}`, 'application/zip');
   };
 
@@ -352,9 +357,9 @@ export default function AccountantWorkspace() {
     setPackBusy(k);
     const bytes = await fileBytes(supabase, path);
     setPackBusy('');
-    if (!bytes) { notifyError('Το πακέτο δεν κατέβηκε. Αν ο πελάτης ανακάλεσε την πρόσβαση, δεν είναι πια διαθέσιμο· αλλιώς δοκίμασε ξανά.'); return; }
+    if (!bytes) { notifyError(A ? A.packFailed : 'Το πακέτο δεν κατέβηκε. Αν ο πελάτης ανακάλεσε την πρόσβαση, δεν είναι πια διαθέσιμο· αλλιώς δοκίμασε ξανά.'); return; }
     const sheet = readZipEntry(bytes, PACK_FILES.codes);
-    if (!sheet) { notifyError('Το πακέτο στάλθηκε πριν μπει το φύλλο κωδικών. Ζήτησε από τον πελάτη να το ξαναστείλει.'); return; }
+    if (!sheet) { notifyError(A ? A.packNoCodes : 'Το πακέτο στάλθηκε πριν μπει το φύλλο κωδικών. Ζήτησε από τον πελάτη να το ξαναστείλει.'); return; }
     downloadFile(new Blob([sheet.slice().buffer as ArrayBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
       `${c.name} · ${PACK_FILES.codesFile(year, afm)}`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   };
@@ -366,42 +371,42 @@ export default function AccountantWorkspace() {
     // χωρίς έτοιμους ΑΤΑΚ. Και το λέμε. Ο φάκελος έρχεται με το πρόσωπο, όχι
     // με token (20261104150000).
     const got = await clientData<{ properties?: { name?: string | null; atak?: string | null }[] }>(supabase, c.ownerId, year);
-    if (!got.data) notifyError('Οι ΑΤΑΚ του πελάτη δεν διαβάστηκαν· η καταχώρηση με το χέρι ξεκινά κενή.');
-    const known: KnownProperty[] = (got.data?.properties ?? []).map(p => ({ atak: p.atak ?? null, name: p.name || 'Ακίνητο' }));
+    if (!got.data) notifyError(A ? A.atakFailed : 'Οι ΑΤΑΚ του πελάτη δεν διαβάστηκαν· η καταχώρηση με το χέρι ξεκινά κενή.');
+    const known: KnownProperty[] = (got.data?.properties ?? []).map(p => ({ atak: p.atak ?? null, name: p.name || (A ? A.propertyFallback : 'Ακίνητο') }));
     setImportFor({ owner: c, known });
   };
 
   const removeClient = async (ownerId: string, name: string) => {
     if (!await confirmDialog({
-      title: `Αφαίρεση του ${name};`,
-      message: 'Φεύγει από τη λίστα σου. Δεν σβήνει τίποτα δικό του και μπορεί να ξαναμπεί με τον σύνδεσμό του.',
-      confirmLabel: 'Αφαίρεση', tone: 'negative',
+      title: A ? A.removeTitle(name) : `Αφαίρεση του ${name};`,
+      message: A ? A.removeMsg : 'Φεύγει από τη λίστα σου. Δεν σβήνει τίποτα δικό του και μπορεί να ξαναμπεί με τον σύνδεσμό του.',
+      confirmLabel: A ? A.remove : 'Αφαίρεση', tone: 'negative',
     })) return;
     const ok = firm && canManage(firm.role) ? (await dropFirmClient(supabase, ownerId)).ok : await dropClient(supabase, ownerId);
-    if (ok) { await load(year); notify('Ο πελάτης αφαιρέθηκε'); }
-    else notifyError('Ο πελάτης δεν αφαιρέθηκε');
+    if (ok) { await load(year); notify(A ? A.removed : 'Ο πελάτης αφαιρέθηκε'); }
+    else notifyError(A ? A.notRemoved : 'Ο πελάτης δεν αφαιρέθηκε');
   };
 
   // ── ΟΙ ΚΙΝΗΣΕΙΣ ΤΟΥ ΓΡΑΦΕΙΟΥ ────────────────────────────────────────────
   const reply = async (id: string, accept: boolean) => {
-    if (accept && !inviteTerms[id]) { notifyError(FIRM_TERMS_NEEDED); return; }
+    if (accept && !inviteTerms[id]) { notifyError(A ? A.termsNeeded : FIRM_TERMS_NEEDED); return; }
     if (replying) return;
     setReplying(id);
     const r = await answerInvite(supabase, id, accept);
     setReplying(null);
-    if (!r.ok) { notifyError(reasonText(r.reason)); return; }
+    if (!r.ok) { notifyError(why(r.reason)); return; }
     // Αν η αποδοχή των όρων δεν γραφτεί, η κάρτα των όρων τη ζητά ξανά.
     if (accept) await acceptFirmTerms(supabase);
-    notify(accept ? 'Μπήκες στο γραφείο.' : 'Η πρόσκληση απορρίφθηκε.');
+    notify(accept ? (A ? A.joined : 'Μπήκες στο γραφείο.') : (A ? A.inviteDeclined : 'Η πρόσκληση απορρίφθηκε.'));
     await Promise.all([loadFirm(), load(year)]);
   };
 
   const acceptTerms = async () => {
-    if (!termsTick) { notifyError(FIRM_TERMS_NEEDED); return; }
+    if (!termsTick) { notifyError(A ? A.termsNeeded : FIRM_TERMS_NEEDED); return; }
     setTermsBusy(true);
     const r = await acceptFirmTerms(supabase);
     setTermsBusy(false);
-    if (!r.ok) { notifyError(reasonText(r.reason)); return; }
+    if (!r.ok) { notifyError(why(r.reason)); return; }
     setTermsTick(false);
     await Promise.all([loadFirm(), load(year)]);
   };
@@ -410,9 +415,9 @@ export default function AccountantWorkspace() {
   const assignPicked = async (on: boolean) => {
     if (!assignTo || picked.size === 0) return;
     const r = await assign(supabase, [...picked], assignTo, on);
-    if (!r.ok) { notifyError(reasonText(r.reason)); return; }
+    if (!r.ok) { notifyError(why(r.reason)); return; }
     const n = Number(r.data?.changed ?? 0);
-    notify(on ? (n === 1 ? 'Ανατέθηκε 1 πελάτης.' : `Ανατέθηκαν ${n} πελάτες.`) : (n === 1 ? 'Αφαιρέθηκε 1 ανάθεση.' : `Αφαιρέθηκαν ${n} αναθέσεις.`));
+    notify(A ? A.assigned(on, n) : on ? (n === 1 ? 'Ανατέθηκε 1 πελάτης.' : `Ανατέθηκαν ${n} πελάτες.`) : (n === 1 ? 'Αφαιρέθηκε 1 ανάθεση.' : `Αφαιρέθηκαν ${n} αναθέσεις.`));
     setPicked(new Set());
     await Promise.all([load(year), loadFirm()]);
   };
@@ -484,7 +489,7 @@ export default function AccountantWorkspace() {
     const ready = Array.from(m?.values() ?? []);
     const n = await downloadAll(ready, year, new Date().toLocaleDateString('el-GR'));
     setBusy(null);
-    setNotice(n === 0
+    setNotice(A ? A.books(n) : n === 0
       ? 'Κανένα βιβλίο δεν είναι διαθέσιμο για αυτή τη χρήση.'
       : n === 1 ? 'Κατέβηκε ένα βιβλίο.' : `Κατέβηκαν ${n} βιβλία.`);
   };
@@ -508,7 +513,7 @@ export default function AccountantWorkspace() {
     setPackProgress('');
     const how = r.mode === 'one' ? 'σε ένα zip' : 'ένας ένας, γιατί μαζί ξεπερνούν το όριο του ενός αρχείου';
     const lost = r.failed.length ? ` Δεν κατέβηκαν: ${r.failed.join(', ')}.` : '';
-    setNotice(r.done === 0
+    setNotice(A ? A.packsDone(r.done, r.mode === 'one' ? 'one' : 'each', r.failed) : r.done === 0
       ? `Κανένας φάκελος δεν κατέβηκε.${lost}`
       : `${r.done === 1 ? 'Κατέβηκε 1 φάκελος' : `Κατέβηκαν ${r.done} φάκελοι`} ${how}.${lost}`);
   };
@@ -536,11 +541,11 @@ export default function AccountantWorkspace() {
             άνθρωπος, δύο δευτερόλεπτα απόσταση, δύο σχέδια. */}
         <main style={wrap}>
           <PortalTitle
-            over="Χωρίς λογαριασμό"
-            title="Όλοι οι πελάτες σου σε μία λίστα"
-            meta="Με λογαριασμό βλέπεις μαζί κάθε ιδιοκτήτη που σε εξουσιοδότησε και τι λείπει από τον καθένα, χωρίς να κρατάς έναν σύνδεσμο ανά πελάτη."
+            over={A ? A.noAccount : 'Χωρίς λογαριασμό'}
+            title={A ? A.signInTitle : 'Όλοι οι πελάτες σου σε μία λίστα'}
+            meta={A ? A.signInMeta : 'Με λογαριασμό βλέπεις μαζί κάθε ιδιοκτήτη που σε εξουσιοδότησε και τι λείπει από τον καθένα, χωρίς να κρατάς έναν σύνδεσμο ανά πελάτη.'}
           />
-          <Btn variant="primary" href="/login?next=/accountant/workspace">Σύνδεση</Btn>
+          <Btn variant="primary" href="/login?next=/accountant/workspace">{A ? A.signIn : 'Σύνδεση'}</Btn>
         </main>
       </div>
     );
@@ -557,18 +562,18 @@ export default function AccountantWorkspace() {
         <div style={{ display: 'flex', gap: T.sp.sm, marginTop: T.sp.sm, flexWrap: 'wrap', alignItems: 'center' }}>
           <div style={{ flex: '1 1 340px' }}>
             <TextInput
-              ariaLabel="Σύνδεσμος που σου έστειλε ο ιδιοκτήτης"
+              ariaLabel={A ? A.linkAria : 'Σύνδεσμος που σου έστειλε ο ιδιοκτήτης'}
               value={token}
               onChange={v => { setToken(v); setNotice(''); }}
               onKeyDown={e => { if (e.key === 'Enter') void addClient(); }}
-              placeholder="Ο σύνδεσμος του ιδιοκτήτη"
+              placeholder={A ? A.linkPlaceholder : 'Ο σύνδεσμος του ιδιοκτήτη'}
             />
           </div>
           {/* Στο τηλέφωνο, όταν πέφτει κάτω από το πεδίο, πιάνει όλο το πλάτος του. */}
           <style>{`@media (max-width:560px){.np-add{flex:1 1 100%;display:grid}}`}</style>
           <div className="np-add">
             <Btn variant="primary" size="lg" onClick={() => void addClient()} disabled={adding || !token.trim()}>
-              {adding ? 'Προσθήκη…' : 'Πρόσθεσε'}
+              {adding ? (A ? A.adding : 'Προσθήκη…') : (A ? A.add : 'Πρόσθεσε')}
             </Btn>
           </div>
         </div>
@@ -580,7 +585,7 @@ export default function AccountantWorkspace() {
 
   return (
     <div className="po-floor" style={{ background: 'var(--bg-base)', minHeight: '100vh', paddingBottom: 72 }}>
-      <PortalBar year={year} onYear={setYear} firmOnly={firm?.firmOnly} firmLink={firm ? (team ? 'Το γραφείο' : 'Το γραφείο μου') : undefined} />
+      <PortalBar year={year} onYear={setYear} firmOnly={firm?.firmOnly} firmLink={firm ? (A ? A.firmLink(team) : team ? 'Το γραφείο' : 'Το γραφείο μου') : undefined} />
       <main style={wrap}>
         {/* Η ΣΥΝΟΨΗ ΛΕΕΙ ΤΙ ΑΞΙΖΕΙ ΝΑ ΚΟΙΤΑΞΕΙΣ ΠΡΩΤΑ. Ο τίτλος έλεγε μόνο πόσοι
             είναι: με ογδόντα πελάτες, ο αριθμός «80» δεν οδηγεί σε καμία κίνηση,
@@ -591,8 +596,8 @@ export default function AccountantWorkspace() {
             περιμένουν, πόσοι είναι έτοιμοι. Ο κανόνας της πρόσβασης, που
             καθόταν ενότητα στο τέλος της σελίδας, πάει στο ⓘ του τίτλου. */}
         <PortalTitle
-          title="Οι πελάτες σου"
-          info={<InfoHint label="Ποιους βλέπεις">{WHO_YOU_SEE}</InfoHint>}
+          title={A ? A.title : 'Οι πελάτες σου'}
+          info={<InfoHint label={A ? A.whoAria : 'Ποιους βλέπεις'}>{A ? A.whoYouSee : WHO_YOU_SEE}</InfoHint>}
           meta={
             /* ΜΙΑ ΓΡΑΜΜΗ ΣΕ ΔΙΚΟ ΤΗΣ ΜΠΛΟΚ. Σε μία γραμμή δίπλα στα κουμπιά
                το meta έσπαγε όπου τύχαινε και το «·» έμενε μόνο του στο
@@ -602,8 +607,8 @@ export default function AccountantWorkspace() {
                 <span style={{ display: 'block' }}>
                   {`${rows?.length ?? 0} · `}
                   <strong style={{ color: stuck > 0 ? 'var(--text-primary)' : 'inherit' }}>
-                    {stuck === 0 ? 'Κανένας με εκκρεμότητες' : stuck === 1 ? '1\u00a0με\u00a0εκκρεμότητες' : `${stuck}\u00a0με\u00a0εκκρεμότητες`}
-                  </strong>{` · ${done === 1 ? '1\u00a0έτοιμος' : `${done}\u00a0έτοιμοι`}`}
+                    {A ? A.stuck(stuck) : stuck === 0 ? 'Κανένας με εκκρεμότητες' : stuck === 1 ? '1\u00a0με\u00a0εκκρεμότητες' : `${stuck}\u00a0με\u00a0εκκρεμότητες`}
+                  </strong>{` · ${A ? A.readyCount(done) : done === 1 ? '1\u00a0έτοιμος' : `${done}\u00a0έτοιμοι`}`}
                 </span>
               )}
             </>
@@ -619,23 +624,23 @@ export default function AccountantWorkspace() {
                   για τρία πράγματα που ο λογιστής κάνει σπάνια. Στο «⋯» μπαίνει και
                   η προσθήκη πελάτη, που καθόταν μόνιμα πάνω από τη λίστα. Στην
                   κεφαλίδα μένει η λήψη των βιβλίων, η κύρια κίνηση. */}
-              <ActionMenu iconOnly label="Περισσότερα" items={[
-                { key: 'add', label: 'Νέος πελάτης', description: 'Με τον σύνδεσμο που σου έστειλε ο ιδιοκτήτης.', onClick: () => { setNotice(''); setAddOpen(true); } },
-                { key: 'money', label: showMoney ? 'Κρύψε τα ποσά' : 'Δείξε τα ποσά', busy: busy === 'money', busyLabel: 'Φόρτωση…', onClick: () => { void toggleMoney(); } },
+              <ActionMenu iconOnly label={A ? A.more : 'Περισσότερα'} items={[
+                { key: 'add', label: A ? A.newClient : 'Νέος πελάτης', description: A ? A.newClientHint : 'Με τον σύνδεσμο που σου έστειλε ο ιδιοκτήτης.', onClick: () => { setNotice(''); setAddOpen(true); } },
+                { key: 'money', label: A ? (showMoney ? A.hideMoney : A.showMoney) : showMoney ? 'Κρύψε τα ποσά' : 'Δείξε τα ποσά', busy: busy === 'money', busyLabel: A ? A.loading : 'Φόρτωση…', onClick: () => { void toggleMoney(); } },
                 // ΟΙ ΦΑΚΕΛΟΙ ΚΑΙ ΟΧΙ ΤΑ ΒΙΒΛΙΑ. Τα βιβλία δίνουν τις καταστάσεις
                 // εσόδων και δαπανών· αυτό δίνει ό,τι έστειλε κάθε πελάτης: Ε2,
                 // έλεγχο, παραστατικά και κωδικούς.
                 ...(packRefs.length > 0 ? [{
                   key: 'packs',
-                  label: packRefs.length === 1 ? 'Το πακέτο' : `Τα ${packRefs.length} πακέτα`,
-                  description: bundleMode(packRefs) === 'one' ? undefined : 'Πολλοί ή βαριοί φάκελοι: κατεβαίνουν ένας ένας',
-                  busy: busy === 'packs', busyLabel: `Κατεβαίνουν${packProgress ? ` ${packProgress}` : '…'}`,
+                  label: A ? A.packs(packRefs.length) : packRefs.length === 1 ? 'Το πακέτο' : `Τα ${packRefs.length} πακέτα`,
+                  description: bundleMode(packRefs) === 'one' ? undefined : A ? A.packsHeavy : 'Πολλοί ή βαριοί φάκελοι: κατεβαίνουν ένας ένας',
+                  busy: busy === 'packs', busyLabel: A ? A.packsBusy(packProgress) : `Κατεβαίνουν${packProgress ? ` ${packProgress}` : '…'}`,
                   disabled: busy !== null,
                   onClick: () => { void downloadAllPacks(); },
                 }] : []),
               ]} />
-              <Btn variant="primary" onClick={() => void downloadEverything()} disabled={busy !== null}>
-                {busy === 'zip' ? 'Ετοιμάζεται…' : 'Κατέβασε τα βιβλία'}
+              <Btn variant="primary" onClick={() => void downloadEverything()} disabled={busy !== null} title={A ? A.greekFiles : undefined}>
+                {busy === 'zip' ? (A ? A.preparing : 'Ετοιμάζεται…') : (A ? A.downloadBooks : 'Κατέβασε τα βιβλία')}
               </Btn>
             </>
           ) : undefined} />
@@ -654,11 +659,11 @@ export default function AccountantWorkspace() {
         <Card key={i.id} gap={false} className="po-noprint">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: T.sp.md, flexWrap: 'wrap' }}>
             <p style={{ fontSize: 'var(--fs-md)', margin: 0, color: 'var(--text-primary)', fontFamily: T.font.sans, lineHeight: 1.5 }}>
-              <strong>{i.firmName}</strong>{` σε προσκαλεί στο γραφείο. Ρόλος: ${ROLE_LABEL[i.role]}.`}
+              <strong>{i.firmName}</strong>{A ? A.invitedTail(i.role) : ` σε προσκαλεί στο γραφείο. Ρόλος: ${ROLE_LABEL[i.role]}.`}
             </p>
             <div className="act-row" style={{ display: 'flex', gap: T.sp.sm }}>
-              <Btn variant="secondary" onClick={() => void reply(i.id, false)} disabled={replying !== null}>Απόρριψη</Btn>
-              <Btn variant="primary" onClick={() => void reply(i.id, true)} disabled={!inviteTerms[i.id] || replying !== null}>Αποδοχή</Btn>
+              <Btn variant="secondary" onClick={() => void reply(i.id, false)} disabled={replying !== null}>{A ? A.decline : 'Απόρριψη'}</Btn>
+              <Btn variant="primary" onClick={() => void reply(i.id, true)} disabled={!inviteTerms[i.id] || replying !== null}>{A ? A.accept : 'Αποδοχή'}</Btn>
             </div>
           </div>
           <div style={{ marginTop: T.sp.md }}>
@@ -672,9 +677,9 @@ export default function AccountantWorkspace() {
           και για το γραφείο. */}
       {gap && (
         <Card gap={false} className="po-noprint">
-          <p style={label}>Όροι επεξεργασίας</p>
+          <p style={label}>{A ? A.termsLabel : 'Όροι επεξεργασίας'}</p>
           <p style={{ fontSize: 'var(--fs-md)', margin: `${T.sp.sm}px 0 ${T.sp.md}px`, color: 'var(--text-primary)', fontFamily: T.font.sans, lineHeight: 1.5 }}>
-            {gap === 'mine'
+            {A ? (gap === 'mine' ? A.termsMine : canManage(firm?.role) ? A.termsFirm : A.termsManager) : gap === 'mine'
               ? 'Οι πελάτες του γραφείου εμφανίζονται αφού αποδεχτείς τους όρους επεξεργασίας για λογαριασμό τους.'
               : canManage(firm?.role)
                 ? 'Οι πελάτες του γραφείου εμφανίζονται αφού αποδεχτείς τους όρους επεξεργασίας για λογαριασμό του γραφείου.'
@@ -683,7 +688,7 @@ export default function AccountantWorkspace() {
           {(gap === 'mine' || canManage(firm?.role)) && (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: T.sp.md, flexWrap: 'wrap' }}>
               <FirmTermsCheck id="firm-terms-renew" checked={termsTick} onChange={setTermsTick} />
-              <Btn variant="primary" onClick={() => void acceptTerms()} disabled={!termsTick || termsBusy}>Αποδοχή</Btn>
+              <Btn variant="primary" onClick={() => void acceptTerms()} disabled={!termsTick || termsBusy}>{A ? A.accept : 'Αποδοχή'}</Btn>
             </div>
           )}
         </Card>
@@ -696,11 +701,11 @@ export default function AccountantWorkspace() {
           εδώ, γιατί τότε είναι η πρώτη κίνηση. */}
       {ordered.length === 0 && (
       <Card gap={false} className="po-noprint">
-        <p style={label}>Νέος πελάτης</p>
+        <p style={label}>{A ? A.newClient : 'Νέος πελάτης'}</p>
         {addForm}
       </Card>
       )}
-      <Modal open={addOpen && ordered.length > 0} onClose={() => setAddOpen(false)} title="Νέος πελάτης" size="sm">
+      <Modal open={addOpen && ordered.length > 0} onClose={() => setAddOpen(false)} title={A ? A.newClient : 'Νέος πελάτης'} size="sm">
         {addForm}
       </Modal>
 
@@ -719,16 +724,16 @@ export default function AccountantWorkspace() {
           «Με εκκρεμότητες», «Έτοιμοι». Ο υπεύθυνος, που έχει όσες τιμές και τα
           μέλη, μένει επιλογέας στην ίδια σειρά. Μόνο με δεύτερο μέλος. */}
       {team && (rows?.length ?? 0) > 0 && (
-        <div className="po-noprint" role="group" aria-label="Φίλτρα πελατών" style={{ display: 'flex', alignItems: 'center', gap: T.sp.sm, flexWrap: 'wrap', marginBottom: T.sp.md }}>
-          <ChipToggle size="lg" on={scope === 'mine'} onClick={() => { setScope(scope === 'mine' ? 'all' : 'mine'); setPicked(new Set()); }}>Δικοί μου</ChipToggle>
-          <ChipToggle size="lg" on={status === 'blocked'} onClick={() => { setStatus(status === 'blocked' ? 'all' : 'blocked'); setPicked(new Set()); }}>Με εκκρεμότητες</ChipToggle>
-          <ChipToggle size="lg" on={status === 'ready'} onClick={() => { setStatus(status === 'ready' ? 'all' : 'ready'); setPicked(new Set()); }}>Έτοιμοι</ChipToggle>
+        <div className="po-noprint" role="group" aria-label={A ? A.filtersAria : 'Φίλτρα πελατών'} style={{ display: 'flex', alignItems: 'center', gap: T.sp.sm, flexWrap: 'wrap', marginBottom: T.sp.md }}>
+          <ChipToggle size="lg" on={scope === 'mine'} onClick={() => { setScope(scope === 'mine' ? 'all' : 'mine'); setPicked(new Set()); }}>{A ? A.mine : 'Δικοί μου'}</ChipToggle>
+          <ChipToggle size="lg" on={status === 'blocked'} onClick={() => { setStatus(status === 'blocked' ? 'all' : 'blocked'); setPicked(new Set()); }}>{A ? A.blocked : 'Με εκκρεμότητες'}</ChipToggle>
+          <ChipToggle size="lg" on={status === 'ready'} onClick={() => { setStatus(status === 'ready' ? 'all' : 'ready'); setPicked(new Set()); }}>{A ? A.ready : 'Έτοιμοι'}</ChipToggle>
           {manager && (
             <div style={{ minWidth: 0, flex: '0 1 220px' }}>
-            <CustomSelect ariaLabel="Υπεύθυνος" value={assignee || 'any'} onChange={v => { setAssignee(v === 'any' ? '' : v); setPicked(new Set()); }}
-              options={[{ value: 'any', label: 'Κάθε υπεύθυνος' },
+            <CustomSelect ariaLabel={A ? A.assignee : 'Υπεύθυνος'} value={assignee || 'any'} onChange={v => { setAssignee(v === 'any' ? '' : v); setPicked(new Set()); }}
+              options={[{ value: 'any', label: A ? A.anyAssignee : 'Κάθε υπεύθυνος' },
                 ...activeMembers.map(m => ({ value: m.userId as string, label: memberName(m.userId as string, m.email) })),
-                { value: '-', label: 'Χωρίς υπεύθυνο' }]} />
+                { value: '-', label: A ? A.noAssignee : 'Χωρίς υπεύθυνο' }]} />
             </div>
           )}
         </div>
@@ -755,22 +760,22 @@ export default function AccountantWorkspace() {
           <div className="bulk-bar">
             <div className="bulk-pick">
               <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-                {picked.size === 1 ? '1\u00a0επιλεγμένος' : `${picked.size}\u00a0επιλεγμένοι`}
+                {A ? A.picked(picked.size) : picked.size === 1 ? '1\u00a0επιλεγμένος' : `${picked.size}\u00a0επιλεγμένοι`}
               </span>
               <div style={{ flex: '1 1 auto', minWidth: 0, maxWidth: 320 }}>
                 {/* ΤΟ ΟΝΟΜΑ ΠΡΩΤΟ, Ο ΡΟΛΟΣ ΑΠΟ ΚΑΤΩ. Το «email · ρόλος» σε μία γραμμή
                     ήταν πλατύτερο από τη λίστα και κοβόταν. */}
-                <CustomSelect ariaLabel="Ανάθεση σε" value={assignTo} onChange={setAssignTo} placeholder="Ανάθεση σε…"
+                <CustomSelect ariaLabel={A ? A.assignTo : 'Ανάθεση σε'} value={assignTo} onChange={setAssignTo} placeholder={A ? A.assignToPh : 'Ανάθεση σε…'}
                   options={activeMembers.map(m => {
                     const name = memberName(m.userId as string, m.email);
-                    return { value: m.userId as string, label: name, description: name === m.email ? ROLE_LABEL[m.role] : `${ROLE_LABEL[m.role]} · ${m.email}` };
+                    return { value: m.userId as string, label: name, description: name === m.email ? roleOf(m.role) : `${roleOf(m.role)} · ${m.email}` };
                   })} />
               </div>
             </div>
             <div className="bulk-acts">
-              <Btn size="lg" variant="primary" onClick={() => void assignPicked(true)} disabled={!assignTo}>Ανάθεση</Btn>
-              <Btn size="lg" variant="secondary" onClick={() => void assignPicked(false)} disabled={!assignTo}>Αφαίρεση ανάθεσης</Btn>
-              <Btn size="lg" variant="ghost" onClick={() => setPicked(new Set())}>Ακύρωση επιλογής</Btn>
+              <Btn size="lg" variant="primary" onClick={() => void assignPicked(true)} disabled={!assignTo}>{A ? A.assign : 'Ανάθεση'}</Btn>
+              <Btn size="lg" variant="secondary" onClick={() => void assignPicked(false)} disabled={!assignTo}>{A ? A.unassign : 'Αφαίρεση ανάθεσης'}</Btn>
+              <Btn size="lg" variant="ghost" onClick={() => setPicked(new Set())}>{A ? A.clearPick : 'Ακύρωση επιλογής'}</Btn>
             </div>
           </div>
         </Card>
@@ -782,14 +787,14 @@ export default function AccountantWorkspace() {
       {(rows?.length ?? 0) >= SEARCH_FROM && (
         <div className="po-noprint">
           <TextInput
-            ariaLabel="Αναζήτηση πελάτη"
+            ariaLabel={A ? A.searchAria : 'Αναζήτηση πελάτη'}
             value={find}
             onChange={setFind}
-            placeholder="Όνομα ή ΑΦΜ"
+            placeholder={A ? A.searchPh : 'Όνομα ή ΑΦΜ'}
           />
           {find.trim() && (
             <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', margin: '8px 0 0', fontFamily: T.font.sans }}>
-              {shown.length === 0 ? 'Κανένας πελάτης με αυτό το όνομα ή ΑΦΜ.'
+              {A ? A.found(shown.length) : shown.length === 0 ? 'Κανένας πελάτης με αυτό το όνομα ή ΑΦΜ.'
                 : shown.length === 1 ? '1 πελάτης' : `${shown.length} πελάτες`}
             </p>
           )}
@@ -802,9 +807,9 @@ export default function AccountantWorkspace() {
            έχουν ήδη εξουσιοδοτήσει. */
         <Card gap={false}>
           <p style={{ fontSize: 'var(--fs-md)', color: 'var(--text-secondary)', margin: `0 0 ${T.sp.md}px`, lineHeight: 1.7, fontFamily: T.font.sans }}>
-            Δεν φόρτωσε η λίστα των πελατών σου. Δεν σημαίνει ότι είναι άδεια· απλώς δεν πήραμε απάντηση.
+            {A ? A.readFailed : 'Δεν φόρτωσε η λίστα των πελατών σου. Δεν σημαίνει ότι είναι άδεια· απλώς δεν πήραμε απάντηση.'}
           </p>
-          <Btn onClick={() => void load(year)}>Δοκίμασε ξανά</Btn>
+          <Btn onClick={() => void load(year)}>{A ? A.retry : 'Δοκίμασε ξανά'}</Btn>
         </Card>
       ) : rows === null ? (
         /* ΤΟ ΛΕΥΚΟ ΔΕΝ ΕΙΝΑΙ ΚΑΤΑΣΤΑΣΗ. Οσο τα δεδομένα έρχονταν, η οθόνη δεν
@@ -816,12 +821,12 @@ export default function AccountantWorkspace() {
           ))}
         </div>
       ) : rows.length === 0 ? (
-        <EmptyState page icon={<Users size={20} />} title="Κανένας πελάτης στη λίστα"
-          hint="Ο ιδιοκτήτης σού στέλνει τον σύνδεσμο που βγάζει από τη Λογιστική του, στον φάκελο για τον λογιστή. Τον επικολλάς στο «Νέος πελάτης»." />
+        <EmptyState page icon={<Users size={20} />} title={A ? A.emptyTitle : 'Κανένας πελάτης στη λίστα'}
+          hint={A ? A.emptyHint : 'Ο ιδιοκτήτης σού στέλνει τον σύνδεσμο που βγάζει από τη Λογιστική του, στον φάκελο για τον λογιστή. Τον επικολλάς στο «Νέος πελάτης».'} />
       ) : (
         <div style={{ display: 'grid', gap: T.sp.md }}>
           {listed.length === 0 && (
-            <EmptyState page icon={<Filter size={20} />} title="Κανένας πελάτης με αυτά τα φίλτρα" hint="Άλλαξε τον υπεύθυνο ή την κατάσταση για να δεις περισσότερους." />
+            <EmptyState page icon={<Filter size={20} />} title={A ? A.filterEmptyTitle : 'Κανένας πελάτης με αυτά τα φίλτρα'} hint={A ? A.filterEmptyHint : 'Άλλαξε τον υπεύθυνο ή την κατάσταση για να δεις περισσότερους.'} />
           )}
           {listed.map(({ c, gaps, ready }) => {
             // Ο ΣΥΝΕΡΓΑΤΗΣ ΔΙΑΒΑΖΕΙ: χωρίς αιτήματα, ανεβάσματα και εξαγωγές.
@@ -839,7 +844,7 @@ export default function AccountantWorkspace() {
                     /* Ο ΣΤΟΧΟΣ ΕΙΝΑΙ 44, ΤΟ ΚΟΥΤΙ 18. Η ετικέτα γύρω του δίνει το
                        δάπεδο αφής χωρίς να σπρώχνει το όνομα. */
                     <label className="po-noprint" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: T.h.lg, height: T.h.lg, margin: `calc((${T.h.md} - ${T.h.lg}) / 2) calc((18px - ${T.h.lg}) / 2)`, flexShrink: 0, cursor: 'pointer' }}>
-                      <input type="checkbox" aria-label={`Επιλογή: ${c.name}`}
+                      <input type="checkbox" aria-label={A ? A.pick(c.name) : `Επιλογή: ${c.name}`}
                         checked={picked.has(c.ownerId)}
                         onChange={e => setPicked(s => { const n = new Set(s); if (e.target.checked) n.add(c.ownerId); else n.delete(c.ownerId); return n; })}
                         style={{ width: 18, height: 18, margin: 0, accentColor: 'var(--accent)' }} />
@@ -862,15 +867,15 @@ export default function AccountantWorkspace() {
                         {c.name}
                       </a>
                     </h2>
-                    <Chip tone={ready.blocking > 0 ? 'warning' : gaps.length === 0 ? 'positive' : 'neutral'}>{ready.label}</Chip>
+                    <Chip tone={ready.blocking > 0 ? 'warning' : gaps.length === 0 ? 'positive' : 'neutral'}>{A ? A.readiness(gaps.length, ready.blocking) : ready.label}</Chip>
                     </div>
                     <p style={metaLine}>
-                      {c.properties === 1 ? '1\u00a0ακίνητο' : `${c.properties}\u00a0ακίνητα`}
-                      {c.afm ? ` · ΑΦΜ ${c.afm}` : ''}
+                      {A ? A.properties(c.properties) : c.properties === 1 ? '1\u00a0ακίνητο' : `${c.properties}\u00a0ακίνητα`}
+                      {c.afm ? (A ? A.afm(c.afm) : ` · ΑΦΜ ${c.afm}`) : ''}
                     </p>
                     {afmChanged.has(c.ownerId) && (
                       <p style={{ ...metaLine, color: 'var(--warning-on-container)', fontWeight: 600 }}>
-                        Ο πελάτης άλλαξε το ΑΦΜ του {afmChanged.get(c.ownerId)}. Για το myDATA έλεγξέ το στο myAADE σου.
+                        {A ? A.afmChanged(afmChanged.get(c.ownerId) ?? '') : <>Ο πελάτης άλλαξε το ΑΦΜ του {afmChanged.get(c.ownerId)}. Για το myDATA έλεγξέ το στο myAADE σου.</>}
                       </p>
                     )}
                     {/* ΠΟΤΕ ΚΙΝΗΘΗΚΕ ΤΕΛΕΥΤΑΙΑ ΦΟΡΑ. Δύο πελάτες με τα ίδια κενά
@@ -880,8 +885,8 @@ export default function AccountantWorkspace() {
                         τον έχει. Το email ενός υπευθύνου σπάει όπου χρειάζεται
                         (`anywhere`), αντί να πέφτει μόνο του σε δεύτερη σειρά. */}
                     <p style={{ ...metaLine, overflowWrap: 'anywhere' }}>
-                      {lastMove(c.lastActivity)}
-                      {team && ` · ${(c.assignees ?? []).length === 0 ? 'χωρίς υπεύθυνο' : (c.assignees ?? []).map(a => memberName(a.userId, a.name)).join(', ')}`}
+                      {lastMove(c.lastActivity, undefined, A?.move)}
+                      {team && ` · ${(c.assignees ?? []).length === 0 ? (A ? A.unassigned : 'χωρίς υπεύθυνο') : (c.assignees ?? []).map(a => memberName(a.userId, a.name)).join(', ')}`}
                     </p>
                     {/* ΤΟ ΜΗΔΕΝ ΔΕΝ ΓΡΑΦΕΤΑΙ ΩΣ ΠΟΣΟ. Πελάτης χωρίς καμία
                         καταχώρηση δεν έχει έσοδα «0,00€»: δεν έχει μέτρηση. Και
@@ -892,13 +897,13 @@ export default function AccountantWorkspace() {
                       <p style={{ ...metaLine, marginTop: T.sp.xs, fontSize: 'var(--fs-base)', color: 'var(--text-secondary)' }}>
                         {(() => {
                           const m = money.get(c.ownerId);
-                          if (!m) return 'Τα ποσά δεν διαβάστηκαν';
-                          if (!m.hasEntries) return 'Καμία καταχώρηση στη χρήση';
+                          if (!m) return A ? A.moneyFailed : 'Τα ποσά δεν διαβάστηκαν';
+                          if (!m.hasEntries) return A ? A.noEntries : 'Καμία καταχώρηση στη χρήση';
                           const fig: React.CSSProperties = { fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', fontWeight: 600, color: 'var(--text-primary)' };
                           return <>
-                            <span style={{ whiteSpace: 'nowrap' }}>Έσοδα <span style={fig}>{fe(m.income)}</span></span>
+                            <span style={{ whiteSpace: 'nowrap' }}>{A ? A.income : 'Έσοδα'} <span style={fig}>{fe(m.income)}</span></span>
                             <span aria-hidden="true" style={{ color: 'var(--text-tertiary)' }}>{'  ·  '}</span>
-                            <span style={{ whiteSpace: 'nowrap' }}>Δαπάνες <span style={fig}>{fe(m.expenses)}</span></span>
+                            <span style={{ whiteSpace: 'nowrap' }}>{A ? A.expenses : 'Δαπάνες'} <span style={fig}>{fe(m.expenses)}</span></span>
                           </>;
                         })()}
                       </p>
@@ -912,12 +917,12 @@ export default function AccountantWorkspace() {
                   {((kinds.length > 0 && act) || (firm ? manager : true)) && (
                     <div className="po-noprint" style={{ display: 'flex', alignItems: 'center', gap: T.sp.sm, minHeight: T.h.md }}>
                       {kinds.length > 0 && act && (
-                        <ActionMenu label="Νέα εγγραφή" title={`Νέα εγγραφή για ${c.name}`}
-                          items={kinds.map(k => ({ key: k, label: ENTRY_LABEL[k], onClick: () => setEntry({ c, kind: k }) }))} />
+                        <ActionMenu label={A ? A.newEntry : 'Νέα εγγραφή'} title={A ? A.newEntryFor(c.name) : `Νέα εγγραφή για ${c.name}`}
+                          items={kinds.map(k => ({ key: k, label: A ? A.entry[k] : ENTRY_LABEL[k], onClick: () => setEntry({ c, kind: k }) }))} />
                       )}
                       {(firm ? manager : true) && (
-                        <ActionMenu iconOnly label={`Ενέργειες για ${c.name}`} title={`Ενέργειες για ${c.name}`}
-                          items={[{ key: 'remove', label: 'Αφαίρεση από τη λίστα', danger: true, onClick: () => void removeClient(c.ownerId, c.name) }]} />
+                        <ActionMenu iconOnly label={A ? A.actionsFor(c.name) : `Ενέργειες για ${c.name}`} title={A ? A.actionsFor(c.name) : `Ενέργειες για ${c.name}`}
+                          items={[{ key: 'remove', label: A ? A.removeFromList : 'Αφαίρεση από τη λίστα', danger: true, onClick: () => void removeClient(c.ownerId, c.name) }]} />
                       )}
                     </div>
                   )}
@@ -937,6 +942,8 @@ export default function AccountantWorkspace() {
                   const packs = c.e2?.packs.filter(p => p.filePath) ?? [];
                   // Η κατάσταση της σύγκρισης λέγεται εδώ μόνο όταν ΔΕΝ είναι ήδη εκκρεμότητα.
                   const aadeLine = !!c.e2 && (st.kind === 'matches' || st.kind === 'pending');
+                  // Στα αγγλικά η φράση της κάθε εκκρεμότητας· το αίτημα φεύγει με το ελληνικό `item`.
+                  const labels = A ? Object.fromEntries(gaps.map(g => [g.key, A.gap(g.key, c, st)])) : undefined;
                   const upload = (label: string) => (
                     <Btn className="po-noprint" variant="secondary" onClick={() => void openImport(c)}>{label}</Btn>
                   );
@@ -945,12 +952,12 @@ export default function AccountantWorkspace() {
                   // κάρτας, ενώ είναι η πιο σπάνια.
                   const withdraw = (ids: string[]) => (
                     <span className="po-noprint">
-                      <ActionMenu iconOnly label={`Ενέργειες για το αίτημα`}
-                        items={[{ key: 'unask', label: 'Πάρ’ το πίσω', onClick: () => { if (withdrawing === null) void unask(ids); } }]} />
+                      <ActionMenu iconOnly label={A ? A.requestActions : `Ενέργειες για το αίτημα`}
+                        items={[{ key: 'unask', label: A ? A.unask : 'Πάρ’ το πίσω', onClick: () => { if (withdrawing === null) void unask(ids); } }]} />
                     </span>
                   );
                   const asked = (at: string) => (
-                    <Chip>{`Ζητήθηκε ${fd(at)}`}</Chip>
+                    <Chip>{A ? A.askedOn(fd(at)) : `Ζητήθηκε ${fd(at)}`}</Chip>
                   );
                   return <>
                     {gapRows.length > 0 && (() => {
@@ -961,27 +968,27 @@ export default function AccountantWorkspace() {
                       const open = gapRows.filter(r => r.requests.length === 0).map(r => ({ key: r.gap.key, item: r.gap.item }));
                       const together = act && open.length > 1;
                       return (
-                      <CardSection label="Τι λείπει" action={together ? (
+                      <CardSection label={A ? A.missing : 'Τι λείπει'} action={together ? (
                         <Btn className="po-noprint" variant="secondary" haspopup="dialog"
-                          onClick={() => setAskFor({ ownerId: c.ownerId, ownerName: c.name, items: open, contact: { email: c.email, phone: c.phone } })}>
-                          {`Ζήτησε όλα (${open.length})`}
+                          onClick={() => setAskFor({ ownerId: c.ownerId, ownerName: c.name, items: open, contact: { email: c.email, phone: c.phone }, labels })}>
+                          {A ? A.askAll(open.length) : `Ζήτησε όλα (${open.length})`}
                         </Btn>
                       ) : undefined}>
                         {gapRows.map(({ gap: g, requests: rq }) => (
                           <ItemRow key={g.key}
-                            text={<span style={{ color: g.blocking ? 'var(--text-primary)' : 'var(--text-secondary)', fontWeight: g.blocking ? 600 : 400 }}>{g.item}</span>}
+                            text={<span style={{ color: g.blocking ? 'var(--text-primary)' : 'var(--text-secondary)', fontWeight: g.blocking ? 600 : 400 }}>{A ? A.gap(g.key, c, st) : g.item}</span>}
                             note={rq[0]?.note ? `«${rq[0].note}»` : undefined}>
                             {rq.length > 0 && asked(rq[0].createdAt)}
                             {act && rq.length > 0 && withdraw(rq.map(r => r.id))}
                             {act && rq.length === 0 && !together && (
                               <Btn className="po-noprint" variant="secondary" haspopup="dialog"
-                                onClick={() => setAskFor({ ownerId: c.ownerId, ownerName: c.name, items: [{ key: g.key, item: g.item }], contact: { email: c.email, phone: c.phone } })}>
-                                Ζήτησέ το
+                                onClick={() => setAskFor({ ownerId: c.ownerId, ownerName: c.name, items: [{ key: g.key, item: g.item }], contact: { email: c.email, phone: c.phone }, labels })}>
+                                {A ? A.askIt : 'Ζήτησέ το'}
                               </Btn>
                             )}
                             {/* Το προσυμπληρωμένο μπορεί να το ανεβάσει και ο ίδιος ο λογιστής. */}
-                            {act && g.key === 'aade_e2' && upload('Ανέβασέ το')}
-                            {act && g.key === 'aade_diff' && upload('Ανέβασε νέο')}
+                            {act && g.key === 'aade_e2' && upload(A ? A.uploadIt : 'Ανέβασέ το')}
+                            {act && g.key === 'aade_diff' && upload(A ? A.uploadNew : 'Ανέβασε νέο')}
                           </ItemRow>
                         ))}
                       </CardSection>
@@ -990,26 +997,26 @@ export default function AccountantWorkspace() {
 
                     {/* Ο ΠΕΛΑΤΗΣ ΠΟΥ ΕΡΧΕΤΑΙ ΕΤΟΙΜΟΣ: σύγκριση με την ΑΑΔΕ και φάκελος. */}
                     {(aadeLine || packs.length > 0) && (
-                      <CardSection label={`Ε2 ${year} και φάκελος`}>
+                      <CardSection label={A ? A.e2Folder(year) : `Ε2 ${year} και φάκελος`}>
                         {aadeLine && (
-                          <ItemRow text={aadeStateLabel(st)}>
-                            {act && upload('Αντικατάστησέ το')}
+                          <ItemRow text={A ? A.aade(st) : aadeStateLabel(st)}>
+                            {act && upload(A ? A.replaceIt : 'Αντικατάστησέ το')}
                           </ItemRow>
                         )}
                         {packs.map(p => (
                           <ItemRow key={p.ownerAfm}
-                            text={`Φάκελος ΑΦΜ ${p.ownerAfm}${p.missingCount ? ` · λείπουν ${p.missingCount}` : ' · πλήρης'}`}
-                            note={[p.sharedAt ? `στάλθηκε ${fd(p.sharedAt)}` : '', p.sizeBytes ? fmtBytes(p.sizeBytes) : ''].filter(Boolean).join(' · ') || undefined}>
+                            text={A ? A.packLine(p.ownerAfm, p.missingCount) : `Φάκελος ΑΦΜ ${p.ownerAfm}${p.missingCount ? ` · λείπουν ${p.missingCount}` : ' · πλήρης'}`}
+                            note={[p.sharedAt ? (A ? A.sentOn(fd(p.sharedAt)) : `στάλθηκε ${fd(p.sharedAt)}`) : '', p.sizeBytes ? fmtBytes(p.sizeBytes) : ''].filter(Boolean).join(' · ') || undefined}>
                             {/* ΤΟ ΦΥΛΛΟ ΠΟΥ ΑΝΟΙΓΕΙ ΔΙΠΛΑ ΣΤΟ TAXISNET. Οι κωδικοί του Ε1
                                 και οι γραμμές του Ε2, χωρίς να ανοίξει όλος ο φάκελος. */}
                             {act && (
                               <Btn className="po-noprint" variant="secondary" onClick={() => void downloadCodes(c, p.ownerAfm, p.filePath!)} disabled={packBusy === `${p.filePath}#codes`}>
-                                {packBusy === `${p.filePath}#codes` ? 'Κατεβαίνει…' : 'Κωδικοί Ε1 και Ε2'}
+                                {packBusy === `${p.filePath}#codes` ? (A ? A.downloading : 'Κατεβαίνει…') : (A ? A.codes : 'Κωδικοί Ε1 και Ε2')}
                               </Btn>
                             )}
                             {act && (
                               <Btn className="po-noprint" variant="secondary" onClick={() => void downloadPack(c, p.ownerAfm, p.filePath!)} disabled={packBusy === p.filePath}>
-                                {packBusy === p.filePath ? 'Κατεβαίνει…' : 'Κατέβασε τον φάκελο'}
+                                {packBusy === p.filePath ? (A ? A.downloading : 'Κατεβαίνει…') : (A ? A.downloadFolder : 'Κατέβασε τον φάκελο')}
                               </Btn>
                             )}
                           </ItemRow>
@@ -1020,9 +1027,9 @@ export default function AccountantWorkspace() {
                     {/* ΤΑ ΑΙΤΗΜΑΤΑ ΧΩΡΙΣ ΣΗΜΕΡΙΝΗ ΓΡΑΜΜΗ: ελεύθερα, ή για κάτι που
                         έκλεισε στο μεταξύ. Με ημερομηνία και τρόπο να παρθούν πίσω. */}
                     {other.length > 0 && (
-                      <CardSection label="Άλλα αιτήματα">
+                      <CardSection label={A ? A.otherRequests : 'Άλλα αιτήματα'}>
                         {other.map(r => (
-                          <ItemRow key={r.id} text={r.item} note={r.note ? `«${r.note}»` : undefined}>
+                          <ItemRow key={r.id} text={A ? <span lang="el" title={A.greekRequest}>{r.item}</span> : r.item} note={r.note ? `«${r.note}»` : undefined}>
                             {asked(r.createdAt)}
                             {act && withdraw([r.id])}
                           </ItemRow>

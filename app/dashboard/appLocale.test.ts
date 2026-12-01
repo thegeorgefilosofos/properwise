@@ -78,6 +78,22 @@ import CalendarFeedRow from './components/CalendarFeedRow';
 import { NOA_EN } from '@/lib/i18n/en/app/noa';
 import { suggestedOpeners, greeting as noaGreeting, type OpenerContext } from '@/lib/assistant/openers';
 import { AssistantSettings } from './components/assistant/AssistantSettings';
+import { ACCOUNTANT_EN } from '@/lib/i18n/en/app/accountant';
+import { gapsOf, readinessOf, aadeStateLabel, type AadeState, type ClientCounts } from '@/lib/data/accountant';
+import { reasonText, ENTRY_LABEL, ACTION_LABEL, ROLE_HINT } from '@/lib/data/firms';
+import { ROLE_LABEL } from '@/lib/data/firmRoles';
+import { KIND_LABEL } from '@/lib/data/firmWords';
+import { INVITE_STATUS_LABEL } from '@/lib/data/accountantInvites';
+import { ASK_CHANNEL_LABEL } from '@/lib/accountant/ask';
+import { EXPORT_FORMATS } from '@/lib/accounting/exportFormats';
+import { lastMove } from '@/app/accountant/bulk';
+import { PortalBar } from '@/app/accountant/Chrome';
+import FirmTermsCheck from '@/app/accountant/workspace/FirmTerms';
+import SecondStep from '@/app/accountant/workspace/SecondStep';
+import RequestSheet from '@/app/accountant/workspace/RequestSheet';
+import BulkInvite from '@/app/accountant/workspace/BulkInvite';
+import FirmEntry from '@/app/accountant/workspace/FirmEntry';
+import FirmView from '@/app/accountant/workspace/FirmView';
 
 let passed = 0, failed = 0;
 const fails: string[] = [];
@@ -121,6 +137,8 @@ const strip = (h: string) => noGreekMarked(noStyles(h)).split('Ελληνικά'
 async function main() {
   // ── Ο κανόνας της γλώσσας ──────────────────────────────────────────────
   ok('το /dashboard είναι σελίδα εφαρμογής', isAppPath('/dashboard') && isAppPath('/dashboard/x') && !isAppPath('/dashboards'));
+  // Φάση 8: ο χώρος του λογιστή ακολουθεί τη γλώσσα της εφαρμογής· ο δημόσιος σύνδεσμος μόνο για ανάγνωση (/accountant/[token]) μένει ελληνικός.
+  ok('ο χώρος του λογιστή είναι σελίδα εφαρμογής', isAppPath('/accountant/workspace') && isAppPath('/accountant/workspace/x') && !isAppPath('/accountant/abc123') && !isAppPath('/accountant/workspaces'));
   ok('αγγλικά μόνο με ρητή επιλογή', appLocale('en') === 'en' && appLocale('el') === 'el' && appLocale(undefined) === 'el' && appLocale('fr') === 'el');
   ok('η επιλογή του λογαριασμού διαβάζεται από το δικό μας κλειδί', metaLocale({ [LOCALE_META_KEY]: 'en' }) === 'en');
   ok('το «locale» της Google ΔΕΝ είναι επιλογή', metaLocale({ locale: 'en' }) === null);
@@ -150,6 +168,43 @@ async function main() {
   await loadAppEn('calendar');
   await loadAppEn('enfia');
   await loadAppEn('noa');
+  await loadAppEn('accountant');
+
+  // ── Φάση 8: ο χώρος του λογιστή και τα γραφεία ──────────────────────
+  const A8 = ACCOUNTANT_EN;
+  const keysMatch = (a: object, b: object) => JSON.stringify(Object.keys(a).sort()) === JSON.stringify(Object.keys(b).sort());
+  ok('γραφείο: κάθε ρόλος έχει αγγλικό όνομα και περιγραφή', keysMatch(A8.role, ROLE_LABEL) && keysMatch(A8.roleHint, ROLE_HINT));
+  ok('γραφείο: κάθε είδος γραφείου, εγγραφής και ενέργειας του ιστορικού', keysMatch(A8.kind, KIND_LABEL) && keysMatch(A8.entry, ENTRY_LABEL) && keysMatch(A8.accessAction, ACTION_LABEL));
+  ok('πρόσκληση: κάθε κατάσταση και κάθε κανάλι αιτήματος', keysMatch(A8.inviteStatus, INVITE_STATUS_LABEL) && keysMatch(A8.channel, ASK_CHANNEL_LABEL));
+  const reasons = ['not_allowed', 'dpa', 'property', 'type', 'size', 'no_loan', 'already_paid', 'future', 'not_payable', 'paid_at', 'amount', 'too_late', 'not_ours', 'window', 'mfa_required', 'not_manager', 'last_manager', 'email', 'afm', 'name', 'in_other_firm', 'firm_account', 'terms_version', 'owner_account'];
+  const fallbackEl = reasonText('x-unknown'), fallbackEn = A8.reason('x-unknown');
+  for (const r of reasons) ok(`γραφείο: ο λόγος «${r}» έχει δική του αγγλική πρόταση`, reasonText(r) !== fallbackEl && A8.reason(r) !== fallbackEn && !GREEK.test(A8.reason(r)));
+  // Η μορφή των αρχείων: κάθε έτοιμη μορφή έχει αγγλικό όνομα και περιγραφή.
+  for (const f of EXPORT_FORMATS.filter(x => x.status === 'ready')) ok(`μορφή αρχείων ${f.id}: αγγλικά`, !!A8.formatLabel[f.id] && !!A8.formatHint[f.id]);
+  // Οι εκκρεμότητες: ίδιο πλήθος, ίδια σειρά, ίδιος αριθμός με τα ελληνικά.
+  const c8 = { ownerId: 'o1', name: 'Μαρία Παπαδοπούλου', afm: null, properties: 2, expenses: 5, uncategorised: 3, noSupplierAfm: 1, staysNoFee: 2, rentsUnpaid: 4,
+    lastActivity: null, requests: [], e2: { aadeRows: 3, aadeChangedAt: null, packs: [{ ownerAfm: '123456783', filePath: null, checkedAt: '2026-10-01', differences: 2, missingCount: 0, sharedAt: null, sizeBytes: null }] } } as unknown as ClientCounts;
+  const g8 = gapsOf(c8);
+  const st8: AadeState = { kind: 'differences', count: 2 };
+  const en8 = g8.map(g => A8.gap(g.key, c8, st8));
+  ok('εκκρεμότητες: κάθε κλειδί έχει αγγλική φράση', g8.length >= 6 && en8.every((t, i) => t !== g8[i].key && !GREEK.test(t)));
+  ok('εκκρεμότητες: οι αριθμοί από τον πελάτη', en8.some(t => t.startsWith('3 expenses')) && en8.some(t => t.startsWith('1 expense ')) && en8.some(t => t.startsWith('4 unpaid')) && en8.includes('2 differences from the prefilled E2'));
+  ok('εκκρεμότητες: ακίνητο που λείπει', A8.gap(gapsOf({ ...c8, properties: 0 })[0].key, c8, st8) === 'Has not entered any property');
+  for (const n of [0, 1, 3]) for (const b of [0, 1]) {
+    const gaps = Array.from({ length: n }, (_, i) => ({ key: `k${i}`, item: 'x', blocking: i < b }));
+    const el = readinessOf(gaps).label;
+    const en = A8.readiness(gaps.length, readinessOf(gaps).blocking);
+    ok(`ετοιμότητα ${n}/${b}: ίδια κατάσταση`, (el === 'Έτοιμος') === (en === 'Ready') && (el === 'Σχεδόν έτοιμος') === (en === 'Almost ready') && (el === 'Με εκκρεμότητες') === (en === 'With open items'));
+  }
+  const aadeStates: AadeState[] = [{ kind: 'not_uploaded' }, { kind: 'pending', uploadedAt: '2026-10-02' }, { kind: 'pending', uploadedAt: null, last: { count: 1, checkedAt: '2026-09-30' } }, { kind: 'matches' }, { kind: 'differences', count: 1 }, { kind: 'differences', count: 5 }];
+  for (const s of aadeStates) ok(`σύγκριση ΑΑΔΕ ${s.kind}: αγγλικά με τις ίδιες ημερομηνίες`, !GREEK.test(A8.aade(s)) && (aadeStateLabel(s).match(/\d{2}\/\d{2}\/\d{4}/g) ?? []).join() === (A8.aade(s).match(/\d{2}\/\d{2}\/\d{4}/g) ?? []).join());
+  const now8 = Date.parse('2026-12-01T10:00:00Z');
+  for (const [iso, en] of [[null, 'No activity yet'], ['2026-12-01T08:00:00Z', 'Activity today'], ['2026-11-30T08:00:00Z', 'Activity yesterday'], ['2026-11-21T08:00:00Z', 'Activity 10\u00a0days ago'], ['2026-06-01T08:00:00Z', 'Activity 6\u00a0months ago'], ['2023-06-01T08:00:00Z', 'Activity 3\u00a0years ago']] as const) {
+    ok(`τελευταία κίνηση ${iso}: «${en}»`, lastMove(iso, now8, A8.move) === en);
+    ok(`τελευταία κίνηση ${iso}: τα ελληνικά ίδια`, lastMove(iso, now8) === lastMove(iso, now8, undefined) && GREEK.test(lastMove(iso, now8)));
+  }
+  ok('βιβλία: λέει ότι τα αρχεία είναι ελληνικά', A8.books(3).startsWith('3 books downloaded') && A8.books(3).includes('in Greek') && !A8.books(0).includes('Greek'));
+  ok('φάκελοι: ίδιο αποτέλεσμα, στα αγγλικά', A8.packsDone(2, 'each', ['Μαρία Παπαδοπούλου']).startsWith('2 folders downloaded one by one') && A8.packsDone(0, 'one', []) === 'No folder was downloaded.');
 
   // ── Φάση 7: το περίβλημα της Νόας ────────────────────────────────────
   const noaCtxs: (OpenerContext | null)[] = [
@@ -391,6 +446,15 @@ async function main() {
     ['ημέρα του μήνα', () => createElement(DaySheet, { date: '2026-12-08', events: [], onClose: nav, onPick: nav, onNew: nav } as never)],
     ['ημερολόγιο προθεσμιών', () => createElement(CalendarFeedRow, { userId: 'u1' })],
     ['ρυθμίσεις της Νόας', () => createElement(AssistantSettings, { draft: { memory: true, compare: true, formal: false }, onSave: nav, onCancel: nav, onClearMemory: nav, hasMemory: true, facts: [{ id: 'f1', text: 'Σπίτι Κηφισιά' }], onForgetFact: nav, onForgetAllFacts: nav } as never)],
+    ['πύλη λογιστή: μπάρα', () => createElement(PortalBar, { year: 2026, onYear: nav, back: { href: '/accountant/workspace', label: 'Μαρία Παπαδοπούλου' } })],
+    ['όροι επεξεργασίας γραφείου', () => createElement(FirmTermsCheck, { id: 't1', checked: false, onChange: nav })],
+    ['δεύτερο βήμα', () => createElement(SecondStep, { onDone: nav })],
+    ['αίτημα προς τον πελάτη, ένα', () => createElement(RequestSheet, { target: { ownerId: 'o1', ownerName: 'Μαρία Παπαδοπούλου', items: [{ key: g8[0].key, item: g8[0].item }], labels: Object.fromEntries(g8.map(g => [g.key, A8.gap(g.key, c8, st8)])) }, year: 2026, onClose: nav, onSend: async () => true })],
+    ['αίτημα προς τον πελάτη, όλα με κανάλια', () => createElement(RequestSheet, { target: { ownerId: 'o1', ownerName: 'Μαρία Παπαδοπούλου', items: g8.slice(0, 3).map(g => ({ key: g.key, item: g.item })), contact: { email: 'm@example.gr', phone: '6900000000' }, labels: Object.fromEntries(g8.map(g => [g.key, A8.gap(g.key, c8, st8)])) }, year: 2026, onClose: nav, onSend: async () => true })],
+    ['πρόσκληση πελατών με email', () => createElement(BulkInvite, { db: supa, label: {} })],
+    ['νέα εγγραφή για πελάτη', () => createElement(FirmEntry, { db: supa, ownerId: 'o1', ownerName: 'Μαρία Παπαδοπούλου', kind: 'tenant', onClose: nav })],
+    ['νέα πληρωμή για πελάτη', () => createElement(FirmEntry, { db: supa, ownerId: 'o1', ownerName: 'Μαρία Παπαδοπούλου', kind: 'bill', onClose: nav })],
+    ['το γραφείο', () => createElement(FirmView)],
     ['λογιστική που δεν διαβάστηκε', () => createElement(AccountingReadFailed, { onRetry: nav })],
     ['άδεια χρονιά, μακροχρόνια', () => createElement(AccountingStart, { year: 2026, income: { tab: 'tenant', label: 'Καταχώρηση ενοικίου', noun: 'ενοίκια' }, onIncome: nav, onExpense: nav })],
     ['άδεια χρονιά, χωρίς έσοδο', () => createElement(AccountingStart, { year: 2026, income: null, onIncome: nav, onExpense: nav })],
@@ -435,6 +499,14 @@ async function main() {
   ok('πακέτο: λέει ότι τα αρχεία είναι στα ελληνικά', enPack.includes('The files are in Greek'));
   const lang = renderToStaticMarkup(createElement(AppLocaleProvider, { locale: 'en' }, createElement(LanguageSetting)));
   ok('ο επιλογέας λέει «Language»', lang.includes('Language'));
+
+  // ── Φάση 8: τα αιτήματα φεύγουν ελληνικά, οι όροι δεσμεύουν στα ελληνικά ──
+  const enAsk = renderToStaticMarkup(createElement(AppLocaleProvider, { locale: 'en' }, more.find(m => m[0] === 'αίτημα προς τον πελάτη, ένα')![1]()));
+  ok('αίτημα: η οθόνη δείχνει την αγγλική φράση', enAsk.includes(A8.gap(g8[0].key, c8, st8)) && enAsk.includes('Ask for it'));
+  const enTerms = renderToStaticMarkup(createElement(AppLocaleProvider, { locale: 'en' }, createElement(FirmTermsCheck, { id: 't1', checked: false, onChange: nav })));
+  ok('όροι: σύνδεσμος στην αγγλική μετάφραση και ότι δεσμεύει το ελληνικό', enTerms.includes('href="/en/terms#grafeia"') && enTerms.includes(A8.termsGreek));
+  const elTerms = renderToStaticMarkup(createElement(FirmTermsCheck, { id: 't1', checked: false, onChange: nav }));
+  ok('όροι: στα ελληνικά ο ελληνικός σύνδεσμος', elTerms.includes('href="/terms#grafeia"'));
 
   if (failed) {
     console.error(`✗ ${failed} αποτυχίες:\n  ` + fails.join('\n  '));
