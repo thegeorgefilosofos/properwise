@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { track, PRODUCT_EVENTS } from '@/lib/analytics/events';
 import { collectionModeReason } from '@/lib/tax/rentCollectionMode';
 import { T, Btn, IconBtn, Segmented, LinkBtn, Skeleton, SkeletonKPIs, InfoBanner, Disclosure, RowButton, Modal, fe, fn } from '@/components/Theme'
+import { TT } from '@/components/tokens'
 import { hy } from '@/components/Hyphen'
 import { ActionMenu, type ActionMenuItem } from '@/components/ActionMenu'
 import { ChevronDown, ChevronLeft, ChevronRight, Download, ArrowUpRight } from 'lucide-react'
@@ -361,13 +362,13 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
       {/* Κεφαλίδα: τίτλος, διακόπτης όψης και έτος */}
-      <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:12, flexWrap:'wrap' }}>
+      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, flexWrap:'wrap' }}>
         <div style={{ minWidth:0 }}>
           {/* `h1` ΚΑΙ ΟΧΙ `h2`: ΕΙΝΑΙ Ο ΤΙΤΛΟΣ ΤΗΣ ΟΘΟΝΗΣ. Ως `h2` άφηνε την
               ιεραρχία χωρίς κορυφή και η πλοήγηση ανά επικεφαλίδα ξεκινούσε από
               το δεύτερο επίπεδο. Η εμφάνιση δεν αλλάζει: ίδιο μέγεθος, ίδιο
               βάρος, ίδια απόσταση — αλλάζει μόνο τι ακούει ο αναγνώστης οθόνης. */}
-          <h1 style={{ fontFamily: T.font.sans, fontSize:20, fontWeight:700, color:'var(--text-primary)', margin:0, letterSpacing:'0.1px' }}>{E ? E.title : 'Λογιστική'}</h1>
+          <h1 className="page-title" style={{ ...TT.display, margin:0 }}>{E ? E.title : 'Λογιστική'}</h1>
           {/* Η ΚΑΤΑΣΤΑΣΗ ΦΑΙΝΕΤΑΙ ΗΔΗ ΣΤΗ ΜΠΑΡΑ (αξιολόγηση 2, Χ1): ο υπότιτλος λέει μόνο τι έχει η οθόνη. */}
           {/* ΧΩΡΙΣ ΥΠΟΤΙΤΛΟ (αξιολόγηση «πιο απλό», 29/11/2026). «Έσοδα, φόρος και
               καθαρό αποτέλεσμα.» έλεγε ό,τι λένε οι αριθμοί από κάτω. Η επιχείρηση
