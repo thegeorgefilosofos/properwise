@@ -84,8 +84,13 @@ export const SHELL_EN = {
   empty: {
     /** Η πρώτη είσοδος από το Ε9 (E9Onboard.tsx). Το «E9» είναι όνομα εντύπου της ΑΑΔΕ. */
     e9: {
-      title: 'Upload your E9. We do the rest.',
-      pick: 'Take a photo or choose a file',
+      title: 'Upload your E9. We take it from there.',
+      pick: 'Choose a PDF or photo',
+      close: 'Close',
+      cancel: 'Cancel',
+      back: 'Back',
+      page: (page: number, pages: number) => `Page ${page} of ${pages}`,
+      summary: (n: number) => `${n} ${n === 1 ? 'property' : 'properties'}`,
       fileLabel: 'Your E9, as a PDF or photo',
       where: 'Where do I find my E9?',
       manual: 'Without E9',

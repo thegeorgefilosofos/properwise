@@ -630,8 +630,9 @@ export default function Dashboard() {
             </div>
           </div>
         ) : !selected ? (
-          // `e9o-host`: στο τηλέφωνο η πρώτη είσοδος κάθεται ψηλά, όχι στο κέντρο (E9Onboard.tsx).
-          <div className="app-content e9o-host" style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center'}}>
+          // Η πρώτη είσοδος καλύπτει όλη την οθόνη ώσπου να κλείσει με το ×·
+          // μετά κάθεται εδώ, κάτω από τη μπάρα (E9Onboard.tsx).
+          <div className="app-content" style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center'}}>
             <div style={{maxWidth:640,width:'100%',textAlign:'center'}}>
               {/* Η ΚΕΝΗ ΟΘΟΝΗ ΕΙΝΑΙ ΤΟ Ε9 (απόφαση ιδιοκτήτη, 01/12/2026). Ηταν
                   χαιρετισμός και «Πρόσθεσε το πρώτο ακίνητο», που άνοιγε τον
@@ -641,8 +642,9 @@ export default function Dashboard() {
               <E9Onboard userId={user.id} limit={propertyLimit(ent)}
                 onManual={() => tryAddProperty('empty')}
                 onUpgrade={() => setShowUpgrade(true)}
-                onDone={async (firstId) => { const list = await fetchProperties(user.id); const p = list?.find(x => x.id === firstId) ?? list?.[0]; if (p) { setSelected(p); setNav('overview'); } }} />
-              {user && <div style={{textAlign:'left'}}><AccountantInvites userId={user.id} canShare={hasFeature(ent,'e2_export')} /></div>}
+                onDone={async (firstId) => { const list = await fetchProperties(user.id); const p = list?.find(x => x.id === firstId) ?? list?.[0]; if (p) { setSelected(p); setNav('overview'); } }}
+                // Τα αιτήματα λογιστή μέσα στη ροή, για να μη μένουν κρυμμένα πίσω της.
+                extra={<AccountantInvites userId={user.id} canShare={hasFeature(ent,'e2_export')} />} />
             </div>
           </div>
         ) : (
