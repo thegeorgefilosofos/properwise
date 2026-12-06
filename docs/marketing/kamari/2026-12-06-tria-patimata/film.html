@@ -174,7 +174,14 @@ const scr = add(app, 'img');
 const pad3 = (n) => String(n).padStart(3, '0');
 // Η λήψη μιας κατάστασης στο t: ακίνητη εικόνα ή το καρέ της ακολουθίας από τη στιγμή που ξεκίνησε.
 // Το όνομα έρχεται από το timeline JSON (κείμενο του DOM): περνά από encodeURIComponent πριν γίνει διεύθυνση (CodeQL).
-const shotAt = (name, st, t) => { const n = BOX && BOX.seq[name]; return SHOT + encodeURIComponent(n ? `${name}-${pad3(clamp(Math.floor((t - st) * TL.fps + 1e-6), 0, n - 1))}` : name) + '.png'; };
+// Και λίστα επιτρεπτών: μόνο πεζά λατινικά, ψηφία και παύλα. Ό,τι άλλο σταματά την απόδοση αντί να γίνει διεύθυνση.
+const SAFE = /^[a-z0-9-]+$/;
+const safeName = (x) => { if (typeof x !== 'string' || !SAFE.test(x)) throw new Error('μη επιτρεπτό όνομα λήψης'); return x; };
+const shotAt = (name, st, t) => {
+  const base = safeName(name), n = BOX && BOX.seq[base];
+  const file = n ? `${base}-${pad3(clamp(Math.floor((t - st) * TL.fps + 1e-6), 0, n - 1))}` : base;
+  return SHOT + encodeURIComponent(safeName(file)) + '.png';
+};
 const pending = [];
 const setSrc = (im, src) => { if (im.dataset.src === src) return; im.dataset.src = src; im.src = src; pending.push(im.decode().catch(() => 0)); };
 let BOX = null;
