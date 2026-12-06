@@ -6,6 +6,7 @@
 //   CHROMIUM_PATH=… node render.mjs draft  <916|45> <out.mp4>                      πρόχειρο 1×
 //   CHROMIUM_PATH=… node render.mjs full   <916|45> <out.mp4>                      λήψη 3×, 8 υποκαρέ, σ0,5, lanczos, x264 της συνταγής, χωρίς ήχο
 //   CHROMIUM_PATH=… node render.mjs layout <916|45> <out.json>                     κουτιά του DOM ανά καρέ (window.qaLayout), για το qa-overlap.mjs
+//   PAGE=stories.html STORY=<1…4> … : τα stories (stories.html) με τις ίδιες εντολές.
 //   node render.mjs mux <video.mp4> <ήχος.wav> <out.mp4>                           ήχος στα −14 LUFS (loudnorm δύο περασμάτων), κορυφή ≤ −1 dBTP
 // Τα PNG των καρέ δεν γράφονται στον δίσκο: περνούν από σωλήνα στο ffmpeg.
 import { chromium } from 'playwright-core';
@@ -42,7 +43,7 @@ const server = createServer((req, res) => {
   res.end(readFileSync(f));
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const url = `http://127.0.0.1:${server.address().port}/${process.env.PAGE||'film.html'}?f=${fmt}${process.env.QA ? '&qa=' + process.env.QA : ''}`;
+const url = `http://127.0.0.1:${server.address().port}/${process.env.PAGE||'film.html'}?f=${fmt}${process.env.QA ? '&qa=' + process.env.QA : ''}${process.env.STORY ? '&s=' + Number(process.env.STORY) : ''}`;
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--disable-dev-shm-usage'] });
 async function openPage(dsf) {
   const pg = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: dsf });

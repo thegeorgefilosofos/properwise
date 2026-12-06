@@ -68,22 +68,43 @@ const FORBIDDEN: [RegExp, string][] = [
 ];
 for (const s of [...visible.map((text) => ({ where: 'ταινία', text })), ...sections]) for (const [re, what] of FORBIDDEN) if (re.test(s.text)) fails.push(`${s.where}: ${what}`);
 // Το Instagram δεν ανοίγει με ερώτηση (anartisi: «ρητορική ερώτηση στην αρχή»)· η πρώτη γραμμή ως 125 χαρακτήρες.
-const ig = sections.find((s) => s.where === 'Instagram');
-if (!ig) fails.push('λείπει η ενότητα Instagram');
-else {
-  const first = lines(ig)[0];
-  if (first.trim().endsWith(';')) fails.push('Instagram: ανοίγει με ερώτηση');
-  if ([...first].length > 125) fails.push('Instagram: πρώτη γραμμή πάνω από 125 χαρακτήρες');
-  if ((ig.text.match(/#\S+/g) ?? []).length > 5) fails.push('Instagram: πάνω από 5 hashtags');
-  if (!/δεδομένα επίδειξης/.test(ig.text)) fails.push('Instagram: λείπει η σημείωση για τα δεδομένα επίδειξης');
+// Λεζάντες του reel (εντολή ιδιοκτήτη, stories): Instagram, LinkedIn και TikTok ως 3 σύντομες γραμμές και 3 έως 5 hashtags.
+const text = (s: { text: string }) => lines(s).filter((l) => !l.trim().startsWith('#'));
+for (const name of ['Instagram', 'LinkedIn', 'TikTok']) {
+  const s = sections.find((x) => x.where === name);
+  if (!s) { fails.push(`λείπει η ενότητα ${name}`); continue; }
+  const n = text(s).length, tags = (s.text.match(/#\S+/g) ?? []).length;
+  if (n > 3) fails.push(`${name}: ${n} γραμμές (ως 3)`);
+  if (tags < 3 || tags > 5) fails.push(`${name}: ${tags} hashtags (3 έως 5)`);
+  // Καμία ανάρτηση δεν ανοίγει με ερώτηση (anartisi: «ρητορική ερώτηση στην αρχή»)· η πρώτη γραμμή ως 125 χαρακτήρες.
+  if (text(s)[0].trim().endsWith(';')) fails.push(`${name}: ανοίγει με ερώτηση`);
+  if ([...text(s)[0]].length > 125) fails.push(`${name}: πρώτη γραμμή πάνω από 125 χαρακτήρες`);
+  if (name !== 'LinkedIn' && !/δεδομένα επίδειξης/.test(s.text)) fails.push(`${name}: λείπει η σημείωση για τα δεδομένα επίδειξης`);
 }
 const li = sections.find((s) => s.where === 'LinkedIn');
-if (!li) fails.push('λείπει η ενότητα LinkedIn');
-else {
-  const n = lines(li).length;
-  if (n < 4 || n > 7) fails.push(`LinkedIn: ${n} γραμμές (4 έως 7)`);
+if (li) {
   if (/\d/.test(li.text.replace(/Ε[129](?!\d)/g, ''))) fails.push('LinkedIn: ψηφίο (docs/org/prompts/08-linkedin.md)');
-  if (!lines(li).at(-1)!.trim().endsWith(';')) fails.push('LinkedIn: δεν τελειώνει με ερώτηση');
+  if (!text(li).at(-1)!.trim().endsWith(';')) fails.push('LinkedIn: δεν τελειώνει με ερώτηση');
+}
+// Τα stories: τα κείμενα της οθόνης (COPY του stories.html) περνούν από τους ίδιους κανόνες και η ενότητα τα αναφέρει αυτούσια.
+const stories = readFileSync(join(here, 'stories.html'), 'utf8');
+const sblock = /const COPY = \{([\s\S]*?)\n\};/.exec(stories);
+if (!sblock) fails.push('Λείπει το COPY από το stories.html');
+else {
+  const SC: Record<string, string | string[]> = {};
+  for (const m of sblock[1].matchAll(/^\s*(\w+): (\[[^\]]*\]|'[^']*'),/gm)) SC[m[1]] = m[2].startsWith('[') ? [...m[2].matchAll(/'([^']*)'/g)].map((x) => x[1]) : m[2].slice(1, -1);
+  const sv = [SC.hook as string, ...(SC.steps as string[]), SC.tap as string, SC.demo as string, SC.audience as string, SC.cta as string];
+  if (SC.hook !== S('hook') || SC.cta !== S('cta') || SC.audience !== S('audience')) fails.push('stories: το αγκίστρι, η γραμμή κοινού ή το κουμπί διαφέρουν από την ταινία');
+  if ((SC.steps as string[]).join('|') !== A('steps').join('|')) fails.push('stories: τα βήματα διαφέρουν από την ταινία');
+  if (/χωρίς κάρτα|δοκιμ/i.test(sblock[1]) || new RegExp(`\\b${TRIAL_DAYS}\\b`).test(sblock[1])) fails.push('stories: η δοκιμή γραμμένη με το χέρι');
+  if (!/fetch\('work\/facts\.json'\)/.test(stories)) fails.push('stories: δεν διαβάζει το facts.json');
+  const sec = sections.find((x) => x.where === 'Stories');
+  for (const v of sv) {
+    fails.push(...copyFails(v, 'stories'));
+    for (const [re, what] of FORBIDDEN) if (re.test(v)) fails.push(`stories: ${what}`);
+    if (sec && v !== SC.demo && !sec.text.includes(v)) fails.push(`stories: η ενότητα δεν αναφέρει «${v}»`);
+  }
+  if (/\d/.test(SC.tap as string)) fails.push('stories: ψηφίο στο «Ένα πάτημα…»');
 }
 
 // 5. Λεζάντες ως 8 λέξεις· το αγκίστρι εξαιρείται (λόγια του ιδιοκτήτη).
