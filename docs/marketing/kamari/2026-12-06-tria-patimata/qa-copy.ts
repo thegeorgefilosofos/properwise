@@ -26,7 +26,11 @@ for (const m of block[1].matchAll(/^\s*(\w+): (\[[^\]]*\]|'[^']*'),/gm)) {
 const S = (k: string) => COPY[k] as string, A = (k: string) => COPY[k] as string[];
 const trial = billingWords({} as never).trialBadge;
 // Ό,τι φαίνεται στην οθόνη: το COPY και η γραμμή της δοκιμής, που η ταινία τη διαβάζει από το facts.json.
-const visible = [S('hook'), S('pill'), ...A('steps'), S('mydata'), S('send'), S('demo'), S('audience'), S('url'), trial];
+// v15: ο μετρητής «Βήμα n από N», με τα ψηφία από τη θέση και το πλήθος των βημάτων, όπως τα βάζει η ταινία.
+const labels = A('steps').map((_, i) => S('stepLabel').replace('{n}', String(i + 1)).replace('{N}', String(A('steps').length)));
+const visible = [S('hook'), S('pill'), ...labels, ...A('steps'), S('mydata'), S('send'), S('demo'), S('audience'), S('cta'), trial];
+if (!S('cta').includes('properwise.gr')) fails.push('το κουμπί του κλεισίματος δεν δείχνει το properwise.gr');
+if (/\d/.test(S('stepLabel'))) fails.push('ψηφίο γραμμένο με το χέρι στον μετρητή');
 
 // 1. Το αγκίστρι αυτούσιο, όπως το έδωσε ο ιδιοκτήτης (06/12/2026). Οι γραμμές του ίδιες με αυτό.
 const OWNER_HOOK = 'Πόσο σου παίρνει να οργανώσεις το ακίνητό σου τον μήνα;';
@@ -97,8 +101,10 @@ const stems = (text: string) => text.split(/[\s,.:;«»!?·()]+/).map((w) => w.t
   .filter((w) => !NAMES.test(plain(w).replace(/\./g, '')) && !STOP.has(plain(w).replace(/[^\p{L}]/gu, '')) && /\p{L}{3,}/u.test(w))
   .map((w) => plain(w).replace(/[^\p{L}\d]/gu, '').slice(0, 5));
 const OWNER = new Set([S('hook'), S('audience')]);
+// Ο μετρητής επαναλαμβάνει τη λέξη «Βήμα» σκόπιμα (ίδια ετικέτα, άλλος αριθμός): μετρά μία φορά.
+const stemLines = visible.filter((l) => !labels.slice(1).includes(l));
 const seen = new Map<string, string>();
-for (const l of visible) for (const st of new Set(stems(l))) {
+for (const l of stemLines) for (const st of new Set(stems(l))) {
   const prev = seen.get(st);
   if (prev && !(OWNER.has(prev) && OWNER.has(l))) fails.push(`ταινία: η λέξη «${st}…» επαναλαμβάνεται («${prev}» και «${l}»)`);
   else if (!prev) seen.set(st, l);

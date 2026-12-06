@@ -29,8 +29,10 @@ const out = join(here, 'work/shots');
 mkdirSync(out, { recursive: true });
 const DSF = 4, VW = 390, VH = 844;
 const STREETS = [['Οδός Παραδείγματος', 'Διαμαντοπούλου'], ['Διαμέρισμα Παραδείγματος', 'Διαμέρισμα Διαμαντοπούλου'], ['Παραδείγματος', 'Διαμαντοπούλου']];
-const boxes = { vw: VW, vh: VH, dsf: DSF };
-const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--disable-dev-shm-usage'] });
+const boxes = { vw: VW, vh: VH, dsf: DSF, dsfE9: 8 };
+// v15: χωρίς ράστερ με κάρτα γραφικών και χωρίς μερικό ράστερ: σε dsf 8 η σκιά του σήματος ελέγχου (στρώμα που κλιμακώνεται
+// με κίνηση) έβγαινε σε πλακίδια με ορατές ραφές.
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--disable-dev-shm-usage', '--disable-gpu', '--disable-gpu-rasterization', '--disable-partial-raster'] });
 const box = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; });
 const shot = async (p, name) => { await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(350); await p.screenshot({ path: join(out, name + '.png') }); console.log('·', name); };
 const streets = (p) => p.evaluate((pairs) => {
@@ -44,7 +46,7 @@ const streets = (p) => p.evaluate((pairs) => {
 // σύρσιμο του επόμενου ακινήτου, σήμα ελέγχου) παγώνουν με το Web Animations API και τοποθετούνται στον ίδιο εικονικό χρόνο.
 // Κάθε καρέ της ακολουθίας είναι η εφαρμογή στο ακριβές t = k/30″ από την ενέργεια, στην πραγματική της ταχύτητα.
 // Μόνη επέμβαση: η ανάγνωση του PDF (πάγκος) τελειώνει όταν το πούμε (READ_MS), αφού ο πάγκος δεν διαβάζει πραγματικό PDF.
-{
+async function e9pass(DSF9, LO) {
   const FPS = 30, READ_MS = 560;
   const dir = join(E9_ROOT, '.perf-bench');
   const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2' };
@@ -56,7 +58,8 @@ const streets = (p) => p.evaluate((pairs) => {
     createReadStream(file).pipe(res);
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const ctx = await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: DSF, locale: 'el-GR', hasTouch: true, isMobile: true });
+  // v15: η ροή του Ε9 σε dsf 8 (3120 px πλάτος): η ταινία πλησιάζει την οθόνη ως 2× και τα γράμματα μένουν καθαρά.
+  const ctx = await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: DSF9, locale: 'el-GR', hasTouch: true, isMobile: true });
   await ctx.clock.install({ time: new Date('2026-11-24T10:00:00+02:00') });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => console.error('pageerror', e.message));
@@ -83,7 +86,11 @@ const streets = (p) => p.evaluate((pairs) => {
     await p.waitForTimeout(25);   // ό,τι προγραμμάτισε το React (MessageChannel, όχι ψεύτικο) γράφεται στο DOM
     await sync();
   };
-  const frame = async (name) => { await sync(); await p.screenshot({ path: join(out, name + '.png') }); };
+  const frame = async (name) => {
+    await sync();
+    if (LO && !/^e9-(done|read|welcome)/.test(name)) return;   // το δεύτερο πέρασμα: καλωσόρισμα, ανάγνωση, «Έτοιμα.»
+    await p.waitForTimeout(40); await p.screenshot({ path: join(out, (LO ? 'lo-' : '') + name + '.png') });
+  };
   // Μια ακολουθία: η ενέργεια στο t = 0, μετά N καρέ στα 30 fps. `at` = ενέργειες σε συγκεκριμένα ms της ακολουθίας.
   const seq = async (name, ms, act, at = {}) => {
     const n = Math.round(ms * FPS / 1000);
@@ -107,6 +114,11 @@ const streets = (p) => p.evaluate((pairs) => {
     { [READ_MS]: () => p.evaluate(() => window.__releaseRead()) });
   const tile = (name) => p.locator('.e9o-opt', { hasText: name }).first();
   boxes.picks = [];
+  // v15: το περιεχόμενο της επιλογής (τίτλος ακινήτου ως πλακίδια), για το πλησίασμα της κάμερας.
+  const union = (sel) => p.evaluate((sel) => { const rs = sel.map((q) => document.querySelector(q)).filter(Boolean).map((e) => e.getBoundingClientRect());
+    const x0 = Math.min(...rs.map((r) => r.left)), y0 = Math.min(...rs.map((r) => r.top)), x1 = Math.max(...rs.map((r) => r.right)), y1 = Math.max(...rs.map((r) => r.bottom));
+    return [Math.round(x0), Math.round(y0), Math.round(x1 - x0), Math.round(y1 - y0)]; }, sel);
+  boxes.choiceBox = await union(['.e9o h1, .e9o h2', '.e9o-grid']);
   // Ένα ακίνητο τη φορά: πάτημα → ελατήριο και τσεκ → μόνο του στο επόμενο (ADVANCE_MS) → το επόμενο σέρνεται μέσα.
   for (const [i, name] of [[0, 'Το νοικιάζω'], [1, 'Airbnb'], [2, 'Μένω εγώ']]) {
     boxes.picks.push(await box(tile(name)));
@@ -116,8 +128,49 @@ const streets = (p) => p.evaluate((pairs) => {
   boxes.go = await box(go);
   // «Συνέχεια» → καταχώρηση → «Έτοιμα.» (σήμα ελέγχου, δαχτυλίδι, τίτλος, οι καταστάσεις σε chips).
   await seq('e9-done', 1500, () => go.click());
+  boxes.doneBox = await union(['.e9o-check', '.e9o-done-t', '.e9o-chips']);
+  // Τα κομμάτια με γράμματα και το σήμα ελέγχου, για τη μάσκα της σύνθεσης (πιο κάτω).
+  boxes.doneSharp = await p.evaluate(() => {
+    const q = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; };
+    return { check: q(document.querySelector('.e9o-check')), text: [q(document.querySelector('.e9o-done-t')), ...[...document.querySelectorAll('.e9o-chip')].map(q)] };
+  });
   await ctx.close();
   server.close();
+}
+// v15: ΔΥΟ ΠΕΡΑΣΜΑΤΑ ΓΙΑ ΤΟ «Έτοιμα.». Σε dsf 6 και 8 το Chromium (Skia) αποδίδει τη μεγάλη θολή σκιά του σήματος ελέγχου σε
+// πλακίδια με ορατές ραφές· σε dsf 4 όχι (μετρημένο: chk-4/6/8 στο scratchpad reel-v15). Το πρώτο πέρασμα (dsf 8) δίνει καθαρά
+// γράμματα για το πλησίασμα της κάμερας, το δεύτερο (dsf 4, η ίδια ντετερμινιστική ροή) την ίδια σκιά χωρίς ραφές. Η σύνθεση
+// κρατά από το dsf 8 μόνο το σήμα ελέγχου (κύκλος), τον τίτλο και τα chips και από το dsf 4, μεγεθυσμένο ×2, όλα τα άλλα.
+await e9pass(boxes.dsfE9, false);
+await e9pass(4, true);
+{
+  const K = boxes.dsfE9, Wd = VW * K, Hd = VH * K, F = 4 * K;   // απαλή άκρη 2 px της εφαρμογής (θόλωμα F/2)
+  const { check: [cx, cy, cw, ch], text } = boxes.doneSharp;
+  const mp = await b.newPage({ viewport: { width: Wd, height: Hd }, deviceScaleFactor: 1 });
+  await mp.setContent(`<body style="margin:0;background:#000"><canvas id="c" width="${Wd}" height="${Hd}"></canvas></body>`);
+  await mp.evaluate(({ K, F, cx, cy, cw, ch, text }) => {
+    const g = document.getElementById('c').getContext('2d');
+    g.filter = `blur(${F / 2}px)`; g.fillStyle = '#fff';
+    g.beginPath(); g.arc((cx + cw / 2) * K, (cy + ch / 2) * K, (cw / 2 + 2) * K, 0, 2 * Math.PI); g.fill();
+    // Ο τίτλος: η πάνω άκρη σφιχτή (τα γράμματα αρχίζουν ~6 px κάτω από το κουτί), ώστε η σκιά του σήματος να μένει στο dsf 4.
+    text.forEach(([x, y, w, h], i) => g.fillRect((x - 10) * K, (y + (i ? -8 : 3)) * K, (w + 20) * K, (h + (i ? 16 : 8)) * K));
+  }, { K, F, cx, cy, cw, ch, text });
+  const mask = join(out, 'done-mask.png');
+  await mp.screenshot({ path: mask }); await mp.close();
+  const { spawnSync } = await import('node:child_process');
+  for (let k = 0; k < boxes.seq['e9-done']; k++) {
+    const n = String(k).padStart(3, '0'), hi = join(out, `e9-done-${n}.png`), lo = join(out, `lo-e9-done-${n}.png`);
+    const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', lo, '-i', hi, '-i', mask, '-filter_complex',
+      `[0]scale=${Wd}:${Hd}:flags=lanczos,format=gbrp[a];[1]format=gbrp[b];[2]scale=${Wd}:${Hd},format=gbrp[mm];[a][b][mm]maskedmerge,format=rgb24`, hi + '.tmp.png'], { stdio: 'inherit' });
+    if (r.status !== 0) throw new Error('σύνθεση ' + n);
+    spawnSync('mv', [hi + '.tmp.png', hi]);
+  }
+  console.log('· σύνθεση «Έτοιμα.»', boxes.seq['e9-done'], 'καρέ');
+  // Καλωσόρισμα και ανάγνωση: η κάμερα δεν τα πλησιάζει, οπότε μένουν ολόκληρα από το dsf 4 (η σκιά του σήματος της
+  // πρώτης οθόνης έβγαζε τις ίδιες ραφές σε dsf 8).
+  const { readdirSync, renameSync } = await import('node:fs');
+  for (const f of readdirSync(out)) if (/^lo-e9-(read|welcome)/.test(f)) renameSync(join(out, f), join(out, f.slice(3)));
+  boxes.lo = ['e9-welcome', 'e9-read'];
 }
 
 // ── 2. Πάγκος κινητού αυτού του κλαδιού ───────────────────────────────────────
