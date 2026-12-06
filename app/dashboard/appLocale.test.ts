@@ -21,6 +21,7 @@ import AgendaPanel from './components/AgendaPanel';
 import CashHero from './components/CashHero';
 import RentTap from './components/RentTap';
 import StartPanel from './components/StartPanel';
+import E9Onboard from './components/E9Onboard';
 import ExpenseCompare from './components/ExpenseCompare';
 import { CATEGORIES } from '@/lib/expenses/taxonomy';
 import { CATEGORY_EN } from '@/lib/i18n/en/app/categories';
@@ -297,6 +298,20 @@ async function main() {
   await loadAppEn('referral');
   await loadAppEn('account');
   await loadAppEn('billing');
+
+  // ── Η πρώτη είσοδος από το Ε9: λίγες λέξεις, ίδιες και στα αγγλικά ─────
+  {
+    const SH = (await import('@/lib/i18n/en/app/shell')).SHELL_EN.empty.e9;
+    ok('πρώτη είσοδος: λεξικό χωρίς ελληνικό γράμμα', !GREEK.test(JSON.stringify(SH)) && !GREEK.test(SH.meta('70', '1')) && !GREEK.test(SH.notFit(2)));
+    const props = { userId: 'u1', limit: 3, onManual: () => {}, onUpgrade: () => {}, onDone: () => {} };
+    const el = renderToStaticMarkup(createElement(E9Onboard, props));
+    const en = renderToStaticMarkup(createElement(AppLocaleProvider, { locale: 'en' }, createElement(E9Onboard, props)));
+    const words = (h: string) => h.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(w => /[\p{L}\d]/u.test(w)).length;
+    ok('πρώτη είσοδος: ο τίτλος ως οκτώ λέξεις', words(el.match(/<h1[^>]*>(.*?)<\/h1>/)?.[1] ?? 'x '.repeat(9)) <= 8);
+    ok('πρώτη είσοδος: ελληνικά, κουμπί και δύο ήσυχοι σύνδεσμοι', el.includes('Διάλεξε PDF ή φωτογραφία') && el.includes('Πού βρίσκω το Ε9;') && el.includes('Χωρίς Ε9'));
+    ok('πρώτη είσοδος: στα αγγλικά χωρίς ελληνικό γράμμα', !GREEK.test(en.replace(/<[^>]+>/g, ' ')));
+    ok('πρώτη είσοδος: ίδια δομή στις δύο γλώσσες', (el.match(/<button/g) ?? []).length === (en.match(/<button/g) ?? []).length);
+  }
 
   // ── Φάση 13: ο Σχεδιασμός, με το περιεχόμενο του σχεδίου ──────────────
   const P13 = (await import('@/lib/i18n/en/app/plan')).PLAN_EN;

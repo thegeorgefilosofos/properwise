@@ -177,9 +177,9 @@ const body = (src: string, start: string, end: string): string => {
 {
   ok('4: τα αιτήματα έχουν δικό τους αρχείο', existsSync(join(HERE, 'AccountantInvites.tsx')))
   const page = read('app/dashboard/page.tsx')
-  // Ο κλάδος «κανένα ακίνητο» ξεκινά στο καλωσόρισμα και τελειώνει πριν από
+  // Ο κλάδος «κανένα ακίνητο» ξεκινά στην πρώτη είσοδο (Ε9) και τελειώνει πριν από
   // το δίχτυ των καρτελών.
-  const empty = body(page, 'Καλώς ήρθες', '<TabBoundary')
+  const empty = body(page, '<E9Onboard ', '<TabBoundary')
   ok('4: η πρώτη οθόνη δείχνει τα αιτήματα', /<AccountantInvites userId=\{user\.id\}/.test(empty))
   const dossier = read('app/dashboard/components/AccountantDossier.tsx')
   ok('4: η Λογιστική τα δείχνει ακόμη', /<AccountantInvites userId=\{userId\}/.test(dossier) && /from '\.\/AccountantInvites'/.test(dossier))
