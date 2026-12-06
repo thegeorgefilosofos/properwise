@@ -98,7 +98,7 @@ export const MUTATIONS = {
   // «Έσοδα, φόρος και καθαρό αποτέλεσμα.» ξανά ορατός στην κεφαλίδα της.
   'screen-budget': { every: [
     { file: 'app/dashboard/components/TabAccounting.tsx', from: "{income && <Btn variant=\"secondary\" onClick", to: "{income && <Btn variant=\"primary\" onClick" },
-    { file: 'app/dashboard/components/TabAccounting.tsx', from: "margin:0, letterSpacing:'0.1px' }}>{E ? E.title : 'Λογιστική'}</h1>", to: "margin:0, letterSpacing:'0.1px' }}>{E ? E.title : 'Λογιστική'}</h1><p>Έσοδα, φόρος και καθαρό αποτέλεσμα.</p>" },
+    { file: 'app/dashboard/components/TabAccounting.tsx', from: "...TT.display, margin:0 }}>{E ? E.title : 'Λογιστική'}</h1>", to: "...TT.display, margin:0 }}>{E ? E.title : 'Λογιστική'}</h1><p>Έσοδα, φόρος και καθαρό αποτέλεσμα.</p>" },
     // Τα νομικά κείμενα δεν μετρούν λέξεις, αλλά το ένα κύριο κουμπί ισχύει κι εκεί.
     { add: 'app/cookies/page.tsx', content: "import { Btn } from '@/components/Theme'\nexport default function Page() {\n  return <><Btn variant=\"primary\">Αποδοχή</Btn><Btn variant=\"primary\">Απόρριψη</Btn></>\n}\n" },
   ] },
