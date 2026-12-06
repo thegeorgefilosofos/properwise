@@ -123,6 +123,10 @@ export function portfolio(n: number): Bench {
       tenants.push({
         id: `t${i}`, property_id: id, full_name: `Μισθωτής ${i + 1}`,
         monthly_rent: rent, active: true, e_payment: i % 3 !== 0, updated_at: `${YEAR}-01-0${(i % 9) + 1}`,
+        // Ο μισθωτής της σκηνής `tenant` (p1) έχει ΑΦΜ, όπως κάθε πραγματικός.
+        // Χωρίς αυτό, μόλις το «Περισσότερα» έγινε «⋯» («πιο απλό», 29/11/2026),
+        // η κάρτα έπεφτε στους 118 χαρακτήρες και ο σαρωτής τη λογάριαζε κενή.
+        ...(i === 1 ? { afm: '000000012' } : {}),
       });
       for (let m = 1; m <= 12; m++) {
         rentPays.push({
@@ -372,9 +376,8 @@ export function portfolio(n: number): Bench {
       user_properties: propOwners,
       inventory_items: inventory,
       calendar_events: calendar,
-      // Η συνδρομή ημερολογίου ΔΕΝ έχει συνδεθεί ακόμη: έτσι φαίνεται η πρόταση
-      // «Βάλε τις προθεσμίες στο ημερολόγιο του κινητού σου» στο Ημερολόγιο
-      // (CalendarQuickAdd), όπως τη βλέπει ο νέος χρήστης.
+      // Η συνδρομή ημερολογίου ΔΕΝ έχει συνδεθεί ακόμη, όπως τη βλέπει ο νέος
+      // χρήστης (Ρυθμίσεις · Δεδομένα · ημερολόγιο στο κινητό, «⋯ › Στο κινητό μου»).
       calendar_feed_tokens: [{ user_id: 'u1', token: '0123456789abcdef0123456789abcdef', created_at: `${YEAR}-01-01`, expires_at: null, last_fetched_at: null }],
       contacts,
       loans,

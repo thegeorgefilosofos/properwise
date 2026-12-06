@@ -5012,3 +5012,100 @@ begin
   perform public.erase_account('5c5c5c5c-0000-4000-8000-000000000005');
   perform public.erase_account('5c5c5c5c-0000-4000-8000-000000000001');
 end $probe$;
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- Γ1 (29/11/2026): ΤΗΝ ΕΠΑΛΗΘΕΥΣΗ ΠΑΡΟΧΟΥ ΤΗ ΓΡΑΦΕΙ ΜΟΝΟ ΔΙΑΧΕΙΡΙΣΤΗΣ
+-- ─────────────────────────────────────────────────────────────────────────
+-- Ο απλός χρήστης ούτε διαβάζει ούτε γράφει το provider_verifications και δεν
+-- μαθαίνει ποιος επαλήθευσε: βλέπει μόνο την verified_providers() (ΑΦΜ, είδη,
+-- «ναι»). Χωρίς συνδεδεμένο χρήστη (σενάριο, migration) καμία γραμμή δεν γράφεται.
+-- ═══════════════════════════════════════════════════════════════════════════
+reset role;
+set session "probe.uid" = '';
+do $probe$
+begin
+  insert into auth.users(id, email) values
+    ('6d6d6d6d-0000-4000-8000-000000000001', 'pv-admin@probe.test'),
+    ('6d6d6d6d-0000-4000-8000-000000000002', 'pv-user@probe.test');
+  insert into public.app_admins(email) values ('pv-admin@probe.test');
+  -- Ούτε ο ιδιοκτήτης της βάσης σφραγίζει χωρίς άνθρωπο.
+  begin
+    insert into public.provider_verifications(afm, kinds) values ('090000045', array['electricity']);
+    raise exception 'ΣΦΡΑΓΙΔΑ ΧΩΡΙΣ ΑΝΘΡΩΠΟ: γράφτηκε επαλήθευση χωρίς συνδεδεμένο χρήστη';
+  exception when insufficient_privilege then null;
+  end;
+end $probe$;
+
+set role authenticated;
+-- Ο διαχειριστής, με δεύτερο βήμα: γράφει και η βάση σφραγίζει ΑΥΤΟΝ, όχι ό,τι έστειλε.
+set session "probe.uid" = '6d6d6d6d-0000-4000-8000-000000000001';
+set session "request.jwt.claims" = '{"aal":"aal2","email":"pv-admin@probe.test"}';
+do $probe$
+declare who uuid; n int;
+begin
+  insert into public.provider_verifications(afm, kinds, source_url, verified_by, verified_at)
+    values ('090000045', array['electricity'], 'https://www.dei.gr/', '6d6d6d6d-0000-4000-8000-000000000002', '2000-01-01');
+  select verified_by into who from public.provider_verifications where afm = '090000045';
+  if who is distinct from '6d6d6d6d-0000-4000-8000-000000000001'::uuid then raise exception 'Η σφραγίδα πήρε το verified_by του καλούντος: %', who; end if;
+  if (select verified_at from public.provider_verifications where afm = '090000045') < now() - interval '1 minute' then raise exception 'Η σφραγίδα πήρε το verified_at του καλούντος'; end if;
+  select count(*) into n from public.provider_verifications;
+  if n <> 1 then raise exception 'Ο διαχειριστής βλέπει % γραμμές επαλήθευσης', n; end if;
+  raise notice 'probe: ο διαχειριστής επαληθεύει και η βάση σφραγίζει ποιος και πότε';
+end $probe$;
+
+-- Ο απλός χρήστης: ούτε ανάγνωση ούτε εγγραφή ούτε αλλαγή ούτε σβήσιμο· μόνο η συνάρτηση.
+set session "probe.uid" = '6d6d6d6d-0000-4000-8000-000000000002';
+set session "request.jwt.claims" = '{"aal":"aal2","email":"pv-user@probe.test"}';
+do $probe$
+declare n int;
+begin
+  select count(*) into n from public.provider_verifications;
+  if n <> 0 then raise exception 'ΔΙΑΡΡΟΗ: απλός χρήστης διαβάζει % επαληθεύσεις', n; end if;
+  begin
+    insert into public.provider_verifications(afm, kinds) values ('094079101', array['water']);
+    raise exception 'ΔΙΑΡΡΟΗ: απλός χρήστης έγραψε επαλήθευση';
+  exception when insufficient_privilege then null;
+  end;
+  update public.provider_verifications set kinds = array['gas'] where afm = '090000045';
+  delete from public.provider_verifications where afm = '090000045';
+  select count(*) into n from public.verified_providers() v where v.afm = '090000045' and v.kinds = array['electricity'] and v.verified;
+  if n <> 1 then raise exception 'Ο απλός χρήστης άλλαξε ή έσβησε επαλήθευση, ή δεν τη βλέπει στη verified_providers()'; end if;
+  raise notice 'probe: ο απλός χρήστης δεν αγγίζει το provider_verifications';
+end $probe$;
+
+-- Η συνάρτηση δεν έχει στήλη «ποιος» ή «πότε» και ο ανώνυμος δεν φτάνει τίποτα.
+reset role;
+do $probe$
+declare outs text;
+begin
+  select array_to_string(p.proargnames, ',') into outs from pg_proc p where p.proname = 'verified_providers' and p.pronamespace = 'public'::regnamespace;
+  if outs <> 'afm,kinds,verified' then raise exception 'Η verified_providers() δείχνει: %', outs; end if;
+  if has_function_privilege('anon', 'public.verified_providers()', 'execute') then raise exception 'Ο ανώνυμος καλεί τη verified_providers()'; end if;
+  raise notice 'probe: η verified_providers() δείχνει μόνο ΑΦΜ, είδη και «ναι»';
+end $probe$;
+
+-- Ο ανώνυμος: η RLS δεν του δείχνει τίποτα (το GRANT της αρχής του σεναρίου δεν μετρά).
+set session "request.jwt.claims" = '{}';
+set session "probe.uid" = '';
+set role anon;
+do $probe$
+declare n int;
+begin
+  select count(*) into n from public.provider_verifications;
+  if n <> 0 then raise exception 'ΔΙΑΡΡΟΗ: ο ανώνυμος διαβάζει % επαληθεύσεις', n; end if;
+end $probe$;
+
+reset role;
+set session "request.jwt.claims" = '{"aal":"aal2"}';
+-- Η διαγραφή του διαχειριστή που επαλήθευσε ολοκληρώνεται· η επαλήθευση μένει, χωρίς όνομα.
+do $probe$
+declare who uuid;
+begin
+  perform public.erase_account('6d6d6d6d-0000-4000-8000-000000000002');
+  perform public.erase_account('6d6d6d6d-0000-4000-8000-000000000001');
+  select verified_by into who from public.provider_verifications where afm = '090000045';
+  if not found or who is not null then raise exception 'Η διαγραφή του διαχειριστή δεν άφησε την επαλήθευση χωρίς όνομα'; end if;
+  delete from public.provider_verifications where afm = '090000045';
+  delete from public.app_admins where email = 'pv-admin@probe.test';
+  raise notice 'probe: ο διαχειριστής που επαλήθευσε σβήνεται, η επαλήθευση μένει χωρίς όνομα';
+end $probe$;

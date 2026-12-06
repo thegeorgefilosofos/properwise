@@ -21,6 +21,8 @@ name: "Βοηθοί έρευνας"
 # της γέφυρας και ετικέτα `research` (και `protected`, `terms` όπου ισχύει).
 # Κάθε εκτέλεση γράφει tokens, αναζητήσεις και δολάρια στο ζήτημα «Έρευνα:
 # κόστος ΕΕΕΕ-ΜΜ» και δεν ξεκινά αν ο μήνας θα περνούσε τα 30$.
+# Με το χέρι, η είσοδος `since` ξανασαρώνει έως 60 ημέρες πίσω, για ό,τι
+# έπεσε έξω από το παράθυρο (π.χ. νόμος που βρέθηκε μόνο από δευτερογενή πηγή).
 #
 # ΤΙ ΔΕΝ ΚΑΝΕΙ
 # Δεν αλλάζει κώδικα, δεν ανοίγει PR, δεν γράφει `checkedAt` (σημαίνει «το είδε
@@ -51,6 +53,11 @@ on:
         description: 'Δοκιμή: χωρίς ζητήματα (το κόστος γράφεται κανονικά)'
         type: boolean
         default: false
+      since:
+        description: 'Ανάκτηση από ΕΕΕΕ-ΜΜ-ΗΗ (έως 60 ημέρες πίσω). Κενό: το κανονικό παράθυρο του θέματος.'
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -114,6 +121,15 @@ jobs:
       - run: npm ci
         if: steps.kleidi.outputs.yparxei == 'yes'
 
+      # pdftotext για τα ΦΕΚ που κατεβάζει ο ίδιος ο δρομέας, όταν ο διακομιστής
+      # ανάκτησης του API δεν φτάνει στο api.et.gr (scripts/research/runnerFetch.ts).
+      # Αν η εγκατάσταση αποτύχει, ο κώδικας πέφτει στον αναγνώστη PDF του
+      # αποθετηρίου (lib/pdf/pdfText.ts), γι' αυτό το βήμα δεν σταματά τη ροή.
+      - name: pdftotext (poppler-utils)
+        if: steps.kleidi.outputs.yparxei == 'yes'
+        continue-on-error: true
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends poppler-utils
+
       - name: Ερευνα
         if: steps.kleidi.outputs.yparxei == 'yes'
         env:
@@ -121,9 +137,13 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TOPIC: ${{ steps.thema.outputs.topic }}
           DRY_RUN: ${{ inputs.dry_run }}
+          SINCE: ${{ inputs.since }}
         run: |
-          if [ "$DRY_RUN" = "true" ]; then
-            npm run research -- --topic "$TOPIC" --dry-run
-          else
-            npm run research -- --topic "$TOPIC"
+          ARGS=(--topic "$TOPIC")
+          if [ -n "$SINCE" ]; then
+            # Μόνο ημερομηνία· το όριο των 60 ημερών το ελέγχει ο κώδικας πριν από κάθε κλήση.
+            if ! [[ "$SINCE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then echo "since: όχι ΕΕΕΕ-ΜΜ-ΗΗ"; exit 1; fi
+            ARGS+=(--since "$SINCE")
           fi
+          if [ "$DRY_RUN" = "true" ]; then ARGS+=(--dry-run); fi
+          npm run research -- "${ARGS[@]}"

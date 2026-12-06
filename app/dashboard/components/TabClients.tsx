@@ -73,8 +73,15 @@ import {
 import { avatar, statTile } from './clients/Bits'
 import { useClients, type ClientsProps } from './clients/useClients'
 import { EmailStayModal, IcalImportModal } from './clients/ImportModals'
+import { useAppEn } from '@/lib/i18n/appEn'
 
 export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
+  const G = useAppEn('guests');
+  const SH = useAppEn('shell');
+  // Κανάλια, είδη σχολίων και εγγράφων: η τιμή μένει, μόνο φαίνεται αγγλικά.
+  const chanLabel = (ch: string | null | undefined, fallback: string) => (G ? G.channels[ch || 'other'] ?? fallback : fallback);
+  const chanOptions = G ? channelOptions.map(o => ({ ...o, label: G.channels[o.value] ?? o.label })) : channelOptions;
+  const noteOptions = G ? noteKindOptions.map(o => ({ ...o, label: G.noteKinds[o.value] ?? o.label })) : noteKindOptions;
   const {
     supabase, clients, props, inv, loading, search, setSearch, undeclaredOnly, setUndeclaredOnly,
     composeOpen, setComposeOpen, reportYear, setReportYear, reportYearMenu, setReportYearMenu,
@@ -148,7 +155,7 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
           δεμένη στο επιλεγμένο ακίνητο. Εδώ υπήρχε δεύτερο αντίγραφο χωρίς
           `propertyId`: ο χρήστης έβλεπε την ίδια προειδοποίηση δύο φορές, τη μία
           για όλα τα ακίνητα μαζί. Δύο φορές το ίδιο δεν είναι έμφαση. */}
-      <PageTitle title={navLabel('clients')}
+      <PageTitle title={SH ? SH.nav.clients : navLabel('clients')}
         right={(
           // ΜΙΑ ΚΥΡΙΑ ΕΝΕΡΓΕΙΑ ΚΑΙ ΕΝΑ ΜΕΝΟΥ, ΟΠΩΣ ΣΤΙΣ ΕΠΑΦΕΣ ΚΑΙ ΣΤΗΝ ΑΠΟΓΡΑΦΗ.
           // Πέντε ισοβαρή κουμπιά τύλιγαν σε δύο σειρές στο κινητό, με το
@@ -156,16 +163,16 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
           // Οι εισαγωγές, το μαζικό μήνυμα και η εξαγωγή πάνε στο «Περισσότερα»,
           // που υπάρχει πάντα: η κενή κατάσταση παραπέμπει σε αυτό.
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <ActionMenu label="Περισσότερα" items={[
-              { key: 'email', label: 'Εισαγωγή από email', description: 'Επικόλλησε το email της κράτησης και διαβάζονται τα στοιχεία της.', onClick: () => { setEmailOpen(true); setEmailDraft(null); setEmailErr(''); } },
-              ...(props.length > 0 ? [{ key: 'ical', label: 'Σύνδεση ημερολογίου', description: 'Οι κρατήσεις έρχονται από τον σύνδεσμο iCal του καναλιού σου.', onClick: openIcal }] : []),
-              ...(clients.length > 0 ? [{ key: 'compose', label: 'Μαζικό μήνυμα', description: 'Ένα κείμενο σε πολλούς επισκέπτες μαζί.', onClick: () => setComposeOpen(true) }] : []),
-              ...(allStays.length > 0 ? [{ key: 'export', label: 'Εξαγωγή διαμονών', description: 'Όλες οι διαμονές σε Excel, με τα ποσά χωριστά.', onClick: exportCsv }] : []),
+            <ActionMenu iconOnly label={G ? G.more : 'Περισσότερα'} items={[
+              { key: 'email', label: (G ? G.importFromEmail : 'Εισαγωγή από email'), description: (G ? G.pasteTheBookingEmail : 'Επικόλλησε το email της κράτησης και διαβάζονται τα στοιχεία της.'), onClick: () => { setEmailOpen(true); setEmailDraft(null); setEmailErr(''); } },
+              ...(props.length > 0 ? [{ key: 'ical', label: (G ? G.connectCalendar : 'Σύνδεση ημερολογίου'), description: (G ? G.bookingsComeFromYour : 'Οι κρατήσεις έρχονται από τον σύνδεσμο iCal του καναλιού σου.'), onClick: openIcal }] : []),
+              ...(clients.length > 0 ? [{ key: 'compose', label: (G ? G.groupMessage : 'Μαζικό μήνυμα'), description: (G ? G.oneTextToMany : 'Ένα κείμενο σε πολλούς επισκέπτες μαζί.'), onClick: () => setComposeOpen(true) }] : []),
+              ...(allStays.length > 0 ? [{ key: 'export', label: (G ? G.exportStays : 'Εξαγωγή διαμονών'), description: (G ? G.allStaysInExcel : 'Όλες οι διαμονές σε Excel, με τα ποσά χωριστά.'), onClick: exportCsv }] : []),
             ]} />
             {/* Με μηδέν επισκέπτες, η κύρια ενέργεια λέγεται από την κενή κατάσταση
                 λίγο πιο κάτω: δύο ίδια κουμπιά στην ίδια οθόνη δεν είναι έμφαση.
                 Οι δύο εισαγωγές μένουν στο μενού: η κενή κατάσταση τις ονομάζει. */}
-            {clients.length > 0 && <Btn variant="primary" onClick={openNew}>Νέος επισκέπτης</Btn>}
+            {clients.length > 0 && <Btn variant="primary" onClick={openNew}>{G ? G.newGuest : 'Νέος επισκέπτης'}</Btn>}
           </div>
         )} />
 
@@ -174,7 +181,7 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
       <ClientCompose open={composeOpen} onClose={() => setComposeOpen(false)} clients={clients} supabase={supabase} />
 
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
-        <input value={search} onChange={e => setSearch(e.target.value)} className="po-field field-wide" aria-label="Αναζήτηση επισκέπτη" placeholder="Όνομα, τηλέφωνο ή email"
+        <input value={search} onChange={e => setSearch(e.target.value)} className="po-field field-wide" aria-label={G ? G.searchGuests : 'Αναζήτηση επισκέπτη'} placeholder={G ? G.namePhoneOrEmail : 'Όνομα, τηλέφωνο ή email'}
           /* ═══ Η ΒΑΣΗ ΕΙΝΑΙ 240 ΚΑΙ ΟΧΙ 220, ΓΙΑΤΙ ΤΟΣΟ ΘΕΛΕΙ ΤΟ ΚΕΙΜΕΝΟ ═══════
               Στο iPhone 16 Pro Max (440) το πεδίο και το κουμπί «Με αδήλωτες
               διαμονές» χωρούσαν ΟΡΙΑΚΑ στην ίδια σειρά, οπότε αντί να τυλιχτεί
@@ -193,17 +200,17 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
             ύψος του πεδίου: το περιτύλιγμα δίνει T.h.lg και το πλακίδιο τεντώνεται σε
             αυτό. Με το φυσικό T.h.sm του πλακιδίου έβγαινε 32 δίπλα σε 40. */}
         <span style={{ display: 'inline-flex', height: T.h.lg }}>
-          <ChipToggle on={undeclaredOnly} onClick={() => setUndeclaredOnly(v => !v)}>Με αδήλωτες διαμονές</ChipToggle>
+          <ChipToggle on={undeclaredOnly} onClick={() => setUndeclaredOnly(v => !v)}>{G ? G.withUndeclaredStays : 'Με αδήλωτες διαμονές'}</ChipToggle>
         </span>
       </div>
 
       {clients.length === 0 ? (
-        <EmptyState icon={<Users size={20} />} title="Κανένας επισκέπτης ακόμη" hint="Από το «Περισσότερα»: σύνδεσε το ημερολόγιο του καναλιού σου ή επικόλλησε ένα email κράτησης και οι διαμονές έρχονται μόνες τους, με τα ποσά χωριστά." action={<Btn variant="primary" onClick={openNew}>Νέος επισκέπτης</Btn>} />
+        <EmptyState icon={<Users size={20} />} title={G ? G.noGuestsYet : 'Κανένας επισκέπτης ακόμη'} hint={G ? G.fromMoreConnectYour : 'Από το «Περισσότερα»: σύνδεσε το ημερολόγιο του καναλιού σου ή επικόλλησε ένα email κράτησης και οι διαμονές έρχονται μόνες τους, με τα ποσά χωριστά.'} action={<Btn variant="primary" onClick={openNew}>{G ? G.newGuest : 'Νέος επισκέπτης'}</Btn>} />
       ) : filtered.length === 0 ? (
         // Ο έλεγχος από πάνω κοιτούσε τα `clients`, αλλά το πλέγμα αποδίδει τα
         // `filtered`: με αναζήτηση ή φίλτρο που δεν ταιριάζει σε κανέναν, ο χρήστης
         // έβλεπε ΛΕΥΚΟ ΧΩΡΟ και κανέναν τρόπο να καταλάβει ότι φταίει το φίλτρο.
-        <EmptyState icon={<SearchX size={20} />} title="Δεν βρέθηκαν επισκέπτες" hint="Δοκίμασε διαφορετική αναζήτηση ή καθάρισε τα φίλτρα." action={<Btn variant="secondary" onClick={() => { setSearch(''); setUndeclaredOnly(false); }}>Καθαρισμός φίλτρων</Btn>} />
+        <EmptyState icon={<SearchX size={20} />} title={G ? G.noGuestsFound : 'Δεν βρέθηκαν επισκέπτες'} hint={G ? G.tryADifferentSearch : 'Δοκίμασε διαφορετική αναζήτηση ή καθάρισε τα φίλτρα.'} action={<Btn variant="secondary" onClick={() => { setSearch(''); setUndeclaredOnly(false); }}>{G ? G.clearFilters : 'Καθαρισμός φίλτρων'}</Btn>} />
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 14 }}>
           {filtered.map(c => {
@@ -213,21 +220,21 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
             const undeclared = undeclaredByClient.get(c.id) || 0;
             const unresolved = cStays.filter(needsAmountReview).length;
             return (
-              <RecordCard key={c.id} onOpen={() => setOpenId(c.id)} openLabel={`Άνοιγμα καρτέλας: ${c.full_name}`}
+              <RecordCard key={c.id} onOpen={() => setOpenId(c.id)} openLabel={(G ? G.openRecord(c.full_name) : `Άνοιγμα καρτέλας: ${c.full_name}`)}
                 lead={avatar(c.full_name, 42)}
                 title={c.full_name}
-                sub={st.lastVisit ? <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>τελ. επίσκεψη {fd(st.lastVisit)}</span>
-                  : st.nextArrival ? <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>επόμενη άφιξη {fd(st.nextArrival)}</span> : null}
+                sub={st.lastVisit ? <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>{G ? G.lastVisit : 'τελ. επίσκεψη '}{fd(st.lastVisit)}</span>
+                  : st.nextArrival ? <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>{G ? G.nextArrival : 'επόμενη άφιξη '}{fd(st.nextArrival)}</span> : null}
                 badges={<>
-                  {undeclared > 0 && <Badge>{undeclaredLabel(undeclared)}</Badge>}
-                  {unresolved > 0 && <Badge tone="warning">Ποσό προς επιβεβαίωση</Badge>}
-                  {st.hasDamage && <Badge>Φθορές</Badge>}
+                  {undeclared > 0 && <Badge>{G ? G.undeclaredN(undeclared) : undeclaredLabel(undeclared)}</Badge>}
+                  {unresolved > 0 && <Badge tone="warning">{G ? G.amountToConfirm : 'Ποσό προς επιβεβαίωση'}</Badge>}
+                  {st.hasDamage && <Badge>{G ? G.damage : 'Φθορές'}</Badge>}
                 </>}
                 actions={
                   // Το σταμάτημα της φυσαλίδας μένει στο περιτύλιγμα: το κλικ δεν
                   // πρέπει να φτάσει στην κάρτα, που ανοίγει το ντοσιέ.
                   <span onClick={e => e.stopPropagation()} style={{ display: 'inline-flex' }}>
-                    <IconBtn label="Διαγραφή πελάτη" title="Διαγραφή" onClick={() => del(c)}>
+                    <IconBtn label={G ? G.deleteGuest : 'Διαγραφή πελάτη'} title={G ? G.delete : 'Διαγραφή'} onClick={() => del(c)}>
                       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
                     </IconBtn>
                   </span>
@@ -237,13 +244,13 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
                     ΔΕΝ κόβονται πια — η λωρίδα κρατά λιγότερες στήλες όταν στενεύει. */}
                 {st.stayCount > 0 ? (
                   <StatStrip items={[
-                    { label: 'Διαμονές', value: String(st.stayCount) },
-                    { label: 'Νύχτες', value: String(st.nights) },
-                    { label: 'Ακαθάριστα', value: fe(totals(cStays).revenue), strong: true, title: 'Δηλωτέο ακαθάριστο, χωρίς το τέλος ανθεκτικότητας' },
-                    { label: 'Μέση νύχτα', value: fe(st.adr), title: 'Δηλωτέο ακαθάριστο διά τις νύχτες' },
+                    { label: (G ? G.stays : 'Διαμονές'), value: String(st.stayCount) },
+                    { label: (G ? G.nights : 'Νύχτες'), value: String(st.nights) },
+                    { label: (G ? G.gross : 'Ακαθάριστα'), value: fe(totals(cStays).revenue), strong: true, title: (G ? G.declarableGrossWithoutThe : 'Δηλωτέο ακαθάριστο, χωρίς το τέλος ανθεκτικότητας') },
+                    { label: (G ? G.averageNight : 'Μέση νύχτα'), value: fe(st.adr), title: (G ? G.declarableGrossDividedBy : 'Δηλωτέο ακαθάριστο διά τις νύχτες') },
                   ]} />
                 ) : (
-                  <div style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>Χωρίς καταγεγραμμένες διαμονές</div>
+                  <div style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{G ? G.noRecordedStays : 'Χωρίς καταγεγραμμένες διαμονές'}</div>
                 )}
                 {/* Επικοινωνία: compact chips */}
                 {(c.phone || c.email) && (
@@ -266,7 +273,7 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
                 {linked.length > 0 && (
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', paddingTop: 2 }}>
                     {linked.map(p => (
-                      <button key={p.id} onClick={e => { e.stopPropagation(); onSelectProperty?.(p.id); }} title={`Άνοιγμα: ${p.name}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-xs)', padding: '4px 9px', borderRadius: T.radius.chip, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--accent)', cursor: 'pointer', fontFamily: T.font.sans }}>
+                      <button key={p.id} onClick={e => { e.stopPropagation(); onSelectProperty?.(p.id); }} title={(G ? G.open(p.name) : `Άνοιγμα: ${p.name}`)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-xs)', padding: '4px 9px', borderRadius: T.radius.chip, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--accent)', cursor: 'pointer', fontFamily: T.font.sans }}>
                         <svg aria-hidden="true" width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9.5 12 3l9 6.5" /><path d="M5 10v10h14V10" /></svg>{p.name}
                       </button>
                     ))}
@@ -312,7 +319,7 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
         const occ = occupancyFromMonths(nightsByMonthForYear(yStays, reportYear), reportYear);
         return (
           <div style={{ marginTop: T.sp.xxl }}>
-            <SecHdr label={`Ακαθάριστα ${reportYear}`} sub="Δηλωτέο ακαθάριστο ανά κανάλι και ανά μήνα, χωρίς το τέλος ανθεκτικότητας, χωρίς αφαίρεση προμήθειας"
+            <SecHdr label={(G ? G.gross2(reportYear) : `Ακαθάριστα ${reportYear}`)} sub={G ? G.declarableGrossByChannel : 'Δηλωτέο ακαθάριστο ανά κανάλι και ανά μήνα, χωρίς το τέλος ανθεκτικότητας, χωρίς αφαίρεση προμήθειας'}
               right={
                 /* Το Escape κλείνει το popover και ο χρήστης πληκτρολογίου δεν
                    μένει παγιδευμένος μέσα σε τέσσερις χρονιές. Ο ακροατής κάθεται
@@ -367,32 +374,31 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
 
             {tot.unresolved > 0 && (
               <InfoBanner tone="warning">
-                {tot.unresolved} από τις {tot.count} διαμονές του {reportYear} έχουν <strong>απροσδιόριστο ποσό</strong> ({fe(tot.unresolvedAmount)}): καταγράφηκαν πριν η εφαρμογή ξεχωρίσει τα ακαθάριστα από την καθαρή είσπραξη και δεν μαντεύουμε ποιο από τα δύο είναι. Άνοιξε τη διαμονή και συμπλήρωσε τι πλήρωσε ο επισκέπτης. Χωρίς αυτό, τα ακαθάριστα εδώ είναι εκτίμηση.
-              </InfoBanner>
+                {tot.unresolved}{G ? G.ofThe : ' από τις '}{tot.count}{G ? G.staysIn : ' διαμονές του '}{reportYear}{G ? G.haveAn : ' έχουν '}<strong>{G ? G.unclearAmount : 'απροσδιόριστο ποσό'}</strong> ({fe(tot.unresolvedAmount)}{G ? G.theyWereRecordedBefore : '): καταγράφηκαν πριν η εφαρμογή ξεχωρίσει τα ακαθάριστα από την καθαρή είσπραξη και δεν μαντεύουμε ποιο από τα δύο είναι. Άνοιξε τη διαμονή και συμπλήρωσε τι πλήρωσε ο επισκέπτης. Χωρίς αυτό, τα ακαθάριστα εδώ είναι εκτίμηση.'}</InfoBanner>
             )}
 
             {/* Η ΠΛΗΡΟΤΗΤΑ ΜΕ ΣΩΣΤΟ ΠΑΡΟΝΟΜΑΣΤΗ και δεύτερο νούμερο για την
                 υψηλή περίοδο. Πριν διαιρούσε με 365 και το εποχιακό εξοχικό
                 εμφανιζόταν στο «16%». */}
             <div className="tile-row" style={{ marginBottom: 16 }}>
-              {statTile(tot.unresolved > 0 ? 'Ακαθάριστα, ενδεικτικά' : 'Δηλωτέα ακαθάριστα', fe(tot.revenue))}
-              {statTile('Τέλος ανθεκτικότητας', tot.climateLevy > 0 ? fe(tot.climateLevy) : fe(0), { title: 'Εισπράχθηκε από τους επισκέπτες για λογαριασμό του κράτους. Δεν είναι έσοδό σου.' })}
-              {statTile('Προμήθειες πλατφορμών', tot.platformFees > 0 ? fe(tot.platformFees) : fe(0), { title: 'Δαπάνη που εκπίπτει. Δεν μειώνει το δηλωτέο έσοδο.' })}
+              {statTile(tot.unresolved > 0 ? (G ? G.grossIndicative : 'Ακαθάριστα, ενδεικτικά') : (G ? G.declarableGross : 'Δηλωτέα ακαθάριστα'), fe(tot.revenue))}
+              {statTile((G ? G.climateResilienceLevy : 'Τέλος ανθεκτικότητας'), tot.climateLevy > 0 ? fe(tot.climateLevy) : fe(0), { title: (G ? G.collectedFromGuestsOn : 'Εισπράχθηκε από τους επισκέπτες για λογαριασμό του κράτους. Δεν είναι έσοδό σου.') })}
+              {statTile((G ? G.platformCommissions : 'Προμήθειες πλατφορμών'), tot.platformFees > 0 ? fe(tot.platformFees) : fe(0), { title: (G ? G.aDeductibleExpenseIt : 'Δαπάνη που εκπίπτει. Δεν μειώνει το δηλωτέο έσοδο.') })}
               {/* ΤΟ ΠΟΣΟΣΤΟ ΠΕΡΝΑ ΑΠΟ ΤΟΝ ΜΟΡΦΟΠΟΙΗΤΗ. Γραφόταν `${occ.pct}%`,
                   δηλαδή ο ωμός αριθμός με τελεία: «87.5%» ακριβώς δίπλα σε
                   «1.234,56€» της ίδιας γραμμής — δύο συστήματα αρίθμησης σε
                   ένα πλαίσιο και στα ελληνικά η τελεία χωρίζει χιλιάδες. */}
               {statTile(
-                'Πληρότητα',
-                occ.availableDays > 0 ? fp(occ.pct) : 'Χωρίς κρατήσεις',
+                (G ? G.occupancy : 'Πληρότητα'),
+                occ.availableDays > 0 ? fp(occ.pct) : (G ? G.noBookings : 'Χωρίς κρατήσεις'),
                 { title: occ.openFromMonth != null
-                    ? `${occ.bookedNights} νύχτες σε ${occ.availableDays} διαθέσιμες ημέρες, από ${MONTHS_ACC[occ.openFromMonth]} έως ${MONTHS_ACC[occ.openToMonth!]} ${reportYear}${occ.overbooked ? '. Οι νύχτες ξεπερνούν τις διαθέσιμες ημέρες: κάπου δύο κρατήσεις πέφτουν στην ίδια νύχτα.' : ''}`
-                    : 'Χωρίς κρατήσεις' },
+                    ? (G ? G.occDetail(occ.bookedNights, occ.availableDays, G.months[occ.openFromMonth], G.months[occ.openToMonth!], reportYear, !!occ.overbooked) : `${occ.bookedNights} νύχτες σε ${occ.availableDays} διαθέσιμες ημέρες, από ${MONTHS_ACC[occ.openFromMonth]} έως ${MONTHS_ACC[occ.openToMonth!]} ${reportYear}${occ.overbooked ? '. Οι νύχτες ξεπερνούν τις διαθέσιμες ημέρες: κάπου δύο κρατήσεις πέφτουν στην ίδια νύχτα.' : ''}`)
+                    : (G ? G.noBookings : 'Χωρίς κρατήσεις') },
               )}
               {occ.peak && statTile(
-                'Πληρότητα υψηλής περιόδου',
+                (G ? G.highSeasonOccupancy : 'Πληρότητα υψηλής περιόδου'),
                 fp(occ.peak.pct),
-                { title: `Από ${MONTHS_ACC[occ.peak.fromMonth]} έως ${MONTHS_ACC[occ.peak.toMonth]}: ${occ.peak.bookedNights} νύχτες σε ${occ.peak.days} ημέρες. Η περίοδος προκύπτει από τις δικές σου κρατήσεις.` },
+                { title: (G ? G.fromToNightsIn(G.months[occ.peak.fromMonth], G.months[occ.peak.toMonth], occ.peak.bookedNights, occ.peak.days) : `Από ${MONTHS_ACC[occ.peak.fromMonth]} έως ${MONTHS_ACC[occ.peak.toMonth]}: ${occ.peak.bookedNights} νύχτες σε ${occ.peak.days} ημέρες. Η περίοδος προκύπτει από τις δικές σου κρατήσεις.`) },
               )}
             </div>
 
@@ -421,7 +427,7 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
                 από τη μία. */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 14, alignItems: 'stretch' }}>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <div style={{ ...lbl, marginBottom: 8 }}>Ανά κανάλι</div>
+                <div style={{ ...lbl, marginBottom: 8 }}>{G ? G.byChannel : 'Ανά κανάλι'}</div>
                 <div style={{ flex: 1, background: 'var(--surface-raised)', border: '1px solid var(--border-raised)', borderRadius: T.radius.card, padding: 14, boxShadow: 'var(--highlight-inset), var(--elev-1)', display: 'flex', flexDirection: 'column', gap: 14 }}>
                   {chRows.map(r => {
                     const pct = Math.max(2, (r.revenue / maxCh) * 100);
@@ -435,21 +441,21 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
                          hover)` και με `:focus-within` για το πληκτρολόγιο. */
                       <div key={r.channel} className="exp-bar cl-ch"
                         tabIndex={0}
-                        aria-label={`${r.label}: ${fe(r.revenue)}, ${r.nights} νύχτες, ${r.count} ${r.count === 1 ? 'διαμονή' : 'διαμονές'}`}>
+                        aria-label={(G ? G.channelAria(chanLabel(r.channel, r.label), fe(r.revenue), r.nights, r.count) : `${r.label}: ${fe(r.revenue)}, ${r.nights} νύχτες, ${r.count} ${r.count === 1 ? 'διαμονή' : 'διαμονές'}`)}>
                         {/* ΤΡΕΙΣ ΣΤΗΛΕΣ, ΩΣΤΕ ΤΑ ΕΥΡΩ ΝΑ ΠΕΦΤΟΥΝ ΤΟ ΕΝΑ ΚΑΤΩ ΑΠΟ
                             ΤΟ ΑΛΛΟ. Ηταν ένα `span` με ποσό και μετρήσεις μαζί,
                             στοιχισμένο δεξιά: «3.400,00€ 20 νύχτες · 5 διαμονές»
                             και από κάτω «400,00€ 4 νύχτες · 1 διαμονές». Καμία
                             κάθετη δεν έπεφτε πάνω σε άλλη. */}
                         <div className="cl-ch-head">
-                          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.label}</span>
+                          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{chanLabel(r.channel, r.label)}</span>
                           <span style={{ fontSize: 12, color: 'var(--text-primary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', fontWeight: 600, textAlign: 'right', whiteSpace: 'nowrap' }}>{fe(r.revenue)}</span>
-                          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', textAlign: 'right', whiteSpace: 'nowrap' }}>{r.nights} νύχτες · {r.count} {r.count === 1 ? 'διαμονή' : 'διαμονές'}</span>
+                          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', textAlign: 'right', whiteSpace: 'nowrap' }}>{r.nights}{G ? G.nights2 : ' νύχτες · '}{r.count} {r.count === 1 ? (G ? G.stay : 'διαμονή') : (G ? G.stays2 : 'διαμονές')}</span>
                         </div>
                         <div style={{ height: 8, borderRadius: T.radius.xs, background: 'var(--ring-track)', overflow: 'hidden', marginTop: 6 }}>
                           <div className="cl-ch-fill" style={{ width: `${pct}%` }} />
                         </div>
-                        {r.unresolved > 0 && <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 4 }}>{r.unresolved} με απροσδιόριστο ποσό</div>}
+                        {r.unresolved > 0 && <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 4 }}>{r.unresolved}{G ? G.withAnUnclearAmount : ' με απροσδιόριστο ποσό'}</div>}
                       </div>
                     );
                   })}
@@ -457,23 +463,23 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <div style={{ ...lbl, marginBottom: 8 }}>Ανά μήνα</div>
+                <div style={{ ...lbl, marginBottom: 8 }}>{G ? G.byMonth : 'Ανά μήνα'}</div>
                 <div style={{ flex: 1, background: 'var(--surface-raised)', border: '1px solid var(--border-raised)', borderRadius: T.radius.card, padding: 14, boxShadow: 'var(--highlight-inset), var(--elev-1)' }}>
                   {(() => {
                     // ΤΟ ΙΔΙΟ ΓΡΑΦΗΜΑ ΜΕ ΤΟ ΙΣΤΟΡΙΚΟ ΤΩΝ ΔΑΠΑΝΩΝ: χρώματα σειράς,
                     // μέσος όρος των μηνών ΜΕ έσοδα (οι κενοί μήνες δεν είναι
                     // μηδέν, είναι μήνες χωρίς διαμονή) και το ποσό πάνω από την
                     // ψηλότερη ράβδο και τον τρέχοντα μήνα.
-                    const pts = months.map((v, i) => ({ key: `${reportYear}-${String(i + 1).padStart(2, '0')}`, label: `${MONTHS_NOM[i]} ${reportYear}`, total: v }));
+                    const pts = months.map((v, i) => ({ key: `${reportYear}-${String(i + 1).padStart(2, '0')}`, label: `${G ? G.months[i] : MONTHS_NOM[i]} ${reportYear}`, total: v }));
                     const cur = `${reportYear}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
                     const filled = pts.filter(p => p.total > 0);
                     const { avg } = activeMonthsAverage(months);
                     const peak = filled.reduce<typeof pts[number] | null>((b, p) => (!b || p.total > b.total ? p : b), null);
                     return (
                       <MonthBars series points={pts} currentKey={cur}
-                        restLabel={`Δηλωτέα ακαθάριστα ${reportYear}`}
+                        restLabel={(G ? G.declarableGross2(reportYear) : `Δηλωτέα ακαθάριστα ${reportYear}`)}
                         format={fe} height={104}
-                        avg={avg} avgLabel={filled.length < 12 ? `μέσος όρος σε ${filled.length}\u00a0μήνες` : 'μέσος όρος'}
+                        avg={avg} avgLabel={filled.length < 12 ? (G ? G.averageOverMonths(filled.length) : `μέσος όρος σε ${filled.length}\u00a0μήνες`) : (G ? G.average : 'μέσος όρος')}
                         valueKeys={[...(peak ? [peak.key] : []), cur]} />
                     );
                   })()}
@@ -507,7 +513,7 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
         //     κλειδωμένη χωρίς καμία επικάλυψη ανοιχτή.
         // Όσο η φόρμα είναι ανοιχτή, το φύλλο αγνοεί το κλείσιμο· το scrim του
         // ούτως ή άλλως δεν είναι προσιτό, γιατί το παράθυρο το σκεπάζει.
-        <SideSheet open onClose={() => { if (modalOpen) return; setOpenId(null); setStayFormOpen(false); }} ariaLabel="Καρτέλα επισκέπτη" size="lg"
+        <SideSheet open onClose={() => { if (modalOpen) return; setOpenId(null); setStayFormOpen(false); }} ariaLabel={G ? G.guestRecord : 'Καρτέλα επισκέπτη'} size="lg"
           header={
             // Avatar + όνομα + σήματα συμμόρφωσης + ενέργεια.
             // Καμία βαθμολογία, κανένα VIP, καμία «μαύρη λίστα».
@@ -516,10 +522,10 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                   <span style={{ fontSize: 20, fontWeight: 700 }}>{dc.full_name}</span>
-                  {dcUndeclared > 0 && <Badge>{undeclaredLabel(dcUndeclared)}</Badge>}
+                  {dcUndeclared > 0 && <Badge>{G ? G.undeclaredN(dcUndeclared) : undeclaredLabel(dcUndeclared)}</Badge>}
                 </div>
               </div>
-              <Btn variant="secondary" onClick={() => openEdit(dc)}>Επεξεργασία στοιχείων</Btn>
+              <Btn variant="secondary" onClick={() => openEdit(dc)}>{G ? G.editDetails : 'Επεξεργασία στοιχείων'}</Btn>
             </div>
           }>
 
@@ -531,8 +537,8 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
             <div style={{ background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: 14 }}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 10 }}>
                 {([
-                  ['Τηλέφωνο', dc.phone ? <a href={`tel:${dc.phone}`} style={{ color: 'var(--accent)', textDecoration: 'none' }}>{dc.phone}</a> : null],
-                  ['Ηλεκτρονικό ταχυδρομείο', dc.email ? <a href={`mailto:${dc.email}`} style={{ color: 'var(--accent)', textDecoration: 'none' }}>{dc.email}</a> : null],
+                  [(G ? G.phone : 'Τηλέφωνο'), dc.phone ? <a href={`tel:${dc.phone}`} style={{ color: 'var(--accent)', textDecoration: 'none' }}>{dc.phone}</a> : null],
+                  [(G ? G.email : 'Ηλεκτρονικό ταχυδρομείο'), dc.email ? <a href={`mailto:${dc.email}`} style={{ color: 'var(--accent)', textDecoration: 'none' }}>{dc.email}</a> : null],
                 ] as [string, React.ReactNode][]).filter(([, v]) => v != null).map(([k, v], i) => (
                   <div key={i}>
                     <div style={{ fontWeight: 600, fontSize: 'var(--fs-base)', lineHeight: 1.3, color: 'var(--text-tertiary)', marginBottom: 4 }}>{k}</div>
@@ -551,7 +557,7 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
 
             {/* Συνδεδεμένα ακίνητα (ο έλεγχος σύνδεσης ζει εδώ, όχι στην κάρτα) */}
             <div>
-              <div style={{ ...lbl, marginBottom: 8 }}>Συνδεδεμένα ακίνητα</div>
+              <div style={{ ...lbl, marginBottom: 8 }}>{G ? G.linkedProperties : 'Συνδεδεμένα ακίνητα'}</div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                 {(propsByClient.get(dc.id) || []).map(p => (
                   <span key={p.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12, padding: '6px 11px', borderRadius: T.radius.chip, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}>
@@ -559,21 +565,21 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
                     {/* Το αρνητικό περιθώριο είναι ΘΕΣΗ: το κουτί των 32 τραβιέται μέσα
                         στο γέμισμα του πλακιδίου, ώστε ο στόχος αφής να μεγαλώσει χωρίς
                         να ψηλώσει η σειρά των συνδεδεμένων ακινήτων. */}
-                    <IconBtn label="Αποσύνδεση ακινήτου" title="Αποσύνδεση" onClick={() => unlinkProperty(p.id)} style={{ margin: -6 }}>
+                    <IconBtn label={G ? G.unlinkProperty : 'Αποσύνδεση ακινήτου'} title={G ? G.unlink : 'Αποσύνδεση'} onClick={() => unlinkProperty(p.id)} style={{ margin: -6 }}>
                       <span style={{ fontSize: 14, lineHeight: 1 }}>×</span>
                     </IconBtn>
                   </span>
                 ))}
-                {(propsByClient.get(dc.id) || []).length === 0 && unlinkedProps.length === 0 && <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>Κανένα ακίνητο</span>}
+                {(propsByClient.get(dc.id) || []).length === 0 && unlinkedProps.length === 0 && <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{G ? G.noProperty : 'Κανένα ακίνητο'}</span>}
                 {/* ΝΤΟΠΙΟ <select> ΜΕΣΑ ΣΕ ΟΘΟΝΗ ΜΕ ΔΙΚΟ ΤΗΣ ΣΥΣΤΗΜΑ ΠΕΔΙΩΝ.
                     Το λειτουργικό το σχεδίαζε μόνο του: άλλο βέλος, άλλη γωνία,
                     άλλη γραμματοσειρά, άλλο φόντο στη λίστα — και στο σκούρο θέμα
                     λευκό πλαίσιο σε σκούρα σελίδα. Ένα πεδίο, το ίδιο με τα άλλα. */}
                 {unlinkedProps.length > 0 && (
                   <div style={{ flex: '1 1 220px', minWidth: 190 }}>
-                    <CustomSelect ariaLabel="Σύνδεση ακινήτου" value="" onChange={v => { if (v) linkProperty(dc.id, v); }}
+                    <CustomSelect ariaLabel={G ? G.linkProperty : 'Σύνδεση ακινήτου'} value="" onChange={v => { if (v) linkProperty(dc.id, v); }}
                       options={unlinkedProps.map(p => ({ value: p.id, label: p.name }))}
-                      placeholder="Πρόσθεσε ακίνητο" />
+                      placeholder={G ? G.addProperty : 'Πρόσθεσε ακίνητο'} />
                   </div>
                 )}
               </div>
@@ -582,12 +588,10 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
             {/* Άφιξη επισκέπτη: σύνδεσμος για να συμπληρώσει τα στοιχεία του πριν φτάσει */}
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8, flexWrap: 'wrap' }}>
-                <div style={lbl}>Στοιχεία άφιξης</div>
-                <Btn variant="secondary" onClick={copyCheckinLink}>{checkinCopied ? 'Ο σύνδεσμος αντιγράφηκε' : 'Αντιγραφή συνδέσμου'}</Btn>
+                <div style={lbl}>{G ? G.arrivalDetails : 'Στοιχεία άφιξης'}</div>
+                <Btn variant="secondary" onClick={copyCheckinLink}>{checkinCopied ? (G ? G.linkCopied : 'Ο σύνδεσμος αντιγράφηκε') : (G ? G.copyLink : 'Αντιγραφή συνδέσμου')}</Btn>
               </div>
-              <div style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.5, marginBottom: checkins.length ? 10 : 0 }}>
-                Ο επισκέπτης συμπληρώνει μόνος του ταυτότητα, εθνικότητα και ώρα άφιξης πριν φτάσει.
-              </div>
+              <div style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.5, marginBottom: checkins.length ? 10 : 0 }}>{G ? G.theGuestFillsIn : 'Ο επισκέπτης συμπληρώνει μόνος του ταυτότητα, εθνικότητα και ώρα άφιξης πριν φτάσει.'}</div>
               {checkins.map(ci => (
                 <div key={ci.id} style={{ background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '10px 14px', marginTop: 8 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
@@ -600,10 +604,10 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
                         βγαίνει null στην πράξη. Αν όμως έβγαινε, το `new Date(null)`
                         δίνει την εποχή Unix: «01 Ιαν 1970» δίπλα στο όνομα του
                         επισκέπτη. Το ABSENT_DATE είναι η καθιερωμένη ένδειξη. */}
-                    <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{ci.created_at ? fd(ci.created_at) : ABSENT_DATE}</span>
+                    <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{ci.created_at ? fd(ci.created_at) : (G ? G.noDate : ABSENT_DATE)}</span>
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4, lineHeight: 1.5 }}>
-                    {[ci.id_number && `Ταυτότητα ${ci.id_number}`, ci.nationality, ci.birth_date && `γεν. ${fd(ci.birth_date)}`, ci.phone, ci.arrival_date && `άφιξη ${fd(ci.arrival_date)}`, ci.guests_count && `${ci.guests_count} άτομα`, ci.accepts_rules && 'αποδοχή κανόνων'].filter(Boolean).join(' · ')}
+                    {[ci.id_number && (G ? G.id(ci.id_number) : `Ταυτότητα ${ci.id_number}`), ci.nationality, ci.birth_date && (G ? G.born(fd(ci.birth_date)) : `γεν. ${fd(ci.birth_date)}`), ci.phone, ci.arrival_date && (G ? G.arrival(fd(ci.arrival_date)) : `άφιξη ${fd(ci.arrival_date)}`), ci.guests_count && (G ? G.people(ci.guests_count) : `${ci.guests_count} άτομα`), ci.accepts_rules && (G ? G.acceptedTheHouseRules : 'αποδοχή κανόνων')].filter(Boolean).join(' · ')}
                   </div>
                 </div>
               ))}
@@ -629,26 +633,26 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
                 πλακέτες σε δύο γεμάτες σειρές. */}
             {dcStats.stayCount > 0 && (
               <div {...fixedCols(4, 10, 'stretch')}>
-                {statTile('Ακαθάριστα', fe(dcTotals.revenue), { title: 'Δηλωτέο ακαθάριστο: τι πλήρωσε ο επισκέπτης μείον το τέλος ανθεκτικότητας. Η προμήθεια ΔΕΝ αφαιρείται.' })}
-                {dcTotals.platformFees > 0 && statTile('Προμήθειες', fe(dcTotals.platformFees), { title: PLATFORM_FEE_NOTE })}
-                {dcTotals.climateLevy > 0 && statTile('Τέλος ανθεκτικότητας', fe(dcTotals.climateLevy), { title: 'Εισπράχθηκε για λογαριασμό του κράτους. Δεν είναι έσοδό σου.' })}
-                {statTile('Νύχτες', String(dcStats.nights))}
-                {statTile('Διαμονές', String(dcStats.stayCount))}
+                {statTile((G ? G.gross : 'Ακαθάριστα'), fe(dcTotals.revenue), { title: (G ? G.declarableGrossWhatThe : 'Δηλωτέο ακαθάριστο: τι πλήρωσε ο επισκέπτης μείον το τέλος ανθεκτικότητας. Η προμήθεια ΔΕΝ αφαιρείται.') })}
+                {dcTotals.platformFees > 0 && statTile((G ? G.commissions : 'Προμήθειες'), fe(dcTotals.platformFees), { title: PLATFORM_FEE_NOTE })}
+                {dcTotals.climateLevy > 0 && statTile((G ? G.climateResilienceLevy : 'Τέλος ανθεκτικότητας'), fe(dcTotals.climateLevy), { title: (G ? G.collectedOnBehalfOf : 'Εισπράχθηκε για λογαριασμό του κράτους. Δεν είναι έσοδό σου.') })}
+                {statTile((G ? G.nights : 'Νύχτες'), String(dcStats.nights))}
+                {statTile((G ? G.stays : 'Διαμονές'), String(dcStats.stayCount))}
                 {/* «Μέση νύχτα», όπως ακριβώς γράφει η κάρτα του ίδιου επισκέπτη στη
                     λίστα από πίσω. Ηταν «Μέση τιμή νύχτας» εδώ: ίδιο νούμερο, δύο
                     ονόματα, σε δύο οθόνες που ανοίγουν η μία την άλλη. */}
-                {statTile('Μέση νύχτα', fe(dcStats.adr), { title: 'Δηλωτέο ακαθάριστο διά τις νύχτες' })}
+                {statTile((G ? G.averageNight : 'Μέση νύχτα'), fe(dcStats.adr), { title: (G ? G.declarableGrossDividedBy : 'Δηλωτέο ακαθάριστο διά τις νύχτες') })}
                 {/* Η παύλα σε θέση τιμής δεν λέει «καμία»· λέει «κάτι έσπασε».
                     Η πλακέτα εμφανίζεται μόνο όταν υπάρχει ημερομηνία να δείξει. */}
-                {dcStats.lastVisit && statTile('Τελευταία επίσκεψη', fd(dcStats.lastVisit))}
-                {dcUndeclared > 0 && statTile('Αδήλωτες', String(dcUndeclared), { title: 'Διαμονές που τελείωσαν χωρίς δήλωση βραχυχρόνιας διαμονής στην ΑΑΔΕ' })}
-                {dcStats.damageTotal > 0 && statTile('Φθορές', fe(dcStats.damageTotal))}
+                {dcStats.lastVisit && statTile((G ? G.lastVisit2 : 'Τελευταία επίσκεψη'), fd(dcStats.lastVisit))}
+                {dcUndeclared > 0 && statTile((G ? G.undeclared : 'Αδήλωτες'), String(dcUndeclared), { title: (G ? G.staysThatEndedWithout : 'Διαμονές που τελείωσαν χωρίς δήλωση βραχυχρόνιας διαμονής στην ΑΑΔΕ') })}
+                {dcStats.damageTotal > 0 && statTile((G ? G.damage : 'Φθορές'), fe(dcStats.damageTotal))}
               </div>
             )}
 
             {/* Διαμονές */}
             <div>
-              <SecHdr label="Διαμονές" right={!stayFormOpen ? <Btn variant="secondary" onClick={openStayNew}>Νέα διαμονή</Btn> : undefined} />
+              <SecHdr label={G ? G.stays : 'Διαμονές'} right={!stayFormOpen ? <Btn variant="secondary" onClick={openStayNew}>{G ? G.newStay : 'Νέα διαμονή'}</Btn> : undefined} />
               {stayFormOpen && (
                 <div style={{ background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: 16, marginBottom: 14, boxShadow: 'var(--well-inset)' }}>
                   {/* ═══ ΤΕΣΣΕΡΑ ΚΑΙ ΤΡΙΑ, ΣΕ ΔΥΟ ΣΕΙΡΕΣ ═════════════════════════════
@@ -659,9 +663,9 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
                       έφυγε, πόσες νύχτες· και από κάτω πόσα άτομα, από πού
                       ήρθε, πόσο η νύχτα. Δύο σειρές, μία ερώτηση η καθεμιά. */}
                   <div {...fixedCols(4, 14, 'start')}>
-                    <CustomSelect label="Ακίνητο" value={stayForm.property_id} onChange={v => setStayForm(f => ({ ...f, property_id: v }))} options={props.map(p => ({ value: p.id, label: p.name }))} placeholder="Χωρίς ακίνητο" />
-                    <DatePicker label="Άφιξη" value={stayForm.check_in} onChange={v => onStayDates({ check_in: v })} />
-                    <DatePicker label="Αναχώρηση" value={stayForm.check_out} onChange={v => onStayDates({ check_out: v })} />
+                    <CustomSelect label={G ? G.property : 'Ακίνητο'} value={stayForm.property_id} onChange={v => setStayForm(f => ({ ...f, property_id: v }))} options={props.map(p => ({ value: p.id, label: p.name }))} placeholder={G ? G.noProperty : 'Χωρίς ακίνητο'} />
+                    <DatePicker label={G ? G.arrival2 : 'Άφιξη'} value={stayForm.check_in} onChange={v => onStayDates({ check_in: v })} />
+                    <DatePicker label={G ? G.departure : 'Αναχώρηση'} value={stayForm.check_out} onChange={v => onStayDates({ check_out: v })} />
                     {/* ΟΙ ΝΥΧΤΕΣ ΔΕΝ ΕΙΝΑΙ ΕΡΩΤΗΣΗ ΟΤΑΝ ΥΠΑΡΧΟΥΝ ΟΙ ΗΜΕΡΟΜΗΝΙΕΣ.
                         Ήταν πεδίο που γέμιζε μόνο του από τις δύο ημερομηνίες και
                         μετά επιτρεπόταν να το αλλάξεις: τρίτη πηγή αλήθειας για
@@ -669,15 +673,15 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
                         δεν μάθαινε ποτέ ποιος από τους δύο μέτρησε. */}
                     {derivedNights != null ? (
                       <div>
-                        <div style={{ ...lbl, marginBottom: 6 }}>Διανυκτερεύσεις</div>
+                        <div style={{ ...lbl, marginBottom: 6 }}>{G ? G.nights : 'Διανυκτερεύσεις'}</div>
                         <div style={{ height: T.h.lg, display: 'flex', alignItems: 'center', fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{derivedNights}</div>
                       </div>
                     ) : (
-                      <NumberInput label="Διανυκτερεύσεις" value={stayForm.nights} onChange={v => setStayForm(f => ({ ...f, nights: v }))} />
+                      <NumberInput label={G ? G.nights : 'Διανυκτερεύσεις'} value={stayForm.nights} onChange={v => setStayForm(f => ({ ...f, nights: v }))} />
                     )}
-                    <NumberInput label="Άτομα" value={stayForm.guests} onChange={v => setStayForm(f => ({ ...f, guests: v }))} />
-                    <CustomSelect label="Κανάλι" value={stayForm.channel} onChange={v => setStayForm(f => ({ ...f, channel: v }))} options={channelOptions} />
-                    <NumberInput label="Τιμή ανά νύχτα" value={stayForm.nightly_rate} onChange={v => setStayForm(f => ({ ...f, nightly_rate: v }))} suffix="€" />
+                    <NumberInput label={G ? G.people2 : 'Άτομα'} value={stayForm.guests} onChange={v => setStayForm(f => ({ ...f, guests: v }))} />
+                    <CustomSelect label={G ? G.channel : 'Κανάλι'} value={stayForm.channel} onChange={v => setStayForm(f => ({ ...f, channel: v }))} options={chanOptions} />
+                    <NumberInput label={G ? G.pricePerNight : 'Τιμή ανά νύχτα'} value={stayForm.nightly_rate} onChange={v => setStayForm(f => ({ ...f, nightly_rate: v }))} suffix="€" />
                   </div>
 
                   {/* ── ΤΑ ΤΡΙΑ ΠΟΣΑ ─────────────────────────────────────────
@@ -685,7 +689,7 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
                       «Σύνολο» δεν σήμαινε τίποτα συγκεκριμένο: ο εισαγωγέας το
                       γέμιζε με payout, η φορολογική μηχανή το διάβαζε ως
                       ακαθάριστο και ο φάκελος του λογιστή ζητούσε ακαθάριστο. */}
-                  {secHead('Ποσά')}
+                  {secHead((G ? G.amounts : 'Ποσά'))}
                   {/* ΤΡΙΑ ΠΟΣΑ, ΜΙΑ ΣΕΙΡΑ. Το `auto-fill` των 270 έβγαζε δύο πάνω
                       και ένα κάτω, δηλαδή το τρίτο ποσό έμοιαζε με άλλη ενότητα. */}
                   <div {...fixedCols(3, 14, 'start')}>
@@ -694,11 +698,11 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
                         πιο κάτω με πραγματικούς αριθμούς: τι πλήρωσε ο
                         επισκέπτης, τι πάει στο κράτος, τι εκπίπτει. Το ίδιο
                         πράγμα δύο φορές, τη μία με ποντίκι από πάνω. */}
-                    <NumberInput label="Πλήρωσε ο επισκέπτης"
+                    <NumberInput label={G ? G.guestPaid : 'Πλήρωσε ο επισκέπτης'}
                       value={stayForm.gross_guest_paid} onChange={v => setStayForm(f => ({ ...f, gross_guest_paid: v }))} suffix="€" />
-                    <NumberInput label="Τέλος ανθεκτικότητας"
+                    <NumberInput label={G ? G.climateResilienceLevy : 'Τέλος ανθεκτικότητας'}
                       value={stayForm.climate_levy} onChange={v => setStayForm(f => ({ ...f, climate_levy: v }))} suffix="€" />
-                    <NumberInput label="Προμήθεια πλατφόρμας"
+                    <NumberInput label={G ? G.platformCommission : 'Προμήθεια πλατφόρμας'}
                       value={stayForm.platform_fee} onChange={v => setStayForm(f => ({ ...f, platform_fee: v }))} suffix="€" />
                   </div>
 
@@ -709,8 +713,8 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
                     if (!sug || parseFloat(stayForm.climate_levy) > 0) return null;
                     return (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 10, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>
-                        <span>Με βάση τους συντελεστές της ΑΑΔΕ και το ακίνητο, το τέλος για αυτή τη διαμονή βγαίνει <strong style={{ fontFamily: T.font.num, color: 'var(--text-secondary)' }}>{fe(sug)}</strong>. Επιβεβαίωσε το ακριβές ποσό στο myAADE.</span>
-                        <Btn variant="secondary" onClick={() => setStayForm(f => ({ ...f, climate_levy: String(sug) }))}>Χρησιμοποίησέ το</Btn>
+                        <span>{G ? G.basedOnAadeS : 'Με βάση τους συντελεστές της ΑΑΔΕ και το ακίνητο, το τέλος για αυτή τη διαμονή βγαίνει '}<strong style={{ fontFamily: T.font.num, color: 'var(--text-secondary)' }}>{fe(sug)}</strong>{G ? G.confirmTheExactAmount : '. Επιβεβαίωσε το ακριβές ποσό στο myAADE.'}</span>
+                        <Btn variant="secondary" onClick={() => setStayForm(f => ({ ...f, climate_levy: String(sug) }))}>{G ? G.useIt : 'Χρησιμοποίησέ το'}</Btn>
                       </div>
                     );
                   })()}
@@ -727,7 +731,7 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
                       // ώστε να πιάσει και τα λεκτικά μέσα στα έντονα.
                       return stayForm.basis === 'unknown' && (parseFloat(stayForm.legacyTotal) || 0) > 0 ? (
                         <InfoBanner tone="warning" className="po-just">
-                          {hy(<>Αυτή η διαμονή έχει καταγεγραμμένο ποσό <strong>{fe(parseFloat(stayForm.legacyTotal))}</strong> αλλά <strong>δεν ξέρουμε τι είναι</strong>: ακαθάριστο ή καθαρή είσπραξη. Καταγράφηκε πριν η εφαρμογή τα ξεχωρίσει και δεν μαντεύουμε. Συμπλήρωσε «Πλήρωσε ο επισκέπτης» και το ακαθάριστο θα υπολογιστεί σωστά, ή δήλωσε παρακάτω τι σημαίνει το ποσό.</>)}
+                          {hy(<>{G ? G.thisStayHasA : 'Αυτή η διαμονή έχει καταγεγραμμένο ποσό '}<strong>{fe(parseFloat(stayForm.legacyTotal))}</strong>{G ? G.but : ' αλλά '}<strong>{G ? G.weDonTKnow : 'δεν ξέρουμε τι είναι'}</strong>{G ? G.grossOrNetPayout : ': ακαθάριστο ή καθαρή είσπραξη. Καταγράφηκε πριν η εφαρμογή τα ξεχωρίσει και δεν μαντεύουμε. Συμπλήρωσε «Πλήρωσε ο επισκέπτης» και το ακαθάριστο θα υπολογιστεί σωστά, ή δήλωσε παρακάτω τι σημαίνει το ποσό.'}</>)}
                         </InfoBanner>
                       ) : null;
                     }
@@ -735,12 +739,11 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
                     const fee = parseFloat(stayForm.platform_fee) || 0;
                     const gross = Math.max(0, g - levy);
                     return (
-                      <div style={{ marginTop: 12, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '10px 14px', fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.8 }}>
-                        Πλήρωσε ο επισκέπτης <strong style={{ fontFamily: T.font.num }}>{fe(g)}</strong>
-                        {' − '}τέλος <strong style={{ fontFamily: T.font.num }}>{fe(levy)}</strong>
-                        {' = '}<strong style={{ fontFamily: T.font.num, color: 'var(--text-primary)' }}>δηλωτέο ακαθάριστο {fe(gross)}</strong>
+                      <div style={{ marginTop: 12, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '10px 14px', fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.8 }}>{G ? G.guestPaid2 : 'Πλήρωσε ο επισκέπτης '}<strong style={{ fontFamily: T.font.num }}>{fe(g)}</strong>
+                        {' − '}{G ? G.levy : 'τέλος '}<strong style={{ fontFamily: T.font.num }}>{fe(levy)}</strong>
+                        {' = '}<strong style={{ fontFamily: T.font.num, color: 'var(--text-primary)' }}>{G ? G.declarableGross3 : 'δηλωτέο ακαθάριστο '}{fe(gross)}</strong>
                         <br />
-                        {fe(gross)} − προμήθεια <strong style={{ fontFamily: T.font.num }}>{fe(fee)}</strong> (δαπάνη, <strong>όχι</strong> μείωση εσόδου) = μένει σε εσένα <strong style={{ fontFamily: T.font.num }}>{fe(Math.max(0, gross - fee))}</strong>
+                        {fe(gross)}{G ? G.commission : ' − προμήθεια '}<strong style={{ fontFamily: T.font.num }}>{fe(fee)}</strong>{G ? G.anExpense : ' (δαπάνη, '}<strong>{G ? G.not : 'όχι'}</strong>{G ? G.aReductionOfIncome : ' μείωση εσόδου) = μένει σε εσένα '}<strong style={{ fontFamily: T.font.num }}>{fe(Math.max(0, gross - fee))}</strong>
                       </div>
                     );
                   })()}
@@ -748,12 +751,12 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
                   {/* Ρητή δήλωση βάσης για τις ιστορικές γραμμές που δεν έχουν ανάλυση. */}
                   {(parseFloat(stayForm.gross_guest_paid) || 0) <= 0 && (parseFloat(stayForm.legacyTotal) || 0) > 0 && (
                     <div style={{ marginTop: 12, maxWidth: 340 }}>
-                      <CustomSelect label={`Τι σημαίνει το ποσό ${fe(parseFloat(stayForm.legacyTotal))};`}
+                      <CustomSelect label={(G ? G.whatDoesTheAmount(fe(parseFloat(stayForm.legacyTotal))) : `Τι σημαίνει το ποσό ${fe(parseFloat(stayForm.legacyTotal))};`)}
                         value={stayForm.basis} onChange={v => setStayForm(f => ({ ...f, basis: v as AmountBasis }))}
                         options={[
-                          { value: 'unknown', label: AMOUNT_BASIS_LABELS.unknown },
-                          { value: 'gross', label: AMOUNT_BASIS_LABELS.gross },
-                          { value: 'payout', label: AMOUNT_BASIS_LABELS.payout },
+                          { value: 'unknown', label: G ? G.basis.unknown : AMOUNT_BASIS_LABELS.unknown },
+                          { value: 'gross', label: G ? G.basis.gross : AMOUNT_BASIS_LABELS.gross },
+                          { value: 'payout', label: G ? G.basis.payout : AMOUNT_BASIS_LABELS.payout },
                         ]} />
                     </div>
                   )}
@@ -765,23 +768,23 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
                       οριζόντιες γραμμές, για δύο ναι/όχι. Πλέον στέκονται στην
                       ίδια ευθεία, χωρισμένες από μία κάθετη γραμμή· ό,τι ανοίγει
                       ο διακόπτης κατεβαίνει ΚΑΤΩ από αυτόν, μέσα στη στήλη του. */}
-                  {secHead('Δήλωση και φθορές')}
+                  {secHead((G ? G.declarationAndDamage : 'Δήλωση και φθορές'))}
                   <div {...fixedCols(2, 20, 'start', 'cl-split')}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                       <Toggle on={stayForm.declared}
                         onChange={v => setStayForm(f => ({ ...f, declared: v, declared_at: v ? (f.declared_at || todayStr()) : '' }))}
-                        label="Δηλώθηκε στο myAADE" />
-                      {stayForm.declared && <DatePicker label="Ημερομηνία δήλωσης" value={stayForm.declared_at} onChange={v => setStayForm(f => ({ ...f, declared_at: v }))} />}
+                        label={G ? G.declaredInMyaade : 'Δηλώθηκε στο myAADE'} />
+                      {stayForm.declared && <DatePicker label={G ? G.declarationDate : 'Ημερομηνία δήλωσης'} value={stayForm.declared_at} onChange={v => setStayForm(f => ({ ...f, declared_at: v }))} />}
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                      <Toggle on={stayForm.damages} onChange={v => setStayForm(f => ({ ...f, damages: v }))} label="Καταγράφηκαν φθορές" />
+                      <Toggle on={stayForm.damages} onChange={v => setStayForm(f => ({ ...f, damages: v }))} label={G ? G.damageRecorded : 'Καταγράφηκαν φθορές'} />
                       {stayForm.damages && (
                         <>
-                          <CustomSelect label="Ποιο αντικείμενο"
+                          <CustomSelect label={G ? G.whichItem : 'Ποιο αντικείμενο'}
                             value={stayForm.damage_item_id} onChange={v => setStayForm(f => ({ ...f, damage_item_id: v }))}
-                            placeholder={invForStay.length ? `Επίλεξε από «${navLabel('inventory')}»` : `Καμία καταχώρηση σε «${navLabel('inventory')}»`}
+                            placeholder={invForStay.length ? (G ? G.pickFrom(SH ? SH.nav.inventory : navLabel('inventory')) : `Επίλεξε από «${navLabel('inventory')}»`) : (G ? G.nothingRecordedIn(SH ? SH.nav.inventory : navLabel('inventory')) : `Καμία καταχώρηση σε «${navLabel('inventory')}»`)}
                             options={invForStay.map(i => ({ value: i.id, label: i.current_value != null ? `${i.name} · ${fe(i.current_value)}` : i.name }))} />
-                          <NumberInput label="Κόστος φθοράς" value={stayForm.damage_cost} onChange={v => setStayForm(f => ({ ...f, damage_cost: v }))} suffix="€" />
+                          <NumberInput label={G ? G.costOfDamage : 'Κόστος φθοράς'} value={stayForm.damage_cost} onChange={v => setStayForm(f => ({ ...f, damage_cost: v }))} suffix="€" />
                         </>
                       )}
                     </div>
@@ -799,21 +802,21 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
                   {(stayForm.damage_note.trim() !== '' || stayForm.notes.trim() !== '') && (
                     <div {...fixedCols(2, 14, 'start', 'cl-notes-old')}>
                       {stayForm.damage_note.trim() !== '' && (
-                        <TextInput label="Παλαιότερη σημείωση φθοράς" value={stayForm.damage_note} onChange={v => setStayForm(f => ({ ...f, damage_note: v }))} />
+                        <TextInput label={G ? G.earlierDamageNote : 'Παλαιότερη σημείωση φθοράς'} value={stayForm.damage_note} onChange={v => setStayForm(f => ({ ...f, damage_note: v }))} />
                       )}
                       {stayForm.notes.trim() !== '' && (
-                        <TextInput dictation label="Παλαιότερη σημείωση" value={stayForm.notes} onChange={v => setStayForm(f => ({ ...f, notes: v }))} />
+                        <TextInput dictation label={G ? G.earlierNote : 'Παλαιότερη σημείωση'} value={stayForm.notes} onChange={v => setStayForm(f => ({ ...f, notes: v }))} />
                       )}
                     </div>
                   )}
                   <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 14 }}>
-                    <Btn variant="ghost" onClick={() => setStayFormOpen(false)}>Ακύρωση</Btn>
-                    <Btn variant="primary" onClick={saveStay} disabled={savingStay}>{savingStay ? 'Αποθήκευση…' : 'Αποθήκευση'}</Btn>
+                    <Btn variant="ghost" onClick={() => setStayFormOpen(false)}>{G ? G.cancel : 'Ακύρωση'}</Btn>
+                    <Btn variant="primary" onClick={saveStay} disabled={savingStay}>{savingStay ? (G ? G.saving : 'Αποθήκευση…') : (G ? G.save : 'Αποθήκευση')}</Btn>
                   </div>
                 </div>
               )}
               {dcStays.length === 0 && !stayFormOpen ? (
-                <div style={{ fontSize: 12, color: 'var(--text-tertiary)', padding: '8px 0' }}>Χωρίς καταγεγραμμένες διαμονές</div>
+                <div style={{ fontSize: 12, color: 'var(--text-tertiary)', padding: '8px 0' }}>{G ? G.noRecordedStays : 'Χωρίς καταγεγραμμένες διαμονές'}</div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {dcStays.map(s => {
@@ -839,39 +842,39 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', alignItems: 'flex-start' }}>
                           <div style={{ minWidth: 0 }}>
                             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                              <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)' }}>{s.property_id ? propName(s.property_id) : 'Χωρίς ακίνητο'}</span>
+                              <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)' }}>{s.property_id ? propName(s.property_id) : (G ? G.noProperty : 'Χωρίς ακίνητο')}</span>
                               {/* ΤΟ ΣΗΜΑ ΠΟΥ ΕΛΕΙΠΕ: μία δήλωση ανά κράτηση και
                                   το app είχε όλες τις κρατήσεις χωρίς να
                                   παρακολουθεί καμία. */}
-                              {!declared && (awaitsDeclaration(s) ? <Badge>Αδήλωτη</Badge> : <Badge>Επερχόμενη</Badge>)}
-                              {review && <Badge tone="warning">Ποσό προς επιβεβαίωση</Badge>}
+                              {!declared && (awaitsDeclaration(s) ? <Badge>{G ? G.undeclared : 'Αδήλωτη'}</Badge> : <Badge>{G ? G.upcoming : 'Επερχόμενη'}</Badge>)}
+                              {review && <Badge tone="warning">{G ? G.amountToConfirm : 'Ποσό προς επιβεβαίωση'}</Badge>}
                             </div>
                             <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4, display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                               {s.check_in && <span>{fd(s.check_in)}{s.check_out ? ` - ${fd(s.check_out)}` : ''}</span>}
-                              <span style={{ color: 'var(--text-tertiary)' }}>·</span><span>{n} νύχτες</span>
-                              {s.guests != null && <><span style={{ color: 'var(--text-tertiary)' }}>·</span><span>{s.guests} άτομα</span></>}
-                              {s.channel && <><span style={{ color: 'var(--text-tertiary)' }}>·</span><span>{STAY_CHANNEL_LABELS[s.channel as keyof typeof STAY_CHANNEL_LABELS] || s.channel}</span></>}
-                              {declared && s.declared_at && <><span style={{ color: 'var(--text-tertiary)' }}>·</span><span style={{ color: 'var(--text-secondary)' }}>δηλώθηκε {fd(s.declared_at)}</span></>}
+                              <span style={{ color: 'var(--text-tertiary)' }}>·</span><span>{n}{G ? G.nights3 : ' νύχτες'}</span>
+                              {s.guests != null && <><span style={{ color: 'var(--text-tertiary)' }}>·</span><span>{s.guests}{G ? G.people3 : ' άτομα'}</span></>}
+                              {s.channel && <><span style={{ color: 'var(--text-tertiary)' }}>·</span><span>{chanLabel(s.channel, STAY_CHANNEL_LABELS[s.channel as keyof typeof STAY_CHANNEL_LABELS] || s.channel)}</span></>}
+                              {declared && s.declared_at && <><span style={{ color: 'var(--text-tertiary)' }}>·</span><span style={{ color: 'var(--text-secondary)' }}>{G ? G.declared : 'δηλώθηκε '}{fd(s.declared_at)}</span></>}
                             </div>
                           </div>
                           <div style={{ textAlign: 'right' }}>
                             <div style={{ fontSize: 14, fontWeight: 700, fontFamily: T.font.num }}>{fe(gross ?? stayTotal(s))}</div>
-                            <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>{gross != null ? 'δηλωτέο ακαθάριστο' : 'ποσό απροσδιόριστο'}</div>
-                            {pay != null && pay !== gross && <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.num }}>{fe(pay)} σε εσένα</div>}
+                            <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>{gross != null ? (G ? G.declarableGross4 : 'δηλωτέο ακαθάριστο') : (G ? G.amountUnclear : 'ποσό απροσδιόριστο')}</div>
+                            {pay != null && pay !== gross && <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.num }}>{fe(pay)}{G ? G.forYou : ' σε εσένα'}</div>}
                           </div>
                         </div>
                         {/* Η ανάλυση, ρητά, όπου υπάρχει. */}
                         {(s.gross_guest_paid != null || s.climate_levy != null || s.platform_fee != null) && (
                           <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 6, lineHeight: 1.6 }}>
-                            {s.gross_guest_paid != null && <>πλήρωσε ο επισκέπτης {fe(s.gross_guest_paid)}</>}
-                            {(s.climate_levy || 0) > 0 && <> · τέλος {fe(s.climate_levy || 0)} (όχι έσοδό σου)</>}
-                            {(s.platform_fee || 0) > 0 && <> · προμήθεια {fe(s.platform_fee || 0)} (δαπάνη)</>}
+                            {s.gross_guest_paid != null && <>{G ? G.guestPaid3 : 'πλήρωσε ο επισκέπτης '}{fe(s.gross_guest_paid)}</>}
+                            {(s.climate_levy || 0) > 0 && <>{G ? G.levy2 : ' · τέλος '}{fe(s.climate_levy || 0)}{G ? G.notYourIncome : ' (όχι έσοδό σου)'}</>}
+                            {(s.platform_fee || 0) > 0 && <>{G ? G.commission2 : ' · προμήθεια '}{fe(s.platform_fee || 0)}{G ? G.anExpense2 : ' (δαπάνη)'}</>}
                           </div>
                         )}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginTop: 8, flexWrap: 'wrap' }}>
                           <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                             {/* Η λέξη «Φθορά» λέει ήδη ό,τι θα έλεγε το κόκκινο. */}
-                            {s.damages && <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--text-secondary)' }}>Φθορά {fe(s.damage_cost || 0)}{dmgItem ? ` · ${dmgItem.name}` : s.damage_note ? ` · ${s.damage_note}` : ''}</span>}
+                            {s.damages && <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--text-secondary)' }}>{G ? G.damage2 : 'Φθορά '}{fe(s.damage_cost || 0)}{dmgItem ? ` · ${dmgItem.name}` : s.damage_note ? ` · ${s.damage_note}` : ''}</span>}
                           </div>
                           {/* Το μέγεθος γράφεται ΜΙΑ φορά στη σειρά: το `LinkBtn` κληρονομεί
                               τη γραμματοσειρά του κειμένου μέσα στο οποίο κάθεται. */}
@@ -879,10 +882,10 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
                             {/* Ένα κλικ. Η προθεσμία της δήλωσης δεν περιμένει φόρμα. */}
                             {/* `quiet` όταν είναι ήδη δηλωμένη: η αναίρεση δεν διεκδικεί το μάτι. */}
                             <LinkBtn tone={declared ? 'quiet' : undefined} onClick={() => toggleDeclared(s)}>
-                              {declared ? 'Αναίρεση δήλωσης' : 'Σημείωσε ως δηλωμένη'}
+                              {declared ? (G ? G.undoDeclaration : 'Αναίρεση δήλωσης') : (G ? G.markAsDeclared : 'Σημείωσε ως δηλωμένη')}
                             </LinkBtn>
-                            <LinkBtn onClick={() => openStayEdit(s)}>Επεξεργασία</LinkBtn>
-                            <LinkBtn tone="quiet" onClick={() => delStay(s)}>Διαγραφή</LinkBtn>
+                            <LinkBtn onClick={() => openStayEdit(s)}>{G ? G.edit : 'Επεξεργασία'}</LinkBtn>
+                            <LinkBtn tone="quiet" onClick={() => delStay(s)}>{G ? G.delete : 'Διαγραφή'}</LinkBtn>
                           </div>
                         </div>
                         {s.notes && <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--border-subtle)' }}>{s.notes}</div>}
@@ -899,19 +902,19 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
                 χρήστης να στέλνει κάτι που δεν έχει διαβάσει ολόκληρο.
                 Τώρα: διαλέγεις πρότυπο, το βλέπεις όλο, το στέλνεις. */}
             <div>
-              <SecHdr label="Μηνύματα" sub="Έτοιμα πρότυπα για WhatsApp, Viber ή αντιγραφή" />
+              <SecHdr label={G ? G.messages : 'Μηνύματα'} sub={G ? G.readyTemplatesForWhatsapp : 'Έτοιμα πρότυπα για WhatsApp, Viber ή αντιγραφή'} />
               {/* ΠΕΝΤΕ ΠΡΟΤΥΠΑ, ΕΝΑ ΤΗ ΦΟΡΑ: ΕΠΙΛΟΓΕΑΣ (14/11/2026). Ως πιλούλες
                   τύλιγαν σε σειρές άνισου πλάτους πάνω από το κείμενο που
                   ήταν ο λόγος της ενότητας. Ίδιες τιμές και ίδια προεπιλογή· η
                   αλλαγή προτύπου μηδενίζει ακόμη το «Αντιγράφηκε». */}
               <div className="choice-select" style={{ marginBottom: 12 }}>
-                <CustomSelect ariaLabel="Πρότυπο μηνύματος" value={msgId}
+                <CustomSelect ariaLabel={G ? G.messageTemplate : 'Πρότυπο μηνύματος'} value={msgId}
                   onChange={v => { setMsgId(v); setMsgCopied(false); }}
-                  options={MSG_TEMPLATES.map(t => ({ value: t.id, label: t.label }))} />
+                  options={MSG_TEMPLATES.map(t => ({ value: t.id, label: G ? G.msgLabel[t.id] : t.label }))} />
               </div>
               {(() => {
                 const active = MSG_TEMPLATES.find(t => t.id === msgId) || MSG_TEMPLATES[0];
-                const text = buildMessage(active.id, msgCtx!);
+                const text = G ? G.buildMessage(active.id, msgCtx!) : buildMessage(active.id, msgCtx!);
                 return (
                   <div style={{ background: 'var(--surface-raised)', border: '1px solid var(--border-raised)', borderRadius: T.radius.card, padding: 16, boxShadow: 'var(--highlight-inset), var(--elev-1)' }}>
                     <div style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', lineHeight: 1.65, whiteSpace: 'pre-wrap' }}>{text}</div>
@@ -921,8 +924,8 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
                           γιατί καμία από τις τρεις εξόδους δεν είναι πιο κύρια. */}
                       <Btn href={whatsappLink(dc.phone ? msgDigits(dc.phone) : '', text)} newTab>WhatsApp</Btn>
                       <Btn href={viberTextLink(text)}>Viber</Btn>
-                      <Btn onClick={async () => { try { await navigator.clipboard.writeText(text); setMsgCopied(true); } catch { /* χωρίς πρόσβαση στο πρόχειρο: το κουμπί μένει «Αντιγραφή» */ } }}>{msgCopied ? 'Αντιγράφηκε' : 'Αντιγραφή'}</Btn>
-                      {!dc.phone && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>Χωρίς αποθηκευμένο τηλέφωνο θα διαλέξεις επαφή μέσα στην εφαρμογή.</span>}
+                      <Btn onClick={async () => { try { await navigator.clipboard.writeText(text); setMsgCopied(true); } catch { /* χωρίς πρόσβαση στο πρόχειρο: το κουμπί μένει «Αντιγραφή» */ } }}>{msgCopied ? (G ? G.copied : 'Αντιγράφηκε') : (G ? G.copy : 'Αντιγραφή')}</Btn>
+                      {!dc.phone && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>{G ? G.withoutASavedPhone : 'Χωρίς αποθηκευμένο τηλέφωνο θα διαλέξεις επαφή μέσα στην εφαρμογή.'}</span>}
                     </div>
                   </div>
                 );
@@ -931,7 +934,7 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
 
             {/* Έγγραφα (ταυτότητα, συμβόλαιο, αποδείξεις) */}
             <div>
-              <SecHdr label="Έγγραφα" sub="Ταυτότητα, συμβόλαιο, αποδείξεις, ασφαλής αποθήκευση" />
+              <SecHdr label={G ? G.documents : 'Έγγραφα'} sub={G ? G.idContractReceiptsSecure : 'Ταυτότητα, συμβόλαιο, αποδείξεις, ασφαλής αποθήκευση'} />
               {/* ═══ ΔΥΟ ΣΕΙΡΕΣ ΜΕ ΤΟΝ ΙΔΙΟ ΡΥΘΜΟ ══════════════════════════════════
                   Η σειρά των εγγράφων και η σειρά του χρονολογίου κάνουν την
                   ίδια δουλειά — διάλεξε είδος, δώσε κάτι, πάτα — και ήταν
@@ -944,23 +947,22 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
                   δεξί άκρο, όλα στο ύψος του πεδίου. */}
               <div className="cl-row">
                 <div className="cl-row-kind">
-                  <CustomSelect ariaLabel="Είδος εγγράφου" value={docKind} onChange={k => { if (openId) setDocKindOf({ clientId: openId, kind: k }) }} options={DOC_KINDS.map(k => ({ value: k, label: DOC_KIND_LABELS[k] }))} />
+                  <CustomSelect ariaLabel={G ? G.documentType : 'Είδος εγγράφου'} value={docKind} onChange={k => { if (openId) setDocKindOf({ clientId: openId, kind: k }) }} options={DOC_KINDS.map(k => ({ value: k, label: G ? G.docKinds[k] : DOC_KIND_LABELS[k] }))} />
                 </div>
                 <input ref={docFileRef} type="file" style={{ display: 'none' }} onChange={e => onDocFile(e.target.files?.[0])} />
                 <div className="cl-row-act">
-                  <Btn variant="secondary" field onClick={() => docFileRef.current?.click()} disabled={docBusy}>{docBusy ? 'Ανέβασμα…' : 'Ανέβασμα αρχείου'}</Btn>
+                  <Btn variant="secondary" field onClick={() => docFileRef.current?.click()} disabled={docBusy}>{docBusy ? (G ? G.uploading : 'Ανέβασμα…') : (G ? G.uploadFile : 'Ανέβασμα αρχείου')}</Btn>
                 </div>
               </div>
               {docMsg && <div style={{ fontSize: 12, color: docMsg.error ? 'var(--negative)' : 'var(--text-secondary)', marginBottom: 12 }}>{docMsg.text}</div>}
               {/* ΤΡΕΙΣ ΚΑΤΑΣΤΑΣΕΙΣ: έχει έγγραφα, δεν έχει, δεν ξέρουμε. Το «Δεν
                   έχουν αποθηκευτεί έγγραφα.» βγαίνει μόνο όταν το ξέρουμε. */}
               {docsFailed ? (
-                <div style={{ fontSize: 12, color: 'var(--text-secondary)', padding: '8px 0', lineHeight: 1.6 }}>
-                  Τα έγγραφα δεν διαβάστηκαν. Δεν σημαίνει ότι δεν υπάρχουν: δεν πήραμε απάντηση.{' '}
-                  <LinkBtn onClick={() => { if (openId) loadDocs(openId); }}>Δοκίμασε ξανά</LinkBtn>
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)', padding: '8px 0', lineHeight: 1.6 }}>{G ? G.theDocumentsCouldnT : 'Τα έγγραφα δεν διαβάστηκαν. Δεν σημαίνει ότι δεν υπάρχουν: δεν πήραμε απάντηση.'}{' '}
+                  <LinkBtn onClick={() => { if (openId) loadDocs(openId); }}>{G ? G.tryAgain : 'Δοκίμασε ξανά'}</LinkBtn>
                 </div>
               ) : docs.length === 0 ? (
-                <div style={{ fontSize: 12, color: 'var(--text-tertiary)', padding: '8px 0' }}>Δεν έχουν αποθηκευτεί έγγραφα.</div>
+                <div style={{ fontSize: 12, color: 'var(--text-tertiary)', padding: '8px 0' }}>{G ? G.noDocumentsSaved : 'Δεν έχουν αποθηκευτεί έγγραφα.'}</div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {docs.map(d => (
@@ -971,12 +973,12 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{d.name}</div>
                         <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 2 }}>
-                          {DOC_KIND_LABELS[d.kind] || 'Άλλο'}{fmtBytes(d.size) ? ` · ${fmtBytes(d.size)}` : ''} · {fd(d.created_at)}
+                          {(G ? G.docKinds[d.kind] : DOC_KIND_LABELS[d.kind]) || (G ? G.other : 'Άλλο')}{fmtBytes(d.size) ? ` · ${fmtBytes(d.size)}` : ''} · {fd(d.created_at)}
                         </div>
                       </div>
                       <div style={{ display: 'flex', gap: 6, flexShrink: 0, alignItems: 'center', fontSize: 12 }}>
-                        {d.signedUrl && <a href={d.signedUrl} target="_blank" rel="noopener noreferrer" style={msgLink}>Άνοιγμα</a>}
-                        <LinkBtn tone="quiet" onClick={() => delDoc(d)}>Διαγραφή</LinkBtn>
+                        {d.signedUrl && <a href={d.signedUrl} target="_blank" rel="noopener noreferrer" style={msgLink}>{G ? G.open2 : 'Άνοιγμα'}</a>}
+                        <LinkBtn tone="quiet" onClick={() => delDoc(d)}>{G ? G.delete : 'Διαγραφή'}</LinkBtn>
                       </div>
                     </div>
                   ))}
@@ -986,40 +988,39 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
 
             {/* Χρονολόγιο (σχόλια) */}
             <div>
-              <SecHdr label="Χρονολόγιο" sub="Σχόλια, τηλεφωνήματα, επισκέψεις" />
+              <SecHdr label={G ? G.timeline : 'Χρονολόγιο'} sub={G ? G.commentsCallsVisits : 'Σχόλια, τηλεφωνήματα, επισκέψεις'} />
               <div className="cl-row">
                 <div className="cl-row-kind">
-                  <CustomSelect ariaLabel="Είδος σχολίου" value={noteForm.kind} onChange={v => setNoteForm(f => ({ ...f, kind: v }))} options={noteKindOptions} />
+                  <CustomSelect ariaLabel={G ? G.commentType : 'Είδος σχολίου'} value={noteForm.kind} onChange={v => setNoteForm(f => ({ ...f, kind: v }))} options={noteOptions} />
                 </div>
                 <div className="cl-row-main">
-                  <TextInput ariaLabel="Νέο σχόλιο" value={noteForm.body} onChange={v => setNoteForm(f => ({ ...f, body: v }))} placeholder="Νέο σχόλιο…" />
+                  <TextInput ariaLabel={G ? G.newComment : 'Νέο σχόλιο'} value={noteForm.body} onChange={v => setNoteForm(f => ({ ...f, body: v }))} placeholder={G ? G.newComment2 : 'Νέο σχόλιο…'} />
                 </div>
                 <div className="cl-row-act">
-                  <Btn variant="primary" field onClick={saveNote} disabled={!noteForm.body.trim()}>Προσθήκη</Btn>
+                  <Btn variant="primary" field onClick={saveNote} disabled={!noteForm.body.trim()}>{G ? G.add : 'Προσθήκη'}</Btn>
                 </div>
               </div>
               {/* Ιδιο τρίτο σκαλί με τα έγγραφα από πάνω: «κανένα σχόλιο» είναι
                   συμπέρασμα, όχι προεπιλογή για ό,τι δεν απάντησε. */}
               {notesFailed ? (
-                <div style={{ fontSize: 12, color: 'var(--text-secondary)', padding: '4px 0', lineHeight: 1.6 }}>
-                  Τα σχόλια δεν διαβάστηκαν. Δεν σημαίνει ότι δεν υπάρχουν: δεν πήραμε απάντηση.{' '}
-                  <LinkBtn onClick={() => { if (openId) loadNotes(openId); }}>Δοκίμασε ξανά</LinkBtn>
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)', padding: '4px 0', lineHeight: 1.6 }}>{G ? G.theCommentsCouldnT : 'Τα σχόλια δεν διαβάστηκαν. Δεν σημαίνει ότι δεν υπάρχουν: δεν πήραμε απάντηση.'}{' '}
+                  <LinkBtn onClick={() => { if (openId) loadNotes(openId); }}>{G ? G.tryAgain : 'Δοκίμασε ξανά'}</LinkBtn>
                 </div>
               ) : notes.length === 0 ? (
-                <div style={{ fontSize: 12, color: 'var(--text-tertiary)', padding: '4px 0' }}>Κανένα σχόλιο ακόμη</div>
+                <div style={{ fontSize: 12, color: 'var(--text-tertiary)', padding: '4px 0' }}>{G ? G.noCommentsYet : 'Κανένα σχόλιο ακόμη'}</div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {notes.map(nt => (
                     <div key={nt.id} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '10px 0', borderBottom: '1px solid var(--border-subtle)' }}>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 4, flexWrap: 'wrap' }}>
-                          <span style={{ width: 7, height: 7, borderRadius: '50%', flexShrink: 0, background: nt.kind === 'damage' ? 'var(--negative)' : 'var(--accent)' }} />
-                          <Badge tone={nt.kind === 'damage' ? 'negative' : 'neutral'}>{NOTE_KIND_LABELS[nt.kind as keyof typeof NOTE_KIND_LABELS] || nt.kind}</Badge>
+                          <span style={{ width: 7, height: 7, borderRadius: T.radius.pill, flexShrink: 0, background: nt.kind === 'damage' ? 'var(--negative)' : 'var(--accent)' }} />
+                          <Badge tone={nt.kind === 'damage' ? 'negative' : 'neutral'}>{(G ? G.noteKinds[nt.kind] : NOTE_KIND_LABELS[nt.kind as keyof typeof NOTE_KIND_LABELS]) || nt.kind}</Badge>
                           <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>{fd(nt.created_at)}</span>
                         </div>
                         <div style={{ fontSize: 'var(--fs-base)', color: 'var(--text-primary)', lineHeight: 1.5 }}>{nt.body}</div>
                       </div>
-                      <IconBtn label="Διαγραφή σημείωσης" title="Διαγραφή" onClick={() => delNote(nt)}>
+                      <IconBtn label={G ? G.deleteNote : 'Διαγραφή σημείωσης'} title={G ? G.delete : 'Διαγραφή'} onClick={() => delNote(nt)}>
                         <span style={{ fontSize: 16, lineHeight: 1 }}>×</span>
                       </IconBtn>
                     </div>
@@ -1065,30 +1066,30 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
           (…13, 14, 16…). Το κουτί του εικονιδίου το δίνει τώρα το Modal και τα
           αρχικά κάθονται στο 14. */}
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} size="lg"
-        title={editing ? (form.full_name.trim() || 'Επεξεργασία επισκέπτη') : 'Νέος επισκέπτης'}
-        ariaLabel="Στοιχεία επισκέπτη"
-        subtitle={editing ? 'Επεξεργασία στοιχείων επισκέπτη' : 'Νέος επισκέπτης'}
+        title={editing ? (form.full_name.trim() || (G ? G.editGuest : 'Επεξεργασία επισκέπτη')) : (G ? G.newGuest : 'Νέος επισκέπτης')}
+        ariaLabel={G ? G.guestDetails : 'Στοιχεία επισκέπτη'}
+        subtitle={editing ? (G ? G.editGuestDetails : 'Επεξεργασία στοιχείων επισκέπτη') : (G ? G.newGuest : 'Νέος επισκέπτης')}
         icon={<span style={{ fontSize: 14, fontWeight: 700, letterSpacing: '0.02em', fontFamily: T.font.sans }}>{initials}</span>}
         footer={<>
-          <Btn variant="ghost" onClick={() => setModalOpen(false)}>Ακύρωση</Btn>
-          <Btn variant="primary" onClick={save} disabled={saving || !form.full_name.trim()}>{saving ? 'Αποθήκευση…' : 'Αποθήκευση'}</Btn>
+          <Btn variant="ghost" onClick={() => setModalOpen(false)}>{G ? G.cancel : 'Ακύρωση'}</Btn>
+          <Btn variant="primary" onClick={save} disabled={saving || !form.full_name.trim()}>{saving ? (G ? G.saving : 'Αποθήκευση…') : (G ? G.save : 'Αποθήκευση')}</Btn>
         </>}>
       {/* Τέσσερα πεδία. Δεν ζητάμε ΑΦΜ, ταυτότητα, διεύθυνση, εθνικότητα
           ή «πηγή γνωριμίας» από κάποιον που θα μείνει τρεις νύχτες: είναι
           δεδομένα προσωπικού χαρακτήρα που δεν προκαλούσαν καμία ενέργεια. */}
       <div>
-        {secHead('Στοιχεία επικοινωνίας', 0)}
+        {secHead((G ? G.contactDetails : 'Στοιχεία επικοινωνίας'), 0)}
         <div style={fGrid}>
-          <div style={{ gridColumn: '1 / -1' }}><TextInput label="Ονοματεπώνυμο *" value={form.full_name} onChange={v => setForm(f => ({ ...f, full_name: v }))} /></div>
-          <TextInput label="Τηλέφωνο" value={form.phone} onChange={v => setForm(f => ({ ...f, phone: v }))} />
-          <TextInput label="Ηλεκτρονικό ταχυδρομείο" value={form.email} onChange={v => setForm(f => ({ ...f, email: v }))} type="email" />
+          <div style={{ gridColumn: '1 / -1' }}><TextInput label={G ? G.fullName : 'Ονοματεπώνυμο *'} value={form.full_name} onChange={v => setForm(f => ({ ...f, full_name: v }))} /></div>
+          <TextInput label={G ? G.phone : 'Τηλέφωνο'} value={form.phone} onChange={v => setForm(f => ({ ...f, phone: v }))} />
+          <TextInput label={G ? G.email : 'Ηλεκτρονικό ταχυδρομείο'} value={form.email} onChange={v => setForm(f => ({ ...f, email: v }))} type="email" />
         </div>
       </div>
 
       {/* Η «μαύρη λίστα» έγινε αυτό: ιδιωτική σημείωση, ΧΩΡΙΣ ετικέτα
           κατηγορίας. Ο διακόπτης `do_not_rent` κατηγοριοποιούσε πρόσωπο
           με νομικό βάρος (GDPR) και τύπωνε «Προσοχή» δίπλα σε όνομα. */}
-      <Textarea dictation label="Ιδιωτική σημείωση" value={form.notes} onChange={v => setForm(f => ({ ...f, notes: v }))} rows={3} placeholder="Ό,τι θέλεις να θυμάσαι για αυτή τη φιλοξενία. Δική σου σημείωση, χωρίς κατηγοριοποίηση." />
+      <Textarea dictation label={G ? G.privateNote : 'Ιδιωτική σημείωση'} value={form.notes} onChange={v => setForm(f => ({ ...f, notes: v }))} rows={3} placeholder={G ? G.anythingYouWantTo : 'Ό,τι θέλεις να θυμάσαι για αυτή τη φιλοξενία. Δική σου σημείωση, χωρίς κατηγοριοποίηση.'} />
       </Modal>
     </div>
   );

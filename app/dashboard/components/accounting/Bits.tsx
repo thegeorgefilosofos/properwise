@@ -3,8 +3,8 @@
 // ΤΑ ΜΙΚΡΑ ΚΟΜΜΑΤΙΑ ΤΗΣ ΛΟΓΙΣΤΙΚΗΣ: ΚΑΡΤΑ, ΠΤΥΣΣΟΜΕΝΗ ΕΝΟΤΗΤΑ, ΚΟΥΤΑΚΙ,
 // ΠΛΑΚΙΔΙΟ, ΣΥΝΔΕΣΜΟΣ ΠΡΟΣ ΤΑ ΕΞΩ
 // ═══════════════════════════════════════════════════════════════════════════
-import { T, TT } from '@/components/Theme'
-import { ChevronDown, ArrowUpRight } from 'lucide-react'
+import { T, TT, Disclosure } from '@/components/Theme'
+import { ArrowUpRight } from 'lucide-react'
 import { InfoHint } from '../InfoHint'
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -59,37 +59,18 @@ export function Fold({ open, onToggle, title, sub, right, children }: {
   open: boolean; onToggle: () => void; title: React.ReactNode;
   sub?: React.ReactNode; right?: React.ReactNode; children: React.ReactNode;
 }) {
+  // ΛΕΠΤΟ ΠΕΡΙΤΥΛΙΓΜΑ ΤΟΥ `Disclosure` («πιο απλό», 29/11/2026): η κάρτα, ο
+  // τίτλος και το δεξί στοιχείο μένουν· η γραμμή, το βέλος δεξιά και το
+  // `aria-expanded` είναι τα κοινά. Το σώμα στήνεται μόνο ανοιχτό, όπως πριν.
   return (
-    <div style={card}>
-      <div style={{ display:'flex', alignItems:'center', gap:12, flexWrap:'wrap' }}>
-        {/* ══ ΤΟ `minWidth: 0` ΕΠΙΤΡΕΠΕΙ ΑΠΕΡΙΟΡΙΣΤΗ ΣΥΝΘΛΙΨΗ ══════════════════
-            ΜΕΤΡΗΜΕΝΟ ΣΤΑ 320 ΜΕ ΚΕΙΜΕΝΟ ×1,3: ο τίτλος «Συμφωνία ενοικίων»
-            έμενε σε κουμπί ΕΙΚΟΣΙ εικονοστοιχείων. Η σειρά έχει `flexWrap`,
-            άρα υπήρχε ο χώρος να κατέβει το δεξί μέρος από κάτω — αλλά με
-            `flex:1` και `minWidth:0` το flexbox προτιμά να συνθλίψει το
-            εύκαμπτο στοιχείο παρά να τυλίξει. Το κουμπί γινόταν στόχος αφής
-            20px αντί για 44 και ο τίτλος ξεχείλιζε έξω από το κουτί του.
-            Με βάση 190 (ποτέ πάνω από το πλάτος του γονέα) η σειρά τυλίγεται
-            όπως σχεδιάστηκε. */}
-        {/* ΜΕΝΕΙ ΧΕΙΡΟΠΟΙΗΤΟ: το `aria-expanded` δεν περνά σε κανένα πρωτογενές. Το
-            ChipToggle λέει `aria-pressed` («πατημένο»), που είναι άλλη πληροφορία:
-            ο αναγνώστης οθόνης θα έπαυε να ακούει αν η ενότητα είναι ανοιχτή. */}
-        {/* ΒΕΛΟΣ ΔΕΞΙΑ, ΙΔΙΟ ΜΕ ΤΙΣ ΕΝΟΤΗΤΕΣ ΤΟΥ ΦΑΚΕΛΟΥ (αξιολόγηση 2, Χ2). Η
-            καρτέλα είχε βέλος αριστερά εδώ και δεξιά στο «Πριν τον στείλεις»:
-            δύο σήματα για την ίδια πράξη. Το δεξί στοιχείο κατεβαίνει κάτω από
-            τον τίτλο, ώστε το βέλος να μένει στην άκρη σε κάθε πλάτος. */}
-        <button type="button" onClick={onToggle} aria-expanded={open} className="acc-toggle"
-          style={{ display:'flex', alignItems:'center', gap: 8, flex:'1 1 190px', minWidth:'min(100%, 190px)', background:'none', border:'none', padding:0, cursor:'pointer', textAlign:'left', fontFamily: T.font.sans }}>
-          <span style={{ minWidth:0, flex:1 }}>
-            <span style={{ ...cardTitle, margin:0, display:'block' }}>{title}</span>
-            {sub&&<span style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, fontWeight:400, display:'block', marginTop: 4 }}>{sub}</span>}
-            {right&&<span style={{ display:'block', marginTop: 4 }}>{right}</span>}
-          </span>
-          <ChevronDown size={18} aria-hidden style={{ color:'var(--text-tertiary)', flexShrink:0, transform:open?'rotate(180deg)':'none', transition:'transform 0.18s' }}/>
-        </button>
-      </div>
-      {open&&<div style={{ marginTop:14 }}>{children}</div>}
-    </div>
+    <Disclosure open={open} onToggle={onToggle} lazy className="po-disc-block" style={card}
+      summary={<span style={{ display:'block', minWidth:0 }}>
+        <span style={{ ...cardTitle, margin:0, display:'block' }}>{title}</span>
+        {sub&&<span style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, fontWeight:400, display:'block', marginTop: 4 }}>{sub}</span>}
+        {right&&<span style={{ display:'block', marginTop: 4, fontWeight:400 }}>{right}</span>}
+      </span>}>
+      {children}
+    </Disclosure>
   )
 }
 

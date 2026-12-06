@@ -133,7 +133,7 @@ export default function AuthAside({
       <div className="auth-aside-pillars" style={{ position: 'relative', display: 'flex', flexDirection: 'column' }}>
         {pillars.map((p, i) => (
           <div key={i} style={{ display: 'grid', gridTemplateColumns: '22px 1fr', gap: 14, alignItems: 'start' }}>
-            <span className="po-lead-ico" style={{ width: 22, height: 22, borderRadius: '50%', background: 'color-mix(in srgb, var(--mkt-accent) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--mkt-accent) 32%, transparent)', color: 'var(--mkt-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Check /></span>
+            <span className="po-lead-ico" style={{ width: 22, height: 22, borderRadius: T.radius.pill, background: 'color-mix(in srgb, var(--mkt-accent) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--mkt-accent) 32%, transparent)', color: 'var(--mkt-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Check /></span>
             <div>
               <p className="auth-aside-pl" style={{ fontWeight: 700, color: 'var(--mkt-text-primary)', margin: '0 0 5px', letterSpacing: '-0.01em' }}>{p.label}</p>
               <p className="auth-aside-pt" style={{ color: 'var(--mkt-text-secondary)', margin: 0, lineHeight: 1.65, textWrap: 'pretty' }}>{p.text}</p>

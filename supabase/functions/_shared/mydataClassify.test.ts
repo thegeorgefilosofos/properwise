@@ -11,7 +11,7 @@
 //   · ΑΠΟΡΡΙΨΗ ο εκδότης της λίστας «δεν αφορά ακίνητα». Δεν αποθηκεύεται.
 //   · ΟΛΑ ΤΑ ΑΛΛΑ για έλεγχο, με τον λόγο ως κωδικό.
 import { classifyDoc, type ClassifyDoc } from './mydataClassify.ts'
-import { PROVIDERS, NOT_PROPERTY, providerByAfm, KIND_CATEGORY, type ProviderKind } from '../../../lib/mydata/providers.ts'
+import { PROVIDERS, NOT_PROPERTY, providerByAfm, registryWith, KIND_CATEGORY, type ProviderKind } from '../../../lib/mydata/providers.ts'
 import { BANK_PAYMENT_LIMIT_CENTS, UNUSUAL_FACTOR } from '../../../lib/mydata/limits.ts'
 
 let pass = 0, fail = 0
@@ -185,6 +185,27 @@ ok('10: σήμερα κανένας πάροχος του μητρώου δεν 
   ok('12: φαρμακείο (ΚΑΔ 47.73): απόρριψη', cd(doc({ counterpartAfm: UNKNOWN_AFM, issuerKad: '47.73.10.01' }), null).tier === 'reject')
   ok('12: υδραυλικός (ΚΑΔ 43.22): για έλεγχο', cd(doc({ counterpartAfm: UNKNOWN_AFM, issuerKad: '43.22.11.01' }), null).tier === 'review')
   ok('12: χωρίς ΚΑΔ: για έλεγχο όπως πριν', cd(doc({ counterpartAfm: UNKNOWN_AFM }), null).tier === 'review')
+}
+
+// ── 13. Γ1: ΕΠΑΛΗΘΕΥΣΗ ΑΠΟ ΤΗΝ ΟΘΟΝΗ «Πάροχοι» (ΓΡΑΜΜΗ provider_verifications) ──
+// Επαληθευμένος = checkedAt Ή γραμμή. Αυτόματα ΜΟΝΟ με ΕΝΑ είδος· με κανένα ή
+// πολλά, για έλεγχο με πρόταση (ρεύμα και αέριο → «Ρεύμα», απόφαση 24/11/2026).
+{
+  const reg = (kinds: string[]) => ({ registry: registryWith([{ afm: POWER.afm, kinds }]) })
+  const one = classifyDoc(doc(), seen, reg(['electricity']))
+  ok('13: γραμμή με ένα είδος: αυτόματα', one.tier === 'auto' && one.category === KIND_CATEGORY.electricity.slug)
+  const two = classifyDoc(doc(), seen, reg(['electricity', 'gas']))
+  ok('13: ρεύμα και αέριο: για έλεγχο με provider_kind', two.tier === 'review' && same(two.reasons, ['provider_kind']))
+  ok('13: ρεύμα και αέριο: προτείνει «Ρεύμα»', two.category === KIND_CATEGORY.electricity.slug)
+  ok('13: ρεύμα και αέριο: ό,τι διάλεξε ο χρήστης μετρά πρώτο', classifyDoc(doc(), { ...seen, category: 'gas' }, reg(['electricity', 'gas'])).category === 'gas')
+  const zero = classifyDoc(doc(), seen, reg([]))
+  ok('13: γραμμή χωρίς είδος: για έλεγχο', zero.tier === 'review' && zero.reasons.includes('provider_kind') && !zero.reasons.includes('provider_unchecked'))
+  const no = classifyDoc(doc(), seen, { registry: registryWith([]) })
+  ok('13: χωρίς γραμμή: provider_unchecked', no.tier === 'review' && no.reasons.includes('provider_unchecked'))
+  ok('13: επαληθευμένος αλλά νέος για τον χρήστη: για έλεγχο', classifyDoc(doc(), null, reg(['electricity'])).tier === 'review')
+  const mine = classifyDoc(doc(), { ...seen, category: 'repair' }, reg(['electricity']))
+  ok('13: ο χρήστης διάλεξε άλλη κατηγορία: για έλεγχο με τη δική του', mine.tier === 'review' && mine.category === 'repair')
+  ok('13: ίδια κατηγορία με το είδος: αυτόματα', classifyDoc(doc(), { ...seen, category: KIND_CATEGORY.electricity.slug }, reg(['electricity'])).tier === 'auto')
 }
 
 console.log(`mydata classify: ${pass} ✓ · ${fail} ✗`)

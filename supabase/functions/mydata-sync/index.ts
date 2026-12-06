@@ -34,7 +34,7 @@
 //     θέλει ρητό `MYDATA_ENV=prod`. Χωρίς `MYDATA_SYNC_ENABLED=1` δεν τρέχει
 //     τίποτα (σημαία ως την απόφαση του ιδιοκτήτη για το πακέτο).
 // ═══════════════════════════════════════════════════════════════════════════
-import { createClient } from 'npm:@supabase/supabase-js@2.119.0'
+import { createClient } from 'npm:@supabase/supabase-js@2.119.2'
 import { reportEdgeError } from '../_shared/report.ts'
 import { mydataBase, PARSER_VERSION } from '../_shared/mydata.ts'
 import { runClient, clientCanFetch, KEY_RE, USER_RE, CLIENT_RE, type Store, type EngineDeps } from '../_shared/mydataEngine.ts'
@@ -106,6 +106,13 @@ const store: Store = {
       out[afm] = { n: Number(v?.n ?? 0), avgCents: Math.round(Number(v?.avg ?? 0)), category: typeof v?.cat === 'string' ? v.cat : null }
     }
     return out
+  },
+  // Γ1: οι πάροχοι που επαλήθευσε άνθρωπος (ΑΦΜ και είδη, ποτέ ποιος).
+  async verifiedProviders() {
+    const { data, error } = await admin.rpc('verified_providers')
+    if (error) throw new Error('db_verified')
+    return ((data ?? []) as { afm: string; kinds: string[] | null; verified: boolean }[])
+      .filter(r => r.verified === true).map(r => ({ afm: r.afm, kinds: r.kinds ?? [] }))
   },
 }
 

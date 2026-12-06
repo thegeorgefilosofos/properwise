@@ -7,13 +7,14 @@
 // ενότητες του φακέλου roi/, οπότε γράφονται μία φορά, εδώ.
 // ═══════════════════════════════════════════════════════════════════════════
 import { useState } from 'react';
-import { feCompact, T, fixedCols, Bar, Stat } from '@/components/Theme';
+import { feCompact, T, fixedCols, Bar, Stat, Disclosure } from '@/components/Theme';
 import { Toggle as Switch, TOGGLE } from '../UIComponents';
-import { ChevronRight, ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import type { YieldGrade } from '@/lib/market/returns';
 import type { YieldLever } from '@/lib/market/greekMarket';
-import { GLOSSARY as G } from '@/lib/market/glossary';
+import { useGlossary } from './useGlossary';
 import { InfoHint } from '../InfoHint';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 /** Ο setter μιας `useState` της καρτέλας, όπως τον παίρνουν οι ενότητες του roi/. */
 export type SetState<V> = React.Dispatch<React.SetStateAction<V>>;
@@ -59,7 +60,10 @@ export const roiFootValue: React.CSSProperties = { fontSize: 12, fontFamily: SAN
 // ΚΑΙ ΚΑΘΕ ΚΟΥΚΚΙΔΑ ΛΕΕΙ ΠΟΙΟΝ ΟΡΟ ΕΞΗΓΕΙ. Ο αναγνώστης οθόνης άκουγε επτά
 // φορές «Επεξήγηση όρου» και δεν μάθαινε ποτέ ποιου.
 export function TermInfo({ term, text }: { term: string; text: string }) {
-  return <InfoHint label={`Τι σημαίνει: ${term}`}>{text}</InfoHint>;
+  const RO = useAppEn('returns');
+  // Στα αγγλικά, ορισμός που μένει ελληνικός (συντελεστές και ποσά του νόμου) σημειώνεται ως ελληνικός.
+  if (RO && /[\u0370-\u03ff]/.test(text)) return <InfoHint label={RO.whatItMeans(term)}><span lang="el">{text}</span> {RO.definitionGreek}</InfoHint>;
+  return <InfoHint label={(RO ? RO.whatItMeans(term) : `Τι σημαίνει: ${term}`)}>{text}</InfoHint>;
 }
 
 // ── Πτυσσόμενη ενότητα (ομοιόμορφη, χωρίς μπλε πλαίσιο) ─────────────────────
@@ -80,22 +84,22 @@ export function TermInfo({ term, text }: { term: string; text: string }) {
 // για την επεξήγηση, κανένα μέσα στο άλλο.
 // ═══════════════════════════════════════════════════════════════════════════
 export function Section({ icon, title, sub, info, children, defaultOpen = false }: { icon: React.ReactNode; title: string; sub?: string; info?: string; children: React.ReactNode; defaultOpen?: boolean }) {
-  const [open, setOpen] = useState(defaultOpen);
+  // ΤΟ ΚΟΙΝΟ `Disclosure` («πιο απλό», 29/11/2026). Κλειστή, η ενότητα λέει
+  // μόνο τον τίτλο της· ο υπότιτλος και η επεξήγηση ανοίγουν μαζί της, οπότε
+  // κανένα κουμπί δεν κάθεται πια μέσα στο κουμπί της κεφαλίδας.
   return (
-    <div style={card}>
-      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10 }}>
-        <button onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label={title} className="acc-toggle"
-          style={{ position: 'absolute', inset: 0, width: '100%', background: 'none', border: 'none', padding: 0, cursor: 'pointer' }} />
-        <span className="roi-sec-ico" style={{ position: 'relative', pointerEvents: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: T.radius.chip, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)', flexShrink: 0 }}>{icon}</span>
-        <div style={{ position: 'relative', pointerEvents: 'none', flex: 1, minWidth: 0 }}>
-          <p style={titleStyle}>{title}</p>
-          {sub && <p style={subStyle}>{sub}</p>}
-        </div>
-        {info && <span style={{ position: 'relative', display: 'inline-flex', flexShrink: 0 }}><TermInfo term={title} text={info} /></span>}
-        <ChevronRight size={17} style={{ position: 'relative', pointerEvents: 'none', color: 'var(--text-tertiary)', flexShrink: 0, transform: open ? 'rotate(90deg)' : 'none', transition: 'transform 0.18s' }} />
-      </div>
-      {open && <div style={{ marginTop: 16 }}>{children}</div>}
-    </div>
+    <Disclosure defaultOpen={defaultOpen} lazy className="po-disc-block" style={card}
+      summary={<>
+        <span className="roi-sec-ico" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: T.radius.chip, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)', flexShrink: 0, marginRight: 6 }}>{icon}</span>
+        <span style={titleStyle}>{title}</span>
+      </>}>
+      {(sub || info) && (
+        <p style={{ ...subStyle, margin: '0 0 12px', display: 'flex', alignItems: 'center', flexWrap: 'wrap' }}>
+          {sub}{info && <TermInfo term={title} text={info} />}
+        </p>
+      )}
+      {children}
+    </Disclosure>
   );
 }
 
@@ -116,6 +120,8 @@ export function Section({ icon, title, sub, info, children, defaultOpen = false 
 // ── Κάρτα βαθμού απόδοσης (A–F) — μονόχρωμη· ο βαθμός, ο αριθμός και το μήκος
 //    της μπάρας μεταφέρουν την ποιότητα, χωρίς περιττά χρώματα. ────────────────
 export function GradeCard({ grade, note }: { grade: YieldGrade; note: string }) {
+  const RO = useAppEn('returns');
+  const G = useGlossary();
   const strong = grade.grade === 'A' || grade.grade === 'B';
   return (
     <div className="roi-grade" style={{ ...card, display: 'flex', alignItems: 'center', gap: T.sp.lg }}>
@@ -124,11 +130,11 @@ export function GradeCard({ grade, note }: { grade: YieldGrade; note: string }) 
       </div>
       <div className="roi-grade-main" style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', margin: 0, fontFamily: SANS, display: 'flex', alignItems: 'center' }}>Βαθμός απόδοσης<TermInfo term="Βαθμός απόδοσης" text={G.grade} /></p>
-          <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: SANS, fontVariantNumeric: 'tabular-nums' }}>{grade.label} · {grade.score} / 100</span>
+          <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', margin: 0, fontFamily: SANS, display: 'flex', alignItems: 'center' }}>{RO ? RO.returnGrade : 'Βαθμός απόδοσης'}<TermInfo term={RO ? RO.returnGrade : 'Βαθμός απόδοσης'} text={`${G.grade} ${note}`} /></p>
+          <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: SANS, fontVariantNumeric: 'tabular-nums' }}>{RO ? RO.gradeLabel[grade.grade] ?? grade.label : grade.label} · {grade.score} / 100</span>
         </div>
-        <Bar pct={Math.max(3, grade.score)} track="var(--bg-elevated)" label="Βαθμός απόδοσης" style={{ marginTop: 8 }} />
-        <p className="roi-grade-note" style={{ margin: '8px 0 0', fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', fontFamily: SANS, lineHeight: 1.5 }}>{note}</p>
+        <Bar pct={Math.max(3, grade.score)} track="var(--bg-elevated)" label={RO ? RO.returnGrade : 'Βαθμός απόδοσης'} style={{ marginTop: 8 }} />
+        {/* Η ΣΗΜΕΙΩΣΗ («σε σχέση με…») ΠΗΓΕ ΣΤΟ ⓘ ΤΟΥ ΒΑΘΜΟΥ («πιο απλό», 29/11/2026). */}
       </div>
     </div>
   );
@@ -241,9 +247,10 @@ export const Figure = ({ label, value, chars }: { label: string; value: string; 
    ανοιχτό είτε όχι. Η ετικέτα του κυκλακιού ονομάζει ρητά τι κρύβει, ώστε να
    μην είναι ένα ⓘ που δεν λέει τίποτα. */
 export function LeverCard({ lever }: { lever: YieldLever }) {
+  const RO = useAppEn('returns');
   const [hot, setHot] = useState(false);
   return (
-    <div onMouseEnter={() => setHot(true)} onMouseLeave={() => setHot(false)}
+    <div lang={RO ? 'el' : undefined} onMouseEnter={() => setHot(true)} onMouseLeave={() => setHot(false)}
       style={{ padding: '12px 14px', borderRadius: 10, background: 'var(--bg-surface)', border: `1px solid ${hot ? 'var(--border-default)' : 'var(--border-subtle)'}`, transition: 'border-color 0.15s' }}>
       {/* ══ ΕΞΙ ΚΑΡΤΕΣ ΜΕ ΤΟ ΙΔΙΟ ΣΧΗΜΑ ΚΑΙ ΚΑΝΕΝΑ ΣΗΜΕΙΟ ΣΑΡΩΣΗΣ ═══════════
           Ο τίτλος ήταν έντονος και μπλε· και από κάτω μία ΕΝΤΟΝΗ πρόταση σε
@@ -258,9 +265,9 @@ export function LeverCard({ lever }: { lever: YieldLever }) {
           πίσω από το κυκλάκι, όπως ήταν. */}
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 4, flexWrap: 'wrap' }}>
         <p style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: hot ? 'var(--accent)' : 'var(--text-primary)', margin: 0, fontFamily: SANS, transition: 'color 0.15s', minWidth: 0 }}>{lever.title}</p>
-        <InfoHint label={`Προϋποθέσεις και κίνδυνος: ${lever.title}`}>
+        <InfoHint label={(RO ? RO.conditionsAndRisk(lever.title) : `Προϋποθέσεις και κίνδυνος: ${lever.title}`)}>
           <span style={{ display: 'block' }}>{lever.detail}</span>
-          <span style={{ display: 'block', marginTop: 8 }}><strong>Προσοχή:</strong> {lever.risk}</span>
+          <span style={{ display: 'block', marginTop: 8 }}><strong>{RO ? RO.caution : 'Προσοχή:'}</strong> {lever.risk}</span>
         </InfoHint>
         <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'baseline', gap: 8, whiteSpace: 'nowrap' }}>
           <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', fontFamily: SANS, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.01em' }}>{lever.gain}</span>
@@ -281,7 +288,7 @@ export function LeverCard({ lever }: { lever: YieldLever }) {
               ανεξάρτητα από το αν ο μοχλός παραπέμπει κάπου. Το `aria-hidden`
               το κρύβει από τον αναγνώστη οθόνης: δεν είναι πληροφορία. */}
           {lever.href
-            ? <a href={lever.href} target="_blank" rel="noreferrer" aria-label={`Πηγή: ${lever.title}`} style={{ color: 'var(--text-tertiary)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: T.h.md, minHeight: T.h.md, marginRight: -8 }}><ArrowUpRight size={14} /></a>
+            ? <a href={lever.href} target="_blank" rel="noreferrer" aria-label={(RO ? RO.source(lever.title) : `Πηγή: ${lever.title}`)} style={{ color: 'var(--text-tertiary)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: T.h.md, minHeight: T.h.md, marginRight: -8 }}><ArrowUpRight size={14} /></a>
             : <span aria-hidden style={{ display: 'inline-block', minWidth: T.h.md, marginRight: -8 }} />}
         </span>
       </div>

@@ -11,7 +11,7 @@
 // ακίνητα χωρίς ΑΦΜ μένουν σε δική τους ομάδα, που δεν συγκρίνεται με τίποτα.
 // ═══════════════════════════════════════════════════════════════════════════
 import type { E2Property, E2RowDetail, E2Payment, E2Stay } from '@/lib/billing/e2';
-import { appLinesOf, reconcilePrefilled, type AppLeaseLine, type PrefilledReconciliation } from '@/lib/billing/e2Reconcile';
+import { appLinesOf, reconcilePrefilled, type AppLeaseLine, type PrefilledReconciliation, type E2ReconcileEn } from '@/lib/billing/e2Reconcile';
 import type { AadeE2Row } from '@/lib/tax/aadeE2';
 import { readStatus } from '@/lib/property/status';
 import { shortTermYearSummary } from '@/lib/tax/shortTermTax';
@@ -74,6 +74,8 @@ export function appLinesForGroup(loaded: E2Loaded, group: AfmGroup, year: number
 export function compareGroup(
   loaded: E2Loaded, group: AfmGroup, aade: readonly (AadeE2Row & { ownerAfm: string })[], year: number,
   declRefs?: ReadonlyMap<string, string>,
+  /** Τα αγγλικά της οθόνης· το πακέτο του λογιστή καλεί χωρίς αυτά και μένει ελληνικό. */
+  en?: E2ReconcileEn,
 ): PrefilledReconciliation {
-  return reconcilePrefilled(appLinesForGroup(loaded, group, year, declRefs), aade.filter(r => r.ownerAfm === group.afm));
+  return reconcilePrefilled(appLinesForGroup(loaded, group, year, declRefs), aade.filter(r => r.ownerAfm === group.afm), en);
 }

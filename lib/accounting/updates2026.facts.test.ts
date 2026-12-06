@@ -58,6 +58,9 @@ const updImports = [...readFileSync('lib/accounting/updates2026.ts', 'utf8').mat
 ok('updates2026: δεν εισάγει μητρώο ισχύος, affordability ή rentAdjustment',
   !updImports.some(m => /legal\/validity|loans\/affordability|documents\/rentAdjustment/.test(m)))
 ok('απαλλαγή: το effective από το μητρώο', !!vac && vac.effective === yearSpan(VAC.validFrom, VAC.validTo) && vac.effective === `${VAC.validFrom.slice(0, 4)}–${(VAC.validTo ?? '').slice(0, 4)}`)
+// Ο ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026), άρθρο 13 παρ. 2: σύναψη ως 31.12.2027.
+ok('απαλλαγή: παράθυρο 08/09/2024–31/12/2027', !!vac && vac.summary.includes('08/09/2024–31/12/2027') && vac.effective === '2024–2027')
+ok('απαλλαγή: νομική βάση η παρ. 91 άρθρου 72 ΚΦΕ και το άρθρο 13 ν. 5355/2026', !!vac && /παρ\. 91 άρθρου 72 ΚΦΕ/.test(vac.legalBasis) && /ν\. 5355\/2026/.test(vac.legalBasis) && /άρθρο 13/.test(vac.legalBasis))
 ok('yearSpan: με λήξη «2024–2026»', yearSpan('2024-09-08', '2026-12-31') === '2024–2026')
 ok('yearSpan: χωρίς λήξη «από 2024», όχι «2024–»', yearSpan('2024-09-08', null) === 'από 2024' && yearSpan('2024-09-08', undefined) === 'από 2024')
 ok('ΑΜΑ: το effective από τις σταθερές των ζωνών', !!ama && ama.effective === `έως ${grDate(ATH.to > THESS.to ? ATH.to : THESS.to)} για την αναστολή νέων ΑΜΑ`)

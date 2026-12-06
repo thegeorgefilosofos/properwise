@@ -7,7 +7,7 @@
 
 import { sendToAccountant, ACCOUNTANT_SEND_LABEL } from './accountantSend'
 import dynamic from 'next/dynamic';
-import { useState, useEffect, useRef, useId, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { leaveDevice } from '@/lib/localPrivacy';
 import { createClient } from '@/lib/supabase/client';
 import { hardNavigate } from '@/lib/core/navigate';
@@ -20,7 +20,7 @@ import * as billing from '@/lib/data/billing';
 import { nameDaysLeft, nameLockedError, NAME_LOCKED_TEXT } from './nameLock';
 import NotificationSettings from './NotificationSettings';
 import { CustomSelect, Toggle } from './UIComponents';
-import { T, TT, Card, SecHdr, Btn, LinkBtn, PageTitle, fdLong, fn, settingsField, ABSENT, pageShell } from '@/components/Theme';
+import { T, TT, Card, SecHdr, Btn, LinkBtn, PageTitle, Disclosure, fd, fdLong, fn, settingsField, ABSENT, pageShell } from '@/components/Theme';
 import { SetList, SetRow, SaveNote, useAutosave } from './SettingsKit';
 import { AppPreferences, DEFAULT_PREFERENCES } from './useAppPreferences';
 import { downloadTableXlsx } from './exportCsv';
@@ -47,13 +47,14 @@ import { athensToday } from '@/lib/core/time';
 import { notifyError } from '@/components/Toast';
 import { SAY, failed } from '@/lib/core/dbError';
 import { useLoad } from '@/app/hooks/useLoad';
-import { Users, Bell, Palette, Accessibility, ShieldCheck, History, Database, Mail, UserRound, BadgeCheck, Sparkles } from 'lucide-react';
+import { Users, Bell, Palette, Accessibility, ShieldCheck, History, Database, Mail, UserRound, BadgeCheck, MessageSquare } from 'lucide-react';
 import { AccessibilitySettings } from './AccessibilitySettings';
-import { useBillingWords } from './useBillingWords';
+import { useBillingWords, fillWords } from './useBillingWords';
 import { useAppEn } from '@/lib/i18n/appEn';
 import LanguageSetting from './LanguageSetting';
 import { MYDATA_ON } from '@/lib/mydata/flag';
 import MsgLanguageSetting from './MsgLanguageSetting';
+import type { SettingsEn } from '@/lib/i18n/en/app/settings';
 
 // Φαίνεται μόνο σε όποιον έχει δώσει πρόσβαση σε γραφείο· φορτώνεται στον περιηγητή.
 const FirmAccess = dynamic(() => import('./FirmAccess').then(m => m.FirmAccess), { ssr: false });
@@ -100,37 +101,19 @@ const SETTINGS_FIELDS: readonly (readonly [string, string])[] = [
 const divider = { borderTop: '1px solid var(--border-subtle)', paddingTop: 16, marginTop: 16 } as const;
 
 /**
- * Ενότητα ρυθμίσεων που ελαχιστοποιείται. Ξεκινά κλειστή· ανοίγει με ένα κλικ.
- *
- * Η `hint` ΕΙΝΑΙ Ο ΛΟΓΟΣ ΠΟΥ ΤΟ ΚΛΕΙΣΤΟ ΔΕΝ ΕΙΝΑΙ ΚΡΥΦΟ. Έξι κλειστές
- * κεφαλίδες η μία κάτω από την άλλη έλεγαν μόνο το όνομά τους: για να μάθει ο
- * χρήστης αν το «Δεδομένα και απόρρητο» περιέχει τη διαγραφή λογαριασμού,
- * έπρεπε να το ανοίξει. Τρεις λέξεις δίπλα στον τίτλο λύνουν έξι ανοίγματα και
- * σβήνουν μόλις η ενότητα ανοίξει, γιατί τότε το λέει το ίδιο το περιεχόμενο.
+ * Ενότητα ρυθμίσεων: μία γραμμή της λίστας, το κοινό `Disclosure` (αξιολόγηση
+ * «πιο απλό», 29/11/2026). Ηταν δική της υλοποίηση, με υπότιτλο κάτω από
+ * κάθε τίτλο («Γλώσσα, θέμα και προθεσμίες»): επτά υπότιτλοι για επτά
+ * τίτλους που λένε ήδη τι περιέχουν. Το περιεχόμενο στήνεται μόνο ανοιχτό
+ * (`lazy`): η ομάδα, το ιστορικό και η ασφάλεια ρωτούν τη βάση μόνο όταν
+ * τα ζητήσεις.
  */
-function CollapsibleSection({ title, hint, icon, defaultOpen = false, children }: { title: string; hint?: string; icon: React.ReactNode; defaultOpen?: boolean; children: React.ReactNode }) {
-  const [open, setOpen] = useState(defaultOpen);
-  const panelId = useId();
-  // ═══ ΜΙΑ ΛΙΣΤΑ, ΟΧΙ ΕΞΙ ΚΑΡΤΕΣ (17/11/2026) ═══════════════════════════════
-  // Κάθε ενότητα ήταν δική της κάρτα με 16 κενό από κάτω· στο τηλέφωνο η
-  // υπόδειξη έπεφτε άλλοτε δίπλα και άλλοτε κάτω από τον τίτλο, ανάλογα με το
-  // μήκος της. Τώρα είναι γραμμές μιας ομάδας (`.set-group`), όπως στις
-  // ρυθμίσεις του τηλεφώνου: εικονίδιο στο απαλό accent, τίτλος, υπόδειξη
-  // πάντα από κάτω, βελάκι δεξιά. Το βελάκι δεν τυλίγεται ποτέ.
+function SettingsSection({ label, en, icon, children }: { label: string; en?: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="set-item" data-open={open || undefined}>
-      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-controls={panelId} className="po-sec-toggle set-item-btn">
-        <span className="set-item-ico" aria-hidden="true">{icon}</span>
-        <span className="set-item-text">
-          <span className="set-item-title">{title}</span>
-          {hint && !open && <span className="set-item-hint">{hint}</span>}
-        </span>
-        <svg aria-hidden="true" focusable="false" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="set-item-chev">
-          <path d="M6 9l6 6 6-6" />
-        </svg>
-      </button>
-      <div id={panelId} hidden={!open} className="set-item-panel">{open && children}</div>
-    </div>
+    <Disclosure lazy className="set-item"
+      summary={<><span className="set-item-ico" aria-hidden="true">{icon}</span><span className="set-item-title">{en ?? label}</span></>}>
+      {children}
+    </Disclosure>
   );
 }
 
@@ -156,6 +139,7 @@ function CollapsibleSection({ title, hint, icon, defaultOpen = false, children }
 // ═══════════════════════════════════════════════════════════════════════════
 export function AccountantAccess({ userId }: { userId: string }) {
   const O = useAppEn('overview');
+  const L = useAppEn('settings')?.accountant;
   const supabase = createClient();
   const [link, setLink] = useState<accountantLink.AccountantLink | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -163,7 +147,7 @@ export function AccountantAccess({ userId }: { userId: string }) {
   const [rotated, setRotated] = useState('');
   useEffect(() => {
     accountantLink.current(supabase, userId).then(l => { setLink(l); setLoaded(true); });
-    accountantLink.rotation(supabase, userId).then(r => setRotated(r ? accountantLink.rotatedSentence(r) : ''));
+    accountantLink.rotation(supabase, userId).then(r => setRotated(r ? (L ? L.rotated(fd(r.at), L.why[r.reason] ?? r.reason) : accountantLink.rotatedSentence(r)) : ''));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
 
@@ -174,7 +158,7 @@ export function AccountantAccess({ userId }: { userId: string }) {
     const firms = await import('@/lib/data/firms').then(m => m.ownerFirms(supabase));
     const names = firms.ok ? [...new Set(firms.data.filter(f => f.firmId).map(f => f.firmName ?? f.name))] : [];
     const list = names.length <= 1 ? names[0] : `${names.slice(0, -1).join(', ')} και ${names[names.length - 1]}`;
-    if (!await confirmDialog({
+    if (!await confirmDialog(L ? { title: L.revokeTitle, message: L.revokeMsg(names), confirmLabel: L.revoke, tone: 'negative' } : {
       title: 'Ανάκληση πρόσβασης λογιστή',
       message: 'Ο σύνδεσμος του λογιστή σταματά να ανοίγει.'
         + (names.length ? ` Κόβεται και η πρόσβαση ${names.length === 1 ? 'του γραφείου' : 'των γραφείων'} ${list}: κανένα μέλος δεν βλέπει πια τα στοιχεία σου.` : '')
@@ -185,19 +169,20 @@ export function AccountantAccess({ userId }: { userId: string }) {
     const ok = await accountantLink.revoke(supabase, userId);
     setBusy(false);
     if (ok) { setLink(l => (l ? { ...l, live: false } : l)); window.dispatchEvent(new Event(accountantLink.FIRMS_CHANGED)); }
-    else notifyError('Η πρόσβαση δεν ανακλήθηκε');
+    else notifyError(L ? L.notRevoked : 'Η πρόσβαση δεν ανακλήθηκε');
   };
 
   // Η κατάσταση λέγεται με πρόταση, όχι με χρώμα: το πράσινο και το κόκκινο δεν
   // φέρουν νόημα σε αυτό το προϊόν και μια λέξη διαβάζεται και χωρίς αυτά.
   const state = !loaded ? ''
+    : L ? (link?.live ? L.live(link.expiresAt ? fd(link.expiresAt) : null) : link ? L.lapsed : L.never)
     : link?.live ? `Ενεργή ${accountantLink.expiryLabel(link)}.`.replace(' .', '.')
     : link ? 'Καμία ενεργή πρόσβαση. Ο παλιός σύνδεσμος δεν απαντά πλέον.'
     : 'Καμία πρόσβαση δεν έχει δοθεί.';
 
   return (
-    <SetRow title="Πρόσβαση λογιστή"
-      desc="Ένας σύνδεσμος μόνο ανάγνωσης δίνει στον λογιστή σου την εικόνα εσόδων και δαπανών ανά χρήση. Χωρίς πελατολόγιο και χωρίς στοιχεία τρίτων.">
+    <SetRow title={L ? L.title : 'Πρόσβαση λογιστή'}
+      desc={L ? L.desc : 'Ένας σύνδεσμος μόνο ανάγνωσης δίνει στον λογιστή σου την εικόνα εσόδων και δαπανών ανά χρήση. Χωρίς πελατολόγιο και χωρίς στοιχεία τρίτων.'}>
       {state && (
         <div style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>
           {state}
@@ -219,7 +204,7 @@ export function AccountantAccess({ userId }: { userId: string }) {
           θέση με την «Ανάκληση του γραφείου» από κάτω. */}
       {link?.live && (
         <div style={{ marginTop: T.sp.md }}>
-          <Btn variant="secondary" onClick={cut} disabled={busy}>{busy ? 'Ανάκληση…' : 'Ανάκληση πρόσβασης'}</Btn>
+          <Btn variant="secondary" onClick={cut} disabled={busy}>{busy ? (L ? L.revoking : 'Ανάκληση…') : (L ? L.revoke : 'Ανάκληση πρόσβασης')}</Btn>
         </div>
       )}
     </SetRow>
@@ -233,6 +218,7 @@ export function AccountantAccess({ userId }: { userId: string }) {
 // ΑΠΟΔΕΙΞΟΥΜΕ τη συγκατάθεση και μια προεπιλογή δεν αποδεικνύει τίποτα.
 function MarketDataSharing({ userId }: { userId: string }) {
   const supabase = createClient();
+  const M = useAppEn('settings')?.market;
   const [on, setOn] = useState(false);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
@@ -256,9 +242,9 @@ function MarketDataSharing({ userId }: { userId: string }) {
     if (error) setOn(!v);   // επαναφορά αν η αποθήκευση απέτυχε
   };
   return (
-    <SetRow title="Συνεισφορά στα δεδομένα κοινότητας"
-      control={loaded ? <Toggle on={on} onChange={toggle} ariaLabel="Συνεισφορά στα δεδομένα κοινότητας" /> : null}
-      desc={<>
+    <SetRow title={M ? M.title : 'Συνεισφορά στα δεδομένα κοινότητας'}
+      control={loaded ? <Toggle on={on} onChange={toggle} ariaLabel={M ? M.title : 'Συνεισφορά στα δεδομένα κοινότητας'} /> : null}
+      desc={M ? M.desc : <>
         Τα ακίνητά σου συμμετέχουν <strong>ανώνυμα και συγκεντρωτικά</strong> στα δεδομένα αγοράς ανά περιοχή
         (διάμεση απόδοση και τιμή), ώστε κάθε ιδιοκτήτης να συγκρίνει ρεαλιστικά. Δεν κοινοποιείται ποτέ
         μεμονωμένο ακίνητο, διεύθυνση ή στοιχείο σου· εμφανίζονται μόνο περιοχές με τουλάχιστον πέντε
@@ -278,8 +264,18 @@ function MarketDataSharing({ userId }: { userId: string }) {
  * και με τη συνεδρία του ίδιου του ανθρώπου. Οσα δεν προλάβουν μπαίνουν σε
  * ουρά. Ο χρήστης σταματά μόνο για αυτά τα δύο, όχι για το μηδέν.
  */
+/** Ό,τι λέει το `leftoverText`, στα αγγλικά: οι ίδιοι κλάδοι, ο ίδιος αριθμός. */
+function leftoverEn(D: SettingsEn['remove'], r: DeleteReport): string {
+  if (r.ok === false) return `${D.leftoverBase} ${D.leftoverUnconfirmed}`;
+  const n = r.files_queued;
+  if (n === null || n === undefined) return `${D.leftoverBase} ${D.leftoverUncounted}`;
+  return `${D.leftoverBase} ${D.leftoverFiles(D.file(fn(n), n === 1))}`;
+}
+
 function DeleteAccount() {
   const supabase = createClient();
+  const D = useAppEn('settings')?.remove;
+  const X = useAppEn('errors');
   const [open, setOpen] = useState(false);
   const [confirmText, setConfirmText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -297,7 +293,9 @@ function DeleteAccount() {
       .catch(() => { /* αγνόησε: η απουσία ένδειξης δεν κλειδώνει τίποτα */ });
     return () => { alive = false; };
   }, [supabase]);
-  const ready = confirmText.trim().toUpperCase() === 'ΔΙΑΓΡΑΦΗ';
+  // Στα αγγλικά η λέξη είναι «DELETE»· στα ελληνικά μένει «ΔΙΑΓΡΑΦΗ».
+  const word = D ? D.word : 'ΔΙΑΓΡΑΦΗ';
+  const ready = confirmText.trim().toUpperCase() === word;
 
   const signOut = async () => {
     await supabase.auth.signOut();
@@ -325,28 +323,28 @@ function DeleteAccount() {
       payload = await res.json().catch(() => ({}));
       if (!res.ok) {
         const msg = (payload as { error?: string } | null)?.error;
-        setError(typeof msg === 'string' && msg ? msg : SAY.accountNotDeleted);
+        setError(X ? X.say.accountNotDeleted : typeof msg === 'string' && msg ? msg : SAY.accountNotDeleted);
         setBusy(false); return;
       }
     } catch {
-      setError('Ο λογαριασμός δεν διαγράφηκε. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.');
+      setError(D ? D.offline : 'Ο λογαριασμός δεν διαγράφηκε. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.');
       setBusy(false); return;
     }
     const report = (payload ?? {}) as DeleteReport;
     // Ο λογαριασμός έχει ήδη φύγει, οπότε η αποσύνδεση γίνεται ούτως ή άλλως:
     // εδώ κρίνεται μόνο αν ο χρήστης θα δει πρώτα τι δεν σβήστηκε.
-    if (shouldStop(report)) { setLeftover(leftoverText(report, fn)); setBusy(false); return; }
+    if (shouldStop(report)) { setLeftover(D ? leftoverEn(D, report) : leftoverText(report, fn)); setBusy(false); return; }
     await signOut();
   };
 
   return (
-    <SetRow title="Διαγραφή λογαριασμού"
-      desc={`Διαγράφει οριστικά τον λογαριασμό και όλα τα δεδομένα σου: ακίνητα, ενοικιαστές, πελάτες, δαπάνες, λογαριασμούς, έγγραφα και αρχεία. Η ενέργεια δεν αναιρείται. Αν θέλεις αντίγραφο, κάνε πρώτα την εξαγωγή δεδομένων παραπάνω. ${FILES_NOT_IN_EXPORT}`}>
+    <SetRow title={D ? D.title : 'Διαγραφή λογαριασμού'}
+      desc={D ? D.desc(D.files) : `Διαγράφει οριστικά τον λογαριασμό και όλα τα δεδομένα σου: ακίνητα, ενοικιαστές, πελάτες, δαπάνες, λογαριασμούς, έγγραφα και αρχεία. Η ενέργεια δεν αναιρείται. Αν θέλεις αντίγραφο, κάνε πρώτα την εξαγωγή δεδομένων παραπάνω. ${FILES_NOT_IN_EXPORT}`}>
       {has2fa && !leftover && (
         // Μόνο για όποιον έχει δεύτερο παράγοντα: η διαγραφή θα τον ζητήσει,
         // οπότε ας μην τον ξαφνιάσει τη στιγμή της οριστικής πράξης.
         <div style={{ background: 'var(--info-soft)', border: '1px solid var(--info-border)', borderRadius: T.radius.inner, padding: '10px 12px', marginBottom: 12, fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.5 }}>
-          Η διαγραφή θα ζητήσει τον κωδικό της εφαρμογής επαλήθευσης.
+          {D ? D.mfa : 'Η διαγραφή θα ζητήσει τον κωδικό της εφαρμογής επαλήθευσης.'}
         </div>
       )}
       {leftover ? (
@@ -357,7 +355,7 @@ function DeleteAccount() {
             {leftover}
           </div>
           <Btn variant="secondary" onClick={signOut}>
-            Αποσύνδεση
+            {D ? D.signOut : 'Αποσύνδεση'}
           </Btn>
         </div>
       ) : !open ? (
@@ -366,14 +364,14 @@ function DeleteAccount() {
         // οπότε μένει δευτερεύον. Οι τέσσερις χειριστές που έβαφαν κόκκινο σε
         // hover/focus έφυγαν: η `.po-btn` ξέρει και `:focus-visible` και αφή.
         <Btn variant="secondary" onClick={() => setOpen(true)}>
-          Διαγραφή του λογαριασμού μου
+          {D ? D.start : 'Διαγραφή του λογαριασμού μου'}
         </Btn>
       ) : (
         <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: T.radius.inner, padding: 16 }}>
           <div style={{ fontSize: 'var(--fs-base)', color: 'var(--text-primary)', fontFamily: T.font.sans, marginBottom: 10 }}>
-            Για επιβεβαίωση, γράψε <strong>ΔΙΑΓΡΑΦΗ</strong> στο πεδίο και πάτησε την οριστική διαγραφή.
+            {D ? D.confirm(D.word) : <>Για επιβεβαίωση, γράψε <strong>ΔΙΑΓΡΑΦΗ</strong> στο πεδίο και πάτησε την οριστική διαγραφή.</>}
           </div>
-          <input aria-label="Επιβεβαίωση διαγραφής" value={confirmText} onChange={e => setConfirmText(e.target.value)} placeholder="ΔΙΑΓΡΑΦΗ" autoFocus className="po-field"
+          <input aria-label={D ? D.confirmAria : 'Επιβεβαίωση διαγραφής'} value={confirmText} onChange={e => setConfirmText(e.target.value)} placeholder={word} autoFocus className="po-field"
             style={{ ...settingsField, maxWidth: 260, marginBottom: 12 }} />
           {error && <div style={{ fontSize: 12, color: 'var(--negative)', fontFamily: T.font.sans, marginBottom: 10 }}>{error}</div>}
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -384,10 +382,10 @@ function DeleteAccount() {
               onFocus={e => { if (ready && !busy) { e.currentTarget.style.background = 'var(--negative)'; e.currentTarget.style.borderColor = 'var(--negative)'; e.currentTarget.style.color = 'var(--text-inverse)'; } }}
               onBlur={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = 'var(--border-default)'; e.currentTarget.style.color = ready && !busy ? 'var(--text-primary)' : 'var(--text-tertiary)'; }}
               style={{ appearance: 'none', cursor: ready && !busy ? 'pointer' : 'not-allowed', padding: '9px 18px', borderRadius: T.radius.btn, border: '1px solid var(--border-default)', background: 'transparent', color: ready && !busy ? 'var(--text-primary)' : 'var(--text-tertiary)', fontFamily: T.font.sans, fontSize: 12, fontWeight: 700, transition: 'background 0.15s, color 0.15s, border-color 0.15s' }}>
-              {busy ? 'Διαγραφή…' : 'Οριστική διαγραφή'}
+              {busy ? (D ? D.deleting : 'Διαγραφή…') : (D ? D.final : 'Οριστική διαγραφή')}
             </button>
             <Btn variant="secondary" onClick={() => { setOpen(false); setConfirmText(''); setError(null); }} disabled={busy}>
-              Ακύρωση
+              {D ? D.cancel : 'Ακύρωση'}
             </Btn>
           </div>
         </div>
@@ -416,6 +414,7 @@ function IdentityRow({ label, value, empty, type = 'text', placeholder, locked =
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const P = useAppEn('settings')?.profile;
 
   const commit = async () => {
     const v = draft.trim();
@@ -439,7 +438,7 @@ function IdentityRow({ label, value, empty, type = 'text', placeholder, locked =
           {/* Τόνος `quiet`: στην ηρεμία ήταν γκρι και όχι τονισμένο — μια σειρά
               ρύθμισης δεν θέλει μπλε στην άκρη της. */}
           <LinkBtn tone="quiet" onClick={() => { setDraft(value); setMsg(null); setEdit(true); }} disabled={locked}>
-            Αλλαγή
+            {P ? P.change : 'Αλλαγή'}
           </LinkBtn>
         </div>
       ) : (
@@ -448,8 +447,8 @@ function IdentityRow({ label, value, empty, type = 'text', placeholder, locked =
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <input type={type} autoFocus value={draft} onChange={e => setDraft(e.target.value)} className="po-field"
               aria-label={label} placeholder={placeholder} style={{ ...settingsField, flex: 1, minWidth: 200 }} />
-            <Btn variant="primary" onClick={commit} disabled={busy}>{busy ? 'Αποθήκευση…' : 'Αποθήκευση'}</Btn>
-            <Btn variant="secondary" onClick={() => setEdit(false)} disabled={busy}>Ακύρωση</Btn>
+            <Btn variant="primary" onClick={commit} disabled={busy}>{busy ? (P ? P.saving : 'Αποθήκευση…') : (P ? P.save : 'Αποθήκευση')}</Btn>
+            <Btn variant="secondary" onClick={() => setEdit(false)} disabled={busy}>{P ? P.cancel : 'Ακύρωση'}</Btn>
           </div>
         </div>
       )}
@@ -469,6 +468,8 @@ function IdentityRow({ label, value, empty, type = 'text', placeholder, locked =
 // εκεί που το γράφεις.
 function ProfileCard({ userId, email }: { userId: string; email: string }) {
   const supabase = createClient();
+  const P = useAppEn('settings')?.profile;
+  const X = useAppEn('errors');
   const [name, setName] = useState('');
   const [changedAt, setChangedAt] = useState<string | null>(null);
 
@@ -487,28 +488,28 @@ function ProfileCard({ userId, email }: { userId: string; email: string }) {
   const saveEmail = async (v: string) => {
     const { error } = await supabase.auth.updateUser({ email: v });
     return error
-      ? { ok: false, text: SAY.changeFailed }
-      : { ok: true, text: 'Σου στείλαμε σύνδεσμο επιβεβαίωσης στη νέα διεύθυνση.' };
+      ? { ok: false, text: X ? X.say.changeFailed : SAY.changeFailed }
+      : { ok: true, text: P ? P.emailSent : 'Σου στείλαμε σύνδεσμο επιβεβαίωσης στη νέα διεύθυνση.' };
   };
   const saveName = async (v: string) => {
     // ΤΗ ΣΦΡΑΓΙΔΑ ΤΗ ΓΡΑΦΕΙ Η ΒΑΣΗ (20261110131000, lock_full_name_change). Ως
     // τις 10/11/2026 τη γραφε αυτή η οθόνη, οπότε ο κανόνας «μία φορά τον μήνα»
     // παρακαμπτόταν με απευθείας κλήση. Τώρα η βάση αρνείται με `full_name_locked`.
     const { error } = await billing.save(supabase, userId, { full_name: v });
-    if (error) return { ok: false, text: nameLockedError(error) ? NAME_LOCKED_TEXT : failed('Το όνομα δεν αποθηκεύτηκε', error) };
+    if (error) return { ok: false, text: nameLockedError(error) ? (P ? P.nameLocked : NAME_LOCKED_TEXT) : X && P ? X.failed(P.nameFailed, error) : failed('Το όνομα δεν αποθηκεύτηκε', error) };
     setName(v); if (name.trim()) setChangedAt(new Date().toISOString());
     return null;
   };
 
   return (
     <Card className="acc-section">
-      <SecHdr label="Προφίλ" />
+      <SecHdr label={P ? P.title : 'Προφίλ'} />
       <SetList>
-        <IdentityRow label="Ηλεκτρονικό ταχυδρομείο" value={email} empty={ABSENT}
-          type="email" placeholder="ονομα@email.com" icon={<Mail size={16} />} onSave={saveEmail} />
-        <IdentityRow label="Όνομα ή επωνυμία" value={name} empty={ABSENT}
-          placeholder="Το όνομά σου" locked={nameLocked} icon={<UserRound size={16} />} onSave={saveName}
-          hint={nameLocked
+        <IdentityRow label={P ? P.email : 'Ηλεκτρονικό ταχυδρομείο'} value={email} empty={ABSENT}
+          type="email" placeholder={P ? P.emailPh : 'ονομα@email.com'} icon={<Mail size={16} />} onSave={saveEmail} />
+        <IdentityRow label={P ? P.name : 'Όνομα ή επωνυμία'} value={name} empty={ABSENT}
+          placeholder={P ? P.namePh : 'Το όνομά σου'} locked={nameLocked} icon={<UserRound size={16} />} onSave={saveName}
+          hint={P ? (nameLocked ? P.nameAgain(daysLeft) : P.nameLocked) : nameLocked
             ? `Το όνομα αλλάζει μία φορά τον μήνα. Ξανά σε ${daysLeft} ${daysLeft === 1 ? 'ημέρα' : 'ημέρες'}.`
             : NAME_LOCKED_TEXT} />
       </SetList>
@@ -533,9 +534,6 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
   const chosenType: ProfileType = declaredType ?? profileType;
   // Το αγγλικό λεξικό του Λογαριασμού, ή `null` στα ελληνικά (lib/i18n/appEn.tsx).
   const E = useAppEn('settings');
-  /** Τίτλος και υπότιτλος μιας ενότητας: ελληνικά όπως ήταν, ή τα αγγλικά της. */
-  const sec = (key: string, el: { title: string; hint: string }): { title: string; hint: string } =>
-    E ? { title: E.sections[key][0], hint: E.sections[key][1] } : el;
   const supabase = createClient();
 
   // Ταυτότητα λογαριασμού & χρέωσης
@@ -733,6 +731,8 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
   const trial = trialState(ent);
   const trialShowing = trial.active && normalizePlan(plan) === 'free' && !comp && !partner;
   const billingWords = useBillingWords();
+  // Στα αγγλικά οι γραμμές δοκιμής και δωρεάν μηνών από το billingWords (φάση 14).
+  const AW = E ? billingWords?.screens?.account ?? null : null;
   const propLimit = propertyLimit(ent);
   const propLimitLabel = propLimit === Infinity ? 'απεριόριστα' : String(propLimit);
   const atLimit = propLimit !== Infinity && (propertyCount ?? 0) >= propLimit;
@@ -756,7 +756,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
       .map(([key, label]) => [label, String((s as Record<string, unknown>)[key] ?? '').trim()])
       .filter(([, value]) => value !== '');
     if (rows.length === 0) {
-      setSheetNote(sUnread
+      setSheetNote(E ? (sUnread ? E.data.sheetFailed : E.data.sheetEmpty) : sUnread
         ? 'Δεν διαβάστηκαν οι ρυθμίσεις του ακινήτου, οπότε δεν ξέρουμε τι υπάρχει. Ανανέωσε τη σελίδα και δοκίμασε ξανά.'
         : 'Δεν υπάρχει καμία καταχωρημένη ρύθμιση σε αυτό το ακίνητο.');
       return;
@@ -772,19 +772,20 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
     setExporting(true); setExportErr(''); setExportOk('');
     const res = await exportAllData();
     setExporting(false);
-    if (!res.ok) { setExportErr('Δεν ήταν δυνατή η εξαγωγή αυτή τη στιγμή. Δοκίμασε ξανά.'); return; }
+    if (!res.ok) { setExportErr(E ? E.data.exportFailed : 'Δεν ήταν δυνατή η εξαγωγή αυτή τη στιγμή. Δοκίμασε ξανά.'); return; }
     // ΤΙ ΚΑΤΕΒΗΚΕ, ΜΕ ΑΡΙΘΜΟΥΣ. Ένα αρχείο που εμφανίζεται στις λήψεις χωρίς
     // καμία ένδειξη δεν επιβεβαιώνει τίποτα — και σε αίτημα φορητότητας
     // δεδομένων ο χρήστης έχει κάθε λόγο να θέλει να ξέρει ότι πήρε τα πάντα.
-    setExportOk(`Κατέβηκαν ${fn(res.rows ?? 0)} εγγραφές από ${fn(res.tables ?? 0)} πίνακες.`);
+    setExportOk(E ? E.data.exported(fn(res.rows ?? 0), fn(res.tables ?? 0)) : `Κατέβηκαν ${fn(res.rows ?? 0)} εγγραφές από ${fn(res.tables ?? 0)} πίνακες.`);
   };
 
   // Ο ΤΡΟΠΟΣ ΧΡΗΣΗΣ ΔΕΝ ΛΕΓΕΤΑΙ ΟΠΩΣ ΤΟ ΠΑΚΕΤΟ. Η κάρτα «Επαγγελματίας»
   // στεκόταν κάτω από το «Πακέτο Επαγγελματίας» της ίδιας ενότητας και ο
   // χρήστης δεν ήξερε ποιο από τα δύο διαλέγει. Οι κάρτες λένε για ποιον είναι.
-  const PROFILE_OPTS: { v: ProfileType; title: string; sub: string }[] = [
-    { v: 'individual', title: 'Για τα δικά μου ακίνητα', sub: 'Λίγα ακίνητα' },
-    { v: 'professional', title: 'Για πελάτες ή χαρτοφυλάκιο', sub: 'Πολλά ακίνητα και ομάδα' },
+  // Ο υπότιτλος κάθε κάρτας («Λίγα ακίνητα») έφυγε («πιο απλό»): ο τίτλος το λέει.
+  const PROFILE_OPTS: { v: ProfileType; title: string }[] = [
+    { v: 'individual', title: E ? E.plan.individual : 'Για τα δικά μου ακίνητα' },
+    { v: 'professional', title: E ? E.plan.professional : 'Για πελάτες ή χαρτοφυλάκιο' },
   ];
 
   return (
@@ -822,17 +823,17 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
           <div className="set-plan" style={{ minWidth: 0 }}>
             <span className="set-item-ico" aria-hidden="true"><BadgeCheck size={16} /></span>
             <span style={{ minWidth: 0 }}>
-              <span className="set-plan-name">{planMeta.name}</span>
+              <span className="set-plan-name">{E ? E.plan.name(effPlan) : planMeta.name}</span>
               {propertyCount != null && (
                 <span className="set-plan-tag" style={{ fontVariantNumeric: 'tabular-nums', color: atLimit ? 'var(--warning-on-container)' : undefined }}>
-                  {propertyCount} από {propLimitLabel} {propLimit === 1 ? 'ακίνητο' : 'ακίνητα'}{atLimit ? ' · στο όριο' : nearLimit ? ' · ένα ακόμη και φτάνεις το όριο' : ''}
+                  {E ? <>{E.plan.count(propertyCount, propLimit === Infinity ? E.plan.unlimited : String(propLimit), propLimit === 1)}{atLimit ? E.plan.atLimit : nearLimit ? E.plan.nearLimit : ''}</> : <>{propertyCount} από {propLimitLabel} {propLimit === 1 ? 'ακίνητο' : 'ακίνητα'}{atLimit ? ' · στο όριο' : nearLimit ? ' · ένα ακόμη και φτάνεις το όριο' : ''}</>}
                 </span>
               )}
             </span>
           </div>
           {/* ΔΕΥΤΕΡΕΥΟΝ: οι Ρυθμίσεις δεν έχουν μία κύρια κίνηση. */}
           <Btn variant="secondary" onClick={() => showManage ? setShowManage(false) : openManage()}>
-            {showManage ? 'Κλείσιμο' : 'Διαχείριση'}
+            {showManage ? (E ? E.plan.close : 'Κλείσιμο') : (E ? E.plan.manage : 'Διαχείριση')}
           </Btn>
         </div>
 
@@ -849,8 +850,8 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
         {trialShowing && (
           <div style={{ marginTop: 14, display: 'flex', alignItems: 'flex-start', gap: 10, background: 'var(--accent-dim)', border: '1px solid var(--accent-border)', borderRadius: T.radius.inner, padding: '12px 14px' }}>
             <span className="acc-live-dot accent" style={{ width: 6, height: 6, background: 'var(--accent)', flexShrink: 0, marginTop: 6 }} />
-            <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55 }}>
-              Δοκιμάζεις το <strong style={{ color: 'var(--text-primary)' }}>{PLANS[effPlan].name}</strong> για {trial.daysLeft === 1 ? 'ακόμη μία ημέρα' : `ακόμη ${trial.daysLeft} ημέρες`}, χωρίς χρέωση.
+            <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55 }} lang={E && !AW ? 'el' : undefined} title={E && !AW ? E.plan.greekNote : undefined}>
+              {AW && E ? fillWords(AW.trying, { plan: E.plan.name(effPlan), days: trial.daysLeft === 1 ? AW.oneMoreDay : fillWords(AW.moreDays, { n: trial.daysLeft }) }) : <>Δοκιμάζεις το <strong style={{ color: 'var(--text-primary)' }}>{PLANS[effPlan].name}</strong> για {trial.daysLeft === 1 ? 'ακόμη μία ημέρα' : `ακόμη ${trial.daysLeft} ημέρες`}, χωρίς χρέωση.</>}
               {/* ΤΙ ΓΙΝΕΤΑΙ ΣΤΗ ΛΗΞΗ ΤΟ ΛΕΝΕ ΟΙ ΟΡΟΙ, ΟΧΙ ΑΥΤΗ Η ΟΘΟΝΗ. Εγραφε με
                   το χέρι «τα δεδομένα σου ανέπαφα», ενώ με ενεργή χρέωση οι Οροι
                   λένε διαγραφή μετά την περίοδο χάριτος. Η πρόταση έρχεται από το
@@ -864,7 +865,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
         {comp && (
           <div style={{ marginTop: 14, display: 'flex', alignItems: 'flex-start', gap: 10, background: 'var(--positive-soft)', border: '1px solid var(--positive-border)', borderRadius: T.radius.inner, padding: '12px 14px' }}>
             <span className="acc-live-dot" style={{ width: 6, height: 6, background: 'var(--positive)', flexShrink: 0, marginTop: 6 }} />
-            <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55 }}>
+            <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55 }} lang={E && !AW ? 'el' : undefined} title={E && !AW ? E.plan.greekNote : undefined}>
               {/* «ΕΩΣ ΤΙΣ 1 ΙΑΝΟΥΑΡΙΟΥ 2100». Δύο λάθη σε μία φράση. Το «τις»
                   θέλει πληθυντικό ημερομηνιών, όχι «1 Ιανουαρίου». Και το 2100
                   δεν είναι ημερομηνία: είναι η τιμή που γράφει ο κώδικας όταν η
@@ -874,19 +875,21 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
               {/* ΚΑΙ ΧΩΡΙΣ «ΧΩΡΙΣ ΗΜΕΡΟΜΗΝΙΑ ΛΗΞΗΣ». Υπόσχεση αόριστης διάρκειας
                   δίπλα σε πακέτο δεν γράφεται· όταν δεν υπάρχει ημερομηνία, η
                   πρόταση απλώς δεν λέει ημερομηνία. */}
-              Έχεις το «<strong style={{ color: 'var(--text-primary)' }}>{PLANS[comp.plan].name}</strong>» χωρίς χρέωση
-              {isOpenEnded(comp.until) ? null : <> έως και {fdLong(comp.until)}</>}, από το Πρόγραμμα πρόσκλησης.
+              {AW && E ? fillWords(AW.comp, { plan: E.plan.name(comp.plan), until: isOpenEnded(comp.until) ? '' : fillWords(AW.compUntil, { date: fd(comp.until) }) }) : <>Έχεις το «<strong style={{ color: 'var(--text-primary)' }}>{PLANS[comp.plan].name}</strong>» χωρίς χρέωση
+              {isOpenEnded(comp.until) ? null : <> έως και {fdLong(comp.until)}</>}, από το Πρόγραμμα πρόσκλησης.</>}
             </div>
           </div>
         )}
 
-        {/* Τρόπος χρήσης: Ιδιώτης / Επαγγελματίας */}
-        <div style={divider}>
+        {/* Τρόπος χρήσης: Ιδιώτης / Επαγγελματίας. ΜΕΣΑ ΣΤΗ «ΔΙΑΧΕΙΡΙΣΗ»
+            («πιο απλό», 29/11/2026): δύο μεγάλες κάρτες επιλογής για κάτι που
+            αλλάζει μία φορά στη ζωή του λογαριασμού δεν μένουν πάντα ανοιχτές. */}
+        {showManage && <div style={divider}>
           {/* «Αλλάζει όποτε θέλεις» έφυγε (αξιολόγηση σχεδίασης 3): δύο κάρτες
               επιλογής το λένε μόνες τους. */}
-          <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans, marginBottom: partner ? 4 : 14 }}>Τρόπος χρήσης</div>
+          <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans, marginBottom: partner ? 4 : 14 }}>{E ? E.plan.usage : 'Τρόπος χρήσης'}</div>
           {partner && (
-            <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginBottom: 14, lineHeight: 1.5 }}>Είσαι ενεργός συνεργάτης PROPERWISE.</div>
+            <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginBottom: 14, lineHeight: 1.5 }}>{E ? E.plan.partner : 'Είσαι ενεργός συνεργάτης PROPERWISE.'}</div>
           )}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 12 }}>
             {PROFILE_OPTS.map(o => {
@@ -903,19 +906,18 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
                   style={{ textAlign: 'left', cursor: 'pointer', borderRadius: T.radius.card, padding: T.sp.lg, border: `1px solid ${on ? 'var(--accent)' : 'var(--border-default)'}`, background: on ? 'var(--accent-soft)' : 'var(--bg-surface)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                     <span style={{ fontSize: 15, fontWeight: 700, color: on ? 'var(--accent)' : 'var(--text-primary)', fontFamily: T.font.sans }}>{o.title}</span>
-                    <span style={{ width: 20, height: 20, borderRadius: '50%', flexShrink: 0, border: `2px solid ${on ? 'var(--accent)' : 'var(--border-default)'}`, background: on ? 'var(--accent)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <span style={{ width: 20, height: 20, borderRadius: T.radius.pill, flexShrink: 0, border: `2px solid ${on ? 'var(--accent)' : 'var(--border-default)'}`, background: on ? 'var(--accent)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       {on && <svg aria-hidden="true" width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="var(--accent-text)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>}
                     </span>
                   </div>
-                  <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, marginTop: 4, lineHeight: 1.5 }}>{o.sub}</div>
                   {needsPlan && (
-                    <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginTop: 8 }}>Ανοίγει με το πακέτο «{PLANS.agency.name}».</div>
+                    <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginTop: 8 }}>{E ? E.plan.opensWith(E.plan.name('agency')) : <>Ανοίγει με το πακέτο «{PLANS.agency.name}».</>}</div>
                   )}
                 </button>
               );
             })}
           </div>
-        </div>
+        </div>}
 
         {/* ═══ Η ΠΡΟΩΡΗ ΠΡΟΣΒΑΣΗ ΕΦΥΓΕ ΑΠΟ ΕΔΩ ══════════════════════════════
             Δύο σειρές κειμένου για εφαρμογή κινητού που δεν έχει βγει και δεν
@@ -951,16 +953,16 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
       <Card className="acc-section set-group" style={{ animationDelay: '140ms', padding: 0 }}>
       {/* ── ΟΡΓΑΝΙΣΜΟΣ & ΟΜΑΔΑ (Επαγγελματίας ή μέλος ομάδας) ───────────── */}
       {(profileType === 'professional' || inOrg) && (
-        <CollapsibleSection {...sec('org', { title: 'Οργανισμός και ομάδα', hint: 'Μέλη και δικαιώματα' })} icon={<Users size={16} />}>
+        <SettingsSection label="Οργανισμός και ομάδα" en={E?.sections.org[0]} icon={<Users size={16} />}>
           <OrgTeam userId={userId} />
-        </CollapsibleSection>
+        </SettingsSection>
       )}
 
-      <CollapsibleSection {...sec('notifications', { title: 'Ειδοποιήσεις', hint: 'Υπενθυμίσεις και μηνύματα' })} icon={<Bell size={16} />}>
+      <SettingsSection label="Ειδοποιήσεις" en={E?.sections.notifications[0]} icon={<Bell size={16} />}>
         <NotificationSettings userId={userId} />
-      </CollapsibleSection>
+      </SettingsSection>
 
-      <CollapsibleSection {...sec('appearance', { title: 'Εμφάνιση και γλώσσα', hint: 'Γλώσσα, θέμα και προθεσμίες' })} icon={<Palette size={16} />}>
+      <SettingsSection label="Εμφάνιση και γλώσσα" en={E?.sections.appearance[0]} icon={<Palette size={16} />}>
         <SetList>
           {/* Η ΓΛΩΣΣΑ ΗΤΑΝ ΣΤΟΝ ΤΙΤΛΟ ΤΗΣ ΕΝΟΤΗΤΑΣ ΚΑΙ ΠΟΥΘΕΝΑ ΑΛΛΟΥ. Τώρα είναι η
               πρώτη της γραμμή (LanguageSetting.tsx). */}
@@ -1007,21 +1009,21 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
             <SaveNote state={prefsState} />
           </div>
         </SetList>
-      </CollapsibleSection>
+      </SettingsSection>
 
-      <CollapsibleSection {...sec('a11y', { title: 'Προσβασιμότητα', hint: 'Κείμενο, αντίθεση, κίνηση, φωνή' })} icon={<Accessibility size={16} />}>
+      <SettingsSection label="Προσβασιμότητα" en={E?.sections.a11y[0]} icon={<Accessibility size={16} />}>
         <AccessibilitySettings />
-      </CollapsibleSection>
+      </SettingsSection>
 
-      <CollapsibleSection {...sec('security', { title: 'Ασφάλεια', hint: 'Κωδικός και επαλήθευση δύο βημάτων' })} icon={<ShieldCheck size={16} />}>
+      <SettingsSection label="Ασφάλεια" en={E?.sections.security[0]} icon={<ShieldCheck size={16} />}>
         <SecuritySettings />
-      </CollapsibleSection>
+      </SettingsSection>
 
-      <CollapsibleSection {...sec('activity', { title: 'Δραστηριότητα', hint: 'Το ιστορικό των ενεργειών σου' })} icon={<History size={16} />}>
+      <SettingsSection label="Δραστηριότητα" en={E?.sections.activity[0]} icon={<History size={16} />}>
         <ActivityLog />
-      </CollapsibleSection>
+      </SettingsSection>
 
-      <CollapsibleSection {...sec('data', { title: 'Δεδομένα και απόρρητο', hint: 'Εισαγωγή, εξαγωγή, λογιστής, διαγραφή' })} icon={<Database size={16} />}>
+      <SettingsSection label="Δεδομένα και απόρρητο" en={E?.sections.data[0]} icon={<Database size={16} />}>
         <SetList>
           {/* Η ΕΙΣΑΓΩΓΗ ΠΡΩΤΗ. Ολα τα υπόλοιπα εδώ βγάζουν δεδομένα προς τα έξω
               ή τα κλείνουν· αυτό είναι το μόνο που τα φέρνει μέσα και είναι το
@@ -1031,13 +1033,13 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
               ΜΕΣΑ, το ημερολόγιο βγάζει τις προθεσμίες ΕΞΩ, εκεί που ο
               ιδιοκτήτης κοιτάζει ήδη κάθε μέρα. */}
           <CalendarFeedRow userId={userId} />
-          <SetRow title="Εξαγωγή όλων των δεδομένων" desc={`Κάθε εγγραφή που σε αφορά, σε ένα αρχείο JSON: η μορφή που ζητά το δικαίωμα φορητότητας, για μεταφορά σε άλλη υπηρεσία. ${FILES_NOT_IN_EXPORT} Για ανάγνωση, κάθε καρτέλα έχει δική της εξαγωγή Excel.`}
-            control={<Btn variant="secondary" onClick={exportAll} disabled={exporting}>{exporting ? 'Εξαγωγή…' : 'Εξαγωγή όλων'}</Btn>}>
+          <SetRow title={E ? E.data.exportAll : 'Εξαγωγή όλων των δεδομένων'} desc={E ? E.data.exportAllDesc(E.remove.files) : `Όλες οι εγγραφές σου σε ένα αρχείο JSON, για μεταφορά σε άλλη υπηρεσία. ${FILES_NOT_IN_EXPORT}`}
+            control={<Btn variant="secondary" onClick={exportAll} disabled={exporting}>{exporting ? (E ? E.data.exporting : 'Εξαγωγή…') : (E ? E.data.exportAllBtn : 'Εξαγωγή όλων')}</Btn>}>
             {exportErr && <div style={{ ...TT.bodySm, color: 'var(--negative)' }}>{exportErr}</div>}
             {exportOk && <div style={{ ...TT.bodySm }}>{exportOk}</div>}
           </SetRow>
-          <SetRow title="Εξαγωγή ρυθμίσεων ακινήτου" desc="Ιδιοκτήτης, πάροχοι, διαχειριστής και ασφάλεια αυτού του ακινήτου, σε φύλλο Excel."
-            control={<Btn variant="secondary" onClick={exportSettingsSheet}>Εξαγωγή Excel</Btn>}>
+          <SetRow title={E ? E.data.sheet : 'Εξαγωγή ρυθμίσεων ακινήτου'} desc={E ? E.data.sheetDesc : 'Ιδιοκτήτης, πάροχοι, διαχειριστής και ασφάλεια, σε Excel.'}
+            control={<Btn variant="secondary" onClick={exportSettingsSheet}>{E ? E.data.sheetBtn : 'Εξαγωγή Excel'}</Btn>}>
             {sheetNote && <div style={{ ...TT.bodySm }}>{sheetNote}</div>}
           </SetRow>
           <AccountantAccess userId={userId} />
@@ -1046,34 +1048,32 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
           <MarketDataSharing userId={userId} />
           {/* Η εμπιστοσύνη δεν είναι μόνο για τη σελίδα πωλήσεων: ο υπάρχων χρήστης
               πρέπει να βρίσκει με ένα κλικ πού ζουν τα δεδομένα του και ποιοι είμαστε. */}
-          <SetRow title="Πού φυλάσσονται τα δεδομένα σου"
-            desc="Ποιοι είμαστε, σε ποια χώρα βρίσκονται τα δεδομένα σου, ποιος μπορεί να τα δει και τι δεν κάνουμε ποτέ μ’ αυτά.">
+          <SetRow title={E ? E.data.where : 'Πού φυλάσσονται τα δεδομένα σου'}
+            desc={E ? E.data.whereDesc : 'Ποιοι είμαστε, σε ποια χώρα βρίσκονται τα δεδομένα σου, ποιος μπορεί να τα δει και τι δεν κάνουμε ποτέ μ’ αυτά.'}>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <a href="/trust" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}><Btn variant="secondary">Ποιοι είμαστε</Btn></a>
-              <a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}><Btn variant="ghost">Πολιτική απορρήτου</Btn></a>
-              <a href="/terms" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}><Btn variant="ghost">Όροι χρήσης</Btn></a>
+              <a href={E ? '/en/trust' : '/trust'} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}><Btn variant="secondary">{E ? E.data.who : 'Ποιοι είμαστε'}</Btn></a>
+              <a href={E ? '/en/privacy' : '/privacy'} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}><Btn variant="ghost">{E ? E.data.privacy : 'Πολιτική απορρήτου'}</Btn></a>
+              <a href={E ? '/en/terms' : '/terms'} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}><Btn variant="ghost">{E ? E.data.terms : 'Όροι χρήσης'}</Btn></a>
             </div>
           </SetRow>
           <DeleteAccount />
         </SetList>
-      </CollapsibleSection>
+      </SettingsSection>
 
-      <CollapsibleSection {...sec('roadmap', { title: 'Τι έρχεται', hint: 'Εφαρμογή κινητού, σύνδεση με τράπεζα' })} icon={<Sparkles size={16} />}>
-        <SettingsRoadmap userId={userId} releaseFrom={releaseFrom} bare />
-      </CollapsibleSection>
-
-      </Card>
-
-      {/* ── ΓΡΑΨΕ ΜΑΣ ─────────────────────────────────────────────────────
-          ΜΙΑ ΦΟΡΜΑ, ΟΧΙ ΔΥΟ (Μ17, 23/11/2026). Η «Υποστήριξη» και το «Κάνε το
-          PROPERWISE καλύτερο» ήταν δύο κάρτες με πεδίο κειμένου και «Αποστολή»
-          η μία κάτω από την άλλη. Τώρα ο χρήστης λέει αν γράφει για πρόβλημα ή
-          για ιδέα και φεύγει από τον σωστό δρόμο (WriteToUs.tsx). Το «Τι
-          έρχεται» δεν είναι ρύθμιση ούτε διαφήμιση ανάμεσά τους: έγινε γραμμή
-          της λίστας, πιο πάνω. Η υποστήριξη στέλνει με τη συνεδρία, οπότε η
-          προτεραιότητα του πακέτου είναι εγγυημένη (app/api/support). */}
-      <Card className="acc-section" style={{ animationDelay: '290ms', marginBottom: T.sp.lg }}>
+      {/* ── ΓΡΑΨΕ ΜΑΣ, ΩΣ ΓΡΑΜΜΗ ΤΗΣ ΛΙΣΤΑΣ (Μ17· «πιο απλό», 29/11/2026) ──
+          Μία φόρμα με «Πρόβλημα / Ιδέα» (WriteToUs.tsx). Ηταν πάντα ανοιχτή κάτω
+          από τη λίστα και η «Αποστολή» της ήταν το μόνο γεμάτο κουμπί της
+          σελίδας. Τώρα ανοίγει όταν τη ζητήσεις. Το «Τι έρχεται» δεν είναι
+          ρύθμιση: ζει μέσα στη «Γράψε μας», κάτω από τη φόρμα, κλειστό. */}
+      <SettingsSection label="Γράψε μας" en={E?.writeUs.title} icon={<MessageSquare size={16} />}>
         <WriteToUs plan={releaseFrom} en={E?.writeUs} />
+        <div style={{ marginTop: T.sp.lg }}>
+          <Disclosure lazy summary={E ? E.sections.roadmap[0] : 'Τι έρχεται'}>
+            <SettingsRoadmap userId={userId} releaseFrom={releaseFrom} bare />
+          </Disclosure>
+        </div>
+      </SettingsSection>
+
       </Card>
 
     </div>

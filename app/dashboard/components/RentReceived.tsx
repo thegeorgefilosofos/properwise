@@ -50,8 +50,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { T, TT, Modal, Btn, InfoBanner, fieldRow, fe, fd } from '@/components/Theme';
 import { CustomSelect, DatePicker } from './UIComponents';
 import { PAY_METHODS, type PayMethod } from './TabTenantTypes';
-import { setRentDueOccurrencePaid } from './TabTenantHelpers';
-import * as rentStore from '@/lib/data/rent';
+import { recordRentPaid } from './rentPaid';
+import { leaseMethod } from '@/lib/home/rentTap';
 import { saved } from '@/components/dbWrite';
 import { notifyOk, notifyError } from '@/components/Toast';
 import type { CashLine } from '@/lib/home/cash';
@@ -93,7 +93,7 @@ export default function RentReceived({
   // useEffect εδώ θα κρατούσε επιλεγμένη μια δόση που δεν υπάρχει.
   const [touched, setTouched] = useState<Set<string> | null>(null);
   const [paidDate, setPaidDate] = useState(today);
-  const [method, setMethod] = useState<PayMethod>(leaseViaBank ? 'Τραπεζική κατάθεση' : 'Μετρητά');
+  const [method, setMethod] = useState<PayMethod>(leaseMethod(leaseViaBank));
   const [busy, setBusy] = useState(false);
   // Τα αγγλικά του παραθύρου, ή `null` στα ελληνικά. Στα αγγλικά το παράθυρο
   // περιμένει το λεξικό του (λίγα χιλιοστά) αντί να δείξει ένα καρέ ελληνικά.
@@ -135,21 +135,18 @@ export default function RentReceived({
     for (const l of selected) {
       const ref = l.rent;
       if (!ref) continue;
-      const ok = await sv('Η είσπραξη δεν καταχωρήθηκε','receiptNotRecorded',
-        rentStore.markPaid(supabase, ref.id, l.due, paidDate, method));
-      if (!ok) continue;
-      done++;
-      // Η υπενθύμιση του ημερολογίου κλείνει μαζί — αλλιώς το app θυμίζει ενοίκιο
-      // που μόλις εισπράχθηκε. Best-effort: δεν μπλοκάρει την καταχώρηση.
-      //
       // Η ΓΡΑΜΜΗ ΕΧΕΙ ΤΟΝ ΛΟΓΟ ΓΙΑ ΤΟ ΠΟΥ ΑΝΗΚΕΙ. Οταν έρχεται από ΕΝΑ ακίνητο,
       // δεν κουβαλά τίποτα και ισχύουν τα δεδομένα της οθόνης· από το
       // Χαρτοφυλάκιο, κάθε δόση ξέρει το δικό της ακίνητο και τη δική της μίσθωση.
-      const forProperty = ref.propertyId ?? propertyId;
-      const forTenant = ref.tenantId ?? tenantId;
-      if (forTenant && forProperty && ref.year && ref.month) {
-        await setRentDueOccurrencePaid(supabase, forTenant, forProperty, ref.year, ref.month, true);
-      }
+      // Η είσπραξη και η υπενθύμιση του ημερολογίου γράφονται μαζί, από το ίδιο
+      // σημείο με το «Πληρώθηκε» της αρχικής (rentPaid.ts).
+      const ok = await sv('Η είσπραξη δεν καταχωρήθηκε','receiptNotRecorded',
+        recordRentPaid(supabase, {
+          id: ref.id, due: l.due, year: ref.year, month: ref.month,
+          propertyId: ref.propertyId ?? propertyId, tenantId: ref.tenantId ?? tenantId,
+        }, paidDate, method));
+      if (!ok) continue;
+      done++;
     }
     setBusy(false);
     const note = W ? W.note(done, selected.length) : receiptNote(done, selected.length);

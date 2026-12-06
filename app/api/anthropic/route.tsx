@@ -18,6 +18,7 @@ import { meterKind, fileHash, newRequestId, takeUnit, refundUnit } from '@/lib/b
 import { alertOutOfCredit } from '@/lib/assistant/creditAlert';
 import { SCAN_SHAPE } from '@/lib/assistant/scanShape';
 import { noaSystemBlocks } from '@/app/dashboard/components/assistantPersona';
+import { NOA_ENGLISH, wantsEnglish } from '@/lib/assistant/noaLanguage';
 import { reportRoute } from '@/lib/observability/route';
 
 // Rate limiting: simple in-memory store (για production χρησιμοποίησε Redis)
@@ -68,6 +69,8 @@ interface ClientBody {
   model?: unknown;
   max_tokens?: unknown;
   system?: unknown;
+  /** `'en'` όταν η εφαρμογή είναι στα αγγλικά: η Νόα απαντά στα αγγλικά (lib/assistant/noaLanguage.ts). */
+  lang?: unknown;
 }
 
 /** Αντικείμενο με τουλάχιστον ένα μήνυμα. Οτιδήποτε άλλο είναι 400. */
@@ -191,7 +194,9 @@ export async function POST(req: NextRequest) {
   // χωρίς `system` από τον πελάτη θα περνούσε για σάρωση (scanShape.ts) και
   // θα έπαιρνε τη γνώση στον μετρητή που στα πληρωμένα δεν έχει όριο.
   const noa = body?.persona === 'noa';
-  const noaBlocks = noa ? noaSystemBlocks(body.messages, body.personal) : null;
+  const noaBase = noa ? noaSystemBlocks(body.messages, body.personal) : null;
+  // ΣΤΑ ΑΓΓΛΙΚΑ, ΕΝΑ ΤΡΙΤΟ ΜΠΛΟΚ ΣΤΟ ΤΕΛΟΣ: τα δύο πρώτα (και η cache τους) μένουν ίδια.
+  const noaBlocks = noaBase && wantsEnglish(body.lang) ? [...noaBase, { type: 'text' as const, text: NOA_ENGLISH }] : noaBase;
   if (noa && !noaBlocks) {
     return NextResponse.json({ error: 'Το αίτημα δεν διαβάστηκε.' }, { status: 400 });
   }

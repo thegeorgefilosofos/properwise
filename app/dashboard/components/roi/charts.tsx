@@ -11,15 +11,17 @@ import { useChartWidth } from '@/app/hooks/useChartWidth';
 import { fe } from '@/components/Theme';
 import { HISTORY_ANCHORS } from '@/lib/market/greekMarket';
 import { feC, roiGrow, toolNote } from './Bits';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 export function CompoundBars({ perYear }: { perYear: { year: number; value: number; contributed: number }[] }) {
+  const RO = useAppEn('returns');
   if (perYear.length === 0) return <div aria-hidden="true" style={roiGrow} />;
   const max = Math.max(...perYear.map(p => p.value), 1);
   const last = perYear[perYear.length - 1];
   const dot = (bg: string): React.CSSProperties => ({ width: 10, height: 10, background: bg, flexShrink: 0 });
   return (
     <figure style={{ flex: '1 1 96px', minHeight: 96, display: 'flex', flexDirection: 'column', margin: '16px 0 12px' }}
-      aria-label={`Αξία ανά έτος, από ${fe(perYear[0].value)} ως ${fe(last.value)}`}>
+      aria-label={(RO ? RO.valueByYearFrom(fe(perYear[0].value), fe(last.value)) : `Αξία ανά έτος, από ${fe(perYear[0].value)} ως ${fe(last.value)}`)}>
       <div aria-hidden="true" style={{ flex: 1, display: 'flex', alignItems: 'flex-end', gap: perYear.length > 12 ? 3 : 5, borderBottom: '1px solid var(--border-subtle)' }}>
         {perYear.map(p => {
           const growth = Math.max(0, p.value - p.contributed);
@@ -33,10 +35,10 @@ export function CompoundBars({ perYear }: { perYear: { year: number; value: numb
       </div>
       <figcaption style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginTop: 8, ...toolNote, fontVariantNumeric: 'tabular-nums' }}>
         <span style={{ display: 'inline-flex', gap: 14, flexWrap: 'wrap' }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={dot('color-mix(in srgb, var(--text-tertiary) 30%, transparent)')} />Κεφάλαιο και εισφορές</span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={dot('var(--accent)')} />Κέρδος ανατοκισμού</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={dot('color-mix(in srgb, var(--text-tertiary) 30%, transparent)')} />{RO ? RO.capitalAndContributions : 'Κεφάλαιο και εισφορές'}</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={dot('var(--accent)')} />{RO ? RO.compoundGain : 'Κέρδος ανατοκισμού'}</span>
         </span>
-        <span>Έτος 1 ως {last.year}</span>
+        <span>{RO ? RO.year1To : 'Έτος 1 ως '}{last.year}</span>
       </figcaption>
     </figure>
   );
@@ -44,6 +46,7 @@ export function CompoundBars({ perYear }: { perYear: { year: number; value: numb
 
 // Έξυπνο γράφημα περιοχής — premium: ομαλή καμπύλη, βάθος, διαδραστικό tooltip ανά έτος.
 export function AreaChart({ points }: { points: { year: number; value: number }[] }) {
+  const RO = useAppEn('returns');
   const [svgRef, W] = useChartWidth();
   const H = 196, padX = 18, padTop = 16, padBottom = 26;
   const [hover, setHover] = useState<number | null>(null);
@@ -83,7 +86,7 @@ export function AreaChart({ points }: { points: { year: number; value: number }[
   const belowTop = hp ? Y(hp.value) - TH - 12 : 0;
   const ty = belowTop < 2 ? (hp ? Y(hp.value) + 14 : 0) : belowTop;
   return (
-    <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" height={H} style={{ display: 'block', touchAction: 'none' }} role="img" aria-label="Ιστορική διαδρομή αξίας"
+    <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" height={H} style={{ display: 'block', touchAction: 'none' }} role="img" aria-label={RO ? RO.historicalPathOfValue : 'Ιστορική διαδρομή αξίας'}
       onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
       <defs>
         <linearGradient id="roiArea" x1="0" y1="0" x2="0" y2="1">
@@ -113,7 +116,7 @@ export function AreaChart({ points }: { points: { year: number; value: number }[
           <circle cx={X(hover!)} cy={Y(hp.value)} r="4" fill="var(--accent)" stroke="var(--bg-surface)" strokeWidth="2" />
           <g transform={`translate(${tx.toFixed(1)},${ty.toFixed(1)})`}>
             <rect width={TW} height={TH} rx="8" fill="var(--bg-elevated)" stroke="var(--border-subtle)" strokeWidth="1" style={{ filter: 'drop-shadow(0 6px 16px rgba(0,0,0,0.28))' }} />
-            <text x="10" y="14" fontSize="11" fill="var(--text-tertiary)" fontFamily="Inter, sans-serif" letterSpacing="0.2">Έτος {hp.year}</text>
+            <text x="10" y="14" fontSize="11" fill="var(--text-tertiary)" fontFamily="Inter, sans-serif" letterSpacing="0.2">{RO ? RO.year : 'Έτος '}{hp.year}</text>
             <text x="10" y="28" fontSize="12" fontWeight="600" fill="var(--text-primary)" fontFamily="Inter, sans-serif" style={{ fontVariantNumeric: 'tabular-nums' }}>{feC(hp.value)}</text>
           </g>
         </g>
@@ -124,6 +127,7 @@ export function AreaChart({ points }: { points: { year: number; value: number }[
 
 // Γράφημα πολλαπλών γραμμών (forward προβολή) — premium, ομαλό, με διαδραστικό tooltip.
 export function LineChart({ series }: { series: { label: string; color: string; points: { year: number; value: number }[] }[] }) {
+  const RO = useAppEn('returns');
   const [svgRef, W] = useChartWidth();
   const H = 200, padX = 18, padTop = 16, padBottom = 26;
   const [hover, setHover] = useState<number | null>(null);
@@ -157,21 +161,21 @@ export function LineChart({ series }: { series: { label: string; color: string; 
   const tx = th != null ? (X(th) + 12 + TW > W - 2 ? Math.max(2, X(th) - TW - 12) : X(th) + 12) : 0;
   const ty = th != null ? padTop : 0;
   return (
-    <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" height={H} style={{ display: 'block', touchAction: 'none' }} role="img" aria-label="Προβολή απόδοσης"
+    <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" height={H} style={{ display: 'block', touchAction: 'none' }} role="img" aria-label={RO ? RO.returnProjection : 'Προβολή απόδοσης'}
       onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
       {[0, 0.25, 0.5, 0.75, 1].map(f => { const gy = padTop + f * (baseY - padTop); return <line key={f} x1={padX} y1={gy.toFixed(1)} x2={W - padX} y2={gy.toFixed(1)} stroke="var(--border-subtle)" strokeWidth="1" opacity="0.45" />; })}
       {series.map(s => (
         <path key={s.label} d={smooth(s.points.map(p => [X(p.year), Y(p.value)] as [number, number]))} fill="none" stroke={s.color} strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
       ))}
       {series.map(s => { const last = s.points[s.points.length - 1]; return (<circle key={s.label + 'c'} cx={X(last.year)} cy={Y(last.value)} r="4" fill={s.color} stroke="var(--bg-surface)" strokeWidth="1.6" />); })}
-      {[0, Math.round(years / 2), years].map(t => <text key={t} x={X(t)} y={H - 6} textAnchor={t === 0 ? 'start' : t === years ? 'end' : 'middle'} fontSize="11" fill="var(--text-tertiary)" fontFamily="Inter, sans-serif">{`Έτος ${t}`}</text>)}
+      {[0, Math.round(years / 2), years].map(t => <text key={t} x={X(t)} y={H - 6} textAnchor={t === 0 ? 'start' : t === years ? 'end' : 'middle'} fontSize="11" fill="var(--text-tertiary)" fontFamily="Inter, sans-serif">{(RO ? RO.year2(t) : `Έτος ${t}`)}</text>)}
       {th != null && (
         <g pointerEvents="none">
           <line x1={X(th)} y1={padTop - 4} x2={X(th)} y2={baseY} stroke="var(--border-default)" strokeWidth="1" strokeDasharray="3 3" />
           {series.map(s => <circle key={s.label + 'h'} cx={X(th)} cy={Y(s.points[th].value)} r="4" fill={s.color} stroke="var(--bg-surface)" strokeWidth="2" />)}
           <g transform={`translate(${tx.toFixed(1)},${ty.toFixed(1)})`}>
             <rect width={TW} height={TH} rx="8" fill="var(--bg-elevated)" stroke="var(--border-subtle)" strokeWidth="1" style={{ filter: 'drop-shadow(0 6px 16px rgba(0,0,0,0.28))' }} />
-            <text x="11" y="13" fontSize="11" fill="var(--text-tertiary)" fontFamily="Inter, sans-serif" letterSpacing="0.2">Έτος {th}</text>
+            <text x="11" y="13" fontSize="11" fill="var(--text-tertiary)" fontFamily="Inter, sans-serif" letterSpacing="0.2">{RO ? RO.year3 : 'Έτος '}{th}</text>
             {rows.map((r, i) => (
               <g key={r.label + 'r'} transform={`translate(11,${27 + i * 16})`}>
                 <rect x="0" y="-6.5" width="8" height="3" rx="1.5" fill={r.color} />

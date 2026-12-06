@@ -27,7 +27,7 @@ import { MARKET_DATA_ASOF } from '@/lib/market/greekMarket'
 // φάκελο loan/calc/. Η σύγκριση τραπεζών και η Συμβουλευτική δεν ήταν ποτέ εδώ:
 // ζουν στο TabLoan και στο loan/LoanAdvisor.
 import {
-  PROPERTY_TYPES, isNewBuildType, loanPurchaseCosts, BORROWER_OPTIONS, presetsFor, AREA_OPTIONS, areaGrossYield,
+  PROPERTY_TYPES, isNewBuildType, loanPurchaseCosts, presetsFor, AREA_OPTIONS, areaGrossYield,
   NATURAL_BORROWERS, BUSINESS_BORROWERS,
 } from './loan/calc/model'
 import { Section } from './loan/calc/Bits'
@@ -38,6 +38,8 @@ import { AmortLens, TableLens } from './loan/calc/AmortLens'
 import { RateLens } from './loan/calc/RateLens'
 import { CapacityLens } from './loan/calc/CapacityLens'
 import { TaxLens } from './loan/calc/TaxLens'
+import { useAppEn } from '@/lib/i18n/appEn'
+import { useLoanOptions } from './loan/calc/enOptions'
 
 // ── Lens switcher: εναλλάσσει ΕΝΑ δυναμικό πάνελ επί τόπου (όχι στοίβαγμα) ──
 
@@ -85,8 +87,10 @@ interface Props {
   banks:ComparisonBank[]; banksVerified:string
 }
 export default function TabLoanCalculator({propertyId,userId,market,initial,applied,onSaveLoan,onSaveToCalendar,onSaveToExpenses,onStateChange,profile='individual',lens,onLens,lensRef,banks,banksVerified}:Props) {
+  const LN = useAppEn('loan');
+  const OPT = useLoanOptions();
   const supabase = createClient()
-  const BANK_OPTIONS = useMemo(()=>[...banks.map(b=>({value:b.id,label:b.name,description:[b.note,b.fees].filter(Boolean).join(' · ')})),{value:'custom',label:'Άλλη τράπεζα',description:'Καταχώρησε το όνομά της'}],[banks])
+  const BANK_OPTIONS = useMemo(()=>[...banks.map(b=>({value:b.id,label:b.name,description:[b.note,b.fees].filter(Boolean).join(' · ')})),{value:'custom',label:(LN ? LN.otherBank : 'Άλλη τράπεζα'),description:(LN ? LN.enterItsName : 'Καταχώρησε το όνομά της')}],[banks,LN])
   const PRESETS = useMemo(()=>{
     const mins = banks.map(b=>Number(b.fixed_min)).filter(x=>x>0)
     return presetsFor(mins.length ? Math.min(...mins).toFixed(2) : '3.50')
@@ -164,8 +168,8 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
   // Το προφίλ (ιδιώτης/επιχείρηση) περιορίζει τους τύπους δανειολήπτη σε αυτούς
   // που πραγματικά αφορούν τον χρήστη — καθαρή, στοχευμένη εμπειρία.
   const borrowerOptions = useMemo(
-    ()=>BORROWER_OPTIONS.filter(o=>(profile==='business'?BUSINESS_BORROWERS:NATURAL_BORROWERS).includes(o.value as BorrowerType)),
-    [profile]
+    ()=>OPT.borrowers.filter(o=>(profile==='business'?BUSINESS_BORROWERS:NATURAL_BORROWERS).includes(o.value as BorrowerType)),
+    [profile, OPT]
   )
   // ΤΟ ΕΠΙΤΡΕΠΤΟ ΔΕΝ ΑΠΟΘΗΚΕΥΕΤΑΙ, ΠΡΟΚΥΠΤΕΙ. Εδώ ένα effect διόρθωνε την
   // αποθηκευμένη επιλογή μετά την απόδοση: για μία απόδοση η οθόνη έδειχνε
@@ -249,9 +253,9 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
   const notaryCosts = totalCosts
   const AGNT = totalCosts.agent
   const fmaOwed  = totalCosts.tax
-  const fmaSub = newBuildVat ? `${fpRate(NEW_BUILD_VAT_RATE*100)} στο τίμημα, αντί για ΦΜΑ`
-    : fmaOwed===0 ? 'Πρώτη κατοικία'
-    : firstHomeTax ? `${fpRate(TRANSFER_TAX_RATE*100)} πάνω από ${fmtEur(fmaEx)}` : `${fpRate(TRANSFER_TAX_RATE*100)} επί αξίας`
+  const fmaSub = newBuildVat ? (LN ? LN.onThePriceInstead(fpRate(NEW_BUILD_VAT_RATE*100)) : `${fpRate(NEW_BUILD_VAT_RATE*100)} στο τίμημα, αντί για ΦΜΑ`)
+    : fmaOwed===0 ? (LN ? LN.firstHome : 'Πρώτη κατοικία')
+    : firstHomeTax ? (LN ? LN.above(fpRate(TRANSFER_TAX_RATE*100), fmtEur(fmaEx)) : `${fpRate(TRANSFER_TAX_RATE*100)} πάνω από ${fmtEur(fmaEx)}`) : (LN ? LN.onTheValue(fpRate(TRANSFER_TAX_RATE*100)) : `${fpRate(TRANSFER_TAX_RATE*100)} επί αξίας`)
   // Ενημερωτικό, όχι χρέωση: πόσο ΘΑ ηταν ο ΦΠΑ αν έπαυε η αναστολή.
   const vatOwed  = isNewBuilding?PV*NEW_BUILD_VAT_RATE:0
 
@@ -269,8 +273,8 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
     return { monthly: m, source:'region' as const }
   },[actualRent,PV,areaYield.pct])
   const rentAssumptionText = rentRef.source==='actual'
-    ? `Πραγματικό μηνιαίο ενοίκιο του ακινήτου, από τα στοιχεία που έχεις καταχωρήσει: ${fmtEur(rentRef.monthly)}.`
-    : `Χωρίς καταχωρημένο ενοίκιο, χρησιμοποιείται η τεκμηριωμένη μεικτή απόδοση της περιοχής (${areaYield.label}, ${fmtPct1(areaYield.pct)} ετησίως, δεδομένα ${MARKET_DATA_ASOF}): ${fmtEur(rentRef.monthly)} τον μήνα. Συμπλήρωσε το ενοίκιο στο ακίνητο για δικό σου υπολογισμό.`
+    ? (LN ? LN.thePropertySActual(fmtEur(rentRef.monthly)) : `Πραγματικό μηνιαίο ενοίκιο του ακινήτου, από τα στοιχεία που έχεις καταχωρήσει: ${fmtEur(rentRef.monthly)}.`)
+    : (LN ? LN.withNoRentEntered(LN.areas[area]?.[0] ?? LN.nationalAverage, fmtPct1(areaYield.pct), MARKET_DATA_ASOF, fmtEur(rentRef.monthly)) : `Χωρίς καταχωρημένο ενοίκιο, χρησιμοποιείται η τεκμηριωμένη μεικτή απόδοση της περιοχής (${areaYield.label}, ${fmtPct1(areaYield.pct)} ετησίως, δεδομένα ${MARKET_DATA_ASOF}): ${fmtEur(rentRef.monthly)} τον μήνα. Συμπλήρωσε το ενοίκιο στο ακίνητο για δικό σου υπολογισμό.`)
   const renInc   = loanType==='investment'?rentRef.monthly*12:0
   // Ο φόρος από τη ΜΟΝΑΔΙΚΗ πηγή, με τη τεκμαρτή έκπτωση υπό τον όρο του 2026.
   const renTax   = calcRentalTax(taxableRental(renInc, rentsBank))
@@ -297,7 +301,7 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
   const refSav   = mSav*RY*12-XC
   const brkEven  = mSav>0?Math.ceil(XC/mSav):null
 
-  const stress   =[{label:'Τρέχον',rate:effRate},{label:'+0,5%',rate:effRate+0.5},{label:'+1%',rate:effRate+1},{label:'+2%',rate:effRate+2},{label:'+3%',rate:effRate+3},{label:'6%',rate:6}].filter(s=>s.label==='Τρέχον'||s.rate>effRate).sort((a,b)=>a.rate-b.rate).map(s=>({...s,monthly:calcMonthly(LA,s.rate,Y)}))
+  const stress   =[{label:(LN ? LN.current : 'Τρέχον'),rate:effRate},{label:'+0,5%',rate:effRate+0.5},{label:'+1%',rate:effRate+1},{label:'+2%',rate:effRate+2},{label:'+3%',rate:effRate+3},{label:'6%',rate:6}].filter(s=>s.label==='Τρέχον'||s.rate>effRate).sort((a,b)=>a.rate-b.rate).map(s=>({...s,monthly:calcMonthly(LA,s.rate,Y)}))
   // ΣΕ ΣΕΙΡΑ ΕΠΙΤΟΚΙΟΥ. Το «6% συνολικό» έμπαινε πάντα τελευταίο, οπότε με επιτόκιο
   // 3,5% η στήλη του «+3%» (6,5%) έβγαινε ψηλότερη από την επόμενή της και οι
   // στήλες δεν ανέβαιναν πια με το επιτόκιο. Και το λεκτικό έγινε «6%»: ανάμεσα
@@ -329,7 +333,7 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
   const varShownMonthly = rateType==='variable' ? monthly : varMonthly
   // Σωρευτικοί τόκοι με πραγματική τοκοχρεολυτική απόσβεση (όχι γραμμική αναλογία κεφαλαίου).
   const cumInterest = useCallback((ratePct:number,uptoYear:number)=>{const m=calcMonthly(LA,ratePct,Y);const rr=ratePct/100/12;let bal=LA,sum=0;for(let k=1;k<=uptoYear*12&&bal>0;k++){const i=rr===0?0:bal*rr;sum+=i;bal-=(m-i)}return Math.round(sum)},[LA,Y])
-  const fvChartData = useMemo(()=>{const pts=[3,5,7,10,15,20,25,30].filter(y=>y<=Y);return pts.map(yr=>({year:`${yr} έτη`,Σταθερό:cumInterest(fixedRefRate,yr),Κυμαινόμενο:cumInterest(varShownRate,yr)}))},[fixedRefRate,varShownRate,Y,cumInterest])
+  const fvChartData = useMemo(()=>{const pts=[3,5,7,10,15,20,25,30].filter(y=>y<=Y);return pts.map(yr=>({year:(LN ? LN.years2(yr) : `${yr} έτη`),Σταθερό:cumInterest(fixedRefRate,yr),Κυμαινόμενο:cumInterest(varShownRate,yr)}))},[fixedRefRate,varShownRate,Y,cumInterest,LN])
   const scenChart = useMemo(()=>scenarios.map(s=>({name:s.label,Τόκοι:Math.round(calcMonthly(s.amount,s.rate,s.years)*s.years*12-s.amount)})),[scenarios])
 
   const extraSav = useMemo(()=>{
@@ -359,7 +363,7 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
   const propTypeLabel = PROPERTY_TYPES.find(p=>p.value===propType)?.label||''
 
   function applyPreset(p:ReturnType<typeof presetsFor>[number]){setLoanAmount(p.values.loanAmount);setPropValue(p.values.propValue);setSqm(p.values.sqm);setRate(p.values.rate);setYears(p.values.years);setRateType(p.values.rateType);setLoanType(p.values.loanType);setBorrower(p.values.borrower);setFixedPeriod(p.values.fixedPeriod);setPropType(p.values.propType);setArea(p.values.area);setActivePreset(p.id)}
-  function addScen(){setScenarios(s=>[...s,{id:Date.now().toString(),label:`Σενάριο ${s.length+1}`,amount:LA,rate:effRate,years:Y,rateType}])}
+  function addScen(){setScenarios(s=>[...s,{id:Date.now().toString(),label:(LN ? LN.scenario(s.length+1) : `Σενάριο ${s.length+1}`),amount:LA,rate:effRate,years:Y,rateType}])}
   function updScen<K extends keyof LoanScenario>(id:string,f:K,v:LoanScenario[K]){setScenarios(s=>s.map(x=>x.id===id?{...x,[f]:v}:x))}
   function delScen(id:string){setScenarios(s=>s.filter(x=>x.id!==id))}
   function applyScen(s:LoanScenario){setLoanAmount(String(s.amount));setRate(String(s.rateType==='variable'?s.rate-market.euribor_3m:s.rate));setYears(String(s.years));setRateType(s.rateType);setActivePreset(null)}
@@ -370,7 +374,7 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
     setRateType('fixed');setLoanType('purchase');setBorrower('individual')
     setFixedPeriod('5');setBankId('');setCustomBank('');setExtraPay('0')
     setHasAgent(false);setAgentPct('2');setActivePreset(null)
-    notify('Επαναφορά στις προεπιλογές')
+    notify((LN ? LN.resetToDefaults : 'Επαναφορά στις προεπιλογές'))
   }
   // ΤΟ ΟΝΟΜΑ ΤΗΣ ΤΡΑΠΕΖΑΣ ΑΠΟΘΗΚΕΥΕΤΑΙ ΚΕΝΟ ΟΤΑΝ ΕΙΝΑΙ ΚΕΝΟ. Έγραφε τη φράση
   // «Μη καθορισμένη» ΜΕΣΑ στη στήλη: το κείμενο που θα έδειχνε η οθόνη αν έλειπε
@@ -406,7 +410,7 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
   // Η μηχανή σελιδοποιεί αυτόματα τον πλήρη πίνακα δόσεων σε πολλές σελίδες.
   async function officialAmort(){
     if(genOfficial) return
-    if(!amort.length){notify('Δεν υπάρχουν δόσεις προς εξαγωγή',{tone:'warning'});return}
+    if(!amort.length){notify((LN ? LN.thereAreNoInstalments : 'Δεν υπάρχουν δόσεις προς εξαγωγή'),{tone:'warning'});return}
     setGenOfficial(true)
     try {
       await amortOfficialPdf(supabase, {amort, installmentDate, bankName, Y, LA, monthly, totalInt, effRate, rateType, branding})
@@ -418,14 +422,14 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
     <div style={{display:'flex',flexDirection:'column',gap:14}}>
 
       {/* Quick Presets — συμπτυσσόμενα, διακριτικά chips (όχι κουραστικές κάρτες) */}
-      <Section title="Γρήγορη συμπλήρωση" sub="Ξεκίνα από ένα έτοιμο σενάριο, αν θέλεις">
+      <Section title={LN ? LN.quickFill : 'Γρήγορη συμπλήρωση'} sub={LN ? LN.startFromAReady : 'Ξεκίνα από ένα έτοιμο σενάριο, αν θέλεις'}>
         <div style={{display:'flex',flexWrap:'wrap',gap:8}}>
           {PRESETS.map(p=>{
             const on = activePreset===p.id
             return (
-              <ChipToggle key={p.id} on={on} onClick={()=>applyPreset(p)} title={p.desc}>
+              <ChipToggle key={p.id} on={on} onClick={()=>applyPreset(p)} title={LN ? LN.presets[p.id]?.[1] ?? p.desc : p.desc}>
                 {on&&<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>}
-                {p.label}
+                {LN ? LN.presets[p.id]?.[0] ?? p.label : p.label}
               </ChipToggle>
             )
           })}
@@ -453,20 +457,19 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
           από το μήκος του αριθμού, ο τόνος αποκαλύπτεται στο άγγιγμα όπως
           παντού και η κατάσταση `hoverKpi` δεν χρειάζεται καν. */}
       <KPIGrid items={[
-        { label:'Μηνιαία δόση', value:fmtEur(monthly), sub:`${rateTypeLabel(rateType).toLowerCase()} ${fmtPct(effRate)} · ${Y} έτη` },
-        { label:'Σύνολο τόκων', value:fmtEur(totalInt), sub:`${fp(((totalInt/Math.max(LA,1))*100))} επί κεφαλαίου` },
-        { label:'Συνολική αποπληρωμή', value:fmtEur(total), sub:`κεφάλαιο ${fmtEur(LA)}` },
+        { label:(LN ? LN.monthlyInstalment : 'Μηνιαία δόση'), value:fmtEur(monthly), sub:`${rateTypeLabel(rateType).toLowerCase()} ${fmtPct(effRate)} · ${Y} έτη` },
+        { label:(LN ? LN.totalInterest : 'Σύνολο τόκων'), value:fmtEur(totalInt), sub:(LN ? LN.ofThePrincipal(fp(((totalInt/Math.max(LA,1))*100))) : `${fp(((totalInt/Math.max(LA,1))*100))} επί κεφαλαίου`) },
+        { label:(LN ? LN.totalRepayment : 'Συνολική αποπληρωμή'), value:fmtEur(total), sub:(LN ? LN.principal(fmtEur(LA)) : `κεφάλαιο ${fmtEur(LA)}`) },
         // Ο τόνος μπαίνει ΜΟΝΟ όταν λέει κάτι: πάνω από 90% δάνειο προς αξία
         // είναι το όριο πέρα από το οποίο οι τράπεζες σταματούν να δανείζουν.
-        { label:'Δάνειο προς αξία', value:`${fp(ltv)}`, sub:`ίδια κεφάλαια ${fmtEur(PV-LA)}`, title:'Ποσοστό δανείου ως προς την αξία του ακινήτου', tone: ltv>90 ? 'warning' : undefined },
+        { label:(LN ? LN.loanToValue : 'Δάνειο προς αξία'), value:`${fp(ltv)}`, sub:(LN ? LN.ownFunds2(fmtEur(PV-LA)) : `ίδια κεφάλαια ${fmtEur(PV-LA)}`), title:(LN ? LN.loanAsAShare : 'Ποσοστό δανείου ως προς την αξία του ακινήτου'), tone: ltv>90 ? 'warning' : undefined },
       ]}/>
       {/* Η ΣΤΑΘΕΡΗ ΠΕΡΙΟΔΟΣ ΔΕΝ ΜΠΑΙΝΕΙ ΣΤΟΝ ΥΠΟΛΟΓΙΣΜΟ: δόση και σύνολα τρέχουν με
           το ίδιο επιτόκιο ως το τέλος. Όσο η περίοδος είναι μικρότερη από τη
           διάρκεια, το λέμε δίπλα στα νούμερα αντί να το υπονοούμε. */}
       {(rateType==='fixed'||rateType==='mixed')&&Number(fixedPeriod)<Y&&(
         <p style={{ ...TT.caption, color:'var(--text-tertiary)', marginTop:8 }}>
-          Τα σύνολα υποθέτουν {fmtPct(effRate)} σε όλη τη διάρκεια· μετά τα {fixedPeriod} έτη το επιτόκιο αλλάζει, οπότε είναι ενδεικτικά.
-        </p>
+          {LN ? LN.theTotalsAssume : 'Τα σύνολα υποθέτουν '}{fmtPct(effRate)}{LN ? LN.forTheWholeTerm : ' σε όλη τη διάρκεια· μετά τα '}{fixedPeriod} {LN ? LN.yearsTheRateChanges : ' έτη το επιτόκιο αλλάζει, οπότε είναι ενδεικτικά.'}</p>
       )}
 
       {/* Ακίνητο και σκοπός — ενιαία κάρτα, ενιαίο πλέγμα πεδίων (χωρίς άνισα ύψη) */}
@@ -489,12 +492,12 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
           σύγκριση σεναρίων είναι η δεύτερη δουλειά του υπολογιστή. Ημερολόγιο,
           δαπάνες και επαναφορά είναι σπάνιες κινήσεις και ζουν στο «Περισσότερα». */}
       <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
-        <Btn variant="primary" onClick={handleSave} disabled={saving}>{saving?'Αποθήκευση…':'Αποθήκευση δανείου'}</Btn>
-        <Btn variant="secondary" onClick={addScen}>+ Προσθήκη σεναρίου</Btn>
-        <ActionMenu label="Περισσότερα" align="left" items={[
-          { key:'calendar', label:'Δόσεις στο ημερολόγιο', description:'Μία υπενθύμιση για κάθε δόση, από την ημερομηνία έναρξης', onClick:async()=>{await onSaveToCalendar(monthly,Y,startDate,bankName)} },
-          { key:'expenses', label:'Δόση στις δαπάνες', description:'Η μηνιαία δόση ως επαναλαμβανόμενη δαπάνη του ακινήτου', onClick:async()=>{await onSaveToExpenses(monthly,bankName)} },
-          { key:'reset', label:'Επαναφορά', description:'Όλα τα πεδία στις αρχικές τιμές', onClick:resetAll },
+        <Btn variant="primary" onClick={handleSave} disabled={saving}>{saving?(LN ? LN.saving : 'Αποθήκευση…'):(LN ? LN.saveLoan : 'Αποθήκευση δανείου')}</Btn>
+        <Btn variant="secondary" onClick={addScen}>{LN ? LN.addScenario : '+ Προσθήκη σεναρίου'}</Btn>
+        <ActionMenu iconOnly label={LN ? LN.more : 'Περισσότερα'} align="left" items={[
+          { key:'calendar', label:(LN ? LN.instalmentsInTheCalendar : 'Δόσεις στο ημερολόγιο'), description:(LN ? LN.oneReminderForEach : 'Μία υπενθύμιση για κάθε δόση, από την ημερομηνία έναρξης'), onClick:async()=>{await onSaveToCalendar(monthly,Y,startDate,bankName)} },
+          { key:'expenses', label:(LN ? LN.instalmentInExpenses : 'Δόση στις δαπάνες'), description:(LN ? LN.theMonthlyInstalmentAs : 'Η μηνιαία δόση ως επαναλαμβανόμενη δαπάνη του ακινήτου'), onClick:async()=>{await onSaveToExpenses(monthly,bankName)} },
+          { key:'reset', label:(LN ? LN.reset : 'Επαναφορά'), description:(LN ? LN.allFieldsBackTo : 'Όλα τα πεδία στις αρχικές τιμές'), onClick:resetAll },
         ]}/>
       </div>
 
@@ -505,11 +508,11 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
 
       {/* ── Lens switcher: ένα δυναμικό πάνελ επί τόπου (όχι στοίβαγμα) ── */}
       <LensBar barRef={lensRef} value={lens} onChange={onLens} items={[
-        {id:'amort',label:'Απόσβεση'},
-        {id:'rate',label:'Επιτόκιο'},
-        {id:'capacity',label:'Ικανότητα'},
-        {id:'more',label:'Φόρος και αντοχή'},
-        {id:'table',label:'Πίνακας και έγγραφα'},
+        {id:'amort',label:(LN ? LN.amortisation : 'Απόσβεση')},
+        {id:'rate',label:(LN ? LN.rate : 'Επιτόκιο')},
+        {id:'capacity',label:(LN ? LN.affordability : 'Ικανότητα')},
+        {id:'more',label:(LN ? LN.taxAndResilience : 'Φόρος και αντοχή')},
+        {id:'table',label:(LN ? LN.tableAndDocuments : 'Πίνακας και έγγραφα')},
       ]}/>
 
       {lens==='amort' && <AmortLens LA={LA} totalInt={totalInt} amortChart={amortChart}/>}

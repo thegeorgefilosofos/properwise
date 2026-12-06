@@ -27,6 +27,7 @@ import { saved } from '@/components/dbWrite';
 import { ASSISTANT_ACC, suggestionsTitle, suggestionsSub, suggestionsTeaser } from '@/lib/assistant/identity';
 import { hy } from '@/components/Hyphen';
 import { SUPABASE_URL } from '@/lib/supabase/env'
+import { useAppEn } from '@/lib/i18n/appEn'
 
 interface Suggestion {
   title: string;
@@ -88,6 +89,9 @@ const estimate = (v: unknown): number | null =>
   typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null;
 
 export default function SmartSuggestions({ userId, propertyId }: { userId: string; propertyId: string }) {
+  const K = useAppEn('checklist');
+  const ER = useAppEn('errors');
+  const onFail = (msg?: string) => (msg && ER ? (e: unknown) => ER.failed(msg, e) : undefined);
   const supabase = createClient();
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [loadingSugg, setLoadingSugg] = useState(false);
@@ -226,7 +230,7 @@ export default function SmartSuggestions({ userId, propertyId }: { userId: strin
       recurring: interval != null, recurring_interval: interval,
       notes: amount == null ? origin
         : `${origin}. Ενδεικτικό ποσό ~${fe(amount)}, χωρίς πηγή στα δικά σου στοιχεία. Το γεγονός μένει χωρίς ποσό.`,
-    })]));
+    })]), onFail(K?.theSuggestionWasnT));
     setAddingId(null);
     // Η πρόταση φεύγει από τη λίστα ΜΟΝΟ αν μπήκε κάπου αλλού. Αλλιώς χάνεται
     // και από τα δύο σημεία.
@@ -259,8 +263,8 @@ export default function SmartSuggestions({ userId, propertyId }: { userId: strin
         {/* Η συμπτυγμένη μορφή ΔΕΝ αποδίδει τον τίτλο «Νόα · Προτάσεις», οπότε ο
             υπότιτλος έμενε χωρίς υποκείμενο: «Διαβάζει τα δεδομένα σου» — ποιος;
             Εδώ μπαίνει η εκδοχή που κουβαλά το όνομα μαζί της. */}
-        <span style={{ ...TT.caption, fontSize: 'var(--fs-base)', color: 'var(--text-secondary)' }}>{suggestionsTeaser()}</span>
-        <LinkBtn onClick={() => { setCollapsed(false); generateSuggestions(); }}>{collapsed && visibleSuggestions.length > 0 ? `Δες τις προτάσεις (${visibleSuggestions.length})` : 'Δες τι έρχεται'}</LinkBtn>
+        <span style={{ ...TT.caption, fontSize: 'var(--fs-base)', color: 'var(--text-secondary)' }}>{K ? K.suggestionsTeaser : suggestionsTeaser()}</span>
+        <LinkBtn onClick={() => { setCollapsed(false); generateSuggestions(); }}>{collapsed && visibleSuggestions.length > 0 ? (K ? K.seeTheSuggestions(visibleSuggestions.length) : `Δες τις προτάσεις (${visibleSuggestions.length})`) : (K ? K.seeWhatSComing : 'Δες τι έρχεται')}</LinkBtn>
       </div>
     );
   }
@@ -273,17 +277,17 @@ export default function SmartSuggestions({ userId, propertyId }: { userId: strin
               ο χρήστης να δει με μια ματιά ότι μιλάει στο ίδιο πρόσωπο. */}
           <div aria-hidden style={{ width: 32, height: 32, flexShrink: 0, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', borderRadius: T.radius.inner, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent)' }}><AssistantMark size={16} /></div>
           <div style={{ minWidth: 0 }}>
-            <p style={{ ...TT.h2, fontSize: 'var(--fs-base)' }}>{suggestionsTitle()}</p>
-            <p style={{ ...TT.caption, marginTop: 2 }}>{suggestionsSub()}</p>
+            <p style={{ ...TT.h2, fontSize: 'var(--fs-base)' }}>{K ? K.suggestionsTitle : suggestionsTitle()}</p>
+            <p style={{ ...TT.caption, marginTop: 2 }}>{K ? `${K.suggestionsSub} ${K.suggestionsGreek}` : suggestionsSub()}</p>
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
         <Btn variant="secondary" onClick={generateSuggestions} disabled={loadingSugg}>
-          {loadingSugg ? 'Διαβάζει το ακίνητο…' : 'Δες τι έρχεται'}
+          {loadingSugg ? (K ? K.readingTheProperty : 'Διαβάζει το ακίνητο…') : (K ? K.seeWhatSComing : 'Δες τι έρχεται')}
         </Btn>
         {/* Η κάρτα κλείνει. Οι προτάσεις δεν χάνονται: η γραμμή που μένει τις
             ξαναφέρνει με το πλήθος τους, ώστε το κλείσιμο να μη μοιάζει διαγραφή. */}
-        <IconBtn label="Σύμπτυξη προτάσεων" title="Σύμπτυξη" size="md" round onClick={() => setCollapsed(true)}>
+        <IconBtn label={K ? K.collapseSuggestions : 'Σύμπτυξη προτάσεων'} title={K ? K.collapse : 'Σύμπτυξη'} size="md" round onClick={() => setCollapsed(true)}>
           <X size={14} aria-hidden />
         </IconBtn>
         </div>
@@ -300,7 +304,7 @@ export default function SmartSuggestions({ userId, propertyId }: { userId: strin
       {failed && (
         <p className="po-just" style={{ ...TT.bodySm, marginTop: 4, paddingTop: 14, borderTop: '1px solid var(--border-subtle)' }}>
           {serverMessage ? hy(serverMessage) : hy(
-            'Δεν κατάφερα να διαβάσω το ακίνητο αυτή τη στιγμή. Δοκίμασε ξανά σε λίγο· δεν θα σου δείξω προτάσεις με νούμερα που δεν προέρχονται από τα δικά σου στοιχεία.',
+            (K ? K.iCouldnTRead2 : 'Δεν κατάφερα να διαβάσω το ακίνητο αυτή τη στιγμή. Δοκίμασε ξανά σε λίγο· δεν θα σου δείξω προτάσεις με νούμερα που δεν προέρχονται από τα δικά σου στοιχεία.'),
           )}
         </p>
       )}
@@ -309,7 +313,7 @@ export default function SmartSuggestions({ userId, propertyId }: { userId: strin
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           {suggestions.map((s, idx) => {
             if (dismissedIds.has(idx)) return null;
-            const label = catLabels[s.category] || s.category;
+            const label = (K ? K.suggestCats[s.category] : catLabels[s.category]) || s.category;
             const amt = estimate(s.amount);
             const isAdded = addingId === idx;
             const first = visibleSuggestions[0] === s;
@@ -320,10 +324,10 @@ export default function SmartSuggestions({ userId, propertyId }: { userId: strin
               }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-                    <span style={{ fontFamily: T.font.sans, fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>{s.title}</span>
+                    <span style={{ fontFamily: T.font.sans, fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.01em' }} lang={K ? 'el' : undefined}>{s.title}</span>
                     {amt != null && <span style={{ fontFamily: T.font.num, fontSize: 'var(--fs-base)', fontWeight: 600, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.01em', color: 'var(--text-secondary)' }}>~{fe(amt)}</span>}
                   </div>
-                  <p style={{ ...TT.caption, marginTop: 4 }}>{s.reason}</p>
+                  <p style={{ ...TT.caption, marginTop: 4 }} lang={K ? 'el' : undefined}>{s.reason}</p>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
                     <span style={{ ...TT.label, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>{label}</span>
                     {s.recurring && (
@@ -331,7 +335,7 @@ export default function SmartSuggestions({ userId, propertyId }: { userId: strin
                         {/* Χωρίς αναγνωρίσιμη συχνότητα λέμε μόνο ότι επαναλαμβάνεται.
                             Το γεγονός γράφεται τότε χωρίς επανάληψη και η κάρτα δεν
                             επιτρέπεται να ονομάσει ρυθμό που δεν θα συμβεί. */}
-                        <RotateCcw size={10} aria-hidden />{intervalLabels[s.recurring_interval || ''] || 'Επαναλαμβανόμενο'}
+                        <RotateCcw size={10} aria-hidden />{(K ? K.intervals[s.recurring_interval || ''] : intervalLabels[s.recurring_interval || '']) || (K ? K.repeating : 'Επαναλαμβανόμενο')}
                       </span>
                     )}
                   </div>
@@ -339,9 +343,9 @@ export default function SmartSuggestions({ userId, propertyId }: { userId: strin
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                   <Btn variant="secondary" onClick={() => addSuggestion(s, idx)} disabled={isAdded}>
                     {isAdded ? <Check size={12} aria-hidden /> : <Plus size={12} aria-hidden />}
-                    {isAdded ? 'Προστέθηκε' : 'Στο ημερολόγιο'}
+                    {isAdded ? (K ? K.added : 'Προστέθηκε') : (K ? K.toTheCalendar : 'Στο ημερολόγιο')}
                   </Btn>
-                  <IconBtn label={`Απόρριψη: ${s.title}`} title="Απόρριψη" round onClick={() => dismiss(idx)}>
+                  <IconBtn label={(K ? K.dismiss(s.title) : `Απόρριψη: ${s.title}`)} title={K ? K.dismiss2 : 'Απόρριψη'} round onClick={() => dismiss(idx)}>
                     <X size={13} aria-hidden />
                   </IconBtn>
                 </div>
@@ -352,7 +356,7 @@ export default function SmartSuggestions({ userId, propertyId }: { userId: strin
       )}
 
       {suggestions.length > 0 && visibleSuggestions.length === 0 && (
-        <EmptyState icon={<CircleCheckBig size={20} />} title="Όλες οι προτάσεις διεκπεραιώθηκαν" hint="Ζήτα νέα ματιά όταν αλλάξουν δαπάνες, λογαριασμοί ή μίσθωση." />
+        <EmptyState icon={<CircleCheckBig size={20} />} title={K ? K.allSuggestionsHaveBeen : 'Όλες οι προτάσεις διεκπεραιώθηκαν'} hint={K ? K.askForAFresh : 'Ζήτα νέα ματιά όταν αλλάξουν δαπάνες, λογαριασμοί ή μίσθωση.'} />
       )}
 
     </div>

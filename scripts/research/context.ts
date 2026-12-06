@@ -17,7 +17,35 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { REGULATED } from '../../lib/legal/validity';
 import { PUBLIC_TOOLS } from '../../lib/core/publicTools';
+import { GUIDES } from '../../app/odigos/guides';
 import { OFFICIAL_DOMAINS, TERMS_FILES, type Topic } from './config';
+import { TOOL_FACTS } from './toolFacts';
+import { QUESTIONS } from './questions';
+
+export { TOOL_FACTS };
+
+/**
+ * Πόσοι οδηγοί μπαίνουν σε μία καθημερινή εκτέλεση. Το πλαίσιο του daily έχει
+ * όριο 12.000 χαρακτήρων (κόστος: το ξαναδιαβάζει κάθε γύρος του βρόχου), άρα
+ * οι φορολογικοί οδηγοί ΕΝΑΛΛΑΣΣΟΝΤΑΙ ανά ημέρα του μήνα και περνούν όλοι μέσα
+ * σε λίγες ημέρες. Οι οδηγοί δανείων και προγραμμάτων είναι λίγοι και μπαίνουν
+ * όλοι στο εβδομαδιαίο.
+ */
+export const DAILY_GUIDES_PER_RUN = 2;
+
+/** Οι οδηγοί ενός θέματος: φορολογικοί στο daily, δάνεια/προγράμματα στο weekly. */
+function guidesOf(topic: Topic): typeof GUIDES[number][] {
+  if (topic.id === 'daily') return GUIDES.filter((g) => g.topic !== 'agora');
+  if (topic.id === 'weekly') return GUIDES.filter((g) => g.topic === 'agora');
+  return [];
+}
+
+/** Η εναλλαγή: ποιοι οδηγοί του daily μπαίνουν την ημέρα `day` (1-31). */
+export function rotate<T>(list: readonly T[], day: number, per: number): T[] {
+  if (list.length <= per) return [...list];
+  const start = (((day - 1) * per) % list.length + list.length) % list.length;
+  return Array.from({ length: per }, (_, k) => list[(start + k) % list.length]);
+}
 
 export type Item = {
   id: string;
@@ -30,6 +58,8 @@ export type Item = {
   where: string;
   source: string;
   validTo: string | null;
+  /** Ο νόμος ή η απόφαση που περιμένει η εγγραφή και από πότε. */
+  pending?: { title: string; since: string };
 };
 
 type Reader = (path: string) => string | null;
@@ -75,11 +105,14 @@ function json<T>(path: string, read: Reader): T {
 }
 
 /** Ολες οι εγγραφές που αφορούν ένα θέμα. */
-export function itemsFor(topic: Topic, read: Reader = readRepo): Item[] {
+export function itemsFor(topic: Topic, read: Reader = readRepo, opts: { day?: number } = {}): Item[] {
   const items: Item[] = [];
   const V = 'lib/legal/validity.ts';
   for (const r of REGULATED) {
-    if (!topic.validity.test(r.id)) continue;
+    // Οσες περιμένουν νόμο ή απόφαση μπαίνουν σε ΚΑΘΕ καθημερινή εκτέλεση, όποιο
+    // κι αν είναι το θέμα τους: το κείμενο που περιμένουν μπορεί να δημοσιευτεί
+    // οποιαδήποτε μέρα και δεν πρέπει να «παλιώσει» έξω από το παράθυρο.
+    if (!topic.validity.test(r.id) && !(topic.id === 'daily' && r.pending)) continue;
     items.push({
       id: `validity/${r.id}`,
       label: r.label,
@@ -88,6 +121,7 @@ export function itemsFor(topic: Topic, read: Reader = readRepo): Item[] {
       where: registryLine(V, `id: '${r.id}'`, read),
       source: r.source,
       validTo: r.validTo,
+      ...(r.pending ? { pending: { title: r.pending.title, since: r.pending.since } } : {}),
     });
   }
 
@@ -126,11 +160,41 @@ export function itemsFor(topic: Topic, read: Reader = readRepo): Item[] {
   const T = 'lib/core/publicTools.ts';
   for (const t of PUBLIC_TOOLS) {
     if (!topic.tools.test(t.href)) continue;
-    items.push({ id: `tools${t.href}`, label: `Υπολογιστής: ${t.label}`, current: t.desc, files: [T], where: registryLine(T, `'${t.href}'`, read), source: '', validTo: null });
+    const facts = TOOL_FACTS[t.href]?.() ?? '';
+    items.push({ id: `tools${t.href}`, label: `Υπολογιστής: ${t.label}`, current: facts, files: [T], where: registryLine(T, `'${t.href}'`, read), source: '', validTo: null });
+  }
+
+  // Οι οδηγοί, με την περιγραφή τους: βγαίνει από τις ίδιες σταθερές με τους
+  // υπολογισμούς (app/odigos/guides.ts), άρα έχει τα ποσά, τα έτη και τα ονόματα
+  // προγραμμάτων που γράφει η σελίδα.
+  const G = 'app/odigos/guides.ts';
+  const all = guidesOf(topic);
+  const chosen = topic.id === 'daily' ? rotate(all, opts.day ?? 1, DAILY_GUIDES_PER_RUN) : all;
+  for (const g of chosen) {
+    const slug = g.href.replace('/odigos/', '');
+    items.push({
+      id: `guides/${slug}`,
+      label: `Οδηγός: ${g.title}`,
+      current: g.desc,
+      files: [`app/odigos/${slug}/page.tsx`, G],
+      where: registryLine(G, `href: '${g.href}'`, read),
+      source: '',
+      validTo: null,
+    });
   }
 
   for (const f of topic.extraFiles) {
     items.push({ id: `file/${f}`, label: `Τιμές στο ${f}`, current: '', files: [f], where: `${f}:1`, source: '', validTo: null });
+  }
+
+  // Ανοιχτά νομικά ερωτήματα (questions.ts): στο daily, με θέση το αρχείο που
+  // θα κοίταζε άνθρωπος. Τα απαντά ο κώδικας από την επίσημη πηγή (run.ts).
+  if (topic.id === 'daily') {
+    for (const q of QUESTIONS) {
+      // Η θέση είναι ο ΚΩΔΙΚΑΣ που επηρεάζει η απάντηση (π.χ. η κλίμακα ενοικίων),
+      // όχι η εγγραφή στο questions.ts· εκεί κοιτάζει ο άνθρωπος που αποφασίζει.
+      items.push({ id: `questions/${q.id}`, label: `Ερώτημα: ${q.label}`, current: q.code.what, files: q.files, where: registryLine(q.code.file, q.code.needle, read), source: q.officialUrl, validTo: null });
+    }
   }
 
   for (const f of TERMS_FILES) {
@@ -169,15 +233,34 @@ export function isOfficial(url: string, domains: readonly string[]): boolean {
   return domains.some((d) => host === d || host.endsWith(`.${d}`));
 }
 
-/** Το πλαίσιο ως κείμενο για το μοντέλο. Σταθερή σειρά: κρατά τη μνήμη (cache) έγκυρη. */
+/**
+ * Πόσο από το «σήμερα» χωράει ανά είδος εγγραφής. Οι σταθερές των υπολογιστών
+ * και οι περιγραφές των οδηγών ΕΙΝΑΙ οι τιμές που συγκρίνονται: παίρνουν χώρο.
+ * Στο μητρώο ισχύος το «σήμερα» είναι οδηγία ελέγχου για άνθρωπο, όχι τιμή·
+ * το όνομα, η λήξη και η εκκρεμότητα αρκούν στη σάρωση.
+ */
+function currentMax(id: string): number {
+  if (id.startsWith('tools/')) return 240;
+  if (id.startsWith('guides/')) return 200;
+  if (id.startsWith('validity/')) return 40;
+  return 80;
+}
+
+const clip = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+
+/**
+ * Το πλαίσιο ως κείμενο για το μοντέλο. Σταθερή σειρά: κρατά τη μνήμη (cache)
+ * έγκυρη. ΣΥΜΠΑΓΕΣ: το πλαίσιο του daily έπεφτε 21.000 χαρακτήρες και το
+ * ξαναδιάβαζε κάθε γύρος του βρόχου αναζήτησης. Τα αρχεία και τις πηγές μας
+ * δεν τα χρειάζεται το μοντέλο: τη θέση τη βρίσκει ο κώδικας από το `id`.
+ */
 export function renderItems(items: Item[]): string {
   return items
     .map((i) => {
-      const parts = [`[${i.id}] ${i.label}`];
-      if (i.current) parts.push(`σήμερα: ${i.current}`);
-      if (i.files.length) parts.push(`αρχεία: ${i.files.join(', ')}`);
-      if (i.source) parts.push(`πηγή μας: ${i.source}`);
-      if (i.validTo) parts.push(`ισχύει ως: ${i.validTo}`);
+      const parts = [`[${i.id}] ${clip(i.label, 70)}`];
+      if (i.current && !i.id.startsWith('questions/')) parts.push(`σήμερα: ${clip(i.current, currentMax(i.id))}`);
+      if (i.validTo) parts.push(`ως ${i.validTo}`);
+      if (i.pending) parts.push(`ΕΚΚΡΕΜΕΙ από ${i.pending.since}: ${clip(i.pending.title, 60)}`);
       return parts.join(' · ');
     })
     .join('\n');

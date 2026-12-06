@@ -18,12 +18,13 @@
 import { Fragment, useEffect, useState, type CSSProperties } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import * as properties from '@/lib/data/properties';
-import { T, Btn, ChipToggle, Chip, EmptyState, Skeleton, settingsField, ABSENT } from '@/components/Theme';
+import { T, Btn, ChipToggle, Segmented, Chip, EmptyState, Skeleton, settingsField, ABSENT } from '@/components/Theme';
 import { Users } from 'lucide-react';
 import { logActivity } from '@/lib/activity';
 import { isPlanRequired } from '@/lib/core/dbError';
 import { PLANS } from '@/lib/billing/plans';
 import { PROFESSIONAL_MIN_PLAN } from '@/lib/billing/entitlements';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Ο «ΔΙΑΧΕΙΡΙΣΤΗΣ» ΔΕΝ ΜΠΟΡΟΥΣΕ ΝΑ ΚΑΝΕΙ ΤΙΠΟΤΑ ΠΕΡΙΣΣΟΤΕΡΟ ΑΠΟ ΤΟ «ΜΕΛΟΣ»
@@ -91,21 +92,25 @@ const errStyle: CSSProperties = { fontSize: 12, color: 'var(--negative)', fontFa
 // Chips μητρώου: ουδέτερα (η ετικέτα λέει τα πάντα). Κρατάμε το χρώμα μόνο για
 // ό,τι είναι πραγματικά actionable (π.χ. εκκρεμές αίτημα), όχι για διακόσμηση.
 function RoleChip({ role }: { role: Role }) {
+  const AC = useAppEn('account');
   // Δύο τιμές, όσες κρίνει και η βάση. Ο «Διαχειριστής» έδειχνε διαβάθμιση που
   // δεν υπάρχει· ό,τι ξεχωρίζει τα μέλη είναι η στήλη «Πρόσβαση».
-  return <Chip tone="neutral">{role === 'owner' ? 'Ιδιοκτήτης' : 'Μέλος'}</Chip>;
+  return <Chip tone="neutral">{role === 'owner' ? (AC ? AC.owner : 'Ιδιοκτήτης') : (AC ? AC.member : 'Μέλος')}</Chip>;
 }
 
 function StatusChip({ status }: { status: Status }) {
-  const label = status === 'active' ? 'Ενεργό' : status === 'invited' ? 'Προσκεκλημένο' : 'Ανακλήθηκε';
+  const AC = useAppEn('account');
+  const label = status === 'active' ? (AC ? AC.active : 'Ενεργό') : status === 'invited' ? (AC ? AC.invited : 'Προσκεκλημένο') : (AC ? AC.revoked : 'Ανακλήθηκε');
   return <Chip tone="neutral">{label}</Chip>;
 }
 
 function AccessChip({ canEdit }: { canEdit: boolean }) {
-  return <Chip tone="neutral">{canEdit ? 'Επεξεργασία' : 'Ανάγνωση'}</Chip>;
+  const AC = useAppEn('account');
+  return <Chip tone="neutral">{canEdit ? (AC ? AC.edit : 'Επεξεργασία') : (AC ? AC.read : 'Ανάγνωση')}</Chip>;
 }
 
 export default function OrgTeam({ userId }: { userId: string }) {
+  const AC = useAppEn('account');
   const supabase = createClient();
 
   const [org, setOrg] = useState<Org | null>(null);
@@ -184,7 +189,7 @@ export default function OrgTeam({ userId }: { userId: string }) {
     setRowBusy(email); setMemberError(null);
     const { error } = await supabase.from('organization_members').update(patch).eq('org_id', org.id).eq('email', email);
     setRowBusy(null);
-    if (error) setMemberError('Η αλλαγή δεν αποθηκεύτηκε.');
+    if (error) setMemberError((AC ? AC.theChangeWasnT : 'Η αλλαγή δεν αποθηκεύτηκε.'));
     else await loadMembers(org.id);
   };
 
@@ -250,7 +255,7 @@ export default function OrgTeam({ userId }: { userId: string }) {
     setNameSaving(true); setNameError(null);
     const { error } = await supabase.rpc('rename_organization', { p_name });
     setNameSaving(false);
-    if (error) { setNameError('Η αποθήκευση δεν ολοκληρώθηκε.'); return; }
+    if (error) { setNameError((AC ? AC.savingDidnTFinish : 'Η αποθήκευση δεν ολοκληρώθηκε.')); return; }
     setOrg(prev => (prev ? { ...prev, name: p_name } : prev));
     void logActivity(supabase, 'org_renamed', 'organization', org.id, { name: p_name });
     setEditingName(false);
@@ -261,10 +266,10 @@ export default function OrgTeam({ userId }: { userId: string }) {
   const invite = async () => {
     if (!org) return;
     const email = inviteEmail.trim().toLowerCase();
-    if (!email || !email.includes('@')) { setInviteError('Δώσε ένα έγκυρο email.'); return; }
+    if (!email || !email.includes('@')) { setInviteError((AC ? AC.enterAValidEmail : 'Δώσε ένα έγκυρο email.')); return; }
     setInviting(true); setInviteError(null); setInviteNote(null);
     const { error } = await supabase.rpc('invite_org_member', { p_email: email, p_role: 'member' });
-    if (error) { setInviteError('Η πρόσκληση δεν στάλθηκε.'); setInviting(false); return; }
+    if (error) { setInviteError((AC ? AC.theInvitationWasnT : 'Η πρόσκληση δεν στάλθηκε.')); setInviting(false); return; }
     void logActivity(supabase, 'member_invited', 'organization', org.id, { email });
     // Πραγματικό email πρόσκλησης (best-effort): η εγγραφή στη βάση είναι η πηγή
     // αλήθειας· αν το email δεν σταλεί, το μέλος αποκτά πρόσβαση συνδεόμενο κανονικά.
@@ -274,8 +279,8 @@ export default function OrgTeam({ userId }: { userId: string }) {
       mailed = !!(data as { sent?: boolean } | null)?.sent;
     } catch { /* σιωπηλά */ }
     setInviteNote(mailed
-      ? `Στάλθηκε πρόσκληση με email στο ${email}.`
-      : `Το μέλος ${email} προστέθηκε. Αποκτά πρόσβαση μόλις συνδεθεί με αυτό το email.`);
+      ? (AC ? AC.anInvitationWasSent(email) : `Στάλθηκε πρόσκληση με email στο ${email}.`)
+      : (AC ? AC.memberWasAddedThey(email) : `Το μέλος ${email} προστέθηκε. Αποκτά πρόσβαση μόλις συνδεθεί με αυτό το email.`));
     setInviteEmail('');
     await loadMembers(org.id);
     setInviting(false);
@@ -286,7 +291,7 @@ export default function OrgTeam({ userId }: { userId: string }) {
     if (!org) return;
     setRowBusy(email); setRowError(null);
     const { error } = await supabase.rpc('revoke_org_member', { p_email: email });
-    if (error) setRowError('Η αφαίρεση δεν ολοκληρώθηκε.');
+    if (error) setRowError((AC ? AC.removingDidnTFinish : 'Η αφαίρεση δεν ολοκληρώθηκε.'));
     else { void logActivity(supabase, 'member_revoked', 'organization', org.id, { email }); await loadMembers(org.id); }
     setRowBusy(null);
   };
@@ -296,7 +301,7 @@ export default function OrgTeam({ userId }: { userId: string }) {
     if (!org) return;
     setRowBusy(email); setRowError(null);
     const { error } = await supabase.rpc('set_member_edit', { p_email: email, p_can: can });
-    if (error) setRowError('Η αλλαγή πρόσβασης δεν ολοκληρώθηκε.');
+    if (error) setRowError((AC ? AC.changingAccessDidnT : 'Η αλλαγή πρόσβασης δεν ολοκληρώθηκε.'));
     else { void logActivity(supabase, can ? 'member_edit_granted' : 'member_edit_revoked', 'organization', org.id, { email }); await loadMembers(org.id); }
     setRowBusy(null);
   };
@@ -313,7 +318,7 @@ export default function OrgTeam({ userId }: { userId: string }) {
     setMemberBusy(true); setMemberError(null);
     const { error } = await supabase.rpc('request_member_edit');
     setMemberBusy(false);
-    if (error) { setMemberError('Το αίτημα δεν στάλθηκε.'); return; }
+    if (error) { setMemberError((AC ? AC.theRequestWasnT : 'Το αίτημα δεν στάλθηκε.')); return; }
     setEditSent(true);
   };
 
@@ -322,7 +327,7 @@ export default function OrgTeam({ userId }: { userId: string }) {
     setMemberBusy(true); setMemberError(null);
     const { error } = await supabase.rpc('request_org_upgrade');
     setMemberBusy(false);
-    if (error) { setMemberError('Το αίτημα δεν στάλθηκε.'); return; }
+    if (error) { setMemberError((AC ? AC.theRequestWasnT : 'Το αίτημα δεν στάλθηκε.')); return; }
     setUpgradeSent(true);
   };
 
@@ -344,8 +349,8 @@ export default function OrgTeam({ userId }: { userId: string }) {
     return (
       <EmptyState
         icon={<Users size={20} />}
-        title={`Η ομάδα ανοίγει με το πακέτο «${PLANS[PROFESSIONAL_MIN_PLAN].name}»`}
-        hint="Η συνδρομή σου δεν το καλύπτει. Με το πακέτο από τη Συνδρομή πιο πάνω φτιάχνεις γραφείο και προσκαλείς συνεργάτες."
+        title={(AC ? AC.theTeamOpensWith(AC.planName(PROFESSIONAL_MIN_PLAN)) : `Η ομάδα ανοίγει με το πακέτο «${PLANS[PROFESSIONAL_MIN_PLAN].name}»`)}
+        hint={AC ? AC.yourSubscriptionDoesnT : 'Η συνδρομή σου δεν το καλύπτει. Με το πακέτο από τη Συνδρομή πιο πάνω φτιάχνεις γραφείο και προσκαλείς συνεργάτες.'}
       />
     );
   }
@@ -355,8 +360,8 @@ export default function OrgTeam({ userId }: { userId: string }) {
     return (
       <EmptyState
         icon={<Users size={20} />}
-        title="Δεν φορτώθηκαν τα στοιχεία της ομάδας"
-        hint="Δεν καταφέραμε να διαβάσουμε αν ανήκεις σε οργανισμό. Ανανέωσε τη σελίδα και δοκίμασε ξανά σε λίγο."
+        title={AC ? AC.theTeamDetailsDidn : 'Δεν φορτώθηκαν τα στοιχεία της ομάδας'}
+        hint={AC ? AC.weCouldnTRead : 'Δεν καταφέραμε να διαβάσουμε αν ανήκεις σε οργανισμό. Ανανέωσε τη σελίδα και δοκίμασε ξανά σε λίγο.'}
       />
     );
   }
@@ -369,11 +374,11 @@ export default function OrgTeam({ userId }: { userId: string }) {
 
         {/* ── Ο οργανισμός σου ─────────────────────────────────────────── */}
         <section className="acc-section">
-          <div style={subLabel}>Ο οργανισμός σου</div>
+          <div style={subLabel}>{AC ? AC.yourOrganization : 'Ο οργανισμός σου'}</div>
           <div style={{
             marginTop: 12, fontSize: 15, fontWeight: 600, fontFamily: T.font.sans, color: 'var(--text-primary)',
           }}>
-            {me.orgName ? `Είσαι μέλος του οργανισμού: ${me.orgName}` : 'Είσαι μέλος ενός οργανισμού.'}
+            {me.orgName ? (AC ? AC.youAreAMember(me.orgName) : `Είσαι μέλος του οργανισμού: ${me.orgName}`) : (AC ? AC.youAreAMember2 : 'Είσαι μέλος ενός οργανισμού.')}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
             <RoleChip role={me.role} />
@@ -383,35 +388,29 @@ export default function OrgTeam({ userId }: { userId: string }) {
 
         {/* ── Δικαιώματα επεξεργασίας ──────────────────────────────────── */}
         <section className="acc-section" style={{ animationDelay: '60ms' }}>
-          <div style={subLabel}>Δικαιώματα επεξεργασίας</div>
-          <div style={descStyle}>Η πρόσβασή σου στο χαρτοφυλάκιο του οργανισμού.</div>
+          <div style={subLabel}>{AC ? AC.editRights : 'Δικαιώματα επεξεργασίας'}</div>
+          <div style={descStyle}>{AC ? AC.yourAccessToThe : 'Η πρόσβασή σου στο χαρτοφυλάκιο του οργανισμού.'}</div>
           <div style={{ marginTop: 12 }}>
             {me.canEdit ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--positive)', fontFamily: T.font.sans }}>
-                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--positive)', flexShrink: 0 }} />
-                Έχεις δικαιώματα επεξεργασίας στο χαρτοφυλάκιο.
-              </div>
+                <span style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: 'var(--positive)', flexShrink: 0 }} />{AC ? AC.youHaveEditRights : 'Έχεις δικαιώματα επεξεργασίας στο χαρτοφυλάκιο.'}</div>
             ) : editPending ? (
-              <div style={{ fontSize: 'var(--fs-base)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>
-                Το αίτημα επεξεργασίας στάλθηκε στον ιδιοκτήτη.
-              </div>
+              <div style={{ fontSize: 'var(--fs-base)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>{AC ? AC.theEditRequestWas : 'Το αίτημα επεξεργασίας στάλθηκε στον ιδιοκτήτη.'}</div>
             ) : (
-              <Btn variant="secondary" onClick={requestEdit} disabled={memberBusy}>Ζήτησε δικαιώματα επεξεργασίας</Btn>
+              <Btn variant="secondary" onClick={requestEdit} disabled={memberBusy}>{AC ? AC.requestEditRights : 'Ζήτησε δικαιώματα επεξεργασίας'}</Btn>
             )}
           </div>
         </section>
 
         {/* ── Αναβάθμιση συνδρομής ─────────────────────────────────────── */}
         <section className="acc-section" style={{ animationDelay: '120ms' }}>
-          <div style={subLabel}>Αναβάθμιση συνδρομής</div>
-          <div style={descStyle}>Ζήτησε από τον ιδιοκτήτη να αναβαθμίσει τη συνδρομή του οργανισμού.</div>
+          <div style={subLabel}>{AC ? AC.subscriptionUpgrade : 'Αναβάθμιση συνδρομής'}</div>
+          <div style={descStyle}>{AC ? AC.askTheOwnerTo : 'Ζήτησε από τον ιδιοκτήτη να αναβαθμίσει τη συνδρομή του οργανισμού.'}</div>
           <div style={{ marginTop: 12 }}>
             {upgradeSent ? (
-              <div style={{ fontSize: 'var(--fs-base)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>
-                Το αίτημα στάλθηκε στον ιδιοκτήτη.
-              </div>
+              <div style={{ fontSize: 'var(--fs-base)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>{AC ? AC.theRequestWasSent : 'Το αίτημα στάλθηκε στον ιδιοκτήτη.'}</div>
             ) : (
-              <Btn variant="secondary" onClick={requestUpgrade} disabled={memberBusy}>Ζήτησε αναβάθμιση συνδρομής</Btn>
+              <Btn variant="secondary" onClick={requestUpgrade} disabled={memberBusy}>{AC ? AC.requestASubscriptionUpgrade : 'Ζήτησε αναβάθμιση συνδρομής'}</Btn>
             )}
           </div>
         </section>
@@ -419,9 +418,7 @@ export default function OrgTeam({ userId }: { userId: string }) {
         {memberError && <div style={errStyle}>{memberError}</div>}
 
         {/* ── Ειλικρινής σημείωση (μία γραμμή) ─────────────────────────── */}
-        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.5, fontFamily: T.font.sans, paddingTop: 2 }}>
-          Η επεξεργασία ενεργοποιείται μόνο αφού ο ιδιοκτήτης εγκρίνει το αίτημά σου.
-        </div>
+        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.5, fontFamily: T.font.sans, paddingTop: 2 }}>{AC ? AC.editingTurnsOnOnly : 'Η επεξεργασία ενεργοποιείται μόνο αφού ο ιδιοκτήτης εγκρίνει το αίτημά σου.'}</div>
       </div>
     );
   }
@@ -438,35 +435,33 @@ export default function OrgTeam({ userId }: { userId: string }) {
           background: 'var(--bg-elevated)', border: '1px solid var(--border-default)',
           borderRadius: T.radius.inner, padding: '10px 16px',
         }}>
-          <span style={{ flex: 1, minWidth: 200, fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.5 }}>
-            Ένα μέλος σου ζήτησε αναβάθμιση συνδρομής.
-          </span>
-          <Btn variant="secondary" onClick={clearUpgrade}>Το είδα</Btn>
+          <span style={{ flex: 1, minWidth: 200, fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.5 }}>{AC ? AC.aMemberAskedYou : 'Ένα μέλος σου ζήτησε αναβάθμιση συνδρομής.'}</span>
+          <Btn variant="secondary" onClick={clearUpgrade}>{AC ? AC.gotIt : 'Το είδα'}</Btn>
         </div>
       )}
 
       {/* ── Όνομα οργανισμού ─────────────────────────────────────────── */}
       <section className="acc-section">
-        <div style={subLabel}>Όνομα οργανισμού</div>
-        <div style={descStyle}>Η ονομασία που βλέπει η ομάδα σου.</div>
+        <div style={subLabel}>{AC ? AC.organizationName : 'Όνομα οργανισμού'}</div>
+        <div style={descStyle}>{AC ? AC.theNameYourTeam : 'Η ονομασία που βλέπει η ομάδα σου.'}</div>
 
         {editingName ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
             <input
               type="text"
-              aria-label="Ονομασία ομάδας"
+              aria-label={AC ? AC.teamName : 'Ονομασία ομάδας'}
               className="po-field"
               value={nameDraft}
               onChange={e => setNameDraft(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') void saveName(); if (e.key === 'Escape') cancelEditName(); }}
-              placeholder="Η επωνυμία του γραφείου σου"
+              placeholder={AC ? AC.yourFirmSName : 'Η επωνυμία του γραφείου σου'}
               autoFocus
               style={{ ...fieldStyle, flex: 1, minWidth: 220 }}
             />
             <Btn variant="primary" onClick={saveName} disabled={nameSaving}>
-              {nameSaving ? 'Αποθήκευση…' : 'Αποθήκευση'}
+              {nameSaving ? (AC ? AC.saving : 'Αποθήκευση…') : (AC ? AC.save : 'Αποθήκευση')}
             </Btn>
-            <Btn variant="secondary" onClick={cancelEditName} disabled={nameSaving}>Ακύρωση</Btn>
+            <Btn variant="secondary" onClick={cancelEditName} disabled={nameSaving}>{AC ? AC.cancel : 'Ακύρωση'}</Btn>
           </div>
         ) : (
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12, flexWrap: 'wrap' }}>
@@ -474,12 +469,12 @@ export default function OrgTeam({ userId }: { userId: string }) {
               flex: 1, minWidth: 200, fontSize: 15, fontWeight: 600, fontFamily: T.font.sans,
               color: nameEmpty ? 'var(--text-tertiary)' : 'var(--text-primary)',
             }}>
-              {nameEmpty ? 'Η επωνυμία του γραφείου σου' : org?.name}
+              {nameEmpty ? (AC ? AC.yourFirmSName : 'Η επωνυμία του γραφείου σου') : org?.name}
             </span>
             {nameSaved && (
-              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--positive)', fontFamily: T.font.sans }}>Αποθηκεύτηκε ✓</span>
+              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--positive)', fontFamily: T.font.sans }}>{AC ? AC.saved : 'Αποθηκεύτηκε ✓'}</span>
             )}
-            <Btn variant="secondary" onClick={startEditName}>Αλλαγή</Btn>
+            <Btn variant="secondary" onClick={startEditName}>{AC ? AC.change : 'Αλλαγή'}</Btn>
           </div>
         )}
         {nameError && <div style={errStyle}>{nameError}</div>}
@@ -487,14 +482,14 @@ export default function OrgTeam({ userId }: { userId: string }) {
 
       {/* ── Μέλη ─────────────────────────────────────────────────────── */}
       <section className="acc-section" style={{ animationDelay: '60ms' }}>
-        <div style={subLabel}>Μέλη</div>
-        <div style={descStyle}>Η ομάδα του οργανισμού σου.</div>
+        <div style={subLabel}>{AC ? AC.members : 'Μέλη'}</div>
+        <div style={descStyle}>{AC ? AC.yourOrganizationSTeam : 'Η ομάδα του οργανισμού σου.'}</div>
 
         {members.length === 0 ? (
           <EmptyState
             icon={<Users size={20} />}
-            title="Κανένα μέλος ακόμη"
-            hint="Προσκάλεσε συνεργάτες και δώσε τους πρόσβαση σε συγκεκριμένα ακίνητα."
+            title={AC ? AC.noMembersYet : 'Κανένα μέλος ακόμη'}
+            hint={AC ? AC.inviteColleaguesAndGive : 'Προσκάλεσε συνεργάτες και δώσε τους πρόσβαση σε συγκεκριμένα ακίνητα.'}
           />
         ) : (
           /* ΤΟ ΜΗΤΡΩΟ ΗΤΑΝ ΠΛΕΓΜΑ ΑΠΟ divs ΜΕ ΤΙΣ ΣΤΗΛΕΣ ΓΡΑΜΜΕΝΕΣ ΔΥΟ ΦΟΡΕΣ.
@@ -521,7 +516,7 @@ export default function OrgTeam({ userId }: { userId: string }) {
                   αφαίρεση κάθονται στη σειρά κάτω από το μέλος τους, εκεί που ήταν
                   ήδη τα δικαιώματα. Κάτω από 460 ο πίνακας κυλά μέσα στο πλαίσιο. */}
               <table className="po-table tbl-fixed" style={{ ['--tbl-min' as string]: '460px' } as CSSProperties}>
-                <caption>Μέλη του οργανισμού</caption>
+                <caption>{AC ? AC.organizationMembers : 'Μέλη του οργανισμού'}</caption>
                 {/* Η πρώτη στήλη μένει αδήλωτη: παίρνει ό,τι περισσεύει. */}
                 <colgroup>
                   <col />
@@ -530,9 +525,9 @@ export default function OrgTeam({ userId }: { userId: string }) {
                 </colgroup>
                 <thead>
                   <tr>
-                    <th scope="col">Μέλος</th>
-                    <th scope="col">Ρόλος</th>
-                    <th scope="col">Κατάσταση</th>
+                    <th scope="col">{AC ? AC.member : 'Μέλος'}</th>
+                    <th scope="col">{AC ? AC.role : 'Ρόλος'}</th>
+                    <th scope="col">{AC ? AC.status : 'Κατάσταση'}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -572,7 +567,7 @@ export default function OrgTeam({ userId }: { userId: string }) {
                                 Η διεύθυνση έχει ΗΔΗ αποσιώπηση· το πλακάκι δεν έχει
                                 τίποτα να δώσει. Με `flexShrink: 0` η συρρίκνωση πέφτει
                                 ολόκληρη εκεί που υπάρχει λύση. */}
-                            {isYou && <span style={{ flexShrink: 0 }}><Chip tone="neutral">Εσύ</Chip></span>}
+                            {isYou && <span style={{ flexShrink: 0 }}><Chip tone="neutral">{AC ? AC.you : 'Εσύ'}</Chip></span>}
                           </div>
                         </th>
 
@@ -595,26 +590,24 @@ export default function OrgTeam({ userId }: { userId: string }) {
                             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 10 }}>
                               {m.edit_requested_at && !m.can_edit ? (
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                                  <Chip tone="accent">Ζητά επεξεργασία</Chip>
-                                  <Btn variant="primary" onClick={() => setMemberEdit(m.email, true)} disabled={busy}>Έγκριση</Btn>
-                                  <Btn variant="secondary" onClick={() => setMemberEdit(m.email, false)} disabled={busy}>Όχι</Btn>
+                                  <Chip tone="accent">{AC ? AC.asksToEdit : 'Ζητά επεξεργασία'}</Chip>
+                                  <Btn variant="primary" onClick={() => setMemberEdit(m.email, true)} disabled={busy}>{AC ? AC.approve : 'Έγκριση'}</Btn>
+                                  <Btn variant="secondary" onClick={() => setMemberEdit(m.email, false)} disabled={busy}>{AC ? AC.no : 'Όχι'}</Btn>
                                 </div>
                               ) : (
-                                // seg επειδή η ράγα έχει ήδη δικό της περίγραμμα με ακτίνα: το ενεργό ξεχωρίζει με επιφάνεια αντί για δεύτερη γραμμή
-                                <div role="group" aria-label="Πρόσβαση" style={{ display: 'inline-flex', border: '1px solid var(--border-default)', borderRadius: T.radius.chip, overflow: 'hidden', opacity: busy ? 0.6 : 1 }}>
-                                  <ChipToggle on={!m.can_edit} disabled={busy} shape="seg" onClick={() => { if (m.can_edit) void setMemberEdit(m.email, false); }}>Ανάγνωση</ChipToggle>
-                                  <ChipToggle on={m.can_edit} disabled={busy} shape="seg" onClick={() => { if (!m.can_edit) void setMemberEdit(m.email, true); }}>Επεξεργασία</ChipToggle>
-                                </div>
+                                <Segmented label={AC ? AC.access : 'Πρόσβαση'} disabled={busy} value={m.can_edit ? 'edit' : 'read'}
+                                  onChange={v => { if ((v === 'edit') !== m.can_edit) void setMemberEdit(m.email, v === 'edit'); }}
+                                  options={[{ value: 'read', label: (AC ? AC.read : 'Ανάγνωση') }, { value: 'edit', label: (AC ? AC.edit : 'Επεξεργασία') }]} />
                               )}
                               <span style={{ flex: 1 }} />
-                              <Btn variant="secondary" onClick={() => revoke(m.email)} disabled={busy}>Αφαίρεση</Btn>
+                              <Btn variant="secondary" onClick={() => revoke(m.email)} disabled={busy}>{AC ? AC.remove : 'Αφαίρεση'}</Btn>
                             </div>
                             <button onClick={() => setOpenPerms(permsOpen ? null : m.email)} aria-expanded={!!permsOpen}
                               style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: T.font.sans }}>
                               <svg aria-hidden="true" width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--text-tertiary)', transform: permsOpen ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s' }}><path d="M9 6l6 6-6 6" /></svg>
-                              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>Δικαιώματα</span>
+                              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>{AC ? AC.permissions : 'Δικαιώματα'}</span>
                               <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
-                                {scoped ? `${m.property_scope!.length} ακίνητα` : 'Όλα τα ακίνητα'} · {m.can_view_financials ? 'με οικονομικά' : 'χωρίς οικονομικά'}
+                                {scoped ? (AC ? AC.k(m.property_scope!.length, m.property_scope!.length === 1 ? 'property' : 'properties') : `${m.property_scope!.length} ακίνητα`) : (AC ? AC.allProperties : 'Όλα τα ακίνητα')} · {m.can_view_financials ? (AC ? AC.withFinances : 'με οικονομικά') : (AC ? AC.withoutFinances : 'χωρίς οικονομικά')}
                               </span>
                             </button>
 
@@ -622,25 +615,23 @@ export default function OrgTeam({ userId }: { userId: string }) {
                               <div style={{ marginTop: 12, padding: 14, borderRadius: T.radius.popup, background: 'var(--bg-base)', display: 'flex', flexDirection: 'column', gap: 14 }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                                   <div style={{ minWidth: 0, flex: 1 }}>
-                                    <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans }}>Οικονομικά στοιχεία</div>
-                                    <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginTop: 2 }}>Ενοίκια, δαπάνες, λογαριασμοί, δάνεια και λογιστική.</div>
+                                    <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans }}>{AC ? AC.financialDetails : 'Οικονομικά στοιχεία'}</div>
+                                    <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginTop: 2 }}>{AC ? AC.rentExpensesBillsLoans : 'Ενοίκια, δαπάνες, λογαριασμοί, δάνεια και λογιστική.'}</div>
                                   </div>
-                                  <div style={{ display: 'inline-flex', border: '1px solid var(--border-default)', borderRadius: T.radius.chip, overflow: 'hidden', opacity: busy ? 0.6 : 1 }}>
-                                    <ChipToggle on={m.can_view_financials} disabled={busy} shape="seg" onClick={() => { if (!m.can_view_financials) void setMemberScope(m.email, { can_view_financials: true }); }}>Ορατά</ChipToggle>
-                                    <ChipToggle on={!m.can_view_financials} disabled={busy} shape="seg" onClick={() => { if (m.can_view_financials) void setMemberScope(m.email, { can_view_financials: false }); }}>Κρυφά</ChipToggle>
-                                  </div>
+                                  <Segmented label={AC ? AC.financialDetails : 'Οικονομικά στοιχεία'} disabled={busy} value={m.can_view_financials ? 'shown' : 'hidden'}
+                                    onChange={v => { if ((v === 'shown') !== m.can_view_financials) void setMemberScope(m.email, { can_view_financials: v === 'shown' }); }}
+                                    options={[{ value: 'shown', label: (AC ? AC.visible : 'Ορατά') }, { value: 'hidden', label: (AC ? AC.hidden : 'Κρυφά') }]} />
                                 </div>
 
                                 <div>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: scoped ? 10 : 0 }}>
                                     <div style={{ minWidth: 0, flex: 1 }}>
-                                      <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans }}>Ακίνητα</div>
-                                      <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginTop: 2 }}>Σε ποια ακίνητα έχει πρόσβαση το μέλος.</div>
+                                      <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans }}>{AC ? AC.properties : 'Ακίνητα'}</div>
+                                      <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginTop: 2 }}>{AC ? AC.whichPropertiesTheMember : 'Σε ποια ακίνητα έχει πρόσβαση το μέλος.'}</div>
                                     </div>
-                                    <div style={{ display: 'inline-flex', border: '1px solid var(--border-default)', borderRadius: T.radius.chip, overflow: 'hidden', opacity: busy ? 0.6 : 1 }}>
-                                      <ChipToggle on={!scoped} disabled={busy} shape="seg" onClick={() => { if (scoped) void setMemberScope(m.email, { property_scope: null }); }}>Όλα</ChipToggle>
-                                      <ChipToggle on={scoped} disabled={busy} shape="seg" onClick={() => { if (!scoped && orgProps[0]) void setMemberScope(m.email, { property_scope: [orgProps[0].id] }); }}>Επιλεγμένα</ChipToggle>
-                                    </div>
+                                    <Segmented label={AC ? AC.properties : 'Ακίνητα'} disabled={busy} value={scoped ? 'some' : 'all'}
+                                      onChange={v => { if (v === 'all' && scoped) void setMemberScope(m.email, { property_scope: null }); else if (v === 'some' && !scoped && orgProps[0]) void setMemberScope(m.email, { property_scope: [orgProps[0].id] }); }}
+                                      options={[{ value: 'all', label: (AC ? AC.all : 'Όλα') }, { value: 'some', label: (AC ? AC.selected : 'Επιλεγμένα') }]} />
                                   </div>
                                   {scoped && (
                                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -679,20 +670,20 @@ export default function OrgTeam({ userId }: { userId: string }) {
 
       {/* ── Πρόσκληση μέλους ─────────────────────────────────────────── */}
       <section className="acc-section" style={{ animationDelay: '120ms' }}>
-        <div style={subLabel}>Πρόσκληση μέλους</div>
+        <div style={subLabel}>{AC ? AC.inviteAMember : 'Πρόσκληση μέλους'}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
           <input
             type="email"
-            aria-label="Διεύθυνση ηλεκτρονικού ταχυδρομείου για πρόσκληση"
+            aria-label={AC ? AC.emailAddressToInvite : 'Διεύθυνση ηλεκτρονικού ταχυδρομείου για πρόσκληση'}
             className="po-field"
             value={inviteEmail}
             onChange={e => { setInviteEmail(e.target.value); if (inviteError) setInviteError(null); if (inviteNote) setInviteNote(null); }}
             onKeyDown={e => { if (e.key === 'Enter') void invite(); }}
-            placeholder="Ηλεκτρονικό ταχυδρομείο του μέλους"
+            placeholder={AC ? AC.theMemberSEmail : 'Ηλεκτρονικό ταχυδρομείο του μέλους'}
             style={{ ...fieldStyle, flex: 1, minWidth: 220 }}
           />
           <Btn variant="primary" onClick={invite} disabled={inviting || !inviteEmail.trim()}>
-            {inviting ? 'Πρόσκληση…' : 'Πρόσκληση'}
+            {inviting ? (AC ? AC.inviting : 'Πρόσκληση…') : (AC ? AC.invite : 'Πρόσκληση')}
           </Btn>
         </div>
         {inviteError && <div style={errStyle}>{inviteError}</div>}
@@ -701,15 +692,11 @@ export default function OrgTeam({ userId }: { userId: string }) {
             {inviteNote}
           </div>
         )}
-        <div style={{ ...descStyle, marginTop: 10 }}>
-          Στέλνουμε πρόσκληση με email. Το μέλος αποκτά πρόσβαση μόλις δημιουργήσει λογαριασμό με το ίδιο email και ξεκινά με δικαίωμα ανάγνωσης. Την επεξεργασία επιτρέπει ο ιδιοκτήτης από τη στήλη «Πρόσβαση».
-        </div>
+        <div style={{ ...descStyle, marginTop: 10 }}>{AC ? AC.weSendAnInvitation : 'Στέλνουμε πρόσκληση με email. Το μέλος αποκτά πρόσβαση μόλις δημιουργήσει λογαριασμό με το ίδιο email και ξεκινά με δικαίωμα ανάγνωσης. Την επεξεργασία επιτρέπει ο ιδιοκτήτης από τη στήλη «Πρόσβαση».'}</div>
       </section>
 
       {/* ── Επεξήγηση ρόλων (μία γραμμή) ─────────────────────────────── */}
-      <div style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.5, fontFamily: T.font.sans, paddingTop: 2 }}>
-Ο ιδιοκτήτης έχει την πλήρη διαχείριση. Κάθε μέλος έχει δύο δικαιώματα, που τα δίνεις εσύ: την «Πρόσβαση» (επεξεργασία και διαγραφή) και τα «Οικονομικά» (ενοίκια, δαπάνες, δάνεια και ενοικιαστές).
-      </div>
+      <div style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.5, fontFamily: T.font.sans, paddingTop: 2 }}>{AC ? AC.theOwnerHasFull : 'Ο ιδιοκτήτης έχει την πλήρη διαχείριση. Κάθε μέλος έχει δύο δικαιώματα, που τα δίνεις εσύ: την «Πρόσβαση» (επεξεργασία και διαγραφή) και τα «Οικονομικά» (ενοίκια, δαπάνες, δάνεια και ενοικιαστές).'}</div>
     </div>
   );
 }

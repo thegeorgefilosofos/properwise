@@ -28,6 +28,8 @@ export type Finding = {
   confidence: number;
   /** Χρειάζεται ματιά στους Ορους ή στο Απόρρητο; */
   termsImpact: boolean;
+  /** Το ΦΕΚ, αν η πηγή το αναφέρει («ΦΕΚ Α΄ 188/2026»), αλλιώς κενό. Από εδώ ο δρομέας βρίσκει το έγγραφο. */
+  fek?: string;
 };
 
 export type Verdict = {
@@ -56,6 +58,7 @@ const FINDING_PROPS = {
   secondUrl: str,
   confidence: { type: 'number' },
   termsImpact: { type: 'boolean' },
+  fek: str,
 } as const;
 
 export const FINDINGS_TOOL = {
@@ -143,11 +146,23 @@ export function validateFindings(input: unknown, subjects: ReadonlySet<string>):
     out.rejected.push({ item: input, why: 'λείπει η λίστα findings' });
     return out;
   }
-  for (const f of list as Record<string, unknown>[]) {
+  for (const raw of list as Record<string, unknown>[]) {
+    // Ο,τι δεν είναι διεύθυνση στα δύο πεδία URL γίνεται κενό, δεν πετά το
+    // εύρημα. Η δοκιμή ανάκτησης (run 46369094005) πέταξε πέντε ευρήματα του
+    // ν. 5355/2026 με «officialUrl όχι διεύθυνση»: η σάρωση τα είχε βρει μόνο σε
+    // ειδήσεις και έγραψε στο πεδίο «ΦΕΚ Α΄ 188/...». Το επίσημο κείμενο το
+    // βρίσκει μετά η επαλήθευση (run.ts, agent.ts).
+    const f = raw && typeof raw === 'object' ? clearUrls(raw) : raw;
     const why = findingProblem(f, subjects);
     if (why) out.rejected.push({ item: f, why });
     else out.ok.push(f as unknown as Finding);
   }
+  return out;
+}
+
+function clearUrls(f: Record<string, unknown>): Record<string, unknown> {
+  const out = { ...f };
+  for (const k of ['officialUrl', 'secondUrl']) if (k in out && !isHttpUrl(out[k])) out[k] = '';
   return out;
 }
 
@@ -160,10 +175,11 @@ function findingProblem(f: Record<string, unknown>, subjects: ReadonlySet<string
   if (!shortText(f.currentText, true)) return 'currentText';
   if (!shortText(f.newValue)) return 'newValue κενό';
   if (!okDate(f.effectiveDate)) return 'effectiveDate όχι ISO';
-  if (!isHttpUrl(f.officialUrl)) return 'officialUrl όχι διεύθυνση';
+  if (f.officialUrl !== '' && !isHttpUrl(f.officialUrl)) return 'officialUrl όχι διεύθυνση';
   if (f.secondUrl !== '' && !isHttpUrl(f.secondUrl)) return 'secondUrl όχι διεύθυνση';
   if (!okConfidence(f.confidence)) return 'confidence εκτός 0..1';
   if (typeof f.termsImpact !== 'boolean') return 'termsImpact';
+  if (f.fek !== undefined && (typeof f.fek !== 'string' || f.fek.length > 60)) return 'fek';
   return null;
 }
 
@@ -176,7 +192,12 @@ export function validateVerdicts(input: unknown, count: number): Checked<Verdict
     return out;
   }
   const seen = new Set<number>();
-  for (const v of list as Record<string, unknown>[]) {
+  for (const raw of list as Record<string, unknown>[]) {
+    // Μακρύ κείμενο ΚΟΒΕΤΑΙ, δεν πετά την κρίση: στη δεύτερη δοκιμή
+    // (30/11/2026) μια επαλήθευση χάθηκε ολόκληρη με «κείμενο πολύ μεγάλο»
+    // επειδή το απόσπασμα από ΦΕΚ ξεπερνούσε τους 600 χαρακτήρες. Ενα κομμένο
+    // αυτολεξεί απόσπασμα μένει αυτολεξεί και ο κώδικας το ψάχνει στη σελίδα.
+    const v = raw && typeof raw === 'object' ? clipVerdict(raw) : raw;
     const why = verdictProblem(v, count, seen);
     if (why) out.rejected.push({ item: v, why });
     else {
@@ -184,6 +205,14 @@ export function validateVerdicts(input: unknown, count: number): Checked<Verdict
       out.ok.push(v as unknown as Verdict);
     }
   }
+  return out;
+}
+
+const CLIP: Record<string, number> = { quote: 300, reason: 300, newValue: 200 };
+
+function clipVerdict(v: Record<string, unknown>): Record<string, unknown> {
+  const out = { ...v };
+  for (const [k, n] of Object.entries(CLIP)) if (typeof out[k] === 'string') out[k] = (out[k] as string).slice(0, n);
   return out;
 }
 

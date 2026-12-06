@@ -13,10 +13,10 @@ import { useState, useEffect, CSSProperties } from 'react';
 import { leaveDevice } from '@/lib/localPrivacy';
 import { createClient } from '@/lib/supabase/client';
 import { hardNavigate } from '@/lib/core/navigate';
-import { T, TT, Btn, settingsField, Spinner, ABSENT, ABSENT_DATE, fixedCols, InfoBanner } from '@/components/Theme';
+import { T, TT, Btn, settingsField, ABSENT, ABSENT_DATE, fixedCols, InfoBanner, Skeleton } from '@/components/Theme';
 import { SetList, SetRow, SetFact } from './SettingsKit';
 import { logActivity } from '@/lib/activity';
-import { checkPassword, PASSWORD_MIN_LABEL, PASSWORD_MSG } from '@/lib/auth/password';
+import { checkPassword, PASSWORD_MIN_LABEL, PASSWORD_MIN_LENGTH, PASSWORD_MSG } from '@/lib/auth/password';
 import { MFA_NAME_CONFLICT, pendingTotpIds, totpFriendlyName } from '@/lib/auth/mfa';
 import PasswordStrength from '@/components/PasswordStrength';
 import { leakedAtSubmit } from '@/lib/auth/leakGate';
@@ -24,6 +24,7 @@ import PasswordEye from '@/app/PasswordEye';
 import { failed } from '@/lib/core/dbError';
 import { grDate } from '@/lib/core/format';
 import { athensToday, athensTime } from '@/lib/core/time';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 // Η γεωμετρία της γραμμής (περιθώρια, περιγράμματα) έρχεται από το SettingsKit
 // και το `.po-settings`. Εδώ μένουν μόνο τα δύο που είναι ειδικά της ασφάλειας.
@@ -71,6 +72,8 @@ interface MfaFactor { id: string; friendly_name?: string; factor_type: string; s
 type MfaState = 'loading' | 'off' | 'enrolling' | 'on';
 
 export default function SecuritySettings() {
+  const AC = useAppEn('account');
+  const ER = useAppEn('errors');
   const supabase = createClient();
 
   // Κωδικός πρόσβασης
@@ -121,7 +124,7 @@ export default function SecuritySettings() {
       // ψέμα που μπορεί να πει αυτό το πεδίο.
       const { data, error: err } = await supabase.auth.getUser();
       if (!alive) return;
-      if (err) { setIdentityErr(failed('Τα στοιχεία του λογαριασμού δεν διαβάστηκαν', err)); return; }
+      if (err) { setIdentityErr((AC && ER ? ER.failed(AC.theAccountDetailsCouldn, err) : failed('Τα στοιχεία του λογαριασμού δεν διαβάστηκαν', err))); return; }
       setEmail(data.user?.email ?? '');
       setLastSignIn(data.user?.last_sign_in_at ?? null);
       const ids = data.user?.identities;
@@ -167,7 +170,7 @@ export default function SecuritySettings() {
       // έσκαγε με «factor already exists» — μήνυμα που ο χρήστης διάβαζε ως δικό
       // του λάθος και ξαναπατούσε το ίδιο κουμπί για πάντα.
       const { data: list, error: listErr } = await supabase.auth.mfa.listFactors();
-      if (listErr) { setMfaErr(failed('Η επαλήθευση δύο βημάτων δεν ενεργοποιήθηκε', listErr)); return; }
+      if (listErr) { setMfaErr((AC && ER ? ER.failed(AC.twoStepVerificationWasn, listErr) : failed('Η επαλήθευση δύο βημάτων δεν ενεργοποιήθηκε', listErr))); return; }
       // Οι μισές συσκευές ζουν στο `all`, όχι στο `totp` (lib/auth/mfa.ts, pendingTotpIds).
       for (const id of pendingTotpIds(list)) {
         try { await supabase.auth.mfa.unenroll({ factorId: id }); } catch { /* αγνόησε */ }
@@ -181,16 +184,16 @@ export default function SecuritySettings() {
         if (msg.includes('disabled') || msg.includes('not enabled') || msg.includes('unsupported') || msg.includes('mfa')) {
           setMfaUnavailable(true);
         } else {
-          setMfaErr(failed('Η επαλήθευση δύο βημάτων δεν ενεργοποιήθηκε', error));
+          setMfaErr((AC && ER ? ER.failed(AC.twoStepVerificationWasn, error) : failed('Η επαλήθευση δύο βημάτων δεν ενεργοποιήθηκε', error)));
         }
         return;
       }
-      if (!data) { setMfaErr(failed('Η επαλήθευση δύο βημάτων δεν ενεργοποιήθηκε', new Error('enroll'))); return; }
+      if (!data) { setMfaErr(failed((AC ? AC.twoStepVerificationWasn : 'Η επαλήθευση δύο βημάτων δεν ενεργοποιήθηκε'), new Error('enroll'))); return; }
       setEnrollFactor({ id: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
       setCode('');
       setMfaState('enrolling');
     } catch (e) {
-      setMfaErr(failed('Η επαλήθευση δύο βημάτων δεν ενεργοποιήθηκε', e));
+      setMfaErr((AC && ER ? ER.failed(AC.twoStepVerificationWasn, e) : failed('Η επαλήθευση δύο βημάτων δεν ενεργοποιήθηκε', e)));
     } finally {
       setMfaBusy(false);
     }
@@ -199,7 +202,7 @@ export default function SecuritySettings() {
   async function verifyCode() {
     if (!enrollFactor) return;
     if (code.length !== 6) {
-      setMfaErr('Ο κωδικός δεν είναι σωστός. Δοκίμασε ξανά.');
+      setMfaErr((AC ? AC.theCodeIsnT : 'Ο κωδικός δεν είναι σωστός. Δοκίμασε ξανά.'));
       return;
     }
     setMfaBusy(true);
@@ -207,12 +210,12 @@ export default function SecuritySettings() {
     try {
       const { data: ch, error: chErr } = await supabase.auth.mfa.challenge({ factorId: enrollFactor.id });
       if (chErr || !ch) {
-        setMfaErr('Ο κωδικός δεν είναι σωστός. Δοκίμασε ξανά.');
+        setMfaErr((AC ? AC.theCodeIsnT : 'Ο κωδικός δεν είναι σωστός. Δοκίμασε ξανά.'));
         return;
       }
       const { error } = await supabase.auth.mfa.verify({ factorId: enrollFactor.id, challengeId: ch.id, code });
       if (error) {
-        setMfaErr('Ο κωδικός δεν είναι σωστός. Δοκίμασε ξανά.');
+        setMfaErr((AC ? AC.theCodeIsnT : 'Ο κωδικός δεν είναι σωστός. Δοκίμασε ξανά.'));
         return;
       }
       setEnrollFactor(null);
@@ -220,7 +223,7 @@ export default function SecuritySettings() {
       setMfaState('on');
       void logActivity(supabase, 'mfa_enabled', 'security');
     } catch {
-      setMfaErr('Ο κωδικός δεν είναι σωστός. Δοκίμασε ξανά.');
+      setMfaErr((AC ? AC.theCodeIsnT : 'Ο κωδικός δεν είναι σωστός. Δοκίμασε ξανά.'));
     } finally {
       setMfaBusy(false);
     }
@@ -260,7 +263,7 @@ export default function SecuritySettings() {
     try {
       const { data: list, error: listErr } = await supabase.auth.mfa.listFactors();
       if (listErr) {
-        setMfaErr(failed('Η επαλήθευση δύο βημάτων δεν απενεργοποιήθηκε', listErr));
+        setMfaErr((AC && ER ? ER.failed(AC.twoStepVerificationWasn2, listErr) : failed('Η επαλήθευση δύο βημάτων δεν απενεργοποιήθηκε', listErr)));
         return;
       }
       const totp = (list?.totp ?? []) as MfaFactor[];
@@ -270,14 +273,14 @@ export default function SecuritySettings() {
         if (error) { stuck.push(f.id); console.warn('mfa.unenroll', error); }
       }
       if (stuck.length) {
-        setMfaErr('Η επαλήθευση δύο βημάτων δεν απενεργοποιήθηκε: ο διακομιστής κράτησε τη συσκευή σου. Μη σβήσεις την εφαρμογή επαλήθευσης και δοκίμασε ξανά.');
+        setMfaErr((AC ? AC.twoStepVerificationWasn3 : 'Η επαλήθευση δύο βημάτων δεν απενεργοποιήθηκε: ο διακομιστής κράτησε τη συσκευή σου. Μη σβήσεις την εφαρμογή επαλήθευσης και δοκίμασε ξανά.'));
         return;
       }
       setMfaState('off');
       setConfirmDisable(false);
       void logActivity(supabase, 'mfa_disabled', 'security');
     } catch {
-      setMfaErr('Η επαλήθευση δύο βημάτων δεν απενεργοποιήθηκε. Δοκίμασε ξανά.');
+      setMfaErr((AC ? AC.twoStepVerificationWasn4 : 'Η επαλήθευση δύο βημάτων δεν απενεργοποιήθηκε. Δοκίμασε ξανά.'));
     } finally {
       setMfaBusy(false);
     }
@@ -293,15 +296,15 @@ export default function SecuritySettings() {
       return;
     }
     if (leaked) {
-      setPwMsg({ ok: false, text: PASSWORD_MSG.leaked });
+      setPwMsg({ ok: false, text: AC ? AC.pwLeaked : PASSWORD_MSG.leaked });
       return;
     }
     if (!checkPassword(newPass).ok) {
-      setPwMsg({ ok: false, text: PASSWORD_MSG.weak });
+      setPwMsg({ ok: false, text: AC ? AC.pwWeak : PASSWORD_MSG.weak });
       return;
     }
     if (newPass !== confirm) {
-      setPwMsg({ ok: false, text: 'Οι δύο κωδικοί δεν ταιριάζουν.' });
+      setPwMsg({ ok: false, text: (AC ? AC.theTwoPasswordsDon : 'Οι δύο κωδικοί δεν ταιριάζουν.') });
       return;
     }
     setPwBusy(true);
@@ -313,7 +316,7 @@ export default function SecuritySettings() {
       if (await leakedAtSubmit(newPass)) {
         setLeakedPw(newPass);
         setPwBusy(false);
-        setPwMsg({ ok: false, text: PASSWORD_MSG.leaked });
+        setPwMsg({ ok: false, text: AC ? AC.pwLeaked : PASSWORD_MSG.leaked });
         return;
       }
       // Ο τρέχων κωδικός ταξιδεύει ΜΟΝΟ όταν η οθόνη τον ζήτησε. Το
@@ -326,8 +329,8 @@ export default function SecuritySettings() {
       if (error) {
         setPwBusy(false);
         if (error.code === 'current_password_required') setAskCurrent(true);
-        const refused = error.code ? PW_REFUSED[error.code] : undefined;
-        setPwMsg({ ok: false, text: refused ?? failed('Ο κωδικός δεν άλλαξε', error) });
+        const refused = error.code ? (AC ? AC.pwRefused[error.code] : PW_REFUSED[error.code]) : undefined;
+        setPwMsg({ ok: false, text: refused ?? (AC && ER ? ER.failed(AC.thePasswordDidnT, error) : failed('Ο κωδικός δεν άλλαξε', error)) });
         return;
       }
       void logActivity(supabase, 'password_changed', 'security');
@@ -346,8 +349,8 @@ export default function SecuritySettings() {
       setPwMsg({
         ok: true,
         text: outError
-          ? 'Ο κωδικός ενημερώθηκε, αλλά οι άλλες συσκευές δεν αποσυνδέθηκαν. Κλείσ’ τες με την «Αποσύνδεση από όλες τις συσκευές», παρακάτω.'
-          : 'Ο κωδικός ενημερώθηκε. Αποσυνδέσαμε κάθε άλλη συσκευή όπου ήταν ανοιχτός ο λογαριασμός σου.',
+          ? (AC ? AC.thePasswordWasUpdated : 'Ο κωδικός ενημερώθηκε, αλλά οι άλλες συσκευές δεν αποσυνδέθηκαν. Κλείσ’ τες με την «Αποσύνδεση από όλες τις συσκευές», παρακάτω.')
+          : (AC ? AC.thePasswordWasUpdated2 : 'Ο κωδικός ενημερώθηκε. Αποσυνδέσαμε κάθε άλλη συσκευή όπου ήταν ανοιχτός ο λογαριασμός σου.'),
       });
     } finally {
       setPwBusy(false);
@@ -367,21 +370,21 @@ export default function SecuritySettings() {
 
   const lastSignInText = lastSignIn
     ? `${grDate(athensToday(new Date(lastSignIn)))}, ${athensTime(new Date(lastSignIn))}`
-    : ABSENT_DATE;
+    : (AC ? AC.noDate : ABSENT_DATE);
 
   return (
     <SetList>
-      {identityErr && <InfoBanner tone="negative">{identityErr} Ανανέωσε τη σελίδα: ώσπου να διαβαστούν, τα στοιχεία σύνδεσης παρακάτω δεν είναι έγκυρα.</InfoBanner>}
+      {identityErr && <InfoBanner tone="negative">{identityErr}{AC ? AC.refreshThePageUntil : ' Ανανέωσε τη σελίδα: ώσπου να διαβαστούν, τα στοιχεία σύνδεσης παρακάτω δεν είναι έγκυρα.'}</InfoBanner>}
 
       {/* 1. Κωδικός πρόσβασης */}
-      <SetRow title="Κωδικός πρόσβασης"
-        desc={`${PASSWORD_MIN_LABEL}, με πεζό, κεφαλαίο, αριθμό και σύμβολο.`}>
+      <SetRow title={AC ? AC.password : 'Κωδικός πρόσβασης'}
+        desc={(AC ? AC.atLeastCharactersWith(PASSWORD_MIN_LENGTH) : `${PASSWORD_MIN_LABEL}, με πεζό, κεφαλαίο, αριθμό και σύμβολο.`)}>
         {/* Ο τρέχων κωδικός στη δική του γραμμή, στο πλάτος μιας στήλης: είναι
             άλλη ερώτηση («ποιος είσαι») από τα δύο πεδία του νέου κωδικού. */}
         {needCurrent && (
           <div {...fixedCols(2, 12, 'start')}>
             <div style={{ marginBottom: 12 }}>
-              <label htmlFor="sec-current-pass" style={fieldLabel}>Τρέχων κωδικός</label>
+              <label htmlFor="sec-current-pass" style={fieldLabel}>{AC ? AC.currentPassword : 'Τρέχων κωδικός'}</label>
               <div style={{ position: 'relative' }}>
                 <input
                   id="sec-current-pass" type={showCurrent ? 'text' : 'password'} autoComplete="current-password" className="po-field"
@@ -394,7 +397,7 @@ export default function SecuritySettings() {
         )}
         <div {...fixedCols(2, 12, 'start')}>
           <div>
-            <label htmlFor="sec-new-pass" style={fieldLabel}>Νέος κωδικός</label>
+            <label htmlFor="sec-new-pass" style={fieldLabel}>{AC ? AC.newPassword : 'Νέος κωδικός'}</label>
             <div style={{ position: 'relative' }}>
               <input
                 id="sec-new-pass" type={showNew ? 'text' : 'password'} autoComplete="new-password" className="po-field"
@@ -405,7 +408,7 @@ export default function SecuritySettings() {
             </div>
           </div>
           <div>
-            <label htmlFor="sec-confirm-pass" style={fieldLabel}>Επιβεβαίωση</label>
+            <label htmlFor="sec-confirm-pass" style={fieldLabel}>{AC ? AC.confirm : 'Επιβεβαίωση'}</label>
             <input
               id="sec-confirm-pass" type={showNew ? 'text' : 'password'} autoComplete="new-password" className="po-field"
               value={confirm} onChange={e => setConfirm(e.target.value)} style={field}
@@ -416,7 +419,7 @@ export default function SecuritySettings() {
         {newPass && <PasswordStrength password={newPass} id="sec-pw-req" onLeaked={setLeakedPw} />}
         <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
           <Btn variant="primary" onClick={savePassword} disabled={pwBusy || !checkPassword(newPass).ok || leaked}>
-            {pwBusy ? 'Αποθήκευση…' : 'Αποθήκευση'}
+            {pwBusy ? (AC ? AC.saving2 : 'Αποθήκευση…') : (AC ? AC.save2 : 'Αποθήκευση')}
           </Btn>
         </div>
         {pwMsg && (
@@ -429,30 +432,24 @@ export default function SecuritySettings() {
           κάνει κάποιος για τον λογαριασμό του και ζούσε κάτω από ένα κουμπί
           αποσύνδεσης: η σειρά έλεγε ότι μετράει λιγότερο. Οι δύο ενέργειες που
           απλώς περιγράφουν ή κλείνουν τη συνεδρία πήγαν από κάτω. */}
-      <SetRow title="Επαλήθευση δύο βημάτων"
-        desc="Δεύτερο επίπεδο ασφάλειας, με οποιαδήποτε εφαρμογή επαλήθευσης (Google Authenticator, Authy, Microsoft Authenticator, 1Password).">
+      <SetRow title={AC ? AC.twoStepVerification : 'Επαλήθευση δύο βημάτων'}
+        desc={AC ? AC.aSecondLayerOf : 'Δεύτερο επίπεδο ασφάλειας, με οποιαδήποτε εφαρμογή επαλήθευσης (Google Authenticator, Authy, Microsoft Authenticator, 1Password).'}>
 
         {mfaState === 'loading' && (
-          <Spinner size={18} label="Έλεγχος κατάστασης…" />
+          <Skeleton rows={2} h={36} r={T.radius.inner} label={AC ? AC.checkingStatus : 'Έλεγχος κατάστασης'} />
         )}
 
         {mfaUnavailable && (
-          <div style={{ ...TT.bodySm, color: 'var(--text-tertiary)' }}>
-            Η επαλήθευση δύο βημάτων δεν είναι διαθέσιμη αυτή τη στιγμή.
-          </div>
+          <div style={{ ...TT.bodySm, color: 'var(--text-tertiary)' }}>{AC ? AC.twoStepVerificationIsn : 'Η επαλήθευση δύο βημάτων δεν είναι διαθέσιμη αυτή τη στιγμή.'}</div>
         )}
 
         {/* OFF: όφελος + «Ενεργοποίηση» */}
         {mfaState === 'off' && !mfaUnavailable && (
           <div>
-            <div style={{ ...TT.bodySm, marginBottom: 10 }}>
-              Ακόμη κι αν διαρρεύσει ο κωδικός σου, κανείς δεν συνδέεται χωρίς τον προσωρινό κωδικό από τη δική σου εφαρμογή.
-            </div>
-            <div style={{ ...TT.bodySm, color: 'var(--text-tertiary)', marginBottom: 12 }}>
-              Αφορά μόνο τον λογαριασμό σου· κάθε μέλος ομάδας έχει δικό του λογαριασμό και δική του επαλήθευση, οπότε η ενεργοποίηση εδώ δεν επηρεάζει την πρόσβαση των υπολοίπων.
-            </div>
+            <div style={{ ...TT.bodySm, marginBottom: 10 }}>{AC ? AC.evenIfYourPassword : 'Ακόμη κι αν διαρρεύσει ο κωδικός σου, κανείς δεν συνδέεται χωρίς τον προσωρινό κωδικό από τη δική σου εφαρμογή.'}</div>
+            <div style={{ ...TT.bodySm, color: 'var(--text-tertiary)', marginBottom: 12 }}>{AC ? AC.itAppliesOnlyTo : 'Αφορά μόνο τον λογαριασμό σου· κάθε μέλος ομάδας έχει δικό του λογαριασμό και δική του επαλήθευση, οπότε η ενεργοποίηση εδώ δεν επηρεάζει την πρόσβαση των υπολοίπων.'}</div>
             <Btn variant="primary" onClick={startEnroll} disabled={mfaBusy}>
-              {mfaBusy ? 'Ενεργοποίηση…' : 'Ενεργοποίηση'}
+              {mfaBusy ? (AC ? AC.turningOn : 'Ενεργοποίηση…') : (AC ? AC.turnOn : 'Ενεργοποίηση')}
             </Btn>
             {mfaErr && <div style={{ ...note, color: 'var(--negative)' }}>{mfaErr}</div>}
           </div>
@@ -462,24 +459,18 @@ export default function SecuritySettings() {
         {mfaState === 'enrolling' && enrollFactor && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: T.sp.lg }}>
             <div>
-              <div style={{ ...TT.bodySm, color: 'var(--text-primary)', fontWeight: 600, marginBottom: 10 }}>
-                1. Σάρωσε τον κωδικό QR με την εφαρμογή επαλήθευσης
-              </div>
+              <div style={{ ...TT.bodySm, color: 'var(--text-primary)', fontWeight: 600, marginBottom: 10 }}>{AC ? AC.n1ScanTheQr : '1. Σάρωσε τον κωδικό QR με την εφαρμογή επαλήθευσης'}</div>
               <div style={{ display: 'inline-flex', padding: 10, background: 'var(--bg-surface)', borderRadius: T.radius.inner, border: '1px solid var(--border-default)' }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={enrollFactor.qr} alt="Κωδικός QR επαλήθευσης" width={168} height={168} />
+                <img src={enrollFactor.qr} alt={AC ? AC.verificationQrCode : 'Κωδικός QR επαλήθευσης'} width={168} height={168} />
               </div>
-              <div style={{ ...TT.bodySm, color: 'var(--text-tertiary)', marginTop: 12, marginBottom: 6 }}>
-                ή καταχώρησε τον κωδικό χειροκίνητα
-              </div>
+              <div style={{ ...TT.bodySm, color: 'var(--text-tertiary)', marginTop: 12, marginBottom: 6 }}>{AC ? AC.orEnterTheCode : 'ή καταχώρησε τον κωδικό χειροκίνητα'}</div>
               <div style={{ ...TT.mono, userSelect: 'all', wordBreak: 'break-all', padding: '9px 12px', background: 'var(--bg-surface)', border: '1px solid var(--border-default)', borderRadius: T.radius.inner }}>
                 {enrollFactor.secret}
               </div>
             </div>
             <div>
-              <label htmlFor="sec-mfa-code" style={{ ...TT.bodySm, color: 'var(--text-primary)', fontWeight: 600, marginBottom: 8, display: 'block' }}>
-                2. Καταχώρησε τον εξαψήφιο κωδικό από την εφαρμογή
-              </label>
+              <label htmlFor="sec-mfa-code" style={{ ...TT.bodySm, color: 'var(--text-primary)', fontWeight: 600, marginBottom: 8, display: 'block' }}>{AC ? AC.n2EnterTheSix : '2. Καταχώρησε τον εξαψήφιο κωδικό από την εφαρμογή'}</label>
               <input
                 id="sec-mfa-code" inputMode="numeric" maxLength={6} autoComplete="one-time-code" className="po-field"
                 placeholder="123456"
@@ -488,9 +479,9 @@ export default function SecuritySettings() {
               />
               <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
                 <Btn variant="primary" onClick={verifyCode} disabled={mfaBusy}>
-                  {mfaBusy ? 'Επιβεβαίωση…' : 'Επιβεβαίωση'}
+                  {mfaBusy ? (AC ? AC.confirming : 'Επιβεβαίωση…') : (AC ? AC.confirm : 'Επιβεβαίωση')}
                 </Btn>
-                <Btn variant="secondary" onClick={cancelEnroll} disabled={mfaBusy}>Ακύρωση</Btn>
+                <Btn variant="secondary" onClick={cancelEnroll} disabled={mfaBusy}>{AC ? AC.cancel2 : 'Ακύρωση'}</Btn>
               </div>
               {mfaErr && <div style={{ ...note, color: 'var(--negative)' }}>{mfaErr}</div>}
             </div>
@@ -504,18 +495,16 @@ export default function SecuritySettings() {
         {mfaState === 'on' && (
           <div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-              <span style={{ ...TT.bodySm, color: 'var(--text-primary)', fontWeight: 700 }}>Ενεργή</span>
+              <span style={{ ...TT.bodySm, color: 'var(--text-primary)', fontWeight: 700 }}>{AC ? AC.active2 : 'Ενεργή'}</span>
               <Btn variant="secondary" onClick={disableMfa} disabled={mfaBusy}>
-                {mfaBusy ? 'Απενεργοποίηση…' : confirmDisable ? 'Επιβεβαίωση απενεργοποίησης' : 'Απενεργοποίηση'}
+                {mfaBusy ? (AC ? AC.turningOff : 'Απενεργοποίηση…') : confirmDisable ? (AC ? AC.confirmTurningOff : 'Επιβεβαίωση απενεργοποίησης') : (AC ? AC.turnOff : 'Απενεργοποίηση')}
               </Btn>
               {confirmDisable && !mfaBusy && (
-                <Btn variant="ghost" onClick={() => setConfirmDisable(false)}>Ακύρωση</Btn>
+                <Btn variant="ghost" onClick={() => setConfirmDisable(false)}>{AC ? AC.cancel2 : 'Ακύρωση'}</Btn>
               )}
             </div>
             {confirmDisable && (
-              <div style={{ ...note, color: 'var(--text-tertiary)' }}>
-                Ο λογαριασμός σου θα προστατεύεται μόνο με τον κωδικό πρόσβασης.
-              </div>
+              <div style={{ ...note, color: 'var(--text-tertiary)' }}>{AC ? AC.yourAccountWillBe : 'Ο λογαριασμός σου θα προστατεύεται μόνο με τον κωδικό πρόσβασης.'}</div>
             )}
             {mfaErr && <div style={{ ...note, color: 'var(--negative)' }}>{mfaErr}</div>}
           </div>
@@ -523,18 +512,18 @@ export default function SecuritySettings() {
       </SetRow>
 
       {/* 3. Τρέχουσα σύνδεση */}
-      <SetRow title="Τρέχουσα σύνδεση">
+      <SetRow title={AC ? AC.currentSession : 'Τρέχουσα σύνδεση'}>
         <SetList>
-          <SetFact label="Ηλεκτρονικό ταχυδρομείο" value={email || ABSENT} muted={!email} />
-          <SetFact label="Τελευταία σύνδεση" value={lastSignInText} muted={!lastSignIn} />
+          <SetFact label={AC ? AC.email : 'Ηλεκτρονικό ταχυδρομείο'} value={email || (AC ? AC.notSet : ABSENT)} muted={!email} />
+          <SetFact label={AC ? AC.lastSignIn : 'Τελευταία σύνδεση'} value={lastSignInText} muted={!lastSignIn} />
         </SetList>
       </SetRow>
 
       {/* 4. Καθολική αποσύνδεση */}
-      <SetRow title="Καθολική αποσύνδεση"
-        desc="Κλείνει τη σύνδεση σε κάθε συσκευή και περιηγητή. Θα χρειαστεί να συνδεθείς ξανά.">
+      <SetRow title={AC ? AC.signOutEverywhere : 'Καθολική αποσύνδεση'}
+        desc={AC ? AC.endsTheSessionOn : 'Κλείνει τη σύνδεση σε κάθε συσκευή και περιηγητή. Θα χρειαστεί να συνδεθείς ξανά.'}>
         <Btn variant="secondary" onClick={signOutEverywhere} disabled={signingOut}>
-          {signingOut ? 'Αποσύνδεση…' : 'Αποσύνδεση από όλες τις συσκευές'}
+          {signingOut ? (AC ? AC.signingOut : 'Αποσύνδεση…') : (AC ? AC.signOutOfAll : 'Αποσύνδεση από όλες τις συσκευές')}
         </Btn>
       </SetRow>
 

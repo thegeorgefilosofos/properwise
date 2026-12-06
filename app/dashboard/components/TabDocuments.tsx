@@ -47,11 +47,14 @@ import { useRemembered } from '@/components/useRememberedFlag';
 import { FolderBrowser } from './archive/FolderBrowser';
 import { ArchiveFilters, ActiveFilterTags } from './archive/ArchiveFilters';
 import { ARCHIVE_CSS } from './archive/styles';
+import { useArchiveShow, useArchiveChoices } from './archive/useArchiveShow';
+import type { ArchiveEn } from '@/lib/i18n/en/app/archive';
 import { SAY } from '@/lib/core/dbError';
 import { useLoad } from '@/app/hooks/useLoad';
 import { toggleIn } from '@/lib/core/toggleSet';
 import { athensToday } from '@/lib/core/time';
 import { signInventoryPhotos } from '@/lib/storage/inventoryPhotos';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 /* ════════════════════════════════════════════════════════════════════════
    ΑΡΧΕΙΟ — μία επίπεδη λίστα με όψεις, ΧΩΡΙΣ φακέλους.
@@ -125,6 +128,8 @@ interface Item {
   isImage: boolean;
   sizeBytes: number | null;
   note: string | null;
+  /** Λογαριασμός που δεν πληρώθηκε: τελεία χρώματος, όχι οι λέξεις «Σε εκκρεμότητα». */
+  pending?: boolean;
   category: string | null;
   raw?: DocRow;          // μόνο για διαγραφή property_documents
   // Τα τρία πεδία των όψεων. Παράγονται σε ΕΝΑ σημείο (enrich, πριν το setItems)
@@ -234,7 +239,8 @@ const numOrNull = (v: unknown): number | null => {
   return null;
 };
 // Η περίοδος δαπάνης, όπως διαβάζεται από τον άνθρωπο.
-const periodLabel = (r: { period_from?: string | null; period_to?: string | null }): string => {
+const periodLabel = (r: { period_from?: string | null; period_to?: string | null }, AR?: ArchiveEn | null): string => {
+  if (AR) return AR.period(r.period_from ? fd(r.period_from) : null, r.period_to ? fd(r.period_to) : null);
   if (r.period_from && r.period_to) return `Περίοδος ${fd(r.period_from)} – ${fd(r.period_to)}`;
   if (r.period_from) return `Περίοδος από ${fd(r.period_from)}`;
   if (r.period_to) return `Περίοδος έως ${fd(r.period_to)}`;
@@ -284,6 +290,10 @@ const NO_DRAFTS: Draft[] = [];
 export default function TabDocuments({
   propertyId, userId, embedded,
 }: Props & { embedded?: boolean }) {
+  const AR = useAppEn('archive');
+  // Το σφάλμα εγγραφής στα αγγλικά, με τον λόγο του (lib/i18n/en/app/errors.ts).
+  const X = useAppEn('errors');
+  const onFail = (msg?: string) => (msg && X ? (e: unknown) => X.failed(msg, e) : undefined);
   const supabase = createClient();
   const { prefs } = useAppPreferences(propertyId);
   // Το κλειδί των προσχεδίων: χρήστης ΚΑΙ ακίνητο, ώστε δύο λογαριασμοί στην
@@ -407,7 +417,7 @@ export default function TabDocuments({
       out.push({
         id: `doc:${r.id}`, source: 'document',
         folder: isPhoto ? 'photos' : folderForDoc(r.category),
-        title: r.title || r.file_name || 'Έγγραφο',
+        title: r.title || r.file_name || (AR ? AR.document : 'Έγγραφο'),
         // Ο καθαρισμένος πάροχος: «ΔΕΗ» και όχι «ΔΕΗ Α.Ε.» ή η εσωτερική
         // ετικέτα «tenant:<id>» που γράφει η καρτέλα του μισθωτή.
         // Το ίδιο ΑΦΜ δίνει το ίδιο όνομα σε όλα τα χαρτιά του ακινήτου.
@@ -424,7 +434,7 @@ export default function TabDocuments({
         // σαρωμένο έγγραφο, οπότε η «Καταγεγραμμένη αξία» άθροιζε μόνο κάτοπτρα.
         value: numOrNull(r.amount),
         url: signedMap[r.file_path] ?? null, isImage: img, sizeBytes: r.size_bytes,
-        note: [r.notes, periodLabel(r), r.provider_afm ? `ΑΦΜ ${r.provider_afm}` : ''].filter(Boolean).join(' · ') || null,
+        note: [r.notes, periodLabel(r, AR), r.provider_afm ? (AR ? AR.afm(r.provider_afm) : `ΑΦΜ ${r.provider_afm}`) : ''].filter(Boolean).join(' · ') || null,
         category: r.category, raw: { ...r, signedUrl: signedMap[r.file_path] },
       });
     });
@@ -437,7 +447,7 @@ export default function TabDocuments({
       out.push({
         id: `exp:${e.id}`, source: 'expense',
         folder: folderForExpense(e.category),
-        title: e.description || 'Απόδειξη', provider: e.store_vendor || null,
+        title: e.description || (AR ? AR.receipt : 'Απόδειξη'), provider: e.store_vendor || null,
         kind: refineKind(kindOfText(e.category), e.store_vendor, e.description), folderProvider: cleanProvider(e.store_vendor),
         nameDate: firstDate(e.date), isPhoto: false,
         // Το ίδιο `numOrNull` που χρησιμοποιούν και τα σαρωμένα παραστατικά. Με
@@ -464,8 +474,8 @@ export default function TabDocuments({
         folder: BILL_CAT_FOLDER[cat] ?? 'bills',
         // Χωρίς όνομα, ο λογαριασμός παίρνει τον μήνα του: δέκα κάρτες που
         // έγραφαν όλες σκέτο «Λογαριασμός» δεν ξεχώριζαν η μία από την άλλη.
-        title: b.name || ['Λογαριασμός', monthLabel(b.due_date)].filter(Boolean).join(', '),
-        provider: BILL_PROVIDER_LABEL[cat] || 'Λοιποί λογαριασμοί',
+        title: b.name || [(AR ? AR.bill : 'Λογαριασμός'), monthLabel(b.due_date)].filter(Boolean).join(', '),
+        provider: BILL_PROVIDER_LABEL[cat] || (AR ? AR.otherBills : 'Λοιποί λογαριασμοί'),
         // Ο λογαριασμός δεν κρατά πάροχο, μόνο είδος: μπαίνει στον φάκελο του
         // είδους του, στον υποφάκελο «Χωρίς πάροχο».
         kind: BILL_KIND[cat] || 'Λοιπά', folderProvider: null,
@@ -473,7 +483,10 @@ export default function TabDocuments({
         date: b.due_date || b.created_at || null,
         value: numOrNull(b.amount),
         url: null, isImage: false, sizeBytes: null,
-        note: [b.period, b.paid ? 'Πληρωμένος' : 'Σε εκκρεμότητα'].filter(Boolean).join(' · ') || null,
+        // «ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ» ΓΙΝΕΤΑΙ ΤΕΛΕΙΑ («πιο απλό», 29/11/2026). Η λέξη σε κάθε
+        // γραμμή ήταν ο μισός θόρυβος του αρχείου· το «Πληρωμένος» δεν λέγεται.
+        note: b.period || null,
+        pending: !b.paid,
         category: b.category || null,
       });
     });
@@ -486,14 +499,14 @@ export default function TabDocuments({
       const photo = stored ? invPhotos.urls[stored] || null : null;
       out.push({
         id: `inv:${i.id}`, source: 'inventory', folder: 'warranties',
-        title: [i.name, i.brand].filter(Boolean).join(' · ') || 'Εξοπλισμός',
+        title: [i.name, i.brand].filter(Boolean).join(' · ') || (AR ? AR.equipment : 'Εξοπλισμός'),
         provider: i.store_vendor || i.brand || null,
         kind: 'Εξοπλισμός', folderProvider: cleanProvider(i.store_vendor || i.brand),
         nameDate: firstDate(i.purchase_date), isPhoto: false,
         date: i.purchase_date || null,
         value: typeof i.purchase_value === 'number' ? i.purchase_value : null,
         url: photo, isImage: !!photo, sizeBytes: null,
-        note: [i.warranty_expiry ? `Εγγύηση έως ${fd(i.warranty_expiry)}` : null, i.receipt_number ? `Απόδειξη ${i.receipt_number}` : null].filter(Boolean).join(' · ') || null,
+        note: [i.warranty_expiry ? (AR ? AR.warrantyUntil(fd(i.warranty_expiry)) : `Εγγύηση έως ${fd(i.warranty_expiry)}`) : null, i.receipt_number ? (AR ? AR.receipt2(i.receipt_number) : `Απόδειξη ${i.receipt_number}`) : null].filter(Boolean).join(' · ') || null,
         category: i.category || null,
       });
     });
@@ -511,7 +524,7 @@ export default function TabDocuments({
         downloadUrl: i.downloadUrl ? i.downloadUrl.replace(/download=[^&]*$/, `download=${encodeURIComponent(fileName)}`) : null };
     }));
     setLoadedFor(propertyId);
-  }, [propertyId, supabase, userId]);
+  }, [propertyId, supabase, userId, AR]);
 
   useLoad(fetchAll);
   // Καθάρισε την επιλογή όταν αλλάζει το πλαίσιο πλοήγησης (φάκελος, αναζήτηση).
@@ -610,7 +623,7 @@ export default function TabDocuments({
       .catch(() => ({ ok: false as const }));
     patch(d.id, r.ok
       ? { status: 'saved', saved: [navLabel('documents')], open: false, ask: undefined, duplicate: undefined }
-      : { status: 'error', errorText: 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.' });
+      : { status: 'error', errorText: (AR ? AR.notSavedTryAgain : 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.') });
     return r.ok;
   };
 
@@ -626,7 +639,7 @@ export default function TabDocuments({
         doc: d.doc, file: d.file, propertyId, userId, archiveCategory: d.category, ...next,
       });
     } catch {
-      patch(d.id, { status: 'error', errorText: 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.' });
+      patch(d.id, { status: 'error', errorText: (AR ? AR.notSavedTryAgain : 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.') });
       return false;
     }
     // Ερώτηση ή πιθανή διπλοεγγραφή: τίποτα δεν γράφτηκε, ρωτάμε. ΔΕΝ είναι
@@ -637,7 +650,7 @@ export default function TabDocuments({
       return false;
     }
     if (r.error || !r.saved.length) {
-      patch(d.id, { status: 'error', errorText: 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.' });
+      patch(d.id, { status: 'error', errorText: (AR ? AR.notSavedTryAgain : 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.') });
       return false;
     }
     patch(d.id, { status: 'saved', saved: r.saved, failed: r.failed, open: false, ask: undefined, duplicate: undefined });
@@ -659,10 +672,10 @@ export default function TabDocuments({
     setBusy(false);
     fetchAll();
     setMsg(ok === 0 && pending === 0
-      ? { text: 'Τίποτα δεν καταχωρήθηκε', error: true }
+      ? { text: (AR ? AR.nothingWasRecorded : 'Τίποτα δεν καταχωρήθηκε'), error: true }
       : pending
-        ? { text: `${ok} καταχωρήθηκαν · ${pending} χρειάζονται απάντηση ή διόρθωση`, error: false }
-        : { text: ok === 1 ? 'Καταχωρήθηκε' : `${ok} καταχωρήθηκαν`, error: false });
+        ? { text: (AR ? AR.recordedNeedAnAnswer(ok, pending) : `${ok} καταχωρήθηκαν · ${pending} χρειάζονται απάντηση ή διόρθωση`), error: false }
+        : { text: ok === 1 ? (AR ? AR.recorded : 'Καταχωρήθηκε') : (AR ? AR.recorded2(ok) : `${ok} καταχωρήθηκαν`), error: false });
   };
 
   const clearDrafts = () => { setDrafts([]); setMsg(null); };
@@ -672,7 +685,7 @@ export default function TabDocuments({
     // Ο έλεγχος της σημαίας ΠΡΕΠΕΙ να μείνει ΠΡΙΝ το await: αν ο διάλογος καλούνταν
     // πρώτος και ελεγχόταν μετά, θα εμφανιζόταν και σε όσους τον έχουν απενεργοποιήσει
     // στις προτιμήσεις — λειτουργικά «σωστό», σιωπηλά λάθος ως προς την επιλογή τους.
-    if (prefs.confirmBeforeDelete && !(await confirmDialog('Να διαγραφεί οριστικά αυτό το αρχείο;', { tone: 'negative', confirmLabel: 'Διαγραφή' }))) return;
+    if (prefs.confirmBeforeDelete && !(await confirmDialog((AR ? AR.deleteThisFilePermanently : 'Να διαγραφεί οριστικά αυτό το αρχείο;'), { tone: 'negative', confirmLabel: (AR ? AR.delete : 'Διαγραφή') }))) return;
     // Η ΓΡΑΜΜΗ ΠΡΩΤΑ, ΤΟ ΑΡΧΕΙΟ ΜΕΤΑ. Ηταν ανάποδα: το αντικείμενο έφευγε από
     // την αποθήκευση και ΜΟΝΟ ΜΕΤΑ διαγραφόταν η γραμμή. Οταν αποτύγχανε το
     // δεύτερο βήμα, ο χρήστης διάβαζε «Το αρχείο δεν διαγράφηκε», έβλεπε τη
@@ -681,11 +694,11 @@ export default function TabDocuments({
     //
     // Ανάποδα, η αποτυχία αφήνει γραμμή ΚΑΙ αρχείο σύμφωνα: το μήνυμα λέει την
     // αλήθεια και η επόμενη προσπάθεια βρίσκει τα δύο στη θέση τους.
-    if (!await saved('Το αρχείο δεν διαγράφηκε', documents.remove(supabase, it.raw.id))) return;
+    if (!await saved('Το αρχείο δεν διαγράφηκε', documents.remove(supabase, it.raw.id), onFail(AR?.theFileWasnT))) return;
     // Και το αντικείμενο φεύγει τώρα. Αν αποτύχει ΑΥΤΟ, μένει ορφανό στην
     // αποθήκευση: ο χρήστης δεν το βλέπει πουθενά και δεν του λέμε ψέματα.
     const { error: gone } = await supabase.storage.from('property-files').remove([it.raw.file_path]);
-    if (gone) notifyError('Η γραμμή έφυγε αλλά το αρχείο δεν σβήστηκε');
+    if (gone) notifyError((AR ? AR.theRowIsGone : 'Η γραμμή έφυγε αλλά το αρχείο δεν σβήστηκε'));
     if (lightbox?.id === it.id) setLightbox(null);
     fetchAll();
   };
@@ -699,7 +712,7 @@ export default function TabDocuments({
   // έκλεινε σαν να έγινε η αλλαγή· ο χρήστης έβλεπε τον παλιό τίτλο χωρίς
   // εξήγηση. Τώρα λέγεται και το παράθυρο μένει ανοιχτό με ό,τι έγραψε.
   const updateDocs = async (its: Item[], p: Record<string, unknown>): Promise<boolean> => {
-    const ok = await saved('Η αλλαγή δεν αποθηκεύτηκε', documents.update(supabase, its.filter(i => i.raw).map(i => i.raw!.id), p));
+    const ok = await saved('Η αλλαγή δεν αποθηκεύτηκε', documents.update(supabase, its.filter(i => i.raw).map(i => i.raw!.id), p), onFail(AR?.theChangeWasnT));
     if (ok) fetchAll();
     return ok;
   };
@@ -722,12 +735,12 @@ export default function TabDocuments({
     // Το `selRaw` είναι const αυτού του render, άρα το closure το έχει ήδη «παγώσει»:
     // ό,τι διαγραφεί μετά το await είναι ακριβώς όσα μέτρησε το μήνυμα. Επιπλέον ο
     // διάλογος έχει δικό του scrim, οπότε η επιλογή δεν αλλάζει όσο ρωτάει.
-    if (prefs.confirmBeforeDelete && !(await confirmDialog(`Να διαγραφούν οριστικά ${selRaw.length} ${selRaw.length === 1 ? 'αρχείο' : 'αρχεία'};`, { tone: 'negative', confirmLabel: 'Διαγραφή' }))) return;
+    if (prefs.confirmBeforeDelete && !(await confirmDialog((AR ? AR.deleteFiles(selRaw.length) : `Να διαγραφούν οριστικά ${selRaw.length} ${selRaw.length === 1 ? 'αρχείο' : 'αρχεία'};`), { tone: 'negative', confirmLabel: (AR ? AR.delete : 'Διαγραφή') }))) return;
     // Η ΙΔΙΑ ΣΕΙΡΑ ΜΕ ΤΗ ΜΟΝΑΔΙΚΗ ΔΙΑΓΡΑΦΗ: γραμμές πρώτα, αρχεία μετά.
     if (!await saved('Τα αρχεία δεν διαγράφηκαν',
-      documents.removeMany(supabase, selRaw.map(i => i.raw!.id)))) return;
+      documents.removeMany(supabase, selRaw.map(i => i.raw!.id)), onFail(AR?.theFilesWerenT))) return;
     const { error: gone } = await supabase.storage.from('property-files').remove(selRaw.map(i => i.raw!.file_path));
-    if (gone) notifyError('Οι γραμμές έφυγαν αλλά κάποια αρχεία δεν σβήστηκαν');
+    if (gone) notifyError((AR ? AR.theRowsAreGone : 'Οι γραμμές έφυγαν αλλά κάποια αρχεία δεν σβήστηκαν'));
     setSelected(new Set()); fetchAll();
   };
   // ΕΝΑ ΕΝΑ, ΟΧΙ ΠΑΡΑΘΥΡΟ ΑΝΑ ΑΡΧΕΙΟ. Το `window.open` ανά αρχείο περνούσε
@@ -748,10 +761,10 @@ export default function TabDocuments({
     setDownloading(true);
     const r = await downloadInTurn(files);
     setDownloading(false);
-    if (r.failed.length) notifyError(r.failed.length === 1 ? `Το «${r.failed[0]}» δεν κατέβηκε. Δοκίμασε ξανά.` : `${r.failed.length} αρχεία δεν κατέβηκαν. Δοκίμασε ξανά.`);
+    if (r.failed.length) notifyError(r.failed.length === 1 ? (AR ? AR.didnTDownloadTry(r.failed[0]) : `Το «${r.failed[0]}» δεν κατέβηκε. Δοκίμασε ξανά.`) : (AR ? AR.filesDidnTDownload(r.failed.length) : `${r.failed.length} αρχεία δεν κατέβηκαν. Δοκίμασε ξανά.`));
     // «Ξεκίνησε», όχι «κατέβηκαν»: ο περιηγητής μπορεί να ζητήσει άδεια για
     // πολλές λήψεις και η εφαρμογή δεν μαθαίνει την απάντηση.
-    else notifyOk(r.ok === 1 ? 'Ξεκίνησε η λήψη του αρχείου' : `Ξεκίνησε η λήψη ${r.ok} αρχείων`);
+    else notifyOk(r.ok === 1 ? (AR ? AR.theFileDownloadStarted : 'Ξεκίνησε η λήψη του αρχείου') : (AR ? AR.downloadOfFilesStarted(r.ok) : `Ξεκίνησε η λήψη ${r.ok} αρχείων`));
   };
 
   /* ── Παράγωγα δεδομένα ─────────────────────────────────────────────────── */
@@ -782,8 +795,8 @@ export default function TabDocuments({
   // ΜΟΝΟ ΑΡΧΕΙΑ. Οι λογαριασμοί και τα έπιπλα χωρίς χαρτί είναι εγγραφές, όχι
   // αρχεία: στη θέα των φακέλων θα έμοιαζαν με έγγραφα που δεν ανοίγουν.
   const tree = useMemo(() => folderTree(visible.filter(i => i.raw || i.url).map(i => ({
-    ...i, provider: i.folderProvider, periodLabel: i.raw ? periodLabel(i.raw) || null : null,
-  }))), [visible]);
+    ...i, provider: i.folderProvider, periodLabel: i.raw ? periodLabel(i.raw, AR) || null : null,
+  }))), [visible, AR]);
 
   // Οι διαθέσιμες επιλογές κάθε όψης, με μετρητές. Κρύβουμε όψη που δεν προσφέρει
   // πραγματική επιλογή: με μία μόνη τιμή, το φίλτρο δεν φιλτράρει τίποτα και θα
@@ -809,7 +822,7 @@ export default function TabDocuments({
     const withAmount = docs.filter(i => i.value != null);
     return { sum: sumValues(withAmount), withAmount: withAmount.length, missing: docs.length - withAmount.length };
   }, [visible]);
-  const filterFacets = facets.map(f => ({ key: f.key, label: FACET_LABEL[f.key], options: f.options }));
+  const filterFacets = facets.map(f => ({ key: f.key, label: AR ? AR.facets[f.key] : FACET_LABEL[f.key], options: f.options }));
   const filtering = !isSelectionEmpty(sel) || !!q;
 
   /* ── UI helpers ────────────────────────────────────────────────────────── */
@@ -833,8 +846,7 @@ export default function TabDocuments({
   // χωρούσε στο μισό πλάτος: έσπαγε σε δύο σειρές δίπλα στο «Εξαγωγή Excel».
   const uploadBtn = (
     <Btn variant="primary" onClick={() => setShowUpload(s => !s)}>
-      <svg aria-hidden="true" {...S} width={15} height={15}><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Νέο αρχείο
-    </Btn>
+      <svg aria-hidden="true" {...S} width={15} height={15}><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>{AR ? AR.newFile : 'Νέο αρχείο'}</Btn>
   );
   // Όταν το αρχείο είναι κενό, το κουμπί ζει ΜΟΝΟ στην κενή κατάσταση
   // (κεντρικό CTA) — αποφεύγουμε διπλότυπο κουμπί στην κεφαλίδα.
@@ -846,14 +858,14 @@ export default function TabDocuments({
   // ως ισότιμη επιλογή με την καταχώρηση. Μαζί της πάει και η εναλλαγή πλέγμα
   // ή λίστα, που ήταν τρίτη ράγα με εικονίδια στη σειρά των εργαλείων.
   const moreItems = [
-    { key: 'xlsx', label: 'Εξαγωγή σε Excel', onClick: exportCsv },
+    { key: 'xlsx', label: (AR ? AR.exportToExcelIn : 'Εξαγωγή σε Excel'), onClick: exportCsv },
     ...(showTool('view', items.length) && arrange === 'month'
-      ? [{ key: 'view', label: view === 'grid' ? 'Προβολή σε λίστα' : 'Προβολή σε πλέγμα', onClick: () => setView(view === 'grid' ? 'list' : 'grid') }]
+      ? [{ key: 'view', label: view === 'grid' ? (AR ? AR.viewAsList : 'Προβολή σε λίστα') : (AR ? AR.viewAsGrid : 'Προβολή σε πλέγμα'), onClick: () => setView(view === 'grid' ? 'list' : 'grid') }]
       : []),
   ];
   const headerActions = items.length > 0 ? (
     <>
-      <ActionMenu iconOnly label="Περισσότερα" items={moreItems} />
+      <ActionMenu iconOnly label={AR ? AR.more : 'Περισσότερα'} items={moreItems} />
       {uploadBtn}
     </>
   ) : null;
@@ -892,13 +904,13 @@ export default function TabDocuments({
           οθόνη δεν έλεγε τίποτα: τα ανεβασμένα χαρτιά έδειχναν σκέτα, χωρίς
           «Άνοιγμα» κι με τη «Λήψη» ανενεργή, σαν να μην είχαν ποτέ αρχείο.
           Τώρα ο χρήστης ξέρει ότι φταίει η στιγμή, όχι το αρχείο του. */}
-      {linksWarn && <InfoBanner tone="warning">Τα ανεβασμένα αρχεία δεν μπορούν να ανοίξουν αυτή τη στιγμή: η προετοιμασία των συνδέσμων δεν ολοκληρώθηκε. Όπου λείπει το «Άνοιγμα», δεν σημαίνει ότι λείπει το αρχείο: δοκίμασε ξανά σε λίγο ή ανανέωσε τη σελίδα.</InfoBanner>}
+      {linksWarn && <InfoBanner tone="warning">{AR ? AR.uploadedFilesCanT : 'Τα ανεβασμένα αρχεία δεν μπορούν να ανοίξουν αυτή τη στιγμή: η προετοιμασία των συνδέσμων δεν ολοκληρώθηκε. Όπου λείπει το «Άνοιγμα», δεν σημαίνει ότι λείπει το αρχείο: δοκίμασε ξανά σε λίγο ή ανανέωσε τη σελίδα.'}</InfoBanner>}
 
       {/* ══ Η ΜΙΑ ΕΠΙΦΑΝΕΙΑ: «Φωτογράφισε ή σύρε» ══════════════════════════ */}
       {showUpload && (
         <div className="card" style={{ marginBottom: 20 }}>
-          <SecHdr label="Καταχώρηση αρχείων"
-            sub='Λογαριασμός, απόδειξη, μισθωτήριο, ασφαλιστήριο, ΕΝΦΙΑ ή φωτογραφία χώρου. Αναγνωρίζεται, παρουσιάζεται προς έλεγχο και καταχωρείται όπου ανήκει.'
+          <SecHdr label={AR ? AR.addFiles : 'Καταχώρηση αρχείων'}
+            sub={AR ? AR.aBillReceiptLease : 'Λογαριασμός, απόδειξη, μισθωτήριο, ασφαλιστήριο, ΕΝΦΙΑ ή φωτογραφία χώρου. Αναγνωρίζεται, παρουσιάζεται προς έλεγχο και καταχωρείται όπου ανήκει.'}
             right={<CloseButton onClose={() => setShowUpload(false)} style={{ margin: -6 }} />}/>
 
           {(<>
@@ -914,20 +926,18 @@ export default function TabDocuments({
                   <svg aria-hidden="true" {...S} width={28} height={28}><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
                 </div>
                 <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>
-                  {dragOver ? 'Άφησέ τα εδώ' : 'Μεταφορά αρχείων ή επιλογή από τη συσκευή'}
+                  {dragOver ? (AR ? AR.dropThemHere : 'Άφησέ τα εδώ') : (AR ? AR.dragFilesHereOr : 'Μεταφορά αρχείων ή επιλογή από τη συσκευή')}
                 </div>
                 <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 4, lineHeight: 1.5 }}>
                   {/* Ο,ΤΙ ΚΡΑΤΑ Ο ΚΑΔΟΣ (scanDoc.ts: FOLDER_TYPES). Υποσχόταν «Word ή
                       Excel» που η αποθήκευση απέρριπτε σε κάθε προσπάθεια. */}
-                  Φωτογραφία ή PDF · πολλαπλά αρχεία · έως {MAX_SCAN_MB} MB ανά αρχείο
-                </div>
+                  {AR ? AR.photoOrPdfSeveral : 'Φωτογραφία ή PDF · πολλαπλά αρχεία · έως '}{MAX_SCAN_MB}{AR ? AR.mbPerFile : ' MB ανά αρχείο'}</div>
               </div>
               <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
                 <Btn variant="primary" onClick={() => cameraRef.current?.click()} disabled={busy}>
                   <svg aria-hidden="true" {...S} width={15} height={15}><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                  Λήψη φωτογραφίας
-                </Btn>
-                <Btn variant="secondary" onClick={() => fileRef.current?.click()} disabled={busy}>Επιλογή αρχείων</Btn>
+                  {AR ? AR.takeAPhoto : 'Λήψη φωτογραφίας'}</Btn>
+                <Btn variant="secondary" onClick={() => fileRef.current?.click()} disabled={busy}>{AR ? AR.chooseFiles : 'Επιλογή αρχείων'}</Btn>
               </div>
             </>
           )}
@@ -951,10 +961,10 @@ export default function TabDocuments({
 
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 4 }}>
                 <Btn variant="primary" onClick={commitAll} disabled={busy || drafts.every(d => d.status === 'saved' || d.status === 'failed')}>
-                  {busy ? 'Σε εξέλιξη…' : 'Καταχώρηση'}
+                  {busy ? (AR ? AR.inProgress : 'Σε εξέλιξη…') : (AR ? AR.record : 'Καταχώρηση')}
                 </Btn>
-                <Btn variant="ghost" onClick={clearDrafts} disabled={busy}>Απόρριψη</Btn>
-                <Btn variant="secondary" onClick={() => fileRef.current?.click()} disabled={busy}>Προσθήκη αρχείων</Btn>
+                <Btn variant="ghost" onClick={clearDrafts} disabled={busy}>{AR ? AR.discard : 'Απόρριψη'}</Btn>
+                <Btn variant="secondary" onClick={() => fileRef.current?.click()} disabled={busy}>{AR ? AR.addFiles : 'Προσθήκη αρχείων'}</Btn>
               </div>
             </div>
           )}
@@ -970,21 +980,21 @@ export default function TabDocuments({
           διακριτική γραμμή σύνοψης και μία γραμμή εργαλείων: αναζήτηση, τρία
           φίλτρα σε dropdown, οι διακόπτες. Τα ενεργά φίλτρα ως ετικέτες. */}
       {!loading && items.length > 0 && (<>
-      <p className="ad-summary" title={`Άθροισμα των ανεβασμένων παραστατικών που φαίνονται: ${fn(papers.withAmount)} με ποσό${papers.missing ? `, ${fn(papers.missing)} χωρίς` : ''}. Οι λογαριασμοί και οι δαπάνες δεν προστίθενται, γιατί θα μετρούσαν το ίδιο ποσό δύο φορές.`}>
+      <p className="ad-summary" title={AR ? AR.paperSum(fn(papers.withAmount), papers.missing ? fn(papers.missing) : null) : `Άθροισμα των ανεβασμένων παραστατικών που φαίνονται: ${fn(papers.withAmount)} με ποσό${papers.missing ? `, ${fn(papers.missing)} χωρίς` : ''}. Οι λογαριασμοί και οι δαπάνες δεν προστίθενται, γιατί θα μετρούσαν το ίδιο ποσό δύο φορές.`}>
         <span className="ad-summary-count">
           {visible.length === pool.length
-            ? `${fn(pool.length)} ${pool.length === 1 ? 'αρχείο' : 'αρχεία'}`
-            : `${fn(visible.length)} από ${fn(pool.length)} αρχεία`}
+            ? (AR ? AR.filesCount(fn(pool.length), pool.length === 1) : `${fn(pool.length)} ${pool.length === 1 ? 'αρχείο' : 'αρχεία'}`)
+            : (AR ? AR.ofFiles(fn(visible.length), fn(pool.length)) : `${fn(visible.length)} από ${fn(pool.length)} αρχεία`)}
         </span>
-        {papers.sum > 0 && <> · παραστατικά <span className="ad-summary-num">{money(papers.sum)}</span></>}
+        {papers.sum > 0 && <>{AR ? AR.documents : ' · παραστατικά '}<span className="ad-summary-num">{money(papers.sum)}</span></>}
       </p>
       <div className="ad-toolbar">
         {showTool('search', items.length) && (
         <div className="ad-search">
           <svg aria-hidden="true" {...S} width={15} height={15} className="ad-search-icon"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Όνομα, πάροχος ή ποσό" aria-label="Αναζήτηση στο αρχείο, με όνομα, πάροχο, ποσό ή έτος"
+          <input value={query} onChange={e => setQuery(e.target.value)} placeholder={AR ? AR.nameProviderOrAmount : 'Όνομα, πάροχος ή ποσό'} aria-label={AR ? AR.searchTheFileBy : 'Αναζήτηση στο αρχείο, με όνομα, πάροχο, ποσό ή έτος'}
             className="ad-search-input"/>
-          {query && <span className="ad-search-clear"><IconBtn label="Εκκαθάριση αναζήτησης" onClick={() => setQuery('')}><IconX/></IconBtn></span>}
+          {query && <span className="ad-search-clear"><IconBtn label={AR ? AR.clearSearch : 'Εκκαθάριση αναζήτησης'} onClick={() => setQuery('')}><IconX/></IconBtn></span>}
         </div>
         )}
         {facets.length > 0 && (
@@ -997,13 +1007,13 @@ export default function TabDocuments({
               δίπλα δίπλα, η μία με εικονίδια, σε τρία πλάτη. Το πλέγμα ή η λίστα
               ζει πια στο «⋯» της κεφαλίδας. */}
           {showTool('view', items.length) && (
-          <Segmented label="Οργάνωση αρχείων" value={arrange} onChange={setArrange}
-            options={[{ value: 'month', label: 'Μήνες' }, { value: 'folder', label: 'Φάκελοι' }]} />
+          <Segmented label={AR ? AR.fileOrganisation : 'Οργάνωση αρχείων'} value={arrange} onChange={setArrange}
+            options={[{ value: 'month', label: (AR ? AR.months : 'Μήνες') }, { value: 'folder', label: (AR ? AR.foldersTitle : 'Φάκελοι') }]} />
           )}
           {/* Στήλες ή λίστα: μόνο στους φακέλους και μόνο όπου χωρούν στήλες (≥1280). */}
           {showTool('view', items.length) && arrange === 'folder' && (
-          <Segmented label="Προβολή φακέλων" className="ad-wide-only" value={fbLayout} onChange={setFbLayout}
-            options={[{ value: 'columns', label: 'Στήλες' }, { value: 'list', label: 'Λίστα' }]} />
+          <Segmented label={AR ? AR.folderView : 'Προβολή φακέλων'} className="ad-wide-only" value={fbLayout} onChange={setFbLayout}
+            options={[{ value: 'columns', label: (AR ? AR.columns : 'Στήλες') }, { value: 'list', label: (AR ? AR.list : 'Λίστα') }]} />
           )}
         </div>
         {embedded && headerActions}
@@ -1016,15 +1026,15 @@ export default function TabDocuments({
       {/* ── Μπάρα μαζικών ενεργειών (όταν υπάρχει επιλογή) ───────────────── */}
       {selected.size > 0 && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: '10px 14px', marginBottom: 16, flexWrap: 'wrap', boxShadow: 'var(--shadow-sm)' }}>
-          <span style={{ fontSize: 'var(--fs-base)', fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.sans, whiteSpace: 'nowrap' }}>{selected.size} {selected.size === 1 ? 'επιλεγμένο' : 'επιλεγμένα'}</span>
+          <span style={{ fontSize: 'var(--fs-base)', fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.sans, whiteSpace: 'nowrap' }}>{selected.size} {selected.size === 1 ? (AR ? AR.selected : 'επιλεγμένο') : (AR ? AR.selected : 'επιλεγμένα')}</span>
           <div style={{ width: 1, height: 20, background: 'var(--border-subtle)', flexShrink: 0 }}/>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <BulkBtn icon={<IconDownload/>} label={downloading ? 'Λήψη…' : 'Λήψη'} onClick={() => void bulkDownload()} disabled={downloading || !selItems.some(i => i.url)}/>
-            <BulkBtn icon={<IconMoveFolder/>} label="Διόρθωση αναγνώρισης" onClick={() => selDocs.length && setFixItems(selDocs)} disabled={!selDocs.length}/>
-            <BulkBtn icon={<IconTrash/>} label="Διαγραφή" onClick={bulkDelete} disabled={!selRaw.length}/>
+            <BulkBtn icon={<IconDownload/>} label={downloading ? (AR ? AR.downloading : 'Λήψη…') : (AR ? AR.download : 'Λήψη')} onClick={() => void bulkDownload()} disabled={downloading || !selItems.some(i => i.url)}/>
+            <BulkBtn icon={<IconMoveFolder/>} label={AR ? AR.fixRecognition : 'Διόρθωση αναγνώρισης'} onClick={() => selDocs.length && setFixItems(selDocs)} disabled={!selDocs.length}/>
+            <BulkBtn icon={<IconTrash/>} label={AR ? AR.delete : 'Διαγραφή'} onClick={bulkDelete} disabled={!selRaw.length}/>
           </div>
           {/* Το `marginLeft: auto` είναι θέση μέσα στη μπάρα, όχι όψη κουμπιού: μένει στο περιτύλιγμα. */}
-          <div style={{ marginLeft: 'auto' }}><Btn variant="ghost" onClick={() => setSelected(new Set())}><IconX/>Ακύρωση</Btn></div>
+          <div style={{ marginLeft: 'auto' }}><Btn variant="ghost" onClick={() => setSelected(new Set())}><IconX/>{AR ? AR.cancel : 'Ακύρωση'}</Btn></div>
         </div>
       )}
 
@@ -1043,18 +1053,18 @@ export default function TabDocuments({
            ο χρήστης έβλεπε την ίδια κατάσταση με δύο διαφορετικά βάρη ανάλογα
            με την καρτέλα. Ένα περίγραμμα γύρω από την απουσία της δίνει σώμα
            που δεν έχει. */
-        <EmptyState icon={<FolderOpen size={20}/>} title="Κανένα έγγραφο ακόμη"
-          hint="Από κάθε λογαριασμό, απόδειξη ή συμβόλαιο αναγνωρίζονται πάροχος, ΑΦΜ, ποσό, ημερομηνία και περίοδος και το έγγραφο αρχειοθετείται στην κατηγορία του."
-          action={showUpload ? undefined : <Btn variant="primary" onClick={() => setShowUpload(true)}>Καταχώρηση πρώτου αρχείου</Btn>}/>
+        <EmptyState icon={<FolderOpen size={20}/>} title={AR ? AR.noDocumentsYet : 'Κανένα έγγραφο ακόμη'}
+          hint={AR ? AR.fromEveryBillReceipt : 'Από κάθε λογαριασμό, απόδειξη ή συμβόλαιο αναγνωρίζονται πάροχος, ΑΦΜ, ποσό, ημερομηνία και περίοδος και το έγγραφο αρχειοθετείται στην κατηγορία του.'}
+          action={showUpload ? undefined : <Btn variant="primary" onClick={() => setShowUpload(true)}>{AR ? AR.addYourFirstFile : 'Καταχώρηση πρώτου αρχείου'}</Btn>}/>
       ) : (
         <FileList items={visible} groups={arrange === 'month' ? groups : undefined}
           tree={arrange === 'folder' ? tree : undefined} openAll={filtering} a={fileActions(arrange === 'month')}
           onUpload={() => setShowUpload(true)}
           empty={<EmptyState icon={<SearchX size={20}/>}
-            title="Δεν βρέθηκαν έγγραφα"
-            hint={q ? `Καμία αντιστοιχία για «${query}». Η αναζήτηση καλύπτει πάροχο, ποσό και ΑΦΜ.`
-                    : 'Ο συνδυασμός των ενεργών φίλτρων δεν αφήνει κανένα αρχείο.'}
-            action={<Btn variant="secondary" onClick={() => { setSel(clearAll()); setQuery(''); }}>Εκκαθάριση φίλτρων</Btn>}/>}/>
+            title={AR ? AR.noDocumentsFound : 'Δεν βρέθηκαν έγγραφα'}
+            hint={q ? (AR ? AR.nothingMatchesSearchCovers(query) : `Καμία αντιστοιχία για «${query}». Η αναζήτηση καλύπτει πάροχο, ποσό και ΑΦΜ.`)
+                    : (AR ? AR.theActiveFiltersLeave : 'Ο συνδυασμός των ενεργών φίλτρων δεν αφήνει κανένα αρχείο.')}
+            action={<Btn variant="secondary" onClick={() => { setSel(clearAll()); setQuery(''); }}>{AR ? AR.clearFilters : 'Εκκαθάριση φίλτρων'}</Btn>}/>}/>
       )}
 
       {/* ── Lightbox (εικόνα ή προεπισκόπηση PDF) ─────────────────────────
@@ -1078,7 +1088,7 @@ export default function TabDocuments({
       {lightbox && lightbox.url && (
         <div {...pressable(() => setLightbox(null))}
           style={{ position: 'fixed', inset: 0, background: T.scrim, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: T.sp.xxl, flexDirection: 'column', gap: T.sp.md }}>
-          <CloseButton onClose={() => setLightbox(null)} tone="onMedia" style={{ position: 'absolute', top: T.sp.lg, right: T.sp.lg, borderRadius: '50%' }} />
+          <CloseButton onClose={() => setLightbox(null)} tone="onMedia" style={{ position: 'absolute', top: T.sp.lg, right: T.sp.lg, borderRadius: T.radius.pill }} />
           {/* Η ΑΚΤΙΝΑ ΜΕΝΕΙ T.radius.inner (10), ΟΧΙ T.radius.modal (18). Είχε γίνει
               «modal» στο πέρασμα των tokens, αλλά αυτό ακριβώς λέει το σχόλιο από
               πάνω ότι ΔΕΝ είναι: δεν υπάρχει επιφάνεια παραθύρου εδώ. Η ακτίνα δεν
@@ -1095,8 +1105,8 @@ export default function TabDocuments({
             <div style={{ opacity: 0.7, marginTop: 2 }}>{[lightbox.title !== shownName(lightbox) ? lightbox.title : null, lightbox.provider, lightbox.date ? fd(lightbox.date) : null].filter(Boolean).join(' · ')}</div>
             {/* Ήταν padding 7/14, δηλαδή ~29px ύψος: κάτω από τον στόχο αφής. Με
                 T.h.sm γίνεται 32 στο ποντίκι και 40 στο δάχτυλο, χωρίς άλλη αλλαγή. */}
-            <a href={lightbox.url} target="_blank" rel="noopener noreferrer" style={LB_LINK}><IconDownload size={13}/>Άνοιγμα σε νέα καρτέλα</a>
-            {lightbox.downloadUrl && <a href={lightbox.downloadUrl} target="_blank" rel="noopener noreferrer" style={{ ...LB_LINK, marginLeft: T.sp.sm }}><IconDownload size={13}/>Λήψη</a>}
+            <a href={lightbox.url} target="_blank" rel="noopener noreferrer" style={LB_LINK}><IconDownload size={13}/>{AR ? AR.openInANew : 'Άνοιγμα σε νέα καρτέλα'}</a>
+            {lightbox.downloadUrl && <a href={lightbox.downloadUrl} target="_blank" rel="noopener noreferrer" style={{ ...LB_LINK, marginLeft: T.sp.sm }}><IconDownload size={13}/>{AR ? AR.download : 'Λήψη'}</a>}
           </div>
         </div>
       )}
@@ -1135,6 +1145,7 @@ const canPreview = (i: Item) => !!i.url && (i.isImage || isPdfItem(i));
 // και εδώ, με δικό της τρόπο ονομασίας. Δύο υλοποιήσεις του ίδιου πράγματος
 // σημαίνει ότι μια διόρθωση σε μία δεν φτάνει ποτέ στην άλλη.
 function FileList({ items, groups, tree, openAll = false, empty, a, onUpload }: { items: Item[]; groups?: TimeGroup<Item>[]; tree?: TreeNode<Item & { periodLabel: string | null }>[]; openAll?: boolean; empty: React.ReactNode; a: FileActions; onUpload?: () => void }) {
+  const AR = useAppEn('archive');
   if (items.length === 0) return <div className="card">{empty}</div>;
   if (tree) {
     // Ανοίγει την προεπισκόπηση της εφαρμογής όπου γίνεται, αλλιώς τον σύνδεσμο.
@@ -1142,7 +1153,7 @@ function FileList({ items, groups, tree, openAll = false, empty, a, onUpload }: 
       const it = items.find(x => x.id === f.id); if (!it) return;
       if (canPreview(it)) a.onOpenLightbox(it); else if (it.url) window.open(it.url, '_blank', 'noopener');
     };
-    return <FolderBrowser nodes={tree} focused={openAll} rootLabel="Φάκελοι" onOpen={open} onUpload={onUpload ?? (() => {})}/>;
+    return <FolderBrowser nodes={tree} focused={openAll} rootLabel={AR ? AR.foldersTitle : 'Φάκελοι'} onOpen={open} onUpload={onUpload ?? (() => {})}/>;
   }
   if (groups) {
     return <MonthGroups groups={groups} a={a}/>;
@@ -1173,6 +1184,7 @@ function FileList({ items, groups, tree, openAll = false, empty, a, onUpload }: 
    θα μετρούσαν κρυμμένο περιεχόμενο — δηλαδή θα λέγαμε ψέματα στα ίδια μας τα
    όργανα. Ετσι συνεχίζουν να μετρούν ολόκληρο το αρχείο. */
 function MonthGroups({ groups, a }: { groups: readonly { key: string; label: string; items: Item[] }[]; a: FileActions }) {
+  const AR = useAppEn('archive');
   const OPEN_BY_DEFAULT = 2;
   const [shut, setShut] = useState<Record<string, boolean>>({});
   const isShut = (key: string, i: number) => shut[key] ?? i >= OPEN_BY_DEFAULT;
@@ -1193,11 +1205,13 @@ function MonthGroups({ groups, a }: { groups: readonly { key: string; label: str
         return (
           <section key={m} style={{ minWidth: 0 }}>
             <button type="button" className="acc-toggle acc-month" data-open={!closed} aria-expanded={!closed}
-              aria-label={`${label}, ${its.length} ${its.length === 1 ? 'αρχείο' : 'αρχεία'}`}
+              aria-label={(AR ? AR.monthAria(AR.group(m), its.length) : `${label}, ${its.length} ${its.length === 1 ? 'αρχείο' : 'αρχεία'}`)}
               onClick={() => setShut(prev => ({ ...prev, [m]: !closed }))}>
               <span className="acc-month-dot"/>
-              <span className="acc-month-label">{label}</span>
-              <span className="acc-month-count">{its.length} {its.length === 1 ? 'αρχείο' : 'αρχεία'}</span>
+              <span className="acc-month-label">{AR ? AR.group(m) : label}</span>
+              {/* Μόνο ο αριθμός («πιο απλό»): «1 αρχείο» σε δεκατέσσερις μήνες. Η λέξη
+                  μένει στο όνομα της γραμμής για τον αναγνώστη οθόνης. */}
+              <span className="acc-month-count">{its.length}</span>
               <svg aria-hidden="true" className="acc-month-chevron" width={16} height={16} viewBox="0 0 24 24" fill="none"
                 stroke="var(--text-tertiary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>
             </button>
@@ -1236,10 +1250,11 @@ function FileInner({ items, a }: { items: Item[]; a: FileActions }) {
 // media βάφει λευκό 0,14 χωρίς θόλωμα, εδώ είναι το σκίαστρο 0,55 με blur(2px).
 const OverlayBtn = ({ title, onClick, children }: { title: string; onClick: (e: React.MouseEvent) => void; children: React.ReactNode }) => (
   <button onClick={onClick} title={title} className="po-box"
-    style={{ width: 26, height: 26, borderRadius: '50%', border: 'none', background: 'var(--scrim-media)', color: 'var(--on-media)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{children}</button>
+    style={{ width: 26, height: 26, borderRadius: T.radius.pill, border: 'none', background: 'var(--scrim-media)', color: 'var(--on-media)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{children}</button>
 );
 
 function FileCard({ i, a }: { i: Item; a: FileActions }) {
+  const AR = useAppEn('archive');
   const [hov, setHov] = useState(false);
   // Σε οθόνη αφής δεν υπάρχει hover: οι ενέργειες μένουν μόνιμα ορατές, αλλιώς
   // η μετονομασία και η διαγραφή αρχείου είναι απλώς απρόσιτες.
@@ -1261,19 +1276,19 @@ function FileCard({ i, a }: { i: Item; a: FileActions }) {
           ? <RuntimeImg src={i.url} alt={i.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }}/>
           : <span style={{ color: 'var(--accent)' }}><svg aria-hidden="true" {...S} width={30} height={30}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>}
         {isPdfItem(i) && <span style={{ position: 'absolute', bottom: 6, left: 6, fontSize: 'var(--fs-xs)', fontWeight: 700, letterSpacing: '0.05em', color: 'var(--on-media)', background: 'var(--scrim-media)', padding: '2px 6px', borderRadius: T.radius.xs }}>PDF</span>}
-        {selectable && (shown || sel) && <div style={{ position: 'absolute', top: 6, left: 6 }} onClick={e => e.stopPropagation()}><SelectBox checked={sel} onChange={() => a.onToggleSel(i.id)} label={`Επιλογή ${i.title}`}/></div>}
+        {selectable && (shown || sel) && <div style={{ position: 'absolute', top: 6, left: 6 }} onClick={e => e.stopPropagation()}><SelectBox checked={sel} onChange={() => a.onToggleSel(i.id)} label={(AR ? AR.select(i.title) : `Επιλογή ${i.title}`)}/></div>}
         {shown && i.raw && (
           <div style={{ position: 'absolute', top: 6, right: 6, display: 'flex', gap: 4 }}>
-            {i.downloadUrl && <OverlayBtn title={`Λήψη ως ${i.fileName}`} onClick={e => { e.stopPropagation(); window.open(i.downloadUrl!, '_blank', 'noopener'); }}><IconDownload size={13}/></OverlayBtn>}
-            <OverlayBtn title="Μετονομασία" onClick={e => { e.stopPropagation(); a.onRename(i); }}><IconPencil size={13}/></OverlayBtn>
-            {canFix && <OverlayBtn title="Διόρθωση αναγνώρισης" onClick={e => { e.stopPropagation(); a.onFix(i); }}><IconMoveFolder size={13}/></OverlayBtn>}
-            <OverlayBtn title="Διαγραφή" onClick={e => { e.stopPropagation(); a.onDelete(i); }}><IconX/></OverlayBtn>
+            {i.downloadUrl && <OverlayBtn title={(AR ? AR.downloadAs(i.fileName) : `Λήψη ως ${i.fileName}`)} onClick={e => { e.stopPropagation(); window.open(i.downloadUrl!, '_blank', 'noopener'); }}><IconDownload size={13}/></OverlayBtn>}
+            <OverlayBtn title={AR ? AR.rename : 'Μετονομασία'} onClick={e => { e.stopPropagation(); a.onRename(i); }}><IconPencil size={13}/></OverlayBtn>
+            {canFix && <OverlayBtn title={AR ? AR.fixRecognition : 'Διόρθωση αναγνώρισης'} onClick={e => { e.stopPropagation(); a.onFix(i); }}><IconMoveFolder size={13}/></OverlayBtn>}
+            <OverlayBtn title={AR ? AR.delete : 'Διαγραφή'} onClick={e => { e.stopPropagation(); a.onDelete(i); }}><IconX/></OverlayBtn>
           </div>
         )}
       </div>
       <div style={{ padding: '9px 11px' }}>
         <div className="arc-filename" title={i.title} style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--text-primary)' }}>{shownName(i)}</div>
-        {i.originalName && <div className="po-elide" title={i.originalName} style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 2 }}>Αρχικό: {i.originalName}</div>}
+        {i.originalName && <div className="po-elide" title={i.originalName} style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 2 }}>{AR ? AR.original : 'Αρχικό: '}{i.originalName}</div>}
         {/* Προέλευση σε δική της γραμμή, κάτω από τον τίτλο· ποσό και ημερομηνία
             στην επόμενη, με ίσα ψηφία και χωρίς αλλαγή γραμμής. Ετσι κανένα από
             τα τρία δεν διεκδικεί τον χώρο του άλλου σε στενή κάρτα. */}
@@ -1289,7 +1304,7 @@ function FileCard({ i, a }: { i: Item; a: FileActions }) {
             Παίρνει το σχήμα του διπλανού του «Άνοιγμα» της γραμμής λίστας, ώστε
             τα δύο να είναι το ίδιο πράγμα, συν το `po-box` που δίνει αόρατη
             ζώνη γύρω γύρω χωρίς να μεγαλώσει το σχήμα. */}
-        {i.url && <a className="po-box" href={i.url} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', marginTop: 8, fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--accent)', textDecoration: 'none', padding: '6px 12px', border: '1px solid var(--accent-border)', borderRadius: T.radius.badge }}>Άνοιγμα</a>}
+        {i.url && <a className="po-box" href={i.url} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', marginTop: 8, fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--accent)', textDecoration: 'none', padding: '6px 12px', border: '1px solid var(--accent-border)', borderRadius: T.radius.badge }}>{AR ? AR.open : 'Άνοιγμα'}</a>}
       </div>
     </div>
   );
@@ -1303,6 +1318,8 @@ const RowBtn = ({ title, onClick, children }: { title: string; onClick: () => vo
 );
 
 function FileRow({ i, a }: { i: Item; a: FileActions }) {
+  const AR = useAppEn('archive');
+  const show = useArchiveShow();
   const [hov, setHov] = useState(false);
   const coarse = useCoarsePointer();
   // ΣΤΟ ΤΗΛΕΦΩΝΟ ΟΙ ΕΝΕΡΓΕΙΕΣ ΣΕ ΕΝΑ «⋯» (Χ5, 23/11/2026). Με τη λίστα ως
@@ -1317,7 +1334,7 @@ function FileRow({ i, a }: { i: Item; a: FileActions }) {
   return (
     <div onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
       style={{ display: 'flex', alignItems: 'center', gap: 12, background: sel ? 'var(--accent-soft)' : 'var(--bg-elevated)', border: `1px solid ${sel ? 'var(--accent-border)' : 'var(--border-subtle)'}`, borderRadius: T.radius.inner, padding: '10px 14px', transition: `background 0.14s ${T.ease.standard}` }}>
-      {(!compact || sel) && <div style={{ width: 18, display: 'flex', flexShrink: 0 }}>{selectable && (shown || sel) && <SelectBox checked={sel} onChange={() => a.onToggleSel(i.id)} label={`Επιλογή ${i.title}`}/>}</div>}
+      {(!compact || sel) && <div style={{ width: 18, display: 'flex', flexShrink: 0 }}>{selectable && (shown || sel) && <SelectBox checked={sel} onChange={() => a.onToggleSel(i.id)} label={(AR ? AR.select2(i.title) : `Επιλογή ${i.title}`)}/>}</div>}
       {i.isImage && i.url
         ? <RuntimeImg src={i.url} alt="" onClick={() => a.onOpenLightbox(i)} style={{ width: 44, height: 44, borderRadius: T.radius.badge, objectFit: 'cover', flexShrink: 0, cursor: 'pointer', border: '1px solid var(--border-subtle)' }}/>
         : <div {...pressable(() => { if (canPreview(i)) a.onOpenLightbox(i); })} style={{ width: 44, height: 44, borderRadius: T.radius.badge, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: 'var(--accent)', cursor: canPreview(i) ? 'pointer' : 'default' }}>
@@ -1326,32 +1343,33 @@ function FileRow({ i, a }: { i: Item; a: FileActions }) {
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span className="po-elide" title={i.title} style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', maxWidth: 360 }}>{shownName(i)}</span>
+          {i.pending && <span role="img" aria-label={AR ? AR.pending : 'Σε εκκρεμότητα'} title={AR ? AR.pending : 'Σε εκκρεμότητα'} style={{ width: 8, height: 8, borderRadius: T.radius.pill, background: 'var(--warning)', flexShrink: 0 }} />}
           <OriginTag i={i} hide={a.showFolder ? FOLDER_LABEL[i.folder] : undefined}/>
-          {a.showFolder && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--accent)', fontWeight: 600 }}>{FOLDER_LABEL[i.folder]}</span>}
+          {a.showFolder && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--accent)', fontWeight: 600 }}>{show(FOLDER_LABEL[i.folder])}</span>}
         </div>
         <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 2 }}>
-          {[compact && i.value != null ? fe(i.value) : null, i.date ? fd(i.date) : null, i.sizeBytes ? fmtBytes(i.sizeBytes) : null, i.note, i.originalName ? `Αρχικό: ${i.originalName}` : null].filter(Boolean).join(' · ')}
+          {[compact && i.value != null ? fe(i.value) : null, i.date ? fd(i.date) : null, i.sizeBytes ? fmtBytes(i.sizeBytes) : null, i.note, i.originalName ? (AR ? AR.original2(i.originalName) : `Αρχικό: ${i.originalName}`) : null].filter(Boolean).join(' · ')}
         </div>
       </div>
       {i.value != null && !compact && <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{fe(i.value)}</span>}
       {shown && i.raw && (
         <>
-          {i.downloadUrl && <RowBtn title={`Λήψη ως ${i.fileName}`} onClick={() => window.open(i.downloadUrl!, '_blank', 'noopener')}><IconDownload size={14}/></RowBtn>}
-          <RowBtn title="Μετονομασία" onClick={() => a.onRename(i)}><IconPencil size={14}/></RowBtn>
-          {canFix && <RowBtn title="Διόρθωση αναγνώρισης" onClick={() => a.onFix(i)}><IconMoveFolder size={14}/></RowBtn>}
+          {i.downloadUrl && <RowBtn title={(AR ? AR.downloadAs2(i.fileName) : `Λήψη ως ${i.fileName}`)} onClick={() => window.open(i.downloadUrl!, '_blank', 'noopener')}><IconDownload size={14}/></RowBtn>}
+          <RowBtn title={AR ? AR.rename : 'Μετονομασία'} onClick={() => a.onRename(i)}><IconPencil size={14}/></RowBtn>
+          {canFix && <RowBtn title={AR ? AR.fixRecognition : 'Διόρθωση αναγνώρισης'} onClick={() => a.onFix(i)}><IconMoveFolder size={14}/></RowBtn>}
         </>
       )}
       {i.url && !compact && <a className="po-box" href={i.url} target="_blank" rel="noopener noreferrer"
-        style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--accent)', textDecoration: 'none', padding: '6px 12px', border: '1px solid var(--accent-border)', borderRadius: T.radius.badge, whiteSpace: 'nowrap' }}>Άνοιγμα</a>}
-      {i.raw && !compact && <RowBtn title="Διαγραφή" onClick={() => a.onDelete(i)}><IconX/></RowBtn>}
+        style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--accent)', textDecoration: 'none', padding: '6px 12px', border: '1px solid var(--accent-border)', borderRadius: T.radius.badge, whiteSpace: 'nowrap' }}>{AR ? AR.open : 'Άνοιγμα'}</a>}
+      {i.raw && !compact && <RowBtn title={AR ? AR.delete : 'Διαγραφή'} onClick={() => a.onDelete(i)}><IconX/></RowBtn>}
       {(i.raw || i.url) && compact && (
-        <ActionMenu iconOnly label={`Ενέργειες για ${shownName(i)}`} items={[
-          ...(i.url ? [{ key: 'open', label: 'Άνοιγμα', onClick: () => { window.open(i.url!, '_blank', 'noopener'); } }] : []),
-          ...(i.downloadUrl ? [{ key: 'dl', label: `Λήψη ως ${i.fileName}`, icon: <IconDownload size={15}/>, onClick: () => { window.open(i.downloadUrl!, '_blank', 'noopener'); } }] : []),
+        <ActionMenu iconOnly label={(AR ? AR.actionsFor(shownName(i)) : `Ενέργειες για ${shownName(i)}`)} items={[
+          ...(i.url ? [{ key: 'open', label: (AR ? AR.open : 'Άνοιγμα'), onClick: () => { window.open(i.url!, '_blank', 'noopener'); } }] : []),
+          ...(i.downloadUrl ? [{ key: 'dl', label: (AR ? AR.downloadAs3(i.fileName) : `Λήψη ως ${i.fileName}`), icon: <IconDownload size={15}/>, onClick: () => { window.open(i.downloadUrl!, '_blank', 'noopener'); } }] : []),
           ...(i.raw ? [
-            { key: 'rename', label: 'Μετονομασία', icon: <IconPencil size={15}/>, onClick: () => a.onRename(i) },
-            ...(canFix ? [{ key: 'fix', label: 'Διόρθωση αναγνώρισης', icon: <IconMoveFolder size={15}/>, onClick: () => a.onFix(i) }] : []),
-            { key: 'del', label: 'Διαγραφή', danger: true, icon: <IconX size={15}/>, onClick: () => a.onDelete(i) },
+            { key: 'rename', label: (AR ? AR.rename : 'Μετονομασία'), icon: <IconPencil size={15}/>, onClick: () => a.onRename(i) },
+            ...(canFix ? [{ key: 'fix', label: (AR ? AR.fixRecognition : 'Διόρθωση αναγνώρισης'), icon: <IconMoveFolder size={15}/>, onClick: () => a.onFix(i) }] : []),
+            { key: 'del', label: (AR ? AR.delete : 'Διαγραφή'), danger: true, icon: <IconX size={15}/>, onClick: () => a.onDelete(i) },
           ] : []),
         ]}/>
       )}
@@ -1378,8 +1396,12 @@ function FileRow({ i, a }: { i: Item; a: FileActions }) {
 // «από «Λογαριασμοί»» καθόταν ακριβώς πριν από τον φάκελο «Λογαριασμοί»: η ίδια
 // λέξη δύο φορές. Οταν το λέει ήδη ο φάκελος (`hide`), το chip δεν μπαίνει.
 function OriginTag({ i, hide }: { i: Item; hide?: string }) {
+  const AR = useAppEn('archive');
+  const show = useArchiveShow();
   const origin = ORIGIN_LABEL[i.source];
-  const label = origin && origin !== hide ? origin : undefined;
+  const shown = origin && origin !== hide ? origin : undefined;
+  // Η σύγκριση με τον φάκελο γίνεται στα ελληνικά· φαίνεται η ονομασία της γλώσσας.
+  const label = shown ? show(shown) : undefined;
   if (!i.provider && !label) return null;
   // ΤΟ CHIP ΔΕΝ ΣΥΜΠΙΕΖΕΤΑΙ, ΑΛΛΑΖΕΙ ΓΡΑΜΜΗ (29/10/2026). Ως απλό στοιχείο
   // γραμμής που τυλίγεται, το chip μίκραινε για να χωρέσει δίπλα στο ποσό και
@@ -1395,8 +1417,8 @@ function OriginTag({ i, hide }: { i: Item; hide?: string }) {
           με αποσιωπητικά και ολόκληρο μένει στο `title`. Μία γραμμή, ποτέ
           γράμματα σε δύο γραμμές, ποτέ πάνω στο διπλανό ποσό. */}
       {label && (
-        <Chip tone="neutral" title={`από «${label}»`}>
-          <span className="po-elide" style={{ display: 'block', minWidth: 0 }}>{`από «${label}»`}</span>
+        <Chip tone="neutral" title={(AR ? AR.from(label) : `από «${label}»`)}>
+          <span className="po-elide" style={{ display: 'block', minWidth: 0 }}>{(AR ? AR.from2(label) : `από «${label}»`)}</span>
         </Chip>
       )}
     </span>
@@ -1412,8 +1434,11 @@ function OriginTag({ i, hide }: { i: Item; hide?: string }) {
 
 // Μικρός σπίνερ γραμμής (ίδια γλώσσα με το Spinner του Theme, χωρίς το padding του).
 const RowSpinner = () => (
-  <span style={{ width: 13, height: 13, borderRadius: '50%', border: '2px solid var(--border-subtle)', borderTopColor: 'var(--accent)', animation: 'spin 0.7s linear infinite', display: 'inline-block', flexShrink: 0 }}/>
+  <span style={{ width: 13, height: 13, borderRadius: T.radius.pill, border: '2px solid var(--border-subtle)', borderTopColor: 'var(--accent)', animation: 'spin 0.7s linear infinite', display: 'inline-block', flexShrink: 0 }}/>
 );
+
+/** Το σφάλμα ανάγνωσης στα αγγλικά. Το κείμενο του διακομιστή είναι ελληνικό· εδώ λέγεται το είδος του. */
+const scanErrorEn = (AR: ArchiveEn, e: ScanError): string => (e === 'big' ? AR.scanErrors.big(MAX_SCAN_MB) : AR.scanErrors[e]);
 
 const STAGE_TEXT: Record<DraftStatus, string> = {
   pending: 'Σε αναμονή', scanning: 'Ανάγνωση εγγράφου…', ready: '',
@@ -1446,6 +1471,9 @@ function DraftCard({ d, onToggle, onPatch, onPatchDoc, onAnswer, onArchiveOnly, 
   onArchiveOnly: () => void;
   onRemove: () => void;
 }) {
+  const AR = useAppEn('archive');
+  const show = useArchiveShow();
+  const choices = useArchiveChoices();
   const doc = d.doc;
   const raw = doc ? validateDoc(doc) : { blocking: [], recommended: [], invalid: [] };
   // ΤΟΝ ΤΥΠΟ ΔΕΝ ΤΟΝ ΔΙΑΛΕΓΕΙΣ ΕΔΩ. Σε PDF που η ανάγνωση βρήκε «όχι έγγραφο»
@@ -1456,13 +1484,13 @@ function DraftCard({ d, onToggle, onPatch, onPatchDoc, onAnswer, onArchiveOnly, 
   const miss = (k: string) => v.blocking.includes(k) || v.recommended.includes(k)
     || (k === 'period_to' && v.recommended.includes('period_from'));
   const bad = (k: string) => v.invalid.includes(k) || (k === 'period_to' && v.invalid.includes('period_from'));
-  const mark = (labelText: string, k: string) => `${labelText}${bad(k) ? ' · άκυρο' : miss(k) ? ' · λείπει' : ''}`;
+  const mark = (labelText: string, k: string) => (AR ? `${labelText}${bad(k) ? AR.invalid : miss(k) ? AR.missingMark : ''}` : `${labelText}${bad(k) ? ' · άκυρο' : miss(k) ? ' · λείπει' : ''}`);
   // ΣΤΟΝ ΕΝΦΙΑ ΤΟ ΠΟΣΟ ΠΟΥ ΓΙΝΕΤΑΙ ΔΑΠΑΝΗ ΕΙΝΑΙ ΑΥΤΟΥ ΤΟΥ ΑΚΙΝΗΤΟΥ. Η κάρτα
   // διόρθωνε το σύνολο του εκκαθαριστικού, που δεν γράφεται ποτέ ως δαπάνη· ο
   // ΕΝΦΙΑ χωρίς ποσό ακινήτου έμενε μόνο στον Φάκελο χωρίς καμία εξήγηση.
   const amountKey: 'amount' | 'premium' | 'property_amount' = doc?.doc_type === 'insurance' ? 'premium'
     : doc && kindOf(doc)?.value === 'enfia' ? 'property_amount' : 'amount';
-  const amountLabel = amountKey === 'property_amount' ? DOC_FIELD_LABELS.property_amount : 'Ποσό';
+  const amountLabel = amountKey === 'property_amount' ? (AR ? AR.fields.property_amount : DOC_FIELD_LABELS.property_amount) : (AR ? AR.amount : 'Ποσό');
   const formInfo = doc ? docForm(doc)?.info : undefined;
   const busyRow = d.status === 'scanning' || d.status === 'saving' || d.status === 'pending';
   const yearField = doc ? (docForm(doc)?.groups || []).flatMap(g => g.rows.flat()).find(f => f.key === 'tax_year') : undefined;
@@ -1481,9 +1509,9 @@ function DraftCard({ d, onToggle, onPatch, onPatchDoc, onAnswer, onArchiveOnly, 
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="po-elide" style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>{d.file.name}</div>
           <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 2 }}>
-            {STAGE_TEXT[d.status] || (d.kind === 'photo'
-              ? `Φωτογραφία χώρου · ${d.category}`
-              : `${DOC_TYPE_LABELS[doc?.doc_type || 'other']} · ${shelfPath(d.category)}`)}
+            {(AR ? AR.stage[d.status] : STAGE_TEXT[d.status]) || (d.kind === 'photo'
+              ? (AR ? AR.photoOfARoom(show(d.category)) : `Φωτογραφία χώρου · ${d.category}`)
+              : AR ? `${AR.docTypes[doc?.doc_type || 'other']} · ${show(d.category)}` : `${DOC_TYPE_LABELS[doc?.doc_type || 'other']} · ${shelfPath(d.category)}`)}
           </div>
         </div>
         {d.status === 'saved' && (d.saved || []).map(t => (
@@ -1491,7 +1519,7 @@ function DraftCard({ d, onToggle, onPatch, onPatchDoc, onAnswer, onArchiveOnly, 
         ))}
         {d.status === 'ready' && (v.blocking.length > 0 || v.invalid.length > 0) && (
           <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--warning)', background: 'var(--warning-soft)', border: '1px solid var(--warning-border)', borderRadius: T.radius.pill, padding: '2px 8px', whiteSpace: 'nowrap' }}>
-            {v.blocking.length ? 'Χρειάζεται συμπλήρωση' : 'Έλεγξε τα στοιχεία'}
+            {v.blocking.length ? (AR ? AR.needsFillingIn : 'Χρειάζεται συμπλήρωση') : (AR ? AR.checkTheDetails : 'Έλεγξε τα στοιχεία')}
           </span>
         )}
         {/* ΜΕΝΕΙ ΧΕΙΡΟΓΡΑΦΟ ΓΙΑ ΤΗ ΓΕΩΜΕΤΡΙΑ ΤΗΣ ΣΕΙΡΑΣ. Είναι ~22 ψηλό (fs-xs,
@@ -1499,17 +1527,17 @@ function DraftCard({ d, onToggle, onPatch, onPatchDoc, onAnswer, onArchiveOnly, 
             ύψος 36 του `Btn` —44 στο δάχτυλο— θα ψήλωνε κάθε γραμμή της λίστας. */}
         {d.status === 'ready' && (
           <button onClick={onToggle} style={{ background: 'none', border: '1px solid var(--border-subtle)', borderRadius: T.radius.badge, color: 'var(--text-secondary)', fontSize: 'var(--fs-xs)', fontWeight: 600, padding: '4px 9px', cursor: 'pointer', fontFamily: T.font.sans, whiteSpace: 'nowrap' }}>
-            {d.open ? 'Σύμπτυξη' : 'Διόρθωση'}
+            {d.open ? (AR ? AR.collapse : 'Σύμπτυξη') : (AR ? AR.fix : 'Διόρθωση')}
           </button>
         )}
         {(d.status === 'ready' || d.status === 'failed' || d.status === 'error') && (
-          <IconBtn label="Αφαίρεση από τη λίστα" title="Αφαίρεση από τη λίστα" onClick={onRemove}><IconX/></IconBtn>
+          <IconBtn label={AR ? AR.removeFromTheList : 'Αφαίρεση από τη λίστα'} title={AR ? AR.removeFromTheList : 'Αφαίρεση από τη λίστα'} onClick={onRemove}><IconX/></IconBtn>
         )}
       </div>
 
       {/* Δεν διαβάστηκε: λέμε γιατί και τι να κάνει. */}
       {d.status === 'failed' && d.scanError && (
-        <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 1.5, marginTop: 8 }}>{d.scanErrorText || SCAN_ERROR_TEXT[d.scanError]}</div>
+        <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 1.5, marginTop: 8 }}>{AR ? scanErrorEn(AR, d.scanError) : d.scanErrorText || SCAN_ERROR_TEXT[d.scanError]}</div>
       )}
       {d.status === 'error' && d.errorText && (
         <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--warning)', marginTop: 8 }}>{d.errorText}</div>
@@ -1521,25 +1549,24 @@ function DraftCard({ d, onToggle, onPatch, onPatchDoc, onAnswer, onArchiveOnly, 
       {/* Δεν διαβάζεται: λέμε γιατί και ότι μπαίνει μόνο στον Φάκελο. */}
       {d.status === 'ready' && d.scanError === 'format' && (
         <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 1.5, marginTop: 8 }}>
-          {d.scanErrorText || SCAN_ERROR_TEXT.format} Θα μπει μόνο στον Φάκελο.
-        </div>
+          {AR ? AR.scanErrors.format : d.scanErrorText || SCAN_ERROR_TEXT.format}{AR ? AR.itWillOnlyGo : ' Θα μπει μόνο στον Φάκελο.'}</div>
       )}
 
       {/* Πιθανή διπλοεγγραφή — πριν γραφτεί οτιδήποτε. Ιδια κάρτα με τη σάρωση. */}
       {d.duplicate && (
         <div style={{ marginTop: 10, background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '10px 12px' }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>Μήπως το έχεις ήδη καταχωρήσει;</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>{AR ? AR.haveYouAlreadyRecorded : 'Μήπως το έχεις ήδη καταχωρήσει;'}</div>
           <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: 8 }}>{d.duplicate}</div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <Btn variant="primary" onClick={() => onAnswer('duplicate')}>Καταχώρησέ το ούτως ή άλλως</Btn>
-            <Btn variant="secondary" onClick={onArchiveOnly}>Μόνο στον Φάκελο</Btn>
+            <Btn variant="primary" onClick={() => onAnswer('duplicate')}>{AR ? AR.recordItAnyway : 'Καταχώρησέ το ούτως ή άλλως'}</Btn>
+            <Btn variant="secondary" onClick={onArchiveOnly}>{AR ? AR.onlyInTheFile : 'Μόνο στον Φάκελο'}</Btn>
           </div>
         </div>
       )}
 
       {/* Ερώτηση συμφωνίας — πριν γραφτεί οτιδήποτε. */}
       {d.ask && (
-        <div style={{ marginTop: 10, background: 'var(--bg-base)', border: '1px solid var(--accent-border)', borderRadius: T.radius.inner, padding: '10px 12px' }}>
+        <div lang={AR ? 'el' : undefined} title={AR ? AR.askGreek : undefined} style={{ marginTop: 10, background: 'var(--bg-base)', border: '1px solid var(--accent-border)', borderRadius: T.radius.inner, padding: '10px 12px' }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>{d.ask.question}</div>
           <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: 8 }}>{d.ask.note}</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -1564,43 +1591,43 @@ function DraftCard({ d, onToggle, onPatch, onPatchDoc, onAnswer, onArchiveOnly, 
         <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
           {d.kind === 'photo' ? (
             <div style={g2x}>
-              <CustomSelect label="Κατηγορία φωτογραφίας" value={d.category} onChange={c => onPatch({ category: c })}
-                options={PHOTO_CATEGORIES.map(c => ({ value: c, label: c }))}/>
-              <TextInput label="Τι δείχνει" value={d.photoTitle || ''} onChange={t => onPatch({ photoTitle: t })} placeholder="Σαλόνι, βόρειος τοίχος"/>
+              <CustomSelect label={AR ? AR.photoCategory : 'Κατηγορία φωτογραφίας'} value={d.category} onChange={c => onPatch({ category: c })}
+                options={PHOTO_CATEGORIES.map(c => ({ value: c, label: show(c) }))}/>
+              <TextInput label={AR ? AR.whatItShows : 'Τι δείχνει'} value={d.photoTitle || ''} onChange={t => onPatch({ photoTitle: t })} placeholder={AR ? AR.livingRoomNorthWall : 'Σαλόνι, βόρειος τοίχος'}/>
             </div>
           ) : doc ? (<>
             {(v.blocking.length > 0 || v.invalid.length > 0 || v.recommended.length > 0) && (
               <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                {v.blocking.length > 0 && <>Χρειάζεται: <strong>{v.blocking.map(f => DOC_FIELD_LABELS[f] || f).join(', ')}</strong>. </>}
-                {v.invalid.length > 0 && <>Δεν είναι έγκυρο: <strong>{v.invalid.map(f => DOC_FIELD_LABELS[f] || f).join(', ')}</strong>. </>}
-                {v.recommended.length > 0 && <>{v.recommended.length === 1 ? 'Δεν διαβάστηκε' : 'Δεν διαβάστηκαν'}: <strong>{v.recommended.map(f => DOC_FIELD_LABELS[f] || f).join(', ')}</strong>.</>}
+                {v.blocking.length > 0 && <>{AR ? AR.needed : 'Χρειάζεται: '}<strong>{v.blocking.map(f => DOC_FIELD_LABELS[f] || f).join(', ')}</strong>. </>}
+                {v.invalid.length > 0 && <>{AR ? AR.notValid : 'Δεν είναι έγκυρο: '}<strong>{v.invalid.map(f => DOC_FIELD_LABELS[f] || f).join(', ')}</strong>. </>}
+                {v.recommended.length > 0 && <>{v.recommended.length === 1 ? (AR ? AR.couldnTBeRead : 'Δεν διαβάστηκε') : (AR ? AR.couldnTBeRead : 'Δεν διαβάστηκαν')}: <strong>{v.recommended.map(f => DOC_FIELD_LABELS[f] || f).join(', ')}</strong>.</>}
               </div>
             )}
             <div style={g2x}>
-              <CustomSelect label="Κατηγορία (φάκελος)" value={d.category} onChange={c => onPatch({ category: c })}
-                options={archiveOptions()}/>
-              <TextInput label="Τίτλος" value={doc.title || ''} onChange={t => onPatchDoc({ title: t })} placeholder="Σύντομη περιγραφή"/>
+              <CustomSelect label={AR ? AR.categoryFolder : 'Κατηγορία (φάκελος)'} value={d.category} onChange={c => onPatch({ category: c })}
+                options={choices(archiveOptions())}/>
+              <TextInput label={AR ? AR.title : 'Τίτλος'} value={doc.title || ''} onChange={t => onPatchDoc({ title: t })} placeholder={AR ? AR.shortDescription : 'Σύντομη περιγραφή'}/>
             </div>
             <div style={g2x}>
-              <TextInput label={mark('Πάροχος ή εκδότης', 'provider')} value={doc.provider || ''} onChange={t => onPatchDoc({ provider: t })} placeholder="Όπως γράφεται στο χαρτί"/>
+              <TextInput label={mark((AR ? AR.providerOrIssuer : 'Πάροχος ή εκδότης'), 'provider')} value={doc.provider || ''} onChange={t => onPatchDoc({ provider: t })} placeholder={AR ? AR.asWrittenOnThe : 'Όπως γράφεται στο χαρτί'}/>
               {hasMoney(doc.doc_type) && (
-                <TextInput label={mark('ΑΦΜ παρόχου', 'provider_afm')} value={doc.provider_afm || ''} onChange={t => onPatchDoc({ provider_afm: t.replace(/\D/g, '') })} placeholder="9 ψηφία"/>
+                <TextInput label={mark((AR ? AR.providerSAfm : 'ΑΦΜ παρόχου'), 'provider_afm')} value={doc.provider_afm || ''} onChange={t => onPatchDoc({ provider_afm: t.replace(/\D/g, '') })} placeholder={AR ? AR.n9Digits : '9 ψηφία'}/>
               )}
             </div>
             {hasMoney(doc.doc_type) && (
               <div style={g2x}>
                 <NumberInput label={mark(`${amountLabel} (€)`, amountKey)} value={doc[amountKey] != null ? String(doc[amountKey]) : ''}
                   onChange={t => onPatchDoc({ [amountKey]: amountFromInput(t, kindOf(doc)) } as Partial<ScannedDoc>)} placeholder=""/>
-                <DatePicker label={mark('Ημερομηνία έκδοσης', 'issue_date')} value={doc.issue_date || ''} onChange={t => onPatchDoc({ issue_date: t })}/>
+                <DatePicker label={mark((AR ? AR.issueDate : 'Ημερομηνία έκδοσης'), 'issue_date')} value={doc.issue_date || ''} onChange={t => onPatchDoc({ issue_date: t })}/>
               </div>
             )}
             {(doc.doc_type === 'bill' || doc.doc_type === 'tax') && (
               <div style={g2x}>
-                <DatePicker label={mark('Ημερομηνία λήξης πληρωμής', 'due_date')} value={doc.due_date || ''} onChange={t => onPatchDoc({ due_date: t })}/>
+                <DatePicker label={mark((AR ? AR.paymentDueDate : 'Ημερομηνία λήξης πληρωμής'), 'due_date')} value={doc.due_date || ''} onChange={t => onPatchDoc({ due_date: t })}/>
                 {/* Το έτος είναι υποχρεωτικό σε κάθε φορολογικό (σχήμα του είδους):
                     χωρίς πεδίο εδώ, το «Χρειάζεται: Έτος» δεν θα είχε πού να γραφτεί. */}
                 {yearField && (
-                  <CustomSelect label={mark(yearField.label, 'tax_year')} value={fieldValue(doc, yearField)}
+                  <CustomSelect label={mark(AR ? AR.fields.tax_year : yearField.label, 'tax_year')} value={fieldValue(doc, yearField)}
                     onChange={t => onPatchDoc({ tax_year: Number(t) || undefined })} options={fieldOptions(yearField, doc, athensToday())}/>
                 )}
               </div>
@@ -1608,23 +1635,23 @@ function DraftCard({ d, onToggle, onPatch, onPatchDoc, onAnswer, onArchiveOnly, 
             {hasMoney(doc.doc_type) && (
               <>
                 <div style={g2x}>
-                  <DatePicker label={mark('Περίοδος από', 'period_from')} value={doc.period_from || ''} onChange={t => onPatchDoc({ period_from: t, period: undefined })}/>
-                  <DatePicker label={mark('Περίοδος έως', 'period_to')} value={doc.period_to || ''} onChange={t => onPatchDoc({ period_to: t, period: undefined })}/>
+                  <DatePicker label={mark((AR ? AR.periodFrom : 'Περίοδος από'), 'period_from')} value={doc.period_from || ''} onChange={t => onPatchDoc({ period_from: t, period: undefined })}/>
+                  <DatePicker label={mark((AR ? AR.periodTo : 'Περίοδος έως'), 'period_to')} value={doc.period_to || ''} onChange={t => onPatchDoc({ period_to: t, period: undefined })}/>
                 </div>
-                {doc.period && <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>Στο χαρτί: {doc.period}</div>}
+                {doc.period && <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>{AR ? AR.onThePaper : 'Στο χαρτί: '}{doc.period}</div>}
               </>
             )}
             {!hasMoney(doc.doc_type) && (
               <div style={g2x}>
-                <DatePicker label="Ημερομηνία" value={doc.issue_date || ''} onChange={t => onPatchDoc({ issue_date: t })}/>
+                <DatePicker label={AR ? AR.date : 'Ημερομηνία'} value={doc.issue_date || ''} onChange={t => onPatchDoc({ issue_date: t })}/>
               </div>
             )}
             {formInfo && <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 1.5 }}>{formInfo}</div>}
-            <Textarea dictation label="Σημειώσεις" value={doc.notes || ''} onChange={t => onPatchDoc({ notes: t })} placeholder="Προαιρετικά"/>
+            <Textarea dictation label={AR ? AR.notes : 'Σημειώσεις'} value={doc.notes || ''} onChange={t => onPatchDoc({ notes: t })} placeholder={AR ? AR.optional : 'Προαιρετικά'}/>
           </>) : (
             // Χωρίς ανάγνωση μένει μία επιλογή: σε ποιο ράφι του Φακέλου μπαίνει.
-            <CustomSelect label="Κατηγορία (φάκελος)" value={d.category} onChange={c => onPatch({ category: c })}
-              options={archiveOptions()}/>
+            <CustomSelect label={AR ? AR.categoryFolder : 'Κατηγορία (φάκελος)'} value={d.category} onChange={c => onPatch({ category: c })}
+              options={choices(archiveOptions())}/>
           )}
         </div>
       )}
@@ -1645,14 +1672,15 @@ function DraftCard({ d, onToggle, onPatch, onPatchDoc, onAnswer, onArchiveOnly, 
    ─────────────────────────────────────────────────────────────────────────── */
 
 function RenameModal({ initial, onCancel, onSave }: { initial: string; onCancel: () => void; onSave: (v: string) => void }) {
+  const AR = useAppEn('archive');
   const [val, setVal] = useState(initial);
   return (
-    <Modal open onClose={onCancel} title="Μετονομασία" size="sm"
+    <Modal open onClose={onCancel} title={AR ? AR.rename : 'Μετονομασία'} size="sm"
       footer={<>
-        <Btn variant="ghost" onClick={onCancel}>Ακύρωση</Btn>
-        <Btn variant="primary" onClick={() => val.trim() && onSave(val)} disabled={!val.trim()}>Αποθήκευση</Btn>
+        <Btn variant="ghost" onClick={onCancel}>{AR ? AR.cancel : 'Ακύρωση'}</Btn>
+        <Btn variant="primary" onClick={() => val.trim() && onSave(val)} disabled={!val.trim()}>{AR ? AR.save : 'Αποθήκευση'}</Btn>
       </>}>
-      <TextInput label="Νέο όνομα" value={val} onChange={setVal} placeholder="Όνομα αρχείου"/>
+      <TextInput label={AR ? AR.newName : 'Νέο όνομα'} value={val} onChange={setVal} placeholder={AR ? AR.fileName : 'Όνομα αρχείου'}/>
     </Modal>
   );
 }
@@ -1666,6 +1694,8 @@ function RenameModal({ initial, onCancel, onSave }: { initial: string; onCancel:
  * μόνο το ράφι — δεν βάζουμε το ίδιο ποσό σε δέκα διαφορετικά χαρτιά.
  */
 function FixModal({ items, onCancel, onSave }: { items: Item[]; onCancel: () => void; onSave: (p: Record<string, unknown>) => void }) {
+  const AR = useAppEn('archive');
+  const choices = useArchiveChoices();
   const one = items.length === 1 ? items[0].raw : null;
   const [cat, setCat] = useState<string>(one?.category && (ARCHIVE_CATEGORIES as readonly string[]).includes(one.category) ? one.category : ARCHIVE_CATEGORIES[0]);
   const [supplier, setSupplier] = useState(one?.supplier || '');
@@ -1697,35 +1727,33 @@ function FixModal({ items, onCancel, onSave }: { items: Item[]; onCancel: () => 
 
   return (
     <Modal open onClose={onCancel} size="sm"
-      title={items.length > 1 ? `Διόρθωση ${items.length} αρχείων` : 'Διόρθωση αναγνώρισης'}
+      title={items.length > 1 ? (AR ? AR.fixFiles(items.length) : `Διόρθωση ${items.length} αρχείων`) : (AR ? AR.fixRecognition : 'Διόρθωση αναγνώρισης')}
       subtitle={items.length > 1
-        ? 'Σε πολλά αρχεία μαζί αλλάζει μόνο η κατηγορία· ο φάκελος ενημερώνεται αυτόματα.'
-        : 'Διόρθωσε ό,τι διάβασε λάθος η σάρωση. Ο φάκελος προκύπτει από την κατηγορία.'}
+        ? (AR ? AR.forSeveralFilesAt : 'Σε πολλά αρχεία μαζί αλλάζει μόνο η κατηγορία· ο φάκελος ενημερώνεται αυτόματα.')
+        : (AR ? AR.correctWhatTheScan : 'Διόρθωσε ό,τι διάβασε λάθος η σάρωση. Ο φάκελος προκύπτει από την κατηγορία.')}
       footer={<>
-        <Btn variant="ghost" onClick={onCancel}>Ακύρωση</Btn>
-        <Btn variant="primary" onClick={submit} disabled={afmBad}>Αποθήκευση</Btn>
+        <Btn variant="ghost" onClick={onCancel}>{AR ? AR.cancel : 'Ακύρωση'}</Btn>
+        <Btn variant="primary" onClick={submit} disabled={afmBad}>{AR ? AR.save : 'Αποθήκευση'}</Btn>
       </>}>
       {/* Χωρίς δικό μας flex wrapper: το Modal βάζει ήδη τα παιδιά σε στήλη με κενό. */}
-      <CustomSelect label="Κατηγορία" value={cat} onChange={setCat}
-        options={archiveOptions()}/>
+      <CustomSelect label={AR ? AR.category : 'Κατηγορία'} value={cat} onChange={setCat}
+        options={choices(archiveOptions())}/>
       {one && (<>
         <div style={g2x}>
-          <TextInput label="Πάροχος ή εκδότης" value={supplier} onChange={setSupplier} placeholder="Όπως γράφεται στο παραστατικό"/>
-          <TextInput label="ΑΦΜ παρόχου" value={afm} onChange={setAfm} placeholder="9 ψηφία"/>
+          <TextInput label={AR ? AR.providerOrIssuer : 'Πάροχος ή εκδότης'} value={supplier} onChange={setSupplier} placeholder={AR ? AR.asWrittenOnThe2 : 'Όπως γράφεται στο παραστατικό'}/>
+          <TextInput label={AR ? AR.providerSAfm : 'ΑΦΜ παρόχου'} value={afm} onChange={setAfm} placeholder={AR ? AR.n9Digits : '9 ψηφία'}/>
         </div>
-        {afmBad && <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--negative)', fontFamily: T.font.sans }}>Το ΑΦΜ δεν περνά τον έλεγχο της ΑΑΔΕ. Διόρθωσέ το ή άφησέ το κενό.</div>}
+        {afmBad && <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--negative)', fontFamily: T.font.sans }}>{AR ? AR.theAfmDoesnT : 'Το ΑΦΜ δεν περνά τον έλεγχο της ΑΑΔΕ. Διόρθωσέ το ή άφησέ το κενό.'}</div>}
         <div style={g2x}>
-          <NumberInput label="Ποσό" suffix="€" value={amount} onChange={setAmount} placeholder=""/>
-          <DatePicker label="Ημερομηνία έκδοσης" value={issue} onChange={setIssue}/>
+          <NumberInput label={AR ? AR.amount : 'Ποσό'} suffix="€" value={amount} onChange={setAmount} placeholder=""/>
+          <DatePicker label={AR ? AR.issueDate : 'Ημερομηνία έκδοσης'} value={issue} onChange={setIssue}/>
         </div>
         <div style={g2x}>
-          <DatePicker label="Περίοδος από" value={from} onChange={setFrom}/>
-          <DatePicker label="Περίοδος έως" value={to} onChange={setTo}/>
+          <DatePicker label={AR ? AR.periodFrom : 'Περίοδος από'} value={from} onChange={setFrom}/>
+          <DatePicker label={AR ? AR.periodTo : 'Περίοδος έως'} value={to} onChange={setTo}/>
         </div>
         <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', lineHeight: 1.5, fontFamily: T.font.sans }}>
-          Ο πάροχος, το ΑΦΜ, το ποσό, η ημερομηνία και η περίοδος είναι τα πέντε πεδία
-          με τα οποία η εφαρμογή διαπιστώνει ότι ένας λογαριασμός πληρώθηκε.
-        </div>
+          {AR ? AR.theProviderAfmAmount : 'Ο πάροχος, το ΑΦΜ, το ποσό, η ημερομηνία και η περίοδος είναι τα πέντε πεδία με τα οποία η εφαρμογή διαπιστώνει ότι ένας λογαριασμός πληρώθηκε.'}</div>
       </>)}
     </Modal>
   );

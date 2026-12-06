@@ -25,6 +25,8 @@ import { TT, Btn, settingsField } from '@/components/Theme'
 import { Toggle } from './UIComponents'
 import { SetList, SetRow, SetGroup, SaveNote, useAutosave } from './SettingsKit'
 import DeviceNotifications from './DeviceNotifications'
+import WeeklyDigestSetting from './WeeklyDigestSetting'
+import { useAppEn } from '@/lib/i18n/appEn'
 
 interface NotifPrefs {
   email_enabled: boolean
@@ -74,6 +76,7 @@ function prefsOnly(p: NotifPrefs): NotifPrefs {
 }
 
 export default function NotificationSettings({ userId }: { userId: string }) {
+  const N = useAppEn('settings')?.notif
   const supabase = createClient()
   const [prefs, setPrefs] = useState<NotifPrefs>(DEFAULT)
   const [testMsg, setTestMsg] = useState<{ ok: boolean; text: string } | null>(null)
@@ -145,8 +148,8 @@ export default function NotificationSettings({ userId }: { userId: string }) {
 
   async function testEmail() {
     const email = prefs.reminder_email.trim()
-    if (!email) { setTestMsg({ ok: false, text: 'Χωρίς διεύθυνση δεν υπάρχει πού να σταλεί.' }); return }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setTestMsg({ ok: false, text: 'Η μορφή του email δεν είναι σωστή.' }); return }
+    if (!email) { setTestMsg({ ok: false, text: N ? N.noAddress : 'Χωρίς διεύθυνση δεν υπάρχει πού να σταλεί.' }); return }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setTestMsg({ ok: false, text: N ? N.badEmail : 'Η μορφή του email δεν είναι σωστή.' }); return }
     setTesting(true); setTestMsg(null)
     // ΤΟ ΙΔΙΟ ΚΟΥΜΠΙ, ΔΥΟ ΕΙΛΙΚΡΙΝΑ ΝΟΗΜΑΤΑ. Αν η διεύθυνση είναι η δική σου,
     // φεύγει δοκιμαστικό. Αν είναι ΑΛΛΟΥ, φεύγει αίτημα επιβεβαίωσης — και οι
@@ -172,14 +175,15 @@ export default function NotificationSettings({ userId }: { userId: string }) {
     } catch (e) { console.error('Δοκιμαστικό email — εξαίρεση:', e) }
     setTesting(false)
     if (ok) {
-      setTestMsg({ ok: true, text: confirm
+      setTestMsg({ ok: true, text: N ? (confirm ? N.confirmSent(sentTo || email) : N.testSent(sentTo || email)) : confirm
         ? `Στάλθηκε αίτημα επιβεβαίωσης στο ${sentTo || email}. Οι υπενθυμίσεις θα ξεκινήσουν μόλις πατηθεί ο σύνδεσμος μέσα στο μήνυμα. Ο σύνδεσμος λήγει σε 48 ώρες.`
         : `Στάλθηκε δοκιμαστικό email στο ${sentTo || email}. Το βρίσκεις στα εισερχόμενά σου.` })
       return
     }
     // Σαφές, ειλικρινές μήνυμα ανάλογα με τον λόγο (χωρίς τεχνικό θόρυβο στον χρήστη).
     const low = reason.toLowerCase()
-    const text = /testing emails|verify a domain|not allowed|403|only send/.test(low)
+    const unavailable = /testing emails|verify a domain|not allowed|403|only send/.test(low)
+    const text = N ? (unavailable ? N.testUnavailable : N.testFailed) : unavailable
       // Ο πάροχος είναι ακόμη σε δοκιμαστική λειτουργία. Ο χρήστης δεν έχει τι
       // να κάνει με «επαληθευμένο τομέα»· χρειάζεται να ξέρει τι θα γίνει.
       ? 'Η αποστολή δοκιμαστικού δεν είναι διαθέσιμη ακόμη. Οι υπενθυμίσεις θα φτάνουν κανονικά μόλις ενεργοποιηθεί.'
@@ -194,13 +198,13 @@ export default function NotificationSettings({ userId }: { userId: string }) {
 
       {/* Η διεύθυνση: πρώτη, γιατί χωρίς αυτήν κανένας από τους διακόπτες πιο
           κάτω δεν έχει πού να καταλήξει. */}
-      <SetRow title="Διεύθυνση αποστολής"
-        desc="Η δική σου διεύθυνση δουλεύει αμέσως. Σε οποιαδήποτε άλλη, η δοκιμή στέλνει αίτημα επιβεβαίωσης και οι υπενθυμίσεις ξεκινούν μόλις το εγκρίνει ο παραλήπτης.">
+      <SetRow title={N ? N.address : 'Διεύθυνση αποστολής'}
+        desc={N ? N.addressDesc : 'Η δική σου διεύθυνση δουλεύει αμέσως. Σε οποιαδήποτε άλλη, η δοκιμή στέλνει αίτημα επιβεβαίωσης και οι υπενθυμίσεις ξεκινούν μόλις το εγκρίνει ο παραλήπτης.'}>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <input id="notif-email" className="po-field" style={{ ...settingsField, flex: 1, minWidth: 220 }} type="email"
-            aria-label="Διεύθυνση αποστολής ειδοποιήσεων" placeholder="ονομα@email.com"
+            aria-label={N ? N.addressAria : 'Διεύθυνση αποστολής ειδοποιήσεων'} placeholder={N ? N.addressPh : 'ονομα@email.com'}
             value={prefs.reminder_email} onChange={e => update({ reminder_email: e.target.value })} />
-          <Btn variant="secondary" onClick={testEmail} disabled={testing}><Send size={11} />{testing ? 'Αποστολή…' : 'Δοκιμή'}</Btn>
+          <Btn variant="secondary" onClick={testEmail} disabled={testing}><Send size={11} />{testing ? (N ? N.sending : 'Αποστολή…') : (N ? N.test : 'Δοκιμή')}</Btn>
         </div>
         {testMsg && <div style={{ ...TT.bodySm, marginTop: 8, color: testMsg.ok ? 'var(--text-secondary)' : 'var(--negative)' }}>{testMsg.text}</div>}
       </SetRow>
@@ -212,8 +216,8 @@ export default function NotificationSettings({ userId }: { userId: string }) {
           Ο διακόπτης του ενοικίου καθόταν έξω από εδώ, με προεπιλογή αναμμένη:
           με σβηστό το email έδειχνε αναμμένο κάτι που δεν έστελνε ποτέ τίποτα.
           Οσο δεν φεύγει email, δεν φαίνεται ρύθμιση email. */}
-      <SetRow title="Υπενθυμίσεις με email" desc="Για τα γεγονότα του ημερολογίου σου, για το ληξιπρόθεσμο ενοίκιο και για τη μηνιαία κατάσταση εισπράξεων."
-        control={<Toggle ariaLabel="Υπενθυμίσεις με email" on={prefs.email_enabled} onChange={v => update({ email_enabled: v })} />}>
+      <SetRow title={N ? N.email : 'Υπενθυμίσεις με email'} desc={N ? N.emailDesc : 'Για τα γεγονότα του ημερολογίου σου, για το ληξιπρόθεσμο ενοίκιο και για τη μηνιαία κατάσταση εισπράξεων.'}
+        control={<Toggle ariaLabel={N ? N.email : 'Υπενθυμίσεις με email'} on={prefs.email_enabled} onChange={v => update({ email_enabled: v })} />}>
         {prefs.email_enabled && (
           <SetList>
             {/* ΤΟ ΔΙΧΤΥ, ΓΙΑ ΟΣΟΥΣ ΣΒΗΝΟΥΝ ΤΟ ΠΕΔΙΟ Η ΕΧΟΥΝ ΗΔΗ ΚΕΝΗ ΓΡΑΜΜΗ.
@@ -221,50 +225,50 @@ export default function NotificationSettings({ userId }: { userId: string }) {
                 μέχρι σήμερα η σιωπή ήταν ολική: καμία ένδειξη σε καμία οθόνη. */}
             {!prefs.reminder_email.trim() && (
               <div style={{ ...TT.bodySm, color: 'var(--negative)' }}>
-                Η διεύθυνση αποστολής είναι κενή. Καμία υπενθύμιση δεν θα σταλεί.
+                {N ? N.empty : 'Η διεύθυνση αποστολής είναι κενή. Καμία υπενθύμιση δεν θα σταλεί.'}
               </div>
             )}
-            <SetGroup>Πόσο πριν</SetGroup>
-            <SetRow title="Επτά ημέρες πριν" desc="Προειδοποίηση μία εβδομάδα νωρίτερα."
-              control={<Toggle ariaLabel="Επτά ημέρες πριν" on={prefs.reminder_7days} onChange={v => update({ reminder_7days: v })} />} />
-            <SetRow title="Τρεις ημέρες πριν" desc="Προειδοποίηση τρεις ημέρες νωρίτερα."
-              control={<Toggle ariaLabel="Τρεις ημέρες πριν" on={prefs.reminder_3days} onChange={v => update({ reminder_3days: v })} />} />
-            <SetRow title="Την προηγούμενη ημέρα" desc="Υπενθύμιση αύριο το πρωί."
-              control={<Toggle ariaLabel="Την προηγούμενη ημέρα" on={prefs.reminder_1day} onChange={v => update({ reminder_1day: v })} />} />
-            <SetRow title="Την ίδια ημέρα" desc="Υπενθύμιση στις 08:00."
-              control={<Toggle ariaLabel="Την ίδια ημέρα" on={prefs.reminder_today} onChange={v => update({ reminder_today: v })} />} />
-            <SetRow title="Ληξιπρόθεσμα" desc="Ειδοποίηση για ληξιπρόθεσμες υποχρεώσεις."
-              control={<Toggle ariaLabel="Ληξιπρόθεσμα" on={prefs.reminder_overdue} onChange={v => update({ reminder_overdue: v })} />} />
+            <SetGroup>{N ? N.when : 'Πόσο πριν'}</SetGroup>
+            <SetRow title={N ? N.rows.reminder_7days[0] : 'Επτά ημέρες πριν'} desc={N ? N.rows.reminder_7days[1] : 'Προειδοποίηση μία εβδομάδα νωρίτερα.'}
+              control={<Toggle ariaLabel={N ? N.rows.reminder_7days[0] : 'Επτά ημέρες πριν'} on={prefs.reminder_7days} onChange={v => update({ reminder_7days: v })} />} />
+            <SetRow title={N ? N.rows.reminder_3days[0] : 'Τρεις ημέρες πριν'} desc={N ? N.rows.reminder_3days[1] : 'Προειδοποίηση τρεις ημέρες νωρίτερα.'}
+              control={<Toggle ariaLabel={N ? N.rows.reminder_3days[0] : 'Τρεις ημέρες πριν'} on={prefs.reminder_3days} onChange={v => update({ reminder_3days: v })} />} />
+            <SetRow title={N ? N.rows.reminder_1day[0] : 'Την προηγούμενη ημέρα'} desc={N ? N.rows.reminder_1day[1] : 'Υπενθύμιση αύριο το πρωί.'}
+              control={<Toggle ariaLabel={N ? N.rows.reminder_1day[0] : 'Την προηγούμενη ημέρα'} on={prefs.reminder_1day} onChange={v => update({ reminder_1day: v })} />} />
+            <SetRow title={N ? N.rows.reminder_today[0] : 'Την ίδια ημέρα'} desc={N ? N.rows.reminder_today[1] : 'Υπενθύμιση στις 08:00.'}
+              control={<Toggle ariaLabel={N ? N.rows.reminder_today[0] : 'Την ίδια ημέρα'} on={prefs.reminder_today} onChange={v => update({ reminder_today: v })} />} />
+            <SetRow title={N ? N.rows.reminder_overdue[0] : 'Ληξιπρόθεσμα'} desc={N ? N.rows.reminder_overdue[1] : 'Ειδοποίηση για ληξιπρόθεσμες υποχρεώσεις.'}
+              control={<Toggle ariaLabel={N ? N.rows.reminder_overdue[0] : 'Ληξιπρόθεσμα'} on={prefs.reminder_overdue} onChange={v => update({ reminder_overdue: v })} />} />
 
-            <SetGroup>Ενοίκιο</SetGroup>
+            <SetGroup>{N ? N.rent : 'Ενοίκιο'}</SetGroup>
             {/* ΕΛΕΓΕ «ΔΙΑΚΡΙΤΙΚΗ ΕΝΗΜΕΡΩΣΗ» ΚΑΙ ΔΕΝ ΕΛΕΓΕ ΣΕ ΠΟΙΟΝ.
                 Με κλιμάκωση («Δεύτερη υπενθύμιση», «Τελική υπόμνηση»), ρυθμό ανά
                 7 ημέρες και όριο 3 ανά δόση, διαβαζόταν ως όχληση οφειλέτη. Και
                 τα δύο περάσματα της send-reminders στέλνουν στο mailbox() του
                 ιδιοκτήτη· το tenants.email δεν το διαβάζει κανένας αποστολέας. */}
-            <SetRow title="Ληξιπρόθεσμο ενοίκιο" desc="Ενημέρωση στη δική σου διεύθυνση αποστολής όταν μια δόση καθυστερεί. Στον ενοικιαστή δεν στέλνει τίποτα η εφαρμογή."
-              control={<Toggle ariaLabel="Ληξιπρόθεσμο ενοίκιο" on={prefs.dunning_enabled} onChange={v => update({ dunning_enabled: v })} />}>
+            <SetRow title={N ? N.dunning : 'Ληξιπρόθεσμο ενοίκιο'} desc={N ? N.dunningDesc : 'Ενημέρωση στη δική σου διεύθυνση αποστολής όταν μια δόση καθυστερεί. Στον ενοικιαστή δεν στέλνει τίποτα η εφαρμογή.'}
+              control={<Toggle ariaLabel={N ? N.dunning : 'Ληξιπρόθεσμο ενοίκιο'} on={prefs.dunning_enabled} onChange={v => update({ dunning_enabled: v })} />}>
               {prefs.dunning_enabled && (
                 <>
                 <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
                   <div>
-                    <label htmlFor="dunning-every" style={{ ...TT.bodySm, display: 'block', marginBottom: 6 }}>Ανά πόσες ημέρες</label>
+                    <label htmlFor="dunning-every" style={{ ...TT.bodySm, display: 'block', marginBottom: 6 }}>{N ? N.every : 'Ανά πόσες ημέρες'}</label>
                     <input id="dunning-every" className="po-field" type="number" min={1} max={30} style={numField} value={prefs.dunning_every_days}
                       onChange={e => update({ dunning_every_days: Math.max(1, Math.min(30, parseInt(e.target.value) || 7)) })} />
-                    <div style={{ ...TT.caption, marginTop: 4 }}>Ελάχιστο διάστημα για την ίδια δόση.</div>
+                    <div style={{ ...TT.caption, marginTop: 4 }}>{N ? N.everyHint : 'Ελάχιστο διάστημα για την ίδια δόση.'}</div>
                   </div>
                   <div>
-                    <label htmlFor="dunning-max" style={{ ...TT.bodySm, display: 'block', marginBottom: 6 }}>Μέγιστες ειδοποιήσεις</label>
+                    <label htmlFor="dunning-max" style={{ ...TT.bodySm, display: 'block', marginBottom: 6 }}>{N ? N.max : 'Μέγιστες ειδοποιήσεις'}</label>
                     <input id="dunning-max" className="po-field" type="number" min={1} max={12} style={numField} value={prefs.dunning_max}
                       onChange={e => update({ dunning_max: Math.max(1, Math.min(12, parseInt(e.target.value) || 3)) })} />
-                    <div style={{ ...TT.caption, marginTop: 4 }}>Ανώτατος αριθμός ανά δόση.</div>
+                    <div style={{ ...TT.caption, marginTop: 4 }}>{N ? N.maxHint : 'Ανώτατος αριθμός ανά δόση.'}</div>
                   </div>
                 </div>
                 <div style={{ ...TT.caption, marginTop: 10 }}>
-                  Την υπενθύμιση προς τον ενοικιαστή τη στέλνεις εσύ, από την
+                  {N ? N.tenantNote : <>Την υπενθύμιση προς τον ενοικιαστή τη στέλνεις εσύ, από την
                   καρτέλα «Ενοικιαστές», με WhatsApp, Viber ή ηλεκτρονικό
                   ταχυδρομείο. Η εφαρμογή δεν γράφει ποτέ σε διεύθυνση
-                  ενοικιαστή χωρίς τη δική του συγκατάθεση.
+                  ενοικιαστή χωρίς τη δική του συγκατάθεση.</>}
                 </div>
                 </>
               )}
@@ -284,6 +288,11 @@ export default function NotificationSettings({ userId }: { userId: string }) {
           Δεν κρέμεται από το `email_enabled`: είναι άλλος δρόμος, όχι ρύθμιση
           του email. Αποθηκεύεται μόνο του, γι' αυτό στέκει κάτω από την ένδειξη
           αποθήκευσης των υπολοίπων και όχι μέσα της. */}
+      {/* Η ΕΒΔΟΜΑΔΙΑΙΑ ΣΥΝΟΨΗ ΔΕΝ ΚΡΕΜΕΤΑΙ ΑΠΟ ΤΙΣ ΥΠΕΝΘΥΜΙΣΕΙΣ. Αλλο μήνυμα, στη
+          διεύθυνση του λογαριασμού, με δικό του διακόπτη που αποθηκεύεται μόνος
+          του (WeeklyDigestSetting). Κλειστός ώσπου να τον ανοίξει ο χρήστης. */}
+      <WeeklyDigestSetting />
+
       <DeviceNotifications userId={userId} />
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', minHeight: 18 }}>

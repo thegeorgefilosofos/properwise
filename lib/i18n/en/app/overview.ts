@@ -16,7 +16,7 @@ import { APP_FMT } from '@/lib/i18n/en/app/format';
 import { athensParts, athensTime } from '@/lib/core/time';
 import { obligationTitleEn } from '@/lib/i18n/en/deadlines';
 import { categoryEn } from '@/lib/i18n/en/app/categories';
-import { monthYearEn } from '@/lib/i18n/en/dates';
+import { monthYearEn, MONTHS_EN } from '@/lib/i18n/en/dates';
 import type { TaxDeadlineRow } from '@/lib/onboarding/firstTax';
 import type { TaxObligation } from '@/lib/tax/greekTaxCalendar';
 
@@ -194,13 +194,22 @@ export const OVERVIEW_EN = {
     ok: 'OK',
     whatChanged: 'See what changed',
   },
-  calendarFeed: 'Put the deadlines in your phone’s calendar. Once, then it updates by itself. Event titles are in Greek.',
   cash: {
     calm: 'Cash',
     owedToMe: 'Owed to you',
     owedByMe: 'You owe',
     openIn: (tab: string) => `Open in ${tab}`,
     rentIn: 'Rent received',
+    /** «Πληρώθηκε» σε ένα πάτημα (RentTap, lib/home/rentTap.ts). */
+    tap: {
+      label: (month0: number) => `${MONTHS_EN[month0] ?? ''} rent`.trim(),
+      paid: 'Paid',
+      details: 'Details',
+      note: (month0: number) => `${MONTHS_EN[month0] ? `${MONTHS_EN[month0]} rent` : 'Rent'} recorded with today’s date.`,
+      undo: 'Undo',
+      failed: 'The payment was not recorded. Please try again.',
+      undoFailed: 'The undo did not go through. Please try again.',
+    },
     nothingLate: 'Nothing overdue',
     nothingUnpaid: 'Nothing unpaid',
     /** Η σημείωση κάτω από το ποσό (lib/home/cash.ts, cashSideNote). */
@@ -222,7 +231,6 @@ export const OVERVIEW_EN = {
     left: (steps: number, d: number) => `${steps} ${steps === 1 ? 'step' : 'steps'} to go, ${days(Math.max(0, Math.round(d)))} left`,
     done: (done: number, total: number) => `${done} of ${total} steps done.`,
     example: 'See an example',
-    tour: 'Short tour',
     exampleNote: 'The example is a property with a full year in PROPERWISE, so you can see what the app does.',
     steps: {
       property: ['Your first property', 'Type, status and rent. The tax comes out right away.', 'Add'],

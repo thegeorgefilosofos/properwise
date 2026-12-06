@@ -24,7 +24,8 @@
 // να επιβιώσει σε στιγμιότυπο μνήμης περισσότερο απ' όσο χρειάζεται.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import webpush from 'web-push';
+// Το web-push 4 είναι μόνο ESM, χωρίς default export: εισαγωγή με όνομα.
+import { sendNotification } from 'web-push';
 import type { PushMessage } from './message';
 import type { DeviceSubscription } from './subscription';
 
@@ -98,7 +99,7 @@ export async function sendPush(
   // Άγνωστη υπηρεσία: η συνδρομή δεν είναι έγκυρη και καθαρίζεται όπως μια ληγμένη.
   if (!isPushEndpointAllowed(sub.endpoint)) return { sent: false, gone: true, status: 0, reason: 'endpoint not allowed' };
   try {
-    await webpush.sendNotification(
+    await sendNotification(
       { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
       JSON.stringify(msg),
       { TTL: TTL_SECONDS, urgency: 'normal', vapidDetails: keys },

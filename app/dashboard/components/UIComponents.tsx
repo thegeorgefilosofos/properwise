@@ -190,7 +190,7 @@ export const FIELD_LABEL_ROW = (fieldLabelStyle.minHeight as number) + (fieldLab
 export const INFO_GLYPH = 15;
 export function InfoGlyph() {
   return (
-    <span aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: INFO_GLYPH, height: INFO_GLYPH, borderRadius: '50%', border: '1px solid var(--border-default)', color: 'var(--text-tertiary)', flexShrink: 0, boxSizing: 'border-box' }}>
+    <span aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: INFO_GLYPH, height: INFO_GLYPH, borderRadius: T.radius.pill, border: '1px solid var(--border-default)', color: 'var(--text-tertiary)', flexShrink: 0, boxSizing: 'border-box' }}>
       <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 8h.01M11 12h1v4h1" /></svg>
     </span>
   );
@@ -241,7 +241,7 @@ export function InfoDot({ text, label }: { text: string; label?: string }) {
         onPointerLeave={(e) => { if (e.pointerType === 'mouse') hide() }}
         onFocus={(e) => { if (e.target.matches(':focus-visible')) show() }} onBlur={hide}
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (open) { hide() } else { show() } }}
-        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', verticalAlign: 'middle', marginLeft: 0, marginTop: -8, marginBottom: -8, padding: 0, width: T.h.sm, height: T.h.sm, borderRadius: '50%', border: 'none', background: 'transparent', color: 'var(--text-tertiary)', cursor: 'help', flexShrink: 0 }}>
+        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', verticalAlign: 'middle', marginLeft: 0, marginTop: -8, marginBottom: -8, padding: 0, width: T.h.sm, height: T.h.sm, borderRadius: T.radius.pill, border: 'none', background: 'transparent', color: 'var(--text-tertiary)', cursor: 'help', flexShrink: 0 }}>
         <InfoGlyph />
       </button>
       {open && typeof document !== 'undefined' && createPortal(
@@ -911,7 +911,7 @@ export function CustomSelect({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
-          {selected?.dot && <div style={{ width: 8, height: 8, borderRadius: '50%', background: selected.dot, flexShrink: 0 }}/>}
+          {selected?.dot && <div style={{ width: 8, height: 8, borderRadius: T.radius.pill, background: selected.dot, flexShrink: 0 }}/>}
           {selected?.color && <div style={{ width: 10, height: 10, borderRadius: 3, background: selected.color, flexShrink: 0 }}/>}
           {/* `po-field-value`: 16 στην αφή, όπως κάθε <input> δίπλα του (globals.css). */}
           <span className="po-elide po-field-value" data-empty={selected ? undefined : ''} style={{
@@ -981,7 +981,7 @@ export function CustomSelect({
                 transition: 'background 0.1s',
               }}
             >
-              {opt.dot && <div style={{ width: 8, height: 8, borderRadius: '50%', background: opt.dot, flexShrink: 0 }}/>}
+              {opt.dot && <div style={{ width: 8, height: 8, borderRadius: T.radius.pill, background: opt.dot, flexShrink: 0 }}/>}
               {opt.color && <div style={{ width: 10, height: 10, borderRadius: 3, background: opt.color, flexShrink: 0 }}/>}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ overflowWrap: 'anywhere', textWrap: 'balance' }}>{opt.label}</div>
@@ -1148,12 +1148,12 @@ export function DatePickerPanel({ value, today, initialView = 'days', onPick, on
                 key={day}
                 className="dp-day"
                 onClick={() => onPick(iso)}
-                aria-label={localDay(iso).toLocaleDateString('el-GR', { day: 'numeric', month: 'long', year: 'numeric' })}
+                aria-label={localDay(iso).toLocaleDateString(appEn ? 'en-GB' : 'el-GR', { day: 'numeric', month: 'long', year: 'numeric' })}
                 aria-current={isToday ? 'date' : undefined}
                 aria-pressed={isSelected}
                 style={{
                   width: '100%', aspectRatio: '1',
-                  borderRadius: '50%',
+                  borderRadius: T.radius.pill,
                   border: 'none',
                   background: isSelected ? 'var(--accent)' : 'transparent',
                   color: isSelected ? 'var(--accent-text)' : isToday ? 'var(--accent)' : 'var(--text-primary)',
@@ -1167,7 +1167,7 @@ export function DatePickerPanel({ value, today, initialView = 'days', onPick, on
               >
                 {day}
                 {isToday && !isSelected && (
-                  <div style={{ position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)', width: 4, height: 4, borderRadius: '50%', background: 'var(--accent)' }}/>
+                  <div style={{ position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)', width: 4, height: 4, borderRadius: T.radius.pill, background: 'var(--accent)' }}/>
                 )}
               </button>
             );
@@ -1178,8 +1178,8 @@ export function DatePickerPanel({ value, today, initialView = 'days', onPick, on
         {/* ghost και όχι secondary: η εκκαθάριση ήταν χωρίς φόντο και χωρίς
             περίγραμμα δίπλα στο γεμάτο «Σήμερα». Το accent μελάνι της γίνεται
             text-secondary, που είναι ακριβώς η ιεραρχία της δευτερεύουσας εξόδου. */}
-        <Btn variant="ghost" onClick={onClear}>Εκκαθάριση</Btn>
-        <Btn variant="primary" onClick={onToday}>Σήμερα</Btn>
+        <Btn variant="ghost" onClick={onClear}>{appEn ? 'Clear' : 'Εκκαθάριση'}</Btn>
+        <Btn variant="primary" onClick={onToday}>{appEn ? 'Today' : 'Σήμερα'}</Btn>
       </div>
     </>
   );
@@ -1328,7 +1328,7 @@ export function DatePicker({ label, labelInfo, ariaLabel, value, onChange, disab
           αναγνώστη οθόνης να κρύψει ό,τι υπάρχει απ' έξω, ενώ το Tab
           εξακολουθεί να βγαίνει: ψέμα προς την τεχνολογία υποβοήθησης. */}
       {open && createPortal(
-        <div ref={popupRef} role="dialog" aria-modal="false" aria-label={`Ημερολόγιο${naming ? ': ' + naming : ''}`} style={{
+        <div ref={popupRef} role="dialog" aria-modal="false" aria-label={appEn ? `Calendar${naming ? ': ' + naming : ''}` : `Ημερολόγιο${naming ? ': ' + naming : ''}`} style={{
           position: 'fixed',
           top: coords.top,
           left: coords.left,
@@ -1416,6 +1416,7 @@ export function BulkActionBar({ count, countLabel, actions, onClear, minWidth = 
   onClear: () => void;
   minWidth?: number;
 }) {
+  const appEn = useAppIsEn();
   const ink = (t: BulkAction['tone']) =>
     t === 'accent' ? 'var(--accent)' : t === 'strong' ? 'var(--text-primary)' : 'var(--text-secondary)';
   const hover = (t: BulkAction['tone']) => (t === 'accent' ? 'var(--accent-soft)' : 'var(--bg-surface)');
@@ -1438,7 +1439,7 @@ export function BulkActionBar({ count, countLabel, actions, onClear, minWidth = 
       {/* Το διαχωριστικό ήταν γραμμένο πάνω στο κουμπί. Μετακόμισε στο περιτύλιγμα,
           ώστε το κουμπί να μείνει το τετράγωνο του IconBtn — δηλαδή στόχος αφής. */}
       <div style={{ borderLeft: '1px solid var(--border-subtle)', padding: '0 10px', display: 'flex', alignItems: 'center', alignSelf: 'stretch', flexShrink: 0 }}>
-        <IconBtn label="Ακύρωση επιλογής" onClick={onClear}>
+        <IconBtn label={appEn ? 'Clear selection' : 'Ακύρωση επιλογής'} onClick={onClear}>
           <svg aria-hidden="true" width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </IconBtn>
       </div>
@@ -1506,7 +1507,7 @@ export function ToggleTrack({ on }: { on: boolean }) {
       <span style={{
         display: 'block',
         width: thumb, height: thumb,
-        borderRadius: '50%',
+        borderRadius: T.radius.pill,
         background: on ? 'var(--accent-text)' : 'var(--text-secondary)',
         position: 'absolute',
         top: '50%',
@@ -1816,7 +1817,7 @@ export function ServiceBySelect({ label, value, onChange, labels }: { label: str
               fontWeight: 500,
               letterSpacing: '0.1px',
               cursor: 'pointer',
-              borderRadius: T.radius.modal,
+              borderRadius: T.radius.pill,
               border: `1px solid ${value === v ? SB_COLORS[v] : 'var(--border-default)'}`,
               background: value === v ? `var(--accent-dim)` : 'transparent',
               color: value === v ? SB_COLORS[v] : 'var(--text-secondary)',

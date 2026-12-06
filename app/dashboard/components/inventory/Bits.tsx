@@ -25,8 +25,10 @@ import { plural } from '@/lib/core/greek'
 import { openReport, rEsc } from '../reportPdf'
 import { INK, RULE } from '@/lib/print/ink'
 import type { FieldDecision } from '@/lib/property/fields'
-import { CONDITIONS, CONDITION_COLOR, ENERGY_TONE, ROOM_PRESETS, inventoryLabel, conditionLabel, type InventoryItem } from './model'
+import { CONDITIONS, CONDITION_COLOR, ENERGY_TONE, ROOM_PRESETS, type InventoryItem } from './model'
 import { cssRect, cssViewW, cssViewH } from '@/lib/core/cssZoom'
+import { useAppEn } from '@/lib/i18n/appEn'
+import { useInventoryShow } from './useInventoryShow'
 
 // ── Η ΚΑΡΤΑ ΤΗΣ ΑΠΟΓΡΑΦΗΣ ΕΙΝΑΙ Η ΚΑΡΤΑ ΤΗΣ ΕΦΑΡΜΟΓΗΣ ─────────────────────
 // ΜΙΑ ΚΑΡΤΕΛΑ ΕΙΧΕ ΔΙΚΟ ΤΗΣ ΟΡΙΣΜΟ ΚΑΡΤΑΣ. Η συνταγή εδώ ήταν bg-surface με
@@ -72,6 +74,7 @@ export const SectionLabel = ({label,right}:{label:string;right?:React.ReactNode}
  * κουμπί χωρίς κενό γραμμής, άρα μετρά ακριβώς το ίδιο ορθογώνιο με πριν.
  */
 export function BulkPicker({label,icon,options,onPick,labelOf}:{label:string;icon:React.ReactNode;options:string[];onPick:(v:string)=>void;labelOf?:(v:string)=>string}) {
+  const IV = useAppEn('inventory');
   const [open,setOpen] = useState(false)
   const [rect,setRect] = useState<{top:number;left:number}|null>(null)
   const btnRef = useRef<HTMLDivElement>(null)
@@ -94,7 +97,7 @@ export function BulkPicker({label,icon,options,onPick,labelOf}:{label:string;ico
       {open&&rect&&typeof document!=='undefined'&&createPortal(
         <div ref={menuRef} style={{position:'fixed',top:rect.top,left:rect.left,background:'var(--bg-surface)',border:'1px solid var(--border-default)',borderRadius:T.radius.card,padding: 4,zIndex:9000,minWidth:180,maxHeight:300,overflowY:'auto',boxShadow:'var(--shadow-xl)'}}>
           {options.length===0
-            ?<p style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',fontFamily:T.font.sans,padding:'8px 12px'}}>Καμία επιλογή</p>
+            ?<p style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',fontFamily:T.font.sans,padding:'8px 12px'}}>{IV ? IV.nothingSelected : 'Καμία επιλογή'}</p>
             :options.map(o=>(
               <div key={o} {...pressable(()=>{onPick(o);setOpen(false)})} style={{padding:'8px 12px',cursor:'pointer',borderRadius: T.radius.chip,fontSize: 'var(--fs-base)',fontFamily:T.font.sans,color:'var(--text-primary)'}}
                 onMouseEnter={e=>e.currentTarget.style.background='var(--bg-hover)'} onMouseLeave={e=>e.currentTarget.style.background='transparent'}>{labelOf?labelOf(o):o}</div>
@@ -110,14 +113,15 @@ export const Badge = ({label,color}:{label:string;color:string}) => (
   <span style={{display:'inline-flex',alignItems:'center',padding:'2px 8px',borderRadius:T.radius.pill,fontSize: 'var(--fs-xs)',fontWeight:500,fontFamily:T.font.sans,color,background:`color-mix(in srgb, ${color} 10%, transparent)`,border:`1px solid color-mix(in srgb, ${color} 26%, transparent)`,whiteSpace:'nowrap'}}>{label}</span>
 )
 
-export const EnergyBadge = ({cls}:{cls:string}) => { if(!cls) return null; const tone=ENERGY_TONE[cls]
+export const EnergyBadge = ({cls}:{cls:string}) => {
+  const IV = useAppEn('inventory'); if(!cls) return null; const tone=ENERGY_TONE[cls]
   const fg = tone?`var(--${tone})`:'var(--text-secondary)'
   const bg = tone?`var(--${tone}-soft)`:'var(--bg-elevated)'
   const bd = tone?`var(--${tone}-border)`:'var(--border-subtle)'
   return (
   // Το `title` δεν ανοίγει με δάχτυλο ούτε διαβάζεται σίγουρα από αναγνώστη
   // οθόνης: η λέξη «Ενεργειακή κλάση» μπαίνει κρυφή μπροστά από το γράμμα.
-  <span title={`Ενεργειακή κλάση ${cls}`} style={{display:'inline-flex',alignItems:'center',padding:'2px 8px',borderRadius: T.radius.xs,fontSize: 'var(--fs-xs)',fontWeight:700,color:fg,background:bg,border:`1px solid ${bd}`,letterSpacing:'0.5px',fontFamily:T.font.sans}}><span className="sr-only">Ενεργειακή κλάση </span>{cls}</span>
+  <span title={(IV ? IV.energyClass(cls) : `Ενεργειακή κλάση ${cls}`)} style={{display:'inline-flex',alignItems:'center',padding:'2px 8px',borderRadius: T.radius.xs,fontSize: 'var(--fs-xs)',fontWeight:700,color:fg,background:bg,border:`1px solid ${bd}`,letterSpacing:'0.5px',fontFamily:T.font.sans}}><span className="sr-only">{IV ? IV.energyClass2 : 'Ενεργειακή κλάση '}</span>{cls}</span>
 ) }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -144,10 +148,11 @@ export const EnergyBadge = ({cls}:{cls:string}) => { if(!cls) return null; const
 // υπολειπόμενη αξία» ×9 σε μία οθόνη. Ολόκληρη μένει όπου το αντικείμενο είναι
 // ΕΝΑ, δηλαδή στο παράθυρο επισκευής.
 export const DepBar = ({pct,left,hasData=true,hasValue=true,compact}:{pct:number;left:number;hasData?:boolean;hasValue?:boolean;compact?:boolean}) => {
+  const IV = useAppEn('inventory');
   if (!hasValue || !hasData) {
     return (
       <div style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans,lineHeight:1.45}}>
-        {!hasValue ? 'Χωρίς τιμή αγοράς' : 'Χωρίς ημερομηνία αγοράς'}
+        {!hasValue ? (IV ? IV.noPurchasePrice : 'Χωρίς τιμή αγοράς') : (IV ? IV.noPurchaseDate : 'Χωρίς ημερομηνία αγοράς')}
       </div>
     )
   }
@@ -166,12 +171,12 @@ export const DepBar = ({pct,left,hasData=true,hasValue=true,compact}:{pct:number
   // πάτημα.
   return (
     <div>
-      <Bar pct={remaining} tone={c} height={3} label="Υπόλοιπη ζωή"/>
+      <Bar pct={remaining} tone={c} height={3} label={IV ? IV.remainingLife : 'Υπόλοιπη ζωή'}/>
       <div style={{display:'flex',justifyContent:'space-between',marginTop: 4}}>
-        <span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.num,fontVariantNumeric:'tabular-nums'}}>{compact?'μένει ':'Εκτιμώμενη υπολειπόμενη αξία '}{fpRate(Math.round(remaining))}</span>
+        <span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.num,fontVariantNumeric:'tabular-nums'}}>{compact?(IV ? IV.left : 'μένει '):(IV ? IV.estimatedRemainingValue : 'Εκτιμώμενη υπολειπόμενη αξία ')}{fpRate(Math.round(remaining))}</span>
         {left>0
-          ?<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.num,fontVariantNumeric:'tabular-nums'}}>περίπου {left} {plural(left,'χρόνος','χρόνια')} ακόμη</span>
-          :<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily:T.font.sans}}>Τέλος ωφέλιμης ζωής</span>
+          ?<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.num,fontVariantNumeric:'tabular-nums'}}>{IV ? IV.about : 'περίπου '}{left} {plural(left,(IV ? IV.year : 'χρόνος'),(IV ? IV.years : 'χρόνια'))}{IV ? IV.left2 : ' ακόμη'}</span>
+          :<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily:T.font.sans}}>{IV ? IV.endOfUsefulLife : 'Τέλος ωφέλιμης ζωής'}</span>
         }
       </div>
     </div>
@@ -180,10 +185,11 @@ export const DepBar = ({pct,left,hasData=true,hasValue=true,compact}:{pct:number
 
 // Ήπια ένδειξη πρότασης αντικατάστασης — calm, όχι «κόκκινος συναγερμός».
 export function ReplacementHint({item,compact}:{item:InventoryItem;compact?:boolean}) {
+  const IV = useAppEn('inventory');
   const s = replacementSuggestion(item)
   if (s.severity === 'none') return null
   const due = s.severity === 'due'
-  const tip = s.reasons.join(' · ')
+  const tip = IV && s.codes ? s.codes.map(c => IV.replReason[c]).join(' · ') : s.reasons.join(' · ')
   // ΤΑ 9 ΚΑΙ ΤΑ 10 ΣΗΜΕΙΑ ΕΓΙΝΑΝ 11, ΤΟ ΔΑΠΕΔΟ ΤΟΥ ΕΡΓΟΥ. Η πρώτη σάρωση που
   // είδε ποτέ αυτή την καρτέλα βρήκε το ίδιο εύρημα και στις δώδεκα συσκευές:
   // η μόνη προειδοποίηση της κάρτας γραφόταν στα εννιά σημεία, δηλαδή ήταν
@@ -192,16 +198,17 @@ export function ReplacementHint({item,compact}:{item:InventoryItem;compact?:bool
   if (due) return (
     <div title={tip} style={{display:'inline-flex',alignItems:'center',gap:6,padding:compact?'2px 8px':'6px 10px',borderRadius:compact?20:8,background:'var(--warning-soft)',border:'1px solid var(--warning-border)',maxWidth:'100%'}}>
       <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-      <span style={{fontSize: 'var(--fs-xs)',color:'var(--warning)',fontFamily:T.font.sans,fontWeight:600,lineHeight:1.3}}>Προτείνεται αντικατάσταση</span>
+      <span style={{fontSize: 'var(--fs-xs)',color:'var(--warning)',fontFamily:T.font.sans,fontWeight:600,lineHeight:1.3}}>{IV ? IV.replacementSuggested2 : 'Προτείνεται αντικατάσταση'}</span>
     </div>
   )
   // soft: πλησιάζει τέλος ωφέλιμης ζωής
   return (
-    <span title={tip} style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans,whiteSpace:'nowrap'}}>Πλησιάζει το τέλος ζωής</span>
+    <span title={tip} style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans,whiteSpace:'nowrap'}}>{IV ? IV.nearingTheEndOf : 'Πλησιάζει το τέλος ζωής'}</span>
   )
 }
 
 export function InlineConditionEdit({item,onUpdate}:{item:InventoryItem;onUpdate:(id:string,c:string)=>void}) {
+  const show = useInventoryShow();
   const [open,setOpen] = useState(false)
   const [rect,setRect] = useState<{top:number;left:number;width:number;up?:boolean;maxH?:number}|null>(null)
   const btnRef = useRef<HTMLButtonElement>(null)
@@ -237,7 +244,7 @@ export function InlineConditionEdit({item,onUpdate}:{item:InventoryItem;onUpdate
           στόχος αφής 44 από το ψευδοστοιχείο του `.po-box`, όπως στα υπόλοιπα
           μικρά σχήματα της εφαρμογής. */}
       <button ref={btnRef} className="po-box" aria-expanded={open} onClick={e=>{e.stopPropagation();setOpen(v=>!v)}} style={{display:'inline-flex',alignItems:'center',gap:4,minHeight:24,padding:'3px 10px',borderRadius:T.radius.pill,fontSize: 'var(--fs-xs)',fontWeight:500,fontFamily:T.font.sans,color:CONDITION_COLOR[item.condition],background:CONDITION_COLOR[item.condition]+'18',border:`1px solid ${CONDITION_COLOR[item.condition]}40`,cursor:'pointer'}}>
-        {conditionLabel(item.condition)}
+        {show.cond(item.condition)}
         <svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.5" style={{transform:open?'rotate(180deg)':'none',transition:'transform 0.15s'}}><path d="M2 4l3 3 3-3"/></svg>
       </button>
       {open&&rect&&typeof document!=='undefined'&&createPortal(
@@ -248,7 +255,7 @@ export function InlineConditionEdit({item,onUpdate}:{item:InventoryItem;onUpdate
               style={{padding:'8px 12px',cursor:'pointer',borderRadius: T.radius.chip,fontSize:12,fontFamily:T.font.sans,color:CONDITION_COLOR[c],background:item.condition===c?CONDITION_COLOR[c]+'15':'transparent',fontWeight:item.condition===c?600:400,transition:'background 0.1s'}}
               onMouseEnter={e=>(e.currentTarget.style.background=CONDITION_COLOR[c]+'10')}
               onMouseLeave={e=>(e.currentTarget.style.background=item.condition===c?CONDITION_COLOR[c]+'15':'transparent')}
-            >{conditionLabel(c)}</div>
+            >{show.cond(c)}</div>
           ))}
         </div>,
         document.body
@@ -260,6 +267,7 @@ export function InlineConditionEdit({item,onUpdate}:{item:InventoryItem;onUpdate
 // Διακριτικό μενού ενεργειών «···» — μαζεύει όλες τις ενέργειες ανά αντικείμενο.
 export interface OverflowAction { label:string; onClick:()=>void; icon?:React.ReactNode; danger?:boolean }
 export function OverflowMenu({actions,align='right',dark}:{actions:OverflowAction[];align?:'left'|'right';dark?:boolean}) {
+  const IV = useAppEn('inventory');
   const [open,setOpen] = useState(false)
   const [rect,setRect] = useState<{top:number;right:number;left:number;up?:boolean;maxH?:number}|null>(null)
   const btnRef = useRef<HTMLButtonElement>(null)
@@ -295,7 +303,7 @@ export function OverflowMenu({actions,align='right',dark}:{actions:OverflowActio
           κατά πλάτος. Το `po-box` βγάζει το κουμπί από το δάπεδο και του δίνει
           αόρατη ζώνη −13 γύρω γύρω, δηλαδή 54 επί 54, χωρίς να πειραχτεί το
           σχήμα του: το ίδιο ιδίωμα που κρατά τα τετράγωνα σημάδια στα 18. */}
-      <button ref={btnRef} className="po-box" title="Ενέργειες" aria-label="Ενέργειες" onClick={()=>setOpen(v=>!v)}
+      <button ref={btnRef} className="po-box" title={IV ? IV.actions2 : 'Ενέργειες'} aria-label={IV ? IV.actions2 : 'Ενέργειες'} onClick={()=>setOpen(v=>!v)}
         style={{width:28,height:28,borderRadius:T.radius.pill,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s',
           // ΠΑΝΩ ΣΤΗΝ ΕΙΚΟΝΑ, ΤΟ ΙΔΙΟ ΚΟΥΜΠΙ ΜΕ ΣΚΙΑ, ΟΧΙ ΣΚΟΥΡΟΣ ΔΙΣΚΟΣ. Το `dark`
           // ζωγράφιζε συμπαγή σκούρο κύκλο με λευκές κουκκίδες: πάνω στο γκρίζο
@@ -333,21 +341,23 @@ export const IconCal = <svg aria-hidden="true" width="15" height="15" viewBox="0
 export const IconTrash = <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m2 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/></svg>
 
 export function RoomInput({value,onChange}:{value:string;onChange:(v:string)=>void}) {
+  const IV = useAppEn('inventory');
+  const show = useInventoryShow();
   // Ένα καθαρό dropdown αντί για δεκάδες κουμπάκια — «Άλλος χώρος…» για ελεύθερο κείμενο.
   const isCustom = value!=='' && !ROOM_PRESETS.includes(value)
   const [custom,setCustom] = useState(isCustom)
   const [focused,setFocused] = useState(false)
   const options = [
-    ...ROOM_PRESETS.map(r=>({value:r,label:inventoryLabel(r)})),
-    {value:'__custom__',label:'Άλλος χώρος…'},
+    ...ROOM_PRESETS.map(r=>({value:r,label:show.inv(r)})),
+    {value:'__custom__',label:(IV ? IV.otherSpace : 'Άλλος χώρος…')},
   ]
   return (
     <div style={{display:'flex',flexDirection:'column',gap:8}}>
-      <CustomSelect ariaLabel="Χώρος" value={custom?'__custom__':value} placeholder="Διάλεξε χώρο"
+      <CustomSelect ariaLabel={IV ? IV.space : 'Χώρος'} value={custom?'__custom__':value} placeholder={IV ? IV.pickASpace : 'Διάλεξε χώρο'}
         onChange={v=>{ if(v==='__custom__'){setCustom(true);onChange('')} else {setCustom(false);onChange(v)} }}
         options={options}/>
       {custom&&(
-        <input aria-label="Χώρος" value={value} onChange={e=>onChange(e.target.value)} placeholder="Γράψε τον χώρο (π.χ. Ξενώνας)" onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)}
+        <input aria-label={IV ? IV.space : 'Χώρος'} value={value} onChange={e=>onChange(e.target.value)} placeholder={IV ? IV.typeTheSpaceFor : 'Γράψε τον χώρο (π.χ. Ξενώνας)'} onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)}
           style={{background:'var(--bg-surface)',border:`1px solid ${focused?'var(--accent)':'var(--border-default)'}`,boxShadow:focused?'0 0 0 3px var(--accent-dim)':'none',borderRadius: T.radius.xs,padding:'0 16px',height:T.h.lg,color:'var(--text-primary)',fontSize:14,letterSpacing:0,outline:'none',fontFamily:T.font.sans,width:'100%',boxSizing:'border-box'}}
         />
       )}
@@ -356,6 +366,7 @@ export function RoomInput({value,onChange}:{value:string;onChange:(v:string)=>vo
 }
 
 export function QRModal({item,onClose}:{item:InventoryItem;onClose:()=>void}) {
+  const IV = useAppEn('inventory');
   // QR τοπικά: τα στοιχεία της απογραφής δεν φεύγουν σε εξωτερική υπηρεσία.
   const qr = qrDataUrl(JSON.stringify({n:item.name,b:item.brand,m:item.model,sn:item.serial_number,cat:item.category,cond:item.condition,w:item.warranty_expiry}), { size: 200 })
   // ΕΤΙΚΕΤΑ, ΟΧΙ ΑΝΑΦΟΡΑ: ένα αυτοκόλλητο που κολλάει πάνω στο αντικείμενο δεν
@@ -377,13 +388,13 @@ export function QRModal({item,onClose}:{item:InventoryItem;onClose:()=>void}) {
   // Το κουμπί «Κλείσιμο» της κεφαλίδας το δίνει πλέον το ίδιο το Modal (× με
   // aria-label «Κλείσιμο»), μαζί με Escape και επιστροφή εστίασης που δεν υπήρχαν.
   return (
-    <Modal open onClose={onClose} size="sm" ariaLabel="QR αντικειμένου"
-      title={<span title="Κωδικός QR: γρήγορη σάρωση στοιχείων αντικειμένου με κινητό">QR αντικειμένου</span>}
-      footer={<Btn variant="primary" onClick={print}>Εκτύπωση καρτέλας</Btn>}>
+    <Modal open onClose={onClose} size="sm" ariaLabel={IV ? IV.itemQr : 'QR αντικειμένου'}
+      title={<span title={IV ? IV.qrCodeQuickScan : 'Κωδικός QR: γρήγορη σάρωση στοιχείων αντικειμένου με κινητό'}>{IV ? IV.itemQr : 'QR αντικειμένου'}</span>}
+      footer={<Btn variant="primary" onClick={print}>{IV ? IV.printLabel : 'Εκτύπωση καρτέλας'}</Btn>}>
       <div style={{background:'var(--qr-paper)',padding:12,borderRadius:T.radius.card,alignSelf:'center'}}><RuntimeImg src={qr} width={200} height={200} alt="QR"/></div>
       <div style={{textAlign:'center'}}>
         <p style={{fontSize: 'var(--fs-base)',fontWeight:500,fontFamily:T.font.sans,color:'var(--text-primary)',marginBottom:2}}>{item.name}</p>
-        <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{item.brand} {item.model}{item.serial_number?` · Σειριακός ${item.serial_number}`:''}</p>
+        <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{item.brand} {item.model}{item.serial_number?(IV ? IV.serial(item.serial_number) : ` · Σειριακός ${item.serial_number}`):''}</p>
       </div>
     </Modal>
   )

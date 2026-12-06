@@ -2,6 +2,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // Ο ΣΥΓΧΡΟΝΙΣΜΟΣ: ΤΙ ΤΡΑΒΑΕΙ ΤΟ ΗΜΕΡΟΛΟΓΙΟ ΑΠΟ ΤΙΣ ΑΛΛΕΣ ΚΑΡΤΕΛΕΣ
 // ═══════════════════════════════════════════════════════════════════════════
+import { useAppEn } from '@/lib/i18n/appEn'
 import { useState, useEffect, useMemo } from 'react'
 import { athensToday } from '@/lib/core/time'
 import { addMonths } from '@/lib/loans/progress'
@@ -44,6 +45,7 @@ type StayWithGuest = Pick<ClientStaysRow, 'id'|'check_in'|'check_out'|'total'|'n
 // με το όνομα του επισκέπτη. Δείχνει ζωντανά πλήθη ανά πηγή πριν τραβήξει.
 type SyncKey='bills'|'maintenance'|'leases'|'bookings'|'tax'|'loans'
 export function AutoPullPanel({ propertyId, userId, onRefresh, onClose }: { propertyId:string; userId:string; onRefresh:()=>void; onClose?:()=>void }) {
+  const C = useAppEn('calendar')
   const supabase=createClient()
   const scope=useMemo(()=>({propertyId,userId}),[propertyId,userId])
   const [busy,setBusy]=useState<SyncKey|null>(null)
@@ -265,7 +267,7 @@ export function AutoPullPanel({ propertyId, userId, onRefresh, onClose }: { prop
     try{ n=await syncOne(k) }
     catch{
       failed=true
-      notifyError('Ο συγχρονισμός δεν ολοκληρώθηκε. Δοκίμασε ξανά· τα στοιχεία ξαναχτίζονται από την πηγή τους.')
+      notifyError(C ? C.syncFailed : 'Ο συγχρονισμός δεν ολοκληρώθηκε. Δοκίμασε ξανά· τα στοιχεία ξαναχτίζονται από την πηγή τους.')
     }
     finally{
       if(!failed){
@@ -277,7 +279,7 @@ export function AutoPullPanel({ propertyId, userId, onRefresh, onClose }: { prop
     }
   }
 
-  const modeHint=mode==='short_term'?'Βραχυχρόνια μίσθωση, τραβάω τις κρατήσεις με το όνομα του επισκέπτη.'
+  const modeHint=C ? C.modeHint[mode==='short_term' ? 0 : mode==='long_term' ? 1 : 2] : mode==='short_term'?'Βραχυχρόνια μίσθωση, τραβάω τις κρατήσεις με το όνομα του επισκέπτη.'
     :mode==='long_term'?'Μακροχρόνια μίσθωση, τραβάω την είσπραξη ενοικίου και τις λήξεις.'
     :'Τραβάω αυτόματα ό,τι αφορά αυτό το ακίνητο.'
 
@@ -290,23 +292,23 @@ export function AutoPullPanel({ propertyId, userId, onRefresh, onClose }: { prop
         <span style={{ display:'flex', alignItems:'center', justifyContent:'center', width:38, height:38, borderRadius:10, flexShrink:0, background:'linear-gradient(135deg, var(--accent), var(--accent-hover))', color:'var(--accent-text)', boxShadow:'0 6px 16px -6px var(--accent)' }}><RefreshCw size={17}/></span>
         <div style={{ minWidth:0 }}>
           <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-            <p style={{ fontSize:16, fontFamily: T.font.sans, fontWeight:700, color:'var(--text-primary)', letterSpacing:'0.1px' }}>Έξυπνος συγχρονισμός</p>
-            {mode&&<span style={{ fontSize: 'var(--fs-xs)', fontWeight:700, letterSpacing:'0.05em', textTransform:'uppercase', color:'var(--accent)', background:'var(--accent-soft)', border:'1px solid var(--accent-border)', borderRadius: T.radius.modal, padding:'2px 9px', fontFamily: T.font.sans }}>{mode==='short_term'?'Βραχυχρόνια':'Μακροχρόνια'}</span>}
+            <p style={{ fontSize:16, fontFamily: T.font.sans, fontWeight:700, color:'var(--text-primary)', letterSpacing:'0.1px' }}>{C ? C.smartSync : 'Έξυπνος συγχρονισμός'}</p>
+            {mode&&<span style={{ fontSize: 'var(--fs-xs)', fontWeight:700, letterSpacing:'0.05em', textTransform:'uppercase', color:'var(--accent)', background:'var(--accent-soft)', border:'1px solid var(--accent-border)', borderRadius: T.radius.modal, padding:'2px 9px', fontFamily: T.font.sans }}>{C ? (mode==='short_term' ? C.shortTerm : C.longTerm) : mode==='short_term'?'Βραχυχρόνια':'Μακροχρόνια'}</span>}
           </div>
-          <p style={{ fontSize: 'var(--fs-base)', color:'var(--text-secondary)', fontFamily: T.font.sans, marginTop:4, lineHeight:1.45 }}>{modeHint} Πάτησε μια πηγή για να την τραβήξεις.</p>
-          {lastSync&&<p style={{ fontSize: 'var(--fs-note)', color:'var(--text-tertiary)', fontFamily: T.font.sans, marginTop:4 }}>Τελευταίος συγχρονισμός: {lastSync}</p>}
+          <p style={{ fontSize: 'var(--fs-base)', color:'var(--text-secondary)', fontFamily: T.font.sans, marginTop:4, lineHeight:1.45 }}>{modeHint}{C ? C.tapSource : ' Πάτησε μια πηγή για να την τραβήξεις.'}</p>
+          {lastSync&&<p style={{ fontSize: 'var(--fs-note)', color:'var(--text-tertiary)', fontFamily: T.font.sans, marginTop:4 }}>{C ? C.lastSync : 'Τελευταίος συγχρονισμός: '}{lastSync}</p>}
         </div>
       </div>
       <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap:10 }}>
         {visible.map(k=>{
-          const c=counts?.[k]; const has=(c||0)>0; const meta=META[k]
+          const c=counts?.[k]; const has=(c||0)>0; const meta=C ? { ...META[k], ...C.pull[k] } : META[k]
           const isBusy=busy===k; const d=done[k]; const disabled=!has||(busy!==null&&!isBusy)
           return (
             <button key={k} onClick={()=>has&&runOne(k)} disabled={disabled} style={{ display:'flex', alignItems:'center', gap: 12, padding:'13px 15px', background:isBusy?'color-mix(in srgb, var(--accent) 9%, var(--bg-surface))':'var(--bg-surface)', border:`1px solid ${isBusy?'var(--accent-border)':'var(--border-subtle)'}`, borderRadius: T.radius.popup, cursor:has&&!disabled?'pointer':'default', opacity:has?(disabled&&!isBusy?0.6:1):0.5, textAlign:'left', boxShadow:isBusy?'0 6px 18px -12px var(--accent)':'var(--elev-1)', transition:'transform 0.14s, box-shadow 0.14s, border-color 0.14s, background 0.14s' }} onMouseEnter={e=>{if(has&&!disabled){e.currentTarget.style.transform='translateY(-2px)';e.currentTarget.style.boxShadow='var(--elev-2)';e.currentTarget.style.borderColor='var(--accent-border)'}}} onMouseLeave={e=>{e.currentTarget.style.transform='none';e.currentTarget.style.boxShadow=isBusy?'0 6px 18px -12px var(--accent)':'var(--elev-1)';e.currentTarget.style.borderColor=isBusy?'var(--accent-border)':'var(--border-subtle)'}}>
               <span style={{ display:'flex', alignItems:'center', justifyContent:'center', width:36, height:36, borderRadius:10, flexShrink:0, background:isBusy?'linear-gradient(135deg, var(--accent), var(--accent-hover))':'var(--bg-elevated)', color:isBusy?'var(--accent-text)':'var(--text-tertiary)', border:isBusy?'none':'1px solid var(--border-subtle)', boxShadow:isBusy?'0 4px 12px -6px var(--accent)':'none' }}>{isBusy?<RefreshCw size={16} style={{ animation:'spin 1s linear infinite' }}/>:meta.icon}</span>
               <div style={{ flex:1, minWidth:0 }}>
                 <p style={{ fontSize:14, fontFamily: T.font.sans, fontWeight:600, color:isBusy?'var(--accent)':'var(--text-primary)' }}>{meta.label}</p>
-                <p className="po-subline" style={{ fontSize: 'var(--fs-note)', color:d?'var(--positive)':'var(--text-tertiary)', fontFamily: T.font.sans }}>{isBusy?'Συγχρονισμός…':d?`Ενημερώθηκε · ${d.n}`:counts===null?'…':has?meta.unit(c!):meta.empty}</p>
+                <p className="po-subline" style={{ fontSize: 'var(--fs-note)', color:d?'var(--positive)':'var(--text-tertiary)', fontFamily: T.font.sans }}>{isBusy?(C ? C.syncing : 'Συγχρονισμός…'):d?(C ? C.updated(d.n) : `Ενημερώθηκε · ${d.n}`):counts===null?'…':has?meta.unit(c!):meta.empty}</p>
               </div>
               {has&&!isBusy&&(d?<Check size={17} style={{ color:'var(--positive)', flexShrink:0 }}/>:<RefreshCw size={15} style={{ color:'var(--text-tertiary)', flexShrink:0 }}/>)}
             </button>
@@ -318,14 +320,13 @@ export function AutoPullPanel({ propertyId, userId, onRefresh, onClose }: { prop
           χρήστης βλέπει τρία σβηστά κουτιά και συμπεραίνει ότι κάτι έσπασε. */}
       {counts!==null&&visible.some(k=>(counts[k]||0)===0)&&(
         <p style={{ marginTop:12, fontSize: 'var(--fs-note)', color:'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight:1.5 }}>
-          Οι θαμπές πηγές δεν έχουν ακόμη δεδομένα να τραβήξουν. Μόλις καταχωρήσεις την πρώτη εγγραφή, ανάβουν μόνες τους.
+          {C ? C.dimNote : 'Οι θαμπές πηγές δεν έχουν ακόμη δεδομένα να τραβήξουν. Μόλις καταχωρήσεις την πρώτη εγγραφή, ανάβουν μόνες τους.'}
         </p>
       )}
       {hasTax&&(
         <div style={{ display:'flex', alignItems:'center', gap:6, flexWrap:'wrap', marginTop:12, fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans }}>
           <Info size={13} style={{ color:'var(--accent)' }}/>
-          Οι φορολογικές προθεσμίες μπαίνουν μόνες τους, κάθε πρωί και μόλις αλλάξεις το ακίνητο. Το «Φορολογικά (ΑΑΔΕ)» εδώ τις ανανεώνει αμέσως.
-          Βασίζονται στο πλαίσιο της ΑΑΔΕ (έκδοση και δόσεις ΕΝΦΙΑ, δηλώσεις). Διπλός έλεγχος:
+          {C ? `${C.taxNote} ${C.taxBasis}` : 'Οι φορολογικές προθεσμίες μπαίνουν μόνες τους, κάθε πρωί και μόλις αλλάξεις το ακίνητο. Το «Φορολογικά (ΑΑΔΕ)» εδώ τις ανανεώνει αμέσως. Βασίζονται στο πλαίσιο της ΑΑΔΕ (έκδοση και δόσεις ΕΝΦΙΑ, δηλώσεις). Διπλός έλεγχος:'}
           <a href={AADE_CALENDAR_URL} target="_blank" rel="noreferrer" style={{ color:'var(--accent)', textDecoration:'none' }}>myAADE</a>·
           <a href={TAXHEAVEN_CALENDAR_URL} target="_blank" rel="noreferrer" style={{ color:'var(--accent)', textDecoration:'none' }}>taxheaven</a>
         </div>

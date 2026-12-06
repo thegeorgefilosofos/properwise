@@ -362,7 +362,7 @@ export function PanelAssistant() {
         {/* Η κουκκίδα «ενεργός» ήταν πράσινη. Στην εφαρμογή το «εδώ είσαι, εδώ
             πατάς» το λέει το χρώμα της μάρκας και το πράσινο δεν σημαίνει
             τίποτα πουθενά αλλού. */}
-        <span aria-hidden style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--accent)' }} />
+        <span aria-hidden style={{ width: 8, height: 8, borderRadius: T.radius.pill, background: 'var(--accent)' }} />
       </div>
       <div style={{ padding: '12px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div className="lp-pop lp-live" style={{ animationDelay: '.1s', alignSelf: 'flex-end', maxWidth: '82%', padding: '10px 14px', borderRadius: T.radius.card, borderBottomRightRadius: 4, background: 'var(--accent)', color: 'var(--accent-text)', fontSize: 13, lineHeight: 1.5 }}>Νόα, πόσα ξόδεψα σε ρεύμα φέτος;</div>
@@ -377,7 +377,7 @@ export function PanelAssistant() {
         </div>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0 2px', borderTop: '1px solid var(--border-subtle)', marginTop: 4 }}>
-        <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'var(--accent)', color: 'var(--accent-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+        <div style={{ width: 40, height: 40, borderRadius: T.radius.pill, background: 'var(--accent)', color: 'var(--accent-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
           <svg aria-hidden="true" width={17} height={17} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10a7 7 0 0 0 14 0M12 17v4" /></svg>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 4, height: 24 }}>

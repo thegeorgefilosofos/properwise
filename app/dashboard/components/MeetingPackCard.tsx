@@ -26,10 +26,11 @@ import { fmtBytes } from '@/lib/core/bytes';
 import { packStatuses, sharePack, ownerAfms, type PackStatus } from '@/lib/data/e2Prefilled';
 import type { DossierContext } from '@/lib/accounting/dossier';
 import type { CompletenessProperty, YearData } from '@/lib/facts/completeness';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 const card: React.CSSProperties = { background: 'var(--surface-raised)', borderRadius: T.radius.card, padding: T.sp.lg, boxShadow: 'var(--elev-1)' };
 /** Τι έχει μέσα το πακέτο: η ίδια φράση στην κάρτα και στο ⓘ της Λογιστικής. */
-export const PACK_CONTENTS = 'Ένα πακέτο ανά ΑΦΜ: σύνοψη σε μία σελίδα, το Ε2, η σύγκριση με το προσυμπληρωμένο της ΑΑΔΕ, τα ποσά και τα παραστατικά ανά ακίνητο, η βραχυχρόνια και τι λείπει.';
+export const PACK_CONTENTS = 'Ένα πακέτο ανά ΑΦΜ: σύνοψη σε μία σελίδα, το Ε2, η σύγκριση με το προσυμπληρωμένο της ΑΑΔΕ, τα ποσά και τα παραστατικά ανά ακίνητο, η βραχυχρόνια, τι λείπει και το αρχείο της χρονιάς στη μορφή του λογιστή σου.';
 const eyebrow: React.CSSProperties = { fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)', fontFamily: T.font.sans, margin: 0 };
 
 export default function MeetingPackCard({ userId, year, ownerName, dossier, onEditProperty, bare = false, onOwners, quiet = false }: {
@@ -47,6 +48,8 @@ export default function MeetingPackCard({ userId, year, ownerName, dossier, onEd
   dossier: Omit<DossierContext, 'statuses' | 'properties'> & { have: readonly string[]; properties: readonly CompletenessProperty[]; data?: YearData };
 }) {
   const supabase = useMemo(() => createClient(), []);
+  // Τα αγγλικά της κάρτας, ή `null` στα ελληνικά. Το πακέτο μένει ελληνικό.
+  const E = useAppEn('accounting')?.pack;
   const [status, setStatus] = useState<PackStatus[]>([]);
   // Οι υπόχρεοι: null όσο φορτώνουν ή όταν η ανάγνωση απέτυχε. Ποτέ «κανένα ΑΦΜ»
   // από αποτυχία, γιατί η οθόνη θα έστελνε τον χρήστη να ορίσει ό,τι έχει ήδη.
@@ -74,12 +77,12 @@ export default function MeetingPackCard({ userId, year, ownerName, dossier, onEd
     setBusy({ afm, kind: 'download' });
     try {
       const pack = await build(afm);
-      if (!pack) { notifyError('Δεν βρέθηκαν ακίνητα για αυτό το ΑΦΜ.'); return; }
+      if (!pack) { notifyError(E ? E.noProperties : 'Δεν βρέθηκαν ακίνητα για αυτό το ΑΦΜ.'); return; }
       downloadFile(new Blob([pack.zip], { type: 'application/zip' }), pack.fileName, 'application/zip');
-      notify(`Το πακέτο του ${year} κατέβηκε · ${pack.entries} αρχεία`);
+      notify(E ? E.downloaded(year, pack.entries) : `Το πακέτο του ${year} κατέβηκε · ${pack.entries} αρχεία`);
     } catch (e) {
       console.error('[MeetingPackCard] λήψη:', e);
-      notifyError('Το πακέτο δεν ετοιμάστηκε. Δοκίμασε ξανά.');
+      notifyError(E ? E.notPrepared : 'Το πακέτο δεν ετοιμάστηκε. Δοκίμασε ξανά.');
     } finally { setBusy(null); }
   };
 
@@ -88,32 +91,32 @@ export default function MeetingPackCard({ userId, year, ownerName, dossier, onEd
     setBusy({ afm, kind: 'share' });
     try {
       const pack = await build(afm);
-      if (!pack) { notifyError('Δεν βρέθηκαν ακίνητα για αυτό το ΑΦΜ.'); return; }
+      if (!pack) { notifyError(E ? E.noProperties : 'Δεν βρέθηκαν ακίνητα για αυτό το ΑΦΜ.'); return; }
       const res = await sharePack(supabase, userId, year, afm, pack.zip, pack.status);
-      if (!res.ok) { notifyError('Το πακέτο δεν στάλθηκε. Δοκίμασε ξανά.'); return; }
+      if (!res.ok) { notifyError(E ? E.shareFailed : 'Το πακέτο δεν στάλθηκε. Δοκίμασε ξανά.'); return; }
       setStatus(s => [...s.filter(x => x.ownerAfm !== afm), {
         ownerAfm: afm, aadeDifferences: pack.status.aadeDifferences, aadeCheckedAt: res.sharedAt,
         missingCount: pack.status.missingCount, missingTop: pack.status.missingTop,
         filePath: `${userId}/accountant-pack/${year}/${afm}.zip`, sizeBytes: pack.zip.length, sharedAt: res.sharedAt,
       }]);
-      notify('Το πακέτο στάλθηκε. Ο λογιστής σου το βρίσκει στη λίστα του.');
+      notify(E ? E.sentOk : 'Το πακέτο στάλθηκε. Ο λογιστής σου το βρίσκει στη λίστα του.');
     } catch (e) {
       console.error('[MeetingPackCard] αποστολή:', e);
-      notifyError('Το πακέτο δεν στάλθηκε. Δοκίμασε ξανά.');
+      notifyError(E ? E.shareFailed : 'Το πακέτο δεν στάλθηκε. Δοκίμασε ξανά.');
     } finally { setBusy(null); }
   };
 
   return (
     <div style={bare ? { marginTop: 14 } : card}>
       {!bare && <>
-        <p style={eyebrow}>Πακέτο για τον λογιστή · {year}</p>
-        <p style={{ ...TT.bodySm, margin: '8px 0 0' }}>{PACK_CONTENTS}</p>
+        <p style={eyebrow}>{E ? E.eyebrow(year) : <>Πακέτο για τον λογιστή · {year}</>}</p>
+        <p style={{ ...TT.bodySm, margin: '8px 0 0' }}>{E ? E.contents : PACK_CONTENTS}</p>
       </>}
       {ownersFailed ? (
-        <p role="alert" style={{ ...TT.caption, color: 'var(--negative)', margin: '12px 0 0' }}>Τα ΑΦΜ των ακινήτων δεν διαβάστηκαν. Άνοιξε ξανά τη Λογιστική σε λίγο.</p>
+        <p role="alert" style={{ ...TT.caption, color: 'var(--negative)', margin: '12px 0 0' }}>{E ? E.ownersFailed : 'Τα ΑΦΜ των ακινήτων δεν διαβάστηκαν. Άνοιξε ξανά τη Λογιστική σε λίγο.'}</p>
       ) : owners === null ? null : owners.length === 0 ? (
         <p style={{ ...TT.caption, margin: '12px 0 0' }}>
-          Το πακέτο βγαίνει ανά ΑΦΜ υπόχρεου. Όρισε το ΑΦΜ του ιδιοκτήτη στην <EditDetailsLink properties={dossier.properties} onEdit={onEditProperty} />.
+          {E ? E.noOwners : 'Το πακέτο βγαίνει ανά ΑΦΜ υπόχρεου. Όρισε το ΑΦΜ του ιδιοκτήτη στην '}<EditDetailsLink properties={dossier.properties} onEdit={onEditProperty} />.
         </p>
       ) : (
         <div style={{ marginTop: bare ? 0 : 6 }}>
@@ -123,19 +126,19 @@ export default function MeetingPackCard({ userId, year, ownerName, dossier, onEd
             return (
               <div key={o.afm} style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '12px 0', borderTop: '1px solid var(--border-subtle)' }}>
                 <div style={{ flex: 1, minWidth: 200 }}>
-                  <div style={{ ...TT.body, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>ΑΦΜ {o.afm}</div>
+                  <div style={{ ...TT.body, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{E ? E.afm(o.afm) : <>ΑΦΜ {o.afm}</>}</div>
                   <div style={{ ...TT.caption, marginTop: 4 }}>
-                    {o.properties === 1 ? '1 ακίνητο' : `${o.properties} ακίνητα`}
-                    {st?.sharedAt ? ` · στάλθηκε στον λογιστή ${fd(st.sharedAt)}${st.sizeBytes ? `, ${fmtBytes(st.sizeBytes)}` : ''}` : ' · δεν έχει σταλεί'}
-                    {st && st.missingCount > 0 ? ` · λείπουν ${st.missingCount}` : ''}
+                    {E ? E.properties(o.properties) : o.properties === 1 ? '1 ακίνητο' : `${o.properties} ακίνητα`}
+                    {st?.sharedAt ? (E ? E.sent(fd(st.sharedAt), st.sizeBytes ? fmtBytes(st.sizeBytes) : null) : ` · στάλθηκε στον λογιστή ${fd(st.sharedAt)}${st.sizeBytes ? `, ${fmtBytes(st.sizeBytes)}` : ''}`) : E ? E.notSent : ' · δεν έχει σταλεί'}
+                    {st && st.missingCount > 0 ? (E ? E.missing(st.missingCount) : ` · λείπουν ${st.missingCount}`) : ''}
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <Btn variant={quiet ? 'secondary' : 'primary'} onClick={() => void download(o.afm)} disabled={!!busy}>
-                    <Download size={14} />{running && busy?.kind === 'download' ? 'Ετοιμάζεται' : 'Κατέβασε πακέτο'}
+                    <Download size={14} />{running && busy?.kind === 'download' ? (E ? E.preparing : 'Ετοιμάζεται') : E ? E.download : 'Κατέβασε πακέτο'}
                   </Btn>
                   <Btn variant="secondary" onClick={() => void share(o.afm)} disabled={!!busy}>
-                    <Send size={14} />{running && busy?.kind === 'share' ? 'Αποστέλλεται' : st?.sharedAt ? 'Ξαναστείλε' : 'Στείλε'}
+                    <Send size={14} />{running && busy?.kind === 'share' ? (E ? E.sending : 'Αποστέλλεται') : st?.sharedAt ? (E ? E.sendAgain : 'Ξαναστείλε') : E ? E.send : 'Στείλε'}
                   </Btn>
                 </div>
               </div>

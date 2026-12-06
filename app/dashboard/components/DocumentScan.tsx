@@ -112,6 +112,9 @@ interface Props {
    * συσκευή: η συσκευή το έκρινε ήδη Ε9 ή πράξη και ο χρήστης είπε όχι.
    */
   initialFile?: File;
+  /** Το `initialFile` περνά από τον έλεγχο Ε9/ΕΝΦΙΑ όπως ένα αρχείο που διαλέγεται εδώ
+   *  (ήρθε από το «Σάρωσε έγγραφο» της Επισκόπησης). Χωρίς αυτό: όχι, όπως πριν. */
+  initialSniff?: boolean;
 }
 
 // ΚΑΤΩ ΑΠΟ ΑΥΤΟ Η ΣΑΡΩΣΗ ΔΕΝ ΕΙΝΑΙ ΣΙΓΟΥΡΗ ΓΙΑ ΤΟΝ ΤΥΠΟ. Η βεβαιότητα είναι
@@ -213,7 +216,7 @@ const DocIcon = ({ size }: { size: number }) => (
   <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /></svg>
 );
 
-export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyChange, onDirtyChange, onManual, onOpenAccounting, onBulkImport, initialFile, properties }: Props) {
+export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyChange, onDirtyChange, onManual, onOpenAccounting, onBulkImport, initialFile, initialSniff = false, properties }: Props) {
   const supabase = createClient();
   // Τα αγγλικά της σάρωσης, ή `null` στα ελληνικά (lib/i18n/appEn.tsx). Τα
   // πεδία του εγγράφου ακολουθούν το ελληνικό χαρτί σε αυτή τη φάση.
@@ -406,8 +409,8 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
   useEffect(() => {
     if (!initialFile || initialTaken.current === initialFile) return;
     initialTaken.current = initialFile;
-    void loadFileRef.current(initialFile, { skipSniff: true });
-  }, [initialFile]);
+    void loadFileRef.current(initialFile, { skipSniff: !initialSniff });
+  }, [initialFile, initialSniff]);
 
   // Στρίψιμο null/undefined από payload (χρησιμοποιείται στις Επαφές παρακάτω).
   const nrm = (s?: string) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -564,7 +567,7 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
   if (step === 'done' && edited) {
     return (
       <div style={{ textAlign: 'center', padding: '48px 20px', fontFamily: T.font.sans }}>
-        <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'var(--positive-soft)', border: '1px solid var(--positive-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
+        <div style={{ width: 56, height: 56, borderRadius: T.radius.pill, background: 'var(--positive-soft)', border: '1px solid var(--positive-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
           <svg aria-hidden="true" width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="var(--positive)" strokeWidth="2.5" strokeLinecap="round"><path d="M20 6L9 17l-5-5" /></svg>
         </div>
         <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6, letterSpacing: '-0.01em' }}>{W ? W.saved : 'Καταχωρήθηκε'}</div>
@@ -952,7 +955,7 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
           {scanning && (
             <>
               <div role="status" style={{ ...TT.bodySm, display: 'flex', alignItems: 'center', gap: T.sp.md, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', borderRadius: T.radius.inner, padding: '12px 16px' }}>
-                <span aria-hidden="true" className="live-dot" style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--accent)', flexShrink: 0 }} />
+                <span aria-hidden="true" className="live-dot" style={{ width: 8, height: 8, borderRadius: T.radius.pill, background: 'var(--accent)', flexShrink: 0 }} />
                 Διαβάζω το έγγραφο…
               </div>
               <div aria-hidden="true" style={{ display: 'flex', flexDirection: 'column', gap: T.sp.md }}>

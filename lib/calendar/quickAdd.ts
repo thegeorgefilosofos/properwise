@@ -66,6 +66,35 @@ const MONTHS: Record<string, number> = {
 // Λέξεις-σύνδεσμοι που κόβονται αν «κρέμονται» στην αρχή/τέλος του τίτλου.
 const CONNECTIVES = new Set(['στις', 'την', 'το', 'στη', 'στο', 'με'])
 
+// ── ΤΑ ΑΓΓΛΙΚΑ (φάση 9): ΜΟΝΟ ΜΕ ΡΗΤΗ ΓΛΩΣΣΑ ────────────────────────────────
+// Οι αγγλικές λέξεις διαβάζονται μόνο όταν η εφαρμογή είναι στα αγγλικά. Στα
+// ελληνικά ένας τίτλος «Πληρωμή Wind May» δεν χάνει λέξη επειδή μοιάζει με μήνα.
+export type QuickAddLang = 'el' | 'en'
+
+const EN_WEEKDAYS: Record<string, number> = {
+  sunday: 0, sun: 0,
+  monday: 1, mon: 1,
+  tuesday: 2, tue: 2, tues: 2,
+  wednesday: 3, wed: 3,
+  thursday: 4, thu: 4, thur: 4, thurs: 4,
+  friday: 5, fri: 5,
+  saturday: 6, sat: 6,
+}
+
+const EN_MONTHS: Record<string, number> = {
+  january: 1, jan: 1, february: 2, feb: 2, march: 3, mar: 3, april: 4, apr: 4,
+  may: 5, june: 6, jun: 6, july: 7, jul: 7, august: 8, aug: 8,
+  september: 9, sep: 9, sept: 9, october: 10, oct: 10, november: 11, nov: 11, december: 12, dec: 12,
+}
+
+const EN_CONNECTIVES = new Set(['at', 'on', 'the'])
+
+/** Οι λέξεις κάθε γλώσσας. Η αριθμητική και η σειρά των κανόνων είναι κοινές. */
+const WORDS = {
+  el: { today: 'σημερα', tomorrow: 'αυριο', after: 'μεθαυριο', weekdays: WEEKDAYS, months: MONTHS, connectives: CONNECTIVES, at: 'στις', ap: /^(\d{1,2})(?::(\d{1,2}))?(πμ|μμ)$/, am: 'πμ', pm: 'μμ', day: /^(\d{1,2})$/, event: 'Γεγονός' },
+  en: { today: 'today', tomorrow: 'tomorrow', after: null, weekdays: EN_WEEKDAYS, months: EN_MONTHS, connectives: EN_CONNECTIVES, at: 'at', ap: /^(\d{1,2})(?::(\d{1,2}))?(am|pm)$/, am: 'am', pm: 'pm', day: /^(\d{1,2})(?:st|nd|rd|th)?$/, event: 'Event' },
+} as const
+
 function fmt(ms: number): string {
   const d = new Date(ms)
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`
@@ -110,7 +139,7 @@ function validUTC(ms: number, day: number, month: number): boolean {
 function ampmTime(h: number, mi: number, ap: string): string | null {
   if (h < 1 || h > 12 || mi < 0 || mi > 59) return null
   let H = h % 12 // 12 → 0
-  if (ap === 'μμ') H += 12
+  if (ap === 'μμ' || ap === 'pm') H += 12
   return `${pad(H)}:${pad(mi)}`
 }
 
@@ -120,7 +149,8 @@ interface Tok {
   ntNoDot: string // + χωρίς τελείες (για π.μ./μ.μ.)
 }
 
-export function parseQuickAdd(text: string, now: Date): QuickAddResult {
+export function parseQuickAdd(text: string, now: Date, lang: QuickAddLang = 'el'): QuickAddResult {
+  const W = WORDS[lang]
   const safeText = (text ?? '').toString()
   const rawTokens = safeText.split(/\s+/).filter((t) => t.length > 0)
 
@@ -139,9 +169,13 @@ export function parseQuickAdd(text: string, now: Date): QuickAddResult {
     const t = tokens[i]
 
     // Σχετικές λέξεις
-    if (t.ntTrim === 'σημερα') { date = fmt(todayMs); consumed[i] = true; break }
-    if (t.ntTrim === 'αυριο') { date = fmt(todayMs + DAY_MS); consumed[i] = true; break }
-    if (t.ntTrim === 'μεθαυριο') { date = fmt(todayMs + 2 * DAY_MS); consumed[i] = true; break }
+    if (t.ntTrim === W.today) { date = fmt(todayMs); consumed[i] = true; break }
+    // «day after tomorrow»: τρεις λέξεις, πριν από το σκέτο «tomorrow».
+    if (lang === 'en' && t.ntTrim === 'day' && tokens[i + 1]?.ntTrim === 'after' && tokens[i + 2]?.ntTrim === 'tomorrow' && !consumed[i + 1] && !consumed[i + 2]) {
+      date = fmt(todayMs + 2 * DAY_MS); consumed[i] = consumed[i + 1] = consumed[i + 2] = true; break
+    }
+    if (t.ntTrim === W.tomorrow) { date = fmt(todayMs + DAY_MS); consumed[i] = true; break }
+    if (W.after && t.ntTrim === W.after) { date = fmt(todayMs + 2 * DAY_MS); consumed[i] = true; break }
 
     // Αριθμητική: DD/MM, DD/MM/YYYY, DD-MM
     const m = t.ntTrim.match(/^(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?$/)
@@ -162,9 +196,9 @@ export function parseQuickAdd(text: string, now: Date): QuickAddResult {
     }
 
     // DD ΜήναςGr (π.χ. "25 Μαρτίου")
-    const dm = t.ntTrim.match(/^(\d{1,2})$/)
+    const dm = t.ntTrim.match(W.day)
     if (dm && i + 1 < tokens.length && !consumed[i + 1]) {
-      const mo = MONTHS[tokens[i + 1].ntTrim]
+      const mo = W.months[tokens[i + 1].ntTrim]
       if (mo !== undefined) {
         const d = +dm[1]
         const ms = nextByMonthDay(d, mo, todayMs)
@@ -174,9 +208,22 @@ export function parseQuickAdd(text: string, now: Date): QuickAddResult {
       }
     }
 
+    // «March 25»: μόνο στα αγγλικά, όπου ο μήνας μπαίνει και πρώτος.
+    if (lang === 'en' && W.months[t.ntTrim] !== undefined && i + 1 < tokens.length && !consumed[i + 1]) {
+      const md = tokens[i + 1].ntTrim.match(W.day)
+      const mo = W.months[t.ntTrim]
+      if (md) {
+        const d = +md[1]
+        const ms = nextByMonthDay(d, mo, todayMs)
+        if (d >= 1 && d <= 31 && validUTC(ms, d, mo)) {
+          date = fmt(ms); consumed[i] = true; consumed[i + 1] = true; break
+        }
+      }
+    }
+
     // Ημέρα εβδομάδας
-    if (WEEKDAYS[t.ntTrim] !== undefined) {
-      date = fmt(nextWeekday(WEEKDAYS[t.ntTrim], todayMs)); consumed[i] = true; break
+    if (W.weekdays[t.ntTrim] !== undefined) {
+      date = fmt(nextWeekday(W.weekdays[t.ntTrim], todayMs)); consumed[i] = true; break
     }
   }
 
@@ -196,7 +243,7 @@ export function parseQuickAdd(text: string, now: Date): QuickAddResult {
     }
 
     // Μονό token ΠΜ/ΜΜ: 10πμ, 10:30πμ, 6μμ, 10π.μ.
-    const ap1 = t.ntNoDot.match(/^(\d{1,2})(?::(\d{1,2}))?(πμ|μμ)$/)
+    const ap1 = t.ntNoDot.match(W.ap)
     if (ap1) {
       const r = ampmTime(+ap1[1], ap1[2] !== undefined ? +ap1[2] : 0, ap1[3])
       if (r) { time = r; consumed[i] = true; break }
@@ -206,21 +253,21 @@ export function parseQuickAdd(text: string, now: Date): QuickAddResult {
     // Δύο tokens ΠΜ/ΜΜ: "10 πμ", "6 μ.μ."
     const numOnly = t.ntTrim.match(/^(\d{1,2})(?::(\d{1,2}))?$/)
     if (numOnly && i + 1 < tokens.length && !consumed[i + 1] &&
-        (tokens[i + 1].ntNoDot === 'πμ' || tokens[i + 1].ntNoDot === 'μμ')) {
+        (tokens[i + 1].ntNoDot === W.am || tokens[i + 1].ntNoDot === W.pm)) {
       const r = ampmTime(+numOnly[1], numOnly[2] !== undefined ? +numOnly[2] : 0, tokens[i + 1].ntNoDot)
       if (r) { time = r; consumed[i] = true; consumed[i + 1] = true; break }
     }
 
     // "10η ώρα"
     const nth = t.ntTrim.match(/^(\d{1,2})η$/)
-    if (nth && i + 1 < tokens.length && !consumed[i + 1] && tokens[i + 1].ntTrim === 'ωρα') {
+    if (nth && lang === 'el' && i + 1 < tokens.length && !consumed[i + 1] && tokens[i + 1].ntTrim === 'ωρα') {
       const h = +nth[1]
       if (h >= 0 && h <= 23) { time = `${pad(h)}:00`; consumed[i] = true; consumed[i + 1] = true; break }
     }
 
     // "στις N" (γυμνός αριθμός). Ευρετική: N∈1..7 → απόγευμα (N+12), N≥8 → ως έχει
     // (πρωί/βράδυ). Έτσι "στις 6" → 18:00 αλλά "στις 9" → 09:00, "στις 18" → 18:00.
-    if (t.ntTrim === 'στις' && i + 1 < tokens.length && !consumed[i + 1]) {
+    if (t.ntTrim === W.at && i + 1 < tokens.length && !consumed[i + 1]) {
       const nm = tokens[i + 1].ntTrim.match(/^(\d{1,2})$/)
       if (nm) {
         let h = +nm[1]
@@ -232,12 +279,12 @@ export function parseQuickAdd(text: string, now: Date): QuickAddResult {
 
   // ── ΤΙΤΛΟΣ ────────────────────────────────────────────────────────────────
   const parts = tokens.filter((_, i) => !consumed[i]).map((t) => t.orig)
-  while (parts.length && CONNECTIVES.has(norm(trimPunct(parts[0])))) parts.shift()
-  while (parts.length && CONNECTIVES.has(norm(trimPunct(parts[parts.length - 1])))) parts.pop()
+  while (parts.length && W.connectives.has(norm(trimPunct(parts[0])))) parts.shift()
+  while (parts.length && W.connectives.has(norm(trimPunct(parts[parts.length - 1])))) parts.pop()
 
   let title = parts.join(' ').replace(/\s+/g, ' ').trim()
   if (!title) title = safeText.replace(/\s+/g, ' ').trim()
-  if (!title) title = 'Γεγονός'
+  if (!title) title = W.event
 
   return { title, date, time }
 }

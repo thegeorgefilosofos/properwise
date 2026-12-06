@@ -60,36 +60,30 @@ function TabWait() {
 // δεν διαβάζεται στη μεταγλώττιση. Το αντίγραφο είναι απαίτηση του εργαλείου.
 
 export const TabFinances = dynamic(withAppEn(['expenses'], () => import('./TabFinances')), { loading: TabWait, ssr: false });
-export const TabCalendar = dynamic(() => import('./TabCalendar'), { loading: TabWait, ssr: false });
-export const TabRentROI = dynamic(() => import('./TabRentROI'), { loading: TabWait, ssr: false });
-export const TabPricing = dynamic(() => import('./TabPricing'), { loading: TabWait, ssr: false });
+export const TabCalendar = dynamic(withAppEn(['calendar', 'errors'], () => import('./TabCalendar')), { loading: TabWait, ssr: false });
+export const TabRentROI = dynamic(withAppEn(['returns', 'errors'], () => import('./TabRentROI')), { loading: TabWait, ssr: false });
+export const TabPricing = dynamic(withAppEn(['rental', 'errors'], () => import('./TabPricing')), { loading: TabWait, ssr: false });
 // Στα αγγλικά η καρτέλα περιμένει και το λεξικό της (lib/i18n/appEn.tsx): ούτε
 // ένα καρέ ελληνικά. Στα ελληνικά ο φορτωτής είναι ο ίδιος, χωρίς αναμονή.
-export const TabSettings = dynamic(withAppEn(['settings'], () => import('./TabSettings')), { loading: TabWait, ssr: false });
-export const TabReferral = dynamic(() => import('./TabReferral'), { loading: TabWait, ssr: false });
+export const TabSettings = dynamic(withAppEn(['settings', 'account', 'billing', 'errors'], () => import('./TabSettings')), { loading: TabWait, ssr: false });
+export const TabReferral = dynamic(withAppEn(['referral', 'errors'], () => import('./TabReferral')), { loading: TabWait, ssr: false });
 export const TabTenant = dynamic(withAppEn(['tenants', 'errors'], () => import('./TabTenant')), { loading: TabWait, ssr: false });
 export const TabLoan = dynamic(() => import('./TabLoan'), { loading: TabWait, ssr: false });
-export const TabAccounting = dynamic(() => import('./TabAccounting'), { loading: TabWait, ssr: false });
-export const TabInventory = dynamic(() => import('./TabInventory'), { loading: TabWait, ssr: false });
-export const TabContacts = dynamic(() => import('./TabContacts'), { loading: TabWait, ssr: false });
-export const TabChecklist = dynamic(() => import('./TabChecklist'), { loading: TabWait, ssr: false });
+export const TabAccounting = dynamic(withAppEn(['accounting', 'errors', 'enfia'], () => import('./TabAccounting')), { loading: TabWait, ssr: false });
+export const TabInventory = dynamic(withAppEn(['inventory', 'errors'], () => import('./TabInventory')), { loading: TabWait, ssr: false });
+export const TabContacts = dynamic(withAppEn(['contacts', 'errors'], () => import('./TabContacts')), { loading: TabWait, ssr: false });
+export const TabChecklist = dynamic(withAppEn(['checklist', 'errors'], () => import('./TabChecklist')), { loading: TabWait, ssr: false });
 export const TabDocuments = dynamic(() => import('./TabDocuments'), { loading: TabWait, ssr: false });
 export const TabComparison = dynamic(() => import('./TabComparison'), { loading: TabWait, ssr: false });
-export const TabPlan = dynamic(() => import('./TabPlan'), { loading: TabWait, ssr: false });
-export const TabClients = dynamic(() => import('./TabClients'), { loading: TabWait, ssr: false });
-export const PortfolioTab = dynamic(() => import('./PortfolioTab'), { loading: TabWait, ssr: false });
+export const TabPlan = dynamic(withAppEn(['plan', 'errors'], () => import('./TabPlan')), { loading: TabWait, ssr: false });
+export const TabClients = dynamic(withAppEn(['guests', 'rental', 'errors'], () => import('./TabClients')), { loading: TabWait, ssr: false });
+export const PortfolioTab = dynamic(withAppEn(['portfolio', 'errors'], () => import('./PortfolioTab')), { loading: TabWait, ssr: false });
 
-// ── ΚΑΙ ΤΑ ΤΡΙΑ ΠΑΡΑΘΥΡΑ ────────────────────────────────────────────────
-// Ο οδηγός προσθήκης ακινήτου, η σάρωση εγγράφου και το καλωσόρισμα ανοίγουν
-// με πάτημα και κλείνουν. Δεν υπάρχει λόγος να ταξιδεύουν με το πρώτο
-// φόρτωμα — και το καλωσόρισμα το βλέπει κανείς ΜΙΑ φορά στη ζωή του
-// λογαριασμού του.
+// ── ΚΑΙ ΤΑ ΔΥΟ ΠΑΡΑΘΥΡΑ ─────────────────────────────────────────────────
+// Ο οδηγός προσθήκης ακινήτου και η σάρωση εγγράφου ανοίγουν με πάτημα και
+// κλείνουν. Δεν υπάρχει λόγος να ταξιδεύουν με το πρώτο φόρτωμα.
 //
 // ΧΩΡΙΣ ΣΧΗΜΑ ΑΝΑΜΟΝΗΣ, ΕΠΙΤΗΔΕΣ. Ενα σκελετό μέσα σε παράθυρο που δεν έχει
 // ακόμη πλαίσιο θα ζωγράφιζε τρεις γκρίζες μπάρες στη μέση της οθόνης.
 export const AddPropertyWizard = dynamic(() => import('./AddPropertyWizard'), { ssr: false });
 export const DocumentScan = dynamic(withAppEn(['expenses'], () => import('./DocumentScan')), { ssr: false });
-export const WelcomeOnboarding = dynamic(() => import('./WelcomeOnboarding'), { ssr: false });
-// Η περιήγηση: μόνο για όποιον πατήσει «Σύντομη περιήγηση». Κανένας άλλος δεν
-// την κατεβάζει.
-export const ProductTour = dynamic(() => import('./ProductTour'), { ssr: false });

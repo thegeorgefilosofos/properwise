@@ -27,10 +27,10 @@ export const PARTS_EN = {
   scanLine,
   trialLine: () => `${TRIAL_DAYS}-day trial: ${TRIAL_LIMITS.perMonth} questions, up to ${TRIAL_LIMITS.perDay} a day · ${scanLine(TRIAL_SCANS_PER_MONTH)}`,
   noa: {
-    over: 'In Greek',
+    over: 'In English',
     title: `Meet ${NOA}.`,
     name: NOA,
-    lead: `Ask in Greek, get answers from your own numbers.`,
+    lead: `Ask in English, get answers from your own numbers.`,
     does: [
       { t: 'Ask the way you talk', d: 'In writing or by voice.' },
       { t: 'Answers from your data', d: 'Your records, not generic advice.' },
@@ -45,7 +45,7 @@ export const PARTS_EN = {
       'Which tenant still owes me rent?',
       'What expires this month?',
     ],
-    asksNote: `Shown in English. ${NOA} works in Greek.`,
+    asksNote: `${NOA} answers in English.`,
     input: 'Ask something about your property…',
     disclosure: AI_DISCLOSURE_EN,
   },

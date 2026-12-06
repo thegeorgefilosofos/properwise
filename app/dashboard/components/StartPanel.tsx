@@ -4,7 +4,7 @@
 // StartPanel — «Από πού ξεκινάς», στην κορυφή της αρχικής, όσο κρατά η δοκιμή
 // ─────────────────────────────────────────────────────────────────────────
 // ΤΙ ΔΕΙΧΝΕΙ ΚΑΙ ΤΙ ΟΧΙ. Τρία βήματα, οι ημέρες που απομένουν και οι πόρτες:
-// το παράδειγμα (χωρίς ακίνητο) και η σύντομη περιήγηση. Η Νόα έχει το δικό
+// το παράδειγμα (χωρίς ακίνητο). Η Νόα έχει το δικό
 // της κουμπί σε κάθε οθόνη. Καμία διαφήμιση πακέτου, κανένα «αναβάθμισε τώρα»:
 // η συνδρομή ζει στον «Λογαριασμό».
 //
@@ -28,27 +28,25 @@ const doneLine = (done: number, total: number): string =>
 
 const Tick = ({ state }: { state: 'done' | 'now' | 'todo' }) => {
   if (state === 'done') return (
-    <span aria-hidden style={{ width: 18, height: 18, borderRadius: '50%', background: 'var(--accent)', color: 'var(--accent-text)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 2 }}>
+    <span aria-hidden style={{ width: 18, height: 18, borderRadius: T.radius.pill, background: 'var(--accent)', color: 'var(--accent-text)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 2 }}>
       <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
     </span>
   );
   return (
     <span aria-hidden style={{
-      width: 18, height: 18, borderRadius: '50%', flexShrink: 0, marginTop: 2, boxSizing: 'border-box',
+      width: 18, height: 18, borderRadius: T.radius.pill, flexShrink: 0, marginTop: 2, boxSizing: 'border-box',
       border: `2px solid ${state === 'now' ? 'var(--accent)' : 'var(--border-default)'}`,
       background: state === 'now' ? 'var(--accent-soft)' : 'transparent',
     }} />
   );
 };
 
-export default function StartPanel({ state, collapsed, onToggle, onNavigate, onPreview, onTour }: {
+export default function StartPanel({ state, collapsed, onToggle, onNavigate, onPreview }: {
   state: StartPanelState;
   collapsed: boolean;
   onToggle: (next: boolean) => void;
   onNavigate: (tab: string) => void;
   onPreview: () => void;
-  /** Η σύντομη περιήγηση, όσο δεν έχει γίνει και υπάρχει ακίνητο να δείξει. */
-  onTour?: () => void;
 }) {
   // Η γραμμή της δοκιμής, στις λέξεις του lib/legal/billingWords.ts. Χωρίς
   // απάντηση του διακομιστή δεν λέγεται τίποτα για τη δοκιμή.
@@ -155,12 +153,11 @@ export default function StartPanel({ state, collapsed, onToggle, onNavigate, onP
           «Ρώτα τη Νόα» έφυγε: το ίδιο κουμπί πλέει ήδη σε κάθε πλάτος και στο
           τηλέφωνο το σκέπαζε. Η σύμπτυξη ανέβηκε στην κεφαλίδα. Ο,τι μένει
           στέκει αριστερά, μακριά από τη λωρίδα του κουμπιού της Νόας. */}
-      {(!state.hasProperty || onTour) && (
+      {!state.hasProperty && (
         <div style={{ display: 'flex', alignItems: 'center', gap: T.sp.sm, marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--border-subtle)', flexWrap: 'wrap' }}>
           {/* ΤΟ ΠΑΡΑΔΕΙΓΜΑ ΦΕΥΓΕΙ ΜΟΛΙΣ ΥΠΑΡΧΕΙ ΑΛΗΘΙΝΟ ΑΚΙΝΗΤΟ. Ο χρήστης βλέπει πια
               τα δικά του ποσά· ένα φανταστικό ακίνητο δίπλα τους μπερδεύει. */}
-          {!state.hasProperty && <Btn variant="secondary" onClick={onPreview}>{P ? P.example : 'Δες ένα παράδειγμα'}</Btn>}
-          {onTour && <Btn variant="secondary" onClick={onTour}>{P ? P.tour : 'Σύντομη περιήγηση'}</Btn>}
+          <Btn variant="secondary" onClick={onPreview}>{P ? P.example : 'Δες ένα παράδειγμα'}</Btn>
         </div>
       )}
       {!state.hasProperty && (

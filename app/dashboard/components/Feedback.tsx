@@ -12,10 +12,12 @@
 
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { T, TT, Btn, Spinner } from '@/components/Theme';
+import { T, TT, Btn, Skeleton } from '@/components/Theme';
 import { grDate } from '@/lib/core/format';
 import { PLANS } from '@/lib/billing/plans';
 import { Dictation } from '@/components/dictation/MicButton';
+import { useAppEn } from '@/lib/i18n/appEn';
+import { useBillingWords, fillWords } from './useBillingWords';
 
 const MIN_WORDS = 12;
 
@@ -31,6 +33,11 @@ export default function Feedback({ target = 'general', onDone, embedded }: {
   onDone?: () => void;
   embedded?: boolean;   // true όταν ζει μέσα σε modal του βοηθού (χωρίς εξωτερικό περίγραμμα)
 }) {
+  const AC = useAppEn('account');
+  // Η κλήρωση στα αγγλικά από το billingWords (φάση 14)· ώσπου να φτάσει, ελληνική.
+  const prizeW = useBillingWords()?.screens?.feedback ?? null;
+  const FW = AC ? prizeW : null;
+  const agency = AC ? AC.planName('agency') : PLANS.agency.name;
   const supabase = createClient();
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
@@ -73,12 +80,12 @@ export default function Feedback({ target = 'general', onDone, embedded }: {
     try {
       const { data, error: e } = await supabase.rpc('submit_feedback', { p_body: body.trim(), p_target: target });
       const res = (data || {}) as { status?: string; in_pool?: boolean };
-      if (e || !res.status || res.status === 'error') { setError('Κάτι πήγε στραβά. Δοκίμασε ξανά σε λίγο.'); setBusy(false); return; }
-      if (res.status === 'too_short') { setError('Γράψε λίγες λέξεις ακόμη, για να καταλάβουμε σωστά τι εννοείς.'); setBusy(false); return; }
+      if (e || !res.status || res.status === 'error') { setError((AC ? AC.somethingWentWrongTry : 'Κάτι πήγε στραβά. Δοκίμασε ξανά σε λίγο.')); setBusy(false); return; }
+      if (res.status === 'too_short') { setError((AC ? AC.writeAFewMore : 'Γράψε λίγες λέξεις ακόμη, για να καταλάβουμε σωστά τι εννοείς.')); setBusy(false); return; }
       if (res.status === 'already') { setStatus({ ...status, submitted_this_month: true }); setBusy(false); return; }
       setDone({ in_pool: !!res.in_pool });
     } catch {
-      setError('Κάτι πήγε στραβά. Δοκίμασε ξανά σε λίγο.');
+      setError((AC ? AC.somethingWentWrongTry : 'Κάτι πήγε στραβά. Δοκίμασε ξανά σε λίγο.'));
     } finally {
       setBusy(false);
     }
@@ -110,20 +117,20 @@ export default function Feedback({ target = 'general', onDone, embedded }: {
       : '';
     return (
       <div style={shell}>
-        <div style={{ ...TT.label, color: 'var(--accent)', marginBottom: T.sp.xs }}>Κλήρωση αξιολόγησης</div>
+        <div style={{ ...TT.label, color: 'var(--accent)', marginBottom: T.sp.xs }}>{AC ? AC.reviewDraw : 'Κλήρωση αξιολόγησης'}</div>
         {prize === 'done' ? (
-          <p role="status" style={{ ...TT.bodySm, margin: 0, color: 'var(--text-primary)' }}>{`Έγινε. Ο χρόνος «${PLANS.agency.name}» πιστώθηκε στον λογαριασμό σου και τον βλέπεις στη Συνδρομή.`}</p>
+          <p role="status" lang={AC && !FW ? 'el' : undefined} style={{ ...TT.bodySm, margin: 0, color: 'var(--text-primary)' }}>{FW ? fillWords(FW.done, { plan: agency }) : `Έγινε. Ο χρόνος «${PLANS.agency.name}» πιστώθηκε στον λογαριασμό σου και τον βλέπεις στη Συνδρομή.`}</p>
         ) : (
           <>
-            <p style={{ ...TT.bodySm, margin: `0 0 ${T.sp.md}px`, color: 'var(--text-primary)' }}>
-              {`Κέρδισες έναν χρόνο συνδρομής «${PLANS.agency.name}». Πιστώνεται τη στιγμή της αποδοχής.${until ? ` Προθεσμία αποδοχής: ${until}.` : ''}`}
+            <p lang={AC && !FW ? 'el' : undefined} style={{ ...TT.bodySm, margin: `0 0 ${T.sp.md}px`, color: 'var(--text-primary)' }}>
+              {FW ? `${fillWords(FW.won, { plan: agency })}${until ? fillWords(FW.deadline, { date: until }) : ''}` : `Κέρδισες έναν χρόνο συνδρομής «${PLANS.agency.name}». Πιστώνεται τη στιγμή της αποδοχής.${until ? ` Προθεσμία αποδοχής: ${until}.` : ''}`}
             </p>
             <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginBottom: T.sp.md, cursor: 'pointer', ...TT.bodySm, color: 'var(--text-primary)' }}>
               <input type="checkbox" checked={adult} onChange={e => setAdult(e.target.checked)} style={{ marginTop: 2, width: 18, height: 18, flexShrink: 0 }} />
-              <span>Είμαι άνω των 18</span>
+              <span>{AC ? AC.iAmOver18 : 'Είμαι άνω των 18'}</span>
             </label>
-            <Btn variant="primary" onClick={acceptPrize} disabled={!adult || prize === 'busy'}>Αποδέχομαι το δώρο</Btn>
-            {prize === 'failed' && <p role="alert" style={{ ...TT.caption, margin: `${T.sp.sm}px 0 0` }}>Δεν ολοκληρώθηκε τώρα. Δοκίμασε ξανά σε λίγο.</p>}
+            <Btn variant="primary" onClick={acceptPrize} disabled={!adult || prize === 'busy'}>{AC ? AC.iAcceptTheGift : 'Αποδέχομαι το δώρο'}</Btn>
+            {prize === 'failed' && <p role="alert" style={{ ...TT.caption, margin: `${T.sp.sm}px 0 0` }}>{AC ? AC.itDidnTGo : 'Δεν ολοκληρώθηκε τώρα. Δοκίμασε ξανά σε λίγο.'}</p>}
           </>
         )}
       </div>
@@ -137,7 +144,7 @@ export default function Feedback({ target = 'general', onDone, embedded }: {
     const now = new Date();
     const firstNext = new Date(now.getFullYear(), now.getMonth() + 1, 1);
     const daysLeft = Math.max(1, Math.ceil((firstNext.getTime() - now.getTime()) / 86400000));
-    const dayPhrase = daysLeft === 1 ? 'σε 1 ημέρα' : `σε ${daysLeft} ημέρες`;
+    const dayPhrase = daysLeft === 1 ? (AC ? AC.in1Day : 'σε 1 ημέρα') : (AC ? AC.inDays(daysLeft) : `σε ${daysLeft} ημέρες`);
     return (
       <div style={shell}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
@@ -149,24 +156,22 @@ export default function Feedback({ target = 'general', onDone, embedded }: {
             <svg aria-hidden="true" width={17} height={17} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.sans, letterSpacing: '-0.01em' }}>
-              Ευχαριστούμε, σε ακούσαμε.
-            </div>
+            <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.sans, letterSpacing: '-0.01em' }}>{AC ? AC.thankYouWeHeard : 'Ευχαριστούμε, σε ακούσαμε.'}</div>
             <div style={{ fontSize: 'var(--fs-base)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.55, marginTop: 6 }}>
               {done
-                ? `Το κρατήσαμε και το κοιτάζει η ομάδα. Έχεις κι άλλη ιδέα; Πες μας την ξανά ${dayPhrase}.`
-                : `Έχουμε ήδη το μήνυμά σου αυτόν τον μήνα και το επεξεργαζόμαστε. Πες μας ξανά τη γνώμη σου ${dayPhrase}.`}
+                ? (AC ? AC.weKeptItAnd(dayPhrase) : `Το κρατήσαμε και το κοιτάζει η ομάδα. Έχεις κι άλλη ιδέα; Πες μας την ξανά ${dayPhrase}.`)
+                : (AC ? AC.weAlreadyHaveYour(dayPhrase) : `Έχουμε ήδη το μήνυμά σου αυτόν τον μήνα και το επεξεργαζόμαστε. Πες μας ξανά τη γνώμη σου ${dayPhrase}.`)}
             </div>
             {pooled && (
-              <div style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55, marginTop: 8 }}>
-                Μπήκες και στην κλήρωση για έναν χρόνο συνδρομής «{PLANS.agency.name}», χωρίς χρέωση.
+              <div lang={AC && !FW ? 'el' : undefined} style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55, marginTop: 8 }}>
+                {FW ? fillWords(FW.pooled, { plan: agency }) : <>Μπήκες και στην κλήρωση για έναν χρόνο συνδρομής «{PLANS.agency.name}», χωρίς χρέωση.</>}
               </div>
             )}
           </div>
         </div>
         {embedded && onDone && (
           <div style={{ marginTop: 14 }}>
-            <Btn variant="secondary" onClick={onDone}>Κλείσιμο</Btn>
+            <Btn variant="secondary" onClick={onDone}>{AC ? AC.close : 'Κλείσιμο'}</Btn>
           </div>
         )}
       </div>
@@ -176,7 +181,7 @@ export default function Feedback({ target = 'general', onDone, embedded }: {
   // Χωρίς το `!embedded`, μέσα σε παράθυρο η φόρτωση δεν έδειχνε ΤΙΠΟΤΑ: ο χρήστης
   // άνοιγε τη φόρμα και έβλεπε άδειο κουτί μέχρι να απαντήσει ο server.
   if (loading) {
-    return <div style={shell}><Spinner size={20} label="Φόρτωση…" /></div>;
+    return <div style={shell}><Skeleton rows={3} h={44} r={T.radius.inner} label={AC ? AC.loading : undefined} /></div>;
   }
 
   return (
@@ -202,9 +207,7 @@ export default function Feedback({ target = 'general', onDone, embedded }: {
           }}>
             <svg aria-hidden="true" width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
           </span>
-          <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.sans, letterSpacing: '-0.01em' }}>
-            Κάνε το PROPERWISE καλύτερο
-          </span>
+          <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.sans, letterSpacing: '-0.01em' }}>{AC ? AC.makeProperwiseBetter : 'Κάνε το PROPERWISE καλύτερο'}</span>
         </div>
         )}
 
@@ -227,12 +230,12 @@ export default function Feedback({ target = 'general', onDone, embedded }: {
             `resize: vertical` μένει, για όποιον θέλει να γράψει περισσότερα. */}
         <Dictation multiline value={body} style={{ marginTop: 14 }} onChange={v => { setBody(v.slice(0, 4000)); if (error) setError(null); }}>
           <textarea
-            aria-label="Το μήνυμά σου"
+            aria-label={AC ? AC.yourMessage : 'Το μήνυμά σου'}
             value={body}
             onChange={e => { setBody(e.target.value); if (error) setError(null); }}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
-            placeholder="Γράψε ελεύθερα, με δικά σου λόγια. Τι θα σε βοηθούσε περισσότερο;"
+            placeholder={AC ? AC.writeFreelyInYour : 'Γράψε ελεύθερα, με δικά σου λόγια. Τι θα σε βοηθούσε περισσότερο;'}
             rows={3}
             maxLength={4000}
             style={{
@@ -250,8 +253,8 @@ export default function Feedback({ target = 'general', onDone, embedded }: {
         {/* Μετρητής λέξεων / ένδειξη ετοιμότητας */}
         <div style={{ fontSize: 12, color: ready ? 'var(--text-secondary)' : 'var(--text-tertiary)', fontFamily: T.font.sans, marginTop: 8, lineHeight: 1.5 }}>
           {ready
-            ? 'Ωραία, το μήνυμά σου είναι έτοιμο.'
-            : `Γράψε λίγες λέξεις ακόμη (${words}/${MIN_WORDS}).`}
+            ? (AC ? AC.greatYourMessageIs : 'Ωραία, το μήνυμά σου είναι έτοιμο.')
+            : (AC ? AC.writeAFewMore2(words, MIN_WORDS) : `Γράψε λίγες λέξεις ακόμη (${words}/${MIN_WORDS}).`)}
         </div>
 
         {error && (
@@ -267,20 +270,18 @@ export default function Feedback({ target = 'general', onDone, embedded }: {
             {/* ΟΙ ΟΡΟΙ ΔΕΝ ΕΧΟΥΝ ΚΡΙΤΗΡΙΟ ΠΟΙΟΤΗΤΑΣ. Εγραφε «κάθε ουσιαστικό σχόλιο»:
                 κανόνας που δεν υπάρχει στο /terms#klirosi, όπου μετρά μία
                 συμμετοχή ανά λογαριασμό και ανά μήνα. */}
-            Με ένα σχόλιο τον μήνα μπαίνεις στην κλήρωση για <strong style={{ color: 'var(--text-secondary)', fontWeight: 700 }}>έναν χρόνο συνδρομής «{PLANS.agency.name}»</strong>.
-            {' '}<a href="/terms#klirosi" target="_blank" rel="noreferrer" style={{ color: 'var(--text-tertiary)', textDecoration: 'none', borderBottom: '1px solid var(--border-default)' }}>Όροι κλήρωσης</a>
+            {FW ? fillWords(FW.draw, { plan: agency }) : AC ? <span lang="el">Με ένα σχόλιο τον μήνα μπαίνεις στην κλήρωση για <strong style={{ color: 'var(--text-secondary)', fontWeight: 700 }}>έναν χρόνο συνδρομής «{PLANS.agency.name}»</strong>.</span> : <>Με ένα σχόλιο τον μήνα μπαίνεις στην κλήρωση για <strong style={{ color: 'var(--text-secondary)', fontWeight: 700 }}>έναν χρόνο συνδρομής «{PLANS.agency.name}»</strong>.</>}
+            {' '}<a href={AC ? '/en/terms#klirosi' : '/terms#klirosi'} target="_blank" rel="noreferrer" style={{ color: 'var(--text-tertiary)', textDecoration: 'none', borderBottom: '1px solid var(--border-default)' }}>{AC ? AC.drawTerms : 'Όροι κλήρωσης'}</a>
           </span>
         </div>
 
         {/* Ενέργεια */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 14, flexWrap: 'wrap' }}>
           <Btn variant="primary" onClick={submit} disabled={!ready || busy}>
-            {busy ? 'Αποστολή…' : 'Αποστολή'}
+            {busy ? (AC ? AC.sending : 'Αποστολή…') : (AC ? AC.send : 'Αποστολή')}
           </Btn>
-          {embedded && onDone && <Btn variant="ghost" onClick={onDone}>Άλλη φορά</Btn>}
-          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>
-            Με το όνομά σου, μία φορά τον μήνα.
-          </span>
+          {embedded && onDone && <Btn variant="ghost" onClick={onDone}>{AC ? AC.anotherTime : 'Άλλη φορά'}</Btn>}
+          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>{AC ? AC.withYourNameOnce : 'Με το όνομά σου, μία φορά τον μήνα.'}</span>
         </div>
       </div>
     </div>

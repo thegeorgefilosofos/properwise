@@ -37,6 +37,7 @@
     "test": "node scripts/test.mjs",
     "e2e": "node scripts/e2e-public-tools.mjs && node scripts/e2e-same-number.mjs",
     "e2e:dashboard": "node scripts/e2e-dashboard.mjs",
+    "e2e:klik": "node scripts/e2e-tria-klik.mjs",
     "e2e:perimeter": "node scripts/e2e-perimeter.mjs",
     "e2e:push": "node scripts/e2e-push.mjs",
     "e2e:money": "node scripts/e2e-money.mjs",
@@ -138,17 +139,17 @@
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.119.0",
+    "@supabase/supabase-js": "^2.119.2",
     "@vercel/analytics": "^2.0.1",
     "fflate": "^0.8.3",
-    "lucide-react": "^1.72.0",
+    "lucide-react": "^1.82.0",
     "next": "^16.4.6",
     "pdf-lib": "1.17.1",
-    "pdfmake": "^0.3.14",
+    "pdfmake": "^0.3.15",
     "qrcode-generator": "^2.0.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "web-push": "^3.6.7",
+    "web-push": "^4.0.0",
     "xlsx-js-style": "^1.2.0"
   },
   "devDependencies": {
@@ -158,8 +159,8 @@
     "@types/react-dom": "^19",
     "@types/web-push": "^3.6.4",
     "eslint": "^9",
-    "eslint-config-next": "16.4.5",
-    "playwright-core": "^1.64.1",
+    "eslint-config-next": "16.4.6",
+    "playwright-core": "^1.65.1",
     "tsx": "4.23.15",
     "typescript": "^5"
   }

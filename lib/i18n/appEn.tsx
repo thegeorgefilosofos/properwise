@@ -28,6 +28,24 @@ import type { OVERVIEW_EN } from './en/app/overview';
 import type { EXPENSES_EN } from './en/app/expenses';
 import type { TENANTS_EN } from './en/app/tenants';
 import type { ERRORS_EN } from './en/app/errors';
+import type { ACCOUNTING_EN } from './en/app/accounting';
+import type { CALENDAR_EN } from './en/app/calendar';
+import type { ENFIA_EN } from './en/app/enfia';
+import type { NOA_EN } from './en/app/noa';
+import type { ACCOUNTANT_EN } from './en/app/accountant';
+import type { ARCHIVE_EN } from './en/app/archive';
+import type { LOAN_EN } from './en/app/loan';
+import type { RENTAL_EN } from './en/app/rental';
+import type { GUESTS_EN } from './en/app/guests';
+import type { INVENTORY_EN } from './en/app/inventory';
+import type { CONTACTS_EN } from './en/app/contacts';
+import type { CHECKLIST_EN } from './en/app/checklist';
+import type { RETURNS_EN } from './en/app/returns';
+import type { PLAN_EN } from './en/app/plan';
+import type { PORTFOLIO_EN } from './en/app/portfolio';
+import type { REFERRAL_EN } from './en/app/referral';
+import type { ACCOUNT_EN } from './en/app/account';
+import type { BILLING_EN } from './en/app/billing';
 
 /** Ενα κλειδί ανά οθόνη ή ομάδα οθονών. */
 export type AppEn = {
@@ -36,6 +54,35 @@ export type AppEn = {
   overview: typeof OVERVIEW_EN;
   expenses: typeof EXPENSES_EN;
   tenants: typeof TENANTS_EN;
+  /** Η Λογιστική, ο μετρητής «Έτοιμη για τον λογιστή» και το Ε2 (φάση 5). */
+  accounting: typeof ACCOUNTING_EN;
+  /** Το Ημερολόγιο και οι προθεσμίες (φάση 6). */
+  calendar: typeof CALENDAR_EN;
+  /** Οι πίνακες του ΕΝΦΙΑ (φάση 6). */
+  enfia: typeof ENFIA_EN;
+  /** Το περίβλημα της Νόας (φάση 7). Οι απαντήσεις της μένουν ελληνικές. */
+  noa: typeof NOA_EN;
+  /** Ο χώρος του λογιστή και τα γραφεία (φάση 8). Τα αρχεία μένουν ελληνικά. */
+  accountant: typeof ACCOUNTANT_EN;
+  /** Ο Φάκελος ακινήτου (φάση 10). Ονόματα αρχείων και κατηγορίες μένουν ελληνικά. */
+  archive: typeof ARCHIVE_EN;
+  /** Το Δάνειο (φάση 10). Οι κανόνες των προγραμμάτων μένουν ελληνικοί. */
+  loan: typeof LOAN_EN;
+  rental: typeof RENTAL_EN;
+  guests: typeof GUESTS_EN;
+  inventory: typeof INVENTORY_EN;
+  contacts: typeof CONTACTS_EN;
+  checklist: typeof CHECKLIST_EN;
+  returns: typeof RETURNS_EN;
+  /** Ο Σχεδιασμός με το περιεχόμενο του σχεδίου (φάση 13). */
+  plan: typeof PLAN_EN;
+  portfolio: typeof PORTFOLIO_EN;
+  /** Το Πρόγραμμα συνεργατών· οι λέξεις χρέωσης έρχονται από τον διακομιστή. */
+  referral: typeof REFERRAL_EN;
+  /** Ο υπόλοιπος Λογαριασμός: ομάδα, ασφάλεια, επωνυμία, γραφεία, «Τι έρχεται», «Γράψε μας» (φάση 13). */
+  account: typeof ACCOUNT_EN;
+  /** Η σύγκριση πακέτων και τα στοιχεία τιμολόγησης· η συνδρομή μένει ελληνική. */
+  billing: typeof BILLING_EN;
   /** Τα σφάλματα των ειδοποιήσεων (toast), δίδυμο του lib/core/dbError.ts. */
   errors: typeof ERRORS_EN;
 };
@@ -47,6 +94,24 @@ const LOADERS: { [K in AppEnKey]: () => Promise<AppEn[K]> } = {
   overview: () => import('./en/app/overview').then(m => m.OVERVIEW_EN),
   expenses: () => import('./en/app/expenses').then(m => m.EXPENSES_EN),
   tenants: () => import('./en/app/tenants').then(m => m.TENANTS_EN),
+  accounting: () => import('./en/app/accounting').then(m => m.ACCOUNTING_EN),
+  calendar: () => import('./en/app/calendar').then(m => m.CALENDAR_EN),
+  enfia: () => import('./en/app/enfia').then(m => m.ENFIA_EN),
+  noa: () => import('./en/app/noa').then(m => m.NOA_EN),
+  accountant: () => import('./en/app/accountant').then(m => m.ACCOUNTANT_EN),
+  archive: () => import('./en/app/archive').then(m => m.ARCHIVE_EN),
+  loan: () => import('./en/app/loan').then(m => m.LOAN_EN),
+  rental: () => import('./en/app/rental').then(m => m.RENTAL_EN),
+  guests: () => import('./en/app/guests').then(m => m.GUESTS_EN),
+  inventory: () => import('./en/app/inventory').then(m => m.INVENTORY_EN),
+  contacts: () => import('./en/app/contacts').then(m => m.CONTACTS_EN),
+  checklist: () => import('./en/app/checklist').then(m => m.CHECKLIST_EN),
+  returns: () => import('./en/app/returns').then(m => m.RETURNS_EN),
+  plan: () => import('./en/app/plan').then(m => m.PLAN_EN),
+  portfolio: () => import('./en/app/portfolio').then(m => m.PORTFOLIO_EN),
+  referral: () => import('./en/app/referral').then(m => m.REFERRAL_EN),
+  account: () => import('./en/app/account').then(m => m.ACCOUNT_EN),
+  billing: () => import('./en/app/billing').then(m => m.BILLING_EN),
   errors: () => import('./en/app/errors').then(m => m.ERRORS_EN),
 };
 

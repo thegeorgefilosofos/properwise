@@ -15,6 +15,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { useEffect, useState } from 'react';
+import type { BILLING_SCREENS_EN } from '@/lib/legal/billingWords';
 
 export interface ClientBillingWords {
   live: boolean;
@@ -34,7 +35,13 @@ export interface ClientBillingWords {
   mydataAccess?: string;
   /** «Δοκιμή · {n} ημέρες»: η γραμμή της λίστας «Από πού ξεκινάς». */
   trialLine?: { one: string; many: string };
+  /** Οι οθόνες της χρέωσης στα αγγλικά (μόνο με `?lang=en`). */
+  screens?: typeof BILLING_SCREENS_EN;
 }
+
+/** Γεμίζει τα `{…}` μιας φράσης του billingWords με τιμές από τον κώδικα. */
+export const fillWords = (s: string, v: Record<string, string | number>): string =>
+  s.replace(/\{(\w+)\}/g, (m, k: string) => (k in v ? String(v[k]) : m));
 
 let pending: Promise<ClientBillingWords | null> | null = null;
 

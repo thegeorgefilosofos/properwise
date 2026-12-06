@@ -15,12 +15,14 @@ import { athensToday, daysUntil as athensDaysUntil } from '@/lib/core/time'
 import { plural, days } from '@/lib/core/greek'
 import { addMonths as addCalendarMonths } from '@/lib/loans/progress'
 import type { InventoryItem } from './model'
+import type { InventoryEn } from '@/lib/i18n/en/app/inventory'
 
 // Οι υπολογισμοί υπολειπόμενης αξίας διοχετεύονται στην καθαρή μηχανή του lib (μία πηγή αλήθειας).
 export const calcCurrentValue = (item: InventoryItem) => depreciate(item).bookValue
 export const calcDepreciationPct = (item: InventoryItem) => depreciate(item).depreciatedPct
 export const calcYearsLeft = (item: InventoryItem) => depreciate(item).yearsRemaining
-export const calcAgeDisplay = (d: string) => {
+/** Η ηλικία ως κείμενο· με το `en` στα αγγλικά, από τους ίδιους μήνες και χρόνια. */
+export const calcAgeDisplay = (d: string, en?: InventoryEn | null) => {
   if (!d) return ''
   // ΤΟ ΣΗΜΕΡΑ ΕΙΝΑΙ ΑΥΡΙΟ, ΤΡΕΙΣ ΩΡΕΣ ΤΗ ΝΥΧΤΑ. Η ημερομηνία έρχεται ως ημέρα
   // Αθήνας («2026-08-14») και διαβάζεται ως μεσάνυχτα UTC — δηλαδή, όσο η Αθήνα
@@ -33,6 +35,7 @@ export const calcAgeDisplay = (d: string) => {
   const m = Math.floor((ms%(1000*60*60*24*365))/(1000*60*60*24*30))
   // ΕΝΙΚΟΣ ΣΤΟ ΕΝΑ, ΟΝΟΜΑΣΤΙΚΗ ΓΙΑΤΙ ΕΙΝΑΙ ΗΛΙΚΙΑ. Εγραφε «1 χρόνια», «1 μήνες»
   // και «0 μήνες» για ό,τι αγοράστηκε αυτόν τον μήνα.
+  if (en) return en.age(y, m)
   const yr = `${y} ${plural(y, 'χρόνος', 'χρόνια')}`
   const mo = `${m} ${plural(m, 'μήνας', 'μήνες')}`
   if (y===0 && m===0) return 'λιγότερο από μήνα'
@@ -69,13 +72,13 @@ export const fmtDate = (d: string) => fdOr(d, ABSENT_DATE)
 // Η κοινή `daysUntil` του lib/core/time συγκρίνει ΗΜΕΡΟΛΟΓΙΑΚΕΣ ημέρες Αθήνας.
 // Επιστρέφει null για κενή ημερομηνία· εδώ το κενό σημαίνει «ποτέ», δηλαδή άπειρο.
 export const daysUntil = (d: string) => athensDaysUntil(d) ?? Infinity
-export const warrantyStatus = (expiry: string) => {
-  if (!expiry) return {label:'Χωρίς εγγύηση',color:'var(--text-tertiary)'}
+export const warrantyStatus = (expiry: string, en?: InventoryEn | null) => {
+  if (!expiry) return {label:en ? en.warrantyNone : 'Χωρίς εγγύηση',color:'var(--text-tertiary)'}
   const d = daysUntil(expiry)
-  if (d<0) return {label:'Έληξε',color:'var(--negative)'}
-  if (d<=30) return {label:days(d),color:'var(--negative)'}
-  if (d<=90) return {label:days(d),color:'var(--warning)'}
-  return {label:`έως ${fmtDate(expiry)}`,color:'var(--positive)'}
+  if (d<0) return {label:en ? en.warrantyExpired : 'Έληξε',color:'var(--negative)'}
+  if (d<=30) return {label:en ? en.daysN(d) : days(d),color:'var(--negative)'}
+  if (d<=90) return {label:en ? en.daysN(d) : days(d),color:'var(--warning)'}
+  return {label:en ? en.warrantyUntil(fmtDate(expiry)) : `έως ${fmtDate(expiry)}`,color:'var(--positive)'}
 }
 // Το ίδιο πρόβλημα από την άλλη πλευρά: `new Date().toISOString()` μετά τις 21:00
 // ώρα Ελλάδας γράφει τη ΧΘΕΣΙΝΗ ημερομηνία. Όποιος πατούσε «Έγινε» το βράδυ

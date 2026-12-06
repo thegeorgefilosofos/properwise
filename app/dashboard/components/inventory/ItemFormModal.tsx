@@ -20,10 +20,12 @@ import { failed, MSG } from '@/lib/core/dbError'
 import { uploadPath } from '@/lib/core/uploadPath'
 import { uploadUserScoped } from '@/lib/storage/scopedUpload'
 import { INVENTORY_PHOTOS_BUCKET, useInventoryPhotoUrls } from '@/lib/storage/inventoryPhotos'
-import { INVENTORY_CATEGORIES, CONDITIONS, ENERGY_CLASSES, inventoryLabel, conditionLabel, type InventoryItem } from './model'
+import { INVENTORY_CATEGORIES, CONDITIONS, ENERGY_CLASSES, type InventoryItem } from './model'
 import { blankIfZero, calcCurrentValue, calcDepreciationPct, calcYearsLeft } from './calc'
 import { DOCS_BUCKET, openInventoryDoc } from './storage'
 import { Field, RoomInput, SectionLabel, labelStyle } from './Bits'
+import { useAppEn } from '@/lib/i18n/appEn'
+import { useInventoryShow } from './useInventoryShow'
 
 const supabase = createSupabaseClient()
 
@@ -46,6 +48,9 @@ const ITEM_SCAN_SYSTEM = `Είσαι σύστημα αναγνώρισης οι�
 export function ItemFormModal({item,onSave,onClose,propertyId,ctx,kwhPrice,startManual}:{item?:InventoryItem|null;onSave:(d:Partial<InventoryItem>)=>Promise<boolean>|boolean|void;onClose:()=>void;propertyId:string;ctx:FieldContext;kwhPrice:number;
   /** Ανοίγει με όλα τα πεδία ορατά, όταν ο χρήστης ζήτησε ρητά το χέρι. */
   startManual?:boolean}) {
+  const IV = useAppEn('inventory');
+  const X = useAppEn('errors');
+  const show = useInventoryShow();
   const [form,setForm] = useState<Partial<InventoryItem>>(item?{...item,photos:item.photos||[]}:{...EMPTY_ITEM})
   const [saving,setSaving] = useState(false)
   const [scanning,setScanning] = useState(false)
@@ -88,7 +93,7 @@ export function ItemFormModal({item,onSave,onClose,propertyId,ctx,kwhPrice,start
   const energyMode = (form.energy_mode || suggestedEnergyMode(form.category) || 'hours') as EnergyMode
   const liveKwh = monthlyKwh({ ...form, energy_mode: energyMode } as EnergyInput) ?? 0
   const handleSave = async() => {
-    if(!form.name?.trim()){notifyError('Το όνομα είναι υποχρεωτικό.');return}
+    if(!form.name?.trim()){notifyError((IV ? IV.aNameIsRequired : 'Το όνομα είναι υποχρεωτικό.'));return}
     const primaryUrl = form.photo_url||(form.photos&&form.photos.length>0?form.photos[0]:'')
     setSaving(true)
     // Ο τρόπος μέτρησης που ΒΛΕΠΕΙ ο χρήστης γράφεται μαζί με τα νούμερά του:
@@ -167,12 +172,12 @@ export function ItemFormModal({item,onSave,onClose,propertyId,ctx,kwhPrice,start
   const [eprelBusy,setEprelBusy] = useState(false)
   const [eprelSource,setEprelSource] = useState('')
   const fillFromEprel = async() => {
-    if(!parseEprelRef(eprelInput)){notifyError('Χρειάζεται ο σύνδεσμος του QR της ετικέτας ή η ομάδα προϊόντος με τον αριθμό μητρώου.');return}
+    if(!parseEprelRef(eprelInput)){notifyError((IV ? IV.youNeedTheLink : 'Χρειάζεται ο σύνδεσμος του QR της ετικέτας ή η ομάδα προϊόντος με τον αριθμό μητρώου.'));return}
     setEprelBusy(true)
     try {
       const res=await fetch(`/api/eprel?ref=${encodeURIComponent(eprelInput.trim())}`)
       const data=await res.json() as {fill?:EprelFill;source?:string;error?:string}
-      if(!res.ok||data.error||!data.fill){notifyError(data.error||failed('Η ανάγνωση του μητρώου'));setEprelBusy(false);return}
+      if(!res.ok||data.error||!data.fill){notifyError(data.error||(IV && X ? X.failed(IV.readingTheRegistry) : failed('Η ανάγνωση του μητρώου')));setEprelBusy(false);return}
       const fill=data.fill
       setForm(f=>({...f,
         name:f.name||[fill.brand,fill.model].filter(Boolean).join(' '),
@@ -186,7 +191,7 @@ export function ItemFormModal({item,onSave,onClose,propertyId,ctx,kwhPrice,start
       }))
       setEprelSource(data.source||'')
       setShowMore(true)
-    } catch { notifyError(failed('Η ανάγνωση του μητρώου')) }
+    } catch { notifyError((IV && X ? X.failed(IV.readingTheRegistry) : failed('Η ανάγνωση του μητρώου'))) }
     setEprelBusy(false)
   }
 
@@ -217,11 +222,11 @@ export function ItemFormModal({item,onSave,onClose,propertyId,ctx,kwhPrice,start
   const closeGuarded = () => { if(!saving) onClose() }
   return (
     <Modal open onClose={closeGuarded} size="lg"
-      title={item?'Επεξεργασία αντικειμένου':'Νέο αντικείμενο'}
+      title={item?(IV ? IV.editItem : 'Επεξεργασία αντικειμένου'):(IV ? IV.newItem2 : 'Νέο αντικείμενο')}
       subtitle={item?item.name:undefined}
       footer={<>
-        <Btn onClick={closeGuarded} disabled={saving}>Ακύρωση</Btn>
-        <Btn variant="primary" onClick={handleSave} disabled={saving}>{saving?'Αποθήκευση…':'Αποθήκευση'}</Btn>
+        <Btn onClick={closeGuarded} disabled={saving}>{IV ? IV.cancel3 : 'Ακύρωση'}</Btn>
+        <Btn variant="primary" onClick={handleSave} disabled={saving}>{saving?(IV ? IV.saving3 : 'Αποθήκευση…'):(IV ? IV.save : 'Αποθήκευση')}</Btn>
       </>}>
       {/* Ένα πεδίο: φωτογραφία + αυτόματη ανάγνωση με AI (μάρκα, μοντέλο, αξία, εγγύηση, ενέργεια) */}
       <input ref={scanRef} type="file" accept="image/*" style={{display:'none'}} onChange={e=>{const f=e.target.files?.[0];if(f)pickPhoto(f);e.currentTarget.value=''}}/>
@@ -229,50 +234,50 @@ export function ItemFormModal({item,onSave,onClose,propertyId,ctx,kwhPrice,start
       {(form.photos||[]).length===0 ? (
         <button onClick={()=>{if(!scanning&&!photoBusy)scanRef.current?.click()}} disabled={scanning||photoBusy}
           style={{display:'flex',alignItems:'center',gap:14,width:'100%',textAlign:'left',padding:'16px 18px',borderRadius:T.radius.card,border:'1px solid var(--accent-border)',background:'var(--accent-soft)',cursor:(scanning||photoBusy)?'wait':'pointer',fontFamily:T.font.sans}}>
-          <div style={{width:44,height:44,borderRadius:'50%',background:'var(--bg-surface)',border:'1px solid var(--accent-border)',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,color:'var(--accent)'}}>
-            {(scanning||photoBusy)?<div style={{width:18,height:18,border:'2px solid var(--accent-border)',borderTopColor:'var(--accent)',borderRadius:'50%',animation:'invSpin 0.7s linear infinite'}}/>
+          <div style={{width:44,height:44,borderRadius: T.radius.pill,background:'var(--bg-surface)',border:'1px solid var(--accent-border)',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,color:'var(--accent)'}}>
+            {(scanning||photoBusy)?<div style={{width:18,height:18,border:'2px solid var(--accent-border)',borderTopColor:'var(--accent)',borderRadius: T.radius.pill,animation:'invSpin 0.7s linear infinite'}}/>
               :<svg aria-hidden="true" width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.2"/></svg>}
           </div>
           <div style={{flex:1,minWidth:0}}>
-            <div style={{fontSize:14,fontWeight:600,color:'var(--accent)'}}>{scanning?'Ανάγνωση φωτογραφίας…':photoBusy?'Ανέβασμα…':'Προσθήκη φωτογραφίας'}</div>
-            <div style={{fontSize:12,color:'var(--text-secondary)',lineHeight:1.45,marginTop:2}}>Ανέβασε φωτογραφία του αντικειμένου, της ετικέτας ή της απόδειξης και συμπληρώνονται αυτόματα μάρκα, μοντέλο, αξία, εγγύηση και ενεργειακή κλάση.</div>
+            <div style={{fontSize:14,fontWeight:600,color:'var(--accent)'}}>{scanning?(IV ? IV.readingThePhoto : 'Ανάγνωση φωτογραφίας…'):photoBusy?(IV ? IV.uploading : 'Ανέβασμα…'):(IV ? IV.addPhoto : 'Προσθήκη φωτογραφίας')}</div>
+            <div style={{fontSize:12,color:'var(--text-secondary)',lineHeight:1.45,marginTop:2}}>{IV ? IV.uploadAPhotoOf : 'Ανέβασε φωτογραφία του αντικειμένου, της ετικέτας ή της απόδειξης και συμπληρώνονται αυτόματα μάρκα, μοντέλο, αξία, εγγύηση και ενεργειακή κλάση.'}</div>
           </div>
         </button>
       ) : (
         <div>
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(84px,1fr))',gap:8}}>
             {(form.photos||[]).map((url,i)=>(
-              <div key={i} {...pressable(()=>set('photo_url',url), url===form.photo_url?'Κύρια φωτογραφία':'Ορισμός ως κύρια φωτογραφία')} title={url===form.photo_url?'Κύρια φωτογραφία':'Ορισμός ως κύρια'} style={{position:'relative',height:84,borderRadius:10,overflow:'hidden',border:`2px solid ${url===form.photo_url?'var(--accent)':'var(--border-subtle)'}`,cursor:'pointer'}}>
+              <div key={i} {...pressable(()=>set('photo_url',url), url===form.photo_url?(IV ? IV.mainPhoto : 'Κύρια φωτογραφία'):(IV ? IV.setAsMainPhoto : 'Ορισμός ως κύρια φωτογραφία'))} title={url===form.photo_url?(IV ? IV.mainPhoto : 'Κύρια φωτογραφία'):(IV ? IV.setAsMain : 'Ορισμός ως κύρια')} style={{position:'relative',height:84,borderRadius:10,overflow:'hidden',border:`2px solid ${url===form.photo_url?'var(--accent)':'var(--border-subtle)'}`,cursor:'pointer'}}>
                 {photoUrls[url]&&<RuntimeImg src={photoUrls[url]} style={{width:'100%',height:'100%',objectFit:'cover'}} alt=""/>}
                 {/* ΜΕΝΕΙ ΧΕΙΡΟΠΟΙΗΤΟ, ΓΙΑ ΤΗ ΓΕΩΜΕΤΡΙΑ. Ο τόνος «media» του IconBtn δίνει ακριβώς
                     την όψη «πάνω σε φωτογραφία», όμως το κουτί του είναι 32 και 44 σε δάχτυλο:
                     πάνω σε μικρογραφία 84×84 που είναι η ίδια στόχος αφής («Ορισμός ως κύρια»),
                     το «×» θα έτρωγε τη γωνία που πατά ο χρήστης για να διαλέξει την κύρια. */}
-                <button onClick={e=>{e.stopPropagation();removePhoto(url)}} aria-label="Αφαίρεση" style={{position:'absolute',top:5,right:5,width:20,height:20,borderRadius:'50%',background:'var(--scrim-media)',border:'none',color:'var(--on-media)',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',lineHeight:1}}><svg aria-hidden="true" width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-                {url===form.photo_url&&<div style={{position:'absolute',inset:'auto 0 0 0',background:'var(--accent)',fontSize: 'var(--fs-xs)',color:'var(--accent-text)',textAlign:'center',fontWeight:700,fontFamily:T.font.sans,padding:'2px',letterSpacing:'0.5px'}}>ΚΥΡΙΑ</div>}
+                <button onClick={e=>{e.stopPropagation();removePhoto(url)}} aria-label={IV ? IV.remove : 'Αφαίρεση'} style={{position:'absolute',top:5,right:5,width:20,height:20,borderRadius: T.radius.pill,background:'var(--scrim-media)',border:'none',color:'var(--on-media)',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',lineHeight:1}}><svg aria-hidden="true" width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+                {url===form.photo_url&&<div style={{position:'absolute',inset:'auto 0 0 0',background:'var(--accent)',fontSize: 'var(--fs-xs)',color:'var(--accent-text)',textAlign:'center',fontWeight:700,fontFamily:T.font.sans,padding:'2px',letterSpacing:'0.5px'}}>{IV ? IV.main : 'ΚΥΡΙΑ'}</div>}
               </div>
             ))}
-            <button onClick={()=>{if(!scanning&&!photoBusy)scanRef.current?.click()}} disabled={scanning||photoBusy} title="Προσθήκη φωτογραφίας" style={{height:84,borderRadius:10,border:'1.5px dashed var(--border-accent)',background:'var(--accent-dim)',display:'flex',alignItems:'center',justifyContent:'center',cursor:(scanning||photoBusy)?'wait':'pointer',color:'var(--accent)'}}>
-              {(scanning||photoBusy)?<div style={{width:16,height:16,border:'2px solid var(--accent-border)',borderTopColor:'var(--accent)',borderRadius:'50%',animation:'invSpin 0.7s linear infinite'}}/>
+            <button onClick={()=>{if(!scanning&&!photoBusy)scanRef.current?.click()}} disabled={scanning||photoBusy} title={IV ? IV.addPhoto : 'Προσθήκη φωτογραφίας'} style={{height:84,borderRadius:10,border:'1.5px dashed var(--border-accent)',background:'var(--accent-dim)',display:'flex',alignItems:'center',justifyContent:'center',cursor:(scanning||photoBusy)?'wait':'pointer',color:'var(--accent)'}}>
+              {(scanning||photoBusy)?<div style={{width:16,height:16,border:'2px solid var(--accent-border)',borderTopColor:'var(--accent)',borderRadius: T.radius.pill,animation:'invSpin 0.7s linear infinite'}}/>
                 :<svg aria-hidden="true" width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14"/></svg>}
             </button>
           </div>
-          <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginTop: 8,fontFamily:T.font.sans}}>Κάθε νέα φωτογραφία διαβάζεται αυτόματα με AI. Πάτησε μια φωτογραφία για να την ορίσεις κύρια.</p>
+          <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginTop: 8,fontFamily:T.font.sans}}>{IV ? IV.everyNewPhotoIs : 'Κάθε νέα φωτογραφία διαβάζεται αυτόματα με AI. Πάτησε μια φωτογραφία για να την ορίσεις κύρια.'}</p>
         </div>
       )}
 
       {/* Ταυτότητα αντικειμένου — μόνο όσα ορίζει το μητρώο, με το «γιατί» τους */}
       {revealed && (<>
         <Field d={f('inv.name')}>
-          <TextInput ariaLabel={fl('inv.name')} value={form.name||''} onChange={v=>set('name',v)} placeholder="Παράδειγμα: Πλυντήριο ρούχων Bosch WAU28"/>
+          <TextInput ariaLabel={fl('inv.name')} value={form.name||''} onChange={v=>set('name',v)} placeholder={IV ? IV.exampleBoschWau28Washing : 'Παράδειγμα: Πλυντήριο ρούχων Bosch WAU28'}/>
         </Field>
         <Field d={f('inv.category')}>
-          <CustomSelect ariaLabel="Κατηγορία" value={form.category||'Λοιπά'} onChange={v=>set('category',v)} options={[...INVENTORY_CATEGORIES].map(c=>({value:c,label:inventoryLabel(c)}))}/>
+          <CustomSelect ariaLabel={IV ? IV.category3 : 'Κατηγορία'} value={form.category||'Λοιπά'} onChange={v=>set('category',v)} options={[...INVENTORY_CATEGORIES].map(c=>({value:c,label:show.inv(c)}))}/>
         </Field>
       </>)}
       <div style={{...formGrid(200, 270),gap:12}}>
         <Field d={f('inv.condition')}>
-          <CustomSelect ariaLabel="Κατάσταση" value={form.condition||'Καλή'} onChange={v=>set('condition',v)} options={CONDITIONS.map(c=>({value:c,label:conditionLabel(c)}))}/>
+          <CustomSelect ariaLabel={IV ? IV.condition4 : 'Κατάσταση'} value={form.condition||'Καλή'} onChange={v=>set('condition',v)} options={CONDITIONS.map(c=>({value:c,label:show.cond(c)}))}/>
         </Field>
         <Field d={f('inv.room')}><RoomInput value={form.room||''} onChange={v=>set('room',v)}/></Field>
       </div>
@@ -284,7 +289,7 @@ export function ItemFormModal({item,onSave,onClose,propertyId,ctx,kwhPrice,start
           κοιτούσε μια επικεφαλίδα ψάχνοντας τι έπρεπε να συμπληρώσει.
           Ο τίτλος υπάρχει μόνο όταν υπάρχει τουλάχιστον ένα πεδίο να τιτλοφορήσει. */}
       {revealed && (f('inv.purchase_date')||f('inv.value')) && (<>
-        <SectionLabel label="Αγορά"/>
+        <SectionLabel label={IV ? IV.purchase2 : 'Αγορά'}/>
         <div style={{...formGrid(200, 270),gap:12}}>
           <Field d={f('inv.purchase_date')}><DatePicker value={form.purchase_date||''} onChange={v=>set('purchase_date',v)}/></Field>
           <Field d={f('inv.value')}><NumberInput ariaLabel={fl('inv.value')} value={blankIfZero(form.purchase_value)} onChange={v=>set('purchase_value',parseFloat(v)||0)} suffix="€" min={0}/></Field>
@@ -298,13 +303,13 @@ export function ItemFormModal({item,onSave,onClose,propertyId,ctx,kwhPrice,start
           {form.receipt_doc_url
             ?<div style={{display:'flex',alignItems:'center',gap:10,padding:'10px 12px',background:'var(--bg-elevated)',border:'1px solid var(--border-subtle)',borderRadius:T.radius.inner}}>
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>
-                <span style={{flex:1,minWidth:0,fontSize: 'var(--fs-base)',color:'var(--text-primary)',fontFamily:T.font.sans,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{form.receipt_doc_name||'Συνημμένο αρχείο'}</span>
-                <LinkBtn onClick={()=>openInventoryDoc(form.receipt_doc_url)}>Άνοιγμα</LinkBtn>
-                <IconBtn label="Αφαίρεση" title="Αφαίρεση" round onClick={async()=>{const old=form.receipt_doc_url;setForm(f2=>({...f2,receipt_doc_url:'',receipt_doc_name:''}));/* Διέγραψε αμέσως μόνο αν είναι αρχείο αυτής της συνεδρίας· το αρχικά αποθηκευμένο καθαρίζεται με το save. */ if(old&&old!==item?.receipt_doc_url&&!/^https?:\/\//.test(old))await supabase.storage.from(DOCS_BUCKET).remove([old])}}><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></IconBtn>
+                <span style={{flex:1,minWidth:0,fontSize: 'var(--fs-base)',color:'var(--text-primary)',fontFamily:T.font.sans,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{form.receipt_doc_name||(IV ? IV.attachedFile : 'Συνημμένο αρχείο')}</span>
+                <LinkBtn onClick={()=>openInventoryDoc(form.receipt_doc_url, IV?.fileDidntOpen)}>{IV ? IV.open3 : 'Άνοιγμα'}</LinkBtn>
+                <IconBtn label={IV ? IV.remove : 'Αφαίρεση'} title={IV ? IV.remove : 'Αφαίρεση'} round onClick={async()=>{const old=form.receipt_doc_url;setForm(f2=>({...f2,receipt_doc_url:'',receipt_doc_name:''}));/* Διέγραψε αμέσως μόνο αν είναι αρχείο αυτής της συνεδρίας· το αρχικά αποθηκευμένο καθαρίζεται με το save. */ if(old&&old!==item?.receipt_doc_url&&!/^https?:\/\//.test(old))await supabase.storage.from(DOCS_BUCKET).remove([old])}}><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></IconBtn>
               </div>
             :<label style={{display:'flex',alignItems:'center',justifyContent:'center',gap:8,height:44,border:'1.5px dashed var(--border-default)',borderRadius:T.radius.inner,cursor:'pointer',color:'var(--text-secondary)',fontSize: 'var(--fs-base)',fontFamily:T.font.sans}}>
                 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
-                {docUp?'Ανέβασμα…':'Φωτογράφισε ή επισύναψε την απόδειξη'}
+                {docUp?(IV ? IV.uploading : 'Ανέβασμα…'):(IV ? IV.photographOrAttachThe : 'Φωτογράφισε ή επισύναψε την απόδειξη')}
                 <input type="file" accept=".pdf,image/*" style={{display:'none'}} onChange={e=>{const fl=e.target.files?.[0];if(fl)uploadReceiptDoc(fl)}}/>
               </label>}
         </Field>
@@ -314,9 +319,9 @@ export function ItemFormModal({item,onSave,onClose,propertyId,ctx,kwhPrice,start
         <div style={{padding:'12px 14px',background:'var(--bg-elevated)',borderRadius:T.radius.inner,border:'1px solid var(--border-subtle)'}}>
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 130px), 1fr))',gap:8}}>
             {[
-              {label:'Εκτιμώμενη υπολειπόμενη αξία',value:fe(calcCurrentValue({...form,id:'',user_id:''} as InventoryItem))},
-              {label:'Ποσοστό που μένει',value:fpRate(Math.max(0,100-calcDepreciationPct({...form,id:'',user_id:''} as InventoryItem)))},
-              {label:'Εκτιμώμενα χρόνια ζωής',value:`περίπου ${calcYearsLeft({...form,id:'',user_id:''} as InventoryItem)} χρόνια`},
+              {label:(IV ? IV.estimatedRemainingValue2 : 'Εκτιμώμενη υπολειπόμενη αξία'),value:fe(calcCurrentValue({...form,id:'',user_id:''} as InventoryItem))},
+              {label:(IV ? IV.shareRemaining : 'Ποσοστό που μένει'),value:fpRate(Math.max(0,100-calcDepreciationPct({...form,id:'',user_id:''} as InventoryItem)))},
+              {label:(IV ? IV.estimatedYearsOfLife : 'Εκτιμώμενα χρόνια ζωής'),value:(IV ? IV.aboutYears(calcYearsLeft({...form,id:'',user_id:''} as InventoryItem)) : `περίπου ${calcYearsLeft({...form,id:'',user_id:''} as InventoryItem)} χρόνια`)},
             ].map((k,i)=>(
               <div key={i} style={{textAlign:'center'}}>
                 <p style={{fontSize:14,fontFamily:T.font.num,fontVariantNumeric:'tabular-nums',fontWeight:700,color:'var(--text-primary)',marginBottom:2}}>{k.value}</p>
@@ -331,14 +336,14 @@ export function ItemFormModal({item,onSave,onClose,propertyId,ctx,kwhPrice,start
       {/* ΤΟ ΧΕΡΙ, ΓΙΑ ΟΣΑ ΔΕΝ ΦΩΤΟΓΡΑΦΙΖΟΝΤΑΙ. Παλιό έπιπλο χωρίς ετικέτα,
           αντικείμενο που δεν έχει πια συσκευασία, χρήστης που βιάζεται. */}
       {!revealed && (
-        <Btn field onClick={()=>setManual(true)}>Συμπλήρωση με το χέρι</Btn>
+        <Btn field onClick={()=>setManual(true)}>{IV ? IV.fillInByHand : 'Συμπλήρωση με το χέρι'}</Btn>
       )}
 
       {/* Περισσότερα — υπαρκτά αλλά σπάνια, κλειστά εξ αρχής */}
       {revealed && fields.more.length>0 && (
         <button onClick={()=>setShowMore(m=>!m)} style={{display:'flex',alignItems:'center',gap:8,width:'100%',textAlign:'left',padding:'11px 14px',borderRadius:T.radius.inner,border:'1px solid var(--border-subtle)',background:'var(--bg-elevated)',cursor:'pointer',fontFamily:T.font.sans}}>
           <svg aria-hidden="true" width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{color:'var(--text-tertiary)',transform:showMore?'rotate(90deg)':'none',transition:'transform 0.15s'}}><path d="m9 18 6-6-6-6"/></svg>
-          <span style={{flex:1,fontSize: 'var(--fs-base)',fontWeight:500,color:'var(--text-primary)'}}>Περισσότερα: εγγύηση, ταυτότητα συσκευής{isElectric?', ενέργεια':''} και κόστος αντικατάστασης</span>
+          <span style={{flex:1,fontSize: 'var(--fs-base)',fontWeight:500,color:'var(--text-primary)'}}>{IV ? IV.moreWarrantyDeviceIdentity : 'Περισσότερα: εγγύηση, ταυτότητα συσκευής'}{isElectric?(IV ? IV.energy : ', ενέργεια'):''}{IV ? IV.andReplacementCost : ' και κόστος αντικατάστασης'}</span>
         </button>
       )}
       {revealed&&showMore&&(<>
@@ -356,8 +361,8 @@ export function ItemFormModal({item,onSave,onClose,propertyId,ctx,kwhPrice,start
             να μοιράζονται σειρά. */}
         <Field d={f('inv.brand_model')}>
           <div style={{...formGrid(160, 300),gap:10}}>
-            <TextInput ariaLabel="Μάρκα" value={form.brand||''} onChange={v=>set('brand',v)} placeholder="Bosch"/>
-            <TextInput ariaLabel="Μοντέλο" value={form.model||''} onChange={v=>set('model',v)} placeholder="WAU28PI0GR"/>
+            <TextInput ariaLabel={IV ? IV.brand : 'Μάρκα'} value={form.brand||''} onChange={v=>set('brand',v)} placeholder="Bosch"/>
+            <TextInput ariaLabel={IV ? IV.model : 'Μοντέλο'} value={form.model||''} onChange={v=>set('model',v)} placeholder="WAU28PI0GR"/>
           </div>
         </Field>
         <div style={{...formGrid(200, 270),gap:12}}>
@@ -368,34 +373,34 @@ export function ItemFormModal({item,onSave,onClose,propertyId,ctx,kwhPrice,start
           <NumberInput ariaLabel={fl('inv.replacement_cost')} value={blankIfZero(form.replacement_cost)} onChange={v=>set('replacement_cost',parseFloat(v)||0)} suffix="€" min={0}/>
         </Field>
         {isElectric&&(<>
-          <SectionLabel label="Ενέργεια"/>
+          <SectionLabel label={IV ? IV.energy2 : 'Ενέργεια'}/>
           {/* ═══ Ο ΚΩΔΙΚΟΣ ΤΗΣ ΕΤΙΚΕΤΑΣ ΠΡΩΤΟΣ, ΤΑ ΠΕΔΙΑ ΜΕΤΑ ═══════════════════
               Ό,τι ακολουθεί από κάτω το δηλώνει ήδη ο κατασκευαστής στο
               ευρωπαϊκό μητρώο. Το να ζητηθεί πρώτα το χέρι και μετά να
               προσφερθεί ο εύκολος δρόμος είναι η ίδια αντιστροφή που είχε και η
               φωτογραφία: ο χρήστης προλαβαίνει να πληκτρολογήσει. */}
           <div>
-            <label style={labelStyle}>Ενεργειακή ετικέτα (μητρώο EPREL)</label>
+            <label style={labelStyle}>{IV ? IV.energyLabelEprelRegistry : 'Ενεργειακή ετικέτα (μητρώο EPREL)'}</label>
             <div style={{...formGrid(200, 150),gap:10}}>
               {/* Μόλις αλλάξει ο κωδικός, η αναφορά στην πηγή σβήνει: θα έδειχνε
                   τη ΓΕΙΤΟΝΙΚΗ καταχώρηση για νούμερα που δεν ήρθαν από εκείνη. */}
-              <TextInput ariaLabel="Σύνδεσμος ή κωδικός μητρώου EPREL" value={eprelInput}
+              <TextInput ariaLabel={IV ? IV.eprelRegistryLinkOr : 'Σύνδεσμος ή κωδικός μητρώου EPREL'} value={eprelInput}
                 onChange={v=>{setEprelInput(v);setEprelSource('')}}
                 placeholder="eprel.ec.europa.eu/screen/product/…"/>
               <Btn onClick={fillFromEprel} disabled={eprelBusy||!eprelInput.trim()}>
-                {eprelBusy?'Ανάγνωση…':'Συμπλήρωση'}
+                {eprelBusy?(IV ? IV.reading : 'Ανάγνωση…'):(IV ? IV.fillIn : 'Συμπλήρωση')}
               </Btn>
             </div>
             {/* Η ΠΗΓΗ ΜΕΝΕΙ ΟΡΑΤΗ. Νούμερα που μπήκαν μόνα τους χωρίς τρόπο να
                 ελεγχθούν είναι χειρότερα από νούμερα που έγραψε ο χρήστης. */}
             <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans,lineHeight:1.45,marginTop: 4}}>
               {eprelSource
-                ? <>Συμπληρώθηκαν από τον κατασκευαστή. <a href={eprelSource} target="_blank" rel="noopener noreferrer" style={{color:'var(--accent)'}}>Η καταχώρηση στο μητρώο</a></>
-                : 'Σάρωσε το QR της ενεργειακής ετικέτας και επικόλλησε τον σύνδεσμο. Μάρκα, μοντέλο, κλάση και κατανάλωση έρχονται όπως τα δηλώνει ο κατασκευαστής.'}
+                ? <>{IV ? IV.filledInFromThe : 'Συμπληρώθηκαν από τον κατασκευαστή. '}<a href={eprelSource} target="_blank" rel="noopener noreferrer" style={{color:'var(--accent)'}}>{IV ? IV.theRegistryEntry : 'Η καταχώρηση στο μητρώο'}</a></>
+                : (IV ? IV.scanTheQrCode : 'Σάρωσε το QR της ενεργειακής ετικέτας και επικόλλησε τον σύνδεσμο. Μάρκα, μοντέλο, κλάση και κατανάλωση έρχονται όπως τα δηλώνει ο κατασκευαστής.')}
             </p>
           </div>
           <Field d={f('inv.energy_class')}>
-            <CustomSelect ariaLabel="Ενεργειακή κλάση" value={form.energy_class||''} onChange={v=>set('energy_class',v)} options={[{value:'',label:'Δεν γνωρίζω'},...ENERGY_CLASSES.map(c=>({value:c,label:c}))]}/>
+            <CustomSelect ariaLabel={IV ? IV.energyClass3 : 'Ενεργειακή κλάση'} value={form.energy_class||''} onChange={v=>set('energy_class',v)} options={[{value:'',label:(IV ? IV.iDonTKnow : 'Δεν γνωρίζω')},...ENERGY_CLASSES.map(c=>({value:c,label:c}))]}/>
           </Field>
           {/* ═══ ΤΡΕΙΣ ΤΡΟΠΟΙ, ΓΙΑΤΙ Η ΕΤΙΚΕΤΑ ΔΗΛΩΝΕΙ ΔΙΑΦΟΡΕΤΙΚΟ ΜΕΓΕΘΟΣ ══════
               Η φόρμα ρωτούσε ΠΑΝΤΑ Watt και ώρες την ημέρα. Το πλυντήριο όμως
@@ -410,28 +415,28 @@ export function ItemFormModal({item,onSave,onClose,propertyId,ctx,kwhPrice,start
               πρόταση θα πέφτει έξω τις μισές φορές· γι' αυτό αποθηκεύεται και
               δεν συνάγεται κάθε φορά από το είδος. */}
           <div>
-            <label style={labelStyle}>Πώς μετριέται</label>
-            <CustomSelect ariaLabel="Πώς μετριέται" value={energyMode} onChange={v=>set('energy_mode',v as EnergyMode)}
-              options={(['cycles','annual','hours'] as const).map(m=>({value:m,label:ENERGY_MODE_LABEL[m]}))}/>
+            <label style={labelStyle}>{IV ? IV.howItSMeasured : 'Πώς μετριέται'}</label>
+            <CustomSelect ariaLabel={IV ? IV.howItSMeasured : 'Πώς μετριέται'} value={energyMode} onChange={v=>set('energy_mode',v as EnergyMode)}
+              options={(['cycles','annual','hours'] as const).map(m=>({value:m,label:IV ? IV.energyMode[m] : ENERGY_MODE_LABEL[m]}))}/>
           </div>
           {energyMode==='cycles'&&(
             <Field d={f('inv.power_use')}>
               <div style={{...formGrid(160, 220),gap:12}}>
-                <NumberInput ariaLabel="Κιλοβατώρες ανά 100 κύκλους" value={blankIfZero(form.kwh_per_100_cycles)} onChange={v=>set('kwh_per_100_cycles',parseFloat(v)||0)} suffix="kWh/100" min={0}/>
-                <NumberInput ariaLabel="Κύκλοι ανά μήνα" value={blankIfZero(form.cycles_per_month)} onChange={v=>set('cycles_per_month',parseFloat(v)||0)} suffix="φορές/μήνα" min={0}/>
+                <NumberInput ariaLabel={IV ? IV.kilowattHoursPer100 : 'Κιλοβατώρες ανά 100 κύκλους'} value={blankIfZero(form.kwh_per_100_cycles)} onChange={v=>set('kwh_per_100_cycles',parseFloat(v)||0)} suffix="kWh/100" min={0}/>
+                <NumberInput ariaLabel={IV ? IV.cyclesPerMonth : 'Κύκλοι ανά μήνα'} value={blankIfZero(form.cycles_per_month)} onChange={v=>set('cycles_per_month',parseFloat(v)||0)} suffix={IV ? IV.timesMonth : 'φορές/μήνα'} min={0}/>
               </div>
             </Field>
           )}
           {energyMode==='annual'&&(
             <Field d={f('inv.power_use')}>
-              <NumberInput ariaLabel="Κιλοβατώρες ανά έτος" value={blankIfZero(form.annual_kwh)} onChange={v=>set('annual_kwh',parseFloat(v)||0)} suffix="kWh/έτος" min={0}/>
+              <NumberInput ariaLabel={IV ? IV.kilowattHoursPerYear : 'Κιλοβατώρες ανά έτος'} value={blankIfZero(form.annual_kwh)} onChange={v=>set('annual_kwh',parseFloat(v)||0)} suffix={IV ? IV.kwhYear : 'kWh/έτος'} min={0}/>
             </Field>
           )}
           {energyMode==='hours'&&(
             <Field d={f('inv.power_use')}>
               <div style={{...formGrid(160, 220),gap:12}}>
-                <NumberInput ariaLabel="Ισχύς σε βατ" value={blankIfZero(form.power_watts)} onChange={v=>set('power_watts',parseFloat(v)||0)} suffix="W" min={0}/>
-                <NumberInput ariaLabel="Ώρες χρήσης ανά ημέρα" value={blankIfZero(form.daily_hours_use)} onChange={v=>set('daily_hours_use',parseFloat(v)||0)} suffix="ώρες/ημέρα" min={0} max={24}/>
+                <NumberInput ariaLabel={IV ? IV.powerInWatts : 'Ισχύς σε βατ'} value={blankIfZero(form.power_watts)} onChange={v=>set('power_watts',parseFloat(v)||0)} suffix="W" min={0}/>
+                <NumberInput ariaLabel={IV ? IV.hoursOfUsePer : 'Ώρες χρήσης ανά ημέρα'} value={blankIfZero(form.daily_hours_use)} onChange={v=>set('daily_hours_use',parseFloat(v)||0)} suffix={IV ? IV.hoursDay : 'ώρες/ημέρα'} min={0} max={24}/>
               </div>
             </Field>
           )}
@@ -440,9 +445,9 @@ export function ItemFormModal({item,onSave,onClose,propertyId,ctx,kwhPrice,start
               δηλώσει και που άλλαζε το συμπέρασμα κάθε συσκευής. */}
           {liveKwh>0&&(
             <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 110px), 1fr))',gap:8,padding:'12px 14px',background:'var(--bg-elevated)',borderRadius:T.radius.inner,border:'1px solid var(--border-subtle)'}}>
-              {[{label:'kWh/μήνα',value:fn(liveKwh,1)},{label:'kWh/έτος',value:fn(liveKwh*12)},
-                {label:'Κόστος/μήνα',value:kwhPrice>0?fe(liveKwh*kwhPrice):fe(0)},
-                {label:'Κόστος/έτος',value:kwhPrice>0?fe(liveKwh*kwhPrice*12):fe(0)}].map((k,i)=>(
+              {[{label:(IV ? IV.kwhMonth : 'kWh/μήνα'),value:fn(liveKwh,1)},{label:(IV ? IV.kwhYear : 'kWh/έτος'),value:fn(liveKwh*12)},
+                {label:(IV ? IV.costMonth : 'Κόστος/μήνα'),value:kwhPrice>0?fe(liveKwh*kwhPrice):fe(0)},
+                {label:(IV ? IV.costYear : 'Κόστος/έτος'),value:kwhPrice>0?fe(liveKwh*kwhPrice*12):fe(0)}].map((k,i)=>(
                 <div key={i} style={{textAlign:'center'}}>
                   <p style={{fontSize: 'var(--fs-base)',fontFamily:T.font.num,fontVariantNumeric:'tabular-nums',fontWeight:700,color:'var(--text-primary)',marginBottom:2}}>{k.value}</p>
                   <p style={{fontWeight: 600, fontSize: 'var(--fs-base)', lineHeight: 1.3,color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{k.label}</p>
@@ -450,14 +455,14 @@ export function ItemFormModal({item,onSave,onClose,propertyId,ctx,kwhPrice,start
               ))}
               <p style={{gridColumn:'1/-1',fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans,lineHeight:1.45}}>
                 {kwhPrice>0
-                  ? `Στην τιμή ${feRate(kwhPrice)} ανά κιλοβατώρα, όπως προκύπτει από τον λογαριασμό ρεύματός σου.`
-                  : 'Για να δεις κόστος σε ευρώ, σάρωσε έναν λογαριασμό ρεύματος ή δήλωσε την τιμή €/kWh στην Επισκόπηση. Δεν βάζουμε δική μας τιμή.'}
+                  ? (IV ? IV.atPerKilowattHour(feRate(kwhPrice)) : `Στην τιμή ${feRate(kwhPrice)} ανά κιλοβατώρα, όπως προκύπτει από τον λογαριασμό ρεύματός σου.`)
+                  : (IV ? IV.toSeeACost : 'Για να δεις κόστος σε ευρώ, σάρωσε έναν λογαριασμό ρεύματος ή δήλωσε την τιμή €/kWh στην Επισκόπηση. Δεν βάζουμε δική μας τιμή.')}
               </p>
             </div>
           )}
         </>)}
         <Field d={f('inv.notes')}>
-          <Textarea dictation value={form.notes||''} onChange={v=>set('notes',v)} placeholder="Παρατηρήσεις, ιστορικό, χαρακτηριστικά…" rows={2}/>
+          <Textarea dictation value={form.notes||''} onChange={v=>set('notes',v)} placeholder={IV ? IV.remarksHistoryFeatures : 'Παρατηρήσεις, ιστορικό, χαρακτηριστικά…'} rows={2}/>
         </Field>
       </>)}
     </Modal>

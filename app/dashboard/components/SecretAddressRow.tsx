@@ -20,6 +20,7 @@
 import { useState, type ReactNode } from 'react';
 import { T, TT, Btn } from '@/components/Theme';
 import { SetRow } from './SettingsKit';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 interface Props {
   title: string;
@@ -45,6 +46,7 @@ export default function SecretAddressRow({
   const [copied, setCopied] = useState(false);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const C = useAppEn('settings')?.secret;
 
   const copy = async () => {
     try {
@@ -65,7 +67,7 @@ export default function SecretAddressRow({
 
   return (
     <SetRow title={title} desc={desc}
-      control={value ? <Btn variant="secondary" onClick={copy}>{copied ? 'Αντιγράφηκε' : 'Αντιγραφή'}</Btn> : undefined}>
+      control={value ? <Btn variant="secondary" onClick={copy}>{copied ? (C ? C.copied : 'Αντιγράφηκε') : (C ? C.copy : 'Αντιγραφή')}</Btn> : undefined}>
 
       {!loaded ? null : !value ? (
         <div style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>{unavailable}</div>
@@ -83,13 +85,13 @@ export default function SecretAddressRow({
           {asking ? (
             <div style={{ marginTop: 12, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               <span style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>{rotateHint}</span>
-              <Btn variant="primary" onClick={rotate} disabled={busy}>{busy ? 'Αλλάζει…' : 'Νέα διεύθυνση'}</Btn>
-              <Btn variant="secondary" onClick={() => setAsking(false)} disabled={busy}>Ακύρωση</Btn>
+              <Btn variant="primary" onClick={rotate} disabled={busy}>{busy ? (C ? C.changing : 'Αλλάζει…') : (C ? C.fresh : 'Νέα διεύθυνση')}</Btn>
+              <Btn variant="secondary" onClick={() => setAsking(false)} disabled={busy}>{C ? C.cancel : 'Ακύρωση'}</Btn>
             </div>
           ) : (
             <div style={{ marginTop: 12, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {actions}
-              <Btn variant="secondary" onClick={() => setAsking(true)}>Αλλαγή διεύθυνσης</Btn>
+              <Btn variant="secondary" onClick={() => setAsking(true)}>{C ? C.change : 'Αλλαγή διεύθυνσης'}</Btn>
             </div>
           )}
         </>

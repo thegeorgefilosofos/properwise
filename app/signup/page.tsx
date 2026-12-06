@@ -1,5 +1,5 @@
 'use client'
-import { Btn, LinkBtn, ChipToggle } from '@/components/ThemeCore'
+import { Btn, LinkBtn, Segmented } from '@/components/ThemeCore'
 import { T } from '@/components/tokens'
 import { KIND_LABEL, type FirmKind } from '@/lib/data/firmWords'
 import { FIRM_TERMS_VERSION } from '@/lib/legal/firms'
@@ -822,7 +822,7 @@ export default function SignupPage() {
                   και το κρίνει ο server. */}
               {isReferralCode(refCode) && (
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '12px 14px', marginBottom: chosenPlan ? 12 : 24, borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}>
-                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--text-tertiary)', flexShrink: 0, marginTop: 8 }} />
+                  <span style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: 'var(--text-tertiary)', flexShrink: 0, marginTop: 8 }} />
                   {/* ΤΕΣΣΕΡΙΣ ΩΣ ΠΕΝΤΕ ΓΡΑΜΜΕΣ ΣΕ ΣΤΗΛΗ 400. Το πλαίσιο αφαιρεί το γέμισμα των 14 κι
                       την κουκκίδα με το κενό της, οπότε στο κείμενο μένουν 354: 208 χαρακτήρες
                       στα 13. Ριγμένη δεξιά άκρη ακριβώς πάνω από το πλαίσιο του τιμοκαταλόγου
@@ -923,7 +923,7 @@ export default function SignupPage() {
                   είναι επιλεγμένο, η ένδειξη μένει εδώ με τον δρόμο πίσω. */}
               {!A && firm && (
                 <div role="note" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '10px 14px', marginBottom: 20, borderRadius: T.radius.inner, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', fontSize: 14, color: 'var(--text-primary)', fontWeight: 600 }}>
-                  Λογαριασμός λογιστή ή γραφείου
+                  Λογαριασμός γραφείου
                   <LinkBtn className="po-tap-inline" onClick={() => { setAccountKind('owner'); setError('') }}>Είμαι ιδιοκτήτης</LinkBtn>
                 </div>
               )}
@@ -949,15 +949,9 @@ export default function SignupPage() {
                   {/* ΔΥΟ ΕΙΔΗ, ΔΥΟ ΚΟΥΜΠΙΑ. Ίδια ράγα με τον τύπο λογαριασμού: ένα
                       dropdown για δύο επιλογές κρύβει τη μία από τις δύο. */}
                   <div>
-                    <span id="su-kind" className="po-field-label">Είδος</span>
-                    <div role="group" aria-labelledby="su-kind" className="po-seg" style={{
-                      display: 'flex', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)',
-                      borderRadius: T.radius.chip, padding: 4, gap: 2, flexWrap: 'wrap',
-                    }}>
-                      {(Object.keys(KIND_LABEL) as FirmKind[]).map(k => (
-                        <ChipToggle key={k} shape="seg" grow on={firmKind === k} onClick={() => setFirmKind(k)}>{KIND_LABEL[k]}</ChipToggle>
-                      ))}
-                    </div>
+                    <span className="po-field-label" aria-hidden="true">Είδος</span>
+                    <Segmented label="Είδος" fill wrap value={firmKind} onChange={setFirmKind}
+                      options={(Object.keys(KIND_LABEL) as FirmKind[]).map(k => ({ value: k, label: KIND_LABEL[k] }))} />
                   </div>
                 </>}
                 <div>

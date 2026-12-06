@@ -12,7 +12,8 @@
 // Οτιδήποτε δεν είναι σκαλί δεν μπαίνει εδώ: ένα ταμπλό γεμάτο θόρυβο δεν
 // διαβάζεται.
 //
-// ΚΑΙ ΤΕΣΣΕΡΑ ΣΚΑΛΙΑ ΤΗΣ ΥΠΟΔΟΧΗΣ (19/10/2026). Ανάμεσα στο `signed_up` και στο
+// ΚΑΙ ΤΑ ΣΚΑΛΙΑ ΤΗΣ ΥΠΟΔΟΧΗΣ (19/10/2026· το «Αργότερα» έφυγε με την υποδοχή
+// στις 29/11/2026). Ανάμεσα στο `signed_up` και στο
 // `property_added` δεν καταγραφόταν τίποτα: τέσσερις κάρτες καλωσορίσματος και
 // ένας οδηγός πέντε βημάτων. Οι νέοι χρήστες χωρίς ακίνητο είχαν όλοι
 // `welcomed=true` και κανείς δεν ήξερε αν έφυγαν με «Αργότερα» στην πρώτη
@@ -40,8 +41,6 @@ type SupaClient = ReturnType<typeof createClient>;
 export const PRODUCT_EVENTS = {
   /** Πάτησε το κουμπί εγγραφής. Η κορυφή του χωνιού μέσα στην εφαρμογή. */
   signed_up: 'signed_up',
-  /** Έκλεισε την υποδοχή με «Αργότερα»· `card` η κάρτα (1 έως 4). */
-  welcome_later: 'welcome_later',
   /** Άνοιξε ο οδηγός νέου ακινήτου· `from` από πού (`WIZARD_FROM`). */
   wizard_opened: 'wizard_opened',
   /** Έκλεισε ο οδηγός χωρίς αποθήκευση· `step` το βήμα (1 έως 4· ως τις 20/10/2026 ήταν πέντε, με τις «Επαφές» στο 4). */
@@ -74,6 +73,17 @@ export const PRODUCT_EVENTS = {
    * Φορτίο: `paidProps`, μόνο η λέξη της αφετηρίας.
    */
   paid_marked: 'paid_marked',
+  /**
+   * Η χρονιά του ιδιοκτήτη έγινε «έτοιμη για τον λογιστή»
+   * (lib/accounting/yearReady.ts). Ο βόρειος αστέρας: πόσοι ιδιοκτήτες φτάνουν
+   * εδώ. Μία φορά ανά χρονιά και περιηγητή. Φορτίο: `yearReadyProps`.
+   */
+  year_ready: 'year_ready',
+  /**
+   * Πήρε το αρχείο για τον λογιστή, στη μορφή που διάλεξε ο λογιστής
+   * (lib/accounting/exportFormats.ts). Φορτίο: `exportSentProps`.
+   */
+  export_sent: 'export_sent',
   /** Ξεκίνησε δοκιμή. */
   trial_started: 'trial_started',
   /** Πλήρωσε. Το μόνο γεγονός που μετρά στο τέλος. */
@@ -85,13 +95,16 @@ export type ProductEvent = typeof PRODUCT_EVENTS[keyof typeof PRODUCT_EVENTS];
 /** Μετρήσιμα χαρακτηριστικά. Ποτέ προσωπικά δεδομένα, ποτέ ποσά. */
 export type EventProps = Record<string, string | number | boolean>;
 
-/** Οι αφετηρίες του οδηγού: υποδοχή, άδειος πίνακας, σάρωση από την υποδοχή, κάθε άλλο σημείο. */
-export const WIZARD_FROM = ['welcome', 'empty', 'scan', 'other'] as const;
+/**
+ * Οι αφετηρίες του οδηγού: άδειος πίνακας, σάρωση χωρίς ακίνητο, κάθε άλλο
+ * σημείο. Η «welcome» έφυγε με την υποδοχή (29/11/2026): η κενή οθόνη είναι
+ * πια το καλωσόρισμα και μετρά ως «empty».
+ */
+export const WIZARD_FROM = ['empty', 'scan', 'other'] as const;
 export type WizardFrom = typeof WIZARD_FROM[number];
 
 /** Τα σκαλιά της υποδοχής με τα χαρακτηριστικά τους. Τίποτα άλλο δεν περνά. */
 export type OnboardingStep =
-  | { event: typeof PRODUCT_EVENTS.welcome_later; card: number }
   | { event: typeof PRODUCT_EVENTS.wizard_opened; from: WizardFrom }
   | { event: typeof PRODUCT_EVENTS.wizard_closed; step: number }
   | { event: typeof PRODUCT_EVENTS.scan_opened };
@@ -113,7 +126,6 @@ const ordinal = (n: unknown): number => {
  */
 export function onboardingProps(s: OnboardingStep): EventProps {
   switch (s.event) {
-    case 'welcome_later': return { card: ordinal(s.card) };
     case 'wizard_opened': return { from: (WIZARD_FROM as readonly string[]).includes(s.from) ? s.from : 'other' };
     case 'wizard_closed': return { step: ordinal(s.step) };
     default: return {};
@@ -142,6 +154,27 @@ export type PaidVia = typeof PAID_VIA[number];
 /** Το φορτίο του `paid_marked`: μόνο μία λέξη του `PAID_VIA`. Κανένα ποσό, καμία προθεσμία. */
 export function paidProps(via: PaidVia): EventProps {
   return { via: (PAID_VIA as readonly string[]).includes(via) ? via : 'app' };
+}
+
+/** Το φορτίο του `year_ready`: η χρονιά και πόσα ακίνητα. Κανένα όνομα, κανένα ποσό. */
+export function yearReadyProps(p: { year: number; properties: number }): EventProps {
+  const y = Math.floor(Number(p.year));
+  return { year: Number.isFinite(y) && y >= 2000 && y <= 2100 ? y : 0, properties: ordinal(p.properties) };
+}
+
+/** Οι μορφές του αρχείου του λογιστή που περνούν ως λέξη (lib/accounting/exportFormats.ts). */
+export const EXPORT_FORMAT_WORDS = ['pylon_kiniseis', 'neutral_csv'] as const;
+
+/**
+ * Το φορτίο του `export_sent`: η μορφή ως σταθερή λέξη, αν τη διάλεξε λογιστής
+ * και αν η χρονιά ήταν έτοιμη τη στιγμή της λήψης.
+ */
+export function exportSentProps(p: { format: string; byAccountant: boolean; ready: boolean }): EventProps {
+  return {
+    format: (EXPORT_FORMAT_WORDS as readonly string[]).includes(p.format) ? p.format : 'other',
+    by_accountant: p.byAccountant === true,
+    ready: p.ready === true,
+  };
 }
 
 /** Καταγράφει ένα σκαλί της υποδοχής. Όπως η `track`: δεν πετάει, καλείται με `void`. */

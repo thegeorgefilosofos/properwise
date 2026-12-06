@@ -75,7 +75,6 @@ export const PORTAL_EN = {
   property: 'Property',
   noLease: 'The lease details haven’t been filled in yet.',
   requestTitle: 'Send a request to the owner',
-  requestSub: 'A repair, a question or anything else you need. The owner sees it right away.',
   sent: 'Request sent. Thank you.',
   newRequest: 'New request',
   photosLostOne: 'One photo didn’t upload.',
@@ -165,6 +164,8 @@ export const UNSUB_EN = {
   market: 'Unsubscribe from market data',
   all: 'Unsubscribe from everything',
   none: 'You’ve unsubscribed from all newsletters.',
+  weekly: 'Unsubscribe from the summary',
+  weeklyDone: 'You’ve unsubscribed from the weekly summary.',
 };
 
 /** Η επιβεβαίωση της διεύθυνσης υπενθυμίσεων (app/epivevaiosi-email/[token]). */

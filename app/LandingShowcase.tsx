@@ -93,9 +93,9 @@ export default function LandingShowcase() {
               Οι κουκκίδες δηλώνουν `flex-shrink: 0` και το πλαίσιο κόβει με
               αποσιωπητικά: σε οποιοδήποτε πλάτος, η μπάρα μένει μπάρα. */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '13px 16px', borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-elevated)' }}>
-            <span style={{ width: 11, height: 11, borderRadius: '50%', background: 'var(--border-strong)', flexShrink: 0 }} />
-            <span style={{ width: 11, height: 11, borderRadius: '50%', background: 'var(--border-strong)', flexShrink: 0 }} />
-            <span style={{ width: 11, height: 11, borderRadius: '50%', background: 'var(--border-strong)', flexShrink: 0 }} />
+            <span style={{ width: 11, height: 11, borderRadius: T.radius.pill, background: 'var(--border-strong)', flexShrink: 0 }} />
+            <span style={{ width: 11, height: 11, borderRadius: T.radius.pill, background: 'var(--border-strong)', flexShrink: 0 }} />
+            <span style={{ width: 11, height: 11, borderRadius: T.radius.pill, background: 'var(--border-strong)', flexShrink: 0 }} />
             {/* ΤΙΤΛΟΣ ΠΑΡΑΘΥΡΟΥ, ΟΧΙ ΚΟΥΜΠΙ (16/11/2026). Η μπάρα είχε το «Δες πώς
                 λειτουργεί ↓» ως χάπι στη θέση της διεύθυνσης (28/10/2026): ένα
                 κουμπί μέσα σε ψεύτικο παράθυρο διαβαζόταν ως μέρος της εικόνας,

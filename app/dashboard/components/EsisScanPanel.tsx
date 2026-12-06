@@ -4,6 +4,7 @@ import { NumberInput, CustomSelect, Toggle, InfoChip } from './UIComponents'
 import { T, TT, fp, fn, fixedCols, Stat, widestOf } from '@/components/Theme'
 import { useDocScan, scanNum, ScanUploadRow, ScanErrorNote } from './LoanDocScan'
 import { analyzeEsis, esisVerdictLabel } from '@/lib/loans/esis'
+import { useAppEn } from '@/lib/i18n/appEn'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ΑΝΑΛΥΣΗ ΓΡΑΠΤΗΣ ΠΡΟΣΦΟΡΑΣ ΤΡΑΠΕΖΑΣ (ΔΕΛΤΙΟ ESIS)
@@ -63,6 +64,7 @@ export default function EsisScanPanel({
 }:{
   defaultAmount?:number; defaultYears?:number; benchmarkAprc?:number; fmtEur:(n:number)=>string;
 }) {
+  const LN = useAppEn('loan');
   const font = T.font.sans
   const [vhE,setVhE] = useState(false)
   const [scanned,setScanned] = useState(false)
@@ -101,49 +103,49 @@ export default function EsisScanPanel({
     amount:Number(amount)||0, years:Number(years)||1,
     nominalRatePct:Number(nominal)||0, aprcPct:Number(aprc)||undefined,
     monthlyPayment:Number(monthly)||undefined,
-    fees:[{ label:'Έξοδα', amount:Number(fees)||0 }],
+    fees:[{ label:(LN ? LN.costs : 'Έξοδα'), amount:Number(fees)||0 }],
     insuranceMonthly:Number(insurance)||0, prepaymentPenalty:prepay,
     rateType:asRateType(rateType), bank,
   }, benchmarkAprc!=null ? { benchmarkAprc } : undefined)
 
   const costTiles = [
-    { l:'ΣΕΠΠΕ (πραγματικό)', v:fp(res.aprc) },
-    { l:'Ονομαστικό επιτόκιο', v:fp(res.nominal) },
-    { l:'Δόση', v:fmtEur(res.monthly) },
-    { l:'Σύνολο τόκων', v:fmtEur(res.totalInterest) },
-    { l:'Έξοδα', v:fmtEur(res.totalFees) },
-    { l:'Ασφάλειες (διάρκεια)', v:fmtEur(res.totalInsurance) },
+    { l:(LN ? LN.aprcReal : 'ΣΕΠΠΕ (πραγματικό)'), v:fp(res.aprc) },
+    { l:(LN ? LN.nominalRate : 'Ονομαστικό επιτόκιο'), v:fp(res.nominal) },
+    { l:(LN ? LN.instalment3 : 'Δόση'), v:fmtEur(res.monthly) },
+    { l:(LN ? LN.totalInterest : 'Σύνολο τόκων'), v:fmtEur(res.totalInterest) },
+    { l:(LN ? LN.costs : 'Έξοδα'), v:fmtEur(res.totalFees) },
+    { l:(LN ? LN.insuranceTerm : 'Ασφάλειες (διάρκεια)'), v:fmtEur(res.totalInsurance) },
   ]
 
   return (
     <div style={{display:'flex',flexDirection:'column',gap:14}}>
       <ScanUploadRow
-        description="Ανέβασε το Τυποποιημένο Ευρωπαϊκό Δελτίο Πληροφοριών (ESIS) ή τη γραπτή προσφορά που σου έδωσε η τράπεζα, ή πληκτρολόγησε τα νούμερα. Το εργαλείο αποκαλύπτει το πραγματικό κόστος αυτής της προσφοράς (ΣΕΠΠΕ) πέρα από το διαφημιζόμενο επιτόκιο."
-        action="Ανέβασε δελτίο ESIS"
+        description={LN ? LN.uploadTheEuropeanStandardised : 'Ανέβασε το Τυποποιημένο Ευρωπαϊκό Δελτίο Πληροφοριών (ESIS) ή τη γραπτή προσφορά που σου έδωσε η τράπεζα, ή πληκτρολόγησε τα νούμερα. Το εργαλείο αποκαλύπτει το πραγματικό κόστος αυτής της προσφοράς (ΣΕΠΠΕ) πέρα από το διαφημιζόμενο επιτόκιο.'}
+        action={LN ? LN.uploadAnEsisSheet : 'Ανέβασε δελτίο ESIS'}
         scanning={scanning}
         onFile={scanFile}
         icon={<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h4"/></svg>}
       />
 
-      <ScanErrorNote error={error} text={errorText} hint="Μπορείς να πληκτρολογήσεις τα νούμερα παρακάτω." />
+      <ScanErrorNote error={error} text={errorText} hint={LN ? LN.youCanTypeThe : 'Μπορείς να πληκτρολογήσεις τα νούμερα παρακάτω.'} />
 
       {scanned && !scanning && !error && (
-        <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:font}}>Τα πεδία συμπληρώθηκαν από την προσφορά. Έλεγξε και διόρθωσε αν χρειάζεται.</p>
+        <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:font}}>{LN ? LN.theFieldsWereFilled : 'Τα πεδία συμπληρώθηκαν από την προσφορά. Έλεγξε και διόρθωσε αν χρειάζεται.'}</p>
       )}
 
       {/* Στοιχεία προσφοράς — πληκτρολόγηση/διόρθωση (θαμπώνουν όσο τρέχει η ανάλυση AI) */}
       {/* Επτά πεδία, τέσσερα και τρία. Ρητό πλήθος στηλών: με ελεύθερο πλάτος
           στήλης το ίδιο παράθυρο έδινε άλλη διάταξη σε κάθε επίπεδο zoom. */}
       <div {...fixedCols(4, 10)} style={{...fixedCols(4, 10).style,opacity:scanning?0.5:1,pointerEvents:scanning?'none':'auto',transition:'opacity 0.2s'}} aria-busy={scanning}>
-        <NumberInput label="Ποσό δανείου" value={amount} onChange={setAmount} suffix="€"/>
-        <NumberInput label="Διάρκεια" value={years} onChange={setYears} suffix="έτη"/>
-        <NumberInput label="Ονομαστικό επιτόκιο" value={nominal} onChange={setNominal} suffix="%"/>
-        <NumberInput label="ΣΕΠΠΕ (APRC)" value={aprc} onChange={setAprc} suffix="%" placeholder="αυτόματο"/>
-        <NumberInput label="Έξοδα (σύνολο)" value={fees} onChange={setFees} suffix="€"/>
-        <NumberInput label="Ασφάλιστρα ανά μήνα" value={insurance} onChange={setInsurance} suffix="€"/>
-        <CustomSelect label="Τύπος επιτοκίου" value={rateType} onChange={setRateType} options={RATE_OPTIONS}/>
+        <NumberInput label={LN ? LN.loanAmount : 'Ποσό δανείου'} value={amount} onChange={setAmount} suffix="€"/>
+        <NumberInput label={LN ? LN.term : 'Διάρκεια'} value={years} onChange={setYears} suffix={LN ? LN.years8 : 'έτη'}/>
+        <NumberInput label={LN ? LN.nominalRate : 'Ονομαστικό επιτόκιο'} value={nominal} onChange={setNominal} suffix="%"/>
+        <NumberInput label={LN ? LN.aprc : 'ΣΕΠΠΕ (APRC)'} value={aprc} onChange={setAprc} suffix="%" placeholder={LN ? LN.automatic : 'αυτόματο'}/>
+        <NumberInput label={LN ? LN.costsTotal : 'Έξοδα (σύνολο)'} value={fees} onChange={setFees} suffix="€"/>
+        <NumberInput label={LN ? LN.insuranceAMonth : 'Ασφάλιστρα ανά μήνα'} value={insurance} onChange={setInsurance} suffix="€"/>
+        <CustomSelect label={LN ? LN.rateType : 'Τύπος επιτοκίου'} value={rateType} onChange={setRateType} options={LN ? RATE_OPTIONS.map(o => ({ value: o.value, label: LN.rateTypes[o.value] })) : RATE_OPTIONS}/>
       </div>
-      <Toggle on={prepay} onChange={setPrepay} label="Ρήτρα πρόωρης εξόφλησης"/>
+      <Toggle on={prepay} onChange={setPrepay} label={LN ? LN.earlyRepaymentClause : 'Ρήτρα πρόωρης εξόφλησης'}/>
 
       {/* Ετυμηγορία — ουδέτερο κουτί· λευκή/ομοιόμορφη, γαλάζια μόνο στο πέρασμα του
           κέρσορα (το κόκκινο για ακριβή προσφορά παραμένει πάντα). */}
@@ -151,7 +153,7 @@ export default function EsisScanPanel({
         style={{background:'var(--bg-surface)',border:`1px solid ${vhE?'var(--border-default)':'var(--border-subtle)'}`,borderRadius: T.radius.card,padding:'16px',transition:'border-color 0.15s'}}>
         <div style={{display:'flex',alignItems:'baseline',justifyContent:'space-between',gap:14,flexWrap:'wrap',marginBottom:14}}>
           <p style={{fontSize:16,fontWeight:700,fontFamily:font,color:res.verdict==='expensive'?'var(--negative)':vhE?'var(--accent)':'var(--text-primary)',letterSpacing:'-0.01em',transition:'color 0.15s'}}>{esisVerdictLabel(res.verdict)}</p>
-          {res.vsMarketPct!=null && <p style={{fontSize: 'var(--fs-note)',fontFamily:font,fontVariantNumeric:'tabular-nums',color:'var(--text-tertiary)',fontWeight:600}}>{res.vsMarketPct<=0?'στα επίπεδα αγοράς':`+${fn(res.vsMarketPct,2)} μονάδες έναντι αγοράς`}</p>}
+          {res.vsMarketPct!=null && <p style={{fontSize: 'var(--fs-note)',fontFamily:font,fontVariantNumeric:'tabular-nums',color:'var(--text-tertiary)',fontWeight:600}}>{res.vsMarketPct<=0?(LN ? LN.atMarketLevels : 'στα επίπεδα αγοράς'):(LN ? LN.pointsAboveTheMarket(fn(res.vsMarketPct,2)) : `+${fn(res.vsMarketPct,2)} μονάδες έναντι αγοράς`)}</p>}
         </div>
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 110px), 1fr))',gap:12}}>
         {/* ═══ ΕΒΔΟΜΗ ΓΡΑΦΗ ΤΗΣ ΓΡΑΜΜΗΣ ΣΤΟΙΧΕΙΩΝ, ΜΕ ΔΥΟ ΜΕΓΕΘΗ ΚΑΙ ΕΝΑ ΚΟΚΚΙΝΟ
@@ -171,7 +173,7 @@ export default function EsisScanPanel({
         )) })()}
         </div>
         <div style={{marginTop:14,paddingTop:12,borderTop:'1px solid var(--border-subtle)',display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:12}}>
-          <span style={{fontSize:12,color:'var(--text-secondary)',fontFamily:font}}>Συνολικό κόστος πέραν κεφαλαίου</span>
+          <span style={{fontSize:12,color:'var(--text-secondary)',fontFamily:font}}>{LN ? LN.totalCostBeyondThe : 'Συνολικό κόστος πέραν κεφαλαίου'}</span>
           <span style={{fontSize:16,fontFamily:font,fontVariantNumeric:'tabular-nums',fontWeight:700,color:'var(--text-primary)'}}>{fmtEur(res.totalCost)}</span>
         </div>
       </div>
@@ -179,10 +181,10 @@ export default function EsisScanPanel({
       {/* Επισημάνσεις */}
       {res.flags.length>0 && (
         <div>
-          <p style={{...TT.label,marginBottom:10}}>Τι να προσέξεις</p>
+          <p style={{...TT.label,marginBottom:10}}>{LN ? LN.whatToWatch : 'Τι να προσέξεις'}</p>
           {/* Όσες επισημάνσεις κι αν βγουν, σε μία σειρά. Το `auto-fit` τις
               έβγαζε τρεις και μία και η τέταρτη διαβαζόταν σαν υποσημείωση. */}
-          <div {...fixedCols(res.flags.length, 6, 'stretch')}>
+          <div {...fixedCols(res.flags.length, 6, 'stretch')} lang={LN ? 'el' : undefined} title={LN ? LN.checksGreek : undefined}>
             {res.flags.map((f,i)=>(
               <InfoChip key={i} label={f.label} detail={f.detail} tone={f.kind==='bad'?'warning':'default'}/>
             ))}
@@ -191,8 +193,7 @@ export default function EsisScanPanel({
       )}
 
       <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',lineHeight:1.6,fontFamily:font}}>
-        Το ΣΕΠΠΕ (Συνολικό Ετήσιο Πραγματικό Ποσοστό Επιβάρυνσης) ενσωματώνει τόκους, έξοδα και υποχρεωτικές ασφάλειες, ώστε να συγκρίνεις σωστά προσφορές. Ενδεικτική ανάλυση, επιβεβαίωσε τους όρους με την τράπεζα.
-      </p>
+        {LN ? LN.theAprcAnnualPercentage : 'Το ΣΕΠΠΕ (Συνολικό Ετήσιο Πραγματικό Ποσοστό Επιβάρυνσης) ενσωματώνει τόκους, έξοδα και υποχρεωτικές ασφάλειες, ώστε να συγκρίνεις σωστά προσφορές. Ενδεικτική ανάλυση, επιβεβαίωσε τους όρους με την τράπεζα.'}</p>
     </div>
   )
 }

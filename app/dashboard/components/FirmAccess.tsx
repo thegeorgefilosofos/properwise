@@ -27,8 +27,10 @@ import {
   LEVELS, LEVEL_LABEL, LEVEL_HINT, ROLE_LABEL, KIND_LABEL,
   type OwnerFirm, type AccessLevel, type FirmDay, type LogEntry, type UndoDay,
 } from '@/lib/data/firms';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 export function FirmAccess() {
+  const AC = useAppEn('account');
   const supabase = useMemo(() => createClient(), []);
   const [firms, setFirms] = useState<OwnerFirm[] | null>(null);
   // «ΔΕΝ ΔΙΑΒΑΣΤΗΚΕ» ΔΕΝ ΕΙΝΑΙ «ΚΑΝΕΝΑ ΓΡΑΦΕΙΟ». Η αποτυχία έκρυβε όλη την
@@ -53,28 +55,28 @@ export function FirmAccess() {
 
   const change = async (f: OwnerFirm, level: AccessLevel) => {
     const r = await setLevel(supabase, f.firmId as string, level);
-    if (!r.ok) { notifyError(reasonText(r.reason)); return; }
-    notify(`${f.firmName}: ${LEVEL_LABEL[level]}.`);
+    if (!r.ok) { notifyError(AC ? AC.firmReason(r.reason) : reasonText(r.reason)); return; }
+    notify(`${f.firmName}: ${AC ? AC.levels[level][0] : LEVEL_LABEL[level]}.`);
     await load();
   };
 
   const revoke = async (f: OwnerFirm) => {
     if (!await confirmDialog({
-      title: `Ανάκληση πρόσβασης: ${f.firmName}`,
-      message: 'Από αυτή τη στιγμή κανένα μέλος του γραφείου δεν βλέπει τα στοιχεία σου. Ο σύνδεσμός σου ανανεώνεται, ώστε κανένα αντίγραφο του παλιού να μην ανοίγει. Ό,τι έχει ήδη καταχωρήσει το γραφείο μένει στον λογαριασμό σου.',
-      confirmLabel: 'Ανάκληση του γραφείου', tone: 'negative',
+      title: (AC ? AC.revokeAccess(f.firmName ?? '') : `Ανάκληση πρόσβασης: ${f.firmName}`),
+      message: (AC ? AC.fromThisMomentNo : 'Από αυτή τη στιγμή κανένα μέλος του γραφείου δεν βλέπει τα στοιχεία σου. Ο σύνδεσμός σου ανανεώνεται, ώστε κανένα αντίγραφο του παλιού να μην ανοίγει. Ό,τι έχει ήδη καταχωρήσει το γραφείο μένει στον λογαριασμό σου.'),
+      confirmLabel: (AC ? AC.revokeTheFirm : 'Ανάκληση του γραφείου'), tone: 'negative',
     })) return;
     const r = await revokeFirm(supabase, f.firmId as string);
-    if (!r.ok) { notifyError(reasonText(r.reason)); return; }
-    notify('Η πρόσβαση ανακλήθηκε.');
+    if (!r.ok) { notifyError(AC ? AC.firmReason(r.reason) : reasonText(r.reason)); return; }
+    notify((AC ? AC.accessRevoked : 'Η πρόσβαση ανακλήθηκε.'));
     await load();
   };
 
   if (failed) {
     return (
-      <SetRow title="Λογιστικά γραφεία" desc="Τα γραφεία που σε βλέπουν δεν διαβάστηκαν. Η πρόσβασή τους δεν άλλαξε.">
+      <SetRow title={AC ? AC.accountingFirms : 'Λογιστικά γραφεία'} desc={AC ? AC.theFirmsThatSee : 'Τα γραφεία που σε βλέπουν δεν διαβάστηκαν. Η πρόσβασή τους δεν άλλαξε.'}>
         <div style={{ marginTop: T.sp.md }}>
-          <Btn variant="secondary" onClick={() => void load()}>Δοκίμασε ξανά</Btn>
+          <Btn variant="secondary" onClick={() => void load()}>{AC ? AC.tryAgain : 'Δοκίμασε ξανά'}</Btn>
         </div>
       </SetRow>
     );
@@ -88,12 +90,12 @@ export function FirmAccess() {
           desc={
             <>
               <span style={{ fontVariantNumeric: 'tabular-nums' }}>
-                {`${f.firmKind ? KIND_LABEL[f.firmKind] : 'Λογιστής'} · από ${fd(f.linkedAt)}`}
-                {f.lastOpenedAt ? ` · άνοιξε τον φάκελό σου στις ${fd(f.lastOpenedAt)}` : ''}
+                {(AC ? AC.since(f.firmKind ? AC.firmKind[f.firmKind] : 'Accountant', fd(f.linkedAt)) : `${f.firmKind ? KIND_LABEL[f.firmKind] : 'Λογιστής'} · από ${fd(f.linkedAt)}`)}
+                {f.lastOpenedAt ? (AC ? AC.openedYourFileOn(fd(f.lastOpenedAt)) : ` · άνοιξε τον φάκελό σου στις ${fd(f.lastOpenedAt)}`) : ''}
               </span>
               {f.members.length > 0 && (
                 <span style={{ display: 'block', marginTop: 2 }}>
-                  {`Σε βλέπουν: ${f.members.map(m => `${m.name} (${ROLE_LABEL[m.role]})`).join(', ')}`}
+                  {(AC ? AC.whoSeesYou(f.members.map(m => `${m.name} (${AC.firmRole[m.role]})`).join(', ')) : `Σε βλέπουν: ${f.members.map(m => `${m.name} (${ROLE_LABEL[m.role]})`).join(', ')}`)}
                 </span>
               )}
             </>
@@ -103,13 +105,13 @@ export function FirmAccess() {
               το όνομα του γραφείου και τα μέλη του (SettingsKit: φόρμα από κάτω). */}
           <div style={{ display: 'grid', gap: T.sp.sm }}>
             <div style={{ maxWidth: 320 }}>
-              <CustomSelect ariaLabel={`Τι επιτρέπεται στο ${f.firmName}`} value={f.accessLevel}
+              <CustomSelect ariaLabel={(AC ? AC.whatIsAllowedTo(f.firmName ?? '') : `Τι επιτρέπεται στο ${f.firmName}`)} value={f.accessLevel}
                 onChange={v => void change(f, v as AccessLevel)}
-                options={LEVELS.map(l => ({ value: l, label: LEVEL_LABEL[l] }))} />
+                options={LEVELS.map(l => ({ value: l, label: AC ? AC.levels[l][0] : LEVEL_LABEL[l] }))} />
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: T.sp.lg, flexWrap: 'wrap' }}>
-              <span style={{ ...TT.bodySm, color: 'var(--text-secondary)', flex: '1 1 260px' }}>{LEVEL_HINT[f.accessLevel]}</span>
-              <LinkBtn tone="danger" onClick={() => void revoke(f)}>Ανάκληση του γραφείου</LinkBtn>
+              <span style={{ ...TT.bodySm, color: 'var(--text-secondary)', flex: '1 1 260px' }}>{AC ? AC.levels[f.accessLevel][1] : LEVEL_HINT[f.accessLevel]}</span>
+              <LinkBtn tone="danger" onClick={() => void revoke(f)}>{AC ? AC.revokeTheFirm : 'Ανάκληση του γραφείου'}</LinkBtn>
             </div>
           </div>
         </SetRow>
@@ -136,6 +138,7 @@ interface DayGroup extends UndoDay { firms: FirmDay[] }
  * «Αναίρεση όλων»· η βάση ελέγχει ξανά ότι η μέρα είναι μέσα στο παράθυρο.
  */
 export function FirmDaySummary() {
+  const AC = useAppEn('account');
   const supabase = useMemo(() => createClient(), []);
   const today = athensToday();
   const [groups, setGroups] = useState<DayGroup[]>([]);
@@ -156,6 +159,10 @@ export function FirmDaySummary() {
     return () => { alive = false; };
   }, [fetchAll]);
 
+  // Η μέρα με λέξη στα αγγλικά, από τη θέση της στη σειρά του undoDaysFrom.
+  const dayEn = (w: UndoDay): readonly [string, string] =>
+    (AC ? AC.days[undoDaysFrom(today).findIndex(x => x.day === w.day)] : undefined) ?? [w.word, w.lower];
+
   const see = async (d: FirmDay, when: UndoDay) => {
     // ΟΛΑ ΟΣΑ ΘΑ ΑΓΓΙΞΕΙ Η «ΑΝΑΙΡΕΣΗ ΟΛΩΝ»: νέες, αλλαγές, αφαιρέσεις,
     // πληρωμές. Το ημερολόγιο κρατά ποια πεδία άλλαξαν, όχι τις τιμές τους
@@ -164,7 +171,7 @@ export function FirmDaySummary() {
       .select('id,kind,action,label,fields,member_name,at').eq('firm_id', d.firmId).is('undone_at', null)
       .in('action', ['insert', 'update', 'delete', 'mark_paid']).gte('at', sinceThreeDays()).order('at', { ascending: false });
     // «Δεν διαβάστηκε» δεν είναι «δεν καταχώρησε τίποτα».
-    if (error) { notifyError('Οι καταχωρήσεις δεν διαβάστηκαν. Δοκίμασε ξανά.'); return; }
+    if (error) { notifyError((AC ? AC.theEntriesCouldnT : 'Οι καταχωρήσεις δεν διαβάστηκαν. Δοκίμασε ξανά.')); return; }
     const rows = ((data ?? []) as LogEntry[]).filter(r => inAthensDay(r.at, when.day));
     setSeeing({ firm: d, when, rows });
   };
@@ -172,17 +179,17 @@ export function FirmDaySummary() {
   const undo = async (d: FirmDay, when: UndoDay) => {
     const adj = when.lower === 'σήμερα' ? 'σημερινές' : when.lower === 'χθες' ? 'χθεσινές' : `της ${fd(when.day)}`;
     if (!await confirmDialog({
-      title: `Αναίρεση όλων: ${when.lower}, ${fd(when.day)}`,
-      message: `Ό,τι καταχώρησε ${when.lower} το γραφείο ${d.firmName} φεύγει και οι πληρωμές που σημείωσε ξανανοίγουν. Ό,τι άλλαξες εσύ στο μεταξύ μένει.`,
-      confirmLabel: 'Αναίρεση όλων', tone: 'negative',
+      title: (AC ? AC.undoAll(dayEn(when)[1], fd(when.day)) : `Αναίρεση όλων: ${when.lower}, ${fd(when.day)}`),
+      message: (AC ? AC.everythingTheFirmEntered(dayEn(when)[1], d.firmName) : `Ό,τι καταχώρησε ${when.lower} το γραφείο ${d.firmName} φεύγει και οι πληρωμές που σημείωσε ξανανοίγουν. Ό,τι άλλαξες εσύ στο μεταξύ μένει.`),
+      confirmLabel: (AC ? AC.undoAll2 : 'Αναίρεση όλων'), tone: 'negative',
     })) return;
     const key = `${d.firmId}:${when.day}`;
     setBusy(key);
     const r = await undoFirmDay(supabase, d.firmId, when.day);
     setBusy('');
-    if (!r.ok) { notifyError(reasonText(r.reason)); return; }
+    if (!r.ok) { notifyError(AC ? AC.firmReason(r.reason) : reasonText(r.reason)); return; }
     setSeeing(null);
-    notify(`Οι ${adj} καταχωρήσεις του γραφείου αναιρέθηκαν.`);
+    notify((AC ? AC.theFirmSEntries(dayEn(when)[1]) : `Οι ${adj} καταχωρήσεις του γραφείου αναιρέθηκαν.`));
     await load();
   };
 
@@ -192,43 +199,41 @@ export function FirmDaySummary() {
   return (
     <div style={{ margin: '16px 0 0', paddingTop: 14, borderTop: '1px solid var(--border-subtle)', display: 'grid', gap: T.sp.lg }}>
       {shown.map(g => (
-        <section key={g.day} aria-label={`${g.word}, ${fd(g.day)}`} style={{ display: 'grid', gap: T.sp.md }}>
+        <section key={g.day} aria-label={`${dayEn(g)[0]}, ${fd(g.day)}`} style={{ display: 'grid', gap: T.sp.md }}>
           <h3 style={{ ...TT.label, margin: 0, fontVariantNumeric: 'tabular-nums' }}>
-            {g.word}<span style={{ fontWeight: 400, color: 'var(--text-tertiary)' }}>{` · ${fd(g.day)}`}</span>
+            {dayEn(g)[0]}<span style={{ fontWeight: 400, color: 'var(--text-tertiary)' }}>{` · ${fd(g.day)}`}</span>
           </h3>
           {g.firms.map(d => (
             <div key={d.firmId} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: T.sp.md, flexWrap: 'wrap' }}>
               <span style={{ ...TT.body, color: 'var(--text-primary)', flex: '1 1 260px', fontVariantNumeric: 'tabular-nums' }}>
-                {daySentence(d, g.lower)}
+                {AC ? AC.daySentence(d, dayEn(g)[1]) : daySentence(d, g.lower)}
                 {/* ΑΡΘΡΟ 14 ΓΚΠΔ: ο μισθωτής ενημερώνεται από τον ιδιοκτήτη, όποιος κι αν τον καταχώρησε (Πολιτική #grafeia). */}
                 {(d.counts.tenant ?? 0) > 0 && (
-                  <span style={{ ...TT.bodySm, color: 'var(--text-secondary)', display: 'block', marginTop: T.sp.xs }}>
-                    Το γραφείο πρόσθεσε μισθωτή. Ενημέρωσε τον μισθωτή για την επεξεργασία των στοιχείων του.
-                  </span>
+                  <span style={{ ...TT.bodySm, color: 'var(--text-secondary)', display: 'block', marginTop: T.sp.xs }}>{AC ? AC.theFirmAddedA : 'Το γραφείο πρόσθεσε μισθωτή. Ενημέρωσε τον μισθωτή για την επεξεργασία των στοιχείων του.'}</span>
                 )}
               </span>
               <div className="act-row" style={{ display: 'flex', gap: T.sp.sm }}>
-                <Btn variant="secondary" onClick={() => void see(d, g)}>Δες</Btn>
-                <Btn variant="secondary" className="po-btn-keep" onClick={() => void undo(d, g)} disabled={busy === `${d.firmId}:${g.day}`}>Αναίρεση όλων</Btn>
+                <Btn variant="secondary" onClick={() => void see(d, g)}>{AC ? AC.view : 'Δες'}</Btn>
+                <Btn variant="secondary" className="po-btn-keep" onClick={() => void undo(d, g)} disabled={busy === `${d.firmId}:${g.day}`}>{AC ? AC.undoAll2 : 'Αναίρεση όλων'}</Btn>
               </div>
             </div>
           ))}
         </section>
       ))}
       <Modal open={!!seeing} onClose={() => setSeeing(null)} title={seeing?.firm.firmName ?? ''}
-        subtitle={seeing ? `${seeing.when.word}, ${fd(seeing.when.day)} · ${seeing.rows.length === 1 ? '1 κίνηση' : `${seeing.rows.length} κινήσεις`}` : ''} size="sm"
+        subtitle={seeing ? (AC ? AC.daySubtitle(dayEn(seeing.when)[0], fd(seeing.when.day), seeing.rows.length === 1 ? 'one change' : `${seeing.rows.length} changes`) : `${seeing.when.word}, ${fd(seeing.when.day)} · ${seeing.rows.length === 1 ? '1 κίνηση' : `${seeing.rows.length} κινήσεις`}`) : ''} size="sm"
         footer={seeing ? (
           <>
-            <Btn variant="secondary" className="po-btn-keep" onClick={() => void undo(seeing.firm, seeing.when)} disabled={busy === `${seeing.firm.firmId}:${seeing.when.day}`}>Αναίρεση όλων</Btn>
-            <Btn variant="primary" onClick={() => setSeeing(null)}>Εντάξει</Btn>
+            <Btn variant="secondary" className="po-btn-keep" onClick={() => void undo(seeing.firm, seeing.when)} disabled={busy === `${seeing.firm.firmId}:${seeing.when.day}`}>{AC ? AC.undoAll2 : 'Αναίρεση όλων'}</Btn>
+            <Btn variant="primary" onClick={() => setSeeing(null)}>{AC ? AC.ok : 'Εντάξει'}</Btn>
           </>
         ) : undefined}>
         <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
           {(seeing?.rows ?? []).map((r, i) => (
             <li key={r.id} style={{ padding: `${T.sp.sm}px 0`, borderTop: i === 0 ? 'none' : '1px solid var(--border-subtle)' }}>
-              <span style={{ ...TT.bodySm, color: 'var(--text-primary)', display: 'block', overflowWrap: 'anywhere' }}>{logLine(r)}</span>
+              <span style={{ ...TT.bodySm, color: 'var(--text-primary)', display: 'block', overflowWrap: 'anywhere' }}>{AC ? AC.logLine(r) : logLine(r)}</span>
               <span style={{ ...TT.bodySm, color: 'var(--text-tertiary)', display: 'block', fontVariantNumeric: 'tabular-nums' }}>
-                {`${r.member_name || 'Μέλος του γραφείου'} · ${athensTime(new Date(r.at))}`}
+                {(AC ? AC.k3(r.member_name || 'Firm member', athensTime(new Date(r.at))) : `${r.member_name || 'Μέλος του γραφείου'} · ${athensTime(new Date(r.at))}`)}
               </span>
             </li>
           ))}

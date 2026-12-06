@@ -5,11 +5,12 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { useState, useRef } from 'react'
 import { fp } from '@/lib/core/format'
-import { T } from '@/components/Theme'
+import { T, Disclosure } from '@/components/Theme'
 import { hy } from '@/components/Hyphen'
 import { panelStyle } from '../LoanShared'
 import { MONTHS_SHORT } from '@/lib/core/months'
 import { useChartWidth } from '@/app/hooks/useChartWidth'
+import { useAppEn } from '@/lib/i18n/appEn'
 
 // Επικεφαλίδα ενεργού φακού — ο τίτλος τον οποίο το LensBar έχει επιλέξει.
 // ══ Ο ΤΙΤΛΟΣ ΤΟΥ ΦΑΚΟΥ ΓΡΑΦΟΤΑΝ ΔΥΟ ΦΟΡΕΣ, ΣΕ ΑΠΟΣΤΑΣΗ ΔΕΚΑ ΕΙΚΟΝΟΣΤΟΙΧΕΙΩΝ
@@ -50,33 +51,21 @@ export function LensPanel({title,subtitle,right,children}:{title:string;subtitle
 // «Απαραίτητα έγγραφα», που ζουν μέσα στον Υπολογιστή). Οταν δίνεται `open`,
 // η κατάσταση ανήκει στον γονέα — ίδιο ιδίωμα με το Foldable του ΕΝΦΙΑ.
 export function MiniSection({title,badges,meta,defaultOpen,order,flat,open:openProp,onToggle,children}:{title:string;badges?:React.ReactNode;meta?:React.ReactNode;defaultOpen?:boolean;order?:number;flat?:boolean;open?:boolean;onToggle?:(v:boolean)=>void;children:React.ReactNode}) {
-  const [openOwn,setOpenOwn] = useState(!!defaultOpen)
-  const open = openProp ?? openOwn
-  const setOpen = (fn:(o:boolean)=>boolean) => { const next = fn(open); if (onToggle) { onToggle(next) } else { setOpenOwn(next) } }
-  // flat: χωρίς περίγραμμα/φόντο — για ένθετες ενότητες, ώστε να μη διπλασιάζεται το πλαίσιο.
+  // ΤΟ ΚΟΙΝΟ `Disclosure` («πιο απλό», 29/11/2026): τίτλος, σήματα και σημείωση
+  // στη γραμμή, βέλος δεξιά. Ελεγχόμενο όταν δίνεται `open` (ο «Οδηγός» ανοίγει
+  // τα «Απαραίτητα έγγραφα» από αλλού), αλλιώς κρατά μόνο του την κατάστασή του.
+  // flat: χωρίς περίγραμμα/φόντο, για ένθετες ενότητες.
   return (
-    <div style={flat
-      ? {order,borderTop:'1px solid var(--border-subtle)'}
-      : {order,...panelStyle,border:`1px solid ${open?'var(--border-default)':'var(--border-raised)'}`,transition:'border-color 0.2s'}}>
-      {/* ΣΤΟ ΣΤΕΝΟ Η ΣΗΜΕΙΩΣΗ ΚΑΤΕΒΑΙΝΕΙ, Ο ΤΙΤΛΟΣ ΔΕΝ ΣΤΡΙΜΩΧΝΕΤΑΙ (21/10/2026).
-          Η σημείωση δεξιά δεν μικραίνει (`nowrap` στις περισσότερες), οπότε στα
-          320 έπαιρνε όσο ήθελε και ο τίτλος έμενε με 70 έως 95 εικονοστοιχεία:
-          «Υπολογιστής / νέου / δανείου» μία λέξη ανά γραμμή, «Ιστορικό Euribor
-          τριμήνου…» σε έξι γραμμές, με την πηγή πάνω στον τίτλο. Ο τίτλος
-          κρατά πια τουλάχιστον 10em· όταν δεν χωρούν και τα δύο, η σημείωση
-          με το βέλος πάει στη δική της σειρά, δεξιά. Στο φαρδύ δεν αλλάζει τίποτα. */}
-      <button onClick={()=>setOpen(o=>!o)} aria-expanded={open} className="acc-toggle acc-row acc-apart" style={{ '--acc-pad': flat ? '12px 2px' : '16px 16px', flexWrap:'wrap' }}>
-        <div style={{display:'flex',alignItems:'center',gap:10,minWidth:0,flexWrap:'wrap',flex:'1 1 10em'}}>
-          <span style={{fontSize:flat?13:15,fontWeight:600,color:'var(--text-primary)',fontFamily: T.font.sans,letterSpacing:'-0.01em'}}>{title}</span>
-          {badges}
-        </div>
-        <div style={{display:'flex',alignItems:'center',gap:12,flexShrink:0,marginLeft:'auto'}}>
-          {meta}
-          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="2" style={{transform:open?'rotate(180deg)':'none',transition:'transform 0.2s'}}><polyline points="6 9 12 15 18 9"/></svg>
-        </div>
-      </button>
-      {open&&<div style={{padding:flat?'0 2px 6px':'0 18px 18px'}}>{children}</div>}
-    </div>
+    <Disclosure open={openProp} defaultOpen={!!defaultOpen} onToggle={onToggle} lazy
+      className={flat ? 'po-disc-block po-disc-flat' : 'po-disc-block'}
+      style={flat ? {order,borderTop:'1px solid var(--border-subtle)',padding:'2px 2px 0'} : {order,...panelStyle,padding:'6px 18px'}}
+      summary={<>
+        <span style={{fontSize:flat?13:15,fontWeight:600,color:'var(--text-primary)',fontFamily: T.font.sans,letterSpacing:'-0.01em'}}>{title}</span>
+        {badges}
+      </>}
+      meta={meta}>
+      <div style={{paddingBottom:flat?6:12}}>{children}</div>
+    </Disclosure>
   )
 }
 
@@ -115,21 +104,14 @@ export function FindingRow({lead,title,body,right,last}:{lead?:React.ReactNode;t
   )
 }
 
-// Ατομικά πτυσσόμενη σειρά — κλειστή δείχνει μόνο τον τίτλο με βέλος δεξιά·
-// με κλικ αποκαλύπτεται η περιγραφή και ο σύνδεσμος. Ήσυχη, ομοιόμορφη,
-// χωρίς γαλάζια διακόσμηση (το βέλος περιστρέφεται 180° στο άνοιγμα).
+// Ατομικά πτυσσόμενη σειρά, το κοινό `Disclosure`: κλειστή δείχνει μόνο τον
+// τίτλο με βέλος δεξιά· με κλικ αποκαλύπτεται η περιγραφή και ο σύνδεσμος.
 export function CatRow({title,desc,url,linkLabel,last}:{title:string;desc:string;url?:string|null;linkLabel:string;last?:boolean}) {
-  const [open,setOpen] = useState(false)
   return (
-    <div style={{borderBottom:last?'none':'1px solid var(--border-subtle)'}}>
-      <button onClick={()=>setOpen(o=>!o)} aria-expanded={open} className="acc-toggle acc-row acc-apart" style={{ '--acc-pad': '12px 2px' }}>
-        <span style={{fontSize: 'var(--fs-base)',fontWeight:600,fontFamily: T.font.sans,color:'var(--text-primary)',minWidth:0}}>{title}</span>
-        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="2" style={{flexShrink:0,transform:open?'rotate(180deg)':'none',transition:'transform 0.2s'}}><polyline points="6 9 12 15 18 9"/></svg>
-      </button>
-      {open&&(
-        <p className="po-prose po-just" style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily: T.font.sans,padding:'0 2px 12px'}}>{hy(<>{desc}{url&&<> <InlineLink href={url}>{linkLabel}</InlineLink></>}</>)}</p>
-      )}
-    </div>
+    <Disclosure lazy className="po-disc-block po-disc-flat" style={{borderBottom:last?'none':'1px solid var(--border-subtle)',padding:'2px 2px 0'}}
+      summary={<span style={{fontSize: 'var(--fs-base)',fontWeight:600,fontFamily: T.font.sans,color:'var(--text-primary)',minWidth:0}}>{title}</span>}>
+      <p className="po-prose po-just" style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily: T.font.sans,padding:'0 2px 12px'}}>{hy(<>{desc}{url&&<> <InlineLink href={url}>{linkLabel}</InlineLink></>}</>)}</p>
+    </Disclosure>
   )
 }
 
@@ -151,7 +133,7 @@ export function SourceLinkPill({href,children}:{href:string;children:React.React
   return (
     <a href={href} target="_blank" rel="noreferrer"
       onMouseEnter={()=>setH(true)} onMouseLeave={()=>setH(false)} onFocus={()=>setH(true)} onBlur={()=>setH(false)}
-      style={{display:'inline-flex',alignItems:'center',gap:6,padding:'0 16px',height:T.h.md,borderRadius: T.radius.modal,
+      style={{display:'inline-flex',alignItems:'center',gap:6,padding:'0 16px',height:T.h.md,borderRadius: T.radius.pill,
         background:h?'var(--accent-dim)':'var(--bg-surface)',border:`1px solid ${h?'var(--border-accent)':'var(--border-subtle)'}`,
         color:h?'var(--accent)':'var(--text-secondary)',fontSize: 'var(--fs-base)',fontFamily: T.font.sans,textDecoration:'none',fontWeight:600,
         transition:'color 0.15s, background 0.15s, border-color 0.15s'}}>{children}</a>
@@ -197,6 +179,7 @@ export function LinkCard({href,label,sub}:{href:string;label:string;sub?:string}
 // και τρέχοντος, χωρίς βιβλιοθήκη. Επαγγελματικό, ήσυχο, χωρίς θόρυβο.
 const euFmtDate=(d:string)=>{ const [y,m]=d.split('-'); return `${MONTHS_SHORT[(Number(m)||1)-1]} ${y}` }
 export function EuriborArea({data}:{data:{date:string;val:number}[]}) {
+  const LN = useAppEn('loan');
   const [hi,setHi]=useState<number|null>(null)
   const wrapRef=useRef<HTMLDivElement>(null)
   const [svgRef,W]=useChartWidth(620)
@@ -224,7 +207,7 @@ export function EuriborArea({data}:{data:{date:string;val:number}[]}) {
     <div ref={wrapRef} style={{position:'relative',width:'100%',touchAction:'pan-y',cursor:'crosshair'}}
       onMouseMove={e=>locate(e.clientX)} onMouseLeave={()=>setHi(null)}
       onTouchStart={e=>locate(e.touches[0].clientX)} onTouchMove={e=>locate(e.touches[0].clientX)} onTouchEnd={()=>setHi(null)}>
-      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" height={H} style={{display:'block'}} role="img" aria-label="Ιστορική πορεία Euribor τριμήνου, διαδραστικό">
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" height={H} style={{display:'block'}} role="img" aria-label={LN ? LN.n3MonthEuriborHistory : 'Ιστορική πορεία Euribor τριμήνου, διαδραστικό'}>
         <defs>
           <linearGradient id="euriborFill" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.2"/>

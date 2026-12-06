@@ -37,6 +37,54 @@ import { issueDocument } from '@/lib/documents/issue';
 import { grDate } from '@/lib/core/format';
 import { roundHalfUp } from '@/lib/core/money';
 import { taxisnetSheet, sheetSummary, CHECK_LABEL, type TaxisnetSheet } from '@/lib/accounting/taxisnetSheet';
+import { accountantYearFile, type BookExpense, type BookRent, type BookStay } from '@/lib/accounting/bookEntries';
+import { ownerExportFormat } from '@/lib/data/exportPrefs';
+import * as rentStore from '@/lib/data/rent';
+import * as expenseStore from '@/lib/data/expenses';
+import { accountantFileBytes } from './accountantFile';
+
+/** Οι στήλες της δαπάνης που χρειάζεται το βιβλίο (ίδιες με τη Λογιστική). */
+const BOOK_EXPENSE_COLUMNS = 'date,amount,category,description,supplier_country,supply,supplier_afm,store_vendor,vat_amount';
+const YEAR_FILE_MISSING = 'Το αρχείο κινήσεων της χρονιάς δεν ετοιμάστηκε. Βγαίνει από τη Λογιστική της εφαρμογής.';
+
+/**
+ * ΤΟ ΑΡΧΕΙΟ ΤΗΣ ΧΡΟΝΙΑΣ, ΣΤΗ ΜΟΡΦΗ ΠΟΥ ΔΙΑΛΕΞΕ Ο ΛΟΓΙΣΤΗΣ, ΜΕΣΑ ΣΤΟ ΠΑΚΕΤΟ.
+ *
+ * Ως τώρα ο ιδιοκτήτης κατέβαζε το «Αρχείο για τον λογιστή» από τη Λογιστική
+ * και το έστελνε μόνος του. Τώρα μπαίνει στο πακέτο του ΑΦΜ και ο λογιστής το
+ * παίρνει μαζί του. Ιδιο βιβλίο με τη Λογιστική (lib/accounting/bookEntries),
+ * για τα ακίνητα αυτού του ΑΦΜ· η μορφή από την επιλογή του λογιστή, όπως την
+ * επιτρέπει η RLS (`accountant_export_prefs`, μόνο ενεργός σύνδεσμος).
+ *
+ * ΑΠΟΤΥΧΙΑ ΔΕΝ ΓΙΝΕΤΑΙ ΜΙΣΟ ΑΡΧΕΙΟ. Αν κάτι δεν διαβάστηκε, το αρχείο δεν
+ * μπαίνει και το «Τι λείπει» το λέει· ένα βιβλίο χωρίς τις δαπάνες του θα
+ * έβγαζε μεγαλύτερο κέρδος στο πρόγραμμα του λογιστή.
+ */
+async function yearFileFor(db: SupabaseClient, o: {
+  userId: string; year: number; ownerAfm: string; ownerName: string | null;
+  propertyIds: readonly string[]; staysByProp: ReadonlyMap<string, readonly BookStay[]>;
+}): Promise<{ file: { filename: string; bytes: Uint8Array } | null; note: string | null }> {
+  try {
+    const [pref, rent, ...expenses] = await Promise.all([
+      ownerExportFormat(db, o.userId),
+      rentStore.ofPropertiesWithError<BookRent & { property_id: string }>(db, [...o.propertyIds], `property_id,${rentStore.LEDGER_COLUMNS}`, o.userId),
+      ...o.propertyIds.map(id => expenseStore.ledgerWithError<BookExpense>(db, id, {
+        userId: o.userId, from: `${o.year}-01-01`, to: `${o.year}-12-31`, columns: BOOK_EXPENSE_COLUMNS,
+      })),
+    ]);
+    if (rent.error || expenses.some(e => e.error)) return { file: null, note: YEAR_FILE_MISSING };
+    const file = accountantYearFile({
+      year: o.year, owner: o.ownerName || `ΑΦΜ ${o.ownerAfm}`, formatId: pref.format,
+      properties: o.propertyIds.map((id, i) => ({
+        rent: rent.rows.filter(r => r.property_id === id), stays: o.staysByProp.get(id) ?? [], expenses: expenses[i].rows,
+      })),
+    });
+    return file ? { file: { filename: file.filename, bytes: accountantFileBytes(file) }, note: null } : { file: null, note: null };
+  } catch (e) {
+    console.error('[meetingPack] αρχείο χρονιάς:', e);
+    return { file: null, note: YEAR_FILE_MISSING };
+  }
+}
 
 /** Το βιβλίο «02 Έλεγχος φακέλου»: σύνοψη, σύγκριση, ακίνητα, βραχυχρόνια, τι λείπει. */
 export function buildReviewWorkbook(input: MeetingPackInput, issuedAt: Date = new Date()): XLSX.WorkBook {
@@ -317,12 +365,18 @@ export async function buildMeetingPack(db: SupabaseClient, req: MeetingPackReque
     forProperties: q.missingFor && q.missingFor[0] !== 'όλο το ΑΦΜ' ? q.missingFor : q.forProperties,
   }));
 
+  const movements = await yearFileFor(db, {
+    userId, year, ownerAfm, ownerName: req.ownerName, propertyIds: group.idx.map(i => loaded.properties[i].id),
+    staysByProp: loaded.staysByProp as ReadonlyMap<string, readonly BookStay[]>,
+  });
+  if (movements.note) paperNotes.push(movements.note);
+
   const mine = prefilled.rows.filter(x => x.ownerAfm === ownerAfm);
   const last = mine.reduce<(typeof mine)[number] | null>((a, x) => (!a || x.updatedAt > a.updatedAt ? x : a), null);
   const input: MeetingPackInput = {
     year, ownerAfm, ownerName: req.ownerName, properties, reconciliation,
     aade: last ? { uploadedAt: last.updatedAt, by: last.uploadedBy, source: last.source } : null,
-    requirements, paperNotes,
+    requirements, paperNotes, movementsFile: movements.file?.filename ?? null,
   };
 
   // Η σύνοψη μπαίνει στο μητρώο εγγράφων, όπως κάθε επίσημο PDF της εφαρμογής.
@@ -363,6 +417,7 @@ export async function buildMeetingPack(db: SupabaseClient, req: MeetingPackReque
   const entries = packEntries({
     year, cover, e2: workbookBytes(e2wb), review: workbookBytes(buildReviewWorkbook(input)), papers, original,
     codes: workbookBytes(buildCodesWorkbook(codes, req.ownerName)),
+    movements: movements.file,
   });
   return {
     zip: buildZip(entries),

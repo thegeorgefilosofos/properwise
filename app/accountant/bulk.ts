@@ -277,12 +277,14 @@ export async function downloadPacks(
  * λογιστής άνοιγε τη λίστα στις 09:00 και «χθες» για καταχώρηση προχθές το
  * βράδυ. Το «χθες» του ανθρώπου είναι η προηγούμενη ημερομηνία στο ημερολόγιο.
  */
-export function lastMove(iso: string | null, now: number = Date.now()): string {
+export function lastMove(iso: string | null, now: number = Date.now(), en?: (days: number | null) => string): string {
   const t = iso ? Date.parse(iso) : NaN;
   // ΚΑΜΙΑ ΚΑΤΑΧΩΡΗΣΗ ΔΕΝ ΕΙΝΑΙ «ΠΡΙΝ ΑΠΟ ΠΟΛΥ ΚΑΙΡΟ». Ο πελάτης που δεν
   // καταχώρησε ΠΟΤΕ τίποτα είναι άλλη περίπτωση από εκείνον που σταμάτησε.
-  if (!isFinite(t)) return 'Καμία καταχώρηση ακόμη';
+  if (!isFinite(t)) return en ? en(null) : 'Καμία κίνηση ακόμη';
   const days = daysBetweenIso(athensToday(new Date(t)), athensToday(new Date(now)));
+  // Στα αγγλικά οι ίδιες μέρες, η φράση από το λεξικό (lib/i18n/en/app/accountant.ts).
+  if (en) return en(days);
   const when = days <= 0 ? 'σήμερα'
     : days === 1 ? 'χθες'
       : days < 30 ? `πριν από ${days}\u00a0ημέρες`
@@ -292,5 +294,7 @@ export function lastMove(iso: string | null, now: number = Date.now()): string {
               : `πριν από ${Math.floor(days / 365)}\u00a0χρόνια`;
   // Ο ΑΡΙΘΜΟΣ ΜΕ ΤΗ ΜΟΝΑΔΑ ΤΟΥ ΣΕ ΜΙΑ ΛΕΞΗ: στα 360 το «6» έμενε στο τέλος της
   // σειράς και το «ημέρες» έπεφτε μόνο του στην επόμενη.
-  return `Τελευταία καταχώρηση ${when}`;
+  // «Κίνηση» και όχι «Τελευταία καταχώρηση» («πιο απλό», 29/11/2026): μία λέξη,
+  // και η «Καταχώρηση» μένει για τη δαπάνη.
+  return `Κίνηση ${when}`;
 }

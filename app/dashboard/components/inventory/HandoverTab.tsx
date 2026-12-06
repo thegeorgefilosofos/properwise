@@ -19,10 +19,12 @@ import { INVENTORY_PHOTOS_BUCKET, signInventoryPhotos, useInventoryPhotoUrls } f
 import { reportHead, reportHeader, reportDisclaimer, openReportAsync, rEsc, rDate } from '../reportPdf'
 import { INK, INK_FAINT, INK_MUTED, PAPER_ALT, RULE } from '@/lib/print/ink'
 import { athensToday } from '@/lib/core/time'
-import { CONDITIONS, CONDITION_COLOR, inventoryLabel, conditionLabel, type InventoryItem, type InventoryHandover, type HandoverIntent } from './model'
+import { CONDITIONS, CONDITION_COLOR, conditionLabel, type InventoryItem, type InventoryHandover, type HandoverIntent } from './model'
 import { fmtDate } from './calc'
 import { Badge, SectionLabel, labelStyle } from './Bits'
 import { MSG, SAY, failed } from '@/lib/core/dbError'
+import { useAppEn } from '@/lib/i18n/appEn'
+import { useInventoryShow } from './useInventoryShow'
 
 const supabase = createSupabaseClient()
 
@@ -44,6 +46,9 @@ const HANDOVER_CSS = `
 // `.kpis`/`.kpi`, οπότε δεν ξαναγράφονται εδώ.
 
 export function HandoverTab({items,handovers,propertyId,userId,onSaved,seed}:{items:InventoryItem[];handovers:InventoryHandover[];propertyId:string;userId:string;onSaved:()=>void;seed?:(HandoverIntent&{n:number})|null}) {
+  const IV = useAppEn('inventory');
+  const X = useAppEn('errors');
+  const show = useInventoryShow();
   const [mode,setMode] = useState<'list'|'new'|'compare'>('list')
   const [type,setType] = useState<'check_in'|'check_out'>('check_in')
   const [tenantName,setTenantName] = useState(''); const [tenantPhone,setTenantPhone] = useState('')
@@ -108,7 +113,7 @@ export function HandoverTab({items,handovers,propertyId,userId,onSaved,seed}:{it
     const nowIso=new Date().toISOString()
     const snap = items.map(i=>({item_id:i.id,name:i.name,category:i.category,condition_at_handover:itemConds[i.id]?.condition||i.condition,condition_notes:itemConds[i.id]?.notes||'',photo_url:i.photo_url||'',condition_photo:itemConds[i.id]?.photo||'',captured_at:itemConds[i.id]?.photo?nowIso:''}))
     const {error} = await supabase.from('inventory_handovers').insert({property_id:propertyId,user_id:userId,handover_type:type,tenant_name:tenantName,tenant_phone:tenantPhone,handover_date:handoverDate||athensToday(),notes,items_snapshot:snap})
-    if(error){notifyError(failed('Το πρωτόκολλο δεν αποθηκεύτηκε',error));setSaving(false);return}
+    if(error){notifyError((IV && X ? X.failed(IV.theHandoverRecordWasn, error) : failed('Το πρωτόκολλο δεν αποθηκεύτηκε', error)));setSaving(false);return}
     setMode('list');onSaved();setSaving(false)
   }
   // ΤΟ ΠΡΩΤΟΚΟΛΛΟ ΕΙΝΑΙ ΕΝΤΥΠΟ ΠΟΥ ΥΠΟΓΡΑΦΕΤΑΙ, άρα κρατά πλέγμα με περιγράμματα
@@ -147,14 +152,14 @@ export function HandoverTab({items,handovers,propertyId,userId,onSaved,seed}:{it
     return (
       <div style={{display:'flex',flexDirection:'column',gap:16}}>
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-          <p style={{fontSize:18,fontWeight:400,fontFamily:T.font.sans,color:'var(--text-primary)'}}>Σύγκριση πρωτοκόλλων</p>
-          <Btn variant="secondary" onClick={()=>setMode('list')}>Πίσω</Btn>
+          <p style={{fontSize:18,fontWeight:400,fontFamily:T.font.sans,color:'var(--text-primary)'}}>{IV ? IV.compareHandoverRecords : 'Σύγκριση πρωτοκόλλων'}</p>
+          <Btn variant="secondary" onClick={()=>setMode('list')}>{IV ? IV.back2 : 'Πίσω'}</Btn>
         </div>
         <div style={{...formGrid(200, 270),gap:12}}>
           {[{v:cmpA,sv:setCmpA},{v:cmpB,sv:setCmpB}].map(({v,sv},i)=>(
             <div key={i}>
-              <label style={labelStyle}>Πρωτόκολλο {i===0?'Α':'Β'}</label>
-              <CustomSelect ariaLabel={`Πρωτόκολλο ${i===0?'Α':'Β'}`} value={v} onChange={sv} options={[{value:'',label:'Επιλογή πρωτοκόλλου'},...handovers.filter(h=>i===0||h.id!==cmpA).map(h=>({value:h.id,label:`${h.handover_type==='check_in'?'Είσοδος':'Έξοδος'} · ${h.tenant_name} · ${fmtDate(h.handover_date)}`}))]}/>
+              <label style={labelStyle}>{IV ? IV.record : 'Πρωτόκολλο '}{i===0?(IV ? IV.a : 'Α'):(IV ? IV.b : 'Β')}</label>
+              <CustomSelect ariaLabel={(IV ? IV.recordAB(i) : `Πρωτόκολλο ${i===0?'Α':'Β'}`)} value={v} onChange={sv} options={[{value:'',label:(IV ? IV.pickARecord : 'Επιλογή πρωτοκόλλου')},...handovers.filter(h=>i===0||h.id!==cmpA).map(h=>({value:h.id,label:(IV ? IV.recordOption(h.handover_type==='check_in', h.tenant_name, fmtDate(h.handover_date)) : `${h.handover_type==='check_in'?'Είσοδος':'Έξοδος'} · ${h.tenant_name} · ${fmtDate(h.handover_date)}`)}))]}/>
             </div>
           ))}
         </div>
@@ -184,12 +189,12 @@ export function HandoverTab({items,handovers,propertyId,userId,onSaved,seed}:{it
                     πίνακας δεν υπάρχει. Η λεζάντα είναι το όνομα ΤΟΥ ΠΙΝΑΚΑ:
                     χωρίς αυτήν ο αναγνώστης οθόνης τον ανακοινώνει ως «πίνακας
                     τριών στηλών» χωρίς να πει τίνος. */}
-                <caption>Σύγκριση πρωτοκόλλων</caption>
+                <caption>{IV ? IV.compareHandoverRecords : 'Σύγκριση πρωτοκόλλων'}</caption>
                 {/* Τα τρία ίσα `1fr` του πλέγματος ζουν πια εδώ. Το `tbl-fixed`
                     είναι απαραίτητο: χωρίς αυτό το `<colgroup>` είναι πρόταση
                     και τα πλάτη τα αποφασίζει το μακρύτερο λεκτικό. */}
                 <colgroup><col style={{width:'34%'}}/><col style={{width:'33%'}}/><col style={{width:'33%'}}/></colgroup>
-                <thead><tr>{['Αντικείμενο',`${hA.handover_type==='check_in'?'Είσοδος':'Έξοδος'} · ${hA.tenant_name}`,`${hB.handover_type==='check_in'?'Είσοδος':'Έξοδος'} · ${hB.tenant_name}`].map((h,i)=><th key={i} scope="col" style={{color:'var(--text-secondary)'}}>{h}</th>)}</tr></thead>
+                <thead><tr>{[(IV ? IV.item3 : 'Αντικείμενο'),(IV ? IV.recordHead(hA.handover_type==='check_in', hA.tenant_name) : `${hA.handover_type==='check_in'?'Είσοδος':'Έξοδος'} · ${hA.tenant_name}`),(IV ? IV.recordHead2(hB.handover_type==='check_in', hB.tenant_name) : `${hB.handover_type==='check_in'?'Είσοδος':'Έξοδος'} · ${hB.tenant_name}`)].map((h,i)=><th key={i} scope="col" style={{color:'var(--text-secondary)'}}>{h}</th>)}</tr></thead>
                 <tbody>
                   {allNames.map(name=>{
                     const sA=hA.items_snapshot?.find(s=>s.name===name); const sB=hB.items_snapshot?.find(s=>s.name===name)
@@ -200,9 +205,9 @@ export function HandoverTab({items,handovers,propertyId,userId,onSaved,seed}:{it
                          και η στρογγυλή γωνία κάθε σειράς έφυγαν: το πλαίσιο το
                          δίνει τώρα το κουτί του πίνακα μία φορά για όλες. */
                       <tr key={name} style={degraded?{background:'var(--negative-dim)'}:undefined}>
-                        <th scope="row" style={{fontWeight:500,color:'var(--text-primary)'}}>{name}{degraded&&<span title="Υποβαθμισμένη κατάσταση" style={{display:'inline-flex',color:'var(--negative)',marginLeft:6,verticalAlign:'middle'}}><svg aria-hidden="true" width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></span>}</th>
-                        <td>{cA!=null?<Badge label={cA} color={CONDITION_COLOR[cA]||'var(--text-tertiary)'}/>:<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)'}}>Δεν υπήρχε</span>}</td>
-                        <td>{cB!=null?<Badge label={cB} color={CONDITION_COLOR[cB]||'var(--text-tertiary)'}/>:<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)'}}>Δεν υπήρχε</span>}</td>
+                        <th scope="row" style={{fontWeight:500,color:'var(--text-primary)'}}>{name}{degraded&&<span title={IV ? IV.conditionGotWorse : 'Υποβαθμισμένη κατάσταση'} style={{display:'inline-flex',color:'var(--negative)',marginLeft:6,verticalAlign:'middle'}}><svg aria-hidden="true" width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></span>}</th>
+                        <td>{cA!=null?<Badge label={show.cond(cA)} color={CONDITION_COLOR[cA]||'var(--text-tertiary)'}/>:<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)'}}>{IV ? IV.wasnTThere : 'Δεν υπήρχε'}</span>}</td>
+                        <td>{cB!=null?<Badge label={show.cond(cB)} color={CONDITION_COLOR[cB]||'var(--text-tertiary)'}/>:<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)'}}>{IV ? IV.wasnTThere : 'Δεν υπήρχε'}</span>}</td>
                       </tr>
                     )
                   })}
@@ -218,13 +223,13 @@ export function HandoverTab({items,handovers,propertyId,userId,onSaved,seed}:{it
     <div style={{display:'flex',flexDirection:'column',gap:20}}>
       <style>{`@keyframes invSpin{to{transform:rotate(360deg)}}`}</style>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-        <p style={{fontSize:18,fontWeight:400,fontFamily:T.font.sans,color:'var(--text-primary)'}}>Νέο πρωτόκολλο παράδοσης</p>
-        <Btn variant="secondary" onClick={()=>setMode('list')}>Πίσω</Btn>
+        <p style={{fontSize:18,fontWeight:400,fontFamily:T.font.sans,color:'var(--text-primary)'}}>{IV ? IV.newHandoverRecord2 : 'Νέο πρωτόκολλο παράδοσης'}</p>
+        <Btn variant="secondary" onClick={()=>setMode('list')}>{IV ? IV.back2 : 'Πίσω'}</Btn>
       </div>
       {fromTenant&&(
         <div style={{display:'flex',alignItems:'center',gap:10,padding:'10px 14px',background:'var(--accent-soft)',border:'1px solid var(--accent-border)',borderRadius:T.radius.inner}}>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          <p style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily:T.font.sans}}>Προσυμπληρώθηκε από την καρτέλα ενοικιαστή για <strong style={{color:'var(--text-primary)'}}>{fromTenant}</strong>. Έλεγξε την κατάσταση κάθε αντικειμένου πριν αποθηκεύσεις.</p>
+          <p style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily:T.font.sans}}>{IV ? IV.prefilledFromTheTenant : 'Προσυμπληρώθηκε από την καρτέλα ενοικιαστή για '}<strong style={{color:'var(--text-primary)'}}>{fromTenant}</strong>{IV ? IV.checkEachItemS : '. Έλεγξε την κατάσταση κάθε αντικειμένου πριν αποθηκεύσεις.'}</p>
         </div>
       )}
       <div style={{...formGrid(200, 270),gap:10}}>
@@ -232,49 +237,49 @@ export function HandoverTab({items,handovers,propertyId,userId,onSaved,seed}:{it
           // shape «chip» και όχι «seg»: τα δύο πλακίδια κάθονται σε πλέγμα φόρμας
           // χωρίς δική του ράγα, οπότε το καθένα κρατά το δικό του περίγραμμα.
           <ChipToggle key={t} on={type===t} onClick={()=>setType(t)}>
-            {t==='check_in'?'Είσοδος ενοικιαστή':'Έξοδος ενοικιαστή'}
+            {t==='check_in'?(IV ? IV.tenantMovesIn : 'Είσοδος ενοικιαστή'):(IV ? IV.tenantMovesOut : 'Έξοδος ενοικιαστή')}
           </ChipToggle>
         ))}
       </div>
       <div {...fieldRow(180, 12)}>
-        <div><label htmlFor={nameId} style={labelStyle}>Ονοματεπώνυμο *</label><TextInput id={nameId} value={tenantName} onChange={setTenantName} placeholder="Παράδειγμα: Ιωάννης Παπαδόπουλος"/></div>
-        <div><label htmlFor={phoneId} style={labelStyle}>Τηλέφωνο</label><TextInput id={phoneId} value={tenantPhone} onChange={setTenantPhone} placeholder="6912345678"/></div>
-        <div><label style={labelStyle}>Ημερομηνία</label><DatePicker value={handoverDate} onChange={setHandoverDate}/></div>
-        <div><label htmlFor={notesId} style={labelStyle}>Σημειώσεις</label><TextInput dictation id={notesId} value={notes} onChange={setNotes} placeholder="Γενικές παρατηρήσεις…"/></div>
+        <div><label htmlFor={nameId} style={labelStyle}>{IV ? IV.fullName : 'Ονοματεπώνυμο *'}</label><TextInput id={nameId} value={tenantName} onChange={setTenantName} placeholder={IV ? IV.exampleIoannisPapadopoulos : 'Παράδειγμα: Ιωάννης Παπαδόπουλος'}/></div>
+        <div><label htmlFor={phoneId} style={labelStyle}>{IV ? IV.phone : 'Τηλέφωνο'}</label><TextInput id={phoneId} value={tenantPhone} onChange={setTenantPhone} placeholder="6912345678"/></div>
+        <div><label style={labelStyle}>{IV ? IV.date2 : 'Ημερομηνία'}</label><DatePicker value={handoverDate} onChange={setHandoverDate}/></div>
+        <div><label htmlFor={notesId} style={labelStyle}>{IV ? IV.notes : 'Σημειώσεις'}</label><TextInput dictation id={notesId} value={notes} onChange={setNotes} placeholder={IV ? IV.generalRemarks : 'Γενικές παρατηρήσεις…'}/></div>
       </div>
       <div>
-        <SectionLabel label="Κατάσταση αντικειμένων" right={<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{items.length} αντικείμενα</span>}/>
-        <p style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',fontFamily:T.font.sans,margin:'-4px 0 10px',lineHeight:1.5}}>Πάτησε τη μικρογραφία για να τραβήξεις <strong style={{color:'var(--text-secondary)'}}>φωτογραφία της τρέχουσας κατάστασης</strong>, χρονοσφραγίζεται και μπαίνει στο εκτυπώσιμο πρωτόκολλο ως απόδειξη.</p>
+        <SectionLabel label={IV ? IV.conditionOfItems : 'Κατάσταση αντικειμένων'} right={<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{items.length}{IV ? IV.items5 : ' αντικείμενα'}</span>}/>
+        <p style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',fontFamily:T.font.sans,margin:'-4px 0 10px',lineHeight:1.5}}>{IV ? IV.tapTheThumbnailTo : 'Πάτησε τη μικρογραφία για να τραβήξεις '}<strong style={{color:'var(--text-secondary)'}}>{IV ? IV.photoOfTheCurrent : 'φωτογραφία της τρέχουσας κατάστασης'}</strong>{IV ? IV.itSTimeStamped : ', χρονοσφραγίζεται και μπαίνει στο εκτυπώσιμο πρωτόκολλο ως απόδειξη.'}</p>
         <div style={{display:'flex',flexDirection:'column',gap:8}}>
           {items.map(item=>(
             <div key={item.id} style={{display:'grid',gridTemplateColumns:'44px minmax(0,1.4fr) 150px minmax(0,1.6fr)',gap:14,alignItems:'center',padding:'10px 14px',background:'var(--bg-elevated)',borderRadius:T.radius.inner,border:'1px solid var(--border-subtle)'}}>
               {(()=>{const cp=itemConds[item.id]?.photo;const busy=uploadingId===item.id;return (
-                <label title={cp?'Φωτογραφία κατάστασης (πάτησε για αλλαγή)':'Τράβα φωτογραφία της τρέχουσας κατάστασης'} style={{position:'relative',width:44,height:44,borderRadius:10,overflow:'hidden',flexShrink:0,cursor:'pointer',display:'block',border:cp?'2px solid var(--accent)':'1px solid var(--border-subtle)'}}>
+                <label title={cp?(IV ? IV.conditionPhotoTapTo : 'Φωτογραφία κατάστασης (πάτησε για αλλαγή)'):(IV ? IV.takeAPhotoOf : 'Τράβα φωτογραφία της τρέχουσας κατάστασης')} style={{position:'relative',width:44,height:44,borderRadius:10,overflow:'hidden',flexShrink:0,cursor:'pointer',display:'block',border:cp?'2px solid var(--accent)':'1px solid var(--border-subtle)'}}>
                   {cp
                     ?(photoUrls[cp]?<RuntimeImg src={photoUrls[cp]} style={{width:'100%',height:'100%',objectFit:'cover'}} alt=""/>:null)
                     :item.photo_url
                       ?(photoUrls[item.photo_url]?<RuntimeImg src={photoUrls[item.photo_url]} style={{width:'100%',height:'100%',objectFit:'cover',opacity:0.5}} alt=""/>:null)
                       :<div style={{width:'100%',height:'100%',background:'var(--accent-soft)',color:'var(--accent)',display:'flex',alignItems:'center',justifyContent:'center'}}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M20 7H4a2 2 0 00-2 2v6a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg></div>}
                   <span style={{position:'absolute',right:2,bottom:2,width:16,height:16,borderRadius: T.radius.xs,background:cp?'var(--accent)':'rgba(0,0,0,0.55)',display:'flex',alignItems:'center',justifyContent:'center'}}>
-                    {busy?<span style={{width:9,height:9,border:`1.5px solid ${cp?'var(--accent-text)':'#fff'}`,borderTopColor:'transparent',borderRadius:'50%',animation:'invSpin 0.7s linear infinite'}}/>:<svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={cp?'var(--accent-text)':'#fff'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 00-2 2v9a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg>}
+                    {busy?<span style={{width:9,height:9,border:`1.5px solid ${cp?'var(--accent-text)':'#fff'}`,borderTopColor:'transparent',borderRadius: T.radius.pill,animation:'invSpin 0.7s linear infinite'}}/>:<svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={cp?'var(--accent-text)':'#fff'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 00-2 2v9a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg>}
                   </span>
                   <input type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={e=>{const f=e.target.files?.[0];if(f)uploadCondPhoto(item.id,f)}}/>
                 </label>
               )})()}
               <div style={{minWidth:0}}>
                 <p style={{fontSize: 'var(--fs-base)',fontWeight:500,fontFamily:T.font.sans,color:'var(--text-primary)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{item.name}</p>
-                <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{inventoryLabel(item.category)}{item.room?` · ${inventoryLabel(item.room)}`:''}</p>
+                <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{show.inv(item.category)}{item.room?` · ${show.inv(item.room)}`:''}</p>
               </div>
-              <CustomSelect ariaLabel={`Κατάσταση: ${item.name}`} value={itemConds[item.id]?.condition||item.condition} onChange={v=>setItemConds(p=>({...p,[item.id]:{...p[item.id],condition:v}}))} options={CONDITIONS.map(c=>({value:c,label:conditionLabel(c)}))}/>
-              <TextInput dictation ariaLabel={`Παρατηρήσεις: ${item.name}`} value={itemConds[item.id]?.notes||''} onChange={v=>setItemConds(p=>({...p,[item.id]:{...p[item.id],notes:v}}))} placeholder="μικρή γρατζουνιά στην πόρτα"/>
+              <CustomSelect ariaLabel={(IV ? IV.condition3(item.name) : `Κατάσταση: ${item.name}`)} value={itemConds[item.id]?.condition||item.condition} onChange={v=>setItemConds(p=>({...p,[item.id]:{...p[item.id],condition:v}}))} options={CONDITIONS.map(c=>({value:c,label:show.cond(c)}))}/>
+              <TextInput dictation ariaLabel={(IV ? IV.remarks(item.name) : `Παρατηρήσεις: ${item.name}`)} value={itemConds[item.id]?.notes||''} onChange={v=>setItemConds(p=>({...p,[item.id]:{...p[item.id],notes:v}}))} placeholder={IV ? IV.smallScratchOnThe : 'μικρή γρατζουνιά στην πόρτα'}/>
             </div>
           ))}
         </div>
       </div>
       <div style={{display:'flex',justifyContent:'flex-end',gap:10}}>
-        <Btn variant="secondary" onClick={()=>setMode('list')}>Ακύρωση</Btn>
+        <Btn variant="secondary" onClick={()=>setMode('list')}>{IV ? IV.cancel2 : 'Ακύρωση'}</Btn>
         <Btn variant="primary" onClick={handleSave} disabled={saving}>
-          {saving?'Αποθήκευση…':'Αποθήκευση πρωτοκόλλου'}
+          {saving?(IV ? IV.saving2 : 'Αποθήκευση…'):(IV ? IV.saveRecord : 'Αποθήκευση πρωτοκόλλου')}
         </Btn>
       </div>
     </div>
@@ -283,12 +288,12 @@ export function HandoverTab({items,handovers,propertyId,userId,onSaved,seed}:{it
     <div style={{display:'flex',flexDirection:'column',gap:16}}>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}>
         <div style={{minWidth:0}}>
-          <p style={{fontSize:16,fontWeight:500,fontFamily:T.font.sans,color:'var(--text-primary)'}}>Πρωτόκολλα παράδοσης</p>
-          <p style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',fontFamily:T.font.sans,marginTop:2,maxWidth:560,lineHeight:1.5}}>Καταγράφει την κατάσταση κάθε αντικειμένου κατά την είσοδο και την έξοδο του ενοικιαστή, απόδειξη για την επιστροφή της εγγύησης σε περίπτωση φθορών.</p>
+          <p style={{fontSize:16,fontWeight:500,fontFamily:T.font.sans,color:'var(--text-primary)'}}>{IV ? IV.handoverRecords : 'Πρωτόκολλα παράδοσης'}</p>
+          <p style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',fontFamily:T.font.sans,marginTop:2,maxWidth:560,lineHeight:1.5}}>{IV ? IV.recordsTheConditionOf : 'Καταγράφει την κατάσταση κάθε αντικειμένου κατά την είσοδο και την έξοδο του ενοικιαστή, απόδειξη για την επιστροφή της εγγύησης σε περίπτωση φθορών.'}</p>
         </div>
         <div style={{display:'flex',gap:8,flexShrink:0}}>
-          {handovers.length>=2&&<Btn variant="secondary" onClick={()=>setMode('compare')}>Σύγκριση εισόδου/εξόδου</Btn>}
-          {handovers.length>0&&<Btn variant="primary" onClick={()=>setMode('new')}>Νέο πρωτόκολλο</Btn>}
+          {handovers.length>=2&&<Btn variant="secondary" onClick={()=>setMode('compare')}>{IV ? IV.compareMoveInAnd : 'Σύγκριση εισόδου/εξόδου'}</Btn>}
+          {handovers.length>0&&<Btn variant="primary" onClick={()=>setMode('new')}>{IV ? IV.newRecord : 'Νέο πρωτόκολλο'}</Btn>}
         </div>
       </div>
       {handovers.length===0
@@ -297,7 +302,7 @@ export function HandoverTab({items,handovers,propertyId,userId,onSaved,seed}:{it
            ο χρήστης έβλεπε την ίδια κατάσταση με δύο διαφορετικά βάρη ανάλογα
            με την καρτέλα. Ένα περίγραμμα γύρω από την απουσία της δίνει σώμα
            που δεν έχει. */
-        <EmptyState icon={<ClipboardCheck size={20}/>} title="Κανένα πρωτόκολλο ακόμη" hint="Στην είσοδο ενός ενοικιαστή κατέγραψε την κατάσταση κάθε αντικειμένου· στην έξοδο συγκρίνεις και τεκμηριώνεις φθορές." action={<Btn variant="primary" onClick={()=>setMode('new')}>Νέο πρωτόκολλο</Btn>} />
+        <EmptyState icon={<ClipboardCheck size={20}/>} title={IV ? IV.noRecordsYet : 'Κανένα πρωτόκολλο ακόμη'} hint={IV ? IV.whenATenantMoves : 'Στην είσοδο ενός ενοικιαστή κατέγραψε την κατάσταση κάθε αντικειμένου· στην έξοδο συγκρίνεις και τεκμηριώνεις φθορές.'} action={<Btn variant="primary" onClick={()=>setMode('new')}>{IV ? IV.newRecord : 'Νέο πρωτόκολλο'}</Btn>} />
         :<div style={{display:'flex',flexDirection:'column',gap:10}}>
           {handovers.sort((a,b)=>new Date(b.created_at).getTime()-new Date(a.created_at).getTime()).map(h=>{
             const snap=h.items_snapshot||[]; const bad=snap.filter(s=>s.condition_at_handover==='Κακή'||s.condition_at_handover==='Εκτός Λειτουργίας').length
@@ -306,21 +311,21 @@ export function HandoverTab({items,handovers,propertyId,userId,onSaved,seed}:{it
                 <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:bad>0?12:0}}>
                   <div>
                     <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:4}}>
-                      <Badge label={h.handover_type==='check_in'?'Είσοδος':'Έξοδος'} color="var(--text-secondary)"/>
+                      <Badge label={h.handover_type==='check_in'?(IV ? IV.moveIn2 : 'Είσοδος'):(IV ? IV.moveOut2 : 'Έξοδος')} color="var(--text-secondary)"/>
                       <p style={{fontSize: 'var(--fs-base)',fontWeight:500,fontFamily:T.font.sans,color:'var(--text-primary)'}}>{h.tenant_name}</p>
                     </div>
-                    <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{fmtDate(h.handover_date)}{h.tenant_phone?` · ${h.tenant_phone}`:''} · {snap.length} αντικείμενα{(()=>{const ph=snap.filter(s=>s.condition_photo).length;return ph>0?` · ${ph} ${ph===1?'φωτογραφία':'φωτογραφίες'}`:''})()}</p>
+                    <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{fmtDate(h.handover_date)}{h.tenant_phone?` · ${h.tenant_phone}`:''} · {snap.length}{IV ? IV.items5 : ' αντικείμενα'}{(()=>{const ph=snap.filter(s=>s.condition_photo).length;return ph>0?(IV ? IV.photosN(ph) : ` · ${ph} ${ph===1?'φωτογραφία':'φωτογραφίες'}`):''})()}</p>
                   </div>
                   <div style={{display:'flex',gap:8,alignItems:'center'}}>
-                    {bad>0&&<Badge label={`${bad} προβλήματα`} color="var(--negative)"/>}
-                    <Btn variant="secondary" onClick={()=>printHandover(h)}>Εκτύπωση</Btn>
+                    {bad>0&&<Badge label={(IV ? IV.problems(bad) : `${bad} προβλήματα`)} color="var(--negative)"/>}
+                    <Btn variant="secondary" onClick={()=>printHandover(h)}>{IV ? IV.print : 'Εκτύπωση'}</Btn>
                   </div>
                 </div>
                 {bad>0&&(
                   <div style={{padding:'8px 12px',background:'var(--negative-dim)',borderRadius: T.radius.chip,border:'1px solid var(--negative-border)'}}>
                     {snap.filter(s=>s.condition_at_handover==='Κακή'||s.condition_at_handover==='Εκτός Λειτουργίας').map((s,i)=>(
                       <div key={i} style={{display:'flex',justifyContent:'space-between',fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily:T.font.sans,padding:'2px 0'}}>
-                        <span>{s.name}</span><span style={{color:'var(--negative)'}}>{conditionLabel(s.condition_at_handover)}{s.condition_notes?`, ${s.condition_notes}`:''}</span>
+                        <span>{s.name}</span><span style={{color:'var(--negative)'}}>{show.cond(s.condition_at_handover)}{s.condition_notes?`, ${s.condition_notes}`:''}</span>
                       </div>
                     ))}
                   </div>

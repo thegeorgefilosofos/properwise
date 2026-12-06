@@ -35,6 +35,7 @@ import {
   myAllowance, allowanceLine, invitesLeft, type InviteAllowance,
   INVITE_STATUS_LABEL, type InviteResult, type SentInvite,
 } from '@/lib/data/accountantInvites';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 /** Πόσες από τις προηγούμενες προσκλήσεις φαίνονται πριν το «και Ν ακόμη». */
 const HISTORY_ROWS = 12;
@@ -57,6 +58,13 @@ export default function BulkInvite({ db, label }: { db: SupabaseClient; label: R
   const [results, setResults] = useState<InviteResult[] | null>(null);
   const [history, setHistory] = useState<SentInvite[] | null>(null);
   const words = useBillingWords();
+  const A = useAppEn('accountant');
+  // ΟΙ ΛΕΞΕΙΣ ΤΟΥ ΠΑΚΕΤΟΥ ΚΑΙ ΤΗΣ ΔΟΚΙΜΗΣ ΜΕΝΟΥΝ ΣΤΗ ΜΙΑ ΠΗΓΗ ΤΟΥΣ
+  // (lib/legal/billingWords.ts), που είναι ελληνική: στα αγγλικά εμφανίζονται
+  // όπως είναι, σημειωμένες `lang="el"` και με μια αγγλική γραμμή που το λέει.
+  const el = A ? 'el' : undefined;
+  // Από τη φάση 14 το billingWords έχει και αγγλικά δίδυμα (`?lang=en`): ό,τι έρχεται από εκεί δεν σημειώνεται ελληνικό.
+  const elWords = A && !words?.screens ? 'el' : undefined;
   const planRefusal = words?.invitePlanRefusal ?? REFUSAL.plan;
 
   const emails = parseEmailList(text);
@@ -64,9 +72,9 @@ export default function BulkInvite({ db, label }: { db: SupabaseClient; label: R
 
   const loadHistory = useCallback(async () => {
     const r = await myInvitesSent(db);
-    if (r.failed) { notifyError('Οι προηγούμενες προσκλήσεις δεν διαβάστηκαν'); return; }
+    if (r.failed) { notifyError(A ? A.historyFailed : 'Οι προηγούμενες προσκλήσεις δεν διαβάστηκαν'); return; }
     setHistory(r.rows);
-  }, [db]);
+  }, [db, A]);
 
   // ΤΑ ΟΡΙΑ ΚΑΙ ΤΟ ΥΠΟΛΟΙΠΟ ΑΠΟ ΤΗ ΒΑΣΗ (20261021120000). Στη δοκιμή η αποστολή
   // ανοίγει με μικρότερα όρια (έγκριση George 21/10/2026)· η οθόνη τα λέει πριν
@@ -81,7 +89,7 @@ export default function BulkInvite({ db, label }: { db: SupabaseClient; label: R
     setBusy(true);
     const r = await inviteClients(db, emails);
     setBusy(false);
-    if (r.failed) { notifyError(r.refusal === 'plan' ? planRefusal : REFUSAL[r.refusal ?? 'error']); return; }
+    if (r.failed) { notifyError(r.refusal === 'plan' ? planRefusal : A ? (r.refusal === 'unverified' ? A.verifyFirst : A.invitesNotSent) : REFUSAL[r.refusal ?? 'error']); return; }
     setResults(r.rows);
     // Ό,τι στάλθηκε φεύγει από το πεδίο· ό,τι δεν στάλθηκε μένει, για διόρθωση.
     const keep = r.rows.filter(x => x.status === 'invalid' || x.status === 'rate_limited' || x.status === 'over_limit').map(x => x.email);
@@ -92,7 +100,7 @@ export default function BulkInvite({ db, label }: { db: SupabaseClient; label: R
 
   const withdraw = async (id: string) => {
     if (await withdrawInvite(db, id)) void loadHistory();
-    else notifyError('Η πρόσκληση δεν αποσύρθηκε');
+    else notifyError(A ? A.inviteNotWithdrawn : 'Η πρόσκληση δεν αποσύρθηκε');
   };
 
   const readFile = (f: File | undefined) => {
@@ -109,21 +117,22 @@ export default function BulkInvite({ db, label }: { db: SupabaseClient; label: R
     <Card gap={false} className="po-noprint">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
         <div style={{ minWidth: 0 }}>
-          <p style={label}>Πρόσκληση πελατών</p>
-          <p style={{ ...small, marginTop: 6 }}>
-            {`Στείλε σε όλους μαζί ένα μήνυμα με αποστολέα τη διεύθυνσή σου. Ο καθένας αποφασίζει ο ίδιος· δεν βλέπεις τίποτα δικό του πριν πει «ναι». ${words?.inviteAccess ?? `Για πακέτο «${PLANS[PROFESSIONAL_MIN_PLAN].name}» και πάνω.`}`}
+          <p style={label}>{A ? A.inviteClients : 'Πρόσκληση πελατών'}</p>
+          {A && <p style={{ ...small, marginTop: 6 }}>{A.inviteIntro} {A.planGreek}</p>}
+          <p style={{ ...small, marginTop: 6 }} lang={elWords}>
+            {A ? (words?.inviteAccess ?? `Για πακέτο «${PLANS[PROFESSIONAL_MIN_PLAN].name}» και πάνω.`) : `Στείλε σε όλους μαζί ένα μήνυμα με αποστολέα τη διεύθυνσή σου. Ο καθένας αποφασίζει ο ίδιος· δεν βλέπεις τίποτα δικό του πριν πει «ναι». ${words?.inviteAccess ?? `Για πακέτο «${PLANS[PROFESSIONAL_MIN_PLAN].name}» και πάνω.`}`}
           </p>
         </div>
-        {!open && <Btn variant="secondary" onClick={openPanel}>Πρόσκληση με email</Btn>}
+        {!open && <Btn variant="secondary" onClick={openPanel}>{A ? A.inviteByEmail : 'Πρόσκληση με email'}</Btn>}
       </div>
 
       {open && (
         <div style={{ marginTop: 12, display: 'grid', gap: 10 }}>
           <Textarea
-            label="Διευθύνσεις email, μία ανά γραμμή"
+            label={A ? A.emails : 'Διευθύνσεις email, μία ανά γραμμή'}
             value={text}
             onChange={v => { setText(v); setResults(null); }}
-            placeholder={'pelatis@example.gr\nΓ. Παπαδόπουλος <gp@example.gr>'}
+            placeholder={A ? 'client@example.gr\nG. Papadopoulos <gp@example.gr>' : 'pelatis@example.gr\nΓ. Παπαδόπουλος <gp@example.gr>'}
             rows={4}
           />
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
@@ -131,32 +140,32 @@ export default function BulkInvite({ db, label }: { db: SupabaseClient; label: R
                 αρχείου (`display: none`): ο χρήστης πληκτρολογίου δεν το έβρισκε
                 ποτέ με Tab. Το κουμπί ανοίγει το ίδιο πεδίο. */}
             <span>
-              <LinkBtn onClick={() => fileRef.current?.click()}>Από αρχείο CSV</LinkBtn>
-              <input ref={fileRef} type="file" accept=".csv,text/csv,text/plain" hidden tabIndex={-1} aria-hidden="true" aria-label="Αρχείο με τους πελάτες"
+              <LinkBtn onClick={() => fileRef.current?.click()}>{A ? A.fromCsv : 'Από αρχείο CSV'}</LinkBtn>
+              <input ref={fileRef} type="file" accept=".csv,text/csv,text/plain" hidden tabIndex={-1} aria-hidden="true" aria-label={A ? A.csvAria : 'Αρχείο με τους πελάτες'}
                 onChange={e => { readFile(e.target.files?.[0]); e.target.value = ''; }} />
             </span>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <Btn variant="ghost" onClick={() => { setOpen(false); setResults(null); }}>Κλείσιμο</Btn>
+              <Btn variant="ghost" onClick={() => { setOpen(false); setResults(null); }}>{A ? A.close : 'Κλείσιμο'}</Btn>
               <Btn variant="primary" onClick={() => void send()} disabled={busy || count === 0 || (allowance != null && invitesLeft(allowance) === 0)}>
-                {busy ? 'Αποστολή…' : count === 0 ? 'Στείλε' : count === 1 ? 'Στείλε σε 1' : `Στείλε σε ${count}`}
+                {A ? (busy ? A.sending : A.sendTo(count)) : busy ? 'Αποστολή…' : count === 0 ? 'Στείλε' : count === 1 ? 'Στείλε σε 1' : `Στείλε σε ${count}`}
               </Btn>
             </div>
           </div>
           {allowance?.mode && (
-            <p style={{ ...small, color: invitesLeft(allowance) === 0 ? 'var(--text-secondary)' : small.color }}>{allowanceLine(allowance)}</p>
+            <p style={{ ...small, color: invitesLeft(allowance) === 0 ? 'var(--text-secondary)' : small.color }} lang={el}>{allowanceLine(allowance)}</p>
           )}
-          {allowance && !allowance.mode && <p style={small}>{planRefusal}</p>}
-          <p style={small}>Η ίδια διεύθυνση ξαναπαίρνει μήνυμα μετά από 7 ημέρες· όποιος απάντησε «όχι» δεν ξαναπαίρνει.</p>
+          {allowance && !allowance.mode && <p style={small} lang={elWords}>{planRefusal}</p>}
+          <p style={small}>{A ? A.resend : 'Η ίδια διεύθυνση ξαναπαίρνει μήνυμα μετά από 7 ημέρες· όποιος απάντησε «όχι» δεν ξαναπαίρνει.'}</p>
 
           {results && (
             <div style={{ paddingTop: 10, borderTop: '1px solid var(--border-subtle)' }}>
-              <p style={label}>{sentCount === 1 ? 'Στάλθηκε 1' : `Στάλθηκαν ${sentCount}`} από {results.length}</p>
+              <p style={label}>{A ? A.sentOf(sentCount, results.length) : <>{sentCount === 1 ? 'Στάλθηκε 1' : `Στάλθηκαν ${sentCount}`} από {results.length}</>}</p>
               <ul style={{ listStyle: 'none', padding: 0, margin: '8px 0 0', display: 'grid', gap: 0 }}>
                 {results.map((r, i) => (
                   <li key={`${r.email}-${i}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '6px 0', borderTop: i ? '1px solid var(--border-subtle)' : 'none', flexWrap: 'wrap' }}>
                     <span style={{ fontSize: 13, color: 'var(--text-primary)', fontFamily: T.font.sans, overflowWrap: 'anywhere' }}>{r.email}</span>
                     <span style={{ fontSize: 12, fontFamily: T.font.sans, color: r.status === 'sent' ? 'var(--text-secondary)' : 'var(--text-tertiary)', fontWeight: r.status === 'sent' ? 600 : 400 }}>
-                      {INVITE_STATUS_LABEL[r.status]}{r.status === 'already_invited' && r.sentAt ? ` (${fd(r.sentAt)})` : ''}
+                      {A ? A.inviteStatus[r.status] : INVITE_STATUS_LABEL[r.status]}{r.status === 'already_invited' && r.sentAt ? ` (${fd(r.sentAt)})` : ''}
                     </span>
                   </li>
                 ))}
@@ -166,22 +175,22 @@ export default function BulkInvite({ db, label }: { db: SupabaseClient; label: R
 
           {history && history.length > 0 && (
             <div style={{ paddingTop: 10, borderTop: '1px solid var(--border-subtle)' }}>
-              <p style={label}>{waiting.length === 1 ? '1 περιμένει απάντηση' : `${waiting.length} περιμένουν απάντηση`} · {history.length} συνολικά</p>
+              <p style={label}>{A ? A.waiting(waiting.length, history.length) : <>{waiting.length === 1 ? '1 περιμένει απάντηση' : `${waiting.length} περιμένουν απάντηση`} · {history.length} συνολικά</>}</p>
               <ul style={{ listStyle: 'none', padding: 0, margin: '8px 0 0', display: 'grid', gap: 0 }}>
                 {history.slice(0, HISTORY_ROWS).map(h => (
                   <li key={h.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '6px 0', flexWrap: 'wrap' }}>
                     <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.5, overflowWrap: 'anywhere' }}>
                       {h.email}
                       <span style={{ color: 'var(--text-tertiary)' }}>
-                        {h.status === 'sent' ? ` · στάλθηκε ${fd(h.sentAt)}` : ` · ${INVITE_STATUS_LABEL[h.status]} ${fd(h.answeredAt ?? h.sentAt)}`}
+                        {h.status === 'sent' ? (A ? A.sentOnLine(fd(h.sentAt)) : ` · στάλθηκε ${fd(h.sentAt)}`) : ` · ${A ? A.inviteStatus[h.status] : INVITE_STATUS_LABEL[h.status]} ${fd(h.answeredAt ?? h.sentAt)}`}
                       </span>
                     </span>
-                    {h.status === 'sent' && <Btn variant="ghost" onClick={() => void withdraw(h.id)}>Πάρ᾽ την πίσω</Btn>}
+                    {h.status === 'sent' && <Btn variant="ghost" onClick={() => void withdraw(h.id)}>{A ? A.takeBack : 'Πάρ᾽ την πίσω'}</Btn>}
                   </li>
                 ))}
               </ul>
               {history.length > HISTORY_ROWS && (
-                <p style={{ ...small, marginTop: 6 }}>{history.length - HISTORY_ROWS === 1 ? 'Και 1 ακόμη.' : `Και ${history.length - HISTORY_ROWS} ακόμη.`}</p>
+                <p style={{ ...small, marginTop: 6 }}>{A ? A.andMore(history.length - HISTORY_ROWS) : history.length - HISTORY_ROWS === 1 ? 'Και 1 ακόμη.' : `Και ${history.length - HISTORY_ROWS} ακόμη.`}</p>
               )}
             </div>
           )}

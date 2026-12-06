@@ -50,6 +50,11 @@ export const exportAccountantDossier = async (
   ...a: Args<typeof import('./accountantExport')['exportAccountantDossier']>
 ) => (await import('./accountantExport')).exportAccountantDossier(...a);
 
+/** Οι κινήσεις της χρονιάς, στη μορφή που διάλεξε ο λογιστής (lib/accounting/exportFormats.ts). */
+export const downloadAccountantFile = async (
+  ...a: Args<typeof import('./accountantFile')['downloadAccountantFile']>
+) => (await import('./accountantFile')).downloadAccountantFile(...a);
+
 /** Λογιστικό ημερολόγιο (διπλογραφικό). */
 export const downloadJournalWorkbook = async (
   ...a: Args<typeof import('./journalXlsx')['downloadJournalWorkbook']>

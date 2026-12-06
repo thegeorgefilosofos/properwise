@@ -5,6 +5,7 @@ import { NumberInput, CustomSelect, Toggle, InfoChip } from './UIComponents'
 import { assessApproval, verdictLabel, type EmploymentType, type CreditHistory } from '@/lib/loans/approval'
 import { fp } from '@/lib/core/format'
 import type { BorrowerType } from './TabLoanData'
+import { useAppEn } from '@/lib/i18n/appEn'
 
 // «Θα εγκριθώ;» — διαδραστική εκτίμηση πιθανότητας έγκρισης. Καθαρό, μονόχρωμο·
 // το χρώμα (γαλάζιο θετικό / κόκκινο κινδύνου) μόνο στην ετυμηγορία, όχι παντού.
@@ -39,6 +40,7 @@ export default function ApprovalPanel({
   incomeMonthly?:number; borrowerType?:BorrowerType; firstTimeBuyerDefault?:boolean;
   fmtEur:(n:number)=>string;
 }) {
+  const LN = useAppEn('loan');
   const [hm,setHm] = useState<number|null>(null)
   const [vh,setVh] = useState(false)
   const [age,setAge] = useState<string>('35')
@@ -76,10 +78,10 @@ export default function ApprovalPanel({
   // δείκτη της ίδιας οθόνης που έγραφε «75,00%». Δύο συστήματα αρίθμησης σε μια
   // απόσταση ματιάς. Ένας μορφοποιητής, ο ίδιος με όλη την εφαρμογή.
   const metrics = [
-    { l:'Δείκτης δόσης', v:fp(res.dstiPct), sub:`όριο ${fp(res.dstiLimitPct)}`, over:res.dstiPct>res.dstiLimitPct },
-    { l:'Δάνειο προς αξία', v:fp(res.ltvPct), sub:`όριο ${fp(res.maxLtv)}`, over:res.ltvPct>res.maxLtv },
-    { l:'Ηλικία στη λήξη', v:`${res.ageAtEnd}`, sub:`όριο ${res.maxAgeAtEnd}`, over:res.ageAtEnd>res.maxAgeAtEnd },
-    { l:'Δόση', v:fmtEur(res.requestedMonthly), sub:'τον μήνα', over:false },
+    { l:(LN ? LN.instalmentRatio : 'Δείκτης δόσης'), v:fp(res.dstiPct), sub:(LN ? LN.limit(fp(res.dstiLimitPct)) : `όριο ${fp(res.dstiLimitPct)}`), over:res.dstiPct>res.dstiLimitPct },
+    { l:(LN ? LN.loanToValue : 'Δάνειο προς αξία'), v:fp(res.ltvPct), sub:(LN ? LN.limit(fp(res.maxLtv)) : `όριο ${fp(res.maxLtv)}`), over:res.ltvPct>res.maxLtv },
+    { l:(LN ? LN.ageAtTheEnd : 'Ηλικία στη λήξη'), v:`${res.ageAtEnd}`, sub:(LN ? LN.limit(res.maxAgeAtEnd) : `όριο ${res.maxAgeAtEnd}`), over:res.ageAtEnd>res.maxAgeAtEnd },
+    { l:(LN ? LN.instalment4 : 'Δόση'), v:fmtEur(res.requestedMonthly), sub:(LN ? LN.aMonth4 : 'τον μήνα'), over:false },
   ]
 
   return (
@@ -95,16 +97,16 @@ export default function ApprovalPanel({
           στενεύει η οθόνη. Τα δύο μενού παίρνουν διπλή στήλη, γιατί οι
           επιλογές τους είναι μακριές: ο κανόνας ζει στο `.approval-row`. */}
       <div className="approval-row">
-        <NumberInput label="Ηλικία" value={age} onChange={setAge} suffix="ετών"/>
+        <NumberInput label={LN ? LN.age : 'Ηλικία'} value={age} onChange={setAge} suffix={LN ? LN.years9 : 'ετών'}/>
         {/* ΔΥΟ ΕΤΙΚΕΤΕΣ ΤΥΛΙΓΑΝ ΚΑΙ ΟΙ ΑΛΛΕΣ ΤΡΕΙΣ ΟΧΙ, ΣΤΗΝ ΙΔΙΑ ΣΕΙΡΑ. Τα
             κουτιά τους ξεκινούσαν δεκαοκτώ εικονοστοιχεία πιο χαμηλά και η
             σειρά έχανε τη βάση της — ο χρήστης το φωτογράφισε. Το «μηνιαίο»
             λεγόταν δύο φορές, μία στην ετικέτα και μία εννοούμενο στο «€»:
             πάει στην κατάληξη, όπου κοστίζει μηδέν γραμμές και λέει το ίδιο. */}
-        <NumberInput label="Καθαρό εισόδημα" value={income} onChange={setIncome} suffix="€/μήνα"/>
-        <NumberInput label="Υπάρχουσες δόσεις" value={existing} onChange={setExisting} suffix="€/μήνα"/>
-        <CustomSelect label="Τύπος απασχόλησης" value={employment} onChange={v=>setEmployment(v as EmploymentType)} options={EMPLOYMENT_OPTIONS}/>
-        <CustomSelect label="Πιστοληπτικό ιστορικό" value={credit} onChange={v=>setCredit(v as CreditHistory)} options={CREDIT_OPTIONS}/>
+        <NumberInput label={LN ? LN.netIncome : 'Καθαρό εισόδημα'} value={income} onChange={setIncome} suffix={LN ? LN.month3 : '€/μήνα'}/>
+        <NumberInput label={LN ? LN.existingInstalments : 'Υπάρχουσες δόσεις'} value={existing} onChange={setExisting} suffix={LN ? LN.month3 : '€/μήνα'}/>
+        <CustomSelect label={LN ? LN.employmentType : 'Τύπος απασχόλησης'} value={employment} onChange={v=>setEmployment(v as EmploymentType)} options={LN ? EMPLOYMENT_OPTIONS.map(o => ({ value: o.value, label: LN.employment[o.value] })) : EMPLOYMENT_OPTIONS}/>
+        <CustomSelect label={LN ? LN.creditHistory : 'Πιστοληπτικό ιστορικό'} value={credit} onChange={v=>setCredit(v as CreditHistory)} options={LN ? CREDIT_OPTIONS.map(o => ({ value: o.value, label: LN.credit[o.value] })) : CREDIT_OPTIONS}/>
       </div>
       <div style={{display:'flex',gap:20,flexWrap:'wrap'}}>
         {/* ΤΟ ΜΕΝΟΥ ΕΛΕΓΕ «ΠΡΩΤΗ ΚΑΤΟΙΚΙΑ» ΚΑΙ ΕΚΡΙΝΕ ΑΛΛΟ. Τα όρια της ΤτΕ
@@ -112,8 +114,8 @@ export default function ApprovalPanel({
             αγοράζει την κύρια κατοικία του έχοντας ήδη ένα εξοχικό ή ένα παλιό
             εξοφλημένο στεγαστικό παίρνει 40% και 80% — και το πάνελ του έλεγε
             «περνάς». */}
-        <Toggle on={firstTimeBuyer} onChange={setFirstTimeBuyer} label="Δανείζομαι για πρώτη φορά"/>
-        <Toggle on={guarantor} onChange={setGuarantor} label="Υπάρχει εγγυητής ή συνοφειλέτης"/>
+        <Toggle on={firstTimeBuyer} onChange={setFirstTimeBuyer} label={LN ? LN.firstTimeBorrower : 'Δανείζομαι για πρώτη φορά'}/>
+        <Toggle on={guarantor} onChange={setGuarantor} label={LN ? LN.thereIsAGuarantor : 'Υπάρχει εγγυητής ή συνοφειλέτης'}/>
       </div>
 
       {/* Ετυμηγορία — ουδέτερο κουτί· λευκή/ομοιόμορφη, γαλάζια μόνο στο πέρασμα του
@@ -135,7 +137,7 @@ export default function ApprovalPanel({
             λέξεις («Υψηλή πιθανότητα έγκρισης») και τα τέσσερα μεγέθη από
             κάτω δίνουν τα στοιχεία πάνω στα οποία βγήκε, με τα όριά τους.
             Ενας βαθμός στα 100 σε όλη την καρτέλα. ══════════════════════ */}
-        <p style={{fontSize:16,fontWeight:700,fontFamily: T.font.sans,color:verdictColor,letterSpacing:'-0.01em',transition:'color 0.15s',marginBottom:14}}>{verdictLabel(res.verdict)}</p>
+        <p style={{fontSize:16,fontWeight:700,fontFamily: T.font.sans,color:verdictColor,letterSpacing:'-0.01em',transition:'color 0.15s',marginBottom:14}}>{LN ? LN.verdict[res.verdict] : verdictLabel(res.verdict)}</p>
         {/* Τέσσερα μεγέθη, τέσσερις ή δύο στήλες. Το `auto-fit` έδινε τρεις σε
             ενδιάμεσα πλάτη και άφηνε τη «Δόση» μόνη της με τρύπα δίπλα της· τώρα
             που η τιμή κουβαλά και το όριό της, το κελί θέλει και περισσότερο
@@ -163,14 +165,14 @@ export default function ApprovalPanel({
 
       {/* Ανάλυση κριτηρίων — μαζεμένες σειρές· η επεξήγηση κρύβεται πίσω από ⓘ */}
       <div>
-        <p style={{...labelStyle,marginBottom:10}}>Ανάλυση κριτηρίων</p>
+        <p style={{...labelStyle,marginBottom:10}}>{LN ? LN.criteriaAnalysis : 'Ανάλυση κριτηρίων'}</p>
         {/* ═══ ΠΟΤΕ ΚΑΤΩ ΑΠΟ ΑΝΑΓΝΩΣΙΜΟ ΠΛΑΤΟΣ (21/10/2026) ════════════════
             Στα 1.280 με την πλαϊνή στήλη έξι κάρτες έπαιρναν 160 εικονοστοιχεία
             η καθεμία: «Δάνειο / προς / αξία» μία λέξη ανά γραμμή και η κουκκίδα
             (i) πάνω στο «Πιστοληπτικό προφίλ». Το σπάσιμο σε τρεις στήλες της
             `fc-chips` ανέβηκε από τα 1.100 στα 1.360 (globals.css): πέντε κάρτες
             γίνονται 3+2, έξι γίνονται 3+3, ποτέ τέσσερις και μία ορφανή. */}
-        <div {...fixedCols(res.factors.length, 6, 'stretch', 'fc-chips')}>
+        <div {...fixedCols(res.factors.length, 6, 'stretch', 'fc-chips')} lang={LN ? 'el' : undefined} title={LN ? LN.checksGreek : undefined}>
           {res.factors.map((f,i)=>(
             <InfoChip key={i} label={f.label} detail={f.detail} tone={f.kind==='block'?'negative':'default'}
               icon={f.kind==='pass'
@@ -185,11 +187,11 @@ export default function ApprovalPanel({
       {/* Προτάσεις */}
       {res.suggestions.length>0 && (
         <div>
-          <p style={{...labelStyle,marginBottom:10}}>Πώς ενισχύεις την αίτηση</p>
-          <div style={{padding:'12px 16px',background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',borderRadius:10,display:'flex',flexDirection:'column',gap:8}}>
+          <p style={{...labelStyle,marginBottom:10}}>{LN ? LN.howToStrengthenThe : 'Πώς ενισχύεις την αίτηση'}</p>
+          <div lang={LN ? 'el' : undefined} style={{padding:'12px 16px',background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',borderRadius:10,display:'flex',flexDirection:'column',gap:8}}>
             {res.suggestions.map((s,i)=>(
               <div key={i} style={{display:'flex',alignItems:'flex-start',gap: 8}}>
-                <span style={{width:5,height:5,borderRadius:'50%',background:'var(--border-default)',flexShrink:0,marginTop:6}}/>
+                <span style={{width:5,height:5,borderRadius: T.radius.pill,background:'var(--border-default)',flexShrink:0,marginTop:6}}/>
                 <span style={{fontSize: 'var(--fs-base)',color:'var(--text-secondary)',lineHeight:1.55,fontFamily: T.font.sans}}>{s}</span>
               </div>
             ))}
@@ -198,8 +200,7 @@ export default function ApprovalPanel({
       )}
 
       <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',lineHeight:1.6,fontFamily: T.font.sans}}>
-        Ενδεικτική εκτίμηση βάσει των στοιχείων που δηλώνεις και των ορίων Τράπεζας Ελλάδος. Η τελική απόφαση ανήκει στην τράπεζα μετά από πλήρη αξιολόγηση.
-      </p>
+        {LN ? LN.indicativeEstimateBasedOn : 'Ενδεικτική εκτίμηση βάσει των στοιχείων που δηλώνεις και των ορίων Τράπεζας Ελλάδος. Η τελική απόφαση ανήκει στην τράπεζα μετά από πλήρη αξιολόγηση.'}</p>
     </div>
   )
 }

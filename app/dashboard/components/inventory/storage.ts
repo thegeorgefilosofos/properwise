@@ -18,10 +18,11 @@ import { notifyError } from '@/components/Toast'
 
 export const DOCS_BUCKET = 'inventory-docs'
 
-export async function openInventoryDoc(pathOrUrl?: string | null) {
+/** `failMsg`: το μήνυμα αποτυχίας στη γλώσσα της οθόνης· χωρίς αυτό, τα ελληνικά. */
+export async function openInventoryDoc(pathOrUrl?: string | null, failMsg?: string) {
   if (!pathOrUrl) return
   if (/^https?:\/\//.test(pathOrUrl)) { window.open(pathOrUrl, '_blank'); return }
   const { data, error } = await createClient().storage.from(DOCS_BUCKET).createSignedUrl(pathOrUrl, 3600)
-  if (error || !data) { notifyError('Το αρχείο δεν άνοιξε. Δοκίμασε ξανά.'); return }
+  if (error || !data) { notifyError(failMsg ?? 'Το αρχείο δεν άνοιξε. Δοκίμασε ξανά.'); return }
   window.open(data.signedUrl, '_blank')
 }

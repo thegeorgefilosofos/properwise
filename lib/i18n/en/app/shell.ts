@@ -12,6 +12,8 @@ import type { PropertyStatus } from '@/lib/property/status';
 import { ASSISTANT_NAME_EN } from '@/lib/i18n/en/noa';
 
 export const SHELL_EN = {
+  /** Το προεπιλεγμένο όνομα του ⓘ (InfoHint) για τον αναγνώστη οθόνης. */
+  infoMore: 'More information',
   loading: 'Loading…',
   account: 'Account',
   /** Τα ονόματα των καρτελών, ένα ανά κωδικό (lib/nav/labels.ts). */
@@ -35,6 +37,8 @@ export const SHELL_EN = {
     settings: 'Account',
   } as Record<string, string>,
   partnerProgram: 'Partner program',
+  /** Η ενότητα της σύγκρισης μέσα στις Αποδόσεις (page.tsx). */
+  vsOtherProperties: 'Compared with your other properties',
   /** Η κατάσταση του ακινήτου, με την εξήγησή της (lib/property/status.ts). */
   status: {
     rent_long: ['Long-term rental', 'A tenant with a lease and monthly rent'],
@@ -78,16 +82,8 @@ export const SHELL_EN = {
     retry: 'Try again',
   },
   empty: {
-    title: 'Start with one property',
-    body: 'The type, the status and a name are enough, for example “Downtown apartment”. You can fill in the rest whenever you like.',
-    steps: [
-      ['The basics', 'Type, status and a name.'],
-      ['One bill', 'Take a photo, check the amounts and it is filed under the property.'],
-      ['Your ENFIA', 'An estimate of Greece’s annual property tax, with what is still missing for your accountant.'],
-    ] as readonly (readonly [string, string])[],
-    add: 'Add your property',
-    fromE9: 'From form E9 or ENFIA',
-    example: 'See an example',
+    welcome: (name: string) => (name ? `Welcome, ${name}` : 'Welcome'),
+    add: 'Add your first property',
   },
   back: (tab: string) => `Back: ${tab}`,
   mainNav: 'Main navigation',

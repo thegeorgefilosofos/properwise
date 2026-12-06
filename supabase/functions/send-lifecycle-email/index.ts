@@ -13,7 +13,7 @@
 // Deploy (μόλις υπάρχει verified domain): supabase functions deploy send-lifecycle-email
 // (verify_jwt=false). Χρειάζεται RESEND_API_KEY + RESEND_FROM (branded αποστολέας).
 // ─────────────────────────────────────────────────────────────────────────
-import { createClient } from 'npm:@supabase/supabase-js@2.119.0'
+import { createClient } from 'npm:@supabase/supabase-js@2.119.2'
 import { APP_URL } from '../_shared/site.ts'
 import {
   welcomeEmail, planUpgradedEmail, planDowngradedEmail, newPropertyEmail,
@@ -31,6 +31,8 @@ import { guessGender } from '../_shared/gender.ts'
 import { authorizeCron, cronDenial, type CronAuth } from '../_shared/auth.ts'
 import { senderFrom, REPLY_TO } from '../_shared/sender.mjs'
 import { COMMERCIAL, prefsFromRow, type LifecyclePrefs } from '../_shared/lifecycleConsent.ts'
+import { weeklyPrefsOf } from '../_shared/weeklyConsent.ts'
+import { WEEKLY_DIGEST_COPY_ID } from '../../../lib/digest/weeklyPref.ts'
 import { projectRef, outboxIdempotencyKey, resendErrorName } from '../_shared/outboxKey.ts'
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')!
@@ -91,9 +93,29 @@ const SELLS_SUBSCRIPTION = new Set([
   'black_friday', 'cyber_monday', 'christmas', 'new_year', 'summer_str',
 ]);
 
-/** Εμπορικό είναι και κάθε ενοποιημένη ενημέρωση (digest) του καταλόγου. */
+/**
+ * Εμπορικό είναι και κάθε ενοποιημένη ενημέρωση (digest) του καταλόγου, εκτός
+ * από την εβδομαδιαία σύνοψη: εκείνη έχει δικό της διακόπτη (weeklyPrefs).
+ */
 const isCommercial = (event: string, copyId: string): boolean =>
-  COMMERCIAL.has(event) || (!!copyId && copyId in DIGESTS);
+  COMMERCIAL.has(event) || (!!copyId && copyId !== WEEKLY_DIGEST_COPY_ID && copyId in DIGESTS);
+
+/**
+ * Η εβδομαδιαία σύνοψη: ο λογαριασμός που την έβαλε στην ουρά, ξαναρωτημένος
+ * τώρα (_shared/weeklyConsent.ts), μαζί με το κουπόνι απεγγραφής του. Αποτυχία
+ * ανάγνωσης δίνει `null`: η σύνοψη δεν φεύγει.
+ */
+async function weeklyPrefs(email: string, userId: unknown): Promise<LifecyclePrefs | null> {
+  if (typeof userId !== 'string' || !userId) return null;
+  try {
+    const [{ data: u, error: uErr }, { data: row, error: rErr }] = await Promise.all([
+      supabase.auth.admin.getUserById(userId),
+      supabase.rpc('marketing_prefs_for_email', { p_email: email }),
+    ]);
+    if (uErr || rErr) return null;
+    return weeklyPrefsOf(u?.user ?? null, email, userId, row, APP_URL);
+  } catch { return null; }
+}
 
 /**
  * Οι προτιμήσεις του παραλήπτη από τη διεύθυνσή του.
@@ -195,8 +217,11 @@ Deno.serve(async (req) => {
   if (sells && !BILLING_LIVE) return json({ skipped: 'billing_not_live', event, copyId }, 200);
   if (sells && !senderIdentity()) return json({ skipped: 'identity_pending', event, copyId }, 200);
   const commercial = isCommercial(event, copyId);
-  const prefs = commercial ? await marketingPrefs(email) : null;
-  if (commercial) {
+  // Η ΕΒΔΟΜΑΔΙΑΙΑ ΣΥΝΟΨΗ: ίδιος δρόμος με το εμπορικό (απεγγραφή πάντα, φεύγει
+  // μόνο με ρητό «ναι»), αλλά η συναίνεση είναι ο δικός της διακόπτης.
+  const weekly = copyId === WEEKLY_DIGEST_COPY_ID;
+  const prefs = weekly ? await weeklyPrefs(email, params.userId) : commercial ? await marketingPrefs(email) : null;
+  if (commercial || weekly) {
     if (!prefs) return json({ skipped: 'no_prefs', event, copyId }, 200);
     if (!prefs.optedIn) return json({ skipped: 'unsubscribed', event, copyId }, 200);
   }
@@ -245,7 +270,7 @@ Deno.serve(async (req) => {
       // concurrent_idempotent_requests. Η reconcile χειρίζεται το καθένα.
       headers: { 'Authorization': `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json', ...(outboxId ? { 'Idempotency-Key': outboxIdempotencyKey(PROJECT_REF, outboxId, outboxGen) } : {}) },
       // Στο εμπορικό μπαίνουν και οι κεφαλίδες απεγγραφής ενός πατήματος (RFC 8058).
-      body: JSON.stringify({ from: FROM_EMAIL, reply_to: REPLY_TO, to: email, subject: tpl.subject, html: tpl.html, headers: commercial ? listUnsubscribeHeaders(prefs?.unsubUrl) : undefined }),
+      body: JSON.stringify({ from: FROM_EMAIL, reply_to: REPLY_TO, to: email, subject: tpl.subject, html: tpl.html, headers: commercial || weekly ? listUnsubscribeHeaders(prefs?.unsubUrl) : undefined }),
     })
     if (res.status === 409) { const detail = await res.text().catch(() => ''); return json({ error: 'idempotency_conflict', resendCode: resendErrorName(detail), detail: detail.slice(0, 300) }, 409) }
     // Ο Resend απάντησε με λάθος: σίγουρα δεν έφυγε. Η επόμενη προσπάθεια

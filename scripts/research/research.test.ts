@@ -6,11 +6,17 @@
 import { FINDINGS_TOOL, VERDICTS_TOOL, validateFindings, validateVerdicts, type Finding, type Verdict } from './schema';
 import { addUsage, budgetGate, canSpend, costOf, emptyTally } from './cost';
 import { claimHash, clean, hashesIn, isProtected, issueBody, labelsFor, ledgerComment, ledgerTotal, HASH_MARK, type Accepted } from './issue';
-import { isOfficial, itemsFor, lineOf, locate, officialDomains, type Item } from './context';
+import { isOfficial, itemsFor, lineOf, locate, officialDomains, renderItems, type Item } from './context';
 import { decide, quoteIn } from './accept';
 import { errorCodes, freshFindings, runResearch, type Repo } from './run';
 import { MONTHLY_CAP_USD, TOPICS } from './config';
 import { inspectBlocks, searchBroken, webTools, type Client } from './agent';
+import * as runMod from './run';
+import * as cfgMod from './config';
+import * as issueMod from './issue';
+import * as agentMod from './agent';
+import { REGULATED } from '../../lib/legal/validity';
+import { readFileSync } from 'node:fs';
 
 let pass = 0, fail = 0;
 function ok(name: string, cond: boolean) { if (cond) { pass++; } else { fail++; console.error(`✗ ${name}`); } }
@@ -55,7 +61,7 @@ ok('χωρίς λίστα απορρίπτεται', validateFindings({ note: ''
 ok('άγνωστο subject απορρίπτεται', validateFindings({ findings: [finding({ subject: 'validity/kati-allo' })] }, SUBJECTS).rejected.length === 1);
 ok('βεβαιότητα πάνω από 1 απορρίπτεται', validateFindings({ findings: [finding({ confidence: 1.5 })] }, SUBJECTS).rejected.length === 1);
 ok('ημερομηνία όχι ISO απορρίπτεται', validateFindings({ findings: [finding({ effectiveDate: '1/1/2027' })] }, SUBJECTS).rejected.length === 1);
-ok('διεύθυνση javascript: απορρίπτεται', validateFindings({ findings: [finding({ officialUrl: 'javascript:alert(1)' })] }, SUBJECTS).rejected.length === 1);
+eq('διεύθυνση javascript: δεν περνά ως διεύθυνση (γίνεται κενή)', validateFindings({ findings: [finding({ officialUrl: 'javascript:alert(1)' })] }, SUBJECTS).ok[0]?.officialUrl, '');
 ok('επιπλέον πεδίο (π.χ. «action») απορρίπτεται', validateFindings({ findings: [{ ...finding(), action: 'open_pr' }] }, SUBJECTS).rejected.length === 1);
 ok('κενή νέα τιμή απορρίπτεται', validateFindings({ findings: [finding({ newValue: ' ' })] }, SUBJECTS).rejected.length === 1);
 eq('έγκυρη κρίση περνά', validateVerdicts({ verdicts: [verdict()] }, 1).ok.length, 1);
@@ -63,7 +69,7 @@ ok('κρίση εκτός ορίων index', validateVerdicts({ verdicts: [verdi
 ok('επιβεβαίωση χωρίς απόσπασμα απορρίπτεται', validateVerdicts({ verdicts: [verdict({ quote: '' })] }, 1).rejected.length === 1);
 ok('διπλό index απορρίπτεται', validateVerdicts({ verdicts: [verdict(), verdict()] }, 1).rejected.length === 1);
 ok('τα εργαλεία είναι strict', FINDINGS_TOOL.strict && VERDICTS_TOOL.strict);
-eq('το σχήμα των ευρημάτων ζητά όλα τα πεδία', FINDINGS_TOOL.input_schema.properties.findings.items.required.length, 10);
+eq('το σχήμα των ευρημάτων ζητά όλα τα πεδία (μαζί με το fek)', FINDINGS_TOOL.input_schema.properties.findings.items.required.length, 11);
 
 // ═══ ΤΟ ΑΠΟΤΥΠΩΜΑ ══════════════════════════════════════════════════════════
 eq('ίδιο θέμα, ίδια τιμή με άλλη γραφή, ίδιο αποτύπωμα', claimHash('sources/etmear', '0,019 €/kWh'), claimHash('sources/etmear', ' 0.019 €/KWH'));
@@ -204,9 +210,9 @@ const scanReply = (findings: Finding[]) => () => ({
   ],
 });
 const verifyReply = (v: Verdict, pageText: string | null) => () => ({
-  model: 'claude-opus-5-5',
+  model: 'claude-sonnet-5-5',
   stop_reason: 'tool_use',
-  usage: usage(30000, 3000, 0),
+  usage: usage(3000, 500, 0),
   content: [
     { type: 'web_fetch_tool_result', tool_use_id: 'f1', content: { type: 'web_fetch_result', url: v.officialUrl, retrieved_at: null, content: { type: 'document', title: null, citations: null, source: pageText === null ? { type: 'base64', media_type: 'application/pdf', data: '' } : { type: 'text', media_type: 'text/plain', data: pageText } } } },
     { type: 'tool_use', id: 't2', name: 'report_verdicts', input: { verdicts: [v] } },
@@ -237,9 +243,9 @@ async function pipeline() {
     const { client, calls } = fakeClient([scanReply([f]), verifyReply(verdict(), page.get('https://www.raaey.gr/apofasi-123')!)]);
     const g = fakeRepo(['<!-- erevna-run {"usd":3.5} -->']);
     const out = await runResearch({ ...base, client, repo: g.repo });
-    eq('επαλήθευση με το ισχυρότερο μοντέλο', calls[1]?.model, 'claude-opus-5-5');
+    eq('επαλήθευση ιστού με το φθηνότερο μοντέλο (η κρίση πάνω σε έγγραφο μένει στο Opus)', calls[1]?.model, 'claude-sonnet-5-5');
     const vt = (calls[1].tools as { name: string; allowed_domains?: string[] }[]).find((t) => t.name === 'web_fetch');
-    ok('η ανάκτηση της επαλήθευσης μόνο σε επίσημους τομείς', !!vt?.allowed_domains?.includes('raaey.gr') && !vt.allowed_domains.includes('eforologia.gr'));
+    ok('η ανάκτηση της επαλήθευσης μόνο σε επίσημους τομείς', !!vt?.allowed_domains?.some((d) => d === 'raaey.gr') && !vt.allowed_domains.some((d) => d === 'eforologia.gr'));
     eq('ένα ζήτημα', g.created.length, 1);
     eq('ετικέτες: research + protected (data/accounting-sources)', g.created[0]?.labels, ['research', 'protected']);
     ok('το ζήτημα έχει τα πέντε πεδία', FIELDS.every((x) => g.created[0]?.body.includes(x)));
@@ -358,7 +364,265 @@ async function fixes() {
   }
 }
 
-pipeline().then(fixes).then(
+// ═══ ΚΟΣΤΟΣ ΚΑΙ ΕΠΑΛΗΘΕΥΣΗ (30/11/2026, δοκιμή 2: 1,0411$ και καμία κρίση) ════
+async function costFixes() {
+  const R = runMod as unknown as Record<string, unknown>;
+  const C = cfgMod as unknown as Record<string, unknown>;
+  const I = issueMod as unknown as Record<string, unknown>;
+  // Σκληρό ανώτατο ανά εκτέλεση, πάνω από το όριο του θέματος και του μήνα.
+  ok('υπάρχει σκληρό ανώτατο ανά εκτέλεση έως 0,60$', typeof C.RUN_HARD_CAP_USD === 'number' && (C.RUN_HARD_CAP_USD as number) <= 0.6);
+  const runCapFor = R.runCapFor as ((maxRun: number, left: number) => number) | undefined;
+  ok('runCapFor: το θέμα δεν περνά το σκληρό ανώτατο', !!runCapFor && runCapFor(5, 30) <= 0.6);
+  ok('runCapFor: ούτε το υπόλοιπο του μήνα', !!runCapFor && near(runCapFor(0.5, 0.2), 0.2));
+  // Ο χειρότερος μήνας, κάθε εκτέλεση στο όριό της, κάτω από 20$.
+  const perMonth = { daily: 31, weekly: 5, tariffs: 2 } as const;
+  const worst = Object.values(TOPICS).reduce((s, t) => s + perMonth[t.id] * Math.min(t.maxRunUsd, (C.RUN_HARD_CAP_USD as number) ?? Infinity), 0);
+  ok(`χειρότερος μήνας κάτω από 20$ (${worst.toFixed(2)})`, worst < 20);
+  // Το πλαίσιο της καθημερινής σάρωσης έπεφτε 21.000 χαρακτήρες.
+  const dailyCtx = renderItems(itemsFor(TOPICS.daily));
+  ok(`πλαίσιο daily έως 12.000 χαρακτήρες (${dailyCtx.length})`, dailyCtx.length <= 12000);
+  ok('το πλαίσιο κρατά τα αναγνωριστικά', itemsFor(TOPICS.daily).every((i) => dailyCtx.includes(`[${i.id}]`)));
+  // Ο ελεγκτής έγραψε μακρύ απόσπασμα: κόβεται, δεν πετιέται.
+  const long = validateVerdicts({ verdicts: [verdict({ quote: 'α'.repeat(900), reason: 'β'.repeat(900) })] }, 1);
+  eq('μακρύ απόσπασμα: η κρίση κρατιέται', long.ok.length, 1);
+  ok('και κόβεται στα 300', (long.ok[0]?.quote.length ?? 999) <= 300);
+  // Το απόσπασμα από μεγάλο PDF: αρκεί ένα αυτούσιο κομμάτι του.
+  const pdfText = 'Άρθρο 12. Η αναστολή της φορολογίας υπεραξίας παρατείνεται έως 31.12.2027 για μεταβιβάσεις ακινήτων. Λοιπές διατάξεις.';
+  ok('απόσπασμα με διαφορετική ουρά (αλλαγή γραμμής PDF) περνά', quoteIn('Η αναστολή της φορολογίας υπεραξίας παρατείνεται έως 31.12.2027 για μεταβιβάσεις ακινή- των και γη', pdfText));
+  ok('επινοημένο απόσπασμα κόβεται ακόμη', !quoteIn('Η αναστολή της φορολογίας υπεραξίας καταργείται οριστικά από σήμερα', pdfText));
+
+  const scanOf = (findings: Finding[]) => () => ({ model: 'claude-sonnet-5-5', stop_reason: 'tool_use', usage: usage(5000, 500, 1), content: [{ type: 'web_search_tool_result', tool_use_id: 's', content: [] }, { type: 'tool_use', id: 't1', name: 'report_findings', input: { findings, note: '' } }] });
+  const firstText = (c: { messages?: { content: unknown }[] }) => String(c.messages?.[0]?.content ?? '');
+
+  // Τα εργαλεία: μνήμη στην επαλήθευση, όριο περιεχομένου στις ανακτήσεις.
+  {
+    const { client, calls } = fakeClient([scanOf([finding()]), verifyReply(verdict(), page.get('https://www.raaey.gr/apofasi-123')!)]);
+    await runResearch({ ...base, client, repo: fakeRepo([]).repo });
+    const fetchOf = (i: number) => (calls[i].tools as { name: string; max_content_tokens?: number }[]).find((t) => t.name === 'web_fetch');
+    ok('σάρωση: ανάκτηση έως 4.000 tokens', (fetchOf(0)?.max_content_tokens ?? 1e9) <= 4000);
+    ok('επαλήθευση: ανάκτηση έως 8.000 tokens', (fetchOf(1)?.max_content_tokens ?? 1e9) <= 8000);
+    ok('επαλήθευση: με μνήμη (cache_control)', !!(calls[1] as unknown as { cache_control?: unknown }).cache_control);
+  }
+  // Πρώτα τα προστατευμένα/φορολογικά, όχι η σειρά της σάρωσης.
+  {
+    const plain = finding({ subject: 'file/lib/energy/catalogue.ts', newValue: 'νέο πακέτο', confidence: 0.95, officialUrl: 'https://www.dei.gr/x' });
+    const tax = finding({ confidence: 0.6 });
+    const { client, calls } = fakeClient([scanOf([plain, tax]), verifyReply(verdict(), page.get('https://www.raaey.gr/apofasi-123')!), verifyReply(verdict({ verdict: 'rejected' }), null)]);
+    await runResearch({ ...base, client, repo: fakeRepo([]).repo });
+    ok('η πρώτη επαλήθευση είναι η προστατευμένη', firstText(calls[1] as never).includes('sources/etmear'));
+  }
+  // Χωρίς ΚΑΜΙΑ διεύθυνση (ούτε επίσημη ούτε δευτερογενή): καμία πληρωμένη επαλήθευση.
+  {
+    const logs: string[] = [];
+    const { client, calls } = fakeClient([scanOf([finding({ officialUrl: '', secondUrl: '' })])]);
+    await runResearch({ ...base, client, repo: fakeRepo([]).repo, log: (s) => logs.push(s) });
+    eq('χωρίς διεύθυνση: μόνο η σάρωση', calls.length, 1);
+    ok('χωρίς διεύθυνση: το λέει το αρχείο καταγραφής', logs.some((l) => l.includes('καμία διεύθυνση')));
+  }
+  // Ο,τι απορρίφθηκε δεν ξαναπληρώνεται μέσα στον μήνα.
+  {
+    const { client } = fakeClient([scanOf([finding()]), verifyReply(verdict({ verdict: 'rejected' }), null)]);
+    const g = fakeRepo([]);
+    await runResearch({ ...base, client, repo: g.repo });
+    const rejectedIn = I.rejectedIn as ((c: string[]) => Set<string>) | undefined;
+    ok('η απόρριψη γράφεται στον λογαριασμό', !!rejectedIn && rejectedIn(g.comments).has(claimHash('sources/etmear', '0,019 €/kWh')));
+    const second = fakeClient([scanOf([finding()])]);
+    await runResearch({ ...base, client: second.client, repo: fakeRepo(g.comments).repo });
+    eq('απορριφθέν: την επόμενη μέρα καμία επαλήθευση', second.calls.length, 1);
+  }
+  // Κάθε κλήση στο αρχείο καταγραφής, με μοντέλο, μνήμη και δολάρια.
+  {
+    const logs: string[] = [];
+    const { client } = fakeClient([scanOf([])]);
+    await runResearch({ ...base, client, repo: fakeRepo([]).repo, log: (s) => logs.push(s) });
+    ok('γραμμή ανά κλήση', logs.some((l) => /claude-sonnet-5-5/.test(l) && /\$0\.\d{4}/.test(l) && /cache/.test(l)));
+  }
+}
+
+// ═══ ΤΟ ΚΕΝΟ ΤΗΣ ΑΝΑΚΛΗΣΗΣ (30/11/2026): ν. 5355/2026 «παλαιότερα του παραθύρου» ═
+async function catchupFixes() {
+  const R = runMod as unknown as Record<string, unknown>;
+  const C = cfgMod as unknown as Record<string, unknown>;
+  type Since = { ok: true; since: string } | { ok: false; why: string };
+  const parseSince = R.parseSince as ((s: string, today: string) => Since) | undefined;
+  const windowFrom = R.windowFrom as ((days: number, today: string, since?: string) => string) | undefined;
+  ok('υπάρχει όριο 60 ημερών προς τα πίσω', C.MAX_CATCHUP_DAYS === 60);
+  ok('parseSince: έγκυρη ημερομηνία', !!parseSince && parseSince('2026-11-01', '2026-11-30').ok);
+  ok('parseSince: πάνω από 60 ημέρες κόβεται', !!parseSince && !parseSince('2026-09-01', '2026-11-30').ok);
+  ok('parseSince: ακριβώς 60 ημέρες περνά', !!parseSince && parseSince('2026-10-01', '2026-11-30').ok);
+  ok('parseSince: μελλοντική κόβεται', !!parseSince && !parseSince('2026-12-05', '2026-11-30').ok);
+  ok('parseSince: άκυρη μορφή κόβεται', !!parseSince && !parseSince('1/11/2026', '2026-11-30').ok && !parseSince('2026-02-31', '2026-11-30').ok);
+  ok('το παράθυρο χωρίς since: σήμερα μείον τις ημέρες του θέματος', !!windowFrom && windowFrom(3, '2026-11-30') === '2026-11-27');
+  ok('το παράθυρο με since', !!windowFrom && windowFrom(3, '2026-11-30', '2026-11-01') === '2026-11-01');
+  ok('κάθε θέμα έχει ημέρες παραθύρου και προϋπολογισμό ανάκτησης', Object.values(TOPICS).every((t) => {
+    const x = t as unknown as { windowDays?: number; catchup?: { maxSearches: number; maxFetches: number } };
+    return typeof x.windowDays === 'number' && !!x.catchup && x.catchup.maxFetches > t.maxFetches && x.catchup.maxSearches <= t.maxSearches;
+  }));
+  ok('το «3 ημερών» δεν είναι πια γραμμένο μέσα στο θέμα', !/ημερών/.test(TOPICS.daily.focus));
+
+  // Οι εγγραφές που περιμένουν νόμο ή απόφαση: σε ΚΑΘΕ καθημερινή εκτέλεση.
+  const daily = itemsFor(TOPICS.daily);
+  const pendingIds = REGULATED.filter((r) => r.pending).map((r) => `validity/${r.id}`);
+  ok('υπάρχουν εγγραφές σε εκκρεμότητα στο μητρώο', pendingIds.length > 0);
+  ok('όλες μπαίνουν στο daily', pendingIds.every((id) => daily.some((i) => i.id === id)));
+  const ctx = renderItems(daily);
+  ok('το πλαίσιο τις σημαδεύει «ΕΚΚΡΕΜΕΙ»', pendingIds.every((id) => ctx.split('\n').some((l) => l.startsWith(`[${id}]`) && l.includes('ΕΚΚΡΕΜΕΙ'))));
+  ok('το πλαίσιο μένει μικρό', ctx.length <= 14000);
+
+  const scanEmpty = () => ({ model: 'claude-sonnet-5-5', stop_reason: 'tool_use', usage: usage(5000, 500, 1), content: [{ type: 'web_search_tool_result', tool_use_id: 's', content: [] }, { type: 'tool_use', id: 't1', name: 'report_findings', input: { findings: [], note: '' } }] });
+  const firstText = (c: unknown) => String((c as { messages: { content: unknown }[] }).messages[0].content);
+  const searchUses = (c: unknown) => ((c as { tools: { name: string; max_uses?: number }[] }).tools.find((t) => t.name === 'web_search')?.max_uses ?? 0);
+  // Κανονική καθημερινή εκτέλεση.
+  {
+    const { client, calls } = fakeClient([scanEmpty]);
+    await runResearch({ ...base, topic: 'daily', client, repo: fakeRepo([]).repo });
+    ok('κανονική: παράθυρο 3 ημερών στο μήνυμα', firstText(calls[0]).includes('2026-11-26'));
+    ok('κανονική: ο κανόνας της εκκρεμότητας στο μήνυμα', firstText(calls[0]).includes('ΕΚΚΡΕΜΕΙ'));
+  }
+  // Ανάκτηση από 1/11.
+  {
+    const { client, calls } = fakeClient([scanEmpty]);
+    const g = fakeRepo([]);
+    await runResearch({ ...base, topic: 'daily', client, repo: g.repo, since: '2026-11-01' } as never);
+    ok('ανάκτηση: το παράθυρο ξεκινά 1/11', firstText(calls[0]).includes('2026-11-01'));
+    // Από το #cost-guard: η ανάκτηση παίρνει περισσότερες ΑΝΑΚΤΗΣΕΙΣ, όχι αναζητήσεις (60.000 tokens η καθεμία στο χειρότερο).
+    ok('ανάκτηση: περισσότερες ανακτήσεις από την κανονική', ((calls[0] as unknown as { tools: { name: string; max_uses?: number }[] }).tools.find((t) => t.name === 'web_fetch')?.max_uses ?? 0) > TOPICS.daily.maxFetches && searchUses(calls[0]) <= TOPICS.daily.maxSearches);
+    ok('ανάκτηση: ο λογαριασμός το γράφει', g.comments[0]?.includes('2026-11-01'));
+    const runCapFor = R.runCapFor as (m: number, l: number) => number;
+    ok('ανάκτηση: κάτω από το σκληρό ανώτατο', runCapFor(5, 30) <= (C.RUN_HARD_CAP_USD as number));
+  }
+  // Ανάκτηση πέρα από 60 ημέρες: δεν τρέχει, καμία κλήση.
+  {
+    const { client, calls } = fakeClient([]);
+    let threw = false;
+    try { await runResearch({ ...base, topic: 'daily', client, repo: fakeRepo([]).repo, since: '2026-08-01' } as never); } catch { threw = true; }
+    ok('πάνω από 60 ημέρες: απορρίπτεται πριν από κάθε κλήση', threw && calls.length === 0);
+  }
+  // Η ροή: είσοδος since, έλεγχος μορφής, πέρασμα στο cli.
+  const wf = readFileSync('.github/workflows/research.yml', 'utf8');
+  ok('ροή: είσοδος since', /^\s{6}since:\s*$/m.test(wf));
+  ok('ροή: έλεγχος μορφής ΕΕΕΕ-ΜΜ-ΗΗ', wf.includes('[0-9]{4}-[0-9]{2}-[0-9]{2}'));
+  ok('ροή: περνά --since', wf.includes('--since'));
+  ok('cli: διαβάζει --since', readFileSync('scripts/research/cli.ts', 'utf8').includes("'--since'"));
+}
+
+// ═══ Η ΣΕΛΙΔΑ ΠΟΥ ΔΕΝ ΑΝΟΙΞΕ ΔΕΝ ΕΙΝΑΙ ΑΠΟΡΡΙΨΗ (run 46362340237) ════════════
+async function fetchFixes() {
+  const I = issueMod as unknown as Record<string, unknown>;
+  const rejectedIn = I.rejectedIn as (c: string[]) => Set<string>;
+  const C = cfgMod as unknown as Record<string, unknown>;
+  const fetchUse = { type: 'server_tool_use', id: 'f9', name: 'web_fetch', input: { url: 'https://search.et.gr/el/fek/?fek_id=123' } };
+  const fetchFail = { type: 'web_fetch_tool_result', tool_use_id: 'f9', content: { type: 'web_fetch_tool_result_error', error_code: 'url_not_accessible' } };
+  const scanOne = (findings: Finding[]) => () => ({ model: 'claude-sonnet-5-5', stop_reason: 'tool_use', usage: usage(1000, 100, 1), content: [{ type: 'web_search_tool_result', tool_use_id: 's', content: [] }, { type: 'tool_use', id: 't1', name: 'report_findings', input: { findings, note: '' } }] });
+  const verdictOnly = (v: Verdict, extra: unknown[] = []) => () => ({ model: 'claude-opus-5-5', stop_reason: 'tool_use', usage: usage(1000, 100, 0), content: [...extra, { type: 'tool_use', id: 't2', name: 'report_verdicts', input: { verdicts: [v] } }] });
+
+  // Ο ελεγκτής λέει «rejected» χωρίς να έχει ανοίξει καμία επίσημη σελίδα.
+  {
+    const logs: string[] = [];
+    const { client } = fakeClient([scanOne([finding()]), verdictOnly(verdict({ verdict: 'rejected' }), [fetchUse, fetchFail])]);
+    const g = fakeRepo([]);
+    await runResearch({ ...base, client, repo: g.repo, log: (s) => logs.push(s) });
+    eq('αποτυχία ανάκτησης: ΚΑΜΙΑ απόρριψη στον λογαριασμό', rejectedIn(g.comments).size, 0);
+    ok('αποτυχία ανάκτησης: «αβέβαιο, θα ξαναδοκιμαστεί»', logs.some((l) => l.includes('αβέβαιο') && l.includes('θα ξαναδοκιμαστεί')));
+  }
+  // Ο ελεγκτής λέει «confirmed» αλλά η σελίδα δεν ανακτήθηκε: επίσης αβέβαιο, όχι απόρριψη.
+  {
+    const logs: string[] = [];
+    const { client } = fakeClient([scanOne([finding()]), verdictOnly(verdict(), [fetchUse, fetchFail])]);
+    const g = fakeRepo([]);
+    await runResearch({ ...base, client, repo: g.repo, log: (s) => logs.push(s) });
+    eq('confirmed χωρίς σελίδα: κανένα ζήτημα', g.created.length, 0);
+    eq('confirmed χωρίς σελίδα: καμία απόρριψη', rejectedIn(g.comments).size, 0);
+    ok('confirmed χωρίς σελίδα: αβέβαιο στο αρχείο καταγραφής', logs.some((l) => l.includes('αβέβαιο')));
+  }
+  // Πραγματική απόρριψη: η επίσημη σελίδα ανοίχτηκε και δεν το λέει.
+  {
+    const { client } = fakeClient([scanOne([finding()]), verifyReply(verdict({ verdict: 'rejected' }), 'Η απόφαση δεν αλλάζει το ΕΤΜΕΑΡ.')]);
+    const g = fakeRepo([]);
+    await runResearch({ ...base, client, repo: g.repo });
+    ok('απόρριψη με ανοιγμένη σελίδα: γράφεται', rejectedIn(g.comments).has(claimHash('sources/etmear', '0,019 €/kWh')));
+  }
+  // Ποια διεύθυνση απέτυχε: μόνο ο τομέας, ποτέ περιεχόμενο ή διαδρομή.
+  {
+    const errs: string[] = [];
+    inspectBlocks([fetchUse, fetchFail] as never, new Map(), errs);
+    eq('ο κωδικός φέρει τον τομέα που απέτυχε', errs, ['web_fetch:url_not_accessible@search.et.gr']);
+    eq('η σύνοψη κρατά τον τομέα', errorCodes(errs), 'web_fetch:url_not_accessible@search.et.gr ×1');
+    ok('η σύνοψη δεν κρατά διαδρομή ή ερώτημα', !errorCodes(['web_fetch:x@a.gr/path?q=<b>']).includes('/'));
+  }
+  // Εναλλακτικοί επίσημοι τομείς για το ίδιο κείμενο νόμου.
+  {
+    ok('hellenicparliament.gr στους επίσημους τομείς', officialDomains().some((d) => d === 'hellenicparliament.gr'));
+    const sys = String((agentMod as unknown as Record<string, unknown>).VERIFY_SYSTEM ?? '');
+    ok('ο ελεγκτής ξέρει τη σειρά: Βουλή, ΦΕΚ, ΑΑΔΕ/ΥΠΟΙΚ', /hellenicparliament\.gr[\s\S]*et\.gr[\s\S]*aade\.gr/.test(sys));
+    const { client, calls } = fakeClient([scanOne([finding()]), verifyReply(verdict(), page.get('https://www.raaey.gr/apofasi-123')!)]);
+    await runResearch({ ...base, client, repo: fakeRepo([]).repo });
+    const tool = (n: string) => (calls[1].tools as { name: string; max_uses?: number }[]).find((t) => t.name === n);
+    // Φράγμα κόστους (run 46390028650): 2 ανακτήσεις· όταν αποτύχουν, αναλαμβάνει ο δρομέας.
+    ok('επαλήθευση: 2 ανακτήσεις', (tool('web_fetch')?.max_uses ?? 0) === 2);
+    ok('επαλήθευση με επίσημη διεύθυνση: καμία αναζήτηση', !tool('web_search'));
+  }
+  // Ως 3 επαληθεύσεις ανά εκτέλεση, όσο χωράει το όριο· το σκληρό ανώτατο μένει 0,60$.
+  {
+    eq('σκληρό ανώτατο 0,60$', C.RUN_HARD_CAP_USD, 0.6);
+    const four = ['a', 'b', 'c', 'd'].map((x) => finding({ subject: 'validity/rental-brackets', newValue: `${x.charCodeAt(0)}%` }));
+    const { client, calls } = fakeClient([scanOne(four), ...four.map(() => verdictOnly(verdict({ verdict: 'uncertain' })))]);
+    await runResearch({ ...base, topic: 'daily', client, repo: fakeRepo([]).repo, since: '2026-11-01' } as never);
+    eq('ανάκτηση: τρεις επαληθεύσεις, όχι τέσσερις', calls.length - 1, 3);
+  }
+}
+
+// ═══ ΜΟΝΟ ΔΕΥΤΕΡΟΓΕΝΗΣ ΠΗΓΗ (run 46369094005: 5 πετάχτηκαν από το σχήμα) ═════
+async function secondaryFixes() {
+  const news = 'https://www.eforologia.gr/arthro/n-5355-2026';
+  // Το σχήμα κρατά το εύρημα· ό,τι δεν είναι διεύθυνση γίνεται κενό.
+  {
+    const v = validateFindings({ findings: [finding({ officialUrl: 'ΦΕΚ Α΄ 188/13.11.2026', secondUrl: news })] }, SUBJECTS);
+    eq('κείμενο αντί για διεύθυνση: το εύρημα κρατιέται', v.ok.length, 1);
+    eq('και η επίσημη διεύθυνση γίνεται κενή', v.ok[0]?.officialUrl, '');
+    eq('κενή επίσημη διεύθυνση: κρατιέται', validateFindings({ findings: [finding({ officialUrl: '', secondUrl: news })] }, SUBJECTS).ok.length, 1);
+    eq('μη έγκυρη δευτερογενής γίνεται κενή', validateFindings({ findings: [finding({ secondUrl: 'eforologia' })] }, SUBJECTS).ok[0]?.secondUrl, '');
+  }
+  const scanOne = (f: Finding) => () => ({ model: 'claude-sonnet-5-5', stop_reason: 'tool_use', usage: usage(1000, 100, 1), content: [{ type: 'web_search_tool_result', tool_use_id: 's', content: [] }, { type: 'tool_use', id: 't1', name: 'report_findings', input: { findings: [f], note: '' } }] });
+  const firstText = (c: unknown) => String((c as { messages: { content: unknown }[] }).messages[0].content);
+  const uses = (c: unknown, n: string) => ((c as { tools: { name: string; max_uses?: number }[] }).tools.find((t) => t.name === n)?.max_uses ?? 0);
+  // Μόνο δευτερογενής, χωρίς ΦΕΚ: η επαλήθευση μέσω ιστού (αναζήτηση σε επίσημους
+  // τομείς, 200.000 tokens στο χειρότερο) δεν χωράει στα 0,60$ (run 46400083216):
+  // καμία κλήση, «αβέβαιο», νέα δοκιμή αύριο.
+  {
+    const logs: string[] = [];
+    const { client, calls } = fakeClient([scanOne(finding({ officialUrl: '', secondUrl: news }))]);
+    const g = fakeRepo([]);
+    await runResearch({ ...base, client, repo: g.repo, log: (s) => logs.push(s) });
+    eq('μόνο δευτερογενής χωρίς ΦΕΚ: καμία επαλήθευση ιστού', calls.length, 1);
+    ok('μόνο δευτερογενής χωρίς ΦΕΚ: αβέβαιο, δεν χωράει', logs.some((l) => l.includes('αβέβαιο') && l.includes('δεν χωράει')));
+  }
+  // Το μήνυμα και τα εργαλεία της επαλήθευσης ιστού, όταν χωράει (εδώ με όριο 10$).
+  {
+    const { client, calls } = fakeClient([verifyReply(verdict({ verdict: 'uncertain' }), null)]);
+    const item = itemsFor(TOPICS.tariffs).find((i) => i.id === 'sources/etmear')!;
+    await agentMod.verify(client, finding({ officialUrl: '', secondUrl: news }), item, officialDomains(), 10, 0);
+    const t = calls[0] ? firstText(calls[0]) : '';
+    // Σύγκριση ΑΚΡΙΒΩΣ, όχι με υποσυμβολοσειρά: οι τομείς ως ολόκληρα tokens και
+    // η διεύθυνση ως ολόκληρο URL που εξάγεται από το κείμενο.
+    const tokens = new Set(t.split(/[\s,()·]+/).map((w) => w.replace(/[.:;]+$/, '')));
+    ok('ο ελεγκτής ξέρει ότι πρέπει να βρει το επίσημο κείμενο', ['hellenicparliament.gr', 'et.gr', 'aade.gr', 'minfin.gov.gr'].every((d) => tokens.has(d)));
+    const urls = [...t.matchAll(/https?:\/\/[^\s()]+/g)].map((m) => m[0]);
+    ok('η δευτερογενής δίνεται ως ένδειξη, όχι ως επίσημη', urls.some((u) => u === news) && !/Επίσημη διεύθυνση προς ανάκτηση: \s*$/m.test(t));
+    ok('μία αναζήτηση όταν λείπει η επίσημη', !!calls[0] && uses(calls[0], 'web_search') === 1);
+  }
+  // Ειδησεογραφική διεύθυνση γραμμένη ως «επίσημη»: μετρά ως δευτερογενής (άρα ούτε
+  // ο δρομέας την κατεβάζει, ούτε χωράει επαλήθευση ιστού).
+  {
+    const logs: string[] = [];
+    const { client, calls } = fakeClient([scanOne(finding({ officialUrl: news, secondUrl: '' }))]);
+    await runResearch({ ...base, client, repo: fakeRepo([]).repo, log: (s: string) => logs.push(s), http: async () => { throw new Error('δεν πρέπει να κατέβει μη επίσημη'); } } as never);
+    eq('ειδησεογραφική στη θέση της επίσημης: ούτε δρομέας ούτε επαλήθευση ιστού', calls.length, 1);
+    ok('ειδησεογραφική: αβέβαιο', logs.some((l) => l.includes('αβέβαιο')));
+  }
+}
+
+pipeline().then(fixes).then(costFixes).then(catchupFixes).then(fetchFixes).then(secondaryFixes).then(
   () => {
     console.log(`\nresearch: ${pass} passed, ${fail} failed`);
     if (fail) process.exit(1);

@@ -9,7 +9,8 @@
 import type { AssistantCore } from './useAssistant'
 import type { AssistantActions } from './useAssistantActions'
 import { SAY } from '@/lib/core/dbError'
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useContext } from 'react'
+import { LocaleOverrideContext } from '@/lib/i18n/useLocale'
 import { track, PRODUCT_EVENTS } from '@/lib/analytics/events'
 import { useDictation } from '@/components/dictation/useDictation'
 import { pickGreekVoice } from '@/lib/core/speak'
@@ -39,6 +40,8 @@ export function useAssistantChat({
   'setMemories' | 'userId' | 'runAction' | 'answeredRef' | 'nudgedRef' | 'setPendingDoc' |
   'askRef' | 'propertyId'
 >) {
+  // Η εφαρμογή στα αγγλικά: η Νόα απαντά στα αγγλικά (lib/assistant/noaLanguage.ts). Στα ελληνικά το σώμα μένει ίδιο.
+  const appEn = useContext(LocaleOverrideContext) === 'en'
 
   // ── Φωνή: ομιλία στα ελληνικά (hands-free) ─────────────────────────────────
   // Η ΥΠΑΓΟΡΕΥΣΗ ΕΙΝΑΙ Η ΙΔΙΑ ΜΕ ΤΩΝ ΠΕΔΙΩΝ (components/dictation/useDictation).
@@ -88,8 +91,10 @@ export function useAssistantChat({
     try {
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(spoken);
-      const v = pickGreekVoice(voicesRef.current); if (v) u.voice = v;
-      u.lang = 'el-GR'; u.rate = 1.0; u.pitch = 1.0;
+      // Στα αγγλικά η απάντηση είναι αγγλική: τη διαβάζει η αγγλική φωνή της συσκευής.
+      if (appEn) u.lang = 'en-GB';
+      else { const v = pickGreekVoice(voicesRef.current); if (v) u.voice = v; u.lang = 'el-GR'; }
+      u.rate = 1.0; u.pitch = 1.0;
       u.onstart = () => setSpeaking(true);
       u.onend = () => { setSpeaking(false); after?.(); };
       u.onerror = () => { setSpeaking(false); after?.(); };
@@ -191,7 +196,7 @@ export function useAssistantChat({
         // πήγαινε στο ακριβό μοντέλο, από το «καλημέρα» ως τον υπολογισμό ΣΕΠΠΕ,
         // και επειδή το πακέτο ερωτήσεων κάθε συνδρομής βγαίνει από διαίρεση,
         // αυτό σήμαινε λιγότερες ερωτήσεις για τον συνδρομητή (βλ. lib/assistant/model.ts).
-        body: JSON.stringify({ persona: 'noa', personal, model: modelFor(q), max_tokens: 1800, messages: history.map(m => ({ role: m.role, content: m.text })) }),
+        body: JSON.stringify({ persona: 'noa', personal, model: modelFor(q), max_tokens: 1800, messages: history.map(m => ({ role: m.role, content: m.text })), ...(appEn ? { lang: 'en' } : {}) }),
       });
       readQuota(res);
       const data = await res.json();

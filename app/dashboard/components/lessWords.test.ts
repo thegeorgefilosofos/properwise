@@ -71,7 +71,7 @@ const src = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
   ok('Τιμές: η σημείωση φόρου στο ⓘ', /info=\{<InfoHint[^>]*>\{taxBasisNote\}<\/InfoHint>\}/.test(pr))
   const ws = src('app/accountant/workspace/page.tsx')
   ok('Πύλη: «Ποιους βλέπεις» δεν είναι ενότητα στο τέλος', !ws.includes('>Ποιους βλέπεις</p>'))
-  ok('Πύλη: «Ποιους βλέπεις» στο ⓘ του τίτλου', ws.includes('info={<InfoHint label="Ποιους βλέπεις">'))
+  ok('Πύλη: «Ποιους βλέπεις» στο ⓘ του τίτλου', ws.includes("info={<InfoHint label={A ? A.whoAria : 'Ποιους βλέπεις'}>"))
 }
 
 // ── 4. Το ίδιο όνομα ή ποσό μία φορά ──────────────────────────────────────

@@ -63,7 +63,7 @@ const quiet = <T>(f: () => T): T => {
   ok('κενή μέρα → φόρμα', dayTapOpensForm(0) === true)
   ok('μέρα με γεγονότα → η λίστα της', dayTapOpensForm(2) === false)
   const cal = src('app/dashboard/components/TabCalendar.tsx')
-  ok('η κάρτα συγχρονισμού κάτω από το πλέγμα', cal.indexOf('<CalendarQuickAdd userId={userId} framed />') > cal.indexOf('<MonthView '))
+  ok('η σύνδεση με το κινητό ζει στο «⋯», όχι ως κάρτα κάτω από το πλέγμα', !cal.includes('<CalendarQuickAdd') && cal.includes("label:C ? C.menu.phone : 'Στο κινητό μου'"))
   ok('ούτε δεύτερο πλαίσιο για τις λήξεις', !cal.includes('συμβόλαι{expiring.length===1'))
   ok('η γραμμή των πληθών υπάρχει', cal.includes('alertLine(overdue.length, expiring.length)'))
   ok('το πάτημα σε μέρα ρωτά τον κανόνα', cal.includes('dayTapOpensForm('))
@@ -79,11 +79,12 @@ const quiet = <T>(f: () => T): T => {
 
 // ── 4. Τιμές: πρώτα η απάντηση ───────────────────────────────────────────
 {
+  // Φάση 11: οι ετικέτες είναι δίγλωσσες· ψάχνεται η ελληνική τους μορφή.
   const pr = src('app/dashboard/components/TabPricing.tsx')
-  const gaps = pr.indexOf('label="Κενές νύχτες για κράτηση"')
-  const cal = pr.indexOf('label="Ημερολόγιο τιμών"')
+  const gaps = pr.indexOf(": 'Κενές νύχτες για κράτηση'}")
+  const cal = pr.indexOf(": 'Ημερολόγιο τιμών'}")
   const kpis = pr.indexOf('<KPIGrid items={kpis}')
-  const fields = pr.indexOf('label="Βασική τιμή ανά νύχτα"')
+  const fields = pr.indexOf(": 'Βασική τιμή ανά νύχτα'}")
   ok('οι κενές νύχτες πριν από το ημερολόγιο τιμών', gaps > 0 && gaps < cal)
   ok('το ημερολόγιο πριν από τους δείκτες', cal > 0 && cal < kpis)
   ok('τα πεδία τιμής μέσα στις διπλωμένες ρυθμίσεις', fields > pr.indexOf('{settingsShown && ('))

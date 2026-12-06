@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { T, TT, Btn, InfoBanner, Spinner, Card, SecHdr, fixedCols, RuntimeImg } from '@/components/Theme';
+import { T, TT, Btn, InfoBanner, Card, SecHdr, fixedCols, RuntimeImg, Skeleton } from '@/components/Theme';
 import { TextInput, Toggle } from './UIComponents';
 import { PLANS, type PlanId } from '@/lib/billing/plans';
 import { planAtLeast, FEATURE_MIN_PLAN } from '@/lib/billing/entitlements';
@@ -11,10 +11,16 @@ import { INK, INK_MUTED, PAPER } from '@/lib/print/ink';
 import { failed } from '@/lib/core/dbError';
 import { displayPhone } from '@/lib/core/greek';
 import { BRAND_MARK_DATA_URL } from '@/lib/brand/mark';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 const MAX_LOGO_BYTES = 500_000;
 
 export default function ReportBranding({ userId, plan, onUpgrade }: { userId: string; plan: PlanId; onUpgrade: () => void }) {
+  const AC = useAppEn('account');
+  const ER = useAppEn('errors');
+  // Το μήνυμα φτάνει στο εφέ της φόρτωσης από ref: το λεξικό δεν ξανατρέχει την ανάγνωση.
+  const en = useRef({ AC, ER });
+  useEffect(() => { en.current = { AC, ER } });
   const supabase = createClient();
   const [loading, setLoading] = useState(true);
   const [enabled, setEnabled] = useState(true);
@@ -44,7 +50,8 @@ export default function ReportBranding({ userId, plan, onUpgrade }: { userId: st
       // πακέτο υπολογίζεται ΜΙΑ φορά, στη σελίδα και κατεβαίνει ως ιδιότητα.
       const { data: rb, error: rbErr } = await supabase.from('report_branding').select('*').eq('user_id', userId).maybeSingle();
       if (rbErr) {
-        setLoadError(failed('Η επωνυμία δεν διαβάστηκε', rbErr));
+        const { AC: A, ER: E } = en.current;
+        setLoadError((A && E ? E.failed(A.theBrandingCouldnT, rbErr) : failed('Η επωνυμία δεν διαβάστηκε', rbErr)));
         setLoading(false);
         return;
       }
@@ -64,7 +71,7 @@ export default function ReportBranding({ userId, plan, onUpgrade }: { userId: st
     setError('');
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { setError('Το αρχείο δεν είναι εικόνα PNG, JPG ή WebP.'); return; }
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { setError((AC ? AC.theFileIsnT : 'Το αρχείο δεν είναι εικόνα PNG, JPG ή WebP.')); return; }
     const reader = new FileReader();
     reader.onload = () => {
       const img = new Image();
@@ -75,13 +82,13 @@ export default function ReportBranding({ userId, plan, onUpgrade }: { userId: st
         const canvas = document.createElement('canvas');
         canvas.width = w; canvas.height = h;
         const ctx = canvas.getContext('2d');
-        if (!ctx) { setError('Η εικόνα δεν επεξεργάστηκε. Δοκίμασε άλλο αρχείο.'); return; }
+        if (!ctx) { setError((AC ? AC.theImageCouldnT : 'Η εικόνα δεν επεξεργάστηκε. Δοκίμασε άλλο αρχείο.')); return; }
         ctx.drawImage(img, 0, 0, w, h);
         const out = canvas.toDataURL('image/png');
-        if (out.length > MAX_LOGO_BYTES) { setError('Το αρχείο είναι πολύ μεγάλο. Διάλεξε εικόνα έως 500 KB.'); return; }
+        if (out.length > MAX_LOGO_BYTES) { setError((AC ? AC.theFileIsToo : 'Το αρχείο είναι πολύ μεγάλο. Διάλεξε εικόνα έως 500 KB.')); return; }
         setLogoUrl(out);
       };
-      img.onerror = () => setError('Το αρχείο δεν είναι εικόνα PNG, JPG ή WebP.');
+      img.onerror = () => setError((AC ? AC.theFileIsnT : 'Το αρχείο δεν είναι εικόνα PNG, JPG ή WebP.'));
       img.src = String(reader.result);
     };
     reader.readAsDataURL(file);
@@ -95,11 +102,11 @@ export default function ReportBranding({ userId, plan, onUpgrade }: { userId: st
       phone: phone.trim() || null, email: email.trim() || null, updated_at: new Date().toISOString(),
     }, { onConflict: 'user_id' });
     setSaving(false);
-    if (err) { setError(failed('Η επωνυμία δεν αποθηκεύτηκε', err)); return; }
+    if (err) { setError((AC && ER ? ER.failed(AC.theBrandingWasnT, err) : failed('Η επωνυμία δεν αποθηκεύτηκε', err))); return; }
     setSaved(true); setTimeout(() => setSaved(false), 2000);
   };
 
-  if (loading) return <Spinner label="Φόρτωση…" />;
+  if (loading) return <Skeleton rows={4} h={44} r={T.radius.inner} style={{ padding: T.sp.lg }} label={AC ? AC.loading : undefined} />;
 
   // ΤΟ «ΔΙΑΦΟΡΕΤΙΚΟ ΑΠΟ agency» ΕΚΛΕΙΝΕ ΕΞΩ ΤΟΝ ΑΚΡΙΒΟΤΕΡΟ ΣΥΝΔΡΟΜΗΤΗ.
   // Ο κάτοχος του «Επαγγελματίας+» πληρώνει 79,90€ τον μήνα για ένα πακέτο που
@@ -111,14 +118,14 @@ export default function ReportBranding({ userId, plan, onUpgrade }: { userId: st
   if (!planAtLeast(plan, minPlan)) {
     return (
       <Card>
-        <SecHdr label="Επωνυμία στις αναφορές" />
-        <InfoBanner tone="info">Διαθέσιμο από το πακέτο «{PLANS[minPlan].name}». Με την αναβάθμιση, κάθε εκτυπώσιμο PDF φέρει το λογότυπο, τα στοιχεία και τα χρώματα της επιχείρησής σου.</InfoBanner>
-        <div style={{ marginTop: 14 }}><Btn variant="primary" onClick={onUpgrade}>Δες τα πακέτα</Btn></div>
+        <SecHdr label={AC ? AC.brandingOnReports : 'Επωνυμία στις αναφορές'} />
+        <InfoBanner tone="info">{AC ? AC.availableFromThe : 'Διαθέσιμο από το πακέτο «'}{AC ? AC.planName(minPlan) : PLANS[minPlan].name}{AC ? AC.planWithTheUpgrade : '». Με την αναβάθμιση, κάθε εκτυπώσιμο PDF φέρει το λογότυπο, τα στοιχεία και τα χρώματα της επιχείρησής σου.'}</InfoBanner>
+        <div style={{ marginTop: 14 }}><Btn variant="primary" onClick={onUpgrade}>{AC ? AC.seeThePlans : 'Δες τα πακέτα'}</Btn></div>
       </Card>
     );
   }
 
-  const previewName = companyName.trim() || 'Η επωνυμία σου';
+  const previewName = companyName.trim() || (AC ? AC.yourBusinessName : 'Η επωνυμία σου');
   const contact = [displayPhone(phone), email.trim()].filter(Boolean).join(' · ');
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -146,10 +153,10 @@ export default function ReportBranding({ userId, plan, onUpgrade }: { userId: st
   return (
     <div>
       <Card pad="lg">
-        <SecHdr label="Επωνυμία στις αναφορές"
-          sub="Ό,τι ορίζεις εδώ μπαίνει στην κεφαλίδα κάθε PDF που στέλνεις" />
+        <SecHdr label={AC ? AC.brandingOnReports : 'Επωνυμία στις αναφορές'}
+          sub={AC ? AC.whateverYouSetHere : 'Ό,τι ορίζεις εδώ μπαίνει στην κεφαλίδα κάθε PDF που στέλνεις'} />
 
-        <Toggle on={enabled} onChange={setEnabled} label="Εμφάνιση της επωνυμίας μου στις αναφορές" />
+        <Toggle on={enabled} onChange={setEnabled} label={AC ? AC.showMyBrandingOn : 'Εμφάνιση της επωνυμίας μου στις αναφορές'} />
 
         <div style={line} />
 
@@ -160,9 +167,9 @@ export default function ReportBranding({ userId, plan, onUpgrade }: { userId: st
             μοιράζονται ίσα το πλάτος. Σε στενή οθόνη πέφτουν και τα τρία σε
             μία στήλη, ποτέ σε δύο και ένα. */}
         <div {...fixedCols(3, 14, 'start', '', 1)}>
-          <TextInput label="Επωνυμία ή όνομα γραφείου" value={companyName} onChange={setCompanyName} placeholder="Γραφείο ακινήτων" />
-          <TextInput label="Τηλέφωνο επικοινωνίας" value={phone} onChange={setPhone} placeholder="210 0000000" />
-          <TextInput label="Ηλεκτρονικό ταχυδρομείο επικοινωνίας" value={email} onChange={setEmail} placeholder="info@example.gr" />
+          <TextInput label={AC ? AC.businessOrOfficeName : 'Επωνυμία ή όνομα γραφείου'} value={companyName} onChange={setCompanyName} placeholder={AC ? AC.realEstateOffice : 'Γραφείο ακινήτων'} />
+          <TextInput label={AC ? AC.contactPhone : 'Τηλέφωνο επικοινωνίας'} value={phone} onChange={setPhone} placeholder="210 0000000" />
+          <TextInput label={AC ? AC.contactEmail : 'Ηλεκτρονικό ταχυδρομείο επικοινωνίας'} value={email} onChange={setEmail} placeholder="info@example.gr" />
         </div>
 
         <div style={line} />
@@ -171,23 +178,23 @@ export default function ReportBranding({ userId, plan, onUpgrade }: { userId: st
             κάθονται στην ίδια σειρά. Ηταν δύο κάρτες, η μία κάτω από την άλλη. */}
         <div style={{ display: 'flex', gap: 32, flexWrap: 'wrap', alignItems: 'flex-start' }}>
           <div style={{ minWidth: 220 }}>
-            <div style={rowLabel}>Λογότυπο</div>
+            <div style={rowLabel}>{AC ? AC.logo : 'Λογότυπο'}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-              {logoUrl && <RuntimeImg src={logoUrl} alt="Λογότυπο επιχείρησης" style={{ height: 40, width: 'auto', maxWidth: 160, objectFit: 'contain', background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: 4 }} />}
+              {logoUrl && <RuntimeImg src={logoUrl} alt={AC ? AC.businessLogo : 'Λογότυπο επιχείρησης'} style={{ height: 40, width: 'auto', maxWidth: 160, objectFit: 'contain', background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: 4 }} />}
               <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={onFile} style={{ display: 'none' }} />
-              <Btn variant="secondary" size="lg" onClick={() => fileRef.current?.click()}>{logoUrl ? 'Αλλαγή' : 'Ανέβασε λογότυπο'}</Btn>
-              {logoUrl && <Btn variant="ghost" onClick={() => setLogoUrl('')}>Αφαίρεση</Btn>}
+              <Btn variant="secondary" size="lg" onClick={() => fileRef.current?.click()}>{logoUrl ? (AC ? AC.change2 : 'Αλλαγή') : (AC ? AC.uploadALogo : 'Ανέβασε λογότυπο')}</Btn>
+              {logoUrl && <Btn variant="ghost" onClick={() => setLogoUrl('')}>{AC ? AC.remove2 : 'Αφαίρεση'}</Btn>}
             </div>
             {/* Ηταν τρεις προτάσεις σε δική της παράγραφο. Οι περιορισμοί του
                 αρχείου είναι υποσημείωση, όχι οδηγία. */}
-            <div style={{ ...TT.caption, marginTop: 8 }}>PNG, JPG ή WebP · έως 500 KB · μειώνεται αυτόματα</div>
+            <div style={{ ...TT.caption, marginTop: 8 }}>{AC ? AC.pngJpgOrWebp : 'PNG, JPG ή WebP · έως 500 KB · μειώνεται αυτόματα'}</div>
           </div>
 
           <div>
-            <div style={rowLabel}>Χρώμα</div>
+            <div style={rowLabel}>{AC ? AC.color : 'Χρώμα'}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <input type="color" value={sanitizeAccent(accent)} onChange={e => setAccent(e.target.value)}
-                aria-label="Χρώμα επωνυμίας"
+                aria-label={AC ? AC.brandColor : 'Χρώμα επωνυμίας'}
                 /* Το δείγμα χρώματος ήταν 44 δίπλα σε πεδίο 40: δύο εικονοστοιχεία
                    ψηλότερο και ορατά μεγαλύτερο στην ίδια σειρά, ενώ η διπλανή στήλη
                    («Λογότυπο») είχε το κουμπί της δύο πιο πάνω. Το `T.h.lg` δίνει 40
@@ -199,7 +206,7 @@ export default function ReportBranding({ userId, plan, onUpgrade }: { userId: st
                     οθόνης ανακοίνωνε «πεδίο κειμένου» χωρίς να λέει ποιου πράγματος.
                     Η ετικέτα μένει κενή επίτηδες (το λέει ο τίτλος από πάνω), οπότε
                     το όνομα δίνεται με `ariaLabel` — που το `TextInput` δέχεται ήδη. */}
-                <TextInput label="" ariaLabel="Κωδικός χρώματος επωνυμίας" value={accent} onChange={v => setAccent(v)} placeholder={DEFAULT_ACCENT} />
+                <TextInput label="" ariaLabel={AC ? AC.brandColorCode : 'Κωδικός χρώματος επωνυμίας'} value={accent} onChange={v => setAccent(v)} placeholder={DEFAULT_ACCENT} />
               </div>
             </div>
           </div>
@@ -207,20 +214,20 @@ export default function ReportBranding({ userId, plan, onUpgrade }: { userId: st
 
         <div style={line} />
 
-        <div style={rowLabel}>Έτσι θα φαίνεται</div>
+        <div style={rowLabel}>{AC ? AC.thisIsHowIt : 'Έτσι θα φαίνεται'}</div>
         <div style={{ border: '1px solid var(--border-subtle)', borderRadius: 10, overflow: 'hidden', background: PAPER }}>
           <div style={{ height: 4, background: sanitizeAccent(accent) }} />
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 18px', borderBottom: `2px solid ${sanitizeAccent(accent)}` }}>
             {logoUrl
-              ? <RuntimeImg src={logoUrl} alt="Λογότυπο επιχείρησης" style={{ height: 34, width: 'auto', maxWidth: 150, objectFit: 'contain' }} />
+              ? <RuntimeImg src={logoUrl} alt={AC ? AC.businessLogo : 'Λογότυπο επιχείρησης'} style={{ height: 34, width: 'auto', maxWidth: 150, objectFit: 'contain' }} />
               /* Η ΠΡΟΕΠΙΣΚΟΠΗΣΗ ΔΕΙΧΝΕΙ ΟΤΙ ΘΑ ΤΥΠΩΘΕΙ. Εδώ έμπαινε το αρχικό
                  γράμμα της επωνυμίας σε έγχρωμο τετράγωνο, ενώ το PDF τύπωνε
                  σταθερά «P»: η προεπισκόπηση έλεγε άλλα από το αρχείο. Και τα
                  δύο δείχνουν πλέον το ΙΔΙΟ σήμα, από την ίδια πηγή. */
-              : <RuntimeImg src={BRAND_MARK_DATA_URL} alt="Σήμα PROPERWISE" style={{ height: 34, width: 34, objectFit: 'contain' }} />}
+              : <RuntimeImg src={BRAND_MARK_DATA_URL} alt={AC ? AC.properwiseMark : 'Σήμα PROPERWISE'} style={{ height: 34, width: 34, objectFit: 'contain' }} />}
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 16, fontWeight: 700, color: INK, fontFamily: T.font.sans }}>{previewName}</div>
-              <div style={{ fontSize: 'var(--fs-xs)', color: INK_MUTED, fontFamily: T.font.sans }}>Αναφορά ακινήτου</div>
+              <div lang={AC ? 'el' : undefined} style={{ fontSize: 'var(--fs-xs)', color: INK_MUTED, fontFamily: T.font.sans }}>Αναφορά ακινήτου</div>
               {contact && <div style={{ fontSize: 'var(--fs-xs)', color: INK_MUTED, fontFamily: T.font.sans, marginTop: 2 }}>{contact}</div>}
             </div>
           </div>
@@ -232,10 +239,10 @@ export default function ReportBranding({ userId, plan, onUpgrade }: { userId: st
             της επόμενης και το κουμπί κολλητά πάνω της. Καμία άλλη ενότητα των
             Ρυθμίσεων δεν κάνει κάτι τέτοιο — οι ενέργειες κάθε ενότητας ζουν
             ΜΕΣΑ στην κάρτα της και η κάρτα κρατά τον ρυθμό των αποστάσεων. */}
-        {loadError && <div style={{ marginTop: 16 }}><InfoBanner tone="negative">{loadError} Ανανέωσε τη σελίδα· ώσπου να διαβαστεί, η αποθήκευση μένει κλειστή ώστε να μη γραφτούν κενά πάνω στα στοιχεία σου.</InfoBanner></div>}
+        {loadError && <div style={{ marginTop: 16 }}><InfoBanner tone="negative">{loadError}{AC ? AC.refreshThePageUntil2 : ' Ανανέωσε τη σελίδα· ώσπου να διαβαστεί, η αποθήκευση μένει κλειστή ώστε να μη γραφτούν κενά πάνω στα στοιχεία σου.'}</InfoBanner></div>}
         {error && <div style={{ marginTop: 16 }}><InfoBanner tone="warning">{error}</InfoBanner></div>}
         <div style={{ marginTop: 20, display: 'flex', justifyContent: 'flex-end' }}>
-          <Btn variant="primary" onClick={save} disabled={saving || !!loadError}>{saving ? 'Αποθήκευση…' : saved ? 'Αποθηκεύτηκε' : 'Αποθήκευση επωνυμίας'}</Btn>
+          <Btn variant="primary" onClick={save} disabled={saving || !!loadError}>{saving ? (AC ? AC.saving3 : 'Αποθήκευση…') : saved ? (AC ? AC.saved2 : 'Αποθηκεύτηκε') : (AC ? AC.saveBranding : 'Αποθήκευση επωνυμίας')}</Btn>
         </div>
       </Card>
     </div>

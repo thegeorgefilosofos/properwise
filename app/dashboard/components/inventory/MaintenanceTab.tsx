@@ -21,10 +21,16 @@ import { DEFAULT_MAINTENANCE, type InventoryItem, type MaintenanceSchedule } fro
 import { addMonths, daysUntil, fmtDate } from './calc'
 import { Badge, OverflowMenu, IconTrash, SectionLabel, labelStyle, cardStyle } from './Bits'
 import { ActionMenu } from '@/components/ActionMenu'
+import { useAppEn } from '@/lib/i18n/appEn'
+import { useInventoryShow } from './useInventoryShow'
 
 const supabase = createSupabaseClient()
 
 export function MaintenanceTab({items,schedules,propertyId,userId,onSaved}:{items:InventoryItem[];schedules:MaintenanceSchedule[];propertyId:string;userId:string;onSaved:()=>void}) {
+  const IV = useAppEn('inventory');
+  const X = useAppEn('errors');
+  const onFail = (msg?: string) => (msg && X ? (e: unknown) => X.failed(msg, e) : undefined);
+  const show = useInventoryShow();
   const [adding,setAdding] = useState(false)
   const [form,setForm] = useState({item_id:'',item_name:'',task:'',interval_months:12,last_done:'',notes:'',est_cost:0})
   const intervalId = useId(); const estCostId = useId(); const taskId = useId(); const mNotesId = useId()
@@ -50,7 +56,7 @@ export function MaintenanceTab({items,schedules,propertyId,userId,onSaved}:{item
   const makePlannedExpense=async(task:string,item_name:string,due:string,est:number):Promise<string|undefined>=>{
     if(!(est>0)) return undefined
     const {data,error}=await expenses.add(supabase,{propertyId,userId},{description:taskTitle(task,item_name),amount:est,category:'Συντήρηση & Επισκευές',date:due,notes:'Προγραμματισμένη δαπάνη συντήρησης (εκκρεμεί)'})
-    if(error){notifyError(failed('Η προγραμματισμένη δαπάνη δεν καταχωρήθηκε',error));return undefined}
+    if(error){notifyError((IV && X ? X.failed(IV.theScheduledExpenseWasn, error) : failed('Η προγραμματισμένη δαπάνη δεν καταχωρήθηκε', error)));return undefined}
     return data?.id
   }
   const markDone=async(s:MaintenanceSchedule)=>{
@@ -68,14 +74,14 @@ export function MaintenanceTab({items,schedules,propertyId,userId,onSaved}:{item
     setDoneBusy(null)
     // Αν αυτό αποτύχει, η εργασία μένει στην ίδια ημερομηνία και ο χρήστης βλέπει
     // το κουμπί «Έγινε» να μην κάνει τίποτα. Χωρίς μήνυμα, το ξαναπατάει.
-    if(error){notifyError(failed('Η εκτέλεση δεν καταγράφηκε',error));return}
+    if(error){notifyError((IV && X ? X.failed(IV.theCompletionWasnT, error) : failed('Η εκτέλεση δεν καταγράφηκε', error)));return}
     onSaved()
   }
   const deleteSched=async(s:MaintenanceSchedule)=>{
     if(s.calendar_event_id) await calendar.remove(supabase,s.calendar_event_id)
     if(s.expense_id) await expenses.removeIfUnpaid(supabase,s.expense_id)
     const {error}=await supabase.from('inventory_maintenance').delete().eq('id',s.id)
-    if(error){notifyError(failed('Η εργασία δεν διαγράφηκε',error));return}
+    if(error){notifyError((IV && X ? X.failed(IV.theTaskWasnT, error) : failed('Η εργασία δεν διαγράφηκε', error)));return}
     onSaved()
   }
   // «Προτεινόμενη εργασία» → ανοίγει την επεξεργάσιμη φόρμα προ-συμπληρωμένη (διάστημα/αντικείμενο/κόστος),
@@ -86,16 +92,16 @@ export function MaintenanceTab({items,schedules,propertyId,userId,onSaved}:{item
     setAdding(true)
   }
   const handleSave=async()=>{
-    if(!form.task.trim()){notifyError('Η εργασία είναι υποχρεωτική.');return}
+    if(!form.task.trim()){notifyError((IV ? IV.aTaskIsRequired : 'Η εργασία είναι υποχρεωτική.'));return}
     setSaving(true)
     const base=form.last_done||today(); const nextDue=addMonths(base,form.interval_months); const est=form.est_cost||0
     // Η «τελευταία εκτέλεση» είναι προαιρετική και η φόρμα την κρατά ως ''. Η στήλη
     // είναι ημερομηνία: το '' απέρριπτε ΚΑΘΕ νέα συντήρηση χωρίς ιστορικό (22007).
     const {data:sched,error:schedErr}=await supabase.from('inventory_maintenance').insert({property_id:propertyId,user_id:userId,item_id:form.item_id||'',item_name:form.item_name,task:form.task,interval_months:form.interval_months,last_done:form.last_done||null,next_due:nextDue,notes:form.notes,est_cost:est}).select('id').single()
     // Αν αποτύχει η εγγραφή (π.χ. δεν έχει τρέξει η migration), μην δημιουργήσεις ορφανές εγγραφές στο κύκλωμα.
-    if(schedErr){notifyError(failed('Η συντήρηση δεν προγραμματίστηκε',schedErr));setSaving(false);return}
+    if(schedErr){notifyError((IV && X ? X.failed(IV.theMaintenanceWasnT, schedErr) : failed('Η συντήρηση δεν προγραμματίστηκε', schedErr)));setSaving(false);return}
     // Αν έχει ήδη γίνει (δηλωμένη τελευταία εκτέλεση) κατέγραψε πληρωμένη δαπάνη για το ιστορικό.
-    if(form.last_done&&est>0) await saved('Η πραγματοποιημένη συντήρηση δεν καταγράφηκε στις δαπάνες',expenses.insert(supabase,[expenses.row({propertyId,userId},{description:taskTitle(form.task,form.item_name),amount:est,category:'Συντήρηση & Επισκευές',date:form.last_done,paid:true,notes:'Πραγματοποιημένη συντήρηση'})]))
+    if(form.last_done&&est>0) await saved('Η πραγματοποιημένη συντήρηση δεν καταγράφηκε στις δαπάνες', expenses.insert(supabase,[expenses.row({propertyId,userId},{description:taskTitle(form.task,form.item_name),amount:est,category:'Συντήρηση & Επισκευές',date:form.last_done,paid:true,notes:'Πραγματοποιημένη συντήρηση'})]), onFail(IV?.theCompletedMaintenanceWasn))
     // Κύκλωμα για την επόμενη προγραμματισμένη εκτέλεση.
     const calId=await makeCalEvent(form.task,form.item_name,nextDue,est)
     const expId=await makePlannedExpense(form.task,form.item_name,nextDue,est)
@@ -109,13 +115,13 @@ export function MaintenanceTab({items,schedules,propertyId,userId,onSaved}:{item
       <div style={{display:'grid',gridTemplateColumns:'1fr auto auto auto auto',gap:10,alignItems:'center',padding:'12px 16px',background:'var(--bg-elevated)',borderRadius:T.radius.inner,border:'1px solid var(--border-subtle)'}}>
         <div>
           <p style={{fontSize: 'var(--fs-base)',fontWeight:500,fontFamily:T.font.sans,color:'var(--text-primary)',marginBottom:2}}>{s.task}</p>
-          <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{s.item_name||'Γενική'} · κάθε {s.interval_months} μήνες{(s.est_cost||0)>0?` · περίπου ${fe(s.est_cost||0)}`:''}{s.last_done?` · τελευταία ${fmtDate(s.last_done)}`:''}</p>
+          <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{s.item_name||(IV ? IV.general : 'Γενική')}{IV ? IV.every : ' · κάθε '}{s.interval_months}{IV ? IV.months : ' μήνες'}{(s.est_cost||0)>0?(IV ? IV.about2(fe(s.est_cost||0)) : ` · περίπου ${fe(s.est_cost||0)}`):''}{s.last_done?(IV ? IV.last(fmtDate(s.last_done)) : ` · τελευταία ${fmtDate(s.last_done)}`):''}</p>
         </div>
-        <Badge label={days<0?`${Math.abs(days)===1?'1 ημέρα':`${Math.abs(days)} ημέρες`} καθυστέρηση`:days===0?'Σήμερα':days===1?'Αύριο':`σε ${days} ημέρες`} color={c}/>
+        <Badge label={days<0?(IV ? IV.overdueN(Math.abs(days)) : `${Math.abs(days)===1?'1 ημέρα':`${Math.abs(days)} ημέρες`} καθυστέρηση`):days===0?(IV ? IV.today : 'Σήμερα'):days===1?(IV ? IV.tomorrow : 'Αύριο'):(IV ? IV.inDays(days) : `σε ${days} ημέρες`)} color={c}/>
         <span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',whiteSpace:'nowrap',fontFamily:T.font.num,fontVariantNumeric:'tabular-nums'}}>{fmtDate(s.next_due)}</span>
-        <Btn variant="secondary" onClick={()=>markDone(s)} disabled={doneBusy===s.id} title="Καταγράφει την εκτέλεση, μεταφέρει την εργασία στην επόμενη ημερομηνία και ενημερώνει δαπάνες και ημερολόγιο">{doneBusy===s.id?'…':'Έγινε'}</Btn>
+        <Btn variant="secondary" onClick={()=>markDone(s)} disabled={doneBusy===s.id} title={IV ? IV.recordsThatItWas : 'Καταγράφει την εκτέλεση, μεταφέρει την εργασία στην επόμενη ημερομηνία και ενημερώνει δαπάνες και ημερολόγιο'}>{doneBusy===s.id?'…':(IV ? IV.done : 'Έγινε')}</Btn>
         <OverflowMenu actions={[
-          {label:'Διαγραφή',icon:IconTrash,danger:true,onClick:async()=>{ if(await confirmDialog('Διαγραφή; Θα αφαιρεθεί και η προγραμματισμένη υπενθύμιση/δαπάνη.',{tone:'negative'})) await deleteSched(s) }},
+          {label:(IV ? IV.delete3 : 'Διαγραφή'),icon:IconTrash,danger:true,onClick:async()=>{ if(await confirmDialog((IV ? IV.deleteTheScheduledReminder : 'Διαγραφή; Θα αφαιρεθεί και η προγραμματισμένη υπενθύμιση/δαπάνη.'),{tone:'negative'})) await deleteSched(s) }},
         ]}/>
       </div>
     )
@@ -128,34 +134,35 @@ export function MaintenanceTab({items,schedules,propertyId,userId,onSaved}:{item
           εξαφανιζόταν ακριβώς τη στιγμή που ο χρήστης μάθαινε ότι υπάρχει. Τώρα
           είναι ένα μενού που ζει πάντα δίπλα στον τίτλο. */}
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}>
-        <SectionLabel label="Συντήρηση" right={schedules.length>0?<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{schedules.length} {schedules.length===1?'εργασία':'εργασίες'}</span>:undefined}/>
-        {!adding&&<ActionMenu label="Νέα εργασία" items={[
+        <SectionLabel label={IV ? IV.maintenance : 'Συντήρηση'} right={schedules.length>0?<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{schedules.length} {schedules.length===1?(IV ? IV.task : 'εργασία'):(IV ? IV.tasks : 'εργασίες')}</span>:undefined}/>
+        {!adding&&<ActionMenu label={IV ? IV.newTask : 'Νέα εργασία'} items={[
           ...DEFAULT_MAINTENANCE.map((sug,i)=>({
-            key:`sug${i}`, label:sug.task,
-            description:`κάθε ${sug.interval_months} μήνες · ${sug.category}`,
-            onClick:()=>addSuggested(sug),
+            key:`sug${i}`, label:IV ? IV.maintTasks[i] : sug.task,
+            description:(IV ? IV.everyMonths(sug.interval_months, show.inv(sug.category)) : `κάθε ${sug.interval_months} μήνες · ${sug.category}`),
+            // Στα αγγλικά η εργασία γράφεται αγγλικά· η κατηγορία μένει η ελληνική τιμή.
+            onClick:()=>addSuggested(IV ? {...sug, task: IV.maintTasks[i]} : sug),
           })),
-          {key:'own', label:'Δική μου εργασία', description:'Ορίζεις εσύ τι, κάθε πότε και με τι κόστος.', onClick:()=>setAdding(true)},
+          {key:'own', label:(IV ? IV.myOwnTask : 'Δική μου εργασία'), description:(IV ? IV.youDecideWhatHow : 'Ορίζεις εσύ τι, κάθε πότε και με τι κόστος.'), onClick:()=>setAdding(true)},
         ]}/>}
       </div>
       {adding&&(
         <div style={{...cardStyle,border:'1px solid var(--border-accent)'}}>
-          <SectionLabel label="Νέα εργασία συντήρησης"/>
+          <SectionLabel label={IV ? IV.newMaintenanceTask : 'Νέα εργασία συντήρησης'}/>
           <div style={{...formGrid(200, 270),gap:12}}>
-            <div style={{gridColumn:'1/-1'}}><label htmlFor={taskId} style={labelStyle}>Εργασία *</label><TextInput id={taskId} value={form.task} onChange={v=>setForm(f=>({...f,task:v}))} placeholder="Ετήσιος έλεγχος λέβητα"/></div>
-            <div><label style={labelStyle}>Αντικείμενο</label><CustomSelect ariaLabel="Αντικείμενο" value={form.item_id} onChange={v=>{const it=items.find(i=>i.id===v);setForm(f=>({...f,item_id:v,item_name:it?.name||''}))}} options={[{value:'',label:'Γενική εργασία'},...items.map(i=>({value:i.id,label:i.name}))]}/></div>
-            <div><label htmlFor={intervalId} style={labelStyle}>Επανάληψη κάθε</label><NumberInput id={intervalId} value={String(form.interval_months)} onChange={v=>setForm(f=>({...f,interval_months:parseInt(v)||1}))} suffix="μήνες" min={1} max={60}/></div>
-            <div><label style={labelStyle}>Τελευταία εκτέλεση</label><DatePicker value={form.last_done} onChange={v=>setForm(f=>({...f,last_done:v}))}/></div>
-            <div><label htmlFor={estCostId} style={labelStyle}>Εκτιμώμενο κόστος</label><NumberInput id={estCostId} value={String(form.est_cost)} onChange={v=>setForm(f=>({...f,est_cost:parseFloat(v)||0}))} suffix="€" min={0}/></div>
-            <div style={{gridColumn:'1/-1'}}><label htmlFor={mNotesId} style={labelStyle}>Σημειώσεις</label><TextInput dictation id={mNotesId} value={form.notes} onChange={v=>setForm(f=>({...f,notes:v}))} placeholder="Τεχνικός, παρατηρήσεις…"/></div>
+            <div style={{gridColumn:'1/-1'}}><label htmlFor={taskId} style={labelStyle}>{IV ? IV.task2 : 'Εργασία *'}</label><TextInput id={taskId} value={form.task} onChange={v=>setForm(f=>({...f,task:v}))} placeholder={IV ? IV.annualBoilerCheck : 'Ετήσιος έλεγχος λέβητα'}/></div>
+            <div><label style={labelStyle}>{IV ? IV.item4 : 'Αντικείμενο'}</label><CustomSelect ariaLabel={IV ? IV.item4 : 'Αντικείμενο'} value={form.item_id} onChange={v=>{const it=items.find(i=>i.id===v);setForm(f=>({...f,item_id:v,item_name:it?.name||''}))}} options={[{value:'',label:(IV ? IV.generalTask : 'Γενική εργασία')},...items.map(i=>({value:i.id,label:i.name}))]}/></div>
+            <div><label htmlFor={intervalId} style={labelStyle}>{IV ? IV.repeatEvery : 'Επανάληψη κάθε'}</label><NumberInput id={intervalId} value={String(form.interval_months)} onChange={v=>setForm(f=>({...f,interval_months:parseInt(v)||1}))} suffix={IV ? IV.months2 : 'μήνες'} min={1} max={60}/></div>
+            <div><label style={labelStyle}>{IV ? IV.lastDone : 'Τελευταία εκτέλεση'}</label><DatePicker value={form.last_done} onChange={v=>setForm(f=>({...f,last_done:v}))}/></div>
+            <div><label htmlFor={estCostId} style={labelStyle}>{IV ? IV.estimatedCost : 'Εκτιμώμενο κόστος'}</label><NumberInput id={estCostId} value={String(form.est_cost)} onChange={v=>setForm(f=>({...f,est_cost:parseFloat(v)||0}))} suffix="€" min={0}/></div>
+            <div style={{gridColumn:'1/-1'}}><label htmlFor={mNotesId} style={labelStyle}>{IV ? IV.notes2 : 'Σημειώσεις'}</label><TextInput dictation id={mNotesId} value={form.notes} onChange={v=>setForm(f=>({...f,notes:v}))} placeholder={IV ? IV.technicianRemarks : 'Τεχνικός, παρατηρήσεις…'}/></div>
           </div>
           <div style={{display:'flex',alignItems:'center',gap:8,marginTop:10,padding:'9px 12px',background:'var(--accent-soft)',border:'1px solid var(--accent-border)',borderRadius:T.radius.inner}}>
             <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-            <p style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily:T.font.sans,lineHeight:1.5}}>Με την αποθήκευση μπαίνει αυτόματα στο <strong style={{color:'var(--text-primary)'}}>ημερολόγιο</strong> (με υπενθύμιση email πριν λήξει){form.est_cost>0?<> και ως <strong style={{color:'var(--text-primary)'}}>εκκρεμής δαπάνη</strong> στον προϋπολογισμό «Συντήρηση»</>:''}.</p>
+            <p style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily:T.font.sans,lineHeight:1.5}}>{IV ? IV.whenYouSaveIt : 'Με την αποθήκευση μπαίνει αυτόματα στο '}<strong style={{color:'var(--text-primary)'}}>{IV ? IV.calendar : 'ημερολόγιο'}</strong>{IV ? IV.withAnEmailReminder : ' (με υπενθύμιση email πριν λήξει)'}{form.est_cost>0?<>{IV ? IV.andAsA : ' και ως '}<strong style={{color:'var(--text-primary)'}}>{IV ? IV.pendingExpense : 'εκκρεμής δαπάνη'}</strong>{IV ? IV.inTheMaintenanceBudget : ' στον προϋπολογισμό «Συντήρηση»'}</>:''}.</p>
           </div>
           <div style={{display:'flex',gap:8,justifyContent:'flex-end',marginTop:12}}>
-            <Btn variant="secondary" onClick={()=>setAdding(false)}>Ακύρωση</Btn>
-            <Btn variant="primary" onClick={handleSave} disabled={saving}>{saving?'Αποθήκευση…':'Αποθήκευση'}</Btn>
+            <Btn variant="secondary" onClick={()=>setAdding(false)}>{IV ? IV.cancel4 : 'Ακύρωση'}</Btn>
+            <Btn variant="primary" onClick={handleSave} disabled={saving}>{saving?(IV ? IV.saving4 : 'Αποθήκευση…'):(IV ? IV.save2 : 'Αποθήκευση')}</Btn>
           </div>
         </div>
       )}
@@ -169,7 +176,7 @@ export function MaintenanceTab({items,schedules,propertyId,userId,onSaved}:{item
           στέκεται δύο εκατοστά πιο πάνω και λέει την ίδια κίνηση. Σε κινητό το
           μπλοκ έπιανε μισή οθόνη για να ανακοινώσει ότι δεν υπάρχει τίποτα. */}
       {schedules.length===0
-        ? <p style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',fontFamily:T.font.sans,margin:0}}>Καμία προγραμματισμένη συντήρηση.</p>
+        ? <p style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',fontFamily:T.font.sans,margin:0}}>{IV ? IV.noMaintenanceScheduled : 'Καμία προγραμματισμένη συντήρηση.'}</p>
         : <div style={{display:'flex',flexDirection:'column',gap:6}}>
             {[...schedules].sort((a,b)=>daysUntil(a.next_due)-daysUntil(b.next_due)).map(s=><SchedRow key={s.id} s={s}/>)}
           </div>}

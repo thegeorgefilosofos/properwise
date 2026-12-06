@@ -18,6 +18,7 @@ import { toLoanRow } from '@/lib/loans/shape'
 import { programStatus, PROGRAM_ORDER } from '@/lib/loans/programStatus'
 import { loanEventTitle, UNSET_BANK } from '../calendar/model'
 import { notifyOk, notifyError } from '@/components/Toast'
+import { useAppEn } from '@/lib/i18n/appEn'
 import type { PlanId } from '@/lib/billing/plans'
 import { confirmDialog } from '@/components/confirmBus'
 import { downloadXlsx } from '../sheets'
@@ -47,6 +48,10 @@ export type LoanProps = {propertyId:string;userId:string;propertyValue?:number;p
   plan?:PlanId}
 
 export function useLoan({ propertyId, userId, propertyValue, profileType='individual' }: LoanProps) {
+  // Στα αγγλικά τα μηνύματα της οθόνης· οι δόσεις, οι σημειώσεις και η δαπάνη γράφονται ελληνικά, όπως τις διαβάζει ο λογιστής.
+  const LN = useAppEn('loan')
+  const X = useAppEn('errors')
+  const onFail = (msg?: string) => (msg && X ? (e: unknown) => X.failed(msg, e) : undefined)
   const supabase = createClient()
   // Πραγματικά στοιχεία του ακινήτου του χρήστη (αντί για γενικές προεπιλογές).
   const initValue  = propertyValue && propertyValue > 0 ? Math.round(propertyValue) : 200000
@@ -86,7 +91,7 @@ export function useLoan({ propertyId, userId, propertyValue, profileType='indivi
     const eur = market.euribor_3m || MARKET_FALLBACK.euribor_3m
     const applyRate = rt==='variable' ? Math.max(0, Number((rate - eur).toFixed(2))) : rate
     setAppliedLoan({ v: Date.now(), rate:applyRate, rateType:rt })
-    if(bankName) notifyOk(`Εφαρμόστηκε το επιτόκιο: ${bankName}`)
+    if(bankName) notifyOk(LN ? LN.rateApplied(bankName) : `Εφαρμόστηκε το επιτόκιο: ${bankName}`)
     scrollToCalc()
   }
   // Ονομάζεται `savedLoans`: το `saved` ανήκει πια στον βοηθό που ελέγχει αν ένα
@@ -174,8 +179,8 @@ export function useLoan({ propertyId, userId, propertyValue, profileType='indivi
         ? () => handleSaveCal(calcMonthly(amount, rate, years), years, loan.start_date || athensToday(), loan.bank || '', amount, true)
         : null,
     })
-    if (r.outcome === 'loan_failed') { notifyError(failed('Το δάνειο δεν αποθηκεύτηκε', r.error)); return }
-    const text = loanSaveSuccessText(r.outcome)
+    if (r.outcome === 'loan_failed') { notifyError(LN && X ? X.failed(LN.loanNotSaved, r.error) : failed('Το δάνειο δεν αποθηκεύτηκε', r.error)); return }
+    const text = LN ? LN.saveOutcome[r.outcome] ?? null : loanSaveSuccessText(r.outcome)
     if (text) notifyOk(text)
   }
   async function handleSaveCal(monthly:number,years:number,startDate:string,bankName:string,loanAmount?:number,silent=false):Promise<boolean>{
@@ -203,20 +208,20 @@ export function useLoan({ propertyId, userId, propertyValue, profileType='indivi
     // πάνω σε αποτυχία. Σιωπηλή είναι μόνο η επιτυχία· το σφάλμα λέγεται πάντα.
     // Όταν η κλήση έρχεται από την αποθήκευση δανείου, λέει ότι το δάνειο
     // γράφτηκε.
-    if(!await saved(silent?SCHEDULE_FAILED_AFTER_SAVE:'Οι δόσεις δεν αποθηκεύτηκαν στο ημερολόγιο',calendar.replaceSource(supabase,{propertyId,userId},{source:src},events))) return false
-    if(!silent) notifyOk(`${n} δόσεις αποθηκεύτηκαν στο «Ημερολόγιο»`)
+    if(!await saved(silent?SCHEDULE_FAILED_AFTER_SAVE:'Οι δόσεις δεν αποθηκεύτηκαν στο ημερολόγιο',calendar.replaceSource(supabase,{propertyId,userId},{source:src},events),onFail(LN?(silent?LN.scheduleFailedAfterSave:LN.scheduleFailed):undefined))) return false
+    if(!silent) notifyOk(LN ? LN.scheduleSaved(n) : `${n} δόσεις αποθηκεύτηκαν στο «Ημερολόγιο»`)
     return true
   }
   // 02.10.2026: επιστρέφει αν γράφτηκε. Ο υπολογιστής έβγαζε δεύτερο «Η δόση
   // προστέθηκε» μετά από αυτό εδώ ακόμη και πάνω στο μήνυμα αποτυχίας.
   async function handleSaveExp(monthly:number,bankName:string):Promise<boolean>{
-    if(!await saved('Η δόση δεν καταχωρήθηκε στις δαπάνες',expenses.insert(supabase,[expenses.row({propertyId,userId},{description:`Δόση δανείου${bankName?`, ${bankName}`:''}`,amount:Math.round(monthly),category:'Δόση Δανείου',date:athensToday()})]))) return false
-    notifyOk('Η δόση καταχωρήθηκε στις «Δαπάνες»')
+    if(!await saved('Η δόση δεν καταχωρήθηκε στις δαπάνες',expenses.insert(supabase,[expenses.row({propertyId,userId},{description:`Δόση δανείου${bankName?`, ${bankName}`:''}`,amount:Math.round(monthly),category:'Δόση Δανείου',date:athensToday()})]),onFail(LN?.expenseFailed))) return false
+    notifyOk(LN ? LN.expenseSaved : 'Η δόση καταχωρήθηκε στις «Δαπάνες»')
     return true
   }
   async function deleteLoan(id:string){
-    if(!(await confirmDialog('Διαγραφή δανείου;',{tone:'negative'})))return
-    if(!await saved('Το δάνειο δεν διαγράφηκε',loanStore.remove(supabase,id))) return
+    if(!(await confirmDialog(LN ? LN.deleteLoanQ : 'Διαγραφή δανείου;',{tone:'negative'})))return
+    if(!await saved('Το δάνειο δεν διαγράφηκε',loanStore.remove(supabase,id),onFail(LN?.loanNotDeleted))) return
     await loadSaved()
   }
 

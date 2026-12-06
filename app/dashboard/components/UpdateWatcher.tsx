@@ -17,7 +17,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { useEffect } from 'react'
-import { notify } from '@/components/Toast'
+import { pushNews } from '@/lib/home/news'
 import { useAppEn } from '@/lib/i18n/appEn'
 import { decideUpdate, POLL_MS, MIN_GAP_MS } from '@/lib/pwa/update'
 
@@ -55,9 +55,14 @@ export default function UpdateWatcher() {
       if (action === 'reload') { void reloadFresh(); return }
       if (action === 'offer' && live && offered !== live) {
         offered = live
-        notify(E ? E.update.text : 'Υπάρχει νέα έκδοση του PROPERWISE.', {
-          duration: 0,
-          action: { label: E ? E.update.action : 'Ανανέωση', onClick: () => { void reloadFresh() } },
+        // ΣΤΟ «N ΝΕΑ», ΟΧΙ ΣΕ ΜΗΝΥΜΑ ΠΟΥ ΔΕΝ ΦΕΥΓΕΙ («Πιο απλό, 3», 30/11/2026).
+        // Ηταν μήνυμα χωρίς λήξη πάνω από ό,τι έκανε ο χρήστης. Η νέα έκδοση
+        // δεν είναι κάτι που ζήτησε· μπαίνει στο ήσυχο σήμα και πατιέται όποτε θέλει.
+        pushNews({
+          // Ενα κλειδί για κάθε νέα έκδοση: η νεότερη αντικαθιστά την παλιότερη.
+          key: 'update', kind: 'update',
+          label: E ? E.update.text : 'Υπάρχει νέα έκδοση του PROPERWISE.',
+          run: () => { void reloadFresh() },
         })
       }
     }

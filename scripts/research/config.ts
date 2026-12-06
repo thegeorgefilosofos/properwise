@@ -13,9 +13,62 @@
 /** Ο δικός μας μηνιαίος φραγμός. Το Console κόβει στα 33. */
 export const MONTHLY_CAP_USD = 30;
 
+/**
+ * ΣΚΛΗΡΟ ΑΝΩΤΑΤΟ ΑΝΑ ΕΚΤΕΛΕΣΗ, όποιο κι αν είναι το θέμα. Η δεύτερη δοκιμή
+ * (30/11/2026) κόστισε 1,0411$ για μία καθημερινή εκτέλεση: επί 30 ημέρες
+ * περνούσε μόνη της το όριο του μήνα. Με 0,60$ ο χειρότερος μήνας (κάθε
+ * εκτέλεση στο όριό της) μένει κάτω από 20$· το τεστ το ελέγχει.
+ */
+export const RUN_HARD_CAP_USD = 0.6;
+
+/**
+ * ΑΝΑΚΤΗΣΗ ΤΟΥ ΧΑΜΕΝΟΥ ΧΡΟΝΟΥ (`--since`), το πολύ 60 ημέρες πίσω. Η δεύτερη
+ * δοκιμή βρήκε τον ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026) μόνο από δευτερογενείς
+ * πηγές. Από την επόμενη μέρα ήταν «παλαιότερα του παραθύρου» των τριών
+ * ημερών και καμία εκτέλεση δεν θα τον ξανάβλεπε. Πέρα από 60 ημέρες, ό,τι
+ * χάθηκε το πιάνουν οι λήξεις του μητρώου ισχύος, όχι η αναζήτηση.
+ */
+export const MAX_CATCHUP_DAYS = 60;
+
+/**
+ * Πόσα tokens φέρνει μια ανάκτηση σελίδας. Ενα ΦΕΚ είναι εκατοντάδες σελίδες·
+ * χωρίς όριο, μία ανάκτηση γεμίζει το πλαίσιο και την ξαναδιαβάζει κάθε γύρος
+ * του βρόχου. Η σάρωση χρειάζεται μόνο να ΕΝΤΟΠΙΣΕΙ· η επαλήθευση χρειάζεται το
+ * απόσπασμα, γι' αυτό παίρνει περισσότερα.
+ */
+export const SCAN_FETCH_TOKENS = 4000;
+export const VERIFY_FETCH_TOKENS = 4000;
+
+/**
+ * ΤΟ ΧΕΙΡΟΤΕΡΟ ΜΙΑΣ ΑΝΑΖΗΤΗΣΗΣ, ΜΕΤΡΗΜΕΝΟ. Στο run 46390028650 μία κλήση
+ * επαλήθευσης με 3 αναζητήσεις σε επίσημους τομείς έγραψε 203.931 tokens στη
+ * μνήμη: περίπου 60.000 ανά αναζήτηση. Το όριο ανάκτησης φράζει τις σελίδες,
+ * τίποτα όμως δεν φράζει το μέγεθος των αποτελεσμάτων μιας αναζήτησης. Ο
+ * φραγμός ανά κλήση (agent.ts, worstOf) υπολογίζει με αυτό το νούμερο και κάθε
+ * κλήση που το ξεπερνά σταματά όλη την εκτέλεση.
+ */
+export const SEARCH_TOKENS_WORST = 60_000;
+
+/**
+ * Το ίδιο, για αναζήτηση ΠΕΡΙΟΡΙΣΜΕΝΗ σε επίσημους τομείς (επαλήθευση). Στο run
+ * 46400083216 μία επαλήθευση με 1 αναζήτηση και 2 ανακτήσεις έγραψε 186.691
+ * tokens στη μνήμη (0,5041$): τα αποτελέσματα από et.gr/aade.gr κουβαλούν
+ * ολόκληρες σελίδες. Με αυτό το νούμερο η επαλήθευση με αναζήτηση δεν χωράει
+ * σχεδόν ποτέ στα 0,60$· είναι η τελευταία λύση, μετά τον δρομέα.
+ */
+export const OFFICIAL_SEARCH_TOKENS_WORST = 200_000;
+
 /** Σάρωση: φθηνό μοντέλο με αναζήτηση. Επαλήθευση: ισχυρότερο, μόνο όταν υπάρχει εύρημα. */
 export const SCAN_MODEL = 'claude-sonnet-5-5';
 export const VERIFY_MODEL = 'claude-opus-5-5';
+
+/**
+ * Η επαλήθευση ΜΕΣΩ ΙΣΤΟΥ (αναζήτηση/ανάκτηση) με το φθηνότερο μοντέλο. Εκεί
+ * πάνε τα tokens των σελίδων· ο πραγματικός φύλακας της ποιότητας είναι ο έλεγχος
+ * του αυτολεξεί αποσπάσματος από τον κώδικα. Το ισχυρότερο (VERIFY_MODEL)
+ * κρατιέται για τη σύντομη κρίση πάνω στο έγγραφο που κατέβασε ο δρομέας.
+ */
+export const VERIFY_WEB_MODEL = 'claude-sonnet-5-5';
 
 /** Δολάρια ανά εκατομμύριο tokens. */
 export type Price = { input: number; output: number; cacheRead: number };
@@ -66,6 +119,9 @@ export const TERMS_FILES = ['docs/legal/terms-of-service.md', 'docs/legal/privac
 export const OFFICIAL_DOMAINS = [
   'aade.gr',
   'et.gr',
+  // Η Αρχή Προστασίας Δεδομένων: αποφάσεις και οδηγίες που αλλάζουν τι πρέπει
+  // να λέει η Πολιτική απορρήτου μιας υπηρεσίας SaaS.
+  'dpa.gr',
   'minfin.gov.gr',
   'gov.gr',
   'hellenicparliament.gr',
@@ -88,8 +144,7 @@ export const OFFICIAL_DOMAINS = [
   'optimabank.gr',
 ] as const;
 
-/** Οι πηγές που διαβάζει η σάρωση για να εντοπίσει αλλαγές. Δεν αποδεικνύουν τίποτα μόνες τους. */
-export const NEWS_DOMAINS = ['eforologia.gr', 'taxheaven.gr', 'e-forologia.gr', 'capital.gr', 'naftemporiki.gr', 'newmoney.gr', 'mononews.gr', 'kathimerini.gr'] as const;
+// Οι ειδησεογραφικοί τομείς (NEWS_DOMAINS) ζουν στο feeds.ts, μαζί με τις ροές τους: μία λίστα.
 
 // ── ΤΑ ΘΕΜΑΤΑ ───────────────────────────────────────────────────────────────
 export type TopicId = 'daily' | 'weekly' | 'tariffs';
@@ -115,6 +170,15 @@ export type Topic = {
   extraFiles: string[];
   maxSearches: number;
   maxFetches: number;
+  /** Πόσες ημέρες πίσω κοιτά μια κανονική εκτέλεση. */
+  windowDays: number;
+  /**
+   * Ο προϋπολογισμός μιας εκτέλεσης ανάκτησης (`--since`). ΠΕΡΙΣΣΟΤΕΡΕΣ ΑΝΑΚΤΗΣΕΙΣ,
+   * ΟΧΙ ΑΝΑΖΗΤΗΣΕΙΣ: με 60.000 tokens στο χειρότερο ανά αναζήτηση (SEARCH_TOKENS_WORST),
+   * τρίτη αναζήτηση δεν χωράει σε 0,60$ ανά εκτέλεση. Μια ανάκτηση φράζεται στα
+   * 4.000 tokens και κοστίζει ελάχιστα.
+   */
+  catchup: { maxSearches: number; maxFetches: number };
   /**
    * Ανώτατο κόστος μιας εκτέλεσης, σάρωση και επαλήθευση μαζί. Είναι και το
    * «χειρότερο» που ρωτά ο φραγμός του μήνα πριν ξεκινήσει η εκτέλεση.
@@ -128,16 +192,18 @@ export const TOPICS: Record<TopicId, Topic> = {
     title: 'ΑΑΔΕ, ΦΕΚ, Υπουργείο Οικονομικών, φορολογικά νέα',
     cron: '17 5 * * *',
     focus:
-      'Νέες ανακοινώσεις, αποφάσεις και εγκύκλιοι της ΑΑΔΕ, νέα ΦΕΚ, νόμοι και τροπολογίες του Υπουργείου Οικονομικών των τελευταίων 3 ημερών που αλλάζουν φόρο ακινήτων, ενοίκια, ΕΝΦΙΑ, προθεσμίες, βραχυχρόνια μίσθωση, myDATA, Ε1/Ε2/Ε9, μεταβίβαση.',
-    sources: ['aade.gr', 'et.gr', 'minfin.gov.gr', 'eforologia.gr', 'taxheaven.gr', 'opengov.gr'],
+      'Νέες ανακοινώσεις, αποφάσεις και εγκύκλιοι της ΑΑΔΕ, νέα ΦΕΚ, νόμοι και τροπολογίες του Υπουργείου Οικονομικών που αλλάζουν φόρο ακινήτων, ενοίκια, ΕΝΦΙΑ, προθεσμίες, βραχυχρόνια μίσθωση, myDATA, Ε1/Ε2/Ε9, μεταβίβαση. Και αλλαγές στο καταναλωτικό δίκαιο, στην προστασία δεδομένων (GDPR, αποφάσεις και οδηγίες της ΑΠΔΠΧ) και στο ηλεκτρονικό εμπόριο που επηρεάζουν τους Ορους ή την Πολιτική απορρήτου μιας συνδρομητικής υπηρεσίας SaaS (termsImpact).',
+    sources: ['aade.gr', 'et.gr', 'minfin.gov.gr', 'eforologia.gr', 'taxheaven.gr', 'opengov.gr', 'dpa.gr'],
     validity: /^(rental-brackets|income-tax-instalments|deposit-interest|business-brackets|self-employed|advance-tax|depreciation|enfia|climate-levy|municipal|str-|lease-declaration|rent-adjustment|transfer-tax|presumptive|vacant|renovation|new-build|capital-gains|vat-rates|enforcement|debt-|servicer|bilateral)/,
     accounting: /^(mydata|elp|kfe|vat|income|rent|self|renovation|enfia|digital|annual|transfer|lease|building|myaade|str|parepidimounton|property|income_tax|deposit|enforcement|consumer)/,
     prices: /^$/,
     tools: /enfia|anakainisis|forou|apodosi|vraxyxronia|anaprosarmogi|e2|exoda/,
     extraFiles: ['lib/tax/greekTaxCalendar.ts', 'lib/facts/deadlines.ts'],
-    maxSearches: 5,
-    maxFetches: 3,
-    maxRunUsd: 0.9,
+    maxSearches: 2,
+    maxFetches: 2,
+    windowDays: 3,
+    catchup: { maxSearches: 2, maxFetches: 4 },
+    maxRunUsd: 0.5,
   },
   weekly: {
     id: 'weekly',
@@ -151,9 +217,11 @@ export const TOPICS: Record<TopicId, Topic> = {
     prices: /^insurance$/,
     tools: /stegastikou|exoda|apodosi/,
     extraFiles: ['lib/loans/programStatus.ts', 'lib/loans/energyPrograms.ts', 'lib/loans/rateFeed.ts', 'lib/market/ecb.ts'],
-    maxSearches: 8,
-    maxFetches: 5,
-    maxRunUsd: 1.2,
+    maxSearches: 2,
+    maxFetches: 3,
+    windowDays: 7,
+    catchup: { maxSearches: 2, maxFetches: 4 },
+    maxRunUsd: 0.6,
   },
   tariffs: {
     id: 'tariffs',
@@ -167,14 +235,16 @@ export const TOPICS: Record<TopicId, Topic> = {
     prices: /^(electricity|gas|telecom|water)$/,
     tools: /revmatos/,
     extraFiles: ['lib/energy/catalogue.ts', 'lib/energy/tariff.ts', 'lib/energy/gas.ts', 'lib/energy/raaeyCatalogue.ts'],
-    maxSearches: 6,
-    maxFetches: 6,
-    maxRunUsd: 1.2,
+    maxSearches: 2,
+    maxFetches: 4,
+    windowDays: 16,
+    catchup: { maxSearches: 2, maxFetches: 5 },
+    maxRunUsd: 0.6,
   },
 };
 
 /** Πόσα ευρήματα επαληθεύονται σε μία εκτέλεση. Τα υπόλοιπα περιμένουν την επόμενη. */
-export const MAX_VERIFY_PER_RUN = 4;
+export const MAX_VERIFY_PER_RUN = 3;
 
 /** Κάτω από αυτή τη βεβαιότητα της επαλήθευσης, δεν ανοίγει ζήτημα. */
 export const MIN_CONFIDENCE = 0.7;

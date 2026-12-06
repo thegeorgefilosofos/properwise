@@ -46,7 +46,7 @@ import {
   Skeleton,
   SkeletonKPIs,
   IconBtn,
-  ChipToggle,
+  Segmented,
   fixedCols,
   TT,
   RecordCard,
@@ -143,6 +143,10 @@ import { avatar } from './clients/Bits';
 import { navLabel } from '@/lib/nav/labels';
 import { cleanDigits } from '@/lib/property/powerSupply';
 import { useAppEn } from '@/lib/i18n/appEn';
+import { athensToday } from '@/lib/core/time';
+import { rentDueThisMonth, type RentTap as Tap } from '@/lib/home/rentTap';
+import RentTap from './RentTap';
+import { payFromTap } from './rentPaid';
 import type { TenantsEn } from '@/lib/i18n/en/app/tenants';
 
 // ─── Design tokens, shared source of truth (components/Theme) ────────────────
@@ -210,6 +214,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
   const E=useAppEn('tenants');
   const S=useAppEn('shell');
   const X=useAppEn('errors');
+  const EOv=useAppEn('overview');
   /** Γραφή στη βάση με το σφάλμα στη γλώσσα της οθόνης. */
   const sv=(el:string,k:string,q:Parameters<typeof saved>[1])=>saved(el,q,X&&E?(e:unknown)=>X.failed(E.err[k]??el,e):undefined);
   const fail=(el:string,k:string,e:unknown)=>X&&E?X.failed(E.err[k]??el,e):failed(el,e);
@@ -386,6 +391,30 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
   },[payments]);
 
   const currentTenants=useMemo(()=>tenants.filter(t=>!isPastTenant(t)),[tenants]);
+
+  // ═══ «ΠΛΗΡΩΘΗΚΕ» ΣΤΗΝ ΚΑΡΤΑ ΤΟΥ ΕΝΟΙΚΙΑΣΤΗ (lib/home/rentTap.ts) ═════════
+  // Η δόση του μήνα κάθε τρέχουσας μίσθωσης, με το ποσό που έγραψε η μίσθωση.
+  // Ενα πάτημα γράφει την είσπραξη· το «Λεπτομέρειες» ανοίγει τις πληρωμές
+  // του φακέλου. Η δόση φεύγει από την κάρτα πριν γυρίσει η βάση.
+  const [tapGone,setTapGone]=useState<string|null>(null);
+  const todayA=athensToday();
+  const tapByTenant=useMemo(()=>{
+    const m=new Map<string,Tap>();
+    for(const t of currentTenants){
+      const tap=rentDueThisMonth(payments.filter(p=>p.tenant_id===t.id),todayA);
+      if(tap&&tap.id!==tapGone) m.set(t.id,tap);
+    }
+    return m;
+  },[currentTenants,payments,todayA,tapGone]);
+  const payTap=async(t:Tenant,tap:Tap)=>{
+    setTapGone(tap.id);
+    const ok=await payFromTap(supabase,tap,{
+      propertyId, viaBank:t.e_payment!==false, today:todayA, words:EOv?.cash.tap,
+      onUndone:()=>{ setTapGone(null); void refresh(); },
+    });
+    if(!ok){ setTapGone(null); return; }
+    void refresh();
+  };
   const pastTenants=useMemo(()=>tenants.filter(isPastTenant),[tenants]);
 
   // Τα νούμερα της σύνοψης. Τα γράφει η `TenantSummary` πιο κάτω.
@@ -747,11 +776,13 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
               σε δύο σειρές δίπλα σε κουμπί μίας. Η ίδια ενέργεια λεγόταν κάποτε
               «Μισθωτήριο» εδώ και «Σύνταξη μισθωτηρίου» στην κενή κατάσταση: το
               όνομα μένει ένα. */}
-          <ActionMenu label={E?E.more:'Περισσότερα'} items={[
-            { key:'lease', label:'Σύνταξη μισθωτηρίου', description:'Ιδιωτικό συμφωνητικό, με υπογραφή και των δύο μερών.', onClick:()=>setLeaseOpen(true) },
-            { key:'decl', label:'Δήλωση μίσθωσης', description:'Τα πεδία της δήλωσης στην ΑΑΔΕ, ελεγμένα και έτοιμα για αντιγραφή.', onClick:()=>setDeclOpen(true) },
-            { key:'xlsx', label:'Εξαγωγή Excel', description:'Όλοι οι ενοικιαστές σε υπολογιστικό φύλλο.', onClick:exportRoster },
-          ].map(it=>E?{ ...it, label:E.menu[it.key][0], description:E.menu[it.key][1] }:it)}/>
+          {/* «⋯» ΚΑΙ ΟΧΙ Η ΛΕΞΗ «ΠΕΡΙΣΣΟΤΕΡΑ» («πιο απλό», 29/11/2026), όπως σε κάθε
+              άλλη οθόνη. */}
+          <ActionMenu iconOnly label={E?E.more:'Περισσότερα'} items={[
+            { key:'lease', label:'Σύνταξη μισθωτηρίου', onClick:()=>setLeaseOpen(true) },
+            { key:'decl', label:'Δήλωση μίσθωσης', onClick:()=>setDeclOpen(true) },
+            { key:'xlsx', label:'Κατέβασε Excel', onClick:exportRoster },
+          ].map(it=>E?{ ...it, label:E.menu[it.key][0] }:it)}/>
           <Btn variant="primary" onClick={openAdd}>{E?E.newTenant:'Νέος ενοικιαστής'}</Btn>
         </div>:undefined}/>
 
@@ -774,11 +805,8 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
         </div>}
         {/* «Όλοι», «Τρέχοντες», «Προηγούμενοι»: πληθυντικοί, γιατί φιλτράρουν
             ΛΙΣΤΑ. Το «Τρέχων» μένει στη σήμανση ΕΝΟΣ ενοικιαστή. */}
-        <div role="group" aria-label={E?E.segLabel:'Ποιοι ενοικιαστές φαίνονται'} className="po-rail">
-          {([['all','Όλοι'],['current','Τρέχοντες'],['past','Προηγούμενοι']] as [typeof segment,string][]).map(([v,l])=>(
-            <ChipToggle key={v} shape="seg" on={segment===v} onClick={()=>setSegment(v)}>{E?E.segs[v]:l}</ChipToggle>
-          ))}
-        </div>
+        <Segmented className="po-rail" label={E?E.segLabel:'Ενοικιαστές'} value={segment} onChange={setSegment}
+          options={(['all','current','past'] as const).map(v=>({value:v,label:E?E.segs[v]:{all:'Όλοι',current:'Τρέχοντες',past:'Προηγούμενοι'}[v]}))}/>
       </div>}
 
       {tenants.length===0?(
@@ -837,8 +865,11 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
                     <StatStrip items={[
                       { label:E?E.strip.rent:'Ενοίκιο', value:fmt(t.monthly_rent), strong:true },
                       { label:E?E.strip.deposit:'Εγγύηση', value:fmt(t.deposit_amount) },
-                      { label:E?E.strip.overdue:'Ληξιπρόθεσμα', value:fmt(od?od.amount:0), tone:od?'negative':undefined },
+                      // Μόνο όταν υπάρχει οφειλή: «Ληξιπρόθεσμα 0,00€» δεν λέει τίποτα.
+                      ...(od?[{ label:E?E.strip.overdue:'Ληξιπρόθεσμα', value:fmt(od.amount), tone:'negative' as const }]:[]),
                     ]} />
+                    {tapByTenant.has(t.id)&&<RentTap tap={tapByTenant.get(t.id)!} onPaid={()=>{ void payTap(t,tapByTenant.get(t.id)!); }}
+                      onDetails={()=>{ setOpenId(t.id); setDossierTab('lease'); }}/>}
                     {/* ΤΟ ΡΑΝΤΕΒΟΥ ΤΗΣ ΑΝΑΠΡΟΣΑΡΜΟΓΗΣ ΛΕΓΕΤΑΙ. Το «Μηνιαίο ενοίκιο» από
                         πάνω δείχνει το ποσό που ΙΣΧΥΕΙ σήμερα· χωρίς αυτή τη γραμμή, η
                         υπογεγραμμένη ειδοποίηση θα ζούσε μόνο σε ένα PDF και η αλλαγή

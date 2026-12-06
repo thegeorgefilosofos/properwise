@@ -48,6 +48,12 @@ export interface AccountantDossierRow {
   updated_at: string;
 }
 
+export interface AccountantExportPrefsRow {
+  accountant_id: string | null;
+  format: string;
+  updated_at: string;
+}
+
 export interface AccountantInviteOptoutsRow {
   address_sha256: string | null;
   created_at: string;
@@ -766,6 +772,8 @@ export interface InboundMessagesRow {
   attachments: number;
   status: string;
   expense_id: string | null;
+  auto_filed: boolean | null;
+  issuer_afm: string | null;
 }
 
 export interface InventoryRow {
@@ -1204,6 +1212,14 @@ export interface PropertySettingsRow {
   insurance_expiry: string | null;
   notes: string | null;
   kwh_price: number | null;
+}
+
+export interface ProviderVerificationsRow {
+  afm: string | null;
+  verified_by: string | null;
+  verified_at: string;
+  source_url: string | null;
+  kinds: string[];
 }
 
 export interface PushSubscriptionsRow {
@@ -1701,6 +1717,7 @@ export interface Tables {
   account_deletion_incidents: AccountDeletionIncidentsRow;
   accountant_clients: AccountantClientsRow;
   accountant_dossier: AccountantDossierRow;
+  accountant_export_prefs: AccountantExportPrefsRow;
   accountant_invite_optouts: AccountantInviteOptoutsRow;
   accountant_invites: AccountantInvitesRow;
   accountant_links: AccountantLinksRow;
@@ -1784,6 +1801,7 @@ export interface Tables {
   property_documents: PropertyDocumentsRow;
   property_plan: PropertyPlanRow;
   property_settings: PropertySettingsRow;
+  provider_verifications: ProviderVerificationsRow;
   push_subscriptions: PushSubscriptionsRow;
   referral_codes: ReferralCodesRow;
   referral_partners: ReferralPartnersRow;
