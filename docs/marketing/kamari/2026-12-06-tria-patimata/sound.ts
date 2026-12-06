@@ -29,7 +29,6 @@ const m = new Mix(TL.dur);
 const PROG = [ch('D3', 'F3', 'A3', 'C4', 'E4'), ch('A#2', 'D3', 'F3', 'A3', 'C4'), ch('C3', 'F3', 'G3', 'A#3', 'D4'), ch('F2', 'A3', 'C4', 'E4', 'G4')];
 const ROOT = ch('D2', 'A#1', 'C2', 'F1');
 const nBars = Math.ceil(TL.dur / BAR);
-const RES = Math.round(TL.resolve / BAR * 4) / 4;   // η λύση πέφτει σε χτύπο (17,5″ = μέτρο 7, χτύπος 1)
 const chordAt = (at: number) => (at >= TL.resolve - 1e-6 ? 3 : Math.floor(at / BAR + 1e-6) % 4);
 const bars = Array.from({ length: nBars }, (_, k) => k * BAR);
 
