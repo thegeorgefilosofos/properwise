@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { THEME_COLOR } from '@/lib/core/themeColor';
+import { pubModeOf } from '@/lib/core/pubMode';
 
 type Mode  = 'dark' | 'light';
 
@@ -56,10 +57,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // κάθε αλλαγή διαδρομής, γιατί η πλοήγηση δεν ξαναφορτώνει τη σελίδα.
   const pathname = usePathname();
   useEffect(() => {
-    const forcedDark = !!document.querySelector('.lp-root, .pub-root, .auth-split[data-mode="dark"]');
+    // Η ΔΗΜΟΣΙΑ ΠΛΕΥΡΑ ΑΚΟΛΟΥΘΕΙ ΤΟ `data-pub` (06/12/2026): φωτεινή από
+    // προεπιλογή, σκούρα αν τη διάλεξε ο επισκέπτης. Η είσοδος και η εγγραφή
+    // μένουν σκούρες, όπως πριν.
+    const pub = document.querySelector('.lp-root, .pub-root, .po-tool-page');
+    const forcedDark = !!document.querySelector('.auth-split[data-mode="dark"]');
+    const bar: 'dark' | 'light' = pub ? pubModeOf(document.documentElement.getAttribute('data-pub')) : forcedDark ? 'dark' : mode;
     const bars = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
     if (!bars.length) { const m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); bars.push(m); }
-    for (const b of bars) b.content = THEME_COLOR[forcedDark ? 'dark' : mode];
+    for (const b of bars) b.content = THEME_COLOR[bar];
   }, [mode, pathname]);
 
   const toggleMode = () => setMode(m => m === 'dark' ? 'light' : 'dark');

@@ -135,6 +135,17 @@ body {
    JavaScript. Ο επιλογέας είναι :root[data-mode="light"] (ειδικότητα 0,2,0)
    και όχι σκέτο [data-mode="light"] (0,1,0), γιατί αλλιώς θα έχανε από το
    :root του σκούρου που έρχεται αργότερα στο αρχείο. */
+/* ΤΟ ΔΗΜΟΣΙΟ SITE ΕΙΝΑΙ ΦΩΤΕΙΝΟ ΑΠΟ ΠΡΟΕΠΙΛΟΓΗ (απόφαση ιδιοκτήτη 06/12/2026:
+   «να μην είναι τόσο σκούρο… το light αρέσει περισσότερο στον κόσμο»). Τα
+   περιτυλίγματα της δημόσιας πλευράς (αρχική, πακέτα, οδηγοί, υπολογιστές)
+   παίρνουν ΤΟ ΙΔΙΟ φωτεινό θέμα με την εφαρμογή, εκτός αν ο επισκέπτης διάλεξε
+   σκούρο από τον διακόπτη της κεφαλίδας (`data-pub="dark"` στο <html>, από το
+   σενάριο του app/layout.tsx). Το `:not` και όχι `[data-pub="light"]`: χωρίς
+   JavaScript, ή πριν τρέξει, η σελίδα είναι ήδη φωτεινή. Ειδικότητα 0,3,0:
+   κερδίζει το `[data-mode="dark"]` των περιτυλιγμάτων και την αντιστοίχιση
+   `--mkt-*` της `.lp-root`/`.pub-root`. Η εφαρμογή δεν επηρεάζεται: το
+   `pos_mode` μένει δικό της. */
+:root:not([data-pub="dark"]) :is(.lp-root, .pub-root, .po-tool-page),
 :root[data-mode="light"] {
   /* ΤΑ ΕΓΓΕΝΗ ΧΕΙΡΙΣΤΗΡΙΑ ΑΚΟΛΟΥΘΟΥΝ ΤΟ ΘΕΜΑ. Βλ. το σκούρο μπλοκ πιο κάτω. */
   color-scheme: light;
@@ -5224,7 +5235,8 @@ a.lp-link { transition: color 0.15s ease, filter 0.15s ease; }
   --surface-kpi: #0b0f16;
 }
 :root[data-mode="light"][data-contrast="high"],
-:root[data-contrast="high"] [data-mode="light"] {
+:root[data-contrast="high"] [data-mode="light"],
+:root[data-contrast="high"]:not([data-pub="dark"]) :is(.lp-root, .pub-root, .po-tool-page) {
   --bg-base: #ffffff;
   --bg-surface: #ffffff;
   --bg-elevated: #eef1f5;
@@ -5610,7 +5622,7 @@ body:has(.po-tool-page) .po-cookie {
    μοιράζεται την πρώτη γραμμή με τα πνευματικά και το κείμενο πάει από κάτω. */
 .po-foot-bar {
   display: grid; align-items: center; column-gap: 16px; row-gap: 8px;
-  grid-template-columns: auto 1fr auto auto; grid-template-areas: "copy lang legal social";
+  grid-template-columns: auto auto 1fr auto auto; grid-template-areas: "copy lang theme legal social";
 }
 .po-foot-bar > :first-child { grid-area: copy; }
 .po-foot-legal { grid-area: legal; }
@@ -5627,7 +5639,7 @@ body:has(.po-tool-page) .po-cookie {
      κολλά στην από πάνω της: βήμα 44 από τη βάση ως τη γλώσσα. */
   .po-foot-legal > span:not(.po-foot-sep) { display: flex; align-items: center; min-height: 44px; }
   .po-foot-legal > * + * { margin-top: 0; }
-  .po-foot-bar > .pw-lang-foot { margin-top: -12px; }
+  .po-foot-bar > .pw-lang-foot, .po-foot-bar > .pub-theme-foot { margin-top: -12px; }
 }
 /* ΚΑΙ ΣΤΗΝ ΤΑΜΠΛΕΤΑ (27/10/2026). Πάνω από τα 440 ο σύνδεσμος μένει μέσα στη
    γραμμή και ήταν 15 εικονοστοιχεία ψηλός στο iPad. Στην αφή παίρνει τα 44 του
@@ -5641,7 +5653,7 @@ body:has(.po-tool-page) .po-cookie {
    στόχο του δεύτερου. */
 .po-socials { grid-area: social; display: inline-flex; align-items: center; gap: 4px; margin: -9px -9px -9px 0; }
 @media (max-width: 720px) {
-  .po-foot-bar { grid-template-columns: 1fr auto; grid-template-areas: "copy social" "legal legal" "lang lang"; }
+  .po-foot-bar { grid-template-columns: 1fr auto; grid-template-areas: "copy social" "legal legal" "lang theme"; }
 }
 .po-social {
   display: inline-grid; place-items: center; flex: none;
@@ -8065,6 +8077,35 @@ h1, h2, h3, h4, details > summary, th, dt { text-wrap: balance; }
 :root:has(.lp-root, .pub-root, .auth-split[data-mode="dark"]) { background: var(--mkt-bg-base); color-scheme: dark; }
 :root:has(.lp-root, .pub-root, .auth-split[data-mode="dark"]) body { background: var(--mkt-bg-base); }
 
+/* Η ΒΙΤΡΙΝΑ ΣΤΟ ΦΩΤΕΙΝΟ (06/12/2026). Οσο στη σελίδα υπάρχει δημόσιο
+   περιτύλιγμα και ο επισκέπτης δεν διάλεξε σκούρο, η παλέτα `--mkt-*` παίρνει
+   τις τιμές του φωτεινού θέματος της εφαρμογής (`:root[data-mode="light"]`
+   πιο πάνω, μετρημένες από το guard-contrast): ίδιες τιμές, όχι νέα παλέτα.
+   Δηλώνεται στη ρίζα και όχι μόνο στο περιτύλιγμα, γιατί από τη ρίζα τη
+   διαβάζουν ο καμβάς (το «ελατήριο» της κύλισης), το πλαίσιο cookies και η
+   μπάρα του κινητού. Στην εφαρμογή δεν υπάρχει περιτύλιγμα, άρα δεν ισχύει. */
+:root:not([data-pub="dark"]):has(.lp-root, .pub-root, .po-tool-page) {
+  --mkt-bg-base:      #f5f7fa;
+  --mkt-bg-surface:   #ffffff;
+  --mkt-bg-elevated:  #eef2f6;
+  --mkt-text-primary:   #0f1b2e;
+  --mkt-text-secondary: #3f4b60;
+  --mkt-text-tertiary:  #536075;
+  --mkt-border-subtle:  #e3e8ee;
+  --mkt-border-default: #d3dae3;
+  --mkt-border-strong:  #b3bdca;
+  --mkt-accent:      #1356c2;
+  --mkt-accent-text: #ffffff;
+  --mkt-positive:    #086648;
+  --mkt-negative:    #a83434;
+  --mkt-space-top:    #f7f9fc;
+  --mkt-space-mid:    #f2f5f9;
+  --mkt-space-bottom: #f5f7fa;
+  background: var(--mkt-bg-base);
+  color-scheme: light;
+}
+:root:not([data-pub="dark"]):has(.lp-root, .pub-root, .po-tool-page) body { background: var(--mkt-bg-base); }
+
 /* Τεχνικός όρος μέσα σε νομικό κείμενο (`withRefs`, app/legal-shell.tsx):
    ίδιο μέγεθος με το κείμενο, γραμματοσειρά σταθερού πλάτους, χωρίς κουτί. */
 .lg-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; color: var(--text-primary); overflow-wrap: anywhere; }
@@ -8367,10 +8408,13 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 }
 /* Η γλώσσα στην ίδια γραμμή με τα υπόλοιπα του τέλους, όχι μόνη της από κάτω. */
 .po-foot-bar > .pw-lang-foot { grid-area: lang; }
+/* Το θέμα δίπλα στη γλώσσα (app/PubThemeSwitch.tsx, 06/12/2026). */
+.po-foot-bar > .pub-theme-foot { grid-area: theme; justify-self: start; }
+@media (max-width: 720px) { .po-foot-bar > .pub-theme-foot { justify-self: end; margin-right: -10px; } }
 /* Στην ταμπλέτα οι τέσσερις δεν χωρούν σε μία γραμμή: το κείμενο της βάσης
    έσπαγε στη μέση. Πάνω πνευματικά, γλώσσα και σήματα· από κάτω ολόκληρο. */
 @media (min-width: 721px) and (max-width: 1024px) {
-  .po-foot-bar { grid-template-columns: auto 1fr auto; grid-template-areas: "copy lang social" "legal legal legal"; }
+  .po-foot-bar { grid-template-columns: auto auto 1fr auto; grid-template-areas: "copy lang theme social" "legal legal legal legal"; }
 }
 /* ΣΕ ΔΙΚΗ ΤΟΥ ΓΡΑΜΜΗ Ο ΣΥΝΔΕΣΜΟΣ ΠΑΙΡΝΕΙ ΤΟ ΥΨΟΣ ΤΟΥ, ΔΕΝ ΤΟ ΔΑΝΕΙΖΕΤΑΙ. Το
    αρνητικό περιθώριο των 44 έστελνε τη ζώνη του «Πολιτική απορρήτου» 14
@@ -9395,3 +9439,31 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   .page-head:has(> .act-row > .cal-sync:only-child) > .page-head-main { flex: 1 1 auto; }
   .page-head:has(> .act-row > .cal-sync:only-child) > .act-row { width: auto !important; flex: 0 0 auto; }
 }
+
+/* ═══ Ο ΔΙΑΚΟΠΤΗΣ ΦΩΤΕΙΝΟ / ΣΚΟΥΡΟ ΤΗΣ ΔΗΜΟΣΙΑΣ ΠΛΕΥΡΑΣ (app/PubThemeSwitch.tsx) ══
+   Ιδιο ήσυχο σχήμα με τη γλώσσα: δευτερεύον χρώμα, χωρίς πλαίσιο, στόχος 44.
+   Το εικονίδιο το διαλέγει το `data-pub` του <html>, όχι η React: φεγγάρι στο
+   φωτεινό (πάτα για σκούρο), ήλιος στο σκούρο. Στην κεφαλίδα από τα 900
+   (στα 768 δεν χωρούσε: e2e:hscroll), στο μενού ως τα 640 και στο υποσέλιδο
+   σε κάθε πλάτος. */
+.pub-theme {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  flex-shrink: 0; width: 44px; height: 44px; padding: 0; margin: 0;
+  border: none; border-radius: 999px; background: transparent;
+  color: var(--text-secondary); font: inherit; cursor: pointer;
+  transition: color .15s, background .15s;
+}
+.pub-theme:hover { color: var(--text-primary); background: var(--bg-hover); }
+.pub-theme:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pub-theme-sun { display: none; }
+:root[data-pub="dark"] .pub-theme-sun { display: block; }
+:root[data-pub="dark"] .pub-theme-moon { display: none; }
+.pub-theme-head { display: none; }
+@media (min-width: 900px) { .pub-theme-head { display: inline-flex; } }
+.pub-theme-foot { width: auto; height: 44px; padding: 0 10px; gap: 8px; font-size: 12px; font-weight: 600; color: var(--text-tertiary); }
+.pub-theme-list {
+  width: 100%; height: auto; min-height: 44px; justify-content: flex-start;
+  padding: 6px 14px; margin-top: 6px; border-radius: 8px;
+  color: var(--text-primary); font-size: 15px; font-weight: 600;
+}
+.pub-theme-list svg { color: var(--text-secondary); }

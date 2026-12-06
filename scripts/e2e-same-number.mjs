@@ -201,40 +201,15 @@ async function rent(ctx, view) {
     { screen: 'υπολογιστής από τον σύνδεσμο', value: linked.primary?.value },
   ];
 
-  // ── Η αρχική: ο ίδιος φόρος για το ίδιο μηνιαίο ενοίκιο ──────────────────
-  // Η αρχική υπολογίζει πάντα δώδεκα μήνες με την κλίμακα που γράφει δίπλα
-  // («Κλίμακα ενοικίων 2026»). Συγκρίνεται μόνο όταν αυτά είναι και του παραδείγματος.
-  const home = await open(ctx, '/');
-  const box = home.getByLabel('Μηνιαίο ενοίκιο, ποσό');
-  // Η ενότητα έχει `content-visibility: auto` (`lp-reveal`): εκτός οθόνης δεν
-  // αποδίδεται και το `innerText` της είναι κενό. Πρώτα κύλιση ως τη φόρμα και
-  // αναμονή ώσπου να φανεί το αποτέλεσμα.
-  await box.scrollIntoViewIfNeeded();
-  await home.getByText('Φόρος τον χρόνο', { exact: true }).waitFor({ state: 'visible', timeout: 10_000 }).catch(() => {});
-  const homeYear = (await home.evaluate(() => document.body.textContent ?? '')).match(/Κλίμακα ενοικίων\s*(\d{4})/)?.[1];
-  if (homeYear === year && months === '12') {
-    await box.click(); await box.fill(String(num(monthly))); await box.press('Enter');
-    await home.waitForTimeout(300);
-    const stat = await home.evaluate(() => {
-      const t = x => (x?.textContent ?? '').replace(/\u00AD/g, '').trim();
-      const lab = [...document.querySelectorAll('span')].find(s => t(s) === 'Φόρος τον χρόνο');
-      const taxable = [...document.querySelectorAll('span')].map(t).find(s => /^φορολογητέο /.test(s));
-      return { tax: t(lab?.nextElementSibling), taxable: taxable?.replace(/^φορολογητέο /, '') };
-    });
-    taxPlaces.push({ screen: 'αρχική, «Φόρος τον χρόνο»', value: stat.tax });
-    same(view, T, `φορολογητέο, ${label}`, [
-      { screen: 'παράδειγμα σελίδας', value: row(ex, 'Φορολογητέο')?.v },
-      { screen: 'υπολογιστής', value: typedSub.match(/φορολογητέο ([\d.,]+)/)?.[1] },
-      { screen: 'αρχική', value: stat.taxable },
-    ]);
-  } else {
-    ok(`${view}: ${T}: η αρχική λέει την κλίμακά της (${homeYear ?? 'καμία'})`, !!homeYear);
-    same(view, T, `φορολογητέο, ${label}`, [
-      { screen: 'παράδειγμα σελίδας', value: row(ex, 'Φορολογητέο')?.v },
-      { screen: 'υπολογιστής', value: typedSub.match(/φορολογητέο ([\d.,]+)/)?.[1] },
-    ]);
-  }
-  await home.close();
+  // ── Η ΑΡΧΙΚΗ ΔΕΝ ΕΧΕΙ ΠΙΑ ΥΠΟΛΟΓΙΣΤΗ (νέα σχεδίαση 06/12/2026) ─────────────
+  // Ο φόρος για το ίδιο μηνιαίο ενοίκιο συγκρινόταν και με τον υπολογιστή της
+  // αρχικής. Η αρχική δείχνει πλέον μία ιδέα ανά ενότητα και ο υπολογισμός
+  // ζει στους υπολογιστές· ο ΕΝΦΙΑ των οθονών της βγαίνει από το lib/demo/sample.ts
+  // και τον φυλάει το lib/demo/sample.test.ts.
+  same(view, T, `φορολογητέο, ${label}`, [
+    { screen: 'παράδειγμα σελίδας', value: row(ex, 'Φορολογητέο')?.v },
+    { screen: 'υπολογιστής', value: typedSub.match(/φορολογητέο ([\d.,]+)/)?.[1] },
+  ]);
 
   same(view, T, `φόρος, ${label}`, taxPlaces);
   same(view, T, `ετήσιο ενοίκιο, ${label}`, [

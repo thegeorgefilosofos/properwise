@@ -1,41 +1,40 @@
 import { BrandLogo } from '@/components/BrandMark';
 import Link from 'next/link';
 import { PLANS, TRIAL_DAYS } from '@/lib/billing/plans';
-import { aiLimitsFor } from '@/lib/billing/aiLimits';
-import { TRIAL_OFFER, signupCta } from '@/lib/billing/trialOffer';
 import { withSignupEntry } from '@/lib/analytics/signupEntry';
-import { partnerWelcomeTier } from '@/lib/referral/referral';
 import { fe } from '@/lib/core/format';
 import { SITE, PRODUCT_NAME, PRODUCT_TAGLINE, SHARE_IMAGE, HOME_TITLE, HOME_TITLE_LINES } from '@/lib/core/site';
 import { appNode, organizationNode, websiteNode } from '@/lib/seo/organization';
 import { billingWords, PRICES_VAT, NO_COMMITMENT, TRIAL_LINE } from '@/lib/legal/billingWords';
+import { ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { createClient } from '@/lib/supabase/server';
-import LandingShowcase from './LandingShowcase';
-import ScrollStory from './ScrollStory';
-import LandingCalculator from './LandingCalculator';
-import Spotlight from './Spotlight';
 import FaqMore from './FaqMore';
 import { FaqPlus } from './FaqPlus';
 import { PublicFooter, PublicNav, JsonLd } from './PublicChrome';
 import { T } from '@/components/tokens';
 import { hy } from '@/components/Hyphen';
-import { FIRST_YEAR_NEW_BRACKETS, RENTAL_TAX_BRACKETS_2026 } from '@/lib/billing/greekTax';
+import { RENTAL_TAX_BRACKETS_2026 } from '@/lib/billing/greekTax';
 import { ratePct } from '@/app/odigos/taxText';
-import { athensParts } from '@/lib/core/time';
-import { ACCENT, PANEL, TEXT, MUTED, FAINT, LINE, GAP, CARD_GAP, wrap, ic, check } from './landingKit'
+import { ACCENT, TEXT, LINE, PANEL, CARD_GAP, wrap } from './landingKit'
 import {
-  featuresFor, FAQ_VISIBLE, FAQ, faqForSchema, WORKS_WITH, SECURITY, REFERRAL, LANDING_PLANS, FEATURED_PLAN,
+  FAQ_VISIBLE, FAQ, faqForSchema, LANDING_PLANS, FEATURED_PLAN,
+  HOME_STEPS, HOME_LEDE, HOME_FEATURES, HOME_ONLY, HOME_ONLY_TITLE, HOME_CLOSE,
 } from './landingContent'
-import { FaqList, NoaFeature, SectionHead, OwnerPlanCard, PlanCard, WorksCell, WORKS_FIRST } from './LandingParts'
+import { FaqList, SectionHead } from './LandingParts'
 import { LandingStyles } from './LandingStyles'
+import { HomeStyles } from './HomeStyles'
+import HomeDepth from './HomeDepth'
+import { Phone, HeroScreen, HeroFloats, E9Screen, TaxScreen, AccountantScreen, MyDataScreen, FeatureFloat, Icon, I } from './HomeScreens'
 import { languageAlternates } from '@/lib/i18n/paths'
 
 // ═══════════════════════════════════════════════════════════════════════════
-// Landing. Χτισμένη γύρω από τα δύο μοναδικά μας: (1) μία φωτογραφία → αυτόματη
-// καταχώρηση παντού, (2) βοηθός με φωνή που ξέρει το ακίνητό σου. Ήρεμο βάθος,
-// ζωντανό product-showcase (καμία εικόνα), πλήρως ρευστή και theme-aware,
-// FAQ με native <details> (χωρίς JS). Server component (auth-aware).
-// Αισθητική: μονόχρωμη, ένα γαλάζιο, καθαρή· καμία διακοσμητική «κονκάρδα».
+// Landing (νέα σχεδίαση 06/12/2026). Μία ιδέα στην πρώτη οθόνη: το Ε9 γίνεται
+// ακίνητα, φόροι και προθεσμίες, με την εφαρμογή σε τηλέφωνο που έχει βάθος
+// (CSS 3D, κανένα πακέτο). Από κάτω τέσσερις ενότητες με οθόνη η καθεμία, το
+// «όσα δεν βρήκαμε αλλού» με τη ζώνη μετρήσεων, η τιμή με μια ματιά, οι συχνές
+// ερωτήσεις και το κλείσιμο. Φωτεινή από προεπιλογή, σκούρα με τον διακόπτη
+// της κεφαλίδας (lib/core/pubMode.ts). Server component· οι μόνοι πελάτες είναι
+// ο διακόπτης, το βάθος (HomeDepth) και το «Περισσότερες ερωτήσεις».
 // ═══════════════════════════════════════════════════════════════════════════
 
 // ΤΟ ΣΗΜΑ ΣΤΟΝ ΤΙΤΛΟ: Η ΑΝΑΖΗΤΗΣΗ ΝΙΚΑΕΙ ΤΟ ΠΑΡΑΘΥΡΟ.
@@ -148,6 +147,9 @@ const STATS = [
   { n: String(RENTAL_TAX_BRACKETS_2026.length), u: 'κλιμάκια φόρου',          l: `Στα ενοίκια, ${SCALE_LOW} ως ${SCALE_HIGH} (ν. 5246/2025).` },
 ];
 
+/** Η οθόνη κάθε ενότητας, με τη σειρά του HOME_FEATURES. */
+const SCREENS = [E9Screen, TaxScreen, AccountantScreen, MyDataScreen] as const;
+
 export default async function Landing() {
   // Η συνεδρία χρησιμοποιείται ΜΟΝΟ για να γράφει το κουμπί «Πίνακας» αντί για
   // «Σύνδεση». Είναι καλλωπισμός — και δεν επιτρέπεται να ρίχνει τη δημόσια
@@ -160,27 +162,25 @@ export default async function Landing() {
     const { data: { user } } = await supabase.auth.getUser();
     loggedIn = !!user;
   } catch { /* ο επισκέπτης βλέπει απλώς «Σύνδεση» */ }
-  const { live: billingLive, pricingNotice } = billingWords();
-  // ΔΥΟ ΧΡΟΝΙΕΣ, ΔΥΟ ΠΗΓΕΣ. Η κάρτα «Φορολογία» μιλά για φέτος, άρα για τη
-  // σημερινή χρονιά της Αθήνας (η σελίδα αποδίδεται ανά αίτημα). Η κλίμακα
-  // ενοικίων είναι γεγονός του νόμου: ισχύει από το FIRST_YEAR_NEW_BRACKETS
-  // και αυτό δεν αλλάζει με το ημερολόγιο.
-  const features = featuresFor(athensParts().year);
-  const scaleYear = FIRST_YEAR_NEW_BRACKETS;
+  const { pricingNotice } = billingWords();
+  const signupHref = withSignupEntry('/signup', 'home');
+  // Η ΤΙΜΗ ΑΠΟ ΤΟΝ ΚΑΤΑΛΟΓΟ. Τα τέσσερα πακέτα της αρχικής, με τιμή και
+  // υπότιτλο από το lib/billing/plans.ts· το φθηνότερο πληρωμένο δίνει το «από».
+  const plans = LANDING_PLANS.map(id => PLANS[id]);
+  const fromPrice = Math.min(...plans.map(p => p.priceMonthly).filter(n => n > 0));
+  const arrow = <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
+  const tick = <span className="hm-tick"><Icon d={I.check} size={12} /></span>;
 
   return (
-    <div className="lp-root min-h-dvh" data-mode="dark" style={{ color: TEXT, fontFamily: T.font.sans, overflowX: 'clip', position: 'relative' }}>
+    <div className="lp-root hm-root min-h-dvh" data-mode="dark" style={{ color: TEXT, fontFamily: T.font.sans, overflowX: 'clip', position: 'relative' }}>
 
       <LandingStyles />
+      <HomeStyles />
+      <HomeDepth />
 
       <a href="#main" className="skip-link">Μετάβαση στο περιεχόμενο</a>
 
       <div className="lp-readbar" aria-hidden="true" />
-
-      {/* Το σταθερό στρώμα ατμόσφαιρας: πλέγμα, τρίτη αύρα, κόκκος, βινιέτα.
-          Είναι `fixed` ώστε να μην υπάρχει ραφή ανάμεσα στις ενότητες καθώς
-          κυλά η σελίδα — αν ήταν ανά ενότητα, κάθε όριο θα φαινόταν. */}
-      <div className="lp-atmos" aria-hidden="true" />
 
       {/* ── Nav ── */}
       <header className="lp-head" style={{ position: 'sticky', top: 0, zIndex: 50, paddingTop: 'env(safe-area-inset-top, 0px)', background: 'color-mix(in srgb, var(--bg-base) 78%, transparent)', borderBottom: `1px solid ${LINE}` }}>
@@ -190,558 +190,140 @@ export default async function Landing() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1 }}>
             <BrandLogo />
           </div>
-          {/* Οι ίδιοι σύνδεσμοι με κάθε άλλη δημόσια σελίδα (PublicNav): «Τιμές»,
-              «Σύνδεση» και η δοκιμή. Στο κινητό το «Σύνδεση» περνά στο μενού, δεν
-              σβήνει· ο επιστρέφων χρήστης δεν έχει άλλο δρόμο. */}
           <PublicNav signedIn={loggedIn && (
             <Link href="/dashboard" className="lp-cta lp-primary" style={{ textDecoration: 'none', fontSize: 14, fontWeight: 700, padding: '9px 18px', borderRadius: T.radius.pill, whiteSpace: 'nowrap' }}>Ο πίνακάς σου</Link>
           )} />
         </nav>
       </header>
 
-      {/* ΟΛΟ ΤΟ ΣΩΜΑ ΣΥΛΛΑΒΙΖΕΤΑΙ ΜΙΑ ΦΟΡΑ (26.09.2026). Οι παράγραφοι της αρχικής
-          στοιχίζονται πέρα πέρα (globals.css, «ΑΡΧΙΚΗ: ΠΕΡΑ ΠΕΡΑ») και αυτό στέκει
-          μόνο με μαλακά ενωτικά από κάτω. Τίτλοι, κουμπιά, ετικέτες και οι
-          ερωτήσεις των συχνών μένουν ακέραια (components/Hyphen.tsx, NO_HY). */}
       <main id="main">{hy(<>
-      {/* Ένας ακροατής για όλες τις κάρτες της σελίδας. Δεν προσθέτει κουτί στη
-          διάταξη (display: contents), οπότε τα sticky και τα πλέγματα από μέσα
-          μένουν ακριβώς όπως ήταν. */}
-      <Spotlight>
 
-      {/* ── Hero: κινηματογραφικό, πάντα σκοτεινό, με το προϊόν φωτισμένο σαν έκθεμα ── */}
-      <section className="lp-hero" style={{ position: 'relative', overflow: 'hidden' }}>
-        {/* ΓΙΑΤΙ ΤΟΣΟ ΣΦΙΧΤΟ: το hero κατανάλωνε ΟΛΟ το πρώτο viewport (112px πάνω,
-            τίτλος έως 78px, 84px κάτω) και το προϊόν ξεκινούσε στα ~1080px — δηλαδή
-            ο επισκέπτης έβλεπε μόνο κείμενο και έπρεπε να κυλήσει για να δει τι
-            αγοράζει. Κάθε κορυφαίο προϊόν δείχνει το προϊόν ΜΕΣΑ στην πρώτη οθόνη. */}
-        <div style={{ ...wrap, position: 'relative', zIndex: 1, paddingTop: 'clamp(32px, 4vw, 56px)', paddingBottom: GAP, textAlign: 'center' }}>
-          {/* ΤΟ ΧΕΙΡΟΤΕΡΟ ΣΦΑΛΜΑ ΠΟΥ ΔΙΟΡΘΩΘΗΚΕ ΕΔΩ: η δεύτερη σειρά — αυτή που
-              περιέχει το ΟΝΟΜΑ ΤΟΥ ΠΡΟΪΟΝΤΟΣ — ήταν rgba(255,255,255,.52), δηλαδή
-              το πιο αχνό στοιχείο ολόκληρης της σελίδας. Δεν διαβαζόταν ως
-              σχεδιαστική ιεράρχηση· διαβαζόταν ως απενεργοποιημένο κείμενο.
-              Η ιεράρχηση προκύπτει τώρα από το ΧΡΩΜΑ ΤΟΥ ΤΟΝΟΥ (η δεύτερη γραμμή
-              σε accent) και όχι από ξεθώριασμα του brand.
-              Και το μέγεθος έπεσε από 78px σε 60px: στα 78 ο τίτλος έσπαγε σε
-              τέσσερις γραμμές με κακά σημεία κοπής («…κάνει τα / υπόλοιπα»). */}
-          {/* ΓΙΑ ΠΟΙΟΝ, ΠΡΙΝ ΑΠΟ ΤΙ (13/11/2026). Εδώ στεκόταν η ανακοίνωση «Νέο:
-              το πακέτο «Ιδιοκτήτης» είναι πλέον χωρίς συνδρομή». Στο κινητό
-              έπιανε δύο γραμμές πάνω από τον τίτλο, μιλούσε με όνομα πακέτου που ο
-              νέος επισκέπτης δεν ξέρει, έστελνε στα πακέτα αντί για την εγγραφή
-              και έλεγε το «χωρίς συνδρομή» που λένε ήδη το κουμπί και τα ✓.
-              Και πουθενά στην πρώτη οθόνη δεν έλεγε σε ποιον απευθύνεται: η
-              «διαχείριση ακινήτων» διαβάζεται και ως εργαλείο μεσίτη ή διαχειριστή
-              πολυκατοικίας. Τη θέση παίρνει η ταμπέλα του κοινού, με το ίδιο
-              σχήμα που έχει κάθε ενότητα της σελίδας (.lp-eyebrow). */}
-          <p className="lp-rise lp-eyebrow lp-eyebrow-hero" style={{ margin: `0 auto ${T.sp.lg}px` }}>Για ιδιοκτήτες και διαχειριστές ακινήτων στην Ελλάδα</p>
-          <h1 className="lp-rise" style={{ fontSize: 'clamp(32px, 5.2vw, 60px)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.15, margin: '0 auto 20px', maxWidth: 1120, color: 'var(--text-primary)', textWrap: 'balance' }}>
-            {/* Ο ΙΔΙΟΣ ΤΙΤΛΟΣ ΜΕ ΤΗΝ ΚΑΡΤΕΛΑ ΚΑΙ ΤΗΝ ΚΑΡΤΑ ΚΟΙΝΟΠΟΙΗΣΗΣ (HOME_TITLE_LINES,
-                lib/core/site.ts). Δύο γραμμές· από τα 900 και πάνω καμία δεν σπάει. */}
-            {/* Το κενό ανάμεσα δεν φαίνεται (οι γραμμές είναι block) αλλά το
-                διαβάζουν ο αναγνώστης οθόνης και οι μηχανές: χωρίς αυτό ο τίτλος
-                ακουγόταν «ακινήτωνμε». */}
-            <span className="lp-h1-line">{HOME_TITLE_LINES[0]}</span>{' '}
-            <span className="lp-h1-line lp-h1-accent">{HOME_TITLE_LINES[1]}</span>
-          </h1>
-          {/* ── Ο ΥΠΟΤΙΤΛΟΣ: δύο προτάσεις, δύο δουλειές ──────────────────────────
-              Η πρώτη λέει το ΕΥΡΟΣ. Τέσσερα ουσιαστικά χωρίς συνδέσμους (ασύνδετο
-              σχήμα) — το «και» πριν από το τελευταίο θα κόστιζε ρυθμό χωρίς να
-              προσθέτει νόημα και ο ρυθμός είναι το μισό «premium» σε ένα hero.
-              Έφυγαν οι «δαπάνες»: επικαλύπτονται με τους λογαριασμούς και η λίστα
-              στα πέντε στοιχεία παύει να διαβάζεται με μια ματιά.
-
-              Η δεύτερη λέει το ΜΟΝΑΔΙΚΟ. Δεν λέει «έχει AI» — αυτό το λένε όλοι.
-              Λέει δύο πράγματα που κανείς άλλος δεν μπορεί να πει: ότι σκέφτεται
-              ΣΤΑ ΕΛΛΗΝΙΚΑ και ότι απαντά για ΤΑ ΔΙΚΑ ΣΟΥ δεδομένα — δηλαδή δεν
-              είναι συνομιλία με εγκυκλοπαίδεια, είναι με το ακίνητό σου.
-
-              ΓΙΑΤΙ ΟΧΙ ΤΑ ΤΡΙΑ ΡΗΜΑΤΑ («προγραμματίζει, ενημερώνει, συμβουλεύει»):
-              είναι καλή τριάδα, αλλά σε hero τρεις προτάσεις γίνονται παράγραφος
-              και η παράγραφος δεν διαβάζεται. Ζουν πιο κάτω, εκεί που ο επισκέπτης
-              έχει ήδη αποφασίσει ότι τον ενδιαφέρει και θέλει λεπτομέρεια. */}
-          {/* ΚΑΝΕΝΑ ΟΡΙΟ ΠΛΑΤΟΥΣ: Ο ΥΠΟΤΙΤΛΟΣ ΠΙΑΝΕΙ ΤΗ ΣΤΗΛΗ ΠΕΡΑ ΩΣ ΠΕΡΑ.
-              Εδώ στεκόταν σχόλιο που μιλούσε για «πλάτος 880» και εξηγούσε γιατί
-              το 760 ήταν λίγο. Το όριο είχε ήδη φύγει — `maxWidth: '100%'` —
-              και το σχόλιο έμεινε να περιγράφει κώδικα που δεν υπάρχει.
-              Σχόλιο που λέει άλλο νούμερο από τη διπλανή του γραμμή είναι
-              χειρότερο από καθόλου σχόλιο: ο επόμενος το πιστεύει.
-
-              Σε κάθε πλάτος η πρόταση αναδιπλώνεται φυσιολογικά: η γραμματοσειρά
-              μικραίνει με clamp() και το textWrap: balance μοιράζει τις γραμμές
-              σε ίσο μήκος, ώστε να μη μένει η τελευταία με τρεις λέξεις.
-
-              ΔΥΟ ΖΥΓΙΣΜΕΝΕΣ ΓΡΑΜΜΕΣ, ΟΧΙ ΜΙΑ ΤΩΝ 135 ΧΑΡΑΚΤΗΡΩΝ (01.10.2026). Με
-              μέτρο 1044 ο υπότιτλος έπιανε στα 1440 μία γραμμή 1040
-              εικονοστοιχείων: το μάτι διέσχιζε όλη την οθόνη για μία πρόταση
-              και η δεύτερη ξεκινούσε μακριά από εκεί που τελείωσε η πρώτη. Στα
-              680 σπάει σε δύο ίσες γραμμές κάτω από τον τίτλο.
-
-              ΚΑΙ ΧΩΡΙΣ ΣΥΛΛΑΒΙΣΜΟ. Τα μαλακά ενωτικά έκοβαν το «απα-ντά» στο
-              κινητό, στο πρώτο κείμενο που διαβάζει ο επισκέπτης: `data-nohy`.
-
-              ΤΙ ΚΑΝΕΙ, ΟΧΙ ΤΙ ΚΟΣΤΙΖΕΙ (02.10.2026, απόφαση ιδιοκτήτη). Ο
-              υπότιτλος έλεγε δωρεάν, δοκιμή και 4,99€ και είχε γίνει τρεις
-              γραμμές. Τώρα λέει μόνο τι κάνει το εργαλείο· τιμή και δοκιμή ζουν
-              στα ✓ κάτω από τα κουμπιά και στον τιμοκατάλογο.
-
-              ΜΙΑ ΠΡΟΤΑΣΗ ΑΝΑ ΓΡΑΜΜΗ, ΧΩΡΙΣ ΠΛΗΡΗ ΣΤΟΙΧΙΣΗ (16/11/2026). Η
-              πλήρης στοίχιση από τα 720 τέντωνε την κοντύτερη πρόταση ως το
-              πλάτος της άλλης και άνοιγε μεγάλα κενά (φωτογραφία ιδιοκτήτη).
-              Τώρα κάθε πρόταση κεντράρεται με το φυσικό της κενό και, όπου δεν
-              χωρά, σπάει σε δύο ζυγισμένες γραμμές (.lp-lede-line). */}
-          <p className="lp-rise-2 lp-lede" data-nohy="" style={{ fontSize: 'clamp(15px, 1.75vw, 17px)', color: 'var(--text-secondary)', lineHeight: 1.6, margin: '0 auto 28px' }}>
-            {/* Η ΝΟΑ ΔΕΝ ΤΗΝ ΕΧΟΥΝ ΟΛΟΙ: γι' αυτό ο υπότιτλος δεν την υπόσχεται.
-                Η δοκιμή της λέγεται στα ✓ από κάτω, η τιμή της στον τιμοκατάλογο. */}
-            {/* ΤΙ ΚΕΡΔΙΖΕΙΣ, ΜΕ ΛΙΓΟΤΕΡΕΣ ΛΕΞΕΙΣ (13/11/2026). Ηταν πέντε γραμμές στα
-                375 και η δεύτερη πρόταση απαριθμούσε πέντε πράγματα πριν πει το
-                όφελος. Τώρα τα τρία που ζητά ο λογιστής, σε δύο προτάσεις
-                σχεδόν ίσου μήκους. */}
-            <span className="lp-lede-line">Φωτογραφίζεις λογαριασμό ή μισθωτήριο και η εφαρμογή συμπληρώνει τα{'\u00a0'}στοιχεία.</span>{' '}
-            <span className="lp-lede-line">Φόρος ενοικίων, Ε2 και ΕΝΦΙΑ έτοιμα πριν τα ζητήσει ο{'\u00a0'}λογιστής.</span>
-          </p>
-          <div className="lp-rise-3 lp-hero-ctas" style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
-            {loggedIn ? (
-              <Link href="/dashboard" className="lp-cta lp-primary" style={{ textDecoration: 'none', fontSize: 15, fontWeight: 700, padding: '14px 28px', borderRadius: T.radius.pill }}>Άνοιξε τον πίνακά σου</Link>
-            ) : (
-              // ΕΝΑ ΚΟΥΜΠΙ (13/11/2026). Δίπλα του στεκόταν το «Έχω λογαριασμό»,
-              // ίδιου μεγέθους και στο κινητό ίδιου πλάτους: δύο ισοβαρείς
-              // επιλογές ακριβώς εκεί που ο νέος επισκέπτης αποφασίζει. Ο
-              // επιστρέφων έχει τη «Σύνδεση» στην κεφαλίδα και στο μενού
-              // (PublicNav), σε κάθε δημόσια σελίδα.
-              <Link href={withSignupEntry('/signup', 'home')} className="lp-cta lp-primary" style={{ textDecoration: 'none', fontSize: 15, fontWeight: 700, padding: '14px 28px', borderRadius: T.radius.pill }}>{signupCta()}</Link>
-            )}
+      {/* ── HERO: ΜΙΑ ΙΔΕΑ ΣΤΗΝ ΠΡΩΤΗ ΟΘΟΝΗ (06/12/2026) ──────────────────────
+          Αριστερά ο τίτλος, μία πρόταση, ένα κουμπί και τα τρία βήματα· δεξιά
+          η εφαρμογή σε τηλέφωνο που γέρνει με τον δείκτη και την κύλιση
+          (HomeDepth). Στο τηλέφωνο η σειρά είναι ίδια, με το τηλέφωνο από κάτω
+          και την κορυφή του μέσα στην πρώτη οθόνη. */}
+      <section className="hm-hero">
+        <div className="hm-hero-in" style={wrap}>
+          <div className="hm-hero-text">
+            <p className="hm-kicker hm-rise"><i aria-hidden="true" />Για ιδιοκτήτες ακινήτων στην Ελλάδα</p>
+            <h1 className="hm-h1 hm-rise">
+              <span>{HOME_TITLE_LINES[0]}</span>{' '}
+              <span className="hm-h1-accent">{HOME_TITLE_LINES[1]}</span>
+            </h1>
+            <p className="hm-lede hm-rise-2" data-nohy="">
+              {HOME_LEDE[0]} <b>{HOME_LEDE[1]}</b> {HOME_LEDE[2]}
+            </p>
+            <div className="hm-ctas hm-rise-3">
+              {loggedIn ? (
+                <Link href="/dashboard" className="hm-cta">Άνοιξε τον πίνακά σου{arrow}</Link>
+              ) : (<>
+                {/* ΕΝΑ ΚΟΥΜΠΙ, ΜΙΑ ΛΕΞΗ. Ο επιστρέφων έχει τη «Σύνδεση» στην
+                    κεφαλίδα και στο μενού. Η δοκιμή γράφεται με τις λέξεις και
+                    τις ημέρες του billingWords.ts (`TRIAL_LINE`, `TRIAL_DAYS`). */}
+                <Link href={signupHref} className="hm-cta">Ξεκίνα{arrow}</Link>
+                <span className="hm-cta-note">{TRIAL_LINE.many.replace('{n}', String(TRIAL_DAYS))}</span>
+              </>)}
+            </div>
           </div>
-          {/* ΣΤΟΙΧΕΙΑ ΠΟΥ ΔΕΝ ΣΠΑΝΕ ΣΤΗ ΜΕΣΗ. Στα 390 η γραμμή έπεφτε «…· Χωρίς
-              / δέσμευση · …»· κάθε στοιχείο κρατιέται ολόκληρο και τυλίγει μόνο
-              ανάμεσα στα στοιχεία. */}
-          {/* ΣΗΜΑΔΙ ΑΝΤΙ ΓΙΑ ΤΕΛΕΙΑ. Με τελείες ανάμεσα, στα 390 η γραμμή έσπαγε
-              και η τελεία κρεμόταν στο τέλος της πρώτης σειράς. Κάθε στοιχείο έχει
-              το σημάδι του και τυλίγει ολόκληρο. */}
-          {/* ΤΟ «ΧΩΡΙΣ ΚΑΡΤΑ» ΕΦΥΓΕ (27.09.2026). Μόλις ανοίξουν οι πληρωμές, η
-              κάρτα θα ζητείται στην εγγραφή και για το δωρεάν πακέτο, ώστε η
-              αναβάθμιση να μη χρειάζεται δεύτερο βήμα. Υπόσχεση που θα έπαυε να
-              ισχύει την ημέρα του λανσαρίσματος δεν μπαίνει στην πρώτη οθόνη. */}
-          {/* ΟΙ ΛΕΞΕΙΣ ΤΗΣ ΔΟΚΙΜΗΣ ΑΠΟ ΤΟ billingWords.ts (αξιολόγηση σχεδίασης 3,
-              απόφαση ιδιοκτήτη 23/11/2026). Ηταν δύο γραμμές γραμμένες εδώ. Η
-              πρώτη, «Χωρίς συνδρομή για ένα ακίνητο», επαναλάμβανε το κουμπί από
-              πάνω (`signupCta()`) και έφυγε. Η δεύτερη είναι η `TRIAL_LINE`, με
-              τις ημέρες από το `TRIAL_DAYS`. */}
-          <ul className="lp-rise-4 lp-facts" aria-label="Χωρίς ρίσκο">
-            <li>{TRIAL_LINE.many.replace('{n}', String(TRIAL_DAYS))}</li>
-          </ul>
-
-          <LandingShowcase />
+          <ol className="hm-steps hm-rise-3" aria-label="Τρία βήματα">
+            {HOME_STEPS.map(x => <li key={x.t}><b>{x.t}</b><span>{x.d}</span></li>)}
+          </ol>
+          <div className="hm-stage">
+            <Phone label="Η αρχική οθόνη της εφαρμογής: ένα ακίνητο από το Ε9, ο ΕΝΦΙΑ του και η επόμενη προθεσμία" floats={<HeroFloats />}>
+              <HeroScreen />
+            </Phone>
+          </div>
         </div>
-
       </section>
 
-      {/* ── Proof band: μετρήσιμα, πραγματικά (χωρίς ψεύτικα «νούμερα χρηστών») ── */}
-      <section className="lp-reveal" style={{ ...wrap, position: 'relative', zIndex: 1, paddingBottom: GAP }}>
-        {/* Ρητά τέσσερις στήλες, όχι auto-fit: με minmax(200px) στα 1440 ο browser
-            χωρούσε ΠΕΝΤΕ κολόνες για τέσσερα στοιχεία, οπότε η ζώνη τελείωνε με
-            ένα άδειο κελί που έδειχνε μόνο το χρώμα του πλέγματος. Οι μετρήσεις
-            είναι τέσσερις εξ ορισμού· το πλέγμα οφείλει να το ξέρει. */}
-        {/* ═══ ΤΡΕΙΣ ΣΕΙΡΕΣ, ΜΙΑ ΦΟΡΑ, ΓΙΑ ΚΑΙ ΤΑ ΤΕΣΣΕΡΑ ΚΕΛΙΑ ══════════════
-            Το νούμερο και η μονάδα ήταν πλάι πλάι σε flex με `flexWrap`. Δύο
-            συνέπειες και οι δύο ορατές: σε στενό κελί η μονάδα κατέβαινε
-            μόνη της, οπότε άλλο κελί είχε δύο σειρές κεφαλής και άλλο μία και
-            οι λεζάντες ξεκινούσαν σε τέσσερα διαφορετικά ύψη· και η μονάδα,
-            γραμμένη με πεζά δίπλα σε μεγάλο αριθμό, διαβαζόταν ως συνέχεια
-            του αριθμού αντί ως ετικέτα του.
-
-            Τώρα οι τρεις σειρές (αριθμός, μονάδα, λεζάντα) ορίζονται ΜΙΑ φορά
-            στο πλέγμα και τις δανείζεται κάθε κελί με subgrid — το ίδιο ιδίωμα
-            που ήδη στοιχίζει τα πακέτα και τα κοινά. Ό,τι κι αν γραφτεί μέσα,
-            οι τέσσερις αριθμοί κάθονται στην ίδια γραμμή γραφής, οι τέσσερις
-            μονάδες στην επόμενη και οι τέσσερις λεζάντες ξεκινούν μαζί. */}
-        {/* ΚΑΡΤΕΣ ΜΕ ΤΟ ΚΟΙΝΟ ΚΕΝΟ, ΟΧΙ ΚΕΛΙΑ ΜΕ ΓΡΑΜΜΗ ΕΝΟΣ ΕΙΚΟΝΟΣΤΟΙΧΕΙΟΥ. Οι
-            τέσσερις μετρήσεις ήταν η μόνη ομάδα καρτών της σελίδας χωρίς κενό
-            ανάμεσα: η ζώνη διαβαζόταν ως πίνακας ενώ οι Δυνατότητες και τα
-            Πακέτα από κάτω ως κάρτες. */}
-        <div className="lp-stats" data-nohy="" style={{ gap: CARD_GAP }}>
-          {STATS.map((s, i) => (
-            <div key={i} className="lp-stat" style={{ background: PANEL, border: `1px solid ${LINE}`, borderRadius: T.radius.card }}>
-              <div className="lp-stat-n">{s.n}</div>
-              <div className="lp-stat-u">{s.u}</div>
-              <p className="lp-stat-l">{s.l}</p>
+      {/* ── ΤΕΣΣΕΡΙΣ ΕΝΟΤΗΤΕΣ, ΜΙΑ ΙΔΕΑ Η ΚΑΘΕΜΙΑ ────────────────────────────
+          Κείμενο και πραγματική οθόνη της εφαρμογής, εναλλάξ αριστερά και
+          δεξιά. Κάθε ποσό στις οθόνες βγαίνει από τον κώδικα (HomeScreens). */}
+      {HOME_FEATURES.map((f, i) => {
+        const Screen = SCREENS[i];
+        return (
+          <section key={f.over} id={i === 0 ? 'pos-leitourgei' : undefined} className="hm-sec lp-reveal" style={i === 0 ? { scrollMarginTop: 72 } : undefined}>
+            <div className={i % 2 ? 'hm-feat hm-feat-flip' : 'hm-feat'} style={wrap}>
+              <div className="hm-feat-text">
+                <p className="hm-over"><span>{String(i + 1).padStart(2, '0')}</span>{f.over}{f.soon && <em className="hm-soon">Έρχεται</em>}</p>
+                <h2 className="hm-h2">{f.h}</h2>
+                <p className="hm-p">{f.p}</p>
+                {f.b && <ul className="hm-list">{f.b.map(t => <li key={t}>{tick}<span>{t}</span></li>)}</ul>}
+                {f.more && <Link href={f.more[0]} className="hm-link">{f.more[1]}{arrow}</Link>}
+              </div>
+              <div className={`hm-plate hm-tone-${i + 1}`}>
+                <Phone size="md" label={f.screen} floats={<FeatureFloat i={i} />}><Screen /></Phone>
+              </div>
             </div>
-          ))}
-        </div>
-      </section>
+          </section>
+        );
+      })}
 
-      {/* ── Scrollytelling: το προϊόν μένει sticky και αλλάζει πράξη όσο διαβάζεις.
-             ΠΡΟΣΟΧΗ: χωρίς lp-reveal εδώ (transform στον πρόγονο σπάει το sticky). */}
-      <section id="pos-leitourgei" style={{ ...wrap, position: 'relative', zIndex: 1, paddingBottom: GAP, scrollMarginTop: 72 }}>
-        <SectionHead over="Πώς λειτουργεί" title="Τρεις κινήσεις και το ακίνητο μπαίνει σε τάξη" sub="Τα ενδιάμεσα τα κάνει η εφαρμογή." />
-        <ScrollStory />
-      </section>
-
-      {/* ── Capabilities ── */}
-      <section className="lp-reveal" style={{ ...wrap, position: 'relative', zIndex: 1, paddingBottom: GAP }}>
-        {/* Ο τίτλος λέει τώρα το ΜΟΝΟ πράγμα που δεν μπορεί να αντιγράψει κανένα
-            διεθνές εργαλείο διαχείρισης: ότι ξέρει την ελληνική πραγματικότητα.
-            Το «Ό,τι χρειάζεται το ακίνητό σου» ήταν αληθές και εντελώς άχρωμο,
-            γιατί το ίδιο ακριβώς θα έγραφε και ο κάθε ανταγωνιστής. */}
-        <SectionHead over="Δυνατότητες" title="Σχεδιασμένο για την ελληνική αγορά ακινήτων" sub={`ΕΝΦΙΑ, Ε2, δήλωση μίσθωσης και κλίμακα ενοικίων ${scaleYear}, με τις προθεσμίες τους.`} />
-        {/* ΡΗΤΑ ΤΡΕΙΣ ΣΤΗΛΕΣ ΓΙΑ ΕΞΙ ΚΑΡΤΕΣ. Με επτά κάρτες και auto-fit, η έβδομη
-            έμενε ΜΟΝΗ ΤΗΣ σε τρίτη σειρά, με δύο κενά δίπλα της. Ένα ορφανό κελί
-            είναι το πιο ορατό λάθος διάταξης που υπάρχει: δεν χρειάζεται να ξέρεις
-            τίποτα από σχεδιασμό για να το προσέξεις. Έξι κάρτες κλείνουν σε τέλειο
-            3×2 και η ενότητα διαβάζεται ως ένα σχήμα, όχι ως λίστα που ξέμεινε. */}
-        <div className="lp-feat po-scroll-x" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: CARD_GAP }}>
-          {features.map((f, i) => (
-            <div key={i} className="lp-card" style={{ background: PANEL, border: `1px solid ${LINE}`, borderRadius: T.radius.card, padding: 'clamp(20px, 2.2vw, 24px)' }}>
-              <div style={{ width: 38, height: 38, borderRadius: T.radius.popup, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: T.sp.lg }}>{ic(f.i)}</div>
-              <h3 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 8px', letterSpacing: '-0.02em' }}>{f.t}</h3>
-              {/* Πέρα πέρα, σε ΔΥΟ γραμμές το πολύ (απόφαση ιδιοκτήτη, 26.09.2026):
-                  στήλη ~290px σε σώμα 15 χωρά ~38 χαρακτήρες τη γραμμή, άρα
-                  λεζάντα ως ~72. Τις τρύπες της στοίχισης τις κλείνει ο
-                  λειαντής (lib/ui/justifyPolish.ts)· το μήκος το μετρά το e2e-landing. */}
-              <p className="po-just lp-feat-d" style={{ fontSize: 15, color: MUTED, lineHeight: 1.6, margin: 0 }}>{f.d}</p>
-            </div>
-          ))}
-        </div>
-        {/* ── Συμβατότητα, μέσα στις Δυνατότητες ──────────────────────────────
-               ΓΙΑΤΙ ΜΠΑΙΝΕΙ: η σελίδα εξηγούσε τι κάνει το προϊόν, ποτέ όμως τι
-               ΔΕΝ θα χρειαστεί να εγκαταλείψει ο ιδιοκτήτης για να το
-               χρησιμοποιήσει («έχω ήδη λογιστή, έχω ήδη Excel»). Καμία λέξη εδώ
-               δεν είναι πρόθεση: κάθε γραμμή αντιστοιχεί σε λειτουργία που υπάρχει.
-
-               ΕΓΙΝΕ ΜΙΑ ΕΝΟΤΗΤΑ ΜΕ ΤΙΣ ΔΥΝΑΤΟΤΗΤΕΣ (17/11/2026). Ήταν δική της
-               ενότητα με δική της κεφαλίδα και έλεγε το ίδιο μήνυμα με την από
-               πάνω: φτιαγμένο για την ελληνική αγορά (myAADE, Ε2, ελληνικά λογιστικά
-               προγράμματα). Μία κεφαλίδα, δύο πλέγματα.
-
-               ΦΑΙΝΟΝΤΑΙ ΤΑ ΤΕΣΣΕΡΑ ΠΡΩΤΑ. Στο τηλέφωνο τα οκτώ κελιά σε μία στήλη
-               ήταν 900 εικονοστοιχεία. Τα υπόλοιπα τέσσερα ανοίγουν με «Δες όλα»
-               και μένουν μέσα στο έγγραφο, για τις μηχανές και τους αναγνώστες. */}
-        <div className="lp-works-head">
-          <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, letterSpacing: '-0.02em', color: TEXT }}>Δεν αφήνεις πίσω τίποτα από όσα ήδη δουλεύουν</h3>
-          <p data-nohy="" style={{ fontSize: 15, color: MUTED, lineHeight: 1.55, margin: '4px 0 0', textWrap: 'pretty' }}>Εξαγωγή όποτε θέλεις, στη μορφή του λογιστή σου.</p>
-        </div>
-        <div className="lp-works">
-          {WORKS_WITH.slice(0, WORKS_FIRST).map(w => <WorksCell key={w.t} w={w} />)}
-        </div>
-        {/* Ο ΛΟΓΙΣΤΗΣ ΑΝΑΦΕΡΕΤΑΙ ΤΡΕΙΣ ΦΟΡΕΣ ΣΕ ΑΥΤΟ ΤΟ ΠΛΕΓΜΑ ΚΑΙ ΔΕΝ ΕΙΧΕ ΠΟΥ
-            ΝΑ ΠΑΕΙ: ο ιδιοκτήτης που αναρωτιέται «τι θα δει ο λογιστής μου» και ο
-            λογιστής που έφτασε εδώ βρίσκουν τη σελίδα του. Στην ίδια σειρά με το
-            «Δες όλα»: δύο σύνδεσμοι κάτω από το ίδιο πλέγμα δεν θέλουν δύο σειρές. */}
-        <div className="lp-works-foot">
-          <details className="lp-works-more">
-            <summary className="lp-link po-tap" style={{ color: ACCENT, fontSize: 15, fontWeight: 600 }}>Δες όλα ({WORKS_WITH.length})</summary>
-            <div className="lp-works lp-works-tail">
-              {WORKS_WITH.slice(WORKS_FIRST).map(w => <WorksCell key={w.t} w={w} />)}
-            </div>
-          </details>
-          <Link href="/logistes" className="lp-link po-tap lp-works-acc" style={{ color: ACCENT, textDecoration: 'none', fontSize: 15, fontWeight: 600, textWrap: 'balance' }}>
-            Για λογιστές: τι βλέπει ο λογιστής σου από τον φάκελο
-          </Link>
-        </div>
-      </section>
-
-      {/* ── Ζωντανό εργαλείο απόδοσης: αξία επιτόπου, με τον αληθινό μας μηχανισμό ── */}
-      <section className="lp-reveal" style={{ ...wrap, position: 'relative', zIndex: 1, paddingBottom: GAP }}>
-        <SectionHead over="Δες το μόνος σου" title="Πόσο σου αποδίδει πραγματικά;" sub={`Ενδεικτικά, με την κλίμακα ενοικίων ${scaleYear} της εφαρμογής.`} />
-        <LandingCalculator cta={signupCta()} />
-        {/* ── ΟΙ ΚΑΡΤΕΣ «ΥΠΟΛΟΓΙΣΜΟΙ / ΟΔΗΓΟΙ» ΒΓΗΚΑΝ (23/11/2026). Από 14/11 στέκονταν
-              εδώ, κάτω από τον υπολογιστή, με τρεις υπολογισμούς, τρεις οδηγούς και
-              τα «Όλοι οι…»· οι ίδιοι σύνδεσμοι ξανάβγαιναν λίγο πιο κάτω, στο
-              υποσέλιδο. Ο ιδιοκτήτης: «γιατί επαναλαμβανόμαστε και πάνω και κάτω;
-              βάλ' το από κάτω». Το υποσέλιδο τα κρατά, με τους δύο κόμβους
-              (/ergaleia, /odigos) ως πέμπτη γραμμή, ώστε κάθε υπολογισμός και κάθε
-              οδηγός να απέχει ένα πάτημα από την αρχική. ── */}
-      </section>
-
-      {/* ── Security & trust ── */}
-      <section className="lp-reveal" style={{ ...wrap, position: 'relative', zIndex: 1, paddingBottom: GAP }}>
-        {/* ═══ ΤΟ ΕΙΣΑΓΩΓΙΚΟ ΠΕΡΝΑ ΠΕΡΑ ΩΣ ΠΕΡΑ, ΟΙ ΕΓΓΥΗΣΕΙΣ ΔΥΟ ΚΑΙ ΔΥΟ ═══
-            Η κάρτα ήταν δύο στήλες: τίτλος και εισαγωγή αριστερά, τέσσερις
-            εγγυήσεις στοιβαγμένες δεξιά. Η δεξιά έβγαζε τετραπλάσιο ύψος από
-            την αριστερή, οπότε κάτω από την εισαγωγή έμενε το μεγαλύτερο κενό
-            ολόκληρης της σελίδας και ακριβώς στην ενότητα που πρέπει να πείσει. Η εισαγωγή, στριμωγμένη σε στήλη 0.9fr,
-            έβγαινε τρεις γραμμές των πενήντα χαρακτήρων.
-
-            Τώρα η ενότητα διαβάζεται από πάνω προς τα κάτω: ταμπέλα, τίτλος,
-            μία εισαγωγή σε ΟΛΟ το πλάτος και δύο γραμμές και από κάτω οι
-            τέσσερις εγγυήσεις σε τετράγωνο. Κανένα κενό, καμία στήλη που
-            τελειώνει πριν από τη διπλανή της. */}
-        {/* ═══ Η ΜΟΝΗ ΚΕΦΑΛΙΔΑ ΠΟΥ ΔΕΝ ΣΤΟΙΧΙΖΟΤΑΝ ΜΕ ΤΙΣ ΑΛΛΕΣ ΕΝΤΕΚΑ ══════
-            ΜΕΤΡΗΜΕΝΟ ΣΕ ΠΡΑΓΜΑΤΙΚΟ CHROMIUM, ΣΕ ΤΕΣΣΕΡΑ ΠΛΑΤΗ. Οι τίτλοι όλων
-            των ενοτήτων ξεκινούν στο περιθώριο της σελίδας: 198px στα 1440,
-            48 στα 1024, 38 στα 768, 20 στα 390. Αυτός ξεκινούσε στα 237, 80,
-            63 και 45 — δηλαδή μέσα, από 25 ως 39 εικονοστοιχεία, σε κάθε πλάτος.
-
-            ΓΙΑΤΙ. Ηταν η μόνη ενότητα που έγραφε ταμπέλα και τίτλο ΜΕΣΑ στην
-            κάρτα, οπότε τους μετακινούσε το γέμισμα της κάρτας. Το σχόλιο από
-            πάνω υποσχόταν ήδη «περνά πέρα ως πέρα» και η κάρτα το ακύρωνε.
-
-            Η ίδια η σελίδα έχει γραμμένο τον κανόνα, στην ενότητα «Γιατί
-            υπάρχει»: «μία κεφαλίδα ενότητας σε όλη τη σελίδα, καμία τοπική
-            εκδοχή». Εδώ υπήρχε τοπική εκδοχή — και μαζί της άλλο μέγεθος
-            τίτλου (30 αντί για 40) και καμία λεπτή γραμμή από πάνω.
-
-            Η κάρτα κρατά ό,τι είναι όντως περιεχόμενο: την εισαγωγή, τις
-            τέσσερις εγγυήσεις και τα ψιλά γράμματα. */}
-        {/* Η ΜΟΝΗ ΚΕΦΑΛΙΔΑ ΧΩΡΙΣ ΥΠΟΤΙΤΛΟ ΚΑΙ Η ΚΑΡΤΑ ΑΝΕΒΑΙΝΕ ΚΑΤΩ ΑΠΟ ΤΟΝ ΤΙΤΛΟ
-            ΧΩΡΙΣ ΤΟ ΣΚΑΛΙ ΠΟΥ ΕΧΟΥΝ ΟΙ ΑΛΛΕΣ ΕΝΝΕΑ. Ο υπότιτλος λέει μόνο ό,τι
-            ισχυρίζονται ήδη οι τέσσερις εγγυήσεις από κάτω. */}
-        <SectionHead over="Ασφάλεια" title="Τα δεδομένα σού ανήκουν" />
-        <div className="lp-sec" style={{ background: PANEL, border: `1px solid ${LINE}`, borderRadius: T.radius.card, padding: 'clamp(20px, 2.2vw, 28px)' }}>
-          {/* Η ΕΙΣΑΓΩΓΗ ΕΦΥΓΕ (17/11/2026). Έλεγε «λογαριασμοί, συμβόλαια… είναι
-              από τα πιο ευαίσθητα δεδομένα, γι' αυτό τα φυλάμε ανάλογα», δηλαδή
-              ό,τι λέει ήδη ο υπότιτλος από πάνω και οι τέσσερις εγγυήσεις από
-              κάτω. Η κάρτα ξεκινά κατευθείαν από τις εγγυήσεις. */}
-          {/* Δύο και δύο. Οι τίτλοι δεν αναδιπλώνονται ποτέ σε μισή στήλη και
-              οι τέσσερις λεζάντες πιάνουν από δύο γραμμές, οπότε τα δύο ζευγάρια
-              κάθονται σε δύο ίσες σειρές. */}
-          <div className="lp-sec-grid">
-            {SECURITY.map((s, i) => (
-              <div key={i} className="lp-sec-item">
-                <div className="lp-sec-ico" aria-hidden="true">
-                  <svg aria-hidden="true" width={17} height={17} viewBox="0 0 24 24" fill="none" stroke={MUTED} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{s.i.split('M').filter(Boolean).map((p, j) => <path key={j} d={'M' + p} />)}</svg>
+      {/* ── ΜΟΝΟ ΕΔΩ, ΜΕ ΑΠΟΔΕΙΞΗ ────────────────────────────────────────────
+          Τέσσερα πράγματα που κάνει η εφαρμογή σήμερα, το καθένα ελέγξιμο. Από
+          κάτω η ζώνη μετρήσεων (STATS), που ο guard-landing-stats ξαναμετρά
+          από τους καταλόγους της. */}
+      <section className="hm-sec lp-reveal">
+        <div style={wrap}>
+          <div className="hm-only">
+            <h2 className="hm-h2" style={{ marginBottom: 0 }}>{HOME_ONLY_TITLE}</h2>
+            <ul className="hm-only-grid">
+              {HOME_ONLY.map(x => <li key={x.t}><span><Icon d={I[x.icon]} size={20} /></span><div><b>{x.t}</b><p>{x.d}</p></div></li>)}
+            </ul>
+            <div className="lp-stats" data-nohy="" style={{ gap: CARD_GAP }}>
+              {STATS.map((s, i) => (
+                <div key={i} className="lp-stat" style={{ background: PANEL, border: `1px solid ${LINE}`, borderRadius: T.radius.card }}>
+                  <div className="lp-stat-n">{s.n}</div>
+                  <div className="lp-stat-u">{s.u}</div>
+                  <p className="lp-stat-l">{s.l}</p>
                 </div>
-                <div>
-                  <div className="lp-even" data-nohy="" style={{ fontSize: 15, fontWeight: 700, color: TEXT, marginBottom: 4, letterSpacing: '-0.01em' }}>{s.t}</div>
-                  <div className="po-just" style={{ fontSize: 14, color: MUTED, lineHeight: 1.55 }}>{s.d}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-          {/* Η ΑΠΟΚΑΛΥΨΗ ΓΙΑ ΤΟΥΣ ΠΑΡΟΧΟΥΣ ΕΚΤΟΣ ΕΕ ΕΙΝΑΙ ΨΙΛΑ ΓΡΑΜΜΑΤΑ ΟΛΗΣ
-              ΤΗΣ ΕΝΟΤΗΤΑΣ: ξεκινά στον ίδιο άξονα με τον τίτλο και τελειώνει
-              στην ίδια άκρη με το πλέγμα, χωρισμένη με μια λεπτή γραμμή ώστε να
-              μη διαβαστεί ως πέμπτη εγγύηση.
-
-              ΕΛΕΓΕ «ΟΙ ΣΥΜΒΑΣΕΙΣ ΚΛΕΙΝΟΥΝ ΠΡΙΝ ΤΗΝ ΚΥΚΛΟΦΟΡΙΑ» ενώ το μητρώο
-              (TRANSFER_SAFEGUARDS) τις γράφει υπογεγραμμένες και η σελίδα δέχεται
-              ήδη εγγραφές. Η κατάσταση των διαβιβάσεων ζει σε ένα σημείο· εδώ
-              μπαίνει μόνο ο δρόμος προς αυτήν. */}
-          <p className="lp-sec-fine po-just">
-            Ποιοι πάροχοι επεξεργάζονται δεδομένα εκτός ΕΕ και με ποιες συμβάσεις, το λέει η σελίδα{' '}
-            <Link href="/trust" className="lp-link po-tap-inline" style={{ color: ACCENT, textDecoration: 'none' }}>«Ποιοι είμαστε»</Link>.
-          </p>
-        </div>
-      </section>
-
-      {/* ── «ΓΙΑΤΙ ΥΠΑΡΧΕΙ» ΕΦΥΓΕ ΩΣ ΧΩΡΙΣΤΗ ΕΝΟΤΗΤΑ (17/11/2026) ─────────────
-             Τέσσερις παράγραφοι και 670 εικονοστοιχεία στα 1.440 που έλεγαν ξανά
-             τα ίδια με τις Δυνατότητες («ΕΝΦΙΑ, Ε2, δήλωση μίσθωσης, καθένα με
-             τη δική του προθεσμία») και με το «Πώς λειτουργεί» (φωτογραφία,
-             ημερολόγιο, φάκελος λογιστή). Το «Ποιοι είμαστε» ζει στα ψιλά της
-             Ασφάλειας ακριβώς από πάνω και στο υποσέλιδο. */}
-      {/* ── ΣΕ ΠΟΙΟΝ ΑΠΕΥΘΥΝΕΤΑΙ, ΑΚΡΙΒΩΣ ΠΡΙΝ ΤΗΝ ΤΙΜΗ ─────────────────────
-             Ήταν τρίτη ενότητα της σελίδας, πέντε ενότητες μακριά από τον
-             τιμοκατάλογο — και οι δύο έδειχναν τα ΙΔΙΑ τέσσερα πακέτα. Ο
-             επισκέπτης διάβαζε τα τέσσερα ονόματα, ξεχνούσε ποιο τον αφορούσε
-             και τα ξανασυναντούσε αργότερα με τιμές δίπλα τους σαν να ήταν άλλο
-             πράγμα. Κολλητά, οι δύο ενότητες διαβάζονται ως μία κίνηση: «ποιος
-             είμαι» και αμέσως «τι κοστίζει». ── */}
-      <NoaFeature />
-
-      {/* ── Pricing ── */}
-      <section id="pricing" className="lp-reveal" style={{ ...wrap, position: 'relative', zIndex: 1, paddingBottom: GAP }}>
-        <SectionHead title="Τι κοστίζει κάθε πακέτο" />
-        {/* ΜΙΑ ΠΗΓΗ ΓΙΑ ΤΙΣ ΤΙΜΕΣ ΚΑΙ ΤΑ ΧΑΡΑΚΤΗΡΙΣΤΙΚΑ.
-            Οι κάρτες ήταν γραμμένες με το χέρι: τιμές, ετήσιες τιμές και λίστες
-            χαρακτηριστικά αντιγραμμένα από το lib/billing/plans.ts. Είχαν ήδη
-            αποκλίνει — η σελίδα δεν ανέφερε πουθενά τα +2€ ανά επιπλέον
-            ακίνητο (το πιο δυνατό επιχείρημα του τιμοκαταλόγου) και ΔΕΝ έδειχνε
-            καθόλου το πακέτο «Γραφείο», που υπάρχει και χρεώνεται κανονικά.
-            Τώρα παράγονται από το PLANS: μία αλλαγή τιμής, παντού σωστή. */}
-        {/* ΟΛΑ ΤΑ ΠΛΑΝΑ ΣΕ ΜΙΑ ΓΡΑΜΜΗ. Το `auto-fit` με ελάχιστο 250px τύλιγε το
-            πέμπτο πακέτο σε δεύτερη σειρά, οπότε ο τιμοκατάλογος διαβαζόταν ως
-            «τέσσερα και κάτι ακόμη» αντί για μία σκάλα. Ρητές πέντε στήλες πάνω
-            από 1000px, δύο στο tablet, μία στο κινητό (globals.css). */}
-        {/* ΤΕΣΣΕΡΙΣ ΚΑΡΤΕΣ, ΠΕΝΤΕ ΠΑΚΕΤΑ. Ο δωρεάν «Ιδιοκτήτης» και ο «Ιδιοκτήτης
-            με Νόα» μοιράζονται την πρώτη κάρτα, με διακόπτη (OwnerPlanCard): είναι
-            το ίδιο πακέτο με και χωρίς τον βοηθό, όχι δύο σκαλιά της σκάλας.
-
-            Η ΣΚΑΛΑ ΕΙΝΑΙ ΡΗΤΗ. Κάθε πακέτο λέει «Περιλαμβάνει ό,τι έχει το
-            προηγούμενο και:» — και η κληρονομιά ΔΕΝ ξαναγράφεται μέσα στα
-            χαρακτηριστικά, όπου πριν εμφανιζόταν άτακτα σε δύο από τα τέσσερα. */}
-        {/* Η ΛΩΡΙΔΑ ΤΗΣ ΝΟΑΣ ΠΑΝΩ ΑΠΟ ΤΗ ΣΚΑΛΑ ΕΦΥΓΕ. Έλεγε ξανά την τιμή που λέει η
-            ενότητα ακριβώς από πάνω (NoaFeature) και ο διακόπτης της πρώτης κάρτας:
-            τρεις φορές το ίδιο σε μία οθόνη είναι θόρυβος, όχι έμφαση. */}
-        {/* ΟΣΟ ΔΕΝ ΑΓΟΡΑΖΕΤΑΙ ΤΙΠΟΤΑ, ΤΟ ΛΕΜΕ ΠΑΝΩ ΑΠΟ ΤΙΣ ΤΙΜΕΣ. Τέσσερις τιμές,
-            «Προτεινόμενο» και σύνδεσμοι για ετήσια συνδρομή διαβάζονται ως
-            «αγόρασέ το τώρα»· το ότι η χρέωση δεν έχει ανοίξει καθόταν στη μέση
-            πέντε γραμμών ψιλών γραμμάτων από κάτω τους. Η διατύπωση ζει στο
-            billingWords και σβήνει μόνη της τη μέρα που ανοίγει το ταμείο. */}
-        {pricingNotice && (
-          <div role="note" style={{ padding: '14px 16px', marginBottom: 16, borderRadius: T.radius.popup, background: PANEL, border: '1px solid color-mix(in srgb, var(--accent) 35%, transparent)', fontSize: 14, lineHeight: 1.55, color: MUTED }}>
-            <strong style={{ color: TEXT, fontWeight: 700 }}>{pricingNotice.title}</strong>{' '}{pricingNotice.body}
-          </div>
-        )}
-        <div className="lp-plans" style={{ display: 'grid', gridTemplateColumns: `repeat(${LANDING_PLANS.length}, minmax(0, 1fr))`, gap: CARD_GAP, alignItems: 'stretch' }}>
-          {LANDING_PLANS.map((id, i) => {
-            if (id === 'solo') return <OwnerPlanCard key={id} billingLive={billingLive} />;
-            const plan = PLANS[id];
-            const prev = i > 0 ? PLANS[LANDING_PLANS[i - 1]] : null;
-            // Πόσους μήνες πληρώνεις με την ετήσια: η ετήσια τιμή διά τη μηνιαία.
-            const paidMonths = Math.round(plan.priceAnnual / plan.priceMonthly);
-            return (
-              <PlanCard
-                key={id}
-                name={plan.name}
-                nameColor={id === FEATURED_PLAN ? ACCENT : TEXT}
-                sub={plan.tagline}
-                price={fe(plan.priceMonthly)}
-                per="/μήνα"
-                // ΤΟ ΔΩΡΟ ΤΗΣ ΕΤΗΣΙΑΣ ΥΠΟΛΟΓΙΖΕΤΑΙ, ΔΕΝ ΓΡΑΦΕΤΑΙ. Ήταν σταθερό
-                // «12 μήνες στην τιμή των 10» σε κάθε κάρτα, ενώ το φθηνότερο
-                // πακέτο δίνει έναν μήνα. Μία τιμή που αλλάζει και μια ταμπέλα
-                // που δεν την ακολουθεί είναι ψέμα με ημερομηνία λήξης.
-                //
-                // ΚΑΙ ΛΕΓΕΤΑΙ ΜΕ ΤΟ ΠΟΣΟ ΠΟΥ ΠΛΗΡΩΝΕΙΣ, ΟΧΙ ΩΣ «ΔΩΡΕΑΝ». Δωρεάν
-                // στο PROPERWISE είναι μόνο η δοκιμή και οι μήνες από συστάσεις·
-                // η ετήσια δεν χαρίζει μήνες, χρεώνει λιγότερους. Ο σύνδεσμος
-                // λέει πόσους, δίπλα στο ποσό που γράφει η γραμμή από πάνω.
-                note={<>ή <strong style={{ color: TEXT }}>{fe(plan.priceAnnual)} τον χρόνο</strong></>}
-                // Χωρίς ταμείο δεν υπάρχει κύκλος να διαλέξεις: ο σύνδεσμος της
-                // ετήσιας κρύβεται μαζί με κάθε άλλη ένδειξη ότι κάτι αγοράζεται.
-                annual={billingLive ? `Ετήσια: ${paidMonths} μήνες αντί για 12` : undefined}
-                // ΓΕΝΙΚΗ, ΟΧΙ ΟΝΟΜΑΣΤΙΚΗ: «Όλα του «Ιδιοκτήτη» και:». Το `nameGen`
-                // υπάρχει στο plans.ts ακριβώς γι' αυτό και ο φύλακας
-                // scripts/guard-plan-genitive κόβει την ονομαστική μετά από «του».
-                inherits={prev ? `Όλα του «${prev.nameGen}» και:` : 'Περιλαμβάνει:'}
-                planId={id}
-                ai={aiLimitsFor(id).perMonth}
-                aiDay={aiLimitsFor(id).perDay}
-                items={plan.features}
-                // ΡΗΜΑ, ΟΧΙ ΤΑΜΠΕΛΑ. Το «30 ημέρες δωρεάν» σε τέσσερα κουμπιά δεν
-                // έλεγε τι κάνει το πάτημα· η δοκιμή λέγεται στα ψιλά από κάτω.
-                // Και «δοκιμή» μόνο όπου η δοκιμή δίνει το πακέτο: πάνω από το
-                // TRIAL_PLAN το κουμπί λέει ότι κάνεις εγγραφή (trialOffer.ts).
-                cta={signupCta(id)}
-                ctaGhost={id !== FEATURED_PLAN}
-                featured={id === FEATURED_PLAN}
-              />
-            );
-          })}
-        </div>
-        {/* ΤΑ ΨΙΛΑ ΓΡΑΜΜΑΤΑ ΠΙΑΝΟΥΝ ΟΛΟ ΤΟ ΜΕΤΡΟ ΤΗΣ ΕΝΟΤΗΤΑΣ, ΣΕ ΜΙΑ ΣΤΗΛΗ.
-            Ηταν πρώτα κλεισμένα σε 620 μέσα σε στήλη 1044 και διαβάζονταν ως
-            μισοτελειωμένα, με κενό δεξιά τους όσο και το κείμενο. Δοκιμάστηκαν
-            μετά δύο στήλες και ήταν χειρότερο: μία παράγραφος κομμένη στη μέση
-            της οθόνης, με το μάτι να γυρίζει πάνω. Η επιφύλαξη διαβάζεται μία
-            φορά και από πάνω προς τα κάτω, όπως κάθε άλλο κείμενο εδώ. */}
-        {/* ΜΙΑ ΠΑΡΑΓΡΑΦΟΣ ΠΟΥ ΡΕΕΙ, ΟΧΙ ΤΡΕΙΣ ΣΚΑΛΕΣ. Ηταν τρία μπλοκ, ένα ανά
-            πρόταση: στη μεγάλη οθόνη κάθε γραμμή σταματούσε σε άλλο σημείο και
-            η τρίτη έσπαγε μόνη της σε δεύτερη σειρά, οπότε τα ψιλά γράμματα
-            διαβάζονταν κάτω κάτω αντί για πέρα πέρα. Μένουν οι ίδιες τρεις
-            προτάσεις (η δοκιμή με το όριό της, ο ΦΠΑ, η εγγύηση), στη σειρά. */}
-        <p className="fineprint fineprint-cols po-just" style={{ fontSize: 'var(--fs-base)', lineHeight: 1.6, color: MUTED, margin: '20px 0 0' }}>
-          {TRIAL_OFFER}{billingLive && <> {billingWords().firstCharge}</>}
-          {' '}{PRICES_VAT} {NO_COMMITMENT}
-          <span className="fineprint-col2">{billingWords().moneyBack}</span>
-        </p>
-        {/* Η ΣΕΛΙΔΑ ΤΩΝ ΠΑΚΕΤΩΝ ΔΕΝ ΕΙΧΕ ΚΑΜΙΑ ΕΙΣΟΔΟ ΑΠΟ ΤΗΝ ΑΡΙΘΜΗΤΙΚΗ ΤΟΥΣ.
-            Οι κάρτες δείχνουν πέντε γραμμές η καθεμιά· ο πίνακας γραμμή προς
-            γραμμή ζούσε στο /paketa και τον έβρισκε μόνο ο συνδρομητής. */}
-        <div style={{ marginTop: 10 }}>
-          <Link href="/paketa" className="lp-link po-tap" style={{ color: ACCENT, textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>
-            Δες αναλυτικά τι περιλαμβάνει κάθε πακέτο
-          </Link>
-        </div>
-      </section>
-
-      {/* ── Σύσταση: δύο διακριτά προγράμματα, ιδιώτη και επαγγελματία ── */}
-      {/* ΜΟΝΟ ΟΤΑΝ ΥΠΑΡΧΕΙ ΤΙ ΝΑ ΑΝΤΑΜΕΙΨΕΙ. Και οι δύο ανταμοιβές μετρούν
-          συνδρομές· με το ταμείο κλειστό η ενότητα υποσχόταν κάτι που δεν
-          πιάνεται και έκανε πιο μακριά μια σελίδα που ήταν ήδη η μακρύτερη
-          του site. Εμφανίζεται μόνη της τη μέρα που ανοίγει η χρέωση. */}
-      {billingLive && (
-      <section className="lp-reveal" style={{ ...wrap, position: 'relative', zIndex: 1, paddingBottom: GAP }}>
-        <SectionHead over="Σύσταση" title="Σύστησέ το σε όσους έχουν ακίνητο" sub="Για ιδιώτες μετρά κάθε φίλος που ξεκινά. Για επαγγελματίες μετρούν οι συνδρομητές." />
-        <div className="lp-duo" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: CARD_GAP }}>
-          {REFERRAL.map((r, i) => (
-            <div key={i} className="lp-card" style={{ background: PANEL, border: `1px solid ${LINE}`, borderRadius: T.radius.card, padding: 'clamp(22px, 2.6vw, 30px)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-                <div style={{ width: 44, height: 44, borderRadius: T.radius.popup, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{ic(r.i)}</div>
-                <span style={{ fontSize: 14, fontWeight: 600, color: ACCENT }}>{r.tag}</span>
-              </div>
-              <h3 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 8px', letterSpacing: '-0.02em' }}>{r.t}</h3>
-              <p className="po-just" style={{ fontSize: 15, color: MUTED, lineHeight: 1.6, margin: '0 0 18px' }}>{r.d}</p>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                {r.items.map((t, j) => (
-                  <div key={j} style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>{check}<span className="lp-k" style={{ fontSize: 15, color: TEXT, lineHeight: 1.5 }}>{t}</span></div>
-                ))}
-                {'note' in r && r.note && <p className="po-just" style={{ fontSize: 13, color: FAINT, lineHeight: 1.5, margin: 0 }}>{r.note}</p>}
-              </div>
+              ))}
             </div>
-          ))}
+          </div>
         </div>
-        {/* ΤΑ ΨΙΛΑ ΓΡΑΜΜΑΤΑ ΠΙΑΝΟΥΝ ΟΛΟ ΤΟ ΜΕΤΡΟ ΤΗΣ ΕΝΟΤΗΤΑΣ, ΣΕ ΜΙΑ ΣΤΗΛΗ.
-            Ηταν πρώτα κλεισμένα σε 620 μέσα σε στήλη 1044 και διαβάζονταν ως
-            μισοτελειωμένα, με κενό δεξιά τους όσο και το κείμενο. Δοκιμάστηκαν
-            μετά δύο στήλες και ήταν χειρότερο: μία παράγραφος κομμένη στη μέση
-            της οθόνης, με το μάτι να γυρίζει πάνω. Η επιφύλαξη διαβάζεται μία
-            φορά και από πάνω προς τα κάτω, όπως κάθε άλλο κείμενο εδώ. */}
-        <p className="fineprint po-just" style={{ fontSize: 'var(--fs-base)', color: MUTED, margin: '20px 0 0' }}>
-          {/* ΤΟ ΔΩΡΟ ΤΟΥ ΣΥΝΕΡΓΑΤΗ ΔΕΝ ΕΙΝΑΙ ΕΝΑ ΠΑΚΕΤΟ, ΕΙΝΑΙ ΕΝΑ ΣΚΑΛΙ ΠΑΝΩ.
-              Γραφόταν σταθερά «Επαγγελματίας+», μετά διορθώθηκε σε ό,τι έδινε
-              το PARTNER_WELCOME και ήταν πάλι λάθος: σταθερό δώρο σημαίνει ότι
-              ο συνδρομητής «Επαγγελματίας» κέρδιζε μήνα σε αυτό που ήδη πληρώνει
-              και ο «Επαγγελματίας+» σε πακέτο κατώτερο του δικού του. Εδώ
-              ονομάζονται και τα δύο σκαλιά, από την ίδια συνάρτηση που τα δίνει. */}
-          {/* ΚΑΙ ΕΔΩ ΕΠΕΖΗΣΕ Η ΥΠΟΣΧΕΣΗ ΠΟΥ ΕΦΥΓΕ ΑΠΟ ΤΗΝ ΚΑΡΤΕΛΑ ΣΥΣΤΑΣΗΣ.
-              Εγραφε «ο πρώτος μήνας είναι δωρεάν» μέσα σε παράγραφο για τις
-              ανταμοιβές, δηλαδή το διάβαζε κανείς ως δώρο ΤΗΣ ΣΥΣΤΑΣΗΣ. Δώρο
-              στον προσκεκλημένο δεν απονέμει κανένας κώδικας και αποφασίστηκε
-              ρητά να μην χτιστεί: παίρνει τη δοκιμή, όπως κάθε νέος
-              λογαριασμός. Η δοκιμή λέγεται με το όνομά της. */}
-          {/* Γενική πτώση από το `nameGen`: «έναν μήνα Επαγγελματία», όχι
-              «έναν μήνα Επαγγελματίας». Και μία πρόταση με «και», όχι τρεις
-              προτάσεις κολλημένες με κόμματα.
-
-              ΤΟ ΣΧΟΛΙΟ ΖΕΙ ΠΑΝΩ ΑΠΟ ΤΟ ΚΕΙΜΕΝΟ, ΟΧΙ ΑΝΑΜΕΣΑ. Ανάμεσα σε δύο
-              σειρές κειμένου το JSX σβήνει την αλλαγή γραμμής γύρω από την
-              έκφραση· η σελίδα έγραφε «έγγραφο.Ο Συνεργάτης», κολλητά.
-
-              ΚΑΙ ΧΩΡΙΣ ΓΥΜΝΟ «ΔΩΡΕΑΝ». Η δοκιμή λέγεται με το όνομά της και οι
-              ανταμοιβές ως μήνες που δεν χρεώνονται. */}
-          Ο Συνεργάτης κερδίζει έναν μήνα {PLANS[partnerWelcomeTier('owner')].nameGen} ή{' '}
-          {PLANS[partnerWelcomeTier('agency')].nameGen} (ανάλογα με το πακέτο του) και δεν χρεώνεται κάθε
-          επόμενο μήνα που πιάνει τον στόχο, με προτεραιότητα σε νέες κυκλοφορίες.
-          Οι ανταμοιβές είναι μήνες συνδρομής χωρίς χρέωση και επιπλέον θέσεις ακινήτων και δεν εξαργυρώνονται σε μετρητά.
-        </p>
       </section>
-      )}
+
+      {/* ── Η ΤΙΜΗ ΜΕ ΜΙΑ ΜΑΤΙΑ ───────────────────────────────────────────────
+          Τιμές, ονόματα και υπότιτλοι από το PLANS. Ο αναλυτικός πίνακας ζει
+          στο /paketa· εδώ μόνο το «από πόσο» και τα τέσσερα σκαλιά. */}
+      <section id="pricing" className="hm-sec lp-reveal">
+        <div className="hm-price" style={wrap}>
+          <div>
+            <h2 className="hm-h2">{`Από ${fe(fromPrice)} τον μήνα`}</h2>
+            <p className="hm-p">{`«${PLANS.free.name}»: ${PLANS.free.tagline.toLowerCase()}. Για περισσότερα ακίνητα ή για τη ${ASSISTANT_NAME} διαλέγεις πακέτο.`}</p>
+            {pricingNotice && <p className="hm-fine" role="note"><strong style={{ color: TEXT }}>{pricingNotice.title}</strong>{' '}{pricingNotice.body}</p>}
+            <p className="hm-fine">{PRICES_VAT} {NO_COMMITMENT}</p>
+            <Link href="/paketa" className="hm-link">Τι περιλαμβάνει κάθε πακέτο{arrow}</Link>
+          </div>
+          <div className="hm-plans">
+            {LANDING_PLANS.map(id => {
+              const p = PLANS[id];
+              return (
+                <Link key={id} href="/paketa" className={id === FEATURED_PLAN ? 'hm-plan hm-plan-on' : 'hm-plan'}>
+                  <div className="hm-plan-name">{p.name}</div>
+                  <div className="hm-plan-price">{fe(p.priceMonthly)}<small> /μήνα</small></div>
+                  <div className="hm-plan-tag">{p.tagline}</div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </section>
 
       {/* ── FAQ: ίδια κεφαλίδα με κάθε άλλη ενότητα, ερωτήσεις σε όλο το πλάτος ── */}
-      <section id="faq" className="lp-reveal" style={{ ...wrap, position: 'relative', zIndex: 1, paddingBottom: 0 }}>
+      {/* ΤΟ «ΠΕΡΙΣΣΟΤΕΡΕΣ» ΕΙΝΑΙ <details>, ΟΧΙ ΚΑΤΑΣΤΑΣΗ REACT: οι κρυμμένες
+          ερωτήσεις είναι μέσα στο έγγραφο και τις διαβάζουν οι μηχανές· το
+          σχήμα FAQPage από κάτω τις δηλώνει όλες. */}
+      <section id="faq" className="lp-reveal" style={{ ...wrap, position: 'relative', zIndex: 1, paddingBottom: 0, paddingTop: 24 }}>
         <hr className="lp-hair" />
         <div className="lp-band">
         <div className="lp-band-head"><SectionHead hair={false} over="Συχνές ερωτήσεις" title="Ό,τι ρωτούν οι ιδιοκτήτες πριν ξεκινήσουν" /></div>
         <div>
-        {/* ═══ ΠΕΝΤΕ ΦΑΙΝΟΝΤΑΙ, ΟΙ ΥΠΟΛΟΙΠΕΣ ΑΝΟΙΓΟΥΝ ══════════════════════════
-            Έντεκα ερωτήσεις η μία κάτω από την άλλη δεν διαβάζονται: σαρώνονται
-            και προσπερνιούνται. Και είναι η ΤΕΛΕΥΤΑΙΑ ενότητα πριν το κλείσιμο,
-            δηλαδή εκεί που ο επισκέπτης αποφασίζει.
-
-            ΤΟ «ΠΕΡΙΣΣΟΤΕΡΕΣ» ΕΙΝΑΙ <details>, ΟΧΙ ΚΑΤΑΣΤΑΣΗ REACT. Η σελίδα
-            είναι server component και δεν χρειάζεται να γίνει πελάτης για ένα
-            άνοιγμα: ο περιηγητής το κάνει μόνος του, δουλεύει και χωρίς
-            JavaScript και —το σημαντικότερο— οι κρυμμένες ερωτήσεις είναι
-            ΜΕΣΑ στο έγγραφο, οπότε οι μηχανές αναζήτησης τις διαβάζουν κανονικά.
-            Το δομημένο σχήμα από κάτω τις δηλώνει ούτως ή άλλως και τις ένδεκα. */}
         <div style={{ borderBottom: `1px solid ${LINE}` }}>
           <FaqList list={FAQ.slice(0, FAQ_VISIBLE)} firstOpen />
         </div>
         <FaqMore>
-          {/* ΤΟ «display» ΕΦΥΓΕ ΑΠΟ ΤΟ ΕΝΣΩΜΑΤΟ ΣΤΥΛ ΚΑΙ ΑΥΤΟ ΗΤΑΝ ΟΛΟ ΤΟ ΣΦΑΛΜΑ.
-              Το globals.css έκρυβε ήδη το «Περισσότερες ερωτήσεις» μόλις άνοιγε
-              («details.lp-faq-more[open] > summary»), αλλά το ενσώματο
-              «display: inline-flex» υπερισχύει κάθε φύλλου στυλ: ο κανόνας δεν
-              εφαρμοζόταν ποτέ. Ο επισκέπτης άνοιγε τις υπόλοιπες ερωτήσεις και
-              έβρισκε το κουμπί καρφωμένο στη μέση της λίστας, με αέρα γύρω του,
-              να τη σπάει στα δύο. Το ίδιο ίσχυε και για το γέμισμα των 18
-              εικονοστοιχείων: ακόμη κι όταν το ύψος μηδένιζε, το ενσώματο
-              γέμισμα κρατούσε 36 εικονοστοιχεία αέρα στη μέση της λίστας.
-              Και τα δύο πήγαν στο φύλλο στυλ, δίπλα στον κανόνα που το μετακινεί
-              κάτω από τη λίστα μόλις ανοίξει. Το λεκτικό είναι δύο λέξεις και
-              φαίνεται η μία: το ίδιο το <details> ξέρει σε ποια κατάσταση
-              βρίσκεται, δεν χρειάζεται να του το πει React. */}
           <summary style={{ cursor: 'pointer', listStyle: 'none', fontSize: 14, fontWeight: 600, color: ACCENT, alignItems: 'center', gap: 8 }}>
             <span className="lp-more-open">Περισσότερες ερωτήσεις</span>
             <span className="lp-more-shut">Λιγότερες ερωτήσεις</span>
@@ -755,65 +337,29 @@ export default async function Landing() {
         </div>
       </section>
 
-      {/* ── Final CTA: σκοτεινό κλείσιμο, καθρέφτης του hero ── */}
-      {/* Η ΡΑΦΗ ΑΝΑΜΕΣΑ ΣΤΙΣ ΕΡΩΤΗΣΕΙΣ ΚΑΙ ΣΤΟ ΚΛΕΙΣΙΜΟ. Το σέλας της ενότητας
-          κοβόταν από το `overflow: hidden` στην πάνω ακμή της: μια ευθεία
-          τόνου κάτω από την τελευταία ερώτηση. Η `lp-final` σβήνει το σέλας
-          προς τα πάνω, ώστε το φως να ανεβαίνει από τη μέση και όχι από τη γραμμή. */}
-      <section className="lp-hero lp-reveal lp-final" style={{ position: 'relative', overflow: 'hidden', borderBottom: 'none' }}>
-        {/* ΣΤΟΝ ΥΠΟΛΟΓΙΣΤΗ ΜΙΑ ΖΩΝΗ, ΟΧΙ ΣΤΟΙΒΑ (17/11/2026): ο τίτλος και οι δύο
-            γραμμές αριστερά, το κουμπί δεξιά στο ύψος τους, όπως κλείνουν οι
-            σελίδες προϊόντων που διαβάζονται με μία ματιά. Κάτω από τα 1.024
-            μένει κεντραρισμένο, καθρέφτης του hero (.lp-final-band). */}
-        <div className="lp-final-band" style={{ ...wrap, position: 'relative', zIndex: 1, textAlign: 'center', paddingTop: GAP, paddingBottom: GAP }}>
-          <h2 style={{ fontSize: 'clamp(28px, 4.6vw, 46px)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.1, margin: '0 auto 16px', maxWidth: 720, color: 'var(--text-primary)', textWrap: 'balance' }}>Το ακίνητό σου, υπό έλεγχο.</h2>
-          {/* ΤΟ ΚΛΕΙΣΙΜΟ ΛΕΕΙ ΤΙ ΚΕΡΔΙΖΕΙΣ, ΟΧΙ ΤΙ ΚΟΣΤΙΖΕΙ (02.10.2026, απόφαση
-              ιδιοκτήτη). Ίδια λογική και ίδια διάταξη με τον υπότιτλο του hero
-              (.lp-lede): μία πρόταση ανά γραμμή, κεντραρισμένη, χωρίς πλήρη
-              στοίχιση. Η τιμή και η δοκιμή ζουν στα ✓ του hero και στον
-              τιμοκατάλογο. */}
-          <p className="lp-lede" data-nohy="" style={{ fontSize: 'clamp(14px, 1.8vw, 17px)', color: 'var(--text-secondary)', lineHeight: 1.6, margin: '0 auto 30px' }}>
-            <span className="lp-lede-line">Κάθε έγγραφο στη θέση του, κάθε προθεσμία στην ώρα της.</span>
-          </p>
-          <Link href={loggedIn ? '/dashboard' : withSignupEntry('/signup', 'home')} className="lp-cta lp-primary lp-final-cta" style={{ display: 'inline-block', textDecoration: 'none', fontSize: 15, fontWeight: 700, padding: '14px 30px', borderRadius: T.radius.pill }}>{loggedIn ? 'Άνοιξε τον πίνακά σου' : signupCta()}</Link>
+      {/* ── ΤΟ ΚΛΕΙΣΙΜΟ: Η ΕΡΩΤΗΣΗ ΤΟΥ ΙΔΙΟΚΤΗΤΗ ΚΑΙ ΜΙΑ ΑΠΑΝΤΗΣΗ ΧΩΡΙΣ ΥΠΟΣΧΕΣΗ ──
+          Η απάντηση δεν δίνει λεπτά που δεν έχουμε μετρήσει· δείχνει πώς το
+          μαθαίνεις μόνος σου. */}
+      <section className="hm-final lp-reveal">
+        <div style={wrap}>
+          <h2 className="hm-h2">{HOME_CLOSE.h}</h2>
+          <p className="hm-p">{HOME_CLOSE.p}</p>
+          <div className="hm-ctas" style={{ justifyContent: 'center' }}>
+            <Link href={loggedIn ? '/dashboard' : signupHref} className="hm-cta">{loggedIn ? 'Άνοιξε τον πίνακά σου' : 'Ξεκίνα'}{arrow}</Link>
+          </div>
         </div>
       </section>
 
-      </Spotlight>
       </>)}</main>
 
-      {/* ── ΔΟΜΗΜΕΝΑ ΔΕΔΟΜΕΝΑ ───────────────────────────────────────────────
-             Υπήρχε μόνο το FAQPage, δηλαδή οι μηχανές ήξεραν τι ΑΠΑΝΤΑΜΕ και
-             όχι ΠΟΙΟΙ είμαστε ή ΤΙ είναι το προϊόν. Ο οργανισμός και η
-             εφαρμογή δηλώνονται τώρα ρητά, ώστε το όνομα, το σήμα και η
-             διεύθυνση επικοινωνίας να ταξιδεύουν μαζί με το αποτέλεσμα.
-
-             ΤΙ ΔΕΝ ΔΗΛΩΝΕΤΑΙ, ΕΠΙΤΗΔΕΣ:
-             • `aggregateRating` — δεν υπάρχει ούτε μία αξιολόγηση χρήστη.
-               Αστέρια σε σελίδα αποτελεσμάτων χωρίς κριτικές είναι ψέμα προς
-               τη μηχανή και προς τον άνθρωπο που το βλέπει.
-             • `offers` με τιμή — μπαίνει μόνο όταν υπάρχει ταμείο που
-               δέχεται πληρωμή. Τιμή σε δομημένα δεδομένα διαβάζεται ως
-               «αγόρασέ το τώρα»: αν το ταμείο δεν είναι ζωντανό, είναι ψέμα
-               προς τη μηχανή. Η συνθήκη είναι η ΙΔΙΑ με το κουμπί της χρέωσης
-               (`billingIsLive`), όχι δεύτερη κρίση.
-             • `legalName`, ΑΦΜ, διεύθυνση — είναι `null` στο μητρώο νομικής
-               ταυτότητας μέχρι να επιβεβαιωθούν και δεν επινοούνται εδώ. */}
+      {/* Οργανισμός, ιστότοπος, εφαρμογή και συχνές ερωτήσεις σε ένα γράφημα.
+          ΤΙ ΔΕΝ ΔΗΛΩΝΕΤΑΙ, ΕΠΙΤΗΔΕΣ: `aggregateRating` (καμία αξιολόγηση
+          χρήστη), `offers` με τιμή (μόνο με ζωντανό ταμείο), `legalName`, ΑΦΜ,
+          διεύθυνση (null στο μητρώο νομικής ταυτότητας ως την επιβεβαίωση). */}
       <JsonLd data={{
         '@context': 'https://schema.org',
         '@graph': [
           organizationNode(),
-          // ΤΟ WebSite ΔΕΝΕΙ ΤΟ ΟΝΟΜΑ ΤΗΣ ΜΑΡΚΑΣ ΜΕ ΤΟΝ ΤΟΜΕΑ. Χωρίς αυτό η
-          // Google είχε την Organization και την εφαρμογή, αλλά κανένα κόμβο που
-          // να λέει «αυτός ο ιστότοπος ΕΙΝΑΙ το PROPERWISE στο properwise.gr» —
-          // το σήμα που χτίζει την αναγνώριση της μάρκας στην αναζήτηση. Ο
-          // κόμβος, οι γραφές του ονόματος και η εφαρμογή ζουν πλέον στο
-          // lib/seo/organization.ts, ώστε το /en να δηλώνει τις ΙΔΙΕΣ οντότητες.
-          //
-          // Η ΕΦΑΡΜΟΓΗ ΜΟΝΟ «Web». Εδώ δηλωνόταν «Web, iOS, Android» — δύο
-          // λειτουργικά που δεν υποστηρίζουμε, σε δομημένα δεδομένα που τα
-          // διαβάζει μηχανή και τα εμφανίζει ως γεγονός. Υπάρχει λίστα αναμονής
-          // για εφαρμογή κινητού, δεν υπάρχει εφαρμογή κινητού.
           websiteNode(),
           appNode(OG_DESC),
           {
@@ -823,26 +369,7 @@ export default async function Landing() {
         ],
       }} />
 
-      {/* ── ΤΟ ΥΠΟΣΕΛΙΔΟ ────────────────────────────────────────────────────
-             ΗΤΑΝ ΔΥΟ ΣΤΗΛΕΣ ΣΠΡΩΓΜΕΝΕΣ ΣΤΑ ΑΚΡΑ, ΜΕ ΕΝΑ ΧΑΣΜΑ ΣΤΗ ΜΕΣΗ. Το
-             `space-between` σε δοχείο 1044 άφηνε τετρακόσια εικονοστοιχεία κενό
-             ανάμεσα στην περιγραφή και τους συνδέσμους και οι δύο ομάδες
-             κολλούσαν η μία στην άλλη στη δεξιά άκρη: ένα υποσελίδο που
-             διαβαζόταν ως δύο κομμάτια που δεν γνωρίζονται.
-
-             Πλέγμα με ρητές στήλες: η ταυτότητα πιάνει το διπλάσιο πλάτος από
-             κάθε στήλη συνδέσμων, οι τρεις ομάδες ξεκινούν από την ίδια γραμμή
-             βάσης και οι αποστάσεις βγαίνουν από την ίδια κλίμακα με την
-             υπόλοιπη σελίδα αντί για τρία διαφορετικά clamp.
-
-             ΤΡΙΤΗ ΣΤΗΛΗ: οι Συχνές Ερωτήσεις και ο υπολογιστής απόδοσης ζουν
-             μέσα στη σελίδα και δεν είχαν καμία μόνιμη είσοδο. Το υποσελίδο
-             είναι το σημείο όπου ο επισκέπτης ψάχνει «τι άλλο υπάρχει». */}
-      {/* ΤΟ ΥΠΟΣΕΛΙΔΟ ΕΙΝΑΙ ΤΟ ΙΔΙΟ ΜΕ ΤΩΝ ΑΛΛΩΝ ΤΕΣΣΑΡΩΝ ΔΗΜΟΣΙΩΝ ΣΕΛΙΔΩΝ.
-          Ήταν γραμμένο δύο φορές, εδώ και στο PublicChrome και οι δύο εκδοχές
-          είχαν ήδη αποκλίνει: άλλη τρίτη στήλη, άλλος τίτλος ομάδας, άλλη σειρά
-          συνδέσμων. Δύο υποσέλιδα που λένε διαφορετικά πράγματα δεν είναι δύο
-          σχεδιαστικές επιλογές· είναι ένα που ξεχάστηκε. */}
+      {/* Το υποσέλιδο ζει μία φορά, στο PublicChrome· η αρχική δεν το ξαναγράφει. */}
       <div style={{ position: 'relative', zIndex: 1 }}><PublicFooter /></div>
     </div>
   );

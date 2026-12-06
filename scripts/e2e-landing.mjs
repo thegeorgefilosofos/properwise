@@ -132,28 +132,27 @@ for (const [w, h, label] of [[1440, 900, 'υπολογιστής 1440'], [820, 1
   ok(`κανένα κουτί δεν κόβει το περιεχόμενό του (${label})`, clipped.length === 0,
      clipped.map(c => `${c.sel} ύψος ${c.h}, κομμένα ${c.over}px («${c.txt}»)`).join(' · '))
 
-  // ── Η κάρτα της σάρωσης δείχνει ΚΑΙ ΤΑ ΤΕΣΣΕΡΑ πεδία της ─────────────────
-  // Ρητός έλεγχος πάνω από τον γενικό: η κάρτα ζει μέσα σε πάνελ που εναλλάσσεται,
-  // και ένα κρυμμένο πάνελ δεν μετριέται από τη σάρωση υπερχείλισης.
-  const scan = await p.evaluate(() => {
-    const host = [...document.querySelectorAll('div')].find(d => /Μηνιαίος λογαριασμός/.test(d.textContent || '') && d.className.includes('lp-live'))
-    if (!host) return null
-    const r = host.getBoundingClientRect()
-    const seen = ['Περίοδος', 'Κατανάλωση', 'Ημερομηνία λήξης', 'Πληρωτέο']
-      .filter(t => [...host.querySelectorAll('span, div')].some(n => n.textContent === t && n.getBoundingClientRect().bottom <= r.bottom + 1))
-    return { h: Math.round(r.height), seen: seen.length }
+  // ── ΤΟ ΤΗΛΕΦΩΝΟ ΤΟΥ HERO ΜΠΑΙΝΕΙ ΣΤΗΝ ΠΡΩΤΗ ΟΘΟΝΗ (νέα αρχική, 06/12/2026) ──
+  // Η πρώτη οθόνη έχει μία ιδέα: τίτλο, κουμπί και την εφαρμογή. Αν το τηλέφωνο
+  // κατέβει κάτω από το κάδρο, ο επισκέπτης του κινητού βλέπει μόνο κείμενο,
+  // δηλαδή το σφάλμα της παλιάς σελίδας που ξεκινούσε το προϊόν στα ~1080px.
+  const hero = await p.evaluate(() => {
+    const phone = document.querySelector('.hm-hero .hm-phone')
+    const cta = document.querySelector('.hm-hero .hm-cta')
+    if (!phone || !cta) return null
+    return { phone: Math.round(phone.getBoundingClientRect().top), cta: Math.round(cta.getBoundingClientRect().bottom), vh: innerHeight }
   })
-  ok(`η κάρτα σάρωσης δείχνει τα 4 πεδία της (${label})`, scan !== null && scan.seen === 4 && scan.h > 140,
-     scan === null ? 'δεν βρέθηκε η κάρτα' : `ύψος ${scan.h}, ορατά ${scan.seen}/4`)
+  ok(`το κουμπί και η κορυφή του τηλεφώνου στην πρώτη οθόνη (${label})`, !!hero && hero.cta <= hero.vh && hero.phone < hero.vh - 80,
+     hero ? `κουμπί ως ${hero.cta}, τηλέφωνο από ${hero.phone}, οθόνη ${hero.vh}` : 'δεν βρέθηκε το hero')
 
-  // ── Οι τρεις περιγραφές των πράξεων σε ΔΥΟ γραμμές ──────────────────────
+  // ── Οι τίτλοι των τεσσάρων ενοτήτων ως τρεις γραμμές ─────────────────────
   if (w >= 820) {
-    const acts = await p.evaluate(() => [...document.querySelectorAll('[data-idx] p')].map(n => {
-      const lh = parseFloat(getComputedStyle(n).lineHeight) || 24
+    const heads = await p.evaluate(() => [...document.querySelectorAll('.hm-feat .hm-h2')].map(n => {
+      const lh = parseFloat(getComputedStyle(n).lineHeight) || 40
       return Math.round(n.getBoundingClientRect().height / lh)
     }))
-    ok(`οι περιγραφές των πράξεων μένουν σε 2 γραμμές (${label})`, acts.length > 0 && acts.every(a => a <= 2),
-       `γραμμές ${JSON.stringify(acts)}`)
+    ok(`οι τίτλοι των ενοτήτων μένουν ως 3 γραμμές (${label})`, heads.length === 4 && heads.every(a => a <= 3),
+       `γραμμές ${JSON.stringify(heads)}`)
   }
 
   // ── Οι υπόλοιπες ερωτήσεις: ενιαία λίστα και δρόμος πίσω ────────────────
@@ -271,9 +270,11 @@ for (const w of [390, 430, 768, 820, 1024, 1280, 1366, 1440, 1512, 1920]) {
   await p.setViewportSize({ width: w, height: 900 })
   await p.goto(BASE + '/', { waitUntil: 'networkidle' })
   const r = await p.evaluate(() => {
-    const frame = document.querySelector('.story-frame')
-    if (!frame) return null   // κάτω από 900 το πλαίσιο δεν αποδίδεται
+    // ΝΕΑ ΑΡΧΙΚΗ (06/12/2026): κάθε οθόνη τηλεφώνου (`.hm-screen`) είναι πλαίσιο.
+    const frames = [...document.querySelectorAll('.hm-screen')]
+    if (!frames.length) return { bad: ['δεν βρέθηκε καμία οθόνη τηλεφώνου'] }
     const bad = []
+    for (const frame of frames) {
     // ΤΟ ΨΑΛΙΔΙ ΔΕΝ ΕΙΝΑΙ ΠΑΝΤΑ ΤΟ ΠΛΑΙΣΙΟ ΚΑΙ ΕΤΣΙ ΗΤΑΝ ΓΡΑΜΜΕΝΟΣ ΠΡΩΤΑ Ο
     // ΕΛΕΓΧΟΣ. Συνέκρινε κάθε στοιχείο με το πλαίσιο και με το `scrollWidth`
     // του ίδιου του στοιχείου. Η ετικέτα όμως ΔΕΝ κόβεται μόνη της: κόβεται από
@@ -302,6 +303,10 @@ for (const w of [390, 430, 768, 820, 1024, 1280, 1366, 1440, 1512, 1920]) {
       const lh = parseFloat(getComputedStyle(el).lineHeight) || 16
       const lines = Math.round(b.height / lh)
       if (lines > 3) bad.push(`${lines} σειρές για «${t.slice(0, 18)}»`)
+      // ΚΑΙ ΚΑΘΕΤΑ: ό,τι πέφτει κάτω από την οθόνη του τηλεφώνου δεν φαίνεται.
+      const fr = frame.getBoundingClientRect()
+      if (b.top >= fr.bottom - 1) bad.push(`κάτω από την οθόνη «${t.slice(0, 18)}»`)
+    }
     }
     return { bad: [...new Set(bad)] }
   })
@@ -325,84 +330,40 @@ for (const w of [390, 430, 768, 820, 1024, 1280, 1366, 1440, 1512, 1920]) {
 // Η ΣΥΓΚΡΙΣΗ ΓΙΝΕΤΑΙ ΑΝΑ ΣΕΙΡΑ ΚΑΡΤΩΝ. Σε διάταξη 2+2 οι δύο σειρές έχουν
 // φυσιολογικά άλλο ύψος στη σελίδα και τις χωρίζει κενό: ένας έλεγχος που
 // συνέκρινε και τις τέσσερις μαζί θα κοκκίνιζε σε σωστή διάταξη.
+//
+// ΝΕΑ ΑΡΧΙΚΗ (06/12/2026): τα πακέτα είναι τέσσερα πλακίδια (`.hm-plans`) με
+// όνομα, τιμή και υπότιτλο· ο πλήρης τιμοκατάλογος ζει στο /paketa. Ο έλεγχος
+// μένει ο ίδιος: ίσα ύψη και τιμές στην ίδια γραμμή ανά σειρά, καμία μισή σειρά.
 const PLAN_WIDTHS = [390, 430, 768, 820, 834, 860, 900, 960, 1020, 1024, 1112, 1180, 1280, 1440]
 for (const w of PLAN_WIDTHS) {
   const p = await newPage()
   await p.setViewportSize({ width: w, height: 1000 })
   await p.goto(BASE + '/', { waitUntil: 'networkidle' })
-  // ΚΑΙ ΣΤΙΣ ΔΥΟ ΘΕΣΕΙΣ ΤΟΥ ΔΙΑΚΟΠΤΗ. Η κάρτα του «Ιδιοκτήτη» κρατά δύο
-  // εκδοχές (δωρεάν, με Νόα) και δείχνει μία· μετριέται ό,τι ΦΑΙΝΕΤΑΙ, αλλιώς
-  // το κρυμμένο κουμπί διαβάζεται ως 0px και ο έλεγχος κρίνει φάντασμα.
-  const measure = () => p.evaluate(() => {
-    const g = document.querySelector('.lp-plans')
+  await p.locator('.hm-plans').scrollIntoViewIfNeeded()
+  const r = await p.evaluate(() => {
+    const g = document.querySelector('.hm-plans')
     if (!g) return null
-    const shown = el => el.getClientRects().length > 0
-    const first = (c, sel) => [...c.querySelectorAll(sel)].find(shown)?.getBoundingClientRect()
     const rows = new Map()
     for (const c of g.children) {
       const b = c.getBoundingClientRect()
-      const cta = first(c, 'a[href^="/signup"]:not([href*="cycle=annual"])')
-      const ann = first(c, 'a[href*="cycle=annual"]')
-      const price = first(c, '[style*="tabular-nums"]')
+      const price = c.querySelector('.hm-plan-price')?.getBoundingClientRect()
       const key = Math.round(b.top)
       if (!rows.has(key)) rows.set(key, [])
-      rows.get(key).push({ h: b.height, cta: cta?.top ?? 0, ann: ann?.bottom ?? 0, price: price?.top ?? 0 })
+      rows.get(key).push({ h: b.height, price: price?.top ?? 0 })
     }
     const spread = a => Math.max(...a) - Math.min(...a)
     let worst = 0, what = ''
     for (const [, cs] of rows) {
-      for (const [name, get] of [['ύψος', c => c.h], ['τιμή', c => c.price], ['κουμπί', c => c.cta], ['κάτω άκρο', c => c.ann]]) {
+      for (const [name, get] of [['ύψος', c => c.h], ['τιμή', c => c.price]]) {
         const d = spread(cs.map(get))
         if (d > worst) { worst = d; what = name }
       }
     }
-    return { per: [...rows.values()].map(cs => cs.length), rows: rows.size, worst: Math.round(worst), what }
+    return { per: [...rows.values()].map(cs => cs.length), rows: rows.size, worst: Math.round(worst), what, n: g.children.length }
   })
-  const off = await measure()
-  // Ο ΔΙΑΚΟΠΤΗΣ ΔΕΙΧΝΕΙ ΤΙ ΕΙΝΑΙ ΕΠΙΛΕΓΜΕΝΟ. Το χρώμα κρέμεται από επιλογέα
-  // αδελφού (`:checked ~ * .pc-seg`)· μια αλλαγή στη δομή της κάρτας τον έσπασε
-  // μία φορά σιωπηλά και η επιλογή «Με τη Νόα» δεν φωτιζόταν.
-  //
-  // ΚΑΙ ΔΙΑΒΑΖΕΤΑΙ ΕΝΩ ΦΑΙΝΕΤΑΙ. Η ενότητα των πακέτων έχει
-  // `content-visibility: auto`: έξω από την οθόνη ο περιηγητής του CI δεν
-  // υπολογίζει το στυλ της και το χρώμα έμενε «διάφανο» πριν και μετά,
-  // ενώ ο διακόπτης δούλευε (η στοίχιση της θέσης «Με τη Νόα» περνούσε στην
-  // ίδια εκτέλεση). Κύλιση ως την κάρτα και δύο καρέ, όπως τη βλέπει ο χρήστης.
-  const segBg = async () => {
-    await p.locator('.pc-card').scrollIntoViewIfNeeded()
-    await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))
-    return p.evaluate(() => getComputedStyle(document.querySelector('label[for="pc-noa-on"]')).backgroundColor)
-  }
-  const bgOff = await segBg()
-  await p.evaluate(() => document.getElementById('pc-noa-on')?.click())
-  const on = await measure()
-  if (w === 1280 || w === 390) {
-    // Η ετικέτα αλλάζει χρώμα με μετάβαση. Σταθερή αναμονή δεν αρκεί: στο CI
-    // στα 1280 τα 450ms βρήκαν ακόμη το διάφανο. Περιμένουμε ώσπου το χρώμα να
-    // φύγει από την αρχική του τιμή, ως 3 δευτερόλεπτα.
-    await p.locator('.pc-card').scrollIntoViewIfNeeded()
-    await p.waitForFunction((before) =>
-      getComputedStyle(document.querySelector('label[for="pc-noa-on"]')).backgroundColor !== before,
-      bgOff, { timeout: 3000 }).catch(() => {})
-    const bgOn = await segBg()
-    // Αν κοπεί, το μήνυμα λέει ΓΙΑΤΙ: επιλέχθηκε το κουμπί; φαίνεται η κάρτα;
-    const why = await p.evaluate(() => {
-      const r = document.querySelector('.pc-card').getBoundingClientRect()
-      return `checked=${document.getElementById('pc-noa-on').checked} top=${Math.round(r.top)} innerHeight=${innerHeight}`
-    })
-    ok(`ο διακόπτης «Με τη Νόα» φωτίζεται όταν επιλεγεί (${w})`, bgOn !== bgOff, `${bgOff} → ${bgOn} · ${why}`)
-  }
-  const r = off && on ? (on.worst > off.worst ? { ...on, what: `${on.what} (με Νόα)` } : off) : null
   ok(`τα πακέτα ζυγίζουν στα ${w} (${r?.rows} ${r?.rows === 1 ? 'σειρά' : 'σειρές'})`,
-    !!r && r.worst <= 1, r ? `${r.what} ${r.worst}px` : 'δεν βρέθηκαν κάρτες')
-  // ΚΑΜΙΑ ΟΡΦΑΝΗ ΚΑΡΤΑ. Τέσσερα πακέτα σε τρεις στήλες αφήνουν ένα μόνο του
-  // από κάτω, με μισή σειρά κενή δίπλα του: η σκάλα των τιμών σπάει στη μέση.
-  //
-  // ΤΟ «ΤΕΛΕΙΑ ΔΙΑΙΡΕΣΗ» ΕΙΝΑΙ ΚΕΝΟΣ ΕΛΕΓΧΟΣ ΚΑΙ ΕΤΣΙ ΗΤΑΝ ΓΡΑΜΜΕΝΟΣ ΠΡΩΤΑ:
-  // τέσσερις κάρτες σε δύο σειρές διαιρούνται τέλεια είτε είναι 2+2 είτε 3+1.
-  // Και η στοίχιση ΑΝΑ ΣΕΙΡΑ βγαίνει κι αυτή τέλεια στο 3+1, γιατί η μοναχική
-  // κάρτα δεν έχει με ποια να συγκριθεί. Ο έλεγχος πέρασε πράσινος με το
-  // σφάλμα ζωντανό· τώρα ζητά ΙΣΕΣ σειρές, που είναι το πραγματικό ζητούμενο.
+    !!r && r.n === 4 && r.worst <= 1, r ? `${r.what} ${r.worst}px` : 'δεν βρέθηκαν κάρτες')
+  // ΚΑΜΙΑ ΟΡΦΑΝΗ ΚΑΡΤΑ: ζητούνται ΙΣΕΣ σειρές, όχι τέλεια διαίρεση (3+1 διαιρείται).
   ok(`και καμία σειρά δεν μένει μισή στα ${w}`, !!r && new Set(r.per).size === 1,
     r ? `σειρές ${r.per.join('+')}` : '')
   await p.close()
@@ -421,15 +382,13 @@ for (const w of [1280, 1440, 1920]) {
     const n = el => { const lh = parseFloat(getComputedStyle(el).lineHeight) || 20; return Math.round(el.getBoundingClientRect().height / lh) }
     const txt = el => el.textContent.replace(/\u00ad/g, '').slice(0, 30)
     const bad = []
-    // Τα κελιά πίσω από το κλειστό «Δες όλα» δεν φαίνονται και δεν μετριούνται·
-    // μετρά μόνο ό,τι βλέπει ο επισκέπτης.
-    const seen = el => el.checkVisibility({ contentVisibilityAuto: true })
-    document.querySelectorAll('.lp-works-t').forEach(el => { if (seen(el) && n(el) > 1) bad.push(`τίτλος «${txt(el)}» ${n(el)} γραμμές`) })
-    document.querySelectorAll('.lp-works-d').forEach(el => { if (seen(el) && n(el) > 2) bad.push(`λεζάντα «${txt(el)}» ${n(el)} γραμμές`) })
-    document.querySelectorAll('.lp-feat-d').forEach(el => { if (n(el) > 2) bad.push(`δυνατότητα «${txt(el)}» ${n(el)} γραμμές`) })
-    return { bad, count: document.querySelectorAll('.lp-works-t').length + document.querySelectorAll('.lp-feat-d').length }
+    // ΝΕΑ ΑΡΧΙΚΗ (06/12/2026): το «όσα δεν βρήκαμε αλλού» και τα τρία βήματα.
+    document.querySelectorAll('.hm-only-grid b').forEach(el => { if (n(el) > 1) bad.push(`τίτλος «${txt(el)}» ${n(el)} γραμμές`) })
+    document.querySelectorAll('.hm-only-grid p').forEach(el => { if (n(el) > 2) bad.push(`λεζάντα «${txt(el)}» ${n(el)} γραμμές`) })
+    document.querySelectorAll('.hm-steps span').forEach(el => { if (n(el) > 2) bad.push(`βήμα «${txt(el)}» ${n(el)} γραμμές`) })
+    return { bad, count: document.querySelectorAll('.hm-only-grid b, .hm-only-grid p, .hm-steps span').length }
   })
-  ok(`τίτλοι σε μία γραμμή, λεζάντες σε δύο, στα ${w}`, lines.count >= 14 && lines.bad.length === 0, lines.bad.join(' · ') || `${lines.count} στοιχεία`)
+  ok(`τίτλοι σε μία γραμμή, λεζάντες σε δύο, στα ${w}`, lines.count >= 11 && lines.bad.length === 0, lines.bad.join(' · ') || `${lines.count} στοιχεία`)
   await p.close()
 }
 
