@@ -173,7 +173,8 @@ const SHOT = 'work/shots/';
 const scr = add(app, 'img');
 const pad3 = (n) => String(n).padStart(3, '0');
 // Η λήψη μιας κατάστασης στο t: ακίνητη εικόνα ή το καρέ της ακολουθίας από τη στιγμή που ξεκίνησε.
-const shotAt = (name, st, t) => { const n = BOX && BOX.seq[name]; return SHOT + (n ? `${name}-${pad3(clamp(Math.floor((t - st) * TL.fps + 1e-6), 0, n - 1))}` : name) + '.png'; };
+// Το όνομα έρχεται από το timeline JSON (κείμενο του DOM): περνά από encodeURIComponent πριν γίνει διεύθυνση (CodeQL).
+const shotAt = (name, st, t) => { const n = BOX && BOX.seq[name]; return SHOT + encodeURIComponent(n ? `${name}-${pad3(clamp(Math.floor((t - st) * TL.fps + 1e-6), 0, n - 1))}` : name) + '.png'; };
 const pending = [];
 const setSrc = (im, src) => { if (im.dataset.src === src) return; im.dataset.src = src; im.src = src; pending.push(im.decode().catch(() => 0)); };
 let BOX = null;
