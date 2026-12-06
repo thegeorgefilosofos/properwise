@@ -166,7 +166,7 @@ add(screen, 'div', 'island', { left: px((SW - SW * 0.29) / 2) + 'px', top: px(ST
 const app = add(screen, 'div', 'app', { top: STATUS + 'px', width: SW + 'px', height: APPH + 'px' });
 const SHOT = 'work/shots/';
 const imgs = {};
-for (const [, name] of TL.screens) if (!imgs[name]) { const im = add(app, 'img'); im.src = SHOT + name + '.png'; im.style.opacity = 0; imgs[name] = im; }
+for (const [, name] of TL.screens) if (!imgs[name]) { const im = add(app, 'img'); im.src = SHOT + encodeURIComponent(name) + '.png'; im.style.opacity = 0; imgs[name] = im; }
 let BOX = null;
 const docs = [];
 const touch = add(phone, 'div', 'touch', { width: '50px', height: '50px' });
