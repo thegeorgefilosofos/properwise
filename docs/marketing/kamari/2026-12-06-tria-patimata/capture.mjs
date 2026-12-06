@@ -1,10 +1,10 @@
 // Οι πραγματικές οθόνες του reel «Τρία βήματα» (v13), σε φωτεινό θέμα, με δεδομένα επίδειξης.
 //
-//   E9_ROOT=<worktree του claude/e9-prota με το v3> CHROMIUM_PATH=… node docs/marketing/kamari/2026-12-06-tria-patimata/capture.mjs
+//   E9_ROOT=<worktree του claude/e9-prota στο 6f41d8c> CHROMIUM_PATH=… node docs/marketing/kamari/2026-12-06-tria-patimata/capture.mjs
 //
 // Δύο πάγκοι, κανένας δεν δεσμεύεται εδώ:
-//   · E9_ROOT/.perf-bench/e9flow.html: ολόκληρο το app/dashboard/page.tsx του claude/e9-prota (με το σχέδιο v3,
-//     που δεν έχει συγχωνευτεί), διπλός της βάσης, συνθετικό Ε9 τριών ακινήτων (scripts/perf-bench/e9Fixture.ts).
+//   · E9_ROOT/.perf-bench/e9flow.html: ολόκληρο το app/dashboard/page.tsx του claude/e9-prota στο 6f41d8c (PR #682,
+//     πρόχειρο, χωρίς καμία πρόσθετη αλλαγή), διπλός της βάσης, συνθετικό Ε9 τριών ακινήτων (e9Fixture.ts).
 //     Χτίζεται με το build-e9flow.mjs του scratchpad. Πραγματικά πατήματα του Playwright στα κουμπιά.
 //   · .perf-bench/mobile.html αυτού του κλαδιού (node scripts/perf-bench/build-mobile.mjs): Εισερχόμενα «Από το
 //     myDATA» (MydataInbox, η σύνδεση myDATA ΕΡΧΕΤΑΙ: FEATURE_MIN_PLAN.mydata_sync), ιστορικό πληρωμών του
@@ -14,7 +14,7 @@
 //   · στα Εισερχόμενα του myDATA κρύβονται η γραμμή-σύνοψη («… καταχωρήθηκαν αυτόματα …») και η προειδοποίηση
 //     λήξης: η ταινία δεν υπόσχεται αυτόματη καταχώρηση·
 //   · τα παραστατικά των Εισερχομένων κρύβονται (visibility) για τα καρέ «πριν φτάσουν»·
-//   · το «Έτοιμα.» και η ανάγνωση είναι επιβραδυμένα στον πάγκο για να πιαστούν (στην εφαρμογή < 1″).
+//   · η ανάγνωση του PDF τελειώνει στα READ_MS (ο πάγκος δεν διαβάζει πραγματικό αρχείο)· όλα τα άλλα σε πραγματικό χρόνο.
 import { chromium } from 'playwright-core';
 import { createServer } from 'node:http';
 import { createReadStream, existsSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -37,10 +37,15 @@ const streets = (p) => p.evaluate((pairs) => {
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let n; while ((n = w.nextNode())) { let s = n.textContent; for (const [a, c] of pairs) s = s.split(a).join(c); if (s !== n.textContent) n.textContent = s; }
 }, STREETS);
-const slow = (p, k) => p.evaluate((k) => { const o = window.__st || (window.__st = window.setTimeout); window.setTimeout = (f, ms, ...r) => o(f, (ms || 0) * k, ...r); }, k);
 
-// ── 1. Η πρώτη είσοδος από το Ε9 (E9Onboard, claude/e9-prota + v3) ────────────────
+// ── 1. Η πρώτη είσοδος από το Ε9 (E9Onboard, claude/e9-prota 6f41d8c, χωρίς patch) ─────────
+// v14: ΚΙΝΗΣΗ, ΟΧΙ ΜΟΝΟ ΣΤΙΓΜΙΟΤΥΠΑ. Οι χρονομετρητές της εφαρμογής (τσεκ ανά TICK_MS, μετάβαση μετά από ADVANCE_MS,
+// «Έτοιμα.» για DONE_MS) τρέχουν σε ψεύτικο ρολόι (Playwright clock) και οι κινήσεις CSS (ελατήριο της επιλογής, τσεκ,
+// σύρσιμο του επόμενου ακινήτου, σήμα ελέγχου) παγώνουν με το Web Animations API και τοποθετούνται στον ίδιο εικονικό χρόνο.
+// Κάθε καρέ της ακολουθίας είναι η εφαρμογή στο ακριβές t = k/30″ από την ενέργεια, στην πραγματική της ταχύτητα.
+// Μόνη επέμβαση: η ανάγνωση του PDF (πάγκος) τελειώνει όταν το πούμε (READ_MS), αφού ο πάγκος δεν διαβάζει πραγματικό PDF.
 {
+  const FPS = 30, READ_MS = 560;
   const dir = join(E9_ROOT, '.perf-bench');
   const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2' };
   const server = createServer((req, res) => {
@@ -52,50 +57,65 @@ const slow = (p, k) => p.evaluate((k) => { const o = window.__st || (window.__st
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const ctx = await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: DSF, locale: 'el-GR', hasTouch: true, isMobile: true });
+  await ctx.clock.install({ time: new Date('2026-11-24T10:00:00+02:00') });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => console.error('pageerror', e.message));
   await p.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   await p.goto(`http://127.0.0.1:${server.address().port}/e9flow.html?rows=3`);
-  const up = p.getByText('Βγάλε φωτογραφία ή διάλεξε αρχείο').first();
-  await up.waitFor({ timeout: 15000 });
-  await p.waitForTimeout(600);
-  boxes.upload = await box(p.getByRole('button', { name: /Βγάλε φωτογραφία/ }).first().or(up));
-  await shot(p, 'e9-0-upload');
-  await p.locator('input[type=file]').first().setInputFiles({ name: 'e9.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 bench') });
-  await p.getByText('Διαβάζω το Ε9…').first().waitFor({ timeout: 8000 });
-  await shot(p, 'e9-1-reading');
-  await slow(p, 12);
-  await p.evaluate(() => window.__releaseRead());
-  await p.locator('.e9o-found li[data-state="yes"]').nth(2).waitFor({ timeout: 20000 });
-  await shot(p, 'e9-2-found');
-  await slow(p, 1);
-  await p.getByText('Τι κάνει το καθένα;').first().waitFor({ timeout: 20000 });
-  await p.waitForTimeout(500);
-  await streets(p);
-  await shot(p, 'e9-3-choose');
-  const groups = p.getByRole('group');
-  const picks = [[0, 'Το νοικιάζω'], [1, 'Airbnb'], [2, 'Μένω εγώ']];
+  const pick = p.getByRole('button', { name: 'Διάλεξε PDF ή φωτογραφία' }).first();
+  for (let i = 0; i < 100 && !(await pick.isVisible().catch(() => false)); i++) { await ctx.clock.runFor(100); await p.waitForTimeout(50); }
+  await p.evaluate(() => document.fonts.ready);
+  // Το ρολόι σταματά εδώ: από τώρα προχωρά ΜΟΝΟ με το runFor (αλλιώς τρέχει σε πραγματικό χρόνο όσο βγαίνουν οι λήψεις).
+  await ctx.clock.pauseAt(new Date('2026-11-24T10:05:00+02:00'));
+  // Ο εικονικός χρόνος της σελίδας και οι κινήσεις CSS πάνω του.
+  await p.evaluate(() => { window.__vt = 0; window.__an = new Map(); });
+  const sync = () => p.evaluate(() => {
+    for (const a of document.getAnimations()) {
+      if (!window.__an.has(a)) window.__an.set(a, window.__vt);
+      a.pause(); a.currentTime = window.__vt - window.__an.get(a);
+    }
+  });
+  let vt = 0;
+  const step = async (ms) => {
+    const to = vt + ms; const n = Math.round(to) - Math.round(vt); vt = to;
+    if (n > 0) await ctx.clock.runFor(n);
+    await p.evaluate((v) => { window.__vt = v; }, Math.round(vt));
+    await p.waitForTimeout(25);   // ό,τι προγραμμάτισε το React (MessageChannel, όχι ψεύτικο) γράφεται στο DOM
+    await sync();
+  };
+  const frame = async (name) => { await sync(); await p.screenshot({ path: join(out, name + '.png') }); };
+  // Μια ακολουθία: η ενέργεια στο t = 0, μετά N καρέ στα 30 fps. `at` = ενέργειες σε συγκεκριμένα ms της ακολουθίας.
+  const seq = async (name, ms, act, at = {}) => {
+    const n = Math.round(ms * FPS / 1000);
+    if (act) { await act(); await p.waitForTimeout(25); }
+    await sync();
+    for (let k = 0; k < n; k++) {
+      await frame(`${name}-${String(k).padStart(3, '0')}`);
+      const t0 = (k * 1000) / FPS, t1 = ((k + 1) * 1000) / FPS;
+      for (const [ms2, fn] of Object.entries(at)) if (+ms2 >= t0 && +ms2 < t1) { await step(+ms2 - t0); await fn(); await p.waitForTimeout(25); await step(t1 - +ms2); continue; }
+      if (!Object.keys(at).some((m) => +m >= t0 && +m < t1)) await step(1000 / FPS);
+    }
+    boxes.seq[name] = n;
+    console.log('·', name, n, 'καρέ');
+  };
+  boxes.seq = {};
+  await step(0);
+  boxes.upload = await box(pick);
+  await frame('e9-welcome');
+  // Ανέβασμα → ανάγνωση (το αρχείο, η μπάρα) → τσεκ → το πρώτο ακίνητο σέρνεται μέσα.
+  await seq('e9-read', 2300, () => p.locator('input[type=file]').first().setInputFiles({ name: 'E9_2026.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 bench '.repeat(5000)) }),
+    { [READ_MS]: () => p.evaluate(() => window.__releaseRead()) });
+  const tile = (name) => p.locator('.e9o-opt', { hasText: name }).first();
   boxes.picks = [];
-  for (let i = 0; i < picks.length; i++) {
-    const btn = groups.nth(picks[i][0]).getByRole('button', { name: picks[i][1] });
-    boxes.picks.push(await box(btn));
-    await btn.click();
-    await shot(p, `e9-${4 + i}-pick`);
+  // Ένα ακίνητο τη φορά: πάτημα → ελατήριο και τσεκ → μόνο του στο επόμενο (ADVANCE_MS) → το επόμενο σέρνεται μέσα.
+  for (const [i, name] of [[0, 'Το νοικιάζω'], [1, 'Airbnb'], [2, 'Μένω εγώ']]) {
+    boxes.picks.push(await box(tile(name)));
+    await seq(`e9-pick${i + 1}`, i < 2 ? 900 : 760, () => tile(name).click());
   }
   const go = p.getByRole('button', { name: 'Συνέχεια' });
   boxes.go = await box(go);
-  await slow(p, 30);
-  await go.click();
-  await p.locator('.e9o-done').waitFor({ timeout: 15000 });
-  await p.waitForTimeout(600);
-  await shot(p, 'e9-7-done');
-  // Μετά το «Έτοιμα.»: η Επισκόπηση του πρώτου ακινήτου, με την κατάσταση που διάλεξε ο χρήστης.
-  await slow(p, 1);
-  await p.locator('.e9o-done').click();
-  await p.getByText('Εκκρεμότητες', { exact: true }).first().waitFor({ timeout: 15000 });
-  await p.waitForTimeout(1200);
-  await streets(p);
-  await shot(p, 'e9-8-overview');
+  // «Συνέχεια» → καταχώρηση → «Έτοιμα.» (σήμα ελέγχου, δαχτυλίδι, τίτλος, οι καταστάσεις σε chips).
+  await seq('e9-done', 1500, () => go.click());
   await ctx.close();
   server.close();
 }

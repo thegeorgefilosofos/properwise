@@ -1,4 +1,4 @@
-// Ο ήχος του reel «Τρία βήματα» (v13), συντεθειμένος εδώ με το scripts/marketing/synth.ts: κανένα δείγμα, καμία άδεια.
+// Ο ήχος του reel «Τρία βήματα» (v13, v14), συντεθειμένος εδώ με το scripts/marketing/synth.ts: κανένα δείγμα, καμία άδεια.
 // Οι χρόνοι έρχονται από το χρονολόγιο του film.html (μία πηγή), στα 96 BPM, στο πλέγμα των δεκάτων έκτων.
 //
 //   npx tsx docs/marketing/kamari/2026-12-06-tria-patimata/sound.ts <έξοδος.wav>
@@ -22,7 +22,8 @@ const TL = JSON.parse(json[1]) as {
   lift: number; resolve: number; titles: number[]; stepDone: number;
 };
 const out = process.argv[2];
-if (!out) throw new Error('Δώσε αρχείο εξόδου');
+// Μια σημαία (π.χ. --help, που δοκιμάζουν οι φύλακες) δεν είναι αρχείο εξόδου: γράφαμε WAV με όνομα «--help» στη ρίζα.
+if (!out || out.startsWith('-')) { console.log('χρήση: npx tsx sound.ts <έξοδος.wav>'); process.exit(out ? 0 : 1); }
 const B = 60 / TL.bpm, BAR = 4 * B, TAU = 2 * Math.PI;
 const m = new Mix(TL.dur);
 
@@ -89,6 +90,10 @@ TL.land.forEach((t, i) => tap(t, 0.06, i % 2 ? 0.2 : -0.2));
 m.bell(TL.pill, 84, 0.022, 0); m.bell(TL.pill + 0.07, 89, 0.014, 0.1);
 for (const c of TL.cuts.slice(1, -1)) m.whoosh(c - 0.45, 0.55, 0.035, true);
 m.bell(TL.stepDone, 96, 0.008, 0.2);
+// v14: η εφαρμογή περνά μόνη της στο επόμενο ακίνητο ADVANCE_MS μετά το πάτημα (E9Onboard.tsx, 360 ms): ένα απαλό «σβουρ»
+// στο σύρσιμο. Και το σήμα ελέγχου του «Έτοιμα.» (μετά το πάτημα στο «Συνέχεια»): Ντο6 και Μι6, λίγο μετά το πάτημα.
+for (const t of TL.taps.slice(1, 3)) m.whoosh(t + 0.36, 0.3, 0.018, false);
+m.bell(TL.taps[4] + 0.2, 84, 0.016, 0.05); m.bell(TL.taps[4] + 0.29, 88, 0.012, -0.05);
 // Κλείσιμο: Φα5, Λα5, Ντο6, Φα6 στις τέσσερις γραμμές.
 [77, 81, 84, 89].forEach((n, i) => m.bell(TL.titles[i], n, 0.02 - 0.003 * i, i % 2 ? 0.12 : -0.12));
 m.reverb(0.5);

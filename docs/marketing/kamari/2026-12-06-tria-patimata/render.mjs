@@ -88,7 +88,7 @@ if (mode === 'stills') {
   });
 } else if (mode === 'layout') {
   const frames = [];
-  for (let i = 0; i < N; i++) frames.push(await s.pg.evaluate((t) => { window.render(t); return { t, ...window.qaLayout() }; }, i / FPS));
+  for (let i = 0; i < N; i++) frames.push(await s.pg.evaluate(async (t) => { await window.render(t); return { t, ...window.qaLayout() }; }, i / FPS));
   writeFileSync(out, JSON.stringify(frames));
 } else if (mode === 'draft') {
   await run(['-y', '-v', 'error', '-framerate', String(FPS), '-f', 'image2pipe', '-c:v', 'png', '-i', '-',
@@ -108,7 +108,7 @@ if (mode === 'stills') {
       // Υποκαρέ γύρω από τον χρόνο του καρέ. Το καρέ 0 είναι το αγκίστρι, χωρίς θόλωμα (όλα ίδια στο t ≤ 0).
       const base = i / FPS;
       const ts = Array.from({ length: K }, (_, k) => Math.max(0, base + (k - (K - 1) / 2) / (30 * K)));
-      const sigs = await s.pg.evaluate((ts) => ts.map((t) => window.render(t)), ts);
+      const sigs = await s.pg.evaluate(async (ts) => { const o = []; for (const t of ts) o.push(await window.render(t)); return o; }, ts);
       if (sigs.every((x) => x === sigs[0])) {
         const b = await grab(s, ts[0]); shots++;
         for (let k = 0; k < K; k++) await write(stdin, b);
