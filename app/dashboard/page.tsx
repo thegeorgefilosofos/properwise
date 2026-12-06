@@ -630,7 +630,8 @@ export default function Dashboard() {
             </div>
           </div>
         ) : !selected ? (
-          <div className="app-content" style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center'}}>
+          // `e9o-host`: στο τηλέφωνο η πρώτη είσοδος κάθεται ψηλά, όχι στο κέντρο (E9Onboard.tsx).
+          <div className="app-content e9o-host" style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center'}}>
             <div style={{maxWidth:640,width:'100%',textAlign:'center'}}>
               {/* Η ΚΕΝΗ ΟΘΟΝΗ ΕΙΝΑΙ ΤΟ Ε9 (απόφαση ιδιοκτήτη, 01/12/2026). Ηταν
                   χαιρετισμός και «Πρόσθεσε το πρώτο ακίνητο», που άνοιγε τον

@@ -2,15 +2,16 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // Η ΠΡΩΤΗ ΕΙΣΟΔΟΣ: ΑΝΕΒΑΣΕ ΤΟ Ε9, ΤΑ ΥΠΟΛΟΙΠΑ ΑΠΟ ΕΜΑΣ
 // ─────────────────────────────────────────────────────────────────────────
-// Ο χρήστης χωρίς ακίνητο βλέπει μία οθόνη: το έντυπο, τίτλο, ένα κουμπί και
-// δύο ήσυχα κουμπιά κειμένου. Τέσσερα βήματα, στην ίδια θέση της σελίδας:
+// Ο χρήστης χωρίς ακίνητο βλέπει μία οθόνη: τίτλο, ένα κουμπί και δύο ήσυχα
+// κουμπιά κειμένου. Μόνο τυπογραφία και τα κομμάτια της εφαρμογής (απόφαση
+// ιδιοκτήτη 06/12/2026: η ζωγραφισμένη «σελίδα Ε9» έμοιαζε ψεύτικη). Τέσσερα βήματα, στην ίδια θέση της σελίδας:
 //   1. «Βγάλε φωτογραφία ή διάλεξε αρχείο» → διάβασμα (myaadeRead.ts, το ίδιο
 //      με το παράθυρο της εισαγωγής).
-//   2. Ανάγνωση: το έντυπο με μια ήρεμη σάρωση και τρία σημεία που τσεκάρονται
-//      ΜΟΝΟ με ό,τι βρέθηκε στο έγγραφο.
-//   3. «Τι κάνει το καθένα;» → τέσσερις επιλογές ανά ακίνητο (lib/myaade/onboard.ts).
-//      Πραγματικά κουμπιά με `aria-pressed` (Segmented). ΤΙΠΟΤΑ ΔΕΝ ΓΡΑΦΕΤΑΙ
-//      ΠΡΙΝ ΑΠΟ ΤΟ «Συνέχεια».
+//   2. Ανάγνωση: ο δείκτης φόρτωσης της εφαρμογής και τρία σημεία σε λίστα που
+//      τσεκάρονται ΜΟΝΟ με ό,τι βρέθηκε στο έγγραφο.
+//   3. «Τι κάνει το καθένα;» → μία κάρτα ανά ακίνητο, τέσσερις επιλογές σε
+//      πλέγμα 2×2 (lib/myaade/onboard.ts). Πραγματικά κουμπιά με `aria-pressed`
+//      (ChipToggle). ΤΙΠΟΤΑ ΔΕΝ ΓΡΑΦΕΤΑΙ ΠΡΙΝ ΑΠΟ ΤΟ «Συνέχεια».
 //   4. Καταχώρηση με το `commitImport` (lib/myaade/commit.ts), ένα «Έτοιμα.»
 //      κάτω από το δευτερόλεπτο (παραλείπεται με πάτημα) και η Επισκόπηση του
 //      πρώτου ακινήτου.
@@ -19,13 +20,14 @@
 //
 // ΛΙΓΕΣ ΛΕΞΕΙΣ (απόφαση ιδιοκτήτη 01/12/2026). Καμία παράγραφος εξήγησης.
 //
-// ΟΙ ΔΙΕΥΘΥΝΣΕΙΣ ΜΕΝΟΥΝ ΣΕ ΚΕΦΑΛΑΙΑ, όπως τις τυπώνει η ΑΑΔΕ. Τα πεζά θέλουν
-// τόνο που δεν βγαίνει από τα κεφαλαία χωρίς λεξικό («Παραδειγματος» θα ήταν
-// ορθογραφικό λάθος): ο ίδιος κανόνας με το `suggestName` (lib/myaade/review.ts).
+// Η ΚΑΡΤΑ ΞΕΚΙΝΑ ΜΕ «Ακίνητο 1» ΚΑΙ Η ΔΙΕΥΘΥΝΣΗ ΕΙΝΑΙ ΔΕΥΤΕΡΕΥΟΥΣΑ, σε κεφαλαία
+// όπως τη τυπώνει η ΑΑΔΕ. Τα πεζά θέλουν τόνο που δεν βγαίνει από τα κεφαλαία
+// χωρίς λεξικό («Παραδειγματος» θα ήταν λάθος): ο κανόνας του `suggestName`.
 // ═══════════════════════════════════════════════════════════════════════════
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { T, TT, Btn, Segmented, Card } from '@/components/Theme';
+import { T, TT, Btn, ChipToggle, Card } from '@/components/Theme';
+import { Camera, CheckCircle2, Circle, CircleDashed } from 'lucide-react';
 import { notifyError } from '@/components/Toast';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { MYAADE_ACCEPT, isPhotoFile } from '@/lib/myaade/accept';
@@ -53,21 +55,6 @@ type Step = 'start' | 'reading' | 'choose' | 'saving' | 'done';
 
 const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
-
-/** Το έντυπο: δύο φύλλα από τα tokens της εφαρμογής, χωρίς εικονίδιο. Η σάρωση μόνο στην ανάγνωση. */
-function E9Sheet({ scanning }: { scanning?: boolean }) {
-  return (
-    <div aria-hidden className={scanning ? 'e9o-sheet e9o-scan' : 'e9o-sheet'}>
-      <div className="e9o-sheet-back" />
-      <div className="e9o-sheet-front">
-        <div className="e9o-sheet-tag" />
-        <div className="e9o-sheet-lines"><i style={{ width: '78%' }} /><i style={{ width: '56%' }} /></div>
-        <div className="e9o-sheet-grid">{Array.from({ length: 9 }, (_, i) => <i key={i} />)}</div>
-        {scanning && <div className="e9o-sheet-beam" />}
-      </div>
-    </div>
-  );
-}
 
 export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone }: {
   userId: string;
@@ -175,14 +162,12 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone }
   // Μόνο οι κανόνες: τα σχόλια του MYAADE_CSS είναι ελληνικά και δεν χρειάζεται να φτάσουν στη σελίδα.
   const css = <style>{MYAADE_CSS.replace(/\/\*[\s\S]*?\*\//g, '') + E9O_CSS}</style>;
 
-  // ── 4. «Έτοιμα.» ─────────────────────────────────────────────────────────
+  // ── 4. «Έτοιμα.»: το σήμα ελέγχου της εφαρμογής στο φόντο της σελίδας ──
   if (step === 'done') {
     return (
-      <div className="e9o e9o-center">
+      <div className="e9o e9o-reading">
         <button type="button" className="e9o-done" onClick={finish}>
-          <span className="e9o-done-mark" aria-hidden>
-            <svg className="e9o-ic28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round"><path className="e9o-done-path" d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-          </span>
+          <CheckCircle2 size={28} aria-hidden style={{ color: 'var(--accent)', flexShrink: 0 }} />
           <span role="status" style={{ ...TT.h1 }}>{W ? W.done : 'Έτοιμα.'}</span>
         </button>
         {css}
@@ -192,34 +177,37 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone }
 
   // ── 3. «Τι κάνει το καθένα;» ─────────────────────────────────────────────
   if (step === 'choose' || step === 'saving') {
-    const options = ONBOARD_CHOICES.map(k => ({ value: k, label: W ? W.choices[k] : CHOICE_EL[k] }));
     const ready = missing.length === 0;
     return (
       <div className="e9o e9o-choose">
         <div className="e9o-head">
-          <h1 className="e9o-title">{W ? W.ask : 'Τι κάνει το καθένα;'}</h1>
-          <span aria-live="polite" className="e9o-count">{W ? W.count(answered, shown.length) : `${answered} από ${shown.length}`}</span>
+          <h1 style={{ ...TT.h1, margin: 0 }}>{W ? W.ask : 'Τι κάνει το καθένα;'}</h1>
+          <span aria-live="polite" style={{ ...TT.caption, flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>{W ? W.count(answered, shown.length) : `${answered} από ${shown.length}`}</span>
         </div>
-        <Card pad="sm" gap={false} style={{ padding: 0, overflow: 'hidden' }}>
-          <ul ref={listRef} className="e9o-list">
-            {shown.map((d, i) => {
-              const title = d.address || (W ? W.untitled(i + 1) : `Ακίνητο ${i + 1}`);
-              const meta = W ? W.meta(d.sqm || null, d.floor.trim() || null)
-                : [d.sqm ? `${d.sqm} τ.μ.` : null, d.floor.trim() ? `όροφος ${d.floor.trim()}` : null].filter(Boolean).join(' · ');
-              return (
-                <li key={d.key} data-key={d.key} className="e9o-row">
-                  <div className="e9o-row-text">
-                    <div className="e9o-addr">{title}</div>
-                    {meta && <div className="e9o-meta">{meta}</div>}
+        <ul ref={listRef} className="e9o-list">
+          {shown.map((d, i) => {
+            const label = W ? W.untitled(i + 1) : `Ακίνητο ${i + 1}`;
+            const facts = W ? W.meta(d.sqm || null, d.floor.trim() || null)
+              : [d.sqm ? `${d.sqm}\u00a0τ.μ.` : null, d.floor.trim() ? `όροφος ${d.floor.trim()}` : null].filter(Boolean).join(' · ');
+            const meta = [d.address, facts].filter(Boolean).join(' · ');
+            return (
+              <li key={d.key} data-key={d.key}>
+                <Card gap={false}>
+                  <div style={{ fontFamily: T.font.sans, fontSize: 16, lineHeight: 1.3, fontWeight: 600, color: 'var(--text-primary)' }}>{label}</div>
+                  {meta && <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-base)', lineHeight: 1.45, color: 'var(--text-tertiary)', marginTop: T.sp.xs, overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' }}>{meta}</div>}
+                  <div role="group" aria-label={d.address ? `${label}, ${d.address}` : label} className="e9o-grid">
+                    {ONBOARD_CHOICES.map(k => (
+                      <ChipToggle key={k} size="lg" on={picks[d.key] === k} disabled={step === 'saving'}
+                        onClick={() => setPicks(p => ({ ...p, [d.key]: k }))}>
+                        {W ? W.choices[k] : CHOICE_EL[k]}
+                      </ChipToggle>
+                    ))}
                   </div>
-                  <Segmented label={title} fill wrap disabled={step === 'saving'} className="e9o-seg"
-                    options={options} value={(picks[d.key] ?? '') as OnboardChoice}
-                    onChange={v => setPicks(p => ({ ...p, [d.key]: v }))} />
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
+                </Card>
+              </li>
+            );
+          })}
+        </ul>
         {leftOut > 0 && Number.isFinite(limit) && (
           <div style={{ marginTop: T.sp.lg }}>
             <Note tone="info" action={{ label: W ? W.plans : 'Δες τα πακέτα', onClick: onUpgrade }}>
@@ -228,31 +216,33 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone }
           </div>
         )}
         <div className="e9o-actions">
-          <span className={ready ? 'e9o-cta' : 'e9o-cta e9o-wait'}>
-            <Btn variant="primary" field onClick={() => void save()} disabled={step === 'saving'} describedBy={ready ? undefined : reasonId}>
-              {step === 'saving' ? (W ? W.saving : 'Αποθήκευση…') : (W ? W.go : 'Συνέχεια')}
-            </Btn>
-          </span>
-          <p id={reasonId} role="status" aria-live="polite" className={tried && !ready ? 'e9o-reason' : 'sr-only'}>{ready ? '' : (W ? W.missing : 'Διάλεξε για όλα.')}</p>
+          {/* Ώσπου να απαντηθούν όλα, το δευτερεύον κουμπί της εφαρμογής: διαβάζεται,
+              μένει στη σειρά Tab και το πάτημα λέει τι λείπει. */}
+          <Btn variant={ready ? 'primary' : 'secondary'} size="lg" field onClick={() => void save()} disabled={step === 'saving'} describedBy={ready ? undefined : reasonId}>
+            {step === 'saving' ? (W ? W.saving : 'Αποθήκευση…') : (W ? W.go : 'Συνέχεια')}
+          </Btn>
+          <p id={reasonId} role="status" aria-live="polite" className={tried && !ready ? undefined : 'sr-only'} style={{ ...TT.caption, margin: 0, textAlign: 'center' }}>{ready ? '' : (W ? W.missing : 'Διάλεξε για όλα.')}</p>
         </div>
         {css}
       </div>
     );
   }
 
-  // ── 2. Διαβάζεται: το έντυπο, ο τίτλος, τρία σημεία ────────────────────
+  // ── 2. Διαβάζεται: ο δείκτης της εφαρμογής, ο τίτλος, τρία σημεία ───────
   if (step === 'reading') {
     const labels = W ? W.found : FOUND_EL;
     return (
-      <div className="e9o e9o-center" role="status" aria-live="polite">
-        <E9Sheet scanning />
-        <h1 className="e9o-title e9o-title-sm">{photo ? (W ? W.readingPhoto : 'Διαβάζω τη φωτογραφία…') : (W ? W.reading : 'Διαβάζω το Ε9…')}</h1>
+      <div className="e9o e9o-reading" role="status" aria-live="polite">
+        <div style={{ display: 'flex', alignItems: 'center', gap: T.sp.md }}>
+          <span aria-hidden className="e9o-spin" />
+          <h1 style={{ ...TT.h1, margin: 0 }}>{photo ? (W ? W.readingPhoto : 'Διαβάζω τη φωτογραφία…') : (W ? W.reading : 'Διαβάζω το Ε9…')}</h1>
+        </div>
         <ul className="e9o-found">
           {labels.map((l, i) => (
-            <li key={l} data-state={found[i] === null ? 'wait' : found[i] ? 'yes' : 'no'}>
-              <span className="e9o-tick" aria-hidden>
-                {found[i] === true && <svg className="e9o-ic12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
-              </span>
+            <li key={l} data-state={found[i] === null ? 'wait' : found[i] ? 'yes' : 'no'} style={{ ...TT.body, color: found[i] ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
+              {found[i] === true ? <CheckCircle2 size={18} aria-hidden style={{ color: 'var(--accent)' }} />
+                : found[i] === false ? <CircleDashed size={18} aria-hidden style={{ color: 'var(--text-tertiary)' }} />
+                : <Circle size={18} aria-hidden style={{ color: 'var(--border-default)' }} />}
               {l}
             </li>
           ))}
@@ -262,35 +252,34 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone }
     );
   }
 
-  // ── 1. Η κενή οθόνη (και η αποτυχία, στο ίδιο σχήμα) ───────────────────
+  // ── 1. Η κενή οθόνη (και η αποτυχία, στο ίδιο σχήμα): μόνο τυπογραφία ───
   return (
     <div className="e9o e9o-start">
       {input}
-      <E9Sheet />
       {failure ? (
         <>
-          <h1 className="e9o-title">
+          <h1 style={{ ...TT.display, margin: 0 }}>
             {W ? W.failTitle : failure.title}
             {!W && failure.info && <InfoDot text={failure.info} />}
           </h1>
-          <p className="e9o-sub">{W ? W.failHint : failure.hint}</p>
+          <p style={{ ...TT.body, color: 'var(--text-secondary)', margin: `${T.sp.sm}px 0 0` }}>{W ? W.failHint : failure.hint}</p>
         </>
       ) : (
-        // ΔΥΟ ΠΡΟΤΑΣΕΙΣ, ΔΥΟ ΓΡΑΜΜΕΣ: το `balance` έσπαγε μετά το «Τα» και άφηνε
-        // την αρχή της δεύτερης πρότασης στο τέλος της πρώτης γραμμής.
-        <h1 className="e9o-title">{(W ? W.title : 'Ανέβασε το Ε9. Τα υπόλοιπα από εμάς.').split(/(?<=\.) /).map(l => <span key={l} className="e9o-line">{l}</span>)}</h1>
+        // ΔΥΟ ΠΡΟΤΑΣΕΙΣ, ΔΥΟ ΓΡΑΜΜΕΣ: το `balance` έσπαγε μετά το «Τα».
+        <h1 style={{ ...TT.display, margin: 0 }}>{(W ? W.title : 'Ανέβασε το Ε9. Τα υπόλοιπα από εμάς.').split(/(?<=\.) /).map(l => <span key={l} style={{ display: 'block' }}>{l}</span>)}</h1>
       )}
       {showSteps && (
         <div id={stepsId} style={{ marginTop: T.sp.xxl }}>
-          <Card pad="sm" gap={false}>
+          <Card gap={false}>
             <MyaadeSteps en={W ? { label: W.stepsLabel, login: W.stepLogin, save: W.stepSave } : undefined} />
           </Card>
         </div>
       )}
       <div className="e9o-actions">
-        <span className="e9o-cta">
-          <Btn variant="primary" field onClick={pickFile}>{failure ? (W ? W.retry : 'Δοκίμασε άλλο αρχείο') : (W ? W.pick : 'Βγάλε φωτογραφία ή διάλεξε αρχείο')}</Btn>
-        </span>
+        <Btn variant="primary" size="lg" field onClick={pickFile}>
+          <Camera size={16} aria-hidden />
+          {failure ? (W ? W.retry : 'Δοκίμασε άλλο αρχείο') : (W ? W.pick : 'Βγάλε φωτογραφία ή διάλεξε αρχείο')}
+        </Btn>
         <div className="e9o-quiet">
           <Btn variant="ghost" onClick={() => setShowSteps(s => !s)} expanded={showSteps} controls={stepsId}>{W ? W.where : 'Πού βρίσκω το Ε9;'}</Btn>
           <Btn variant="ghost" onClick={onManual}>{W ? W.manual : 'Χωρίς Ε9'}</Btn>
@@ -301,81 +290,35 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone }
   );
 }
 
-// ═══ ΟΙ ΚΑΝΟΝΕΣ ΤΗΣ ΟΘΟΝΗΣ, ΜΟΝΟ ΜΕ TOKENS ═══════════════════════════════
-// Πλέγμα 8: κενά 8/16/24/32/48, πλαϊνό περιθώριο 24 στο τηλέφωνο (16 του
-// .app-content και 8 εδώ). Στο τηλέφωνο οι ενέργειες κάθονται στη ζώνη του
-// αντίχειρα, καρφωμένες κάτω με το περιθώριο της ασφαλούς περιοχής· στον
-// υπολογιστή μένουν στη ροή, κάτω από τον τίτλο.
-// Η επιλογή είναι γεμάτο accent με γράμματα on-accent (ίδια ζευγάρια με το
-// κύριο κουμπί, που περνούν AA και στα δύο θέματα). Το «ανενεργό» Συνέχεια δεν
-// σβήνει με αδιαφάνεια: γίνεται βυθισμένη επιφάνεια με --text-secondary, που
-// διαβάζεται (το 50% του κύριου κουμπιού έπεφτε κάτω από 3:1).
-// Η σάρωση και τα τσεκ σβήνουν με prefers-reduced-motion.
+// ═══ ΟΙ ΚΑΝΟΝΕΣ ΤΗΣ ΟΘΟΝΗΣ: ΜΟΝΟ ΔΙΑΤΑΞΗ ═══════════════════════════════
+// Η όψη είναι της εφαρμογής: `Btn`, `Card`, `ChipToggle`, `TT`. Εδώ μένουν η
+// στήλη, τα κενά (8/16/24/32) και το πλέγμα 2×2. Η επιλογή γεμίζει με accent
+// όπως ο επιλογέας εργαλείων (`.po-tool-seg`). Στο τηλέφωνο το κύριο κουμπί
+// κάθεται κάτω, στη ζώνη του αντίχειρα, με το περιθώριο της ασφαλούς περιοχής.
 const E9O_CSS = `
 .e9o{width:100%;max-width:440px;margin:0 auto;text-align:left;box-sizing:border-box}
 .e9o-choose{max-width:560px}
-.e9o-center{display:flex;flex-direction:column;align-items:center;text-align:center}
-.e9o-title{font-family:${T.font.sans};font-size:32px;line-height:1.15;font-weight:700;letter-spacing:-0.025em;color:var(--text-primary);margin:0;text-wrap:balance}
-.e9o-line{display:block}
-.e9o-ic28{inline-size:28px;block-size:28px}
-.e9o-ic12{width:12px;height:12px}
-.e9o-title-sm{font-size:20px;line-height:1.3;letter-spacing:-0.01em;margin-top:32px}
-.e9o-sub{font-family:${T.font.sans};font-size:var(--fs-base);line-height:1.5;color:var(--text-secondary);margin:8px 0 0;text-wrap:balance}
 .e9o-actions{margin-top:32px;display:flex;flex-direction:column;gap:8px}
-.e9o-cta{display:block;--btn-radius:999px;--btn-h:52px;--btn-fs:15px}
 .e9o-quiet{display:flex;justify-content:flex-start;gap:8px;margin-left:-18px}
-.e9o-quiet > .po-btn{--btn-fs:14px;min-height:${T.h.lg};font-weight:600 !important}
-.e9o-cta.e9o-wait > .po-btn{background:var(--surface-sunken) !important;color:var(--text-secondary) !important;border-color:var(--border-default) !important;opacity:1 !important}
-.e9o-reason{margin:0;text-align:center;font-family:${T.font.sans};font-size:var(--fs-xs);color:var(--text-secondary)}
-.e9o-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:24px}
-.e9o-count{flex-shrink:0;font-family:${T.font.sans};font-size:var(--fs-xs);color:var(--text-tertiary);font-variant-numeric:tabular-nums}
-.e9o-list{list-style:none;margin:0;padding:0}
-.e9o-row{padding:16px;display:flex;flex-direction:column;gap:16px}
-.e9o-row + .e9o-row{border-top:1px solid var(--border-subtle)}
-.e9o-row-text{display:flex;flex-direction:column;gap:4px;min-width:0}
-.e9o-addr{font-family:${T.font.sans};font-size:15px;line-height:20px;font-weight:600;letter-spacing:0.01em;color:var(--text-primary);overflow-wrap:anywhere}
-.e9o-meta{font-family:${T.font.sans};font-size:12px;line-height:16px;color:var(--text-tertiary);font-variant-numeric:tabular-nums}
-.po-segmented.e9o-seg > .po-chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-text);box-shadow:none}
-@media (hover:hover){.po-segmented.e9o-seg > .po-chip[aria-pressed="true"]:hover:not(:disabled){color:var(--accent-text)}}
-.e9o-found{list-style:none;margin:16px 0 0;padding:0;display:flex;gap:24px;justify-content:center;font-family:${T.font.sans};font-size:var(--fs-note);color:var(--text-secondary)}
-.e9o-found > li{display:inline-flex;align-items:center;gap:8px;transition:color .2s}
-.e9o-found > li[data-state="yes"]{color:var(--text-primary)}
-.e9o-tick{width:18px;height:18px;border-radius:999px;box-sizing:border-box;border:1.5px solid var(--border-default);display:inline-flex;align-items:center;justify-content:center;transition:background-color .2s,border-color .2s,transform .2s}
-.e9o-found > li[data-state="yes"] .e9o-tick{background:var(--accent);border-color:var(--accent);color:var(--accent-text);transform:scale(1)}
-.e9o-found > li[data-state="no"] .e9o-tick{border-style:dashed}
-.e9o-sheet{position:relative;width:112px;height:136px;margin:0 0 32px 8px}
-.e9o-center .e9o-sheet{margin:0 auto}
-.e9o-sheet-back,.e9o-sheet-front{position:absolute;inset:0;border-radius:12px;box-sizing:border-box}
-.e9o-sheet-back{background:var(--surface-sunken);border:1px solid var(--border-subtle);transform:rotate(7deg) translate(10px,4px)}
-.e9o-sheet-front{background:var(--surface-raised);border:1px solid var(--border-raised);box-shadow:var(--elev-2);transform:rotate(-4deg);padding:16px 14px;overflow:hidden;display:flex;flex-direction:column;gap:12px}
-.e9o-sheet-tag{align-self:flex-start;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font:700 12px/16px ${T.font.sans};letter-spacing:0.02em}
-.e9o-sheet-tag::after{content:"E9"}
-.e9o-sheet-lines{display:flex;flex-direction:column;gap:6px}
-.e9o-sheet-lines > i,.e9o-sheet-grid > i{display:block;height:6px;border-radius:999px;background:var(--border-subtle)}
-.e9o-sheet-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 8px;margin-top:auto}
-.e9o-sheet-grid > i{height:8px;border-radius:3px}
-.e9o-sheet-beam{position:absolute;left:0;right:0;top:-40%;block-size:40%;background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--accent) 16%,transparent) 70%,color-mix(in srgb,var(--accent) 45%,transparent));border-bottom:1.5px solid var(--accent);animation:e9o-beam 1.8s cubic-bezier(.45,0,.55,1) infinite}
-@keyframes e9o-beam{from{transform:translateY(0)}to{transform:translateY(350%)}}
-.e9o-done{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px;border-radius:14px}
-.e9o-done:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.e9o-done-mark{width:64px;height:64px;border-radius:999px;background:var(--accent);color:var(--accent-text);display:flex;align-items:center;justify-content:center;animation:e9o-pop .32s cubic-bezier(.2,.9,.3,1.2) both}
-.e9o-done-path{stroke-dasharray:24;stroke-dashoffset:24;animation:e9o-draw .3s .12s ease-out forwards}
-@keyframes e9o-pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
-@keyframes e9o-draw{to{stroke-dashoffset:0}}
-@media (prefers-reduced-motion: reduce){
-  .e9o-sheet-beam{animation:none;top:auto;bottom:0;block-size:30%}
-  .e9o-done-mark{animation:none}
-  .e9o-done-path{animation:none;stroke-dashoffset:0}
-  .e9o-found > li,.e9o-tick{transition:none}
-}
+.e9o-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:16px}
+.e9o-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
+.e9o-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+.e9o-grid > .po-chip{width:100%;font-size:var(--fs-md) !important}
+.e9o-grid > .po-chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-text);font-weight:600}
+@media (hover:hover){.e9o-grid > .po-chip[aria-pressed="true"]:hover:not(:disabled){color:var(--accent-text)}}
+.e9o-spin{inline-size:18px;block-size:18px;flex-shrink:0;border-radius:999px;border:2px solid var(--border-subtle);border-top-color:var(--accent);animation:spin .7s linear infinite}
+.e9o-found{list-style:none;margin:24px 0 0;padding:0;display:flex;flex-direction:column;gap:12px}
+.e9o-found > li{display:flex;align-items:center;gap:12px}
+.e9o-done{all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;padding:8px 0;border-radius:10px}
+.e9o-done:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+@media (prefers-reduced-motion: reduce){.e9o-spin{animation:none}}
 @media (max-width:640px){
   .e9o{padding:0 8px}
-  .e9o-start{display:flex;flex-direction:column;justify-content:flex-end;min-height:calc(100dvh - 160px);padding-top:48px;padding-bottom:168px}
+  .e9o-start{padding-top:48px;padding-bottom:152px}
+  .e9o-host{align-items:flex-start !important}
+  .e9o-reading{padding-top:16px}
+  .e9o-choose{padding-top:16px;padding-bottom:112px}
+  .e9o-start .e9o-actions,.e9o-choose .e9o-actions{position:fixed;left:0;right:0;bottom:0;z-index:5;margin:0;padding:12px 24px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg-base);border-top:1px solid var(--border-subtle)}
   .e9o-quiet{justify-content:center;margin-left:0}
-  .e9o-choose{padding-top:8px;padding-bottom:128px}
-  .e9o-title{font-size:30px}
-.e9o-title-sm{font-size:20px}
-  .e9o-start .e9o-actions,.e9o-choose .e9o-actions{position:fixed;left:0;right:0;bottom:0;z-index:5;margin:0;padding:16px 24px calc(8px + env(safe-area-inset-bottom,0px));background:linear-gradient(to bottom,color-mix(in srgb,var(--bg-base) 0%,transparent),var(--bg-base) 16px)}
-  .e9o-choose .e9o-actions{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 }
 `;

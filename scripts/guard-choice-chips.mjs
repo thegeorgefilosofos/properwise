@@ -32,6 +32,9 @@
 // ΕΞΑΙΡΕΣΕΙΣ ΚΑΙ ΓΙΑΤΙ.
 //   · app/dashboard/components/AddPropertyWizard.tsx: πλακίδια τύπου και
 //     κατάστασης με εικόνα, σκόπιμα (PR #574).
+//   · app/dashboard/components/E9Onboard.tsx: τέσσερις ίσες απαντήσεις σε
+//     πλέγμα 2×2 ανά ακίνητο, απόφαση ιδιοκτήτη 06.12.2026 (PR #682). Λίστα
+//     που ανοίγει θα πρόσθετε ένα πάτημα ανά ακίνητο στην πρώτη είσοδο.
 //   · app/dashboard/components/budget/** και BillsBudget.tsx (PR #576),
 //     components/dictation/** (PR #577): ανοιχτά PR που τα ξαναγράφουν.
 //   · ΠΛΟΗΓΗΣΗ ΚΑΙ ΦΙΛΤΡΑ: μια σειρά καρτελών ή φίλτρων δεν είναι ερώτηση.
@@ -45,7 +48,7 @@ import { projectFiles } from './lib/git-files.mjs'
 import { openTags } from './lib/jsx-tag.mjs'
 
 const MAX = 3
-const SKIP = /^app\/dashboard\/components\/(AddPropertyWizard|BillsBudget)\.tsx$|^app\/dashboard\/components\/budget\/|^components\/dictation\/|\.test\.tsx?$/
+const SKIP = /^app\/dashboard\/components\/(AddPropertyWizard|BillsBudget|E9Onboard)\.tsx$|^app\/dashboard\/components\/budget\/|^components\/dictation\/|\.test\.tsx?$/
 const files = projectFiles("'app/**/*.tsx' 'components/**/*.tsx'").filter(f => !SKIP.test(f))
 
 /** Μετρά τα στοιχεία πρώτου επιπέδου από το άνοιγμα `[` ή `{` στη θέση `at`. */
