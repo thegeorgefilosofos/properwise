@@ -43,7 +43,7 @@ export function surveyMail(link: string): { subject: string; text: string; html:
 </td></tr>
 <tr><td style="padding:32px 32px 28px;">
 ${p(esc(W.mailLead))}
-<p style="margin:8px 0 20px;"><a href="${esc(link)}" style="display:inline-block;background:${C.accent};color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;padding:12px 20px;border-radius:10px;">${esc(W.cta)}</a></p>
+<p style="margin:8px 0 20px;"><a href="${esc(link)}" style="display:inline-block;background:${C.accent};color:${C.onAccent};font-size:15px;font-weight:600;text-decoration:none;padding:12px 20px;border-radius:10px;">${esc(W.cta)}</a></p>
 ${p(esc(W.once))}
 <p style="margin:24px 0 0;font-size:15px;color:${C.text};line-height:25px;">Η ομάδα του PROPERWISE</p>
 </td></tr>
