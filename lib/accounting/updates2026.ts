@@ -16,7 +16,8 @@ import { DEBT_INSTALMENTS, SERVICER_DOCS_DAYS, SERVICER_PROPOSAL_MONTHS, SERVICE
 import { FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT } from '@/lib/billing/greekTax';
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
 import { STR_SPECS_TEXT, STR_SPECS_LAW, STR_SPECS_FEK, STR_SPECS_FROM } from './strSpecs';
-import { ANAK_NAME, ANAK_KYA, ANAK_KYA_AMEND, ANAK_KYA_AMEND2, ANAK_RATES_TEXT, ANAK_CAP_TEXT, ANAK_OTHER_TEXT, ANAK_SCOPE_TEXT, ANAK_OBLIGATION_TEXT, ANAK_STATUS_TEXT, ANAK_HREF } from './anakainisi2026';
+import { ANAK_NAME, ANAK_KYA, ANAK_KYA_AMEND, ANAK_KYA_AMEND2, ANAK_RATES_TEXT, ANAK_CAP_TEXT, ANAK_OTHER_TEXT, ANAK_SCOPE_TEXT, ANAK_OBLIGATION_TEXT, ANAK_STATUS_TEXT, ANAK_HREF, ANAK_CLOSED_ON } from './anakainisi2026';
+import { athensToday } from '@/lib/core/time';
 import {
   RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_FROM, RENO_39B_TO, RENO_39B_LAW, RENO_39B_KYA,
 } from './renovation39b';
@@ -72,6 +73,14 @@ export interface RegulatoryUpdate {
   sourceLabel?: string
   sourceHref?: string
   severity: 'info' | 'action' | 'warning'
+  /**
+   * Η τελευταία ημέρα που ο κανόνας αφορά νέο κόσμο (ISO). Από την επόμενη
+   * φεύγει από τα «νέα», τις εκκρεμότητες και τη λίστα των επίκαιρων. Μένει
+   * μόνο ως ιστορικό με την ετικέτα του `pastLabel`. Μόνο από σταθερά.
+   */
+  closedOn?: string
+  /** «Έκλεισε» για πρόγραμμα που σταμάτησε να δέχεται αιτήσεις· αλλιώς «Έληξε». */
+  closedWord?: 'Έληξε' | 'Έκλεισε'
 }
 
 // Επίσημα deep links (επαληθευμένα, ανοίγουν σε νέα καρτέλα).
@@ -100,6 +109,7 @@ export const REGULATORY_UPDATES_2026: RegulatoryUpdate[] = [
     summary: `Στις υφιστάμενες εμπορικές-επαγγελματικές μισθώσεις (ΠΔ 34/1995), από ${CAP_FROM} έως ${CAP_TO} η αναπροσαρμογή του μισθώματος δεν επιτρέπεται να ξεπεράσει το ${fpRate(RENT_CAP.pct)} επί του μισθώματος του ${CAP_YEAR - 1}, ακόμη κι αν οι αγοραίες τιμές ανέβηκαν περισσότερο. Το όριο ΔΕΝ ισχύει στην κατοικία, ούτε σε νέες μισθώσεις που υπογράφεις μέσα στο ${CAP_YEAR} (εκεί το μίσθωμα διαμορφώνεται ελεύθερα). Εξαιρούνται εκμισθωτές που είναι ΑΕΕΑΠ, εταιρείες που ανήκουν κατά πλειοψηφία σε Οργανισμούς Εναλλακτικών Επενδύσεων (ΟΕΕ), επιχειρήσεις εμπορικού κέντρου επιφάνειας τουλάχιστον 15.000 τ.μ. και εταιρείες που ανήκουν κατά 100% στο Δημόσιο.`,
     effective: `${CAP_FROM}–${CAP_TO}`, legalBasis: 'άρθρο 59 ν. 5255/2025 · άρθρο 96 ν. 5007/2022',
     sourceLabel: 'Μισθώσεις ακινήτων (ΑΑΔΕ)', sourceHref: SRC.aadeRentals, severity: 'warning',
+    closedOn: RENT_CAP.to,
   },
   {
     id: 'longterm-exemption-conditions',
@@ -159,6 +169,9 @@ export const REGULATORY_UPDATES_2026: RegulatoryUpdate[] = [
     summary: `Επιχορήγηση ανακαίνισης ${ANAK_RATES_TEXT}. Η επιχορήγηση φτάνει ${ANAK_CAP_TEXT}, ${ANAK_OTHER_TEXT}. Καλύπτει ${ANAK_SCOPE_TEXT}. ${ANAK_OBLIGATION_TEXT}. ${ANAK_STATUS_TEXT}.`,
     effective: '2026', legalBasis: `${ANAK_KYA} · ${ANAK_KYA_AMEND} · ${ANAK_KYA_AMEND2}`,
     sourceLabel: 'Ανακαίνιση Κατοικίας (stegasi.gov.gr)', sourceHref: SRC.anakainizo, severity: 'info',
+    // Η βεβαίωση επιλεξιμότητας έκλεισε 30/09/2026: για νέο κόσμο δεν είναι πια
+    // επικαιρότητα. Όποιος έχει βεβαίωση το βρίσκει στο ιστορικό της κάρτας.
+    closedOn: ANAK_CLOSED_ON, closedWord: 'Έκλεισε',
   },
   {
     id: 'dsti-ltv-limits',
@@ -171,7 +184,8 @@ export const REGULATORY_UPDATES_2026: RegulatoryUpdate[] = [
   {
     id: 'servicers-5072',
     area: 'servicers_funds', audiences: ['borrower', 'all'],
-    title: 'Servicers/funds: νέο πλαίσιο ν. 5072/2023',
+    // «νέο πλαίσιο» για νόμο του 2023, στη λίστα του 2026 (έλεγχος 06/12/2026).
+    title: 'Servicers και funds: το πλαίσιο του ν. 5072/2023',
     summary: 'Ο ν. 5072/2023 (ενσωμάτωση Οδηγίας ΕΕ 2021/2167) καθιέρωσε νέο πλαίσιο «διαχειριστών & αγοραστών πιστώσεων» με ενισχυμένη προστασία δανειοληπτών: υποχρεώσεις διαφάνειας/ενημέρωσης, Κώδικας Δεοντολογίας, δικαίωμα καταγγελίας στην ΤτΕ και προθεσμίες πριν τον πλειστηριασμό. Αν οφειλή σου πέρασε σε servicer, μπορείς συχνά να διαπραγματευτείς ρύθμιση και να ζητήσεις απόδειξη νομιμοποίησης της αλυσίδας μεταβίβασης.',
     effective: '2023+ (ισχύον 2026)', legalBasis: 'ν. 5072/2023 (αντικατέστησε τον ν. 4354/2015)',
     severity: 'info',
@@ -230,9 +244,32 @@ export const REGULATORY_UPDATES_2026: RegulatoryUpdate[] = [
   },
 ]
 
+// ═══ ΟΣΑ ΕΛΗΞΑΝ ΔΕΝ ΕΙΝΑΙ ΕΠΙΚΑΙΡΟΤΗΤΑ (06/12/2026) ═══════════════════════
+// Το «Ανακαινίζω 2026» έκλεισε 30/09/2026 και δύο μήνες μετά φαινόταν ακόμη
+// στα «N νέα» της αρχικής και στους «επίκαιρους κανόνες» της Λογιστικής. Η
+// λήξη ζει στην εγγραφή (`closedOn`) και το φίλτρο βγαίνει από το ημερολόγιο.
+// Δοκιμή: updates2026.expiry.test.ts.
+
+/** Έληξε ο κανόνας; Η ίδια η ημέρα του `closedOn` μετρά ακόμη. */
+export function isPastUpdate(u: RegulatoryUpdate, today: string = athensToday()): boolean {
+  return !!u.closedOn && u.closedOn < today
+}
+/** Οι κανόνες που ισχύουν ακόμη για νέο κόσμο. */
+export function liveUpdates(today: string = athensToday()): RegulatoryUpdate[] {
+  return REGULATORY_UPDATES_2026.filter(u => !isPastUpdate(u, today))
+}
+/** Όσα έληξαν: μόνο ως ιστορικό, ποτέ ως «νέο» ή εκκρεμότητα. */
+export function pastUpdates(today: string = athensToday()): RegulatoryUpdate[] {
+  return REGULATORY_UPDATES_2026.filter(u => isPastUpdate(u, today))
+}
+/** «Έληξε 31/12/2026», «Έκλεισε 30/09/2026». Κενό για κανόνα χωρίς λήξη. */
+export function pastLabel(u: RegulatoryUpdate): string {
+  return u.closedOn ? `${u.closedWord ?? 'Έληξε'} ${grDate(u.closedOn)}` : ''
+}
+
 /** Οι επίκαιροι κανόνες που έχουν νόημα για ένα συγκεκριμένο προφίλ χρήστη. */
-export function updatesForAudience(audience: UpdateAudience): RegulatoryUpdate[] {
-  return REGULATORY_UPDATES_2026.filter(u => u.audiences.includes(audience) || u.audiences.includes('all'))
+export function updatesForAudience(audience: UpdateAudience, today: string = athensToday()): RegulatoryUpdate[] {
+  return liveUpdates(today).filter(u => u.audiences.includes(audience) || u.audiences.includes('all'))
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -305,8 +342,8 @@ export interface ActionableUpdate {
  * ακινήτου να μη βλέπει υποχρεώσεις βραχυχρόνιας, (β) η ύπαρξη καταγραμμένης
  * ενέργειας, ώστε καμία ενημέρωση να μη γίνεται εκκρεμότητα «επειδή υπάρχει».
  */
-export function actionableUpdatesFor(audience: UpdateAudience): ActionableUpdate[] {
-  return updatesForAudience(audience)
+export function actionableUpdatesFor(audience: UpdateAudience, today: string = athensToday()): ActionableUpdate[] {
+  return updatesForAudience(audience, today)
     .filter(u => (u.severity === 'action' || u.severity === 'warning') && !!UPDATE_ACTIONS[u.id])
     .map(u => ({ update: u, action: UPDATE_ACTIONS[u.id] }))
 }
