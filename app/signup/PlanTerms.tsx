@@ -18,7 +18,7 @@ import type { PlanId } from '@/lib/billing/plans';
 /** Το λεκτικό του κουμπιού ανά πακέτο του `?plan=`· `none` χωρίς πακέτο. */
 export type SignupCtas = Record<PlanId | 'none', string>;
 
-interface SignupTerms { planTerms: string | null; trialBadge: string | null; ctas?: SignupCtas | null }
+interface SignupTerms { planTerms: string | null; trialBadge: string | null; surveyBadge?: string | null; ctas?: SignupCtas | null }
 
 const PlanTermsContext = createContext<SignupTerms>({ planTerms: null, trialBadge: null, ctas: null });
 
@@ -31,6 +31,9 @@ export const usePlanTerms = (): string | null => useContext(PlanTermsContext).pl
 
 /** Το σήμα της δοκιμής δίπλα στον τίτλο, από το `billingWords().trialBadge`. */
 export const useTrialBadge = (): string | null => useContext(PlanTermsContext).trialBadge;
+
+/** Το ίδιο σήμα για όποιον έρχεται από την έρευνα ιδιοκτητών (`SURVEY_TRIAL_WORDS.signupBadge`). */
+export const useSurveyBadge = (): string | null => useContext(PlanTermsContext).surveyBadge ?? null;
 
 /**
  * ΤΟ ΛΕΚΤΙΚΟ ΤΟΥ ΚΟΥΜΠΙΟΥ ΕΡΧΕΤΑΙ ΕΤΟΙΜΟ ΑΠΟ ΤΟΝ ΔΙΑΚΟΜΙΣΤΗ (07.10.2026).

@@ -102,7 +102,7 @@ export async function loadWeeklyInput(db: Db, u: DigestUser, today: string, appU
   const plan = effectivePlan({
     plan: f.plan, profileType: storedType, partner: !partnerR.error && !!partnerR.data,
     compPlan: f.compPlan, compUntil: f.compUntil, trialUsedAt: f.trialUsedAt, holdPlan: f.holdPlan, holdUntil: f.holdUntil,
-    bonusProperties: f.bonusProperties, bonusUntil: f.bonusUntil, createdAt: u.createdAt ?? null,
+    bonusProperties: f.bonusProperties, bonusUntil: f.bonusUntil, createdAt: u.createdAt ?? null, trialSource: u.trialSource,
   });
   const profileType = planAtLeast(plan, PROFESSIONAL_MIN_PLAN) ? storedType : 'individual';
   const form = dossierSeedForm(defaultBusinessMode(profileType === 'professional', legalForm), legalForm);

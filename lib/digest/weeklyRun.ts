@@ -23,6 +23,8 @@ export interface DigestUser {
   id: string; email: string; name: string | null; lang: 'el' | 'en';
   /** Για τη δοκιμή του πακέτου (`effectivePlan`), όπως στον πίνακα. */
   createdAt?: string | null;
+  /** Η πηγή της δοκιμής (`app_metadata.trial`): η έρευνα ιδιοκτητών δίνει μεγαλύτερη. */
+  trialSource?: unknown;
 }
 
 export interface EnqueueRow {
@@ -61,6 +63,7 @@ export interface RawUser {
   email?: string | null;
   email_confirmed_at?: string | null;
   user_metadata?: Record<string, unknown> | null;
+  app_metadata?: Record<string, unknown> | null;
 }
 
 /** Η διαδρομή μέσα στην εφαρμογή, χωρίς τη διεύθυνσή της. */
@@ -73,7 +76,7 @@ export function digestUsersOf(raw: readonly RawUser[]): DigestUser[] {
     const email = String(u.email || '').trim();
     if (!email || !u.email_confirmed_at || !weeklyDigestOn(u.user_metadata)) continue;
     const name = typeof u.user_metadata?.full_name === 'string' && u.user_metadata.full_name.trim() ? u.user_metadata.full_name.trim() : null;
-    out.push({ id: u.id, email, name, lang: msgLocale(u.user_metadata), createdAt: u.created_at ?? null });
+    out.push({ id: u.id, email, name, lang: msgLocale(u.user_metadata), createdAt: u.created_at ?? null, trialSource: u.app_metadata?.trial ?? null });
   }
   return out;
 }

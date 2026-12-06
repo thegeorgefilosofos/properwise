@@ -16,7 +16,7 @@
 // και να το μοιράζονται client (UI gating) και server (RLS/trigger έχει δικό του).
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { PLANS, propertyAllowance, PLAN_ORDER, TRIAL_DAYS, BILLING_CYCLES, normalizePlan, type PlanId, type BillingCycle } from './plans';
+import { PLANS, propertyAllowance, PLAN_ORDER, TRIAL_DAYS, SURVEY_TRIAL_DAYS, TRIAL_SOURCE_SURVEY, BILLING_CYCLES, normalizePlan, type PlanId, type BillingCycle } from './plans';
 import { pastDueUntil } from './subscription';
 
 export type ProfileType = 'individual' | 'professional';
@@ -210,6 +210,12 @@ export interface EntitlementInput {
   holdUntil?: string | null;
   /** Ημερομηνία δημιουργίας λογαριασμού (ISO) — βάση για τη δωρεάν δοκιμή. */
   createdAt?: string | null;
+  /**
+   * Από πού ήρθε ο λογαριασμός, για το μήκος της δοκιμής: το `app_metadata.trial`
+   * που γράφει η βάση (όχι ο χρήστης). `TRIAL_SOURCE_SURVEY` δίνει
+   * `SURVEY_TRIAL_DAYS`· οτιδήποτε άλλο, `TRIAL_DAYS`.
+   */
+  trialSource?: unknown;
   /** Θέσεις ακινήτου κερδισμένες από συστάσεις (billing_profiles.bonus_properties). */
   bonusProperties?: number | null;
   /** Ώς πότε ισχύουν οι κερδισμένες θέσεις (ISO). Χωρίς αυτό δεν μετρούν. */
@@ -266,6 +272,17 @@ export interface TrialState { active: boolean; daysLeft: number; endsAt: string 
  */
 export const TRIAL_PLAN: PlanId = 'owner';
 
+/**
+ * Οι ημέρες της δοκιμής για την πηγή του λογαριασμού. Ο ίδιος κανόνας ζει στη
+ * `public.trial_days_for(uuid)` της βάσης (20261206120000).
+ *
+ * ΜΟΝΟ Η ΑΚΡΙΒΗΣ ΠΗΓΗ. Ο,τι δεν είναι το κείμενο `TRIAL_SOURCE_SURVEY` (κενό,
+ * άλλη λέξη, αντικείμενο) παίρνει τη συνηθισμένη δοκιμή.
+ */
+export function trialDaysFor(source: unknown): number {
+  return source === TRIAL_SOURCE_SURVEY ? SURVEY_TRIAL_DAYS : TRIAL_DAYS;
+}
+
 export function trialState(input: EntitlementInput): TrialState {
   const off: TrialState = { active: false, daysLeft: 0, endsAt: null };
   // ── Η ΔΟΚΙΜΗ ΕΙΝΑΙ ΜΙΑ ΑΝΑ ΛΟΓΑΡΙΑΣΜΟ ──────────────────────────────
@@ -282,7 +299,8 @@ export function trialState(input: EntitlementInput): TrialState {
   const start = new Date(input.createdAt).getTime();
   if (!Number.isFinite(start)) return off;
   const now = input.now ?? Date.now();
-  const end = start + TRIAL_DAYS * 86400000;
+  // Το μήκος από την πηγή του λογαριασμού: η έρευνα ιδιοκτητών δίνει περισσότερες.
+  const end = start + trialDaysFor(input.trialSource) * 86400000;
   const endsAt = new Date(end).toISOString();
   if (end <= now) return { active: false, daysLeft: 0, endsAt };
   return { active: true, daysLeft: Math.ceil((end - now) / 86400000), endsAt };

@@ -30,7 +30,8 @@ import { fe } from '@/lib/core/format';
 import { isReferralCode } from '@/lib/referral/code';
 import { oauthPatch, signupData } from '@/lib/auth/signupConsent'
 import { applyNews, newsParam, pendingNews, type NewsChoice } from '@/lib/auth/signupNews'
-import { usePlanTerms, useTrialBadge, useSignupCta } from './PlanTerms'
+import { usePlanTerms, useTrialBadge, useSurveyBadge, useSignupCta } from './PlanTerms'
+import { isSurveyCode, SURVEY_CODE_PARAM } from '@/lib/erevna/code'
 import { localeOfPath, metaLocale, LOCALE_META_KEY, type Locale } from '@/lib/i18n/locale'
 import { useCaptcha } from '../useCaptcha'
 import { captchaOptions } from '@/lib/auth/captcha'
@@ -184,6 +185,7 @@ export default function SignupPage() {
   // Από το billingWords, στον διακομιστή (layout.tsx): `null` όσο το ταμείο χρεώνει.
   const planTerms = usePlanTerms()
   const trialBadge = useTrialBadge()
+  const surveyBadge = useSurveyBadge()
   // ── ΙΔΙΟΚΤΗΤΗΣ Ή ΓΡΑΦΕΙΟ ───────────────────────────────────────────────
   // Ο τύπος του λογαριασμού ορίζεται εδώ και δεν αλλάζει: ο λογαριασμός
   // γραφείου βλέπει πελάτες και δεν καταχωρεί ακίνητα (20261104120000). Το
@@ -229,6 +231,11 @@ export default function SignupPage() {
   // συνδρομή δεν έχει τι να ακούσει.
   const query = useSyncExternalStore(SEARCH_NEVER_CHANGES, readSearch, () => '')
   const refCode = new URLSearchParams(query).get('ref') || ''
+  // Ο ΚΩΔΙΚΟΣ ΤΗΣ ΕΡΕΥΝΑΣ ΙΔΙΟΚΤΗΤΩΝ (/erevna). Μόνο το σχήμα κρίνεται εδώ· τον
+  // εξαργυρώνει η βάση, μία φορά, σε νέο λογαριασμό (20261206120000).
+  const surveyRaw = new URLSearchParams(query).get(SURVEY_CODE_PARAM)
+  const surveyCode = isSurveyCode(surveyRaw) ? surveyRaw : ''
+  const eyebrow = surveyCode && !A && surveyBadge ? surveyBadge : trialBadge
   // ΤΟ ΠΑΚΕΤΟ ΠΟΥ ΔΙΑΛΕΞΕ Ο ΕΠΙΣΚΕΠΤΗΣ ΣΤΟΝ ΤΙΜΟΚΑΤΑΛΟΓΟ. Φτάνει ως `?plan=`
   // από την κάρτα που πάτησε. Χωρίς αυτό, η μόνη απόφαση που πήρε στην αρχική
   // σελίδα χανόταν στη μετάβαση και η εγγραφή ξεκινούσε σαν να μην είχε
@@ -450,6 +457,7 @@ export default function SignupPage() {
     const back = new URLSearchParams(carried(query))
     back.set('oauth', '1')
     if (refCode) back.set('ref', refCode)
+    if (surveyCode) back.set(SURVEY_CODE_PARAM, surveyCode)
     back.set('news', newsParam(news))
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
@@ -563,7 +571,7 @@ export default function SignupPage() {
         emailRedirectTo: confirmRedirect(firm ? firmQuery(query) : query),
         data: signupData({
           firm: firm ? { account_kind: 'firm', firm_name: firmName.trim(), firm_afm: firmAfm, firm_kind: firmKind, firm_terms_version: FIRM_TERMS_VERSION } : null,
-          news, refCode, plan: chosenPlan, cycle: chosenCycle, locale: A ? 'en' : undefined,
+          news, refCode, plan: chosenPlan, cycle: chosenCycle, locale: A ? 'en' : undefined, erevna: surveyCode,
         }),
       },
     })
@@ -782,7 +790,8 @@ export default function SignupPage() {
                   μένουν ζευγάρι. Λέγεται ΜΙΑ φορά: με διαλεγμένο πακέτο τη λέει
                   η κάρτα του πακέτου. Το κείμενο έρχεται από το billingWords. */}
               {/* Το γραφείο δεν πληρώνει και δεν έχει δοκιμή: η ετικέτα της δοκιμής δεν το αφορά. */}
-              {!chosenPlan && !firm && trialBadge && <div className="lp-eyebrow" style={{ marginBottom: 10 }}>{trialBadge}</div>}
+              {/* Από την έρευνα ιδιοκτητών: η δοκιμή της έρευνας, από το billingWords. */}
+              {!chosenPlan && !firm && eyebrow && <div className="lp-eyebrow" style={{ marginBottom: 10 }}>{eyebrow}</div>}
               <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em', lineHeight: 1.2, margin: '0 0 8px' }}>{S ? S.title : 'Δημιουργία λογαριασμού'}</h1>
               <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: '0 0 24px' }}>
                 {S ? S.haveAccount : 'Έχεις ήδη λογαριασμό;'}{' '}
