@@ -3,44 +3,57 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // Η ΕΡΕΥΝΑ, ΜΙΑ ΕΡΩΤΗΣΗ ΑΝΑ ΟΘΟΝΗ
 // ─────────────────────────────────────────────────────────────────────────
-// Εισαγωγή, έξι ερωτήσεις, ευχαριστώ. Οι επιλογές είναι πραγματικά πεδία
-// (radio, checkbox) μέσα σε ετικέτες: Tab, βέλη και κενό δουλεύουν χωρίς
-// δικό μας κώδικα και ο αναγνώστης οθόνης τα ανακοινώνει σωστά. Στον
-// υπολογιστή, τα ψηφία 1 έως 6 διαλέγουν και το Enter προχωρά.
+// Εισαγωγή, έως δέκα οθόνες, ευχαριστώ. Η πρώτη ερώτηση χωρίζει τον
+// επισκέπτη σε ομάδα και η διαδρομή (`pathFor` στο lib/erevna/answers.ts)
+// αλλάζει ανάλογα: ο ενοικιαστής βλέπει έξι οθόνες, όποιος απαντά «τίποτα
+// τον τελευταίο χρόνο» δύο λιγότερες. Η γραμμή προόδου έχει ένα κομμάτι ανά
+// οθόνη της ΤΡΕΧΟΥΣΑΣ διαδρομής, οπότε μικραίνει μαζί της.
 //
-// Η μονή επιλογή προχωρά μόνη της μετά από ένα σύντομο διάστημα, ώστε να
-// φανεί τι πατήθηκε. Η πολλαπλή περιμένει το «Συνέχεια».
+// Οι επιλογές είναι πραγματικά πεδία (radio, checkbox) μέσα σε ετικέτες: Tab,
+// βέλη και κενό δουλεύουν χωρίς δικό μας κώδικα και ο αναγνώστης οθόνης τα
+// ανακοινώνει σωστά. Στον υπολογιστή, τα ψηφία 1 έως 9 διαλέγουν και το Enter
+// προχωρά. Η μονή επιλογή προχωρά μόνη της μετά από ένα σύντομο διάστημα,
+// ώστε να φανεί τι πατήθηκε· η πολλαπλή περιμένει το «Συνέχεια».
 //
 // Με κάθε αλλαγή οθόνης η εστίαση πηγαίνει στον τίτλο της ερώτησης, ώστε ο
 // αναγνώστης οθόνης να ξεκινά από την ερώτηση και όχι από το τέλος της σελίδας.
+//
+// ΤΑ ΠΟΣΑ (έξοδα, «πόσα θα έδινες») έρχονται έτοιμα από τον διακομιστή
+// (lib/erevna/money.ts, από το PLANS)· εδώ δεν γράφεται κανένα.
 // ═══════════════════════════════════════════════════════════════════════════
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { BrandLogo } from '@/components/BrandMark';
 import {
-  PROPERTY_COUNTS, USES, TIME_SINKS, MAX_TIME_SINKS, WISH_MAX, QUESTION_COUNT,
-  checkSurveyAnswers, type Option,
+  SEGMENTS, FRICTIONS, PROFILE_BY, TASK_BY, TOOLS_BY, HOURS_BY, NONE, STORY_MAX, MAX_QUESTIONS,
+  pathFor, textFor, checkSurveyAnswers, type Option, type Segment, type Step,
 } from '@/lib/erevna/answers';
 
 export interface SurveyWords { gift: string; emailAsk: string; done: string; cta: string; once: string }
+export interface SurveyMoney { spend: Option[]; wtp: Option[] }
 
 type Draft = {
-  properties: string | null;
-  uses: string[];
-  timeSinks: string[];
-  accountant: boolean | null;
-  wish: string;
+  segment: Segment | null;
+  profile: string | null;
+  lastTask: string | null;
+  friction: string | null;
+  story: string;
+  tools: string[];
+  hours: string | null;
+  spend: string | null;
+  wtp: string | null;
   email: string;
 };
 
-const EMPTY: Draft = { properties: null, uses: [], timeSinks: [], accountant: null, wish: '', email: '' };
-const ACCOUNTANT: readonly Option[] = [{ id: 'yes', label: 'Ναι' }, { id: 'no', label: 'Όχι' }];
+const EMPTY: Draft = { segment: null, profile: null, lastTask: null, friction: null, story: '', tools: [], hours: null, spend: null, wtp: null, email: '' };
 const ADVANCE_MS = 260;
+type Single = 'segment' | 'profile' | 'lastTask' | 'friction' | 'hours' | 'spend' | 'wtp';
 
 type Done = { link: string | null; mailed: boolean; email: string };
 
-export function Survey({ words }: { words: SurveyWords }) {
-  const [step, setStep] = useState(0);
+export function Survey({ words, money }: { words: SurveyWords; money: SurveyMoney }) {
+  // -1 είναι η εισαγωγή· 0 και πάνω, η θέση στην τρέχουσα διαδρομή.
+  const [at, setAt] = useState(-1);
   const [d, setD] = useState<Draft>(EMPTY);
   const [hp, setHp] = useState('');
   const [busy, setBusy] = useState(false);
@@ -50,32 +63,58 @@ export function Survey({ words }: { words: SurveyWords }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const first = useRef(true);
 
+  const path = pathFor(d.segment, d.lastTask);
+  const step: Step | null = at >= 0 ? path[at] ?? null : null;
+  const seg: Segment = d.segment ?? 'long';
+  const ownerSeg = seg === 'tenant' ? 'long' : seg;
+
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     heading.current?.focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
-  }, [step, done]);
+  }, [at, done]);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
-  const go = useCallback((to: number) => { setError(''); setStep(to); }, []);
+  const go = useCallback((to: number) => { setError(''); setAt(to); }, []);
   const later = (to: number) => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => go(to), ADVANCE_MS);
   };
 
-  const canNext = [
-    true,
-    d.properties !== null,
-    d.uses.length > 0,
-    d.timeSinks.length > 0,
-    d.accountant !== null,
-    true,
-    true,
-  ][step] ?? false;
+  const optionsFor = (s: Step | null): readonly Option[] | null => {
+    switch (s) {
+      case 'segment': return SEGMENTS;
+      case 'profile': return PROFILE_BY[seg];
+      case 'lastTask': return TASK_BY[seg];
+      case 'friction': return FRICTIONS;
+      case 'tools': return TOOLS_BY[ownerSeg];
+      case 'hours': return HOURS_BY[ownerSeg];
+      case 'spend': return money.spend;
+      case 'wtp': return money.wtp;
+      default: return null;
+    }
+  };
+
+  const answered = (s: Step | null): boolean => {
+    if (s === null) return false;
+    if (s === 'story' || s === 'email') return true;
+    if (s === 'tools') return d.tools.length > 0;
+    return d[s] !== null;
+  };
 
   async function submit() {
     if (busy) return;
-    const payload = { properties: d.properties, uses: d.uses, timeSinks: d.timeSinks, accountant: d.accountant, wish: d.wish, email: d.email, hp };
+    const on = new Set(path);
+    const payload = {
+      segment: d.segment, profile: d.profile, lastTask: d.lastTask,
+      friction: on.has('friction') ? d.friction : null,
+      story: on.has('story') ? d.story : null,
+      tools: on.has('tools') ? d.tools : null,
+      hours: on.has('hours') ? d.hours : null,
+      spend: on.has('spend') ? d.spend : null,
+      wtp: on.has('wtp') ? d.wtp : null,
+      email: d.email, hp,
+    };
     const checked = checkSurveyAnswers(payload);
     if (!checked.ok) { setError(checked.error); return; }
     setBusy(true); setError('');
@@ -91,27 +130,37 @@ export function Survey({ words }: { words: SurveyWords }) {
     }
   }
 
-  const next = () => { if (!canNext) return; if (step === QUESTION_COUNT) void submit(); else go(step + 1); };
-
-  const toggle = (list: string[], id: string, max = Infinity) =>
-    list.includes(id) ? list.filter(x => x !== id) : list.length >= max ? list : [...list, id];
+  const canNext = answered(step);
+  const last = at === path.length - 1;
+  const next = () => { if (!canNext) return; if (last) void submit(); else go(at + 1); };
 
   const pick = (id: string) => {
-    if (step === 1) { setD(v => ({ ...v, properties: id })); later(2); }
-    else if (step === 2) setD(v => ({ ...v, uses: toggle(v.uses, id) }));
-    else if (step === 3) setD(v => ({ ...v, timeSinks: toggle(v.timeSinks, id, MAX_TIME_SINKS) }));
-    else if (step === 4) { setD(v => ({ ...v, accountant: id === 'yes' })); later(5); }
+    if (!step) return;
+    if (step === 'tools') {
+      setD(v => ({ ...v, tools: v.tools.includes(id) ? v.tools.filter(x => x !== id) : [...v.tools, id] }));
+      return;
+    }
+    const key = step as Single;
+    setD(v => {
+      const n = { ...v, [key]: id };
+      // Αλλαγή ομάδας: οι επιλογές των επόμενων ερωτήσεων είναι άλλες.
+      if (key === 'segment' && v.segment !== id) Object.assign(n, { profile: null, lastTask: null, friction: null, story: '', tools: [], hours: null });
+      // «Τίποτα τον τελευταίο χρόνο»: δεν υπάρχει «εκείνη η φορά».
+      if (key === 'lastTask' && id === NONE) Object.assign(n, { friction: null, story: '' });
+      return n;
+    });
+    later(at + 1);
   };
 
   // Πληκτρολόγιο: ψηφία για επιλογή, Enter για συνέχεια. Οχι μέσα σε πεδίο
   // κειμένου. Ξαναδένεται σε κάθε απόδοση, ώστε να βλέπει την τρέχουσα οθόνη.
-  const options = step === 1 ? PROPERTY_COUNTS : step === 2 ? USES : step === 3 ? TIME_SINKS : step === 4 ? ACCOUNTANT : null;
+  const options = optionsFor(step);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (done || e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
       const typing = t?.tagName === 'TEXTAREA' || (t?.tagName === 'INPUT' && (t as HTMLInputElement).type !== 'radio' && (t as HTMLInputElement).type !== 'checkbox');
-      if (e.key === 'Enter' && !typing && step > 0 && t?.tagName !== 'BUTTON' && t?.tagName !== 'A') { e.preventDefault(); next(); return; }
+      if (e.key === 'Enter' && !typing && at >= 0 && t?.tagName !== 'BUTTON' && t?.tagName !== 'A') { e.preventDefault(); next(); return; }
       if (typing || !options) return;
       const n = Number(e.key);
       if (Number.isInteger(n) && n >= 1 && n <= options.length) { e.preventDefault(); pick(options[n - 1].id); }
@@ -120,7 +169,10 @@ export function Survey({ words }: { words: SurveyWords }) {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  const progress = done ? 1 : step / (QUESTION_COUNT + 1);
+  const total = path.length;
+  const filled = done ? total : Math.max(0, at);
+  const q = step && step !== 'email' ? textFor(step, seg) : null;
+  const selected = (s: Step): string[] => (s === 'tools' ? d.tools : s === 'story' || s === 'email' ? [] : d[s] ? [d[s] as string] : []);
 
   return (
     <div className="ev">
@@ -130,11 +182,14 @@ export function Survey({ words }: { words: SurveyWords }) {
           <Link href="/" className="lp-link" aria-label="PROPERWISE, αρχική" style={{ display: 'flex', textDecoration: 'none', color: 'var(--text-primary)' }}>
             <BrandLogo />
           </Link>
-          {step > 0 && !done && <span className="ev-count" aria-hidden="true">{step} / {QUESTION_COUNT}</span>}
+          {at >= 0 && !done && <span className="ev-count" aria-hidden="true">{at + 1} / {total}</span>}
         </div>
-        <div className="ev-bar" role="progressbar" aria-label="Πρόοδος της έρευνας" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
-          <span style={{ width: `${progress * 100}%` }} />
-        </div>
+        {at >= 0 && (
+          <div className="ev-bar" role="progressbar" aria-label="Πρόοδος της έρευνας" aria-valuemin={0} aria-valuemax={total} aria-valuenow={filled}
+            aria-valuetext={done ? 'Ολοκληρώθηκε' : `Ερώτηση ${at + 1} από ${total}`}>
+            {path.map((s, i) => <span key={`${s}-${i}`} className={i < filled ? 'is-done' : i === at && !done ? 'is-now' : ''} />)}
+          </div>
+        )}
       </header>
 
       <main className="ev-main" id="main">
@@ -155,34 +210,28 @@ export function Survey({ words }: { words: SurveyWords }) {
             </>}
             <p className="ev-fine" style={{ marginTop: 28 }}><Link href="/" className="ev-link">Πίσω στην αρχική</Link></p>
           </section>
-        ) : step === 0 ? (
+        ) : at < 0 ? (
           <section className="ev-card" key="intro">
-            <p className="ev-eyebrow">Έρευνα ιδιοκτητών · 2 λεπτά</p>
+            <p className="ev-eyebrow">Έρευνα ιδιοκτητών · 3&nbsp;λεπτά</p>
             <h1 className="ev-q ev-hero" tabIndex={-1} ref={heading}>Πες μας τι σε δυσκολεύει με τα ακίνητά σου.</h1>
-            <p className="ev-lede">Έξι σύντομες ερωτήσεις. Οι απαντήσεις σου αποφασίζουν τι θα φτιάξουμε στη συνέχεια.</p>
+            <p className="ev-lede">Ρωτάμε τι έγινε, όχι τι θα ήθελες. Έως {MAX_QUESTIONS} σύντομες ερωτήσεις. Από τις απαντήσεις αποφασίζουμε τι θα φτιάξουμε.</p>
             <div className="ev-gift">
               <Gift />
               <span>{words.gift}</span>
             </div>
-            <button type="button" className="ev-btn ev-btn-wide" onClick={() => go(1)}>Ξεκίνα<Arrow /></button>
+            <button type="button" className="ev-btn ev-btn-wide" onClick={() => go(0)}>Ξεκίνα<Arrow /></button>
             <p className="ev-fine" style={{ marginTop: 14 }}>Χωρίς λογαριασμό. Το email στο τέλος είναι προαιρετικό.</p>
           </section>
         ) : (
-          <section className="ev-card" key={step}>
-            <p className="ev-step">Ερώτηση {step} από {QUESTION_COUNT}</p>
-            {step === 1 && <Choice title="Πόσα ακίνητα έχεις;" name="properties" options={PROPERTY_COUNTS} type="radio" selected={d.properties ? [d.properties] : []} onPick={pick} heading={heading} />}
-            {step === 2 && <Choice title="Τι κάνεις με αυτά;" hint="Διάλεξε όσα ισχύουν." name="uses" options={USES} type="checkbox" selected={d.uses} onPick={pick} heading={heading} />}
-            {step === 3 && <Choice title="Τι σου τρώει τον περισσότερο χρόνο;" hint={`Διάλεξε έως ${MAX_TIME_SINKS}.`} name="timeSinks" options={TIME_SINKS} type="checkbox" max={MAX_TIME_SINKS} selected={d.timeSinks} onPick={pick} heading={heading} />}
-            {step === 4 && <Choice title="Έχεις λογιστή για τα ακίνητα;" name="accountant" options={ACCOUNTANT} type="radio" selected={d.accountant === null ? [] : [d.accountant ? 'yes' : 'no']} onPick={pick} heading={heading} />}
-            {step === 5 && <>
-              <h1 className="ev-q" tabIndex={-1} ref={heading}><label htmlFor="ev-wish">Τι θα ήθελες να γίνεται μόνο του;</label></h1>
-              <p className="ev-hint" id="ev-wish-hint">Προαιρετικό. Μία πρόταση αρκεί.</p>
-              <textarea id="ev-wish" className="ev-field ev-area" aria-describedby="ev-wish-hint" maxLength={WISH_MAX} value={d.wish}
-                placeholder="π.χ. να μου θυμίζει πότε λήγει κάθε μίσθωση"
-                onChange={e => setD(v => ({ ...v, wish: e.target.value }))} />
-              {d.wish.length > WISH_MAX * 0.8 && <p className="ev-fine" aria-live="polite">{WISH_MAX - d.wish.length} χαρακτήρες ακόμη</p>}
+          <section className="ev-card" key={`${step}-${at}`}>
+            {step === 'story' && q && <>
+              <h1 className="ev-q" tabIndex={-1} ref={heading}><label htmlFor="ev-story">{q.title}</label></h1>
+              <p className="ev-hint" id="ev-story-hint">{q.hint}</p>
+              <textarea id="ev-story" className="ev-field ev-area" aria-describedby="ev-story-hint" maxLength={STORY_MAX} value={d.story}
+                onChange={e => setD(v => ({ ...v, story: e.target.value }))} />
+              {d.story.length > STORY_MAX * 0.8 && <p className="ev-fine" aria-live="polite">{STORY_MAX - d.story.length} χαρακτήρες ακόμη</p>}
             </>}
-            {step === 6 && <form onSubmit={e => { e.preventDefault(); next(); }} noValidate>
+            {step === 'email' && <form onSubmit={e => { e.preventDefault(); next(); }} noValidate>
               <h1 className="ev-q" tabIndex={-1} ref={heading}><label htmlFor="ev-email">{words.emailAsk}</label></h1>
               <p className="ev-hint" id="ev-email-hint">Προαιρετικό. Θα σου στείλουμε μόνο τον σύνδεσμο, μία φορά.</p>
               <input id="ev-email" className="ev-field" type="email" inputMode="email" autoComplete="email" spellCheck={false}
@@ -198,21 +247,25 @@ export function Survey({ words }: { words: SurveyWords }) {
               </p>
               <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
             </form>}
+            {step && q && options && (
+              <Choice title={q.title} hint={q.hint} name={step} options={options} type={step === 'tools' ? 'checkbox' : 'radio'}
+                selected={selected(step)} onPick={pick} heading={heading} />
+            )}
 
             {error && <p className="ev-error" role="alert">{error}</p>}
 
             <div className="ev-actions">
-              <button type="button" className="ev-ghost" onClick={() => go(step - 1)}>
+              <button type="button" className="ev-ghost" onClick={() => go(at - 1)}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 Πίσω
               </button>
-              {step === QUESTION_COUNT ? (
+              {last ? (
                 <button type="button" className="ev-btn" onClick={next} disabled={busy} aria-busy={busy}>
                   {busy ? 'Αποστολή…' : d.email.trim() ? 'Αποστολή' : 'Αποστολή χωρίς email'}
                 </button>
               ) : (
                 <button type="button" className="ev-btn" onClick={next} disabled={!canNext}>
-                  {step === 5 && !d.wish.trim() ? 'Παράλειψη' : 'Συνέχεια'}<Arrow />
+                  {step === 'story' && !d.story.trim() ? 'Παράλειψη' : 'Συνέχεια'}<Arrow />
                 </button>
               )}
             </div>
@@ -227,31 +280,30 @@ export function Survey({ words }: { words: SurveyWords }) {
   );
 }
 
-function Choice({ title, hint, name, options, type, selected, max, onPick, heading }: {
+function Choice({ title, hint, name, options, type, selected, onPick, heading }: {
   title: string; hint?: string; name: string; options: readonly Option[]; type: 'radio' | 'checkbox';
-  selected: string[]; max?: number; onPick: (id: string) => void; heading: React.RefObject<HTMLHeadingElement | null>;
+  selected: string[]; onPick: (id: string) => void; heading: React.RefObject<HTMLHeadingElement | null>;
 }) {
-  const full = max !== undefined && selected.length >= max;
   const hintId = `ev-${name}-hint`;
   return (
     <fieldset className="ev-set" aria-describedby={hint ? hintId : undefined}>
       <legend className="sr-only">{title}</legend>
       <h1 className="ev-q" tabIndex={-1} ref={heading} aria-hidden="true">{title}</h1>
-      {/* Με όριο, η γραμμή μετρά: «Διάλεξες 1 από 2.» μόλις διαλέξει κάτι. */}
-      {hint ? <p className="ev-hint" id={hintId} aria-live="polite">{max !== undefined && selected.length > 0 ? `Διάλεξες ${selected.length} από ${max}.` : hint}</p> : <div style={{ height: 16 }} />}
+      {hint ? <p className="ev-hint" id={hintId}>{hint}</p> : <div style={{ height: 16 }} />}
       <div className="ev-opts">
         {options.map((o, i) => {
           const on = selected.includes(o.id);
-          const off = full && !on;
           return (
-            <label key={o.id} className={`ev-opt${on ? ' is-on' : ''}${off ? ' is-off' : ''}`}>
-              <input className="sr-only" type={type} name={name} value={o.id} checked={on} disabled={off}
-                onChange={() => onPick(o.id)} />
+            <label key={o.id} className={`ev-opt${on ? ' is-on' : ''}`}>
+              <input className="sr-only" type={type} name={name} value={o.id} checked={on} onChange={() => onPick(o.id)} />
               <span className={`ev-mark ev-mark-${type}`} aria-hidden="true">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
               </span>
-              <span className="ev-opt-label">{o.label}</span>
-              <kbd className="ev-key" aria-hidden="true">{i + 1}</kbd>
+              <span className="ev-opt-label">
+                {o.label}
+                {o.note && <span className="ev-opt-note">{o.note}</span>}
+              </span>
+              {i < 9 && <kbd className="ev-key" aria-hidden="true">{i + 1}</kbd>}
             </label>
           );
         })}
@@ -274,33 +326,33 @@ const Gift = (): ReactNode => (
 // και σκοτεινό θέμα από τις ίδιες μεταβλητές. Χωρίς ετικέτες μέσα (guard-style-tags).
 const CSS = `
 .ev { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg-base); color: var(--text-primary); }
-.ev-top { position: sticky; top: 0; z-index: 2; background: var(--bg-base); }
+.ev-top { position: sticky; top: 0; z-index: 2; background: var(--bg-base); padding-bottom: 2px; }
 .ev-top-in { max-width: 640px; margin: 0 auto; height: 60px; padding: 0 var(--pub-gutter, 16px); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .ev-count { font-size: 13px; font-weight: 500; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
-.ev-bar { height: 3px; background: var(--border-subtle); }
-.ev-bar > span { display: block; height: 100%; background: var(--accent); border-radius: 0 2px 2px 0; transition: width 420ms cubic-bezier(0.2, 0, 0, 1); }
-.ev-main { flex: 1; display: flex; justify-content: center; padding: clamp(28px, 9vh, 88px) var(--pub-gutter, 16px) 32px; }
+.ev-bar { display: flex; gap: 4px; max-width: 560px; margin: 0 auto; padding: 0 var(--pub-gutter, 16px); }
+.ev-bar > span { flex: 1; height: 3px; border-radius: 2px; background: var(--border-subtle); transition: background-color 320ms cubic-bezier(0.2, 0, 0, 1); }
+.ev-bar > span.is-done { background: var(--accent); }
+.ev-bar > span.is-now { background: var(--accent-border); }
+.ev-main { flex: 1; display: flex; justify-content: center; padding: clamp(28px, 7vh, 72px) var(--pub-gutter, 16px) 32px; }
 .ev-card { width: 100%; max-width: 560px; animation: ev-in 360ms cubic-bezier(0.2, 0, 0, 1) both; }
 @keyframes ev-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-.ev-eyebrow, .ev-step { margin: 0 0 14px; font-size: 13px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+.ev-eyebrow { margin: 0 0 14px; font-size: 13px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
 .ev-q { margin: 0 0 10px; font-size: 26px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; outline: none; }
 .ev-q label { cursor: text; }
 .ev-hero { font-size: clamp(30px, 6.4vw, 44px); line-height: 1.1; letter-spacing: -0.03em; margin-bottom: 16px; }
 .ev-lede { margin: 0 0 24px; font-size: 17px; line-height: 1.6; color: var(--text-secondary); text-wrap: pretty; }
 .ev-hint { margin: 0 0 20px; font-size: 15px; line-height: 1.5; color: var(--text-secondary); }
 .ev-set { margin: 0; padding: 0; border: 0; min-width: 0; }
-.ev-opts { display: grid; gap: 10px; }
-.ev-opt { position: relative; display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 14px 16px; box-sizing: border-box;
+.ev-opts { display: grid; gap: 8px; }
+.ev-opt { position: relative; display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 14px 16px; box-sizing: border-box;
   border: 1px solid var(--border-default); border-radius: 14px; background: var(--bg-surface); cursor: pointer;
   font-size: 16px; font-weight: 500; line-height: 1.35; color: var(--text-primary);
-  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease, opacity 160ms ease; }
-.ev-opt:hover { border-color: var(--accent-border); }
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease; }
 .ev-opt:active { transform: scale(0.99); }
 .ev-opt.is-on { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
-.ev-opt.is-off { opacity: 0.45; cursor: not-allowed; }
-.ev-opt.is-off:hover { border-color: var(--border-default); }
 .ev-opt:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-.ev-opt-label { flex: 1; }
+.ev-opt-label { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.ev-opt-note { font-size: 14px; font-weight: 400; line-height: 1.4; color: var(--text-secondary); }
 .ev-mark { flex: none; width: 22px; height: 22px; box-sizing: border-box; display: grid; place-items: center; border: 1.5px solid var(--border-strong); background: var(--bg-surface); color: transparent; transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease; }
 .ev-mark-radio { border-radius: 50%; }
 .ev-mark-checkbox { border-radius: 6px; }
@@ -310,28 +362,32 @@ const CSS = `
   font: inherit; font-size: 16px; line-height: 1.5; color: var(--text-primary); transition: border-color 160ms ease, box-shadow 160ms ease; }
 .ev-field::placeholder { color: var(--text-tertiary); }
 .ev-field:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.ev-area { min-height: 132px; resize: vertical; }
+.ev-area { min-height: 160px; resize: vertical; }
 .ev-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .ev-gift { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 28px; padding: 14px 16px; border-radius: 14px; background: var(--accent-soft); border: 1px solid var(--accent-border); font-size: 15px; line-height: 1.5; font-weight: 500; }
 .ev-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 28px; }
 .ev-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 24px; box-sizing: border-box; border: 0; border-radius: 12px;
   background: var(--accent); color: var(--accent-text); font: inherit; font-size: 16px; font-weight: 600; text-decoration: none; cursor: pointer;
   transition: background-color 160ms ease, transform 160ms ease, opacity 160ms ease; }
-.ev-btn:hover { background: var(--accent-hover); }
 .ev-btn:active { transform: scale(0.98); }
 .ev-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
-.ev-btn:disabled:hover { background: var(--accent); }
 .ev-btn-wide { width: 100%; }
 .ev-ghost { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 6px 0 0; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 500; color: var(--text-secondary); cursor: pointer; }
-.ev-ghost:hover { color: var(--text-primary); }
 .ev-fine { margin: 0; font-size: 13px; line-height: 1.6; color: var(--text-tertiary); text-wrap: pretty; }
 .ev-fine strong { color: var(--text-secondary); font-weight: 600; }
 .ev-link { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-.ev-link:hover { color: var(--text-primary); }
 .ev-error { margin: 16px 0 0; padding: 12px 14px; border-radius: 12px; font-size: 14px; line-height: 1.5; color: var(--negative); background: color-mix(in srgb, var(--negative) 9%, transparent); }
 .ev-tick { width: 52px; height: 52px; display: grid; place-items: center; margin: 0 0 20px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
 .ev-foot { padding: 20px var(--pub-gutter, 16px) 28px; text-align: center; font-size: 13px; color: var(--text-tertiary); }
 @media (pointer: coarse) { .ev-key { display: none; } }
+/* Μόνο με ποντίκι: στην αφή το :hover μένει κολλημένο στην επιλογή που πατήθηκε. */
+@media (hover: hover) {
+  .ev-opt:hover { border-color: var(--accent-border); }
+  .ev-opt.is-on:hover { border-color: var(--accent); }
+  .ev-btn:hover { background: var(--accent-hover); }
+  .ev-btn:disabled:hover { background: var(--accent); }
+  .ev-ghost:hover, .ev-link:hover { color: var(--text-primary); }
+}
 @media (max-width: 520px) {
   .ev-q { font-size: 23px; }
   .ev-actions { position: sticky; bottom: 0; margin: 20px calc(-1 * var(--pub-gutter, 16px)) 0; padding: 14px var(--pub-gutter, 16px) calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--bg-base) 72%, transparent); }

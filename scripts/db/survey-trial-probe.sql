@@ -36,8 +36,8 @@ begin
      or has_table_privilege('authenticated', 'public.landlord_survey', 'insert') then
     raise exception 'ΑΝΟΙΧΤΗ ΠΟΡΤΑ: ο πίνακας της έρευνας διαβάζεται ή γράφεται από πελάτη';
   end if;
-  if has_function_privilege('anon', 'public.survey_submit(text, text[], text[], boolean, text, text)', 'execute')
-     or has_function_privilege('authenticated', 'public.survey_submit(text, text[], text[], boolean, text, text)', 'execute') then
+  if has_function_privilege('anon', 'public.survey_submit(text, text, text, text, text, text[], text, text, text, text)', 'execute')
+     or has_function_privilege('authenticated', 'public.survey_submit(text, text, text, text, text, text[], text, text, text, text)', 'execute') then
     raise exception 'ΑΝΟΙΧΤΗ ΠΟΡΤΑ: η survey_submit καλείται χωρίς τον ρόλο υπηρεσίας';
   end if;
   if not (select relrowsecurity from pg_class where oid = 'public.landlord_survey'::regclass) then
@@ -50,13 +50,18 @@ begin
   raise notice 'probe: ο πίνακας της έρευνας μόνο για τον ρόλο υπηρεσίας, με RLS και χωρίς στοιχείο ταυτότητας';
 
   -- ── Απαντήσεις ──────────────────────────────────────────────────────────
-  perform public.survey_submit('2-3', array['long'], array['enfia', 'mydata'], true, null, encode(sha256(convert_to(code1, 'UTF8')), 'hex'));
-  perform public.survey_submit('1', array['short'], array['rent'], false, 'κάτι', encode(sha256(convert_to(code2, 'UTF8')), 'hex'));
-  perform public.survey_submit('10+', array['own'], array['bills'], false, null, encode(sha256(convert_to(code3, 'UTF8')), 'hex'));
-  perform public.survey_submit('4-10', array['empty'], array['e2'], true, null, encode(sha256(convert_to(code4, 'UTF8')), 'hex'));
+  perform public.survey_submit('long', '2-3', 'long-lease', 'rules', null, array['accountant', 'sheet'], 'h1-3', 'mid', 'owner', encode(sha256(convert_to(code1, 'UTF8')), 'hex'));
+  perform public.survey_submit('short', '1', 'short-declare', 'platform', 'κάτι', array['platform'], 'h4-10', 'low', 'solo', encode(sha256(convert_to(code2, 'UTF8')), 'hex'));
+  perform public.survey_submit('own', '10+', 'none', null, null, array['memory'], 'h-lt1', 'zero', 'nothing', encode(sha256(convert_to(code3, 'UTF8')), 'hex'));
+  perform public.survey_submit('tenant', 't-private', 'ten-refund', 'waiting', null, null, null, null, null, encode(sha256(convert_to(code4, 'UTF8')), 'hex'));
   begin
-    perform public.survey_submit('1', array['long'], array['enfia', 'e2', 'rent'], true, null, encode(sha256(convert_to('z', 'UTF8')), 'hex'));
-    raise exception 'ΕΡΕΥΝΑ: τρεις δυσκολίες πέρασαν τον περιορισμό';
+    perform public.survey_submit('tenant', 't-agent', 'ten-raise', 'late', null, array['sheet'], 'h1-3', 'low', 'solo', encode(sha256(convert_to('z', 'UTF8')), 'hex'));
+    raise exception 'ΕΡΕΥΝΑ: ενοικιαστής με ερωτήσεις ιδιοκτήτη πέρασε τον περιορισμό';
+  exception when check_violation then null;
+  end;
+  begin
+    perform public.survey_submit('long', '1', 'none', 'late', null, array['sheet'], 'h1-3', 'low', 'solo', encode(sha256(convert_to('y', 'UTF8')), 'hex'));
+    raise exception 'ΕΡΕΥΝΑ: «τίποτα τον τελευταίο χρόνο» με «τι σε καθυστέρησε» πέρασε τον περιορισμό';
   exception when check_violation then null;
   end;
   raise notice 'probe: οι απαντήσεις γράφονται και οι περιορισμοί κόβουν το λάθος';
@@ -142,11 +147,11 @@ begin
   raise notice 'probe: το «η δοκιμή σου λήγει» φεύγει στο τέλος της δοκιμής κάθε λογαριασμού';
 
   -- ── Το συνολικό ταβάνι ──────────────────────────────────────────────────
-  insert into public.landlord_survey (properties, uses, time_sinks, has_accountant, code_hash)
-  select '1', array['long'], array['rent'], false, encode(sha256(convert_to('fill' || i, 'UTF8')), 'hex')
+  insert into public.landlord_survey (segment, profile, last_task, friction, tools, hours, spend, wtp, code_hash)
+  select 'long', '1', 'long-late', 'late', array['paper'], 'h1-3', 'zero', 'nothing', encode(sha256(convert_to('fill' || i, 'UTF8')), 'hex')
     from generate_series(1, 300) i;
   begin
-    perform public.survey_submit('1', array['long'], array['rent'], false, null, encode(sha256(convert_to('over', 'UTF8')), 'hex'));
+    perform public.survey_submit('long', '1', 'long-late', 'waiting', null, array['paper'], 'h1-3', 'zero', 'nothing', encode(sha256(convert_to('over', 'UTF8')), 'hex'));
     raise exception 'ΕΡΕΥΝΑ: η 301η απάντηση στα δέκα λεπτά πέρασε';
   exception when raise_exception then
     get stacked diagnostics err = message_text;

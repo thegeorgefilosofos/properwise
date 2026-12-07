@@ -1,69 +1,123 @@
 // npx tsx lib/erevna/answers.test.ts
-// Ο έλεγχος των απαντήσεων πριν φτάσουν στη βάση· και η συμφωνία του με τους
-// περιορισμούς της στήλης στη μετανάστευση.
+// Ο έλεγχος των απαντήσεων πριν φτάσουν στη βάση, η διαδρομή ανά ομάδα και η
+// συμφωνία με τους περιορισμούς των στηλών στη μετανάστευση.
 import { readFileSync, readdirSync } from 'node:fs';
 import {
-  checkSurveyAnswers, PROPERTY_COUNTS, USES, TIME_SINKS, MAX_TIME_SINKS, WISH_MAX, QUESTION_COUNT,
+  checkSurveyAnswers, pathFor, textFor, SEGMENTS, FRICTIONS, SPEND_IDS, WTP_IDS, TASK_BY, PROFILE_BY, TOOLS_BY, HOURS_BY,
+  STORY_MAX, MAX_QUESTIONS, NONE, WTP_PLANS, type Step,
 } from './answers';
+import { spendOptions, wtpOptions } from './money';
+import { PLANS } from '../billing/plans';
+import { fe } from '../core/format';
 
 let p = 0, f = 0;
 const ok = (c: boolean, m: string) => { if (c) p++; else { f++; console.error('✗', m); } };
 
-const good = { properties: '2-3', uses: ['long', 'short'], timeSinks: ['enfia', 'mydata'], accountant: true, wish: '  Να μου θυμίζει τις προθεσμίες  ', email: ' Maria@Example.gr ' };
+const owner = {
+  segment: 'long', profile: '2-3', lastTask: 'long-late', friction: 'waiting',
+  story: '  Ο ενοικιαστής άργησε δύο μήνες  ', tools: ['accountant', 'sheet'], hours: 'h1-3', spend: 'mid', wtp: 'owner',
+  email: ' Maria@Example.gr ',
+};
+const tenant = { segment: 'tenant', profile: 't-private', lastTask: 'ten-refund', friction: 'rules', story: null, email: '' };
 
-const r = checkSurveyAnswers(good);
-ok(r.ok, 'πλήρεις απαντήσεις περνούν');
+const r = checkSurveyAnswers(owner);
+ok(r.ok, 'πλήρεις απαντήσεις ιδιοκτήτη περνούν');
 if (r.ok) {
-  ok(r.value.properties === '2-3', 'το πλήθος μένει ίδιο');
-  ok(r.value.uses.join() === 'long,short', 'οι χρήσεις μένουν ίδιες');
-  ok(r.value.timeSinks.join() === 'enfia,mydata', 'οι δυσκολίες μένουν ίδιες');
-  ok(r.value.accountant === true, 'ο λογιστής μένει ναι');
-  ok(r.value.wish === 'Να μου θυμίζει τις προθεσμίες', 'το κείμενο χωρίς κενά στις άκρες');
+  ok(r.value.segment === 'long' && r.value.profile === '2-3' && r.value.lastTask === 'long-late', 'ομάδα, πλήθος, δουλειά ίδια');
+  ok(r.value.tools?.join() === 'accountant,sheet', 'τα εργαλεία μένουν ίδια');
+  ok(r.value.story === 'Ο ενοικιαστής άργησε δύο μήνες', 'η ιστορία χωρίς κενά στις άκρες');
   ok(r.value.email === 'maria@example.gr', 'το email σε πεζά, χωρίς κενά');
 }
-
-const minimal = checkSurveyAnswers({ properties: '1', uses: ['own'], timeSinks: ['rent'], accountant: false });
-ok(minimal.ok && minimal.value.wish === null && minimal.value.email === null, 'χωρίς κείμενο και email: null και στα δύο');
-const blank = checkSurveyAnswers({ ...good, wish: '   ', email: '' });
-ok(blank.ok && blank.value.wish === null && blank.value.email === null, 'κενά πεδία γίνονται null');
-const dup = checkSurveyAnswers({ ...good, uses: ['long', 'long'] });
-ok(dup.ok && dup.value.uses.join() === 'long', 'διπλή επιλογή μετρά μία φορά');
+const t = checkSurveyAnswers(tenant);
+ok(t.ok && t.value.tools === null && t.value.wtp === null && t.value.email === null, 'ο ενοικιαστής χωρίς τις ερωτήσεις ιδιοκτήτη');
+const tEmpty = checkSurveyAnswers({ ...tenant, tools: [], hours: null, spend: '', wtp: undefined });
+ok(tEmpty.ok, 'κενές τιμές για ό,τι δεν ρωτήθηκε περνούν');
+const none = checkSurveyAnswers({ ...owner, lastTask: NONE, friction: null, story: null });
+ok(none.ok && none.value.friction === null && none.value.story === null, '«τίποτα»: χωρίς καθυστέρηση και ιστορία');
+const dup = checkSurveyAnswers({ ...owner, tools: ['sheet', 'sheet'] });
+ok(dup.ok && dup.value.tools?.join() === 'sheet', 'διπλή επιλογή μετρά μία φορά');
+const blank = checkSurveyAnswers({ ...owner, story: '   ', email: '' });
+ok(blank.ok && blank.value.story === null && blank.value.email === null, 'κενά πεδία γίνονται null');
 
 const bad = (o: Record<string, unknown>, why: string) => ok(!checkSurveyAnswers(o).ok, why);
-bad({ ...good, properties: '5' }, 'άγνωστο πλήθος κόβεται');
-bad({ ...good, properties: undefined }, 'χωρίς πλήθος κόβεται');
-bad({ ...good, uses: [] }, 'χωρίς χρήση κόβεται');
-bad({ ...good, uses: ['long', 'hotel'] }, 'άγνωστη χρήση κόβεται');
-bad({ ...good, uses: 'long' }, 'χρήση που δεν είναι λίστα κόβεται');
-bad({ ...good, timeSinks: [] }, 'χωρίς δυσκολία κόβεται');
-bad({ ...good, timeSinks: ['enfia', 'e2', 'rent'] }, `πάνω από ${MAX_TIME_SINKS} δυσκολίες κόβονται`);
-bad({ ...good, timeSinks: ['taxes'] }, 'άγνωστη δυσκολία κόβεται');
-bad({ ...good, accountant: 'ναι' }, 'λογιστής που δεν είναι ναι ή όχι κόβεται');
-bad({ ...good, wish: 'α'.repeat(WISH_MAX + 1) }, `κείμενο πάνω από ${WISH_MAX} χαρακτήρες κόβεται`);
-bad({ ...good, wish: 42 }, 'κείμενο που δεν είναι κείμενο κόβεται');
-bad({ ...good, email: 'maria' }, 'email χωρίς @ κόβεται');
-bad({ ...good, email: 'a@b' }, 'email χωρίς τομέα κόβεται');
-bad({ ...good, email: `${'a'.repeat(250)}@b.gr` }, 'email πάνω από 254 χαρακτήρες κόβεται');
+bad({ ...owner, segment: 'investor' }, 'άγνωστη ομάδα κόβεται');
+bad({ ...owner, profile: 'm11-50' }, 'πλήθος διαχειριστή σε ιδιοκτήτη κόβεται');
+bad({ ...owner, lastTask: 'short-fee' }, 'δουλειά άλλης ομάδας κόβεται');
+bad({ ...owner, friction: null }, 'δουλειά χωρίς «τι σε καθυστέρησε» κόβεται');
+bad({ ...owner, lastTask: NONE }, '«τίποτα» με «τι σε καθυστέρησε» κόβεται');
+bad({ ...owner, tools: [] }, 'χωρίς εργαλείο κόβεται');
+bad({ ...owner, tools: ['pms'] }, 'εργαλείο βραχυχρόνιας σε μακροχρόνια κόβεται');
+bad({ ...owner, tools: 'sheet' }, 'εργαλεία που δεν είναι λίστα κόβονται');
+bad({ ...owner, hours: 'h40-100' }, 'ώρες διαχειριστή σε ιδιοκτήτη κόβονται');
+bad({ ...owner, spend: 'πολλά' }, 'άγνωστα έξοδα κόβονται');
+bad({ ...owner, wtp: undefined }, 'χωρίς «πόσα θα έδινες» κόβεται');
+bad({ ...tenant, wtp: 'solo' }, 'ενοικιαστής με «πόσα θα έδινες» κόβεται');
+bad({ ...tenant, tools: ['sheet'] }, 'ενοικιαστής με εργαλεία κόβεται');
+bad({ ...owner, story: 'α'.repeat(STORY_MAX + 1) }, `ιστορία πάνω από ${STORY_MAX} χαρακτήρες κόβεται`);
+bad({ ...owner, story: 42 }, 'ιστορία που δεν είναι κείμενο κόβεται');
+bad({ ...owner, email: 'maria' }, 'email χωρίς @ κόβεται');
+bad({ ...owner, email: 'a@b' }, 'email χωρίς τομέα κόβεται');
+bad({ ...owner, email: `${'a'.repeat(250)}@b.gr` }, 'email πάνω από 254 χαρακτήρες κόβεται');
 bad(null as unknown as Record<string, unknown>, 'κενό σώμα κόβεται');
-const err = checkSurveyAnswers({ ...good, email: 'maria' });
+const err = checkSurveyAnswers({ ...owner, email: 'maria' });
 ok(!err.ok && /email/.test(err.error), 'το μήνυμα λέει ποιο πεδίο φταίει');
 
-ok(PROPERTY_COUNTS.map(o => o.id).join() === '1,2-3,4-10,10+', 'τα τέσσερα πλήθη της έρευνας');
-ok(USES.length === 4 && TIME_SINKS.length === 6, 'τέσσερις χρήσεις, έξι δυσκολίες');
-ok(QUESTION_COUNT === 6, 'έξι ερωτήσεις');
-ok(MAX_TIME_SINKS === 2, 'έως δύο δυσκολίες');
+// ── Η διαδρομή ─────────────────────────────────────────────────────────────
+const path = (s: Parameters<typeof pathFor>[0], task: string) => pathFor(s, task).join(',');
+ok(path('long', 'long-late') === 'segment,profile,lastTask,friction,story,tools,hours,spend,wtp,email', 'ιδιοκτήτης: δέκα οθόνες');
+ok(path('long', NONE) === 'segment,profile,lastTask,tools,hours,spend,wtp,email', '«τίποτα»: χωρίς καθυστέρηση και ιστορία');
+ok(path('tenant', 'ten-refund') === 'segment,profile,lastTask,friction,story,email', 'ενοικιαστής: έξι οθόνες');
+ok(MAX_QUESTIONS === 10, 'το πολύ δέκα οθόνες');
+ok(SEGMENTS.map(s => s.label).join() === 'Ιδιοκατοίκηση,Μακροχρόνια μίσθωση,Βραχυχρόνια μίσθωση,Διαχειριστής,Ενοικιαστής', 'οι πέντε ομάδες με τη σειρά');
+
+// ── Ποιότητα της ερώτησης ──────────────────────────────────────────────────
+// Κάθε ερώτηση ανά ομάδα: τίτλος με ερωτηματικό ή τελεία, χωρίς θαυμαστικό.
+// Κάθε κλειστή ερώτηση έως εννέα επιλογές (τα ψηφία 1 έως 9 του πληκτρολογίου).
+const steps: Exclude<Step, 'email'>[] = ['segment', 'profile', 'lastTask', 'friction', 'story', 'tools', 'hours', 'spend', 'wtp'];
+for (const s of SEGMENTS.map(x => x.id)) {
+  for (const st of steps) {
+    const q = textFor(st, s);
+    ok(q.title.length > 0 && /[;.]$/.test(q.title) && !/!/.test(q.title + (q.hint ?? '')), `${s}/${st}: τίτλος χωρίς θαυμαστικό`);
+  }
+  ok(TASK_BY[s].length <= 9 && PROFILE_BY[s].length <= 9, `${s}: έως εννέα επιλογές`);
+  ok(TASK_BY[s][TASK_BY[s].length - 1].id === NONE, `${s}: τελευταία επιλογή «τίποτα τον τελευταίο χρόνο»`);
+  if (s !== 'tenant') ok(TOOLS_BY[s].length <= 9 && HOURS_BY[s].length === 4, `${s}: εργαλεία και τέσσερις ζώνες ωρών`);
+}
+
+// ── Τα ποσά από τον κώδικα ─────────────────────────────────────────────────
+const w = wtpOptions();
+ok(w.map(o => o.id).join() === 'nothing,solo,owner,agency,office,above', 'έξι ζώνες για το «πόσα θα έδινες»');
+WTP_PLANS.forEach((id, i) => ok(w[i + 1].label === `Έως ${fe(PLANS[id].priceMonthly)}`, `η ζώνη ${id} με την τιμή του PLANS`));
+ok(WTP_PLANS.every((id, i) => i === 0 || PLANS[id].priceMonthly > PLANS[WTP_PLANS[i - 1]].priceMonthly), 'οι τιμές ανεβαίνουν');
+ok(!w.some(o => Object.values(PLANS).some(pl => o.label.includes(pl.name))), 'κανένα όνομα πακέτου στις επιλογές');
+ok(spendOptions().length === 6, 'έξι ζώνες εξόδων');
 
 // Η ΒΑΣΗ ΚΡΙΝΕΙ ΜΕ ΤΙΣ ΙΔΙΕΣ ΤΙΜΕΣ. Αλλιώς μια νέα επιλογή περνά εδώ και
 // σκάει στο insert, με τον επισκέπτη να βλέπει «δεν αποθηκεύτηκε».
 const mig = readdirSync('supabase/migrations').find(n => n.endsWith('_i_erevna_idioktiton.sql'));
 ok(!!mig, 'υπάρχει η μετανάστευση της έρευνας');
 const sql = mig ? readFileSync(`supabase/migrations/${mig}`, 'utf8') : '';
-const list = (ids: readonly { id: string }[]) => ids.map(o => `'${o.id}'`).join(', ');
-ok(sql.includes(`properties in (${list(PROPERTY_COUNTS)})`), 'η βάση δέχεται τα ίδια πλήθη');
-ok(sql.includes(`uses <@ array[${list(USES)}]`), 'η βάση δέχεται τις ίδιες χρήσεις');
-ok(sql.includes(`time_sinks <@ array[${list(TIME_SINKS)}]`), 'η βάση δέχεται τις ίδιες δυσκολίες');
-ok(sql.includes(`cardinality(time_sinks) between 1 and ${MAX_TIME_SINKS}`), 'η βάση κόβει πάνω από δύο δυσκολίες');
-ok(sql.includes(`char_length(wish) <= ${WISH_MAX}`), 'η βάση κόβει το ίδιο μήκος κειμένου');
+// Ολα τα αναγνωριστικά κάθε στήλης, από όλες τις ομάδες, ως σύνολο.
+const all = (lists: (readonly { id: string }[])[]) => new Set(lists.flatMap(l => l.map(o => o.id)));
+const SEGS = SEGMENTS.map(s => s.id);
+const OWNERS = SEGS.filter(s => s !== 'tenant') as Exclude<(typeof SEGS)[number], 'tenant'>[];
+const columns: Record<string, Set<string>> = {
+  segment: new Set(SEGS),
+  profile: all(SEGS.map(s => PROFILE_BY[s])),
+  last_task: all(SEGS.map(s => TASK_BY[s])),
+  friction: all([FRICTIONS]),
+  tools: all(OWNERS.map(s => TOOLS_BY[s])),
+  hours: all(OWNERS.map(s => HOURS_BY[s])),
+  spend: new Set(SPEND_IDS),
+  wtp: new Set(WTP_IDS),
+};
+const same = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].every(x => b.has(x));
+for (const [col, want] of Object.entries(columns)) {
+  const m = col === 'tools' ? sql.match(/tools <@ array\[([^\]]*)\]/) : sql.match(new RegExp(`\\b${col} in \\(([^)]*)\\)`));
+  const got = new Set((m?.[1] ?? '').split(',').map(x => x.trim().replace(/^'|'$/g, '')).filter(Boolean));
+  ok(same(got, want), `η βάση δέχεται τις ίδιες τιμές στο ${col}`);
+}
+ok(sql.includes(`char_length(story) <= ${STORY_MAX}`), 'η βάση κόβει το ίδιο μήκος ιστορίας');
 
 console.log(`\nerevna/answers — ${p} passed, ${f} failed`);
 if (f > 0) process.exit(1);

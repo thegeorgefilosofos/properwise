@@ -40,16 +40,35 @@
 -- ═══════════════════════════════════════════════════════════════════════════
 
 -- ── 1. Οι απαντήσεις ────────────────────────────────────────────────────────
+-- Μία στήλη ανά ερώτηση. Η πρώτη (`segment`) χωρίζει τον επισκέπτη και
+-- ορίζει ποιες άλλες έχουν τιμή: ο ενοικιαστής δεν απαντά εργαλεία, ώρες,
+-- έξοδα και «πόσα θα έδινες»· όποιος απαντά «τίποτα τον τελευταίο χρόνο»
+-- (`last_task = 'none'`) δεν απαντά «τι σε καθυστέρησε» ούτε ιστορία. Οι
+-- λίστες είναι η ένωση των επιλογών όλων των ομάδων· το ποια ανήκει σε ποια
+-- ομάδα το ελέγχει το lib/erevna/answers.ts (το answers.test.ts συγκρίνει).
 create table if not exists public.landlord_survey (
   id              uuid primary key default gen_random_uuid(),
   created_at      timestamptz not null default now(),
-  properties      text not null check (properties in ('1', '2-3', '4-10', '10+')),
-  uses            text[] not null check (cardinality(uses) between 1 and 4 and uses <@ array['long', 'short', 'own', 'empty']),
-  time_sinks      text[] not null check (cardinality(time_sinks) between 1 and 2 and time_sinks <@ array['enfia', 'e2', 'rent', 'mydata', 'accountant', 'bills']),
-  has_accountant  boolean not null,
-  wish            text check (wish is null or char_length(wish) <= 600),
+  segment         text not null check (segment in ('own', 'long', 'short', 'manager', 'tenant')),
+  profile         text not null check (profile in ('1', '2-3', '4-10', '10+', 'm1-10', 'm11-50', 'm51-200', 'm200+', 't-private', 't-agent', 't-company')),
+  last_task       text not null check (last_task in ('own-tax', 'own-enfia', 'own-bills', 'own-repair', 'own-transfer', 'none', 'long-lease', 'long-e2', 'long-late', 'long-raise', 'long-repair', 'long-turnover', 'short-registry', 'short-declare', 'short-fee', 'short-payouts', 'short-ops', 'short-e2', 'mgr-report', 'mgr-rent', 'mgr-lease', 'mgr-invoice', 'mgr-repair', 'mgr-tenant', 'ten-refund', 'ten-lease', 'ten-deposit', 'ten-repair', 'ten-raise', 'ten-bills')),
+  friction        text check (friction in ('rules', 'papers', 'waiting', 'platform', 'late', 'money', 'smooth')),
+  story           text check (char_length(story) <= 600),
+  tools           text[] check (cardinality(tools) >= 1 and tools <@ array['accountant', 'sheet', 'paper', 'gov', 'app', 'pms', 'platform', 'mgmt', 'erp', 'memory']),
+  hours           text check (hours in ('h-lt1', 'h1-3', 'h4-10', 'h10+', 'h-lt10', 'h10-40', 'h40-100', 'h100+')),
+  spend           text check (spend in ('zero', 'low', 'mid', 'high', 'top', 'unknown')),
+  wtp             text check (wtp in ('nothing', 'solo', 'owner', 'agency', 'office', 'above')),
   code_hash       text not null unique check (code_hash ~ '^[0-9a-f]{64}$'),
-  redeemed_at     timestamptz
+  redeemed_at     timestamptz,
+  -- Η διαδρομή: «τι σε καθυστέρησε» υπάρχει ακριβώς όταν υπήρξε δουλειά.
+  constraint landlord_survey_friction_path check ((last_task = 'none') = (friction is null)),
+  constraint landlord_survey_story_path check (last_task <> 'none' or story is null),
+  -- Ο ενοικιαστής δεν έχει τις τέσσερις ερωτήσεις του ιδιοκτήτη· οι άλλοι τις έχουν όλες.
+  constraint landlord_survey_owner_path check (
+    case when segment = 'tenant'
+      then tools is null and hours is null and spend is null and wtp is null
+      else tools is not null and hours is not null and spend is not null and wtp is not null
+    end)
 );
 create index if not exists landlord_survey_created_idx on public.landlord_survey (created_at);
 
@@ -94,8 +113,8 @@ comment on function public.trial_days_for(uuid) is
 -- διεύθυνση). Τριακόσιες απαντήσεις σε δέκα λεπτά είναι πολύ πάνω από κάθε
 -- πραγματική καμπάνια και πολύ κάτω από ό,τι θα γέμιζε τον πίνακα.
 create or replace function public.survey_submit(
-  p_properties text, p_uses text[], p_time_sinks text[], p_has_accountant boolean,
-  p_wish text, p_code_hash text)
+  p_segment text, p_profile text, p_last_task text, p_friction text, p_story text,
+  p_tools text[], p_hours text, p_spend text, p_wtp text, p_code_hash text)
 returns uuid
 language plpgsql
 security definer
@@ -108,15 +127,15 @@ begin
   if v_recent >= 300 then
     raise exception 'rate_limited' using errcode = 'P0001';
   end if;
-  insert into public.landlord_survey (properties, uses, time_sinks, has_accountant, wish, code_hash)
-  values (p_properties, p_uses, p_time_sinks, p_has_accountant, p_wish, p_code_hash)
+  insert into public.landlord_survey (segment, profile, last_task, friction, story, tools, hours, spend, wtp, code_hash)
+  values (p_segment, p_profile, p_last_task, p_friction, p_story, p_tools, p_hours, p_spend, p_wtp, p_code_hash)
   returning id into v_id;
   return v_id;
 end;
 $$;
-revoke all on function public.survey_submit(text, text[], text[], boolean, text, text) from public, anon, authenticated;
-grant execute on function public.survey_submit(text, text[], text[], boolean, text, text) to service_role;
-comment on function public.survey_submit(text, text[], text[], boolean, text, text) is
+revoke all on function public.survey_submit(text, text, text, text, text, text[], text, text, text, text) from public, anon, authenticated;
+grant execute on function public.survey_submit(text, text, text, text, text, text[], text, text, text, text) to service_role;
+comment on function public.survey_submit(text, text, text, text, text, text[], text, text, text, text) is
   'Γράφει μία απάντηση της έρευνας ιδιοκτητών. Μόνο ρόλος υπηρεσίας (app/api/erevna). Συνολικό ταβάνι 300 ανά δέκα λεπτά: πάνω από αυτό rate_limited.';
 
 -- ── 4. Η εξαργύρωση, στη γέννηση ή στην πρώτη ενημέρωση του λογαριασμού ─────

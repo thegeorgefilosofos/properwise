@@ -6,7 +6,7 @@ import { createLimiter } from './limiter';
 let p = 0, f = 0;
 const ok = (c: boolean, m: string) => { if (c) p++; else { f++; console.error('✗', m); } };
 
-const body = { properties: '1', uses: ['long'], timeSinks: ['rent'], accountant: false, wish: null, email: 'a@b.gr' };
+const body = { segment: 'long', profile: '1', lastTask: 'long-late', friction: 'waiting', story: null, tools: ['sheet'], hours: 'h1-3', spend: 'low', wtp: 'solo', email: 'a@b.gr' };
 
 function deps(over: Partial<SubmitDeps> = {}) {
   const calls = { rpc: [] as unknown[], mail: [] as unknown[] };
@@ -31,7 +31,7 @@ function deps(over: Partial<SubmitDeps> = {}) {
   ok(rpc.fn === 'survey_submit', 'καλεί τη survey_submit');
   ok(rpc.args.p_code_hash === 'f'.repeat(64), 'στη βάση πάει το hash');
   ok(!JSON.stringify(rpc.args).includes('C'.repeat(43)), 'ο κωδικός δεν φτάνει ποτέ στη βάση');
-  ok(rpc.args.p_properties === '1' && (rpc.args.p_uses as string[]).join() === 'long', 'οι απαντήσεις φτάνουν καθαρές');
+  ok(rpc.args.p_segment === 'long' && rpc.args.p_last_task === 'long-late' && (rpc.args.p_tools as string[]).join() === 'sheet' && rpc.args.p_wtp === 'solo', 'οι απαντήσεις φτάνουν καθαρές');
   // ΤΟ EMAIL ΔΕΝ ΑΠΟΘΗΚΕΥΕΤΑΙ: χρησιμεύει μόνο για να φύγει ο σύνδεσμος. Στη
   // βάση δεν θα έφευγε με τη διαγραφή λογαριασμού (20260818100000).
   ok(!('p_email' in rpc.args) && !JSON.stringify(rpc.args).includes('a@b.gr'), 'το email δεν φτάνει στη βάση');
@@ -50,7 +50,7 @@ function deps(over: Partial<SubmitDeps> = {}) {
 
   // Λάθος απαντήσεις: 400, καμία κλήση στη βάση.
   const { d: d4, calls: c4 } = deps();
-  const r4 = await submitSurvey(d4, { key: 'k', body: { ...body, properties: 'πολλά' } });
+  const r4 = await submitSurvey(d4, { key: 'k', body: { ...body, profile: 'πολλά' } });
   ok(r4.status === 400 && c4.rpc.length === 0, 'άκυρες απαντήσεις: 400, χωρίς βάση');
 
   // Όριο ανά διεύθυνση.

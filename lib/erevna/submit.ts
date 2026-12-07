@@ -47,8 +47,9 @@ export async function submitSurvey(deps: SubmitDeps, req: { key: string; body: u
 
   const { code, hash } = deps.mint();
   const { data, error } = await deps.rpc('survey_submit', {
-    p_properties: a.properties, p_uses: a.uses, p_time_sinks: a.timeSinks, p_has_accountant: a.accountant,
-    p_wish: a.wish, p_code_hash: hash,
+    p_segment: a.segment, p_profile: a.profile, p_last_task: a.lastTask, p_friction: a.friction,
+    p_story: a.story, p_tools: a.tools, p_hours: a.hours, p_spend: a.spend, p_wtp: a.wtp,
+    p_code_hash: hash,
   });
   if (error || !data) {
     if (error?.message?.includes('rate_limited')) return { status: 429, body: { ok: false, error: TRY_LATER } };
