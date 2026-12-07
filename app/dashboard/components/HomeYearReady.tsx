@@ -28,8 +28,10 @@ import { useAccountantDossier } from './AccountantDossier'
 import { useYearReady, YearReadyMeter, YearReadySkeleton } from './YearReadyMeter'
 import { useAppEn } from '@/lib/i18n/appEn'
 
-export default function HomeYearReady({ userId, properties, profileType = 'individual', legalForm = 'individual', hasLoan = false, onFix, refreshKey = 0, justPaid = null }: {
+export default function HomeYearReady({ userId, properties, profileType = 'individual', legalForm = 'individual', hasLoan = false, onFix, refreshKey = 0, justPaid = null, currentId }: {
   userId: string
+  /** Το ακίνητο της οθόνης: τα βήματα των άλλων μαζεύονται σε μία γραμμή. */
+  currentId?: string
   /** Όλο το χαρτοφυλάκιο, όπως το διάβασε η σελίδα (`*`, άρα και ΑΤΑΚ και ΑΜΑ). */
   properties: readonly ReadyPropRow[]
   profileType?: 'individual' | 'professional'
@@ -81,6 +83,6 @@ export default function HomeYearReady({ userId, properties, profileType = 'indiv
   // λάθος για ένα καρέ. Αν κάτι δεν διαβάστηκε, η κορυφή μένει ήσυχη: ένας
   // σίγουρος αλλά λάθος αριθμός είναι χειρότερος από κανέναν.
   if (failed || r.failed || dossier.errorKind === 'load') return null
-  if (!loaded || !dossier.loaded || !r.loaded) return <YearReadySkeleton />
-  return <YearReadyMeter r={r} onFix={onFix} primary framed={false} label={E ? E.meter.yours : 'Η χρονιά σου'} />
+  if (!loaded || !dossier.loaded || !r.loaded) return <YearReadySkeleton compact />
+  return <YearReadyMeter r={r} onFix={onFix} compact currentId={currentId} label={E ? E.meter.yours : 'Η χρονιά σου'} />
 }

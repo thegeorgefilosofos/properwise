@@ -4228,6 +4228,28 @@ body { hyphens: none; }
    ημιδιαφανές: βαμμένο και στο <tr> και στο καρφωμένο κελί, το πρώτο κελί
    έπαιρνε δύο στρώσεις και έβγαινε ορατά πιο μπλε από την υπόλοιπη γραμμή
    (μετρημένο στον πίνακα κλιμακίων του φόρου ενοικίων). Μία στρώση, ανά κελί. */
+/* ═══ .yr-compact · Η ΧΡΟΝΙΑ ΣΤΗΝ ΑΡΧΙΚΗ (σχέδιο 9) ══════════════════════════
+   Μία κάρτα ως 640: πάνω η γραμμή προσοχής (κείμενο σε πλήρες μελάνι, βέλος
+   δίπλα του), από κάτω η χρονιά κλειστή με δακτύλιο 20. Ούτε κουμπί accent
+   ούτε τίτλος h1: η μόνη χρήση του τόνου εδώ είναι ο δακτύλιος. */
+.yr-compact {
+  max-width: 640px; padding: 0 16px;
+  background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius);
+}
+.yr-attn {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0;
+  border: 0; border-bottom: 1px solid var(--border-subtle); background: none; cursor: pointer;
+  font-family: inherit; font-size: var(--fs-base); font-weight: 500; color: var(--text-primary); text-align: left;
+}
+.yr-attn svg { flex-shrink: 0; color: var(--text-tertiary); }
+.yr-attn-text { min-width: 0; }
+@media (hover: hover) { .yr-attn:hover .yr-attn-text { text-decoration: underline; text-underline-offset: 3px; } }
+.yr-compact-disc > .po-row-btn, .yr-compact-disc > .po-disc-h > .po-row-btn { min-height: 44px; font-size: var(--fs-base); font-weight: 400; color: var(--text-secondary); }
+.yr-compact-row { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.yr-compact-done { display: flex; min-height: 44px; margin: 0; font-size: var(--fs-base); color: var(--text-secondary); }
+.yr-compact-disc > .po-disclosure-body { padding-bottom: 8px; }
+.yr-group { margin: 8px 0 0; font-size: var(--fs-xs); font-weight: 500; color: var(--text-tertiary); }
+
 .po-table tr.is-on { --row-bg: var(--accent-soft); }
 .po-table tr.is-on > * { background: var(--row-bg); }
 .po-table tr.is-on td { color: var(--text-primary); }
