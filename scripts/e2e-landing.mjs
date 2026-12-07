@@ -31,6 +31,7 @@ const { chromium } = pkg
 import { applyMode, MODE } from './lib/bench-mode.mjs'
 import { SEED_CONSENT } from './lib/consent.mjs'
 import { readFileSync } from 'node:fs'
+import { overlapProbe, CARDS, FLATTEN_CSS } from './lib/overlap.mjs'
 
 // ΠΟΣΕΣ ΕΡΩΤΗΣΕΙΣ ΦΑΙΝΟΝΤΑΙ ΚΛΕΙΣΤΕΣ: από το FAQ_VISIBLE της σελίδας, όχι
 // γραμμένο εδώ. Ηταν «5» και στις δύο πλευρές· όταν μπήκε πρώτη η ερώτηση «Τι
@@ -463,6 +464,30 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   })
   const tall = await p.evaluate(() => document.documentElement.scrollHeight)
   ok(`η αρχική δεν ξεπερνά τα ${HEIGHT_CEILING[w]} ύψος στα ${w}`, tall <= HEIGHT_CEILING[w], `${tall}`)
+  await p.close()
+}
+
+// ═══ ΚΑΝΕΝΑ ΚΕΙΜΕΝΟ ΚΑΙ ΚΑΜΙΑ ΚΑΡΤΑ ΠΑΝΩ ΣΕ ΑΛΛΗ (v6, 07/12/2026) ═════════════
+// Οκτώ πλάτη, σε ηρεμία και σε τρία σημεία της κύλισης (εκεί όπου οι ενότητες
+// είναι στη μέση της εισόδου τους). Δύο περάσματα ανά θέση: «διάταξη» χωρίς
+// μετασχηματισμούς και «ζωγραφική» όπως φαίνεται. Τα κριτήρια: scripts/lib/overlap.mjs.
+for (const w of [320, 360, 390, 430, 768, 1024, 1280, 1440]) {
+  const mobile = w < 768
+  const p = await newPage({ viewport: { width: w, height: mobile ? 800 : 900 }, isMobile: mobile, hasTouch: mobile })
+  await p.goto(BASE + '/', { waitUntil: 'networkidle' })
+  await p.addStyleTag({ content: '.lp-reveal { content-visibility: visible !important; }' })
+  const H = await p.evaluate(() => document.documentElement.scrollHeight)
+  const found = new Set()
+  for (const [i, y] of [0, .25, .5, .75].entries()) {
+    await p.evaluate(y => window.scrollTo(0, y), Math.round(H * y))
+    await p.waitForTimeout(i === 0 ? 2600 : 350)
+    for (const f of await p.evaluate(overlapProbe, ['paint', CARDS])) found.add(`ζωγραφική@${y}: ${f}`)
+    const tag = await p.addStyleTag({ content: FLATTEN_CSS })
+    for (const f of await p.evaluate(overlapProbe, ['layout', CARDS])) found.add(`διάταξη: ${f}`)
+    await tag.evaluate(n => n.remove())
+  }
+  const list = [...found]
+  ok(`τίποτα δεν πατά πάνω σε τίποτα στα ${w}`, list.length === 0, list.slice(0, 6).join(' · ') + (list.length > 6 ? ` … +${list.length - 6}` : ''))
   await p.close()
 }
 

@@ -72,6 +72,7 @@ export function Phone({ label, children, size = 'lg' }: {
         <div className="hm-phone">
           <div className="hm-phone-body" aria-hidden="true">
             <div className="hm-screen" data-nohy="">
+              <div className="hm-status"><span>9:41</span><span className="hm-status-r"><i /><i /><i /><b /></span></div>
               <div className="hm-island" />
               {children}
             </div>
@@ -156,7 +157,7 @@ export function HeroScene({ label }: { label: string }) {
         </div>
         <div className="hm-lift hm-lift-2">
           <div className="hm-lift-k">ΕΝΦΙΑ {year}</div>
-          <div className="hm-lift-n">{fe(enfia)}</div>
+          <div className="hm-lift-n" data-roll="">{fe(enfia)}</div>
         </div>
         {next && (
           <div className="hm-lift hm-lift-3">
@@ -174,12 +175,13 @@ export function HeroScene({ label }: { label: string }) {
 /** Η υπενθύμιση: η επόμενη προθεσμία ως ειδοποίηση, με «Πλήρωσα» (lib/reminders/payLink.ts). */
 export function ReminderScreen() {
   const today = athensToday();
-  const list = nextDeadlines(3);
+  const list = nextDeadlines(2);
   const [first] = list;
   const day = new Intl.DateTimeFormat('el-GR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Athens' }).format(new Date(today + 'T12:00:00Z'));
   return (
     <div className="hm-lock">
       <div className="hm-lock-day">{day}</div>
+      <div className="hm-lock-time">9:41</div>
       {first && (
         <div className="hm-notif">
           <div className="hm-notif-h"><span className="hm-notif-app"><Ico d={I.bell} size={12} /></span>PROPERWISE<span className="hm-grow" /><span className="hm-muted">{inDays(first.days)}</span></div>
@@ -203,7 +205,7 @@ export function ReminderScreen() {
 /** Τα ενοίκια: οι τελευταίοι μήνες της κλεισμένης χρήσης, με την ημέρα που μπήκε το καθένα. */
 export function RentScreen() {
   const s = demoSummary(athensToday());
-  const rents = demoRents(s.year).slice(-4).reverse();
+  const rents = demoRents(s.year).slice(-3).reverse();
   const late = rents.find(r => !r.paidDate.startsWith(String(s.year)));
   return (
     <>
@@ -211,7 +213,7 @@ export function RentScreen() {
       <div className="hm-sc-body">
         <div className="hm-card hm-hero-num">
           <div className="hm-muted">Εισπράχθηκαν μέσα στο {s.year}</div>
-          <div className="hm-big">{fe(s.collected)}</div>
+          <div className="hm-big" data-roll="">{fe(s.collected)}</div>
           {late && <div className="hm-muted">Ο {MONTHS_NOM[late.month - 1]} μπήκε στο {s.year + 1} και μετρά εκεί</div>}
         </div>
         <div className="hm-card">

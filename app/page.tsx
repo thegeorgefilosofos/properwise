@@ -257,7 +257,7 @@ export default async function Landing() {
       <section className="hm-sec lp-reveal">
         <div style={wrap}>
           <h2 className="hm-h2">{HOME_AUTO_TITLE}</h2>
-          <dl className="hm-rows hm-auto">
+          <div className="hm-panel"><dl className="hm-rows hm-auto">
             {HOME_AUTO.map(x => (
               <div key={x.t}>
                 <dt>{x.t}</dt>
@@ -265,7 +265,7 @@ export default async function Landing() {
                 <dd className="hm-rows-note">{x.soon ? 'Έρχεται' : null}</dd>
               </div>
             ))}
-          </dl>
+          </dl></div>
         </div>
       </section>
 
@@ -315,7 +315,7 @@ export default async function Landing() {
             {STATS.map((s, i) => (
               <div key={i}>
                 <dt>{s.u}</dt>
-                <dd className="hm-stats-n">{s.n}</dd>
+                <dd className="hm-stats-n" data-roll="">{s.n}</dd>
                 <dd>{s.l}</dd>
               </div>
             ))}

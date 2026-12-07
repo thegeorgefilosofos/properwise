@@ -18,14 +18,14 @@
 export function HomeStyles() {
   return (
     <style>{`
-:root { --hm-bleed: 0px; --hm-z: 24px; --hm-d: 0ms; --hm-sh-1: 0 0 0 1px color-mix(in srgb, var(--text-primary) 7%, transparent), 0 1px 2px color-mix(in srgb, var(--shadow-ink) 6%, transparent), 0 12px 32px -12px color-mix(in srgb, var(--shadow-ink) 18%, transparent); --hm-ease: cubic-bezier(.16, 1, .3, 1); --hm-fast: 200ms; --hm-mid: 600ms; --hm-slow: 900ms; --hm-w: 296px; }
+:root { --hm-bleed: 0px; --hm-z: 24px; --hm-d: 0ms; --hm-sh-1: 0 0 0 1px color-mix(in srgb, var(--text-primary) 7%, transparent), 0 1px 2px color-mix(in srgb, var(--shadow-ink) 6%, transparent), 0 12px 32px -12px color-mix(in srgb, var(--shadow-ink) 18%, transparent); --hm-ease: cubic-bezier(.22, 1.18, .36, 1); --hm-hi: transparent; --hm-fast: 200ms; --hm-mid: 600ms; --hm-slow: 900ms; --hm-w: 296px; }
 .hm-root a { -webkit-tap-highlight-color: transparent; }
 
 ${/* ── HERO ─────────────────────────────────────────────────────────── */''}
 .hm-hero { position: relative; overflow: clip; padding: clamp(32px, 5vw, 72px) 0 clamp(48px, 7vw, 96px); background: linear-gradient(180deg, var(--bg-surface), var(--bg-base)); }
-.hm-hero-in { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); gap: 0 clamp(24px, 4vw, 64px); align-items: center; }
+.hm-hero-in { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 clamp(24px, 3vw, 40px); align-items: center; }
 .hm-kicker { display: flex; width: fit-content; align-items: center; gap: 8px; margin: 0 0 16px; font-size: 14px; font-weight: 600; color: var(--text-secondary); }
-.hm-h1 { font-size: clamp(38px, 3.75vw, 54px); font-weight: 600; letter-spacing: -0.046em; line-height: 1.02; margin: 0 0 16px; color: var(--text-primary); text-wrap: balance; }
+.hm-h1 { font-size: clamp(38px, 3.6vw, 52px); font-weight: 600; letter-spacing: -0.05em; line-height: 1.04; margin: 0 0 16px; color: var(--text-primary); text-wrap: balance; }
 .hm-lede { font-size: clamp(16px, 1.55vw, 19px); line-height: 1.55; color: var(--text-secondary); margin: 0 0 32px; max-width: 34em; text-wrap: pretty; }
 .hm-lede b { color: var(--text-primary); font-weight: 600; }
 .hm-ctas { display: flex; align-items: center; gap: 14px 20px; flex-wrap: wrap; }
@@ -49,42 +49,63 @@ ${/* ── HERO ─────────────────────
 .hm-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 
-${/* ── Η ΣΚΗΝΗ ΤΟΥ HERO (v5): ΕΝΑ ΑΝΤΙΚΕΙΜΕΝΟ, ΤΟ Ε9 ΚΑΙ Η ΣΤΗΛΗ ΠΟΥ ΒΓΑΙΝΕΙ ΑΠΟ ΑΥΤΟ ──
-   Βάση με λεπτή ακμή και σκιά επαφής, πάνω της πλέγμα δύο στηλών: το χαρτί και
-   η στήλη με τις κάρτες. Οι κάρτες έχουν ίδιο πλάτος και ίσα κενά, σε τρία ίσα
-   βήματα βάθους (--hm-z). Ελαφριά προοπτική που ο δείκτης γέρνει
-   (--hm-px/--hm-py). Η κύλιση σηκώνει όλη τη στήλη μαζί, ώστε να μένει
-   στοιχισμένη (--hm-sy). Στην είσοδο κάθε κάρτα ξεκινά από το χαρτί και
-   γλιστρά στη θέση της πάνω στον ίδιο άξονα, με πλήρη αδιαφάνεια. Στο κινητό
-   ο άξονας γίνεται κάθετος: το χαρτί πάνω, η στήλη από κάτω. */''}
+${/* ── Η ΣΚΗΝΗ ΤΟΥ HERO (v6): ΕΝΑ ΑΝΤΙΚΕΙΜΕΝΟ ΜΕ ΥΛΙΚΟ ──────────────────────
+   Βάση με λεπτή ακμή και σκιά επαφής, πάνω της το χαρτί Ε9 και δίπλα του η
+   στήλη με τις τρεις κάρτες, σε τρία ίσα βήματα βάθους (--hm-z).
+   ΕΝΑ ΦΩΣ, ΠΑΝΩ ΑΡΙΣΤΕΡΑ: κάθε σκιά πέφτει κάτω δεξιά, με οριζόντια
+   μετατόπιση το 40% της κάθετης. Το χαρτί έχει κόκκο (θόρυβος SVG χωρίς
+   χρώμα), λοξοτομή στην πάνω ακμή και ελαφριά καμπύλη στην κάτω, που
+   σηκώνει τις γωνίες του και ρίχνει σκιά από κάτω τους.
+   ΚΙΝΗΣΗ ΜΕ ΒΑΡΟΣ: η κλίση από τον δείκτη κόβεται στις ±6° (--hm-px/--hm-py
+   από −0,5 ως 0,5, επί 12°). Βάση, χαρτί και στήλη μετακινούνται σε τρία
+   διαφορετικά βάθη, γι' αυτό η σκηνή έχει παράλλαξη. Όλα με την ίδια
+   καμπύλη ελατηρίου (--hm-ease). */''}
 .hm-stage > .hm-for-owner { width: 100%; }
 @media (min-width: 1100px) { .hm-stage > .hm-for-owner { --hm-bleed: clamp(0px, calc((100vw - 1240px) / 2), 96px); width: calc(100% + var(--hm-bleed)); margin-right: calc(var(--hm-bleed) * -1); } }
-.hm-scene { position: relative; margin: 0 auto; width: min(100%, 640px); perspective: 2200px; perspective-origin: 30% 20%; }
+.hm-scene { position: relative; margin: 0 auto; width: 100%; perspective: 2400px; perspective-origin: 30% 20%; }
 .hm-scene-in {
   position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: center; padding: 32px;
   transform-style: preserve-3d;
-  transform: rotateX(calc(16deg - var(--hm-py, 0) * 6deg)) rotateY(calc(-14deg + var(--hm-px, 0) * 8deg));
-  transition: transform 700ms var(--hm-ease);
+  transform: rotateX(calc(14deg - var(--hm-py, 0) * 12deg)) rotateY(calc(-12deg + var(--hm-px, 0) * 12deg));
+  transition: transform var(--hm-slow) var(--hm-ease);
 }
 .hm-desk {
-  position: absolute; inset: 0; border-radius: 28px; transform: translateZ(-1px);
-  background: linear-gradient(180deg, var(--bg-surface), color-mix(in srgb, var(--bg-base) 70%, var(--bg-surface)));
+  position: absolute; inset: 0; border-radius: 32px;
+  transform: translate3d(calc(var(--hm-px, 0) * -8px), calc(var(--hm-py, 0) * -8px), -1px);
+  transition: transform var(--hm-slow) var(--hm-ease);
+  background: linear-gradient(160deg, var(--bg-surface), color-mix(in srgb, var(--bg-base) 75%, var(--bg-surface)));
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--text-primary) 8%, transparent),
-    inset 0 1px 0 color-mix(in srgb, var(--bg-surface) 80%, transparent),
-    0 2px 4px color-mix(in srgb, var(--shadow-ink) 5%, transparent),
-    0 40px 64px -32px color-mix(in srgb, var(--shadow-ink) 28%, transparent);
+    inset 0 1px 0 color-mix(in srgb, var(--bg-surface) 85%, transparent),
+    2px 4px 8px color-mix(in srgb, var(--shadow-ink) 5%, transparent),
+    16px 40px 64px -24px color-mix(in srgb, var(--shadow-ink) 24%, transparent),
+    32px 80px 120px -48px color-mix(in srgb, var(--shadow-ink) 18%, transparent);
 }
 .hm-e9 {
-  position: relative; padding: 20px 18px; overflow: hidden; transform: translateZ(2px);
-  border-radius: 10px; background: var(--bg-surface); color: var(--text-primary); font-size: 11px; line-height: 1.4;
-  box-shadow: var(--hm-sh-1);
+  position: relative; padding: 24px 20px 28px; overflow: hidden; border-radius: 6px;
+  transform: translate3d(calc(var(--hm-px, 0) * 6px), calc(var(--hm-py, 0) * 6px), 4px);
+  transition: transform var(--hm-slow) var(--hm-ease);
+  background:
+    linear-gradient(180deg, transparent 82%, color-mix(in srgb, var(--shadow-ink) 4%, transparent)),
+    var(--bg-surface);
+  color: var(--text-primary); font-size: 11px; line-height: 1.45;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--text-primary) 9%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--bg-surface) 90%, transparent),
+    1px 2px 3px color-mix(in srgb, var(--shadow-ink) 8%, transparent),
+    6px 14px 24px -8px color-mix(in srgb, var(--shadow-ink) 16%, transparent),
+    8px 22px 14px -16px color-mix(in srgb, var(--shadow-ink) 30%, transparent);
 }
+.hm-e9::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .14; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.hm-e9 > * { position: relative; }
 .hm-e9-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--text-tertiary); padding-bottom: 8px; border-bottom: 1px solid var(--border-strong); }
-.hm-e9-t { margin-top: 16px; font-size: 13px; font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; }
-.hm-e9-s { margin-top: 2px; color: var(--text-tertiary); }
+.hm-e9-t { margin-top: 16px; font-size: 14px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.25; text-wrap: balance; }
+.hm-e9-s { margin-top: 4px; color: var(--text-tertiary); }
 .hm-e9-rows { margin-top: 16px; border-bottom: 1px solid var(--border-subtle); }
-.hm-e9-row { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0 6px 10px; border-top: 1px solid var(--border-subtle); box-shadow: inset 2px 0 0 var(--accent); }
+.hm-e9-row { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0 8px 10px; border-top: 1px solid var(--border-subtle); box-shadow: inset 2px 0 0 var(--accent); }
 .hm-e9-row span { color: var(--text-secondary); min-width: 0; }
 .hm-e9-row b { font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .02em; white-space: nowrap; }
 .hm-e9-lines { display: grid; gap: 8px; margin-top: 16px; }
@@ -92,51 +113,66 @@ ${/* ── Η ΣΚΗΝΗ ΤΟΥ HERO (v5): ΕΝΑ ΑΝΤΙΚΕΙΜΕΝΟ, ΤΟ 
 .hm-e9-lines i:nth-child(2) { width: 82%; } .hm-e9-lines i:nth-child(4) { width: 56%; }
 .hm-e9-scan { position: absolute; inset: 0; border-top: 2px solid var(--accent); transform: translateY(-100%); animation: hmScan 1200ms var(--hm-ease) 160ms both; pointer-events: none; }
 @keyframes hmScan { from { transform: translateY(0); } to { transform: translateY(100%); } }
-.hm-col { display: grid; gap: 16px; transform-style: preserve-3d; transform: translateZ(calc(max(0px, var(--hm-sy, 0) * -40px))); transition: transform 400ms var(--hm-ease); }
+.hm-col {
+  display: grid; gap: 16px; transform-style: preserve-3d;
+  transform: translate3d(calc(var(--hm-px, 0) * 14px), calc(var(--hm-py, 0) * 14px), calc(max(0px, var(--hm-sy, 0) * -40px)));
+  transition: transform var(--hm-slow) var(--hm-ease);
+}
 .hm-lift {
-  position: relative; padding: 14px 16px; border-radius: 14px; background: var(--bg-surface); color: var(--text-primary); font-size: 12px; line-height: 1.4;
+  position: relative; padding: 16px; border-radius: 16px; background: var(--bg-surface); color: var(--text-primary); font-size: 12px; line-height: 1.4;
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--text-primary) 9%, transparent),
-    0 1px 1px color-mix(in srgb, var(--shadow-ink) 6%, transparent),
-    0 calc(var(--hm-z) * .4) calc(var(--hm-z) * .8) calc(var(--hm-z) * -.3) color-mix(in srgb, var(--shadow-ink) 18%, transparent);
+    inset 0 1px 0 color-mix(in srgb, var(--bg-surface) 90%, transparent),
+    1px 2px 2px color-mix(in srgb, var(--shadow-ink) 6%, transparent),
+    calc(var(--hm-z) * .2) calc(var(--hm-z) * .5) calc(var(--hm-z) * .8) calc(var(--hm-z) * -.3) color-mix(in srgb, var(--shadow-ink) 16%, transparent),
+    calc(var(--hm-z) * .4) calc(var(--hm-z) * 1) calc(var(--hm-z) * 1.6) calc(var(--hm-z) * -.6) color-mix(in srgb, var(--shadow-ink) 12%, transparent);
   transform: translateZ(var(--hm-z));
   animation: hmLift var(--hm-slow) var(--hm-ease) var(--hm-d) both;
 }
+:root[data-pub="dark"] :is(.hm-lift, .hm-e9) { background: var(--bg-elevated); }
+:root[data-pub="dark"] :is(.hm-lift, .hm-e9, .hm-desk) { --hm-hi: color-mix(in srgb, var(--text-primary) 12%, transparent); }
+:root[data-pub="dark"] .hm-lift { box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-primary) 10%, transparent), inset 0 1px 0 var(--hm-hi), 2px 6px 16px -4px color-mix(in srgb, var(--shadow-ink) 50%, transparent); }
+:root[data-pub="dark"] .hm-e9::before { mix-blend-mode: screen; opacity: .06; filter: invert(1); }
 ${/* Ο ΑΞΟΝΑΣ: από το χαρτί (αριστερά, στο ύψος του) προς τη στήλη. */''}
 @keyframes hmLift { from { translate: calc(-100% - 24px) 0 calc(var(--hm-z) * -1); } to { translate: 0 0 0; } }
 @keyframes hmLiftS { from { translate: -50% 0 calc(var(--hm-z) * -1); } to { translate: 0 0 0; } }
 .hm-lift-1 { --hm-z: 24px; --hm-d: 900ms; }
 .hm-lift-2 { --hm-z: 48px; --hm-d: 1020ms; }
 .hm-lift-3 { --hm-z: 72px; --hm-d: 1140ms; }
-.hm-lift-k { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: 8px; }
-.hm-lift-n { font-size: 26px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.1; }
-.hm-lift-d { font-size: 13px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 2px; }
+.hm-lift-k { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: 8px; }
+.hm-lift-n { font-size: 28px; font-weight: 700; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.hm-lift-d { font-size: 14px; font-weight: 700; letter-spacing: -0.015em; margin-bottom: 4px; }
+.hm-lift .hm-prop-name { font-size: 15px; }
 .hm-lift .hm-chips { margin-bottom: 0; }
 @media (min-width: 1200px) {
   .hm-scene-in { padding: 40px; gap: 32px; }
-  .hm-e9 { padding: 24px 20px; }
-  .hm-lift { padding: 16px 18px; font-size: 13px; }
-  .hm-lift-n { font-size: 30px; }
+  .hm-e9 { padding: 28px 24px 32px; font-size: 12px; }
+  .hm-e9-t { font-size: 16px; }
+  .hm-lift { padding: 18px 20px; font-size: 13px; }
+  .hm-lift-n { font-size: 32px; }
+  .hm-lift-d { font-size: 15px; }
 }
 @media (max-width: 640px) {
-  .hm-scene-in { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 12px; padding: 14px; border-radius: 22px; transform: rotateX(12deg) rotateY(-6deg); }
+  .hm-scene-in { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 12px; padding: 16px; transform: rotateX(10deg) rotateY(-6deg); }
   .hm-lift-1 { --hm-z: 10px; } .hm-lift-2 { --hm-z: 20px; } .hm-lift-3 { --hm-z: 30px; }
-  .hm-desk { border-radius: 22px; }
-  .hm-e9 { padding: 14px 10px; }
-  .hm-e9-t { margin-top: 10px; font-size: 12px; }
-  .hm-e9-rows { margin-top: 10px; }
+  .hm-desk { border-radius: 24px; transform: translateZ(-1px); }
+  .hm-e9 { padding: 16px 12px 20px; transform: translateZ(4px); }
+  .hm-e9-t { margin-top: 8px; font-size: 12px; }
+  .hm-e9-rows { margin-top: 8px; }
   .hm-e9-row { flex-direction: column; gap: 0; padding: 4px 0 4px 8px; }
   .hm-e9-lines { display: none; }
-  .hm-col { gap: 10px; }
-  .hm-lift { padding: 10px 12px; animation-name: hmLiftS; }
-  .hm-col { transform: none; }
+  .hm-col { gap: 8px; transform: none; }
+  .hm-lift { padding: 12px; border-radius: 14px; animation-name: hmLiftS; }
   .hm-lift .hm-chips { display: none; }
+  .hm-lift .hm-prop-name { font-size: 13px; }
   .hm-lift-n { font-size: 22px; }
+  .hm-lift-d { font-size: 13px; }
 }
 
 ${/* ── Η ΟΘΟΝΗ ΚΛΕΙΔΩΜΑΤΟΣ ΤΗΣ ΥΠΕΝΘΥΜΙΣΗΣ ─────────────────────────────── */''}
-.hm-lock { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 64px 12px 0; background: linear-gradient(180deg, var(--bg-elevated), var(--bg-base) 70%); }
-.hm-lock-day { text-align: center; font-size: 15px; font-weight: 600; color: var(--text-secondary); margin-bottom: 16px; }
+.hm-lock { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 56px 12px 0; background: linear-gradient(180deg, var(--bg-elevated), var(--bg-base) 70%); }
+.hm-lock-day { text-align: center; font-size: 15px; font-weight: 600; color: var(--text-secondary); }
+.hm-lock-time { text-align: center; font-size: 64px; font-weight: 600; letter-spacing: -0.04em; line-height: 1; color: var(--text-primary); font-variant-numeric: tabular-nums; margin: 0 0 24px; }
 .hm-lock-list { display: grid; gap: 8px; }
 .hm-notif { padding: 12px 14px; border-radius: 18px; background: color-mix(in srgb, var(--bg-surface) 86%, transparent); backdrop-filter: blur(12px); box-shadow: var(--hm-sh-1); }
 .hm-notif-h { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--text-secondary); margin-bottom: 6px; }
@@ -150,14 +186,14 @@ ${/* ── ΤΟ ΤΗΛΕΦΩΝΟ ───────────────�
    Τρία στρώματα σε preserve-3d: η «ακμή» λίγο πίσω (δίνει πάχος όταν γέρνει),
    το σώμα με την οθόνη και τα πλωτά δελτία μπροστά σε διαφορετικό βάθος. Η
    κλίση είναι στατική και οι --hm-px/--hm-py/--hm-sy του HomeDepth την κουνούν λίγο. */''}
-.hm-stage { position: relative; display: grid; place-items: center; min-height: clamp(540px, 46vw, 640px); }
+.hm-stage { position: relative; display: grid; place-items: center; min-height: clamp(480px, 40vw, 600px); }
 .hm-phone-wrap { margin: 0; position: relative; display: grid; place-items: center; }
 .hm-phone-bob { animation: hmIn var(--hm-slow) 320ms var(--hm-ease) both; }
 ${/* Αναλογίες iPhone (71,6 × 147,6 mm): πλάτος προς ύψος 1 : 2,06, πλαίσιο 3%,
    ακτίνη οθόνης 14% του πλάτους. Μία σκιά, όπως πέφτει από φως πάνω από τη
    συσκευή και μία λεπτή ακμή για το μέταλλο. Καμία κλίση, καμία αντανάκλαση. */''}
 .hm-phone { --hm-w: 296px; position: relative; width: var(--hm-w); aspect-ratio: 1 / 2.06; }
-.hm-phone-md .hm-phone { --hm-w: 280px; }
+.hm-phone-md .hm-phone { --hm-w: 312px; }
 .hm-phone-md .hm-screen { zoom: .94; }
 .hm-phone-body {
   position: absolute; inset: 0; border-radius: calc(var(--hm-w) * .17); padding: calc(var(--hm-w) * .032); background: color-mix(in srgb, var(--brand-ink) 70%, var(--shadow-ink));
@@ -167,6 +203,12 @@ ${/* Αναλογίες iPhone (71,6 × 147,6 mm): πλάτος προς ύψο�
     0 32px 64px -24px color-mix(in srgb, var(--shadow-ink) 34%, transparent);
 }
 .hm-screen { position: relative; height: 100%; border-radius: calc(var(--hm-w) * .14); overflow: hidden; background: var(--bg-base); color: var(--text-primary); display: flex; flex-direction: column; font-size: 13px; line-height: 1.35; text-align: left; letter-spacing: 0; }
+.hm-status { position: absolute; top: 14px; left: 26px; right: 22px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; letter-spacing: -0.01em; color: var(--text-primary); z-index: 3; font-variant-numeric: tabular-nums; }
+.hm-screen:has(.hm-lock) .hm-status > span:first-child { visibility: hidden; }
+.hm-status-r { display: inline-flex; align-items: flex-end; gap: 2px; }
+.hm-status-r i { display: block; width: 3px; border-radius: 1px; background: currentColor; }
+.hm-status-r i:nth-child(1) { height: 5px; } .hm-status-r i:nth-child(2) { height: 7px; } .hm-status-r i:nth-child(3) { height: 9px; }
+.hm-status-r b { display: block; width: 20px; height: 10px; margin-left: 5px; border-radius: 3px; border: 1px solid color-mix(in srgb, currentColor 45%, transparent); padding: 1.5px; background: currentColor; background-clip: content-box; }
 .hm-island { position: absolute; top: 11px; left: 50%; width: 28%; height: 24px; transform: translateX(-50%); border-radius: 999px; background: color-mix(in srgb, var(--brand-ink) 70%, var(--shadow-ink)); z-index: 3; }
 
 ${/* ── Η ΟΘΟΝΗ ΤΗΣ ΕΦΑΡΜΟΓΗΣ ─────────────────────────────────────────── */''}
@@ -212,11 +254,12 @@ ${/* ── ΟΙ ΤΕΣΣΕΡΙΣ ΕΝΟΤΗΤΕΣ ─────────�
    Κείμενο και οθόνη πάνω σε μια απαλή «πλάκα» με το χρώμα της ενότητας. Η
    πλάκα αλλάζει τόνο ανά ενότητα (μπλε, πράσινο, ινδικό, χρυσό) από τα tokens
    σήματος· η σελίδα κρατά ρυθμό χωρίς νέα χρώματα. */''}
-.hm-sec { position: relative; padding: clamp(48px, 6vw, 96px) 0; }
-.hm-feat { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 72px); align-items: center; }
+.hm-sec { position: relative; padding: clamp(56px, 7vw, 104px) 0; }
+.hm-feat { display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
+.hm-feat-flip { grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); }
 .hm-feat-flip .hm-feat-text { order: 2; }
 .hm-plate {
-  position: relative; display: grid; justify-items: center; align-items: start; height: clamp(440px, 40vw, 520px); padding-top: clamp(40px, 4vw, 56px);
+  position: relative; display: grid; justify-items: center; align-items: start; height: clamp(440px, 38vw, 540px); padding-top: clamp(40px, 4vw, 56px);
   border-radius: 28px; overflow: clip; background: var(--bg-surface); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-primary) 7%, transparent);
 }
 .hm-plate .hm-phone-bob { animation: none; }
@@ -225,7 +268,7 @@ ${/* Η πλάκα κόβει το τηλέφωνο στο κάτω άκρο ε�
 .hm-plate .hm-tabs { display: none; }
 .hm-over { margin: 0 0 16px; font-size: 14px; font-weight: 600; color: var(--text-tertiary); }
 .hm-soon { font-style: normal; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent); }
-.hm-h2 { font-size: clamp(28px, 3.2vw, 40px); font-weight: 600; letter-spacing: -0.04em; line-height: 1.08; margin: 0 0 24px; color: var(--text-primary); text-wrap: balance; }
+.hm-h2 { font-size: clamp(30px, 3.2vw, 40px); font-weight: 600; letter-spacing: -0.042em; line-height: 1.1; margin: 0 0 24px; color: var(--text-primary); text-wrap: balance; }
 .hm-p { font-size: clamp(16px, 1.4vw, 18px); line-height: 1.6; color: var(--text-secondary); margin: 0 0 16px; max-width: 32em; text-wrap: pretty; }
 .hm-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 10px; }
 .hm-list li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.45; color: var(--text-primary); }
@@ -239,7 +282,7 @@ ${/* ── Η ΤΙΜΗ ΜΕ ΜΙΑ ΜΑΤΙΑ ───────────
 
 ${/* ── ΤΟ ΚΛΕΙΣΙΜΟ ───────────────────────────────────────────────────── */''}
 .hm-final { position: relative; padding: clamp(56px, 8vw, 112px) 0; border-top: 1px solid var(--border-subtle); }
-.hm-final .hm-h2 { max-width: 760px; }
+.hm-final .hm-h2 { max-width: 980px; font-size: clamp(34px, 3.6vw, 52px); letter-spacing: -0.05em; line-height: 1.06; }
 .hm-final > div { position: relative; }
 
 ${/* ── Ο ΕΠΙΛΟΓΕΑΣ ΑΝΑΓΝΩΣΤΗ ───────────────────────────────────────────
@@ -273,6 +316,11 @@ ${/* ── ΓΡΑΜΜΕΣ ΑΝΤΙ ΓΙΑ ΚΑΡΤΕΣ (v4) ──────�
    περιγραφή και, μόνο όπου είναι γεγονός, η κατάσταση σε απλό κείμενο.
    Λεπτή γραμμή ανάμεσα στις σειρές, τίποτα άλλο. */''}
 .hm-rows { margin: 0; border-bottom: 1px solid var(--border-subtle); }
+${/* Ο ΠΙΝΑΚΑΣ ΤΩΝ ΑΥΤΟΜΑΤΙΣΜΩΝ ΩΣ ΑΝΤΙΚΕΙΜΕΝΟ (v6): μία επιφάνεια με ακμή και
+   σκιά, όπως οι κάρτες της εφαρμογής, αντί για γυμνές γραμμές στη σελίδα. */''}
+.hm-panel { padding: 8px clamp(20px, 3vw, 40px); border-radius: 24px; background: var(--bg-surface); box-shadow: var(--hm-sh-1); }
+.hm-panel .hm-rows { border-bottom: 0; }
+.hm-panel .hm-rows > div:first-child { border-top: 0; }
 .hm-rows > div { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) minmax(0, 1fr); gap: 8px 32px; padding: 20px 0; border-top: 1px solid var(--border-subtle); }
 .hm-rows dt { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; color: var(--text-primary); }
 .hm-rows dt b { font-weight: 600; }
@@ -307,7 +355,7 @@ ${/* ── Η ΝΟΑ ΩΣ ΑΠΟΣΠΑΣΜΑ: μεγάλη ερώτηση, απ
    φούσκα συνομιλίας: διαβάζεται σαν παράθεμα σε άρθρο. */''}
 .hm-noa { margin-top: 0; margin-bottom: 0; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 32px; row-gap: 16px; padding-top: 32px; border-top: 1px solid var(--border-subtle); }
 .hm-noa .hm-over { grid-column: 1; margin: 0; }
-.hm-noa-q { grid-column: 1; margin: 0; font-size: clamp(24px, 2.6vw, 32px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.2; color: var(--text-primary); text-wrap: balance; }
+.hm-noa-q { grid-column: 1; margin: 0; font-size: clamp(30px, 3.2vw, 40px); font-weight: 600; letter-spacing: -0.042em; line-height: 1.1; color: var(--text-primary); text-wrap: balance; }
 .hm-noa-a { grid-column: 2; grid-row: 1 / span 2; margin: 0; font-size: clamp(17px, 1.5vw, 20px); line-height: 1.6; color: var(--text-secondary); max-width: 36em; }
 .hm-noa-cap { grid-column: 2; font-size: 14px; color: var(--text-tertiary); }
 @media (max-width: 760px) {
@@ -325,7 +373,7 @@ ${/* ΕΝΑ ΣΥΣΤΗΜΑ ΚΙΝΗΣΗΣ (v5). Είσοδος με κλιμάκ
    κύλιση με χρονολόγιο προβολής (χωρίς JavaScript) για κάθε στοιχείο των
    ενοτήτων, βάθος στα τηλέφωνα από το --hm-sy. Παντού μόνο μετατόπιση: τίποτα
    δεν ξεκινά από μηδενική αδιαφάνεια, άρα ό,τι δεν κινηθεί φαίνεται κανονικά. */''}
-@keyframes hmReveal { from { transform: translateY(32px); } to { transform: none; } }
+@keyframes hmReveal { from { transform: perspective(1000px) translate3d(0, 24px, -40px); } to { transform: none; } }
 .hm-root .lp-reveal { animation-name: hmReveal; }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
@@ -336,7 +384,7 @@ ${/* ΕΝΑ ΣΥΣΤΗΜΑ ΚΙΝΗΣΗΣ (v5). Είσοδος με κλιμάκ
     :is(.hm-feat-text, .hm-noa) > :nth-child(n+3), .hm-rows > div:nth-child(3n) { animation-range: entry 8% cover 30%; }
   }
 }
-.hm-plate .hm-phone { transform: perspective(1400px) rotateX(calc(var(--hm-sy, 0) * 12deg)) translateY(calc(var(--hm-sy, 0) * 24px)); transition: transform 160ms linear; }
+.hm-plate .hm-phone { transform: perspective(1400px) rotateX(calc(var(--hm-sy, 0) * 10deg)) translateY(calc(var(--hm-sy, 0) * 24px)); transition: transform var(--hm-mid) var(--hm-ease); }
 .hm-link svg { transition: transform var(--hm-fast) var(--hm-ease); }
 @media (hover: hover) { .hm-link:hover svg { transform: translateX(3px); } }
 @media (prefers-reduced-motion: reduce) {
