@@ -5,7 +5,7 @@ import { withSignupEntry } from '@/lib/analytics/signupEntry';
 import { fe } from '@/lib/core/format';
 import { SITE, PRODUCT_NAME, PRODUCT_TAGLINE, SHARE_IMAGE, HOME_TITLE, HOME_TITLE_LINES } from '@/lib/core/site';
 import { appNode, organizationNode, websiteNode } from '@/lib/seo/organization';
-import { billingWords, PRICES_VAT, NO_COMMITMENT, TRIAL_LINE } from '@/lib/legal/billingWords';
+import { billingWords, PRICES_VAT, NO_COMMITMENT, CANCEL_ANYTIME, TRIAL_LINE } from '@/lib/legal/billingWords';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { createClient } from '@/lib/supabase/server';
 import FaqMore from './FaqMore';
@@ -222,26 +222,25 @@ export default async function Landing() {
                 </label>
               ))}
             </fieldset>
-            <h1 className="hm-h1 hm-rise">
-              <span>{HOME_TITLE_LINES[0]}</span>{' '}
-              <span className="hm-h1-accent">{HOME_TITLE_LINES[1]}</span>
-            </h1>
+            <h1 className="hm-h1 hm-rise">{HOME_TITLE_LINES[0]} {HOME_TITLE_LINES[1]}</h1>
             {HOME_AUDIENCES.map(x => (
               <p key={x.id} className={`hm-lede hm-rise-2 hm-for hm-for-${x.id}`} data-nohy="">{x.lede}</p>
             ))}
-            <div className="hm-ctas hm-rise-3">
+            <div className="hm-ctas">
               {loggedIn ? (
                 <Link href="/dashboard" className="hm-cta">Άνοιξε τον πίνακά σου{arrow}</Link>
               ) : (<>
                 {/* ΕΝΑ ΚΟΥΜΠΙ, ΜΙΑ ΛΕΞΗ. Η δοκιμή με τις λέξεις και τις ημέρες
                     του billingWords.ts (`TRIAL_LINE`, `TRIAL_DAYS`). */}
                 <Link href={signupHref} className="hm-cta">Ξεκίνα{arrow}</Link>
-                <span className="hm-cta-note">{TRIAL_LINE.many.replace('{n}', String(TRIAL_DAYS))}</span>
               </>)}
             </div>
-            {/* Δύο εγγυήσεις κάτω από το κουμπί, από τις πηγές τους: πού ζουν τα
-                δεδομένα (SECURITY) και η δέσμευση (billingWords.ts). */}
-            <p className="hm-trust hm-rise-3">{SECURITY[3].t}. {NO_COMMITMENT}</p>
+            {/* ΜΙΑ ΗΣΥΧΗ ΓΡΑΜΜΗ ΚΑΤΩ ΑΠΟ ΤΟ ΚΟΥΜΠΙ (v4.1): η δοκιμή και η δέσμευση
+                από το billingWords.ts, πού ζουν τα δεδομένα από το SECURITY. */}
+            <p className="hm-trust">
+              {[...(loggedIn ? [] : [TRIAL_LINE.many.replace('{n}', String(TRIAL_DAYS))]), CANCEL_ANYTIME.replace(/\.$/, ''), SECURITY[3].t]
+                .map((t, i) => <span key={t}>{i > 0 ? ' ' : null}<span className="hm-trust-part">{t}.</span></span>)}
+            </p>
           </div>
           <div className="hm-stage">
             {HOME_AUDIENCES.map(x => {
@@ -349,7 +348,7 @@ export default async function Landing() {
         <div className="hm-price" style={wrap}>
           <div>
             <h2 className="hm-h2">{`Από ${fe(fromPrice)} τον μήνα`}</h2>
-            <p className="hm-p">{`«${PLANS.free.name}»: ${PLANS.free.tagline.toLowerCase()}. Για περισσότερα ακίνητα ή για τη ${ASSISTANT_NAME} διαλέγεις πακέτο.`}</p>
+            <p className="hm-p">{`«${PLANS.free.name}»: ${PLANS.free.tagline.toLowerCase()}. Για περισσότερα ακίνητα ή τη ${ASSISTANT_NAME}, διαλέγεις πακέτο.`}</p>
             {pricingNotice && <p className="hm-fine" role="note"><strong style={{ color: TEXT }}>{pricingNotice.title}</strong>{' '}{pricingNotice.body}</p>}
             <p className="hm-fine">{PRICES_VAT} {NO_COMMITMENT}</p>
             <Link href="/paketa" className="hm-link">Τι περιλαμβάνει κάθε πακέτο{arrow}</Link>
@@ -376,7 +375,7 @@ export default async function Landing() {
       <section id="faq" className="lp-reveal" style={{ ...wrap, position: 'relative', zIndex: 1, paddingBottom: 0, paddingTop: 24 }}>
         <hr className="lp-hair" />
         <div className="lp-band">
-        <div className="lp-band-head"><SectionHead hair={false} title="Ό,τι ρωτούν οι ιδιοκτήτες πριν ξεκινήσουν" /></div>
+        <div className="lp-band-head"><SectionHead hair={false} title="Συχνές ερωτήσεις" /></div>
         <div>
         <div style={{ borderBottom: `1px solid ${LINE}` }}>
           <FaqList list={FAQ.slice(0, FAQ_VISIBLE)} firstOpen />

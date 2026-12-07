@@ -26,8 +26,6 @@ ${/* ── HERO ─────────────────────
 .hm-hero-in { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); gap: 0 clamp(24px, 4vw, 64px); align-items: center; }
 .hm-kicker { display: flex; width: fit-content; align-items: center; gap: 8px; margin: 0 0 16px; font-size: 14px; font-weight: 600; color: var(--text-secondary); }
 .hm-h1 { font-size: clamp(38px, 3.75vw, 54px); font-weight: 600; letter-spacing: -0.046em; line-height: 1.02; margin: 0 0 20px; color: var(--text-primary); text-wrap: balance; }
-.hm-h1 span { display: block; }
-.hm-h1 .hm-h1-accent { color: var(--accent); }
 .hm-lede { font-size: clamp(16px, 1.55vw, 19px); line-height: 1.55; color: var(--text-secondary); margin: 0 0 28px; max-width: 34em; text-wrap: pretty; }
 .hm-lede b { color: var(--text-primary); font-weight: 600; }
 .hm-ctas { display: flex; align-items: center; gap: 14px 20px; flex-wrap: wrap; }
@@ -45,8 +43,8 @@ ${/* ── HERO ─────────────────────
   .hm-cta:hover svg { transform: translateX(3px); }
 }
 .hm-cta:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 3px; }
-.hm-cta-note { font-size: 14px; color: var(--text-tertiary); font-weight: 500; }
-.hm-trust { margin: 24px 0 0; font-size: 14px; line-height: 1.5; color: var(--text-tertiary); }
+.hm-trust { margin: 16px 0 0; font-size: 14px; line-height: 1.5; color: var(--text-tertiary); text-wrap: balance; }
+.hm-trust-part { white-space: nowrap; }
 .hm-link { color: var(--accent); font-weight: 600; text-decoration: none; font-size: 15px; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
 .hm-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 
@@ -87,7 +85,7 @@ ${/* ── Η ΟΘΟΝΗ ΤΗΣ ΕΦΑΡΜΟΓΗΣ ─────────�
 .hm-card { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 11px 12px; box-shadow: var(--elev-1); }
 .hm-card-soft { background: color-mix(in srgb, var(--warning) 9%, var(--bg-surface)); border-color: color-mix(in srgb, var(--warning) 24%, transparent); }
 .hm-card-ok { background: color-mix(in srgb, var(--positive) 9%, var(--bg-surface)); border-color: color-mix(in srgb, var(--positive) 24%, transparent); font-weight: 600; }
-.hm-banner { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 11%, var(--bg-surface)); border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent); font-size: 12px; line-height: 1.35; color: var(--text-secondary); }
+.hm-banner { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 14px; background: var(--bg-base); border: 1px solid var(--border-subtle); font-size: 12px; line-height: 1.35; color: var(--text-secondary); }
 .hm-banner b { color: var(--text-primary); font-weight: 700; }
 .hm-banner-ico { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--accent); color: var(--accent-text); flex-shrink: 0; }
 .hm-prop-name { font-weight: 700; font-size: 14px; letter-spacing: -0.015em; }
@@ -284,19 +282,17 @@ ${/* ── ΚΙΝΗΣΗ ──────────────────�
 @keyframes hmRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .hm-rise { animation: hmRise var(--hm-mid) var(--hm-ease) both; }
 .hm-rise-2 { animation: hmRise var(--hm-mid) 100ms var(--hm-ease) both; }
-.hm-rise-3 { animation: hmRise var(--hm-mid) 200ms var(--hm-ease) both; }
 @media (prefers-reduced-motion: reduce) {
-  .hm-phone-bob, .hm-rise, .hm-rise-2, .hm-rise-3 { animation: none; }
+  .hm-phone-bob, .hm-rise, .hm-rise-2 { animation: none; }
   .hm-stage > .hm-for { animation: none; }
 }
-:root[data-motion="reduce"] :is(.hm-phone-bob, .hm-rise, .hm-rise-2, .hm-rise-3) { animation: none; }
+:root[data-motion="reduce"] :is(.hm-phone-bob, .hm-rise, .hm-rise-2) { animation: none; }
 
 ${/* ── ΠΛΑΤΗ ────────────────────────────────────────────────────────────
    Κάτω από τα 960 όλα σε μία στήλη: πρώτα το κείμενο, μετά η οθόνη. Τα πλωτά
    δελτία πλησιάζουν το τηλέφωνο ώστε να μένουν μέσα στην οθόνη. */''}
 @media (max-width: 1240px) {
 }
-@media (min-width: 961px) { .hm-h1 span { white-space: nowrap; } }
 @media (max-width: 960px) {
   .hm-hero-in, .hm-feat, .hm-price { grid-template-columns: minmax(0, 1fr); }
   .hm-feat-flip .hm-feat-text { order: 0; }
