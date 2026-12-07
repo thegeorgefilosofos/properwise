@@ -23,6 +23,8 @@ import { linkLoad, LINK_SAY } from '@/lib/portal/linkLoad';
 import { useToolDict } from '@/lib/i18n/toolEn';
 import LangSwitcher from '@/app/LangSwitcher';
 import { payLink, groupIban, hasDue as owes } from '@/lib/portal/view';
+import { rentRf } from '@/lib/rent/reference';
+import PayRent from './PayRent';
 
 interface DueItem { id: string; year: number; month: number; amount: number; due_date: string | null; declared: boolean }
 
@@ -32,6 +34,8 @@ interface PortalData {
   due: DueItem[];
   total_due: number;
   payment_link: string | null;
+  /** Ο λογαριασμός είσπραξης (20261207100000): ο IBAN του ενοικιαστή ή του ιδιοκτήτη και ο δικαιούχος. */
+  payee?: { iban: string | null; beneficiary: string | null } | null;
 }
 
 const eur = (n: number | null) => (n == null ? feOr(null) : feAuto(n));
@@ -87,6 +91,8 @@ export default function TenantPortal() {
   const [declareBusyId, setDeclareBusyId] = useState<string | null>(null);
   const [declareErr, setDeclareErr] = useState('');
   const [copied, setCopied] = useState(false);
+  /** Ποια δόση πληρώνεται στο «Πλήρωσε ενοίκιο». Χωρίς επιλογή: η παλαιότερη που δεν δηλώθηκε. */
+  const [payId, setPayId] = useState<string | null>(null);
 
   const MAX_PHOTOS = 5;
   const MAX_BYTES = 8 * 1024 * 1024;
@@ -103,6 +109,7 @@ export default function TenantPortal() {
       due: Array.isArray(r.due) ? r.due : [],
       total_due: typeof r.total_due === 'number' ? r.total_due : 0,
       payment_link: typeof r.payment_link === 'string' ? r.payment_link : null,
+      payee: r.payee && typeof r.payee === 'object' ? r.payee : null,
     });
   };
 
@@ -412,7 +419,12 @@ export default function TenantPortal() {
             {(() => {
               const due = owes(data);
               const link = payLink(data.payment_link);
-              const iban = data.tenant.rent_iban;
+              // Ο IBAN της πύλης: του ενοικιαστή αν τον έγραψε ο ιδιοκτήτης, αλλιώς ο
+              // λογαριασμός είσπραξης του ιδιοκτήτη (rent_payee). Πριν από τη
+              // μετανάστευση το `payee` δεν υπάρχει και μένει ο παλιός δρόμος.
+              const iban = data.payee?.iban || data.tenant.rent_iban;
+              const beneficiary = data.payee?.beneficiary || null;
+              const payItem = due ? (data.due.find(d => d.id === payId) ?? data.due.find(d => !d.declared) ?? data.due[0]) : null;
               const pay = (link || iban) ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16, ...(due ? { marginBottom: 20 } : { borderTop: '1px solid var(--border-subtle)', marginTop: 14, paddingTop: 16 }) }}>
                   {!due && <div style={{ ...label, marginBottom: 0 }}>{E ? E.payMethod : 'Τρόπος πληρωμής'}</div>}
@@ -426,14 +438,24 @@ export default function TenantPortal() {
                       <div style={{ fontSize: 12, color: 'var(--text-tertiary)', textAlign: 'center', marginTop: 8, lineHeight: 1.5 }}>{E ? E.payNowNote : 'Η πληρωμή γίνεται στον πάροχο του ιδιοκτήτη.'}</div>
                     </div>
                   )}
-                  {iban && (
+                  {/* ═══ «ΠΛΗΡΩΣΕ ΕΝΟΙΚΙΟ» ═══════════════════════════════════════
+                      Οταν κάτι οφείλεται: QR τράπεζας με ποσό και αναφορά RF της
+                      δόσης και τα τέσσερα στοιχεία με αντιγραφή. Χωρίς οφειλή
+                      μένει ο IBAN σκέτος, για πάγια εντολή. */}
+                  {iban && payItem && (
+                    <PayRent iban={iban} beneficiary={beneficiary} amount={payItem.amount} amountText={money(payItem.amount)}
+                      rf={rentRf(payItem.id, payItem.year, payItem.month)}
+                      w={E ? { title: E.payRent, qrHint: E.qrHint, qrAlt: E.qrAlt, beneficiary: E.beneficiary, iban: 'IBAN', amount: E.amount,
+                        reference: E.reference, referenceNote: E.referenceNote, copy: E.copy, copied: E.copied, iris: E.iris } : undefined} />
+                  )}
+                  {iban && !payItem && (
                     <div>
-                      <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 8, lineHeight: 1.5 }}>{E ? E.ibanNote : 'Τραπεζικό έμβασμα στον IBAN και μετά δήλωσε την πληρωμή.'}</div>
+                      <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 8, lineHeight: 1.5 }}>{E ? E.ibanNote : 'Τραπεζικό έμβασμα στον IBAN και μετά πάτησε «Πλήρωσα».'}</div>
                       {/* Σε τετράδες, όπως στο βιβλιάριο: στα 390 σπάει σε κενό, όχι
                           στη μέση του αριθμού. Η αντιγραφή παίρνει την αρχική τιμή. */}
                       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                         <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere', flex: '1 1 200px' }}>{groupIban(iban)}</span>
-                        <Btn variant="secondary" onClick={() => copyIban(data.tenant.rent_iban as string)}>{copied ? (E ? E.copied : 'Αντιγράφηκε') : (E ? E.copy : 'Αντιγραφή')}</Btn>
+                        <Btn variant="secondary" onClick={() => copyIban(iban)}>{copied ? (E ? E.copied : 'Αντιγράφηκε') : (E ? E.copy : 'Αντιγραφή')}</Btn>
                       </div>
                     </div>
                   )}
@@ -474,7 +496,12 @@ export default function TenantPortal() {
                                   {E ? E.declared : 'Δηλώθηκε, σε επιβεβαίωση από τον ιδιοκτήτη'}
                                 </span>
                               ) : (
-                                <Btn variant="secondary" onClick={() => declarePayment(item.id)} disabled={declareBusyId === item.id}>{declareBusyId === item.id ? (L ? L.sending : 'Αποστολή…') : (E ? E.declare : 'Δήλωσα την πληρωμή')}</Btn>
+                                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                                  <Btn variant="secondary" onClick={() => declarePayment(item.id)} disabled={declareBusyId === item.id}>{declareBusyId === item.id ? (L ? L.sending : 'Αποστολή…') : (E ? E.declare : 'Πλήρωσα')}</Btn>
+                                  {iban && data.due.length > 1 && payItem?.id !== item.id && (
+                                    <Btn variant="ghost" onClick={() => setPayId(item.id)}>{E ? E.payThis : 'Πλήρωσε αυτόν'}</Btn>
+                                  )}
+                                </div>
                               )}
                             </div>
                           </div>

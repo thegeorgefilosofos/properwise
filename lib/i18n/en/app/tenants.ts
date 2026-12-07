@@ -401,7 +401,7 @@ export const TENANTS_EN = {
     reqSub: (rent: string, services: string) => ` (rent ${rent} + services ${services})`,
     markSettled: 'Mark as paid',
     qrAlt: 'Payment QR code',
-    qrHint: 'Scan with a banking app (SEPA/IRIS) to pre-fill the transfer.',
+    qrHint: 'Scan with a banking app to pre-fill the transfer.',
     iban: 'IBAN for payment',
     copied: 'Copied',
     copy: 'Copy',

@@ -1,0 +1,55 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// ΛΟΓΑΡΙΑΣΜΟΣ ΕΙΣΠΡΑΞΗΣ ΚΑΙ ΑΝΤΙΣΤΟΙΧΙΣΕΙΣ ΤΡΑΠΕΖΑΣ: ΤΟ ΣΠΙΤΙ ΤΟΥΣ
+// ─────────────────────────────────────────────────────────────────────────
+// Δύο πίνακες (20261207100000): `rent_payee` (ένας IBAN και δικαιούχος ανά
+// ιδιοκτήτη) και `rent_bank_matches` (ποια κίνηση του αντιγράφου εξόφλησε
+// ποια δόση). Η δόση γίνεται «πληρωμένη» από το `lib/data/rent.ts`, όπως
+// κάθε άλλη είσπραξη· εδώ μένει μόνο η απόδειξη της τράπεζας.
+// ═══════════════════════════════════════════════════════════════════════════
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { RentBankMatchesRow, RentPayeeRow } from '@/lib/supabase/tables';
+import type { DbError } from '@/lib/supabase/writeResult';
+import { ibanCompact } from '@/lib/core/iban';
+
+export type Db = SupabaseClient;
+export type Payee = Pick<RentPayeeRow, 'iban' | 'beneficiary'>;
+export type BankMatch = Pick<RentBankMatchesRow, 'rent_payment_id' | 'booked_on' | 'amount' | 'payer' | 'reference' | 'matched_by' | 'line_key'>;
+
+export const MATCH_COLUMNS = 'rent_payment_id,booked_on,amount,payer,reference,matched_by,line_key';
+
+/** Ο λογαριασμός είσπραξης του ιδιοκτήτη, ή `null` αν δεν έχει οριστεί. */
+export async function payee(db: Db, userId: string): Promise<{ data: Payee | null; error: DbError | null }> {
+  const { data, error } = await db.from('rent_payee').select('iban,beneficiary').eq('user_id', userId).maybeSingle();
+  return { data: (data as Payee | null) ?? null, error };
+}
+
+/** Μία φορά: γράφει ή αλλάζει τον IBAN και τον δικαιούχο. */
+export function savePayee(db: Db, userId: string, iban: string, beneficiary: string): PromiseLike<{ error: DbError | null }> {
+  return db.from('rent_payee').upsert(
+    { user_id: userId, iban: ibanCompact(iban), beneficiary: beneficiary.trim().slice(0, 70), updated_at: new Date().toISOString() },
+    { onConflict: 'user_id' },
+  );
+}
+
+/** Οι αποδείξεις τράπεζας για αυτές τις δόσεις. */
+export async function matchesFor(db: Db, paymentIds: string[]): Promise<{ data: BankMatch[]; error: DbError | null }> {
+  if (!paymentIds.length) return { data: [], error: null };
+  const { data, error } = await db.from('rent_bank_matches').select(MATCH_COLUMNS).in('rent_payment_id', paymentIds);
+  return { data: (data as BankMatch[] | null) ?? [], error };
+}
+
+/** Γράφει αντιστοιχίσεις· τα κείμενα κόβονται στα όρια του πίνακα. */
+export function saveMatches(db: Db, userId: string, rows: BankMatch[]): PromiseLike<{ error: DbError | null }> {
+  return db.from('rent_bank_matches').insert(rows.map(r => ({
+    ...r,
+    user_id: userId,
+    payer: r.payer ? r.payer.slice(0, 140) : null,
+    reference: r.reference ? r.reference.slice(0, 280) : null,
+    line_key: r.line_key ? r.line_key.slice(0, 120) : null,
+  })));
+}
+
+/** Αναίρεση: σβήνει τις αντιστοιχίσεις αυτών των δόσεων. */
+export function removeMatches(db: Db, paymentIds: string[]): PromiseLike<{ error: DbError | null }> {
+  return db.from('rent_bank_matches').delete().in('rent_payment_id', paymentIds);
+}

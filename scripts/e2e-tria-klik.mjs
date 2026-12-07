@@ -59,6 +59,18 @@ const BILL = {
 // Εικόνα 1×1: αρκεί να είναι PNG· το περιεχόμενο το «διαβάζει» ο διπλός.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
+// ── ΤΟ ΑΝΤΙΓΡΑΦΟ ΚΙΝΗΣΗΣ ΤΗΣ ΔΟΥΛΕΙΑΣ «bank» ────────────────────────────────
+// Η δόση Σεπτεμβρίου του «Ακίνητο 2» (r1-9, 450,00, scripts/perf-bench/data.ts)
+// πληρωμένη με την αναφορά RF της (ISO 11649, ίδιος υπολογισμός με το
+// lib/rent/reference.ts: σώμα YYMM + αναγνωριστικό, 98 − mod 97). Συνθετικό.
+const rfOf = body => {
+  const digits = [...(body + 'RF00')].map(c => (c >= 'A' && c <= 'Z' ? String(c.charCodeAt(0) - 55) : c)).join('');
+  let rem = 0;
+  for (const d of digits) rem = (rem * 10 + Number(d)) % 97;
+  return `RF${String(98 - rem).padStart(2, '0')}${body}`;
+};
+const STATEMENT = `Ημερομηνία;Αιτιολογία;Εντολέας;Χρέωση;Πίστωση\n06/09/2026;ΕΜΒΑΣΜΑ ${rfOf('2609R19')};ΜΙΣΘΩΤΗΣ ΔΥΟ;;450,00\n07/09/2026;ΑΓΟΡΑ;;12,00;\n`;
+
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || chromePath() });
 
 const DEVICES = [
@@ -76,7 +88,13 @@ async function open(device) {
   await page.route('**/bench-files/**', r => r.fulfill({ status: 200, contentType: 'application/pdf', body: '%PDF-1.4\n%%EOF\n' }));
   await page.route('**/api/anthropic', r => r.fulfill({ status: 200, contentType: 'application/json',
     body: JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(BILL) }] }) }));
-  page.on('filechooser', fc => fc.setFiles({ name: 'logariasmos.png', mimeType: 'image/png', buffer: PNG }));
+  // Το αντίγραφο κίνησης (CSV) για τη δουλειά «bank»· ό,τι άλλο, η εικόνα του λογαριασμού.
+  page.on('filechooser', async fc => {
+    const accept = await fc.element().getAttribute('accept').catch(() => '');
+    await fc.setFiles(/\.csv/.test(accept || '')
+      ? { name: 'kinisi.csv', mimeType: 'text/csv', buffer: Buffer.from(STATEMENT, 'utf8') }
+      : { name: 'logariasmos.png', mimeType: 'image/png', buffer: PNG });
+  });
   await page.goto(BASE);
   // Η αρχική είναι έτοιμη όταν φανεί η λίστα «Εκκρεμότητες».
   await page.getByText('Εκκρεμότητες', { exact: true }).first().waitFor({ timeout: 15000 });
@@ -130,6 +148,17 @@ const TASKS = [
       await tap(page.getByRole('button', { name: 'Πληρώθηκε', exact: true }), '«Πληρώθηκε» στην κάρτα του μισθωτή');
     },
     done: async ({ writes }) => (await writes()).some(w => /:rent_payments$/.test(w)),
+  },
+  {
+    // ΑΠΟ ΤΗΝ ΤΡΑΠΕΖΑ (07/12/2026): ο ιδιοκτήτης ανεβάζει το αντίγραφο κίνησης και
+    // η δόση με την αναφορά RF της γίνεται «Εξοφλήθηκε» χωρίς άλλη ερώτηση.
+    id: 'bank', name: 'Το ενοίκιο ήρθε στην τράπεζα: ανέβασε την κίνηση', cap: 3,
+    run: async ({ page, tap, pick }) => {
+      await tap(page.getByRole('button', { name: /Ακίνητο 2: .*χωρίς είσπραξη/ }), 'κύριο κουμπί αρχικής «Ακίνητο 2: … χωρίς είσπραξη»');
+      await pick(page.getByRole('button', { name: 'Ανέβασε κίνηση τράπεζας' }), '«Ανέβασε κίνηση τράπεζας»');
+    },
+    done: async ({ page, writes }) => (await writes()).some(w => /:rent_bank_matches$/.test(w))
+      && await page.getByText(/Εξοφλήθηκε 1.μήνας/).first().waitFor({ timeout: 5000 }).then(() => true),
   },
   {
     // ΧΩΡΙΣ ΤΟ ΚΥΡΙΟ ΚΟΥΜΠΙ. Εκείνο λέει για ενοίκιο μόνο όταν το ενοίκιο είναι

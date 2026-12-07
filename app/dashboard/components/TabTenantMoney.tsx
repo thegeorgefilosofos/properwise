@@ -3,6 +3,8 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { MAX_SCAN_MB, scanContentPart } from './scanDoc'
 import { qrDataUrl } from '@/lib/qr';
+import { epcPayload } from '@/lib/rent/epcQr';
+import { rentRf } from '@/lib/rent/reference';
 import { createClient } from '@/lib/supabase/client';
 import * as properties from '@/lib/data/properties';
 import * as tenantStore from '@/lib/data/tenants';
@@ -730,13 +732,13 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
 
   // ── Αίτημα πληρωμής (IBAN / QR / κοινοποίηση) ──
   const landlordName=branding?.companyName?brandName(branding):'Ιδιοκτήτης';
-  // Πρότυπο EPC (SEPA Credit Transfer / GiroCode) — αναγνωρίζεται από τραπεζικές
-  // εφαρμογές. Δεν είναι είσπραξη — απλώς προσυμπληρώνει τη μεταφορά για τον μισθωτή.
-  const epcPayload=(iban:string,name:string,amount:number,ref:string)=>
-    `BCD\n002\n1\nSCT\n\n${name.slice(0,70)}\n${iban.replace(/\s/g,'').toUpperCase()}\nEUR${amount.toFixed(2)}\n\n\n${ref.slice(0,140)}`;
+  // Πρότυπο EPC069-12 (lib/rent/epcQr.ts), με την αναφορά RF της δόσης, όπως
+  // στην πύλη. Δεν είναι είσπραξη: προσυμπληρώνει τη μεταφορά για τον μισθωτή.
+  // Ηταν γραμμένο εδώ με το χέρι, χωρίς έλεγχο IBAN ή ποσού και με την
+  // αιτιολογία ως ελεύθερο κείμενο: η αντιστοίχιση δεν είχε τι να βρει.
+  const epcFor=(p:RentPayment)=>tenant.rent_iban?epcPayload({ name:landlordName, iban:tenant.rent_iban, amount:p.amount, reference:rentRf(p.id,p.period_year,p.period_month) }):null;
   // QR τοπικά: το IBAN και το ποσό της πληρωμής δεν φεύγουν σε εξωτερική υπηρεσία.
   const qrSrc=(data:string)=>qrDataUrl(data,{ size:240 });
-  const reqRef=(p:RentPayment)=>`Ενοίκιο ${periodGen(p)}${tenant.full_name?` · ${tenant.full_name}`:''}`;
   const paymentRequestText=(p:RentPayment)=>rentRequest({ ...msgOf(p), iban: tenant.rent_iban, landlord: landlordName });
 
   // ── Μηνιαία κατάσταση προς τον μισθωτή: «Τι περιλαμβάνει / τι χρεώνεται» ──
@@ -1037,8 +1039,8 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
           {tenant.rent_iban?(
             <>
               <div style={{ display:'flex', flexDirection:'column' as const, alignItems:'center' }}>
-                <RuntimeImg src={qrSrc(epcPayload(tenant.rent_iban,landlordName,req.amount,reqRef(req)))} alt={W?W.qrAlt:'QR πληρωμής'} width={200} height={200} style={{ borderRadius: T.radius.popup, border:'1px solid var(--border-subtle)', background:'var(--qr-paper)', padding:8 }}/>
-                <div style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.sans, marginTop:8, textAlign:'center' as const }}>{W?W.qrHint:'Σάρωση από την τραπεζική εφαρμογή (SEPA/IRIS) για προσυμπλήρωση της μεταφοράς.'}</div>
+                {epcFor(req)&&<RuntimeImg src={qrSrc(epcFor(req) as string)} alt={W?W.qrAlt:'QR πληρωμής'} width={200} height={200} style={{ borderRadius: T.radius.popup, border:'1px solid var(--border-subtle)', background:'var(--qr-paper)', padding:8 }}/>}
+                <div style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.sans, marginTop:8, textAlign:'center' as const }}>{W?W.qrHint:'Σάρωση από την τραπεζική εφαρμογή για προσυμπλήρωση της μεταφοράς.'}</div>
               </div>
               <div>
                 <div style={{ ...labelStyle, marginBottom:6 }}>{W?W.iban:'IBAN πληρωμής'}</div>

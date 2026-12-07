@@ -146,6 +146,7 @@ import { useAppEn } from '@/lib/i18n/appEn';
 import { athensToday } from '@/lib/core/time';
 import { rentDueThisMonth, type RentTap as Tap } from '@/lib/home/rentTap';
 import RentTap from './RentTap';
+import RentBankPanel from './RentBankPanel';
 import { payFromTap } from './rentPaid';
 import type { TenantsEn } from '@/lib/i18n/en/app/tenants';
 
@@ -248,6 +249,8 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
   // Η λήξη του ΠΕΑ του ακινήτου: κρίνει την ειδοποίηση «Χρειάζεται ΠΕΑ σε ισχύ» στη νέα μίσθωση.
   const [propPeaExpiry,setPropPeaExpiry]=useState<string|null>(null);
   const [propType,setPropType]=useState<string|null>(null);
+  // Το όνομα του ακινήτου, για την απόδειξη είσπραξης μέσω τράπεζας.
+  const [propName,setPropName]=useState('');
   // Ό,τι ξέρει ήδη το ακίνητο για τον επόμενο ενοικιαστή (tenantDefaults).
   const [propDefaults,setPropDefaults]=useState<ReturnType<typeof tenantDefaults>>({});
   const [propertyCount,setPropertyCount]=useState(1);
@@ -333,7 +336,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
       supabase.from('tenant_damages').select('*').eq('property_id',propertyId).eq('user_id',userId).order('occurred_on',{ascending:false}),
       supabase.from('rent_comparables').select('id,property_id,title,area,sqm,rent,rent_per_sqm,listing_type,source,url').eq('property_id',propertyId),
       supabase.from('maintenance_requests').select('*').eq('user_id',userId).eq('property_id',propertyId).order('created_at',{ascending:false}),
-      properties.one<{ sqm: number; pea_expiry: string | null; prop_type: string | null; status_detail: string | null; rental_mode: string | null; target_rent: number | null }>(supabase, propertyId, 'sqm,pea_expiry,prop_type,status_detail,rental_mode,target_rent', userId),
+      properties.one<{ sqm: number; pea_expiry: string | null; prop_type: string | null; status_detail: string | null; rental_mode: string | null; target_rent: number | null; name: string | null }>(supabase, propertyId, 'sqm,pea_expiry,prop_type,status_detail,rental_mode,target_rent,name', userId),
       // ΤΟ ΠΛΗΘΟΣ ΑΚΙΝΗΤΩΝ ΚΡΙΝΕΙ ΦΟΡΟΛΟΓΙΚΗ ΠΡΟΕΙΔΟΠΟΙΗΣΗ. Με τον ανύπαρκτο
       // πίνακα το count γύριζε null → propertyCount πάντα 1 → ο ιδιοκτήτης με
       // τρία ακίνητα ΔΕΝ έβλεπε ποτέ ότι ο φόρος είναι προοδευτικός στο
@@ -345,6 +348,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
     const sq=Number((own as {sqm?:number|null}|null)?.sqm);
     setPropPeaExpiry((own as {pea_expiry?:string|null}|null)?.pea_expiry ?? null);
     setPropType((own as {prop_type?:string|null}|null)?.prop_type ?? null);
+    setPropName((own as {name?:string|null}|null)?.name ?? '');
     {
       const o=own as {prop_type?:string|null;status_detail?:string|null;rental_mode?:string|null;target_rent?:number|null}|null;
       setPropDefaults(tenantDefaults(o?{ propType:o.prop_type, status:propertyStatus(o), targetRent:o.target_rent }:null));
@@ -788,6 +792,9 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
 
       {segOn&&<TenantSummary {...summary} en={E?.summary}/>}
 
+      {/* ΕΝΟΙΚΙΟ ΜΕΣΩ ΤΡΑΠΕΖΑΣ: λογαριασμός είσπραξης, αντίγραφο κίνησης, απόδειξη. */}
+      {tenants.some(t=>!isPastTenant(t))&&<RentBankPanel userId={userId} propertyLabel={propName} tenants={tenants.filter(t=>!isPastTenant(t))} payments={payments} onChanged={refresh}/>}
+
       {/* ═══ ΑΝΑΖΗΤΗΣΗ ΚΑΙ ΦΙΛΤΡΟ, ΟΠΩΣ ΣΤΟ ΑΡΧΕΙΟ (16.11.2026) ═══════════════
           Ηταν πεδίο χωρίς εικονίδιο με γωνίες 10 και, δίπλα, τρία ανεξάρτητα
           πλακίδια με δικό τους περίγραμμα το καθένα. Στα 390 τα πλακίδια
@@ -1167,7 +1174,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
                   ρωτούσε «πώς;» πριν υπάρχει το «πού;» — και ο διακόπτης, που
                   είναι το πιο μικρό χειριστήριο της σειράς, καθόταν ανάμεσα σε
                   δύο πεδία κόβοντας τη ροή τους. Τελευταίος, κλείνει τη σειρά. */}
-              {show('tenant.rent_iban')&&<TextInput label={lab('tenant.rent_iban')} value={form.rent_iban} onChange={v=>sf('rent_iban',v)} placeholder="GR..."/>}
+              {show('tenant.rent_iban')&&<div id={tenantFieldId('rent_iban')}><TextInput label={lab('tenant.rent_iban')} value={form.rent_iban} onChange={v=>sf('rent_iban',v)} placeholder="GR..."/>{fieldNote('rent_iban')}</div>}
               {show('tenant.rent_iban')&&<ToggleField label={E?E.form.viaBank:'Μέσω τράπεζας'} labelInfo={why('tenant.rent_iban')} on={form.e_payment} onChange={v=>sf('e_payment',v)}/>}
             </div>
             {/* Ο,τι θα συμβεί μόνο του, λέγεται πριν συμβεί — και μαζί τι το ακυρώνει. */}
