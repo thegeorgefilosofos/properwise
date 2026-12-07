@@ -23,7 +23,7 @@
     },
     "app/dashboard/components/TabAccounting.tsx": {
       "primary": 1,
-      "words": 627
+      "words": 624
     },
     "app/dashboard/components/TabBills.tsx": {
       "primary": 0,
@@ -119,7 +119,7 @@
     },
     "app/dashboard/page.tsx": {
       "primary": 1,
-      "words": 179
+      "words": 177
     },
     "app/dashboard/paroxoi/page.tsx": {
       "primary": 0,

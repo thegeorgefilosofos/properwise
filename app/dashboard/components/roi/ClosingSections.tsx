@@ -8,7 +8,7 @@
 // και ζουν οι δύο διακόπτες παραδοχών που τον αλλάζουν.
 // ═══════════════════════════════════════════════════════════════════════════
 import { fe, fp, fixedCols } from '@/components/Theme';
-import { Landmark, Wallet, Info } from 'lucide-react';
+import { Info } from 'lucide-react';
 import type { ShortTermResult } from '@/lib/market/shortTerm';
 import { liveLevers, MARKET_DISCLAIMER, MARKET_SOURCES } from '@/lib/market/greekMarket';
 import { CONSOLIDATION_NOTE, PRESUMPTIVE_RULE, type ConsolidatedRentTax } from '@/lib/billing/consolidate';
@@ -40,7 +40,7 @@ export function TaxSection({
   const RO = useAppEn('returns');
   const G = useGlossary();
   return (
-    <Section icon={<Landmark size={15} />} title={RO ? RO.feesAndTax : 'Τέλη και φορολογία'} sub={term === 'short' ? (RO ? RO.climateResilienceLevyMunicipal : 'Τέλος ανθεκτικότητας, παρεπιδημούντων και πώς προκύπτει ο φόρος') : (RO ? RO.howTheTaxWorks : 'Πώς προκύπτει ο φόρος και τι τον αλλάζει')}>
+    <Section title={RO ? RO.feesAndTax : 'Τέλη και φορολογία'} sub={term === 'short' ? (RO ? RO.climateResilienceLevyMunicipal : 'Τέλος ανθεκτικότητας, παρεπιδημούντων και πώς προκύπτει ο φόρος') : (RO ? RO.howTheTaxWorks : 'Πώς προκύπτει ο φόρος και τι τον αλλάζει')}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {term === 'short' && (<>
         {!empty && (
@@ -141,7 +141,7 @@ export function TaxSection({
 export function LeversSection({ pro }: { pro: boolean }) {
   const RO = useAppEn('returns');
   return (
-    <Section icon={<Wallet size={15} />} title={RO ? RO.whatRaisesTheReturn : 'Τι ανεβάζει την απόδοση'} sub={pro ? (RO ? RO.specificMovesWithMeasurable : 'Συγκεκριμένες κινήσεις με μετρήσιμη επίδραση και κίνδυνο') : (RO ? RO.simpleMovesWithA : 'Απλές κινήσεις με μετρήσιμο αποτέλεσμα')}>
+    <Section title={RO ? RO.whatRaisesTheReturn : 'Τι ανεβάζει την απόδοση'} sub={pro ? (RO ? RO.specificMovesWithMeasurable : 'Συγκεκριμένες κινήσεις με μετρήσιμη επίδραση και κίνδυνο') : (RO ? RO.simpleMovesWithA : 'Απλές κινήσεις με μετρήσιμο αποτέλεσμα')}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {liveLevers().filter(l => pro || l.audience === 'all').map(l => (
           <LeverCard key={l.key} lever={l} />

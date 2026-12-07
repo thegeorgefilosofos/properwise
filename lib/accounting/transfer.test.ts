@@ -1,5 +1,5 @@
 // Τεστ για το κόστος αγοράς/πώλησης ακινήτου (lib/accounting/transfer.ts).
-import { transferCosts, transferTaxOn, firstHomeExemption, TRANSFER_TAX_RATE, TRANSFER_TAX_MAIN_RATE, MUNICIPAL_SURCHARGE_RATE, CADASTRE_RATE, CADASTRE_FIXED, NEW_BUILD_VAT_SUSPENDED_UNTIL } from './transfer'
+import { transferCosts, transferTaxOn, firstHomeExemption, TRANSFER_TAX_RATE, TRANSFER_TAX_MAIN_RATE, MUNICIPAL_SURCHARGE_RATE, CADASTRE_RATE, CADASTRE_FIXED, NEW_BUILD_VAT_SUSPENDED_UNTIL, NON_EU_BUYER_TRANSFER_TAX, transferTaxRateFor } from './transfer'
 
 let passed = 0, failed = 0
 function ok(name: string, cond: boolean) { if (cond) { passed++ } else { failed++; console.log('  ✗ ' + name) } }
@@ -116,6 +116,43 @@ const near = (a: number, b: number, eps = 0.5) => Math.abs(a - b) <= eps
 // Η οθόνη τη διαβάζει από το μητρώο ισχύος· ο ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026)
 // άλλαξε στο άρθρο 70 Κώδικα ΦΠΑ το «31η.12.2026» σε «31η.12.2027».
 ok('αναστολή ΦΠΑ νεόδμητων έως 31/12/2027', NEW_BUILD_VAT_SUSPENDED_UNTIL === '31/12/2027')
+
+
+// ── ΑΓΟΡΑΣΤΗΣ ΦΟΡΟΛΟΓΙΚΟΣ ΚΑΤΟΙΚΟΣ ΕΚΤΟΣ ΕΕ/ΕΟΧ (άρθρο 16 ν. 5355/2026) ──────
+// Νέα παρ. 1Α άρθρου 27 ΚΦΠερ: «ο φόρος μεταβίβασης υπολογίζεται σε δεκαπέντε
+// τοις εκατό (15%) επί της φορολογητέας αξίας της κατοικίας», εκτός από
+// «δικαιούχους απαλλαγής του άρθρου 42». Ισχύς: οριστικά συμβόλαια από
+// 1.7.2027 (άρθρο 53 παρ. 8). Η παρ. 5 του ίδιου άρθρου («Επί του οφειλόμενου
+// φόρου με βάση το παρόν άρθρο … 3% υπέρ των Δήμων») ισχύει και εδώ:
+//   300.000 × 15% = 45.000· × 1,03 = 46.350€.
+{
+  const tax = (r: ReturnType<typeof transferCosts>) => r.lines.find(l => l.key === 'transferTax')!.amount
+  const after = { side: 'buy' as const, price: 300000, buyerTaxResidence: 'non_eu' as const, contractDate: '2027-07-01' }
+  ok('εκτός ΕΕ/ΕΟΧ από 1.7.2027: 46.350€', tax(transferCosts(after)) === 46350)
+  ok('εκτός ΕΕ/ΕΟΧ στις 30.6.2027: 3,09% = 9.270€', tax(transferCosts({ ...after, contractDate: '2027-06-30' })) === 9270)
+  ok('ΕΕ/ΕΟΧ από 1.7.2027: 9.270€', tax(transferCosts({ ...after, buyerTaxResidence: 'eu' })) === 9270)
+  ok('χωρίς φορολογική κατοικία: ΕΕ (όπως πριν)', tax(transferCosts({ side: 'buy', price: 300000, contractDate: '2028-01-01' })) === 9270)
+  ok('δικαιούχος άρθρου 42: 3,09%', tax(transferCosts({ ...after, art42Beneficiary: true })) === 9270)
+  // Η απαλλαγή πρώτης κατοικίας (άρθρο 40) δίνεται μόνο στους δικαιούχους του
+  // άρθρου 42· όποιος τη ζητά είναι εξ ορισμού στην εξαίρεση. Αγαμος, 300.000:
+  // (300.000 − 200.000) × 3,09% = 3.090€.
+  ok('πρώτη κατοικία εκτός ΕΕ: εξαίρεση, 3.090€', tax(transferCosts({ ...after, firstHome: true })) === 3090)
+  // Μόνο «αγορά κατοικίας»: οικόπεδο ή επαγγελματικός χώρος μένει 3,09%.
+  ok('όχι κατοικία: 3,09%', tax(transferCosts({ ...after, dwelling: false })) === 9270)
+  // Επί της μεγαλύτερης αξίας, όπως ο 3,09%: αντικειμενική 320.000 → 49.440€.
+  ok('15% επί της μεγαλύτερης αξίας', tax(transferCosts({ ...after, objectiveValue: 320000 })) === 49440)
+  // Χωρίς ημερομηνία συμβολαίου ο υπολογισμός είναι για αγορά που έρχεται: 15%.
+  ok('εκτός ΕΕ χωρίς ημερομηνία: 15%', tax(transferCosts({ side: 'buy', price: 300000, buyerTaxResidence: 'non_eu' })) === 46350)
+  ok('σταθερές: 15% από 2027-07-01', NON_EU_BUYER_TRANSFER_TAX.mainRate === 0.15 && NON_EU_BUYER_TRANSFER_TAX.from === '2027-07-01')
+  ok('συνολικός συντελεστής 15,45%', Math.abs(transferTaxRateFor(after) - 0.1545) < 1e-12)
+  ok('συνολικός συντελεστής ΕΕ 3,09%', transferTaxRateFor({ ...after, buyerTaxResidence: 'eu' }) === TRANSFER_TAX_RATE)
+  // Η ετικέτα λέει τον συντελεστή που μπήκε.
+  const line = transferCosts(after).lines.find(l => l.key === 'transferTax')!
+  ok('ετικέτα 15,45%', /15,45%/.test(line.label))
+  ok('σημείωση: άρθρο 27 παρ. 1Α', /1Α/.test(line.note || ''))
+  // Νεόδμητο με ΦΠΑ: ο ΦΠΑ μένει, δεν υπάρχει φόρος μεταβίβασης.
+  ok('νεόδμητο με ΦΠΑ: κανένας ΦΜΑ', !transferCosts({ ...after, newBuild: true, vatSuspended: false }).lines.some(l => l.key === 'transferTax'))
+}
 
 console.log(`transfer.ts — ${passed} passed, ${failed} failed (σύνολο ${passed + failed})`)
 if (failed > 0) { process.exit(1) }
