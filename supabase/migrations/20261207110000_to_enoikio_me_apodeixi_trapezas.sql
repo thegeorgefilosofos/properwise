@@ -58,6 +58,11 @@ do $c$ begin
   end if;
 end $c$;
 
+-- Το updated_at το γράφει η βάση, όπως σε κάθε πίνακα (rls-probe.sql: «updated_at χωρίς σκανδάλη»).
+drop trigger if exists trg_rent_payee_updated_at on public.rent_payee;
+create trigger trg_rent_payee_updated_at before update on public.rent_payee
+  for each row execute function public.update_updated_at_column();
+
 alter table public.rent_payee enable row level security;
 
 drop policy if exists sel_rent_payee on public.rent_payee;
