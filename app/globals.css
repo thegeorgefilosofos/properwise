@@ -4863,6 +4863,48 @@ body { hyphens: none; }
 
 /* Το chip κατάστασης ακινήτου στη μπάρα. Ενα chip είναι ΜΙΑ γραμμή: με δύο
    παύει να διαβάζεται ως ένα πράγμα και ψηλώνει όλη τη μπάρα. */
+/* ═══ .po-menu · ΤΟ ΜΕΝΟΥ ΚΑΤΑΣΤΑΣΗΣ ΤΗΣ ΜΠΑΡΑΣ ═════════════════════════════
+   Μία γραμμή ανά επιλογή, 36 στο ποντίκι και 44 στην αφή, ίδια εσοχή 12 και
+   γωνία 8 μέσα σε πλαίσιο 4: ο ρυθμός του επιλογέα ακινήτου δίπλα του. Η
+   ενεργή κατάσταση φαίνεται με σημάδι, όχι με χρώμα ή κουκκίδα.
+
+   Η ΔΙΑΓΡΑΦΗ ΔΕΝ ΦΩΝΑΖΕΙ ΣΤΗΝ ΗΡΕΜΙΑ. Ηταν μόνιμα κόκκινη, δηλαδή το πιο
+   έντονο πράγμα του μενού ήταν αυτό που σπανιότερα θέλεις. Τώρα είναι
+   δευτερεύουσα στην ηρεμία και γίνεται κόκκινη στο πέρασμα, στην εστίαση και
+   στο πάτημα — και ζητά πάντα επιβεβαίωση πριν σβήσει οτιδήποτε. */
+.po-menu {
+  padding: 4px; background: var(--bg-surface);
+  border: 1px solid var(--border-subtle); box-shadow: var(--shadow-lg);
+}
+.po-menu-label {
+  padding: 8px 12px 4px; font-size: var(--fs-xs); font-weight: 500;
+  line-height: 1.3; color: var(--text-tertiary);
+}
+.po-menu-item {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 36px;
+  padding: 6px 12px; border: 0; border-radius: 8px; background: transparent;
+  font-family: inherit; font-size: 14px; font-weight: 400; line-height: 1.3;
+  color: var(--text-primary); text-align: left; cursor: pointer;
+  transition: background .12s, color .12s;
+}
+.po-menu-item[aria-checked="true"] { font-weight: 500; }
+@media (pointer: coarse) { .po-menu-item { min-height: 44px; } }
+@media (hover: hover) { .po-menu-item:hover { background: var(--bg-hover); } }
+.po-menu-item:focus-visible { background: var(--bg-hover); }
+.po-menu-note {
+  display: block; margin-top: 2px; font-size: var(--fs-xs); font-weight: 400;
+  line-height: 1.3; color: var(--text-tertiary);
+}
+.po-menu-ico { flex-shrink: 0; color: var(--text-tertiary); transition: color .12s; }
+.po-menu-sep { height: 1px; margin: 4px -4px; background: var(--border-subtle); }
+.po-menu-danger { color: var(--text-secondary); }
+@media (hover: hover) {
+  .po-menu-danger:hover { color: var(--negative); background: var(--negative-dim); }
+  .po-menu-danger:hover .po-menu-ico { color: currentColor; }
+}
+.po-menu-danger:focus-visible, .po-menu-danger:active { color: var(--negative); background: var(--negative-dim); }
+.po-menu-danger:focus-visible .po-menu-ico, .po-menu-danger:active .po-menu-ico { color: currentColor; }
+
 /* ΤΟ chip ΚΑΤΑΣΤΑΣΗΣ ΞΕΧΕΙΛΙΖΕ ΠΑΝΩ ΣΤΗΝ ΑΝΑΖΗΤΗΣΗ. Μετρημένο σε Galaxy A:
    η θήκη του συρρικνώθηκε στα 153 εικονοστοιχεία, το κουμπί όμως έμεινε 192
    και ζωγραφιζόταν ώς το 262, ενώ η «Αναζήτηση» ξεκινά στο 245. Δεκαεπτά
