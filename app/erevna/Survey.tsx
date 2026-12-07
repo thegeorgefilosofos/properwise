@@ -27,11 +27,11 @@ import { submitErevna } from './actions';
 import { BrandLogo } from '@/components/BrandMark';
 import {
   SEGMENTS, FRICTIONS, PROFILE_BY, TASK_BY, TOOLS_BY, HOURS_BY, NONE, STORY_MAX, MAX_QUESTIONS,
-  pathFor, textFor, checkSurveyAnswers, type Option, type Segment, type Step,
+  pathFor, textFor, checkSurveyAnswers, isSmallOwner, type Option, type Segment, type Step,
 } from '@/lib/erevna/answers';
 
 export interface SurveyWords { gift: string; emailAsk: string; done: string; cta: string; once: string }
-export interface SurveyMoney { spend: Option[]; wtp: Option[] }
+export interface SurveyMoney { spend: Option[]; wtp: Option[]; wtpSmall: Option[] }
 
 type Draft = {
   segment: Segment | null;
@@ -91,7 +91,7 @@ export function Survey({ words, money }: { words: SurveyWords; money: SurveyMone
       case 'tools': return TOOLS_BY[ownerSeg];
       case 'hours': return HOURS_BY[ownerSeg];
       case 'spend': return money.spend;
-      case 'wtp': return money.wtp;
+      case 'wtp': return d.segment && d.profile && isSmallOwner(d.segment, d.profile) ? money.wtpSmall : money.wtp;
       default: return null;
     }
   };
@@ -144,7 +144,9 @@ export function Survey({ words, money }: { words: SurveyWords; money: SurveyMone
     setD(v => {
       const n = { ...v, [key]: id };
       // Αλλαγή ομάδας: οι επιλογές των επόμενων ερωτήσεων είναι άλλες.
-      if (key === 'segment' && v.segment !== id) Object.assign(n, { profile: null, lastTask: null, friction: null, story: '', tools: [], hours: null });
+      if (key === 'segment' && v.segment !== id) Object.assign(n, { profile: null, lastTask: null, friction: null, story: '', tools: [], hours: null, wtp: null });
+      // Αλλαγή πλήθους ακινήτων: η λίστα του «πόσα θα έδινες» μπορεί να είναι άλλη.
+      if (key === 'profile' && v.profile !== id) n.wtp = null;
       // «Τίποτα τον τελευταίο χρόνο»: δεν υπάρχει «εκείνη η φορά».
       if (key === 'lastTask' && id === NONE) Object.assign(n, { friction: null, story: '' });
       return n;

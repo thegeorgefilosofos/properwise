@@ -164,6 +164,19 @@ export const SPEND_IDS = ['zero', 'low', 'mid', 'high', 'top', 'unknown'] as con
 export const WTP_PLANS = ['solo', 'owner', 'agency', 'office'] as const;
 export const WTP_IDS = ['nothing', ...WTP_PLANS, 'above'] as const;
 
+/** Το πακέτο όπου σταματά η λίστα όσων έχουν 1 έως 3 ακίνητα (απόφαση ιδιοκτήτη 07/12/2026). */
+export const WTP_SMALL_TOP = 'agency' as const satisfies (typeof WTP_PLANS)[number];
+/** Ιδιοκτήτης (όχι διαχειριστής, όχι ενοικιαστής) με 1 έως 3 ακίνητα. */
+export function isSmallOwner(segment: Segment, profile: string): boolean {
+  return (segment === 'own' || segment === 'long' || segment === 'short') && (profile === '1' || profile === '2-3');
+}
+/** Οι επιλογές του «πόσα θα έδινες» που βλέπει ο καθένας· οι μικροί δεν βλέπουν ό,τι είναι πάνω από το `WTP_SMALL_TOP`. */
+export function wtpIdsFor(segment: Segment, profile: string): readonly string[] {
+  if (!isSmallOwner(segment, profile)) return WTP_IDS;
+  const cut = WTP_PLANS.indexOf(WTP_SMALL_TOP);
+  return WTP_IDS.filter(id => !(WTP_PLANS as readonly string[]).includes(id) || WTP_PLANS.indexOf(id as (typeof WTP_PLANS)[number]) <= cut);
+}
+
 /** Το μήκος της ιστορίας. */
 export const STORY_MAX = 600;
 /** Το μήκος του email (RFC 5321). */
@@ -324,7 +337,7 @@ export function checkSurveyAnswers(raw: unknown): Checked {
     if (!hours) return { ok: false, error: 'Διάλεξε πόσες ώρες.' };
     spend = one(o.spend, SPEND_IDS);
     if (!spend) return { ok: false, error: 'Διάλεξε πόσα πλήρωσες.' };
-    wtp = one(o.wtp, WTP_IDS);
+    wtp = one(o.wtp, wtpIdsFor(s, profile));
     if (!wtp) return { ok: false, error: 'Διάλεξε ένα ποσό.' };
   } else if (!absent(o.tools) || !absent(o.hours) || !absent(o.spend) || !absent(o.wtp)) {
     return { ok: false, error: MISMATCH };

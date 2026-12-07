@@ -48,7 +48,7 @@ export default function Page() {
   return (
     <>
       <JsonLd data={jsonLd} />
-      <Survey words={{ gift: w.gift, emailAsk: w.emailAsk, done: w.done, cta: w.cta, once: w.once }} money={{ spend: spendOptions(), wtp: wtpOptions() }} />
+      <Survey words={{ gift: w.gift, emailAsk: w.emailAsk, done: w.done, cta: w.cta, once: w.once }} money={{ spend: spendOptions(), wtp: wtpOptions(), wtpSmall: wtpOptions(true) }} />
     </>
   );
 }

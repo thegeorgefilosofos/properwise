@@ -11,7 +11,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { PLANS } from '@/lib/billing/plans';
 import { fe, feWhole } from '@/lib/core/format';
-import { SPEND_BOUNDS, SPEND_IDS, WTP_PLANS, type Option } from './answers';
+import { SPEND_BOUNDS, SPEND_IDS, WTP_PLANS, WTP_SMALL_TOP, type Option } from './answers';
 
 export function spendOptions(): Option[] {
   const [a, b, c] = SPEND_BOUNDS.map(feWhole);
@@ -26,12 +26,14 @@ export function spendOptions(): Option[] {
   return SPEND_IDS.map(id => ({ id, label: labels[id] }));
 }
 
-export function wtpOptions(): Option[] {
-  const prices = WTP_PLANS.map(id => PLANS[id].priceMonthly);
+/** `small`: για ιδιοκτήτες με 1 έως 3 ακίνητα· η λίστα σταματά στην τιμή του `WTP_SMALL_TOP`. */
+export function wtpOptions(small = false): Option[] {
+  const plans = small ? WTP_PLANS.slice(0, WTP_PLANS.indexOf(WTP_SMALL_TOP) + 1) : WTP_PLANS;
+  const prices = plans.map(id => PLANS[id].priceMonthly);
   const top = prices[prices.length - 1];
   return [
     { id: 'nothing', label: 'Τίποτα, θα συνέχιζα όπως τώρα' },
-    ...WTP_PLANS.map((id, i) => ({ id, label: `Έως ${fe(prices[i])}` })),
+    ...plans.map((id, i) => ({ id, label: `Έως ${fe(prices[i])}` })),
     { id: 'above', label: `Πάνω από ${fe(top)}` },
   ];
 }

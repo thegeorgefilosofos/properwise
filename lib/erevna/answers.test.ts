@@ -4,7 +4,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import {
   checkSurveyAnswers, pathFor, textFor, SEGMENTS, FRICTIONS, SPEND_IDS, WTP_IDS, TASK_BY, PROFILE_BY, TOOLS_BY, HOURS_BY,
-  STORY_MAX, MAX_QUESTIONS, NONE, WTP_PLANS, type Step,
+  STORY_MAX, MAX_QUESTIONS, NONE, WTP_PLANS, wtpIdsFor, type Step,
 } from './answers';
 import { spendOptions, wtpOptions } from './money';
 import { PLANS } from '../billing/plans';
@@ -91,6 +91,26 @@ WTP_PLANS.forEach((id, i) => ok(w[i + 1].label === `Έως ${fe(PLANS[id].priceM
 ok(WTP_PLANS.every((id, i) => i === 0 || PLANS[id].priceMonthly > PLANS[WTP_PLANS[i - 1]].priceMonthly), 'οι τιμές ανεβαίνουν');
 ok(!w.some(o => Object.values(PLANS).some(pl => o.label.includes(pl.name))), 'κανένα όνομα πακέτου στις επιλογές');
 ok(spendOptions().length === 6, 'έξι ζώνες εξόδων');
+
+// ── Q9: οι ιδιοκτήτες με 1–3 ακίνητα δεν βλέπουν το πακέτο γραφείου ─────────
+// Απόφαση ιδιοκτήτη 07/12/2026: η λίστα τους σταματά στην τιμή του «agency».
+const SMALL = 'nothing,solo,owner,agency,above';
+const FULL = 'nothing,solo,owner,agency,office,above';
+for (const seg of ['own', 'long', 'short'] as const) {
+  for (const prof of ['1', '2-3']) ok(wtpIdsFor(seg, prof).join() === SMALL, `${seg}/${prof}: χωρίς το πακέτο γραφείου`);
+  for (const prof of ['4-10', '10+']) ok(wtpIdsFor(seg, prof).join() === FULL, `${seg}/${prof}: πλήρης λίστα`);
+}
+ok(wtpIdsFor('manager', 'm1-10').join() === FULL, 'ο διαχειριστής κρατά την πλήρη λίστα');
+const small = wtpOptions(true);
+ok(small.map(o => o.id).join() === SMALL, 'οι επιλογές των μικρών: μέχρι το agency και «πάνω από»');
+ok(small[4].label === `Πάνω από ${fe(PLANS.agency.priceMonthly)}`, 'το «πάνω από» των μικρών με την τιμή του agency από το PLANS');
+ok(!small.some(o => o.label.includes(fe(PLANS.office.priceMonthly))), 'η τιμή του office δεν φαίνεται στους μικρούς');
+ok(wtpOptions().map(o => o.id).join() === FULL, 'χωρίς όρισμα η πλήρης λίστα');
+const smallOffice = checkSurveyAnswers({ ...owner, profile: '2-3', wtp: 'office' });
+ok(!smallOffice.ok, 'ιδιοκτήτης με 2–3 ακίνητα δεν στέλνει «office»');
+ok(checkSurveyAnswers({ ...owner, profile: '2-3', wtp: 'agency' }).ok, 'ιδιοκτήτης με 2–3 ακίνητα στέλνει «agency»');
+ok(checkSurveyAnswers({ ...owner, profile: '4-10', wtp: 'office' }).ok, 'ιδιοκτήτης με 4+ ακίνητα στέλνει «office»');
+ok(checkSurveyAnswers({ ...owner, segment: 'manager', profile: 'm1-10', lastTask: 'mgr-rent', tools: ['sheet'], hours: 'h-lt10', wtp: 'office' }).ok, 'ο διαχειριστής στέλνει «office»');
 
 // Η ΒΑΣΗ ΚΡΙΝΕΙ ΜΕ ΤΙΣ ΙΔΙΕΣ ΤΙΜΕΣ. Αλλιώς μια νέα επιλογή περνά εδώ και
 // σκάει στο insert, με τον επισκέπτη να βλέπει «δεν αποθηκεύτηκε».
