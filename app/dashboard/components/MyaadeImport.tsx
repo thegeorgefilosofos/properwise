@@ -30,9 +30,10 @@ import { createClient } from '@/lib/supabase/client';
 import { T, TT, Btn, Badge, Modal, fe } from '@/components/Theme';
 import { NumberInput, CustomSelect, Toggle } from './UIComponents';
 import { notify, notifyError } from '@/components/Toast';
-import { MAX_SCAN_MB, scanPhotoList, archiveScannedFile } from './scanDoc';
+import { MAX_SCAN_MB, archiveScannedFile } from './scanDoc';
+import { readMyaadeFile, type Failure } from './myaadeRead';
 import { archiveCategoryFor } from '@/lib/billing/documents';
-import { isPhotoFile, MYAADE_ACCEPT } from '@/lib/myaade/accept';
+import { MYAADE_ACCEPT } from '@/lib/myaade/accept';
 import * as propertiesData from '@/lib/data/properties';
 import { read } from '@/lib/data/read';
 import { grDate } from '@/lib/core/format';
@@ -40,9 +41,6 @@ import { athensToday, athensParts } from '@/lib/core/time';
 import { plural } from '@/lib/core/greek';
 import { enfiaInstalments } from '@/lib/tools/enfiaSchedule';
 import { track, PRODUCT_EVENTS } from '@/lib/analytics/events';
-import { parseMyaadeLines, WRONG_DOC_TITLE, WANT_DOC } from '@/lib/myaade/parse';
-import { parsePhotoReply, PHOTO_PROMPT, PHOTO_ASK } from '@/lib/myaade/photo';
-import { readPdfText, PdfReadError } from '@/lib/myaade/readPdf';
 import type { KnownProperty } from '@/lib/myaade/match';
 import { freeSlots } from '@/lib/myaade/planLimit';
 import { buildDrafts, bulkWindow, deriveReview, commitRowOf, preselectOwner, toMoneyText, singleFlight, SELF_OWNER, BULK_MAX, type Draft, type KnownOwner } from '@/lib/myaade/review';
@@ -50,25 +48,7 @@ import { commitImport, undoImport, lastUndoable, importsLeft, undoUntilLabel, MY
 import type { MyAadeImport } from '@/lib/myaade/types';
 import { CenterState, DoneView, DropZone, MyaadeSteps, Note, PropertyRow, ReadProgress, SelectAll, MYAADE_CSS, type DoneSummary } from './MyaadeSteps';
 
-// Κάθε αποτυχία: τίτλος μιας γραμμής στην οθόνη, η εξήγηση πίσω από το ⓘ.
-// ΜΙΑ ΠΡΟΤΑΣΗ ΣΤΗΝ ΟΘΟΝΗ, Η ΕΞΗΓΗΣΗ ΣΤΟ ⓘ.
-export type Failure = { title: string; hint: string; info?: string };
-const PDF_FAILURE: Record<'encrypted' | 'no_text' | 'not_pdf', Failure> = {
-  not_pdf: { title: 'Δεν είναι PDF', hint: WANT_DOC },
-  encrypted: { title: 'Το PDF είναι κλειδωμένο', hint: 'Κατέβασέ το ξανά από το myAADE, χωρίς κωδικό.' },
-  no_text: { title: 'Το PDF είναι σάρωση', hint: 'Ανέβασε το PDF όπως το αποθηκεύεις από το myAADE ή μια φωτογραφία της σελίδας.' },
-};
-/** Η άρνηση εγγράφου: ίδιος τίτλος για PDF και φωτογραφία, ο λόγος πίσω από το ⓘ. */
-export const wrongDoc = (reason: string): Failure => ({ title: WRONG_DOC_TITLE, hint: WANT_DOC, info: reason });
-/** Γιατί δεν διαβάστηκε η φωτογραφία, με το κείμενο του διακομιστή όπου υπάρχει (όριο σαρώσεων). */
-function photoFailure(error: string | undefined, text: string | undefined): Failure {
-  if (error === 'quota') return { title: 'Έφτασες το όριο σαρώσεων', hint: text || 'Ανέβασε το PDF: διαβάζεται στη συσκευή σου.' };
-  if (error === 'format') return { title: 'Δεν διαβάζεται αυτό το αρχείο', hint: text || WANT_DOC };
-  if (error === 'big') return { title: 'Πολύ μεγάλη φωτογραφία', hint: 'Τράβηξέ τη ξανά ή ανέβασε το PDF.' };
-  if (error === 'unreadable') return { title: 'Η φωτογραφία δεν διαβάστηκε', hint: 'Τράβηξέ τη ξανά, ίσια και με καλό φως, ή ανέβασε το PDF.' };
-  return { title: 'Η ανάγνωση δεν είναι διαθέσιμη τώρα', hint: 'Δοκίμασε ξανά σε λίγο ή ανέβασε το PDF.' };
-}
-
+// Το διάβασμα και οι αρνήσεις ζουν στο myaadeRead.ts, κοινά με την πρώτη είσοδο (E9Onboard.tsx).
 type Step = 'pick' | 'reading' | 'review' | 'saving' | 'done';
 
 export default function MyaadeImport({ userId, limit, onUpgrade, onClose, onSaved, onOpenCalendar, initialDoc, initialFailure, initialFile, fromScan, onScanAsDocument }: {
@@ -190,37 +170,15 @@ export default function MyaadeImport({ userId, limit, onUpgrade, onClose, onSave
   const readFile = async (f: File | undefined) => {
     if (!f) return;
     setFailure(null); setReadFrom(f); setKeepCopy(false);
-    if (f.size > MAX_SCAN_MB * 1024 * 1024) { setFailure({ title: 'Πολύ μεγάλο αρχείο', hint: `Δεχόμαστε έως ${MAX_SCAN_MB} MB.`, info: 'Το Ε9 και η πράξη του myAADE είναι λίγες σελίδες.' }); return; }
-    // ΦΩΤΟΓΡΑΦΙΑ: AI στον διακομιστή, η εικόνα δεν αποθηκεύεται. Η απάντηση περνά τον έλεγχο του photo.ts.
-    if (isPhotoFile(f)) {
-      setStep('reading'); setProgress({ page: 0, pages: 0 }); setStatus('Διαβάζω τη φωτογραφία…');
-      const res = await scanPhotoList(f, PHOTO_PROMPT, PHOTO_ASK);
-      if (res.error || res.reply === undefined) { setFailure(photoFailure(res.error, res.errorText)); setStep('pick'); return; }
-      const parsed = parsePhotoReply(res.reply, athensParts().year);
-      if (parsed.status === 'unrecognized') { setFailure(parsed.kind === 'unknown' ? wrongDoc(parsed.reason) : { title: 'Δεν βρήκαμε ακίνητα', hint: parsed.reason }); setStep('pick'); return; }
-      applyDoc(parsed.doc);
-      return;
-    }
-    setStep('reading'); setProgress({ page: 0, pages: 0 }); setStatus('Ανοίγω το PDF…');
-    try {
-      const res = await readPdfText(f, (page, pages) => {
-        setProgress({ page, pages });
-        setStatus(`Διαβάζω τη σελίδα ${page} από ${pages}…`);
-      });
-      if (res.failure) { setFailure(PDF_FAILURE[res.failure]); setStep('pick'); return; }
-      setStatus('Αναγνωρίζω τα στοιχεία του εγγράφου…');
-      const parsed = parseMyaadeLines(res.lines);
-      if (parsed.status === 'unrecognized') {
-        setFailure(parsed.kind === 'unknown' ? wrongDoc(parsed.reason)
-          : { title: parsed.kind === 'e9' ? 'Το Ε9 δεν διαβάστηκε' : 'Η πράξη δεν διαβάστηκε', hint: 'Κατέβασέ το ξανά από το myAADE ή ανέβασε μια φωτογραφία του.', info: parsed.reason });
-        setStep('pick'); return;
-      }
-      applyDoc(parsed.doc);
-    } catch (e) {
-      // Μόνο το είδος της αποτυχίας: τίποτα από το περιεχόμενο δεν καταγράφεται.
-      setFailure({ title: 'Το PDF δεν διαβάστηκε', hint: 'Κατέβασέ το ξανά από το myAADE και ξαναδοκίμασε.', info: e instanceof PdfReadError ? e.message : undefined });
-      setStep('pick');
-    }
+    if (f.size <= MAX_SCAN_MB * 1024 * 1024) { setStep('reading'); setProgress({ page: 0, pages: 0 }); }
+    const res = await readMyaadeFile(f, s => {
+      if (s.stage === 'photo') setStatus('Διαβάζω τη φωτογραφία…');
+      else if (s.stage === 'open') setStatus('Ανοίγω το PDF…');
+      else if (s.stage === 'page') { setProgress({ page: s.page, pages: s.pages }); setStatus(`Διαβάζω τη σελίδα ${s.page} από ${s.pages}…`); }
+      else setStatus('Αναγνωρίζω τα στοιχεία του εγγράφου…');
+    });
+    if (!res.ok) { setFailure(res.failure); setStep('pick'); return; }
+    applyDoc(res.doc);
   };
 
   // ── ΤΟ ΑΡΧΕΙΟ ΠΟΥ ΔΟΘΗΚΕ ΕΤΟΙΜΟ ───────────────────────────────────────

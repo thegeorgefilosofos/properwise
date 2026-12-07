@@ -29,7 +29,7 @@ import { isActiveLoan } from '@/lib/loans/shape'
 import { readStatus, type StatusRow } from '@/lib/property/status'
 import { businessFormOf } from '@/lib/accounting/taxProfile'
 import type { LegalForm as DossierLegalForm } from '@/lib/accounting/dossier'
-import { Skeleton, SkeletonKPIs, PageTitle, EmptyState, fe, fp, fixedCols, Tile, Btn } from '@/components/Theme';
+import { Skeleton, SkeletonKPIs, PageTitle, EmptyState, fe, fp, fixedCols, Btn } from '@/components/Theme';
 import { ActionMenu } from '@/components/ActionMenu';
 import { ArrowUpRight, ShieldCheck } from 'lucide-react';
 import { yields, compound, leverage, compareInvestments, propertyTotalReturn, projectLine, yieldGrade, dealAnalysis, type LeverageResult, type YieldGrade } from '@/lib/market/returns';
@@ -55,7 +55,7 @@ import { fpSigned } from '@/lib/core/format';
 // τα πλακίδια και οι αναφορές· οι ενότητες, τα γραφήματα, οι δύο αναφορές PDF
 // και οι καθαρές συναρτήσεις ζουν στον φάκελο roi/ δίπλα της.
 import { stRefFor, clampReturn, benchShort, DEFAULT_LOAN_YEARS, DEFAULT_SELL_COSTS_PCT, MIN_BOOKED_NIGHTS, NEAR_REFERENCE, historyPath, sensitivityScenarios } from './roi/model';
-import { SANS, TermInfo, GradeCard, g4box } from './roi/Bits';
+import { SANS, TermInfo, GradeLine, Metric } from './roi/Bits';
 import { printRoiReport, officialRoiReport, type RoiReport } from './roi/report';
 import { InputsCard } from './roi/InputsCard';
 import { AreaSection, HistorySection, CompareSection } from './roi/MarketSections';
@@ -698,22 +698,16 @@ export default function TabRentROI({ propertyId, userId, propertyValue, profileT
         )}
       />
 
-      <InputsCard inputsOpen={inputsOpen} setInputsPinned={setInputsPinned} empty={empty} term={term}
-        stOcc={stOcc} rent={rent} stAdr={stAdr} opex={opex}
-        value={value} setValue={setValue} setRent={setRent} setScenario={setScenario} setOpex={setOpex}
-        setOpexYear={setOpexYear} setOpexCats={setOpexCats} region={region} setRegion={setRegion} opexYear={opexYear}
-        showEstValue={showEstValue} pSqm={pSqm} estValue={estValue} fromBookings={fromBookings} booked={booked}
-        setStOcc={setStOcc} setStAdr={setStAdr} stClean={stClean} setStClean={setStClean} stFee={stFee} setStFee={setStFee} y={y} />
-
-      {!empty && (<>
-        {/* KPIs */}
-        <div {...g4box}>
-          <Tile label={RO ? RO.grossYield : 'Μεικτή απόδοση'} value={fp(y.grossYield)} fact={useRecorded ? 'yield-gross' : undefined}
-            facts={useRecorded ? { 'income-year': fe(y.annualRent) } : undefined} sub={marketEstimate ? (RO ? RO.marketEstimate : MARKET_ESTIMATE_LABEL) : undefined} info={<TermInfo term={RO ? RO.grossYield : 'Μεικτή απόδοση'} text={(RO ? RO.grossInfo(RO.glossary.gross_yield ?? G.gross_yield, useRecorded && yi ? yi.basis : null, fe(y.annualRent), taxYear, fe(yi?.received ?? 0)) : `${G.gross_yield} ${useRecorded && yi ? (yi.basis === 'lease' ? `${fe(y.annualRent)} τον χρόνο ${yi.shortLabel}` : yi.basis === 'stays' ? `${fe(y.annualRent)} το ${taxYear}, ${yi.shortLabel}` : `${fe(y.annualRent)} τον χρόνο, από ${fe(yi.received ?? 0)} ως σήμερα`) : `${fe(y.annualRent)} έσοδα τον χρόνο`}.`)} />} />
+      {/* Η ΚΟΡΥΦΗ ΕΙΝΑΙ Η ΑΠΑΝΤΗΣΗ, ΟΧΙ Η ΦΟΡΜΑ. Τα «Στοιχεία υπολογισμού»
+          κάθονταν κλειστά πάνω από τα αποτελέσματα και έσπρωχναν τον αριθμό
+          κάτω. Πρώτα η καθαρή απόδοση με όσα τη στηρίζουν, μετά τα στοιχεία από
+          τα οποία βγήκε. Χωρίς στοιχεία (`empty`) η φόρμα μένει μόνη και πρώτη. */}
+      {!empty && (
+        <section className="roi-hero" aria-label={RO ? RO.netShort(costs.basis === 'estimated') : netPreTaxLabel(costs, true)} style={{ fontFamily: SANS }}>
           {/* Η ΚΑΘΑΡΗ ΛΕΕΙ ΑΝ ΜΕΣΑ ΤΗΣ ΥΠΑΡΧΕΙ ΕΚΤΙΜΗΣΗ. Μόνο με καταγραφές είναι ο
               ίδιος αριθμός με τον Προϋπολογισμό· με κόστη του μοντέλου που δεν έχουν
               καταγραφεί είναι «Εκτιμώμενη» και το λέει ποια. */}
-          <Tile label={RO ? RO.netShort(costs.basis === 'estimated') : netPreTaxLabel(costs, true)} value={fp(y.netYield)}
+          <Metric hero label={RO ? RO.netShort(costs.basis === 'estimated') : netPreTaxLabel(costs, true)} value={fp(y.netYield)}
             facts={useRecorded ? { 'yield-net-recorded': fp(netRecorded) } : undefined}
             sub={marketEstimate ? (RO ? RO.marketEstimate : MARKET_ESTIMATE_LABEL) : undefined}
             info={<TermInfo term={RO ? RO.netLong(costs.basis === 'estimated') : netLabel} text={[
@@ -725,44 +719,57 @@ export default function TabRentROI({ propertyId, userId, propertyValue, profileT
               // της καθαρή απόδοση (αξιολόγηση 2, Υ4): η καθαρή ζει εδώ, με τη βάση της.
               costs.basis === 'estimated' && nVal > 0 ? (RO ? RO.withRecordedExpensesOnly(fp(netRecorded)) : `Μόνο με τα καταγεγραμμένα έξοδα: ${fp(netRecorded)}.`) : null,
             ].filter(Boolean).join(' ')} />} />
-          {/* «Μετά τον φόρο» και όχι «Απόδοση μετά τον φόρο»: δίπλα στη μεικτή και
-              την καθαρή η λέξη «απόδοση» εννοείται· στα 390 η ετικέτα
-              έσπαγε σε δύο γραμμές. Η εταιρεία πληρώνει φόρο μερίσματος μόνο
-              στη διανομή· ο υπολογισμός υποθέτει πλήρη διανομή και το λέει. */}
-          <Tile label={RO ? RO.afterTaxShort : YIELD_SHORT_LABELS.net_after_tax} value={fp(y.netYieldAfterTax)}
-            facts={useRecorded && !pro ? { 'tax-year': fe(annualTax) } : undefined}
-            sub={mkt(consolidated ? (RO ? RO.taxShare(fe(annualTax)) : `μερίδιο φόρου ${fe(annualTax)}`) : (RO ? RO.tax(fe(annualTax)) : `φόρος ${fe(annualTax)}`))}
-            tone="accent" info={<TermInfo term={RO ? RO.returnAfterTax : 'Απόδοση μετά τον φόρο'} text={[consolidated ? `${G.after_tax_yield} ${RO ? RO.consolidationNote : CONSOLIDATION_NOTE}` : G.after_tax_yield, pro && entity === 'company' ? (RO ? RO.taxWithFullProfit(taxYear) : `Φόρος ${taxYear} με πλήρη διανομή κερδών.`) : null].filter(Boolean).join(' ')} />} />
-          {canInvest
-            ? <Tile label={RO ? RO.returnOnEquity : 'Απόδοση ιδίων κεφαλαίων'} value={fpSigned(lev.cashOnCash)} sub={mkt(lev.cashOnCash >= 0 ? (RO ? RO.positiveLeverage : 'θετική μόχλευση') : (lev.positiveCarry ? (RO ? RO.positiveLeverageNegativeCash : 'θετική μόχλευση, αρνητική ροή') : (RO ? RO.negativeLeverage : 'αρνητική μόχλευση')))} info={<TermInfo term={RO ? RO.returnOnEquity : 'Απόδοση ιδίων κεφαλαίων'} text={G.cash_on_cash} />} />
-            : term === 'short'
-              ? <Tile label={RO ? RO.areaTypical : 'Τυπική περιοχής'} value={fp(stRef.grossYield)} sub={(RO ? RO.shortTerm(reg?.region || RO.greece) : `βραχυχρόνια, ${reg?.region || 'Ελλάδα'}`)} info={<TermInfo term={RO ? RO.areaTypicalShortTerm : 'Τυπική βραχυχρόνια της περιοχής'} text={G.region_short_ref} />} />
-              : <Tile label={RO ? RO.areaAverage : 'Μέσος όρος περιοχής'} value={fp(reg?.grossYield || GREECE_AVG_GROSS_YIELD)} sub={reg?.label || (RO ? RO.greece : 'Ελλάδα')} info={<TermInfo term={RO ? RO.areaAverage : 'Μέσος όρος περιοχής'} text={G.region_ref} />} />}
-        </div>
-        {/* ΑΠΟ ΠΟΥ ΕΙΝΑΙ ΤΑ ΕΣΟΔΑ. Με καταγραφές, ο ίδιος αριθμός με την Επισκόπηση·
-            με αλλαγμένο ενοίκιο ή παραμέτρους, σενάριο, με δρόμο επιστροφής. */}
-        {recorded && (recorded.source === 'rent' || recorded.source === 'stays') && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', margin: '10px 0 0', fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: SANS, lineHeight: 1.55 }}>
-            {useRecorded
-              ? <span>{yi?.basis === 'lease'
-                  ? (RO ? RO.incomeTheMonthlyRent(fe(yi.received ?? 0)) : `Έσοδα: ${yi.label}. ${fe(yi.received ?? 0)} ${INCOME_LABELS.received}. Ο ίδιος αριθμός με την Επισκόπηση. Άλλαξε ενοίκιο για σενάριο.`)
-                  : yi?.basis === 'stays'
-                    // Σύντομη, σε δύο γραμμές στα 375 (e2e:vertical): το «άλλαξε για
-                    // σενάριο» το λένε ήδη τα πεδία από πάνω και το κουμπί επιστροφής.
-                    ? (RO ? RO.incomeSoFarAnd(taxYear, fe(yi.received ?? 0), fe(recorded.booked)) : `Έσοδα ${taxYear}: ${fe(yi.received ?? 0)} ως σήμερα και ${fe(recorded.booked)} κλεισμένα έως 31/12, όπως στην Επισκόπηση.`)
-                    : (RO ? RO.incomeFromTheInstalments : `Έσοδα από τις δόσεις που καταγράφηκαν φέτος, σε ετήσιο ρυθμό: ο ίδιος αριθμός με την Επισκόπηση. Άλλαξε ενοίκιο ή πληρότητα για σενάριο.`)}</span>
-              : <>
-                  <span>{RO ? RO.aScenarioWithThe : 'Σενάριο με τα νούμερα που έγραψες, όχι τα έσοδα που καταγράφηκαν.'}</span>
-                  <Btn variant="secondary" onClick={() => setScenario(false)}>{RO ? RO.backToTheRecorded : 'Πίσω στα καταγεγραμμένα'}</Btn>
-                </>}
+          <GradeLine grade={grade} note={term === 'short'
+            ? (RO ? RO.comparedWithTheArea : `Σε σχέση με την τυπική βραχυχρόνια απόδοση της περιοχής, μετά τα λειτουργικά έξοδα και τον φόρο.`)
+            : (RO ? RO.comparedWithTheArea2(reg?.label || RO.greece, fp(reg?.grossYield || GREECE_AVG_GROSS_YIELD)) : `Σε σχέση με τον μέσο όρο της περιοχής (${reg?.label || 'Ελλάδα'}, μεικτή ${fp(reg?.grossYield || GREECE_AVG_GROSS_YIELD)}), με βάση την καθαρή απόδοση και την ταμειακή ροή.`)} />
+
+          <div className="roi-hero-row">
+            <Metric label={RO ? RO.grossYield : 'Μεικτή απόδοση'} value={fp(y.grossYield)} fact={useRecorded ? 'yield-gross' : undefined}
+              facts={useRecorded ? { 'income-year': fe(y.annualRent) } : undefined} sub={marketEstimate ? (RO ? RO.marketEstimate : MARKET_ESTIMATE_LABEL) : undefined} info={<TermInfo term={RO ? RO.grossYield : 'Μεικτή απόδοση'} text={(RO ? RO.grossInfo(RO.glossary.gross_yield ?? G.gross_yield, useRecorded && yi ? yi.basis : null, fe(y.annualRent), taxYear, fe(yi?.received ?? 0)) : `${G.gross_yield} ${useRecorded && yi ? (yi.basis === 'lease' ? `${fe(y.annualRent)} τον χρόνο ${yi.shortLabel}` : yi.basis === 'stays' ? `${fe(y.annualRent)} το ${taxYear}, ${yi.shortLabel}` : `${fe(y.annualRent)} τον χρόνο, από ${fe(yi.received ?? 0)} ως σήμερα`) : `${fe(y.annualRent)} έσοδα τον χρόνο`}.`)} />} />
+            {/* «Μετά τον φόρο» και όχι «Απόδοση μετά τον φόρο»: δίπλα στη μεικτή και
+                την καθαρή η λέξη «απόδοση» εννοείται· στα 390 η ετικέτα
+                έσπαγε σε δύο γραμμές. Η εταιρεία πληρώνει φόρο μερίσματος μόνο
+                στη διανομή· ο υπολογισμός υποθέτει πλήρη διανομή και το λέει. */}
+            <Metric label={RO ? RO.afterTaxShort : YIELD_SHORT_LABELS.net_after_tax} value={fp(y.netYieldAfterTax)}
+              facts={useRecorded && !pro ? { 'tax-year': fe(annualTax) } : undefined}
+              sub={mkt(consolidated ? (RO ? RO.taxShare(fe(annualTax)) : `μερίδιο φόρου ${fe(annualTax)}`) : (RO ? RO.tax(fe(annualTax)) : `φόρος ${fe(annualTax)}`))}
+              info={<TermInfo term={RO ? RO.returnAfterTax : 'Απόδοση μετά τον φόρο'} text={[consolidated ? `${G.after_tax_yield} ${RO ? RO.consolidationNote : CONSOLIDATION_NOTE}` : G.after_tax_yield, pro && entity === 'company' ? (RO ? RO.taxWithFullProfit(taxYear) : `Φόρος ${taxYear} με πλήρη διανομή κερδών.`) : null].filter(Boolean).join(' ')} />} />
+            {canInvest
+              ? <Metric label={RO ? RO.returnOnEquity : 'Απόδοση ιδίων κεφαλαίων'} value={fpSigned(lev.cashOnCash)} sub={mkt(lev.cashOnCash >= 0 ? (RO ? RO.positiveLeverage : 'θετική μόχλευση') : (lev.positiveCarry ? (RO ? RO.positiveLeverageNegativeCash : 'θετική μόχλευση, αρνητική ροή') : (RO ? RO.negativeLeverage : 'αρνητική μόχλευση')))} info={<TermInfo term={RO ? RO.returnOnEquity : 'Απόδοση ιδίων κεφαλαίων'} text={G.cash_on_cash} />} />
+              : term === 'short'
+                ? <Metric label={RO ? RO.areaTypical : 'Τυπική περιοχής'} value={fp(stRef.grossYield)} sub={(RO ? RO.shortTerm(reg?.region || RO.greece) : `βραχυχρόνια, ${reg?.region || 'Ελλάδα'}`)} info={<TermInfo term={RO ? RO.areaTypicalShortTerm : 'Τυπική βραχυχρόνια της περιοχής'} text={G.region_short_ref} />} />
+                : <Metric label={RO ? RO.areaAverage : 'Μέσος όρος περιοχής'} value={fp(reg?.grossYield || GREECE_AVG_GROSS_YIELD)} sub={reg?.label || (RO ? RO.greece : 'Ελλάδα')} info={<TermInfo term={RO ? RO.areaAverage : 'Μέσος όρος περιοχής'} text={G.region_ref} />} />}
           </div>
-        )}
+          {/* ΑΠΟ ΠΟΥ ΕΙΝΑΙ ΤΑ ΕΣΟΔΑ. Με καταγραφές, ο ίδιος αριθμός με την Επισκόπηση·
+              με αλλαγμένο ενοίκιο ή παραμέτρους, σενάριο, με δρόμο επιστροφής. */}
+          {recorded && (recorded.source === 'rent' || recorded.source === 'stays') && (
+            <div className="roi-hero-note">
+              {useRecorded
+                ? <span>{yi?.basis === 'lease'
+                    ? (RO ? RO.incomeTheMonthlyRent(fe(yi.received ?? 0)) : `Έσοδα: ${yi.label}. ${fe(yi.received ?? 0)} ${INCOME_LABELS.received}. Ο ίδιος αριθμός με την Επισκόπηση. Άλλαξε ενοίκιο για σενάριο.`)
+                    : yi?.basis === 'stays'
+                      // Σύντομη, σε δύο γραμμές στα 375 (e2e:vertical): το «άλλαξε για
+                      // σενάριο» το λένε ήδη τα πεδία από πάνω και το κουμπί επιστροφής.
+                      ? (RO ? RO.incomeSoFarAnd(taxYear, fe(yi.received ?? 0), fe(recorded.booked)) : `Έσοδα ${taxYear}: ${fe(yi.received ?? 0)} ως σήμερα και ${fe(recorded.booked)} κλεισμένα έως 31/12, όπως στην Επισκόπηση.`)
+                      : (RO ? RO.incomeFromTheInstalments : `Έσοδα από τις δόσεις που καταγράφηκαν φέτος, σε ετήσιο ρυθμό: ο ίδιος αριθμός με την Επισκόπηση. Άλλαξε ενοίκιο ή πληρότητα για σενάριο.`)}</span>
+                : <>
+                    <span>{RO ? RO.aScenarioWithThe : 'Σενάριο με τα νούμερα που έγραψες, όχι τα έσοδα που καταγράφηκαν.'}</span>
+                    <Btn variant="secondary" onClick={() => setScenario(false)}>{RO ? RO.backToTheRecorded : 'Πίσω στα καταγεγραμμένα'}</Btn>
+                  </>}
+            </div>
+          )}
 
-        {/* Βαθμός απόδοσης A–F */}
-        <GradeCard grade={grade} note={term === 'short'
-          ? (RO ? RO.comparedWithTheArea : `Σε σχέση με την τυπική βραχυχρόνια απόδοση της περιοχής, μετά τα λειτουργικά έξοδα και τον φόρο.`)
-          : (RO ? RO.comparedWithTheArea2(reg?.label || RO.greece, fp(reg?.grossYield || GREECE_AVG_GROSS_YIELD)) : `Σε σχέση με τον μέσο όρο της περιοχής (${reg?.label || 'Ελλάδα'}, μεικτή ${fp(reg?.grossYield || GREECE_AVG_GROSS_YIELD)}), με βάση την καθαρή απόδοση και την ταμειακή ροή.`)} />
+        </section>
+      )}
 
+      <InputsCard inputsOpen={inputsOpen} setInputsPinned={setInputsPinned} empty={empty} term={term}
+        stOcc={stOcc} rent={rent} stAdr={stAdr} opex={opex}
+        value={value} setValue={setValue} setRent={setRent} setScenario={setScenario} setOpex={setOpex}
+        setOpexYear={setOpexYear} setOpexCats={setOpexCats} region={region} setRegion={setRegion} opexYear={opexYear}
+        showEstValue={showEstValue} pSqm={pSqm} estValue={estValue} fromBookings={fromBookings} booked={booked}
+        setStOcc={setStOcc} setStAdr={setStAdr} stClean={stClean} setStClean={setStClean} stFee={stFee} setStFee={setStFee} y={y} />
+
+      {!empty && (<>
         {/* 1) Η περιοχή σου */}
         <AreaSection term={term} y={y} stRef={stRef} reg={reg} stBasis={stBasis} verdictLabel={verdictLabel} stExact={stExact} commStat={commStat} />
 

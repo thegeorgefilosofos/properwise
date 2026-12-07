@@ -5,7 +5,7 @@
 // Οι ετικέτες ορόφου και παλαιότητας βγαίνουν από τα ΙΔΙΑ κλειδιά και τα ΙΔΙΑ
 // όρια ετών του νόμου, ώστε κάθε επιλογή να σημαίνει ακριβώς ό,τι η ελληνική.
 // ═══════════════════════════════════════════════════════════════════════════
-import { ENFIA_AGE_BANDS, ENFIA_PRE_YEAR, ENFIA_CENTURY_YEARS, ENFIA_REDUCTIONS, enfiaOldBuildingYears, enfiaReductionInForce, enfiaReductionRate, type ENFIA_FLOOR_COEF } from '@/lib/billing/enfia';
+import { ENFIA_AGE_BANDS, ENFIA_PRE_YEAR, ENFIA_CENTURY_YEARS, ENFIA_REDUCTIONS, enfiaOldBuildingYears, enfiaReductionInForce, enfiaReductionPopulation, enfiaReductionRate, type ENFIA_FLOOR_COEF } from '@/lib/billing/enfia';
 import { fmtFor } from '@/lib/core/format';
 
 type FloorKey = keyof typeof ENFIA_FLOOR_COEF;
@@ -105,7 +105,8 @@ export function smallSettlementReliefEn(year: number): string | null {
   if (!rd || !enfiaReductionInForce('small_settlement_2026', year)) return null;
   const num = fmtFor('en');
   const rate = enfiaReductionRate('small_settlement_2026', year);
-  const pop = rd.population ? ` of up to ${num.fn(rd.population.base)} residents (up to ${num.fn(rd.population.border)} in border areas)` : '';
+  const population = enfiaReductionPopulation('small_settlement_2026', year);
+  const pop = population ? ` of up to ${num.fn(population.base)} residents (up to ${num.fn(population.border)} in border areas)` : '';
   const cap = rd.maxHomeValue != null ? ` worth up to ${num.feWhole(rd.maxHomeValue)}` : '';
   const what = rate >= 100 ? 'the full exemption' : `the ${num.fn(rate)}% reduction`;
   return `${what} for ${year} on a main home${cap} in a settlement${pop}, outside the Attica Region (except the Islands regional unit)`;

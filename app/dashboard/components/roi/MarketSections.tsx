@@ -10,7 +10,6 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { T, fe, fp, ABSENT_SHORT, fixedCols, widestOf, Stat, Btn } from '@/components/Theme';
 import { NumberInput, fieldLabelStyle, SegmentControl } from '../UIComponents';
-import { TrendingUp, Landmark, Layers } from 'lucide-react';
 import { fpRate } from '@/lib/core/format';
 import type { ComparisonRow, YieldBreakdown } from '@/lib/market/returns';
 import {
@@ -35,7 +34,7 @@ export function AreaSection({ term, y, stRef, reg, stBasis, verdictLabel, stExac
   const RO = useAppEn('returns');
   const G = useGlossary();
   return (
-    <Section icon={<Landmark size={15} />} title={RO ? RO.yourArea : 'Η περιοχή σου'} sub={(RO ? RO.comparedWithMarketData(MARKET_DATA_ASOF) : `Σύγκριση με τα δεδομένα της αγοράς (${MARKET_DATA_ASOF})`)}>
+    <Section title={RO ? RO.yourArea : 'Η περιοχή σου'} sub={(RO ? RO.comparedWithMarketData(MARKET_DATA_ASOF) : `Σύγκριση με τα δεδομένα της αγοράς (${MARKET_DATA_ASOF})`)}>
       {term === 'short' ? (() => {
         const m = Math.max(y.grossYield, stRef.grossYield, reg?.grossYield || 5) * 1.1;
         return (
@@ -122,7 +121,7 @@ export function HistorySection({ histYears, setHistYears, hist, histStart, histE
   const RO = useAppEn('returns');
   const G = useGlossary();
   return (
-    <Section icon={<TrendingUp size={15} />} title={RO ? RO.historicalPath : 'Ιστορική διαδρομή'} sub={RO ? RO.howTheValueOf : 'Πώς θα κινούνταν η αξία ενός ακινήτου όπως το δικό σου (δείκτης Τράπεζας της Ελλάδος)'} info={G.hist_index}>
+    <Section title={RO ? RO.historicalPath : 'Ιστορική διαδρομή'} sub={RO ? RO.howTheValueOf : 'Πώς θα κινούνταν η αξία ενός ακινήτου όπως το δικό σου (δείκτης Τράπεζας της Ελλάδος)'} info={G.hist_index}>
       <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10, marginBottom: 10 }}>
         <label style={{ ...fieldLabelStyle, margin: 0 }}>{RO ? RO.last : 'Τελευταία'}</label>
         <SegmentControl ariaLabel={RO ? RO.historicalHorizon : 'Ορίζοντας ιστορικής διαδρομής'} value={histYears} onChange={v => setHistYears(v as typeof histYears)} options={RO ? yearOpts(10, 20).map(o => ({ ...o, label: RO.yearsN(Number(o.value)) })) : yearOpts(10, 20)} />
@@ -187,7 +186,7 @@ export function CompareSection({
   const RO = useAppEn('returns');
   const G = useGlossary();
   return (
-    <Section icon={<Layers size={15} />} title={RO ? RO.comparedWithAlternativeInvestments : 'Σύγκριση με εναλλακτικές επενδύσεις'} sub={(RO ? RO.theSameAmountAt(fe(nVal)) : `Ίδιο ποσό (${fe(nVal)}) με τις ονομαστικές τους αποδόσεις`)} info={G.total_return}>
+    <Section title={RO ? RO.comparedWithAlternativeInvestments : 'Σύγκριση με εναλλακτικές επενδύσεις'} sub={(RO ? RO.theSameAmountAt(fe(nVal)) : `Ίδιο ποσό (${fe(nVal)}) με τις ονομαστικές τους αποδόσεις`)} info={G.total_return}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', marginBottom: 12 }}>
         {/* Η ΟΜΑΔΑ ΤΥΛΙΓΕΤΑΙ ΚΙ ΑΥΤΗ, ΟΧΙ ΜΟΝΟ Ο ΓΟΝΕΑΣ ΤΗΣ. Ετικέτα 148,
             πεδίο 120 και σήμα ΤτΕ 76 δένονταν σε ένα αδιαίρετο κομμάτι 272:

@@ -163,10 +163,10 @@ body {
      Οι επιφάνειες παίρνουν την απόχρωση του ναυτικού σε πολύ χαμηλή ένταση
      και το κείμενο γίνεται μελάνι ναυτικού. Ολοι οι λόγοι μετριούνται από το
      scripts/guard-contrast.mjs, ΜΑΖΙ με τα πέπλα και τα -soft. */
-  --bg-base:       #f5f7fa;
+  --bg-base:       #f1f4f9;
   --bg-surface:    #ffffff;
-  --bg-elevated:   #eef2f6;
-  --bg-overlay:    #e5eaf0;
+  --bg-elevated:   #e9eef5;
+  --bg-overlay:    #e3e9f1;
   --bg-hover:      rgba(15,27,46,0.06);
 
   /* Accent: το γαλάζιο του brand. ΜΙΑ τιμή· soft/border/on-container
@@ -247,7 +247,7 @@ body {
   --positive-on-container: color-mix(in srgb, var(--positive) 90%, #000000);
   --negative-on-container: color-mix(in srgb, var(--negative) 90%, #000000);
   --warning-on-container:  color-mix(in srgb, var(--warning)  90%, #000000);
-  --info:          #2b52c2;   /* indigo-blue, στην οικογένεια του accent — ήταν #2f58cc, 4,44:1 κάτω από επιλογή σε παράθυρο */
+  --info:          #0b6580;   /* indigo-blue, στην οικογένεια του accent — ήταν #2f58cc, 4,44:1 κάτω από επιλογή σε παράθυρο */
 
   /* ΟΙ ΣΗΜΑΣΙΟΛΟΓΙΚΟΙ ΤΟΝΟΙ ΜΕΤΑΚΟΜΙΣΑΝ ΣΤΟ ΜΠΛΟΚ ΒΑΣΗΣ (πιο κάτω).
      Ήταν ΕΔΩ, δηλαδή μόνο μέσα στο `:root[data-mode="light"]` — και το σκούρο
@@ -291,20 +291,21 @@ body {
      Δύο κάρτες δίπλα δίπλα έριχναν σκιά σε άλλη απόχρωση. Ενα μελάνι, το
      ναυτικό του κειμένου, σε διαφορετικές πυκνότητες. */
   --shadow-ink: #0f1b2e;
-  --shadow-sm: 0 1px 2px 0 color-mix(in srgb, var(--shadow-ink) 24%, transparent), 0 1px 3px 1px color-mix(in srgb, var(--shadow-ink) 12%, transparent);
-  --shadow-md: 0 1px 2px 0 color-mix(in srgb, var(--shadow-ink) 24%, transparent), 0 2px 6px 2px color-mix(in srgb, var(--shadow-ink) 12%, transparent);
-  --shadow-lg: 0 4px 8px 3px color-mix(in srgb, var(--shadow-ink) 12%, transparent), 0 1px 3px 0 color-mix(in srgb, var(--shadow-ink) 24%, transparent);
-  --shadow-xl: 0 6px 10px 4px color-mix(in srgb, var(--shadow-ink) 12%, transparent), 0 2px 3px 0 color-mix(in srgb, var(--shadow-ink) 24%, transparent);
+  --shadow-sm: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 6%, transparent), 0 1px 1px color-mix(in srgb, var(--shadow-ink) 4%, transparent);
+  --shadow-md: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 6%, transparent), 0 4px 10px -2px color-mix(in srgb, var(--shadow-ink) 8%, transparent);
+  --shadow-lg: 0 2px 4px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 10px 24px -6px color-mix(in srgb, var(--shadow-ink) 12%, transparent);
+  --shadow-xl: 0 4px 8px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 20px 40px -10px color-mix(in srgb, var(--shadow-ink) 16%, transparent);
 
   /* ── Βάθος & επιφάνειες (tactile depth, calm Material 3). ΝΕΑ tokens μόνο —
      δεν αλλάζουν υπάρχοντα ονόματα. Κάνουν κάθε card/KPI ανάγλυφο ταυτόχρονα. ── */
   --elev-1: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 4px 12px -4px color-mix(in srgb, var(--shadow-ink) 10%, transparent);
   --elev-2: 0 2px 5px -1px color-mix(in srgb, var(--shadow-ink) 8%, transparent), 0 12px 24px -8px color-mix(in srgb, var(--shadow-ink) 16%, transparent);
-  --elev-3: 0 4px 10px -3px color-mix(in srgb, var(--shadow-ink) 10%, transparent), 0 24px 44px -14px color-mix(in srgb, var(--shadow-ink) 22%, transparent);
-  --surface-raised:         linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-  --surface-sunken:         linear-gradient(180deg, #ebeff4 0%, #f2f5f9 100%);
-  --surface-hero:           radial-gradient(120% 140% at 50% -20%, #ffffff 0%, #f3f6fa 62%, #ebf0f6 100%);
-  --surface-kpi:            linear-gradient(180deg, #ffffff 0%, #f4f7fb 100%);
+  --elev-3: 0 4px 10px -3px color-mix(in srgb, var(--shadow-ink) 8%, transparent), 0 24px 44px -14px color-mix(in srgb, var(--shadow-ink) 16%, transparent);
+  /* ΕΠΙΠΕΔΕΣ, ΟΧΙ ΚΛΙΣΕΙΣ: η κάρτα είναι λευκή και τη ξεχωρίζει το 1px και η σκιά. */
+  --surface-raised:         #ffffff;
+  --surface-sunken:         #eaeff5;
+  --surface-hero:           #ffffff;
+  --surface-kpi:            #ffffff;
   /* Το --border-raised και το --ring-track δεν ξαναγράφονται εδώ: η βάση τα
      δένει στο --border-subtle και στο --bg-overlay, που είναι πλέον ναυτικά
      και στο φωτεινό. Ηταν δύο ακόμη γκρι του Google (#e2e6ea, #e6e9ee). */
@@ -345,14 +346,14 @@ body {
      με το --bg-hover από πάνω τους, χειρότερη περίπτωση: primary 10,41 ·
      secondary 6,77 · tertiary 4,74 (ήταν 8,68 · 5,78 · 4,67). Γαλάζιο 6,98,
      πράσινο 7,02, κόκκινο 5,89, χρυσό 7,34 στην πιο ανοιχτή επιφάνεια. */
-  --bg-base:       var(--mkt-bg-base);
-  --bg-surface:    var(--mkt-bg-surface);
-  --bg-elevated:   var(--mkt-bg-elevated);
-  --bg-overlay:    #1d2939;
+  --bg-base:       #0b111a;   /* ήταν #070b12 (σχεδόν μαύρο) */
+  --bg-surface:    #121a26;
+  --bg-elevated:   #1a2433;
+  --bg-overlay:    #1f2b3d;
   --bg-hover:      rgba(238,242,247,0.08);
 
-  --accent:        #8ab4f8;   /* γαλάζιο (dark) */
-  --accent-hover:  #aecbfa;
+  --accent:        #86abeb;   /* γαλάζιο (dark) */
+  --accent-hover:  #a9c4f3;
 
   /* Σημασιολογικοί τόνοι — soft (φόντο) + border, παράγονται από τον ρόλο.
      Ορίζονται μία φορά· το color-mix ξαναϋπολογίζεται ανά mode μέσω var(). */
@@ -445,12 +446,12 @@ body {
   /* Muted premium παλέτα (dark): πιο απαλά, όχι φωτεινά «traffic-light». */
   --positive:      #52c79e;   /* soft jade */
   --positive-dim:  color-mix(in srgb, var(--positive) 15%, transparent);
-  --negative:      #e58c84;   /* soft rose */
+  --negative:      #ee9a92;   /* soft rose */
   --negative-dim:  color-mix(in srgb, var(--negative) 15%, transparent);
   --warning:       #d8b267;   /* muted gold, όχι λεμονί */
   --warning-dim:   color-mix(in srgb, var(--warning) 15%, transparent);
   /* Βλ. σχόλιο στο φωτεινό: εδώ το μελάνι του σήματος ανοίγει αντί να βαθαίνει. */
-  --info:          #97abf5;   /* soft indigo */
+  --info:          #6fc3dc;   /* soft indigo */
   /* Βλ. σχόλιο στο φωτεινό: ίδιες αποχρώσεις, στην κλίμακα του σκούρου θέματος. */
   --ch-airbnb:  #e59a95;
   --ch-booking: #8fc0e8;
@@ -462,7 +463,7 @@ body {
   --negative-on-container: color-mix(in srgb, var(--negative) 70%, #ffffff);
   --warning-on-container:  color-mix(in srgb, var(--warning)  70%, #ffffff);
 
-  --text-primary:   var(--mkt-text-primary);
+  --text-primary:   #e4eaf2;   /* ήταν #eef2f7: λιγότερη λάμψη πάνω στο σκούρο */
   /* 2η βαθμίδα. Η ΜΟΝΗ που είχε μείνει κάτω από το όριο και μάλιστα πιο αχνή
      από την 3η: η ιεραρχία ήταν αντεστραμμένη. Το #9aa0a6 μετρούσε
      6,10 / 5,43 / 4,57 / 3,96:1 σε bg-base / bg-surface / bg-elevated /
@@ -473,17 +474,17 @@ body {
      τέσσερις επιφάνειες και 7,18 / 6,35 / 5,34 / 4,67:1 με το hover πάνω
      τους. Ιεραρχία σε ΚΑΘΕ επιφάνεια, χειρότερη περίπτωση της καθεμιάς:
      8,68 (primary) > 5,78 (secondary) > 4,67 (tertiary), όλες πάνω από 4,5. */
-  --text-secondary: #bcc6d3;
+  --text-secondary: #b6c1d0;
   /* Ίδιος λόγος με το φωτεινό: ήταν #949a9f, δηλαδή 4,24:1 στο --bg-elevated
      και 3,68:1 στο --bg-overlay. Τώρα 4,67:1 στη χειρότερη των τεσσάρων. */
-  --text-tertiary:  #9aa6b7;
+  --text-tertiary:  #9eabbd;
   /* Κείμενο πάνω σε φόντο --text-primary (υπόδειξη, ανεστραμμένη ετικέτα).
      Ηταν #1f1f1f εδώ και #ffffff στο φωτεινό, δηλαδή ακριβώς το --on-tone
      κάθε θέματος με δεύτερο όνομα και άλλη τιμή στο σκούρο. */
   --text-inverse:   var(--on-tone);
 
-  --border-subtle:  #223044;
-  --border-default: #3d4d64;
+  --border-subtle:  #263549;
+  --border-default: #3a4a62;
   --border-strong:  #52637c;
   /* ── ΤΟ ΟΡΙΟ ΤΟΥ ΠΕΔΙΟΥ ΔΕΝ ΕΙΝΑΙ ΤΟ ΟΡΙΟ ΤΗΣ ΚΑΡΤΑΣ ──────────────────────
      Ενα πεδίο κειμένου είναι χειριστήριο: το WCAG 1.4.11 ζητά το όριό του να
@@ -499,7 +500,7 @@ body {
   --scrollbar-thumb: var(--border-default);
 
   /* Βλ. σχόλιο στο φωτεινό: ένα μελάνι σκιάς. Στο σκούρο είναι το μαύρο. */
-  --shadow-ink: #000000;
+  --shadow-ink: #03060b;
   --shadow-sm: 0 1px 2px 0 color-mix(in srgb, var(--shadow-ink) 60%, transparent), 0 1px 3px 1px color-mix(in srgb, var(--shadow-ink) 45%, transparent);
   --shadow-md: 0 1px 2px 0 color-mix(in srgb, var(--shadow-ink) 60%, transparent), 0 2px 6px 2px color-mix(in srgb, var(--shadow-ink) 45%, transparent);
   --shadow-lg: 0 4px 8px 3px color-mix(in srgb, var(--shadow-ink) 45%, transparent), 0 1px 3px 0 color-mix(in srgb, var(--shadow-ink) 60%, transparent);
@@ -518,10 +519,10 @@ body {
   --elev-1: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 50%, transparent), 0 4px 12px -4px color-mix(in srgb, var(--shadow-ink) 55%, transparent);
   --elev-2: 0 2px 5px -1px color-mix(in srgb, var(--shadow-ink) 50%, transparent), 0 12px 24px -8px color-mix(in srgb, var(--shadow-ink) 60%, transparent);
   --elev-3: 0 4px 10px -3px color-mix(in srgb, var(--shadow-ink) 50%, transparent), 0 24px 44px -14px color-mix(in srgb, var(--shadow-ink) 68%, transparent);
-  --surface-raised:         linear-gradient(180deg, #131d2b 0%, #0f1824 100%);
-  --surface-sunken:         linear-gradient(180deg, #05080e 0%, #080d15 100%);
-  --surface-hero:           radial-gradient(120% 140% at 50% -20%, #172234 0%, #0f1824 60%, #0a111b 100%);
-  --surface-kpi:            linear-gradient(180deg, #162131 0%, #101926 100%);
+  --surface-raised:         #151f2d;
+  --surface-sunken:         #0e1520;
+  --surface-hero:           #172232;
+  --surface-kpi:            #172232;
   --border-raised:          var(--border-subtle);
   --highlight-inset:        inset 0 1px 0 rgba(255,255,255,.06);
   --highlight-inset-strong: inset 0 1px 0 rgba(255,255,255,.10);
@@ -917,6 +918,20 @@ body {
 @media (hover: hover) {
   .po-choice:hover { background: var(--bg-hover); border-color: var(--border-strong); }
 }
+
+/* ═══ .po-bank-card · Η ΚΑΡΤΑ ΤΡΑΠΕΖΑΣ ΣΤΗ ΣΥΓΚΡΙΣΗ ═════════════════════════
+   Επίπεδη, με λεπτό περίγραμμα. Η επιλεγμένη παίρνει περίγραμμα στο χρώμα
+   τόνου και τίποτα άλλο: η παλιά μπλε λάμψη (σκιά 24px με accent) έκανε μια
+   απλή επιλογή να μοιάζει με ειδοποίηση. Η αιώρηση ζει εδώ και όχι σε
+   onMouseEnter, οπότε δεν κολλά στην αφή και φαίνεται και στο πληκτρολόγιο. */
+.po-bank-card {
+  display: flex; flex-direction: column; min-width: 0; padding: 16px;
+  text-align: left; cursor: pointer; font-family: inherit;
+  background: var(--bg-surface); border: 1px solid var(--border-subtle);
+  transition: border-color .15s, box-shadow .15s;
+}
+@media (hover: hover) { .po-bank-card:hover { border-color: var(--border-default); } }
+.po-bank-card[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 
 /* ── .po-hov-fill · Η ΤΡΙΤΗ ΑΙΩΡΗΣΗ ΠΟΥ ΓΡΑΦΟΤΑΝ ΜΕ ΤΟ ΧΕΡΙ ────────────────
    ΤΟ ΣΧΗΜΑ. «Στην ηρεμία διάφανο, στην αιώρηση γεμίζει» — είκοσι δύο σημεία
@@ -1813,14 +1828,12 @@ input[type="password"]::-webkit-strong-password-auto-fill-button {
 .app-sidebar {
   width: 256px;              /* Google Workspace sidebar width */
   flex-shrink: 0;
+  /* ΕΠΙΠΕΔΗ ΡΑΓΑ. Είχε μπλε «φως» 220 εικονοστοιχείων στην κορυφή και σκιά
+     διαχωρισμού πάνω στο περίγραμμα: δύο τρόποι να πει «εδώ τελειώνει η
+     μπάρα» που το περίγραμμα ήδη λέει. Η διαβάθμιση έβαφε και το κύριο
+     κουμπί, ώστε το πάνω τρίτο της μπάρας να μοιάζει με άλλη επιφάνεια. */
   background: var(--sidebar-bg);
-  /* Λεπτό «φως» accent στην κορυφή + απαλή σκιά διαχωρισμού = ανάγλυφη ράγα.
-     Αν δεν υποστηρίζεται το color-mix, πέφτει καθαρά στο --sidebar-bg. */
-  background-image: linear-gradient(180deg,
-     color-mix(in srgb, var(--accent) 3%, var(--sidebar-bg)) 0%,
-     var(--sidebar-bg) 220px);
   border-right: 1px solid var(--sidebar-border);
-  box-shadow: 4px 0 24px -18px color-mix(in srgb, var(--shadow-ink) 28%, transparent);
   display: flex;
   flex-direction: column;
   overflow-y: auto;
@@ -1985,46 +1998,39 @@ input[type="password"]::-webkit-strong-password-auto-fill-button {
   align-items: center;
   /* ΚΕΝΤΡΑΡΙΣΜΕΝΟ ΚΑΙ ΟΧΙ ΚΑΤΑ ΛΑΘΟΣ. Οι γραμμές πλοήγησης στοιχίζονται
      αριστερά σε μία κάθετη γραμμή γιατί είναι ΛΙΣΤΑ: το μάτι τις σαρώνει.
-     Αυτό δεν είναι λίστα, είναι Η ΜΙΑ ΕΝΕΡΓΕΙΑ — δεν σαρώνεται, στοχεύεται.
-     Το κεντραρισμένο περιεχόμενο το βγάζει από τη στήλη των προορισμών και
-     το κάνει αντικείμενο αντί για γραμμή. */
+     Αυτό δεν είναι λίστα, είναι Η ΜΙΑ ΕΝΕΡΓΕΙΑ — δεν σαρώνεται, στοχεύεται. */
   justify-content: center;
-  gap: 10px;
-  margin: 12px var(--rail-gutter);
-  /* ΤΟ ΚΥΡΙΟ ΚΟΥΜΠΙ ΕΙΝΑΙ ΤΟ ΜΟΝΟ ΠΟΥ ΣΠΑΕΙ ΤΟΝ ΡΥΘΜΟ ΤΩΝ 44 ΚΑΙ ΣΚΟΠΙΜΑ:
-     είναι η μία ενέργεια της μπάρας ανάμεσα σε δεκατρείς προορισμούς. Οταν
-     είχε το ίδιο ύψος και το ίδιο μέγεθος γραμμάτων με τις γραμμές πλοήγησης,
-     ξεχώριζε μόνο από το χρώμα — δηλαδή διαβαζόταν ως «μια ακόμη γραμμή, μπλε».
-     Τέσσερα εικονοστοιχεία ύψος και ένα μέγεθος γραμματοσειράς είναι όλη η
-     διαφορά που χρειάζεται· δεν χρειάζεται σκιά, αύρα ούτε διαβάθμιση. */
-  min-height: 52px;
+  gap: 8px;
+  margin: 12px var(--rail-gutter) 8px;
+  /* ΠΕΡΙΓΡΑΜΜΑ, ΟΧΙ ΓΕΜΑΤΟ ACCENT (σχέδιο 8). Ηταν συμπαγές μπλε 52 εικονοστοιχείων
+     με γράμματα 15: το πιο φωνακλάδικο πράγμα σε ΚΑΘΕ οθόνη, πιο δυνατό από το
+     κύριο κουμπί της ίδιας της οθόνης και, στην Επισκόπηση, δίπλα σε δεύτερο
+     «Σάρωσε έγγραφο». Η μπάρα είναι πλαίσιο, όχι περιεχόμενο· η ενέργεια μένει
+     πρώτη και ξεχωρίζει από τις γραμμές με το περίγραμμα και το εικονίδιο σε
+     accent, στο ύψος της ράγας (44). */
+  min-height: var(--rail-h);
   padding: 0 var(--rail-pad);
-  border: none;
+  border: 1px solid var(--border-default);
   border-radius: var(--rail-radius);
-  background: var(--accent);
-  color: var(--accent-text);
+  background: var(--bg-surface);
+  color: var(--text-primary);
   cursor: pointer;
   font-family: 'Inter', sans-serif;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: 14px;
+  font-weight: 500;
   text-align: left;
-  transition: background 0.16s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
-/* ΤΙ ΕΦΥΓΕ ΑΠΟ ΕΔΩ ΚΑΙ ΓΙΑΤΙ. Το κουμπί είχε: διαβάθμιση 135°, τρεις σκιές
-   (μία inset λάμψη, μία σκιά, μία γαλάζια αύρα 26 εικονοστοιχείων), ένα
-   ψευδοστοιχείο ::before με γυάλινη γυαλάδα, ανασήκωμα στο hover και το
-   εικονίδιο μέσα σε ΔΙΚΟ ΤΟΥ γυάλινο πλαίσιο 42×42 με άλλη ακτίνα και τρεις
-   δικές του inset σκιές. Δηλαδή δεκατρία διακοσμητικά στρώματα.
-   Ενα συμπαγές κουμπί accent μέσα σε ουδέτερη μπάρα είναι ήδη το πιο δυνατό
-   πράγμα στην οθόνη· η αύρα δεν πρόσθετε έμφαση, πρόσθετε θόρυβο. */
-.quick-add-btn:hover:not(:disabled) { background: var(--accent-hover); }
+.quick-add-btn .quick-add-icon { color: var(--accent); }
+@media (hover: hover) {
+  .quick-add-btn:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--border-strong); }
+}
 .quick-add-btn:disabled {
-  background: var(--bg-elevated);
   color: var(--text-tertiary);
   cursor: not-allowed;
 }
-.quick-add-icon { display: flex; align-items: center; justify-content: center; width: 20px; flex-shrink: 0; }
+.quick-add-btn:disabled .quick-add-icon { color: inherit; }
+.quick-add-icon { display: flex; align-items: center; justify-content: center; width: 18px; flex-shrink: 0; }
 .quick-add-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -2209,6 +2215,34 @@ input[type="password"]::-webkit-strong-password-auto-fill-button {
 }
 .topbar-switch[aria-expanded="true"] .topbar-switch-caret { transform: rotate(180deg); }
 
+/* ═══ .loan-sum · ΤΟ ΣΥΝΟΛΟ ΤΩΝ ΔΑΝΕΙΩΝ (σχέδιο 4) ═════════════════════════
+   Ενας αριθμός (συνολικό υπόλοιπο) και τρία αθροίσματα που τον στηρίζουν, σε
+   σειρά χωρίς δικά τους πλαίσια· στο τηλέφωνο λίστα «ετικέτα αριστερά, τιμή
+   δεξιά». Το ίδιο σχήμα με την κορυφή της Απόδοσης. */
+.loan-sum { padding: 24px; background: var(--bg-surface); border: 1px solid var(--border-subtle); }
+.loan-sum-label { margin: 0; font-size: var(--fs-base); color: var(--text-secondary); }
+.loan-sum-hero {
+  margin: 8px 0 16px; font-size: 40px; font-weight: 600; line-height: 1.05; letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums; color: var(--text-primary);
+}
+.loan-sum-row {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px;
+  padding: 16px 0; margin-bottom: 16px;
+  border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle);
+}
+.loan-sum-item { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.loan-sum-k { font-size: var(--fs-note); color: var(--text-secondary); }
+.loan-sum-v { font-size: 20px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--text-primary); white-space: nowrap; }
+@media (max-width: 560px) {
+  .loan-sum { padding: 16px; }
+  .loan-sum-hero { font-size: 28px; }
+  .loan-sum-row { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; }
+  .loan-sum-item { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; }
+  .loan-sum-item + .loan-sum-item { border-top: 1px solid var(--border-subtle); }
+  .loan-sum-v { font-size: 16px; }
+}
+
+
 /* ── Ετικέτες ενοτήτων ──────────────────────────────────────────────────── */
 .sidebar-section { padding: 4px 0; }
 /* ΑΦΑΙΡΕΘΗΚΑΝ: .sidebar-section-header, .sidebar-section-chevron και
@@ -2236,7 +2270,14 @@ input[type="password"]::-webkit-strong-password-auto-fill-button {
    ΤΟ `:not(:first-of-type)` ΔΕΝ ΕΙΝΑΙ ΔΙΑΚΟΣΜΗΤΙΚΟ: όταν υπάρχει ΕΝΑ μόνο
    μπλοκ (ιδιώτης χωρίς Χαρτοφυλάκιο και χωρίς Πρόγραμμα Πρόσκλησης τις πρώτες
    επτά μέρες), χωρίς αυτό ολόκληρο το μενού θα κατέβαινε στον πάτο. */
-.sidebar-nav > .sidebar-section:not(:first-of-type):last-of-type { margin-top: auto; }
+.sidebar-nav > .sidebar-section-end { margin-top: auto; }
+/* ΤΟ «ΤΕΛΕΥΤΑΙΟ ΜΠΛΟΚ» ΔΕΝ ΗΤΑΝ ΠΑΝΤΑ ΤΟ ΜΠΛΟΚ ΤΟΥ ΛΟΓΑΡΙΑΣΜΟΥ (σχέδιο 8).
+   Ο κανόνας ήταν `:not(:first-of-type):last-of-type`. Όσο το «Πρόγραμμα
+   πρόσκλησης» δεν φαίνεται, τελευταίο μπλοκ είναι ΟΙ ΚΑΡΤΕΛΕΣ ΤΟΥ ΑΚΙΝΗΤΟΥ:
+   έπεφταν στον πάτο και άφηναν 270 εικονοστοιχεία κενό κάτω από το
+   «Χαρτοφυλάκιο», στον υπολογιστή και στο κινητό. Τώρα κατεβαίνει μόνο το
+   μπλοκ που το δηλώνει (NAV_GROUPS, `end`). */
+.sidebar-hidden-count { margin-left: auto; font-size: var(--fs-xs); font-weight: 400; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
 
 /* ── Η ΓΡΑΜΜΗ. Ενα σχήμα για ακίνητο, καρτέλα, προσθήκη και χρήστη. ─────── */
 .sidebar-item,
@@ -4214,6 +4255,28 @@ body { hyphens: none; }
    ημιδιαφανές: βαμμένο και στο <tr> και στο καρφωμένο κελί, το πρώτο κελί
    έπαιρνε δύο στρώσεις και έβγαινε ορατά πιο μπλε από την υπόλοιπη γραμμή
    (μετρημένο στον πίνακα κλιμακίων του φόρου ενοικίων). Μία στρώση, ανά κελί. */
+/* ═══ .yr-compact · Η ΧΡΟΝΙΑ ΣΤΗΝ ΑΡΧΙΚΗ (σχέδιο 9) ══════════════════════════
+   Μία κάρτα ως 640: πάνω η γραμμή προσοχής (κείμενο σε πλήρες μελάνι, βέλος
+   δίπλα του), από κάτω η χρονιά κλειστή με δακτύλιο 20. Ούτε κουμπί accent
+   ούτε τίτλος h1: η μόνη χρήση του τόνου εδώ είναι ο δακτύλιος. */
+.yr-compact {
+  max-width: 640px; padding: 0 16px;
+  background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius);
+}
+.yr-attn {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0;
+  border: 0; border-bottom: 1px solid var(--border-subtle); background: none; cursor: pointer;
+  font-family: inherit; font-size: var(--fs-base); font-weight: 500; color: var(--text-primary); text-align: left;
+}
+.yr-attn svg { flex-shrink: 0; color: var(--text-tertiary); }
+.yr-attn-text { min-width: 0; }
+@media (hover: hover) { .yr-attn:hover .yr-attn-text { text-decoration: underline; text-underline-offset: 3px; } }
+.yr-compact-disc > .po-row-btn, .yr-compact-disc > .po-disc-h > .po-row-btn { min-height: 44px; font-size: var(--fs-base); font-weight: 400; color: var(--text-secondary); }
+.yr-compact-row { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.yr-compact-done { display: flex; min-height: 44px; margin: 0; font-size: var(--fs-base); color: var(--text-secondary); }
+.yr-compact-disc > .po-disclosure-body { padding-bottom: 8px; }
+.yr-group { margin: 8px 0 0; font-size: var(--fs-xs); font-weight: 500; color: var(--text-tertiary); }
+
 .po-table tr.is-on { --row-bg: var(--accent-soft); }
 .po-table tr.is-on > * { background: var(--row-bg); }
 .po-table tr.is-on td { color: var(--text-primary); }
@@ -4609,7 +4672,10 @@ body { hyphens: none; }
   .auth-aside { display: none !important; }
   .auth-mobile-brand { display: flex; margin-bottom: 24px; }
   .auth-mobile-only { display: block; }
-  .auth-main  { flex: 1 1 100% !important; width: 100% !important; padding: 32px 20px !important; }
+  /* Η ΣΥΝΔΕΣΗ ΚΑΙ Η ΕΓΓΡΑΦΗ ΞΕΚΙΝΟΥΝ ΣΤΟ ΙΔΙΟ ΥΨΟΣ. Η σύνδεση ήταν κεντραρισμένη
+     κατακόρυφα και το λογότυπο καθόταν 100 εικονοστοιχεία πιο κάτω από της
+     εγγραφής: πατώντας «Δημιούργησε λογαριασμό» όλη η σελίδα πηδούσε. */
+  .auth-main  { flex: 1 1 100% !important; width: 100% !important; padding: 32px 20px !important; align-items: flex-start !important; }
 }
 
 /* Η ΕΝΗΜΕΡΩΣΗ ΓΙΑ COOKIES ΣΚΕΠΑΖΕ ΤΟ ΚΟΥΜΠΙ ΤΗΣ ΣΥΝΔΕΣΗΣ στα 390×844, όσο ήταν
@@ -4872,6 +4938,48 @@ body { hyphens: none; }
 
 /* Το chip κατάστασης ακινήτου στη μπάρα. Ενα chip είναι ΜΙΑ γραμμή: με δύο
    παύει να διαβάζεται ως ένα πράγμα και ψηλώνει όλη τη μπάρα. */
+/* ═══ .po-menu · ΤΟ ΜΕΝΟΥ ΚΑΤΑΣΤΑΣΗΣ ΤΗΣ ΜΠΑΡΑΣ ═════════════════════════════
+   Μία γραμμή ανά επιλογή, 36 στο ποντίκι και 44 στην αφή, ίδια εσοχή 12 και
+   γωνία 8 μέσα σε πλαίσιο 4: ο ρυθμός του επιλογέα ακινήτου δίπλα του. Η
+   ενεργή κατάσταση φαίνεται με σημάδι, όχι με χρώμα ή κουκκίδα.
+
+   Η ΔΙΑΓΡΑΦΗ ΔΕΝ ΦΩΝΑΖΕΙ ΣΤΗΝ ΗΡΕΜΙΑ. Ηταν μόνιμα κόκκινη, δηλαδή το πιο
+   έντονο πράγμα του μενού ήταν αυτό που σπανιότερα θέλεις. Τώρα είναι
+   δευτερεύουσα στην ηρεμία και γίνεται κόκκινη στο πέρασμα, στην εστίαση και
+   στο πάτημα — και ζητά πάντα επιβεβαίωση πριν σβήσει οτιδήποτε. */
+.po-menu {
+  padding: 4px; background: var(--bg-surface);
+  border: 1px solid var(--border-subtle); box-shadow: var(--shadow-lg);
+}
+.po-menu-label {
+  padding: 8px 12px 4px; font-size: var(--fs-xs); font-weight: 500;
+  line-height: 1.3; color: var(--text-tertiary);
+}
+.po-menu-item {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 36px;
+  padding: 6px 12px; border: 0; border-radius: 8px; background: transparent;
+  font-family: inherit; font-size: 14px; font-weight: 400; line-height: 1.3;
+  color: var(--text-primary); text-align: left; cursor: pointer;
+  transition: background .12s, color .12s;
+}
+.po-menu-item[aria-checked="true"] { font-weight: 500; }
+@media (pointer: coarse) { .po-menu-item { min-height: 44px; } }
+@media (hover: hover) { .po-menu-item:hover { background: var(--bg-hover); } }
+.po-menu-item:focus-visible { background: var(--bg-hover); }
+.po-menu-note {
+  display: block; margin-top: 2px; font-size: var(--fs-xs); font-weight: 400;
+  line-height: 1.3; color: var(--text-tertiary);
+}
+.po-menu-ico { flex-shrink: 0; color: var(--text-tertiary); transition: color .12s; }
+.po-menu-sep { height: 1px; margin: 4px -4px; background: var(--border-subtle); }
+.po-menu-danger { color: var(--text-secondary); }
+@media (hover: hover) {
+  .po-menu-danger:hover { color: var(--negative); background: var(--negative-dim); }
+  .po-menu-danger:hover .po-menu-ico { color: currentColor; }
+}
+.po-menu-danger:focus-visible, .po-menu-danger:active { color: var(--negative); background: var(--negative-dim); }
+.po-menu-danger:focus-visible .po-menu-ico, .po-menu-danger:active .po-menu-ico { color: currentColor; }
+
 /* ΤΟ chip ΚΑΤΑΣΤΑΣΗΣ ΞΕΧΕΙΛΙΖΕ ΠΑΝΩ ΣΤΗΝ ΑΝΑΖΗΤΗΣΗ. Μετρημένο σε Galaxy A:
    η θήκη του συρρικνώθηκε στα 153 εικονοστοιχεία, το κουμπί όμως έμεινε 192
    και ζωγραφιζόταν ώς το 262, ενώ η «Αναζήτηση» ξεκινά στο 245. Δεκαεπτά
@@ -8220,6 +8328,47 @@ h1, h2, h3, h4, details > summary, th, dt { text-wrap: balance; }
   .act-row > :only-child:has(> * + *) > * > button { width: 100%; }
 }
 
+/* ═══ .roi-hero · Η ΚΟΡΥΦΗ ΤΗΣ ΑΠΟΔΟΣΗΣ ═══════════════════════════════════════
+   Ενας αριθμός (καθαρή απόδοση), ο βαθμός σε μία ήσυχη γραμμή, τρεις αριθμοί
+   στήριξης σε σειρά χωρίς δικά τους πλαίσια και η πηγή των εσόδων στο τέλος.
+   Στο τηλέφωνο οι τρεις γίνονται λίστα «ετικέτα αριστερά, τιμή δεξιά»: τρία
+   πλακίδια δύο στηλών έσπαγαν τις ετικέτες σε δύο γραμμές. */
+.roi-hero {
+  display: flex; flex-direction: column; gap: 16px; padding: 24px;
+  background: var(--bg-surface); border: 1px solid var(--border-subtle);
+  border-radius: var(--radius); box-shadow: var(--elev-1);
+}
+.roi-metric { min-width: 0; }
+.roi-metric-label { font-size: var(--fs-note); line-height: 16px; color: var(--text-secondary); }
+.roi-metric-num { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.roi-metric-value {
+  font-size: 20px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums; color: var(--text-primary); white-space: nowrap;
+}
+.roi-metric-sub { font-size: var(--fs-xs); line-height: 1.4; color: var(--text-tertiary); }
+.roi-metric-hero .roi-metric-label { font-size: var(--fs-base); }
+.roi-metric-hero .roi-metric-num { margin-top: 8px; }
+.roi-metric-hero .roi-metric-value { font-size: 40px; line-height: 1.05; letter-spacing: -0.02em; }
+.roi-hero-grade { margin: -8px 0 0; font-size: var(--fs-note); line-height: 16px; color: var(--text-tertiary); }
+.roi-hero-row {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px;
+  padding-top: 16px; border-top: 1px solid var(--border-subtle);
+}
+.roi-inputs > .acc-toggle { min-height: 24px; } /* 16 + 24 + 16 = 56, όσο οι κλειστές ενότητες */
+.roi-hero-note {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  font-size: var(--fs-xs); line-height: 1.5; color: var(--text-tertiary);
+}
+@media (max-width: 560px) {
+  .roi-hero { padding: 16px; }
+  .roi-metric-hero .roi-metric-value { font-size: 36px; }
+  .roi-hero-row { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 0; }
+  .roi-hero-row .roi-metric { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; }
+  .roi-hero-row .roi-metric + .roi-metric { border-top: 1px solid var(--border-subtle); }
+  .roi-hero-row .roi-metric-num { flex-direction: column; align-items: flex-end; gap: 0; margin-top: 0; text-align: right; }
+  .roi-hero-row .roi-metric-value { font-size: 17px; }
+}
+
 /* ═══ ΚΙΝΗΤΟ, ΔΕΥΤΕΡΟ ΠΕΡΑΣΜΑ: ΤΟ ΚΕΙΜΕΝΟ ΩΣ ΤΗ ΔΕΞΙΑ ΑΚΡΗ (02/11/2026) ═══════
    Σάρωση σε όλες τις σκηνές του πάγκου, στα 375 με αφή: κάθε παράγραφος ≥2
    σειρών που ξεκινούσε >28 εικονοστοιχεία μέσα από την άκρη της κάρτας της ή
@@ -8231,18 +8380,11 @@ h1, h2, h3, h4, details > summary, th, dt { text-wrap: balance; }
      διαδρομή», «Στοιχεία υπολογισμού»…· Λογαριασμός: «Εφαρμογή κινητού»). Δεν
      λένε τίποτα που δεν λέει ο τίτλος· στο τηλέφωνο ο υπότιτλος παίρνει τη
      θέση τους. */
-  .roi-sec-ico, .rm-app-ico { display: none !important; }
+  .rm-app-ico { display: none !important; }
   /* Οι κάρτες του «Έρχονται» έχουν ελάχιστο ύψος για να ισιώνουν σε δύο
      στήλες· σε μία στήλη άφηνε κενό 50 εικονοστοιχείων κάτω από κάθε κείμενο. */
   .rm-item { min-height: 0 !important; }
 
-  /* Ο βαθμός απόδοσης: το γράμμα δίπλα στον τίτλο και τη μπάρα, η εξήγηση από
-     κάτω σε όλο το πλάτος. Ηταν στήλη 221 από 343. */
-  .roi-grade { display: grid !important; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px !important; align-items: center !important; }
-  .roi-grade > .roi-grade-mark { grid-row: 1 / span 2; width: 52px !important; height: 52px !important; }
-  .roi-grade > .roi-grade-main { display: contents; }
-  .roi-grade > .roi-grade-main > * { grid-column: 2; }
-  .roi-grade > .roi-grade-main > .roi-grade-note { grid-column: 1 / -1; margin-top: 12px !important; }
 
   /* Κεφαλίδα ενότητας με υπότιτλο ΚΑΙ ενέργεια (SecHdr): η ενέργεια μένει στη
      σειρά του τίτλου, ο υπότιτλος πιάνει όλο το πλάτος από κάτω. Στα
@@ -9130,21 +9272,20 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    (`.pf-opt`) φεύγουν όπου δεν χωρούν· όσες λένε κατάσταση μένουν. */
 .pf-sum .tn-sum-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .pf-sum .tn-sum-row {
-  grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 12px; row-gap: 2px;
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; row-gap: 2px;
   align-items: center; padding: 10px 0;
 }
-.pf-sum .tn-sum-ico { grid-row: 1 / span 2; width: 28px; height: 28px; border-radius: 8px; }
-.pf-sum .tn-sum-name { grid-column: 2; grid-row: 1; font-size: var(--fs-sm); color: var(--text-secondary); }
-.pf-sum-line { grid-column: 2; grid-row: 2; display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 6px; min-width: 0; }
+/* ΧΩΡΙΣ ΤΑ ΕΙΚΟΝΙΔΙΑ ΣΕ ΚΟΥΤΑΚΙΑ (σχέδιο 6): πορτοφόλι, απόδειξη, ημερολόγιο
+   και λίστα σε τετράγωνα με φόντο, δίπλα σε λέξεις που λένε ήδη το ίδιο. */
+.pf-sum .tn-sum-name { grid-column: 1; grid-row: 1; font-size: var(--fs-sm); color: var(--text-secondary); }
+.pf-sum-line { grid-column: 1; grid-row: 2; display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 6px; min-width: 0; }
+.pf-yield .kpi-value { --kpi-max: 18px; }
 .pf-sum .tn-sum-val { font-size: var(--fs-md); }
 /* ΤΟ ΠΟΣΟ ΧΩΡΑ ΠΑΝΤΑ ΟΛΟΚΛΗΡΟ. Στο τηλέφωνο το εικονίδιο μπαίνει δίπλα στο όνομα
    και το ποσό παίρνει όλο το πλάτος του πλακιδίου· το μέγεθος πέφτει από το 14
    όσο χρειάζεται για τους χαρακτήρες του μακρύτερου ποσού (`--pf-chars`, από το
    PortfolioTab), ποτέ κάτω από 11. Ψηφία και τελείες ≈ 0,62em σε έντονα. */
 @media (max-width: 599px) {
-  .pf-sum .tn-sum-row { grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; }
-  .pf-sum .tn-sum-ico { grid-row: 1; width: 22px; height: 22px; border-radius: 6px; }
-  .pf-sum .tn-sum-ico svg { width: 13px; height: 13px; }
   .pf-sum-line { grid-column: 1 / -1; container-type: inline-size; }
   .pf-sum .tn-sum-val { font-size: max(11px, min(var(--fs-md), calc(100cqi / (var(--pf-chars, 12) * 0.62)))); }
 }
@@ -9166,10 +9307,11 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 }
 .pf-pending {
   display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 7px;
-  border-radius: 10px; box-sizing: border-box; background: var(--bg-elevated); border: 1px solid var(--border-default);
-  color: var(--text-primary); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
+  border-radius: 10px; box-sizing: border-box; background: var(--bg-elevated);
+  color: var(--text-primary); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
 }
-.pf-pending[data-tone="warning"] { background: var(--warning-soft); border-color: var(--warning-border); color: var(--warning-on-container); }
+/* Χωρίς περίγραμμα (σχέδιο 6): το φόντο αρκεί για να διαβαστεί ως μετρητής. */
+.pf-pending[data-tone="warning"] { background: var(--warning-soft); color: var(--warning-on-container); }
 
 /* Το επιλεγμένο κομμάτι ΚΑΘΕ τμηματικού επιλογέα (Ενοικιαστές, Αρχείο,
    Ημερολόγιο) και η εστίαση της αναζήτησης παίρνουν το accent: ήταν γκρι
@@ -9200,9 +9342,11 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   border-radius: 14px; background: transparent; border: 1px dashed var(--border-default);
   transition: background .15s, border-color .15s, box-shadow .15s, transform .15s;
 }
-.ct-tile[data-known] { background: var(--bg-surface); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-sm); }
+/* Η ΙΔΙΑ ΣΚΙΑ ΜΕ ΚΑΘΕ ΑΛΛΗ ΚΑΡΤΑ (`--shadow`). Εδώ έμενε η πυκνή `--shadow-sm` των πλαισίων
+   διαλόγου: τρεις κάρτες που ξεχώριζαν σαν κουμπιά πάνω σε επίπεδη σελίδα. */
+.ct-tile[data-known] { background: var(--bg-surface); border: 1px solid var(--border-subtle); box-shadow: var(--shadow); }
 .ct-tile:hover { border-color: var(--accent-border); background: var(--bg-surface); }
-.ct-tile[data-known]:hover { box-shadow: var(--elev-1); transform: translateY(-1px); }
+.ct-tile[data-known]:hover { box-shadow: var(--highlight-inset-strong), var(--elev-2); transform: translateY(-1px); }
 .ct-tile[aria-pressed="true"] { border-style: solid; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .ct-tile-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .ct-tile-ico {
@@ -9233,7 +9377,13 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 /* Οι άδειες κατηγορίες: μία σειρά κουμπιών «Πρόσθεσε», κάτω από τις κάρτες. */
 .ct-add-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 .ct-add-row:first-child { margin-top: 0; }
-.ct-add-label { font-size: var(--fs-base); font-weight: 600; color: var(--text-secondary); margin-right: 4px; }
+/* ΤΟ ΚΥΡΙΟ ΚΟΥΜΠΙ ΤΩΝ ΔΑΠΑΝΩΝ, ΟΠΩΣ ΤΩΝ ΑΛΛΩΝ ΟΘΟΝΩΝ. Στο τηλέφωνο κατέβαινε κάτω
+   από τις καρτέλες και καθόταν αριστερά με το πλάτος της λέξης του· στους
+   Ενοικιαστές, τις Επαφές και τους Επισκέπτες το κύριο κουμπί πιάνει όλη τη γραμμή. */
+@media (max-width: 599px) { .fin-new { flex: 1 1 100%; } }
+/* Η ΕΤΙΚΕΤΑ ΣΤΗ ΔΙΚΗ ΤΗΣ ΣΕΙΡΑ. Δίπλα στο πρώτο κουμπί, τα υπόλοιπα έπεφταν κάτω
+   και άρχιζαν από την αριστερή άκρη: δύο διαφορετικές αρχές για την ίδια ομάδα. */
+.ct-add-label { flex: 0 0 100%; font-size: var(--fs-base); font-weight: 600; color: var(--text-secondary); }
 
 /* ═══ .ov-year · Η ΧΡΟΝΙΑ ΣΤΗΝ ΕΠΙΣΚΟΠΗΣΗ (OverviewTab) ════════════════════════
    Ιδια κάρτα με το Χαρτοφυλάκιο (.pf-sum): το καθαρό ως κύριος αριθμός, τα

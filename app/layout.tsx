@@ -106,7 +106,7 @@ export const metadata: Metadata = {
 // Οποιος έχει διαλέξει φωτεινό, παίρνει τη φωτεινή μπάρα από το σενάριο πριν
 // το paint (πιο κάτω) και από τον ThemeProvider σε κάθε εναλλαγή.
 export const viewport: Viewport = {
-  themeColor: THEME_COLOR.dark,
+  themeColor: THEME_COLOR.light,
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -125,12 +125,15 @@ export const viewport: Viewport = {
 const themeInitScript = `
 (function() {
   try {
-    var mode  = localStorage.getItem('pos_mode')  || 'dark';
+    // ΦΩΤΕΙΝΟ ΕΙΝΑΙ Η ΠΡΟΕΠΙΛΟΓΗ. Σκούρο μόνο όποιος το διάλεξε ο ίδιος: το
+    // pos_mode_set γράφεται ΜΟΝΟ από το κουμπί εναλλαγής. Το παλιό pos_mode
+    // το έγραφε η εφαρμογή σε κάθε επίσκεψη, άρα το «dark» εκεί δεν σήμαινε επιλογή.
+    var mode  = localStorage.getItem('pos_mode_set') === '1' && localStorage.getItem('pos_mode') === 'dark' ? 'dark' : 'light';
     var el = document.documentElement;
-    el.setAttribute('data-mode',  mode === 'light' ? 'light' : 'dark');
-    if (mode === 'light') {
+    el.setAttribute('data-mode',  mode);
+    if (mode === 'dark') {
       var bars = document.querySelectorAll('meta[name="theme-color"]');
-      for (var i = 0; i < bars.length; i++) bars[i].setAttribute('content', ${JSON.stringify(THEME_COLOR.light)});
+      for (var i = 0; i < bars.length; i++) bars[i].setAttribute('content', ${JSON.stringify(THEME_COLOR.dark)});
     }
   } catch(e) {}
   try {
@@ -211,7 +214,7 @@ export default async function RootLayout({
   const locale: Locale = h.get(LOCALE_HEADER) === "en" ? "en" : "el";
   const suggestEn = locale === "el" && browserLacksGreek(h.get("accept-language")) ? h.get(SUGGEST_HEADER) : null;
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale} data-mode="light" suppressHydrationWarning>
       <head>
         {/* Κειμενικές γραμματοσειρές: self-hosted (βλ. globals.css @font-face).
             Preload τα δύο βασικά υποσύνολα του Inter ώστε να μη «τρεμοπαίζει» το

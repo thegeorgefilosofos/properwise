@@ -90,11 +90,12 @@ export default function PolicyNotice() {
   // την έκδοση και την ώρα (`policy_notice_seen`, `firm_notice_seen` με
   // `_at`), όπως έγραφε το «×». Κανένα κείμενο των Όρων δεν αλλάζει εδώ.
   const quietLine = (title: string, aria: string, onOk: () => void, more: ReactNode) => (
+    // ΧΩΡΙΣ ΚΟΥΚΚΙΔΑ, ΣΤΟ ΜΕΓΕΘΟΣ ΣΗΜΕΙΩΣΗΣ (σχέδιο 9): λεπτή γραμμή στην κορυφή
+    // της αρχικής, όχι τρίτο είδος ειδοποίησης στη μέση της ροής.
     <section aria-label={aria} style={{ display: 'flex', alignItems: 'baseline', gap: T.sp.sm, marginBottom: T.sp.lg }}>
-      <span aria-hidden style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: 'var(--text-tertiary)', flexShrink: 0, alignSelf: 'center' }} />
       <div style={{ flex: 1, minWidth: 0 }}>
-        <p style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.5, margin: 0 }}>
-          <strong style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{title}</strong>{' '}
+        <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5, margin: 0 }}>
+          <strong style={{ fontWeight: 500, color: 'var(--text-secondary)' }}>{title}</strong>{' '}
           {/* `po-tap-inline`: μέσα σε πρόταση, άρα τα 44 της αφής από ψευδοστοιχείο
               και όχι από δάπεδο ύψους που θα άνοιγε τη γραμμή (app/globals.css). */}
           <LinkBtn className="po-tap-inline" tone="quiet" onClick={() => setOpen(o => !o)}>{open ? (P ? P.hide : 'Απόκρυψη') : (P ? P.open : 'Τι άλλαξε')}</LinkBtn>

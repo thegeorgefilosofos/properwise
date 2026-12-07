@@ -124,7 +124,7 @@ export const NAV_ICON: Record<string,string> = {
 // προορισμός του «πίσω» και το καταφύγιο του `navSafe` και σε desktop ο μόνος
 // της δρόμος ήταν το λογότυπο — κουμπί χωρίς καμία ένδειξη ότι είσαι εκεί.
 // ═══════════════════════════════════════════════════════════════════════════
-export const NAV_GROUPS: { label: string; ids: string[] }[] = [
+export const NAV_GROUPS: { label: string; ids: string[]; end?: boolean }[] = [
   // Η μεγάλη εικόνα: όλα τα ακίνητα μαζί. Ο επαγγελματίας τη βλέπει ολόκληρη·
   // ο ιδιώτης από το «Ιδιοκτήτης+» βρίσκει εδώ τη σύγκριση των ακινήτων του.
   { label: '', ids: ['portfolio'] },
@@ -162,7 +162,8 @@ export const NAV_GROUPS: { label: string; ids: string[] }[] = [
                      'finances','accounting','loan','documents','roi'] },
   // Ο,τι είναι δικό μου και όχι του ακινήτου. Ο «Λογαριασμός» ΔΕΝ είναι εδώ:
   // η γραμμή του χρήστη στο υποσέλιδο είναι η μία του πόρτα.
-  { label: '', ids: ['referral'] },
+  // `end`: κατεβαίνει στον πάτο της μπάρας (globals.css, `.sidebar-section-end`).
+  { label: '', ids: ['referral'], end: true },
 ];
 
 

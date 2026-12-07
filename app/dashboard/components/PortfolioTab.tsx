@@ -38,7 +38,7 @@ import { TASK_CATEGORIES, TASK_PRIORITIES } from '@/lib/checklist/taxonomy';
 import type { ClientStaysRow, BillsRow, ExpensesRow, TenantsRow, ChecklistItemsRow, RentPaymentsRow, UserPropertiesRow, ClientsRow } from '@/lib/supabase/tables';
 import { issueDocument } from '@/lib/documents/issue';
 import { generateReportPdf, pEur, pSigned, type PdfReportModel, type PdfSection } from '@/lib/pdf/pdfReport';
-import { ShieldCheck, Building2, TrendingUp, Wallet, Receipt, CalendarCheck, ListTodo, FileText, Download } from 'lucide-react';
+import { ShieldCheck, Building2, FileText, Download } from 'lucide-react';
 import { ActionMenu } from '@/components/ActionMenu';
 import { notifyOk, notifyError } from '@/components/Toast';
 import { failed, MSG } from '@/lib/core/dbError';
@@ -321,7 +321,7 @@ export default function PortfolioTab({ properties, userId, onSelectProperty }: P
       // (πληρωμένες + προγραμματισμένες), ίδιο ποσό με την Επισκόπηση.
       const yExp = yearExpensesOf(entries, year, today);
       const ofYear = yExp.entries;
-      const expenses = Math.round((yExp.paid + yExp.overdue) * 100) / 100;
+      const expenses = Math.round((yExp.paid + yExp.overdue + yExp.pending) * 100) / 100;
       // ΔΥΟ ΟΡΙΣΜΟΙ ΠΛΗΡΟΤΗΤΑΣ ΓΙΑ ΤΟ ΙΔΙΟ ΑΚΙΝΗΤΟ. Εδώ διαιρούσαμε με τις
       // ημέρες που πέρασαν φέτος· η καρτέλα «Πληρότητα» διαιρεί με τις
       // ΔΙΑΘΕΣΙΜΕΣ ημέρες. Το εποχιακό εξοχικό έβγαινε στο χαρτοφυλάκιο ένα
@@ -633,25 +633,22 @@ export default function PortfolioTab({ properties, userId, onSelectProperty }: P
       <section className="tn-sum pf-sum" aria-label={PO ? PO.portfolioSummary : 'Σύνοψη χαρτοφυλακίου'}
         style={{ ['--pf-chars' as string]: Math.max(eur(totalRevenue).length, eur(totalExpenses).length, eur(totalOwed).length, avgOcc != null ? fp(avgOcc).length : 0) }}>
         <div className="tn-sum-hero">
-          <div className="tn-sum-label"><TrendingUp size={15} aria-hidden="true" />{(PO ? PO.netToDate(year) : `Καθαρό ${year} ως σήμερα`)}</div>
+          <div className="tn-sum-label">{(PO ? PO.netToDate(year) : `Καθαρό ${year} ως σήμερα`)}</div>
           <div className="tn-sum-big">{eur(totalRevenue - totalExpenses)}</div>
         </div>
         <div className="tn-sum-rows">
           {/* «ΩΣ ΣΗΜΕΡΑ», ΓΙΑΤΙ ΛΙΓΟ ΠΙΟ ΚΑΤΩ ΥΠΑΡΧΟΥΝ «ΕΤΗΣΙΑ ΕΣΟΔΑ»: το ένα είναι
               ό,τι μπήκε ως σήμερα, το άλλο ο ρυθμός σε ετήσια βάση. */}
           <div className="tn-sum-row">
-            <span className="tn-sum-ico"><Wallet size={15} aria-hidden="true" /></span>
             <span className="tn-sum-name">{PO ? PO.income : 'Έσοδα'}</span>
             <span className="pf-sum-line"><span className="tn-sum-val">{eur(totalRevenue)}</span><small className={'pf-sum-note' + (estimatedRows.length ? '' : ' pf-opt')}>{estimatedRows.length ? (PO ? PO.withAnEstimate(estimatedRows.length, estimatedRows.length === 1 ? 'property' : 'properties') : `${estimatedRows.length} ${estimatedRows.length === 1 ? 'ακίνητο' : 'ακίνητα'} με εκτίμηση`) : (PO ? PO.rentReceivedAndStays : 'εισπράξεις και διαμονές')}</small></span>
           </div>
           <div className="tn-sum-row">
-            <span className="tn-sum-ico"><Receipt size={15} aria-hidden="true" /></span>
             <span className="tn-sum-name">{PO ? PO.expenses : 'Δαπάνες'}</span>
             <span className="pf-sum-line"><span className="tn-sum-val">{eur(totalExpenses)}</span><small className="pf-sum-note pf-opt">{PO ? PO.toDate : 'ως σήμερα'}</small></span>
           </div>
           {avgOcc != null && (
             <div className="tn-sum-row" title={(PO ? PO.averageOccupancyShortTerm(shortRows.length) : `Μέση πληρότητα, ${shortRows.length} βραχυχρόνια`)}>
-              <span className="tn-sum-ico"><CalendarCheck size={15} aria-hidden="true" /></span>
               <span className="tn-sum-name">{PO ? PO.occupancy : 'Πληρότητα'}</span>
               <span className="pf-sum-line"><span className="tn-sum-val">{fp(avgOcc)}</span><small className="pf-sum-note pf-opt">{(PO ? PO.averageShortTerm(shortRows.length) : `μέση, ${shortRows.length} βραχυχρόνια`)}</small></span>
             </div>
@@ -661,7 +658,6 @@ export default function PortfolioTab({ properties, userId, onSelectProperty }: P
               («934 · 68.400,00€ ανοιχτά»). Το ποσό είναι ο αριθμός, γιατί αυτό κρίνει
               τι κάνεις σήμερα· από κάτω, σε πόσα ακίνητα. */}
           <div className="tn-sum-row" data-tone={totalOwed > 0 ? 'warning' : undefined}>
-            <span className="tn-sum-ico"><ListTodo size={15} aria-hidden="true" /></span>
             <span className="tn-sum-name">{PO ? PO.unpaid : UNPAID_LABEL}</span>
             <span className="pf-sum-line"><span className="tn-sum-val">{eur(totalOwed)}</span><small className={'pf-sum-note' + (totalOwed > 0 ? '' : ' pf-opt')}>{totalOwed > 0 ? (PO ? PO.across(owingProps, owingProps === 1 ? 'property' : 'properties') : `σε ${owingProps} ${owingProps === 1 ? 'ακίνητο' : 'ακίνητα'}`) : (PO ? PO.nothingOutstanding : 'κανένα ανοιχτό ποσό')}</small></span>
           </div>
@@ -681,7 +677,10 @@ export default function PortfolioTab({ properties, userId, onSelectProperty }: P
            τα δύο περιγράμματα ακουμπούσαν και διαβάζονταν ως ένα σπασμένο
            κουτί. Ο χρήστης το φωτογράφισε. Ιδιο κενό πάνω και κάτω: η σελίδα
            έχει έναν ρυθμό, όχι δύο. */
-        <div className="card" style={{ marginTop: 12, marginBottom: 12, padding: 16 }}>
+        // ΟΙ ΑΡΙΘΜΟΙ ΤΗΣ ΑΠΟΔΟΣΗΣ ΣΤΑ 18, ΟΧΙ ΣΤΑ 24 (σχέδιο 6). Τέσσερα ποσά στο
+        // μέγεθος του «Καθαρό ως σήμερα» από πάνω: πέντε αριθμοί-ήρωες σε μία
+        // οθόνη. Ο ήρωας είναι ένας· αυτοί τον πλαισιώνουν (`.pf-yield`).
+        <div className="card pf-yield" style={{ marginTop: 12, marginBottom: 12, padding: 16 }}>
           {/* ΟΤΑΝ ΜΕΣΑ ΣΤΟ ΠΟΣΟΣΤΟ ΥΠΑΡΧΕΙ ΕΚΤΙΜΗΣΗ, ΛΕΓΕΤΑΙ. Ακίνητο χωρίς καμία
               καταχωρημένη δόση μπαίνει με τον στόχο ενοικίου· η στήλη «Έσοδα
               έτους» το σημαίνει ήδη γραμμή-γραμμή και η σύνοψη δεν επιτρέπεται
@@ -747,7 +746,7 @@ export default function PortfolioTab({ properties, userId, onSelectProperty }: P
                     <SelectBox checked={selected.has(r.id)} onChange={() => toggleSelect(r.id)} label={(PO ? PO.select(r.name) : `Επιλογή ${r.name}`)} />
                   </td>
                   <td className="pf-pin-2" style={{ padding: '13px 14px' }}>
-                    <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)' }}>{r.name}</div>
+                    <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>{r.name}</div>
                     <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>{PO ? PO.typeOf(r.typeKey, r.typeLabel) : r.typeLabel}</div>
                   </td>
                   <td style={{ padding: '13px 14px' }}>
@@ -986,7 +985,7 @@ function Th({ label, k, sort, asc, onSort, align = 'right', pin }: { label: stri
   const active = k && sort === k;
   return (
     <th onClick={k && onSort ? () => onSort(k) : undefined} className={pin ? 'pf-pin-2' : undefined}
-      style={{ padding: '11px 14px', textAlign: align, fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: active ? 'var(--accent)' : 'var(--text-tertiary)', cursor: k ? 'pointer' : 'default', whiteSpace: 'nowrap', userSelect: 'none' }}>
+      style={{ padding: '11px 14px', textAlign: align, fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', fontWeight: 500, color: active ? 'var(--text-primary)' : 'var(--text-tertiary)', cursor: k ? 'pointer' : 'default', whiteSpace: 'nowrap', userSelect: 'none' }}>
       {/* Ο ΔΕΙΚΤΗΣ ΤΑΞΙΝΟΜΗΣΗΣ ΕΙΝΑΙ ΣΧΗΜΑ, ΟΧΙ ΧΑΡΑΚΤΗΡΑΣ. Ήταν «↑» και «↓»
           μέσα στο κείμενο της επικεφαλίδας: άλλαζε το πλάτος της στήλης όταν
           εμφανιζόταν, δεν κληρονομούσε το βάρος της γραμματοσειράς και σε
@@ -1042,7 +1041,9 @@ function StatusBadge({ r }: { r: Row }) {
       </span>
     );
   }
-  return <Badge tone="neutral">{SH ? SH.status[r.statusKey][0] : r.statusLabel}</Badge>;
+  // ΚΕΙΜΕΝΟ, ΟΧΙ ΠΙΛΟΥΛΑ (σχέδιο 6): κάθε γραμμή είχε γκρι πιλούλα με το ίδιο
+  // ουδέτερο νόημα. Η πιλούλα μένει μόνο όπου λέει κάτι: «Κενό, με έσοδα».
+  return <span style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-note)', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{SH ? SH.status[r.statusKey][0] : r.statusLabel}</span>;
 }
 
 // Το `mode` μένει, αλλά μόνο για ό,τι είναι: πώς υπολογίζονται τα έσοδα.

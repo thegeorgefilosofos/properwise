@@ -98,7 +98,7 @@ export const MUTATIONS = {
   // «Έσοδα, φόρος και καθαρό αποτέλεσμα.» ξανά ορατός στην κεφαλίδα της.
   'screen-budget': { every: [
     { file: 'app/dashboard/components/TabAccounting.tsx', from: "{income && <Btn variant=\"secondary\" onClick", to: "{income && <Btn variant=\"primary\" onClick" },
-    { file: 'app/dashboard/components/TabAccounting.tsx', from: "margin:0, letterSpacing:'0.1px' }}>{E ? E.title : 'Λογιστική'}</h1>", to: "margin:0, letterSpacing:'0.1px' }}>{E ? E.title : 'Λογιστική'}</h1><p>Έσοδα, φόρος και καθαρό αποτέλεσμα.</p>" },
+    { file: 'app/dashboard/components/TabAccounting.tsx', from: "...TT.display, margin:0 }}>{E ? E.title : 'Λογιστική'}</h1>", to: "...TT.display, margin:0 }}>{E ? E.title : 'Λογιστική'}</h1><p>Έσοδα, φόρος και καθαρό αποτέλεσμα.</p>" },
     // Τα νομικά κείμενα δεν μετρούν λέξεις, αλλά το ένα κύριο κουμπί ισχύει κι εκεί.
     { add: 'app/cookies/page.tsx', content: "import { Btn } from '@/components/Theme'\nexport default function Page() {\n  return <><Btn variant=\"primary\">Αποδοχή</Btn><Btn variant=\"primary\">Απόρριψη</Btn></>\n}\n" },
   ] },
@@ -814,7 +814,7 @@ export const MUTATIONS = {
     { file: 'app/globals.css', from: '--text-secondary:', to: '--text-secondary: #8f8f8f; --text-secondary-unused:' },
     { file: 'app/globals.css', from: '--bg-hover:      rgba(15,27,46,0.06);', to: '--bg-hover:      rgba(15,27,46,0.22);' },
     { file: 'app/globals.css', from: '--border-control: #7a8594;', to: '--border-control: #d3dae3;' },
-    { file: 'lib/core/themeColor.ts', from: "light: '#f5f7fa',", to: "light: '#070b12'," },
+    { file: 'lib/core/themeColor.ts', from: "light: '#f1f4f9',", to: "light: '#070b12'," },
   ] },
   // Τρία σφάλματα, ένα ανά κανόνα: το κόκκινο του Google ξανά σε συνάρτηση
   // αποστολής · η παλέτα του email ξεφεύγει από το token της εφαρμογής · ένα

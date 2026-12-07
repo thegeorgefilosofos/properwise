@@ -886,8 +886,11 @@ export function Segmented<V extends string>({ options, value, onChange, label, f
 // ΚΑΙ ΓΙΑΤΙ ΥΠΟΓΡΑΜΜΙΣΜΕΝΟ. Εικοσι έξι σημεία το έγραφαν με σκέτο χρώμα accent
 // μέσα σε πρόταση: για όποιον δεν διακρίνει το μπλε από το γκρι, δεν υπήρχε
 // καμία ένδειξη ότι πατιέται.
-export function LinkBtn({ children, onClick, tone, disabled, type, title, className, ref }: {
+export function LinkBtn({ children, onClick, tone, disabled, type, title, className, ref, expanded, controls }: {
   children: ReactNode;
+  /** Αποκαλύπτει ενότητα από κάτω του (π.χ. «Πού βρίσκω το Ε9;»): ο αναγνώστης οθόνης ακούει αν είναι ανοιχτή. */
+  expanded?: boolean;
+  controls?: string;
   onClick?: () => void;
   tone?: 'quiet' | 'danger';
   disabled?: boolean;
@@ -903,6 +906,8 @@ export function LinkBtn({ children, onClick, tone, disabled, type, title, classN
       type={type ?? 'button'}
       className={className ? `po-link ${className}` : 'po-link'}
       data-tone={tone}
+      aria-expanded={expanded}
+      aria-controls={controls}
       title={title}
       disabled={disabled}
       onClick={disabled ? undefined : onClick}

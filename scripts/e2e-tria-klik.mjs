@@ -126,7 +126,10 @@ const TASKS = [
   {
     id: 'rent', name: 'Το ενοίκιο του μήνα πληρώθηκε', cap: 3,
     run: async ({ page, tap }) => {
-      await tap(page.getByRole('button', { name: /Ακίνητο 2: .*χωρίς είσπραξη/ }), 'κύριο κουμπί αρχικής «Ακίνητο 2: … χωρίς είσπραξη»');
+      // ΤΟ ΒΗΜΑ ΑΛΛΟΥ ΑΚΙΝΗΤΟΥ ΔΕΝ ΕΙΝΑΙ ΠΙΑ ΚΟΥΜΠΙ ΤΗΣ ΚΟΡΥΦΗΣ (σχέδιο 9): ζει
+      // στη σειρά «Η χρονιά σου», που ανοίγει με ένα πάτημα. Τρία, στο ταβάνι.
+      await tap(page.getByRole('button', { name: /Η χρονιά σου:/ }), 'σειρά «Η χρονιά σου» της αρχικής');
+      await tap(page.getByRole('button', { name: /Ακίνητο 2: .*χωρίς είσπραξη/ }), 'βήμα «Ακίνητο 2: … χωρίς είσπραξη»');
       await tap(page.getByRole('button', { name: 'Πληρώθηκε', exact: true }), '«Πληρώθηκε» στην κάρτα του μισθωτή');
     },
     done: async ({ writes }) => (await writes()).some(w => /:rent_payments$/.test(w)),

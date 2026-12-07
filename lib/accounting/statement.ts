@@ -17,7 +17,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import {
-  rentalIncomeTax, art15BracketsForAge, advanceTaxRate, CORPORATE_TAX_RATE_2026,
+  rentalIncomeTax, art15Brackets, advanceTaxRate, CORPORATE_TAX_RATE_2026,
   DIVIDEND_WITHHOLDING_RATE, type TaxBracket,
 } from '@/lib/billing/greekTax'
 import { fp } from '@/lib/core/format'
@@ -34,6 +34,12 @@ export { PRESUMPTIVE_DEDUCTION_RATE }
 
 export interface StatementInput {
   regime: TaxRegime
+  /**
+   * Το φορολογικό έτος του εισοδήματος. Το διαβάζει η προκαταβολή φόρου της
+   * ατομικής (55% έως το 2026, 50% από το 2027, άρθρο 12 ν. 5355/2026). Χωρίς
+   * αυτό, οι κανόνες του 2026.
+   */
+  taxYear?: number
   /** Μεικτά έσοδα περιόδου (εισπραγμένο ενοίκιο ή μεικτά βραχυχρόνιας). */
   grossIncome: number
   /** Εκπιπτόμενα λειτουργικά έξοδα — ΜΟΝΟ για επαγγελματία (ΕΛΠ). */
@@ -60,6 +66,11 @@ export interface StatementInput {
   /** Ηλικία φορολογουμένου — ενεργοποιεί τη μειωμένη κλίμακα νέων (ν. 5246/2025)
    *  ΜΟΝΟ για ατομική επιχείρηση (άρθρο 15). Δεν αφορά παθητικά ενοίκια. */
   taxpayerAge?: number
+  /** Εξαρτώμενα τέκνα: μειωμένοι συντελεστές στα τρία πρώτα κλιμάκια και μηδέν
+   *  στα δύο πρώτα με 3 τέκνα (από το 2027· 4 ως το 2026). Αρθρο 15 παρ. 1
+   *  περ. β΄ έως δ΄ ΚΦΕ, όπως τη διατύπωσε το άρθρο 4 ν. 5355/2026. ΜΟΝΟ για
+   *  ατομική επιχείρηση· τα ενοίκια του άρθρου 40 έχουν δική τους κλίμακα. */
+  dependentChildren?: number
   /** Χειροκίνητος συντελεστής νομικού προσώπου (default 22%). */
   businessTaxRate?: number
   /** Προαιρετική προσαρμογή κλίμακας (δοκιμές/μελλοντικά έτη). */
@@ -193,18 +204,18 @@ export function incomeStatement(input: StatementInput): IncomeStatement {
   let incomeTax: number
   if (input.overrideIncomeTax != null) incomeTax = pos(input.overrideIncomeTax)
   else if (business) {
-    // Ατομική επιχείρηση → κλίμακα άρθρου 15 (μειωμένη για νέους έως 30 & νέους
-    // επαγγελματίες πρώτης τριετίας)· νομικό πρόσωπο → σταθερό 22%.
+    // Ατομική επιχείρηση → κλίμακα άρθρου 15 (μειωμένη για νέους έως 30, νέους
+    // επαγγελματίες πρώτης τριετίας και ανά εξαρτώμενα τέκνα)· νομικό πρόσωπο → σταθερό 22%.
     incomeTax = company
       ? cents(taxable * Math.max(0, input.businessTaxRate ?? CORPORATE_TAX_RATE_2026))
-      : cents(rentalIncomeTax(taxable, art15BracketsForAge(input.taxpayerAge, input.firstThreeYears)))
+      : cents(rentalIncomeTax(taxable, art15Brackets({ taxYear: input.taxYear, age: input.taxpayerAge, firstThreeYears: input.firstThreeYears, dependentChildren: input.dependentChildren })))
   }
   else incomeTax = cents(rentalIncomeTax(taxable, input.brackets))
   const effRate = gross > 0 ? incomeTax / gross : 0
 
   // Προκαταβολή φόρου (επιχείρηση) — έναντι επόμενου έτους, πιστώνεται του χρόνου.
   const advanceTax = business && input.overrideIncomeTax == null
-    ? cents(incomeTax * advanceTaxRate(company ? 'company' : 'sole', input.firstThreeYears))
+    ? cents(incomeTax * advanceTaxRate(company ? 'company' : 'sole', input.firstThreeYears, input.taxYear))
     : 0
   // Φόρος μερισμάτων 5% στη διανομή κερδών νομικού προσώπου.
   const distribution = company ? Math.min(1, Math.max(0, input.companyDistribution ?? 0)) : 0

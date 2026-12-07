@@ -155,7 +155,6 @@ export const OVERVIEW_EN = {
     none: 'Nothing is pending.',
     noneIncomplete: 'Not all to-dos loaded.',
     incomplete: 'The list may not be complete.',
-    more: 'See the other to-dos',
     all: 'All to-dos',
     pending: 'pending',
     estimate: 'estimate',

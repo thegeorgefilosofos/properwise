@@ -18,8 +18,9 @@ import { rentCollectionMode, collectionViaBankOf } from '@/lib/tax/rentCollectio
 import * as expenseStore from '@/lib/data/expenses'
 import { ownerShareOf, ownerShareOfAmount } from '@/lib/expenses/sharing'
 import { buildAdvisory } from '@/lib/accounting/advisory'
-import { REGULATORY_UPDATES_2026, type UpdateAudience } from '@/lib/accounting/updates2026'
-import { transferCosts } from '@/lib/accounting/transfer'
+import { REGULATORY_UPDATES_2026, pastUpdates, type UpdateAudience } from '@/lib/accounting/updates2026'
+import { transferCosts, type BuyerTaxResidence } from '@/lib/accounting/transfer'
+import { athensToday } from '@/lib/core/time'
 import type { LegalForm as DossierLegalForm } from '@/lib/accounting/dossier'
 import { businessFormOf } from '@/lib/accounting/taxProfile'
 import { sameTaxpayer } from '@/lib/accounting/taxpayer'
@@ -59,7 +60,7 @@ import { billsWithoutExpense, type LedgerBill, type LedgerExpense } from '@/lib/
 import { loanCalendarYear } from '@/lib/loans/progress'
 import { isGroupDeductible } from '@/lib/expenses/groups'
 import {
-  rentalRowsForYear, BUSINESS_INCOME_ROWS_2026, BUILDING_DEPRECIATION_RATE,
+  rentalRowsForYear, BUSINESS_INCOME_ROWS_2026, BUILDING_DEPRECIATION_RATE, art15Brackets, bracketRows,
   EQUIPMENT_DEPRECIATION_RATE, BUILDING_VALUE_FRACTION, selfEmployedMinNetIncome,
   rentalBracketsForYear,
 } from '@/lib/billing/greekTax'
@@ -167,6 +168,9 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
   // τιμές με effect που τις γέμιζε μετά: η οθόνη του φόρου έδειχνε για ένα καρέ
   // υπολογισμό ΧΩΡΙΣ τις εισφορές ΕΦΚΑ, δηλαδή λάθος νούμερο πριν το σωστό.
   const [age,setAge] = useRemembered<number|''>('acc_age', readNum, writeNum, '')
+  // Εξαρτώμενα τέκνα, για τους συντελεστές ανά τέκνα του άρθρου 15 ΚΦΕ (άρθρο 4
+  // ν. 5355/2026). Οπως η ηλικία: προαιρετικό, κενό σημαίνει χωρίς τέκνα.
+  const [children,setChildren] = useRemembered<number|''>('acc_children', readNum, writeNum, '')
   // Επιχειρηματικές παράμετροι (τοπικές, προαιρετικές): ετήσιες εισφορές ΕΦΚΑ,
   // πρώτη τριετία δραστηριότητας, ποσοστό διανομής κερδών νομικού προσώπου.
   const [ekfa,setEkfa] = useRemembered<number|''>('acc_ekfa', readNum, writeNum, '')
@@ -206,6 +210,12 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
   // έγραφε «250.000€ έγγαμος». Η καρτέλα Δάνειο τα ρωτούσε ήδη.
   const [xferMarried,setXferMarried] = useState(false)
   const [xferChildren,setXferChildren] = useState(0)
+  // Φορολογική κατοικία του αγοραστή και ημερομηνία οριστικού συμβολαίου: ο 15%
+  // της παρ. 1Α άρθρου 27 ΚΦΠερ (άρθρο 16 ν. 5355/2026). Προεπιλογή ΕΕ/ΕΟΧ,
+  // δηλαδή ο υπολογισμός που υπήρχε. Κενή ημερομηνία: σήμερα.
+  const [xferResidence,setXferResidence] = useState<BuyerTaxResidence>('eu')
+  const [xferArt42,setXferArt42] = useState(false)
+  const [xferDate,setXferDate] = useState('')
   const [openAdvisory,setOpenAdvisory] = useState<string|null>(null)
   const [advisoryOpen,setAdvisoryOpen] = useState(false)
   const [changesOpen,setChangesOpen] = useState(false)
@@ -293,6 +303,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
   // Τα μηνύματα του συνδέσμου λογιστή στα αγγλικά, ή `null` στα ελληνικά (φάση 5).
   const L = useAppEn('accounting')?.screen
   const updateAge=setAge
+  const updateChildren=setChildren
   const updateEkfa=setEkfa
   // ── ΤΙ ΑΚΡΙΒΩΣ ΖΗΤΑΕΙ ΚΑΘΕ ΕΡΩΤΗΜΑ ──────────────────────────────────────
   // Οι τύποι γραμμών γεννιούνται από τα migrations (lib/supabase/tables.ts) και
@@ -709,11 +720,16 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
 
   // Η ΚΛΙΜΑΚΑ ΠΟΥ ΔΕΙΧΝΕΙ Η ΟΘΟΝΗ ΕΙΝΑΙ Η ΚΛΙΜΑΚΑ ΠΟΥ ΥΠΟΛΟΓΙΖΕΙ. Το ίδιο
   // `year` που τροφοδοτεί τα κλιμάκια του υπολογισμού τροφοδοτεί και τον πίνακα.
-  const taxRows = useMemo(()=>businessMode ? BUSINESS_INCOME_ROWS_2026 : rentalRowsForYear(year), [businessMode, year]);
+  // Η ΚΛΙΜΑΚΑ ΠΟΥ ΔΕΙΧΝΕΙ ΤΟ «ΠΩΣ ΒΓΑΙΝΕΙ Ο ΦΟΡΟΣ» ΕΙΝΑΙ ΑΥΤΗ ΠΟΥ ΧΡΕΩΝΕΙ. Με τα
+  // τέκνα (άρθρο 4 ν. 5355/2026) η ατομική δεν φορολογείται πια πάντα με τη
+  // γενική κλίμακα: οι γραμμές βγαίνουν από το ίδιο `art15Brackets` με τον φόρο.
+  const taxRows = useMemo(()=>businessMode
+    ? (elpForm==='sole' ? bracketRows(art15Brackets({ taxYear: year, age: age||undefined, firstThreeYears: firstYears, dependentChildren: children||undefined })) : BUSINESS_INCOME_ROWS_2026)
+    : rentalRowsForYear(year), [businessMode, elpForm, year, age, firstYears, children]);
 
   const statement:IncomeStatement = useMemo(()=>incomeStatement(
     businessMode
-      ? { regime:'business', grossIncome, businessForm:elpForm, taxpayerAge: age||undefined,
+      ? { regime:'business', taxYear: year, grossIncome, businessForm:elpForm, taxpayerAge: age||undefined, dependentChildren: children||undefined,
           firstThreeYears: firstYears, companyDistribution: elpForm==='company'&&distribution!=='' ? Number(distribution)/100 : 0,
           // Για επιχείρηση ο ΕΝΦΙΑ ΕΚΠΙΠΤΕΙ → τον περνάμε στα εκπιπτόμενα, όχι ως μη-εκπεστέο τέλος.
           itemizedExpenses:deductibleTotal+enfia, depreciation:inventoryDepr, buildingDepreciation:buildingDepr, loanInterest:loanInterestYear,
@@ -738,7 +754,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
           climateLevy: shortLevy, municipalTax: shortMunicipal,
           otherCashExpenses: expensesTotal, loanPrincipal: loanAnnual, uncollectedIncome:uncollectedRent,
           legallyClaimedUncollected: claimedUncollected, brackets: rentalBracketsForYear(year) }
-  ),[businessMode,year,elpForm,age,firstYears,distribution,ekfa,buildingDepr,claimedUncollected,rentsBank,rent,shortSummary,regime,grossIncome,enfia,enfiaSource,myTaxShare,expensesTotal,deductibleTotal,inventoryDepr,loanInterestYear,loanAnnual,uncollectedRent,shortLevy,shortMunicipal,minNetIncome.amount])
+  ),[businessMode,year,elpForm,age,children,firstYears,distribution,ekfa,buildingDepr,claimedUncollected,rentsBank,rent,shortSummary,regime,grossIncome,enfia,enfiaSource,myTaxShare,expensesTotal,deductibleTotal,inventoryDepr,loanInterestYear,loanAnnual,uncollectedRent,shortLevy,shortMunicipal,minNetIncome.amount])
 
   // Συμβουλευτική, προτάσεις με αξία από τα πραγματικά δεδομένα (καθαρές, όχι θόρυβος).
   const advisory = useMemo(()=>buildAdvisory({
@@ -756,12 +772,16 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
     else if(regime==='individual_shortterm') aud.add('short_term')
     else aud.add('long_term')
     if(loans.some(l=>loanActiveInYear(l))) aud.add('borrower')
-    return REGULATORY_UPDATES_2026.filter(u=>u.audiences.some(a=>aud.has(a)))
+    // Όσα έληξαν πάνε στο τέλος, με την ημερομηνία τους (ChangesCard): ιστορικό, όχι επικαιρότητα.
+    const mine = REGULATORY_UPDATES_2026.filter(u=>u.audiences.some(a=>aud.has(a)))
+    const past = new Set(pastUpdates().map(u=>u.id))
+    return [...mine.filter(u=>!past.has(u.id)), ...mine.filter(u=>past.has(u.id))]
   },[businessMode,regime,loans,loanActiveInYear])
 
   // Κόστος μεταβίβασης: προεπιλογή τιμήματος η αξία του ακινήτου (αν υπάρχει).
   const xferEffectivePrice = xferPrice!=='' ? Number(xferPrice) : (Number(prop?.value)||0)
-  const xfer = useMemo(()=>transferCosts({ side:xferSide, price:xferEffectivePrice, firstHome:xferFirstHome, married:xferMarried, children:xferChildren, useAgent:xferAgent, acquisitionCost:xferSide==='sell'?(Number(prop?.value)||0):0 }),[xferSide,xferEffectivePrice,xferFirstHome,xferMarried,xferChildren,xferAgent,prop])
+  const xfer = useMemo(()=>transferCosts({ side:xferSide, price:xferEffectivePrice, firstHome:xferFirstHome, married:xferMarried, children:xferChildren, useAgent:xferAgent, acquisitionCost:xferSide==='sell'?(Number(prop?.value)||0):0,
+    buyerTaxResidence:xferResidence, art42Beneficiary:xferArt42, contractDate:xferDate||athensToday() }),[xferSide,xferEffectivePrice,xferFirstHome,xferMarried,xferChildren,xferAgent,prop,xferResidence,xferArt42,xferDate])
 
   // Πρόβλεψη: για τρέχον έτος με βάση τον τρέχοντα μήνα· για κλεισμένο/μελλοντικό, ισόποσα στους 12.
   const provMonth = year===athensYear() ? athensNow().getMonth()+1 : 1
@@ -1087,6 +1107,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
     setClaimedUncollected, rentsBankOverride, setRentsBankOverride, xferSide, setXferSide,
     xferPrice, setXferPrice, xferFirstHome, setXferFirstHome, xferAgent, setXferAgent, openAdvisory,
     xferMarried, setXferMarried, xferChildren, setXferChildren,
+    xferResidence, setXferResidence, xferArt42, setXferArt42, xferDate, setXferDate, children, updateChildren,
     setOpenAdvisory, advisoryOpen, setAdvisoryOpen, changesOpen, setChangesOpen, reconOpen,
     setReconOpen, ledgerOpen, setLedgerOpen, consolOpen, setConsolOpen, balanceOpen, setBalanceOpen,
     openChange, setOpenChange, advisoryRef, changesRef, showBankImport, setShowBankImport,

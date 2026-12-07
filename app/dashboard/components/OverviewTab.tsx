@@ -70,7 +70,7 @@ import AgendaPanel from './AgendaPanel'
 import { ActionMenu } from '@/components/ActionMenu'
 import ForecastCard from './ForecastCard'
 import { forecast12, type IncomeTaxStatement } from '@/lib/home/forecast12'
-import { cashPosition } from '@/lib/home/cash'
+import { cashPosition, payablesOfLedger } from '@/lib/home/cash'
 import { buildAgenda, attachAmounts, withCondition, type AgendaItem, type SetupLike as SetupStep } from '@/lib/home/agenda'
 import { markDone, doneLabel } from '@/lib/home/markDone'
 import { notify, notifyError } from '@/components/Toast'
@@ -90,7 +90,7 @@ import { YearReadySkeleton } from './YearReadyMeter'
 import type { ReadyItem } from '@/lib/accounting/yearReady'
 // «Η ΧΡΟΝΙΑ ΣΟΥ» ΣΤΗΝ ΚΟΡΥΦΗ (Πιο απλό, 3). Χωριστό πακέτο: φέρνει μαζί του τον
 // φάκελο του λογιστή, που η υπόλοιπη αρχική δεν χρειάζεται.
-const HomeYearReady = dynamic(withAppEn(['accounting'], () => import('./HomeYearReady')), { ssr: false, loading: () => <YearReadySkeleton /> })
+const HomeYearReady = dynamic(withAppEn(['accounting'], () => import('./HomeYearReady')), { ssr: false, loading: () => <YearReadySkeleton compact /> })
 import { athensToday, isoYear, isoMonth } from '@/lib/core/time'
 import { type IncomeRent } from '@/lib/income/propertyIncome'
 import { yearExpensesOf, expenseParts, expensePartsShort, EXPENSE_LABELS, INCOME_LABELS, rentIncome, yieldIncome, propertyStatus, hostingReceipts, hostingParts, hostingPartsShort, HOSTING_LABELS, YIELD_LABELS, YIELD_SHORT_LABELS, YIELD_INCOME_SHORT_LABELS, yieldCosts, yieldPlatformFees, PLATFORM_FEE_LABELS, enfiaYear, closedTaxRefs, propertyRentTax, targetMonthlyOf, rentTaxBasisLabel } from '@/lib/facts'
@@ -475,7 +475,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // έναν μήνα μετρούσε στο «1.890,00€ ως σήμερα» ενώ ως σήμερα ήταν 1.821,00€.
   // Δύο σύνολα με δύο ονόματα: το έτος (για προβολή και αναφορά) και το ως
   // σήμερα (για τον υπότιτλο, τη Νόα και τα ευρήματα που διαιρούν με μήνες).
-  const totalExpToDate = yExp.paid + yExp.overdue;
+  const totalExpToDate = yExp.paid + yExp.overdue + yExp.pending;
   // Οι πέντε μεγαλύτερες κατηγορίες του έτους για την αναφορά PDF και οι
   // υπόλοιπες μαζί ως «Λοιπές» (02.10.2026): με σκέτες τις πέντε, το «Σύνολο
   // δαπανών» του πίνακα δεν έβγαινε ίσο με τις «Συνολικές δαπάνες» από πάνω. Παράγονται
@@ -695,14 +695,13 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // ΧΩΡΙΣ ΦΙΛΤΡΟ ΕΤΟΥΣ, επίτηδες: ο απλήρωτος λογαριασμός του περασμένου
   // Δεκεμβρίου εξακολουθεί να είναι οφειλή τον Ιανουάριο.
   //
-  // Το `due` πέφτει πίσω στην ημερομηνία της γραμμής, γιατί η σκέτη δαπάνη δεν
-  // έχει προθεσμία: χωρίς αυτό, καμία απλήρωτη δαπάνη δεν θα μετρούσε ποτέ ως
-  // ληξιπρόθεσμη.
+  // ΕΝΑΣ ΚΑΝΟΝΑΣ ΓΙΑ ΤΟ «ΛΗΞΙΠΡΟΘΕΣΜΗ» (07/12/2026): το `due` έπεφτε πίσω στην
+  // ημερομηνία της γραμμής και οι ίδιες 4 δαπάνες ήταν «όλες ληξιπρόθεσμες» εδώ,
+  // «2 ληξιπρόθεσμες, 2 μέλλουν» στις Δαπάνες. Τώρα `payablesOfLedger` και ο
+  // κανόνας του lib/expenses/attention.ts (lib/home/overdueOneRule.test.ts).
   const cash = useMemo(() => cashPosition({
     rent: rentPeriods,
-    payables: ledger.entries.map(e => ({
-      amount: e.amount, due: e.due ?? e.date, paid: e.paid, label: e.title,
-    })),
+    payables: payablesOfLedger(ledger.entries),
     today: todayIso,
   }), [rentPeriods, ledger, todayIso]);
 
@@ -952,7 +951,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
 
   if (loading) return (
     <div>
-      <div style={{marginBottom:T.sp.section}}><YearReadySkeleton /></div>
+      <div style={{marginBottom:T.sp.section}}><YearReadySkeleton compact /></div>
       <SkeletonKPIs n={5} />
       <div className="grid-main">
         <div className="card"><Skeleton w={140} h={11} style={{marginBottom:16}}/><Skeleton h={120} r={10}/></div>
@@ -977,14 +976,13 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       <h1 className="sr-only" ref={headingRef} tabIndex={-1}>{ES ? ES.nav.overview : navLabel('overview')}</h1>
       <p role="status" className="sr-only">{EO && retryNote ? (retryNote === 'Φορτώθηκαν όλα.' ? EO.failed.allLoaded : EO.failed.notAll) : retryNote}</p>
 
-      {/* ═══ ΜΙΑ ΠΡΟΤΑΣΗ ΣΤΗΝ ΚΟΡΥΦΗ («Πιο απλό, 3», 30/11/2026) ════════════════
-          Η αρχική λέει ένα πράγμα: πόσο απέχει η χρονιά από τον λογιστή. Ο ίδιος
-          μετρητής με τη Λογιστική (YearReadyMeter)· το επόμενο βήμα του είναι το
-          ΜΟΝΟ κύριο κουμπί της οθόνης. Ολα τα άλλα ακολουθούν, ήσυχα. */}
-      <div style={{marginBottom:T.sp.section}}>
-        <HomeYearReady userId={userId} properties={properties} refreshKey={yearKey} justPaid={justPaid}
-          profileType={profileType} legalForm={legalForm} hasLoan={loans.length > 0} onFix={fixReady} />
-      </div>
+      {/* ═══ Η ΕΝΗΜΕΡΩΣΗ ΤΩΝ ΟΡΩΝ: ΜΙΑ ΛΕΠΤΗ ΓΡΑΜΜΗ ΣΤΗΝ ΚΟΡΥΦΗ (σχέδιο 9) ══════
+          Καθόταν στη μέση της ροής, ανάμεσα στον αριθμό και στο Ταμείο, με
+          κουκκίδα: τρίτο είδος ειδοποίησης στη σειρά. Τώρα είναι μία μικρή
+          γραμμή πάνω από όλα, που φεύγει με «Εντάξει», μία φορά ανά έκδοση
+          (lib/legal/policyNotice.ts). Δεν διακόπτει τίποτα από κάτω. */}
+      <PolicyNotice />
+
 
       {/* ═══ Η ΚΕΦΑΛΙΔΑ ΠΟΥ ΕΛΕΙΠΕ ══════════════════════════════════════════
           Η οθόνη άνοιγε με ένα μοναχικό κουμπί «Αναφορά (PDF)» στοιχισμένο
@@ -993,7 +991,8 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           τίτλος — ο χρήστης δεν διάβαζε ΠΟΥΘΕΝΑ ποιο ακίνητο βλέπει ούτε τι
           μέρα είναι, ενώ κάθε ποσό από κάτω λέει «ως σήμερα». Τώρα: όνομα,
           κατάσταση, η ώρα Ελλάδας και η ενέργεια στη σειρά της. */}
-      <div style={{display:'flex',alignItems:'flex-end',justifyContent:'space-between',gap:16,flexWrap:'wrap',marginBottom:20}}>
+      {/* Οι ενέργειες στο ύψος της ετικέτας, όχι στη μέση της ζώνης (σχέδιο 9). */}
+      <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:16,flexWrap:'wrap',marginBottom:24}}>
         <div style={{minWidth:0}}>
           {/* ═══ ΤΟ ΠΡΩΤΟ ΝΟΥΜΕΡΟ ΔΕΝ ΕΙΝΑΙ ΦΟΡΟΣ ΚΑΙ ΔΕΝ ΕΠΑΝΑΛΑΜΒΑΝΕΤΑΙ (feedback χρήστη #1, 23/11/2026) ═══
               Η κορυφή έδειχνε στο πρώτο ακίνητο τον φόρο (ενοικίων ή ΕΝΦΙΑ) με
@@ -1120,14 +1119,18 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
         ]} />
         </div>
       </div>
+      {/* ═══ Η ΧΡΟΝΙΑ ΜΕΤΑ ΤΟΝ ΑΡΙΘΜΟ (σχέδιο 9) ═══════════════════════════════
+          Ηταν η κορυφή της οθόνης, με τίτλο h1, γεμάτο κουμπί και συχνά
+          ειδοποίηση για ΑΛΛΟ ακίνητο πάνω από τον αριθμό αυτού. Ο ίδιος
+          μετρητής με τη Λογιστική, τώρα σε μία γραμμή προσοχής και μία κλειστή
+          σειρά (YearReadyMeter, `compact`). */}
+      <div style={{marginBottom:T.sp.section}}>
+        <HomeYearReady userId={userId} properties={properties} refreshKey={yearKey} justPaid={justPaid}
+          profileType={profileType} legalForm={legalForm} hasLoan={loans.length > 0} onFix={fixReady} currentId={prop.id} />
+      </div>
+
       {startSlot}
 
-
-      {/* ═══ Η ΕΝΗΜΕΡΩΣΗ ΤΩΝ ΟΡΩΝ ΚΑΤΩ ΑΠΟ ΤΗΝ ΚΕΦΑΛΙΔΑ, ΣΕ ΜΙΑ ΓΡΑΜΜΗ ══════════
-          Ηταν η πρώτη κάρτα της οθόνης, τρεις γραμμές στα 390, πάνω από το
-          ποσό (αξιολόγηση χρήστη, 20/10/2026). Μένει ορατή και προσβάσιμη,
-          μία φορά ανά έκδοση (lib/legal/policyNotice.ts), αλλά μετά το ποσό. */}
-      <PolicyNotice />
 
       {/* ═══ ΤΟ ΤΑΜΕΙΟ ══════════════════════════════════════════════════════
           Η οθόνη άνοιγε με «Μηνιαίο ενοίκιο · Μεικτή απόδοση · Καθαρή απόδοση»:
