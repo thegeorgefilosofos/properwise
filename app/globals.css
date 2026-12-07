@@ -1801,14 +1801,12 @@ input[type="password"]::-webkit-strong-password-auto-fill-button {
 .app-sidebar {
   width: 256px;              /* Google Workspace sidebar width */
   flex-shrink: 0;
+  /* ΕΠΙΠΕΔΗ ΡΑΓΑ. Είχε μπλε «φως» 220 εικονοστοιχείων στην κορυφή και σκιά
+     διαχωρισμού πάνω στο περίγραμμα: δύο τρόποι να πει «εδώ τελειώνει η
+     μπάρα» που το περίγραμμα ήδη λέει. Η διαβάθμιση έβαφε και το κύριο
+     κουμπί, ώστε το πάνω τρίτο της μπάρας να μοιάζει με άλλη επιφάνεια. */
   background: var(--sidebar-bg);
-  /* Λεπτό «φως» accent στην κορυφή + απαλή σκιά διαχωρισμού = ανάγλυφη ράγα.
-     Αν δεν υποστηρίζεται το color-mix, πέφτει καθαρά στο --sidebar-bg. */
-  background-image: linear-gradient(180deg,
-     color-mix(in srgb, var(--accent) 3%, var(--sidebar-bg)) 0%,
-     var(--sidebar-bg) 220px);
   border-right: 1px solid var(--sidebar-border);
-  box-shadow: 4px 0 24px -18px color-mix(in srgb, var(--shadow-ink) 28%, transparent);
   display: flex;
   flex-direction: column;
   overflow-y: auto;
@@ -1973,46 +1971,39 @@ input[type="password"]::-webkit-strong-password-auto-fill-button {
   align-items: center;
   /* ΚΕΝΤΡΑΡΙΣΜΕΝΟ ΚΑΙ ΟΧΙ ΚΑΤΑ ΛΑΘΟΣ. Οι γραμμές πλοήγησης στοιχίζονται
      αριστερά σε μία κάθετη γραμμή γιατί είναι ΛΙΣΤΑ: το μάτι τις σαρώνει.
-     Αυτό δεν είναι λίστα, είναι Η ΜΙΑ ΕΝΕΡΓΕΙΑ — δεν σαρώνεται, στοχεύεται.
-     Το κεντραρισμένο περιεχόμενο το βγάζει από τη στήλη των προορισμών και
-     το κάνει αντικείμενο αντί για γραμμή. */
+     Αυτό δεν είναι λίστα, είναι Η ΜΙΑ ΕΝΕΡΓΕΙΑ — δεν σαρώνεται, στοχεύεται. */
   justify-content: center;
-  gap: 10px;
-  margin: 12px var(--rail-gutter);
-  /* ΤΟ ΚΥΡΙΟ ΚΟΥΜΠΙ ΕΙΝΑΙ ΤΟ ΜΟΝΟ ΠΟΥ ΣΠΑΕΙ ΤΟΝ ΡΥΘΜΟ ΤΩΝ 44 ΚΑΙ ΣΚΟΠΙΜΑ:
-     είναι η μία ενέργεια της μπάρας ανάμεσα σε δεκατρείς προορισμούς. Οταν
-     είχε το ίδιο ύψος και το ίδιο μέγεθος γραμμάτων με τις γραμμές πλοήγησης,
-     ξεχώριζε μόνο από το χρώμα — δηλαδή διαβαζόταν ως «μια ακόμη γραμμή, μπλε».
-     Τέσσερα εικονοστοιχεία ύψος και ένα μέγεθος γραμματοσειράς είναι όλη η
-     διαφορά που χρειάζεται· δεν χρειάζεται σκιά, αύρα ούτε διαβάθμιση. */
-  min-height: 52px;
+  gap: 8px;
+  margin: 12px var(--rail-gutter) 8px;
+  /* ΠΕΡΙΓΡΑΜΜΑ, ΟΧΙ ΓΕΜΑΤΟ ACCENT (σχέδιο 8). Ηταν συμπαγές μπλε 52 εικονοστοιχείων
+     με γράμματα 15: το πιο φωνακλάδικο πράγμα σε ΚΑΘΕ οθόνη, πιο δυνατό από το
+     κύριο κουμπί της ίδιας της οθόνης και, στην Επισκόπηση, δίπλα σε δεύτερο
+     «Σάρωσε έγγραφο». Η μπάρα είναι πλαίσιο, όχι περιεχόμενο· η ενέργεια μένει
+     πρώτη και ξεχωρίζει από τις γραμμές με το περίγραμμα και το εικονίδιο σε
+     accent, στο ύψος της ράγας (44). */
+  min-height: var(--rail-h);
   padding: 0 var(--rail-pad);
-  border: none;
+  border: 1px solid var(--border-default);
   border-radius: var(--rail-radius);
-  background: var(--accent);
-  color: var(--accent-text);
+  background: var(--bg-surface);
+  color: var(--text-primary);
   cursor: pointer;
   font-family: 'Inter', sans-serif;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: 14px;
+  font-weight: 500;
   text-align: left;
-  transition: background 0.16s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
-/* ΤΙ ΕΦΥΓΕ ΑΠΟ ΕΔΩ ΚΑΙ ΓΙΑΤΙ. Το κουμπί είχε: διαβάθμιση 135°, τρεις σκιές
-   (μία inset λάμψη, μία σκιά, μία γαλάζια αύρα 26 εικονοστοιχείων), ένα
-   ψευδοστοιχείο ::before με γυάλινη γυαλάδα, ανασήκωμα στο hover και το
-   εικονίδιο μέσα σε ΔΙΚΟ ΤΟΥ γυάλινο πλαίσιο 42×42 με άλλη ακτίνα και τρεις
-   δικές του inset σκιές. Δηλαδή δεκατρία διακοσμητικά στρώματα.
-   Ενα συμπαγές κουμπί accent μέσα σε ουδέτερη μπάρα είναι ήδη το πιο δυνατό
-   πράγμα στην οθόνη· η αύρα δεν πρόσθετε έμφαση, πρόσθετε θόρυβο. */
-.quick-add-btn:hover:not(:disabled) { background: var(--accent-hover); }
+.quick-add-btn .quick-add-icon { color: var(--accent); }
+@media (hover: hover) {
+  .quick-add-btn:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--border-strong); }
+}
 .quick-add-btn:disabled {
-  background: var(--bg-elevated);
   color: var(--text-tertiary);
   cursor: not-allowed;
 }
-.quick-add-icon { display: flex; align-items: center; justify-content: center; width: 20px; flex-shrink: 0; }
+.quick-add-btn:disabled .quick-add-icon { color: inherit; }
+.quick-add-icon { display: flex; align-items: center; justify-content: center; width: 18px; flex-shrink: 0; }
 .quick-add-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -2224,7 +2215,14 @@ input[type="password"]::-webkit-strong-password-auto-fill-button {
    ΤΟ `:not(:first-of-type)` ΔΕΝ ΕΙΝΑΙ ΔΙΑΚΟΣΜΗΤΙΚΟ: όταν υπάρχει ΕΝΑ μόνο
    μπλοκ (ιδιώτης χωρίς Χαρτοφυλάκιο και χωρίς Πρόγραμμα Πρόσκλησης τις πρώτες
    επτά μέρες), χωρίς αυτό ολόκληρο το μενού θα κατέβαινε στον πάτο. */
-.sidebar-nav > .sidebar-section:not(:first-of-type):last-of-type { margin-top: auto; }
+.sidebar-nav > .sidebar-section-end { margin-top: auto; }
+/* ΤΟ «ΤΕΛΕΥΤΑΙΟ ΜΠΛΟΚ» ΔΕΝ ΗΤΑΝ ΠΑΝΤΑ ΤΟ ΜΠΛΟΚ ΤΟΥ ΛΟΓΑΡΙΑΣΜΟΥ (σχέδιο 8).
+   Ο κανόνας ήταν `:not(:first-of-type):last-of-type`. Όσο το «Πρόγραμμα
+   πρόσκλησης» δεν φαίνεται, τελευταίο μπλοκ είναι ΟΙ ΚΑΡΤΕΛΕΣ ΤΟΥ ΑΚΙΝΗΤΟΥ:
+   έπεφταν στον πάτο και άφηναν 270 εικονοστοιχεία κενό κάτω από το
+   «Χαρτοφυλάκιο», στον υπολογιστή και στο κινητό. Τώρα κατεβαίνει μόνο το
+   μπλοκ που το δηλώνει (NAV_GROUPS, `end`). */
+.sidebar-hidden-count { margin-left: auto; font-size: var(--fs-xs); font-weight: 400; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
 
 /* ── Η ΓΡΑΜΜΗ. Ενα σχήμα για ακίνητο, καρτέλα, προσθήκη και χρήστη. ─────── */
 .sidebar-item,
