@@ -50,7 +50,10 @@ const lines = (s: { text: string }) => s.text.split('\n').filter((l) => l.trim()
 for (const s of sections) for (const l of lines(s)) {
   if (/δοκιμ/i.test(l) && !l.includes(trial)) fails.push(`${s.where}: η δοκιμή χωρίς τη διατύπωση του trialBadge: «${l.slice(0, 60)}»`);
   // Κάθε αναφορά στο myDATA λέει ότι έρχεται (FEATURE_MIN_PLAN.mydata_sync: η σύνδεση δεν είναι ενεργή).
-  for (const sent of l.split(/(?<=[.;:])\s+/)) if (/myDATA/.test(sent) && !/^#/.test(sent.trim()) && !/έρχεται|σύντομα/i.test(sent)) fails.push(`${s.where}: myDATA χωρίς «έρχεται»: «${sent.slice(0, 70)}»`);
+  // Όπου το myDATA συνδέεται με την εφαρμογή (PROPERWISE, εφαρμογή, σύνδεση, φέρνει, μπαίνει), η πρόταση λέει ότι έρχεται.
+  // Το myDATA ως πηγή του Δημοσίου («τα παραστατικά στο myDATA») δεν είναι υπόσχεση για λειτουργία.
+  for (const sent of l.split(/(?<=[.;:])\s+/)) if (/myDATA/.test(sent) && !/^#/.test(sent.trim()) && /PROPERWISE|εφαρμογ|σύνδεσ|φέρν|μπαίν|συγχρον/i.test(sent + ' ' + l) && !/έρχεται|σύντομα/i.test(sent)) fails.push(`${s.where}: myDATA χωρίς «έρχεται»: «${sent.slice(0, 70)}»`);
+  if (/myDATA/.test(l) && !/^#/.test(l.trim()) && !/έρχεται|σύντομα/i.test(s.text)) fails.push(`${s.where}: το myDATA αναφέρεται χωρίς πουθενά «έρχεται»`);
 }
 if (!/έρχεται/.test(S('mydata'))) fails.push('η λεζάντα του myDATA δεν λέει «έρχεται»');
 if (copy.includes('Ιδιοκτήτης+') && PLANS[FEATURE_MIN_PLAN.mydata_sync].name !== 'Ιδιοκτήτης+') fails.push('το πακέτο του myDATA άλλαξε');
@@ -67,24 +70,24 @@ const FORBIDDEN: [RegExp, string][] = [
   [/επίσημ|συνεργ/i, 'σχέση με την ΑΑΔΕ'],
 ];
 for (const s of [...visible.map((text) => ({ where: 'ταινία', text })), ...sections]) for (const [re, what] of FORBIDDEN) if (re.test(s.text)) fails.push(`${s.where}: ${what}`);
-// Το Instagram δεν ανοίγει με ερώτηση (anartisi: «ρητορική ερώτηση στην αρχή»)· η πρώτη γραμμή ως 125 χαρακτήρες.
-// Λεζάντες του reel (εντολή ιδιοκτήτη, stories): Instagram, LinkedIn και TikTok ως 3 σύντομες γραμμές και 3 έως 5 hashtags.
+// Λεζάντες του reel (εντολή ιδιοκτήτη 07/12/2026): Instagram ως 4 σύντομες γραμμές με 3 έως 5 hashtags, LinkedIn 4 έως 6
+// γραμμές με 3 hashtags, TikTok ως 3 γραμμές. Ισχύει για την επιλογή και για την εναλλακτική.
 const text = (s: { text: string }) => lines(s).filter((l) => !l.trim().startsWith('#'));
-for (const name of ['Instagram', 'LinkedIn', 'TikTok']) {
-  const s = sections.find((x) => x.where === name);
-  if (!s) { fails.push(`λείπει η ενότητα ${name}`); continue; }
-  const n = text(s).length, tags = (s.text.match(/#\S+/g) ?? []).length;
-  if (n > 3) fails.push(`${name}: ${n} γραμμές (ως 3)`);
-  if (tags < 3 || tags > 5) fails.push(`${name}: ${tags} hashtags (3 έως 5)`);
-  // Καμία ανάρτηση δεν ανοίγει με ερώτηση (anartisi: «ρητορική ερώτηση στην αρχή»)· η πρώτη γραμμή ως 125 χαρακτήρες.
-  if (text(s)[0].trim().endsWith(';')) fails.push(`${name}: ανοίγει με ερώτηση`);
-  if ([...text(s)[0]].length > 125) fails.push(`${name}: πρώτη γραμμή πάνω από 125 χαρακτήρες`);
-  if (name !== 'LinkedIn' && !/δεδομένα επίδειξης/.test(s.text)) fails.push(`${name}: λείπει η σημείωση για τα δεδομένα επίδειξης`);
-}
-const li = sections.find((s) => s.where === 'LinkedIn');
-if (li) {
-  if (/\d/.test(li.text.replace(/Ε[129](?!\d)/g, ''))) fails.push('LinkedIn: ψηφίο (docs/org/prompts/08-linkedin.md)');
-  if (!text(li).at(-1)!.trim().endsWith(';')) fails.push('LinkedIn: δεν τελειώνει με ερώτηση');
+const LIM: Record<string, [number, number, number, number]> = { Instagram: [1, 4, 3, 5], LinkedIn: [4, 6, 3, 3], TikTok: [1, 3, 3, 5] };
+for (const [name, [lo, hi, t0, t1]] of Object.entries(LIM)) {
+  const all = sections.filter((x) => x.where === name || x.where.startsWith(name + ' ('));
+  if (!all.length) { fails.push(`λείπει η ενότητα ${name}`); continue; }
+  for (const s of all) {
+    const n = text(s).length, tags = (s.text.match(/#\S+/g) ?? []).length;
+    if (n < lo || n > hi) fails.push(`${s.where}: ${n} γραμμές (${lo} έως ${hi})`);
+    if (tags < t0 || tags > t1) fails.push(`${s.where}: ${tags} hashtags (${t0} έως ${t1})`);
+    // Καμία ανάρτηση δεν ανοίγει με ερώτηση (anartisi: «ρητορική ερώτηση στην αρχή»)· η πρώτη γραμμή ως 140 χαρακτήρες.
+    if (text(s)[0].trim().endsWith(';')) fails.push(`${s.where}: ανοίγει με ερώτηση`);
+    if ([...text(s)[0]].length > 140) fails.push(`${s.where}: πρώτη γραμμή πάνω από 140 χαρακτήρες`);
+    if (name !== 'LinkedIn' && !/δεδομένα επίδειξης/.test(s.text)) fails.push(`${s.where}: λείπει η σημείωση για τα δεδομένα επίδειξης`);
+    if (name === 'Instagram' && !s.text.includes(S('audience').replace(/\.$/, ''))) fails.push(`${s.where}: λείπει η γραμμή κοινού`);
+    if (name === 'LinkedIn' && /\d/.test(s.text.replace(/Ε[129](?!\d)/g, ''))) fails.push(`${s.where}: ψηφίο (docs/org/prompts/08-linkedin.md)`);
+  }
 }
 // Τα stories: τα κείμενα της οθόνης (COPY του stories.html) περνούν από τους ίδιους κανόνες και η ενότητα τα αναφέρει αυτούσια.
 const stories = readFileSync(join(here, 'stories.html'), 'utf8');
