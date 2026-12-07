@@ -9084,21 +9084,20 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    (`.pf-opt`) φεύγουν όπου δεν χωρούν· όσες λένε κατάσταση μένουν. */
 .pf-sum .tn-sum-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .pf-sum .tn-sum-row {
-  grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 12px; row-gap: 2px;
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; row-gap: 2px;
   align-items: center; padding: 10px 0;
 }
-.pf-sum .tn-sum-ico { grid-row: 1 / span 2; width: 28px; height: 28px; border-radius: 8px; }
-.pf-sum .tn-sum-name { grid-column: 2; grid-row: 1; font-size: var(--fs-sm); color: var(--text-secondary); }
-.pf-sum-line { grid-column: 2; grid-row: 2; display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 6px; min-width: 0; }
+/* ΧΩΡΙΣ ΤΑ ΕΙΚΟΝΙΔΙΑ ΣΕ ΚΟΥΤΑΚΙΑ (σχέδιο 6): πορτοφόλι, απόδειξη, ημερολόγιο
+   και λίστα σε τετράγωνα με φόντο, δίπλα σε λέξεις που λένε ήδη το ίδιο. */
+.pf-sum .tn-sum-name { grid-column: 1; grid-row: 1; font-size: var(--fs-sm); color: var(--text-secondary); }
+.pf-sum-line { grid-column: 1; grid-row: 2; display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 6px; min-width: 0; }
+.pf-yield .kpi-value { --kpi-max: 18px; }
 .pf-sum .tn-sum-val { font-size: var(--fs-md); }
 /* ΤΟ ΠΟΣΟ ΧΩΡΑ ΠΑΝΤΑ ΟΛΟΚΛΗΡΟ. Στο τηλέφωνο το εικονίδιο μπαίνει δίπλα στο όνομα
    και το ποσό παίρνει όλο το πλάτος του πλακιδίου· το μέγεθος πέφτει από το 14
    όσο χρειάζεται για τους χαρακτήρες του μακρύτερου ποσού (`--pf-chars`, από το
    PortfolioTab), ποτέ κάτω από 11. Ψηφία και τελείες ≈ 0,62em σε έντονα. */
 @media (max-width: 599px) {
-  .pf-sum .tn-sum-row { grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; }
-  .pf-sum .tn-sum-ico { grid-row: 1; width: 22px; height: 22px; border-radius: 6px; }
-  .pf-sum .tn-sum-ico svg { width: 13px; height: 13px; }
   .pf-sum-line { grid-column: 1 / -1; container-type: inline-size; }
   .pf-sum .tn-sum-val { font-size: max(11px, min(var(--fs-md), calc(100cqi / (var(--pf-chars, 12) * 0.62)))); }
 }
@@ -9120,10 +9119,11 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 }
 .pf-pending {
   display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 7px;
-  border-radius: 10px; box-sizing: border-box; background: var(--bg-elevated); border: 1px solid var(--border-default);
-  color: var(--text-primary); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
+  border-radius: 10px; box-sizing: border-box; background: var(--bg-elevated);
+  color: var(--text-primary); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
 }
-.pf-pending[data-tone="warning"] { background: var(--warning-soft); border-color: var(--warning-border); color: var(--warning-on-container); }
+/* Χωρίς περίγραμμα (σχέδιο 6): το φόντο αρκεί για να διαβαστεί ως μετρητής. */
+.pf-pending[data-tone="warning"] { background: var(--warning-soft); color: var(--warning-on-container); }
 
 /* Το επιλεγμένο κομμάτι ΚΑΘΕ τμηματικού επιλογέα (Ενοικιαστές, Αρχείο,
    Ημερολόγιο) και η εστίαση της αναζήτησης παίρνουν το accent: ήταν γκρι
