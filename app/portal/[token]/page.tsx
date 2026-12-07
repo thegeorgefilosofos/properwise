@@ -15,7 +15,7 @@ import BrandMark from '@/components/BrandMark';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { T, Btn, InfoBanner, Disclosure, feAuto, feOr, fdLong, ABSENT_DATE } from '@/components/Theme';
+import { T, Btn, Badge, InfoBanner, Disclosure, feAuto, feOr, fdLong, ABSENT_DATE } from '@/components/Theme';
 import { MONTHS_NOM } from '@/lib/core/months';
 import { fmtFor } from '@/lib/core/format';
 import { callPortalWrite, portalWriteMessage, portalWriteOutcome, PORTAL_SAY, type RpcCall } from '@/lib/portal/writes';
@@ -25,6 +25,7 @@ import LangSwitcher from '@/app/LangSwitcher';
 import { payLink, groupIban, hasDue as owes } from '@/lib/portal/view';
 import { rentRf } from '@/lib/rent/reference';
 import PayRent from './PayRent';
+import { athensToday } from '@/lib/core/time';
 
 interface DueItem { id: string; year: number; month: number; amount: number; due_date: string | null; declared: boolean }
 
@@ -425,6 +426,18 @@ export default function TenantPortal() {
               const iban = data.payee?.iban || data.tenant.rent_iban;
               const beneficiary = data.payee?.beneficiary || null;
               const payItem = due ? (data.due.find(d => d.id === payId) ?? data.due.find(d => !d.declared) ?? data.due[0]) : null;
+              // ═══ Η ΚΑΤΑΣΤΑΣΗ, ΜΕ ΤΑ ΧΡΩΜΑΤΑ ΤΗΣ ΕΦΑΡΜΟΓΗΣ ════════════════════════
+              // Καθυστερεί (κόκκινο): πέρασε η προθεσμία και δεν δηλώθηκε. Δηλώθηκε
+              // (accent): περιμένει τον ιδιοκτήτη. Εκκρεμεί (πορτοκαλί): μέσα στην
+              // προθεσμία. Πληρωμένο (πράσινο): τίποτα ανοιχτό.
+              const today = athensToday();
+              const stateOf = (d: DueItem) => d.declared ? 'declared' : d.due_date && d.due_date < today ? 'late' : 'due';
+              const chip = (st: 'declared' | 'late' | 'due') => st === 'late'
+                ? <Badge tone="negative">{E ? E.statusLate : 'Καθυστερεί'}</Badge>
+                : st === 'declared' ? <Badge tone="accent">{E ? E.statusDeclared : 'Δηλώθηκε'}</Badge>
+                : <Badge tone="warning">{E ? E.statusDue : 'Εκκρεμεί'}</Badge>;
+              const overall = due ? (data.due.some(d => stateOf(d) === 'late') ? 'late' : data.due.every(d => d.declared) ? 'declared' : 'due') : null;
+              const firstDue = data.due.map(d => d.due_date).filter(Boolean).sort()[0] ?? null;
               const pay = (link || iban) ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16, ...(due ? { marginBottom: 20 } : { borderTop: '1px solid var(--border-subtle)', marginTop: 14, paddingTop: 16 }) }}>
                   {!due && <div style={{ ...label, marginBottom: 0 }}>{E ? E.payMethod : 'Τρόπος πληρωμής'}</div>}
@@ -444,9 +457,10 @@ export default function TenantPortal() {
                       μένει ο IBAN σκέτος, για πάγια εντολή. */}
                   {iban && payItem && (
                     <PayRent iban={iban} beneficiary={beneficiary} amount={payItem.amount} amountText={money(payItem.amount)}
-                      rf={rentRf(payItem.id, payItem.year, payItem.month)}
+                      rf={rentRf(payItem.id, payItem.year, payItem.month)} period={monthOf(payItem.month, payItem.year)} primary={!link}
                       w={E ? { title: E.payRent, qrHint: E.qrHint, qrAlt: E.qrAlt, beneficiary: E.beneficiary, iban: 'IBAN', amount: E.amount,
-                        reference: E.reference, referenceNote: E.referenceNote, copy: E.copy, copied: E.copied, iris: E.iris } : undefined} />
+                        reference: E.reference, referenceNote: E.referenceNote, copy: E.copy, copied: E.copied, iris: E.iris,
+                        copyAll: E.copyAll, copiedAll: E.copiedAll, share: E.share, howTitle: E.howTitle, howSteps: E.howSteps } : undefined} />
                   )}
                   {iban && !payItem && (
                     <div>
@@ -469,13 +483,17 @@ export default function TenantPortal() {
                   {!due ? (
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
                       <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{E ? E.due : 'Οφειλή'}</span>
-                      <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.num }}>{E ? E.nothingDue : 'Καμία εκκρεμής'}</span>
+                      <Badge tone="positive">{E ? E.statusPaid : 'Πληρωμένο'}</Badge>
                     </div>
                   ) : (
-                    <>
-                      <div style={{ ...label, marginBottom: 4 }}>{E ? E.due : 'Οφειλή'}</div>
-                      <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', color: 'var(--text-primary)', marginBottom: 16 }}>{money(data.total_due)}</div>
-                    </>
+                    <div style={{ marginBottom: 24 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, marginBottom: 8 }}>
+                        <span style={{ ...label, marginBottom: 0 }}>{E ? E.due : 'Οφειλή'}</span>
+                        {overall && chip(overall)}
+                      </div>
+                      <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', color: 'var(--text-primary)' }}>{money(data.total_due)}</div>
+                      {firstDue && <div style={{ fontSize: 14, color: 'var(--text-secondary)', marginTop: 4 }}>{E ? E.dueBy : 'Λήξη'}: {day(firstDue)}</div>}
+                    </div>
                   )}
 
                   {pay}
@@ -485,16 +503,14 @@ export default function TenantPortal() {
                       <div style={{ display: 'flex', flexDirection: 'column', borderTop: '1px solid var(--border-subtle)' }}>
                         {data.due.map((item, i) => (
                           <div key={item.id} style={{ padding: '14px 0 0', ...(i < data.due.length - 1 ? { paddingBottom: 14, borderBottom: '1px solid var(--border-subtle)' } : {}) }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
-                              <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>{monthOf(item.month, item.year)}</span>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
+                              <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>{monthOf(item.month, item.year)} {chip(stateOf(item))}</span>
                               <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{money(item.amount)}</span>
                             </div>
-                            <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>{E ? E.dueBy : 'Λήξη προθεσμίας'}: {day(item.due_date)}</div>
+                            <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>{E ? E.dueBy : 'Λήξη'}: {day(item.due_date)}</div>
                             <div style={{ marginTop: 10 }}>
                               {item.declared ? (
-                                <span style={{ display: 'inline-block', background: 'var(--warning-soft)', border: '1px solid var(--warning-border)', color: 'var(--warning)', fontSize: 12, fontWeight: 600, lineHeight: 1.4, borderRadius: T.radius.chip, padding: '6px 12px' }}>
-                                  {E ? E.declared : 'Δηλώθηκε, σε επιβεβαίωση από τον ιδιοκτήτη'}
-                                </span>
+                                <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>{E ? E.declared : 'Περιμένει τον ιδιοκτήτη.'}</div>
                               ) : (
                                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                                   <Btn variant="secondary" onClick={() => declarePayment(item.id)} disabled={declareBusyId === item.id}>{declareBusyId === item.id ? (L ? L.sending : 'Αποστολή…') : (E ? E.declare : 'Πλήρωσα')}</Btn>

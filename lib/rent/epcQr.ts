@@ -68,3 +68,11 @@ export function epcPayload(input: EpcInput): string | null {
   while (bytes(out) > EPC_MAX_BYTES && name.length > 1) { name = [...name].slice(0, -1).join('').trimEnd(); out = build(); }
   return bytes(out) <= EPC_MAX_BYTES ? out : null;
 }
+
+/**
+ * Το μέγεθος του QR στην πύλη σε εικονοστοιχεία CSS και η ζώνη ησυχίας σε
+ * modules (4, ISO/IEC 18004). Με 240 και το μεγαλύτερο QR που χωρά στα 331
+ * byte, κάθε module είναι πάνω από 3 εικονοστοιχεία CSS· σε οθόνη 2x, 6 φυσικά.
+ * Το φυλάει το lib/rent/payQr.test.ts.
+ */
+export const PAY_QR = { size: 240, margin: 4 } as const;

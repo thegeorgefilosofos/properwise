@@ -223,7 +223,7 @@
     },
     "app/portal/[token]/page.tsx": {
       "primary": 3,
-      "words": 192
+      "words": 191
     },
     "app/prothesmies/[mina]/page.tsx": {
       "primary": 0,
