@@ -137,7 +137,7 @@ for (const [w, h, label] of [[1440, 900, 'υπολογιστής 1440'], [820, 1
   // κατέβει κάτω από το κάδρο, ο επισκέπτης του κινητού βλέπει μόνο κείμενο,
   // δηλαδή το σφάλμα της παλιάς σελίδας που ξεκινούσε το προϊόν στα ~1080px.
   const hero = await p.evaluate(() => {
-    const phone = document.querySelector('.hm-hero .hm-phone')
+    const phone = [...document.querySelectorAll('.hm-hero :is(.hm-phone, .hm-scene)')].find(e => e.getClientRects().length)
     const cta = document.querySelector('.hm-hero .hm-cta')
     if (!phone || !cta) return null
     return { phone: Math.round(phone.getBoundingClientRect().top), cta: Math.round(cta.getBoundingClientRect().bottom), vh: innerHeight }
@@ -385,10 +385,9 @@ for (const w of [1280, 1440, 1920]) {
     // ΝΕΑ ΑΡΧΙΚΗ (06/12/2026): το «όσα δεν βρήκαμε αλλού» και τα τρία βήματα.
     document.querySelectorAll('.hm-only-grid b').forEach(el => { if (n(el) > 1) bad.push(`τίτλος «${txt(el)}» ${n(el)} γραμμές`) })
     document.querySelectorAll('.hm-only-grid p').forEach(el => { if (n(el) > 2) bad.push(`λεζάντα «${txt(el)}» ${n(el)} γραμμές`) })
-    document.querySelectorAll('.hm-steps span').forEach(el => { if (n(el) > 2) bad.push(`βήμα «${txt(el)}» ${n(el)} γραμμές`) })
-    return { bad, count: document.querySelectorAll('.hm-only-grid b, .hm-only-grid p, .hm-steps span').length }
+    return { bad, count: document.querySelectorAll('.hm-only-grid b, .hm-only-grid p').length }
   })
-  ok(`τίτλοι σε μία γραμμή, λεζάντες σε δύο, στα ${w}`, lines.count >= 11 && lines.bad.length === 0, lines.bad.join(' · ') || `${lines.count} στοιχεία`)
+  ok(`τίτλοι σε μία γραμμή, λεζάντες σε δύο, στα ${w}`, lines.count >= 8 && lines.bad.length === 0, lines.bad.join(' · ') || `${lines.count} στοιχεία`)
   await p.close()
 }
 
@@ -452,7 +451,9 @@ for (const path of ['/', '/ypologismos-enfia']) for (const [w, h] of [[320, 568]
 // αυτοματισμούς και έβγαλε την ενότητα myDATA (μπήκε στους αυτοματισμούς):
 // 7.465 και 9.752, με τον επιλογέα αναγνώστη στο hero. Ζητήθηκαν από τον
 // ιδιοκτήτη· το ταβάνι ανεβαίνει με το ίδιο περιθώριο των ~200.
-const HEIGHT_CEILING = { 1440: 7700, 390: 9950 }
+// Η v5 της ίδιας μέρας έβγαλε τη στοίβα (το Ε9 σε βάθος το δείχνει πια το hero):
+// περίπου 6.700 και 7.900. Το ταβάνι γυρνά στις τιμές πριν από τη νέα αρχική.
+const HEIGHT_CEILING = { 1440: 7250, 390: 9500 }
 for (const [w, h] of [[1440, 900], [390, 844]]) {
   const p = await newPage({ viewport: { width: w, height: h } })
   await p.goto(BASE + '/', { waitUntil: 'networkidle' })

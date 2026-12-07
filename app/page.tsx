@@ -18,15 +18,14 @@ import { ratePct } from '@/app/odigos/taxText';
 import { ACCENT, TEXT, LINE, wrap } from './landingKit'
 import {
   FAQ_VISIBLE, FAQ, faqForSchema, LANDING_PLANS, FEATURED_PLAN, SECURITY,
-  homeNoa, HOME_KICKER, HOME_AUDIENCES, HOME_STACK, HOME_AUTO, HOME_AUTO_TITLE, HOME_FEATURES, HOME_ONLY, HOME_ONLY_TITLE, HOME_CLOSE,
+  homeNoa, HOME_KICKER, HOME_AUDIENCES, HOME_AUTO, HOME_AUTO_TITLE, HOME_FEATURES, HOME_ONLY, HOME_ONLY_TITLE, HOME_CLOSE,
 } from './landingContent'
 import { FaqList, SectionHead } from './LandingParts'
 import { LandingStyles } from './LandingStyles'
 import { HomeStyles } from './HomeStyles'
 import HomeDepth from './HomeDepth'
 import {
-  Phone, HeroScreen, E9Screen, TaxScreen, AccountantScreen, TenantScreen, ManagerScreen,
-  StackLayers,
+  Phone, HeroScene, ReminderScreen, RentScreen, AccountantScreen, TenantScreen, ManagerScreen,
 } from './HomeScreens'
 import { languageAlternates } from '@/lib/i18n/paths'
 import { DEMO_PROPERTY, demoSummary } from '@/lib/demo/sample'
@@ -153,7 +152,7 @@ const STATS = [
 ];
 
 /** Η οθόνη κάθε ενότητας, με τη σειρά του HOME_FEATURES. */
-const SCREENS = [E9Screen, TaxScreen, AccountantScreen] as const;
+const SCREENS = [ReminderScreen, RentScreen, AccountantScreen] as const;
 
 export default async function Landing() {
   // Η συνεδρία χρησιμοποιείται ΜΟΝΟ για να γράφει το κουμπί «Πίνακας» αντί για
@@ -244,27 +243,10 @@ export default async function Landing() {
           </div>
           <div className="hm-stage">
             {HOME_AUDIENCES.map(x => {
-              const Screen = x.id === 'tenant' ? TenantScreen : x.id === 'manager' ? ManagerScreen : HeroScreen;
+              if (x.id === 'owner') return <div key={x.id} className="hm-for hm-for-owner"><HeroScene label={x.screen} /></div>;
+              const Screen = x.id === 'tenant' ? TenantScreen : ManagerScreen;
               return <div key={x.id} className={`hm-for hm-for-${x.id}`}><Phone label={x.screen}><Screen /></Phone></div>;
             })}
-          </div>
-        </div>
-      </section>
-
-      {/* ── Η ΣΤΙΓΜΗ ΣΕ ΒΑΘΟΣ: ΤΕΣΣΕΡΑ ΕΠΙΠΕΔΑ ΠΟΥ ΔΕΝΟΥΝ ΣΤΗΝ ΚΥΛΙΣΗ ───────────
-          Ισομετρική στοίβα σε CSS 3D. Το HomeDepth γράφει πόσο κοντά στο κέντρο
-          της οθόνης είναι (`--hm-open`)· με μειωμένη κίνηση μένει δεμένη. */}
-      <section id="pos-leitourgei" className="hm-sec lp-reveal" style={{ scrollMarginTop: 72 }}>
-        <div className="hm-stack-wrap" style={wrap} data-depth="stack">
-          <div>
-            <h2 className="hm-h2">{HOME_STACK.h}</h2>
-            <ol className="hm-steps">
-              {HOME_STACK.layers.map(x => <li key={x.t}><b>{x.t}</b><span>{x.d}</span></li>)}
-            </ol>
-          </div>
-          <div className="hm-stack-stage" aria-hidden="true">
-            <div className="hm-stack" data-nohy=""><StackLayers /></div>
-            <div className="hm-stack-floor" />
           </div>
         </div>
       </section>
@@ -291,7 +273,7 @@ export default async function Landing() {
       {HOME_FEATURES.map((f, i) => {
         const Screen = SCREENS[i];
         return (
-          <section key={f.over} className="hm-sec lp-reveal">
+          <section key={f.over} id={i === 0 ? 'pos-leitourgei' : undefined} className="hm-sec lp-reveal" style={i === 0 ? { scrollMarginTop: 72 } : undefined}>
             <div className={i % 2 ? 'hm-feat hm-feat-flip' : 'hm-feat'} style={wrap}>
               <div className="hm-feat-text">
                 <p className="hm-over">{f.over}</p>

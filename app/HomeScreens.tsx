@@ -1,8 +1,9 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { ACCOUNTANT_LINK_DAYS } from '@/lib/data/accountantLink';
 import { ATAK_DIGITS } from '@/lib/property/atak';
-import { DEMO_PROPERTY, demoEnfia, demoSummary } from '@/lib/demo/sample';
+import { DEMO_PROPERTY, demoEnfia, demoRents, demoSummary } from '@/lib/demo/sample';
+import { MONTHS_NOM } from '@/lib/core/months';
 import { taxObligationsHorizon, type TaxObligation } from '@/lib/tax/greekTaxCalendar';
 import { athensToday, daysUntil } from '@/lib/core/time';
 import { fe, fn, grDate } from '@/lib/core/format';
@@ -97,101 +98,127 @@ const AppBar = ({ title, sub }: { title: string; sub?: string }) => (
   </div>
 );
 
-/** Η οθόνη του hero: το ακίνητο που στήθηκε από το Ε9, ο ΕΝΦΙΑ του και η επόμενη προθεσμία. */
-export function HeroScreen() {
+// ═══════════════════════════════════════════════════════════════════════════
+// Η ΣΚΗΝΗ ΤΟΥ HERO (v5, 07/12/2026): ΤΟ Ε9 ΓΙΝΕΤΑΙ ΑΚΙΝΗΤΟ, ΕΝΦΙΑ ΚΑΙ ΠΡΟΘΕΣΜΙΑ
+// ─────────────────────────────────────────────────────────────────────────
+// Ένα χαρτί Ε9 ακουμπά σε επίπεδο με προοπτική. Από τις γραμμές του σηκώνονται
+// τρεις κάρτες της εφαρμογής, σε τρία βάθη: το ακίνητο, ο ΕΝΦΙΑ του και η
+// επόμενη προθεσμία. Είναι η μία στιγμή που έχει μόνο αυτό το προϊόν.
+//
+// Όλα CSS 3D (`perspective`, `preserve-3d`), χωρίς βιβλιοθήκη και χωρίς εικόνα.
+// Το HomeDepth γράφει δείκτη και κύλιση (`--hm-px`, `--hm-py`, `--hm-sy`): η
+// σκηνή γέρνει με τον δείκτη και οι κάρτες ανεβαίνουν λίγο ακόμη όσο κυλάς.
+// Σε ηρεμία οι κάρτες είναι ήδη στη θέση τους και πλήρως ορατές. Η είσοδος
+// κινεί μόνο το βάθος, ποτέ τη διαφάνεια.
+//
+// Τα ποσά και οι ημερομηνίες βγαίνουν από τις ίδιες συναρτήσεις με την
+// εφαρμογή: `DEMO_PROPERTY`, `demoEnfia`, `taxObligationsHorizon`.
+// ═══════════════════════════════════════════════════════════════════════════
+export function HeroScene({ label }: { label: string }) {
   const year = Number(athensToday().slice(0, 4));
   const enfia = demoEnfia(year).result.annual;
   const [next] = nextDeadlines(1);
-  return (
-    <>
-      <AppBar title="Τα ακίνητά μου" />
-      <div className="hm-sc-body">
-        <div className="hm-banner">
-          <span className="hm-banner-ico"><Ico d={I.doc} /></span>
-          <span><b>Ε9 από το myAADE</b><br />1 ακίνητο έτοιμο για καταχώρηση</span>
-        </div>
-        <div className="hm-card">
-          <div className="hm-prop-name">{DEMO_PROPERTY.name}</div>
-          <div className="hm-muted">{DEMO_PROPERTY.address}</div>
-          <div className="hm-chips">
-            <span className="hm-chip">{fn(DEMO_PROPERTY.sqm)} τ.μ.</span>
-            <span className="hm-chip">{DEMO_PROPERTY.floor}ος όροφος</span>
-            <span className="hm-chip">Έτος {DEMO_PROPERTY.yearBuilt}</span>
-          </div>
-          <div className="hm-row hm-row-line"><span>ΕΝΦΙΑ {year}</span><b>{fe(enfia)}</b></div>
-          {next && <div className="hm-row"><span>Επόμενη προθεσμία</span><b>{grDate(next.o.date)}</b></div>}
-        </div>
-        <div className="hm-label">Φάκελος</div>
-        <div className="hm-card">
-          {['Μισθωτήριο', 'Ε9 από το myAADE', 'Πράξη ΕΝΦΙΑ'].map((t, i) => (
-            <div key={t} className={i ? 'hm-row hm-row-line' : 'hm-row'}>
-              <span className="hm-doc"><Ico d={I.doc} size={13} /></span><span className="hm-grow">{t}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-      <Tabs on={0} />
-    </>
-  );
-}
-
-/** Ε9 → ακίνητο: τα πεδία που διαβάστηκαν, πριν από την καταχώρηση. */
-export function E9Screen() {
   const rows: [string, string][] = [
-    ['ΑΤΑΚ', `${ATAK_DIGITS} ψηφία`],
+    ['ΑΤΑΚ', '•'.repeat(ATAK_DIGITS)],
     ['Τ.Κ.', DEMO_PROPERTY.postalCode],
-    ['Επιφάνεια', `${fn(DEMO_PROPERTY.sqm)} τ.μ.`],
+    ['Επιφάνεια', `${fn(DEMO_PROPERTY.sqm)}\u00a0τ.μ.`],
     ['Έτος κατασκευής', String(DEMO_PROPERTY.yearBuilt)],
     ['Όροφος', `${DEMO_PROPERTY.floor}ος`],
   ];
   return (
-    <>
-      <AppBar title="Εισαγωγή από Ε9" sub="Βεβαίωση περιουσιακής κατάστασης" />
-      <div className="hm-sc-body">
-        <div className="hm-card">
+    <figure className="hm-scene" aria-label={label} data-depth="">
+      <div className="hm-scene-in" aria-hidden="true" data-nohy="">
+        <div className="hm-desk" />
+        <div className="hm-e9">
+          <div className="hm-e9-top"><span>myAADE</span><span>Ε9</span></div>
+          <div className="hm-e9-t">Δήλωση στοιχείων ακινήτων</div>
+          <div className="hm-e9-s">Πίνακας 1 · {year}</div>
+          <div className="hm-e9-rows">
+            {rows.map(([k, v]) => (
+              <div key={k} className="hm-e9-row"><span>{k}</span><b>{v}</b></div>
+            ))}
+          </div>
+          <div className="hm-e9-lines"><i /><i /><i /><i /></div>
+          <div className="hm-e9-scan" />
+        </div>
+        <div className="hm-lift hm-lift-1">
+          <div className="hm-lift-k"><Ico d={I.home} size={14} />Ακίνητο</div>
           <div className="hm-prop-name">{DEMO_PROPERTY.name}</div>
           <div className="hm-muted">{DEMO_PROPERTY.address}</div>
-          {rows.map(([k, v]) => (
-            <div key={k} className="hm-row hm-row-line">
-              <span className="hm-grow hm-muted">{k}</span><b>{v}</b>
-            </div>
-          ))}
+          <div className="hm-chips">
+            <span className="hm-chip">{fn(DEMO_PROPERTY.sqm)}{' '}τ.μ.</span>
+            <span className="hm-chip">{DEMO_PROPERTY.floor}ος όροφος</span>
+            <span className="hm-chip">{DEMO_PROPERTY.yearBuilt}</span>
+          </div>
         </div>
-        <div className="hm-note"><Ico d={I.lock} size={14} />Το PDF διαβάστηκε στη συσκευή σου</div>
-        <div className="hm-btn">Καταχώρηση</div>
+        <div className="hm-lift hm-lift-2">
+          <div className="hm-lift-k">ΕΝΦΙΑ {year}</div>
+          <div className="hm-lift-n">{fe(enfia)}</div>
+        </div>
+        {next && (
+          <div className="hm-lift hm-lift-3">
+            <div className="hm-lift-k"><Ico d={I.cal} size={14} />Επόμενη προθεσμία</div>
+            <div className="hm-lift-d">{next.o.title}</div>
+            <div className="hm-muted">{grDate(next.o.date)} · {inDays(next.days)}</div>
+          </div>
+        )}
       </div>
-    </>
+    </figure>
   );
 }
 
-/** ΕΝΦΙΑ και προθεσμίες: το ποσό από τη μηχανή, οι ημερομηνίες από το ημερολόγιο. */
-export function TaxScreen() {
-  const year = Number(athensToday().slice(0, 4));
-  const e = demoEnfia(year);
+/** Η υπενθύμιση: η επόμενη προθεσμία ως ειδοποίηση, με «Πλήρωσα» (lib/reminders/payLink.ts). */
+export function ReminderScreen() {
+  const today = athensToday();
   const list = nextDeadlines(3);
+  const [first] = list;
+  const day = new Intl.DateTimeFormat('el-GR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Athens' }).format(new Date(today + 'T12:00:00Z'));
+  return (
+    <div className="hm-lock">
+      <div className="hm-lock-day">{day}</div>
+      {first && (
+        <div className="hm-notif">
+          <div className="hm-notif-h"><span className="hm-notif-app"><Ico d={I.bell} size={12} /></span>PROPERWISE<span className="hm-grow" /><span className="hm-muted">{inDays(first.days)}</span></div>
+          <div className="hm-notif-t">{first.o.title}</div>
+          <div className="hm-notif-b">Λήγει {grDate(first.o.date)}. {DEMO_PROPERTY.name}.</div>
+          <div className="hm-notif-acts"><span className="hm-act hm-act-on">Πλήρωσα</span><span className="hm-act">Άνοιγμα</span></div>
+        </div>
+      )}
+      <div className="hm-lock-list">
+        {list.slice(1).map(({ o, days }) => (
+          <div key={o.id} className="hm-notif hm-notif-quiet">
+            <div className="hm-notif-t">{o.title}</div>
+            <div className="hm-notif-b">{grDate(o.date)} · {inDays(days)}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Τα ενοίκια: οι τελευταίοι μήνες της κλεισμένης χρήσης, με την ημέρα που μπήκε το καθένα. */
+export function RentScreen() {
+  const s = demoSummary(athensToday());
+  const rents = demoRents(s.year).slice(-4).reverse();
+  const late = rents.find(r => !r.paidDate.startsWith(String(s.year)));
   return (
     <>
-      <AppBar title="Φόροι" sub={DEMO_PROPERTY.name} />
+      <AppBar title="Ενοίκια" sub={`${DEMO_PROPERTY.name} · ${s.year}`} />
       <div className="hm-sc-body">
         <div className="hm-card hm-hero-num">
-          <div className="hm-muted">ΕΝΦΙΑ {year}</div>
-          <div className="hm-big">{fe(e.result.annual)}</div>
-          <div className="hm-chips">
-            <span className="hm-chip">{fn(DEMO_PROPERTY.sqm)} τ.μ.</span>
-            {e.result.reductionPct > 0 && <span className="hm-chip">Μείωση {e.result.reductionPct}%</span>}
-          </div>
+          <div className="hm-muted">Εισπράχθηκαν μέσα στο {s.year}</div>
+          <div className="hm-big">{fe(s.collected)}</div>
+          {late && <div className="hm-muted">Ο {MONTHS_NOM[late.month - 1]} μπήκε στο {s.year + 1} και μετρά εκεί</div>}
         </div>
-        <div className="hm-label">Προθεσμίες</div>
         <div className="hm-card">
-          {list.map(({ o, days }, i) => (
-            <div key={o.id} className={i ? 'hm-row hm-row-line' : 'hm-row'}>
-              <span className={o.kind.startsWith('enfia') ? 'hm-dot hm-dot-accent' : 'hm-dot hm-dot-warn'} />
-              <span className="hm-grow">{o.title}<br /><small className="hm-muted">{grDate(o.date)} · {inDays(days)}</small></span>
+          {rents.map((r, i) => (
+            <div key={r.month} className={i ? 'hm-row hm-row-line' : 'hm-row'}>
+              <span className="hm-grow">{MONTHS_NOM[r.month - 1]}<br /><small className="hm-muted">Μπήκε {grDate(r.paidDate)}</small></span>
+              <b>{fe(r.amount)}</b>
             </div>
           ))}
         </div>
       </div>
-      <Tabs on={2} />
     </>
   );
 }
@@ -263,34 +290,6 @@ export function ManagerScreen() {
         </div>
       </div>
       <Tabs on={0} />
-    </>
-  );
-}
-
-/** Η στοίβα σε βάθος: τέσσερα επίπεδα που δένουν στην κύλιση. Περιεχόμενο από τον κώδικα. */
-export function StackLayers() {
-  const year = Number(athensToday().slice(0, 4));
-  const e = demoEnfia(year);
-  const [next] = nextDeadlines(1);
-  const s = demoSummary(athensToday());
-  return (
-    <>
-      <div className="hm-layer" style={{ '--hm-i': 0 } as CSSProperties}>
-        <div className="hm-layer-h"><Ico d={I.doc} size={15} />Ε9 · myAADE</div>
-        <div className="hm-layer-lines"><i /><i /><i /><i style={{ width: '60%' }} /></div>
-      </div>
-      <div className="hm-layer" style={{ '--hm-i': 1 } as CSSProperties}>
-        <div className="hm-layer-h"><Ico d={I.home} size={15} />{DEMO_PROPERTY.name}</div>
-        <div className="hm-chips"><span className="hm-chip">{fn(DEMO_PROPERTY.sqm)}{'\u00a0'}τ.μ.</span><span className="hm-chip">{DEMO_PROPERTY.floor}ος όροφος</span><span className="hm-chip">{DEMO_PROPERTY.yearBuilt}</span></div>
-      </div>
-      <div className="hm-layer" style={{ '--hm-i': 2 } as CSSProperties}>
-        <div className="hm-layer-h"><Ico d={I.cal} size={15} />ΕΝΦΙΑ {year} · {fe(e.result.annual)}</div>
-        {next && <div className="hm-muted">{next.o.title} · {grDate(next.o.date)}</div>}
-      </div>
-      <div className="hm-layer" style={{ '--hm-i': 3 } as CSSProperties}>
-        <div className="hm-layer-h"><Ico d={I.link} size={15} />Φάκελος λογιστή · {s.year}</div>
-        <div className="hm-muted">Ενοίκια {fe(s.collected)} · Ε2 .xlsx</div>
-      </div>
     </>
   );
 }
