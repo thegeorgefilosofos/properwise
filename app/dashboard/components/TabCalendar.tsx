@@ -516,13 +516,13 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
     {calAlert&&(
       <button type="button" className="cal-alerts" onClick={()=>setViewMode('agenda')}
         style={{ display:'inline-flex', alignItems:'center', gap:6, minHeight:T.h.md, padding:0, border:0, background:'transparent', color:'var(--text-secondary)', fontFamily:T.font.sans, fontSize:'var(--fs-xs)', textAlign:'left', cursor:'pointer' }}>
-        <span aria-hidden="true" style={{ width:8, height:8, borderRadius: T.radius.pill, flexShrink:0, background: overdue.length>0 ? 'var(--negative)' : 'var(--warning)' }}/>
-        <span style={{ fontVariantNumeric:'tabular-nums' }}>{calAlert}</span>
+        {/* Χωρίς κουκκίδα (σχέδιο 7): το χρώμα το κρατά το ίδιο το κείμενο, μόνο όταν κάτι έληξε. */}
+        <span style={{ fontVariantNumeric:'tabular-nums', fontWeight:500, color: overdue.length>0 ? 'var(--negative)' : 'var(--text-secondary)' }}>{calAlert}</span>
         <ChevronRight size={14} aria-hidden="true" style={{ color:'var(--text-tertiary)', flexShrink:0 }}/>
       </button>
     )}
     {onOpenTasks&&(
-      <LinkBtn onClick={onOpenTasks}>
+      <LinkBtn tone="quiet" onClick={onOpenTasks}>
         {C ? C.tasks : 'Εκκρεμότητες'}{openTasks > 0 && <span style={{ fontFamily: T.font.num, fontVariantNumeric:'tabular-nums', color:'var(--text-tertiary)', fontWeight:500, marginLeft:6 }}>{openTasks}</span>}
       </LinkBtn>
     )}
