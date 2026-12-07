@@ -196,6 +196,25 @@ const near = (a: number, b: number, eps = 0.02) => Math.abs(a - b) <= eps
   ok('firstYearTotal = annual + advance', near(prov.firstYearTotal, prov.annualTaxTotal + prov.advanceTax))
 }
 
+// ── Προκαταβολή ατομικής 50% από το φορολογικό έτος 2027 ──────────────────────
+// Άρθρο 12 ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026): στην παρ. 1 άρθρου 69 ΚΦΕ «οι
+// λέξεις «πενήντα πέντε τοις εκατό (55%)» αντικαθίστανται από τις λέξεις «πενήντα
+// τοις εκατό (50%)»». Άρθρο 53 παρ. 6: ισχύει «για την προκαταβολή φόρου που
+// βεβαιώνεται με την πράξη διοικητικού προσδιορισμού φόρου εισοδήματος του
+// φορολογικού έτους 2027 και επόμενων». Τα νομικά πρόσωπα (80%) δεν αλλάζουν.
+{
+  const s26 = incomeStatement({ regime: 'business', grossIncome: 30000, taxYear: 2026 })
+  const s27 = incomeStatement({ regime: 'business', grossIncome: 30000, taxYear: 2027 })
+  const s28 = incomeStatement({ regime: 'business', grossIncome: 30000, taxYear: 2028 })
+  ok('φορολογικό έτος 2026: 55%', near(s26.advanceTax, s26.incomeTax * 0.55))
+  ok('φορολογικό έτος 2027: 50%', near(s27.advanceTax, s27.incomeTax * 0.50))
+  ok('φορολογικό έτος 2028: 50%', near(s28.advanceTax, s28.incomeTax * 0.50))
+  const n27 = incomeStatement({ regime: 'business', grossIncome: 30000, taxYear: 2027, firstThreeYears: true })
+  ok('2027, πρώτη τριετία: μισό του 50%', near(n27.advanceTax, n27.incomeTax * 0.25))
+  const c27 = incomeStatement({ regime: 'business', businessForm: 'company', grossIncome: 30000, taxYear: 2027 })
+  ok('2027, νομικό πρόσωπο: μένει 80%', near(c27.advanceTax, c27.incomeTax * 0.80))
+}
+
 // ── Απόσβεση κτιρίου (4%) εκπίπτει για επιχείρηση ────────────────────────────
 {
   const a = incomeStatement({ regime: 'business', grossIncome: 20000 })

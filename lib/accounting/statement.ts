@@ -34,6 +34,12 @@ export { PRESUMPTIVE_DEDUCTION_RATE }
 
 export interface StatementInput {
   regime: TaxRegime
+  /**
+   * Το φορολογικό έτος του εισοδήματος. Το διαβάζει η προκαταβολή φόρου της
+   * ατομικής (55% έως το 2026, 50% από το 2027, άρθρο 12 ν. 5355/2026). Χωρίς
+   * αυτό, οι κανόνες του 2026.
+   */
+  taxYear?: number
   /** Μεικτά έσοδα περιόδου (εισπραγμένο ενοίκιο ή μεικτά βραχυχρόνιας). */
   grossIncome: number
   /** Εκπιπτόμενα λειτουργικά έξοδα — ΜΟΝΟ για επαγγελματία (ΕΛΠ). */
@@ -204,7 +210,7 @@ export function incomeStatement(input: StatementInput): IncomeStatement {
 
   // Προκαταβολή φόρου (επιχείρηση) — έναντι επόμενου έτους, πιστώνεται του χρόνου.
   const advanceTax = business && input.overrideIncomeTax == null
-    ? cents(incomeTax * advanceTaxRate(company ? 'company' : 'sole', input.firstThreeYears))
+    ? cents(incomeTax * advanceTaxRate(company ? 'company' : 'sole', input.firstThreeYears, input.taxYear))
     : 0
   // Φόρος μερισμάτων 5% στη διανομή κερδών νομικού προσώπου.
   const distribution = company ? Math.min(1, Math.max(0, input.companyDistribution ?? 0)) : 0
