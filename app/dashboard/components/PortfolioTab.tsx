@@ -321,7 +321,7 @@ export default function PortfolioTab({ properties, userId, onSelectProperty }: P
       // (πληρωμένες + προγραμματισμένες), ίδιο ποσό με την Επισκόπηση.
       const yExp = yearExpensesOf(entries, year, today);
       const ofYear = yExp.entries;
-      const expenses = Math.round((yExp.paid + yExp.overdue) * 100) / 100;
+      const expenses = Math.round((yExp.paid + yExp.overdue + yExp.pending) * 100) / 100;
       // ΔΥΟ ΟΡΙΣΜΟΙ ΠΛΗΡΟΤΗΤΑΣ ΓΙΑ ΤΟ ΙΔΙΟ ΑΚΙΝΗΤΟ. Εδώ διαιρούσαμε με τις
       // ημέρες που πέρασαν φέτος· η καρτέλα «Πληρότητα» διαιρεί με τις
       // ΔΙΑΘΕΣΙΜΕΣ ημέρες. Το εποχιακό εξοχικό έβγαινε στο χαρτοφυλάκιο ένα

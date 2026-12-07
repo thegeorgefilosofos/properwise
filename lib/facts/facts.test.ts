@@ -91,6 +91,14 @@ ok('η παλιά ετησιοποίηση του Χαρτοφυλακίου Δ�
 const yb = yearExpenses([{ id: 'b1', amount: 50, due_date: '2026-09-30', paid: false }], expenses, YEAR, TODAY);
 ok('ληξιπρόθεσμος λογαριασμός: στο δικό του μέρος', yb.overdue === 50 && yb.paid === 9894.70 && yb.total === 10209.70);
 ok('και φαίνεται στις λέξεις', expenseParts(yb, eur).endsWith(`${EXPENSE_LABELS.overdue} 50,00€`));
+// ΕΝΑΣ ΚΑΝΟΝΑΣ ΓΙΑ ΤΟ «ΛΗΞΙΠΡΟΘΕΣΜΗ» (07/12/2026): απλήρωτη δαπάνη με παλιά
+// ημερομηνία ΧΩΡΙΣ προθεσμία δεν είναι ληξιπρόθεσμη (lib/expenses/attention.ts),
+// είναι ανεξόφλητη που μέλλει, όπως στις Δαπάνες. Το σύνολο δεν αλλάζει.
+const yp = yearExpenses([], [...expenses, { id: 'u1', date: '2026-08-30', amount: 100, paid: false, category: 'cleaning' }], YEAR, TODAY);
+ok('χωρίς προθεσμία: όχι ληξιπρόθεσμη', yp.overdue === 0, String(yp.overdue));
+ok('χωρίς προθεσμία: στο «μέλλουν»', yp.pending === 100, String(yp.pending));
+ok('το σύνολο μετρά και αυτήν', yp.total === 10259.70 && yp.total === Math.round((yp.paid + yp.scheduled + yp.overdue + yp.pending) * 100) / 100, String(yp.total));
+ok('και φαίνεται στις λέξεις', expenseParts(yp, eur).endsWith(`${EXPENSE_LABELS.pending} 100,00€`), expenseParts(yp, eur));
 // Κλεισμένο έτος: τίποτα προγραμματισμένο.
 ok('κλεισμένο έτος: όλα πληρωμένα', yearExpenses([], expenses, YEAR, '2027-02-01').scheduled === 0);
 

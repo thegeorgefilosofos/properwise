@@ -70,7 +70,7 @@ import AgendaPanel from './AgendaPanel'
 import { ActionMenu } from '@/components/ActionMenu'
 import ForecastCard from './ForecastCard'
 import { forecast12, type IncomeTaxStatement } from '@/lib/home/forecast12'
-import { cashPosition } from '@/lib/home/cash'
+import { cashPosition, payablesOfLedger } from '@/lib/home/cash'
 import { buildAgenda, attachAmounts, withCondition, type AgendaItem, type SetupLike as SetupStep } from '@/lib/home/agenda'
 import { markDone, doneLabel } from '@/lib/home/markDone'
 import { notify, notifyError } from '@/components/Toast'
@@ -475,7 +475,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // έναν μήνα μετρούσε στο «1.890,00€ ως σήμερα» ενώ ως σήμερα ήταν 1.821,00€.
   // Δύο σύνολα με δύο ονόματα: το έτος (για προβολή και αναφορά) και το ως
   // σήμερα (για τον υπότιτλο, τη Νόα και τα ευρήματα που διαιρούν με μήνες).
-  const totalExpToDate = yExp.paid + yExp.overdue;
+  const totalExpToDate = yExp.paid + yExp.overdue + yExp.pending;
   // Οι πέντε μεγαλύτερες κατηγορίες του έτους για την αναφορά PDF και οι
   // υπόλοιπες μαζί ως «Λοιπές» (02.10.2026): με σκέτες τις πέντε, το «Σύνολο
   // δαπανών» του πίνακα δεν έβγαινε ίσο με τις «Συνολικές δαπάνες» από πάνω. Παράγονται
@@ -695,14 +695,13 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // ΧΩΡΙΣ ΦΙΛΤΡΟ ΕΤΟΥΣ, επίτηδες: ο απλήρωτος λογαριασμός του περασμένου
   // Δεκεμβρίου εξακολουθεί να είναι οφειλή τον Ιανουάριο.
   //
-  // Το `due` πέφτει πίσω στην ημερομηνία της γραμμής, γιατί η σκέτη δαπάνη δεν
-  // έχει προθεσμία: χωρίς αυτό, καμία απλήρωτη δαπάνη δεν θα μετρούσε ποτέ ως
-  // ληξιπρόθεσμη.
+  // ΕΝΑΣ ΚΑΝΟΝΑΣ ΓΙΑ ΤΟ «ΛΗΞΙΠΡΟΘΕΣΜΗ» (07/12/2026): το `due` έπεφτε πίσω στην
+  // ημερομηνία της γραμμής και οι ίδιες 4 δαπάνες ήταν «όλες ληξιπρόθεσμες» εδώ,
+  // «2 ληξιπρόθεσμες, 2 μέλλουν» στις Δαπάνες. Τώρα `payablesOfLedger` και ο
+  // κανόνας του lib/expenses/attention.ts (lib/home/overdueOneRule.test.ts).
   const cash = useMemo(() => cashPosition({
     rent: rentPeriods,
-    payables: ledger.entries.map(e => ({
-      amount: e.amount, due: e.due ?? e.date, paid: e.paid, label: e.title,
-    })),
+    payables: payablesOfLedger(ledger.entries),
     today: todayIso,
   }), [rentPeriods, ledger, todayIso]);
 
