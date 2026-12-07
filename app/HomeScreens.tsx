@@ -1,11 +1,12 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { ACCOUNTANT_LINK_DAYS } from '@/lib/data/accountantLink';
 import { ATAK_DIGITS } from '@/lib/property/atak';
-import { DEMO_PROPERTY, demoEnfia, demoExpenses, demoSummary, demoYear } from '@/lib/demo/sample';
+import { DEMO_PROPERTY, demoEnfia, demoSummary, demoYear } from '@/lib/demo/sample';
 import { taxObligationsHorizon, type TaxObligation } from '@/lib/tax/greekTaxCalendar';
 import { athensToday, daysUntil } from '@/lib/core/time';
 import { fe, fn, grDate } from '@/lib/core/format';
+import { PLANS } from '@/lib/billing/plans';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ΟΙ ΟΘΟΝΕΣ ΤΗΣ ΑΡΧΙΚΗΣ, ΣΕ ΤΗΛΕΦΩΝΟ ΜΕ ΒΑΘΟΣ (06/12/2026)
@@ -18,8 +19,7 @@ import { fe, fn, grDate } from '@/lib/core/format';
 // lib/demo/sample.ts, το ίδιο φανταστικό διαμέρισμα με την προεπισκόπηση της
 // εφαρμογής. Ο ΕΝΦΙΑ βγαίνει από το `demoEnfia` (lib/billing/enfia.ts), οι
 // προθεσμίες από το `taxObligationsHorizon` (lib/tax/greekTaxCalendar.ts), τα
-// ποσά του λογιστή από το `demoSummary` (lib/accounting/statement.ts) και τα
-// παραστατικά του myDATA από το `demoExpenses`. Η σελίδα αποδίδεται ανά αίτημα,
+// ποσά του λογιστή από το `demoSummary` (lib/accounting/statement.ts). Η σελίδα αποδίδεται ανά αίτημα,
 // άρα η χρονιά και οι ημέρες ως την προθεσμία είναι πάντα του σήμερα.
 //
 // Οι οθόνες είναι εικονογράφηση: `aria-hidden` στο περιεχόμενο και μία
@@ -53,6 +53,11 @@ export const I = {
   bell: 'M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4',
   inbox: 'M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z',
   arrow: 'M5 12h14M13 6l6 6-6 6',
+  mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
+  sync: 'M20 11a8 8 0 0 0-14.6-4.5M4 13a8 8 0 0 0 14.6 4.5M5 3v4h4M19 21v-4h-4',
+  wrench: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z',
+  card: 'M3 6h18v12H3zM3 10h18M7 15h4',
+  users: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-5-5.9',
   lock: 'M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3',
 };
 export const Icon = Ico;
@@ -242,34 +247,12 @@ export function AccountantScreen() {
   );
 }
 
-/** myDATA: τα εισερχόμενα παραστατικά, όπως θα φτάνουν. Η σύνδεση δεν έχει ανοίξει. */
-export function MyDataScreen() {
-  const items = demoExpenses(demoYear(athensToday())).slice(0, 3);
-  return (
-    <>
-      <AppBar title="Εισερχόμενα" sub="Από το myDATA" />
-      <div className="hm-sc-body">
-        {items.map(x => (
-          <div key={x.date + x.description} className="hm-card">
-            <div className="hm-row"><span className="hm-grow"><b className="hm-wrap">{x.description}</b></span></div>
-            <div className="hm-row"><span className="hm-grow hm-muted">{grDate(x.date)}</span><b>{fe(x.amount)}</b></div>
-            <div className="hm-acts"><span className="hm-act hm-act-on">Στο ακίνητο</span><span className="hm-act">Δεν αφορά</span></div>
-          </div>
-        ))}
-      </div>
-      <Tabs on={1} />
-    </>
-  );
-}
-
 /** Ένα πλωτό δελτίο δίπλα στο τηλέφωνο κάθε ενότητας, με τη σειρά του HOME_FEATURES. */
 export function FeatureFloat({ i }: { i: number }) {
-  const year = Number(athensToday().slice(0, 4));
   const chips: [string, string, string, string][] = [
     ['hm-tone-accent', I.lock, 'Στη συσκευή σου', 'το PDF δεν ανεβαίνει'],
     ['hm-tone-warn', I.bell, 'Ειδοποίηση', 'πριν από κάθε προθεσμία'],
     ['hm-tone-pos', I.check, 'Ε2 ανά ακίνητο', `χρήση ${demoYear(athensToday())}`],
-    ['hm-tone-warn', I.inbox, 'myDATA', `παραστατικά ${year}`],
   ];
   const c = chips[i];
   if (!c) return null;
@@ -278,5 +261,98 @@ export function FeatureFloat({ i }: { i: number }) {
       <span className={`hm-float-ico ${c[0]}`}><Ico d={c[1]} /></span>
       <span><b>{c[2]}</b><small>{c[3]}</small></span>
     </div>
+  );
+}
+
+/** Η πύλη του ενοικιαστή: ποιο σπίτι, πόσα και πώς πληρώνει, αίτημα βλάβης (lib/portal/view.ts). */
+export function TenantScreen() {
+  const today = athensToday();
+  const month = new Intl.DateTimeFormat('el-GR', { month: 'long', timeZone: 'Europe/Athens' }).format(new Date(today + 'T12:00:00Z'));
+  return (
+    <>
+      <AppBar title={DEMO_PROPERTY.name} sub={DEMO_PROPERTY.address} />
+      <div className="hm-sc-body">
+        <div className="hm-card hm-hero-num">
+          <div className="hm-muted">Ενοίκιο {month}</div>
+          <div className="hm-big">{fe(DEMO_PROPERTY.monthlyRent)}</div>
+          <div className="hm-btn"><Ico d={I.card} size={15} />Πληρωμή τώρα</div>
+          <div className="hm-act" style={{ marginTop: 8 }}>Δήλωσα την πληρωμή</div>
+        </div>
+        <div className="hm-card">
+          <div className="hm-row"><span className="hm-doc"><Ico d={I.wrench} size={13} /></span><span className="hm-grow">Αίτημα βλάβης</span><Ico d={I.arrow} size={14} /></div>
+          <div className="hm-row hm-row-line"><span className="hm-doc"><Ico d={I.doc} size={13} /></span><span className="hm-grow">Στοιχεία μίσθωσης</span><Ico d={I.arrow} size={14} /></div>
+        </div>
+        <div className="hm-note"><Ico d={I.lock} size={14} />Χωρίς λογαριασμό, μόνο με τον σύνδεσμο</div>
+      </div>
+    </>
+  );
+}
+
+/** Ο διαχειριστής: τι ανοίγει το πακέτο του, όπως το γράφει το PLANS. */
+export function ManagerScreen() {
+  const plan = PLANS.agency;
+  return (
+    <>
+      <AppBar title="Χαρτοφυλάκιο" sub={`Πακέτο «${plan.name}»`} />
+      <div className="hm-sc-body">
+        <div className="hm-card hm-brand">
+          <div className="hm-brand-logo">Το λογότυπό σου</div>
+          <div className="hm-muted">Αναφορά προς τον πελάτη</div>
+        </div>
+        <div className="hm-card">
+          {plan.features.slice(0, 4).map((t, i) => (
+            <div key={t} className={i ? 'hm-row hm-row-line' : 'hm-row'}>
+              <span className="hm-tick"><Ico d={I.check} size={13} /></span><span className="hm-grow">{t}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <Tabs on={0} />
+    </>
+  );
+}
+
+/** Τα πλωτά δελτία ανά αναγνώστη. */
+export function AudienceFloats({ who }: { who: 'tenant' | 'manager' }) {
+  const rows: [string, string, string, string][] = who === 'tenant'
+    ? [['hm-tone-accent', I.card, 'Πληρωμή', 'με IBAN ή σύνδεσμο'], ['hm-tone-warn', I.wrench, 'Βλάβη', 'φτάνει στον ιδιοκτήτη']]
+    : [['hm-tone-accent', I.users, 'Ομάδα', 'χωρίς όριο χρηστών'], ['hm-tone-pos', I.doc, 'Αναφορές', 'με την επωνυμία σου']];
+  return (
+    <>
+      {rows.map(([tone, d, b, sm], i) => (
+        <div key={b} className={`hm-float ${i ? 'hm-float-b' : 'hm-float-a'}`}>
+          <span className={`hm-float-ico ${tone}`}><Ico d={d} /></span>
+          <span><b>{b}</b><small>{sm}</small></span>
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** Η στοίβα σε βάθος: τέσσερα επίπεδα που δένουν στην κύλιση. Περιεχόμενο από τον κώδικα. */
+export function StackLayers() {
+  const year = Number(athensToday().slice(0, 4));
+  const e = demoEnfia(year);
+  const [next] = nextDeadlines(1);
+  const s = demoSummary(athensToday());
+  return (
+    <>
+      <div className="hm-layer" style={{ '--hm-i': 0 } as CSSProperties}>
+        <div className="hm-layer-h"><Ico d={I.doc} size={15} />Ε9 · myAADE</div>
+        <div className="hm-layer-lines"><i /><i /><i /><i style={{ width: '60%' }} /></div>
+      </div>
+      <div className="hm-layer" style={{ '--hm-i': 1 } as CSSProperties}>
+        <div className="hm-layer-h"><Ico d={I.home} size={15} />{DEMO_PROPERTY.name}</div>
+        <div className="hm-chips"><span className="hm-chip">{fn(DEMO_PROPERTY.sqm)}{'\u00a0'}τ.μ.</span><span className="hm-chip">{DEMO_PROPERTY.floor}ος όροφος</span><span className="hm-chip">{DEMO_PROPERTY.yearBuilt}</span></div>
+      </div>
+      <div className="hm-layer" style={{ '--hm-i': 2 } as CSSProperties}>
+        <div className="hm-layer-h"><Ico d={I.cal} size={15} />ΕΝΦΙΑ {year} · {fe(e.result.annual)}</div>
+        {next && <div className="hm-muted">{next.o.title} · {grDate(next.o.date)}</div>}
+      </div>
+      <div className="hm-layer" style={{ '--hm-i': 3 } as CSSProperties}>
+        <div className="hm-layer-h"><Ico d={I.link} size={15} />Φάκελος λογιστή · {s.year}</div>
+        <div className="hm-muted">Ενοίκια {fe(s.collected)} · Ε2 .xlsx</div>
+      </div>
+    </>
   );
 }

@@ -201,11 +201,27 @@ async function rent(ctx, view) {
     { screen: 'υπολογιστής από τον σύνδεσμο', value: linked.primary?.value },
   ];
 
-  // ── Η ΑΡΧΙΚΗ ΔΕΝ ΕΧΕΙ ΠΙΑ ΥΠΟΛΟΓΙΣΤΗ (νέα σχεδίαση 06/12/2026) ─────────────
-  // Ο φόρος για το ίδιο μηνιαίο ενοίκιο συγκρινόταν και με τον υπολογιστή της
-  // αρχικής. Η αρχική δείχνει πλέον μία ιδέα ανά ενότητα και ο υπολογισμός
-  // ζει στους υπολογιστές· ο ΕΝΦΙΑ των οθονών της βγαίνει από το lib/demo/sample.ts
-  // και τον φυλάει το lib/demo/sample.test.ts.
+  // ── Η ΚΑΘΑΡΗ ΑΠΟΔΟΣΗ: Ο ΙΔΙΟΣ ΦΟΡΟΣ ΓΙΑ ΤΟ ΙΔΙΟ ΜΗΝΙΑΙΟ ΕΝΟΙΚΙΟ ─────────────
+  // Ως τις 06/12/2026 η τρίτη θέση ήταν ο υπολογιστής της αρχικής. Η αρχική δεν
+  // έχει πια υπολογιστή· ο ίδιος υπολογισμός απόδοσης ζει στο /kathari-apodosi,
+  // με την κλίμακα της χρονιάς γραμμένη δίπλα. Συγκρίνεται μόνο όταν η χρονιά
+  // του είναι και του παραδείγματος.
+  const ka = await open(ctx, '/kathari-apodosi');
+  const kaYear = (await ka.evaluate(() => (document.body.textContent ?? '').replace(/\u00AD/g, ''))).match(/κλίμακα ενοικίων\s*(\d{4})/)?.[1];
+  if (kaYear === year) {
+    await fill(ka, 'Μηνιαίο ενοίκιο', monthly);
+    await fill(ka, 'Μήνες ενοικίασης', months);
+    await ka.waitForTimeout(300);
+    const kaTax = await ka.evaluate(() => {
+      const t = x => (x?.innerText ?? '').replace(/\u00AD/g, '').replace(/\s+/g, ' ').trim();
+      const dt = [...document.querySelectorAll('dt')].find(d => t(d).startsWith('Φόρος εισοδήματος'));
+      return dt ? t(dt.parentElement.querySelector('dd')) : null;
+    });
+    taxPlaces.push({ screen: 'καθαρή απόδοση, «Φόρος εισοδήματος»', value: kaTax });
+  } else {
+    ok(`${view}: ${T}: η καθαρή απόδοση λέει την κλίμακά της (${kaYear ?? 'καμία'})`, !!kaYear);
+  }
+  await ka.close();
   same(view, T, `φορολογητέο, ${label}`, [
     { screen: 'παράδειγμα σελίδας', value: row(ex, 'Φορολογητέο')?.v },
     { screen: 'υπολογιστής', value: typedSub.match(/φορολογητέο ([\d.,]+)/)?.[1] },

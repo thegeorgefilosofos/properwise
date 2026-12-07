@@ -145,13 +145,13 @@ for (const [w, h, label] of [[1440, 900, 'υπολογιστής 1440'], [820, 1
   ok(`το κουμπί και η κορυφή του τηλεφώνου στην πρώτη οθόνη (${label})`, !!hero && hero.cta <= hero.vh && hero.phone < hero.vh - 80,
      hero ? `κουμπί ως ${hero.cta}, τηλέφωνο από ${hero.phone}, οθόνη ${hero.vh}` : 'δεν βρέθηκε το hero')
 
-  // ── Οι τίτλοι των τεσσάρων ενοτήτων ως τρεις γραμμές ─────────────────────
+  // ── Οι τίτλοι των τριών ενοτήτων με οθόνη ως τρεις γραμμές ─────────────────────
   if (w >= 820) {
     const heads = await p.evaluate(() => [...document.querySelectorAll('.hm-feat .hm-h2')].map(n => {
       const lh = parseFloat(getComputedStyle(n).lineHeight) || 40
       return Math.round(n.getBoundingClientRect().height / lh)
     }))
-    ok(`οι τίτλοι των ενοτήτων μένουν ως 3 γραμμές (${label})`, heads.length === 4 && heads.every(a => a <= 3),
+    ok(`οι τίτλοι των ενοτήτων μένουν ως 3 γραμμές (${label})`, heads.length === 3 && heads.every(a => a <= 3),
        `γραμμές ${JSON.stringify(heads)}`)
   }
 
@@ -448,7 +448,11 @@ for (const path of ['/', '/ypologismos-enfia']) for (const [w, h] of [[320, 568]
 // Στις 23/11/2026 βγήκαν οι κάρτες «Υπολογισμοί / Οδηγοί» κάτω από τον
 // υπολογιστή (τους ίδιους συνδέσμους έχει το υποσέλιδο): 7.038 και 9.289· το
 // ταβάνι κατέβηκε μαζί, με το ίδιο περιθώριο των ~200.
-const HEIGHT_CEILING = { 1440: 7250, 390: 9500 }
+// Στις 07/12/2026 η νέα αρχική πρόσθεσε τη στοίβα σε βάθος και τους
+// αυτοματισμούς και έβγαλε την ενότητα myDATA (μπήκε στους αυτοματισμούς):
+// 7.465 και 9.752, με τον επιλογέα αναγνώστη στο hero. Ζητήθηκαν από τον
+// ιδιοκτήτη· το ταβάνι ανεβαίνει με το ίδιο περιθώριο των ~200.
+const HEIGHT_CEILING = { 1440: 7700, 390: 9950 }
 for (const [w, h] of [[1440, 900], [390, 844]]) {
   const p = await newPage({ viewport: { width: w, height: h } })
   await p.goto(BASE + '/', { waitUntil: 'networkidle' })

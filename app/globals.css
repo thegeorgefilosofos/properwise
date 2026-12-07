@@ -137,7 +137,8 @@ body {
    :root του σκούρου που έρχεται αργότερα στο αρχείο. */
 /* ΤΟ ΔΗΜΟΣΙΟ SITE ΕΙΝΑΙ ΦΩΤΕΙΝΟ ΑΠΟ ΠΡΟΕΠΙΛΟΓΗ (απόφαση ιδιοκτήτη 06/12/2026:
    «να μην είναι τόσο σκούρο… το light αρέσει περισσότερο στον κόσμο»). Τα
-   περιτυλίγματα της δημόσιας πλευράς (αρχική, πακέτα, οδηγοί, υπολογιστές)
+   περιτυλίγματα της δημόσιας πλευράς (αρχική, πακέτα, οδηγοί, υπολογιστές
+   και από 07/12/2026 σύνδεση, εγγραφή, επαναφορά: `.auth-split[data-mode="dark"]`)
    παίρνουν ΤΟ ΙΔΙΟ φωτεινό θέμα με την εφαρμογή, εκτός αν ο επισκέπτης διάλεξε
    σκούρο από τον διακόπτη της κεφαλίδας (`data-pub="dark"` στο <html>, από το
    σενάριο του app/layout.tsx). Το `:not` και όχι `[data-pub="light"]`: χωρίς
@@ -145,7 +146,7 @@ body {
    κερδίζει το `[data-mode="dark"]` των περιτυλιγμάτων και την αντιστοίχιση
    `--mkt-*` της `.lp-root`/`.pub-root`. Η εφαρμογή δεν επηρεάζεται: το
    `pos_mode` μένει δικό της. */
-:root:not([data-pub="dark"]) :is(.lp-root, .pub-root, .po-tool-page),
+:root:not([data-pub="dark"]) :is(.lp-root, .pub-root, .po-tool-page, .auth-pub),
 :root[data-mode="light"] {
   /* ΤΑ ΕΓΓΕΝΗ ΧΕΙΡΙΣΤΗΡΙΑ ΑΚΟΛΟΥΘΟΥΝ ΤΟ ΘΕΜΑ. Βλ. το σκούρο μπλοκ πιο κάτω. */
   color-scheme: light;
@@ -5236,7 +5237,7 @@ a.lp-link { transition: color 0.15s ease, filter 0.15s ease; }
 }
 :root[data-mode="light"][data-contrast="high"],
 :root[data-contrast="high"] [data-mode="light"],
-:root[data-contrast="high"]:not([data-pub="dark"]) :is(.lp-root, .pub-root, .po-tool-page) {
+:root[data-contrast="high"]:not([data-pub="dark"]) :is(.lp-root, .pub-root, .po-tool-page, .auth-pub) {
   --bg-base: #ffffff;
   --bg-surface: #ffffff;
   --bg-elevated: #eef1f5;
@@ -8074,8 +8075,8 @@ h1, h2, h3, h4, details > summary, th, dt { text-wrap: balance; }
    φόντο και στο «ελατήριο» της κύλισης στο iPhone φαινόταν λευκή λωρίδα κάτω
    από σκούρο site. Η αποθηκευμένη επιλογή δεν αλλάζει· αλλάζει μόνο ο καμβάς
    όσο στη σελίδα υπάρχει περιτύλιγμα της δημόσιας πλευράς. */
-:root:has(.lp-root, .pub-root, .auth-split[data-mode="dark"]) { background: var(--mkt-bg-base); color-scheme: dark; }
-:root:has(.lp-root, .pub-root, .auth-split[data-mode="dark"]) body { background: var(--mkt-bg-base); }
+:root:has(.lp-root, .pub-root, .auth-pub) { background: var(--mkt-bg-base); color-scheme: dark; }
+:root:has(.lp-root, .pub-root, .auth-pub) body { background: var(--mkt-bg-base); }
 
 /* Η ΒΙΤΡΙΝΑ ΣΤΟ ΦΩΤΕΙΝΟ (06/12/2026). Οσο στη σελίδα υπάρχει δημόσιο
    περιτύλιγμα και ο επισκέπτης δεν διάλεξε σκούρο, η παλέτα `--mkt-*` παίρνει
@@ -8084,7 +8085,7 @@ h1, h2, h3, h4, details > summary, th, dt { text-wrap: balance; }
    Δηλώνεται στη ρίζα και όχι μόνο στο περιτύλιγμα, γιατί από τη ρίζα τη
    διαβάζουν ο καμβάς (το «ελατήριο» της κύλισης), το πλαίσιο cookies και η
    μπάρα του κινητού. Στην εφαρμογή δεν υπάρχει περιτύλιγμα, άρα δεν ισχύει. */
-:root:not([data-pub="dark"]):has(.lp-root, .pub-root, .po-tool-page) {
+:root:not([data-pub="dark"]):has(.lp-root, .pub-root, .po-tool-page, .auth-pub) {
   --mkt-bg-base:      #f5f7fa;
   --mkt-bg-surface:   #ffffff;
   --mkt-bg-elevated:  #eef2f6;
@@ -8104,7 +8105,10 @@ h1, h2, h3, h4, details > summary, th, dt { text-wrap: balance; }
   background: var(--mkt-bg-base);
   color-scheme: light;
 }
-:root:not([data-pub="dark"]):has(.lp-root, .pub-root, .po-tool-page) body { background: var(--mkt-bg-base); }
+:root:not([data-pub="dark"]):has(.lp-root, .pub-root, .po-tool-page, .auth-pub) body { background: var(--mkt-bg-base); }
+/* Σύνδεση, εγγραφή και επαναφορά ακολουθούν το ίδιο θέμα με την αρχική (07/12/2026):
+   φωτεινές από προεπιλογή, σκούρες με τον διακόπτη. */
+:root:not([data-pub="dark"]) .auth-split[data-mode="dark"] { color-scheme: light; }
 
 /* Τεχνικός όρος μέσα σε νομικό κείμενο (`withRefs`, app/legal-shell.tsx):
    ίδιο μέγεθος με το κείμενο, γραμματοσειρά σταθερού πλάτους, χωρίς κουτί. */
@@ -8329,7 +8333,8 @@ h1, h2, h3, h4, details > summary, th, dt { text-wrap: balance; }
 .pw-lang-suggest-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 body:has(.lp-root) .pw-lang-suggest,
 body:has(.pub-root) .pw-lang-suggest,
-body:has(.po-tool-page) .pw-lang-suggest {
+body:has(.po-tool-page) .pw-lang-suggest,
+body:has(.auth-pub) .pw-lang-suggest {
   --bg-elevated: var(--mkt-bg-elevated);
   --text-primary: var(--mkt-text-primary);
   --text-secondary: var(--mkt-text-secondary);
@@ -9467,3 +9472,22 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   color: var(--text-primary); font-size: 15px; font-weight: 600;
 }
 .pub-theme-list svg { color: var(--text-secondary); }
+
+/* ═══ ΣΥΝΔΕΣΗ ΚΑΙ ΕΓΓΡΑΦΗ: ΤΟ ΙΔΙΟ ΦΩΣ ΜΕ ΤΗΝ ΑΡΧΙΚΗ (07/12/2026) ══════════════
+   Το πάνελ παίρνει το σέλας και το πλέγμα κουκκίδων του hero. Ο διακόπτης θέματος
+   στέκει δεξιά από το σήμα (στο κινητό, στο σήμα πάνω από τη φόρμα). */
+.auth-aside-glow { position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(60% 50% at 80% 20%, color-mix(in srgb, var(--mkt-accent) 16%, transparent), transparent 70%),
+    radial-gradient(50% 40% at 10% 90%, color-mix(in srgb, var(--mkt-positive) 10%, transparent), transparent 70%),
+    radial-gradient(color-mix(in srgb, var(--mkt-text-tertiary) 22%, transparent) 1px, transparent 1.4px) 0 0 / 22px 22px; }
+.pub-theme-aside { display: inline-flex; }
+.auth-mobile-brand { align-items: center; justify-content: space-between; }
+/* Η ΦΟΡΜΑ ΣΕ ΚΑΡΤΑ ΣΤΗ ΜΕΓΑΛΗ ΟΘΟΝΗ (07/12/2026). Πάνω στο φόντο της σελίδας τα
+   πεδία έμοιαζαν να αιωρούνται· σε επιφάνεια με ακτίνα και σκιά διαβάζονται ως
+   ένα πράγμα, όπως οι κάρτες της αρχικής. Στο κινητό μένει χωρίς κάρτα, για να
+   μη χάνει πλάτος. */
+@media (min-width: 861px) {
+  .auth-main .auth-form { padding: 40px; border-radius: 24px; background: var(--bg-surface); border: 1px solid var(--border-subtle); box-shadow: var(--elev-2); }
+  .auth-main { background: radial-gradient(60% 50% at 50% 0%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 70%); }
+}

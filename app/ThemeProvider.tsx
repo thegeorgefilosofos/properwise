@@ -58,11 +58,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   useEffect(() => {
     // Η ΔΗΜΟΣΙΑ ΠΛΕΥΡΑ ΑΚΟΛΟΥΘΕΙ ΤΟ `data-pub` (06/12/2026): φωτεινή από
-    // προεπιλογή, σκούρα αν τη διάλεξε ο επισκέπτης. Η είσοδος και η εγγραφή
-    // μένουν σκούρες, όπως πριν.
-    const pub = document.querySelector('.lp-root, .pub-root, .po-tool-page');
-    const forcedDark = !!document.querySelector('.auth-split[data-mode="dark"]');
-    const bar: 'dark' | 'light' = pub ? pubModeOf(document.documentElement.getAttribute('data-pub')) : forcedDark ? 'dark' : mode;
+    // προεπιλογή, σκούρα αν τη διάλεξε ο επισκέπτης. Από 07/12/2026 και η
+    // σύνδεση, η εγγραφή και η επαναφορά.
+    const pub = document.querySelector('.lp-root, .pub-root, .po-tool-page, .auth-pub');
+    const bar: 'dark' | 'light' = pub ? pubModeOf(document.documentElement.getAttribute('data-pub')) : mode;
     const bars = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
     if (!bars.length) { const m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); bars.push(m); }
     for (const b of bars) b.content = THEME_COLOR[bar];

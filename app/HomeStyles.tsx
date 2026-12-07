@@ -18,7 +18,7 @@
 export function HomeStyles() {
   return (
     <style>{`
-:root { --hm-rx: 9deg; --hm-ry: -20deg; --hm-rz: 2deg; --hm-w: 296px; --hm-tone: var(--accent); }
+:root { --hm-rx: 9deg; --hm-ry: -20deg; --hm-rz: 2deg; --hm-w: 296px; --hm-tone: var(--accent); --hm-step: 64px; }
 .hm-root a { -webkit-tap-highlight-color: transparent; }
 
 ${/* ── HERO ─────────────────────────────────────────────────────────── */''}
@@ -37,18 +37,12 @@ ${/* ── HERO ─────────────────────
   -webkit-mask-image: radial-gradient(70% 60% at 50% 30%, black, transparent 75%);
           mask-image: radial-gradient(70% 60% at 50% 30%, black, transparent 75%);
 }
-.hm-hero-in { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); grid-template-areas: 'text stage' 'steps stage'; gap: 0 clamp(24px, 4vw, 56px); align-items: center; }
-.hm-hero-text { grid-area: text; align-self: end; }
-.hm-steps { grid-area: steps; align-self: start; }
-.hm-stage { grid-area: stage; }
-.hm-kicker { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 18px; padding: 6px 12px 6px 8px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--text-secondary); background: color-mix(in srgb, var(--bg-surface) 70%, transparent); border: 1px solid var(--border-subtle); box-shadow: var(--elev-1); }
+.hm-hero-in { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); gap: 0 clamp(24px, 4vw, 64px); align-items: center; }
+.hm-kicker { display: flex; width: fit-content; align-items: center; gap: 8px; margin: 0 0 16px; font-size: 14px; font-weight: 600; color: var(--text-secondary); }
 .hm-kicker i { width: 8px; height: 8px; border-radius: 50%; background: var(--positive); box-shadow: 0 0 0 4px color-mix(in srgb, var(--positive) 18%, transparent); }
 .hm-h1 { font-size: clamp(38px, 3.75vw, 54px); font-weight: 700; letter-spacing: -0.042em; line-height: 1.02; margin: 0 0 20px; color: var(--text-primary); text-wrap: balance; }
 .hm-h1 span { display: block; }
-.hm-h1 .hm-h1-accent {
-  background: linear-gradient(100deg, var(--accent) 10%, color-mix(in srgb, var(--accent) 45%, var(--info)) 90%);
-  -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .06em;
-}
+.hm-h1 .hm-h1-accent { color: var(--accent); }
 .hm-lede { font-size: clamp(16px, 1.55vw, 19px); line-height: 1.55; color: var(--text-secondary); margin: 0 0 28px; max-width: 34em; text-wrap: pretty; }
 .hm-lede b { color: var(--text-primary); font-weight: 600; }
 .hm-ctas { display: flex; align-items: center; gap: 14px 20px; flex-wrap: wrap; }
@@ -65,12 +59,16 @@ ${/* ── HERO ─────────────────────
 }
 .hm-cta:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 3px; }
 .hm-cta-note { font-size: 14px; color: var(--text-tertiary); font-weight: 500; }
+.hm-trust { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 24px 0 0; padding: 0; font-size: 14px; color: var(--text-tertiary); }
+.hm-trust li { display: inline-flex; align-items: center; gap: 8px; }
+.hm-trust svg { color: var(--positive); }
+@media (max-width: 960px) { .hm-trust { justify-content: center; } }
 .hm-link { color: var(--accent); font-weight: 600; text-decoration: none; font-size: 15px; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
 .hm-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 
-.hm-steps { list-style: none; margin: 34px 0 0; width: 100%; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; counter-reset: hm; max-width: 560px; }
-.hm-steps li { position: relative; padding: 14px 14px 14px; border-radius: 16px; background: color-mix(in srgb, var(--bg-surface) 76%, transparent); border: 1px solid var(--border-subtle); box-shadow: var(--elev-1); counter-increment: hm; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-.hm-steps li::before { content: counter(hm); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 700; color: var(--accent-text); background: var(--accent); margin-bottom: 10px; }
+.hm-steps { list-style: none; margin: 32px 0 0; width: 100%; padding: 0; display: grid; gap: 8px; counter-reset: hm; max-width: 480px; }
+.hm-steps li { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 16px; align-items: center; padding: 16px; border-radius: 16px; background: color-mix(in srgb, var(--bg-surface) 76%, transparent); border: 1px solid var(--border-subtle); box-shadow: var(--elev-1); counter-increment: hm; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.hm-steps li::before { content: counter(hm); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 700; color: var(--accent-text); background: var(--accent); grid-row: span 2; }
 .hm-steps b { display: block; font-size: 14px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.01em; line-height: 1.3; }
 .hm-steps span { display: block; font-size: 13px; color: var(--text-tertiary); line-height: 1.4; margin-top: 3px; }
 
@@ -145,7 +143,7 @@ ${/* ── Η ΟΘΟΝΗ ΤΗΣ ΕΦΑΡΜΟΓΗΣ ─────────�
 .hm-doc { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: var(--bg-elevated); color: var(--text-secondary); flex-shrink: 0; }
 .hm-row > span:first-child:not(.hm-tick):not(.hm-dot):not(.hm-doc) { flex: 1; }
 .hm-row-line { border-top: 1px solid var(--border-subtle); }
-.hm-grow { flex: 1; min-width: 0; }
+.hm-grow { flex: 1; min-width: 0; white-space: normal; overflow-wrap: break-word; }
 .hm-wrap { white-space: normal; font-weight: 600; }
 .hm-tick { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: color-mix(in srgb, var(--positive) 16%, transparent); color: var(--positive); flex-shrink: 0; }
 .hm-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
@@ -153,6 +151,7 @@ ${/* ── Η ΟΘΟΝΗ ΤΗΣ ΕΦΑΡΜΟΓΗΣ ─────────�
 .hm-dot-accent { background: var(--accent); }
 .hm-label { font-size: 11px; font-weight: 700; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .04em; margin: 4px 2px -2px; }
 .hm-hero-num { text-align: left; }
+.hm-screen small { font-size: 12px; }
 .hm-big { font-size: 28px; font-weight: 700; letter-spacing: -0.035em; margin: 2px 0 2px; font-variant-numeric: tabular-nums; }
 .hm-note { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; color: var(--text-tertiary); text-align: center; }
 .hm-btn { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; border-radius: 999px; background: var(--accent); color: var(--accent-text); font-weight: 700; font-size: 13px; }
@@ -167,7 +166,7 @@ ${/* ── ΟΙ ΤΕΣΣΕΡΙΣ ΕΝΟΤΗΤΕΣ ─────────�
    Κείμενο και οθόνη πάνω σε μια απαλή «πλάκα» με το χρώμα της ενότητας. Η
    πλάκα αλλάζει τόνο ανά ενότητα (μπλε, πράσινο, ινδικό, χρυσό) από τα tokens
    σήματος· η σελίδα κρατά ρυθμό χωρίς νέα χρώματα. */''}
-.hm-sec { position: relative; padding: clamp(28px, 4vw, 56px) 0; }
+.hm-sec { position: relative; padding: clamp(40px, 5vw, 72px) 0; }
 .hm-feat { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 72px); align-items: center; }
 .hm-feat-flip .hm-feat-text { order: 2; }
 .hm-plate {
@@ -186,7 +185,7 @@ ${/* ── ΟΙ ΤΕΣΣΕΡΙΣ ΕΝΟΤΗΤΕΣ ─────────�
 .hm-over { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; letter-spacing: .02em; color: var(--accent); margin: 0 0 14px; }
 .hm-over span { display: grid; place-items: center; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 12%, transparent); font-variant-numeric: tabular-nums; }
 .hm-soon { font-style: normal; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent); }
-.hm-h2 { font-size: clamp(28px, 3.7vw, 46px); font-weight: 700; letter-spacing: -0.038em; line-height: 1.06; margin: 0 0 16px; color: var(--text-primary); text-wrap: balance; }
+.hm-h2 { font-size: clamp(28px, 3.2vw, 40px); font-weight: 700; letter-spacing: -0.035em; line-height: 1.1; margin: 0 0 24px; color: var(--text-primary); text-wrap: balance; }
 .hm-p { font-size: clamp(16px, 1.4vw, 18px); line-height: 1.6; color: var(--text-secondary); margin: 0 0 18px; max-width: 32em; text-wrap: pretty; }
 .hm-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 10px; }
 .hm-list li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.45; color: var(--text-primary); }
@@ -222,6 +221,75 @@ ${/* ── ΤΟ ΚΛΕΙΣΙΜΟ ───────────────�
 .hm-final .hm-h2 { max-width: 820px; margin-left: auto; margin-right: auto; }
 .hm-final .hm-p { margin-left: auto; margin-right: auto; }
 
+${/* ── Ο ΕΠΙΛΟΓΕΑΣ ΑΝΑΓΝΩΣΤΗ ───────────────────────────────────────────
+   Τρία κουμπιά επιλογής σε σχήμα χαπιού. Η εκδοχή που φαίνεται βγαίνει από το
+   :has(:checked) του hero, χωρίς JavaScript. Ο προεπιλεγμένος είναι ο
+   ιδιοκτήτης· χωρίς υποστήριξη :has φαίνεται μόνο αυτός (.hm-for κρυφό). */''}
+.hm-aud { display: inline-flex; gap: 4px; padding: 4px; margin: 0 0 24px; border: 1px solid var(--border-subtle); border-radius: 999px; background: color-mix(in srgb, var(--bg-surface) 80%, transparent); box-shadow: var(--elev-1); }
+.hm-aud-opt { position: relative; }
+.hm-aud-opt input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.hm-aud-opt span { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--text-secondary); transition: background .18s, color .18s; }
+.hm-aud-opt input:checked + span { background: var(--accent); color: var(--accent-text); }
+.hm-aud-opt input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) { .hm-aud-opt:hover input:not(:checked) + span { color: var(--text-primary); background: var(--bg-hover); } }
+.hm-for { display: none; }
+.hm-for-owner { display: block; }
+.hm-hero:has(#hm-aud-tenant:checked) .hm-for-owner, .hm-hero:has(#hm-aud-manager:checked) .hm-for-owner { display: none; }
+.hm-hero:has(#hm-aud-tenant:checked) .hm-for-tenant, .hm-hero:has(#hm-aud-manager:checked) .hm-for-manager { display: block; }
+.hm-stage > .hm-for { animation: hmSwap .5s cubic-bezier(.2,.7,.2,1); }
+@keyframes hmSwap { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.hm-brand { display: grid; gap: 4px; }
+.hm-brand-logo { display: grid; place-items: center; height: 56px; border-radius: 12px; border: 1px dashed var(--border-strong); font-weight: 700; color: var(--text-secondary); }
+
+${/* ── Η ΣΤΟΙΒΑ ΣΕ ΒΑΘΟΣ (το περιεχόμενο κάθε επιπέδου κάθεται στο κάτω μέρος του,
+   εκεί που μένει ορατό όταν το επόμενο επίπεδο ανεβαίνει από πάνω του) ──────────────────────────────────────────────────
+   Ισομετρική προβολή (rotateX 58°, rotateZ −40°). Κάθε επίπεδο ανεβαίνει κατά
+   --hm-i βήματα· το βήμα μεγαλώνει όσο η στοίβα απέχει από το κέντρο της
+   οθόνης (--hm-open, από το HomeDepth) και κλείνει όταν φτάσει. Χωρίς
+   JavaScript ή με μειωμένη κίνηση: δεμένη, βήμα 40. */''}
+.hm-stack-wrap { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(32px, 5vw, 64px); align-items: center; }
+.hm-stack-stage { position: relative; height: clamp(420px, 44vw, 540px); display: grid; place-items: center; perspective: 2000px; }
+.hm-stack-stage::before { content: ''; position: absolute; inset: 10% 5%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 18%, transparent), transparent); }
+.hm-stack { position: relative; width: min(400px, 84%); aspect-ratio: 16 / 9; transform-style: preserve-3d; transform: rotateX(56deg) rotateZ(-38deg) translate3d(8%, 18%, -40px); }
+.hm-layer {
+  --hm-step: calc(64px + (1 - var(--hm-open, 1)) * 64px);
+  position: absolute; inset: 0; display: grid; align-content: end; gap: 8px; padding: 16px; border-radius: 16px;
+  background: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--text-primary); font-size: 13px;
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--bg-surface) 60%, transparent) inset, -16px 24px 40px -12px color-mix(in srgb, var(--shadow-ink) 22%, transparent);
+  transform: translateZ(calc(var(--hm-i) * var(--hm-step)));
+  transition: transform .5s cubic-bezier(.2,.7,.2,1);
+}
+.hm-layer:nth-child(1) { background: color-mix(in srgb, var(--accent) 8%, var(--bg-surface)); }
+.hm-layer:nth-child(4) { border-color: color-mix(in srgb, var(--accent) 40%, var(--border-subtle)); }
+.hm-layer-h { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 700; font-size: 14px; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hm-layer .hm-muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hm-layer-h svg { color: var(--accent); flex-shrink: 0; }
+.hm-layer-lines { display: grid; gap: 8px; }
+.hm-layer-lines i { display: block; height: 8px; border-radius: 4px; background: var(--bg-elevated); }
+
+${/* ── ΑΥΤΟΜΑΤΙΣΜΟΙ ───────────────────────────────────────────────────── */''}
+.hm-auto { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.hm-auto li { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 16px; row-gap: 4px; align-items: start; padding: 24px; border-radius: 20px; background: var(--bg-surface); border: 1px solid var(--border-subtle); box-shadow: var(--elev-1); }
+.hm-auto-ico { grid-row: span 2; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 11%, transparent); color: var(--accent); }
+.hm-auto b { font-size: 16px; font-weight: 700; letter-spacing: -0.015em; color: var(--text-primary); padding-right: 72px; }
+.hm-auto span:not(.hm-auto-ico) { font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+.hm-state { position: absolute; top: 24px; right: 24px; font-style: normal; font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 999px; color: var(--positive); background: color-mix(in srgb, var(--positive) 12%, transparent); }
+.hm-state-soon { color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent); }
+@media (max-width: 960px) {
+  .hm-stack-wrap { grid-template-columns: minmax(0, 1fr); }
+  .hm-auto { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .hm-auto { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .hm-auto li { padding: 16px; }
+  .hm-state { top: 16px; right: 16px; }
+  .hm-stack-stage { height: 400px; }
+  .hm-layer { padding: 12px; }
+  .hm-layer > :not(.hm-layer-h) { display: none; }
+  .hm-stack { width: 62%; }
+  .hm-aud-opt span { padding: 0 12px; font-size: 14px; }
+}
+
 ${/* ── ΚΙΝΗΣΗ ─────────────────────────────────────────────────────────── */''}
 @keyframes hmIn { from { opacity: 0; transform: translateY(48px) rotateX(18deg) rotateY(-14deg) scale(.94); } to { opacity: 1; transform: none; } }
 @keyframes hmBob { from { transform: translateY(0); } to { transform: translateY(-12px); } }
@@ -231,7 +299,8 @@ ${/* ── ΚΙΝΗΣΗ ──────────────────�
 .hm-rise-3 { animation: hmRise .7s .16s cubic-bezier(.2,.7,.2,1) both; }
 @media (prefers-reduced-motion: reduce) {
   .hm-phone-bob, .hm-plate .hm-phone-bob, .hm-rise, .hm-rise-2, .hm-rise-3 { animation: none; }
-  .hm-phone, .hm-cta, .hm-plan { transition: none; }
+  .hm-phone, .hm-cta, .hm-plan, .hm-layer { transition: none; }
+  .hm-stage > .hm-for { animation: none; }
 }
 :root[data-motion="reduce"] :is(.hm-phone-bob, .hm-rise, .hm-rise-2, .hm-rise-3) { animation: none; }
 
@@ -244,12 +313,11 @@ ${/* ── ΠΛΑΤΗ ───────────────────
 @media (min-width: 961px) { .hm-h1 span { white-space: nowrap; } }
 @media (max-width: 960px) {
   .hm-hero-in, .hm-feat, .hm-price { grid-template-columns: minmax(0, 1fr); }
-  .hm-hero-in { grid-template-areas: 'text' 'stage' 'steps'; }
-  .hm-steps { max-width: 560px; margin: 8px auto 0; }
+  .hm-aud { margin-left: auto; margin-right: auto; }
+  .hm-kicker { display: flex; width: fit-content; margin-left: auto; margin-right: auto; }
   .hm-hero-text { text-align: center; }
-  .hm-lede, .hm-steps { margin-left: auto; margin-right: auto; }
+  .hm-lede { margin-left: auto; margin-right: auto; }
   .hm-ctas { justify-content: center; }
-  .hm-kicker { margin-left: auto; margin-right: auto; }
   .hm-feat-flip .hm-feat-text { order: 0; }
   .hm-stage { min-height: 0; padding: 8px 0 40px; }
 }
@@ -260,11 +328,6 @@ ${/* ── ΠΛΑΤΗ ───────────────────
   .hm-phone-md .hm-phone { --hm-w: 240px; }
   .hm-phone-md .hm-screen { zoom: .81; }
   .hm-phone-wrap { --hm-rx: 6deg; --hm-ry: -14deg; }
-  .hm-steps { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .hm-steps li { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 12px; padding: 12px 14px; text-align: left; }
-  .hm-steps li::before { grid-row: span 2; margin: 0; }
-  .hm-steps span { font-size: 12px; }
-  .hm-steps b { font-size: 13px; }
   .hm-float { padding: 8px 11px 8px 8px; font-size: 12px; border-radius: 14px; }
   .hm-float small { font-size: 11px; }
   .hm-float-ico { width: 28px; height: 28px; border-radius: 9px; }
@@ -274,8 +337,23 @@ ${/* ── ΠΛΑΤΗ ───────────────────
   .hm-float-plate-r { right: -12px; }
   .hm-float-plate-l { left: -12px; }
   .hm-only-grid, .hm-plans { grid-template-columns: minmax(0, 1fr); }
-  .hm-plate { border-radius: 26px; }
+  .hm-plate { border-radius: 24px; }
   .hm-cta { width: 100%; }
+}
+${/* ΣΤΑ 320 ΤΑ ΔΕΛΤΙΑ ΜΠΑΙΝΟΥΝ ΜΕΣΑ ΣΤΟ ΠΛΑΤΟΣ ΤΟΥ ΤΗΛΕΦΩΝΟΥ: με 34 εικονοστοιχεία
+   ως την άκρη, κάθε προεξοχή βγαίνει από την οθόνη (e2e:rendered, 320×800). */''}
+@media (max-width: 400px) {
+  .hm-aud { display: flex; width: 100%; }
+  .hm-aud-opt { flex: 1; min-width: 0; }
+  .hm-aud-opt span { width: 100%; justify-content: center; padding: 0 4px; font-size: 13px; }
+  .hm-stack { width: 58%; }
+}
+@media (max-width: 340px) {
+  .hm-aud-opt span { font-size: 12px; padding: 0 2px; }
+  .hm-float-a { left: -6px; }
+  .hm-float-b { right: -6px; }
+  .hm-float-plate-r { right: 4px; }
+  .hm-float-plate-l { left: 4px; }
 }
 `}</style>
   );

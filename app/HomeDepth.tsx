@@ -9,6 +9,7 @@ import { useEffect } from 'react';
 // αυτό το συστατικό γράφει μόνο τρεις αριθμούς σε κάθε `[data-depth]`:
 //   --hm-px, --hm-py   πού είναι ο δείκτης, από −0,5 ως 0,5 (μόνο με ποντίκι)
 //   --hm-sy         πού είναι το στοιχείο ως προς το κέντρο της οθόνης
+//   --hm-open       1 στο κέντρο της οθόνης, 0 μακριά του (η στοίβα δένει)
 // Το CSS (HomeStyles) τους μετατρέπει σε κλίση. Ενα `requestAnimationFrame`
 // ανά καρέ το πολύ, ακροατές `passive`, καμία διάταξη: μόνο `transform`.
 //
@@ -31,6 +32,8 @@ export default function HomeDepth() {
         if (r.bottom < -vh || r.top > 2 * vh) continue;
         const sy = Math.max(-1, Math.min(1, (r.top + r.height / 2 - vh / 2) / vh));
         el.style.setProperty('--hm-sy', sy.toFixed(3));
+        // Πόσο «δεμένη» είναι η στοίβα: 1 στο κέντρο της οθόνης, 0 μακριά του.
+        el.style.setProperty('--hm-open', Math.max(0, Math.min(1, 1 - Math.abs(sy) * 1.6)).toFixed(3));
         el.style.setProperty('--hm-px', px.toFixed(3));
         el.style.setProperty('--hm-py', py.toFixed(3));
       }

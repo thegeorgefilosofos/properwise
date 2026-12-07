@@ -17,14 +17,17 @@ import { RENTAL_TAX_BRACKETS_2026 } from '@/lib/billing/greekTax';
 import { ratePct } from '@/app/odigos/taxText';
 import { ACCENT, TEXT, LINE, PANEL, CARD_GAP, wrap } from './landingKit'
 import {
-  FAQ_VISIBLE, FAQ, faqForSchema, LANDING_PLANS, FEATURED_PLAN,
-  HOME_STEPS, HOME_LEDE, HOME_FEATURES, HOME_ONLY, HOME_ONLY_TITLE, HOME_CLOSE,
+  FAQ_VISIBLE, FAQ, faqForSchema, LANDING_PLANS, FEATURED_PLAN, SECURITY,
+  HOME_KICKER, HOME_AUDIENCES, HOME_STACK, HOME_AUTO, HOME_AUTO_TITLE, HOME_FEATURES, HOME_ONLY, HOME_ONLY_TITLE, HOME_CLOSE,
 } from './landingContent'
 import { FaqList, SectionHead } from './LandingParts'
 import { LandingStyles } from './LandingStyles'
 import { HomeStyles } from './HomeStyles'
 import HomeDepth from './HomeDepth'
-import { Phone, HeroScreen, HeroFloats, E9Screen, TaxScreen, AccountantScreen, MyDataScreen, FeatureFloat, Icon, I } from './HomeScreens'
+import {
+  Phone, HeroScreen, HeroFloats, E9Screen, TaxScreen, AccountantScreen, TenantScreen, ManagerScreen,
+  AudienceFloats, StackLayers, FeatureFloat, Icon, I,
+} from './HomeScreens'
 import { languageAlternates } from '@/lib/i18n/paths'
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -148,7 +151,7 @@ const STATS = [
 ];
 
 /** Η οθόνη κάθε ενότητας, με τη σειρά του HOME_FEATURES. */
-const SCREENS = [E9Screen, TaxScreen, AccountantScreen, MyDataScreen] as const;
+const SCREENS = [E9Screen, TaxScreen, AccountantScreen] as const;
 
 export default async function Landing() {
   // Η συνεδρία χρησιμοποιείται ΜΟΝΟ για να γράφει το κουμπί «Πίνακας» αντί για
@@ -198,58 +201,103 @@ export default async function Landing() {
 
       <main id="main">{hy(<>
 
-      {/* ── HERO: ΜΙΑ ΙΔΕΑ ΣΤΗΝ ΠΡΩΤΗ ΟΘΟΝΗ (06/12/2026) ──────────────────────
-          Αριστερά ο τίτλος, μία πρόταση, ένα κουμπί και τα τρία βήματα· δεξιά
-          η εφαρμογή σε τηλέφωνο που γέρνει με τον δείκτη και την κύλιση
-          (HomeDepth). Στο τηλέφωνο η σειρά είναι ίδια, με το τηλέφωνο από κάτω
-          και την κορυφή του μέσα στην πρώτη οθόνη. */}
+      {/* ── HERO: ΜΙΑ ΙΔΕΑ, ΤΡΕΙΣ ΑΝΑΓΝΩΣΤΕΣ ─────────────────────────────────
+          Ο τίτλος μένει ένας (SEO). Ο επιλογέας Ιδιοκτήτης / Ενοικιαστής /
+          Διαχειριστής αλλάζει υπότιτλο, οθόνη και πλωτά δελτία ΧΩΡΙΣ JavaScript:
+          τρία κουμπιά επιλογής και `:has()` στο HomeStyles. Και οι τρεις εκδοχές
+          είναι στο HTML, οπότε τις διαβάζουν και οι μηχανές. */}
       <section className="hm-hero">
         <div className="hm-hero-in" style={wrap}>
           <div className="hm-hero-text">
-            <p className="hm-kicker hm-rise"><i aria-hidden="true" />Για ιδιοκτήτες ακινήτων στην Ελλάδα</p>
+            <p className="hm-kicker hm-rise"><i aria-hidden="true" />{HOME_KICKER}</p>
+            <fieldset className="hm-aud hm-rise">
+              <legend className="sr-only">Είμαι</legend>
+              {HOME_AUDIENCES.map((x, i) => (
+                <label key={x.id} className="hm-aud-opt">
+                  <input type="radio" name="hm-aud" value={x.id} id={`hm-aud-${x.id}`} defaultChecked={i === 0} />
+                  <span>{x.label}</span>
+                </label>
+              ))}
+            </fieldset>
             <h1 className="hm-h1 hm-rise">
               <span>{HOME_TITLE_LINES[0]}</span>{' '}
               <span className="hm-h1-accent">{HOME_TITLE_LINES[1]}</span>
             </h1>
-            <p className="hm-lede hm-rise-2" data-nohy="">
-              {HOME_LEDE[0]} <b>{HOME_LEDE[1]}</b> {HOME_LEDE[2]}
-            </p>
+            {HOME_AUDIENCES.map(x => (
+              <p key={x.id} className={`hm-lede hm-rise-2 hm-for hm-for-${x.id}`} data-nohy="">{x.lede}</p>
+            ))}
             <div className="hm-ctas hm-rise-3">
               {loggedIn ? (
                 <Link href="/dashboard" className="hm-cta">Άνοιξε τον πίνακά σου{arrow}</Link>
               ) : (<>
-                {/* ΕΝΑ ΚΟΥΜΠΙ, ΜΙΑ ΛΕΞΗ. Ο επιστρέφων έχει τη «Σύνδεση» στην
-                    κεφαλίδα και στο μενού. Η δοκιμή γράφεται με τις λέξεις και
-                    τις ημέρες του billingWords.ts (`TRIAL_LINE`, `TRIAL_DAYS`). */}
+                {/* ΕΝΑ ΚΟΥΜΠΙ, ΜΙΑ ΛΕΞΗ. Η δοκιμή με τις λέξεις και τις ημέρες
+                    του billingWords.ts (`TRIAL_LINE`, `TRIAL_DAYS`). */}
                 <Link href={signupHref} className="hm-cta">Ξεκίνα{arrow}</Link>
                 <span className="hm-cta-note">{TRIAL_LINE.many.replace('{n}', String(TRIAL_DAYS))}</span>
               </>)}
             </div>
+            {/* Δύο εγγυήσεις κάτω από το κουμπί, από τις πηγές τους: πού ζουν τα
+                δεδομένα (SECURITY) και η δέσμευση (billingWords.ts). */}
+            <ul className="hm-trust hm-rise-3">
+              <li>{tick}{SECURITY[3].t}</li>
+              <li>{tick}{NO_COMMITMENT.replace(/\.$/, '')}</li>
+            </ul>
           </div>
-          <ol className="hm-steps hm-rise-3" aria-label="Τρία βήματα">
-            {HOME_STEPS.map(x => <li key={x.t}><b>{x.t}</b><span>{x.d}</span></li>)}
-          </ol>
           <div className="hm-stage">
-            <Phone label="Η αρχική οθόνη της εφαρμογής: ένα ακίνητο από το Ε9, ο ΕΝΦΙΑ του και η επόμενη προθεσμία" floats={<HeroFloats />}>
-              <HeroScreen />
-            </Phone>
+            {HOME_AUDIENCES.map(x => {
+              const [Screen, floats] = x.id === 'tenant' ? [TenantScreen, <AudienceFloats key="f" who="tenant" />]
+                : x.id === 'manager' ? [ManagerScreen, <AudienceFloats key="f" who="manager" />] : [HeroScreen, <HeroFloats key="f" />];
+              return <div key={x.id} className={`hm-for hm-for-${x.id}`}><Phone label={x.screen} floats={floats}><Screen /></Phone></div>;
+            })}
           </div>
         </div>
       </section>
 
-      {/* ── ΤΕΣΣΕΡΙΣ ΕΝΟΤΗΤΕΣ, ΜΙΑ ΙΔΕΑ Η ΚΑΘΕΜΙΑ ────────────────────────────
-          Κείμενο και πραγματική οθόνη της εφαρμογής, εναλλάξ αριστερά και
-          δεξιά. Κάθε ποσό στις οθόνες βγαίνει από τον κώδικα (HomeScreens). */}
+      {/* ── Η ΣΤΙΓΜΗ ΣΕ ΒΑΘΟΣ: ΤΕΣΣΕΡΑ ΕΠΙΠΕΔΑ ΠΟΥ ΔΕΝΟΥΝ ΣΤΗΝ ΚΥΛΙΣΗ ───────────
+          Ισομετρική στοίβα σε CSS 3D. Το HomeDepth γράφει πόσο κοντά στο κέντρο
+          της οθόνης είναι (`--hm-open`)· με μειωμένη κίνηση μένει δεμένη. */}
+      <section id="pos-leitourgei" className="hm-sec lp-reveal" style={{ scrollMarginTop: 72 }}>
+        <div className="hm-stack-wrap" style={wrap}>
+          <div>
+            <h2 className="hm-h2">{HOME_STACK.h}</h2>
+            <ol className="hm-steps">
+              {HOME_STACK.layers.map(x => <li key={x.t}><b>{x.t}</b><span>{x.d}</span></li>)}
+            </ol>
+          </div>
+          <div className="hm-stack-stage" data-depth="" aria-hidden="true">
+            <div className="hm-stack" data-nohy=""><StackLayers /></div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── ΑΥΤΟΜΑΤΙΣΜΟΙ: ΤΙ ΤΡΕΧΕΙ ΜΟΝΟ ΤΟΥ ─────────────────────────────────
+          Μόνο ό,τι τρέχει σήμερα, με την πηγή του στο landingContent· ό,τι δεν
+          έχει ανοίξει γράφει «Έρχεται». */}
+      <section className="hm-sec lp-reveal">
+        <div style={wrap}>
+          <h2 className="hm-h2">{HOME_AUTO_TITLE}</h2>
+          <ul className="hm-auto">
+            {HOME_AUTO.map(x => (
+              <li key={x.t}>
+                <span className="hm-auto-ico"><Icon d={I[x.icon]} size={20} /></span>
+                <b>{x.t}</b><span>{x.d}</span>
+                <em className={x.soon ? 'hm-state hm-state-soon' : 'hm-state'}>{x.soon ? 'Έρχεται' : 'Τρέχει'}</em>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* ── ΤΡΕΙΣ ΕΝΟΤΗΤΕΣ, ΜΙΑ ΙΔΕΑ Η ΚΑΘΕΜΙΑ, ΜΕ ΟΘΟΝΗ ─────────────────────── */}
       {HOME_FEATURES.map((f, i) => {
         const Screen = SCREENS[i];
         return (
-          <section key={f.over} id={i === 0 ? 'pos-leitourgei' : undefined} className="hm-sec lp-reveal" style={i === 0 ? { scrollMarginTop: 72 } : undefined}>
+          <section key={f.over} className="hm-sec lp-reveal">
             <div className={i % 2 ? 'hm-feat hm-feat-flip' : 'hm-feat'} style={wrap}>
               <div className="hm-feat-text">
-                <p className="hm-over"><span>{String(i + 1).padStart(2, '0')}</span>{f.over}{f.soon && <em className="hm-soon">Έρχεται</em>}</p>
+                <p className="hm-over"><span>{String(i + 1).padStart(2, '0')}</span>{f.over}</p>
                 <h2 className="hm-h2">{f.h}</h2>
                 <p className="hm-p">{f.p}</p>
-                {f.b && <ul className="hm-list">{f.b.map(t => <li key={t}>{tick}<span>{t}</span></li>)}</ul>}
                 {f.more && <Link href={f.more[0]} className="hm-link">{f.more[1]}{arrow}</Link>}
               </div>
               <div className={`hm-plate hm-tone-${i + 1}`}>
@@ -260,10 +308,10 @@ export default async function Landing() {
         );
       })}
 
-      {/* ── ΜΟΝΟ ΕΔΩ, ΜΕ ΑΠΟΔΕΙΞΗ ────────────────────────────────────────────
-          Τέσσερα πράγματα που κάνει η εφαρμογή σήμερα, το καθένα ελέγξιμο. Από
-          κάτω η ζώνη μετρήσεων (STATS), που ο guard-landing-stats ξαναμετρά
-          από τους καταλόγους της. */}
+      {/* ── ΧΤΙΣΜΕΝΟ ΓΙΑ ΤΗΝ ΕΛΛΑΔΑ, ΜΕ ΑΠΟΔΕΙΞΗ ──────────────────────────────
+          Τέσσερα πράγματα που κάνει η εφαρμογή σήμερα. Από κάτω η ζώνη
+          μετρήσεων (STATS), που ο guard-landing-stats ξαναμετρά από τους
+          καταλόγους της. */}
       <section className="hm-sec lp-reveal">
         <div style={wrap}>
           <div className="hm-only">
