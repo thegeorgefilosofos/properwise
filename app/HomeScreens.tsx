@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { ACCOUNTANT_LINK_DAYS } from '@/lib/data/accountantLink';
 import { ATAK_DIGITS } from '@/lib/property/atak';
-import { DEMO_PROPERTY, demoEnfia, demoSummary, demoYear } from '@/lib/demo/sample';
+import { DEMO_PROPERTY, demoEnfia, demoSummary } from '@/lib/demo/sample';
 import { taxObligationsHorizon, type TaxObligation } from '@/lib/tax/greekTaxCalendar';
 import { athensToday, daysUntil } from '@/lib/core/time';
 import { fe, fn, grDate } from '@/lib/core/format';
@@ -43,7 +43,7 @@ const Ico = ({ d, size = 16 }: { d: string; size?: number }) => (
     {d.split('M').filter(Boolean).map((p, i) => <path key={i} d={'M' + p} />)}
   </svg>
 );
-export const I = {
+const I = {
   doc: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h4',
   home: 'M3 11l9-7 9 7M5 10v10h14V10',
   cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
@@ -60,25 +60,21 @@ export const I = {
   users: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-5-5.9',
   lock: 'M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3',
 };
-export const Icon = Ico;
 
-/** Το τηλέφωνο: πλαίσιο, νησίδα, οθόνη και τα πλωτά δελτία δίπλα του σε βάθος. */
-export function Phone({ label, children, floats, size = 'lg' }: {
-  label: string; children: ReactNode; floats?: ReactNode; size?: 'lg' | 'md';
+/** Το τηλέφωνο: πλαίσιο, νησίδα και οθόνη. Χωρίς δελτία γύρω του (v4): μιλά η οθόνη. */
+export function Phone({ label, children, size = 'lg' }: {
+  label: string; children: ReactNode; size?: 'lg' | 'md';
 }) {
   return (
     <figure className={`hm-phone-wrap hm-phone-${size}`} aria-label={label} data-depth="">
       <div className="hm-phone-bob">
         <div className="hm-phone">
-          <div className="hm-phone-edge" aria-hidden="true" />
           <div className="hm-phone-body" aria-hidden="true">
             <div className="hm-screen" data-nohy="">
               <div className="hm-island" />
               {children}
             </div>
-            <div className="hm-glare" />
           </div>
-          {floats && <div className="hm-floats" aria-hidden="true" data-nohy="">{floats}</div>}
         </div>
       </div>
       <div className="hm-floor" aria-hidden="true" />
@@ -139,29 +135,6 @@ export function HeroScreen() {
   );
 }
 
-/** Τα πλωτά δελτία του hero: Ε9, προθεσμία, λογιστής. */
-export function HeroFloats() {
-  const [next] = nextDeadlines(1);
-  return (
-    <>
-      <div className="hm-float hm-float-a">
-        <span className="hm-float-ico hm-tone-accent"><Ico d={I.doc} /></span>
-        <span><b>Ε9</b><small>ΑΤΑΚ, τ.μ., έτος, όροφος</small></span>
-      </div>
-      {next && (
-        <div className="hm-float hm-float-b">
-          <span className="hm-float-ico hm-tone-warn"><Ico d={I.bell} /></span>
-          <span><b>{next.o.title}</b><small>{grDate(next.o.date)} · {inDays(next.days)}</small></span>
-        </div>
-      )}
-      <div className="hm-float hm-float-c">
-        <span className="hm-float-ico hm-tone-pos"><Ico d={I.link} /></span>
-        <span><b>Στον λογιστή</b><small>σύνδεσμος {ACCOUNTANT_LINK_DAYS} ημερών</small></span>
-      </div>
-    </>
-  );
-}
-
 /** Ε9 → ακίνητο: τα πεδία που διαβάστηκαν, πριν από την καταχώρηση. */
 export function E9Screen() {
   const rows: [string, string][] = [
@@ -180,7 +153,6 @@ export function E9Screen() {
           <div className="hm-muted">{DEMO_PROPERTY.address}</div>
           {rows.map(([k, v]) => (
             <div key={k} className="hm-row hm-row-line">
-              <span className="hm-tick"><Ico d={I.check} size={13} /></span>
               <span className="hm-grow hm-muted">{k}</span><b>{v}</b>
             </div>
           ))}
@@ -232,7 +204,7 @@ export function AccountantScreen() {
       <AppBar title="Φάκελος λογιστή" sub={`Χρήση ${s.year}`} />
       <div className="hm-sc-body">
         <div className="hm-card hm-card-ok">
-          <div className="hm-row"><span className="hm-tick"><Ico d={I.check} size={13} /></span><span className="hm-grow">Δεν λείπει τίποτα</span></div>
+          <div className="hm-row"><span className="hm-grow">Δεν λείπει τίποτα</span></div>
         </div>
         <div className="hm-card">
           <div className="hm-row"><span className="hm-grow hm-muted">Ενοίκια που εισπράχθηκαν</span><b>{fe(s.collected)}</b></div>
@@ -244,23 +216,6 @@ export function AccountantScreen() {
         <div className="hm-note">Ισχύει {ACCOUNTANT_LINK_DAYS} ημέρες · ανακαλείται όποτε θέλεις</div>
       </div>
     </>
-  );
-}
-
-/** Ένα πλωτό δελτίο δίπλα στο τηλέφωνο κάθε ενότητας, με τη σειρά του HOME_FEATURES. */
-export function FeatureFloat({ i }: { i: number }) {
-  const chips: [string, string, string, string][] = [
-    ['hm-tone-accent', I.lock, 'Στη συσκευή σου', 'το PDF δεν ανεβαίνει'],
-    ['hm-tone-warn', I.bell, 'Ειδοποίηση', 'πριν από κάθε προθεσμία'],
-    ['hm-tone-pos', I.check, 'Ε2 ανά ακίνητο', `χρήση ${demoYear(athensToday())}`],
-  ];
-  const c = chips[i];
-  if (!c) return null;
-  return (
-    <div className={`hm-float hm-float-plate hm-float-plate-${i % 2 ? 'l' : 'r'}`}>
-      <span className={`hm-float-ico ${c[0]}`}><Ico d={c[1]} /></span>
-      <span><b>{c[2]}</b><small>{c[3]}</small></span>
-    </div>
   );
 }
 
@@ -302,29 +257,12 @@ export function ManagerScreen() {
         <div className="hm-card">
           {plan.features.slice(0, 4).map((t, i) => (
             <div key={t} className={i ? 'hm-row hm-row-line' : 'hm-row'}>
-              <span className="hm-tick"><Ico d={I.check} size={13} /></span><span className="hm-grow">{t}</span>
+              <span className="hm-grow">{t}</span>
             </div>
           ))}
         </div>
       </div>
       <Tabs on={0} />
-    </>
-  );
-}
-
-/** Τα πλωτά δελτία ανά αναγνώστη. */
-export function AudienceFloats({ who }: { who: 'tenant' | 'manager' }) {
-  const rows: [string, string, string, string][] = who === 'tenant'
-    ? [['hm-tone-accent', I.card, 'Πληρωμή', 'με IBAN ή σύνδεσμο'], ['hm-tone-warn', I.wrench, 'Βλάβη', 'φτάνει στον ιδιοκτήτη']]
-    : [['hm-tone-accent', I.users, 'Ομάδα', 'χωρίς όριο χρηστών'], ['hm-tone-pos', I.doc, 'Αναφορές', 'με την επωνυμία σου']];
-  return (
-    <>
-      {rows.map(([tone, d, b, sm], i) => (
-        <div key={b} className={`hm-float ${i ? 'hm-float-b' : 'hm-float-a'}`}>
-          <span className={`hm-float-ico ${tone}`}><Ico d={d} /></span>
-          <span><b>{b}</b><small>{sm}</small></span>
-        </div>
-      ))}
     </>
   );
 }

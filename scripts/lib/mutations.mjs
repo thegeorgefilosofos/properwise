@@ -544,8 +544,8 @@ export const MUTATIONS = {
     // sticky μέσα σε ενότητα `lp-reveal`. Το δόλωμα καρφιτσώνει την ετικέτα κάθε
     // ενότητας με οθόνη.
     { file: 'app/page.tsx',
-      from: '<p className="hm-over"><span>',
-      to: '<p className="hm-over" style={{ position: \'sticky\', top: 72 }}><span>' },
+      from: '<p className="hm-over">{f.over}</p>',
+      to: '<p className="hm-over" style={{ position: \'sticky\', top: 72 }}>{f.over}</p>' },
   ] },
   'silent-reads': { every: [
     { add: 'lib/core/__mut__.ts', content: "export async function load(sb: { from: (t: string) => { select: (c: string) => Promise<{ data: unknown[] | null }> } }) {\n  const { data } = await sb.from('bills').select('*')\n  return data\n}\n" },

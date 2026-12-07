@@ -15,20 +15,22 @@ import { T } from '@/components/tokens';
 import { hy } from '@/components/Hyphen';
 import { RENTAL_TAX_BRACKETS_2026 } from '@/lib/billing/greekTax';
 import { ratePct } from '@/app/odigos/taxText';
-import { ACCENT, TEXT, LINE, PANEL, CARD_GAP, wrap } from './landingKit'
+import { ACCENT, TEXT, LINE, wrap } from './landingKit'
 import {
   FAQ_VISIBLE, FAQ, faqForSchema, LANDING_PLANS, FEATURED_PLAN, SECURITY,
-  HOME_KICKER, HOME_AUDIENCES, HOME_STACK, HOME_AUTO, HOME_AUTO_TITLE, HOME_FEATURES, HOME_ONLY, HOME_ONLY_TITLE, HOME_CLOSE,
+  homeNoa, HOME_KICKER, HOME_AUDIENCES, HOME_STACK, HOME_AUTO, HOME_AUTO_TITLE, HOME_FEATURES, HOME_ONLY, HOME_ONLY_TITLE, HOME_CLOSE,
 } from './landingContent'
 import { FaqList, SectionHead } from './LandingParts'
 import { LandingStyles } from './LandingStyles'
 import { HomeStyles } from './HomeStyles'
 import HomeDepth from './HomeDepth'
 import {
-  Phone, HeroScreen, HeroFloats, E9Screen, TaxScreen, AccountantScreen, TenantScreen, ManagerScreen,
-  AudienceFloats, StackLayers, FeatureFloat, Icon, I,
+  Phone, HeroScreen, E9Screen, TaxScreen, AccountantScreen, TenantScreen, ManagerScreen,
+  StackLayers,
 } from './HomeScreens'
 import { languageAlternates } from '@/lib/i18n/paths'
+import { DEMO_PROPERTY, demoSummary } from '@/lib/demo/sample'
+import { athensToday } from '@/lib/core/time'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Landing (νέα σχεδίαση 06/12/2026). Μία ιδέα στην πρώτη οθόνη: το Ε9 γίνεται
@@ -171,8 +173,9 @@ export default async function Landing() {
   // υπότιτλο από το lib/billing/plans.ts· το φθηνότερο πληρωμένο δίνει το «από».
   const plans = LANDING_PLANS.map(id => PLANS[id]);
   const fromPrice = Math.min(...plans.map(p => p.priceMonthly).filter(n => n > 0));
+  const demo = demoSummary(athensToday());
+  const noa = homeNoa({ year: demo.year, collected: demo.collected, tax: demo.statement.incomeTax, property: DEMO_PROPERTY.name });
   const arrow = <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
-  const tick = <span className="hm-tick"><Icon d={I.check} size={12} /></span>;
 
   return (
     <div className="lp-root hm-root min-h-dvh" data-mode="dark" style={{ color: TEXT, fontFamily: T.font.sans, overflowX: 'clip', position: 'relative' }}>
@@ -209,7 +212,7 @@ export default async function Landing() {
       <section className="hm-hero">
         <div className="hm-hero-in" style={wrap}>
           <div className="hm-hero-text">
-            <p className="hm-kicker hm-rise"><i aria-hidden="true" />{HOME_KICKER}</p>
+            <p className="hm-kicker hm-rise">{HOME_KICKER}</p>
             <fieldset className="hm-aud hm-rise">
               <legend className="sr-only">Είμαι</legend>
               {HOME_AUDIENCES.map((x, i) => (
@@ -238,16 +241,12 @@ export default async function Landing() {
             </div>
             {/* Δύο εγγυήσεις κάτω από το κουμπί, από τις πηγές τους: πού ζουν τα
                 δεδομένα (SECURITY) και η δέσμευση (billingWords.ts). */}
-            <ul className="hm-trust hm-rise-3">
-              <li>{tick}{SECURITY[3].t}</li>
-              <li>{tick}{NO_COMMITMENT.replace(/\.$/, '')}</li>
-            </ul>
+            <p className="hm-trust hm-rise-3">{SECURITY[3].t}. {NO_COMMITMENT}</p>
           </div>
           <div className="hm-stage">
             {HOME_AUDIENCES.map(x => {
-              const [Screen, floats] = x.id === 'tenant' ? [TenantScreen, <AudienceFloats key="f" who="tenant" />]
-                : x.id === 'manager' ? [ManagerScreen, <AudienceFloats key="f" who="manager" />] : [HeroScreen, <HeroFloats key="f" />];
-              return <div key={x.id} className={`hm-for hm-for-${x.id}`}><Phone label={x.screen} floats={floats}><Screen /></Phone></div>;
+              const Screen = x.id === 'tenant' ? TenantScreen : x.id === 'manager' ? ManagerScreen : HeroScreen;
+              return <div key={x.id} className={`hm-for hm-for-${x.id}`}><Phone label={x.screen}><Screen /></Phone></div>;
             })}
           </div>
         </div>
@@ -277,15 +276,15 @@ export default async function Landing() {
       <section className="hm-sec lp-reveal">
         <div style={wrap}>
           <h2 className="hm-h2">{HOME_AUTO_TITLE}</h2>
-          <ul className="hm-auto">
+          <dl className="hm-rows hm-auto">
             {HOME_AUTO.map(x => (
-              <li key={x.t}>
-                <span className="hm-auto-ico"><Icon d={I[x.icon]} size={20} /></span>
-                <b>{x.t}</b><span>{x.d}</span>
-                <em className={x.soon ? 'hm-state hm-state-soon' : 'hm-state'}>{x.soon ? 'Έρχεται' : 'Τρέχει'}</em>
-              </li>
+              <div key={x.t}>
+                <dt>{x.t}</dt>
+                <dd>{x.d}</dd>
+                <dd className="hm-rows-note">{x.soon ? 'Έρχεται' : null}</dd>
+              </div>
             ))}
-          </ul>
+          </dl>
         </div>
       </section>
 
@@ -296,18 +295,30 @@ export default async function Landing() {
           <section key={f.over} className="hm-sec lp-reveal">
             <div className={i % 2 ? 'hm-feat hm-feat-flip' : 'hm-feat'} style={wrap}>
               <div className="hm-feat-text">
-                <p className="hm-over"><span>{String(i + 1).padStart(2, '0')}</span>{f.over}</p>
+                <p className="hm-over">{f.over}</p>
                 <h2 className="hm-h2">{f.h}</h2>
                 <p className="hm-p">{f.p}</p>
                 {f.more && <Link href={f.more[0]} className="hm-link">{f.more[1]}{arrow}</Link>}
               </div>
-              <div className={`hm-plate hm-tone-${i + 1}`}>
-                <Phone size="md" label={f.screen} floats={<FeatureFloat i={i} />}><Screen /></Phone>
+              <div className="hm-plate">
+                <Phone size="md" label={f.screen}><Screen /></Phone>
               </div>
             </div>
           </section>
         );
       })}
+
+      {/* ── Η ΝΟΑ: ΜΙΑ ΕΡΩΤΗΣΗ ΚΑΙ Η ΑΠΑΝΤΗΣΗ ΤΗΣ, ΣΑΝ ΑΠΟΣΠΑΣΜΑ ─────────────
+          Τα ποσά από το demoSummary (lib/demo/sample.ts) και η σημείωση ότι είναι
+          δεδομένα επίδειξης. Το πακέτο από το PLANS. */}
+      <section className="hm-sec lp-reveal">
+        <div style={wrap}><figure className="hm-noa">
+          <p className="hm-over">{noa.over}</p>
+          <blockquote className="hm-noa-q">{noa.q}</blockquote>
+          <p className="hm-noa-a">{noa.a}</p>
+          <figcaption className="hm-noa-cap">{noa.note} · {noa.plan}</figcaption>
+        </figure></div>
+      </section>
 
       {/* ── ΧΤΙΣΜΕΝΟ ΓΙΑ ΤΗΝ ΕΛΛΑΔΑ, ΜΕ ΑΠΟΔΕΙΞΗ ──────────────────────────────
           Τέσσερα πράγματα που κάνει η εφαρμογή σήμερα. Από κάτω η ζώνη
@@ -315,21 +326,19 @@ export default async function Landing() {
           καταλόγους της. */}
       <section className="hm-sec lp-reveal">
         <div style={wrap}>
-          <div className="hm-only">
-            <h2 className="hm-h2" style={{ marginBottom: 0 }}>{HOME_ONLY_TITLE}</h2>
-            <ul className="hm-only-grid">
-              {HOME_ONLY.map(x => <li key={x.t}><span><Icon d={I[x.icon]} size={20} /></span><div><b>{x.t}</b><p>{x.d}</p></div></li>)}
-            </ul>
-            <div className="lp-stats" data-nohy="" style={{ gap: CARD_GAP }}>
-              {STATS.map((s, i) => (
-                <div key={i} className="lp-stat" style={{ background: PANEL, border: `1px solid ${LINE}`, borderRadius: T.radius.card }}>
-                  <div className="lp-stat-n">{s.n}</div>
-                  <div className="lp-stat-u">{s.u}</div>
-                  <p className="lp-stat-l">{s.l}</p>
-                </div>
-              ))}
-            </div>
-          </div>
+          <h2 className="hm-h2">{HOME_ONLY_TITLE}</h2>
+          <dl className="hm-rows hm-only-grid">
+            {HOME_ONLY.map(x => <div key={x.t}><dt><b>{x.t}</b></dt><dd><p>{x.d}</p></dd></div>)}
+          </dl>
+          <dl className="hm-stats" data-nohy="">
+            {STATS.map((s, i) => (
+              <div key={i}>
+                <dt>{s.u}</dt>
+                <dd className="hm-stats-n">{s.n}</dd>
+                <dd>{s.l}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 
@@ -350,9 +359,9 @@ export default async function Landing() {
               const p = PLANS[id];
               return (
                 <Link key={id} href="/paketa" className={id === FEATURED_PLAN ? 'hm-plan hm-plan-on' : 'hm-plan'}>
-                  <div className="hm-plan-name">{p.name}</div>
-                  <div className="hm-plan-price">{fe(p.priceMonthly)}<small> /μήνα</small></div>
-                  <div className="hm-plan-tag">{p.tagline}</div>
+                  <span className="hm-plan-name">{p.name}</span>
+                  <span className="hm-plan-tag">{p.tagline}</span>
+                  <span className="hm-plan-price">{fe(p.priceMonthly)}<small> /μήνα</small></span>
                 </Link>
               );
             })}
@@ -367,7 +376,7 @@ export default async function Landing() {
       <section id="faq" className="lp-reveal" style={{ ...wrap, position: 'relative', zIndex: 1, paddingBottom: 0, paddingTop: 24 }}>
         <hr className="lp-hair" />
         <div className="lp-band">
-        <div className="lp-band-head"><SectionHead hair={false} over="Συχνές ερωτήσεις" title="Ό,τι ρωτούν οι ιδιοκτήτες πριν ξεκινήσουν" /></div>
+        <div className="lp-band-head"><SectionHead hair={false} title="Ό,τι ρωτούν οι ιδιοκτήτες πριν ξεκινήσουν" /></div>
         <div>
         <div style={{ borderBottom: `1px solid ${LINE}` }}>
           <FaqList list={FAQ.slice(0, FAQ_VISIBLE)} firstOpen />
