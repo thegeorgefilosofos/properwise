@@ -18,7 +18,7 @@ import { rentCollectionMode, collectionViaBankOf } from '@/lib/tax/rentCollectio
 import * as expenseStore from '@/lib/data/expenses'
 import { ownerShareOf, ownerShareOfAmount } from '@/lib/expenses/sharing'
 import { buildAdvisory } from '@/lib/accounting/advisory'
-import { REGULATORY_UPDATES_2026, type UpdateAudience } from '@/lib/accounting/updates2026'
+import { REGULATORY_UPDATES_2026, pastUpdates, type UpdateAudience } from '@/lib/accounting/updates2026'
 import { transferCosts } from '@/lib/accounting/transfer'
 import type { LegalForm as DossierLegalForm } from '@/lib/accounting/dossier'
 import { businessFormOf } from '@/lib/accounting/taxProfile'
@@ -756,7 +756,10 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
     else if(regime==='individual_shortterm') aud.add('short_term')
     else aud.add('long_term')
     if(loans.some(l=>loanActiveInYear(l))) aud.add('borrower')
-    return REGULATORY_UPDATES_2026.filter(u=>u.audiences.some(a=>aud.has(a)))
+    // Όσα έληξαν πάνε στο τέλος, με την ημερομηνία τους (ChangesCard): ιστορικό, όχι επικαιρότητα.
+    const mine = REGULATORY_UPDATES_2026.filter(u=>u.audiences.some(a=>aud.has(a)))
+    const past = new Set(pastUpdates().map(u=>u.id))
+    return [...mine.filter(u=>!past.has(u.id)), ...mine.filter(u=>past.has(u.id))]
   },[businessMode,regime,loans,loanActiveInYear])
 
   // Κόστος μεταβίβασης: προεπιλογή τιμήματος η αξία του ακινήτου (αν υπάρχει).

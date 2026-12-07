@@ -735,7 +735,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
         {/* ΔΥΟ ΠΛΑΚΙΔΙΑ ΕΛΕΓΑΝ ΤΗΝ ΙΔΙΑ ΓΡΑΜΜΗ. Το «Ανεξόφλητες» λέει πλέον
             πόσες από αυτές έχουν ήδη λήξει: αυτό ζητά κίνηση σήμερα. */}
         <Stat label={E ? E.unpaidStat : UNPAID_LABEL} value={loading ? null : fe(unpaidTotal)}
-          sub={unpaid.length ? (E ? `${unpaidN(unpaid.length)}${overdueN ? E.overdueTail(overdueN) : ''}` : unpaidNote(unpaid.length, overdueN)) : undefined} />
+          sub={unpaid.length ? (E ? `${unpaidN(unpaid.length)}${overdueN ? E.overdueTail(overdueN, unpaid.length) : ''}` : unpaidNote(unpaid.length, overdueN)) : undefined} />
         <Stat label={E ? E.yearStat(thisMonth.slice(0, 4)) : thisMonth.slice(0, 4)} value={loading ? null : fe(yearTotal)}
           sub={yearExcluded > 0 ? (E ? E.excluded(yearExcluded) : `${fe(yearExcluded)} εκτός στατιστικών`) : undefined} />
       </div>

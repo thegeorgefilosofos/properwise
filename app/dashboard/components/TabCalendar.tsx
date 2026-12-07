@@ -606,10 +606,12 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
           29/11/2026). Ηταν ολόκληρη σειρά με πρόταση και δύο κουμπιά. Ανοίγει την
           επιλογή Google ή Apple/Outlook, όπου ζει και η εξήγηση. Μόνο όσο δεν
           έχει συνδεθεί ημερολόγιο· μετά μένει στο «⋯ › Στο κινητό μου». Οι
-          «Εκκρεμότητες» κατέβηκαν στη μία γραμμή πάνω από το πλέγμα. */}
+          «Εκκρεμότητες» κατέβηκαν στη μία γραμμή πάνω από το πλέγμα.
+          «ΣΤΟ ΚΙΝΗΤΟ», ΟΧΙ «ΣΤΟ ΗΜΕΡΟΛΟΓΙΟ» (06/12/2026): στο κινητό το ρήμα κρύβεται
+          και έμενε «Στο ημερολόγιο» δίπλα στον τίτλο «Ημερολόγιο». Ίδια λέξη με το «⋯». */}
       <PageTitle title={navLabel('calendar')}
         right={feedLinked === false ? (
-          <span className="cal-sync"><Btn variant="ghost" haspopup="dialog" onClick={openSubscribe}><CalendarPlus size={15} aria-hidden="true"/><span><span className="cal-sync-verb">{C ? C.sync[0] : 'Πρόσθεσε '}</span><span className="cal-sync-rest">{C ? C.sync[1] : 'στο ημερολόγιο'}</span></span></Btn></span>
+          <span className="cal-sync"><Btn variant="ghost" haspopup="dialog" onClick={openSubscribe}><CalendarPlus size={15} aria-hidden="true"/><span><span className="cal-sync-verb">{C ? C.sync[0] : 'Πρόσθεσε '}</span><span className="cal-sync-rest">{C ? C.sync[1] : 'στο κινητό'}</span></span></Btn></span>
         ) : undefined} />
 
       {/* Toolbar — καθαρή, ένα πρωτεύον κουμπί· τα δευτερεύοντα σε ένα ήσυχο μενού */}

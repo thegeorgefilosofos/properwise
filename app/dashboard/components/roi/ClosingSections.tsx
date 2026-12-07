@@ -10,7 +10,7 @@
 import { fe, fp, fixedCols } from '@/components/Theme';
 import { Landmark, Wallet, Info } from 'lucide-react';
 import type { ShortTermResult } from '@/lib/market/shortTerm';
-import { YIELD_LEVERS, MARKET_DISCLAIMER, MARKET_SOURCES } from '@/lib/market/greekMarket';
+import { liveLevers, MARKET_DISCLAIMER, MARKET_SOURCES } from '@/lib/market/greekMarket';
 import { CONSOLIDATION_NOTE, PRESUMPTIVE_RULE, type ConsolidatedRentTax } from '@/lib/billing/consolidate';
 import { hy } from '@/components/Hyphen';
 import { useGlossary } from './useGlossary';
@@ -143,7 +143,7 @@ export function LeversSection({ pro }: { pro: boolean }) {
   return (
     <Section icon={<Wallet size={15} />} title={RO ? RO.whatRaisesTheReturn : 'Τι ανεβάζει την απόδοση'} sub={pro ? (RO ? RO.specificMovesWithMeasurable : 'Συγκεκριμένες κινήσεις με μετρήσιμη επίδραση και κίνδυνο') : (RO ? RO.simpleMovesWithA : 'Απλές κινήσεις με μετρήσιμο αποτέλεσμα')}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {YIELD_LEVERS.filter(l => pro || l.audience === 'all').map(l => (
+        {liveLevers().filter(l => pro || l.audience === 'all').map(l => (
           <LeverCard key={l.key} lever={l} />
         ))}
       </div>
