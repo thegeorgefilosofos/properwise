@@ -17,6 +17,8 @@ import RAAEY_DATA from './raaeyData.json';
 import { RAAEY_BADGE, parseRaaeyPrice, parseRaaeyFixed, parseRaaeyDuration, raaeyMonthGen, raaeyText, type RaaeyRow, type RaaeySheet } from './raaey';
 import { RAAEY_BASE_MONTH, RAAEY_COLUMNS, RAAEY_MONTH, RAAEY_READ_AT, RAAEY_ROWS, RAAEY_UPDATE_COLUMNS, RAAEY_UPDATE_OFFSET, RAAEY_UPDATE_ROWS } from './raaeyCatalogue';
 import { RAAEY_MONTH_GEN, RAAEY_REJECTED, raaeyBaseRows, raaeyGasPrices, raaeyKey, raaeyPrices, raaeyRows, raaeyUpdateRows, type RaaeyCells } from './raaeyCatalogue';
+import RAAEY_UPDATE from './raaeyUpdate.json';
+import { RAAEY_UPDATE_MONTH, RAAEY_LATEST_COLUMNS, RAAEY_LATEST_ROWS, raaeyLatestMatch, raaeyLatestRows, raaeyRowsBeforeLatest } from './raaeyCatalogue';
 import { PROVIDERS, ALL_TARIFFS, COMPARABLE_TARIFFS } from './catalogue';
 import { GAS_PROVIDERS } from './gas';
 
@@ -84,7 +86,8 @@ const SHEETS: RaaeySheet[] = ['power-residential', 'power-business', 'gas-reside
 type Source = { month: string; readAt: string; source: string; scope?: string; sheets: Record<string, { rows: (RaaeyRow & { colourFrom?: string })[] }> };
 for (const [label, month, readAt, columns, rows, scope] of [
   ['πίνακας', RAAEY_BASE_MONTH, RAAEY_DATA.readAt, RAAEY_COLUMNS, RAAEY_ROWS, undefined],
-  ['αριθμομηχανή', RAAEY_MONTH, RAAEY_READ_AT, RAAEY_UPDATE_COLUMNS, RAAEY_UPDATE_ROWS, 'calculator'],
+  ['αριθμομηχανή', RAAEY_UPDATE_MONTH, RAAEY_UPDATE.readAt, RAAEY_UPDATE_COLUMNS, RAAEY_UPDATE_ROWS, 'calculator'],
+  ['πίνακας του μήνα', RAAEY_MONTH, RAAEY_READ_AT, RAAEY_LATEST_COLUMNS, RAAEY_LATEST_ROWS, 'table'],
 ] as const) {
   const src = JSON.parse(readFileSync(`data/raaey/energycost-${month}.json`, 'utf8')) as Source;
   eq(`${label}: μήνας`, src.month, month);
@@ -102,7 +105,7 @@ for (const [label, month, readAt, columns, rows, scope] of [
       if (`${r.year}-${r.month.padStart(2, '0')}` !== month) same = false;
       if (!RAAEY_BADGE[r.colour]) same = false;
       // Η αριθμομηχανή δεν δίνει χρώμα: κάθε γραμμή λέει από πού ήρθε.
-      if (scope && !r.colourFrom?.trim()) same = false;
+      if (scope === 'calculator' && !r.colourFrom?.trim()) same = false;
     });
     ok(`${label} ${s}: κάθε κελί ίδιο με τη μεταγραφή`, same);
   }
@@ -115,12 +118,12 @@ for (const [label, month, readAt, columns, rows, scope] of [
 const CELLS = ['provider', 'name', 'fixed', 'price', 'fixedDiscounted', 'fixedCondition', 'priceDiscounted', 'priceCondition', 'duration', 'notAvailable'] as const;
 const sameCells = (a: RaaeyCells, b: RaaeyCells) => CELLS.every(c => a[c] === b[c]);
 for (const s of SHEETS) {
-  const merged = raaeyRows(s), base = raaeyBaseRows(s), upd = raaeyUpdateRows(s);
+  const merged = raaeyRowsBeforeLatest(s), base = raaeyBaseRows(s), upd = raaeyUpdateRows(s);
   const byKey = new Map(upd.map(u => [raaeyKey(u), u]));
   let overlay = true;
   for (const b of base) {
     const m = merged.find(x => x.row === b.row)!, u = byKey.get(raaeyKey(b));
-    if (u) { if (!sameCells(m, u) || m.month !== RAAEY_MONTH || m.colour !== b.colour || m.update !== u.row) overlay = false; }
+    if (u) { if (!sameCells(m, u) || m.month !== RAAEY_UPDATE_MONTH || m.colour !== b.colour || m.update !== u.row) overlay = false; }
     else if (!sameCells(m, b) || m.month !== RAAEY_BASE_MONTH || m.update !== undefined) overlay = false;
   }
   ok(`${s}: η αριθμομηχανή μπαίνει μόνο σε ίδιο πάροχο και όνομα`, overlay);
@@ -128,8 +131,26 @@ for (const s of SHEETS) {
   ok(`${s}: οι νέες γραμμές δεν υπάρχουν στον πίνακα`, added.every(m => !base.some(b => raaeyKey(b) === raaeyKey(m)) && m.row === RAAEY_UPDATE_OFFSET + (m.update as number)));
   eq(`${s}: καμία γραμμή της αριθμομηχανής δεν χάνεται`, [...new Set(merged.filter(m => m.update != null).map(m => m.update))].sort((a, b) => (a as number) - (b as number)), upd.map(u => u.row));
   ok(`${s}: ο πίνακας ήταν μεγαλύτερος από την αριθμομηχανή`, base.length > upd.length);
+
+  // Ο ΠΙΝΑΚΑΣ ΤΟΥ ΜΗΝΑ ΠΑΝΩ ΑΠ' ΟΛΑ, ΧΩΡΙΣ ΝΑ ΠΡΟΣΘΕΣΕΙ Ή ΝΑ ΑΦΑΙΡΕΣΕΙ ΓΡΑΜΜΗ.
+  // Ίδιος πάροχος και όνομα σε μία γραμμή (ή σε πολλές με ίδια κελιά) και ίδια
+  // διαθεσιμότητα: τα κελιά του μήνα, με τον αριθμό και το χρώμα της γραμμής.
+  // Αλλιώς η γραμμή μένει όπως ήταν, με τον μήνα της.
+  const now = raaeyRows(s), latest = raaeyLatestRows(s);
+  eq(`${s}: ο πίνακας του μήνα δεν αλλάζει το πλήθος ούτε τους αριθμούς`, now.map(r => r.row), merged.map(r => r.row));
+  let layered = true, applied = 0;
+  merged.forEach((b, i) => {
+    const m = now[i], { hit } = raaeyLatestMatch(b);
+    if (hit) {
+      applied++;
+      if (!sameCells(m, hit) || m.month !== RAAEY_MONTH || m.colour !== b.colour || m.update !== b.update || m.latest !== hit.row) layered = false;
+    } else if (JSON.stringify(m) !== JSON.stringify(b)) layered = false;
+  });
+  ok(`${s}: ο πίνακας του μήνα μπαίνει μόνο σε ίδιο πάροχο, όνομα και διαθεσιμότητα`, layered);
+  ok(`${s}: ο πίνακας του μήνα ενημέρωσε γραμμές`, applied > 0);
+  ok(`${s}: ο πίνακας του μήνα είναι πλήρης, όχι αριθμομηχανή`, latest.length > upd.length);
   let parsed = 0;
-  for (const r of merged) {
+  for (const r of now) {
     try { raaeyPrices(r); raaeyPrices(r, 'base'); parseRaaeyDuration(r.duration); parsed++; }
     catch (e) { console.error(`  ${s}:${r.row}: ${(e as Error).message}`); }
   }

@@ -31,11 +31,24 @@
 //     ή νέα έκδοση: προστίθεται με αριθμό 1000 + η σειρά της στην επικόλληση.
 //     Δεν ταιριάζει ποτέ με παλιά έκδοση από ομοιότητα ονόματος.
 // Το raaey.test.ts ελέγχει και τα τρία.
+//
+// ΔΕΚΕΜΒΡΙΟΣ 2026: Ο ΠΛΗΡΗΣ ΠΙΝΑΚΑΣ ΠΑΝΩ ΑΠΟ ΟΛΑ, ΧΩΡΙΣ ΝΕΑ ΤΙΜΟΛΟΓΙΑ. Οι
+// τέσσερις σελίδες του energycost.gr διαβάστηκαν απευθείας (raaeyLatest.json,
+// scripts/energy/raaey-table-html-import.mjs). Μπαίνουν ως τρίτο στρώμα:
+//   · γραμμή του καταλόγου (του πίνακα ή της αριθμομηχανής) με τον ίδιο πάροχο
+//     και το ίδιο όνομα σε ΜΙΑ γραμμή του μήνα, ή σε πολλές με ίδια κελιά,
+//     παίρνει τα κελιά του μήνα και κρατά αριθμό και χρώμα
+//   · αν η ΡΑΑΕΥ το γράφει πια «μη εμπορικά διαθέσιμο» ενώ πριν δεν το έγραφε
+//     (ή ανάποδα), η γραμμή ΔΕΝ αλλάζει: ένα προστιθέμενο τιμολόγιο θα έφευγε
+//     από τον κατάλογο. Μένει με τον μήνα του και εκτός σειράς
+//   · γραμμή που δεν βρίσκεται κρατά τα κελιά και τον μήνα της
+//   · γραμμή του μήνα που δεν υπάρχει στον κατάλογο ΔΕΝ προστίθεται
 // ═══════════════════════════════════════════════════════════════════════════
 import type { LocalTariff, ProviderGroup } from './catalogue';
 import type { GasTariff, GasProvider } from './gas';
 import RAAEY_DATA from './raaeyData.json';
 import RAAEY_UPDATE from './raaeyUpdate.json';
+import RAAEY_LATEST from './raaeyLatest.json';
 import {
   RAAEY_BADGE, parseRaaeyDuration, parseRaaeyFixed, parseRaaeyPrice, raaeyMonthGen, raaeyText, type RaaeySheet,
 } from './raaey';
@@ -51,10 +64,18 @@ export const RAAEY_UPDATE_COLUMNS: readonly string[] = RAAEY_UPDATE.columns;
 const RAAEY_UPDATE_GAS_NOTES: Record<string, string> = RAAEY_UPDATE.gasNotes;
 export const RAAEY_UPDATE_ROWS: Record<string, (string | number)[][]> = RAAEY_UPDATE.rows;
 
-/** Ο μήνας του καταλόγου: της ενημέρωσης. Μόνο τιμές αυτού του μήνα κατατάσσονται. */
-export const RAAEY_MONTH: string = RAAEY_UPDATE.month;
+/** Ο μήνας της αριθμομηχανής. */
+export const RAAEY_UPDATE_MONTH: string = RAAEY_UPDATE.month;
+
+// Ο πλήρης πίνακας του τελευταίου μήνα (scripts/energy/raaey-table-html-import.mjs).
+export const RAAEY_LATEST_COLUMNS: readonly string[] = RAAEY_LATEST.columns;
+const RAAEY_LATEST_GAS_NOTES: Record<string, string> = RAAEY_LATEST.gasNotes;
+export const RAAEY_LATEST_ROWS: Record<string, (string | number)[][]> = RAAEY_LATEST.rows;
+
+/** Ο μήνας του καταλόγου: του τελευταίου πίνακα. Μόνο τιμές αυτού του μήνα κατατάσσονται. */
+export const RAAEY_MONTH: string = RAAEY_LATEST.month;
 /** Η ημέρα της τελευταίας ανάγνωσης της ΡΑΑΕΥ. */
-export const RAAEY_READ_AT: string = RAAEY_UPDATE.readAt;
+export const RAAEY_READ_AT: string = RAAEY_LATEST.readAt;
 /** Οι γραμμές της αριθμομηχανής παίρνουν αριθμό 1000 + η σειρά τους, για να μη συμπέσουν με του πίνακα. */
 export const RAAEY_UPDATE_OFFSET = 1000;
 
@@ -81,6 +102,8 @@ export interface RaaeyCells {
   month: string;
   /** Η γραμμή της αριθμομηχανής από την οποία ήρθαν τα κελιά, όπου ήρθαν. */
   update?: number;
+  /** Η γραμμή του τελευταίου πίνακα από την οποία ήρθαν τα κελιά, όπου ήρθαν. */
+  latest?: number;
 }
 
 const cells = (sheet: RaaeySheet, columns: readonly string[], r: (string | number)[], month: string): RaaeyCells => {
@@ -92,7 +115,31 @@ export const raaeyBaseRows = (sheet: RaaeySheet): RaaeyCells[] =>
   (RAAEY_ROWS[sheet] ?? []).map(r => cells(sheet, RAAEY_COLUMNS, r, RAAEY_BASE_MONTH));
 /** Οι γραμμές της αριθμομηχανής, όπως είναι, με τον αριθμό τους στην επικόλληση. */
 export const raaeyUpdateRows = (sheet: RaaeySheet): RaaeyCells[] =>
-  (RAAEY_UPDATE_ROWS[sheet] ?? []).map(r => cells(sheet, RAAEY_UPDATE_COLUMNS, r, RAAEY_MONTH));
+  (RAAEY_UPDATE_ROWS[sheet] ?? []).map(r => cells(sheet, RAAEY_UPDATE_COLUMNS, r, RAAEY_UPDATE_MONTH));
+/** Οι γραμμές του τελευταίου πίνακα, όπως είναι. */
+export const raaeyLatestRows = (sheet: RaaeySheet): RaaeyCells[] =>
+  (RAAEY_LATEST_ROWS[sheet] ?? []).map(r => cells(sheet, RAAEY_LATEST_COLUMNS, r, RAAEY_MONTH));
+
+/** Τα κελιά που ορίζουν το τιμολόγιο: δύο γραμμές με τα ίδια είναι η ίδια. */
+const LATEST_CELLS = ['fixed', 'price', 'fixedDiscounted', 'fixedCondition', 'priceDiscounted', 'priceCondition', 'duration', 'notAvailable'] as const;
+/**
+ * Η γραμμή του τελευταίου πίνακα για μια γραμμή του καταλόγου: ίδιος πάροχος
+ * και ίδιο όνομα, μία γραμμή ή πολλές με ίδια κελιά, ίδια διαθεσιμότητα.
+ * Αλλιώς `null` και ο λόγος.
+ */
+export function raaeyLatestMatch(r: RaaeyCells): { hit: RaaeyCells | null; why: 'missing' | 'ambiguous' | 'availability' | 'unreadable' | 'unknown' | null } {
+  const all = raaeyLatestRows(r.sheet).filter(l => raaeyKey(l) === raaeyKey(r));
+  if (!all.length) return { hit: null, why: 'missing' };
+  if (new Set(all.map(l => JSON.stringify(LATEST_CELLS.map(c => l[c])))).size > 1) return { hit: null, why: 'ambiguous' };
+  if (all[0].notAvailable !== r.notAvailable) return { hit: null, why: 'availability' };
+  // ΚΕΛΙ ΠΟΥ ΔΕΝ ΔΙΑΒΑΖΕΤΑΙ ΔΕΝ ΑΝΤΙΚΑΘΙΣΤΑ ΤΙΜΗ: π.χ. κλίμακες «0KWh - 700KWh /
+  // … 700KWh + / …» που δεν συνέχονται. Η γραμμή μένει με τον μήνα της.
+  let known: boolean;
+  try { known = raaeyPrices(all[0]).known; raaeyPrices(all[0], 'base'); parseRaaeyDuration(all[0].duration); } catch { return { hit: null, why: 'unreadable' }; }
+  // «Η τιμή δεν είναι ακόμα γνωστή» δεν σβήνει γνωστή τιμή: μένει η προηγούμενη, με τον μήνα της.
+  if (!known && raaeyPrices(r).known) return { hit: null, why: 'unknown' };
+  return { hit: all[0], why: null };
+}
 
 /** Πάροχος και όνομα: η μόνη αντιστοίχιση ανάμεσα στους δύο μήνες. */
 export const raaeyKey = (r: Pick<RaaeyCells, 'provider' | 'name'>) => `${r.provider}|${r.name}`;
@@ -116,8 +163,24 @@ export function raaeyRows(sheet: RaaeySheet): RaaeyCells[] {
     return { ...u, row: b.row, colour: b.colour, update: u.row };
   });
   for (const u of upd) if (!used.has(u.row)) out.push({ ...u, row: RAAEY_UPDATE_OFFSET + u.row, update: u.row });
-  MERGED.set(sheet, out);
-  return out;
+  // Ο τελευταίος πίνακας: μόνο πάνω σε γραμμές που υπάρχουν, ποτέ νέα γραμμή.
+  const withLatest = out.map(r => {
+    const { hit } = raaeyLatestMatch(r);
+    return hit ? { ...hit, row: r.row, colour: r.colour, update: r.update, latest: hit.row } : r;
+  });
+  MERGED.set(sheet, withLatest);
+  BEFORE_LATEST.set(sheet, out);
+  return withLatest;
+}
+const BEFORE_LATEST = new Map<RaaeySheet, RaaeyCells[]>();
+/**
+ * Οι γραμμές του καταλόγου ΠΡΙΝ από τον τελευταίο πίνακα, στην ίδια σειρά με
+ * το `raaeyRows`. Από αυτές αποφασίζεται ποια τιμολόγια προστίθενται, ώστε ο
+ * νέος μήνας να μην μπορεί να προσθέσει ή να αφαιρέσει τιμολόγιο.
+ */
+export function raaeyRowsBeforeLatest(sheet: RaaeySheet): RaaeyCells[] {
+  raaeyRows(sheet);
+  return BEFORE_LATEST.get(sheet)!;
 }
 
 /**
@@ -201,15 +264,18 @@ const same = (r: RaaeyCells) => JSON.stringify([r.provider, r.name, r.fixed, r.p
 /** Οι γραμμές που προστίθενται: όχι συνδεδεμένες, όχι εκτός αγοράς, όχι απορριφθείσες, όχι διπλές. */
 export function raaeyAdditions(sheet: RaaeySheet, linked: Set<string>): RaaeyCells[] {
   const seen = new Set<string>(), out: RaaeyCells[] = [];
-  const all = raaeyRows(sheet);
+  // Η ΕΠΙΛΟΓΗ ΓΙΝΕΤΑΙ ΜΕ ΤΙΣ ΓΡΑΜΜΕΣ ΠΡΙΝ ΑΠΟ ΤΟΝ ΤΕΛΕΥΤΑΙΟ ΠΙΝΑΚΑ, οι τιμές
+  // βγαίνουν από τις τρέχουσες: δύο γραμμές που ο νέος μήνας έκανε ίδιες δεν
+  // γίνονται ένα τιμολόγιο, δηλαδή κανένα τιμολόγιο δεν χάνεται.
+  const all = raaeyRowsBeforeLatest(sheet), now = raaeyRows(sheet);
   // Μια γραμμή ίδια με ήδη συνδεδεμένη είναι επίσης ήδη στον κατάλογο.
   for (const r of all) if (linked.has(`${sheet}:${r.row}`)) seen.add(same(r));
-  for (const r of all) {
+  all.forEach((r, i) => {
     const ref = `${sheet}:${r.row}`;
-    if (linked.has(ref) || r.notAvailable || RAAEY_REJECTED[ref] || seen.has(same(r))) continue;
+    if (linked.has(ref) || r.notAvailable || RAAEY_REJECTED[ref] || seen.has(same(r))) return;
     seen.add(same(r));
-    out.push(r);
-  }
+    out.push(now[i]);
+  });
   return out;
 }
 
@@ -290,6 +356,7 @@ export function addRaaeyGas(providers: GasProvider[]): GasProvider[] {
 export const raaeyGasNote = (ref: string): string | undefined => {
   const [sheet, row] = ref.split(':');
   const r = raaeyRows(sheet as RaaeySheet).find(x => x.row === Number(row));
-  const n = r?.update != null ? RAAEY_UPDATE_GAS_NOTES[`${sheet}:${r.update}`] : RAAEY_GAS_NOTES[ref];
+  const n = r?.latest != null ? RAAEY_LATEST_GAS_NOTES[`${sheet}:${r.latest}`]
+    : r?.update != null ? RAAEY_UPDATE_GAS_NOTES[`${sheet}:${r.update}`] : RAAEY_GAS_NOTES[ref];
   return n ? raaeyText(n) : undefined;
 };
