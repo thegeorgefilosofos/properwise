@@ -103,7 +103,6 @@ export function useLoan({ propertyId, userId, propertyValue, profileType='indivi
   const [recHover,setRecHover] = useState(false)
   const [scoreHover,setScoreHover] = useState(false)
   const [otherHover,setOtherHover] = useState<string|null>(null)
-  const [hoverBank,setHoverBank] = useState<string|null>(null)
   const [hoverBankRow,setHoverBankRow] = useState<number|null>(null)
   // Ξεκινά «true»: πριν, η καρτέλα έδειχνε ΤΙΠΟΤΑ όσο έτρεχε η loadSaved και μετά
   // αναβόσβηνε για μια στιγμή η κενή κατάσταση «δεν υπάρχουν δάνεια», σαν να μην
@@ -357,7 +356,7 @@ export function useLoan({ propertyId, userId, propertyValue, profileType='indivi
     initValue, initAmount, FIXED_TERM_COLUMNS, openSec, setOpenSec, profile, calcRef,
     scrollToCalc, calcLens, setCalcLens, lensRef, calcOpen, setCalcOpen, openCalcDocs, applyBank,
     savedLoans, filterSpiti, setFS, selBank, setSelBank, appliedLoan, setAppliedLoan, recHover,
-    setRecHover, scoreHover, setScoreHover, otherHover, setOtherHover, hoverBank, setHoverBank,
+    setRecHover, scoreHover, setScoreHover, otherHover, setOtherHover,
     hoverBankRow, setHoverBankRow, loadingSaved, market, liveBanks, banksLoading, feed, reloadBanks,
     isAdmin, feedHealth, BANKS, calcState, setCalcState, handleSaveLoan, handleSaveCal,
     handleSaveExp, deleteLoan, banksUpdStr, banksAgeDays, feedFresh, feedCheckedStr, banksStale,
