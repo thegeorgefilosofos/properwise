@@ -165,7 +165,7 @@ for (const file of FILES) {
 // και το σκούρο «κολλούσε» από συνθήκη αγώνα, όχι από σχεδιασμό.
 //
 // Δεν το έπιανε κανένα test: και τα δύο κλειδιά είναι έγκυρα strings.
-const THEME_KEYS_OK = new Set(['pos_mode', 'pos_theme'])
+const THEME_KEYS_OK = new Set(['pos_mode', 'pos_mode_set', 'pos_theme'])
 const THEME_KEY_OWNERS = ['app/layout.tsx', 'app/ThemeProvider.tsx']
 const strayKeys = []
 for (const file of SCAN.flatMap(d => walk(join(ROOT, d)))) {

@@ -16,7 +16,7 @@ interface ThemeContextType {
 }
 
 const ThemeContext = createContext<ThemeContextType>({
-  mode: 'dark', toggleMode: () => {},
+  mode: 'light', toggleMode: () => {},
 });
 
 // Η αρχική τιμή διαβάζεται από το ΙΔΙΟ το DOM, που το έχει ήδη γράψει το script
@@ -28,8 +28,8 @@ const ThemeContext = createContext<ThemeContextType>({
 // δηλαδή ένα σκούρο αναβοσβήσιμο σε κάθε φόρτωση. Με lazy initializer η React
 // ξεκινά ήδη συμφωνημένη με την οθόνη και δεν υπάρχει ενδιάμεση κατάσταση.
 //
-// Ο server δεν έχει DOM· εκεί επιστρέφει το προεπιλεγμένο σκούρο, που είναι και
-// η βάση του :root στο globals.css, άρα το markup συμφωνεί με το πρώτο paint.
+// Ο server δεν έχει DOM· εκεί επιστρέφει το προεπιλεγμένο φωτεινό, όπως το
+// `data-mode="light"` που γράφει το layout στο <html>, άρα το markup συμφωνεί με το πρώτο paint.
 const readAttr = <V extends string>(attr: string, fallback: V, valid: readonly V[]): V => {
   if (typeof document === 'undefined') return fallback;
   const v = document.documentElement.getAttribute(attr) as V | null;
@@ -38,7 +38,7 @@ const readAttr = <V extends string>(attr: string, fallback: V, valid: readonly V
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [mode,  setMode]       = useState<Mode>(() =>
-    readAttr('data-mode', 'dark', ['dark', 'light'] as const));
+    readAttr('data-mode', 'light', ['dark', 'light'] as const));
 
   useEffect(() => {
     document.documentElement.setAttribute('data-mode',  mode);
@@ -47,7 +47,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     // `viewport`· αν λείπει (σελίδα σφάλματος), το φτιάχνουμε. ΟΛΑ, όχι το
     // πρώτο: μετρημένο στον dev server, η σελίδα κρατούσε δύο meta theme-color
     // (#f5f7fa και #070b12) και ποιο διαβάζει ο περιηγητής δεν είναι εγγυημένο.
-    localStorage.setItem('pos_mode',  mode);
   }, [mode]);
 
   // Η ΜΠΑΡΑ ΑΚΟΛΟΥΘΕΙ ΤΗ ΣΕΛΙΔΑ, ΟΧΙ ΜΟΝΟ ΤΟ ΘΕΜΑ (02.10.2026). Η δημόσια πλευρά
@@ -62,7 +61,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     for (const b of bars) b.content = THEME_COLOR[forcedDark ? 'dark' : mode];
   }, [mode, pathname]);
 
-  const toggleMode = () => setMode(m => m === 'dark' ? 'light' : 'dark');
+  // Η ΕΠΙΛΟΓΗ ΓΡΑΦΕΤΑΙ ΜΟΝΟ ΕΔΩ, από το κουμπί. Η εφαρμογή δεν γράφει πια το
+  // θέμα σε κάθε επίσκεψη, ώστε το «σκούρο» στην αποθήκη να σημαίνει πάντα επιλογή.
+  const toggleMode = () => setMode(m => {
+    const next = m === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('pos_mode', next); localStorage.setItem('pos_mode_set', '1'); } catch { /* κλειστή αποθήκη */ }
+    return next;
+  });
 
   return (
     <ThemeContext.Provider value={{ mode, toggleMode }}>
