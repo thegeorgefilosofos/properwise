@@ -68,7 +68,7 @@ export default function PayRent({ iban, beneficiary, amount, amountText, rf, w =
       {payload && (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
           <canvas ref={canvas} role="img" aria-label={w.qrAlt} width={200} height={200}
-            style={{ width: 200, height: 200, borderRadius: T.radius.inner, background: '#ffffff', border: '1px solid var(--border-subtle)' }} />
+            style={{ width: 200, height: 200, borderRadius: T.radius.inner, border: '1px solid var(--border-subtle)' }} />
           <div style={{ fontSize: 12, color: 'var(--text-secondary)', textAlign: 'center', lineHeight: 1.5, maxWidth: 300 }}>{w.qrHint}</div>
         </div>
       )}
