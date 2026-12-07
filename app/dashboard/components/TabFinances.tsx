@@ -34,8 +34,8 @@ import { MYDATA_ON } from '@/lib/mydata/flag';
 // Τα παραστατικά του myDATA (σημαία ως την απόφαση πακέτου): το κομμάτι
 // κατεβαίνει μόνο όταν η σημαία είναι ανοιχτή, αλλιώς δεν υπάρχει καν.
 const MydataInbox = MYDATA_ON ? dynamic(() => import('./MydataInbox'), { ssr: false }) : null;
-// Ο ιδιοκτήτης συνδέει το δικό του myDATA (7/12/2026), πάνω από τα «Από το myDATA».
-const MydataSelfConnect = MYDATA_ON ? dynamic(() => import('./MydataSelfConnect'), { ssr: false }) : null;
+// Η σύνδεση myDATA, μόνος ή μέσω λογιστή (7/12/2026), πάνω από τα «Από το myDATA».
+const MydataConnect = MYDATA_ON ? dynamic(() => import('./MydataConnect'), { ssr: false }) : null;
 import { BankLinkRow } from './BankLink';
 import { bankLinkState } from '@/lib/bank/link';
 import TabBills from './TabBills';
@@ -211,7 +211,7 @@ export default function TabFinances({
               inbox={<>
                 <InboundInbox propertyId={propertyId} userId={userId} propertyName={propertyName} properties={properties}
                   onFiled={() => setLedgerKey(k => k + 1)} onCount={setEmailN} onAuto={setEmailAuto} />
-                {MydataSelfConnect && <MydataSelfConnect onFetched={() => setLedgerKey(k => k + 1)} />}
+                {MydataConnect && <MydataConnect userId={userId} onFetched={() => setLedgerKey(k => k + 1)} />}
                 {MydataInbox && <MydataInbox propertyId={propertyId} userId={userId} properties={properties}
                   onFiled={() => setLedgerKey(k => k + 1)} onCount={setMydataN} />}
                 <BankLinkRow />

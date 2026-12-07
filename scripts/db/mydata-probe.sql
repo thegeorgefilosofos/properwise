@@ -280,13 +280,22 @@ do $probe$ begin
      or to_regprocedure('public.mydata_defer(uuid,uuid[])') is not null then
     raise exception 'Ε2: ζει ακόμη μηχανισμός αυτόματης άντλησης';
   end if;
+  -- Ε2β (απόφαση ιδιοκτήτη 7/12/2026, 20261207130000): ΜΙΑ συνάρτηση δέχεται
+  -- κλειδί, η `mydata_key_put`. Μόνο ο ρόλος υπηρεσίας την καλεί.
   if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
               where n.nspname in ('public', 'private') and p.proname like 'mydata%'
-                and p.proargnames && array['p_key', 'p_api_key', 'p_secret', 'p_subscription_key']) then
-    raise exception 'Ε2: συνάρτηση myDATA δέχεται κλειδί ως όρισμα';
+                and p.proargnames && array['p_key', 'p_api_key', 'p_secret', 'p_subscription_key']
+                and not (n.nspname = 'public' and p.proname = 'mydata_key_put')) then
+    raise exception 'Ε2β: συνάρτηση myDATA εκτός της mydata_key_put δέχεται κλειδί ως όρισμα';
+  end if;
+  if has_function_privilege('authenticated', 'public.mydata_key_put(uuid,text,text)', 'execute')
+     or has_function_privilege('anon', 'public.mydata_key_put(uuid,text,text)', 'execute')
+     or has_function_privilege('authenticated', 'public.mydata_key_get(uuid)', 'execute')
+     or has_function_privilege('anon', 'public.mydata_key_get(uuid)', 'execute') then
+    raise exception 'Ε2β: η φύλαξη ή η ανάγνωση του κλειδιού ανοίγει σε χρήστη';
   end if;
   if exists (select 1 from information_schema.columns where table_schema in ('public', 'private') and table_name like 'mydata%'
-             and column_name ~ '(secret|subscription|api_key|^key$)') then
+             and column_name ~ '(secret|subscription|api_key|^key$)' and data_type <> 'uuid') then
     raise exception 'Ε2: στήλη κλειδιού σε πίνακα myDATA';
   end if;
   if exists (select 1 from cron.job where jobname like 'mydata-sync%' or command like '%mydata-sync%') then
@@ -305,7 +314,7 @@ do $probe$ begin
     raise exception 'Ε2: ο πίνακας δέχτηκε «has_key»';
   exception when check_violation then null;
   end;
-  raise notice 'probe: Ε2: κανένα κλειδί, κανένα user id, κανένα cron άντλησης στη βάση';
+  raise notice 'probe: Ε2β: κλειδί μόνο μέσω Vault και ρόλου υπηρεσίας, κανένα user id στη σύνδεση, κανένα cron άντλησης';
 end $probe$;
 
 -- Η ΜΕΤΑΝΑΣΤΕΥΣΗ ΣΒΗΝΕΙ ΟΣΑ ΒΡΕΙ. Στην παραγωγή υπάρχουν τα Α1 και Α2 με

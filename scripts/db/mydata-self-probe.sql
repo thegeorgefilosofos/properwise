@@ -32,18 +32,18 @@ set local role authenticated;
 do $probe$
 declare
   y int := extract(year from (now() at time zone 'Europe/Athens'))::int;
-  h text := '513a3e39166ba96d01361cc3fe7033d3865f03152495ec6a0e064b63319e298e';
+  h text := '5ae9724375529e06db3e1b320ab7f4d2484c0bc68900193cd1a30bcaa7a033e2';
   r json;
 begin
-  r := public.mydata_self_connect(y, '2026-12-07', repeat('0', 64), true);
+  r := public.mydata_self_connect(y, '2026-12-07.2', repeat('0', 64), true);
   if r->>'reason' is distinct from 'text_outdated' then raise exception 'ΓΚΠΔ: σύνδεση με κείμενο που η βάση δεν ξέρει: %', r; end if;
-  r := public.mydata_self_connect(y, '2026-12-07', h, false);
+  r := public.mydata_self_connect(y, '2026-12-07.2', h, false);
   if r->>'reason' is distinct from 'health_unchecked' then raise exception 'ΓΚΠΔ: σύνδεση χωρίς τικ υγείας: %', r; end if;
-  r := public.mydata_self_connect(y - 5, '2026-12-07', h, true);
+  r := public.mydata_self_connect(y - 5, '2026-12-07.2', h, true);
   if r->>'reason' is distinct from 'bad_period' then raise exception 'ΠΕΡΙΟΔΟΣ: δέχτηκε έτος %: %', y - 5, r; end if;
-  r := public.mydata_self_connect(y - 1, '2026-12-07', h, true);
+  r := public.mydata_self_connect(y - 1, '2026-12-07.2', h, true);
   if not (r->>'ok')::boolean then raise exception 'ΣΥΝΔΕΣΗ: απέτυχε: %', r; end if;
-  r := public.mydata_self_connect(y - 1, '2026-12-07', h, true);
+  r := public.mydata_self_connect(y - 1, '2026-12-07.2', h, true);
   if not (r->>'existing')::boolean then raise exception 'ΣΥΝΔΕΣΗ: δεύτερη άδεια αντί για την ίδια: %', r; end if;
   r := public.mydata_my_consent();
   if not (r->>'self')::boolean then raise exception 'ΣΥΝΔΕΣΗ: η άδεια δεν λέει «του ίδιου»: %', r; end if;
@@ -61,8 +61,8 @@ update public.billing_profiles set afm = '099000013' where user_id = '5e000000-0
 select set_config('probe.uid', '5e000000-0000-4000-8000-0000000000b2', true);
 set local role authenticated;
 do $probe$ declare r json; begin
-  r := public.mydata_self_connect(extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-12-07',
-         '513a3e39166ba96d01361cc3fe7033d3865f03152495ec6a0e064b63319e298e', true);
+  r := public.mydata_self_connect(extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-12-07.2',
+         '5ae9724375529e06db3e1b320ab7f4d2484c0bc68900193cd1a30bcaa7a033e2', true);
   if r->>'reason' is distinct from 'afm_taken' then raise exception 'ΠΑΡΑΒΙΑΣΗ: δεύτερη άδεια για το ίδιο ΑΦΜ: %', r; end if;
   raise notice 'probe: ένα ΑΦΜ, μία άδεια· ισχύει και για τη σύνδεση του ίδιου';
 end $probe$;
@@ -110,15 +110,17 @@ begin
   raise notice 'probe: άντληση του ίδιου από τον ρόλο υπηρεσίας, μία τη φορά, μόνο με λήπτη το ΑΦΜ του';
 end $probe$;
 
--- Καμία στήλη που μπορεί να κρατά κλειδί σε πίνακα του myDATA (Ε2). Το
--- `has_key` είναι σημαία, κλειδωμένη σε false από την 20261124100000.
+-- Καμία στήλη ΚΕΙΜΕΝΟΥ που μπορεί να κρατά κλειδί σε πίνακα του myDATA. Το
+-- κλειδί ζει μόνο στο Vault (Ε2β, 20261207130000)· εδώ μόνο αναφορές (uuid) και
+-- σημαίες.
 do $probe$ begin
   if exists (select 1 from information_schema.columns
               where table_schema in ('public', 'private') and table_name like 'mydata%'
-                and column_name ~ '(^|_)(key|secret|subscription|password)($|_)' and data_type <> 'boolean') then
+                and column_name ~ '(^|_)(key|secret|subscription|password)($|_)'
+                and data_type in ('text', 'character varying', 'bytea', 'json', 'jsonb')) then
     raise exception 'ΚΛΕΙΔΙ: στήλη για κλειδί σε πίνακα myDATA';
   end if;
-  raise notice 'probe: κανένα κλειδί στη βάση';
+  raise notice 'probe: κανένα κλειδί σε απλή στήλη';
 end $probe$;
 
 -- ── 3. ΚΑΝΕΙΣ ΔΕΝ ΒΛΕΠΕΙ ΤΑ ΤΟΥ ΑΛΛΟΥ ───────────────────────────────────────
@@ -169,8 +171,8 @@ reset role;
 select set_config('probe.uid', '5e000000-0000-4000-8000-0000000000a1', true);
 set local role authenticated;
 do $probe$ declare r json; begin
-  r := public.mydata_self_connect(extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-12-07',
-         '513a3e39166ba96d01361cc3fe7033d3865f03152495ec6a0e064b63319e298e', true);
+  r := public.mydata_self_connect(extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-12-07.2',
+         '5ae9724375529e06db3e1b320ab7f4d2484c0bc68900193cd1a30bcaa7a033e2', true);
   if not (r->>'ok')::boolean then raise exception 'ΣΥΝΔΕΣΗ ξανά: %', r; end if;
 end $probe$;
 reset role;
@@ -181,6 +183,103 @@ do $probe$ begin
     raise exception 'ΠΑΡΑΒΙΑΣΗ: η άδεια του ίδιου μένει μετά από αλλαγή ΑΦΜ';
   end if;
   raise notice 'probe: αλλαγή ΑΦΜ ανακαλεί και την άδεια του ίδιου';
+end $probe$;
+
+-- ── 5. ΤΟ ΚΛΕΙΔΙ ΣΤΟ VAULT (20261207130000, Ε2β) ─────────────────────────────
+select set_config('probe.uid', '5e000000-0000-4000-8000-0000000000a1', true);
+set local role authenticated;
+do $probe$ begin
+  begin
+    perform public.mydata_key_put('5e000000-0000-4000-8000-0000000000a1', 'user-s', 'abcdefghijklmnop1234');
+    raise exception 'ΑΝΟΙΧΤΗ ΠΟΡΤΑ: ο χρήστης γράφει κλειδί χωρίς τη συνάρτηση άκρου';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform * from public.mydata_key_get('5e000000-0000-4000-8000-0000000000a1');
+    raise exception 'ΚΛΕΙΔΙ: ο χρήστης διαβάζει το κλειδί';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform 1 from private.mydata_keys;
+    raise exception 'ΚΛΕΙΔΙ: ο χρήστης βλέπει τον πίνακα των κλειδιών';
+  exception when insufficient_privilege then null;
+  end;
+  raise notice 'probe: κανείς χρήστης δεν γράφει ή διαβάζει κλειδί';
+end $probe$;
+reset role;
+
+do $probe$
+declare
+  s uuid := '5e000000-0000-4000-8000-0000000000a1';
+  r json; k text; v uuid;
+begin
+  r := public.mydata_key_put(s, 'user-s', 'short');
+  if r->>'reason' is distinct from 'bad_key_shape' then raise exception 'ΚΛΕΙΔΙ: δέχτηκε κλειδί λάθος μορφής: %', r; end if;
+  if r::text like '%short%' then raise exception 'ΚΛΕΙΔΙ: η απάντηση κουβαλά το κλειδί'; end if;
+  r := public.mydata_key_put(s, 'user-s', 'abcdefghijklmnop1234');
+  if not (r->>'ok')::boolean then raise exception 'ΚΛΕΙΔΙ: δεν φυλάχτηκε: %', r; end if;
+  if r::text like '%abcdefghijklmnop1234%' then raise exception 'ΚΛΕΙΔΙ: η απάντηση κουβαλά το κλειδί'; end if;
+  select subscription_key into k from public.mydata_key_get(s);
+  if k is distinct from 'abcdefghijklmnop1234' then raise exception 'ΑΠΩΛΕΙΑ: το κλειδί δεν διαβάζεται από τον ρόλο υπηρεσίας'; end if;
+  r := public.mydata_key_put(s, 'user-s2', 'zyxwvutsrqponmlk9876');
+  select subscription_key into k from public.mydata_key_get(s);
+  if k is distinct from 'zyxwvutsrqponmlk9876' or (select count(*) from private.mydata_keys where user_id = s) <> 1 then
+    raise exception 'ΚΛΕΙΔΙ: η αλλαγή κλειδιού δεν αντικατέστησε το παλιό';
+  end if;
+  if exists (select 1 from public.mydata_key_get('5e000000-0000-4000-8000-0000000000b2')) then
+    raise exception 'ΔΙΑΡΡΟΗ: κλειδί για χρήστη που δεν έδωσε';
+  end if;
+  raise notice 'probe: φύλαξη και ανάγνωση μόνο από τον ρόλο υπηρεσίας, ένα κλειδί ανά χρήστη';
+end $probe$;
+
+select set_config('probe.uid', '5e000000-0000-4000-8000-0000000000b2', true);
+set local role authenticated;
+do $probe$ declare r json; begin
+  if (public.mydata_key_status()->>'stored')::boolean then raise exception 'ΔΙΑΡΡΟΗ: ο Τ βλέπει φυλαγμένο κλειδί'; end if;
+  r := public.mydata_key_forget();
+  if (r->>'removed')::boolean then raise exception 'ΠΑΡΑΒΙΑΣΗ: ο Τ έσβησε κλειδί του Σ'; end if;
+  raise notice 'probe: ο ξένος δεν βλέπει ούτε σβήνει το κλειδί του ιδιοκτήτη';
+end $probe$;
+reset role;
+
+select set_config('probe.uid', '5e000000-0000-4000-8000-0000000000a1', true);
+set local role authenticated;
+do $probe$ declare r json; begin
+  r := public.mydata_key_status();
+  if not (r->>'stored')::boolean then raise exception 'ΚΛΕΙΔΙ: ο Σ δεν βλέπει ότι φυλάσσεται: %', r; end if;
+  if r::text like '%zyxwvutsrqponmlk9876%' then raise exception 'ΚΛΕΙΔΙ: η κατάσταση κουβαλά το κλειδί'; end if;
+  r := public.mydata_key_forget();
+  if not (r->>'removed')::boolean then raise exception 'ΚΛΕΙΔΙ: η διαγραφή απέτυχε: %', r; end if;
+  raise notice 'probe: ο ιδιοκτήτης βλέπει μόνο «φυλάσσεται» και το σβήνει με ένα πάτημα';
+end $probe$;
+reset role;
+
+do $probe$
+declare s uuid := '5e000000-0000-4000-8000-0000000000a1'; n int;
+begin
+  select count(*) into n from vault.secrets where name = 'mydata:' || s::text;
+  if n <> 0 then raise exception 'ΚΛΕΙΔΙ: το μυστικό έμεινε στο Vault μετά τη διαγραφή'; end if;
+  perform public.mydata_key_put(s, 'user-s', 'abcdefghijklmnop1234');
+  perform public.mydata_key_drop(s);
+  if exists (select 1 from private.mydata_keys where user_id = s) or exists (select 1 from vault.secrets where name = 'mydata:' || s::text) then
+    raise exception 'ΚΛΕΙΔΙ: το απορριφθέν κλειδί δεν σβήστηκε';
+  end if;
+  perform public.mydata_key_put(s, 'user-s', 'abcdefghijklmnop1234');
+end $probe$;
+select set_config('probe.uid', '5e000000-0000-4000-8000-0000000000a1', true);
+set local role authenticated;
+do $probe$ declare r json; begin
+  r := public.mydata_self_connect(extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-12-07.2',
+         '5ae9724375529e06db3e1b320ab7f4d2484c0bc68900193cd1a30bcaa7a033e2', true);
+  r := public.mydata_self_disconnect();
+  if not (r->>'keyRemoved')::boolean then raise exception 'ΚΛΕΙΔΙ: η «Αποσύνδεση» δεν διέγραψε το κλειδί: %', r; end if;
+end $probe$;
+reset role;
+do $probe$ begin
+  if exists (select 1 from vault.secrets where name = 'mydata:5e000000-0000-4000-8000-0000000000a1') then
+    raise exception 'ΚΛΕΙΔΙ: το μυστικό έμεινε στο Vault μετά την «Αποσύνδεση»';
+  end if;
+  raise notice 'probe: «Αποσύνδεση», απόρριψη από την ΑΑΔΕ και διαγραφή σβήνουν το μυστικό από το Vault';
 end $probe$;
 
 rollback;

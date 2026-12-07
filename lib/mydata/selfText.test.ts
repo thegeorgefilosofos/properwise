@@ -4,7 +4,7 @@
 // και αποτύπωμα που ξέρει η βάση. Οδηγός με τα ονόματα των μενού της ΑΑΔΕ.
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
-import { MYDATA_SELF_VERSION, MYDATA_SELF_TITLE, MYDATA_SELF_POINTS, MYDATA_SELF_HEALTH, MYDATA_SELF_HASH, AADE_STEPS, AADE_REMOVE_STEP } from './selfText';
+import { MYDATA_SELF_VERSION, MYDATA_SELF_TITLE, MYDATA_SELF_POINTS, MYDATA_SELF_HEALTH, MYDATA_SELF_HASH, AADE_STEPS, AADE_REMOVE_STEP, MYDATA_KEY_LINE } from './selfText';
 import { MYDATA_PRIVACY_HREF } from './consentText';
 import { MYDATA_PENDING_DAYS } from './retention';
 
@@ -24,8 +24,13 @@ ok('η βάση ξέρει την έκδοση και το αποτύπωμα', 
 const all = [MYDATA_SELF_TITLE, ...MYDATA_SELF_POINTS, MYDATA_SELF_HEALTH].join(' ');
 // ΚΑΝΟΝΑΣ ΑΣΦΑΛΕΙΑΣ: οι κωδικοί TAXISnet δεν ζητούνται ποτέ από εμάς.
 ok('λέει ότι οι κωδικοί TAXISnet δεν δίνονται ποτέ σε εμάς', /TAXISnet/.test(all) && /ποτέ/.test(all));
-// Ε2: το κλειδί δεν φυλάσσεται.
-ok('Ε2: λέει ότι το κλειδί δεν φυλάσσεται', /δεν το (φυλάμε|κρατάμε)/.test(all));
+// Ε2β (απόφαση ιδιοκτήτη 7/12/2026): το κλειδί φυλάσσεται κρυπτογραφημένο,
+// δεν το ξαναβλέπει κανείς και η «Αποσύνδεση» το διαγράφει.
+ok('Ε2β: λέει ότι το κλειδί φυλάσσεται κρυπτογραφημένο', /φυλάσσεται κρυπτογραφημένο/.test(all));
+ok('Ε2β: λέει ότι δεν το ξαναβλέπει κανείς', /δεν το ξαναβλέπει κανείς/.test(all));
+ok('Ε2β: λέει ότι η «Αποσύνδεση» το διαγράφει', /Αποσύνδεση/.test(all) && /διαγράφει|σβήνει το κλειδί|σβήνουν το κλειδί/.test(all));
+ok('Ε2β: νέα έκδοση μετά την 2026-12-07', (MYDATA_SELF_VERSION as string) !== '2026-12-07');
+ok('η γραμμή κατάστασης του κλειδιού', MYDATA_KEY_LINE === 'Το κλειδί φυλάσσεται κρυπτογραφημένο · Αποσύνδεση το διαγράφει');
 ok('λέει ότι η λήψη γίνεται μόνο όταν την ξεκινά ο ίδιος', /μόνο όταν (την )?πατάς/.test(all));
 ok('λέει ότι μπορεί να αφορούν υγεία', /υγεία/.test(all));
 ok('λέει ότι οι αποδείξεις λιανικής συνήθως δεν έρχονται', /αποδείξεις λιανικής/.test(all));

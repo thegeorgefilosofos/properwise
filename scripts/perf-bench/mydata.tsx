@@ -19,7 +19,7 @@ import type React from 'react';
 import MydataCard from '@/app/accountant/workspace/MydataCard';
 import MydataConsent from '@/app/dashboard/components/MydataConsent';
 import MydataInbox from '@/app/dashboard/components/MydataInbox';
-import MydataSelfConnect from '@/app/dashboard/components/MydataSelfConnect';
+import MydataConnect from '@/app/dashboard/components/MydataConnect';
 import { SetList } from '@/app/dashboard/components/SettingsKit';
 import { Card } from '@/components/Theme';
 import { portalWrap } from '@/app/accountant/Chrome';
@@ -74,6 +74,9 @@ const CONSENT: Record<string, Row | null> = {
   mydataConsentNone: null,
   // Ο ιδιοκτήτης με το δικό του κλειδί (7/12/2026): πριν και μετά τη σύνδεση.
   mydataSelfOpen: null,
+  mydataViaAccountant: null,
+  mydataSelfRefused: { accountantId: 'u1', self: true, windowFrom: '2025-01-01', grantedAt: '2026-12-07T09:00:00Z', status: 'forbidden', lastSyncAt: SYNCED, lastNew: 0, error: 'forbidden', nextRetryAt: null },
+  mydataSelfNoKey: { accountantId: 'u1', self: true, windowFrom: '2025-01-01', grantedAt: '2026-12-07T09:00:00Z', status: 'ok', lastSyncAt: SYNCED, lastNew: 0, error: null, nextRetryAt: null },
   mydataSelfConnected: { accountantId: 'u1', self: true, windowFrom: '2025-01-01', grantedAt: '2026-12-07T09:00:00Z', status: 'ok', lastSyncAt: SYNCED, lastNew: 6, error: null, nextRetryAt: null },
   mydataConsentPlan: null,
   mydataConsent: { accountantId: 'a1', windowFrom: '2025-01-01', grantedAt: '2026-11-20T09:00:00Z', status: 'ok', lastSyncAt: SYNCED, lastNew: 12, error: null, nextRetryAt: null },
@@ -155,6 +158,8 @@ export function mydataRpc(which: string, fn: string): { data: unknown; error: { 
       ? [{ accountantId: 'a1', name: 'Λογιστικό Γραφείο Υπόδειγμα', linkedAt: '2026-10-01T09:00:00Z' }, { accountantId: 'a2', name: 'Φοροτεχνικό Γραφείο Παράδειγμα', linkedAt: '2026-11-01T09:00:00Z' }]
       : [{ accountantId: 'a1', name: 'Λογιστικό Γραφείο Υπόδειγμα', linkedAt: '2026-10-01T09:00:00Z' }],
     mydata_doc_match: which === 'mydataInboxPay' ? TWIN : null,
+    // Ε2β: «φυλάσσεται» μόνο ναι/όχι.
+    mydata_key_status: { stored: which === 'mydataSelfConnected' || which === 'mydataSelfRefused' },
   };
   return fn in answers ? { data: answers[fn], error: null } : undefined;
 }
@@ -202,6 +207,12 @@ export const MYDATA_VIEWS: Record<string, () => React.ReactElement> = {
   // Θωράκιση: «Πώς πληρώθηκε;» και «Είναι η ίδια με …;» στην ανοιχτή κάρτα.
   mydataInboxPay: () => <MydataInbox propertyId="p0" userId="u1" />,
   // Ο ιδιοκτήτης συνδέει το δικό του myDATA: οδηγός ΑΑΔΕ και τα δύο πεδία.
-  mydataSelfOpen: () => <Card><MydataSelfConnect defaultOpen /></Card>,
-  mydataSelfConnected: () => <Card><MydataSelfConnect /></Card>,
+  mydataSelfOpen: () => <Card><MydataConnect userId="u1" defaultOpen /></Card>,
+  mydataSelfConnected: () => <Card><MydataConnect userId="u1" /></Card>,
+  // Ο λογιστής: με λογιστή ήδη συνδεδεμένο, «Επιτρέπω» με ένα πάτημα.
+  mydataViaAccountant: () => <Card><MydataConnect userId="u1" defaultOpen defaultPath="accountant" /></Card>,
+  // Η ΑΑΔΕ αρνείται το ΑΦΜ (ιδιώτης χωρίς επιχείρηση): προτείνει τον λογιστή.
+  mydataSelfRefused: () => <Card><MydataConnect userId="u1" /></Card>,
+  // Συνδεδεμένος, αλλά η ΑΑΔΕ απέρριψε το φυλαγμένο κλειδί: ξανά τα δύο πεδία.
+  mydataSelfNoKey: () => <Card><MydataConnect userId="u1" /></Card>,
 };

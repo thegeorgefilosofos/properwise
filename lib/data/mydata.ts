@@ -6,10 +6,12 @@
 // ποιος ρωτά (20261123100000)· η εφαρμογή δεν γράφει ποτέ απευθείας στους
 // πίνακες myDATA.
 //
-// Ε2 (απόφαση ιδιοκτήτη 24/11/2026): ΤΟ ΚΛΕΙΔΙ ΤΟΥ ΛΟΓΙΣΤΗ ΔΕΝ ΦΥΛΑΣΣΕΤΑΙ.
-// Το κρατά η κάρτα στη μνήμη της καρτέλας και το στέλνει στο σώμα κάθε
-// «Φέρε παραστατικά» προς τη συνάρτηση άκρου. Ποτέ σε κλήση της βάσης, ποτέ σε
-// αποθήκευση του φυλλομετρητή (scripts/guard-mydata-key.mjs).
+// Ε2β (απόφαση ιδιοκτήτη 7/12/2026, αντικαθιστά την Ε2): ΤΟ ΚΛΕΙΔΙ ΤΟΥ
+// ΙΔΙΟΚΤΗΤΗ ΦΥΛΑΣΣΕΤΑΙ ΚΡΥΠΤΟΓΡΑΦΗΜΕΝΟ ΣΤΟ VAULT. Η εφαρμογή το στέλνει ΜΙΑ φορά,
+// στο σώμα της κλήσης προς τη συνάρτηση άκρου, που το φυλάει αφού το δεχτεί η
+// ΑΑΔΕ. Η εφαρμογή δεν το ξαναπαίρνει ποτέ· βλέπει μόνο «φυλάσσεται». Του
+// λογιστή μένει στη μνήμη της καρτέλας του, όπως λέει η ρύθμιση άρθρου 26. Ποτέ
+// σε κλήση της βάσης από εδώ, ποτέ σε αποθήκευση του φυλλομετρητή.
 // ═══════════════════════════════════════════════════════════════════════════
 import type { SupabaseClient, FunctionRegion } from '@supabase/supabase-js';
 import type { DbError } from '@/lib/supabase/writeResult';
@@ -49,7 +51,7 @@ export async function clientsStatus(db: Db): Promise<{ rows: ClientRow[]; error:
   return { rows: Array.isArray(data) ? data as ClientRow[] : [], error: error as DbError | null, secondStep: (error as DbError | null)?.code === '42501' };
 }
 
-interface FnAnswer { ok?: boolean; reason?: string; verified?: boolean; retryAt?: string | null; added?: number; failed?: number; partial?: boolean }
+interface FnAnswer { ok?: boolean; reason?: string; verified?: boolean; retryAt?: string | null; added?: number; failed?: number; partial?: boolean; keyStored?: boolean }
 
 async function invoke(db: Db, body: Record<string, unknown>): Promise<FnAnswer> {
   const { data, error } = await db.functions.invoke(FN, { body, region: MYDATA_FN_REGION as FunctionRegion });
@@ -73,6 +75,20 @@ export interface Creds { aadeUserId: string; key: string }
  */
 export function sync(db: Db, creds: Creds, clientId: string): Promise<FnAnswer> {
   return invoke(db, { action: 'sync', clientId, aadeUserId: creds.aadeUserId.trim(), key: creds.key.trim() });
+}
+
+/** Ε2β: υπάρχει φυλαγμένο κλειδί; Μόνο ναι/όχι και πότε, ποτέ το ίδιο. */
+export async function keyStatus(db: Db): Promise<{ stored: boolean; savedAt: string | null; error: DbError | null }> {
+  const { data, error } = await db.rpc('mydata_key_status');
+  const r = data as { stored?: boolean; savedAt?: string | null } | null;
+  return { stored: r?.stored === true, savedAt: r?.savedAt ?? null, error: error as DbError | null };
+}
+
+/** Ε2β: «Διαγραφή κλειδιού», ένα πάτημα. Σβήνει τη γραμμή και το μυστικό του Vault. */
+export async function keyForget(db: Db): Promise<{ ok: boolean; error: DbError | null }> {
+  const { data, error } = await db.rpc('mydata_key_forget');
+  const r = data as { ok?: boolean } | null;
+  return { ok: !error && r?.ok === true, error: error as DbError | null };
 }
 
 /** Ε-1: «Αποδέχομαι» τη ρύθμιση άρθρου 26 και τις δηλώσεις του γραφείου, με έκδοση και ώρα. */
@@ -158,18 +174,19 @@ export async function selfConnect(
 }
 
 /** «Αποσύνδεση»: ένα πάτημα. Σβήνουν όσα δεν καταχωρήθηκαν· οι δαπάνες μένουν. */
-export async function selfDisconnect(db: Db): Promise<{ ok: boolean; deleted: number; error: DbError | null }> {
+export async function selfDisconnect(db: Db): Promise<{ ok: boolean; deleted: number; keyRemoved: boolean; error: DbError | null }> {
   const { data, error } = await db.rpc('mydata_self_disconnect');
-  const r = data as { ok?: boolean; deleted?: number } | null;
-  return { ok: !error && r?.ok === true, deleted: Number(r?.deleted ?? 0), error: error as DbError | null };
+  const r = data as { ok?: boolean; deleted?: number; keyRemoved?: boolean } | null;
+  return { ok: !error && r?.ok === true, deleted: Number(r?.deleted ?? 0), keyRemoved: r?.keyRemoved === true, error: error as DbError | null };
 }
 
 /**
  * «Φέρε»: τα δικά του, με το δικό του κλειδί. Ιδια συνάρτηση άκρου με τον
  * λογιστή (ενέργεια `self`)· το κλειδί πηγαίνει μόνο στο σώμα αυτής της κλήσης.
  */
-export function selfFetch(db: Db, creds: Creds): Promise<FnAnswer> {
-  return invoke(db, { action: 'self', aadeUserId: creds.aadeUserId.trim(), key: creds.key.trim() });
+export function selfFetch(db: Db, creds: Creds | null): Promise<FnAnswer> {
+  // Ε2β: χωρίς διαπιστευτήρια, το φυλαγμένο κλειδί (Vault).
+  return invoke(db, creds ? { action: 'self', aadeUserId: creds.aadeUserId.trim(), key: creds.key.trim() } : { action: 'self' });
 }
 
 /**
