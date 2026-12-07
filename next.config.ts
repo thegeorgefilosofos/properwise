@@ -173,6 +173,9 @@ const nextConfig: NextConfig = {
       // στο app/thema/hubs.ts). Slug που δεν είναι στον κατάλογο δίνει 404.
       { source: "/thema/:slug", destination: "/en/_thema/:slug" },
       { source: "/methodologia", destination: "/en/_methodologia" },
+      // Η ΕΡΕΥΝΑ ΙΔΙΟΚΤΗΤΩΝ (06/12/2026): ίδιος διανομέας, καμία νέα συνάρτηση
+      // (`EREVNA_INTERNAL` στο app/siteCatalogCore.ts).
+      { source: "/erevna", destination: "/en/_erevna" },
     ];
   },
   async redirects() {

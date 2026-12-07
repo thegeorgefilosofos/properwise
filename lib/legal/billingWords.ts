@@ -59,7 +59,8 @@ import { morSellerDisclosed } from '@/lib/legal/merchant';
 // κλειδί με ανώνυμο φορέα έδινε τη «ζωντανή» εκδοχή των λόγων: lib/legal/checkout.ts.
 import { checkoutState } from '@/lib/legal/checkout';
 import { IDENTITY, sellerIdentityGaps, sellerFieldLabel, type LegalIdentity } from '@/lib/legal/identity';
-import { TRIAL_DAYS, PLANS } from '@/lib/billing/plans';
+import { TRIAL_DAYS, SURVEY_TRIAL_DAYS, PLANS } from '@/lib/billing/plans';
+import { SURVEY_CODE_DAYS } from '@/lib/erevna/code';
 import { SCAN_LIMITS } from '@/lib/billing/aiLimits';
 import { INVITE_LIMITS } from '@/lib/billing/inviteLimits';
 import { PROFESSIONAL_MIN_PLAN, FEATURE_MIN_PLAN } from '@/lib/billing/entitlements';
@@ -481,6 +482,35 @@ const liveWords = (mor: string): Omit<BillingWords, 'live' | 'saleClosedReason' 
 });
 
 const TRIAL_BADGE = `Δοκιμή ${TRIAL_DAYS} ημερών χωρίς κάρτα`;
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Η ΔΟΚΙΜΗ ΤΗΣ ΕΡΕΥΝΑΣ ΙΔΙΟΚΤΗΤΩΝ (/erevna, απόφαση ιδιοκτήτη 06/12/2026)
+// ─────────────────────────────────────────────────────────────────────────
+// Οποιος απαντά στην έρευνα παίρνει δοκιμή `SURVEY_TRIAL_DAYS` αντί για
+// `TRIAL_DAYS`, αν ανοίξει λογαριασμό από τον σύνδεσμο της τελευταίας οθόνης.
+// Κάθε φράση που το λέει ζει εδώ, όπως κάθε άλλη φράση για τη δοκιμή: η
+// σελίδα της έρευνας, το email με τον σύνδεσμο και το μάτι της εγγραφής τις
+// παίρνουν από αυτό το αντικείμενο. Οι αριθμοί μπαίνουν από τις σταθερές.
+// Τι κάνει ο κώδικας: σκανδάλη στη βάση (20261206120000) εξαργυρώνει τον
+// κωδικό μία φορά σε νέο λογαριασμό· η `trialState` μετρά από εκεί.
+// ═══════════════════════════════════════════════════════════════════════════
+export const SURVEY_TRIAL_WORDS = {
+  /** Η πρώτη οθόνη, κάτω από την πρόσκληση. */
+  gift: `Ως ευχαριστώ, η δοκιμή σου γίνεται ${SURVEY_TRIAL_DAYS} ημέρες αντί για ${TRIAL_DAYS}.`,
+  /** Ο τίτλος της ερώτησης για το email. */
+  emailAsk: `Πού να σου στείλουμε τη δοκιμή των ${SURVEY_TRIAL_DAYS} ημερών;`,
+  /** Η τελευταία οθόνη, πάνω από το κουμπί. */
+  done: `Άνοιξε λογαριασμό από τον σύνδεσμο και η δοκιμή σου κρατά ${SURVEY_TRIAL_DAYS} ημέρες αντί για ${TRIAL_DAYS}.`,
+  /** Το κουμπί προς την εγγραφή. */
+  cta: `Άνοιξε λογαριασμό με δοκιμή ${SURVEY_TRIAL_DAYS} ημερών`,
+  /** Τα όρια του συνδέσμου, κάτω από το κουμπί και στο email. */
+  once: `Ο σύνδεσμος ισχύει για έναν νέο λογαριασμό και λήγει σε ${SURVEY_CODE_DAYS} ημέρες.`,
+  /** Το μάτι της εγγραφής όταν ο επισκέπτης φέρνει κωδικό της έρευνας. */
+  signupBadge: `Δοκιμή ${SURVEY_TRIAL_DAYS} ημερών χωρίς κάρτα`,
+  /** Το email με τον σύνδεσμο. */
+  mailSubject: `Η δοκιμή ${SURVEY_TRIAL_DAYS} ημερών στο PROPERWISE`,
+  mailLead: `Ευχαριστούμε για τις απαντήσεις σου στην έρευνα. Με τον σύνδεσμο παρακάτω ανοίγεις λογαριασμό με δοκιμή ${SURVEY_TRIAL_DAYS} ημερών αντί για ${TRIAL_DAYS}.`,
+} as const;
 
 const NOT_LIVE: Omit<BillingWords, 'live' | 'saleClosedReason' | 'seller'> = {
   chargingToday:

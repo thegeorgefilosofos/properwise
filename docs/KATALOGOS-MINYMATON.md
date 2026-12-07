@@ -85,7 +85,7 @@ npm run katalogos
 | `limit_reached` | Έφτασες στο όριο των ακινήτων σου | `supabase/functions/_shared/emailPolicy.ts`, `supabase/functions/_shared/verify-policy.ts` (+1) |
 | `value_left` | Αφήνεις αξία αναξιοποίητη | `supabase/functions/_shared/emailPolicy.ts`, `supabase/functions/send-lifecycle-email/index.ts` |
 | `annual_discount` | promo ? `Πλήρωσε ετησίως και εξοικονόμησε ${c.discountPct}%` : 'Πλήρωσε ετησίως και κέρδισε έως δύο μήνες', html: emailShell({ | `supabase/functions/_shared/emailPolicy.ts`, `supabase/functions/send-lifecycle-email/index.ts` |
-| `trial_ending` | Η δοκιμή σου τελειώνει σύντομα | `supabase/functions/_shared/emailPolicy.ts`, `supabase/migrations/20260819130000_o_kyklos_zois_diavazei_to_sosto_pedio.sql` (+2) |
+| `trial_ending` | Η δοκιμή σου τελειώνει σύντομα | `supabase/functions/_shared/emailPolicy.ts`, `supabase/migrations/20260819130000_o_kyklos_zois_diavazei_to_sosto_pedio.sql` (+3) |
 | `winback_downgrade` | Είμαστε εδώ, όποτε θες | `supabase/functions/_shared/emailPolicy.ts`, `supabase/functions/send-lifecycle-email/index.ts` |
 | `reactivation_offer` | Γύρνα με ${o.pct}% έκπτωση | `supabase/functions/_shared/emailPolicy.ts`, `supabase/functions/send-lifecycle-email/index.ts` |
 | `trial_started` | Η δοκιμή σου ξεκίνησε. Ας την αξιοποιήσουμε | `lib/analytics/events.ts`, `lib/billing/morWebhook.ts` (+3) |
@@ -223,7 +223,7 @@ npm run katalogos
 | Αναγνωριστικό | Θέμα | Πυροδοτείται από |
 |---|---|---|
 | `card_expiring` | Η κάρτα πληρωμής σου λήγει σύντομα | `supabase/functions/_shared/emailPolicy.ts` |
-| `charge_upcoming` | first ? 'Η δοκιμή σου τελειώνει και ξεκινά η συνδρομή' : 'Η συνδρομή σου ανανεώνεται σύντομα' | `supabase/functions/_shared/emailPolicy.ts`, `supabase/migrations/20260820240000_kamia_chreosi_choris_proeidopoiisi.sql` (+1) |
+| `charge_upcoming` | first ? 'Η δοκιμή σου τελειώνει και ξεκινά η συνδρομή' : 'Η συνδρομή σου ανανεώνεται σύντομα' | `supabase/functions/_shared/emailPolicy.ts`, `supabase/migrations/20260820240000_kamia_chreosi_choris_proeidopoiisi.sql` (+2) |
 | `account_lapse_warning` | last ? 'Αύριο διαγράφεται ο λογαριασμός σου' : 'Ο λογαριασμός σου διαγράφεται σε μία εβδομάδα' | `supabase/migrations/20260823140000_o_logariasmos_choris_syndromi_den_menei_gia_panta.sql` |
 
 ## RELATIONSHIP
