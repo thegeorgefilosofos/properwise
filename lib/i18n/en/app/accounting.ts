@@ -526,6 +526,9 @@ export const ACCOUNTING_EN = {
     ring: (done: number, total: number) => `${f.fn(done)} of ${f.fn(total)} ready`,
     yourYear: (headline: string) => `Your year: ${headline}`,
     more: (n: number) => `${f.fn(n)} more`,
+    /** Τα βήματα άλλων ακινήτων, μαζεμένα σε μία γραμμή στην αρχική. */
+    othersNeed: (n: number) => n === 1 ? '1 property needs attention' : `${f.fn(n)} properties need attention`,
+    otherProps: 'Other properties',
   },
 
   /** Το αρχείο της χρονιάς για τον λογιστή (YearReadyCard). */
