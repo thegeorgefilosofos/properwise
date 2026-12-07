@@ -655,8 +655,7 @@ function BenchTopbar() {
         <div className="topbar-row">
           <PropertySwitcher items={BENCH_PROPS} activeId={id} onSelect={setId} onAdd={() => {}} canAdd />
           <div className="topbar-status-wrap" style={{ position: 'relative', minWidth: 0 }}>
-            <button className="topbar-status" style={{ display: 'flex', alignItems: 'center', gap: 7, minHeight: T.h.sm, padding: '0 10px 0 12px', borderRadius: 8, border: '1px solid var(--border-default)', background: 'transparent', cursor: 'pointer', fontFamily: T.font.sans, fontSize: 12, fontWeight: 500, color: 'var(--text-primary)' }}>
-              <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent)', flexShrink: 0 }} />
+            <button className="topbar-status" style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: T.h.sm, padding: '0 10px 0 12px', borderRadius: 8, border: '1px solid var(--border-default)', background: 'transparent', cursor: 'pointer', fontFamily: T.font.sans, fontSize: 12, fontWeight: 500, color: 'var(--text-primary)' }}>
               <span className="topbar-status-label">Βραχυχρόνια μίσθωση</span>
               <svg aria-hidden="true" width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.65, marginLeft: 1, flexShrink: 0 }}><path d="m6 9 6 6 6-6" /></svg>
             </button>

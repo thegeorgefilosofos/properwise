@@ -28,17 +28,16 @@ import { useAppEn } from '@/lib/i18n/appEn'
 /** Ενα ακίνητο της χρήσης, όπως το δίνουν και οι δύο οθόνες. */
 export interface ReadyCardProperty { id?: string; name: string; status: string; yearStatuses?: readonly string[]; atak?: string | null }
 
-const RING = 40, STROKE = 4
-const R = (RING - STROKE) / 2, C = 2 * Math.PI * R
-
-export function Ring({ ratio, ready }: { ratio: number; ready: boolean }) {
+export function Ring({ ratio, ready, size = 40 }: { ratio: number; ready: boolean; size?: number }) {
+  const RING = size, STROKE = size >= 32 ? 4 : 2.5
+  const R = (RING - STROKE) / 2, C = 2 * Math.PI * R
   return (
     <svg width={RING} height={RING} viewBox={`0 0 ${RING} ${RING}`} aria-hidden="true" style={{ flexShrink: 0 }}>
       <circle cx={RING / 2} cy={RING / 2} r={R} fill="none" stroke="var(--border-subtle)" strokeWidth={STROKE} />
       <circle cx={RING / 2} cy={RING / 2} r={R} fill="none" stroke={ready ? 'var(--positive)' : 'var(--accent)'} strokeWidth={STROKE}
         strokeLinecap="round" strokeDasharray={`${C * ratio} ${C}`} transform={`rotate(-90 ${RING / 2} ${RING / 2})`}
         style={{ transition: 'stroke-dasharray 0.4s ease' }} />
-      {ready && <path d="M14 20.5l4 4 8-8.5" fill="none" stroke="var(--positive)" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />}
+      {ready && <path d="M14 20.5l4 4 8-8.5" transform={size === 40 ? undefined : `scale(${size / 40})`} fill="none" stroke="var(--positive)" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />}
     </svg>
   )
 }
@@ -103,7 +102,7 @@ export function useYearReady({ userId, year, properties, rent, docs }: {
  * ήσυχες γραμμές (η αρχική). Χωρίς αυτό, όλα γραμμές (η Λογιστική, που έχει
  * δικό της κύριο κουμπί). Το `aside` κάθεται δεξιά από τη γραμμή.
  */
-export function YearReadyMeter({ r, onFix, primary = false, aside, framed = true, label: labelIn }: {
+export function YearReadyMeter({ r, onFix, primary = false, aside, framed = true, label: labelIn, compact = false, currentId }: {
   r: YearReady
   onFix: (item: ReadyItem) => void
   primary?: boolean
@@ -111,9 +110,14 @@ export function YearReadyMeter({ r, onFix, primary = false, aside, framed = true
   /** Με κάρτα (Λογιστική) ή σκέτη τυπογραφία (κορυφή της αρχικής). */
   framed?: boolean
   label?: string
+  /** Η αρχική: μία γραμμή προσοχής και η χρονιά σε μία κλειστή σειρά. */
+  compact?: boolean
+  /** Το ακίνητο που βλέπει ο χρήστης· τα βήματα των άλλων μαζεύονται. */
+  currentId?: string
 }) {
   const E = useAppEn('accounting')?.meter
   const label = labelIn ?? (E ? E.label : 'Έτοιμη για τον λογιστή')
+  if (compact) return <YearReadyCompact r={r} onFix={onFix} label={label} currentId={currentId} />
   const [first, ...rest] = r.items
   const rows = primary ? rest : r.items
   const list = <ReadyList items={rows} onFix={onFix} />
@@ -142,6 +146,58 @@ export function YearReadyMeter({ r, onFix, primary = false, aside, framed = true
   )
 }
 
+// ═══════════════════════════════════════════════════════════════════════════
+// Η ΧΡΟΝΙΑ ΣΤΗΝ ΑΡΧΙΚΗ: ΔΕΥΤΕΡΗ, ΟΧΙ ΠΡΩΤΗ (σχέδιο 9)
+// ─────────────────────────────────────────────────────────────────────────
+// Ηταν η κορυφή της αρχικής: δακτύλιος 40, τίτλος h1 «Η χρονιά σου: 6 βήματα
+// ως τον λογιστή», γεμάτο μπλε κουμπί με το πρώτο βήμα (συχνά για ΑΛΛΟ
+// ακίνητο: «Ακίνητο 2: 3 μήνες χωρίς είσπραξη») και «Ακόμη 2 ›» με το βέλος
+// στην άκρη της οθόνης. Τρία μπλε και ειδοποίηση άλλου σπιτιού πάνω από τον
+// αριθμό ΑΥΤΟΥ του σπιτιού.
+//
+// Τώρα, κάτω από τον αριθμό: ΜΙΑ ήσυχη γραμμή προσοχής (το πρώτο βήμα αυτού
+// του ακινήτου, ή το μοναδικό βήμα άλλου, ή «2 ακίνητα θέλουν προσοχή») και
+// η χρονιά σε μία κλειστή σειρά με μικρό δακτύλιο. Ανοιχτή, δείχνει όλα τα
+// βήματα, πρώτα αυτού του ακινήτου, μετά των άλλων. Κανένα βήμα δεν χάνεται.
+// ═══════════════════════════════════════════════════════════════════════════
+function YearReadyCompact({ r, onFix, label, currentId }: {
+  r: YearReady; onFix: (item: ReadyItem) => void; label: string; currentId?: string
+}) {
+  const E = useAppEn('accounting')?.meter
+  const [open, setOpen] = useState(false)
+  const mine = r.items.filter(i => !i.propertyId || i.propertyId === currentId)
+  const others = r.items.filter(i => i.propertyId && i.propertyId !== currentId)
+  const otherCount = new Set(others.map(i => i.propertyId)).size
+  const direct = mine[0] ?? (others.length === 1 ? others[0] : undefined)
+  const attention = direct
+    ? { text: direct.label, act: () => onFix(direct) }
+    : otherCount > 0
+      ? { text: E ? E.othersNeed(otherCount) : otherCount === 1 ? '1 ακίνητο θέλει προσοχή' : `${otherCount} ακίνητα θέλουν προσοχή`, act: () => setOpen(true) }
+      : null
+  const headline = r.ready ? r.headline : (E ? E.yourYear(r.headline) : `Η χρονιά σου: ${r.headline}`)
+  const ring = <span role="img" aria-label={E ? E.ring(r.done, r.total) : `${r.done} από ${r.total} έτοιμα`} style={{ display: 'inline-flex' }}><Ring ratio={r.ratio} ready={r.ready} size={20} /></span>
+  return (
+    <section className="yr-compact" aria-label={label}>
+      {attention && (
+        <button type="button" className="yr-attn" onClick={attention.act}>
+          <span className="yr-attn-text">{attention.text}</span>
+          <ChevronRight size={16} aria-hidden="true" />
+        </button>
+      )}
+      {r.items.length > 0
+        ? <Disclosure open={open} onToggle={setOpen} className="yr-compact-disc"
+            summary={<span className="yr-compact-row">{ring}<span>{headline}</span></span>}>
+            <ReadyList items={mine} onFix={onFix} />
+            {others.length > 0 && <>
+              <p className="yr-group">{E ? E.otherProps : 'Άλλα ακίνητα'}</p>
+              <ReadyList items={others} onFix={onFix} />
+            </>}
+          </Disclosure>
+        : <p className="yr-compact-row yr-compact-done">{ring}<span>{headline}</span></p>}
+    </section>
+  )
+}
+
 /** Τα βήματα, ένα πάτημα το καθένα: η αρχική και η κεφαλή του φακέλου (AccountantDossier). */
 export function ReadyList({ items, onFix }: { items: readonly ReadyItem[]; onFix: (item: ReadyItem) => void }) {
   return (
@@ -159,8 +215,10 @@ export function ReadyList({ items, onFix }: { items: readonly ReadyItem[]; onFix
 }
 
 /** Το σχήμα του μετρητή, ώσπου να έρθουν τα δεδομένα: δακτύλιος, γραμμή, κουμπί. */
-export function YearReadySkeleton() {
+export function YearReadySkeleton({ compact = false }: { compact?: boolean } = {}) {
   const E = useAppEn('accounting')?.meter
+  // Η αρχική: το ύψος της σειράς της χρονιάς, ώστε να μη χοροπηδά η σελίδα.
+  if (compact) return <div role="status" aria-label={E ? E.yours : 'Η χρονιά σου'} style={{ maxWidth: 640 }}><Skeleton h={44} r={T.radius.card} /></div>
   return (
     <div role="status" aria-label={E ? E.yours : 'Η χρονιά σου'} style={{ display: 'grid', gap: T.sp.md }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: T.sp.md }}>

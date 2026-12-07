@@ -72,7 +72,6 @@ import { isTabVisible, hiddenTabCount } from '@/lib/nav/disclosure';
 import { askAssistant } from './components/AssistantStrip';
 import {
   type Property,
-  STATUS_COLORS,
 } from './components/shell/model'
 import {
   NAV_ITEMS, NAV_LABEL, NAV_ICON, NAV_GROUPS, SELF_DISCLOSING, ic, BOTTOM_NAV,
@@ -187,7 +186,6 @@ export default function Dashboard() {
     ? (nameWords[0][0] + (nameWords.length > 1 ? nameWords[nameWords.length - 1][0] : '')).toUpperCase()
     : (user?.email?.[0] ?? '·').toUpperCase();
   const userLabel = fullName || (E ? E.account : 'Λογαριασμός');
-  const statusColor = selected ? STATUS_COLORS[readStatus(selected)] : 'var(--text-secondary)';
   const statusLabel = selected ? (E ? E.status[readStatus(selected)][0] : statusLabelOf(selected)) : '';
   // Η `getBadge` έφυγε: απαντούσε μόνο για `inventory` και `checklist`, που δεν
   // είναι καρτέλες του μενού. Τα δύο πλήθη τα διαβάζει απευθείας η κάτω μπάρα.
@@ -341,7 +339,7 @@ export default function Dashboard() {
           disabled={!selected&&!scanNoProperty}
           title={E ? (selected ? E.scanTitle.property : scanNoProperty ? E.scanTitle.bulk : E.scanTitle.none) : selected ? 'Φωτογράφισε ή ανέβασε οποιοδήποτε έγγραφο: λογαριασμό, απόδειξη πληρωμής, μισθωτήριο, ασφαλιστήριο' : scanNoProperty ? 'Πολλά ακίνητα μαζί από το Ε9 ή την πράξη ΕΝΦΙΑ' : 'Πρόσθεσε πρώτα ένα ακίνητο'}>
           <span className="quick-add-icon" aria-hidden>
-            <svg aria-hidden="true" width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+            <svg aria-hidden="true" width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
               <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
               <circle cx="12" cy="13" r="4"/>
             </svg>
@@ -378,7 +376,7 @@ export default function Dashboard() {
               .filter(x => x.d.visible || (showAllTabsPref && x.d.applies));
             if (items.length === 0) return null;
             return (
-            <div className="sidebar-section" key={gi}>
+            <div className={group.end ? 'sidebar-section sidebar-section-end' : 'sidebar-section'} key={gi}>
               {items.map(({ id, d }) => { const locked=!isTabAllowed(ent, id); return (
                 // Η μη-σχετική καρτέλα (ορατή μόνο με «δείξε τα όλα») είναι αχνή και
                 // λέει γιατί. Χωρίς λουκέτο και χωρίς έμβλημα: δεν της ζητάμε τίποτα,
@@ -438,7 +436,7 @@ export default function Dashboard() {
                 title={E ? E.allTabsTitle : 'Η εφαρμογή δείχνει πρώτα όσα χρειάζεσαι τώρα. Οι υπόλοιπες καρτέλες εμφανίζονται μόλις αποκτήσουν νόημα, ή τώρα με ένα κλικ.'}>
                 <span className="sidebar-item-icon" aria-hidden>{ic('M4 6h16|M4 12h16|M4 18h16')}</span>
                 <span className="sidebar-item-label">{E ? E.allTabs : 'Όλες οι καρτέλες'}</span>
-                <span style={{ marginLeft: 'auto', fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>+{hidden}</span>
+                <span className="sidebar-hidden-count">+{hidden}</span>
               </button>
             );
           })()}
@@ -517,7 +515,9 @@ export default function Dashboard() {
                       της ετικέτας σε στενή οθόνη. */}
                   <div className="topbar-status-wrap" style={{position:'relative',minWidth:0}}>
                     <button onClick={()=>setStatusDropdown(v=>!v)} className="topbar-status" title={E ? E.statusTitle : 'Κατάσταση ακινήτου και εργαλεία (επεξεργασία, διαγραφή)'} aria-haspopup="menu" aria-expanded={statusDropdown} style={{display:'flex',alignItems:'center',gap: 8,minHeight:T.h.sm,padding:'0 10px 0 12px',borderRadius: T.radius.chip,border:'1px solid var(--border-default)',background:statusDropdown?'var(--bg-hover)':'transparent',cursor:'pointer',fontFamily: T.font.sans,fontSize:12,fontWeight:500,color:'var(--text-primary)',transition:'background 0.15s'}} onMouseEnter={e=>{if(!statusDropdown)e.currentTarget.style.background='var(--bg-hover)'}} onMouseLeave={e=>{if(!statusDropdown)e.currentTarget.style.background='transparent'}}>
-                      <div style={{width:6,height:6,borderRadius: T.radius.pill,background:statusColor,flexShrink:0}}/>
+                      {/* Η ΚΟΥΚΚΙΔΑ ΕΦΥΓΕ. Ελεγε με χρώμα ό,τι η ετικέτα δίπλα της
+                          λέει με λέξεις· επτά αποχρώσεις του ίδιου μπλε που κανείς
+                          δεν απομνημονεύει δεν είναι πληροφορία, είναι θόρυβος. */}
                       {/* ΤΟ ΨΑΛΙΔΙ ΘΕΛΕΙ ΣΤΟΙΧΕΙΟ ΓΙΑ ΝΑ ΠΙΑΣΕΙ. Η ετικέτα ήταν
                           γυμνό κείμενο ανάμεσα σε δύο στοιχεία, οπότε το
                           `text-overflow: ellipsis` δεν είχε πάνω σε τι να
@@ -532,33 +532,41 @@ export default function Dashboard() {
                           `aria-hidden` ώστε να μη μπει στη σειρά του Tab. Με
                           πληκτρολόγιο κλείνει με Escape. */}
                       <div aria-hidden onClick={()=>setStatusDropdown(false)} style={{position:'fixed',inset:0,zIndex:99}}/>
-                      <div role="menu" style={{position:'absolute',top:'calc(100% + 8px)',left:0,maxHeight:'min(440px, calc(calc(100vh / var(--zoom, 1)) - 96px))',overflowY:'auto',overscrollBehavior:'contain',background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',borderRadius:10,padding:'6px 0',zIndex:100,minWidth:224,boxShadow:'var(--shadow-lg)'}}>
-                        <div style={{fontFamily: T.font.sans,fontSize: 'var(--fs-base)', lineHeight: 1.3,fontWeight:600,color:'var(--text-tertiary)',padding:'6px 16px 4px'}}>{E ? E.statusHead : 'Κατάσταση'}</div>
-                        {STATUSES.map(({ key: k, label: v, hint }) => {
+                      {/* ═══ ΕΝΑ ΗΣΥΧΟ ΜΕΝΟΥ, ΟΧΙ ΚΑΤΑΛΟΓΟΣ ═══════════════════════
+                          Ηταν επτά καταστάσεις με χρωματιστή κουκκίδα και δίγραμμη
+                          εξήγηση η καθεμία, μια δεύτερη κεφαλίδα «Εργαλεία
+                          ακινήτου» και κόκκινη διαγραφή μόνιμα αναμμένη. Μετρημένο:
+                          στα 390 το μενού κυλούσε και η «Διαγραφή» δεν φαινόταν,
+                          στα 1280 κυλούσε κι αυτό.
+
+                          Τώρα: μία γραμμή ανά κατάσταση, σημάδι στην τρέχουσα, μια
+                          σύντομη δεύτερη γραμμή ΜΟΝΟ στις δύο μισθώσεις (εκεί η
+                          επιλογή αλλάζει τα εργαλεία). Οι ενέργειες χωρίζονται με
+                          μια γραμμή, χωρίς δεύτερη κεφαλίδα. Η διαγραφή είναι
+                          ουδέτερη ώσπου να την πλησιάσεις (`.po-menu-danger`) και
+                          ζητά πάντα επιβεβαίωση (useDashboard, confirmDialog). */}
+                      <div role="menu" aria-label={E ? E.statusHead : 'Κατάσταση'} className="po-menu" style={{position:'absolute',top:'calc(100% + 8px)',left:0,width:264,maxWidth:'calc(calc(100vw / var(--zoom, 1)) - 32px)',maxHeight:'min(480px, calc(calc(100vh / var(--zoom, 1)) - 96px))',overflowY:'auto',overscrollBehavior:'contain',zIndex:100,fontFamily:T.font.sans,borderRadius:T.radius.popup}}>
+                        <div className="po-menu-label" aria-hidden="true">{E ? E.statusHead : 'Κατάσταση'}</div>
+                        {STATUSES.map(({ key: k, label: v, note }) => {
                           const active = readStatus(selected)===k;
+                          const sub = E ? E.statusNote[k] : note;
                           return (
-                            <button className="po-hov-fill" key={k} role="menuitem" onClick={()=>updateStatus(k)} style={{display:'flex',alignItems:'flex-start',gap:12,width:'100%',padding:'10px 16px',border:'none',cursor:'pointer',fontFamily: T.font.sans,fontSize:14,fontWeight:active?600:400,color:'var(--text-primary)',textAlign:'left'}} >
-                              <div style={{width:8,height:8,borderRadius: T.radius.pill,background:STATUS_COLORS[k],flexShrink:0,marginTop:4}}/>
-                              {/* Η εξήγηση δεν είναι διακόσμηση: «Βραχυχρόνια»
-                                  και «Μακροχρόνια» καθορίζουν ΠΟΙΑ εργαλεία
-                                  εμφανίζονται, οπότε η επιλογή πρέπει να είναι
-                                  συνειδητή και όχι μαντεψιά. */}
+                            <button className="po-menu-item" key={k} role="menuitemradio" aria-checked={active} onClick={()=>updateStatus(k)}>
                               <span style={{flex:1,minWidth:0}}>
                                 <span style={{display:'block'}}>{E ? E.status[k][0] : v}</span>
-                                <span className="po-subline" style={{display:'block',fontSize:12,color:'var(--text-tertiary)',fontWeight:400,lineHeight:1.4}}>{E ? E.status[k][1] : hint}</span>
+                                {sub && <span className="po-menu-note">{sub}</span>}
                               </span>
-                              {active && <svg aria-hidden="true" width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>}
+                              {active && <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><path d="M20 6 9 17l-5-5"/></svg>}
                             </button>
                           );
                         })}
-                        <div style={{height:1,background:'var(--border-subtle)',margin:'6px 12px'}}/>
-                        <div style={{fontFamily: T.font.sans,fontSize: 'var(--fs-base)', lineHeight: 1.3,fontWeight:600,color:'var(--text-tertiary)',padding:'6px 16px 4px'}}>{E ? E.toolsHead : 'Εργαλεία ακινήτου'}</div>
-                        <button className="po-hov-fill" role="menuitem" onClick={()=>{setStatusDropdown(false);setEditProperty(selected);}} style={{display:'flex',alignItems:'center',gap:12,width:'100%',padding:'9px 16px',border:'none',cursor:'pointer',fontFamily: T.font.sans,fontSize:14,color:'var(--text-primary)',textAlign:'left'}} >
-                          <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                        <div className="po-menu-sep" role="separator"/>
+                        <button className="po-menu-item" role="menuitem" onClick={()=>{setStatusDropdown(false);setEditProperty(selected);}}>
+                          <svg aria-hidden="true" className="po-menu-ico" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                           {E ? E.editDetails : 'Επεξεργασία στοιχείων'}
                         </button>
-                        <button className="po-hov-fill" role="menuitem" onClick={deleteProperty} style={{ '--hov-fill': 'var(--negative-dim)',display:'flex',alignItems:'center',gap:12,width:'100%',padding:'9px 16px',border:'none',cursor:'pointer',fontFamily: T.font.sans,fontSize:14,color:'var(--negative)',textAlign:'left'}} >
-                          <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></svg>
+                        <button className="po-menu-item po-menu-danger" role="menuitem" onClick={deleteProperty}>
+                          <svg aria-hidden="true" className="po-menu-ico" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                           {E ? E.deleteProperty : 'Διαγραφή ακινήτου'}
                         </button>
                       </div>

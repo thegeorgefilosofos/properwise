@@ -389,6 +389,28 @@ const near = (a: number, b: number, eps = 0.02) => Math.abs(a - b) <= eps
   ok('το φορολογητέο μένει (20.000 − 12.000) × 0,95', near(right.taxableIncome, (ACCRUED - UNCOLLECTED) * 0.95))
 }
 
+
+// ── ΤΕΚΝΑ ΣΤΗΝ ΑΤΟΜΙΚΗ ΕΠΙΧΕΙΡΗΣΗ (άρθρο 15 παρ. 1 ΚΦΕ, άρθρο 4 ν. 5355/2026) ─
+// Καθαρό κέρδος 30.000€. Με τρία τέκνα το 2027 τα δύο πρώτα κλιμάκια είναι
+// μηδέν και το τρίτο 20%: φόρος 2.000€, προκαταβολή 50% = 1.000€. Το 2026 με
+// τρία τέκνα: 900 + 900 + 2.000 = 3.800€, προκαταβολή 55% = 2.090€.
+{
+  const s27 = incomeStatement({ regime: 'business', grossIncome: 30000, taxYear: 2027, dependentChildren: 3 })
+  ok('ατομική 2027, 3 τέκνα: φόρος 2.000', near(s27.incomeTax, 2000))
+  ok('ατομική 2027, 3 τέκνα: προκαταβολή 1.000', near(s27.advanceTax, 1000))
+  const s26 = incomeStatement({ regime: 'business', grossIncome: 30000, taxYear: 2026, dependentChildren: 3 })
+  ok('ατομική 2026, 3 τέκνα: φόρος 3.800', near(s26.incomeTax, 3800))
+  ok('ατομική 2026, 3 τέκνα: προκαταβολή 2.090', near(s26.advanceTax, 2090))
+  const none = incomeStatement({ regime: 'business', grossIncome: 30000, taxYear: 2027 })
+  ok('ατομική χωρίς τέκνα: 5.500 όπως πριν', near(none.incomeTax, 5500))
+  // Νομικό πρόσωπο: τα τέκνα δεν αφορούν τον 22%.
+  const co = incomeStatement({ regime: 'business', businessForm: 'company', grossIncome: 30000, taxYear: 2027, dependentChildren: 3 })
+  ok('νομικό πρόσωπο: τα τέκνα δεν αλλάζουν τον 22%', near(co.incomeTax, 6600))
+  // Παθητικά ενοίκια (άρθρο 40): δική τους κλίμακα, τα τέκνα δεν μετρούν.
+  const lt = incomeStatement({ regime: 'individual_longterm', grossIncome: 10000, dependentChildren: 3, taxYear: 2027 })
+  ok('ενοίκια: τα τέκνα δεν αλλάζουν την κλίμακα του άρθρου 40', near(lt.incomeTax, 1425))
+}
+
 console.log(`statement.ts — ${passed} passed, ${failed} failed (σύνολο ${passed + failed})`)
 if (failed > 0) { process.exit(1) }
 console.log('όλα πέρασαν')
