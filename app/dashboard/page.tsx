@@ -341,7 +341,7 @@ export default function Dashboard() {
           disabled={!selected&&!scanNoProperty}
           title={E ? (selected ? E.scanTitle.property : scanNoProperty ? E.scanTitle.bulk : E.scanTitle.none) : selected ? 'Φωτογράφισε ή ανέβασε οποιοδήποτε έγγραφο: λογαριασμό, απόδειξη πληρωμής, μισθωτήριο, ασφαλιστήριο' : scanNoProperty ? 'Πολλά ακίνητα μαζί από το Ε9 ή την πράξη ΕΝΦΙΑ' : 'Πρόσθεσε πρώτα ένα ακίνητο'}>
           <span className="quick-add-icon" aria-hidden>
-            <svg aria-hidden="true" width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+            <svg aria-hidden="true" width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
               <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
               <circle cx="12" cy="13" r="4"/>
             </svg>
@@ -378,7 +378,7 @@ export default function Dashboard() {
               .filter(x => x.d.visible || (showAllTabsPref && x.d.applies));
             if (items.length === 0) return null;
             return (
-            <div className="sidebar-section" key={gi}>
+            <div className={group.end ? 'sidebar-section sidebar-section-end' : 'sidebar-section'} key={gi}>
               {items.map(({ id, d }) => { const locked=!isTabAllowed(ent, id); return (
                 // Η μη-σχετική καρτέλα (ορατή μόνο με «δείξε τα όλα») είναι αχνή και
                 // λέει γιατί. Χωρίς λουκέτο και χωρίς έμβλημα: δεν της ζητάμε τίποτα,
@@ -438,7 +438,7 @@ export default function Dashboard() {
                 title={E ? E.allTabsTitle : 'Η εφαρμογή δείχνει πρώτα όσα χρειάζεσαι τώρα. Οι υπόλοιπες καρτέλες εμφανίζονται μόλις αποκτήσουν νόημα, ή τώρα με ένα κλικ.'}>
                 <span className="sidebar-item-icon" aria-hidden>{ic('M4 6h16|M4 12h16|M4 18h16')}</span>
                 <span className="sidebar-item-label">{E ? E.allTabs : 'Όλες οι καρτέλες'}</span>
-                <span style={{ marginLeft: 'auto', fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>+{hidden}</span>
+                <span className="sidebar-hidden-count">+{hidden}</span>
               </button>
             );
           })()}
