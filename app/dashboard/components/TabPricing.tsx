@@ -679,7 +679,9 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
     if (b.platformFee != null) steps.push({ key: 'fee', label: (R ? R.platformCommission : 'Προμήθεια πλατφόρμας'), amount: b.platformFee, kind: 'out' });
     if (b.payout != null) steps.push({ key: 'payout', label: (R ? R.leftForYou : 'Μένει σε εσένα'), amount: b.payout, kind: 'total' });
     return (
-      <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border-subtle)' }}>
+      // ΩΣ 420 ΠΛΑΤΟΣ (σχέδιο 5): στα 1.280 η ετικέτα και το ποσό απείχαν 1.400
+      // εικονοστοιχεία και το μάτι έχανε τη γραμμή. Η πράξη διαβάζεται σαν απόδειξη.
+      <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border-subtle)', maxWidth: 420 }}>
         <MoneySteps steps={steps} scale="note" />
         {change && after && (
           <div style={{ marginTop: 6, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', lineHeight: 1.6, fontFamily: T.font.sans }}>
@@ -843,13 +845,17 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
               <SecHdr label={R ? R.emptyNightsToBook : 'Κενές νύχτες για κράτηση'} info={<InfoHint label={R ? R.whatSLeftOf : 'Τι μένει από την τιμή'}>{priceAnatomy}</InfoHint>} />
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {gaps.slice(0, 8).map((g, i) => (
-                  <div key={i} className="po-fig-card" tabIndex={0} style={{ background: 'var(--surface-raised)', border: '1px solid var(--border-raised)', borderRadius: T.radius.card, padding: 16, boxShadow: 'var(--highlight-inset), var(--elev-1)' }}>
+                  // ΕΠΙΠΕΔΗ ΚΑΡΤΑ, ΗΣΥΧΑ ΚΟΥΜΠΙΑ (σχέδιο 5). Οκτώ κάρτες με ανταύγεια,
+                  // σκιά, δύο πλαισιωμένα κουμπιά και δύο σήματα-πιλούλες η καθεμία:
+                  // δεκαέξι κουμπιά με περίγραμμα σε μία λίστα. Η τιμή και ό,τι μένει
+                  // είναι το περιεχόμενο· οι ενέργειες ακολουθούν χωρίς κουτί.
+                  <div key={i} className="po-fig-card" tabIndex={0} style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: 16 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
                       <div style={{ minWidth: 0 }}>
                         <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                           {fd(g.start)} - {fd(g.end)}
-                          {g.hard && <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--text-secondary)', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.pill, padding: '1px 6px' }}>{R ? R.hardGap : 'δύσκολο κενό'}</span>}
-                          {g.soon && <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--text-secondary)', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.pill, padding: '1px 6px' }}>{R ? R.soon : 'άμεσα'}</span>}
+                          {g.hard && <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 500, color: 'var(--text-tertiary)' }}>{R ? R.hardGap : 'δύσκολο κενό'}</span>}
+                          {g.soon && <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 500, color: 'var(--text-tertiary)' }}>{R ? R.soon : 'άμεσα'}</span>}
                         </div>
                         <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4 }}>{g.nights} {g.nights === 1 ? (R ? R.night : 'νύχτα') : (R ? R.nights : 'νύχτες')} · {seasonPhrase(g.season)}{R ? R.suggestedPrice : ' · προτεινόμενη τιμή '}<strong className="po-fig" data-tone="accent" style={{ fontFamily: T.font.num }}>{fe(g.fillPrice)}</strong>{R ? R.night2 : '/νύχτα'}</div>
                       </div>
@@ -861,8 +867,8 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
                           τυλίγει ήδη, αλλά έριχνε ολόκληρο το ζευγάρι σε δική
                           του σειρά, όπου πάλι δεν χωρούσε. */}
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                        <Btn variant="secondary" onClick={() => { void copyOffer(g) }}>{R ? R.copyOffer : 'Αντιγραφή προσφοράς'}</Btn>
-                        <Btn variant="secondary" onClick={() => toggleGap(g)}>{gapTitles.has(gapTitle(g)) ? (R ? R.addedToTheCalendar : 'Προστέθηκε στο Ημερολόγιο') : (R ? R.reminder : 'Υπενθύμιση')}</Btn>
+                        <Btn variant="ghost" onClick={() => { void copyOffer(g) }}>{R ? R.copyOffer : 'Αντιγραφή προσφοράς'}</Btn>
+                        <Btn variant="ghost" onClick={() => toggleGap(g)}>{gapTitles.has(gapTitle(g)) ? (R ? R.addedToTheCalendar : 'Προστέθηκε στο Ημερολόγιο') : (R ? R.reminder : 'Υπενθύμιση')}</Btn>
                       </div>
                     </div>
                     {/* Και εδώ, όχι μόνο στη λεπτομέρεια ημέρας: η τιμή προσφοράς
