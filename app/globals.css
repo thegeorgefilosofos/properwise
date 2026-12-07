@@ -2188,6 +2188,34 @@ input[type="password"]::-webkit-strong-password-auto-fill-button {
 }
 .topbar-switch[aria-expanded="true"] .topbar-switch-caret { transform: rotate(180deg); }
 
+/* ═══ .loan-sum · ΤΟ ΣΥΝΟΛΟ ΤΩΝ ΔΑΝΕΙΩΝ (σχέδιο 4) ═════════════════════════
+   Ενας αριθμός (συνολικό υπόλοιπο) και τρία αθροίσματα που τον στηρίζουν, σε
+   σειρά χωρίς δικά τους πλαίσια· στο τηλέφωνο λίστα «ετικέτα αριστερά, τιμή
+   δεξιά». Το ίδιο σχήμα με την κορυφή της Απόδοσης. */
+.loan-sum { padding: 24px; background: var(--bg-surface); border: 1px solid var(--border-subtle); }
+.loan-sum-label { margin: 0; font-size: var(--fs-base); color: var(--text-secondary); }
+.loan-sum-hero {
+  margin: 8px 0 16px; font-size: 40px; font-weight: 600; line-height: 1.05; letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums; color: var(--text-primary);
+}
+.loan-sum-row {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px;
+  padding: 16px 0; margin-bottom: 16px;
+  border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle);
+}
+.loan-sum-item { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.loan-sum-k { font-size: var(--fs-note); color: var(--text-secondary); }
+.loan-sum-v { font-size: 20px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--text-primary); white-space: nowrap; }
+@media (max-width: 560px) {
+  .loan-sum { padding: 16px; }
+  .loan-sum-hero { font-size: 28px; }
+  .loan-sum-row { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; }
+  .loan-sum-item { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; }
+  .loan-sum-item + .loan-sum-item { border-top: 1px solid var(--border-subtle); }
+  .loan-sum-v { font-size: 16px; }
+}
+
+
 /* ── Ετικέτες ενοτήτων ──────────────────────────────────────────────────── */
 .sidebar-section { padding: 4px 0; }
 /* ΑΦΑΙΡΕΘΗΚΑΝ: .sidebar-section-header, .sidebar-section-chevron και

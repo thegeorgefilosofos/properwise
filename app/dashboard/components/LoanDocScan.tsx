@@ -150,7 +150,7 @@ export function ScanUploadRow({ title, description, note, action, icon, scanning
           των 17 σε εκείνο το πλάτος είναι του κουμπιού που δεν συρρικνώνεται·
           δεν την αγγίζει αυτή η αλλαγή. */}
       <div style={{ flex: '1 1 520px', minWidth: 0 }}>
-        {title && <p style={{ ...TT.h2, marginBottom: 4 }}>{title}</p>}
+        {title && <p style={{ ...TT.h2, fontSize: 15, fontWeight: 600, marginBottom: 4 }}>{title}</p>}
         {/* ΓΡΑΜΜΗ 101 ΧΑΡΑΚΤΗΡΩΝ ΜΕ ΥΨΟΣ 1,55. Πάνω από τους 95 χαρακτήρες το μάτι
             χάνει την αρχή της επόμενης γραμμής και χρειάζεται 1,6 για να τη βρει.
             Μετρημένο στα 1.280 και στα 1.440, όπου η περιγραφή απλώνεται σε όλο
@@ -165,7 +165,8 @@ export function ScanUploadRow({ title, description, note, action, icon, scanning
         {note && <p style={{ ...TT.caption, color: 'var(--text-tertiary)', marginTop: 6 }}>{note}</p>}
       </div>
       {/* size="lg" γιατί το ύψος ήταν καρφωμένο στο T.h.lg δίπλα στην περιγραφή. */}
-      <Btn variant="primary" size="lg" onClick={() => inputRef.current?.click()} disabled={scanning}>
+      {/* Δευτερεύον: η σάρωση είναι εργαλείο δίπλα στην ανάλυση, όχι η ενέργεια της οθόνης. */}
+      <Btn variant="secondary" size="lg" onClick={() => inputRef.current?.click()} disabled={scanning}>
         {icon}
         {scanning ? (LN ? LN.analysing : 'Ανάλυση…') : action}
       </Btn>
@@ -376,10 +377,13 @@ export default function LoanDocScan({ banks, euribor, defaultPropertyValue, onAp
 
   const font = T.font.sans
   return (
-    <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: '16px 20px', boxShadow: 'var(--shadow-sm)', display: 'flex', flexDirection: 'column', gap: 14 }}>
+    // ΕΠΙΠΕΔΗ ΚΑΡΤΑ, ΔΕΥΤΕΡΕΥΟΝ ΚΟΥΜΠΙ (σχέδιο 4). Το εργαλείο του μεσίτη καθόταν
+    // πάνω από την ανάλυση του ΔΙΚΟΥ ΣΟΥ δανείου με ανυψωμένη κάρτα και γεμάτο
+    // μπλε κουμπί: το πιο δυνατό πράγμα του φακού ήταν το λιγότερο συχνό.
+    <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: '16px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
       <ScanUploadRow
         title={LN ? LN.findALoanFrom : 'Εύρεση δανείου από τα στοιχεία του δανειολήπτη'}
-        description={LN ? LN.uploadADocumentOr : 'Ανέβασε έγγραφο ή φωτογραφία με τις ανάγκες ενός υποψήφιου δανειολήπτη (ποσό, εισόδημα, ακίνητο, οικογενειακή κατάσταση) ή ένα υπάρχον δάνειο. Διαβάζουμε τα στοιχεία και κατατάσσουμε τις τράπεζες με βάση το συνολικό κόστος.'}
+        description={LN ? LN.uploadADocumentOr : 'Έγγραφο ή φωτογραφία με τις ανάγκες ενός υποψήφιου δανειολήπτη ή ένα υπάρχον δάνειο. Κατατάσσουμε τις τράπεζες με βάση το συνολικό κόστος.'}
         // ΕΙΣΟΔΗΜΑ, ΗΛΙΚΙΑ ΚΑΙ ΠΑΙΔΙΑ ΤΡΙΤΟΥ ΠΡΟΣΩΠΟΥ φεύγουν στον πάροχο τεχνητής
         // νοημοσύνης· το λέμε πριν το ανέβασμα, όπως το γράφει το /privacy.
         note={<>{LN ? LN.theDocumentIsRead : 'Το έγγραφο το διαβάζει ο πάροχος τεχνητής νοημοσύνης που αναφέρει η '}<a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>{LN ? LN.privacyPolicy : 'πολιτική απορρήτου'}</a>{LN ? LN.theProviderIsBound : '. Ο πάροχος δεσμεύεται με σύμβαση να μην εκπαιδεύει μοντέλα με αυτό. Ανέβασε στοιχεία άλλου προσώπου μόνο με τη συγκατάθεσή του.'}</>}
