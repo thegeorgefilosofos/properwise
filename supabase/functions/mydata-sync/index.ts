@@ -6,9 +6,13 @@
 // ζει στο ../_shared/mydata.ts (ανάγνωση, αντιστοίχιση, σφάλματα) και στο
 // ../_shared/mydataEngine.ts (σειρά βημάτων), δοκιμασμένα χωρίς δίκτυο.
 //
-// Μία ενέργεια (body.action):
+// Δύο ενέργειες (body.action):
 //   sync   λογιστής (JWT)  «Φέρε παραστατικά» για ΕΝΑΝ πελάτη (`clientId`):
 //                           user id και κλειδί στο σώμα της κλήσης
+//   self   ιδιοκτήτης (JWT) «Φέρε» τα ΔΙΚΑ του, με το ΔΙΚΟ του κλειδί (7/12/2026).
+//                           RequestDocs χωρίς entityVatNumber (§4.2). Η βάση
+//                           ελέγχει άδεια του ίδιου, ΑΦΜ και πακέτο
+//                           (`mydata_self_begin`)· τα υπόλοιπα όπως στο `sync`.
 //
 // ΑΝΑ ΠΕΛΑΤΗ (ιδιοκτήτης 24/11/2026): «Όχι όλων των πελατών, ξεχωριστά του
 // κάθε πελάτη». Καμία κλήση «για όλους». Ο πελάτης ελέγχεται εδώ (δικός του,
@@ -116,8 +120,27 @@ const store: Store = {
   },
 }
 
-const deps = (base: string, started: number): EngineDeps => ({
-  store, base,
+/**
+ * Η βάση για τον ιδιοκτήτη που φέρνει τα δικά του (7/12/2026). Ιδια με τη
+ * `store`, με άλλη αρχή (`mydata_self_begin`: άδεια του ίδιου, χωρίς λογιστή)
+ * και στόχους «του ίδιου», ώστε η RequestDocs να φύγει χωρίς entityVatNumber.
+ * Η μίσθωση κρατά πελάτη = χρήστη. Ο μόνος τέτοιος στόχος είναι άδεια του
+ * ίδιου (`mydata_consents_no_self`).
+ */
+const selfStore: Store = {
+  ...store,
+  async begin(_accountantId, _clientId, actor) {
+    const { data, error } = await admin.rpc('mydata_self_begin', { p_user: actor })
+    if (error) throw new Error('db_begin')
+    return data as Awaited<ReturnType<Store['begin']>>
+  },
+  async targets(accountantId, lease) {
+    return (await store.targets(accountantId, lease)).map(t => ({ ...t, own: true }))
+  },
+}
+
+const deps = (base: string, started: number, db: Store = store): EngineDeps => ({
+  store: db, base,
   fetch: (url, init) => fetch(url, init),
   now: () => new Date(),
   sleep: (ms) => new Promise(r => setTimeout(r, ms)),
@@ -157,6 +180,19 @@ Deno.serve(async (req) => {
     const { data: who, error: whoErr } = await userClient.auth.getUser(token)
     if (whoErr || !who?.user) return json({ ok: false, reason: 'anonymous' }, 401)
     const me = who.user.id
+
+    // Ο ΙΔΙΟΚΤΗΤΗΣ, ΜΕ ΤΟ ΔΙΚΟ ΤΟΥ ΚΛΕΙΔΙ. Ο χρήστης βγαίνει από το JWT· η
+    // βάση ελέγχει άδεια του ίδιου, ΑΦΜ και πακέτο. Χωρίς την πύλη του λογιστή
+    // (`mydata_clients_status` θέλει aal2 λογιστή).
+    if (action === 'self') {
+      const aadeUserId = String(body.aadeUserId ?? '').trim()
+      const subscriptionKey = String(body.key ?? '').trim()
+      if (!USER_RE.test(aadeUserId)) return json({ ok: false, reason: 'bad_user' }, 400)
+      const ownKeyShapeOk = KEY_RE.test(subscriptionKey)
+      if (!ownKeyShapeOk) return json({ ok: false, reason: 'bad_key_shape' }, 400)
+      const r = await runClient(deps(BASE, started, selfStore), me, me, { aadeUserId, key: subscriptionKey }, me)
+      return json(r)
+    }
 
     // Η ΠΥΛΗ: ο ίδιος κανόνας με την οθόνη, ρωτημένος με το JWT του χρήστη.
     // Χωρίς δεύτερο βήμα (όπου απαιτείται) η βάση απαντά mfa_required.

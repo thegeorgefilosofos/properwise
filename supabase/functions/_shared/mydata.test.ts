@@ -269,6 +269,19 @@ let threw = false
 try { requestDocsUrl('https://mydataapidev.aade.gr', { mark: '0', entityVatNumber: '12345', dateFrom: '2026-01-01', dateTo: '2026-01-02' }) } catch { threw = true }
 ok('RequestDocs: άκυρο ΑΦΜ δεν φεύγει ποτέ προς την ΑΑΔΕ', threw)
 
+// ΣΥΝΔΕΣΗ ΑΠΟ ΤΟΝ ΙΔΙΟ ΤΟΝ ΙΔΙΟΚΤΗΤΗ (7/12/2026): με το δικό του κλειδί η
+// RequestDocs φέρνει τα δικά του χωρίς entityVatNumber (§4.2· FAQ ΑΑΔΕ
+// «Εξουσιοδοτήσεις», ερ. 11: κενό = το ΑΦΜ της εγγραφής). Το ΑΦΜ ελέγχεται ακόμη,
+// γιατί με αυτό φιλτράρει ο κινητήρας, αλλά δεν φεύγει προς την ΑΑΔΕ.
+const own = new URL(requestDocsUrl('https://mydataapidev.aade.gr', {
+  mark: '0', entityVatNumber: CLIENT, dateFrom: '2026-01-01', dateTo: '2026-12-07', own: true,
+}))
+ok('RequestDocs του ίδιου: χωρίς entityVatNumber', !own.searchParams.has('entityVatNumber'))
+ok('RequestDocs του ίδιου: mark και ημερομηνίες μένουν', own.searchParams.get('mark') === '0' && own.searchParams.get('dateFrom') === '01/01/2026' && own.searchParams.get('dateTo') === '07/12/2026')
+let ownThrew = false
+try { requestDocsUrl('https://mydataapidev.aade.gr', { mark: '0', entityVatNumber: '12', dateFrom: '2026-01-01', dateTo: '2026-01-02', own: true }) } catch { ownThrew = true }
+ok('RequestDocs του ίδιου: χωρίς έγκυρο ΑΦΜ δεν φεύγει τίποτα', ownThrew)
+
 const pu = new URL(probeUrl('https://mydataapidev.aade.gr/', '2026-11-23'))
 ok('έλεγχος κλειδιού: χωρίς ΑΦΜ πελάτη', !pu.searchParams.has('entityVatNumber'))
 ok('έλεγχος κλειδιού: ΜΑΡΚ στο ανώτατο, μία ημέρα', pu.searchParams.get('mark') === '9223372036854775806' && pu.searchParams.get('dateFrom') === '23/11/2026' && pu.searchParams.get('dateTo') === '23/11/2026')

@@ -78,6 +78,8 @@ export interface Target {
   windowFrom: string
   lastMark: string
   resume: Resume | null
+  /** Η άδεια είναι του ίδιου του ιδιοκτήτη, με το δικό του κλειδί (7/12/2026). */
+  own?: boolean
 }
 
 /**
@@ -295,7 +297,7 @@ export async function runClient(d: EngineDeps, accountantId: string, clientId: s
           if (wait > 0) await d.sleep(wait)
           lastRequest = Date.now()
           const url = requestDocsUrl(d.base, {
-            mark: fromMark, entityVatNumber: t.afm, dateFrom: t.windowFrom, dateTo, next,
+            mark: fromMark, entityVatNumber: t.afm, dateFrom: t.windowFrom, dateTo, next, own: t.own === true,
           })
           const got = await fetchPage(d, url, headers)
           if (got.kind === 'fail') {

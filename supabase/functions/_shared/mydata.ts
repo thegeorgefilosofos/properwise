@@ -671,6 +671,12 @@ export interface RequestDocsParams {
   dateFrom: string
   dateTo: string
   next?: ContinuationToken | null
+  /**
+   * Ο ιδιοκτήτης καλεί με το ΔΙΚΟ του κλειδί (7/12/2026): χωρίς entityVatNumber
+   * η ΑΑΔΕ απαντά για το ΑΦΜ της εγγραφής (§4.2· FAQ «Εξουσιοδοτήσεις» ερ. 11).
+   * Το ΑΦΜ ελέγχεται ακόμη (με αυτό φιλτράρει ο κινητήρας) αλλά δεν φεύγει.
+   */
+  own?: boolean
 }
 
 /**
@@ -680,12 +686,10 @@ export interface RequestDocsParams {
 export function requestDocsUrl(base: string, p: RequestDocsParams): string {
   if (!afmOk(p.entityVatNumber)) throw new Error('bad_afm')
   if (!/^\d{1,19}$/.test(p.mark)) throw new Error('bad_mark')
-  const q = new URLSearchParams({
-    mark: p.mark,
-    entityVatNumber: p.entityVatNumber,
-    dateFrom: aadeDate(p.dateFrom),
-    dateTo: aadeDate(p.dateTo),
-  })
+  const q = new URLSearchParams({ mark: p.mark })
+  if (!p.own) q.set('entityVatNumber', p.entityVatNumber)
+  q.set('dateFrom', aadeDate(p.dateFrom))
+  q.set('dateTo', aadeDate(p.dateTo))
   if (p.next) {
     q.set('nextPartitionKey', p.next.partitionKey)
     q.set('nextRowKey', p.next.rowKey)

@@ -25,7 +25,7 @@ const CREDS = { aadeUserId: FAKE_USER, key: FAKE_KEY }
 // Ανά πελάτη (ιδιοκτήτης 24/11/2026): η μίσθωση ξέρει ΕΝΑΝ πελάτη και οι
 // στόχοι είναι μόνο η άδειά του. Εδώ ο πελάτης έχει το id της άδειας του.
 // `leaky`: βάση που (λάθος) δίνει κι άλλους· ο κινητήρας πρέπει να αρνηθεί.
-function memoryStore(consents: Consent[], opts: { killAfterPages?: Record<string, number>; leaky?: boolean } = {}) {
+function memoryStore(consents: Consent[], opts: { killAfterPages?: Record<string, number>; leaky?: boolean; own?: boolean } = {}) {
   const docs = new Map<string, { afm: string; mark: string; status: string; gross: number; credit: boolean }>()
   let lease: string | null = null
   const pagesSeen: Record<string, number> = {}
@@ -47,7 +47,7 @@ function memoryStore(consents: Consent[], opts: { killAfterPages?: Record<string
     },
     async targets(_a, l) {
       if (l !== lease) return []
-      return consents.filter(c => c.live && (opts.leaky || c.id === client)).map(c => ({ consentId: c.id, afm: c.afm, windowFrom: '2025-01-01', lastMark: c.lastMark, resume: c.resume }))
+      return consents.filter(c => c.live && (opts.leaky || c.id === client)).map(c => ({ consentId: c.id, afm: c.afm, windowFrom: '2025-01-01', lastMark: c.lastMark, resume: c.resume, ...(opts.own ? { own: true } : {}) }))
     },
     async consentLive(id, l) {
       const c = consents.find(x => x.id === id)!
@@ -474,6 +474,22 @@ void (async () => {
         // οπότε καμία κατηγορία και καμία ετικέτα δεν μπαίνει από το μητρώο.
         ok('20: χωρίς δηλωμένο είδος, καμία ετικέτα κατηγορίας από το μητρώο', d?.category_label === null && d.reasons.includes('provider_kind'))
       } finally { await real.close() }
+    }
+
+    // ── 21. Ο ιδιοκτήτης με το δικό του κλειδί (7/12/2026) ──────────────────
+    // Χωρίς entityVatNumber η ΑΑΔΕ απαντά για το ΑΦΜ της εγγραφής. Ο κινητήρας
+    // κρατά μόνο όσα έχουν λήπτη το ΑΦΜ της άδειας, όπως και μέσω λογιστή.
+    {
+      const own = await startFakeAade({ plan: { '': ['page1.xml', 'page2.xml'] } })
+      try {
+        const cO = consent('o', A)
+        const m = memoryStore([cO], { own: true })
+        const r = await runClient(deps(own.url, m.store), 'me', 'o', CREDS, 'me')
+        ok('21: τελειώνει χωρίς σφάλμα', r.ok && r.failed === 0)
+        ok('21: κανένα αίτημα με entityVatNumber', own.requests.length >= 2 && own.requests.every(x => !('entityVatNumber' in x.query)))
+        ok('21: τα ίδια νέα με τη διαδρομή του λογιστή', r.added === 3)
+        ok('21: ο ΜΑΡΚ προχωρά', cO.lastMark === '400001000000191')
+      } finally { await own.close() }
     }
 
     // ── 14. Το δίκτυο κόβεται ───────────────────────────────────────────────

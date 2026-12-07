@@ -19,6 +19,7 @@ import type React from 'react';
 import MydataCard from '@/app/accountant/workspace/MydataCard';
 import MydataConsent from '@/app/dashboard/components/MydataConsent';
 import MydataInbox from '@/app/dashboard/components/MydataInbox';
+import MydataSelfConnect from '@/app/dashboard/components/MydataSelfConnect';
 import { SetList } from '@/app/dashboard/components/SettingsKit';
 import { Card } from '@/components/Theme';
 import { portalWrap } from '@/app/accountant/Chrome';
@@ -71,6 +72,9 @@ const CONNECTION: Record<string, Row | null> = {
 
 const CONSENT: Record<string, Row | null> = {
   mydataConsentNone: null,
+  // Ο ιδιοκτήτης με το δικό του κλειδί (7/12/2026): πριν και μετά τη σύνδεση.
+  mydataSelfOpen: null,
+  mydataSelfConnected: { accountantId: 'u1', self: true, windowFrom: '2025-01-01', grantedAt: '2026-12-07T09:00:00Z', status: 'ok', lastSyncAt: SYNCED, lastNew: 6, error: null, nextRetryAt: null },
   mydataConsentPlan: null,
   mydataConsent: { accountantId: 'a1', windowFrom: '2025-01-01', grantedAt: '2026-11-20T09:00:00Z', status: 'ok', lastSyncAt: SYNCED, lastNew: 12, error: null, nextRetryAt: null },
   mydataConsentDenied: { accountantId: 'a1', windowFrom: '2026-01-01', grantedAt: '2026-11-20T09:00:00Z', status: 'forbidden', lastSyncAt: '2026-11-22T01:10:00Z', lastNew: 0, error: 'forbidden', nextRetryAt: null },
@@ -197,4 +201,7 @@ export const MYDATA_VIEWS: Record<string, () => React.ReactElement> = {
   mydataInboxAuto: () => <MydataInbox propertyId="p0" userId="u1" />,
   // Θωράκιση: «Πώς πληρώθηκε;» και «Είναι η ίδια με …;» στην ανοιχτή κάρτα.
   mydataInboxPay: () => <MydataInbox propertyId="p0" userId="u1" />,
+  // Ο ιδιοκτήτης συνδέει το δικό του myDATA: οδηγός ΑΑΔΕ και τα δύο πεδία.
+  mydataSelfOpen: () => <Card><MydataSelfConnect defaultOpen /></Card>,
+  mydataSelfConnected: () => <Card><MydataSelfConnect /></Card>,
 };

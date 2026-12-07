@@ -14,10 +14,12 @@
 import type { SupabaseClient, FunctionRegion } from '@supabase/supabase-js';
 import type { DbError } from '@/lib/supabase/writeResult';
 import type { MydataDocsRow } from '@/lib/supabase/tables';
-import { row as expenseRow, addRow, idByDedup, removeByDedup } from './expenses';
+import { row as expenseRow, addRow, idByDedup, removeByDedup, propertiesBySupplier } from './expenses';
 import type { ClientRow, Connection } from '@/lib/mydata/status';
 import { MYDATA_CONSENT_VERSION, MYDATA_CONSENT_HASH } from '@/lib/mydata/consentText';
 import { MYDATA_JOINT_VERSION } from '@/lib/legal/mydataJoint';
+import { MYDATA_SELF_VERSION, MYDATA_SELF_HASH } from '@/lib/mydata/selfText';
+import type { PastFiling } from '@/lib/mydata/propertyMatch';
 
 export type Db = SupabaseClient;
 
@@ -101,6 +103,11 @@ export interface MyConsent {
   lastNew: number;
   error: string | null;
   nextRetryAt: string | null;
+  /** Η άδεια είναι του ίδιου, με το δικό του κλειδί (20261207100000). */
+  self?: boolean;
+  lastManualAt?: string | null;
+  /** Η τελευταία άντληση άφησε σελίδες: το επόμενο «Φέρε» συνεχίζει αμέσως. */
+  more?: boolean;
 }
 
 export async function myConsent(db: Db): Promise<{ data: MyConsent | null; error: DbError | null }> {
@@ -130,6 +137,50 @@ export async function revoke(db: Db, accountantId: string): Promise<{ ok: boolea
   const { data, error } = await db.rpc('mydata_consent_revoke', { p_accountant: accountantId });
   const r = data as { ok?: boolean; deleted?: number } | null;
   return { ok: !error && r?.ok === true, deleted: Number(r?.deleted ?? 0), error: error as DbError | null };
+}
+
+// ── Ο ιδιοκτήτης με το δικό του κλειδί (7/12/2026) ─────────────────────────
+
+/**
+ * «Σύνδεση»: άδεια του ίδιου, με το κείμενο του lib/mydata/selfText.ts και το
+ * τικ υγείας. Κανένα διαπιστευτήριο δεν περνά από εδώ. Με ενεργή άδεια μέσω
+ * λογιστή η βάση απαντά `switch_confirm`.
+ */
+export async function selfConnect(
+  db: Db, fromYear: number, opts: { health: boolean; switchConfirmed?: boolean },
+): Promise<{ ok: boolean; reason?: string; pending: number; deleted: number; error: DbError | null }> {
+  const { data, error } = await db.rpc('mydata_self_connect', {
+    p_from_year: fromYear, p_text_version: MYDATA_SELF_VERSION, p_text_hash: MYDATA_SELF_HASH,
+    p_health: opts.health, p_switch: opts.switchConfirmed === true,
+  });
+  const r = data as { ok?: boolean; reason?: string; pending?: number; deleted?: number } | null;
+  return { ok: !error && r?.ok === true, reason: r?.reason ?? ((error as DbError | null)?.code === '42501' ? 'mfa_required' : undefined), pending: Number(r?.pending ?? 0), deleted: Number(r?.deleted ?? 0), error: error as DbError | null };
+}
+
+/** «Αποσύνδεση»: ένα πάτημα. Σβήνουν όσα δεν καταχωρήθηκαν· οι δαπάνες μένουν. */
+export async function selfDisconnect(db: Db): Promise<{ ok: boolean; deleted: number; error: DbError | null }> {
+  const { data, error } = await db.rpc('mydata_self_disconnect');
+  const r = data as { ok?: boolean; deleted?: number } | null;
+  return { ok: !error && r?.ok === true, deleted: Number(r?.deleted ?? 0), error: error as DbError | null };
+}
+
+/**
+ * «Φέρε»: τα δικά του, με το δικό του κλειδί. Ιδια συνάρτηση άκρου με τον
+ * λογιστή (ενέργεια `self`)· το κλειδί πηγαίνει μόνο στο σώμα αυτής της κλήσης.
+ */
+export function selfFetch(db: Db, creds: Creds): Promise<FnAnswer> {
+  return invoke(db, { action: 'self', aadeUserId: creds.aadeUserId.trim(), key: creds.key.trim() });
+}
+
+/**
+ * Πού πήγαν ως τώρα οι δαπάνες κάθε εκδότη (ΑΦΜ και ακίνητο), για την
+ * προεπιλογή ακινήτου στα Εισερχόμενα (lib/mydata/propertyMatch.ts).
+ */
+export async function pastFilings(db: Db, userId: string, afms: string[]): Promise<{ rows: PastFiling[]; error: DbError | null }> {
+  const list = [...new Set(afms.filter(Boolean))].slice(0, 100);
+  if (!list.length) return { rows: [], error: null };
+  const { rows, error } = await propertiesBySupplier(db, userId, list);
+  return { rows: rows.map(r => ({ afm: r.supplier_afm, propertyId: r.property_id })), error };
 }
 
 export interface LogRow { at: string; action: string; n: number | null }
