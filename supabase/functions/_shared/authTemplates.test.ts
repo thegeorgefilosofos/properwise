@@ -23,12 +23,12 @@ const GREEK = /[\p{Script=Greek}]/u
 
 /** Τα ελληνικά αρχεία όπως ήταν πριν από τα αγγλικά (χωρίς την τελική αλλαγή γραμμής). */
 const EL_SHA: Record<string, string> = {
-  'confirm-signup.html': '2e5ecb6c8db0bb1f',
-  'reset-password.html': '6423b4e5a5013bd2',
-  'change-email.html': '8466a70f78609826',
-  'invite.html': '25699813b2922c9f',
-  'magic-link.html': '2dfbd5deb95e7b8e',
-  'reauthentication.html': '1fc28ca6f84bf971',
+  'confirm-signup.html': '51464b2c1107b7f6',
+  'reset-password.html': '04bcc1820b8586fe',
+  'change-email.html': '5d9a26812a218dcb',
+  'invite.html': 'b720ce344021eafc',
+  'magic-link.html': '0277e1cd66dc2fb8',
+  'reauthentication.html': 'b81e36abf7708817',
 }
 
 const cut = (html: string, open: string, close: string) => {

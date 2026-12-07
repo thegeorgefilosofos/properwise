@@ -302,8 +302,26 @@ export function art15BracketsForAge(age?: number | null, firstThreeYears?: boole
  *  τριετία νέας δραστηριότητας (άρθρα 69–71). Πιστώνεται το επόμενο έτος. */
 export const ADVANCE_TAX_RATE_SOLE = 0.55;
 export const ADVANCE_TAX_RATE_COMPANY = 0.80;
-export function advanceTaxRate(form: 'sole' | 'company', firstThreeYears?: boolean): number {
-  const base = form === 'company' ? ADVANCE_TAX_RATE_COMPANY : ADVANCE_TAX_RATE_SOLE;
+/**
+ * ΠΡΟΚΑΤΑΒΟΛΗ ΑΤΟΜΙΚΗΣ 50% ΑΠΟ ΤΟ ΦΟΡΟΛΟΓΙΚΟ ΕΤΟΣ 2027.
+ *
+ * Άρθρο 12 ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026), στο πρώτο εδάφιο της παρ. 1
+ * άρθρου 69 ΚΦΕ: «οι λέξεις «πενήντα πέντε τοις εκατό (55%)» αντικαθίστανται
+ * από τις λέξεις «πενήντα τοις εκατό (50%)»». Έναρξη, άρθρο 53 παρ. 6: «για την
+ * προκαταβολή φόρου που βεβαιώνεται με την πράξη διοικητικού προσδιορισμού
+ * φόρου εισοδήματος του φορολογικού έτους 2027 και επόμενων». Δηλαδή η
+ * εκκαθάριση των εισοδημάτων 2026 (δηλώσεις 2027) βεβαιώνει ακόμη 55%· των
+ * εισοδημάτων 2027 βεβαιώνει 50%. Τα νομικά πρόσωπα (80%, άρθρο 71) δεν αλλάζουν.
+ * Διαβάστηκε 07.12.2026 ΑΠΟ ΕΡΓΑΛΕΙΟ στο PDF του Εθνικού Τυπογραφείου.
+ */
+export const ADVANCE_TAX_SOLE_FROM = { taxYear: 2027, rate: 0.50 } as const;
+/**
+ * @param taxYear το φορολογικό έτος του εισοδήματος (της εκκαθάρισης που
+ *                βεβαιώνει την προκαταβολή). Χωρίς αυτό, ο συντελεστής του 2026.
+ */
+export function advanceTaxRate(form: 'sole' | 'company', firstThreeYears?: boolean, taxYear?: number | null): number {
+  const sole = taxYear != null && taxYear >= ADVANCE_TAX_SOLE_FROM.taxYear ? ADVANCE_TAX_SOLE_FROM.rate : ADVANCE_TAX_RATE_SOLE;
+  const base = form === 'company' ? ADVANCE_TAX_RATE_COMPANY : sole;
   return firstThreeYears ? base * 0.5 : base;
 }
 /** Απόσβεση κτιρίων/κατασκευών, σταθερή μέθοδος (άρθρο 24). Η γη δεν αποσβένεται. */

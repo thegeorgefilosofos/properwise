@@ -384,6 +384,36 @@ const SMALL_SETTLEMENT_POPULATION = {
     + 'της Ανατολικής Μακεδονίας και Θράκης και της Ηπείρου που εφάπτονται με τα σύνορα',
 } as const
 
+// ── ΑΠΟ ΤΟΝ ΕΝΦΙΑ 2027: 2.000 ΚΑΙ 2.200, ΣΕ ΠΕΡΙΦΕΡΕΙΑΚΕΣ ΕΝΟΤΗΤΕΣ ─────────────
+// ΤΟ ΣΦΑΛΜΑ, ΟΠΩΣ ΘΑ ΗΤΑΝ. Η πλήρης απαλλαγή του 2027 έγραφε «με τα ίδια όρια»
+// της μείωσης του 2026. Ο ν. 5355/2026 τα άλλαξε μόνο για την απαλλαγή: ο
+// ιδιοκτήτης σε οικισμό 1.800 κατοίκων θα διάβαζε ότι δεν δικαιούται κάτι που
+// ο νόμος του δίνει.
+//
+// ΠΗΓΗ. Άρθρο 15 ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026, σελ. 8907-8908), που
+// τροποποιεί την περ. ια΄ παρ. 1 άρθρου 10 του Κώδικα Φορολογίας Περιουσίας
+// (ν. 5219/2025). Αυτολεξεί: «ια) Από το έτος 2027, σε φυσικά πρόσωπα […] των
+// οποίων η κύρια κατοικία βρίσκεται σε οικισμούς με πληθυσμό έως δύο χιλιάδες
+// (2.000) κατοίκους […] Ειδικά για την Περιφέρεια Δυτικής Μακεδονίας» και «τις
+// Περιφερειακές Ενότητες της Περιφέρειας Κεντρικής Μακεδονίας, της Περιφέρειας
+// Ανατολικής Μακεδονίας και Θράκης και της Περιφέρειας Ηπείρου που εφάπτονται
+// με τα σύνορα της χώρας, το όριο της παρούσας περίπτωσης ορίζεται σε δύο
+// χιλιάδες διακόσιους (2.200) κατοίκους». Το όριο αξίας μένει «τετρακόσιες
+// χιλιάδες (400.000) ευρώ» και η εξαίρεση της Αττικής (πλην Π.Ε. Νήσων) ίδια.
+// Η Π.Ε. Έβρου δεν αναφέρεται χωριστά: είναι Π.Ε. της Ανατολικής Μακεδονίας
+// και Θράκης στα σύνορα. Η μείωση του 2026 (παρ. 3 άρθρου 17 ΚΦΠερ) δεν
+// αγγίζεται από τον νόμο και κρατά το 1.500/1.700.
+//
+// Διαβάστηκε 07.12.2026 ΑΠΟ ΕΡΓΑΛΕΙΟ στο PDF του Εθνικού Τυπογραφείου
+// (api.et.gr/apiFEK/1/2026/188/pdf, επανεκτύπωση της 20.11.2026). Τον ανθρώπινο
+// έλεγχο τον γράφει ο ιδιοκτήτης στο μητρώο ισχύος (`enfia-thresholds`).
+const SMALL_SETTLEMENT_POPULATION_2027 = {
+  base: 2_000,
+  border: 2_200,
+  borderAreas: 'στη Δυτική Μακεδονία και στις περιφερειακές ενότητες της Κεντρικής Μακεδονίας, '
+    + 'της Ανατολικής Μακεδονίας και Θράκης και της Ηπείρου που εφάπτονται με τα σύνορα',
+} as const
+
 /**
  * «με πληθυσμό έως 1.500 κατοίκους (έως 1.700 στη Δυτική Μακεδονία, …)»: το
  * κριτήριο πληθυσμού με τα λόγια του νόμου, από τα πεδία. Το διαβάζουν η
@@ -420,8 +450,9 @@ export const ENFIA_REDUCTIONS: {
    * Χωρίς τιμή, το μέτρο δεν έχει ημερομηνία λήξης στον νόμο.
    *
    * Η ΑΦΕΤΗΡΙΑ ΤΟΥ ΣΦΑΛΜΑΤΟΣ ΗΤΑΝ ΛΑΘΟΣ ΣΤΟ ΜΙΣΟ. Το μέτρο δεν λήγει το 2026:
-   * γίνεται πλήρης απαλλαγή από τον ΕΝΦΙΑ 2027, με τα ίδια όρια (άρθρο 17
-   * παρ. 3 ν.5219/2025, όπως προστέθηκε με το άρθρο 10 ν.5246/2025). Αυτό το
+   * γίνεται πλήρης απαλλαγή από τον ΕΝΦΙΑ 2027 (άρθρο 17 παρ. 3 ν.5219/2025,
+   * όπως προστέθηκε με το άρθρο 10 ν.5246/2025), με το ίδιο όριο αξίας και
+   * μεγαλύτερο όριο πληθυσμού (άρθρο 15 ν. 5355/2026, `populationFrom`). Αυτό το
    * λέει πλέον το `pctFrom`· το πεδίο εδώ μένει για τα μέτρα που λήγουν.
    */
   untilYear?: number
@@ -496,10 +527,16 @@ export const ENFIA_REDUCTIONS: {
    * δεν το κρίνει, η σημείωση και οι οδηγοί το τυπώνουν από εδώ.
    */
   population?: { base: number; border: number; borderAreas: string }
+  /**
+   * ΑΠΟ ΑΥΤΟ ΤΟ ΕΤΟΣ ΕΝΦΙΑ ΤΟ ΟΡΙΟ ΠΛΗΘΥΣΜΟΥ ΕΙΝΑΙ ΑΛΛΟ. Ο μικρός οικισμός:
+   * 1.500/1.700 τη μείωση του 2026, 2.000/2.200 την απαλλαγή από το 2027
+   * (άρθρο 15 ν. 5355/2026). Διαβάζεται με `enfiaReductionPopulation`.
+   */
+  populationFrom?: { year: number; population: { base: number; border: number; borderAreas: string } }
 }[] = [
   { key: 'low_income', label: 'Χαμηλό εισόδημα (κύρια κατοικία)', pct: 50, incomeLimit: LOW_INCOME_LIMIT, maxBuildingSqm: RELIEF_MAX_BUILDING_SQM, valueLimits: LOW_INCOME_VALUE_LIMITS, note: `Μείωση 50% με κριτήρια: ${reliefCriteria(LOW_INCOME_LIMIT, RELIEF_MAX_BUILDING_SQM)}, ${valueCriteria(LOW_INCOME_VALUE_LIMITS)}` },
   // Το κλειδί κρατά το «2026» επειδή είναι αποθηκευμένο στις επιλογές των χρηστών.
-  { key: 'small_settlement_2026', label: 'Κύρια κατοικία μικρού οικισμού', pct: 50, sinceYear: 2026, pctFrom: { year: 2027, pct: 100 }, maxHomeValue: 400_000, excludesAtticaMainland: true, population: SMALL_SETTLEMENT_POPULATION, note: `Αυτόματη μείωση 50% το 2026 και πλήρης απαλλαγή από το 2027, για οικισμούς ${settlementPopulationCriteria(SMALL_SETTLEMENT_POPULATION)}, αξία κατοικίας ≤400.000€. Δεν ισχύει στην Περιφέρεια Αττικής, εκτός από την Π.Ε. Νήσων.` },
+  { key: 'small_settlement_2026', label: 'Κύρια κατοικία μικρού οικισμού', pct: 50, sinceYear: 2026, pctFrom: { year: 2027, pct: 100 }, maxHomeValue: 400_000, excludesAtticaMainland: true, population: SMALL_SETTLEMENT_POPULATION, populationFrom: { year: 2027, population: SMALL_SETTLEMENT_POPULATION_2027 }, note: `Αυτόματη μείωση 50% το 2026 για οικισμούς ${settlementPopulationCriteria(SMALL_SETTLEMENT_POPULATION)}· πλήρης απαλλαγή από το 2027 για οικισμούς ${settlementPopulationCriteria(SMALL_SETTLEMENT_POPULATION_2027)}. Αξία κατοικίας ≤400.000€. Δεν ισχύει στην Περιφέρεια Αττικής, εκτός από την Π.Ε. Νήσων.` },
   { key: 'large_family', label: 'Τρίτεκνοι / Πολύτεκνοι', pct: 100, incomeLimit: FULL_RELIEF_INCOME_LIMIT, maxBuildingSqm: RELIEF_MAX_BUILDING_SQM, note: `100% απαλλαγή με κριτήρια: ${reliefCriteria(FULL_RELIEF_INCOME_LIMIT, RELIEF_MAX_BUILDING_SQM)}` },
   { key: 'disability', label: 'Αναπηρία ≥80%', pct: 100, note: '100% απαλλαγή με τα ίδια εισοδηματικά/περιουσιακά κριτήρια' },
   { key: 'insurance', label: 'Ασφαλισμένη κατοικία', pct: 20, pctOver: { above: 500_000, pct: 10 }, note: '20% (αξία ≤500.000€) ή 10% (>500.000€), κάλυψη σεισμού+πυρκαγιάς+πλημμύρας ≥3 μήνες' },
@@ -591,6 +628,16 @@ export function enfiaReductionRate(key: string, year?: number): number {
   const rd = ENFIA_REDUCTIONS.find(r => r.key === key)
   if (!rd) return 0
   return rd.pctFrom && year != null && year >= rd.pctFrom.year ? rd.pctFrom.pct : rd.pct
+}
+
+/**
+ * Το όριο πληθυσμού του μέτρου για τη χρονιά· `undefined` όταν το μέτρο δεν
+ * έχει. Χωρίς έτος, το όριο της πρώτης χρονιάς (όπως το `enfiaReductionRate`).
+ */
+export function enfiaReductionPopulation(key: string, year?: number): { base: number; border: number; borderAreas: string } | undefined {
+  const rd = ENFIA_REDUCTIONS.find(r => r.key === key)
+  if (!rd) return undefined
+  return rd.populationFrom && year != null && year >= rd.populationFrom.year ? rd.populationFrom.population : rd.population
 }
 
 /**
