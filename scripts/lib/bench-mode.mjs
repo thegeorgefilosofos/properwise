@@ -19,5 +19,5 @@ export const MODE = process.env.BENCH_MODE === 'light' ? 'light' : 'dark';
 // ορατή ως αναβόσβημα και μετράει άλλα χρώματα από αυτά που είδε ο μετρητής.
 export const applyMode = (target) =>
   target.addInitScript((m) => {
-    try { localStorage.setItem('pos_mode', m); } catch { /* κλειστή αποθήκη */ }
+    try { localStorage.setItem('pos_mode', m); localStorage.setItem('pos_mode_set', '1'); } catch { /* κλειστή αποθήκη */ }
   }, MODE);

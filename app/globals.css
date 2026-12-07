@@ -151,10 +151,10 @@ body {
      Οι επιφάνειες παίρνουν την απόχρωση του ναυτικού σε πολύ χαμηλή ένταση
      και το κείμενο γίνεται μελάνι ναυτικού. Ολοι οι λόγοι μετριούνται από το
      scripts/guard-contrast.mjs, ΜΑΖΙ με τα πέπλα και τα -soft. */
-  --bg-base:       #f5f7fa;
+  --bg-base:       #f1f4f9;
   --bg-surface:    #ffffff;
-  --bg-elevated:   #eef2f6;
-  --bg-overlay:    #e5eaf0;
+  --bg-elevated:   #e9eef5;
+  --bg-overlay:    #e3e9f1;
   --bg-hover:      rgba(15,27,46,0.06);
 
   /* Accent: το γαλάζιο του brand. ΜΙΑ τιμή· soft/border/on-container
@@ -235,7 +235,7 @@ body {
   --positive-on-container: color-mix(in srgb, var(--positive) 90%, #000000);
   --negative-on-container: color-mix(in srgb, var(--negative) 90%, #000000);
   --warning-on-container:  color-mix(in srgb, var(--warning)  90%, #000000);
-  --info:          #2b52c2;   /* indigo-blue, στην οικογένεια του accent — ήταν #2f58cc, 4,44:1 κάτω από επιλογή σε παράθυρο */
+  --info:          #0b6580;   /* indigo-blue, στην οικογένεια του accent — ήταν #2f58cc, 4,44:1 κάτω από επιλογή σε παράθυρο */
 
   /* ΟΙ ΣΗΜΑΣΙΟΛΟΓΙΚΟΙ ΤΟΝΟΙ ΜΕΤΑΚΟΜΙΣΑΝ ΣΤΟ ΜΠΛΟΚ ΒΑΣΗΣ (πιο κάτω).
      Ήταν ΕΔΩ, δηλαδή μόνο μέσα στο `:root[data-mode="light"]` — και το σκούρο
@@ -279,20 +279,21 @@ body {
      Δύο κάρτες δίπλα δίπλα έριχναν σκιά σε άλλη απόχρωση. Ενα μελάνι, το
      ναυτικό του κειμένου, σε διαφορετικές πυκνότητες. */
   --shadow-ink: #0f1b2e;
-  --shadow-sm: 0 1px 2px 0 color-mix(in srgb, var(--shadow-ink) 24%, transparent), 0 1px 3px 1px color-mix(in srgb, var(--shadow-ink) 12%, transparent);
-  --shadow-md: 0 1px 2px 0 color-mix(in srgb, var(--shadow-ink) 24%, transparent), 0 2px 6px 2px color-mix(in srgb, var(--shadow-ink) 12%, transparent);
-  --shadow-lg: 0 4px 8px 3px color-mix(in srgb, var(--shadow-ink) 12%, transparent), 0 1px 3px 0 color-mix(in srgb, var(--shadow-ink) 24%, transparent);
-  --shadow-xl: 0 6px 10px 4px color-mix(in srgb, var(--shadow-ink) 12%, transparent), 0 2px 3px 0 color-mix(in srgb, var(--shadow-ink) 24%, transparent);
+  --shadow-sm: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 6%, transparent), 0 1px 1px color-mix(in srgb, var(--shadow-ink) 4%, transparent);
+  --shadow-md: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 6%, transparent), 0 4px 10px -2px color-mix(in srgb, var(--shadow-ink) 8%, transparent);
+  --shadow-lg: 0 2px 4px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 10px 24px -6px color-mix(in srgb, var(--shadow-ink) 12%, transparent);
+  --shadow-xl: 0 4px 8px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 20px 40px -10px color-mix(in srgb, var(--shadow-ink) 16%, transparent);
 
   /* ── Βάθος & επιφάνειες (tactile depth, calm Material 3). ΝΕΑ tokens μόνο —
      δεν αλλάζουν υπάρχοντα ονόματα. Κάνουν κάθε card/KPI ανάγλυφο ταυτόχρονα. ── */
   --elev-1: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 4px 12px -4px color-mix(in srgb, var(--shadow-ink) 10%, transparent);
   --elev-2: 0 2px 5px -1px color-mix(in srgb, var(--shadow-ink) 8%, transparent), 0 12px 24px -8px color-mix(in srgb, var(--shadow-ink) 16%, transparent);
-  --elev-3: 0 4px 10px -3px color-mix(in srgb, var(--shadow-ink) 10%, transparent), 0 24px 44px -14px color-mix(in srgb, var(--shadow-ink) 22%, transparent);
-  --surface-raised:         linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-  --surface-sunken:         linear-gradient(180deg, #ebeff4 0%, #f2f5f9 100%);
-  --surface-hero:           radial-gradient(120% 140% at 50% -20%, #ffffff 0%, #f3f6fa 62%, #ebf0f6 100%);
-  --surface-kpi:            linear-gradient(180deg, #ffffff 0%, #f4f7fb 100%);
+  --elev-3: 0 4px 10px -3px color-mix(in srgb, var(--shadow-ink) 8%, transparent), 0 24px 44px -14px color-mix(in srgb, var(--shadow-ink) 16%, transparent);
+  /* ΕΠΙΠΕΔΕΣ, ΟΧΙ ΚΛΙΣΕΙΣ: η κάρτα είναι λευκή και τη ξεχωρίζει το 1px και η σκιά. */
+  --surface-raised:         #ffffff;
+  --surface-sunken:         #eaeff5;
+  --surface-hero:           #ffffff;
+  --surface-kpi:            #ffffff;
   /* Το --border-raised και το --ring-track δεν ξαναγράφονται εδώ: η βάση τα
      δένει στο --border-subtle και στο --bg-overlay, που είναι πλέον ναυτικά
      και στο φωτεινό. Ηταν δύο ακόμη γκρι του Google (#e2e6ea, #e6e9ee). */
@@ -333,14 +334,14 @@ body {
      με το --bg-hover από πάνω τους, χειρότερη περίπτωση: primary 10,41 ·
      secondary 6,77 · tertiary 4,74 (ήταν 8,68 · 5,78 · 4,67). Γαλάζιο 6,98,
      πράσινο 7,02, κόκκινο 5,89, χρυσό 7,34 στην πιο ανοιχτή επιφάνεια. */
-  --bg-base:       var(--mkt-bg-base);
-  --bg-surface:    var(--mkt-bg-surface);
-  --bg-elevated:   var(--mkt-bg-elevated);
-  --bg-overlay:    #1d2939;
+  --bg-base:       #0b111a;   /* ήταν #070b12 (σχεδόν μαύρο) */
+  --bg-surface:    #121a26;
+  --bg-elevated:   #1a2433;
+  --bg-overlay:    #1f2b3d;
   --bg-hover:      rgba(238,242,247,0.08);
 
-  --accent:        #8ab4f8;   /* γαλάζιο (dark) */
-  --accent-hover:  #aecbfa;
+  --accent:        #86abeb;   /* γαλάζιο (dark) */
+  --accent-hover:  #a9c4f3;
 
   /* Σημασιολογικοί τόνοι — soft (φόντο) + border, παράγονται από τον ρόλο.
      Ορίζονται μία φορά· το color-mix ξαναϋπολογίζεται ανά mode μέσω var(). */
@@ -433,12 +434,12 @@ body {
   /* Muted premium παλέτα (dark): πιο απαλά, όχι φωτεινά «traffic-light». */
   --positive:      #52c79e;   /* soft jade */
   --positive-dim:  color-mix(in srgb, var(--positive) 15%, transparent);
-  --negative:      #e58c84;   /* soft rose */
+  --negative:      #ee9a92;   /* soft rose */
   --negative-dim:  color-mix(in srgb, var(--negative) 15%, transparent);
   --warning:       #d8b267;   /* muted gold, όχι λεμονί */
   --warning-dim:   color-mix(in srgb, var(--warning) 15%, transparent);
   /* Βλ. σχόλιο στο φωτεινό: εδώ το μελάνι του σήματος ανοίγει αντί να βαθαίνει. */
-  --info:          #97abf5;   /* soft indigo */
+  --info:          #6fc3dc;   /* soft indigo */
   /* Βλ. σχόλιο στο φωτεινό: ίδιες αποχρώσεις, στην κλίμακα του σκούρου θέματος. */
   --ch-airbnb:  #e59a95;
   --ch-booking: #8fc0e8;
@@ -450,7 +451,7 @@ body {
   --negative-on-container: color-mix(in srgb, var(--negative) 70%, #ffffff);
   --warning-on-container:  color-mix(in srgb, var(--warning)  70%, #ffffff);
 
-  --text-primary:   var(--mkt-text-primary);
+  --text-primary:   #e4eaf2;   /* ήταν #eef2f7: λιγότερη λάμψη πάνω στο σκούρο */
   /* 2η βαθμίδα. Η ΜΟΝΗ που είχε μείνει κάτω από το όριο και μάλιστα πιο αχνή
      από την 3η: η ιεραρχία ήταν αντεστραμμένη. Το #9aa0a6 μετρούσε
      6,10 / 5,43 / 4,57 / 3,96:1 σε bg-base / bg-surface / bg-elevated /
@@ -461,17 +462,17 @@ body {
      τέσσερις επιφάνειες και 7,18 / 6,35 / 5,34 / 4,67:1 με το hover πάνω
      τους. Ιεραρχία σε ΚΑΘΕ επιφάνεια, χειρότερη περίπτωση της καθεμιάς:
      8,68 (primary) > 5,78 (secondary) > 4,67 (tertiary), όλες πάνω από 4,5. */
-  --text-secondary: #bcc6d3;
+  --text-secondary: #b6c1d0;
   /* Ίδιος λόγος με το φωτεινό: ήταν #949a9f, δηλαδή 4,24:1 στο --bg-elevated
      και 3,68:1 στο --bg-overlay. Τώρα 4,67:1 στη χειρότερη των τεσσάρων. */
-  --text-tertiary:  #9aa6b7;
+  --text-tertiary:  #9eabbd;
   /* Κείμενο πάνω σε φόντο --text-primary (υπόδειξη, ανεστραμμένη ετικέτα).
      Ηταν #1f1f1f εδώ και #ffffff στο φωτεινό, δηλαδή ακριβώς το --on-tone
      κάθε θέματος με δεύτερο όνομα και άλλη τιμή στο σκούρο. */
   --text-inverse:   var(--on-tone);
 
-  --border-subtle:  #223044;
-  --border-default: #3d4d64;
+  --border-subtle:  #263549;
+  --border-default: #3a4a62;
   --border-strong:  #52637c;
   /* ── ΤΟ ΟΡΙΟ ΤΟΥ ΠΕΔΙΟΥ ΔΕΝ ΕΙΝΑΙ ΤΟ ΟΡΙΟ ΤΗΣ ΚΑΡΤΑΣ ──────────────────────
      Ενα πεδίο κειμένου είναι χειριστήριο: το WCAG 1.4.11 ζητά το όριό του να
@@ -487,7 +488,7 @@ body {
   --scrollbar-thumb: var(--border-default);
 
   /* Βλ. σχόλιο στο φωτεινό: ένα μελάνι σκιάς. Στο σκούρο είναι το μαύρο. */
-  --shadow-ink: #000000;
+  --shadow-ink: #03060b;
   --shadow-sm: 0 1px 2px 0 color-mix(in srgb, var(--shadow-ink) 60%, transparent), 0 1px 3px 1px color-mix(in srgb, var(--shadow-ink) 45%, transparent);
   --shadow-md: 0 1px 2px 0 color-mix(in srgb, var(--shadow-ink) 60%, transparent), 0 2px 6px 2px color-mix(in srgb, var(--shadow-ink) 45%, transparent);
   --shadow-lg: 0 4px 8px 3px color-mix(in srgb, var(--shadow-ink) 45%, transparent), 0 1px 3px 0 color-mix(in srgb, var(--shadow-ink) 60%, transparent);
@@ -506,10 +507,10 @@ body {
   --elev-1: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 50%, transparent), 0 4px 12px -4px color-mix(in srgb, var(--shadow-ink) 55%, transparent);
   --elev-2: 0 2px 5px -1px color-mix(in srgb, var(--shadow-ink) 50%, transparent), 0 12px 24px -8px color-mix(in srgb, var(--shadow-ink) 60%, transparent);
   --elev-3: 0 4px 10px -3px color-mix(in srgb, var(--shadow-ink) 50%, transparent), 0 24px 44px -14px color-mix(in srgb, var(--shadow-ink) 68%, transparent);
-  --surface-raised:         linear-gradient(180deg, #131d2b 0%, #0f1824 100%);
-  --surface-sunken:         linear-gradient(180deg, #05080e 0%, #080d15 100%);
-  --surface-hero:           radial-gradient(120% 140% at 50% -20%, #172234 0%, #0f1824 60%, #0a111b 100%);
-  --surface-kpi:            linear-gradient(180deg, #162131 0%, #101926 100%);
+  --surface-raised:         #151f2d;
+  --surface-sunken:         #0e1520;
+  --surface-hero:           #172232;
+  --surface-kpi:            #172232;
   --border-raised:          var(--border-subtle);
   --highlight-inset:        inset 0 1px 0 rgba(255,255,255,.06);
   --highlight-inset-strong: inset 0 1px 0 rgba(255,255,255,.10);
