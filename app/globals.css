@@ -8190,7 +8190,7 @@ h1, h2, h3, h4, details > summary, th, dt { text-wrap: balance; }
 }
 .roi-metric { min-width: 0; }
 .roi-metric-label { font-size: var(--fs-note); line-height: 16px; color: var(--text-secondary); }
-.roi-metric-num { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; }
+.roi-metric-num { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .roi-metric-value {
   font-size: 20px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums; color: var(--text-primary); white-space: nowrap;
