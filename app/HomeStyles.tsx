@@ -18,7 +18,7 @@
 export function HomeStyles() {
   return (
     <style>{`
-:root { --hm-bleed: 0px; --hm-z: 48px; --hm-d: 0ms; --hm-sh-1: 0 0 0 1px color-mix(in srgb, var(--text-primary) 7%, transparent), 0 1px 2px color-mix(in srgb, var(--shadow-ink) 6%, transparent), 0 12px 32px -12px color-mix(in srgb, var(--shadow-ink) 18%, transparent); --hm-ease: cubic-bezier(.16, 1, .3, 1); --hm-fast: 200ms; --hm-mid: 600ms; --hm-slow: 900ms; --hm-w: 296px; }
+:root { --hm-bleed: 0px; --hm-z: 24px; --hm-d: 0ms; --hm-sh-1: 0 0 0 1px color-mix(in srgb, var(--text-primary) 7%, transparent), 0 1px 2px color-mix(in srgb, var(--shadow-ink) 6%, transparent), 0 12px 32px -12px color-mix(in srgb, var(--shadow-ink) 18%, transparent); --hm-ease: cubic-bezier(.16, 1, .3, 1); --hm-fast: 200ms; --hm-mid: 600ms; --hm-slow: 900ms; --hm-w: 296px; }
 .hm-root a { -webkit-tap-highlight-color: transparent; }
 
 ${/* ── HERO ─────────────────────────────────────────────────────────── */''}
@@ -49,66 +49,90 @@ ${/* ── HERO ─────────────────────
 .hm-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 
-${/* ── Η ΣΚΗΝΗ ΤΟΥ HERO (v5): ΤΟ Ε9 ΚΑΙ ΟΙ ΤΡΕΙΣ ΚΑΡΤΕΣ ΠΟΥ ΣΗΚΩΝΟΝΤΑΙ ΑΠΟ ΑΥΤΟ ──
-   Το χαρτί ξαπλώνει σε επίπεδο με προοπτική. Οι κάρτες κάθονται σε τρία βάθη
-   (--hm-z) πάνω από τις γραμμές του. Ο δείκτης γέρνει τη σκηνή (--hm-px/--hm-py),
-   η κύλιση σηκώνει τις κάρτες λίγο ακόμη (--hm-sy). Η είσοδος ξεκινά τις
-   κάρτες από το χαρτί, με πλήρη αδιαφάνεια: σε ηρεμία όλα είναι στη θέση τους.
-   Η σκιά κάθε κάρτας μεγαλώνει με το βάθος της, σε στρώσεις. */''}
+${/* ── Η ΣΚΗΝΗ ΤΟΥ HERO (v5): ΕΝΑ ΑΝΤΙΚΕΙΜΕΝΟ, ΤΟ Ε9 ΚΑΙ Η ΣΤΗΛΗ ΠΟΥ ΒΓΑΙΝΕΙ ΑΠΟ ΑΥΤΟ ──
+   Βάση με λεπτή ακμή και σκιά επαφής, πάνω της πλέγμα δύο στηλών: το χαρτί και
+   η στήλη με τις κάρτες. Οι κάρτες έχουν ίδιο πλάτος και ίσα κενά, σε τρία ίσα
+   βήματα βάθους (--hm-z). Ελαφριά προοπτική που ο δείκτης γέρνει
+   (--hm-px/--hm-py). Η κύλιση σηκώνει όλη τη στήλη μαζί, ώστε να μένει
+   στοιχισμένη (--hm-sy). Στην είσοδο κάθε κάρτα ξεκινά από το χαρτί και
+   γλιστρά στη θέση της πάνω στον ίδιο άξονα, με πλήρη αδιαφάνεια. Στο κινητό
+   ο άξονας γίνεται κάθετος: το χαρτί πάνω, η στήλη από κάτω. */''}
 .hm-stage > .hm-for-owner { width: 100%; }
 @media (min-width: 1100px) { .hm-stage > .hm-for-owner { --hm-bleed: clamp(0px, calc((100vw - 1240px) / 2), 96px); width: calc(100% + var(--hm-bleed)); margin-right: calc(var(--hm-bleed) * -1); } }
-.hm-scene { position: relative; margin: 0 auto; width: min(100%, 600px); aspect-ratio: 1 / 1; perspective: 2000px; perspective-origin: 40% 10%; }
+.hm-scene { position: relative; margin: 0 auto; width: min(100%, 640px); perspective: 2200px; perspective-origin: 30% 20%; }
 .hm-scene-in {
-  position: absolute; inset: 0 5%; transform-style: preserve-3d;
-  transform: rotateX(calc(30deg - var(--hm-py, 0) * 8deg)) rotateZ(calc(-9deg + var(--hm-px, 0) * 8deg));
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: center; padding: 32px;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(16deg - var(--hm-py, 0) * 6deg)) rotateY(calc(-14deg + var(--hm-px, 0) * 8deg));
   transition: transform 700ms var(--hm-ease);
 }
-.hm-desk { position: absolute; left: 4%; top: 4%; width: 92%; height: 86%; border-radius: 40px; background: radial-gradient(closest-side, color-mix(in srgb, var(--shadow-ink) 12%, transparent), transparent); transform: translate3d(2%, 3%, -1px); }
+.hm-desk {
+  position: absolute; inset: 0; border-radius: 28px; transform: translateZ(-1px);
+  background: linear-gradient(180deg, var(--bg-surface), color-mix(in srgb, var(--bg-base) 70%, var(--bg-surface)));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--text-primary) 8%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--bg-surface) 80%, transparent),
+    0 2px 4px color-mix(in srgb, var(--shadow-ink) 5%, transparent),
+    0 40px 64px -32px color-mix(in srgb, var(--shadow-ink) 28%, transparent);
+}
 .hm-e9 {
-  position: absolute; left: 2%; top: 6%; width: 52%; aspect-ratio: 1 / 1.32; padding: 24px 20px; overflow: hidden;
-  border-radius: 8px; background: var(--bg-surface); color: var(--text-primary); font-size: 11px; line-height: 1.4;
+  position: relative; padding: 20px 18px; overflow: hidden; transform: translateZ(2px);
+  border-radius: 10px; background: var(--bg-surface); color: var(--text-primary); font-size: 11px; line-height: 1.4;
   box-shadow: var(--hm-sh-1);
 }
 .hm-e9-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--text-tertiary); padding-bottom: 8px; border-bottom: 1px solid var(--border-strong); }
-.hm-e9-t { margin-top: 16px; font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+.hm-e9-t { margin-top: 16px; font-size: 13px; font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; }
 .hm-e9-s { margin-top: 2px; color: var(--text-tertiary); }
 .hm-e9-rows { margin-top: 16px; border-bottom: 1px solid var(--border-subtle); }
 .hm-e9-row { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0 6px 10px; border-top: 1px solid var(--border-subtle); box-shadow: inset 2px 0 0 var(--accent); }
-.hm-e9-row span { color: var(--text-secondary); }
-.hm-e9-row b { font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.hm-e9-row span { color: var(--text-secondary); min-width: 0; }
+.hm-e9-row b { font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .02em; white-space: nowrap; }
 .hm-e9-lines { display: grid; gap: 8px; margin-top: 16px; }
 .hm-e9-lines i { display: block; height: 6px; border-radius: 3px; background: var(--bg-elevated); }
 .hm-e9-lines i:nth-child(2) { width: 82%; } .hm-e9-lines i:nth-child(4) { width: 56%; }
 .hm-e9-scan { position: absolute; inset: 0; border-top: 2px solid var(--accent); transform: translateY(-100%); animation: hmScan 1200ms var(--hm-ease) 160ms both; pointer-events: none; }
 @keyframes hmScan { from { transform: translateY(0); } to { transform: translateY(100%); } }
+.hm-col { display: grid; gap: 16px; transform-style: preserve-3d; transform: translateZ(calc(max(0px, var(--hm-sy, 0) * -40px))); transition: transform 400ms var(--hm-ease); }
 .hm-lift {
-  position: absolute; padding: 12px 16px; border-radius: 14px; background: var(--bg-surface); color: var(--text-primary); font-size: 12px; line-height: 1.4;
+  position: relative; padding: 14px 16px; border-radius: 14px; background: var(--bg-surface); color: var(--text-primary); font-size: 12px; line-height: 1.4;
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--text-primary) 8%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--text-primary) 9%, transparent),
     0 1px 1px color-mix(in srgb, var(--shadow-ink) 6%, transparent),
-    0 calc(var(--hm-z) * .3) calc(var(--hm-z) * .5) calc(var(--hm-z) * -.2) color-mix(in srgb, var(--shadow-ink) 16%, transparent),
-    0 calc(var(--hm-z) * .7) calc(var(--hm-z) * 1.1) calc(var(--hm-z) * -.4) color-mix(in srgb, var(--shadow-ink) 14%, transparent);
-  transform: translateZ(calc(var(--hm-z) + max(0px, var(--hm-sy, 0) * -48px)));
-  transition: transform 400ms var(--hm-ease);
+    0 calc(var(--hm-z) * .4) calc(var(--hm-z) * .8) calc(var(--hm-z) * -.3) color-mix(in srgb, var(--shadow-ink) 18%, transparent);
+  transform: translateZ(var(--hm-z));
   animation: hmLift var(--hm-slow) var(--hm-ease) var(--hm-d) both;
 }
-@keyframes hmLift { from { translate: 0 0 calc(var(--hm-z) * -1); } to { translate: 0 0 0; } }
-.hm-lift-1 { --hm-z: 48px; --hm-d: 900ms; left: 42%; top: 6%; width: 54%; }
-.hm-lift-2 { --hm-z: 96px; --hm-d: 1040ms; left: 50%; top: 36%; width: 36%; }
-.hm-lift-3 { --hm-z: 144px; --hm-d: 1180ms; left: 38%; top: 58%; width: 56%; }
-@media (max-width: 640px) {
-  .hm-scene { aspect-ratio: 1 / 1.16; }
-  .hm-scene-in { inset: 0 8%; }
-  .hm-e9 { width: 56%; padding: 16px 14px; }
-  .hm-lift { padding: 10px 12px; }
-  .hm-lift-1 { left: 34%; width: 60%; top: 4%; }
-  .hm-lift-2 { left: 48%; width: 46%; top: 38%; }
-  .hm-lift-3 { left: 26%; width: 62%; top: 60%; }
-}
-.hm-lift-k { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: 6px; }
-.hm-lift-n { font-size: 24px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+${/* Ο ΑΞΟΝΑΣ: από το χαρτί (αριστερά, στο ύψος του) προς τη στήλη. */''}
+@keyframes hmLift { from { translate: calc(-100% - 24px) 0 calc(var(--hm-z) * -1); } to { translate: 0 0 0; } }
+@keyframes hmLiftS { from { translate: -50% 0 calc(var(--hm-z) * -1); } to { translate: 0 0 0; } }
+.hm-lift-1 { --hm-z: 24px; --hm-d: 900ms; }
+.hm-lift-2 { --hm-z: 48px; --hm-d: 1020ms; }
+.hm-lift-3 { --hm-z: 72px; --hm-d: 1140ms; }
+.hm-lift-k { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: 8px; }
+.hm-lift-n { font-size: 26px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .hm-lift-d { font-size: 13px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 2px; }
 .hm-lift .hm-chips { margin-bottom: 0; }
+@media (min-width: 1200px) {
+  .hm-scene-in { padding: 40px; gap: 32px; }
+  .hm-e9 { padding: 24px 20px; }
+  .hm-lift { padding: 16px 18px; font-size: 13px; }
+  .hm-lift-n { font-size: 30px; }
+}
+@media (max-width: 640px) {
+  .hm-scene-in { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 12px; padding: 14px; border-radius: 22px; transform: rotateX(12deg) rotateY(-6deg); }
+  .hm-lift-1 { --hm-z: 10px; } .hm-lift-2 { --hm-z: 20px; } .hm-lift-3 { --hm-z: 30px; }
+  .hm-desk { border-radius: 22px; }
+  .hm-e9 { padding: 14px 10px; }
+  .hm-e9-t { margin-top: 10px; font-size: 12px; }
+  .hm-e9-rows { margin-top: 10px; }
+  .hm-e9-row { flex-direction: column; gap: 0; padding: 4px 0 4px 8px; }
+  .hm-e9-lines { display: none; }
+  .hm-col { gap: 10px; }
+  .hm-lift { padding: 10px 12px; animation-name: hmLiftS; }
+  .hm-col { transform: none; }
+  .hm-lift .hm-chips { display: none; }
+  .hm-lift-n { font-size: 22px; }
+}
 
 ${/* ── Η ΟΘΟΝΗ ΚΛΕΙΔΩΜΑΤΟΣ ΤΗΣ ΥΠΕΝΘΥΜΙΣΗΣ ─────────────────────────────── */''}
 .hm-lock { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 64px 12px 0; background: linear-gradient(180deg, var(--bg-elevated), var(--bg-base) 70%); }
