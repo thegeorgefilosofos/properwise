@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { track, PRODUCT_EVENTS } from '@/lib/analytics/events';
 import { collectionModeReason } from '@/lib/tax/rentCollectionMode';
 import { T, Btn, IconBtn, Segmented, LinkBtn, Skeleton, SkeletonKPIs, InfoBanner, Disclosure, RowButton, Modal, fe, fn } from '@/components/Theme'
+import { TT } from '@/components/tokens'
 import { hy } from '@/components/Hyphen'
 import { ActionMenu, type ActionMenuItem } from '@/components/ActionMenu'
 import { ChevronDown, ChevronLeft, ChevronRight, Download, ArrowUpRight } from 'lucide-react'
@@ -16,7 +17,8 @@ import { FEATURE_MIN_PLAN, isTabPurchasable, planAtLeast, requiredPlanForTab } f
 import { PLANS } from '@/lib/billing/plans'
 import EnfiaPanel from './EnfiaPanel';
 import AccountantDossier from './AccountantDossier'
-import YearReadyCard from './YearReadyCard'
+import { useYearFile } from './YearReadyCard'
+import { useYearReady } from './YearReadyMeter'
 import type { ReadyItem } from '@/lib/accounting/yearReady'
 import { readyDocsOf } from '@/lib/accounting/yearReadyInputs'
 import { ACCOUNTANT_SEND_LABEL } from './accountantSend'
@@ -222,6 +224,13 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
   // φτάσουν τα δεδομένα.
   // Και ο ΕΝΦΙΑ: χωρίς αυτόν η Κατάσταση θα ζωγράφιζε πρώτα την εκτίμηση και
   // μετά το περσινό ποσό, δηλαδή λάθος πρόβλεψη για ένα καρέ.
+  // Ο ίδιος υπολογισμός με την αρχική (lib/accounting/yearReadyInputs.ts).
+  const readyDocs = readyDocsOf(dossier, dossierProps)
+  // ΕΝΑΣ ΜΕΤΡΗΤΗΣ (06/12/2026): ο ίδιος με την αρχική, μέσα στην κεφαλή του
+  // φακέλου. Το αρχείο της χρονιάς πάει στο «⋯» του φακέλου. Πριν από κάθε
+  // πρόωρη επιστροφή: είναι hooks.
+  const yearReadyState = useYearReady({ userId, year, properties: dossierProps, rent: allRent, docs: readyDocs })
+  const yearFile = useYearFile({ userId, year, book, ownerName: dossierExport.ownerName, propName: dossierExport.propName, ready: yearReadyState.ready })
   if(loading || enfiaLoading) return (<><SkeletonKPIs n={1} /><Skeleton h={280} r={14} /></>)
 
   // Η ΕΤΙΚΕΤΑ ΛΕΕΙ ΤΗΝ ΚΑΤΑΣΤΑΣΗ, ΟΧΙ ΤΟ ΚΑΘΕΣΤΩΣ. Το `regime` είναι
@@ -244,8 +253,6 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
   // (`appItemReady`)· εδώ μόνο του δίνουμε τι έχει η χρήση.
   const yearData = { rent: rentThisYear, stays: staysThisYear, costs: costsThisYear }
 
-  // Ο ίδιος υπολογισμός με την αρχική (lib/accounting/yearReadyInputs.ts).
-  const readyDocs = readyDocsOf(dossier, dossierProps)
   // Κάθε βήμα οδηγεί στη διόρθωσή του: στο ίδιο ακίνητο με την καρτέλα, σε
   // άλλο ακίνητο αφού ανοίξει εκείνο.
   const fixReady = (i: ReadyItem) => {
@@ -361,13 +368,13 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
       {/* Κεφαλίδα: τίτλος, διακόπτης όψης και έτος */}
-      <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:12, flexWrap:'wrap' }}>
+      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, flexWrap:'wrap' }}>
         <div style={{ minWidth:0 }}>
           {/* `h1` ΚΑΙ ΟΧΙ `h2`: ΕΙΝΑΙ Ο ΤΙΤΛΟΣ ΤΗΣ ΟΘΟΝΗΣ. Ως `h2` άφηνε την
               ιεραρχία χωρίς κορυφή και η πλοήγηση ανά επικεφαλίδα ξεκινούσε από
               το δεύτερο επίπεδο. Η εμφάνιση δεν αλλάζει: ίδιο μέγεθος, ίδιο
               βάρος, ίδια απόσταση — αλλάζει μόνο τι ακούει ο αναγνώστης οθόνης. */}
-          <h1 style={{ fontFamily: T.font.sans, fontSize:20, fontWeight:700, color:'var(--text-primary)', margin:0, letterSpacing:'0.1px' }}>{E ? E.title : 'Λογιστική'}</h1>
+          <h1 className="page-title" style={{ ...TT.display, margin:0 }}>{E ? E.title : 'Λογιστική'}</h1>
           {/* Η ΚΑΤΑΣΤΑΣΗ ΦΑΙΝΕΤΑΙ ΗΔΗ ΣΤΗ ΜΠΑΡΑ (αξιολόγηση 2, Χ1): ο υπότιτλος λέει μόνο τι έχει η οθόνη. */}
           {/* ΧΩΡΙΣ ΥΠΟΤΙΤΛΟ (αξιολόγηση «πιο απλό», 29/11/2026). «Έσοδα, φόρος και
               καθαρό αποτέλεσμα.» έλεγε ό,τι λένε οι αριθμοί από κάτω. Η επιχείρηση
@@ -450,10 +457,8 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
           από τον φάκελο. Τα δικαιολογητικά τα μετρά ο ίδιος μετρητής με τον
           φάκελο (lib/facts/completeness): μόνο όσα είναι δουλειά του ιδιοκτήτη
           και σταματούν τη δήλωση. */}
-      {hasActivity && <YearReadyCard userId={userId} year={year} properties={dossierProps} rent={allRent} docs={readyDocs}
-        book={book} ownerName={dossierExport.ownerName} propName={dossierExport.propName} onFix={fixReady} />}
       <div id="acd-dossier">
-      <AccountantDossier userId={userId} onEditProperty={onEditProperty} state={dossier} year={year} properties={dossierProps} exportSource={dossierExport} actions={accountantActions} more={accountantMore} send={accountantSend} canShareLink={canAccountantPortal}
+      <AccountantDossier userId={userId} onEditProperty={onEditProperty} state={dossier} year={year} properties={dossierProps} exportSource={dossierExport} actions={accountantActions} more={yearFile ? [yearFile, ...accountantMore] : accountantMore} send={accountantSend} meter={hasActivity ? { r: yearReadyState, onFix: fixReady } : undefined} canShareLink={canAccountantPortal}
         compact={!hasActivity} yearData={yearData} />
       </div>
 

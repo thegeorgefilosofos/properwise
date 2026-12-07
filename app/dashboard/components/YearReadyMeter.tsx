@@ -31,7 +31,7 @@ export interface ReadyCardProperty { id?: string; name: string; status: string; 
 const RING = 40, STROKE = 4
 const R = (RING - STROKE) / 2, C = 2 * Math.PI * R
 
-function Ring({ ratio, ready }: { ratio: number; ready: boolean }) {
+export function Ring({ ratio, ready }: { ratio: number; ready: boolean }) {
   return (
     <svg width={RING} height={RING} viewBox={`0 0 ${RING} ${RING}`} aria-hidden="true" style={{ flexShrink: 0 }}>
       <circle cx={RING / 2} cy={RING / 2} r={R} fill="none" stroke="var(--border-subtle)" strokeWidth={STROKE} />
@@ -116,18 +116,7 @@ export function YearReadyMeter({ r, onFix, primary = false, aside, framed = true
   const label = labelIn ?? (E ? E.label : 'Έτοιμη για τον λογιστή')
   const [first, ...rest] = r.items
   const rows = primary ? rest : r.items
-  const list = (
-    <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid' }}>
-      {rows.map(i => (
-        <li key={i.key}>
-          <button type="button" className="po-row-btn yr-fix" onClick={() => onFix(i)}>
-            <span className="po-disclosure-title">{i.label}</span>
-            <ChevronRight size={16} aria-hidden="true" className="po-disclosure-chev" />
-          </button>
-        </li>
-      ))}
-    </ul>
-  )
+  const list = <ReadyList items={rows} onFix={onFix} />
   return (
     <section className="yr-card" style={{ ...(framed ? card : { maxWidth: 640 }), display: 'grid', gap: T.sp.md }} aria-label={label}>
       <div style={{ display: 'flex', alignItems: 'center', gap: T.sp.md, flexWrap: 'wrap' }}>
@@ -150,6 +139,22 @@ export function YearReadyMeter({ r, onFix, primary = false, aside, framed = true
         ? <Disclosure summary={E ? E.more(rows.length) : `Ακόμη ${rows.length}`}>{list}</Disclosure>
         : list)}
     </section>
+  )
+}
+
+/** Τα βήματα, ένα πάτημα το καθένα: η αρχική και η κεφαλή του φακέλου (AccountantDossier). */
+export function ReadyList({ items, onFix }: { items: readonly ReadyItem[]; onFix: (item: ReadyItem) => void }) {
+  return (
+    <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid' }}>
+      {items.map(i => (
+        <li key={i.key}>
+          <button type="button" className="po-row-btn yr-fix" onClick={() => onFix(i)}>
+            <span className="po-disclosure-title">{i.label}</span>
+            <ChevronRight size={16} aria-hidden="true" className="po-disclosure-chev" />
+          </button>
+        </li>
+      ))}
+    </ul>
   )
 }
 

@@ -4597,7 +4597,10 @@ body { hyphens: none; }
   .auth-aside { display: none !important; }
   .auth-mobile-brand { display: flex; margin-bottom: 24px; }
   .auth-mobile-only { display: block; }
-  .auth-main  { flex: 1 1 100% !important; width: 100% !important; padding: 32px 20px !important; }
+  /* Η ΣΥΝΔΕΣΗ ΚΑΙ Η ΕΓΓΡΑΦΗ ΞΕΚΙΝΟΥΝ ΣΤΟ ΙΔΙΟ ΥΨΟΣ. Η σύνδεση ήταν κεντραρισμένη
+     κατακόρυφα και το λογότυπο καθόταν 100 εικονοστοιχεία πιο κάτω από της
+     εγγραφής: πατώντας «Δημιούργησε λογαριασμό» όλη η σελίδα πηδούσε. */
+  .auth-main  { flex: 1 1 100% !important; width: 100% !important; padding: 32px 20px !important; align-items: flex-start !important; }
 }
 
 /* Η ΕΝΗΜΕΡΩΣΗ ΓΙΑ COOKIES ΣΚΕΠΑΖΕ ΤΟ ΚΟΥΜΠΙ ΤΗΣ ΣΥΝΔΕΣΗΣ στα 390×844, όσο ήταν
@@ -9151,9 +9154,11 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   border-radius: 14px; background: transparent; border: 1px dashed var(--border-default);
   transition: background .15s, border-color .15s, box-shadow .15s, transform .15s;
 }
-.ct-tile[data-known] { background: var(--bg-surface); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-sm); }
+/* Η ΙΔΙΑ ΣΚΙΑ ΜΕ ΚΑΘΕ ΑΛΛΗ ΚΑΡΤΑ (`--shadow`). Εδώ έμενε η πυκνή `--shadow-sm` των πλαισίων
+   διαλόγου: τρεις κάρτες που ξεχώριζαν σαν κουμπιά πάνω σε επίπεδη σελίδα. */
+.ct-tile[data-known] { background: var(--bg-surface); border: 1px solid var(--border-subtle); box-shadow: var(--shadow); }
 .ct-tile:hover { border-color: var(--accent-border); background: var(--bg-surface); }
-.ct-tile[data-known]:hover { box-shadow: var(--elev-1); transform: translateY(-1px); }
+.ct-tile[data-known]:hover { box-shadow: var(--highlight-inset-strong), var(--elev-2); transform: translateY(-1px); }
 .ct-tile[aria-pressed="true"] { border-style: solid; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .ct-tile-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .ct-tile-ico {
@@ -9184,7 +9189,13 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 /* Οι άδειες κατηγορίες: μία σειρά κουμπιών «Πρόσθεσε», κάτω από τις κάρτες. */
 .ct-add-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 .ct-add-row:first-child { margin-top: 0; }
-.ct-add-label { font-size: var(--fs-base); font-weight: 600; color: var(--text-secondary); margin-right: 4px; }
+/* ΤΟ ΚΥΡΙΟ ΚΟΥΜΠΙ ΤΩΝ ΔΑΠΑΝΩΝ, ΟΠΩΣ ΤΩΝ ΑΛΛΩΝ ΟΘΟΝΩΝ. Στο τηλέφωνο κατέβαινε κάτω
+   από τις καρτέλες και καθόταν αριστερά με το πλάτος της λέξης του· στους
+   Ενοικιαστές, τις Επαφές και τους Επισκέπτες το κύριο κουμπί πιάνει όλη τη γραμμή. */
+@media (max-width: 599px) { .fin-new { flex: 1 1 100%; } }
+/* Η ΕΤΙΚΕΤΑ ΣΤΗ ΔΙΚΗ ΤΗΣ ΣΕΙΡΑ. Δίπλα στο πρώτο κουμπί, τα υπόλοιπα έπεφταν κάτω
+   και άρχιζαν από την αριστερή άκρη: δύο διαφορετικές αρχές για την ίδια ομάδα. */
+.ct-add-label { flex: 0 0 100%; font-size: var(--fs-base); font-weight: 600; color: var(--text-secondary); }
 
 /* ═══ .ov-year · Η ΧΡΟΝΙΑ ΣΤΗΝ ΕΠΙΣΚΟΠΗΣΗ (OverviewTab) ════════════════════════
    Ιδια κάρτα με το Χαρτοφυλάκιο (.pf-sum): το καθαρό ως κύριος αριθμός, τα

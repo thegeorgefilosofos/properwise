@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="el" data-mode="light">
+<head>
+<meta charset="utf-8">
+<title>Τρία βήματα, stories</title>
+<!-- Stories του reel «Τρία βήματα» (v15): 1080 × 1920, ίδιο οπτικό σύστημα με το film.html (φωτεινό θέμα, Inter, tokens του
+     app/globals.css, οθόνες της εφαρμογής από το capture.mjs). ?s=1 έως 4. Κάθε στυλ υπολογίζεται από τον χρόνο στη render(t).
+     Ζώνες του Instagram: κανένα κείμενο πάνω από το y 250 ή κάτω από το y 1580 (τα 340 px του πάτου). Κάθε story αφήνει
+     καθαρή μια περιοχή για το αυτοκόλλητο (δημοσκόπηση ή σύνδεσμος), που την ελέγχει το qa-stories.mjs. -->
+<link rel="stylesheet" href="/globals.css">
+<style>
+  *, *::before, *::after { transition: none !important; animation: none !important; box-sizing: border-box; }
+  html, body { margin: 0; overflow: hidden; background: var(--bg-surface); }
+  #stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: hidden; font-family: 'Inter', sans-serif;
+    color: var(--text-primary); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; background: var(--bg-surface); }
+  #floor { position: absolute; left: 0; right: 0; bottom: 0; height: 800px; pointer-events: none;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--bg-base) 0%, transparent) 0%, var(--bg-base) 100%); }
+  .t { position: absolute; left: 72px; width: 936px; text-wrap: balance; }
+  .hook { font-weight: 800; letter-spacing: -0.038em; line-height: 1.02; font-size: 112px; }
+  .hook em { font-style: normal; color: var(--accent); }
+  .cap { font-weight: 750; letter-spacing: -0.03em; line-height: 1.08; font-size: 64px; }
+  .row { font-weight: 750; letter-spacing: -0.028em; line-height: 1.1; font-size: 50px; white-space: nowrap; }
+  .logo { position: absolute; display: block; }
+  .badge { position: absolute; white-space: nowrap; border-radius: 999px; color: var(--text-secondary); background: var(--bg-base);
+    border: 1.5px solid var(--border-default); font-weight: 600; line-height: 1; font-size: 30px; padding: 13px 21px; }
+  .segs { position: absolute; }
+  .segs i { position: absolute; top: 0; height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--border-default) 70%, var(--bg-surface)); overflow: hidden; }
+  .segs i b { position: absolute; inset: 0; border-radius: inherit; background: var(--accent); transform-origin: 0 50%; }
+  /* Η κάρτα με κομμάτι της πραγματικής οθόνης: το φόντο της εφαρμογής, στρογγυλές γωνίες, λεπτό περίγραμμα, απαλή σκιά. */
+  .shot { position: absolute; left: 72px; width: 936px; overflow: hidden; border-radius: 40px; background: var(--bg-base); border: 1.5px solid var(--border-default);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 6%, transparent), 0 24px 48px -24px color-mix(in srgb, var(--shadow-ink) 22%, transparent); }
+  .shot .crop { position: absolute; overflow: hidden; }
+  .shot .crop img { position: absolute; left: 0; top: 0; max-width: none; }
+  .phone { position: absolute; }
+  .phone .body { position: absolute; inset: 0; background: linear-gradient(150deg, color-mix(in srgb, var(--text-primary) 78%, var(--text-tertiary)) 0%, var(--text-primary) 38%, var(--text-primary) 72%, color-mix(in srgb, var(--text-primary) 86%, var(--text-tertiary)) 100%);
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--bg-surface) 16%, transparent), inset 0 0 0 6px color-mix(in srgb, var(--text-primary) 70%, var(--text-secondary)),
+      0 2px 4px color-mix(in srgb, var(--shadow-ink) 10%, transparent), 0 26px 50px -14px color-mix(in srgb, var(--shadow-ink) 24%, transparent),
+      0 70px 130px -40px color-mix(in srgb, var(--shadow-ink) 30%, transparent); }
+  .phone .screen { position: absolute; overflow: hidden; background: var(--bg-surface); }
+  .phone .island { position: absolute; background: var(--text-primary); border-radius: 999px; }
+  .phone .app { position: absolute; left: 0; overflow: hidden; background: var(--bg-base); }
+  .phone .app img { position: absolute; left: 0; top: 0; width: 100%; max-width: none; }
+  .touch { position: absolute; width: 50px; height: 50px; border-radius: 50%; background: color-mix(in srgb, var(--text-primary) 22%, transparent);
+    border: 3px solid color-mix(in srgb, var(--bg-surface) 92%, transparent); box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--shadow-ink) 40%, transparent); }
+  .ripple { position: absolute; border-radius: 50%; border: 3px solid var(--accent); }
+  .aud { display: flex; align-items: center; gap: 0.5em; justify-content: center; font-weight: 650; letter-spacing: -0.022em; line-height: 1.15; font-size: 46px; }
+  .dot { position: relative; width: 0.42em; height: 0.42em; border-radius: 50%; background: var(--positive); flex: none; }
+  .dot i { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--positive); }
+  .cta { position: absolute; white-space: nowrap; border-radius: 999px; background: var(--accent); color: var(--bg-surface); font-weight: 750; letter-spacing: -0.02em; line-height: 1;
+    font-size: 52px; padding: 32px 58px; box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 30%, transparent), 0 18px 40px -16px color-mix(in srgb, var(--accent) 60%, transparent); }
+  .note { position: absolute; left: 0; width: 1080px; text-align: center; white-space: nowrap; font-weight: 560; color: var(--text-secondary); letter-spacing: -0.01em; line-height: 1; font-size: 36px; }
+  .pill { position: absolute; left: 72px; white-space: nowrap; border-radius: 999px; background: var(--accent); color: var(--bg-surface); font-weight: 750; letter-spacing: -0.02em; line-height: 1;
+    font-size: 52px; padding: 22px 44px; box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 30%, transparent), 0 14px 30px -12px color-mix(in srgb, var(--accent) 55%, transparent); }
+  .qa .phone .body, .qa .shot, .qa .cta, .qa .pill { box-shadow: none !important; }
+</style>
+</head>
+<body>
+<div id="stage"><div id="floor"></div></div>
+<script id="timeline" type="application/json">{ "fps": 30, "dur": 5, "bpm": 96 }</script>
+<script>
+(() => {
+const Q = new URLSearchParams(location.search);
+const SN = Math.max(1, Math.min(4, Number(Q.get('s')) || 1));
+// Διάρκειες ανά story: 5″ το αγκίστρι και το κλείσιμο, 6″ τα δύο με την εφαρμογή. Μία πηγή: το χρονολόγιο της σελίδας.
+const DUR = { 1: 5, 2: 6, 3: 6, 4: 5 }[SN];
+const tlEl = document.getElementById('timeline');
+const TL = Object.assign(JSON.parse(tlEl.textContent), { dur: DUR, story: SN });
+tlEl.textContent = JSON.stringify(TL);
+const W = 1080, H = 1920, F = 1 / TL.fps, B = 60 / TL.bpm;
+const px = Math.round, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ramp = (t, a, d) => clamp((t - a) / d, 0, 1);
+const smooth = (u) => u * u * u * (u * (u * 6 - 15) + 10);
+const spring = (t, a, w = 14, z = 1) => { const x = t - a; if (x <= 0) return 0; if (z >= 1) return 1 - Math.exp(-w * x) * (1 + w * x);
+  const wd = w * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w * x) * (Math.cos(wd * x) + (z * w / wd) * Math.sin(wd * x)); };
+const mixv = (a, b, u) => a + (b - a) * u;
+const stage = document.getElementById('stage');
+if (Q.get('qa') === '1') stage.classList.add('qa');
+const add = (parent, tag, cls, style, text) => { const e = document.createElement(tag); if (cls) e.className = cls; Object.assign(e.style, style || {}); if (text != null) e.textContent = text; parent.appendChild(e); return e; };
+const SHOT = 'work/shots/';
+const SAFE = /^[a-z0-9-]+$/;
+const shotUrl = (name) => { if (!SAFE.test(name)) throw new Error('μη επιτρεπτό όνομα λήψης'); return SHOT + encodeURIComponent(name) + '.png'; };
+const op = (el, o) => { el.style.opacity = o.toFixed(3); el.style.visibility = o < 0.002 ? 'hidden' : 'visible'; };
+// Μπαίνει με διαφάνεια σε 6 καρέ. Μετά το τέλος της εισόδου καμία μετατροπή: το τελικό καρέ είναι ακίνητο και καθαρό.
+const fadeIn = (el, t, a) => op(el, smooth(ramp(t, a, 6 * F)));
+const settle = (el, v) => { el.style.transform = Math.abs(v - 1) < 5e-4 ? 'none' : `scale(${v.toFixed(4)})`; };
+
+// ── ΤΑ ΚΕΙΜΕΝΑ (ελέγχονται από το qa-copy.ts). Η γραμμή της δοκιμής έρχεται από το facts.json (trialBadge). ──
+const COPY = {
+  hook: 'Πόσο χρόνο σου παίρνει να οργανώσεις το ακίνητό σου τον μήνα;',
+  hookLines: ['Πόσο χρόνο', 'σου παίρνει', 'να οργανώσεις', 'το ακίνητό σου', 'τον μήνα;'],
+  hookAccent: 'τον μήνα;',
+  steps: ['Ανεβάζεις το Ε9.', 'Δηλώνεις τη χρήση κάθε ακινήτου.', 'Και τελείωσες.'],
+  tap: 'Ένα πάτημα για κάθε ακίνητο.',
+  demo: 'Δεδομένα επίδειξης',
+  audience: 'Για ακίνητα στην Ελλάδα.',
+  cta: 'Ξεκίνα στο properwise.gr',
+};
+// Η περιοχή που μένει άδεια για το αυτοκόλλητο του Instagram (δημοσκόπηση στο 1, σύνδεσμος στο 4).
+const STICKER = { 1: [140, 1020, 940, 1400], 4: [140, 1180, 940, 1460] }[SN] || null;
+
+const EL = { texts: [], blocks: [] };   // για το qaLayout
+const logo = add(stage, 'img', 'logo', { left: '72px', top: '262px', height: '40px' }); logo.src = '/brand/properwise-logotypo-skouro.svg';
+let render = () => {};
+
+if (SN === 1) {
+  // ── 1. Το αγκίστρι: η ερώτηση του reel, γραμμή γραμμή στον χτύπο. Από κάτω, χώρος για δημοσκόπηση από κάτω. ──
+  if (COPY.hookLines.join(' ') !== COPY.hook) throw new Error('hookLines ≠ hook');
+  // Ένα στοιχείο κειμένου (όπως στο reel), μία γραμμή ανά span: οι γραμμές μπαίνουν μία μία, χωρίς να κινηθούν.
+  const hook = add(stage, 'div', 't hook', { top: '420px' });
+  const lines = COPY.hookLines.map((l) => { const e = add(hook, l === COPY.hookAccent ? 'em' : 'span', '', { display: 'block', whiteSpace: 'nowrap' }, l); return e; });
+  EL.texts.push(hook);
+  render = (t) => { op(logo, 1); lines.forEach((e, i) => fadeIn(e, t, 0.15 + i * B / 2)); };
+}
+
+if (SN === 2) {
+  // ── 2. Τα τρία βήματα σε ένα καρέ: τρεις κάρτες με κομμάτια της πραγματικής ροής (αρχείο και τσεκ · τα πλακίδια με την
+  //    επιλογή · «Έτοιμα.» με τις καταστάσεις), καθεμιά με τη φράση της από το reel και τη μικρή μπάρα του βήματος. ──
+  const badge = add(stage, 'div', 'badge'); badge.textContent = COPY.demo; EL.texts.push(badge);
+  // [λήψη, x, y, πλάτος, ύψος] σε px της εφαρμογής (390 × 844)
+  // v2: η κάρτα του «Έτοιμα.» κόβεται σφιχτά στο σήμα ελέγχου, τον τίτλο και το «3 ακίνητα» (χωρίς τα chips), ώστε να μεγαλώσει.
+  const CROPS = [['e9-read-040', 30, 462, 330, 152], ['e9-pick1-010', 15, 384, 360, 222], ['e9-done-044', 112, 326, 166, 190]];
+  const ROW = 416, Y0 = 340, CH = 316;
+  const rows = CROPS.map(([name, x, y, w, h], i) => {
+    const top = Y0 + i * ROW;
+    const segs = add(stage, 'div', 'segs', { left: '72px', top: px(top + 23) + 'px' });
+    const fills = [0, 1, 2].map((k) => { const s = add(segs, 'i', '', { left: k * 40 + 'px', width: '32px' }); return add(s, 'b'); });
+    const label = add(stage, 'div', 't row', { top: top + 'px', left: '206px', width: '802px' }, COPY.steps[i]);
+    const card = add(stage, 'div', 'shot', { top: px(top + 70) + 'px', height: CH + 'px' });
+    const z = Math.min((936 - 80) / w, (CH - 40) / h);
+    const crop = add(card, 'div', 'crop', { width: px(w * z) + 'px', height: px(h * z) + 'px', left: px((936 - w * z) / 2) + 'px', top: px((CH - h * z) / 2) + 'px' });
+    add(crop, 'img', '', { width: px(390 * z) + 'px', left: -px(x * z) + 'px', top: -px(y * z) + 'px' }).src = shotUrl(name);
+    EL.texts.push(label); EL.blocks.push(card, segs);
+    return { segs, fills, label, card, i };
+  });
+  // Ένα μέγεθος για τις τρεις φράσεις: το μεγαλύτερο που χωρά η πιο μακριά σε μία γραμμή (ίδια κλίμακα, ίδιος άξονας).
+  window.__storyInit = async () => {
+    let fs = 50;
+    const fits = () => rows.every((r) => r.label.scrollWidth <= 802);
+    while (fs > 36 && (rows.forEach((r) => { r.label.style.fontSize = fs + 'px'; }), !fits())) fs -= 1;
+    rows.forEach((r) => { r.label.style.top = px(parseFloat(r.label.style.top) + (50 - fs) * 0.55) + 'px'; });
+  };
+  render = (t) => {
+    op(logo, 1); fadeIn(badge, t, 0);
+    for (const r of rows) {
+      const a = 0.25 + r.i * 2 * B;
+      fadeIn(r.label, t, a); fadeIn(r.segs, t, a); fadeIn(r.card, t, a + 4 * F);
+      settle(r.card, 0.97 + 0.03 * spring(t, a + 4 * F, 12, 0.9)); r.card.style.transformOrigin = '50% 0';
+      r.fills.forEach((b, k) => { const u = k <= r.i ? ramp(t, a + k * 0.08, 0.4) : 0; b.style.transform = `scaleX(${(1 - Math.pow(1 - u, 4)).toFixed(4)})`; });
+    }
+  };
+}
+
+if (SN === 3) {
+  // ── 3. Ένα πάτημα για κάθε ακίνητο: το κινητό με τις πραγματικές ακολουθίες (πάτημα → ελατήριο → μόνο του στο επόμενο). ──
+  const badge = add(stage, 'div', 'badge'); badge.textContent = COPY.demo; EL.texts.push(badge);
+  const cap = add(stage, 'div', 't cap', { top: '372px' }, COPY.tap); EL.texts.push(cap);
+  // v2: μεγαλύτερο κινητό (οθόνη 640 px) σε παράθυρο από το y 470 ως το 1640 με απαλές άκρες, όπως η κάμερα του reel:
+  // τα πλακίδια στο κέντρο της ζώνης, η κορυφή του κινητού κόβεται, το «Συνέχεια» μένει πάνω από το y 1580.
+  const WT = 470, WB = 1640, YC = 1030;
+  const win = add(stage, 'div', '', { position: 'absolute', left: 0, top: WT + 'px', width: W + 'px', height: WB - WT + 'px', overflow: 'hidden',
+    webkitMaskImage: 'linear-gradient(180deg, transparent 0, #000 40px, #000 calc(100% - 60px), transparent 100%)', maskImage: 'linear-gradient(180deg, transparent 0, #000 40px, #000 calc(100% - 60px), transparent 100%)' });
+  const SW = 640, S = SW / 390, SH = px(SW * 891 / 390), BEZ = px(SH * 0.017), PH = SH + 2 * BEZ, PW = SW + 2 * BEZ, STATUS = px(SW * 47 / 390), R = px(PW * 0.15);
+  const phoneTop = px(YC - (BEZ + STATUS + 495 * S));
+  const phone = add(win, 'div', 'phone', { left: px((W - PW) / 2) + 'px', top: phoneTop - WT + 'px', width: PW + 'px', height: PH + 'px' });
+  add(phone, 'div', 'body', { borderRadius: R + 'px' });
+  const screen = add(phone, 'div', 'screen', { left: BEZ + 'px', top: BEZ + 'px', width: SW + 'px', height: SH + 'px', borderRadius: R - BEZ + 'px' });
+  add(screen, 'div', 'island', { left: px((SW - SW * 0.29) / 2) + 'px', top: px(STATUS * 0.26) + 'px', width: px(SW * 0.29) + 'px', height: px(STATUS * 0.6) + 'px' });
+  const app = add(screen, 'div', 'app', { top: STATUS + 'px', width: SW + 'px', height: SH - STATUS + 'px' });
+  const scr = add(app, 'img');
+  const touch = add(phone, 'div', 'touch'), ripple = add(phone, 'div', 'ripple');
+  EL.blocks.push(win);
+  const TAPS = [1.25, 2.5, 3.75];
+  const SEQ = ['e9-pick1', 'e9-pick2', 'e9-pick3'];
+  let BOX = null;
+  window.__storyInit = async () => { BOX = await (await fetch(SHOT + 'boxes.json')).json(); };
+  render = (t) => {
+    op(logo, 1); fadeIn(badge, t, 0); fadeIn(cap, t, 0.1); op(phone, 1);
+    // Πριν από το πρώτο πάτημα: το πρώτο καρέ της ακολουθίας (το ακίνητο 1, χωρίς επιλογή).
+    let k = -1; TAPS.forEach((T, i) => { if (t >= T) k = i; });
+    const name = k < 0 ? 'e9-pick1' : SEQ[k], st = k < 0 ? t : TAPS[k];
+    const n = BOX.seq[name], idx = clamp(Math.floor((t - st) * TL.fps + 1e-6), 0, n - 1);
+    const src = shotUrl(`${name}-${String(idx).padStart(3, '0')}`);
+    if (scr.dataset.src !== src) { scr.dataset.src = src; scr.src = src; pending.push(scr.decode().catch(() => 0)); }
+    // Το δάχτυλο: φτάνει στο πλακίδιο μισό δευτερόλεπτο πριν, πατά, μένει, σβήνει μετά το τελευταίο.
+    const P = BOX.picks.map(([x, y, w, h]) => [BEZ + (x + w / 2) * S, BEZ + STATUS + (y + h / 2) * S]);
+    let cur = [BEZ + SW * 0.8, BEZ + SH * 1.05];
+    for (let i = 0; i < P.length; i++) { const T0 = TAPS[i] - 0.5; if (t < T0) break; const s = spring(t, T0, 13, 0.92); cur = [mixv(cur[0], P[i][0], s), mixv(cur[1], P[i][1], s)]; }
+    const to = smooth(ramp(t, TAPS[0] - 0.7, 0.2)) * (1 - smooth(ramp(t, TAPS[2] + 0.5, 0.25)));
+    let press = 0, rip = -1;
+    for (const T of TAPS) { const x = t - T; if (x > -0.06 && x < 0.16) press = Math.max(press, Math.sin(Math.PI * (x + 0.06) / 0.22)); if (x >= 0 && x < 0.5) rip = x / 0.5; }
+    op(touch, to);
+    touch.style.transform = `translate(${px(cur[0] - 25)}px, ${px(cur[1] - 25)}px) scale(${(1 - 0.2 * press).toFixed(3)})`;
+    if (rip >= 0 && to > 0.01) { const r = 25 + 50 * smooth(rip); Object.assign(ripple.style, { opacity: ((1 - rip) * 0.7 * to).toFixed(3), left: px(cur[0] - r) + 'px', top: px(cur[1] - r) + 'px', width: px(2 * r) + 'px', height: px(2 * r) + 'px', visibility: 'visible' }); }
+    else { ripple.style.opacity = 0; ripple.style.visibility = 'hidden'; }
+  };
+}
+
+if (SN === 4) {
+  // ── 4. Η πρόσκληση: το κλείσιμο του reel, με χώρο για το αυτοκόλλητο του συνδέσμου από κάτω. ──
+  logo.style.display = 'none';
+  const endLogo = add(stage, 'img', 'logo', { left: px((W - 680) / 2) + 'px', top: '470px', width: '680px', transformOrigin: '50% 50%' }); endLogo.src = '/brand/properwise-logotypo-skouro.svg';
+  const aud = add(stage, 'div', 't aud', { top: '680px' }); const dot = add(aud, 'span', 'dot'); const ring = add(dot, 'i'); add(aud, 'span', '', null, COPY.audience);
+  const cta = add(stage, 'div', 'cta', { top: '800px', transformOrigin: '50% 50%' }, COPY.cta);
+  const trial = add(stage, 'div', 'note', { top: '988px' });
+  EL.texts.push(aud, cta, trial); EL.blocks.push(endLogo);
+  window.__storyInit = async () => {
+    trial.textContent = (await (await fetch('work/facts.json')).json()).trial;
+    cta.style.left = px((W - cta.offsetWidth) / 2) + 'px';
+    const g = document.createRange(); g.selectNodeContents(aud); const q = g.getBoundingClientRect();
+    aud.style.left = px(72 + W / 2 - (q.left + q.right) / 2) + 'px';
+  };
+  render = (t) => {
+    const T = [0.15, 0.15 + B / 2, 0.15 + B, 0.15 + 1.5 * B];
+    fadeIn(endLogo, t, T[0]); settle(endLogo, 0.94 + 0.06 * spring(t, T[0], 12, 0.85));
+    fadeIn(aud, t, T[1]); fadeIn(cta, t, T[2]); settle(cta, 0.92 + 0.08 * spring(t, T[2], 13, 0.8)); fadeIn(trial, t, T[3]);
+    // Η ζωντανή τελεία: ένα δαχτυλίδι κάθε δύο χτύπους, ως τα 3,5″· μετά ακίνητη, για καθαρό τελικό καρέ.
+    const per = 2 * B, ph = t < T[1] || t > 3.5 ? 0 : ((t - T[1]) % per) / per;
+    ring.style.transform = ph ? `scale(${(1 + 1.6 * smooth(ph)).toFixed(3)})` : 'none'; ring.style.opacity = ((1 - ph) * 0.6).toFixed(3);
+  };
+}
+
+const pending = [];
+window.TL = TL;
+window.ready = async () => {
+  await document.fonts.ready;
+  if (window.__storyInit) await window.__storyInit();
+  await Promise.all([...document.images].map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = r; im.onerror = r; }))));
+  const badge = stage.querySelector('.badge');
+  if (badge) { badge.style.left = px(W - 72 - badge.offsetWidth) + 'px'; badge.style.top = px(262 + (40 - badge.offsetHeight) / 2) + 'px'; }
+  await window.render(0);
+};
+window.render = async (t) => {
+  pending.length = 0;
+  render(t);
+  await Promise.all(pending);
+  return [...stage.querySelectorAll('*')].map((e) => e.style.cssText + (e.dataset.src || '')).join('|');
+};
+// Για το qa-stories.mjs: κουτιά κειμένων και μπλοκ· η περιοχή του αυτοκόλλητου.
+window.qaLayout = () => {
+  const r = (el) => { const q = el.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; };
+  const ink = (el) => { const g = document.createRange(); g.selectNodeContents(el); const q = g.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; };
+  const vis = (el) => el.style.visibility !== 'hidden' && +(el.style.opacity || 1) > 0.02;
+  return {
+    texts: EL.texts.filter(vis).map((e) => ({ text: e.textContent, b: e.classList.contains('cta') || e.classList.contains('badge') ? r(e) : ink(e) })),
+    blocks: EL.blocks.filter(vis).map((e) => ({ k: e.className, b: r(e) })),
+    logo: vis(logo) ? r(logo) : null, sticker: STICKER, W, H,
+  };
+};
+})();
+</script>
+</body>
+</html>

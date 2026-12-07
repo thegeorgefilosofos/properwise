@@ -53,9 +53,9 @@ import { navLabel } from '@/lib/nav/labels';
  *  (lib/nav/labels.ts), ώστε η λίστα και η καρτέλα όπου οδηγεί να μη χωρίσουν ποτέ. */
 const AGENDA_LABEL = navLabel('checklist');
 
-export default function AgendaPanel({ items, total, onNavigate, incomplete = false, onDone }: {
+export default function AgendaPanel({ items, onNavigate, incomplete = false, onDone }: {
   items: AgendaItem[];
-  /** Πόσα υπάρχουν συνολικά — η λίστα δείχνει τα πρώτα. */
+  /** Πόσα υπάρχουν συνολικά. Δεν γράφεται στο κουμπί: η καρτέλα μετρά άλλο πράγμα (βλ. κάτω). */
   total: number;
   onNavigate: (tab: string) => void;
   /**
@@ -228,7 +228,9 @@ export default function AgendaPanel({ items, total, onNavigate, incomplete = fal
           Νόας: ένα πάτημα εκεί άνοιγε τη Νόα αντί για τις εκκρεμότητες. */}
       <div className="agenda-foot">
         <button type="button" className="agenda-more" onClick={() => onNavigate('checklist')}>
-          {A ? (total > items.length ? A.more : A.all) : total > items.length ? 'Δες λοιπές εκκρεμότητες' : 'Όλες οι εκκρεμότητες'}
+          {/* ΕΝΑ ΛΕΚΤΙΚΟ, ΓΙΑΤΙ ΠΑΕΙ ΣΤΟ ΙΔΙΟ ΜΕΡΟΣ (06/12/2026). Το «Δες λοιπές
+              εκκρεμότητες» ήταν γλώσσα εγγράφου και άνοιγε την ίδια καρτέλα. */}
+          {A ? A.all : 'Όλες οι εκκρεμότητες'}
         </button>
       </div>
 

@@ -171,7 +171,7 @@ export default function TabFinances({
           options={tabs.map(t => ({ value: t.k, label: t.label }))} />
       </div>
       {!contracts && view === 'expenses' && (onNewExpense ?? onScan) && (
-        <Btn variant="primary" size="lg" onClick={onNewExpense ?? onScan}>{E ? E.newExpense : 'Νέα δαπάνη'}</Btn>
+        <Btn variant="primary" size="lg" className="fin-new" onClick={onNewExpense ?? onScan}>{E ? E.newExpense : 'Νέα δαπάνη'}</Btn>
       )}
         {/* Η σάρωση αφορά ΜΟΝΟ τις δαπάνες. Στον Προϋπολογισμό και στα
             Συμβόλαια δεν υπάρχει τίποτα να σαρωθεί, οπότε δεν προσφέρεται. */}

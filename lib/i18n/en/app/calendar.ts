@@ -57,7 +57,7 @@ export const CALENDAR_EN = {
   tasks: 'To-dos',
   more: 'More',
   menu: { bulk: 'Select several', bulkEnd: 'Done selecting', hideFilters: 'Hide filters', refresh: 'Refresh now', phone: 'On my phone', ics: 'Download .ics', importIcs: 'Import from .ics', excel: 'Download Excel (in Greek)', print: 'Print (in Greek)' },
-  sync: ['Add ', 'to your calendar'],
+  sync: ['Add ', 'to your phone'],
   view: 'View', month: 'Month', agenda: 'Agenda', prev: 'Previous', next: 'Next',
   searchLabel: 'Search events by title', find: 'Find', findEvent: 'Find an event',
   newEvent: 'New event',

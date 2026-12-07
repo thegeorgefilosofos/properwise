@@ -17,7 +17,8 @@ import { FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT } from '../billing/gr
 import { PRESUMPTIVE_DEDUCTION_RATE } from '../billing/presumptive'
 import { ENFIA_REDUCTIONS } from '../billing/enfia'
 import { RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_FROM, RENO_39B_TO } from '../accounting/renovation39b'
-import { ANAK_CAP, ANAK_CAP_TEXT, ANAK_OTHER_TEXT, ANAK_RATES_TEXT, ANAK_SCOPE_TEXT, ANAK_OBLIGATION_TEXT, ANAK_STATUS_TEXT, ANAK_HREF } from '../accounting/anakainisi2026'
+import { ANAK_CAP, ANAK_CAP_TEXT, ANAK_OTHER_TEXT, ANAK_RATES_TEXT, ANAK_SCOPE_TEXT, ANAK_OBLIGATION_TEXT, ANAK_STATUS_TEXT, ANAK_HREF, ANAK_CLOSED_ON } from '../accounting/anakainisi2026'
+import { athensToday } from '../core/time'
 
 // ΟΙ ΠΗΓΕΣ ΟΝΟΜΑΖΟΝΤΑΝ ΔΥΟ ΦΟΡΕΣ, ΤΗ ΜΙΑ ΑΚΡΙΒΩΣ ΠΑΝΩ ΑΠΟ ΤΗΝ ΑΛΛΗ: μέσα σε
 // αυτή την παρένθεση και αμέσως από κάτω ως σύνδεσμοι. Η επανάληψη δεν ήταν
@@ -368,6 +369,8 @@ export interface YieldLever {
   gain: string
   impact: string; detail: string; risk: string
   audience: 'all' | 'pro'; href?: string
+  /** Τελευταία ημέρα που ο μοχλός ανοίγει σε νέο κόσμο (ISO). Μετά δεν δείχνεται. */
+  closedOn?: string
 }
 // Ο μοχλός της τραπεζικής είσπραξης: από πότε μετράει ο τρόπος είσπραξης και
 // πόσο του ενοικίου φορολογείται με την έκπτωση.
@@ -380,6 +383,11 @@ const BANK_KEPT = fpRate((1 - PRESUMPTIVE_DEDUCTION_RATE) * 100)
 // lib/market/greekMarket.test.ts κοκκινίζει αν κείμενο και σταθερά διαφωνήσουν.
 const ENFIA_INS = ENFIA_REDUCTIONS.find(r => r.key === 'insurance')!
 const ENFIA_INS_OVER = ENFIA_INS.pctOver!
+
+/** Οι μοχλοί που ανοίγουν ακόμη σε νέο κόσμο: ό,τι έκλεισε δεν προτείνεται. */
+export function liveLevers(today: string = athensToday()): YieldLever[] {
+  return YIELD_LEVERS.filter(l => !l.closedOn || l.closedOn >= today)
+}
 
 export const YIELD_LEVERS: YieldLever[] = [
   {
@@ -425,6 +433,9 @@ export const YIELD_LEVERS: YieldLever[] = [
     detail: `Καλύπτει ${ANAK_SCOPE_TEXT}. Η επιχορήγηση φτάνει ${ANAK_CAP_TEXT}, ${ANAK_OTHER_TEXT}.`,
     risk: `${ANAK_OBLIGATION_TEXT}. Τα εισοδηματικά όρια ορίζουν την κατηγορία και άρα το ποσοστό.`,
     audience: 'all', href: ANAK_HREF,
+    // Μοχλός είναι ό,τι μπορείς να κάνεις σήμερα. Μετά τις 30/09/2026 δεν
+    // βγαίνει νέα βεβαίωση, οπότε η κάρτα «έως 36.000€» φεύγει μόνη της.
+    closedOn: ANAK_CLOSED_ON,
   },
   {
     // Η ΑΙΤΗΣΗ ΔΕΝ ΓΙΝΕΤΑΙ ΣΚΕΤΑ «ΣΤΟ myAADE» (12/10/2026): γίνεται στην εφαρμογή
