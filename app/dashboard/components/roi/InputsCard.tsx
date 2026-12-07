@@ -7,9 +7,9 @@
 // στοιχείο αυτό μόνο τα ζωγραφίζει και επιστρέφει κάθε αλλαγή με τον ίδιο
 // setter που χρησιμοποιούσε όταν ήταν γραμμένο μέσα στην καρτέλα.
 // ═══════════════════════════════════════════════════════════════════════════
-import { T, fe, fp, fn, Btn } from '@/components/Theme';
+import { fe, fp, fn, Btn } from '@/components/Theme';
 import { NumberInput, CustomSelect } from '../UIComponents';
-import { ChevronRight, Percent } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { MAX_ST_GROSS_YIELD_WARN } from '@/lib/market/shortTerm';
 import { REGIONS } from '@/lib/market/greekMarket';
 import type { YieldBreakdown } from '@/lib/market/returns';
@@ -45,9 +45,8 @@ export function InputsCard({
   const RO = useAppEn('returns');
   const G = useGlossary();
   return (
-    <div style={card}>
+    <div className="roi-inputs" style={card}>
       <button onClick={() => setInputsPinned(!inputsOpen)} aria-expanded={inputsOpen} className="acc-toggle acc-row">
-        <span className="roi-sec-ico" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: T.radius.chip, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)', flexShrink: 0 }}><Percent size={15} /></span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <p style={titleStyle}>{RO ? RO.calculationInputs : 'Στοιχεία υπολογισμού'}</p>
           {/* ΟΤΑΝ ΕΙΝΑΙ ΟΔΗΓΙΑ, ΔΙΑΒΑΖΕΤΑΙ ΟΛΟΚΛΗΡΗ. Η ίδια γραμμή έχει δύο ρόλους:
