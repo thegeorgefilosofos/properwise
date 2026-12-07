@@ -23,6 +23,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
+import { submitErevna } from './actions';
 import { BrandLogo } from '@/components/BrandMark';
 import {
   SEGMENTS, FRICTIONS, PROFILE_BY, TASK_BY, TOOLS_BY, HOURS_BY, NONE, STORY_MAX, MAX_QUESTIONS,
@@ -119,9 +120,8 @@ export function Survey({ words, money }: { words: SurveyWords; money: SurveyMone
     if (!checked.ok) { setError(checked.error); return; }
     setBusy(true); setError('');
     try {
-      const res = await fetch('/api/erevna', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-      const out = await res.json().catch(() => null) as { ok?: boolean; link?: string | null; mailed?: boolean; error?: string } | null;
-      if (!res.ok || !out?.ok) { setError(out?.error || 'Οι απαντήσεις δεν στάλθηκαν. Δοκίμασε ξανά σε λίγο.'); return; }
+      const out = await submitErevna(payload);
+      if (!out.ok) { setError(out.error || 'Οι απαντήσεις δεν στάλθηκαν. Δοκίμασε ξανά σε λίγο.'); return; }
       setDone({ link: out.link ?? null, mailed: !!out.mailed, email: checked.value.email ?? '' });
     } catch {
       setError('Δεν υπάρχει σύνδεση. Οι απαντήσεις σου είναι ακόμη εδώ· δοκίμασε ξανά.');

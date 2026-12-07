@@ -47,7 +47,7 @@ const SERVICE_ONLY = [
   // try/release_email_schedule_lock, από την edge function με SERVICE_KEY.
   'job_leases',
   // Η έρευνα ιδιοκτητών (20261206120000): τη γράφει μόνο η survey_submit από
-  // το /api/erevna και την εξαργυρώνει η σκανδάλη claim_survey_trial.
+  // το lib/erevna/serve.ts και την εξαργυρώνει η σκανδάλη claim_survey_trial.
   'landlord_survey',
   'portal_pin_attempts',
   // Μέτρηση προϊόντος. Γράφεται ΜΟΝΟ μέσω της RPC log_event, που ορίζει τον

@@ -1,5 +1,5 @@
 // npx tsx lib/erevna/submit.test.ts
-// Η διαδρομή /api/erevna χωρίς δίκτυο: όριο, έλεγχος, βάση, email.
+// Η ενέργεια app/erevna/actions.ts χωρίς δίκτυο: όριο, έλεγχος, βάση, email.
 import { submitSurvey, type SubmitDeps } from './submit';
 import { createLimiter } from './limiter';
 
