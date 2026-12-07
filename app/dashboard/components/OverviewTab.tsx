@@ -1178,12 +1178,6 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           κάθε γραμμή της λίστας οδηγεί ήδη στο Ημερολόγιο. */}
       <AgendaPanel items={agenda} total={agendaAll.length} onNavigate={onNavigate} incomplete={failedReads.length > 0} onDone={markAgendaDone} />
 
-      {/* ΤΙ ΔΗΛΩΝΕΙΣ ΑΥΤΟΝ ΤΟΝ ΜΗΝΑ ΚΑΙ Η ΕΚΠΤΩΣΗ ΤΟΥ ΕΝΦΙΑ, ΑΜΕΣΩΣ ΜΕΤΑ ΤΙΣ ΕΚΚΡΕΜΟΤΗΤΕΣ.
-          Η πρώτη μόνο σε βραχυχρόνιο ακίνητο· η δεύτερη μόνο την εποχή της αίτησης
-          (lib/home/enfiaInsurance.ts) και ως το «Έγινε». */}
-      {isShortTerm(prop) && <DeclareMonthCard prop={prop} properties={properties} userId={userId} />}
-      <EnfiaInsuranceCard userId={userId} propType={prop.prop_type} settings={enfiaSettings} facts={enfiaFacts} />
-
       {/* Ο ΧΑΙΡΕΤΙΣΜΟΣ ΤΗΣ ΝΟΑΣ ΠΙΣΩ ΑΠΟ ΤΟ «Ν» (αξιολόγηση «πιο απλό», 29/11/2026).
           «Γεια σου. Ρώτα με για τα 6 ακίνητά σου» και δύο έτοιμες ερωτήσεις, σε
           κάθε άνοιγμα, ανάμεσα στις Εκκρεμότητες και στο Ταμείο. Ο ίδιος
@@ -1235,6 +1229,14 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
         <ForecastCard key={prop.id} forecast={forecast} propertyId={prop.id} onNavigate={onNavigate}
                       tabVisible={tabVisible} supabase={supabase} notes={forecastNotes} />
       )}
+
+      {/* ΤΙ ΔΗΛΩΝΕΙΣ ΑΥΤΟΝ ΤΟΝ ΜΗΝΑ ΚΑΙ Η ΕΚΠΤΩΣΗ ΤΟΥ ΕΝΦΙΑ, ΜΕΤΑ ΤΟ ΤΑΜΕΙΟ ΚΑΙ ΤΟΥΣ 12 ΜΗΝΕΣ.
+          Οχι στο πρώτο κάδρο: εκεί η κάτω δεξιά γωνία είναι του «Ν» της Νόας και οι
+          ημερομηνίες της κάρτας έπεφταν από κάτω του (e2e:noa, 07/12/2026).
+          Η πρώτη μόνο σε βραχυχρόνιο ακίνητο· η δεύτερη μόνο την εποχή της αίτησης
+          (lib/home/enfiaInsurance.ts) και ως το «Έγινε». */}
+      {isShortTerm(prop) && <DeclareMonthCard prop={prop} properties={properties} userId={userId} />}
+      <EnfiaInsuranceCard userId={userId} propType={prop.prop_type} settings={enfiaSettings} facts={enfiaFacts} />
 
       {/* ═══ ΤΟ ΖΕΥΓΟΣ ΓΡΑΦΗΜΑΤΩΝ ΕΦΥΓΕ ΑΠΟ ΕΔΩ ══════════════════════════
           Οι ίδιες δύο εικόνες — δαπάνες ανά μήνα και κατανομή ανά κατηγορία —
