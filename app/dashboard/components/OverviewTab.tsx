@@ -91,6 +91,10 @@ import type { ReadyItem } from '@/lib/accounting/yearReady'
 // «Η ΧΡΟΝΙΑ ΣΟΥ» ΣΤΗΝ ΚΟΡΥΦΗ (Πιο απλό, 3). Χωριστό πακέτο: φέρνει μαζί του τον
 // φάκελο του λογιστή, που η υπόλοιπη αρχική δεν χρειάζεται.
 const HomeYearReady = dynamic(withAppEn(['accounting'], () => import('./HomeYearReady')), { ssr: false, loading: () => <YearReadySkeleton /> })
+// Οι δύο κάρτες της «Επέκτασης 2027» (docs/product/epektasi-2027.md §1, §4):
+// κατεβαίνουν μόνο όπου εμφανίζονται.
+const DeclareMonthCard = dynamic(() => import('./str/DeclareMonthCard'), { ssr: false })
+const EnfiaInsuranceCard = dynamic(() => import('./EnfiaInsuranceCard'), { ssr: false })
 import { athensToday, isoYear, isoMonth } from '@/lib/core/time'
 import { type IncomeRent } from '@/lib/income/propertyIncome'
 import { yearExpensesOf, expenseParts, expensePartsShort, EXPENSE_LABELS, INCOME_LABELS, rentIncome, yieldIncome, propertyStatus, hostingReceipts, hostingParts, hostingPartsShort, HOSTING_LABELS, YIELD_LABELS, YIELD_SHORT_LABELS, YIELD_INCOME_SHORT_LABELS, yieldCosts, yieldPlatformFees, PLATFORM_FEE_LABELS, enfiaYear, closedTaxRefs, propertyRentTax, targetMonthlyOf, rentTaxBasisLabel } from '@/lib/facts'
@@ -1173,6 +1177,12 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           ίδια κάρτα με δύο κουμπιά εδώ και στο Ημερολόγιο. Μένει εκεί, όπου ανήκει·
           κάθε γραμμή της λίστας οδηγεί ήδη στο Ημερολόγιο. */}
       <AgendaPanel items={agenda} total={agendaAll.length} onNavigate={onNavigate} incomplete={failedReads.length > 0} onDone={markAgendaDone} />
+
+      {/* ΤΙ ΔΗΛΩΝΕΙΣ ΑΥΤΟΝ ΤΟΝ ΜΗΝΑ ΚΑΙ Η ΕΚΠΤΩΣΗ ΤΟΥ ΕΝΦΙΑ, ΑΜΕΣΩΣ ΜΕΤΑ ΤΙΣ ΕΚΚΡΕΜΟΤΗΤΕΣ.
+          Η πρώτη μόνο σε βραχυχρόνιο ακίνητο· η δεύτερη μόνο την εποχή της αίτησης
+          (lib/home/enfiaInsurance.ts) και ως το «Έγινε». */}
+      {isShortTerm(prop) && <DeclareMonthCard prop={prop} properties={properties} userId={userId} />}
+      <EnfiaInsuranceCard userId={userId} propType={prop.prop_type} settings={enfiaSettings} facts={enfiaFacts} />
 
       {/* Ο ΧΑΙΡΕΤΙΣΜΟΣ ΤΗΣ ΝΟΑΣ ΠΙΣΩ ΑΠΟ ΤΟ «Ν» (αξιολόγηση «πιο απλό», 29/11/2026).
           «Γεια σου. Ρώτα με για τα 6 ακίνητά σου» και δύο έτοιμες ερωτήσεις, σε

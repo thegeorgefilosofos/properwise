@@ -1,0 +1,117 @@
+'use client';
+// ═══════════════════════════════════════════════════════════════════════════
+// «ΤΙ ΔΗΛΩΝΕΙΣ ΑΥΤΟΝ ΤΟΝ ΜΗΝΑ» ΣΤΗΝ ΑΡΧΙΚΗ ΤΟΥ ΒΡΑΧΥΧΡΟΝΙΟΥ ΑΚΙΝΗΤΟΥ
+// ─────────────────────────────────────────────────────────────────────────
+// Οι διαμονές που θέλουν Δήλωση Βραχυχρόνιας Διαμονής, με την προθεσμία τους,
+// και το τέλος ανθεκτικότητας του προηγούμενου μήνα. Η λίστα βγαίνει από το
+// lib/stays/declareMonth.ts· κανένα ποσό ή ημερομηνία δεν γράφεται εδώ.
+//
+// Δύο ενέργειες: «Ανέβασε CSV» (Airbnb ή Booking.com, ανοίγει κατευθείαν το
+// παράθυρο αρχείων) και «Τα υπέβαλα» (σημειώνει δηλωμένες όσες φαίνονται). Το
+// «Άνοιγμα myAADE» πάει στην πύλη της δήλωσης (lib/tax/aade.ts).
+//
+// ΟΧΙ ΚΥΡΙΟ ΚΟΥΜΠΙ: το μόνο κύριο της αρχικής είναι το βήμα του «Η χρονιά σου».
+// ═══════════════════════════════════════════════════════════════════════════
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { Upload, Check, ExternalLink } from 'lucide-react';
+import { T, TT, Btn, fe, fd } from '@/components/Theme';
+import { notifyError } from '@/components/Toast';
+import { createClient } from '@/lib/supabase/client';
+import { useLoad } from '@/app/hooks/useLoad';
+import * as stayStore from '@/lib/data/stays';
+import { markDeclared } from '@/lib/data/strImport';
+import { declareMonth, type DeclStay } from '@/lib/stays/declareMonth';
+import { isHouseType } from '@/lib/tax/shortTermTax';
+import { AADE_DESTINATIONS } from '@/lib/tax/aade';
+import { athensToday } from '@/lib/core/time';
+import { monthGen } from '@/lib/core/months';
+import dynamic from 'next/dynamic';
+import type { Property } from '../shell/model';
+
+// Το παράθυρο της εισαγωγής κατεβαίνει όταν διαλεχτεί αρχείο, όχι με την αρχική.
+const StayCsvImport = dynamic(() => import('./StayCsvImport'), { ssr: false });
+
+const SHOWN = 4;
+const dm = (iso: string) => fd(iso).slice(0, 5);
+
+export default function DeclareMonthCard({ prop, properties, userId }: { prop: Property; properties: Property[]; userId: string }) {
+  const supabase = createClient();
+  const pickRef = useRef<HTMLInputElement>(null);
+  const [stays, setStays] = useState<DeclStay[] | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    const r = await stayStore.ofPropertyWithError<DeclStay>(supabase, prop.id, 'id,check_in,check_out,declared_at', userId);
+    setStays(r.error ? null : r.rows);
+  }, [supabase, prop.id, userId]);
+  const reload = useLoad(load);
+
+  const today = athensToday();
+  const m = useMemo(() => declareMonth(stays ?? [], today, { sqm: prop.sqm, isHouse: isHouseType(prop.prop_type) }), [stays, today, prop.sqm, prop.prop_type]);
+  const ids = m.groups.flatMap(g => g.stays.map(s => s.id));
+  const late = m.groups.filter(g => g.overdue);
+  const blocks = [
+    ...(late.length ? [{ key: 'late', overdue: true, deadline: late[late.length - 1].deadline, stays: late.flatMap(g => g.stays).reverse() }] : []),
+    ...m.groups.filter(g => !g.overdue).map(g => ({ key: g.deadline, ...g })),
+  ];
+  const portal = AADE_DESTINATIONS['str-declaration'];
+
+  const declared = async () => {
+    if (busy || !ids.length) return;
+    setBusy(true);
+    const { error } = await markDeclared(supabase, ids, new Date().toISOString());
+    setBusy(false);
+    if (error) { notifyError('Η σήμανση δεν αποθηκεύτηκε. Δοκίμασε ξανά.'); return; }
+    void reload({ immediate: true });
+  };
+
+  return (
+    <section className="card str-declare" aria-labelledby="str-declare-title" style={{ marginBottom: 20, display: 'grid', gap: T.sp.md }}>
+      <h2 id="str-declare-title" style={{ ...TT.h2, margin: 0 }}>Τι δηλώνεις αυτόν τον μήνα</h2>
+
+      {stays == null ? null : m.count === 0 && !m.levy ? (
+        <p style={{ ...TT.bodySm, margin: 0, color: 'var(--text-tertiary)' }}>Καμία διαμονή δεν περιμένει δήλωση.</p>
+      ) : (
+        <>
+          {/* ΟΙ ΛΗΓΜΕΝΕΣ ΣΕ ΜΙΑ ΟΜΑΔΑ. Με μια χρονιά αδήλωτη η κάρτα έπιανε δέκα
+              ομάδες και τρεις οθόνες· η πιο πρόσφατη προθεσμία λέει αρκετά. */}
+          {blocks.map(b => (
+            <div key={b.key} style={{ display: 'grid', gap: T.sp.xs }}>
+              <div style={{ ...TT.bodySm, fontWeight: 600, color: b.overdue ? 'var(--negative)' : 'var(--text-primary)' }}>
+                Δήλωση διαμονής · {b.overdue ? 'έληξε' : 'έως'} {fd(b.deadline)}
+              </div>
+              <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 2, ...TT.bodySm, fontVariantNumeric: 'tabular-nums' }}>
+                {b.stays.slice(0, SHOWN).map(s => (
+                  <li key={s.id}>{dm(s.check_in!)} – {dm(s.check_out!)}</li>
+                ))}
+                {b.stays.length > SHOWN && <li style={{ color: 'var(--text-tertiary)' }}>και {b.stays.length - SHOWN} ακόμη</li>}
+              </ul>
+            </div>
+          ))}
+          {m.levy && (
+            <div style={{ ...TT.bodySm, display: 'flex', justifyContent: 'space-between', gap: T.sp.md, flexWrap: 'wrap', fontVariantNumeric: 'tabular-nums' }}>
+              <span>Τέλος ανθεκτικότητας {monthGen(m.levy.month0)} · {m.levy.nights} {m.levy.nights === 1 ? 'νύχτα' : 'νύχτες'}</span>
+              <span><strong>{fe(m.levy.amount)}</strong> · έως {fd(m.levy.deadline)}</span>
+            </div>
+          )}
+        </>
+      )}
+
+      <input ref={pickRef} type="file" accept=".csv,text/csv" hidden aria-label="Αρχείο κρατήσεων από Airbnb ή Booking.com"
+        onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setFile(f); }} />
+      <div style={{ display: 'flex', gap: T.sp.sm, flexWrap: 'wrap' }}>
+        <Btn onClick={() => pickRef.current?.click()}><Upload size={14} aria-hidden="true" />Ανέβασε CSV Airbnb</Btn>
+        {ids.length > 0 && <Btn variant="ghost" onClick={declared} disabled={busy}><Check size={14} aria-hidden="true" />Τα υπέβαλα</Btn>}
+        {(ids.length > 0 || m.levy) && (
+          <Btn variant="ghost" href={portal.url} newTab><ExternalLink size={14} aria-hidden="true" />Άνοιγμα {portal.portal}</Btn>
+        )}
+      </div>
+
+      {file && (
+        <StayCsvImport file={file} properties={properties} userId={userId} supabase={supabase} defaultPropertyId={prop.id}
+          onClose={() => setFile(null)} onSaved={() => { setFile(null); void reload({ immediate: true }); }} />
+      )}
+    </section>
+  );
+}

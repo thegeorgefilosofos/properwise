@@ -1,0 +1,3 @@
+Type,Reference number,Check-in,Check-out,Guest name,Reservation status,Currency,Payment status,Amount,Commission,Payments Service Fee,Net,Payout date,Payout ID,Property name
+Reservation,4000000001,2026-11-02,2026-11-05,Synthetic Guest Three,ok,EUR,Paid,300.00,-45.00,-3.30,251.70,2026-11-09,PAYOUTTEST1,Σπίτι στην Πλάκα
+Reservation,4000000002,2026-11-06,2026-11-07,Synthetic Guest Four,cancelled,EUR,Paid,0.00,0.00,0.00,0.00,2026-11-09,PAYOUTTEST1,Σπίτι στην Πλάκα
