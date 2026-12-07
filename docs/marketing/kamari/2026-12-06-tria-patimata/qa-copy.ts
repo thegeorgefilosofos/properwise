@@ -32,11 +32,11 @@ const visible = [S('hook'), S('pill'), ...labels, ...A('steps'), S('mydata'), S(
 if (!S('cta').includes('properwise.gr')) fails.push('το κουμπί του κλεισίματος δεν δείχνει το properwise.gr');
 if (/\d/.test(S('stepLabel'))) fails.push('ψηφίο γραμμένο με το χέρι στον μετρητή');
 
-// 1. Το αγκίστρι αυτούσιο, όπως το έδωσε ο ιδιοκτήτης (06/12/2026). Οι γραμμές του ίδιες με αυτό.
-const OWNER_HOOK = 'Πόσο σου παίρνει να οργανώσεις το ακίνητό σου τον μήνα;';
+// 1. Το αγκίστρι αυτούσιο, όπως το έδωσε ο ιδιοκτήτης (07/12/2026, με το «χρόνο»). Οι γραμμές του ίδιες με αυτό.
+const OWNER_HOOK = 'Πόσο χρόνο σου παίρνει να οργανώσεις το ακίνητό σου τον μήνα;';
 if (S('hook') !== OWNER_HOOK) fails.push(`αγκίστρι «${S('hook')}» ≠ «${OWNER_HOOK}»`);
 if (A('hookLines').join(' ') !== S('hook')) fails.push('οι γραμμές του αγκιστριού δεν φτιάχνουν το αγκίστρι');
-if (S('audience') !== 'Για ιδιοκτήτες ακινήτων στην Ελλάδα.') fails.push('η γραμμή κοινού άλλαξε από το storyboard');
+if (S('audience') !== 'Για ακίνητα στην Ελλάδα.') fails.push('η γραμμή κοινού άλλαξε από την εντολή του ιδιοκτήτη (07/12/2026)');
 
 // 2. Η δοκιμή: μόνο από τον κώδικα. Η ταινία δεν τη γράφει με το χέρι· τα κείμενα τη γράφουν μόνο ως trialBadge.
 if (!trial.includes(String(TRIAL_DAYS))) fails.push('το trialBadge δεν έχει το TRIAL_DAYS');
@@ -121,7 +121,8 @@ const NAMES = /^(properwise|properwisegr|mydata|myaade|ααδε|ε9)$/i;
 const stems = (text: string) => text.split(/[\s,.:;«»!?·()]+/).map((w) => w.trim()).filter(Boolean)
   .filter((w) => !NAMES.test(plain(w).replace(/\./g, '')) && !STOP.has(plain(w).replace(/[^\p{L}]/gu, '')) && /\p{L}{3,}/u.test(w))
   .map((w) => plain(w).replace(/[^\p{L}\d]/gu, '').slice(0, 5));
-const OWNER = new Set([S('hook'), S('audience')]);
+// Λόγια του ιδιοκτήτη (06/12 και 07/12/2026): το αγκίστρι, η γραμμή κοινού και το βήμα 2. Η λέξη «ακίνητο» επαναλαμβάνεται εκεί σκόπιμα.
+const OWNER = new Set([S('hook'), S('audience'), A('steps')[1]]);
 // Ο μετρητής επαναλαμβάνει τη λέξη «Βήμα» σκόπιμα (ίδια ετικέτα, άλλος αριθμός): μετρά μία φορά.
 const stemLines = visible.filter((l) => !labels.slice(1).includes(l));
 const seen = new Map<string, string>();

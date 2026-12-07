@@ -116,16 +116,16 @@ if (ONLY) stage.classList.add('qa', 'qaonly');
 
 // ── ΤΑ ΚΕΙΜΕΝΑ (ελέγχονται από το qa-copy.ts). Η γραμμή της δοκιμής ΔΕΝ γράφεται εδώ: έρχεται από το facts.json. ──
 const COPY = {
-  hook: 'Πόσο σου παίρνει να οργανώσεις το ακίνητό σου τον μήνα;',
+  hook: 'Πόσο χρόνο σου παίρνει να οργανώσεις το ακίνητό σου τον μήνα;',
   hookAccent: 'τον μήνα;',
   // Οι αλλαγές γραμμής του αγκιστριού: κάθε γραμμή ένα κομμάτι της φράσης, όχι «το ακίνητό / σου».
-  hookLines: ['Πόσο σου παίρνει', 'να οργανώσεις', 'το ακίνητό σου', 'τον μήνα;'],
+  hookLines: ['Πόσο χρόνο', 'σου παίρνει', 'να οργανώσεις', 'το ακίνητό σου', 'τον μήνα;'],
   pill: '3 βήματα',
-  steps: ['Ανεβάζεις το Ε9.', 'Λες τι κάνει το καθένα.', 'Και τελείωσες.'],
+  steps: ['Ανεβάζεις το Ε9.', 'Δηλώνεις τη χρήση κάθε ακινήτου.', 'Και τελείωσες.'],
   mydata: 'Το myDATA έρχεται στην εφαρμογή.',
   send: 'Βλέπεις τα έσοδα και τα στέλνεις στον λογιστή.',
   demo: 'Δεδομένα επίδειξης',
-  audience: 'Για ιδιοκτήτες ακινήτων στην Ελλάδα.',
+  audience: 'Για ακίνητα στην Ελλάδα.',
   // v15: ο μετρητής. Τα ψηφία τα βάζει ο κώδικας (θέση του βήματος και πλήθος των βημάτων), όχι το χέρι.
   stepLabel: 'Βήμα {n} από {N}',
   // v15: πρόσκληση σε κουμπί. Όχι «δωρεάν»: το billingWords.ts λέει «δωρεάν» μόνο για το πακέτο χωρίς συνδρομή, όχι για την αρχή.
@@ -136,7 +136,7 @@ const COPY = {
 const L = fmt === '916'
   ? { logoY: 250, logoH: 40, hookY: 420, hook: 104, capY: 406, cap: 64, stepsY: 322, stepD: 56, phoneTop: 600, phoneBot: 1626, peekY: 1420, badge: 30,
       endLogoW: 680, endLogoY: 600, audY: 800, aud: 44, ctaY: 912, cta: 50, trialY: 1080, trial: 34, lab: 30, segW: 84, segH: 10 }
-  : { logoY: 60, logoH: 36, hookY: 210, hook: 90, capY: 172, cap: 56, stepsY: 112, stepD: 50, phoneTop: 352, phoneBot: 1314, peekY: 960, badge: 27,
+  : { logoY: 60, logoH: 36, hookY: 210, hook: 90, capY: 168, cap: 52, stepsY: 112, stepD: 50, phoneTop: 352, phoneBot: 1314, peekY: 960, badge: 27,
       endLogoW: 640, endLogoY: 300, audY: 486, aud: 41, ctaY: 588, cta: 46, trialY: 744, trial: 31, lab: 27, segW: 76, segH: 9 };
 
 const fg = (el, name) => { el.classList.add('fg'); el.dataset.qa = name; if (ONLY === name) el.classList.add('pick'); return el; };
