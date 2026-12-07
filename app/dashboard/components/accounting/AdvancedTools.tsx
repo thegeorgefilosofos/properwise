@@ -12,6 +12,7 @@ import { card, cardTitle, Fold, OutLink, Check } from './Bits'
 import type { AccountingProps, AccountingState } from './useAccounting'
 import { Layers, ChevronRight, Lightbulb, Landmark } from 'lucide-react'
 import { InfoHint } from '../InfoHint'
+import { DatePicker } from '../UIComponents'
 import { eur, pct, ADVISORY_TONE, TRIAL_W, trialCol, TRIAL_MIN } from './model'
 import { hy } from '@/components/Hyphen'
 import { referLabel } from '@/lib/accounting/advisory'
@@ -20,7 +21,7 @@ import { grDate } from '@/lib/core/format'
 import { MONTHS_NOM } from '@/lib/core/months'
 import { AsOfNote } from '@/components/AsOfNote'
 import { taxLimitAsOf } from '@/lib/facts/taxLimits'
-import { firstHomeExemption } from '@/lib/accounting/transfer'
+import { firstHomeExemption, NON_EU_BUYER_TRANSFER_TAX } from '@/lib/accounting/transfer'
 import { feWhole, fpRate } from '@/lib/core/format'
 import { useAppEn } from '@/lib/i18n/appEn'
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/accounting/statement'
@@ -280,10 +281,12 @@ export function TransferCostCard({
   xferOpen, setXferOpen, xferSide, setXferSide, xferPrice, setXferPrice, prop, xferFirstHome,
   setXferFirstHome, xferAgent, setXferAgent, xferEffectivePrice, xfer,
   xferMarried, setXferMarried, xferChildren, setXferChildren,
+  xferResidence, setXferResidence, xferArt42, setXferArt42, xferDate, setXferDate,
 }: Pick<AccountingProps & AccountingState,
   'xferOpen' | 'setXferOpen' | 'xferSide' | 'setXferSide' | 'xferPrice' | 'setXferPrice' | 'prop' |
   'xferFirstHome' | 'setXferFirstHome' | 'xferAgent' | 'setXferAgent' | 'xferEffectivePrice' |
-  'xfer' | 'xferMarried' | 'setXferMarried' | 'xferChildren' | 'setXferChildren'
+  'xfer' | 'xferMarried' | 'setXferMarried' | 'xferChildren' | 'setXferChildren' |
+  'xferResidence' | 'setXferResidence' | 'xferArt42' | 'setXferArt42' | 'xferDate' | 'setXferDate'
 >) {
   const W = useAppEn('accounting')?.adv
   // Το όριο που ΕΦΑΡΜΟΖΕΤΑΙ, με τα στοιχεία που έδωσες. Η υπόδειξη έγραφε δύο
@@ -329,6 +332,29 @@ export function TransferCostCard({
                 style={{ width:64, height:T.h.lg, padding:'10px 12px', borderRadius:T.radius.inner, border:'1px solid var(--border-default)', background:'var(--bg-surface)', color:'var(--text-primary)', fontSize:14, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', textAlign:'right', outline:'none', transition:'border-color 0.14s' }}/>
             </label>
             <span style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans }}>{W ? W.limit(feWhole(exemption)) : <>Όριο απαλλαγής {feWhole(exemption)}</>}</span>
+          </>
+        )}
+        {/* Η φορολογική κατοικία του αγοραστή (άρθρο 27 παρ. 1Α ΚΦΠερ, άρθρο 16
+            ν. 5355/2026). Προεπιλογή ΕΕ/ΕΟΧ: ο υπολογισμός που υπήρχε. Η
+            ημερομηνία και η εξαίρεση του άρθρου 42 φαίνονται μόνο όταν μετράνε. */}
+        {xferSide==='buy'&&(
+          <div style={{ display:'flex', flexDirection:'column', gap: 4 }}>
+            <span aria-hidden style={{ fontSize:12, color:'var(--text-secondary)', fontFamily: T.font.sans, fontWeight:500 }}>{W ? W.residence : 'Φορολογική κατοικία αγοραστή'}</span>
+            <Segmented label={W ? W.residence : 'Φορολογική κατοικία αγοραστή'} value={xferResidence} onChange={setXferResidence}
+              options={[{value:'eu',label:W ? W.residenceEu : 'ΕΕ/ΕΟΧ'},{value:'non_eu',label:W ? W.residenceNonEu : 'Εκτός ΕΕ/ΕΟΧ'}]}/>
+          </div>
+        )}
+        {xferSide==='buy'&&xferResidence==='non_eu'&&(
+          <>
+            <div style={{ minWidth:200 }}>
+              <DatePicker label={W ? W.contractDate : 'Οριστικό συμβόλαιο'} ariaLabel={W ? W.contractDate : 'Ημερομηνία οριστικού συμβολαίου'}
+                placeholder={W ? W.today : 'Σήμερα'} value={xferDate} onChange={setXferDate}/>
+            </div>
+            {!xferFirstHome&&(
+              <Check checked={xferArt42} onChange={setXferArt42} label={W ? W.art42 : 'Μόνιμη εγκατάσταση στην Ελλάδα'}
+                hint={W ? W.art42Hint : 'Ελληνας, ομογενής, πολίτης ΕΕ/ΕΟΧ, πρόσφυγας ή επί μακρόν διαμένων που κατοικεί ή θα εγκατασταθεί μόνιμα στην Ελλάδα (άρθρο 42 ΚΦΠερ): ο φόρος μένει ο κανονικός.'} />
+            )}
+            <span style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans }}>{W ? W.nonEuNote(grDate(NON_EU_BUYER_TRANSFER_TAX.from), fpRate(NON_EU_BUYER_TRANSFER_TAX.mainRate*100)) : <>Από {grDate(NON_EU_BUYER_TRANSFER_TAX.from)} ο φόρος μεταβίβασης κατοικίας είναι {fpRate(NON_EU_BUYER_TRANSFER_TAX.mainRate*100)} συν τον φόρο υπέρ δήμων.</>}</span>
           </>
         )}
         <Check checked={xferAgent} onChange={setXferAgent} label={W ? W.agent : 'Μεσίτης'} hint={W ? W.agentHint : 'Μεσιτική αμοιβή ~2% + ΦΠΑ.'} />

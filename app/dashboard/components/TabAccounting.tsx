@@ -11,7 +11,7 @@ import { InfoHint } from './InfoHint'
 import BankImport from './BankImport'
 import E2ReconcileCard from './E2ReconcileCard'
 import { Landmark, Lock, Unlock } from 'lucide-react'
-import { rentalBracketsForYear, RENTAL_TAX_BRACKETS_2026, bracketsLabelForYear, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT, BUSINESS_INCOME_BRACKETS_2026, NEW_PROFESSIONAL_BRACKETS_2026, CORPORATE_TAX_RATE_2026, advanceTaxRate, ADVANCE_TAX_RATE_COMPANY, DIVIDEND_WITHHOLDING_RATE, STR_INDIVIDUAL_MAX_PROPERTIES } from '@/lib/billing/greekTax'
+import { art15ZeroChildren, rentalBracketsForYear, RENTAL_TAX_BRACKETS_2026, bracketsLabelForYear, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT, BUSINESS_INCOME_BRACKETS_2026, NEW_PROFESSIONAL_BRACKETS_2026, CORPORATE_TAX_RATE_2026, advanceTaxRate, ADVANCE_TAX_RATE_COMPANY, DIVIDEND_WITHHOLDING_RATE, STR_INDIVIDUAL_MAX_PROPERTIES } from '@/lib/billing/greekTax'
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/accounting/statement'
 import { FEATURE_MIN_PLAN, isTabPurchasable, planAtLeast, requiredPlanForTab } from '@/lib/billing/entitlements'
 import { PLANS } from '@/lib/billing/plans'
@@ -156,6 +156,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
     setClaimedUncollected, rentsBankOverride, setRentsBankOverride, xferSide, setXferSide,
     xferPrice, setXferPrice, xferFirstHome, setXferFirstHome, xferAgent, setXferAgent, openAdvisory,
     xferMarried, setXferMarried, xferChildren, setXferChildren,
+    xferResidence, setXferResidence, xferArt42, setXferArt42, xferDate, setXferDate, children, updateChildren,
     setOpenAdvisory, advisoryOpen, setAdvisoryOpen, changesOpen, setChangesOpen, reconOpen,
     setReconOpen, ledgerOpen, setLedgerOpen, consolOpen, setConsolOpen, balanceOpen, setBalanceOpen,
     openChange, setOpenChange, advisoryRef, changesRef, showBankImport, setShowBankImport,
@@ -719,12 +720,19 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
           )}
           {elpForm==='sole'&&(
             <div style={{ display:'flex', flexDirection:'column', gap: 4, minWidth:150 }}>
-              <span style={{ fontSize:12, color:'var(--text-secondary)', fontFamily: T.font.sans, fontWeight:500 }}>{X ? X.age : 'Ηλικία'}</span>
+              <span style={{ fontSize:12, color:'var(--text-secondary)', fontFamily: T.font.sans, fontWeight:500 }}>{X ? X.age : 'Ηλικία'}<InfoHint>{X ? X.ageNote : 'Μειωμένη κλίμακα νέων (έως 30 ετών).'}</InfoHint></span>
               <input aria-label={X ? X.age : 'Ηλικία'} type="number" inputMode="numeric" min={16} max={99} value={age} onChange={e=>updateAge(e.target.value===''?'':Math.max(0,Number(e.target.value)))} placeholder={X ? X.agePlaceholder : 'Παράδειγμα: 30'}
                 title={X ? X.ageTitle : 'Προαιρετικό. Ενεργοποιεί τη μειωμένη κλίμακα νέων (ν. 5246/2025) στην ατομική επιχείρηση.'}
                 onFocus={e=>e.currentTarget.style.borderColor='var(--accent)'} onBlur={e=>e.currentTarget.style.borderColor='var(--border-default)'}
                 style={{ width:90, height:T.h.lg, padding:'10px 16px', borderRadius:10, border:'1px solid var(--border-default)', background:'var(--bg-elevated)', color:'var(--text-primary)', fontSize:14, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', textAlign:'right', outline:'none', transition:'border-color 0.14s' }}/>
-              <span style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily: T.font.sans }}>{X ? X.ageNote : 'Μειωμένη κλίμακα νέων (έως 30 ετών).'}</span>
+            </div>
+          )}
+          {elpForm==='sole'&&(
+            <div style={{ display:'flex', flexDirection:'column', gap: 4, minWidth:150 }}>
+              <span style={{ fontSize:12, color:'var(--text-secondary)', fontFamily: T.font.sans, fontWeight:500 }}>{X ? X.children : 'Εξαρτώμενα τέκνα'}<InfoHint>{X ? X.childrenNote(art15ZeroChildren(year)) : <>Μειωμένοι συντελεστές στα τρία πρώτα κλιμάκια. Με {art15ZeroChildren(year)} ή περισσότερα, μηδενικός φόρος στα δύο πρώτα.</>}</InfoHint></span>
+              <input aria-label={X ? X.children : 'Εξαρτώμενα τέκνα'} type="number" inputMode="numeric" min={0} max={20} value={children} onKeyDown={e=>{ if(e.key==='-'||e.key==='e'||e.key==='+'||e.key==='.'||e.key===',') e.preventDefault() }} onChange={e=>updateChildren(e.target.value===''?'':Math.min(20,Math.max(0,Math.floor(Number(e.target.value)||0))))}
+                onFocus={e=>e.currentTarget.style.borderColor='var(--accent)'} onBlur={e=>e.currentTarget.style.borderColor='var(--border-default)'}
+                style={{ width:90, height:T.h.lg, padding:'10px 16px', borderRadius:T.radius.inner, border:'1px solid var(--border-default)', background:'var(--bg-elevated)', color:'var(--text-primary)', fontSize:14, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', textAlign:'right', outline:'none', transition:'border-color 0.14s' }}/>
             </div>
           )}
           {elpForm==='company'&&(
@@ -994,6 +1002,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
           xferPrice={xferPrice} setXferPrice={setXferPrice} prop={prop} xferFirstHome={xferFirstHome}
           setXferFirstHome={setXferFirstHome} xferAgent={xferAgent} setXferAgent={setXferAgent}
           xferMarried={xferMarried} setXferMarried={setXferMarried} xferChildren={xferChildren} setXferChildren={setXferChildren}
+          xferResidence={xferResidence} setXferResidence={setXferResidence} xferArt42={xferArt42} setXferArt42={setXferArt42} xferDate={xferDate} setXferDate={setXferDate}
           xferEffectivePrice={xferEffectivePrice} xfer={xfer}
         />
 

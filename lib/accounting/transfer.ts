@@ -11,6 +11,9 @@
 //   καλών το λέει όταν ο κατασκευαστής δεν έχει υπαχθεί. Πρώτη κατοικία:
 //   απαλλαγή ΦΜΑ έως όριο αξίας. Επιπλέον: συμβολαιογραφικά, δικηγόρος (προαιρετικός),
 //   μεσιτική αμοιβή, τέλη Κτηματολογίου, πιστοποιητικά.
+//   Αγοραστής κατοικίας φορολογικός κάτοικος εκτός ΕΕ/ΕΟΧ, οριστικό συμβόλαιο από
+//   1.7.2027: 15% συν 3% υπέρ δήμων (άρθρο 27 παρ. 1Α ΚΦΠερ), εκτός αν είναι
+//   δικαιούχος του άρθρου 42.
 // ΠΩΛΗΣΗ: μεσιτική αμοιβή, ΠΕΑ, ταυτότητα κτιρίου (μηχανικός), φόρος υπεραξίας 15%
 //   (σε ΑΝΑΣΤΟΛΗ) και καθαρό τίμημα μετά τα κόστη.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -36,6 +39,32 @@ export const TRANSFER_TAX_RATE = 0.0309       // ΦΜΑ 3% + 3% υπέρ δήμ�
 // κομμάτι· το transfer.test.ts ελέγχει ότι συνθέτουν το ίδιο ποσοστό.
 export const TRANSFER_TAX_MAIN_RATE = 0.03     // άρθρο 27 παρ. 1 ν. 5219/2025
 export const MUNICIPAL_SURCHARGE_RATE = 0.03   // άρθρο 27 παρ. 5 ν. 5219/2025, επί του φόρου
+// ═══ ΑΓΟΡΑΣΤΗΣ ΚΑΤΟΙΚΙΑΣ ΦΟΡΟΛΟΓΙΚΟΣ ΚΑΤΟΙΚΟΣ ΕΚΤΟΣ ΕΕ/ΕΟΧ: 15% ═══════════════
+// Αρθρο 16 ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026, σελ. 8908), νέα παρ. 1Α άρθρου
+// 27 ΚΦΠερ: «Κατά παρέκκλιση της παρ. 1, σε περίπτωση αγοράς κατοικίας από
+// φυσικό πρόσωπο που, κατά τον χρόνο γένεσης της φορολογικής υποχρέωσης, είναι
+// φορολογικός κάτοικος χώρας εκτός της Ευρωπαϊκής Ένωσης και του Ευρωπαϊκού
+// Οικονομικού Χώρου, ο φόρος μεταβίβασης υπολογίζεται σε δεκαπέντε τοις εκατό
+// (15%) επί της φορολογητέας αξίας της κατοικίας. Το πρώτο εδάφιο δεν ισχύει σε
+// περίπτωση αγοράς κατοικίας από δικαιούχους απαλλαγής του άρθρου 42.» Ισχύς,
+// άρθρο 53 παρ. 8: «για οριστικά συμβόλαια που καταρτίζονται από την 1η.7.2027
+// και μετά». Το ίδιο κείμενο παραθέτει η εγκύκλιος ΑΑΔΕ Ο.3055/2026.
+//
+// Ο ΠΡΟΣΘΕΤΟΣ 3% ΥΠΕΡ ΔΗΜΩΝ ΜΕΝΕΙ. Η παρ. 5 του ίδιου άρθρου 27 ΚΦΠερ (ΦΕΚ Α΄
+// 130/2025) τον επιβάλλει «Επί του οφειλόμενου φόρου με βάση το παρόν άρθρο»· η
+// παρ. 1Α είναι μέρος του άρθρου, άρα 15% × 1,03 = 15,45%. Ανάγνωση της
+// εφαρμογής: ούτε ο νόμος ούτε η εγκύκλιος το λένε ρητά για την 1Α.
+//
+// ΑΡΘΡΟ 42 ΚΦΠερ (δικαιούχοι της απαλλαγής πρώτης κατοικίας): αγοραστής που
+// «κατοικεί μόνιμα στην Ελλάδα ή προτίθεται να εγκατασταθεί σε αυτή» και είναι
+// Ελληνας, ομογενής από Αλβανία, Τουρκία ή την πρώην ΕΣΣΔ, πολίτης ΕΕ/ΕΟΧ,
+// αναγνωρισμένος πρόσφυγας ή πολίτης τρίτης χώρας επί μακρόν διαμένων. Η
+// απαλλαγή πρώτης κατοικίας δίνεται μόνο σε αυτούς, οπότε όποιος τη ζητά είναι
+// στην εξαίρεση. Διαβάστηκε 07.12.2026 ΑΠΟ ΕΡΓΑΛΕΙΟ στο PDF του Εθνικού
+// Τυπογραφείου.
+export const NON_EU_BUYER_TRANSFER_TAX = { mainRate: 0.15, from: '2027-07-01' } as const
+/** Φορολογική κατοικία του αγοραστή: 'eu' σημαίνει Ελλάδα, άλλο κράτος της ΕΕ ή του ΕΟΧ. */
+export type BuyerTaxResidence = 'eu' | 'non_eu'
 // ═══ Η ΑΝΑΣΤΟΛΗ ΤΟΥ ΦΠΑ ΣΤΑ ΝΕΟΔΜΗΤΑ, ΓΡΑΜΜΕΝΗ ΜΙΑ ΦΟΡΑ ══════════════════════
 // Ο συντελεστής υπάρχει για να ΛΕΓΕΤΑΙ, όχι για να χρεώνεται: η αναστολή έχει
 // παραταθεί κάθε χρόνο από το 2019, τελευταία με το άρθρο 17 ν. 5355/2026
@@ -126,6 +155,14 @@ export interface TransferInput {
   married?: boolean
   /** Προστατευόμενα τέκνα (προσαύξηση ορίου απαλλαγής). */
   children?: number
+  /** Φορολογική κατοικία του αγοραστή κατά τη σύνταξη του συμβολαίου. Default 'eu'. */
+  buyerTaxResidence?: BuyerTaxResidence
+  /** Ο αγοραστής είναι δικαιούχος του άρθρου 42 ΚΦΠερ (εξαίρεση από τον 15%). */
+  art42Beneficiary?: boolean
+  /** Ημερομηνία οριστικού συμβολαίου (ISO). Χωρίς αυτήν, αγορά που έρχεται: ο 15% ισχύει. */
+  contractDate?: string
+  /** Το ακίνητο είναι κατοικία. Default true· ο 15% αφορά μόνο «αγορά κατοικίας». */
+  dwelling?: boolean
   /** Χρήση μεσίτη (αμοιβή + ΦΠΑ). */
   useAgent?: boolean
   agentRatePct?: number
@@ -176,8 +213,22 @@ export function firstHomeExemption(input: Pick<TransferInput, 'married' | 'child
  * Η καρτέλα Δάνειο το είχε γραμμένο αλλιώς, με δικό της αντίγραφο του πίνακα,
  * και χρέωνε όλη την τιμή μόλις περνούσε το όριο (6.798€ αντί για 618€).
  */
-export function transferTaxOn(value: number, exemption = 0): number {
-  return centsOr0(Math.max(0, pos(value) - pos(exemption)) * TRANSFER_TAX_RATE)
+export function transferTaxOn(value: number, exemption = 0, rate: number = TRANSFER_TAX_RATE): number {
+  return centsOr0(Math.max(0, pos(value) - pos(exemption)) * rate)
+}
+
+/** Πέφτει η αγορά στην παρ. 1Α άρθρου 27 ΚΦΠερ (15%); */
+export function nonEuBuyerRateApplies(input: Pick<TransferInput, 'buyerTaxResidence' | 'art42Beneficiary' | 'contractDate' | 'dwelling' | 'firstHome'>): boolean {
+  if (input.buyerTaxResidence !== 'non_eu') return false
+  if (input.dwelling === false) return false
+  // Η απαλλαγή πρώτης κατοικίας προϋποθέτει δικαιούχο του άρθρου 42.
+  if (input.art42Beneficiary || input.firstHome) return false
+  return !input.contractDate || input.contractDate.slice(0, 10) >= NON_EU_BUYER_TRANSFER_TAX.from
+}
+
+/** Ο συνολικός συντελεστής του φόρου μεταβίβασης, μαζί με τον 3% υπέρ δήμων. */
+export function transferTaxRateFor(input: Parameters<typeof nonEuBuyerRateApplies>[0]): number {
+  return nonEuBuyerRateApplies(input) ? NON_EU_BUYER_TRANSFER_TAX.mainRate * (1 + MUNICIPAL_SURCHARGE_RATE) : TRANSFER_TAX_RATE
 }
 
 /** Δομημένη εκτίμηση κόστους αγοράς ή πώλησης. */
@@ -197,8 +248,11 @@ export function transferCosts(input: TransferInput): TransferResult {
       lines.push({ key: 'vat', label: 'ΦΠΑ νεόδμητου (24%)', amount: centsOr0(price * NEW_BUILD_VAT_RATE), note: 'Αντί φόρου μεταβίβασης, για νεόδμητα από κατασκευαστή.' })
     } else {
       const exemption = input.firstHome ? firstHomeExemption(input) : 0
-      lines.push({ key: 'transferTax', label: 'Φόρος μεταβίβασης (3,09%)', amount: transferTaxOn(taxBase, exemption),
-        note: input.firstHome ? `Μετά απαλλαγή πρώτης κατοικίας έως ${fe(Math.round(exemption))}.` : 'Επί της μεγαλύτερης μεταξύ τιμήματος και αντικειμενικής.' })
+      const rate = transferTaxRateFor(input)
+      const nonEu = rate !== TRANSFER_TAX_RATE
+      lines.push({ key: 'transferTax', label: `Φόρος μεταβίβασης (${pct(rate)})`, amount: transferTaxOn(taxBase, exemption, rate),
+        note: nonEu ? `Αγοραστής φορολογικός κάτοικος εκτός ΕΕ/ΕΟΧ: ${fn(NON_EU_BUYER_TRANSFER_TAX.mainRate * 100)}% συν ${fn(MUNICIPAL_SURCHARGE_RATE * 100)}% υπέρ δήμων, για οριστικά συμβόλαια από ${grDate(NON_EU_BUYER_TRANSFER_TAX.from)} (άρθρο 27 παρ. 1Α ΚΦΠερ).`
+          : input.firstHome ? `Μετά απαλλαγή πρώτης κατοικίας έως ${fe(Math.round(exemption))}.` : 'Επί της μεγαλύτερης μεταξύ τιμήματος και αντικειμενικής.' })
     }
     // Συμβολαιογραφικά (κλιμακωτά ~0,8% + ΦΠΑ), δικηγόρος, μεσίτης, Κτηματολόγιο, πιστοποιητικά.
     lines.push({ key: 'notary', label: 'Συμβολαιογραφικά', amount: centsOr0(notaryFee(taxBase) * (1 + VAT)), note: NOTARY_NOTE })
