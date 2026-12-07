@@ -112,6 +112,7 @@ export const RETURNS_EN = {
   // ── roi/Bits.tsx ──
   whatItMeans: (p0: string | number) => `What it means: ${p0}`,
   returnGrade: 'Return grade',
+  gradeWord: 'Grade',
   conditionsAndRisk: (p0: string | number) => `Conditions and risk: ${p0}`,
   caution: 'Caution:',
   source: (p0: string | number) => `Source: ${p0}`,

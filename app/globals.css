@@ -906,6 +906,47 @@ body {
   .po-choice:hover { background: var(--bg-hover); border-color: var(--border-strong); }
 }
 
+/* ═══ .roi-hero · Η ΚΟΡΥΦΗ ΤΗΣ ΑΠΟΔΟΣΗΣ ═══════════════════════════════════════
+   Ενας αριθμός (καθαρή απόδοση), ο βαθμός σε μία ήσυχη γραμμή, τρεις αριθμοί
+   στήριξης σε σειρά χωρίς δικά τους πλαίσια και η πηγή των εσόδων στο τέλος.
+   Στο τηλέφωνο οι τρεις γίνονται λίστα «ετικέτα αριστερά, τιμή δεξιά»: τρία
+   πλακίδια δύο στηλών έσπαγαν τις ετικέτες σε δύο γραμμές. */
+.roi-hero {
+  display: flex; flex-direction: column; gap: 16px; padding: 24px;
+  background: var(--bg-surface); border: 1px solid var(--border-subtle);
+  border-radius: var(--radius); box-shadow: var(--elev-1);
+}
+.roi-metric { min-width: 0; }
+.roi-metric-label { font-size: var(--fs-note); line-height: 16px; color: var(--text-secondary); }
+.roi-metric-num { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; }
+.roi-metric-value {
+  font-size: 20px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums; color: var(--text-primary); white-space: nowrap;
+}
+.roi-metric-sub { font-size: var(--fs-xs); line-height: 1.4; color: var(--text-tertiary); }
+.roi-metric-hero .roi-metric-label { font-size: var(--fs-base); }
+.roi-metric-hero .roi-metric-num { margin-top: 8px; }
+.roi-metric-hero .roi-metric-value { font-size: 40px; line-height: 1.05; letter-spacing: -0.02em; }
+.roi-hero-grade { margin: -8px 0 0; font-size: var(--fs-note); line-height: 16px; color: var(--text-tertiary); }
+.roi-hero-row {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px;
+  padding-top: 16px; border-top: 1px solid var(--border-subtle);
+}
+.roi-inputs > .acc-toggle { min-height: 24px; } /* 16 + 24 + 16 = 56, όσο οι κλειστές ενότητες */
+.roi-hero-note {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  font-size: var(--fs-xs); line-height: 1.5; color: var(--text-tertiary);
+}
+@media (max-width: 560px) {
+  .roi-hero { padding: 16px; }
+  .roi-metric-hero .roi-metric-value { font-size: 36px; }
+  .roi-hero-row { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 0; }
+  .roi-hero-row .roi-metric { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; }
+  .roi-hero-row .roi-metric + .roi-metric { border-top: 1px solid var(--border-subtle); }
+  .roi-hero-row .roi-metric-num { flex-direction: column; align-items: flex-end; gap: 0; margin-top: 0; text-align: right; }
+  .roi-hero-row .roi-metric-value { font-size: 17px; }
+}
+
 /* ── .po-hov-fill · Η ΤΡΙΤΗ ΑΙΩΡΗΣΗ ΠΟΥ ΓΡΑΦΟΤΑΝ ΜΕ ΤΟ ΧΕΡΙ ────────────────
    ΤΟ ΣΧΗΜΑ. «Στην ηρεμία διάφανο, στην αιώρηση γεμίζει» — είκοσι δύο σημεία
    το έγραφαν ως ζεύγος `onMouseEnter`/`onMouseLeave` που πειράζει το
@@ -8189,18 +8230,11 @@ h1, h2, h3, h4, details > summary, th, dt { text-wrap: balance; }
      διαδρομή», «Στοιχεία υπολογισμού»…· Λογαριασμός: «Εφαρμογή κινητού»). Δεν
      λένε τίποτα που δεν λέει ο τίτλος· στο τηλέφωνο ο υπότιτλος παίρνει τη
      θέση τους. */
-  .roi-sec-ico, .rm-app-ico { display: none !important; }
+  .rm-app-ico { display: none !important; }
   /* Οι κάρτες του «Έρχονται» έχουν ελάχιστο ύψος για να ισιώνουν σε δύο
      στήλες· σε μία στήλη άφηνε κενό 50 εικονοστοιχείων κάτω από κάθε κείμενο. */
   .rm-item { min-height: 0 !important; }
 
-  /* Ο βαθμός απόδοσης: το γράμμα δίπλα στον τίτλο και τη μπάρα, η εξήγηση από
-     κάτω σε όλο το πλάτος. Ηταν στήλη 221 από 343. */
-  .roi-grade { display: grid !important; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px !important; align-items: center !important; }
-  .roi-grade > .roi-grade-mark { grid-row: 1 / span 2; width: 52px !important; height: 52px !important; }
-  .roi-grade > .roi-grade-main { display: contents; }
-  .roi-grade > .roi-grade-main > * { grid-column: 2; }
-  .roi-grade > .roi-grade-main > .roi-grade-note { grid-column: 1 / -1; margin-top: 12px !important; }
 
   /* Κεφαλίδα ενότητας με υπότιτλο ΚΑΙ ενέργεια (SecHdr): η ενέργεια μένει στη
      σειρά του τίτλου, ο υπότιτλος πιάνει όλο το πλάτος από κάτω. Στα

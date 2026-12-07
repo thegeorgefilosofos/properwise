@@ -137,7 +137,7 @@ import SmartSuggestions from './components/SmartSuggestions';
 import { TEMPLATES, ITEM_TAGS, RECURRING_OPTIONS as TASK_RECURRING } from './components/checklist/model';
 import { TASK_CATEGORIES, TASK_PRIORITIES, TASK_STATUSES } from '@/lib/checklist/taxonomy';
 import { LeversSection, SourcesCard } from './components/roi/ClosingSections';
-import { GradeCard } from './components/roi/Bits';
+import { GradeLine } from './components/roi/Bits';
 import { SensitivitySection } from './components/roi/InvestSections';
 import { HistorySection } from './components/roi/MarketSections';
 import { sensitivityScenarios, SENSITIVITY_DEFS } from './components/roi/model';
@@ -824,7 +824,7 @@ async function main() {
     ['αποδόσεις: σύγκριση ακινήτων', () => createElement(TabComparison, { properties: props12, userId: 'u1', onNavigate: nav } as never)],
     ['αποδόσεις: μοχλοί', () => createElement(LeversSection, { pro: false })],
     ['αποδόσεις: πηγές', () => createElement(SourcesCard)],
-    ['αποδόσεις: βαθμός', () => createElement(GradeCard, { grade: { grade: 'B', score: 70, label: 'Πολύ καλή απόδοση' }, note: 'x' })],
+    ['αποδόσεις: βαθμός', () => createElement(GradeLine, { grade: { grade: 'B', score: 70, label: 'Πολύ καλή απόδοση' }, note: 'x' })],
     ['αποδόσεις: ευαισθησία', () => createElement(SensitivitySection, { scenarios: sensitivityScenarios({ nVal: 200000, ltv: '50', loanRate: '4', nLoanYears: 20, grossYieldExact: 5, opexPctOfRent: 20, ifree: '0', netYield: 4, nAppr: 2 }), term: 'short', breakEvenOcc: 55 })],
     ['αποδόσεις: ιστορική διαδρομή', () => createElement(HistorySection, { histYears: '10', setHistYears: nav, hist: [{ year: 2016, value: 100 }, { year: 2026, value: 150 }], histStart: 100, histEnd: 150 } as never)],
     // Φάση 13: Σχεδιασμός, Χαρτοφυλάκιο, συνεργάτες, υπόλοιπος Λογαριασμός
