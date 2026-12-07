@@ -713,7 +713,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
 
   const statement:IncomeStatement = useMemo(()=>incomeStatement(
     businessMode
-      ? { regime:'business', grossIncome, businessForm:elpForm, taxpayerAge: age||undefined,
+      ? { regime:'business', taxYear: year, grossIncome, businessForm:elpForm, taxpayerAge: age||undefined,
           firstThreeYears: firstYears, companyDistribution: elpForm==='company'&&distribution!=='' ? Number(distribution)/100 : 0,
           // Για επιχείρηση ο ΕΝΦΙΑ ΕΚΠΙΠΤΕΙ → τον περνάμε στα εκπιπτόμενα, όχι ως μη-εκπεστέο τέλος.
           itemizedExpenses:deductibleTotal+enfia, depreciation:inventoryDepr, buildingDepreciation:buildingDepr, loanInterest:loanInterestYear,
