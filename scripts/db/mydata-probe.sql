@@ -435,11 +435,11 @@ begin
   perform public.mydata_sync_end(l1, (r->>'lease')::uuid, null, 0);
   r2 := public.mydata_sync_begin(l1, 'manual', l1, 'ad000000-0000-4000-8000-0000000000a1');
   if (r2->>'ok')::boolean or r2->>'reason' <> 'too_soon' or r2->>'retryAt' is null then
-    raise exception 'ΟΡΙΟ: «Φέρε παραστατικά» δύο φορές μέσα σε 5 λεπτά: %', r2;
+    raise exception 'ΟΡΙΟ: «Άντληση» δύο φορές μέσα σε 5 λεπτά: %', r2;
   end if;
   -- Το όριο είναι ΑΝΑ ΠΕΛΑΤΗ: μετράει η ώρα της άδειας του Π1.
   if (select last_manual_at from public.mydata_consents where client_id = 'ad000000-0000-4000-8000-0000000000a1' and revoked_at is null) is null then
-    raise exception 'ΑΝΑ ΠΕΛΑΤΗ: η ώρα του «Φέρε παραστατικά» δεν γράφτηκε στον πελάτη';
+    raise exception 'ΑΝΑ ΠΕΛΑΤΗ: η ώρα του «Άντληση» δεν γράφτηκε στον πελάτη';
   end if;
   -- Ε2: άντληση που άφησε σελίδες (σημείο συνέχισης) συνεχίζει αμέσως με το
   -- επόμενο πάτημα, χωρίς το όριο των 5 λεπτών και χωρίς cron.
@@ -888,7 +888,7 @@ begin
   select * into c from public.mydata_consents where id = k;
   if c.status <> 'forbidden' or c.next_retry_at is not null then raise exception '403: έπρεπε «forbidden» χωρίς αυτόματη επανάληψη'; end if;
   select count(*) into n from public.mydata_sync_targets(l1, lease, 'manual');
-  if n <> 1 then raise exception '403: το «Φέρε παραστατικά» του λογιστή έπρεπε να ξαναδοκιμάσει'; end if;
+  if n <> 1 then raise exception '403: την «Άντληση» του λογιστή έπρεπε να ξαναδοκιμάσει'; end if;
 
   perform public.mydata_client_done(lease, k, 'Ocp-Apim-Subscription-Key abcd invalid', 0, false);
   if (select last_error_code from public.mydata_consents where id = k) <> 'unknown' then raise exception 'ΔΙΑΡΡΟΗ: ελεύθερο κείμενο γράφτηκε ως σφάλμα'; end if;

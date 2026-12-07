@@ -88,7 +88,7 @@ export default function MydataConsent({ userId, allowed = false }: { userId: str
     <SetRow title="myDATA από τον λογιστή" desc={MYDATA_CONSENT_TITLE}>
       {words?.mydataAccess && <p style={{ ...TT.bodySm, margin: `0 0 ${T.sp.sm}px`, color: 'var(--text-secondary)' }}>{words.mydataAccess}</p>}
       <div className="act-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <Btn variant="secondary" href="/paketa">Δες τα πακέτα</Btn>
+        <Btn variant="secondary" href="/paketa">Προβολή πακέτων</Btn>
       </div>
     </SetRow>
   );

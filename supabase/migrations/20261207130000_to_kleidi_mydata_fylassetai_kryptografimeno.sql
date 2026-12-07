@@ -189,7 +189,7 @@ begin
 end $$;
 
 -- ── 6. ΤΟ ΚΕΙΜΕΝΟ ΤΗΣ ΣΥΝΔΕΣΗΣ ΛΕΕΙ ΤΩΡΑ ΟΤΙ ΤΟ ΚΛΕΙΔΙ ΦΥΛΑΣΣΕΤΑΙ ───────────
--- Ιδιο με το lib/mydata/selfText.ts. Η έκδοση 2026-12-07 δεν δόθηκε ποτέ
+-- Ιδιο με το lib/mydata/selfText.ts (2026-12-07.3). Η έκδοση 2026-12-07 δεν δόθηκε ποτέ
 -- (σημαία κλειστή) και δεν γίνεται πια δεκτή: έλεγε «δεν το φυλάμε».
 create or replace function private.mydata_self_text_ok(p_version text, p_hash text)
 returns boolean
@@ -198,6 +198,6 @@ immutable
 set search_path = ''
 as $$
   select (p_version, p_hash) in (
-    ('2026-12-07.2', '5ae9724375529e06db3e1b320ab7f4d2484c0bc68900193cd1a30bcaa7a033e2'));
+    ('2026-12-07.3', '1f2c1fad2cc49a29e7d869b6a49fef389f83a20b98c54eed5f34cdecbe47cc7f'));
 $$;
 revoke all on function private.mydata_self_text_ok(text, text) from public, anon, authenticated;

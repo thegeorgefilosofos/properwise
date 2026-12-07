@@ -658,7 +658,7 @@ export default function AccountantDossier({
           <div style={{ margin: '14px 0 0' }}>
             <Btn variant="ghost" onClick={() => setListOpen(o => !o)} expanded={listOpen}>
               <ChevronRight size={14} style={{ transform: listOpen ? 'rotate(90deg)' : 'none', transition: 'transform 0.18s' }} />
-              {D ? (listOpen ? D.close : D.open) : listOpen ? 'Κλείσε τον κατάλογο' : 'Δες τι θα χρειαστεί ο λογιστής'}
+              {D ? (listOpen ? D.close : D.open) : listOpen ? 'Κλείσιμο καταλόγου' : 'Τι θα χρειαστεί ο λογιστής'}
             </Btn>
           </div>
         )}

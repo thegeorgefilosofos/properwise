@@ -7,8 +7,8 @@
 // των Δαπανών, πάνω από τα «Από το myDATA»:
 //
 //   «Μόνος μου»          το δικό σου κλειδί ΑΑΔΕ σε τρία βήματα (selfText.ts),
-//                        επικόλληση ΜΙΑ φορά, «Σύνδεση και λήψη». Μετά «Φέρε».
-//   «Μέσω του λογιστή»   χωρίς λογιστή: «Στείλε τον σύνδεσμο». Με λογιστή:
+//                        επικόλληση ΜΙΑ φορά, «Σύνδεση και άντληση». Μετά «Άντληση από myDATA».
+//   «Μέσω του λογιστή»   χωρίς λογιστή: «Κοινοποίηση συνδέσμου». Με λογιστή:
 //                        «Επιτρέπω» με ένα πάτημα. Τα φέρνει εκείνος.
 //
 // Ε2β (απόφαση ιδιοκτήτη 7/12/2026): το κλειδί φυλάσσεται κρυπτογραφημένο στο
@@ -48,14 +48,14 @@ const CONNECT_FAIL: Record<string, string> = {
 };
 
 const FETCH_FAIL: Record<string, string> = {
-  disabled: 'Η λήψη από το myDATA δεν έχει ανοίξει ακόμη.',
+  disabled: 'Η άντληση από το myDATA δεν έχει ανοίξει ακόμη.',
   bad_user: 'Το όνομα χρήστη γράφεται χωρίς κενά.',
   bad_key_shape: 'Το κλειδί έχει μόνο λατινικά γράμματα και ψηφία, χωρίς κενά.',
   no_key: 'Επικόλλησε όνομα χρήστη και κλειδί.',
   auth: 'Η ΑΑΔΕ δεν δέχτηκε το όνομα χρήστη και το κλειδί. Αντέγραψέ τα ξανά από τη λίστα «Χρήστες».',
   key_rejected: 'Η ΑΑΔΕ δεν δέχεται πια το κλειδί και το σβήσαμε. Βγάλε νέο στη λίστα «Χρήστες» και επικόλλησέ το εδώ.',
-  too_soon: 'Μόλις έφερες. Ξαναδοκίμασε σε λίγα λεπτά.',
-  busy: 'Η λήψη τρέχει ήδη.',
+  too_soon: 'Η άντληση μόλις έγινε. Νέα άντληση σε λίγα λεπτά.',
+  busy: 'Η άντληση τρέχει ήδη.',
   no_consent: 'Η σύνδεση δεν ισχύει πια. Σύνδεσε ξανά.',
   anonymous: 'Συνδέσου ξανά στον λογαριασμό σου.',
 };
@@ -151,7 +151,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
     }
     setKey('');
     if (r.failed) return; // η κατάσταση της άδειας λέει γιατί (π.χ. η ΑΑΔΕ αρνείται το ΑΦΜ)
-    tell(added ? `Ήρθαν ${plural(added, 'νέο παραστατικό', 'νέα παραστατικά')}. Τα βλέπεις από κάτω.` : 'Τίποτα νέο. Ό,τι εκδοθεί με το ΑΦΜ σου έρχεται με το επόμενο «Φέρε».');
+    tell(added ? `Ήρθαν ${plural(added, 'νέο παραστατικό', 'νέα παραστατικά')}. Τα βλέπεις από κάτω.` : `Τίποτα νέο. Ό,τι εκδοθεί με το ΑΦΜ σου έρχεται με την επόμενη «Άντληση από myDATA».`);
     if (added) notify(`Από το myDATA: ${plural(added, 'νέο', 'νέα')}`);
     onFetched?.();
   };
@@ -254,12 +254,12 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
 
   // ── Η μία γραμμή κατάστασης ────────────────────────────────────────────────
   const refused = consent?.status === 'forbidden';
-  const status = !consent ? 'Φέρε τα έξοδά σου από την ΑΑΔΕ. Χωρίς κωδικούς TAXISnet.'
+  const status = !consent ? 'Άντληση των εξόδων σου από την ΑΑΔΕ. Χωρίς κωδικούς TAXISnet.'
     : viaAccountant ? (refused ? 'Η ΑΑΔΕ δεν δίνει στον λογιστή σου παραστατικά για το ΑΦΜ σου. Ζήτησέ του να ελέγξει την εξουσιοδότηση στο myAADE.' : clientSyncedLine(consent.lastSyncAt))
-    : refused ? 'Η ΑΑΔΕ δεν δίνει παραστατικά για το ΑΦΜ σου μέσω REST API. Συμβαίνει συνήθως σε ΑΦΜ χωρίς επιχείρηση. Δοκίμασε «Μέσω του λογιστή μου».'
-    : consent.status === 'error' ? 'Η τελευταία λήψη δεν ολοκληρώθηκε. Πάτα ξανά «Φέρε».'
-    : consent.lastSyncAt ? `Τελευταία λήψη: ${athensStamp(consent.lastSyncAt).slice(0, 10)}`
-    : 'Συνδεδεμένο. Πάτα «Φέρε» για την πρώτη λήψη.';
+    : refused ? 'Η ΑΑΔΕ δεν δίνει παραστατικά για το ΑΦΜ σου μέσω REST API. Συμβαίνει συνήθως σε ΑΦΜ χωρίς επιχείρηση. Η σύνδεση «Μέσω του λογιστή μου» λύνει το θέμα.'
+    : consent.status === 'error' ? 'Η τελευταία άντληση δεν ολοκληρώθηκε. Πάτα ξανά «Άντληση από myDATA».'
+    : consent.lastSyncAt ? `Τελευταία άντληση: ${athensStamp(consent.lastSyncAt).slice(0, 10)}`
+    : 'Συνδεδεμένο. Πάτα «Άντληση από myDATA» για την πρώτη άντληση.';
 
   const fields = (submit: () => void) => (
     <form onSubmit={e => { e.preventDefault(); submit(); }} autoComplete="on" className="form-row form-row-2" style={{ gap: T.sp.sm, alignItems: 'start' }}>
@@ -285,11 +285,11 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
       <div style={{ display: 'flex', alignItems: 'center', gap: T.sp.md, flexWrap: 'wrap' }}>
         <span style={{ ...TT.bodySm, color: 'var(--text-primary)', fontWeight: 700 }}>myDATA</span>
         <span role="status" aria-live="polite" style={{ ...TT.caption, flex: 1, minWidth: 160, color: refused ? 'var(--warning-on-container)' : undefined }}>
-          {busy === 'fetch' ? <><Busy />Φέρνω από την ΑΑΔΕ…</> : status}
+          {busy === 'fetch' ? <><Busy />Άντληση από την ΑΑΔΕ…</> : status}
         </span>
         {!consent && !open && <Btn variant="secondary" onClick={() => setOpen(true)}>Σύνδεση</Btn>}
         {isSelf && stored && !refused && (
-          <Btn variant="primary" onClick={() => void fetchNow(null)} disabled={busy !== null}>{busy === 'fetch' ? 'Φέρνω…' : 'Φέρε'}</Btn>
+          <Btn variant="primary" onClick={() => void fetchNow(null)} disabled={busy !== null}>{busy === 'fetch' ? 'Άντληση…' : 'Άντληση από myDATA'}</Btn>
         )}
         {isSelf && refused && !open && <Btn variant="secondary" onClick={() => { setOpen(true); setPath('accountant'); }}>Μέσω του λογιστή μου</Btn>}
       </div>
@@ -312,7 +312,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
           <Health text={MYDATA_SELF_HEALTH} on={health} set={setHealth} />
           <Points items={MYDATA_SELF_POINTS} />
           <div className="act-row" style={row}>
-            <Btn variant="primary" onClick={() => void connect()} disabled={busy !== null || !health || !credsOk}>{busy ? 'Σύνδεση…' : 'Σύνδεση και λήψη'}</Btn>
+            <Btn variant="primary" onClick={() => void connect()} disabled={busy !== null || !health || !credsOk}>{busy ? 'Σύνδεση…' : 'Σύνδεση και άντληση'}</Btn>
             <Btn variant="ghost" onClick={() => { setOpen(false); setPath(null); tell(''); }} disabled={busy !== null}>Άκυρο</Btn>
           </div>
         </>
@@ -324,10 +324,10 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
         : accountants.length === 0 ? (
           <>
             <p style={{ ...TT.bodySm, margin: 0, color: 'var(--text-secondary)' }}>
-              Ο λογιστής σου φέρνει τα παραστατικά με το δικό του κλειδί ΑΑΔΕ. Στείλε του τον σύνδεσμο. Μόλις τον ανοίξει, εδώ πατάς «Επιτρέπω».
+              Ο λογιστής σου φέρνει τα παραστατικά με το δικό του κλειδί ΑΑΔΕ. Κοινοποίησέ του τον σύνδεσμο. Μόλις τον ανοίξει, εδώ πατάς «Επιτρέπω».
             </p>
             <div className="act-row" style={row}>
-              <Btn variant="primary" onClick={() => void sendLink()} disabled={busy !== null}>{busy === 'link' ? 'Ετοιμάζω…' : 'Στείλε τον σύνδεσμο'}</Btn>
+              <Btn variant="primary" onClick={() => void sendLink()} disabled={busy !== null}>{busy === 'link' ? 'Προετοιμασία…' : 'Κοινοποίηση συνδέσμου'}</Btn>
               <Btn variant="ghost" onClick={() => { setOpen(false); setPath(null); tell(''); }} disabled={busy !== null}>Άκυρο</Btn>
             </div>
           </>
@@ -355,7 +355,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
         <>
           {fields(() => void fetchNow(credsOk ? { aadeUserId: user.trim(), key: key.trim() } : null))}
           <div className="act-row" style={row}>
-            <Btn variant="primary" onClick={() => void fetchNow({ aadeUserId: user.trim(), key: key.trim() })} disabled={busy !== null || !credsOk}>{busy === 'fetch' ? 'Φέρνω…' : 'Φέρε'}</Btn>
+            <Btn variant="primary" onClick={() => void fetchNow({ aadeUserId: user.trim(), key: key.trim() })} disabled={busy !== null || !credsOk}>{busy === 'fetch' ? 'Άντληση…' : 'Άντληση από myDATA'}</Btn>
           </div>
         </>
       )}

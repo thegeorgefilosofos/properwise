@@ -6,7 +6,7 @@
 // κουμπί, άλλο λεκτικό) έστελνε. Ο λογιστής δεν έβλεπε τι ακριβώς θα διάβαζε ο
 // πελάτης ούτε μπορούσε να του το στείλει εκεί που απαντά, στο τηλέφωνό του.
 //
-// ΤΙ ΚΑΝΕΙ ΤΩΡΑ. Δείχνει τι ζητιέται, δέχεται σημείωση και ρωτά «Στείλε με».
+// ΤΙ ΚΑΝΕΙ ΤΩΡΑ. Δείχνει τι ζητιέται, δέχεται σημείωση και ρωτά «Αποστολή με».
 // Το αίτημα γράφεται ΠΑΝΤΑ στην εφαρμογή (ο ιδιοκτήτης το βλέπει στη Λογιστική
 // του, το ιστορικό μένει). Αν διαλέχτηκε email, WhatsApp, Viber ή SMS, μετά την
 // καταγραφή το παράθυρο δίνει σύνδεσμο που ανοίγει την εφαρμογή με έτοιμο
@@ -99,7 +99,7 @@ export default function RequestSheet({ target, year, from, onClose, onSend }: {
         <>
           <Btn variant="ghost" onClick={onClose} disabled={busy}>{A ? A.cancel : 'Ακύρωση'}</Btn>
           <Btn variant="primary" onClick={() => void send()} disabled={busy || !chosen.length} describedBy={external ? hintId : undefined}>
-            {A ? (busy ? A.sending : external ? A.sendWith(ch) : A.send) : busy ? 'Αποστολή…' : ch === 'email' ? 'Στείλε με email' : external ? `Στείλε με ${ASK_CHANNEL_LABEL[ch]}` : 'Στείλε'}
+            {A ? (busy ? A.sending : external ? A.sendWith(ch) : A.send) : busy ? 'Αποστολή…' : ch === 'email' ? 'Αποστολή με email' : external ? `Αποστολή με ${ASK_CHANNEL_LABEL[ch]}` : 'Αποστολή'}
           </Btn>
         </>
       )}>
@@ -143,13 +143,13 @@ export default function RequestSheet({ target, year, from, onClose, onSend }: {
 
           {/* ΜΟΝΟ ΜΕ ΔΕΥΤΕΡΟ ΚΑΝΑΛΙ ΥΠΑΡΧΕΙ ΕΠΙΛΟΓΗ. Σήμερα το γραφείο δεν βλέπει
               email ή κινητό του πελάτη (lib/data/accountant.ts), οπότε το αίτημα
-              φεύγει στην εφαρμογή και η ομάδα «Στείλε με» με ένα πλακίδιο θα ήταν
+              φεύγει στην εφαρμογή και η ομάδα «Αποστολή με» με ένα πλακίδιο θα ήταν
               επιλογή χωρίς επιλογές. */}
           {channels.length === 1 ? (
             <p style={note}>{A ? A.inAppNote : 'Ο πελάτης το βλέπει στη Λογιστική του, μαζί με τη σημείωσή σου.'}</p>
           ) : (
           <div role="group" aria-labelledby={`${hintId}-l`}>
-            <p id={`${hintId}-l`} style={label}>{A ? A.sendWithLabel : 'Στείλε με'}</p>
+            <p id={`${hintId}-l`} style={label}>{A ? A.sendWithLabel : 'Αποστολή με'}</p>
             {/* ΚΑΘΕ ΣΕΙΡΑ ΓΕΜΙΖΕΙ ΤΟ ΠΛΑΤΟΣ: πέντε πλακίδια με πλάτος λεκτικού άφηναν
                 τη δεύτερη γραμμή με δύο κοντά κουτιά και κενό δεξιά. Κάθε πλακίδιο
                 ξεκινά από το λεκτικό του και μεγαλώνει ώσπου να κλείσει η σειρά. */}

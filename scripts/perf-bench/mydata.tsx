@@ -75,6 +75,7 @@ const CONSENT: Record<string, Row | null> = {
   // Ο ιδιοκτήτης με το δικό του κλειδί (7/12/2026): πριν και μετά τη σύνδεση.
   mydataSelfOpen: null,
   mydataViaAccountant: null,
+  mydataLinkInvite: null,
   mydataSelfRefused: { accountantId: 'u1', self: true, windowFrom: '2025-01-01', grantedAt: '2026-12-07T09:00:00Z', status: 'forbidden', lastSyncAt: SYNCED, lastNew: 0, error: 'forbidden', nextRetryAt: null },
   mydataSelfNoKey: { accountantId: 'u1', self: true, windowFrom: '2025-01-01', grantedAt: '2026-12-07T09:00:00Z', status: 'ok', lastSyncAt: SYNCED, lastNew: 0, error: null, nextRetryAt: null },
   mydataSelfConnected: { accountantId: 'u1', self: true, windowFrom: '2025-01-01', grantedAt: '2026-12-07T09:00:00Z', status: 'ok', lastSyncAt: SYNCED, lastNew: 6, error: null, nextRetryAt: null },
@@ -154,7 +155,7 @@ export function mydataRpc(which: string, fn: string): { data: unknown; error: { 
   const answers: Record<string, unknown> = {
     mydata_clients_status: CLIENTS[which] ?? [],
     mydata_my_consent: CONSENT[which] ?? null,
-    my_accountants: which === 'mydataConsentTwo'
+    my_accountants: which === 'mydataLinkInvite' ? [] : which === 'mydataConsentTwo'
       ? [{ accountantId: 'a1', name: 'Λογιστικό Γραφείο Υπόδειγμα', linkedAt: '2026-10-01T09:00:00Z' }, { accountantId: 'a2', name: 'Φοροτεχνικό Γραφείο Παράδειγμα', linkedAt: '2026-11-01T09:00:00Z' }]
       : [{ accountantId: 'a1', name: 'Λογιστικό Γραφείο Υπόδειγμα', linkedAt: '2026-10-01T09:00:00Z' }],
     mydata_doc_match: which === 'mydataInboxPay' ? TWIN : null,
@@ -211,6 +212,8 @@ export const MYDATA_VIEWS: Record<string, () => React.ReactElement> = {
   mydataSelfConnected: () => <Card><MydataConnect userId="u1" /></Card>,
   // Ο λογιστής: με λογιστή ήδη συνδεδεμένο, «Επιτρέπω» με ένα πάτημα.
   mydataViaAccountant: () => <Card><MydataConnect userId="u1" defaultOpen defaultPath="accountant" /></Card>,
+  // Χωρίς λογιστή: «Κοινοποίηση συνδέσμου».
+  mydataLinkInvite: () => <Card><MydataConnect userId="u1" defaultOpen defaultPath="accountant" /></Card>,
   // Η ΑΑΔΕ αρνείται το ΑΦΜ (ιδιώτης χωρίς επιχείρηση): προτείνει τον λογιστή.
   mydataSelfRefused: () => <Card><MydataConnect userId="u1" /></Card>,
   // Συνδεδεμένος, αλλά η ΑΑΔΕ απέρριψε το φυλαγμένο κλειδί: ξανά τα δύο πεδία.
