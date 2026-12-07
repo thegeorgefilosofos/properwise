@@ -257,15 +257,16 @@ export default async function Landing() {
           Ισομετρική στοίβα σε CSS 3D. Το HomeDepth γράφει πόσο κοντά στο κέντρο
           της οθόνης είναι (`--hm-open`)· με μειωμένη κίνηση μένει δεμένη. */}
       <section id="pos-leitourgei" className="hm-sec lp-reveal" style={{ scrollMarginTop: 72 }}>
-        <div className="hm-stack-wrap" style={wrap}>
+        <div className="hm-stack-wrap" style={wrap} data-depth="stack">
           <div>
             <h2 className="hm-h2">{HOME_STACK.h}</h2>
             <ol className="hm-steps">
               {HOME_STACK.layers.map(x => <li key={x.t}><b>{x.t}</b><span>{x.d}</span></li>)}
             </ol>
           </div>
-          <div className="hm-stack-stage" data-depth="" aria-hidden="true">
+          <div className="hm-stack-stage" aria-hidden="true">
             <div className="hm-stack" data-nohy=""><StackLayers /></div>
+            <div className="hm-stack-floor" />
           </div>
         </div>
       </section>

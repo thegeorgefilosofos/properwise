@@ -9,7 +9,8 @@ import { useEffect } from 'react';
 // αυτό το συστατικό γράφει μόνο τρεις αριθμούς σε κάθε `[data-depth]`:
 //   --hm-px, --hm-py   πού είναι ο δείκτης, από −0,5 ως 0,5 (μόνο με ποντίκι)
 //   --hm-sy         πού είναι το στοιχείο ως προς το κέντρο της οθόνης
-//   --hm-open       1 στο κέντρο της οθόνης, 0 μακριά του (η στοίβα δένει)
+//   --hm-open       1 στο κέντρο της οθόνης, 0 μακριά του
+//   --hm-p          πρόοδος της στοίβας στην κύλιση, 0 ως 1 (μόνο `data-depth="stack"`)
 // Το CSS (HomeStyles) τους μετατρέπει σε κλίση. Ενα `requestAnimationFrame`
 // ανά καρέ το πολύ, ακροατές `passive`, καμία διάταξη: μόνο `transform`.
 //
@@ -34,6 +35,15 @@ export default function HomeDepth() {
         el.style.setProperty('--hm-sy', sy.toFixed(3));
         // Πόσο «δεμένη» είναι η στοίβα: 1 στο κέντρο της οθόνης, 0 μακριά του.
         el.style.setProperty('--hm-open', Math.max(0, Math.min(1, 1 - Math.abs(sy) * 1.6)).toFixed(3));
+        // Η ΣΤΟΙΒΑ ΧΤΙΖΕΤΑΙ ΣΤΗΝ ΚΥΛΙΣΗ (v3, 07/12/2026): πρόοδος από 0 (η ενότητα
+        // μόλις μπαίνει από κάτω) ως 1 (η κορυφή της στο 15% της οθόνης). Το CSS
+        // κατεβάζει κάθε επίπεδο στη θέση του με τη σειρά· το `data-step` λέει
+        // ποιο βήμα της λίστας φωτίζεται.
+        if (el.dataset.depth === 'stack') {
+          const p = Math.max(0, Math.min(1, (vh - r.top) / (vh * 0.85)));
+          el.style.setProperty('--hm-p', p.toFixed(3));
+          el.dataset.step = String(Math.min(3, Math.floor(p * 4.2)));
+        }
         el.style.setProperty('--hm-px', px.toFixed(3));
         el.style.setProperty('--hm-py', py.toFixed(3));
       }
