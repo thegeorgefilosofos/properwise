@@ -72,8 +72,8 @@ ${/* ── ΤΟ HERO: Η ΜΑΚΕΤΑ ΚΑΙ ΤΡΕΙΣ ΚΑΡΤΕΣ (v7) ─�
    Αριστερά η μάσκα είναι πιο φαρδιά: εκεί το κάδρο κόβει τον γείτονα. */
 .hm-sv-board { position: absolute; inset: 0; }
 .hm-sv-img { position: absolute; inset: 0; background: center / cover no-repeat;
-  -webkit-mask-image: linear-gradient(180deg, transparent, #000 10%, #000 90%, transparent), linear-gradient(90deg, transparent, #000 18%, #000 93%, transparent);
-  -webkit-mask-composite: source-in; mask-image: linear-gradient(180deg, transparent, #000 10%, #000 90%, transparent), linear-gradient(90deg, transparent, #000 18%, #000 93%, transparent); mask-composite: intersect;
+  -webkit-mask-image: linear-gradient(180deg, transparent, black 10%, black 90%, transparent), linear-gradient(90deg, transparent, black 18%, black 93%, transparent);
+  -webkit-mask-composite: source-in; mask-image: linear-gradient(180deg, transparent, black 10%, black 90%, transparent), linear-gradient(90deg, transparent, black 18%, black 93%, transparent); mask-composite: intersect;
   background-image: image-set(url("/home/maketa-light-1x.avif") type("image/avif") 1x, url("/home/maketa-light-2x.avif") type("image/avif") 2x, url("/home/maketa-light-1x.webp") type("image/webp") 1x, url("/home/maketa-light-2x.webp") type("image/webp") 2x); }
 :root[data-pub="dark"] .hm-sv-img { background-image: image-set(url("/home/maketa-dark-1x.avif") type("image/avif") 1x, url("/home/maketa-dark-2x.avif") type("image/avif") 2x, url("/home/maketa-dark-1x.webp") type("image/webp") 1x, url("/home/maketa-dark-2x.webp") type("image/webp") 2x); }
 .hm-sv-cards { position: absolute; inset: 0; pointer-events: none; }
@@ -220,8 +220,8 @@ ${/* Οι εικόνες των βημάτων: ίδια φωτογράφιση 
 .hm-vig { position: relative; aspect-ratio: 4 / 3; margin: 0 0 12px; }
 @media (max-width: 640px) { .hm-vig { aspect-ratio: 16 / 9; } }
 .hm-vig-img { position: absolute; inset: 0; background: center / cover no-repeat;
-  -webkit-mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent), linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-  -webkit-mask-composite: source-in; mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent), linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-composite: intersect; }
+  -webkit-mask-image: linear-gradient(180deg, transparent, black 12%, black 88%, transparent), linear-gradient(90deg, transparent, black 8%, black 92%, transparent);
+  -webkit-mask-composite: source-in; mask-image: linear-gradient(180deg, transparent, black 12%, black 88%, transparent), linear-gradient(90deg, transparent, black 8%, black 92%, transparent); mask-composite: intersect; }
 .hm-vig-e9 { background-image: image-set(url("/home/vig-e9-light-1x.avif") type("image/avif") 1x, url("/home/vig-e9-light-2x.avif") type("image/avif") 2x, url("/home/vig-e9-light-1x.webp") type("image/webp") 1x, url("/home/vig-e9-light-2x.webp") type("image/webp") 2x); }
 .hm-vig-model { background-image: image-set(url("/home/vig-model-light-1x.avif") type("image/avif") 1x, url("/home/vig-model-light-2x.avif") type("image/avif") 2x, url("/home/vig-model-light-1x.webp") type("image/webp") 1x, url("/home/vig-model-light-2x.webp") type("image/webp") 2x); }
 :root[data-pub="dark"] .hm-vig-e9 { background-image: image-set(url("/home/vig-e9-dark-1x.avif") type("image/avif") 1x, url("/home/vig-e9-dark-2x.avif") type("image/avif") 2x, url("/home/vig-e9-dark-1x.webp") type("image/webp") 1x, url("/home/vig-e9-dark-2x.webp") type("image/webp") 2x); }
@@ -268,8 +268,8 @@ ${/* ΕΝΑ ΠΛΕΓΜΑ (v7, κριτική στοίχισης): κάθε εν�
   position: relative; isolation: isolate; display: grid; justify-items: center; align-items: start; height: clamp(400px, 34vw, 480px); padding-top: clamp(24px, 2.4vw, 32px);
   border-radius: 28px; overflow: clip;
   --hm-desk: image-set(url("/home/desk-light-1x.avif") type("image/avif") 1x, url("/home/desk-light-2x.avif") type("image/avif") 2x, url("/home/desk-light-1x.webp") type("image/webp") 1x, url("/home/desk-light-2x.webp") type("image/webp") 2x);
-  -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent), linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(180deg, #000 78%, transparent), linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-composite: intersect;
+  -webkit-mask-image: linear-gradient(180deg, black 78%, transparent), linear-gradient(90deg, transparent, black 6%, black 94%, transparent); -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(180deg, black 78%, transparent), linear-gradient(90deg, transparent, black 6%, black 94%, transparent); mask-composite: intersect;
 }
 ${/* Το γραφείο σε ψευδοστοιχείο, ώστε στην αντεστραμμένη ενότητα να καθρεφτίζεται
    και το φύλλο σχεδίου να μένει στην εξωτερική πλευρά, όχι στο κενό ανάμεσα. */''}
