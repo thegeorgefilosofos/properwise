@@ -145,7 +145,7 @@
     "lucide-react": "^1.87.0",
     "next": "^16.5.0",
     "pdf-lib": "1.17.1",
-    "pdfmake": "^0.3.15",
+    "pdfmake": "^0.3.16",
     "qrcode-generator": "^2.0.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
