@@ -94,7 +94,9 @@ for (const id of ['new-build-vat-suspension', 'vacant-rental-exemption', 'capita
 const shift = (d: string, days: number) => new Date(Date.parse(`${d}T12:00:00Z`) + days * 864e5).toISOString().slice(0, 10);
 for (const id of ['str-freeze', 'vacant-rental-exemption', 'renovation-39b', 'spiti-mou-3']) {
   const r = entry(id);
-  ok(`${id}: σε ισχύ σήμερα`, !!r && statusOf(r, '2026-10-18') === 'ok');
+  // «Σε ισχύ» = ούτε έληξε ούτε λήγει. Το αν το είδε άνθρωπος ('ok') ή μόνο
+  // εργαλείο ('unchecked', `checkedAt: null`) το φυλάει το guard-validity.
+  ok(`${id}: σε ισχύ σήμερα`, !!r && !['expired', 'expiring'].includes(statusOf(r, '2026-10-18')));
   ok(`${id}: ο φύλακας προειδοποιεί πριν από τη λήξη`, !!r?.validTo && statusOf(r, shift(r.validTo, -(WARN_DAYS - 1))) === 'expiring');
   ok(`${id}: ...και κόβει την επομένη της`, !!r?.validTo && statusOf(r, shift(r.validTo, 1)) === 'expired');
   ok(`${id}: πηγή με σύνδεσμο https`, !!r && /^https:\/\//.test(r.source));
