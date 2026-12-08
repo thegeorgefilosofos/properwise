@@ -368,7 +368,6 @@ function CheckoutDiagnostic() {
   );
 }
 
-const CHECKOUT_UNREACHABLE = 'Η πληρωμή με κάρτα δεν είναι διαθέσιμη αυτή τη στιγμή. Η συνδρομή σου δεν αλλάζει.';
 
 // ─── Η ΣΥΝΔΡΟΜΗ ─────────────────────────────────────────────────────────────
 //
@@ -463,6 +462,9 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
   // ΣΤΑ ΑΓΓΛΙΚΑ: οι φράσεις της κάρτας από το billingWords, τα ονόματα πακέτων από το PLAN_COPY_EN.
   const BLs = useAppEn('billing');
   const S = BLs ? billingW?.screens?.subscription ?? null : null;
+  // ΠΟΤΕ ΚΑΙ ΠΟΣΟ ΧΡΕΩΝΕΣΑΙ: από το billingWords και στις δύο γλώσσες
+  // (SUBSCRIPTION_CHARGE_WORDS στα ελληνικά). Χωρίς απάντηση δεν λέγεται τίποτα.
+  const W = S ?? (BLs ? null : billingW?.chargeWords ?? null);
   const nm = (id: PlanId) => (BLs ? BLs.planName(id) : PLANS[id].name);
   const langQ = S ? '&lang=en' : '';
   const graceUntil = pastDueUntil(pastDueSince);
@@ -749,8 +751,8 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
           έφτιαχνε δεύτερη συνδρομή δίπλα στην πρώτη. */}
       {(live === true && !running) || hasCustomer ? (
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: T.sp.lg }}>
-          {live === true && !running && (
-            <Btn variant="primary" onClick={go} disabled={busy}>{busy ? (S ? S.opening : 'Ανοίγει…') : (S ? S.payByCard : 'Πληρωμή με κάρτα')}</Btn>
+          {live === true && !running && W && (
+            <Btn variant="primary" onClick={go} disabled={busy}>{busy ? (S ? S.opening : 'Ανοίγει…') : W.payByCard}</Btn>
           )}
           {/* ΕΜΦΑΝΙΖΕΤΑΙ ΜΟΝΟ ΟΤΑΝ Η ΕΠΙΛΟΓΗ ΔΙΑΦΕΡΕΙ. Ενα μόνιμο «Αλλαγή
               πακέτου» που δεν αλλάζει τίποτα όταν πατηθεί είναι χειρότερο από
@@ -781,26 +783,22 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
           προφανής: αναβάθμιση χρεώνει σήμερα, υποβάθμιση δεν επιστρέφει και
           μέσα στη δοκιμή δεν κινείται τίποτα. Οποιος πατά χωρίς να το ξέρει,
           το μαθαίνει από την κίνηση της κάρτας του. */}
-      {moves && live === true && (
+      {moves && live === true && W && (
         <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55, marginTop: 12 }}>
-          {S ? (phase === 'trial'
-            ? fillWords(S.trialChange, { when: renewsAt ? fillWords(S.trialChangeOn, { date: fd(renewsAt) }) : S.trialChangeEnd })
+          {phase === 'trial'
+            ? fillWords(W.trialChange, { when: renewsAt ? fillWords(W.trialChangeOn, { date: fd(renewsAt) }) : W.trialChangeEnd })
             : goingDown
-              ? fillWords(S.downgrade, { plan: nm(current), until: renewsAt ? fillWords(S.downgradeUntil, { date: fd(renewsAt) }) : S.downgradeRenewal })
-              : S.upgrade) : phase === 'trial'
-            ? `Δεν χρεώνεσαι σήμερα. Η πρώτη χρέωση γίνεται ${renewsAt ? `στις ${fd(renewsAt)}` : 'στη λήξη της δοκιμής'}, στη νέα τιμή.`
-            : goingDown
-              ? `Δεν επιστρέφονται χρήματα. Κρατάς το «${PLANS[current].name}» ${renewsAt ? `ως τις ${fd(renewsAt)}` : 'ως την ανανέωση'} και από εκεί χρεώνεσαι στη νέα τιμή.`
-              : 'Χρεώνεται σήμερα μόνο η διαφορά, για τις ημέρες που απομένουν ως την ανανέωση.'}
+              ? fillWords(W.downgrade, { plan: nm(current), until: renewsAt ? fillWords(W.downgradeUntil, { date: fd(renewsAt) }) : W.downgradeRenewal })
+              : W.upgrade}
         </div>
       )}
 
       {/* ΟΤΑΝ ΔΕΝ ΥΠΑΡΧΕΙ ΤΑΜΕΙΟ, ΤΟ ΛΕΜΕ. Απενεργοποιημένο κουμπί θα ήταν
           υπόσχεση που δεν τηρείται με το πάτημα· η πρόταση λέει το ίδιο πράγμα
           με τους Ορους και την Πολιτική απορρήτου, από την ίδια πηγή. */}
-      {live === false && (
+      {live === false && (note || W) && (
         <div style={{ marginTop: T.sp.lg }}>
-          <InfoBanner tone="info">{note || (S ? S.unreachable : CHECKOUT_UNREACHABLE)}</InfoBanner>
+          <InfoBanner tone="info">{note || W?.unreachable}</InfoBanner>
         </div>
       )}
       {/* ΚΑΙ ΜΕ ΑΝΟΙΧΤΟ ΤΑΜΕΙΟ, αν λείπει κάτι (έλεγχος του PR 558, M3). */}

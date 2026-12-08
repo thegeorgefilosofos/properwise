@@ -160,6 +160,7 @@
     "@types/web-push": "^3.6.4",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "jsqr": "1.4.0",
     "playwright-core": "^1.65.1",
     "three": "0.187.0",
     "three-gpu-pathtracer": "0.0.28",

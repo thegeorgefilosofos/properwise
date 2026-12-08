@@ -266,10 +266,27 @@ provided() {
 
 # Η ΑΠΟΔΕΙΞΗ: ξανά η ίδια ερώτηση και πρέπει να απαντά «τίποτα δεν λείπει».
 # Ό,τι μένει ελέγχεται μία φορά ακόμη στο dpkg, μέσω «Provides».
+#
+# Εναλλακτικός πάροχος. ΤΙ ΕΓΙΝΕ (08/12/2026, εκτέλεση 48159807338): η νέα
+# εικόνα του δρομέα έχει τον δίαυλο συστήματος από το dbus-daemon, ενώ η
+# προσομοίωση του playwright-core ζητά ΚΑΙ το dbus-broker, τον άλλο πάροχο του
+# ίδιου εικονικού πακέτου. Τα δύο αποκλείουν το ένα το άλλο· η βιβλιοθήκη
+# υπήρχε. Ενα πακέτο μετρά ως καλυμμένο όταν κάτι που δηλώνει στο «Provides»
+# το δίνει ήδη εγκατεστημένο πακέτο.
+alt_provided() {
+  local v
+  for v in $(apt-cache show --no-all-versions "$1" 2>/dev/null | sed -n 's/^Provides: //p' | tr ',' '\n' | sed -E 's/^ +//; s/ .*//'); do
+    if provided "$v"; then echo "  ✓ $1: το «$v» το δίνει ήδη εγκατεστημένος πάροχος"; return 0; fi
+  done
+  return 1
+}
+
 LEFT=$(missing) || exit 1
 STILL=
 for p in $LEFT; do
-  if provided "$p"; then echo "  ✓ $p: το καλύπτει εγκατεστημένος πάροχος"; else STILL="$STILL $p"; fi
+  if provided "$p"; then echo "  ✓ $p: το καλύπτει εγκατεστημένος πάροχος"
+  elif alt_provided "$p"; then :
+  else STILL="$STILL $p"; fi
 done
 LEFT=$(echo $STILL)
 if [ -n "$LEFT" ]; then

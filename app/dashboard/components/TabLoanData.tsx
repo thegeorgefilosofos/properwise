@@ -9,6 +9,7 @@ import { programDateLabel } from '@/lib/loans/programStatus'
 import { EXOIKONOMO_2025, ANAVATHMIZO, openEnergyPrograms, joinGreek } from '@/lib/loans/energyPrograms'
 import { athensToday, athensParts } from '@/lib/core/time'
 import { fn, feWhole, fpRate, grDateOf } from '@/lib/core/format'
+import { DSTI_LIMIT } from '@/lib/loans/dstiLimit'
 import { RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_TO } from '@/lib/accounting/renovation39b'
 import { SALE_LEASE_BACK_STATUS, SALE_LEASE_BACK_HREF } from '@/lib/accounting/saleLeaseBack'
 import { SERVICER_PROPOSAL_MONTHS } from '@/lib/legal/enforcement/numbers'
@@ -552,14 +553,19 @@ export const loanTaxNote = (t: LoanType, today?: string): string =>
 // παύλα σε θέση τιμής σημαίνει «δεν υπάρχει τιμή», όχι «εύρος».
 export const rateRange = (t:{rate_from:number;rate_to:number}) => `${fp(t.rate_from)} έως ${fp(t.rate_to)}`
 
-export const BORROWER_PROFILES: Record<BorrowerType,{label:string;income_ratio:number;notes:string;special:string;tax_benefits:string}> = {
-  individual:  {label:'Μισθωτός',              income_ratio:0.35, notes:'Δόση ≤35% εισοδήματος', special:'', tax_benefits:'Απαλλαγή ΦΜΑ εάν πρώτη κατοικία'},
+type BorrowerProfile = {label:string;income_ratio:number;notes:string;special:string;tax_benefits:string}
+// «Δόση ≤35% εισοδήματος» ήταν γραμμένο με το χέρι δίπλα στο `income_ratio:0.35`
+// (κριτική εσωτερικού, 08/12/2026). Οπου η σημείωση είναι το όριο της δόσης,
+// βγαίνει τώρα από το ίδιο πεδίο.
+const dstiNote = (p: Omit<BorrowerProfile,'notes'>): BorrowerProfile => ({ ...p, notes: `Δόση ≤${fpRate(p.income_ratio*100)} εισοδήματος` })
+export const BORROWER_PROFILES: Record<BorrowerType,BorrowerProfile> = {
+  individual:  dstiNote({label:'Μισθωτός',              income_ratio:0.35, special:'', tax_benefits:'Απαλλαγή ΦΜΑ εάν πρώτη κατοικία'}),
   professional:{label:'Ελεύθερος επαγγελματίας', income_ratio:0.40, notes:'2 χρόνια φορολογικά', special:'Μέση 2ετίας', tax_benefits:'Εκπιπτόμενες επαγγελματικές δαπάνες'},
   company:     {label:'Εταιρεία',              income_ratio:0.40, notes:'Ισολογισμοί και απόφαση διοικητικού συμβουλίου', special:'Εγγύηση φυσικού προσώπου', tax_benefits:'Πλήρης έκπτωση δαπανών δανείου'},
   // Οι σημειώσεις του νέου και της οικογένειας περιέγραφαν το «Σπίτι μου ΙΙ»
   // («πολύ χαμηλό», ηλικία 25–50, επιδότηση επιτοκίου για τρίτεκνους) ως
   // διαθέσιμο. Μένει ό,τι ισχύει χωρίς το πρόγραμμα.
-  young:       {label:'Νέος 25–40 ετών',       income_ratio:0.35, notes:'Δόση ≤35% εισοδήματος', special:'', tax_benefits:'Απαλλαγή ΦΜΑ εάν πρώτη κατοικία'},
+  young:       dstiNote({label:'Νέος 25–40 ετών',       income_ratio:0.35, special:'', tax_benefits:'Απαλλαγή ΦΜΑ εάν πρώτη κατοικία'}),
   family:      {label:'Οικογένεια/Πολύτεκνη', income_ratio:0.40, notes:'Συν-δανειολήπτες', special:'', tax_benefits:'Υψηλότερα όρια απαλλαγής ΦΜΑ'},
   senior:      {label:'50+ ετών',              income_ratio:0.30, notes:'Μέγιστη ηλικία 75', special:'Ηλικία+χρόνια ≤75', tax_benefits:'Κανονικοί συντελεστές'},
   military:    {label:'Ένοπλες Δυνάμεις',      income_ratio:0.40, notes:'Σταθερό εισόδημα, ευνοϊκή αξιολόγηση', special:'ΑΟΟΑ και Ταμείο Παρακαταθηκών και Δανείων', tax_benefits:'Έλεγξε τα προγράμματα του ΑΟΟΑ πριν την τράπεζα'},
@@ -571,7 +577,7 @@ export const BORROWER_PROFILES: Record<BorrowerType,{label:string;income_ratio:n
 // βασικούς όρους (για κάθε ιδιώτη) από τους προχωρημένους (για επαγγελματίες).
 export const GLOSSARY: {term:string;def:string;level:'basic'|'advanced'}[] = [
   {term:'Δάνειο προς αξία',                       def:'Το ποσοστό του δανείου ως προς την αξία του ακινήτου. Παράδειγμα: 80% σημαίνει δάνειο 80% και ίδια κεφάλαια 20%. Χαμηλότερο ποσοστό οδηγεί σε χαμηλότερο επιτόκιο.', level:'basic'},
-  {term:'Δείκτης δόσης προς εισόδημα',            def:'Το ποσοστό του μηνιαίου εισοδήματος που καλύπτει τη δόση. Όρια της Τράπεζας της Ελλάδος από 01/01/2025: έως 50% για όσους δανείζονται για πρώτη φορά, έως 40% για τους υπόλοιπους. Οι τράπεζες συχνά ζητούν χαμηλότερο.', level:'basic'},
+  {term:'Δείκτης δόσης προς εισόδημα',            def:`Το ποσοστό του μηνιαίου εισοδήματος που καλύπτει τη δόση. Όρια της Τράπεζας της Ελλάδος από 01/01/2025: έως ${fpRate(DSTI_LIMIT.firstTimeBuyer*100)} για όσους δανείζονται για πρώτη φορά, έως ${fpRate(DSTI_LIMIT.other*100)} για τους υπόλοιπους. Οι τράπεζες συχνά ζητούν χαμηλότερο.`, level:'basic'},
   {term:'Τοκοχρεολύσιο',                          def:'Η μηνιαία δόση, που περιλαμβάνει κεφάλαιο και τόκο. Στην αρχή υπερισχύει ο τόκος· σταδιακά μεγαλώνει το μέρος του κεφαλαίου.', level:'basic'},
   {term:'Περιθώριο τράπεζας',                     def:'Το σταθερό ποσοστό που προσθέτει η τράπεζα πάνω από το Euribor στα κυμαινόμενα δάνεια, για όλη τη διάρκεια.', level:'basic'},
   {term:'Euribor',                                def:'Το βασικό διατραπεζικό επιτόκιο αναφοράς της ευρωζώνης. Στα κυμαινόμενα δάνεια το επιτόκιο διαμορφώνεται ως Euribor συν το περιθώριο της τράπεζας.', level:'basic'},
