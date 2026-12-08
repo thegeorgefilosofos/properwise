@@ -192,7 +192,8 @@ export function selfFetch(db: Db, creds: Creds | null): Promise<FnAnswer> {
 /**
  * «Έλεγχος σύνδεσης» πριν από τη «Σύνδεση» (8/12/2026): ΕΝΑ αίτημα στην ΑΑΔΕ με
  * το κλειδί του σώματος, καμία εγγραφή, τίποτα δεν φυλάγεται. Απαντά `ok` ή
- * κωδικό: `auth` (λάθος όνομα ή κλειδί), `rate` (με `retryAt`), `down`.
+ * κωδικό: `auth` (λάθος όνομα ή κλειδί), `rate` (της ΑΑΔΕ, με `retryAt`),
+ * `rate_local` (το δικό μας όριο ανά χρήστη, με `retryAt`), `down`.
  */
 export function selfTest(db: Db, creds: Creds): Promise<FnAnswer> {
   return invoke(db, { action: 'test', aadeUserId: creds.aadeUserId.trim(), key: creds.key.trim() });
