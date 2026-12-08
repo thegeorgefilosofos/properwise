@@ -111,7 +111,7 @@
     },
     "app/dashboard/components/TabTenantMoney.tsx": {
       "primary": 5,
-      "words": 1319
+      "words": 1318
     },
     "app/dashboard/components/TabTenantParts.tsx": {
       "primary": 0,
@@ -223,7 +223,7 @@
     },
     "app/portal/[token]/page.tsx": {
       "primary": 3,
-      "words": 193
+      "words": 191
     },
     "app/prothesmies/[mina]/page.tsx": {
       "primary": 0,
