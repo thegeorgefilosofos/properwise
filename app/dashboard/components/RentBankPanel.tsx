@@ -199,6 +199,11 @@ export default function RentBankPanel({ userId, propertyLabel, tenants, payments
     setDone(n => n + 1);
     onChanged();
   };
+  /** «Όχι»: η πρόταση φεύγει και η κίνηση μένει για ανάθεση σε άλλον μήνα ίδιου ποσού. */
+  const reject = (x: Pending) => {
+    setDecide(d => d.filter(y => y !== x));
+    setLeft(l => (l.includes(x.line) ? l : [...l, x.line]));
+  };
   const assign = async (line: StatementLine, p: RentPayment) => {
     const ids = await apply([{ p, line, by: 'manual' }]);
     if (!ids.length) return;
@@ -227,40 +232,61 @@ export default function RentBankPanel({ userId, propertyLabel, tenants, payments
   const proven = payments.filter(p => p.paid && proofs.has(p.id))
     .sort((a, b) => (b.period_year - a.period_year) || (b.period_month - a.period_month)).slice(0, 6);
   const small = { fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5 } as const;
-  const rowBox = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' as const, padding: '10px 0', borderTop: '1px solid var(--border-subtle)' };
+  const body = { fontSize: 'var(--fs-base)', color: 'var(--text-primary)', fontFamily: T.font.sans, lineHeight: 1.4 } as const;
+  // ΜΙΑ ΓΡΑΜΜΗ = ΜΙΑ ΚΙΝΗΣΗ. Τίτλος (μήνας · ενοικιαστής), μετά ημερομηνία ·
+  // ποσό · πληρωτής σε σβηστό, μετά ο λόγος· οι ενέργειες δεξιά, σε μία
+  // σειρά. Η γραμμή χωρίζεται από την προηγούμενη, ποτέ από τον λόγο της.
+  const unit = { display: 'flex', flexDirection: 'column' as const, gap: 4, padding: '12px 0', borderTop: '1px solid var(--border-subtle)' };
+  const acts = { display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap' as const, gap: 8, marginTop: 8 };
+  const meta = (l: StatementLine, amount = fe(l.amount)) => (
+    <div style={small}>{grDate(l.date)} · <span style={{ fontFamily: T.font.num }}>{amount}</span>{(l.payer || l.text) ? ` · ${l.payer || l.text}` : ''}</div>
+  );
+  const who = (p: RentPayment) => `${monthOf(p)}${tenants.length > 1 ? ` · ${nameOf.get(p.tenant_id)}` : ''}`;
+  const hasAccount = !!(payee || tenantIban);
   const opt = (h: string[]) => [{ value: '-1', label: 'Καμία' }, ...h.map((x, i) => ({ value: String(i), label: x || `Στήλη ${i + 1}` }))];
+  const upload = (variant: 'secondary') => (
+    <Btn variant={variant} onClick={() => fileRef.current?.click()} disabled={busy}>{busy ? 'Διαβάζεται…' : 'Ανέβασε κίνηση τράπεζας'}</Btn>
+  );
 
   return (
     <section data-rent-bank style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: 20, margin: '0 0 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
         <h2 style={{ margin: 0, fontSize: 'var(--fs-md)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans }}>Ενοίκιο μέσω τράπεζας</h2>
-        {payee !== undefined && !edit && (
-          <Btn variant="secondary" onClick={() => fileRef.current?.click()} disabled={busy}>{busy ? 'Διαβάζεται…' : 'Ανέβασε κίνηση τράπεζας'}</Btn>
-        )}
+        {/* Το ανέβασμα στην κορυφή μόνο όταν υπάρχει λογαριασμός· πριν, πρώτα ο λογαριασμός. */}
+        {payee !== undefined && !edit && hasAccount && upload('secondary')}
         <input ref={fileRef} type="file" accept=".csv,.txt,.xlsx,.xls,text/csv" style={{ display: 'none' }}
           aria-label="Αντίγραφο κίνησης λογαριασμού" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void onFile(f); }} />
       </div>
 
-      {/* Ο λογαριασμός είσπραξης: μία γραμμή όταν υπάρχει, φόρμα όταν όχι. */}
+      {/* Ο λογαριασμός είσπραξης: φόρμα, μία γραμμή όταν υπάρχει, ή μία κύρια ενέργεια όταν όχι. */}
       {payee !== undefined && (edit ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={small}>Ο λογαριασμός όπου πληρώνει ο ενοικιαστής. Το όνομα ακριβώς όπως το έχει η τράπεζα: η τράπεζα του ενοικιαστή το ελέγχει με τον IBAN.</div>
           <TextInput label="IBAN είσπραξης" value={iban} onChange={v => { setIban(v); setPayeeErr(''); }} placeholder="GR..." mono inputMode="text" />
           <TextInput label="Δικαιούχος" value={name} onChange={v => { setName(v); setPayeeErr(''); }} />
           {payeeErr && <div role="alert" style={{ color: 'var(--negative)', fontSize: 'var(--fs-base)', fontFamily: T.font.sans }}>{payeeErr}</div>}
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-            {payee && <Btn variant="ghost" onClick={() => setEdit(false)}>Ακύρωση</Btn>}
-            <Btn variant="secondary" onClick={() => { void savePayee(); }} disabled={savingPayee}>{savingPayee ? 'Αποθήκευση…' : 'Αποθήκευση'}</Btn>
+            <Btn variant="ghost" onClick={() => setEdit(false)}>Ακύρωση</Btn>
+            <Btn variant="primary" onClick={() => { void savePayee(); }} disabled={savingPayee}>{savingPayee ? 'Αποθήκευση…' : 'Αποθήκευση'}</Btn>
           </div>
         </div>
+      ) : hasAccount ? (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={small}>Λογαριασμός είσπραξης</div>
+            <div style={{ ...body, overflowWrap: 'anywhere' }}>
+              <span style={{ fontFamily: T.font.num }}>{groupIban(payee?.iban || tenantIban)}</span>{payee?.beneficiary ? ` · ${payee.beneficiary}` : ''}
+            </div>
+          </div>
+          <Btn variant="ghost" onClick={startEdit}>{payee ? 'Αλλαγή' : 'Πρόσθεσε δικαιούχο'}</Btn>
+        </div>
       ) : (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', fontFamily: T.font.sans, overflowWrap: 'anywhere' }}>
-            {payee || tenantIban
-              ? <><span style={{ fontFamily: T.font.num }}>{groupIban(payee?.iban || tenantIban)}</span>{payee?.beneficiary ? ` · ${payee.beneficiary}` : ''}</>
-              : 'Δεν έχει οριστεί λογαριασμός είσπραξης.'}
-          </span>
-          <Btn variant="ghost" onClick={startEdit}>{payee ? 'Αλλαγή' : tenantIban ? 'Πρόσθεσε δικαιούχο' : 'Όρισε IBAN'}</Btn>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ ...body, color: 'var(--text-secondary)' }}>Ο ενοικιαστής βλέπει πού να πληρώσει όταν οριστεί ο λογαριασμός σου.</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <Btn variant="primary" onClick={startEdit}>Όρισε λογαριασμό είσπραξης</Btn>
+            {upload('secondary')}
+          </div>
         </div>
       ))}
 
@@ -287,66 +313,48 @@ export default function RentBankPanel({ userId, propertyLabel, tenants, payments
       {already > 0 && <div style={small}>{already === 1 ? '1\u00a0κίνηση του αρχείου είχε ήδη καταχωρηθεί.' : `${already}\u00a0κινήσεις του αρχείου είχαν ήδη καταχωρηθεί.`}</div>}
 
       {/* Η αναφορά βρέθηκε, το ποσό διαφέρει: δεν εξοφλείται, λέγεται μόνο. */}
-      {mism.length > 0 && (
-        <div>
-          <div style={small}>Ήρθε άλλο ποσό από αυτό της δόσης, οπότε δεν καταχωρήθηκε.</div>
-          {mism.map(x => (
-            <div key={x.line.key} style={rowBox}>
-              <span style={{ fontSize: 'var(--fs-base)', fontFamily: T.font.sans, color: 'var(--text-primary)', minWidth: 0 }}>
-                {x.expectedIds.map(id => byId.get(id)).filter((p): p is RentPayment => !!p).map(p => `${monthOf(p)}${tenants.length > 1 ? ` · ${nameOf.get(p.tenant_id)}` : ''}`).join(', ')}<br />
-                <span style={small}>{grDate(x.line.date)} · <span style={{ fontFamily: T.font.num }}>{fe(x.line.amount)}</span> αντί για <span style={{ fontFamily: T.font.num }}>{fe(x.expected)}</span></span>
-              </span>
-            </div>
-          ))}
+      {mism.map(x => (
+        <div key={x.line.key} style={unit}>
+          <div style={body}>{x.expectedIds.map(id => byId.get(id)).filter((p): p is RentPayment => !!p).map(who).join(', ')}</div>
+          {meta(x.line)}
+          <div style={small}>Άλλο ποσό από τη δόση (<span style={{ fontFamily: T.font.num }}>{fe(x.expected)}</span>), οπότε δεν καταχωρήθηκε.</div>
         </div>
-      )}
+      ))}
 
-      {decide.length > 0 && (
-        <div>
-          <div style={small}>Ίδιο ποσό, χωρίς αναφορά ή όνομα πληρωτή. Σωστό;</div>
-          {decide.map(x => (
-            <div key={x.line.key} style={rowBox}>
-              <span style={{ fontSize: 'var(--fs-base)', fontFamily: T.font.sans, color: 'var(--text-primary)', minWidth: 0 }}>
-                {monthOf(x.p)} · {nameOf.get(x.p.tenant_id)}<br />
-                <span style={small}>{grDate(x.line.date)} · {fe(x.line.amount)} · {x.line.payer || x.line.text}</span>
-              </span>
-              <Btn variant="secondary" onClick={() => { void confirm(x); }}>Σωστό</Btn>
-            </div>
-          ))}
+      {decide.map(x => (
+        <div key={x.line.key} style={unit}>
+          <div style={body}>{monthOf(x.p)} · {nameOf.get(x.p.tenant_id)}</div>
+          {meta(x.line)}
+          <div style={small}>Ίδιο ποσό, χωρίς αναφορά ή όνομα πληρωτή.</div>
+          <div style={acts}>
+            <Btn variant="ghost" onClick={() => reject(x)}>Όχι</Btn>
+            <Btn variant="secondary" onClick={() => { void confirm(x); }}>Σωστό</Btn>
+          </div>
         </div>
-      )}
+      ))}
 
-      {left.length > 0 && (
-        <div>
+      {left.slice(0, 8).map(l => (
+        <div key={l.key} style={unit}>
+          <div style={body}>{l.payer || l.text || 'Πίστωση'}</div>
+          {meta(l)}
           <div style={small}>Ίδιο ποσό με ανοιχτό μήνα. Ποιον πληρώνει;</div>
-          {left.slice(0, 8).map(l => (
-            <div key={l.key} style={{ ...rowBox, alignItems: 'flex-start', flexDirection: 'column' }}>
-              <span style={{ fontSize: 'var(--fs-base)', fontFamily: T.font.sans, color: 'var(--text-primary)' }}>
-                {grDate(l.date)} · <span style={{ fontFamily: T.font.num }}>{fe(l.amount)}</span> · {l.payer || l.text}
-              </span>
-              <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {stillOpen.filter(p => Math.abs(p.amount - l.amount) <= 0.005).slice(0, 4).map(p => (
-                  <Btn key={p.id} variant="ghost" onClick={() => { void assign(l, p); }}>{monthOf(p)}{tenants.length > 1 ? ` · ${nameOf.get(p.tenant_id)}` : ''}</Btn>
-                ))}
-              </span>
-            </div>
-          ))}
+          <div style={acts}>
+            {stillOpen.filter(p => Math.abs(p.amount - l.amount) <= 0.005).slice(0, 4).map(p => (
+              <Btn key={p.id} variant="secondary" onClick={() => { void assign(l, p); }}>{who(p)}</Btn>
+            ))}
+          </div>
         </div>
-      )}
+      ))}
 
-      {proven.length > 0 && (
-        <div>
-          {proven.map(p => (
-            <div key={p.id} style={rowBox}>
-              <span style={{ fontSize: 'var(--fs-base)', fontFamily: T.font.sans, color: 'var(--text-primary)' }}>
-                {monthOf(p)}{tenants.length > 1 ? ` · ${nameOf.get(p.tenant_id)}` : ''} · <span style={{ fontFamily: T.font.num }}>{fe(p.amount)}</span>
-                <span style={{ ...small, marginLeft: 8 }}>Εξοφλήθηκε</span>
-              </span>
-              <Btn variant="ghost" onClick={() => printProof(p, proofs.get(p.id)!)}>Απόδειξη</Btn>
-            </div>
-          ))}
+      {proven.map(p => (
+        <div key={p.id} style={{ ...unit, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={body}>{who(p)}</div>
+            <div style={small}>Εξοφλήθηκε · <span style={{ fontFamily: T.font.num }}>{fe(p.amount)}</span></div>
+          </div>
+          <Btn variant="ghost" onClick={() => printProof(p, proofs.get(p.id)!)}>Απόδειξη</Btn>
         </div>
-      )}
+      ))}
     </section>
   );
 }
