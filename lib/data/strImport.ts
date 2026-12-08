@@ -94,8 +94,15 @@ export async function doneYears(db: Db, userId: string, kind: ReminderKind): Pro
   return rows.map(r => Number(r.year)).filter(Number.isFinite);
 }
 
+/**
+ * «Έγινε». ΜΕ `ignoreDuplicates`: χωρίς αυτό το supabase-js στέλνει
+ * `ON CONFLICT DO UPDATE`, που θέλει δικαίωμα UPDATE· η 20261207120000 δίνει
+ * στον πίνακα μόνο select, insert, delete. Κάθε «Έγινε» θα έβγαζε «Δεν
+ * αποθηκεύτηκε» (42501). Η γραμμή δεν έχει τίποτα να ενημερωθεί: αρκεί να υπάρχει.
+ */
 export async function markDone(db: Db, userId: string, kind: ReminderKind, year: number): Promise<{ error: DbError | null }> {
-  const { error } = await db.from('reminder_dismissals').upsert({ user_id: userId, kind, year }, { onConflict: 'user_id,kind,year' });
+  const { error } = await db.from('reminder_dismissals')
+    .upsert({ user_id: userId, kind, year }, { onConflict: 'user_id,kind,year', ignoreDuplicates: true });
   return { error };
 }
 
