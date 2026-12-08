@@ -75,7 +75,7 @@ export function epcPayload(input: EpcInput): string | null {
  * και IBAN μαζί (επαλήθευση δικαιούχου, Κανονισμός (ΕΕ) 2024/886)· ένα όνομα
  * άλλου λογαριασμού, ή ένα «Ιδιοκτήτης», θα έβγαζε «δεν ταιριάζει». Χωρίς
  * όνομα δεν γίνεται QR (`epcPayload`) και μένει η αντιγραφή. Ο ίδιος κανόνας
- * είναι στη `get_portal_data` (20261208100000).
+ * είναι στη `get_portal_data` (20261208110000).
  */
 export function beneficiaryFor(
   iban: string | null | undefined, payee: { iban: string; beneficiary: string } | null | undefined,

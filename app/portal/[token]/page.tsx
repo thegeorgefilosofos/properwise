@@ -35,7 +35,7 @@ interface PortalData {
   due: DueItem[];
   total_due: number;
   payment_link: string | null;
-  /** Ο λογαριασμός είσπραξης (20261208100000): ο IBAN του ενοικιαστή ή του ιδιοκτήτη και ο δικαιούχος. */
+  /** Ο λογαριασμός είσπραξης (20261208110000): ο IBAN του ενοικιαστή ή του ιδιοκτήτη και ο δικαιούχος. */
   payee?: { iban: string | null; beneficiary: string | null } | null;
 }
 
