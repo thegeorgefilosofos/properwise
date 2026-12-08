@@ -15,7 +15,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { useEffect, useState } from 'react';
-import type { BILLING_SCREENS_EN } from '@/lib/legal/billingWords';
+import type { BILLING_SCREENS_EN, SUBSCRIPTION_CHARGE_WORDS } from '@/lib/legal/billingWords';
 
 export interface ClientBillingWords {
   live: boolean;
@@ -37,6 +37,8 @@ export interface ClientBillingWords {
   trialLine?: { one: string; many: string };
   /** Οι οθόνες της χρέωσης στα αγγλικά (μόνο με `?lang=en`). */
   screens?: typeof BILLING_SCREENS_EN;
+  /** Η κάρτα της συνδρομής στα ελληνικά: πότε και πόσο χρεώνεσαι, το κουμπί της κάρτας. */
+  chargeWords?: typeof SUBSCRIPTION_CHARGE_WORDS;
 }
 
 /** Γεμίζει τα `{…}` μιας φράσης του billingWords με τιμές από τον κώδικα. */

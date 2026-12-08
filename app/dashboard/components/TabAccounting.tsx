@@ -532,15 +532,15 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
           γράφεται ήσυχα (`muted`) ώστε να μη διαβάζεται ως οικονομία. Το
           ελάχιστο τεκμαρτό του άρθρου 28Α ΜΕΤΡΑ ήδη στην ατομική (useAccounting,
           `presumptiveMinIncome`) και λέγεται κι αυτό. */}
-      <Kpi label={X ? X.kpi(provision.propertyTaxes>0, year) : provision.propertyTaxes>0 ? `Φόροι και τέλη ${year}` : `Φόρος εισοδήματος ${year}`} value={eur(provision.annualTaxTotal)}
+      <Kpi label={X ? X.kpi(provision.propertyTaxes>0, year, businessMode) : provision.propertyTaxes>0 ? (businessMode ? `Φόρος εισοδήματος και τέλη ${year}` : `Φόροι και τέλη ${year}`) : `Φόρος εισοδήματος ${year}`} value={eur(provision.annualTaxTotal)}
         hot={taxHot} onHover={setTaxHot} muted={businessMode}
         // Η ΕΠΙΦΥΛΑΞΗ ΤΗΣ ΕΠΙΧΕΙΡΗΣΗΣ ΜΕΝΕΙ ΟΡΑΤΗ, ΟΧΙ ΠΙΣΩ ΑΠΟ ΤΟ ⓘ: χωρίς αυτήν ο
         // μικρότερος αριθμός διαβάζεται ως οικονομία (αξιολόγηση λογιστή, 20/10/2026).
         warn={businessMode ? X ? X.notIncluded : 'Δεν περιλαμβάνονται: εισφορές ΕΦΚΑ, ΦΠΑ, τήρηση βιβλίων και αμοιβή λογιστή.' : undefined}
-        note={X ? X.kpiNote({ business: businessMode, sole: elpForm==='sole'&&grossIncome>0, basis: X.recorded(year), propertyTaxes: provision.propertyTaxes>0 ? eur(provision.propertyTaxes) : null, incomeTax: provision.annualTaxTotal-provision.propertyTaxes>0 ? eur(provision.annualTaxTotal-provision.propertyTaxes) : null, monthly: year===athensYear() ? null : eur(provision.monthly), overview: !businessMode && year===athensYear() && rentTaxYear && Math.abs(rentTaxYear.tax-(provision.annualTaxTotal-provision.propertyTaxes))>=0.005 ? X.overviewTax(rentTaxYear.income.basis==='received' ? X.received : X.fullYear(year), eur(rentTaxYear.tax), isCoOwned) : null }) : <>
+        note={X ? X.kpiNote({ business: businessMode, sole: elpForm==='sole'&&grossIncome>0, basis: X.recorded(year), propertyTaxes: provision.propertyTaxes>0 ? eur(provision.propertyTaxes) : null, enfiaApart: businessMode && enfia>0, incomeTax: provision.annualTaxTotal-provision.propertyTaxes>0 ? eur(provision.annualTaxTotal-provision.propertyTaxes) : null, monthly: year===athensYear() ? null : eur(provision.monthly), overview: !businessMode && year===athensYear() && rentTaxYear && Math.abs(rentTaxYear.tax-(provision.annualTaxTotal-provision.propertyTaxes))>=0.005 ? X.overviewTax(rentTaxYear.income.basis==='received' ? X.received : X.fullYear(year), eur(rentTaxYear.tax), isCoOwned) : null }) : <>
           {businessMode && <>
             {elpForm==='sole'&&grossIncome>0 ? ' Περιλαμβάνεται το ελάχιστο τεκμαρτό εισόδημα του άρθρου 28Α.' : ''}
-            {' Γι\' αυτό ο αριθμός δεν είναι σύγκριση με τα ενοίκια ιδιώτη: τη σύγκριση την κάνει ο λογιστής σου. '}
+            {' Δεν συγκρίνεται με τα ενοίκια ιδιώτη: τη σύγκριση την κάνει ο λογιστής σου. '}
           </>}
           {`${TAX_BASIS_LABELS.recorded(year)}. `}
           {provision.propertyTaxes>0
@@ -684,6 +684,12 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
                   μικρότερη από την πραγματική και ο ιδιοκτήτης δεν είχε τρόπο
                   να δει γιατί το ποσό δεν εμφανίστηκε ποτέ. */}
               {enfiaBlock?` ${enfiaBlock} Το ποσό λείπει από την πρόβλεψη ώσπου να το γράψεις στη γραμμή «ΕΝΦΙΑ», πιο κάτω.`:''}
+              {/* Ο ΕΝΦΙΑ ΔΕΝ ΕΙΝΑΙ ΜΕΣΑ ΣΤΟ ΠΟΣΟ ΤΗΣ ΕΠΙΧΕΙΡΗΣΗΣ (κριτική εσωτερικού,
+                  08/12/2026). Εκεί εκπίπτει ως δαπάνη (`enfia:0` στο
+                  useAccounting), οπότε το πλακίδιο λεγόταν «Φόροι και τέλη» πάνω
+                  στο τέλος μόνο, με τον ΕΝΦΙΑ χωριστά πιο κάτω. Η ετικέτα λέει
+                  τώρα τι αθροίζει και εδώ λέγεται πού είναι ο ΕΝΦΙΑ. */}
+              {businessMode&&enfia>0?' Ο ΕΝΦΙΑ εκπίπτει ως δαπάνη, οπότε δεν μετρά στους φόρους και τα τέλη του πλακιδίου.':''}
               </>}
             </InfoHint>
           </p>
