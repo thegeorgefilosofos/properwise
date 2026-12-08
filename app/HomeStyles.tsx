@@ -25,7 +25,7 @@ ${/* ── HERO ─────────────────────
 .hm-hero { position: relative; overflow: clip; padding: clamp(32px, 4.4vw, 64px) 0 clamp(40px, 4.5vw, 64px); background: linear-gradient(180deg, var(--bg-surface), color-mix(in srgb, var(--bg-surface) 0%, transparent)); }
 ${/* Η διαβάθμιση του hero τελειώνει σε διαφάνεια, άρα ακριβώς στο φόντο της
    σελίδας από κάτω, χωρίς ραφή σε κανένα θέμα. */''}
-.hm-hero-in { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 clamp(24px, 3vw, 40px); align-items: center; }
+.hm-hero-in { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 32px; align-items: center; }
 .hm-kicker { display: flex; width: fit-content; align-items: center; gap: 8px; margin: 0 0 16px; font-size: 14px; font-weight: 600; color: var(--text-secondary); }
 .hm-h1 { font-size: clamp(38px, 3.6vw, 52px); font-weight: 600; letter-spacing: -0.05em; line-height: 1.04; margin: 0 0 16px; color: var(--text-primary); text-wrap: balance; }
 .hm-lede { font-size: clamp(16px, 1.55vw, 19px); line-height: 1.55; color: var(--text-secondary); margin: 0 0 32px; max-width: 34em; text-wrap: pretty; }
@@ -88,6 +88,12 @@ ${/* ΜΙΑ ΚΑΡΤΑ ΓΙΑ ΟΛΗ ΤΗ ΣΕΛΙΔΑ: ακτίνα 14, εσω�
 .hm-fact-n { font-size: 26px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hm-fact-t { font-size: 15px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.3; }
 .hm-fact-m { margin-top: 4px; font-size: 12px; line-height: 1.4; color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+${/* Στόχος αφής 44: το ύψος μεγαλώνει προς τα κάτω και το αρνητικό κάτω περιθώριο
+   κρατά την κάρτα ίδια, χωρίς να πατά το ποσό από πάνω. */''}
+.hm-fact-link { display: flex; align-items: flex-start; min-height: 44px; margin-bottom: -27px; pointer-events: auto; text-decoration: none; }
+.hm-fact-link:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+${/* Το πάνω ζευγάρι καρτών έχει την ίδια κάτω ακμή. */''}
+@media (min-width: 641px) { .hm-sv-cards :is(.hm-fact-0, .hm-fact-1) { min-height: 106px; } }
 .hm-fact-sm { padding: 10px 14px; border-radius: 12px; width: auto; }
 .hm-fact-sm .hm-fact-k { margin-bottom: 2px; }
 .hm-fact-sm .hm-fact-n { font-size: 17px; }
@@ -111,6 +117,7 @@ ${/* ΜΙΑ ΚΑΡΤΑ ΓΙΑ ΟΛΗ ΤΗ ΣΕΛΙΔΑ: ακτίνα 14, εσω�
   .hm-sv-cards { position: static; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 4px; }
   .hm-sv-cards .hm-fact { position: static; width: auto; max-width: none; padding: 14px 16px; }
   .hm-sv-cards .hm-fact-m { white-space: normal; }
+  .hm-sv-cards .hm-fact-link { margin-bottom: -10px; }
   .hm-sv-cards .hm-fact-0 { grid-column: 1 / -1; }
   .hm-sv-cards .hm-fact-n { font-size: 20px; }
 }
@@ -139,8 +146,8 @@ ${/* Αναλογίες iPhone (71,6 × 147,6 mm): πλάτος προς ύψο�
    ακτίνη οθόνης 14% του πλάτους. Μία σκιά, όπως πέφτει από φως πάνω από τη
    συσκευή και μία λεπτή ακμή για το μέταλλο. Καμία κλίση, καμία αντανάκλαση. */''}
 .hm-phone { --hm-w: 296px; position: relative; width: var(--hm-w); aspect-ratio: 1 / 2.06; }
-.hm-phone-md .hm-phone { --hm-w: 312px; }
-.hm-phone-md .hm-screen { zoom: .94; }
+.hm-phone-md .hm-phone { --hm-w: 276px; }
+.hm-phone-md .hm-screen { zoom: .84; }
 .hm-phone-body {
   position: absolute; inset: 0; border-radius: calc(var(--hm-w) * .17); padding: calc(var(--hm-w) * .032); background: color-mix(in srgb, var(--brand-ink) 70%, var(--shadow-ink));
   box-shadow:
@@ -211,6 +218,7 @@ ${/* Οι εικόνες των βημάτων: ίδια φωτογράφιση 
    σβησμένες άκρες. Οι κάρτες εμφανίζονται όταν η εικόνα
    μπαίνει στην οθόνη. */''}
 .hm-vig { position: relative; aspect-ratio: 4 / 3; margin: 0 0 12px; }
+@media (max-width: 640px) { .hm-vig { aspect-ratio: 16 / 9; } }
 .hm-vig-img { position: absolute; inset: 0; background: center / cover no-repeat;
   -webkit-mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent), linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
   -webkit-mask-composite: source-in; mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent), linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-composite: intersect; }
@@ -227,44 +235,74 @@ ${/* Οι εικόνες των βημάτων: ίδια φωτογράφιση 
   }
 }
 :root[data-motion="reduce"] .hm-vig * { animation: none; }
-.hm-step-n { display: grid; place-items: center; width: 28px; height: 28px; margin-bottom: 8px; border: 1.5px solid var(--text-primary); background: var(--bg-surface); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.hm-step-n { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); }
+.hm-step-n::after { content: ''; width: 24px; height: 1px; background: color-mix(in srgb, var(--accent) 40%, transparent); }
 .hm-step-t { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; color: var(--text-primary); }
-.hm-step-d { margin: 0; font-size: 16px; line-height: 1.55; color: var(--text-secondary); max-width: 30em; }
+.hm-step-d { margin: 0; font-size: 16px; line-height: 1.55; color: var(--text-secondary); max-width: 30em; text-wrap: wrap; }
 @media (max-width: 760px) { .hm-steps { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
 .hm-sticky { display: none; }
 @media (max-width: 640px) {
   .hm-sticky { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 12px var(--hm-gut) calc(12px + env(safe-area-inset-bottom, 0px)); background: color-mix(in srgb, var(--bg-base) 92%, transparent); border-top: 1px solid var(--border-subtle); transform: translateY(110%); }
   .hm-sticky .hm-cta { width: 100%; min-height: 52px; }
+  ${/* Η μπάρα δεν σκεπάζει ποτέ το κείμενο του υποσέλιδου: χώρος από κάτω. */''}
+  .hm-root footer { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+  ${/* Εμφανίζεται όταν έχει φύγει από την οθόνη η μακέτα με τις κάρτες της (όχι
+     μόλις φύγει το κουμπί) και κρύβεται ξανά όσο φαίνεται το κλείσιμο, που έχει
+     το ίδιο κουμπί. Δύο χρονολόγια προβολής, χωρίς JavaScript. */''}
   @supports (animation-timeline: view()) {
-    .hm-root { timeline-scope: --hm-cta; }
-    .hm-cta-hero { view-timeline-name: --hm-cta; }
-    .hm-sticky { animation: hmSticky linear both; animation-timeline: --hm-cta; animation-range: exit 0% exit 100%; }
+    .hm-root { timeline-scope: --hm-stage, --hm-end; }
+    .hm-stage { view-timeline-name: --hm-stage; }
+    .hm-final { view-timeline-name: --hm-end; }
+    .hm-sticky { animation: hmSticky linear both, hmStickyOut linear both; animation-timeline: --hm-stage, --hm-end; animation-range: exit 60% exit 100%, entry 0% entry 40%; }
   }
 }
 @keyframes hmSticky { from { transform: translateY(110%); } to { transform: none; } }
-.hm-feat { display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
-.hm-feat-flip { grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); }
+@keyframes hmStickyOut { from { translate: 0 0; } to { translate: 0 110%; } }
+${/* ΕΝΑ ΠΛΕΓΜΑ (v7, κριτική στοίχισης): κάθε ενότητα δύο στηλών μοιράζεται 6/6 με
+   κενό 32, άρα η δεύτερη στήλη αρχίζει στο ίδιο x με τις στήλες του «Πώς δουλεύει». */''}
+.hm-feat { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center; }
+.hm-feat-flip { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (min-width: 961px) { .hm-feat-text { margin-bottom: 62px; } }
 .hm-feat-flip .hm-feat-text { order: 2; }
 .hm-plate {
-  position: relative; display: grid; justify-items: center; align-items: start; height: clamp(440px, 38vw, 540px); padding-top: clamp(40px, 4vw, 56px);
-  border-radius: 28px; overflow: clip; background: center / cover no-repeat;
-  background-image: image-set(url("/home/desk-light-1x.avif") type("image/avif") 1x, url("/home/desk-light-2x.avif") type("image/avif") 2x, url("/home/desk-light-1x.webp") type("image/webp") 1x, url("/home/desk-light-2x.webp") type("image/webp") 2x);
+  position: relative; isolation: isolate; display: grid; justify-items: center; align-items: start; height: clamp(400px, 34vw, 480px); padding-top: clamp(24px, 2.4vw, 32px);
+  border-radius: 28px; overflow: clip;
+  --hm-desk: image-set(url("/home/desk-light-1x.avif") type("image/avif") 1x, url("/home/desk-light-2x.avif") type("image/avif") 2x, url("/home/desk-light-1x.webp") type("image/webp") 1x, url("/home/desk-light-2x.webp") type("image/webp") 2x);
   -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent), linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); -webkit-mask-composite: source-in;
   mask-image: linear-gradient(180deg, #000 78%, transparent), linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-composite: intersect;
 }
+${/* Το γραφείο σε ψευδοστοιχείο, ώστε στην αντεστραμμένη ενότητα να καθρεφτίζεται
+   και το φύλλο σχεδίου να μένει στην εξωτερική πλευρά, όχι στο κενό ανάμεσα. */''}
+.hm-plate::before { content: ''; position: absolute; inset: 0; z-index: -1; background: center / cover no-repeat; background-image: var(--hm-desk); }
+.hm-feat-flip .hm-plate::before { transform: scaleX(-1); }
 ${/* Το τηλέφωνο στέκεται στο ίδιο γραφείο με τη μακέτα: φως από πάνω αριστερά,
    σκιά κάτω δεξιά, όπως στις εικόνες της ιχνηλάτησης. */''}
-:root[data-pub="dark"] .hm-plate { background-image: image-set(url("/home/desk-dark-1x.avif") type("image/avif") 1x, url("/home/desk-dark-2x.avif") type("image/avif") 2x, url("/home/desk-dark-1x.webp") type("image/webp") 1x, url("/home/desk-dark-2x.webp") type("image/webp") 2x); }
+:root[data-pub="dark"] .hm-plate { --hm-desk: image-set(url("/home/desk-dark-1x.avif") type("image/avif") 1x, url("/home/desk-dark-2x.avif") type("image/avif") 2x, url("/home/desk-dark-1x.webp") type("image/webp") 1x, url("/home/desk-dark-2x.webp") type("image/webp") 2x); }
 .hm-plate .hm-phone-body { box-shadow:
     inset 0 0 0 1.5px color-mix(in srgb, var(--text-tertiary) 55%, transparent),
     0 0 0 1px color-mix(in srgb, var(--text-primary) 8%, transparent),
     6px 10px 16px -8px color-mix(in srgb, var(--shadow-ink) 22%, transparent),
     28px 44px 72px -28px color-mix(in srgb, var(--shadow-ink) 34%, transparent); }
+.hm-feat-flip .hm-plate .hm-phone-body { box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--text-tertiary) 55%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--text-primary) 8%, transparent),
+    -6px 10px 16px -8px color-mix(in srgb, var(--shadow-ink) 22%, transparent),
+    -28px 44px 72px -28px color-mix(in srgb, var(--shadow-ink) 34%, transparent); }
 .hm-plate .hm-phone-bob { animation: none; }
+${/* ── ΚΑΘΕ ΠΟΣΟ ΜΕ ΤΗΝ ΠΗΓΗ ΤΟΥ ΚΑΙ ΟΙ ΤΕΣΣΕΡΙΣ ΕΓΓΥΗΣΕΙΣ (v7) ────────────── */''}
+.hm-proof { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 32px; align-items: start; padding: 32px 0; border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); }
+.hm-proof-h { margin: 0; font-size: clamp(24px, 2.4vw, 30px); font-weight: 600; letter-spacing: -0.035em; line-height: 1.15; color: var(--text-primary); text-wrap: balance; }
+.hm-proof .hm-p { margin-bottom: 8px; }
+.hm-proof .hm-link { min-height: 46px; }
+.hm-sec4 { list-style: none; margin: 32px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 32px; }
+.hm-sec4 li { display: grid; gap: 6px; align-content: start; color: var(--text-secondary); font-size: 14px; line-height: 1.5; }
+.hm-sec4 svg { color: var(--accent); }
+.hm-sec4 b { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+@media (max-width: 760px) { .hm-proof { grid-template-columns: minmax(0, 1fr); } .hm-sec4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 ${/* Η πλάκα κόβει το τηλέφωνο στο κάτω άκρο επίτηδες· η μπάρα καρτελών, που θα
    έμενε μισή, δεν αποδίδεται εκεί, ώστε το κόψιμο να πέφτει σε άδεια οθόνη. */''}
 .hm-plate .hm-tabs { display: none; }
-.hm-over { margin: 0 0 16px; font-size: 14px; font-weight: 600; color: var(--text-tertiary); }
+.hm-over { margin: 0 0 16px; font-size: 13px; font-weight: 600; letter-spacing: .02em; color: var(--accent); }
 .hm-soon { font-style: normal; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent); }
 .hm-h2 { font-size: clamp(30px, 3.2vw, 40px); font-weight: 600; letter-spacing: -0.042em; line-height: 1.1; margin: 0 0 24px; color: var(--text-primary); text-wrap: balance; }
 .hm-p { font-size: clamp(16px, 1.4vw, 18px); line-height: 1.6; color: var(--text-secondary); margin: 0 0 16px; max-width: 32em; text-wrap: pretty; }
@@ -275,12 +313,13 @@ ${/* Η πλάκα κόβει το τηλέφωνο στο κάτω άκρο ε�
 ${/* ── ΜΟΝΟ ΕΔΩ ─────────────────────────────────────────────────────── */''}
 
 ${/* ── Η ΤΙΜΗ ΜΕ ΜΙΑ ΜΑΤΙΑ ────────────────────────────────────────────── */''}
-.hm-price { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
+.hm-price { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center; }
 .hm-fine { font-size: 14px; line-height: 1.6; color: var(--text-tertiary); margin: 16px 0 0; }
 
 ${/* ── ΤΟ ΚΛΕΙΣΙΜΟ ───────────────────────────────────────────────────── */''}
-.hm-final { position: relative; padding: clamp(64px, 6vw, 88px) 0 clamp(64px, 6.7vw, 96px); border-top: 1px solid var(--border-subtle); }
-.hm-final .hm-h2 { max-width: 980px; font-size: clamp(34px, 3.6vw, 52px); letter-spacing: -0.05em; line-height: 1.06; }
+.hm-final { position: relative; padding: clamp(80px, 7vw, 112px) 0; border-top: 1px solid var(--border-subtle); }
+.hm-final .hm-h2 { max-width: 22ch; font-size: clamp(32px, 3.2vw, 46px); letter-spacing: -0.05em; line-height: 1.06; }
+.hm-final .hm-p { margin-bottom: 32px; }
 .hm-final > div { position: relative; }
 
 ${/* ── Ο ΕΠΙΛΟΓΕΑΣ ΑΝΑΓΝΩΣΤΗ ───────────────────────────────────────────
@@ -316,23 +355,29 @@ ${/* ── ΑΥΤΟΜΑΤΙΣΜΟΙ ──────────────�
 }
 
 
-.hm-plans { display: grid; grid-template-columns: minmax(0, 1fr); border-bottom: 1px solid var(--border-subtle); }
-.hm-plan { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) auto; align-items: baseline; gap: 4px 24px; padding: 20px 0; border-top: 1px solid var(--border-subtle); text-decoration: none; color: var(--text-primary); }
+${/* ΟΙ ΓΡΑΜΜΕΣ ΤΩΝ ΠΑΚΕΤΩΝ ΣΕ ΕΝΑ ΠΛΕΓΜΑ (subgrid): οι υπότιτλοι ξεκινούν στο ίδιο
+   x και τα ποσά έχουν μία δεξιά ακμή, με σταθερή θέση για το «/μήνα». */''}
+.hm-plans { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; column-gap: 24px; border-bottom: 1px solid var(--border-subtle); }
+.hm-plan { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: baseline; gap: 4px 24px; padding: 20px 0; border-top: 1px solid var(--border-subtle); text-decoration: none; color: var(--text-primary); }
 .hm-plan-name { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
-.hm-plan-tag { font-size: 15px; color: var(--text-tertiary); }
+.hm-plan-tag { font-size: 15px; color: var(--text-tertiary); text-wrap: balance; }
 .hm-plan-price { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
-.hm-plan-price small { font-size: 14px; font-weight: 500; color: var(--text-tertiary); letter-spacing: 0; }
-.hm-plan-on .hm-plan-name { color: var(--accent); }
+.hm-plan-price small { display: inline-block; min-width: 3.4em; text-align: left; font-size: 14px; font-weight: 500; color: var(--text-tertiary); letter-spacing: 0; }
+.hm-plan-ghost { visibility: hidden; }
+.hm-plan-on { position: relative; background: color-mix(in srgb, var(--accent) 4%, transparent); box-shadow: inset 2px 0 0 var(--accent); padding-left: 12px; margin-left: -12px; }
+.hm-pill { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: .02em; vertical-align: 2px; color: var(--text-secondary); background: color-mix(in srgb, var(--text-primary) 7%, transparent); }
+.hm-pill-on { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 @media (hover: hover) { .hm-plan:hover .hm-plan-name { text-decoration: underline; text-underline-offset: 4px; } }
 @media (max-width: 760px) {
-  .hm-plan { grid-template-columns: minmax(0, 1fr) auto; }
+  .hm-plans { grid-template-columns: minmax(0, 1fr) max-content; }
+  .hm-plan { grid-template-columns: subgrid; }
   .hm-plan-tag { grid-column: 1; grid-row: 2; }
   .hm-plan-price { grid-row: 1 / span 2; grid-column: 2; align-self: center; }
 }
 
 ${/* ── Η ΝΟΑ ΩΣ ΑΠΟΣΠΑΣΜΑ: μεγάλη ερώτηση, απάντηση σε σώμα, λεζάντα. Καμία
    φούσκα συνομιλίας: διαβάζεται σαν παράθεμα σε άρθρο. */''}
-.hm-noa { margin-top: 0; margin-bottom: 0; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 32px; row-gap: 16px; padding-top: 32px; border-top: 1px solid var(--border-subtle); }
+.hm-noa { margin-top: 0; margin-bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; row-gap: 16px; padding-top: 32px; border-top: 1px solid var(--border-subtle); }
 .hm-noa .hm-over { grid-column: 1; margin: 0; }
 .hm-noa-q { grid-column: 1; margin: 0; font-size: clamp(30px, 3.2vw, 40px); font-weight: 600; letter-spacing: -0.042em; line-height: 1.1; color: var(--text-primary); text-wrap: balance; }
 .hm-noa-a { grid-column: 2; grid-row: 1 / span 2; margin: 0; font-size: clamp(17px, 1.5vw, 20px); line-height: 1.6; color: var(--text-secondary); max-width: 36em; }
@@ -342,6 +387,24 @@ ${/* ── Η ΝΟΑ ΩΣ ΑΠΟΣΠΑΣΜΑ: μεγάλη ερώτηση, απ
   .hm-noa .hm-over, .hm-noa-q, .hm-noa-a, .hm-noa-cap { grid-column: 1; grid-row: auto; }
 }
 
+${/* ── ΣΚΟΥΡΟ ΘΕΜΑ (v7, κριτική) ──────────────────────────────────────────
+   Το κύριο κουμπί σε κορεσμένο μπλε με λευκό κείμενο, όπως στο φωτεινό: το
+   απαλό γαλάζιο διαβαζόταν σαν απενεργοποιημένο. Η μακέτα λίγο πιο φωτεινή και
+   ουδέτερη, το φύλλο σχεδίου κάτω από τα τηλέφωνα πιο αχνό. */''}
+:root[data-pub="dark"] .hm-cta { background: var(--cta-strong); color: var(--cta-strong-text); }
+:root[data-pub="dark"] .hm-sv-img { filter: brightness(1.06) saturate(.7); }
+:root[data-pub="dark"] .hm-plate::before { opacity: .45; }
+:root[data-pub="dark"] .hm-vig-img { filter: brightness(1.04) saturate(.75); }
+${/* ── ΚΙΝΗΤΟ: ΕΝΑ ΚΟΥΜΠΙ ΣΤΗΝ ΠΡΩΤΗ ΟΘΟΝΗ (v7) ──────────────────────────────
+   Στην αρχική το κουμπί εγγραφής της κεφαλίδας θα ήταν δεύτερο ίδιο κουμπί
+   δίπλα σε αυτό του hero. Εδώ μόνο, κάτω από τα 640, η κεφαλίδα δείχνει τη
+   «Σύνδεση» στη θέση του· την εγγραφή την κρατούν το hero και η κολλητή μπάρα. */''}
+@media (max-width: 640px) {
+  .hm-root .lp-nav-row > a.lp-cta.lp-primary { display: none !important; }
+  ${/* Στο κινητό ο υπότιτλος ρέει ελεύθερα: το ρητό σπάσιμο άφηνε ορφανές λέξεις. */''}
+  .hm-lede br { display: none; }
+  .hm-root .lp-nav-row > a.lp-nav-link[data-xs-elsewhere="/login"] { display: inline-flex !important; }
+}
 ${/* ── ΚΙΝΗΣΗ ─────────────────────────────────────────────────────────── */''}
 @keyframes hmIn { from { transform: translateY(48px) rotateX(18deg) rotateY(-14deg) scale(.94); } to { transform: none; } }
 @keyframes hmBob { from { transform: translateY(0); } to { transform: translateY(-12px); } }

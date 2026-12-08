@@ -5,8 +5,10 @@ import { withSignupEntry } from '@/lib/analytics/signupEntry';
 import { fe } from '@/lib/core/format';
 import { SITE, PRODUCT_NAME, PRODUCT_TAGLINE, SHARE_IMAGE, HOME_TAB_TITLE, HOME_TITLE_LINES } from '@/lib/core/site';
 import { appNode, organizationNode, websiteNode } from '@/lib/seo/organization';
-import { billingWords, PRICES_VAT, NO_COMMITMENT } from '@/lib/legal/billingWords';
-import { ASSISTANT_NAME } from '@/lib/assistant/identity';
+import { billingWords, pricingFromLine, PRICES_VAT, NO_COMMITMENT } from '@/lib/legal/billingWords';
+import { SCAN_LIMITS } from '@/lib/billing/aiLimits';
+import { allRuleRows } from '@/app/thema/rules';
+import { METHOD_PATH, METHOD_LABEL } from '@/app/thema/hubs';
 import { createClient } from '@/lib/supabase/server';
 import FaqMore from './FaqMore';
 import { FaqPlus } from './FaqPlus';
@@ -16,9 +18,9 @@ import { hy } from '@/components/Hyphen';
 import { ACCENT, TEXT, LINE, wrap } from './landingKit'
 import {
   FAQ_VISIBLE, FAQ, faqForSchema, LANDING_PLANS, FEATURED_PLAN, SECURITY,
-  homeNoa, HOME_KICKER, HOME_AUDIENCES, HOME_STEPS, HOME_STEPS_TITLE, HOME_FEATURES, HOME_CLOSE, NO_TAXISNET, TRUST_SHORT,
+  homeNoa, HOME_KICKER, HOME_AUDIENCES, HOME_STEPS, HOME_STEPS_TITLE, HOME_STEPS_OVER, HOME_CTA, HOME_PROOF, HOME_FAQ_TITLE, HOME_RECOMMENDED, freePlanLine, HOME_FEATURES, HOME_CLOSE, NO_TAXISNET, TRUST_SHORT,
 } from './landingContent'
-import { FaqList, SectionHead } from './LandingParts'
+import { FaqList } from './LandingParts'
 import { LandingStyles } from './LandingStyles'
 import { HomeStyles } from './HomeStyles'
 import HomeDepth from './HomeDepth'
@@ -100,7 +102,11 @@ export default async function Landing() {
     const { data: { user } } = await supabase.auth.getUser();
     loggedIn = !!user;
   } catch { /* ο επισκέπτης βλέπει απλώς «Σύνδεση» */ }
-  const { pricingNotice } = billingWords();
+  const { pricingNotice, trialBadge } = billingWords();
+  // Η ΖΩΝΗ ΤΗΣ ΠΗΓΗΣ (v7): πόσοι κανόνες, πόσοι ελεγμένοι από άνθρωπο, από το
+  // μητρώο lib/legal/validity.ts. Κανένας αριθμός με το χέρι.
+  const rules = allRuleRows();
+  const rulesChecked = rules.filter(r => r.checkedAt).length;
   const signupHref = withSignupEntry('/signup', 'home');
   // Η ΤΙΜΗ ΑΠΟ ΤΟΝ ΚΑΤΑΛΟΓΟ. Τα τέσσερα πακέτα της αρχικής, με τιμή και
   // υπότιτλο από το lib/billing/plans.ts· το φθηνότερο πληρωμένο δίνει το «από».
@@ -158,7 +164,7 @@ export default async function Landing() {
             <h1 className="hm-h1 hm-rise">{HOME_TITLE_LINES[0]}<br />{HOME_TITLE_LINES[1]}.</h1>
             <div className="hm-fade">
               {HOME_AUDIENCES.map(x => (
-                <p key={x.id} className={`hm-lede hm-for hm-for-${x.id}`} data-nohy="">{x.lede[0]}<br />{x.lede[1]}</p>
+                <p key={x.id} className={`hm-lede hm-for hm-for-${x.id}`} data-nohy="">{x.lede[0]}{' '}<br />{x.lede[1]}</p>
               ))}
             </div>
             <div className="hm-ctas">
@@ -167,15 +173,15 @@ export default async function Landing() {
               ) : (<>
                 {/* ΕΝΑ ΚΟΥΜΠΙ, ΜΙΑ ΛΕΞΗ. Το χρονολόγιό του (`--hm-cta`) δείχνει το
                     κολλημένο κουμπί του κινητού όταν βγει από την οθόνη. */}
-                <Link href={signupHref} className="hm-cta hm-cta-hero">Ξεκίνα{arrow}</Link>
+                <Link href={signupHref} className="hm-cta hm-cta-hero">{HOME_CTA}{arrow}</Link>
               </>)}
             </div>
             {/* ΕΜΠΙΣΤΟΣΥΝΗ ΚΑΤΩ ΑΠΟ ΤΟ ΚΟΥΜΠΙ (v7): ακριβώς δύο γραμμές σε κάθε πλάτος.
-                Πρώτη το δωρεάν πακέτο από το PLANS, δεύτερη ότι δεν ζητάμε κωδικούς
+                Πρώτη η δοκιμή χωρίς κάρτα (billingWords), δεύτερη ότι δεν ζητάμε κωδικούς
                 Taxisnet και πού ζουν τα δεδομένα (SECURITY). Κάτω από τα 440 η
                 δεύτερη γραμμή γίνεται η σύντομη TRUST_SHORT, για να μη σπάσει. */}
             <p className="hm-trust">
-              {loggedIn ? null : <><span className="hm-trust-line">{PLANS.free.tagline}.</span><br /></>}
+              {loggedIn ? null : <><span className="hm-trust-line">{trialBadge}.</span><br /></>}
               <span className="hm-trust-line hm-trust-long">{NO_TAXISNET}. {SECURITY[3].t}.</span>
               <span className="hm-trust-line hm-trust-short">{TRUST_SHORT}</span>
             </p>
@@ -194,17 +200,43 @@ export default async function Landing() {
           Αντικαθιστά τους δύο πίνακες της v6. Η άγκυρα #pos-leitourgei ζει εδώ. */}
       <section id="pos-leitourgei" className="hm-sec hm-steps-sec lp-reveal" style={{ scrollMarginTop: 72 }}>
         <div style={wrap}>
+          <p className="hm-over">{HOME_STEPS_OVER}</p>
           <h2 className="hm-h2">{HOME_STEPS_TITLE}</h2>
           <ol className="hm-steps">
             {HOME_STEPS.map((x, i) => (
               <li key={x.t}>
                 <StepVignette step={i} />
-                <span className="hm-step-n" aria-hidden="true">{i + 1}</span>
+                <span className="hm-step-n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
                 <h3 className="hm-step-t">{x.t}</h3>
                 <p className="hm-step-d">{x.d}</p>
               </li>
             ))}
           </ol>
+        </div>
+      </section>
+
+      {/* ── ΚΑΘΕ ΠΟΣΟ ΜΕ ΤΗΝ ΠΗΓΗ ΤΟΥ ─────────────────────────────────────────
+          Αμέσως μετά το «συντελεστές του νόμου» του δεύτερου βήματος: η απόδειξη.
+          Αριθμοί από το μητρώο κανόνων, σύνδεσμος στη μεθοδολογία και οι τέσσερις
+          εγγυήσεις ασφάλειας (SECURITY) που αλλιώς δεν φαίνονταν. */}
+      <section className="hm-sec hm-proof-sec lp-reveal">
+        <div style={wrap}>
+          <div className="hm-proof">
+            <h2 className="hm-proof-h">{HOME_PROOF.h}</h2>
+            <div>
+              <p className="hm-p">{HOME_PROOF.p(rules.length, rulesChecked)}</p>
+              <Link href={METHOD_PATH} className="hm-link">{METHOD_LABEL}{arrow}</Link>
+            </div>
+          </div>
+          <ul className="hm-sec4">
+            {SECURITY.map(x => (
+              <li key={x.t}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={x.i} /></svg>
+                <b>{x.t}</b>
+                <span>{x.d}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
@@ -233,10 +265,10 @@ export default async function Landing() {
           δεδομένα επίδειξης. Το πακέτο από το PLANS. */}
       <section className="hm-sec lp-reveal">
         <div style={wrap}><figure className="hm-noa">
-          <p className="hm-over">{noa.over}</p>
+          <p className="hm-over">{PLANS.solo.tagline}<span className="hm-pill">{noa.note}</span></p>
           <blockquote className="hm-noa-q">{noa.q}</blockquote>
           <p className="hm-noa-a">{noa.a}</p>
-          <figcaption className="hm-noa-cap">{noa.note} · {noa.plan}</figcaption>
+          <figcaption className="hm-noa-cap">{noa.plan}</figcaption>
         </figure></div>
       </section>
 
@@ -249,7 +281,7 @@ export default async function Landing() {
             {/* ΧΩΡΙΣ ΑΝΤΙΦΑΣΗ ΜΕ ΤΗΝ ΚΕΦΑΛΙΔΑ (v7): η κεφαλίδα λέει «Ξεκίνα χωρίς
                 συνδρομή», άρα η τιμή ξεκινά από το δωρεάν πακέτο, όχι από το «από». */}
             <h2 className="hm-h2">{PLANS.free.tagline}</h2>
-            <p className="hm-p">{`Για περισσότερα ακίνητα ή τη ${ASSISTANT_NAME}, από ${fe(fromPrice)} τον μήνα.`}</p>
+            <p className="hm-p">{pricingFromLine(fromPrice)}</p>
             {pricingNotice && <p className="hm-fine" role="note"><strong style={{ color: TEXT }}>{pricingNotice.title}</strong>{' '}{pricingNotice.body}</p>}
             <p className="hm-fine">{PRICES_VAT} {NO_COMMITMENT}</p>
             <Link href="/paketa" className="hm-link">Τι περιλαμβάνει κάθε πακέτο{arrow}</Link>
@@ -259,9 +291,12 @@ export default async function Landing() {
               const p = PLANS[id];
               return (
                 <Link key={id} href="/paketa" className={id === FEATURED_PLAN ? 'hm-plan hm-plan-on' : 'hm-plan'}>
-                  <span className="hm-plan-name">{p.name}</span>
-                  <span className="hm-plan-tag">{p.tagline}</span>
-                  <span className="hm-plan-price">{fe(p.priceMonthly)}{p.priceMonthly > 0 ? <small> /μήνα</small> : null}</span>
+                  <span className="hm-plan-name">{p.name}{id === FEATURED_PLAN ? <span className="hm-pill hm-pill-on">{HOME_RECOMMENDED}</span> : null}</span>
+                  {/* Η πρώτη γραμμή δεν ξαναλέει τον τίτλο: γράφει τι έχει το δωρεάν πακέτο. */}
+                  <span className="hm-plan-tag">{id === 'free' ? freePlanLine(SCAN_LIMITS.free) : p.tagline}</span>
+                  {/* Η θέση του «/μήνα» υπάρχει και στο δωρεάν, κρυμμένη, ώστε τα ψηφία να
+                      έχουν μία δεξιά ακμή σε όλες τις γραμμές. */}
+                  <span className="hm-plan-price">{fe(p.priceMonthly)}<small aria-hidden={p.priceMonthly > 0 ? undefined : true} className={p.priceMonthly > 0 ? undefined : 'hm-plan-ghost'}> /μήνα</small></span>
                 </Link>
               );
             })}
@@ -273,10 +308,9 @@ export default async function Landing() {
       {/* ΤΟ «ΠΕΡΙΣΣΟΤΕΡΕΣ» ΕΙΝΑΙ <details>, ΟΧΙ ΚΑΤΑΣΤΑΣΗ REACT: οι κρυμμένες
           ερωτήσεις είναι μέσα στο έγγραφο και τις διαβάζουν οι μηχανές· το
           σχήμα FAQPage από κάτω τις δηλώνει όλες. */}
-      <section id="faq" className="lp-reveal" style={{ ...wrap, position: 'relative', zIndex: 1, paddingBottom: 0, paddingTop: 24 }}>
-        <hr className="lp-hair" />
-        <div className="lp-band">
-        <div className="lp-band-head"><SectionHead hair={false} title="Συχνές ερωτήσεις" /></div>
+      <section id="faq" className="hm-sec lp-reveal">
+        <div className="lp-band" style={wrap}>
+        <div className="lp-band-head"><h2 className="hm-h2" style={{ margin: '0 0 24px' }}>{HOME_FAQ_TITLE}</h2></div>
         <div>
         <div style={{ borderBottom: `1px solid ${LINE}` }}>
           <FaqList list={FAQ.slice(0, FAQ_VISIBLE)} />
@@ -303,8 +337,9 @@ export default async function Landing() {
           <h2 className="hm-h2">{HOME_CLOSE.h}</h2>
           <p className="hm-p">{HOME_CLOSE.p}</p>
           <div className="hm-ctas">
-            <Link href={loggedIn ? '/dashboard' : signupHref} className="hm-cta">{loggedIn ? 'Άνοιξε τον πίνακά σου' : 'Ξεκίνα'}{arrow}</Link>
+            <Link href={loggedIn ? '/dashboard' : signupHref} className="hm-cta">{loggedIn ? 'Άνοιξε τον πίνακά σου' : HOME_CTA}{arrow}</Link>
           </div>
+          {loggedIn ? null : <p className="hm-trust">{trialBadge}. {NO_TAXISNET}.</p>}
         </div>
       </section>
 
@@ -313,7 +348,7 @@ export default async function Landing() {
       {/* ΚΟΛΛΗΜΕΝΟ ΚΟΥΜΠΙ ΣΤΟ ΚΙΝΗΤΟ (v7): εμφανίζεται μόλις το κουμπί του hero
           βγει από την οθόνη, με χρονολόγιο προβολής στο CSS (HomeStyles), χωρίς
           JavaScript. Έξω από το <main>, με περιθώριο για την περιοχή ασφαλείας. */}
-      {loggedIn ? null : <div className="hm-sticky"><Link href={signupHref} className="hm-cta">Ξεκίνα{arrow}</Link></div>}
+      {loggedIn ? null : <div className="hm-sticky"><Link href={signupHref} className="hm-cta">{HOME_CTA}{arrow}</Link></div>}
 
       {/* Οργανισμός, ιστότοπος, εφαρμογή και συχνές ερωτήσεις σε ένα γράφημα.
           ΤΙ ΔΕΝ ΔΗΛΩΝΕΤΑΙ, ΕΠΙΤΗΔΕΣ: `aggregateRating` (καμία αξιολόγηση

@@ -65,6 +65,8 @@ import { SCAN_LIMITS } from '@/lib/billing/aiLimits';
 import { INVITE_LIMITS } from '@/lib/billing/inviteLimits';
 import { PROFESSIONAL_MIN_PLAN, FEATURE_MIN_PLAN } from '@/lib/billing/entitlements';
 import { PAST_DUE_GRACE_DAYS } from '@/lib/billing/subscription';
+import { ASSISTANT_NAME } from '@/lib/assistant/identity';
+import { fe } from '@/lib/core/format';
 import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
 
 /** Το όνομα ενός πακέτου στα αγγλικά, από το PLAN_COPY_EN, για τα αγγλικά δίδυμα πιο κάτω. */
@@ -925,3 +927,11 @@ export const BILLING_SCREENS_EN = {
     draw: 'With one comment a month you enter the draw for a year of “{plan}” subscription.',
   },
 } as const;
+
+/**
+ * Η ΓΡΑΜΜΗ ΤΙΜΗΣ ΚΑΤΩ ΑΠΟ ΤΟΝ ΤΙΤΛΟ ΤΩΝ ΤΙΜΩΝ ΣΤΗΝ ΑΡΧΙΚΗ (v7, 08/12/2026). Είναι
+ * δήλωση τιμής, άρα ζει εδώ και όχι στο app/page.tsx. Η χαμηλότερη μηνιαία τιμή
+ * περνά ως όρισμα από τα πακέτα της σελίδας (PLANS).
+ */
+export const pricingFromLine = (fromMonthly: number): string =>
+  `Για περισσότερα ακίνητα ή για τη ${ASSISTANT_NAME}, από ${fe(fromMonthly)} τον μήνα.`;

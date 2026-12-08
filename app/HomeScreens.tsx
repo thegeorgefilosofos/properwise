@@ -1,4 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
+import Link from 'next/link';
+import { METHOD_PATH } from '@/app/thema/hubs';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { ACCOUNTANT_LINK_DAYS } from '@/lib/data/accountantLink';
 import { DEMO_PROPERTY, demoEnfia, demoRents, demoSummary } from '@/lib/demo/sample';
@@ -126,7 +128,7 @@ function cardData() {
  * έχουν την ίδια δεξιά ακμή (r: απόσταση από τη δεξιά άκρη).
  */
 const SLOTS: Record<'enfia' | 'prop' | 'due', { x?: number; r?: number; y: number }> = {
-  enfia: { x: .03, y: -.07 },
+  enfia: { x: .015, y: -.07 },
   prop: { r: .015, y: -.07 },
   due: { r: .015, y: .8 },
 };
@@ -142,7 +144,7 @@ export function HeroSurvey({ label }: { label: string }) {
     ['enfia', (<>
       <div className="hm-fact-k">ΕΝΦΙΑ {year}</div>
       <div className="hm-fact-n">{fe(enfia)}</div>
-      <div className="hm-fact-m">Υπολογίζεται από το Ε9 σου</div>
+      <Link href={METHOD_PATH} className="hm-fact-m hm-fact-link">Υπολογίζεται από το Ε9 σου</Link>
     </>)],
     ...(next ? [['due', (<>
       <div className="hm-fact-k">Προθεσμία</div>
@@ -157,8 +159,12 @@ export function HeroSurvey({ label }: { label: string }) {
         <div className="hm-sv-cards" data-layer="2">
           {cards.map(([id, body], i) => {
             const c = SLOTS[id];
-            const st = (c.r === undefined ? { left: `${c.x! * 100}%`, top: `${c.y * 100}%` } : { right: `${c.r * 100}%`, top: `${c.y * 100}%` }) as CSSProperties;
-            return <div key={id} className={`hm-fact hm-fact-${i}`} style={st} aria-hidden="true">{body}</div>;
+            // Δεξιά οι κάρτες σταματούν στην ακμή του πλέγματος της σελίδας, όχι
+            // στην άκρη της εικόνας που ξεχειλώνει (--hm-bleed).
+            const st = (c.r === undefined ? { left: `${c.x! * 100}%`, top: `${c.y * 100}%` } : { right: `calc(${c.r * 100}% + var(--hm-bleed))`, top: `${c.y * 100}%` }) as CSSProperties;
+            // Η κάρτα του ΕΝΦΙΑ έχει σύνδεσμο προς τη μεθοδολογία, άρα δεν κρύβεται
+            // από τον αναγνώστη οθόνης· οι άλλες δύο είναι εικονογράφηση.
+            return <div key={id} className={`hm-fact hm-fact-${i}`} style={st} aria-hidden={id === 'enfia' ? undefined : true}>{body}</div>;
           })}
         </div>
       </div>
@@ -219,7 +225,6 @@ export function ReminderScreen() {
 export function RentScreen() {
   const s = demoSummary(athensToday());
   const rents = demoRents(s.year).slice(-3).reverse();
-  const late = rents.find(r => !r.paidDate.startsWith(String(s.year)));
   return (
     <>
       <AppBar title="Ενοίκια" sub={`${DEMO_PROPERTY.name} · ${s.year}`} />
@@ -227,7 +232,6 @@ export function RentScreen() {
         <div className="hm-card hm-hero-num">
           <div className="hm-muted">Εισπράχθηκαν μέσα στο {s.year}</div>
           <div className="hm-big">{fe(s.collected)}</div>
-          {late && <div className="hm-muted">Ο {MONTHS_NOM[late.month - 1]} εισπράχθηκε το {s.year + 1} και μετρά εκεί</div>}
         </div>
         <div className="hm-card">
           {rents.map((r, i) => (
@@ -249,9 +253,6 @@ export function AccountantScreen() {
     <>
       <AppBar title="Φάκελος λογιστή" sub={`Εισοδήματα του ${s.year}`} />
       <div className="hm-sc-body">
-        <div className="hm-card hm-card-ok">
-          <div className="hm-row"><span className="hm-grow">Δεν λείπει τίποτα</span></div>
-        </div>
         <div className="hm-card">
           <div className="hm-row"><span className="hm-grow hm-muted">Ενοίκια που εισπράχθηκαν</span><b>{fe(s.collected)}</b></div>
           <div className="hm-row hm-row-line"><span className="hm-grow hm-muted">Δαπάνες</span><b>{fe(s.expenses)}</b></div>
