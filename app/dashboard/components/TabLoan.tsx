@@ -38,7 +38,7 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
     initValue, initAmount, FIXED_TERM_COLUMNS, openSec, setOpenSec, profile, calcRef,
     scrollToCalc, calcLens, setCalcLens, lensRef, calcOpen, setCalcOpen, openCalcDocs, applyBank,
     savedLoans, filterSpiti, setFS, selBank, setSelBank, appliedLoan, setAppliedLoan, recHover,
-    setRecHover, scoreHover, setScoreHover, otherHover, setOtherHover, hoverBank, setHoverBank,
+    setRecHover, scoreHover, setScoreHover, otherHover, setOtherHover,
     hoverBankRow, setHoverBankRow, loadingSaved, market, banksLoading, feed, reloadBanks,
     isAdmin, feedHealth, BANKS, calcState, setCalcState, handleSaveLoan, handleSaveCal,
     handleSaveExp, deleteLoan, banksUpdStr, banksAgeDays, feedFresh, feedCheckedStr, banksStale,
@@ -192,9 +192,12 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
           υπολογιστή αγοράς, ανοιχτές κάτω απο το δικό σου δάνειο, δεν είναι
           δεύτερες: είναι η μισή οθόνη. Μένει ένα πάτημα μακριά, δεν φεύγει.
           Οποιος ΔΕΝ έχει δάνειο τη βρίσκει ανοιχτή, όπως πάντα. */}
+      {/* Η ΣΗΜΕΙΩΣΗ «δόση, επιτόκια, δικαιολογητικά» ΕΦΥΓΕ από τη γραμμή, όπως
+          και η ημερομηνία από τον «Πλήρη πίνακα» (τη λέει ήδη ο υπότιτλος των
+          Τραπεζών και η υποσημείωση του πίνακα). Στα 390 έσπρωχναν τον τίτλο σε
+          τρεις γραμμές· ο τίτλος λέει ήδη τι υπάρχει μέσα. */}
       <div ref={calcRef}>
         <MiniSection title={LN ? LN.newLoanCalculator : 'Υπολογιστής νέου δανείου'}
-          meta={<span style={{fontSize:12,color:'var(--text-tertiary)',fontFamily: T.font.sans,whiteSpace:'nowrap' as const}}>{LN ? LN.instalmentRatesDocuments : 'δόση, επιτόκια, δικαιολογητικά'}</span>}
           open={calcOpen} onToggle={setCalcOpen}>
         <TabLoanCalculator
           propertyId={propertyId} userId={userId}
@@ -238,7 +241,7 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
       ]}/>
 
       {/* ═══ ΣΥΓΚΡΙΣΗ ΤΡΑΠΕΖΩΝ ═══ */}
-      {openSec==='banks' && (<LensPanel title={LN ? LN.bankComparison : 'Σύγκριση τραπεζών'} subtitle={LN ? LN.banksSub(BANKS.length, banksUpdStr, feedFresh&&feedCheckedStr ? feedCheckedStr : null, banksStale) : `${BANKS.length} τράπεζες · επιβεβαιωμένα ${banksUpdStr}${feedFresh&&feedCheckedStr?` · ελέγχθηκαν ${feedCheckedStr}`:''}${banksStale?' · χρήζουν επαλήθευσης':''}`}>
+      {openSec==='banks' && (<LensPanel title={LN ? LN.bankComparison : 'Σύγκριση τραπεζών'} subtitle={LN ? LN.banksSub(BANKS.length, banksUpdStr, feedFresh&&feedCheckedStr ? feedCheckedStr : null) : `${BANKS.length} τράπεζες · επιβεβαιωμένα ${banksUpdStr}${feedFresh&&feedCheckedStr?` · ελέγχθηκαν ${feedCheckedStr}`:''}`}>
         <div style={{display:'flex',flexDirection:'column',gap:12}}>
           {/* Ο διαχειριστής αποθήκευε νέα επιτόκια και η οθόνη κρατούσε τα ΠΑΛΙΑ:
               το onSaved ήταν κενό, οπότε ο πίνακας σύγκρισης, οι κάρτες τραπεζών
@@ -248,11 +251,11 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
               επιτόκια για την ίδια τράπεζα στην ίδια οθόνη. Το hook επιστρέφει
               πλέον `reload` και δένεται εδώ. */}
           {isAdmin && <BankRatesAdmin onSaved={reloadBanks}/>}
+          {/* ΜΙΑ ΗΣΥΧΗ ΓΡΑΜΜΗ, ΟΧΙ ΚΟΥΤΙ. Η παλαιότητα λεγόταν δύο φορές: «χρήζουν
+              επαλήθευσης» στον υπότιτλο και αμέσως από κάτω πλαίσιο με εικονίδιο
+              και πέντε γραμμές στο κινητό. Το μήνυμα μένει ολόκληρο, μία φορά. */}
           {banksStale&&(
-            <div style={{display:'flex',alignItems:'flex-start',gap:10,padding:'11px 14px',background:'var(--bg-surface)',border:'1px solid var(--border-default)',borderRadius:10}}>
-              <svg aria-hidden="true" className="po-lead-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" strokeWidth="1.9" strokeLinecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
-              <p style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',lineHeight:1.55,fontFamily: T.font.sans}}>{feed.checked && !feed.ok ? (LN ? LN.theAutomaticRateCheck(feed.reason) : `Ο αυτόματος έλεγχος επιτοκίων δεν τρέχει (${feed.reason}). `) : ''}{LN ? LN.ratesWereConfirmed : 'Τα επιτόκια επιβεβαιώθηκαν πριν από '}{banksAgeDays} {LN ? LN.daysAgoAndMay : ' ημέρες και ενδέχεται να έχουν αλλάξει. Για δεσμευτική προσφορά επιβεβαίωσε απευθείας με την τράπεζα, στο δελτίο επιτοκίων της που δίνει η σύγκριση παρακάτω.'}</p>
-            </div>
+            <p style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',lineHeight:1.5,fontFamily: T.font.sans,padding:'0 2px'}}>{feed.checked && !feed.ok ? (LN ? LN.theAutomaticRateCheck(feed.reason) : `Ο αυτόματος έλεγχος επιτοκίων δεν τρέχει (${feed.reason}). `) : ''}{LN ? LN.ratesConfirmedDaysAgo(banksAgeDays) : `Οι τιμές είναι ${banksAgeDays} ημερών και μπορεί να έχουν αλλάξει. Για δεσμευτική προσφορά ρώτα την τράπεζα.`}</p>
           )}
           <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
             {/* Φίλτρο «τράπεζες του προγράμματος» έχει νόημα μόνο όσο το
@@ -275,8 +278,11 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
             )}
           </div>
 
-          {/* Επιλέξιμες συμπαγείς κάρτες — διάλεξε τράπεζα για λεπτομέρειες */}
-          <p style={{...labelStyle,marginBottom:2}}>{LN ? LN.chooseABankTo : 'Διάλεξε τράπεζα για ανάλυση'}</p>
+          {/* ΕΝΑΣ ΑΡΙΘΜΟΣ ΑΝΑ ΚΑΡΤΑ. Το επιτόκιο και η δόση είχαν ίδιο βάρος, ίδιο
+              μέγεθος σχεδόν και δική τους ετικέτα το καθένα: το μάτι δεν ήξερε
+              τι να διαβάσει πρώτο. Τώρα το επιτόκιο είναι ο αριθμός της κάρτας
+              και η δόση μια ήσυχη γραμμή από κάτω. Η επιλεγμένη κάρτα έχει
+              περίγραμμα, όχι λάμψη· η αιώρηση ζει στο CSS (`.po-bank-card`). */}
           {/* ΜΙΑ ΣΕΙΡΑ, ΟΧΙ ΔΥΟ. Το `auto-fit` έκοβε τις τράπεζες σε 4+2 — μία
               ορφανή δεύτερη σειρά που άλλαζε με το πλάτος και με το φίλτρο
               «Σπίτι μου ΙΙ». Τώρα οι κάρτες μπαίνουν σε ΜΙΑ οριζόντια σειρά: σε
@@ -292,27 +298,19 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
               const bankRate = publishedRate(bank)
             const myM = bankRate !== null && LA > 0 ? calcMonthly(LA, bankRate, Y) : null
               return (
-                <button key={key} onClick={()=>setSelBank(on?null:key)} aria-pressed={on} onMouseEnter={()=>setHoverBank(key)} onMouseLeave={()=>setHoverBank(null)} onTouchStart={()=>setHoverBank(key)} onTouchEnd={()=>setHoverBank(null)} style={{scrollSnapAlign:'start' as const,display:'flex',flexDirection:'column',textAlign:'left' as const,cursor:'pointer',background:'var(--bg-elevated)',
-                  border:`1px solid ${on?'var(--border-accent)':hoverBank===key?'var(--border-default)':'var(--border-subtle)'}`,borderRadius: T.radius.card,padding:'14px 15px',transition:'border-color 0.15s, box-shadow 0.15s',
-                  boxShadow:on?'0 2px 4px color-mix(in srgb, var(--accent) 14%, transparent), 0 10px 24px -14px color-mix(in srgb, var(--accent) 40%, transparent)':hoverBank===key?'0 2px 4px color-mix(in srgb, var(--text-primary) 9%, transparent)':'0 1px 2px color-mix(in srgb, var(--text-primary) 6%, transparent)'}}>
-                  {/* ΤΡΕΙΣ ΓΡΑΜΜΕΣ, Η ΚΑΘΕ ΜΙΑ ΤΗΣ: όνομα, επιτόκιο+ετικέτα, δόση+ετικέτα.
-                      Το «Σπίτι μου ΙΙ» έφυγε από την κάρτα — μένει στο φίλτρο από πάνω
-                      και στο πάνελ λεπτομερειών — ώστε το όνομα να χωρά σε ΜΙΑ γραμμή,
-                      όσο μακρύ κι αν είναι («Τράπεζα Πειραιώς», «Εθνική Τράπεζα»). Οι
-                      δύο μετρήσεις κάθονται κάθε μία σε δική της γραμμή, με την ετικέτα
-                      δίπλα στην τιμή· το «…» είναι έσχατη εφεδρεία, δεν σκανδαλίζεται
-                      στα ≥250 εικονοστοιχεία της κάρτας. */}
-                  <span style={{fontSize:14,fontWeight:600,fontFamily: T.font.sans,color:'var(--text-primary)',lineHeight:1.3,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',display:'block'}}>{bank.name}</span>
-                  <div style={{display:'flex',flexDirection:'column',gap:6,marginTop:'auto',paddingTop:12}}>
-                    <div style={{display:'flex',alignItems:'baseline',gap:8,minWidth:0}}>
-                      <span style={{fontSize:16,fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',color:'var(--text-primary)',fontWeight:700,lineHeight:1,letterSpacing:'-0.02em',whiteSpace:'nowrap',flexShrink:0}}>{cellRate(fixed5)===NO_RATE?nr(NO_RATE):<>{LN ? LN.from : 'από '}<span style={{color:(on||hoverBank===key)?'var(--accent)':'var(--text-primary)',transition:'color 0.15s'}}>{cellRate(fixed5)}</span></>}</span>
-                      <span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily: T.font.sans,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',minWidth:0}}>{LN ? LN.fixed5Years : 'Σταθερό 5 ετών'}</span>
-                    </div>
-                    <div style={{display:'flex',alignItems:'baseline',gap:8,minWidth:0}}>
-                      <span style={{fontSize:14,fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',color:'var(--text-primary)',fontWeight:600,lineHeight:1,whiteSpace:'nowrap',flexShrink:0}}>{myM!==null?fmtEur(myM):fe(0)}</span>
-                      <span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily: T.font.sans,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',minWidth:0}}>{myM!==null?(LN ? LN.instalment : 'δόση'):(LN ? LN.noPublishedRate : 'χωρίς δημοσιευμένο επιτόκιο')}{myM!==null&&bank.max_ltv?(LN ? LN.upTo(fpRate(bank.max_ltv)) : ` · έως ${fpRate(bank.max_ltv)}`):''}</span>
-                    </div>
-                  </div>
+                <button key={key} type="button" className="po-bank-card" onClick={()=>setSelBank(on?null:key)} aria-pressed={on} style={{scrollSnapAlign:'start' as const,borderRadius: T.radius.card}}>
+                  <span className="po-elide" style={{display:'block',fontSize: 'var(--fs-base)',fontWeight:500,color:'var(--text-secondary)',lineHeight:1.3}}>{bank.name}</span>
+                  <span style={{display:'flex',alignItems:'baseline',gap:6,marginTop:12,minWidth:0,fontVariantNumeric:'tabular-nums'}}>
+                    {cellRate(fixed5)===NO_RATE
+                      ? <span style={{fontSize:16,fontWeight:500,color:'var(--text-tertiary)'}}>{nr(NO_RATE)}</span>
+                      : <><span style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)'}}>{(LN ? LN.from : 'από ').trim()}</span><span style={{fontSize:24,fontWeight:600,color:'var(--text-primary)',lineHeight:1.1,letterSpacing:'-0.02em'}}>{cellRate(fixed5)}</span></>}
+                  </span>
+                  <span className="po-elide" style={{display:'block',marginTop:2,fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)'}}>{LN ? LN.fixed5Years : 'Σταθερό 5 ετών'}</span>
+                  <span className="po-elide" style={{display:'block',marginTop:12,paddingTop:12,borderTop:'1px solid var(--border-subtle)',fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontVariantNumeric:'tabular-nums'}}>
+                    {myM!==null
+                      ? <>{LN ? LN.instalmentCap : 'Δόση'} <span style={{color:'var(--text-primary)',fontWeight:500}}>{fmtEur(myM)}</span>{bank.max_ltv?(LN ? LN.upTo(fpRate(bank.max_ltv)) : ` · έως ${fpRate(bank.max_ltv)}`):''}</>
+                      : (LN ? LN.noPublishedRate : 'χωρίς δημοσιευμένο επιτόκιο')}
+                  </span>
                 </button>
               )
             })}
@@ -330,8 +328,12 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
             const myM = bankRate !== null && LA > 0 ? calcMonthly(LA, bankRate, Y) : null
             const terms = [[(LN ? LN.n3Years : '3 ετών'),'fixed_3yr'],[(LN ? LN.n5Years : '5 ετών'),'fixed_5yr'],[(LN ? LN.n10Years : '10 ετών'),'fixed_10yr'],[(LN ? LN.n15Years : '15 ετών'),'fixed_15yr'],[(LN ? LN.n20Years : '20 ετών'),'fixed_20yr']] as const
             return (
-              <div style={{background:'var(--bg-elevated)',border:'1px solid var(--border-accent)',borderRadius: T.radius.card,padding:'18px 20px',boxShadow:'var(--shadow-sm)'}}>
-                <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:12,flexWrap:'wrap',marginBottom:16}}>
+              // ΧΩΡΙΣ ΚΟΥΤΙΑ ΜΕΣΑ ΣΤΟ ΚΟΥΤΙ. Οι πέντε διάρκειες και τα τέσσερα
+              // στοιχεία ήταν εννέα πλαίσια με δικό τους περίγραμμα και φόντο, μέσα
+              // σε πλαίσιο με μπλε περίγραμμα και σκιά. Τώρα είναι δύο ήσυχα πλέγματα
+              // ετικέτας και τιμής, χωρισμένα με μία γραμμή.
+              <div style={{background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',borderRadius: T.radius.card,padding:24}}>
+                <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:16,flexWrap:'wrap',marginBottom:24}}>
                   <div>
                     <p style={{fontSize:16,fontWeight:600,fontFamily: T.font.sans,color:'var(--text-primary)',letterSpacing:'-0.01em'}}>{bank.name}</p>
                     {bank.note&&<p style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',marginTop: 4,fontFamily: T.font.sans}}>{bank.note}</p>}
@@ -348,7 +350,7 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
                     </p>
                   </div>
                   <div style={{display:'flex',gap:8,alignItems:'center'}}>
-                    {bank.url&&<a href={bank.url} target="_blank" rel="noreferrer" style={{padding:'0 16px',height:T.h.md,borderRadius: T.radius.modal,border:'1px solid var(--border-default)',background:'none',color:'var(--text-secondary)',fontSize: 'var(--fs-base)',fontFamily: T.font.sans,textDecoration:'none',fontWeight:500,display:'flex',alignItems:'center'}}>{LN ? LN.visit : 'Επίσκεψη'}</a>}
+                    {bank.url&&<Btn variant="ghost" href={bank.url} newTab>{LN ? LN.visit : 'Επίσκεψη'}</Btn>}
                     <Btn variant="primary" disabled={bankRate===null} title={bankRate===null?(LN ? LN.theBankHasnT : 'Η τράπεζα δεν έχει δημοσιεύσει επιτόκιο· δεν υπάρχει τιμή να εφαρμοστεί'):undefined} onClick={()=>{ if(bankRate!==null) applyBank(bankRate, 'fixed', bank.name) }}>{LN ? LN.workOutTheInstalment : 'Υπολόγισε τη δόση'}</Btn>
                     {/* ΤΟ ΠΑΝΕΛ ΑΝΟΙΓΕ ΚΑΙ ΔΕΝ ΕΚΛΕΙΝΕ ΑΠΟ ΠΟΥΘΕΝΑ. Η μόνη έξοδος
                         ήταν να ξαναβρεί ο χρήστης το πλακίδιο της τράπεζας ΠΑΝΩ από
@@ -362,41 +364,35 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
                       style={{fontSize:18,lineHeight:1,fontFamily: T.font.sans}}>×</IconBtn>
                   </div>
                 </div>
-                <p style={{...labelStyle,marginBottom:10}}>{LN ? LN.fixedFromRatesBy : 'Σταθερά επιτόκια «από», ανά διάρκεια'}</p>
-                <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 90px), 1fr))',gap:8,marginBottom:16}}>
+                <p style={{...labelStyle,marginBottom:12}}>{LN ? LN.fixedFromRatesBy : 'Σταθερά επιτόκια «από», ανά διάρκεια'}</p>
+                <dl style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 80px), 1fr))',gap:'16px 16px',margin:0,paddingBottom:24,borderBottom:'1px solid var(--border-subtle)',marginBottom:24}}>
                   {terms.map(([lab,k])=>(
-                    <div key={k} style={{background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',borderRadius:10,padding:'10px 12px'}}>
-                      <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily: T.font.sans,marginBottom: 4}}>{lab}</p>
-                      <p style={{fontSize:16,fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',color:'var(--text-primary)',fontWeight:700,lineHeight:1}}>{nr(cellRate(bank[k]))}</p>
+                    <div key={k} style={{minWidth:0}}>
+                      <dt style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily: T.font.sans,marginBottom: 4}}>{lab}</dt>
+                      <dd style={{margin:0,fontSize:16,fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',color:bank[k]?'var(--text-primary)':'var(--text-tertiary)',fontWeight:600,lineHeight:1.2}}>{nr(cellRate(bank[k]))}</dd>
                     </div>
                   ))}
-                </div>
-                <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 150px), 1fr))',gap:8}}>
+                </dl>
+                <dl style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 160px), 1fr))',gap:'16px 24px',margin:0}}>
                   {[
                     {label:bank.rate_index?(LN ? LN.marginOverEuribor(bank.rate_index) : `Περιθώριο πάνω από Euribor ${bank.rate_index}`):(LN ? LN.variableMargin : 'Κυμαινόμενο περιθώριο'),value:bank.variable_spread_min!==undefined?(LN ? LN.spread(fp(bank.variable_spread_min), bank.variable_spread_max != null && bank.variable_spread_max > 0 ? fp(bank.variable_spread_max) : null) : spreadRange(bank)):nr(NO_RATE),sub:varRate?(LN ? LN.today2(varRate) : `≈ ${varRate} σήμερα`):null},
                     {label:(LN ? LN.estimatedInstalment : 'Εκτιμώμενη δόση'),value: myM !== null ? fmtEur(myM) : fe(0),sub: myM !== null ? (LN ? LN.years(fmtEur(LA), Y) : `${fmtEur(LA)} · ${Y} έτη`) : bankRate === null ? (LN ? LN.theBankHasnT2 : 'Η τράπεζα δεν έχει δημοσιεύσει επιτόκιο') : (LN ? LN.enterALoanAmount : 'Συμπλήρωσε ποσό δανείου για υπολογισμό')},
                     {label:(LN ? LN.maximumLoanToValue : 'Μέγιστο δάνειο προς αξία'),value:bank.max_ltv?fp(bank.max_ltv):nr(NO_RATE),sub:bank.max_amount?(LN ? LN.upTo2(fmtEur(bank.max_amount)) : `έως ${fmtEur(bank.max_amount)}`):null},
                     ...(spitiOpen ? [{label:(LN ? LN.spitiMouIi : 'Σπίτι μου ΙΙ'),value:bank.spiti_mou?(LN ? LN.yes : 'Ναι'):(LN ? LN.no : 'Όχι'),sub:bank.spiti_mou?(LN ? LN.takesPartInThe : 'Συμμετέχει στο πρόγραμμα'):(LN ? LN.doesnTTakePart : 'Δεν συμμετέχει')}] : []),
                   ].map(s=>(
-                    <div key={s.label} style={{background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',borderRadius:10,padding:'11px 13px'}}>
-                      <p style={{fontSize: 'var(--fs-base)', lineHeight: 1.3,color:'var(--text-tertiary)',fontWeight:600,fontFamily: T.font.sans,marginBottom:6}}>{s.label}</p>
-                      {/* ΤΙΜΗ ΚΑΙ ΒΑΣΗ ΤΗΣ ΣΤΗΝ ΙΔΙΑ ΓΡΑΜΜΗ ΚΑΙ ΤΑ ΤΕΣΣΕΡΑ ΙΔΙΑ.
-                          Το `flex-wrap` τα κρατά δίπλα όσο χωρούν και ρίχνει τη βάση
-                          κάτω από την τιμή όταν το πλακίδιο στενέψει — καθαρά, χωρίς
-                          κόψιμο, ομοιόμορφα σε όλα τα πλακίδια. */}
-                      <div style={{display:'flex',alignItems:'baseline',gap:8,flexWrap:'wrap',rowGap:2}}>
-                        <span style={{fontSize:16,fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',color:'var(--text-primary)',fontWeight:700,lineHeight:1.25}}>{s.value}</span>
-                        {s.sub&&<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily: T.font.sans,lineHeight:1.3}}>{s.sub}</span>}
-                      </div>
+                    <div key={s.label} style={{minWidth:0}}>
+                      <dt style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily: T.font.sans,marginBottom: 4,lineHeight:1.3}}>{s.label}</dt>
+                      <dd style={{margin:0,fontSize:16,fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',color:'var(--text-primary)',fontWeight:600,lineHeight:1.25}}>{s.value}</dd>
+                      {s.sub&&<dd style={{margin:'2px 0 0',fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily: T.font.sans,lineHeight:1.3}}>{s.sub}</dd>}
                     </div>
                   ))}
-                </div>
+                </dl>
               </div>
             )
           })()}
 
           {/* Πλήρης πίνακας επιτοκίων — πτυσσόμενος */}
-          <MiniSection title={LN ? LN.fullRateTable : 'Πλήρης πίνακας επιτοκίων'} meta={<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily: T.font.sans}}>{banksUpdStr}</span>}>
+          <MiniSection title={LN ? LN.fullRateTable : 'Πλήρης πίνακας επιτοκίων'}>
             <div className="po-table-box">
               <div className="po-scroll-x">
               {/* Η ΠΡΩΤΗ ΣΤΗΛΗ ΚΑΡΦΩΝΕΤΑΙ, ΓΙΑΤΙ ΕΝΝΕΑ ΣΤΗΛΕΣ ΔΕΝ ΧΩΡΑΝΕ ΠΟΥΘΕΝΑ.
@@ -428,10 +424,10 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
                         <span style={{fontSize: 'var(--fs-base)',fontWeight:500,color:'var(--text-primary)',overflowWrap:'normal'}}>{bank.name}</span>
                       </td>
                       {FIXED_TERM_COLUMNS.map(k=>(
-                        <td key={k} className="num" style={{fontSize: 'var(--fs-base)',color:bank[k]?(hoverBankRow===i?'var(--accent)':'var(--text-primary)'):'var(--text-tertiary)',fontWeight:500,transition:'color 0.12s'}}>{nr(cellRate(bank[k]))}</td>
+                        <td key={k} className="num" style={{fontSize: 'var(--fs-base)',color:bank[k]?'var(--text-primary)':'var(--text-tertiary)'}}>{nr(cellRate(bank[k]))}</td>
                       ))}
-                      <td className="num" style={{fontSize: 'var(--fs-base)',color:hoverBankRow===i?'var(--accent)':'var(--text-primary)',transition:'color 0.12s'}}>{bank.variable_spread_min!==undefined?(LN ? LN.spread(fp(bank.variable_spread_min), bank.variable_spread_max != null && bank.variable_spread_max > 0 ? fp(bank.variable_spread_max) : null) : spreadRange(bank)):nr(NO_RATE)}</td>
-                      <td className="num" style={{fontSize: 'var(--fs-base)',color:bank.max_ltv?(hoverBankRow===i?'var(--accent)':'var(--text-primary)'):'var(--text-tertiary)',fontWeight:500,transition:'color 0.12s'}}>{bank.max_ltv?fp(bank.max_ltv):nr(NO_RATE)}</td>
+                      <td className="num" style={{fontSize: 'var(--fs-base)',color:'var(--text-primary)'}}>{bank.variable_spread_min!==undefined?(LN ? LN.spread(fp(bank.variable_spread_min), bank.variable_spread_max != null && bank.variable_spread_max > 0 ? fp(bank.variable_spread_max) : null) : spreadRange(bank)):nr(NO_RATE)}</td>
+                      <td className="num" style={{fontSize: 'var(--fs-base)',color:bank.max_ltv?'var(--text-primary)':'var(--text-tertiary)'}}>{bank.max_ltv?fp(bank.max_ltv):nr(NO_RATE)}</td>
                       {spitiOpen && <td>
                         {bank.spiti_mou
                           ?<span style={{fontSize:12,color:'var(--text-primary)',fontFamily: T.font.sans,fontWeight:500}}>{LN ? LN.yes : 'Ναι'}</span>

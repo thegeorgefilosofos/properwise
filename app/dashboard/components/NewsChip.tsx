@@ -18,7 +18,7 @@ import { ActionMenu } from '@/components/ActionMenu'
 import * as inbound from '@/lib/data/inbound'
 import { pendingDocs } from '@/lib/data/mydata'
 import { MYDATA_ON } from '@/lib/mydata/flag'
-import { REGULATORY_UPDATES_2026 } from '@/lib/accounting/updates2026'
+import { liveUpdates } from '@/lib/accounting/updates2026'
 import { unseenNews, markSeen, newsLabel, pushedNews, onNews, type NewsItem } from '@/lib/home/news'
 
 const POLL_MS = 5 * 60_000
@@ -64,7 +64,8 @@ export default function NewsChip({ userId, onNavigate }: { userId: string; onNav
     // Ανάγνωση που απέτυχε δεν γεννά ούτε «νέα» ούτε «τίποτα»: απλώς δεν μετρά.
     if (!mail.error) for (const m of mail.rows) items.push({ key: `email:${m.id}`, kind: 'email', label: m.vendor || m.subject || m.from_address || 'Μήνυμα', tab: 'finances' })
     if (!docs.error) for (const d of docs.rows) items.push({ key: `mydata:${d.id}`, kind: 'mydata', label: d.counterpart_name || d.title || 'Παραστατικό', tab: 'finances' })
-    for (const u of REGULATORY_UPDATES_2026) items.push({ key: `research:${u.id}`, kind: 'research', label: u.title, tab: 'accounting' })
+    // Μόνο όσα ισχύουν ακόμη: ένα πρόγραμμα που έκλεισε δεν είναι «νέο».
+    for (const u of liveUpdates()) items.push({ key: `research:${u.id}`, kind: 'research', label: u.title, tab: 'accounting' })
     const stored = readSeen(userId)
     setSeen(prev => {
       if (stored === undefined) return prev ?? unseenNews(items, null).seen

@@ -4,7 +4,7 @@ import { enfiaLastYearAnnual,
   ENFIA_ZONE_TAX, enfiaInUse, enfiaAgeCoef, enfiaFloorCoef,
   enfiaAgeKeyFromYears, enfiaAgeKeyFromYearBuilt, enfiaFloorKeyFromValue,
   enfiaTypeBlock, ENFIA_TYPE_BLOCK_NOTE, enfiaIsAuxiliary,
-  enfiaReductionPct, enfiaReductionInForce, ENFIA_REDUCTIONS, atticaMainlandFromPostcode,
+  enfiaReductionPct, enfiaReductionInForce, enfiaReductionPopulation, ENFIA_REDUCTIONS, atticaMainlandFromPostcode,
   enfiaAgeChoices, enfiaOldBuildingYears,
 } from './enfia'
 import { athensToday } from '@/lib/core/time'
@@ -690,7 +690,8 @@ ok('μηδέν έτη → νεόδμητο (κανονική περίπτωση)
 // Μακεδονίας και Θράκης και της Ηπείρου. Η σημείωση έλεγε «κάτω των 1.500»
 // (ο οικισμός με 1.500 ακριβώς έμενε έξω) και δεν είχε το 1.700.
 {
-  const rd = ENFIA_REDUCTIONS.find(r => r.key === 'small_settlement_2026')!
+  const KEY2 = 'small_settlement_2026'
+  const rd = ENFIA_REDUCTIONS.find(r => r.key === KEY2)!
   ok('πεδίο πληθυσμού: έως 1.500', rd.population?.base === 1500)
   ok('…και 1.700 στις περιοχές στα σύνορα', rd.population?.border === 1700)
   ok('οι περιοχές του 1.700 με τα ονόματα του νόμου', !!rd.population
@@ -698,6 +699,19 @@ ok('μηδέν έτη → νεόδμητο (κανονική περίπτωση)
       .every(w => rd.population!.borderAreas.includes(w)))
   ok('η σημείωση λέει «έως», όχι «κάτω των»', /έως 1\.500 κατοίκους/.test(rd.note) && !/κάτω των/.test(rd.note))
   ok('η σημείωση έχει και το 1.700', rd.note.includes('έως 1.700'))
+  // ΑΠΟ ΤΟΝ ΕΝΦΙΑ 2027: 2.000 και 2.200, σε ΠΕΡΙΦΕΡΕΙΑΚΕΣ ΕΝΟΤΗΤΕΣ στα σύνορα.
+  // Άρθρο 15 ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026), που τροποποιεί την περ. ια΄
+  // παρ. 1 άρθρου 10 ΚΦΠερ (η πλήρης απαλλαγή). Η μείωση του 2026 (άρθρο 17
+  // παρ. 3 ΚΦΠερ) δεν αγγίζεται και κρατά το 1.500/1.700.
+  const p27 = enfiaReductionPopulation(KEY2, 2027)
+  const p26 = enfiaReductionPopulation(KEY2, 2026)
+  ok('2027: έως 2.000 κατοίκους', p27?.base === 2000)
+  ok('2027: έως 2.200 στα σύνορα', p27?.border === 2200)
+  ok('2027: οι περιοχές του 2.200 είναι περιφερειακές ενότητες, όχι δήμοι', !!p27 && p27.borderAreas.includes('περιφερειακές ενότητες') && !p27.borderAreas.includes('δήμους'))
+  ok('2026: μένει 1.500/1.700', p26?.base === 1500 && p26?.border === 1700)
+  ok('2028: ισχύει ό,τι και το 2027', enfiaReductionPopulation(KEY2, 2028)?.base === 2000)
+  ok('το όριο αξίας 400.000€ μένει και το 2027', rd.maxHomeValue === 400_000)
+  ok('η σημείωση γράφει και τα δύο ζεύγη ορίων', rd.note.includes('έως 2.000 κατοίκους') && rd.note.includes('έως 2.200'))
   // Κανένα από τα κείμενα που διαβάζουν τον κανόνα δεν τον ξαναγράφει με το χέρι.
   for (const f of ['lib/tools/enfiaRelief.ts', 'app/odigos/pos-ypologizetai-o-enfia/page.tsx', 'app/dashboard/components/assistantPersona.ts']) {
     const src = readFileSync(f, 'utf8')

@@ -516,13 +516,13 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
     {calAlert&&(
       <button type="button" className="cal-alerts" onClick={()=>setViewMode('agenda')}
         style={{ display:'inline-flex', alignItems:'center', gap:6, minHeight:T.h.md, padding:0, border:0, background:'transparent', color:'var(--text-secondary)', fontFamily:T.font.sans, fontSize:'var(--fs-xs)', textAlign:'left', cursor:'pointer' }}>
-        <span aria-hidden="true" style={{ width:8, height:8, borderRadius: T.radius.pill, flexShrink:0, background: overdue.length>0 ? 'var(--negative)' : 'var(--warning)' }}/>
-        <span style={{ fontVariantNumeric:'tabular-nums' }}>{calAlert}</span>
+        {/* Χωρίς κουκκίδα (σχέδιο 7): το χρώμα το κρατά το ίδιο το κείμενο, μόνο όταν κάτι έληξε. */}
+        <span style={{ fontVariantNumeric:'tabular-nums', fontWeight:500, color: overdue.length>0 ? 'var(--negative)' : 'var(--text-secondary)' }}>{calAlert}</span>
         <ChevronRight size={14} aria-hidden="true" style={{ color:'var(--text-tertiary)', flexShrink:0 }}/>
       </button>
     )}
     {onOpenTasks&&(
-      <LinkBtn onClick={onOpenTasks}>
+      <LinkBtn tone="quiet" onClick={onOpenTasks}>
         {C ? C.tasks : 'Εκκρεμότητες'}{openTasks > 0 && <span style={{ fontFamily: T.font.num, fontVariantNumeric:'tabular-nums', color:'var(--text-tertiary)', fontWeight:500, marginLeft:6 }}>{openTasks}</span>}
       </LinkBtn>
     )}
@@ -606,10 +606,12 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
           29/11/2026). Ηταν ολόκληρη σειρά με πρόταση και δύο κουμπιά. Ανοίγει την
           επιλογή Google ή Apple/Outlook, όπου ζει και η εξήγηση. Μόνο όσο δεν
           έχει συνδεθεί ημερολόγιο· μετά μένει στο «⋯ › Στο κινητό μου». Οι
-          «Εκκρεμότητες» κατέβηκαν στη μία γραμμή πάνω από το πλέγμα. */}
+          «Εκκρεμότητες» κατέβηκαν στη μία γραμμή πάνω από το πλέγμα.
+          «ΣΤΟ ΚΙΝΗΤΟ», ΟΧΙ «ΣΤΟ ΗΜΕΡΟΛΟΓΙΟ» (06/12/2026): στο κινητό το ρήμα κρύβεται
+          και έμενε «Στο ημερολόγιο» δίπλα στον τίτλο «Ημερολόγιο». Ίδια λέξη με το «⋯». */}
       <PageTitle title={navLabel('calendar')}
         right={feedLinked === false ? (
-          <span className="cal-sync"><Btn variant="ghost" haspopup="dialog" onClick={openSubscribe}><CalendarPlus size={15} aria-hidden="true"/><span><span className="cal-sync-verb">{C ? C.sync[0] : 'Πρόσθεσε '}</span><span className="cal-sync-rest">{C ? C.sync[1] : 'στο ημερολόγιο'}</span></span></Btn></span>
+          <span className="cal-sync"><Btn variant="ghost" haspopup="dialog" onClick={openSubscribe}><CalendarPlus size={15} aria-hidden="true"/><span><span className="cal-sync-verb">{C ? C.sync[0] : 'Πρόσθεσε '}</span><span className="cal-sync-rest">{C ? C.sync[1] : 'στο κινητό'}</span></span></Btn></span>
         ) : undefined} />
 
       {/* Toolbar — καθαρή, ένα πρωτεύον κουμπί· τα δευτερεύοντα σε ένα ήσυχο μενού */}

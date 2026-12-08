@@ -113,7 +113,7 @@ ok('Επισκόπηση: καθαρή 3,01%', r2(overview.netYield) === 3.01, o
 
 // ── Το πλακίδιο «Δαπάνες έτους» στο μισό πλάτος ──────────────────────────
 {
-  const y = { year: 2026, paid: 9894.7, scheduled: 265, overdue: 0, total: 10159.7, entries: [] };
+  const y = { year: 2026, paid: 9894.7, scheduled: 265, overdue: 0, pending: 0, total: 10159.7, entries: [] };
   const short = expensePartsShort(y, fe);
   ok('σύντομο: ίδια ποσά, πρώτα το ποσό', short === '9.894,70€ πληρωμένες + 265,00€ έως 31/12', short);
   ok('σύντομο: το μισό μήκος του πλήρους', short.length * 1.5 < expenseParts(y, fe).length, `${short.length} / ${expenseParts(y, fe).length}`);

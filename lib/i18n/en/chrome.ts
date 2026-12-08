@@ -21,6 +21,8 @@ export function enLinks(links: readonly L[]): L[] {
 
 export const CHROME_EN = {
   menu: 'Menu',
+  /** Ο διακόπτης θέματος της δημόσιας πλευράς (app/PubThemeSwitch.tsx). */
+  dark: 'Dark theme',
   nav: {
     guides: ['/odigos', 'Guides'] as L,
     pricing: ['/paketa', 'Pricing'] as L,

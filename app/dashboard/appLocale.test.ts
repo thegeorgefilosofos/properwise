@@ -56,7 +56,7 @@ import { yearReady, type YearReadyInput } from '@/lib/accounting/yearReady';
 import { requirementsFor, LEGAL_FORMS } from '@/lib/accounting/dossier';
 import { STATUSES } from '@/lib/property/status';
 import { YearReadyMeter, YearReadySkeleton } from './components/YearReadyMeter';
-import YearReadyCard from './components/YearReadyCard';
+import { useYearFile } from './components/YearReadyCard';
 import MeetingPackCard from './components/MeetingPackCard';
 import E2PrefilledImport from './components/E2PrefilledImport';
 import { EditDetailsLink } from './components/EditDetailsLink';
@@ -137,7 +137,7 @@ import SmartSuggestions from './components/SmartSuggestions';
 import { TEMPLATES, ITEM_TAGS, RECURRING_OPTIONS as TASK_RECURRING } from './components/checklist/model';
 import { TASK_CATEGORIES, TASK_PRIORITIES, TASK_STATUSES } from '@/lib/checklist/taxonomy';
 import { LeversSection, SourcesCard } from './components/roi/ClosingSections';
-import { GradeCard } from './components/roi/Bits';
+import { GradeLine } from './components/roi/Bits';
 import { SensitivitySection } from './components/roi/InvestSections';
 import { HistorySection } from './components/roi/MarketSections';
 import { sensitivityScenarios, SENSITIVITY_DEFS } from './components/roi/model';
@@ -642,6 +642,8 @@ async function main() {
   ] as CashLine[];
   const supa = {} as SupabaseClient;
   const Meter = (p: { input: YearReadyInput; primary?: boolean }) => { const E = useAppEn('accounting'); return createElement(YearReadyMeter, { r: yearReady(p.input, E?.ready), onFix: () => {}, primary: p.primary, framed: !p.primary }); };
+  // Το αρχείο της χρονιάς είναι πλέον γραμμή του «⋯» του φακέλου (useYearFile).
+  const YearFile = () => { const it = useYearFile({ userId: 'u1', year: 2026, book: accBook, propName: 'Σπίτι Κηφισιά', ready: false }); return createElement('p', null, it?.label, ' ', it?.description); };
   const accBook = [{ date: '2026-03-05', type: 'income' as const, category: 'rent', description: 'Ενοίκιο', amount: 650, source: 'rent' }];
   const packDossier = { form: 'individual', books: 'none', have: [], properties: [{ id: 'p1', name: 'Σπίτι Κηφισιά', status: 'rent_long' }] } as never;
 
@@ -748,7 +750,7 @@ async function main() {
     ['μετρητής στην αρχική', () => createElement(Meter, { input: yrIn, primary: true })],
     ['μετρητής, έτοιμη χρονιά', () => createElement(Meter, { input: { ...yrIn, properties: [{ ...yrIn.properties[0], rent: [{ month: 1, paid: true }], atak: '01234567890' }], expenses: [], mydata: true, docs: [] } })],
     ['σκελετός μετρητή', () => createElement(YearReadySkeleton)],
-    ['αρχείο για τον λογιστή', () => createElement(YearReadyCard, { userId: 'u1', year: 2026, properties: [{ id: 'p1', name: 'Σπίτι Κηφισιά', status: 'rent_long', atak: null }], rent: [], docs: [{ id: 'lease_contract', title: 'Μισθωτήριο συμβόλαιο', done: false }], book: accBook, propName: 'Σπίτι Κηφισιά', onFix: nav })],
+    ['αρχείο για τον λογιστή', () => createElement(YearFile)],
     ['πακέτο για τον λογιστή', () => createElement(MeetingPackCard, { userId: 'u1', year: 2026, ownerName: null, dossier: packDossier })],
     ['προσυμπληρωμένο Ε2', () => createElement(E2PrefilledImport, { ownerId: 'u1', year: 2026, afms: ['123456783'], known: [{ atak: '01234567890', name: 'Σπίτι Κηφισιά' }], onClose: nav, onSaved: nav })],
     ['επεξεργασία στοιχείων, ένα ακίνητο', () => createElement(EditDetailsLink, { properties: [{ id: 'p1', name: 'Σπίτι Κηφισιά' }], onEdit: nav })],
@@ -822,7 +824,7 @@ async function main() {
     ['αποδόσεις: σύγκριση ακινήτων', () => createElement(TabComparison, { properties: props12, userId: 'u1', onNavigate: nav } as never)],
     ['αποδόσεις: μοχλοί', () => createElement(LeversSection, { pro: false })],
     ['αποδόσεις: πηγές', () => createElement(SourcesCard)],
-    ['αποδόσεις: βαθμός', () => createElement(GradeCard, { grade: { grade: 'B', score: 70, label: 'Πολύ καλή απόδοση' }, note: 'x' })],
+    ['αποδόσεις: βαθμός', () => createElement(GradeLine, { grade: { grade: 'B', score: 70, label: 'Πολύ καλή απόδοση' }, note: 'x' })],
     ['αποδόσεις: ευαισθησία', () => createElement(SensitivitySection, { scenarios: sensitivityScenarios({ nVal: 200000, ltv: '50', loanRate: '4', nLoanYears: 20, grossYieldExact: 5, opexPctOfRent: 20, ifree: '0', netYield: 4, nAppr: 2 }), term: 'short', breakEvenOcc: 55 })],
     ['αποδόσεις: ιστορική διαδρομή', () => createElement(HistorySection, { histYears: '10', setHistYears: nav, hist: [{ year: 2016, value: 100 }, { year: 2026, value: 150 }], histStart: 100, histEnd: 150 } as never)],
     // Φάση 13: Σχεδιασμός, Χαρτοφυλάκιο, συνεργάτες, υπόλοιπος Λογαριασμός

@@ -14,6 +14,9 @@ create extension if not exists "uuid-ossp";
 create table if not exists auth.users (
   id uuid primary key default gen_random_uuid(),
   email text, raw_user_meta_data jsonb default '{}'::jsonb,
+  -- Το app_metadata: μόνο η βάση και ο ρόλος υπηρεσίας το γράφουν (η δοκιμή της
+  -- έρευνας, 20261206120000, γράφει εκεί την πηγή της).
+  raw_app_meta_data jsonb default '{}'::jsonb,
   email_confirmed_at timestamptz, created_at timestamptz default now(),
   last_sign_in_at timestamptz, phone text, confirmed_at timestamptz,
   deleted_at timestamptz

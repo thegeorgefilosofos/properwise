@@ -15,6 +15,8 @@ export const EXPENSE_LABELS = {
   paid: 'πληρωμένες ως σήμερα',
   scheduled: 'προγραμματισμένες έως 31/12',
   overdue: 'ληξιπρόθεσμες',
+  /** Απλήρωτες χωρίς προθεσμία που πέρασε: η λέξη του φίλτρου των Δαπανών. */
+  pending: 'ανεξόφλητες που μέλλουν',
 } as const;
 
 /**
@@ -26,6 +28,7 @@ export const EXPENSE_SHORT_LABELS = {
   paid: 'πληρωμένες',
   scheduled: 'έως 31/12',
   overdue: 'ληξιπρόθεσμες',
+  pending: 'μέλλουν',
 } as const;
 
 /** Τα έσοδα ενοικίου: ό,τι μπήκε, ό,τι προβλέπει η μίσθωση, ό,τι υποθέτουμε. */
@@ -197,7 +200,10 @@ export const UNPAID_PARTS = {
  */
 export function unpaidNote(count: number, overdue: number): string {
   const items = `${count} ${count === 1 ? 'δαπάνη' : 'δαπάνες'}`;
-  return overdue > 0 ? `${items}, ${overdue} ${overdue === 1 ? UNPAID_PARTS.overdueOne : UNPAID_PARTS.overdue}` : items;
+  if (overdue <= 0) return items;
+  // ΟΧΙ ΤΟΝ ΙΔΙΟ ΑΡΙΘΜΟ ΔΥΟ ΦΟΡΕΣ (06/12/2026): «4 δαπάνες, 4 ληξιπρόθεσμες».
+  if (overdue >= count) return `${items}, ${count === 1 ? UNPAID_PARTS.overdueOne : `όλες ${UNPAID_PARTS.overdue}`}`;
+  return `${items}, ${overdue} ${overdue === 1 ? UNPAID_PARTS.overdueOne : UNPAID_PARTS.overdue}`;
 }
 
 /**

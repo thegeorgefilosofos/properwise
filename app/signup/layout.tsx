@@ -19,7 +19,7 @@ import { publicMetadata } from '../publicMetadata';
 import { PLANS, PLAN_ORDER, TRIAL_DAYS } from '@/lib/billing/plans';
 import { TRIAL_PLAN } from '@/lib/billing/entitlements';
 import { signupCta } from '@/lib/billing/trialOffer';
-import { billingWords } from '@/lib/legal/billingWords';
+import { billingWords, SURVEY_TRIAL_WORDS } from '@/lib/legal/billingWords';
 import { PlanTermsProvider, type SignupCtas } from './PlanTerms';
 import { T } from '@/components/tokens';
 import AuthAside from '../AuthAside';
@@ -74,13 +74,13 @@ const ctas = Object.fromEntries([
 export default function SignupLayout({ children }: { children: ReactNode }) {
   const words = billingWords();
   return (
-    <PlanTermsProvider value={{ planTerms: words.signupPlanTerms, trialBadge: words.trialBadge, ctas }}>
+    <PlanTermsProvider value={{ planTerms: words.signupPlanTerms, trialBadge: words.trialBadge, surveyBadge: SURVEY_TRIAL_WORDS.signupBadge, ctas }}>
       {/* ΜΙΑ ΕΥΘΕΙΑ ΓΙΑ ΤΙΣ ΔΥΟ ΣΤΗΛΕΣ (01.10.2026, `auth-top` στο globals.css).
           Κεντραρισμένες κάθετα, η φόρμα της εγγραφής (ψηλότερη από της
           σύνδεσης) ξεκινούσε στα 150 και το σώμα του πάνελ στα 265. Στη
           σύνδεση, με φόρμα κοντή, έπεφταν και οι δύο στα 247 κατά τύχη. Εδώ
           ξεκινούν από την ίδια ευθεία, επίτηδες. */}
-      <div data-mode="dark" className="auth-split auth-top" style={{ minHeight: '100vh', background: 'var(--bg-base)', display: 'flex', fontFamily: T.font.sans }}>
+      <div data-mode="dark" className="auth-split auth-pub auth-top" style={{ minHeight: '100vh', background: 'var(--bg-base)', display: 'flex', fontFamily: T.font.sans }}>
 
         <a href="#main" className="skip-link">Μετάβαση στη φόρμα</a>
 

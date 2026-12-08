@@ -1,4 +1,5 @@
 import { BrandLogo } from '@/components/BrandMark';
+import PubThemeSwitch from './PubThemeSwitch';
 
 // ═══ ΤΟ ΣΗΜΑ ΣΤΟ ΚΙΝΗΤΟ ═══════════════════════════════════════════════════
 // Κάτω από τα 860 το πάνελ κρύβεται και μαζί του το ΜΟΝΟ λογότυπο της σελίδας:
@@ -13,6 +14,8 @@ export function AuthMobileBrand() {
   return (
     <div className="auth-mobile-brand">
       <BrandLogo />
+      {/* Ο διακόπτης θέματος, εκεί που κρύβεται το πάνελ (07/12/2026). */}
+      <PubThemeSwitch place="aside" />
     </div>
   )
 }

@@ -40,10 +40,10 @@
 
 import { annuityMonthly, totalInterest, SPITI_MOU, spitiMouOpen } from '@/lib/loans/recommend';
 import { athensToday } from '@/lib/core/time';
-import { feWhole } from '@/lib/core/format';
+import { feWhole, grDate } from '@/lib/core/format';
 import { RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_FROM, RENO_39B_TO, RENO_39B_KYA } from '@/lib/accounting/renovation39b';
 import { transferCosts } from '@/lib/accounting/transfer';
-import { ANAK_KYA, ANAK_RATES_TEXT, ANAK_CAP_TEXT, ANAK_SCOPE_TEXT, ANAK_OBLIGATION_TEXT, ANAK_STATUS_TEXT, ANAK_HREF } from '@/lib/accounting/anakainisi2026';
+import { ANAK_KYA, ANAK_RATES_TEXT, ANAK_CAP_TEXT, ANAK_SCOPE_TEXT, ANAK_OBLIGATION_TEXT, ANAK_STATUS_TEXT, ANAK_HREF, ANAK_CLOSED_ON } from '@/lib/accounting/anakainisi2026';
 import type { PropertyStatus } from './status';
 import { roundHalfUp } from '../core/money';
 
@@ -149,6 +149,21 @@ export interface Funding {
   /** Τι ΠΡΕΠΕΙ να επιβεβαιωθεί πριν μπει σε προϋπολογισμό. Υποχρεωτικό. */
   confirm: string;
   href?: string;
+  /** Τελευταία ημέρα που δέχεται νέο κόσμο (ISO). Μετά, η γραμμή πάει τελευταία με «Έκλεισε …». */
+  closedOn?: string;
+}
+
+/**
+ * Τα προγράμματα με τη σειρά που αξίζουν σήμερα: ό,τι δέχεται ακόμη κόσμο πρώτο,
+ * ό,τι έκλεισε στο τέλος, σημειωμένο (`closed`). Δεν σβήνεται: όποιος έχει ήδη
+ * βεβαίωση το χρειάζεται. Δοκιμή: lib/accounting/updates2026.expiry.test.ts.
+ */
+export function fundingNow(list: readonly Funding[], today: string): { f: Funding; closed: boolean; label: string }[] {
+  const rows = list.map(f => {
+    const closed = !!f.closedOn && f.closedOn < today;
+    return { f, closed, label: closed && f.closedOn ? `Έκλεισε ${grDate(f.closedOn)}` : '' };
+  });
+  return [...rows.filter(r => !r.closed), ...rows.filter(r => r.closed)];
 }
 
 /**
@@ -1001,6 +1016,7 @@ const RENO_FUNDING: Funding[] = [
     what: `Επιχορήγηση ${ANAK_RATES_TEXT}, ${ANAK_CAP_TEXT}. Αφορά ${ANAK_SCOPE_TEXT}· ${ANAK_KYA}.`,
     confirm: `${ANAK_STATUS_TEXT}. Αν δεν έχεις βεβαίωση, μη σχεδιάσεις την ανακαίνιση γύρω από την επιδότηση πριν ανακοινωθεί νέος κύκλος.`,
     href: ANAK_HREF,
+    closedOn: ANAK_CLOSED_ON,
   },
   {
     id: 'tax-credit',
