@@ -1,0 +1,5 @@
+Date,Type,Confirmation Code,Start Date,Nights,Guest,Listing,Details,Reference,Currency,Amount,Paid Out,Host Fee,Gross Earnings,Occupancy Taxes
+07/15/2026,Payout,,,,,,"Transfer to ****0000 (EUR)",,EUR,,"2,337.50",,,
+07/14/2026,Reservation,HMOLD00001,07/09/2026,5,Synthetic Guest Ten,Σπίτι στην Πλάκα,,,EUR,"2,337.50",,412.50,"2,750.00",0.00
+08/02/2026,Reservation,HMOLD00002,07/31/2026,2,Synthetic Guest Eleven,Σπίτι στην Πλάκα,,,EUR,170.00,,30.00,200.00,0.00
+08/03/2026,Adjustment,HMOLD00002,,,Synthetic Guest Eleven,Σπίτι στην Πλάκα,Host goodwill credit,,EUR,-10.00,,,-10.00,

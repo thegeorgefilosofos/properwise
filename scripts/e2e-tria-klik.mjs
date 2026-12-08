@@ -71,6 +71,16 @@ const rfOf = body => {
 };
 const STATEMENT = `Ημερομηνία;Αιτιολογία;Εντολέας;Χρέωση;Πίστωση\n06/09/2026;ΕΜΒΑΣΜΑ ${rfOf('2609R19')};ΜΙΣΘΩΤΗΣ ΔΥΟ;;450,00\n07/09/2026;ΑΓΟΡΑ;;12,00;\n`;
 
+// Συνθετικό φύλλο «Ολοκληρωμένες πληρωμές» του Airbnb: επινοημένοι κωδικοί,
+// καμία στήλη ονόματος με πραγματικό πρόσωπο. Οι ημερομηνίες είναι δύο διαμονές
+// του «Ακίνητο 1» στο scripts/perf-bench/data.ts.
+const AIRBNB_CSV = [
+  'Date,Type,Confirmation code,Start date,End date,Nights,Guest,Listing,Currency,Amount,Paid out,Service fee,Cleaning fee,Gross earnings',
+  '10/13/2026,Payout,,,,,,,EUR,,465.00,,,',
+  '10/14/2026,Reservation,HMBENCH001,10/14/2026,10/18/2026,4,Synthetic Guest,Bench loft,EUR,465.00,,82.00,30.00,547.00',
+  '11/21/2026,Reservation,HMBENCH002,11/21/2026,11/25/2026,4,Synthetic Guest,Bench loft,EUR,357.00,,63.00,30.00,420.00',
+].join('\n');
+
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || chromePath() });
 
 const DEVICES = [
@@ -88,8 +98,13 @@ async function open(device) {
   await page.route('**/bench-files/**', r => r.fulfill({ status: 200, contentType: 'application/pdf', body: '%PDF-1.4\n%%EOF\n' }));
   await page.route('**/api/anthropic', r => r.fulfill({ status: 200, contentType: 'application/json',
     body: JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(BILL) }] }) }));
-  // Το αντίγραφο κίνησης (CSV) για τη δουλειά «bank»· ό,τι άλλο, η εικόνα του λογαριασμού.
+  // Το αρχείο που «διαλέγει» ο άνθρωπος. Η δουλειά μπορεί να ζητήσει δικό της
+  // (`withFile`, το CSV του Airbnb)· αλλιώς ένα πεδίο που δέχεται CSV παίρνει το
+  // αντίγραφο κίνησης της δουλειάς «bank» και κάθε άλλο την εικόνα του λογαριασμού.
+  let nextFile = null;
+  const withFile = f => { nextFile = f; };
   page.on('filechooser', async fc => {
+    if (nextFile) { await fc.setFiles(nextFile); return; }
     const accept = await fc.element().getAttribute('accept').catch(() => '');
     await fc.setFiles(/\.csv/.test(accept || '')
       ? { name: 'kinisi.csv', mimeType: 'text/csv', buffer: Buffer.from(STATEMENT, 'utf8') }
@@ -116,7 +131,7 @@ async function open(device) {
   /** Οι εγγραφές που έφτασαν στον διπλό της βάσης. */
   const writes = () => page.evaluate(() => (window.__fake?.calls || [])
     .filter(c => c.op !== 'select').map(c => `${c.op}:${c.table}`));
-  return { ctx, page, steps, tap, pick, writes };
+  return { ctx, page, steps, tap, pick, writes, withFile };
 }
 
 // ── ΟΙ ΠΕΝΤΕ ΔΟΥΛΕΙΕΣ ─────────────────────────────────────────────────────────
@@ -210,6 +225,20 @@ const TASKS = [
       await tap(page.getByRole('button', { name: 'Καταχώρηση' }), '«Καταχώρηση» μετά τον έλεγχο');
     },
     done: async ({ page }) => page.getByText('Καταχωρήθηκε', { exact: true }).first().waitFor({ timeout: 15000 }).then(() => true),
+  },
+  {
+    // ΤΟ CSV ΤΟΥ AIRBNB ΓΙΝΕΤΑΙ ΠΟΣΑ (Επέκταση 2027, §1). Από την κάρτα «Τι
+    // δηλώνεις αυτόν τον μήνα» της αρχικής: κουμπί, αρχείο, «Καταχώρηση». Το
+    // φύλλο είναι συνθετικό και έχει δύο διαμονές του πάγκου (ίδιες ημερομηνίες
+    // στο «Ακίνητο 1»), οπότε η καταχώρηση τις συμπληρώνει αντί να τις διπλασιάσει.
+    // Με ένα μόνο βραχυχρόνιο ακίνητο η καταχώρηση δεν ρωτά ποιο είναι.
+    id: 'airbnb-csv', name: 'Πέρασε το CSV του Airbnb', cap: 3,
+    run: async ({ page, tap, pick, withFile }) => {
+      withFile({ name: 'airbnb.csv', mimeType: 'text/csv', buffer: Buffer.from(AIRBNB_CSV) });
+      await pick(page.getByRole('button', { name: 'Ανέβασε CSV Airbnb' }), '«Ανέβασε CSV Airbnb» (κάρτα «Τι δηλώνεις»)');
+      await tap(page.getByRole('dialog').getByRole('button', { name: 'Καταχώρηση' }), '«Καταχώρηση» μετά την προεπισκόπηση');
+    },
+    done: async ({ writes }) => (await writes()).some(w => /^(update|insert):client_stays$/.test(w)),
   },
 ];
 

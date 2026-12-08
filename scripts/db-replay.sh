@@ -299,7 +299,7 @@ if ! mdout=$($PSQL -d posdb -f "$ROOT/scripts/db/mydata-probe.sql" 2>&1); then
   exit 1
 fi
 probes=$((probes + $(echo "$mdout" | grep -c 'probe:' || true)))
-# Ενοίκιο μέσω τράπεζας (20261207110000): IBAN είσπραξης και αντιστοιχίσεις
+# Ενοίκιο μέσω τράπεζας (20261208100000): IBAN είσπραξης και αντιστοιχίσεις
 # μόνο του ιδιοκτήτη, δικαιούχος στην πύλη μόνο για τον δικό του IBAN.
 if ! rbout=$($PSQL -d posdb -f "$ROOT/scripts/db/rent-bank-probe.sql" 2>&1); then
   echo "🔴 Το ενοίκιο μέσω τράπεζας δεν κρατά την απομόνωση:"

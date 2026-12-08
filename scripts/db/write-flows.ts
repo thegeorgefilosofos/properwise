@@ -49,6 +49,7 @@ import * as rent from '@/lib/data/rent';
 import * as documents from '@/lib/data/documents';
 import * as inventory from '@/lib/data/inventory';
 import * as loans from '@/lib/data/loans';
+import * as strImport from '@/lib/data/strImport';
 import { settingsRow, hasAnySetting } from '@/lib/property/settingsRow';
 import { rowFromForm } from '@/lib/core/rowFromForm';
 import { itemPayload } from '@/app/dashboard/components/inventory/payload';
@@ -238,6 +239,19 @@ async function flows() {
   await flow('ΞΕΝΟΣ μισθωτής στο ακίνητο του Β', () => tenants.add(db, PB, B, { full_name: 'ξένος' }), 'deny');
   await flow('ΞΕΝΟ ακίνητο: αλλαγή ονόματος στο ακίνητο του Β', () => properties.update(db, PB, { name: 'κλεμμένο' }), 'deny');
 
+  // ── CSV ΠΛΑΤΦΟΡΜΑΣ ΚΑΙ «ΕΓΙΝΕ» ΤΟΥ ΕΝΦΙΑ (20261207120000) ──────────────────
+  // Οι δύο πίνακες τρέχουν με τα δικαιώματα της μετανάστευσης, όχι με το γενικό
+  // GRANT της αρχής (βλ. main): το «Έγινε» στελνόταν ως upsert με ON CONFLICT DO
+  // UPDATE σε πίνακα χωρίς UPDATE και κάθε πάτημα απορριπτόταν (42501).
+  await flow('η καταχώρηση Airbnb είναι το ακίνητο του Α', () => strImport.saveListingLinks(db, A, 'airbnb', { 'Loft, Thessaloniki': PA }));
+  await flow('η ίδια απάντηση ξανά (δεύτερη εισαγωγή)', () => strImport.saveListingLinks(db, A, 'airbnb', { 'Loft, Thessaloniki': PA }));
+  await flow('ΞΕΝΟ ακίνητο σε απάντηση καταχώρησης', () => strImport.saveListingLinks(db, A, 'airbnb', { 'Ξένο': PB }), 'deny');
+  await flow('«Έγινε» για τον ΕΝΦΙΑ 2027', () => strImport.markDone(db, A, 'enfia_insurance', 2027));
+  await flow('«Έγινε» δεύτερη φορά (άλλη συσκευή)', () => strImport.markDone(db, A, 'enfia_insurance', 2027));
+  await flow('«Αναίρεση» του «Έγινε»', () => strImport.undoDone(db, A, 'enfia_insurance', 2027));
+  await flow('«Έγινε» ξανά μετά την αναίρεση', () => strImport.markDone(db, A, 'enfia_insurance', 2027));
+  await flow('ΞΕΝΟ «Έγινε» στο όνομα του Α', () => strImport.markDone(db, A, 'enfia_insurance', 2028), 'deny', B);
+
   // ── ΤΟ ΜΕΛΟΣ ΤΟΥ ΟΡΓΑΝΙΣΜΟΥ ΓΡΑΦΕΙ, Ο ΞΕΝΟΣ ΟΧΙ ─────────────────────────
   // Η πολιτική ενημέρωσης του `bills` είναι ΕΝΑ OR: «δικό μου» ή «του
   // ιδιοκτήτη μου, με δικαίωμα επεξεργασίας». Και τα δύο σκέλη ελέγχονται εδώ.
@@ -311,10 +325,13 @@ function statement(w: Write): string {
   if (w.op === 'upsert') {
     const key = (w.onConflict ?? '').split(',').map(s => ident(s.trim())).filter(Boolean);
     if (!key.length) throw new Error(`upsert χωρίς onConflict στο ${w.table}: το PostgREST θα διάλεγε το πρωτεύον κλειδί`);
-    const rest = cols.filter(c => !key.includes(c));
-    sql += ` on conflict (${key.join(', ')}) ` + (w.ignoreDuplicates || !rest.length
+    // Το PostgREST γράφει στο SET ΟΛΕΣ τις στήλες της γραμμής, μαζί με τις στήλες
+    // του κλειδιού (`merge-duplicates`). Εδώ έπεφταν και, όταν η γραμμή ήταν
+    // μόνο κλειδί, η εντολή γινόταν `do nothing`: ένα upsert σε πίνακα χωρίς
+    // UPDATE περνούσε εδώ και έσκαγε στην παραγωγή (42501, «Έγινε» του ΕΝΦΙΑ).
+    sql += ` on conflict (${key.join(', ')}) ` + (w.ignoreDuplicates
       ? 'do nothing'
-      : `do update set ${rest.map(c => `${c} = excluded.${c}`).join(', ')}`);
+      : `do update set ${cols.map(c => `${c} = excluded.${c}`).join(', ')}`);
   }
   return sql;
 }
@@ -361,6 +378,11 @@ async function main() {
     `create or replace function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('probe.uid', true), '')::uuid $$;`,
     'grant select, insert, update, delete on all tables in schema public to authenticated;',
     'grant usage, select on all sequences in schema public to authenticated;',
+    // Τα δικαιώματα της 20261207120000, όπως στην παραγωγή: εκεί το upsert
+    // χωρίς `ignoreDuplicates` θέλει UPDATE και ο πίνακας δεν το δίνει.
+    'revoke all on public.stay_listing_links, public.reminder_dismissals from authenticated;',
+    'grant select, insert, update, delete on public.stay_listing_links to authenticated;',
+    'grant select, insert, delete on public.reminder_dismissals to authenticated;',
     // Οι δύο ιδιοκτήτες, με τα triggers της εγγραφής (προφίλ χρέωσης, ταχυδρομείο, ημερολόγιο).
     `insert into auth.users(id, email) values (${lit(A)}, 'write-a@probe.test'), (${lit(B)}, 'write-b@probe.test');`,
     `insert into public.user_properties(id, user_id, name) values (${lit(PB)}, ${lit(B)}, 'Του Β');`,
@@ -480,6 +502,12 @@ end $w$;`,
   end if;
   if (select count(*) from public.loans where user_id = ${lit(A)} and start_date is null) <> 1 then
     raise exception 'ΡΟΗ «δάνειο»: το δάνειο χωρίς έναρξη δεν γράφτηκε';
+  end if;
+  if (select count(*) from public.reminder_dismissals where user_id = ${lit(A)}) <> 1 then
+    raise exception 'ΡΟΗ «Έγινε»: δεν είναι μία γραμμή για τον ΕΝΦΙΑ 2027 του Α';
+  end if;
+  if (select property_id from public.stay_listing_links where user_id = ${lit(A)} and listing_key = 'loft, thessaloniki') <> ${lit(PA)} then
+    raise exception 'ΡΟΗ «καταχώρηση»: η απάντηση δεν γράφτηκε με το κανονικοποιημένο κλειδί';
   end if;
   if (select name from public.user_properties where id = ${lit(PB)}) <> 'Του Β' then
     raise exception 'ΔΙΑΡΡΟΗ: ο Α άλλαξε το ακίνητο του Β';
