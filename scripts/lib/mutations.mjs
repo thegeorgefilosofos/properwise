@@ -92,7 +92,7 @@ export const MUTATIONS = {
   // από το lib/facts: ακριβώς ο τρόπος που το ίδιο ακίνητο είχε τέσσερα ποσά
   // σε τέσσερις οθόνες (05.10.2026).
   // Ο πίνακας τιμών internet χάνει ξανά τη γραμμή «Τελευταία ενημέρωση · Πηγή».
-  'price-asof': { file: 'app/dashboard/components/BillsProviders.tsx', from: '<AsOfNote fact={telecomAsOf(s.internetProvider, provData?.label)} />', to: '' },
+  'price-asof': { file: 'app/dashboard/components/BillsProviders.tsx', from: '<AppAsOfNote fact={telecomAsOf(s.internetProvider, provData?.label)} />', to: '' },
   // Ακριβώς ό,τι έκοψε το «Πιο απλό, 1» (29/11/2026): δεύτερο γεμάτο κουμπί στη
   // Λογιστική (το «Νέα δαπάνη» της άδειας χρονιάς ξανά κύριο) και ο υπότιτλος
   // «Έσοδα, φόρος και καθαρό αποτέλεσμα.» ξανά ορατός στην κεφαλίδα της.
