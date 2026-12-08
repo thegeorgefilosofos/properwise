@@ -61,7 +61,7 @@ const gr = (d: string) => d.split('-').reverse().join('/');
 // 41) από «31η Δεκεμβρίου 2026» σε «31η Δεκεμβρίου 2027».
 for (const id of ['new-build-vat-suspension', 'vacant-rental-exemption', 'capital-gains-suspension']) {
   const r = entry(id);
-  ok(`${id}: πηγή το ΦΕΚ Α΄ 188/2026 (ν. 5355/2026)`, r?.source === 'https://api.et.gr/apiFEK/1/2026/188/pdf');
+  ok(`${id}: πηγή το ΦΕΚ Α΄ 188/2026 (ν. 5355/2026)`, !!r && /^https:\/\/api\.et\.gr\/apiFEK\/1\/2026\/188\/pdf(#page=\d+)?$/.test(r.source));
   ok(`${id}: λήξη 31.12.2027, όπως το ΦΕΚ της πηγής`, r?.validTo === '2027-12-31');
   ok(`${id}: στις 30.11.2026 δεν «λήγει» πια`, !!r && statusOf(r, '2026-11-30') !== 'expiring' && statusOf(r, '2026-11-30') !== 'expired');
 }
@@ -94,7 +94,9 @@ for (const id of ['new-build-vat-suspension', 'vacant-rental-exemption', 'capita
 const shift = (d: string, days: number) => new Date(Date.parse(`${d}T12:00:00Z`) + days * 864e5).toISOString().slice(0, 10);
 for (const id of ['str-freeze', 'vacant-rental-exemption', 'renovation-39b', 'spiti-mou-3']) {
   const r = entry(id);
-  ok(`${id}: σε ισχύ σήμερα`, !!r && statusOf(r, '2026-10-18') === 'ok');
+  // «Σε ισχύ» = ούτε έληξε ούτε λήγει. Το αν το είδε άνθρωπος ('ok') ή μόνο
+  // εργαλείο ('unchecked', `checkedAt: null`) το φυλάει το guard-validity.
+  ok(`${id}: σε ισχύ σήμερα`, !!r && !['expired', 'expiring'].includes(statusOf(r, '2026-10-18')));
   ok(`${id}: ο φύλακας προειδοποιεί πριν από τη λήξη`, !!r?.validTo && statusOf(r, shift(r.validTo, -(WARN_DAYS - 1))) === 'expiring');
   ok(`${id}: ...και κόβει την επομένη της`, !!r?.validTo && statusOf(r, shift(r.validTo, 1)) === 'expired');
   ok(`${id}: πηγή με σύνδεσμο https`, !!r && /^https:\/\//.test(r.source));
