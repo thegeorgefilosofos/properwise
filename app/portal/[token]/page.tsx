@@ -457,10 +457,10 @@ export default function TenantPortal() {
                       μένει ο IBAN σκέτος, για πάγια εντολή. */}
                   {iban && payItem && (
                     <PayRent iban={iban} beneficiary={beneficiary} amount={payItem.amount} amountText={money(payItem.amount)}
-                      rf={rentRf(payItem.id, payItem.year, payItem.month)} period={monthOf(payItem.month, payItem.year)} primary={!link}
-                      w={E ? { title: E.payRent, qrHint: E.qrHint, qrAlt: E.qrAlt, beneficiary: E.beneficiary, iban: 'IBAN', amount: E.amount,
-                        reference: E.reference, referenceNote: E.referenceNote, copy: E.copy, copied: E.copied, iris: E.iris,
-                        copyAll: E.copyAll, copiedAll: E.copiedAll, share: E.share, howTitle: E.howTitle, howSteps: E.howSteps } : undefined} />
+                      rf={rentRf(payItem.id, payItem.year, payItem.month)} period={data.due.length > 1 ? monthOf(payItem.month, payItem.year) : ''} primary={!link}
+                      w={E ? { qrHint: E.qrHint, qrAlt: E.qrAlt, beneficiary: E.beneficiary, iban: 'IBAN', amount: E.amount,
+                        reference: E.reference, referenceNote: E.referenceNote, copy: E.copy, copied: E.copied,
+                        copyAll: E.copyAll, copiedAll: E.copiedAll, share: E.share } : undefined} />
                   )}
                   {iban && !payItem && (
                     <div>
@@ -515,7 +515,7 @@ export default function TenantPortal() {
                                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                                   <Btn variant="secondary" onClick={() => declarePayment(item.id)} disabled={declareBusyId === item.id}>{declareBusyId === item.id ? (L ? L.sending : 'Αποστολή…') : (E ? E.declare : 'Πλήρωσα')}</Btn>
                                   {iban && data.due.length > 1 && payItem?.id !== item.id && (
-                                    <Btn variant="ghost" onClick={() => setPayId(item.id)}>{E ? E.payThis : 'Πλήρωσε αυτόν'}</Btn>
+                                    <Btn variant="ghost" onClick={() => setPayId(item.id)}>{E ? E.payThis : 'Στοιχεία πληρωμής'}</Btn>
                                   )}
                                 </div>
                               )}

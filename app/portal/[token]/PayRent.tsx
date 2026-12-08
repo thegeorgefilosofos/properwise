@@ -1,51 +1,46 @@
 'use client';
 
 // ═══════════════════════════════════════════════════════════════════════════
-// «ΠΛΗΡΩΣΕ ΕΝΟΙΚΙΟ»: QR ΤΡΑΠΕΖΑΣ, ΜΙΑ ΑΝΤΙΓΡΑΦΗ ΓΙΑ ΟΛΑ, ΤΑ ΣΤΟΙΧΕΙΑ ΕΝΑ ΕΝΑ
+// «ΠΛΗΡΩΣΕ ΕΝΟΙΚΙΟ»: ΜΙΑ ΑΝΤΙΓΡΑΦΗ ΓΙΑ ΟΛΑ, ΤΑ ΣΤΟΙΧΕΙΑ ΕΝΑ ΕΝΑ, QR ΤΡΑΠΕΖΑΣ
 // ─────────────────────────────────────────────────────────────────────────
-// Η σειρά είναι η σειρά της δουλειάς:
-//   1. QR (EPC069-12, lib/rent/epcQr.ts): σαρώνεται με την εφαρμογή της
-//      τράπεζας και η μεταφορά έρχεται συμπληρωμένη.
-//   2. Χωρίς QR (πληρωμή από το ίδιο κινητό, ή από υπολογιστή): ΕΝΑ κουμπί
-//      αντιγράφει δικαιούχο, IBAN, ποσό και αιτιολογία με αυτή τη σειρά
-//      (lib/rent/payCopy.ts). Στο κινητό υπάρχει και «Κοινοποίηση» στο φύλλο της
-//      συσκευής, π.χ. προς σημειώσεις ή προς την ίδια την εφαρμογή.
-//   3. Τα τέσσερα στοιχεία ένα ένα, με δική τους αντιγραφή.
-//   4. «Πώς πληρώνω από την τράπεζά μου», κλειστό, σε τρία βήματα.
+// Ενα κύριο κουμπί: αντιγράφει δικαιούχο, IBAN, ποσό και αιτιολογία μαζί
+// (lib/rent/payCopy.ts). Από κάτω τα τέσσερα, το καθένα με δική του αντιγραφή
+// (εικονίδιο). Στο κινητό αυτός είναι ο δρόμος: το QR δεν σαρώνεται από την ίδια
+// οθόνη, οπότε μπαίνει τελευταίο. Σε φαρδιά οθόνη (υπολογιστής) ανεβαίνει πρώτο,
+// γιατί εκεί ο ενοικιαστής το σαρώνει με το κινητό του (`.pay-qr`, globals.css).
+//
+// Το ποσό και ο μήνας φαίνονται ήδη στην κεφαλίδα της οφειλής· εδώ ο μήνας
+// γράφεται μόνο όταν οφείλονται περισσότεροι από ένας (`period`).
+//
+// ΤΟ QR: EPC069-12 (lib/rent/epcQr.ts), 240 εικονοστοιχεία CSS με ζώνη ησυχίας
+// 4 modules σε λευκό, ακόμη και σε σκοτεινό θέμα (PAY_QR). Φτιάχνεται στη
+// συσκευή (lib/qr.ts), η βιβλιοθήκη φορτώνει μόνο όταν χρειάζεται· το
+// lib/rent/payQrDecode.test.ts το αποκωδικοποιεί με jsQR. Χωρίς όνομα
+// δικαιούχου το πρότυπο δεν επιτρέπει QR: μένει η αντιγραφή.
+//
 // Τα χρήματα πάνε από την τράπεζα του ενοικιαστή στον λογαριασμό του
 // ιδιοκτήτη· η σελίδα δεν αγγίζει τίποτα.
-//
-// ΤΟ QR: 240 εικονοστοιχεία CSS με ζώνη ησυχίας 4 modules σε λευκό, ακόμη και
-// σε σκοτεινό θέμα (PAY_QR· το φυλάει το lib/rent/payQr.test.ts). Φτιάχνεται
-// στη συσκευή (lib/qr.ts) και η βιβλιοθήκη φορτώνει μόνο όταν χρειάζεται.
-// Χωρίς όνομα δικαιούχου το πρότυπο δεν επιτρέπει QR: μένει η αντιγραφή.
 // ═══════════════════════════════════════════════════════════════════════════
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Check } from 'lucide-react';
-import { T, Btn, Disclosure } from '@/components/Theme';
+import { Check, Copy } from 'lucide-react';
+import { T, Btn, IconBtn } from '@/components/Theme';
 import { epcPayload, PAY_QR } from '@/lib/rent/epcQr';
 import { copyAmount, payDetailsText } from '@/lib/rent/payCopy';
 import { groupIban } from '@/lib/portal/view';
 import { groupRf } from '@/lib/rent/reference';
 
 export interface PayRentWords {
-  title: string; qrHint: string; qrAlt: string; beneficiary: string; iban: string; amount: string;
-  reference: string; referenceNote: string; copy: string; copied: string; iris: string;
-  copyAll: string; copiedAll: string; share: string; howTitle: string; howSteps: string[];
+  qrHint: string; qrAlt: string; beneficiary: string; iban: string; amount: string;
+  reference: string; referenceNote: string; copy: string; copied: string;
+  copyAll: string; copiedAll: string; share: string;
 }
 
 /** Τα ελληνικά της κάρτας. Τα αγγλικά τα δίνει η σελίδα (PORTAL_EN). */
 const EL: PayRentWords = {
-  title: 'Πλήρωσε ενοίκιο', qrHint: 'Σάρωσε με την εφαρμογή της τράπεζάς σου.', qrAlt: 'QR πληρωμής ενοικίου',
+  qrHint: 'Από άλλη συσκευή: σάρωσε με την εφαρμογή της τράπεζάς σου.', qrAlt: 'QR πληρωμής ενοικίου',
   beneficiary: 'Δικαιούχος', iban: 'IBAN', amount: 'Ποσό', reference: 'Αιτιολογία',
-  referenceNote: 'Γράψε την αιτιολογία ακριβώς έτσι.', copy: 'Αντιγραφή', copied: 'Αντιγράφηκε', iris: 'IRIS: έρχεται.',
+  referenceNote: 'Γράψε την αιτιολογία ακριβώς έτσι.', copy: 'Αντιγραφή', copied: 'Αντιγράφηκε',
   copyAll: 'Αντιγραφή στοιχείων πληρωμής', copiedAll: 'Αντιγράφηκαν', share: 'Κοινοποίηση',
-  howTitle: 'Πώς πληρώνω από την τράπεζά μου',
-  howSteps: [
-    'Άνοιξε την εφαρμογή της τράπεζάς σου και διάλεξε μεταφορά ή πληρωμή με QR.',
-    'Σάρωσε το QR ή επικόλλησε δικαιούχο, IBAN, ποσό και αιτιολογία.',
-    'Ενέκρινε τη μεταφορά και πάτησε «Πλήρωσα» εδώ.',
-  ],
 };
 
 const COPIED_MS = 2000;
@@ -53,7 +48,7 @@ const noop = () => () => {};
 
 export default function PayRent({ iban, beneficiary, amount, amountText, rf, period, primary = true, w = EL }: {
   iban: string; beneficiary: string | null; amount: number; amountText: string; rf: string;
-  /** «Δεκέμβριος 2026»: ποια δόση πληρώνει αυτό το QR. */
+  /** «Δεκέμβριος 2026»: ποια δόση πληρώνει. Κενό όταν οφείλεται μόνο μία. */
   period: string;
   /** Κύρια ενέργεια της σελίδας; Όχι όταν υπάρχει ήδη «Πληρωμή τώρα» του ιδιοκτήτη. */
   primary?: boolean;
@@ -82,7 +77,7 @@ export default function PayRent({ iban, beneficiary, amount, amountText, rf, per
     } catch { /* ο χρήστης επιλέγει και αντιγράφει μόνος του */ }
   };
   const share = async () => {
-    try { await navigator.share({ title: `${w.title} · ${period}`, text: all }); } catch { /* ακύρωσε */ }
+    try { await navigator.share({ title: period || w.copyAll, text: all }); } catch { /* ακύρωσε */ }
   };
 
   const rows: Array<{ key: string; label: string; shown: string; value: string; num: boolean }> = [
@@ -95,20 +90,7 @@ export default function PayRent({ iban, beneficiary, amount, amountText, rf, per
 
   return (
     <div data-pay-rent style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div>
-        <h2 style={{ fontSize: 18, fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>{w.title}</h2>
-        <div style={{ ...small, marginTop: 4 }}>{period} · <span style={{ fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{amountText}</span></div>
-      </div>
-
-      {payload && (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-          {/* Το λευκό και η ζώνη ησυχίας τα ζωγραφίζει το ίδιο το canvas. Χωρίς
-              στρογγυλεμένες γωνίες: θα έκοβαν τη ζώνη ησυχίας στο σκοτεινό θέμα. */}
-          <canvas ref={canvas} role="img" aria-label={w.qrAlt} width={PAY_QR.size} height={PAY_QR.size}
-            style={{ width: PAY_QR.size, height: PAY_QR.size, border: '1px solid var(--border-subtle)' }} />
-          <div style={{ ...small, textAlign: 'center' }}>{w.qrHint}</div>
-        </div>
-      )}
+      {period && <div style={{ ...small, fontWeight: 600, color: 'var(--text-primary)' }}>{period}</div>}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <Btn variant={primary ? 'primary' : 'secondary'} field onClick={() => { void copy('all', all); }}>
@@ -117,28 +99,33 @@ export default function PayRent({ iban, beneficiary, amount, amountText, rf, per
         {canShare && <Btn variant="ghost" field onClick={() => { void share(); }}>{w.share}</Btn>}
       </div>
 
-      <dl style={{ margin: 0, display: 'flex', flexDirection: 'column', borderTop: '1px solid var(--border-subtle)' }}>
-        {rows.map(r => (
-          <div key={r.key} style={{ display: 'flex', alignItems: 'center', gap: 16, justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border-subtle)' }}>
-            <div style={{ minWidth: 0, flex: 1 }}>
-              <dt id={`pay-${r.key}`} style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 2 }}>{r.label}</dt>
-              <dd style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', overflowWrap: 'anywhere',
-                ...(r.num ? { fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' } : {}) }}>{r.shown}</dd>
+      <div>
+        <dl style={{ margin: 0, display: 'flex', flexDirection: 'column' }}>
+          {rows.map((r, i) => (
+            <div key={r.key} style={{ display: 'flex', alignItems: 'center', gap: 12, justifyContent: 'space-between', padding: '10px 0', ...(i ? { borderTop: '1px solid var(--border-subtle)' } : {}) }}>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <dt style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 2 }}>{r.label}</dt>
+                <dd style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', overflowWrap: 'anywhere',
+                  ...(r.num ? { fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' } : {}) }}>{r.shown}</dd>
+              </div>
+              <IconBtn size="md" onClick={() => { void copy(r.key, r.value); }} label={copied === r.key ? `${w.copied}: ${r.label}` : `${w.copy}: ${r.label}`}>
+                {copied === r.key ? <Check size={18} aria-hidden="true" style={{ color: 'var(--positive)' }} /> : <Copy size={18} aria-hidden="true" />}
+              </IconBtn>
             </div>
-            <Btn variant="ghost" onClick={() => { void copy(r.key, r.value); }} describedBy={`pay-${r.key}`}>
-              {copied === r.key ? <><Check size={16} aria-hidden="true" />{w.copied}</> : w.copy}
-            </Btn>
-          </div>
-        ))}
-      </dl>
-      {rf && <div style={small}>{w.referenceNote}</div>}
+          ))}
+        </dl>
+        {rf && <div style={{ ...small, marginTop: 4 }}>{w.referenceNote}</div>}
+      </div>
 
-      <Disclosure summary={w.howTitle}>
-        <ol style={{ margin: 0, paddingLeft: 24, display: 'flex', flexDirection: 'column', gap: 8, ...small }}>
-          {w.howSteps.map(s => <li key={s}>{s}</li>)}
-        </ol>
-      </Disclosure>
-      <div style={small}>{w.iris}</div>
+      {payload && (
+        <div className="pay-qr" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+          {/* Το λευκό και η ζώνη ησυχίας τα ζωγραφίζει το ίδιο το canvas. Χωρίς
+              στρογγυλεμένες γωνίες: θα έκοβαν τη ζώνη ησυχίας στο σκοτεινό θέμα. */}
+          <canvas ref={canvas} role="img" aria-label={w.qrAlt} width={PAY_QR.size} height={PAY_QR.size}
+            style={{ width: PAY_QR.size, height: PAY_QR.size, border: '1px solid var(--border-subtle)' }} />
+          <div style={{ ...small, textAlign: 'center', maxWidth: PAY_QR.size + 40 }}>{w.qrHint}</div>
+        </div>
+      )}
     </div>
   );
 }

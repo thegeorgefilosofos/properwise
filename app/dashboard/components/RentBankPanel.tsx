@@ -9,7 +9,10 @@
 //   2. «Ανέβασε κίνηση τράπεζας»: CSV ή Excel από το e-banking, που διαβάζεται
 //      ΜΕΣΑ στη συσκευή. Οσα ταιριάζουν με βεβαιότητα (RF ή ποσό και όνομα,
 //      lib/rent/bankMatch.ts) γίνονται αμέσως «Εξοφλήθηκε», με αναίρεση. Τα
-//      υπόλοιπα θέλουν ένα πάτημα: «Σωστό» ή ο μήνας που αφορούν.
+//      υπόλοιπα θέλουν ένα πάτημα: «Σωστό» ή ο μήνας που αφορούν· μόνο
+//      μήνας με ΙΔΙΟ ποσό. Κίνηση με την αναφορά αλλά άλλο ποσό (μερική
+//      πληρωμή) δεν εξοφλεί τίποτα· λέγεται πόσα ήρθαν και πόσα ζητούνταν.
+//      Κίνηση που εξόφλησε ήδη δόση σε προηγούμενο ανέβασμα δεν ξαναμετρά.
 //   3. Για κάθε εξοφλημένο μήνα, «Απόδειξη»: χαρτί με την κίνηση της τράπεζας.
 //
 // Οι άλλες κινήσεις του λογαριασμού δεν αποθηκεύονται πουθενά· μένει μόνο η
@@ -24,11 +27,12 @@ import { T, Btn, InfoBanner, fe } from '@/components/Theme';
 import { TextInput, CustomSelect as SelectField } from './UIComponents';
 import { notify, notifyError } from '@/components/Toast';
 import { ibanProblem } from '@/lib/core/iban';
+import { beneficiaryFor } from '@/lib/rent/epcQr';
 import { groupIban } from '@/lib/portal/view';
 import { readStatement, type Mapping, type StatementLine } from '@/lib/rent/statement';
 import { statementText } from '@/lib/rent/statementFile';
 import { MAX_SHEET_BYTES } from '@/lib/core/readSheet';
-import { matchStatement, type ExpectedRent, type MatchBy } from '@/lib/rent/bankMatch';
+import { matchStatement, type AmountMismatch, type ExpectedRent, type MatchBy } from '@/lib/rent/bankMatch';
 import { rentRf } from '@/lib/rent/reference';
 import { proofHtml } from './rentBankProof';
 import { openReport } from './reportPdf';
@@ -104,6 +108,8 @@ export default function RentBankPanel({ userId, propertyLabel, tenants, payments
   const [map, setMap] = useState<Mapping | null>(null);
   const [decide, setDecide] = useState<Pending[]>([]);
   const [left, setLeft] = useState<StatementLine[]>([]);
+  const [mism, setMism] = useState<AmountMismatch[]>([]);
+  const [already, setAlready] = useState(0);
   const [done, setDone] = useState(0);
 
   const open = useMemo(() => payments.filter(p => !p.paid && p.amount > 0 && p.due_date && nameOf.has(p.tenant_id)), [payments, nameOf]);
@@ -145,17 +151,26 @@ export default function RentBankPanel({ userId, propertyLabel, tenants, payments
   };
 
   const run = async (raw: string, mapping?: Mapping) => {
-    setError(''); setDecide([]); setLeft([]); setDone(0);
+    setError(''); setDecide([]); setLeft([]); setMism([]); setAlready(0); setDone(0);
     const r = readStatement(raw, mapping);
     if (r.needsMapping) { setText(raw); setHeaders(r.headers); setMap({ ...r.mapping, text: r.mapping.text.slice(0, 1) }); return; }
     setHeaders(null);
     if (!r.lines.length) { setError('Δεν βρέθηκαν κινήσεις στο αρχείο. Έλεγξε ότι είναι αντίγραφο κίνησης λογαριασμού.'); return; }
-    const res = matchStatement(r.lines, expected());
+    // Οι κινήσεις που εξόφλησαν ήδη δόση, στις ημερομηνίες του αρχείου.
+    const dates = r.lines.map(l => l.date).filter(Boolean).sort();
+    const seen = dates.length ? await bankStore.usedLineKeys(supabase, userId, dates[0], dates[dates.length - 1]) : { data: new Set<string>(), error: null };
+    if (seen.error) { setError('Δεν διαβάστηκαν οι προηγούμενες αντιστοιχίσεις. Δοκίμασε ξανά.'); return; }
+    const res = matchStatement(r.lines, expected(), seen.data);
     const byId = new Map(open.map(p => [p.id, p]));
     const sure = res.matches.filter(m => m.sure).map(m => ({ p: byId.get(m.expectedId)!, line: m.line, by: m.by }));
     const ask = res.matches.filter(m => !m.sure).map(m => ({ p: byId.get(m.expectedId)!, line: m.line, by: m.by }));
+    // Για ανάθεση με ένα πάτημα μένουν μόνο πιστώσεις με ποσό ίσο με κάποια
+    // ανοιχτή δόση· οι υπόλοιπες (μισθός, επιστροφές) δεν είναι ενοίκιο.
+    const leftRent = res.unmatched.filter(l => open.some(p => Math.abs(p.amount - l.amount) <= 0.005));
     setDecide(ask);
-    setLeft(res.unmatched);
+    setLeft(leftRent);
+    setMism(res.mismatched);
+    setAlready(res.already);
     if (sure.length) {
       const ids = await apply(sure);
       if (ids.length) {
@@ -164,7 +179,7 @@ export default function RentBankPanel({ userId, propertyLabel, tenants, payments
         notify(ids.length === 1 ? 'Εξοφλήθηκε 1\u00a0μήνας από την κίνηση της τράπεζας.' : `Εξοφλήθηκαν ${ids.length}\u00a0μήνες από την κίνηση της τράπεζας.`,
           { duration: UNDO_MS, action: { label: 'Αναίρεση', onClick: () => { void undo(ids); } } });
       }
-    } else if (!ask.length && !res.unmatched.length) {
+    } else if (!ask.length && !leftRent.length && !res.mismatched.length && !res.already) {
       setError('Το αρχείο δεν έχει πιστώσεις που να μοιάζουν με ενοίκιο.');
     }
   };
@@ -193,17 +208,22 @@ export default function RentBankPanel({ userId, propertyLabel, tenants, payments
   };
 
   const printProof = (p: RentPayment, m: bankStore.BankMatch) => {
+    // Μία μεταφορά για δύο ή τρεις μήνες: κάθε απόδειξη λέει ποιους άλλους κάλυψε.
+    const acct = tenants.find(t => t.id === p.tenant_id)?.rent_iban || payee?.iban || '';
+    const also = m.line_key ? payments.filter(x => x.id !== p.id && proofs.get(x.id)?.line_key === m.line_key).map(monthOf) : [];
     openReport(proofHtml({
-      beneficiary: payee?.beneficiary || 'Δεν έχει οριστεί',
-      iban: tenants.find(t => t.id === p.tenant_id)?.rent_iban || payee?.iban || '',
+      // Ο δικαιούχος μόνο για τον δικό του λογαριασμό (beneficiaryFor).
+      beneficiary: beneficiaryFor(acct, payee) || 'Δεν έχει οριστεί',
+      iban: acct,
       tenant: nameOf.get(p.tenant_id) || '', property: propertyLabel, period: monthOf(p), dueDate: p.due_date,
       amount: Number(m.amount), bookedOn: m.booked_on, payer: m.payer, reference: m.reference,
-      rf: rentRf(p.id, p.period_year, p.period_month), matchedBy: m.matched_by,
+      rf: rentRf(p.id, p.period_year, p.period_month), matchedBy: m.matched_by, alsoCovers: also,
     }, branding));
   };
 
   const taken = new Set(decide.map(x => x.p.id));
   const stillOpen = open.filter(p => !taken.has(p.id) && !proofs.has(p.id));
+  const byId = new Map(payments.map(p => [p.id, p]));
   const proven = payments.filter(p => p.paid && proofs.has(p.id))
     .sort((a, b) => (b.period_year - a.period_year) || (b.period_month - a.period_month)).slice(0, 6);
   const small = { fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5 } as const;
@@ -224,9 +244,9 @@ export default function RentBankPanel({ userId, propertyLabel, tenants, payments
       {/* Ο λογαριασμός είσπραξης: μία γραμμή όταν υπάρχει, φόρμα όταν όχι. */}
       {payee !== undefined && (edit ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={small}>Ο λογαριασμός όπου πληρώνει ο ενοικιαστής. Γράφεται μία φορά και από εδώ η πύλη του φτιάχνει QR πληρωμής.</div>
+          <div style={small}>Ο λογαριασμός όπου πληρώνει ο ενοικιαστής. Το όνομα ακριβώς όπως το έχει η τράπεζα: η τράπεζα του ενοικιαστή το ελέγχει με τον IBAN.</div>
           <TextInput label="IBAN είσπραξης" value={iban} onChange={v => { setIban(v); setPayeeErr(''); }} placeholder="GR..." mono inputMode="text" />
-          <TextInput label="Δικαιούχος, όπως στην τράπεζα" value={name} onChange={v => { setName(v); setPayeeErr(''); }} />
+          <TextInput label="Δικαιούχος" value={name} onChange={v => { setName(v); setPayeeErr(''); }} />
           {payeeErr && <div role="alert" style={{ color: 'var(--negative)', fontSize: 'var(--fs-base)', fontFamily: T.font.sans }}>{payeeErr}</div>}
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
             {payee && <Btn variant="ghost" onClick={() => setEdit(false)}>Ακύρωση</Btn>}
@@ -238,7 +258,7 @@ export default function RentBankPanel({ userId, propertyLabel, tenants, payments
           <span style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', fontFamily: T.font.sans, overflowWrap: 'anywhere' }}>
             {payee || tenantIban
               ? <><span style={{ fontFamily: T.font.num }}>{groupIban(payee?.iban || tenantIban)}</span>{payee?.beneficiary ? ` · ${payee.beneficiary}` : ''}</>
-              : 'Χωρίς λογαριασμό είσπραξης ο ενοικιαστής δεν βλέπει QR πληρωμής.'}
+              : 'Δεν έχει οριστεί λογαριασμός είσπραξης.'}
           </span>
           <Btn variant="ghost" onClick={startEdit}>{payee ? 'Αλλαγή' : tenantIban ? 'Πρόσθεσε δικαιούχο' : 'Όρισε IBAN'}</Btn>
         </div>
@@ -264,9 +284,26 @@ export default function RentBankPanel({ userId, propertyLabel, tenants, payments
         {done === 1 ? 'Εξοφλήθηκε 1\u00a0μήνας.' : `Εξοφλήθηκαν ${done}\u00a0μήνες.`}
       </div>}
 
+      {already > 0 && <div style={small}>{already === 1 ? '1\u00a0κίνηση του αρχείου είχε ήδη καταχωρηθεί.' : `${already}\u00a0κινήσεις του αρχείου είχαν ήδη καταχωρηθεί.`}</div>}
+
+      {/* Η αναφορά βρέθηκε, το ποσό διαφέρει: δεν εξοφλείται, λέγεται μόνο. */}
+      {mism.length > 0 && (
+        <div>
+          <div style={small}>Ήρθε άλλο ποσό από αυτό της δόσης, οπότε δεν καταχωρήθηκε.</div>
+          {mism.map(x => (
+            <div key={x.line.key} style={rowBox}>
+              <span style={{ fontSize: 'var(--fs-base)', fontFamily: T.font.sans, color: 'var(--text-primary)', minWidth: 0 }}>
+                {x.expectedIds.map(id => byId.get(id)).filter((p): p is RentPayment => !!p).map(p => `${monthOf(p)}${tenants.length > 1 ? ` · ${nameOf.get(p.tenant_id)}` : ''}`).join(', ')}<br />
+                <span style={small}>{grDate(x.line.date)} · <span style={{ fontFamily: T.font.num }}>{fe(x.line.amount)}</span> αντί για <span style={{ fontFamily: T.font.num }}>{fe(x.expected)}</span></span>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
       {decide.length > 0 && (
         <div>
-          <div style={small}>Ίδιο ποσό, αλλά χωρίς την αναφορά ή το όνομα. Είναι σωστό;</div>
+          <div style={small}>Ίδιο ποσό, χωρίς αναφορά ή όνομα πληρωτή. Σωστό;</div>
           {decide.map(x => (
             <div key={x.line.key} style={rowBox}>
               <span style={{ fontSize: 'var(--fs-base)', fontFamily: T.font.sans, color: 'var(--text-primary)', minWidth: 0 }}>
@@ -281,14 +318,14 @@ export default function RentBankPanel({ userId, propertyLabel, tenants, payments
 
       {left.length > 0 && (
         <div>
-          <div style={small}>Πιστώσεις χωρίς αντιστοίχιση. Πάτα τον μήνα που αφορούν ή άφησέ τες.</div>
+          <div style={small}>Ίδιο ποσό με ανοιχτό μήνα. Ποιον πληρώνει;</div>
           {left.slice(0, 8).map(l => (
             <div key={l.key} style={{ ...rowBox, alignItems: 'flex-start', flexDirection: 'column' }}>
               <span style={{ fontSize: 'var(--fs-base)', fontFamily: T.font.sans, color: 'var(--text-primary)' }}>
                 {grDate(l.date)} · <span style={{ fontFamily: T.font.num }}>{fe(l.amount)}</span> · {l.payer || l.text}
               </span>
               <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {stillOpen.slice(0, 4).map(p => (
+                {stillOpen.filter(p => Math.abs(p.amount - l.amount) <= 0.005).slice(0, 4).map(p => (
                   <Btn key={p.id} variant="ghost" onClick={() => { void assign(l, p); }}>{monthOf(p)}{tenants.length > 1 ? ` · ${nameOf.get(p.tenant_id)}` : ''}</Btn>
                 ))}
               </span>
