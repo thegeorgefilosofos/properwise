@@ -23,7 +23,7 @@
     },
     "app/dashboard/components/TabAccounting.tsx": {
       "primary": 1,
-      "words": 624
+      "words": 623
     },
     "app/dashboard/components/TabBills.tsx": {
       "primary": 0,
@@ -75,7 +75,7 @@
     },
     "app/dashboard/components/TabLoanData.tsx": {
       "primary": 0,
-      "words": 2077
+      "words": 2075
     },
     "app/dashboard/components/TabPlan.tsx": {
       "primary": 0,

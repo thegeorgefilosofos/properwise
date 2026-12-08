@@ -17,7 +17,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireSecondStep } from '@/lib/auth/secondStep';
 import {
   billingWords, billingWordsEn, INVITE_ACCESS, INVITE_PLAN_REFUSAL, PROSTASIA_ACCESS, MYDATA_ACCESS, SUBSCRIPTION_NOTICES, TRIAL_LINE, TRIAL_LINE_EN,
-  INVITE_ACCESS_EN, INVITE_PLAN_REFUSAL_EN, PROSTASIA_ACCESS_EN, MYDATA_ACCESS_EN, SUBSCRIPTION_NOTICES_EN, BILLING_SCREENS_EN,
+  INVITE_ACCESS_EN, INVITE_PLAN_REFUSAL_EN, PROSTASIA_ACCESS_EN, MYDATA_ACCESS_EN, SUBSCRIPTION_NOTICES_EN, BILLING_SCREENS_EN, SUBSCRIPTION_CHARGE_WORDS,
 } from '@/lib/legal/billingWords';
 
 export async function GET(request: Request) {
@@ -59,6 +59,8 @@ export async function GET(request: Request) {
       mydataAccess: MYDATA_ACCESS,
       // Η γραμμή της δοκιμής στη λίστα «Από πού ξεκινάς» (StartPanel).
       trialLine: TRIAL_LINE,
+      // Η κάρτα της συνδρομής: πότε και πόσο χρεώνεσαι, το κουμπί της κάρτας (Billing).
+      chargeWords: SUBSCRIPTION_CHARGE_WORDS,
     },
     { headers: { 'Cache-Control': 'private, max-age=300' } },
   );

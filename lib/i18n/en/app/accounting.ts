@@ -165,16 +165,17 @@ const TAX_EN = {
   strTitle: (n: string) => `With ${n} short-term rental properties, the income counts as business income`,
   strBody: (max: string) => `An individual with more than ${max} properties in short-term rental needs to register a business activity: the income is taxed as business income, VAT applies and the standard deduction doesn’t (Article 39A of the Income Tax Code, Law 5073/2023). AADE counts the properties with a registry number (AMA) under your tax number. The tax on this tab is calculated as property income. If you have already registered, if a property isn’t yours or its AMA has been deactivated, this may not apply to you. Talk to your accountant before your next tax return.`,
   strDone: 'I’ve already sorted this',
-  kpi: (propertyTaxes: boolean, year: number) => (propertyTaxes ? `Taxes and fees ${year}` : `Income tax ${year}`),
+  kpi: (propertyTaxes: boolean, year: number, business = false) => (propertyTaxes ? (business ? `Income tax and fees ${year}` : `Taxes and fees ${year}`) : `Income tax ${year}`),
   notIncluded: 'Not included: EFKA contributions, VAT, bookkeeping and your accountant’s fee.',
   recorded: (year: number) => `From what was recorded for ${year}`,
   received: 'From what was collected so far',
   fullYear: (year: number) => `Estimate for the whole of ${year}`,
   overviewTax: (basis: string, amount: string, coOwned: boolean) => ` ${basis}: ${amount} rent tax${coOwned ? ' for the whole property' : ''}, the same figure as on the Overview.`,
-  kpiNote: (p: { business: boolean; sole: boolean; basis: string; propertyTaxes: string | null; incomeTax: string | null; monthly: string | null; overview: string | null }) =>
+  kpiNote: (p: { business: boolean; sole: boolean; basis: string; propertyTaxes: string | null; enfiaApart?: boolean; incomeTax: string | null; monthly: string | null; overview: string | null }) =>
     (p.business ? `${p.sole ? ' Includes the minimum presumed income of Article 28A.' : ''} So this figure isn’t a comparison with personal rent: your accountant makes that comparison. ` : '')
     + `${p.basis}. `
     + (p.propertyTaxes ? (p.incomeTax ? `Income tax ${p.incomeTax} and ${p.propertyTaxes} in property taxes and fees. ` : 'No income tax: the whole amount is property taxes and fees. ') : '')
+    + (p.enfiaApart ? 'ENFIA counts as a deductible expense and is shown separately, further down. ' : '')
     + (p.monthly ? `Indicative. One twelfth is ${p.monthly} a month.` : 'Indicative.')
     + (p.overview ?? '')
     + ' The tax is calculated for one taxpayer.',
