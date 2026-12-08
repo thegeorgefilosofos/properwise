@@ -17,7 +17,7 @@
 // Το email ζει στο _shared/noticeEmails.ts, σε δύο γλώσσες: σε αυτήν του διαχειριστή που προσκαλεί.
 import { orgInviteEmail } from '../_shared/noticeEmails.ts'
 import { msgLangOfMeta } from '../_shared/msgLang.ts'
-import { createClient } from 'npm:@supabase/supabase-js@2.119.2'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { APP_URL } from '../_shared/site.ts'
 import { senderFrom, REPLY_TO } from '../_shared/sender.mjs'
 
