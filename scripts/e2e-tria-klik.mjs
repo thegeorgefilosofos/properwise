@@ -161,7 +161,7 @@ const TASKS = [
     run: async ({ page, tap, device }) => {
       const nav = device.id === 'phone' ? page.locator('.bottom-nav') : page.locator('.app-sidebar');
       await tap(nav.getByRole('button', { name: 'Λογιστική' }), device.id === 'phone' ? '«Λογιστική» (κάτω μπάρα)' : '«Λογιστική» (πλαϊνή μπάρα)');
-      await tap(page.getByRole('button', { name: 'Στείλε', exact: true }), '«Στείλε» στο πακέτο για τον λογιστή');
+      await tap(page.getByRole('button', { name: 'Αποστολή στον λογιστή', exact: true }), '«Αποστολή στον λογιστή» στο πακέτο');
     },
     // ΤΕΛΟΣ ΕΔΩ ΕΙΝΑΙ «Η ΑΠΟΣΤΟΛΗ ΞΕΚΙΝΗΣΕ ΧΩΡΙΣ ΑΛΛΟ ΠΑΤΗΜΑ». Το εξώφυλλο PDF του
     // πακέτου δεν τελειώνει μέσα στον πάγκο (η γραμμή μένει στο «Αποστέλλεται»),

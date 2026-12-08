@@ -296,6 +296,9 @@ export type ParseResult =
   | { ok: true; invoices: ParsedInvoice[]; cancellations: ParsedCancellation[]; invalid: number; quarantine: InvalidDoc[]; next: ContinuationToken | null }
   | { ok: false; error: ParseError; aadeCodes?: string[] }
 
+/** Ο χώρος ονομάτων του `<string>` με τον οποίο η ΑΑΔΕ τυλίγει το XML (WCF DataContract). */
+const WCF_STRING_NS = 'http://schemas.microsoft.com/2003/10/Serialization/'
+
 const TOP = new Set(['continuationToken', 'invoicesDoc', 'cancelledInvoicesDoc', 'incomeClassificationsDoc', 'expensesClassificationsDoc', 'paymentMethodsDoc'])
 
 const MARK_RE = /^[1-9][0-9]{0,18}$/
@@ -452,6 +455,16 @@ export function parseRequestedDoc(xml: string): ParseResult {
   try { root = parseXml(raw.trim()) } catch (e) {
     return { ok: false, error: e instanceof XmlError ? e.code : 'malformed' }
   }
+  // ΤΟ ΤΥΛΙΓΜΑ ΤΗΣ ΑΑΔΕ (ζωντανή δοκιμή στο mydataapidev, 8/12/2026): με
+  // `Accept: application/xml` ή `text/xml` η απάντηση έρχεται ως
+  // `<string xmlns="…/Serialization/">` με το RequestedDoc σε οντότητες. Το
+  // ξετυλίγουμε ΜΙΑ φορά, με τους ίδιους κανόνες ανάγνωσης.
+  if (root.local === 'string' && root.ns === WCF_STRING_NS && root.children.length === 0) {
+    try { root = parseXml(root.text.trim()) } catch (e) {
+      return { ok: false, error: e instanceof XmlError ? e.code : 'malformed' }
+    }
+    if (root.local === 'string') return { ok: false, error: 'unexpected_root' }
+  }
   if (root.local === 'ResponseDoc') return { ok: false, error: 'aade_error', aadeCodes: responseCodes(root) }
   if (root.local !== 'RequestedDoc' || root.ns !== INV_NS) return { ok: false, error: 'unexpected_root' }
 
@@ -592,7 +605,9 @@ export interface HttpVerdict {
 export function classifyHttp(status: number, body: string): HttpVerdict {
   if (status === 200) return String(body ?? '').trim() ? { code: 'ok', retry: false, fatal: false } : { code: 'empty', retry: true, fatal: false }
   if (status === 401) return { code: 'auth', retry: false, fatal: true }
-  if (status === 403) return { code: 'forbidden', retry: false, fatal: false }
+  // Ζωντανή δοκιμή 8/12/2026: λάθος κλειδί σε σωστό όνομα χρήστη δίνει 403 με
+  // ΚΕΝΟ σώμα (όχι 401). Είναι λάθος κλειδί: δεν φυλάγεται, σταματά το τρέξιμο.
+  if (status === 403) return String(body ?? '').trim() ? { code: 'forbidden', retry: false, fatal: false } : { code: 'auth', retry: false, fatal: true }
   if (status === 429) return { code: 'rate', retry: true, fatal: false }
   if (status >= 500 && status <= 599) return { code: 'server', retry: true, fatal: false }
   if (status === 400) return { code: 'bad_request', retry: false, fatal: false }
@@ -709,7 +724,11 @@ export function probeUrl(base: string, todayIso: string): string {
   return `${base.replace(/\/+$/, '')}/RequestDocs?${q.toString()}`
 }
 
-/** Οι δύο κεφαλίδες της §4.1. Το κλειδί δεν περνά από καμία άλλη συνάρτηση. */
+/**
+ * Οι δύο κεφαλίδες της §4.1. Το κλειδί δεν περνά από καμία άλλη συνάρτηση.
+ * `Accept: *\/*`: με `application/xml` η ΑΑΔΕ τυλίγει την απάντηση σε `<string>`
+ * (ζωντανή δοκιμή 8/12/2026). Ο αναγνώστης δέχεται και τα δύο.
+ */
 export function aadeHeaders(aadeUserId: string, subscriptionKey: string): Record<string, string> {
-  return { 'aade-user-id': aadeUserId, 'Ocp-Apim-Subscription-Key': subscriptionKey, Accept: 'application/xml' }
+  return { 'aade-user-id': aadeUserId, 'Ocp-Apim-Subscription-Key': subscriptionKey, Accept: '*/*' }
 }

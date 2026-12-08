@@ -6,13 +6,17 @@
 // ζει στο ../_shared/mydata.ts (ανάγνωση, αντιστοίχιση, σφάλματα) και στο
 // ../_shared/mydataEngine.ts (σειρά βημάτων), δοκιμασμένα χωρίς δίκτυο.
 //
-// Δύο ενέργειες (body.action):
+// Τρεις ενέργειες (body.action):
 //   sync   λογιστής (JWT)  «Άντληση» για ΕΝΑΝ πελάτη (`clientId`):
 //                           user id και κλειδί στο σώμα της κλήσης
 //   self   ιδιοκτήτης (JWT) «Άντληση από myDATA» τα ΔΙΚΑ του, με το ΔΙΚΟ του κλειδί (7/12/2026).
 //                           RequestDocs χωρίς entityVatNumber (§4.2). Η βάση
 //                           ελέγχει άδεια του ίδιου, ΑΦΜ και πακέτο
 //                           (`mydata_self_begin`)· τα υπόλοιπα όπως στο `sync`.
+//   test   ιδιοκτήτης (JWT) «Έλεγχος σύνδεσης» πριν από τη σύνδεση (8/12/2026): ΕΝΑ
+//                           αίτημα RequestDocs (`probeUrl`) με το κλειδί του σώματος.
+//                           Καμία εγγραφή στη βάση, τίποτα δεν φυλάγεται.
+//                           Απαντά μόνο ok ή κωδικό (auth / rate / down).
 //
 // ΑΝΑ ΠΕΛΑΤΗ (ιδιοκτήτης 24/11/2026): «Όχι όλων των πελατών, ξεχωριστά του
 // κάθε πελάτη». Καμία κλήση «για όλους». Ο πελάτης ελέγχεται εδώ (δικός του,
@@ -42,9 +46,9 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { createClient } from 'npm:@supabase/supabase-js@2.119.2'
 import { reportEdgeError } from '../_shared/report.ts'
-import { mydataBase, PARSER_VERSION } from '../_shared/mydata.ts'
+import { mydataBase, PARSER_VERSION, probeUrl, aadeHeaders, athensIso } from '../_shared/mydata.ts'
 import { runClient, clientCanFetch, CLIENT_RE, type Store, type EngineDeps, type Credentials, type RunResult } from '../_shared/mydataEngine.ts'
-import { credsFromBody, afterRun } from '../_shared/mydataKeys.ts'
+import { credsFromBody, afterRun, probeVerdict } from '../_shared/mydataKeys.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SERVICE_KEY  = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -214,8 +218,34 @@ Deno.serve(async (req) => {
     const me = who.user.id
 
     // Ο ΙΔΙΟΚΤΗΤΗΣ, ΜΕ ΤΟ ΔΙΚΟ ΤΟΥ ΚΛΕΙΔΙ. Ο χρήστης βγαίνει από το JWT· η
-    // βάση ελέγχει άδεια του ίδιου, ΑΦΜ και πακέτο. Χωρίς την πύλη του λογιστή
-    // (`mydata_clients_status` θέλει aal2 λογιστή).
+    // βάση ελέγχει άδεια του ίδιου, ΑΦΜ και πακέτο. Η πύλη του δεύτερου βήματος
+    // είναι η ίδια με της οθόνης: η `mydata_key_status` με το JWT του χρήστη
+    // απαντά 42501 όταν λείπει το aal2 (όπως η `mydata_clients_status` για τον λογιστή).
+    if (action === 'self' || action === 'test') {
+      const { error: mfaErr } = await userClient.rpc('mydata_key_status')
+      if (mfaErr) {
+        const second = mfaErr.code === '42501'
+        return json({ ok: false, reason: second ? 'mfa_required' : 'db' }, second ? 403 : 503)
+      }
+    }
+
+    // «Έλεγχος σύνδεσης»: ένα αίτημα, κανένα δεδομένο κανενός, καμία εγγραφή.
+    if (action === 'test') {
+      const src = credsFromBody(body)
+      if (src.kind === 'bad') return json({ ok: false, reason: src.reason }, 400)
+      if (src.kind !== 'body') return json({ ok: false, reason: 'no_key' }, 400)
+      let status: number | null = null, text = '', retryAfter: string | null = null
+      const ctrl = new AbortController()
+      const timer = setTimeout(() => ctrl.abort(), 15_000)
+      try {
+        const res = await fetch(probeUrl(BASE, athensIso()), { headers: aadeHeaders(src.creds.aadeUserId, src.creds.key), signal: ctrl.signal })
+        status = res.status
+        text = await res.text()
+        retryAfter = res.headers.get('retry-after')
+      } catch { status = null } finally { clearTimeout(timer) }
+      return json(probeVerdict(status, text, retryAfter, new Date()))
+    }
+
     if (action === 'self') {
       const src = credsFromBody(body)
       if (src.kind === 'bad') return json({ ok: false, reason: src.reason }, 400)

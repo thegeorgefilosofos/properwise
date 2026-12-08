@@ -74,6 +74,8 @@ const CONSENT: Record<string, Row | null> = {
   mydataConsentNone: null,
   // Ο ιδιοκτήτης με το δικό του κλειδί (7/12/2026): πριν και μετά τη σύνδεση.
   mydataSelfOpen: null,
+  mydataSelfVerified: null,
+  mydataSelfKeyWrong: null,
   mydataViaAccountant: null,
   mydataLinkInvite: null,
   mydataSelfRefused: { accountantId: 'u1', self: true, windowFrom: '2025-01-01', grantedAt: '2026-12-07T09:00:00Z', status: 'forbidden', lastSyncAt: SYNCED, lastNew: 0, error: 'forbidden', nextRetryAt: null },
@@ -209,6 +211,10 @@ export const MYDATA_VIEWS: Record<string, () => React.ReactElement> = {
   mydataInboxPay: () => <MydataInbox propertyId="p0" userId="u1" />,
   // Ο ιδιοκτήτης συνδέει το δικό του myDATA: οδηγός ΑΑΔΕ και τα δύο πεδία.
   mydataSelfOpen: () => <Card><MydataConnect userId="u1" defaultOpen /></Card>,
+  // Βήμα 2: η ΑΑΔΕ δέχτηκε το κλειδί στον «Έλεγχο σύνδεσης» (8/12/2026).
+  mydataSelfVerified: () => <Card><MydataConnect userId="u1" defaultOpen defaultCheck="ok" /></Card>,
+  // Βήμα 1: η ΑΑΔΕ απέρριψε το όνομα χρήστη ή το κλειδί (401 ή 403 κενό).
+  mydataSelfKeyWrong: () => <Card><MydataConnect userId="u1" defaultOpen defaultCheck="auth" /></Card>,
   mydataSelfConnected: () => <Card><MydataConnect userId="u1" /></Card>,
   // Ο λογιστής: με λογιστή ήδη συνδεδεμένο, «Επιτρέπω» με ένα πάτημα.
   mydataViaAccountant: () => <Card><MydataConnect userId="u1" defaultOpen defaultPath="accountant" /></Card>,

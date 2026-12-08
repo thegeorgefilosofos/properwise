@@ -51,7 +51,7 @@ export async function clientsStatus(db: Db): Promise<{ rows: ClientRow[]; error:
   return { rows: Array.isArray(data) ? data as ClientRow[] : [], error: error as DbError | null, secondStep: (error as DbError | null)?.code === '42501' };
 }
 
-interface FnAnswer { ok?: boolean; reason?: string; verified?: boolean; retryAt?: string | null; added?: number; failed?: number; partial?: boolean; keyStored?: boolean }
+interface FnAnswer { ok?: boolean; reason?: string; verified?: boolean; retryAt?: string | null; added?: number; failed?: number; partial?: boolean; keyStored?: boolean; error?: string | null }
 
 async function invoke(db: Db, body: Record<string, unknown>): Promise<FnAnswer> {
   const { data, error } = await db.functions.invoke(FN, { body, region: MYDATA_FN_REGION as FunctionRegion });
@@ -187,6 +187,15 @@ export async function selfDisconnect(db: Db): Promise<{ ok: boolean; deleted: nu
 export function selfFetch(db: Db, creds: Creds | null): Promise<FnAnswer> {
   // Ε2β: χωρίς διαπιστευτήρια, το φυλαγμένο κλειδί (Vault).
   return invoke(db, creds ? { action: 'self', aadeUserId: creds.aadeUserId.trim(), key: creds.key.trim() } : { action: 'self' });
+}
+
+/**
+ * «Έλεγχος σύνδεσης» πριν από τη «Σύνδεση» (8/12/2026): ΕΝΑ αίτημα στην ΑΑΔΕ με
+ * το κλειδί του σώματος, καμία εγγραφή, τίποτα δεν φυλάγεται. Απαντά `ok` ή
+ * κωδικό: `auth` (λάθος όνομα ή κλειδί), `rate` (με `retryAt`), `down`.
+ */
+export function selfTest(db: Db, creds: Creds): Promise<FnAnswer> {
+  return invoke(db, { action: 'test', aadeUserId: creds.aadeUserId.trim(), key: creds.key.trim() });
 }
 
 /**

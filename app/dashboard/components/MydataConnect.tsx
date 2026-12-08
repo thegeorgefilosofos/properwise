@@ -6,10 +6,16 @@
 // τρόπους […] και με λογιστή και μόνος, να είναι 10/10». Μέσα στα «Εισερχόμενα»
 // των Δαπανών, πάνω από τα «Από το myDATA»:
 //
-//   «Μόνος μου»          το δικό σου κλειδί ΑΑΔΕ σε τρία βήματα (selfText.ts),
-//                        επικόλληση ΜΙΑ φορά, «Σύνδεση και άντληση». Μετά «Άντληση από myDATA».
+//   «Μόνος μου»          Βήμα 1: όνομα χρήστη και κλειδί ΑΑΔΕ, «Έλεγχος σύνδεσης»
+//                        (ΕΝΑ αίτημα στην ΑΑΔΕ, τίποτα δεν φυλάγεται). Βήμα 2:
+//                        τι κρατάμε, τικ υγείας, «Σύνδεση και άντληση».
+//                        Μετά «Άντληση από myDATA», ένα πάτημα.
 //   «Μέσω του λογιστή»   χωρίς λογιστή: «Κοινοποίηση συνδέσμου». Με λογιστή:
 //                        «Επιτρέπω» με ένα πάτημα. Τα φέρνει εκείνος.
+//
+// ΕΝΑ ΚΥΡΙΟ ΚΟΥΜΠΙ ΑΝΑ ΟΘΟΝΗ. Ο έλεγχος σύνδεσης (8/12/2026) γίνεται ΠΡΙΝ από
+// την άδεια: λάθος κλειδί δεν αφήνει πια άδεια χωρίς κλειδί πίσω του και η
+// απάντηση φαίνεται δίπλα στα πεδία, όχι σε μήνυμα κάτω από τη φόρμα.
 //
 // Ε2β (απόφαση ιδιοκτήτη 7/12/2026): το κλειδί φυλάσσεται κρυπτογραφημένο στο
 // Vault, μόνο αφού το δεχτεί η ΑΑΔΕ. Η οθόνη δεν το ξαναβλέπει· ξέρει μόνο
@@ -28,12 +34,13 @@ import * as mydata from '@/lib/data/mydata';
 import * as accountantLink from '@/lib/data/accountantLink';
 import { myAccountants } from '@/lib/data/accountant';
 import { athensStamp, clientSyncedLine } from '@/lib/mydata/status';
-import { AADE_HOME } from '@/lib/tax/aade';
 import { MYDATA_PRIVACY_HREF, MYDATA_CONSENT_TITLE, MYDATA_CONSENT_POINTS, MYDATA_HEALTH_CONSENT } from '@/lib/mydata/consentText';
-import { MYDATA_SELF_TITLE, MYDATA_SELF_POINTS, MYDATA_SELF_HEALTH, MYDATA_KEY_LINE, AADE_STEPS, AADE_REMOVE_STEP } from '@/lib/mydata/selfText';
+import { MYDATA_SELF_TITLE, MYDATA_SELF_POINTS, MYDATA_SELF_HEALTH, MYDATA_KEY_LINE, AADE_STEPS, AADE_REMOVE_STEP, MYDATA_REGISTER_URL, MYDATA_NO_TAXIS } from '@/lib/mydata/selfText';
 import { GRANT_FAIL } from './MydataConsent';
 
 type Path = 'self' | 'accountant';
+/** Ο έλεγχος σύνδεσης: πριν, εν εξελίξει, ή η απάντηση της ΑΑΔΕ. */
+type Check = { state: 'idle' } | { state: 'busy' } | { state: 'ok' } | { state: 'fail'; text: string };
 
 const USER_OK = /^\S{1,100}$/;
 const KEY_OK = /^[A-Za-z0-9]{16,200}$/;
@@ -47,26 +54,75 @@ const CONNECT_FAIL: Record<string, string> = {
   mfa_required: 'Χρειάζεται πρώτα το δεύτερο βήμα σύνδεσης.',
 };
 
-const FETCH_FAIL: Record<string, string> = {
-  disabled: 'Η άντληση από το myDATA δεν έχει ανοίξει ακόμη.',
-  bad_user: 'Το όνομα χρήστη γράφεται χωρίς κενά.',
-  bad_key_shape: 'Το κλειδί έχει μόνο λατινικά γράμματα και ψηφία, χωρίς κενά.',
-  no_key: 'Επικόλλησε όνομα χρήστη και κλειδί.',
-  auth: 'Η ΑΑΔΕ δεν δέχτηκε το όνομα χρήστη και το κλειδί. Αντέγραψέ τα ξανά από τη λίστα «Χρήστες».',
-  key_rejected: 'Η ΑΑΔΕ δεν δέχεται πια το κλειδί και το σβήσαμε. Βγάλε νέο στη λίστα «Χρήστες» και επικόλλησέ το εδώ.',
-  too_soon: 'Η άντληση μόλις έγινε. Νέα άντληση σε λίγα λεπτά.',
-  busy: 'Η άντληση τρέχει ήδη.',
-  no_consent: 'Η σύνδεση δεν ισχύει πια. Σύνδεσε ξανά.',
-  anonymous: 'Συνδέσου ξανά στον λογαριασμό σου.',
-};
-/** Ο,τι δεν είναι δικό μας λάθος ή του κλειδιού: η ΑΑΔΕ δεν απάντησε (5xx, δίκτυο, όριο). */
-const aadeDown = 'Η ΑΑΔΕ δεν απαντά τώρα. Δοκίμασε ξανά σε λίγο.';
+/** Ωρα Αθήνας «14:05» για το «ξανά στις …». */
+const hhmm = (iso: string) => new Intl.DateTimeFormat('el-GR', { timeZone: 'Europe/Athens', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+
+/** Το κείμενο για κάθε κωδικό της συνάρτησης άκρου. Ο,τι λείπει: η ΑΑΔΕ δεν απάντησε. */
+function fail(reason: string | null | undefined, retryAt?: string | null): string {
+  switch (reason) {
+    case 'auth': return 'Η ΑΑΔΕ δεν δέχτηκε το όνομα χρήστη ή το κλειδί. Αντέγραψέ τα ξανά από τη λίστα «Χρήστες».';
+    case 'key_rejected': return 'Η ΑΑΔΕ δεν δέχεται πια το κλειδί και το σβήσαμε. Βγάλε νέο στη λίστα «Χρήστες» και επικόλλησέ το εδώ.';
+    case 'rate': return retryAt ? `Η ΑΑΔΕ ζητά παύση. Δοκίμασε ξανά στις ${hhmm(retryAt)}.` : 'Η ΑΑΔΕ ζητά παύση. Δοκίμασε ξανά σε λίγα λεπτά.';
+    case 'bad_user': return 'Το όνομα χρήστη γράφεται χωρίς κενά.';
+    case 'bad_key_shape': return 'Το κλειδί έχει μόνο λατινικά γράμματα και ψηφία, χωρίς κενά.';
+    case 'no_key': return 'Επικόλλησε όνομα χρήστη και κλειδί.';
+    case 'disabled': return 'Η άντληση από το myDATA δεν έχει ανοίξει ακόμη.';
+    case 'too_soon': return 'Η άντληση μόλις έγινε. Νέα άντληση σε λίγα λεπτά.';
+    case 'busy': return 'Η άντληση τρέχει ήδη.';
+    case 'no_consent': return 'Η σύνδεση δεν ισχύει πια. Σύνδεσε ξανά.';
+    case 'anonymous': return 'Συνδέσου ξανά στον λογαριασμό σου.';
+    case 'mfa_required': return 'Χρειάζεται πρώτα το δεύτερο βήμα σύνδεσης.';
+    default: return 'Η ΑΑΔΕ δεν απαντά τώρα. Δοκίμασε ξανά σε λίγο.';
+  }
+}
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n.toLocaleString('el-GR')} ${many}`);
 const LINK = { ...TT.bodySm, display: 'inline-flex', alignItems: 'center', minHeight: 44, color: 'var(--accent)', textDecorationLine: 'underline', textUnderlineOffset: 2, fontWeight: 600 } as const;
+const MUTED = { ...TT.bodySm, margin: 0, color: 'var(--text-secondary)' } as const;
+const row = { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' } as const;
 
 function Busy() {
   return <span aria-hidden="true" style={{ display: 'inline-block', width: 12, height: 12, marginRight: 8, verticalAlign: '-1px', borderRadius: T.radius.pill, border: '2px solid var(--border-subtle)', borderTopColor: 'var(--accent)', animation: 'spin 0.8s linear infinite' }} />;
+}
+
+/** Ο κύκλος με το σύμβολο της απάντησης: ✓ θετικό, ! αρνητικό. */
+function Mark({ good }: { good: boolean }) {
+  return (
+    <span aria-hidden="true" style={{
+      width: 20, height: 20, flexShrink: 0, borderRadius: T.radius.pill, display: 'inline-grid', placeItems: 'center',
+      background: good ? 'var(--positive)' : 'var(--negative)', color: 'var(--on-tone)', fontSize: 12, fontWeight: 700, lineHeight: 1,
+    }}>{good ? '✓' : '!'}</span>
+  );
+}
+
+/** Η απάντηση του ελέγχου, ακριβώς κάτω από τα πεδία. */
+function CheckLine({ check }: { check: Check }) {
+  if (check.state === 'idle') return null;
+  const good = check.state === 'ok';
+  const busy = check.state === 'busy';
+  return (
+    <div role="status" aria-live="polite" style={{
+      display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 12px', borderRadius: T.radius.inner,
+      background: busy ? 'var(--bg-surface)' : good ? 'var(--positive-soft)' : 'var(--negative-soft)',
+      border: `1px solid ${busy ? 'var(--border-subtle)' : good ? 'var(--positive-border)' : 'var(--negative-border)'}`,
+    }}>
+      {busy ? <span style={{ marginTop: 2 }}><Busy /></span> : <Mark good={good} />}
+      <span style={{ ...TT.bodySm, lineHeight: 1.5, color: 'var(--text-primary)', fontWeight: busy ? 400 : 600 }}>
+        {busy ? 'Έλεγχος στην ΑΑΔΕ…' : good ? 'Η ΑΑΔΕ δέχτηκε το κλειδί.' : check.text}
+      </span>
+    </div>
+  );
+}
+
+/** «Βήμα 1 από 2 · Κλειδί ΑΑΔΕ». */
+function StepHead({ n, title }: { n: 1 | 2; title: string }) {
+  return (
+    <p style={{ ...TT.caption, margin: 0, display: 'flex', gap: 6, alignItems: 'baseline' }}>
+      <span style={{ fontWeight: 700, color: 'var(--accent)' }}>Βήμα {n} από 2</span>
+      <span aria-hidden="true">·</span>
+      <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{title}</span>
+    </p>
+  );
 }
 
 /** Οι προτάσεις του κειμένου, ανοιχτές πριν από το «Συναινώ». */
@@ -92,8 +148,22 @@ function Health({ text, on, set }: { text: string; on: boolean; set: (v: boolean
   );
 }
 
-export default function MydataConnect({ userId, onFetched, defaultOpen = false, defaultPath }: {
+/** Πώς βγάζω το κλειδί: κλειστό, για όποιον το χρειάζεται. */
+function KeyHowTo() {
+  return (
+    <details>
+      <summary style={{ ...TT.bodySm, cursor: 'pointer', color: 'var(--accent)', fontWeight: 600, display: 'list-item', minHeight: 44, lineHeight: '44px', width: 'fit-content' }}>Πώς βγάζω το κλειδί;</summary>
+      <ol style={{ ...TT.bodySm, margin: 0, paddingLeft: 20, display: 'grid', gap: 6, color: 'var(--text-primary)' }}>
+        {AADE_STEPS.map(s => <li key={s.title}><b>{s.title}.</b> {s.text}</li>)}
+      </ol>
+    </details>
+  );
+}
+
+export default function MydataConnect({ userId, onFetched, defaultOpen = false, defaultPath, defaultCheck }: {
   userId: string; onFetched?: () => void; defaultOpen?: boolean; defaultPath?: Path;
+  /** Για τον πάγκο: ο έλεγχος ήδη απαντημένος (βήμα 2, ή λάθος κλειδί). */
+  defaultCheck?: 'ok' | 'auth';
 }) {
   const supabase = useMemo(() => createClient(), []);
   const [consent, setConsent] = useState<mydata.MyConsent | null | undefined>(undefined);
@@ -101,8 +171,9 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
   const [accountants, setAccountants] = useState<{ accountantId: string; name: string }[] | null>(null);
   const [open, setOpen] = useState(defaultOpen);
   const [path, setPath] = useState<Path | null>(defaultPath ?? null);
-  const [user, setUser] = useState('');
-  const [key, setKey] = useState('');
+  const [user, setUser] = useState(defaultCheck ? 'properwise-demo' : '');
+  const [key, setKey] = useState(defaultCheck ? 'x'.repeat(32) : '');
+  const [check, setCheck] = useState<Check>(defaultCheck === 'ok' ? { state: 'ok' } : defaultCheck === 'auth' ? { state: 'fail', text: fail('auth') } : { state: 'idle' });
   const [health, setHealth] = useState(false);
   const year = Number(athensToday().slice(0, 4));
   const [fromYear, setFromYear] = useState(year - 1);
@@ -127,17 +198,31 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
   if (consent === undefined) return null;
 
   const tell = (text: string, bad = false) => { setSay(text); setWarn(bad); };
+  const creds = (): mydata.Creds => ({ aadeUserId: user.trim(), key: key.trim() });
   const credsOk = USER_OK.test(user.trim()) && KEY_OK.test(key.trim());
   const isSelf = consent?.self === true;
   const viaAccountant = !!consent && !isSelf;
   // Ο δρόμος που φαίνεται: ό,τι ισχύει, αλλιώς ό,τι διάλεξε ο χρήστης (αρχή: «Μόνος μου»).
   const shown: Path = path ?? (viaAccountant ? 'accountant' : 'self');
+  const close = () => { setOpen(false); setPath(null); setCheck({ state: 'idle' }); setHealth(false); tell(''); };
+  // Νέο όνομα ή κλειδί: ο έλεγχος ξαναγίνεται.
+  const edit = (set: (v: string) => void) => (v: string) => { set(v); tell(''); if (check.state !== 'busy') setCheck({ state: 'idle' }); };
 
   // ── «Μόνος μου» ───────────────────────────────────────────────────────────
-  const fetchNow = async (creds: mydata.Creds | null) => {
+  /** Ενα αίτημα στην ΑΑΔΕ με τα πεδία. Τίποτα δεν φυλάγεται, καμία άδεια. */
+  const test = async (): Promise<boolean> => {
+    if (!credsOk) { setCheck({ state: 'fail', text: !USER_OK.test(user.trim()) ? fail('bad_user') : fail('bad_key_shape') }); return false; }
+    setCheck({ state: 'busy' }); tell('');
+    const r = await mydata.selfTest(supabase, creds());
+    if (r.ok) { setCheck({ state: 'ok' }); return true; }
+    setCheck({ state: 'fail', text: fail(r.reason, r.retryAt) });
+    return false;
+  };
+
+  const fetchNow = async (withCreds: mydata.Creds | null) => {
     setBusy('fetch'); tell('');
     let added = 0;
-    let r = await mydata.selfFetch(supabase, creds);
+    let r = await mydata.selfFetch(supabase, withCreds);
     for (let round = 1; r.ok && r.partial && round < MAX_ROUNDS; round++) {
       added += Number(r.added ?? 0);
       r = await mydata.selfFetch(supabase, null);
@@ -145,20 +230,18 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
     added += Number(r.added ?? 0);
     setBusy(null);
     await load();
-    if (!r.ok) {
-      tell(FETCH_FAIL[r.reason ?? ''] ?? aadeDown, true);
-      return;
-    }
-    setKey('');
-    if (r.failed) return; // η κατάσταση της άδειας λέει γιατί (π.χ. η ΑΑΔΕ αρνείται το ΑΦΜ)
-    tell(added ? `Ήρθαν ${plural(added, 'νέο παραστατικό', 'νέα παραστατικά')}. Τα βλέπεις από κάτω.` : `Τίποτα νέο. Ό,τι εκδοθεί με το ΑΦΜ σου έρχεται με την επόμενη «Άντληση από myDATA».`);
+    if (!r.ok) { tell(fail(r.reason, r.retryAt), true); return; }
+    setKey(''); setCheck({ state: 'idle' });
+    // Η άδεια κρατά την κατάσταση (π.χ. η ΑΑΔΕ αρνείται το ΑΦΜ)· εδώ μόνο ό,τι δεν λέει εκείνη.
+    if (r.failed) { if (r.error === 'rate') tell(fail('rate', r.retryAt), true); return; }
+    tell(added ? `Ήρθαν ${plural(added, 'νέο παραστατικό', 'νέα παραστατικά')}. Τα βλέπεις από κάτω.` : 'Τίποτα νέο. Ό,τι εκδοθεί με το ΑΦΜ σου έρχεται με την επόμενη «Άντληση από myDATA».');
     if (added) notify(`Από το myDATA: ${plural(added, 'νέο', 'νέα')}`);
     onFetched?.();
   };
 
   const connect = async () => {
-    if (!health || !credsOk) return;
-    const creds = { aadeUserId: user.trim(), key: key.trim() };
+    if (!health || check.state !== 'ok') return;
+    const c = creds();
     setBusy('connect'); tell('');
     let r = await mydata.selfConnect(supabase, fromYear, { health });
     if (!r.error && !r.ok && r.reason === 'switch_confirm') {
@@ -176,8 +259,11 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
     setBusy(null);
     if (!r.ok) { tell(CONNECT_FAIL[r.reason ?? ''] ?? 'Η σύνδεση δεν έγινε. Δοκίμασε ξανά.', true); return; }
     setHealth(false); setPath(null);
-    await fetchNow(creds);
+    await fetchNow(c);
   };
+
+  /** Συνδεδεμένος χωρίς φυλαγμένο κλειδί: έλεγχος και άντληση με ένα πάτημα. */
+  const refetch = async () => { if (await test()) await fetchNow(creds()); };
 
   const disconnect = async () => {
     if (!await confirmDialog({
@@ -189,7 +275,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
     const r = await mydata.selfDisconnect(supabase);
     setBusy(null);
     if (!r.ok) { notifyError('Η αποσύνδεση δεν έγινε'); return; }
-    setKey(''); setOpen(false); setPath(null);
+    setKey(''); setOpen(false); setPath(null); setCheck({ state: 'idle' });
     tell(r.deleted ? `Αποσυνδέθηκε. Το κλειδί διαγράφηκε, μαζί με ${plural(r.deleted, 'παραστατικό', 'παραστατικά')} που δεν καταχώρησες.` : 'Αποσυνδέθηκε. Το κλειδί διαγράφηκε.');
     onFetched?.();
     await load();
@@ -206,7 +292,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
     try {
       if (share) await share({ title: 'PROPERWISE', text: 'Ο σύνδεσμος για τα παραστατικά μου από το myDATA', url: link.url });
       else await navigator.clipboard.writeText(link.url);
-      tell('Ο σύνδεσμος είναι έτοιμος. Μόλις τον ανοίξει ο λογιστής σου, εδώ πατάς «Επιτρέπω».');
+      tell(share ? 'Ο σύνδεσμος στάλθηκε. Μόλις τον ανοίξει ο λογιστής σου, εδώ πατάς «Επιτρέπω».' : 'Ο σύνδεσμος αντιγράφηκε. Μόλις τον ανοίξει ο λογιστής σου, εδώ πατάς «Επιτρέπω».');
     } catch {
       tell('Ο σύνδεσμος δεν αντιγράφηκε. Ο φυλλομετρητής δεν έδωσε πρόσβαση στο πρόχειρο.', true);
     }
@@ -254,66 +340,89 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
 
   // ── Η μία γραμμή κατάστασης ────────────────────────────────────────────────
   const refused = consent?.status === 'forbidden';
-  const status = !consent ? 'Άντληση των εξόδων σου από την ΑΑΔΕ. Χωρίς κωδικούς TAXISnet.'
+  const status = !consent ? 'Τα παραστατικά εξόδων σου από την ΑΑΔΕ. Χωρίς κωδικούς TAXISnet.'
     : viaAccountant ? (refused ? 'Η ΑΑΔΕ δεν δίνει στον λογιστή σου παραστατικά για το ΑΦΜ σου. Ζήτησέ του να ελέγξει την εξουσιοδότηση στο myAADE.' : clientSyncedLine(consent.lastSyncAt))
     : refused ? 'Η ΑΑΔΕ δεν δίνει παραστατικά για το ΑΦΜ σου μέσω REST API. Συμβαίνει συνήθως σε ΑΦΜ χωρίς επιχείρηση. Η σύνδεση «Μέσω του λογιστή μου» λύνει το θέμα.'
     : consent.status === 'error' ? 'Η τελευταία άντληση δεν ολοκληρώθηκε. Πάτα ξανά «Άντληση από myDATA».'
-    : consent.lastSyncAt ? `Τελευταία άντληση: ${athensStamp(consent.lastSyncAt).slice(0, 10)}`
+    : consent.lastSyncAt ? `Συνδεδεμένο · τελευταία άντληση ${athensStamp(consent.lastSyncAt).slice(0, 10)}`
     : 'Συνδεδεμένο. Πάτα «Άντληση από myDATA» για την πρώτη άντληση.';
+  const live = isSelf && stored && !refused;
 
   const fields = (submit: () => void) => (
     <form onSubmit={e => { e.preventDefault(); submit(); }} autoComplete="on" className="form-row form-row-2" style={{ gap: T.sp.sm, alignItems: 'start' }}>
-      <TextInput label="Όνομα χρήστη ΑΑΔΕ" name="username" autoComplete="username" value={user} onChange={v => { setUser(v); tell(''); }} />
-      <TextInput label="Κλειδί (subscription key)" name="password" autoComplete="current-password" type="password" mono value={key} onChange={v => { setKey(v); tell(''); }} />
+      <TextInput label="Όνομα χρήστη ΑΑΔΕ" name="username" autoComplete="username" value={user} onChange={edit(setUser)} />
+      <TextInput label="Κλειδί (subscription key)" name="password" autoComplete="current-password" type="password" mono value={key} onChange={edit(setKey)} />
       <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
     </form>
   );
 
   const period = (
-    <div role="group" aria-label="Από πότε" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-      <ChipToggle on={fromYear === year - 1} onClick={() => setFromYear(year - 1)}>Από 01/01/{year - 1}</ChipToggle>
-      <ChipToggle on={fromYear === year} onClick={() => setFromYear(year)}>Από 01/01/{year}</ChipToggle>
+    <div role="group" aria-label="Από πότε" style={{ display: 'grid', gap: 6 }}>
+      <span style={{ ...TT.caption }}>Από πότε</span>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <ChipToggle on={fromYear === year - 1} onClick={() => setFromYear(year - 1)}>01/01/{year - 1}</ChipToggle>
+        <ChipToggle on={fromYear === year} onClick={() => setFromYear(year)}>01/01/{year}</ChipToggle>
+      </div>
     </div>
   );
 
-  const row = { display: 'flex', gap: 8, flexWrap: 'wrap' } as const;
   // Η επιλογή δρόμου: πριν από κάθε σύνδεση, ή όταν η ΑΑΔΕ αρνείται το ΑΦΜ.
   const choosing = open && (!consent || (isSelf && refused));
+  const verified = check.state === 'ok';
+  const working = busy !== null || check.state === 'busy';
 
   return (
-    <section aria-label="Σύνδεση myDATA" style={{ marginBottom: T.sp.lg, padding: '12px 14px', borderRadius: T.radius.inner, border: '1px solid var(--border-subtle)', background: 'var(--bg-elevated)', display: 'grid', gap: T.sp.sm, minWidth: 0 }}>
+    <section aria-label="Σύνδεση myDATA" style={{ marginBottom: T.sp.lg, padding: '14px 16px', borderRadius: T.radius.card, border: '1px solid var(--border-subtle)', background: 'var(--bg-elevated)', display: 'grid', gap: T.sp.md, minWidth: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: T.sp.md, flexWrap: 'wrap' }}>
-        <span style={{ ...TT.bodySm, color: 'var(--text-primary)', fontWeight: 700 }}>myDATA</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, ...TT.bodySm, color: 'var(--text-primary)', fontWeight: 700 }}>
+          {live && <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: T.radius.pill, background: 'var(--positive)' }} />}
+          myDATA
+        </span>
         <span role="status" aria-live="polite" style={{ ...TT.caption, flex: 1, minWidth: 160, color: refused ? 'var(--warning-on-container)' : undefined }}>
           {busy === 'fetch' ? <><Busy />Άντληση από την ΑΑΔΕ…</> : status}
         </span>
-        {!consent && !open && <Btn variant="secondary" onClick={() => setOpen(true)}>Σύνδεση</Btn>}
-        {isSelf && stored && !refused && (
+        {!consent && !open && <Btn variant="primary" onClick={() => setOpen(true)}>Σύνδεση</Btn>}
+        {live && (
           <Btn variant="primary" onClick={() => void fetchNow(null)} disabled={busy !== null}>{busy === 'fetch' ? 'Άντληση…' : 'Άντληση από myDATA'}</Btn>
         )}
         {isSelf && refused && !open && <Btn variant="secondary" onClick={() => { setOpen(true); setPath('accountant'); }}>Μέσω του λογιστή μου</Btn>}
       </div>
 
-      {choosing && (
+      {choosing && !(shown === 'self' && verified) && (
         <Segmented label="Πώς συνδέεσαι" fill value={shown} onChange={v => { setPath(v); tell(''); setHealth(false); }}
           options={[{ value: 'self', label: 'Μόνος μου' }, { value: 'accountant', label: 'Μέσω του λογιστή μου' }]} />
       )}
 
-      {/* «Μόνος μου», πριν από τη σύνδεση */}
-      {choosing && shown === 'self' && !isSelf && (
+      {/* «Μόνος μου», βήμα 1: το κλειδί και ο έλεγχος */}
+      {choosing && shown === 'self' && !isSelf && !verified && (
         <>
-          <p style={{ ...TT.bodySm, margin: 0, color: 'var(--text-secondary)' }}>{MYDATA_SELF_TITLE}</p>
-          <ol style={{ ...TT.bodySm, margin: 0, paddingLeft: 20, display: 'grid', gap: 6, color: 'var(--text-primary)' }}>
-            {AADE_STEPS.map(s => <li key={s.title}><b>{s.title}.</b> {s.text}</li>)}
-          </ol>
-          <div className="act-row" style={row}><Btn variant="secondary" href={AADE_HOME} newTab>Άνοιγμα aade.gr</Btn></div>
-          {fields(() => void connect())}
-          {period}
-          <Health text={MYDATA_SELF_HEALTH} on={health} set={setHealth} />
-          <Points items={MYDATA_SELF_POINTS} />
+          <StepHead n={1} title="Κλειδί ΑΑΔΕ" />
+          <p style={MUTED}>Ένα όνομα χρήστη και ένα κλειδί από την ΑΑΔΕ. Τα βγάζεις μία φορά. {MYDATA_NO_TAXIS}</p>
+          <div style={row}>
+            <Btn variant="secondary" href={MYDATA_REGISTER_URL} newTab>Εγγραφή στην ΑΑΔΕ</Btn>
+          </div>
+          <KeyHowTo />
+          {fields(() => void test())}
+          <CheckLine check={check} />
           <div className="act-row" style={row}>
-            <Btn variant="primary" onClick={() => void connect()} disabled={busy !== null || !health || !credsOk}>{busy ? 'Σύνδεση…' : 'Σύνδεση και άντληση'}</Btn>
-            <Btn variant="ghost" onClick={() => { setOpen(false); setPath(null); tell(''); }} disabled={busy !== null}>Άκυρο</Btn>
+            <Btn variant="primary" onClick={() => void test()} disabled={working || !credsOk}>{check.state === 'busy' ? 'Έλεγχος…' : 'Έλεγχος σύνδεσης'}</Btn>
+            <Btn variant="ghost" onClick={close} disabled={working}>Άκυρο</Btn>
+          </div>
+        </>
+      )}
+
+      {/* «Μόνος μου», βήμα 2: τι κρατάμε, συναίνεση, σύνδεση */}
+      {choosing && shown === 'self' && !isSelf && verified && (
+        <>
+          <StepHead n={2} title="Συναίνεση" />
+          <CheckLine check={check} />
+          <p style={MUTED}>{MYDATA_SELF_TITLE}</p>
+          {period}
+          <Points items={MYDATA_SELF_POINTS} />
+          <Health text={MYDATA_SELF_HEALTH} on={health} set={setHealth} />
+          <div className="act-row" style={row}>
+            <Btn variant="primary" onClick={() => void connect()} disabled={busy !== null || !health}>{busy ? 'Σύνδεση…' : 'Σύνδεση και άντληση'}</Btn>
+            <Btn variant="ghost" onClick={() => { setCheck({ state: 'idle' }); setHealth(false); tell(''); }} disabled={busy !== null}>Αλλαγή κλειδιού</Btn>
           </div>
         </>
       )}
@@ -323,28 +432,28 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
         accountants === null ? null
         : accountants.length === 0 ? (
           <>
-            <p style={{ ...TT.bodySm, margin: 0, color: 'var(--text-secondary)' }}>
-              Ο λογιστής σου φέρνει τα παραστατικά με το δικό του κλειδί ΑΑΔΕ. Κοινοποίησέ του τον σύνδεσμο. Μόλις τον ανοίξει, εδώ πατάς «Επιτρέπω».
+            <p style={MUTED}>
+              Ο λογιστής σου φέρνει τα παραστατικά με το δικό του κλειδί ΑΑΔΕ. Στείλε του τον σύνδεσμο. Μόλις τον ανοίξει, εδώ πατάς «Επιτρέπω».
             </p>
             <div className="act-row" style={row}>
               <Btn variant="primary" onClick={() => void sendLink()} disabled={busy !== null}>{busy === 'link' ? 'Προετοιμασία…' : 'Κοινοποίηση συνδέσμου'}</Btn>
-              <Btn variant="ghost" onClick={() => { setOpen(false); setPath(null); tell(''); }} disabled={busy !== null}>Άκυρο</Btn>
+              <Btn variant="ghost" onClick={close} disabled={busy !== null}>Άκυρο</Btn>
             </div>
           </>
         ) : (
           <>
-            <p style={{ ...TT.bodySm, margin: 0, color: 'var(--text-secondary)' }}>{MYDATA_CONSENT_TITLE}</p>
+            <p style={MUTED}>{MYDATA_CONSENT_TITLE}</p>
             {accountants.length > 1 && (
               <div style={{ maxWidth: 360 }}>
                 <CustomSelect label="Λογιστής" value={chosen} onChange={setPick} options={accountants.map(a => ({ value: a.accountantId, label: a.name }))} />
               </div>
             )}
             {period}
-            <Health text={MYDATA_HEALTH_CONSENT} on={health} set={setHealth} />
             <Points items={MYDATA_CONSENT_POINTS} />
+            <Health text={MYDATA_HEALTH_CONSENT} on={health} set={setHealth} />
             <div className="act-row" style={row}>
               <Btn variant="primary" onClick={() => void allow()} disabled={busy !== null || !health || !chosen}>{busy === 'grant' ? 'Επιτρέπω…' : 'Επιτρέπω'}</Btn>
-              <Btn variant="ghost" onClick={() => { setOpen(false); setPath(null); tell(''); }} disabled={busy !== null}>Άκυρο</Btn>
+              <Btn variant="ghost" onClick={close} disabled={busy !== null}>Άκυρο</Btn>
             </div>
           </>
         )
@@ -353,9 +462,11 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
       {/* Συνδεδεμένος μόνος του, χωρίς φυλαγμένο κλειδί (π.χ. η ΑΑΔΕ το απέρριψε) */}
       {isSelf && !stored && !refused && (
         <>
-          {fields(() => void fetchNow(credsOk ? { aadeUserId: user.trim(), key: key.trim() } : null))}
+          <p style={MUTED}>Επικόλλησε ξανά όνομα χρήστη και κλειδί από τη λίστα «Χρήστες» της ΑΑΔΕ. {MYDATA_NO_TAXIS}</p>
+          {fields(() => void refetch())}
+          <CheckLine check={check} />
           <div className="act-row" style={row}>
-            <Btn variant="primary" onClick={() => void fetchNow({ aadeUserId: user.trim(), key: key.trim() })} disabled={busy !== null || !credsOk}>{busy === 'fetch' ? 'Άντληση…' : 'Άντληση από myDATA'}</Btn>
+            <Btn variant="primary" onClick={() => void refetch()} disabled={working || !credsOk}>{busy === 'fetch' ? 'Άντληση…' : check.state === 'busy' ? 'Έλεγχος…' : 'Έλεγχος και άντληση'}</Btn>
           </div>
         </>
       )}
@@ -363,15 +474,13 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
       {say && <p role="status" aria-live="polite" style={{ ...TT.bodySm, margin: 0, color: warn ? 'var(--warning-on-container)' : 'var(--text-secondary)', fontWeight: warn ? 600 : 400 }}>{say}</p>}
 
       {isSelf && (
-        <div style={{ display: 'grid', gap: T.sp.xs, borderTop: '1px solid var(--border-subtle)', paddingTop: T.sp.sm }}>
-          {stored && <p style={{ ...TT.caption, margin: 0 }}>{MYDATA_KEY_LINE}</p>}
-          <div className="act-row" style={row}>
-            <Btn variant="ghost" onClick={() => void disconnect()} disabled={busy !== null}>{busy === 'off' ? 'Αποσύνδεση…' : 'Αποσύνδεση'}</Btn>
-          </div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: T.sp.sm, flexWrap: 'wrap', borderTop: '1px solid var(--border-subtle)', paddingTop: T.sp.xs }}>
+          {stored ? <p style={{ ...TT.caption, margin: 0 }}>{MYDATA_KEY_LINE}</p> : <span />}
+          <Btn variant="ghost" onClick={() => void disconnect()} disabled={busy !== null}>{busy === 'off' ? 'Αποσύνδεση…' : 'Αποσύνδεση'}</Btn>
         </div>
       )}
       {viaAccountant && (
-        <div className="act-row" style={{ ...row, borderTop: '1px solid var(--border-subtle)' }}>
+        <div className="act-row" style={{ ...row, justifyContent: 'flex-end', borderTop: '1px solid var(--border-subtle)', paddingTop: T.sp.xs }}>
           <Btn variant="ghost" onClick={() => void revokeAccountant()} disabled={busy !== null}>{busy === 'off' ? 'Ανάκληση…' : 'Ανάκληση'}</Btn>
         </div>
       )}
