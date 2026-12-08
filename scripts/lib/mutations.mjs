@@ -28,15 +28,20 @@ const wfRun = (body) => `name: m\non: workflow_dispatch\njobs:\n  m:\n    runs-o
 export const MUTATIONS = {
   // Το `.limit(2000)` του προγραμματιστή της ουράς, ξαναφερμένο: ο διακομιστής το κόβει στις 1.000.
   // Το κλειδί του λογιστή σε log: ακριβώς το σφάλμα του guard-mydata-key.
-  // Ε2 (24/11/2026): κάθε κανόνας χωριστά. Το κλειδί σε log, σε αποθήκευση του
+  // Ε2 (24/11/2026), Ε2β (7/12/2026): κάθε κανόνας χωριστά. Το κλειδί σε log, σε αποθήκευση του
   // φυλλομετρητή, σε κλήση της βάσης· συνάρτηση που το φυλάει ή cron που αντλεί
   // χωρίς τον λογιστή, ζωντανά στο τέλος των μεταναστεύσεων.
   'mydata-key': { every: [
-    { file: 'supabase/functions/mydata-sync/index.ts', from: "      const subscriptionKey = String(body.key ?? '').trim()\n", to: "      const subscriptionKey = String(body.key ?? '').trim()\n      console.log('mydata creds', subscriptionKey)\n" },
+    { file: 'supabase/functions/mydata-sync/index.ts', from: "  const next = afterRun(r, source)\n", to: "  const next = afterRun(r, source)\n  console.log('mydata creds', creds.key)\n" },
     { add: 'lib/mydata/__mut_storage__.ts', content: "export const keep = (k: string) => window.sessionStorage.setItem('mydata', k)\n" },
     { add: 'lib/mydata/__mut_rpc__.ts', content: "export const save = (db: any, key: string) => db.rpc('mydata_save', { p_key: key })\n" },
     { add: 'supabase/migrations/29991231235959_mut_mydata_key.sql', content: "create or replace function public.mydata_key_store(p_accountant uuid, p_user_id text, p_key text)\nreturns void language sql as $$ select 1 $$;\n" },
     { add: 'supabase/migrations/29991231235958_mut_mydata_cron.sql', content: "select cron.schedule('mydata-sync-nightly', '17 1 * * *', format($cron$ select net.http_post(url := %L) $cron$, 'https://x/functions/v1/mydata-sync'));\n" },
+    // Ε2β (7/12/2026): το κλειδί μόνο στο Vault, μόνο από τον ρόλο υπηρεσίας.
+    { add: 'supabase/migrations/29991231235957_mut_mydata_grant.sql', content: "grant execute on function public.mydata_key_get(uuid) to authenticated;\n" },
+    { add: 'supabase/migrations/29991231235956_mut_mydata_plain.sql', content: "create table if not exists private.mydata_plain (\n  user_id uuid primary key,\n  subscription_key text not null\n);\n" },
+    { add: 'lib/mydata/__mut_get__.ts', content: "export const read = (db: any, u: string) => db.rpc('mydata_key_get', { p_user: u })\n" },
+    { add: 'supabase/migrations/29991231235955_mut_mydata_put.sql', content: "create or replace function public.mydata_key_put(p_user uuid, p_aade_user text, p_key text)\nreturns json language plpgsql as $$\nbegin\n  insert into private.mydata_keys (user_id, aade_user_id, secret_id) values (p_user, p_key, gen_random_uuid());\n  return null;\nend $$;\nrevoke all on function public.mydata_key_put(uuid, text, text) from public, anon, authenticated;\ngrant execute on function public.mydata_key_put(uuid, text, text) to service_role;\n" },
   ] },
   // Πάροχοι 24/11/2026: λάθος ψηφίο ελέγχου, ΑΦΜ δύο φορές (ως παλιό άλλου
   // παρόχου), και το ΑΦΜ καυσίμων που δεν μπαίνει ποτέ.
@@ -92,7 +97,7 @@ export const MUTATIONS = {
   // από το lib/facts: ακριβώς ο τρόπος που το ίδιο ακίνητο είχε τέσσερα ποσά
   // σε τέσσερις οθόνες (05.10.2026).
   // Ο πίνακας τιμών internet χάνει ξανά τη γραμμή «Τελευταία ενημέρωση · Πηγή».
-  'price-asof': { file: 'app/dashboard/components/BillsProviders.tsx', from: '<AsOfNote fact={telecomAsOf(s.internetProvider, provData?.label)} />', to: '' },
+  'price-asof': { file: 'app/dashboard/components/BillsProviders.tsx', from: '<AppAsOfNote fact={telecomAsOf(s.internetProvider, provData?.label)} />', to: '' },
   // Ακριβώς ό,τι έκοψε το «Πιο απλό, 1» (29/11/2026): δεύτερο γεμάτο κουμπί στη
   // Λογιστική (το «Νέα δαπάνη» της άδειας χρονιάς ξανά κύριο) και ο υπότιτλος
   // «Έσοδα, φόρος και καθαρό αποτέλεσμα.» ξανά ορατός στην κεφαλίδα της.

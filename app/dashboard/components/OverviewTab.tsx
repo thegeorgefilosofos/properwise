@@ -91,6 +91,10 @@ import type { ReadyItem } from '@/lib/accounting/yearReady'
 // «Η ΧΡΟΝΙΑ ΣΟΥ» ΣΤΗΝ ΚΟΡΥΦΗ (Πιο απλό, 3). Χωριστό πακέτο: φέρνει μαζί του τον
 // φάκελο του λογιστή, που η υπόλοιπη αρχική δεν χρειάζεται.
 const HomeYearReady = dynamic(withAppEn(['accounting'], () => import('./HomeYearReady')), { ssr: false, loading: () => <YearReadySkeleton compact /> })
+// Οι δύο κάρτες της «Επέκτασης 2027» (docs/product/epektasi-2027.md §1, §4):
+// κατεβαίνουν μόνο όπου εμφανίζονται.
+const DeclareMonthCard = dynamic(() => import('./str/DeclareMonthCard'), { ssr: false })
+const EnfiaInsuranceCard = dynamic(() => import('./EnfiaInsuranceCard'), { ssr: false })
 import { athensToday, isoYear, isoMonth } from '@/lib/core/time'
 import { type IncomeRent } from '@/lib/income/propertyIncome'
 import { yearExpensesOf, expenseParts, expensePartsShort, EXPENSE_LABELS, INCOME_LABELS, rentIncome, yieldIncome, propertyStatus, hostingReceipts, hostingParts, hostingPartsShort, HOSTING_LABELS, YIELD_LABELS, YIELD_SHORT_LABELS, YIELD_INCOME_SHORT_LABELS, yieldCosts, yieldPlatformFees, PLATFORM_FEE_LABELS, enfiaYear, closedTaxRefs, propertyRentTax, targetMonthlyOf, rentTaxBasisLabel } from '@/lib/facts'
@@ -766,11 +770,13 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
     loans: [...loans],
     insurance: { expiry: prop.insurance_expiry, amount: prop.insurance_amount },
     ledger: [...ledger.entries],
+    copy: EO?.forecast.copy,
   });
+  const FN = EO?.forecast.notes;
   const forecastNotes = [
-    ...(ownershipPctOf(prop) < 100 ? ['Το ακίνητο είναι συνιδιόκτητο: ενοίκια, δόσεις, λογαριασμοί και εκτίμηση φόρου ενοικίων για όλο το ακίνητο. Ο ΕΝΦΙΑ και το σαρωμένο εκκαθαριστικό φόρου είναι τα δικά σου.'] : []),
-    ...(isShortTerm(prop) ? ['Από τη βραχυχρόνια μετρούν μόνο οι κρατήσεις που υπάρχουν ήδη.'] : []),
-    ...(isLet(prop) && !personTax ? ['Ο φόρος εισοδήματος δεν μπαίνει εδώ: σε επιχείρηση οι δόσεις ακολουθούν άλλους κανόνες.'] : []),
+    ...(ownershipPctOf(prop) < 100 ? [FN ? FN.coOwned : 'Το ακίνητο είναι συνιδιόκτητο: ενοίκια, δόσεις, λογαριασμοί και εκτίμηση φόρου ενοικίων για όλο το ακίνητο. Ο ΕΝΦΙΑ και το σαρωμένο εκκαθαριστικό φόρου είναι τα δικά σου.'] : []),
+    ...(isShortTerm(prop) ? [FN ? FN.shortTerm : 'Από τη βραχυχρόνια μετρούν μόνο οι κρατήσεις που υπάρχουν ήδη.'] : []),
+    ...(isLet(prop) && !personTax ? [FN ? FN.business : 'Ο φόρος εισοδήματος δεν μπαίνει εδώ: σε επιχείρηση οι δόσεις ακολουθούν άλλους κανόνες.'] : []),
   ];
 
 
@@ -1228,6 +1234,14 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
         <ForecastCard key={prop.id} forecast={forecast} propertyId={prop.id} onNavigate={onNavigate}
                       tabVisible={tabVisible} supabase={supabase} notes={forecastNotes} />
       )}
+
+      {/* ΤΙ ΔΗΛΩΝΕΙΣ ΑΥΤΟΝ ΤΟΝ ΜΗΝΑ ΚΑΙ Η ΕΚΠΤΩΣΗ ΤΟΥ ΕΝΦΙΑ, ΜΕΤΑ ΤΟ ΤΑΜΕΙΟ ΚΑΙ ΤΟΥΣ 12 ΜΗΝΕΣ.
+          Οχι στο πρώτο κάδρο: εκεί η κάτω δεξιά γωνία είναι του «Ν» της Νόας και οι
+          ημερομηνίες της κάρτας έπεφταν από κάτω του (e2e:noa, 07/12/2026).
+          Η πρώτη μόνο σε βραχυχρόνιο ακίνητο· η δεύτερη μόνο την εποχή της αίτησης
+          (lib/home/enfiaInsurance.ts) και ως το «Έγινε». */}
+      {isShortTerm(prop) && <DeclareMonthCard prop={prop} properties={properties} userId={userId} />}
+      <EnfiaInsuranceCard userId={userId} propType={prop.prop_type} settings={enfiaSettings} facts={enfiaFacts} />
 
       {/* ═══ ΤΟ ΖΕΥΓΟΣ ΓΡΑΦΗΜΑΤΩΝ ΕΦΥΓΕ ΑΠΟ ΕΔΩ ══════════════════════════
           Οι ίδιες δύο εικόνες — δαπάνες ανά μήνα και κατανομή ανά κατηγορία —

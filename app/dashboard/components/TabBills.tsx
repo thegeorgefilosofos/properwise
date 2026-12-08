@@ -51,6 +51,7 @@ import BillsServices     from './BillsServices';
 import ExpenseSwitchAlert from './ExpenseSwitchAlert';
 import { useLoad } from '@/app/hooks/useLoad';
 import { notifyError } from '@/components/Toast';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface Props {
@@ -122,12 +123,14 @@ const KIND_ICON: Record<ContractKind, LucideIcon> = {
 const knownCols = (k: number): number => (k <= 5 ? Math.max(k, 1) : k === 6 ? 3 : 4);
 
 function ContractTile({ card, active, onOpen }: { card: ContractCard; active: boolean; onOpen: () => void }) {
+  const C = useAppEn('contracts');
   const period = card.everyMonths === 1 ? '' : cadenceLabel(card.everyMonths);
   // «ΚΑΘΕ ΔΙΜΗΝΟ · ΑΠΟ 5 ΛΟΓΑΡΙΑΣΜΟΥΣ» ΠΑΕΙ ΣΤΗΝ ΕΞΗΓΗΣΗ («πιο απλό», 29/11/2026).
   // Ορατός μένει μόνο ο πάροχος· το πώς βγήκε το ποσό το λέει το `title` και ο
   // αναγνώστης οθόνης. Κουμπί μέσα στο κουμπί της κάρτας (ⓘ) δεν επιτρέπεται.
-  const how = card.known ? [period, `από ${card.occurrences} ${card.occurrences === 1 ? 'λογαριασμό' : 'λογαριασμούς'}`].filter(Boolean).join(' · ') : '';
-  const meta = card.known ? (card.provider ?? '') : CONTRACT_EMPTY_HINT[card.kind];
+  const how = !card.known ? '' : C ? C.how(card.everyMonths, card.occurrences)
+    : [period, `από ${card.occurrences} ${card.occurrences === 1 ? 'λογαριασμό' : 'λογαριασμούς'}`].filter(Boolean).join(' · ');
+  const meta = card.known ? (card.provider ?? '') : (C ? C.emptyHint[card.kind] : CONTRACT_EMPTY_HINT[card.kind]);
   const Icon = KIND_ICON[card.kind];
 
   return (
@@ -135,7 +138,7 @@ function ContractTile({ card, active, onOpen }: { card: ContractCard; active: bo
       className="ct-tile" data-known={card.known ? '' : undefined}>
       <span className="ct-tile-top">
         <span className="ct-tile-ico"><Icon size={17} aria-hidden="true" /></span>
-        <span className="ct-tile-label">{card.label}</span>
+        <span className="ct-tile-label">{C ? C.label[card.kind] : card.label}</span>
         {!card.known && <Plus size={16} aria-hidden="true" className="ct-tile-add" />}
       </span>
       {/* Ο τίτλος δεν μοιράζεται ποτέ γραμμή με το ποσό: «Σταθερό και
@@ -145,7 +148,7 @@ function ContractTile({ card, active, onOpen }: { card: ContractCard; active: bo
       {card.monthly !== null && (
         <span className="ct-tile-amount">
           <span className="ct-tile-num">{fe(card.monthly)}</span>
-          <span className="ct-tile-unit">τον μήνα</span>
+          <span className="ct-tile-unit">{C ? C.perMonth : 'τον μήνα'}</span>
         </span>
       )}
       {meta && <span className="ct-tile-meta">{meta}</span>}
@@ -158,6 +161,7 @@ export default function TabBills({
   propertyId, userId, legalForm = 'individual',
 }: Props) {
   const supabase   = createClient();
+  const C          = useAppEn('contracts');
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const toolsRef   = useRef<HTMLDivElement | null>(null);
 
@@ -188,9 +192,9 @@ export default function TabBills({
     } catch (e) {
       // Οχι κενή λωρίδα σαν να μην υπάρχουν πάγια: λέμε ότι δεν διαβάστηκαν.
       console.error('[TabBills] λωρίδα παγίων:', e);
-      notifyError('Τα πάγια δεν φορτώθηκαν. Δοκίμασε ανανέωση.');
+      notifyError(C ? C.loadFailed : 'Τα πάγια δεν φορτώθηκαν. Δοκίμασε ανανέωση.');
     } finally { setStripLoading(false); }
-  }, [propertyId, supabase, userId]);
+  }, [propertyId, supabase, userId, C]);
 
   useEffect(() => {
     if (!propertyId) return;
@@ -233,7 +237,7 @@ export default function TabBills({
           καρτέλας που το ανοίγει. */}
       {/* Ο ΤΕΛΕΥΤΑΙΟΣ ΥΠΟΤΙΤΛΟΣ ΣΕΛΙΔΑΣ ΕΦΥΓΕ («πιο απλό», 29/11/2026): «Τι έχεις
           και τι πληρώνεις…». Ο τίτλος και οι κάρτες το λένε. */}
-      <PageTitle title="Συμβόλαια"
+      <PageTitle title={C ? C.title : 'Συμβόλαια'}
         right={(showSkeleton || (strip.recurringPerMonth !== null && strip.recurringPerMonth > 0)) ? (
         <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           {/* Η ΠΡΑΣΙΝΗ ΚΟΥΚΚΙΔΑ «LIVE» ΕΦΥΓΕ. Δεν ήταν πληροφορία του ιδιοκτήτη:
@@ -246,9 +250,9 @@ export default function TabBills({
             : strip.recurringPerMonth !== null && strip.recurringPerMonth > 0 && (
               // ΚΕΙΜΕΝΟ, ΟΧΙ ΧΑΠΙ (αξιολόγηση 2, Μ7): ως γεμάτο χάπι έμοιαζε με
               // κουμπί που δεν πατιέται. Το όνομα είναι το ίδιο με την Επισκόπηση.
-              <span className="ct-total" title="Το άθροισμα των καρτών από κάτω. Κάθε κατηγορία μετριέται από το ιστορικό της με διάμεσο και ο διμηνιαίος λογαριασμός μοιράζεται στους μήνες του. Κατηγορία χωρίς αρκετό ιστορικό δεν μπαίνει στο άθροισμα.">
+              <span className="ct-total" title={C ? C.totalTitle : 'Το άθροισμα των καρτών από κάτω. Κάθε κατηγορία μετριέται από το ιστορικό της με διάμεσο και ο διμηνιαίος λογαριασμός μοιράζεται στους μήνες του. Κατηγορία χωρίς αρκετό ιστορικό δεν μπαίνει στο άθροισμα.'}>
                 <Repeat size={14} aria-hidden="true" />
-                <span>{FIXED_MONTHLY_LABEL}</span>
+                <span>{C ? C.fixedMonthly : FIXED_MONTHLY_LABEL}</span>
                 <strong>{fe(strip.recurringPerMonth)}</strong>
               </span>
             )}
@@ -291,11 +295,11 @@ export default function TabBills({
             </div>
           )}
           {strip.cards.some(c => !c.known) && (
-            <div role="group" aria-label="Πρόσθεσε συμβόλαιο" className="ct-add-row">
-              <span className="ct-add-label">Πρόσθεσε</span>
+            <div role="group" aria-label={C ? C.addGroup : 'Πρόσθεσε συμβόλαιο'} className="ct-add-row">
+              <span className="ct-add-label">{C ? C.add : 'Πρόσθεσε'}</span>
               {strip.cards.filter(c => !c.known).map(c => (
-                <ChipToggle key={c.kind} on={tool === c.kind} onClick={() => openTool(c.kind)} title={CONTRACT_EMPTY_HINT[c.kind]}>
-                  <Plus size={14} aria-hidden="true" />{c.label}
+                <ChipToggle key={c.kind} on={tool === c.kind} onClick={() => openTool(c.kind)} title={C ? C.emptyHint[c.kind] : CONTRACT_EMPTY_HINT[c.kind]}>
+                  <Plus size={14} aria-hidden="true" />{C ? C.label[c.kind] : c.label}
                 </ChipToggle>
               ))}
             </div>
@@ -330,9 +334,9 @@ export default function TabBills({
               πηγή με την κάρτα. Πριν διάβαζε ένα δεύτερο, δικό της λεξιλόγιο —
               και γι᾽ αυτό το «Νερό» άνοιγε «Πάροχοι». */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
-            <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.sans, minWidth: 0 }}>{CONTRACT_LABEL[tool]}</span>
+            <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.sans, minWidth: 0 }}>{C ? C.label[tool] : CONTRACT_LABEL[tool]}</span>
             <Btn variant="secondary" onClick={() => setTool(null)}>
-              Κλείσιμο
+              {C ? C.close : 'Κλείσιμο'}
             </Btn>
           </div>
           <div style={{ background: 'var(--surface-raised)', border: '1px solid var(--border-raised)', borderRadius: T.radius.card, padding: T.sp.lg, boxShadow: 'var(--highlight-inset), var(--elev-1)' }}>

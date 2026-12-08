@@ -22,11 +22,12 @@ import * as billStore from '@/lib/data/bills';
 import * as settings from '@/lib/data/settings';
 import { T, feAuto, Btn, IconBtn } from '@/components/Theme';
 import { electricitySwitchFinding, type SwitchFinding } from './BillsElectricity';
-import { insuranceSwitchFinding } from './insurance/catalog';
+import { insuranceSwitchFinding, type InsuranceSwitchFinding } from './insurance/catalog';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 type Section = 'electricity' | 'insurance';
 
-interface Row extends SwitchFinding { section: Section; title: string }
+interface Row extends Omit<SwitchFinding, 'basis'> { section: Section; title: string; basis?: SwitchFinding['basis'] | InsuranceSwitchFinding['basis'] }
 
 export default function ExpenseSwitchAlert({ propertyId, userId, onOpen }: {
   propertyId: string;
@@ -34,6 +35,7 @@ export default function ExpenseSwitchAlert({ propertyId, userId, onOpen }: {
   onOpen?: (section: Section) => void;
 }) {
   const supabase = createClient();
+  const C = useAppEn('contracts')?.switch;
   const [rows, setRows] = useState<Row[]>([]);
   const [dismissed, setDismissed] = useState<Set<Section>>(new Set());
 
@@ -79,25 +81,27 @@ export default function ExpenseSwitchAlert({ propertyId, userId, onOpen }: {
           <span aria-hidden style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: 'var(--accent)', flexShrink: 0, marginTop: 8 }} />
           <div style={{ flex: 1, minWidth: 200 }}>
             <div style={{ fontSize: 'var(--fs-base)', color: 'var(--text-primary)', fontFamily: T.font.sans, lineHeight: 1.5 }}>
-              {r.title}: πληρώνεις{' '}
+              {C ? <>{C.title[r.section]}{C.youPay}</> : <>{r.title}: πληρώνεις{' '}</>}
               <strong style={{ fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{feAuto(r.current)}</strong>
-              {' '}τον μήνα. Με {r.bestLabel}{' '}
+              {C ? C.perMonthWith(r.bestLabel) : <>{' '}τον μήνα. Με {r.bestLabel}{' '}</>}
               <strong style={{ fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{feAuto(r.best)}</strong>
-              {'· διαφορά '}
+              {C ? C.saving : '· διαφορά '}
               <strong style={{ fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{feAuto(r.savingsMonthly)}</strong>
-              {' τον μήνα, '}
-              <span style={{ color: 'var(--text-secondary)' }}>{feAuto(r.savingsMonthly * 12)} τον χρόνο.</span>
+              {C ? C.aMonth : ' τον μήνα, '}
+              <span style={{ color: 'var(--text-secondary)' }}>{C ? C.aYear(r.savingsMonthly * 12) : `${feAuto(r.savingsMonthly * 12)} τον χρόνο.`}</span>
             </div>
             <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginTop: 4 }}>
-              Βάσει: {r.basedOn}
+              {C ? C.basedOn : 'Βάσει: '}{C && r.basis
+                ? (r.basis.kind === 'electricity' ? C.electricity(r.basis.kwh, r.basis.from) : C.insurance(r.basis.sqm, r.basis.priceSource, r.basis.priceDate))
+                : r.basedOn}
             </div>
           </div>
           <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
             {onOpen && (
-              <Btn variant="secondary" onClick={() => onOpen(r.section)}>Δες τη σύγκριση</Btn>
+              <Btn variant="secondary" onClick={() => onOpen(r.section)}>{C ? C.compare : 'Δες τη σύγκριση'}</Btn>
             )}
             {/* Στρογγυλό επειδή ήταν ήδη πίλλα: η απόκρυψη κάθεται στην άκρη μιας ειδοποίησης, όχι σε γραμμή εργαλείων. */}
-            <IconBtn label="Απόκρυψη" title="Απόκρυψη" round
+            <IconBtn label={C ? C.hide : 'Απόκρυψη'} title={C ? C.hide : 'Απόκρυψη'} round
               onClick={() => setDismissed(d => new Set(d).add(r.section))}>
               <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </IconBtn>

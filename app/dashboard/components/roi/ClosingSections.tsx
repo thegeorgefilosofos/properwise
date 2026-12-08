@@ -17,7 +17,7 @@ import { useGlossary } from './useGlossary';
 import { InfoHint } from '../InfoHint';
 import { rentalBracketsForYear } from '@/lib/billing/greekTax';
 import { bracketsSentence, taxLimitAsOf } from '@/lib/facts/taxLimits';
-import { asOfLine } from '@/lib/facts/prices';
+import { useAsOfLine } from '../AppAsOfNote';
 import { SANS, card, Section, TermInfo, LeverCard, Toggle, type SetState } from './Bits';
 import { useAppEn } from '@/lib/i18n/appEn';
 
@@ -38,6 +38,7 @@ export function TaxSection({
   portfolioTax: ConsolidatedRentTax; annualTax: number; propertyId: string; taxYear: number;
 }) {
   const RO = useAppEn('returns');
+  const asOfLine = useAsOfLine();
   const G = useGlossary();
   return (
     <Section title={RO ? RO.feesAndTax : 'Τέλη και φορολογία'} sub={term === 'short' ? (RO ? RO.climateResilienceLevyMunicipal : 'Τέλος ανθεκτικότητας, παρεπιδημούντων και πώς προκύπτει ο φόρος') : (RO ? RO.howTheTaxWorks : 'Πώς προκύπτει ο φόρος και τι τον αλλάζει')}>

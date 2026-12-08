@@ -26,7 +26,7 @@ import { UNCOLLECTED_RENT_RULE as UNCOLLECTED_RULE } from '@/lib/accounting/doss
 import { statusLabel, type StatusRow } from '@/lib/property/status'
 // Το λογιστικό πρόσημο: τυπογραφικό μείον, όχι ενωτικό και ποτέ «−0,00€».
 import { feSigned, fpRate, grDateOf } from '@/lib/core/format'
-import { AsOfNote } from '@/components/AsOfNote'
+import { AppAsOfNote } from './AppAsOfNote'
 import { taxLimitAsOf } from '@/lib/facts/taxLimits'
 import { incomeEntry, type IncomeEntry } from '@/lib/property/visibility'
 import { useAppEn } from '@/lib/i18n/appEn'
@@ -666,7 +666,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
             </>)}
           </p>
           {/* Η ΚΛΙΜΑΚΑ ΚΑΙ ΤΟ 5% ΜΕ ΤΟ ΠΟΤΕ ΤΑ ΕΙΔΕ ΑΝΘΡΩΠΟΣ (lib/facts/taxLimits). */}
-          <AsOfNote fact={taxLimitAsOf(businessMode ? 'business' : 'rent')} />
+          <AppAsOfNote fact={taxLimitAsOf(businessMode ? 'business' : 'rent')} />
           <p style={{ fontSize: 'var(--fs-note)', color:'var(--text-tertiary)', margin:0, paddingTop:12, borderTop:'1px solid var(--border-subtle)', fontFamily: T.font.sans, lineHeight:1.55 }}>
             {X ? X.indicative : 'Ενδεικτικά ποσά. Το τελικό ποσό το επιβεβαιώνει ο λογιστής σου ή το εκκαθαριστικό στο '}<a href={AADE_CALENDAR_URL} target="_blank" rel="noreferrer" style={{ color:'var(--accent)', textDecoration:'none' }}>myAADE</a>.
             <InfoHint>

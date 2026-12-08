@@ -10,7 +10,7 @@
 import type { AppEnKey } from '@/lib/i18n/appEn';
 
 /** Το όνομα κάθε αγγλικής οθόνης, όπως το γράφει το μενού (SHELL_EN.nav). Η πύλη του λογιστή δεν είναι οθόνη του ιδιοκτήτη. */
-export const APP_EN_SCREENS: Record<Exclude<AppEnKey, 'shell' | 'errors' | 'enfia' | 'noa' | 'accountant' | 'account' | 'billing'>, string> = {
+export const APP_EN_SCREENS: Record<Exclude<AppEnKey, 'shell' | 'errors' | 'enfia' | 'noa' | 'accountant' | 'account' | 'billing' | 'contracts' | 'budget' | 'wizard' | 'myaade'>, string> = {
   overview: 'Overview',
   expenses: 'Expenses',
   tenants: 'Tenants',

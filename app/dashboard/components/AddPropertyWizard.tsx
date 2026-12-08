@@ -14,7 +14,7 @@ import { cleanDigits, powerSupplyFromNote, E2_POWER_SUPPLY_DIGITS } from '@/lib/
 import { T, fe, fp, Modal, TT, Btn, ChipToggle } from '@/components/Theme';
 import { CustomSelect, DatePicker } from './UIComponents';
 import { cleanAma, isValidAmaFormat, amaLengthLooksUnusual } from '@/lib/property/ama';
-import { ATAK_SOURCE, atakDigits } from '@/lib/property/atak';
+import { ATAK_SOURCE, ATAK_DIGITS, atakDigits } from '@/lib/property/atak';
 import { STATUSES, BY_KEY, readStatus, writeStatus, type PropertyStatus } from '@/lib/property/status';
 import { syncOwnerTaxDeadlines } from '@/lib/calendar/taxSync';
 import { propertyTypeLabel, LAND_LIKE_TYPES } from '@/lib/property/types';
@@ -26,13 +26,15 @@ import { PEA_CLASSES } from '@/lib/property/pea';
 import { cleanPeaNumber, isoDay, peaReminderDrafts, PEA_NUMBER_MAX, PEA_REMINDER_DAYS } from '@/lib/property/peaExpiry';
 import { syncPeaReminders } from '@/lib/calendar/peaSync';
 import { athensToday } from '@/lib/core/time';
-import { firstTaxOf, taxDeadlineRow, enfiaDeadline, enfiaSplitText } from '@/lib/onboarding/firstTax';
+import { firstTaxOf, taxDeadlineRow, enfiaDeadline, enfiaSplitText, enfiaSplitParts } from '@/lib/onboarding/firstTax';
 import { stepLabels, PRIMARY_TYPES, MORE_TYPES, PRIMARY_STATUSES, MORE_STATUSES, typeNeedsMore, statusNeedsMore, defaultPropertyName } from '@/lib/onboarding/steps';
 import type { EnfiaWizardInitial } from '@/lib/tools/enfiaCarry';
 import { draftKey, readDraft, writeDraft, clearDraft, sameDraft, restoreDraft } from '@/lib/ui/dismiss';
 import { confirmDiscard } from '@/components/ConfirmDialog';
 import { useBackButton } from '@/components/useBackButton';
 import { BulkImportCard } from './BulkImportCard';
+import { useAppEn } from '@/lib/i18n/appEn';
+import type { WizardEn } from '@/lib/i18n/en/app/wizard';
 
 // Η ενεργειακή κλάση (ΠΕΑ) ζει στο lib/property/pea.ts: τη γράφει και η σάρωση
 // του πιστοποιητικού, με το ίδιο λεξιλόγιο.
@@ -341,19 +343,21 @@ const CLUSTERS = new Set(['prop.pea_cert', 'prop.providers', 'prop.manager', 'pr
  * έχανε το κουτί που έγραφε. Το `react-hooks/static-components` το είπε και
  * είχε δίκιο.
  */
-function StepBody({ rows, place, after, moreTitle = 'Περισσότερα στοιχεία', lessTitle = 'Λιγότερα στοιχεία', defaultOpen = false, groupTitle = 'Ακίνητο' }: {
+function StepBody({ rows, place, after, W, defaultOpen = false }: {
   rows: FormRow[];
+  /** Τα αγγλικά του οδηγού· `null` στα ελληνικά. */
+  W?: WizardEn | null;
   place: (id: string) => Placement;
   after?: React.ReactNode;
-  /** Η κεφαλίδα του κλειστού κουτιού· δίπλα της, σε παρένθεση, πόσα κρύβει. */
-  moreTitle?: string;
-  /** Η κεφαλίδα του ανοιχτού κουτιού. */
-  lessTitle?: string;
   /** Ανοιχτό από την αρχή: όταν ο οδηγός ανοίγει για να γραφτεί ακριβώς κάτι από μέσα. */
   defaultOpen?: boolean;
-  /** Ο υπότιτλος των γραμμών χωρίς δική τους ομάδα, όταν το ανοιχτό κουτί έχει δύο ομάδες. */
-  groupTitle?: string;
 }) {
+  // Η κεφαλίδα του κλειστού κουτιού (με το πλήθος σε παρένθεση), του ανοιχτού,
+  // και ο υπότιτλος των γραμμών χωρίς δική τους ομάδα.
+  const moreTitle = W ? W.more : 'Περισσότερα στοιχεία';
+  const lessTitle = W ? W.less : 'Λιγότερα στοιχεία';
+  const groupTitle = W ? W.property : 'Ακίνητο';
+  const labelFor = (id: string) => W?.label[id] ?? labelOf(id);
   const [open, setOpen] = useState(defaultOpen);
   const core = rows.filter(r => place(r.id) === 'core');
   // Η ΣΕΙΡΑ ΤΩΝ ΚΡΥΜΜΕΝΩΝ ΒΓΑΙΝΕΙ ΑΠΟ ΤΟ ΜΗΤΡΩΟ. Το JSX γράφει πρώτα όσα
@@ -366,12 +370,12 @@ function StepBody({ rows, place, after, moreTitle = 'Περισσότερα στ
   const more = rows.filter(r => place(r.id) === 'more')
     .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
   const cell = (r: FormRow) => {
-    const label = r.label ?? labelOf(r.id);
+    const label = r.label ?? labelFor(r.id);
     return (
       <div key={r.id} style={r.span === 'full' ? { gridColumn: '1 / -1' } : undefined}>
         {CLUSTERS.has(r.id)
           ? <div role="group" aria-label={label}><div className="wiz-more-head" aria-hidden="true">{label}</div>{r.node}</div>
-          : <Field label={r.label ?? labelOf(r.id)}>{r.node}</Field>}
+          : <Field label={r.label ?? labelFor(r.id)}>{r.node}</Field>}
       </div>
     );
   };
@@ -442,6 +446,13 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
   hasProperties?: boolean;
 }) {
   const supabase = createClient();
+  // Η ΑΓΓΛΙΚΗ ΕΚΔΟΧΗ (lib/i18n/en/app/wizard.ts). Στα ελληνικά `null`: τίποτα δεν αλλάζει.
+  const W = useAppEn('wizard');
+  const S = useAppEn('shell');
+  const X = useAppEn('errors');
+  const fail = (el: string, en: string, e: unknown) => (W && X ? X.failed(en, e) : failed(el, e));
+  const typeLabel = (t: string) => (W ? W.type(t) : propertyTypeLabel(t));
+  const contacts = W ? W.contacts : CONTACTS;
   const isEdit = !!existing?.id;
   const seed = existing ? undefined : initial;
   const focusAfm = isEdit && focus === 'owner_afm';
@@ -719,8 +730,9 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
   // Η μπάρα-σκελετός που κρατούσε τη θέση διαβαζόταν ως «φορτώνει». Τώρα στη
   // θέση του ποσού κάθεται η ίδια η οδηγία, στο ύψος του ποσού· η γραμμή
   // της σημείωσης κρατά το ύψος της άδεια.
-  const taxLabel = draftTax ? (draftTax.rented ? `Φόρος ενοικίων ${draftTax.year}` : enfiaInfo ? `ΕΝΦΙΑ ${enfiaInfo.year}` : 'ΕΝΦΙΑ') : '';
-  const taxHint = draftTax?.rented ? 'Γράψε το μίσθωμα και ο φόρος βγαίνει εδώ.' : 'Γράψε τον ΕΝΦΙΑ του εκκαθαριστικού.';
+  const taxLabel = draftTax ? (W ? (draftTax.rented ? W.taxRent(draftTax.year) : W.taxEnfia(enfiaInfo?.year ?? null))
+    : draftTax.rented ? `Φόρος ενοικίων ${draftTax.year}` : enfiaInfo ? `ΕΝΦΙΑ ${enfiaInfo.year}` : 'ΕΝΦΙΑ') : '';
+  const taxHint = draftTax?.rented ? (W ? W.taxHintRent : 'Γράψε το μίσθωμα και ο φόρος βγαίνει εδώ.') : (W ? W.taxHintEnfia : 'Γράψε τον ΕΝΦΙΑ του εκκαθαριστικού.');
   // Η ΚΑΡΤΑ ΤΟΥ ΕΝΦΙΑ ΛΕΕΙ ΚΑΤΙ ΠΟΥ Ο ΧΡΗΣΤΗΣ ΔΕΝ ΕΓΡΑΨΕ (κριτική σχεδίασης r5): τη
   // διαίρεση σε δόσεις, από την ίδια `enfiaInstalments` με την ατζέντα. Η
   // οδηγία «Όπως γράφει το εκκαθαριστικό.» πήγε κάτω από το πεδίο, όπως στο μίσθωμα.
@@ -728,8 +740,11 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
   // «12 δόσεις των 26,66€, η τελευταία 26,74€» (12 × 26,66 = 319,92).
   // ΜΙΑ ΔΟΣΗ, ΚΑΜΙΑ ΔΙΑΙΡΕΣΗ (κριτική σχεδίασης r9): η γραμμή από κάτω λέει ήδη
   // «Πληρωμή σε μία δόση»· το «Σε μία δόση.» ήταν η ίδια πρόταση δεύτερη φορά.
-  const enfiaSplit = enfiaInfo && enfiaInfo.count > 1 ? enfiaSplitText(enfiaInfo) : '';
-  const taxNote = !draftTax || !taxShown ? '' : draftTax.rented ? `Ενδεικτικά, για έσοδα ${fe(draftTax.annual)} τον χρόνο.` : enfiaSplit;
+  const enfiaSplit = enfiaInfo && enfiaInfo.count > 1 ? (W ? W.split(enfiaSplitParts(enfiaInfo)) : enfiaSplitText(enfiaInfo)) : '';
+  const taxNote = !draftTax || !taxShown ? '' : draftTax.rented ? (W ? W.taxNoteRent(draftTax.annual) : `Ενδεικτικά, για έσοδα ${fe(draftTax.annual)} τον χρόνο.`) : enfiaSplit;
+  // Η γραμμή κάτω από το ποσό, στα αγγλικά από την ίδια την υποχρέωση (όχι από το ελληνικό κείμενο).
+  const rowText = (r: { title: string; date: string; ob?: unknown }, o: Parameters<WizardEn['row']>[1]): [string, string] =>
+    (W && r.ob ? W.row(r as Parameters<WizardEn['row']>[0], o) : null) ?? [r.title, r.date];
   const rentTaxPreview = draftTax && (
     <section className="wiz-tax" aria-labelledby={taxLabelId}>
       <div id={taxLabelId} className="wiz-tax-label">{taxLabel}</div>
@@ -743,21 +758,21 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
       {draftRow ? (
         // Η ΔΟΣΗ ΤΟΥ ΙΔΙΟΥ ΕΤΟΥΣ ΚΑΤΩ ΑΠΟ ΤΟ ΠΟΣΟ ΤΟΥ (r7, r8): όταν πέρασε, σβηστή.
         <div className="wiz-tax-row" data-past={enfiaInfo?.paidOff ? '' : undefined}>
-          <span style={{ minWidth: 0 }}>{draftRow.title}</span>
-          <span className="wiz-tax-date">{draftRow.date}</span>
+          <span style={{ minWidth: 0 }}>{rowText(draftRow, { paidOff: enfiaInfo?.paidOff, single: enfiaInfo?.count === 1 })[0]}</span>
+          <span className="wiz-tax-date">{rowText(draftRow, { paidOff: enfiaInfo?.paidOff, single: enfiaInfo?.count === 1 })[1]}</span>
         </div>
       ) : !draftTax.rented && !taxShown && (
         // ΧΩΡΙΣ ΠΟΣΟ, ΚΑΜΙΑ ΔΟΣΗ (κριτική σχεδίασης r5): το πλήθος βγαίνει από το
         // ποσό, οπότε η γραμμή λέει μόνο αυτό. Κρατά και τη θέση της γραμμής.
-        <div className="wiz-tax-row" data-empty="">Οι δόσεις βγαίνουν από το ποσό.</div>
+        <div className="wiz-tax-row" data-empty="">{W ? W.fromAmount : 'Οι δόσεις βγαίνουν από το ποσό.'}</div>
       )}
       {/* ΤΟ ΕΠΟΜΕΝΟ ΕΚΚΑΘΑΡΙΣΤΙΚΟ ΣΤΟ ΤΕΛΟΣ, ΧΩΡΙΣ ΠΟΣΟ (r6, r7, r8): όταν οι δόσεις του έτους
           τελείωσαν ή όταν το έτος δεν έχει ακόμη εκδοθεί στο ημερολόγιο, μόνο έτος
           και μήνας. Ούτε ποσό ούτε πλήθος δόσεων πριν εκδοθεί. */}
       {!draftTax.rented && taxShown && enfiaInfo?.next && (
         <div className="wiz-tax-row">
-          <span style={{ minWidth: 0 }}>{enfiaInfo.next.title}</span>
-          <span className="wiz-tax-date">{enfiaInfo.next.date}</span>
+          <span style={{ minWidth: 0 }}>{rowText(enfiaInfo.next, { head: Number(/\d{4}/.exec(enfiaInfo.next.title)?.[0]) || undefined, monthOnly: true })[0]}</span>
+          <span className="wiz-tax-date">{rowText(enfiaInfo.next, { head: Number(/\d{4}/.exec(enfiaInfo.next.title)?.[0]) || undefined, monthOnly: true })[1]}</span>
         </div>
       )}
     </section>
@@ -774,8 +789,8 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
   // στην πώληση και στο αμφισβητούμενο μένει «στόχος», γιατί εκεί είναι.
   const leased = statusKey === 'rent_long';
   // Το «€» ζει μέσα στο πεδίο, ως κατάληξη (κριτική σχεδίασης r2), όχι δεύτερη φορά στην ετικέτα.
-  const rentLabel = airbnb ? 'Μέσο μηνιαίο έσοδο' : leased ? 'Μηνιαίο μίσθωμα' : 'Στόχος ενοικίου ανά μήνα';
-  const sqmLabel = propType === 'land' ? 'Εμβαδόν οικοπέδου (τ.μ.)' : 'Εμβαδόν (τ.μ.)';
+  const rentLabel = W ? W.rentLabel(airbnb, leased) : airbnb ? 'Μέσο μηνιαίο έσοδο' : leased ? 'Μηνιαίο μίσθωμα' : 'Στόχος ενοικίου ανά μήνα';
+  const sqmLabel = W ? W.sqm(propType === 'land') : propType === 'land' ? 'Εμβαδόν οικοπέδου (τ.μ.)' : 'Εμβαδόν (τ.μ.)';
 
   const canNext = page === 'type' ? !!propType && statusKey !== null : true;
   // Οι ομάδες επιλογών του πρώτου βήματος ονομάζονται από τον τίτλο τους.
@@ -809,13 +824,13 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
   // σκεφτεί ένα όνομα. Παίρνει τη διεύθυνση ή τον τύπο («Διαμέρισμα») και
   // αλλάζει από τα «Βασικά στοιχεία». Στην επεξεργασία το όνομα που σβήστηκε
   // ζητιέται ξανά: εκεί ο χρήστης το άλλαξε ο ίδιος.
-  const finalName = name.trim() || (isEdit ? '' : defaultPropertyName(propertyTypeLabel(propType), address));
+  const finalName = name.trim() || (isEdit ? '' : defaultPropertyName(typeLabel(propType), address));
   const basicsStep = EDIT_PAGES.indexOf('basics');
 
   const save = async () => {
-    if (!finalName) { setStep(basicsStep); setError('Γράψε ένα όνομα για το ακίνητο.'); return; }
-    if (powerCheck.error) { if (isEdit) setStep(basicsStep); setError(`Αριθμός παροχής ρεύματος: ${powerCheck.error}`); return; }
-    if (peaDatesBad && !isLandLike) { if (isEdit) setStep(basicsStep); setError('ΠΕΑ: η λήξη δεν μπορεί να είναι πριν από την έκδοση.'); return; }
+    if (!finalName) { setStep(basicsStep); setError(W ? W.nameMissing : 'Γράψε ένα όνομα για το ακίνητο.'); return; }
+    if (powerCheck.error) { if (isEdit) setStep(basicsStep); setError(W ? `${W.powerPrefix}${W.powerError(powerCheck.error)}` : `Αριθμός παροχής ρεύματος: ${powerCheck.error}`); return; }
+    if (peaDatesBad && !isLandLike) { if (isEdit) setStep(basicsStep); setError(W ? `${W.peaPrefix}${W.peaBad}` : 'ΠΕΑ: η λήξη δεν μπορεί να είναι πριν από την έκδοση.'); return; }
     setSaving(true); setError('');
 
     // Συνιδιοκτήτες: τα ονόματα του οδηγού ξαναδένονται με ΑΦΜ, ποσοστό και
@@ -878,7 +893,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
       // προσπάθεια ενημερώνει αυτό το ακίνητο αντί να φτιάχνει άλλο.
       if (propertyId) setCreatedId(propertyId);
     }
-    if (err) { setSaving(false); setError(failed('Το ακίνητο δεν αποθηκεύτηκε', err)); return; }
+    if (err) { setSaving(false); setError(fail('Το ακίνητο δεν αποθηκεύτηκε', W?.notSaved ?? '', err)); return; }
 
     // ── ΟΙ ΠΡΟΘΕΣΜΙΕΣ ΤΟΥ ΑΚΙΝΗΤΟΥ ΜΠΑΙΝΟΥΝ ΤΩΡΑ ─────────────────────────────
     // ΕΝΦΙΑ, Ε1/Ε2, Ε9 και, για βραχυχρόνια, οι μηνιαίες δηλώσεις: στο
@@ -898,7 +913,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
     const nextExpiry = payload.pea_expiry ?? '';
     if (propertyId && nextExpiry !== isoDay(existing?.pea_expiry)) {
       const { error: pErr } = await syncPeaReminders(supabase, { propertyId, userId }, peaReminderDrafts(nextExpiry, athensToday()));
-      if (pErr) notifyError(failed('Το ακίνητο αποθηκεύτηκε, αλλά οι υπενθυμίσεις λήξης του ΠΕΑ δεν μπήκαν στο ημερολόγιο', pErr));
+      if (pErr) notifyError(fail('Το ακίνητο αποθηκεύτηκε, αλλά οι υπενθυμίσεις λήξης του ΠΕΑ δεν μπήκαν στο ημερολόγιο', W?.peaRemindersFailed ?? '', pErr));
     }
 
     // ── ΤΟ ΣΚΑΛΙ ΤΗΣ ΑΞΙΑΣ ─────────────────────────────────────────────────
@@ -928,7 +943,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
         .upsert({ ...settingsRow(settings), property_id: propertyId, user_id: userId }, { onConflict: 'property_id' });
       // Το ακίνητο έχει ήδη αποθηκευτεί — λέμε ρητά τι έμεινε πίσω, ώστε το
       // «δοκίμασε ξανά» να μη διαβάζεται ως «ξαναφτιάξ' το από την αρχή».
-      if (sErr) { setSaving(false); setError(failed('Το ακίνητο αποθηκεύτηκε, αλλά οι επαφές και οι σημειώσεις του δεν καταχωρήθηκαν', sErr)); return; }
+      if (sErr) { setSaving(false); setError(fail('Το ακίνητο αποθηκεύτηκε, αλλά οι επαφές και οι σημειώσεις του δεν καταχωρήθηκαν', W?.settingsFailed ?? '', sErr)); return; }
     }
 
     setSaving(false);
@@ -993,7 +1008,8 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
     return id === 'prop.obj_value' && place(id) === 'core' ? 'more' : place(id);
   };
 
-  const railLabels = isEdit ? EDIT_STEPS : stepLabels(statusKey === null ? null : rentedNow);
+  const railLabels = W ? (isEdit ? W.editSteps : W.railSteps(statusKey === null ? null : rentedNow))
+    : isEdit ? EDIT_STEPS : stepLabels(statusKey === null ? null : rentedNow);
   const railRef = useRef<HTMLDivElement>(null);
   // Η λεπτή γραμμή κάτω από τη ράγα, μόνο όταν το σώμα έχει κυλήσει.
   useEffect(() => {
@@ -1055,10 +1071,10 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
     // εστίαση και δεν κλείδωνε την κύλιση του φόντου· και το «✕» του ήταν
     // 36×36 με radius 18, δηλαδή τέταρτο σχήμα κλεισίματος στην ίδια εφαρμογή.
     <Modal open onClose={requestClose} size="md" className="wiz-scrim"
-      ariaLabel={isEdit ? 'Επεξεργασία ακινήτου' : 'Νέο ακίνητο'}
+      ariaLabel={W ? (isEdit ? W.editTitle : W.newTitle) : isEdit ? 'Επεξεργασία ακινήτου' : 'Νέο ακίνητο'}
       // Ο ΥΠΟΤΙΤΛΟΣ ΕΛΕΓΕ «Βήμα 1 από 5 · Τύπος» ΚΑΙ ΑΠΟ ΚΑΤΩ Η ΡΑΓΑ ΤΟ ΙΔΙΟ.
       // Η ράγα λέει περισσότερα με μια ματιά· η φράση ήταν η ίδια πληροφορία δεύτερη φορά.
-      title={isEdit ? 'Επεξεργασία ακινήτου' : 'Νέο ακίνητο'}
+      title={W ? (isEdit ? W.editTitle : W.newTitle) : isEdit ? 'Επεξεργασία ακινήτου' : 'Νέο ακίνητο'}
       // ═══ ΕΝΑ ΚΥΡΙΟ ΚΟΥΜΠΙ ΑΝΑ ΒΗΜΑ ΚΑΙ ΕΝΑ ΗΣΥΧΟ ΓΙΑ ΠΙΣΩ ═══════════════
       // Ηταν τρία: «Πίσω», «Αποθήκευση τώρα» με περίγραμμα στη μέση και
       // «Συνέχεια», με λεκτικά που άλλαζαν κάτω από τα 420 εικονοστοιχεία. Ο
@@ -1066,18 +1082,18 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
       // κουμπί της δεύτερης. Η επεξεργασία έχει καρτέλες στη ράγα και
       // αποθηκεύει από όποια καρτέλα. Τα λεκτικά δεν αλλάζουν με το πλάτος.
       footer={isEdit ? <>
-        <Btn variant="ghost" size="lg" onClick={requestClose}>Ακύρωση</Btn>
-        <Btn variant="primary" size="lg" onClick={save} disabled={saving}>{saving ? 'Αποθήκευση…' : 'Αποθήκευση'}</Btn>
+        <Btn variant="ghost" size="lg" onClick={requestClose}>{W ? W.cancel : 'Ακύρωση'}</Btn>
+        <Btn variant="primary" size="lg" onClick={save} disabled={saving}>{saving ? (W ? W.saving : 'Αποθήκευση…') : (W ? W.save : 'Αποθήκευση')}</Btn>
       </> : <>
         {/* ΣΤΟ ΠΡΩΤΟ ΒΗΜΑ ΜΟΝΟ «Συνέχεια» (κριτική σχεδίασης r2). Το «Ακύρωση»
             έκανε ό,τι το «×» της κεφαλίδας και στο τηλέφωνο έκοβε το κύριο
             κουμπί στη μέση· τώρα εκείνο πιάνει όλο το πλάτος (`act-fill`). */}
-        {step > 0 && <Btn variant="ghost" size="lg" onClick={() => goStep(s => s - 1)}>Πίσω</Btn>}
+        {step > 0 && <Btn variant="ghost" size="lg" onClick={() => goStep(s => s - 1)}>{W ? W.back : 'Πίσω'}</Btn>}
         {step < pages.length - 1
           // Στο πρώτο βήμα, με το Ε9 ως κύριο δρόμο, το «Συνέχεια» μένει
           // δευτερεύον ώσπου να διαλεχτεί κατάσταση: ένα κύριο κάθε στιγμή.
-          ? <Btn variant={step === 0 && !isEdit && onBulkImport && !statusKey ? 'secondary' : 'primary'} size="lg" className="act-fill" onClick={next}>Συνέχεια</Btn>
-          : <Btn variant="primary" size="lg" onClick={save} disabled={saving}>{saving ? 'Αποθήκευση…' : 'Αποθήκευση'}</Btn>}
+          ? <Btn variant={step === 0 && !isEdit && onBulkImport && !statusKey ? 'secondary' : 'primary'} size="lg" className="act-fill" onClick={next}>{W ? W.next : 'Συνέχεια'}</Btn>
+          : <Btn variant="primary" size="lg" onClick={save} disabled={saving}>{saving ? (W ? W.saving : 'Αποθήκευση…') : (W ? W.save : 'Αποθήκευση')}</Btn>}
       </>}>
 
       {/* ═══ Η ΡΑΓΑ: ΙΣΕΣ ΣΤΗΛΕΣ, ΟΛΑ ΤΑ ΟΝΟΜΑΤΑ, ΚΟΛΛΗΜΕΝΗ ΣΤΗΝ ΚΟΡΥΦΗ ═════════
@@ -1106,7 +1122,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
           // ΣΤΗΝ ΕΠΕΞΕΡΓΑΣΙΑ, ΚΑΡΤΕΛΕΣ: τρία τμήματα χωρίς αριθμούς και χωρίς
           // γραμμές ένωσης, ώστε να μη διαβάζονται ως βήματα που πρέπει να
           // περάσεις. Τα βέλη μετακινούν την επιλογή, όπως σε κάθε σειρά καρτελών.
-          <div role="tablist" aria-label="Ενότητες" className="wiz-seg"
+          <div role="tablist" aria-label={W ? W.sections : 'Ενότητες'} className="wiz-seg"
             onKeyDown={e => {
               if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return;
               e.preventDefault();
@@ -1121,7 +1137,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
             ))}
           </div>
         ) : (
-          <ol aria-label="Βήματα" style={{ gridTemplateColumns: `repeat(${railLabels.length}, minmax(0, 1fr))` }}>
+          <ol aria-label={W ? W.steps : 'Βήματα'} style={{ gridTemplateColumns: `repeat(${railLabels.length}, minmax(0, 1fr))` }}>
             {railLabels.map((label, i) => {
               const done = i < step, active = i === step;
               // Ο ΤΡΙΤΟΣ ΚΟΜΒΟΣ ΕΙΝΑΙ ΠΡΟΟΡΙΣΜΟΣ, ΟΧΙ ΟΘΟΝΗ (κριτική σχεδίασης r2).
@@ -1145,7 +1161,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
           γεμάτος μοιάζει με λάθος: «ποιος τα έγραψε αυτά;». */}
       {draft && (
         <p role="status" style={{ ...TT.bodySm, margin: 0 }}>
-          Συνεχίζεις από εκεί που σταμάτησες. Το πρόχειρο μένει μόνο σε αυτή την καρτέλα.
+          {W ? W.draft : 'Συνεχίζεις από εκεί που σταμάτησες. Το πρόχειρο μένει μόνο σε αυτή την καρτέλα.'}
         </p>
       )}
 
@@ -1163,9 +1179,9 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
                 κλείνει. Ηταν «Άλλο…» που αποκάλυπτε πλακίδιο με το ίδιο όνομα
                 («Άλλο») και χανόταν χωρίς τρόπο να ξανακλείσει. */}
             <div className="wiz-group-head">
-              <div id={typeGroupId} style={groupLabelStyle}>Τύπος ακινήτου</div>
+              <div id={typeGroupId} style={groupLabelStyle}>{W ? W.typeTitle : <>Τύπος ακινήτου</>}</div>
               <button type="button" className="wiz-more-link" aria-expanded={moreTypes} onClick={() => setMoreTypes(o => !o)}>
-                {moreTypes ? 'Λιγότεροι' : 'Όλοι οι τύποι'}
+                {moreTypes ? (W ? W.fewerTypes : 'Λιγότεροι') : (W ? W.allTypes : 'Όλοι οι τύποι')}
               </button>
             </div>
             {/* ΕΞΙ ΠΛΑΚΙΔΙΑ ΚΑΙ «ΟΛΟΙ ΟΙ ΤΥΠΟΙ». Δώδεκα πλακίδια έπιαναν μισή οθόνη
@@ -1184,7 +1200,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
                       <TypeIcon type={t} />
                       {/* Ίδιο βάρος επιλεγμένο και μη, όπως ζητά το ChipToggle: αλλιώς το
                           λεκτικό φαρδαίνει με το πάτημα και αλλάζει γραμμές. */}
-                      <span style={{ fontWeight: 500, color: sel ? 'var(--text-primary)' : 'var(--text-secondary)' }}>{propertyTypeLabel(t)}</span>
+                      <span style={{ fontWeight: 500, color: sel ? 'var(--text-primary)' : 'var(--text-secondary)' }}>{typeLabel(t)}</span>
                     </span>
                   </ChipToggle>
                 );
@@ -1194,9 +1210,9 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
 
           <div>
             <div className="wiz-group-head">
-              <div id={statusGroupId} style={groupLabelStyle}>Κατάσταση</div>
+              <div id={statusGroupId} style={groupLabelStyle}>{W ? W.statusTitle : 'Κατάσταση'}</div>
               <button type="button" className="wiz-more-link" aria-expanded={moreStatuses} onClick={() => setMoreStatuses(o => !o)}>
-                {moreStatuses ? 'Λιγότερες' : 'Όλες οι καταστάσεις'}
+                {moreStatuses ? (W ? W.fewerStatuses : 'Λιγότερες') : (W ? W.allStatuses : 'Όλες οι καταστάσεις')}
               </button>
             </div>
             {/* ΤΕΣΣΕΡΙΣ ΓΡΑΜΜΕΣ ΚΑΙ ΟΙ ΥΠΟΛΟΙΠΕΣ ΣΤΟ ΙΔΙΟ ΣΧΗΜΑ. Οι τέσσερις
@@ -1212,8 +1228,8 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
                 return (
                   <ChipToggle key={key} on={sel} className="wiz-status" onClick={() => { setStatusKey(key); setError(''); }}>
                     <span className="wiz-status-in">
-                      <span style={{ fontSize: 'var(--fs-base)', fontWeight: 500, color: 'var(--text-primary)' }}>{st.label}</span>
-                      <span style={{ fontSize: 'var(--fs-xs)', lineHeight: 1.4, color: 'var(--text-tertiary)' }}>{st.hint}</span>
+                      <span style={{ fontSize: 'var(--fs-base)', fontWeight: 500, color: 'var(--text-primary)' }}>{S?.status[key]?.[0] ?? st.label}</span>
+                      <span style={{ fontSize: 'var(--fs-xs)', lineHeight: 1.4, color: 'var(--text-tertiary)' }}>{S?.status[key]?.[1] ?? st.hint}</span>
                     </span>
                     <span className="wiz-radio" aria-hidden="true">
                       <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
@@ -1225,7 +1241,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
             {statusMissing && (
               <p id={statusErrId} role="alert" className="wiz-field-error">
                 <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /></svg>
-                {STATUS_MISSING}
+                {W ? W.statusMissing : STATUS_MISSING}
               </p>
             )}
           </div>
@@ -1247,22 +1263,22 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
               γραμμή στους «Επισκέπτες» και στην «Τιμολόγηση» τον ζητά ξανά. */}
           {airbnb && (
             <div style={{ marginTop: -8 }}>
-              <Field label="Αριθμός Μητρώου Ακινήτου (ΑΜΑ)">
+              <Field label={W ? W.ama : 'Αριθμός Μητρώου Ακινήτου (ΑΜΑ)'}>
                 <input style={inputStyle} value={ama} onChange={e => setAma(cleanAma(e.target.value))}
                   // Η ΥΠΟΔΕΙΞΗ ΚΟΒΟΤΑΝ ΣΤΑ 320: ήθελε 234 και το πεδίο δίνει 204.
                   // Το «μόνο ψηφία» το λέει ήδη το πληκτρολόγιο που ανοίγει
                   // (inputMode numeric) και ο έλεγχος που απορρίπτει γράμματα· η
                   // πηγή δεν λέγεται πουθενά αλλού και μένει.
-                  inputMode="numeric" placeholder="Από το myAADE" aria-describedby={amaHintId}
+                  inputMode="numeric" placeholder={W ? W.amaPlaceholder : 'Από το myAADE'} aria-describedby={amaHintId}
                   onFocus={onFocus} onBlur={onBlur} />
               </Field>
               <div id={amaHintId} style={{ fontFamily: T.font.sans, fontSize: 12, color: amaLengthLooksUnusual(ama) ? 'var(--warning)' : 'var(--text-secondary)', marginTop: 6, lineHeight: 1.6 }}>
                 {amaLengthLooksUnusual(ama)
-                  ? `Ο αριθμός έχει ${ama.length} ψηφία, που είναι ασυνήθιστο. Έλεγξέ τον στο myAADE πριν συνεχίσεις.`
+                  ? (W ? W.amaUnusual(ama.length) : `Ο αριθμός έχει ${ama.length} ψηφία, που είναι ασυνήθιστο. Έλεγξέ τον στο myAADE πριν συνεχίσεις.`)
                   // Η υποχρέωση αφορά κάθε αγγελία, σε όποιον ιστότοπο. Ο αριθμός
                   // των απενεργοποιήσεων δεν μπαίνει εδώ ώσπου να έχει πηγή με
                   // ημερομηνία και τίτλο της ΑΑΔΕ (βλ. lib/property/ama.ts).
-                  : 'Ο ΑΜΑ πρέπει να αναγράφεται σε κάθε αγγελία του ακινήτου, σε όποια ιστοσελίδα κι αν δημοσιεύεται.'}
+                  : (W ? W.amaNote : 'Ο ΑΜΑ πρέπει να αναγράφεται σε κάθε αγγελία του ακινήτου, σε όποια ιστοσελίδα κι αν δημοσιεύεται.')}
               </div>
             </div>
           )}
@@ -1293,6 +1309,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
       {page === 'basics' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <StepBody
+            W={W}
             place={place}
             rows={[
               // Η ΔΙΕΥΘΥΝΣΗ ΠΡΩΤΗ, ΤΟ ΟΝΟΜΑ ΜΕΤΑ (κριτική σχεδίασης r2). Η λίστα «Από
@@ -1300,56 +1317,56 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
               // δρομέας περίμενε στο «Ονομασία». Το όνομα παίρνει ήδη τη διεύθυνση
               // όταν μένει κενό (`defaultPropertyName`), οπότε έρχεται δεύτερο.
               row('prop.address', 'full',
-                <input style={inputStyle} value={address} onChange={e => setAddress(e.target.value)} placeholder="Οδός Παραδείγματος 12, Αθήνα" onFocus={onFocus} onBlur={onBlur} autoFocus={!focusAfm} />),
+                <input style={inputStyle} value={address} onChange={e => setAddress(e.target.value)} placeholder={W ? W.addressPlaceholder : 'Οδός Παραδείγματος 12, Αθήνα'} onFocus={onFocus} onBlur={onBlur} autoFocus={!focusAfm} />),
               row('prop.name', 'full',
-                <input id={nameId} style={inputStyle} value={name} onChange={e => { setName(e.target.value); setError(''); }} placeholder="Διαμέρισμα στο κέντρο" onFocus={onFocus} onBlur={onBlur} />),
+                <input id={nameId} style={inputStyle} value={name} onChange={e => { setName(e.target.value); setError(''); }} placeholder={W ? W.namePlaceholder : 'Διαμέρισμα στο κέντρο'} onFocus={onFocus} onBlur={onBlur} />),
               /* Η οδηγία ΔΕΝ ζει σε placeholder: το placeholder σβήνει με το πρώτο
                  ψηφίο, δηλαδή τη στιγμή ακριβώς που ο χρήστης το χρειάζεται. */
               row('prop.atak', 'full', <>
                 <input style={numInputStyle} value={atak} onChange={e => setAtak(atakDigits(e.target.value))} inputMode="numeric" onFocus={onFocus} onBlur={onBlur} />
-                <p style={{ ...TT.caption, marginTop: 6 }}>{ATAK_SOURCE}</p>
-              </>, 'ΑΤΑΚ (Αριθμός Ταυτότητας Ακινήτου)'),
+                <p style={{ ...TT.caption, marginTop: 6 }}>{W ? W.atakSource(ATAK_DIGITS) : ATAK_SOURCE}</p>
+              </>, W ? W.atakLabel : 'ΑΤΑΚ (Αριθμός Ταυτότητας Ακινήτου)'),
               row('prop.sqm', 'auto',
                 <input style={numInputStyle} type="number" min={0} inputMode="decimal" value={sqm} onChange={e => setSqm(e.target.value)} onFocus={onFocus} onBlur={onBlur} />, sqmLabel),
               row('prop.pea', 'auto',
-                <CustomSelect ariaLabel="Ενεργειακή κλάση (ΠΕΑ)" value={peaClass} onChange={setPeaClass} placeholder="Επίλεξε" options={PEA_CLASSES.map(c => ({ value: c, label: c }))} />, 'Ενεργειακή κλάση (ΠΕΑ)'),
+                <CustomSelect ariaLabel={W ? W.peaClass : 'Ενεργειακή κλάση (ΠΕΑ)'} value={peaClass} onChange={setPeaClass} placeholder={W ? W.choose : 'Επίλεξε'} options={PEA_CLASSES.map(c => ({ value: c, label: c }))} />, W ? W.peaClass : 'Ενεργειακή κλάση (ΠΕΑ)'),
               row('prop.pea_cert', 'full', <>
                 <div style={grid3}>
-                  <Field label="Αριθμός ΠΕΑ"><input style={inputStyle} value={peaNumber} maxLength={PEA_NUMBER_MAX} onChange={e => setPeaNumber(e.target.value)} onFocus={onFocus} onBlur={onBlur} /></Field>
-                  <Field label="Έκδοση ΠΕΑ"><DatePicker value={peaIssued} onChange={v => { setPeaIssued(v); setError(''); }} /></Field>
-                  <Field label="Λήξη ΠΕΑ"><DatePicker value={peaExpiry} onChange={v => { setPeaExpiry(v); setError(''); }} /></Field>
+                  <Field label={W ? W.peaNumber : 'Αριθμός ΠΕΑ'}><input style={inputStyle} value={peaNumber} maxLength={PEA_NUMBER_MAX} onChange={e => setPeaNumber(e.target.value)} onFocus={onFocus} onBlur={onBlur} /></Field>
+                  <Field label={W ? W.peaIssued : 'Έκδοση ΠΕΑ'}><DatePicker value={peaIssued} onChange={v => { setPeaIssued(v); setError(''); }} /></Field>
+                  <Field label={W ? W.peaExpiry : 'Λήξη ΠΕΑ'}><DatePicker value={peaExpiry} onChange={v => { setPeaExpiry(v); setError(''); }} /></Field>
                 </div>
                 <p style={{ ...TT.caption, marginTop: 6, color: peaDatesBad ? 'var(--negative)' : undefined }}>
-                  {peaDatesBad ? 'Η λήξη δεν μπορεί να είναι πριν από την έκδοση.' : `Όπως τυπώνονται στο πιστοποιητικό. Από τη λήξη μπαίνουν υπενθυμίσεις ${PEA_REMINDER_DAYS.join(' και ')} ημέρες πριν και την ημέρα της λήξης.`}
+                  {peaDatesBad ? (W ? W.peaBad : 'Η λήξη δεν μπορεί να είναι πριν από την έκδοση.') : W ? W.peaNote(PEA_REMINDER_DAYS) : `Όπως τυπώνονται στο πιστοποιητικό. Από τη λήξη μπαίνουν υπενθυμίσεις ${PEA_REMINDER_DAYS.join(' και ')} ημέρες πριν και την ημέρα της λήξης.`}
                 </p>
               </>),
               row('prop.bedrooms', 'auto',
                 <input style={numInputStyle} type="number" min={0} value={bedrooms} onChange={e => setBedrooms(e.target.value)} onFocus={onFocus} onBlur={onBlur} />),
               row('prop.postal_code', 'auto',
-                <input style={inputStyle} value={postalCode} onChange={e => setPostalCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 5))} inputMode="numeric" placeholder="π.χ. 10431" onFocus={onFocus} onBlur={onBlur} />),
+                <input style={inputStyle} value={postalCode} onChange={e => setPostalCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 5))} inputMode="numeric" placeholder={W ? W.postalPlaceholder : 'π.χ. 10431'} onFocus={onFocus} onBlur={onBlur} />),
               row('prop.floor', 'auto',
-                <CustomSelect ariaLabel="Όροφος" value={floor} onChange={setFloor} placeholder="Επίλεξε" options={FLOOR_OPTS.map(f => ({ value: f, label: f }))} />),
+                <CustomSelect ariaLabel={W ? W.floorLabel : 'Όροφος'} value={floor} onChange={setFloor} placeholder={W ? W.choose : 'Επίλεξε'} options={FLOOR_OPTS.map((f, i) => ({ value: f, label: W?.floors[i] ?? f }))} />),
               row('prop.year_built', 'auto',
                 <input style={numInputStyle} type="number" min={0} value={yearBuilt} onChange={e => setYearBuilt(e.target.value)} onFocus={onFocus} onBlur={onBlur} />),
               row('prop.heating', 'auto',
-                <CustomSelect ariaLabel="Θέρμανση" value={heating} onChange={setHeating} placeholder="Επίλεξε" options={[...HEATING_TYPES]} />),
+                <CustomSelect ariaLabel={W ? W.heatingLabel : 'Θέρμανση'} value={heating} onChange={setHeating} placeholder={W ? W.choose : 'Επίλεξε'} options={HEATING_TYPES.map(h => ({ value: h.value, label: W?.heating[h.value] ?? h.label }))} />),
               row('prop.parking', 'auto',
                 <input style={numInputStyle} type="number" min={0} value={parking} onChange={e => setParking(e.target.value)} onFocus={onFocus} onBlur={onBlur} />),
               row('prop.power_supply_no', 'full', <>
                 <input style={numInputStyle} value={powerSupply} onChange={e => { setPowerSupply(e.target.value); setError(''); }} inputMode="numeric" aria-invalid={!!powerCheck.error} onFocus={onFocus} onBlur={onBlur} />
                 <p style={{ ...TT.caption, marginTop: 6, color: powerCheck.error ? 'var(--negative)' : undefined }}>
-                  {powerCheck.error ?? `Από τον λογαριασμό ρεύματος. Στο Ε2 μπαίνουν τα ${E2_POWER_SUPPLY_DIGITS} πρώτα ψηφία, ακόμη και σε κενό ακίνητο.`}
+                  {powerCheck.error ? (W ? W.powerError(powerCheck.error) : powerCheck.error) : W ? W.powerHint(E2_POWER_SUPPLY_DIGITS) : `Από τον λογαριασμό ρεύματος. Στο Ε2 μπαίνουν τα ${E2_POWER_SUPPLY_DIGITS} πρώτα ψηφία, ακόμη και σε κενό ακίνητο.`}
                 </p>
                 {!powerSupply.trim() && powerHint && (
                   <div style={{ marginTop: 8 }}>
                     <Btn variant="secondary" onClick={() => setPowerSupply(powerHint)}>
-                      Από σαρωμένο λογαριασμό: {powerHint}
+                      {W ? W.powerFromScan(powerHint) : `Από σαρωμένο λογαριασμό: ${powerHint}`}
                     </Btn>
                   </div>
                 )}
-              </>, 'Αριθμός παροχής ρεύματος'),
+              </>, W ? W.powerLabel : 'Αριθμός παροχής ρεύματος'),
               row('prop.storage_sqm', 'auto',
-                <input style={numInputStyle} type="number" min={0} inputMode="decimal" value={storageSqm} onChange={e => setStorageSqm(e.target.value)} onFocus={onFocus} onBlur={onBlur} />, 'Αποθήκη (τ.μ.)'),
+                <input style={numInputStyle} type="number" min={0} inputMode="decimal" value={storageSqm} onChange={e => setStorageSqm(e.target.value)} onFocus={onFocus} onBlur={onBlur} />, W ? W.storage : 'Αποθήκη (τ.μ.)'),
               // ΟΙ ΕΠΑΦΕΣ ΣΤΟ ΙΔΙΟ «ΠΕΡΙΣΣΟΤΕΡΑ» (κριτική σχεδίασης r3). Ηταν δεύτερο
               // κουτί 57 πιο κάτω με άλλο όνομα («Επαφές, προαιρετικά»): δεκαεπτά
               // κρυμμένα πεδία πίσω από δύο λέξεις. Κανένα δεν χρειάζεται για να
@@ -1361,38 +1378,38 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
                     ελέγχθηκε είναι χειρότερο από κενό: φαίνεται επιβεβαιωμένο. */}
                 {!existing?.id && (settings.owner_name || settings.owner_afm) && (
                   <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginBottom: 6 }}>
-                    Συμπληρώθηκαν από το προφίλ σου. Έλεγξέ τα και άλλαξε ό,τι χρειάζεται.
+                    {W ? W.prefilled : 'Συμπληρώθηκαν από το προφίλ σου. Έλεγξέ τα και άλλαξε ό,τι χρειάζεται.'}
                   </div>
                 )}
                 <input style={inputStyle} value={settings.owner_name} onChange={setSf('owner_name')} onFocus={onFocus} onBlur={onBlur} />
-              </>, undefined, CONTACTS),
+              </>, undefined, contacts),
               row('prop.owner_afm', 'auto',
-                <input style={numInputStyle} value={settings.owner_afm} onChange={setSf('owner_afm')} inputMode="numeric" autoFocus={focusAfm} onFocus={onFocus} onBlur={onBlur} />, undefined, CONTACTS),
+                <input style={numInputStyle} value={settings.owner_afm} onChange={setSf('owner_afm')} inputMode="numeric" autoFocus={focusAfm} onFocus={onFocus} onBlur={onBlur} />, undefined, contacts),
               row('prop.owner_phone', 'auto',
-                <input style={inputStyle} value={settings.owner_phone} onChange={setSf('owner_phone')} inputMode="tel" onFocus={onFocus} onBlur={onBlur} />, undefined, CONTACTS),
+                <input style={inputStyle} value={settings.owner_phone} onChange={setSf('owner_phone')} inputMode="tel" onFocus={onFocus} onBlur={onBlur} />, undefined, contacts),
               row('prop.owner_email', 'full',
-                <input type="email" style={inputStyle} value={settings.owner_email} onChange={setSf('owner_email')} onFocus={onFocus} onBlur={onBlur} />, undefined, CONTACTS),
+                <input type="email" style={inputStyle} value={settings.owner_email} onChange={setSf('owner_email')} onFocus={onFocus} onBlur={onBlur} />, undefined, contacts),
               /* ΤΟ «ΠΡΟΓΡΑΜΜΑ» ΕΦΥΓΕ. Ζητούσε το εμπορικό όνομα του πακέτου
                  internet — κάτι που ούτε ο ίδιος ο συνδρομητής θυμάται, δεν
                  χρησιμοποιείται πουθενά στην εφαρμογή και δεν αλλάζει καμία
                  απόφαση. Μια φόρμα καταχώρησης δεν έχει δικαίωμα να ρωτά κάτι
                  που δεν πρόκειται να χρησιμοποιήσει. */
               row('prop.providers', 'full', <div style={grid3}>
-                <Field label="Ρεύμα"><input style={inputStyle} value={settings.electricity_provider} onChange={setSf('electricity_provider')} onFocus={onFocus} onBlur={onBlur} /></Field>
-                <Field label="Νερό"><input style={inputStyle} value={settings.water_provider} onChange={setSf('water_provider')} onFocus={onFocus} onBlur={onBlur} /></Field>
+                <Field label={W ? W.providers.electricity : 'Ρεύμα'}><input style={inputStyle} value={settings.electricity_provider} onChange={setSf('electricity_provider')} onFocus={onFocus} onBlur={onBlur} /></Field>
+                <Field label={W ? W.providers.water : 'Νερό'}><input style={inputStyle} value={settings.water_provider} onChange={setSf('water_provider')} onFocus={onFocus} onBlur={onBlur} /></Field>
                 <Field label="Internet"><input style={inputStyle} value={settings.internet_provider} onChange={setSf('internet_provider')} onFocus={onFocus} onBlur={onBlur} /></Field>
-              </div>, undefined, CONTACTS),
+              </div>, undefined, contacts),
               row('prop.manager', 'full', <div style={grid2}>
-                <Field label="Ονοματεπώνυμο"><input style={inputStyle} value={settings.property_manager} onChange={setSf('property_manager')} onFocus={onFocus} onBlur={onBlur} /></Field>
-                <Field label="Τηλέφωνο"><input style={inputStyle} value={settings.property_manager_phone} onChange={setSf('property_manager_phone')} inputMode="tel" onFocus={onFocus} onBlur={onBlur} /></Field>
-              </div>, undefined, CONTACTS),
+                <Field label={W ? W.manager.name : 'Ονοματεπώνυμο'}><input style={inputStyle} value={settings.property_manager} onChange={setSf('property_manager')} onFocus={onFocus} onBlur={onBlur} /></Field>
+                <Field label={W ? W.manager.phone : 'Τηλέφωνο'}><input style={inputStyle} value={settings.property_manager_phone} onChange={setSf('property_manager_phone')} inputMode="tel" onFocus={onFocus} onBlur={onBlur} /></Field>
+              </div>, undefined, contacts),
               row('prop.insurance', 'full', <div style={grid3}>
-                <Field label="Ασφαλιστική"><input style={inputStyle} value={settings.insurance_company} onChange={setSf('insurance_company')} onFocus={onFocus} onBlur={onBlur} /></Field>
-                <Field label="Αριθμός ασφαλιστηρίου"><input style={inputStyle} value={settings.insurance_policy} onChange={setSf('insurance_policy')} onFocus={onFocus} onBlur={onBlur} /></Field>
-                <Field label="Λήξη"><DatePicker value={settings.insurance_expiry} onChange={v => setSettings(p => ({ ...p, insurance_expiry: v }))} /></Field>
-              </div>, undefined, CONTACTS),
+                <Field label={W ? W.insurance.company : 'Ασφαλιστική'}><input style={inputStyle} value={settings.insurance_company} onChange={setSf('insurance_company')} onFocus={onFocus} onBlur={onBlur} /></Field>
+                <Field label={W ? W.insurance.policy : 'Αριθμός ασφαλιστηρίου'}><input style={inputStyle} value={settings.insurance_policy} onChange={setSf('insurance_policy')} onFocus={onFocus} onBlur={onBlur} /></Field>
+                <Field label={W ? W.insurance.expiry : 'Λήξη'}><DatePicker value={settings.insurance_expiry} onChange={v => setSettings(p => ({ ...p, insurance_expiry: v }))} /></Field>
+              </div>, undefined, contacts),
               row('prop.notes', 'full',
-                <textarea value={settings.notes} onChange={setSf('notes')} rows={4} style={{ ...inputStyle, height: 'auto', resize: 'none' }} />, 'Σημειώσεις', CONTACTS),
+                <textarea value={settings.notes} onChange={setSf('notes')} rows={4} style={{ ...inputStyle, height: 'auto', resize: 'none' }} />, W ? W.notes : 'Σημειώσεις', contacts),
             ]}
             defaultOpen={focusAfm}
           />
@@ -1402,6 +1419,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
       {/* STEP 3, Οικονομικά */}
       {page === 'money' && (
         <StepBody
+          W={W}
           place={placeMoney}
           rows={[
             row('prop.rent', airbnb ? 'full' : 'auto', <>
@@ -1419,12 +1437,12 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
               </div>
               {airbnb && (
                 <div id={rentHintId} style={{ ...TT.caption, marginTop: 6 }}>
-                  Τιμή ανά νύχτα επί τις νύχτες του μήνα, κατά μέσο όρο.
+                  {W ? W.rentHintAirbnb : 'Τιμή ανά νύχτα επί τις νύχτες του μήνα, κατά μέσο όρο.'}
                 </div>
               )}
               {leased && (
                 <div id={rentHintId} style={{ ...TT.caption, marginTop: 6 }}>
-                  Όπως γράφει το μισθωτήριο.
+                  {W ? W.rentHintLease : 'Όπως γράφει το μισθωτήριο.'}
                 </div>
               )}
             </>, rentLabel),
@@ -1433,24 +1451,24 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
               {/* Ο ΕΝΦΙΑ κόβει μόνος του το ποσοστό ιδιοκτησίας: η αξία του
                   μεριδίου εδώ θα το έκοβε δεύτερη φορά. */}
               <div style={{ ...TT.caption, marginTop: 6 }}>
-                {OBJ_VALUE_WHOLE}
+                {W ? W.objWhole : OBJ_VALUE_WHOLE}
               </div>
-            </>, 'Αντικειμενική αξία'),
+            </>, W ? W.objValue : 'Αντικειμενική αξία'),
             row('prop.co_owners', 'full', <>
               <input style={numInputStyle} type="number" inputMode="numeric" min={1} max={99} value={coOwners.length}
                 onChange={e => setCoOwnerCount(parseInt(e.target.value, 10))} onFocus={onFocus} onBlur={onBlur} />
               <div style={{ ...grid2, marginTop: 12 }}>
                 {coOwners.map((nm, i) => (
-                  <Field key={i} label={coOwners.length === 1 ? 'Όνομα συνιδιοκτήτη' : `Όνομα συνιδιοκτήτη ${i + 1}`}>
-                    <input style={inputStyle} type="text" value={nm} onChange={e => setCoOwnerAt(i, e.target.value)} placeholder="Ονοματεπώνυμο" onFocus={onFocus} onBlur={onBlur} />
+                  <Field key={i} label={W ? W.coOwnerName(i + 1, coOwners.length > 1) : coOwners.length === 1 ? 'Όνομα συνιδιοκτήτη' : `Όνομα συνιδιοκτήτη ${i + 1}`}>
+                    <input style={inputStyle} type="text" value={nm} onChange={e => setCoOwnerAt(i, e.target.value)} placeholder={W ? W.fullName : 'Ονοματεπώνυμο'} onFocus={onFocus} onBlur={onBlur} />
                   </Field>
                 ))}
               </div>
-            </>, 'Αριθμός συνιδιοκτητών'),
+            </>, W ? W.coOwnersCount : 'Αριθμός συνιδιοκτητών'),
             row('prop.value', 'auto',
-              suffixed('€', <input style={suffixInputStyle} type="number" min={0} inputMode="decimal" value={value} onChange={e => setValue(e.target.value)} onFocus={onFocus} onBlur={onBlur} />), 'Εμπορική αξία'),
+              suffixed('€', <input style={suffixInputStyle} type="number" min={0} inputMode="decimal" value={value} onChange={e => setValue(e.target.value)} onFocus={onFocus} onBlur={onBlur} />), W ? W.value : 'Εμπορική αξία'),
             row('prop.purchase_price', 'auto',
-              suffixed('€', <input style={suffixInputStyle} type="number" min={0} inputMode="decimal" value={purchasePrice} onChange={e => setPurchasePrice(e.target.value)} onFocus={onFocus} onBlur={onBlur} />), 'Τιμή αγοράς'),
+              suffixed('€', <input style={suffixInputStyle} type="number" min={0} inputMode="decimal" value={purchasePrice} onChange={e => setPurchasePrice(e.target.value)} onFocus={onFocus} onBlur={onBlur} />), W ? W.purchasePrice : 'Τιμή αγοράς'),
             row('prop.purchase_date', 'auto',
               <DatePicker value={purchaseDate} onChange={setPurchaseDate} />),
             row('prop.enfia', enfiaStep ? 'full' : 'auto', <>
@@ -1461,17 +1479,17 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
                   onKeyDown={e => { if (e.key === 'Enter' && enfiaStep) { e.preventDefault(); void save(); } }} />
                 <span aria-hidden>€</span>
               </div>
-              {enfiaStep && <div id={enfiaHintId} style={{ ...TT.caption, marginTop: 6 }}>Όπως γράφει το εκκαθαριστικό.</div>}
-            </>, 'ΕΝΦΙΑ που πληρώνεις τον χρόνο'),
+              {enfiaStep && <div id={enfiaHintId} style={{ ...TT.caption, marginTop: 6 }}>{W ? W.enfiaHint : 'Όπως γράφει το εκκαθαριστικό.'}</div>}
+            </>, W ? W.enfiaLabel : 'ΕΝΦΙΑ που πληρώνεις τον χρόνο'),
             row('prop.ownership', 'auto',
-              suffixed('%', <input style={suffixInputStyle} type="number" min={0} inputMode="decimal" value={ownership} onChange={e => setOwnership(e.target.value)} max={100} onFocus={onFocus} onBlur={onBlur} />), 'Ποσοστό ιδιοκτησίας'),
+              suffixed('%', <input style={suffixInputStyle} type="number" min={0} inputMode="decimal" value={ownership} onChange={e => setOwnership(e.target.value)} max={100} onFocus={onFocus} onBlur={onBlur} />), W ? W.ownership : 'Ποσοστό ιδιοκτησίας'),
           ]}
           after={<>{rentTaxPreview}{grossYield != null && (
             <div style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', borderRadius: T.radius.card, padding: 16 }}>
-              <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--accent)', marginBottom: 6 }}>Εκτιμώμενη μεικτή απόδοση</div>
+              <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--accent)', marginBottom: 6 }}>{W ? W.grossYield : 'Εκτιμώμενη μεικτή απόδοση'}</div>
               <div style={{ fontFamily: T.font.num, fontSize: 28, fontWeight: 700, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{fp(grossYield)}</div>
               <div style={{ fontFamily: T.font.sans, fontSize: 12, color: 'var(--text-secondary)', marginTop: 6 }}>
-                {`Ετήσια έσοδα ${fe(annualRent!)} επί ${valueN != null ? 'εμπορικής' : 'αντικειμενικής'} αξίας ${fe(effValueN!)}`}
+                {W ? W.grossYieldSub(annualRent!, valueN != null, effValueN!) : `Ετήσια έσοδα ${fe(annualRent!)} επί ${valueN != null ? 'εμπορικής' : 'αντικειμενικής'} αξίας ${fe(effValueN!)}`}
               </div>
             </div>
           )}</>}

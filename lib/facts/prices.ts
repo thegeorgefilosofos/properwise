@@ -34,6 +34,8 @@ export interface AsOf {
   period?: string;
   /** Το όνομα της πηγής, όπως γράφεται στην οθόνη. */
   source: string;
+  /** Σταθερό κλειδί της πηγής, για το όνομά της σε άλλη γλώσσα (AsOfCopy). */
+  sourceId?: string;
   url?: string;
   /** Μετά από πόσες ημέρες η τιμή θεωρείται παλιά και δεν κατατάσσεται. */
   maxAgeDays?: number;
@@ -50,11 +52,11 @@ export interface AsOf {
 export const PRICE_FACTS = {
   electricity: {
     label: 'Τιμολόγια ρεύματος', checkedAt: '2026-12-07', period: 'Δεκέμβριος 2026', maxAgeDays: 40,
-    source: 'ΡΑΑΕΥ, energycost.gr', url: 'https://energycost.gr/',
+    source: 'ΡΑΑΕΥ, energycost.gr', sourceId: 'raaey', url: 'https://energycost.gr/',
   },
   gas: {
     label: 'Τιμολόγια φυσικού αερίου', checkedAt: '2026-12-07', period: 'Δεκέμβριος 2026', maxAgeDays: 40,
-    source: 'ΡΑΑΕΥ, energycost.gr', url: 'https://energycost.gr/',
+    source: 'ΡΑΑΕΥ, energycost.gr', sourceId: 'raaey', url: 'https://energycost.gr/',
   },
   // Ενδεικτικά, όχι προσφορές: η πραγματική τιμή βγαίνει από την ασφαλιστική.
   //
@@ -67,7 +69,7 @@ export const PRICE_FACTS = {
   // δική τους πηγή, όχι όλο τον κατάλογο.
   insurance: {
     label: 'Δημοσιευμένες τιμές ασφάλισης κατοικίας', checkedAt: '2026-10-12', period: 'Οκτώβριος 2026', maxAgeDays: 120,
-    source: 'σελίδες των ασφαλιστικών, μόνο για όσα προγράμματα γράφουν δίπλα τους πηγή',
+    source: 'σελίδες των ασφαλιστικών, μόνο για όσα προγράμματα γράφουν δίπλα τους πηγή', sourceId: 'insurers',
   },
 } as const satisfies Record<string, AsOf>;
 
@@ -83,7 +85,7 @@ export const TELECOM_FACTS: Readonly<Record<string, AsOf>> = {
   // συνδυασμοί με τηλεόραση, δορυφορικά) το γράφει η σημείωση της γραμμής του.
   cosmote: {
     label: 'Προγράμματα Telekom', checkedAt: '2026-10-12',
-    source: 'Telekom, κατάλογος προσφορών οικιακών',
+    source: 'Telekom, κατάλογος προσφορών οικιακών', sourceId: 'telekom',
     url: 'https://www.cosmote.gr/static/uploads/programmata_prosfores_2_2_2026_out.pdf',
   },
   nova: {
@@ -105,7 +107,7 @@ export const TELECOM_FACTS: Readonly<Record<string, AsOf>> = {
 /** Η εγγραφή ενός παρόχου, ή μια εγγραφή που λέει ότι δεν έχει ημερομηνία ελέγχου. */
 export function telecomAsOf(provider: string, providerLabel?: string): AsOf {
   return TELECOM_FACTS[provider] ?? {
-    label: `Προγράμματα ${providerLabel || provider}`, checkedAt: null, source: 'σελίδα του παρόχου',
+    label: `Προγράμματα ${providerLabel || provider}`, checkedAt: null, source: 'σελίδα του παρόχου', sourceId: 'provider',
   };
 }
 
@@ -116,13 +118,42 @@ export function asOfDate(iso: string | null | undefined): string {
 }
 
 /**
+ * ΟΙ ΛΕΞΕΙΣ ΤΗΣ ΓΡΑΜΜΗΣ, ΣΕ ΚΑΘΕ ΓΛΩΣΣΑ. Η αγγλική εφαρμογή έγραφε «Κανόνες
+ * ελεγμένοι 26/08/2026 · Πηγή: …» στα ελληνικά κάτω από αγγλικές οθόνες (Λογιστική,
+ * ΕΝΦΙΑ, Συμβόλαια). Οι αγγλικές λέξεις ζουν στο λεξικό της εφαρμογής
+ * (lib/i18n/en/app/shell.ts, `asOf`) και φτάνουν εδώ ως όρισμα: το αρχείο
+ * μένει ελαφρύ και δεν εισάγει λεξικό.
+ */
+export interface AsOfCopy {
+  /** «Κανόνες ελεγμένοι 26/08/2026» ή «Τελευταία ενημέρωση 05/10/2026». */
+  checked: (date: string, rules: boolean) => string;
+  /** Χωρίς ημερομηνία ελέγχου. */
+  unchecked: string;
+  /** Η λέξη πριν από την πηγή, με το κενό της. */
+  source: string;
+  /** Το όνομα της πηγής στη γλώσσα της οθόνης. */
+  sourceName: (f: AsOf) => string;
+  /** «Εκκρεμεί: » / «Εκκρεμούν: ». */
+  pending: (n: number) => string;
+  /** Ο τίτλος ενός νόμου ή μιας απόφασης που εκκρεμεί (`id`: η εγγραφή του μητρώου ισχύος). */
+  pendingTitle: (p: { title: string; id?: string }) => string;
+}
+
+export const AS_OF_EL: AsOfCopy = {
+  checked: (date, rules) => `${rules ? 'Κανόνες ελεγμένοι' : 'Τελευταία ενημέρωση'} ${date}`,
+  unchecked: 'Χωρίς ημερομηνία ελέγχου, επιβεβαίωσε στην πηγή',
+  source: 'Πηγή: ',
+  sourceName: f => f.source,
+  pending: n => (n === 1 ? 'Εκκρεμεί: ' : 'Εκκρεμούν: '),
+  pendingTitle: p => p.title,
+};
+
+/**
  * Η γραμμή που γράφει κάθε οθόνη δίπλα σε τιμή ή όριο, με τις ίδιες λέξεις:
  * «Τελευταία ενημέρωση 05/10/2026 · Πηγή: ΡΑΑΕΥ, energycost.gr». Χωρίς
  * ημερομηνία ελέγχου το λέει: δεν δανείζεται ημερομηνία.
  */
-export function asOfLine(f: AsOf): string {
-  const when = f.checkedAt
-    ? `${f.rules ? 'Κανόνες ελεγμένοι' : 'Τελευταία ενημέρωση'} ${asOfDate(f.checkedAt)}`
-    : 'Χωρίς ημερομηνία ελέγχου, επιβεβαίωσε στην πηγή';
-  return `${when} · Πηγή: ${f.source}`;
+export function asOfLine(f: AsOf, c: AsOfCopy = AS_OF_EL): string {
+  const when = f.checkedAt ? c.checked(asOfDate(f.checkedAt), !!f.rules) : c.unchecked;
+  return `${when} · ${c.source}${c.sourceName(f)}`;
 }

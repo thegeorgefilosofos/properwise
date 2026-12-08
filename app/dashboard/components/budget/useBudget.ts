@@ -59,9 +59,12 @@ import {
 import { parseTarget, planTotal, demoRows, DEMO_TARGETS, anyFailed, spentTotal, type Target } from './plan'
 import { ledgerSource } from '@/lib/data/ledgerSource'
 import { attentionOf, sumCents, type Attention } from '@/lib/expenses/attention'
+import { useAppEn } from '@/lib/i18n/appEn'
 
 export function useBudget({ propertyId, userId = '', profileType = 'individual' }: Props) {
   const isPro = profileType === 'professional';
+  // Η ΑΓΓΛΙΚΗ ΟΘΟΝΗ (lib/i18n/en/app/budget.ts). Στα ελληνικά `null` και τίποτα δεν αλλάζει.
+  const B = useAppEn('budget');
   const supabase  = createClient();
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -604,10 +607,15 @@ export function useBudget({ propertyId, userId = '', profileType = 'individual' 
   const customCats: { key: string; label: string }[] = (parseArr(budgets.__custom) as CustomCatRaw[])
     .filter(c => !!c && !!c.key && !!c.label).map(c => ({ key: String(c.key), label: labelOverrides[String(c.key)] ?? String(c.label) }));
   const activeCats: { key: string; label: string }[] = [
-    ...CATS.filter(c => !hiddenKeys.includes(c.key)).map(c => ({ key: c.key, label: labelOverrides[c.key] ?? c.label })),
+    ...CATS.filter(c => !hiddenKeys.includes(c.key)).map(c => ({ key: c.key, label: labelOverrides[c.key] ?? B?.cats[c.key] ?? c.label })),
     ...customCats,
   ];
-  const hiddenBaseCats = CATS.filter(c => hiddenKeys.includes(c.key));
+  const hiddenBaseCats = CATS.filter(c => hiddenKeys.includes(c.key)).map(c => ({ key: c.key, label: B?.cats[c.key] ?? c.label }));
+  /** Το όνομα μιας γραμμής χωρίς τίτλο είναι το ελληνικό όνομα της κατηγορίας της· στα αγγλικά, το αγγλικό. */
+  const catText = (label: string): string => {
+    const k = B ? CATS.find(c => c.label === label)?.key : undefined;
+    return (k && B?.cats[k]) || label;
+  };
   // Ο στόχος μιας κατηγορίας: δικός σου ή `null`. Καμία προεπιλογή.
   const catBudget     = (key: string): Target => parseTarget(budgets[key]);
   // Ο συνολικός: ρητός αν τον όρισες, αλλιώς το άθροισμα όσων όρισες (plan.ts).
@@ -641,7 +649,7 @@ export function useBudget({ propertyId, userId = '', profileType = 'individual' 
     persistCats({ __custom: JSON.stringify([...customCats.map(c => ({ key: c.key, label: c.label })), { key, label: name }]), [key]: '0' });
   };
   const removeCategory = (key: string) => {
-    const label = activeCats.find(c => c.key === key)?.label ?? 'Κατηγορία';
+    const label = activeCats.find(c => c.key === key)?.label ?? (B ? B.catFallback : 'Κατηγορία');
     const snapHidden = budgets.__hidden, snapCustom = budgets.__custom;   // στιγμιότυπο για αναίρεση
     const isCustom = customCats.some(c => c.key === key);
     if (isCustom) persistCats({ __custom: JSON.stringify(customCats.filter(c => c.key !== key).map(c => ({ key: c.key, label: c.label }))) });
@@ -649,7 +657,7 @@ export function useBudget({ propertyId, userId = '', profileType = 'individual' 
     // Τα ποσά της δεν χάνονται. Βασική κατηγορία: μετρούν στη γραμμή «Κρυμμένες
     // κατηγορίες». Δική σου: χωρίς το κλειδί της, οι δαπάνες της γυρίζουν από το
     // λεξιλόγιο στις «Λοιπές δαπάνες», οπότε το μήνυμα λέει εκείνο.
-    notify(`Η κατηγορία «${label}» αφαιρέθηκε. ${isCustom ? 'Ό,τι ξοδεύτηκε εκεί μετρά στις «Λοιπές δαπάνες».' : 'Ό,τι ξοδεύτηκε εκεί μετρά στις κρυμμένες.'}`, { duration: UNDO_MS, action: { label: 'Αναίρεση', onClick: () => persistCats({ __hidden: snapHidden ?? '[]', __custom: snapCustom ?? '[]' }) } });
+    notify(B ? B.removed(label, isCustom) : `Η κατηγορία «${label}» αφαιρέθηκε. ${isCustom ? 'Ό,τι ξοδεύτηκε εκεί μετρά στις «Λοιπές δαπάνες».' : 'Ό,τι ξοδεύτηκε εκεί μετρά στις κρυμμένες.'}`, { duration: UNDO_MS, action: { label: B ? B.undo : 'Αναίρεση', onClick: () => persistCats({ __hidden: snapHidden ?? '[]', __custom: snapCustom ?? '[]' }) } });
   };
   const restoreCategory = (key: string) => persistCats({ __hidden: JSON.stringify(hiddenKeys.filter(k => k !== key)) });
 
@@ -666,7 +674,7 @@ export function useBudget({ propertyId, userId = '', profileType = 'individual' 
   const removeDemo = async () => {
     if (!propertyId || demoBusy || demoIds.length === 0) return;
     setDemoBusy(true);
-    const gone = await saved('Τα δείγματα δεν διαγράφηκαν', expenses.remove(supabase, demoIds));
+    const gone = await saved(B ? B.samplesFailed : 'Τα δείγματα δεν διαγράφηκαν', expenses.remove(supabase, demoIds));
     if (gone) { persistCats({ __demo: '[]' }); await loadData(); }
     setDemoBusy(false);
   };
@@ -742,7 +750,7 @@ export function useBudget({ propertyId, userId = '', profileType = 'individual' 
   const _yPrefix   = `${_curYear}-`;
   const yearBars   = Array.from({ length: 12 }, (_, i) => {
     const d = new Date(_curYear, i, 1);
-    return { ym: ymOf(d), label: d.toLocaleDateString('el-GR', { month: 'short' }).replace('.', ''), value: monthTotals[ymOf(d)] || 0 };
+    return { ym: ymOf(d), label: B ? B.monthShort(i) : d.toLocaleDateString('el-GR', { month: 'short' }).replace('.', ''), value: monthTotals[ymOf(d)] || 0 };
   });
   const catYtd     = activeCats
     .map(c => ({ label: c.label, value: Object.entries(catMonth).filter(([ym]) => ym.startsWith(_yPrefix)).reduce((s, [, m]) => s + (m[c.key] || 0), 0) }))
@@ -770,7 +778,7 @@ export function useBudget({ propertyId, userId = '', profileType = 'individual' 
   // είναι σωστό σε ημερομηνία («1 Ιουλίου») και λάθος μόνο του: «Μεταφορά από
   // Ιουλίου». Το lib/core/months.ts κρατά και τις τρεις πτώσεις γι' αυτόν
   // ακριβώς τον λόγο.
-  const _prevLabel    = monthAcc(new Date(_now.getFullYear(), _now.getMonth() - 1, 1).getMonth());
+  const _prevLabel    = (B ? B.month : monthAcc)(new Date(_now.getFullYear(), _now.getMonth() - 1, 1).getMonth());
 
   // ── Επιλεγμένος μήνας προβολής (πλοήγηση) ────────────────────────────────────
   // Τρέχων μήνας: ζωντανά actuals (με εκτιμήσεις + πρόβλεψη). Παλαιότερος: ΚΑΤΑΓΕΓΡΑΜΜΕΝΑ
@@ -788,7 +796,7 @@ export function useBudget({ propertyId, userId = '', profileType = 'individual' 
   // άλλη πτώση ανάλογα με το τι του ζητάς: «Ιούλιος 2026» με τον χρόνο, σκέτο
   // «Ιουλίου» χωρίς αυτόν. Δύο κλήσεις στο ίδιο αρχείο έβγαζαν διαφορετική
   // λέξη για τον ίδιο μήνα. Το `monthYearLabel` τη λέει μία φορά.
-  const viewMonthLabel  = monthYearLabel(viewYm);
+  const viewMonthLabel  = B ? B.monthYear(viewYm) : monthYearLabel(viewYm);
   // Οι γραμμές του μήνα ΠΟΥ ΒΛΕΠΕΙΣ, για τις εξαιρέσεις. Ο κατάλογος κρατά όλο
   // το δωδεκάμηνο, δηλαδή ακριβώς όσο πάει πίσω και ο επιλογέας μήνα.
   const viewItems       = monthItems.filter(it => it.ym === viewYm);
@@ -830,14 +838,14 @@ export function useBudget({ propertyId, userId = '', profileType = 'individual' 
     // περισσεύει μετά τα πάγια.
     const out: string[] = [];
     if (overBudget.length === 0 && projectedOver.length > 0) {
-      out.push(`Με τον τρέχοντα ρυθμό, η κατηγορία «${projectedOver[0].label}» θα ξεπεράσει τον στόχο πριν το τέλος του μήνα.`);
+      out.push(B ? B.insightProjected(projectedOver[0].label) : `Με τον τρέχοντα ρυθμό, η κατηγορία «${projectedOver[0].label}» θα ξεπεράσει τον στόχο πριν το τέλος του μήνα.`);
     }
     if (monthTrend.avgPrior > 0 && Math.abs(monthTrend.deltaPct) >= 8) {
       // Ακέραιο ποσοστό: είναι πρόβλεψη με ρυθμό, όχι μέτρηση στο εκατοστό.
-      out.push(`Με τον ρυθμό ως τώρα, ο μήνας θα κλείσει ${fpRate(Math.round(Math.abs(monthTrend.deltaPct)))} ${monthTrend.direction === 'up' ? 'πάνω από' : 'κάτω από'} τον μέσο όρο του τριμήνου.`);
+      out.push(B ? B.insightTrend(fpRate(Math.round(Math.abs(monthTrend.deltaPct))), monthTrend.direction === 'up') : `Με τον ρυθμό ως τώρα, ο μήνας θα κλείσει ${fpRate(Math.round(Math.abs(monthTrend.deltaPct)))} ${monthTrend.direction === 'up' ? 'πάνω από' : 'κάτω από'} τον μέσο όρο του τριμήνου.`);
     }
     const biggest = activeCats.map(c => ({ label: c.label, v: actuals[c.key] || 0 })).filter(x => x.v > 0).sort((a, b) => b.v - a.v)[0];
-    if (biggest && out.length < 3) out.push(`Η μεγαλύτερη δαπάνη του μήνα είναι στην κατηγορία «${biggest.label}», με ${feAuto(biggest.v)}.`);
+    if (biggest && out.length < 3) out.push(B ? B.insightBiggest(biggest.label, feAuto(biggest.v)) : `Η μεγαλύτερη δαπάνη του μήνα είναι στην κατηγορία «${biggest.label}», με ${feAuto(biggest.v)}.`);
     // Το «τι μένει μετά τα πάγια» έφυγε κι αυτό: είναι ο αριθμός της πρώτης κάρτας.
     return out.slice(0, 3);
   })();
@@ -848,7 +856,7 @@ export function useBudget({ propertyId, userId = '', profileType = 'individual' 
   // (__dismissed) ώστε να μην ενοχλούν ξανά. Η εφαρμογή δείχνει toast «Αναίρεση».
   const dismissedSug: string[] = (() => { try { const a = JSON.parse(budgets.__dismissed || '[]'); return Array.isArray(a) ? a.map(String) : []; } catch { return []; } })();
   const dismissSuggestion = (key: string) => persistCats({ __dismissed: JSON.stringify([...dismissedSug, key].slice(-60)) });
-  const applyTarget = (k: string, val: number, msg: string) => { const prev = budgets[k]; updateBudget(k, String(val)); notify(msg, { duration: UNDO_MS, action: { label: 'Αναίρεση', onClick: () => updateBudget(k, prev ?? '') } }); };
+  const applyTarget = (k: string, val: number, msg: string) => { const prev = budgets[k]; updateBudget(k, String(val)); notify(msg, { duration: UNDO_MS, action: { label: B ? B.undo : 'Αναίρεση', onClick: () => updateBudget(k, prev ?? '') } }); };
   // ── Η ΠΡΟΤΑΣΗ ΛΕΕΙ ΤΟ ΓΕΓΟΝΟΣ, ΤΟ ΚΟΥΜΠΙ ΛΕΕΙ ΤΗΝ ΕΝΕΡΓΕΙΑ ─────────────────
   // Έγραφε «Να ανεβάσω τον στόχο;» (πρώτο πρόσωπο χωρίς ταυτότητα) και
   // «ξεπερνά συστηματικά» με βάση δύο μήνες. Τώρα η πρόταση λέει τον μέσο όρο
@@ -865,22 +873,22 @@ export function useBudget({ propertyId, userId = '', profileType = 'individual' 
       // μετρούν μόνο όσοι από τους τρεις είχαν δαπάνη στην κατηγορία.
       const avg = hist.reduce((s, v) => s + v, 0) / hist.length;
       const span = hist.length === _priorYms.length
-        ? `τους τελευταίους ${hist.length} μήνες`
-        : `σε ${hist.length} από τους τελευταίους ${_priorYms.length} μήνες`;
+        ? (B ? B.spanAll(hist.length) : `τους τελευταίους ${hist.length} μήνες`)
+        : (B ? B.spanSome(hist.length, _priorYms.length) : `σε ${hist.length} από τους τελευταίους ${_priorYms.length} μήνες`);
       if (avg > target * 1.2) {
         const sv = round5(avg);
         const key = `raise:${c.key}:${sv}`;
-        if (sv !== target && !dismissedSug.includes(key)) out.push({ key, text: `Η κατηγορία «${c.label}» είχε μέσο όρο ${feAuto(avg)} ${span}, πάνω από τον στόχο των ${feAuto(target)}.`, cta: `Ορισμός στόχου ${feAuto(sv)}`, apply: () => applyTarget(c.key, sv, `Ο στόχος της κατηγορίας «${c.label}» ενημερώθηκε`) });
+        if (sv !== target && !dismissedSug.includes(key)) out.push({ key, text: B ? B.sugAbove(c.label, feAuto(avg), span, feAuto(target)) : `Η κατηγορία «${c.label}» είχε μέσο όρο ${feAuto(avg)} ${span}, πάνω από τον στόχο των ${feAuto(target)}.`, cta: B ? B.sugSet(feAuto(sv)) : `Ορισμός στόχου ${feAuto(sv)}`, apply: () => applyTarget(c.key, sv, B ? B.sugUpdated(c.label) : `Ο στόχος της κατηγορίας «${c.label}» ενημερώθηκε`) });
       } else if (avg < target * 0.6) {
         const sv = round5(avg);
         const key = `lower:${c.key}:${sv}`;
-        if (sv !== target && !dismissedSug.includes(key)) out.push({ key, text: `Η κατηγορία «${c.label}» είχε μέσο όρο ${feAuto(avg)} ${span}, κάτω από τον στόχο των ${feAuto(target)}.`, cta: `Ορισμός στόχου ${feAuto(sv)}`, apply: () => applyTarget(c.key, sv, `Ο στόχος της κατηγορίας «${c.label}» ενημερώθηκε`) });
+        if (sv !== target && !dismissedSug.includes(key)) out.push({ key, text: B ? B.sugBelow(c.label, feAuto(avg), span, feAuto(target)) : `Η κατηγορία «${c.label}» είχε μέσο όρο ${feAuto(avg)} ${span}, κάτω από τον στόχο των ${feAuto(target)}.`, cta: B ? B.sugSet(feAuto(sv)) : `Ορισμός στόχου ${feAuto(sv)}`, apply: () => applyTarget(c.key, sv, B ? B.sugUpdated(c.label) : `Ο στόχος της κατηγορίας «${c.label}» ενημερώθηκε`) });
       }
     });
     const sumCats = sumCents(activeCats.map(c => catBudget(c.key) ?? 0));
     if (masterBudget != null && budgets.total != null && budgets.total !== '' && sumCats > 0 && Math.abs(sumCats - masterBudget) > Math.max(20, masterBudget * 0.1)) {
       const key = `total:${Math.round(sumCats)}`;
-      if (!dismissedSug.includes(key)) out.push({ key, text: `Ο συνολικός μηνιαίος στόχος (${feAuto(masterBudget)}) διαφέρει από το άθροισμα των κατηγοριών (${feAuto(sumCats)}).`, cta: `Ορισμός στόχου ${feAuto(Math.round(sumCats))}`, apply: () => applyTarget('total', Math.round(sumCats), 'Ο συνολικός στόχος ευθυγραμμίστηκε') });
+      if (!dismissedSug.includes(key)) out.push({ key, text: B ? B.sugTotal(feAuto(masterBudget), feAuto(sumCats)) : `Ο συνολικός μηνιαίος στόχος (${feAuto(masterBudget)}) διαφέρει από το άθροισμα των κατηγοριών (${feAuto(sumCats)}).`, cta: B ? B.sugSet(feAuto(Math.round(sumCats))) : `Ορισμός στόχου ${feAuto(Math.round(sumCats))}`, apply: () => applyTarget('total', Math.round(sumCats), B ? B.sugAligned : 'Ο συνολικός στόχος ευθυγραμμίστηκε') });
     }
     return out.slice(0, 3);
   })();
@@ -940,7 +948,7 @@ export function useBudget({ propertyId, userId = '', profileType = 'individual' 
       if (cancelled) return;
       if (notifyOn && overBudget.length > 0) {
         const total = overBudget.reduce((s, c) => s + ((actuals[c.key] || 0) - (catBudget(c.key) ?? 0)), 0);
-        const title = `Υπέρβαση προϋπολογισμού: ${overBudget.map(c => c.label).join(', ')}`;
+        const title = B ? B.overTitle(overBudget.map(c => c.label).join(', ')) : `Υπέρβαση προϋπολογισμού: ${overBudget.map(c => c.label).join(', ')}`;
         if (ids.length > 0) {
           await saved('Η ειδοποίηση υπέρβασης δεν ενημερώθηκε',
             calendar.update(supabase, ids[0], { title, amount: Math.round(total) }));
@@ -969,7 +977,7 @@ export function useBudget({ propertyId, userId = '', profileType = 'individual' 
     newCatName, setNewCatName, hoverRec, setHoverRec, hoverWeek, setHoverWeek, coarse, exclAmtDraft,
     setExclAmtDraft, addingCat, setAddingCat, ledgerNoteSeen, dismissLedgerNote, showSettings,
     setShowSettings, demoBusy, setMonthOffset, collapsed, toggleCollapse, loadData, updateBudget,
-    labelOverrides, activeCats, hiddenBaseCats, catBudget, masterBudget, persistCats, UNDO_MS,
+    labelOverrides, activeCats, hiddenBaseCats, catText, catBudget, masterBudget, persistCats, UNDO_MS,
     addCategory, removeCategory, restoreCategory, demoIds, demo, setDemo, removeDemo, renameCategory,
     loadError, attention, ytdActual, monthsElapsed, isOverCat, retry, overBudget,
     excludedMap, excludedCount, excludeItem, unexcludeItem, patchExcl, exclAmountOf, _curYm,

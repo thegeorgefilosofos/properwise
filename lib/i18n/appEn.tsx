@@ -46,6 +46,10 @@ import type { PORTFOLIO_EN } from './en/app/portfolio';
 import type { REFERRAL_EN } from './en/app/referral';
 import type { ACCOUNT_EN } from './en/app/account';
 import type { BILLING_EN } from './en/app/billing';
+import type { CONTRACTS_EN } from './en/app/contracts';
+import type { BUDGET_EN } from './en/app/budget';
+import type { MYAADE_EN } from './en/app/myaade';
+import type { WIZARD_EN } from './en/app/wizard';
 
 /** Ενα κλειδί ανά οθόνη ή ομάδα οθονών. */
 export type AppEn = {
@@ -85,6 +89,14 @@ export type AppEn = {
   billing: typeof BILLING_EN;
   /** Τα σφάλματα των ειδοποιήσεων (toast), δίδυμο του lib/core/dbError.ts. */
   errors: typeof ERRORS_EN;
+  /** Τα Συμβόλαια (TabBills) και η ειδοποίηση «πληρώνεις παραπάνω». Τα πάνελ των κατηγοριών μένουν ελληνικά. */
+  contracts: typeof CONTRACTS_EN;
+  /** Ο Προϋπολογισμός (BillsBudget) με τα μηνύματα του useBudget. */
+  budget: typeof BUDGET_EN;
+  /** Η εισαγωγή του Ε9 και της πράξης ΕΝΦΙΑ από το myAADE (MyaadeImport, MyaadeSteps). */
+  myaade: typeof MYAADE_EN;
+  /** Ο οδηγός νέου ακινήτου και η επεξεργασία του (AddPropertyWizard, BulkImportCard). */
+  wizard: typeof WIZARD_EN;
 };
 export type AppEnKey = keyof AppEn;
 
@@ -113,6 +125,10 @@ const LOADERS: { [K in AppEnKey]: () => Promise<AppEn[K]> } = {
   account: () => import('./en/app/account').then(m => m.ACCOUNT_EN),
   billing: () => import('./en/app/billing').then(m => m.BILLING_EN),
   errors: () => import('./en/app/errors').then(m => m.ERRORS_EN),
+  contracts: () => import('./en/app/contracts').then(m => m.CONTRACTS_EN),
+  budget: () => import('./en/app/budget').then(m => m.BUDGET_EN),
+  myaade: () => import('./en/app/myaade').then(m => m.MYAADE_EN),
+  wizard: () => import('./en/app/wizard').then(m => m.WIZARD_EN),
 };
 
 const cache: Partial<AppEn> = {};

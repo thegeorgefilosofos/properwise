@@ -14,7 +14,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { TEMPLATE_FILES, greekDoc, englishDoc, bilingual, subjectsOf, LANG_PICK } from '../../../scripts/build-auth-templates.ts'
+import { TEMPLATE_FILES, greekDoc, englishDoc, bilingual, bilingualSubject, SUBJECT_MAX, subjectsOf, LANG_PICK } from '../../../scripts/build-auth-templates.ts'
 
 let pass = 0, fail = 0
 const ok = (name: string, cond: boolean) => { if (cond) pass++; else { fail++; console.error('✗ ' + name) } }
@@ -23,12 +23,12 @@ const GREEK = /[\p{Script=Greek}]/u
 
 /** Τα ελληνικά αρχεία όπως ήταν πριν από τα αγγλικά (χωρίς την τελική αλλαγή γραμμής). */
 const EL_SHA: Record<string, string> = {
-  'confirm-signup.html': '51464b2c1107b7f6',
-  'reset-password.html': '04bcc1820b8586fe',
-  'change-email.html': '5d9a26812a218dcb',
-  'invite.html': 'b720ce344021eafc',
-  'magic-link.html': '0277e1cd66dc2fb8',
-  'reauthentication.html': 'b81e36abf7708817',
+  'confirm-signup.html': 'c3a494f104cfb3ad',
+  'reset-password.html': '53543dbba76a8dce',
+  'change-email.html': '59f504675e27cd55',
+  'invite.html': 'e2bd0311e53cabeb',
+  'magic-link.html': 'c67943cc63d0dc15',
+  'reauthentication.html': '6787f5d2ba172a57',
 }
 
 const cut = (html: string, open: string, close: string) => {
@@ -58,7 +58,9 @@ for (const f of TEMPLATE_FILES) {
   ok(`${f}: αγγλικό θέμα χωρίς ελληνικό γράμμα`, !!s.en && !GREEK.test(s.en))
 }
 const themata = readFileSync('supabase/auth-templates/THEMATA.txt', 'utf8')
-for (const f of TEMPLATE_FILES) ok(`${f}: το θέμα και στις δύο γλώσσες στο THEMATA.txt`, themata.includes(bilingual(subjectsOf(f).en, subjectsOf(f).el)))
+for (const f of TEMPLATE_FILES) ok(`${f}: το θέμα και στις δύο γλώσσες στο THEMATA.txt`, themata.includes(bilingualSubject(subjectsOf(f).en, subjectsOf(f).el)))
+// Η Supabase απορρίπτει θέμα πάνω από 255 χαρακτήρες (Failed to validate template: subject: Too big).
+for (const f of TEMPLATE_FILES) ok(`${f}: θέμα ως ${SUBJECT_MAX} χαρακτήρες`, [...bilingualSubject(subjectsOf(f).en, subjectsOf(f).el)].length <= SUBJECT_MAX)
 
 console.log(`authTemplates: ${pass} ✓ · ${fail} ✗`)
 if (fail) process.exit(1)

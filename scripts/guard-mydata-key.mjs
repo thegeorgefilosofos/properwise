@@ -26,22 +26,29 @@
 //  3. Στις μεταναστεύσεις του myDATA, κανένα `raise` δεν περιέχει το κλειδί
 //     (`p_key`, `v_key`, `api_key`, `decrypted_secret`).
 //
-// Ε2 (απόφαση ιδιοκτήτη 24/11/2026): ΤΟ ΚΛΕΙΔΙ ΔΕΝ ΦΥΛΑΣΣΕΤΑΙ ΠΟΥΘΕΝΑ. Ζει μόνο
-// στη μνήμη της καρτέλας του λογιστή και στο σώμα κάθε κλήσης προς τη
-// συνάρτηση άκρου. Γι' αυτό, επιπλέον:
+// Ε2β (απόφαση ιδιοκτήτη 7/12/2026, PR #690: «Β, επίσης να μπορεί να μπεις
+// και με τους δυο τρόπους […] και με λογιστή και μόνος, να είναι 10/10»).
+// Αντικαθιστά την Ε2 της 24/11/2026 («το κλειδί δεν φυλάσσεται πουθενά»). ΤΟ
+// ΚΛΕΙΔΙ ΖΕΙ ΜΟΝΟ ΚΡΥΠΤΟΓΡΑΦΗΜΕΝΟ ΣΤΟ VAULT και το αγγίζει μόνο ο ρόλος
+// υπηρεσίας. Γι' αυτό, επιπλέον:
 //  4. Στον κώδικα του myDATA, καμία αποθήκευση του φυλλομετρητή
 //     (`localStorage`, `sessionStorage`, `indexedDB`, `document.cookie`).
-//  5. Στον κώδικα του myDATA, καμία κλήση της βάσης (`.rpc(`, `.from(`,
-//     `.insert(`, `.update(`, `.upsert(`) με κλειδί ή διαπιστευτήρια. Το
-//     κλειδί πηγαίνει μόνο στο `functions.invoke` και από εκεί στις κεφαλίδες.
-//  6. Στο τέλος των μεταναστεύσεων δεν ζει τίποτα που φυλάει ή διαβάζει κλειδί:
-//     κάθε συνάρτηση που δέχτηκε ποτέ `p_key` (π.χ. `mydata_key_store`), οι
-//     `mydata_key_read`, `mydata_key_remove`, `mydata_due_accountants` και ο
-//     πίνακας `private.mydata_vault` έχουν σβηστεί ΜΕΤΑ την τελευταία φορά που
-//     ορίστηκαν.
-//  7. Καμία εργασία cron δεν καλεί τη `mydata-sync`: όποια προγραμματίστηκε
-//     ποτέ έχει ξεπρογραμματιστεί μετά. Η άντληση γίνεται μόνο όταν την ξεκινά
-//     ο λογιστής.
+//  5. Καμία κλήση της βάσης (`.rpc(`, `.from(`, `.insert(`, `.update(`,
+//     `.upsert(`) με κλειδί ή διαπιστευτήρια, ΕΚΤΟΣ από την κλήση της
+//     `mydata_key_put` μέσα στη συνάρτηση άκρου `mydata-sync`. Και καμία κλήση
+//     των `mydata_key_put`/`mydata_key_get`/`mydata_key_drop` έξω από τη
+//     `supabase/functions/` (ούτε οθόνη, ούτε lib, ούτε πακέτο του πελάτη).
+//  6. Στο τέλος των μεταναστεύσεων: η ΜΟΝΗ συνάρτηση που δέχεται κλειδί
+//     (`p_key` κ.λπ.) είναι η `public.mydata_key_put`. Αυτή, η
+//     `public.mydata_key_get` και η `public.mydata_key_drop` ανακαλούνται από
+//     public/anon/authenticated και δίνονται ΜΟΝΟ στο service_role. Η
+//     `mydata_key_put` γράφει το κλειδί μόνο μέσω `vault.create_secret` /
+//     `vault.update_secret`. Ο παλιός `private.mydata_vault` και οι παλιές
+//     `mydata_key_store/read/remove`, `mydata_due_accountants` μένουν σβησμένες.
+//  6β. Κανένας πίνακας myDATA δεν έχει στήλη κειμένου για κλειδί (`key`,
+//     `secret`, `subscription`, `api_key`): μόνο αναφορές `uuid`.
+//  7. Καμία εργασία cron δεν καλεί τη `mydata-sync`: η άντληση γίνεται μόνο
+//     όταν την ξεκινά ο χρήστης.
 // ═══════════════════════════════════════════════════════════════════════════
 import { readFileSync } from 'node:fs'
 import { projectFiles } from './lib/git-files.mjs'
@@ -97,11 +104,22 @@ const STORAGE = /\b(localStorage|sessionStorage|indexedDB)\b|\bdocument\.cookie\
 // ── 5. Καμία κλήση της βάσης με κλειδί ────────────────────────────────────────
 const DB_CALL = /\.(rpc|from|insert|update|upsert)\s*\(/
 const KEYISH = /\b(subscriptionKey|apiKey|api_key|p_key|creds|credentials|key)\b/
+const EDGE = 'supabase/functions/mydata-sync/index.ts'
+const KEY_FNS = /['"]mydata_key_(put|get|drop)['"]/
 for (const f of all.filter(MYDATA)) {
   readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
     const code = stripStrings(line)
     if (STORAGE.test(code)) provlimata.push({ arxeio: f, grammi: i + 1, ti: `αποθήκευση φυλλομετρητή: ${line.trim().slice(0, 100)}` })
-    if (DB_CALL.test(code) && KEYISH.test(code)) provlimata.push({ arxeio: f, grammi: i + 1, ti: `κλειδί σε κλήση της βάσης: ${line.trim().slice(0, 100)}` })
+    // Ε2β: η μόνη κλήση με κλειδί είναι η φύλαξη στο Vault, από τη συνάρτηση άκρου.
+    const vaultPut = f === EDGE && /\.rpc\(\s*'mydata_key_put'/.test(line)
+    if (DB_CALL.test(code) && KEYISH.test(code) && !vaultPut) provlimata.push({ arxeio: f, grammi: i + 1, ti: `κλειδί σε κλήση της βάσης: ${line.trim().slice(0, 100)}` })
+  })
+}
+// Οι συναρτήσεις του κλειδιού μόνο από τη supabase/functions/ (ρόλος υπηρεσίας).
+for (const f of all) {
+  if (f.startsWith('supabase/functions/') || isTest(f) || f === 'scripts/guard-mydata-key.mjs' || f === 'scripts/lib/mutations.mjs') continue
+  readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
+    if (KEY_FNS.test(line)) provlimata.push({ arxeio: f, grammi: i + 1, ti: `το κλειδί του Vault ζητείται έξω από τη συνάρτηση άκρου: ${line.trim().slice(0, 100)}` })
   })
 }
 
@@ -120,13 +138,62 @@ const lastAt = (re) => {
 const after = (a, b) => !!a && !!b && (b.fi > a.fi || (b.fi === a.fi && b.at > a.at))
 const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
+// Ε2β: η ΜΟΝΗ που επιτρέπεται να δέχεται κλειδί.
+const VAULT_PUT = 'public.mydata_key_put'
 const keyFns = new Set(['public.mydata_key_store', 'public.mydata_key_read', 'public.mydata_key_remove', 'public.mydata_due_accountants'])
 for (const f of allMigs) {
   const src = readFileSync(f, 'utf8')
   for (const m of src.matchAll(/create\s+(?:or\s+replace\s+)?function\s+([a-z_]+\.[a-z0-9_]+)\s*\(([^)]*)\)/gi)) {
-    if (/\b(p_key|p_api_key|p_secret|p_subscription_key)\b/i.test(m[2])) keyFns.add(m[1].toLowerCase())
+    if (/\b(p_key|p_api_key|p_secret|p_subscription_key)\b/i.test(m[2]) && m[1].toLowerCase() !== VAULT_PUT) keyFns.add(m[1].toLowerCase())
   }
 }
+// Οι τρεις του Vault: μόνο service_role, στο τέλος των μεταναστεύσεων. Ο,τι
+// δόθηκε ποτέ σε authenticated/anon/public πρέπει να έχει ανακληθεί μετά.
+const allSrc = allMigs.map(f => readFileSync(f, 'utf8'))
+const sigOf = { 'public.mydata_key_put': 'uuid, text, text', 'public.mydata_key_get': 'uuid', 'public.mydata_key_drop': 'uuid' }
+for (const fn of Object.keys(sigOf)) {
+  const made = lastAt(new RegExp(`create\\s+(?:or\\s+replace\\s+)?function\\s+${esc(fn)}\\s*\\(`, 'gi'))
+  if (!made) continue
+  const rx = (verb, who) => new RegExp(`${verb}\\s+(?:all|execute)\\s+on\\s+function\\s+${esc(fn)}\\s*\\([^)]*\\)\\s+(?:to|from)\\s+([^;]*\\b${who}\\b[^;]*);`, 'gi')
+  for (const who of ['authenticated', 'anon', 'public']) {
+    const given = lastAt(rx('grant', who))
+    const taken = lastAt(rx('revoke', who))
+    if (!taken || !after(made, taken) || (given && after(taken, given))) provlimata.push({ arxeio: made.arxeio, grammi: made.grammi, ti: `η ${fn} μπορεί να την καλέσει ο ρόλος ${who}: μόνο service_role` })
+  }
+  const svc = lastAt(rx('grant', 'service_role'))
+  if (!svc || !after(made, svc)) provlimata.push({ arxeio: made.arxeio, grammi: made.grammi, ti: `η ${fn} δεν δίνεται ρητά στο service_role` })
+}
+// Η φύλαξη γράφει το κλειδί ΜΟΝΟ στο Vault: στο σώμα της, κάθε `p_key` είναι
+// μέσα σε έλεγχο μορφής ή σε κλήση `vault.create_secret`/`vault.update_secret`.
+{
+  const made = lastAt(/create\s+(?:or\s+replace\s+)?function\s+public\.mydata_key_put\s*\(/gi)
+  if (made) {
+    const src = allSrc[made.fi].slice(made.at)
+    const body = src.slice(0, src.indexOf('end $$') > 0 ? src.indexOf('end $$') : src.length)
+    body.split('\n').forEach((line, i) => {
+      if (/\bp_key\b/.test(line) && i > 0 && !/vault\.(create|update)_secret\s*\(/.test(line) && !/p_key\s+(is\s+null|!~)/.test(line)) {
+        provlimata.push({ arxeio: made.arxeio, grammi: made.grammi + i, ti: 'η mydata_key_put γράφει το κλειδί αλλού εκτός από το Vault' })
+      }
+    })
+  }
+}
+// 6β. Καμία στήλη κειμένου για κλειδί σε πίνακα myDATA.
+allMigs.forEach((f, fi) => {
+  const src = allSrc[fi]
+  for (const m of src.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?([a-z_]+\.mydata[a-z0-9_]*)\s*\(([\s\S]*?)\n\);/gi)) {
+    for (const col of m[2].split('\n')) {
+      const c = /^\s*([a-z_]+)\s+([a-z ]+)/i.exec(col)
+      if (c && /(^|_)(key|secret|subscription|api_key)($|_)/i.test(c[1]) && !/^(uuid|boolean)/i.test(c[2].trim())) {
+        provlimata.push({ arxeio: f, grammi: src.slice(0, m.index).split('\n').length, ti: `στήλη «${c[1]}» (${c[2].trim()}) για κλειδί στον ${m[1]}: το κλειδί ζει μόνο στο Vault` })
+      }
+    }
+  }
+  for (const m of src.matchAll(/alter\s+table\s+(?:if\s+exists\s+)?([a-z_]+\.mydata[a-z0-9_]*)\s+add\s+column\s+(?:if\s+not\s+exists\s+)?([a-z_]+)\s+([a-z ]+)/gi)) {
+    if (/(^|_)(key|secret|subscription|api_key)($|_)/i.test(m[2]) && !/^(uuid|boolean)/i.test(m[3].trim())) {
+      provlimata.push({ arxeio: f, grammi: src.slice(0, m.index).split('\n').length, ti: `στήλη «${m[2]}» για κλειδί στον ${m[1]}: το κλειδί ζει μόνο στο Vault` })
+    }
+  }
+})
 for (const fn of keyFns) {
   const made = lastAt(new RegExp(`create\\s+(?:or\\s+replace\\s+)?function\\s+${esc(fn)}\\s*\\(`, 'gi'))
   if (!made) continue
@@ -161,8 +228,8 @@ if (provlimata.length) {
   if (provlimata.length > 30) console.error(`  … και ${provlimata.length - 30} ακόμη`)
   console.error(`\n  ΤΙ ΝΑ ΚΑΝΕΙΣ: στείλε ΚΩΔΙΚΟ από το ERROR_CODES (supabase/functions/_shared/mydata.ts),`)
   console.error(`  ποτέ κείμενο εξαίρεσης ή μεταβλητή με κλειδί. Η κεφαλίδα χτίζεται μόνο στο aadeHeaders.`)
-  console.error(`  Ε2: το κλειδί δεν φυλάσσεται πουθενά (βάση, Vault, αποθήκευση φυλλομετρητή) και`)
-  console.error(`  καμία εργασία cron δεν καλεί τη mydata-sync. Σβήσε ό,τι φυλάει ή προγραμματίζει.\n`)
+  console.error(`  Ε2β: το κλειδί ζει μόνο κρυπτογραφημένο στο Vault, μέσω mydata_key_put/get (μόνο service_role,`)
+  console.error(`  μόνο από τη mydata-sync). Ποτέ σε απλή στήλη, log, απάντηση ή φυλλομετρητή· κανένα cron.\n`)
   process.exit(1)
 }
-console.log(`✓ Το κλειδί myDATA δεν βγαίνει προς τα έξω και δεν φυλάσσεται (${all.filter(MYDATA).length} αρχεία myDATA, ${migs.length} μεταναστεύσεις, ${jobs.size} εργασίες cron σβησμένες)`)
+console.log(`✓ Το κλειδί myDATA δεν βγαίνει προς τα έξω και φυλάσσεται μόνο στο Vault (${all.filter(MYDATA).length} αρχεία myDATA, ${migs.length} μεταναστεύσεις, ${jobs.size} εργασίες cron σβησμένες)`)

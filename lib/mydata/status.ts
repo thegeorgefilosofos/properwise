@@ -99,22 +99,22 @@ export function rowState(r: ClientRow): RowState {
     return { label: 'Σε παύση', fix: 'Ο σύνδεσμος με τον πελάτη χρειάζεται ανανέωση ή αποδοχή των όρων του γραφείου.', tone: 'warn', rank: 0 };
   }
   if (r.error === 'quarantine' || (r.quarantined ?? 0) > 0) {
-    return { label: 'Θέλει έλεγχο', fix: 'Κάποια παραστατικά δεν διαβάστηκαν. Τα ελέγχουμε και ξαναζητούνται με το επόμενο «Φέρε παραστατικά».', tone: 'warn', rank: 0 };
+    return { label: 'Θέλει έλεγχο', fix: 'Κάποια παραστατικά δεν διαβάστηκαν. Τα ελέγχουμε και ξαναζητούνται με την επόμενη «Άντληση».', tone: 'warn', rank: 0 };
   }
   // Για ΑΦΜ χωρίς επιχείρηση η ΑΑΔΕ μπορεί να αρνείται· δεν ξαναδοκιμάζεται μόνο του.
   if (r.status === 'forbidden') return { label: 'Άρνηση ΑΑΔΕ', fix: 'Η ΑΑΔΕ δεν δίνει παραστατικά για αυτό το ΑΦΜ μέσω λογιστή. Έλεγξε την εξουσιοδότηση στο myAADE.', tone: 'warn', rank: 0 };
   if (r.status === 'error') {
     if (r.error && DOWN.has(r.error)) {
-      return { label: 'Η ΑΑΔΕ δεν απαντά', fix: 'Πάτα «Φέρε παραστατικά» σε λίγο.', tone: 'wait', rank: 1 };
+      return { label: 'Η ΑΑΔΕ δεν απαντά', fix: 'Πάτα «Άντληση» σε λίγο.', tone: 'wait', rank: 1 };
     }
     if (r.error === 'no_afm') return { label: 'Λείπει ΑΦΜ', fix: 'Ο πελάτης συμπληρώνει το ΑΦΜ του στον Λογαριασμό.', tone: 'warn', rank: 0 };
     if (r.error === 'parse' || r.error === 'aade_error') {
-      return { label: 'Μη αναγνώσιμη απάντηση', fix: 'Το ελέγχουμε. Ξαναδοκίμασε με «Φέρε παραστατικά».', tone: 'wait', rank: 1 };
+      return { label: 'Μη αναγνώσιμη απάντηση', fix: 'Το ελέγχουμε. Ξαναδοκίμασε με «Άντληση».', tone: 'wait', rank: 1 };
     }
-    return { label: 'Δεν ολοκληρώθηκε', fix: 'Πάτα «Φέρε παραστατικά».', tone: 'warn', rank: 0 };
+    return { label: 'Δεν ολοκληρώθηκε', fix: 'Πάτα «Άντληση».', tone: 'warn', rank: 0 };
   }
   if (r.status === 'ok') return { label: 'Εντάξει', fix: '', tone: 'ok', rank: 2 };
-  return { label: 'Σε αναμονή', fix: 'Τα πρώτα παραστατικά έρχονται με το «Φέρε παραστατικά».', tone: 'wait', rank: 1 };
+  return { label: 'Σε αναμονή', fix: 'Τα πρώτα παραστατικά έρχονται με την «Άντληση».', tone: 'wait', rank: 1 };
 }
 
 export type SortKey = 'status' | 'name' | 'last';
@@ -206,7 +206,7 @@ export function aadeDownLine(rows: ClientRow[]): string | null {
   if (!on.length) return null;
   const down = on.filter(r => rowState(r).label === 'Η ΑΑΔΕ δεν απαντά');
   if (down.length !== on.length) return null;
-  return 'Η ΑΑΔΕ δεν απαντά. Πάτα «Φέρε παραστατικά» σε λίγο.';
+  return 'Η ΑΑΔΕ δεν απαντά. Πάτα «Άντληση» σε λίγο.';
 }
 
 /** Λεπτά ως το επόμενο «Συγχρονισμός τώρα» (όριο 5 λεπτών), ή 0. */
@@ -237,7 +237,7 @@ export function rowPlanLocked(r: ClientRow): boolean {
   return r.consent && r.planOk === false;
 }
 
-/** Λεπτά ως το επόμενο «Φέρε παραστατικά» γι’ αυτόν τον πελάτη· 0 όταν έμειναν σελίδες. */
+/** Λεπτά ως το επόμενο «Άντληση» γι’ αυτόν τον πελάτη· 0 όταν έμειναν σελίδες. */
 export function rowWaitMinutes(r: ClientRow, now: Date = new Date()): number {
   return r.more ? 0 : manualWaitMinutes(r.lastManualAt ?? null, now);
 }
@@ -253,7 +253,7 @@ export function runReason(reason: string | undefined): string {
     case 'bad_key_shape': return 'Το κλειδί έχει 16 έως 200 λατινικά γράμματα και ψηφία.';
     case 'bad_user': return 'Γράψε το user id χωρίς κενά.';
     case 'no_clients': return 'Πρόσθεσε πρώτα έναν πελάτη.';
-    case 'no_client': return 'Διάλεξε τον πελάτη και πάτα «Φέρε παραστατικά» στη γραμμή του.';
+    case 'no_client': return 'Διάλεξε τον πελάτη και πάτα «Άντληση» στη γραμμή του.';
     case 'no_consent': return 'Ο πελάτης δεν έχει ενεργή άδεια με επιβεβαιωμένο ΑΦΜ.';
     case 'not_one_client': return 'Η άντληση γίνεται για έναν πελάτη τη φορά. Δοκίμασε ξανά.';
     case 'joint_terms': return 'Αποδέξου πρώτα τη ρύθμιση για τη Σύνδεση myDATA.';

@@ -7,7 +7,7 @@
 // ανά ακίνητο, βραχυχρόνια, τι λείπει και τα παραστατικά ανά ακίνητο.
 //
 // ΔΥΟ ΚΙΝΗΣΕΙΣ, ΟΧΙ ΜΙΑ. «Κατέβασε» για να τον έχει ο ίδιος ή να τον στείλει
-// όπως θέλει. «Στείλε» για να τον βρει ο συνδεδεμένος λογιστής στη λίστα του.
+// όπως θέλει. «Αποστολή στον λογιστή» για να τον βρει ο συνδεδεμένος λογιστής στη λίστα του.
 //
 // ΜΕΣΑ ΣΤΗΝ ΚΑΡΤΑ «ΓΙΑ ΤΟΝ ΛΟΓΙΣΤΗ», ΟΧΙ ΔΙΠΛΑ ΤΗΣ (αξιολόγηση 2, Υ5). Ηταν
 // δεύτερη κάρτα αμέσως κάτω από την πρώτη, με τις ίδιες δύο ενέργειες σε λίγο
@@ -138,7 +138,7 @@ export default function MeetingPackCard({ userId, year, ownerName, dossier, onEd
                     <Download size={14} />{running && busy?.kind === 'download' ? (E ? E.preparing : 'Ετοιμάζεται') : E ? E.download : 'Κατέβασε πακέτο'}
                   </Btn>
                   <Btn variant="secondary" onClick={() => void share(o.afm)} disabled={!!busy}>
-                    <Send size={14} />{running && busy?.kind === 'share' ? (E ? E.sending : 'Αποστέλλεται') : st?.sharedAt ? (E ? E.sendAgain : 'Ξαναστείλε') : E ? E.send : 'Στείλε'}
+                    <Send size={14} />{running && busy?.kind === 'share' ? (E ? E.sending : 'Αποστέλλεται') : st?.sharedAt ? (E ? E.sendAgain : 'Νέα αποστολή') : E ? E.send : 'Αποστολή στον λογιστή'}
                   </Btn>
                 </div>
               </div>

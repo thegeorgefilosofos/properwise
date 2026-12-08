@@ -156,8 +156,8 @@ const src = (f: string) => readFileSync(join(here, f), 'utf8');
 // ── R3. Η ΑΦΑΙΡΕΣΗ ΛΕΕΙ ΤΙ ΑΦΑΙΡΕΙ ΚΑΙ ΜΟΙΑΖΕΙ ΕΠΙΚΙΝΔΥΝΗ ──────────────────────
 {
   const ui = src('BillsBudget.tsx');
-  ok('«Αφαίρεση κατηγορίας» με κόκκινο μελάνι', /bud-textbtn-danger[^\n]{0,200}>Αφαίρεση κατηγορίας</.test(ui));
-  ok('η αναίρεση μένει', src('budget/useBudget.ts').includes("label: 'Αναίρεση'"));
+  ok('«Αφαίρεση κατηγορίας» με κόκκινο μελάνι', /bud-textbtn-danger[^\n]{0,240}[>']Αφαίρεση κατηγορίας[<']/.test(ui));
+  ok('η αναίρεση μένει', /label: (B \? B\.undo : )?'Αναίρεση'/.test(src('budget/useBudget.ts')));
 }
 
 // ── R4. ΜΙΑ ΣΤΡΟΓΓΥΛΟΠΟΙΗΣΗ, ΤΟΥ lib/core/money ────────────────────────────────
@@ -215,7 +215,7 @@ const src = (f: string) => readFileSync(join(here, f), 'utf8');
   const ui = src('BillsBudget.tsx');
   ok('η λίστα έχει γραμμή «Κρυμμένες κατηγορίες»', ui.includes('Κρυμμένες κατηγορίες'));
   ok('η κρυμμένη κατηγορία δεν ξαναμπαίνει ως κανονική γραμμή', !/\.\.\.hiddenBaseCats\.filter/.test(ui));
-  ok('το μήνυμα λέει πού πήγαν τα ποσά', /κρυμμέν/.test(src('budget/useBudget.ts').split('removeCategory')[1]?.slice(0, 900) ?? ''));
+  ok('το μήνυμα λέει πού πήγαν τα ποσά', /κρυμμέν/.test(src('budget/useBudget.ts').split('removeCategory')[1]?.slice(0, 1200) ?? ''));
 }
 
 // ── N3. ΜΙΑ ΑΝΑΓΝΩΣΗ ΚΑΘΟΛΙΚΟΥ, ΟΧΙ ΤΡΕΙΣ ────────────────────────────────────────
