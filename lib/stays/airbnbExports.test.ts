@@ -15,7 +15,7 @@
 // airbnb.com δεν ήταν προσβάσιμο από το περιβάλλον δοκιμών.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parsePlatformCsv, parseMoney, decodeCsv } from './platformCsv';
+import { parsePlatformCsv, parseMoney, decodeCsv, defaultDateOrder } from './platformCsv';
 import { planImport } from './importPlan';
 import { shortTermYearSummary } from '@/lib/tax/shortTermTax';
 
@@ -145,6 +145,59 @@ eq('ό,τι δεν είναι ποσό: 0, όχι μισό ποσό', [parseMone
   ].join('\n');
   const s = parsePlatformCsv(csv).stays;
   eq('μηνιαίες γραμμές: μία διαμονή 56 νυχτών', s.map(money), [['HMMONTH001', '2027-01-01', '2027-02-26', 56, 1680, 0, 1680]]);
+}
+
+// ═══ ΠΡΑΓΜΑΤΙΚΕΣ ΜΟΡΦΕΣ ΑΠΟ ΔΗΜΟΣΙΑ ΑΡΧΕΙΑ (ΣΥΝΘΕΤΙΚΕΣ ΤΙΜΕΣ) ═════════════════
+// Σειρά ημερομηνιών, γραμμές «Pass Through Tot» και «Co-Host payout», ψευδώνυμα
+// στηλών, ελληνικό αρχείο Κρατήσεων. Οι κεφαλίδες έχουν τη μορφή που βρέθηκε σε
+// δημόσια αρχεία (έρευνα Airbnb CSV): η τοπική γλώσσα ΔΕΝ σημαίνει ΗΗ/ΜΜ.
+{
+  // Ελληνικές κεφαλίδες, «,», ΜΜ/ΗΗ, όλες οι ημέρες ≤12: 5–8 Μαρτίου, όχι 3 Μαΐου–3 Αυγούστου.
+  const r = parsePlatformCsv(fx('airbnb-earnings-el-mdy.csv'));
+  eq('ελληνικά ΜΜ/ΗΗ: 5–8 Μαρτίου, 3 νύχτες', [r.error ?? null, r.stays.map(money)], [null, [['HMGMD00001', '2026-03-05', '2026-03-08', 3, 300, 45, 255]]]);
+}
+{
+  // Ελληνικές κεφαλίδες, ΗΗ/ΜΜ, όλες ≤12: οι νύχτες κρίνουν. 5–8 Μαρτίου γραμμένο 05/03 – 08/03.
+  const csv = [
+    'Ημερομηνία έναρξης,Ημερομηνία λήξης,Νύχτες,Κωδικός επιβεβαίωσης,Νόμισμα,Ποσό,Μικτά κέρδη',
+    '05/03/2026,08/03/2026,3,HMDMY00001,EUR,255.00,300.00',
+  ].join('\n');
+  eq('οι νύχτες κρίνουν ΗΗ/ΜΜ όταν καμία ημέρα δεν ξεπερνά το 12', parsePlatformCsv(csv).stays.map(money), [['HMDMY00001', '2026-03-05', '2026-03-08', 3, 300, 45, 255]]);
+}
+{
+  // Χωρίς νύχτες και χωρίς ημέρα >12: προεπιλογή ΜΜ/ΗΗ, ακόμη και με ελληνικές κεφαλίδες.
+  const csv = [
+    'Ημερομηνία έναρξης,Ημερομηνία λήξης,Κωδικός επιβεβαίωσης,Νόμισμα,Ποσό,Μικτά κέρδη',
+    '03/05/2026,03/08/2026,HMDEF00001,EUR,255.00,300.00',
+  ].join('\n');
+  eq('χωρίς ένδειξη: ΜΜ/ΗΗ και στα ελληνικά', parsePlatformCsv(csv).stays.map(s => [s.checkIn, s.checkOut]), [['2026-03-05', '2026-03-08']]);
+  eq('ημέρα >12 κρίνει ΗΗ/ΜΜ, σε όποια στήλη κι αν είναι', parsePlatformCsv(csv.replace('03/08/2026', '13/08/2026')).stays.map(s => [s.checkIn, s.checkOut]), [['2026-05-03', '2026-08-13']]);
+  eq('προεπιλογή: κέρδη και συναλλαγές ΜΜ/ΗΗ, Κρατήσεις ΗΗ/ΜΜ', [defaultDateOrder('earnings'), defaultDateOrder('transactions'), defaultDateOrder('reservations')], ['mdy', 'mdy', 'dmy']);
+}
+{
+  const r = parsePlatformCsv(fx('airbnb-earnings-passthrough-cohost-en.csv'));
+  eq('Pass Through Tot και Co-Host payout: ούτε στο ακαθάριστο ούτε στο καθαρό', r.stays.map(money), [
+    ['HMPTC00002', '2026-10-09', '2026-10-11', 2, 270, 20, 250],
+    ['HMPTC00001', '2026-10-19', '2026-10-22', 3, 300, 30, 270],
+  ]);
+  eq('Pass Through Tot: στους φόρους της πλατφόρμας· αναγνωρίζεται και το «Airbnb remitted tax»', r.stays.map(s => s.taxesWithheld), [8, 12]);
+  eq('Co-Host payout: μετριέται, δεν μπαίνει στο εισόδημα', [r.coHostPayouts, r.skipped], [1, 0]);
+}
+{
+  const r = parsePlatformCsv(fx('airbnb-earnings-nl.csv'));
+  eq('ολλανδικά: κεφαλίδες, «Doorloop totaal» έξω από το εισόδημα, Payout αγγλικά', [r.format, r.error ?? null, r.stays.map(money)], ['airbnb', null, [
+    ['HMNLD00002', '2026-07-27', '2026-07-29', 2, 122, 21.9, 100.1],
+    ['HMNLD00001', '2026-09-20', '2026-09-23', 3, 317.39, 42.59, 274.8],
+  ]]);
+  eq('ολλανδικά: φόρος από «Doorloop totaal»', r.stays.map(s => s.taxesWithheld), [0, 12]);
+}
+{
+  const r = parsePlatformCsv(fx('airbnb-earnings-2024-ids-en.csv'));
+  eq('2024: «Host service fee» χωρίς End date και χωρίς Gross', r.stays.map(money), [['HMIDS00001', '2024-04-02', '2024-04-05', 3, 450, 36, 414]]);
+}
+{
+  const r = parsePlatformCsv(fx('airbnb-reservations-el.csv'));
+  eq('ελληνικό αρχείο Κρατήσεων: αναγνωρίζεται από το «Έσοδα»', [r.format, r.error, r.stays.length], ['airbnb', 'reservations', 0]);
 }
 
 console.log(`stays/airbnbExports.test.ts: ${pass} passed, ${fail} failed`);

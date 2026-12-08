@@ -34,7 +34,7 @@ ok('το javascript: δεν γίνεται σύνδεσμος', !clientMessageBo
 // ── Ο αποστολέας στο υποσέλιδο ───────────────────────────────────────────
 const full = clientMessageEmail({ text: 'Καλημέρα', senderEmail: 'owner@example.com' })
 ok('το υποσέλιδο ονομάζει τον λογαριασμό', full.includes('owner@example.com μέσω PROPERWISE'))
-ok('στο κοινό κέλυφος (κεφαλίδα με το λογότυπο)', full.includes('class="logo-light"'))
+ok('στο κοινό κέλυφος (ζώνη με λευκό λογότυπο)', full.includes('properwise-logotypo-lefko.png') && !full.includes('logo-light'))
 ok('χωρίς διεύθυνση, γενικό υποσέλιδο',
   clientMessageEmail({ text: 'x', senderEmail: null }).includes('χρήστης του PROPERWISE'))
 

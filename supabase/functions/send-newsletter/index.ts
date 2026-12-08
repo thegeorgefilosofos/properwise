@@ -14,7 +14,7 @@ import { listUnsubscribeHeaders, type Lang } from '../_shared/emailTemplates.ts'
 // Το πλαίσιο του μηνύματος ζει στο _shared/noticeEmails.ts, σε δύο γλώσσες.
 import { newsLayout, updateBlock, newsSubject, type ProductUpdate } from '../_shared/noticeEmails.ts'
 import { msgLangOfMeta } from '../_shared/msgLang.ts'
-import { createClient } from 'npm:@supabase/supabase-js@2.119.2'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { authorizeCron, cronDenial, type CronAuth } from '../_shared/auth.ts'
 import { APP_URL } from '../_shared/site.ts'
 import { senderFrom, REPLY_TO } from '../_shared/sender.mjs'

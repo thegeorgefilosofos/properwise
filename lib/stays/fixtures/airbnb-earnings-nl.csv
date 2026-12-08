@@ -1,0 +1,5 @@
+﻿Datum,Verwacht op,Type,Bevestigingscode,Boekingsdatum,Begindatum,Einddatum,Nachten,Gast,Advertentie,Informatie,Referentienummer,Valuta,Bedrag,Uitbetaald,Servicekosten,Kosten voor snelle uitbetaling,Schoonmaakkosten,Bruto-inkomsten,Door Airbnb doorbelaste en afgedragen heffingen,Inkomstenjaar
+09/25/2026,,Payout,,,,,,,,Transfer to bank ****0000,,EUR,,386.90,,,,,,2026
+09/24/2026,,Doorloop totaal,HMNLD00001,08/01/2026,09/20/2026,09/23/2026,3,Synthetic Guest,Loft Athens,,,EUR,12.00,,0.00,,,12.00,,2026
+09/24/2026,,Boeking,HMNLD00001,08/01/2026,09/20/2026,09/23/2026,3,Synthetic Guest,Loft Athens,,,EUR,274.80,,"42,59",,,317.39,0.00,2026
+07/30/2026,,Boeking,HMNLD00002,06/15/2026,07/27/2026,07/29/2026,2,Synthetic Guest,Loft Athens,,,EUR,100.10,,"21,90",,,,0.00,2026

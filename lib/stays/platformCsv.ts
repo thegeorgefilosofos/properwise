@@ -14,7 +14,7 @@
 // ΟΙ ΚΕΦΑΛΙΔΕΣ ΑΛΛΑΖΟΥΝ. Το Airbnb αφήνει τον ιδιοκτήτη να διαλέξει στήλες και
 // τις μεταφράζει στη γλώσσα του λογαριασμού. Γι' αυτό κάθε πεδίο έχει λίστα
 // ονομάτων (αγγλικά και ελληνικά) και η αναγνώριση γίνεται χωρίς τόνους και
-// πεζά. Τα ελληνικά ονόματα δεν επαληθεύτηκαν σε πραγματικό αρχείο (βλ. PR):
+// πεζά. Τα ελληνικά ονόματα των Κερδών δεν επαληθεύτηκαν σε πραγματικό αρχείο (βλ. PR):
 // ό,τι δεν αναγνωρίζεται δίνει «άγνωστη μορφή», ποτέ μαντεμένα ποσά.
 //
 // ΠΟΣΑ. Ακαθάριστο = «Gross earnings» (ό,τι κέρδισε ο οικοδεσπότης πριν από την
@@ -26,6 +26,12 @@
 // όποια σειρά κι αν έχουν: το Airbnb γράφει τα νεότερα πρώτα και η προσαρμογή
 // συχνά δεν έχει ημερομηνίες. Η διαμονή πάει από την πρώτη άφιξη ως την
 // τελευταία αναχώρηση των γραμμών της.
+// Δύο είδη γραμμών ΔΕΝ είναι έσοδο: «Pass Through Tot» (ο φόρος διαμονής που
+// περνά από το Airbnb· πάει στους φόρους της πλατφόρμας) και «Co-Host payout»
+// (αρνητική· μετριέται μόνο και δείχνεται στη σύνοψη). Η δεύτερη επιλογή θέλει
+// επιβεβαίωση από λογιστή.
+// ΣΕΙΡΑ ΗΜΕΡΟΜΗΝΙΩΝ. Τα Κέρδη κρατούν ΜΜ/ΗΗ και με ελληνικές κεφαλίδες. Η σειρά
+// κρίνεται ανά αρχείο από τα δεδομένα (βλ. dateOrderOf), όχι από τη γλώσσα.
 //
 // ΔΕΝ ΠΕΡΝΟΥΝ, ΜΕ ΤΟΝ ΛΟΓΟ ΤΟΥΣ. Το αρχείο «Κρατήσεις» (στήλη Earnings, χωρίς
 // προμήθεια): το ακαθάριστο θα ήταν μαντεμένο. Ποσά σε άλλο νόμισμα από EUR.
@@ -60,29 +66,38 @@ export interface PlatformCsvResult {
   stays: PlatformStay[];
   /** Κρατήσεις που δεν έγιναν διαμονή (ακυρωμένη, χωρίς ημερομηνία ή ποσό). */
   skipped: number;
+  /** Γραμμές «Co-Host payout»: δεν μπαίνουν στο εισόδημα (ούτε μειώνουν το ακαθάριστο). */
+  coHostPayouts: number;
   error?: 'empty' | 'unknown-format' | 'no-stays' | 'reservations' | 'currency';
 }
 
 // ── ΤΑ ΟΝΟΜΑΤΑ ΤΩΝ ΣΤΗΛΩΝ ────────────────────────────────────────────────
 type Field =
   | 'type' | 'code' | 'start' | 'end' | 'nights' | 'listing' | 'amount' | 'paidOut'
-  | 'fee' | 'gross' | 'taxes' | 'status' | 'commission' | 'paymentFee' | 'net' | 'currency' | 'earnings';
+  | 'fee' | 'gross' | 'taxes' | 'date' | 'status' | 'commission' | 'paymentFee' | 'net' | 'currency' | 'earnings';
 
 const AIRBNB: Partial<Record<Field, string[]>> = {
   type: ['type', 'τυπος'],
-  code: ['confirmation code', 'κωδικος επιβεβαιωσης'],
-  start: ['start date', 'ημερομηνια εναρξης', 'ημερομηνια αφιξης'],
-  end: ['end date', 'ημερομηνια ληξης', 'ημερομηνια αναχωρησης'],
-  nights: ['nights', 'νυχτες', 'διανυκτερευσεις'],
-  listing: ['listing', 'καταχωριση', 'καταχωρηση', 'αγγελια'],
-  amount: ['amount', 'ποσο'],
-  paidOut: ['paid out', 'καταβληθηκε', 'πληρωθηκε', 'πληρωμη'],
-  fee: ['service fee', 'host fee', 'χρεωση υπηρεσιας', 'προμηθεια υπηρεσιας'],
-  gross: ['gross earnings', 'μικτα κερδη', 'ακαθαριστα κερδη'],
-  taxes: ['occupancy taxes', 'φοροι διαμονης', 'φοροι πληροτητας'],
-  currency: ['currency', 'νομισμα'],
+  // Η ημερομηνία της γραμμής: μόνο για να κριθεί η σειρά ΗΗ/ΜΜ του αρχείου.
+  date: ['date', 'ημερομηνια', 'datum'],
+  code: ['confirmation code', 'κωδικος επιβεβαιωσης', 'bevestigingscode'],
+  start: ['start date', 'ημερομηνια εναρξης', 'ημερομηνια αφιξης', 'begindatum'],
+  end: ['end date', 'ημερομηνια ληξης', 'ημερομηνια αναχωρησης', 'einddatum'],
+  nights: ['nights', 'νυχτες', 'διανυκτερευσεις', 'nachten'],
+  listing: ['listing', 'καταχωριση', 'καταχωρηση', 'αγγελια', 'advertentie'],
+  amount: ['amount', 'ποσο', 'bedrag'],
+  paidOut: ['paid out', 'καταβληθηκε', 'πληρωθηκε', 'πληρωμη', 'uitbetaald'],
+  fee: ['service fee', 'host service fee', 'host fee', 'χρεωση υπηρεσιας', 'προμηθεια υπηρεσιας', 'servicekosten'],
+  gross: ['gross earnings', 'μικτα κερδη', 'ακαθαριστα κερδη', 'bruto-inkomsten'],
+  // Ό,τι κρατά και αποδίδει η ίδια η πλατφόρμα. Τα ξένα ονόματα είναι από δημόσια αρχεία (FR, ES, NL).
+  taxes: [
+    'occupancy taxes', 'airbnb remitted tax', 'φοροι διαμονης', 'φοροι πληροτητας',
+    'taxes de sejour', 'taxes reversees par airbnb', 'impuesto liquidado por airbnb',
+    'door airbnb doorbelaste en afgedragen heffingen',
+  ],
+  currency: ['currency', 'νομισμα', 'valuta'],
   // Μόνο στο αρχείο «Κρατήσεις»: για να το αναγνωρίσουμε και να πούμε γιατί δεν περνά.
-  earnings: ['earnings', 'κερδη'],
+  earnings: ['earnings', 'κερδη', 'εσοδα'],
 };
 
 const BOOKING: Partial<Record<Field, string[]>> = {
@@ -178,14 +193,31 @@ export function parseMoney(raw: string | undefined): number {
 
 type DateOrder = 'dmy' | 'mdy';
 
-/** ΗΗ/ΜΜ ή ΜΜ/ΗΗ: όποια θέση ξεπερνά το 12 κρίνει για όλο το αρχείο. */
-function dateOrderOf(values: string[], fallback: DateOrder): DateOrder {
+/**
+ * ΗΗ/ΜΜ ή ΜΜ/ΗΗ, ανά αρχείο, από τα δεδομένα (ΟΧΙ από τη γλώσσα των κεφαλίδων:
+ * τα μεταφρασμένα Κέρδη του Airbnb κρατούν ΜΜ/ΗΗ). Σειρά κρίσης:
+ *  1. ημέρα πάνω από 12 σε οποιαδήποτε ημερομηνία του αρχείου·
+ *  2. η σειρά για την οποία (αναχώρηση − άφιξη) = Νύχτες, στις γραμμές που τα έχουν και τα δύο·
+ *  3. η προεπιλογή του είδους αρχείου.
+ */
+function dateOrderOf(
+  values: string[], stays: { start: string; end: string; nights: number }[], fallback: DateOrder,
+): DateOrder {
   for (const v of values) {
     const m = /^(\d{1,2})[/.-](\d{1,2})[/.-]\d{2,4}$/.exec(v.trim());
     if (!m) continue;
     if (Number(m[1]) > 12) return 'dmy';
     if (Number(m[2]) > 12) return 'mdy';
   }
+  const score = { mdy: 0, dmy: 0 };
+  for (const r of stays) {
+    if (!(r.nights > 0)) continue;
+    for (const o of ['mdy', 'dmy'] as const) {
+      const a = sheetDate(r.start, o), b = sheetDate(r.end, o);
+      if (a && b && daysBetween(a, b) === r.nights) score[o]++;
+    }
+  }
+  if (score.mdy !== score.dmy) return score.mdy > score.dmy ? 'mdy' : 'dmy';
   return fallback;
 }
 
@@ -215,10 +247,14 @@ function indexOf(headers: string[], names: Partial<Record<Field, string[]>>): Pa
 }
 
 const PAYOUT_TYPES = new Set(['payout', 'πληρωμη', 'καταβολη', 'εκταμιευση']);
+// Ο φόρος διαμονής που περνά από το Airbnb: ίδιος κωδικός με την κράτηση, δεν είναι έσοδο.
+const PASS_THROUGH_TYPES = new Set(['pass through tot', 'doorloop totaal']);
+// Πληρωμή συνδιαχειριστή: αρνητική, με τον κωδικό της κράτησης. Δεν μειώνει το δηλωτέο ακαθάριστο.
+const CO_HOST_TYPE = /^co-?host payout$/;
 const CANCELLED = /cancel|no.?show|ακυρ/i;
 
 const fail = (error: NonNullable<PlatformCsvResult['error']>, format: PlatformChannel | null = null): PlatformCsvResult =>
-  ({ format, variant: null, stays: [], skipped: 0, error });
+  ({ format, variant: null, stays: [], skipped: 0, coHostPayouts: 0, error });
 
 export function parsePlatformCsv(text: string): PlatformCsvResult {
   const rows = splitCsv(text ?? '');
@@ -237,7 +273,13 @@ export function parsePlatformCsv(text: string): PlatformCsvResult {
 
   const col = isAirbnb ? air : bk;
   const get = (r: string[], f: Field) => (col[f] == null ? '' : (r[col[f]!] ?? '').trim());
-  const order = dateOrderOf(body.flatMap(r => [get(r, 'start'), get(r, 'end')]), greek ? 'dmy' : 'mdy');
+  // Booking.com: όπως πριν. Airbnb: από τα δεδομένα, ποτέ από τη γλώσσα.
+  const fallback = isAirbnb ? defaultDateOrder('earnings') : greek ? 'dmy' : 'mdy';
+  const order = dateOrderOf(
+    body.flatMap(r => [get(r, 'start'), get(r, 'end'), get(r, 'date')]),
+    body.map(r => ({ start: get(r, 'start'), end: get(r, 'end'), nights: Math.round(parseMoney(get(r, 'nights'))) })),
+    fallback,
+  );
 
   // ── Πρώτο πέρασμα: οι γραμμές κάθε κωδικού, όποια σειρά κι αν έχουν ──────
   type Acc = {
@@ -245,15 +287,23 @@ export function parsePlatformCsv(text: string): PlatformCsvResult {
     gross: number; feeCol: number; amountCol: number; taxes: number; hasAmount: boolean; hasGross: boolean;
   };
   const byCode = new Map<string, Acc>();
-  let skipped = 0, sawPayout = false;
+  const passTaxes = new Map<string, number>();
+  let skipped = 0, sawPayout = false, coHostPayouts = 0;
 
   for (const r of body) {
     const type = normHeader(get(r, 'type'));
     if (PAYOUT_TYPES.has(type)) { sawPayout = true; continue; }
+    if (isAirbnb && CO_HOST_TYPE.test(type)) { coHostPayouts++; continue; }
     const code = get(r, 'code');
     if (!code) { if (get(r, 'paidOut')) sawPayout = true; continue; }
     const currency = get(r, 'currency').toUpperCase();
     if (currency && currency !== 'EUR' && currency !== '€') return fail('currency', isAirbnb ? 'airbnb' : 'booking');
+
+    if (isAirbnb && PASS_THROUGH_TYPES.has(type)) {
+      const t = Math.abs(parseMoney(get(r, 'amount'))) || Math.abs(parseMoney(get(r, 'gross')));
+      passTaxes.set(code, (passTaxes.get(code) ?? 0) + t);
+      continue;
+    }
 
     let gross = 0, fee = 0, net = 0, hasAmount = false, hasGross = false;
     const taxes = Math.abs(parseMoney(get(r, 'taxes')));
@@ -300,6 +350,7 @@ export function parsePlatformCsv(text: string): PlatformCsvResult {
   const stays: PlatformStay[] = [];
   for (const [code, a] of byCode) {
     if (!a.checkIn || !a.checkOut) { skipped++; continue; }
+    a.taxes += passTaxes.get(code) ?? 0;
     const gross = r2(a.gross);
     // Η προμήθεια είναι ό,τι κράτησε η πλατφόρμα: ακαθάριστο μείον καθαρό,
     // όταν το φύλλο δίνει και τα δύο. Αλλιώς η στήλη της.
@@ -314,7 +365,7 @@ export function parsePlatformCsv(text: string): PlatformCsvResult {
   stays.sort((x, y) => x.checkIn.localeCompare(y.checkIn) || x.code.localeCompare(y.code));
 
   const variant = isBooking || sawPayout || air.paidOut != null ? 'payouts' : 'transactions';
-  const res: PlatformCsvResult = { format: channel, variant, stays, skipped };
+  const res: PlatformCsvResult = { format: channel, variant, stays, skipped, coHostPayouts };
   if (!stays.length) res.error = 'no-stays';
   return res;
 }
@@ -326,3 +377,7 @@ export function summarizeStays(stays: readonly PlatformStay[]): StaysSummary {
   for (const x of stays) { s.nights += x.nights; s.gross += x.gross; s.fee += x.fee; s.taxesWithheld += x.taxesWithheld; s.net += x.net; }
   return { ...s, gross: r2(s.gross), fee: r2(s.fee), taxesWithheld: r2(s.taxesWithheld), net: r2(s.net) };
 }
+
+export type CsvLayout = 'earnings' | 'transactions' | 'reservations';
+/** Η σειρά που ισχύει όταν το αρχείο δεν τη δείχνει: ΜΜ/ΗΗ στα Κέρδη και στις Συναλλαγές, ΗΗ/ΜΜ στις Κρατήσεις. */
+export const defaultDateOrder = (layout: CsvLayout): DateOrder => (layout === 'reservations' ? 'dmy' : 'mdy');

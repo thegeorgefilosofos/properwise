@@ -4,7 +4,7 @@
 // Φυλάγεται μόνο αφού η ΑΑΔΕ το δεχτεί. Σβήνεται μόλις η ΑΑΔΕ το απορρίψει.
 // Η απόφαση δεν επιστρέφει ποτέ το ίδιο το κλειδί.
 import { readFileSync } from 'node:fs'
-import { credsFromBody, afterRun, probeVerdict } from './mydataKeys.ts'
+import { credsFromBody, afterRun, probeVerdict, testNameHash, gateVerdict, TEST_MAX_PER_HOUR, TEST_MAX_NAMES_PER_DAY } from './mydataKeys.ts'
 
 let pass = 0, fail = 0
 const ok = (name: string, cond: boolean) => { if (cond) pass++; else { fail++; console.error('✗ ' + name) } }
@@ -58,5 +58,31 @@ ok('νέο κλειδί χωρίς keyAccepted (παλιός κινητήρας)
   ok('έλεγχος: η απάντηση δεν κουβαλά σώμα της ΑΑΔΕ', !JSON.stringify(v401).includes('Access Key'))
 }
 
-console.log(`mydataKeys: ${pass} ✓ · ${fail} ✗`)
-if (fail) process.exit(1)
+// ── ΤΟ ΔΙΚΟ ΜΑΣ ΟΡΙΟ ΣΤΟΝ ΕΛΕΓΧΟ (απόφαση ιδιοκτήτη 8/12/2026) ───────────────────
+// Η ΑΑΔΕ φρενάρει ανά κλειδί, όχι ανά δικό μας χρήστη: χωρίς όριο εδώ ο έλεγχος
+// θα έλεγχε κλεμμένα κλειδιά. Τα νούμερα ζουν εδώ και πάνε στη βάση ως ορίσματα.
+void (async () => {
+  ok('όριο: 5 δοκιμές την ώρα', TEST_MAX_PER_HOUR === 5)
+  ok('όριο: 3 διαφορετικά ονόματα το εικοσιτετράωρο', TEST_MAX_NAMES_PER_DAY === 3)
+  const U = '5e000000-0000-4000-8000-0000000000a1'
+  const h = await testNameHash(U, 'user-s')
+  ok('όνομα: κατακερματισμός 64 δεκαεξαδικών, χωρίς το όνομα μέσα', /^[0-9a-f]{64}$/.test(h) && !h.includes('user'))
+  ok('όνομα: ίδιο όνομα, ίδιος κατακερματισμός (και με κενά γύρω)', h === await testNameHash(U, ' user-s '))
+  ok('όνομα: άλλο όνομα, άλλος κατακερματισμός', h !== await testNameHash(U, 'user-t'))
+  ok('όνομα: άλλος χρήστης, άλλος κατακερματισμός (αλάτι)', h !== await testNameHash('5e000000-0000-4000-8000-0000000000b2', 'user-s'))
+  ok('πύλη: χωράει → περνά', gateVerdict({ allowed: true }).ok === true)
+  const lim = gateVerdict({ allowed: false, reason: 'attempts', retry_at: '2026-12-08T11:30:00+00:00' })
+  ok('πύλη: ξεπέρασε το όριο → rate_local με την ώρα', !lim.ok && lim.reason === 'rate_local' && lim.retryAt === '2026-12-08T11:30:00.000Z')
+  const lim2 = gateVerdict({ allowed: false, reason: 'names' })
+  ok('πύλη: ξεπέρασε χωρίς ώρα → rate_local χωρίς ώρα', !lim2.ok && lim2.reason === 'rate_local' && lim2.retryAt === undefined)
+  for (const bad of [null, undefined, {}, 'x', { allowed: 'true' }, { allowed: false, retry_at: 'ΛΑΘΟΣ' }]) {
+    ok(`πύλη: ανάγνωση ${JSON.stringify(bad)} → δεν περνά (κλείνει προς την ασφάλεια)`, !gateVerdict(bad).ok)
+  }
+  const src = readFileSync(new URL('../mydata-sync/index.ts', import.meta.url), 'utf8')
+  const test = src.slice(src.indexOf("if (action === 'test') {"), src.indexOf("if (action === 'self') {"))
+  ok('index: η πύλη καλείται πριν από το αίτημα στην ΑΑΔΕ', test.includes('mydata_test_gate') && test.indexOf('mydata_test_gate') < test.indexOf('probeUrl('))
+  ok('index: η πύλη παίρνει κατακερματισμό, όχι το κλειδί', test.includes('p_name_hash') && !/mydata_test_gate[^)]*src\.creds\.key/.test(test))
+})().then(() => {
+  console.log(`mydataKeys: ${pass} ✓ · ${fail} ✗`)
+  if (fail) process.exit(1)
+})

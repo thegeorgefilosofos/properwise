@@ -144,6 +144,11 @@ export default function StayCsvImport({ file, properties, userId, supabase, defa
               {parsed.skipped === 1 ? 'Μία κράτηση χωρίς ποσό ή ημερομηνίες δεν περνά' : `${parsed.skipped} κρατήσεις χωρίς ποσό ή ημερομηνίες δεν περνούν`}, π.χ. ακυρωμένη με πλήρη επιστροφή.
             </p>
           )}
+          {parsed.coHostPayouts > 0 && (
+            <p style={{ ...TT.caption, margin: 0 }}>
+              {parsed.coHostPayouts === 1 ? 'Μία πληρωμή συνδιαχειριστή δεν μετράει στο εισόδημα' : `${parsed.coHostPayouts} πληρωμές συνδιαχειριστή δεν μετράνε στο εισόδημα`}.
+            </p>
+          )}
         </>
       )}
     </Modal>
