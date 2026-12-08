@@ -30,6 +30,7 @@ import { confirmDialog } from '@/components/confirmBus';
 import { notify, notifyError } from '@/components/Toast';
 import { athensToday } from '@/lib/core/time';
 import { MFA_REQUIRED } from '@/lib/auth/mfa';
+import { rateLocalLine } from '@/lib/mydata/testLimit';
 import * as mydata from '@/lib/data/mydata';
 import * as accountantLink from '@/lib/data/accountantLink';
 import { myAccountants } from '@/lib/data/accountant';
@@ -63,6 +64,7 @@ function fail(reason: string | null | undefined, retryAt?: string | null): strin
     case 'auth': return 'Η ΑΑΔΕ δεν δέχτηκε το όνομα χρήστη ή το κλειδί. Αντέγραψέ τα ξανά από τη λίστα «Χρήστες».';
     case 'key_rejected': return 'Η ΑΑΔΕ δεν δέχεται πια το κλειδί και το σβήσαμε. Βγάλε νέο στη λίστα «Χρήστες» και επικόλλησέ το εδώ.';
     case 'rate': return retryAt ? `Η ΑΑΔΕ ζητά παύση. Δοκίμασε ξανά στις ${hhmm(retryAt)}.` : 'Η ΑΑΔΕ ζητά παύση. Δοκίμασε ξανά σε λίγα λεπτά.';
+    case 'rate_local': return rateLocalLine(retryAt, hhmm);
     case 'bad_user': return 'Το όνομα χρήστη γράφεται χωρίς κενά.';
     case 'bad_key_shape': return 'Το κλειδί έχει μόνο λατινικά γράμματα και ψηφία, χωρίς κενά.';
     case 'no_key': return 'Επικόλλησε όνομα χρήστη και κλειδί.';

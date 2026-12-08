@@ -59,3 +59,32 @@ export function probeVerdict(status: number | null, body: string, retryAfter: st
   if (v.code === 'ok' && parseRequestedDoc(body).ok) return { ok: true }
   return { ok: false, reason: 'down' }
 }
+
+// ── ΤΟ ΔΙΚΟ ΜΑΣ ΟΡΙΟ ΣΤΟΝ ΕΛΕΓΧΟ ΣΥΝΔΕΣΗΣ (απόφαση ιδιοκτήτη 8/12/2026) ──────────
+// Η ΑΑΔΕ φρενάρει ανά κλειδί, όχι ανά δικό μας χρήστη: χωρίς όριο εδώ ο έλεγχος
+// θα έλεγχε κλεμμένα κλειδιά. Η μέτρηση ζει στη βάση (`mydata_test_gate`,
+// 20261208100000)· τα νούμερα ζουν ΜΟΝΟ εδώ και πάνε σε αυτήν ως ορίσματα.
+// Μετρά κάθε δοκιμή, ακόμη και την αποτυχημένη· η άρνηση δεν μετρά.
+export const TEST_MAX_PER_HOUR = 5
+export const TEST_MAX_NAMES_PER_DAY = 3
+
+/**
+ * Τι φυλάγεται για το όνομα χρήστη της ΑΑΔΕ: sha256 αλατισμένο με τον χρήστη μας,
+ * 64 δεκαεξαδικά. Ποτέ το ίδιο το όνομα, ποτέ το κλειδί.
+ */
+export async function testNameHash(user: string, aadeUserId: string): Promise<string> {
+  const bytes = new TextEncoder().encode(`mydata-test:${user}:${aadeUserId.trim()}`)
+  const digest = await crypto.subtle.digest('SHA-256', bytes)
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')
+}
+
+/** Η απάντηση της πύλης: περνά, ή `rate_local` με την ώρα που ελευθερώνεται θέση. */
+export type GateVerdict = { ok: true } | { ok: false; reason: 'rate_local'; retryAt?: string }
+
+export function gateVerdict(data: unknown): GateVerdict {
+  const d = (data && typeof data === 'object' ? data : {}) as { allowed?: unknown; retry_at?: unknown }
+  if (d.allowed === true) return { ok: true }
+  // Ό,τι δεν είναι ρητό «allowed: true» κλείνει: μέτρο ασφαλείας, όχι ευγένεια.
+  const t = typeof d.retry_at === 'string' ? new Date(d.retry_at) : null
+  return t && Number.isFinite(t.getTime()) ? { ok: false, reason: 'rate_local', retryAt: t.toISOString() } : { ok: false, reason: 'rate_local' }
+}

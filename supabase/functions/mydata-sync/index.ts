@@ -17,6 +17,8 @@
 //                           αίτημα RequestDocs (`probeUrl`) με το κλειδί του σώματος.
 //                           Καμία εγγραφή στη βάση, τίποτα δεν φυλάγεται.
 //                           Απαντά μόνο ok ή κωδικό (auth / rate / down).
+//                           Δικό μας όριο (8/12/2026): ανά χρήστη, με `rate_local` και
+//                           ώρα· μετρά και η αποτυχημένη δοκιμή (mydataKeys.ts).
 //
 // ΑΝΑ ΠΕΛΑΤΗ (ιδιοκτήτης 24/11/2026): «Όχι όλων των πελατών, ξεχωριστά του
 // κάθε πελάτη». Καμία κλήση «για όλους». Ο πελάτης ελέγχεται εδώ (δικός του,
@@ -48,7 +50,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.119.2'
 import { reportEdgeError } from '../_shared/report.ts'
 import { mydataBase, PARSER_VERSION, probeUrl, aadeHeaders, athensIso } from '../_shared/mydata.ts'
 import { runClient, clientCanFetch, CLIENT_RE, type Store, type EngineDeps, type Credentials, type RunResult } from '../_shared/mydataEngine.ts'
-import { credsFromBody, afterRun, probeVerdict } from '../_shared/mydataKeys.ts'
+import { credsFromBody, afterRun, probeVerdict, testNameHash, gateVerdict, TEST_MAX_PER_HOUR, TEST_MAX_NAMES_PER_DAY } from '../_shared/mydataKeys.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SERVICE_KEY  = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -234,6 +236,17 @@ Deno.serve(async (req) => {
       const src = credsFromBody(body)
       if (src.kind === 'bad') return json({ ok: false, reason: src.reason }, 400)
       if (src.kind !== 'body') return json({ ok: false, reason: 'no_key' }, 400)
+      // Το ΔΙΚΟ ΜΑΣ όριο (ιδιοκτήτης 8/12/2026): ο έλεγχος δεν γίνεται μαντείο για
+      // κλεμμένα κλειδιά. Μετρά πριν από το αίτημα, άρα μετρά και η αποτυχημένη
+      // δοκιμή. Στη βάση πάει μόνο κατακερματισμός του ονόματος, ποτέ το κλειδί.
+      // Αν η βάση δεν απαντά, ο έλεγχος δεν γίνεται (κλείνει προς την ασφάλεια).
+      const { data: gate, error: gateErr } = await admin.rpc('mydata_test_gate', {
+        p_user: me, p_name_hash: await testNameHash(me, src.creds.aadeUserId),
+        p_max_attempts: TEST_MAX_PER_HOUR, p_max_names: TEST_MAX_NAMES_PER_DAY,
+      })
+      if (gateErr) throw new Error('db_gate')
+      const allowed = gateVerdict(gate)
+      if (!allowed.ok) return json(allowed, 429)
       let status: number | null = null, text = '', retryAfter: string | null = null
       const ctrl = new AbortController()
       const timer = setTimeout(() => ctrl.abort(), 15_000)
