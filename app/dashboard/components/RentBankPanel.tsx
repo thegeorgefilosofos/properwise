@@ -1,6 +1,6 @@
 'use client';
 // ═══════════════════════════════════════════════════════════════════════════
-// ΕΝΟΙΚΙΟ ΜΕΣΩ ΤΡΑΠΕΖΑΣ: ΛΟΓΑΡΙΑΣΜΟΣ, ΑΝΤΙΓΡΑΦΟ ΚΙΝΗΣΗΣ, «ΕΞΟΦΛΗΘΗΚΕ», ΑΠΟΔΕΙΞΗ
+// «ΕΝΟΙΚΙΟ: ΠΛΗΡΩΜΗ ΜΕΣΩ ΤΡΑΠΕΖΑΣ»: ΛΟΓΑΡΙΑΣΜΟΣ, ΑΝΤΙΓΡΑΦΟ ΚΙΝΗΣΗΣ, «ΕΞΟΦΛΗΘΗΚΕ», ΑΠΟΔΕΙΞΗ
 // ─────────────────────────────────────────────────────────────────────────
 // Τρία πράγματα σε μία κάρτα, στην καρτέλα Ενοικιαστή:
 //
@@ -49,7 +49,9 @@ interface Pending { p: RentPayment; line: StatementLine; by: MatchBy | 'manual' 
 
 const monthOf = (p: Pick<RentPayment, 'period_month' | 'period_year'>) => `${MONTHS_NOM[p.period_month - 1] ?? ''} ${p.period_year}`;
 
-export default function RentBankPanel({ userId, propertyLabel, tenants, payments, onChanged }: {
+export default function RentBankPanel({ title = 'Ενοίκιο: πληρωμή μέσω τράπεζας', userId, propertyLabel, tenants, payments, onChanged }: {
+  /** «Ενοίκιο: πληρωμή μέσω τράπεζας»· στα αγγλικά το δίνει η καρτέλα (TENANTS_EN.bankCard). */
+  title?: string;
   userId: string;
   propertyLabel: string;
   tenants: Tenant[];
@@ -251,7 +253,7 @@ export default function RentBankPanel({ userId, propertyLabel, tenants, payments
   return (
     <section data-rent-bank style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: 20, margin: '0 0 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-        <h2 style={{ margin: 0, fontSize: 'var(--fs-md)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans }}>Ενοίκιο μέσω τράπεζας</h2>
+        <h2 style={{ margin: 0, fontSize: 'var(--fs-md)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans }}>{title}</h2>
         {/* Το ανέβασμα στην κορυφή μόνο όταν υπάρχει λογαριασμός· πριν, πρώτα ο λογαριασμός. */}
         {payee !== undefined && !edit && hasAccount && upload('secondary')}
         <input ref={fileRef} type="file" accept=".csv,.txt,.xlsx,.xls,text/csv" style={{ display: 'none' }}

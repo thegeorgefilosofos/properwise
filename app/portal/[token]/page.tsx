@@ -92,7 +92,7 @@ export default function TenantPortal() {
   const [declareBusyId, setDeclareBusyId] = useState<string | null>(null);
   const [declareErr, setDeclareErr] = useState('');
   const [copied, setCopied] = useState(false);
-  /** Ποια δόση πληρώνεται στο «Πλήρωσε ενοίκιο». Χωρίς επιλογή: η παλαιότερη που δεν δηλώθηκε. */
+  /** Ποια δόση πληρώνεται στα στοιχεία πληρωμής (PayRent). Χωρίς επιλογή: η παλαιότερη που δεν δηλώθηκε. */
   const [payId, setPayId] = useState<string | null>(null);
 
   const MAX_PHOTOS = 5;

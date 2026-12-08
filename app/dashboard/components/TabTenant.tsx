@@ -887,12 +887,12 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
             </div>
           )}
 
-          {/* ΕΝΟΙΚΙΟ ΜΕΣΩ ΤΡΑΠΕΖΑΣ: λογαριασμός είσπραξης, αντίγραφο κίνησης, απόδειξη.
+          {/* «ΕΝΟΙΚΙΟ: ΠΛΗΡΩΜΗ ΜΕΣΩ ΤΡΑΠΕΖΑΣ»: λογαριασμός είσπραξης, αντίγραφο κίνησης, απόδειξη.
               ΚΑΤΩ από τους ενοικιαστές, όχι πάνω τους: πρώτα ποιος μένει και τι
               χρωστά, μετά η τράπεζα. Πάνω από τη λίστα έσπρωχνε την κάρτα του
               ενοικιαστή στη γωνία της Νόας στο πρώτο κάδρο (360 και 375,
               e2e:noa, «Άνοιγμα καρτέλας: Μισθωτής»). */}
-          {tenants.some(t=>!isPastTenant(t))&&<div style={{ marginTop:16 }}><RentBankPanel userId={userId} propertyLabel={propName} tenants={tenants.filter(t=>!isPastTenant(t))} payments={payments} onChanged={refresh}/></div>}
+          {tenants.some(t=>!isPastTenant(t))&&<div style={{ marginTop:16 }}><RentBankPanel title={E?.bankCard} userId={userId} propertyLabel={propName} tenants={tenants.filter(t=>!isPastTenant(t))} payments={payments} onChanged={refresh}/></div>}
 
           {/* Ιστορικό ενοικιαστών: πορεία ενοικίου ανά μίσθωση */}
           {(segment==='past'||segment==='all')&&rentHistory.length>=2&&(

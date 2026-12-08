@@ -167,6 +167,8 @@ export const TENANTS_EN = {
   pendingRent: (amount: string, from: string) => `Rent goes to ${amount} from ${from}`,
   endsIn: (d: number) => `Lease ends in ${days(d)}`,
   history: ['Tenant history', 'Monthly rent for each lease'],
+  /** Ο τίτλος της κάρτας «Ενοίκιο: πληρωμή μέσω τράπεζας» (RentBankPanel). */
+  bankCard: 'Rent: bank transfer payment',
 
   // ── Η σύνοψη ────────────────────────────────────────────────────────────
   summary: {
