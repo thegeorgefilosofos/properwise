@@ -1,0 +1,3 @@
+﻿Date,Type,Airbnb account ID,Payout ID,Confirmation code,Start date,Nights,Guest,Listing,Internal listing name,Listing ID,Details,Reference code,Currency,Amount,Paid out,Host service fee,Cleaning fee,Earnings year
+04/12/2024,Payout,,PAYOUT0001,,,,,,,,Transfer to bank ****0000,,EUR,,414.00,,,2024
+04/11/2024,Reservation,,PAYOUT0001,HMIDS00001,04/02/2024,3,Synthetic Guest,Loft Athens,Loft,LID0001,,,EUR,414.00,,36.00,40.00,2024

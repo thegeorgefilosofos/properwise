@@ -1286,6 +1286,19 @@ export interface ReminderPayTokensRow {
   created_at: string;
 }
 
+export interface RentBankMatchesRow {
+  id: string;
+  user_id: string;
+  rent_payment_id: string;
+  booked_on: string;
+  amount: number;
+  payer: string | null;
+  reference: string | null;
+  matched_by: string;
+  line_key: string | null;
+  created_at: string;
+}
+
 export interface RentComparablesRow {
   id: string;
   property_id: string | null;
@@ -1319,6 +1332,13 @@ export interface RentConfigRow {
   lease_start: string | null;
   lease_end: string | null;
   updated_at: string | null;
+}
+
+export interface RentPayeeRow {
+  user_id: string;
+  iban: string;
+  beneficiary: string;
+  updated_at: string;
 }
 
 export interface RentPaymentsRow {
@@ -1824,8 +1844,10 @@ export interface Tables {
   referrals: ReferralsRow;
   reminder_dismissals: ReminderDismissalsRow;
   reminder_pay_tokens: ReminderPayTokensRow;
+  rent_bank_matches: RentBankMatchesRow;
   rent_comparables: RentComparablesRow;
   rent_config: RentConfigRow;
+  rent_payee: RentPayeeRow;
   rent_payments: RentPaymentsRow;
   report_branding: ReportBrandingRow;
   scan_usage: ScanUsageRow;
