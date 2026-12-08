@@ -1267,6 +1267,13 @@ export interface ReferralsRow {
   activated_at: string | null;
 }
 
+export interface ReminderDismissalsRow {
+  user_id: string;
+  kind: string;
+  year: number;
+  created_at: string;
+}
+
 export interface ReminderPayTokensRow {
   id: string | null;
   user_id: string;
@@ -1377,6 +1384,14 @@ export interface SignupFunnelRow {
   mobile: boolean;
   n: number;
   entry: string;
+}
+
+export interface StayListingLinksRow {
+  user_id: string;
+  channel: string;
+  listing_key: string;
+  property_id: string;
+  created_at: string;
 }
 
 export interface StoragePurgeQueueRow {
@@ -1807,6 +1822,7 @@ export interface Tables {
   referral_partners: ReferralPartnersRow;
   referral_rewards: ReferralRewardsRow;
   referrals: ReferralsRow;
+  reminder_dismissals: ReminderDismissalsRow;
   reminder_pay_tokens: ReminderPayTokensRow;
   rent_comparables: RentComparablesRow;
   rent_config: RentConfigRow;
@@ -1815,6 +1831,7 @@ export interface Tables {
   scan_usage: ScanUsageRow;
   send_quota: SendQuotaRow;
   signup_funnel: SignupFunnelRow;
+  stay_listing_links: StayListingLinksRow;
   storage_purge_queue: StoragePurgeQueueRow;
   support_ack_log: SupportAckLogRow;
   tenant_comm_log: TenantCommLogRow;
