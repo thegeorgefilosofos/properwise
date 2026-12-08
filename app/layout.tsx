@@ -10,7 +10,7 @@ import { ToastHost } from "@/components/Toast";
 import ErrorListener from "@/components/ErrorListener";
 import JustifyPolish from "@/components/JustifyPolish";
 import { ConfirmHost } from "@/components/ConfirmDialog";
-import { SITE, PRODUCT_NAME, PRODUCT_TAGLINE, SHARE_IMAGE, HOME_TITLE } from "@/lib/core/site";
+import { SITE, PRODUCT_NAME, PRODUCT_TAGLINE, SHARE_IMAGE, HOME_TAB_TITLE } from "@/lib/core/site";
 import { PUB_MODE_KEY } from '@/lib/core/pubMode';
 import { THEME_COLOR } from "@/lib/core/themeColor";
 import { A11Y_INIT_SCRIPT } from "@/lib/core/a11yPrefs";
@@ -21,7 +21,7 @@ const TITLE = PRODUCT_NAME;
 const DESCRIPTION = PRODUCT_TAGLINE;
 // Η ΚΑΡΤΑ ΚΟΙΝΟΠΟΙΗΣΗΣ ΛΕΕΙ ΟΣΑ ΚΑΙ Η ΕΙΚΟΝΑ ΤΗΣ. Κάθε σελίδα χωρίς δικό της
 // `openGraph` δείχνει την κάρτα «home», που γράφει τον τίτλο της αρχικής.
-const SHARE_TITLE = `${PRODUCT_NAME} · ${HOME_TITLE}`;
+const SHARE_TITLE = `${PRODUCT_NAME} · ${HOME_TAB_TITLE}`;
 
 export const metadata: Metadata = {
   // ═══════════════════════════════════════════════════════════════════════

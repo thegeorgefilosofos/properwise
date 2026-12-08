@@ -1,89 +1,77 @@
 'use client';
 
 import { useEffect } from 'react';
-import { fe } from '@/lib/core/format';
 
 // ═══════════════════════════════════════════════════════════════════════════
-// ΤΟ ΒΑΘΟΣ ΤΗΣ ΣΚΗΝΗΣ ΚΑΙ ΤΩΝ ΤΗΛΕΦΩΝΩΝ: ΔΕΙΚΤΗΣ ΚΑΙ ΚΥΛΙΣΗ ΣΕ ΤΡΕΙΣ ΜΕΤΑΒΛΗΤΕΣ CSS
+// Η ΚΛΙΣΗ ΤΟΥ ΤΟΠΟΓΡΑΦΙΚΟΥ ΑΠΟ ΤΟΝ ΔΕΙΚΤΗ (v7, 08/12/2026)
 // ─────────────────────────────────────────────────────────────────────────
-// Κανένα 3D πακέτο. Το τηλέφωνο είναι CSS (`perspective`, `preserve-3d`) και
-// αυτό το συστατικό γράφει μόνο τρεις αριθμούς σε κάθε `[data-depth]`:
-//   --hm-px, --hm-py   πού είναι ο δείκτης, από −0,5 ως 0,5 (μόνο με ποντίκι)
-//   --hm-sy         πού είναι το στοιχείο ως προς το κέντρο της οθόνης
-// Το CSS (HomeStyles) τους μετατρέπει σε κλίση. Ενα `requestAnimationFrame`
-// ανά καρέ το πολύ, ακροατές `passive`, καμία διάταξη: μόνο `transform`.
+// Μόνο δείκτης, καμία κύλιση: η κίνηση στην κύλιση ζει στο CSS με
+// `animation-timeline: view()` και ο ακροατής κύλισης της v6 έφυγε.
 //
-// Με μειωμένη κίνηση (του συστήματος ή των Ρυθμίσεων, `data-motion`) δεν
-// ξεκινά καν: οι μεταβλητές μένουν στο μηδέν και η κλίση μένει η στατική.
-// Δεν αποδίδει τίποτα στο DOM.
+// Ο δείκτης μετριέται ως προς το ορθογώνιο του hero, από −0,5 ως 0,5. Ένα
+// ελατήριο κρίσιμης απόσβεσης (ω = 14) τον ακολουθεί και γράφει transform
+// κατευθείαν στα επίπεδα του `.hm-survey`: η σκηνή γέρνει ως ±3° και κάθε
+// επίπεδο (`data-layer` 0, 1, 2: μακέτα, γραμμές, κάρτες) μετακινείται λίγο
+// περισσότερο από το από κάτω του, γι' αυτό υπάρχει παράλλαξη. Κανένα CSS
+// transition σε αυτά τα transform: το ελατήριο είναι η μόνη πηγή κίνησης.
+// Ο βρόχος σταματά όταν η σκηνή ησυχάσει.
+//
+// Δεν ξεκινά σε οθόνες έως 640, χωρίς ποντίκι ή με μειωμένη κίνηση: εκεί το
+// τοπογραφικό μένει επίπεδο.
 // ═══════════════════════════════════════════════════════════════════════════
-/** Μετρά ένα ποσό από το μηδέν ως την τιμή του, με τον ίδιο μορφοποιητή (fe) ή ως ακέραιο. */
-function roll(el: HTMLElement) {
-  const final = el.textContent ?? '';
-  const money = final.includes('€');
-  const m = final.match(/^(\D*)(\d[\d.]*(?:,\d+)?)(.*)$/);
-  if (!m) return;
-  const [, pre, num, post] = m;
-  const value = Number(num.replace(/\./g, '').replace(',', '.'));
-  if (!Number.isFinite(value) || value === 0) return;
-  if (!money && !Number.isInteger(value)) return;
-  const t0 = performance.now(), dur = 900;
-  const step = (t: number) => {
-    const k = Math.min(1, (t - t0) / dur);
-    const v = value * (1 - Math.pow(1 - k, 3));
-    el.textContent = k < 1 ? (money ? fe(v) : pre + String(Math.round(v)) + post) : final;
-    if (k < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
+const TILT = 3;                 // μοίρες, στο άκρο του hero
+const SHIFT = [0, 4, 10];       // εικονοστοιχεία ανά επίπεδο, στο άκρο
+const W0 = 14;                  // φυσική συχνότητα του ελατηρίου (rad/s)
 
 export default function HomeDepth() {
   useEffect(() => {
     const root = document.documentElement;
-    if (root.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    // ΑΡΙΘΜΟΙ ΠΟΥ ΜΕΤΡΑΝΕ ΩΣ ΤΗΝ ΤΙΜΗ ΤΟΥΣ (v6). Το HTML έχει ήδη το σωστό ποσό
-    // από τον διακομιστή· εδώ μόνο ξαναμετριέται από το μηδέν όταν το στοιχείο
-    // φανεί, με τα ίδια δεκαδικά και την ίδια ομαδοποίηση. Χωρίς JavaScript ή
-    // με μειωμένη κίνηση μένει το τελικό ποσό.
-    const io = new IntersectionObserver(entries => {
-      for (const e of entries) {
-        if (!e.isIntersecting) continue;
-        io.unobserve(e.target);
-        roll(e.target as HTMLElement);
-      }
-    }, { threshold: 0.6 });
-    document.querySelectorAll<HTMLElement>('[data-roll]').forEach(el => io.observe(el));
-    const els = [...document.querySelectorAll<HTMLElement>('[data-depth]')];
-    if (!els.length) return () => io.disconnect();
-    let raf = 0, px = 0, py = 0;
-    const tick = () => {
-      raf = 0;
-      const vh = innerHeight;
-      for (const el of els) {
-        const r = el.getBoundingClientRect();
-        if (r.bottom < -vh || r.top > 2 * vh) continue;
-        const sy = Math.max(-1, Math.min(1, (r.top + r.height / 2 - vh / 2) / vh));
-        el.style.setProperty('--hm-sy', sy.toFixed(3));
-        el.style.setProperty('--hm-px', px.toFixed(3));
-        el.style.setProperty('--hm-py', py.toFixed(3));
+    if (root.dataset.motion === 'reduce') return;
+    const mq = matchMedia('(min-width: 641px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+    if (!mq.matches) return;
+    const hero = document.querySelector<HTMLElement>('.hm-hero');
+    const tilt = document.querySelector<HTMLElement>('.hm-sv-tilt');
+    if (!hero || !tilt) return;
+    const layers = [...tilt.querySelectorAll<HTMLElement>('[data-layer]')];
+
+    const s = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0 };
+    let raf = 0, last = 0;
+    const paint = () => {
+      tilt.style.transform = `rotateX(${(-s.y * 2 * TILT).toFixed(3)}deg) rotateY(${(s.x * 2 * TILT).toFixed(3)}deg)`;
+      for (const el of layers) {
+        const d = SHIFT[Number(el.dataset.layer) || 0] * 2;
+        el.style.transform = `translate3d(${(s.x * d).toFixed(2)}px, ${(s.y * d).toFixed(2)}px, 0)`;
       }
     };
-    const ask = () => { if (!raf) raf = requestAnimationFrame(tick); };
+    const step = (t: number) => {
+      const dt = Math.min(0.05, last ? (t - last) / 1000 : 1 / 60);
+      last = t;
+      // x'' = −ω²(x − x*) − 2ωx'  (κρίσιμη απόσβεση: χωρίς υπερακόντιση)
+      for (const k of ['x', 'y'] as const) {
+        const v = k === 'x' ? 'vx' : 'vy', target = k === 'x' ? s.tx : s.ty;
+        const a = -W0 * W0 * (s[k] - target) - 2 * W0 * s[v];
+        s[v] += a * dt;
+        s[k] += s[v] * dt;
+      }
+      paint();
+      const calm = Math.abs(s.x - s.tx) + Math.abs(s.y - s.ty) + Math.abs(s.vx) + Math.abs(s.vy) < 1e-4;
+      raf = calm ? 0 : requestAnimationFrame(step);
+      if (calm) last = 0;
+    };
+    const kick = () => { if (!raf) raf = requestAnimationFrame(step); };
     const move = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
-      px = e.clientX / innerWidth - 0.5;
-      py = e.clientY / innerHeight - 0.5;
-      ask();
+      const r = hero.getBoundingClientRect();
+      s.tx = Math.max(-0.5, Math.min(0.5, (e.clientX - r.left) / r.width - 0.5));
+      s.ty = Math.max(-0.5, Math.min(0.5, (e.clientY - r.top) / r.height - 0.5));
+      kick();
     };
-    addEventListener('scroll', ask, { passive: true });
-    addEventListener('resize', ask, { passive: true });
-    addEventListener('pointermove', move, { passive: true });
-    ask();
+    const leave = () => { s.tx = 0; s.ty = 0; kick(); };
+    hero.addEventListener('pointermove', move, { passive: true });
+    hero.addEventListener('pointerleave', leave, { passive: true });
     return () => {
-      io.disconnect();
-      removeEventListener('scroll', ask);
-      removeEventListener('resize', ask);
-      removeEventListener('pointermove', move);
+      hero.removeEventListener('pointermove', move);
+      hero.removeEventListener('pointerleave', leave);
       if (raf) cancelAnimationFrame(raf);
     };
   }, []);

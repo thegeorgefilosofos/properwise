@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import Link from 'next/link';
+import { METHOD_PATH } from '@/app/thema/hubs';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { ACCOUNTANT_LINK_DAYS } from '@/lib/data/accountantLink';
-import { ATAK_DIGITS } from '@/lib/property/atak';
 import { DEMO_PROPERTY, demoEnfia, demoRents, demoSummary } from '@/lib/demo/sample';
 import { MONTHS_NOM } from '@/lib/core/months';
 import { taxObligationsHorizon, type TaxObligation } from '@/lib/tax/greekTaxCalendar';
@@ -100,78 +101,96 @@ const AppBar = ({ title, sub }: { title: string; sub?: string }) => (
 );
 
 // ═══════════════════════════════════════════════════════════════════════════
-// Η ΣΚΗΝΗ ΤΟΥ HERO (v5, 07/12/2026): ΤΟ Ε9 ΓΙΝΕΤΑΙ ΑΚΙΝΗΤΟ, ΕΝΦΙΑ ΚΑΙ ΠΡΟΘΕΣΜΙΑ
+// ΤΟ HERO: Η ΠΟΛΥΚΑΤΟΙΚΙΑ ΚΑΙ ΤΡΙΑ ΣΤΟΙΧΕΙΑ ΤΟΥ ΑΚΙΝΗΤΟΥ ΣΟΥ (v7, 08/12/2026)
 // ─────────────────────────────────────────────────────────────────────────
-// Ένα αντικείμενο: μια βάση με λεπτή ακμή και σκιά επαφής, πάνω της το χαρτί
-// Ε9 και δίπλα του μια τακτοποιημένη στήλη με τις τρεις κάρτες της εφαρμογής
-// (ακίνητο, ΕΝΦΙΑ, επόμενη προθεσμία), σε τρία ίσα βήματα βάθους. Στην είσοδο
-// οι κάρτες βγαίνουν από το χαρτί πάνω σε έναν άξονα και κάθονται στη στήλη.
-// Σε ηρεμία δεν σκεπάζουν τίποτα. Είναι η μία στιγμή που έχει μόνο αυτό το προϊόν.
+// Μια κατάλευκη μακέτα αθηναϊκής πολυκατοικίας, χωρίς σημάδια πάνω της. Γύρω
+// της, σε ελεύθερο χώρο, τρεις κάρτες: το ακίνητο, ο ΕΝΦΙΑ του και η επόμενη
+// προθεσμία. Χωρίς γραμμές και χωρίς δείκτες προς το κτίριο.
 //
-// Όλα CSS 3D (`perspective`, `preserve-3d`), χωρίς βιβλιοθήκη και χωρίς εικόνα.
-// Το HomeDepth γράφει δείκτη και κύλιση (`--hm-px`, `--hm-py`, `--hm-sy`): η
-// σκηνή γέρνει με τον δείκτη και οι κάρτες ανεβαίνουν λίγο ακόμη όσο κυλάς.
-// Σε ηρεμία οι κάρτες είναι ήδη στη θέση τους και πλήρως ορατές. Η είσοδος
-// κινεί μόνο το βάθος, ποτέ τη διαφάνεια.
-//
-// Τα ποσά και οι ημερομηνίες βγαίνουν από τις ίδιες συναρτήσεις με την
-// εφαρμογή: `DEMO_PROPERTY`, `demoEnfia`, `taxObligationsHorizon`.
+// Η μακέτα είναι εικόνα που αποδόθηκε εκτός σύνδεσης (scripts/render-hero-model.mjs)
+// και δεν έχει ούτε αριθμό ούτε λέξη. Τα ποσά και οι ημερομηνίες από τις
+// συναρτήσεις της εφαρμογής, τη στιγμή της απόδοσης.
 // ═══════════════════════════════════════════════════════════════════════════
-export function HeroScene({ label }: { label: string }) {
+
+/** Τα στοιχεία των καρτών, από τον κώδικα, μία φορά για το hero και τα βήματα. */
+function cardData() {
   const year = Number(athensToday().slice(0, 4));
-  const enfia = demoEnfia(year).result.annual;
   const [next] = nextDeadlines(1);
-  const rows: [string, string][] = [
-    ['ΑΤΑΚ', '•'.repeat(ATAK_DIGITS)],
-    ['Τ.Κ.', DEMO_PROPERTY.postalCode],
-    ['Επιφάνεια', `${fn(DEMO_PROPERTY.sqm)}\u00a0τ.μ.`],
-    ['Έτος κατασκευής', String(DEMO_PROPERTY.yearBuilt)],
-    ['Όροφος', `${DEMO_PROPERTY.floor}ος`],
+  return { year, enfia: demoEnfia(year).result.annual, next };
+}
+
+/**
+ * Οι θέσεις των καρτών ως κλάσματα της εικόνας (υπολογιστής). Οι κάρτες έχουν
+ * το πλάτος του περιεχομένου τους και κάθονται σε ελεύθερο χώρο, σε τρίγωνο:
+ * ο ΕΝΦΙΑ πάνω αριστερά και το ακίνητο πάνω δεξιά, με τις πάνω ακμές τους
+ * στην ίδια γραμμή, λίγο πάνω από την εικόνα, στον ουρανό πάνω από τις
+ * ταράτσες. Η προθεσμία κάτω δεξιά, πάνω από το έδαφος. Ακίνητο και προθεσμία
+ * έχουν την ίδια δεξιά ακμή (r: απόσταση από τη δεξιά άκρη).
+ */
+const SLOTS: Record<'enfia' | 'prop' | 'due', { x?: number; r?: number; y: number }> = {
+  enfia: { x: .015, y: -.07 },
+  prop: { r: .015, y: -.07 },
+  due: { r: .015, y: .8 },
+};
+
+export function HeroSurvey({ label }: { label: string }) {
+  const { year, enfia, next } = cardData();
+  const cards: [keyof typeof SLOTS, ReactNode][] = [
+    ['prop', (<>
+      <div className="hm-fact-k">Παράδειγμα ακινήτου</div>
+      <div className="hm-fact-t">{DEMO_PROPERTY.name}</div>
+      <div className="hm-fact-m">{fn(DEMO_PROPERTY.sqm)}{' '}τ.μ. · {DEMO_PROPERTY.floor}ος όροφος · κτίριο του {DEMO_PROPERTY.yearBuilt}</div>
+    </>)],
+    ['enfia', (<>
+      <div className="hm-fact-k">ΕΝΦΙΑ {year}</div>
+      <div className="hm-fact-n">{fe(enfia)}</div>
+      <Link href={METHOD_PATH} className="hm-fact-m hm-fact-link">Υπολογίζεται από το Ε9 σου</Link>
+    </>)],
+    ...(next ? [['due', (<>
+      <div className="hm-fact-k">Προθεσμία</div>
+      <div className="hm-fact-n">{grDate(next.o.date)}</div>
+      <div className="hm-fact-m">{next.o.title} · {inDays(next.days)}</div>
+    </>)] as [keyof typeof SLOTS, ReactNode]] : []),
   ];
   return (
-    <figure className="hm-scene" aria-label={label} data-depth="">
-      <div className="hm-scene-in" aria-hidden="true" data-nohy="">
-        <div className="hm-desk" />
-        <div className="hm-e9">
-          <div className="hm-e9-top"><span>myAADE</span><span>Ε9</span></div>
-          <div className="hm-e9-t">Δήλωση στοιχείων ακινήτων</div>
-          <div className="hm-e9-s">Πίνακας 1 · {year}</div>
-          <div className="hm-e9-rows">
-            {rows.map(([k, v]) => (
-              <div key={k} className="hm-e9-row"><span>{k}</span><b>{v}</b></div>
-            ))}
-          </div>
-          <div className="hm-e9-lines"><i /><i /><i /><i /></div>
-          <div className="hm-e9-scan" />
-        </div>
-        <div className="hm-col">
-        <div className="hm-lift hm-lift-1">
-          <div className="hm-lift-k"><Ico d={I.home} size={14} />Ακίνητο</div>
-          <div className="hm-prop-name">{DEMO_PROPERTY.name}</div>
-          <div className="hm-muted">{DEMO_PROPERTY.address}</div>
-          <div className="hm-chips">
-            <span className="hm-chip">{fn(DEMO_PROPERTY.sqm)}{' '}τ.μ.</span>
-            <span className="hm-chip">{DEMO_PROPERTY.floor}ος όροφος</span>
-            <span className="hm-chip">{DEMO_PROPERTY.yearBuilt}</span>
-          </div>
-        </div>
-        <div className="hm-lift hm-lift-2">
-          <div className="hm-lift-k">ΕΝΦΙΑ {year}</div>
-          <div className="hm-lift-n" data-roll="">{fe(enfia)}</div>
-        </div>
-        {next && (
-          <div className="hm-lift hm-lift-3">
-            <div className="hm-lift-k"><Ico d={I.cal} size={14} />Επόμενη προθεσμία</div>
-            <div className="hm-lift-d">{next.o.title}</div>
-            <div className="hm-muted">{grDate(next.o.date)} · {inDays(next.days)}</div>
-          </div>
-        )}
+    <figure className="hm-survey" aria-label={label} data-depth="">
+      <div className="hm-sv-tilt">
+        <div className="hm-sv-board" data-layer="0" aria-hidden="true"><div className="hm-sv-img" /></div>
+        <div className="hm-sv-cards" data-layer="2">
+          {cards.map(([id, body], i) => {
+            const c = SLOTS[id];
+            // Δεξιά οι κάρτες σταματούν στην ακμή του πλέγματος της σελίδας, όχι
+            // στην άκρη της εικόνας που ξεχειλώνει (--hm-bleed).
+            const st = (c.r === undefined ? { left: `${c.x! * 100}%`, top: `${c.y * 100}%` } : { right: `calc(${c.r * 100}% + var(--hm-bleed))`, top: `${c.y * 100}%` }) as CSSProperties;
+            // Η κάρτα του ΕΝΦΙΑ έχει σύνδεσμο προς τη μεθοδολογία, άρα δεν κρύβεται
+            // από τον αναγνώστη οθόνης· οι άλλες δύο είναι εικονογράφηση.
+            return <div key={id} className={`hm-fact hm-fact-${i}`} style={st} aria-hidden={id === 'enfia' ? undefined : true}>{body}</div>;
+          })}
         </div>
       </div>
     </figure>
   );
 }
 
+/**
+ * ΤΑ ΤΡΙΑ ΒΗΜΑΤΑ ΜΕ ΤΗΝ ΙΔΙΑ ΦΩΤΟΓΡΑΦΙΣΗ. Ίδιο γραφείο, ίδιο φως, ίδια μακέτα
+ * με το hero (λήψεις «e9» και «model»). Βήμα 1: το Ε9 πάνω στη βάση. Βήμα 2:
+ * η πολυκατοικία, κατάλευκη. Βήμα 3: ο ΕΝΦΙΑ και η προθεσμία, με τις κάρτες
+ * του hero. Τα ποσά από τον κώδικα.
+ */
+export function StepVignette({ step }: { step: number }) {
+  if (step === 0) return <div className="hm-vig" aria-hidden="true"><div className="hm-vig-img hm-vig-e9" /></div>;
+  const { year, enfia, next } = cardData();
+  return (
+    <div className="hm-vig" aria-hidden="true">
+      <div className="hm-vig-img hm-vig-model" />
+      {step === 2 && (<>
+        <div className="hm-fact hm-fact-sm hm-vig-a"><div className="hm-fact-k">ΕΝΦΙΑ {year}</div><div className="hm-fact-n">{fe(enfia)}</div></div>
+        {next && <div className="hm-fact hm-fact-sm hm-vig-b"><div className="hm-fact-k">Προθεσμία</div><div className="hm-fact-n">{grDate(next.o.date)}</div></div>}
+      </>)}
+    </div>
+  );
+}
 /** Η υπενθύμιση: η επόμενη προθεσμία ως ειδοποίηση, με «Πλήρωσα» (lib/reminders/payLink.ts). */
 export function ReminderScreen() {
   const today = athensToday();
@@ -206,20 +225,18 @@ export function ReminderScreen() {
 export function RentScreen() {
   const s = demoSummary(athensToday());
   const rents = demoRents(s.year).slice(-3).reverse();
-  const late = rents.find(r => !r.paidDate.startsWith(String(s.year)));
   return (
     <>
       <AppBar title="Ενοίκια" sub={`${DEMO_PROPERTY.name} · ${s.year}`} />
       <div className="hm-sc-body">
         <div className="hm-card hm-hero-num">
           <div className="hm-muted">Εισπράχθηκαν μέσα στο {s.year}</div>
-          <div className="hm-big" data-roll="">{fe(s.collected)}</div>
-          {late && <div className="hm-muted">Ο {MONTHS_NOM[late.month - 1]} μπήκε στο {s.year + 1} και μετρά εκεί</div>}
+          <div className="hm-big">{fe(s.collected)}</div>
         </div>
         <div className="hm-card">
           {rents.map((r, i) => (
             <div key={r.month} className={i ? 'hm-row hm-row-line' : 'hm-row'}>
-              <span className="hm-grow">{MONTHS_NOM[r.month - 1]}<br /><small className="hm-muted">Μπήκε {grDate(r.paidDate)}</small></span>
+              <span className="hm-grow">{MONTHS_NOM[r.month - 1]}<br /><small className="hm-muted">Εισπράχθηκε {grDate(r.paidDate)}</small></span>
               <b>{fe(r.amount)}</b>
             </div>
           ))}
@@ -234,11 +251,8 @@ export function AccountantScreen() {
   const s = demoSummary(athensToday());
   return (
     <>
-      <AppBar title="Φάκελος λογιστή" sub={`Χρήση ${s.year}`} />
+      <AppBar title="Φάκελος λογιστή" sub={`Εισοδήματα του ${s.year}`} />
       <div className="hm-sc-body">
-        <div className="hm-card hm-card-ok">
-          <div className="hm-row"><span className="hm-grow">Δεν λείπει τίποτα</span></div>
-        </div>
         <div className="hm-card">
           <div className="hm-row"><span className="hm-grow hm-muted">Ενοίκια που εισπράχθηκαν</span><b>{fe(s.collected)}</b></div>
           <div className="hm-row hm-row-line"><span className="hm-grow hm-muted">Δαπάνες</span><b>{fe(s.expenses)}</b></div>
@@ -246,7 +260,7 @@ export function AccountantScreen() {
           <div className="hm-row hm-row-line"><span className="hm-grow hm-muted">Ε2 ανά ακίνητο</span><b>.xlsx</b></div>
         </div>
         <div className="hm-btn"><Ico d={I.link} size={15} />Αντιγραφή συνδέσμου</div>
-        <div className="hm-note">Ισχύει {ACCOUNTANT_LINK_DAYS} ημέρες · ανακαλείται όποτε θέλεις</div>
+        <div className="hm-note">Ισχύει {ACCOUNTANT_LINK_DAYS} ημέρες · μπορείς να τον ανακαλέσεις</div>
       </div>
     </>
   );

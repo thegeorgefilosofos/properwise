@@ -121,7 +121,7 @@ const NAV_EL = {
   pricing: ['/paketa', 'Τιμές'] as [string, string],
   about: ['/trust', 'Ποιοι είμαστε'] as [string, string],
   login: ['/login', 'Σύνδεση'] as [string, string],
-  signup: '/signup', calcs: 'Υπολογισμοί', allTools: 'Όλα τα εργαλεία', start: 'Ξεκίνα',
+  signup: '/signup', calcs: 'Υπολογισμοί', allTools: 'Όλοι οι υπολογισμοί', start: 'Ξεκίνα',
 };
 function navFor(locale: Locale) {
   if (locale === 'el') return { ...NAV_EL, cta: signupCta(), tools: PUBLIC_TOOLS.map(t => [t.href, t.label] as [string, string]), hub: TOOLS_HUB.href };
@@ -276,7 +276,7 @@ function footFor(locale: Locale) {
   const toolLabel = new Map(PUBLIC_TOOLS.map(t => [t.href, t.label]));
   return {
     home: '/',
-    about: ['Έξοδα, φόροι και προθεσμίες ακινήτων στην Ελλάδα.', 'Για ιδιοκτήτες και επαγγελματίες.'],
+    about: ['Διαχείριση ακινήτων στην Ελλάδα, με μια ματιά.', 'Για ιδιοκτήτες, διαχειριστές και λογιστές.'],
     db: 'Βάση δεδομένων στην ΕΕ (Φρανκφούρτη)',
     privacy: ['/privacy', 'Πολιτική απορρήτου'] as [string, string] | null,
     // Ο ΧΑΡΤΗΣ ΙΣΤΟΤΟΠΟΥ (16/11/2026): ήσυχος, στη γραμμή του απορρήτου, όπου τον
