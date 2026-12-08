@@ -280,8 +280,11 @@ export function MonthView({ events, currentDate, selectedDate, onDayClick, onDay
   return (
     <div style={{ display:'flex', gap:12 }}>
       <div style={{ flex:1, minWidth:0 }}>
-        <div className="cal-bleed" style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, overflow:'hidden', boxShadow:'var(--shadow-sm)' }}>
-          {(head||corner||countLine||monthPendingAmt>0||monthPaid.length>0)&&<div className="cal-statusbar" style={{ position:'relative', display:'flex', alignItems:'center', gap:'4px 16px', flexWrap:'wrap', padding: corner ? '6px 60px 6px 16px' : '6px 16px', minHeight:T.h.lg + 12, boxSizing:'border-box', borderBottom:'1px solid var(--border-subtle)', background:'var(--bg-elevated)' }}>
+        {/* ΣΧΕΔΙΟ 7: χωρίς σκιά και χωρίς γκρι λωρίδα κεφαλίδας. Η κεφαλίδα
+            έβαφε δεύτερη επιφάνεια μέσα στην κάρτα· μία γραμμή αρκεί. Οι ημέρες
+            σε πεζά και γκρι: κεφαλίδες στηλών, όχι τίτλοι. */}
+        <div className="cal-bleed" style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, overflow:'hidden' }}>
+          {(head||corner||countLine||monthPendingAmt>0||monthPaid.length>0)&&<div className="cal-statusbar" style={{ position:'relative', display:'flex', alignItems:'center', gap:'4px 16px', flexWrap:'wrap', padding: corner ? '6px 60px 6px 16px' : '6px 16px', minHeight:T.h.lg + 12, boxSizing:'border-box', borderBottom:'1px solid var(--border-subtle)' }}>
             {head}
             {countLine&&<span style={{ fontSize:12, fontFamily: T.font.sans, color:'var(--text-secondary)', fontVariantNumeric:'tabular-nums' }}>{countLine}</span>}
             {/* ═══ ΕΠΤΑ ΚΟΥΚΚΙΔΕΣ ΣΤΟ ΙΔΙΟ ΓΚΡΙ ══════════════════════════════
@@ -319,7 +322,7 @@ export function MonthView({ events, currentDate, selectedDate, onDayClick, onDay
           <div role="grid" aria-label={C ? `${C.monthName(month)} ${year}` : `${MONTHS_NOM[month]} ${year}`} aria-rowcount={weeks.length + 1} aria-colcount={7}>
           <div ref={gridRef} role="row" style={{ display:'grid', gridTemplateColumns:'repeat(7, minmax(0, 1fr))', borderBottom:'1px solid var(--border-subtle)' }}>
             {(C ? C.days : DAY_NAMES_GR).map(d=>(
-              <div key={d} role="columnheader" style={{ padding:'8px 0', textAlign:'center', fontSize:12, fontFamily: T.font.sans, fontWeight:500, color:'var(--text-secondary)', letterSpacing:'0.5px', textTransform:'uppercase' }}>{d}</div>
+              <div key={d} role="columnheader" style={{ padding:'8px 0', textAlign:'center', fontSize:12, fontFamily: T.font.sans, fontWeight:500, color:'var(--text-tertiary)' }}>{d}</div>
             ))}
           </div>
           {weeks.map((week,wIdx)=>{

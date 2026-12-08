@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { T } from '@/components/tokens'
 import LangSwitcher from './LangSwitcher'
+import PubThemeSwitch from './PubThemeSwitch'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ΤΟ ΜΕΝΟΥ ΤΗΣ ΔΗΜΟΣΙΑΣ ΚΕΦΑΛΙΔΑΣ ΣΤΟ ΤΗΛΕΦΩΝΟ
@@ -37,11 +38,13 @@ export interface MenuGroup {
   links: readonly (readonly [string, string])[]
 }
 
-export default function PublicMenu({ groups, current, label = 'Μενού' }: {
+export default function PublicMenu({ groups, current, label = 'Μενού', themeLabel }: {
   groups: readonly MenuGroup[]
   current?: string
   /** Το όνομα του κουμπιού στη γλώσσα της σελίδας. */
   label?: string
+  /** Το όνομα του διακόπτη θέματος στη γλώσσα της σελίδας. */
+  themeLabel?: string
 }) {
   return (
     <details className="pub-menu lp-only-sm">
@@ -69,6 +72,7 @@ export default function PublicMenu({ groups, current, label = 'Μενού' }: {
         ))}
         {/* Η ΓΛΩΣΣΑ, ΤΕΛΕΥΤΑΙΑ ΟΜΑΔΑ ΤΟΥ ΦΥΛΛΟΥ (app/LangSwitcher.tsx). */}
         <LangSwitcher place="list" />
+        <PubThemeSwitch place="list" label={themeLabel} />
       </div>
     </details>
   )

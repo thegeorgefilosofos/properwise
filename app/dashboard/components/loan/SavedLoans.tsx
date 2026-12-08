@@ -5,7 +5,7 @@
 import { fp, fe } from '@/lib/core/format'
 import { fd } from '@/components/tokens'
 import { loanProgress } from '@/lib/loans/progress'
-import { T, ExportButton, fixedCols, Bar, Tile, widestOf, IconBtn } from '@/components/Theme'
+import { T, ExportButton, fixedCols, Bar, IconBtn } from '@/components/Theme'
 import { LOAN_TYPES, calcMonthly, fmtEur, fmtPct, LoanType, rateTypeLabel } from '../TabLoanData'
 import { labelStyle } from '../LoanShared'
 import { athensToday } from '@/lib/core/time'
@@ -65,18 +65,15 @@ export function SavedLoans({ savedLoans, exportSavedLoans, deleteLoan }: Pick<Lo
         const combinedLtv = propValue>0 ? (totalBalance/propValue)*100 : 0
         const blended = totalBalance>0 ? rows.reduce((s,r)=>s+r.balance*r.l.rate,0)/totalBalance : 0
         const tiles = [
-          { k:(LN ? LN.totalBalance : 'Συνολικό υπόλοιπο'), v:fmtEur(totalBalance) },
           { k:(LN ? LN.totalInstalmentAMonth : 'Συνολική δόση τον μήνα'), v:fmtEur(totalMonthly) },
           { k:(LN ? LN.weightedRate : 'Σταθμισμένο επιτόκιο'), v:fmtPct(blended) },
           { k:(LN ? LN.interestLeft : 'Τόκοι που μένουν'), v:fmtEur(totalInterest) },
         ]
-        // Ενα μέγεθος για όλη τη σειρά: το μακρύτερο ποσό δίνει τον ρυθμό.
-        const tilesWidest = widestOf(...tiles.map(t=>t.v))
         return (
-          <div style={{background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',borderRadius: T.radius.card,padding:'16px 18px'}}>
+          <div className="loan-sum" style={{borderRadius: T.radius.card}}>
             {/* «2 δάνεια» γραφόταν και στη γραμμή από πάνω, δίπλα στην εξαγωγή.
                 Ο τίτλος της σύνοψης δεν χρειάζεται να το ξαναπεί. */}
-            <p style={{...labelStyle,marginBottom:12}}>{LN ? LN.singleLoanOverallPicture : 'Ενιαίο δάνειο, συνολική εικόνα'}</p>
+            <p className="loan-sum-label">{LN ? LN.totalBalance : 'Συνολικό υπόλοιπο'}</p>
             {/* ══ ΤΟ ΠΟΣΟ ΔΕΝ ΧΩΡΑΓΕ ΣΤΟ ΠΛΑΚΙΔΙΟ ΤΟΥ ══════════════════════════
                 Μετρημένο στα 375 έως 768: το «123.186,65€» στα 24 θέλει 171
                 εικονοστοιχεία και το πλακίδιο έδινε 118 έως 145. Το ευρώ έβγαινε
@@ -104,8 +101,19 @@ export function SavedLoans({ savedLoans, exportSavedLoans, deleteLoan }: Pick<Lo
                 είναι το περιεχόμενο της σύνοψης. Στην κάρτα κάθε δανείου ο ήρωας
                 είναι το δικό της υπόλοιπο και τα υπόλοιπα μεγέθη κατεβαίνουν σε
                 γραμμή στοιχείων. */}
-            <div {...fixedCols(4, 10, 'stretch', 'fc-xs-2 fc-roomy fc-xxs-1')} style={{...fixedCols(4, 10, 'stretch', 'fc-xs-2 fc-roomy fc-xxs-1').style, marginBottom:16}}>
-              {tiles.map(t=>(<Tile key={t.k} label={t.k} value={t.v} chars={tilesWidest}/>))}
+            {/* ΕΝΑΣ ΑΡΙΘΜΟΣ ΠΡΩΤΑ (σχέδιο 4). Τα τέσσερα αθροίσματα ήταν τέσσερα
+                ανυψωμένα πλακίδια μέσα στην κάρτα, ίδιου βάρους. Το συνολικό
+                υπόλοιπο είναι η απάντηση στο «πόσα χρωστάω»· η δόση, το
+                σταθμισμένο επιτόκιο και οι τόκοι που μένουν το στηρίζουν από
+                κάτω, χωρίς δικό τους κουτί (λίστα ετικέτα-τιμή στο τηλέφωνο). */}
+            <p className="loan-sum-hero">{fmtEur(totalBalance)}</p>
+            <div className="loan-sum-row">
+              {tiles.map(t=>(
+                <div key={t.k} className="loan-sum-item">
+                  <span className="loan-sum-k">{t.k}</span>
+                  <span className="loan-sum-v">{t.v}</span>
+                </div>
+              ))}
             </div>
             {/* ══ ΤΟ ΥΠΟΜΝΗΜΑ ΞΑΝΑΕΓΡΑΦΕ ΤΙΣ ΚΑΡΤΕΣ ΠΟΥ ΑΚΟΛΟΥΘΟΥΝ ═══════════════
                 Καθε γραμμή του έλεγε τράπεζα, επιτόκιο και δόση — τα ίδια τρία

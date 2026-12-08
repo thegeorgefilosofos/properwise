@@ -81,13 +81,13 @@ import { useEnfiaSettings, useEnfiaInstalmentCounts } from './useEnfia';
 import { readCosts, EMPTY_PLAN, type PlanState } from '@/lib/data/plan';
 import { saved } from '@/components/dbWrite';
 import { notify, notifyOk } from '@/components/Toast';
-import { feSigned, fpRate } from '@/lib/core/format';
+import { feSigned, fpRate, grDate } from '@/lib/core/format';
 import { navLabel } from '@/lib/nav/labels';
 import { hyphenate } from '@/lib/core/hyphenate';
 import type { PropertyStatus } from '@/lib/property/status';
 import {
   planFor, groupSteps, vacancyCost, knownVacancyCosts, vacancyInputs, renovationLoan, saleEstimate,
-  ACTOR_LABEL, EFFORT_LABEL, RISK_LABEL, FUNDING_KIND_LABEL, DISPUTE_KINDS, PLAN_DISCLAIMER,
+  ACTOR_LABEL, EFFORT_LABEL, RISK_LABEL, FUNDING_KIND_LABEL, DISPUTE_KINDS, PLAN_DISCLAIMER, fundingNow,
   type Step, type Option, type DisputeKind, type VacancyCostInput,
 } from '@/lib/property/plan';
 import { useAppEn } from '@/lib/i18n/appEn';
@@ -1067,13 +1067,16 @@ function PlanScreen<P extends PlanProperty>({ propertyId, userId, status, proper
       {plan.funding.length > 0 && (
         <Panel label={PL ? PL.whoCanPayFor : 'Ποιος μπορεί να πληρώσει τι'}
           info={<InfoHint label={PL ? PL.whenARateIs : 'Πότε γράφεται ποσοστό'}>{PL ? PL.aRateIsShown : 'Ποσοστό γράφεται μόνο για τον κύκλο που έχει ΦΕΚ. Για τα υπόλοιπα προγράμματα οι όροι αλλάζουν σε κάθε κύκλο, γι’ αυτό τους διαβάζεις στην επίσημη σελίδα.'}</InfoHint>}>
-          {plan.funding.map((f, i) => (
+          {/* ΟΤΙ ΕΚΛΕΙΣΕ ΠΑΕΙ ΤΕΛΕΥΤΑΙΟ ΚΑΙ ΤΟ ΛΕΕΙ (06/12/2026). Το «Ανακαινίζω 2026»
+              έγραφε «Επιδότηση» δίπλα σε «Επίσημη σελίδα» δύο μήνες αφότου έκλεισε η
+              βεβαίωση· τώρα η ετικέτα του λέει πότε έκλεισε. */}
+          {fundingNow(plan.funding, athensToday()).map(({ f, closed, label }, i) => (
             <div key={f.id} className="plan-row plan-row-fund" style={{ borderTop: i === 0 ? 'none' : '1px solid var(--border-subtle)' }}>
               <span style={{ minWidth: 0 }}>
                 <RowTitle state="plain" text={f.title}
                   hint={{ label: (PL ? PL.whatItMeans4(f.title) : `Τι σημαίνει: ${f.title}`), body: <Tip lead={f.what} rows={[[(PL ? PL.confirm : 'Επιβεβαίωσε'), f.confirm]]} /> }} />
               </span>
-              <Tag>{PL ? PL.fundingKind[f.kind] : FUNDING_KIND_LABEL[f.kind]}</Tag>
+              <Tag>{closed && f.closedOn ? (PL ? PL.fundingClosed(grDate(f.closedOn)) : label) : PL ? PL.fundingKind[f.kind] : FUNDING_KIND_LABEL[f.kind]}</Tag>
               {/* ΔΥΟ ΜΠΛΕ ΣΤΗΝ ΙΔΙΑ ΟΘΟΝΗ ΚΑΙ ΤΟ ΕΝΑ ΕΙΧΕ ΔΗΛΩΣΕΙ ΑΠΟΚΛΕΙΣΤΙΚΟΤΗΤΑ.
                   Το σχόλιο στην κορυφή αυτού του αρχείου γράφει: «το μπλε εμφανίζεται
                   ΜΟΝΟ στην κύρια ενέργεια, ώστε το μάτι να ξέρει πάντα πού να πάει».

@@ -199,6 +199,19 @@ if ! pout=$($PSQL -d photoprobe -f "$ROOT/scripts/db/inventory-photos-probe.sql"
 fi
 $PSQL -c "drop database if exists photoprobe" >/dev/null
 eprobes=$(( eprobes + $(echo "$pout" | grep -c 'probe:' || true) ))
+# Η έρευνα ιδιοκτητών (20261206120000): πίνακας μόνο της υπηρεσίας, κωδικός
+# μίας χρήσης για νέο λογαριασμό, εξήντα ημέρες δοκιμής και στη βάση. Σε
+# κλώνο ΠΡΙΝ από το rls-probe, που δίνει σκόπιμα GRANT σε όλους τους πίνακες:
+# εδώ ελέγχεται ότι ο πίνακας ΔΕΝ ανοίγει σε anon/authenticated.
+$PSQL -c "drop database if exists surveyprobe" >/dev/null
+$PSQL -c "create database surveyprobe template posdb" >/dev/null
+if ! svout=$($PSQL -d surveyprobe -f "$ROOT/scripts/db/survey-trial-probe.sql" 2>&1); then
+  echo "🔴 Η δοκιμή της έρευνας ιδιοκτητών δεν κάνει όσα υπόσχεται η σελίδα:"
+  echo "$svout" | grep -m3 -E 'ERROR|ΕΡΕΥΝΑ|ΑΝΟΙΧΤΗ ΠΟΡΤΑ' | sed 's/^/    /'
+  exit 1
+fi
+$PSQL -c "drop database if exists surveyprobe" >/dev/null
+eprobes=$(( eprobes + $(echo "$svout" | grep -c 'probe:' || true) ))
 
 # ── ΤΑ ΔΟΚΙΜΑΣΤΙΚΑ ΓΡΑΦΕΙΑ ΕΧΟΥΝ ΑΠΟΔΕΧΤΕΙ ΤΟΥΣ ΟΡΟΥΣ ───────────────────────
 # Χωρίς αποδοχή των όρων επεξεργασίας (20261108090000) κανένα γραφείο δεν βλέπει
@@ -427,8 +440,17 @@ DB_PRO=$(echo "$SRC" | grep -oE "'pro_paid'     then v_target := [0-9]+" | grep 
 # days'` μέσα στο σώμα της `user_plan_rank`, όπου δεν τις βλέπει κανείς. Μια
 # απόκλιση εκεί σημαίνει ότι η οθόνη μετρά αλλιώς από τη βάση — και η βάση
 # είναι που κόβει το «Προσθήκη ακινήτου».
-TS_TRIAL=$(grep -oE 'TRIAL_DAYS = [0-9]+' "$ROOT/lib/billing/plans.ts" | grep -oE '[0-9]+')
+# Αγκυρωμένο στην αρχή της γραμμής: το `SURVEY_TRIAL_DAYS` (20261206120000)
+# ταιριάζει κι αυτό στο σκέτο «TRIAL_DAYS = ».
+TS_TRIAL=$(grep -oE '^export const TRIAL_DAYS = [0-9]+' "$ROOT/lib/billing/plans.ts" | grep -oE '[0-9]+')
 DB_TRIAL=$(psql -h "$WORK" -U postgres -d posdb -X -A -t -c "select public.trial_days()" | tr -d '[:space:]')
+
+# ΚΑΙ Η ΔΟΚΙΜΗ ΤΗΣ ΕΡΕΥΝΑΣ (20261206120000): η σελίδα λέει `SURVEY_TRIAL_DAYS`
+# και «λήγει σε `SURVEY_CODE_DAYS` ημέρες»· η βάση δίνει και κόβει με τις δικές της.
+TS_STRIAL=$(grep -oE '^export const SURVEY_TRIAL_DAYS = [0-9]+' "$ROOT/lib/billing/plans.ts" | grep -oE '[0-9]+')
+DB_STRIAL=$(psql -h "$WORK" -U postgres -d posdb -X -A -t -c "select public.survey_trial_days()" | tr -d '[:space:]')
+TS_SCODE=$(grep -oE '^export const SURVEY_CODE_DAYS = [0-9]+' "$ROOT/lib/erevna/code.ts" | grep -oE '[0-9]+')
+DB_SCODE=$(psql -h "$WORK" -U postgres -d posdb -X -A -t -c "select public.survey_code_days()" | tr -d '[:space:]')
 
 # ΚΑΙ ΟΙ ΗΜΕΡΕΣ ΧΑΡΗΣ ΤΗΣ ΑΠΟΤΥΧΗΜΕΝΗΣ ΠΛΗΡΩΜΗΣ (20261112190000). Η οθόνη λέει
 # «ως τις …» με το `PAST_DUE_GRACE_DAYS`· η βάση κόβει με την
@@ -469,6 +491,8 @@ drift=0
 [ "$TS_VOL" = "$DB_VOL" ] || { echo "✗ στόχος όγκου: εφαρμογή $TS_VOL, βάση ${DB_VOL:-—}"; drift=1; }
 [ "$TS_PRO" = "$DB_PRO" ] || { echo "✗ στόχος συνδρομητών: εφαρμογή $TS_PRO, βάση ${DB_PRO:-—}"; drift=1; }
 [ "$TS_TRIAL" = "$DB_TRIAL" ] || { echo "✗ ημέρες δοκιμής: εφαρμογή $TS_TRIAL, βάση ${DB_TRIAL:-—}"; drift=1; }
+[ "$TS_STRIAL" = "$DB_STRIAL" ] || { echo "✗ ημέρες δοκιμής της έρευνας: εφαρμογή ${TS_STRIAL:-—}, βάση ${DB_STRIAL:-—}"; drift=1; }
+[ "$TS_SCODE" = "$DB_SCODE" ] || { echo "✗ ημέρες ισχύος του κωδικού της έρευνας: εφαρμογή ${TS_SCODE:-—}, βάση ${DB_SCODE:-—}"; drift=1; }
 [ "$TS_GRACE" = "$DB_GRACE" ] || { echo "✗ ημέρες χάρης αποτυχημένης πληρωμής: εφαρμογή ${TS_GRACE:-—}, βάση ${DB_GRACE:-—}"; drift=1; }
 [ "$TS_RANKS" = "$DB_RANKS" ] || { echo "✗ σειρά πακέτων: εφαρμογή «$TS_RANKS», βάση «${DB_RANKS:-—}»"; drift=1; }
 [ "$TS_PRICES" = "$DB_PRICES" ] || { echo "✗ τιμές πακέτων: εφαρμογή «$TS_PRICES», βάση «${DB_PRICES:-—}»"; drift=1; }

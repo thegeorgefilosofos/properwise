@@ -50,6 +50,7 @@ import { CHROME_EN, enLinks } from '@/lib/i18n/en/chrome';
 import { enTools, enToolLabel } from '@/lib/i18n/en/tools';
 import { signupCtaEn } from '@/lib/billing/trialOffer';
 import LangSwitcher from './LangSwitcher';
+import PubThemeSwitch from './PubThemeSwitch';
 import { TOOL_SHELL_EN, TOOL_SOURCES_EN } from '@/lib/i18n/en/tools/shell';
 import { localHref } from '@/lib/i18n/paths';
 import { WITHDRAWAL_LABEL, WITHDRAWAL_PATH } from '@/lib/legal/withdrawalLabels';
@@ -162,6 +163,8 @@ export function PublicNav({ signedIn, current, locale = 'el' }: { signedIn?: Rea
         style={current === 'paketa' ? { ...link, color: 'var(--text-primary)', textDecoration: undefined } : link}>{t.pricing[1]}</Link>}
       {/* Η ΓΛΩΣΣΑ (app/LangSwitcher.tsx): από τα 768 εδώ, πιο κάτω στο μενού. */}
       <LangSwitcher place="head" />
+      {/* Φωτεινό ή σκούρο (app/PubThemeSwitch.tsx): εδώ από τα 900, ως τα 640 στο μενού, παντού στο υποσέλιδο. */}
+      <PubThemeSwitch place="head" label={locale === 'en' ? CHROME_EN.dark : undefined} />
       {!signedIn ? (<>
         {t.login && <Link href={t.login[0]} className="lp-link lp-nav-link lp-hide-sm" data-xs-elsewhere="/login" style={link}>
           {t.login[1]}
@@ -176,7 +179,7 @@ export function PublicNav({ signedIn, current, locale = 'el' }: { signedIn?: Rea
       {/* ΟΔΗΓΟΙ ΚΑΙ ΤΙΜΕΣ ΚΑΙ ΣΤΟ ΤΗΛΕΦΩΝΟ (06/10/2026). Κάτω από τα 640 οι τρεις
           σύνδεσμοι κείμενου φεύγουν από τη σειρά και μπαίνουν, ίδιοι και με την
           ίδια σειρά, στο φύλλο ενός κουμπιού 44 (app/PublicMenu.tsx). */}
-      <PublicMenu current={current} groups={menu} label={locale === 'en' ? CHROME_EN.menu : undefined} />
+      <PublicMenu current={current} groups={menu} label={locale === 'en' ? CHROME_EN.menu : undefined} themeLabel={locale === 'en' ? CHROME_EN.dark : undefined} />
     </div>
   );
 }
@@ -362,6 +365,8 @@ export function PublicFooter({ locale = 'el' }: { locale?: Locale } = {}) {
           <span>© {new Date().getFullYear()} PROPERWISE</span>
           {/* Η ΓΛΩΣΣΑ ΚΑΙ ΣΤΟ ΥΠΟΣΕΛΙΔΟ, σε κάθε πλάτος (app/LangSwitcher.tsx). */}
           <LangSwitcher place="foot" />
+          {/* Και το θέμα, σε κάθε πλάτος: η κεφαλίδα το δείχνει από τα 900 και το μενού ως τα 640. */}
+          <PubThemeSwitch place="foot" label={locale === 'en' ? CHROME_EN.dark : undefined} />
           {/* ΤΟ «ΣΧΕΔΙΑΣΜΕΝΟ ΓΙΑ GDPR» ΔΕΝ ΕΛΕΓΕ ΤΙΠΟΤΑ ΕΛΕΓΞΙΜΟ. Ο τόπος της βάσης
               είναι αυτός του μητρώου εκτελούντων (lib/legal/subprocessors) και
               το απόρρητο είναι σελίδα που διαβάζεται. Ούτε το «Απόρρητο κατά

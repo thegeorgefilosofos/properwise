@@ -46,6 +46,8 @@ import { aadeTitle } from '@/components/AadeLink';
 import { aadePath, AADE_DESTINATIONS } from '@/lib/tax/aade';
 import MeetingPackCard, { PACK_CONTENTS } from './MeetingPackCard';
 import AccountantInvites from './AccountantInvites';
+import { Ring, ReadyList } from './YearReadyMeter';
+import type { ReadyItem, YearReady } from '@/lib/accounting/yearReady';
 import { useAppEn } from '@/lib/i18n/appEn';
 
 /** Το αρχείο ενός ακινήτου. «Φάκελος» λέγεται μόνο η καρτέλα των αρχείων (Μ3). */
@@ -420,8 +422,14 @@ export interface DossierExportSource {
 }
 
 export default function AccountantDossier({
-  state, year, properties, exportSource, actions, more = [], send, compact = false, yearData, userId, onEditProperty, canShareLink = true,
+  state, year, properties, exportSource, actions, more = [], send, compact = false, yearData, userId, onEditProperty, canShareLink = true, meter,
 }: {
+  /**
+   * ΕΝΑΣ ΜΕΤΡΗΤΗΣ (06/12/2026). Ο μετρητής της χρονιάς (lib/accounting/yearReady,
+   * ο ίδιος με την αρχική) μπαίνει στην κεφαλή στη θέση της επικεφαλίδας και
+   * της μπάρας του φακέλου: ένας αριθμός, ένα κύριο κουμπί, τα βήματα από κάτω.
+   */
+  meter?: { r: YearReady; onFix: (item: ReadyItem) => void }
   /**
    * Το πακέτο επιτρέπει σύνδεσμο λογιστή (`e2_export`). Χωρίς αυτό, η πρόσκληση
    * λογιστή φαίνεται αλλά η αποδοχή περιμένει την αναβάθμιση: αλλιώς ο λογιστής
@@ -596,17 +604,26 @@ export default function AccountantDossier({
               : (appReturnWaiting === 1 ? `Το ένα από τα ${counts.total} θα το βγάλουμε` : `Τα ${appReturnWaiting} από τα ${counts.total} θα τα βγάλουμε`)} μόλις καταχωρήσεις έσοδα και έξοδα.` : '',
           ].filter(Boolean).join(' ')
           return (
-            <p style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans, letterSpacing: '-0.01em', lineHeight: 1.45, margin: '10px 0 0' }}>
-              {headline}{'\u00a0'}<InfoHint label={D ? D.packLabel : 'Τι περιέχει το πακέτο'}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, margin: '12px 0 0' }}>
+            {meter && <div aria-hidden="true" style={{ display: 'inline-flex' }}><Ring ratio={meter.r.ratio} ready={meter.r.ready} /></div>}
+            <p style={{ flex: 1, minWidth: 0, fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans, letterSpacing: '-0.01em', lineHeight: 1.45, margin: 0 }}>
+              {/* ΕΝΑΣ ΑΡΙΘΜΟΣ: πόσα μένουν. Το «για τον λογιστή» το λέει ήδη η γραμμή
+                  από πάνω· από κάτω, ήσυχα, πόσα είναι έτοιμα. */}
+              {meter ? (meter.r.ready ? meter.r.headline : (() => { const n = meter.r.total - meter.r.done; return D ? D.stepsLeft(n) : n === 1 ? 'Μένει 1 βήμα' : `Μένουν ${n} βήματα` })()) : headline}{'\u00a0'}<InfoHint label={D ? D.packLabel : 'Τι περιέχει το πακέτο'}>
                 {D && A ? `${summary ? `${summary} ` : ''}${A.pack.contents} ${D.bookNote}` : <>{summary ? `${summary} ` : ''}{PACK_CONTENTS} Το βιβλίο εργασίας ακινήτου, στο «⋯», έχει μόνο το ανοιχτό ακίνητο, με τα παραστατικά του αριθμημένα.</>}
               </InfoHint>
+              {meter && !meter.r.ready && <span style={{ display: 'block', fontSize: 'var(--fs-note)', fontWeight: 400, letterSpacing: 0, color: 'var(--text-tertiary)', marginTop: 2 }}>{D ? D.stepsDone(meter.r.done, meter.r.total) : `${meter.r.done} από ${meter.r.total} έτοιμα`}</span>}
             </p>
+            </div>
           )
         })()}
 
+        {/* Η ΜΠΑΡΑ ΜΕΝΕΙ ΜΟΝΟ ΧΩΡΙΣ ΜΕΤΡΗΤΗ: με μετρητή ο δακτύλιος λέει την πρόοδο. */}
+        {!meter && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '16px 0 0' }}>
           <Bar pct={pct} height={4} track="var(--bg-elevated)" label={D ? D.bar(counts.done, counts.total) : `Έτοιμα για τη δήλωση: ${counts.done} από ${counts.total}`} style={{ flex: 1 }} />
         </div>
+        )}
 
         {userId && (
           <MeetingPackCard bare quiet={compact} userId={userId} year={year} ownerName={exportSource.ownerName ?? null} onEditProperty={onEditProperty}
@@ -629,6 +646,14 @@ export default function AccountantDossier({
               αναγνώστης οθόνης και το δείχνει το `title`. */}
           {menu.length > 0 && <ActionMenu iconOnly label={D ? D.more : 'Περισσότερα'} title={D ? D.moreTitle : 'Περισσότερα: άλλες εξαγωγές για τον λογιστή'} items={menu} align="right" />}
         </div>
+
+        {/* ΤΑ ΒΗΜΑΤΑ ΠΟΥ ΜΕΝΟΥΝ, ΣΥΜΠΑΓΗ, ΚΑΤΩ ΑΠΟ ΤΟ ΚΥΡΙΟ ΚΟΥΜΠΙ. Το πολύ τρία,
+            ό,τι κοστίζει περισσότερο πρώτο· ένα πάτημα πάει στη διόρθωση. */}
+        {meter && meter.r.items.length > 0 && (
+          <div className="acd-steps" style={{ margin: '14px 0 0', borderTop: '1px solid var(--border-subtle)' }}>
+            <ReadyList items={meter.r.items} onFix={meter.onFix} />
+          </div>
+        )}
 
         {/* Η κάρτα του συνδέσμου, όταν υπάρχει (TabAccounting). */}
         {actions && <div className="acd-actions">{actions}</div>}

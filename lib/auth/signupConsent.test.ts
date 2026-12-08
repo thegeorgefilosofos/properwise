@@ -34,5 +34,15 @@ const kept = oauthPatch({ consent_terms_accepted_at: '2025-01-01T00:00:00Z', con
 ok('google: η ΠΡΩΤΗ απόδειξη δεν ξαναγράφεται', !('consent_terms_accepted_at' in kept) && !('consent_policy_version' in kept))
 ok('google: πρόσκληση από τη διεύθυνση', oauthPatch({}, new URLSearchParams('oauth=1&ref=XYZ'), NONE, NOW).referred_by === 'XYZ')
 
+// ── Ο ΚΩΔΙΚΟΣ ΤΗΣ ΕΡΕΥΝΑΣ ΙΔΙΟΚΤΗΤΩΝ (06/12/2026) ─────────────────────────
+// Ταξιδεύει στο user_metadata ως `erevna`· η βάση τον εξαργυρώνει και τον
+// σβήνει (20261206120000). Μόνο με το σχήμα του κωδικού: σκουπίδι δεν γράφεται.
+const SURVEY = 'A'.repeat(43)
+ok('email: ο κωδικός της έρευνας στο προφίλ', signupData({ news: NONE, erevna: SURVEY }, NOW).erevna === SURVEY)
+ok('email: χωρίς κωδικό, κανένα κλειδί', !('erevna' in signupData({ news: NONE }, NOW)))
+ok('email: κωδικός με λάθος σχήμα δεν γράφεται', !('erevna' in signupData({ news: NONE, erevna: 'abc' }, NOW)))
+ok('google: ο κωδικός της έρευνας από τη διεύθυνση', oauthPatch({}, new URLSearchParams(`oauth=1&erevna=${SURVEY}`), NONE, NOW).erevna === SURVEY)
+ok('google: κωδικός με λάθος σχήμα δεν γράφεται', !('erevna' in oauthPatch({}, new URLSearchParams('oauth=1&erevna=1'), NONE, NOW)))
+
 console.log(`${fail ? '✗' : '✓'} απόδειξη συγκατάθεσης εγγραφής: ${pass} περνούν${fail ? `, ${fail} αποτυγχάνουν` : ''}`)
 if (fail) process.exit(1)

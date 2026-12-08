@@ -49,9 +49,10 @@ export const SHELL_EN = {
     for_sale: ['For sale', 'In the process of being sold'],
     disputed: ['Disputed', 'A legal matter or dispute is open'],
   } as Record<PropertyStatus, readonly [string, string]>,
+  /** Η σύντομη γραμμή του μενού κατάστασης (STATUSES[].note). */
+  statusNote: { rent_long: 'Lease, monthly rent', rent_short: 'Airbnb, Booking' } as Partial<Record<PropertyStatus, string>>,
   statusHead: 'Status',
   statusTitle: 'Property status and tools (edit, delete)',
-  toolsHead: 'Property tools',
   editDetails: 'Edit details',
   deleteProperty: 'Delete property',
   goTo: (tab: string) => `Go to ${tab}`,

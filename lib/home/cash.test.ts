@@ -5,6 +5,7 @@
 // μετρήσει μέσα το ενοίκιο του επόμενου μήνα, ή αν χρεώσει δαπάνη που δεν ξέρει
 // αν πληρώθηκε, ο αριθμός γίνεται διακοσμητικός.
 import { cashPosition, cashSideNote, daysFromToday, type RentPeriod, type Payable } from './cash'
+import { unpaidNote } from '../facts/labels'
 
 let pass = 0, fail = 0
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n) } }
@@ -200,7 +201,9 @@ ok('πέρασμα θερινής ώρας: 28/3 → 30/3 = 2 ημέρες', day
       ],
     })
     ok('δεν επαναλαμβάνει το σύνολο όταν όλα είναι ληξιπρόθεσμα',
-      cashSideNote(all.owedByMe, 'out') === '2 δαπάνες, 2 ληξιπρόθεσμες')
+      cashSideNote(all.owedByMe, 'out') === '2 δαπάνες, όλες ληξιπρόθεσμες')
+    // «4 δαπάνες, 4 ληξιπρόθεσμες» έλεγε τον ίδιο αριθμό δύο φορές (έλεγχος 06/12/2026).
+    ok('μία δαπάνη, ληξιπρόθεσμη', unpaidNote(1, 1) === '1 δαπάνη, ληξιπρόθεσμη')
   }
 }
 

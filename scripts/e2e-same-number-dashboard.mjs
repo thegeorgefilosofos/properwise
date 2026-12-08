@@ -104,13 +104,13 @@ for (const v of VIEWS) {
     await p.goto(benchUrl('roi', 6), { waitUntil: 'networkidle' });
     await p.waitForTimeout(1200);
     const r = await p.evaluate(() => {
-      const card = document.querySelector('[data-fact="yield-net-recorded"]')?.closest('.kpi-card');
+      const card = document.querySelector('[data-fact="yield-net-recorded"]')?.closest('.kpi-card, .roi-metric');
       // Η ετικέτα χωρίς το ⓘ και το κείμενο της εξήγησής του.
-      // Το `Tile` γράφει την ετικέτα ως κείμενο και την τελευταία λέξη μέσα σε
+      // Το `Tile` (και το `Metric` της κορυφής της Απόδοσης) γράφει την ετικέτα ως κείμενο και την τελευταία λέξη μέσα σε
       // span μαζί με το ⓘ: κρατάμε μόνο τους κόμβους κειμένου ως εκείνη τη λέξη.
-      const el = card?.querySelector('.kpi-label');
+      const el = card?.querySelector('.kpi-label, .roi-metric-label');
       const words = [...(el?.childNodes || [])].map(n => n.nodeType === 3 ? n.textContent : (n.firstChild?.nodeType === 3 ? n.firstChild.textContent : '')).join('');
-      return card ? { label: words.replace(/\s+/g, ' ').trim(), value: (card.querySelector('.kpi-value')?.textContent || '').trim() } : null;
+      return card ? { label: words.replace(/\s+/g, ' ').trim(), value: (card.querySelector('.kpi-value, .roi-metric-value')?.textContent || '').trim() } : null;
     });
     await p.close();
     return r;

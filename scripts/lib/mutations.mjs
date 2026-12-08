@@ -545,9 +545,12 @@ export const MUTATIONS = {
   // έχουν όλες την ίδια κλάση» που σπάει το sticky χωρίς κανένα ορατό σφάλμα.
   'landing-containment': { every: [
     { file: 'app/globals.css', from: '  content-visibility: auto;\n', to: '' },
+    // Η νέα αρχική (06/12/2026) δεν έχει scrollytelling: ο φύλακας ψάχνει τότε
+    // sticky μέσα σε ενότητα `lp-reveal`. Το δόλωμα καρφιτσώνει την ετικέτα κάθε
+    // ενότητας με οθόνη.
     { file: 'app/page.tsx',
-      from: '      <section id="pos-leitourgei" style={{ ...wrap, position: \'relative\', zIndex: 1, paddingBottom: GAP, scrollMarginTop: 72 }}>\n        <SectionHead over="Πώς λειτουργεί"',
-      to: '      <section id="pos-leitourgei" className="lp-reveal" style={{ ...wrap, position: \'relative\', zIndex: 1, paddingBottom: GAP, scrollMarginTop: 72 }}>\n        <SectionHead over="Πώς λειτουργεί"' },
+      from: '<p className="hm-over">{f.over}</p>',
+      to: '<p className="hm-over" style={{ position: \'sticky\', top: 72 }}>{f.over}</p>' },
   ] },
   'silent-reads': { every: [
     { add: 'lib/core/__mut__.ts', content: "export async function load(sb: { from: (t: string) => { select: (c: string) => Promise<{ data: unknown[] | null }> } }) {\n  const { data } = await sb.from('bills').select('*')\n  return data\n}\n" },
@@ -562,7 +565,9 @@ export const MUTATIONS = {
   'official-links': { add: 'components/__mut__.tsx', content: tsx('    <a href="https://www.aade.gr/polites">Ημερολόγιο</a>') },
   'site-url': { add: 'components/__mut__.ts', content: "export const url = 'https://properwise.gr/imerologio'\n" },
   // Το όνομα του πακέτου στην ονομαστική μετά από «του»: «Όλα του «Ιδιοκτήτης» και:».
-  'plan-genitive': { file: 'app/page.tsx', from: 'Όλα του «${prev.nameGen}» και:', to: 'Όλα του «${prev.name}» και:' },
+  // Η αρχική δεν έχει πια κάρτες πακέτων με «Όλα του…» (06/12/2026): το δόλωμα
+  // γράφει τη φράση σε νέο αρχείο, όπως θα τη γράψει ο επόμενος τιμοκατάλογος.
+  'plan-genitive': { add: 'components/__mut__.tsx', content: tsx('    <p>{`Όλα του «${PLANS.owner.name}» και:`}</p>') },
   // Σχόλιο CSS που ταξιδεύει στον επισκέπτη: η παρεμβολή βγαίνει και μένει σκέτο «/* … */».
   'style-comments': { file: 'app/ScrollStory.tsx', from: "${/* Σε στενό πλαίσιο (όχι στενή οθόνη), το πλευρικό μενού του πίνακα δεν χωρά. */''}", to: '/* Σε στενό πλαίσιο (όχι στενή οθόνη), το πλευρικό μενού του πίνακα δεν χωρά. */' },
   'security-txt': { file: 'public/.well-known/security.txt', from: 'Expires:', to: 'X-Expires:' },
@@ -814,7 +819,7 @@ export const MUTATIONS = {
     { file: 'app/globals.css', from: '--text-secondary:', to: '--text-secondary: #8f8f8f; --text-secondary-unused:' },
     { file: 'app/globals.css', from: '--bg-hover:      rgba(15,27,46,0.06);', to: '--bg-hover:      rgba(15,27,46,0.22);' },
     { file: 'app/globals.css', from: '--border-control: #7a8594;', to: '--border-control: #d3dae3;' },
-    { file: 'lib/core/themeColor.ts', from: "light: '#f5f7fa',", to: "light: '#070b12'," },
+    { file: 'lib/core/themeColor.ts', from: "light: '#f1f4f9',", to: "light: '#070b12'," },
   ] },
   // Τρία σφάλματα, ένα ανά κανόνα: το κόκκινο του Google ξανά σε συνάρτηση
   // αποστολής · η παλέτα του email ξεφεύγει από το token της εφαρμογής · ένα

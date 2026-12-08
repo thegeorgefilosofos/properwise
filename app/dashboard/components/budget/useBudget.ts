@@ -473,7 +473,7 @@ export function useBudget({ propertyId, userId = '', profileType = 'individual' 
       let taxTargetAnnual = 0;
       if (annualGross > 0) {
         const stmt = incomeStatement({
-          regime, grossIncome: annualGross,
+          regime, taxYear: y, grossIncome: annualGross,
           otherCashExpenses: annualOpex,
           ...(isPro ? { itemizedExpenses: annualOpex, loanInterest: Math.round(loanInterestAnnual) } : {}),
           loanPrincipal: Math.round(loanM * 12),
