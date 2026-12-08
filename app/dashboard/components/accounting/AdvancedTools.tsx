@@ -19,7 +19,7 @@ import { referLabel } from '@/lib/accounting/advisory'
 import { isPastUpdate, pastLabel, type RegulatoryUpdate } from '@/lib/accounting/updates2026'
 import { grDate } from '@/lib/core/format'
 import { MONTHS_NOM } from '@/lib/core/months'
-import { AsOfNote } from '@/components/AsOfNote'
+import { AppAsOfNote } from '../AppAsOfNote'
 import { taxLimitAsOf } from '@/lib/facts/taxLimits'
 import { firstHomeExemption, NON_EU_BUYER_TRANSFER_TAX } from '@/lib/accounting/transfer'
 import { feWhole, fpRate } from '@/lib/core/format'
@@ -62,7 +62,7 @@ export function TaxScaleCard({ businessMode, taxRows, statement, hoverBracket, s
       </div>
       {/* ΠΟΤΕ ΕΛΕΓΧΘΗΚΕ Η ΚΛΙΜΑΚΑ ΚΑΙ ΑΠΟ ΠΟΥ. Η κάρτα έδειχνε όρια και συντελεστές
           χωρίς ούτε ημερομηνία ούτε πηγή (lib/facts/taxLimits). */}
-      <AsOfNote fact={taxLimitAsOf(businessMode ? 'business' : 'rent')} style={{ margin: '10px 0 0' }} />
+      <AppAsOfNote fact={taxLimitAsOf(businessMode ? 'business' : 'rent')} style={{ margin: '10px 0 0' }} />
     </div>
   )
 }

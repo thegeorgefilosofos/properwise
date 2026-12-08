@@ -16,9 +16,11 @@ import { APP_FMT } from '@/lib/i18n/en/app/format';
 import { athensParts, athensTime } from '@/lib/core/time';
 import { obligationTitleEn } from '@/lib/i18n/en/deadlines';
 import { categoryEn } from '@/lib/i18n/en/app/categories';
+import { BY_SLUG, resolveCategory } from '@/lib/expenses/taxonomy';
 import { monthYearEn, MONTHS_EN } from '@/lib/i18n/en/dates';
 import type { TaxDeadlineRow } from '@/lib/onboarding/firstTax';
 import type { TaxObligation } from '@/lib/tax/greekTaxCalendar';
+import type { ForecastCopy } from '@/lib/home/forecast12';
 
 // Ποσά «1.234,50€» και ημερομηνίες «02/11/2026», όπως στα ελληνικά (format.ts).
 const f = APP_FMT;
@@ -98,7 +100,109 @@ export const OBLIGATIONS_EN = {
 };
 export type ObligationsEn = typeof OBLIGATIONS_EN;
 
+// ═══ ΟΙ ΕΠΟΜΕΝΟΙ 12 ΜΗΝΕΣ (ForecastCard.tsx, lib/home/forecast12.ts) ═══════════
+const MONTHS_SHORT_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+/** 1st, 2nd, 3rd, 4th, 11th, 12th, 21st. */
+const ordinal = (n: number): string => {
+  const t = n % 100;
+  return `${n}${t >= 11 && t <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'}`;
+};
+const cadence = (m: number): string => (m === 1 ? 'every month' : m === 2 ? 'every two months' : m === 3 ? 'every three months'
+  : m === 6 ? 'every six months' : m === 12 ? 'every year' : `every ${m} months`);
+
+/** Οι γραμμές της πρόβλεψης: ονόματα, πηγές και εξηγήσεις των κενών. */
+const FORECAST_COPY_EN: ForecastCopy = {
+  rent: 'Rent',
+  stay: 'Booking',
+  rentInstalment: 'rent installment',
+  lease: months => (months ? `lease, ${months}-month installment` : 'lease'),
+  owedHint: due => `Was due ${due}. It’s listed under “Owed to you” above.`,
+  vacancyHint: end => `The lease ends on ${end}.`,
+  unrecordedHint: due => `This installment was due ${due} and hasn’t been marked as received. Mark it in Tenants.`,
+  enfia: 'ENFIA',
+  enfiaSource: (k, y) => (k === 'actual' ? `ENFIA assessment notice ${y}`
+    : k === 'declared' ? 'the amount you entered'
+    : k === 'lastYear' ? 'last year’s amount'
+    : k === 'market' ? 'estimate from the market value'
+    : 'estimate from the property details'),
+  incomeTax: 'Income tax',
+  incomeTaxSource: (st, T) => (st ? `income tax assessment notice ${T}` : `rental income tax estimate ${T}`),
+  incomeTaxMissing: (future, T) => (future
+    ? `The ${T} assessment notice will give the amount once it’s issued.`
+    : `The ${T} assessment notice is missing. Scan it to add the amount.`),
+  instalment: (name, no, count) => (count === 1 ? `${name}, paid in one installment`
+    : no === 12 ? `${name}, last installment`
+    : no === count ? `${name}, ${ordinal(no)} and last installment`
+    : `${name}, ${ordinal(no)} installment`),
+  loan: bank => (bank ? `Loan installment (${bank})` : 'Loan installment'),
+  loanSource: k => (k === 'fixed' ? 'loan agreement' : k === 'variable' ? 'at today’s rate' : 'no start date'),
+  insurance: 'Insurance renewal',
+  insuranceSource: 'same premium as the current policy',
+  insuranceMissing: exp => `Your insurance expires on ${exp}. Enter the premium to add the amount.`,
+  billSource: 'recorded bill',
+  billPeriod: (base, period) => `${base} (for ${MONTHS_EN[period]})`,
+  recurringSource: every => `estimate from your recent bills, usually ${cadence(every)}`,
+};
+
 export const OVERVIEW_EN = {
+  /** Οι επόμενοι 12 μήνες: η κάρτα «Tightest month» (ForecastCard.tsx). */
+  forecast: {
+    copy: FORECAST_COPY_EN,
+    /**
+     * Λογαριασμός χωρίς τίτλο και προμηθευτή παίρνει το ελληνικό όνομα της
+     * κατηγορίας του (`entryName`): στα αγγλικά, το αγγλικό. Ό,τι έγραψε ο
+     * χρήστης («ΔΕΗ», «Νερό σπιτιού») μένει όπως το έγραψε.
+     */
+    lineLabel: (label: string) => {
+      const slug = resolveCategory(label);
+      return slug && BY_SLUG[slug]?.label === label ? categoryEn(slug) : label;
+    },
+    /** Ο μήνας με λέξεις: 0 = January. */
+    month: (i: number) => MONTHS_EN[i] ?? '',
+    monthShort: (i: number) => MONTHS_SHORT_EN[i] ?? '',
+    note: 'Based on the leases, installments and bills already in the app. We don’t know your bank balance, so each month starts from zero. Anything already overdue is shown further up.',
+    how: 'How this is calculated',
+    gap: { vacancy: 'possible vacancy', missing: 'missing', unrecorded: 'unknown', owed: 'overdue' } as Record<string, string>,
+    steps: { tenant: 'Add a lease', loan: 'Add a loan', accounting: 'Enter your ENFIA' } as Record<string, string>,
+    region: 'Next 12\u00a0months',
+    title: 'Tightest month',
+    titleNone: 'Next 12\u00a0months',
+    summary: (month: string, net: string) => `The month that leaves you the least is ${month}, at ${net} net.`,
+    summaryNone: 'Nothing going out in the next 12\u00a0months.',
+    emptyTitle: 'Nothing scheduled yet',
+    emptyHint: 'Add your lease, loan and ENFIA, and you’ll see well ahead which month leaves you the least, and why.',
+    kicker: 'The month that leaves you the least',
+    kickerNone: 'The months ahead',
+    together: 'Due together: ',
+    and: ' and ',
+    vacant: ' No rent, if the property stays empty after the lease ends.',
+    onlyIn: 'Only money coming in over the next 12\u00a0months.',
+    legend: 'Legend',
+    in: 'Money in',
+    out: 'Money out',
+    expected: 'Expected',
+    vacancy: 'Possible vacancy after the lease ends',
+    tightest: 'Month that leaves you the least',
+    missing: 'Amount missing',
+    chartTail: ' The table below the chart lists every month.',
+    net: (v: string) => `net ${v}`,
+    inOut: (i: string, o: string) => `in ${i} · out ${o}`,
+    prev: 'Previous month',
+    next: 'Next month',
+    none: 'Nothing scheduled this month.',
+    expectedTail: ', expected',
+    showTable: 'Show the table',
+    hideTable: 'Hide the table',
+    caption: 'Next 12\u00a0months, month by month',
+    cols: ['Month', 'In', 'Out', 'Net', 'Running total'] as const,
+    footnote: '* A month with a possible vacancy, a missing amount or rent not yet marked as received.',
+    /** Οι σημειώσεις της οθόνης κάτω από το «How this is calculated» (OverviewTab.tsx). */
+    notes: {
+      coOwned: 'The property is co-owned: rents, installments, bills and the rental tax estimate are for the whole property. ENFIA and the scanned tax assessment notice are your own.',
+      shortTerm: 'For short-term rentals, only bookings already made are counted.',
+      business: 'Income tax isn’t included here: for a business, installments follow different rules.',
+    },
+  },
   insights: INSIGHTS_EN,
   obligations: OBLIGATIONS_EN,
   f,

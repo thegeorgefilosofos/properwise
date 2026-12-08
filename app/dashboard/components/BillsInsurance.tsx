@@ -39,7 +39,7 @@ import {
 import { SubscriptionSection } from './insurance/SubscriptionSection'
 import { navLabel } from '@/lib/nav/labels'
 import { propertyStatus, isLease, type StatusRow } from '@/lib/facts/status';
-import { AsOfNote } from '@/components/AsOfNote';
+import { AppAsOfNote } from './AppAsOfNote';
 import { PRICE_FACTS, asOfLine } from '@/lib/facts/prices';
 import { ENFIA_REDUCTIONS } from '@/lib/billing/enfia';
 import { fpRate } from '@/lib/core/format';
@@ -826,7 +826,7 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
               return shown && (
                 <div style={{ margin: '-4px 0 14px' }}>
                   <p style={{ ...TT.caption, color: 'var(--text-tertiary)', margin: 0, lineHeight: 1.55 }}>{shown.label}</p>
-                  <AsOfNote fact={shown} style={{ margin: '2px 0 0' }} />
+                  <AppAsOfNote fact={shown} style={{ margin: '2px 0 0' }} />
                 </div>
               );
             })()}
@@ -1014,7 +1014,7 @@ const u = (patch: Partial<InsuranceSettings>) => updPs(patch);
               </div>
               {/* ΚΑΙ ΠΟΤΕ, ΑΠΟ ΠΟΥ (lib/facts/prices). Η ημερομηνία ζούσε μόνο στην
                   πύλη φρεσκάδας και δεν τη διάβαζε κανείς. */}
-              <AsOfNote fact={PRICE_FACTS.insurance} style={{ margin: '-6px 0 4px' }} />
+              <AppAsOfNote fact={PRICE_FACTS.insurance} style={{ margin: '-6px 0 4px' }} />
               {/* ΤΟ «ΕΝΔΕΙΚΤΙΚΕΣ» ΔΕΝ ΕΛΕΓΕ ΟΤΙ ΔΕΝ ΕΠΑΛΗΘΕΥΟΝΤΑΙ. Μία γραμμή για όλα τα
                   προγράμματα, ακριβώς πάνω από τις τιμές· όποιο έχει δημόσια πηγή
                   τη γράφει στη δική του κάρτα και γραμμή. Χάρτης αγοράς 12/10/2026:

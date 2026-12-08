@@ -1,0 +1,196 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// Η ΕΙΣΑΓΩΓΗ ΑΠΟ ΤΟ myAADE ΣΤΑ ΑΓΓΛΙΚΑ (MyaadeImport.tsx, MyaadeSteps.tsx)
+// ─────────────────────────────────────────────────────────────────────────
+// Το Ε9 και η πράξη ΕΝΦΙΑ: ανέβασμα, ανάγνωση, έλεγχος γραμμών, καταχώρηση,
+// αναίρεση. Οροι από το docs/i18n/GLOSSARY-EN.md: «form E9», «ENFIA
+// assessment notice», «ATAK», «tax number (AFM)», «myAADE», «TAXISnet».
+// Ο,τι τυπώνει το ίδιο το έγγραφο (διευθύνσεις, δήμοι, κατηγορίες του Ε9)
+// δείχνεται όπως είναι, στα ελληνικά, σημειωμένο με `lang="el"`.
+//
+// Φτάνει μόνο στα αγγλικά, με δυναμικό import() (lib/i18n/appEn.tsx).
+// ═══════════════════════════════════════════════════════════════════════════
+import { APP_FMT } from '@/lib/i18n/en/app/format';
+
+const f = APP_FMT;
+const n_ = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const docOf = (e9: boolean) => (e9 ? 'the E9' : 'the assessment');
+
+export const MYAADE_EN = {
+  // ── Τα βήματα στο myAADE ──
+  stepsLabel: 'How to download your E9 or ENFIA assessment',
+  stepLogin: 'Sign in with TAXISnet',
+  stepSave: 'Save the E9 or the assessment as a PDF',
+
+  // ── Το πλακίδιο ──
+  dropTitle: 'Upload form E9 or the ENFIA assessment',
+  dropHint: (max: number) => `PDF or photo · up to ${max} properties`,
+  dropInput: 'Form E9 or the ENFIA assessment, as a PDF or photo',
+  onDevice: 'The PDF is read only on your device',
+  privacy: 'The PDF is read in your browser and isn’t uploaded anywhere, unless you choose “Keep a copy in the Property File” from Scan. A photo is read by AI on our server and isn’t stored. We keep only what you confirm: the properties and, from the assessment, the ENFIA amount. The tax number (AFM) on the document isn’t stored.',
+  readingPdf: 'Reading the PDF',
+
+  // ── Ανάγνωση ──
+  readingPhoto: 'Reading the photo…',
+  opening: 'Opening the PDF…',
+  readingPage: (p: number, of: number) => `Reading page ${p} of ${of}…`,
+  recognizing: 'Recognizing the document…',
+  found: (n: number) => `Found ${n_(n, 'property', 'properties')}.`,
+  /** Γιατί δεν διαβάστηκε το αρχείο, ένα ανά κωδικό (myaadeRead.ts). */
+  fail: {
+    too_big: { title: 'File too large', hint: (mb: number) => `We accept files up to ${mb} MB.`, info: 'Form E9 and the ENFIA assessment from myAADE are only a few pages.' },
+    not_pdf: { title: 'This isn’t a PDF' },
+    encrypted: { title: 'The PDF is password-protected', hint: 'Download it again from myAADE, without a password.' },
+    no_text: { title: 'The PDF is a scan', hint: 'Upload the PDF as you save it from myAADE, or a photo of the page.' },
+    wrong_doc: { title: 'This isn’t form E9 or an ENFIA assessment', info: 'We couldn’t find the headings of form E9 or of an ENFIA assessment in it.' },
+    quota: { title: 'You’ve reached your scan limit', hint: 'Upload the PDF instead: it’s read on your device.' },
+    format: { title: 'This file can’t be read' },
+    big_photo: { title: 'The photo is too large', hint: 'Take it again or upload the PDF.' },
+    unreadable: { title: 'The photo couldn’t be read', hint: 'Take it again, straight and in good light, or upload the PDF.' },
+    unavailable: { title: 'Reading isn’t available right now', hint: 'Try again shortly or upload the PDF.' },
+    no_properties: { title: 'We found no properties', hint: 'Upload form E9 from myAADE.' },
+    e9_unread: { title: 'The E9 couldn’t be read', hint: 'Download it again from myAADE or upload a photo of it.' },
+    act_unread: { title: 'The assessment couldn’t be read', hint: 'Download it again from myAADE or upload a photo of it.' },
+    pdf_unread: { title: 'The PDF couldn’t be read', hint: 'Download it again from myAADE and try again.' },
+  },
+  wantDoc: 'Upload form E9 or the ENFIA assessment from myAADE, as a PDF or photo.',
+
+  // ── Το παράθυρο ──
+  title: 'Import from myAADE',
+  loadFailed: { title: 'Your properties didn’t load', hint: 'Close this window and try again.', info: 'Without them we can’t tell which ones you already have.' },
+  myOwn: 'My own properties',
+  saving: (enfia: boolean) => (enfia ? 'Saving the properties and ENFIA…' : 'Saving the properties…'),
+  dailyLimitToast: (n: number) => `You’ve reached ${n} imports in the last 24 hours. Try again later.`,
+  saveFailed: 'The import wasn’t saved. Try again.',
+  copyFailed: 'The properties were saved, but the copy didn’t go into the Property File. Upload it from the Property File.',
+  done: 'The import is complete.',
+  undoing: 'Undoing the import…',
+  undoExpired: (h: number) => `An import can be undone for ${h} hours.`,
+  undoFailed: 'The undo didn’t finish. Try again.',
+  undone: (kept: number) => (kept ? `Undone. ${n_(kept, 'property was', 'properties were')} kept because you’d already added your own details.` : 'The import was undone.'),
+  commit: (n: number, filled: number) => {
+    const parts = [n ? `${n} new` : '', filled ? `${filled} existing` : ''].filter(Boolean);
+    return parts.length ? `Save · ${parts.join(' · ')}` : 'Save';
+  },
+  committing: 'Saving…',
+  undoUntil: (when: string) => `Undo until ${when}`,
+  undo: 'Undo',
+  seeInstalments: 'See the installments',
+  finish: 'Done',
+  tryOther: 'Try another file',
+  scanAsDoc: 'Scan it as a document',
+  limitTitle: 'You’ve reached today’s limit',
+  limitInfo: (n: number) => `You can make ${n} imports in 24 hours, counted on our server. Try again later.`,
+  undoInfo: (when: string) => `Deletes the properties this import created that you haven’t changed since, and restores the previous ENFIA amount. Available until ${when}.`,
+  lastImport: (date: string) => `Last import: ${date}`,
+  fileInput: 'Form E9 or the ENFIA assessment, as a PDF or photo',
+  foundHead: (n: number) => `We found ${n_(n, 'property', 'properties')}`,
+  foundEnfia: (year: number | null, total: number) => ` and ENFIA ${year ?? ''}: ${f.fe(total)}`,
+  docE9: 'Form E9',
+  docAct: 'The ENFIA assessment',
+  docE9Year: (year: number | null) => (year ? `Form E9 for ${year}` : 'Form E9'),
+  corrective: 'Corrective',
+  otherFile: 'Another file',
+  year: 'Year',
+  amountDue: 'Amount due',
+  amountInfo: (ref: string | null) => `The installments, reminders and “I paid” come from this amount. It replaces any other ENFIA total for the same year in the app.${ref ? ` Payment ID: ${ref} (not stored).` : ''}`,
+  owner: 'Owner',
+  ownerFromAfm: 'Suggested from the tax number (AFM) on the assessment.',
+  ownerInfo: 'Which owner in your client list this assessment belongs to. New properties go under their profile.',
+  e9NoEnfia: 'Form E9 has no ENFIA amount · the amount comes from the assessment',
+  schedule: (n: number, first: string) => `${n_(n, 'installment', 'installments')} · first ${first}`,
+  noDebt: 'Nothing to pay · no installments',
+  noAmount: 'No amount · no installments',
+  oldYearInfo: (y: number, now: number) => `The installments are added with ${y} dates. For this year’s ENFIA, download the ${now} assessment.`,
+  oldYear: (y: number) => `The assessment is for ${y}.`,
+  otherAfmInfo: (e9: boolean) => `The tax number (AFM) on ${docOf(e9)} doesn’t belong to any owner you have in the app. If it’s yours, a co-owner’s or a client’s, continue. Otherwise choose another file.`,
+  otherAfm: (e9: boolean) => (e9 ? 'The E9 is under another tax number (AFM).' : 'The assessment is under another tax number (AFM).'),
+  limitNoteInfo: (n: number) => `You can make ${n} imports in 24 hours. Scanning saves it as one document for one property.`,
+  limitNote: 'You’ve reached today’s limit.',
+  keepCopy: 'Keep a copy in the Property File',
+  keepCopyHint: 'With a copy, undoing the import keeps the property the copy is filed under.',
+  photoInfo: 'The photo was read by AI on our server and wasn’t stored. Nothing is saved until you tap “Save”.',
+  photoNote: 'Read from a photo. Check every line.',
+  cutInfoPhoto: (max: number) => `One import takes up to ${max} properties. For the rest, take a second photo from where the list stops.`,
+  cutInfoPdf: (max: number) => `One import takes up to ${max} properties. Upload the same file again after saving: the ones already imported are recognized by their ATAK and the next ones appear.`,
+  cut: (total: number, shown: number, hidden: number) => `The document lists ${total} properties. The first ${shown} are shown; the other ${hidden} need a second import.`,
+  landInfo: 'Plots of land (Table 2 of form E9) have different details from buildings and aren’t imported automatically. Add them with “New property”.',
+  land: (n: number) => (n === 1 ? '1 plot of land in Table 2 isn’t imported automatically.' : `${n} plots of land in Table 2 aren’t imported automatically.`),
+  warnings: (n: number, e9: boolean) => `Check ${n_(n, 'point', 'points')} on ${docOf(e9)}.`,
+  warningsInfo: 'Some values were read from their position on the page rather than from a heading. Open each property and check them.',
+  notFit: (n: number) => `${n_(n, 'property doesn’t', 'properties don’t')} fit your plan.`,
+  plans: 'See plans',
+  listE9: 'Properties on the E9',
+  listAct: 'Properties on the assessment',
+  /** Τι λείπει πριν από την καταχώρηση (lib/myaade/review.ts), ένα ανά κωδικό. */
+  blocker: {
+    limit: (n: number) => `You’ve reached today’s ${n} imports.`,
+    owner: 'Choose an owner.',
+    none: 'Choose at least one property.',
+    maybe: (n: number) => `Answer for ${n_(n, 'property', 'properties')} marked “Might exist”.`,
+    same: 'Two lines point to the same property. Mark one of them as another property.',
+    excess: (n: number) => `Untick ${n} or see plans.`,
+    atak: (d: number) => `The ATAK needs ${d} digits.`,
+    name: 'Give the new property a name.',
+    postcode: 'The postcode needs 5 digits.',
+    built: 'Fix the year built.',
+    total: 'Fix the amount.',
+    year: 'Fill in the year.',
+  },
+
+  // ── Μία γραμμή ακινήτου ──
+  untitled: (i: number) => `Property ${i}`,
+  exists: 'Already added',
+  existsTip: (name: string) => `It’s “${name}” (same ATAK). Only its empty fields are filled in.`,
+  maybe: 'Might exist',
+  maybeTip: (name: string) => `Same address as “${name}”, which has no ATAK. Tell us whether it’s the same property.`,
+  overPlan: 'Over your plan',
+  overPlanTip: 'It doesn’t fit your plan. To select it, deselect another one.',
+  isNew: 'New',
+  checkIt: 'Check this',
+  checkItTip: 'A field was read from its position on the page, not from a heading. Open Edit.',
+  atak: (v: string) => `ATAK ${v}`,
+  sqm: (v: string) => `${v} m²`,
+  floor: (v: string) => `floor ${v}`,
+  built: (v: string) => `built ${v}`,
+  district: 'District ',
+  category: 'E9 category: ',
+  right: 'Right: ',
+  rights: { '1': 'Full ownership', '2': 'Bare ownership', '3': 'Usufruct' } as Record<string, string>,
+  rightCode: (c: string) => `code ${c}`,
+  include: (t: string) => `Include: ${t}`,
+  answer: 'Answer',
+  close: 'Close',
+  edit: 'Edit',
+  propTax: 'Property tax ',
+  lineTax: 'Main tax on this line ',
+  sameQ: 'Do you already have it in the app?',
+  sameYes: (name: string) => `Yes, it’s “${name}”`,
+  sameNo: 'No, it’s another property',
+  name: 'Name',
+  address: 'Address',
+  atakLabel: 'ATAK',
+  digits: (d: number) => `${d} digits`,
+  area: 'Floor area',
+  m2: 'm²',
+  storage: 'Auxiliary spaces',
+  share: 'Share',
+  floorLabel: 'Floor',
+  postcode: 'Postcode',
+  yearBuilt: 'Year built',
+  enfiaLine: (amt: string, existing: boolean) => `The assessment’s tax for this property, ${amt}, is saved as the property’s ENFIA${existing ? ', unless it already has an amount' : ''}. The installments come from the assessment’s total.`,
+  noSplit: 'The per-property amounts don’t add up to what the assessment says is due, usually because of discounts, surcharges or an exemption. So no ENFIA is saved per property, only the total.',
+  atakBad: (d: number) => `The ATAK is ${d} digits.`,
+  selectAll: 'Select all',
+  chosen: (c: number, t: number) => `${c} of ${t} selected`,
+
+  // ── Ετοιμο ──
+  doneNew: (n: number) => n_(n, 'new property', 'new properties'),
+  doneFilled: (n: number) => (n === 1 ? '1 existing property updated' : `${n} existing properties updated`),
+  doneEnfia: (year: number, total: string, n: number) => `ENFIA ${year}: ${total} in ${n_(n, 'installment', 'installments')}`,
+  saved: 'Saved',
+  nothingNew: 'Nothing new',
+  nothingNewInfo: 'Everything on the assessment is already in the app with the same details.',
+  leftOut: (n: number) => `${n_(n, 'property doesn’t', 'properties don’t')} fit your plan.`,
+};
+
+export type MyaadeEn = typeof MYAADE_EN;

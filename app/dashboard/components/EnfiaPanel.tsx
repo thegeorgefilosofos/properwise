@@ -59,7 +59,7 @@ import { NumberInput, CustomSelect } from './UIComponents';
 import { aadeTitle } from '@/components/AadeLink';
 import { AADE_DESTINATIONS } from '@/lib/tax/aade';
 import { ArrowUpRight } from 'lucide-react';
-import { AsOfNote } from '@/components/AsOfNote';
+import { AppAsOfNote } from './AppAsOfNote';
 import { taxLimitAsOf, taxLimitPending } from '@/lib/facts/taxLimits';
 import {
   ENFIA_REDUCTIONS, ENFIA_FLOOR_COEF, enfiaReductionInForce, enfiaReductionRate, enfiaAgeChoices,
@@ -406,7 +406,7 @@ export default function EnfiaPanel({ propertyId, userId, year, enfia, inSheet = 
           : <SecHdr label={N ? N.title : 'Υπολογισμός ΕΝΦΙΑ'} sub={N ? N.sub : 'Πόσο είναι ο φόρος του ακινήτου και πόσα να βάζεις στην άκρη κάθε μήνα'} right={actions}/>; })()}
       {/* Οι συντελεστές και τα όρια του υπολογισμού, με το πότε τα έλεγξε
           άνθρωπος και ό,τι εκκρεμεί για αυτά (lib/facts/taxLimits). */}
-      <AsOfNote fact={taxLimitAsOf('enfia')} pending={taxLimitPending('enfia')} style={{ margin: '-4px 0 12px' }} />
+      <AppAsOfNote fact={taxLimitAsOf('enfia')} pending={taxLimitPending('enfia')} style={{ margin: '-4px 0 12px' }} />
 
       {/* ── Η ΑΠΑΝΤΗΣΗ ΠΡΩΤΗ, ΜΕ ΤΗΝ ΠΗΓΗ ΤΗΣ ─────────────────────────────
           Το νούμερο δεν στέκει ποτέ γυμνό. Δίπλα του λέγεται από πού ήρθε και
