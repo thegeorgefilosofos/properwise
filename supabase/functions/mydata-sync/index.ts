@@ -44,7 +44,7 @@
 //     θέλει ρητό `MYDATA_ENV=prod`. Χωρίς `MYDATA_SYNC_ENABLED=1` δεν τρέχει
 //     τίποτα (σημαία ως την απόφαση του ιδιοκτήτη για το πακέτο).
 // ═══════════════════════════════════════════════════════════════════════════
-import { createClient } from 'npm:@supabase/supabase-js@2.119.2'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { reportEdgeError } from '../_shared/report.ts'
 import { mydataBase, PARSER_VERSION, probeUrl, aadeHeaders, athensIso } from '../_shared/mydata.ts'
 import { runClient, clientCanFetch, CLIENT_RE, type Store, type EngineDeps, type Credentials, type RunResult } from '../_shared/mydataEngine.ts'

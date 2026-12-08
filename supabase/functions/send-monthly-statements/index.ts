@@ -16,7 +16,7 @@
 // ιδιοκτήτη από τη «Γλώσσα μηνυμάτων και email» του Λογαριασμού.
 import { statementHtml, statementSubject, statementWords, periodLabelOf } from '../_shared/statementEmail.ts'
 import { msgLangReader } from '../_shared/msgLang.ts'
-import { createClient } from 'npm:@supabase/supabase-js@2.119.2'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { authorizeCron, cronDenial, type CronAuth } from '../_shared/auth.ts'
 import { senderFrom, REPLY_TO } from '../_shared/sender.mjs'
 import { allPages } from '../_shared/pages.ts'
