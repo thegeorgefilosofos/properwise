@@ -11,6 +11,7 @@ import ErrorListener from "@/components/ErrorListener";
 import JustifyPolish from "@/components/JustifyPolish";
 import { ConfirmHost } from "@/components/ConfirmDialog";
 import { SITE, PRODUCT_NAME, PRODUCT_TAGLINE, SHARE_IMAGE, HOME_TITLE } from "@/lib/core/site";
+import { PUB_MODE_KEY } from '@/lib/core/pubMode';
 import { THEME_COLOR } from "@/lib/core/themeColor";
 import { A11Y_INIT_SCRIPT } from "@/lib/core/a11yPrefs";
 import { LOCALE_HEADER, SUGGEST_HEADER, browserLacksGreek, type Locale } from "@/lib/i18n/locale";
@@ -115,6 +116,12 @@ export const viewport: Viewport = {
 // Πρέπει να διαβάζει ΑΚΡΙΒΩΣ το ίδιο κλειδί και το ίδιο default με τον
 // ThemeProvider (pos_mode, default 'dark'), αλλιώς το pre-paint διαφέρει από
 // το post-hydration και εμφανίζεται στιγμιαία λάθος θέμα.
+//
+// ΤΟ ΔΗΜΟΣΙΟ SITE ΕΧΕΙ ΔΙΚΗ ΤΟΥ ΕΠΙΛΟΓΗ (06/12/2026). Το `data-pub` λέει αν η
+// αρχική, τα πακέτα και οι οδηγοί είναι φωτεινά (προεπιλογή) ή σκούρα. Ξεχωριστό
+// κλειδί από το `pos_mode`: η εφαρμογή ξεκινά σκούρα και το site φωτεινό. Ο
+// διακόπτης του ενός δεν αλλάζει το άλλο (app/PubThemeSwitch.tsx). Χωριστό
+// `try`, ώστε μια αστοχία στο πρώτο να μην αφήνει το site χωρίς τιμή.
 const themeInitScript = `
 (function() {
   try {
@@ -128,6 +135,10 @@ const themeInitScript = `
       var bars = document.querySelectorAll('meta[name="theme-color"]');
       for (var i = 0; i < bars.length; i++) bars[i].setAttribute('content', ${JSON.stringify(THEME_COLOR.dark)});
     }
+  } catch(e) {}
+  try {
+    el = document.documentElement;
+    el.setAttribute('data-pub', localStorage.getItem(${JSON.stringify(PUB_MODE_KEY)}) === 'dark' ? 'dark' : 'light');
   } catch(e) {}
   ${A11Y_INIT_SCRIPT}
 })();

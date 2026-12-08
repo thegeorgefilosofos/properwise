@@ -29,7 +29,7 @@ export const metadata: Metadata = {
 // Η σελίδα κρατά μόνο το <main>. Το DOM είναι το ίδιο με πριν.
 export default function LoginLayout({ children }: { children: ReactNode }) {
   return (
-    <div data-mode="dark" className="auth-split" style={{ minHeight: '100vh', background: 'var(--bg-base)', display: 'flex', fontFamily: T.font.sans }}>
+    <div data-mode="dark" className="auth-split auth-pub" style={{ minHeight: '100vh', background: 'var(--bg-base)', display: 'flex', fontFamily: T.font.sans }}>
 
       <a href="#main" className="skip-link">Μετάβαση στη φόρμα</a>
 

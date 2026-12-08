@@ -201,40 +201,31 @@ async function rent(ctx, view) {
     { screen: 'υπολογιστής από τον σύνδεσμο', value: linked.primary?.value },
   ];
 
-  // ── Η αρχική: ο ίδιος φόρος για το ίδιο μηνιαίο ενοίκιο ──────────────────
-  // Η αρχική υπολογίζει πάντα δώδεκα μήνες με την κλίμακα που γράφει δίπλα
-  // («Κλίμακα ενοικίων 2026»). Συγκρίνεται μόνο όταν αυτά είναι και του παραδείγματος.
-  const home = await open(ctx, '/');
-  const box = home.getByLabel('Μηνιαίο ενοίκιο, ποσό');
-  // Η ενότητα έχει `content-visibility: auto` (`lp-reveal`): εκτός οθόνης δεν
-  // αποδίδεται και το `innerText` της είναι κενό. Πρώτα κύλιση ως τη φόρμα και
-  // αναμονή ώσπου να φανεί το αποτέλεσμα.
-  await box.scrollIntoViewIfNeeded();
-  await home.getByText('Φόρος τον χρόνο', { exact: true }).waitFor({ state: 'visible', timeout: 10_000 }).catch(() => {});
-  const homeYear = (await home.evaluate(() => document.body.textContent ?? '')).match(/Κλίμακα ενοικίων\s*(\d{4})/)?.[1];
-  if (homeYear === year && months === '12') {
-    await box.click(); await box.fill(String(num(monthly))); await box.press('Enter');
-    await home.waitForTimeout(300);
-    const stat = await home.evaluate(() => {
-      const t = x => (x?.textContent ?? '').replace(/\u00AD/g, '').trim();
-      const lab = [...document.querySelectorAll('span')].find(s => t(s) === 'Φόρος τον χρόνο');
-      const taxable = [...document.querySelectorAll('span')].map(t).find(s => /^φορολογητέο /.test(s));
-      return { tax: t(lab?.nextElementSibling), taxable: taxable?.replace(/^φορολογητέο /, '') };
+  // ── Η ΚΑΘΑΡΗ ΑΠΟΔΟΣΗ: Ο ΙΔΙΟΣ ΦΟΡΟΣ ΓΙΑ ΤΟ ΙΔΙΟ ΜΗΝΙΑΙΟ ΕΝΟΙΚΙΟ ─────────────
+  // Ως τις 06/12/2026 η τρίτη θέση ήταν ο υπολογιστής της αρχικής. Η αρχική δεν
+  // έχει πια υπολογιστή· ο ίδιος υπολογισμός απόδοσης ζει στο /kathari-apodosi,
+  // με την κλίμακα της χρονιάς γραμμένη δίπλα. Συγκρίνεται μόνο όταν η χρονιά
+  // του είναι και του παραδείγματος.
+  const ka = await open(ctx, '/kathari-apodosi');
+  const kaYear = (await ka.evaluate(() => (document.body.textContent ?? '').replace(/\u00AD/g, ''))).match(/κλίμακα ενοικίων\s*(\d{4})/)?.[1];
+  if (kaYear === year) {
+    await fill(ka, 'Μηνιαίο ενοίκιο', monthly);
+    await fill(ka, 'Μήνες ενοικίασης', months);
+    await ka.waitForTimeout(300);
+    const kaTax = await ka.evaluate(() => {
+      const t = x => (x?.innerText ?? '').replace(/\u00AD/g, '').replace(/\s+/g, ' ').trim();
+      const dt = [...document.querySelectorAll('dt')].find(d => t(d).startsWith('Φόρος εισοδήματος'));
+      return dt ? t(dt.parentElement.querySelector('dd')) : null;
     });
-    taxPlaces.push({ screen: 'αρχική, «Φόρος τον χρόνο»', value: stat.tax });
-    same(view, T, `φορολογητέο, ${label}`, [
-      { screen: 'παράδειγμα σελίδας', value: row(ex, 'Φορολογητέο')?.v },
-      { screen: 'υπολογιστής', value: typedSub.match(/φορολογητέο ([\d.,]+)/)?.[1] },
-      { screen: 'αρχική', value: stat.taxable },
-    ]);
+    taxPlaces.push({ screen: 'καθαρή απόδοση, «Φόρος εισοδήματος»', value: kaTax });
   } else {
-    ok(`${view}: ${T}: η αρχική λέει την κλίμακά της (${homeYear ?? 'καμία'})`, !!homeYear);
-    same(view, T, `φορολογητέο, ${label}`, [
-      { screen: 'παράδειγμα σελίδας', value: row(ex, 'Φορολογητέο')?.v },
-      { screen: 'υπολογιστής', value: typedSub.match(/φορολογητέο ([\d.,]+)/)?.[1] },
-    ]);
+    ok(`${view}: ${T}: η καθαρή απόδοση λέει την κλίμακά της (${kaYear ?? 'καμία'})`, !!kaYear);
   }
-  await home.close();
+  await ka.close();
+  same(view, T, `φορολογητέο, ${label}`, [
+    { screen: 'παράδειγμα σελίδας', value: row(ex, 'Φορολογητέο')?.v },
+    { screen: 'υπολογιστής', value: typedSub.match(/φορολογητέο ([\d.,]+)/)?.[1] },
+  ]);
 
   same(view, T, `φόρος, ${label}`, taxPlaces);
   same(view, T, `ετήσιο ενοίκιο, ${label}`, [
