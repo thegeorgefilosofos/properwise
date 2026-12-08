@@ -50,7 +50,7 @@ void (async () => {
   const CLIENT = '11111111-1111-4111-8111-111111111111';
   await sync?.(db, { aadeUserId: ' logistis1 ', key: ` ${KEY} ` }, CLIENT);
   const fn = calls.find(c => c.kind === 'fn') as { arg: { body?: Record<string, unknown>; region?: string } } | undefined;
-  ok('Ε2: «Φέρε παραστατικά» στέλνει user id και κλειδί στο σώμα', fn?.arg.body?.action === 'sync' && fn?.arg.body?.aadeUserId === 'logistis1' && fn?.arg.body?.key === KEY);
+  ok('Ε2: «Άντληση» στέλνει user id και κλειδί στο σώμα', fn?.arg.body?.action === 'sync' && fn?.arg.body?.aadeUserId === 'logistis1' && fn?.arg.body?.key === KEY);
   // Ανά πελάτη (ιδιοκτήτης 24/11/2026): κάθε κλήση για ΕΝΑΝ πελάτη.
   ok('ΑΝΑ ΠΕΛΑΤΗ: η κλήση λέει ποιον πελάτη', fn?.arg.body?.clientId === CLIENT);
   ok('Κ-6: η κλήση ζητά εκτέλεση στη Φρανκφούρτη', fn?.arg.region === 'eu-central-1');

@@ -33,7 +33,7 @@ import { clientSyncedLine, athensStamp, LOG_ACTION } from '@/lib/mydata/status';
 import { useBillingWords } from './useBillingWords';
 import { MYDATA_CONSENT_TITLE, MYDATA_CONSENT_POINTS, MYDATA_HEALTH_CONSENT, MYDATA_PRIVACY_HREF } from '@/lib/mydata/consentText';
 
-const GRANT_FAIL: Record<string, string> = {
+export const GRANT_FAIL: Record<string, string> = {
   no_afm: 'Συμπλήρωσε πρώτα το ΑΦΜ σου στα «Στοιχεία τιμολόγησης».',
   not_linked: 'Ο λογιστής δεν είναι πια συνδεδεμένος. Στείλε του ξανά τον σύνδεσμο.',
   bad_period: 'Διάλεξε περίοδο ξανά.',
@@ -88,7 +88,7 @@ export default function MydataConsent({ userId, allowed = false }: { userId: str
     <SetRow title="myDATA από τον λογιστή" desc={MYDATA_CONSENT_TITLE}>
       {words?.mydataAccess && <p style={{ ...TT.bodySm, margin: `0 0 ${T.sp.sm}px`, color: 'var(--text-secondary)' }}>{words.mydataAccess}</p>}
       <div className="act-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <Btn variant="secondary" href="/paketa">Δες τα πακέτα</Btn>
+        <Btn variant="secondary" href="/paketa">Προβολή πακέτων</Btn>
       </div>
     </SetRow>
   );

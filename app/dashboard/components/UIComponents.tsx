@@ -1623,6 +1623,13 @@ interface TextInputProps {
    * ΑΤΑΚ: εκεί ένα ψηφίο που ακούστηκε λάθος είναι λάθος δήλωση.
    */
   dictation?: boolean;
+  /**
+   * Για τον διαχειριστή κωδικών του φυλλομετρητή (π.χ. «username»,
+   * «current-password»). Ο χρήστης αποφασίζει αν θα θυμάται· εμείς δεν
+   * αποθηκεύουμε τίποτα (myDATA, Ε2).
+   */
+  autoComplete?: string;
+  name?: string;
 }
 
 // ΤΑ HOOKS ΤΗΣ ΥΠΑΓΟΡΕΥΣΗΣ ΤΡΕΧΟΥΝ ΜΟΝΟ ΟΠΟΥ ΖΗΤΗΘΗΚΕ. Τα περισσότερα πεδία
@@ -1639,7 +1646,7 @@ function DictatedTextInput(props: TextInputProps) {
   return <TextInputView {...props} fieldRef={fieldRef} mic={mic} />;
 }
 
-function TextInputView({ label, labelInfo, ariaLabel, id, value, onChange, placeholder, type='text', disabled, prefix, suffix, onKeyDown, mono, inputMode, fieldRef, mic }: TextInputProps & { fieldRef?: React.Ref<HTMLInputElement>; mic?: MicField }) {
+function TextInputView({ label, labelInfo, ariaLabel, id, value, onChange, placeholder, type='text', disabled, prefix, suffix, onKeyDown, mono, inputMode, autoComplete, name, fieldRef, mic }: TextInputProps & { fieldRef?: React.Ref<HTMLInputElement>; mic?: MicField }) {
   const [focused, setFocused] = useState(false);
   const autoId = useId();
   const inputId = id ?? autoId;
@@ -1684,6 +1691,8 @@ function TextInputView({ label, labelInfo, ariaLabel, id, value, onChange, place
           aria-label={label ? undefined : ariaLabel}
           type={type}
           inputMode={inputMode}
+          autoComplete={autoComplete}
+          name={name}
           value={value}
           onChange={e => onChange(e.target.value)}
           onKeyDown={onKeyDown}

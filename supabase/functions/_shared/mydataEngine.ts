@@ -78,6 +78,8 @@ export interface Target {
   windowFrom: string
   lastMark: string
   resume: Resume | null
+  /** Η άδεια είναι του ίδιου του ιδιοκτήτη, με το δικό του κλειδί (7/12/2026). */
+  own?: boolean
 }
 
 /**
@@ -212,17 +214,40 @@ export interface RunResult {
   added: number
   failed: number
   partial: boolean
+  /** Το σφάλμα του πελάτη του τρεξίματος (ένας πελάτης ανά τρέξιμο), για την οθόνη. */
+  error?: ErrorCode | null
+  /**
+   * Η ΑΑΔΕ απάντησε 200 σε τουλάχιστον ένα αίτημα με αυτά τα διαπιστευτήρια.
+   * Μόνο τότε φυλάγεται νέο κλειδί (Ε2β): 429, 5xx ή δίκτυο δεν λένε τίποτα για το κλειδί.
+   */
+  keyAccepted?: boolean
 }
 
-type Fetched = { kind: 'ok'; body: string } | { kind: 'fail'; code: ErrorCode; fatal: boolean }
+type Fetched = { kind: 'ok'; body: string } | { kind: 'fail'; code: ErrorCode; fatal: boolean; retryAfterSec?: number }
+
+/**
+ * Πάνω από τόσο Retry-After δεν περιμένουμε μέσα στη συνάρτηση. Ζωντανή δοκιμή
+ * 8/12/2026: το δοκιμαστικό της ΑΑΔΕ απαντά 429 με «Try again in 275 seconds»,
+ * οπότε δύο αναμονές των 60″ θα έκαιγαν το όριο των 150″ για ένα ακόμη 429.
+ * Ο χρήστης βλέπει πότε να ξαναπατήσει (`retryAt`).
+ */
+export const MAX_RATE_WAIT_SEC = 10
+
+/** Ο κωδικός ResponseDoc της ΑΑΔΕ για «ο χρήστης δεν έχει εξουσιοδότηση για αυτό το ΑΦΜ» (ζωντανή δοκιμή 8/12/2026). */
+export const AADE_NOT_AUTHORIZED = '105'
 
 async function fetchPage(d: EngineDeps, url: string, headers: Record<string, string>): Promise<Fetched> {
   let last: Fetched = { kind: 'fail', code: 'network', fatal: false }
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     let retryAfter: string | null = null
     try {
+      // Το αίτημα κόβεται στο μικρότερο από τα 25″ και το υπόλοιπο του χρόνου
+      // (πριν από το αποθεματικό): αλλιώς τρεις προσπάθειες ξεπερνούν το όριο
+      // της συνάρτησης άκρου και η κατάσταση δεν γράφεται ποτέ.
+      const left = d.deadline - RESERVE_MS - Date.now()
+      if (left <= 0) { last = { kind: 'fail', code: 'timeout', fatal: false }; break }
       const ctrl = typeof AbortController === 'function' ? new AbortController() : null
-      const timer = ctrl ? setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS) : null
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), Math.min(REQUEST_TIMEOUT_MS, left)) : null
       let res
       try { res = await d.fetch(url, { headers, signal: ctrl?.signal }) } finally { if (timer) clearTimeout(timer) }
       const body = await res.text()
@@ -231,6 +256,8 @@ async function fetchPage(d: EngineDeps, url: string, headers: Record<string, str
       last = { kind: 'fail', code: v.code, fatal: v.fatal }
       if (!v.retry) return last
       retryAfter = res.headers.get('retry-after')
+      const sec = retryAfter !== null && /^\d{1,6}$/.test(retryAfter.trim()) ? Number(retryAfter.trim()) : null
+      if (v.code === 'rate' && sec !== null && sec > MAX_RATE_WAIT_SEC) return { ...last, retryAfterSec: sec }
     } catch (e) {
       last = { kind: 'fail', code: (e as { name?: string })?.name === 'AbortError' ? 'timeout' : 'network', fatal: false }
     }
@@ -254,6 +281,7 @@ export async function runClient(d: EngineDeps, accountantId: string, clientId: s
   if (!begun.ok) return { ...out, reason: begun.reason, retryAt: begun.retryAt ?? null }
   const lease = begun.lease
   let connError: ErrorCode | null = null
+  out.keyAccepted = false
   try {
     const headers = aadeHeaders(creds.aadeUserId, creds.key)
     const targets = await d.store.targets(accountantId, lease)
@@ -295,17 +323,21 @@ export async function runClient(d: EngineDeps, accountantId: string, clientId: s
           if (wait > 0) await d.sleep(wait)
           lastRequest = Date.now()
           const url = requestDocsUrl(d.base, {
-            mark: fromMark, entityVatNumber: t.afm, dateFrom: t.windowFrom, dateTo, next,
+            mark: fromMark, entityVatNumber: t.afm, dateFrom: t.windowFrom, dateTo, next, own: t.own === true,
           })
           const got = await fetchPage(d, url, headers)
           if (got.kind === 'fail') {
             error = got.code
             if (got.fatal) connError = got.code
+            if (got.retryAfterSec !== undefined) out.retryAt = new Date(d.now().getTime() + got.retryAfterSec * 1000).toISOString()
             break
           }
+          out.keyAccepted = true
           const parsed = parseRequestedDoc(got.body)
           if (!parsed.ok) {
-            error = parsed.error === 'aade_error' ? 'aade_error' : 'parse'
+            // 105: το ΑΦΜ δεν έχει εξουσιοδοτήσει αυτόν τον χρήστη (στο myAADE).
+            error = parsed.error !== 'aade_error' ? 'parse'
+              : (parsed.aadeCodes ?? []).includes(AADE_NOT_AUTHORIZED) ? 'forbidden' : 'aade_error'
             if (ALERT_ON.has(parsed.error)) d.alert?.(parsed.error, parsed.aadeCodes ?? [])
             break
           }
@@ -381,6 +413,7 @@ export async function runClient(d: EngineDeps, accountantId: string, clientId: s
         error = safeErrorCode((e as Error)?.message === 'bad_afm' ? 'no_afm' : 'unknown')
       }
       if (error) out.failed++
+      out.error = error
       out.added += added
       await d.store.clientDone(lease, t.consentId, error, added, more)
       if (connError) break

@@ -25,7 +25,7 @@ const CREDS = { aadeUserId: FAKE_USER, key: FAKE_KEY }
 // Ανά πελάτη (ιδιοκτήτης 24/11/2026): η μίσθωση ξέρει ΕΝΑΝ πελάτη και οι
 // στόχοι είναι μόνο η άδειά του. Εδώ ο πελάτης έχει το id της άδειας του.
 // `leaky`: βάση που (λάθος) δίνει κι άλλους· ο κινητήρας πρέπει να αρνηθεί.
-function memoryStore(consents: Consent[], opts: { killAfterPages?: Record<string, number>; leaky?: boolean } = {}) {
+function memoryStore(consents: Consent[], opts: { killAfterPages?: Record<string, number>; leaky?: boolean; own?: boolean } = {}) {
   const docs = new Map<string, { afm: string; mark: string; status: string; gross: number; credit: boolean }>()
   let lease: string | null = null
   const pagesSeen: Record<string, number> = {}
@@ -47,7 +47,7 @@ function memoryStore(consents: Consent[], opts: { killAfterPages?: Record<string
     },
     async targets(_a, l) {
       if (l !== lease) return []
-      return consents.filter(c => c.live && (opts.leaky || c.id === client)).map(c => ({ consentId: c.id, afm: c.afm, windowFrom: '2025-01-01', lastMark: c.lastMark, resume: c.resume }))
+      return consents.filter(c => c.live && (opts.leaky || c.id === client)).map(c => ({ consentId: c.id, afm: c.afm, windowFrom: '2025-01-01', lastMark: c.lastMark, resume: c.resume, ...(opts.own ? { own: true } : {}) }))
     },
     async consentLive(id, l) {
       const c = consents.find(x => x.id === id)!
@@ -474,6 +474,81 @@ void (async () => {
         // οπότε καμία κατηγορία και καμία ετικέτα δεν μπαίνει από το μητρώο.
         ok('20: χωρίς δηλωμένο είδος, καμία ετικέτα κατηγορίας από το μητρώο', d?.category_label === null && d.reasons.includes('provider_kind'))
       } finally { await real.close() }
+    }
+
+    // ── 21. Ο ιδιοκτήτης με το δικό του κλειδί (7/12/2026) ──────────────────
+    // Χωρίς entityVatNumber η ΑΑΔΕ απαντά για το ΑΦΜ της εγγραφής. Ο κινητήρας
+    // κρατά μόνο όσα έχουν λήπτη το ΑΦΜ της άδειας, όπως και μέσω λογιστή.
+    {
+      const own = await startFakeAade({ plan: { '': ['page1.xml', 'page2.xml'] } })
+      try {
+        const cO = consent('o', A)
+        const m = memoryStore([cO], { own: true })
+        const r = await runClient(deps(own.url, m.store), 'me', 'o', CREDS, 'me')
+        ok('21: τελειώνει χωρίς σφάλμα', r.ok && r.failed === 0)
+        ok('21: κανένα αίτημα με entityVatNumber', own.requests.length >= 2 && own.requests.every(x => !('entityVatNumber' in x.query)))
+        ok('21: τα ίδια νέα με τη διαδρομή του λογιστή', r.added === 3)
+        ok('21: ο ΜΑΡΚ προχωρά', cO.lastMark === '400001000000191')
+      } finally { await own.close() }
+    }
+
+    // ── 22. Ζωντανή δοκιμή στο mydataapidev.aade.gr (8/12/2026) ─────────────
+    // Ο ψεύτικος διακομιστής κάνει ό,τι είδαμε στο δοκιμαστικό της ΑΑΔΕ: τυλίγει
+    // σε <string> όταν του ζητούν XML, 403 με κενό σώμα για λάθος κλειδί, 429 με
+    // Retry-After σε εκατοντάδες δευτερόλεπτα.
+    {
+      const live = await startFakeAade({ plan: { '': ['page1.xml', 'page2.xml'] } })
+      try {
+        const cO = consent('o', A)
+        const m = memoryStore([cO], { own: true })
+        const r = await runClient(deps(live.url, m.store), 'me', 'o', CREDS, 'me')
+        ok('22: χωρίς Accept για XML: σκέτο XML, τρία νέα', r.ok && r.added === 3 && live.requests.every(x => !/xml/i.test(x.accept ?? '')))
+        ok('22: η ΑΑΔΕ δέχτηκε το κλειδί (keyAccepted)', r.keyAccepted === true)
+      } finally { await live.close() }
+
+      const wrapped = await startFakeAade({ wrap: true, plan: { '': ['page1.xml', 'page2.xml'] } })
+      try {
+        const cO = consent('o', A)
+        const m = memoryStore([cO], { own: true })
+        const r = await runClient(deps(wrapped.url, m.store), 'me', 'o', CREDS, 'me')
+        ok('22: τυλιγμένη απάντηση <string>: διαβάζεται, τρία νέα', r.ok && r.added === 3 && cO.error === null)
+      } finally { await wrapped.close() }
+
+      {
+        const cO = consent('o', A)
+        const m = memoryStore([cO], { own: true })
+        const r = await runClient(deps(fake.url, m.store), 'me', 'o', { aadeUserId: FAKE_USER, key: 'wrongKeyButRightUser1' }, 'me')
+        ok('22: λάθος κλειδί σε σωστό χρήστη (403 κενό): «auth», όχι «forbidden»', !r.ok && r.reason === 'auth' && cO.status !== 'forbidden')
+        ok('22: λάθος κλειδί: η ΑΑΔΕ ΔΕΝ το δέχτηκε', r.keyAccepted !== true)
+      }
+
+      const slow = await startFakeAade({ plan: { '': [{ status: 429, body: '{ "statusCode": 429 }', headers: { 'retry-after': '200', 'content-type': 'application/json' } }, 'empty.xml'] } })
+      try {
+        sleeps.length = 0
+        const cO = consent('o', A)
+        const m = memoryStore([cO], { own: true })
+        // Το όριο της συνάρτησης άκρου (140″), όχι το σύντομο των άλλων δοκιμών.
+        const r = await runClient(deps(slow.url, m.store, { deadline: Date.now() + 140_000 }), 'me', 'o', CREDS, 'me')
+        ok('22: 429 με Retry-After 200″: καμία αναμονή μέσα στη συνάρτηση', sleeps.every(s => s < 10_000) && slow.requests.length === 1)
+        ok('22: 429: ο πελάτης σε «rate» και η ώρα που ξαναδοκιμάζει', cO.error === 'rate' && r.error === 'rate' && r.retryAt === new Date(Date.parse('2026-11-23T10:00:00Z') + 200_000).toISOString())
+        ok('22: 429: δεν ξέρουμε αν το κλειδί ισχύει', r.keyAccepted !== true)
+      } finally { await slow.close() }
+    }
+
+    // ── 23. Η ΑΑΔΕ κρέμεται: κανένα αίτημα δεν ξεπερνά το όριο της συνάρτησης ──
+    // Το όριο ανά αίτημα (25″) επί τρεις προσπάθειες ξεπερνούσε το υπόλοιπο του
+    // χρόνου: η συνάρτηση άκρου κοβόταν στα 150″ πριν γράψει την κατάσταση και
+    // η μίσθωση έμενε πιασμένη. Το αίτημα κόβεται στο υπόλοιπο, όχι στα 25″.
+    {
+      const cO = consent('o', A)
+      const m = memoryStore([cO], { own: true })
+      const hang = (_u: string, init: { signal?: AbortSignal }) => new Promise<never>((_, rej) => {
+        init.signal?.addEventListener('abort', () => rej(Object.assign(new Error('aborted'), { name: 'AbortError' })))
+      })
+      const t0 = Date.now()
+      const r = await runClient(deps('http://127.0.0.1:9', m.store, { fetch: hang, deadline: Date.now() + 10_000 }), 'me', 'o', CREDS, 'me')
+      ok('23: σταματά πριν από το όριο, όχι μετά από 25″', Date.now() - t0 < 9_000)
+      ok('23: «timeout» και η μίσθωση απελευθερώνεται', cO.error === 'timeout' && r.error === 'timeout' && m.ended !== null)
     }
 
     // ── 14. Το δίκτυο κόβεται ───────────────────────────────────────────────

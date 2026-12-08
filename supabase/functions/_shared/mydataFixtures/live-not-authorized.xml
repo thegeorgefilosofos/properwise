@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ResponseDoc xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns="http://www.aade.gr/myDATA/invoice/v1.0">
+  <response>
+    <statusCode>ValidationError</statusCode>
+    <errors>
+      <error>
+        <message>User VAT number 099000013 is not authorized to execute this method for VAT number 099000025</message>
+        <code>105</code>
+      </error>
+    </errors>
+  </response>
+</ResponseDoc>

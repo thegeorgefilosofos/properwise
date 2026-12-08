@@ -34,6 +34,8 @@ import { MYDATA_ON } from '@/lib/mydata/flag';
 // Τα παραστατικά του myDATA (σημαία ως την απόφαση πακέτου): το κομμάτι
 // κατεβαίνει μόνο όταν η σημαία είναι ανοιχτή, αλλιώς δεν υπάρχει καν.
 const MydataInbox = MYDATA_ON ? dynamic(() => import('./MydataInbox'), { ssr: false }) : null;
+// Η σύνδεση myDATA, μόνος ή μέσω λογιστή (7/12/2026), πάνω από τα «Από το myDATA».
+const MydataConnect = MYDATA_ON ? dynamic(() => import('./MydataConnect'), { ssr: false }) : null;
 import { BankLinkRow } from './BankLink';
 import { bankLinkState } from '@/lib/bank/link';
 import TabBills from './TabBills';
@@ -204,11 +206,12 @@ export default function TabFinances({
           // Η ΣΕΙΡΑ ΕΙΝΑΙ Η ΙΕΡΑΡΧΙΑ: τίτλος, τα τρία νούμερα, μετά τα
           // εισερχόμενα. Η γραμμή της τράπεζας εμφανίζεται μόνο όταν η σύνδεση
           // είναι ανοιχτή· ως τότε θα ήταν υπόσχεση στην πιο ακριβή θέση.
-          ? <ExpenseLedger reloadNonce={ledgerKey} inboxAlways={bankLinkState() === 'open' || emailAuto > 0} propertyId={propertyId} userId={userId} onScan={onScan} openAddNonce={openAddNonce} handledAddNonce={handledAddNonce} onAddHandled={onAddHandled}
+          ? <ExpenseLedger reloadNonce={ledgerKey} inboxAlways={bankLinkState() === 'open' || emailAuto > 0 || MYDATA_ON} propertyId={propertyId} userId={userId} onScan={onScan} openAddNonce={openAddNonce} handledAddNonce={handledAddNonce} onAddHandled={onAddHandled}
               filter={ledgerFilter} onFilterChange={setLedgerFilter} inboxCount={emailN + mydataN}
               inbox={<>
                 <InboundInbox propertyId={propertyId} userId={userId} propertyName={propertyName} properties={properties}
                   onFiled={() => setLedgerKey(k => k + 1)} onCount={setEmailN} onAuto={setEmailAuto} />
+                {MydataConnect && <MydataConnect userId={userId} onFetched={() => setLedgerKey(k => k + 1)} />}
                 {MydataInbox && <MydataInbox propertyId={propertyId} userId={userId} properties={properties}
                   onFiled={() => setLedgerKey(k => k + 1)} onCount={setMydataN} />}
                 <BankLinkRow />

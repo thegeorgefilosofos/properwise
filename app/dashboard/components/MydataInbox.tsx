@@ -43,6 +43,7 @@ import { centsLabel, expiringSoon } from '@/lib/mydata/status';
 import { MYDATA_EXPIRY_NOTICE_DAYS } from '@/lib/mydata/retention';
 import { reviewLine, suggestedCategory, asksPayment, paymentFields, PAYMENT_CHOICES, displayName, type PaymentAnswer } from '@/lib/mydata/review';
 import { fe } from '@/lib/core/format';
+import { suggestProperty, type PastFiling } from '@/lib/mydata/propertyMatch';
 import { athensToday } from '@/lib/core/time';
 
 interface Props {
@@ -80,6 +81,8 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
   const [match, setMatch] = useState<{ key: string; c: mydata.MatchCandidate | null } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
+  // Πού πήγαν ως τώρα οι δαπάνες κάθε εκδότη: η προεπιλογή ακινήτου (7/12/2026).
+  const [past, setPast] = useState<PastFiling[]>([]);
 
   useEffect(() => {
     let live = true;
@@ -87,7 +90,7 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
     mydata.attentionDocs(supabase, userId).then(({ rows: found }) => { if (live) setAlerts(found); });
     mydata.autoDocs(supabase, userId).then(({ rows: found }) => { if (live) setAuto(found); });
     mydata.notPropertyCount(supabase, userId).then(({ n }) => { if (live) setNotProperty(n); });
-    // Το «Φέρε παραστατικά» του λογιστή φέρνει νέα: τα δείχνει χωρίς ανανέωση.
+    // Η «Άντληση» του λογιστή φέρνει νέα: τα δείχνει χωρίς ανανέωση.
     const ch = supabase.channel(`mydata_inbox_${userId}_${Math.random().toString(36).slice(2, 8)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'mydata_docs', filter: `client_id=eq.${userId}` }, () => { if (live) setNonce(n => n + 1); })
       .subscribe();
@@ -95,7 +98,16 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
   }, [supabase, userId, nonce]);
 
   const many = properties.length > 1;
-  const draftOf = (d: mydata.PendingDoc): Draft => drafts[d.id] ?? { slug: suggestedCategory({ counterpart_afm: d.counterpart_afm, counterpart_name: d.counterpart_name, category: d.category ?? null }), propertyId, pay: null, paidOn: '' };
+  const afmKey = many ? [...new Set(rows.map(r => r.counterpart_afm))].sort().join(',') : '';
+  useEffect(() => {
+    if (!afmKey) return;
+    let live = true;
+    mydata.pastFilings(supabase, userId, afmKey.split(',')).then(({ rows: found }) => { if (live) setPast(found); });
+    return () => { live = false; };
+  }, [supabase, userId, afmKey]);
+  // Το ακίνητο: ένα, ή αυτό όπου πήγε πάντα ο ίδιος εκδότης· αλλιώς όποιο βλέπει τώρα.
+  const propertyOf = (d: mydata.PendingDoc): string => suggestProperty(d.counterpart_afm, properties, past).propertyId ?? propertyId;
+  const draftOf = (d: mydata.PendingDoc): Draft => drafts[d.id] ?? { slug: suggestedCategory({ counterpart_afm: d.counterpart_afm, counterpart_name: d.counterpart_name, category: d.category ?? null }), propertyId: propertyOf(d), pay: null, paidOn: '' };
   const patch = (d: mydata.PendingDoc, part: Partial<Draft>) =>
     setDrafts(x => ({ ...x, [d.id]: { ...draftOf(d), ...part } }));
   const openId = rows.some(r => r.id === open) ? open : rows[0]?.id;
@@ -303,7 +315,9 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
                 </div>
               )}
               <div className="act-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <Btn variant="secondary" onClick={() => void file(d)} disabled={!dr.slug || (ask && !dr.pay) || busyHere}>{busyHere ? 'Καταχώρηση…' : 'Καταχώρηση'}</Btn>
+                <Btn variant="secondary" onClick={() => void file(d)} disabled={!dr.slug || (ask && !dr.pay) || busyHere}>
+                  {busyHere ? 'Καταχώρηση…' : many ? `Στο ${properties.find(p => p.id === dr.propertyId)?.name ?? 'ακίνητο'}` : 'Καταχώρηση'}
+                </Btn>
                 <Btn variant="ghost" onClick={() => void dismiss(d)} disabled={busyHere}>Δεν αφορά ακίνητο</Btn>
               </div>
               <div className="act-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', borderTop: '1px solid var(--border-subtle)' }}>

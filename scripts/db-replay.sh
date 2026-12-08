@@ -299,6 +299,13 @@ if ! mdout=$($PSQL -d posdb -f "$ROOT/scripts/db/mydata-probe.sql" 2>&1); then
   exit 1
 fi
 probes=$((probes + $(echo "$mdout" | grep -c 'probe:' || true)))
+# myDATA από τον ίδιο τον ιδιοκτήτη (20261207100000), στην ίδια βάση.
+if ! msout=$($PSQL -d posdb -f "$ROOT/scripts/db/mydata-self-probe.sql" 2>&1); then
+  echo "🔴 Η σύνδεση myDATA του ίδιου δεν κρατά όσα υπόσχεται:"
+  echo "$msout" | grep -m3 -E 'ERROR|ΔΙΑΡΡΟΗ|ΑΝΟΙΧΤΗ ΠΟΡΤΑ|ΠΑΡΑΒΙΑΣΗ|ΚΛΕΙΔΙ|ΓΚΠΔ|ΑΠΩΛΕΙΑ|ΣΥΝΔΕΣΗ|ΑΝΤΛΗΣΗ|ΑΠΟΣΥΝΔΕΣΗ' | sed 's/^/    /'
+  exit 1
+fi
+probes=$((probes + $(echo "$msout" | grep -c 'probe:' || true)))
 # Η αναίρεση του ιδιοκτήτη: σήμερα και χθες, με τη μέρα της Αθήνας (20261109100000).
 if ! fuout=$($PSQL -d posdb -f "$ROOT/scripts/db/owner-undo-day-probe.sql" 2>&1); then
   echo "🔴 Η αναίρεση του ιδιοκτήτη δεν κρατά το σήμερα και το χθες της Αθήνας:"
