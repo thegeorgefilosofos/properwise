@@ -8,7 +8,7 @@
 // κρύβει για τη χρονιά (reminder_dismissals).
 // ═══════════════════════════════════════════════════════════════════════════
 import { useCallback, useState } from 'react';
-import { ShieldCheck, ExternalLink, Check } from 'lucide-react';
+import { ExternalLink, Check } from 'lucide-react';
 import { T, TT, Btn, fe, fd } from '@/components/Theme';
 import { notify, notifyError } from '@/components/Toast';
 import { createClient } from '@/lib/supabase/client';
@@ -47,17 +47,28 @@ export default function EnfiaInsuranceCard({ userId, propType, settings, facts }
     });
   };
 
+  // ΕΝΑΣ ΑΡΙΘΜΟΣ ΠΡΩΤΑ (σχέδιο 2026-12): η εξοικονόμηση, όταν τη βγάζει η
+  // μηχανή· από κάτω μία πρόταση με τη συνθήκη και πού γίνεται η αίτηση. Το
+  // έτος της ασφάλισης είναι το προηγούμενο του ΕΝΦΙΑ, όπως έλεγε το «πέρσι».
+  // Το κείμενο ως 68 χαρακτήρες: στα 1280 η πρόταση έπιανε όλο το πλάτος.
+  const insured = `αν το σπίτι ήταν ασφαλισμένο το ${r.year - 1} για σεισμό, πυρκαγιά και πλημμύρα`;
+  const where = r.deadline ? `Η αίτηση γίνεται στο myPROPERTY, έως ${fd(r.deadline)}.` : 'Η αίτηση γίνεται κάθε χρόνο στο myPROPERTY, ως την προθεσμία της ΑΑΔΕ.';
+
   return (
     <section className="card enfia-ins" aria-labelledby="enfia-ins-title" style={{ marginBottom: 20, display: 'grid', gap: T.sp.md }}>
-      <h2 id="enfia-ins-title" style={{ ...TT.h2, margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-        <ShieldCheck size={16} aria-hidden="true" className="section-ico" />Έκπτωση ΕΝΦΙΑ για ασφαλισμένο σπίτι
-      </h2>
-      <p style={{ ...TT.bodySm, margin: 0 }}>
-        {r.saving != null
-          ? <>Αν το σπίτι ήταν ασφαλισμένο πέρσι για σεισμό, πυρκαγιά και πλημμύρα, ο ΕΝΦΙΑ {r.year} μπορεί να πέσει περίπου <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{fe(r.saving)}</strong>{r.pct != null ? ` (${fpRate(r.pct)})` : ''}.</>
-          : <>Αν το σπίτι ήταν ασφαλισμένο πέρσι για σεισμό, πυρκαγιά και πλημμύρα, ο ΕΝΦΙΑ {r.year} μπορεί να πέσει{r.pct != null ? ` έως ${fpRate(r.pct)}` : ''}.</>}
-        {' '}{r.deadline ? `Η αίτηση ξαναγίνεται κάθε χρόνο, έως ${fd(r.deadline)}.` : 'Η αίτηση ξαναγίνεται κάθε χρόνο, με προθεσμία που ορίζει η ΑΑΔΕ: δες τη στο myPROPERTY.'}
-      </p>
+      <h2 id="enfia-ins-title" style={{ ...TT.h2, margin: 0 }}>Έκπτωση ΕΝΦΙΑ για ασφαλισμένο σπίτι</h2>
+      {r.saving != null ? (
+        <div style={{ display: 'grid', gap: T.sp.xs }}>
+          <span style={TT.kpi}>{fe(r.saving)}</span>
+          <p style={{ ...TT.bodySm, margin: 0, maxWidth: '68ch' }}>
+            Περίπου τόσο λιγότερος ΕΝΦΙΑ {r.year}{r.pct != null ? ` (${fpRate(r.pct)})` : ''}, {insured}. {where}
+          </p>
+        </div>
+      ) : (
+        <p style={{ ...TT.bodySm, margin: 0, maxWidth: '68ch' }}>
+          Ο ΕΝΦΙΑ {r.year} πέφτει{r.pct != null ? ` έως ${fpRate(r.pct)}` : ''} {insured}. {where}
+        </p>
+      )}
       {open && (
         <ol style={{ ...TT.bodySm, margin: 0, paddingInlineStart: 20, display: 'grid', gap: 4 }}>
           <li>Μπες στο myAADE με τους κωδικούς TAXISnet.</li>

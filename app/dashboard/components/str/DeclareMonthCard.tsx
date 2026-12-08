@@ -67,7 +67,10 @@ export default function DeclareMonthCard({ prop, properties, userId }: { prop: P
   };
 
   return (
-    <section className="card str-declare" aria-labelledby="str-declare-title" style={{ marginBottom: 20, display: 'grid', gap: T.sp.md }}>
+    // Ληγμένη δήλωση: ο τόνος σε λεπτή ράβδο αριστερά, όπως η ειδοποίηση ΑΜΑ
+    // (σχέδιο 5), όχι σε βαμμένη κάρτα.
+    <section className="card str-declare" aria-labelledby="str-declare-title"
+      style={{ marginBottom: 20, display: 'grid', gap: T.sp.md, boxShadow: late.length ? 'inset 3px 0 0 var(--negative)' : undefined }}>
       <h2 id="str-declare-title" style={{ ...TT.h2, margin: 0 }}>Τι δηλώνεις αυτόν τον μήνα</h2>
 
       {stays == null ? null : m.count === 0 && !m.levy ? (
@@ -90,7 +93,9 @@ export default function DeclareMonthCard({ prop, properties, userId }: { prop: P
             </div>
           ))}
           {m.levy && (
-            <div style={{ ...TT.bodySm, display: 'flex', justifyContent: 'space-between', gap: T.sp.md, flexWrap: 'wrap', fontVariantNumeric: 'tabular-nums' }}>
+            // Ως 480 πλάτος: στον υπολογιστή το ποσό έφευγε στην άλλη άκρη της
+            // κάρτας, μακριά από την ετικέτα του (όπως η ανάλυση των Τιμών, #706).
+            <div style={{ ...TT.bodySm, display: 'flex', justifyContent: 'space-between', gap: T.sp.md, flexWrap: 'wrap', fontVariantNumeric: 'tabular-nums', maxWidth: 480 }}>
               <span>Τέλος ανθεκτικότητας {monthGen(m.levy.month0)} · {m.levy.nights} {m.levy.nights === 1 ? 'νύχτα' : 'νύχτες'}</span>
               <span><strong>{fe(m.levy.amount)}</strong> · έως {fd(m.levy.deadline)}</span>
             </div>

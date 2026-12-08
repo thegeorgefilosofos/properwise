@@ -17,7 +17,7 @@ import { T, TT, Btn, Modal, InfoBanner, fe, fd } from '@/components/Theme';
 import { notify, notifyError } from '@/components/Toast';
 import { CustomSelect } from '../UIComponents';
 import { useLoad } from '@/app/hooks/useLoad';
-import { parsePlatformCsv, summarizeStays, type PlatformCsvResult } from '@/lib/stays/platformCsv';
+import { parsePlatformCsv, summarizeStays, decodeCsv, type PlatformCsvResult } from '@/lib/stays/platformCsv';
 import { matchListings } from '@/lib/stays/listingMatch';
 import { planImport } from '@/lib/stays/importPlan';
 import * as stayStore from '@/lib/data/stays';
@@ -32,9 +32,11 @@ const ERRORS: Record<NonNullable<PlatformCsvResult['error']>, string> = {
   empty: 'Το αρχείο είναι άδειο.',
   'unknown-format': 'Δεν το αναγνωρίσαμε. Κατέβασε από το Airbnb τα Κέρδη σε CSV (ή από το Booking.com τις Πληρωμές) και ανέβασέ το όπως είναι.',
   'no-stays': 'Το αρχείο δεν έχει κρατήσεις με ημερομηνίες.',
+  reservations: 'Αυτό είναι το αρχείο Κρατήσεων και δεν έχει την προμήθεια. Κατέβασε από το Airbnb τα Κέρδη σε CSV.',
+  currency: 'Τα ποσά του αρχείου δεν είναι σε ευρώ. Η εισαγωγή δέχεται μόνο EUR.',
 };
 
-type Existing = { id: string; property_id: string | null; check_in: string | null; check_out: string | null };
+type Existing = { id: string; property_id: string | null; check_in: string | null; check_out: string | null; notes: string | null };
 
 export default function StayCsvImport({ file, properties, userId, supabase, defaultPropertyId, onClose, onSaved }: {
   file: File;
@@ -53,10 +55,12 @@ export default function StayCsvImport({ file, properties, userId, supabase, defa
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const text = await file.text();
+    // Οχι `file.text()`: εκείνο διαβάζει μόνο UTF-8, ενώ το αρχείο που ξανασώθηκε
+    // από το Excel έρχεται σε Windows-1253 και τα ελληνικά γίνονταν «�».
+    const text = decodeCsv(new Uint8Array(await file.arrayBuffer()));
     const [links, ex] = await Promise.all([
       listingLinks(supabase, userId),
-      stayStore.ofUserWithError<Existing>(supabase, userId, 'id,property_id,check_in,check_out'),
+      stayStore.ofUserWithError<Existing>(supabase, userId, 'id,property_id,check_in,check_out,notes'),
     ]);
     setRemembered(links);
     setExisting(ex.rows);
@@ -103,8 +107,8 @@ export default function StayCsvImport({ file, properties, userId, supabase, defa
     <Modal open onClose={onClose} title={title} subtitle="Το αρχείο διαβάζεται στη συσκευή σου. Ονόματα επισκεπτών δεν κρατάμε."
       footer={(
         <div style={{ display: 'flex', gap: T.sp.sm, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-          <Btn variant="ghost" onClick={onClose}>Άκυρο</Btn>
-          <Btn variant="primary" onClick={save} disabled={!ready || busy}>{busy ? 'Καταχωρώ…' : 'Καταχώρηση'}</Btn>
+          <Btn variant="ghost" onClick={onClose}>{parsed?.error ? 'Κλείσιμο' : 'Άκυρο'}</Btn>
+          {!parsed?.error && <Btn variant="primary" onClick={save} disabled={!ready || busy}>{busy ? 'Καταχωρώ…' : 'Καταχώρηση'}</Btn>}
         </div>
       )}>
       {!parsed ? (
@@ -122,7 +126,9 @@ export default function StayCsvImport({ file, properties, userId, supabase, defa
             <div style={row}><dt>Ακαθάριστα</dt><dd style={{ margin: 0, fontWeight: 600 }}>{fe(sum.gross)}</dd></div>
             <div style={row}><dt>Προμήθεια {CHANNEL[channel]}</dt><dd style={{ margin: 0 }}>{fe(sum.fee)}</dd></div>
             {sum.taxesWithheld > 0 && <div style={row}><dt>Φόροι που κράτησε η πλατφόρμα</dt><dd style={{ margin: 0 }}>{fe(sum.taxesWithheld)}</dd></div>}
-            <div style={row}><dt>Καθαρά</dt><dd style={{ margin: 0, fontWeight: 600 }}>{fe(sum.net)}</dd></div>
+            {/* ΕΝΑΣ ΑΡΙΘΜΟΣ ΜΕ ΒΑΡΟΣ: το ακαθάριστο, που πάει στο Ε2. Το καθαρό είναι
+                ό,τι μπήκε στον λογαριασμό, μετά από γραμμή. */}
+            <div style={{ ...row, borderTop: '1px solid var(--border-subtle)', paddingTop: T.sp.sm }}><dt>Καθαρά</dt><dd style={{ margin: 0 }}>{fe(sum.net)}</dd></div>
           </dl>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: T.sp.xs, ...TT.bodySm }}>
             {parsed.stays.slice(0, SHOWN).map(s => (
@@ -133,6 +139,11 @@ export default function StayCsvImport({ file, properties, userId, supabase, defa
             ))}
             {parsed.stays.length > SHOWN && <li style={{ color: 'var(--text-tertiary)' }}>και {parsed.stays.length - SHOWN} ακόμη</li>}
           </ul>
+          {parsed.skipped > 0 && (
+            <p style={{ ...TT.caption, margin: 0 }}>
+              {parsed.skipped === 1 ? 'Μία κράτηση χωρίς ποσό ή ημερομηνίες δεν περνά' : `${parsed.skipped} κρατήσεις χωρίς ποσό ή ημερομηνίες δεν περνούν`}, π.χ. ακυρωμένη με πλήρη επιστροφή.
+            </p>
+          )}
         </>
       )}
     </Modal>
