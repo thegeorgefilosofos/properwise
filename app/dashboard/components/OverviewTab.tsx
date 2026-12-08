@@ -766,11 +766,13 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
     loans: [...loans],
     insurance: { expiry: prop.insurance_expiry, amount: prop.insurance_amount },
     ledger: [...ledger.entries],
+    copy: EO?.forecast.copy,
   });
+  const FN = EO?.forecast.notes;
   const forecastNotes = [
-    ...(ownershipPctOf(prop) < 100 ? ['Το ακίνητο είναι συνιδιόκτητο: ενοίκια, δόσεις, λογαριασμοί και εκτίμηση φόρου ενοικίων για όλο το ακίνητο. Ο ΕΝΦΙΑ και το σαρωμένο εκκαθαριστικό φόρου είναι τα δικά σου.'] : []),
-    ...(isShortTerm(prop) ? ['Από τη βραχυχρόνια μετρούν μόνο οι κρατήσεις που υπάρχουν ήδη.'] : []),
-    ...(isLet(prop) && !personTax ? ['Ο φόρος εισοδήματος δεν μπαίνει εδώ: σε επιχείρηση οι δόσεις ακολουθούν άλλους κανόνες.'] : []),
+    ...(ownershipPctOf(prop) < 100 ? [FN ? FN.coOwned : 'Το ακίνητο είναι συνιδιόκτητο: ενοίκια, δόσεις, λογαριασμοί και εκτίμηση φόρου ενοικίων για όλο το ακίνητο. Ο ΕΝΦΙΑ και το σαρωμένο εκκαθαριστικό φόρου είναι τα δικά σου.'] : []),
+    ...(isShortTerm(prop) ? [FN ? FN.shortTerm : 'Από τη βραχυχρόνια μετρούν μόνο οι κρατήσεις που υπάρχουν ήδη.'] : []),
+    ...(isLet(prop) && !personTax ? [FN ? FN.business : 'Ο φόρος εισοδήματος δεν μπαίνει εδώ: σε επιχείρηση οι δόσεις ακολουθούν άλλους κανόνες.'] : []),
   ];
 
 

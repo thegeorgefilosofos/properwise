@@ -33,7 +33,7 @@ const files = projectFiles("'app/**/*.tsx' 'components/**/*.tsx'")
 /** Ονόματα που βάζουν στην οθόνη κατάλογο τιμών ή φορολογικά όρια. */
 const SHOWS = /\b(INTERNET_PLANS|TV_PACKS|computeLiveQuotes|GAS_PROVIDERS|bracketsLabelForYear|bracketsSentence|taxRows|CLIMATE_LEVY_FROM_2025)\b/
 /** Τρόποι να γραφτεί η γραμμή ημερομηνίας και πηγής. */
-const DATED = /<AsOfNote\b|\basOfLine\(|\btaxLimitAsOf\(|\bPRICES_UPDATED_LINE\b|\bGAS_VERIFIED\b|<ToolSources\b|<GuideUpdated\b/
+const DATED = /<AsOfNote\b|<AppAsOfNote\b|\basOfLine\(|\btaxLimitAsOf\(|\bPRICES_UPDATED_LINE\b|\bGAS_VERIFIED\b|<ToolSources\b|<GuideUpdated\b/
 
 const stripImports = src => src.replace(/^import[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '')
 const stripComments = src => src

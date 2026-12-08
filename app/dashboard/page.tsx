@@ -49,7 +49,7 @@ import { planBriefing } from './components/assistantPersona';
 import UpgradeModal from './components/UpgradeModal';
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
-import { useAppEn } from '@/lib/i18n/appEn';
+import { useAppEn, withAppEn } from '@/lib/i18n/appEn';
 import { useLocale } from '@/lib/i18n/useLocale';
 import { useAccountLocale } from './components/shell/useAccountLocale';
 import { MYAADE_OPEN_EVENT, type MyaadeOpenDetail, type BulkFromScan } from './components/myaadeOpen';
@@ -61,10 +61,10 @@ import { isTabAllowed, isTabPurchasable, canAddProperty, hasFeature, planAtLeast
 
 // Η ΕΙΣΑΓΩΓΗ ΑΠΟ ΤΟ myAADE ΦΟΡΤΩΝΕΤΑΙ ΜΟΝΟ ΟΤΑΝ ΑΝΟΙΞΕΙ: ο αναλυτής και ο
 // αναγνώστης PDF δεν βαραίνουν την αρχική σελίδα του πίνακα.
-const MyaadeImport = dynamic(() => import('./components/MyaadeImport'), { ssr: false });
+const MyaadeImport = dynamic(withAppEn(['myaade', 'errors'], () => import('./components/MyaadeImport')), { ssr: false });
 // Ο πελάτης χωρίς ακίνητο δεν φτάνει στη Λογιστική, όπου ζουν τα αιτήματα του λογιστή.
 // Η πρώτη είσοδος (Ε9) μόνο σε όποιον δεν έχει ακίνητο: δεν βαραίνει τον πίνακα των υπολοίπων.
-const E9Onboard = dynamic(() => import('./components/E9Onboard'), { ssr: false });
+const E9Onboard = dynamic(withAppEn(['myaade'], () => import('./components/E9Onboard')), { ssr: false });
 const AccountantInvites = dynamic(() => import('./components/AccountantInvites'), { ssr: false });
 import { hasAssistant } from '@/lib/billing/aiLimits';
 import { enfiaCarryWizard } from '@/lib/tools/enfiaCarry';

@@ -143,7 +143,7 @@ ok('το κλείσιμο καθαρίζει το αρχείο', /const closeMya
   // 3. Η μαζική από τη Σάρωση: αντίγραφο κατ' επιλογή και δρόμος πίσω.
   ok('η εισαγωγή ξέρει ότι ήρθε από τη Σάρωση', importer.includes('fromScan?: { propertyId: string | null };') && page.includes('fromScan={myaadeFromScan ?? undefined}'));
   ok('ο διακόπτης του αντιγράφου κλειστός εξ ορισμού', importer.includes('const [keepCopy, setKeepCopy] = useState(false);'));
-  ok('ο διακόπτης στην εισαγωγή', importer.includes('<Toggle on={keepCopy} onChange={setKeepCopy} label="Κράτα αντίγραφο στον Φάκελο" />'));
+  ok('ο διακόπτης στην εισαγωγή', importer.includes("<Toggle on={keepCopy} onChange={setKeepCopy} label={M ? M.keepCopy : 'Κράτα αντίγραφο στον Φάκελο'} />"));
   ok('κάτω από τον διακόπτη: η αναίρεση κρατά το ακίνητο του αντιγράφου', importer.includes('Με αντίγραφο, η αναίρεση της εισαγωγής κρατά το ακίνητο όπου μπαίνει.'));
   const saveFn = importer.slice(importer.indexOf('const doSave = async'), importer.indexOf('const latestSave'));
   const commitAt = saveFn.indexOf('await commitImport(');
@@ -154,8 +154,8 @@ ok('το κλείσιμο καθαρίζει το αρχείο', /const closeMya
   const keep = saveFn.slice(keepAt, saveFn.indexOf('if (res.created.length)'));
   ok('το αντίγραφο χωρίς ποσό και χωρίς σύνολο εκκαθαριστικού', !keep.includes('amount') && !keep.includes('statement_total'));
   ok('ο τίτλος του αντιγράφου δεν μοιάζει με εκκαθαριστικό «ΕΝΦΙΑ <έτος>»', keep.includes("'Πράξη ΕΝΦΙΑ'"));
-  ok('«Σάρωσέ το ως έγγραφο» στην αποτυχία', /failure\.hint[\s\S]{0,400}backToScan && <Btn variant="ghost" onClick=\{backToScan\}>Σάρωσέ το ως έγγραφο<\/Btn>/.test(importer));
-  ok('«Σάρωσέ το ως έγγραφο» στο όριο της ημέρας', /title="Έφτασες το όριο της ημέρας"[\s\S]{0,300}label: 'Σάρωσέ το ως έγγραφο'/.test(importer) && /left === 0 && backToScan/.test(importer));
+  ok('«Σάρωσέ το ως έγγραφο» στην αποτυχία', /failText\(failure\)\.hint[\s\S]{0,400}backToScan && <Btn variant="ghost" onClick=\{backToScan\}>\{M \? M\.scanAsDoc : 'Σάρωσέ το ως έγγραφο'\}<\/Btn>/.test(importer));
+  ok('«Σάρωσέ το ως έγγραφο» στο όριο της ημέρας', /title=\{M \? M\.limitTitle : 'Έφτασες το όριο της ημέρας'\}[\s\S]{0,400}label: M \? M\.scanAsDoc : 'Σάρωσέ το ως έγγραφο'/.test(importer) && /left === 0 && backToScan/.test(importer));
   ok('η σελίδα γυρίζει το αρχείο στη Σάρωση', page.includes('setScanBackFile(f); setQuickAddOpen(true);') && page.includes('initialFile={scanBackFile ?? undefined}'));
   // Το «Σάρωσε έγγραφο» της αρχικής (docs/ux/tria-klik.md) περνά κι αυτό από το
   // `initialFile`, αλλά ΜΕ ανάγνωση στη συσκευή· η επιστροφή από τη μαζική χωρίς.

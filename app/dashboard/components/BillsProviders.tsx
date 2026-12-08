@@ -7,7 +7,7 @@ import { usePropertyHeating } from './usePropertyHeating';
 import { HEATING_TYPES, isCentralHeating } from '@/lib/property/heating';
 import { T, fe, feRate, fieldRow, fixedCols, fp, pressable, Skeleton } from '@/components/Theme';
 import { waterMonthly, waterMonthlyText } from '@/lib/energy/tariff';
-import { AsOfNote } from '@/components/AsOfNote';
+import { AppAsOfNote } from './AppAsOfNote';
 import { telecomAsOf, asOfDate } from '@/lib/facts/prices';
 
 const INTERNET_PROVIDERS = [
@@ -759,7 +759,7 @@ export default function BillsProviders({ propertyId, userId = '', only }: Props)
                   ψάχνει αυτούσια η μετάλλαξη `price-asof` (scripts/lib/mutations.mjs).
                   Αν αλλάξει μόνο εδώ, η μετάλλαξη δεν εφαρμόζεται και το
                   `guards:verify` του CI κοκκινίζει· αλλάζει και στα δύο. */}
-              <AsOfNote fact={telecomAsOf(s.internetProvider, provData?.label)} />
+              <AppAsOfNote fact={telecomAsOf(s.internetProvider, provData?.label)} />
               {/* Η ΗΜΕΡΟΜΗΝΙΑ ΤΟΥ ΠΑΡΟΧΟΥ ΔΕΝ ΚΑΛΥΠΤΕΙ ΚΑΘΕ ΓΡΑΜΜΗ (12/10/2026). Η
                   γραμμή από πάνω γράφει «Τελευταία ενημέρωση 12/10/2026» για
                   Telekom, Nova και Inalan, ενώ γραμμές τους γράφουν στη σημείωση

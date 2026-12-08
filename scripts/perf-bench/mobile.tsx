@@ -179,6 +179,7 @@ const bulkDoc = (n: number) => {
     n: i + 1, floor: String(i % 4), sqm: `${48 + i * 7},${i % 2 ? '50' : '20'}`, built: String(1975 + i),
     ...(i === 0 ? { street: ['ΟΔΟΣ', 'ΠΑΡΑΔΕΙΓΜΑΤΟΣ', '(ΠΡΩΗΝ ΔΟΚΙΜΗΣ)'] as [string, string, string] } : {}),
   }))));
+  if (r.status === 'ok') collectText(r.doc);
   return r.status === 'ok' ? r.doc : undefined;
 };
 
@@ -203,7 +204,25 @@ const respond: Responder = (call) => {
   const kept = which === 'portfolio' ? rows : applyEq(rows, call.filters);
   return { data: call.single ? (kept[0] ?? null) : kept, error: null };
 };
-window.__respond = respond;
+// ── Ο,ΤΙ ΕΓΡΑΨΕ Ο ΧΡΗΣΤΗΣ, ΓΙΑ ΤΗΝ ΑΓΓΛΙΚΗ ΕΦΑΡΜΟΓΗ (`&lang=en`) ─────────────
+// Τα ονόματα, οι διευθύνσεις και οι πάροχοι των δεδομένων του πάγκου είναι
+// ελληνικά, όπως τα γράφει ένας ιδιοκτήτης στην Ελλάδα. Στα αγγλικά δείχνονται
+// όπως γράφτηκαν (docs/i18n/GLOSSARY-EN.md §4.1). Ο έλεγχος «κανένα ελληνικό
+// γράμμα» (scripts/e2e-mobile.mjs) τα ξεχωρίζει από τα κείμενα της εφαρμογής
+// με αυτόν τον κατάλογο: κάθε συμβολοσειρά που επέστρεψε η ψεύτικη βάση.
+const userText = new Set<string>();
+const collectText = (v: unknown, depth = 0): void => {
+  if (depth > 6 || v == null) return;
+  if (typeof v === 'string') { if (v.trim()) userText.add(v.trim()); return; }
+  if (Array.isArray(v)) { for (const x of v) collectText(x, depth + 1); return; }
+  if (typeof v === 'object') for (const x of Object.values(v as Record<string, unknown>)) collectText(x, depth + 1);
+};
+window.__respond = params.get('lang') === 'en'
+  ? (call => { const r = respond(call); collectText(r?.data); return r; }) as Responder
+  : respond;
+(window as unknown as { __userText: () => string[] }).__userText = () => [...userText];
+// Τα στοιχεία του ίδιου του εγγράφου (διευθύνσεις, δήμοι, είδος): ελληνικά, όπως τα τυπώνει η ΑΑΔΕ.
+if (MYAADE_ACT.status === 'ok') collectText(MYAADE_ACT.doc);
 // Οι συναρτήσεις της βάσης: για τα γραφεία, οι απαντήσεις του scripts/perf-bench/firms.tsx.
 (window as unknown as { __rpc: (fn: string, args?: unknown) => unknown }).__rpc = (fn: string, args?: unknown) => mydataRpc(which, fn) ?? firmRpc(which, fn, args);
 // Η ΕΝΗΜΕΡΩΣΗ ΤΩΝ ΓΡΑΦΕΙΩΝ (ΑΠ-11). Ο ψεύτικος λογαριασμός δεν έχει ημερομηνία
@@ -750,7 +769,7 @@ const scene = withNoa
 // παράμετρο ο πάγκος αποδίδει ό,τι απέδιδε, ίδιο ως το byte.
 if (params.get('lang') === 'en') {
   document.documentElement.lang = 'en';
-  const keys: AppEnKey[] = ['shell', 'settings', 'overview', 'expenses', 'tenants'];
+  const keys: AppEnKey[] = ['shell', 'settings', 'overview', 'expenses', 'tenants', 'errors', 'contracts', 'budget', 'myaade', 'wizard'];
   void Promise.all(keys.map(loadAppEn)).then(() =>
     createRoot(host).render(<AppLocaleProvider locale="en">{scene}</AppLocaleProvider>));
 } else {

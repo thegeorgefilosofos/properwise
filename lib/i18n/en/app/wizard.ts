@@ -1,0 +1,191 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// Ο ΟΔΗΓΟΣ ΑΚΙΝΗΤΟΥ ΣΤΑ ΑΓΓΛΙΚΑ (app/dashboard/components/AddPropertyWizard.tsx)
+// ─────────────────────────────────────────────────────────────────────────
+// Νέο ακίνητο και επεξεργασία: τύπος, κατάσταση, ΑΜΑ, βασικά στοιχεία,
+// οικονομικά, η κάρτα του φόρου και η κάρτα «Ανέβασε το Ε9» (BulkImportCard).
+// Οροι από το docs/i18n/GLOSSARY-EN.md: «ATAK», «AMA», «objective value»,
+// «energy performance certificate (PEA)», «assessment notice», «installment».
+//
+// ΟΙ ΤΙΜΕΣ ΠΟΥ ΑΠΟΘΗΚΕΥΟΝΤΑΙ ΜΕΝΟΥΝ ΙΔΙΕΣ. Ο όροφος γράφεται στη βάση με τις
+// ελληνικές λέξεις του (FLOOR_OPTS)· εδώ αλλάζει μόνο η ετικέτα, με τη σειρά τους.
+// Φτάνει μόνο στα αγγλικά, με δυναμικό import() (lib/i18n/appEn.tsx).
+// ═══════════════════════════════════════════════════════════════════════════
+import { APP_FMT } from '@/lib/i18n/en/app/format';
+import { monthYearEn } from '@/lib/i18n/en/dates';
+import { obligationTitleEn } from '@/lib/i18n/en/deadlines';
+import type { TaxDeadlineRow } from '@/lib/onboarding/firstTax';
+import type { TaxObligation } from '@/lib/tax/greekTaxCalendar';
+import type { PropertyType } from '@/lib/property/types';
+
+const f = APP_FMT;
+
+const TYPES: Record<PropertyType, string> = {
+  apartment: 'Apartment', house: 'House', maisonette: 'Maisonette', studio: 'Studio', villa: 'Villa',
+  office: 'Office', shop: 'Shop', warehouse: 'Commercial storage unit', land: 'Plot of land',
+  parking: 'Parking space', storage: 'Storage room', other: 'Other',
+};
+
+export const WIZARD_EN = {
+  newTitle: 'New property',
+  editTitle: 'Edit property',
+  /** Οι καρτέλες της επεξεργασίας (EDIT_STEPS). */
+  editSteps: ['Type', 'Basics', 'Finances'],
+  /** Η ράγα του νέου ακινήτου (lib/onboarding/steps.ts). Χωρίς μίσθωση, το δεύτερο είναι «ENFIA». */
+  railSteps: (rented: boolean | null) => ['Property type', rented === false ? 'ENFIA' : 'Rent', 'Your tax'],
+  sections: 'Sections',
+  steps: 'Steps',
+  cancel: 'Cancel',
+  back: 'Back',
+  next: 'Continue',
+  save: 'Save',
+  saving: 'Saving…',
+  draft: 'You’re picking up where you left off. The draft is kept in this tab only.',
+
+  // ── Βήμα 1: τύπος και κατάσταση ──
+  type: (t: string) => TYPES[t as PropertyType] ?? t,
+  typeTitle: 'Property type',
+  allTypes: 'All types',
+  fewerTypes: 'Fewer types',
+  statusTitle: 'Status',
+  allStatuses: 'All statuses',
+  fewerStatuses: 'Fewer statuses',
+  statusMissing: 'Choose a status to continue.',
+  ama: 'Property registry number (AMA)',
+  amaPlaceholder: 'From myAADE',
+  amaUnusual: (n: number) => `The number has ${n} digits, which is unusual. Check it on myAADE before you continue.`,
+  amaNote: 'The AMA must appear in every listing of the property, on every website where it’s advertised.',
+  bulk: {
+    cta: 'Upload your E9',
+    note: 'PDF or photo. We find the properties for you.',
+    known: 'We match the ones you already have by ATAK or address.',
+    or: 'or fill it in by hand',
+  },
+
+  // ── Βήμα 2: βασικά ──
+  more: 'More details',
+  less: 'Fewer details',
+  property: 'Property',
+  contacts: 'Contacts',
+  /** Οι ετικέτες του μητρώου πεδίων (lib/property/fields.ts), ανά κωδικό. */
+  label: {
+    'prop.name': 'Property name',
+    'prop.address': 'Address',
+    'prop.sqm': 'Floor area',
+    'prop.atak': 'ATAK',
+    'prop.postal_code': 'Postcode',
+    'prop.floor': 'Floor',
+    'prop.year_built': 'Year built',
+    'prop.pea': 'Energy class',
+    'prop.pea_cert': 'Energy certificate (PEA)',
+    'prop.heating': 'Heating type',
+    'prop.parking': 'Parking spaces',
+    'prop.bedrooms': 'Bedrooms',
+    'prop.power_supply_no': 'Electricity supply number',
+    'prop.storage_sqm': 'Storage room',
+    'prop.obj_value': 'Objective value',
+    'prop.rent': 'Rent',
+    'prop.ownership': 'Ownership share',
+    'prop.value': 'Market value',
+    'prop.purchase_price': 'Purchase price',
+    'prop.purchase_date': 'Purchase date',
+    'prop.enfia': 'ENFIA you pay',
+    'prop.co_owners': 'Co-owners',
+    'prop.owner_name': 'Owner’s full name',
+    'prop.owner_afm': 'Owner’s tax number (AFM)',
+    'prop.owner_phone': 'Owner’s phone',
+    'prop.owner_email': 'Owner’s email',
+    'prop.providers': 'Providers',
+    'prop.manager': 'Building manager',
+    'prop.insurance': 'Insurance',
+    'prop.notes': 'Notes',
+  } as Record<string, string>,
+  addressPlaceholder: '12 Example Street, Athens',
+  namePlaceholder: 'City-center apartment',
+  atakLabel: 'ATAK (property tax ID)',
+  atakSource: (d: number) => `The ATAK has ${d} digits and appears on form E9, your property register at AADE.`,
+  sqm: (land: boolean) => (land ? 'Plot area (m²)' : 'Floor area (m²)'),
+  peaClass: 'Energy class (PEA)',
+  choose: 'Choose',
+  peaNumber: 'PEA number',
+  peaIssued: 'PEA issue date',
+  peaExpiry: 'PEA expiry date',
+  peaBad: 'The expiry date can’t be before the issue date.',
+  peaNote: (days: readonly number[]) => `As printed on the certificate. We set reminders ${days.join(' and ')} days before it expires and on the day itself.`,
+  postalPlaceholder: 'e.g. 10431',
+  /** Οι όροφοι, με τη σειρά του FLOOR_OPTS. Η τιμή που αποθηκεύεται μένει ελληνική. */
+  floors: ['Basement', 'Semi-basement', 'Ground floor', 'Raised ground floor', 'Mezzanine', '1st floor', '2nd floor', '3rd floor', '4th floor', '5th floor', '6th floor', '7th floor and above', 'Top floor or roof apartment'],
+  heating: {
+    autonomous_gas: 'Own boiler, natural gas', central_gas: 'Central, natural gas',
+    autonomous_oil: 'Own boiler, heating oil', central_oil: 'Central, heating oil',
+    heat_pump: 'Heat pump', ac_only: 'Air conditioning', electric: 'Electric',
+    pellet: 'Pellets or wood', district: 'District heating', none: 'No heating',
+  } as Record<string, string>,
+  heatingLabel: 'Heating',
+  floorLabel: 'Floor',
+  powerLabel: 'Electricity supply number',
+  powerHint: (n: number) => `On your electricity bill. Form E2 uses the first ${n} digits, even for a vacant property.`,
+  powerError: (greek: string) => {
+    const n = /\d+/.exec(greek)?.[0];
+    return n ? `Up to ${n} digits.` : 'Digits only.';
+  },
+  powerFromScan: (v: string) => `From a scanned bill: ${v}`,
+  storage: 'Storage room (m²)',
+  prefilled: 'Filled in from your profile. Check them and change anything that’s needed.',
+  providers: { electricity: 'Electricity', water: 'Water', internet: 'Internet' },
+  manager: { name: 'Full name', phone: 'Phone' },
+  insurance: { company: 'Insurer', policy: 'Policy number', expiry: 'Expiry date' },
+  notes: 'Notes',
+
+  // ── Βήμα 3: οικονομικά ──
+  rentLabel: (airbnb: boolean, leased: boolean) => (airbnb ? 'Average monthly income' : leased ? 'Monthly rent' : 'Target rent per month'),
+  rentHintAirbnb: 'Your nightly rate times the nights booked in a month, on average.',
+  rentHintLease: 'As stated in the lease.',
+  objValue: 'Objective value',
+  objWhole: 'Enter the value of the whole property, not just your share.',
+  coOwnersCount: 'Number of co-owners',
+  coOwnerName: (i: number, many: boolean) => (many ? `Co-owner ${i} name` : 'Co-owner’s name'),
+  fullName: 'Full name',
+  value: 'Market value',
+  purchasePrice: 'Purchase price',
+  enfiaLabel: 'ENFIA you pay per year',
+  enfiaHint: 'As stated on your assessment notice.',
+  ownership: 'Ownership share',
+  grossYield: 'Estimated gross yield',
+  grossYieldSub: (rent: number, market: boolean, value: number) => `Annual income of ${f.fe(rent)} on a ${market ? 'market' : 'objective'} value of ${f.fe(value)}`,
+
+  // ── Η κάρτα του φόρου ──
+  taxRent: (y: number) => `Rental income tax ${y}`,
+  taxEnfia: (y: number | null) => (y ? `ENFIA ${y}` : 'ENFIA'),
+  taxHintRent: 'Enter the rent and your tax appears here.',
+  taxHintEnfia: 'Enter the ENFIA from your assessment notice.',
+  taxNoteRent: (annual: number) => `Indicative, for income of ${f.fe(annual)} a year.`,
+  /** «11 installments of 26,66€ and one of 26,74€.» (enfiaSplitParts). */
+  split: (parts: { n: number; amount: number }[]) => {
+    const many = (n: number, a: number) => (n === 1 ? `one installment of ${f.fe(a)}` : `${n} installments of ${f.fe(a)}`);
+    const [a, b] = parts;
+    if (!a) return '';
+    return b ? `${many(a.n, a.amount)} and one of ${f.fe(b.amount)}.` : `${many(a.n, a.amount)}.`;
+  },
+  fromAmount: 'The installments follow from the amount.',
+  /** Η γραμμή κάτω από το ποσό: τίτλος και ημερομηνία από την ίδια την υποχρέωση. */
+  row: (row: TaxDeadlineRow, o: { paidOff?: boolean; single?: boolean; head?: number; monthOnly?: boolean }): [string, string] | null => {
+    const ob = row.ob;
+    if (!ob) return null;
+    const when = ob.confidence === 'statutory' && !o.monthOnly ? f.date(ob.date) : monthYearEn(ob.date);
+    const title = o.head != null ? `ENFIA ${o.head}`
+      : ob.kind === 'income-decl' ? 'Income tax return'
+      : o.paidOff ? (o.single ? obligationTitleEn(ob as TaxObligation) : 'Last installment')
+      : `${obligationTitleEn(ob as TaxObligation)} ${row.amount != null ? f.fe(row.amount) : ''}`.trim();
+    return [title, when];
+  },
+
+  // ── Μηνύματα ──
+  nameMissing: 'Enter a name for the property.',
+  powerPrefix: 'Electricity supply number: ',
+  peaPrefix: 'PEA: ',
+  notSaved: 'The property wasn’t saved',
+  peaRemindersFailed: 'The property was saved, but the PEA expiry reminders didn’t go into the calendar',
+  settingsFailed: 'The property was saved, but its contacts and notes weren’t',
+};
+
+export type WizardEn = typeof WIZARD_EN;
