@@ -31,6 +31,15 @@ ok('μπ ως b', samePayer('Ελένη Μπαλτά', 'BALTA ELENI'))
 ok('ου ως ou ή u', samePayer('Ελένη Δουκάκη', 'DUKAKI ELENI'))
 ok('μόνο το μικρό όνομα δεν αρκεί', !samePayer('Γεώργιος Παπαδόπουλος', 'GEORGIOS ALLOS'))
 ok('κενός πληρωτής δεν ταιριάζει', !samePayer('Γεώργιος Παπαδόπουλος', ''))
+// Η ΕΛΟΤ 743 (διαβατήρια, τράπεζες) γράφει «ευ»/«αυ» ως EF/AF πριν από άηχο
+// σύμφωνο και «γγ» ως NG· πολλές τράπεζες γράφουν και GG ή GK.
+ok('ευ πριν από άηχο: EF', samePayer('Ευθύμιος Παπαδάκης', 'PAPADAKIS EFTHYMIOS'))
+ok('ευ πριν από άηχο: EF (Ευστάθιος)', samePayer('Ευστάθιος Δοκιμής', 'EFSTATHIOS DOKIMIS'))
+ok('αυ πριν από άηχο: AF', samePayer('Ναυσικά Δοκιμής', 'NAFSIKA DOKIMIS'))
+ok('αυ πριν από ηχηρό: AV, όπως πριν', samePayer('Παύλος Δοκιμής', 'PAVLOS DOKIMIS'))
+ok('γγ ως GG', samePayer('Άγγελος Νικολάου', 'AGGELOS NIKOLAOU'))
+ok('γγ ως NG', samePayer('Άγγελος Νικολάου', 'ANGELOS NIKOLAOU'))
+ok('γκ ως GK', samePayer('Αγκαθή Δοκιμής', 'AGKATHI DOKIMIS'))
 ok('επώνυμο μόνο, μοναδικό: ταιριάζει', samePayer('Γεώργιος Παπαδόπουλος', 'PAPADOPOULOS'))
 
 // ── 1. RF ─────────────────────────────────────────────────────────────────
@@ -39,8 +48,14 @@ ok('επώνυμο μόνο, μοναδικό: ταιριάζει', samePayer('�
   const r = matchStatement([line('2026-12-03', 650, `ΕΜΒΑΣΜΑ ${groupRf(e[1].rf)}`, 'ΚΑΠΟΙΟΣ ΑΛΛΟΣ')], e)
   ok('RF: βρίσκει τη σωστή δόση ανάμεσα σε δύο ίδιου ποσού', r.matches.length === 1 && r.matches[0].expectedId === 'a2')
   ok('RF: τρόπος rf, βέβαιη', r.matches[0].by === 'rf' && r.matches[0].sure)
+  // Μερική πληρωμή: η RF λέει ποιος μήνας, το ποσό λέει ότι δεν εξοφλήθηκε.
+  // Ενα «Σωστό» εδώ θα έγραφε «Εξοφλήθηκε» για 650 € με 600 € στην τράπεζα.
   const r2 = matchStatement([line('2026-12-03', 600, `${e[0].rf}`)], e)
-  ok('RF με άλλο ποσό: αντιστοίχιση, όχι βέβαιη (μερική πληρωμή;)', r2.matches.length === 1 && r2.matches[0].by === 'rf' && !r2.matches[0].sure)
+  ok('RF με μικρότερο ποσό: καμία αντιστοίχιση', r2.matches.length === 0)
+  ok('RF με μικρότερο ποσό: «διαφορετικό ποσό» για τον σωστό μήνα', r2.mismatched.length === 1 && r2.mismatched[0].expectedIds.join() === 'a1' && r2.mismatched[0].expected === 650)
+  ok('RF με μικρότερο ποσό: όχι και στις χωρίς αντιστοίχιση', r2.unmatched.length === 0)
+  const r2b = matchStatement([line('2026-12-03', 700, `${e[0].rf}`)], e)
+  ok('RF με μεγαλύτερο ποσό: ούτε αυτό εξοφλεί σιωπηλά', r2b.matches.length === 0 && r2b.mismatched.length === 1)
   const r3 = matchStatement([line('2026-12-03', 650, e[0].rf.toLowerCase())], e)
   ok('RF με πεζά', r3.matches[0]?.expectedId === 'a1')
   const r4 = matchStatement([line('2026-12-03', -650, e[0].rf)], e)
@@ -86,6 +101,32 @@ ok('επώνυμο μόνο, μοναδικό: ταιριάζει', samePayer('�
   // Η RF νικά το όνομα ακόμη κι αν η κίνηση με το όνομα ήρθε πρώτη.
   const r2 = matchStatement([line('2026-12-01', 500, 'ΕΜΒΑΣΜΑ', 'DOKIMASTIKOS NIKOS'), line('2026-12-02', 500, e[0].rf)], e)
   ok('η RF πάει πρώτη', r2.matches.find(m => m.expectedId === 'd1')?.by === 'rf' && r2.matches.find(m => m.expectedId === 'd2')?.by === 'name')
+}
+
+// ── 4β. Δύο μήνες σε μία μεταφορά ─────────────────────────────────────────
+{
+  const e = [exp('m1', 500, '2026-11-01', 'Νίκος Δοκιμαστικός', 2026, 11), exp('m2', 500, '2026-12-01', 'Νίκος Δοκιμαστικός')]
+  const r = matchStatement([line('2026-12-02', 1000, `ΕΝΟΙΚΙΑ ${e[0].rf} ${e[1].rf}`)], e)
+  ok('δύο RF, άθροισμα ίσο: εξοφλούνται και οι δύο, βέβαια', r.matches.length === 2 && r.matches.every(m => m.by === 'rf' && m.sure)
+    && new Set(r.matches.map(m => m.expectedId)).size === 2 && r.matches[0].line === r.matches[1].line)
+  const r2 = matchStatement([line('2026-12-02', 1000, 'ΕΜΒΑΣΜΑ', 'DOKIMASTIKOS NIKOS')], e)
+  ok('χωρίς RF, ίδιος πληρωτής, άθροισμα δύο συνεχόμενων: και οι δύο, με το όνομα', r2.matches.length === 2 && r2.matches.every(m => m.by === 'name' && m.sure))
+  const r3 = matchStatement([line('2026-12-02', 900, `ΕΝΟΙΚΙΑ ${e[0].rf} ${e[1].rf}`)], e)
+  ok('δύο RF, άθροισμα άλλο: καμία εξόφληση, «διαφορετικό ποσό»', r3.matches.length === 0 && r3.mismatched.length === 1 && r3.mismatched[0].expected === 1000)
+  const r4 = matchStatement([line('2026-12-02', 1000, 'ΜΕΤΑΦΟΡΑ', 'ΑΛΛΟ ΟΝΟΜΑ')], e)
+  ok('χωρίς RF και χωρίς όνομα, άθροισμα: δεν μαντεύει', r4.matches.length === 0 && r4.unmatched.length === 1)
+}
+
+// ── 4γ. Λάθος ποσό και ίδια κίνηση δεύτερη φορά ──────────────────────────
+{
+  const e = [exp('w1', 500, '2026-12-01', 'Νίκος Δοκιμαστικός')]
+  const r = matchStatement([line('2026-12-02', 480, 'ΕΜΒΑΣΜΑ', 'DOKIMASTIKOS NIKOS')], e)
+  ok('λάθος ποσό με σωστό όνομα: καμία εξόφληση', r.matches.length === 0 && r.unmatched.length === 1)
+  const l = line('2026-12-02', 500, 'ΕΜΒΑΣΜΑ', 'DOKIMASTIKOS NIKOS')
+  const r2 = matchStatement([l], e, new Set([l.key]))
+  ok('κίνηση που εξόφλησε ήδη άλλη δόση: δεν ξαναχρησιμοποιείται', r2.matches.length === 0 && r2.unmatched.length === 0 && r2.already === 1)
+  const r3 = matchStatement([l, line('2026-12-02', 500, 'ΕΜΒΑΣΜΑ', 'DOKIMASTIKOS NIKOS')], e)
+  ok('δύο ίδιες πιστώσεις, μία δόση: η δεύτερη μένει για ανάθεση', r3.matches.length === 1 && r3.unmatched.length === 1)
 }
 
 // ── 5. Ενα δεδομένο που δεν ταιριάζει δεν χάνεται ──────────────────────────

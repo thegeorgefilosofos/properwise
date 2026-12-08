@@ -24,6 +24,8 @@ export interface ProofInput {
   reference: string | null;
   rf: string;
   matchedBy: string;
+  /** Οι άλλοι μήνες που εξόφλησε η ίδια κίνηση (δύο μήνες σε μία μεταφορά). */
+  alsoCovers?: string[];
 }
 
 /** Πώς βρέθηκε, με λέξεις του ιδιοκτήτη. */
@@ -55,6 +57,7 @@ export function proofHtml(p: ProofInput, branding?: ReportBranding | null): stri
     + reportRow('Δικαιούχος', p.beneficiary)
     + reportRow('Λογαριασμός πίστωσης', groupIban(p.iban))
     + reportRow('Αντιστοίχιση', MATCHED_BY[p.matchedBy] ?? MATCHED_BY.manual)
+    + (p.alsoCovers?.length ? reportRow('Η ίδια κίνηση εξόφλησε και', p.alsoCovers.join(', ')) : '')
     + reportRow('Ποσό που πιστώθηκε', rEur(p.amount), 'result')
     + `</tbody></table>`
     + reportDisclaimer('Συντάχθηκε από το αντίγραφο κίνησης λογαριασμού που ανέβασε ο εκμισθωτής. Τη μεταφορά την αποδεικνύει το αντίγραφο της τράπεζας· το PROPERWISE δεν μεσολαβεί στην πληρωμή και δεν κρατά χρήματα.', branding)

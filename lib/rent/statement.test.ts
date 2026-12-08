@@ -111,6 +111,15 @@ async function main() {
     const r = readStatement('Ημερομηνία;Περιγραφή;Ποσό\n03/12/2026;ΕΜΒΑΣΜΑ;650,00\n03/12/2026;ΕΜΒΑΣΜΑ;650,00\n')
     ok('ίδιες γραμμές: δύο αποτυπώματα', r.lines.length === 2 && r.lines[0].key !== r.lines[1].key)
   }
+  {
+    // Η ΙΔΙΑ κίνηση σε δύο αντίγραφα: ένα με στήλη υπολοίπου και ποσό «650,00»,
+    // ένα (π.χ. από Excel, ή άλλο διάστημα) χωρίς υπόλοιπο και με «650.00». Το
+    // αποτύπωμα πρέπει να είναι ίδιο, αλλιώς το δεύτερο ανέβασμα την ξαναπροτείνει
+    // για άλλον μήνα και μία πίστωση εξοφλεί δύο.
+    const a = readStatement('Ημερομηνία;Περιγραφή;Εντολέας;Ποσό;Υπόλοιπο\n03/12/2026;ΕΜΒΑΣΜΑ  ΕΝΟΙΚΙΟ;DOKIMASTIKOS NIKOS;650,00;2.087,70\n')
+    const b = readStatement('Date,Description,Payer,Amount\n2026-12-03,"εμβασμα ενοικιο",DOKIMASTIKOS NIKOS,650.00\n')
+    ok('ίδια κίνηση σε δύο αντίγραφα: ίδιο αποτύπωμα', a.lines.length === 1 && b.lines.length === 1 && a.lines[0].key === b.lines[0].key)
+  }
   ok('guessMapping: «Πίστωση» χωρίς «Ποσό»', guessMapping(['Ημερομηνία', 'Περιγραφή', 'Πίστωση']).credit === 2)
 
   console.log(`statement.test.ts: ${pass} passed, ${fail} failed`)

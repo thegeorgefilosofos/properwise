@@ -39,6 +39,16 @@ export async function matchesFor(db: Db, paymentIds: string[]): Promise<{ data: 
   return { data: (data as BankMatch[] | null) ?? [], error };
 }
 
+/**
+ * Τα αποτυπώματα των κινήσεων που εξόφλησαν ήδη δόση, μέσα σε αυτές τις
+ * ημερομηνίες: ένα δεύτερο ανέβασμα του ίδιου αντιγράφου δεν τις ξαναμετρά.
+ */
+export async function usedLineKeys(db: Db, userId: string, from: string, to: string): Promise<{ data: Set<string>; error: DbError | null }> {
+  const { data, error } = await db.from('rent_bank_matches').select('line_key')
+    .eq('user_id', userId).gte('booked_on', from).lte('booked_on', to).not('line_key', 'is', null);
+  return { data: new Set(((data as Array<{ line_key: string | null }> | null) ?? []).map(r => r.line_key).filter((k): k is string => !!k)), error };
+}
+
 /** Γράφει αντιστοιχίσεις· τα κείμενα κόβονται στα όρια του πίνακα. */
 export async function saveMatches(db: Db, userId: string, rows: BankMatch[]): Promise<{ error: DbError | null }> {
   const { error } = await db.from('rent_bank_matches').insert(rows.map(r => ({

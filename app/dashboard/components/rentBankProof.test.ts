@@ -26,6 +26,8 @@ const x = proofHtml({ ...base, payer: '<img src=x onerror=alert(1)>', reference:
 ok('ό,τι ήρθε από το αρχείο δεν γίνεται HTML', !x.includes('<img src=x') && !x.includes('<script>"') && !/<script>(?!window)/.test(x.replace(/<script>window[\s\S]*$/, '')))
 ok('χωρίς πληρωτή: το λέει', proofHtml({ ...base, payer: null }).includes('Δεν αναγράφεται'))
 ok('άγνωστος τρόπος: ανάθεση', proofHtml({ ...base, matchedBy: 'xyz' }).includes(MATCHED_BY.manual))
+ok('μία μεταφορά για δύο μήνες: λέει ποιον άλλο κάλυψε', proofHtml({ ...base, amount: 1300, alsoCovers: ['Νοέμβριος 2026'] }).includes('Νοέμβριος 2026'))
+ok('ένας μήνας: καμία γραμμή «και»', !h.includes('εξόφλησε και'))
 
 console.log(`rentBankProof.test.ts: ${pass} passed, ${fail} failed`)
 if (fail) process.exit(1)

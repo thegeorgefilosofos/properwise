@@ -27,7 +27,7 @@ export interface StatementLine {
   /** Εντολέας ή αντισυμβαλλόμενος, όπως τον γράφει η τράπεζα. */
   payer: string;
   raw: string;
-  /** Αποτύπωμα της κίνησης· δύο ίδιες γραμμές του ίδιου αρχείου έχουν διαφορετικό. */
+  /** Αποτύπωμα της κίνησης: ίδιο σε κάθε αντίγραφο που την έχει· δύο ίδιες κινήσεις του ίδιου αρχείου έχουν διαφορετικό. */
   key: string;
   /** Η θέση της γραμμής στο αρχείο (μετρώντας από 1), για να τη βρει ο χρήστης. */
   row: number;
@@ -124,7 +124,7 @@ export function guessMapping(headers: string[]): Mapping {
 export const mappingReady = (m: Mapping): boolean =>
   m.date >= 0 && (m.amount >= 0 || m.credit >= 0 || m.debit >= 0);
 
-/** FNV-1a 32 bit: φτάνει για αποτύπωμα μέσα στο ίδιο αρχείο. */
+/** FNV-1a 32 bit: δίπλα σε ημερομηνία και ποσό, φτάνει για αποτύπωμα κίνησης. */
 const hash = (s: string): string => {
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
@@ -180,10 +180,14 @@ export function readStatement(text: string, mapping?: Mapping): StatementRead {
     const date = parseDate(cell(cells, m.date).split(/[ T]/)[0]) ?? '';
     const txt = m.text.map(i => cell(cells, i)).filter(Boolean).join(' · ');
     const payer = cell(cells, m.payer);
-    const flat = lines[r].trim().replace(/\s+/g, ' ');
+    // Το αποτύπωμα βγαίνει από το ΠΕΡΙΕΧΟΜΕΝΟ της κίνησης (ημερομηνία, ποσό,
+    // κείμενο, πληρωτής), όχι από τη γραμμή όπως γράφτηκε: η ίδια κίνηση σε CSV
+    // και σε Excel, ή σε δύο αντίγραφα με διαφορετικό υπόλοιπο, είναι μία. Ετσι
+    // το δεύτερο ανέβασμα την αναγνωρίζει και δεν την ξαναπροτείνει.
+    const flat = `${date}|${amount.toFixed(2)}|${norm(txt).replace(/[^\p{L}\p{N}]+/gu, '')}|${norm(payer).replace(/[^\p{L}\p{N}]+/gu, '')}`;
     const nth = (seen.get(flat) ?? 0) + 1;
     seen.set(flat, nth);
-    out.push({ date, amount, text: txt, payer, raw: lines[r], key: `st1|${date}|${amount.toFixed(2)}|${hash(flat)}|${nth}`, row: r + 1 });
+    out.push({ date, amount, text: txt, payer, raw: lines[r], key: `st2|${date}|${amount.toFixed(2)}|${hash(flat)}|${nth}`, row: r + 1 });
   }
   return { headers, mapping: m, needsMapping: false, lines: out, unreadable };
 }

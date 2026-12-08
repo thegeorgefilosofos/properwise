@@ -70,6 +70,21 @@ export function epcPayload(input: EpcInput): string | null {
 }
 
 /**
+ * Το όνομα δικαιούχου για το QR ενός IBAN: του λογαριασμού είσπραξης· μόνο
+ * όταν ο IBAN είναι ΑΥΤΟΣ ο λογαριασμός. Η τράπεζα του ενοικιαστή ελέγχει όνομα
+ * και IBAN μαζί (επαλήθευση δικαιούχου, Κανονισμός (ΕΕ) 2024/886)· ένα όνομα
+ * άλλου λογαριασμού, ή ένα «Ιδιοκτήτης», θα έβγαζε «δεν ταιριάζει». Χωρίς
+ * όνομα δεν γίνεται QR (`epcPayload`) και μένει η αντιγραφή. Ο ίδιος κανόνας
+ * είναι στη `get_portal_data` (20261207110000).
+ */
+export function beneficiaryFor(
+  iban: string | null | undefined, payee: { iban: string; beneficiary: string } | null | undefined,
+): string | null {
+  const name = payee?.beneficiary?.trim();
+  return name && payee && ibanCompact(iban) === ibanCompact(payee.iban) ? name : null;
+}
+
+/**
  * Το μέγεθος του QR στην πύλη σε εικονοστοιχεία CSS και η ζώνη ησυχίας σε
  * modules (4, ISO/IEC 18004). Με 240 και το μεγαλύτερο QR που χωρά στα 331
  * byte, κάθε module είναι πάνω από 3 εικονοστοιχεία CSS· σε οθόνη 2x, 6 φυσικά.

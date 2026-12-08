@@ -3,7 +3,8 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { MAX_SCAN_MB, scanContentPart } from './scanDoc'
 import { qrDataUrl } from '@/lib/qr';
-import { epcPayload } from '@/lib/rent/epcQr';
+import { epcPayload, beneficiaryFor } from '@/lib/rent/epcQr';
+import * as rentBank from '@/lib/data/rentBank';
 import { rentRf } from '@/lib/rent/reference';
 import { createClient } from '@/lib/supabase/client';
 import * as properties from '@/lib/data/properties';
@@ -521,6 +522,9 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
   // το `prop` έμενε πάντα null και το ακίνητο ΔΕΝ αναγραφόταν στη βεβαίωση
   // ενοικίου ούτε στα μηνύματα υπενθύμισης — χωρίς κανένα σφάλμα στην οθόνη.
   useEffect(()=>{ properties.one<{name:string;address:string|null}>(supabase, propertyId, 'name,address').then(setProp); },[propertyId,supabase]);
+  // Ο λογαριασμός είσπραξης (rent_payee): το όνομα δικαιούχου του QR.
+  const [payee,setPayee]=useState<rentBank.Payee|null>(null);
+  useEffect(()=>{ let live=true; void rentBank.payee(supabase,userId).then(({ data })=>{ if(live) setPayee(data); }); return ()=>{ live=false; }; },[supabase,userId]);
 
   // ── Η ΠΥΛΗ ΤΟΥ ΜΙΣΘΩΤΗ, ΓΙΑ ΝΑ ΤΑΞΙΔΕΨΕΙ ΜΕ ΤΟ ΜΗΝΥΜΑ ────────────────────
   // Η πύλη υπήρχε και ΚΑΝΕΝΑ μήνυμα δεν την έστελνε: ο σύνδεσμος αντιγραφόταν
@@ -736,7 +740,11 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
   // στην πύλη. Δεν είναι είσπραξη: προσυμπληρώνει τη μεταφορά για τον μισθωτή.
   // Ηταν γραμμένο εδώ με το χέρι, χωρίς έλεγχο IBAN ή ποσού και με την
   // αιτιολογία ως ελεύθερο κείμενο: η αντιστοίχιση δεν είχε τι να βρει.
-  const epcFor=(p:RentPayment)=>tenant.rent_iban?epcPayload({ name:landlordName, iban:tenant.rent_iban, amount:p.amount, reference:rentRf(p.id,p.period_year,p.period_month) }):null;
+  // Δικαιούχος είναι ο κάτοχος του λογαριασμού (rent_payee), όχι η επωνυμία
+  // των αναφορών ούτε «Ιδιοκτήτης»: η τράπεζα του μισθωτή ελέγχει όνομα και
+  // IBAN μαζί. Χωρίς αυτόν, κανένα QR· ο IBAN μένει για αντιγραφή.
+  const qrName=beneficiaryFor(tenant.rent_iban,payee);
+  const epcFor=(p:RentPayment)=>tenant.rent_iban&&qrName?epcPayload({ name:qrName, iban:tenant.rent_iban, amount:p.amount, reference:rentRf(p.id,p.period_year,p.period_month) }):null;
   // QR τοπικά: το IBAN και το ποσό της πληρωμής δεν φεύγουν σε εξωτερική υπηρεσία.
   const qrSrc=(data:string)=>qrDataUrl(data,{ size:240 });
   const paymentRequestText=(p:RentPayment)=>rentRequest({ ...msgOf(p), iban: tenant.rent_iban, landlord: landlordName });

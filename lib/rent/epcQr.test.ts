@@ -5,7 +5,7 @@
 // Transfer», European Payments Council). Είναι κείμενο σε γραμμές με σταθερή
 // σειρά. Μία γραμμή παραπάνω ή λιγότερο και η εφαρμογή της τράπεζας διαβάζει
 // τον IBAN ως όνομα. Γι' αυτό ελέγχεται κάθε γραμμή με τη θέση της.
-import { epcPayload, EPC_MAX_BYTES } from './epcQr'
+import { epcPayload, EPC_MAX_BYTES, beneficiaryFor } from './epcQr'
 import { makeRf } from './reference'
 
 let pass = 0, fail = 0
@@ -47,6 +47,19 @@ ok('αιτιολογία κόβεται στους 140', ((epcPayload({ name: '�
 ok('αλλαγή γραμμής μέσα σε πεδίο δεν σπάει τη σειρά', (epcPayload({ name: 'Α\nΒ', iban: IBAN, amount: 10 }) || '').split('\n')[5] === 'Α Β')
 const big = epcPayload({ name: 'Ω'.repeat(70), iban: IBAN, amount: 10, text: 'Ψ'.repeat(140) }) || ''
 ok('όριο 331 byte σε UTF-8', new TextEncoder().encode(big).length <= EPC_MAX_BYTES && EPC_MAX_BYTES === 331)
+
+// Ο δικαιούχος του QR είναι ο ΚΑΤΟΧΟΣ του λογαριασμού, όπως τον έγραψε ο
+// ιδιοκτήτης. Η τράπεζα του ενοικιαστή τον ελέγχει με τον IBAN (επαλήθευση
+// δικαιούχου, Κανονισμός (ΕΕ) 2024/886). Ενα «Ιδιοκτήτης» στη θέση του, ή το
+// όνομα του λογαριασμού είσπραξης πάνω σε ΑΛΛΟΝ IBAN, βγάζει προειδοποίηση
+// «δεν ταιριάζει» στον ενοικιαστή. Τότε κανένα QR: μένει η αντιγραφή.
+{
+  const payee = { iban: IBAN, beneficiary: 'Μαρία Δοκιμή' }
+  ok('ίδιος IBAN: ο δικαιούχος του λογαριασμού', beneficiaryFor('gr16 0110 1250 0000 0001 2300 695', payee) === 'Μαρία Δοκιμή')
+  ok('άλλος IBAN: κανένας δικαιούχος', beneficiaryFor('GR1402600000000000000000123', payee) === null)
+  ok('χωρίς λογαριασμό είσπραξης: κανένας', beneficiaryFor(IBAN, null) === null)
+  ok('κενό όνομα: κανένας', beneficiaryFor(IBAN, { iban: IBAN, beneficiary: '  ' }) === null)
+}
 
 console.log(`epcQr.test.ts: ${pass} passed, ${fail} failed`)
 if (fail) process.exit(1)

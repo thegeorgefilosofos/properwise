@@ -30,7 +30,8 @@
 --    αντίγραφο: οι άλλες κινήσεις του λογαριασμού δεν αποθηκεύονται ποτέ.
 -- 3. `get_portal_data`: προστίθεται `payee` (IBAN και δικαιούχος), γιατί το
 --    QR του EPC069-12 θέλει υποχρεωτικά όνομα δικαιούχου. Το όνομα το γράφει
---    ο ιδιοκτήτης ακριβώς για να το δει ο ενοικιαστής.
+--    ο ιδιοκτήτης ακριβώς για να το δει ο ενοικιαστής· δίνεται μόνο όταν
+--    ο IBAN της πύλης είναι ο λογαριασμός είσπραξης.
 --
 -- RLS. Μόνο ο ίδιος, με `(select auth.uid())`. Η αντιστοίχιση γράφεται μόνο για
 -- δόση που ανήκει στον ίδιο. Restrictive 2FA όπως σε κάθε πίνακα χρήστη
@@ -193,8 +194,13 @@ begin
     'tenant',   json_build_object('name', v_ten.full_name, 'rent', v_ten.monthly_rent,
       'lease_start', v_ten.lease_start, 'lease_end', v_ten.lease_end, 'deposit', v_ten.deposit_amount,
       'rent_iban', v_ten.rent_iban),
+    -- Ο δικαιούχος μόνο για τον δικό του λογαριασμό: σε άλλον IBAN η τράπεζα
+    -- του ενοικιαστή θα έβγαζε «το όνομα δεν ταιριάζει» (lib/rent/epcQr.ts, beneficiaryFor).
     'payee',    json_build_object('iban', coalesce(nullif(btrim(v_ten.rent_iban), ''), v_payee.iban),
-      'beneficiary', v_payee.beneficiary),
+      'beneficiary', case
+        when nullif(btrim(v_ten.rent_iban), '') is null
+          or upper(regexp_replace(v_ten.rent_iban, '[[:space:]-]', '', 'g')) = v_payee.iban
+        then v_payee.beneficiary end),
     'payment_link', v_link.payment_link,
     'due',      v_due,
     'total_due', v_total

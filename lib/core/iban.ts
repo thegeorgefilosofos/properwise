@@ -33,6 +33,10 @@ export function isValidIban(raw: string | null | undefined): boolean {
   const want = LENGTH[s.slice(0, 2)];
   if (want && s.length !== want) return false;
   if (s.slice(0, 2) === 'GR' && !/^GR\d{25}$/.test(s)) return false;
+  // ISO 7064 MOD 97-10: ψηφία ελέγχου 02 έως 98. Το 00, 01 και 99 περνούν το
+  // mod 97 ως δεύτερη γραφή του 97, 98 και 02, αλλά IBAN με αυτά δεν εκδίδεται.
+  const check = Number(s.slice(2, 4));
+  if (check < 2 || check > 98) return false;
   return mod97(s.slice(4) + s.slice(0, 4)) === 1;
 }
 
