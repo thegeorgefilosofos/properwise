@@ -161,6 +161,9 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "playwright-core": "^1.65.1",
+    "three": "0.187.0",
+    "three-gpu-pathtracer": "0.0.28",
+    "three-mesh-bvh": "0.9.18",
     "tsx": "4.23.15",
     "typescript": "^5"
   }

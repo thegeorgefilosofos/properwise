@@ -138,7 +138,7 @@ for (const [w, h, label] of [[1440, 900, 'υπολογιστής 1440'], [820, 1
   // κατέβει κάτω από το κάδρο, ο επισκέπτης του κινητού βλέπει μόνο κείμενο,
   // δηλαδή το σφάλμα της παλιάς σελίδας που ξεκινούσε το προϊόν στα ~1080px.
   const hero = await p.evaluate(() => {
-    const phone = [...document.querySelectorAll('.hm-hero :is(.hm-phone, .hm-scene)')].find(e => e.getClientRects().length)
+    const phone = [...document.querySelectorAll('.hm-hero :is(.hm-phone, .hm-scene, .hm-survey)')].find(e => e.getClientRects().length)
     const cta = document.querySelector('.hm-hero .hm-cta')
     if (!phone || !cta) return null
     return { phone: Math.round(phone.getBoundingClientRect().top), cta: Math.round(cta.getBoundingClientRect().bottom), vh: innerHeight }
@@ -363,7 +363,8 @@ for (const w of PLAN_WIDTHS) {
     return { per: [...rows.values()].map(cs => cs.length), rows: rows.size, worst: Math.round(worst), what, n: g.children.length }
   })
   ok(`τα πακέτα ζυγίζουν στα ${w} (${r?.rows} ${r?.rows === 1 ? 'σειρά' : 'σειρές'})`,
-    !!r && r.n === 4 && r.worst <= 1, r ? `${r.what} ${r.worst}px` : 'δεν βρέθηκαν κάρτες')
+    // v7: πέντε σειρές, πρώτο το πακέτο χωρίς συνδρομή και μετά τα τέσσερα.
+    !!r && r.n === 5 && r.worst <= 1, r ? `${r.what} ${r.worst}px` : 'δεν βρέθηκαν κάρτες')
   // ΚΑΜΙΑ ΟΡΦΑΝΗ ΚΑΡΤΑ: ζητούνται ΙΣΕΣ σειρές, όχι τέλεια διαίρεση (3+1 διαιρείται).
   ok(`και καμία σειρά δεν μένει μισή στα ${w}`, !!r && new Set(r.per).size === 1,
     r ? `σειρές ${r.per.join('+')}` : '')
@@ -384,11 +385,23 @@ for (const w of [1280, 1440, 1920]) {
     const txt = el => el.textContent.replace(/\u00ad/g, '').slice(0, 30)
     const bad = []
     // ΝΕΑ ΑΡΧΙΚΗ (06/12/2026): το «όσα δεν βρήκαμε αλλού» και τα τρία βήματα.
-    document.querySelectorAll('.hm-only-grid b').forEach(el => { if (n(el) > 1) bad.push(`τίτλος «${txt(el)}» ${n(el)} γραμμές`) })
-    document.querySelectorAll('.hm-only-grid p').forEach(el => { if (n(el) > 2) bad.push(`λεζάντα «${txt(el)}» ${n(el)} γραμμές`) })
-    return { bad, count: document.querySelectorAll('.hm-only-grid b, .hm-only-grid p').length }
+    // v7: τα τρία βήματα του «Πώς δουλεύει» (στη θέση των δύο πινάκων).
+    document.querySelectorAll('.hm-step-t').forEach(el => { if (n(el) > 1) bad.push(`τίτλος «${txt(el)}» ${n(el)} γραμμές`) })
+    document.querySelectorAll('.hm-step-d').forEach(el => { if (n(el) > 3) bad.push(`λεζάντα «${txt(el)}» ${n(el)} γραμμές`) })
+    return { bad, count: document.querySelectorAll('.hm-step-t, .hm-step-d').length }
   })
-  ok(`τίτλοι σε μία γραμμή, λεζάντες σε δύο, στα ${w}`, lines.count >= 8 && lines.bad.length === 0, lines.bad.join(' · ') || `${lines.count} στοιχεία`)
+  ok(`τίτλοι βημάτων σε μία γραμμή, λεζάντες ως τρεις, στα ${w}`, lines.count >= 6 && lines.bad.length === 0, lines.bad.join(' · ') || `${lines.count} στοιχεία`)
+  // ΟΙ ΚΑΡΤΕΣ ΜΕΣΑ ΣΤΑ ΤΗΛΕΦΩΝΑ ΓΕΜΙΖΟΥΝ ΤΗΝ ΟΘΟΝΗ (v7, 08/12/2026). Οι κάρτες του
+  // hero είχαν πάρει τα ονόματα .hm-card και .hm-note της οθόνης: απόλυτη θέση και
+  // πλάτος περιεχομένου, οπότε στο τηλέφωνο έγιναν στενές λωρίδες πάνω στο
+  // περιεχόμενο και οι λέξεις έσπαγαν στη μέση. Κάθε κάρτα οθόνης πιάνει τουλάχιστον
+  // το 80 % του πλάτους της οθόνης της και δεν έχει απόλυτη θέση.
+  const narrow = await p.evaluate(() => [...document.querySelectorAll('.hm-screen :is(.hm-card, .hm-note)')].filter(el => el.getClientRects().length).flatMap(el => {
+    const scr = el.closest('.hm-screen').getBoundingClientRect(), r = el.getBoundingClientRect()
+    const pos = getComputedStyle(el).position
+    return r.width < scr.width * .8 || pos === 'absolute' ? [`«${el.textContent.trim().slice(0, 24)}» ${Math.round(r.width)}/${Math.round(scr.width)} ${pos}`] : []
+  }))
+  ok(`οι κάρτες μέσα στα τηλέφωνα γεμίζουν την οθόνη, στα ${w}`, narrow.length === 0, narrow.slice(0, 4).join(' · ') || 'καμία στενή')
   await p.close()
 }
 

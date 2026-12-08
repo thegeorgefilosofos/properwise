@@ -1,11 +1,11 @@
 import { BrandLogo } from '@/components/BrandMark';
 import Link from 'next/link';
-import { PLANS, TRIAL_DAYS } from '@/lib/billing/plans';
+import { PLANS } from '@/lib/billing/plans';
 import { withSignupEntry } from '@/lib/analytics/signupEntry';
 import { fe } from '@/lib/core/format';
-import { SITE, PRODUCT_NAME, PRODUCT_TAGLINE, SHARE_IMAGE, HOME_TITLE, HOME_TITLE_LINES } from '@/lib/core/site';
+import { SITE, PRODUCT_NAME, PRODUCT_TAGLINE, SHARE_IMAGE, HOME_TAB_TITLE, HOME_TITLE_LINES } from '@/lib/core/site';
 import { appNode, organizationNode, websiteNode } from '@/lib/seo/organization';
-import { billingWords, PRICES_VAT, NO_COMMITMENT, CANCEL_ANYTIME, TRIAL_LINE } from '@/lib/legal/billingWords';
+import { billingWords, PRICES_VAT, NO_COMMITMENT } from '@/lib/legal/billingWords';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { createClient } from '@/lib/supabase/server';
 import FaqMore from './FaqMore';
@@ -13,19 +13,17 @@ import { FaqPlus } from './FaqPlus';
 import { PublicFooter, PublicNav, JsonLd } from './PublicChrome';
 import { T } from '@/components/tokens';
 import { hy } from '@/components/Hyphen';
-import { RENTAL_TAX_BRACKETS_2026 } from '@/lib/billing/greekTax';
-import { ratePct } from '@/app/odigos/taxText';
 import { ACCENT, TEXT, LINE, wrap } from './landingKit'
 import {
   FAQ_VISIBLE, FAQ, faqForSchema, LANDING_PLANS, FEATURED_PLAN, SECURITY,
-  homeNoa, HOME_KICKER, HOME_AUDIENCES, HOME_AUTO, HOME_AUTO_TITLE, HOME_FEATURES, HOME_ONLY, HOME_ONLY_TITLE, HOME_CLOSE,
+  homeNoa, HOME_KICKER, HOME_AUDIENCES, HOME_STEPS, HOME_STEPS_TITLE, HOME_FEATURES, HOME_CLOSE, NO_TAXISNET, TRUST_SHORT,
 } from './landingContent'
 import { FaqList, SectionHead } from './LandingParts'
 import { LandingStyles } from './LandingStyles'
 import { HomeStyles } from './HomeStyles'
 import HomeDepth from './HomeDepth'
 import {
-  Phone, HeroScene, ReminderScreen, RentScreen, AccountantScreen, TenantScreen, ManagerScreen,
+  Phone, HeroSurvey, StepVignette, ReminderScreen, RentScreen, AccountantScreen, TenantScreen, ManagerScreen,
 } from './HomeScreens'
 import { languageAlternates } from '@/lib/i18n/paths'
 import { DEMO_PROPERTY, demoSummary } from '@/lib/demo/sample'
@@ -52,12 +50,12 @@ import { athensToday } from '@/lib/core/time'
 // ψάχνουν στη Google. Η «διαχείριση ακινήτων» ΔΕΝ διπλασιάζεται πια (ζει μόνο
 // στον τίτλο, όχι στο manifest name), οπότε το παλιό «διπλό» έχει μαλακώσει.
 // Η κάρτα κοινοποίησης κρατά το ρητό `OG_TITLE` με το σήμα μπροστά.
-const TAB_TITLE = HOME_TITLE;
+const TAB_TITLE = HOME_TAB_TITLE;
 const OG_TITLE = `${PRODUCT_NAME} · ${TAB_TITLE}`;
 // ΕΝΑ ΣΥΝΘΗΜΑ, ΚΑΤΩ ΑΠΟ 155 ΧΑΡΑΚΤΗΡΕΣ. Ηταν ~220 (κοβόταν στη Google) και
 // υποσχόταν φωνή που δεν δουλεύει σε κάθε περιηγητή. Ξεκινά από το PRODUCT_TAGLINE
 // που λένε ήδη το manifest και η εικόνα κοινοποίησης.
-const OG_DESC = `${PRODUCT_TAGLINE} Σάρωσε έναν λογαριασμό και καταχωρείται μόνος του.`;
+const OG_DESC = `${PRODUCT_TAGLINE} Σάρωσε έναν λογαριασμό και εγκρίνεις την καταχώρηση.`;
 
 export const metadata = {
   // Το `metadataBase` έφυγε από εδώ: ζει στη ρίζα και ισχύει για κάθε σελίδα.
@@ -82,74 +80,10 @@ export const metadata = {
 // σήματα, μηδέν νέα πληροφορία, ακριβώς στο σημείο όπου ο επισκέπτης πρέπει να
 // κοιτάξει το προϊόν. Η πρώτη οθόνη κερδίζει και ησυχία και ύψος.
 
-// ΓΙΑΤΙ ΤΕΣΣΕΡΑ ΝΟΥΜΕΡΑ ΚΑΙ ΟΧΙ ΛΕΞΕΙΣ: η προηγούμενη εκδοχή έβαζε στη θέση του
-// μεγάλου αριθμού τις λέξεις «Δάνεια» και «ΕΕ». Μια ζώνη μετρήσεων που δεν μετρά
-// τίποτα ακυρώνει τον ίδιο της τον σκοπό: ο επισκέπτης μαθαίνει να την προσπερνά.
-// Τώρα και τα τέσσερα είναι ελέγξιμα μεγέθη, με τη μονάδα δίπλα στο νούμερο.
-// Η δήλωση για ΕΕ και GDPR έφυγε από εδώ: λεγόταν ήδη πέντε φορές στη σελίδα και
-// έχει τη θέση της στην ενότητα Ασφάλεια, όπου συνοδεύεται από απόδειξη.
-//
-// ΤΕΣΣΕΡΑ ΝΟΥΜΕΡΑ ΙΔΙΟΥ ΒΑΡΟΥΣ. Το τέταρτο κελί έγραφε «2026» με μονάδα
-// «φορολογία»: τέσσερα ψηφία δίπλα σε μονοψήφια, δηλαδή ένα κελί που τραβούσε
-// τριπλάσιο βλέμμα από τα άλλα τρία — και, χειρότερα, χρονολογία στη θέση
-// μέτρησης. Τα κλιμάκια της κλίμακας ενοικίων ΕΙΝΑΙ μέτρηση, τη λέει το
-// lib/billing/greekTax.ts και η χρονιά ζει εκεί που ανήκει: μέσα στη λεζάντα.
-// Τώρα και τα τέσσερα είναι μονοψήφια ή διψήφια και ζυγίζουν το ίδιο.
-//
-// ΚΑΘΕ ΝΟΥΜΕΡΟ ΕΧΕΙ ΠΗΓΗ ΜΕΣΑ ΣΤΟΝ ΚΩΔΙΚΑ ΚΑΙ ΤΗ ΦΥΛΑΕΙ ΦΡΟΥΡΟΣ.
-// 7  → DOC_TYPES χωρίς το «other»            (lib/billing/documents.ts)
-// 11 → PROVIDERS                              (lib/energy/catalogue.ts)
-// 8  → ασφαλιστικές με διαβασμένη σελίδα, η μάρκα στη μητρική της (READ_INSURERS,
-//      app/dashboard/components/insurance/catalog.ts). Έγραφε 16, γιατί μετρούσε
-//      κάθε εταιρεία του καταλόγου με διεύθυνση: το Anytime της Interamerican,
-//      τη Magenta, που πουλά τα προγράμματα της Hellas Direct
-//      (https://www.magentainsurance.gr/home, 12/10/2026) και έξι εταιρείες που η
-//      σελίδα τους δεν διαβάστηκε και δεν έχουν κανένα πρόγραμμα να διαλέξεις.
-// 4  → RENTAL_TAX_BRACKETS_2026               (lib/billing/greekTax.ts)
-// Ο scripts/guard-landing-stats.mjs τα ξαναμετρά. Όποιος προσθέσει πάροχο και
-// ξεχάσει τη σελίδα, θα βρει κόκκινο πριν φτάσει στον επισκέπτη.
-//
-// ΟΙ ΛΕΖΑΝΤΕΣ ΓΡΑΦΤΗΚΑΝ ΜΕ ΜΕΤΡΟ, ΟΧΙ ΜΕ ΤΟ ΜΑΤΙ. Ήταν 74 ως 87 χαρακτήρες και
-// έβγαιναν τρεις και τέσσερις γραμμές ανάκατα: δύο κελιά τέσσερις, δύο τρεις.
-// Το κελί αφήνει περίπου τριάντα χαρακτήρες στη γραμμή στα 1440, οπότε το όριο
-// για δύο γραμμές είναι ΕΞΗΝΤΑ. Και οι τέσσερις κάθονται ανάμεσα σε 43 και 55:
-// δύο γραμμές παντού. Ο φρουρός κρατά το όριο· όποιος γράψει μακρύτερα θα βρει
-// κόκκινο.
-//
-// ΤΑ ΠΟΣΟΣΤΑ ΤΗΣ ΚΛΙΜΑΚΑΣ ΔΕΝ ΑΠΑΡΙΘΜΟΥΝΤΑΙ ΠΙΑ. Η λεζάντα έγραφε «15, 25, 35
-// και 45%»: τέσσερα νούμερα ακριβώς κάτω από το νούμερο «4», δηλαδή πέντε
-// αριθμοί σε ένα κελί που έχει έναν. Ο επισκέπτης δεν χρειάζεται τα ενδιάμεσα
-// σκαλιά για να καταλάβει το εύρος και τα δύο άκρα το λένε ολόκληρο. Η λέξη
-// «φόρου» μπήκε στη μονάδα, γιατί χωρίς αυτήν το «κλιμάκια ενοικίων» διαβάζεται
-// σαν κλίμακα τιμών ενοικίασης — που είναι άλλο πράγμα και δεν το έχουμε.
-//
-// ΚΑΙ ΣΤΑΜΑΤΗΣΕ ΣΤΑ ΔΕΚΑΤΕΣΣΕΡΑ ΓΡΑΜΜΑΤΑ, ΟΧΙ ΣΤΑ ΕΙΚΟΣΙΤΡΙΑ. Πρώτη γραφή ήταν
-// «κλιμάκια φόρου ενοικίων». Στα 390 η ζώνη γίνεται δύο στήλες των 138px, όπου
-// χωρούν δεκαέξι κεφαλαία γράμματα· τα εικοσιτρία έπιαναν δεύτερη γραμμή. Και
-// επειδή οι τρεις σειρές του κελιού είναι subgrid, η δεύτερη γραμμή ΔΕΝ έμενε
-// στο τέταρτο κελί: ψήλωνε τη σειρά και στα τέσσερα, αφήνοντας κενό κάτω από
-// τις τρεις κοντές μονάδες. Μετρημένο σε Chromium στα 430, 390 και 360. Η λέξη
-// «ενοίκια» κατέβηκε στη λεζάντα, όπου δεν κοστίζει τίποτα.
-// (21/10/2026: από τα 440 και κάτω η ζώνη έγινε μία στήλη, βλ. LandingStyles·
-// το όριο των δεκαέξι γραμμάτων ισχύει πια για τις δύο στήλες ως τα 1.024.)
-//
-// ΚΑΙ ΚΑΘΕ ΛΕΖΑΝΤΑ ΛΕΕΙ ΑΠΟ ΠΟΥ. Το «με πρόσφατο έλεγχο» δεν έλεγε πότε, ενώ
-// η οθόνη των παρόχων τυπώνει τον μήνα (data/price-sources.json)· η κλίμακα
-// παίρνει τον νόμο της. Η πρώτη λεζάντα ήταν η μόνη τρίστιχη στα 1440. Τα
-// άκρα της κλίμακας βγαίνουν από τα κλιμάκια που υπολογίζουν· το πλήθος το
-// ελέγχει απέναντί τους το guard-landing-stats. Το εύρος της κλίμακας και ο
-// αριθμός του νόμου δένονται με αδιάσπαστα κενά: στη μία στήλη του τηλεφώνου
-// το «ως» έμενε στο τέλος της γραμμής και το ανώτατο ποσοστό κατέβαινε μόνο του.
-const SCALE_LOW = ratePct(RENTAL_TAX_BRACKETS_2026[0].rate);
-const SCALE_HIGH = ratePct(RENTAL_TAX_BRACKETS_2026[RENTAL_TAX_BRACKETS_2026.length - 1].rate);
-const STATS = [
-  { n: '7',  u: 'είδη εγγράφων',           l: 'Λογαριασμοί, μισθωτήρια, κρατικά έγγραφα.' },
-  { n: '13', u: 'πάροχοι ρεύματος',        l: 'Τα τιμολόγιά τους, με τον μήνα του τελευταίου ελέγχου.' },
-  { n: '8',  u: 'ασφαλιστικές',            l: 'Κατοικία και επαγγελματική στέγη, σύγκριση ανά κάλυψη.' },
-  // Το πλήθος από την ίδια κλίμακα που δίνει τα άκρα, όχι γραμμένο με το χέρι
-  // (αξιολόγηση σχεδίασης 3). Ο guard-landing-stats δέχεται εδώ μόνο αυτή τη μορφή.
-  { n: String(RENTAL_TAX_BRACKETS_2026.length), u: 'κλιμάκια φόρου',          l: `Στα ενοίκια, ${SCALE_LOW} ως ${SCALE_HIGH} (ν. 5246/2025).` },
-];
+// Η ΖΩΝΗ ΜΕΤΡΗΣΕΩΝ ΕΦΥΓΕ (v7, 08/12/2026). Τα «7 είδη εγγράφων» και «13 πάροχοι
+// ρεύματος» ήταν αλήθεια, αλλά δεν απαντούσαν στο ερώτημα της σελίδας: αν το
+// ακίνητό μου, ο φόρος του και οι προθεσμίες του είναι στη θέση τους. Μαζί της
+// έφυγε και ο φύλακας που τη μετρούσε (guard-landing-stats).
 
 /** Η οθόνη κάθε ενότητας, με τη σειρά του HOME_FEATURES. */
 const SCREENS = [ReminderScreen, RentScreen, AccountantScreen] as const;
@@ -221,29 +155,34 @@ export default async function Landing() {
                 </label>
               ))}
             </fieldset>
-            <h1 className="hm-h1 hm-rise">{HOME_TITLE_LINES[0]} {HOME_TITLE_LINES[1]}</h1>
-            {HOME_AUDIENCES.map(x => (
-              <p key={x.id} className={`hm-lede hm-rise-2 hm-for hm-for-${x.id}`} data-nohy="">{x.lede}</p>
-            ))}
+            <h1 className="hm-h1 hm-rise">{HOME_TITLE_LINES[0]}<br />{HOME_TITLE_LINES[1]}.</h1>
+            <div className="hm-fade">
+              {HOME_AUDIENCES.map(x => (
+                <p key={x.id} className={`hm-lede hm-for hm-for-${x.id}`} data-nohy="">{x.lede[0]}<br />{x.lede[1]}</p>
+              ))}
+            </div>
             <div className="hm-ctas">
               {loggedIn ? (
-                <Link href="/dashboard" className="hm-cta">Άνοιξε τον πίνακά σου{arrow}</Link>
+                <Link href="/dashboard" className="hm-cta hm-cta-hero">Άνοιξε τον πίνακά σου{arrow}</Link>
               ) : (<>
-                {/* ΕΝΑ ΚΟΥΜΠΙ, ΜΙΑ ΛΕΞΗ. Η δοκιμή με τις λέξεις και τις ημέρες
-                    του billingWords.ts (`TRIAL_LINE`, `TRIAL_DAYS`). */}
-                <Link href={signupHref} className="hm-cta">Ξεκίνα{arrow}</Link>
+                {/* ΕΝΑ ΚΟΥΜΠΙ, ΜΙΑ ΛΕΞΗ. Το χρονολόγιό του (`--hm-cta`) δείχνει το
+                    κολλημένο κουμπί του κινητού όταν βγει από την οθόνη. */}
+                <Link href={signupHref} className="hm-cta hm-cta-hero">Ξεκίνα{arrow}</Link>
               </>)}
             </div>
-            {/* ΜΙΑ ΗΣΥΧΗ ΓΡΑΜΜΗ ΚΑΤΩ ΑΠΟ ΤΟ ΚΟΥΜΠΙ (v4.1): η δοκιμή και η δέσμευση
-                από το billingWords.ts, πού ζουν τα δεδομένα από το SECURITY. */}
+            {/* ΕΜΠΙΣΤΟΣΥΝΗ ΚΑΤΩ ΑΠΟ ΤΟ ΚΟΥΜΠΙ (v7): ακριβώς δύο γραμμές σε κάθε πλάτος.
+                Πρώτη το δωρεάν πακέτο από το PLANS, δεύτερη ότι δεν ζητάμε κωδικούς
+                Taxisnet και πού ζουν τα δεδομένα (SECURITY). Κάτω από τα 440 η
+                δεύτερη γραμμή γίνεται η σύντομη TRUST_SHORT, για να μη σπάσει. */}
             <p className="hm-trust">
-              {[...(loggedIn ? [] : [TRIAL_LINE.many.replace('{n}', String(TRIAL_DAYS))]), CANCEL_ANYTIME.replace(/\.$/, ''), SECURITY[3].t]
-                .map((t, i) => <span key={t}>{i > 0 ? ' ' : null}<span className="hm-trust-part">{t}.</span></span>)}
+              {loggedIn ? null : <><span className="hm-trust-line">{PLANS.free.tagline}.</span><br /></>}
+              <span className="hm-trust-line hm-trust-long">{NO_TAXISNET}. {SECURITY[3].t}.</span>
+              <span className="hm-trust-line hm-trust-short">{TRUST_SHORT}</span>
             </p>
           </div>
-          <div className="hm-stage">
+          <div className="hm-stage hm-fade">
             {HOME_AUDIENCES.map(x => {
-              if (x.id === 'owner') return <div key={x.id} className="hm-for hm-for-owner"><HeroScene label={x.screen} /></div>;
+              if (x.id === 'owner') return <div key={x.id} className="hm-for hm-for-owner"><HeroSurvey label={x.screen} /></div>;
               const Screen = x.id === 'tenant' ? TenantScreen : ManagerScreen;
               return <div key={x.id} className={`hm-for hm-for-${x.id}`}><Phone label={x.screen}><Screen /></Phone></div>;
             })}
@@ -251,21 +190,21 @@ export default async function Landing() {
         </div>
       </section>
 
-      {/* ── ΑΥΤΟΜΑΤΙΣΜΟΙ: ΤΙ ΤΡΕΧΕΙ ΜΟΝΟ ΤΟΥ ─────────────────────────────────
-          Μόνο ό,τι τρέχει σήμερα, με την πηγή του στο landingContent· ό,τι δεν
-          έχει ανοίξει γράφει «Έρχεται». */}
-      <section className="hm-sec lp-reveal">
+      {/* ── ΠΩΣ ΔΟΥΛΕΥΕΙ: ΤΡΙΑ ΒΗΜΑΤΑ ────────────────────────────────────────
+          Αντικαθιστά τους δύο πίνακες της v6. Η άγκυρα #pos-leitourgei ζει εδώ. */}
+      <section id="pos-leitourgei" className="hm-sec hm-steps-sec lp-reveal" style={{ scrollMarginTop: 72 }}>
         <div style={wrap}>
-          <h2 className="hm-h2">{HOME_AUTO_TITLE}</h2>
-          <div className="hm-panel"><dl className="hm-rows hm-auto">
-            {HOME_AUTO.map(x => (
-              <div key={x.t}>
-                <dt>{x.t}</dt>
-                <dd>{x.d}</dd>
-                <dd className="hm-rows-note">{x.soon ? 'Έρχεται' : null}</dd>
-              </div>
+          <h2 className="hm-h2">{HOME_STEPS_TITLE}</h2>
+          <ol className="hm-steps">
+            {HOME_STEPS.map((x, i) => (
+              <li key={x.t}>
+                <StepVignette step={i} />
+                <span className="hm-step-n" aria-hidden="true">{i + 1}</span>
+                <h3 className="hm-step-t">{x.t}</h3>
+                <p className="hm-step-d">{x.d}</p>
+              </li>
             ))}
-          </dl></div>
+          </ol>
         </div>
       </section>
 
@@ -273,7 +212,7 @@ export default async function Landing() {
       {HOME_FEATURES.map((f, i) => {
         const Screen = SCREENS[i];
         return (
-          <section key={f.over} id={i === 0 ? 'pos-leitourgei' : undefined} className="hm-sec lp-reveal" style={i === 0 ? { scrollMarginTop: 72 } : undefined}>
+          <section key={f.over} className="hm-sec lp-reveal">
             <div className={i % 2 ? 'hm-feat hm-feat-flip' : 'hm-feat'} style={wrap}>
               <div className="hm-feat-text">
                 <p className="hm-over">{f.over}</p>
@@ -301,48 +240,28 @@ export default async function Landing() {
         </figure></div>
       </section>
 
-      {/* ── ΧΤΙΣΜΕΝΟ ΓΙΑ ΤΗΝ ΕΛΛΑΔΑ, ΜΕ ΑΠΟΔΕΙΞΗ ──────────────────────────────
-          Τέσσερα πράγματα που κάνει η εφαρμογή σήμερα. Από κάτω η ζώνη
-          μετρήσεων (STATS), που ο guard-landing-stats ξαναμετρά από τους
-          καταλόγους της. */}
-      <section className="hm-sec lp-reveal">
-        <div style={wrap}>
-          <h2 className="hm-h2">{HOME_ONLY_TITLE}</h2>
-          <dl className="hm-rows hm-only-grid">
-            {HOME_ONLY.map(x => <div key={x.t}><dt><b>{x.t}</b></dt><dd><p>{x.d}</p></dd></div>)}
-          </dl>
-          <dl className="hm-stats" data-nohy="">
-            {STATS.map((s, i) => (
-              <div key={i}>
-                <dt>{s.u}</dt>
-                <dd className="hm-stats-n" data-roll="">{s.n}</dd>
-                <dd>{s.l}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
-
       {/* ── Η ΤΙΜΗ ΜΕ ΜΙΑ ΜΑΤΙΑ ───────────────────────────────────────────────
           Τιμές, ονόματα και υπότιτλοι από το PLANS. Ο αναλυτικός πίνακας ζει
           στο /paketa· εδώ μόνο το «από πόσο» και τα τέσσερα σκαλιά. */}
       <section id="pricing" className="hm-sec lp-reveal">
         <div className="hm-price" style={wrap}>
           <div>
-            <h2 className="hm-h2">{`Από ${fe(fromPrice)} τον μήνα`}</h2>
-            <p className="hm-p">{`«${PLANS.free.name}»: ${PLANS.free.tagline.toLowerCase()}. Για περισσότερα ακίνητα ή τη ${ASSISTANT_NAME}, διαλέγεις πακέτο.`}</p>
+            {/* ΧΩΡΙΣ ΑΝΤΙΦΑΣΗ ΜΕ ΤΗΝ ΚΕΦΑΛΙΔΑ (v7): η κεφαλίδα λέει «Ξεκίνα χωρίς
+                συνδρομή», άρα η τιμή ξεκινά από το δωρεάν πακέτο, όχι από το «από». */}
+            <h2 className="hm-h2">{PLANS.free.tagline}</h2>
+            <p className="hm-p">{`Για περισσότερα ακίνητα ή τη ${ASSISTANT_NAME}, από ${fe(fromPrice)} τον μήνα.`}</p>
             {pricingNotice && <p className="hm-fine" role="note"><strong style={{ color: TEXT }}>{pricingNotice.title}</strong>{' '}{pricingNotice.body}</p>}
             <p className="hm-fine">{PRICES_VAT} {NO_COMMITMENT}</p>
             <Link href="/paketa" className="hm-link">Τι περιλαμβάνει κάθε πακέτο{arrow}</Link>
           </div>
           <div className="hm-plans">
-            {LANDING_PLANS.map(id => {
+            {(['free', ...LANDING_PLANS] as const).map(id => {
               const p = PLANS[id];
               return (
                 <Link key={id} href="/paketa" className={id === FEATURED_PLAN ? 'hm-plan hm-plan-on' : 'hm-plan'}>
                   <span className="hm-plan-name">{p.name}</span>
                   <span className="hm-plan-tag">{p.tagline}</span>
-                  <span className="hm-plan-price">{fe(p.priceMonthly)}<small> /μήνα</small></span>
+                  <span className="hm-plan-price">{fe(p.priceMonthly)}{p.priceMonthly > 0 ? <small> /μήνα</small> : null}</span>
                 </Link>
               );
             })}
@@ -360,7 +279,7 @@ export default async function Landing() {
         <div className="lp-band-head"><SectionHead hair={false} title="Συχνές ερωτήσεις" /></div>
         <div>
         <div style={{ borderBottom: `1px solid ${LINE}` }}>
-          <FaqList list={FAQ.slice(0, FAQ_VISIBLE)} firstOpen />
+          <FaqList list={FAQ.slice(0, FAQ_VISIBLE)} />
         </div>
         <FaqMore>
           <summary style={{ cursor: 'pointer', listStyle: 'none', fontSize: 14, fontWeight: 600, color: ACCENT, alignItems: 'center', gap: 8 }}>
@@ -383,13 +302,18 @@ export default async function Landing() {
         <div style={wrap}>
           <h2 className="hm-h2">{HOME_CLOSE.h}</h2>
           <p className="hm-p">{HOME_CLOSE.p}</p>
-          <div className="hm-ctas" style={{ justifyContent: 'center' }}>
+          <div className="hm-ctas">
             <Link href={loggedIn ? '/dashboard' : signupHref} className="hm-cta">{loggedIn ? 'Άνοιξε τον πίνακά σου' : 'Ξεκίνα'}{arrow}</Link>
           </div>
         </div>
       </section>
 
       </>)}</main>
+
+      {/* ΚΟΛΛΗΜΕΝΟ ΚΟΥΜΠΙ ΣΤΟ ΚΙΝΗΤΟ (v7): εμφανίζεται μόλις το κουμπί του hero
+          βγει από την οθόνη, με χρονολόγιο προβολής στο CSS (HomeStyles), χωρίς
+          JavaScript. Έξω από το <main>, με περιθώριο για την περιοχή ασφαλείας. */}
+      {loggedIn ? null : <div className="hm-sticky"><Link href={signupHref} className="hm-cta">Ξεκίνα{arrow}</Link></div>}
 
       {/* Οργανισμός, ιστότοπος, εφαρμογή και συχνές ερωτήσεις σε ένα γράφημα.
           ΤΙ ΔΕΝ ΔΗΛΩΝΕΤΑΙ, ΕΠΙΤΗΔΕΣ: `aggregateRating` (καμία αξιολόγηση
