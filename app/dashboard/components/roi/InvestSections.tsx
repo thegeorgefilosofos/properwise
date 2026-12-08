@@ -10,7 +10,6 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { T, fe, fp, fn, fixedCols, Tile, widestOf, Btn } from '@/components/Theme';
 import { NumberInput, fieldLabelStyle, SegmentControl } from '../UIComponents';
-import { TrendingUp, Percent } from 'lucide-react';
 import type { CompoundResult, DealResult, LeverageResult } from '@/lib/market/returns';
 import { useGlossary } from './useGlossary';
 import { SENSITIVITY_DEFS } from './model';
@@ -47,7 +46,7 @@ export function ToolsSection({
   const RO = useAppEn('returns');
   const G = useGlossary();
   return (
-    <Section icon={<Percent size={15} />} title={RO ? RO.reinvestmentAndLeverage : 'Επανεπένδυση και μόχλευση'} sub={RO ? RO.compoundReinvestmentAndLeverage : 'Ανατοκισμός επανεπένδυσης και μόχλευση ιδίων κεφαλαίων'}>
+    <Section title={RO ? RO.reinvestmentAndLeverage : 'Επανεπένδυση και μόχλευση'} sub={RO ? RO.compoundReinvestmentAndLeverage : 'Ανατοκισμός επανεπένδυσης και μόχλευση ιδίων κεφαλαίων'}>
       {/* ΔΥΟ ΚΑΡΤΕΣ, ΙΔΙΑ ΓΕΩΜΕΤΡΙΑ, ΙΔΙΟ ΥΨΟΣ.
           Η αριστερή είχε τα πεδία της σε flex με χειρόγραφο πλάτος 150 και
           ετικέτα που τύλιγε σε δύο σειρές δίπλα σε μία σειρά, άρα τα δύο
@@ -243,7 +242,7 @@ export function DealSection({
   const RO = useAppEn('returns');
   const G = useGlossary();
   return (
-    <Section icon={<Percent size={15} />} title={RO ? RO.investmentAnalysis : 'Επενδυτική ανάλυση'} sub={RO ? RO.irrNpvDscrBuying : 'IRR / NPV / DSCR: αγορά, κατοχή και πώληση στον ορίζοντα'}>
+    <Section title={RO ? RO.investmentAnalysis : 'Επενδυτική ανάλυση'} sub={RO ? RO.irrNpvDscrBuying : 'IRR / NPV / DSCR: αγορά, κατοχή και πώληση στον ορίζοντα'}>
       {/* ΤΕΣΣΕΡΑ ΧΕΙΡΙΣΤΗΡΙΑ ΜΕ ΤΡΙΑ ΧΕΙΡΟΓΡΑΦΑ ΠΛΑΤΗ (128, 158, 148) ΚΑΙ
           ΕΝΑ ΧΩΡΙΣ. Η ετικέτα «Επιτόκιο προεξόφλησης» δεν χωρούσε στα 158
           και τύλιγε σε δύο σειρές, οπότε το πεδίο της κατέβαινε και έσπαγε
@@ -314,7 +313,7 @@ export function SensitivitySection({ scenarios, term, breakEvenOcc }: {
   const RO = useAppEn('returns');
   const G = useGlossary();
   return (
-    <Section icon={<TrendingUp size={15} />} title={RO ? RO.sensitivityAnalysis : 'Ανάλυση ευαισθησίας'} sub={RO ? RO.howTheInvestmentCopes : 'Πώς αντέχει η επένδυση σε μεταβολές επιτοκίου και ανατίμησης'} info={G.sensitivity}>
+    <Section title={RO ? RO.sensitivityAnalysis : 'Ανάλυση ευαισθησίας'} sub={RO ? RO.howTheInvestmentCopes : 'Πώς αντέχει η επένδυση σε μεταβολές επιτοκίου και ανατίμησης'} info={G.sensitivity}>
       {/* ═══ ΠΙΝΑΚΑΣ, ΟΧΙ ΠΛΕΓΜΑ ΑΠΟ divs ══════════════════════════════════
           ΤΙ ΗΤΑΝ. Τρία σενάρια επί τρία μεγέθη, χτισμένα με δύο `display:
           grid` — ένα για την κεφαλίδα, ένα ανά γραμμή — και το ΙΔΙΟ

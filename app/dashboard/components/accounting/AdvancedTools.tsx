@@ -12,14 +12,16 @@ import { card, cardTitle, Fold, OutLink, Check } from './Bits'
 import type { AccountingProps, AccountingState } from './useAccounting'
 import { Layers, ChevronRight, Lightbulb, Landmark } from 'lucide-react'
 import { InfoHint } from '../InfoHint'
+import { DatePicker } from '../UIComponents'
 import { eur, pct, ADVISORY_TONE, TRIAL_W, trialCol, TRIAL_MIN } from './model'
 import { hy } from '@/components/Hyphen'
 import { referLabel } from '@/lib/accounting/advisory'
-import type { RegulatoryUpdate } from '@/lib/accounting/updates2026'
+import { isPastUpdate, pastLabel, type RegulatoryUpdate } from '@/lib/accounting/updates2026'
+import { grDate } from '@/lib/core/format'
 import { MONTHS_NOM } from '@/lib/core/months'
 import { AsOfNote } from '@/components/AsOfNote'
 import { taxLimitAsOf } from '@/lib/facts/taxLimits'
-import { firstHomeExemption } from '@/lib/accounting/transfer'
+import { firstHomeExemption, NON_EU_BUYER_TRANSFER_TAX } from '@/lib/accounting/transfer'
 import { feWhole, fpRate } from '@/lib/core/format'
 import { useAppEn } from '@/lib/i18n/appEn'
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/accounting/statement'
@@ -203,13 +205,15 @@ export function ChangesCard({
   'openChange'
 >) {
   const W = useAppEn('accounting')?.adv
+  // Ο αριθμός μετρά μόνο όσα ισχύουν ακόμη· όσα έληξαν κάθονται στο τέλος με την ημερομηνία τους.
+  const live = relevantChanges.filter((u: RegulatoryUpdate) => !isPastUpdate(u)).length
   return (
     <div ref={changesRef} style={card}>
       <button onClick={()=>{ setChangesOpen(o=>!o); setOpenChange(null) }} aria-expanded={changesOpen} className="acc-toggle acc-row">
         <span style={{ display:'flex', alignItems:'center', justifyContent:'center', width:30, height:30, borderRadius: T.radius.chip, background:'var(--bg-elevated)', border:'1px solid var(--border-subtle)', color:'var(--text-secondary)', flexShrink:0 }}><Landmark size={15}/></span>
         <div style={{ flex:1, minWidth:0 }}>
-          <p style={{ ...cardTitle, margin:0 }}>{W ? W.changes : 'Τι άλλαξε το 2026'}</p>
-          <p style={{ fontSize: 'var(--fs-note)', color:'var(--text-tertiary)', margin:'2px 0 0', fontFamily: T.font.sans }}>{W ? W.changesCount(relevantChanges.length) : <>{relevantChanges.length === 1 ? 'Ένας επίκαιρος κανόνας' : `${relevantChanges.length} επίκαιροι κανόνες`} για το προφίλ σου.</>}</p>
+          <p style={{ ...cardTitle, margin:0 }}>{W ? W.changes : 'Τι ισχύει σήμερα'}</p>
+          <p style={{ fontSize: 'var(--fs-note)', color:'var(--text-tertiary)', margin:'2px 0 0', fontFamily: T.font.sans }}>{W ? W.changesCount(live) : <>{live === 1 ? 'Ένας επίκαιρος κανόνας' : `${live} επίκαιροι κανόνες`} για το προφίλ σου.</>}</p>
         </div>
         <ChevronRight size={17} style={{ color:'var(--text-tertiary)', flexShrink:0, transform:changesOpen?'rotate(90deg)':'none', transition:'transform 0.18s' }}/>
       </button>
@@ -217,6 +221,7 @@ export function ChangesCard({
         <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap:12, marginTop:16, alignItems:'stretch' }}>
           {relevantChanges.map((u:RegulatoryUpdate, i:number)=>{
             const uo = openChange===u.id
+            const past = isPastUpdate(u)
             // ΚΑΝΕΝΑ ΟΡΦΑΝΟ ΠΛΑΚΙΔΙΟ. Το πλέγμα είναι `auto-fit`, οπότε μονός
             // αριθμός καρτών αφήνει την τελευταία μόνη της στη σειρά σε φαρδιά
             // οθόνη (4+4+1). Οταν το πλήθος είναι μονό, η τελευταία απλώνεται σε
@@ -227,7 +232,11 @@ export function ChangesCard({
                 {/* ΜΕΝΕΙ ΧΕΙΡΟΠΟΙΗΤΟ: η αιώρηση γεμίσματος έρχεται από την κλάση
                     `po-hov-fill` · κανένα πρωτογενές δεν δέχεται className. */}
                 <button onClick={()=>setOpenChange(uo?null:u.id)} aria-expanded={uo} className="acc-toggle po-hov-fill" style={{ width:'100%', flex: uo ? 'none' : 1, display:'flex', alignItems:'center', gap:10, padding:'13px 15px', border:'none', cursor:'pointer', textAlign:'left', fontFamily: T.font.sans }} >
-                  <p style={{ flex:1, minWidth:0, fontSize: 'var(--fs-base)', fontWeight:600, color:'var(--text-primary)', margin:0, lineHeight:1.35, fontFamily: T.font.sans }} lang={W ? 'el' : undefined}>{u.title}</p>
+                  <span style={{ flex:1, minWidth:0 }}>
+                    <span style={{ display:'block', fontSize: 'var(--fs-base)', fontWeight:600, color: past ? 'var(--text-tertiary)' : 'var(--text-primary)', margin:0, lineHeight:1.35, fontFamily: T.font.sans }} lang={W ? 'el' : undefined}>{u.title}</span>
+                    {/* ΙΣΤΟΡΙΚΟ, ΟΧΙ ΕΠΙΚΑΙΡΟΤΗΤΑ: η ημερομηνία λήξης στο ίδιο κουμπί, πριν ανοίξει. */}
+                    {past && u.closedOn && <span style={{ display:'block', fontSize: 'var(--fs-note)', color:'var(--text-tertiary)', marginTop:2, fontFamily: T.font.sans }}>{W ? W.ended(grDate(u.closedOn)) : pastLabel(u)}</span>}
+                  </span>
                   <ChevronRight size={16} style={{ color:'var(--text-tertiary)', flexShrink:0, transform:uo?'rotate(90deg)':'none', transition:'transform 0.18s' }}/>
                 </button>
                 {uo && (
@@ -272,10 +281,12 @@ export function TransferCostCard({
   xferOpen, setXferOpen, xferSide, setXferSide, xferPrice, setXferPrice, prop, xferFirstHome,
   setXferFirstHome, xferAgent, setXferAgent, xferEffectivePrice, xfer,
   xferMarried, setXferMarried, xferChildren, setXferChildren,
+  xferResidence, setXferResidence, xferArt42, setXferArt42, xferDate, setXferDate,
 }: Pick<AccountingProps & AccountingState,
   'xferOpen' | 'setXferOpen' | 'xferSide' | 'setXferSide' | 'xferPrice' | 'setXferPrice' | 'prop' |
   'xferFirstHome' | 'setXferFirstHome' | 'xferAgent' | 'setXferAgent' | 'xferEffectivePrice' |
-  'xfer' | 'xferMarried' | 'setXferMarried' | 'xferChildren' | 'setXferChildren'
+  'xfer' | 'xferMarried' | 'setXferMarried' | 'xferChildren' | 'setXferChildren' |
+  'xferResidence' | 'setXferResidence' | 'xferArt42' | 'setXferArt42' | 'xferDate' | 'setXferDate'
 >) {
   const W = useAppEn('accounting')?.adv
   // Το όριο που ΕΦΑΡΜΟΖΕΤΑΙ, με τα στοιχεία που έδωσες. Η υπόδειξη έγραφε δύο
@@ -321,6 +332,29 @@ export function TransferCostCard({
                 style={{ width:64, height:T.h.lg, padding:'10px 12px', borderRadius:T.radius.inner, border:'1px solid var(--border-default)', background:'var(--bg-surface)', color:'var(--text-primary)', fontSize:14, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', textAlign:'right', outline:'none', transition:'border-color 0.14s' }}/>
             </label>
             <span style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans }}>{W ? W.limit(feWhole(exemption)) : <>Όριο απαλλαγής {feWhole(exemption)}</>}</span>
+          </>
+        )}
+        {/* Η φορολογική κατοικία του αγοραστή (άρθρο 27 παρ. 1Α ΚΦΠερ, άρθρο 16
+            ν. 5355/2026). Προεπιλογή ΕΕ/ΕΟΧ: ο υπολογισμός που υπήρχε. Η
+            ημερομηνία και η εξαίρεση του άρθρου 42 φαίνονται μόνο όταν μετράνε. */}
+        {xferSide==='buy'&&(
+          <div style={{ display:'flex', flexDirection:'column', gap: 4 }}>
+            <span aria-hidden style={{ fontSize:12, color:'var(--text-secondary)', fontFamily: T.font.sans, fontWeight:500 }}>{W ? W.residence : 'Φορολογική κατοικία αγοραστή'}</span>
+            <Segmented label={W ? W.residence : 'Φορολογική κατοικία αγοραστή'} value={xferResidence} onChange={setXferResidence}
+              options={[{value:'eu',label:W ? W.residenceEu : 'ΕΕ/ΕΟΧ'},{value:'non_eu',label:W ? W.residenceNonEu : 'Εκτός ΕΕ/ΕΟΧ'}]}/>
+          </div>
+        )}
+        {xferSide==='buy'&&xferResidence==='non_eu'&&(
+          <>
+            <div style={{ minWidth:200 }}>
+              <DatePicker label={W ? W.contractDate : 'Οριστικό συμβόλαιο'} ariaLabel={W ? W.contractDate : 'Ημερομηνία οριστικού συμβολαίου'}
+                placeholder={W ? W.today : 'Σήμερα'} value={xferDate} onChange={setXferDate}/>
+            </div>
+            {!xferFirstHome&&(
+              <Check checked={xferArt42} onChange={setXferArt42} label={W ? W.art42 : 'Μόνιμη εγκατάσταση στην Ελλάδα'}
+                hint={W ? W.art42Hint : 'Ελληνας, ομογενής, πολίτης ΕΕ/ΕΟΧ, πρόσφυγας ή επί μακρόν διαμένων που κατοικεί ή θα εγκατασταθεί μόνιμα στην Ελλάδα (άρθρο 42 ΚΦΠερ): ο φόρος μένει ο κανονικός.'} />
+            )}
+            <span style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans }}>{W ? W.nonEuNote(grDate(NON_EU_BUYER_TRANSFER_TAX.from), fpRate(NON_EU_BUYER_TRANSFER_TAX.mainRate*100)) : <>Από {grDate(NON_EU_BUYER_TRANSFER_TAX.from)} ο φόρος μεταβίβασης κατοικίας είναι {fpRate(NON_EU_BUYER_TRANSFER_TAX.mainRate*100)} συν τον φόρο υπέρ δήμων.</>}</span>
           </>
         )}
         <Check checked={xferAgent} onChange={setXferAgent} label={W ? W.agent : 'Μεσίτης'} hint={W ? W.agentHint : 'Μεσιτική αμοιβή ~2% + ΦΠΑ.'} />

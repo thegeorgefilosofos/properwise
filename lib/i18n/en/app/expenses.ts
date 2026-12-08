@@ -100,7 +100,8 @@ export const EXPENSES_EN = {
   monthStat: (m0: number) => `Expenses in ${MONTHS_EN[m0] ?? ''}`,
   yearStat: (y: string) => `Expenses ${y}`,
   unpaidStat: 'Unpaid expenses',
-  overdueTail: (n: number) => `, ${n} overdue`,
+  /** Όπως το ελληνικό `unpaidNote`: όχι τον ίδιο αριθμό δύο φορές («4 unpaid, all overdue»). */
+  overdueTail: (n: number, count: number) => (n >= count ? (count === 1 ? ', overdue' : ', all overdue') : `, ${n} overdue`),
   excluded: (v: number) => `${f.fe(v)} left out of statistics`,
   filter: 'Filter expenses',
   all: 'All',

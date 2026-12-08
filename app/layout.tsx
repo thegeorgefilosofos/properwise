@@ -11,6 +11,7 @@ import ErrorListener from "@/components/ErrorListener";
 import JustifyPolish from "@/components/JustifyPolish";
 import { ConfirmHost } from "@/components/ConfirmDialog";
 import { SITE, PRODUCT_NAME, PRODUCT_TAGLINE, SHARE_IMAGE, HOME_TITLE } from "@/lib/core/site";
+import { PUB_MODE_KEY } from '@/lib/core/pubMode';
 import { THEME_COLOR } from "@/lib/core/themeColor";
 import { A11Y_INIT_SCRIPT } from "@/lib/core/a11yPrefs";
 import { LOCALE_HEADER, SUGGEST_HEADER, browserLacksGreek, type Locale } from "@/lib/i18n/locale";
@@ -105,7 +106,7 @@ export const metadata: Metadata = {
 // Οποιος έχει διαλέξει φωτεινό, παίρνει τη φωτεινή μπάρα από το σενάριο πριν
 // το paint (πιο κάτω) και από τον ThemeProvider σε κάθε εναλλαγή.
 export const viewport: Viewport = {
-  themeColor: THEME_COLOR.dark,
+  themeColor: THEME_COLOR.light,
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -115,16 +116,29 @@ export const viewport: Viewport = {
 // Πρέπει να διαβάζει ΑΚΡΙΒΩΣ το ίδιο κλειδί και το ίδιο default με τον
 // ThemeProvider (pos_mode, default 'dark'), αλλιώς το pre-paint διαφέρει από
 // το post-hydration και εμφανίζεται στιγμιαία λάθος θέμα.
+//
+// ΤΟ ΔΗΜΟΣΙΟ SITE ΕΧΕΙ ΔΙΚΗ ΤΟΥ ΕΠΙΛΟΓΗ (06/12/2026). Το `data-pub` λέει αν η
+// αρχική, τα πακέτα και οι οδηγοί είναι φωτεινά (προεπιλογή) ή σκούρα. Ξεχωριστό
+// κλειδί από το `pos_mode`: η εφαρμογή ξεκινά σκούρα και το site φωτεινό. Ο
+// διακόπτης του ενός δεν αλλάζει το άλλο (app/PubThemeSwitch.tsx). Χωριστό
+// `try`, ώστε μια αστοχία στο πρώτο να μην αφήνει το site χωρίς τιμή.
 const themeInitScript = `
 (function() {
   try {
-    var mode  = localStorage.getItem('pos_mode')  || 'dark';
+    // ΦΩΤΕΙΝΟ ΕΙΝΑΙ Η ΠΡΟΕΠΙΛΟΓΗ. Σκούρο μόνο όποιος το διάλεξε ο ίδιος: το
+    // pos_mode_set γράφεται ΜΟΝΟ από το κουμπί εναλλαγής. Το παλιό pos_mode
+    // το έγραφε η εφαρμογή σε κάθε επίσκεψη, άρα το «dark» εκεί δεν σήμαινε επιλογή.
+    var mode  = localStorage.getItem('pos_mode_set') === '1' && localStorage.getItem('pos_mode') === 'dark' ? 'dark' : 'light';
     var el = document.documentElement;
-    el.setAttribute('data-mode',  mode === 'light' ? 'light' : 'dark');
-    if (mode === 'light') {
+    el.setAttribute('data-mode',  mode);
+    if (mode === 'dark') {
       var bars = document.querySelectorAll('meta[name="theme-color"]');
-      for (var i = 0; i < bars.length; i++) bars[i].setAttribute('content', ${JSON.stringify(THEME_COLOR.light)});
+      for (var i = 0; i < bars.length; i++) bars[i].setAttribute('content', ${JSON.stringify(THEME_COLOR.dark)});
     }
+  } catch(e) {}
+  try {
+    el = document.documentElement;
+    el.setAttribute('data-pub', localStorage.getItem(${JSON.stringify(PUB_MODE_KEY)}) === 'dark' ? 'dark' : 'light');
   } catch(e) {}
   ${A11Y_INIT_SCRIPT}
 })();
@@ -200,7 +214,7 @@ export default async function RootLayout({
   const locale: Locale = h.get(LOCALE_HEADER) === "en" ? "en" : "el";
   const suggestEn = locale === "el" && browserLacksGreek(h.get("accept-language")) ? h.get(SUGGEST_HEADER) : null;
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale} data-mode="light" suppressHydrationWarning>
       <head>
         {/* Κειμενικές γραμματοσειρές: self-hosted (βλ. globals.css @font-face).
             Preload τα δύο βασικά υποσύνολα του Inter ώστε να μη «τρεμοπαίζει» το

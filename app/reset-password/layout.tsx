@@ -24,7 +24,7 @@ const RESET_PILLARS = [
 // ξαναγίνει το HTML που είχε ήδη στείλει ο διακομιστής. Το DOM είναι το ίδιο.
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <div data-mode="dark" className="auth-split" style={{ minHeight: '100vh', background: 'var(--bg-base)', display: 'flex', fontFamily: T.font.sans }}>
+    <div data-mode="dark" className="auth-split auth-pub" style={{ minHeight: '100vh', background: 'var(--bg-base)', display: 'flex', fontFamily: T.font.sans }}>
 
       <a href="#main" className="skip-link">Μετάβαση στη φόρμα</a>
 

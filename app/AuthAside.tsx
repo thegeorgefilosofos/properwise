@@ -1,4 +1,5 @@
 import { BrandLogo } from '@/components/BrandMark';
+import PubThemeSwitch from './PubThemeSwitch';
 import { T } from '@/components/tokens'
 import { declarationYear } from '@/lib/core/declarationYear'
 import { athensToday } from '@/lib/core/time'
@@ -56,6 +57,7 @@ export default function AuthAside({
   pillars = defaultPillars(),
   oneLine = false,
   foot = 'Σχεδιασμένο για την ελληνική αγορά ακινήτων',
+  themeLabel,
 }: {
   headline?: string
   accent?: string
@@ -71,13 +73,20 @@ export default function AuthAside({
   oneLine?: boolean
   /** Η γραμμή του υποσέλιδου· στα αγγλικά τη δίνει το layout του /en. */
   foot?: string
+  /** Το όνομα του διακόπτη θέματος στη γλώσσα της σελίδας. */
+  themeLabel?: string
 }) {
   return (
     <div className="auth-aside" style={{ width: '45%', minWidth: 400, background: AUTH_ASIDE_BG, borderRight: '1px solid var(--mkt-border-subtle)', display: 'flex', flexDirection: 'column', padding: '48px 48px', overflow: 'hidden', position: 'relative', fontFamily: T.font.sans }}>
 
       {/* logo lockup */}
-      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, marginBottom: 56 }}>
+      {/* ΤΟ ΦΩΣ ΤΗΣ ΑΡΧΙΚΗΣ ΚΑΙ ΕΔΩ (07/12/2026): ίδιο σέλας και ίδιο πλέγμα
+          κουκκίδων με το hero (`.auth-aside-glow` στο globals.css), ώστε η
+          σύνδεση να μοιάζει συνέχεια της αρχικής και όχι άλλη εφαρμογή. */}
+      <div className="auth-aside-glow" aria-hidden="true" />
+      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 56 }}>
         <BrandLogo style={{ color: 'var(--mkt-text-primary)' }} />
+        <PubThemeSwitch place="aside" label={themeLabel} />
       </div>
 
       {/* ═══ ΤΟ ΣΩΜΑ ΤΟΥ ΠΑΝΕΛ, ΚΕΝΤΡΑΡΙΣΜΕΝΟ ΟΠΩΣ Η ΦΟΡΜΑ ════════════════════

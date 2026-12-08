@@ -689,6 +689,7 @@ export const PLAN_EN = {
   effort: { low: 'Little', mid: 'Moderate', high: 'A lot' } as Record<Level, string>,
   risk: { low: 'Low', mid: 'Medium', high: 'High' } as Record<Level, string>,
   fundingKind: { grant: 'Grant', loan: 'Loan', tax: 'Tax credit' } as Record<FundingKind, string>,
+  fundingClosed: (date: string) => `Closed ${date}`,
   disputeKinds: {
     unpaid_rent: ['The tenant isn’t paying', 'Rent owed, late payments, refusal to leave'],
     inheritance: ['An inheritance that hasn’t been settled', 'Acceptance, renunciation, a will, inheritance tax'],

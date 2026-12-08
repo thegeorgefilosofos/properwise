@@ -135,16 +135,17 @@ export default function AmaStrip({ userId, propertyId }: { userId: string; prope
     {notice}
     <div style={{
       // (γ) «εντάξει» = σβηστό: ουδέτερη επιφάνεια, κανένα χρώμα συναγερμού.
-      background: allOk ? 'var(--bg-elevated)' : `var(--${tone}-soft)`,
-      border: `1px solid ${allOk ? 'var(--border-subtle)' : `var(--${tone}-border)`}`,
-      borderRadius: T.radius.inner, padding: '12px 16px', marginBottom: 14,
+      // ΕΝΑ ΠΛΑΙΣΙΟ, ΟΧΙ ΤΡΙΑ (σχέδιο 5). Ηταν βαμμένο κόκκινο φόντο με κόκκινο
+      // περίγραμμα και κουκκίδα· μέσα του λευκό κουτί ανά ακίνητο. Ο τόνος
+      // μένει στον τίτλο και σε μια λεπτή ράβδο αριστερά· η επιφάνεια είναι
+      // η κοινή και η γραμμή του ακινήτου δεν έχει δικό της κουτί.
+      background: 'var(--bg-surface)',
+      border: '1px solid var(--border-subtle)',
+      boxShadow: allOk ? undefined : `inset 3px 0 0 var(--${tone})`,
+      borderRadius: T.radius.inner, padding: '16px 16px 16px 20px', marginBottom: 16,
       fontFamily: T.font.sans,
     }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-        <span style={{
-          width: 7, height: 7, borderRadius: T.radius.pill, flexShrink: 0, marginTop: 6,
-          background: allOk ? 'var(--border-strong)' : `var(--${tone})`,
-        }} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 'var(--fs-base)', fontWeight: 700, color: allOk ? 'var(--text-secondary)' : `var(--${tone})` }}>
             {R ? R.amaCopy[worst].title : AMA_COPY[worst].title}
@@ -160,8 +161,7 @@ export default function AmaStrip({ userId, propertyId }: { userId: string; prope
               return (
                 <div key={p.id} style={{
                   display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap',
-                  background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)',
-                  borderRadius: 10, padding: '9px 12px',
+                  borderTop: '1px solid var(--border-subtle)', paddingTop: 12,
                 }}>
                   <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', minWidth: 0, flex: '1 1 140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {p.name}

@@ -25,6 +25,7 @@ import {
 } from '@/lib/expenses/ledger';
 import { roundHalfUp } from '@/lib/core/money';
 import { EXPENSE_LABELS, EXPENSE_SHORT_LABELS } from './labels';
+import { isOverdue } from '@/lib/expenses/attention';
 
 export interface YearExpenses {
   year: number;
@@ -32,9 +33,11 @@ export interface YearExpenses {
   paid: number;
   /** Ημερομηνία μετά από σήμερα, μέσα στο έτος. */
   scheduled: number;
-  /** Ημερομηνία ως σήμερα, απλήρωτες. */
+  /** Απλήρωτες με προθεσμία που πέρασε: ο ΕΝΑΣ κανόνας του lib/expenses/attention.ts. */
   overdue: number;
-  /** paid + scheduled + overdue. */
+  /** Ημερομηνία ως σήμερα, απλήρωτες, χωρίς προθεσμία που πέρασε («μέλλουν», όπως στις Δαπάνες). */
+  pending: number;
+  /** paid + scheduled + overdue + pending. */
   total: number;
   /** Οι γραμμές του έτους, για όποια οθόνη τις απαριθμεί. */
   entries: LedgerEntry[];
@@ -46,14 +49,17 @@ const cents = (n: number) => roundHalfUp(n, 2);
 export function yearExpensesOf(entries: readonly LedgerEntry[], year: number, today: string): YearExpenses {
   const t = today.slice(0, 10);
   const ofYear = ledgerOfYear([...entries], year);
-  const paid: LedgerEntry[] = [], scheduled: LedgerEntry[] = [], overdue: LedgerEntry[] = [];
+  const paid: LedgerEntry[] = [], scheduled: LedgerEntry[] = [], overdue: LedgerEntry[] = [], pending: LedgerEntry[] = [];
   for (const e of ofYear) {
     if (e.date > t) scheduled.push(e);
     else if (e.paid) paid.push(e);
-    else overdue.push(e);
+    // ΕΝΑΣ ΚΑΝΟΝΑΣ (07/12/2026): ήταν «ημερομηνία ως σήμερα και απλήρωτη =
+    // ληξιπρόθεσμη», ενώ οι Δαπάνες ζητούν προθεσμία που πέρασε.
+    else if (isOverdue(e, t)) overdue.push(e);
+    else pending.push(e);
   }
-  const p = cents(ledgerTotal(paid)), s = cents(ledgerTotal(scheduled)), o = cents(ledgerTotal(overdue));
-  return { year, paid: p, scheduled: s, overdue: o, total: cents(p + s + o), entries: ofYear };
+  const p = cents(ledgerTotal(paid)), s = cents(ledgerTotal(scheduled)), o = cents(ledgerTotal(overdue)), n = cents(ledgerTotal(pending));
+  return { year, paid: p, scheduled: s, overdue: o, pending: n, total: cents(p + s + o + n), entries: ofYear };
 }
 
 /** Τα τρία μέρη, από τις γραμμές της βάσης (λογαριασμοί και δαπάνες). */
@@ -65,6 +71,7 @@ export function yearExpenses(bills: readonly LedgerBill[], expenses: readonly Le
 export function expenseParts(y: YearExpenses, fmt: (n: number) => string): string {
   const parts = [`${EXPENSE_LABELS.paid} ${fmt(y.paid)}`, `${EXPENSE_LABELS.scheduled} ${fmt(y.scheduled)}`];
   if (y.overdue > 0) parts.push(`${EXPENSE_LABELS.overdue} ${fmt(y.overdue)}`);
+  if (y.pending > 0) parts.push(`${EXPENSE_LABELS.pending} ${fmt(y.pending)}`);
   return parts.join(' + ');
 }
 
@@ -75,5 +82,6 @@ export function expenseParts(y: YearExpenses, fmt: (n: number) => string): strin
 export function expensePartsShort(y: YearExpenses, fmt: (n: number) => string): string {
   const parts = [`${fmt(y.paid)} ${EXPENSE_SHORT_LABELS.paid}`, `${fmt(y.scheduled)} ${EXPENSE_SHORT_LABELS.scheduled}`];
   if (y.overdue > 0) parts.push(`${fmt(y.overdue)} ${EXPENSE_SHORT_LABELS.overdue}`);
+  if (y.pending > 0) parts.push(`${fmt(y.pending)} ${EXPENSE_SHORT_LABELS.pending}`);
   return parts.join(' + ');
 }

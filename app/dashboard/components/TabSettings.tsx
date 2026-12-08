@@ -540,6 +540,8 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
   const [accountEmail, setAccountEmail] = useState('');
   // Ημερομηνία δημιουργίας λογαριασμού: βάση για τη δωρεάν δοκιμή 30 ημερών.
   const [accountCreatedAt, setAccountCreatedAt] = useState<string | null>(null);
+  // Η πηγή της δοκιμής (`app_metadata.trial`): η έρευνα ιδιοκτητών δίνει μεγαλύτερη.
+  const [trialSource, setTrialSource] = useState<unknown>(null);
   const [plan, setPlan] = useState('free');
   const [partner, setPartner] = useState(false);
   const [compPlan, setCompPlan] = useState<string | null>(null);
@@ -583,6 +585,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
     supabase.auth.getUser().then(({ data }) => {
       setAccountEmail(data.user?.email || '');
       setAccountCreatedAt(data.user?.created_at ?? null);
+      setTrialSource(data.user?.app_metadata?.trial ?? null);
     });
   }, [supabase.auth]);
 
@@ -723,7 +726,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
     openBilling(want, cycle);
   };
 
-  const ent = { plan, profileType, partner, compPlan, compUntil, trialUsedAt, holdPlan, holdUntil, bonusProperties: bonusProps, bonusUntil, createdAt: accountCreatedAt };
+  const ent = { plan, profileType, partner, compPlan, compUntil, trialUsedAt, holdPlan, holdUntil, bonusProperties: bonusProps, bonusUntil, createdAt: accountCreatedAt, trialSource };
   const effPlan = effectivePlan(ent);
   const comp = activeComp(ent);
   // Η δωρεάν δοκιμή μετράει μόνο όσο δεν έχει ήδη πληρωμένο πλάνο (αλλιώς δεν
