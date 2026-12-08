@@ -14,7 +14,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { APP_URL } from './site.ts';
-import { EMAIL_LIGHT as L, EMAIL_DARK as D, EMAIL_TONE, type EmailTone } from './emailPalette.ts';
+import { EMAIL_LIGHT as L, EMAIL_DARK as D, EMAIL_BAND, EMAIL_TONE, type EmailTone } from './emailPalette.ts';
 export type Plan = 'free' | 'individual' | 'professional';
 
 // ═══ ΔΥΟ ΓΛΩΣΣΕΣ, ΕΝΑ ΚΕΛΥΦΟΣ ════════════════════════════════════════════
@@ -238,10 +238,27 @@ export const greeting = (name?: string, lang: Lang = 'el'): string => {
  */
 export const emailHeader = (): string =>
   `<a href="${APP_URL}" style="text-decoration:none;display:inline-block;line-height:1;">`
-  + `<img class="logo-light" src="${APP_URL}/brand/properwise-logotypo-skouro.png" alt="PROPERWISE" width="164" height="26" style="display:block;border:0;outline:none;text-decoration:none;width:164px;height:26px;">`
-  + `<img class="logo-dark" src="${APP_URL}/brand/properwise-logotypo-lefko.png" alt="PROPERWISE" width="164" height="26" style="display:none;border:0;outline:none;text-decoration:none;width:164px;height:26px;">`
-  + `</a>`
-  + divider('20px 0 0');
+  + `<img src="${APP_URL}/brand/properwise-logotypo-lefko.png" alt="PROPERWISE" width="164" height="26" style="display:block;border:0;outline:none;text-decoration:none;width:164px;height:26px;color:${D.ink};font-size:16px;font-weight:700;letter-spacing:.5px;">`
+  + `</a>`;
+
+/**
+ * Η ΖΩΝΗ ΤΟΥ ΛΟΓΟΤΥΠΟΥ: ΣΤΕΡΕΟ ΝΑΥΤΙΚΟ ΜΠΛΕ, ΛΕΥΚΟ ΛΟΓΟΤΥΠΟ, ΣΕ ΚΑΘΕ ΘΕΜΑ.
+ *
+ * Η εφαρμογή Gmail (Android, iOS) δεν διαβάζει ούτε prefers-color-scheme ούτε
+ * [data-ogsc]: αντιστρέφει μόνη της το φόντο και αφήνει τις εικόνες ως έχουν.
+ * Το σκούρο σήμα στεκόταν έτσι πάνω σε σκούρο φόντο και χανόταν. Τώρα το σήμα
+ * δεν εξαρτάται από το θέμα: το λευκό λογότυπο κάθεται σε δική του ζώνη με
+ * bgcolor ΚΑΙ inline background (το Outlook διαβάζει το πρώτο, οι υπόλοιποι το
+ * δεύτερο) και χωρίς κλάση, ώστε κανένας κανόνας του σκοτεινού θέματος να μην
+ * την αγγίζει. Το Gmail δεν φωτίζει σκούρα φόντα, άρα μένει λευκό σε γραφίτη.
+ * Το χρώμα είναι ο γραφίτης EMAIL_BAND (επιλογή του ιδιοκτήτη).
+ */
+const logoBand = (w: number): string =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${EMAIL_BAND}" style="background:${EMAIL_BAND};">`
+  + `<tr><td bgcolor="${EMAIL_BAND}" class="pad" style="background:${EMAIL_BAND};padding:0 24px;">`
+  + `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:${w}px;margin:0 auto;">`
+  + `<tr><td align="left" style="padding:22px 0;">${emailHeader()}</td></tr>`
+  + `</table></td></tr></table>`;
 
 // ── ΤΟ ΣΗΜΑ ΣΤΟ EMAIL: ΤΟ ΛΟΓΟΤΥΠΟ ΩΣ ΕΙΚΟΝΑ ─────────────────────────────────
 // Επί μήνες εδώ ζούσε ΜΟΝΟ η λέξη «PROPERWISE» — όχι από τεμπελιά. Το
@@ -250,11 +267,8 @@ export const emailHeader = (): string =>
 // οπότε το λογότυπο επιστρέφει ΩΣ ΕΙΚΟΝΑ, φιλοξενούμενη στο ίδιο site
 // (public/brand), όπως ήδη κάνει το email επιβεβαίωσης παραλαβής.
 //
-// ΔΥΟ ΕΚΔΟΧΕΣ, ΓΙΑ ΦΩΤΕΙΝΟ ΚΑΙ ΓΙΑ ΣΚΟΤΕΙΝΟ. Το κέλυφος γυρίζει σε σκούρο φόντο
-// στο dark mode («.bg»), οπότε ένα σκούρο σήμα θα χανόταν. Η «logo-light» (σκούρο
-// λογότυπο) δείχνει στο φωτεινό· η «logo-dark» (λευκό) στο σκοτεινό — με τον ΙΔΙΟ
-// μηχανισμό (prefers-color-scheme + [data-ogsc]) που αλλάζει ήδη τα χρώματα. Το
-// alt=«PROPERWISE» μένει ως εφεδρεία όταν ο παραλήπτης μπλοκάρει τις εικόνες.
+// ΜΙΑ ΕΚΔΟΣΗ, ΣΕ ΚΑΘΕ ΘΕΜΑ: το λευκό λογότυπο πάνω σε ναυτική ζώνη (logoBand).
+// Το alt=«PROPERWISE» μένει ως εφεδρεία όταν ο παραλήπτης μπλοκάρει τις εικόνες.
 // ── Το ΜΟΝΑΔΙΚΟ branded κέλυφος ──────────────────────────────────────────────
 export function emailShell(opts: {
   bodyHtml: string; preheader?: string; unsubUrl?: string; footerNote?: string; hero?: string; width?: number; lang?: Lang;
@@ -292,10 +306,7 @@ body{margin:0;padding:0;width:100% !important;-webkit-text-size-adjust:100%;-ms-
 table{border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;}
 a{text-decoration:none;}
 img{border:0;outline:none;text-decoration:none;-ms-interpolation-mode:bicubic;}
-.logo-dark{display:none;}
 @media (prefers-color-scheme:dark){
- .logo-light{display:none !important;}
- .logo-dark{display:block !important;}
  .bg{background:${D.page} !important;}
  .ink{color:${D.ink} !important;}
  .tx{color:${D.text} !important;}
@@ -314,8 +325,6 @@ img{border:0;outline:none;text-decoration:none;-ms-interpolation-mode:bicubic;}
  .box{background:${D.accentFill} !important;border-color:${D.accentEdge} !important;}
  .box-alert{background:${D.negativeFill} !important;border-color:${D.negativeEdge} !important;}
 }
-[data-ogsc] .logo-light{display:none !important;}
-[data-ogsc] .logo-dark{display:block !important;}
 [data-ogsc] .ink{color:${D.ink} !important;}
 [data-ogsc] .tx{color:${D.text} !important;}
 [data-ogsc] .mu{color:${D.mute} !important;}
@@ -337,12 +346,12 @@ img{border:0;outline:none;text-decoration:none;-ms-interpolation-mode:bicubic;}
 </style>
 </head>
 <body class="bg" style="margin:0;padding:0;background:${L.page};">${pre}
+${logoBand(w)}
 <table role="presentation" class="bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${L.page};">
-<tr><td align="center" class="pad" style="padding:44px 24px 52px;">
+<tr><td align="center" class="pad" style="padding:36px 24px 52px;">
 <!--[if mso]><table role="presentation" width="${w}" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:${w}px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-<tr><td>${emailHeader()}</td></tr>
-<tr><td style="padding:30px 0 0;">${opts.hero || ''}${opts.bodyHtml}</td></tr>
+<tr><td style="padding:0;">${opts.hero || ''}${opts.bodyHtml}</td></tr>
 <tr><td style="padding:28px 0 0;">${divider('0 0 14px')}<p class="fa" style="margin:0;font-size:12px;color:${FAINT};mso-line-height-rule:exactly;line-height:19px;">${foot}</p></td></tr>
 </table>
 <!--[if mso]></td></tr></table><![endif]-->
