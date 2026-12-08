@@ -61,7 +61,7 @@ const gr = (d: string) => d.split('-').reverse().join('/');
 // 41) από «31η Δεκεμβρίου 2026» σε «31η Δεκεμβρίου 2027».
 for (const id of ['new-build-vat-suspension', 'vacant-rental-exemption', 'capital-gains-suspension']) {
   const r = entry(id);
-  ok(`${id}: πηγή το ΦΕΚ Α΄ 188/2026 (ν. 5355/2026)`, r?.source === 'https://api.et.gr/apiFEK/1/2026/188/pdf');
+  ok(`${id}: πηγή το ΦΕΚ Α΄ 188/2026 (ν. 5355/2026)`, !!r && /^https:\/\/api\.et\.gr\/apiFEK\/1\/2026\/188\/pdf(#page=\d+)?$/.test(r.source));
   ok(`${id}: λήξη 31.12.2027, όπως το ΦΕΚ της πηγής`, r?.validTo === '2027-12-31');
   ok(`${id}: στις 30.11.2026 δεν «λήγει» πια`, !!r && statusOf(r, '2026-11-30') !== 'expiring' && statusOf(r, '2026-11-30') !== 'expired');
 }
