@@ -29,12 +29,16 @@ export const metadata: Metadata = {
 // Η σελίδα κρατά μόνο το <main>. Το DOM είναι το ίδιο με πριν.
 export default function LoginLayout({ children }: { children: ReactNode }) {
   return (
-    <div data-mode="dark" className="auth-split auth-pub" style={{ minHeight: '100vh', background: 'var(--bg-base)', display: 'flex', fontFamily: T.font.sans }}>
+    <div data-mode="dark" className="auth-split auth-pub auth-top" style={{ minHeight: '100vh', background: 'var(--mkt-bg-surface)', display: 'flex', fontFamily: T.font.sans }}>
 
       <a href="#main" className="skip-link">Μετάβαση στη φόρμα</a>
 
-      {/* LEFT, κοινό marketing panel (AuthAside) */}
-      <AuthAside />
+      {/* ΑΡΙΣΤΕΡΑ, ΤΟ ΠΑΝΕΛ (AuthAside). Στη σύνδεση ήσυχο: επικεφαλίδα και μία
+          γραμμή. Οποιος επιστρέφει δεν χρειάζεται να του πουλήσει κανείς. */}
+      <AuthAside
+        headline="Τα ακίνητά σου σε μία οθόνη."
+        sub="Φόροι, προθεσμίες, μισθώσεις και λογαριασμοί, στη θέση τους."
+      />
 
       {/* RIGHT, form: το <main> της σελίδας */}
       {children}

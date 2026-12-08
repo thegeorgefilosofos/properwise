@@ -39,7 +39,7 @@ export default function AlreadySignedIn({
   return (
     <div>
       <BackLink home locale={en ? 'en' : 'el'} />
-      <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em', margin: '0 0 8px' }}>
+      <h1 className="auth-h1">
         {E ? E.title : 'Έχεις ήδη συνδεθεί'}
       </h1>
       {/* ΤΡΕΙΣ ΓΡΑΜΜΕΣ ΜΕ ΡΙΓΜΕΝΗ ΔΕΞΙΑ ΑΚΡΗ, ΣΕ ΣΤΗΛΗ 400 — το `maxWidth: 400`
@@ -56,7 +56,7 @@ export default function AlreadySignedIn({
           : ' ή να αποσυνδεθείς για να συνδεθείς με άλλον λογαριασμό'}.</>)}
       </p>}
 
-      <Link href={next} className="auth-cta" style={{ display: 'block', textAlign: 'center', padding: '12px', background: 'var(--accent)', borderRadius: T.radius.pill, color: 'var(--accent-text)', fontSize: 14, fontWeight: 700, textDecoration: 'none', letterSpacing: '-0.01em' }}>
+      <Link href={next} className="auth-cta" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 'var(--btn-h)', padding: '0 22px', background: 'var(--accent)', borderRadius: T.radius.pill, color: 'var(--accent-text)', fontSize: 'var(--btn-fs)', fontWeight: 700, textDecoration: 'none', letterSpacing: '-0.01em' }}>
         {home ? (E ? E.open : 'Άνοιξε τον πίνακά σου') : (E ? E.go : 'Συνέχισε')}
       </Link>
 

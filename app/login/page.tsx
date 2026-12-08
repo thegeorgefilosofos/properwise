@@ -19,6 +19,7 @@ import { localHref } from '@/lib/i18n/paths';
 import { useAuthEn } from '@/lib/i18n/authEn';
 import { useCaptcha } from '../useCaptcha';
 import { captchaOptions } from '@/lib/auth/captcha';
+import { AUTH_TRUST } from '../authWords';
 
 // ΤΟ ΠΑΚΕΤΟ ΠΟΥ ΤΑΞΙΔΕΨΕ ΩΣ ΕΔΩ ΔΕΝ ΧΑΝΕΤΑΙ ΣΤΗΝ ΠΟΡΤΑ. Ο διαμεσολαβητής στέλνει
 // το ανώνυμο «/tameio?plan=…&cycle=…» στη σύνδεση κρατώντας τη διεύθυνση· η
@@ -317,8 +318,8 @@ export default function LoginPage() {
   const field: React.CSSProperties = {
     width: '100%', boxSizing: 'border-box',
     background: 'var(--bg-surface)', border: '1px solid var(--border-default)',
-    borderRadius: T.radius.btn, padding: '10px 16px', minHeight: T.h.lg,
-    color: 'var(--text-primary)', fontSize: 14,
+    borderRadius: 'var(--auth-field-radius)', padding: '0 16px', minHeight: 'var(--auth-field-h)',
+    color: 'var(--text-primary)', fontSize: 'var(--auth-field-fs)',
     fontFamily: 'inherit', transition: 'border-color .15s',
   }
 
@@ -332,7 +333,7 @@ export default function LoginPage() {
   // να πηδήξει στο κύριο μέρος — έπρεπε να διασχίσει ολόκληρη τη στήλη
   // παρουσίασης κάθε φορά.
   return (
-    <main id="main" className="auth-main" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '48px 40px' }}>
+    <main id="main" className="auth-main" style={{ flex: 1, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: 'var(--auth-top) 40px 48px' }}>
       {/* ── ΤΟ ΔΕΥΤΕΡΟ ΒΗΜΑ ΣΕ ΜΙΑ ΣΤΗΛΗ (09/11/2026) ─────────────────────
           Στον υπολογιστή το πεδίο του κωδικού είχε 200 πλάτος και το κουμπί
           από κάτω 460: δύο δεξιές ακμές, η μία στη μέση της στήλης. Τώρα η
@@ -356,10 +357,10 @@ export default function LoginPage() {
             αριστερό πάνελ, που κρύβεται κάτω από τις 900 και δεν ήταν καν
             σύνδεσμος. Όποιος άνοιγε τη Σύνδεση από την αρχική έμενε εκεί. */}
         <BackLink home locale={locale} />
-        <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em', margin: '0 0 6px' }}>
+        <h1 className="auth-h1">
           {factorId ? (L ? L.mfaTitle : 'Επαλήθευση δύο βημάτων') : (L ? L.title : 'Καλώς όρισες ξανά')}
         </h1>
-        <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: '0 0 24px', lineHeight: 1.5 }}>
+        <p className="auth-sub">
           {factorId ? MFA_SAY.ask : (<>
             {L ? L.noAccount : 'Δεν έχεις λογαριασμό;'}{' '}
             <Link href={`${localHref(locale, '/signup')}${carry}`} className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}>{L ? L.create : 'Δημιούργησε λογαριασμό'}</Link>
@@ -520,6 +521,8 @@ export default function LoginPage() {
         </p>
         )}
         </>)}
+        {/* Η ΓΡΑΜΜΗ ΕΜΠΙΣΤΟΣΥΝΗΣ ΤΗΣ ΑΡΧΙΚΗΣ, εκεί που κρύβεται το πάνελ. */}
+        <p className="auth-trust">{A ? A.trust : AUTH_TRUST}</p>
       </div>
     </main>
   )

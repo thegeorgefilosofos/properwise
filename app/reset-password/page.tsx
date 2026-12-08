@@ -17,6 +17,7 @@ import { localHref } from '@/lib/i18n/paths'
 import { useAuthEn } from '@/lib/i18n/authEn'
 import { useCaptcha } from '../useCaptcha'
 import { captchaOptions } from '@/lib/auth/captcha'
+import { AUTH_TRUST } from '../authWords'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Επαναφορά κωδικού, δύο καταστάσεις:
@@ -160,10 +161,7 @@ export default function ResetPasswordPage() {
 
   const field: React.CSSProperties = {
     width: '100%', boxSizing: 'border-box', background: 'var(--bg-surface)', border: '1px solid var(--border-default)',
-    borderRadius: T.radius.btn, padding: '10px 16px', minHeight: T.h.lg, color: 'var(--text-primary)', fontSize: 14, fontFamily: 'inherit', transition: 'border-color .15s',
-  }
-  const label: React.CSSProperties = {
-    fontSize: 'var(--fs-base)', lineHeight: 1.3, color: 'var(--text-secondary)', fontWeight: 600, display: 'block', marginBottom: 8, fontFamily: T.font.sans,
+    borderRadius: 'var(--auth-field-radius)', padding: '0 16px', minHeight: 'var(--auth-field-h)', color: 'var(--text-primary)', fontSize: 'var(--auth-field-fs)', fontFamily: 'inherit', transition: 'border-color .15s',
   }
   const eye = (
     <PasswordEye show={show} onToggle={() => setShow(s => !s)} />
@@ -173,13 +171,10 @@ export default function ResetPasswordPage() {
     <div role="alert" style={{ background: 'var(--negative-soft)', border: '1px solid var(--negative-border)', borderRadius: 10, padding: '12px 14px', fontSize: 13, color: 'var(--negative)' }}>{error}</div>
   )
 
-  // Τυποποιημένες επικεφαλίδες/υποκείμενα, ίδια ακριβώς με Σύνδεση/Εγγραφή.
-  const h2s: React.CSSProperties = { fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em', margin: '0 0 8px' }
-  const subs: React.CSSProperties = { fontSize: 14, color: 'var(--text-secondary)', margin: '0 0 24px', lineHeight: 1.6 }
 
   const successIcon = (
-    <div style={{ width: 56, height: 56, borderRadius: T.radius.pill, background: 'var(--positive-soft)', border: '1px solid var(--positive-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', color: 'var(--positive)' }}>
-      <svg aria-hidden="true" width={26} height={26} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+    <div className="auth-mark auth-mark-ok" aria-hidden="true">
+      <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
     </div>
   )
 
@@ -187,15 +182,15 @@ export default function ResetPasswordPage() {
   // (AuthAside) ζουν στο layout.tsx, στον διακομιστή, όπως στη Σύνδεση και στην
   // Εγγραφή. Εδώ μένει μόνο ό,τι έχει κατάσταση: το <main> της φόρμας.
   return (
-    <main id="main" className="auth-main" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '48px 40px' }}>
+    <main id="main" className="auth-main" style={{ flex: 1, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: 'var(--auth-top) 40px 48px' }}>
       <div className="auth-form">
         <AuthMobileBrand />
 
         {mode === 'checking' && (
           <>
             <BackLink home locale={locale} />
-            <h1 style={h2s}>{R ? R.title : 'Επαναφορά κωδικού'}</h1>
-            <p role="status" style={subs}>{R ? R.checking : 'Έλεγχος συνδέσμου…'}</p>
+            <h1 className="auth-h1">{R ? R.title : 'Επαναφορά κωδικού'}</h1>
+            <p role="status" className="auth-sub">{R ? R.checking : 'Έλεγχος συνδέσμου…'}</p>
           </>
         )}
 
@@ -204,16 +199,16 @@ export default function ResetPasswordPage() {
             {/* Ο ίδιος δρόμος πίσω με κάθε άλλη κατάσταση της Σύνδεσης και της
                 Εγγραφής: εδώ και στο «sent» έλειπε. */}
             <BackLink home locale={locale} />
-            <h1 style={h2s}>{R ? R.title : 'Επαναφορά κωδικού'}</h1>
+            <h1 className="auth-h1">{R ? R.title : 'Επαναφορά κωδικού'}</h1>
             {linkFailed && (
-              <div role="alert" style={{ background: 'var(--warning-soft)', border: '1px solid var(--warning-border)', borderRadius: T.radius.inner, padding: '12px 14px', fontSize: 13, lineHeight: 1.6, color: 'var(--text-primary)', marginBottom: 16 }}>
+              <div role="alert" style={{ background: 'var(--warning-soft)', border: '1px solid var(--warning-border)', borderRadius: T.radius.inner, padding: '12px 14px', fontSize: 13, lineHeight: 1.6, color: 'var(--text-primary)', margin: '16px 0 20px' }}>
                 {R ? R.linkFailed : 'Ο σύνδεσμος έληξε ή άνοιξε σε άλλη συσκευή. Ζήτησε νέο εδώ και άνοιξέ τον στην ίδια συσκευή.'}
               </div>
             )}
-            <p style={subs}>{R ? R.intro : 'Δώσε το email σου και θα σου στείλουμε έναν σύνδεσμο για να ορίσεις νέο κωδικό.'}</p>
+            <p className="auth-sub">{R ? R.intro : 'Δώσε το email σου και θα σου στείλουμε έναν σύνδεσμο για να ορίσεις νέο κωδικό.'}</p>
             <form method="post" onSubmit={sendReset} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div>
-                <label htmlFor="rp-email" style={label}>{A ? A.email : 'Ηλεκτρονικό ταχυδρομείο'}</label>
+                <label htmlFor="rp-email" className="po-field-label">{A ? A.email : 'Ηλεκτρονικό ταχυδρομείο'}</label>
                 <input id="rp-email" name="email" autoComplete="email" type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder={A ? A.emailPlaceholder : 'onoma@email.com'} style={field}
                   onFocus={e => e.currentTarget.style.borderColor = 'var(--accent)'} onBlur={e => e.currentTarget.style.borderColor = 'var(--border-default)'} />
               </div>
@@ -257,11 +252,11 @@ export default function ResetPasswordPage() {
                 ούτε αρχική. Οποιος άνοιξε τον σύνδεσμο κατά λάθος έμενε
                 μπροστά σε μια φόρμα που δεν ζήτησε. */}
             <BackLink home locale={locale} />
-            <h1 style={h2s}>{R ? R.updateTitle : 'Όρισε νέο κωδικό'}</h1>
-            <p style={subs}>{R ? R.updateIntro : `Διάλεξε έναν ισχυρό κωδικό, ${PASSWORD_MIN_LABEL.toLowerCase()}.`}</p>
+            <h1 className="auth-h1">{R ? R.updateTitle : 'Όρισε νέο κωδικό'}</h1>
+            <p className="auth-sub">{R ? R.updateIntro : `Διάλεξε έναν ισχυρό κωδικό, ${PASSWORD_MIN_LABEL.toLowerCase()}.`}</p>
             <form method="post" onSubmit={updatePassword} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div>
-                <label htmlFor="rp-password" style={label}>{R ? R.newPassword : 'Νέος κωδικός'}</label>
+                <label htmlFor="rp-password" className="po-field-label">{R ? R.newPassword : 'Νέος κωδικός'}</label>
                 <div style={{ position: 'relative' }}>
                   <input id="rp-password" name="new-password" autoComplete="new-password" type={show ? 'text' : 'password'} required readOnly={loading} value={password} onChange={e => setPassword(e.target.value)} placeholder={A ? A.passwordHint : PASSWORD_MIN_HINT} aria-describedby={password ? 'rp-pw-req' : undefined} style={{ ...field, paddingRight: 48 }}
                     onFocus={e => e.currentTarget.style.borderColor = 'var(--accent)'} onBlur={e => e.currentTarget.style.borderColor = 'var(--border-default)'} />
@@ -270,7 +265,7 @@ export default function ResetPasswordPage() {
                 {password && <PasswordStrength password={password} id="rp-pw-req" onLeaked={setLeakedPw} />}
               </div>
               <div>
-                <label htmlFor="rp-confirm" style={label}>{R ? R.confirm : 'Επιβεβαίωση'}</label>
+                <label htmlFor="rp-confirm" className="po-field-label">{R ? R.confirm : 'Επιβεβαίωση'}</label>
                 <input id="rp-confirm" name="new-password" autoComplete="new-password" type={show ? 'text' : 'password'} required readOnly={loading} value={confirm} onChange={e => setConfirm(e.target.value)} placeholder={R ? R.confirmPlaceholder : 'Ξαναγράψε τον κωδικό'} aria-invalid={mismatch || undefined} aria-describedby={mismatch ? 'rp-confirm-err' : undefined} style={field}
                   onFocus={e => e.currentTarget.style.borderColor = 'var(--accent)'} onBlur={e => e.currentTarget.style.borderColor = 'var(--border-default)'} />
                 {mismatch && <p id="rp-confirm-err" style={{ fontSize: 12, color: 'var(--negative-on-container)', margin: '6px 0 0', lineHeight: 1.5 }}>{MISMATCH}</p>}
@@ -286,8 +281,8 @@ export default function ResetPasswordPage() {
         {mode === 'done' && (
           <div style={{ textAlign: 'center' }} role="status">
             {successIcon}
-            <h1 style={h2s}>{R ? R.doneTitle : 'Ο κωδικός άλλαξε'}</h1>
-            <p style={subs}>{R ? (othersOut ? R.doneOthersOut : R.doneOthersIn) : othersOut
+            <h1 className="auth-h1">{R ? R.doneTitle : 'Ο κωδικός άλλαξε'}</h1>
+            <p className="auth-sub">{R ? (othersOut ? R.doneOthersOut : R.doneOthersIn) : othersOut
               ? 'Αποσυνδέσαμε κάθε άλλη συσκευή όπου ήταν ανοιχτός ο λογαριασμός σου.'
               : 'Ο νέος κωδικός ισχύει, αλλά οι άλλες συσκευές δεν αποσυνδέθηκαν. Κλείσ’ τες με την «Αποσύνδεση από όλες τις συσκευές», στον «Λογαριασμό», ενότητα «Ασφάλεια».'}</p>
             {/* Προορισμός και όχι ενέργεια: με `href` γίνεται σύνδεσμος που ανοίγει
@@ -295,6 +290,8 @@ export default function ResetPasswordPage() {
             <Btn variant="primary" href="/dashboard" field>{R ? R.toApp : 'Συνέχεια στην εφαρμογή'}</Btn>
           </div>
         )}
+        {/* Η ΓΡΑΜΜΗ ΕΜΠΙΣΤΟΣΥΝΗΣ ΤΗΣ ΑΡΧΙΚΗΣ, εκεί που κρύβεται το πάνελ. */}
+        <p className="auth-trust">{A ? A.trust : AUTH_TRUST}</p>
       </div>
     </main>
   )

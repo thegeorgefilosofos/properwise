@@ -38,6 +38,7 @@ import { captchaOptions } from '@/lib/auth/captcha'
 import { localHref } from '@/lib/i18n/paths'
 import { useAuthEn, type AuthEn } from '@/lib/i18n/authEn'
 import { fmtFor } from '@/lib/core/format'
+import { AUTH_TRUST } from '../authWords'
 
 // Η έκδοση των Όρων που δέχεται ο χρήστης. Ήταν καρφωτή εδώ ως «2026-07», ενώ
 // οι δύο σελίδες που υπογράφει γράφουν «Αύγουστος 2026»: η απόδειξη
@@ -590,8 +591,8 @@ export default function SignupPage() {
   const field: React.CSSProperties = {
     width: '100%', boxSizing: 'border-box',
     background: 'var(--bg-surface)', border: '1px solid var(--border-default)',
-    borderRadius: T.radius.btn, padding: '10px 16px', minHeight: T.h.lg, color: 'var(--text-primary)',
-    fontSize: 14, fontFamily: 'inherit', transition: 'border-color .15s',
+    borderRadius: 'var(--auth-field-radius)', padding: '0 16px', minHeight: 'var(--auth-field-h)', color: 'var(--text-primary)',
+    fontSize: 'var(--auth-field-fs)', fontFamily: 'inherit', transition: 'border-color .15s',
   }
   // Το κείμενο αποδοχής και οι δύο σύνδεσμοί του, ίδια και στα δύο πλαίσια.
   // Οι σύνδεσμοι δεν σπάνε ΜΕΣΑ τους: στα 390 έμενε «Πολιτική» στη μία γραμμή
@@ -688,8 +689,8 @@ export default function SignupPage() {
                   Google μόνο και μόνο για να δει τι είναι αυτό, χρειάζεται
                   έξοδο που δεν του ζητά να αποφασίσει τίποτα. */}
               <BackLink home locale={locale} />
-              <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em', margin: '0 0 8px' }}>{S ? S.oneMore : 'Ένα βήμα ακόμη'}</h1>
-              <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '0 0 20px' }}>
+              <h1 className="auth-h1">{S ? S.oneMore : 'Ένα βήμα ακόμη'}</h1>
+              <p className="auth-sub">
                 {S ? S.oauthConsent[0] : 'Πριν συνεχίσεις με το '}<strong style={{ color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>{needsConsent}</strong>{S ? S.oauthConsent[1] : ', χρειάζεται να αποδεχτείς τους Όρους χρήσης και να διαβάσεις την Πολιτική απορρήτου.'}
               </p>
               {/* ΤΟ ΙΔΙΟ ΠΛΑΙΣΙΟ, ΜΕ ΤΟ ΙΔΙΟ ΙΔΙΩΜΑ. Εδώ το τετράγωνο ήταν γυμνό
@@ -792,20 +793,21 @@ export default function SignupPage() {
               {/* Το γραφείο δεν πληρώνει και δεν έχει δοκιμή: η ετικέτα της δοκιμής δεν το αφορά. */}
               {/* Από την έρευνα ιδιοκτητών: η δοκιμή της έρευνας, από το billingWords. */}
               {!chosenPlan && !firm && eyebrow && <div className="lp-eyebrow" style={{ marginBottom: 10 }}>{eyebrow}</div>}
-              <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em', lineHeight: 1.2, margin: '0 0 8px' }}>{S ? S.title : 'Δημιουργία λογαριασμού'}</h1>
-              <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: '0 0 24px' }}>
+              <h1 className="auth-h1">{S ? S.title : 'Δημιουργία λογαριασμού'}</h1>
+              <p className="auth-sub">
                 {S ? S.haveAccount : 'Έχεις ήδη λογαριασμό;'}{' '}
                 <Link href={`${localHref(locale, '/login')}${carried(query)}`} className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>{S ? S.login : 'Σύνδεση'}</Link>
               </p>
-              {/* Η ΑΞΙΑ, ΣΕ ΜΙΑ ΓΡΑΜΜΗ, ΕΚΕΙ ΠΟΥ ΚΡΥΒΕΤΑΙ ΤΟ ΠΑΝΕΛ (13.11.2026). Κάτω από
-                  τα 860 το AuthAside δεν φαίνεται και η σελίδα ζητούσε email
-                  και κωδικό χωρίς να λέει ούτε μία φορά τι παίρνεις. Το κείμενο
-                  βγαίνει από τις στήλες του πάνελ (AuthAside.tsx). */}
-              <p className="auth-mobile-only" style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.5, margin: '-12px 0 20px', textWrap: 'pretty' }}>
-                {S ? S.value : 'Τα ακίνητά σου σε τάξη: λογαριασμοί, μισθώσεις και προθεσμίες σε μία οθόνη.'}
-              </p>
+              {/* ΤΟ ΠΡΩΤΟ ΒΗΜΑ, ΣΕ ΜΙΑ ΓΡΑΜΜΗ, ΕΚΕΙ ΠΟΥ ΚΡΥΒΕΤΑΙ ΤΟ ΠΑΝΕΛ (08/12/2026).
+                  Η αρχική λέει «Ξεκίνα με το Ε9» και ο οδηγός του πρώτου ακινήτου
+                  ανοίγει με το Ε9 (BulkImportCard). Στον υπολογιστή τα τρία βήματα
+                  τα λέει το πάνελ (app/authWords.ts). */}
+              {/* Το γραφείο δεν καταχωρεί ακίνητα (20261104120000): η γραμμή δεν το αφορά. */}
+              {!firm && <p className="auth-mobile-only auth-note">
+                {S ? S.value : 'Μετά την εγγραφή ανεβάζεις το Ε9 και τα ακίνητα μπαίνουν μόνα τους.'}
+              </p>}
               {/* Η ΕΦΑΡΜΟΓΗ ΕΙΝΑΙ ΕΛΛΗΝΙΚΗ: η αγγλική εγγραφή το λέει πριν, ήσυχα. */}
-              {S && <p style={{ fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.5, margin: '-14px 0 24px' }}>{S.appLanguage}</p>}
+              {S && <p className="auth-note">{S.appLanguage}</p>}
 
               {/* ══ Η ΠΡΟΣΚΛΗΣΗ ΛΕΓΕΤΑΙ ΚΑΙ ΛΕΓΕΤΑΙ ΜΟΝΟ ΟΣΟ ΕΙΝΑΙ ΑΛΗΘΕΙΑ ══
                   Το `?ref=` διαβαζόταν σε κατάσταση, ταξίδευε στη Google και
@@ -1076,6 +1078,8 @@ export default function SignupPage() {
               )}
             </>
           )}
+          {/* Η ΓΡΑΜΜΗ ΕΜΠΙΣΤΟΣΥΝΗΣ ΤΗΣ ΑΡΧΙΚΗΣ, εκεί που κρύβεται το πάνελ. */}
+          <p className="auth-trust">{A ? A.trust : AUTH_TRUST}</p>
         </div>
       </main>
   )

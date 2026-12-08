@@ -23,6 +23,7 @@ import { billingWords, SURVEY_TRIAL_WORDS } from '@/lib/legal/billingWords';
 import { PlanTermsProvider, type SignupCtas } from './PlanTerms';
 import { T } from '@/components/tokens';
 import AuthAside from '../AuthAside';
+import { SIGNUP_STEPS } from '../authWords';
 
 // ΤΟ «ΧΩΡΙΣ ΚΑΡΤΑ» ΕΦΥΓΕ ΓΙΑΤΙ ΕΠΑΨΕ ΝΑ ΙΣΧΥΕΙ. Μετά την επιβεβαίωση του email
 // ο νέος λογαριασμός προσγειώνεται στο ταμείο και δίνει κάρτα. Η περιγραφή
@@ -80,22 +81,13 @@ export default function SignupLayout({ children }: { children: ReactNode }) {
           σύνδεσης) ξεκινούσε στα 150 και το σώμα του πάνελ στα 265. Στη
           σύνδεση, με φόρμα κοντή, έπεφταν και οι δύο στα 247 κατά τύχη. Εδώ
           ξεκινούν από την ίδια ευθεία, επίτηδες. */}
-      <div data-mode="dark" className="auth-split auth-pub auth-top" style={{ minHeight: '100vh', background: 'var(--bg-base)', display: 'flex', fontFamily: T.font.sans }}>
+      <div data-mode="dark" className="auth-split auth-pub auth-top" style={{ minHeight: '100vh', background: 'var(--mkt-bg-surface)', display: 'flex', fontFamily: T.font.sans }}>
 
         <a href="#main" className="skip-link">Μετάβαση στη φόρμα</a>
 
-        {/* LEFT, κοινό marketing panel (AuthAside) */}
-        {/* «Λογαριασμός» ήταν και ο χρήστης και το χαρτί της ΔΕΗ, στην ίδια
-            πρόταση. Εδώ μένει μόνο το χαρτί.
-            ΟΧΙ «ΕΝΑ ΑΚΙΝΗΤΟ» (27.09.2026). Το «Ένα ακίνητο, για αρχή.» απέκλειε
-            όποιον έχει δύο και περισσότερα, δηλαδή τους πελάτες των πακέτων με
-            πολλά ακίνητα. Και σε μία γραμμή, όπως ζήτησε ο ιδιοκτήτης. */}
-        <AuthAside
-          headline="Τα ακίνητά σου,"
-          accent="σε τάξη."
-          oneLine
-          sub="Πρόσθεσε τα ακίνητά σου και φωτογράφισε τον πρώτο λογαριασμό ρεύματος ή νερού. Τα υπόλοιπα συμπληρώνονται στην πορεία."
-        />
+        {/* ΑΡΙΣΤΕΡΑ, ΤΟ ΠΑΝΕΛ (AuthAside). Τα τρία βήματα μετά την εγγραφή, όπως
+            τα λέει η αρχική: πρώτο το Ε9 (app/authWords.ts). */}
+        <AuthAside headline="Τα ακίνητά σου, σε τάξη." rows={SIGNUP_STEPS} numbered />
 
         {/* RIGHT, form: το <main> της σελίδας */}
         {children}

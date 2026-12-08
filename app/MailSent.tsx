@@ -41,15 +41,15 @@ export default function MailSent({ title, email, body, action, footer }: {
 }) {
   return (
     <div role="status" style={{ textAlign: 'center' }}>
-      <div aria-hidden="true" style={{ width: 56, height: 56, borderRadius: T.radius.pill, background: 'var(--accent-soft)',
-        border: '1px solid var(--accent-border)', color: 'var(--accent)', display: 'flex', alignItems: 'center',
-        justifyContent: 'center', margin: `0 auto ${T.sp.xl}px` }}>
-        <svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      {/* ΤΟ ΣΗΜΑ ΣΤΟ ΙΔΙΟ ΚΟΥΤΙ ΜΕ ΤΙΣ ΚΑΡΤΕΣ ΤΗΣ ΑΡΧΙΚΗΣ (08/12/2026): γωνία 14,
+          γραμμή 1, χωρίς γέμισμα στο χρώμα της έμφασης (.auth-mark). */}
+      <div aria-hidden="true" className="auth-mark">
+        <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <rect x="2" y="4" width="20" height="16" rx="2" /><path d="M22 6 12 13 2 6" />
         </svg>
       </div>
 
-      <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em', margin: `0 0 ${T.sp.md}px` }}>
+      <h1 className="auth-h1" style={{ marginBottom: T.sp.md }}>
         {title}
       </h1>
 

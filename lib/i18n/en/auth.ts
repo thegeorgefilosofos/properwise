@@ -9,8 +9,6 @@
 import { PASSWORD_MIN_LENGTH } from '@/lib/auth/password';
 import { TRIAL_DAYS } from '@/lib/billing/plans';
 import { captureError, worthReporting } from '@/lib/observability/report';
-import { declarationYear } from '@/lib/core/declarationYear';
-import { athensToday } from '@/lib/core/time';
 import { APP_LANGUAGE_EN } from './appScreens';
 
 export const AUTH_EN = {
@@ -24,6 +22,8 @@ export const AUTH_EN = {
   google: 'Continue with Google',
   terms: 'Terms',
   privacy: 'Privacy Policy',
+  /** Η γραμμή εμπιστοσύνης κάτω από τη φόρμα στο κινητό (app/authWords.ts, AUTH_TRUST). */
+  trust: 'No TAXISnet passwords. Database in the EU.',
   login: {
     metaTitle: 'Log in · PROPERWISE',
     metaDescription: 'Log in to your PROPERWISE account with email or Google.',
@@ -62,7 +62,7 @@ export const AUTH_EN = {
     name: 'Full name', optional: '(optional)', namePlaceholder: 'First and last name',
     consent: ['I accept the ', ' and have read the ', '.'] as const,
     legal: ['By continuing, you accept the ', ' and have read the ', '.'] as const,
-    value: 'Your properties, in order: bills, leases and deadlines on one screen.',
+    value: 'After you sign up, upload your E9 and your properties are added for you.',
     emailEmpty: 'Enter your email.',
     emailInvalid: 'That email doesn’t look right. Check the @ and the ending (e.g. .com).',
     emailSuggest: 'Did you mean',
@@ -163,26 +163,26 @@ export const AUTH_EN = {
 
 // ── Η αριστερή στήλη των τριών οθονών (app/AuthAside.tsx) ──────────────────
 export const ASIDE_EN = {
-  foot: 'Designed for the Greek property market',
+  kicker: 'For property in Greece',
+  trust: 'No TAXISnet passwords. Database in the EU.',
   login: {
-    headline: 'Your Greek property,', accent: 'without a drawer full of paper.',
-    sub: 'Income, expenses, leases and taxes, for one property or a whole portfolio in Greece.',
-    pillars: () => [
-      { label: 'From photo to the right place', text: 'Photograph a bill, lease or insurance policy. The app reads it, you check the details, and it is filed.' },
-      { label: 'Noa, by voice or text', text: 'Ask in English and get answers from your own property data.' },
-      { label: 'Your finances, clearly', text: `Yield, bills, deadlines and ${declarationYear(athensToday())} taxes, on one screen.` },
-    ],
+    headline: 'Your properties on one screen.',
+    sub: 'Taxes, deadlines, leases and bills, all in their place.',
   },
   signup: {
-    headline: 'Your properties,', accent: 'in order.',
-    sub: 'Add your properties and photograph your first electricity or water bill. The rest fills in as you go.',
+    headline: 'Your properties, in order.',
+    steps: [
+      { label: 'Upload your E9', text: 'The PDF from myAADE or a photo of it.' },
+      { label: 'See the ENFIA for each property', text: 'Worked out with the rates set by law.' },
+      { label: 'Hear about deadlines in time', text: 'An email reminder before each one.' },
+    ],
   },
   reset: {
-    headline: 'A new password,', accent: 'the same data.',
-    sub: 'Forgot your password? Set a new one and your data stays exactly as you left it.',
-    pillars: [
-      { label: 'Other sessions are closed', text: 'With a new password, every other device on the account is signed out. Only the device where you changed it stays signed in.' },
-      { label: 'Your data stays untouched', text: 'Properties, documents and transactions stay as you left them. Only the way you sign in changes.' },
+    headline: 'A new password, the same data.',
+    sub: 'Set a new password and your data stays exactly as you left it.',
+    rows: [
+      { label: 'Other sessions are closed', text: 'With a new password, the other devices on the account are signed out. Only the one where you changed it stays signed in.' },
+      { label: 'Your data stays untouched', text: 'Properties, documents and transactions stay as you left them.' },
     ],
   },
   skip: 'Skip to the form',

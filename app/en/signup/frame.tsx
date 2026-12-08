@@ -35,9 +35,9 @@ export default function SignupLayoutEn({ children }: { children: ReactNode }) {
   const a = ASIDE_EN.signup;
   return (
     <PlanTermsProvider value={{ planTerms: words.signupPlanTerms, trialBadge: words.trialBadge, ctas }}>
-      <div data-mode="dark" className="auth-split auth-pub auth-top" style={{ minHeight: '100vh', background: 'var(--bg-base)', display: 'flex', fontFamily: T.font.sans }}>
+      <div data-mode="dark" className="auth-split auth-pub auth-top" style={{ minHeight: '100vh', background: 'var(--mkt-bg-surface)', display: 'flex', fontFamily: T.font.sans }}>
         <a href="#main" className="skip-link">{ASIDE_EN.skip}</a>
-        <AuthAside headline={a.headline} accent={a.accent} oneLine sub={a.sub} pillars={ASIDE_EN.login.pillars()} foot={ASIDE_EN.foot} themeLabel={CHROME_EN.dark} />
+        <AuthAside headline={a.headline} rows={a.steps} numbered kicker={ASIDE_EN.kicker} trust={ASIDE_EN.trust} home="/en" themeLabel={CHROME_EN.dark} />
         <AuthEnProvider>{children}</AuthEnProvider>
       </div>
     </PlanTermsProvider>

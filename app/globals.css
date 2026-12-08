@@ -4078,30 +4078,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
    όνομα, το σημείο δηλώνει τι κάνει· και όταν κάποτε αλλάξει η βασική
    γραμματοσειρά, αλλάζουν δύο γραμμές εδώ αντί για σαράντα εννέα σημεία. */
 .po-lead-ico { flex-shrink: 0; margin-top: 1px; }
-/* ═══ ΣΥΝΔΕΣΗ, ΕΓΓΡΑΦΗ, ΕΠΑΝΑΦΟΡΑ: ΔΥΟ ΣΤΗΛΕΣ ΠΟΥ ΖΥΓΙΖΟΥΝ ═══════════════════
-   Σε 1920 το πάνελ είχε το σώμα του κολλημένο πάνω και τη φόρμα των 400
-   κεντραρισμένη σε στήλη 1050: δύο ύψη εκκίνησης, δύο κλίμακες. Τώρα και οι
-   δύο κεντράρονται στο ίδιο ύψος και μεγαλώνουν μαζί με την οθόνη.
-   Η επικεφαλίδα κρατά τον κανόνα των δύο γραμμών (βλ. AuthAside): θέλει
-   13,09 φορές το μέγεθός της και το μέτρο της ομάδας είναι 600, άρα ταβάνι 44. */
-.auth-aside-body { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: center; max-width: 600px; }
-/* Η γραμμή της υποσημείωσης στο ίδιο μέτρο με το σώμα: αλλιώς δύο δεξιές άκρες. */
-.auth-aside-foot { max-width: 600px; }
-.auth-aside-h { font-size: clamp(20px, calc(calc(3.35vw / var(--zoom, 1)) - 7.2px), 38px); }
-.auth-aside-sub { font-size: 15px; }
-.auth-aside-pillars { gap: 24px; }
-.auth-aside-pl { font-size: 14px; }
-.auth-aside-pt { font-size: 13px; }
 .auth-form { width: 100%; max-width: 400px; }
 /* 460 από τα 768: η γραμμή των Όρων στα 12px θέλει 452 (app/login/page.tsx). */
 @media (min-width: 768px) { .auth-form { max-width: 460px; } }
-@media (min-width: 1440px) {
-  .auth-aside-h { font-size: clamp(38px, calc(calc(2.2vw / var(--zoom, 1)) + 2px), 44px); }
-  .auth-aside-sub { font-size: 17px; }
-  .auth-aside-pillars { gap: 28px; }
-  .auth-aside-pl { font-size: 16px; }
-  .auth-aside-pt { font-size: 15px; }
-}
 .po-subline  { margin-top: 1px; }
 
 /* ═══ ΠΕΡΑ ΠΕΡΑ, ΜΕ ΑΛΗΘΙΝΟ ΣΥΛΛΑΒΙΣΜΟ ΑΠΟ ΚΑΤΩ ΤΗΣ ══════════════════════════
@@ -8107,7 +8086,6 @@ tr.po-row-more { display: none; }
    οπότε του δίνεται μόνο η διαφορά. Στο τηλέφωνο το πάνελ κρύβεται και το
    γέμισμα το ορίζει ο κανόνας του `.auth-main` για τα 860. */
 .auth-top { --auth-top: max(128px, calc(14vh / var(--zoom, 1))); }
-.auth-top .auth-aside-body { justify-content: flex-start; padding-top: calc(var(--auth-top) - 128px); }
 
 /* ═══ ΤΑ ΚΟΥΤΑΚΙΑ ΤΗΣ ΣΥΝΑΙΝΕΣΗΣ ΣΤΟ ΣΚΟΥΡΟ ═════════════════════════════════
    Το `accent-color` χρωμάτιζε μόνο το τσεκαρισμένο κουτάκι· το άδειο έμενε το
@@ -9623,21 +9601,87 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 }
 .pub-theme-list svg { color: var(--text-secondary); }
 
-/* ═══ ΣΥΝΔΕΣΗ ΚΑΙ ΕΓΓΡΑΦΗ: ΤΟ ΙΔΙΟ ΦΩΣ ΜΕ ΤΗΝ ΑΡΧΙΚΗ (07/12/2026) ══════════════
-   Το πάνελ παίρνει το σέλας και το πλέγμα κουκκίδων του hero. Ο διακόπτης θέματος
-   στέκει δεξιά από το σήμα (στο κινητό, στο σήμα πάνω από τη φόρμα). */
-.auth-aside-glow { position: absolute; inset: 0; pointer-events: none;
-  background:
-    radial-gradient(60% 50% at 80% 20%, color-mix(in srgb, var(--mkt-accent) 16%, transparent), transparent 70%),
-    radial-gradient(50% 40% at 10% 90%, color-mix(in srgb, var(--mkt-positive) 10%, transparent), transparent 70%),
-    radial-gradient(color-mix(in srgb, var(--mkt-text-tertiary) 22%, transparent) 1px, transparent 1.4px) 0 0 / 22px 22px; }
+/* Ο διακόπτης θέματος στέκει δεξιά από το σήμα, στο πάνελ και στο κινητό. */
 .pub-theme-aside { display: inline-flex; }
 .auth-mobile-brand { align-items: center; justify-content: space-between; }
-/* Η ΦΟΡΜΑ ΣΕ ΚΑΡΤΑ ΣΤΗ ΜΕΓΑΛΗ ΟΘΟΝΗ (07/12/2026). Πάνω στο φόντο της σελίδας τα
-   πεδία έμοιαζαν να αιωρούνται· σε επιφάνεια με ακτίνα και σκιά διαβάζονται ως
-   ένα πράγμα, όπως οι κάρτες της αρχικής. Στο κινητό μένει χωρίς κάρτα, για να
-   μη χάνει πλάτος. */
-@media (min-width: 861px) {
-  .auth-main .auth-form { padding: 40px; border-radius: 24px; background: var(--bg-surface); border: 1px solid var(--border-subtle); box-shadow: var(--elev-2); }
-  .auth-main { background: radial-gradient(60% 50% at 50% 0%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 70%); }
+
+/* ═══ ΣΥΝΔΕΣΗ, ΕΓΓΡΑΦΗ, ΕΠΑΝΑΦΟΡΑ ΣΤΗ ΓΛΩΣΣΑ ΤΗΣ ΑΡΧΙΚΗΣ (v7, 08/12/2026) ══════
+   Ηταν σκούρο πάνελ με σέλας και κουκκίδες δίπλα σε φόρμα μέσα σε κάρτα με
+   σκιά και μπλε φωτοστέφανο: τρία εφέ σε μια οθόνη που ζητά δύο πεδία. Τώρα:
+   · ΔΥΟ ΕΠΙΦΑΝΕΙΕΣ, ΜΙΑ ΓΡΑΜΜΗ. Η φόρμα πάνω στην επιφάνεια της σελίδας, το
+     πάνελ στο φόντο της (`--bg-base`), με γραμμή 1 ανάμεσα. Καμία κάρτα, καμία σκιά.
+   · Η ΚΛΙΜΑΚΑ ΤΗΣ ΑΡΧΙΚΗΣ. Επικεφαλίδα 600 με διάστιχο −0,042em (`.hm-h2`),
+     προσφώνηση 14/600 σε δεύτερο τόνο (`.hm-kicker`), βήματα με αριθμό στο
+     χρώμα της έμφασης (`.hm-step-n`), εμπιστοσύνη 14 σε τρίτο τόνο (`.hm-trust`).
+   · ΠΕΔΙΑ 48, ΓΩΝΙΑ 12, ΓΡΑΜΜΑΤΑ 16. Στα 16 το iOS δεν μεγεθύνει τη σελίδα όταν
+     εστιάζεται το πεδίο· με τα 14 το έκανε σε κάθε πάτημα.
+   · ΚΟΥΜΠΙ-ΧΑΠΙ 52 ΜΕ ΛΕΚΤΙΚΟ 16: το κύριο κουμπί της αρχικής, ένα σκαλί μικρότερο.
+   Ολα από tokens, οπότε το σκούρο θέμα (`data-pub="dark"`) βγαίνει μόνο του. */
+.auth-split {
+  --auth-field-h: 48px; --auth-field-radius: 12px; --auth-field-fs: 16px;
+  --btn-h: 52px; --btn-pad: 0 24px; --btn-fs: 16px;
+  --auth-top: max(96px, calc(16vh / var(--zoom, 1)));
 }
+/* Ο καμβάς πίσω από τη σελίδα στο χρώμα της φόρμας: στο «ελατήριο» της κύλισης
+   στο iPhone δεν φαίνεται άλλος τόνος κάτω από τη φόρμα. Ειδικότητα 0,4,1, για
+   να περάσει τον καμβά της βιτρίνας (`:root:not([data-pub="dark"]):has(…) body`). */
+:root:not([data-pub="none"]):has(.auth-split.auth-pub),
+:root:not([data-pub="none"]):has(.auth-split.auth-pub) body { background: var(--mkt-bg-surface); }
+.auth-form { max-width: 400px; }
+@media (min-width: 768px) { .auth-form { max-width: 400px; } }
+
+/* Το πάνελ: φόντο της σελίδας, γραμμή δεξιά, τρία μέρη (σήμα, σώμα, εμπιστοσύνη). */
+.auth-aside {
+  position: relative; display: flex; flex-direction: column; box-sizing: border-box; flex-shrink: 0;
+  width: 42%; min-width: 380px; max-width: 640px; padding: 20px clamp(40px, 4.4vw, 72px) 36px;
+  background: var(--bg-base); border-right: 1px solid var(--border-subtle); color: var(--text-primary);
+}
+.auth-aside-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.auth-aside-home { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-primary); text-decoration: none; }
+.auth-aside-body { flex: 1; display: flex; flex-direction: column; padding-top: calc(var(--auth-top) - 64px); max-width: 30em; }
+.auth-aside-k { margin: 0 0 16px; font-size: 14px; font-weight: 600; color: var(--text-secondary); }
+.auth-aside-h { margin: 0; font-size: clamp(28px, 2.6vw, 38px); font-weight: 600; letter-spacing: -0.042em; line-height: 1.1; color: var(--text-primary); text-wrap: balance; }
+.auth-aside-sub { margin: 16px 0 0; font-size: 16px; line-height: 1.6; color: var(--text-secondary); text-wrap: pretty; }
+.auth-aside-rows { list-style: none; margin: 40px 0 0; padding: 0; display: grid; border-bottom: 1px solid var(--border-subtle); }
+.auth-aside-rows li { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 4px; padding: 18px 0; border-top: 1px solid var(--border-subtle); }
+ol.auth-aside-rows li { grid-template-columns: 40px minmax(0, 1fr); }
+.auth-aside-n { grid-row: 1 / span 2; font-size: 14px; font-weight: 700; line-height: 1.45; font-variant-numeric: tabular-nums; color: var(--accent); }
+.auth-aside-rl { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.45; color: var(--text-primary); }
+.auth-aside-rt { font-size: 14px; line-height: 1.55; color: var(--text-secondary); text-wrap: pretty; }
+.auth-aside-foot { margin: 32px 0 0; font-size: 14px; line-height: 1.5; color: var(--text-tertiary); }
+
+/* Η κεφαλή της φόρμας: τίτλος, υπότιτλος, μία σημείωση. */
+.auth-h1 { margin: 0 0 8px; font-size: clamp(28px, 2.2vw, 32px); font-weight: 600; letter-spacing: -0.04em; line-height: 1.12; color: var(--text-primary); text-wrap: balance; }
+.auth-sub { margin: 0 0 28px; font-size: 15px; line-height: 1.55; color: var(--text-secondary); text-wrap: pretty; }
+.auth-note { margin: -16px 0 24px; font-size: 14px; line-height: 1.55; color: var(--text-tertiary); text-wrap: pretty; }
+.auth-form .lp-eyebrow { margin-bottom: 12px; font-size: 14px; color: var(--text-secondary); }
+.auth-form .lg-back { margin-bottom: clamp(20px, calc(3vh / var(--zoom, 1)), 32px); font-weight: 500; }
+.auth-form .po-field-label { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+
+/* Το πεδίο: γραμμή 1 που σκουραίνει στην αιώρηση, δαχτυλίδι στην εστίαση. */
+.auth-form :is(input[type="email"], input[type="password"], input[type="text"])::placeholder { color: var(--text-tertiary); opacity: 1; }
+.auth-form :is(input[type="email"], input[type="password"], input[type="text"]) { transition: border-color .15s, box-shadow .15s; }
+.auth-form :is(input[type="email"], input[type="password"], input[type="text"]):focus { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+@media (hover: hover) { .auth-form :is(input[type="email"], input[type="password"], input[type="text"]):hover:not(:focus) { border-color: var(--border-strong) !important; } }
+
+/* Το κύριο κουμπί: η σκιά του κουμπιού της αρχικής, πιο ήπια. Στο σκούρο θέμα
+   χωρίς σκιά: πάνω σε σκούρο φόντο η σκιά διαβάζεται ως λεκές. */
+.auth-split .po-btn[data-variant="primary"] { letter-spacing: -0.01em; box-shadow: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 14%, transparent), 0 6px 16px -10px color-mix(in srgb, var(--shadow-ink) 30%, transparent); }
+:root[data-pub="dark"] .auth-split .po-btn[data-variant="primary"] { box-shadow: none; }
+.auth-split .po-btn[data-variant="secondary"] { font-weight: 600; }
+
+/* Το σήμα της οθόνης «Άνοιξε το email σου» και «Ο κωδικός άλλαξε». */
+.auth-mark { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; margin: 0 auto 24px; border-radius: 14px; border: 1px solid var(--border-default); background: var(--bg-base); color: var(--text-primary); }
+.auth-mark-ok { color: var(--positive); }
+
+/* Η γραμμή εμπιστοσύνης: στο κινητό κάτω από τη φόρμα, στον υπολογιστή στο πάνελ. */
+.auth-trust { display: none; }
+@media (max-width: 860px) {
+  .auth-main { padding-top: 16px !important; padding-bottom: 32px !important; }
+  .auth-mobile-brand { margin-bottom: 24px; min-height: 44px; }
+  .auth-trust { display: block; margin: 40px 0 0; padding-top: 20px; border-top: 1px solid var(--border-subtle); font-size: 14px; line-height: 1.5; color: var(--text-tertiary); }
+  .auth-note { margin: -12px 0 24px; }
+  /* «Δεν έχεις λογαριασμό; Δημιούργησε λογαριασμό» σε μία σειρά στα 390. */
+  .auth-sub { font-size: 14px; }
+}
+@media (max-width: 380px) { .auth-trust { font-size: 13px; } }
