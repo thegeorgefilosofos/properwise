@@ -27,6 +27,7 @@ import { atakDigits, isAtak, ATAK_DIGITS } from '@/lib/property/atak';
 import { plural } from '@/lib/core/greek';
 import { isNew, toNumber, BULK_MAX, type Draft } from '@/lib/myaade/review';
 import { E9_RIGHTS } from '@/lib/myaade/labels';
+import { useAppEn } from '@/lib/i18n/appEn';
 import { MYAADE_ACCEPT } from '@/lib/myaade/accept';
 import type { KnownProperty } from '@/lib/myaade/match';
 
@@ -105,6 +106,9 @@ export function MyaadeSteps({ en }: {
    */
   en?: { label: string; login: string; save: string };
 } = {}) {
+  // Το παράθυρο της εισαγωγής δεν περνά `en`: τα λεκτικά έρχονται από το λεξικό του.
+  const M = useAppEn('myaade');
+  en = en ?? (M ? { label: M.stepsLabel, login: M.stepLogin, save: M.stepSave } : undefined);
   const d = AADE_DESTINATIONS.enfia;
   const crumbs = d.steps.slice(0, 3);
   const items: ReactNode[] = [
@@ -138,14 +142,15 @@ export const MYAADE_PRIVACY = 'Το PDF διαβάζεται στον περιη
 
 /** Το πλακίδιο του αρχείου (DropZone.tsx) με τα λεκτικά του Ε9 και της πράξης ΕΝΦΙΑ. */
 export function DropZone({ onFile, disabled, inputId }: { onFile: (f: File | undefined) => void; disabled: boolean; inputId: string }) {
+  const M = useAppEn('myaade');
   return (
     <FileDropZone onFile={onFile} disabled={disabled} inputId={inputId}
-      title="Ανέβασε Ε9 ή πράξη ΕΝΦΙΑ" hint={`PDF ή φωτογραφία · έως ${BULK_MAX} ακίνητα`} accept={MYAADE_ACCEPT} inputLabel="Το Ε9 ή η πράξη ΕΝΦΙΑ, σε PDF ή φωτογραφία"
+      title={M ? M.dropTitle : 'Ανέβασε Ε9 ή πράξη ΕΝΦΙΑ'} hint={M ? M.dropHint(BULK_MAX) : `PDF ή φωτογραφία · έως ${BULK_MAX} ακίνητα`} accept={MYAADE_ACCEPT} inputLabel={M ? M.dropInput : 'Το Ε9 ή η πράξη ΕΝΦΙΑ, σε PDF ή φωτογραφία'}
       foot={
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: T.sp.xs, ...TT.caption }}>
           <Lock size={13} aria-hidden />
-          <span>Το PDF διαβάζεται μόνο στη συσκευή σου</span>
-          <InfoDot text={MYAADE_PRIVACY} />
+          <span>{M ? M.onDevice : 'Το PDF διαβάζεται μόνο στη συσκευή σου'}</span>
+          <InfoDot text={M ? M.privacy : MYAADE_PRIVACY} />
         </div>
       } />
   );
@@ -153,11 +158,12 @@ export function DropZone({ onFile, disabled, inputId }: { onFile: (f: File | und
 
 /** Η πρόοδος της ανάγνωσης, στο κέντρο. */
 export function ReadProgress({ page, pages, label }: { page: number; pages: number; label: string }) {
+  const M = useAppEn('myaade');
   const pct = pages ? Math.round((page / pages) * 100) : 0;
   return (
     <div style={{ minHeight: 172, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: T.sp.md, textAlign: 'center' }}>
       <span style={{ ...TT.bodySm, color: 'var(--text-primary)' }}>{label}</span>
-      <div role="progressbar" aria-label="Ανάγνωση του PDF" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
+      <div role="progressbar" aria-label={M ? M.readingPdf : 'Ανάγνωση του PDF'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
         style={{ width: 'min(280px, 100%)', height: 6, borderRadius: T.radius.pill, background: 'var(--border-subtle)', overflow: 'hidden' }}>
         <div style={{ width: `${pages ? pct : 20}%`, height: '100%', background: 'var(--accent)', transition: 'width .2s' }} />
       </div>
@@ -217,38 +223,42 @@ export function PropertyRow({ row, index, known, onToggle, onPatch, rowId, force
   /** Ανοίγει την «Επεξεργασία» απ' έξω, όταν η γραμμή θέλει απάντηση. */
   forceOpen?: boolean;
 }) {
+  const M = useAppEn('myaade');
   const [openState, setOpen] = useState(false);
   const open = openState || !!forceOpen;
   const panelId = useId();
   const target = row.match.status !== 'new' ? known.find(k => k.id === (row.match as { id: string }).id) : undefined;
   const atakBad = row.atak.trim() !== '' && !isAtak(row.atak);
   const needsAnswer = row.include && row.match.status === 'maybe' && row.same === null;
-  const title = row.address || `Ακίνητο ${index + 1}`;
+  const title = row.address || (M ? M.untitled(index + 1) : `Ακίνητο ${index + 1}`);
   const tag: { tone: Tone; text: string; tip?: string } = row.match.status === 'exists'
-    ? { tone: 'positive', text: 'Υπάρχει ήδη', tip: `Είναι το «${target?.name ?? ''}» (ίδιος ΑΤΑΚ). Συμπληρώνονται μόνο τα κενά του πεδία.` }
+    ? { tone: 'positive', text: M ? M.exists : 'Υπάρχει ήδη', tip: M ? M.existsTip(target?.name ?? '') : `Είναι το «${target?.name ?? ''}» (ίδιος ΑΤΑΚ). Συμπληρώνονται μόνο τα κενά του πεδία.` }
     : row.match.status === 'maybe'
-      ? { tone: 'warning', text: 'Ίσως υπάρχει', tip: `Ίδια διεύθυνση με το «${target?.name ?? ''}», που δεν έχει ΑΤΑΚ. Πες μας αν είναι το ίδιο ακίνητο.` }
-      : row.overPlan && !row.include ? { tone: 'neutral', text: 'Εκτός πακέτου', tip: 'Δεν χωρά στο πακέτο σου. Για να το επιλέξεις, αφαίρεσε την επιλογή από άλλο.' }
-      : { tone: 'accent', text: 'Νέο' };
+      ? { tone: 'warning', text: M ? M.maybe : 'Ίσως υπάρχει', tip: M ? M.maybeTip(target?.name ?? '') : `Ίδια διεύθυνση με το «${target?.name ?? ''}», που δεν έχει ΑΤΑΚ. Πες μας αν είναι το ίδιο ακίνητο.` }
+      : row.overPlan && !row.include ? { tone: 'neutral', text: M ? M.overPlan : 'Εκτός πακέτου', tip: M ? M.overPlanTip : 'Δεν χωρά στο πακέτο σου. Για να το επιλέξεις, αφαίρεσε την επιλογή από άλλο.' }
+      : { tone: 'accent', text: M ? M.isNew : 'Νέο' };
   const pct = toNumber(row.pct);
+  // Ο ΔΗΜΟΣ ΚΑΙ Η ΔΙΕΥΘΥΝΣΗ ΕΙΝΑΙ ΤΟΥ ΕΓΓΡΑΦΟΥ: στα αγγλικά μένουν όπως τα
+  // τυπώνει το Ε9, σημειωμένα `lang="el"` (docs/i18n/GLOSSARY-EN.md §4.1).
+  const docEl = M ? 'el' : undefined;
   const meta = [
-    row.municipality,
-    isAtak(row.atak) ? `ΑΤΑΚ ${row.atak}` : null,
-    toNumber(row.sqm) ? `${row.sqm} τ.μ.` : null,
-    row.floor.trim() ? `όροφος ${row.floor.trim()}` : null,
-    row.yearBuilt.trim() ? `έτος ${row.yearBuilt.trim()}` : null,
+    row.municipality ? <span key="m" lang={docEl}>{row.municipality}</span> : null,
+    isAtak(row.atak) ? (M ? M.atak(row.atak) : `ΑΤΑΚ ${row.atak}`) : null,
+    toNumber(row.sqm) ? (M ? M.sqm(row.sqm) : `${row.sqm} τ.μ.`) : null,
+    row.floor.trim() ? (M ? M.floor(row.floor.trim()) : `όροφος ${row.floor.trim()}`) : null,
+    row.yearBuilt.trim() ? (M ? M.built(row.yearBuilt.trim()) : `έτος ${row.yearBuilt.trim()}`) : null,
     pct != null ? fp(pct) : null,
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).flatMap((x, i) => (i ? [' · ', x] : [x]));
   // Ό,τι τυπώνει το Ε9 και δεν γράφεται: φαίνεται στην Επεξεργασία, για έλεγχο.
   const extra = [
-    row.district && row.district !== row.municipality ? `Διαμέρισμα ${row.district}` : null,
-    row.category ? `Κατηγορία Ε9: ${row.category}` : null,
-    row.right ? `Δικαίωμα: ${E9_RIGHTS[row.right] ?? `κωδικός ${row.right}`}` : null,
-  ].filter(Boolean).join(' · ');
+    row.district && row.district !== row.municipality ? <Fragment key="d">{M ? M.district : 'Διαμέρισμα '}<span lang={docEl}>{row.district}</span></Fragment> : null,
+    row.category ? <Fragment key="c">{M ? M.category : 'Κατηγορία Ε9: '}<span lang={docEl}>{row.category}</span></Fragment> : null,
+    row.right ? (M ? `${M.right}${M.rights[row.right] ?? M.rightCode(row.right)}` : `Δικαίωμα: ${E9_RIGHTS[row.right] ?? `κωδικός ${row.right}`}`) : null,
+  ].filter(Boolean).flatMap((x, i) => (i ? [' · ', x] : [x]));
   const badges = (
     <>
       <TipBadge tone={tag.tone} text={tag.text} tip={tag.tip} />
-      {row.check && <TipBadge tone="warning" text="Έλεγξέ το" tip="Κάποιο πεδίο διαβάστηκε από τη θέση του, όχι από επικεφαλίδα. Άνοιξε την Επεξεργασία." />}
+      {row.check && <TipBadge tone="warning" text={M ? M.checkIt : 'Έλεγξέ το'} tip={M ? M.checkItTip : 'Κάποιο πεδίο διαβάστηκε από τη θέση του, όχι από επικεφαλίδα. Άνοιξε την Επεξεργασία.'} />}
     </>
   );
   return (
@@ -258,17 +268,17 @@ export function PropertyRow({ row, index, known, onToggle, onPatch, rowId, force
     }}>
       {/* Το `po-box` απλώνει αόρατα την περιοχή αφής στα 44 × 44. Το ύψος 20 είναι της πρώτης γραμμής. */}
       <span style={{ height: 20, display: 'flex', alignItems: 'center' }}>
-        <SelectBox checked={row.include} onChange={onToggle} label={`Να μπει: ${title}`} />
+        <SelectBox checked={row.include} onChange={onToggle} label={M ? M.include(title) : `Να μπει: ${title}`} />
       </span>
       <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: T.sp.xs, opacity: row.include ? 1 : 0.72 }}>
-        <span className="mya-title" style={{ ...TT.bodySm, fontWeight: 600, color: 'var(--text-primary)', lineHeight: '20px' }}>{title}</span>
-        {meta && <span style={{ ...TT.caption, fontVariantNumeric: 'tabular-nums' }}>{meta}</span>}
+        <span className="mya-title" lang={row.address ? docEl : undefined} style={{ ...TT.bodySm, fontWeight: 600, color: 'var(--text-primary)', lineHeight: '20px' }}>{title}</span>
+        {meta.length > 0 && <span style={{ ...TT.caption, fontVariantNumeric: 'tabular-nums' }}>{meta}</span>}
         <span className="mya-badge-narrow" style={{ gap: T.sp.xs, flexWrap: 'wrap' }}>{badges}</span>
         {row.include && (
           <span style={{ display: 'flex' }}>
             <Btn variant="ghost" className="mya-disclose" onClick={() => setOpen(o => !o)} expanded={open} controls={panelId}>
               <ChevronDown size={15} aria-hidden style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }} />
-              {needsAnswer ? 'Απάντησε' : open ? 'Κλείσιμο' : 'Επεξεργασία'}
+              {needsAnswer ? (M ? M.answer : 'Απάντησε') : open ? (M ? M.close : 'Κλείσιμο') : (M ? M.edit : 'Επεξεργασία')}
             </Btn>
           </span>
         )}
@@ -277,32 +287,32 @@ export function PropertyRow({ row, index, known, onToggle, onPatch, rowId, force
         <span className="mya-badge-wide" style={{ gap: T.sp.xs, flexWrap: 'wrap', justifyContent: 'flex-end' }}>{badges}</span>
         {row.tax != null && (
           <span style={{ ...TT.bodySm, fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', color: 'var(--text-primary)', textAlign: 'right', whiteSpace: 'nowrap' }}>
-            <span className="sr-only">{row.enfia != null ? 'Φόρος ακινήτου ' : 'Κύριος φόρος γραμμής '}</span>{fe(row.tax)}
+            <span className="sr-only">{row.enfia != null ? (M ? M.propTax : 'Φόρος ακινήτου ') : (M ? M.lineTax : 'Κύριος φόρος γραμμής ')}</span>{fe(row.tax)}
           </span>
         )}
       </div>
       {row.include && open && (
         <div id={panelId} className="mya-panel" style={{ display: 'flex', flexDirection: 'column', gap: T.sp.md, paddingTop: T.sp.xs }}>
           {row.match.status === 'maybe' && (
-            <CustomSelect label="Το έχεις ήδη στην εφαρμογή;" value={row.same === null ? '' : row.same ? 'same' : 'other'}
+            <CustomSelect label={M ? M.sameQ : 'Το έχεις ήδη στην εφαρμογή;'} value={row.same === null ? '' : row.same ? 'same' : 'other'}
               onChange={v => onPatch({ same: v === 'same' ? true : v === 'other' ? false : null })}
-              options={[{ value: 'same', label: `Ναι, είναι το «${target?.name ?? ''}»` }, { value: 'other', label: 'Όχι, είναι άλλο ακίνητο' }]} />
+              options={[{ value: 'same', label: M ? M.sameYes(target?.name ?? '') : `Ναι, είναι το «${target?.name ?? ''}»` }, { value: 'other', label: M ? M.sameNo : 'Όχι, είναι άλλο ακίνητο' }]} />
           )}
           <div className="mya-fields mya-fields-3">
-            {isNew(row) && <div className="mya-span mya-full"><TextInput label="Όνομα" value={row.name} onChange={v => onPatch({ name: v })} /></div>}
-            <div className="mya-span mya-two"><TextInput label="Διεύθυνση" value={row.address} onChange={v => onPatch({ address: v })} /></div>
-            <div className="mya-span"><TextInput label="ΑΤΑΚ" value={row.atak} onChange={v => onPatch({ atak: atakDigits(v) })} placeholder={`${ATAK_DIGITS} ψηφία`} inputMode="numeric" /></div>
-            <NumberInput label="Επιφάνεια" suffix="τ.μ." value={row.sqm} onChange={v => onPatch({ sqm: v })} />
-            <NumberInput label="Βοηθητικοί χώροι" suffix="τ.μ." value={row.storageSqm} onChange={v => onPatch({ storageSqm: v })} />
-            <NumberInput label="Ποσοστό" suffix="%" value={row.pct} onChange={v => onPatch({ pct: v })} max={100} />
-            <TextInput label="Όροφος" value={row.floor} onChange={v => onPatch({ floor: v })} />
-            <TextInput label="Τ.Κ." value={row.postcode} onChange={v => onPatch({ postcode: v.replace(/\D/g, '').slice(0, 5) })} inputMode="numeric" />
-            <TextInput label="Έτος κατασκευής" value={row.yearBuilt} onChange={v => onPatch({ yearBuilt: v.replace(/\D/g, '').slice(0, 4) })} inputMode="numeric" />
+            {isNew(row) && <div className="mya-span mya-full"><TextInput label={M ? M.name : 'Όνομα'} value={row.name} onChange={v => onPatch({ name: v })} /></div>}
+            <div className="mya-span mya-two"><TextInput label={M ? M.address : 'Διεύθυνση'} value={row.address} onChange={v => onPatch({ address: v })} /></div>
+            <div className="mya-span"><TextInput label={M ? M.atakLabel : 'ΑΤΑΚ'} value={row.atak} onChange={v => onPatch({ atak: atakDigits(v) })} placeholder={M ? M.digits(ATAK_DIGITS) : `${ATAK_DIGITS} ψηφία`} inputMode="numeric" /></div>
+            <NumberInput label={M ? M.area : 'Επιφάνεια'} suffix={M ? M.m2 : 'τ.μ.'} value={row.sqm} onChange={v => onPatch({ sqm: v })} />
+            <NumberInput label={M ? M.storage : 'Βοηθητικοί χώροι'} suffix={M ? M.m2 : 'τ.μ.'} value={row.storageSqm} onChange={v => onPatch({ storageSqm: v })} />
+            <NumberInput label={M ? M.share : 'Ποσοστό'} suffix="%" value={row.pct} onChange={v => onPatch({ pct: v })} max={100} />
+            <TextInput label={M ? M.floorLabel : 'Όροφος'} value={row.floor} onChange={v => onPatch({ floor: v })} />
+            <TextInput label={M ? M.postcode : 'Τ.Κ.'} value={row.postcode} onChange={v => onPatch({ postcode: v.replace(/\D/g, '').slice(0, 5) })} inputMode="numeric" />
+            <TextInput label={M ? M.yearBuilt : 'Έτος κατασκευής'} value={row.yearBuilt} onChange={v => onPatch({ yearBuilt: v.replace(/\D/g, '').slice(0, 4) })} inputMode="numeric" />
           </div>
-          {extra && <span style={{ ...TT.caption, fontVariantNumeric: 'tabular-nums' }}>{extra}</span>}
-          {row.enfia != null && <span style={{ ...TT.caption, fontVariantNumeric: 'tabular-nums' }}>{`Ο φόρος της πράξης για αυτό το ακίνητο, ${fe(row.enfia)}, γράφεται ως ΕΝΦΙΑ του ακινήτου${isNew(row) ? '' : ', αν δεν έχει ήδη ποσό'}. Οι δόσεις βγαίνουν από το σύνολο της πράξης.`}</span>}
-          {row.enfia == null && row.tax != null && <span style={{ ...TT.caption, fontVariantNumeric: 'tabular-nums' }}>Τα ποσά των ακινήτων δεν βγάζουν το πληρωτέο της πράξης, συνήθως λόγω εκπτώσεων, προσαυξήσεων ή απαλλαγής. Γι’ αυτό ΕΝΦΙΑ ανά ακίνητο δεν γράφεται, μόνο το σύνολο.</span>}
-          {atakBad && <span style={{ ...TT.caption, color: 'var(--negative)' }}>{`Ο ΑΤΑΚ είναι ${ATAK_DIGITS} ψηφία.`}</span>}
+          {extra.length > 0 && <span style={{ ...TT.caption, fontVariantNumeric: 'tabular-nums' }}>{extra}</span>}
+          {row.enfia != null && <span style={{ ...TT.caption, fontVariantNumeric: 'tabular-nums' }}>{M ? M.enfiaLine(fe(row.enfia), !isNew(row)) : `Ο φόρος της πράξης για αυτό το ακίνητο, ${fe(row.enfia)}, γράφεται ως ΕΝΦΙΑ του ακινήτου${isNew(row) ? '' : ', αν δεν έχει ήδη ποσό'}. Οι δόσεις βγαίνουν από το σύνολο της πράξης.`}</span>}
+          {row.enfia == null && row.tax != null && <span style={{ ...TT.caption, fontVariantNumeric: 'tabular-nums' }}>{M ? M.noSplit : 'Τα ποσά των ακινήτων δεν βγάζουν το πληρωτέο της πράξης, συνήθως λόγω εκπτώσεων, προσαυξήσεων ή απαλλαγής. Γι’ αυτό ΕΝΦΙΑ ανά ακίνητο δεν γράφεται, μόνο το σύνολο.'}</span>}
+          {atakBad && <span style={{ ...TT.caption, color: 'var(--negative)' }}>{M ? M.atakBad(ATAK_DIGITS) : `Ο ΑΤΑΚ είναι ${ATAK_DIGITS} ψηφία.`}</span>}
         </div>
       )}
     </li>
@@ -311,14 +321,15 @@ export function PropertyRow({ row, index, known, onToggle, onPatch, rowId, force
 
 /** «Επιλογή όλων» και μετρητής, πάνω από τη λίστα. */
 export function SelectAll({ total, chosen, onAll }: { total: number; chosen: number; onAll: (on: boolean) => void }) {
+  const M = useAppEn('myaade');
   const all = chosen === total && total > 0;
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: T.sp.md, justifyContent: 'space-between', paddingLeft: T.sp.lg + 1, paddingRight: T.sp.lg + 1 }}>
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: T.sp.md }}>
-        <SelectBox checked={all} indeterminate={!all && chosen > 0} onChange={() => onAll(!all)} label="Επιλογή όλων" />
-        <span aria-hidden style={{ ...TT.caption, fontWeight: 600, color: 'var(--text-secondary)' }}>Επιλογή όλων</span>
+        <SelectBox checked={all} indeterminate={!all && chosen > 0} onChange={() => onAll(!all)} label={M ? M.selectAll : 'Επιλογή όλων'} />
+        <span aria-hidden style={{ ...TT.caption, fontWeight: 600, color: 'var(--text-secondary)' }}>{M ? M.selectAll : 'Επιλογή όλων'}</span>
       </span>
-      <span aria-live="polite" style={{ ...TT.caption, fontVariantNumeric: 'tabular-nums' }}>{`${chosen} από ${total} ${plural(total, 'επιλεγμένο', 'επιλεγμένα')}`}</span>
+      <span aria-live="polite" style={{ ...TT.caption, fontVariantNumeric: 'tabular-nums' }}>{M ? M.chosen(chosen, total) : `${chosen} από ${total} ${plural(total, 'επιλεγμένο', 'επιλεγμένα')}`}</span>
     </div>
   );
 }
@@ -332,14 +343,15 @@ export interface DoneSummary {
 }
 
 export function DoneView({ s, onUpgrade }: { s: DoneSummary; onUpgrade: () => void }) {
+  const M = useAppEn('myaade');
   const lines = [
-    s.created ? `${s.created} ${plural(s.created, 'νέο ακίνητο', 'νέα ακίνητα')}` : null,
-    s.filled ? `${s.filled} ${plural(s.filled, 'υπάρχον ενημερώθηκε', 'υπάρχοντα ενημερώθηκαν')}` : null,
-    s.enfia ? `ΕΝΦΙΑ ${s.enfia.year}: ${fe(s.enfia.total)} σε ${s.enfia.instalments} ${plural(s.enfia.instalments, 'δόση', 'δόσεις')}` : null,
+    s.created ? (M ? M.doneNew(s.created) : `${s.created} ${plural(s.created, 'νέο ακίνητο', 'νέα ακίνητα')}`) : null,
+    s.filled ? (M ? M.doneFilled(s.filled) : `${s.filled} ${plural(s.filled, 'υπάρχον ενημερώθηκε', 'υπάρχοντα ενημερώθηκαν')}`) : null,
+    s.enfia ? (M ? M.doneEnfia(s.enfia.year, fe(s.enfia.total), s.enfia.instalments) : `ΕΝΦΙΑ ${s.enfia.year}: ${fe(s.enfia.total)} σε ${s.enfia.instalments} ${plural(s.enfia.instalments, 'δόση', 'δόσεις')}`) : null,
   ].filter((x): x is string => !!x);
   return (
-    <CenterState tone="positive" title={lines.length ? 'Καταχωρήθηκε' : 'Τίποτα καινούργιο'}
-      info={lines.length ? undefined : 'Όλα όσα έχει η πράξη υπάρχουν ήδη στην εφαρμογή με τα ίδια στοιχεία.'}>
+    <CenterState tone="positive" title={lines.length ? (M ? M.saved : 'Καταχωρήθηκε') : (M ? M.nothingNew : 'Τίποτα καινούργιο')}
+      info={lines.length ? undefined : (M ? M.nothingNewInfo : 'Όλα όσα έχει η πράξη υπάρχουν ήδη στην εφαρμογή με τα ίδια στοιχεία.')}>
       {lines.length > 0 && (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'inline-flex', flexDirection: 'column', gap: T.sp.sm, textAlign: 'left' }}>
           {lines.map(l => (
@@ -352,8 +364,8 @@ export function DoneView({ s, onUpgrade }: { s: DoneSummary; onUpgrade: () => vo
       )}
       {s.leftOut > 0 && (
         <div style={{ width: '100%', textAlign: 'left' }}>
-          <Note tone="info" action={{ label: 'Δες τα πακέτα', onClick: onUpgrade }}>
-            {`${s.leftOut} ${plural(s.leftOut, 'ακίνητο δεν χωρά', 'ακίνητα δεν χωρούν')} στο πακέτο σου.`}
+          <Note tone="info" action={{ label: M ? M.plans : 'Δες τα πακέτα', onClick: onUpgrade }}>
+            {M ? M.leftOut(s.leftOut) : `${s.leftOut} ${plural(s.leftOut, 'ακίνητο δεν χωρά', 'ακίνητα δεν χωρούν')} στο πακέτο σου.`}
           </Note>
         </div>
       )}

@@ -59,7 +59,7 @@ function TabWait() {
 // να ξέρει τι να αφήσει έξω από το πακέτο του διακομιστή και μια μεταβλητή
 // δεν διαβάζεται στη μεταγλώττιση. Το αντίγραφο είναι απαίτηση του εργαλείου.
 
-export const TabFinances = dynamic(withAppEn(['expenses'], () => import('./TabFinances')), { loading: TabWait, ssr: false });
+export const TabFinances = dynamic(withAppEn(['expenses', 'contracts', 'budget', 'shell'], () => import('./TabFinances')), { loading: TabWait, ssr: false });
 export const TabCalendar = dynamic(withAppEn(['calendar', 'errors'], () => import('./TabCalendar')), { loading: TabWait, ssr: false });
 export const TabRentROI = dynamic(withAppEn(['returns', 'errors'], () => import('./TabRentROI')), { loading: TabWait, ssr: false });
 export const TabPricing = dynamic(withAppEn(['rental', 'errors'], () => import('./TabPricing')), { loading: TabWait, ssr: false });
@@ -85,5 +85,5 @@ export const PortfolioTab = dynamic(withAppEn(['portfolio', 'errors'], () => imp
 //
 // ΧΩΡΙΣ ΣΧΗΜΑ ΑΝΑΜΟΝΗΣ, ΕΠΙΤΗΔΕΣ. Ενα σκελετό μέσα σε παράθυρο που δεν έχει
 // ακόμη πλαίσιο θα ζωγράφιζε τρεις γκρίζες μπάρες στη μέση της οθόνης.
-export const AddPropertyWizard = dynamic(() => import('./AddPropertyWizard'), { ssr: false });
+export const AddPropertyWizard = dynamic(withAppEn(['wizard', 'shell', 'errors'], () => import('./AddPropertyWizard')), { ssr: false });
 export const DocumentScan = dynamic(withAppEn(['expenses'], () => import('./DocumentScan')), { ssr: false });

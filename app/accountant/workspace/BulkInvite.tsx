@@ -147,7 +147,7 @@ export default function BulkInvite({ db, label }: { db: SupabaseClient; label: R
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <Btn variant="ghost" onClick={() => { setOpen(false); setResults(null); }}>{A ? A.close : 'Κλείσιμο'}</Btn>
               <Btn variant="primary" onClick={() => void send()} disabled={busy || count === 0 || (allowance != null && invitesLeft(allowance) === 0)}>
-                {A ? (busy ? A.sending : A.sendTo(count)) : busy ? 'Αποστολή…' : count === 0 ? 'Στείλε' : count === 1 ? 'Στείλε σε 1' : `Στείλε σε ${count}`}
+                {A ? (busy ? A.sending : A.sendTo(count)) : busy ? 'Αποστολή…' : count === 0 ? 'Αποστολή' : count === 1 ? 'Αποστολή σε 1' : `Αποστολή σε ${count}`}
               </Btn>
             </div>
           </div>

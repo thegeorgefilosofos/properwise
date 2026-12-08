@@ -222,6 +222,17 @@ export async function similar(
     .eq('property_id', propertyId).eq('category', category).eq('amount', amount).eq('date', date).limit(limit));
 }
 
+/**
+ * Σε ποιο ακίνητο πήγαν οι δαπάνες κάθε εκδότη (ΑΦΜ). Η προεπιλογή ακινήτου
+ * στα «Από το myDATA» (lib/mydata/propertyMatch.ts).
+ */
+export async function propertiesBySupplier(
+  db: Db, userId: string, afms: string[], limit = 1000,
+): Promise<{ rows: { supplier_afm: string | null; property_id: string | null }[]; error: DbError | null }> {
+  const { data, error } = await scoped(db, 'supplier_afm,property_id').eq('user_id', userId).in('supplier_afm', afms).limit(limit);
+  return { rows: (data ?? []) as unknown as { supplier_afm: string | null; property_id: string | null }[], error: error as DbError | null };
+}
+
 /** Το καθολικό ΟΛΩΝ των ακινήτων ενός χρήστη — για το χαρτοφυλάκιο. */
 export async function ledgerOfUser<T = LedgerRowWithProperty>(
   db: Db, userId: string, from: string, columns = `${LEDGER_COLUMNS},property_id`,

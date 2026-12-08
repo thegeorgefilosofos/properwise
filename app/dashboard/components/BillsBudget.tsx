@@ -33,6 +33,8 @@ import { monthShort } from '@/lib/core/months';
 import { overdueWord, pendingWord, overWord, sumCents } from '@/lib/expenses/attention';
 import { STR_INDIVIDUAL_MAX_PROPERTIES } from '@/lib/billing/greekTax';
 import { YIELD_SHORT_LABELS, YIELD_PRE_TAX_SUB } from '@/lib/facts/labels';
+import { useAppEn } from '@/lib/i18n/appEn';
+import type { BudgetEn } from '@/lib/i18n/en/app/budget';
 
 /** Από πόσα βραχυχρόνια και πάνω η εκμίσθωση είναι επιχειρηματική (39Α ΚΦΕ). */
 const STR_BUSINESS_FROM = STR_INDIVIDUAL_MAX_PROPERTIES + 1;
@@ -66,12 +68,15 @@ const Chevron = ({ dir = 'right', size = 16 }: { dir?: 'right' | 'left' | 'down'
 
 export default function BillsBudget({ propertyId, userId = '', profileType = 'individual', onScan, onOpenLedger }: Props) {
   const b = useBudget({ propertyId, userId, profileType });
+  // Η ΑΓΓΛΙΚΗ ΟΘΟΝΗ (lib/i18n/en/app/budget.ts). Στα ελληνικά `null`.
+  const B = useAppEn('budget');
+  const payerText = (p: string) => (B ? B.payers[(PAYERS as readonly string[]).indexOf(p)] ?? p : p);
   const {
     isPro, budgets, catMonth, overBudget, _curYm, income, loanMonthly, rentalMode, strNights, recurring, monthItems,
     invReturns, strPropCount, taxPctAuto, loading, saving,
     demoBusy, setMonthOffset, collapsed, toggleCollapse, updateBudget, labelOverrides, activeCats, hiddenBaseCats,
     catBudget, masterBudget, addCategory, removeCategory, restoreCategory, demoIds, demo, setDemo,
-    removeDemo, renameCategory, excludedMap, excludeItem, unexcludeItem, patchExcl, exclAmountOf, catForecast,
+    removeDemo, renameCategory, catText, excludedMap, excludeItem, unexcludeItem, patchExcl, exclAmountOf, catForecast,
     forecastTotal, yearBars, catYtd, weekCats, weekTotalV, weekMax, rolloverOn, hasPrevMonth, carryIn,
     adjAvailable, _prevLabel, isCurMonth, viewYm, viewActuals, viewActualTotal, viewRecordedTotal, viewMonthLabel, viewItems,
     canGoNewer, canGoOlder, committedBills, monthlyCost, hasIncome, insights, dismissSuggestion,
@@ -102,7 +107,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
     );
   }
 
-  const newExpense = onScan ? <Btn variant="primary" onClick={onScan} className="bud-new">Νέα δαπάνη</Btn> : null;
+  const newExpense = onScan ? <Btn variant="primary" onClick={onScan} className="bud-new">{B ? B.newExpense : 'Νέα δαπάνη'}</Btn> : null;
 
   // ── ΚΕΦΑΛΙΔΑ ───────────────────────────────────────────────────────────
   // Το «προφίλ ιδιώτη» έφυγε: δεν είναι πληροφορία προϋπολογισμού. Η σημείωση
@@ -112,18 +117,18 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   const header = (
     <div className="bud-head">
       <h1 className="page-title bud-title" style={{ ...TT.display, margin: 0 }}>
-        Προϋπολογισμός<span className="bud-title-info"><InfoDot text={NOTE} label="Πώς μετράμε" /></span>
+        {B ? B.title : 'Προϋπολογισμός'}<span className="bud-title-info"><InfoDot text={B ? B.note : NOTE} label={B ? B.howWeCount : 'Πώς μετράμε'} /></span>
       </h1>
       {!loadError && (
-        <div className="bud-month" role="group" aria-label="Μήνας">
-          <IconBtn onClick={() => canGoOlder && setMonthOffset(o => o - 1)} disabled={!canGoOlder} label="Προηγούμενος μήνας"><Chevron dir="left" size={18} /></IconBtn>
+        <div className="bud-month" role="group" aria-label={B ? B.monthGroup : 'Μήνας'}>
+          <IconBtn onClick={() => canGoOlder && setMonthOffset(o => o - 1)} disabled={!canGoOlder} label={B ? B.prevMonth : 'Προηγούμενος μήνας'}><Chevron dir="left" size={18} /></IconBtn>
           <span className="bud-month-label" aria-live="polite">
             <span className="bud-m-long">{viewMonthLabel}</span>
-            <span className="bud-m-short" aria-hidden="true">{`${monthShort(Number(viewYm.slice(5, 7)) - 1)} ${viewYm.slice(0, 4)}`}</span>
+            <span className="bud-m-short" aria-hidden="true">{`${(B ? B.monthShort : monthShort)(Number(viewYm.slice(5, 7)) - 1)} ${viewYm.slice(0, 4)}`}</span>
           </span>
-          <IconBtn onClick={() => canGoNewer && setMonthOffset(o => o + 1)} disabled={!canGoNewer} label="Επόμενος μήνας"><Chevron size={18} /></IconBtn>
-          {!isCurMonth && <button type="button" className="bud-textbtn" onClick={() => setMonthOffset(0)}>Σήμερα</button>}
-          {saving && <span style={{ ...TT.caption, marginLeft: T.sp.sm }}>Αποθήκευση…</span>}
+          <IconBtn onClick={() => canGoNewer && setMonthOffset(o => o + 1)} disabled={!canGoNewer} label={B ? B.nextMonth : 'Επόμενος μήνας'}><Chevron size={18} /></IconBtn>
+          {!isCurMonth && <button type="button" className="bud-textbtn" onClick={() => setMonthOffset(0)}>{B ? B.today : 'Σήμερα'}</button>}
+          {saving && <span style={{ ...TT.caption, marginLeft: T.sp.sm }}>{B ? B.saving : 'Αποθήκευση…'}</span>}
         </div>
       )}
       {newExpense}
@@ -137,11 +142,11 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
         {header}
         <Card gap={false} style={{ maxWidth: 640 }}>
           <div role="alert" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: T.sp.md }}>
-            <h2 style={{ ...TT.h2, margin: 0 }}>Δεν φορτώθηκε ο προϋπολογισμός</h2>
+            <h2 style={{ ...TT.h2, margin: 0 }}>{B ? B.loadFailedTitle : 'Δεν φορτώθηκε ο προϋπολογισμός'}</h2>
             <p style={{ ...TT.body, color: 'var(--text-secondary)', margin: 0 }}>
-              Τα ποσά δεν είναι μηδέν, απλώς δεν τα βλέπουμε τώρα. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.
+              {B ? B.loadFailedBody : 'Τα ποσά δεν είναι μηδέν, απλώς δεν τα βλέπουμε τώρα. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.'}
             </p>
-            <Btn variant="secondary" onClick={retry}>Δοκίμασε ξανά</Btn>
+            <Btn variant="secondary" onClick={retry}>{B ? B.retry : 'Δοκίμασε ξανά'}</Btn>
           </div>
         </Card>
         <BudgetStyles />
@@ -163,8 +168,8 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   // μένει όπως ήταν, άδεια. Τα δεδομένα του παραδείγματος είναι τα ίδια.
   const demoBar = demoIds.length > 0 && !demo ? (
     <div className="bud-note">
-      <span style={{ ...TT.bodySm, color: 'var(--text-secondary)', flex: '1 1 200px' }}>Υπάρχουν δαπάνες δείγματος από παλιότερη έκδοση της εφαρμογής.</span>
-      <Btn variant="secondary" onClick={removeDemo} disabled={demoBusy}>{demoBusy ? 'Αφαίρεση…' : 'Αφαίρεση δείγματος'}</Btn>
+      <span style={{ ...TT.bodySm, color: 'var(--text-secondary)', flex: '1 1 200px' }}>{B ? B.demoLeftover : 'Υπάρχουν δαπάνες δείγματος από παλιότερη έκδοση της εφαρμογής.'}</span>
+      <Btn variant="secondary" onClick={removeDemo} disabled={demoBusy}>{demoBusy ? (B ? B.removing : 'Αφαίρεση…') : (B ? B.removeSample : 'Αφαίρεση δείγματος')}</Btn>
     </div>
   ) : null;
 
@@ -172,13 +177,13 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   const emptyCard = (
     <Card gap={false}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: T.sp.md }}>
-        <h2 style={{ ...TT.h2, margin: 0 }}>Ξεκίνα με έναν μηνιαίο στόχο</h2>
+        <h2 style={{ ...TT.h2, margin: 0 }}>{B ? B.emptyTitle : 'Ξεκίνα με έναν μηνιαίο στόχο'}</h2>
         <p style={{ ...TT.body, color: 'var(--text-secondary)', margin: 0 }}>
-          Βάλε πόσα θέλεις να ξοδεύεις τον μήνα για το ακίνητο ή καταχώρησε την πρώτη δαπάνη με τη «Νέα δαπάνη». Θα βλέπεις εδώ πού πάνε τα χρήματα.
+          {B ? B.emptyBody : 'Βάλε πόσα θέλεις να ξοδεύεις τον μήνα για το ακίνητο ή καταχώρησε την πρώτη δαπάνη με τη «Νέα δαπάνη». Θα βλέπεις εδώ πού πάνε τα χρήματα.'}
         </p>
         <div style={{ display: 'flex', alignItems: 'center', gap: T.sp.md, flexWrap: 'wrap' }}>
-          <Btn variant="secondary" onClick={() => setTargetOpen(true)}>Βάλε μηνιαίο στόχο</Btn>
-          <LinkBtn tone="quiet" onClick={() => setDemo(true)}>Δες ένα παράδειγμα</LinkBtn>
+          <Btn variant="secondary" onClick={() => setTargetOpen(true)}>{B ? B.setTarget : 'Βάλε μηνιαίο στόχο'}</Btn>
+          <LinkBtn tone="quiet" onClick={() => setDemo(true)}>{B ? B.seeExample : 'Δες ένα παράδειγμα'}</LinkBtn>
         </div>
       </div>
     </Card>
@@ -188,11 +193,11 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   const withEstimates = isCurMonth && viewActualTotal - viewRecordedTotal > 0.005;
   const prog = progress(viewActualTotal, masterBudget);
   const parts = [
-    { l: 'κρατήσεις εσόδου', v: incomeDeductions },
-    { l: 'πάγια', v: committedBills },
-    { l: 'δόση δανείου', v: loanMonthly },
+    { l: B ? B.parts.deductions : 'κρατήσεις εσόδου', v: incomeDeductions },
+    { l: B ? B.parts.fixed : 'πάγια', v: committedBills },
+    { l: B ? B.parts.loan : 'δόση δανείου', v: loanMonthly },
   ].filter(p => p.v > 0.004);
-  const listOf = (xs: string[]) => xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} και ${xs[xs.length - 1]}`;
+  const listOf = (xs: string[]) => B ? B.list(xs) : xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} και ${xs[xs.length - 1]}`;
   const hero = (
     <Card gap={false}>
       <div className="bud-hero-top">
@@ -203,14 +208,14 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
         {/* ΤΟ «ΚΑΤΑΧΩΡΗΜΕΝΕΣ · ΜΗΝΙΑΙΟ ΜΕΡΙΔΙΟ» ΠΗΓΕ ΣΤΟ ⓘ («πιο απλό», 29/11/2026):
             μία πρόταση κάτω από το ποσό που την ήθελε όποιος ρωτούσε «από πού». */}
         <span style={{ ...TT.label, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          {withEstimates ? 'Αναλογεί στον μήνα' : 'Ξόδεψες'}
-          {withEstimates && <InfoDot label="Από τι βγαίνει" text={`Καταχωρημένες ${feAuto(viewRecordedTotal)} · μηνιαίο μερίδιο όσων δεν καταχωρήθηκαν ${feAuto(viewActualTotal - viewRecordedTotal)}`} />}
+          {withEstimates ? (B ? B.forMonth : 'Αναλογεί στον μήνα') : (B ? B.spent : 'Ξόδεψες')}
+          {withEstimates && <InfoDot label={B ? B.whereFrom : 'Από τι βγαίνει'} text={B ? B.breakdown(feAuto(viewRecordedTotal), feAuto(viewActualTotal - viewRecordedTotal)) : `Καταχωρημένες ${feAuto(viewRecordedTotal)} · μηνιαίο μερίδιο όσων δεν καταχωρήθηκαν ${feAuto(viewActualTotal - viewRecordedTotal)}`} />}
         </span>
-        {masterBudget != null && <button type="button" className="bud-textbtn" onClick={() => setTargetOpen(true)}>Αλλαγή στόχου</button>}
+        {masterBudget != null && <button type="button" className="bud-textbtn" onClick={() => setTargetOpen(true)}>{B ? B.changeTarget : 'Αλλαγή στόχου'}</button>}
       </div>
       <div className="bud-hero-fig">
         <span className="bud-big">{feAuto(viewActualTotal)}</span>
-        <span style={{ ...TT.body, color: 'var(--text-secondary)' }}>{masterBudget != null ? <>από <span className="bud-num">{feAuto(masterBudget)}</span></> : 'χωρίς στόχο'}</span>
+        <span style={{ ...TT.body, color: 'var(--text-secondary)' }}>{masterBudget != null ? <>{B ? B.of : 'από '}<span className="bud-num">{feAuto(masterBudget)}</span></> : (B ? B.noTarget : 'χωρίς στόχο')}</span>
       </div>
       {prog ? (
         <>
@@ -218,23 +223,23 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
             <span style={{ width: `${prog.bar}%`, background: prog.over ? 'var(--negative)' : BAR_FILL }} />
           </div>
           <div className="bud-hero-cap">
-            <span className="bud-num">{fpRate(prog.pct)} του στόχου</span>
+            <span className="bud-num">{B ? B.ofTarget(fpRate(prog.pct)) : `${fpRate(prog.pct)} του στόχου`}</span>
             <span className="bud-num" style={{ color: prog.over ? 'var(--negative)' : 'var(--text-secondary)', fontWeight: 600 }}>
-              {prog.over ? `Υπέρβαση ${feAuto(-prog.left)}` : `Μένουν ${feAuto(prog.left)}`}
+              {prog.over ? (B ? B.over(feAuto(-prog.left)) : `Υπέρβαση ${feAuto(-prog.left)}`) : (B ? B.left(feAuto(prog.left)) : `Μένουν ${feAuto(prog.left)}`)}
             </span>
           </div>
         </>
       ) : (
         <div style={{ marginTop: T.sp.md }}>
-          <Btn variant="secondary" onClick={() => setTargetOpen(true)}>Βάλε μηνιαίο στόχο</Btn>
+          <Btn variant="secondary" onClick={() => setTargetOpen(true)}>{B ? B.setTarget : 'Βάλε μηνιαίο στόχο'}</Btn>
         </div>
       )}
       {isCurMonth && Math.abs(forecastTotal - viewActualTotal) > 0.005 && (
-        <div style={{ ...TT.caption, marginTop: T.sp.sm }}>Με τον ρυθμό ως τώρα, ο μήνας κλείνει στα <span className="bud-num">{feAuto(forecastTotal)}</span>.</div>
+        <div style={{ ...TT.caption, marginTop: T.sp.sm }}>{B ? B.pace : 'Με τον ρυθμό ως τώρα, ο μήνας κλείνει στα '}<span className="bud-num">{feAuto(forecastTotal)}</span>.</div>
       )}
       {isCurMonth && rolloverOn && hasPrevMonth && carryIn !== 0 && (
         <div style={{ ...TT.caption, marginTop: T.sp.xs }}>
-          Μεταφορά από τον {_prevLabel} <span className="bud-num">{carryIn > 0 ? '+' : ''}{feAuto(carryIn)}</span> · πραγματικά διαθέσιμα <span className="bud-num">{feAuto(adjAvailable)}</span>
+          {B ? B.carry(_prevLabel) : `Μεταφορά από τον ${_prevLabel} `}<span className="bud-num">{carryIn > 0 ? '+' : ''}{feAuto(carryIn)}</span>{B ? B.available : ' · πραγματικά διαθέσιμα '}<span className="bud-num">{feAuto(adjAvailable)}</span>
         </div>
       )}
       {isCurMonth && (hasIncome || monthlyCost > 0) && (
@@ -243,9 +248,13 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
         // στο ποσό και έπιαναν τέσσερις σειρές, με το ⓘ στη μέση του κειμένου.
         <div className="bud-hero-cash">
             <div className="bud-cash-label" style={{ ...TT.bodySm, color: 'var(--text-primary)' }}>
-              {hasIncome ? (isPro ? 'Ταμειακή ροή του μήνα' : 'Διαθέσιμο του μήνα') : 'Μηνιαίο κόστος ακινήτου'}
+              {hasIncome ? (isPro ? (B ? B.cashLabel.pro : 'Ταμειακή ροή του μήνα') : (B ? B.cashLabel.owner : 'Διαθέσιμο του μήνα')) : (B ? B.cashLabel.cost : 'Μηνιαίο κόστος ακινήτου')}
               {/* Η ΣΥΝΘΕΣΗ ΜΕ ΤΑ ΠΟΣΑ ΜΠΗΚΕ ΣΤΟ ⓘ ΠΟΥ ΗΤΑΝ ΗΔΗ ΔΙΠΛΑ («πιο απλό»). */}
-              <InfoDot text={`${hasIncome
+              <InfoDot text={B ? `${hasIncome
+                ? B.cashInfo.income(rentalMode === 'short_term', feAuto(income), listOf(parts.map(p => `${p.l} ${feAuto(p.v)}`)))
+                : B.cashInfo.costs(listOf(parts.map(p => `${p.l} ${feAuto(p.v)}`)))} ${hasIncome
+                ? (waterfall ? B.cashInfo.waterfall : B.cashInfo.rent)
+                : B.cashInfo.fixed}` : `${hasIncome
                 ? `${rentalMode === 'short_term' ? 'Εισπράξεις' : 'Ενοίκιο'} ${feAuto(income)}${parts.length ? ` μείον ${listOf(parts.map(p => `${p.l} ${feAuto(p.v)}`))}` : ''}.`
                 : `${listOf(parts.map(p => `${p.l} ${feAuto(p.v)}`))}.`} ${hasIncome
                 ? (waterfall ? 'Εισπράξεις μετά την προμήθεια και την εκτίμηση φόρου, μείον πάγια και δόση δανείου. Ενδεικτικό.' : 'Ενοίκιο του μήνα μείον πάγια και δόση δανείου, προ φόρου. Ενδεικτικό.')
@@ -271,16 +280,16 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   // σημερινές οφειλές δίπλα στην υπέρβαση του Οκτωβρίου. Μετρά πλέον κι αυτή
   // τον τρέχοντα μήνα και η κάρτα το λέει.
   const attnRows: { key: string; label: string; amount: number | null; tone: string; go: () => void }[] = [];
-  if (attention.overdue.n > 0) attnRows.push({ key: 'overdue', label: overdueWord(attention.overdue.n), amount: attention.overdue.sum, tone: 'var(--warning)', go: () => onOpenLedger?.({ kind: 'overdue' }) });
-  if (attention.pending.n > 0) attnRows.push({ key: 'pending', label: pendingWord(attention.pending.n), amount: attention.pending.sum, tone: 'var(--text-tertiary)', go: () => onOpenLedger?.({ kind: 'pending' }) });
+  if (attention.overdue.n > 0) attnRows.push({ key: 'overdue', label: B ? B.overdue(attention.overdue.n) : overdueWord(attention.overdue.n), amount: attention.overdue.sum, tone: 'var(--warning)', go: () => onOpenLedger?.({ kind: 'overdue' }) });
+  if (attention.pending.n > 0) attnRows.push({ key: 'pending', label: B ? B.pending(attention.pending.n) : pendingWord(attention.pending.n), amount: attention.pending.sum, tone: 'var(--text-tertiary)', go: () => onOpenLedger?.({ kind: 'pending' }) });
   // ΕΝΑΣ ΑΡΙΘΜΟΣ ΥΠΕΡΒΑΣΗΣ ΣΤΗΝ ΟΘΟΝΗ. Το άθροισμα των υπερβάσεων ανά κατηγορία
   // (+251€) διαφωνούσε με την «Υπέρβαση 129,99€» της κάρτας από πάνω, που είναι
   // σύνολο έναντι στόχου. Η γραμμή λέει μόνο πόσες· τα ποσά είναι στη λίστα.
-  if (overBudget.length > 0) attnRows.push({ key: 'over', label: overWord(overBudget.length), amount: null, tone: 'var(--negative)',
+  if (overBudget.length > 0) attnRows.push({ key: 'over', label: B ? B.overCats(overBudget.length) : overWord(overBudget.length), amount: null, tone: 'var(--negative)',
     go: () => onOpenLedger?.({ kind: 'buckets', buckets: overBudget.map(c => c.key), month: _curYm, label: overBudget.map(c => c.label).join(', ') }) });
   const strWarn = !isPro && strPropCount >= STR_BUSINESS_FROM;
   // «Ανεξόφλητες» μόνο όταν όλες οι γραμμές είναι ανεξόφλητες· αλλιώς ουδέτερο.
-  const attnTitle = !strWarn && attnRows.length > 0 && attnRows.every(r => r.key !== 'over') ? UNPAID_LABEL : 'Θέλουν προσοχή';
+  const attnTitle = !strWarn && attnRows.length > 0 && attnRows.every(r => r.key !== 'over') ? (B ? B.unpaid : UNPAID_LABEL) : (B ? B.attention : 'Θέλουν προσοχή');
   const attentionBlock = (attnRows.length > 0 || strWarn) ? (
     <Card gap={false}>
       <section aria-label={attnTitle}>
@@ -299,10 +308,11 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
             ))}
           </ul>
         )}
-        {notifyOn && overBudget.length > 0 && <div style={{ ...TT.caption, marginTop: T.sp.sm }}>Θα λάβεις υπενθύμιση με email και στο Ημερολόγιο.</div>}
+        {notifyOn && overBudget.length > 0 && <div style={{ ...TT.caption, marginTop: T.sp.sm }}>{B ? B.reminder : 'Θα λάβεις υπενθύμιση με email και στο Ημερολόγιο.'}</div>}
         {strWarn && (
           <p style={{ ...TT.bodySm, margin: attnRows.length ? `${T.sp.md}px 0 0` : 0 }}>
-            Έχεις <strong style={{ color: 'var(--text-primary)' }}>{strPropCount} βραχυχρόνια ακίνητα</strong>. Από {STR_BUSINESS_FROM} και πάνω η δραστηριότητα θεωρείται επιχειρηματική, με υποχρεώσεις ΦΠΑ, ΕΦΚΑ και προκαταβολής φόρου. Δες τη Λογιστική ή ρώτα τον λογιστή σου.
+            {B ? (() => { const [a, s, c] = B.strWarn(strPropCount, STR_BUSINESS_FROM); return <>{a}<strong style={{ color: 'var(--text-primary)' }}>{s}</strong>{c}</>; })() : <>
+            Έχεις <strong style={{ color: 'var(--text-primary)' }}>{strPropCount} βραχυχρόνια ακίνητα</strong>. Από {STR_BUSINESS_FROM} και πάνω η δραστηριότητα θεωρείται επιχειρηματική, με υποχρεώσεις ΦΠΑ, ΕΦΚΑ και προκαταβολής φόρου. Δες τη Λογιστική ή ρώτα τον λογιστή σου.</>}
           </p>
         )}
       </section>
@@ -330,7 +340,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
     // Η υπέρβαση τη λένε η κόκκινη ράβδος και το κόκκινο ποσό· γραμμένη και ως
     // τρίτη σειρά ήταν το ίδιο πράγμα τρεις φορές. Μένει μόνο για τον αναγνώστη
     // οθόνης. Η πρόβλεψη δεν φαίνεται αλλού, οπότε κρατά τη λέξη της.
-    const status = !over && r.projectedOver ? 'προβλεπόμενη υπέρβαση' : '';
+    const status = !over && r.projectedOver ? (B ? B.projectedOver : 'προβλεπόμενη υπέρβαση') : '';
     return (
       // ΤΟ ΚΟΥΜΠΙ ΕΙΝΑΙ ΤΟ ΟΝΟΜΑ, Η ΕΠΙΦΑΝΕΙΑ ΕΙΝΑΙ ΟΛΗ Η ΣΕΙΡΑ. Ως κουμπί σε όλη
       // τη σειρά, ο αναγνώστης οθόνης διάβαζε «Υπηρεσίες και ΕΝΦΙΑ12,95€χωρίς
@@ -343,15 +353,15 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
         <span id={`bud-amt-${r.key}`} className="bud-cat-amt bud-num">
           <span style={{ color: over ? 'var(--negative)' : r.actual > 0 ? 'var(--text-primary)' : 'var(--text-tertiary)', fontWeight: r.actual > 0 ? 600 : 400 }}>{feAuto(r.actual)}</span>
           {r.target != null && <span style={{ color: 'var(--text-tertiary)' }}> / {feAuto(r.target)}</span>}
-          {over && <span className="sr-only">, υπέρβαση {feAuto(r.actual - (r.target ?? 0))}</span>}
-          {!p && <span className="sr-only">, χωρίς στόχο</span>}
+          {over && <span className="sr-only">{B ? B.overSr(feAuto(r.actual - (r.target ?? 0))) : `, υπέρβαση ${feAuto(r.actual - (r.target ?? 0))}`}</span>}
+          {!p && <span className="sr-only">{B ? B.noTargetSr : ', χωρίς στόχο'}</span>}
           {status && <span className="sr-only">, {status}</span>}
         </span>
         <span className="bud-cat-chev" aria-hidden="true"><Chevron size={16} /></span>
         <span className="bud-cat-line" aria-hidden="true">
           {p
             ? <span className="bud-bar"><span style={{ width: `${p.bar}%`, background: over ? 'var(--negative)' : BAR_FILL }} /></span>
-            : <span style={{ ...TT.caption }}>χωρίς στόχο</span>}
+            : <span style={{ ...TT.caption }}>{B ? B.noTarget : 'χωρίς στόχο'}</span>}
         </span>
         {status && <span className="bud-cat-status" aria-hidden="true" style={{ color: 'var(--text-tertiary)' }}>{status}</span>}
       </li>
@@ -359,26 +369,26 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   };
   const categories = (
     <Card gap={false}>
-      <SecHdr label="Ανά κατηγορία" info={<InfoDot text="Πάτησε μια κατηγορία για να δεις τις κινήσεις της, να αλλάξεις τον στόχο ή να εξαιρέσεις κάτι. Οι αλλαγές αποθηκεύονται μόνες τους." />} />
+      <SecHdr label={B ? B.byCategory : 'Ανά κατηγορία'} info={<InfoDot text={B ? B.byCategoryInfo : 'Πάτησε μια κατηγορία για να δεις τις κινήσεις της, να αλλάξεις τον στόχο ή να εξαιρέσεις κάτι. Οι αλλαγές αποθηκεύονται μόνες τους.'} />} />
       <ul className="bud-cats">
         {active.map(catRow)}
         {showIdle && idle.map(catRow)}
         {hiddenSum > 0.004 && (
           <li className="bud-hidden-row">
-            <span>Κρυμμένες κατηγορίες</span>
+            <span>{B ? B.hiddenCats : 'Κρυμμένες κατηγορίες'}</span>
             <span className="bud-num">{feAuto(hiddenSum)}</span>
           </li>
         )}
       </ul>
-      {active.length === 0 && !showIdle && <p style={{ ...TT.bodySm, margin: 0 }}>Καμία κίνηση αυτόν τον μήνα.</p>}
+      {active.length === 0 && !showIdle && <p style={{ ...TT.bodySm, margin: 0 }}>{B ? B.noActivity : 'Καμία κίνηση αυτόν τον μήνα.'}</p>}
       {/* Η ΚΥΡΙΑ ΕΝΕΡΓΕΙΑ ΠΡΩΤΗ, ΑΡΙΣΤΕΡΑ. Στο τηλέφωνο η κάτω δεξιά γωνία ανήκει
           στο πλωτό κουμπί της Νόας: δεξιά στοιχισμένο, το «+ Νέα κατηγορία»
           καθόταν από κάτω του (e2e-noa-cover). Στον υπολογιστή η σειρά αντιστρέφεται. */}
       <div className="bud-cats-foot">
-        <button type="button" className="bud-textbtn bud-textbtn-accent" onClick={() => setAddOpen(true)}>Νέα κατηγορία</button>
+        <button type="button" className="bud-textbtn bud-textbtn-accent" onClick={() => setAddOpen(true)}>{B ? B.newCategory : 'Νέα κατηγορία'}</button>
         {idle.length > 0 && (
           <button type="button" className="bud-textbtn" onClick={() => setShowIdle(v => !v)} aria-expanded={showIdle}>
-            {showIdle ? 'Λιγότερες κατηγορίες' : `Δείξε ${idle.length} χωρίς κινήσεις`}
+            {showIdle ? (B ? B.fewer : 'Λιγότερες κατηγορίες') : (B ? B.showIdle(idle.length) : `Δείξε ${idle.length} χωρίς κινήσεις`)}
           </button>
         )}
       </div>
@@ -404,30 +414,30 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
     const sug = suggestTarget(hist);
     return (
       <Modal open onClose={closeSheet} size="sm" title={sheetCat.label}
-        subtitle={<span className="bud-num">{feAuto(actual)}{target != null ? ` από ${feAuto(target)}` : ', χωρίς στόχο'}</span>}
+        subtitle={<span className="bud-num">{feAuto(actual)}{target != null ? (B ? B.ofTargetSub(feAuto(target)) : ` από ${feAuto(target)}`) : (B ? B.noTargetSub : ', χωρίς στόχο')}</span>}
         footer={<>
           {/* Η ΑΦΑΙΡΕΣΗ ΛΕΕΙ ΤΙ ΑΦΑΙΡΕΙ, ΜΕ ΚΟΚΚΙΝΟ, ΜΑΚΡΙΑ ΑΠΟ ΤΟ «ΤΕΛΟΣ». Δεν
               ρωτά: η αναίρεση έρχεται με το μήνυμα (removeCategory). */}
           <span className="bud-sheet-danger">
-            <button type="button" className="bud-textbtn bud-textbtn-danger" onClick={() => { setNameDraft(null); setSheetKey(null); removeCategory(key); }}>Αφαίρεση κατηγορίας</button>
+            <button type="button" className="bud-textbtn bud-textbtn-danger" onClick={() => { setNameDraft(null); setSheetKey(null); removeCategory(key); }}>{B ? B.removeCategory : 'Αφαίρεση κατηγορίας'}</button>
           </span>
-          <Btn variant="primary" onClick={closeSheet}>Τέλος</Btn>
+          <Btn variant="primary" onClick={closeSheet}>{B ? B.done : 'Τέλος'}</Btn>
         </>}>
         <div style={{ display: 'grid', gap: T.sp.md }}>
-          <NumberInput label="Μηνιαίος στόχος" value={budgets[key] ?? ''} onChange={v => updateBudget(key, v)} suffix="€" optional min={0} />
+          <NumberInput label={B ? B.monthlyTarget : 'Μηνιαίος στόχος'} value={budgets[key] ?? ''} onChange={v => updateBudget(key, v)} suffix="€" optional min={0} />
           <div style={{ ...TT.caption, marginTop: -4 }}>
-            Άφησε κενό για κατηγορία χωρίς στόχο.
-            {sug != null && sug !== target && <> <LinkBtn onClick={() => updateBudget(key, String(sug))}>{`Βάλε τον μέσο όρο: ${feAuto(sug)}`}</LinkBtn></>}
+            {B ? B.leaveEmpty : 'Άφησε κενό για κατηγορία χωρίς στόχο.'}
+            {sug != null && sug !== target && <> <LinkBtn onClick={() => updateBudget(key, String(sug))}>{B ? B.averageCta(feAuto(sug)) : `Βάλε τον μέσο όρο: ${feAuto(sug)}`}</LinkBtn></>}
           </div>
           <div onBlur={commitName}>
-            <TextInput label="Όνομα" value={nameDraft ?? sheetCat.label} onChange={setNameDraft} />
+            <TextInput label={B ? B.name : 'Όνομα'} value={nameDraft ?? sheetCat.label} onChange={setNameDraft} />
           </div>
         </div>
         <div>
-          <h3 style={{ ...TT.label, color: 'var(--text-primary)', margin: 0 }}>Κινήσεις του μήνα</h3>
-          <p style={{ ...TT.caption, margin: `2px 0 ${T.sp.sm}px` }}>Κλείσε τον διακόπτη σε ό,τι δεν θέλεις να μετρά, π.χ. αν το πλήρωσε άλλος.</p>
+          <h3 style={{ ...TT.label, color: 'var(--text-primary)', margin: 0 }}>{B ? B.monthTx : 'Κινήσεις του μήνα'}</h3>
+          <p style={{ ...TT.caption, margin: `2px 0 ${T.sp.sm}px` }}>{B ? B.monthTxHint : 'Κλείσε τον διακόπτη σε ό,τι δεν θέλεις να μετρά, π.χ. αν το πλήρωσε άλλος.'}</p>
           {items.length === 0
-            ? <p style={{ ...TT.bodySm, margin: 0 }}>Καμία κίνηση σε αυτή την κατηγορία.</p>
+            ? <p style={{ ...TT.bodySm, margin: 0 }}>{B ? B.noTx : 'Καμία κίνηση σε αυτή την κατηγορία.'}</p>
             : <ul className="bud-items">{items.map(it => itemRow(it))}</ul>}
         </div>
       </Modal>
@@ -439,17 +449,18 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
     const isEx = !!ex;
     const excl = exclAmountOf(it.id, it.amount);
     const partial = isEx && ex?.amount != null && ex.amount > 0 && ex.amount < it.amount;
-    const name = `${it.label} ${fd(it.date)}`;
+    const label = catText(it.label);
+    const name = `${label} ${fd(it.date)}`;
     const amtVal = exclAmtDraft[it.id] ?? (ex?.amount != null ? String(ex.amount) : '');
     return (
       <li key={it.id} className="bud-item">
         <div className="bud-item-row">
           <div style={{ minWidth: 0 }}>
-            <div className="bud-ellipsis" style={{ ...TT.bodySm, color: isEx ? 'var(--text-tertiary)' : 'var(--text-primary)' }}>{it.label}</div>
-            <div style={{ ...TT.caption }} className="bud-num">{fd(it.date)}{it.paid ? '' : ' · εκκρεμεί'}{isEx ? (partial ? ` · μετρά ${feAuto(Math.max(0, it.amount - excl))}` : ' · δεν μετρά') : ''}</div>
+            <div className="bud-ellipsis" style={{ ...TT.bodySm, color: isEx ? 'var(--text-tertiary)' : 'var(--text-primary)' }}>{label}</div>
+            <div style={{ ...TT.caption }} className="bud-num">{fd(it.date)}{it.paid ? '' : (B ? B.pendingTag : ' · εκκρεμεί')}{isEx ? (partial ? (B ? B.countsOnly(feAuto(Math.max(0, it.amount - excl))) : ` · μετρά ${feAuto(Math.max(0, it.amount - excl))}`) : (B ? B.notCounted : ' · δεν μετρά')) : ''}</div>
           </div>
           <span className="bud-num" style={{ ...TT.bodySm, fontWeight: 600, color: isEx ? 'var(--text-tertiary)' : 'var(--text-primary)', textDecoration: isEx && !partial ? 'line-through' : 'none', whiteSpace: 'nowrap' }}>{feAuto(it.amount)}</span>
-          <Toggle on={!isEx} ariaLabel={`${name}: μετρά στον προϋπολογισμό`}
+          <Toggle on={!isEx} ariaLabel={B ? B.countsToggle(name) : `${name}: μετρά στον προϋπολογισμό`}
             onChange={() => {
               if (isEx) { unexcludeItem(it.id); setExclAmtDraft(d => { const n = { ...d }; delete n[it.id]; return n; }); }
               // Χωρίς μήνυμα: ο διακόπτης ΕΙΝΑΙ η αναίρεση και το μήνυμα σκέπαζε τη λίστα.
@@ -458,11 +469,11 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
         </div>
         {isEx && (
           <div className="bud-item-excl">
-            <CustomSelect label="Λόγος" value={ex?.payer ?? ''} onChange={v => patchExcl(it.id, { payer: v })}
-              options={[{ value: '', label: 'Χωρίς λόγο' }, ...PAYERS.map(p => ({ value: p, label: `Πληρώνει: ${p}` }))]} />
-            <NumberInput label="Ποσό που εξαιρείται" value={amtVal} suffix="€" optional min={0}
+            <CustomSelect label={B ? B.reason : 'Λόγος'} value={ex?.payer ?? ''} onChange={v => patchExcl(it.id, { payer: v })}
+              options={[{ value: '', label: B ? B.noReason : 'Χωρίς λόγο' }, ...PAYERS.map(p => ({ value: p, label: B ? B.paidBy(payerText(p)) : `Πληρώνει: ${p}` }))]} />
+            <NumberInput label={B ? B.excludedAmount : 'Ποσό που εξαιρείται'} value={amtVal} suffix="€" optional min={0}
               onChange={v => { setExclAmtDraft(d => ({ ...d, [it.id]: v })); const n = Number(String(v).replace(',', '.')); patchExcl(it.id, { amount: Number.isFinite(n) && n > 0 ? n : undefined }); }} />
-            <div style={{ ...TT.caption, gridColumn: '1 / -1' }}>Κενό ποσό: δεν μετρά καθόλου.</div>
+            <div style={{ ...TT.caption, gridColumn: '1 / -1' }}>{B ? B.emptyExcludes : 'Κενό ποσό: δεν μετρά καθόλου.'}</div>
           </div>
         )}
       </li>
@@ -473,14 +484,14 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   const targetSheet = targetOpen && (
     <TargetSheet initial={budgets.total ?? (masterBudget != null ? String(masterBudget) : (suggestedTotal != null ? String(suggestedTotal) : ''))}
       suggested={suggestedTotal} hasExplicit={!!budgets.total} sumOfCats={(() => { const s = activeCats.map(c => catBudget(c.key)).filter((v): v is number => v != null); return s.length ? sumCents(s) : null; })()}
-      onClose={() => setTargetOpen(false)}
-      onSave={v => { updateBudget('total', v); setTargetOpen(false); notify(v ? 'Ο μηνιαίος στόχος αποθηκεύτηκε' : 'Ο συνολικός στόχος αφαιρέθηκε'); }} />
+      onClose={() => setTargetOpen(false)} B={B}
+      onSave={v => { updateBudget('total', v); setTargetOpen(false); notify(v ? (B ? B.targetSaved : 'Ο μηνιαίος στόχος αποθηκεύτηκε') : (B ? B.targetRemoved : 'Ο συνολικός στόχος αφαιρέθηκε')); }} />
   );
 
   // ── ΝΕΑ ΚΑΤΗΓΟΡΙΑ ────────────────────────────────────────────────────────────
   const addSheet = addOpen && (
     <AddCategorySheet hidden={hiddenBaseCats.map(c => ({ key: c.key, label: labelOverrides[c.key] ?? c.label }))}
-      onClose={() => setAddOpen(false)} onAdd={n => { addCategory(n); setAddOpen(false); }} onRestore={k => { restoreCategory(k); setAddOpen(false); }} />
+      onClose={() => setAddOpen(false)} onAdd={n => { addCategory(n); setAddOpen(false); }} onRestore={k => { restoreCategory(k); setAddOpen(false); }} B={B} />
   );
 
   // ── ΕΤΗΣΙΑ ΕΙΚΟΝΑ ────────────────────────────────────────────────────────────
@@ -491,53 +502,53 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   const yearPace = monthsElapsed > 0 ? (ytdActual / monthsElapsed) * 12 : 0;
   const annualCard = (Object.keys(monthTotals).length > 0) && (
     <Card gap={false}>
-      <SecHdr label="Ετήσια εικόνα" right={<span className="bud-num" style={{ ...TT.caption }}>{String(new Date().getFullYear())}</span>} />
+      <SecHdr label={B ? B.annual : 'Ετήσια εικόνα'} right={<span className="bud-num" style={{ ...TT.caption }}>{String(new Date().getFullYear())}</span>} />
       <div className="bud-kv">
-        <span>Από την αρχή του έτους</span>
+        <span>{B ? B.ytd : 'Από την αρχή του έτους'}</span>
         <span className="bud-num"><strong style={{ color: 'var(--text-primary)' }}>{feAuto(ytdActual)}</strong>{ytdTarget != null && <span style={{ color: 'var(--text-tertiary)' }}> / {feAuto(ytdTarget)}</span>}</span>
       </div>
       {ytdProg && <div className="bud-bar" style={{ margin: `${T.sp.sm}px 0` }} aria-hidden="true"><span style={{ width: `${ytdProg.bar}%`, background: ytdProg.over ? 'var(--negative)' : BAR_FILL }} /></div>}
       <div className="bud-kv">
-        <span>Με αυτόν τον ρυθμό, το έτος κλείνει στα</span>
+        <span>{B ? B.yearPace : 'Με αυτόν τον ρυθμό, το έτος κλείνει στα'}</span>
         <span className="bud-num" style={{ color: masterBudget != null && yearPace > yearly(masterBudget) ? 'var(--negative)' : 'var(--text-primary)', fontWeight: 600 }}>{feAuto(yearPace)}</span>
       </div>
-      {masterBudget != null && <div className="bud-kv"><span>Στόχος έτους</span><span className="bud-num">{feAuto(yearly(masterBudget))}</span></div>}
+      {masterBudget != null && <div className="bud-kv"><span>{B ? B.yearTarget : 'Στόχος έτους'}</span><span className="bud-num">{feAuto(yearly(masterBudget))}</span></div>}
       {yearBars.some(x => x.value > 0) && <div style={{ marginTop: T.sp.lg }}><MonthBars data={yearBars} activeYm={viewYm} /></div>}
-      {!wide && catYtd.length > 0 && <div style={{ marginTop: T.sp.lg }}><Donut slices={catYtd} /></div>}
+      {!wide && catYtd.length > 0 && <div style={{ marginTop: T.sp.lg }}><Donut slices={catYtd} words={B ? { other: B.otherCats, total: B.total } : undefined} /></div>}
     </Card>
   );
 
   // ── ΕΠΑΝΑΛΑΜΒΑΝΟΜΕΝΕΣ ────────────────────────────────────────────────────────
   // Η κεφαλίδα λέει μόνο το μηνιαίο· το ετήσιο είναι ×12 του ΙΔΙΟΥ αθροίσματος,
   // όχι άθροισμα στρογγυλεμένων ετήσιων (1.728,00 έναντι 1.727,88).
-  const cad = (c: RecurringCharge['cadence']) => c === 'monthly' ? 'Κάθε μήνα' : c === 'bimonthly' ? 'Κάθε δύο μήνες' : c === 'quarterly' ? 'Κάθε τρίμηνο' : c === 'yearly' ? 'Κάθε χρόνο' : 'Ακανόνιστα';
+  const cad = (c: RecurringCharge['cadence']) => B ? B.cadence[c] ?? B.cadence.irregular : c === 'monthly' ? 'Κάθε μήνα' : c === 'bimonthly' ? 'Κάθε δύο μήνες' : c === 'quarterly' ? 'Κάθε τρίμηνο' : c === 'yearly' ? 'Κάθε χρόνο' : 'Ακανόνιστα';
   const recMonthly = sumCents(recurring.map(r => r.monthlyEquivalent));
   const recurringCard = recurring.length > 0 && (
     <Card gap={false}>
-      <SecHdr label="Επαναλαμβανόμενες χρεώσεις" info={<InfoDot text="Συνδρομές και πάγια που εντοπίζονται από τις καταχωρημένες δαπάνες σου, όταν ο ίδιος πάροχος επαναλαμβάνεται σε πολλούς μήνες." />}
-        right={<span className="bud-num" style={{ ...TT.caption }}>{feAuto(recMonthly)}/μήνα</span>} />
+      <SecHdr label={B ? B.recurring : 'Επαναλαμβανόμενες χρεώσεις'} info={<InfoDot text={B ? B.recurringInfo : 'Συνδρομές και πάγια που εντοπίζονται από τις καταχωρημένες δαπάνες σου, όταν ο ίδιος πάροχος επαναλαμβάνεται σε πολλούς μήνες.'} />}
+        right={<span className="bud-num" style={{ ...TT.caption }}>{feAuto(recMonthly)}{B ? B.perMonth : '/μήνα'}</span>} />
       <ul className="bud-list">
         {recurring.slice(0, wide ? 5 : 10).map(r => (
           <li key={r.key} className="bud-list-row">
             <div style={{ minWidth: 0 }}>
               <div className="bud-ellipsis" style={{ ...TT.bodySm, color: 'var(--text-primary)' }}>{r.label}</div>
-              <div style={{ ...TT.caption }} className="bud-num">{cad(r.cadence)} · επόμενη {fd(parseLocalDate(r.nextExpected))}</div>
+              <div style={{ ...TT.caption }} className="bud-num">{cad(r.cadence)}{B ? B.next(fd(parseLocalDate(r.nextExpected))) : ` · επόμενη ${fd(parseLocalDate(r.nextExpected))}`}</div>
             </div>
             <div style={{ textAlign: 'right' }} className="bud-num">
-              <div style={{ ...TT.bodySm, color: 'var(--text-primary)', fontWeight: 600 }}>{feAuto(r.monthlyEquivalent)}/μήνα</div>
-              <div style={{ ...TT.caption }}>{feAuto(yearly(r.monthlyEquivalent))}/έτος</div>
+              <div style={{ ...TT.bodySm, color: 'var(--text-primary)', fontWeight: 600 }}>{feAuto(r.monthlyEquivalent)}{B ? B.perMonth : '/μήνα'}</div>
+              <div style={{ ...TT.caption }}>{feAuto(yearly(r.monthlyEquivalent))}{B ? B.perYear : '/έτος'}</div>
             </div>
           </li>
         ))}
       </ul>
-      {recurring.length > 1 && <div className="bud-kv" style={{ marginTop: T.sp.sm }}><span>Τον χρόνο, όλες μαζί</span><span className="bud-num" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{feAuto(yearly(recMonthly))}</span></div>}
+      {recurring.length > 1 && <div className="bud-kv" style={{ marginTop: T.sp.sm }}><span>{B ? B.allYear : 'Τον χρόνο, όλες μαζί'}</span><span className="bud-num" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{feAuto(yearly(recMonthly))}</span></div>}
     </Card>
   );
 
   // ── ΤΑ ΥΠΟΛΟΙΠΑ, ΚΑΤΩ ΑΠΟ ΤΟ «ΠΕΡΙΣΣΟΤΕΡΑ» ──────────────────────────────────
   const weekCard = isCurMonth && weekTotalV > 0 && (
     <Card gap={false}>
-      <SecHdr label="Αυτή την εβδομάδα" right={<span className="bud-num" style={{ ...TT.caption }}>{feAuto(weekTotalV)}</span>} />
+      <SecHdr label={B ? B.week : 'Αυτή την εβδομάδα'} right={<span className="bud-num" style={{ ...TT.caption }}>{feAuto(weekTotalV)}</span>} />
       <ul className="bud-list">
         {weekCats.map(c => (
           <li key={c.label} className="bud-week-row">
@@ -553,15 +564,15 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   const excludedHere = viewItems.filter(it => !!excludedMap[it.id]);
   const exclCard = excludedHere.length > 0 && (
     <Card gap={false}>
-      <SecHdr label={`Εξαιρέσεις (${excludedHere.length})`} info={<InfoDot text="Κινήσεις που δεν μετρούν στον προϋπολογισμό, π.χ. γιατί τις πλήρωσε άλλος. Εξαιρείς μια κίνηση από το φύλλο της κατηγορίας της." />} />
+      <SecHdr label={B ? B.exclusions(excludedHere.length) : `Εξαιρέσεις (${excludedHere.length})`} info={<InfoDot text={B ? B.exclusionsInfo : 'Κινήσεις που δεν μετρούν στον προϋπολογισμό, π.χ. γιατί τις πλήρωσε άλλος. Εξαιρείς μια κίνηση από το φύλλο της κατηγορίας της.'} />} />
       <ul className="bud-list">
         {excludedHere.map(it => (
           <li key={it.id} className="bud-list-row">
             <div style={{ minWidth: 0 }} id={`bud-ex-${it.id}`}>
-              <div className="bud-ellipsis" style={{ ...TT.bodySm, color: 'var(--text-primary)' }}>{it.label}</div>
-              <div style={{ ...TT.caption }} className="bud-num">{fd(it.date)} · εξαιρούνται {feAuto(exclAmountOf(it.id, it.amount))} από {feAuto(it.amount)}{excludedMap[it.id]?.payer ? ` · ${excludedMap[it.id]?.payer}` : ''}</div>
+              <div className="bud-ellipsis" style={{ ...TT.bodySm, color: 'var(--text-primary)' }}>{catText(it.label)}</div>
+              <div style={{ ...TT.caption }} className="bud-num">{fd(it.date)}{B ? B.excludedOf(feAuto(exclAmountOf(it.id, it.amount)), feAuto(it.amount)) : ` · εξαιρούνται ${feAuto(exclAmountOf(it.id, it.amount))} από ${feAuto(it.amount)}`}{excludedMap[it.id]?.payer ? ` · ${payerText(excludedMap[it.id]?.payer ?? '')}` : ''}</div>
             </div>
-            <Btn variant="ghost" onClick={() => unexcludeItem(it.id)} describedBy={`bud-ex-${it.id}`}>Να μετρά</Btn>
+            <Btn variant="ghost" onClick={() => unexcludeItem(it.id)} describedBy={`bud-ex-${it.id}`}>{B ? B.countIt : 'Να μετρά'}</Btn>
           </li>
         ))}
       </ul>
@@ -570,7 +581,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
 
   const suggestionsCard = isCurMonth && (targetSuggestions.length > 0 || insights.length > 0) && (
     <Card gap={false}>
-      <SecHdr label="Παρατηρήσεις" />
+      <SecHdr label={B ? B.observations : 'Παρατηρήσεις'} />
       <ul className="bud-list">
         {insights.map((t, i) => <li key={`i${i}`} style={{ ...TT.bodySm, padding: `${T.sp.sm}px 0` }}>{t}</li>)}
         {targetSuggestions.map(s => (
@@ -578,7 +589,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
             <span style={{ ...TT.bodySm }}>{s.text}</span>
             <span style={{ display: 'flex', gap: T.sp.sm, flexWrap: 'wrap' }}>
               <Btn variant="secondary" onClick={s.apply}>{s.cta}</Btn>
-              <Btn variant="ghost" onClick={() => dismissSuggestion(s.key)}>Όχι τώρα</Btn>
+              <Btn variant="ghost" onClick={() => dismissSuggestion(s.key)}>{B ? B.notNow : 'Όχι τώρα'}</Btn>
             </span>
           </li>
         ))}
@@ -588,31 +599,31 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
 
   const strCard = isCurMonth && isSTR && waterfall && (
     <Card gap={false}>
-      <SecHdr label="Από μεικτό σε καθαρό" info={<InfoDot text="Το έσοδο βραχυχρόνιας του μήνα μείον προμήθεια πλατφόρμας, τέλος ανθεκτικότητας ανά διανυκτέρευση, διαχείριση και εκτίμηση φόρου. Εκτίμηση· αλλάζεις τις παραδοχές από κάτω." />}
-        right={strNights > 0 ? <span className="bud-num" style={{ ...TT.caption }}>{strNights === 1 ? '1 διανυκτέρευση' : `${fn(strNights)} διανυκτερεύσεις`}</span> : undefined} />
+      <SecHdr label={B ? B.grossToNet : 'Από μεικτό σε καθαρό'} info={<InfoDot text={B ? B.grossToNetInfo : 'Το έσοδο βραχυχρόνιας του μήνα μείον προμήθεια πλατφόρμας, τέλος ανθεκτικότητας ανά διανυκτέρευση, διαχείριση και εκτίμηση φόρου. Εκτίμηση· αλλάζεις τις παραδοχές από κάτω.'} />}
+        right={strNights > 0 ? <span className="bud-num" style={{ ...TT.caption }}>{B ? B.nights(strNights, fn(strNights)) : strNights === 1 ? '1 διανυκτέρευση' : `${fn(strNights)} διανυκτερεύσεις`}</span> : undefined} />
       {[
-        { l: 'Μεικτό έσοδο', v: waterfall.gross as number | null, sub: false },
-        { l: 'Προμήθεια πλατφόρμας', v: -waterfall.platformFee, sub: true },
-        { l: 'Τέλος ανθεκτικότητας', v: waterfall.climateFee == null ? null : -waterfall.climateFee, sub: true },
-        ...(waterfall.management > 0 ? [{ l: 'Διαχείριση', v: -waterfall.management, sub: true }] : []),
-        { l: 'Κράτηση φόρου (εκτίμηση)', v: -waterfall.taxReserve, sub: true },
+        { l: B ? B.wf.gross : 'Μεικτό έσοδο', v: waterfall.gross as number | null, sub: false },
+        { l: B ? B.wf.platform : 'Προμήθεια πλατφόρμας', v: -waterfall.platformFee, sub: true },
+        { l: B ? B.wf.climate : 'Τέλος ανθεκτικότητας', v: waterfall.climateFee == null ? null : -waterfall.climateFee, sub: true },
+        ...(waterfall.management > 0 ? [{ l: B ? B.wf.mgmt : 'Διαχείριση', v: -waterfall.management, sub: true }] : []),
+        { l: B ? B.wf.tax : 'Κράτηση φόρου (εκτίμηση)', v: -waterfall.taxReserve, sub: true },
       ].map(r => (
         <div key={r.l} className="bud-kv" style={{ color: r.sub ? 'var(--text-secondary)' : 'var(--text-primary)' }}>
           <span>{r.l}</span>
-          {r.v == null ? <span>Λείπουν οι νύχτες</span> : <span className="bud-num">{feSigned(r.v)}</span>}
+          {r.v == null ? <span>{B ? B.missingNights : 'Λείπουν οι νύχτες'}</span> : <span className="bud-num">{feSigned(r.v)}</span>}
         </div>
       ))}
       <div className="bud-kv" style={{ borderTop: '1px solid var(--border-subtle)', marginTop: T.sp.sm, paddingTop: T.sp.sm, color: 'var(--text-primary)', fontWeight: 600 }}>
-        <span>{waterfall.climateFee == null ? 'Καθαρό (χωρίς το τέλος)' : 'Καθαρό'}</span><span className="bud-num">{feSigned(waterfall.net)}</span>
+        <span>{waterfall.climateFee == null ? (B ? B.netNoFee : 'Καθαρό (χωρίς το τέλος)') : (B ? B.net : 'Καθαρό')}</span><span className="bud-num">{feSigned(waterfall.net)}</span>
       </div>
       <div style={{ ...TT.caption, marginTop: T.sp.sm }}>
-        {waterfall.netPerNight != null ? <>Καθαρό ανά διανυκτέρευση <span className="bud-num">{feSigned(waterfall.netPerNight)}</span> · </> : null}Περιθώριο <span className="bud-num">{fpSigned(waterfall.marginPct)}</span>
+        {waterfall.netPerNight != null ? <>{B ? B.netPerNight : 'Καθαρό ανά διανυκτέρευση '}<span className="bud-num">{feSigned(waterfall.netPerNight)}</span> · </> : null}{B ? B.margin : 'Περιθώριο '}<span className="bud-num">{fpSigned(waterfall.marginPct)}</span>
       </div>
       <div className="bud-assume">
         {([
-          { l: 'Προμήθεια πλατφόρμας %', raw: budgets.strPlatformPct ?? '15', val: strPlatformPct, key: 'strPlatformPct' },
-          { l: 'Διαχείριση %', raw: budgets.strMgmtPct ?? '0', val: strMgmtPct, key: 'strMgmtPct' },
-          { l: 'Συντελεστής φόρου %', raw: budgets.strTaxPct ?? String(taxPctAuto ?? 15), val: strTaxPct, key: 'strTaxPct' },
+          { l: B ? B.assume.platform : 'Προμήθεια πλατφόρμας %', raw: budgets.strPlatformPct ?? '15', val: strPlatformPct, key: 'strPlatformPct' },
+          { l: B ? B.assume.mgmt : 'Διαχείριση %', raw: budgets.strMgmtPct ?? '0', val: strMgmtPct, key: 'strMgmtPct' },
+          { l: B ? B.assume.tax : 'Συντελεστής φόρου %', raw: budgets.strTaxPct ?? String(taxPctAuto ?? 15), val: strTaxPct, key: 'strTaxPct' },
         ]).map(a => <NumberInput key={a.key} label={a.l} value={a.raw} onChange={v => updateBudget(a.key, v)} suffix="%" min={0} max={100} />)}
       </div>
     </Card>
@@ -620,27 +631,27 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
 
   const proCard = isPro && invReturns && (
     <Card gap={false}>
-      <SecHdr label="Απόδοση επένδυσης" info={<InfoDot text={`Καθαρό προ δόσης: έσοδα μείον λειτουργικές δαπάνες, χωρίς τη δόση. Ταμειακή ροή: αυτό μείον τη δόση. Καθαρή απόδοση: καθαρό προ δόσης / ${invReturns.onPurchase ? 'τιμή αγοράς' : 'τρέχουσα αξία'}, πριν από τον φόρο. Απόδοση ιδίων κεφαλαίων: ταμειακή ροή / ίδια κεφάλαια. Ενδεικτικά, σε ετήσια βάση.`} />} />
+      <SecHdr label={B ? B.investment : 'Απόδοση επένδυσης'} info={<InfoDot text={B ? B.investmentInfo(!!invReturns.onPurchase) : `Καθαρό προ δόσης: έσοδα μείον λειτουργικές δαπάνες, χωρίς τη δόση. Ταμειακή ροή: αυτό μείον τη δόση. Καθαρή απόδοση: καθαρό προ δόσης / ${invReturns.onPurchase ? 'τιμή αγοράς' : 'τρέχουσα αξία'}, πριν από τον φόρο. Απόδοση ιδίων κεφαλαίων: ταμειακή ροή / ίδια κεφάλαια. Ενδεικτικά, σε ετήσια βάση.`} />} />
       {/* ΔΥΟ ΣΤΗΛΕΣ: στον υπολογιστή η κάρτα ζει στη στενή δεξιά στήλη και τέσσερα
           πλακίδια στη σειρά έσπαγαν τις ετικέτες σε δύο γραμμές, με τα νούμερα
           σε διαφορετικό ύψος (e2e-tile-row, budgetPro στα 1280). */}
       <KPIGrid nested columns={2} items={[
-        { label: 'Καθαρό προ δόσης', value: feSigned(invReturns.noi) },
-        { label: 'Ταμειακή ροή', value: feSigned(invReturns.preTaxCashFlow) },
-        { label: YIELD_SHORT_LABELS.net_pre_tax, value: fpSigned(invReturns.capRatePct), fact: invReturns.onPurchase ? undefined : 'yield-net-recorded',
-          sub: `${invReturns.onPurchase ? 'επί τιμής αγοράς' : 'επί τρέχουσας αξίας'}, ${YIELD_PRE_TAX_SUB}` },
+        { label: B ? B.noi : 'Καθαρό προ δόσης', value: feSigned(invReturns.noi) },
+        { label: B ? B.cashFlow : 'Ταμειακή ροή', value: feSigned(invReturns.preTaxCashFlow) },
+        { label: B ? B.netYield : YIELD_SHORT_LABELS.net_pre_tax, value: fpSigned(invReturns.capRatePct), fact: invReturns.onPurchase ? undefined : 'yield-net-recorded',
+          sub: B ? `${invReturns.onPurchase ? B.onPurchase : B.onValue}, ${B.preTax}` : `${invReturns.onPurchase ? 'επί τιμής αγοράς' : 'επί τρέχουσας αξίας'}, ${YIELD_PRE_TAX_SUB}` },
         invReturns.cashOnCashPct != null
-          ? { label: 'Απόδοση ιδίων κεφαλαίων', value: fpSigned(invReturns.cashOnCashPct) }
-          : { label: 'Απόδοση ιδίων κεφαλαίων', value: ABSENT_SHORT, sub: 'χρειάζεται τιμή αγοράς και προκαταβολή' },
+          ? { label: B ? B.coc : 'Απόδοση ιδίων κεφαλαίων', value: fpSigned(invReturns.cashOnCashPct) }
+          : { label: B ? B.coc : 'Απόδοση ιδίων κεφαλαίων', value: ABSENT_SHORT, sub: B ? B.cocNeeds : 'χρειάζεται τιμή αγοράς και προκαταβολή' },
       ]} />
     </Card>
   );
 
   const businessCard = isPro && (
     <Card gap={false}>
-      <SecHdr label="Επιχειρηματικές υποχρεώσεις" />
+      <SecHdr label={B ? B.business : 'Επιχειρηματικές υποχρεώσεις'} />
       <p style={{ ...TT.bodySm, margin: 0 }}>
-        Εκτός από τον φόρο εισοδήματος, ως επιχείρηση έχεις τις μηνιαίες εισφορές ΕΦΚΑ, την προκαταβολή φόρου για την επόμενη χρήση και, αν παρέχεις υπηρεσίες, τον ΦΠΑ. Τα ακριβή ποσά είναι στη Λογιστική.
+        {B ? B.businessBody : 'Εκτός από τον φόρο εισοδήματος, ως επιχείρηση έχεις τις μηνιαίες εισφορές ΕΦΚΑ, την προκαταβολή φόρου για την επόμενη χρήση και, αν παρέχεις υπηρεσίες, τον ΦΠΑ. Τα ακριβή ποσά είναι στη Λογιστική.'}
       </p>
     </Card>
   );
@@ -656,10 +667,10 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   );
   const settingsCard = (
     <Card gap={false}>
-      <SecHdr label="Ρυθμίσεις" />
+      <SecHdr label={B ? B.settings : 'Ρυθμίσεις'} />
       <div style={{ display: 'grid', gap: T.sp.sm }}>
-        {settingToggle('notifyOverspend', notifyOn, 'Ειδοποίηση σε υπέρβαση', 'Μήνυμα όταν μια κατηγορία περάσει τον στόχο, με email και στο Ημερολόγιο.')}
-        {settingToggle('rollover', rolloverOn, 'Μεταφορά υπολοίπου', 'Ό,τι περισσέψει ή λείψει μεταφέρεται στον επόμενο μήνα.')}
+        {settingToggle('notifyOverspend', notifyOn, B ? B.notifyTitle : 'Ειδοποίηση σε υπέρβαση', B ? B.notifyDesc : 'Μήνυμα όταν μια κατηγορία περάσει τον στόχο, με email και στο Ημερολόγιο.')}
+        {settingToggle('rollover', rolloverOn, B ? B.rolloverTitle : 'Μεταφορά υπολοίπου', B ? B.rolloverDesc : 'Ό,τι περισσέψει ή λείψει μεταφέρεται στον επόμενο μήνα.')}
       </div>
     </Card>
   );
@@ -667,7 +678,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   // Ο υπότιτλος λέει ΜΟΝΟ ό,τι υπάρχει από κάτω, με τη σειρά του.
   const moreList: [ReactNode, string][] = [
     [!wide && annualCard, 'ετήσια εικόνα'], [!wide && recurringCard, 'επαναλαμβανόμενες'],
-    [wide && catYtd.length > 0 && <Card gap={false}><SecHdr label="Κατανομή ανά κατηγορία" /><Donut slices={catYtd} /></Card>, 'κατανομή'],
+    [wide && catYtd.length > 0 && <Card gap={false}><SecHdr label={B ? B.allocation : 'Κατανομή ανά κατηγορία'} /><Donut slices={catYtd} words={B ? { other: B.otherCats, total: B.total } : undefined} /></Card>, 'κατανομή'],
     [suggestionsCard, 'παρατηρήσεις'], [weekCard, 'εβδομάδα'], [exclCard, 'εξαιρέσεις'], [strCard, 'μεικτό και καθαρό'],
     [proCard, 'απόδοση'], [businessCard, 'υποχρεώσεις'], [settingsCard, 'ρυθμίσεις'],
   ];
@@ -684,7 +695,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
           τίτλο «Ρυθμίσεις»: η ίδια λέξη δύο φορές, χωρίς λόγο. */}
       <div className="bud-more-head">
         <button type="button" className="bud-more" aria-expanded={moreOpen} aria-controls="bud-more-body" onClick={() => toggleCollapse('more')}>
-          <span>Περισσότερα</span>
+          <span>{B ? B.more : 'Περισσότερα'}</span>
           <Chevron dir={moreOpen ? 'down' : 'right'} />
         </button>
       </div>
@@ -700,9 +711,9 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   );
   // Στο παράθυρο μία στήλη: το πλάτος του δεν σηκώνει τις δύο της οθόνης.
   const demoModal = demo && (
-    <Modal open onClose={() => setDemo(false)} size="xl" title="Ένα παράδειγμα προϋπολογισμού"
-      subtitle="Δεν αποθηκεύεται τίποτα και δεν αγγίζει τις δαπάνες σου."
-      footer={<Btn variant="primary" onClick={() => setDemo(false)}>Κλείσιμο παραδείγματος</Btn>}>
+    <Modal open onClose={() => setDemo(false)} size="xl" title={B ? B.exampleTitle : 'Ένα παράδειγμα προϋπολογισμού'}
+      subtitle={B ? B.exampleSub : 'Δεν αποθηκεύεται τίποτα και δεν αγγίζει τις δαπάνες σου.'}
+      footer={<Btn variant="primary" onClick={() => setDemo(false)}>{B ? B.closeExample : 'Κλείσιμο παραδείγματος'}</Btn>}>
       <div className="bud-col">{hero}{attentionBlock}{categories}{recurringCard}{annualCard}</div>
     </Modal>
   );
@@ -729,39 +740,39 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
 }
 
 // ── ΦΥΛΛΟ: Ο ΣΤΟΧΟΣ ΤΟΥ ΜΗΝΑ ───────────────────────────────────────────────────
-function TargetSheet({ initial, suggested, hasExplicit, sumOfCats, onClose, onSave }: {
-  initial: string; suggested: number | null; hasExplicit: boolean; sumOfCats: Target; onClose: () => void; onSave: (v: string) => void;
+function TargetSheet({ initial, suggested, hasExplicit, sumOfCats, onClose, onSave, B }: {
+  initial: string; suggested: number | null; hasExplicit: boolean; sumOfCats: Target; onClose: () => void; onSave: (v: string) => void; B: BudgetEn | null;
 }) {
   const [v, setV] = useState(initial);
   return (
-    <Modal open onClose={onClose} size="sm" title="Μηνιαίος στόχος"
+    <Modal open onClose={onClose} size="sm" title={B ? B.targetTitle : 'Μηνιαίος στόχος'}
       footer={<>
-        {hasExplicit && <Btn variant="ghost" onClick={() => onSave('')}>Χωρίς συνολικό στόχο</Btn>}
-        <Btn variant="primary" onClick={() => onSave(v.trim())} disabled={!v.trim()}>Αποθήκευση</Btn>
+        {hasExplicit && <Btn variant="ghost" onClick={() => onSave('')}>{B ? B.noOverall : 'Χωρίς συνολικό στόχο'}</Btn>}
+        <Btn variant="primary" onClick={() => onSave(v.trim())} disabled={!v.trim()}>{B ? B.save : 'Αποθήκευση'}</Btn>
       </>}>
-      <NumberInput label="Πόσα θέλεις να ξοδεύεις τον μήνα" value={v} onChange={setV} suffix="€" optional min={0} />
+      <NumberInput label={B ? B.howMuch : 'Πόσα θέλεις να ξοδεύεις τον μήνα'} value={v} onChange={setV} suffix="€" optional min={0} />
       <p style={{ ...TT.bodySm, margin: 0 }}>
-        {suggested != null ? <>Ο μέσος όρος των τελευταίων μηνών είναι <span className="bud-num">{feAuto(suggested)}</span>. </> : null}
-        {sumOfCats != null ? <>Οι στόχοι των κατηγοριών σου αθροίζουν <span className="bud-num">{feAuto(sumOfCats)}</span>. </> : null}
-        Χωρίς συνολικό στόχο, μετράμε το άθροισμα των στόχων των κατηγοριών.
+        {suggested != null ? <>{B ? B.avgLast : 'Ο μέσος όρος των τελευταίων μηνών είναι '}<span className="bud-num">{feAuto(suggested)}</span>. </> : null}
+        {sumOfCats != null ? <>{B ? B.sumCats : 'Οι στόχοι των κατηγοριών σου αθροίζουν '}<span className="bud-num">{feAuto(sumOfCats)}</span>. </> : null}
+        {B ? B.withoutOverall : 'Χωρίς συνολικό στόχο, μετράμε το άθροισμα των στόχων των κατηγοριών.'}
       </p>
     </Modal>
   );
 }
 
 // ── ΦΥΛΛΟ: ΝΕΑ ΚΑΤΗΓΟΡΙΑ ─────────────────────────────────────────────────────────
-function AddCategorySheet({ hidden, onClose, onAdd, onRestore }: {
-  hidden: { key: string; label: string }[]; onClose: () => void; onAdd: (name: string) => void; onRestore: (key: string) => void;
+function AddCategorySheet({ hidden, onClose, onAdd, onRestore, B }: {
+  hidden: { key: string; label: string }[]; onClose: () => void; onAdd: (name: string) => void; onRestore: (key: string) => void; B: BudgetEn | null;
 }) {
   const [name, setName] = useState('');
   return (
-    <Modal open onClose={onClose} size="sm" title="Νέα κατηγορία"
-      footer={<><Btn variant="ghost" onClick={onClose}>Ακύρωση</Btn><Btn variant="primary" disabled={!name.trim()} onClick={() => onAdd(name)}>Προσθήκη</Btn></>}>
-      <TextInput label="Όνομα κατηγορίας" value={name} onChange={setName} placeholder="Καθαριότητα, φύλαξη"
+    <Modal open onClose={onClose} size="sm" title={B ? B.newCatTitle : 'Νέα κατηγορία'}
+      footer={<><Btn variant="ghost" onClick={onClose}>{B ? B.cancel : 'Ακύρωση'}</Btn><Btn variant="primary" disabled={!name.trim()} onClick={() => onAdd(name)}>{B ? B.add : 'Προσθήκη'}</Btn></>}>
+      <TextInput label={B ? B.catName : 'Όνομα κατηγορίας'} value={name} onChange={setName} placeholder={B ? B.catPlaceholder : 'Καθαριότητα, φύλαξη'}
         onKeyDown={e => { if (e.key === 'Enter' && name.trim()) onAdd(name); }} />
       {hidden.length > 0 && (
         <div>
-          <h3 style={{ ...TT.label, color: 'var(--text-primary)', margin: `0 0 ${T.sp.sm}px` }}>Ή επανάφερε μία που αφαίρεσες</h3>
+          <h3 style={{ ...TT.label, color: 'var(--text-primary)', margin: `0 0 ${T.sp.sm}px` }}>{B ? B.restore : 'Ή επανάφερε μία που αφαίρεσες'}</h3>
           <div style={{ display: 'flex', gap: T.sp.sm, flexWrap: 'wrap' }}>
             {hidden.map(h => <ChipToggle key={h.key} on={false} onClick={() => onRestore(h.key)}>{h.label}</ChipToggle>)}
           </div>

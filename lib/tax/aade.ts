@@ -85,6 +85,20 @@ export const OBJECTIVE_VALUES = 'https://www.valuemaps.gov.gr';
 export const MYDATA_API_DEV = 'https://mydataapidev.aade.gr';
 export const MYDATA_API_PROD = 'https://mydatapi.aade.gr/myDATA';
 export const MYDATA_INVOICE_NS = 'http://www.aade.gr/myDATA/invoice/v1.0';
+/**
+ * Η εφαρμογή «myDATA – Ηλεκτρονικά Βιβλία» της ΑΑΔΕ, όπου μετά την είσοδο με
+ * TAXISnet βρίσκεται η «Εγγραφή στο myDATA REST API» (όνομα χρήστη και κλειδί).
+ * ΠΗΓΕΣ: ΑΑΔΕ, εγχειρίδιο «myDATABASE» (10/2020): «Κάποιος μπορεί να την
+ * προσπελάσει στη διεύθυνση https://www1.aade.gr/saadeapps2/bookkeeper-web»
+ * (https://aade.gr/sites/default/files/2020-10/manual_MYDATABASE.pdf)· ΑΑΔΕ,
+ * Συχνές Ερωτήσεις «Εγγραφή στο myDATA REST API» (7/10/2021): «Είσοδος στην
+ * Εφαρμογή […] Επιλέγετε την ενότητα «Εγγραφή στο myDATA REST API» και
+ * συμπληρώνετε τη φόρμα «Νέα εγγραφή»»
+ * (https://aade.gr/sites/default/files/2021-10/FAQs_eggrafimyDATA_REST_API_7_10_2021.pdf).
+ * Βαθύς σύνδεσμος: ο οδηγός (lib/mydata/selfText.ts) κρατά και τη διαδρομή
+ * μενού από το aade.gr, για την περίπτωση που αλλάξει.
+ */
+export const MYDATA_REGISTER = 'https://www1.aade.gr/saadeapps2/bookkeeper-web';
 /** Η βραχυχρόνια μίσθωση έχει σελίδα στο gov.gr, με τις ισχύουσες υποχρεώσεις. */
 export const GOV_SHORT_TERM =
   'https://www.gov.gr/el/services/1001521/brakhukhronia-misthose-akineton';

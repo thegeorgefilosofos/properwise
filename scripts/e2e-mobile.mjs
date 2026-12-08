@@ -332,6 +332,31 @@ for (const d of DEVICES) {
   await ctx.close()
 }
 
+// ═══ ΟΙ ΑΓΓΛΙΚΕΣ ΟΘΟΝΕΣ ΧΩΡΙΣ ΕΛΛΗΝΙΚΟ ΓΡΑΜΜΑ (08/12/2026) ════════════════
+// Η κάρτα «Δυσκολότερος μήνας», τα Συμβόλαια, ο Προϋπολογισμός, ο οδηγός
+// ακινήτου και η εισαγωγή από το myAADE έγραφαν ελληνικά σε όποιον είχε
+// διαλέξει English. Κανένας έλεγχος δεν το έβλεπε: ο scripts/guard-en-copy.mjs
+// διαβάζει τα λεξικά, όχι ό,τι αποδίδεται. Εδώ κρίνεται το αποδομένο κείμενο
+// (ορατό, sr-only, placeholder, aria-label, title) στον πάγκο με `&lang=en`.
+// Ελληνικά επιτρέπονται ΜΟΝΟ στα δεδομένα του χρήστη και σε ό,τι είναι
+// σημειωμένο `lang="el"` (scripts/lib/en-greek.mjs).
+{
+  const { EN_SCENES, scanGreek, settle } = await import('./lib/en-greek.mjs')
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'en-GB' })
+  for (const def of EN_SCENES) {
+    const p = await ctx.newPage()
+    await p.goto('file://' + process.cwd() + `/.perf-bench/mobile.html?c=${def.scene}&n=6&lang=en`, { waitUntil: 'load' })
+    await settle(p)
+    for (const st of def.stages ?? [{ name: '' }]) {
+      if (st.run) { await st.run(p); await p.waitForTimeout(500) }
+      const found = await p.evaluate(scanGreek, def.root ?? null)
+      ok(`αγγλικά χωρίς ελληνικά: ${def.scene}${st.name ? ' / ' + st.name : ''}${found.length ? ' — ' + found.slice(0, 4).join(' | ') : ''}`, found.length === 0)
+    }
+    await p.close()
+  }
+  await ctx.close()
+}
+
 await browser.close()
 console.log(`\nΚινητό και ταμπλέτα (${MODE === 'light' ? 'φωτεινό' : 'σκούρο'}) — ${pass} πέρασαν, ${fail} απέτυχαν`)
 process.exit(fail ? 1 : 0)

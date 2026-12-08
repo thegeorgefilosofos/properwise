@@ -10,8 +10,52 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import type { PropertyStatus } from '@/lib/property/status';
 import { ASSISTANT_NAME_EN } from '@/lib/i18n/en/noa';
+import type { AsOfCopy } from '@/lib/facts/prices';
+import { sourceRef } from '@/lib/facts/taxLimits';
+
+// ── Η ΓΡΑΜΜΗ «ΠΟΤΕ ΕΛΕΓΧΘΗΚΕ · ΠΗΓΗ» (components/AsOfNote.tsx, lib/facts/prices.ts) ──
+// Το όνομα κάθε πηγής τιμών στα αγγλικά, από το `sourceId` του καταλόγου τιμών.
+// Ό,τι δεν έχει κλειδί (nova.gr, vodafone.gr) γράφεται όπως ήρθε: είναι ήδη λατινικά.
+const PRICE_SOURCE_EN: Record<string, string> = {
+  raaey: 'RAAEY (the Greek energy regulator), energycost.gr',
+  insurers: 'insurers’ own websites, only for plans that show a source',
+  telekom: 'Telekom, home offers catalog',
+  provider: 'the provider’s website',
+};
+// Ο,τι εκκρεμεί για κάθε εγγραφή του μητρώου ισχύος (lib/legal/validity.ts,
+// `pending`), με το κλειδί της εγγραφής. Ο σύνδεσμος οδηγεί σε ελληνική σελίδα·
+// ο τίτλος λέει στα αγγλικά τι περιμένουμε. Το lib/i18n/en/app/asOf.test.ts
+// κρατά τη λίστα ίση με το μητρώο.
+export const PENDING_EN: Record<string, string> = {
+  'rental-brackets': 'Confirmation that the rental income tax brackets stay the same in 2027',
+  'business-brackets': 'The bill with the measures announced at the 90th Thessaloniki International Fair, for 2026 and 2027',
+  'enfia-coefficients': 'The decision on 2027 objective values and zones',
+  'enfia-thresholds': 'The bill with the measures announced at the 90th Thessaloniki International Fair, for 2026 and 2027',
+  'climate-levy': 'The 2027 amounts of the climate crisis resilience fee',
+};
+const GAZETTE_ISSUE: Record<string, string> = { '1': 'A', '2': 'B', '4': 'D' };
+
+/** Οι λέξεις της γραμμής ελέγχου στα αγγλικά. */
+const AS_OF_EN: AsOfCopy = {
+  checked: (date, rules) => `${rules ? 'Rules checked' : 'Last updated'} ${date}`,
+  unchecked: 'No check date, so confirm at the source',
+  source: 'Source: ',
+  sourceName: f => {
+    if (f.rules) {
+      const r = sourceRef(f.url);
+      if (r.kind === 'fek') return `Government Gazette\u00a0${GAZETTE_ISSUE[r.issue] ? `${GAZETTE_ISSUE[r.issue]}\u00a0` : ''}${r.no}/${r.year}`;
+      if (r.kind === 'aade') return 'AADE';
+      return 'AADE or the Government Gazette';
+    }
+    return (f.sourceId && PRICE_SOURCE_EN[f.sourceId]) || f.source;
+  },
+  pending: () => 'Pending: ',
+  pendingTitle: p => (p.id && PENDING_EN[p.id]) || 'a pending decision (Greek source)',
+};
 
 export const SHELL_EN = {
+  /** «Rules checked 26/08/2026 · Source: Government Gazette B 5590/2026» (AsOfNote). */
+  asOf: AS_OF_EN,
   /** Το προεπιλεγμένο όνομα του ⓘ (InfoHint) για τον αναγνώστη οθόνης. */
   infoMore: 'More information',
   loading: 'Loading…',

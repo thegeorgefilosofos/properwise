@@ -4,11 +4,11 @@
 // ─────────────────────────────────────────────────────────────────────────
 // ΕΝΑ ΣΗΜΕΙΟ ΕΣΤΙΑΣΗΣ ΑΝΑ ΟΨΗ. Πρώτα η ρύθμιση άρθρου 26 με τις δηλώσεις του
 // γραφείου (Ε-1). Μετά η γραμμή κατάστασης και τα user id και κλειδί. Από κάτω
-// οι πελάτες, ο καθένας με το δικό του «Φέρε παραστατικά».
+// οι πελάτες, ο καθένας με το δικό του «Άντληση».
 //
 // ΑΝΑ ΠΕΛΑΤΗ (ιδιοκτήτης 24/11/2026): «Όχι όλων των πελατών, ξεχωριστά του
 // κάθε πελάτη που χρησιμοποιεί το PROPERWISE, για να μην υπάρχει μπέρδεμα.»
-// Κανένα κουμπί για όλους. Κάθε γραμμή έχει «Φέρε παραστατικά» και «Τελευταία
+// Κανένα κουμπί για όλους. Κάθε γραμμή έχει «Άντληση» και «Τελευταία
 // άντληση: dd/mm/yyyy · N νέα»· τα παραστατικά πάνε μόνο στον λογαριασμό
 // αυτού του πελάτη (η βάση το φυλάει: lease_client, recipient_afm).
 //
@@ -18,8 +18,8 @@
 //
 // Ε2 (απόφαση ιδιοκτήτη 24/11/2026): ΤΟ ΚΛΕΙΔΙ ΔΕΝ ΦΥΛΑΣΣΕΤΑΙ ΠΟΥΘΕΝΑ. Ζει
 // μόνο σε `useRef` αυτής της καρτέλας, ώσπου να κλείσει ή να πατηθεί «Ξέχνα το
-// κλειδί». Ζητείται μία φορά ανά καρτέλα και φεύγει στο σώμα κάθε «Φέρε
-// παραστατικά», για όποιον πελάτη διαλέξει ο λογιστής. Ποτέ σε localStorage,
+// κλειδί». Ζητείται μία φορά ανά καρτέλα και φεύγει στο σώμα κάθε
+// «Άντληση», για όποιον πελάτη διαλέξει ο λογιστής. Ποτέ σε localStorage,
 // sessionStorage, βάση ή log (scripts/guard-mydata-key.mjs). Η άντληση γίνεται
 // μόνο όταν την ξεκινά ο λογιστής: κανένα αυτόματο τρέξιμο στο άνοιγμα. Οσο η
 // συνάρτηση απαντά `partial`, η κάρτα ξαναπατά με το ίδιο κλειδί.
@@ -58,7 +58,7 @@ const KEY_HINT: Record<ReturnType<typeof keyShape>, string> = {
   empty: 'Το βρίσκεις στην εγγραφή σου στο myDATA REST API της ΑΑΔΕ.',
   short: 'Το κλειδί έχει 16 έως 200 χαρακτήρες.',
   chars: 'Μόνο λατινικά γράμματα και ψηφία, χωρίς κενά.',
-  ok: 'Η μορφή είναι σωστή. Ο έλεγχος στην ΑΑΔΕ γίνεται με το πρώτο «Φέρε παραστατικά».',
+  ok: 'Η μορφή είναι σωστή. Ο έλεγχος στην ΑΑΔΕ γίνεται με την πρώτη «Άντληση».',
 };
 
 const TONE_COLOR: Record<string, string> = {
@@ -151,7 +151,7 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
         break;
       }
       if (!a.partial) { msg = ''; break; }
-      msg = `Η άντληση για ${r.name} έχει κι άλλο. Πάτα ξανά «Φέρε παραστατικά» για να συνεχίσει.`;
+      msg = `Η άντληση για ${r.name} έχει κι άλλο. Πάτα ξανά «Άντληση» για να συνεχίσει.`;
       setSay('Η άντληση συνεχίζει…');
       await load();
     }
@@ -209,7 +209,7 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
     : phase === 'syncing' || busy === 'sync'
       ? `Άντληση για ${rows.find(r => r.ownerId === (fetching ?? conn?.lease_client))?.name ?? 'τον πελάτη'}…`
     : phase === 'rejected' ? 'Η ΑΑΔΕ δεν δέχτηκε το κλειδί στην τελευταία άντληση. Δώσε user id και κλειδί ξανά.'
-    : aadeDownLine(rows) ?? `${consented === 1 ? '1 πελάτης' : `${consented.toLocaleString('el-GR')}\u00a0πελάτες`} με άδεια${issues ? ` · ${issues === 1 ? '1 θέλει' : `${issues}\u00a0θέλουν`} προσοχή` : ''}. Φέρνεις για τον καθένα χωριστά.`;
+    : aadeDownLine(rows) ?? `${consented === 1 ? '1 πελάτης' : `${consented.toLocaleString('el-GR')}\u00a0πελάτες`} με άδεια${issues ? ` · ${issues === 1 ? '1 θέλει' : `${issues}\u00a0θέλουν`} προσοχή` : ''}. Η άντληση γίνεται για τον καθένα χωριστά.`;
 
   // Το «Επιβεβαίωση ΑΦΜ» της γραμμής: ίδιο στον πίνακα και στις ομάδες του τηλεφώνου.
   const afmControl = (r: ClientRow) => (
@@ -237,7 +237,7 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
     </>
   );
 
-  // «Φέρε παραστατικά» της γραμμής: μόνο για πελάτη με άδεια και επιβεβαιωμένο ΑΦΜ.
+  // «Άντληση» της γραμμής: μόνο για πελάτη με άδεια και επιβεβαιωμένο ΑΦΜ.
   const canKey = !!held || (keyShape(key) === 'ok' && !!aadeUser.trim());
   // `nameId`: το όνομα του πελάτη στη γραμμή, ώστε κάθε κουμπί να λέει για ποιον είναι.
   const fetchControl = (r: ClientRow, nameId: string) => {
@@ -246,7 +246,7 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
     if (rowPlanLocked(r)) return <p style={{ ...TT.bodySm, margin: '6px 0 0', color: 'var(--text-tertiary)' }}>{MYDATA_PLAN_LOCK}</p>;
     const mine = fetching === r.ownerId || (phase === 'syncing' && conn?.lease_client === r.ownerId);
     const left = rowWaitMinutes(r, now);
-    const label = mine ? 'Άντληση…' : left > 0 ? `Ξανά σε ${left}′` : 'Φέρε παραστατικά';
+    const label = mine ? 'Άντληση…' : left > 0 ? `Ξανά σε ${left}′` : 'Άντληση';
     return (
       <div style={{ marginTop: 6 }}>
         <Btn variant="ghost" onClick={() => void fetchFor(r)} describedBy={nameId}
@@ -327,7 +327,7 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
             </div>
           </div>
           <p style={{ ...TT.bodySm, margin: `${T.sp.sm}px 0 0`, color: 'var(--text-tertiary)' }}>
-            Το κλειδί δεν αποθηκεύεται. Το γράφεις μία φορά και μένει μόνο σε αυτή την καρτέλα, ώσπου να την κλείσεις. Μετά πατάς «Φέρε παραστατικά» στη γραμμή κάθε πελάτη.
+            Το κλειδί δεν αποθηκεύεται. Το γράφεις μία φορά και μένει μόνο σε αυτή την καρτέλα, ώσπου να την κλείσεις. Μετά πατάς «Άντληση» στη γραμμή κάθε πελάτη.
           </p>
         </>
       )}

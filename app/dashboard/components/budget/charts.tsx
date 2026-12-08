@@ -45,7 +45,7 @@ export function MonthBars({ data, activeYm }: { data: { ym: string; label: strin
 // (scripts/guard-tokens.mjs) ελέγχει ότι το καθένα ορίζεται.
 const CHART_CAT = ['var(--chart-cat-1)', 'var(--chart-cat-2)', 'var(--chart-cat-3)', 'var(--chart-cat-4)', 'var(--chart-cat-5)'] as const;
 
-export function Donut({ slices }: { slices: { label: string; value: number }[] }) {
+export function Donut({ slices, words }: { slices: { label: string; value: number }[]; words?: { other: string; total: string } }) {
   const [hi, setHi] = useState<number | null>(null);
   const total = slices.reduce((s, x) => s + x.value, 0);
   if (total <= 0) return null;
@@ -55,7 +55,7 @@ export function Donut({ slices }: { slices: { label: string; value: number }[] }
   if (sorted.length > MAX) {
     const head = sorted.slice(0, MAX - 1);
     const rest = sorted.slice(MAX - 1).reduce((s, x) => s + x.value, 0);
-    segs = [...head, { label: 'Άλλες κατηγορίες', value: rest }];
+    segs = [...head, { label: words ? words.other : 'Άλλες κατηγορίες', value: rest }];
   }
   const r = 56, sw = 14, C = 2 * Math.PI * r;
   const GAP = segs.length > 1 ? 6 : 0;   // κενό μεταξύ τόξων (σε μονάδες περιμέτρου)
@@ -88,7 +88,7 @@ export function Donut({ slices }: { slices: { label: string; value: number }[] }
             return el;
           })}
         </g>
-        <text x="76" y="70" textAnchor="middle" style={{ fontSize: 'var(--fs-xs)', fill: 'var(--text-tertiary)', fontFamily: T.font.sans, letterSpacing: '0.04em', transition: 'fill 0.15s' }}>{active ? grUpper(active.label.slice(0, 16)) : 'ΣΥΝΟΛΟ'}</text>
+        <text x="76" y="70" textAnchor="middle" style={{ fontSize: 'var(--fs-xs)', fill: 'var(--text-tertiary)', fontFamily: T.font.sans, letterSpacing: '0.04em', transition: 'fill 0.15s' }}>{active ? grUpper(active.label.slice(0, 16)) : (words ? words.total : 'ΣΥΝΟΛΟ')}</text>
         <text x="76" y="87" textAnchor="middle" style={{ fontSize: 16, fontWeight: 700, fill: active ? 'var(--accent)' : 'var(--text-primary)', fontFamily: T.font.num, transition: 'fill 0.15s' }}>{feAuto(active ? active.value : total)}</text>
         {active && <text x="76" y="101" textAnchor="middle" style={{ fontSize: 'var(--fs-xs)', fill: 'var(--text-tertiary)', fontFamily: T.font.num }}>{Math.round((active.value / total) * 100)}%</text>}
       </svg>

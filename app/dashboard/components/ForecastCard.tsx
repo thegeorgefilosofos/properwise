@@ -29,6 +29,7 @@ import { monthNom, monthShort, monthAcc } from '@/lib/core/months';
 import type { Forecast, ForecastGap, ForecastLine, ForecastMonth } from '@/lib/home/forecast12';
 import { track, PRODUCT_EVENTS, forecastProps } from '@/lib/analytics/events';
 import { InfoHint } from './InfoHint';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 /** Πώς μετρά η κάρτα. Ζει πίσω από το ⓘ του τίτλου. */
 const FORECAST_NOTE = 'Από μισθώσεις, δόσεις και λογαριασμούς που ήδη υπάρχουν. Δεν ξέρουμε το υπόλοιπο της τράπεζας, οπότε κάθε μήνας μετρά από το μηδέν. Ό,τι έχει ήδη λήξει φαίνεται πιο πάνω.';
@@ -37,7 +38,6 @@ import { niceTicks } from './LoanShared';
 
 type SupaClient = ReturnType<typeof createClient>;
 
-const monthTitle = (m: ForecastMonth) => `${monthNom(m.month - 1)} ${m.year}`;
 const signed = (l: Pick<ForecastLine, 'amount' | 'dir'>) => (l.dir === 'in' ? `+${fe(l.amount)}` : feSigned(-l.amount));
 
 /** Η λέξη στη θέση του ποσού, για ό,τι δεν ξέρουμε. Ποτέ μηδέν. */
@@ -64,6 +64,11 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
   notes: string[];
 }) {
   const { months, tightest } = forecast;
+  // Η ΑΓΓΛΙΚΗ ΚΑΡΤΑ (lib/i18n/en/app/overview.ts, `forecast`). Στα ελληνικά `undefined`.
+  const F = useAppEn('overview')?.forecast;
+  const mNom = (i: number) => (F ? F.month(i) : monthNom(i));
+  const mShort = (i: number) => (F ? F.monthShort(i) : monthShort(i));
+  const monthTitle = (x: ForecastMonth) => `${mNom(x.month - 1)} ${x.year}`;
   // Κλειστό: η γραμμή λέει την απάντηση· το γράφημα ανοίγει με πάτημα.
   const [open, setOpen] = useState(false);
   const bodyId = useId();
@@ -153,13 +158,13 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
   const tight = tightest ? months[tightest.index] : null;
   const tightVacant = tight ? !!vacancyOf(tight) : false;
   const summary = tight
-    ? `Ο μήνας που σου μένουν τα λιγότερα είναι ο ${monthAcc(tight.month - 1)} ${tight.year}, με καθαρό ${feSigned(tight.net)}.`
-    : 'Καμία εκροή μέσα στους επόμενους 12 μήνες.';
+    ? (F ? F.summary(monthTitle(tight), feSigned(tight.net)) : `Ο μήνας που σου μένουν τα λιγότερα είναι ο ${monthAcc(tight.month - 1)} ${tight.year}, με καθαρό ${feSigned(tight.net)}.`)
+    : (F ? F.summaryNone : 'Καμία εκροή μέσα στους επόμενους 12 μήνες.');
 
   const steps = EMPTY_STEPS.filter(s => tabVisible(s.tab));
   const isEmpty = forecast.empty || months.length === 0;
   return (
-    <section ref={cardRef} className="fc" data-open={open || undefined} aria-label="Οι επόμενοι 12 μήνες">
+    <section ref={cardRef} className="fc" data-open={open || undefined} aria-label={F ? F.region : 'Οι επόμενοι 12 μήνες'}>
       {/* ═══ Η ΚΕΦΑΛΙΔΑ ΖΕΙ ΜΕΣΑ ΣΤΟ return, ΟΧΙ ΣΕ ΜΕΤΑΒΛΗΤΗ ════════════════
           Ηταν `const head = (<div className="fc-head">…)`. Το styled-jsx βάζει
           την κλάση εμβέλειας μόνο στα στοιχεία της απόδοσης· στη μεταβλητή το
@@ -177,26 +182,26 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
             από το ίδιο `tightest`) και όλα τα άλλα ανοίγουν από εδώ. */}
         <h2 className="fc-title-row">
           <button type="button" className="po-row-btn" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(o => !o)}>
-            <span className="po-disclosure-title">{tight ? 'Δυσκολότερος μήνας' : 'Οι επόμενοι 12 μήνες'}</span>
-            {tight && <span className="po-disclosure-meta">{monthShort(tight.month - 1)} {tight.year} · {feSigned(tight.net)}</span>}
+            <span className="po-disclosure-title">{tight ? (F ? F.title : 'Δυσκολότερος μήνας') : (F ? F.titleNone : 'Οι επόμενοι 12 μήνες')}</span>
+            {tight && <span className="po-disclosure-meta">{mShort(tight.month - 1)} {tight.year} · {feSigned(tight.net)}</span>}
             <svg aria-hidden="true" className="po-disclosure-chev" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'rotate(90deg)' : undefined }}><path d="m9 18 6-6-6-6"/></svg>
           </button>
         </h2>
       </div>
       <div id={bodyId} hidden={!open}>
-      {!isEmpty && <p className="fc-how">Πώς μετρά<InfoHint label="Πώς μετρά">{FORECAST_NOTE}{notes.map(n => <span key={n}> {n}</span>)}</InfoHint></p>}
+      {!isEmpty && <p className="fc-how">{F ? F.how : 'Πώς μετρά'}<InfoHint label={F ? F.how : 'Πώς μετρά'}>{F ? F.note : FORECAST_NOTE}{notes.map(n => <span key={n}> {n}</span>)}</InfoHint></p>}
       {isEmpty ? (
       <div className="fc-body">
-        <EmptyState title="Καμία προγραμματισμένη χρέωση ακόμη"
-          hint="Με τη μίσθωση, το δάνειο και τον ΕΝΦΙΑ, εδώ φαίνεται από τώρα ποιος μήνας σού αφήνει τα λιγότερα και γιατί."
-          action={steps.length > 0 ? <div className="fc-empty-acts">{steps.map(s => <Btn key={s.tab} onClick={() => onNavigate(s.tab)}>{s.label}</Btn>)}</div> : undefined} />
+        <EmptyState title={F ? F.emptyTitle : 'Καμία προγραμματισμένη χρέωση ακόμη'}
+          hint={F ? F.emptyHint : 'Με τη μίσθωση, το δάνειο και τον ΕΝΦΙΑ, εδώ φαίνεται από τώρα ποιος μήνας σού αφήνει τα λιγότερα και γιατί.'}
+          action={steps.length > 0 ? <div className="fc-empty-acts">{steps.map(s => <Btn key={s.tab} onClick={() => onNavigate(s.tab)}>{F?.steps[s.tab] ?? s.label}</Btn>)}</div> : undefined} />
       </div>
       ) : (
       <div className="fc-body">
         {/* ═══ ΤΟ ΣΥΜΠΕΡΑΣΜΑ ═══════════════════════════════════════════════ */}
         <div className="fc-top">
           <div className="fc-lead">
-            <span className="fc-kicker">{tight ? 'Ο μήνας που σου μένουν τα λιγότερα' : 'Οι επόμενοι μήνες'}</span>
+            <span className="fc-kicker">{tight ? (F ? F.kicker : 'Ο μήνας που σου μένουν τα λιγότερα') : (F ? F.kickerNone : 'Οι επόμενοι μήνες')}</span>
             {tight ? (
               <>
                 <div className="fc-lead-row">
@@ -207,28 +212,28 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
                   {/* Κάθε χρέωση με το ποσό της κολλητά, σε μία ανάγνωση: στη
                       γραμμή που σπάει, το «1/8» και το «132,14€» διαβάζονταν
                       ως δύο αριθμοί χωρίς σχέση. */}
-                  {tightest && tightest.drivers.length > 0 && <>Πέφτουν μαζί: {tightest.drivers.map((d, k, a) => (
+                  {tightest && tightest.drivers.length > 0 && <>{F ? F.together : 'Πέφτουν μαζί: '}{tightest.drivers.map((d, k, a) => (
                     <span key={`${d.kind}-${k}`}>
-                      {k > 0 && (k === a.length - 1 ? ' και ' : ', ')}
-                      {d.label} <span className="fc-why-amt">{fe(d.amount)}</span>
+                      {k > 0 && (k === a.length - 1 ? (F ? F.and : ' και ') : ', ')}
+                      {F ? F.lineLabel(d.label) : d.label} <span className="fc-why-amt">{fe(d.amount)}</span>
                     </span>
                   ))}.</>}
-                  {tightVacant && <> Χωρίς ενοίκιο, αν το ακίνητο μείνει κενό μετά τη λήξη της μίσθωσης.</>}
+                  {tightVacant && (F ? F.vacant : <> Χωρίς ενοίκιο, αν το ακίνητο μείνει κενό μετά τη λήξη της μίσθωσης.</>)}
                 </p>
               </>
             ) : (
-              <p className="fc-why">Μόνο εισροές μέσα στους επόμενους 12 μήνες.</p>
+              <p className="fc-why">{F ? F.onlyIn : 'Μόνο εισροές μέσα στους επόμενους 12 μήνες.'}</p>
             )}
           </div>
-          <ul className="fc-legend" aria-label="Υπόμνημα">
-            <li><span className="sw sw-in" aria-hidden />Εισροές</li>
-            <li><span className="sw sw-out" aria-hidden />Εκροές</li>
-            <li><span className="sw sw-exp" aria-hidden />Αναμενόμενο</li>
-            {anyVac && <li><span className="sw sw-vac" aria-hidden />Πιθανό κενό μετά τη λήξη</li>}
-            {tight && <li><span className="sw-dot" aria-hidden />Ο μήνας που σου μένουν τα λιγότερα</li>}
+          <ul className="fc-legend" aria-label={F ? F.legend : 'Υπόμνημα'}>
+            <li><span className="sw sw-in" aria-hidden />{F ? F.in : 'Εισροές'}</li>
+            <li><span className="sw sw-out" aria-hidden />{F ? F.out : 'Εκροές'}</li>
+            <li><span className="sw sw-exp" aria-hidden />{F ? F.expected : 'Αναμενόμενο'}</li>
+            {anyVac && <li><span className="sw sw-vac" aria-hidden />{F ? F.vacancy : 'Πιθανό κενό μετά τη λήξη'}</li>}
+            {tight && <li><span className="sw-dot" aria-hidden />{F ? F.tightest : 'Ο μήνας που σου μένουν τα λιγότερα'}</li>}
             {/* Το σημάδι του «λείπει» κάτω από τις εκροές μοιάζει με αναμενόμενο ποσό·
                 χωρίς δική του γραμμή στο υπόμνημα διαβαζόταν ως τέτοιο. */}
-            {months.some(x => x.gaps.some(g => g.kind === 'missing' && g.flow !== 'rent')) && <li><span className="sw sw-miss" aria-hidden />Λείπει ποσό</li>}
+            {months.some(x => x.gaps.some(g => g.kind === 'missing' && g.flow !== 'rent')) && <li><span className="sw sw-miss" aria-hidden />{F ? F.missing : 'Λείπει ποσό'}</li>}
           </ul>
         </div>
 
@@ -239,7 +244,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
             ο πιο σφιχτός μήνας λέγεται με κουκκίδα κάτω από το όνομά του. Η
             κλίμακα γράφεται αριστερά: πάνω η μεγαλύτερη εισροή, κάτω η μεγαλύτερη
             εκροή, στη μέση το μηδέν. */}
-        <figure className="fc-chart" role="img" aria-label={`${summary} Ο πίνακας κάτω από το γράφημα έχει όλους τους μήνες.`}>
+        <figure className="fc-chart" role="img" aria-label={`${summary}${F ? F.chartTail : ' Ο πίνακας κάτω από το γράφημα έχει όλους τους μήνες.'}`}>
           <div className="fc-scale" aria-hidden>
             {scaleLines.filter(l => labelled.has(l.v)).map(l => (
               <span key={l.v} className="fc-tick" style={{ ['--fc-share' as string]: l.at }}>{l.label}</span>
@@ -273,7 +278,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
             {hov != null && months[hov] && (
               <span className="fc-tip" aria-hidden style={{ ['--fc-share' as string]: Math.min(0.88, Math.max(0.12, (hov + 0.5) / months.length)) }}>
                 <span className="fc-tip-m">{monthTitle(months[hov])}</span>
-                <span className="fc-tip-v">καθαρό {feSigned(months[hov].net)}</span>
+                <span className="fc-tip-v">{F ? F.net(feSigned(months[hov].net)) : `καθαρό ${feSigned(months[hov].net)}`}</span>
               </span>
             )}
           </div>
@@ -281,7 +286,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
           <div className="fc-labels" aria-hidden>
             {months.map((x, i) => (
               <span key={x.ym} className="fc-lab" data-sel={i === sel ? '' : undefined} data-odd={i % 2 ? '' : undefined}>
-                <span className="fc-lab-m">{monthShort(x.month - 1)}</span>
+                <span className="fc-lab-m">{mShort(x.month - 1)}</span>
                 <span className="fc-year">{(i === 0 || x.month === 1) ? x.year : '\u00a0'}</span>
                 {tightest?.index === i && <span className="fc-dot" />}
               </span>
@@ -291,7 +296,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
 
         {/* ═══ Ο ΜΗΝΑΣ ═══════════════════════════════════════════════════════ */}
         <div className="fc-step">
-          <IconBtn label="Προηγούμενος μήνας" disabled={sel <= 0} onClick={() => setSel(s => Math.max(0, s - 1))}>
+          <IconBtn label={F ? F.prev : 'Προηγούμενος μήνας'} disabled={sel <= 0} onClick={() => setSel(s => Math.max(0, s - 1))}>
             <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
           </IconBtn>
           <div className="fc-step-mid" aria-live="polite">
@@ -300,24 +305,24 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
                 πουθενά τιμή: το διακεκομμένο κουτί ενός κενού μήνα έφτανε ως
                 πάνω και διαβαζόταν ως «αναμενόμενο» χωρίς ποσό. Ο επιλεγμένος
                 μήνας λέει εισροές και εκροές με την ίδια κλίμακα που ζωγραφίζει. */}
-            <span className="fc-step-net">εισροές {fe(m.inActual + m.inExpected)} · εκροές {fe(m.outActual + m.outExpected)}</span>
-            <span className="fc-step-net">καθαρό {feSigned(m.net)}</span>
+            <span className="fc-step-net">{F ? F.inOut(fe(m.inActual + m.inExpected), fe(m.outActual + m.outExpected)) : `εισροές ${fe(m.inActual + m.inExpected)} · εκροές ${fe(m.outActual + m.outExpected)}`}</span>
+            <span className="fc-step-net">{F ? F.net(feSigned(m.net)) : `καθαρό ${feSigned(m.net)}`}</span>
           </div>
-          <IconBtn label="Επόμενος μήνας" disabled={sel >= months.length - 1} onClick={() => setSel(s => Math.min(months.length - 1, s + 1))}>
+          <IconBtn label={F ? F.next : 'Επόμενος μήνας'} disabled={sel >= months.length - 1} onClick={() => setSel(s => Math.min(months.length - 1, s + 1))}>
             <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
           </IconBtn>
         </div>
         {m.lines.length === 0 && m.gaps.length === 0 ? (
-          <p className="fc-none">Τίποτα προγραμματισμένο αυτόν τον μήνα.</p>
+          <p className="fc-none">{F ? F.none : 'Τίποτα προγραμματισμένο αυτόν τον μήνα.'}</p>
         ) : (
           <ul className="fc-lines">
             {m.lines.map((l, k) => (
               <li key={`${l.kind}-${k}`} className="fc-line">
                 <span className={`sw ${l.dir === 'in' ? 'sw-in' : 'sw-out'}${l.certainty === 'expected' ? ' sw-exp-of' : ''}`} aria-hidden />
                 <span className="fc-line-body">
-                  <span className="fc-line-label">{l.label}</span>
+                  <span className="fc-line-label">{F ? F.lineLabel(l.label) : l.label}</span>
                   <span className="fc-line-src">
-                    {l.date ? `${grDate(l.date)} · ` : ''}{l.source}{l.certainty === 'expected' ? ', αναμενόμενο' : ''}
+                    {l.date ? `${grDate(l.date)} · ` : ''}{l.source}{l.certainty === 'expected' ? (F ? F.expectedTail : ', αναμενόμενο') : ''}
                   </span>
                 </span>
                 <span className="fc-line-amt">{signed(l)}</span>
@@ -330,7 +335,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
                   <span className="fc-line-label">{g.label}</span>
                   <span className="fc-line-src">{g.hint}</span>
                 </span>
-                <span className="fc-line-amt fc-line-word">{GAP_WORD[g.kind]}</span>
+                <span className="fc-line-amt fc-line-word">{F?.gap[g.kind] ?? GAP_WORD[g.kind]}</span>
               </li>
             ))}
           </ul>
@@ -338,19 +343,19 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
 
         {/* ═══ ΤΙ ΣΗΜΑΙΝΕΙ ΚΑΙ Ο ΠΙΝΑΚΑΣ ═════════════════════════════════ */}
         <div className="fc-foot">
-          <LinkBtn onClick={() => setTable(t => !t)}>{table ? 'Κρύψε τον πίνακα' : 'Δες τον πίνακα'}</LinkBtn>
+          <LinkBtn onClick={() => setTable(t => !t)}>{table ? (F ? F.hideTable : 'Κρύψε τον πίνακα') : (F ? F.showTable : 'Δες τον πίνακα')}</LinkBtn>
         </div>
         {table && (
           <div className="fc-table-wrap">
             <table className="fc-table">
-              <caption className="sr-only">Οι επόμενοι 12 μήνες ανά μήνα</caption>
+              <caption className="sr-only">{F ? F.caption : 'Οι επόμενοι 12 μήνες ανά μήνα'}</caption>
               <thead>
-                <tr><th scope="col">Μήνας</th><th scope="col">Εισροές</th><th scope="col">Εκροές</th><th scope="col">Καθαρό</th><th scope="col">Σωρευτικά</th></tr>
+                <tr>{(F ? F.cols : ['Μήνας', 'Εισροές', 'Εκροές', 'Καθαρό', 'Σωρευτικά']).map(c => <th key={c} scope="col">{c}</th>)}</tr>
               </thead>
               <tbody>
                 {months.map(x => (
                   <tr key={x.ym} data-tight={tightest && months[tightest.index] === x ? '' : undefined}>
-                    <th scope="row">{monthShort(x.month - 1)} {x.year}{x.gaps.length > 0 ? ' *' : ''}</th>
+                    <th scope="row">{mShort(x.month - 1)} {x.year}{x.gaps.length > 0 ? ' *' : ''}</th>
                     <td>{fe(x.inActual + x.inExpected)}</td>
                     <td>{fe(x.outActual + x.outExpected)}</td>
                     <td>{feSigned(x.net)}</td>
@@ -359,7 +364,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
                 ))}
               </tbody>
             </table>
-            {forecast.gapCount > 0 && <p className="fc-note">* Μήνας με πιθανό κενό, ποσό που λείπει ή ενοίκιο που δεν έχει μπει ακόμη.</p>}
+            {forecast.gapCount > 0 && <p className="fc-note">{F ? F.footnote : '* Μήνας με πιθανό κενό, ποσό που λείπει ή ενοίκιο που δεν έχει μπει ακόμη.'}</p>}
           </div>
         )}
       </div>

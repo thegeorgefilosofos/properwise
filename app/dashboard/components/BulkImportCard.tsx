@@ -10,6 +10,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { FileStack } from 'lucide-react';
 import { Btn } from '@/components/Theme';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 // ΠΡΩΤΗ ΚΑΙ ΚΥΡΙΑ (feedback χρήστη, Κυριάκος, 29/11/2026). Ως τότε ήταν μια
 // ήσυχη γραμμή κάτω από την κατάσταση, «Έχεις πολλά ακίνητα; Ανέβασε το Ε9»,
@@ -25,12 +26,13 @@ import { Btn } from '@/components/Theme';
 // υπόσχεται «ποτέ διπλό»: ακίνητο χωρίς ΑΤΑΚ και με άλλη γραφή διεύθυνσης
 // φαίνεται νέο· η λίστα της εισαγωγής το δείχνει πριν από κάθε καταχώρηση.
 export function BulkImportCard({ onStart, hasProperties = false, primary = true }: { onStart: () => void; hasProperties?: boolean; primary?: boolean }) {
+  const B = useAppEn('wizard')?.bulk;
   return (
     <div className="bulk-wrap bulk-hero">
-      <Btn variant={primary ? 'primary' : 'secondary'} size="lg" field onClick={onStart}><FileStack size={16} aria-hidden />Ανέβασε το Ε9</Btn>
-      <p className="bulk-note">PDF ή φωτογραφία. Βρίσκουμε τα ακίνητα μόνα μας.</p>
-      {hasProperties && <p className="bulk-note">Όσα έχεις ήδη τα ψάχνουμε με τον ΑΤΑΚ ή τη διεύθυνση.</p>}
-      <p className="bulk-or"><span>ή συμπλήρωσε με το χέρι</span></p>
+      <Btn variant={primary ? 'primary' : 'secondary'} size="lg" field onClick={onStart}><FileStack size={16} aria-hidden />{B ? B.cta : 'Ανέβασε το Ε9'}</Btn>
+      <p className="bulk-note">{B ? B.note : 'PDF ή φωτογραφία. Βρίσκουμε τα ακίνητα μόνα μας.'}</p>
+      {hasProperties && <p className="bulk-note">{B ? B.known : 'Όσα έχεις ήδη τα ψάχνουμε με τον ΑΤΑΚ ή τη διεύθυνση.'}</p>}
+      <p className="bulk-or"><span>{B ? B.or : 'ή συμπλήρωσε με το χέρι'}</span></p>
     </div>
   );
 }
