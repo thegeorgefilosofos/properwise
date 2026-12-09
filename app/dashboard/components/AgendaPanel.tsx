@@ -369,6 +369,10 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
         .agenda-check:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
         .agenda-row:has(.agenda-check) { grid-template-columns: 22px 72px minmax(0, 1fr) auto; }
         .agenda--undated .agenda-row:has(.agenda-check) { grid-template-columns: 22px minmax(0, 1fr) auto; }
+        /* ΕΝΑΣ ΑΞΟΝΑΣ ΓΙΑ ΟΛΕΣ ΤΙΣ ΓΡΑΜΜΕΣ (κριτική εσωτερικού, 08/12/2026). Οσες
+           δεν έχουν κύκλο ξεκινούσαν 38px αριστερότερα από όσες έχουν: κρατούν
+           τη θέση του κύκλου (22px) και το κενό του (16px) ως περιθώριο. */
+        .agenda:has(.agenda-check) .agenda-row:not(:has(.agenda-check)) { padding-left: calc(18px + 22px + 16px); }
         /* Η γραμμή-σύνδεσμος: το κουμπί την καλύπτει ολόκληρη, το βέλος δεξιά. */
         .agenda-cover {
           position: absolute; inset: 0; z-index: 1; width: 100%; padding: 0;
@@ -435,6 +439,7 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
             grid-template-columns: 22px minmax(0, 1fr) auto;
             grid-template-areas: "chk when when" "chk title amt" "chk go go";
           }
+          .agenda:has(.agenda-check) .agenda-row:not(:has(.agenda-check)) { padding-left: calc(18px + 22px + 12px); }
           /* Ποσό και βέλος μαζί, στη δεξιά άκρη της σειράς του τίτλου. */
           .agenda-row--link .agenda-side {
             display: flex; grid-area: amt; flex-direction: row; align-items: center; gap: 8px; align-self: start;
