@@ -30,7 +30,7 @@ export function BulkImportCard({ onStart, hasProperties = false, primary = true 
   return (
     <div className="bulk-wrap bulk-hero">
       <Btn variant={primary ? 'primary' : 'secondary'} size="lg" field onClick={onStart}><FileStack size={16} aria-hidden />{B ? B.cta : 'Ανέβασε το Ε9'}</Btn>
-      <p className="bulk-note">{B ? B.note : 'PDF ή φωτογραφία. Βρίσκουμε τα ακίνητα μόνα μας.'}</p>
+      <p className="bulk-note">{B ? B.note : 'PDF ή φωτογραφία. Βρίσκουμε τα ακίνητα μόνοι μας.'}</p>
       {hasProperties && <p className="bulk-note">{B ? B.known : 'Όσα έχεις ήδη τα ψάχνουμε με τον ΑΤΑΚ ή τη διεύθυνση.'}</p>}
       <p className="bulk-or"><span>{B ? B.or : 'ή συμπλήρωσε με το χέρι'}</span></p>
     </div>
