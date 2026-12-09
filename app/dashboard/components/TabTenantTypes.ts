@@ -8,6 +8,7 @@
 // φαίνεται». Εδώ είναι μόνο το πρώτο.
 // ═══════════════════════════════════════════════════════════════════════════
 import { athensToday } from '@/lib/core/time';
+import { ibanProblem } from '@/lib/core/iban';
 import { normalizePhone } from '@/lib/clients/clients';
 import { instalmentPeriods, type InstalmentPeriod } from '@/lib/rent/frequency';
 import { ABSENT_DATE } from '@/components/Theme';
@@ -224,10 +225,13 @@ export function tenantDefaults(p: { propType?: string | null; status?: string | 
 // οθόνη υπολογιστή το μήνυμα έμενε εκτός οθόνης και το «Προσθήκη ενοικιαστή»
 // έμοιαζε να μην κάνει τίποτα. Τώρα ο έλεγχος λέει ΠΟΙΟ πεδίο φταίει, ώστε η
 // φόρμα να γράψει το μήνυμα δίπλα του και να το φέρει στην οθόνη.
-export type TenantFieldKey = 'full_name' | 'lease_category';
-export function tenantFormProblem(form: { full_name: string; lease_category: string }): { field: TenantFieldKey; msg: string } | null {
+export type TenantFieldKey = 'full_name' | 'lease_category' | 'rent_iban';
+export function tenantFormProblem(form: { full_name: string; lease_category: string; rent_iban?: string }): { field: TenantFieldKey; msg: string } | null {
   if (!form.full_name.trim()) return { field: 'full_name', msg: 'Το ονοματεπώνυμο είναι υποχρεωτικό' };
   if (!form.lease_category) return { field: 'lease_category', msg: 'Ο τύπος μίσθωσης (κατοικία ή επαγγελματική) είναι υποχρεωτικός' };
+  // Ο IBAN είσπραξης είναι προαιρετικός· όταν γραφτεί, πάει στο QR και στην πύλη.
+  const iban = form.rent_iban?.trim() ? ibanProblem(form.rent_iban) : null;
+  if (iban) return { field: 'rent_iban', msg: iban };
   return null;
 }
 /** Το id του περιβλήματος κάθε πεδίου, για να το βρει το scrollIntoView. */

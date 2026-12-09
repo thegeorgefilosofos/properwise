@@ -63,26 +63,28 @@ import { AppAsOfNote } from './AppAsOfNote';
 import { taxLimitAsOf, taxLimitPending } from '@/lib/facts/taxLimits';
 import {
   ENFIA_REDUCTIONS, ENFIA_FLOOR_COEF, enfiaReductionInForce, enfiaReductionRate, enfiaAgeChoices,
-  ENFIA_SURCHARGE_THRESHOLD, ENFIA_EXTRA_TAX_FREE,
+  ENFIA_SURCHARGE_THRESHOLD, ENFIA_EXTRA_TAX_FREE, ENFIA_ZONE_TAX,
 } from '@/lib/billing/enfia';
 import { ENFIA_FLOOR_LABEL } from '@/lib/billing/enfiaFloors';
 import { ENFIA_UNKNOWN as UNKNOWN, type EnfiaState } from './useEnfia';
 import { ENFIA_INSTALMENTS, ENFIA_MIN_INSTALMENT, enfiaInstalmentCount } from '@/lib/tools/enfiaSchedule';
 import { parseAmount } from '@/lib/core/greek';
-import { fpRate } from '@/lib/core/format';
+import { fpRate, fn } from '@/lib/core/format';
 import type { ENFIA_EN } from '@/lib/i18n/en/app/enfia';
 
+// ΟΙ ΖΩΝΕΣ ΒΓΑΙΝΟΥΝ ΑΠΟ ΤΟΝ ΠΙΝΑΚΑ ΤΟΥ ΝΟΜΟΥ (κριτική εσωτερικού, 08/12/2026).
+// Τα όρια «751 έως 1.500€» ήταν γραμμένα με το χέρι εδώ, δεύτερη φορά δίπλα
+// στα κλειδιά του `ENFIA_ZONE_TAX` (άρθρο 43 ν. 4916/2022). Τώρα η ετικέτα
+// διαβάζει τα ίδια κλειδιά, όπως κάνει ήδη το αγγλικό `zoneLabel`.
+const zoneLabel = (k: string): string => {
+  const m = /^(\d+)_(\d+)$/.exec(k), o = /^over_(\d+)$/.exec(k);
+  if (m) return Number(m[1]) === 0 ? `Έως ${feWhole(Number(m[2]))} ανά τετραγωνικό` : `${fn(Number(m[1]))} έως ${feWhole(Number(m[2]))} ανά τετραγωνικό`;
+  if (o) return `Πάνω από ${feWhole(Number(o[1]))} ανά τετραγωνικό`;
+  return k;
+};
 const ZONE_OPTIONS = [
-  { value: UNKNOWN,      label: 'Δεν γνωρίζω ακόμη'                 },
-  { value: '0_750',      label: 'Έως 750€ ανά τετραγωνικό'         },
-  { value: '751_1500',   label: '751 έως 1.500€ ανά τετραγωνικό'   },
-  { value: '1501_2500',  label: '1.501 έως 2.500€ ανά τετραγωνικό' },
-  { value: '2501_3000',  label: '2.501 έως 3.000€ ανά τετραγωνικό' },
-  { value: '3001_3500',  label: '3.001 έως 3.500€ ανά τετραγωνικό' },
-  { value: '3501_4000',  label: '3.501 έως 4.000€ ανά τετραγωνικό' },
-  { value: '4001_4500',  label: '4.001 έως 4.500€ ανά τετραγωνικό' },
-  { value: '4501_5000',  label: '4.501 έως 5.000€ ανά τετραγωνικό' },
-  { value: 'over_5000',  label: 'Πάνω από 5.000€ ανά τετραγωνικό'  },
+  { value: UNKNOWN, label: 'Δεν γνωρίζω ακόμη' },
+  ...Object.keys(ENFIA_ZONE_TAX).map(k => ({ value: k, label: zoneLabel(k) })),
 ];
 
 // Οι ετικέτες ζουν στο lib/billing/enfiaFloors.ts, κοινές με τη δημόσια σελίδα.

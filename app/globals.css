@@ -578,6 +578,8 @@ body {
      νόημα, γιατί μαθαίνει «τι είναι κουμπί». Γράφονται ρητά επειδή η βιτρίνα
      είναι πάντα σκοτεινή ακόμη κι όταν το προϊόν είναι στο φωτεινό θέμα. */
   --mkt-accent:      #8ab4f8;
+  --mkt-cta:         #2f6fdb;   /* το κύριο κουμπί της αρχικής στο σκούρο: κορεσμένο, λευκό κείμενο ≥4,5:1 */
+  --mkt-cta-text:    #ffffff;
   /* Το μελάνι του κουμπιού: το ΙΔΙΟ με το --on-tone του σκούρου θέματος.
      Ηταν #0a2647, οπότε το κουμπί της αρχικής και το ίδιο κουμπί μέσα στην
      εφαρμογή είχαν δύο διαφορετικά σκούρα γράμματα. */
@@ -5720,7 +5722,7 @@ body:has(.po-tool-page) .po-cookie {
    μεγαλύτερο λεκτικό κάθε στήλης: στα 1440 είναι ίσες, σε στενότερη οθόνη
    κρατά το πλάτος της μόνο όποια δεν χωρά και οι άλλες μοιράζονται το υπόλοιπο. */
 @media (min-width: 1025px) {
-  .lp-foot { grid-template-columns: repeat(4, minmax(max-content, 1fr)); column-gap: 24px; }
+  .lp-foot { grid-template-columns: repeat(4, minmax(max-content, 1fr)); column-gap: 32px; }
   .lp-footcol .lp-link { white-space: nowrap; }
 }
 /* Η ΤΕΛΕΥΤΑΙΑ ΓΡΑΜΜΗ: ΠΝΕΥΜΑΤΙΚΑ, ΤΟΠΟΣ ΤΗΣ ΒΑΣΗΣ, LinkedIn. Η ζώνη πατήματος
@@ -6048,6 +6050,8 @@ body:has(.po-tool-page) .po-cookie {
     --border-strong: var(--mkt-border-strong);
     --accent: var(--mkt-accent);
     --accent-text: var(--mkt-accent-text);
+    --cta-strong: var(--mkt-cta);
+    --cta-strong-text: var(--mkt-cta-text);
     --positive: var(--mkt-positive);
     --negative: var(--mkt-negative);
     background: var(--bg-base);
@@ -8204,6 +8208,8 @@ h1, h2, h3, h4, details > summary, th, dt { text-wrap: balance; }
   --mkt-border-default: #d3dae3;
   --mkt-border-strong:  #b3bdca;
   --mkt-accent:      #1356c2;
+  --mkt-cta:         #1356c2;
+  --mkt-cta-text:    #ffffff;
   --mkt-accent-text: #ffffff;
   --mkt-positive:    #086648;
   --mkt-negative:    #a83434;
@@ -9641,3 +9647,8 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   .auth-main .auth-form { padding: 40px; border-radius: 24px; background: var(--bg-surface); border: 1px solid var(--border-subtle); box-shadow: var(--elev-2); }
   .auth-main { background: radial-gradient(60% 50% at 50% 0%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 70%); }
 }
+
+/* Πύλη ενοικιαστή, «Πλήρωσε ενοίκιο» (app/portal/[token]/PayRent.tsx): σε φαρδιά οθόνη
+   (υπολογιστής) το QR πάει πρώτο, γιατί σαρώνεται με το κινητό· στο κινητό μένει τελευταίο,
+   γιατί δεν σαρώνεται από την ίδια οθόνη και ο δρόμος είναι η αντιγραφή. */
+@media (min-width: 720px) { [data-pay-rent] > .pay-qr { order: -1; } }

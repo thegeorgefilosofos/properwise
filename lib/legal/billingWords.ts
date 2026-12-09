@@ -65,6 +65,8 @@ import { SCAN_LIMITS } from '@/lib/billing/aiLimits';
 import { INVITE_LIMITS } from '@/lib/billing/inviteLimits';
 import { PROFESSIONAL_MIN_PLAN, FEATURE_MIN_PLAN } from '@/lib/billing/entitlements';
 import { PAST_DUE_GRACE_DAYS } from '@/lib/billing/subscription';
+import { ASSISTANT_NAME } from '@/lib/assistant/identity';
+import { fe } from '@/lib/core/format';
 import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
 
 /** Το όνομα ενός πακέτου στα αγγλικά, από το PLAN_COPY_EN, για τα αγγλικά δίδυμα πιο κάτω. */
@@ -924,4 +926,35 @@ export const BILLING_SCREENS_EN = {
     pooled: 'You are also in the draw for a year of “{plan}” subscription, without charge.',
     draw: 'With one comment a month you enter the draw for a year of “{plan}” subscription.',
   },
+} as const;
+
+/**
+ * Η ΓΡΑΜΜΗ ΤΙΜΗΣ ΚΑΤΩ ΑΠΟ ΤΟΝ ΤΙΤΛΟ ΤΩΝ ΤΙΜΩΝ ΣΤΗΝ ΑΡΧΙΚΗ (v7, 08/12/2026). Είναι
+ * δήλωση τιμής, άρα ζει εδώ και όχι στο app/page.tsx. Η χαμηλότερη μηνιαία τιμή
+ * περνά ως όρισμα από τα πακέτα της σελίδας (PLANS).
+ */
+export const pricingFromLine = (fromMonthly: number): string =>
+  `Για περισσότερα ακίνητα ή για τη ${ASSISTANT_NAME}, από ${fe(fromMonthly)} τον μήνα.`;
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Η ΚΑΡΤΑ ΤΗΣ ΣΥΝΔΡΟΜΗΣ ΣΤΑ ΕΛΛΗΝΙΚΑ: ΠΟΤΕ ΚΑΙ ΠΟΣΟ ΧΡΕΩΝΕΣΑΙ (08/12/2026)
+// ─────────────────────────────────────────────────────────────────────────
+// Τα αγγλικά τους ζούσαν πιο πάνω (BILLING_SCREENS_EN.subscription), τα
+// ελληνικά ήταν γραμμένα με το χέρι μέσα στο Billing.tsx: η αλλαγή πακέτου
+// μέσα στη δοκιμή, η υποβάθμιση χωρίς επιστροφή, η αναβάθμιση με χρέωση της
+// διαφοράς, το κουμπί της κάρτας και η άρνηση του ταμείου. Είναι δηλώσεις για
+// χρέωση και επιστροφή, οπότε γράφονται εδώ. Ιδια κλειδιά και ίδιες θέσεις
+// `{…}` με τα αγγλικά (app/dashboard/components/billingChargeWords.test.ts).
+// Φτάνουν στον περιηγητή από το /api/billing/words ως `chargeWords`.
+// ═══════════════════════════════════════════════════════════════════════════
+export const SUBSCRIPTION_CHARGE_WORDS = {
+  payByCard: 'Πληρωμή με κάρτα',
+  trialChange: 'Δεν χρεώνεσαι σήμερα. Η πρώτη χρέωση γίνεται {when}, στη νέα τιμή.',
+  trialChangeOn: 'στις {date}',
+  trialChangeEnd: 'στη λήξη της δοκιμής',
+  downgrade: 'Δεν επιστρέφονται χρήματα. Κρατάς το «{plan}» {until} και από εκεί χρεώνεσαι στη νέα τιμή.',
+  downgradeUntil: 'ως τις {date}',
+  downgradeRenewal: 'ως την ανανέωση',
+  upgrade: 'Χρεώνεται σήμερα μόνο η διαφορά, για τις ημέρες που απομένουν ως την ανανέωση.',
+  unreachable: 'Η πληρωμή με κάρτα δεν είναι διαθέσιμη αυτή τη στιγμή. Η συνδρομή σου δεν αλλάζει.',
 } as const;

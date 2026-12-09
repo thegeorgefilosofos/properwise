@@ -3,6 +3,7 @@
 // Ο ΟΔΗΓΟΣ ΔΑΝΕΙΟΥ: ΠΩΣ ΔΟΥΛΕΥΕΙ, ΤΙ ΧΡΕΙΑΖΕΤΑΙ, ΤΙ ΠΡΟΣΕΧΕΙΣ
 // ═══════════════════════════════════════════════════════════════════════════
 import { fp, fe, fpRate } from '@/lib/core/format'
+import { DSTI_LIMIT } from '@/lib/loans/dstiLimit'
 import { AADE_HOME } from '@/lib/tax/aade'
 import { T, fixedCols, Btn } from '@/components/Theme'
 import { greekWhen, seriesPage, ECB_SERIES } from '@/lib/market/ecb'
@@ -117,7 +118,7 @@ export function LoanGuide({ advType, openCalcDocs, market, profile, plan = 'free
           <div style={{display:'flex',flexDirection:'column'}}>
             {[
               {title:(LN ? LN.adverseRecordsInTiresias : 'Δυσμενή στοιχεία στον Τειρεσία'),desc:(LN ? LN.theDefaultRegisterRecords : 'Στο αρχείο αθέτησης υποχρεώσεων καταχωρείται σφραγισμένη επιταγή που δεν εξοφλήθηκε μέσα σε 30 ημέρες και ανεξόφλητες οφειλές πάνω από 1.000€. Η καθυστέρηση δόσης δεν καταχωρείται από μόνη της: τα δάνεια περνούν στο αρχείο συγκέντρωσης κινδύνων, που βλέπουν οι τράπεζες ούτως ή άλλως. Τακτοποίησε τις οφειλές πριν την αίτηση.'),url:'https://www.tiresias.gr'},
-              {title:(LN ? LN.lowIncomeOrA : 'Χαμηλό εισόδημα ή υψηλός δείκτης δόσης'),desc:(LN ? LN.bankOfGreeceLimits2 : 'Όρια της Τράπεζας της Ελλάδος (ΠΕΕ 227/1/2024, ισχύς από 01/01/2025): δόση έως 50% του εισοδήματος για όσους δανείζονται για πρώτη φορά, 40% για τους υπόλοιπους.'),url:'https://www.bankofgreece.gr'},
+              {title:(LN ? LN.lowIncomeOrA : 'Χαμηλό εισόδημα ή υψηλός δείκτης δόσης'),desc:(LN ? LN.bankOfGreeceLimits2 : `Όρια της Τράπεζας της Ελλάδος (ΠΕΕ 227/1/2024, ισχύς από 01/01/2025): δόση έως ${fpRate(DSTI_LIMIT.firstTimeBuyer * 100)} του εισοδήματος για όσους δανείζονται για πρώτη φορά, ${fpRate(DSTI_LIMIT.other * 100)} για τους υπόλοιπους.`),url:'https://www.bankofgreece.gr'},
               {title:(LN ? LN.unauthorisedWorksOnThe : 'Αυθαίρετα στο ακίνητο'),desc:(LN ? LN.changesWithoutAPermit : 'Αλλαγές χωρίς άδεια (βεράντα, πατάρι, αλλαγή χρήσης) μπλοκάρουν τη μεταβίβαση ή μειώνουν την εκτίμηση.'),url:'https://www.ktimatologio.gr'},
               {title:(LN ? LN.titleProblems : 'Προβλήματα τίτλων'),desc:(LN ? LN.unclearTitlesPropertyNot : 'Ακαθόριστοι τίτλοι, αδήλωτα σε Ε9, εκκρεμείς κληρονομιές. Ο νομικός έλεγχος διαρκεί εβδομάδες.'),url:null},
               {title:(LN ? LN.debtsToTheTax2 : 'Χρέη σε ΔΟΥ ή ΕΦΚΑ'),desc:(LN ? LN.taxAndSocialSecurity : 'Απαιτείται φορολογική και ασφαλιστική ενημερότητα για υπογραφή συμβολαίου.'),url:AADE_HOME},
