@@ -41,7 +41,7 @@ export const CATEGORIES: Category[] = [
   { slug: 'water',       label: 'Νερό',           family: 'home', deductible: true,  aliases: ['water', 'νερο', 'ευδαπ', 'εγαθ', 'δευα'] },
   { slug: 'gas',         label: 'Φυσικό αέριο',   family: 'home', deductible: true,  aliases: ['gas', 'φυσικο αεριο', 'αεριο', 'εδα', 'φυσικο αεριο ελλαδος'] },
   { slug: 'heating',     label: 'Θέρμανση',       family: 'home', deductible: true,  aliases: ['heating', 'θερμανση', 'πετρελαιο', 'πετρελαιο θερμανσης', 'pellet', 'ξυλα'] },
-  { slug: 'internet',    label: 'Internet και τηλέφωνο', family: 'home', deductible: true, aliases: ['internet', 'τηλεφωνο', 'cosmote', 'nova', 'vodafone', 'inalan', 'hol', 'wind', 'ιντερνετ'] },
+  { slug: 'internet',    label: 'Ίντερνετ και τηλέφωνο', family: 'home', deductible: true, aliases: ['internet', 'internet και τηλεφωνο', 'τηλεφωνο', 'cosmote', 'nova', 'vodafone', 'inalan', 'hol', 'wind', 'ιντερνετ'] },
   { slug: 'common',      label: 'Κοινόχρηστα',    family: 'home', deductible: true,  aliases: ['common', 'κοινοχρηστα', 'κοινοχρηστα κτιριου', 'διαχειριση κτιριου'] },
   { slug: 'insurance',   label: 'Ασφάλεια',       family: 'home', deductible: true,  aliases: ['insurance', 'ασφαλεια', 'ασφαλεια κτιριου', 'ασφαλιστηριο', 'ασφαλιστρα'] },
   { slug: 'security',    label: 'Συναγερμός',     family: 'home', deductible: true,  aliases: ['security', 'συναγερμος', 'συστημα συναγερμου', 'φυλαξη', 'φυλαξη/security'] },

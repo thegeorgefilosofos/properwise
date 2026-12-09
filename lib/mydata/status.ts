@@ -248,10 +248,10 @@ export function runReason(reason: string | undefined): string {
     case 'busy': return 'Η άντληση τρέχει ήδη.';
     case 'too_soon': return 'Ξανά σε λίγα λεπτά: μία άντληση ανά 5 λεπτά.';
     case 'auth':
-    case 'key_rejected': return 'Η ΑΑΔΕ δεν δέχεται αυτό το user id με αυτό το κλειδί. Έλεγξέ τα στο myDATA REST API.';
+    case 'key_rejected': return 'Η ΑΑΔΕ δεν δέχεται αυτό το όνομα χρήστη με αυτό το κλειδί. Έλεγξέ τα στην ΑΑΔΕ, στην «Εγγραφή στο myDATA REST API».';
     case 'no_key':
     case 'bad_key_shape': return 'Το κλειδί έχει 16 έως 200 λατινικά γράμματα και ψηφία.';
-    case 'bad_user': return 'Γράψε το user id χωρίς κενά.';
+    case 'bad_user': return 'Γράψε το όνομα χρήστη χωρίς κενά.';
     case 'no_clients': return 'Πρόσθεσε πρώτα έναν πελάτη.';
     case 'no_client': return 'Διάλεξε τον πελάτη και πάτα «Άντληση» στη γραμμή του.';
     case 'no_consent': return 'Ο πελάτης δεν έχει ενεργή άδεια με επιβεβαιωμένο ΑΦΜ.';
