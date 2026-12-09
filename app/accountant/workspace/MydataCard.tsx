@@ -55,7 +55,7 @@ const MAX_ROUNDS = 12;
 const DROP_KEY = new Set(['auth', 'key_rejected', 'bad_key_shape', 'bad_user', 'no_key']);
 
 const KEY_HINT: Record<ReturnType<typeof keyShape>, string> = {
-  empty: 'Το βρίσκεις στην εγγραφή σου στο myDATA REST API της ΑΑΔΕ.',
+  empty: 'Το βρίσκεις στην ΑΑΔΕ, στην «Εγγραφή στο myDATA REST API».',
   short: 'Το κλειδί έχει 16 έως 200 χαρακτήρες.',
   chars: 'Μόνο λατινικά γράμματα και ψηφία, χωρίς κενά.',
   ok: 'Η μορφή είναι σωστή. Ο έλεγχος στην ΑΑΔΕ γίνεται με την πρώτη «Άντληση».',
@@ -136,7 +136,7 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
   const fetchFor = async (r: ClientRow) => {
     if (busy) return;
     if (!creds.current) {
-      if (keyShape(key) !== 'ok' || !aadeUser.trim()) { setSay('Γράψε πρώτα user id και κλειδί.'); return; }
+      if (keyShape(key) !== 'ok' || !aadeUser.trim()) { setSay('Γράψε πρώτα όνομα χρήστη και κλειδί.'); return; }
       creds.current = { aadeUserId: aadeUser.trim(), key: key.trim() };
       setHeld(aadeUser.trim());
       setKey('');
@@ -208,7 +208,7 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
       : 'Πριν από την πρώτη άντληση, αποδέξου τη ρύθμιση από κοινού υπευθύνων με το PROPERWISE.')
     : phase === 'syncing' || busy === 'sync'
       ? `Άντληση για ${rows.find(r => r.ownerId === (fetching ?? conn?.lease_client))?.name ?? 'τον πελάτη'}…`
-    : phase === 'rejected' ? 'Η ΑΑΔΕ δεν δέχτηκε το κλειδί στην τελευταία άντληση. Δώσε user id και κλειδί ξανά.'
+    : phase === 'rejected' ? 'Η ΑΑΔΕ δεν δέχτηκε το κλειδί στην τελευταία άντληση. Δώσε ξανά όνομα χρήστη και κλειδί.'
     : aadeDownLine(rows) ?? `${consented === 1 ? '1 πελάτης' : `${consented.toLocaleString('el-GR')}\u00a0πελάτες`} με άδεια${issues ? ` · ${issues === 1 ? '1 θέλει' : `${issues}\u00a0θέλουν`} προσοχή` : ''}. Η άντληση γίνεται για τον καθένα χωριστά.`;
 
   // Το «Επιβεβαίωση ΑΦΜ» της γραμμής: ίδιο στον πίνακα και στις ομάδες του τηλεφώνου.
@@ -251,7 +251,7 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
       <div style={{ marginTop: 6 }}>
         <Btn variant="ghost" onClick={() => void fetchFor(r)} describedBy={nameId}
           disabled={busy !== null || phase === 'syncing' || left > 0 || !canKey}
-          title={left > 0 ? 'Μία άντληση ανά 5\u00a0λεπτά για κάθε πελάτη' : !canKey ? 'Γράψε πρώτα user id και κλειδί' : undefined}>
+          title={left > 0 ? 'Μία άντληση ανά 5\u00a0λεπτά για κάθε πελάτη' : !canKey ? 'Γράψε πρώτα όνομα χρήστη και κλειδί' : undefined}>
           <span style={{ whiteSpace: 'nowrap' }}>{label}</span>
         </Btn>
       </div>
@@ -317,9 +317,9 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
       {form && (
         <>
           <div className="form-row form-row-2" style={{ gap: T.sp.sm, alignItems: 'start' }}>
-            <TextInput label="User id ΑΑΔΕ" value={aadeUser} onChange={v => { setAadeUser(v); setSay(''); }} />
+            <TextInput label="Όνομα χρήστη ΑΑΔΕ" value={aadeUser} onChange={v => { setAadeUser(v); setSay(''); }} />
             <div>
-              <TextInput label="Subscription key" type="password" value={key} mono
+              <TextInput label="Κωδικός API (κλειδί εισόδου)" type="password" value={key} mono
                 onChange={v => { setKey(v); setSay(''); }} />
               <p id={hintId} aria-live="polite" style={{ ...TT.bodySm, margin: '6px 0 0', color: shape === 'ok' ? 'var(--text-secondary)' : 'var(--text-tertiary)' }}>
                 {KEY_HINT[shape]}

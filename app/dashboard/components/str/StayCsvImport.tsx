@@ -33,7 +33,7 @@ const ERRORS: Record<NonNullable<PlatformCsvResult['error']>, string> = {
   'unknown-format': 'Δεν το αναγνωρίσαμε. Κατέβασε από το Airbnb τα Κέρδη σε CSV (ή από το Booking.com τις Πληρωμές) και ανέβασέ το όπως είναι.',
   'no-stays': 'Το αρχείο δεν έχει κρατήσεις με ημερομηνίες.',
   reservations: 'Αυτό είναι το αρχείο Κρατήσεων και δεν έχει την προμήθεια. Κατέβασε από το Airbnb τα Κέρδη σε CSV.',
-  currency: 'Τα ποσά του αρχείου δεν είναι σε ευρώ. Η εισαγωγή δέχεται μόνο EUR.',
+  currency: 'Τα ποσά του αρχείου δεν είναι σε ευρώ. Κατέβασε το αρχείο σε ευρώ και ανέβασέ το ξανά.',
 };
 
 type Existing = { id: string; property_id: string | null; check_in: string | null; check_out: string | null; notes: string | null };

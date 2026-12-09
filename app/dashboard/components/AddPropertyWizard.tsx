@@ -1397,7 +1397,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
               row('prop.providers', 'full', <div style={grid3}>
                 <Field label={W ? W.providers.electricity : 'Ρεύμα'}><input style={inputStyle} value={settings.electricity_provider} onChange={setSf('electricity_provider')} onFocus={onFocus} onBlur={onBlur} /></Field>
                 <Field label={W ? W.providers.water : 'Νερό'}><input style={inputStyle} value={settings.water_provider} onChange={setSf('water_provider')} onFocus={onFocus} onBlur={onBlur} /></Field>
-                <Field label="Internet"><input style={inputStyle} value={settings.internet_provider} onChange={setSf('internet_provider')} onFocus={onFocus} onBlur={onBlur} /></Field>
+                <Field label="Ίντερνετ"><input style={inputStyle} value={settings.internet_provider} onChange={setSf('internet_provider')} onFocus={onFocus} onBlur={onBlur} /></Field>
               </div>, undefined, contacts),
               row('prop.manager', 'full', <div style={grid2}>
                 <Field label={W ? W.manager.name : 'Ονοματεπώνυμο'}><input style={inputStyle} value={settings.property_manager} onChange={setSf('property_manager')} onFocus={onFocus} onBlur={onBlur} /></Field>

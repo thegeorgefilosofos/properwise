@@ -138,13 +138,13 @@ export const GROUPS = [
     ],
   },
   {
-    id: 'telecom', label: 'Τηλεφωνία και internet', color: 'var(--accent)', Icon: Wifi,
+    id: 'telecom', label: 'Τηλεφωνία και ίντερνετ', color: 'var(--accent)', Icon: Wifi,
     roles: [
       { value: 'tel_ote', label: 'Telekom (πρώην Cosmote)' },
       { value: 'tel_vodafone', label: 'Vodafone' },
       { value: 'tel_nova', label: 'Nova' },
       { value: 'tel_inalan', label: 'Inalan' },
-      { value: 'tel_other', label: 'Άλλος πάροχος internet / τηλεφωνίας' },
+      { value: 'tel_other', label: 'Άλλος πάροχος ίντερνετ ή τηλεφωνίας' },
     ],
   },
   {

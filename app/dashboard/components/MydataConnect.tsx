@@ -344,7 +344,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
   const refused = consent?.status === 'forbidden';
   const status = !consent ? 'Τα παραστατικά εξόδων σου από την ΑΑΔΕ. Χωρίς κωδικούς TAXISnet.'
     : viaAccountant ? (refused ? 'Η ΑΑΔΕ δεν δίνει στον λογιστή σου παραστατικά για το ΑΦΜ σου. Ζήτησέ του να ελέγξει την εξουσιοδότηση στο myAADE.' : clientSyncedLine(consent.lastSyncAt))
-    : refused ? 'Η ΑΑΔΕ δεν δίνει παραστατικά για το ΑΦΜ σου μέσω REST API. Συμβαίνει συνήθως σε ΑΦΜ χωρίς επιχείρηση. Η σύνδεση «Μέσω του λογιστή μου» λύνει το θέμα.'
+    : refused ? 'Η ΑΑΔΕ δεν δίνει παραστατικά για το ΑΦΜ σου με δικό σου κλειδί. Συμβαίνει συνήθως σε ΑΦΜ χωρίς επιχείρηση. Η σύνδεση «Μέσω του λογιστή μου» λύνει το θέμα.'
     : consent.status === 'error' ? 'Η τελευταία άντληση δεν ολοκληρώθηκε. Πάτα ξανά «Άντληση από myDATA».'
     : consent.lastSyncAt ? `Συνδεδεμένο · τελευταία άντληση ${athensStamp(consent.lastSyncAt).slice(0, 10)}`
     : 'Συνδεδεμένο. Πάτα «Άντληση από myDATA» για την πρώτη άντληση.';
@@ -353,7 +353,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
   const fields = (submit: () => void) => (
     <form onSubmit={e => { e.preventDefault(); submit(); }} autoComplete="on" className="form-row form-row-2" style={{ gap: T.sp.sm, alignItems: 'start' }}>
       <TextInput label="Όνομα χρήστη ΑΑΔΕ" name="username" autoComplete="username" value={user} onChange={edit(setUser)} />
-      <TextInput label="Κλειδί (subscription key)" name="password" autoComplete="current-password" type="password" mono value={key} onChange={edit(setKey)} />
+      <TextInput label="Κωδικός API (κλειδί εισόδου)" name="password" autoComplete="current-password" type="password" mono value={key} onChange={edit(setKey)} />
       <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
     </form>
   );
