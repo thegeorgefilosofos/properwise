@@ -439,7 +439,6 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
             grid-template-columns: 22px minmax(0, 1fr) auto;
             grid-template-areas: "chk when when" "chk title amt" "chk go go";
           }
-          .agenda:has(.agenda-check) .agenda-row:not(:has(.agenda-check)) { padding-left: calc(18px + 22px + 12px); }
           /* Ποσό και βέλος μαζί, στη δεξιά άκρη της σειράς του τίτλου. */
           .agenda-row--link .agenda-side {
             display: flex; grid-area: amt; flex-direction: row; align-items: center; gap: 8px; align-self: start;
