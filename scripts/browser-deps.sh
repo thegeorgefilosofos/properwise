@@ -235,7 +235,7 @@ try_mirrors() {
 }
 
 # ΑΔΕΙΟΙ ΚΑΤΑΛΟΓΟΙ ΣΤΗΝ ΕΙΚΟΝΑ. ΤΙ ΕΓΙΝΕ (10/12/2026, εκτέλεση 48534849632,
-# job 149111377124, και ίδιο στο #729): η προσομοίωση του playwright-core
+# job 149111377124· ίδιο στο #729): η προσομοίωση του playwright-core
 # έσκασε με «E: Unable to locate package fonts-unifont» και «Package
 # 'fonts-freefont-ttf' has no installation candidate». Το `apt-get install -s`
 # δεν βρίσκει ονόματα που δεν υπάρχουν στους τοπικούς καταλόγους, δηλαδή η
