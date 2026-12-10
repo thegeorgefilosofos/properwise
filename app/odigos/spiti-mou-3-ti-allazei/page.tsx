@@ -43,9 +43,9 @@ const H1 = `${SPITI_MOU_3.name}: τι ίσχυε στα προηγούμενα �
 const TITLE = H1;
 // Κάτω από 160 χαρακτήρες.
 const DESC = `${SPITI_MOU_1.name} και ${NAME_2}: τα όρια δίπλα σε ό,τι έχει ανακοινωθεί για το ${SPITI_MOU_3.name} `
-  + 'χωρίς ακόμη ΦΕΚ και τι κάνεις μέχρι να βγει η ΚΥΑ.';
+  + 'χωρίς ακόμη ΦΕΚ και τι γίνεται μέχρι να βγει η ΚΥΑ.';
 const URL = siteUrl(GUIDE.href);
-const CALC = { href: '/ypologismos-stegastikou-daneiou', action: 'Υπολόγισε τη δόση του στεγαστικού σου' } as const;
+const CALC = { href: '/ypologismos-stegastikou-daneiou', action: 'Υπολογισμός της δόσης του στεγαστικού' } as const;
 
 export const metadata: Metadata = publicMetadata({
   title: TITLE, description: DESC, url: URL, type: 'article', image: shareImage('odigos-spiti-mou-3-ti-allazei'),
@@ -56,7 +56,7 @@ const S = {
   two: { id: 'spiti-mou-2', over: '2. Το δεύτερο', title: `${NAME_2}: τι ίσχυε` },
   three: { id: 'spiti-mou-3', over: '3. Το νέο', title: `${SPITI_MOU_3.name}: τι έχει ανακοινωθεί` },
   compare: { id: 'sygkrisi', over: '4. Σύγκριση', title: 'Ι, ΙΙ και ΙΙΙ ανά κριτήριο' },
-  now: { id: 'apo-simera', over: '5. Από σήμερα', title: 'Τι κάνεις μέχρι την ΚΥΑ' },
+  now: { id: 'apo-simera', over: '5. Από σήμερα', title: 'Τι γίνεται μέχρι την ΚΥΑ' },
 } as const;
 
 const STRONG = { color: 'var(--text-primary)' } as const;
@@ -102,8 +102,7 @@ export default function Page() {
       <PublicHeader current="odigos" />
 
       <GuideMain rail={{ sections: Object.values(S), cta: CALC }}>
-        <div className="lp-eyebrow">Οδηγός</div>
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: 680, letterSpacing: '-0.035em',
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
         </h1>
@@ -113,7 +112,7 @@ export default function Page() {
         <p className="lg-p">{spitiMou3Line()}</p>
         {closed && <p className="lg-p">{closed}</p>}
         <p className="lg-p">
-          {'Ο οδηγός βάζει δίπλα δίπλα τι ίσχυε στα δύο προηγούμενα προγράμματα, τι έχει ανακοινώσει ο φορέας για το νέο, χωρίς ακόμη ΦΕΚ. Δεν κρίνει αν είσαι επιλέξιμος: αυτό θα γίνει μόνο με τους όρους της ΚΥΑ.'}
+          {'Ο οδηγός βάζει δίπλα δίπλα τι ίσχυε στα δύο προηγούμενα προγράμματα και τι έχει ανακοινώσει ο φορέας για το νέο, χωρίς ακόμη ΦΕΚ. Δεν κρίνει επιλεξιμότητα: αυτό θα γίνει μόνο με τους όρους της ΚΥΑ.'}
         </p>
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{checkedLine()}</div>
 
@@ -196,9 +195,9 @@ export default function Page() {
         {/* 5. Από σήμερα */}
         <H2 {...S.now} />
         <ul className="lg-ul">
-          <li><strong style={STRONG}>{'Μέτρα τη δόση, όχι το πρόγραμμα.'}</strong>{` ${dstiLine()}`}</li>
-          <li><strong style={STRONG}>{'Κράτα ενεργούς τους κωδικούς σου στο gov.gr.'}</strong>{` Στο ${NAME_2} η βεβαίωση επιλεξιμότητας εκδιδόταν ηλεκτρονικά στο gov.gr και την προσκόμιζες στην τράπεζα. Για το ${P3.name} δεν έχει δημοσιευτεί ακόμη λίστα δικαιολογητικών.`}</li>
-          <li><strong style={STRONG}>{'Μη δεσμευτείς με όρια που δεν έχουν γραφτεί.'}</strong>{' Προκαταβολή ή προσύμφωνο με την προσδοκία ενός ορίου εισοδήματος ή αξίας είναι ρίσκο ώσπου να δημοσιευτεί η ΚΥΑ.'}</li>
+          <li><strong style={STRONG}>{'Μετρά η δόση, όχι το πρόγραμμα.'}</strong>{` ${dstiLine()}`}</li>
+          <li><strong style={STRONG}>{'Ενεργοί κωδικοί στο gov.gr.'}</strong>{` Στο ${NAME_2} η βεβαίωση επιλεξιμότητας εκδιδόταν ηλεκτρονικά στο gov.gr και προσκομιζόταν στην τράπεζα. Για το ${P3.name} δεν έχει δημοσιευτεί ακόμη λίστα δικαιολογητικών.`}</li>
+          <li><strong style={STRONG}>{'Καμία δέσμευση με όρια που δεν έχουν γραφτεί.'}</strong>{' Προκαταβολή ή προσύμφωνο με την προσδοκία ενός ορίου εισοδήματος ή αξίας είναι ρίσκο ώσπου να δημοσιευτεί η ΚΥΑ.'}</li>
         </ul>
         <p className="lg-p">
           {'Ο '}
@@ -206,10 +205,10 @@ export default function Page() {
           {' δείχνει τη δόση με τα σημερινά επιτόκια των τραπεζών, χωρίς κρατικό πρόγραμμα.'}
         </p>
 
-        <GuideSources over="6. Τεκμηρίωση" sources={SOURCES} />
+        <GuideSources over="6. Τεκμηρίωση" sources={SOURCES} guide={GUIDE} />
 
-        <GuideCta title="Η δόση του δικού σου δανείου" href={CALC.href} action={CALC.action}>
-          {'Βάλε ποσό, διάρκεια και εισόδημα. Ο υπολογιστής δείχνει τη δόση, τους τόκους κάθε χρονιάς και πόσο δάνειο αντιστοιχεί στο όριο της Τράπεζας της Ελλάδος.'}
+        <GuideCta title="Η δόση ενός συγκεκριμένου δανείου" href={CALC.href} action={CALC.action}>
+          {'Με ποσό, διάρκεια και εισόδημα, ο υπολογιστής δείχνει τη δόση, τους τόκους κάθε χρονιάς και πόσο δάνειο αντιστοιχεί στο όριο της Τράπεζας της Ελλάδος.'}
         </GuideCta>
 
         <GuideFaq title={`Ό,τι ρωτούν για το ${P3.name}`} faq={FAQ} />
@@ -217,7 +216,7 @@ export default function Page() {
         <RelatedGuides current={GUIDE} />
 
         <div className="lg-note lg-note-fine" style={{ marginTop: 'clamp(40px,5vw,60px)' }}>
-          {'Ο οδηγός είναι ενημερωτικός. Δεν κρίνει επιλεξιμότητα και δεν αντικαθιστά τους όρους της ΚΥΑ ή της τράπεζας. Ομάδα Properwise.'}
+          {'Ο οδηγός είναι ενημερωτικός. Δεν κρίνει επιλεξιμότητα και δεν αντικαθιστά τους όρους της ΚΥΑ ή της τράπεζας. Ομάδα PROPERWISE.'}
         </div>
       </GuideMain>
 

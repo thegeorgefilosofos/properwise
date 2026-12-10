@@ -19,6 +19,7 @@ import LiveResult from '@/components/LiveResult';
 import { useToolDict, type ToolEn, NO_EN } from '@/lib/i18n/toolEn';
 import { localHref } from '@/lib/i18n/paths';
 import { SPEC, PATH, TAX_KEYS } from './spec';
+import { costRowLabel } from './labels';
 
 const amount = (s: string): number => Math.max(0, parseAmount(s) ?? 0);
 const typed = (s: string): number | null => (String(s ?? '').trim() === '' ? null : Math.max(0, parseAmount(s) ?? 0));
@@ -60,13 +61,13 @@ export function RenoCalculator({ today, cta }: { today: string; cta: ReactNode }
       <Group title={en ? E.costs : 'Οι δαπάνες'} first>
         <ToolFields>
           <ToolNumField id={ids.ypiresies} label={en ? E.services : 'Υπηρεσίες (εργασία)'} value={v.ypiresies} onChange={x => set('ypiresies', x)} unit="€"
-            hint={en ? E.servicesHint : 'Αμοιβές τεχνιτών και συνεργείων, με τιμολόγιο στο ΑΦΜ σου και ηλεκτρονική πληρωμή.'}/>
+            hint={en ? E.servicesHint : 'Αμοιβές τεχνιτών και συνεργείων, με τιμολόγιο στο ΑΦΜ του ιδιοκτήτη και ηλεκτρονική πληρωμή.'}/>
           <ToolNumField id={ids.ylika} label={en ? E.materials : 'Υλικά'} value={v.ylika} onChange={x => set('ylika', x)} unit="€"
             hint={en ? E.materialsHint : `Μετρούν έως ${SHARE_TEXT} της αξίας των υπηρεσιών.`}/>
         </ToolFields>
       </Group>
 
-      <Group title={en ? E.taxes : `Ο φόρος σου στα ${fn(RENO_39B_YEARS)} έτη (προαιρετικό)`}>
+      <Group title={en ? E.taxes : `Ο φόρος εισοδήματος στα ${fn(RENO_39B_YEARS)} έτη (προαιρετικό)`}>
         <ToolFields xs2>
           {TAX_KEYS.map((k, i) => (
             <ToolNumField key={k} id={ids.f[i]} label={en ? E.taxYear(i + 1) : `Φόρος έτους ${i + 1}`} value={v[k]} onChange={x => set(k, x)} unit="€"/>
@@ -88,7 +89,7 @@ export function RenoCalculator({ today, cta }: { today: string; cta: ReactNode }
       <div className="po-tool-result" style={{ marginTop: 20, padding: 'clamp(18px, 4vw, 26px)', borderRadius: T.radius.card,
         background: 'var(--surface-raised)', border: '1px solid var(--border-raised)', boxShadow: 'var(--well-inset)' }}>
         {!ready ? (
-          <p style={{ margin: 0, fontSize: 15, color: 'var(--text-secondary)' }}>{en ? E.needServices : 'Γράψε το ποσό των υπηρεσιών για να βγει η μείωση.'}</p>
+          <p style={{ margin: 0, fontSize: 15, color: 'var(--text-secondary)' }}>{en ? E.needServices : 'Η μείωση υπολογίζεται με το ποσό των υπηρεσιών.'}</p>
         ) : (
           <>
             <ToolHero primary={{ label: en ? E.total : 'Μείωση φόρου συνολικά', value: fe(anyTax ? (r.applied ?? 0) : r.total) }}
@@ -98,14 +99,14 @@ export function RenoCalculator({ today, cta }: { today: string; cta: ReactNode }
               <ToolLedger rows={en ? [
                 { k: E.services, v: fe(services) },
                 { k: materialsCut ? E.counted : E.materials, v: fe(r.materialsCounted) },
-                { k: E.eligible, v: fe(r.eligible) },
+                { k: capped ? costRowLabel(true, true) : E.eligible, v: fe(r.eligible) },
                 capped && { k: E.cap, v: fe(RENO_39B_CAP), kind: 'param' as const },
                 { k: E.equal, v: fe(r.total) },
                 { k: E.shares, v: fe(r.perYear), kind: 'total' as const },
               ] : [
                 { k: 'Υπηρεσίες', v: fe(services) },
                 { k: materialsCut ? `Υλικά που μετρούν (έως ${SHARE_TEXT} των υπηρεσιών)` : 'Υλικά', v: fe(r.materialsCounted) },
-                { k: 'Επιλέξιμη δαπάνη', v: fe(r.eligible) },
+                { k: costRowLabel(capped, false), v: fe(r.eligible) },
                 capped && { k: `Ανώτατο όριο, για όλα τα έτη`, v: fe(RENO_39B_CAP), kind: 'param' as const },
                 { k: 'Μείωση φόρου, ίση με τη δαπάνη', v: fe(r.total) },
                 { k: `Ανά έτος, σε ${fn(RENO_39B_YEARS)} ίσα μερίδια`, v: fe(r.perYear), kind: 'total' as const },
@@ -133,7 +134,7 @@ export function RenoCalculator({ today, cta }: { today: string; cta: ReactNode }
             <p style={NOTE}>
               {en ? <>{anyTax ? E.noteTax(fe(r.applied ?? 0), fe(r.total)) : E.noteNoTax}{E.window}</> : <>{anyTax
                 ? `Στα έτη χωρίς φόρο η μείωση είναι μηδέν. Συνολικά ο φόρος μειώνεται κατά ${fe(r.applied ?? 0)} από τα ${fe(r.total)} που επιτρέπει η δαπάνη.`
-                : `Κάθε έτος η μείωση δεν ξεπερνά τον φόρο του. Γράψε τον φόρο των ετών για να δεις πόσο θα δοθεί πράγματι.`}
+                : `Κάθε έτος η μείωση δεν ξεπερνά τον φόρο του. Με τον φόρο κάθε έτους φαίνεται πόσο δίνεται πράγματι.`}
               {' '}Ισχύει για δαπάνες από {RENO_39B_FROM} έως {RENO_39B_TO}. {RENO_39B_KYA_NOTE}</>}
             </p>
           </>

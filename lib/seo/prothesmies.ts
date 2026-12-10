@@ -32,6 +32,12 @@ export interface MonthDeadline {
   obligation: TaxObligation;
   /** `true` όταν αφορά μόνο όποιον έχει ακίνητο σε βραχυχρόνια μίσθωση. */
   shortTermOnly: boolean;
+  /**
+   * Σε ποιον απευθύνεται: κάθε ιδιοκτήτη (`all`), όσους νοικιάζουν με
+   * οποιαδήποτε μίσθωση (`rent`), μόνο τη βραχυχρόνια (`short`) ή μόνο τη
+   * μακροχρόνια (`long`). Από τα προφίλ του ημερολογίου, όπως είναι.
+   */
+  audience: 'all' | 'rent' | 'short' | 'long';
   /** «Ημερομηνία του νόμου» ή «Περυσινή ημερομηνία». */
   confidenceLabel: string;
 }
@@ -80,15 +86,24 @@ export function deadlinesOfMonth(key: string): MonthDeadline[] {
   const p = parseMonthKey(key);
   if (!p) return [];
   const years = [p.year - 1, p.year, p.year + 1];
+  // ΚΑΙ ΤΟ ΠΡΟΦΙΛ ΤΗΣ ΜΑΚΡΟΧΡΟΝΙΑΣ (έλεγχος υπολογιστών, 10/12/2026). Ρωτιόνταν
+  // μόνο `owner` και `short_term`, οπότε οι δόσεις φόρου εισοδήματος, που δεν
+  // είναι του σκέτου ιδιοκτήτη, έβγαιναν «Μόνο για βραχυχρόνια μίσθωση».
   const owner = years.flatMap(y => greekPropertyTaxObligations(y, 'owner'));
+  const long = years.flatMap(y => greekPropertyTaxObligations(y, 'long_term'));
   const str = years.flatMap(y => greekPropertyTaxObligations(y, 'short_term'));
   const ownerIds = new Set(owner.map(o => o.id));
+  const longIds = new Set(long.map(o => o.id));
+  const strIds = new Set(str.map(o => o.id));
   const seen = new Set<string>();
   const out: MonthDeadline[] = [];
-  for (const o of [...owner, ...str]) {
+  for (const o of [...owner, ...long, ...str]) {
     if (monthKeyOf(o.date) !== key || seen.has(o.id)) continue;
     seen.add(o.id);
-    out.push({ obligation: o, shortTermOnly: !ownerIds.has(o.id), confidenceLabel: CONFIDENCE_LABEL[o.confidence] });
+    const audience: MonthDeadline['audience'] = ownerIds.has(o.id) ? 'all'
+      : longIds.has(o.id) && strIds.has(o.id) ? 'rent'
+      : strIds.has(o.id) ? 'short' : 'long';
+    out.push({ obligation: o, shortTermOnly: audience === 'short', audience, confidenceLabel: CONFIDENCE_LABEL[o.confidence] });
   }
   return out.sort((a, b) => a.obligation.date.localeCompare(b.obligation.date) || a.obligation.id.localeCompare(b.obligation.id));
 }

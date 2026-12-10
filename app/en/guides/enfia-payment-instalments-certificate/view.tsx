@@ -56,8 +56,8 @@ export function generateMetadata(): Metadata {
 const FAQ: EnFaq[] = [
   { q: `When is ENFIA ${YEAR} paid?`, a: `In one payment or in ${RULE} ${RANGE} Each installment is due on the last working day of its month. If the last day of the month falls on a weekend or holiday, the installment is due on the previous working day.` },
   { q: 'In how many installments can ENFIA be paid?', a: `In one payment or in ${RULE} With ${N} installments, the first is due on ${long(FIRST)} and the last on ${long(LAST)}.` },
-  { q: 'How do I pay ENFIA?', a: `Sign in to ${PORTAL.portal} with your TAXISnet credentials and go to ${PATH_TEXT}. The assessment notice shows a payment ID. You pay with it through your bank’s web banking.` },
-  { q: 'How do I get an ENFIA certificate?', a: `Online, at no cost, from ${PORTAL.portal}: ${PATH_TEXT}, then Certificates, where you enter the property’s ATAK number. For a sale, the certificate only confirms that the property appears on form E9 for the previous five years (six, including the year of transfer, if it is issued after that year’s assessment). You don’t need to have paid overdue ENFIA to get it.` },
+  { q: 'How is ENFIA paid?', a: `Sign in to ${PORTAL.portal} with TAXISnet credentials and go to ${PATH_TEXT}. The assessment notice shows a payment ID. You pay with it through web banking.` },
+  { q: 'How is an ENFIA certificate issued?', a: `Online, at no cost, from ${PORTAL.portal}: ${PATH_TEXT}, then Certificates, where you enter the property’s ATAK number. For a sale, the certificate only confirms that the property appears on form E9 for the previous five years (six, including the year of transfer, if it is issued after that year’s assessment). You don’t need to have paid overdue ENFIA to get it.` },
   { q: 'What is finalizing the ENFIA certificate?', a: 'It is the final use of the certificate in a deed, and the notary does it, not the owner. The notary checks that the certificate is valid and finalizes it by citing it in and attaching it to the deed. After that it can’t be used again: a second deed needs a new certificate.' },
 ];
 
@@ -102,10 +102,10 @@ export default function Page() {
       id: 'pay', over: '2. Payment', title: 'Where to click to pay',
       body: <>
         <ol className="lg-ul">
-          <li>Sign in to <a href={PORTAL.url} {...EXT}>{PORTAL.portal}</a> with your TAXISnet credentials.</li>
-          <li>{`Go to ${PATH_TEXT}. There you see and save your assessment notice.`}</li>
+          <li>Sign in to <a href={PORTAL.url} {...EXT}>{PORTAL.portal}</a> with TAXISnet credentials.</li>
+          <li>{`Go to ${PATH_TEXT}. The assessment notice is shown and saved there.`}</li>
           <li>The assessment notice shows a payment ID.</li>
-          <li>Pay through your bank’s web banking, with that payment ID.</li>
+          <li>Pay through web banking, with that payment ID.</li>
         </ol>
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>If you pay in installments, each one is due on the date in the table above. When the end of the month falls on a weekend or holiday, the installment is due earlier, not later.</div>
       </>,
@@ -113,8 +113,8 @@ export default function Page() {
     {
       id: 'check', over: '3. Before you pay', title: 'Check that the amount is right',
       body: <>
-        <p className="lg-p">The assessment comes from what you declared on form E9 (your property register). If a purchase, sale or inheritance wasn’t declared, the assessment doesn’t reflect it. So before you pay, it is worth comparing it with an independent estimate.</p>
-        <p className="lg-p">In the <Link href="/en/enfia-calculator" className="lp-link" style={LINK}>ENFIA calculator</Link> you enter floor area, zone price, age and floor and get an indicative estimate. If it is far off the assessment, check your E9 or ask your accountant. How the tax is calculated is explained in the guide <Link href="/en/guides/how-enfia-is-calculated" className="lp-link" style={LINK}>How ENFIA is calculated</Link>.</p>
+        <p className="lg-p">The assessment comes from what you declared on form E9 (the property register at AADE). If a purchase, sale or inheritance wasn’t declared, the assessment doesn’t reflect it. So before you pay, it is worth comparing it with an independent estimate.</p>
+        <p className="lg-p">In the <Link href="/en/enfia-calculator" className="lp-link" style={LINK}>ENFIA calculator</Link> you enter floor area, zone price, age and floor and get an indicative estimate. If it is far off the assessment, check form E9 or ask an accountant. How the tax is calculated is explained in the guide <Link href="/en/guides/how-enfia-is-calculated" className="lp-link" style={LINK}>How ENFIA is calculated</Link>.</p>
       </>,
     },
     {
@@ -159,7 +159,7 @@ export default function Page() {
         <>{'Automatic finalization of the income tax return and every other deadline: '}<a href={AADE_CALENDAR_URL} {...EXT}>AADE tax calendar</a>.</>,
       ]}
       faq={FAQ} faqTitle="What people ask about paying ENFIA"
-      cta={{ title: 'Before you pay, check your amount', href: '/en/enfia-calculator', action: 'Check your amount',
-        body: 'Enter floor area, zone price, age and floor and compare the estimate with your assessment notice. The calculation runs on your device.' }} />
+      cta={{ title: 'Check the amount before paying', href: '/en/enfia-calculator', action: 'Check the amount',
+        body: 'Enter floor area, zone price, age and floor and compare the estimate with the assessment notice. The calculation runs on the device.' }} />
   );
 }
