@@ -30,3 +30,30 @@ export function missingPicks(drafts: readonly Draft[], picks: OnboardPicks): num
 export function onboardRows(drafts: readonly Draft[], picks: OnboardPicks): CommitRow[] {
   return drafts.filter(d => d.include).map(d => ({ ...commitRowOf(d), status: picks[d.key] ?? null }));
 }
+
+/**
+ * ΕΝΑ ΠΑΤΗΜΑ ΓΙΑ ΟΛΑ ΟΤΑΝ ΟΛΑ ΚΑΝΟΥΝ ΤΟ ΙΔΙΟ (10/12/2026). Οσα δεν έχουν ακόμη
+ * απάντηση παίρνουν την ίδια, φαίνονται επιλεγμένα στην οθόνη και αλλάζουν με
+ * ένα πάτημα. Οσα απάντησε ήδη ο χρήστης δεν πειράζονται. `filled`: όσα
+ * συμπληρώθηκαν τώρα, ώστε η οθόνη να το πει.
+ */
+export function pickAndFill(drafts: readonly Draft[], picks: OnboardPicks, key: number, choice: OnboardChoice): { picks: OnboardPicks; filled: number[] } {
+  const filled = missingPicks(drafts, picks).filter(k => k !== key);
+  const next: OnboardPicks = { ...picks, [key]: choice };
+  for (const k of filled) next[k] = choice;
+  return { picks: next, filled };
+}
+
+/**
+ * ΧΩΡΙΣ Ε9: ΜΙΑ ΔΙΕΥΘΥΝΣΗ (10/12/2026). Η ίδια κάρτα της δεύτερης οθόνης, με
+ * μόνο τη διεύθυνση που έγραψε ο χρήστης. Τίποτα άλλο δεν συμπληρώνεται: ούτε
+ * τ.μ. ούτε όροφος ούτε ΕΝΦΙΑ, που δεν τα ξέρουμε. Το όνομα είναι η διεύθυνση.
+ */
+export function manualDraft(address: string): Draft {
+  const a = address.trim().replace(/\s+/g, ' ').slice(0, 120);
+  return {
+    key: 1, include: true, match: { status: 'new' }, same: null, name: a, address: a, atak: '', sqm: '', pct: '', floor: '',
+    postcode: '', yearBuilt: '', storageSqm: '', municipality: null, prefecture: null, district: null, category: null,
+    right: null, kind: null, tax: null, enfia: null, check: false, overPlan: false,
+  };
+}

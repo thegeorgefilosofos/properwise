@@ -9,7 +9,7 @@
 import { newPropertyRow, commitImport, type CommitRow } from './commit';
 import { buildDrafts } from './review';
 import { parseMyaadeLines } from './parse';
-import { ONBOARD_CHOICES, onboardRows, missingPicks } from './onboard';
+import { ONBOARD_CHOICES, onboardRows, missingPicks, pickAndFill, manualDraft } from './onboard';
 import { readStatus } from '@/lib/property/status';
 import { fakeE9Lines } from '@/scripts/perf-bench/e9Fixture';
 import { makeFakeDb } from '@/scripts/e2e-money/fakeDb';
@@ -45,6 +45,25 @@ const picks = { [drafts[0]?.key]: 'rent_short', [drafts[1]?.key]: 'own_use' } as
 ok('χωρίς απάντηση: λείπουν και τα δύο', missingPicks(drafts, {}).length === 2);
 ok('με μία απάντηση: λείπει το δεύτερο', missingPicks(drafts, { [drafts[0]?.key]: 'vacant' }).join() === String(drafts[1]?.key));
 ok('με όλες τις απαντήσεις: δεν λείπει τίποτα', missingPicks(drafts, picks).length === 0);
+
+// ── Η ΠΡΩΤΗ ΑΠΑΝΤΗΣΗ ΣΥΜΠΛΗΡΩΝΕΙ ΤΑ ΥΠΟΛΟΙΠΑ (10/12/2026) ─────────────────────
+// Ενα πάτημα για όλα όταν όλα κάνουν το ίδιο. Τα συμπληρωμένα φαίνονται
+// επιλεγμένα και αλλάζουν με ένα πάτημα· όσα απάντησε ο χρήστης δεν πειράζονται.
+const k0 = drafts[0]?.key, k1 = drafts[1]?.key;
+const one = pickAndFill(drafts, {}, k0, 'rent_long');
+ok('πρώτη απάντηση: γεμίζει και το δεύτερο', one.picks[k0] === 'rent_long' && one.picks[k1] === 'rent_long' && one.filled.join() === String(k1));
+const changed = pickAndFill(drafts, one.picks, k1, 'own_use');
+ok('αλλαγή στο δεύτερο: δεν πειράζει το πρώτο', changed.picks[k0] === 'rent_long' && changed.picks[k1] === 'own_use' && changed.filled.length === 0);
+const again = pickAndFill(drafts, changed.picks, k0, 'vacant');
+ok('αλλαγή στο πρώτο αργότερα: δεν ξαναγεμίζει τα απαντημένα', again.picks[k1] === 'own_use');
+ok('με την πρώτη απάντηση δεν λείπει τίποτα', missingPicks(drafts, one.picks).length === 0);
+
+// ── ΧΩΡΙΣ Ε9: ΜΙΑ ΔΙΕΥΘΥΝΣΗ ────────────────────────────────────────────────
+const md = manualDraft('  Οδός   Παραδείγματος 12 ');
+const mrow = onboardRows([md], { [md.key]: 'own_use' })[0];
+ok('διεύθυνση: νέο ακίνητο με όνομα τη διεύθυνση', mrow.existingId === null && mrow.name === 'Οδός Παραδείγματος 12' && mrow.address === 'Οδός Παραδείγματος 12', mrow);
+ok('διεύθυνση: τίποτα επινοημένο', mrow.sqm === null && mrow.floor === null && mrow.atak === null && !mrow.enfia, mrow);
+ok('διεύθυνση: με την κατάσταση που διάλεξε', readStatus(newPropertyRow('u1', mrow) as Parameters<typeof readStatus>[0]) === 'own_use');
 const rows = onboardRows(drafts, picks);
 ok('κάθε γραμμή φέρει τη δική της κατάσταση', rows[0]?.status === 'rent_short' && rows[1]?.status === 'own_use', rows);
 ok('όσα δεν χωρούν στο πακέτο δεν περνούν', onboardRows(buildDrafts(parsed.status === 'ok' ? parsed.doc : (null as never), [], 1), picks).length === 1);

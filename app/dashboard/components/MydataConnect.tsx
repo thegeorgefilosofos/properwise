@@ -13,6 +13,14 @@
 //   «Μέσω του λογιστή»   χωρίς λογιστή: «Κοινοποίηση συνδέσμου». Με λογιστή:
 //                        «Επιτρέπω» με ένα πάτημα. Τα φέρνει εκείνος.
 //
+// ΕΝΑ ΒΗΜΑ, ΟΧΙ ΔΥΟ (10/12/2026). Το «Έλεγχος σύνδεσης» και το «Σύνδεση και
+// άντληση» ήταν δύο οθόνες και τρία πατήματα. Τώρα πεδία, τικ υγείας και ΕΝΑ
+// «Σύνδεση», που κάνει με τη σειρά: έλεγχο στην ΑΑΔΕ (ίδιο όριο ανά χρήστη),
+// άδεια, άντληση. Η σειρά μένει ίδια με πριν, οπότε λάθος κλειδί δεν αφήνει
+// άδεια πίσω του. Το «Από πότε» παίρνει την προεπιλογή (01/01 του περσινού
+// έτους, το περισσότερο που δίνει η άδεια). Με `quick` (πρώτη είσοδος, E9Onboard)
+// μετά την άντληση φαίνονται τα πρώτα παραστατικά ή καθαρό «τίποτα ακόμη».
+//
 // ΕΝΑ ΚΥΡΙΟ ΚΟΥΜΠΙ ΑΝΑ ΟΘΟΝΗ. Ο έλεγχος σύνδεσης (8/12/2026) γίνεται ΠΡΙΝ από
 // την άδεια: λάθος κλειδί δεν αφήνει πια άδεια χωρίς κλειδί πίσω του και η
 // απάντηση φαίνεται δίπλα στα πεδία, όχι σε μήνυμα κάτω από τη φόρμα.
@@ -24,7 +32,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { T, TT, Btn, ChipToggle, Segmented } from '@/components/Theme';
+import { T, TT, Btn, ChipToggle, LinkBtn } from '@/components/Theme';
 import { TextInput, CustomSelect } from './UIComponents';
 import { confirmDialog } from '@/components/confirmBus';
 import { notify, notifyError } from '@/components/Toast';
@@ -35,6 +43,7 @@ import * as mydata from '@/lib/data/mydata';
 import * as accountantLink from '@/lib/data/accountantLink';
 import { myAccountants } from '@/lib/data/accountant';
 import { athensStamp, clientSyncedLine } from '@/lib/mydata/status';
+import { fe, grDate } from '@/lib/core/format';
 import { MYDATA_PRIVACY_HREF, MYDATA_CONSENT_TITLE, MYDATA_CONSENT_POINTS, MYDATA_HEALTH_CONSENT } from '@/lib/mydata/consentText';
 import { MYDATA_SELF_TITLE, MYDATA_SELF_POINTS, MYDATA_SELF_HEALTH, MYDATA_KEY_LINE, AADE_STEPS, AADE_REMOVE_STEP, MYDATA_REGISTER_URL, MYDATA_NO_TAXIS } from '@/lib/mydata/selfText';
 import { GRANT_FAIL } from './MydataConsent';
@@ -116,17 +125,6 @@ function CheckLine({ check }: { check: Check }) {
   );
 }
 
-/** «Βήμα 1 από 2 · Κλειδί ΑΑΔΕ». */
-function StepHead({ n, title }: { n: 1 | 2; title: string }) {
-  return (
-    <p style={{ ...TT.caption, margin: 0, display: 'flex', gap: 6, alignItems: 'baseline' }}>
-      <span style={{ fontWeight: 700, color: 'var(--accent)' }}>Βήμα {n} από 2</span>
-      <span aria-hidden="true">·</span>
-      <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{title}</span>
-    </p>
-  );
-}
-
 /** Οι προτάσεις του κειμένου, ανοιχτές πριν από το «Συναινώ». */
 function Points({ items }: { items: readonly string[] }) {
   return (
@@ -162,8 +160,10 @@ function KeyHowTo() {
   );
 }
 
-export default function MydataConnect({ userId, onFetched, defaultOpen = false, defaultPath, defaultCheck }: {
+export default function MydataConnect({ userId, onFetched, defaultOpen = false, defaultPath, defaultCheck, quick = false }: {
   userId: string; onFetched?: () => void; defaultOpen?: boolean; defaultPath?: Path;
+  /** Πρώτη είσοδος: ανοιχτό από την αρχή και, μετά την άντληση, τα πρώτα παραστατικά. */
+  quick?: boolean;
   /** Για τον πάγκο: ο έλεγχος ήδη απαντημένος (βήμα 2, ή λάθος κλειδί). */
   defaultCheck?: 'ok' | 'auth';
 }) {
@@ -171,7 +171,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
   const [consent, setConsent] = useState<mydata.MyConsent | null | undefined>(undefined);
   const [stored, setStored] = useState(false);
   const [accountants, setAccountants] = useState<{ accountantId: string; name: string }[] | null>(null);
-  const [open, setOpen] = useState(defaultOpen);
+  const [open, setOpen] = useState(defaultOpen || quick);
   const [path, setPath] = useState<Path | null>(defaultPath ?? null);
   const [user, setUser] = useState(defaultCheck ? 'properwise-demo' : '');
   const [key, setKey] = useState(defaultCheck ? 'x'.repeat(32) : '');
@@ -179,6 +179,8 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
   const [health, setHealth] = useState(false);
   const year = Number(athensToday().slice(0, 4));
   const [fromYear, setFromYear] = useState(year - 1);
+  /** Μετά την πρώτη άντληση με `quick`: τα πρώτα παραστατικά (κενό = τίποτα ακόμη). */
+  const [firstDocs, setFirstDocs] = useState<mydata.PendingDoc[] | null>(null);
   const [pick, setPick] = useState('');
   const [busy, setBusy] = useState<'connect' | 'fetch' | 'off' | 'link' | 'grant' | null>(null);
   const [say, setSay] = useState('');
@@ -236,13 +238,19 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
     setKey(''); setCheck({ state: 'idle' });
     // Η άδεια κρατά την κατάσταση (π.χ. η ΑΑΔΕ αρνείται το ΑΦΜ)· εδώ μόνο ό,τι δεν λέει εκείνη.
     if (r.failed) { if (r.error === 'rate') tell(fail('rate', r.retryAt), true); return; }
-    tell(added ? `Ήρθαν ${plural(added, 'νέο παραστατικό', 'νέα παραστατικά')}. Τα βλέπεις από κάτω.` : 'Τίποτα νέο. Ό,τι εκδοθεί με το ΑΦΜ σου έρχεται με την επόμενη «Άντληση από myDATA».');
+    tell(added ? `Ήρθαν ${plural(added, 'νέο παραστατικό', 'νέα παραστατικά')}.${quick ? '' : ' Τα βλέπεις από κάτω.'}` : quick ? '' : 'Τίποτα νέο. Ό,τι εκδοθεί με το ΑΦΜ σου έρχεται με την επόμενη «Άντληση από myDATA».');
     if (added) notify(`Από το myDATA: ${plural(added, 'νέο', 'νέα')}`);
+    if (quick) {
+      const [p, a] = await Promise.all([mydata.pendingDocs(supabase, userId, 3), mydata.autoDocs(supabase, userId)]);
+      setFirstDocs([...a.rows, ...p.rows].filter((d, i, all) => all.findIndex(x => x.id === d.id) === i).slice(0, 3));
+    }
     onFetched?.();
   };
 
   const connect = async () => {
-    if (!health || check.state !== 'ok') return;
+    if (!health) return;
+    // Ο ΕΛΕΓΧΟΣ ΠΡΩΤΑ: λάθος κλειδί σταματά εδώ, πριν από κάθε άδεια.
+    if (check.state !== 'ok' && !await test()) return;
     const c = creds();
     setBusy('connect'); tell('');
     let r = await mydata.selfConnect(supabase, fromYear, { health });
@@ -370,7 +378,6 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
 
   // Η επιλογή δρόμου: πριν από κάθε σύνδεση, ή όταν η ΑΑΔΕ αρνείται το ΑΦΜ.
   const choosing = open && (!consent || (isSelf && refused));
-  const verified = check.state === 'ok';
   const working = busy !== null || check.state === 'busy';
 
   return (
@@ -384,52 +391,48 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
           {busy === 'fetch' ? <><Busy />Άντληση από την ΑΑΔΕ…</> : status}
         </span>
         {!consent && !open && <Btn variant="primary" onClick={() => setOpen(true)}>Σύνδεση</Btn>}
-        {live && (
+        {live && !(quick && firstDocs) && (
           <Btn variant="primary" onClick={() => void fetchNow(null)} disabled={busy !== null}>{busy === 'fetch' ? 'Άντληση…' : 'Άντληση από myDATA'}</Btn>
         )}
         {isSelf && refused && !open && <Btn variant="secondary" onClick={() => { setOpen(true); setPath('accountant'); }}>Μέσω του λογιστή μου</Btn>}
       </div>
 
-      {choosing && !(shown === 'self' && verified) && (
-        <Segmented label="Πώς συνδέεσαι" fill value={shown} onChange={v => { setPath(v); tell(''); setHealth(false); }}
-          options={[{ value: 'self', label: 'Μόνος μου' }, { value: 'accountant', label: 'Μέσω του λογιστή μου' }]} />
-      )}
-
-      {/* «Μόνος μου», βήμα 1: το κλειδί και ο έλεγχος */}
-      {choosing && shown === 'self' && !isSelf && !verified && (
+      {/* «Μόνος μου», σε ΕΝΑ βήμα: κλειδί, τι κρατάμε, τικ υγείας, «Σύνδεση». */}
+      {choosing && shown === 'self' && !isSelf && (
         <>
-          <StepHead n={1} title="Κλειδί ΑΑΔΕ" />
-          <p style={MUTED}>Ένα όνομα χρήστη και ένα κλειδί από την ΑΑΔΕ. Τα βγάζεις μία φορά. {MYDATA_NO_TAXIS}</p>
+          <p style={{ ...TT.bodySm, margin: 0, color: 'var(--text-primary)', lineHeight: 1.55 }}>
+            Τα παραστατικά εξόδων σου έρχονται μόνα τους από την ΑΑΔΕ. Όσα αναγνωρίζουμε μπαίνουν κατευθείαν στο ακίνητό τους.
+          </p>
+          <p style={MUTED}>Χρειάζεσαι όνομα χρήστη και κλειδί από την ΑΑΔΕ. Τα βγάζεις μία φορά. {MYDATA_NO_TAXIS}</p>
           <div style={row}>
-            <Btn variant="secondary" href={MYDATA_REGISTER_URL} newTab>Εγγραφή στην ΑΑΔΕ</Btn>
+            <Btn variant="secondary" href={MYDATA_REGISTER_URL} newTab>Βγάλε κλειδί στην ΑΑΔΕ</Btn>
           </div>
           <KeyHowTo />
-          {fields(() => void test())}
-          <CheckLine check={check} />
-          <div className="act-row" style={row}>
-            <Btn variant="primary" onClick={() => void test()} disabled={working || !credsOk}>{check.state === 'busy' ? 'Έλεγχος…' : 'Έλεγχος σύνδεσης'}</Btn>
-            <Btn variant="ghost" onClick={close} disabled={working}>Άκυρο</Btn>
-          </div>
-        </>
-      )}
-
-      {/* «Μόνος μου», βήμα 2: τι κρατάμε, συναίνεση, σύνδεση */}
-      {choosing && shown === 'self' && !isSelf && verified && (
-        <>
-          <StepHead n={2} title="Συναίνεση" />
+          {fields(() => void connect())}
           <CheckLine check={check} />
           <p style={MUTED}>{MYDATA_SELF_TITLE}</p>
-          {period}
           <Points items={MYDATA_SELF_POINTS} />
           <Health text={MYDATA_SELF_HEALTH} on={health} set={setHealth} />
           <div className="act-row" style={row}>
-            <Btn variant="primary" onClick={() => void connect()} disabled={busy !== null || !health}>{busy ? 'Σύνδεση…' : 'Σύνδεση και άντληση'}</Btn>
-            <Btn variant="ghost" onClick={() => { setCheck({ state: 'idle' }); setHealth(false); tell(''); }} disabled={busy !== null}>Αλλαγή κλειδιού</Btn>
+            <Btn variant="primary" onClick={() => void connect()} disabled={working || !credsOk || !health}>
+              {check.state === 'busy' ? 'Έλεγχος…' : busy ? 'Σύνδεση…' : 'Σύνδεση'}
+            </Btn>
+            {!quick && <Btn variant="ghost" onClick={close} disabled={working}>Άκυρο</Btn>}
           </div>
+          {/* Ο ΔΕΥΤΕΡΟΣ ΔΡΟΜΟΣ, ΗΣΥΧΑ. Ηταν ράγα δύο κουμπιών πάνω από όλα. */}
+          <p style={MUTED}>
+            Το κάνει ο λογιστής σου;{' '}
+            <LinkBtn className="po-tap-inline" onClick={() => { setPath('accountant'); tell(''); setHealth(false); }}>Μέσω του λογιστή μου</LinkBtn>
+          </p>
         </>
       )}
 
       {/* «Μέσω του λογιστή μου», πριν από την άδεια */}
+      {choosing && shown === 'accountant' && !(isSelf && refused) && (
+        <p style={MUTED}>
+          <LinkBtn className="po-tap-inline" onClick={() => { setPath('self'); tell(''); setHealth(false); }}>Μόνος μου, με κλειδί ΑΑΔΕ</LinkBtn>
+        </p>
+      )}
       {choosing && shown === 'accountant' && (
         accountants === null ? null
         : accountants.length === 0 ? (
@@ -471,6 +474,25 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
             <Btn variant="primary" onClick={() => void refetch()} disabled={working || !credsOk}>{busy === 'fetch' ? 'Άντληση…' : check.state === 'busy' ? 'Έλεγχος…' : 'Έλεγχος και άντληση'}</Btn>
           </div>
         </>
+      )}
+
+      {quick && firstDocs && (
+        firstDocs.length === 0 ? (
+          <p style={{ ...MUTED, padding: '12px 14px', borderRadius: T.radius.inner, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
+            Τίποτα ακόμη. Ό,τι εκδοθεί με το ΑΦΜ σου έρχεται εδώ και στις Δαπάνες.
+          </p>
+        ) : (
+          <ul aria-label="Τα πρώτα παραστατικά" style={{ listStyle: 'none', margin: 0, padding: 0, borderRadius: T.radius.inner, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
+            {firstDocs.map((d, i) => (
+              <li key={d.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, padding: '10px 14px', borderTop: i ? '1px solid var(--border-subtle)' : undefined }}>
+                <span style={{ ...TT.bodySm, color: 'var(--text-primary)', minWidth: 0, overflowWrap: 'anywhere' }}>
+                  {d.counterpart_name}<span style={{ color: 'var(--text-tertiary)' }}> · {grDate(d.issue_date)}</span>
+                </span>
+                <span style={{ ...TT.bodySm, fontWeight: 600, fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{fe(d.gross_cents / 100)}</span>
+              </li>
+            ))}
+          </ul>
+        )
       )}
 
       {say && <p role="status" aria-live="polite" style={{ ...TT.bodySm, margin: 0, color: warn ? 'var(--warning-on-container)' : 'var(--text-secondary)', fontWeight: warn ? 600 : 400 }}>{say}</p>}
