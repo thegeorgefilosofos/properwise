@@ -221,6 +221,9 @@ ${/* ── ΤΟ ΠΑΝΕΛ ΤΗΣ ΕΦΑΡΜΟΓΗΣ ────────�
 .hc-dl div:last-child { border-bottom: 0; }
 .hc-dl span:first-child { color: var(--text-tertiary); }
 .hc-dl div { padding: 7px 0; }
+${/* Μία γραμμή ανά προθεσμία: «Φόρος εισοδήματος, 7η δόση» δεν σπάει στη μέση. */''}
+.hc-dl div { grid-template-columns: 76px minmax(0, 1fr); }
+.hc-dl span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hc-bars { margin-top: 20px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; align-items: end; }
 .hc-bars span { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; color: var(--text-tertiary); }
 .hc-bars i { display: block; width: 100%; border-radius: 3px; background: color-mix(in srgb, var(--text-primary) 20%, transparent); }
