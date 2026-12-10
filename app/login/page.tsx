@@ -354,10 +354,10 @@ export default function LoginPage() {
             αριστερό πάνελ, που κρύβεται κάτω από τις 900 και δεν ήταν καν
             σύνδεσμος. Όποιος άνοιγε τη Σύνδεση από την αρχική έμενε εκεί. */}
         <BackLink home locale={locale} />
-        <h1 style={{ fontSize: 28, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.035em', margin: '0 0 6px' }}>
+        <h1 className="af-c" style={{ fontSize: 28, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.035em', margin: '0 0 6px' }}>
           {factorId ? (L ? L.mfaTitle : 'Επαλήθευση δύο βημάτων') : (L ? L.title : 'Σύνδεση')}
         </h1>
-        <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: '0 0 24px', lineHeight: 1.5 }}>
+        <p className="af-c" style={{ fontSize: 14, color: 'var(--text-secondary)', margin: '0 0 24px', lineHeight: 1.5 }}>
           {factorId ? MFA_SAY.ask : (<>
             {L ? L.noAccount : 'Δεν έχεις λογαριασμό;'}{' '}
             <Link href={`${localHref(locale, '/signup')}${carry}`} className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}>{L ? L.create : 'Δημιούργησε λογαριασμό'}</Link>
@@ -501,10 +501,12 @@ export default function LoginPage() {
            κάθε υπολογιστή. Στα 12px θέλει 452 και η στήλη γίνεται 460 από τα
            768 (.auth-form): χωράει χωρίς να βγαίνει από τις ευθείες των πεδίων.
            Στο τηλέφωνο τυλίγει, όπως πριν. */
-        /* ΑΡΙΣΤΕΡΑ, ΟΠΩΣ ΚΑΘΕ ΑΛΛΟ ΣΤΟΙΧΕΙΟ ΤΗΣ ΦΟΡΜΑΣ (01.10.2026). Ηταν το
-           μόνο κεντραρισμένο στοιχείο της στήλης και, φαρδύτερο κατά 20, το
-           μόνο που ξέφευγε από τις ευθείες των πεδίων. Ιδια θέση και ίδιο
-           μέγεθος με τη συναίνεση της εγγραφής.
+        /* ΣΤΟ ΚΕΝΤΡΟ, ΜΑΖΙ ΜΕ ΤΗΝ ΚΕΦΑΛΙΔΑ (10/12/2026, ο ιδιοκτήτης). Από
+           01.10.2026 ήταν αριστερά, ως το μόνο κεντραρισμένο στοιχείο της
+           στήλης. Τώρα κεφαλίδα και γραμμές κάτω από τη φόρμα στέκονται στο
+           κέντρο της κάρτας (`.af-c`, globals.css), όπως στη Stripe, τη Linear
+           και τη Vercel· πεδία, ετικέτες και σφάλματα μένουν αριστερά. Ιδια
+           θέση και ίδιο μέγεθος με τη γραμμή της εγγραφής.
            Η ΠΟΛΙΤΙΚΗ ΑΠΟΡΡΗΤΟΥ ΔΕΝ ΓΙΝΕΤΑΙ ΑΠΟΔΕΚΤΗ. Είναι ενημέρωση (άρθρα 13
            και 14 ΓΚΠΔ), όχι σύμβαση: «αποδέχεσαι» λέγεται μόνο για τους Όρους. */
         /* ΥΠΟΓΡΑΜΜΙΣΜΕΝΟΙ, ΟΠΩΣ ΚΑΘΕ ΣΥΝΔΕΣΜΟΣ ΜΕΣΑ ΣΕ ΠΡΟΤΑΣΗ (20.10.2026).
@@ -515,7 +517,7 @@ export default function LoginPage() {
            απορρήτου.»: χωρά στην κάρτα των 380 και στα 350 του κινητού. Δεν
            λέει «αποδέχεσαι» για την Πολιτική απορρήτου, για τον λόγο πιο πάνω.
            Στη σύνδεση η γραμμή δεν μετρά ούτε για τους Όρους ως αποδοχή. */
-        <p style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 20, marginBottom: 0, lineHeight: 1.6, textWrap: 'pretty' }}>
+        <p className="af-c" style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 20, marginBottom: 0, lineHeight: 1.6 }}>
           {L ? L.legal[0] : 'Ισχύουν οι '}
           <Link href={localHref(locale, '/terms')} className="lp-link" style={LEGAL_LINK}>{A ? A.terms : 'Όροι'}</Link>{L ? L.legal[1] : ' και η '}
           <Link href={localHref(locale, '/privacy')} className="lp-link" style={LEGAL_LINK}>{A ? A.privacy : 'Πολιτική απορρήτου'}</Link>{L ? L.legal[2] : '.'}

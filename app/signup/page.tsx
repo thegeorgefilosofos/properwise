@@ -628,8 +628,11 @@ export default function SignupPage() {
   // λογαριασμού […] αποδέχεσαι» και η Πολιτική απορρήτου είναι ενημέρωση,
   // όχι κάτι που γίνεται αποδεκτό. Η απόδειξη αποδοχής είναι χρόνος και
   // έκδοση (`signupData`), όχι το κείμενο.
-  const legalLine = (center: boolean, margin: string) => (
-    <p style={{ fontSize: 12, color: 'var(--text-tertiary)', margin, lineHeight: 1.6, textAlign: center ? 'center' : undefined, textWrap: 'pretty' }}>
+  // ΣΤΟ ΚΕΝΤΡΟ ΚΑΙ ΣΤΟΥΣ ΔΥΟ ΤΡΟΠΟΥΣ (10/12/2026, ο ιδιοκτήτης): μαζί με την
+  // κεφαλίδα και τις άλλες γραμμές κάτω από τη φόρμα (`.af-c`, globals.css).
+  // Στο κέντρο το «balance» είναι σωστό· το «pretty» πιο πάνω ήταν για αριστερά.
+  const legalLine = (margin: string) => (
+    <p className="af-c" style={{ fontSize: 12, color: 'var(--text-tertiary)', margin, lineHeight: 1.6 }}>
       {S ? S.legal[0] : 'Με την εγγραφή ισχύουν οι '}
       <Link href={localHref(locale, '/terms')} className="lp-link po-tap-inline" style={consentLink}>{A ? A.terms : 'Όροι'}</Link>{S ? S.legal[1] : ' και η '}
       <Link href={localHref(locale, '/privacy')} className="lp-link po-tap-inline" style={consentLink}>{A ? A.privacy : 'Πολιτική απορρήτου'}</Link>{S ? S.legal[2] : '.'}
@@ -693,8 +696,8 @@ export default function SignupPage() {
                   Google μόνο και μόνο για να δει τι είναι αυτό, χρειάζεται
                   έξοδο που δεν του ζητά να αποφασίσει τίποτα. */}
               <BackLink home locale={locale} />
-              <h1 style={{ fontSize: 28, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.035em', margin: '0 0 8px' }}>{S ? S.oneMore : 'Ένα βήμα ακόμη'}</h1>
-              <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '0 0 20px' }}>
+              <h1 className="af-c" style={{ fontSize: 28, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.035em', margin: '0 0 8px' }}>{S ? S.oneMore : 'Ένα βήμα ακόμη'}</h1>
+              <p className="af-c" style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '0 0 20px' }}>
                 {S ? S.oauthConsent[0] : 'Πριν συνεχίσεις με το '}<strong style={{ color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>{needsConsent}</strong>{S ? S.oauthConsent[1] : ', χρειάζεται να αποδεχτείς τους Όρους χρήσης και να διαβάσεις την Πολιτική απορρήτου.'}
               </p>
               {/* ΤΟ ΙΔΙΟ ΠΛΑΙΣΙΟ, ΜΕ ΤΟ ΙΔΙΟ ΙΔΙΩΜΑ. Εδώ το τετράγωνο ήταν γυμνό
@@ -796,9 +799,9 @@ export default function SignupPage() {
                   η κάρτα του πακέτου. Το κείμενο έρχεται από το billingWords. */}
               {/* Το γραφείο δεν πληρώνει και δεν έχει δοκιμή: η ετικέτα της δοκιμής δεν το αφορά. */}
               {/* Από την έρευνα ιδιοκτητών: η δοκιμή της έρευνας, από το billingWords. */}
-              {!chosenPlan && !firm && eyebrow && <div className="lp-eyebrow" style={{ marginBottom: 10 }}>{eyebrow}</div>}
-              <h1 style={{ fontSize: 28, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.035em', lineHeight: 1.2, margin: '0 0 8px' }}>{S ? S.title : 'Δημιουργία λογαριασμού'}</h1>
-              <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: '0 0 24px' }}>
+              {!chosenPlan && !firm && eyebrow && <div className="lp-eyebrow af-c" style={{ marginBottom: 10 }}>{eyebrow}</div>}
+              <h1 className="af-c" style={{ fontSize: 28, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.035em', lineHeight: 1.2, margin: '0 0 8px' }}>{S ? S.title : 'Δημιουργία λογαριασμού'}</h1>
+              <p className="af-c" style={{ fontSize: 14, color: 'var(--text-secondary)', margin: '0 0 24px' }}>
                 {S ? S.haveAccount : 'Έχεις ήδη λογαριασμό;'}{' '}
                 <Link href={`${localHref(locale, '/login')}${carried(query)}`} className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>{S ? S.login : 'Σύνδεση'}</Link>
               </p>
@@ -807,11 +810,11 @@ export default function SignupPage() {
                   10/12/2026 φαινόταν μόνο στο κινητό, όπου κρυβόταν το σκούρο
                   πάνελ· το πάνελ έφυγε (app/AuthFrame.tsx), οπότε φαίνεται σε
                   κάθε πλάτος. Όχι στο γραφείο: δεν καταχωρεί δικά του ακίνητα. */}
-              {!firm && <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5, margin: '-12px 0 20px', textWrap: 'pretty' }}>
+              {!firm && <p className="af-c" style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5, margin: '-12px 0 20px' }}>
                 {S ? S.value : 'Λογαριασμοί, μισθώσεις και προθεσμίες σε μία οθόνη.'}
               </p>}
               {/* Η ΕΦΑΡΜΟΓΗ ΕΙΝΑΙ ΕΛΛΗΝΙΚΗ: η αγγλική εγγραφή το λέει πριν, ήσυχα. */}
-              {S && <p style={{ fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.5, margin: '-14px 0 24px' }}>{S.appLanguage}</p>}
+              {S && <p className="af-c" style={{ fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.5, margin: '-14px 0 24px' }}>{S.appLanguage}</p>}
 
               {/* ══ Η ΠΡΟΣΚΛΗΣΗ ΛΕΓΕΤΑΙ ΚΑΙ ΛΕΓΕΤΑΙ ΜΟΝΟ ΟΣΟ ΕΙΝΑΙ ΑΛΗΘΕΙΑ ══
                   Το `?ref=` διαβαζόταν σε κατάσταση, ταξίδευε στη Google και
@@ -945,7 +948,7 @@ export default function SignupPage() {
 
               {!emailFirst && !firm && <>
                 <GoogleButton onClick={signInWithGoogle} funnel />
-                {legalLine(true, '14px 0 0')}
+                {legalLine('14px 0 0')}
                 <OrDivider word={A ? A.or : undefined} />
               </>}
 
@@ -1068,14 +1071,14 @@ export default function SignupPage() {
                     Οι συγκαταθέσεις που ΔΕΝ είναι σύμβαση μένουν χωριστά κουτιά:
                     τα δύο ενημερωτικά (ατσεκάριστα) και οι όροι του γραφείου.
                     Η Πολιτική απορρήτου δεν «γίνεται αποδεκτή»: είναι ενημέρωση. */}
-                {(emailFirst || firm) && legalLine(false, '4px 0 0')}
+                {(emailFirst || firm) && legalLine('4px 0 0')}
               </form>
               {emailFirst && !firm && <>
                 <OrDivider word={A ? A.or : undefined} />
                 <GoogleButton onClick={signInWithGoogle} funnel />
               </>}
               {!A && !firm && (
-                <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '24px 0 0', lineHeight: 1.5, textAlign: 'center' }}>
+                <p className="af-c" style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '24px 0 0', lineHeight: 1.5 }}>
                   Λογιστής ή γραφείο;{' '}
                   <LinkBtn className="po-tap-inline" onClick={() => { setAccountKind('firm'); setError('') }}>Λογαριασμός γραφείου</LinkBtn>
                 </p>

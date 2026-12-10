@@ -9703,5 +9703,14 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   .af .auth-main .auth-form { padding: 40px; border-radius: 16px; background: var(--bg-surface); border: 1px solid var(--hm-rule); box-shadow: none; }
 }
 .af .auth-form h1 { text-wrap: balance; }
+/* ΚΕΦΑΛΙΔΑ ΚΑΙ ΓΡΑΜΜΕΣ ΚΑΤΩ ΑΠΟ ΤΗ ΦΟΡΜΑ ΣΤΟ ΚΕΝΤΡΟ (10/12/2026, ο ιδιοκτήτης).
+   Όπως η Stripe, η Linear, το Apple ID και η Vercel: πρόσκληση, τίτλος,
+   «Έχεις ήδη λογαριασμό;», η αξία, οι Όροι και το «Λογιστής ή γραφείο;»
+   στέκονται στη μέση της κάρτας. Πεδία, ετικέτες, κουτιά συναίνεσης και
+   σφάλματα μένουν αριστερά: ένα πεδίο διαβάζεται από την αρχή του και ένα
+   κείμενο πολλών γραμμών δίπλα σε κουτί χάνει την ευθεία του στο κέντρο. Το
+   «balance» μοιράζει δίκαια όποια σειρά σπάει· όσες χωρούν σε μία μένουν μία. */
+.af .auth-form .af-c { text-align: center; text-wrap: balance; }
+.af .auth-form .lp-eyebrow.af-c { margin-left: auto; margin-right: auto; }
 .af .auth-form .lp-eyebrow { color: var(--text-tertiary); font-weight: 500; }
 .af .auth-form .lp-eyebrow::before { content: none; }

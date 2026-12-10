@@ -191,8 +191,8 @@ export default function ResetPasswordPage() {
         {mode === 'checking' && (
           <>
             <BackLink home locale={locale} />
-            <h1 style={h2s}>{R ? R.title : 'Επαναφορά κωδικού'}</h1>
-            <p role="status" style={subs}>{R ? R.checking : 'Έλεγχος συνδέσμου…'}</p>
+            <h1 className="af-c" style={h2s}>{R ? R.title : 'Επαναφορά κωδικού'}</h1>
+            <p role="status" className="af-c" style={subs}>{R ? R.checking : 'Έλεγχος συνδέσμου…'}</p>
           </>
         )}
 
@@ -201,13 +201,13 @@ export default function ResetPasswordPage() {
             {/* Ο ίδιος δρόμος πίσω με κάθε άλλη κατάσταση της Σύνδεσης και της
                 Εγγραφής: εδώ και στο «sent» έλειπε. */}
             <BackLink home locale={locale} />
-            <h1 style={h2s}>{R ? R.title : 'Επαναφορά κωδικού'}</h1>
+            <h1 className="af-c" style={h2s}>{R ? R.title : 'Επαναφορά κωδικού'}</h1>
             {linkFailed && (
               <div role="alert" style={{ background: 'var(--warning-soft)', border: '1px solid var(--warning-border)', borderRadius: T.radius.inner, padding: '12px 14px', fontSize: 13, lineHeight: 1.6, color: 'var(--text-primary)', marginBottom: 16 }}>
                 {R ? R.linkFailed : 'Ο σύνδεσμος έληξε ή άνοιξε σε άλλη συσκευή. Ζήτησε νέο εδώ και άνοιξέ τον στην ίδια συσκευή.'}
               </div>
             )}
-            <p style={subs}>{R ? R.intro : 'Δώσε το email σου και θα σου στείλουμε έναν σύνδεσμο για να ορίσεις νέο κωδικό.'}</p>
+            <p className="af-c" style={subs}>{R ? R.intro : 'Δώσε το email σου και θα σου στείλουμε έναν σύνδεσμο για να ορίσεις νέο κωδικό.'}</p>
             <form method="post" onSubmit={sendReset} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div>
                 <label htmlFor="rp-email" style={label}>{A ? A.email : 'Ηλεκτρονικό ταχυδρομείο'}</label>
@@ -219,7 +219,7 @@ export default function ResetPasswordPage() {
               {/* `field` γιατί η υποβολή κρατά όλο το πλάτος της φόρμας, όπως πριν. */}
               <Btn variant="primary" type="submit" field disabled={loading}>{loading ? (R ? R.sending : 'Αποστολή…') : (R ? R.send : 'Στείλε σύνδεσμο')}</Btn>
             </form>
-            <p style={{ fontSize: 13, marginTop: T.sp.xxl }}>
+            <p className="af-c" style={{ fontSize: 13, marginTop: T.sp.xxl }}>
               <Link href={localHref(locale, '/login')} className="lp-link po-tap" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>{R ? R.back : 'Επιστροφή στη σύνδεση'}</Link>
             </p>
           </>
@@ -254,8 +254,8 @@ export default function ResetPasswordPage() {
                 ούτε αρχική. Οποιος άνοιξε τον σύνδεσμο κατά λάθος έμενε
                 μπροστά σε μια φόρμα που δεν ζήτησε. */}
             <BackLink home locale={locale} />
-            <h1 style={h2s}>{R ? R.updateTitle : 'Νέος κωδικός'}</h1>
-            <p style={subs}>{R ? R.updateIntro : `Διάλεξε έναν ισχυρό κωδικό, ${PASSWORD_MIN_LABEL.toLowerCase()}.`}</p>
+            <h1 className="af-c" style={h2s}>{R ? R.updateTitle : 'Νέος κωδικός'}</h1>
+            <p className="af-c" style={subs}>{R ? R.updateIntro : `Διάλεξε έναν ισχυρό κωδικό, ${PASSWORD_MIN_LABEL.toLowerCase()}.`}</p>
             <form method="post" onSubmit={updatePassword} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div>
                 <label htmlFor="rp-password" style={label}>{R ? R.newPassword : 'Νέος κωδικός'}</label>
@@ -283,8 +283,8 @@ export default function ResetPasswordPage() {
         {mode === 'done' && (
           <div style={{ textAlign: 'center' }} role="status">
             {successIcon}
-            <h1 style={h2s}>{R ? R.doneTitle : 'Ο κωδικός άλλαξε'}</h1>
-            <p style={subs}>{R ? (othersOut ? R.doneOthersOut : R.doneOthersIn) : othersOut
+            <h1 className="af-c" style={h2s}>{R ? R.doneTitle : 'Ο κωδικός άλλαξε'}</h1>
+            <p className="af-c" style={subs}>{R ? (othersOut ? R.doneOthersOut : R.doneOthersIn) : othersOut
               ? 'Αποσυνδέσαμε κάθε άλλη συσκευή όπου ήταν ανοιχτός ο λογαριασμός σου.'
               : 'Ο νέος κωδικός ισχύει, αλλά οι άλλες συσκευές δεν αποσυνδέθηκαν. Κλείσ’ τες με την «Αποσύνδεση από όλες τις συσκευές», στον «Λογαριασμό», ενότητα «Ασφάλεια».'}</p>
             {/* Προορισμός και όχι ενέργεια: με `href` γίνεται σύνδεσμος που ανοίγει
