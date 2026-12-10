@@ -4262,7 +4262,7 @@ body { hyphens: none; }
    δίπλα του), από κάτω η χρονιά κλειστή με δακτύλιο 20. Ούτε κουμπί accent
    ούτε τίτλος h1: η μόνη χρήση του τόνου εδώ είναι ο δακτύλιος. */
 .yr-compact {
-  max-width: 640px; padding: 0 16px;
+  padding: 0 16px;
   background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius);
 }
 .yr-attn {
@@ -9504,7 +9504,6 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   /* «Πιο απλό, 3»: η χρονιά μπήκε στην κορυφή της αρχικής και το Ταμείο κατέβηκε
      στη μέση της κύλισης, κάτω από το «Ν» (8 χειριστήρια, 360–430). Η κάρτα και
      τα βήματα της χρονιάς σταματούν πριν από τη λωρίδα, όπως οι γραμμές πιο πάνω. */
-  :root:has(.pa-fab-wrap) .cash-hero,
   :root:has(.pa-fab-wrap) .yr-fix { width: calc(100% - var(--fab-lane, 64px) + 16px); }
 }
 /* Το κελί του «Τι έρχεται» (SettingsRoadmap): αιώρηση σε CSS, ουδέτερο εικονίδιο. */
@@ -9652,3 +9651,55 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    (υπολογιστής) το QR πάει πρώτο, γιατί σαρώνεται με το κινητό· στο κινητό μένει τελευταίο,
    γιατί δεν σαρώνεται από την ίδια οθόνη και ο δρόμος είναι η αντιγραφή. */
 @media (min-width: 720px) { [data-pay-rent] > .pay-qr { order: -1; } }
+
+/* ═══ ΕΠΙΣΚΟΠΗΣΗ · ΤΕΛΙΚΟ ΞΕΣΤΗΜΑ (10/12/2026) ════════════════════════════════
+   Η πρώτη οθόνη μετά τη σύνδεση, με τη γλώσσα της νέας αρχικής: λεπτές γραμμές
+   αντί για σκιές, ήσυχες ετικέτες ενότητας, το μπλε μόνο στη βασική ενέργεια.
+   Ολα στα υπάρχοντα tokens και μόνο κάτω από `.ov-root`, ώστε καμία άλλη
+   καρτέλα να μην αλλάζει.
+
+   ΤΙ ΕΙΧΕ ΒΓΕΙ ΣΤΙΣ ΦΩΤΟΓΡΑΦΙΕΣ (1440 και 390, φωτεινό και σκούρο):
+   · στο φωτεινό κάθε κάρτα είχε σκιά και η λίστα εκκρεμοτήτων πρόσθετη
+     ακτινωτή κλίση: το σκούρο ήταν επίπεδο, το φωτεινό όχι. Ίδια όψη και στα δύο·
+   · η γραμμή «Η χρονιά σου» έφτανε τα 640 και οι κάρτες από κάτω όλο το πλάτος:
+     δύο δεξιές άκρες στην ίδια στήλη·
+   · στο τηλέφωνο το ταμείο ήταν στενότερο από τις γειτονικές κάρτες (η λωρίδα
+     της Νόας είχε κόψει το πλάτος της κάρτας και όχι το περιεχόμενό της)·
+   · η στήλη «6 ημέρες ακόμη» έσπαγε σε τρεις γραμμές στον υπολογιστή. */
+.ov-root .card, .ov-root .tn-sum { box-shadow: none; }
+.ov-root .fc.fc { background: var(--surface-raised); box-shadow: none; }
+.ov-root .agenda.agenda { background: var(--surface-raised); box-shadow: none; }
+/* Η ΔΗΛΩΣΗ ΠΟΥ ΕΧΕΙ ΛΗΞΕΙ ΜΕΝΕΙ ΩΣ ΛΕΠΤΗ ΡΑΒΔΟΣ (εσωτερική σκιά): είναι κατάσταση. */
+.ov-root .card.str-declare[style*="inset"] { box-shadow: inset 3px 0 0 var(--negative); }
+/* Ετικέτες ενότητας: αραιά κεφαλαία, ήσυχο γκρι. Μόνο δύο στην οθόνη. Η μετατροπή
+   γίνεται από το CSS (lang="el" αφαιρεί τον τόνο), το κείμενο μένει όπως γράφτηκε. */
+.ov-root .sec-hdr > .sec-hdr-main > h2,
+.ov-root .agenda.agenda .agenda-title {
+  font-size: var(--fs-xs); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary);
+}
+.ov-root .agenda.agenda .agenda-title svg { color: var(--text-tertiary); }
+.ov-root .agenda.agenda .agenda-title { font-size: var(--fs-xs); min-height: 19.5px; }
+/* Το ΥΨΟΣ της κεφαλίδας δεν αλλάζει με το μέγεθος της ετικέτας: οι γραμμές από
+   κάτω μένουν εκεί που ήταν σε σχέση με το κουμπί της Νόας (e2e:noa). */
+/* Ο τίτλος του «Δήλωση μήνα» στο πλάτος του κειμένου του, όχι σε όλη τη γραμμή. */
+.ov-root .str-declare > h2 { justify-self: start; }
+@media (max-width: 768px) {
+  /* Η γραμμή του «Δυσκολότερος μήνας» σταματά πριν από τη λωρίδα της Νόας, όπως οι
+     υπόλοιπες ανοιγόμενες γραμμές. */
+  :root:has(.pa-fab-wrap) .ov-root .fc-title-row > .po-row-btn { max-width: calc(100% - var(--fab-lane, 64px) + 16px); }
+}
+/* Η στήλη του χρόνου χωρά «ημέρες ακόμη» σε μία γραμμή. */
+@media (min-width: 621px) {
+  .ov-root .agenda.agenda .agenda-row { grid-template-columns: 92px minmax(0, 1fr) auto; }
+  .ov-root .agenda.agenda .agenda-row:has(.agenda-check) { grid-template-columns: 22px 92px minmax(0, 1fr) auto; }
+  .ov-root .agenda.agenda .agenda--undated .agenda-row, .ov-root .agenda--undated.agenda .agenda-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .ov-root .agenda.agenda .agenda-unit { white-space: nowrap; }
+}
+/* Η βέλος της κάρτας χρονιάς στη δεξιά άκρη, όπως στις γραμμές της λίστας. */
+.ov-root .yr-attn-text { flex: 1 1 auto; text-align: left; }
+/* Το ταμείο μένει σε όλο το πλάτος και στο τηλέφωνο· η λωρίδα της Νόας κόβει το
+   περιεχόμενο, όχι την κάρτα (e2e:noa). */
+@media (max-width: 768px) {
+  :root:has(.pa-fab-wrap) .ov-root .cash-side { padding-right: calc(var(--fab-lane, 64px) - 16px); }
+  :root:has(.pa-fab-wrap) .ov-root .cash-tap { padding-right: calc(var(--fab-lane, 64px) - 16px) !important; }
+}
