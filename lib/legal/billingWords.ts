@@ -943,6 +943,18 @@ export const BILLING_SCREENS_EN = {
  */
 export const pricingFromLine = (fromMonthly: number): string =>
   `Για περισσότερα ακίνητα ή για τη ${ASSISTANT_NAME}, από ${fe(fromMonthly)} τον μήνα.`;
+/**
+ * Η ΤΙΜΗ ΤΟΥ ΔΩΡΕΑΝ ΠΑΚΕΤΟΥ ΣΤΟΝ ΤΙΜΟΚΑΤΑΛΟΓΟ ΤΗΣ ΑΡΧΙΚΗΣ (10/12/2026). «Δωρεάν»
+ * στη θέση του ποσού και «Χωρίς συνδρομή» από κάτω, ΜΟΝΟ όσο το πακέτο κοστίζει
+ * όντως 0 (PLANS.free). Αν αποκτήσει τιμή, επιστρέφει `null` και η σελίδα δείχνει
+ * το ποσό, όπως σε κάθε άλλο πακέτο.
+ */
+export const freePlanPrice = (locale: 'el' | 'en'): { price: string; line: string } | null =>
+  PLANS.free.priceMonthly !== 0 ? null
+    : locale === 'en' ? { price: 'Free', line: 'No subscription' } : { price: 'Δωρεάν', line: 'Χωρίς συνδρομή' };
+/** Η ίδια γραμμή για την αγγλική αρχική (/en), με το ίδιο όρισμα. */
+export const pricingFromLineEn = (fromMonthly: number): string =>
+  `For more properties or for ${NOA_EN}, from ${fe(fromMonthly)} a month.`;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Η ΚΑΡΤΑ ΤΗΣ ΣΥΝΔΡΟΜΗΣ ΣΤΑ ΕΛΛΗΝΙΚΑ: ΠΟΤΕ ΚΑΙ ΠΟΣΟ ΧΡΕΩΝΕΣΑΙ (08/12/2026)

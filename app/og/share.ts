@@ -47,7 +47,7 @@ export const SHARE_CARDS: Record<string, ShareCard> = {
   // Ζούσε στο app/opengraph-image.tsx, που το Next βάζει στο τμήμα της ρίζας:
   // ό,τι διάβαζε από τον δίσκο ταξίδευε σε κάθε συνάρτηση της ανάπτυξης.
   // Ο τίτλος της αρχικής, ο ίδιος με την καρτέλα και τη σελίδα (lib/core/site.ts).
-  'home': { kind: 'calc', over: '', title: HOME_TITLE_LINES[0], accent: `${HOME_TITLE_LINES[1]}.`,
+  'home': { kind: 'calc', over: '', title: HOME_TITLE_LINES[0], accent: HOME_TITLE_LINES[1],
     // Το πρώτο γεγονός είναι η τιμή εισόδου: ο «Ιδιοκτήτης» είναι χωρίς συνδρομή
     // για ένα ακίνητο και αυτό το διαβάζει ο καθένας πριν πατήσει.
     chips: ['Ένα ακίνητο χωρίς συνδρομή', 'Έσοδα και δαπάνες', 'Φόρος και ΕΝΦΙΑ', 'Προθεσμίες'], path: '' },

@@ -5,7 +5,7 @@
 // είναι 'use client') εισήγαγε το billingWords για το «N scans a month». Το
 // billingWords διαβάζει τον έμπορο, οπότε τα ονόματα CREEM_* έφταναν στο πακέτο
 // του περιηγητή και το scripts/check-bundle-secrets.mjs κοκκίνιζε.
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import * as limit from './limitWords'
 
 let pass = 0, fail = 0
@@ -20,9 +20,12 @@ ok('landingParts (πελάτης): δεν εισάγει το billingWords ού�
 ok('landingParts: ίδια φράση με το scanAllowanceEn', PARTS.includes('`' + '$' + '{n} scans a month`') && limit.scanAllowanceEn(7) === '7 scans a month')
 // Η κάρτα πακέτων φορτώνεται σε κάθε δημόσια σελίδα: μόνο η γυμνή φράση.
 ok('LandingParts: χωρίς τα λόγια της χρέωσης', !/legal\/(billingWords|limitWords)/.test(code('app/LandingParts.tsx')))
-ok('LandingParts: ίδια φράση με το scanAllowance', code('app/LandingParts.tsx').includes('`' + '$' + '{n} σαρώσεις τον μήνα`') && limit.scanAllowance(7) === '7 σαρώσεις τον μήνα')
-ok('landingEn είναι component πελάτη που φορτώνει το landingParts',
-  /^'use client'/.test(readFileSync('app/en/landingEn.tsx', 'utf8')) && /en\/landingParts/.test(readFileSync('app/en/landingEn.tsx', 'utf8')))
+// Η αρχική C (#734) έβγαλε την κάρτα της Νόας από το LandingParts και το app/en/landingEn.tsx·
+// αν η φράση των σαρώσεων ξαναμπεί εκεί, πρέπει να είναι η ίδια με το scanAllowance.
+const LP = code('app/LandingParts.tsx')
+ok('LandingParts: ίδια φράση με το scanAllowance', (!/σαρώσεις τον μήνα/.test(LP) || LP.includes('`' + '$' + '{n} σαρώσεις τον μήνα`')) && limit.scanAllowance(7) === '7 σαρώσεις τον μήνα')
+ok('κανένα component πελάτη δεν φορτώνει τα λόγια της χρέωσης μέσω του landingParts',
+  !existsSync('app/en/landingEn.tsx') || (/^'use client'/.test(readFileSync('app/en/landingEn.tsx', 'utf8')) && /en\/landingParts/.test(readFileSync('app/en/landingEn.tsx', 'utf8'))))
 // Και δεν τα επανεξάγει το billingWords, που το φορτώνει κάθε δημόσια σελίδα.
 ok('το billingWords δεν κουβαλά τα λόγια των ορίων', !/limitWords/.test(code('lib/legal/billingWords.ts')))
 ok('τα λόγια των ορίων υπάρχουν', typeof limit.scansExhaustedMessage === 'function' && typeof limit.REQUEST_RATE_WORDS.day === 'function')
