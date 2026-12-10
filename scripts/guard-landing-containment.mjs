@@ -29,7 +29,10 @@
 import { readFileSync } from 'node:fs'
 
 const css = readFileSync('app/globals.css', 'utf8')
-const page = readFileSync('app/page.tsx', 'utf8')
+// Από την αρχική C (10/12/2026) οι ενότητες ζουν στο κοινό component του / και
+// του /en· το app/page.tsx κρατά μόνο τα μεταδεδομένα. Ο φύλακας διαβάζει εκεί
+// που βρίσκονται οι ενότητες, αλλιώς θα περνούσε πράσινος χωρίς να βλέπει τίποτα.
+const page = readFileSync('app/HomeLanding.tsx', 'utf8')
 const fail = []
 
 // ── 1. Ο κανόνας υπάρχει και δίνει και τα δύο μισά ────────────────────────
