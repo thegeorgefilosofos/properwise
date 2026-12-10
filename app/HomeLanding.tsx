@@ -61,7 +61,6 @@ export default async function HomeLanding({ locale, description, pageName }: { l
   const words = en ? billingWordsEn() : billingWords();
   const { pricingNotice, trialBadge } = words;
   const rules = allRuleRows();
-  const rulesChecked = rules.filter(r => r.checkedAt).length;
   const href = (p: string) => (en ? localHref('en', p) : p);
   const signupHref = href(withSignupEntry('/signup', 'home'));
   // Ο ΠΙΝΑΚΑΣ ΕΙΝΑΙ ΕΛΛΗΝΙΚΟΣ: πλήρης πλοήγηση (σκέτο <a>), ώστε η ρίζα να ξαναγράψει το `<html lang>`.
@@ -155,7 +154,7 @@ export default async function HomeLanding({ locale, description, pageName }: { l
           <div className="hm-proof">
             <h2 className="hm-h2 hm-proof-h">{g(c.proof.h)}</h2>
             <div>
-              <p className="hm-p">{g(c.proof.p(rules.length, rulesChecked))}</p>
+              <p className="hm-p">{g(c.proof.p(rules.length))}</p>
               <Link href={how} className="hm-link">{c.proof.link[1]}{arrow}</Link>
             </div>
           </div>
@@ -207,10 +206,12 @@ export default async function HomeLanding({ locale, description, pageName }: { l
                       γραμμή διπλή και ψηλότερη από τις άλλες (απόφαση ιδιοκτήτη, 10/12/2026). */}
                   <span className="hm-plan-tag">{gl(id === 'free' ? c.pricing.free(free?.line ?? null) : w.tagline)}</span>
                   {/* ΔΥΟ ΣΤΗΛΕΣ: το ποσό δεξιά σε μία ακμή, η μονάδα σε σταθερό πλάτος μετά.
-                      Το «Δωρεάν» μπαίνει στη στήλη του ποσού, με την ίδια ακμή με το «4,99€». */}
-                  <span className="hm-plan-price">
-                    <span className="hm-plan-amt">{id === 'free' && free ? free.price : fe(p.priceMonthly)}</span>
-                    <small className="hm-plan-unit">{id === 'free' && free ? '' : c.pricing.perMonth}</small>
+                      Το δωρεάν πακέτο αφήνει τη στήλη κενή: τα ποσά ξεκινούν από το πρώτο
+                      πληρωμένο· το «Χωρίς συνδρομή» το λέει ήδη η περιγραφή (απόφαση
+                      ιδιοκτήτη, 10/12/2026). Το κενό κελί κρατά το πλέγμα στη θέση του. */}
+                  <span className="hm-plan-price" aria-hidden={id === 'free' ? true : undefined}>
+                    {id !== 'free' && <span className="hm-plan-amt">{fe(p.priceMonthly)}</span>}
+                    {id !== 'free' && <small className="hm-plan-unit">{c.pricing.perMonth}</small>}
                   </span>
                 </Link>
               );

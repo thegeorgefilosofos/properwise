@@ -67,7 +67,7 @@ export interface HomeCopy {
     months: readonly string[]; decIn: (date: string) => string; later: string;
   };
   steps: { over: string; title: string; id: string; items: readonly { t: string; d: string }[] };
-  proof: { h: string; p: (rules: number, checked: number) => string; link: readonly [string, string] };
+  proof: { h: string; p: (rules: number) => string; link: readonly [string, string] };
   security: readonly { t: string; d: string; i: string }[];
   accountant: {
     over: string; h: string; p: string; more: readonly [string, string]; screen: string;
@@ -204,7 +204,7 @@ const EN: HomeCopy = {
   },
   proof: {
     h: 'The rules behind every figure',
-    p: (rules, checked) => `ENFIA, rental tax and deadlines come from ${rules} rules. Each one cites an official source. A person has checked ${checked} of them.`,
+    p: (rules) => `ENFIA, rental tax and deadlines come from ${rules} rules. Each one cites an official source.`,
     link: ['/en/guides/how-enfia-is-calculated', 'How ENFIA is calculated'],
   },
   security: SECURITY_EN.items,

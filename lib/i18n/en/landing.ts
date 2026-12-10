@@ -41,7 +41,7 @@ export const SECURITY_EN = {
   items: [
     { t: 'Encrypted connection', d: 'Always over TLS, on every device and network.', i: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4' },
     { t: 'Per-account isolation', d: 'Every account is isolated. Access only with the owner’s permission.', i: 'M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z' },
-    { t: 'No model training', d: 'The AI provider is contractually bound not to train models on user data.', i: 'M12 2v4M12 18v4M2 12h4M18 12h4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z' },
+    { t: 'No model training', d: 'By contract, the AI provider never trains models on user data.', i: 'M12 2v4M12 18v4M2 12h4M18 12h4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z' },
     { t: 'Database in the EU', d: 'Database, sign-in and files hosted in Frankfurt.', i: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M2 12h20M12 2c3 3 3 17 0 20M12 2c-3 3-3 17 0 20' },
   ],
   fine: 'Which providers process data outside the EU, and under which contracts, is set out on',
