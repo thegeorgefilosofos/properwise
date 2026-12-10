@@ -47,7 +47,7 @@ const listEn = (items: readonly string[]) =>
 export function missingSentenceEn(r: PurchaseResult): string | null {
   if (!r.missing.length) return null;
   const names = listEn(r.missing.map(m => MISSING_NAME[m]));
-  return `Not included: ${names}. Enter the amounts from your quotes to add them to the total.`;
+  return `Not included: ${names}. Quote amounts join the total once entered.`;
 }
 
 function Source({ k }: { k: SourceKey }) {
@@ -95,7 +95,7 @@ export const BUY_EN = {
   suspended: 'Is the developer under VAT suspension?',
   suspendedHint: (until: string) => `The suspension is granted at the developer’s request and applies until ${until}: in that case you pay transfer tax. Without suspension you pay VAT of ${VAT_PCT_EN} on the price. Ask the seller which applies.`,
   firstHome: 'First home', exemption: 'First-home exemption?',
-  exemptionHint: 'There are conditions, including not already owning a home that meets your needs and keeping the property for five years.',
+  exemptionHint: 'There are conditions, including not already owning a home that meets the buyer’s needs and keeping the property for five years.',
   married: 'Married or in a civil partnership?', children: 'Children',
   fees: 'Fees and charges',
   cadastre: 'Land registry',
@@ -111,7 +111,7 @@ export const BUY_EN = {
   share: 'Of the price', cash: 'Cash on top of the loan',
   say: (t: string, c: string) => `Buying costs ${t}. Cash on top of the loan ${c}.`,
   downPayment: 'Down payment', cashNeeded: 'Cash you need',
-  cashNote: 'The calculation assumes the loan covers only the price and that the costs are paid from your own money. It does not include loan costs (application, valuation, lien registration).',
+  cashNote: 'The calculation assumes the loan covers only the price and that the costs are paid from own funds. It does not include loan costs (application, valuation, lien registration).',
   cashMortgage: (loan: string) => [`The monthly payment on ${loan} is shown by the `, 'mortgage calculator', '.'] as const,
   notLead: 'What it includes and what it doesn’t.',
   not: 'Transfer tax and VAT on new builds come from the statutory rates, with the source under each line. Land registry fees and the agent’s, notary’s and lawyer’s fees go in as you enter them. Exemption limits for disability and the purchase of land are not included.',
@@ -123,7 +123,7 @@ export const BUY_PAGE_EN = {
   description: 'Transfer tax, VAT on new builds, notary, agent and land registry fees, and how much cash you need on top of the loan. With the source of every amount.',
   lede: 'Transfer tax or VAT, fees and how much cash you need besides the loan, with the legal source under every line.',
   ctaTitle: 'Want the costs, the loan and the property kept together?',
-  ctaBody: 'PROPERWISE keeps the purchase costs with the property and the loan, so your yield starts from what you actually paid.',
+  ctaBody: 'PROPERWISE keeps the purchase costs with the property and the loan, so the yield starts from the actual purchase cost.',
 };
 
 export function buyFaqEn(x: { vatUntil: string }) {

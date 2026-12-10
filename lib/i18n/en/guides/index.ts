@@ -49,7 +49,7 @@ const GUIDES_EN: readonly EnGuide[] = [
   {
     el: '/odigos/ekptosi-forou-anakainisis', topic: 'enfia',
     title: 'Greek renovation tax credit',
-    desc: 'How the Article 39B credit cuts your income tax, the conditions on payment and invoices, and how it differs from Anakainizo 2026.',
+    desc: 'How the Article 39B credit cuts income tax, the conditions on payment and invoices, and how it differs from Anakainizo 2026.',
   },
   {
     el: '/odigos/enoikio-meso-trapezas', topic: 'enoikia',
@@ -93,7 +93,7 @@ export const GUIDE_SHELL_EN = {
   sourcesTitle: 'Legal basis and sources',
   faqOver: 'FAQ',
   calcOver: 'Calculate',
-  calcNote: 'With your own figures, no sign-up.',
+  calcNote: 'On the device, with no sign-up required.',
   related: 'More guides',
   disclaimer: 'This guide, like every linked calculator, is indicative. It is not an official AADE assessment, tax advice or a substitute for an accountant.',
   translated: 'Adapted in English from our Greek guide.',

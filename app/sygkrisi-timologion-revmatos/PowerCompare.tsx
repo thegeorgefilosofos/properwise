@@ -20,6 +20,8 @@ import { T, fdLong } from '@/components/tokens';
 import { Btn } from '@/components/Theme';
 import { feRate as feRateEl, fn as fnEl, fmtFor } from '@/lib/core/format';
 import { parseAmount } from '@/lib/core/greek';
+import { amountNote, percentNote } from '@/lib/tools/inputCheck';
+import { ToolClampNote } from '@/app/ToolNotes';
 import { athensToday } from '@/lib/core/time';
 import { comparePower, staleCatalogueNote, POWER_COLOURS, UNRANKED_WHY, type PowerColour, type PowerRow } from '@/lib/tools/revma';
 import { PROVIDERS, TARIFFS_VERIFIED, CATALOGUE_MONTH_GEN, BADGE_MEANING, PRICES_SOURCE, PRICES_UPDATED_LINE, priceMonthNote, conditionNote } from '@/lib/energy/catalogue';
@@ -120,7 +122,7 @@ export function PowerCompare({ serverToday, cta }: {
       <ToolFields>
         <ToolNumField id={ids.kwh} label={en ? (period === 'year' ? E.usageYear : E.usageMonth) : period === 'year' ? 'Κατανάλωση τον χρόνο' : 'Κατανάλωση τον μήνα'}
           value={v.kwh} onChange={x => set('kwh', x)} unit="kWh" unitPad={52}
-          hint={en ? E.usageHint : 'Από τον λογαριασμό σου, στις κιλοβατώρες της περιόδου.'}/>
+          hint={en ? E.usageHint : 'Από τον λογαριασμό ρεύματος, στις κιλοβατώρες της περιόδου.'}/>
         <ToolSeg label={en ? E.per : 'Ο αριθμός αφορά'} value={period === 'year' ? 'xronos' : 'mina'}
           onChange={x => set('periodos', x)}
           options={[{ value: 'mina', label: en ? E.perMonth : 'Τον μήνα' }, { value: 'xronos', label: en ? E.perYear : 'Τον χρόνο' }]}
@@ -134,6 +136,11 @@ export function PowerCompare({ serverToday, cta }: {
         <ToolSelect label={en ? E.kind : 'Είδος τιμολογίου'} value={colour} onChange={x => set('xroma', x)}
           options={en ? E.colours : POWER_COLOURS} span={2}/>
       </ToolFields>
+      {/* Κατανάλωση που δεν διαβάζεται ή νυχτερινή πάνω από 100%: λέγεται (10/12/2026). */}
+      <ToolClampNote notes={[
+        amountNote(en ? E.usageMonth : 'Κατανάλωση', v.kwh, en),
+        percentNote(en ? E.night : 'Νυχτερινή κατανάλωση', v.nychta, 0, 100, en),
+      ]}/>
 
       <ToolPaper title={en ? E.paper : 'Σύγκριση τιμολογίων ρεύματος'} on={today} inputs={en ? [
         { k: E.pUsage, v: kwhLine },
@@ -167,7 +174,7 @@ export function PowerCompare({ serverToday, cta }: {
 
         {!hasUsage ? (
           <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: 'var(--text-secondary)' }}>
-            {en ? E.empty : 'Γράψε την κατανάλωσή σου για να δεις τι θα πλήρωνες με κάθε τιμολόγιο.'}
+            {en ? E.empty : 'Το κόστος κάθε τιμολογίου υπολογίζεται με την κατανάλωση.'}
           </p>
         ) : r.recommend && !(best && best.monthly !== null) ? (
           <>
@@ -284,7 +291,7 @@ export function PowerCompare({ serverToday, cta }: {
                 (globals.css), όπως το `.po-secured`· η γραμμή ψηλώνει, οπότε οι
                 στόχοι δεν επικαλύπτονται. Στο ποντίκι η πρόταση μένει ίδια. */}
             <p style={{ margin: '14px 0 0', fontSize: 13, lineHeight: 1.7, color: 'var(--text-secondary)', textWrap: 'pretty' }}>
-              {en ? E.confirm : <>Πριν υπογράψεις, επιβεβαίωσε την τιμή στη σελίδα του παρόχου:{' '}</>}
+              {en ? E.confirm : <>Πριν από την υπογραφή, η τιμή επιβεβαιώνεται στη σελίδα του παρόχου:{' '}</>}
               {PROVIDERS.map((pr, i) => (
                 <Fragment key={pr.value}>
                   {i > 0 && ', '}
@@ -325,12 +332,12 @@ export function PowerCompare({ serverToday, cta }: {
           ({feRate(ETMEAR)} ανά κιλοβατώρα), με ΦΠΑ {fpRate(ELECTRICITY_VAT_PCT)} και στα δύο. Στα πακέτα σταθερού ποσού
           μετρά το ποσό του πακέτου με ΦΠΑ {fpRate(ELECTRICITY_VAT_PCT)} και η χρέωση υπέρβασης όπου είναι καταγεγραμμένη.
           Δεν περιλαμβάνει χρεώσεις δικτύου (ΔΕΔΔΗΕ, ΑΔΜΗΕ), ΥΚΩ, ΕΦΚ, δημοτικά τέλη ούτε τέλος
-          ΕΡΤ: είναι ίδια σε όποιον πάροχο κι αν διαλέξεις, οπότε δεν αλλάζουν τη σειρά, αλλά ο
-          λογαριασμός σου θα βγει μεγαλύτερος. Οι τιμές ανά κιλοβατώρα και τα πάγια στις γραμμές
+          ΕΡΤ: είναι ίδια σε κάθε πάροχο, οπότε δεν αλλάζουν τη σειρά, αλλά ο
+          λογαριασμός θα βγει μεγαλύτερος. Οι τιμές ανά κιλοβατώρα και τα πάγια στις γραμμές
           είναι χωρίς ΦΠΑ. Όπου υπάρχει έκπτωση συνέπειας, μετρά η τιμή με την έκπτωση· οι
           προωθητικές τιμές δεν μετρούν. Δεν συγκρίνονται τα δυναμικά τιμολόγια, τα φοιτητικά
-          και όσα εκκαθαρίζονται δύο φορές τον χρόνο. Είναι <strong>εκτίμηση</strong> για να ξέρεις
-          την τάξη μεγέθους· πριν υπογράψεις, επιβεβαίωσε την τιμή στη σελίδα του παρόχου.
+          και όσα εκκαθαρίζονται δύο φορές τον χρόνο. Είναι <strong>εκτίμηση</strong> της τάξης
+          μεγέθους· πριν από την υπογραφή, η τιμή επιβεβαιώνεται στη σελίδα του παρόχου.
         </p>}
       </div>
 

@@ -72,12 +72,13 @@ export const ENFIA_EN = {
   empty: 'Enter the floor area and zone price to see the estimate.',
   annual: 'ENFIA per year',
   perMonth: 'Per month',
+  nextDue: (date: string) => `Next installment, due ${date}`,
   perInstalment: (n: number) => `Per installment, ${n} installments`,
   sayMonthly: (a: string, m: string) => `ENFIA ${a} a year, ${m} a month.`,
   sayInstalments: (a: string, n: number, i: string) => `ENFIA ${a} a year, in ${n} installments of ${i}.`,
   sayOnce: (a: string) => `ENFIA ${a} a year, paid at once.`,
   value: 'Objective value of the property (estimate)',
-  yourShare: (pct: string) => `Your share (${pct})`,
+  yourShare: (pct: string) => `Ownership share (${pct})`,
   zoneTax: 'Base zone tax',
   floorCoef: 'Floor coefficient',
   ageCoef: 'Age coefficient',
@@ -88,7 +89,7 @@ export const ENFIA_EN = {
   reduction: (pct: string, b: string | null) => `Automatic reduction ${pct}${b ? ` (property up to ${b})` : ''}`,
   notIncludedLead: 'What it doesn’t include.',
   notIncluded: (relief: string | null) =>
-    `The estimate covers one building and assumes your total real estate equals that building. If you own other properties, plots or storage units, the reduction and the surcharge change, so the amount on your assessment will differ. It does not include the legal reductions and exemptions that depend on criteria (low income, families with three or more children, disability), the reduction for an insured home${relief ? `, ${relief}` : ''}, or the special coefficients for plots and frontage. If you think you qualify for a reduction or exemption, check with your accountant.`,
+    `The estimate covers one building and assumes total real estate equals that building. With other properties, plots or storage units, the reduction and the surcharge change, so the amount on the assessment will differ. It does not include the legal reductions and exemptions that depend on criteria (low income, families with three or more children, disability), the reduction for an insured home${relief ? `, ${relief}` : ''}, or the special coefficients for plots and frontage. Eligibility for a reduction or exemption is confirmed by an accountant.`,
   estimate: 'It is an estimate to give you the order of magnitude, not tax advice.',
   caption: (n: number, year: number) => n === 1 ? `The ${year} installment` : `The ${n} installments of ${year}`,
   upcoming: 'Upcoming installments',
@@ -115,12 +116,12 @@ export function smallSettlementReliefEn(year: number): string | null {
 // ── Η σελίδα (app/en/enfia-calculator) ─────────────────────────────────────
 export const ENFIA_PAGE_EN = {
   title: (year: number) => `ENFIA calculator ${year}: Greek property tax for your property`,
-  h1: (year: number) => `ENFIA ${year}: estimate the Greek property tax on your property`,
+  h1: (year: number) => `ENFIA ${year}: Greek property tax, estimated per property`,
   description: 'Estimate ENFIA, Greece’s annual property tax, from your property’s floor area, zone price, floor and age. No sign-up.',
   lede: 'ENFIA is Greece’s annual tax on real estate. It depends on the floor area, the zone price, the floor and the age of the building.',
   ctaTitle: 'Own more than one property?',
-  ctaBody: 'PROPERWISE estimates ENFIA for all your properties together, with the reduction that matches your total real estate, and reminds you of every installment before it falls due.',
-  official: ['The official amount is on the AADE assessment. On ', ', with your TAXISnet credentials: '] as const,
+  ctaBody: 'PROPERWISE estimates ENFIA across the whole portfolio, with the reduction that matches total real estate, and sends a reminder before every installment falls due.',
+  official: ['The official amount is on the AADE assessment. On ', ', with TAXISnet credentials: '] as const,
 };
 
 export function enfiaFaqEn(year: number, f: {
@@ -131,12 +132,12 @@ export function enfiaFaqEn(year: number, f: {
   return [
     {
       q: 'How is ENFIA calculated?',
-      a: 'The main building tax is the floor area times the base tax of the zone, times the floor coefficient, times the age coefficient, times your ownership share. On top of that come the automatic reduction, which depends on the total value of your real estate, and the surcharge, if that value exceeds '
+      a: 'The main building tax is the floor area times the base tax of the zone, times the floor coefficient, times the age coefficient, times the ownership share. On top of that come the automatic reduction, which depends on the total value of the real estate, and the surcharge, if that value exceeds '
         + `${f.surcharge}.`,
     },
     {
-      q: 'Where do I find the zone price?',
-      a: 'On the property deed, on form E9 (the Greek register of your real estate) or on the AADE map of objective values. It is the price in euros per square meter set for the property’s area.',
+      q: 'Where is the zone price shown?',
+      a: 'On the property deed, on form E9 (the Greek real estate register) or on the AADE map of objective values. It is the price in euros per square meter set for the property’s area.',
     },
     {
       q: 'Why do newer buildings pay more?',
@@ -150,11 +151,11 @@ export function enfiaFaqEn(year: number, f: {
       a: `Yes, with criteria: a ${f.lowIncome} reduction for low income on a main home; a full exemption for families with three or more children, large families and people with a disability of 80% or more, subject to income and property limits; `
         + `a ${f.insurance} reduction for an insured home (${f.insuranceOver.pct} for a value above ${f.insuranceOver.above}). `
         + (f.small ? `${f.small.charAt(0).toUpperCase()}${f.small.slice(1)} also applies. ` : '')
-        + 'The calculator does not apply them, because they depend on details you do not give it. If you think you qualify for any of these legal reductions or exemptions, check with your accountant.',
+        + 'The calculator does not apply them, because they depend on details not entered here. Eligibility for any of these legal reductions or exemptions is confirmed by an accountant.',
     },
     {
-      q: 'Is this exactly what I will pay?',
-      a: 'No. It is an estimate for one building and assumes your total real estate is only that building. If you own other properties, plots or storage units, both the reduction and the surcharge change. The official amount comes from the AADE assessment.',
+      q: 'Is this exactly the assessed amount?',
+      a: 'No. It is an estimate for one building and assumes total real estate is only that building. With other properties, plots or storage units, both the reduction and the surcharge change. The official amount comes from the AADE assessment.',
     },
   ];
 }

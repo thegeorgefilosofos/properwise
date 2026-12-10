@@ -59,11 +59,11 @@ const FAQ: EnFaq[] = [
     a: `No. The cap applies only to existing commercial leases under Presidential Decree 34/1995. In ${YEAR} there is no general state cap on residential rents; there, an increase needs an explicit rent review clause in the lease or a new agreement the tenant accepts.`,
   },
   {
-    q: `What if my lease says ${f.fpRate(EX.clause)}?`,
+    q: `What if the lease says ${f.fpRate(EX.clause)}?`,
     a: `In ${YEAR} the increase cannot exceed ${CAP_PCT} of the ${BASE_YEAR} rent. With rent of ${f.feWhole(EX.rent)}, the new rent goes up to ${f.feWhole(R.newRent)}, not ${f.feWhole(R.uncappedRent)}. If the clause gives less than ${CAP_PCT}, the clause applies.`,
   },
   {
-    q: `Does it apply to a lease I sign in ${YEAR}?`,
+    q: `Does it apply to a lease signed in ${YEAR}?`,
     a: rentCapNewLeaseEn(YEAR),
   },
   {
@@ -155,7 +155,7 @@ export default function Page() {
         `Rent increases linked to the consumer price index: the twelve-month change or ${CPI_SHARE} of it, as the lease specifies (ELSTAT monthly release).`,
       ]}
       faq={FAQ} faqTitle="What people ask about the cap"
-      cta={{ title: 'The capped rent, net', href: '/en/rental-yield-calculator', action: 'See what you keep',
+      cta={{ title: 'The capped rent, net', href: '/en/rental-yield-calculator', action: 'Calculate the net amount',
         body: `In the rental yield calculator you enter the new rent and see what is left after tax, ENFIA and costs. The ${PRODUCT_NAME} dashboard works it out the same way.` }} />
   );
 }
