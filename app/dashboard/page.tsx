@@ -30,8 +30,7 @@ import { STATUSES, readStatus, statusLabel as statusLabelOf } from '@/lib/proper
 import { agendaCoveredByStart } from '@/lib/home/start';
 import { tabDecision, canCompare } from '@/lib/property/visibility';
 import AmaStrip from './components/AmaStrip';
-import { ASSISTANT_NAME, askCta } from '@/lib/assistant/identity';
-import { NoaOrb } from './components/NoaOrb';
+import { ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { navLabel } from '@/lib/nav/labels';
 import { backTarget } from '@/lib/nav/history';
 import StartPanel from './components/StartPanel';
@@ -162,8 +161,6 @@ export default function Dashboard() {
   // αγγλικά η σελίδα περιμένει το λεξικό μαζί με τα δεδομένα, ώστε να μη δείξει
   // ούτε ένα καρέ ελληνικά.
   const E = useAppEn('shell');
-  // Η συντόμευση της Νόας είναι η ίδια με της αναζήτησης, με J αντί για K.
-  const noaKbd = kbdHint.replace(/K$/, 'J');
   // Η Επισκόπηση είναι η πρώτη οθόνη: το λεξικό της κατεβαίνει μαζί με του κελύφους.
   const EO = useAppEn('overview');
   const locale = useLocale();
@@ -450,19 +447,6 @@ export default function Dashboard() {
             email σου. Οποιος πατούσε νομίζοντας «ο λογαριασμός μου» έβγαινε
             έξω. Η γραμμή πάει τώρα στον Λογαριασμό· η αποσύνδεση έχει δικό της
             κουμπί, με δικό της όνομα και δικό της στόχο αφής. */}
-        {/* Η ΝΟΑ ΣΤΗΝ ΠΛΑΪΝΗ ΜΠΑΡΑ (σχέδιο της πλαϊνής, 10/12/2026): η σφαίρα, η
-            πρόσκληση και η συντόμευση που ΗΔΗ ανοίγει το πάνελ (⌘J / Ctrl J,
-            useAssistant). Ανοίγει με το ίδιο γεγονός `pos:ask` που χρησιμοποιεί
-            κάθε άλλο σημείο της εφαρμογής· υπάρχει μόνο όσο υπάρχει η Νόα. */}
-        {selected && user && (
-          <button type="button" className="sidebar-item sidebar-noa"
-            onClick={() => { setSidebarOpen(false); window.dispatchEvent(new CustomEvent('pos:ask', { detail: {} })); }}
-            title={E ? E.askNoaTitle(noaKbd) : `${askCta()} (${noaKbd})`}>
-            <span className="sidebar-item-icon" aria-hidden><NoaOrb size={22} /></span>
-            <span className="sidebar-item-label">{E ? E.askNoa : askCta()}</span>
-            <kbd className="sidebar-kbd desktop-only" aria-hidden>{noaKbd}</kbd>
-          </button>
-        )}
         <div className="sidebar-footer">
           <button className="user-row" onClick={()=>{setNav('settings');setSidebarOpen(false);}} title={E ? E.accountTitle : 'Λογαριασμός και ρυθμίσεις'}>
             <span className="user-avatar" aria-hidden>{userInitials}</span>

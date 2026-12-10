@@ -2352,12 +2352,6 @@ input[type="password"]::-webkit-strong-password-auto-fill-button {
 
 .sidebar-nav { display: flex; flex-direction: column; }
 
-/* Η Νόα πάνω από τον χρήστη: σφαίρα, πρόσκληση, συντόμευση (σχέδιο 10/12/2026). */
-.sidebar-noa { margin-top: auto; margin-bottom: 6px; }
-.sidebar-noa .sidebar-item-icon { width: 22px; }
-.sidebar-noa .sidebar-item-label { color: var(--text-primary); font-weight: 500; }
-.sidebar-kbd { margin-left: auto; font-family: 'Roboto Mono', 'JetBrains Mono', monospace; font-size: var(--fs-xs); color: var(--text-tertiary); border: 1px solid var(--border-subtle); border-radius: 5px; padding: 1px 5px; }
-
 /* ── Υποσέλιδο ──────────────────────────────────────────────────────────── */
 .sidebar-footer {
   margin-top: auto;

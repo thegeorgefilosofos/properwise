@@ -109,8 +109,6 @@ export const SHELL_EN = {
   scanModal: 'Scan a document',
   lockedTab: 'Available on a higher plan',
   fewerTabs: 'Fewer tabs',
-  askNoa: 'Ask Noa',
-  askNoaTitle: (kbd: string) => `Ask Noa (${kbd})`,
   fewerTabsTitle: 'Hides the tabs you don’t need right now. Nothing is lost: they come back with one click.',
   allTabs: 'All tabs',
   allTabsTitle: 'The app shows what you need now first. The other tabs appear once they make sense, or now with one click.',

@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import {
   ASSISTANT_NAME, ASSISTANT_INITIAL, ASSISTANT_ACC, ASSISTANT_TO,
   PERSONA_BRIEF, RULES, normalizeGreek, identityProblems, isCleanCopy,
-  tagline, askCta, askPlaceholder, openAria, speakingLabel, settingsTitle,
+  tagline, askCta, askPlaceholder, openAria, settingsTitle, voiceText,
   suggestionsTitle, suggestionsSub, suggestionsTeaser, noKeyNotice, aiDisclosureLines, openersLabel,
   orbStateLabel, orbStateAnnouncement, sourceSheetSubtitle, type NoaState,
 } from './identity';
@@ -43,7 +43,6 @@ for (const formal of [false, true]) {
   aiDisclosureLines(formal).forEach((l, i) => UI_STRINGS.push([`aiDisclosureLines[${i}] (${f})`, l]));
 }
 UI_STRINGS.push(['openAria', openAria()]);
-UI_STRINGS.push(['speakingLabel', speakingLabel()]);
 UI_STRINGS.push(['sourceSheetSubtitle', sourceSheetSubtitle()]);
 for (const st of ['idle', 'listening', 'thinking', 'responding'] as NoaState[]) {
   UI_STRINGS.push([`orbStateLabel(${st})`, orbStateLabel(st)]);
@@ -59,6 +58,8 @@ eq('σφαίρα: η απάντηση ανακοινώνεται μόνη της
 UI_STRINGS.push(['settingsTitle', settingsTitle()]);
 UI_STRINGS.push(['suggestionsTitle', suggestionsTitle()]);
 UI_STRINGS.push(['openersLabel', openersLabel()]);
+// Η φωνητική οθόνη: κάθε κείμενό της περνά από τους ίδιους κανόνες.
+for (const [k, v] of Object.entries(voiceText())) UI_STRINGS.push([`voiceText ${k}`, v]);
 
 // ΚΑΜΙΑ ΕΞΑΓΩΓΗ ΚΕΙΜΕΝΟΥ ΕΚΤΟΣ UI_STRINGS. Το scripts/guard-assistant-name.mjs
 // δεν διαβάζει το identity.ts (γράφει επίτηδες τις απαγορευμένες φράσεις) και
@@ -93,7 +94,7 @@ for (const [label, text] of UI_STRINGS) {
 
 // Το όνομα ΠΡΕΠΕΙ να εμφανίζεται εκεί που η οθόνη «συστήνει» τη Νόα.
 for (const [label, text] of [
-  ['askCta', askCta()], ['speakingLabel', speakingLabel()], ['settingsTitle', settingsTitle()],
+  ['askCta', askCta()], ['settingsTitle', settingsTitle()],
   ['suggestionsTitle', suggestionsTitle()], ['noKeyNotice', noKeyNotice()],
 ] as [string, string][]) {
   ok(`${label}: λέει το όνομα`, text.includes(ASSISTANT_NAME));
@@ -108,7 +109,6 @@ ok('askCta: «τη Νόα» ως αντικείμενο', askCta().endsWith(ASSI
 ok('τίτλος: σκέτο όνομα', /^Νόα\s/.test(suggestionsTitle()));
 // Η ΠΡΟΤΑΣΗ ΘΕΛΕΙ ΑΡΘΡΟ (απόφαση κατόχου, 07/10/2026). Το «Νόα μιλάει…» ήταν
 // το σχήμα που έβγαζε ο παλιός κανόνας και δεν στέκει στα ελληνικά.
-ok('υποκείμενο με άρθρο', speakingLabel().startsWith(`Η ${ASSISTANT_NAME} `));
 ok('η σύμπτυξη των προτάσεων έχει υποκείμενο', suggestionsTeaser().startsWith(`Η ${ASSISTANT_NAME} `));
 
 // ═══ ΚΑΝΟΝΙΚΟΠΟΙΗΣΗ: ΤΑ ΚΕΦΑΛΑΙΑ ΧΑΝΟΥΝ ΤΟΝΟ ═════════════════════════════

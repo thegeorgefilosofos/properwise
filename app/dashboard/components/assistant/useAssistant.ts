@@ -260,7 +260,9 @@ export function useAssistant({ propertyId, userId, propContext, allProperties = 
     const onDown = (e: MouseEvent) => {
       if (listeningRef.current) return; // μη διακόπτεις ενεργή φωνή
       const el = e.target as Element | null;
-      if (el && el.closest('.pa-panel, .pa-fab')) return;
+      // Η φωνητική οθόνη είναι αδελφή του πάνελ, όχι παιδί του: χωρίς αυτήν
+      // στη λίστα, το «σίγαση» έκλεινε ολόκληρη τη Νόα.
+      if (el && el.closest('.pa-panel, .pa-fab, .pa-voice')) return;
       setOpen(false);
     };
     document.addEventListener('mousedown', onDown);

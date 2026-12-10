@@ -208,6 +208,24 @@ for (const d of DEVICES) {
   await p.waitForTimeout(200)
   ok('το άγγιγμα μετά το σύρσιμο ανοίγει τον βοηθό', !!(await p.$('.pa-panel')))
 
+  // ── 4β. ΣΤΟ ΤΗΛΕΦΩΝΟ Η ΝΟΑ ΠΑΙΡΝΕΙ ΟΛΗ ΤΗΝ ΟΘΟΝΗ (10/12/2026) ───────────
+  // Ως 640 το πάνελ είναι φύλλο όλης της οθόνης με δικό του «✕» πάνω αριστερά:
+  // πλωτό κλείσιμο δεν υπάρχει, άρα οι έλεγχοι 5 ως 7 αφορούν μόνο την ταμπλέτα.
+  if (view.vw <= 640) {
+    await p.waitForTimeout(650)
+    const sheet = await box(p, '.pa-panel.pa-full')
+    ok(`το φύλλο καλύπτει την οθόνη (${sheet ? `${Math.round(sheet.w)}×${Math.round(sheet.h)}` : 'λείπει'} σε ${view.vw}×${view.vh})`,
+      !!sheet && sheet.x <= 1 && sheet.y <= 1 && sheet.w >= view.vw - 1 && sheet.h >= view.vh - 1)
+    ok('χωρίς δεύτερο, πλωτό κλείσιμο', !(await p.$('.pa-fab-close')))
+    // ΣΥΡΣΙΜΟ ΠΡΟΣ ΤΑ ΚΑΤΩ ΑΠΟ ΤΗΝ ΚΕΦΑΛΙΔΑ: κλείνει το φύλλο.
+    const head = await box(p, '.pa-full .pa-head-name')
+    await fingerDrag(cdp, { x: head.cx, y: head.cy }, { x: head.cx, y: head.cy + 260 })
+    await p.waitForTimeout(500)
+    ok('το σύρσιμο προς τα κάτω κλείνει το φύλλο', !(await p.$('.pa-panel')))
+    await ctx.close()
+    continue
+  }
+
   // ── 5. ΤΟ ΚΟΥΜΠΙ ΚΛΕΙΣΙΜΑΤΟΣ ΣΕΡΝΕΤΑΙ ΚΙ ΑΥΤΟ ──────────────────────────
   const cb = await box(p, '.pa-fab-close')
   if (cb) {
