@@ -422,14 +422,8 @@ export function useClients({ userId }: ClientsProps) {
           // («το ποσό που εισπράττει ο οικοδεσπότης — payout») και το έγραφε στο
           // `total`, το οποίο η φορολογική μηχανή διάβαζε ως ακαθάριστο. Το ίδιο
           // πεδίο σήμαινε δύο πράγματα και η διαφορά ήταν ~15% του φόρου.
-          system: `Από αυτό το email κράτησης (Airbnb/Booking/άλλο) εξάγαγε τα στοιχεία. Επέστρεψε ΜΟΝΟ valid JSON χωρίς markdown:
-{"guest_name":"","check_in":"YYYY-MM-DD","check_out":"YYYY-MM-DD","gross_guest_paid":0,"platform_fee":0,"climate_levy":0,"channel":"airbnb|booking|direct|other"}
-Κανόνες ποσών, ΜΗΝ τα μπερδέψεις:
-- gross_guest_paid = το ΣΥΝΟΛΟ που πλήρωσε ο επισκέπτης (guest total / "Σύνολο επισκέπτη"), πριν αφαιρεθεί οποιαδήποτε προμήθεια.
-- platform_fee = η προμήθεια/service fee που κράτησε η πλατφόρμα από τον οικοδεσπότη.
-- climate_levy = τέλος ανθεκτικότητας στην κλιματική κρίση / climate crisis resilience fee, αν αναφέρεται ξεχωριστά.
-Αν κάποιο ποσό ΔΕΝ φαίνεται καθαρά στο email, βάλε 0 — ΜΗΝ το υπολογίσεις και μην το μαντέψεις.
-Αν λείπει κείμενο, βάλε "".`,
+          // Το system (τρία ξεχωριστά ποσά) ζει στον διακομιστή: σκοπός `booking_email`.
+          purpose: 'booking_email',
           messages: [{ role: 'user', content: [{ type: 'text', text: text.slice(0, 8000) }] }],
         }),
       });
