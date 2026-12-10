@@ -10,6 +10,7 @@ import {
   PERSONA_BRIEF, RULES, normalizeGreek, identityProblems, isCleanCopy,
   tagline, askCta, askPlaceholder, openAria, speakingLabel, settingsTitle,
   suggestionsTitle, suggestionsSub, suggestionsTeaser, noKeyNotice, aiDisclosureLines, openersLabel,
+  orbStateLabel, orbStateAnnouncement, sourceSheetSubtitle, type NoaState,
 } from './identity';
 import * as IDENTITY from './identity';
 
@@ -43,6 +44,18 @@ for (const formal of [false, true]) {
 }
 UI_STRINGS.push(['openAria', openAria()]);
 UI_STRINGS.push(['speakingLabel', speakingLabel()]);
+UI_STRINGS.push(['sourceSheetSubtitle', sourceSheetSubtitle()]);
+for (const st of ['idle', 'listening', 'thinking', 'responding'] as NoaState[]) {
+  UI_STRINGS.push([`orbStateLabel(${st})`, orbStateLabel(st)]);
+  UI_STRINGS.push([`orbStateAnnouncement(${st})`, orbStateAnnouncement(st)]);
+}
+// Η σφαίρα: ο αναγνώστης οθόνης ακούει «ακούει» και «σκέφτεται»· η αναμονή
+// σωπαίνει και η απάντηση ανακοινώνεται ως μήνυμα (σχέδιο N1–N4).
+eq('σφαίρα: αναμονή χωρίς ανακοίνωση', orbStateAnnouncement('idle'), '');
+eq('σφαίρα: ακούει', orbStateAnnouncement('listening'), 'Η Νόα ακούει');
+eq('σφαίρα: σκέφτεται', orbStateAnnouncement('thinking'), 'Η Νόα σκέφτεται');
+eq('σφαίρα: η απάντηση ανακοινώνεται μόνη της', orbStateAnnouncement('responding'), '');
+
 UI_STRINGS.push(['settingsTitle', settingsTitle()]);
 UI_STRINGS.push(['suggestionsTitle', suggestionsTitle()]);
 UI_STRINGS.push(['openersLabel', openersLabel()]);

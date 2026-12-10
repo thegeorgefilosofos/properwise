@@ -61,6 +61,7 @@ import { MONTHS_SHORT, MONTHS_GEN, monthGen } from '@/lib/core/months'
 import { useRemembered } from '@/components/useRememberedFlag'
 import { useLoad } from '@/app/hooks/useLoad'
 import { type Props, type Msg, type ClientLite, type ContactLite, eur, navLabel, NO_MEMORIES } from './model'
+import { noaStateOf } from '@/lib/assistant/orbState'
 
 export function useAssistant({ propertyId, userId, propContext, allProperties = [] }: Props) {
   const supabase = createClient();
@@ -767,3 +768,32 @@ export function useAssistant({ propertyId, userId, propContext, allProperties = 
 }
 
 export type AssistantCore = ReturnType<typeof useAssistant>
+
+// ═══ Η ΚΑΤΑΣΤΑΣΗ ΤΗΣ ΣΦΑΙΡΑΣ, ΑΠΟ ΤΗΝ ΠΡΑΓΜΑΤΙΚΗ ΚΑΤΑΣΤΑΣΗ ΤΟΥ ΒΟΗΘΟΥ ═══════
+// Φωνή ανοιχτή → ακούει. Ερώτηση σε εξέλιξη → σκέφτεται. Απάντηση που μόλις
+// ήρθε ή εκφωνείται → απαντά. Αλλιώς αναμονή. Η σφαίρα (NoaOrb) παίρνει μόνο
+// την κλάση· η κίνηση είναι CSS.
+//
+// ΤΟ «ΑΠΑΝΤΑ» ΧΩΡΙΣ ΡΟΗ. Η απάντηση του /api/anthropic έρχεται ολόκληρη, όχι σε
+// κομμάτια: ο παλμός χτυπά μία φορά μόλις προστεθεί η απάντηση (`pulse` = πλήθος
+// απαντήσεων) και η κατάσταση κρατά `RESPOND_MS`. Οσο εκφωνείται, μένει «απαντά».
+// Οταν η απάντηση αρχίσει να έρχεται σε ροή, κάθε κομμάτι αλλάζει το `pulse`.
+const RESPOND_MS = 1600;
+
+export function useNoaOrbState({ listening, busy, speaking, msgs }: {
+  listening: boolean; busy: boolean; speaking: boolean; msgs: Msg[];
+}) {
+  const answers = msgs.reduce((n, m) => (m.role === 'assistant' ? n + 1 : n), 0);
+  // Οσες απαντήσεις υπήρχαν ήδη (ιστορικό) δεν «απαντώνται» ξανά στο άνοιγμα.
+  const seen = useRef(answers);
+  const [answering, setAnswering] = useState(false);
+  useEffect(() => {
+    const fresh = answers > seen.current;
+    seen.current = answers;
+    const on = setTimeout(() => setAnswering(fresh), 0);
+    const off = fresh ? setTimeout(() => setAnswering(false), RESPOND_MS) : undefined;
+    return () => { clearTimeout(on); if (off) clearTimeout(off); };
+  }, [answers]);
+  const state = noaStateOf({ listening, busy, speaking, answering });
+  return { state, pulse: answers };
+}

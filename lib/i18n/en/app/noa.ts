@@ -64,7 +64,12 @@ export const NOA_EN = {
   name: NOA,
   openers,
   greeting,
-  tagline: 'Answers with your own data',
+  tagline: 'Answers from your own data',
+  sourceSheetSub: `The record ${NOA} used`,
+  orb: {
+    label: { idle: 'Ready', listening: 'Listening', thinking: 'Thinking', responding: 'Responding' },
+    announce: { idle: '', listening: `${NOA} is listening`, thinking: `${NOA} is thinking`, responding: '' },
+  },
   disclosure: [`${AI_DISCLOSURE_EN} It can make mistakes.`, 'Amounts for taxes and loans are indicative.'] as [string, string],
   askCta: `Ask ${NOA}`,
   placeholder: 'Write your question',

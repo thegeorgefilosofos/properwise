@@ -5,6 +5,7 @@
 // Τι παίρνει η Νόα από τη σελίδα, πώς μοιάζει ένα μήνυμα και μια ενέργεια,
 // οι μικροί βοηθοί κειμένου και η γεωμετρία του πλωτού κουμπιού.
 // ═══════════════════════════════════════════════════════════════════════════
+import type { NoaSource, NoaCalcRow } from './NoaSources'
 import { feAuto, feOr } from '@/components/Theme'
 import { type Memory, type AssistantAction, NAV_MAP } from '../assistantPersona'
 import type { ReconcileQuestion } from '../scanDoc'
@@ -59,7 +60,12 @@ export interface Props {
   assistantLocked?: boolean;
 }
 export type Action = AssistantAction;
-export interface Msg { role: 'user' | 'assistant'; text: string; action?: Action; }
+/**
+ * Ενα μήνυμα της συνομιλίας. Τα `sources` και `calc` είναι οι παραπομπές και ο
+ * υπολογισμός της απάντησης (NoaSources.tsx). Σήμερα ο διακομιστής δεν τα
+ * στέλνει, οπότε μένουν άδεια και δεν αποδίδεται τίποτα.
+ */
+export interface Msg { role: 'user' | 'assistant'; text: string; action?: Action; sources?: NoaSource[]; calc?: NoaCalcRow[]; }
 // Σύστημα αναγνώρισης αντικειμένου από φωτο (συσκευασία/ετικέτα/booklet/απόδειξη).
 // ΤΟ ΠΑΡΑΣΤΑΤΙΚΟ ΕΦΥΓΕ ΑΠΟ ΕΔΩ. Αυτό το prompt διάβαζε ΚΑΙ αποδείξεις, δηλαδή
 // ήταν δεύτερος αναγνώστης παραστατικών δίπλα στον κανονικό (scanDoc) — με
