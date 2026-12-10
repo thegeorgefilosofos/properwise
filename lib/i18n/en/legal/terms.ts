@@ -26,6 +26,7 @@ import { activeSubprocessors, plannedSubprocessors, type Subprocessor } from '@/
 import { siteUrl } from '@/lib/core/site';
 import { INVITE_LIMITS } from '@/lib/data/accountantInvites';
 import { FIRM_ACCESS_LOG_MONTHS, FIRM_UNDO_DAYS } from '@/lib/legal/firms';
+import { PAYER_MAX, REFERENCE_MAX } from '@/lib/data/rentBank';
 import { MYDATA_ON } from '@/lib/mydata/flag';
 import { MYDATA_JOINT_VERSION, MYDATA_BREACH_NOTICE_HOURS, MYDATA_REQUEST_FORWARD_WORKDAYS } from '@/lib/legal/mydataJoint';
 import { BACKUP_RETENTION_DAYS } from '@/lib/legal/subprocessors';
@@ -234,7 +235,7 @@ export function termsSectionsEn(): LegalSection[] {
     ] },
     { h: 'Processing agreement for third-party data', id: 'epexergasia', p: [
       'When you enter details of third parties, such as a tenant’s name, tax number (AFM) or lease, you are the controller and we are the processor under Article 28 of the General Data Protection Regulation (Regulation (EU) 2016/679, “GDPR”). This section is the processing agreement between us.',
-      'Its subject matter is storing and processing these details solely so that the Service works for you (lease records, installments, documents, declarations). Its duration is for as long as you keep an account and the details have not been deleted. The categories of data subjects are your tenants and partners; the categories of data are the identity, contact and lease details you enter.',
+      'Its subject matter is storing and processing these details solely so that the Service works for you (lease records, installments, documents, declarations). Its duration is for as long as you keep an account and the details have not been deleted. The categories of data subjects are your tenants and partners and, for rent paid by bank transfer, the payer of the rent, who may be a third party; the categories of data are the identity, contact and lease details you enter and the details of the bank transaction that settled an installment.',
       'Acceptance is requested within the app before the first time such details are saved, and is recorded with version and date. Without acceptance the details are not saved. As processor we undertake to:',
     ], list: [
       'process the details only on your documented instructions, that is, those you give by using the Service. These include transfers to third countries, which take place only as described in the Privacy Policy (“International transfers”). If the law requires us to carry out other processing, we inform you before it, unless that law prohibits it. We inform you immediately if, in our opinion, an instruction of yours infringes the GDPR;',
@@ -248,6 +249,7 @@ export function termsSectionsEn(): LegalSection[] {
     ], after: [
       'When you grant access to an accounting or tax firm, the following also applies. Your choice of level (“Read only”, “Upload receipts”, “Bookkeeping on my behalf”) is your documented instruction to us to allow the firm what the level describes and nothing beyond it; you may change or revoke it at any time. For the records the firm makes in your account you remain the controller and the firm acts as a processor on your behalf, under the terms of the section “Accounting or tax firm account”. We remain your processor: we do not become the firm’s processor and we do not process your data on instructions from the firm that go beyond the level you set.',
       `We keep an access history and an activity log of the firm, so that you can check what happened and undo mistakes. The activity log records which fields changed, not their values; for a tenant it keeps none of their data. The copy of the record before and after the action, needed for the undo, is deleted together with the record and in any event after ${FIRM_UNDO_DAYS} days. The other retention periods are set out in the Privacy Policy, section “Accounting and tax firms”.`,
+      `For rent paid by bank transfer the following also applies. For each installment settled by a transaction in the statement you upload, we process the credit date, the amount, the payer as written by the bank (up to ${PAYER_MAX} characters), the description (up to ${REFERENCE_MAX} characters), how it was matched and a fingerprint (hash) of the transaction. The statement is read on your device and the other transactions are not stored. For these details you are the controller and we are the processor (Article 28 GDPR); you provide the payer with the information required by Article 14 GDPR. The details are kept for as long as the installment exists and are deleted with it or with your account. On your instruction, the tenant portal shows the collection IBAN and beneficiary name you set.`,
     ] },
     { h: 'Intellectual property', p: [
       'The Service, its design, code, trademarks and our content belong to us and are protected by intellectual property law. You acquire no right in them beyond the right to use the Service under these Terms.',
