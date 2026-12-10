@@ -42,8 +42,8 @@ const GUIDE = guideAt('/odigos/spiti-mou-3-ti-allazei');
 const H1 = `${SPITI_MOU_3.name}: τι ίσχυε στα προηγούμενα και τι αλλάζει`;
 const TITLE = H1;
 // Κάτω από 160 χαρακτήρες.
-const DESC = `${SPITI_MOU_1.name} και ${NAME_2}: τα όρια δίπλα σε ό,τι είναι επίσημο για το ${SPITI_MOU_3.name}. `
-  + 'Τι έχει μόνο ειπωθεί και τι γίνεται μέχρι να βγει η ΚΥΑ.';
+const DESC = `${SPITI_MOU_1.name} και ${NAME_2}: τα όρια δίπλα σε ό,τι έχει ανακοινωθεί για το ${SPITI_MOU_3.name} `
+  + 'χωρίς ακόμη ΦΕΚ και τι γίνεται μέχρι να βγει η ΚΥΑ.';
 const URL = siteUrl(GUIDE.href);
 const CALC = { href: '/ypologismos-stegastikou-daneiou', action: 'Υπολογισμός της δόσης του στεγαστικού' } as const;
 
@@ -54,7 +54,7 @@ export const metadata: Metadata = publicMetadata({
 const S = {
   one: { id: 'spiti-mou-1', over: '1. Το πρώτο', title: `${SPITI_MOU_1.name}: τι ίσχυε` },
   two: { id: 'spiti-mou-2', over: '2. Το δεύτερο', title: `${NAME_2}: τι ίσχυε` },
-  three: { id: 'spiti-mou-3', over: '3. Το νέο', title: `${SPITI_MOU_3.name}: τι είναι επίσημο` },
+  three: { id: 'spiti-mou-3', over: '3. Το νέο', title: `${SPITI_MOU_3.name}: τι έχει ανακοινωθεί` },
   compare: { id: 'sygkrisi', over: '4. Σύγκριση', title: 'Ι, ΙΙ και ΙΙΙ ανά κριτήριο' },
   now: { id: 'apo-simera', over: '5. Από σήμερα', title: 'Τι γίνεται μέχρι την ΚΥΑ' },
 } as const;
@@ -67,7 +67,7 @@ const MARK_STYLE: CSSProperties = {
 
 /** Ένα κελί του πίνακα: τα «όχι ακόμη επίσημο» με σήμα, τα κενά αχνά. */
 function CellView({ c }: { c: Cell }) {
-  if (c.kind === 'reported') return <td>{c.text}<span style={MARK_STYLE}>όχι ακόμη επίσημο</span></td>;
+  if (c.kind === 'reported') return <td>{c.text}<span style={MARK_STYLE}>ανακοίνωση, όχι ακόμη ΦΕΚ</span></td>;
   if (c.kind === 'none' || c.kind === 'notfound') return <td style={{ color: 'var(--text-tertiary)' }}>{c.text}</td>;
   return <td>{c.text}</td>;
 }
@@ -92,7 +92,7 @@ export default function Page() {
     <>{`${P1.name}: ${P1.legalBasis}. `}<ExtLink href={P1.sources.portal}>stegasi.gov.gr</ExtLink>{' · '}<ExtLink href={P1.sources.qa}>ερωτήσεις και απαντήσεις της ΕΑΤ</ExtLink>{' · '}<ExtLink href={P1.sources.terms}>ανακοίνωση της ΔΥΠΑ για τους όρους</ExtLink>{' · '}<ExtLink href={P1.sources.opening}>έναρξη αιτήσεων</ExtLink>{' · '}<ExtLink href={P1.sources.closing}>λήξη αιτήσεων</ExtLink>.</>,
     <>{`${NAME_2}: ${SPITI_MOU_LEGAL.kya}, όπως τροποποιήθηκε, τελευταία για το εισόδημα και τις προθεσμίες με την ${SPITI_MOU_LEGAL.incomeAmendment}. `}<ExtLink href={SPITI_MOU_LEGAL.sources.kya}>ΚΥΑ στην ΕΑΤ</ExtLink>{' · '}<ExtLink href={SPITI_MOU_LEGAL.sources.incomeAmendment}>ανακοίνωση των υπουργείων για τη διεύρυνση</ExtLink>{' · '}<ExtLink href={SPITI_MOU_LEGAL.sources.portal}>stegasi.gov.gr</ExtLink>{' · '}<ExtLink href={SPITI_MOU_LEGAL.sources.certificate}>βεβαίωση επιλεξιμότητας στο gov.gr</ExtLink>.</>,
     <>{`${P3.name}: `}<ExtLink href={P3.sources.announcement}>ομιλία του πρωθυπουργού στη ΔΕΘ</ExtLink>{' · '}<ExtLink href={P3.sources.pressConference}>συνέντευξη Τύπου</ExtLink>{' · '}<ExtLink href={P3.sources.hdb}>δελτίο Τύπου της ΕΑΤ</ExtLink>{' · '}<ExtLink href={P3.sources.measures}>εξειδίκευση των μέτρων</ExtLink>.</>,
-    <>{'Όχι ακόμη επίσημο: '}<ExtLink href={R.source.url}>{R.source.label}</ExtLink>{' · '}<ExtLink href={R.beneficiariesSource}>δήλωση της υπουργού Κοινωνικής Συνοχής</ExtLink>.</>,
+    <>{'Ανακοίνωση, όχι ακόμη ΦΕΚ: '}<ExtLink href={R.source.url}>{R.source.label}</ExtLink>{` · έλεγχος για ΚΥΑ στις ${grDate(R.reviewedAt)}: δεν βρέθηκε.`}</>,
     'Όριο δόσης: ΠΕΕ 227/1/08.03.2024 της Τράπεζας της Ελλάδος, ισχύει από 01/01/2025.',
   ];
 
@@ -112,7 +112,7 @@ export default function Page() {
         <p className="lg-p">{spitiMou3Line()}</p>
         {closed && <p className="lg-p">{closed}</p>}
         <p className="lg-p">
-          {'Ο οδηγός βάζει δίπλα δίπλα τι ίσχυε στα δύο προηγούμενα προγράμματα, τι έχει πει επίσημα ο φορέας για το νέο και τι έχει μόνο ειπωθεί. Δεν κρίνει επιλεξιμότητα: αυτό θα γίνει μόνο με τους όρους της ΚΥΑ.'}
+          {'Ο οδηγός βάζει δίπλα δίπλα τι ίσχυε στα δύο προηγούμενα προγράμματα και τι έχει ανακοινώσει ο φορέας για το νέο, χωρίς ακόμη ΦΕΚ. Δεν κρίνει επιλεξιμότητα: αυτό θα γίνει μόνο με τους όρους της ΚΥΑ.'}
         </p>
         <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{checkedLine()}</div>
 
@@ -142,28 +142,28 @@ export default function Page() {
           <li><strong style={STRONG}>{'Φορέας:'}</strong>{` ${P3.channel} (ΕΑΤ).`}</li>
           <li><strong style={STRONG}>{'Προϋπολογισμός:'}</strong>{` ${fn(P3.budgetEur / 1e9)} δισ. ευρώ, κατά την ΕΑΤ.`}</li>
           <li><strong style={STRONG}>{'Έναρξη:'}</strong>{` ${P3.startLabel}, κατά την ΕΑΤ. Δεν είναι ημερομηνία αιτήσεων.`}</li>
-          <li><strong style={STRONG}>{'Ηλικία:'}</strong>{` έως ${P3.ageMax} ετών, κατά την κυβερνητική εξειδίκευση των μέτρων.`}</li>
+          <li><strong style={STRONG}>{'Ηλικία:'}</strong>{` έως ${P3.ageMax} ετών, κατά την ανακοίνωση της ΕΑΤ.`}</li>
         </ul>
         <p className="lg-p">
-          {'Κανένα άλλο κριτήριο δεν έχει δημοσιευτεί σε επίσημο κείμενο: ούτε εισόδημα, ούτε αξία, ούτε ποιες τράπεζες συμμετέχουν.'}
+          {`Όλα τα παραπάνω είναι ανακοίνωση, όχι ακόμη ΦΕΚ. Στις ${grDate(R.reviewedAt)} δεν βρέθηκε ΚΥΑ με τους όρους του προγράμματος.`}
         </p>
 
         {/* ΤΟ ΠΛΑΙΣΙΟ «ΟΧΙ ΑΚΟΜΗ ΕΠΙΣΗΜΟ». Μόνο από τις δύο συναρτήσεις του
             recommend.ts, με την πηγή τους από κάτω (απόφαση 19/10/2026). */}
-        <aside aria-label="Τι έχει ειπωθεί, όχι ακόμη επίσημο" className="lg-note lg-note-tip" style={{ marginTop: 16, borderLeftColor: 'var(--warning)',
+        <aside aria-label="Τι έχει ανακοινωθεί: ανακοίνωση, όχι ακόμη ΦΕΚ" className="lg-note lg-note-tip" style={{ marginTop: 16, borderLeftColor: 'var(--warning)',
           background: 'color-mix(in srgb, var(--warning) 7%, var(--bg-elevated))' }}>
-          <strong style={{ ...STRONG, display: 'block', marginBottom: 8 }}>{'Τι έχει ειπωθεί, όχι ακόμη επίσημο'}</strong>
+          <strong style={{ ...STRONG, display: 'block', marginBottom: 8 }}>{'Τι έχει ανακοινωθεί: ανακοίνωση, όχι ακόμη ΦΕΚ'}</strong>
           <ul className="lg-ul" style={{ marginBottom: 10 }}>
             {spitiMou3ReportedLines().map(l => <li key={l}>{l}</li>)}
           </ul>
           <span>{`${spitiMou3ReportedCaveat()} `}</span>
-          <span>{'Πηγές: '}<ExtLink href={R.source.url}>{R.source.label}</ExtLink>{' · '}<ExtLink href={R.beneficiariesSource}>Υπουργείο Κοινωνικής Συνοχής</ExtLink>.</span>
+          <span>{'Πηγή: '}<ExtLink href={R.source.url}>{R.source.label}</ExtLink>.</span>
         </aside>
 
         {/* 4. Σύγκριση */}
         <H2 {...S.compare} />
         <p className="lg-p">
-          {'Στη στήλη του ΙΙΙ, ό,τι έχει σήμα «όχι ακόμη επίσημο» έρχεται από δηλώσεις και δημοσιεύματα, όχι από την ΚΥΑ.'}
+          {'Στη στήλη του ΙΙΙ κανένα στοιχείο δεν έχει ακόμη ΦΕΚ: ό,τι γράφεται είναι ανακοίνωση, με σήμα «ανακοίνωση, όχι ακόμη ΦΕΚ».'}
         </p>
         <div className="po-table-box" style={{ marginTop: 14 }}>
           <div className="po-scroll-x" style={{ overflowX: 'auto' }}>

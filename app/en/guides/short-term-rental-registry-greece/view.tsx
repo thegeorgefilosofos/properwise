@@ -8,6 +8,7 @@ import { gazetteEn, lawEn, kyaEn, articleEn } from '@/lib/i18n/en/guides/cite';
 import { publicMetadata } from '../../../publicMetadata';
 import { shareImage } from '../../../og/share';
 import { GuideShellEn, type EnFaq } from '../GuideShellEn';
+import { notYetPublishedEn } from '@/lib/legal/nextYear';
 
 // Ο οδηγός «Βραχυχρόνια 2026: ΑΜΑ και προδιαγραφές» στα αγγλικά. Ημερομηνίες,
 // ζώνες και παραπομπές από τις ίδιες σταθερές με τον ελληνικό
@@ -67,7 +68,7 @@ export default function Page() {
       id: 'freeze', over: '2. Athens and Thessaloniki', title: `Freeze on new registrations until the end of ${ATHENS.to.slice(0, 4)}`,
       body: <>
         <p className="lg-p">{`In ${ATHENS_AREA}, new registrations are frozen until ${ATHENS_TO}. No new AMA is issued there. The measure was introduced by Law 5162/2024 and extended by ${kyaEn(ATHENS.extension)}.`}</p>
-        <p className="lg-p">{`In ${THESS_AREA} a similar freeze applies: from ${THESS_FROM} to ${THESS_TO} no property can be registered there for the first time. The measure was introduced by ${lawEn(THESS.law)}.`}</p>
+        <p className="lg-p">{`In ${THESS_AREA} a similar freeze applies: from ${THESS_FROM} to ${THESS_TO} no property can be registered there for the first time. The measure was introduced by ${lawEn(THESS.law)}. ${notYetPublishedEn(Number(THESS.to.slice(0, 4)) + 1)}`}</p>
         <p className="lg-p">Before a new registration or a purchase, check which municipal district the property belongs to. The freeze covers new registrations; what happens to a property that already has an AMA when it changes owner is explained in the next section.</p>
       </>,
     },

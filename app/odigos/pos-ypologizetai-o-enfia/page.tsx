@@ -33,7 +33,7 @@ import { PublicHeader, PublicFooter, JsonLd } from '../../PublicChrome';
 import { shareImage } from '../../og/share';
 import { publicMetadata } from '../../publicMetadata';
 import { guideAt } from '../guides';
-import { LAW_5219_PDF, LAW_5246_PDF } from '../fek';
+import { LAW_5219_PDF, LAW_5246_PDF, ENFIA_CODIFIED } from '../fek';
 import {
   GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideTable, GuideSources, GuideCta, GuideFaq,
   GuideQuickAnswer, RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem,
@@ -220,7 +220,7 @@ const EXT = { target: '_blank', rel: 'noopener noreferrer', className: 'lp-link'
 const CODE_LINK = <a href={LAW_5219_PDF} {...EXT}>ν. 5219/2025, ΦΕΚ Α΄ 130/18.07.2025</a>;
 const SOURCES: ReactNode[] = [
   <>{'Ο ΕΝΦΙΑ ρυθμίζεται από τον Κώδικα Φορολογίας Περιουσίας ('}{CODE_LINK}{'), που κωδικοποίησε τα άρθρα 1 έως 8 του ν. 4223/2013. Όπου δεν αναφέρεται ρητά ο Κώδικας, οι παραπομπές που ακολουθούν δείχνουν τα άρθρα του ν. 4223/2013 όπως κωδικοποιήθηκαν εκεί.'}</>,
-  'Κύριος φόρος (τιμή ζώνης, συντελεστές παλαιότητας και ορόφου): άρθρο 4 ν. 4223/2013, όπως ισχύει με τον ν. 4916/2022.',
+  `Κύριος φόρος (τιμή ζώνης, συντελεστές παλαιότητας και ορόφου): άρθρο 4 ν. 4223/2013, όπως ισχύει με τον ν. 4916/2022, ${ENFIA_CODIFIED}.`,
   <>{`Συντελεστές ${fn(PRE.coef, 2)} για κτίρια πριν από το ${ENFIA_PRE_YEAR} και ${fn(OVER.coef, 2)} για κτίρια άνω των ${ENFIA_CENTURY_YEARS} ετών: άρθρο 11, Ενότητα Α΄, παρ. 2, περ. β΄ του Κώδικα Φορολογίας Περιουσίας (`}{CODE_LINK}{'), ίδιο κείμενο με το άρθρο 4 ν. 4223/2013.'}</>,
   'Τιμές ζώνης: πίνακες αντικειμενικών αξιών της ΑΑΔΕ.',
   'Αυτόματη μείωση ανά συνολική αξία και προσαύξηση μεγάλης περιουσίας: άρθρα 7 και 4 (Ενότητα Ε΄) ν. 4223/2013, όπως ισχύει με τον ν. 4916/2022.',

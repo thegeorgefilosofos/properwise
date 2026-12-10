@@ -57,6 +57,7 @@ import { Crumbs, Section, Byline, TwoCol, FactCard, LinkBox, CardGrid, FaqGrid, 
 import { ruleRows } from './rules';
 import { hubUpdated } from './hubDates';
 import { HUBS, hubPath, METHOD_PATH, METHOD_LABEL, type TopicHub } from './hubs';
+import { notYetPublished } from '@/lib/legal/nextYear';
 
 // ── ΟΙ ΑΡΙΘΜΟΙ ΤΩΝ ΚΕΙΜΕΝΩΝ, ΑΠΟ ΤΗ ΜΗΧΑΝΗ ─────────────────────────────────────
 const DEDUCTION = fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100);
@@ -255,7 +256,7 @@ const COPY: Record<string, HubCopy> = {
         q: 'Χρειάζομαι ΑΜΑ για να νοικιάσω σε Airbnb;',
         a: 'Ναι. Κάθε ακίνητο βραχυχρόνιας μίσθωσης εγγράφεται στο Μητρώο Ακινήτων Βραχυχρόνιας Διαμονής της ΑΑΔΕ και ο '
           + `Αριθμός Μητρώου Ακινήτου (ΑΜΑ) αναγράφεται σε κάθε αγγελία. Στο ${ATHENS.area} δεν εκδίδονται νέοι ΑΜΑ έως `
-          + `τις ${grDate(ATHENS.to)}. Το ίδιο ισχύει στην ${THESS.area} από ${grDate(THESS.from)} έως ${grDate(THESS.to)}.`,
+          + `τις ${grDate(ATHENS.to)}. Το ίδιο ισχύει στην ${THESS.area} από ${grDate(THESS.from)} έως ${grDate(THESS.to)}. ${notYetPublished(Number(THESS.to.slice(0, 4)) + 1)}`,
         link: { href: '/odigos/vraxyxronia-ama-prodiagrafes-2026', label: 'Ο οδηγός για τον ΑΜΑ και τις προδιαγραφές' },
       },
       {

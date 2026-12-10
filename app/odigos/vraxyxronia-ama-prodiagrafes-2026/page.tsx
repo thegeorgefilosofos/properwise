@@ -65,6 +65,7 @@ import { shareImage } from '../../og/share';
 import { publicMetadata } from '../../publicMetadata';
 import { guideAt } from '../guides';
 import { STR_SPECS_LAW, STR_SPECS_FEK, STR_SPECS_FROM } from '@/lib/accounting/strSpecs';
+import { notYetPublished } from '@/lib/legal/nextYear';
 import {
   GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq,
   RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem,
@@ -204,7 +205,7 @@ export default function Page() {
           {`Στο ${ATHENS.area} οι νέες εγγραφές στο Μητρώο έχουν ανασταλεί έως τις ${ATHENS_TO}. Εκεί δεν εκδίδεται νέος ΑΜΑ. Το μέτρο θεσπίστηκε με τον ν. 5162/2024 και παρατάθηκε με την ${ATHENS.extension}.`}
         </p>
         <p className="lg-p">
-          {`Στην ${THESS.area} ισχύει αντίστοιχη αναστολή: από ${THESS_FROM} έως ${THESS_TO} δεν επιτρέπεται εκεί η εγγραφή ακινήτου για πρώτη φορά στο Μητρώο. Το μέτρο θεσπίστηκε με τον ${THESS.law}.`}
+          {`Στην ${THESS.area} ισχύει αντίστοιχη αναστολή: από ${THESS_FROM} έως ${THESS_TO} δεν επιτρέπεται εκεί η εγγραφή ακινήτου για πρώτη φορά στο Μητρώο. Το μέτρο θεσπίστηκε με τον ${THESS.law}. ${notYetPublished(Number(THESS.to.slice(0, 4)) + 1)}`}
         </p>
         <p className="lg-p">
           {'Πριν από νέα εγγραφή ή αγορά, ελέγχεται σε ποιο δημοτικό διαμέρισμα ανήκει το ακίνητο. Η αναστολή αφορά τις νέες εγγραφές· τι γίνεται με ένα ακίνητο που έχει ήδη ΑΜΑ όταν αλλάζει ιδιοκτήτη, το εξηγεί η επόμενη ενότητα.'}

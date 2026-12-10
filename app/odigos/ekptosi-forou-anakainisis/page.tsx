@@ -39,6 +39,7 @@ import { ANAK_NAME, ANAK_KYA, ANAK_KYA_AMEND, ANAK_KYA_AMEND2, ANAK_RATES_TEXT, 
 import {
   renovationCredit, RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_FROM, RENO_39B_TO,
   RENO_39B_LAW, RENO_39B_KYA, RENO_39B_OLD_RATE, RENO_39B_MATERIALS_SHARE,
+  RENO_39B_EXTENSION, RENO_39B_KYA_NOTE,
 } from '@/lib/accounting/renovation39b';
 import { PublicHeader, PublicFooter, JsonLd } from '../../PublicChrome';
 import { shareImage } from '../../og/share';
@@ -115,7 +116,8 @@ const FAQ: GuideFaqItem[] = [
 // Οι πηγές και η νομική βάση, ορατές όπως στα εργαλεία (E-E-A-T).
 const SOURCES: string[] = [
   `Έκπτωση φόρου δαπανών ανακαίνισης: ${RENO_39B_LAW}, ισχύς από ${RENO_39B_FROM} · μείωση φόρου ίση με την επιλέξιμη δαπάνη · ανώτατο ${CAP} για όλα τα έτη, ισόποσα σε ${RENO_39B_YEARS} έτη · υλικά έως το 1/${MAT_DIV} της αξίας των υπηρεσιών · ηλεκτρονική πληρωμή και παραστατικά στο ΑΦΜ του ιδιοκτήτη.`,
-  `${RENO_39B_KYA}: εφαρμογή της διάταξης για δαπάνες από ${RENO_39B_FROM} έως ${RENO_39B_TO}, προϋποθέσεις παρόχων και παραστατικών, αποκλεισμός της ίδιας δαπάνης ως επιχειρηματικής.`,
+  `${RENO_39B_EXTENSION} (παρ. 14 άρθρου 66 ν. 4646/2019): δαπάνες έως ${RENO_39B_TO}.`,
+  `${RENO_39B_KYA}: προϋποθέσεις παρόχων και παραστατικών, αποκλεισμός της ίδιας δαπάνης ως επιχειρηματικής.`,
   `${ANAK_NAME} («Ανακαινίζω 2026»): ${ANAK_KYA}, όπως τροποποιήθηκε με την ${ANAK_KYA_AMEND} και την ${ANAK_KYA_AMEND2} · επιχορήγηση ${ANAK_RATES_TEXT} · η επιχορήγηση φτάνει ${ANAK_CAP_TEXT}, ${ANAK_OTHER_TEXT}.`,
 ];
 
@@ -212,7 +214,7 @@ export default function Page() {
         {/* 5. Τι επιβεβαιώνεις */}
         <H2 {...S.confirm} />
         <p className="lg-p">
-          {`Ο κανόνας ισχύει για δαπάνες από ${RENO_39B_FROM} έως ${RENO_39B_TO}, με την ${RENO_39B_KYA}. Πριν από την ανάθεση της εργασίας, δύο πράγματα επιβεβαιώνονται με τον λογιστή:`}
+          {`Ο κανόνας ισχύει για δαπάνες από ${RENO_39B_FROM} έως ${RENO_39B_TO}. ${RENO_39B_KYA_NOTE} Πριν από την ανάθεση της εργασίας, δύο πράγματα επιβεβαιώνονται με τον λογιστή:`}
         </p>
         <ul className="lg-ul">
           <li>{`Ότι η δαπάνη πέφτει μέσα στο παράθυρο. Μετρά η ημερομηνία του τιμολογίου και της πληρωμής· εργασία που τιμολογείται μετά τις ${RENO_39B_TO} δεν μετρά, εκτός αν δοθεί νέα παράταση.`}</li>

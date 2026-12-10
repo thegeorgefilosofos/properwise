@@ -21,6 +21,7 @@
 //
 // Server Component για SEO/ταχύτητα· μόνο ο υπολογιστής είναι πελάτης.
 // ═══════════════════════════════════════════════════════════════════════════
+import { notYetPublished } from '@/lib/legal/nextYear';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
@@ -90,8 +91,8 @@ const FAQ: FaqItem[] = [
     a: `Στις υφιστάμενες επαγγελματικές μισθώσεις του ΠΔ 34/1995 η αναπροσαρμογή από ${grDate(CAP.from)} έως `
      + `${grDate(CAP.to)} δεν ξεπερνά το ${CAP_PCT} επί του μισθώματος του ${CAP_YEAR - 1}. Με μίσθωμα ${feWhole(EX_COM.rent)} `
      + `και όρο ${fpRate(EX_COM.pct)}, το νέο μίσθωμα είναι ${fe(COM.rows[0].to)} και όχι ${fe(COM.rows[0].uncapped)}. `
-     + `Την επόμενη χρονιά ο όρος εφαρμόζεται πάνω στο μίσθωμα που έμεινε: ${fe(COM.rows[1].to)}. Το όριο δεν ισχύει `
-     + `σε νέα μίσθωση του ${CAP_YEAR} ούτε για τους εκμισθωτές που εξαιρεί ο νόμος.`,
+     + `${notYetPublished(CAP_YEAR + 1)} Το όριο δεν ισχύει `
+     + `για τους εκμισθωτές που εξαιρεί ο νόμος ούτε, κατά την κρατούσα ερμηνεία, σε νέα μίσθωση του ${CAP_YEAR}.`,
     link: { href: PLAFON.href, label: `Οδηγός: ${PLAFON.title}` },
   },
   {

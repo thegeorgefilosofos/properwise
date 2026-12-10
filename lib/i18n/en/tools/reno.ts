@@ -6,8 +6,10 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import {
   RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_MATERIALS_SHARE, RENO_39B_FROM, RENO_39B_TO,
+  RENO_39B_KYA, RENO_39B_EXTENSION, RENO_39B_KYA_TO,
 } from '@/lib/accounting/renovation39b';
 import { fmtFor } from '@/lib/core/format';
+import { firstArticleEn, lawsIn, gazetteEn, kyaWithGazetteEn } from '@/lib/i18n/en/guides/cite';
 
 const f = fmtFor('en');
 /** «01/01/2024» (η γραφή του μητρώου) → «1 Jan 2024». */
@@ -17,6 +19,10 @@ const dmy = (s: string) => {
 };
 export const RENO_FROM_EN = dmy(RENO_39B_FROM);
 export const RENO_TO_EN = dmy(RENO_39B_TO);
+/** Το RENO_39B_EXTENSION στα αγγλικά, με τους ίδιους αριθμούς. */
+export const RENO_EXTENSION_EN = `${firstArticleEn(RENO_39B_EXTENSION)} of ${lawsIn(RENO_39B_EXTENSION)[0]} (${gazetteEn(/\(([^)]*)\)/.exec(RENO_39B_EXTENSION)?.[1] ?? '')})`;
+/** Ο αγγλικός δίδυμος του RENO_39B_KYA_NOTE. */
+export const RENO_KYA_NOTE_EN = `${RENO_EXTENSION_EN} extended the window to ${RENO_TO_EN}. The implementing ${kyaWithGazetteEn(RENO_39B_KYA)} still states ${dmy(RENO_39B_KYA_TO)} until it is amended.`;
 const SHARE = `${f.fn(1)}/${f.fn(Math.round(1 / RENO_39B_MATERIALS_SHARE))}`;
 const YEARS = f.fn(RENO_39B_YEARS);
 
@@ -41,7 +47,7 @@ export const RENO_EN = {
   colYear: 'Year', colTax: 'Tax', colCredit: 'Credit', year: (i: number) => `Year ${i}`,
   noteTax: (applied: string, total: string) => `In years with no tax, the credit is zero. In total, income tax falls by ${applied} out of the ${total} the cost allows.`,
   noteNoTax: 'Each year, the credit does not exceed that year’s tax. With the tax for each year entered, the actual credit appears.',
-  window: ` It applies to costs from ${RENO_FROM_EN} to ${RENO_TO_EN}.`,
+  window: ` It applies to costs from ${RENO_FROM_EN} to ${RENO_TO_EN}. ${RENO_KYA_NOTE_EN}`,
 };
 
 export const RENO_PAGE_EN = {
@@ -69,7 +75,7 @@ export function renoFaqEn() {
     },
     {
       q: 'Which costs qualify?',
-      a: `Costs from ${RENO_FROM_EN} to ${RENO_TO_EN}, invoiced to the owner’s Greek tax number (AFM), paid electronically, to a provider tax-resident or with a permanent establishment in Greece (Joint Ministerial Decision A.1153/2025). The same cost cannot also be deducted as a business expense.`,
+      a: `Costs from ${RENO_FROM_EN} to ${RENO_TO_EN}, invoiced to the owner’s Greek tax number (AFM), paid electronically, to a provider tax-resident or with a permanent establishment in Greece (Joint Ministerial Decision A.1153/2025). The same cost cannot also be deducted as a business expense. ${RENO_KYA_NOTE_EN}`,
     },
   ];
 }
