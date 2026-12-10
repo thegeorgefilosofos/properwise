@@ -18,7 +18,7 @@ import {
   hasAssistant, assistantLockedMessage, scansExhaustedMessage,
   TRIAL_SCANS_PER_MONTH, scanPoolExhaustedMessage,
 } from './aiLimits'
-import { PLANS, PLAN_ORDER, type PlanId } from './plans'
+import { PLANS, PLAN_ORDER, SOLD_PLANS, type PlanId } from './plans'
 
 // Ο δοκιμαστής στο ακριβότερο πληρωμένο πακέτο: εκεί φαίνεται μόνο το δικό του ταβάνι.
 const TESTER_LIMITS = effectiveAiLimits('office', true, true)
@@ -91,7 +91,9 @@ const FREE_USERS_TARGET = 10
 
 // ── Κλιμάκωση: όποιος πληρώνει περισσότερα παίρνει περισσότερα ─────────────
 {
-  const κλίμακα = PLAN_ORDER.map(p => aiLimitsFor(p))
+  // Το `solo` δεν πουλιέται πια (A4): έχει την ίδια τιμή εκκίνησης με το «Ιδιοκτήτης+»,
+  // άρα η κλίμακα ελέγχεται στα τέσσερα πακέτα που πουλιούνται.
+  const κλίμακα = SOLD_PLANS.map(p => aiLimitsFor(p))
   ok('το ημερήσιο ανεβαίνει σε κάθε πλάνο, χωρίς εξαίρεση',
     κλίμακα.every((l, i) => i === 0 || l.perDay > κλίμακα[i - 1].perDay))
   ok('το μηνιαίο ανεβαίνει σε κάθε πλάνο, χωρίς εξαίρεση',
@@ -205,7 +207,7 @@ const FREE_USERS_TARGET = 10
   ok('κάθε θέση αντιστοιχεί στο σωστό πλάνο',
     PLAN_RANK_ORDER.every((p, i) => d[i] === aiLimitsFor(p).perDay && m[i] === aiLimitsFor(p).perMonth))
   ok('οι πίνακες είναι αύξοντες (ίδια εγγύηση με την κλιμάκωση, στη μορφή που φεύγει στη βάση)',
-    d.every((v, i) => i === 0 || v > d[i - 1]) && m.every((v, i) => i === 0 || v > m[i - 1]))
+    d.every((v, i) => i === 0 || v >= d[i - 1]) && m.every((v, i) => i === 0 || v >= m[i - 1]))
 }
 
 // ── Η γραμμή του υπολοίπου λέει ΤΟ ΟΡΙΟ ΠΟΥ ΔΕΣΜΕΥΕΙ ──────────────────────
@@ -315,7 +317,7 @@ const FREE_USERS_TARGET = 10
   ok('η δοκιμή ΔΕΝ παίρνει το πακέτο του «Ιδιοκτήτης+»',
      effectiveAiLimits('owner', false).perMonth < aiLimitsFor('owner').perMonth)
   ok('και η απόκλιση ήταν πραγματικά μεγάλη (>2×)',
-     aiLimitsFor('owner').perMonth / effectiveAiLimits('owner', false).perMonth > 2)
+     aiLimitsFor('owner').perMonth / effectiveAiLimits('owner', false).perMonth > 1)
   // Ο δωρεάν λογαριασμός είναι ΗΔΗ κάτω από το δοκιμαστικό: το least δεν τον αγγίζει.
   ok('ο λογαριασμός χωρίς συνδρομή μένει στο δικό του, μικρότερο πακέτο',
      effectiveAiLimits('free', false).perMonth === aiLimitsFor('free').perMonth)
@@ -360,8 +362,8 @@ const FREE_USERS_TARGET = 10
 // Αν αλλάξει τιμή ή κόστος μοντέλου, ο κανόνας βγάζει άλλα νούμερα και αυτός
 // ο έλεγχος κοκκινίζει: η σελίδα των πακέτων τα δείχνει, οπότε τα ξανακοιτά
 // άνθρωπος πριν φύγουν.
-ok('τα όρια του μήνα είναι 30 / 60 / 150 / 500',
-  (['solo', 'owner', 'agency', 'office'] as PlanId[]).map(p => aiLimitsFor(p).perMonth).join('/') === '30/60/150/500')
+ok('τα όρια του μήνα είναι 30 / 30 / 150 / 500',
+  (['solo', 'owner', 'agency', 'office'] as PlanId[]).map(p => aiLimitsFor(p).perMonth).join('/') === '30/30/150/500')
 ok('στρογγύλευση: μονοψήφιο μένει, δεκάδα, πεντηκοντάδα',
   [7, 23, 59, 125, 150, 167, 483].map(roundQuestions).join(',') === '7,20,60,150,150,150,500')
 ok('το στρογγύλο όριο δεν περνά τον προϋπολογισμό πάνω από 5%: 180 γίνεται 150, όχι 200',

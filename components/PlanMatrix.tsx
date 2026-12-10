@@ -37,8 +37,10 @@ import type { Locale } from '@/lib/i18n/locale';
 import { localHref } from '@/lib/i18n/paths';
 import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
 
-export type ComparedPlan = Extract<PlanId, 'solo' | 'owner' | 'agency' | 'office'>;
-export const COMPARED: ComparedPlan[] = ['solo', 'owner', 'agency', 'office'];
+// ΤΕΣΣΕΡΙΣ ΣΤΗΛΕΣ = ΤΑ ΤΕΣΣΕΡΑ ΠΑΚΕΤΑ ΠΟΥ ΠΟΥΛΙΟΥΝΤΑΙ (SOLD_PLANS, απόφαση A4). Το «Ιδιοκτήτης
+// με Νόα» (`solo`) δεν έχει πια στήλη: η Νόα ανήκει στο «Ιδιοκτήτης+».
+export type ComparedPlan = Extract<PlanId, 'free' | 'owner' | 'agency' | 'office'>;
+export const COMPARED: ComparedPlan[] = ['free', 'owner', 'agency', 'office'];
 
 type CellValue = boolean | string;
 interface FeatureRow { label: string; values: Record<ComparedPlan, CellValue> }
@@ -58,7 +60,7 @@ const WORDS = {
     without: `Χωρίς ${ASSISTANT_NAME}:`, with: `Με ${ASSISTANT_NAME}:`,
     withNoa: `με ${ASSISTANT_NAME}`, noSub: 'χωρίς συνδρομή',
     plan: (name: string) => ` με το πακέτο «${name}»`, recommended: 'Προτεινόμενο',
-    perMonth: '/μήνα', orMonth: (a: string) => `ή ${a}/μήνα με ${ASSISTANT_NAME}`, orYearNoa: (a: string) => `ή ${a} τον χρόνο με ${ASSISTANT_NAME}`, orYear: (a: string) => `ή ${a} τον χρόνο`,
+    perMonth: '/μήνα', from: 'από', perExtra: 'ανά επιπλέον ακίνητο', orMonth: (a: string) => `ή ${a}/μήνα με ${ASSISTANT_NAME}`, orYearNoa: (a: string) => `ή ${a} τον χρόνο με ${ASSISTANT_NAME}`, orYear: (a: string) => `ή ${a} τον χρόνο`,
     No: 'Όχι', Yes: 'Ναι', common: 'Κοινά σε όλα τα πακέτα', lacks: 'Δεν περιλαμβάνει:',
     caption: 'Σύγκριση πακέτων ανά δυνατότητα', featureCol: 'Δυνατότητα', signup: 'Εγγραφή',
     // «Εξαγωγή Ε2» μέσα σε πρόταση: πεζό μόνο το πρώτο γράμμα, τα αρκτικόλεξα μένουν.
@@ -81,7 +83,7 @@ const WORDS = {
     without: `Without ${ASSISTANT_NAME_EN}:`, with: `With ${ASSISTANT_NAME_EN}:`,
     withNoa: `with ${ASSISTANT_NAME_EN}`, noSub: 'no subscription',
     plan: (name: string) => ` on the “${name}” plan`, recommended: 'Recommended',
-    perMonth: '/month', orMonth: (a: string) => `or ${a}/month with ${ASSISTANT_NAME_EN}`, orYearNoa: (a: string) => `or ${a} a year with ${ASSISTANT_NAME_EN}`, orYear: (a: string) => `or ${a} a year`,
+    perMonth: '/month', from: 'from', perExtra: 'per extra property', orMonth: (a: string) => `or ${a}/month with ${ASSISTANT_NAME_EN}`, orYearNoa: (a: string) => `or ${a} a year with ${ASSISTANT_NAME_EN}`, orYear: (a: string) => `or ${a} a year`,
     No: 'No', Yes: 'Yes', common: 'Included in every plan', lacks: 'Not included:',
     caption: 'Plan comparison by feature', featureCol: 'Feature', signup: 'Sign up',
     lower: (label: string) => label.charAt(0).toLowerCase() + label.slice(1),
@@ -92,7 +94,7 @@ const planName = (locale: Locale, id: PlanId) => (locale === 'en' ? PLAN_COPY_EN
 
 /** Το όριο ακινήτων γράφεται ΠΑΝΤΑ από τα PLANS, ποτέ με το χέρι. */
 const limitLabel = (id: ComparedPlan, L: MatrixWords): string => {
-  const n = PLANS[id].maxProperties;
+  const n = PLANS[id].propertyCap;
   if (!Number.isFinite(n)) return L.unlimited;
   return n === 1 ? '1' : L.upTo(n);
 };
@@ -137,42 +139,25 @@ const fromPlanLine = (label: string, line: string): FeatureRow => {
 // «πόσο» δεν ξεχώριζε από είκοσι άλλες γραμμές. Τώρα ζουν στο `PlanPrice`, στην
 // κορυφή κάθε στήλης και κάθε κάρτας, πάντα από τα PLANS όπως και η αρχική.
 // ═══ Η ΠΡΩΤΗ ΣΤΗΛΗ ΕΙΝΑΙ ΔΥΟ ΠΑΚΕΤΑ, ΟΠΩΣ ΚΑΙ Η ΚΑΡΤΑ ΤΗΣ ΑΡΧΙΚΗΣ ══════════
-// Από 25.09.2026 ο «Ιδιοκτήτης» είναι δωρεάν (`free`) και με τη Νόα γίνεται
-// `solo`, 4,99€. Τέσσερις στήλες μένουν τέσσερις: η στήλη `solo` λέγεται
-// «Ιδιοκτήτης» και όπου τα δύο διαφέρουν γράφει και τα δύο, πρώτα το δωρεάν.
-// Οι γραμμές με ναι/όχι δεν αλλάζουν: ό,τι έχει ο δωρεάν το έχει και ο με Νόα.
-// ΤΟ ΖΕΥΓΑΡΙ ΚΡΑΤΙΕΤΑΙ ΩΣ «χωρίς · με» ΚΑΙ ΤΟ ΟΝΟΜΑΖΕΙ Η `CellText`: δύο σειρές
-// με την ίδια σύνταξη, «Χωρίς Νόα: όχι» και «Με Νόα: 30».
-const both = (free: string, noa: string) => `${free} · ${noa}`;
-export const columnName = (id: ComparedPlan, locale: Locale = 'el'): string => planName(locale, id === 'solo' ? 'free' : id);
-// Η ΣΤΗΛΗ ΛΕΓΕΤΑΙ ΟΠΩΣ Ο ΔΙΑΚΟΠΤΗΣ ΤΗΣ ΑΡΧΙΚΗΣ. Η κάρτα εκεί γράφει «Χωρίς Νόα»
-// και «Με Νόα»· εδώ ο αναγνώστης οθόνης άκουγε σκέτο «Ιδιοκτήτης» για στήλη
-// που περιέχει και το πληρωμένο πακέτο.
-const columnLabel = (id: ComparedPlan, locale: Locale): string => {
-  const L = WORDS[locale];
-  return id === 'solo' ? `${planName(locale, 'free')}, ${L.noSub} ${locale === 'en' ? 'or' : 'ή'} ${L.withNoa}` : planName(locale, id);
-};
-const withSolo = (row: FeatureRow, solo: string): FeatureRow => ({ ...row, values: { ...row.values, solo } });
+// Οι τέσσερις στήλες είναι τα τέσσερα πακέτα που πουλιούνται, ονομαστικά.
+export const columnName = (id: ComparedPlan, locale: Locale = 'el'): string => planName(locale, id);
+const columnLabel = (id: ComparedPlan, locale: Locale): string => planName(locale, id);
 
 const buildMatrix = (L: MatrixWords): FeatureRow[] => [
   { label: L.properties, values: Object.fromEntries(COMPARED.map(p => [p, limitLabel(p, L)])) as Record<ComparedPlan, CellValue> },
   { label: L.qMonth,
-    values: { ...Object.fromEntries(COMPARED.map(p => [p, L.num(aiLimitsFor(p).perMonth)])) as Record<ComparedPlan, CellValue>,
-      // «30 με Νόα» μόνο του διαβαζόταν σαν 30 ερωτήσεις στο δωρεάν. Πρώτα το
-      // «Όχι» του δωρεάν, από κάτω όσα δίνει η Νόα, όπως και στη φωνή.
-      solo: both(L.no, L.num(aiLimitsFor('solo').perMonth)) } },
+    // Το δωρεάν πακέτο δεν έχει Νόα: «όχι», όχι «0».
+    values: Object.fromEntries(COMPARED.map(p => [p, aiLimitsFor(p).perMonth > 0 ? L.num(aiLimitsFor(p).perMonth) : L.no])) as Record<ComparedPlan, CellValue> },
   // ΤΟ ΗΜΕΡΗΣΙΟ ΟΡΙΟ ΛΕΓΕΤΑΙ ΠΡΙΝ ΤΗΝ ΑΓΟΡΑ. Μέσα σε ένα απόγευμα δεσμεύει
   // σχεδόν πάντα αυτό και όχι το μηνιαίο (βλ. `remainingLine` στο aiLimits).
   { label: L.qDay,
-    values: { ...Object.fromEntries(COMPARED.map(p => [p, L.num(aiLimitsFor(p).perDay)])) as Record<ComparedPlan, CellValue>,
-      solo: both(L.no, L.num(aiLimitsFor('solo').perDay)) } },
+    values: Object.fromEntries(COMPARED.map(p => [p, aiLimitsFor(p).perDay > 0 ? L.num(aiLimitsFor(p).perDay) : L.no])) as Record<ComparedPlan, CellValue> },
   // Η ΣΑΡΩΣΗ ΜΕΤΡΑΕΙ ΧΩΡΙΣΤΑ (SCAN_LIMITS): πέντε τον μήνα στο δωρεάν, χωρίς
   // όριο σε όλα τα πληρωμένα.
   { label: L.scans,
-    values: { ...Object.fromEntries(COMPARED.map(p => [p, L.unlimited])) as Record<ComparedPlan, CellValue>,
-      solo: both(L.num(SCAN_LIMITS.free ?? 0), L.unlimitedLower) } },
+    values: Object.fromEntries(COMPARED.map(p => [p, SCAN_LIMITS[p] === null ? L.unlimited : L.num(SCAN_LIMITS[p] ?? 0)])) as Record<ComparedPlan, CellValue> },
   // Η ΦΩΝΗ ΖΕΙ ΜΕΣΑ ΣΤΗ ΝΟΑ (PropertyAssistant): στο δωρεάν πακέτο δεν υπάρχει.
-  withSolo(forAll(L.voice), both(L.no, L.yes)),
+  { label: L.voice, values: Object.fromEntries(COMPARED.map(p => [p, aiLimitsFor(p).perMonth > 0])) as Record<ComparedPlan, CellValue> },
   // Η ΧΡΟΝΙΑ ΕΙΝΑΙ ΤΗΣ ΚΛΙΜΑΚΑΣ, ΟΧΙ ΤΟΥ ΗΜΕΡΟΛΟΓΙΟΥ. Ηταν «φόρος 2026» με το
   // χέρι και την 1η Ιανουαρίου 2027 θα διαβαζόταν σαν πέρσινο εργαλείο. Η
   // κλίμακα του ν. 5246/2025 ισχύει από το `FIRST_YEAR_NEW_BRACKETS` και η
@@ -264,11 +249,11 @@ function CellText({ v, locale = 'el' }: { v: string; locale?: Locale }) {
 // Ο «Ιδιοκτήτης» ξεκινά ΔΩΡΕΑΝ, χωρίς πακέτο στη διεύθυνση: η εγγραφή δίνει τη
 // δοκιμή και μετά συνεχίζει στο δωρεάν. Όποιος θέλει τη Νόα τη διαλέγει μετά.
 const TrialCta = ({ id, recommended, locale = 'el' }: { id: ComparedPlan; recommended?: PlanId; locale?: Locale }) => (
-  id === 'solo'
+  id === 'free'
     ? <Btn variant="secondary" field href={localHref(locale, withSignupEntry('/signup', 'pricing'))}>
         {locale === 'en' ? signupCtaEn('free') : signupCta('free')}<span className="sr-only">{WORDS[locale].plan(planName(locale, 'free'))}</span>
       </Btn>
-    : <Btn variant={id === recommended ? 'primary' : 'secondary'} field href={localHref(locale, withSignupEntry(`/signup?plan=${id}&cycle=monthly`, 'pricing'))}>
+    : <Btn variant={id === recommended ? 'primary' : 'secondary'} field href={localHref(locale, withSignupEntry(`/signup?plan=${id}&cycle=annual`, 'pricing'))}>
         {/* Το λεκτικό ανά πακέτο το λέει ο κανόνας του trialOffer.ts· κανένα
             δεν υπόσχεται πια δωρεάν πακέτο με τιμή. */}
         {locale === 'en' ? signupCtaEn(id) : signupCta(id)}<span className="sr-only">{WORDS[locale].plan(planName(locale, id))}</span>
@@ -286,23 +271,20 @@ const RecommendedChip = ({ locale = 'el' }: { locale?: Locale }) => <span classN
  * ετήσια για τα πληρωμένα, η Νόα για το δωρεάν. Ιδια κάρτα και ίδια στήλη.
  */
 function PlanPrice({ id, locale = 'el' }: { id: ComparedPlan; locale?: Locale }) {
-  const free = id === 'solo';
+  const free = id === 'free';
   const L = WORDS[locale], F = locale === 'en' ? fmtFor('en') : { fe, feWhole };
   return (
     <div className="plan-price">
       {/* ΤΟ ΜΗΔΕΝ ΓΡΑΦΕΤΑΙ «0€», ΟΠΩΣ ΣΤΗΝ ΑΡΧΙΚΗ (02.11.2026): το «0,00€» διαβαζόταν
           ως λογιστικό φύλλο και διέφερε από την κάρτα της αρχικής. */}
-      <span className="plan-price-num">{free && PLANS.free.priceMonthly === 0 ? F.feWhole(PLANS.free.priceMonthly) : F.fe(free ? PLANS.free.priceMonthly : PLANS[id].priceMonthly)}</span>
+      {/* «ΑΠΟ» ΜΠΡΟΣΤΑ ΣΤΟ ΠΟΣΟ ΕΚΚΙΝΗΣΗΣ (A4): η τιμή εξαρτάται από τα ακίνητα. */}
+      {!free && <span className="plan-price-per" style={{ marginRight: 4 }}>{L.from}</span>}
+      <span className="plan-price-num">{free ? F.feWhole(PLANS.free.priceMonthly) : F.fe(PLANS[id].priceMonthly)}</span>
       <span className="plan-price-per">{L.perMonth}</span>
       <span className="plan-price-alt">
-        {/* ΤΟ ΙΔΙΟ ΖΕΥΓΑΡΙ ΜΕ ΤΗΝ ΑΡΧΙΚΗ. Η αρχική έγραφε για τη Νόα 4,99€ τον
-            μήνα ή 54,90€ τον χρόνο· εδώ φαινόταν μόνο το μηνιαίο.
-            ΚΑΙ ΟΙ ΔΥΟ ΓΡΑΜΜΕΣ ΛΕΝΕ «ΜΕ ΝΟΑ». Η δεύτερη έγραφε σκέτο «τον χρόνο»
-            κάτω από το μηδενικό του δωρεάν, οπότε η ετήσια διαβαζόταν σαν τιμή
-            του δωρεάν πακέτου. */}
         {free
-          ? <>{L.orMonth(F.fe(PLANS.solo.priceMonthly))}<br />{L.orYearNoa(F.fe(PLANS.solo.priceAnnual))}</>
-          : L.orYear(F.fe(PLANS[id].priceAnnual))}
+          ? L.noSub
+          : <>{L.orYear(F.fe(PLANS[id].priceAnnual))}<br />{`+${F.fe(PLANS[id].extraPropertyMonthly)} ${L.perExtra}`}</>}
       </span>
     </div>
   );

@@ -29,13 +29,13 @@ export const PLAN_COPY_EN: Record<PlanId, PlanCopy> = {
     features: ['Noa, in English', 'Unlimited scans'],
   },
   owner: {
-    name: 'Owner+', tagline: `${upTo(PLANS.owner.maxProperties)}, one view`,
-    features: [upTo(PLANS.owner.maxProperties), 'Yield comparison by property', 'Bank transactions from CSV', 'Early access to new features'],
+    name: 'Owner+', tagline: `${upTo(PLANS.owner.propertyCap)}, one view`,
+    features: [upTo(PLANS.owner.propertyCap), 'Yield comparison by property', 'Bank transactions from CSV', 'Early access to new features'],
   },
   agency: {
     name: 'Professional', tagline: 'Team, roles and accountability',
     features: [
-      upTo(PLANS.agency.maxProperties),
+      upTo(PLANS.agency.propertyCap),
       'Clients and portfolio',
       'Team with roles, no limit',
       'Reports under your brand',
@@ -45,7 +45,7 @@ export const PLAN_COPY_EN: Record<PlanId, PlanCopy> = {
   },
   office: {
     name: 'Professional+', tagline: 'Professional portfolio',
-    features: ['Unlimited properties', 'First in line for new releases', 'Priority email support'],
+    features: ['No property limit', 'First in line for new releases', 'Priority email support'],
   },
 };
 

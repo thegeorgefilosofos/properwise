@@ -12,14 +12,14 @@
 // γράφεται στο CheckoutLanding.tsx.
 // ═══════════════════════════════════════════════════════════════════════════
 import { Btn } from '@/components/BtnClient';
-import { billingWords } from '@/lib/legal/billingWords';
+import { billingWords, PRICE_FROM } from '@/lib/legal/billingWords';
 import { merchant } from '@/lib/billing/merchant';
 import CheckoutLanding from './CheckoutLanding';
 import { StandaloneCard, CARD_TITLE, CARD_BODY } from '../StandaloneCard';
 
 export default function Page() {
   const w = billingWords();
-  if (w.live) return <CheckoutLanding firstCharge={w.firstCharge} moneyBack={w.moneyBack} securedBy={w.securedBy} securedHref={merchant().site} securedLead={w.securedByLead} securedLogo={merchant().logo} seller={w.seller}/>;
+  if (w.live) return <CheckoutLanding priceFromWord={PRICE_FROM} firstCharge={w.firstCharge} moneyBack={w.moneyBack} securedBy={w.securedBy} securedHref={merchant().site} securedLead={w.securedByLead} securedLogo={merchant().logo} seller={w.seller}/>;
   return (
     <StandaloneCard>
       <h1 style={CARD_TITLE}>Δεν χρειάζεται πληρωμή</h1>

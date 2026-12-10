@@ -42,6 +42,16 @@ export interface Plan {
   /** Ακίνητα που ΠΕΡΙΛΑΜΒΑΝΕΙ η τιμή (Infinity = απεριόριστα). */
   maxProperties: number;
   /**
+   * ΤΙΜΗ ΑΝΑ ΑΚΙΝΗΤΟ (απόφαση ιδιοκτήτη A4). Η `priceMonthly` είναι η βάση και
+   * καλύπτει τα `includedProperties`· κάθε επιπλέον κοστίζει `extraPropertyMonthly`
+   * τον μήνα, ως το `propertyCap`. Η ετήσια είναι 10 × τη μηνιαία (δύο μήνες
+   * δωρεάν). Ο υπολογισμός ζει στο pricing.ts· εδώ μένουν μόνο τα δεδομένα.
+   */
+  includedProperties: number;
+  extraPropertyMonthly: number;
+  /** Το μέγιστο ακινήτων που πουλιέται μέσα στο πακέτο (Infinity = χωρίς όριο). */
+  propertyCap: number;
+  /**
    * Μία σειρά, τρεις ως τέσσερις λέξεις, κάτω από το όνομα του πακέτου.
    *
    * ΤΙ ΤΟΥΣ ΕΛΕΙΠΕ. Οι τέσσερις ταμπέλες ήταν γραμμένες σε τέσσερις διαφορετικές
@@ -117,6 +127,11 @@ export const TRIAL_SOURCE_SURVEY = 'erevna';
 export const FREE_SCANS_PER_MONTH = 5;
 const OWNER_MAX_PROPERTIES = 3;
 const AGENCY_MAX_PROPERTIES = 15;
+// Τα όρια ΠΩΛΗΣΗΣ της τιμής ανά ακίνητο (A4): ως πού φτάνει κάθε πακέτο.
+export const OWNER_PROPERTY_CAP = 10;
+export const AGENCY_PROPERTY_CAP = 50;
+const AGENCY_INCLUDED_PROPERTIES = 10;
+const OFFICE_INCLUDED_PROPERTIES = 50;
 
 // ΟΙ «ΗΜΕΡΕΣ ΧΑΡΙΤΟΣ» ΕΦΥΓΑΝ (25.09.2026). Ο λογαριασμός χωρίς συνδρομή
 // κρατιόταν τριάντα ημέρες και διαγραφόταν. Με τον «Ιδιοκτήτη» δωρεάν, όποιος
@@ -180,7 +195,7 @@ export const PLANS: Record<PlanId, Plan> = {
   // χρειάζεται μετάπτωση. Στις σελίδες τιμών είναι ΜΙΑ κάρτα με διακόπτη.
   // ═══════════════════════════════════════════════════════════════════════
   free: {
-    id: 'free', name: 'Ιδιοκτήτης', nameGen: 'Ιδιοκτήτη', priceMonthly: 0, priceAnnual: 0, maxProperties: 1, trialDays: 0,
+    id: 'free', name: 'Ιδιοκτήτης', nameGen: 'Ιδιοκτήτη', priceMonthly: 0, priceAnnual: 0, maxProperties: 1, includedProperties: 1, extraPropertyMonthly: 0, propertyCap: 1, trialDays: 0,
     tagline: 'Χωρίς συνδρομή για ένα ακίνητο',
     features: [
       'Ε2 έτοιμο για τον λογιστή',
@@ -223,7 +238,7 @@ export const PLANS: Record<PlanId, Plan> = {
   // μεγαλύτερη έκπτωση της κλίμακας· 54,90€ είναι έντεκα μήνες και με αυτή
   // την τιμή ο ετήσιος συνδρομητής κρατά κι αυτός τις 30 ερωτήσεις.
   solo: {
-    id: 'solo', name: 'Ιδιοκτήτης με Νόα', nameGen: 'Ιδιοκτήτη με Νόα', priceMonthly: 4.99, priceAnnual: 54.9, maxProperties: 1, trialDays: TRIAL_DAYS,
+    id: 'solo', name: 'Ιδιοκτήτης με Νόα', nameGen: 'Ιδιοκτήτη με Νόα', priceMonthly: 4.99, priceAnnual: 54.9, maxProperties: 1, includedProperties: 1, extraPropertyMonthly: 0, propertyCap: 1, trialDays: TRIAL_DAYS,
     tagline: 'Ρωτάς τη Νόα στα ελληνικά',
     features: [
       'Νόα στα ελληνικά',
@@ -236,13 +251,13 @@ export const PLANS: Record<PlanId, Plan> = {
   // συγκρίνεις· από το δεύτερο και πάνω, το «ποιο μου αποδίδει και ποιο με
   // τρώει» είναι η ερώτηση που δεν απαντά κανένα φύλλο Excel.
   owner: {
-    id: 'owner', name: 'Ιδιοκτήτης+', nameGen: 'Ιδιοκτήτη+', priceMonthly: 9.9, priceAnnual: 99, maxProperties: OWNER_MAX_PROPERTIES, trialDays: TRIAL_DAYS,
+    id: 'owner', name: 'Ιδιοκτήτης+', nameGen: 'Ιδιοκτήτη+', priceMonthly: 4.99, priceAnnual: 49.9, maxProperties: OWNER_MAX_PROPERTIES, includedProperties: 1, extraPropertyMonthly: 2.5, propertyCap: OWNER_PROPERTY_CAP, trialDays: TRIAL_DAYS,
     // Ηταν «Πολλά ακίνητα» για πακέτο με όριο τρία: υπόσχεση που το ίδιο το
     // πακέτο διαψεύδει στο τέταρτο ακίνητο. Γράφεται ο αριθμός του ορίου και
     // το plans.test.ts ελέγχει ότι η ταμπέλα τον ακολουθεί.
-    tagline: `Έως ${OWNER_MAX_PROPERTIES} ακίνητα, μία εικόνα`,
+    tagline: `Έως ${OWNER_PROPERTY_CAP} ακίνητα, μία εικόνα`,
     features: [
-      `Έως ${OWNER_MAX_PROPERTIES} ακίνητα`,
+      `Έως ${OWNER_PROPERTY_CAP} ακίνητα`,
       'Σύγκριση απόδοσης ανά ακίνητο',
       // ΚΙΝΗΣΕΙΣ ΤΡΑΠΕΖΑΣ: απόφαση ιδιοκτήτη 24/11/2026, από εδώ και πάνω
       // (FEATURE_MIN_PLAN.bank_import). Ήταν μισή γραμμή του «Επαγγελματίας».
@@ -267,10 +282,10 @@ export const PLANS: Record<PlanId, Plan> = {
   // Εδώ αλλάζει το ερώτημα: δεν είναι «τι πληρώνω», είναι «τι λέω στον πελάτη
   // μου». Πελατολόγιο, ομάδα, επώνυμες αναφορές και επενδυτική ανάλυση.
   agency: {
-    id: 'agency', name: 'Επαγγελματίας', nameGen: 'Επαγγελματία', priceMonthly: 29.9, priceAnnual: 299, maxProperties: AGENCY_MAX_PROPERTIES, trialDays: TRIAL_DAYS,
+    id: 'agency', name: 'Επαγγελματίας', nameGen: 'Επαγγελματία', priceMonthly: 29.9, priceAnnual: 299, maxProperties: AGENCY_MAX_PROPERTIES, includedProperties: AGENCY_INCLUDED_PROPERTIES, extraPropertyMonthly: 1.25, propertyCap: AGENCY_PROPERTY_CAP, trialDays: TRIAL_DAYS,
     tagline: 'Ομάδα, ρόλοι και λογοδοσία',
     features: [
-      `Έως ${AGENCY_MAX_PROPERTIES} ακίνητα`,
+      `Έως ${AGENCY_PROPERTY_CAP} ακίνητα`,
       'Πελατολόγιο και χαρτοφυλάκιο',
       // ΤΟ «ΧΩΡΙΣ ΟΡΙΟ ΧΡΗΣΤΩΝ» ΗΤΑΝ ΓΡΑΜΜΕΝΟ ΣΤΟ ΑΚΡΙΒΟΤΕΡΟ ΠΑΚΕΤΟ, ΣΑΝ ΝΑ ΤΟ
       // ΠΡΟΣΘΕΤΕ. Δεν το προσθέτει: κανένα πακέτο δεν έχει όριο χρηστών, σε
@@ -287,7 +302,7 @@ export const PLANS: Record<PlanId, Plan> = {
   // Δεν αγοράζει δυνατότητες, αγοράζει να μη μετράει: ακίνητα, χρήστες και
   // ερωτήσεις χωρίς μετρητή και άνθρωπο στο τηλέφωνο.
   office: {
-    id: 'office', name: 'Επαγγελματίας+', nameGen: 'Επαγγελματία+', priceMonthly: 79.9, priceAnnual: 799, maxProperties: Infinity, trialDays: TRIAL_DAYS,
+    id: 'office', name: 'Επαγγελματίας+', nameGen: 'Επαγγελματία+', priceMonthly: 79.9, priceAnnual: 799, maxProperties: Infinity, includedProperties: OFFICE_INCLUDED_PROPERTIES, extraPropertyMonthly: 0.9, propertyCap: Infinity, trialDays: TRIAL_DAYS,
     tagline: 'Επαγγελματικό χαρτοφυλάκιο',
     // ΔΥΟ ΑΠΟ ΤΙΣ ΤΕΣΣΕΡΙΣ ΓΡΑΜΜΕΣ ΔΕΝ ΠΡΟΣΘΕΤΑΝ ΤΙΠΟΤΑ ΚΑΙ Η ΚΑΡΤΑ ΛΕΕΙ ΑΠΟ
     // ΠΑΝΩ «ΟΛΑ ΤΟΥ ΕΠΑΓΓΕΛΜΑΤΙΑ ΚΑΙ:». Το «Ομάδα χωρίς όριο χρηστών» ίσχυε ήδη
@@ -297,7 +312,7 @@ export const PLANS: Record<PlanId, Plan> = {
     // Μια λίστα «τι παραπάνω παίρνω» που περιέχει όσα έχω ήδη δεν πουλάει το
     // πακέτο· δείχνει ότι δεν ξέρουμε τι πουλάμε.
     features: [
-      'Απεριόριστα ακίνητα',
+      'Χωρίς όριο ακινήτων',
       // Η ΣΕΙΡΑ ΔΙΑΘΕΣΗΣ ΕΙΝΑΙ ΠΡΑΓΜΑΤΙΚΟ ΠΡΟΝΟΜΙΟ, ΑΡΚΕΙ ΝΑ ΤΗΡΕΙΤΑΙ.
       // Η πρόωρη πρόσβαση ξεκινά από το «Ιδιοκτήτης+» (FEATURE_MIN_PLAN.
       // early_access) — εδώ δεν λέμε «έχεις πρόσβαση», λέμε ότι είσαι ΠΡΩΤΟΣ
@@ -332,6 +347,33 @@ export function firstPlanWith(line: string): PlanId {
   if (!id) throw new Error(`plans: η γραμμή «${line}» δεν υπάρχει σε κανένα πακέτο`);
   return id;
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ΤΕΣΣΕΡΑ ΠΑΚΕΤΑ ΠΩΛΟΥΝΤΑΙ — ΠΕΝΤΕ ΚΛΕΙΔΙΑ ΖΟΥΝ ΣΤΗ ΒΑΣΗ (απόφαση A4)
+// ─────────────────────────────────────────────────────────────────────────
+//   Ιδιοκτήτης      → `free`    (δωρεάν)
+//   Ιδιοκτήτης+     → `owner`   (4,99€ και 2,50€ ανά επιπλέον ακίνητο, έως 10)
+//   Επαγγελματίας   → `agency`  (29,90€ με 10 ακίνητα, 1,25€ ανά επιπλέον, έως 50)
+//   Επαγγελματίας+  → `office`  (79,90€ με 50 ακίνητα, 0,90€ ανά επιπλέον)
+//
+// ΤΟ `solo` ΔΕΝ ΠΟΥΛΙΕΤΑΙ ΠΙΑ. Το «Ιδιοκτήτης με Νόα» στα 4,99€ έγινε το ίδιο
+// το «Ιδιοκτήτης+» με την ίδια τιμή εκκίνησης (και περισσότερα: σύγκριση,
+// κινήσεις τράπεζας). Το κλειδί ΜΕΝΕΙ στο PLAN_ORDER και στη βάση (rank 1,
+// `user_plan_rank`, `plan_price`), ώστε καμία αποθηκευμένη γραμμή και κανένας
+// έλεγχος δικαιωμάτων να μη μετακινηθεί: όποιος το κρατά βλέπει τα δικαιώματα
+// που είχε. Δεν εμφανίζεται σε σελίδα τιμών και το ταμείο δεν το ανοίγει.
+// ═══════════════════════════════════════════════════════════════════════════
+export const SOLD_PLANS: readonly PlanId[] = ['free', 'owner', 'agency', 'office'];
+/**
+ * Τα πακέτα που άλλαξαν ΤΙΜΗ με την απόφαση A4 (ο «Ιδιοκτήτης+»: 9,90 → 4,99). Το
+ * προϊόν τους στον έμπορο πρέπει να δηλώνει το νέο ποσό (variantMap): ένα παλιό
+ * αναγνωριστικό θα χρέωνε την παλιά τιμή κάτω από μια σελίδα που λέει τη νέα.
+ * Τα `agency` και `office` κρατούν τη βασική τιμή τους, άρα τα προϊόντα τους
+ * μένουν ως έχουν.
+ */
+export const REPRICED_BY_A4: readonly PlanId[] = ['owner'];
+/** Τα πληρωμένα πακέτα που ανοίγουν ταμείο. */
+export const SOLD_PAID_PLANS: readonly PlanId[] = SOLD_PLANS.filter(id => id !== 'free');
 
 /** Ασφαλής ανάγνωση πλάνου από τυχόν αποθηκευμένο id (fallback: free). */
 export function normalizePlan(id: string | null | undefined): PlanId {

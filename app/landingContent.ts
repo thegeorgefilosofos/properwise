@@ -5,6 +5,7 @@
 // Τα κείμενα και οι κατάλογοι που αποδίδει η αρχική (page.tsx). Η ζώνη
 // μετρήσεων (STATS) μένει στη σελίδα, όπου τη διαβάζει ο φύλακας landing-stats.
 // ═══════════════════════════════════════════════════════════════════════════
+import { ANNUAL_PAID_MONTHS } from '@/lib/billing/pricing';
 import {
   PLANS, PLAN_ORDER, TRIAL_DAYS, RECOMMENDED_PLAN, TEAM_LINE, firstPlanWith, type PlanId,
 } from '@/lib/billing/plans'
@@ -59,9 +60,6 @@ export const FAQ_VISIBLE = 6;
 // ΚΑΙ ΔΕΝ ΛΕΓΕΤΑΙ «ΔΩΡΕΑΝ». Δωρεάν στο PROPERWISE είναι ο «Ιδιοκτήτης», η
 // δοκιμή και το μπόνους συστάσεων. Η ετήσια συνδρομή δεν χαρίζει μήνες, χρεώνει λιγότερους:
 // αυτό ακριβώς λέει και η πρόταση.
-const monthsSaved = PLAN_ORDER
-  .filter(id => PLANS[id].priceMonthly > 0)
-  .reduce((most, id) => Math.max(most, Math.round(12 - PLANS[id].priceAnnual / PLANS[id].priceMonthly)), 0);
 
   // ΜΕΤΡΟ: 131 ΧΑΡΑΚΤΗΡΕΣ ΑΝΑ ΓΡΑΜΜΗ, ΜΕΤΡΗΜΕΝΟ ΣΤΟΝ ΠΕΡΙΗΓΗΤΗ (1044px / Inter 15px).
   // Άρα δύο γεμάτες γραμμές είναι περίπου 250-260 χαρακτήρες. Οι απαντήσεις
@@ -93,7 +91,7 @@ export const FAQ = [
   // πρώτη απορία του ιδιοκτήτη είναι αν θα δώσει τους κωδικούς του.
   { q: 'Χρειάζεστε τους κωδικούς μου Taxisnet;', a: `Όχι. Ανεβάζεις μόνος σου το Ε9 ή την πράξη ΕΝΦΙΑ από το myAADE και τίποτα δεν υποβάλλεται εκ μέρους σου.` },
   { q: 'Είναι ασφαλή τα δεδομένα μου;', a: 'Η σύνδεση είναι κρυπτογραφημένη και κάθε λογαριασμός είναι απομονωμένος στη βάση. Ο πάροχος AI δεσμεύεται με σύμβαση να μην εκπαιδεύει μοντέλα με τα έγγραφά σου. Η βάση και τα αρχεία βρίσκονται στη Φρανκφούρτη· ό,τι περνά εκτός ΕΕ το γράφει η σελίδα «Ποιοι είμαστε».' },
-  { q: FAQ_PRICE_Q, a: `Ο «${PLANS.free.name}» είναι χωρίς συνδρομή, για ένα ακίνητο και με όλα τα φορολογικά. Με ${ASSISTANT_ACC}, ${fe(PLANS.solo.priceMonthly)} τον μήνα ή ${fe(PLANS.solo.priceAnnual)} τον χρόνο. Τα πακέτα φτάνουν τα ${fe(PLANS.office.priceMonthly)} τον μήνα για απεριόριστα ακίνητα, με ομάδα και ρόλους από το πακέτο «${PLANS[firstPlanWith(TEAM_LINE)].name}». Με την ετήσια χρέωση πληρώνεις έως ${monthsSaved} μήνες λιγότερους.` },
+  { q: FAQ_PRICE_Q, a: `Ο «${PLANS.free.name}» είναι χωρίς συνδρομή, για ένα ακίνητο και με όλα τα φορολογικά. Το «${PLANS.owner.name}» με ${ASSISTANT_ACC} ξεκινά από ${fe(PLANS.owner.priceMonthly)} τον μήνα για το πρώτο ακίνητο και προσθέτει ${fe(PLANS.owner.extraPropertyMonthly)} για κάθε επιπλέον (έως ${PLANS.owner.propertyCap}). Ο «${PLANS.agency.name}» ξεκινά από ${fe(PLANS.agency.priceMonthly)} με ${PLANS.agency.includedProperties} ακίνητα και ${fe(PLANS.agency.extraPropertyMonthly)} ανά επιπλέον (έως ${PLANS.agency.propertyCap}) και ο «${PLANS.office.name}» από ${fe(PLANS.office.priceMonthly)} με ${PLANS.office.includedProperties} ακίνητα και ${fe(PLANS.office.extraPropertyMonthly)} ανά επιπλέον. Ομάδα και ρόλους έχεις από το πακέτο «${PLANS[firstPlanWith(TEAM_LINE)].name}». Η ετήσια χρέωση είναι η προεπιλογή και κοστίζει ${ANNUAL_PAID_MONTHS} μήνες αντί για 12.` },
   { q: 'Τι γίνεται όταν λήξει η δοκιμή;', a: billingWords().afterTrialShort },
   { q: 'Αντικαθιστά τον λογιστή μου;', a: 'Όχι. Φτάνεις στον λογιστή με τα στοιχεία έτοιμα, αντί να τα ψάχνεις την τελευταία στιγμή. Οι υπολογισμοί της εφαρμογής είναι ενδεικτικοί.' },
   { q: 'Σε ποιους απευθύνεται;', a: 'Σε ιδιοκτήτες στην Ελλάδα, από ένα διαμέρισμα ως μεσιτικό γραφείο με ακίνητα τρίτων. Κατοικίες, επαγγελματικοί χώροι, αποθήκες και οικόπεδα, σε μακροχρόνια ή βραχυχρόνια μίσθωση.' },
@@ -121,7 +119,7 @@ export const FAQ = [
   // αναγνώστη ούτε από κώδικα δεν μπαίνει σε απάντηση που ταξιδεύει ως FAQPage.
   // ΚΑΙ ΤΟ ΗΜΕΡΗΣΙΟ ΟΡΙΟ ΛΕΓΕΤΑΙ ΚΙ ΑΥΤΟ. Ο «Ιδιοκτήτης» έχει 23 τον μήνα αλλά
   // 8 την ημέρα (`dailyFrom`)· μέσα σε ένα απόγευμα δεσμεύει το δεύτερο.
-  { q: `Πόσες ερωτήσεις μπορώ να κάνω ${ASSISTANT_TO};`, a: `Η ${ASSISTANT_NAME} δεν περιλαμβάνεται στο πακέτο «${PLANS.free.name}». Από ${aiLimitsFor('solo').perMonth} ερωτήσεις τον μήνα («${PLANS.solo.name}») ως ${aiLimitsFor('office').perMonth} («${PLANS.office.name}»), με ανανέωση την 1η κάθε μήνα και όριο ημέρας από ${aiLimitsFor('solo').perDay} ως ${aiLimitsFor('office').perDay}.` },
+  { q: `Πόσες ερωτήσεις μπορώ να κάνω ${ASSISTANT_TO};`, a: `Η ${ASSISTANT_NAME} δεν περιλαμβάνεται στο πακέτο «${PLANS.free.name}». Από ${aiLimitsFor('owner').perMonth} ερωτήσεις τον μήνα («${PLANS.owner.name}») ως ${aiLimitsFor('office').perMonth} («${PLANS.office.name}»), με ανανέωση την 1η κάθε μήνα και όριο ημέρας από ${aiLimitsFor('owner').perDay} ως ${aiLimitsFor('office').perDay}.` },
   // ΤΡΕΙΣ ΟΘΟΝΕΣ, ΤΡΕΙΣ ΑΠΑΝΤΗΣΕΙΣ ΚΑΙ Η ΜΙΑ ΚΟΣΤΙΖΕ ΧΡΗΜΑΤΑ.
   // Εδώ γραφόταν «στη λήξη ξεκινά αυτόματα η συνδρομή, με την κάρτα που
   // δήλωσες στην εγγραφή». Οι Ρυθμίσεις έλεγαν «δεν ζητήσαμε κάρτα και δεν θα
@@ -218,11 +216,10 @@ export const REFERRAL = [
 // ΤΑ ΠΑΚΕΤΑ ΤΗΣ ΑΡΧΙΚΗΣ: ΤΕΣΣΕΡΙΣ ΚΑΡΤΕΣ.
 //
 // ΑΠΟ 25.09.2026 Ο «ΙΔΙΟΚΤΗΤΗΣ» ΕΙΝΑΙ ΔΩΡΕΑΝ ΚΑΙ Η ΝΟΑ ΕΙΝΑΙ Η ΠΡΟΣΘΗΚΗ. Η πρώτη
-// κάρτα είναι μία, με διακόπτη: «Χωρίς Νόα» (`free`) και «Με Νόα» (`solo`),
-// όπως το όνομα του πακέτου και ο πίνακας του /paketa. Δύο κάρτες για το ίδιο
-// ένα σπίτι θα διαβάζονταν ως δύο προϊόντα· ο διακόπτης λέει την αλήθεια: ίδιο
-// πακέτο, με ή χωρίς Νόα.
-export const LANDING_PLANS: PlanId[] = ['solo', 'owner', 'agency', 'office'];
+// κάρτα είναι το δωρεάν πακέτο (`free`) και ακολουθούν τα τρία πληρωμένα. Το
+// «Ιδιοκτήτης με Νόα» (`solo`) δεν πουλιέται πια (απόφαση A4): η τιμή εκκίνησης
+// 4,99€ ανήκει στο «Ιδιοκτήτης+» (`owner`), που το περιλαμβάνει και το ξεπερνά.
+export const LANDING_PLANS: PlanId[] = ['owner', 'agency', 'office'];
 // Το προτεινόμενο ζει στο plans.ts (RECOMMENDED_PLAN), ώστε η αρχική και το
 // /paketa να προτείνουν το ίδιο πακέτο.
 export const FEATURED_PLAN = RECOMMENDED_PLAN;
@@ -344,5 +341,5 @@ export const homeNoa = (s: { year: number; collected: number; tax: number; prope
   q: `Ενοίκια ${s.year}: τι φόρος αναλογεί σε κάθε ακίνητο;`,
   a: `Για το «${s.property}» εισέπραξες ${fe(s.collected)} μέσα στο ${s.year}. Ο ενδεικτικός φόρος εισοδήματος είναι ${fe(s.tax)}, με την κλίμακα ενοικίων του ${s.year}. Δηλώνεται το ${s.year + 1}. Ο ΕΝΦΙΑ που πλήρωσες δεν τον μειώνει.`,
   note: 'Δεδομένα επίδειξης',
-  plan: `Η ${ASSISTANT_NAME} περιλαμβάνεται από το πακέτο «${PLANS.solo.name}» και πάνω.`,
+  plan: `Η ${ASSISTANT_NAME} περιλαμβάνεται από το πακέτο «${PLANS.owner.name}» και πάνω.`,
 });

@@ -5,7 +5,7 @@ import { withSignupEntry } from '@/lib/analytics/signupEntry';
 import { fe } from '@/lib/core/format';
 import { SITE, PRODUCT_NAME, PRODUCT_TAGLINE, SHARE_IMAGE, HOME_TAB_TITLE, HOME_TITLE_LINES } from '@/lib/core/site';
 import { appNode, organizationNode, websiteNode } from '@/lib/seo/organization';
-import { billingWords, pricingFromLine, PRICES_VAT, NO_COMMITMENT } from '@/lib/legal/billingWords';
+import { billingWords, pricingFromLine, priceFrom, FREE_PRICE_WORDS, PRICES_VAT, NO_COMMITMENT } from '@/lib/legal/billingWords';
 import { SCAN_LIMITS } from '@/lib/billing/aiLimits';
 import { allRuleRows } from '@/app/thema/rules';
 import { METHOD_PATH, METHOD_LABEL } from '@/app/thema/hubs';
@@ -284,19 +284,21 @@ export default async function Landing() {
             <p className="hm-p">{pricingFromLine(fromPrice)}</p>
             {pricingNotice && <p className="hm-fine" role="note"><strong style={{ color: TEXT }}>{pricingNotice.title}</strong>{' '}{pricingNotice.body}</p>}
             <p className="hm-fine">{PRICES_VAT} {NO_COMMITMENT}</p>
-            <Link href="/paketa" className="hm-link">Τι περιλαμβάνει κάθε πακέτο{arrow}</Link>
+            <Link href="/paketa" className="hm-link">Δες αναλυτικά τις τιμές{arrow}</Link>
           </div>
           <div className="hm-plans">
             {(['free', ...LANDING_PLANS] as const).map(id => {
               const p = PLANS[id];
+              const free = id === 'free';
               return (
                 <Link key={id} href="/paketa" className={id === FEATURED_PLAN ? 'hm-plan hm-plan-on' : 'hm-plan'}>
                   <span className="hm-plan-name">{p.name}{id === FEATURED_PLAN ? <span className="hm-pill hm-pill-on">{HOME_RECOMMENDED}</span> : null}</span>
                   {/* Η πρώτη γραμμή δεν ξαναλέει τον τίτλο: γράφει τι έχει το δωρεάν πακέτο. */}
-                  <span className="hm-plan-tag">{id === 'free' ? freePlanLine(SCAN_LIMITS.free) : p.tagline}</span>
-                  {/* Η θέση του «/μήνα» υπάρχει και στο δωρεάν, κρυμμένη, ώστε τα ψηφία να
-                      έχουν μία δεξιά ακμή σε όλες τις γραμμές. */}
-                  <span className="hm-plan-price">{fe(p.priceMonthly)}<small aria-hidden={p.priceMonthly > 0 ? undefined : true} className={p.priceMonthly > 0 ? undefined : 'hm-plan-ghost'}> /μήνα</small></span>
+                  <span className="hm-plan-tag">{free ? `${FREE_PRICE_WORDS.note} · ${freePlanLine(SCAN_LIMITS.free)}` : p.tagline}</span>
+                  {/* ΜΟΝΟ Η ΤΙΜΗ ΕΚΚΙΝΗΣΗΣ, ΜΕ «ΑΠΟ» (A4). Το πλήρες μοντέλο, με ακίνητα
+                      και χρέωση ανά επιπλέον, ζει στο /paketa. Το δωρεάν γράφει «Δωρεάν»
+                      και «Χωρίς συνδρομή», όχι ποσό. */}
+                  <span className="hm-plan-price">{free ? FREE_PRICE_WORDS.price : <>{priceFrom(p.priceMonthly).split(' ').map((w, i) => i === 0 ? <small key={i} className="hm-plan-from">{w}</small> : <span key={i}>{' '}{w}</span>)}</>}</span>
                 </Link>
               );
             })}

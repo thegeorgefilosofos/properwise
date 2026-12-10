@@ -15,6 +15,7 @@ const name = (id: keyof typeof PLAN_COPY_EN) => PLAN_COPY_EN[id].name;
 const scanLine = (n: number | null): string => n === null ? 'unlimited scans' : `${n} scans a month`;
 export const PARTS_EN = {
   perMonth: '/month',
+  perExtra: 'per extra property',
   orYear: (amount: string) => `or ${amount} a year`,
   annual: (paid: number) => `Annual: pay for ${paid} months, not 12`,
   inherits: (prev: string) => `Everything in “${prev}”, plus:`,

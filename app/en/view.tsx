@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { BrandLogo } from '@/components/BrandMark';
 import { T } from '@/components/tokens';
 import { PLANS } from '@/lib/billing/plans';
+import { ANNUAL_PAID_MONTHS } from '@/lib/billing/pricing';
 import { aiLimitsFor } from '@/lib/billing/aiLimits';
 import { signupCtaEn, trialOfferEn } from '@/lib/billing/trialOffer';
 import { withSignupEntry } from '@/lib/analytics/signupEntry';
@@ -12,7 +13,7 @@ import { fmtFor } from '@/lib/core/format';
 import { athensParts } from '@/lib/core/time';
 import { siteUrl } from '@/lib/core/site';
 import { appNode, organizationNode, websiteNode, WEBSITE_ID, ORG_REF } from '@/lib/seo/organization';
-import { billingWordsEn, PRICES_VAT_EN, NO_COMMITMENT_EN } from '@/lib/legal/billingWords';
+import { billingWordsEn, PRICE_FROM_EN, PRICES_VAT_EN, NO_COMMITMENT_EN } from '@/lib/legal/billingWords';
 import { createClient } from '@/lib/supabase/server';
 import { localHref } from '@/lib/i18n/paths';
 import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
@@ -32,7 +33,7 @@ import { publicMetadata } from '../publicMetadata';
 import { shareImage } from '../og/share';
 import { ACCENT, PANEL, TEXT, MUTED, FAINT, LINE, GAP, CARD_GAP, wrap, ic } from '../landingKit';
 import { LANDING_PLANS, FEATURED_PLAN } from '../landingContent';
-import { FaqList, NoaFeature, SectionHead, OwnerPlanCard, PlanCard, WorksCell, WORKS_FIRST } from '../LandingParts';
+import { FaqList, NoaFeature, SectionHead, FreePlanCard, PlanCard, WorksCell, WORKS_FIRST } from '../LandingParts';
 import { LandingStyles } from '../LandingStyles';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -254,12 +255,12 @@ export default async function LandingEn() {
             <strong style={{ color: TEXT, fontWeight: 700 }}>{words.pricingNotice.title}</strong>{' '}{words.pricingNotice.body}
           </div>
         )}
-        <div className="lp-plans" style={{ display: 'grid', gridTemplateColumns: `repeat(${LANDING_PLANS.length}, minmax(0, 1fr))`, gap: CARD_GAP, alignItems: 'stretch' }}>
+        <div className="lp-plans" style={{ display: 'grid', gridTemplateColumns: `repeat(${LANDING_PLANS.length + 1}, minmax(0, 1fr))`, gap: CARD_GAP, alignItems: 'stretch' }}>
+          <FreePlanCard locale="en" />
           {LANDING_PLANS.map((id, i) => {
-            if (id === 'solo') return <OwnerPlanCard key={id} billingLive={words.live} locale="en" />;
             const plan = PLANS[id], copy = PLAN_COPY_EN[id];
             const prev = i > 0 ? PLAN_COPY_EN[LANDING_PLANS[i - 1]] : null;
-            const paidMonths = Math.round(plan.priceAnnual / plan.priceMonthly);
+            const paidMonths = ANNUAL_PAID_MONTHS;
             return (
               <PlanCard
                 key={id}
@@ -267,9 +268,10 @@ export default async function LandingEn() {
                 name={copy.name}
                 nameColor={id === FEATURED_PLAN ? ACCENT : TEXT}
                 sub={copy.tagline}
+                from={PRICE_FROM_EN}
                 price={money(plan.priceMonthly)}
                 per={PARTS_EN.perMonth}
-                note={<>or <strong style={{ color: TEXT }}>{money(plan.priceAnnual)} a year</strong></>}
+                note={<>or <strong style={{ color: TEXT }}>{money(plan.priceAnnual)} a year</strong> · {money(plan.extraPropertyMonthly)} {PARTS_EN.perExtra}</>}
                 annual={words.live ? PARTS_EN.annual(paidMonths) : undefined}
                 inherits={prev ? PARTS_EN.inherits(prev.name) : PARTS_EN.includes}
                 planId={id}

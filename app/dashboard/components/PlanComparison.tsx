@@ -17,7 +17,6 @@ import { useState } from 'react';
 import { PLANS, PLAN_ORDER, annualPerMonth, type PlanId } from '@/lib/billing/plans';
 import { ASSISTANT_ACC } from '@/lib/assistant/identity';
 import { T, TT, Card, SecHdr, Btn, Segmented, Chip, feAuto, fixedCols } from '@/components/Theme';
-import { roundHalfUp } from '@/lib/core/money';
 
 // ── Ποια πλάνα συγκρίνονται εδώ ─────────────────────────────────────────────
 // ΟΧΙ όλα. Το «Γραφείο» είναι πλάνο για χαρτοφυλάκια άνω των 40 ακινήτων και δεν
@@ -51,6 +50,9 @@ import { useBillingWords } from './useBillingWords';
 // σε «Ιδιοκτήτης», οπότε αυτή η στήλη είναι ήδη «το τρέχον πλάνο σου» — ένα τσιπ
 // «30 ημέρες δωρεάν» δεν θα εμφανιζόταν ποτέ. Η κατάσταση της δοκιμής λέγεται
 // μία φορά, στο πλαίσιο των Ρυθμίσεων, με τις ημέρες που απομένουν.
+// Το δωρεάν πακέτο δεν αγοράζεται: η σύγκριση αγοράς δείχνει τα τρία πληρωμένα.
+const BUYABLE = COMPARED.filter(id => id !== 'free');
+
 export default function PlanComparison({ profileType, currentPlan, paidPlan = 'free', onUpgrade }: {
   profileType: 'individual' | 'professional';
   /** Το πακέτο που ανοίγει σήμερα: το πληρωμένο ή αυτό της δοκιμής. */
@@ -108,8 +110,8 @@ export default function PlanComparison({ profileType, currentPlan, paidPlan = 'f
             έβγαζε τέσσερις κάρτες και μία μόνη της από κάτω στα συνηθισμένα
             πλάτη — δηλαδή ο τιμοκατάλογος διαβαζόταν σαν «τέσσερα πακέτα και
             κάτι άλλο». Το πλήθος είναι απόφαση, άρα γράφεται. */}
-        <div {...fixedCols(COMPARED.length, 12, 'stretch')}>
-          {COMPARED.map(id => {
+        <div {...fixedCols(BUYABLE.length, 12, 'stretch')}>
+          {BUYABLE.map(id => {
             const p = PLANS[id];
             const isCurrent = paid && id === paidPlan;
             const inTrial = !paid && id === currentPlan;
@@ -230,10 +232,12 @@ export default function PlanComparison({ profileType, currentPlan, paidPlan = 'f
                     από πάνω το μηνιαίο ισοδύναμο της ετήσιας και από κάτω κόστος
                     ανά ακίνητο βγαλμένο από άλλη τιμή. Δύο νούμερα που δεν
                     διαιρούνται μεταξύ τους, στην ίδια κάρτα. */}
-                {Number.isFinite(p.maxProperties) && p.maxProperties > 1 && (
-                  <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5, marginTop: 8 }}>
-                    {p.maxProperties}{BL ? BL.properties : ' ακίνητα, '}{feAuto(roundHalfUp(((cycle === 'annual' ? annualPerMonth(id) : p.priceMonthly) / p.maxProperties), 2))}{BL ? BL.eachAMonth : ' το καθένα τον μήνα.'}</div>
-                )}
+                {/* ΤΙΜΗ ΑΝΑ ΑΚΙΝΗΤΟ (A4): όσα ακίνητα περιλαμβάνει η βάση και τι κοστίζει
+                    κάθε επιπλέον. Τα ποσά από τα PLANS, ποτέ γραμμένα με το χέρι. */}
+                <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5, marginTop: 8 }}>
+                  {BL ? BL.includesProperties(p.includedProperties) : (p.includedProperties === 1 ? 'Περιλαμβάνει το πρώτο ακίνητο' : `Περιλαμβάνει ${p.includedProperties}\u00A0ακίνητα`)}{' · '}
+                  {`+${feAuto(p.extraPropertyMonthly)}`}{BL ? BL.perExtraProperty : ' ανά επιπλέον ακίνητο'}
+                </div>
 
 
                 {/* CTA, καρφωμένο στη βάση ώστε οι στήλες να ισοϋψούνται */}

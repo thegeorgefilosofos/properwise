@@ -469,7 +469,9 @@ export function canAddProperty(input: EntitlementInput, currentCount: number): b
  * ακολουθεί την αγορά (`profileTypeToWrite` στον webhook).
  */
 export function planFromParam(id: string | null | undefined): PlanId | null {
-  const plan = normalizePlan(id);
+  // ΠΑΛΙΟΣ ΣΥΝΔΕΣΜΟΣ `?plan=solo` (A4): το «Ιδιοκτήτης με Νόα» δεν πουλιέται πια και η
+  // ίδια τιμή εκκίνησης ανήκει στο «Ιδιοκτήτης+». Ο σύνδεσμος οδηγεί εκεί, όχι σε αδιέξοδο.
+  const plan = normalizePlan(id) === 'solo' ? 'owner' : normalizePlan(id);
   return PLANS[plan].priceMonthly > 0 ? plan : null;
 }
 

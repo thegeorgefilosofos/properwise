@@ -53,6 +53,8 @@ export const BILLING_EN = {
   monthsInsteadOf: (p0: string | number, p1: string | number) => `${p0} months instead of ${p1}`,
   properties: ' properties, ',
   eachAMonth: ' each a month.',
+  includesProperties: (n: number) => (n === 1 ? 'Includes the first property' : `Includes ${n} properties`),
+  perExtraProperty: ' per extra property',
   allTheFeaturesLine: 'All the features, line by line.',
   whatEachPlanIncludes: 'What each plan includes',
   // ── Billing.tsx ──

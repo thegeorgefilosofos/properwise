@@ -8,6 +8,9 @@ import { breadcrumbJsonLd, HOME_CRUMB_EN } from '@/lib/seo/breadcrumbs';
 import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
 import { PRICING_EN } from '@/lib/i18n/en/pages';
 import { PlanMatrix } from '@/components/PlanMatrix';
+import PropertyPricing from '@/components/PropertyPricing';
+import { ANNUAL_PAID_MONTHS } from '@/lib/billing/pricing';
+import { ANNUAL_DEFAULT_EN } from '@/lib/legal/billingWords';
 import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../../PublicChrome';
 import { BackLink } from '../../BackLink';
 import { publicMetadata } from '../../publicMetadata';
@@ -43,6 +46,8 @@ export default function Page() {
           {PRICING_EN.lede}
         </p>
         <div style={{ marginTop: 'clamp(22px,3vw,34px)' }}><PlanMatrix recommended={RECOMMENDED_PLAN} headingLevel={2} locale="en" /></div>
+        <PropertyPricing locale="en" names={{ free: PLAN_COPY_EN.free.name, solo: PLAN_COPY_EN.solo.name, owner: PLAN_COPY_EN.owner.name, agency: PLAN_COPY_EN.agency.name, office: PLAN_COPY_EN.office.name }}
+          annualNote={ANNUAL_DEFAULT_EN(12 - ANNUAL_PAID_MONTHS)} freeName={PLAN_COPY_EN.free.name} />
         <div style={{ display: 'flex', justifyContent: 'center', marginTop: 'clamp(14px,2vw,22px)' }}><PaymentsBadge locale="en" /></div>
         <p className="fineprint" style={{ fontSize: 'var(--fs-base)', lineHeight: 1.6, color: 'var(--text-tertiary)', margin: '22px 0 0', textWrap: 'pretty' }}>
           {trialOfferEn(PLAN_COPY_EN[TRIAL_PLAN].name)} {words.firstCharge} {PRICES_VAT_EN} {CANCEL_ANYTIME_EN} {words.moneyBack}

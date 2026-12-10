@@ -66,7 +66,7 @@ import { INVITE_LIMITS } from '@/lib/billing/inviteLimits';
 import { PROFESSIONAL_MIN_PLAN, FEATURE_MIN_PLAN } from '@/lib/billing/entitlements';
 import { PAST_DUE_GRACE_DAYS } from '@/lib/billing/subscription';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
-import { fe } from '@/lib/core/format';
+import { fe, fmtFor } from '@/lib/core/format';
 import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
 
 /** Το όνομα ενός πακέτου στα αγγλικά, από το PLAN_COPY_EN, για τα αγγλικά δίδυμα πιο κάτω. */
@@ -935,6 +935,24 @@ export const BILLING_SCREENS_EN = {
  */
 export const pricingFromLine = (fromMonthly: number): string =>
   `Για περισσότερα ακίνητα ή για τη ${ASSISTANT_NAME}, από ${fe(fromMonthly)} τον μήνα.`;
+
+/**
+ * ΤΙΜΗ ΕΚΚΙΝΗΣΗΣ ΜΕ «ΑΠΟ» (απόφαση ιδιοκτήτη A4). Το ποσό περνά ως όρισμα από το
+ * PLANS· εδώ ζει μόνο η λέξη. Μία διατύπωση για αρχική, σελίδα τιμών και οθόνες.
+ */
+export const PRICE_FROM = 'από';
+export const PRICE_FROM_EN = 'from';
+export const priceFrom = (amount: number): string => `${PRICE_FROM} ${fe(amount)}/μήνα`;
+
+/** Το δωρεάν πακέτο στην αρχική: τιμή και υπότιτλος, χωρίς ποσό. */
+export const FREE_PRICE_WORDS = { price: 'Δωρεάν', note: 'Χωρίς συνδρομή' } as const;
+export const FREE_PRICE_WORDS_EN = { price: 'Free', note: 'No subscription' } as const;
+
+/** Οι δύο ετήσιες υποσχέσεις, από τον κανόνα 10 × μηνιαία (lib/billing/pricing.ts). */
+export const ANNUAL_DEFAULT = (freeMonths: number): string =>
+  `Η ετήσια χρέωση είναι η προεπιλογή: ${freeMonths} μήνες δωρεάν.`;
+export const ANNUAL_DEFAULT_EN = (freeMonths: number): string =>
+  `Annual billing is the default: ${freeMonths} months free.`;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Η ΚΑΡΤΑ ΤΗΣ ΣΥΝΔΡΟΜΗΣ ΣΤΑ ΕΛΛΗΝΙΚΑ: ΠΟΤΕ ΚΑΙ ΠΟΣΟ ΧΡΕΩΝΕΣΑΙ (08/12/2026)

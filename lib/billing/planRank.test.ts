@@ -47,7 +47,8 @@ ok('υπάρχει', !!PLANS.solo)
 ok('κοστίζει 4,99€', PLANS.solo.priceMonthly === 4.99)
 ok('ένα ακίνητο', PLANS.solo.maxProperties === 1)
 ok('έχει δοκιμή', PLANS.solo.trialDays > 0)
-ok('φθηνότερο από τον Ιδιοκτήτη', PLANS.solo.priceMonthly < PLANS.owner.priceMonthly)
+// Το «solo» δεν πουλιέται πια (A4): η τιμή εκκίνησης του «Ιδιοκτήτης+» είναι ίδια.
+ok('όχι ακριβότερο από τον Ιδιοκτήτη+', PLANS.solo.priceMonthly <= PLANS.owner.priceMonthly)
 ok('ακριβότερο από το δωρεάν', PLANS.solo.priceMonthly > PLANS.free.priceMonthly)
 
 // Ο ΛΟΓΟΣ ΥΠΑΡΞΗΣ ΤΟΥ: τα φορολογικά χωρίς να πληρώνεις για τρία ακίνητα.
@@ -67,7 +68,8 @@ ok('ο Ιδιοκτήτης δίνει δεύτερο ακίνητο', planAtLea
 // που κοστίζει παραπάνω και δίνει λιγότερα.
 for (let i = 1; i < PLAN_ORDER.length; i++) {
   const prev = PLANS[PLAN_ORDER[i - 1]], cur = PLANS[PLAN_ORDER[i]]
-  ok(`${cur.id}: ακριβότερο από το ${prev.id}`, cur.priceMonthly > prev.priceMonthly)
+  // Το `solo` δεν πουλιέται πια (A4) και έχει την ίδια τιμή εκκίνησης με το `owner`: εκεί η σκάλα δεν είναι γνήσια αύξουσα.
+  ok(`${cur.id}: όχι φθηνότερο από το ${prev.id}`, cur.priceMonthly >= prev.priceMonthly)
   ok(`${cur.id}: τουλάχιστον όσα ακίνητα με το ${prev.id}`, cur.maxProperties >= prev.maxProperties)
   ok(`${cur.id}: υψηλότερο επίπεδο από το ${prev.id}`, planAtLeast(cur.id, prev.id) && !planAtLeast(prev.id, cur.id))
 }

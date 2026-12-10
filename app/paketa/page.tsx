@@ -28,6 +28,10 @@ import { publicMetadata } from '../publicMetadata';
 import { shareImage } from '../og/share';
 import { breadcrumbJsonLd } from '@/lib/seo/breadcrumbs';
 import { PlanMatrix } from '@/components/PlanMatrix';
+import PropertyPricing from '@/components/PropertyPricing';
+import { PLANS } from '@/lib/billing/plans';
+import { ANNUAL_PAID_MONTHS } from '@/lib/billing/pricing';
+import { ANNUAL_DEFAULT } from '@/lib/legal/billingWords';
 import { ASSISTANT_TO, ASSISTANT_ACC } from '@/lib/assistant/identity';
 import { PaymentsBadge } from './PaymentsBadge';
 
@@ -104,6 +108,8 @@ export default function Page() {
             τέσσερα ίδια κύρια κουμπιά, ενώ η αρχική προτείνει ρητά ένα πακέτο.
             Οι κάρτες του κινητού κάθονται κάτω από τον <h1>, άρα είναι <h2>. */}
         <div style={{ marginTop: 'clamp(22px,3vw,34px)' }}><PlanMatrix recommended={RECOMMENDED_PLAN} headingLevel={2} /></div>
+        <PropertyPricing names={{ free: PLANS.free.name, solo: PLANS.solo.name, owner: PLANS.owner.name, agency: PLANS.agency.name, office: PLANS.office.name }}
+          annualNote={ANNUAL_DEFAULT(12 - ANNUAL_PAID_MONTHS)} freeName={PLANS.free.name} />
         {/* ΠΟΙΟΣ ΕΙΣΠΡΑΤΤΕΙ, ΚΑΤΩ ΑΠΟ ΤΑ ΚΟΥΜΠΙΑ ΤΗΣ ΑΓΟΡΑΣ, ΣΤΟ ΚΕΝΤΡΟ. Εκεί
             κοιτά όποιος μόλις διάλεξε πακέτο και ρωτά «πού πληρώνω;», όπως το
             «Powered by» στο κάτω μέρος ενός ταμείου (28.09.2026). Μόνο όταν το

@@ -272,7 +272,7 @@ ok(canAddProperty(compOwner, 3) === false, 'comp owner σταματά στα 3')
 // ── ΤΟ `?plan=` ΤΗΣ ΕΓΓΡΑΦΗΣ ────────────────────────────────────────────────
 // Η παράμετρος γράφεται με το χέρι στη διεύθυνση. Δεκτά μόνο τα τέσσερα πακέτα
 // με τιμή· το «free» είναι κατάσταση, όχι επιλογή και ό,τι άλλο δεν υπάρχει.
-ok(planFromParam('solo') === 'solo', 'το solo περνά');
+ok(planFromParam('solo') === 'owner', 'ο παλιός σύνδεσμος solo οδηγεί στο Ιδιοκτήτης+ (A4)');
 ok(planFromParam('owner') === 'owner', 'το owner περνά');
 ok(planFromParam('agency') === 'agency', 'το agency περνά');
 ok(planFromParam('office') === 'office', 'το office περνά');

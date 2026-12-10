@@ -19,6 +19,13 @@ const ENV = 'CREEM_PRODUCTS'
   ok('προϊόν εκτός χάρτη δεν αναβαθμίζει κανέναν', planOfVariant(r.map, 'prod_zzz') === null)
 }
 {
+  // Το τέταρτο πεδίο (προαιρετικό) είναι το ποσό που έχει το προϊόν στον έμπορο.
+  const r = parseVariantMap('prod_a:owner:monthly:4.99,prod_b:owner:annual', ENV)
+  ok('δηλωμένο ποσό διαβάζεται', r.error === '' && r.amounts.get('prod_a') === 4.99 && !r.amounts.has('prod_b'))
+  const bad = parseVariantMap('prod_a:owner:monthly:δέκα', ENV)
+  ok('ποσό που δεν είναι αριθμός καταγγέλλεται', bad.error.includes('δέκα') && bad.map.size === 0)
+}
+{
   // ΤΟ ΤΥΠΟΓΡΑΦΙΚΟ ΣΤΟ ΟΝΟΜΑ ΠΑΚΕΤΟΥ ΕΙΝΑΙ ΤΟ ΠΙΘΑΝΟΤΕΡΟ ΛΑΘΟΣ. Το
   // normalizePlan θα το γύριζε σιωπηλά σε «free»: ο πελάτης θα πλήρωνε και
   // δεν θα έπαιρνε τίποτα.

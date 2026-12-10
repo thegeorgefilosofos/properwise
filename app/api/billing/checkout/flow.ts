@@ -72,7 +72,9 @@ export interface CheckoutDeps {
 
 export async function checkoutResponse(ask: CheckoutAsk, deps: CheckoutDeps): Promise<NextResponse> {
   const { env, mor } = deps;
-  const { plan, cycle, probe } = ask;
+  const { cycle, probe } = ask;
+  // Παλιός σύνδεσμος με το `solo`: το πακέτο δεν πουλιέται πια (A4), η ίδια τιμή εκκίνησης ανήκει στο `owner`.
+  const plan = ask.plan === 'solo' ? 'owner' : ask.plan;
   const words = () => (ask.lang === 'en' ? billingWordsEn : billingWords)(env, IDENTITY, mor);
   const en = ask.lang === 'en';
   const EN = BILLING_SCREENS_EN.subscription;

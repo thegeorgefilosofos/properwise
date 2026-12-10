@@ -10,6 +10,7 @@
 // μετρήσεις της ζώνης, στο landingStats.ts: από τις ίδιες πηγές που ελέγχει ο
 // guard-landing-stats).
 // ═══════════════════════════════════════════════════════════════════════════
+import { ANNUAL_PAID_MONTHS } from '@/lib/billing/pricing';
 import { PLANS, PLAN_ORDER, TRIAL_DAYS, TEAM_LINE, firstPlanWith } from '@/lib/billing/plans';
 import { FEATURE_MIN_PLAN } from '@/lib/billing/entitlements';
 import { aiLimitsFor, SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits';
@@ -144,9 +145,6 @@ export const FINAL_EN = {
   lines: ['Every document in its place, every deadline on time.'] as const,
 };
 
-const monthsSaved = PLAN_ORDER
-  .filter(id => PLANS[id].priceMonthly > 0)
-  .reduce((most, id) => Math.max(most, Math.round(12 - PLANS[id].priceAnnual / PLANS[id].priceMonthly)), 0);
 
 export const FAQ_PRICE_Q_EN = 'How much does it cost?';
 
@@ -155,13 +153,13 @@ export function faqEn() {
   return [
     // Πρώτα τι είναι: η ίδια πρόταση με το `description` του οργανισμού (app/landingContent.ts).
     { q: `What is ${PRODUCT_NAME}?`, a: BRAND_ABOUT.en },
-    { q: FAQ_PRICE_Q_EN, a: `“${name('free')}” has no subscription for one property and includes every tax tool. With ${NOA} it costs ${f.fe(PLANS.solo.priceMonthly)} a month or ${f.fe(PLANS.solo.priceAnnual)} a year. Up to ${f.fe(PLANS.office.priceMonthly)} a month for unlimited properties, with team roles from “${name(firstPlanWith(TEAM_LINE))}”. Paying annually saves up to ${monthsSaved} months.` },
+    { q: FAQ_PRICE_Q_EN, a: `“${name('free')}” has no subscription for one property and includes every tax tool. “${name('owner')}”, with ${NOA}, starts from ${f.fe(PLANS.owner.priceMonthly)} a month for the first property and adds ${f.fe(PLANS.owner.extraPropertyMonthly)} for each extra one (up to ${PLANS.owner.propertyCap}). “${name('agency')}” starts from ${f.fe(PLANS.agency.priceMonthly)} with ${PLANS.agency.includedProperties} properties and ${f.fe(PLANS.agency.extraPropertyMonthly)} for each extra one (up to ${PLANS.agency.propertyCap}), and “${name('office')}” from ${f.fe(PLANS.office.priceMonthly)} with ${PLANS.office.includedProperties} properties and ${f.fe(PLANS.office.extraPropertyMonthly)} for each extra one. Team roles come from “${name(firstPlanWith(TEAM_LINE))}”. Annual billing is the default and costs ${ANNUAL_PAID_MONTHS} months instead of 12.` },
     { q: 'Who is it for?', a: 'Property owners in Greece, from one apartment to an agency managing client portfolios. Homes, commercial space, storage and land, on long-term or short-term lets.' },
     { q: 'How does photo scanning work?', a: `Photograph a bill, lease, insurance policy or ENFIA statement. The app reads amount, provider and due date; nothing is saved until you approve. ${SCAN_LIMITS.free} scans a month without a subscription, ${TRIAL_SCANS_PER_MONTH} during the trial, unlimited with a subscription.` },
     { q: 'Does it replace my accountant?', a: 'No, it supports them: you arrive with your figures ready instead of hunting for them in June. The app’s calculations are indicative, not binding.' },
     { q: 'Is my data safe?', a: 'Encrypted connections and per-account isolation in the database. Our AI provider is contractually bound not to train models on your documents. Database and files are hosted in Frankfurt; anything that leaves the EU is listed on our About page.' },
     { q: `What language does ${NOA} speak?`, a: `Greek, in writing or, in Chrome and Safari, by voice. ${NOA} sees your properties, expenses and deadlines and refers legal and accounting questions to a professional. ${AI_DISCLOSURE_EN}` },
-    { q: `How many questions can I ask ${NOA}?`, a: `${NOA} is not included in the no-subscription “${name('free')}” plan. From ${aiLimitsFor('solo').perMonth} questions a month (${name('solo')}) to ${aiLimitsFor('office').perMonth} (${name('office')}), renewed on the 1st, with a daily limit from ${aiLimitsFor('solo').perDay} to ${aiLimitsFor('office').perDay}.` },
+    { q: `How many questions can I ask ${NOA}?`, a: `${NOA} is not included in the no-subscription “${name('free')}” plan. From ${aiLimitsFor('owner').perMonth} questions a month (${name('owner')}) to ${aiLimitsFor('office').perMonth} (${name('office')}), renewed on the 1st, with a daily limit from ${aiLimitsFor('owner').perDay} to ${aiLimitsFor('office').perDay}.` },
     { q: 'What happens when the trial ends?', a: w.afterTrialShort },
     { q: 'What happens to my data if I stop?', a: w.lapsedRetentionShort },
     { q: 'Does it work on mobile?', a: 'Yes, on phone, tablet and computer. Add it to your home screen like an app.' },

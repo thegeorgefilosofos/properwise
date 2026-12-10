@@ -5,6 +5,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import Link from 'next/link'
 import { PLANS, TRIAL_DAYS } from '@/lib/billing/plans'
+import { FREE_PRICE_WORDS, FREE_PRICE_WORDS_EN, PRICE_FROM, PRICE_FROM_EN } from '@/lib/legal/billingWords'
 import { aiLimitsFor, TRIAL_LIMITS, SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits'
 import { fe } from '@/lib/core/format'
 import { T } from '@/components/tokens'
@@ -119,7 +120,7 @@ const NOA_ASKS = [
 ] as const;
 
 export function NoaFeature({ locale = 'el' }: { locale?: Locale } = {}) {
-  const noa = PLANS.solo, ai = aiLimitsFor('solo');
+  const noa = PLANS.owner, ai = aiLimitsFor('owner');
   const en = locale === 'en', P = partsFor(locale), N = PARTS_EN.noa, money = fmtFor(locale).fe;
   const does = [
     ...(en ? N.does : [{ t: 'Ρωτάς όπως μιλάς', d: 'Γραπτά ή με τη φωνή σου.' },
@@ -168,19 +169,19 @@ export function NoaFeature({ locale = 'el' }: { locale?: Locale } = {}) {
         </div>
           <div className="nf-offer">
             <div className="nf-price">
-              <span className="nf-amount">{money(noa.priceMonthly)}<span className="nf-per" style={{ marginLeft: 2, letterSpacing: 0, fontWeight: 400 }}>{P.perMonth}</span></span>
+              <span className="nf-amount"><span className="nf-per" style={{ marginRight: 4, letterSpacing: 0, fontWeight: 400 }}>{en ? PRICE_FROM_EN : PRICE_FROM}</span>{money(noa.priceMonthly)}<span className="nf-per" style={{ marginLeft: 2, letterSpacing: 0, fontWeight: 400 }}>{P.perMonth}</span></span>
               <span className="nf-per">{P.orYear(money(noa.priceAnnual))}</span>
             </div>
             {/* ΤΟ ΠΑΚΕΤΟ ΚΑΙ Η ΔΟΚΙΜΗ ΕΧΟΥΝ ΑΛΛΑ ΟΡΙΑ. Η γραμμή έλεγε τις ερωτήσεις
                 του πληρωμένου δίπλα στο «δοκιμή 30 ημερών» και κάτω από το κουμπί
                 της δοκιμής· η δοκιμή όμως μετρά με τα TRIAL_LIMITS (effectiveAiLimits).
                 Η πρώτη γραμμή είναι το πακέτο, δίπλα στην τιμή του· η δεύτερη η δοκιμή. */}
-            <div className="nf-terms">{en ? `${ai.perMonth} questions a month` : <>{ai.perMonth} ερωτήσεις τον μήνα</>} · {P.scanLine(SCAN_LIMITS.solo)}</div>
+            <div className="nf-terms">{en ? `${ai.perMonth} questions a month` : <>{ai.perMonth} ερωτήσεις τον μήνα</>} · {P.scanLine(SCAN_LIMITS.owner)}</div>
             <div className="nf-terms">{P.trialLine()}</div>
             {en && <div className="nf-terms">{N.disclosure}</div>}
           </div>
           <div className="nf-cta">
-            <Link href={localHref(locale, withSignupEntry('/signup?plan=solo&cycle=monthly', 'home'))} className="lp-cta lp-primary lp-press" style={{ textDecoration: 'none', fontSize: 15, fontWeight: 700, padding: '13px 24px', borderRadius: T.radius.pill }}>{en ? N.cta : <>Δοκίμασε {ASSISTANT_ACC}</>}</Link>
+            <Link href={localHref(locale, withSignupEntry('/signup?plan=owner&cycle=monthly', 'home'))} className="lp-cta lp-primary lp-press" style={{ textDecoration: 'none', fontSize: 15, fontWeight: 700, padding: '13px 24px', borderRadius: T.radius.pill }}>{en ? N.cta : <>Δοκίμασε {ASSISTANT_ACC}</>}</Link>
             <span className="nf-free">{en ? N.noSub : `Ο «${PLANS.free.name}» χωρίς ${ASSISTANT_ACC} δεν θέλει συνδρομή.`}</span>
           </div>
         </div>
@@ -219,109 +220,43 @@ export function SectionHead({ over, title, sub, hair = true }: { over?: string; 
   );
 }
 
-// ═══ Η ΚΑΡΤΑ ΤΟΥ «ΙΔΙΟΚΤΗΤΗ», ΜΕ ΤΟΝ ΔΙΑΚΟΠΤΗ ΤΗΣ ΝΟΑΣ ═════════════════════
-// ΔΥΟ ΠΑΚΕΤΑ ΣΕ ΜΙΑ ΚΑΡΤΑ, ΧΩΡΙΣ JAVASCRIPT. Δύο κουμπιά επιλογής (radio) και
-// ο συνδυαστής `~` του CSS: η αρχική δεν φορτώνει κώδικα για να αλλάξει μια
-// τιμή (το νήμα της είχε μετρηθεί μπλοκαρισμένο 550ms σε μεσαίο Android). Τα
-// δύο σώματα, `.pc-off` και `.pc-on`, είναι αδέρφια των κουμπιών· το κρυμμένο
-// έχει `display: none`, άρα ούτε ο αναγνώστης οθόνης το διαβάζει.
+// ═══ Η ΚΑΡΤΑ ΤΟΥ «ΙΔΙΟΚΤΗΤΗ» (ΔΩΡΕΑΝ) ═══════════════════════════════════════
+// ΜΙΑ ΚΑΡΤΑ ΧΩΡΙΣ ΔΙΑΚΟΠΤΗ. Ο διακόπτης «Χωρίς Νόα / Με Νόα» έδειχνε στη δεύτερη
+// όψη το παλιό πακέτο «Ιδιοκτήτης με Νόα» στα 4,99€. Με την τιμή ανά ακίνητο
+// (απόφαση A4) αυτό είναι το «Ιδιοκτήτης+», που έχει δική του κάρτα δίπλα· η
+// ίδια τιμή σε δύο κάρτες θα διαβαζόταν ως δύο προϊόντα.
 //
-// ΤΑ ΝΟΥΜΕΡΑ ΕΡΧΟΝΤΑΙ ΑΠΟ ΤΗ ΜΗΧΑΝΗ: τιμή από το PLANS, ερωτήσεις από το
-// aiLimits, σαρώσεις από το SCAN_LIMITS. Καμία γραμμή δεν γράφεται δεύτερη φορά.
-export function OwnerPlanCard({ billingLive, locale = 'el' }: { billingLive: boolean; locale?: Locale }) {
-  const P = partsFor(locale), money = fmtFor(locale).fe, whole = fmtFor(locale).feWhole;
-  const freeCopy = planCopy(locale, 'free'), noaCopy = planCopy(locale, 'solo');
-  const free = PLANS.free, noa = PLANS.solo;
-  const ai = aiLimitsFor('solo');
-  const paidMonths = Math.round(noa.priceAnnual / noa.priceMonthly);
-  const line = (t: string, k: number) => (
-    <div key={k} style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>{check}<span className="lp-even" style={{ fontSize: 13, color: TEXT, lineHeight: 1.45 }}>{glue(t)}</span></div>
-  );
-  // Οι γραμμές του δωρεάν, με τη σάρωση στη θέση της· στη «Νόα» η ίδια θέση
-  // λέει «χωρίς όριο», ώστε το μάτι να βλέπει τι αλλάζει στο ίδιο σημείο.
-  // Η ΣΑΡΩΣΗ ΒΡΙΣΚΕΤΑΙ ΑΠΟ ΤΗΝ ΕΛΛΗΝΙΚΗ ΓΡΑΜΜΗ ΚΑΙ ΠΑΙΡΝΕΙ ΤΗ ΘΕΣΗ ΤΗΣ: η αγγλική
-  // λίστα έχει την ίδια σειρά (lib/i18n/en/plans.test.ts).
-  const isScan = (f: string) => f.startsWith('Σάρωση');
-  const shared = freeCopy.features.filter((_, i) => !isScan(free.features[i]));
-  const freeScan = freeCopy.features[free.features.findIndex(isScan)] ?? '';
-  const noaScan = noaCopy.features[noa.features.findIndex(isScan)] ?? '';
-  const noaMark = (
-    <svg width={13} height={13} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M4 3 H8.5 L15.5 14.5 V3 H20 V21 H15.5 L8.5 9.5 V21 H4 Z" /></svg>
-  );
-  const bubble = (
-    <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="po-lead-ico"><path d="M21 12a8 8 0 0 1-8 8H8l-5 3 1.4-4.2A8 8 0 1 1 21 12" /></svg>
-  );
-  const price = (amount: string, per: string) => (
-    <div style={{ display: 'flex', alignItems: 'baseline', gap: 2, whiteSpace: 'nowrap' }}>
-      <span style={{ fontVariantNumeric: 'tabular-nums', fontSize: 'clamp(24px, 2.4vw, 29px)', fontWeight: 700, letterSpacing: '-0.03em', color: TEXT, lineHeight: 1.1 }}>{amount}</span>
-      <span style={{ fontSize: 13, color: MUTED }}>{per}</span>
-    </div>
-  );
-  const cta = (href: string, label: string) => (
-    <Link href={href} className="lp-ghost lp-press" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 44, textAlign: 'center', background: 'var(--bg-elevated)', color: TEXT, textDecoration: 'none', fontSize: 13, fontWeight: 700, padding: '10px', borderRadius: T.radius.pill, border: '1px solid var(--border-default)' }}>{label}</Link>
-  );
+// ΤΑ ΝΟΥΜΕΡΑ ΕΡΧΟΝΤΑΙ ΑΠΟ ΤΗ ΜΗΧΑΝΗ: τιμή από το PLANS, σαρώσεις από το
+// SCAN_LIMITS. Καμία γραμμή δεν γράφεται δεύτερη φορά.
+export function FreePlanCard({ locale = 'el' }: { locale?: Locale }) {
+  const P = partsFor(locale);
+  const free = PLANS.free;
+  const freeCopy = planCopy(locale, 'free');
+  const W = locale === 'en' ? FREE_PRICE_WORDS_EN : FREE_PRICE_WORDS;
   return (
     <div className="lp-card pc-card" style={{ position: 'relative', background: PANEL, border: `1px solid ${LINE}`, borderRadius: T.radius.card, padding: 'clamp(16px, 1.6vw, 20px)' }}>
-      <input type="radio" name="pc-noa" id="pc-noa-off" className="pc-radio" defaultChecked />
-      <input type="radio" name="pc-noa" id="pc-noa-on" className="pc-radio" />
       <h3 style={{ fontSize: 14, fontWeight: 700, color: TEXT, margin: '0 0 4px' }}>{freeCopy.name}</h3>
-      {/* ΥΠΟΤΙΤΛΟΣ ΚΑΙ ΔΙΑΚΟΠΤΗΣ ΣΕ ΜΙΑ ΓΡΑΜΜΗ ΤΟΥ SUBGRID. Οι κάρτες του
-          `.lp-plans` μοιράζονται επτά γραμμές (τίτλος, υπότιτλος, τιμή,
-          σημείωση, λίστα, κουμπί, ετήσια)· ο διακόπτης ως χωριστό παιδί έσπρωχνε
-          όλη την υπόλοιπη κάρτα σε μία γραμμή και οι τρεις διπλανές άνοιγαν
-          κενό μισής οθόνης. Τα `.pc-off`/`.pc-on` είναι `display: contents`,
-          οπότε τα παιδιά τους πιάνουν τις ίδιες γραμμές με τις άλλες κάρτες.
-
-          Ο ΔΙΑΚΟΠΤΗΣ. Δύο ετικέτες για τα δύο κουμπιά· το πάτημα οπουδήποτε στην
-          ετικέτα αλλάζει επιλογή και τα βέλη του πληκτρολογίου κάνουν το ίδιο. */}
-      <div style={{ marginBottom: 14 }}>
-        <div style={{ fontSize: 12, color: FAINT, marginBottom: 12, lineHeight: 1.35 }}>{freeCopy.tagline}</div>
-        <div className="pc-seg" role="presentation">
-          {/* ΙΔΙΑ ΛΕΞΗ ΜΕ ΤΟ ΠΑΚΕΤΟ ΚΑΙ ΜΕ ΤΟΝ ΠΙΝΑΚΑ. Το πακέτο λέγεται «Ιδιοκτήτης
-              με Νόα» και ο πίνακας του /paketa γράφει «με Νόα»· ο διακόπτης
-              έγραφε άλλο όνομα στο κάθε κουμπί, δηλαδή τρία ονόματα για το ίδιο. */}
-          <label htmlFor="pc-noa-off">{P.without}</label>
-          <label htmlFor="pc-noa-on"><span className="pc-mark">{noaMark}</span>{P.with}</label>
-        </div>
+      <div style={{ fontSize: 12, color: FAINT, marginBottom: 14, lineHeight: 1.35 }}>{freeCopy.tagline}</div>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 2, whiteSpace: 'nowrap' }}>
+        <span style={{ fontVariantNumeric: 'tabular-nums', fontSize: 'clamp(24px, 2.4vw, 29px)', fontWeight: 700, letterSpacing: '-0.03em', color: TEXT, lineHeight: 1.1 }}>{W.price}</span>
       </div>
-      <div className="pc-off">
-        {/* Στη διαφήμιση το μηδέν γράφεται «0€»: δεκαδικά σε μηδέν διαβάζονται ως
-            λογιστικό φύλλο. Η τιμή και το όριο όμως από τα PLANS, όπως σε κάθε
-            άλλη κάρτα. */}
-        {/* ΙΔΙΑ ΜΟΝΑΔΑ ΜΕ ΚΑΘΕ ΑΛΛΗ ΤΙΜΗ (02.11.2026). Εγραφε «0€ χωρίς συνδρομή»
-            εδώ και «0,00€/μήνα» στο /paketa: δύο όψεις για το ίδιο μηδέν. Τώρα
-            «0€/μήνα» και στα δύο, το «χωρίς συνδρομή» το λέει ο υπότιτλος. */}
-        {price(free.priceMonthly === 0 ? whole(free.priceMonthly) : money(free.priceMonthly), P.perMonth)}
-        <div style={{ fontSize: 12, color: FAINT, marginTop: 4 }}>{P.allTax(free.maxProperties)}</div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, textAlign: 'left', margin: '14px 0 16px' }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)', letterSpacing: '-0.01em' }}>{P.includes}</div>
-          {[...shared, freeScan].map(line)}
-        </div>
-        {cta(localHref(locale, withSignupEntry('/signup', 'home')), locale === 'en' ? signupCtaEn() : signupCta())}
+      <div style={{ fontSize: 12, color: FAINT, marginTop: 4 }}>{W.note} · {P.allTax(free.maxProperties)}</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, textAlign: 'left', margin: '14px 0 16px' }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)', letterSpacing: '-0.01em' }}>{P.includes}</div>
+        {freeCopy.features.map((t, i) => (
+          <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>{check}<span className="lp-even" style={{ fontSize: 13, color: TEXT, lineHeight: 1.45 }}>{glue(t)}</span></div>
+        ))}
       </div>
-      <div className="pc-on">
-        {price(money(noa.priceMonthly), P.perMonth)}
-        <div style={{ fontSize: 12, color: FAINT, marginTop: 4 }}>{locale === 'en' ? <>or <strong style={{ color: TEXT }}>{money(noa.priceAnnual)} a year</strong></> : <>ή <strong style={{ color: TEXT }}>{fe(noa.priceAnnual)} τον χρόνο</strong></>}</div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, textAlign: 'left', margin: '14px 0 16px' }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)', letterSpacing: '-0.01em' }}>{P.includes}</div>
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, color: ACCENT }}>{bubble}<span className="lp-even" style={{ fontSize: 13, color: TEXT, lineHeight: 1.45 }}>{glue(P.questions(ai.perMonth, ai.perDay))}</span></div>
-          {[...shared, noaScan].map(line)}
-          {/* Ακριβώς πάνω από το κουμπί της δοκιμής, τα όρια της δοκιμής: οι
-              ερωτήσεις στην κορυφή της λίστας είναι του πληρωμένου πακέτου.
-              Μέσα στη λίστα και όχι δίπλα της, για να μη γίνει όγδοη γραμμή
-              του subgrid που μοιράζονται οι κάρτες. */}
-          <div style={{ fontSize: 12, color: FAINT, lineHeight: 1.4, marginTop: 2 }}>{P.trialLine()}</div>
-        </div>
-        {cta(localHref(locale, withSignupEntry('/signup?plan=solo&cycle=monthly', 'home')), locale === 'en' ? signupCtaEn('solo') : signupCta('solo'))}
-        {billingLive && <Link href={localHref(locale, withSignupEntry('/signup?plan=solo&cycle=annual', 'home'))} className="lp-link" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', minHeight: 44, marginTop: 2, color: TEXT, textDecoration: 'underline', textUnderlineOffset: 3, fontSize: 13, lineHeight: 1.35, whiteSpace: 'nowrap' }}>{P.annual(paidMonths)}</Link>}
-      </div>
+      <Link href={localHref(locale, withSignupEntry('/signup', 'home'))} className="lp-ghost lp-press" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 44, textAlign: 'center', background: 'var(--bg-elevated)', color: TEXT, border: '1px solid var(--border-default)', borderRadius: T.radius.btn, fontSize: 14, fontWeight: 600, textDecoration: 'none' }}>
+        {locale === 'en' ? signupCtaEn() : signupCta()}
+      </Link>
     </div>
   );
 }
 
-export function PlanCard({ planId, name, nameColor, sub, price, per, note, annual, inherits, ai, aiDay, items, cta, ctaGhost, featured, locale = 'el' }: {
+export function PlanCard({ planId, from, name, nameColor, sub, price, per, note, annual, inherits, ai, aiDay, items, cta, ctaGhost, featured, locale = 'el' }: {
   locale?: Locale;
-  planId: string; name: string; nameColor: string; sub: string; price: string; per: string; note: React.ReactNode; annual?: string; inherits?: string; ai: number; aiDay: number; items: string[]; cta: string; ctaGhost?: boolean; featured: boolean;
+  planId: string; from?: string; name: string; nameColor: string; sub: string; price: string; per: string; note: React.ReactNode; annual?: string; inherits?: string; ai: number; aiDay: number; items: string[]; cta: string; ctaGhost?: boolean; featured: boolean;
 }) {
   return (
     <div className="lp-card" style={{ position: 'relative', background: PANEL, border: featured ? `1.5px solid color-mix(in srgb, var(--accent) 50%, transparent)` : `1px solid ${LINE}`, borderRadius: T.radius.card, padding: 'clamp(16px, 1.6vw, 20px)', boxShadow: featured ? '0 24px 60px -30px color-mix(in srgb, var(--shadow-ink) 60%, transparent)' : 'none' }}>
@@ -338,6 +273,7 @@ export function PlanCard({ planId, name, nameColor, sub, price, per, note, annua
           μήνα» έπεφτε κάτω από το «29,90€» και «79,90€» —τα δύο μεγαλύτερα
           ποσά— και οι λίστες ξεκινούσαν σε διαφορετικό ύψος σε κάθε κάρτα. */}
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 2, whiteSpace: 'nowrap' }}>
+        {from && <span style={{ fontSize: 13, color: MUTED, marginRight: 4 }}>{from}</span>}
         <span style={{ fontVariantNumeric: 'tabular-nums', fontSize: 'clamp(24px, 2.4vw, 29px)', fontWeight: 700, letterSpacing: '-0.03em', color: TEXT, lineHeight: 1.1 }}>{price}</span>
         <span style={{ fontSize: 13, color: MUTED }}>{per}</span>
       </div>

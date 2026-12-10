@@ -357,18 +357,19 @@ ${/* ── ΑΥΤΟΜΑΤΙΣΜΟΙ ──────────────�
 
 ${/* ΟΙ ΓΡΑΜΜΕΣ ΤΩΝ ΠΑΚΕΤΩΝ ΣΕ ΕΝΑ ΠΛΕΓΜΑ (subgrid): οι υπότιτλοι ξεκινούν στο ίδιο
    x και τα ποσά έχουν μία δεξιά ακμή, με σταθερή θέση για το «/μήνα». */''}
-.hm-plans { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; column-gap: 24px; border-bottom: 1px solid var(--border-subtle); }
-.hm-plan { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: baseline; gap: 4px 24px; padding: 20px 0; border-top: 1px solid var(--border-subtle); text-decoration: none; color: var(--text-primary); }
+.hm-plans { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; column-gap: 14px; border-bottom: 1px solid var(--border-subtle); }
+.hm-plan { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: baseline; gap: 4px 14px; padding: 20px 0; border-top: 1px solid var(--border-subtle); text-decoration: none; color: var(--text-primary); }
 .hm-plan-name { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
-.hm-plan-tag { font-size: 15px; color: var(--text-tertiary); text-wrap: balance; }
+.hm-plan-tag { font-size: 15px; color: var(--text-tertiary); text-wrap: balance; min-width: 0; }
 .hm-plan-price { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .hm-plan-price small { display: inline-block; min-width: 3.4em; text-align: left; font-size: 14px; font-weight: 500; color: var(--text-tertiary); letter-spacing: 0; }
+.hm-plan-from { font-size: 14px; font-weight: 500; color: var(--text-tertiary); letter-spacing: 0; }
 .hm-plan-ghost { visibility: hidden; }
 .hm-plan-on { position: relative; background: color-mix(in srgb, var(--accent) 4%, transparent); box-shadow: inset 2px 0 0 var(--accent); padding-left: 12px; margin-left: -12px; }
 .hm-pill { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: .02em; vertical-align: 2px; color: var(--text-secondary); background: color-mix(in srgb, var(--text-primary) 7%, transparent); }
 .hm-pill-on { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 @media (hover: hover) { .hm-plan:hover .hm-plan-name { text-decoration: underline; text-underline-offset: 4px; } }
-@media (max-width: 760px) {
+@media (max-width: 1180px) {
   .hm-plans { grid-template-columns: minmax(0, 1fr) max-content; }
   .hm-plan { grid-template-columns: subgrid; }
   .hm-plan-tag { grid-column: 1; grid-row: 2; }
