@@ -95,7 +95,7 @@ export function PurchaseCostsCalculator({ today, vatUntil, cta }: {
             <ToolFields>
               <ToolSeg label={en ? E.suspended : 'Ο κατασκευαστής είναι σε αναστολή ΦΠΑ;'} value={v.anastoli} onChange={x => set('anastoli', x)}
                 options={yesNo} span="row"
-                hint={en ? E.suspendedHint(vatUntil) : `Η αναστολή δίνεται με αίτηση του κατασκευαστή και ισχύει έως ${vatUntil}: τότε πληρώνεις φόρο μεταβίβασης. Χωρίς αναστολή πληρώνεις ΦΠΑ ${VAT_PCT} στο τίμημα. Ρώτα τον πωλητή τι ισχύει.`}/>
+                hint={en ? E.suspendedHint(vatUntil) : `Η αναστολή δίνεται με αίτηση του κατασκευαστή και ισχύει έως ${vatUntil}: τότε οφείλεται φόρος μεταβίβασης. Χωρίς αναστολή οφείλεται ΦΠΑ ${VAT_PCT} στο τίμημα. Τι ισχύει το γνωρίζει ο πωλητής.`}/>
             </ToolFields>
           </div>
         )}
@@ -133,9 +133,9 @@ export function PurchaseCostsCalculator({ today, vatUntil, cta }: {
             onChange={x => set('symvolaiografos', x)} unit="€"
             hint={en ? E.notaryHint : 'Το ποσό της προσφοράς χωρίς ΦΠΑ. Ο υπολογιστής δεν βάζει δικό του ποσό.'}/>
           <ToolNumField id={ids.dikigoros} label={en ? E.lawyer : 'Δικηγόρος'} value={v.dikigoros} onChange={x => set('dikigoros', x)}
-            unit="€" hint={en ? E.lawyerHint : 'Χωρίς ΦΠΑ. Μηδέν αν δεν πάρεις δικηγόρο.'}/>
+            unit="€" hint={en ? E.lawyerHint : 'Χωρίς ΦΠΑ. Μηδέν χωρίς δικηγόρο.'}/>
           <ToolNumField id={ids.alla} label={en ? E.other : 'Λοιπά έξοδα'} value={v.alla} onChange={x => set('alla', x)} unit="€"
-            hint={en ? E.otherHint : 'Πιστοποιητικά, μηχανικός, εκτίμηση, όπως τα πληρώνεις.'}/>
+            hint={en ? E.otherHint : 'Πιστοποιητικά, μηχανικός, εκτίμηση, όπως πληρώνονται.'}/>
         </ToolFields>
       </Group>
 
@@ -143,7 +143,7 @@ export function PurchaseCostsCalculator({ today, vatUntil, cta }: {
       <Group title={en ? E.finance : 'Χρηματοδότηση'}>
         <ToolFields>
           <ToolNumField id={ids.daneio} label={en ? E.loan : 'Δάνειο'} value={v.daneio} onChange={x => set('daneio', x)} unit="€"
-            hint={en ? E.loanHint : 'Μηδέν αν αγοράζεις με μετρητά.'}/>
+            hint={en ? E.loanHint : 'Μηδέν σε αγορά με μετρητά.'}/>
         </ToolFields>
       </Group>
 
@@ -194,13 +194,13 @@ export function PurchaseCostsCalculator({ today, vatUntil, cta }: {
             { k: 'Δάνειο', v: feSigned(-r.loan) },
             { k: 'Ίδια συμμετοχή', v: fe(r.downPayment), kind: 'param' },
             { k: 'Έξοδα αγοράς', v: fe(r.total) },
-            { k: 'Μετρητά που χρειάζεσαι', v: fe(r.cashNeeded), kind: 'total' },
+            { k: 'Μετρητά που χρειάζονται', v: fe(r.cashNeeded), kind: 'total' },
           ]}/>
           {en ? <p style={NOTE}>{E.cashNote}
             {r.loan > 0 && <>{' '}{E.cashMortgage(fe(r.loan))[0]}<a href={mortgageHref} className="lp-link" style={LINK}>{E.cashMortgage(fe(r.loan))[1]}</a>{E.cashMortgage(fe(r.loan))[2]}</>}
           </p> : <p style={NOTE}>
             Ο υπολογισμός υποθέτει ότι το δάνειο πηγαίνει μόνο στο τίμημα και ότι τα έξοδα πληρώνονται από
-            τα δικά σου χρήματα. Δεν περιλαμβάνει έξοδα του δανείου (φάκελος, εκτίμηση, προσημείωση).
+            ίδια κεφάλαια. Δεν περιλαμβάνει έξοδα του δανείου (φάκελος, εκτίμηση, προσημείωση).
             {r.loan > 0 && <>{' '}Τη μηνιαία δόση για τα {fe(r.loan)} τη δείχνει ο{' '}
               <Link href={mortgageHref} className="lp-link" style={LINK}>υπολογισμός στεγαστικού δανείου</Link>.</>}
           </p>}
@@ -218,7 +218,7 @@ export function PurchaseCostsCalculator({ today, vatUntil, cta }: {
           <strong style={{ color: 'var(--text-primary)' }}>Τι περιλαμβάνει και τι όχι.</strong>{' '}
           Ο φόρος μεταβίβασης και ο ΦΠΑ του νεόδμητου βγαίνουν από τους συντελεστές του νόμου, με
           την πηγή κάτω από κάθε γραμμή. Τα τέλη του Κτηματολογίου και οι αμοιβές μεσίτη,
-          συμβολαιογράφου και δικηγόρου μπαίνουν όπως τις γράφεις. Δεν περιλαμβάνονται τα όρια απαλλαγής για αναπηρία
+          συμβολαιογράφου και δικηγόρου μπαίνουν όπως συμπληρώνονται. Δεν περιλαμβάνονται τα όρια απαλλαγής για αναπηρία
           ούτε η αγορά οικοπέδου. <EstimateNote /></>}
         </p>
       </div>

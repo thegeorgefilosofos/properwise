@@ -57,11 +57,14 @@ export function GuideShellEn({ el, path, h1, description, about, intro, sections
             lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
             {h1}
           </h1>
-          <p style={{ margin: 0, fontSize: 13, color: 'var(--text-tertiary)' }}>
-            {S.updated}: <time dateTime={guide.updated}>{f.date(guide.updated)}</time>{' · '}
-            <a href="#sources" className="lp-link" style={LINK}>{S.sources}</a>{' · '}
-            {S.translated}{' '}<LocaleLink to="el" href={el} className="lp-link">{S.readGreek}</LocaleLink>
-          </p>
+          {/* Ήσυχη γραμμή, όπως η κεφαλίδα των ελληνικών οδηγών (`.gd-meta`). */}
+          <div className="gd-meta">
+            <p>
+              {S.updated} <time dateTime={guide.updated}>{f.date(guide.updated)}</time>{'\u00a0· '}
+              <a href="#sources" className="lp-link">{S.sources}</a>{'\u00a0· '}
+              {S.translated}{' '}<LocaleLink to="el" href={el} className="lp-link">{S.readGreek}</LocaleLink>
+            </p>
+          </div>
           <nav aria-label={S.toc} className="lg-toc" style={{ marginTop: 'clamp(24px,3vw,32px)' }}>
             <div className="lg-toc-h">{S.toc}</div>
             <ol className="lg-toc-list">

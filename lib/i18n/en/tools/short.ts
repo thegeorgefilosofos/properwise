@@ -47,7 +47,7 @@ export const SHORT_EN = {
   },
   na: 'n/a',
   moneyNote: 'For short-term, takings include the resilience fee that guests pay and you pass on, which is why it is deducted on the next line.',
-  miss: 'If occupancy falls short',
+  miss: 'If occupancy differs',
   colOcc: 'Occupancy', colNet: 'Net', colNetSr: ' short-term', colDiff: 'Difference', colDiffSr: ' versus long-term',
   yours: 'yours', nights: (n: string) => `${n} nights`,
   notLead: 'What it assumes and what it doesn’t.',
@@ -56,7 +56,7 @@ export const SHORT_EN = {
     + `From ${word(STR_INDIVIDUAL_MAX_PROPERTIES + 1)} properties and up, the activity becomes a business: different brackets, no deduction, plus the ${f.fpRate(MUNICIPAL_ACCOM_TAX_RATE * 100)} municipal accommodation tax, VAT and business bookkeeping. `
     + `The climate crisis resilience fee uses the amounts in force from ${firstLevyYear}: ${flatHigh} and ${flatLow} per night for apartments, ${houseHigh} and ${houseLow} for large detached houses, with the high season from April to October (Law 5162/2024). `
     + 'Not included: ENFIA, insurance, furniture and equipment, gaps for renovation, the owner’s time.',
-  amaOver: 'Before you decide',
+  amaOver: 'Before deciding',
   amaTitle: 'Short-term rentals: AMA “red zones” and non-transferable registration',
   amaBody: 'New registrations in the short-term rental property registry (AMA, the registration number every short-term rental in Greece needs) are suspended in central Athens and in central Thessaloniki for a set period. The AMA number does not transfer: on a sale or gift the property is removed from the registry, and the new owner cannot register again inside a suspended zone. Inheritance is not affected. Check the zone before you invest.',
   amaSource: 'Source (Greek)',
@@ -90,7 +90,7 @@ export function shortFaqEn() {
       a: 'The share of nights a year the property must be booked for short-term to leave you as much as a long-term lease, after all costs. Below it, a long-term lease leaves more.',
     },
     {
-      q: 'Do I need a registration number?',
+      q: 'Is a registration number required?',
       a: 'Yes. Every short-term rental in Greece needs an AMA number from the AADE registry, and new registrations are suspended in some central zones of Athens and Thessaloniki.',
     },
   ];

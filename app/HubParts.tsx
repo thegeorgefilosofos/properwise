@@ -54,6 +54,10 @@ export function HubSection({ id, over, title, lede, items, cta }: {
  * και οι υπόλοιπες κλείνουν σε γεμάτες σειρές.
  */
 export function HubCards({ items, cta }: { items: readonly HubItem[]; cta: string }) {
+  // Η ΕΤΙΚΕΤΑ ΜΟΝΟ ΟΤΑΝ ΞΕΧΩΡΙΖΕΙ (10/12/2026). Στο /ergaleia κάθε κάρτα έγραφε
+  // «Υπολογισμός»: ίδια λέξη σε όλη την ενότητα, θόρυβος. Όπου οι ετικέτες
+  // διαφέρουν (θέματα του /odigos), μένουν.
+  const kickers = items.length > 1 && new Set(items.map(g => g.kicker)).size > 1;
   return (
     <div className="og-grid">
       {items.map((g, i) => {
@@ -67,7 +71,7 @@ export function HubCards({ items, cta }: { items: readonly HubItem[]; cta: strin
           <Link key={g.href} href={g.href} aria-labelledby={id} className={featured ? 'og-card og-featured hub-card lp-link' : 'og-card hub-card lp-link'}
             style={{ padding: featured ? '28px 28px 24px' : '24px 24px 20px', borderRadius: T.radius.card,
               border: '1px solid var(--border-subtle)', background: 'var(--bg-surface)', textDecoration: 'none' }}>
-            <span className="hub-card-k">{g.kicker}</span>
+            {kickers && <span className="hub-card-k">{g.kicker}</span>}
             <h3 id={id} style={{ margin: 0, fontSize: featured ? 22 : 18, fontWeight: 600, letterSpacing: '-0.025em', color: 'var(--text-primary)', lineHeight: 1.25 }}>{g.title}</h3>
             <span style={{ fontSize: 14, lineHeight: 1.55, color: 'var(--text-secondary)', textWrap: 'pretty' }}>{bindRefs(g.desc)}</span>
             <span aria-hidden="true" className="hub-card-go">{cta}{ARROW}</span>

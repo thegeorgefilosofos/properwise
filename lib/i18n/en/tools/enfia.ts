@@ -120,7 +120,7 @@ export const ENFIA_PAGE_EN = {
   lede: 'ENFIA is Greece’s annual tax on real estate. It depends on the floor area, the zone price, the floor and the age of the building.',
   ctaTitle: 'Own more than one property?',
   ctaBody: 'PROPERWISE estimates ENFIA across the whole portfolio, with the reduction that matches total real estate, and sends a reminder before every installment falls due.',
-  official: ['The official amount is on the AADE assessment. On ', ', with your TAXISnet credentials: '] as const,
+  official: ['The official amount is on the AADE assessment. On ', ', with TAXISnet credentials: '] as const,
 };
 
 export function enfiaFaqEn(year: number, f: {
@@ -131,12 +131,12 @@ export function enfiaFaqEn(year: number, f: {
   return [
     {
       q: 'How is ENFIA calculated?',
-      a: 'The main building tax is the floor area times the base tax of the zone, times the floor coefficient, times the age coefficient, times your ownership share. On top of that come the automatic reduction, which depends on the total value of your real estate, and the surcharge, if that value exceeds '
+      a: 'The main building tax is the floor area times the base tax of the zone, times the floor coefficient, times the age coefficient, times the ownership share. On top of that come the automatic reduction, which depends on the total value of the real estate, and the surcharge, if that value exceeds '
         + `${f.surcharge}.`,
     },
     {
-      q: 'Where do I find the zone price?',
-      a: 'On the property deed, on form E9 (the Greek register of your real estate) or on the AADE map of objective values. It is the price in euros per square meter set for the property’s area.',
+      q: 'Where is the zone price shown?',
+      a: 'On the property deed, on form E9 (the Greek real estate register) or on the AADE map of objective values. It is the price in euros per square meter set for the property’s area.',
     },
     {
       q: 'Why do newer buildings pay more?',
@@ -150,11 +150,11 @@ export function enfiaFaqEn(year: number, f: {
       a: `Yes, with criteria: a ${f.lowIncome} reduction for low income on a main home; a full exemption for families with three or more children, large families and people with a disability of 80% or more, subject to income and property limits; `
         + `a ${f.insurance} reduction for an insured home (${f.insuranceOver.pct} for a value above ${f.insuranceOver.above}). `
         + (f.small ? `${f.small.charAt(0).toUpperCase()}${f.small.slice(1)} also applies. ` : '')
-        + 'The calculator does not apply them, because they depend on details you do not give it. If you think you qualify for any of these legal reductions or exemptions, check with your accountant.',
+        + 'The calculator does not apply them, because they depend on details not entered here. Eligibility for any of these legal reductions or exemptions is confirmed by an accountant.',
     },
     {
-      q: 'Is this exactly what I will pay?',
-      a: 'No. It is an estimate for one building and assumes your total real estate is only that building. If you own other properties, plots or storage units, both the reduction and the surcharge change. The official amount comes from the AADE assessment.',
+      q: 'Is this exactly the assessed amount?',
+      a: 'No. It is an estimate for one building and assumes total real estate is only that building. With other properties, plots or storage units, both the reduction and the surcharge change. The official amount comes from the AADE assessment.',
     },
   ];
 }

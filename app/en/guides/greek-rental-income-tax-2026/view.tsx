@@ -64,7 +64,7 @@ const FAQ: EnFaq[] = [
     a: `No. Under Article 47(3) of Law 5246/2025, the new brackets apply to income from tax year ${FIRST_YEAR_NEW_BRACKETS}, declared in ${FIRST_YEAR_NEW_BRACKETS + 1}. ${OLD_YEAR} income still uses the previous brackets (${OLD.map(b => f.fn(b.rate * 100)).join(' / ')}%).`,
   },
   {
-    q: `Is all my rent taxed at ${pct(NEW[1].rate)} or ${pct(NEW[2].rate)}?`,
+    q: `Is all rent taxed at ${pct(NEW[1].rate)} or ${pct(NEW[2].rate)}?`,
     a: `No. Tax is progressive: each slice of income is taxed at its own rate. Only the amount above ${f.feWhole(THRESHOLD)} reaches ${TOP}.`,
   },
   {
@@ -72,7 +72,7 @@ const FAQ: EnFaq[] = [
     a: `No. Article 39(3)(a) of the Greek Income Tax Code presumes ${DEDUCTION} for repairs and upkeep without any receipts.`,
   },
   {
-    q: `When do I lose the ${DEDUCTION} if I collect rent in cash?`,
+    q: `When is the ${DEDUCTION} lost on rent collected in cash?`,
     a: `The bank requirement was introduced by Article 210 of Law 5222/2025, but the penalty was postponed to ${BANK_FROM} (AADE Decision A.1187/2026). For ${FIRST_YEAR_BANK_RECEIPT - 2} and ${FIRST_YEAR_BANK_RECEIPT - 1} income, the deduction applies however the rent is collected.`,
   },
   {
@@ -144,9 +144,9 @@ export default function Page() {
   return (
     <GuideShellEn el={EL} path={PATH} h1={H1} description={DESC} about="Tax on rental income in Greece"
       intro={<>
-        <p className="lg-p">If you let a property in Greece, rental income is not taxed with your salary or pension. It has its own progressive brackets, from the first euro.</p>
+        <p className="lg-p">For a property let in Greece, rental income is not taxed with salary or pension. It has its own progressive brackets, from the first euro.</p>
         <p className="lg-p">{`For income earned in tax year ${FIRST_YEAR_NEW_BRACKETS} (declared in ${FIRST_YEAR_NEW_BRACKETS + 1}), the reformed brackets of Article 8 of Law 5246/2025 apply. Rental income is declared on form E2, the schedule of property income inside the Greek income tax return (form E1), filed on myAADE, the AADE online portal.`}</p>
-        <p className="lg-p">This guide gives you the order of magnitude before you talk to your accountant.</p>
+        <p className="lg-p">This guide gives you the order of magnitude before you talk to the accountant.</p>
       </>}
       sections={sections}
       sources={[
@@ -155,7 +155,7 @@ export default function Page() {
         <>{'Collecting rent through a bank: Article 210 of '}<a href={LAW_5222_PDF} target="_blank" rel="noopener noreferrer" hrefLang="el" className="lp-link" style={LINK}>Law 5222/2025 (Government Gazette A 134/28.07.2025)</a>{`; start postponed to ${BANK_FROM} by AADE Decision A.1187/2026.`}</>,
       ]}
       faq={FAQ} faqTitle="What people ask about rental income tax"
-      cta={{ title: 'Your own rental income tax', href: '/en/rental-income-tax-calculator', action: 'Calculate the tax',
-        body: 'Enter the rent and the months. The calculation runs on your device. ENFIA is calculated separately.' }} />
+      cta={{ title: 'Rental income tax for a specific rent', href: '/en/rental-income-tax-calculator', action: 'Calculate the tax',
+        body: 'Enter the rent and the months. The calculation runs on the device. ENFIA is calculated separately.' }} />
   );
 }

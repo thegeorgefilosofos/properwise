@@ -41,7 +41,7 @@ export function yieldFaqEn(x: { deduction: string; scale: string; year: number }
   return [
     {
       q: 'What is the difference between gross and net yield?',
-      a: 'Gross yield is the annual rent divided by the property’s value. Net yield subtracts income tax, ENFIA and your running costs first. The gap between the two is often larger than owners expect.',
+      a: 'Gross yield is the annual rent divided by the property’s value. Net yield subtracts income tax, ENFIA and running costs first. The gap between the two is often larger than owners expect.',
     },
     {
       q: 'How is the tax calculated?',
@@ -49,10 +49,10 @@ export function yieldFaqEn(x: { deduction: string; scale: string; year: number }
     },
     {
       q: 'Why does other rent matter?',
-      a: 'Greek rental income is taxed on your total from all properties. Rent from another property fills the lower brackets first, so the rent from this one is taxed at a higher rate.',
+      a: 'Greek rental income is taxed on the owner’s total from all properties. Rent from another property fills the lower brackets first, so the rent from this one is taxed at a higher rate.',
     },
     {
-      q: 'What value should I enter?',
+      q: 'Which value goes in?',
       a: 'What the property is worth today, or what you would pay for it. Not the objective value used for ENFIA, which is usually lower than the market price.',
     },
   ];

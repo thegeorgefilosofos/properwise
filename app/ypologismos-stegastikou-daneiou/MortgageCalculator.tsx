@@ -335,9 +335,9 @@ export function MortgageCalculator({ market, today, cta, exampleRate }: {
             <ToolNumField id={ids.doseis} label={en ? E.debts : 'Άλλες δόσεις τον μήνα'} value={v.doseis}
               onChange={x => set('doseis', x)} unit="€"
               hint={en ? E.debtsHint : 'Καταναλωτικά, κάρτες, άλλο στεγαστικό.'}/>
-            <ToolSeg label={en ? E.first : 'Δανείζεσαι πρώτη φορά;'} value={v.proti} onChange={x => set('proti', x)}
+            <ToolSeg label={en ? E.first : 'Πρώτο στεγαστικό;'} value={v.proti} onChange={x => set('proti', x)}
               options={en ? [{ value: 'nai', label: E.yes }, { value: 'oxi', label: E.no }] : [{ value: 'nai', label: 'Ναι' }, { value: 'oxi', label: 'Όχι' }]}
-              hint={en ? E.firstHint(fpRate(DSTI_LIMIT.firstTimeBuyer * 100), fpRate(DSTI_LIMIT.other * 100)) : `Όλες οι δόσεις μαζί έως ${fpRate(DSTI_LIMIT.firstTimeBuyer * 100)} του καθαρού εισοδήματος την πρώτη φορά· έως ${fpRate(DSTI_LIMIT.other * 100)} αν έχεις ήδη ακίνητο ή είχες στεγαστικό.`}/>
+              hint={en ? E.firstHint(fpRate(DSTI_LIMIT.firstTimeBuyer * 100), fpRate(DSTI_LIMIT.other * 100)) : `Όλες οι δόσεις μαζί έως ${fpRate(DSTI_LIMIT.firstTimeBuyer * 100)} του καθαρού εισοδήματος την πρώτη φορά· έως ${fpRate(DSTI_LIMIT.other * 100)} με ήδη ακίνητο ή προηγούμενο στεγαστικό.`}/>
           </ToolFields>
         </Group>
 
@@ -379,7 +379,7 @@ export function MortgageCalculator({ market, today, cta, exampleRate }: {
           <strong style={{ color: 'var(--text-primary)' }}>Τι περιλαμβάνει και τι όχι.</strong>{' '}
           Η δόση βγαίνει με τον τύπο του τοκοχρεολυτικού δανείου, ίδια κάθε μήνα για όλη τη
           διάρκεια. Δεν περιλαμβάνει έξοδα φακέλου, εκτίμησης και προσημείωσης, ασφάλιστρα ούτε
-          αλλαγές του Euribor. Για να συγκρίνεις προσφορές, κοίτα το ΣΕΠΠΕ (συνολικό ετήσιο
+          αλλαγές του Euribor. Οι προσφορές συγκρίνονται με το ΣΕΠΠΕ (συνολικό ετήσιο
           πραγματικό ποσοστό επιβάρυνσης) που γράφει κάθε προσφορά. <EstimateNote loan /></>}
         </p>
       </div>

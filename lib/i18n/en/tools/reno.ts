@@ -61,7 +61,7 @@ export function renoFaqEn() {
     },
     {
       q: 'What if the tax is lower than the annual share?',
-      a: 'Each year’s credit cannot exceed that year’s tax, and any excess is neither refunded nor carried forward. Enter your tax for each year in the calculator to see the credit you would actually get.',
+      a: 'Each year’s credit cannot exceed that year’s tax, and any excess is neither refunded nor carried forward. With each year’s tax entered, the calculator shows the credit actually granted.',
     },
     {
       q: 'How much in materials counts?',

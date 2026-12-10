@@ -49,7 +49,7 @@ export const MORTGAGE_EN = {
   schedule: 'Interest and principal by year',
   colYear: 'Year', colInterest: 'Interest', colPrincipal: 'Principal', colBalance: 'Balance',
   onlyFirst: (n: number) => `Only the first ${n} years`, allYears: (n: number) => `All ${n} years`,
-  howMuch: 'How much can I borrow',
+  howMuch: 'Borrowing capacity',
   income: 'Net monthly income', incomeHint: 'For the household, after taxes and social security.',
   debts: 'Other monthly payments', debtsHint: 'Personal loans, cards, another mortgage.',
   first: 'First time borrowing?', yes: 'Yes', no: 'No',
@@ -84,8 +84,8 @@ export function mortgageFaqEn(x: { first: string; other: string }) {
       a: 'With the standard amortizing loan formula: the payment stays the same every month and, early on, is mostly interest. As the balance falls, more of each payment goes to principal.',
     },
     {
-      q: 'How much can I borrow on my salary in Greece?',
-      a: `The Bank of Greece caps the payment: all loan payments together up to ${x.first} of net income for first-time borrowers and ${x.other} for everyone else (Executive Committee Act 227/1/08.03.2024, from 1 Jan 2025). What counts is whether you are borrowing for the first time, not whether it is your first home.`,
+      q: 'How much can be borrowed on a salary in Greece?',
+      a: `The Bank of Greece caps the payment: all loan payments together up to ${x.first} of net income for first-time borrowers and ${x.other} for everyone else (Executive Committee Act 227/1/08.03.2024, from 1 Jan 2025). What counts is whether the borrower is borrowing for the first time, not whether it is their first home.`,
     },
     {
       q: 'Fixed or floating?',

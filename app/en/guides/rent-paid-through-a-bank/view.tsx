@@ -70,12 +70,12 @@ export function generateMetadata(): Metadata {
 
 const FAQ: EnFaq[] = [
   {
-    q: `When do I lose the ${DEDUCTION} if I take rent in cash?`,
+    q: `When is the ${DEDUCTION} lost on rent taken in cash?`,
     a: `From ${BANK_FROM} (AADE Decision A.1187/2026, Government Gazette B 5590/17.09.2026). For ${Y1} and ${Y2} income, the deduction applies however the rent is collected.`,
   },
   {
-    q: 'How much more tax do I pay with cash?',
-    a: `The deduction you lose, ${DEDUCTION} of gross rent, is taxed at your bracket’s rate. With ${f.feWhole(EX.monthly)} a month and the ${FIRST_YEAR_NEW_BRACKETS} brackets, the tax rises from ${f.feWhole(EX.tax)} to ${f.feWhole(EX.taxCash)}, or ${f.feWhole(EX.diff)} a year. With ${f.feWhole(EX_HIGH.monthly)} a month the difference reaches ${f.feWhole(EX_HIGH.diff)}.`,
+    q: 'How much more tax is due with cash?',
+    a: `The lost deduction, ${DEDUCTION} of gross rent, is taxed at the owner’s bracket rate. With ${f.feWhole(EX.monthly)} a month and the ${FIRST_YEAR_NEW_BRACKETS} brackets, the tax rises from ${f.feWhole(EX.tax)} to ${f.feWhole(EX.taxCash)}, or ${f.feWhole(EX.diff)} a year. With ${f.feWhole(EX_HIGH.monthly)} a month the difference reaches ${f.feWhole(EX_HIGH.diff)}.`,
   },
   {
     q: 'Does a payment through IRIS count?',
@@ -117,7 +117,7 @@ export default function Page() {
           <li><strong style={STRONG}>1 October 2026:</strong>{' the first postponement, under Article 48 of Law 5294/2026.'}</li>
           <li><strong style={STRONG}>{`${BANK_FROM}:`}</strong>{' the current start, under Decision A.1187/2026.'}</li>
         </ul>
-        <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{`For ${FIRST_YEAR_BANK_RECEIPT}, the penalty covers rent collected in cash from ${BANK_FROM}. How the year is split on the tax return is something to confirm with your accountant.`}</div>
+        <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{`For ${FIRST_YEAR_BANK_RECEIPT}, the penalty covers rent collected in cash from ${BANK_FROM}. How the year is split on the tax return is something to confirm with an accountant.`}</div>
       </>,
     },
     {
@@ -125,11 +125,11 @@ export default function Page() {
       body: <>
         <p className="lg-p">The law asks for rent to be paid by electronic or bank means into a landlord’s account declared to AADE. In practice:</p>
         <ul className="lg-ul">
-          <li>A deposit of the rent into your account.</li>
+          <li>A deposit of the rent into the landlord’s account.</li>
           <li>A bank transfer from the tenant’s account.</li>
           <li>A payment through IRIS, Greece’s real-time instant payment system.</li>
         </ul>
-        <p className="lg-p">Cash in hand doesn’t meet the condition. If you’re not sure whether another way of paying meets it, check with your accountant.</p>
+        <p className="lg-p">Cash in hand doesn’t meet the condition. If you’re not sure whether another way of paying meets it, check with an accountant.</p>
       </>,
     },
     {
@@ -155,18 +155,18 @@ export default function Page() {
           <li><strong style={STRONG}>{`Difference: ${f.feWhole(EX.diff)} a year.`}</strong>{` That is the ${f.feWhole(EX.deduction)} deduction taxed at ${pct(EX.rateCash)}. Tax as a share of gross rent rises from ${f.fpRate(EX.eff)} to ${f.fpRate(EX.effCash)}.`}</li>
         </ul>
         <p className="lg-p">{`The cost grows with the bracket. With rent of ${f.feWhole(EX_HIGH.monthly)} a month (${f.feWhole(EX_HIGH.gross)} gross), taxable income is ${f.feWhole(EX_HIGH.taxable)} with the deduction and ${f.feWhole(EX_HIGH.gross)} without it. The tax goes from ${f.feWhole(EX_HIGH.tax)} to ${f.feWhole(EX_HIGH.taxCash)}, ${f.feWhole(EX_HIGH.diff)} more: the ${f.feWhole(EX_HIGH.deduction)} deduction is now taxed at ${pct(EX_HIGH.rateCash)}.`}</p>
-        <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{`The amounts use the ${FIRST_YEAR_NEW_BRACKETS} brackets. If the brackets change for ${FIRST_YEAR_NEW_BRACKETS + 1} income, the amounts change too. If you have other rents, the deduction you lose is taxed at your own marginal bracket.`}</div>
+        <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{`The amounts use the ${FIRST_YEAR_NEW_BRACKETS} brackets. If the brackets change for ${FIRST_YEAR_NEW_BRACKETS + 1} income, the amounts change too. With other rents, the lost deduction is taxed at the owner’s marginal bracket.`}</div>
       </>,
     },
     {
       id: 'next-steps', over: '6. In practice', title: 'What to do now',
       body: <>
         <ul className="lg-ul">
-          <li>Ask your tenant to pay the rent into an account or through IRIS.</li>
+          <li>An agreement with the tenant to pay the rent into an account or through IRIS.</li>
           <li>Give them the IBAN of the account you collect rent into.</li>
-          <li>Make sure the account is declared to AADE. How to declare it is something to confirm with your accountant.</li>
+          <li>Make sure the account is declared to AADE. How to declare it is something to confirm with an accountant.</li>
           <li>Keep proof for every rent payment: the account statement or the deposit slip.</li>
-          <li>{`If your tenant pays in cash today, agree the change with them before ${BANK_FROM}.`}</li>
+          <li>{`If the tenant pays in cash today, the change is agreed before ${BANK_FROM}.`}</li>
         </ul>
       </>,
     },
@@ -175,7 +175,7 @@ export default function Page() {
     <GuideShellEn el={EL} path={PATH} h1={H1} description={DESC} about={`Collecting residential rent through a bank and the ${DEDUCTION} standard deduction in Greek income tax`}
       intro={<>
         <p className="lg-p">{`From ${BANK_FROM}, the ${DEDUCTION} standard deduction on residential rent applies only if the rent is paid by bank or electronic means. A landlord who takes the rent in cash loses the deduction and is taxed on all of the rent instead of ${TAXED}.`}</p>
-        <p className="lg-p">{`The rule was passed in 2025 and its start date has been moved twice. For ${Y1} and ${Y2} income, the deduction applies however the rent is collected. This guide explains what changes, what it costs in euros and what to ask your tenant before it starts.`}</p>
+        <p className="lg-p">{`The rule was passed in 2025 and its start date has been moved twice. For ${Y1} and ${Y2} income, the deduction applies however the rent is collected. This guide explains what changes, what it costs in euros and what to ask the tenant before it starts.`}</p>
       </>}
       sections={sections}
       sources={[
@@ -185,7 +185,7 @@ export default function Page() {
         <>{`Rental income brackets ${FIRST_YEAR_NEW_BRACKETS} (${scale(NEW)}, top rate above ${THRESHOLD}): Article 8 of `}<a href={LAW_5246_PDF} target="_blank" rel="noopener noreferrer" hrefLang="el" className="lp-link" style={LINK}>Law 5246/2025 (Government Gazette A 198/11.11.2025)</a>{'.'}</>,
       ]}
       faq={FAQ} faqTitle="What people ask about rent through a bank"
-      cta={{ title: 'Your own rental income tax', href: '/en/rental-income-tax-calculator', action: 'Calculate the tax',
-        body: 'Enter the rent and the months. The calculation runs on your device.' }} />
+      cta={{ title: 'Rental income tax for a specific rent', href: '/en/rental-income-tax-calculator', action: 'Calculate the tax',
+        body: 'Enter the rent and the months. The calculation runs on the device.' }} />
   );
 }

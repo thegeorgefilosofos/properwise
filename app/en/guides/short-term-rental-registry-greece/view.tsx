@@ -43,11 +43,11 @@ export function generateMetadata(): Metadata {
 }
 
 const FAQ: EnFaq[] = [
-  { q: 'I’m buying an apartment with an AMA in central Athens. Can I keep letting it short-term?', a: `Not with the seller’s AMA. In ${ATHENS_AREA}, where new registrations are frozen until ${ATHENS_TO}, a sale removes the property from the registry, and the new owner can’t register it again while the freeze lasts.` },
-  { q: 'Does the same apply to a gift or an inheritance?', a: 'To a gift, yes: it is a transfer between living persons, like a sale. In the freeze zones the property is removed from the registry and the recipient can’t register it again while the restriction lasts. Inheritance is not covered by that removal. For your own case, ask your accountant or notary.' },
+  { q: 'Does short-term letting continue after buying an apartment with an AMA in central Athens?', a: `Not with the seller’s AMA. In ${ATHENS_AREA}, where new registrations are frozen until ${ATHENS_TO}, a sale removes the property from the registry, and the new owner can’t register it again while the freeze lasts.` },
+  { q: 'Does the same apply to a gift or an inheritance?', a: 'To a gift, yes: it is a transfer between living persons, like a sale. In the freeze zones the property is removed from the registry and the recipient can’t register it again while the restriction lasts. Inheritance is not covered by that removal. For a specific case, an accountant or notary has the answer.' },
   { q: 'Is having an AMA enough, or must it appear in the listing?', a: `It must appear in every listing, on Airbnb, Booking or any other platform. Not showing the AMA is penalized like not registering: a fine of ${SHARE} of the year’s gross income, at least ${FINE}, doubled for a new violation within a year of the fine being imposed.` },
   { q: 'What is the fine for a missing safety requirement?', a: `${FINE}. If a new inspection within a year of the fine being served finds another violation, the fine doubles; for each further identical violation it quadruples.` },
-  { q: 'What do I file every month?', a: 'The Short-Term Stay Declaration for the previous month’s departures, by the 20th. You also pay over to AADE the climate crisis resilience fee you collected, by the end of the following month.' },
+  { q: 'What is filed every month?', a: 'The Short-Term Stay Declaration for the previous month’s departures, by the 20th. You also pay over to AADE the climate crisis resilience fee you collected, by the end of the following month.' },
 ];
 
 const P = { color: 'var(--text-primary)' } as const;

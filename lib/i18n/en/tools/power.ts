@@ -130,7 +130,7 @@ export const POWER_EN = {
     `The amount is the supplier’s charge (standing charge and energy) plus the ETMEAR renewables levy (${etmear} per kWh), with ${vat} VAT on both. `
     + `For fixed-amount packages it counts the package amount with ${vat} VAT and the overage charge where it is on record. `
     + 'It doesn’t include network charges (HEDNO, IPTO), public service charges, excise duty, municipal fees or the ERT broadcasting fee: '
-    + 'they are the same whichever provider you choose, so they don’t change the ranking, but your bill will be higher. '
+    + 'they are the same with every provider, so they don’t change the ranking, but the bill will be higher. '
     + 'Per-kWh prices and standing charges in the rows exclude VAT. Where there is a loyalty discount, the discounted price counts; '
     + 'promotional prices don’t. Dynamic tariffs, student tariffs and tariffs settled twice a year are not compared. It is an ',
   scopeStrong: 'estimate',
@@ -156,7 +156,7 @@ export function powerFaqEn(x: { vat: string; etmear: string; maxAgeDays: number 
     },
     {
       q: 'What does the amount include?',
-      a: `The supplier’s charge, meaning the standing charge and energy, plus the ETMEAR renewables levy (${x.etmear} per kWh) and ${x.vat} VAT. It doesn’t include network charges, public service charges, excise duty, municipal fees or the ERT broadcasting fee. Those are the same with every provider, so they don’t change the ranking, but your bill will be higher than the amount shown.`,
+      a: `The supplier’s charge, meaning the standing charge and energy, plus the ETMEAR renewables levy (${x.etmear} per kWh) and ${x.vat} VAT. It doesn’t include network charges, public service charges, excise duty, municipal fees or the ERT broadcasting fee. Those are the same with every provider, so they don’t change the ranking, but the bill will be higher than the amount shown.`,
     },
     {
       q: 'How current are the prices?',
@@ -164,7 +164,7 @@ export function powerFaqEn(x: { vat: string; etmear: string; maxAgeDays: number 
     },
     {
       q: 'Where is usage shown?',
-      a: 'On your electricity bill, in the kWh for the period. If the bill is an estimate, use the settlement bill, which comes from an actual meter reading. If you have the yearly figure, enter it, choose “Per year” and the page spreads it evenly over twelve months.',
+      a: 'On the electricity bill, in the kWh for the period. If the bill is an estimate, the settlement bill applies, as it comes from an actual meter reading. With a yearly figure, “Per year” spreads it evenly over twelve months.',
     },
   ];
 }

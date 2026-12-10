@@ -160,7 +160,7 @@ export function ApodosiCalculator({ year, today, cta }: {
           {/* ΤΟ 5% ΔΕΝ ΣΥΜΠΛΗΡΩΝΕΤΑΙ ΕΔΩ: είναι η τεκμαρτή ΕΚΠΤΩΣΗ του φόρου, όχι
               εκτίμηση του τι ξοδεύεις. Η έκπτωση μπαίνει ήδη στον φόρο. */}
           <ToolNumField id={ids.dapanes} label={en ? E.expenses : 'Δαπάνες τον χρόνο'} value={v.dapanes} onChange={x => set('dapanes', x)} unit="€"
-            hint={en ? E.expensesHint : 'Συντήρηση, ασφάλιση, κοινόχρηστα που πληρώνεις εσύ.'}/>
+            hint={en ? E.expensesHint : 'Συντήρηση, ασφάλιση, κοινόχρηστα που βαρύνουν τον ιδιοκτήτη.'}/>
           {/* Ακαθάριστα· και ανεβάζουν το κλιμάκιο ΑΥΤΟΥ του ακινήτου. */}
           <ToolNumField id={ids.alla} label={en ? E.other : 'Άλλα ενοίκια τον χρόνο'} value={v.alla} onChange={x => set('alla', x)} unit="€"
             hint={en ? E.otherHint : 'Ακαθάριστα, από τα υπόλοιπα ακίνητα. Ανεβάζουν το κλιμάκιο αυτού εδώ.'}/>
@@ -217,8 +217,8 @@ export function ApodosiCalculator({ year, today, cta }: {
           </>
         ) : (
           <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: 'var(--text-secondary)' }}>
-            {en ? E.needValue : <>Η απόδοση χρειάζεται αξία. Με το ποσό που αξίζει ή που θα δώσεις για το
-            ακίνητο, τα υπόλοιπα βγαίνουν από μόνα τους.</>}
+            {en ? E.needValue : <>Η απόδοση χρειάζεται αξία. Με την αξία ή την τιμή αγοράς του
+            ακινήτου, τα υπόλοιπα βγαίνουν από μόνα τους.</>}
           </p>
         )}
 

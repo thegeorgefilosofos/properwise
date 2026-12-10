@@ -91,7 +91,7 @@ for (const l of spitiMou3ReportedLines()) ok(`το πλαίσιο έχει: ${l.
 ok('το πλαίσιο έχει την επιφύλαξη και την πηγή', html.includes(spitiMou3ReportedCaveat()) && html.includes(R.source.url));
 ok('η σελίδα δείχνει πότε ελέγχθηκε', html.includes('θα ενημερωθεί όταν δημοσιευτεί η ΚΥΑ'));
 ok('σύνδεσμος στον υπολογιστή στεγαστικού', html.includes('href="/ypologismos-stegastikou-daneiou"'));
-ok('η υπογραφή της ομάδας', html.includes('Ομάδα Properwise'));
+ok('η υπογραφή της ομάδας', html.includes('Ομάδα PROPERWISE'));
 const ld = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)]
   .map(m => JSON.parse(m[1]) as { '@graph'?: { '@type': string; mainEntity?: { name: string }[] }[] });
 const faqLd = ld.flatMap(x => x['@graph'] ?? []).find(n => n['@type'] === 'FAQPage');

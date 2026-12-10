@@ -81,7 +81,7 @@ export const E2_EN = {
   gross: 'Gross income on E2', monthsLabel: 'Months', code: 'E1 code', none: 'none',
   say: (gross: string, months: string, code?: string) => `Gross ${gross}, ${months} months${code ? `, E1 code ${code}` : ''}.`,
   caption: 'The columns of form E2, in the order of the form',
-  colHead: 'Column', valueHead: 'What you enter', empty: 'blank',
+  colHead: 'Column', valueHead: 'Value', empty: 'blank',
   ownPapers: {
     2: 'The property’s address, as on form E9.',
     6: 'The tenant’s name, from the lease.',
@@ -110,14 +110,14 @@ export function e2FaqEn(x: { rent: string; months: string; gross: string; home: 
   return [
     {
       q: 'What goes in column 13?',
-      a: `The gross income for your own share: monthly rent times months times your share. An apartment let at ${x.rent} from March, half yours: ${x.months} months, and ${x.gross} in column 13.`,
+      a: `The gross income for the ownership share: monthly rent times months times the share. An apartment let at ${x.rent} from March, with a 50% share: ${x.months} months, and ${x.gross} in column 13.`,
     },
     {
       q: 'Which E1 code does the rent go to?',
-      a: `It depends on the type: a home goes to code ${x.home.code} (${x.home.spouse} for a spouse), a shop or office to ${x.shop.code} (${x.shop.spouse}). The first code is the taxpayer’s, the second the spouse’s; your accountant checks the amounts before filing.`,
+      a: `It depends on the type: a home goes to code ${x.home.code} (${x.home.spouse} for a spouse), a shop or office to ${x.shop.code} (${x.shop.spouse}). The first code is the taxpayer’s, the second the spouse’s; the accountant checks the amounts before filing.`,
     },
     {
-      q: 'What do I enter for a vacant property or one I use myself?',
+      q: 'What is entered for a vacant or owner-occupied property?',
       a: `In column 17, “${x.vacant}” (vacant) for an empty property or “${x.ownUse}” (own use) for the time you use it yourself, with no rent and no code on E1.`,
     },
     {
@@ -125,8 +125,8 @@ export function e2FaqEn(x: { rent: string; months: string; gross: string; home: 
       a: `Column 17 says “${x.shortTerm}” (short-term rental), and the gross income is the total of the stays, not a monthly rent. This guide doesn’t ask for them; the short-term vs long-term calculator shows what they leave you with.`,
     },
     {
-      q: 'Where do I enter the property’s expenses?',
-      a: 'Nowhere on E2. The standard deduction for expenses is applied automatically when the tax is assessed. Renovation costs that reduce your tax are declared separately, under their own E1 codes.',
+      q: 'Where are the property’s expenses entered?',
+      a: 'Nowhere on E2. The standard deduction for expenses is applied automatically when the tax is assessed. Renovation costs that reduce the tax are declared separately, under their own E1 codes.',
     },
   ];
 }

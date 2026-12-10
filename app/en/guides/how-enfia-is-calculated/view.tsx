@@ -59,15 +59,15 @@ const EX_RES = estimateENFIA({ sqm: EX.sqm, zone: EX_ZONE, floor: EX.floor, age:
 
 const FAQ: EnFaq[] = [
   {
-    q: 'Does ENFIA depend on my income?',
-    a: 'Not for the calculation. ENFIA is a tax on ownership: it comes from the property’s features (zone price, floor area, age, floor) and the total value of your real estate, not your income. Income matters only for some reductions and exemptions. You pay it even if the property is empty.',
+    q: 'Does ENFIA depend on income?',
+    a: 'Not for the calculation. ENFIA is a tax on ownership: it comes from the property’s features (zone price, floor area, age, floor) and the total value of the real estate, not income. Income matters only for some reductions and exemptions. You pay it even if the property is empty.',
   },
   {
     q: 'What is the zone price?',
-    a: `The objective value per square meter set for the area in AADE’s tables of objective values. It places the property in a band with a base tax per m² from ${f.feRate(Math.min(...ZONE_TAXES))} to ${f.feRate(Math.max(...ZONE_TAXES))}. You find it on the deed, on form E9 (your property register at AADE) or on the map of objective values.`,
+    a: `The objective value per square meter set for the area in AADE’s tables of objective values. It places the property in a band with a base tax per m² from ${f.feRate(Math.min(...ZONE_TAXES))} to ${f.feRate(Math.max(...ZONE_TAXES))}. You find it on the deed, on form E9 (the property register at AADE) or on the map of objective values.`,
   },
   {
-    q: 'Do I pay less if my home is insured?',
+    q: 'Is ENFIA lower for an insured home?',
     a: `Yes, if the home was insured against earthquake, fire and flood for at least three months of the previous year. For a full year, the reduction is ${pct(INSURANCE.pct)} (home value up to ${f.feWhole(INS_OVER.above)}) or ${pct(INS_OVER.pct)} (above). It needs an application on AADE’s myPROPERTY by each year’s deadline.`,
   },
   {
@@ -128,7 +128,7 @@ export default function Page() {
           <li><strong style={{ color: 'var(--text-primary)' }}>Low income (main home):</strong>{` ${pct(LOW_INCOME.pct)}, subject to income and property limits.`}</li>
           <li><strong style={{ color: 'var(--text-primary)' }}>Families with three or more children, disability of 80% or more:</strong>{` full exemption (${pct(LARGE_FAMILY.pct)}), subject to income and property limits.`}</li>
         </ul>
-        <p className="lg-p">If you think you qualify, check with your accountant before the assessment is issued.</p>
+        <p className="lg-p">If you think you qualify, check with an accountant before the assessment is issued.</p>
       </>,
     },
     {
@@ -142,7 +142,7 @@ export default function Page() {
   return (
     <GuideShellEn el={EL} path={PATH} h1={H1} description={DESC} about="ENFIA, the Greek unified property tax, and how it is calculated"
       intro={<>
-        <p className="lg-p">ENFIA (the Unified Property Ownership Tax) is a tax on ownership: you pay it every year because you own the property, whether you let it or it stands empty. AADE, Greece’s tax authority, calculates it from your property register (form E9).</p>
+        <p className="lg-p">ENFIA (the Unified Property Ownership Tax) is a tax on ownership: you pay it every year because you own the property, whether you let it or it stands empty. AADE, Greece’s tax authority, calculates it from the property register (form E9).</p>
         <p className="lg-p">This guide shows the formula, the coefficients and a worked example. The full formula also has coefficients for frontage and size, so the result is an estimate.</p>
       </>}
       sections={sections}
@@ -155,7 +155,7 @@ export default function Page() {
         'Insured home reduction: AADE Decision A.1005/2026.',
       ]}
       faq={FAQ} faqTitle="What people ask about ENFIA"
-      cta={{ title: 'ENFIA on your own property', href: '/en/enfia-calculator', action: 'Calculate ENFIA',
-        body: 'Enter floor area, zone price, age and floor. The calculation runs on your device.' }} />
+      cta={{ title: 'ENFIA on a specific property', href: '/en/enfia-calculator', action: 'Calculate ENFIA',
+        body: 'Enter floor area, zone price, age and floor. The calculation runs on the device.' }} />
   );
 }

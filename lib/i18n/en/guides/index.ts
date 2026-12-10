@@ -49,7 +49,7 @@ const GUIDES_EN: readonly EnGuide[] = [
   {
     el: '/odigos/ekptosi-forou-anakainisis', topic: 'enfia',
     title: 'Greek renovation tax credit',
-    desc: 'How the Article 39B credit cuts your income tax, the conditions on payment and invoices, and how it differs from Anakainizo 2026.',
+    desc: 'How the Article 39B credit cuts income tax, the conditions on payment and invoices, and how it differs from Anakainizo 2026.',
   },
   {
     el: '/odigos/enoikio-meso-trapezas', topic: 'enoikia',

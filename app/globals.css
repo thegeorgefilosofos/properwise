@@ -9723,3 +9723,14 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    στο γκρι, όπως οι ετικέτες της αρχικής. Το κείμενο των όρων δεν αλλάζει. */
 :is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main:not(.pf-read) .lg-part { font-size: 11px; line-height: 16px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-tertiary); }
 :is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main:not(.pf-read) .lg-h-n { color: var(--text-tertiary); font-weight: 500; }
+
+/* Η κεφαλίδα του οδηγού (GuideUpdated): δύο ήσυχες γραμμές στο τρίτο γκρι. */
+.gd-meta { margin: 0 0 20px; font-size: 12px; line-height: 1.7; color: var(--text-tertiary); }
+.gd-meta p { margin: 0; }
+.gd-meta a { color: var(--text-secondary); font-weight: 500; text-decoration: underline; text-decoration-color: var(--hm-hair); text-underline-offset: 3px; }
+.gd-meta a:hover { color: var(--text-primary); text-decoration-color: currentColor; }
+
+/* Η σύντομη απάντηση: λίγο μεγαλύτερη από το σώμα στην οθόνη, ίση με το σώμα στο
+   τηλέφωνο, όπου 18 εικ. σε στενή στήλη έφτιαχναν τοίχο δεκατριών γραμμών. */
+.gd-answer-p { margin: 0; font-size: 18px; line-height: 1.6; color: var(--text-primary); text-wrap: pretty; }
+@media (max-width: 640px) { .gd-answer-p { font-size: 16px; line-height: 1.65; } }

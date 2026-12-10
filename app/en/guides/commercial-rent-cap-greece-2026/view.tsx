@@ -57,11 +57,11 @@ const FAQ: EnFaq[] = [
     a: `No. The cap applies only to existing commercial leases under Presidential Decree 34/1995. In ${YEAR} there is no general state cap on residential rents; there, an increase needs an explicit rent review clause in the lease or a new agreement the tenant accepts.`,
   },
   {
-    q: `What if my lease says ${f.fpRate(EX.clause)}?`,
+    q: `What if the lease says ${f.fpRate(EX.clause)}?`,
     a: `In ${YEAR} the increase cannot exceed ${CAP_PCT} of the ${BASE_YEAR} rent. With rent of ${f.feWhole(EX.rent)}, the new rent goes up to ${f.feWhole(R.newRent)}, not ${f.feWhole(R.uncappedRent)}. If the clause gives less than ${CAP_PCT}, the clause applies.`,
   },
   {
-    q: `Does it apply to a lease I sign in ${YEAR}?`,
+    q: `Does it apply to a lease signed in ${YEAR}?`,
     a: `No. On a new lease signed in ${YEAR}, the rent is set freely.`,
   },
   {

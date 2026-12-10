@@ -82,7 +82,7 @@ export const RENT_PAGE_EN = {
   // Η διαδρομή του lib/tax/aade.ts (AADE_DESTINATIONS.income), με τα ονόματα
   // του μενού μεταφρασμένα: η πύλη είναι μόνο στα ελληνικά.
   fileSteps: (portal: string) => [
-    `On ${portal}, the online portal of AADE (Greece’s tax authority), with your TAXISnet credentials: Applications · Personal Income Tax Return · form E2 is completed inside the return. The portal is in Greek.`,
+    `On ${portal}, the online portal of AADE (Greece’s tax authority), with TAXISnet credentials: Applications · Personal Income Tax Return · form E2 is completed inside the return. The portal is in Greek.`,
     'The lease table on E2 comes pre-filled from lease declarations and platform data. Check every row: address, tenant, months, monthly rent and gross amount.',
     'Each lease of the year is one row. For a co-owned property, each owner declares only their share on their own E2: the gross amount is the rent times the share.',
   ],
@@ -95,14 +95,14 @@ export function rentFaqEn(x: {
   return [
     {
       q: `How is rental income taxed in Greece from ${x.firstYear}?`,
-      a: `With its own progressive brackets, separate from salaries: ${x.scaleWords}. Each bracket is taxed only on the income inside it, not your whole income at the top rate.`,
+      a: `With its own progressive brackets, separate from salaries: ${x.scaleWords}. Each bracket is taxed only on the income inside it, not the whole income at the top rate.`,
     },
     {
       q: `What is the ${x.deduction} standard deduction?`,
       a: `Greek law presumes expenses of ${x.deduction} of the gross rental income, with no receipts needed. Tax is calculated on the remaining ${x.taxedShare}.`,
     },
     {
-      q: 'What changes if I collect rent in cash?',
+      q: 'What changes when rent is collected in cash?',
       a: `Under Law 5222/2025 (Article 210), the ${x.deduction} standard deduction applies only if rent is paid electronically or through a bank; in cash, tax is calculated on 100% instead of ${x.taxedShare}. `
         + `The penalty starts on ${x.bankFrom} (AADE Decision A.1187/2026): for ${x.bankYear - 2} and ${x.bankYear - 1} income the deduction applies however the rent is collected.`,
     },

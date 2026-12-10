@@ -292,7 +292,7 @@ export function AdjustCalculator({ today, cta }: {
       {ready && first && (
         <p className="po-noprint" style={{ ...NOTE, marginTop: T.sp.lg }}>
           {en ? E.taxLead(fe(first.to), fe(first.to * 12)) : `Με ${fe(first.to)} τον μήνα το ενοίκιο φτάνει τα ${fe(first.to * 12)} τον χρόνο. `}
-          <Link href={taxHref} className="lp-link po-tap" style={LINK}>{en ? E.taxLink : 'Τι φόρο θα πληρώσεις με το νέο μίσθωμα'}</Link>
+          <Link href={taxHref} className="lp-link po-tap" style={LINK}>{en ? E.taxLink : 'Ο φόρος με το νέο μίσθωμα'}</Link>
         </p>
       )}
 

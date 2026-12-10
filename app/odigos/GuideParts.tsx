@@ -31,7 +31,6 @@ import { hubsOfGuide, hubPath, METHOD_PATH, METHOD_LABEL } from '../thema/hubs';
 const HUB = { href: '/odigos', label: 'Οδηγοί' } as const;
 
 /** Η υπογραφή των οδηγών, η ίδια με των υπολογιστών (app/toolSeo.tsx). */
-const GUIDE_AUTHOR = 'Ομάδα Properwise';
 
 /** Μια ερώτηση με προαιρετικό σύνδεσμο κάτω από την απάντηση (όχι στο σχήμα). */
 export type GuideFaqItem = { q: string; a: string; link?: { href: string; label: string } };
@@ -110,31 +109,31 @@ function GuideRail({ sections, cta }: GuideRailProps) {
  */
 export function GuideUpdated({ guide }: { guide: Guide }) {
   return (
-    <>
-    {/* Η ΥΠΟΓΡΑΦΗ ΣΕ ΚΑΘΕ ΟΔΗΓΟ (14/11/2026). Την είχε μόνο ο οδηγός Airbnb, με
-        το χέρι. Η ίδια υπογραφή με τους υπολογιστές (app/toolSeo.tsx) και ο ίδιος
-        οργανισμός με το `author` του σχήματος (`guideJsonLd`). Δεν λέει ότι
-        έλεγξε δικηγόρος ή λογιστής: δεν έχει γίνει τέτοιος έλεγχος. */}
-    <p style={{ fontSize: 13, color: 'var(--text-tertiary)', margin: '0 0 4px' }}>
-      Κείμενο: {GUIDE_AUTHOR}
-    </p>
-    <p style={{ fontSize: 13, color: 'var(--text-tertiary)', margin: '0 0 4px' }}>
-      Τελευταία ενημέρωση: <time dateTime={guide.updated}>{grDate(guide.updated)}</time>
-      {/* Η ημέρα ελέγχου των πηγών, μόνο όταν ο οδηγός τη δηλώνει. */}
-      {guide.checkedAt && <>
+    // ΔΥΟ ΗΣΥΧΕΣ ΓΡΑΜΜΕΣ, ΟΧΙ ΤΡΕΙΣ (10/12/2026). Η υπογραφή «Κείμενο: …» δεν
+    // έλεγε κάτι που δεν λέει ήδη το `author` του σχήματος (`guideJsonLd`) και
+    // πρόσθετε μία γραμμή πριν από την απάντηση. Οι σύνδεσμοι είναι στο χρώμα
+    // του κειμένου, όχι μπλε έντονοι: η κεφαλίδα δεν ανταγωνίζεται τον τίτλο.
+    // Δεν λέει ότι έλεγξε δικηγόρος ή λογιστής: δεν έχει γίνει τέτοιος έλεγχος.
+    <div className="gd-meta">
+      <p>
+        Ενημέρωση <time dateTime={guide.updated}>{grDate(guide.updated)}</time>
+        {/* Η ημέρα ελέγχου των πηγών, μόνο όταν ο οδηγός τη δηλώνει. */}
+        {guide.checkedAt && <>
+          {'\u00a0· '}
+          Έλεγχος πηγών <time dateTime={guide.checkedAt}>{grDate(guide.checkedAt)}</time>
+        </>}
+        {/* Το «·» κολλά στην ημερομηνία: στο κινητό έμενε μόνο του στην αρχή της
+            δεύτερης γραμμής, πριν από το «Πηγές». */}
         {'\u00a0· '}
-        Έλεγχος πηγών: <time dateTime={guide.checkedAt}>{grDate(guide.checkedAt)}</time>
-      </>}
-      {/* Το «·» κολλά στην ημερομηνία: στο κινητό έμενε μόνο του στην αρχή της
-          δεύτερης γραμμής, πριν από το «Πηγές». */}
-      {'\u00a0· '}
-      {/* Μία λέξη που δεν σπάει: το «Νομική / βάση και πηγές» κοβόταν στα 390. */}
-      <a href={`#${SOURCES_SECTION.id}`} className="lp-link" style={{ ...LINK_STYLE, whiteSpace: 'nowrap' }}>Πηγές</a>
-    </p>
-    <GuideBasis guide={guide} />
-    </>
+        <a href={`#${SOURCES_SECTION.id}`} className="lp-link" style={META_LINK}>Πηγές</a>
+      </p>
+      <GuideBasis guide={guide} />
+    </div>
   );
 }
+
+/** Οι σύνδεσμοι της κεφαλίδας του οδηγού: στο χρώμα του κειμένου, με λεπτή υπογράμμιση. */
+const META_LINK: CSSProperties = { color: 'var(--text-secondary)', fontWeight: 500, whiteSpace: 'nowrap' };
 
 /**
  * Η ΝΟΜΙΚΗ ΒΑΣΗ ΚΑΙ Ο ΕΛΕΓΧΟΣ ΤΗΣ, ΣΤΗΝ ΚΕΦΑΛΙΔΑ (17/11/2026). Οι πηγές ζούσαν
@@ -151,20 +150,20 @@ function GuideBasis({ guide }: { guide: Guide }) {
   const hub = hubsOfGuide(guide.href)[0];
   const dot = '\u00a0· ';
   return (
-    <p style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--text-tertiary)', margin: '0 0 18px' }}>
+    <p>
       {sources.length > 0 && <>
         {'Νομική βάση: '}
         {sources.map((x, i) => (
           <span key={x.source}>
             {i > 0 && ', '}
-            <a href={x.href} target="_blank" rel="noopener noreferrer" className="lp-link" style={{ ...LINK_STYLE, whiteSpace: 'nowrap' }}>{x.source}</a>
+            <a href={x.href} target="_blank" rel="noopener noreferrer" className="lp-link" style={META_LINK}>{x.source}</a>
           </span>
         ))}
       </>}
-      {checked && <>{dot}<span style={{ whiteSpace: 'nowrap' }}>Έλεγχος κανόνων: <time dateTime={checked}>{grDate(checked)}</time></span></>}
-      {hub && <>{dot}<Link href={hubPath(hub)} className="lp-link" style={{ ...LINK_STYLE, whiteSpace: 'nowrap' }}>{`Θέμα: ${hub.label}`}</Link></>}
+      {checked && <>{dot}<span style={{ whiteSpace: 'nowrap' }}>Έλεγχος κανόνων <time dateTime={checked}>{grDate(checked)}</time></span></>}
+      {hub && <>{dot}<Link href={hubPath(hub)} className="lp-link" style={META_LINK}>{hub.label}</Link></>}
       {dot}
-      <Link href={METHOD_PATH} className="lp-link" style={{ ...LINK_STYLE, whiteSpace: 'nowrap' }}>{METHOD_LABEL}</Link>
+      <Link href={METHOD_PATH} className="lp-link" style={META_LINK}>{METHOD_LABEL}</Link>
     </p>
   );
 }
@@ -185,9 +184,7 @@ export function GuideQuickAnswer({ children }: { children: ReactNode }) {
       margin: `0 0 ${T.sp.xl}px`, padding: `${T.sp.lg}px 0 0`, borderTop: '1px solid var(--text-primary)',
     }}>
       <div className="gd-answer-k">Σύντομη απάντηση</div>
-      <p style={{ margin: 0, fontSize: 18, lineHeight: 1.6, color: 'var(--text-primary)', textWrap: 'pretty' }}>
-        {children}
-      </p>
+      <p className="gd-answer-p">{children}</p>
     </section>
   );
 }

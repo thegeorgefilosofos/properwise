@@ -183,15 +183,15 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
             : [{ value: 'even', label: 'Όλο τον χρόνο' }, { value: 'high', label: 'Κυρίως το καλοκαίρι' }]}
           hint={en ? (input.season === 'high' ? E.seasonHigh(HIGH_SEASON_NIGHTS, feWhole(levyRates.high)) : E.seasonEven(feWhole(levyRates.high), feWhole(levyRates.low)))
             : input.season === 'high'
-            ? `Οι κρατήσεις πέφτουν πρώτα στους επτά μήνες της υψηλής περιόδου, δηλαδή έως ${HIGH_SEASON_NIGHTS} διανυκτερεύσεις, όπου το τέλος είναι ${feWhole(levyRates.high)} τη διανυκτέρευση. Αλλάζει τι πληρώνει ο επισκέπτης, όχι τι κρατάς εσύ.`
+            ? `Οι κρατήσεις πέφτουν πρώτα στους επτά μήνες της υψηλής περιόδου, δηλαδή έως ${HIGH_SEASON_NIGHTS} διανυκτερεύσεις, όπου το τέλος είναι ${feWhole(levyRates.high)} τη διανυκτέρευση. Αλλάζει τι πληρώνει ο επισκέπτης, όχι τι κρατά ο οικοδεσπότης.`
             : `Οι κρατήσεις μοιράζονται ισομερώς στους δώδεκα μήνες. Το τέλος είναι ${feWhole(levyRates.high)} τη διανυκτέρευση από Απρίλιο ως Οκτώβριο και ${feWhole(levyRates.low)} τους υπόλοιπους.`}/>
         {/* ═══ Η ΤΙΜΗ ΤΗΣ ΑΙΧΜΗΣ ΕΙΝΑΙ Η ΠΙΟ ΣΥΝΗΘΗΣ ΑΥΤΟΕΞΑΠΑΤΗΣΗ ═══════════════
             Ο ιδιοκτήτης θυμάται την ΚΑΛΥΤΕΡΗ του βραδιά και τη γράφει εδώ. Το
             εργαλείο ζητά ρητά τον μέσο όρο. Κάθεται δίπλα στην εποχή, στο
             σημείο της φόρμας όπου διαβάζονται οι παραδοχές. */}
         <ToolHint span={2} flush>
-          {en ? E.hint : <>Η τιμή νύχτας είναι η δική σου, χωρίς το τέλος ανθεκτικότητας που πληρώνει ο
-          επισκέπτης και αποδίδεις εσύ. Βάλε τον μέσο όρο που πιάνεις μέσα στη χρονιά, όχι
+          {en ? E.hint : <>Η τιμή νύχτας είναι του καταλύματος, χωρίς το τέλος ανθεκτικότητας που πληρώνει ο
+          επισκέπτης και αποδίδει ο οικοδεσπότης. Μετρά ο μέσος όρος μέσα στη χρονιά, όχι
           την τιμή της αιχμής. Τα πάγια είναι ρεύμα, νερό και ίντερνετ, που στη μακροχρόνια τα
           πληρώνει ο ενοικιαστής.</>}
         </ToolHint>
@@ -330,7 +330,7 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
         </div>
         <p className="po-prose" style={{ margin: '10px 0 0', fontSize: 'var(--fs-base)', color: 'var(--text-tertiary)' }}>
           {en ? E.moneyNote : <>Στη βραχυχρόνια οι εισπράξεις περιλαμβάνουν το τέλος ανθεκτικότητας που πληρώνει ο
-          επισκέπτης και αποδίδεις εσύ, γι’ αυτό αφαιρείται στην επόμενη γραμμή.</>}
+          επισκέπτης και αποδίδει ο οικοδεσπότης, γι’ αυτό αφαιρείται στην επόμενη γραμμή.</>}
         </p>
       </div>
 
@@ -346,7 +346,7 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
         <div className="po-table-box">
          <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
           <table className="po-table po-tool-table tbl-fixed" style={{ '--tbl-min': '300px' }}>
-            <caption>{en ? E.miss : 'Αν πέσεις έξω στην πληρότητα'}</caption>
+            <caption>{en ? E.miss : 'Αν η πληρότητα βγει διαφορετική'}</caption>
             {/* ΤΡΕΙΣ ΣΤΗΛΕΣ ΑΝΤΙ ΓΙΑ ΤΕΣΣΕΡΙΣ, Η ΠΡΩΤΗ ΑΡΙΣΤΕΡΑ. Η πληρότητα είναι η
                 ταυτότητα της γραμμής, όχι ποσό, οπότε στοιχίζεται όπως κάθε
                 ετικέτα· οι νύχτες πάνε από κάτω της. Ετσι τα ποσά παίρνουν
@@ -413,7 +413,7 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
           διαμερίσματα, {feWhole(LEVY.large.high)} και {feWhole(LEVY.large.low)} για
           μονοκατοικίες άνω των 80 τ.μ., με υψηλή περίοδο Απρίλιο ως Οκτώβριο
           (ν. 5162/2024). Απ’ έξω: ΕΝΦΙΑ, ασφάλιση, έπιπλα και εξοπλισμός, κενά
-          ανακαίνισης, ο χρόνος σου. <EstimateNote /></>}
+          ανακαίνισης, ο χρόνος του ιδιοκτήτη. <EstimateNote /></>}
         </p>
       </div>
 
@@ -435,7 +435,7 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
         }}>
           <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3,
             color: 'var(--text-tertiary)', marginBottom: 8 }}>
-            {en ? E.amaOver : 'Πριν αποφασίσεις'}
+            {en ? E.amaOver : 'Πριν από την απόφαση'}
           </div>
           <p style={{ margin: 0, fontSize: 13, lineHeight: 1.7, color: 'var(--text-secondary)' }}>
             {/* Ο τίτλος του κανόνα δεν έχει τελεία και κολλούσε στην πρόταση που

@@ -107,7 +107,7 @@ export function E2Calculator({ today, cta }: { today: string; cta: ReactNode }) 
           <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
             <table className="po-table po-stack" style={{ ['--tbl-min' as string]: '420px' }}>
               <caption>{en ? E.caption : 'Οι στήλες του Ε2, με τη σειρά του εντύπου'}</caption>
-              <thead><tr><th scope="col">{en ? E.colHead : 'Στήλη'}</th><th scope="col" style={{ textAlign: 'right' }}>{en ? E.valueHead : 'Τι γράφεις'}</th></tr></thead>
+              <thead><tr><th scope="col">{en ? E.colHead : 'Στήλη'}</th><th scope="col" style={{ textAlign: 'right' }}>{en ? E.valueHead : 'Τιμή'}</th></tr></thead>
               <tbody>
                 {g.cells.filter(c => c.no !== 1).map(c => (
                   <tr key={c.no}>

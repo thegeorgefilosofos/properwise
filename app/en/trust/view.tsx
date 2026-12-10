@@ -28,7 +28,7 @@ import { publicMetadata } from '../../publicMetadata';
 const PATH = '/en/trust';
 const URL = siteUrl(PATH);
 const TITLE = 'About us';
-const DESC = 'Who we are, where your data is stored, who can see it and what we never do with it.';
+const DESC = 'Who we are, where data is stored, who can see it and what we never do with it.';
 const UPDATED = monthYearEn(POLICY_DATE.slice(0, 7));
 
 export const metadata: Metadata = publicMetadata({ title: `${TITLE} · PROPERWISE`, description: DESC, url: URL, image: shareImage('en-trust') });
@@ -126,24 +126,24 @@ export default function TrustPageEn() {
     },
     {
       part: 'B. Where it goes, how it is protected, who touches it',
-      h: 'Where your data is stored',
+      h: 'Where data is stored',
       body: (
         <>
           <p className="lg-p">
-            The system of record (the database, sign-in credentials and the files you upload) sits on servers <strong>in the
+            The system of record (the database, sign-in credentials and uploaded files) sits on servers <strong>in the
             European Union, in Frankfurt</strong>. Traffic to and from the app is encrypted with TLS. Encryption at rest is provided by
-            the hosting provider’s infrastructure (Supabase): we don’t control it and we don’t present it to you as our own guarantee.
+            the hosting provider’s infrastructure (Supabase): we don’t control it and don’t present it as our own guarantee.
           </p>
           <p className="lg-p">
-            One exception to TLS, because you choose it: if you connect a booking calendar (iCal) that its provider serves over{' '}
+            One exception to TLS, chosen by the user: when a booking calendar (iCal) is connected that its provider serves over{' '}
             <code style={{ fontSize: 13 }}>http://</code>, syncing happens as that provider serves it, unencrypted. And not everything
-            stays in the EU; we would rather you read it here than discover it:
+            stays in the EU, and we would rather state it here than have it discovered later:
           </p>
           <ul className="lg-ul">
             <li><strong>The backup key</strong> is kept on US infrastructure, in GitHub Secrets. The backup itself is encrypted with AES-256 and kept in a private Supabase storage space, in Frankfurt like the database. Retention is {BACKUP_RETENTION_DAYS} days, with the exceptions set out in the Privacy Policy. It can’t be read without the key.</li>
-            <li><strong>{`Your questions to ${ASSISTANT_NAME_EN}`}</strong>{`, together with a summary of your property, tenant, client and contact data (names and history, without phone numbers or tax numbers), and any document or photo you upload to be read (Anthropic: contract with ${ANTHROPIC_CONTRACT}, processing in the US).`}</li>
+            <li><strong>{`Questions to ${ASSISTANT_NAME_EN}`}</strong>{`, together with a summary of the property, tenant, client and contact data (names and history, without phone numbers or tax numbers), and any document or photo uploaded to be read (Anthropic: contract with ${ANTHROPIC_CONTRACT}, processing in the US).`}</li>
             <li><strong>The emails the service sends</strong> (reminders, notifications, monthly statements). They contain tenant names and amounts and pass through the sending provider (Resend, US).</li>
-            <li><strong>The app itself</strong> is served from a global network (Vercel, US), so each of your requests passes through it on the way to the database.</li>
+            <li><strong>The app itself</strong> is served from a global network (Vercel, US), so each request passes through it on the way to the database.</li>
           </ul>
         </>
       ),
@@ -152,15 +152,15 @@ export default function TrustPageEn() {
       h: 'How it is protected',
       body: (
         <div className="lg-stack" style={STACK}>
-          <Point title="You see your own data, and only what you choose to share">
+          <Point title="Each user sees their own data, and only what is shared with them">
             Every row in the database is governed by access rules at the level of the database itself (Row Level Security), not only by
-            the app. Even if someone sent a request by hand, the database would return only what belongs to them. Your data is
-            accessible only to people you choose: your team members, if you work with a team, and anyone with a portal link you created.
+            the app. Even if someone sent a request by hand, the database would return only what belongs to them. An account’s data is
+            accessible only to people its owner chooses: team members, where there is a team, and anyone with a portal link the owner created.
           </Point>
-          <Point title="Your documents in a private space, with one exception we tell you about">
-            Leases, documents and receipts you upload sit in a private, isolated space per user. The exception: your avatar, logo and
-            inventory photos are stored in a public space; only you can upload or delete them, but anyone with the link can view them
-            without signing in. Don’t upload anything there you wouldn’t show.
+          <Point title="Documents in a private space, with one stated exception">
+            Uploaded leases, documents and receipts sit in a private, isolated space per user. The exception: the avatar, logo and
+            inventory photos are stored in a public space; only the account owner can upload or delete them, but anyone with the link can
+            view them without signing in. Nothing goes there that shouldn’t be public.
           </Point>
           <Point title="Daily backup">
             The process runs every day and encrypts the backup with AES-256 before it is stored. It is designed to <strong style={P}>fail
@@ -168,11 +168,11 @@ export default function TrustPageEn() {
             that the backup really happened and really is encrypted, because a backup that stopped silently is as good as none.
           </Point>
           <Point title="Two-step verification">
-            You can turn on two-step verification (TOTP) from your Account, with any authenticator app.
+            Two-step verification (TOTP) can be turned on from the Account, with any authenticator app.
           </Point>
           <Point title="Security activity log">
-            Actions that affect your account’s security (password change, turning two-step verification on or off, signing out of all
-            devices, team membership changes) are logged and you can see them yourself in your Account.
+            Actions that affect account security (password change, turning two-step verification on or off, signing out of all
+            devices, team membership changes) are logged and shown in the Account.
           </Point>
         </div>
       ),
@@ -186,7 +186,7 @@ export default function TrustPageEn() {
             the data they receive. Each one’s role is set out in the <Link href="/en/privacy" className="lp-link" style={LINK_STYLE}>Privacy Policy</Link>.
           </p>
           <p className="lg-note">{TRANSFER_SAFEGUARDS_EN}</p>
-          <p className="lg-p" style={{ marginTop: 12 }}>Before we add a new provider, we tell you by email.</p>
+          <p className="lg-p" style={{ marginTop: 12 }}>Before we add a new provider, we notify every user by email.</p>
           <div className="po-table-box lg-sp-table" style={{ marginTop: 16 }}>
             <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
               <table className="po-table tbl-fixed" style={{ '--tbl-fs': '14px', '--tbl-min': '660px' }}>
@@ -230,36 +230,36 @@ export default function TrustPageEn() {
       ),
     },
     {
-      part: 'C. What we don’t do, what you can do, how to reach us',
+      part: 'C. What we don’t do, user rights, contact',
       h: 'What we never do',
       body: (
         <div className="lg-stack" style={STACK}>
-          <Never><strong style={P}>We don’t sell your data.</strong> We don’t rent it out or give it to advertising networks. {words.howWeArePaid}</Never>
+          <Never><strong style={P}>We don’t sell data.</strong> We don’t rent it out or give it to advertising networks. {words.howWeArePaid}</Never>
           <Never><strong style={P}>We don’t store card details.</strong> {words.cardData}</Never>
-          <Never><strong style={P}>We don’t open your files.</strong> There is no internal tool for browsing customer data. Access happens only at your own support request or where the law requires it.</Never>
-          <Never><strong style={P}>{`We don’t send your whole database to ${ASSISTANT_NAME_EN}.`}</strong>{` We do send quite a lot, and we would rather you know: a summary of your properties, tenant, clients and contacts (names and history; phone numbers and tax numbers stay in our database and are not sent to the AI provider, unless you type them into your question), and any document or photo you upload to be read. This is also other people’s data; if you don’t want that, don’t use ${ASSISTANT_NAME_EN} or document scanning.`}</Never>
-          <Never><strong style={P}>We don’t train models on your data.</strong> The AI provider is contractually bound not to train models on it.</Never>
-          <Never><strong style={P}>We don’t lock you in.</strong> You download all your records as one JSON file with a single button, download uploaded files separately from the Property File, and delete your account without having to write to us.</Never>
+          <Never><strong style={P}>We don’t open user files.</strong> There is no internal tool for browsing customer data. Access happens only at the user’s own support request or where the law requires it.</Never>
+          <Never><strong style={P}>{`We don’t send the whole database to ${ASSISTANT_NAME_EN}.`}</strong>{` We do send quite a lot, and we say so openly: a summary of the properties, tenant, clients and contacts (names and history; phone numbers and tax numbers stay in our database and are not sent to the AI provider, unless the user types them into a question), and any document or photo uploaded to be read. This is also other people’s data; anyone who doesn’t want that can leave ${ASSISTANT_NAME_EN} and document scanning unused.`}</Never>
+          <Never><strong style={P}>We don’t train models on user data.</strong> The AI provider is contractually bound not to train models on it.</Never>
+          <Never><strong style={P}>No lock-in.</strong> All records download as one JSON file with a single button, uploaded files download separately from the Property File, and the account can be deleted without writing to us.</Never>
         </div>
       ),
     },
     {
-      h: 'Your rights, in practice',
+      h: 'User rights, in practice',
       body: (
         <>
           <p className="lg-p">
-            You exercise most GDPR rights yourself from <strong>Account · Data and privacy</strong>; for the rest, write to{' '}
+            Most GDPR rights are exercised directly from <strong>Account · Data and privacy</strong>; for the rest, write to{' '}
             <MailLink to={IDENTITY.privacyEmail} />.
           </p>
           <ul className="lg-ul">
-            <li><strong>Access and portability:</strong> you download all your records as a JSON file any program can read. Documents you uploaded are downloaded from the Property File.</li>
-            <li><strong>Correction:</strong> you correct every field yourself, without a request. The only exception is your full name, which can change once a month for security reasons; if you need it corrected sooner, write to us and we do it without delay.</li>
-            <li><strong>Erasure:</strong> permanent deletion of your account and data, from the app itself.</li>
-            <li><strong>Withdrawing consent:</strong> “Contribute to community data” is off by default; only you turn it on, with one switch, and turn it off whenever you like.</li>
+            <li><strong>Access and portability:</strong> all records download as a JSON file any program can read. Uploaded documents download from the Property File.</li>
+            <li><strong>Correction:</strong> every field can be corrected directly, without a request. The only exception is the full name, which can change once a month for security reasons; for an earlier correction, a message is enough and we make it without delay.</li>
+            <li><strong>Erasure:</strong> permanent deletion of the account and data, from the app itself.</li>
+            <li><strong>Withdrawing consent:</strong> “Contribute to community data” is off by default; only the user turns it on, with one switch, and it turns off at any time.</li>
             <li><strong>Objection and restriction:</strong> write to us and we reply within one month at the latest.</li>
           </ul>
           <p className="lg-p">
-            You also have the right to lodge a complaint with the Hellenic Data Protection Authority (
+            There is also the right to lodge a complaint with the Hellenic Data Protection Authority (
             <a href="https://www.dpa.gr" target="_blank" rel="noopener noreferrer" className="lp-link" style={LINK_STYLE}>dpa.gr</a>).
           </p>
         </>
@@ -270,14 +270,14 @@ export default function TrustPageEn() {
       h: 'How to reach us',
       body: (
         <>
-          <p className="lg-p">A person reads and answers your messages. If something doesn’t work, or something here seems unclear, write to us.</p>
+          <p className="lg-p">A person reads and answers every message, about anything that doesn’t work or anything here that seems unclear.</p>
           <DataTable caption="Contact addresses" rows={[
             { label: 'Support', value: IDENTITY.supportEmail },
             { label: 'Personal data', value: IDENTITY.privacyEmail },
             { label: 'Security vulnerability reports', value: IDENTITY.securityEmail },
           ]} />
           <p className="lg-note">
-            {`Found a security gap? Write to us and give us ${DISCLOSURE.embargoDays} days before you make it public. We confirm receipt within ${DISCLOSURE.ackBusinessDays} business days, reply with an assessment within ${DISCLOSURE.triageBusinessDays}, keep you updated every ${DISCLOSURE.updateEveryDays} days while it is open and credit you by name once it is fixed, if you wish. We commit not to take legal action against a researcher who acts in good faith and doesn’t access other people’s data. The full terms, including what is in and out of scope, are in our `}
+            {`For a security gap, we ask for notice and ${DISCLOSURE.embargoDays} days before public disclosure. We confirm receipt within ${DISCLOSURE.ackBusinessDays} business days, reply with an assessment within ${DISCLOSURE.triageBusinessDays}, keep the researcher updated every ${DISCLOSURE.updateEveryDays} days while it is open and credit them by name once it is fixed, if they wish. We commit not to take legal action against a researcher who acts in good faith and doesn’t access other people’s data. The full terms, including what is in and out of scope, are in our `}
             <a href="/.well-known/security.txt" className="lp-link" style={LINK_STYLE}>vulnerability disclosure policy</a>.
           </p>
         </>
@@ -304,7 +304,7 @@ export default function TrustPageEn() {
         title={TITLE}
         meta={LEGAL_UI_EN.updated(UPDATED)}
         version={LEGAL_UI_EN.version(POLICY_DATE, UPDATED, versionSuffix(POLICY_VERSION))}
-        intro="We ask for your tax number, your leases and your income. There is no reason to trust us with them unless you know who we are, where they go and what we don’t do with them. Here we say it as openly as we can, with no small print, including the exceptions that don’t flatter us."
+        intro="The app asks for tax numbers, leases and income. Trust depends on knowing who we are, where the data goes and what we don’t do with it. This page states it as openly as possible, with no small print, including the exceptions."
         blocks={blocks}
       />
     </>

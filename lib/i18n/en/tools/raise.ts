@@ -69,7 +69,7 @@ export const RAISE_EN = {
   annual: 'Annual rent', extra: 'Extra per year',
   duty: (pct: string) => `Digital duty ${pct} per month`,
   taxLead: (to: string, year: string) => `At ${to} a month, the rent reaches ${year} a year. `,
-  taxLink: 'What tax you will pay on the new rent',
+  taxLink: 'The tax on the new rent',
   flagCap: (year: number) => `${year} cap`, flagAssumed: 'assumed', flagElstat: 'ELSTAT',
   table: 'Rent by year', from: 'From', rateCol: 'Rate', monthly: 'Monthly', yearly: 'Annual',
   firstYears: (n: number) => `Only the first ${n} years`, allYears: (n: number) => `All ${n} years`,
@@ -112,7 +112,7 @@ export function raiseFaqEn(x: {
       a: `For existing commercial leases under Presidential Decree 34/1995, an increase between ${x.capFrom} and ${x.capTo} cannot exceed ${x.cap} of the ${x.year - 1} rent. With a rent of ${x.com.rent} and a ${x.com.pct} clause, the new rent is ${x.com.to}, not ${x.com.uncapped}. The following year the clause applies to the rent that remained: ${x.com.next}. The cap does not apply to a new lease signed in ${x.year} or to landlords the law exempts.`,
     },
     {
-      q: `Which ${CPI_EN} figure do I use?`,
+      q: `Which ${CPI_EN} figure applies?`,
       a: `The 12-month change in the consumer price index that ELSTAT announces every month for rent adjustments. For an increase in ${x.latest.month} it is ${x.latest.pct}, the change ${x.latest.period}. The same release gives 75% of it (${x.latest.pct75}) for leases that specify that. Eurostat’s Harmonized Index (HICP) is a different index.`,
     },
     {

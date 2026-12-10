@@ -39,7 +39,7 @@ export function generateMetadata(): Metadata {
 }
 
 /** Ποιος κάνει την ενέργεια· το εκκαθαριστικό το εκδίδει η ΑΑΔΕ. */
-const WHO: Record<TaxObligation['who'], string> = { owner: 'You', app: 'You', accountant: 'Your accountant' };
+const WHO: Record<TaxObligation['who'], string> = { owner: 'Owner', app: 'Owner', accountant: 'Accountant' };
 const whoOf = (o: TaxObligation): string => (o.kind === 'enfia-issue' ? 'AADE' : WHO[o.who]);
 const month1 = (iso: string) => Number(iso.slice(5, 7));
 const addDays = (iso: string, n: number) => {
@@ -73,12 +73,12 @@ const faqFor = (at: { autofile: string; issue: string; first: string }): EnFaq[]
     a: `In recent years, around the middle of ${monthNameEn(month1(at.issue))}. AADE announces the exact date each year. The tax is paid in one go or in ${enfiaRule(Number(at.first.slice(0, 4)))} ${enfiaDates(Number(at.first.slice(0, 4)))}`,
   },
   {
-    q: 'Do I need to file form E9 every year?',
-    a: 'No. Form E9 is filed when something changes in your property: a purchase, a sale, a parental gift, a donation, an inheritance or a legalization. The deadline is 30 days from the change. If nothing changed, you don’t file.',
+    q: 'Is form E9 filed every year?',
+    a: 'No. Form E9 is filed when something changes in the property portfolio: a purchase, a sale, a parental gift, a donation, an inheritance or a legalization. The deadline is 30 days from the change. If nothing changed, you don’t file.',
   },
   {
-    q: 'Will my tax return be filed automatically?',
-    a: `Automatic filing mostly affects people with pre-filled income only, meaning employees and pensioners. With form E2 you usually aren’t in that group, but form E2 is now pre-filled from lease declarations and the platforms. Check your return by ${dayMonthEn(at.autofile)}.`,
+    q: 'Is the tax return filed automatically?',
+    a: `Automatic filing mostly affects people with pre-filled income only, meaning employees and pensioners. With form E2 you usually aren’t in that group, but form E2 is now pre-filled from lease declarations and the platforms. The return is checked by ${dayMonthEn(at.autofile)}.`,
   },
   {
     q: 'What deadlines does a short-term rental have?',
@@ -149,7 +149,7 @@ export default function Page() {
     {
       id: 'e9', over: '3. Form E9', title: 'Only when something changes',
       body: <>
-        <p className="lg-p">{`Form E9, your property register at AADE, isn’t filed every year. It is filed within 30 days of any change: a purchase, a sale, a parental gift, a donation, an inheritance or a legalization. The calendar adds one reminder to check it on the last working day of the month before ENFIA is issued (next: ${longDateEn(at.e9.date)}), so that a forgotten change is fixed before it reaches the assessment.`}</p>
+        <p className="lg-p">{`Form E9, the property register at AADE, isn’t filed every year. It is filed within 30 days of any change: a purchase, a sale, a parental gift, a donation, an inheritance or a legalization. The calendar adds one reminder to check it on the last working day of the month before ENFIA is issued (next: ${longDateEn(at.e9.date)}), so that a forgotten change is fixed before it reaches the assessment.`}</p>
       </>,
     },
     {
@@ -197,7 +197,7 @@ export default function Page() {
         <><a href={AADE_CALENDAR_URL} {...EXT}>AADE tax calendar</a>{' · double-checked against the '}<a href={TAXHEAVEN_CALENDAR_URL} {...EXT}>Taxheaven calendar</a>{'.'}</>,
       ]}
       faq={FAQ} faqTitle="What people ask about the deadlines"
-      cta={{ title: 'ENFIA on your own property', href: '/en/enfia-calculator', action: 'Estimate ENFIA',
-        body: `Before the assessment arrives, estimate ENFIA from your property’s zone price, floor area and floor. In the ${PRODUCT_NAME} dashboard, the deadlines on this page go into each property’s calendar.` }} />
+      cta={{ title: 'ENFIA on a specific property', href: '/en/enfia-calculator', action: 'Estimate ENFIA',
+        body: `Before the assessment arrives, ENFIA is estimated from the property’s zone price, floor area and floor. In the ${PRODUCT_NAME} dashboard, the deadlines on this page go into each property’s calendar.` }} />
   );
 }
