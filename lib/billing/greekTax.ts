@@ -173,7 +173,7 @@ export function effectiveRentalRate(taxable: number, brackets: TaxBracket[] = RE
  * έκοψαν και σωστά: στα ελληνικά το ποσοστό γράφεται «15,00%», όπως κάθε
  * άλλο ποσοστό σε κάθε άλλη οθόνη.
  */
-import { fp, fn, fe } from '@/lib/core/format';
+import { fp, fn, fe, fpRate } from '@/lib/core/format';
 import { roundHalfUp } from '../core/money';
 
 export const taxRateLabel = (rate: number): string => fp(rate * 100);
@@ -600,7 +600,10 @@ export const STR_INDIVIDUAL_MAX_PROPERTIES = 2;
 export const STR_BUSINESS_RULE_FROM_YEAR = 2024;
 
 /** Είναι το ακίνητο εξαιρεμένο από το τέλος παρεπιδημούντων; Κριτήριο: ιδιότητα
- * (φυσικό πρόσωπο) και αριθμός ακινήτων (≤2), όχι μέγεθος/τύπος. */
+ * (φυσικό πρόσωπο) και αριθμός ακινήτων (≤2), όχι μέγεθος/τύπος. Την εξαίρεση τη
+ * γράφουν οι συχνές ερωτήσεις βραχυχρόνιας της ΑΑΔΕ (ερ. 26)· το άρθρο 30
+ * ν.5143/2024 (ΦΕΚ Α΄ 161/2024) και η παρ. 5Α άρθρου 111 ν.4446/2016 δεν τη
+ * γράφουν ρητά. */
 export function isMunicipalTaxExempt(opts: { sqm?: number | null; isHouse?: boolean; propertyCount?: number; individual?: boolean }): boolean {
   const individual = opts.individual ?? true;
   const count = opts.propertyCount ?? 1;
@@ -614,7 +617,9 @@ export function municipalAccommodationTax(gross: number, opts: { sqm?: number | 
 }
 
 export const MUNICIPAL_ACCOM_SUMMARY =
-  'Τέλος παρεπιδημούντων (δημοτικό): 0,5% επί των μεικτών εσόδων. Εξαιρούνται τα φυσικά πρόσωπα που εκμισθώνουν βραχυχρόνια έως 2 ακίνητα (χωρίς υποχρέωση έναρξης εργασιών), ανεξαρτήτως μεγέθους ή τύπου — οπότε 0€ για τους περισσότερους μικρούς ιδιοκτήτες. Η υποχρέωση προκύπτει από την επιχειρηματική ιδιότητα (3+ ακίνητα ή νομικό πρόσωπο). Επιβεβαίωσε με τον δήμο/λογιστή.';
+  `Τέλος παρεπιδημούντων (δημοτικό): ${fpRate(MUNICIPAL_ACCOM_TAX_RATE * 100)} επί του μισθώματος της βραχυχρόνιας μίσθωσης (άρθρο 30 ν. 5143/2024, ΦΕΚ Α΄ 161/2024· παρ. 5Α άρθρου 111 ν. 4446/2016). `
+  + `Σύμφωνα με τις συχνές ερωτήσεις της ΑΑΔΕ, δεν το οφείλουν τα φυσικά πρόσωπα που εκμισθώνουν βραχυχρόνια έως ${STR_INDIVIDUAL_MAX_PROPERTIES} ακίνητα χωρίς υποχρέωση έναρξης εργασιών, ανεξαρτήτως μεγέθους ή τύπου του ακινήτου· ο νόμος δεν γράφει ρητά αυτή την εξαίρεση. `
+  + `Το οφείλουν όσοι έχουν επιχειρηματική ιδιότητα: τα φυσικά πρόσωπα με ${STR_INDIVIDUAL_MAX_PROPERTIES + 1} ή περισσότερα ακίνητα και τα νομικά πρόσωπα. Επιβεβαίωσε με τον δήμο ή τον λογιστή σου.`;
 
 export interface ShortTermNet {
   grossRevenue: number;   // διανυκτερεύσεις × τιμή
