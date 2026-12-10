@@ -11,6 +11,7 @@ import {
 } from '@/lib/billing/plans'
 import { aiLimitsFor, SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits'
 import { fe } from '@/lib/core/format'
+import { TRUST_LINE } from './trustLine'
 import { billingWords } from '@/lib/legal/billingWords'
 import { TRIAL_POOL_LINE } from '@/lib/billing/trialOffer'
 import { ASSISTANT_NAME, ASSISTANT_ACC, ASSISTANT_TO } from '@/lib/assistant/identity'
@@ -82,7 +83,7 @@ export const FAQ_PRICE_Q = 'Πόσο κοστίζει;';
 /** Η ίδια δέσμευση με τη θέση της βάσης (SECURITY), σύντομα, για στενές οθόνες
  *  όπου η κανονική γραμμή κάτω από το κουμπί δεν χωρά σε μία σειρά. Λέει «Βάση
  *  δεδομένων», όχι «Δεδομένα»: αντίγραφα, βοηθός και email περνούν και εκτός ΕΕ. */
-export const TRUST_SHORT = ['Χωρίς κωδικούς TAXISnet.', 'Βάση δεδομένων στην ΕΕ.'] as const;
+export const TRUST_SHORT = TRUST_LINE.el;
 
 export const FAQ = [
   // ΠΡΩΤΑ ΤΙ ΕΙΝΑΙ (17/11/2026). Καμία σελίδα δεν το έλεγε σε μία πρόταση, ούτε

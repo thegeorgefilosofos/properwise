@@ -14,7 +14,7 @@
 import { PLANS, type PlanId } from '@/lib/billing/plans';
 import { ACCOUNTANT_LINK_DAYS } from '@/lib/data/accountantLink';
 import { PLAN_COPY_EN, planCopy } from '@/lib/i18n/en/plans';
-import { SECURITY_EN, FAQ_PRICE_Q_EN, TRUST_SHORT_EN, faqEn } from '@/lib/i18n/en/landing';
+import { SECURITY_EN, FAQ_PRICE_Q_EN, faqEn } from '@/lib/i18n/en/landing';
 import { obligationTitleEn } from '@/lib/i18n/en/deadlines';
 import { pricingFromLine, pricingFromLineEn, PRICE_FROM, PRICE_FROM_EN } from '@/lib/legal/billingWords';
 import { METHOD_PATH, METHOD_LABEL } from '@/app/thema/hubs';
@@ -22,6 +22,8 @@ import { DEMO_PROPERTY } from '@/lib/demo/sample';
 import { HOME_HERO } from '@/lib/core/site';
 import type { TaxObligation } from '@/lib/tax/greekTaxCalendar';
 import type { Locale } from '@/lib/i18n/locale';
+import { HOW_ID } from './homeAnchors';
+import { TRUST_LINE } from './trustLine';
 import {
   FAQ, FAQ_PRICE_Q, SECURITY, HOME_KICKER, HOME_CTA, HOME_STEPS, HOME_STEPS_OVER, HOME_STEPS_TITLE,
   HOME_PROOF, HOME_FAQ_TITLE, HOME_RECOMMENDED, HOME_CLOSE, HOME_ACCOUNTANT, TRUST_SHORT, freePlanLine,
@@ -125,7 +127,7 @@ const EL: HomeCopy = {
     decIn: d => `Δεκ.: μπήκε ${d}`,
     later: 'Μετά',
   },
-  steps: { over: HOME_STEPS_OVER, title: HOME_STEPS_TITLE, id: 'pos-leitourgei', items: HOME_STEPS },
+  steps: { over: HOME_STEPS_OVER, title: HOME_STEPS_TITLE, id: HOW_ID.el, items: HOME_STEPS },
   proof: { h: HOME_PROOF.h, p: HOME_PROOF.p, link: [METHOD_PATH, METHOD_LABEL] },
   security: SECURITY,
   accountant: {
@@ -162,7 +164,7 @@ const EN: HomeCopy = {
   lede: HOME_HERO.en.lede,
   cta: 'Start with the E9',
   dashboard: 'Go to dashboard',
-  trust: TRUST_SHORT_EN,
+  trust: TRUST_LINE.en,
   drawing: { kind: 'Axonometric', place: 'Ymittou Street, Pagkrati', figure: 'Axonometric drawing of an apartment block in Pagkrati, Athens, with the sample property, its ENFIA and the next deadline' },
   property: {
     name: 'Apartment, Pagkrati',
@@ -196,7 +198,7 @@ const EN: HomeCopy = {
     later: 'After that',
   },
   steps: {
-    over: 'In three steps', title: 'How it works', id: 'how-it-works',
+    over: 'In three steps', title: 'How it works', id: HOW_ID.en,
     items: [
       { t: 'Upload the E9', d: 'The PDF from myAADE or a photo of it. We identify every property it contains.' },
       { t: 'ENFIA calculation', d: 'Per property, using the coefficients set by law. Every deadline goes into the calendar.' },
@@ -238,33 +240,8 @@ const EN: HomeCopy = {
   close: { h: 'The first property in order, starting today.', p: 'One E9 is all it takes to calculate ENFIA for every property.' },
 };
 
-// ═══ ΟΙ ΑΛΛΑΓΕΣ ΓΡΑΜΜΗΣ ΠΕΦΤΟΥΝ ΣΤΟ ΝΟΗΜΑ (απόφαση ιδιοκτήτη, 10/12/2026) ═══
-// Καμία γραμμή δεν τελειώνει σε άρθρο ή πρόθεση και κανένας αριθμός δεν χωρίζεται
-// από τη μονάδα του: αμέσως μετά από αυτά μπαίνει αδιάσπαστο κενό. Οι τίτλοι
-// ισορροπούν με `text-wrap: balance`, το σώμα με `pretty` (app/HomeStyles.tsx).
-// ΔΥΟ ΕΝΤΑΣΕΙΣ. Η «δυνατή» (υπότιτλος, τίτλοι ενοτήτων, φαρδιές στήλες) κολλά και
-// το «και» με τις δύο πλευρές του. Η «ελαφριά» (στενές στήλες: βήματα, εγγυήσεις,
-// πακέτα) κολλά μόνο άρθρα και προθέσεις: μακριές αλυσίδες αδιάσπαστων λέξεων
-// ξεχείλιζαν από στήλες 150 εικονοστοιχείων (e2e:landing, 360 και 768).
-const LIGHT = {
-  el: ['ο', 'η', 'το', 'οι', 'τα', 'τον', 'την', 'τη', 'του', 'της', 'των', 'τους', 'τις', 'σε', 'στο', 'στη', 'στην', 'στον', 'στα', 'στις', 'στους', 'με', 'για', 'από', 'ως', 'δεν', 'θα', 'να'],
-  en: ['a', 'an', 'the', 'of', 'to', 'in', 'on', 'for', 'by', 'with'],
-} as const;
-const STRONG = {
-  el: [...LIGHT.el, 'κάθε', 'ένα', 'μία', 'μια', 'ή', 'και'],
-  en: [...LIGHT.en, 'and', 'or', 'your', 'every', 'each', 'no'],
-} as const;
-const shortRe = (l: Locale, strong: boolean) => new RegExp(`(^|[\\s\u00A0(«“])(${(strong ? STRONG : LIGHT)[l].join('|')}) `, 'giu');
-/** Αδιάσπαστο κενό μετά από άρθρα, προθέσεις και αριθμούς. */
-export function glue(text: string, locale: Locale, strong = true): string {
-  const re = shortRe(locale, strong);
-  // Δύο περάσματα: διαδοχικές μικρές λέξεις («και τα») μοιράζονται το ίδιο κενό.
-  let t = text.replace(re, (_, a: string, w: string) => `${a}${w}\u00A0`).replace(re, (_, a: string, w: string) => `${a}${w}\u00A0`);
-  t = t.replace(/(\d)\s(?=\S)/g, '$1\u00A0');
-  // Ούτε πριν από το «και»: η γραμμή δεν αφήνει το «και» να ανοίγει την επόμενη.
-  if (strong && locale === 'el') t = t.replace(/ (και|ή)(?=[\s\u00A0])/g, '\u00A0$1');
-  return t;
-}
+// Οι αλλαγές γραμμής στο νόημα ζουν στο app/glue.ts, κοινές για κάθε δημόσια σελίδα.
+export { glue } from './glue';
 
 /** Οι λέξεις της αρχικής στη γλώσσα της σελίδας. */
 export const homeCopy = (locale: Locale): HomeCopy => (locale === 'en' ? EN : EL);

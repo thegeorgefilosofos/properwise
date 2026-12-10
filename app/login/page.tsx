@@ -8,7 +8,6 @@ import { authClient, mayHaveSession } from '@/lib/supabase/lazy';
 import { secondStepPending, MFA_SAY as MFA_SAY_EL } from '@/lib/auth/mfa';
 import Link from 'next/link'
 import AlreadySignedIn from '../AlreadySignedIn'
-import { AuthMobileBrand } from '../AuthMobileBrand'
 import PasswordEye from '../PasswordEye'
 import GoogleButton, { useEmailFirst } from '../GoogleButton'
 import { BackLink } from '../BackLink'
@@ -322,9 +321,9 @@ export default function LoginPage() {
     fontFamily: 'inherit', transition: 'border-color .15s',
   }
 
-  // Το περίγραμμα των δύο στηλών, ο σύνδεσμος παράκαμψης και το πάνελ
-  // (AuthAside) ζουν στο layout.tsx, στον διακομιστή. Εδώ μένει μόνο ό,τι έχει
-  // κατάσταση: η στήλη της φόρμας.
+  // Το πλαίσιο και ο σύνδεσμος παράκαμψης (app/AuthFrame.tsx) ζουν στο
+  // layout.tsx, στον διακομιστή. Εδώ μένει μόνο ό,τι έχει κατάσταση: η στήλη
+  // της φόρμας.
   //
   // ── ΤΟ ΠΕΡΙΕΧΟΜΕΝΟ ΕΙΝΑΙ <main> ΚΑΙ ΛΕΓΕΤΑΙ ─────────────────────────────
   // Μετρημένο: `document.querySelectorAll('main').length === 0` και καμία
@@ -332,14 +331,13 @@ export default function LoginPage() {
   // να πηδήξει στο κύριο μέρος — έπρεπε να διασχίσει ολόκληρη τη στήλη
   // παρουσίασης κάθε φορά.
   return (
-    <main id="main" className="auth-main" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '48px 40px' }}>
+    <main id="main" className="auth-main">
       {/* ── ΤΟ ΔΕΥΤΕΡΟ ΒΗΜΑ ΣΕ ΜΙΑ ΣΤΗΛΗ (09/11/2026) ─────────────────────
           Στον υπολογιστή το πεδίο του κωδικού είχε 200 πλάτος και το κουμπί
           από κάτω 460: δύο δεξιές ακμές, η μία στη μέση της στήλης. Τώρα η
           στήλη του βήματος είναι 420 και πεδίο, κουμπί και βοήθεια πιάνουν
           όλο το πλάτος της, όπως στο βήμα κωδικού της Google ή της Apple. */}
       <div className="auth-form" style={factorId ? { maxWidth: 420 } : undefined}>
-        <AuthMobileBrand />
         {/* ── ΤΡΕΙΣ ΚΑΤΑΣΤΑΣΕΙΣ, ΜΙΑ ΦΟΡΜΑ ─────────────────────────────────
             ΤΟ ΔΕΥΤΕΡΟ ΒΗΜΑ ΔΕΝ ΠΗΡΕ ΔΙΚΗ ΤΟΥ ΦΟΡΜΑ, ΕΠΙΤΗΔΕΣ. Μια δεύτερη θα
             σήμαινε δεύτερο κουμπί υποβολής ζωγραφισμένο στο χέρι, δηλαδή
@@ -356,10 +354,10 @@ export default function LoginPage() {
             αριστερό πάνελ, που κρύβεται κάτω από τις 900 και δεν ήταν καν
             σύνδεσμος. Όποιος άνοιγε τη Σύνδεση από την αρχική έμενε εκεί. */}
         <BackLink home locale={locale} />
-        <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em', margin: '0 0 6px' }}>
-          {factorId ? (L ? L.mfaTitle : 'Επαλήθευση δύο βημάτων') : (L ? L.title : 'Καλώς όρισες ξανά')}
+        <h1 className="af-c" style={{ fontSize: 28, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.035em', margin: '0 0 6px' }}>
+          {factorId ? (L ? L.mfaTitle : 'Επαλήθευση δύο βημάτων') : (L ? L.title : 'Σύνδεση')}
         </h1>
-        <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: '0 0 24px', lineHeight: 1.5 }}>
+        <p className="af-c" style={{ fontSize: 14, color: 'var(--text-secondary)', margin: '0 0 24px', lineHeight: 1.5 }}>
           {factorId ? MFA_SAY.ask : (<>
             {L ? L.noAccount : 'Δεν έχεις λογαριασμό;'}{' '}
             <Link href={`${localHref(locale, '/signup')}${carry}`} className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}>{L ? L.create : 'Δημιούργησε λογαριασμό'}</Link>
@@ -503,19 +501,25 @@ export default function LoginPage() {
            κάθε υπολογιστή. Στα 12px θέλει 452 και η στήλη γίνεται 460 από τα
            768 (.auth-form): χωράει χωρίς να βγαίνει από τις ευθείες των πεδίων.
            Στο τηλέφωνο τυλίγει, όπως πριν. */
-        /* ΑΡΙΣΤΕΡΑ, ΟΠΩΣ ΚΑΘΕ ΑΛΛΟ ΣΤΟΙΧΕΙΟ ΤΗΣ ΦΟΡΜΑΣ (01.10.2026). Ηταν το
-           μόνο κεντραρισμένο στοιχείο της στήλης και, φαρδύτερο κατά 20, το
-           μόνο που ξέφευγε από τις ευθείες των πεδίων. Ιδια θέση και ίδιο
-           μέγεθος με τη συναίνεση της εγγραφής.
+        /* ΣΤΟ ΚΕΝΤΡΟ, ΜΑΖΙ ΜΕ ΤΗΝ ΚΕΦΑΛΙΔΑ (10/12/2026, ο ιδιοκτήτης). Από
+           01.10.2026 ήταν αριστερά, ως το μόνο κεντραρισμένο στοιχείο της
+           στήλης. Τώρα κεφαλίδα και γραμμές κάτω από τη φόρμα στέκονται στο
+           κέντρο της κάρτας (`.af-c`, globals.css), όπως στη Stripe, τη Linear
+           και τη Vercel· πεδία, ετικέτες και σφάλματα μένουν αριστερά. Ιδια
+           θέση και ίδιο μέγεθος με τη γραμμή της εγγραφής.
            Η ΠΟΛΙΤΙΚΗ ΑΠΟΡΡΗΤΟΥ ΔΕΝ ΓΙΝΕΤΑΙ ΑΠΟΔΕΚΤΗ. Είναι ενημέρωση (άρθρα 13
            και 14 ΓΚΠΔ), όχι σύμβαση: «αποδέχεσαι» λέγεται μόνο για τους Όρους. */
         /* ΥΠΟΓΡΑΜΜΙΣΜΕΝΟΙ, ΟΠΩΣ ΚΑΘΕ ΣΥΝΔΕΣΜΟΣ ΜΕΣΑ ΣΕ ΠΡΟΤΑΣΗ (20.10.2026).
            Ηταν μόνο χρώμα: για όποιον δεν ξεχωρίζει το γαλάζιο από το γκρι, δύο
            λέξεις χωρίς καμία ένδειξη ότι πατιούνται. Ιδια γραμμή με το
-           `.po-link`: 1px, 3px κάτω από τα γράμματα. */
-        <p style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 20, marginBottom: 0, lineHeight: 1.6, textWrap: 'pretty' }}>
-          {L ? L.legal[0] : <>Συνεχίζοντας, αποδέχεσαι τους{' '}</>}
-          <Link href={localHref(locale, '/terms')} className="lp-link" style={LEGAL_LINK}>{A ? A.terms : 'Όρους'}</Link>{L ? L.legal[1] : <>. Δες και την{' '}</>}
+           `.po-link`: 1px, 3px κάτω από τα γράμματα.
+           ΜΙΑ ΓΡΑΜΜΗ (10/12/2026, ο ιδιοκτήτης). «Ισχύουν οι Όροι και η Πολιτική
+           απορρήτου.»: χωρά στην κάρτα των 380 και στα 350 του κινητού. Δεν
+           λέει «αποδέχεσαι» για την Πολιτική απορρήτου, για τον λόγο πιο πάνω.
+           Στη σύνδεση η γραμμή δεν μετρά ούτε για τους Όρους ως αποδοχή. */
+        <p className="af-c" style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 20, marginBottom: 0, lineHeight: 1.6 }}>
+          {L ? L.legal[0] : 'Ισχύουν οι '}
+          <Link href={localHref(locale, '/terms')} className="lp-link" style={LEGAL_LINK}>{A ? A.terms : 'Όροι'}</Link>{L ? L.legal[1] : ' και η '}
           <Link href={localHref(locale, '/privacy')} className="lp-link" style={LEGAL_LINK}>{A ? A.privacy : 'Πολιτική απορρήτου'}</Link>{L ? L.legal[2] : '.'}
         </p>
         )}

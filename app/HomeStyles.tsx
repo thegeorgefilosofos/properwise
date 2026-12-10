@@ -23,42 +23,6 @@
 export function HomeStyles() {
   return (
     <style>{`
-:root, .hm-root { --hm-ease: cubic-bezier(.16, 1, .3, 1); --hm-fast: 150ms; --hm-mid: 240ms; --hm-slow: 400ms; --hm-gut: clamp(20px, 4vw, 40px); --hm-w: 276px; --hc-max: calc(1240px + 2 * var(--pub-gutter)); --hm-sec: clamp(56px, 6vw, 96px);
-  --hm-rule: color-mix(in srgb, var(--text-primary) 12%, transparent); --hm-hair: color-mix(in srgb, var(--text-primary) 8%, transparent); --hm-grid: color-mix(in srgb, var(--text-primary) 5%, transparent); }
-${/* Στο σκούρο το ίδιο πλέγμα θέλει λίγο περισσότερο μελάνι για να φανεί το ίδιο αχνό. */''}
-:root[data-pub="dark"] .hm-root { --hm-grid: color-mix(in srgb, var(--text-primary) 7%, transparent); }
-.hm-root a { -webkit-tap-highlight-color: transparent; }
-
-${/* ── Η ΚΕΦΑΛΙΔΑ (app/HomeNav.tsx), ΕΚΔΟΧΗ B ─────────────────────────────
-   64 ύψος, λεπτή γραμμή κάτω, η λέξη αραιή, σύνδεσμοι 13 στο τρίτο γκρι, σκούρο
-   κουμπί με ακτίνα 8. Το ίδιο πλάτος με το πλέγμα της σελίδας (.hc-wrap). */''}
-.hn { position: sticky; top: 0; z-index: 50; padding-top: env(safe-area-inset-top, 0px); background: color-mix(in srgb, var(--bg-base) 82%, transparent); -webkit-backdrop-filter: saturate(1.4) blur(12px); backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid var(--hm-hair); }
-.hn-in { max-width: var(--hc-max); margin: 0 auto; padding: 0 var(--pub-gutter); height: 64px; display: flex; align-items: center; gap: 8px; }
-.hn-word { display: inline-flex; align-items: center; min-height: 44px; margin-right: 32px; color: var(--text-primary); text-decoration: none; }
-.hn-links { display: flex; align-items: center; gap: 6px; }
-.hn-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; font-size: 13px; font-weight: 500; letter-spacing: .01em; color: var(--text-tertiary); text-decoration: none; white-space: nowrap; transition: color var(--hm-fast) var(--hm-ease); }
-.hn-link:hover { color: var(--text-primary); }
-.hn-grow { flex: 1; }
-.hn-login { color: color-mix(in srgb, var(--text-tertiary) 80%, transparent); margin-right: 6px; }
-.hn-btn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 8px; font-size: 13px; font-weight: 600; white-space: nowrap; text-decoration: none; background: var(--text-primary); color: var(--bg-base); transition: filter var(--hm-fast) var(--hm-ease); }
-.hn-btn:hover { filter: brightness(1.25); }
-:root[data-pub="dark"] .hn-btn:hover { filter: brightness(.9); }
-.hn-btn:focus-visible, .hn-link:focus-visible, .hn-word:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
-.hn .pw-lang-btn, .hn .pub-theme-head { color: var(--text-tertiary); font-weight: 500; }
-.hn-menu { display: none; }
-@media (max-width: 960px) {
-  .hn-links { display: none; }
-  .hn-menu { display: block; }
-  .hn-menu .pub-menu { display: block !important; }
-}
-@media (max-width: 640px) {
-  .hn-login { display: none; }
-  .hn-word { margin-right: 0; }
-}
-${/* Στα 320–380 η λέξη σφίγγει λίγο, ώστε λέξη, κουμπί και μενού να χωρούν. */''}
-@media (max-width: 380px) { .hn-word .po-brand-word > span { letter-spacing: .1em !important; } .hn-in { gap: 4px; } }
-${/* Στόχος αφής 44 εκεί όπου η κεφαλίδα πατιέται με το δάχτυλο. */''}
-@media (max-width: 960px) { .hn-btn { height: 44px; padding: 0 16px; } }
 
 ${/* ── HERO: ΤΟ ΑΚΡΙΒΕΣ ΣΧΕΔΙΟ ───────────────────────────────────────────
    Δύο στήλες: το κείμενο (~540) και το φύλλο σχεδίου, που ξεχειλώνει προς
