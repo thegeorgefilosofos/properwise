@@ -9660,11 +9660,11 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    δεν αλλάζει. Οι τίτλοι των σελίδων έχουν ενσωματωμένο στυλ σε δεκαπέντε
    αρχεία, γι' αυτό η κλίμακά τους δηλώνεται εδώ με !important. */
 .pf-read { position: relative; }
-.pf-read > .pf-paper { inset: 0 0 auto; height: 420px;
-  -webkit-mask-image: linear-gradient(to bottom, black 0, transparent 100%); mask-image: linear-gradient(to bottom, black 0, transparent 100%); }
+.pf-read > .pf-paper { inset: 0 0 auto; height: 440px;
+  -webkit-mask-image: radial-gradient(90% 100% at 30% 0%, black 25%, transparent 100%); mask-image: radial-gradient(90% 100% at 30% 0%, black 25%, transparent 100%); }
 .pf-read > :not(.pf-paper) { position: relative; }
 .pf-read h1 { font-size: clamp(34px, 4.2vw, 52px) !important; font-weight: 600 !important; letter-spacing: -0.045em !important; line-height: 1.06 !important; margin-bottom: 20px !important; text-wrap: balance; }
-.pf-read h2 { font-weight: 600 !important; letter-spacing: -0.035em !important; text-wrap: balance; }
+.pf-read h2:not(.lg-part) { font-weight: 600 !important; letter-spacing: -0.035em !important; text-wrap: balance; }
 .pf-read .lp-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: 14px; }
 .pf-read .lp-eyebrow::before { content: none; }
 .pf-read .lg-p, .pf-read .lg-ul li { font-size: 17px; line-height: 1.7; }
@@ -9676,7 +9676,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .pf-read .lg-toc-h { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-tertiary); }
 .pf-read .lg-toc-n { color: var(--text-tertiary); font-weight: 600; }
 .pf-read .lg-note { border-radius: 0; border: 0; border-left: 2px solid var(--hm-rule); background: none; }
-.pf-read .gd-quick { margin: 8px 0 28px; padding: 18px 0 0; border-top: 1px solid var(--text-primary); }
+.pf-read .gd-quick { max-width: 595px; margin: 8px 0 28px; padding: 18px 0 0; border-top: 1px solid var(--text-primary); }
 .pf-read .gd-quick-k { margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-tertiary); }
 .pf-read .gd-quick-p { margin: 0; max-width: var(--pf-measure); font-size: 18px; line-height: 1.6; color: var(--text-primary); text-wrap: pretty; }
 .pf-read .lg-siblings { border-top-color: var(--hm-rule) !important; }
@@ -9702,4 +9702,6 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 @media (min-width: 861px) {
   .af .auth-main .auth-form { padding: 40px; border-radius: 16px; background: var(--bg-surface); border: 1px solid var(--hm-rule); box-shadow: none; }
 }
-.af .auth-form h1 { font-weight: 600; letter-spacing: -0.035em; text-wrap: balance; }
+.af .auth-form h1 { text-wrap: balance; }
+.af .auth-form .lp-eyebrow { color: var(--text-tertiary); font-weight: 500; }
+.af .auth-form .lp-eyebrow::before { content: none; }

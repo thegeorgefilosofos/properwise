@@ -510,10 +510,12 @@ export default function LoginPage() {
         /* ΥΠΟΓΡΑΜΜΙΣΜΕΝΟΙ, ΟΠΩΣ ΚΑΘΕ ΣΥΝΔΕΣΜΟΣ ΜΕΣΑ ΣΕ ΠΡΟΤΑΣΗ (20.10.2026).
            Ηταν μόνο χρώμα: για όποιον δεν ξεχωρίζει το γαλάζιο από το γκρι, δύο
            λέξεις χωρίς καμία ένδειξη ότι πατιούνται. Ιδια γραμμή με το
-           `.po-link`: 1px, 3px κάτω από τα γράμματα. */
+           `.po-link`: 1px, 3px κάτω από τα γράμματα.
+           ΔΥΟ ΠΡΟΤΑΣΕΙΣ, ΔΥΟ ΓΡΑΜΜΕΣ (10/12/2026). Στην κάρτα των 380 η πρόταση
+           έσπαγε στο «Δες και / την Πολιτική απορρήτου.»· σπάει πλέον στην τελεία. */
         <p style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 20, marginBottom: 0, lineHeight: 1.6, textWrap: 'pretty' }}>
           {L ? L.legal[0] : <>Συνεχίζοντας, αποδέχεσαι τους{' '}</>}
-          <Link href={localHref(locale, '/terms')} className="lp-link" style={LEGAL_LINK}>{A ? A.terms : 'Όρους'}</Link>{L ? L.legal[1] : <>. Δες και την{' '}</>}
+          <Link href={localHref(locale, '/terms')} className="lp-link" style={LEGAL_LINK}>{A ? A.terms : 'Όρους'}</Link>{'.'}<br />{L ? L.legal[1] : <>Δες και την{' '}</>}
           <Link href={localHref(locale, '/privacy')} className="lp-link" style={LEGAL_LINK}>{A ? A.privacy : 'Πολιτική απορρήτου'}</Link>{L ? L.legal[2] : '.'}
         </p>
         )}

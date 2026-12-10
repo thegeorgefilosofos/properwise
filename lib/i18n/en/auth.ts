@@ -41,7 +41,7 @@ export const AUTH_EN = {
     verifying: 'Verifying…', verify: 'Verify',
     signingIn: 'Logging in…', signIn: 'Log in',
     signingOut: 'Logging out…', signOut: 'Log out',
-    legal: ['By continuing, you accept the ', '. See also our ', '.'] as const,
+    legal: ['By continuing, you accept the ', 'See also our ', '.'] as const,
     failed: 'Login failed',
     notResent: 'The email was not resent',
   },
