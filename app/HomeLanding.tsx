@@ -1,0 +1,287 @@
+import Link from 'next/link';
+import { PLANS } from '@/lib/billing/plans';
+import { withSignupEntry } from '@/lib/analytics/signupEntry';
+import { fe } from '@/lib/core/format';
+import { siteUrl } from '@/lib/core/site';
+import { appNode, organizationNode, websiteNode, WEBSITE_ID } from '@/lib/seo/organization';
+import { billingWords, billingWordsEn, freePlanPrice, PRICES_VAT, PRICES_VAT_EN, NO_COMMITMENT, NO_COMMITMENT_EN } from '@/lib/legal/billingWords';
+import { allRuleRows } from '@/app/thema/rules';
+import { createClient } from '@/lib/supabase/server';
+import { localHref } from '@/lib/i18n/paths';
+import type { Locale } from '@/lib/i18n/locale';
+import { T } from '@/components/tokens';
+import { hy } from '@/components/Hyphen';
+import FaqMore from './FaqMore';
+import { FaqPlus } from './FaqPlus';
+import { PublicFooter, JsonLd } from './PublicChrome';
+import { HomeNav } from './HomeNav';
+import { ACCENT, TEXT, LINE, wrap } from './landingKit';
+import { FAQ_VISIBLE, LANDING_PLANS, FEATURED_PLAN } from './landingContent';
+import { FaqList } from './LandingParts';
+import { LandingStyles } from './LandingStyles';
+import { HomeStyles } from './HomeStyles';
+import { homeCopy, glue } from './homeCopy';
+import { AppPanel, AccountantScreen, HeroSheet, Phone, homeFigures, methodHref } from './HomeScreens';
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Η ΑΡΧΙΚΗ, ΜΙΑ ΦΟΡΑ ΓΙΑ ΔΥΟ ΓΛΩΣΣΕΣ (αρχική C, 10/12/2026)
+// ─────────────────────────────────────────────────────────────────────────
+// Το / και το /en αποδίδουν ΑΥΤΟ το component: ίδιες ενότητες, ίδια σειρά,
+// ίδιο σχέδιο, ίδιο πάνελ. Αλλάζει μόνο το αντικείμενο λέξεων του
+// app/homeCopy.ts (απόφαση ιδιοκτήτη: το /en είναι οπτικά ίδιο με το /).
+//
+// Η ΣΕΙΡΑ. Hero με το αξονομετρικό και το υπόμνημά του, το πάνελ της
+// εφαρμογής, πώς δουλεύει σε τρία βήματα, η ζώνη της πηγής με τις τέσσερις
+// εγγυήσεις, ο φάκελος του λογιστή, η τιμή με μια ματιά, οι συχνές ερωτήσεις
+// και το κλείσιμο. Τίποτα άλλο: ό,τι έλεγε ξανά κάτι από αυτά έφυγε.
+//
+// Server component· οι μόνοι πελάτες είναι ο διακόπτης θέματος της κεφαλίδας
+// και το «Περισσότερες ερωτήσεις».
+// ═══════════════════════════════════════════════════════════════════════════
+
+/** Το πλέγμα της αρχικής: 1240 περιεχόμενο, όπως η κεφαλίδα (`--hc-max`, HomeStyles). */
+const hw = { ...wrap, maxWidth: 'var(--hc-max)' } as const;
+const arrow = <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
+const check = <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>;
+
+export default async function HomeLanding({ locale, description, pageName }: { locale: Locale; description: string; pageName: string }) {
+  const c = homeCopy(locale);
+  const g = (t: string) => glue(t, locale);
+  /** Ελαφριά κόλλα για στενές στήλες (βήματα, εγγυήσεις, πακέτα). */
+  const gl = (t: string) => glue(t, locale, false);
+  const en = locale === 'en';
+  // Η συνεδρία γράφει μόνο το κουμπί «Ο πίνακάς σου» αντί για εγγραφή. Μια
+  // στιγμιαία αστοχία του Supabase δεν επιτρέπεται να ρίχνει τη δημόσια αρχική.
+  let loggedIn = false;
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    loggedIn = !!user;
+  } catch { /* ο επισκέπτης βλέπει απλώς «Σύνδεση» */ }
+  const words = en ? billingWordsEn() : billingWords();
+  const { pricingNotice, trialBadge } = words;
+  const rules = allRuleRows();
+  const href = (p: string) => (en ? localHref('en', p) : p);
+  const signupHref = href(withSignupEntry('/signup', 'home'));
+  // Ο ΠΙΝΑΚΑΣ ΕΙΝΑΙ ΕΛΛΗΝΙΚΟΣ: πλήρης πλοήγηση (σκέτο <a>), ώστε η ρίζα να ξαναγράψει το `<html lang>`.
+  const dash = (className: string) => <a href="/dashboard" className={className}>{c.dashboard}{arrow}</a>;
+  const plans = LANDING_PLANS.map(id => PLANS[id]);
+  const fromPrice = Math.min(...plans.map(p => p.priceMonthly).filter(n => n > 0));
+  const f = homeFigures();
+  const faq = c.faq.list();
+  const how = methodHref(c);
+  const free = freePlanPrice(locale);
+  // Το ελληνικό κείμενο συλλαβίζεται (hy)· το αγγλικό μένει όπως γράφτηκε.
+  const body = (x: React.ReactNode) => (en ? x : hy(x));
+
+  return (
+    <div className="lp-root hm-root min-h-dvh" data-mode="dark" style={{ color: TEXT, fontFamily: T.font.sans, overflowX: 'clip', position: 'relative' }}>
+      <LandingStyles />
+      <HomeStyles />
+
+      <a href="#main" className="skip-link">{c.skip}</a>
+      <div className="lp-readbar" aria-hidden="true" />
+
+      <HomeNav locale={locale} loggedIn={loggedIn} dashboard={c.dashboard} howId={c.steps.id} />
+
+      <main id="main">{body(<>
+
+      {/* ── HERO: ΤΟ ΑΚΡΙΒΕΣ ΣΧΕΔΙΟ ────────────────────────────────────────
+          Αριστερά ο τίτλος, το κουμπί και η εμπιστοσύνη. Δεξιά ένα μονόχρωμο
+          αξονομετρικό πάνω σε αχνό χαρτί σχεδίου και το υπόμνημά του. Το
+          ποσό και η ημερομηνία είναι HTML, από τον κώδικα. */}
+      <section className="hc-hero">
+        <div className="hc-paper" aria-hidden="true" />
+        <div className="hc-hero-in" style={hw}>
+          <div className="hc-copy">
+            <p className="hc-kicker"><b>01</b><i aria-hidden="true" />{c.kicker}</p>
+            <h1 className="hc-h1">{c.h1[0]}{' '}<br className="hc-br" />{c.h1[1]}</h1>
+            {/* ΤΑ ΚΟΨΙΜΑΤΑ ΤΟΥ ΥΠΟΤΙΤΛΟΥ ΕΙΝΑΙ ΕΛΕΓΧΟΜΕΝΑ: στον υπολογιστή μία πρόταση ανά
+                γραμμή, στο κινητό και πριν από το «και» της πρώτης. */}
+            <p className="hc-lede" data-nohy="">{g(c.lede[0])}{' '}<br className="hc-br-m" />{g(c.lede[1])}{' '}<br className="hc-br-l" />{g(c.lede[2])}</p>
+            <div className="hm-ctas">
+              {loggedIn ? dash('hm-cta hm-cta-hero') : <Link href={signupHref} className="hm-cta hm-cta-hero">{c.cta}{arrow}</Link>}
+            </div>
+            {/* ΕΜΠΙΣΤΟΣΥΝΗ ΚΑΤΩ ΑΠΟ ΤΟ ΚΟΥΜΠΙ: ακριβώς δύο γραμμές σε κάθε πλάτος.
+                Πρώτη η δοκιμή (billingWords), δεύτερη οι κωδικοί και η βάση στην ΕΕ.
+                Κάτω από τα 440 η δεύτερη γίνεται η σύντομη, για να μη σπάσει. */}
+            <p className="hm-trust">
+              {loggedIn ? null : <><span className="hm-trust-line hc-trial">{check}{trialBadge}.</span><br /></>}
+              <span className="hm-trust-line">{c.trust[0]}</span>{' '}<span className="hm-trust-line">{c.trust[1]}</span>
+            </p>
+          </div>
+          <HeroSheet c={c} f={f} />
+        </div>
+      </section>
+
+      {/* ── ΤΟ ΠΑΝΕΛ ΤΗΣ ΕΦΑΡΜΟΓΗΣ ─────────────────────────────────────────
+          Η οθόνη του ίδιου ακινήτου: ΕΝΦΙΑ με πηγή και ανάλυση, προθεσμίες,
+          ενοίκιο ανά μήνα. Αμέσως κάτω από το σχέδιο: το σχέδιο λέει «τι», το
+          πάνελ «πώς το βλέπεις». */}
+      <section className="hm-sec hc-panel-sec" aria-labelledby="hc-panel-h">
+        <div style={hw}>
+          <div className="hc-head">
+            <p className="hm-over">{c.panel.over}</p>
+            <h2 id="hc-panel-h" className="hm-h2">{g(c.panel.title)}</h2>
+          </div>
+          <AppPanel c={c} f={f} howHref={how} />
+        </div>
+      </section>
+
+      {/* ── ΠΩΣ ΔΟΥΛΕΥΕΙ: ΤΡΙΑ ΒΗΜΑΤΑ ──────────────────────────────────── */}
+      <section id={c.steps.id} className="hm-sec lp-reveal" style={{ scrollMarginTop: 72 }}>
+        <div style={hw}>
+          <div className="hc-head">
+            <p className="hm-over">{c.steps.over}</p>
+            <h2 className="hm-h2">{c.steps.title}</h2>
+          </div>
+          <ol className="hm-steps">
+            {c.steps.items.map((x, i) => (
+              <li key={x.t}>
+                <span className="hm-step-n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                <h3 className="hm-step-t">{gl(x.t)}</h3>
+                <p className="hm-step-d">{gl(x.d)}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* ── Η ΠΗΓΗ ΚΑΙ ΟΙ ΤΕΣΣΕΡΙΣ ΕΓΓΥΗΣΕΙΣ ───────────────────────────────
+          Αριθμοί από το μητρώο κανόνων (lib/legal/validity.ts), κανένας με το χέρι. */}
+      <section className="hm-sec lp-reveal">
+        <div style={hw}>
+          <div className="hm-proof">
+            <h2 className="hm-h2 hm-proof-h">{g(c.proof.h)}</h2>
+            <div>
+              <p className="hm-p">{g(c.proof.p(rules.length))}</p>
+              <Link href={how} className="hm-link">{c.proof.link[1]}{arrow}</Link>
+            </div>
+          </div>
+          <ul className="hm-sec4">
+            {c.security.map(x => (
+              <li key={x.t}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={x.i} /></svg>
+                <b>{x.t}</b>
+                <span>{gl(x.d)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* ── Ο ΦΑΚΕΛΟΣ ΤΟΥ ΛΟΓΙΣΤΗ ─────────────────────────────────────────── */}
+      <section className="hm-sec lp-reveal">
+        <div className="hm-feat" style={hw}>
+          <div className="hm-feat-text">
+            <p className="hm-over">{c.accountant.over}</p>
+            <h2 className="hm-h2">{g(c.accountant.h)}</h2>
+            <p className="hm-p">{g(c.accountant.p)}</p>
+            <Link href={c.accountant.more[0]} className="hm-link">{c.accountant.more[1]}{arrow}</Link>
+          </div>
+          <div className="hm-plate">
+            <Phone label={c.accountant.screen}><AccountantScreen c={c} /></Phone>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Η ΤΙΜΗ ΜΕ ΜΙΑ ΜΑΤΙΑ ─────────────────────────────────────────────
+          Τιμές, ονόματα και υπότιτλοι από το PLANS (lib/billing/plans.ts). */}
+      <section id="pricing" className="hm-sec lp-reveal">
+        <div className="hm-price" style={hw}>
+          <div>
+            <h2 className="hm-h2">{g(c.pricing.title)}</h2>
+            <p className="hm-p">{g(c.pricing.from(fromPrice))}</p>
+            {pricingNotice && <p className="hm-fine" role="note"><strong style={{ color: TEXT }}>{pricingNotice.title}</strong>{' '}{pricingNotice.body}</p>}
+            <p className="hm-fine">{en ? `${PRICES_VAT_EN} ${NO_COMMITMENT_EN}` : `${PRICES_VAT} ${NO_COMMITMENT}`}</p>
+            <Link href={c.pricing.more[0]} className="hm-link">{c.pricing.more[1]}{arrow}</Link>
+          </div>
+          <div className="hm-plans">
+            {(['free', ...LANDING_PLANS] as const).map(id => {
+              const p = PLANS[id], w = c.pricing.plan(id);
+              return (
+                <Link key={id} href={c.pricing.more[0]} className={id === FEATURED_PLAN ? 'hm-plan hm-plan-on' : 'hm-plan'}>
+                  <span className="hm-plan-name">{w.name}{id === FEATURED_PLAN ? <span className="hm-pill hm-pill-on">{c.pricing.recommended}</span> : null}</span>
+                  {/* ΤΟ «ΧΩΡΙΣ ΣΥΝΔΡΟΜΗ» ΖΕΙ ΣΤΗΝ ΠΕΡΙΓΡΑΦΗ: κάτω από το «Δωρεάν» έκανε τη
+                      γραμμή διπλή και ψηλότερη από τις άλλες (απόφαση ιδιοκτήτη, 10/12/2026). */}
+                  <span className="hm-plan-tag">{gl(id === 'free' ? c.pricing.free(free?.line ?? null) : w.tagline)}</span>
+                  {/* ΔΥΟ ΣΤΗΛΕΣ: το ποσό δεξιά σε μία ακμή, η μονάδα σε σταθερό πλάτος μετά.
+                      Το δωρεάν πακέτο αφήνει τη στήλη κενή: τα ποσά ξεκινούν από το πρώτο
+                      πληρωμένο· το «Χωρίς συνδρομή» το λέει ήδη η περιγραφή (απόφαση
+                      ιδιοκτήτη, 10/12/2026). Το κενό κελί κρατά το πλέγμα στη θέση του. */}
+                  <span className="hm-plan-price" aria-hidden={id === 'free' ? true : undefined}>
+                    {id !== 'free' && <span className="hm-plan-amt">{fe(p.priceMonthly)}</span>}
+                    {id !== 'free' && <small className="hm-plan-unit">{c.pricing.perMonth}</small>}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ── FAQ ──────────────────────────────────────────────────────────────
+          Το «Περισσότερες» είναι <details>: οι κρυμμένες ερωτήσεις είναι στο
+          έγγραφο και τις δηλώνει όλες το σχήμα FAQPage από κάτω. */}
+      <section id="faq" className="hm-sec lp-reveal">
+        <div className="lp-band" style={hw}>
+          <div className="lp-band-head"><h2 className="hm-h2" style={{ margin: '0 0 24px' }}>{c.faq.title}</h2></div>
+          <div>
+            <div style={{ borderBottom: `1px solid ${LINE}` }}>
+              <FaqList list={[...faq.slice(0, FAQ_VISIBLE)]} />
+            </div>
+            <FaqMore>
+              <summary style={{ cursor: 'pointer', listStyle: 'none', fontSize: 14, fontWeight: 600, color: ACCENT, alignItems: 'center', gap: 8 }}>
+                <span className="lp-more-open">{c.faq.more}</span>
+                <span className="lp-more-shut">{c.faq.less}</span>
+                <FaqPlus />
+              </summary>
+              <div style={{ borderBottom: `1px solid ${LINE}` }}>
+                <FaqList list={[...faq.slice(FAQ_VISIBLE)]} />
+              </div>
+            </FaqMore>
+          </div>
+        </div>
+      </section>
+
+      {/* ── ΤΟ ΚΛΕΙΣΙΜΟ ──────────────────────────────────────────────────── */}
+      <section className="hm-final lp-reveal">
+        <div style={hw}>
+          <h2 className="hm-h2">{g(c.close.h)}</h2>
+          <p className="hm-p">{g(c.close.p)}</p>
+          <div className="hm-ctas">
+            {loggedIn ? dash('hm-cta') : <Link href={signupHref} className="hm-cta">{c.cta}{arrow}</Link>}
+          </div>
+          {loggedIn ? null : <p className="hm-trust">{trialBadge}. {c.trust[0]} {c.trust[1]}</p>}
+        </div>
+      </section>
+
+      </>)}</main>
+
+      {/* ΚΟΛΛΗΜΕΝΟ ΚΟΥΜΠΙ ΣΤΟ ΚΙΝΗΤΟ: εμφανίζεται όταν το σχέδιο βγει από την
+          οθόνη, με χρονολόγιο προβολής στο CSS (HomeStyles), χωρίς JavaScript. */}
+      {loggedIn ? null : <div className="hm-sticky"><Link href={signupHref} className="hm-cta">{c.cta}{arrow}</Link></div>}
+
+      {/* Οργανισμός, ιστότοπος, εφαρμογή και συχνές ερωτήσεις σε ένα γράφημα.
+          ΤΙ ΔΕΝ ΔΗΛΩΝΕΤΑΙ, ΕΠΙΤΗΔΕΣ: `aggregateRating`, `offers` με τιμή,
+          `legalName`, ΑΦΜ, διεύθυνση. */}
+      <JsonLd data={{
+        '@context': 'https://schema.org',
+        '@graph': [
+          organizationNode(),
+          ...(en ? [{ '@type': 'WebPage', '@id': `${siteUrl('/en')}#webpage`, url: siteUrl('/en'), name: pageName, inLanguage: 'en', isPartOf: { '@id': WEBSITE_ID } }] : []),
+          websiteNode(),
+          appNode(description),
+          {
+            '@type': 'FAQPage',
+            ...(en ? { inLanguage: 'en' } : {}),
+            mainEntity: faq.map(q => ({ '@type': 'Question', name: q.q, acceptedAnswer: { '@type': 'Answer', text: q.q === c.faq.priceQ && pricingNotice ? `${q.a} ${pricingNotice.title}` : q.a } })),
+          },
+        ],
+      }} />
+
+      {/* Το υποσέλιδο ζει μία φορά, στο PublicChrome. */}
+      <div style={{ position: 'relative', zIndex: 1 }}><PublicFooter locale={locale} /></div>
+    </div>
+  );
+}

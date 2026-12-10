@@ -5,7 +5,7 @@
 // Ενοικιαστές και Λογαριασμός ήταν ήδη στα αγγλικά. Η πρόταση βγαίνει πλέον
 // από τη λίστα των αγγλικών οθονών, που είναι δεμένη με τα λεξικά της εφαρμογής.
 import { APP_EN_SCREENS, APP_LANGUAGE_EN } from './appScreens'
-import { LANDING_EN, TOUR_EN } from './landing'
+import { LANDING_EN } from './landing'
 import { AUTH_EN } from './auth'
 import * as screens from './appScreens'
 import { SHELL_EN } from './app/shell'
@@ -15,7 +15,7 @@ const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.er
 
 const names = Object.values(APP_EN_SCREENS)
 ok('κάθε λεξικό οθόνης έχει όνομα', names.length >= 17 && names.every(n => !!n))
-for (const [where, text] of [['αρχική', LANDING_EN.appLanguage], ['ξενάγηση', TOUR_EN.note], ['εγγραφή', AUTH_EN.signup.appLanguage]] as const) {
+for (const [where, text] of [['αρχική', LANDING_EN.appLanguage], ['εγγραφή', AUTH_EN.signup.appLanguage]] as const) {
   ok(`${where}: όχι «in Greek today»`, !/in Greek (today|for now)\. English is on the way/.test(text))
   ok(`${where}: η ίδια πρόταση`, text.includes(APP_LANGUAGE_EN))
 }
