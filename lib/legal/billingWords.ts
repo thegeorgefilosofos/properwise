@@ -59,9 +59,10 @@ import { morSellerDisclosed } from '@/lib/legal/merchant';
 // κλειδί με ανώνυμο φορέα έδινε τη «ζωντανή» εκδοχή των λόγων: lib/legal/checkout.ts.
 import { checkoutState } from '@/lib/legal/checkout';
 import { IDENTITY, sellerIdentityGaps, sellerFieldLabel, type LegalIdentity } from '@/lib/legal/identity';
-import { TRIAL_DAYS, SURVEY_TRIAL_DAYS, PLANS, PLAN_ORDER, type PlanId } from '@/lib/billing/plans';
+import { TRIAL_DAYS, SURVEY_TRIAL_DAYS, PLANS, FREE_SCANS_PER_MONTH } from '@/lib/billing/plans';
 import { SURVEY_CODE_DAYS } from '@/lib/erevna/code';
-import { SCAN_LIMITS, MAX_PER_MINUTE, REQUESTS_PER_DAY } from '@/lib/billing/aiLimits';
+// Οι σαρώσεις του δωρεάν από το plans.ts (ίδιος αριθμός με το SCAN_LIMITS.free):
+// το billingWords το φορτώνει κάθε δημόσια σελίδα και το aiLimits δεν χρειάζεται εκεί.
 import { INVITE_LIMITS } from '@/lib/billing/inviteLimits';
 import { PROFESSIONAL_MIN_PLAN, FEATURE_MIN_PLAN } from '@/lib/billing/entitlements';
 import { PAST_DUE_GRACE_DAYS } from '@/lib/billing/subscription';
@@ -78,7 +79,7 @@ const planEn = (id: keyof typeof PLANS): string => PLAN_COPY_EN[id].name;
 // δεν πληρώνει δεν «λήγει»: συνεχίζει στο δωρεάν πακέτο. Το χρονόμετρο της
 // διαγραφής αφαιρέθηκε από τη βάση (20260925190000) και οι προτάσεις από εδώ.
 const FREE_AFTER_TRIAL =
-  `Με τη λήξη της δοκιμής, αν δεν έχεις συνδρομή, ο λογαριασμός συνεχίζει στο δωρεάν πακέτο «${PLANS.free.name}»: ένα ακίνητο, τα φορολογικά εργαλεία, ${SCAN_LIMITS.free} σαρώσεις τον μήνα, χωρίς τη Νόα. Τα δεδομένα σου μένουν· ακίνητα πέρα από το πρώτο δεν διαγράφονται, αλλά δεν προσθέτεις νέα ούτε χρησιμοποιείς τα εργαλεία των μεγαλύτερων πακέτων ώσπου να επιλέξεις συνδρομή.`;
+  `Με τη λήξη της δοκιμής, αν δεν έχεις συνδρομή, ο λογαριασμός συνεχίζει στο δωρεάν πακέτο «${PLANS.free.name}»: ένα ακίνητο, τα φορολογικά εργαλεία, ${FREE_SCANS_PER_MONTH} σαρώσεις τον μήνα, χωρίς τη Νόα. Τα δεδομένα σου μένουν· ακίνητα πέρα από το πρώτο δεν διαγράφονται, αλλά δεν προσθέτεις νέα ούτε χρησιμοποιείς τα εργαλεία των μεγαλύτερων πακέτων ώσπου να επιλέξεις συνδρομή.`;
 const KEPT_UNTIL_YOU_DELETE =
   'Παραμένουν δικά σου όσο ο λογαριασμός ζει· και ζει και χωρίς συνδρομή, στο δωρεάν πακέτο: τα εξάγεις όποτε θέλεις και τον διαγράφεις με ένα κουμπί, χωρίς να ζητήσεις τίποτα από κανέναν. Με τη διαγραφή σβήνονται όλα, εκτός από όσα ο νόμος επιβάλλει να τηρηθούν.';
 
@@ -299,76 +300,12 @@ export const NO_COMMITMENT = 'Χωρίς δέσμευση ή ποινή αποχ
 /** Η ίδια υπόσχεση με το ρήμα, για τα ψιλά του τιμοκαταλόγου. */
 export const CANCEL_ANYTIME = 'Ακυρώνεις όποτε θέλεις.';
 
-// ═══════════════════════════════════════════════════════════════════════════
-// ΤΑ ΛΟΓΙΑ ΓΙΑ ΤΟ ΟΡΙΟ ΤΩΝ ΣΑΡΩΣΕΩΝ (10.12.2026)
-// ─────────────────────────────────────────────────────────────────────────
-// Ως τώρα οι συνδρομές σάρωναν «χωρίς μηνιαίο όριο» και έτσι το έλεγαν οι
-// Οροι, η Πολιτική απορρήτου, η αρχική και το μήνυμα άρνησης. Από τη στιγμή
-// που η βάση κόβει στο SCAN_LIMITS κάθε πακέτου, κάθε τέτοια φράση είναι
-// ψέμα. Οι φράσεις γράφονται εδώ, με τους αριθμούς από τον κώδικα
-// (lib/billing/aiLimits.ts → SCAN_LIMITS, ίδιοι με τη `ai_plan_limits()`).
-// ═══════════════════════════════════════════════════════════════════════════
-const PAID_PLANS = PLAN_ORDER.filter(id => id !== 'free');
-const andList = (xs: string[], and: string): string =>
-  xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${and} ${xs[xs.length - 1]}`;
-
-/**
- * Το φράγμα ρυθμού του /api/anthropic (take_ai_request_slot): ανά λεπτό και
- * ανά ημέρα, ερωτήσεις και σαρώσεις μαζί. Τα νούμερα από τον κώδικα, ίδια με
- * τα `req_minute` / `req_day` της βάσης (aiLimitsSql.test.ts).
- */
-export const REQUEST_RATE_WORDS = {
-  minute: `Πολλές αιτήσεις μαζί (έως ${MAX_PER_MINUTE} το λεπτό). Δοκίμασε ξανά σε ένα λεπτό.`,
-  /** Το ημερήσιο είναι ανά πακέτο (REQUESTS_PER_DAY)· άγνωστο πακέτο → του δωρεάν. */
-  day: (plan: PlanId | string | null | undefined): string => {
-    const id: PlanId = (PLAN_ORDER as readonly string[]).includes(String(plan)) ? (plan as PlanId) : 'free';
-    return `Έφτασες τις ${REQUESTS_PER_DAY[id]} αιτήσεις AI για σήμερα. Δοκίμασε ξανά αύριο.`;
-  },
-} as const;
-
-/** «100 σαρώσεις τον μήνα». */
-export const scanAllowance = (n: number): string => `${n} σαρώσεις τον μήνα`;
-/** “100 scans a month”. */
-export const scanAllowanceEn = (n: number): string => `${n} scans a month`;
-
-/** Το μηνιαίο όριο σάρωσης κάθε συνδρομής, σε μία φράση. */
-export const PAID_SCAN_LIMITS =
-  `${andList(PAID_PLANS.map(id => `«${PLANS[id].name}» ${SCAN_LIMITS[id]}`), 'και')} σαρώσεις τον μήνα`;
-export const PAID_SCAN_LIMITS_EN =
-  `${andList(PAID_PLANS.map(id => `“${planEn(id)}” ${SCAN_LIMITS[id]}`), 'and')} scans a month`;
-
-const PAID_SCAN_MIN = Math.min(...PAID_PLANS.map(id => SCAN_LIMITS[id]));
-const PAID_SCAN_MAX = Math.max(...PAID_PLANS.map(id => SCAN_LIMITS[id]));
-/** «από 100 έως 2100 τον μήνα, ανάλογα με το πακέτο», για το FAQ. */
-export const PAID_SCAN_RANGE = `από ${PAID_SCAN_MIN} έως ${PAID_SCAN_MAX} τον μήνα, ανάλογα με το πακέτο`;
-export const PAID_SCAN_RANGE_EN = `from ${PAID_SCAN_MIN} to ${PAID_SCAN_MAX} a month, depending on the plan`;
-
-/** Η πρόταση των Ορων για τη σάρωση στις συνδρομές. */
-export const PAID_SCAN_TERMS =
-  `στις συνδρομές η σάρωση έχει μηνιαίο όριο ανάλογο της συνδρομής (${PAID_SCAN_LIMITS}), μαζί με ένα όριο ανά λεπτό κατά της αυτοματοποιημένης κατάχρησης`;
-export const PAID_SCAN_TERMS_EN =
-  `on subscriptions, scanning has a monthly limit in line with the subscription (${PAID_SCAN_LIMITS_EN}), together with a per-minute limit against automated abuse`;
-
-/** Η φράση της Πολιτικής απορρήτου για τη σάρωση στις πληρωμένες συνδρομές. */
-export const PAID_SCAN_PRIVACY = `με μηνιαίο όριο στις πληρωμένες συνδρομές (${PAID_SCAN_LIMITS})`;
-export const PAID_SCAN_PRIVACY_EN = `with a monthly limit on paid subscriptions (${PAID_SCAN_LIMITS_EN})`;
-
-/**
- * Μήνυμα όταν τελειώσουν οι σαρώσεις του μήνα. Το όριο το λέει η βάση
- * (`month_limit`)· όταν είναι μικρότερο από του πακέτου, ο λογαριασμός είναι
- * σε δοκιμή ή δοκιμαστής. Πρόταση αγοράς μόνο με ανοιχτό ταμείο (`canBuy`) και
- * ποτέ στο μεγαλύτερο πακέτο, που δεν έχει πού να ανέβει.
- */
-export function scansExhaustedMessage(plan: PlanId | string | null | undefined, canBuy = false, limit?: number): string {
-  const id: PlanId = (PLAN_ORDER as readonly string[]).includes(String(plan)) ? (plan as PlanId) : 'free';
-  const own = SCAN_LIMITS[id];
-  const n = typeof limit === 'number' ? limit : own;
-  const base = `Χρησιμοποίησες και τις ${n} σαρώσεις του μήνα. Ανανεώνονται την 1η του επόμενου μήνα.`;
-  if (n < own) return canBuy ? `${base} Με συνδρομή «${PLANS[id].name}» έχεις ${scanAllowance(own)}.` : base;
-  const next = PLAN_ORDER[PLAN_ORDER.indexOf(id) + 1];
-  if (!next) return `${base} Αν χρειάζεσαι περισσότερες, γράψε μας· το ρυθμίζουμε.`;
-  return canBuy ? `${base} Με το πακέτο «${PLANS[next].name}» έχεις ${scanAllowance(SCAN_LIMITS[next])}.` : base;
-}
+// ── ΤΑ ΛΟΓΙΑ ΓΙΑ ΤΑ ΟΡΙΑ ΣΑΡΩΣΗΣ ΚΑΙ ΡΥΘΜΟΥ (10.12.2026) ────────────────
+// Ζουν ΜΟΝΟ στο διπλανό lib/legal/limitWords.ts και δεν επανεξάγονται από εδώ.
+// Δύο λόγοι, μετρημένοι στο #730: (1) το billingWords διαβάζει τον έμπορο και
+// το περιβάλλον, οπότε component πελάτη που το εισήγαγε έφερνε τα ονόματα
+// CREEM_* στον περιηγητή· (2) το billingWords το φορτώνει κάθε δημόσια σελίδα
+// (PublicChrome), οπότε κάθε byte εδώ πολλαπλασιάζεται σε κάθε συνάρτηση.
 
 /**
  * ΤΙ ΛΕΕΙ Η ΚΑΡΤΑ ΤΗΣ ΣΥΝΔΡΟΜΗΣ ΟΤΑΝ Η ΠΛΗΡΩΜΗ ΔΕΝ ΠΕΡΑΣΕ Ή ΕΠΙΣΤΡΑΦΗΚΕ.
@@ -706,7 +643,7 @@ const PLAN_EN_FREE = 'Owner';
 const NOA_EN = 'Noa';
 
 const AFTER_TRIAL_EN =
-  `When the trial ends, if you have no subscription, your account continues on the no-subscription “${PLAN_EN_FREE}” plan: one property, the tax tools and ${SCAN_LIMITS.free} scans a month, without ${NOA_EN}. Your data stays. Properties beyond the first are not deleted, but you cannot add new ones or use the tools of the larger plans until you choose a subscription.`;
+  `When the trial ends, if you have no subscription, your account continues on the no-subscription “${PLAN_EN_FREE}” plan: one property, the tax tools and ${FREE_SCANS_PER_MONTH} scans a month, without ${NOA_EN}. Your data stays. Properties beyond the first are not deleted, but you cannot add new ones or use the tools of the larger plans until you choose a subscription.`;
 const KEPT_UNTIL_YOU_DELETE_EN =
   'It stays yours for as long as your account exists, and your account exists without a subscription too, on the no-subscription plan. You can export it whenever you like and delete the account with one button, without asking anyone. Deleting it erases everything, except what the law requires us to keep.';
 

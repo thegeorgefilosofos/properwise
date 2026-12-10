@@ -19,10 +19,11 @@ import {
   TRIAL_SCANS_PER_MONTH, scanPoolExhaustedMessage, USD_PER_EUR,
 } from './aiLimits'
 import * as limits from './aiLimits'
+import { REQUESTS_PER_DAY } from './requestLimits'
 // Νέα ονόματα (10.12.2026)· με `*` ώστε ο παλιός κώδικας να αποτυγχάνει στον
 // έλεγχο και όχι στην εισαγωγή.
 const { COST_PER_SCAN_USD, SCAN_SHARE } = limits as unknown as { COST_PER_SCAN_USD: number; SCAN_SHARE: number }
-import * as words from '../legal/billingWords'
+import * as words from '../legal/limitWords'
 const { scansExhaustedMessage } = words as unknown as {
   scansExhaustedMessage: (plan: PlanId | string, canBuy: boolean, limit?: number) => string
 }
@@ -190,7 +191,7 @@ const FREE_USERS_TARGET = 10
       cap * COST_PER_SCAN_USD <= PLANS[id].priceMonthly * SCAN_SHARE * USD_PER_EUR * 1.05)
   }
   // ΤΟ ΗΜΕΡΗΣΙΟ ΦΡΑΓΜΑ ΡΥΘΜΟΥ ΑΝΑ ΠΑΚΕΤΟ (απόφαση ιδιοκτήτη 10.12.2026).
-  const rpd = (limits as unknown as { REQUESTS_PER_DAY?: Record<string, number> }).REQUESTS_PER_DAY
+  const rpd = REQUESTS_PER_DAY
   for (const [id, want] of [['free', 150], ['solo', 150], ['owner', 150], ['agency', 400], ['office', 400]] as const) {
     ok(`«${id}»: ${want} αιτήσεις την ημέρα`, rpd?.[id] === want)
   }

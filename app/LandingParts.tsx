@@ -7,7 +7,6 @@ import Link from 'next/link'
 import { PLANS, TRIAL_DAYS } from '@/lib/billing/plans'
 import { aiLimitsFor, TRIAL_LIMITS, SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits'
 import { fe } from '@/lib/core/format'
-import { scanAllowance } from '@/lib/legal/billingWords'
 import { T } from '@/components/tokens'
 import { hy } from '@/components/Hyphen'
 import { ASSISTANT_NAME, ASSISTANT_ACC } from '@/lib/assistant/identity'
@@ -83,7 +82,10 @@ export function FaqList({ list, firstOpen = false }: { list: { q: string; a: str
 // ΤΑ ΝΟΥΜΕΡΑ ΕΡΧΟΝΤΑΙ ΑΠΟ ΤΗ ΜΗΧΑΝΗ: τιμή από το PLANS, ερωτήσεις από το
 // aiLimits. Χωρίς JavaScript: είναι server component, όπως η υπόλοιπη αρχική.
 /** Η σάρωση από το SCAN_LIMITS: μηνιαίο ταβάνι σε κάθε πακέτο (10.12.2026). */
-const scanLine = (n: number): string => scanAllowance(n);
+// Ιδια φράση με το scanAllowance του lib/legal/limitWords.ts, γραμμένη εδώ: η
+// κάρτα φορτώνεται σε κάθε δημόσια σελίδα και κάθε import πολλαπλασιάζεται
+// στη μέτρηση του διακομιστή (npm run perf:server, #730).
+const scanLine = (n: number): string => `${n} σαρώσεις τον μήνα`;
 
 /**
  * Η δοκιμή με τα δικά της όρια (TRIAL_LIMITS, TRIAL_SCANS_PER_MONTH), όχι με

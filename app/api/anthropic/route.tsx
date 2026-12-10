@@ -9,7 +9,8 @@ import {
   scanPoolExhaustedMessage, assistantLockedMessage,
 } from '@/lib/billing/aiLimits';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
-import { billingWords, scansExhaustedMessage, REQUEST_RATE_WORDS } from '@/lib/legal/billingWords';
+import { billingWords } from '@/lib/legal/billingWords';
+import { scansExhaustedMessage, REQUEST_RATE_WORDS } from '@/lib/legal/limitWords';
 import {
   UPSTREAM_TIMEOUT_MS, upstreamFailure, CREDIT_FAILURE,
   TIMEOUT_FAILURE, NETWORK_FAILURE, UNREADABLE_FAILURE,

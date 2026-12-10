@@ -13,12 +13,14 @@
 // το όνομα του σκοπού (lib/assistant/purposes.ts). Η Νόα έχει δικό της δρόμο
 // (assistantPersona.noaSystemBlocks) και δεν περνά από εδώ.
 // ═══════════════════════════════════════════════════════════════════════════
-import { SYSTEM_PROMPT as DOC_SCAN_SYSTEM, PHOTO_AI_CATEGORIES } from '@/lib/billing/scanPrompt';
-import { PHOTO_PROMPT as MYAADE_PHOTO_SYSTEM } from '@/lib/myaade/photo';
+// Τα τρία κείμενα που χτίζονται από πίνακες του κώδικα έρχονται ως στιγμιότυπο
+// (purposeTexts.ts, ελεγμένο από το purposeSnapshot.test.ts): η διαδρομή δεν
+// φορτώνει τη μηχανή εγγράφων.
+import { DOC_SCAN_SYSTEM, MYAADE_PHOTO_SYSTEM, PHOTO_CATEGORIES_LINE } from './purposeTexts';
 import type { AiPurpose } from './purposes';
 
 export const PHOTO_CLASSIFY_SYSTEM = `Είσαι σύστημα ταξινόμησης φωτογραφιών ακινήτου. Εξέτασε τη φωτογραφία και επίστρεψε ΑΥΣΤΗΡΑ ΜΟΝΟ JSON, χωρίς άλλο κείμενο:
-{"category":"<μία από: ${PHOTO_AI_CATEGORIES.join(' | ')}>","title":"<σύντομη ελληνική περιγραφή χώρου/θέματος, π.χ. Σαλόνι, Κουζίνα, Μπάνιο, Υπνοδωμάτιο, Μπαλκόνι>"}
+{"category":"<μία από: ${PHOTO_CATEGORIES_LINE}>","title":"<σύντομη ελληνική περιγραφή χώρου/θέματος, π.χ. Σαλόνι, Κουζίνα, Μπάνιο, Υπνοδωμάτιο, Μπαλκόνι>"}
 Κανόνες κατηγορίας:
 - Εμφανής φθορά/ζημιά/υγρασία/ρωγμή/σπασμένο → "Ζημιά / Φθορά".
 - Εργασίες/ανακαίνιση σε εξέλιξη (μπάζα, εργαλεία, γυμνοί τοίχοι) → "Ανακαίνιση".

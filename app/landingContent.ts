@@ -10,7 +10,7 @@ import {
 } from '@/lib/billing/plans'
 import { aiLimitsFor, SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits'
 import { fe } from '@/lib/core/format'
-import { billingWords, PAID_SCAN_RANGE } from '@/lib/legal/billingWords'
+import { billingWords } from '@/lib/legal/billingWords'
 import { ASSISTANT_NAME, ASSISTANT_ACC, ASSISTANT_TO } from '@/lib/assistant/identity'
 import { PRO_PAID_TARGET, STREAK_TARGET_MONTHS } from '@/lib/referral/referral'
 import { BRAND_ABOUT } from '@/lib/seo/organization'
@@ -106,7 +106,7 @@ export const FAQ = [
   // ανοίγει ένα σκαλί νωρίτερα. Το πακέτο διαβάζεται από τη γραμμή του plans.ts.
   // ΑΠΟ 25.09.2026 ΤΟ ΠΡΩΤΟ ΣΚΑΛΙ ΕΙΝΑΙ ΔΩΡΕΑΝ. Ο «Ιδιοκτήτης» έχει τα φορολογικά
   // ενός ακινήτου χωρίς συνδρομή· ${ASSISTANT_NAME} είναι η προσθήκη που πληρώνεται.
-  { q: 'Πώς δουλεύει η σάρωση με φωτογραφία;', a: `Φωτογραφίζεις έναν λογαριασμό, ένα μισθωτήριο, ένα ασφαλιστήριο ή ένα εκκαθαριστικό ΕΝΦΙΑ. Η εφαρμογή διαβάζει το ποσό, τον πάροχο και την προθεσμία· τίποτα δεν αποθηκεύεται χωρίς την έγκρισή σου. Χωρίς συνδρομή έχεις ${SCAN_LIMITS.free} σαρώσεις τον μήνα, στη δοκιμή ${TRIAL_SCANS_PER_MONTH} και στις συνδρομές ${PAID_SCAN_RANGE}.` },
+  { q: 'Πώς δουλεύει η σάρωση με φωτογραφία;', a: `Φωτογραφίζεις έναν λογαριασμό, ένα μισθωτήριο, ένα ασφαλιστήριο ή ένα εκκαθαριστικό ΕΝΦΙΑ. Η εφαρμογή διαβάζει το ποσό, τον πάροχο και την προθεσμία· τίποτα δεν αποθηκεύεται χωρίς την έγκρισή σου. Χωρίς συνδρομή έχεις ${SCAN_LIMITS.free} σαρώσεις τον μήνα, στη δοκιμή ${TRIAL_SCANS_PER_MONTH} και στις συνδρομές από ${SCAN_LIMITS.solo} έως ${SCAN_LIMITS.office} τον μήνα, ανάλογα με το πακέτο.` },
   { q: `Μπορώ να μιλάω ${ASSISTANT_TO} στα ελληνικά;`, a: `Ναι, γραπτά ή, σε Chrome και Safari, με τη φωνή σου. Βλέπει τα ακίνητα, τις δαπάνες και τις προθεσμίες σου· για νομικά και λογιστικά θέματα σε παραπέμπει σε επαγγελματία.` },
   // ΤΟ ΟΡΙΟ ΤΟΥ ΒΟΗΘΟΥ ΛΕΓΕΤΑΙ ΠΡΙΝ ΤΗΝ ΑΓΟΡΑ, ΟΧΙ ΜΕΤΑ. Κάθε πακέτο έχει
   // μετρημένο πακέτο ερωτήσεων (lib/billing/aiLimits.ts). Το να το ανακαλύψει

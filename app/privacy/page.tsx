@@ -5,7 +5,8 @@ import { activeSubprocessors, plannedSubprocessors, subprocessorLine, TRANSFER_S
 import { siteUrl } from '@/lib/core/site';
 import { SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits';
 import { publicMetadata } from '../publicMetadata';
-import { billingWords, PAID_SCAN_PRIVACY } from '@/lib/legal/billingWords';
+import { billingWords } from '@/lib/legal/billingWords';
+import { PAID_SCAN_PRIVACY } from '@/lib/legal/limitWords';
 import { LIFETIME_DAYS as PORTAL_LINK_DAYS } from '@/lib/data/portal';
 import { LIFETIME_DAYS as CHECKIN_LINK_DAYS } from '@/lib/data/checkinLink';
 import { ACCOUNTANT_LINK_DAYS } from '@/lib/data/accountantLink';

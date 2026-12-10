@@ -12,7 +12,7 @@ import {
   dailyLimitsByRank, aiLimitsFor, effectiveAiLimits, SCAN_LIMITS, TRIAL_LIMITS,
   FREE_POOL_PER_MONTH, MAX_PER_MINUTE, PLAN_RANK_ORDER, TRIAL_SCANS_PER_MONTH,
 } from './aiLimits'
-import * as limits from './aiLimits'
+import * as limits from './requestLimits'
 // Νέο όνομα (10.12.2026)· με `*` ώστε ο παλιός κώδικας να κοκκινίζει στον έλεγχο.
 // Το ημερήσιο φράγμα ανά πακέτο (απόφαση ιδιοκτήτη 10.12.2026: 400 στα
 // «Επαγγελματίας» και «Επαγγελματίας+», 150 στα άλλα).

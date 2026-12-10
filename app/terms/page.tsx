@@ -12,7 +12,8 @@ import { EARLY_ACCESS_DAYS, PROFESSIONAL_MIN_PLAN } from '@/lib/billing/entitlem
 import { fe } from '@/lib/core/format';
 import { TRIAL_OFFER } from '@/lib/billing/trialOffer';
 // ΤΑ ΛΟΓΙΑ ΓΙΑ ΤΑ ΧΡΗΜΑΤΑ ΕΡΧΟΝΤΑΙ ΑΠΟ ΤΗΝ ΙΔΙΑ ΣΥΝΘΗΚΗ ΜΕ ΤΟ ΚΟΥΜΠΙ ΤΟΥ ΤΑΜΕΙΟΥ.
-import { billingWords, scanAllowance, PAID_SCAN_TERMS } from '@/lib/legal/billingWords';
+import { billingWords } from '@/lib/legal/billingWords';
+import { PAID_SCAN_TERMS, scanAllowance } from '@/lib/legal/limitWords';
 import { WITHDRAWAL_LABEL, WITHDRAWAL_CONFIRM_LABEL, WITHDRAWAL_PATH } from '@/lib/legal/withdrawalLabels';
 // ΤΡΙΤΗ ΧΕΙΡΟΓΡΑΦΗ ΛΙΣΤΑ ΠΑΡΟΧΩΝ ΔΕΝ ΥΠΑΡΧΕΙ ΠΛΕΟΝ. Η Πολιτική απορρήτου και η
 // σελίδα «Ποιοι είμαστε» διάβαζαν ήδη το μητρώο· οι Οροι έγραφαν τη δική τους
