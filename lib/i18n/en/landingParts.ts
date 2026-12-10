@@ -10,9 +10,10 @@ import { TRIAL_DAYS } from '@/lib/billing/plans';
 import { TRIAL_SCANS_PER_MONTH, TRIAL_LIMITS } from '@/lib/billing/aiLimits';
 import { ASSISTANT_NAME_EN as NOA, AI_DISCLOSURE_EN } from '@/lib/i18n/en/noa';
 import { PLAN_COPY_EN } from './plans';
+import { scanAllowanceEn } from '@/lib/legal/billingWords';
 
 const name = (id: keyof typeof PLAN_COPY_EN) => PLAN_COPY_EN[id].name;
-const scanLine = (n: number | null): string => n === null ? 'unlimited scans' : `${n} scans a month`;
+const scanLine = (n: number): string => scanAllowanceEn(n);
 export const PARTS_EN = {
   perMonth: '/month',
   orYear: (amount: string) => `or ${amount} a year`,

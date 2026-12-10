@@ -59,9 +59,9 @@ import { morSellerDisclosed } from '@/lib/legal/merchant';
 // κλειδί με ανώνυμο φορέα έδινε τη «ζωντανή» εκδοχή των λόγων: lib/legal/checkout.ts.
 import { checkoutState } from '@/lib/legal/checkout';
 import { IDENTITY, sellerIdentityGaps, sellerFieldLabel, type LegalIdentity } from '@/lib/legal/identity';
-import { TRIAL_DAYS, SURVEY_TRIAL_DAYS, PLANS } from '@/lib/billing/plans';
+import { TRIAL_DAYS, SURVEY_TRIAL_DAYS, PLANS, PLAN_ORDER, type PlanId } from '@/lib/billing/plans';
 import { SURVEY_CODE_DAYS } from '@/lib/erevna/code';
-import { SCAN_LIMITS } from '@/lib/billing/aiLimits';
+import { SCAN_LIMITS, MAX_PER_MINUTE, MAX_REQUESTS_PER_DAY } from '@/lib/billing/aiLimits';
 import { INVITE_LIMITS } from '@/lib/billing/inviteLimits';
 import { PROFESSIONAL_MIN_PLAN, FEATURE_MIN_PLAN } from '@/lib/billing/entitlements';
 import { PAST_DUE_GRACE_DAYS } from '@/lib/billing/subscription';
@@ -298,6 +298,73 @@ export const PRICES_VAT = 'Οι τιμές αφορούν καταναλωτές
 export const NO_COMMITMENT = 'Χωρίς δέσμευση ή ποινή αποχώρησης.';
 /** Η ίδια υπόσχεση με το ρήμα, για τα ψιλά του τιμοκαταλόγου. */
 export const CANCEL_ANYTIME = 'Ακυρώνεις όποτε θέλεις.';
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ΤΑ ΛΟΓΙΑ ΓΙΑ ΤΟ ΟΡΙΟ ΤΩΝ ΣΑΡΩΣΕΩΝ (10.12.2026)
+// ─────────────────────────────────────────────────────────────────────────
+// Ως τώρα οι συνδρομές σάρωναν «χωρίς μηνιαίο όριο» και έτσι το έλεγαν οι
+// Οροι, η Πολιτική απορρήτου, η αρχική και το μήνυμα άρνησης. Από τη στιγμή
+// που η βάση κόβει στο SCAN_LIMITS κάθε πακέτου, κάθε τέτοια φράση είναι
+// ψέμα. Οι φράσεις γράφονται εδώ, με τους αριθμούς από τον κώδικα
+// (lib/billing/aiLimits.ts → SCAN_LIMITS, ίδιοι με τη `ai_plan_limits()`).
+// ═══════════════════════════════════════════════════════════════════════════
+const PAID_PLANS = PLAN_ORDER.filter(id => id !== 'free');
+const andList = (xs: string[], and: string): string =>
+  xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${and} ${xs[xs.length - 1]}`;
+
+/**
+ * Το φράγμα ρυθμού του /api/anthropic (take_ai_request_slot): ανά λεπτό και
+ * ανά ημέρα, ερωτήσεις και σαρώσεις μαζί. Τα νούμερα από τον κώδικα, ίδια με
+ * τα `req_minute` / `req_day` της βάσης (aiLimitsSql.test.ts).
+ */
+export const REQUEST_RATE_WORDS = {
+  minute: `Πολλές αιτήσεις μαζί (έως ${MAX_PER_MINUTE} το λεπτό). Δοκίμασε ξανά σε ένα λεπτό.`,
+  day: `Έφτασες τις ${MAX_REQUESTS_PER_DAY} αιτήσεις AI για σήμερα. Δοκίμασε ξανά αύριο.`,
+} as const;
+
+/** «100 σαρώσεις τον μήνα». */
+export const scanAllowance = (n: number): string => `${n} σαρώσεις τον μήνα`;
+/** “100 scans a month”. */
+export const scanAllowanceEn = (n: number): string => `${n} scans a month`;
+
+/** Το μηνιαίο όριο σάρωσης κάθε συνδρομής, σε μία φράση. */
+export const PAID_SCAN_LIMITS =
+  `${andList(PAID_PLANS.map(id => `«${PLANS[id].name}» ${SCAN_LIMITS[id]}`), 'και')} σαρώσεις τον μήνα`;
+export const PAID_SCAN_LIMITS_EN =
+  `${andList(PAID_PLANS.map(id => `“${planEn(id)}” ${SCAN_LIMITS[id]}`), 'and')} scans a month`;
+
+const PAID_SCAN_MIN = Math.min(...PAID_PLANS.map(id => SCAN_LIMITS[id]));
+const PAID_SCAN_MAX = Math.max(...PAID_PLANS.map(id => SCAN_LIMITS[id]));
+/** «από 100 έως 2100 τον μήνα, ανάλογα με το πακέτο», για το FAQ. */
+export const PAID_SCAN_RANGE = `από ${PAID_SCAN_MIN} έως ${PAID_SCAN_MAX} τον μήνα, ανάλογα με το πακέτο`;
+export const PAID_SCAN_RANGE_EN = `from ${PAID_SCAN_MIN} to ${PAID_SCAN_MAX} a month, depending on the plan`;
+
+/** Η πρόταση των Ορων για τη σάρωση στις συνδρομές. */
+export const PAID_SCAN_TERMS =
+  `στις συνδρομές η σάρωση έχει μηνιαίο όριο ανάλογο της συνδρομής (${PAID_SCAN_LIMITS}), μαζί με ένα όριο ανά λεπτό κατά της αυτοματοποιημένης κατάχρησης`;
+export const PAID_SCAN_TERMS_EN =
+  `on subscriptions, scanning has a monthly limit in line with the subscription (${PAID_SCAN_LIMITS_EN}), together with a per-minute limit against automated abuse`;
+
+/** Η φράση της Πολιτικής απορρήτου για τη σάρωση στις πληρωμένες συνδρομές. */
+export const PAID_SCAN_PRIVACY = `με μηνιαίο όριο στις πληρωμένες συνδρομές (${PAID_SCAN_LIMITS})`;
+export const PAID_SCAN_PRIVACY_EN = `with a monthly limit on paid subscriptions (${PAID_SCAN_LIMITS_EN})`;
+
+/**
+ * Μήνυμα όταν τελειώσουν οι σαρώσεις του μήνα. Το όριο το λέει η βάση
+ * (`month_limit`)· όταν είναι μικρότερο από του πακέτου, ο λογαριασμός είναι
+ * σε δοκιμή ή δοκιμαστής. Πρόταση αγοράς μόνο με ανοιχτό ταμείο (`canBuy`) και
+ * ποτέ στο μεγαλύτερο πακέτο, που δεν έχει πού να ανέβει.
+ */
+export function scansExhaustedMessage(plan: PlanId | string | null | undefined, canBuy = false, limit?: number): string {
+  const id: PlanId = (PLAN_ORDER as readonly string[]).includes(String(plan)) ? (plan as PlanId) : 'free';
+  const own = SCAN_LIMITS[id];
+  const n = typeof limit === 'number' ? limit : own;
+  const base = `Χρησιμοποίησες και τις ${n} σαρώσεις του μήνα. Ανανεώνονται την 1η του επόμενου μήνα.`;
+  if (n < own) return canBuy ? `${base} Με συνδρομή «${PLANS[id].name}» έχεις ${scanAllowance(own)}.` : base;
+  const next = PLAN_ORDER[PLAN_ORDER.indexOf(id) + 1];
+  if (!next) return `${base} Αν χρειάζεσαι περισσότερες, γράψε μας· το ρυθμίζουμε.`;
+  return canBuy ? `${base} Με το πακέτο «${PLANS[next].name}» έχεις ${scanAllowance(SCAN_LIMITS[next])}.` : base;
+}
 
 /**
  * ΤΙ ΛΕΕΙ Η ΚΑΡΤΑ ΤΗΣ ΣΥΝΔΡΟΜΗΣ ΟΤΑΝ Η ΠΛΗΡΩΜΗ ΔΕΝ ΠΕΡΑΣΕ Ή ΕΠΙΣΤΡΑΦΗΚΕ.

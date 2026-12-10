@@ -26,7 +26,7 @@ export const PLAN_COPY_EN: Record<PlanId, PlanCopy> = {
   },
   solo: {
     name: 'Owner with Noa', tagline: 'Ask Noa, in English',
-    features: ['Noa, in English', 'Unlimited scans'],
+    features: ['Noa, in English', 'More scans a month'],
   },
   owner: {
     name: 'Owner+', tagline: `${upTo(PLANS.owner.maxProperties)}, one view`,

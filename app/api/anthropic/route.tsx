@@ -4,29 +4,33 @@ import { createClient } from '@/lib/supabase/server';
 import { requireSecondStep } from '@/lib/auth/secondStep';
 import { sameOrigin, ORIGIN_DENIED } from '@/lib/api/origin';
 import {
-  MAX_PER_MINUTE, PLAN_RANK_ORDER, dailyLimitsByRank,
+  PLAN_RANK_ORDER,
   dailyExhaustedMessage, monthlyExhaustedMessage, poolExhaustedMessage,
-  scansExhaustedMessage, scanPoolExhaustedMessage, assistantLockedMessage,
+  scanPoolExhaustedMessage, assistantLockedMessage,
 } from '@/lib/billing/aiLimits';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
-import { billingWords } from '@/lib/legal/billingWords';
+import { billingWords, scansExhaustedMessage, REQUEST_RATE_WORDS } from '@/lib/legal/billingWords';
 import {
   UPSTREAM_TIMEOUT_MS, upstreamFailure, CREDIT_FAILURE,
   TIMEOUT_FAILURE, NETWORK_FAILURE, UNREADABLE_FAILURE,
 } from '@/lib/assistant/upstream';
-import { meterKind, fileHash, newRequestId, takeUnit, refundUnit } from '@/lib/billing/aiUnits';
+import { meterKind, fileHash, newRequestId, takeUnit, refundUnit, takeRequestSlot } from '@/lib/billing/aiUnits';
+import { AI_PURPOSES, purposeOf } from '@/lib/assistant/purposes';
+import { systemForPurpose } from '@/lib/assistant/purposePrompts';
 import { alertOutOfCredit } from '@/lib/assistant/creditAlert';
 import { SCAN_SHAPE } from '@/lib/assistant/scanShape';
 import { noaSystemBlocks } from '@/app/dashboard/components/assistantPersona';
 import { NOA_ENGLISH, wantsEnglish } from '@/lib/assistant/noaLanguage';
 import { reportRoute } from '@/lib/observability/route';
 
-// Rate limiting: simple in-memory store (για production χρησιμοποίησε Redis)
-// ΣΗΜ.: σε serverless/πολλαπλά instances αυτό είναι ανά-instance. Είναι φράγμα
-// άμυνας σε βάθος· η οριστική λύση είναι κοινός μετρητής (Supabase RPC ή Redis).
-const rateLimit = new Map<string, { count: number; resetAt: number }>();
-const dailyLimit = new Map<string, { count: number; day: number }>();
-const MAX_REQUESTS_PER_MINUTE = MAX_PER_MINUTE;
+// ── ΤΟ ΦΡΑΓΜΑ ΡΥΘΜΟΥ ΖΕΙ ΣΤΗ ΒΑΣΗ (20261208120000) ─────────────────────────
+// Ως 10.12.2026 το όριο ανά λεπτό και ανά ημέρα μετριόταν σε δύο `Map` εδώ.
+// Σε serverless κάθε στιγμιότυπο έχει δική του μνήμη: με Ν στιγμιότυπα το
+// όριο ήταν Ν φορές μεγαλύτερο και μηδενιζόταν σε κάθε κρύα εκκίνηση. Τώρα
+// κάθε αίτημα κρατά θέση στην `take_ai_request_slot` (lib/billing/aiUnits.ts
+// `takeRequestSlot`), ατομικά και κοινά για όλα τα στιγμιότυπα. Τα όρια
+// (`req_minute`, `req_day`) τα ξέρει μόνο η βάση· ο TS καθρέφτης είναι τα
+// MAX_PER_MINUTE και MAX_REQUESTS_PER_DAY του lib/billing/aiLimits.ts.
 
 /**
  * Οι κεφαλίδες υπολοίπου, γραμμένες σε ΕΝΑ σημείο.
@@ -45,13 +49,6 @@ function quotaHeaders(q: { month: number; monthLimit: number; day: number; dayLi
   };
 }
 
-// Το in-memory ημερήσιο φράγμα ΔΕΝ ξέρει το πλάνο του χρήστη (θα χρειαζόταν
-// ερώτημα στη βάση πριν καν το φράγμα). Κρατά λοιπόν το ΜΕΓΑΛΥΤΕΡΟ όριο όλων
-// των πλάνων: κόβει την προφανή κατάχρηση χωρίς ποτέ να κόψει άδικα συνδρομητή.
-// Το πραγματικό, ανά-πλάνο όριο το επιβάλλει η take_ai_unit παρακάτω, που
-// είναι και η μόνη αυθεντική πηγή (ατομική, διαμοιραζόμενη, race-free).
-const MAX_REQUESTS_PER_DAY = Math.max(...dailyLimitsByRank());
-
 // ── Όρια εισόδου (κόστος/DoS) ────────────────────────────────────────────────
 // Το input δεν έχει max_tokens· ένας συνδεδεμένος χρήστης θα μπορούσε να στείλει
 // τεράστια payloads (πολλές εικόνες / 100σέλιδο PDF) και να φουσκώσει τον λογαριασμό
@@ -68,7 +65,8 @@ interface ClientBody {
   personal?: unknown;
   model?: unknown;
   max_tokens?: unknown;
-  system?: unknown;
+  /** Ο σκοπός της κλήσης, από την κλειστή λίστα του lib/assistant/purposes.ts. */
+  purpose?: unknown;
   /** `'en'` όταν η εφαρμογή είναι στα αγγλικά: η Νόα απαντά στα αγγλικά (lib/assistant/noaLanguage.ts). */
   lang?: unknown;
 }
@@ -92,11 +90,6 @@ function hasMessages(v: unknown): v is ClientBody {
 // το πλάνο του Vercel. Αν δεν τα επιτρέπει, ΚΑΤΕΒΑΙΝΟΥΝ ΚΑΙ ΤΑ ΔΥΟ ΝΟΥΜΕΡΑ μαζί
 // (εδώ και στο UPSTREAM_TIMEOUT_MS), ώστε το περιθώριο να μείνει.
 export const maxDuration = 60;
-// Καθαρίζουμε παλιές εγγραφές ρυθμού ώστε το Map να μη μεγαλώνει ασταμάτητα.
-function sweepRateLimit(now: number) {
-  if (rateLimit.size < 5000) return;
-  for (const [k, v] of rateLimit) if (now >= v.resetAt) rateLimit.delete(k);
-}
 
 export async function POST(req: NextRequest) {
   // ── ΑΠΟ ΠΟΥ ΗΡΘΕ ────────────────────────────────────────────
@@ -121,36 +114,22 @@ export async function POST(req: NextRequest) {
   const denied = await requireSecondStep(supabase, user);
   if (denied) return denied;
 
-  // ── Rate limiting (ανά χρήστη) ───────────────────────────────
-  const ip = user.id;
-  const now = Date.now();
-  sweepRateLimit(now);
-  const rl  = rateLimit.get(ip);
-  if (rl && now < rl.resetAt) {
-    if (rl.count >= MAX_REQUESTS_PER_MINUTE) {
-      return NextResponse.json(
-        { error: 'Πολλές αιτήσεις. Δοκίμασε σε 1 λεπτό.' },
-        { status: 429 }
-      );
-    }
-    rl.count++;
-  } else {
-    rateLimit.set(ip, { count: 1, resetAt: now + 60_000 });
+  // ── Φράγμα ρυθμού ανά χρήστη, ΣΤΗ ΒΑΣΗ ────────────────────────
+  // Πριν από την ανάγνωση του σώματος, όπως το παλιό φράγμα της μνήμης: μετρά
+  // προσπάθειες και τις άκυρες. Βάση που δεν απαντά: κλειστά (503).
+  const slot = await takeRequestSlot(user.id);
+  if (slot == null) {
+    void reportRoute('api/anthropic', 'rate limit unavailable', { status: 503, code: 'slot' });
+    return NextResponse.json(
+      { error: `Η ${ASSISTANT_NAME} δεν απαντά αυτή τη στιγμή. Δοκίμασε ξανά σε λίγο.` },
+      { status: 503 },
+    );
   }
-
-  // ── Ημερήσιο ταβάνι ανά χρήστη (κατά της κατάχρησης κόστους) ──
-  const today = Math.floor(now / 86_400_000);
-  const dl = dailyLimit.get(ip);
-  if (dl && dl.day === today) {
-    if (dl.count >= MAX_REQUESTS_PER_DAY) {
-      return NextResponse.json(
-        { error: 'Έφτασες το ημερήσιο όριο αιτήσεων AI. Δοκίμασε ξανά αύριο.' },
-        { status: 429 }
-      );
-    }
-    dl.count++;
-  } else {
-    dailyLimit.set(ip, { count: 1, day: today });
+  if (slot.allowed !== true) {
+    return NextResponse.json(
+      { error: slot.reason === 'day' ? REQUEST_RATE_WORDS.day : REQUEST_RATE_WORDS.minute, reason: slot.reason },
+      { status: 429 },
+    );
   }
 
   // ── ΤΟ ΣΩΜΑ ΔΙΑΒΑΖΕΤΑΙ ΠΡΙΝ ΑΠΟ ΤΟΝ ΜΕΤΡΗΤΗ ─────────────────
@@ -179,6 +158,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Λείπουν μηνύματα.' }, { status: 400 });
   }
   const body = parsed;
+  // ── ΤΟ SYSTEM ΤΟ ΔΙΑΛΕΓΕΙ Ο ΔΙΑΚΟΜΙΣΤΗΣ, ΑΠΟ ΚΛΕΙΣΤΗ ΛΙΣΤΑ ─────
+  // Ως 10.12.2026 ο πελάτης έστελνε δικό του `system` και η διαδρομή το
+  // προωθούσε: κάθε συνδεδεμένος χρήστης είχε γενικό μοντέλο με το κλειδί μας.
+  // Τώρα ο πελάτης λέει μόνο ΓΙΑ ΤΙ καλεί (`purpose`, lib/assistant/purposes.ts)
+  // και το system το βάζει ο διακομιστής (lib/assistant/purposePrompts.ts). Το
+  // `system` του σώματος δεν διαβάζεται ποτέ. Αγνωστος σκοπός: 400 πριν από
+  // κάθε χρέωση. Το `persona: 'noa'` μένει ως συνώνυμο του `purpose: 'noa'`
+  // για τις καρτέλες της Νόας που άνοιξαν πριν από την αλλαγή.
+  const purpose = body.persona === 'noa' && body.purpose === undefined ? 'noa' : purposeOf(body.purpose);
+  if (!purpose) {
+    return NextResponse.json({ error: 'Το αίτημα δεν διαβάστηκε.' }, { status: 400 });
+  }
   // ── ΤΟ ΜΕΓΑΛΟ PDF ΕΡΧΕΤΑΙ ΑΠΟ ΤΟΝ ΧΩΡΟ ΑΡΧΕΙΩΝ ΤΟΥ ΧΡΗΣΤΗ ─────
   // lib/assistant/stagedFile.ts: μόνο `<uid>/scan-tmp/<uuid>.pdf` του ίδιου
   // χρήστη, με τη δική του συνεδρία (RLS). Κρίνεται πριν από τον μετρητή, ώστε
@@ -193,29 +184,36 @@ export async function POST(req: NextRequest) {
   // Σώμα Νόας με αρχείο ή χωρίς προσωπικό κείμενο απορρίπτεται χωρίς χρέωση:
   // χωρίς `system` από τον πελάτη θα περνούσε για σάρωση (scanShape.ts) και
   // θα έπαιρνε τη γνώση στον μετρητή που στα πληρωμένα δεν έχει όριο.
-  const noa = body?.persona === 'noa';
+  const noa = purpose === 'noa';
   const noaBase = noa ? noaSystemBlocks(body.messages, body.personal) : null;
   // ΣΤΑ ΑΓΓΛΙΚΑ, ΕΝΑ ΤΡΙΤΟ ΜΠΛΟΚ ΣΤΟ ΤΕΛΟΣ: τα δύο πρώτα (και η cache τους) μένουν ίδια.
   const noaBlocks = noaBase && wantsEnglish(body.lang) ? [...noaBase, { type: 'text' as const, text: NOA_ENGLISH }] : noaBase;
   if (noa && !noaBlocks) {
     return NextResponse.json({ error: 'Το αίτημα δεν διαβάστηκε.' }, { status: 400 });
   }
-  // ── ΠΟΙΟΣ ΜΕΤΡΗΤΗΣ: ΤΟ ΚΡΙΝΕΙ Ο ΔΙΑΚΟΜΙΣΤΗΣ ΑΠΟ ΤΟ ΣΩΜΑ ───────
-  // Απόφαση CEO 05.10.2026 (lib/billing/aiUnits.ts `meterKind`). Σάρωση μόνο
-  // όταν υπάρχει πραγματικό αρχείο στο σχήμα της σάρωσης· αλλιώς ερώτηση. Το
-  // `kind` του πελάτη δεν διαβάζεται: ως εδώ μια ερώτηση με `kind: 'scan'` και
-  // ένα αρχείο έπεφτε στον μετρητή σαρώσεων, που στα πληρωμένα δεν έχει όριο.
-  const scan = !noa && meterKind(body) === 'scan';
+  // Το system κάθε άλλου σκοπού, από τον διακομιστή.
+  const purposeSystem = noa ? null : systemForPurpose(purpose as Exclude<typeof purpose, 'noa'>);
+  // ── ΠΟΙΟΣ ΜΕΤΡΗΤΗΣ: ΤΟ ΚΡΙΝΕΙ Ο ΔΙΑΚΟΜΙΣΤΗΣ ─────────────────────
+  // Απόφαση CEO 05.10.2026 (lib/billing/aiUnits.ts `meterKind`): σάρωση μόνο
+  // όταν υπάρχει πραγματικό αρχείο στο σχήμα της σάρωσης. Από 10.12.2026 ο
+  // σκοπός λέει ποιος μετρητής ΠΡΕΠΕΙ να είναι: σκοπός σάρωσης χωρίς το σχήμα
+  // της σάρωσης δεν γίνεται συνομιλία με το prompt της σάρωσης, απορρίπτεται
+  // χωρίς χρέωση. Το `kind` του πελάτη δεν διαβάζεται.
+  const scanShaped = !noa && meterKind({ messages: body.messages, system: purposeSystem }) === 'scan';
+  if (AI_PURPOSES[purpose].meter === 'scan' && !scanShaped) {
+    return NextResponse.json({ error: 'Το αίτημα δεν διαβάστηκε.' }, { status: 400 });
+  }
+  const scan = AI_PURPOSES[purpose].meter === 'scan' && scanShaped;
 
   // ── Η ΜΟΝΑΔΑ ΧΡΕΩΝΕΤΑΙ ΠΡΙΝ ΤΟΝ ΠΑΡΟΧΟ, ΑΠΟ ΤΗ ΒΑΣΗ ──────────
-  // Οι χάρτες στη μνήμη από πάνω ζουν ΑΝΑ ΣΤΙΓΜΙΟΤΥΠΟ. Το πραγματικό φράγμα
+  // Το φράγμα ρυθμού από πάνω μετρά προσπάθειες. Το φράγμα κόστους
   // είναι η `take_ai_unit` / `take_scan_unit` (20261005150000): όρια ΜΟΝΟ από
   // τη βάση (πακέτο, δοκιμή, δοκιμαστής, δεξαμενή), ατομικά· η άρνηση δεν
   // γράφει τίποτα. Καλούνται με τον ρόλο υπηρεσίας και το `user.id` της
   // συνεδρίας· κανένα όριο και κανένας μετρητής δεν έρχεται από τον πελάτη.
   //
   // Η σάρωση έχει δικό της μετρητή: πέντε τον μήνα στο δωρεάν «Ιδιοκτήτης»,
-  // χωρίς μηνιαίο όριο στα πληρωμένα, ταβάνι TRIAL_SCANS_PER_MONTH με χρέωση
+  // μηνιαίο ταβάνι SCAN_LIMITS στα πληρωμένα (20261208120000), ταβάνι TRIAL_SCANS_PER_MONTH με χρέωση
   // στην κοινή δεξαμενή στη δοκιμή, στους δωρεάν μήνες και στους Συνεργάτες.
   // Το ίδιο αρχείο μέσα σε λίγα λεπτά μετρά μία φορά· ο κανόνας ζει στη βάση.
   /** Πόσες ερωτήσεις έχει κάνει και πόσες δικαιούται. Μπαίνει σε κεφαλίδες. */
@@ -238,7 +236,7 @@ export async function POST(req: NextRequest) {
     // ήταν λάθος νούμερο.
     const canBuy = billingWords().live;
     const error = u.reason === 'scan_month'
-      ? scansExhaustedMessage(canBuy, typeof u.month_limit === 'number' ? u.month_limit : undefined)
+      ? scansExhaustedMessage(PLAN_RANK_ORDER[u.rank ?? 0], canBuy, typeof u.month_limit === 'number' ? u.month_limit : undefined)
       : u.reason === 'pool'
         ? scanPoolExhaustedMessage(canBuy)
         : 'Πολλές σαρώσεις μαζί. Δοκίμασε ξανά σε ένα λεπτό.';
@@ -331,7 +329,9 @@ export async function POST(req: NextRequest) {
     }
     const safeBody: Record<string, unknown> = {
       model:      typeof body.model === 'string' && ALLOWED.has(body.model) ? body.model : 'claude-sonnet-5', // ποτέ opus
-      max_tokens: Math.min(Number(body.max_tokens) || 1000, scan ? SCAN_SHAPE.maxTokens : 2000),
+      // Το ταβάνι είναι του σκοπού (όσο ζητούσε ήδη η κάθε οθόνη) και ποτέ
+      // πάνω από της σάρωσης για σάρωση.
+      max_tokens: Math.min(Number(body.max_tokens) || 1000, AI_PURPOSES[purpose].maxTokens, scan ? SCAN_SHAPE.maxTokens : 2000),
       messages:   body.messages,
     };
     // ── PROMPT CACHING: η μεγαλύτερη μείωση κόστους που υπάρχει εδώ ──────────
@@ -344,8 +344,8 @@ export async function POST(req: NextRequest) {
     // κειμένου, το φτιάχνει πλέον ο διακομιστής) και μετά το προσωπικό, που
     // το στέλνει ο πελάτης. Έτσι η cache είναι ΚΟΙΝΗ για όλους τους χρήστες του
     // ίδιου κλειδιού. Το κόστος πέφτει από ~0,130 $ σε ~0,052 $ ανά ερώτηση,
-    // χωρίς να αλλάξει λέξη στο prompt. Οι άλλοι καλούντες (σαρώσεις, σύνταξη,
-    // καρτέλες που άνοιξαν πριν από την αλλαγή) στέλνουν ακόμη δικό τους `system`.
+    // χωρίς να αλλάξει λέξη στο prompt. Κάθε άλλος σκοπός έχει ΕΝΑ μπλοκ, το
+    // system του σκοπού από τον διακομιστή (lib/assistant/purposePrompts.ts).
     //
     // Το TTL των 5 λεπτών ανανεώνεται ΔΩΡΕΑΝ σε κάθε hit, άρα η κίνηση κρατά
     // την cache ζεστή χωρίς δεύτερη χρέωση write. Γι' αυτό δεν χρησιμοποιούμε
@@ -355,21 +355,9 @@ export async function POST(req: NextRequest) {
     // χρεώσιμη εγγραφή, οπότε αν το εμπιστευόμασταν στον client, ένας χρήστης θα
     // μπορούσε να ζητήσει τέσσερα breakpoints σε κάθε αίτημα και να πολλαπλασιάσει
     // τον λογαριασμό. Το καθαρίζουμε και το βάζουμε μόνοι μας, στο πρώτο μπλοκ.
-    const asBlock = (b: unknown) =>
-      b && typeof b === 'object' && typeof (b as { text?: unknown }).text === 'string'
-        ? { type: 'text' as const, text: (b as { text: string }).text }
-        : null;
-    if (noa) {
-      safeBody.system = noaBlocks;
-    } else if (typeof body.system === 'string' && body.system.length > 0) {
-      safeBody.system = [{ type: 'text', text: body.system, cache_control: { type: 'ephemeral' } }];
-    } else if (Array.isArray(body.system)) {
-      const blocks = body.system.map(asBlock).filter(Boolean) as { type: 'text'; text: string }[];
-      if (blocks.length) {
-        safeBody.system = blocks.map((b, i) =>
-          i === 0 ? { ...b, cache_control: { type: 'ephemeral' } } : b);
-      }
-    }
+    safeBody.system = noa
+      ? noaBlocks
+      : [{ type: 'text', text: purposeSystem, cache_control: { type: 'ephemeral' } }];
     // ΣΚΟΠΙΜΑ ΔΕΝ ΠΡΟΩΘΕΙΤΑΙ το `temperature`. Το Claude Sonnet 5 απορρίπτει με 400
     // κάθε μη-προεπιλεγμένη τιμή σε temperature/top_p/top_k. Κανένας από τους
     // caller δεν το στέλνει σήμερα, οπότε η γραμμή ήταν νάρκη: θα έσπαγε αθόρυβα
