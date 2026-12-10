@@ -150,6 +150,11 @@ body {
 :root[data-mode="light"] {
   /* ΤΑ ΕΓΓΕΝΗ ΧΕΙΡΙΣΤΗΡΙΑ ΑΚΟΛΟΥΘΟΥΝ ΤΟ ΘΕΜΑ. Βλ. το σκούρο μπλοκ πιο κάτω. */
   color-scheme: light;
+  /* Η σφαίρα της Νόας: πυκνότερο γυαλί πάνω σε λευκό (σχέδιο N1–N4). */
+  --noa-core:  color-mix(in srgb, var(--accent) 30%, var(--noa-white));
+  --noa-glass: color-mix(in srgb, var(--accent) 16%, var(--noa-white));
+  --noa-rim:   color-mix(in srgb, var(--accent) 62%, var(--noa-white));
+  --noa-deep:  color-mix(in srgb, var(--accent) 78%, var(--brand-ink));
 
   /* ── ΤΟ ΦΩΤΕΙΝΟ ΗΤΑΝ ΤΟ ΓΚΡΙ ΤΟΥ GOOGLE, ΟΧΙ ΤΟ ΝΑΥΤΙΚΟ ΜΑΣ ────────────────
      Το σκούρο θέμα πάτησε στο ναυτικό της βιτρίνας· το φωτεινό έμεινε ωμή
@@ -442,6 +447,18 @@ body {
      τα γεμίσματα είναι ανοιχτά παστέλ, άρα το μελάνι είναι σκούρο. */
   --on-tone:       var(--brand-ink);
   --accent-text:   var(--on-tone);
+  /* ── Η ΣΦΑΙΡΑ ΤΗΣ ΝΟΑΣ (σχέδιο N1–N4, 10/12/2026) ─────────────────────────
+     Γυαλί από το accent του θέματος και το λευκό του --on-media: καμία νέα
+     απόχρωση. Το φωτεινό θέλει πυκνότερο γυαλί για να διαβάζεται σε λευκό
+     (βλ. το φωτεινό μπλοκ). */
+  --noa-white: var(--on-media);
+  --noa-core:  color-mix(in srgb, var(--accent) 55%, var(--noa-white));
+  --noa-glass: color-mix(in srgb, var(--accent) 16%, var(--brand-ink));
+  --noa-rim:   color-mix(in srgb, var(--accent) 80%, var(--noa-white));
+  --noa-deep:  color-mix(in srgb, var(--accent) 30%, var(--shadow-ink));
+  /* Η ένταση της φωνής για τον δακτύλιο (0 ως 1). Τη γράφει το NoaOrb όταν
+     την ξέρει· αλλιώς ο δακτύλιος κινείται στη μέση. */
+  --noa-level: .5;
 
   /* Muted premium παλέτα (dark): πιο απαλά, όχι φωτεινά «traffic-light». */
   --positive:      #52c79e;   /* soft jade */
@@ -2117,6 +2134,10 @@ input[type="password"]::-webkit-strong-password-auto-fill-button {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  /* ΤΙΤΛΟΣ, ΟΧΙ ΔΙΕΥΘΥΝΣΗ (κριτική σχεδίασης, 10/12/2026). Στα 1440 το όνομα
+     «Διαμέρισμα Οδός Παραδείγματος 12, τρίτος όροφος, κέντρο Αθήνας» γέμιζε
+     τη μισή μπάρα. Ως 34 χαρακτήρες· ολόκληρο μένει στη λίστα του επιλογέα. */
+  max-width: 34ch;
 }
 /* ΣΕ ΤΗΛΕΦΩΝΟ ΤΟ ΙΔΙΟ ΤΑΒΑΝΙ ΕΙΝΑΙ ΣΚΕΤΗ ΖΗΜΙΑ. ΜΕΤΡΗΜΕΝΟ ΣΕ Galaxy A,
    360×800: τα 46vw δίνουν 166 στο κουμπί, δηλαδή 124 στο όνομα· το
@@ -9742,12 +9763,9 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .ov-root .card.str-declare[style*="inset"] { box-shadow: inset 3px 0 0 var(--negative); }
 /* Ετικέτες ενότητας: αραιά κεφαλαία, ήσυχο γκρι. Μόνο δύο στην οθόνη. Η μετατροπή
    γίνεται από το CSS (lang="el" αφαιρεί τον τόνο), το κείμενο μένει όπως γράφτηκε. */
-.ov-root .sec-hdr > .sec-hdr-main > h2,
-.ov-root .agenda.agenda .agenda-title {
+.ov-root .sec-hdr > .sec-hdr-main > h2 {
   font-size: var(--fs-xs); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary);
 }
-.ov-root .agenda.agenda .agenda-title svg { color: var(--text-tertiary); }
-.ov-root .agenda.agenda .agenda-title { font-size: var(--fs-xs); min-height: 19.5px; }
 /* Το ΥΨΟΣ της κεφαλίδας δεν αλλάζει με το μέγεθος της ετικέτας: οι γραμμές από
    κάτω μένουν εκεί που ήταν σε σχέση με το κουμπί της Νόας (e2e:noa). */
 /* Ο τίτλος του «Δήλωση μήνα» στο πλάτος του κειμένου του, όχι σε όλη τη γραμμή. */
@@ -9763,12 +9781,11 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   .ov-root .fc-title-row > .po-row-btn > .po-disclosure-meta { grid-column: 1; grid-row: 2; text-align: left; }
   .ov-root .fc-title-row > .po-row-btn > .po-disclosure-chev { grid-column: 2; grid-row: 1 / span 2; }
 }
-/* Η στήλη του χρόνου χωρά «ημέρες ακόμη» σε μία γραμμή. */
+/* Η ΣΤΗΛΗ ΤΟΥ ΧΡΟΝΟΥ ΕΦΥΓΕ (κριτική σχεδίασης, 10/12/2026): η ημερομηνία είναι
+   επικεφαλίδα ομάδας (AgendaPanel.tsx), άρα η γραμμή είναι κύκλος, τίτλος, ποσό. */
 @media (min-width: 621px) {
-  .ov-root .agenda.agenda .agenda-row { grid-template-columns: 92px minmax(0, 1fr) auto; }
-  .ov-root .agenda.agenda .agenda-row:has(.agenda-check) { grid-template-columns: 22px 92px minmax(0, 1fr) auto; }
-  .ov-root .agenda.agenda .agenda--undated .agenda-row, .ov-root .agenda--undated.agenda .agenda-row { grid-template-columns: minmax(0, 1fr) auto; }
-  .ov-root .agenda.agenda .agenda-unit { white-space: nowrap; }
+  .ov-root .agenda.agenda .agenda-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .ov-root .agenda.agenda .agenda-row:has(.agenda-check) { grid-template-columns: 22px minmax(0, 1fr) auto; }
 }
 /* Η βέλος της κάρτας χρονιάς στη δεξιά άκρη, όπως στις γραμμές της λίστας. */
 .ov-root .yr-attn-text { flex: 1 1 auto; text-align: left; }
@@ -9777,6 +9794,9 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 @media (max-width: 768px) {
   :root:has(.pa-fab-wrap) .ov-root .cash-side { padding-right: calc(var(--fab-lane, 64px) - 16px); }
   :root:has(.pa-fab-wrap) .ov-root .cash-tap { padding-right: calc(var(--fab-lane, 64px) - 16px) !important; }
+  /* Και οι εκκρεμότητες: ποσό και βέλος σταματούν πριν από τη στήλη του
+     κουμπιού, ώστε να μη σκεπάζεται ποτέ αριθμός (κριτική σχεδίασης, 10/12/2026). */
+  :root:has(.pa-fab-wrap) .ov-root .agenda-row { padding-right: calc(var(--fab-lane, 64px) - 16px); }
 }
 
 /* ═══ Η ΣΕΛΙΔΑ ΤΙΜΩΝ (components/PropertyPricing.tsx, 10/12/2026) ═══════════
@@ -9859,3 +9879,162 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .pp-desc { text-wrap: pretty; }
 @media (max-width: 479px) { .pp-best { display: block; margin: 2px 0 0; } }
 .plan-card-inherits { margin: 4px 0 6px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+/* ΚΑΙ ΣΤΗΝ ΟΘΟΝΗ ΤΟΥ ΥΠΟΛΟΓΙΣΤΗ (κριτική σχεδίασης, 10/12/2026). Με τη λίστα
+   χωρίς στήλη χρόνου η κάρτα «Ανεξόφλητες» ανέβηκε στην πρώτη οθόνη και το
+   ποσό της κάθισε κάτω από το κουμπί (e2e:noa, 820 και 1280), όπως και η
+   γραμμή «Δήλωση διαμονής · έληξε». Η δεξιά άκρη κρατά χώρο όσο το κουμπί: σήμα ως τα 1.279, πρόσκληση με κείμενο από εκεί. */
+@media (min-width: 769px) {
+  :root:has(.pa-fab-wrap) .ov-root .cash-side { padding-right: calc(var(--fab-h) + 12px); }
+  :root:has(.pa-fab-wrap) .ov-root .fc-title-row > .po-row-btn { max-width: calc(100% - var(--fab-h) - 12px); }
+  :root:has(.pa-fab-wrap) .ov-root .str-declare { padding-right: calc(var(--fab-h) + 12px); }
+}
+@media (min-width: 1280px) {
+  :root:has(.pa-fab-wrap) .ov-root .cash-side { padding-right: 176px; }
+  :root:has(.pa-fab-wrap) .ov-root .fc-title-row > .po-row-btn { max-width: calc(100% - 176px); }
+  :root:has(.pa-fab-wrap) .ov-root .str-declare { padding-right: 176px; }
+}
+
+/* ═══ Η ΣΦΑΙΡΑ ΤΗΣ ΝΟΑΣ (app/dashboard/components/NoaOrb.tsx) ═══════════════
+   Γυαλί με ζωντανό εσωτερικό (κατεύθυνση ιδιοκτήτη, 10/12/2026): τρία θολά
+   νέφη φωτός από το accent, το λευκό και το βαθύ μπλε του θέματος κινούνται
+   αργά μέσα στη σφαίρα και αναμειγνύονται. Από πάνω μένει η γυάλινη σκίαση:
+   φως από πάνω αριστερά, specular, λεπτό rim, απαλή σκιά επαφής.
+
+   Η κατάσταση είναι ΜΙΑ κλάση (`noa-orb--idle|listening|thinking|responding`)
+   και αλλάζει μόνο ταχύτητα και συμπεριφορά της ροής. Κάθε κίνηση είναι
+   `transform` ή `opacity`, άρα τρέχει στη GPU· καμία JavaScript, κανένας καμβάς.
+     αναμονή     ροή 13–19″, ανάσα 1 → 1,02 σε 4″
+     ακούει      το εσωτερικό φουσκώνει με τη στάθμη (`--noa-level`), πολύ λεπτό δαχτυλίδι
+     σκέφτεται   γρήγορη στροβιλιστική ροή
+     απαντά      ανθίζει από μέσα σε κάθε κομμάτι της απάντησης
+   Κάτω από 64 (`--sm`) μένουν δύο νέφη και η σκίαση: ελαφρύ και ευανάγνωστο. */
+.noa-orb { --s: 40px; position: relative; display: inline-block; width: var(--s); height: var(--s); flex: none; vertical-align: middle; }
+.noa-orb__layers { position: absolute; inset: 0; display: block; }
+.noa-orb__layers > i, .noa-orb__fluid, .noa-orb__flow, .noa-orb__flow > i { position: absolute; display: block; border-radius: 50%; pointer-events: none; }
+.noa-orb__glow { inset: -34%; opacity: .9; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 26%, transparent), color-mix(in srgb, var(--accent) 8%, transparent) 55%, transparent); }
+.noa-orb__shadow { left: 20%; right: 20%; top: 104%; height: 7%; opacity: .45; background: radial-gradient(closest-side, color-mix(in srgb, var(--noa-deep) 45%, transparent), transparent); filter: blur(calc(var(--s) * .025)); }
+/* Το κέλυφος: βάθος στην άκρη, καθαρό κέντρο. Τα νέφη ζουν από πάνω του. */
+.noa-orb__body { inset: 0; overflow: hidden;
+  background:
+    radial-gradient(circle at 46% 42%, transparent 50%, color-mix(in srgb, var(--noa-deep) 55%, transparent) 86%, color-mix(in srgb, var(--noa-deep) 90%, transparent) 100%),
+    radial-gradient(circle at 38% 30%, color-mix(in srgb, var(--noa-glass) 90%, var(--noa-white)) 0, var(--noa-glass) 55%, color-mix(in srgb, var(--accent) 60%, var(--noa-deep)) 100%);
+  box-shadow: inset 0 0 0 calc(var(--s) * .006) color-mix(in srgb, var(--noa-white) 45%, transparent),
+    0 calc(var(--s) * .08) calc(var(--s) * .2) calc(var(--s) * -.05) color-mix(in srgb, var(--noa-deep) 40%, transparent); }
+/* Τα νέφη. Το `fluid` κόβει στον κύκλο και σβήνει στην άκρη, ώστε το rim να
+   μένει γυαλί· το `flow` φουσκώνει ή στροβιλίζεται ανά κατάσταση. */
+.noa-orb__fluid { inset: 2%; overflow: hidden;
+  background: radial-gradient(circle at 42% 72%, color-mix(in srgb, var(--accent) 80%, var(--noa-white)) 0, color-mix(in srgb, var(--accent) 62%, var(--noa-deep)) 62%, var(--noa-deep) 100%);
+  -webkit-mask: radial-gradient(closest-side, var(--noa-white) 72%, transparent 100%); mask: radial-gradient(closest-side, var(--noa-white) 72%, transparent 100%); }
+.noa-orb__flow { inset: 0; }
+.noa-orb__fluid { filter: saturate(1.6) contrast(1.06); }
+.noa-orb__cloud { filter: blur(calc(var(--s) * .05)); mix-blend-mode: screen; animation: noa-turn var(--t, 16s) linear infinite; }
+/* α: το σώμα του μπλε, κάτω αριστερά. β: λευκό νέφος, πάνω δεξιά. γ: γαλάζιο
+   φως στον πάτο. δ: σκοτεινή τσέπη που δίνει βάθος (χωρίς αυτήν όλα θολώνουν
+   σε ένα γκρι). Διαφορετικές περίοδοι και κέντρα, ώστε να μην επαναλαμβάνονται. */
+.noa-orb__cloud--a { --t: 17s; left: -18%; top: 30%; width: 96%; height: 62%; transform-origin: 70% 20%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 95%, var(--noa-white)), color-mix(in srgb, var(--accent) 55%, transparent) 50%, transparent); }
+.noa-orb__cloud--b { --t: 13s; left: 30%; top: 4%; width: 66%; height: 40%; transform-origin: 18% 120%; animation-direction: reverse;
+  background: radial-gradient(closest-side, var(--noa-white), color-mix(in srgb, var(--noa-white) 55%, transparent) 45%, transparent); }
+.noa-orb__cloud--c { --t: 19s; left: 18%; top: 56%; width: 74%; height: 46%; transform-origin: 50% -30%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--noa-core) 90%, var(--noa-white)), color-mix(in srgb, var(--noa-core) 45%, transparent) 55%, transparent); }
+.noa-orb__cloud--d { --t: 23s; left: 4%; top: 8%; width: 52%; height: 52%; transform-origin: 110% 90%; mix-blend-mode: normal; opacity: .6;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--noa-deep) 85%, transparent), transparent); }
+/* Η άνθιση της απάντησης: ξαναξεκινά σε κάθε κομμάτι (`pulse` του NoaOrb). */
+.noa-orb__bloom { inset: 18%; opacity: 0; filter: blur(calc(var(--s) * .05)); background: radial-gradient(closest-side, var(--noa-white), color-mix(in srgb, var(--noa-core) 60%, transparent) 55%, transparent); }
+/* Το φως μέσα στο γυαλί: στο σκούρο λάμπει ελαφρά, στο φωτεινό απλώς φωτίζει. */
+.noa-orb__core { inset: 26% 26% 22% 26%; opacity: .75; mix-blend-mode: screen; filter: blur(calc(var(--s) * .06)); animation: noa-drift 12s ease-in-out infinite;
+  background: radial-gradient(circle at 50% 56%, color-mix(in srgb, var(--noa-white) 90%, transparent) 0, color-mix(in srgb, var(--noa-core) 50%, transparent) 45%, transparent 72%); }
+.noa-orb__rim { inset: 1.5%; opacity: .85; mix-blend-mode: screen;
+  background: radial-gradient(circle at 50% 50%, transparent 65%, color-mix(in srgb, var(--noa-white) 70%, transparent) 69.5%, transparent 72%);
+  -webkit-mask: conic-gradient(from 100deg, var(--noa-white) 0deg, transparent 80deg, transparent 280deg, var(--noa-white) 360deg); mask: conic-gradient(from 100deg, var(--noa-white) 0deg, transparent 80deg, transparent 280deg, var(--noa-white) 360deg); }
+.noa-orb__spec { left: 17%; top: 9%; width: 36%; height: 21%; transform: rotate(-32deg); background: radial-gradient(closest-side, color-mix(in srgb, var(--noa-white) 92%, transparent) 0, color-mix(in srgb, var(--noa-white) 45%, transparent) 45%, transparent 100%); }
+.noa-orb__spec2 { left: 25%; top: 15.5%; width: 8%; height: 5%; transform: rotate(-32deg); background: var(--noa-white); filter: blur(calc(var(--s) * .003)); }
+/* Τα στρώματα που υπάρχουν πάντα και φαίνονται μόνο με την κλάση τους. */
+.noa-orb__ring, .noa-orb__pulse { display: none !important; }
+.noa-orb__ring { inset: -9%; border: max(1px, calc(var(--s) * .008)) solid color-mix(in srgb, var(--accent) 40%, transparent); }
+.noa-orb__pulse { inset: -8%; box-shadow: inset 0 0 0 max(1px, calc(var(--s) * .007)) color-mix(in srgb, var(--accent) 26%, transparent); }
+/* N1 · αναμονή: πολύ αργή ροή και ανάσα. */
+.noa-orb--idle .noa-orb__layers { animation: noa-breathe 4s ease-in-out infinite; }
+/* N2 · ακούει: το εσωτερικό φουσκώνει με τη φωνή, γρήγορα· η ροή ζωηρεύει. */
+.noa-orb--listening .noa-orb__flow { animation: noa-swell .42s cubic-bezier(.3, 1.5, .5, 1) infinite alternate; }
+.noa-orb--listening .noa-orb__cloud { --t: 7s; }
+.noa-orb--listening .noa-orb__ring { display: block !important; animation: noa-ring .42s cubic-bezier(.3, 1.5, .5, 1) infinite alternate; }
+/* N3 · σκέφτεται: γρήγορη στροβιλιστική ροή. */
+.noa-orb--thinking .noa-orb__flow { animation: noa-turn 2.6s linear infinite; }
+.noa-orb--thinking .noa-orb__cloud--a { --t: 3.4s; }
+.noa-orb--thinking .noa-orb__cloud--b { --t: 2.8s; }
+.noa-orb--thinking .noa-orb__cloud--c { --t: 3.9s; }
+.noa-orb--thinking .noa-orb__cloud--d { --t: 4.6s; }
+.noa-orb--thinking .noa-orb__core { opacity: .5; }
+/* N4 · απαντά: άνθιση από μέσα σε κάθε κομμάτι και πιο φωτεινός πυρήνας. */
+.noa-orb--responding .noa-orb__bloom { animation: noa-bloom .9s cubic-bezier(.2, .8, .2, 1) both; }
+.noa-orb--responding .noa-orb__core { inset: 18%; opacity: .9; }
+.noa-orb--responding .noa-orb__cloud { --t: 9s; }
+.noa-orb--responding .noa-orb__pulse { display: block !important; animation: noa-chunk .7s cubic-bezier(.2, .8, .2, 1) both; }
+/* Μικρά μεγέθη: δύο νέφη, μικρότερη θολούρα, χωρίς δεύτερο σημείο φωτός. */
+.noa-orb--sm :is(.noa-orb__cloud--c, .noa-orb__cloud--d, .noa-orb__spec2, .noa-orb__shadow, .noa-orb__rim) { display: none !important; }
+.noa-orb--sm .noa-orb__cloud { filter: blur(calc(var(--s) * .07)); }
+.noa-orb--sm .noa-orb__glow { inset: -20%; opacity: .6; }
+.noa-orb--sm .noa-orb__spec { left: 15%; top: 8%; width: 42%; height: 27%; }
+.noa-orb--sm .noa-orb__ring { inset: -12%; }
+/* Φωτεινό θέμα: τα νέφη χρειάζονται πυκνότητα, όχι λάμψη, για να διαβάζονται σε λευκό. */
+:root[data-mode="light"] .noa-orb__cloud { mix-blend-mode: normal; }
+:root[data-mode="light"] .noa-orb__cloud--d { opacity: .45; }
+:root[data-mode="light"] .noa-orb__fluid { filter: saturate(1.3) contrast(1.04); background: radial-gradient(circle at 42% 72%, var(--noa-core) 0, color-mix(in srgb, var(--accent) 45%, var(--noa-white)) 62%, color-mix(in srgb, var(--accent) 80%, var(--noa-deep)) 100%); }
+:root[data-mode="light"] .noa-orb__cloud--a { background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 88%, var(--noa-white)), color-mix(in srgb, var(--accent) 40%, transparent) 55%, transparent); }
+:root[data-mode="light"] .noa-orb__core { mix-blend-mode: normal; opacity: .9; }
+:root[data-mode="light"] .noa-orb__rim { mix-blend-mode: normal; opacity: 1; }
+:root[data-mode="light"] .noa-orb__shadow { opacity: .8; }
+:root[data-mode="light"] .noa-orb__glow { opacity: .55; }
+@keyframes noa-breathe { 50% { transform: scale(1.02); } }
+@keyframes noa-turn { to { transform: rotate(360deg); } }
+@keyframes noa-drift { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(3%, -2%); } 50% { transform: translate(-2%, 3%); } 75% { transform: translate(-3%, -1%); } }
+@keyframes noa-swell { from { transform: scale(1); } to { transform: scale(calc(1.06 + var(--noa-level) * .16)); } }
+@keyframes noa-ring { from { transform: scale(1); opacity: .5; } to { transform: scale(calc(1.02 + var(--noa-level) * .06)); opacity: 1; } }
+@keyframes noa-bloom { from { opacity: .95; transform: scale(.55); } to { opacity: 0; transform: scale(1.3); } }
+@keyframes noa-chunk { from { transform: scale(.94); opacity: .2; } to { transform: scale(1); opacity: 1; } }
+/* Η λέξη της κατάστασης: μόνο με μειωμένη κίνηση, όπου η σφαίρα μένει ακίνητη. */
+.noa-orb-state { display: none; align-items: center; gap: 5px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-secondary); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  .noa-orb *, .noa-orb *::before, .noa-orb *::after { animation: none !important; }
+  .noa-orb-state { display: inline-flex; }
+}
+:root[data-motion="reduce"] :is(.noa-orb *, .noa-orb *::before, .noa-orb *::after) { animation: none !important; }
+:root[data-motion="reduce"] .noa-orb-state { display: inline-flex; }
+
+/* ═══ ΔΥΟ ΗΣΥΧΕΣ ΚΙΝΗΣΕΙΣ ΣΤΗΝ ΕΠΙΣΚΟΠΗΣΗ (10/12/2026) ══════════════════════
+   1. Ο πρώτος αριθμός αποκαλύπτεται από κάτω προς τα πάνω, μία φορά, στο
+      άνοιγμα. Μόνο `clip-path` και διαφάνεια: η θέση και το μέγεθος δεν
+      αλλάζουν, άρα καμία μέτρηση διάταξης δεν βλέπει κίνηση.
+   2. Οι ενότητες έρχονται στη σειρά τους, με διαφάνεια μόνο, σε λιγότερο από
+      0,7″. Καμία λάμψη, καμία μετατόπιση, τίποτα με μειωμένη κίνηση. */
+.ov-hero-num { animation: ov-num-in .62s cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes ov-num-in { from { opacity: 0; clip-path: inset(100% 0 0 0); } 60% { opacity: 1; } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+/* `backwards`, ΟΧΙ `both`: μια κίνηση διαφάνειας που μένει «γεμάτη» μετά το
+   τέλος της κρατά πλαίσιο στοίβαξης στην ενότητα και ό,τι `fixed` ζει μέσα της
+   (το παράθυρο εισαγωγής CSV) έπεφτε κάτω από τις επόμενες ενότητες. */
+.ov-root > :is(div, section) { animation: ov-settle .38s ease-out backwards; }
+.ov-root > :is(div, section):nth-child(4) { animation-delay: .04s; }
+.ov-root > :is(div, section):nth-child(5) { animation-delay: .08s; }
+.ov-root > :is(div, section):nth-child(6) { animation-delay: .12s; }
+.ov-root > :is(div, section):nth-child(n+7) { animation-delay: .16s; }
+@keyframes ov-settle { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ov-hero-num, .ov-root > :is(div, section) { animation: none; } }
+:root[data-motion="reduce"] :is(.ov-hero-num, .ov-root > div, .ov-root > section) { animation: none !important; }
+
+/* ═══ Η ΕΝΗΜΕΡΩΣΗ ΤΩΝ ΟΡΩΝ ΩΣ ΠΛΩΤΗ ΚΑΡΤΑ (PolicyNotice.tsx, 10/12/2026) ═══
+   Πάνω από το κουμπί της Νόας, στη δεξιά άκρη που μένει ήδη ελεύθερη για εκείνο.
+   Κάτω από κάθε παράθυρο (1000) και από το πάνελ της Νόας (1200), πάνω από την
+   κάτω πλοήγηση (900). Δεν σβήνει μόνη της: φεύγει με «Εντάξει». */
+.policy-toast {
+  position: fixed; z-index: 990;
+  right: var(--fab-side);
+  bottom: calc(var(--fab-bottom) + var(--fab-h) + 12px);
+  width: min(380px, calc(100vw / var(--zoom, 1) - 2 * var(--fab-side)));
+  padding: 12px 16px; border-radius: 14px;
+  background: var(--bg-surface); border: 1px solid var(--border-default);
+  box-shadow: var(--highlight-inset), var(--elev-3);
+  animation: policy-toast-in .32s cubic-bezier(.32,.72,0,1) backwards;
+}
+@keyframes policy-toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .policy-toast { animation: none; } }

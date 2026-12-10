@@ -23,6 +23,12 @@ import { MYDATA_ON } from '@/lib/mydata/flag'
 import { athensToday } from '@/lib/core/time'
 import { track, PRODUCT_EVENTS, yearReadyProps } from '@/lib/analytics/events'
 import { card } from './accounting/Bits'
+
+/**
+ * Ο αριθμός μένει με το ουσιαστικό του («9 βήματα»). Στα 390 η επικεφαλίδα
+ * έσπαγε ακριβώς ανάμεσά τους και το «9» έμενε μόνο του στο τέλος της γραμμής.
+ */
+const glueCount = (h: string): string => h.replace(/^(\d+) /, '$1\u00a0');
 import { useAppEn } from '@/lib/i18n/appEn'
 
 /** Ενα ακίνητο της χρήσης, όπως το δίνουν και οι δύο οθόνες. */
@@ -129,8 +135,8 @@ export function YearReadyMeter({ r, onFix, primary = false, aside, framed = true
           ? { flex: '1 1 180px', margin: 0, fontSize: 'var(--fs-md)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans, lineHeight: 1.35 }
           : { ...TT.h1, flex: '1 1 180px', margin: 0 }}>
           {/* Στην αρχική η φράση στέκεται μόνη της, χωρίς τον τίτλο «Λογιστική» από
-              πάνω: «Η χρονιά σου: 3 βήματα ως τον λογιστή». */}
-          {primary && !r.ready ? (E ? E.yourYear(r.headline) : `Η χρονιά σου: ${r.headline}`) : r.headline}
+              πάνω: «Φορολογική χρονιά: 3 βήματα ως τον λογιστή». */}
+          {primary && !r.ready ? (E ? E.yourYear(r.headline) : `Φορολογική χρονιά: ${glueCount(r.headline)}`) : r.headline}
         </p>
         {aside}
       </div>
@@ -174,7 +180,7 @@ function YearReadyCompact({ r, onFix, label, currentId }: {
     : otherCount > 0
       ? { text: E ? E.othersNeed(otherCount) : otherCount === 1 ? '1 ακίνητο θέλει προσοχή' : `${otherCount} ακίνητα θέλουν προσοχή`, act: () => setOpen(true) }
       : null
-  const headline = r.ready ? r.headline : (E ? E.yourYear(r.headline) : `Η χρονιά σου: ${r.headline}`)
+  const headline = r.ready ? r.headline : (E ? E.yourYear(r.headline) : `Φορολογική χρονιά: ${glueCount(r.headline)}`)
   const ring = <span role="img" aria-label={E ? E.ring(r.done, r.total) : `${r.done} από ${r.total} έτοιμα`} style={{ display: 'inline-flex' }}><Ring ratio={r.ratio} ready={r.ready} size={20} /></span>
   return (
     <section className="yr-compact" aria-label={label}>
@@ -218,9 +224,9 @@ export function ReadyList({ items, onFix }: { items: readonly ReadyItem[]; onFix
 export function YearReadySkeleton({ compact = false }: { compact?: boolean } = {}) {
   const E = useAppEn('accounting')?.meter
   // Η αρχική: το ύψος της σειράς της χρονιάς, ώστε να μη χοροπηδά η σελίδα.
-  if (compact) return <div role="status" aria-label={E ? E.yours : 'Η χρονιά σου'}><Skeleton h={44} r={T.radius.card} /></div>
+  if (compact) return <div role="status" aria-label={E ? E.yours : 'Φορολογική χρονιά'}><Skeleton h={44} r={T.radius.card} /></div>
   return (
-    <div role="status" aria-label={E ? E.yours : 'Η χρονιά σου'} style={{ display: 'grid', gap: T.sp.md }}>
+    <div role="status" aria-label={E ? E.yours : 'Φορολογική χρονιά'} style={{ display: 'grid', gap: T.sp.md }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: T.sp.md }}>
         <Skeleton w={40} h={40} r={T.radius.pill} />
         <Skeleton w="min(260px, 60%)" h={18} />

@@ -410,8 +410,8 @@ export function scanPoolExhaustedMessage(canBuy = false): string {
 export function assistantLockedMessage(canBuy = false): string {
   const base = `Η ${ASSISTANT_NAME} δεν περιλαμβάνεται στο δωρεάν πακέτο «${PLANS.free.name}».`;
   return canBuy
-    ? `${base} Με το πακέτο «${PLANS.solo.name}» παίρνεις ${LIMITS.solo.perMonth} ερωτήσεις τον μήνα.`
-    : `${base} Υπάρχει στο πακέτο «${PLANS.solo.name}» και στα μεγαλύτερα.`;
+    ? `${base} Με το πακέτο «${PLANS.owner.name}» περιλαμβάνονται ${LIMITS.owner.perMonth} ερωτήσεις τον μήνα.`
+    : `${base} Υπάρχει στο πακέτο «${PLANS.owner.name}» και στα μεγαλύτερα.`;
 }
 
 /** Πλάνο χωρίς ανώτερο. Το να του προτείνεις αναβάθμιση είναι κοροϊδία. */

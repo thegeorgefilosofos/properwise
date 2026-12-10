@@ -179,8 +179,8 @@ const FREE_USERS_TARGET = 10
   // το δάπεδο των πέντε, που θα έδινε ερωτήσεις που ο μήνας δεν έχει.
   ok('ο δωρεάν «Ιδιοκτήτης» δεν έχει ερωτήσεις', aiLimitsFor('free').perMonth === 0 && aiLimitsFor('free').perDay === 0)
   ok('και η εφαρμογή το ξέρει', !hasAssistant('free') && hasAssistant('solo'))
-  ok('το μήνυμα λέει πού υπάρχει ο βοηθός', assistantLockedMessage(true).includes(`«${PLANS.solo.name}»`)
-    && assistantLockedMessage(true).includes(`${aiLimitsFor('solo').perMonth} ερωτήσεις`))
+  ok('το μήνυμα λέει πού υπάρχει ο βοηθός', assistantLockedMessage(true).includes(`«${PLANS.owner.name}»`)
+    && assistantLockedMessage(true).includes(`${aiLimitsFor('owner').perMonth} ερωτήσεις`))
   // Η ΣΑΡΩΣΗ ΜΕΤΡΑΕΙ ΧΩΡΙΣΤΑ ΚΑΙ ΕΧΕΙ ΜΗΝΙΑΙΟ ΤΑΒΑΝΙ ΣΕ ΚΑΘΕ ΠΑΚΕΤΟ (10.12.2026).
   // Ως τώρα [5, null, null, null, null]: στα πληρωμένα χωρίς κανένα μηνιαίο
   // όριο, δηλαδή ένας λογαριασμός των 4,99€ μπορούσε να στείλει απεριόριστες
