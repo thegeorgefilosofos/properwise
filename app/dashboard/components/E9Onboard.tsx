@@ -257,9 +257,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
       {css}
     </div>
   );
-  const later = (onClick: () => void, disabled = false) => (
-    <button type="button" className="e9o-later" onClick={onClick} disabled={disabled}>{W ? W.later : 'Αργότερα'}</button>
-  );
+  const laterLabel = W ? W.later : 'Αργότερα';
   const head = (title: string, lead?: ReactNode, focusable = false) => (
     <div className="e9o-head">
       <p className="e9o-step">{stepLabel}</p>
@@ -338,7 +336,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
     const busy = step === 'saving';
     return shell({
       left: <IconBtn onClick={toStart} label={W ? W.back : 'Πίσω'} title={W ? W.back : 'Πίσω'} size="md" round disabled={busy}><ChevronLeft size={20} aria-hidden /></IconBtn>,
-      right: later(() => { toStart(); setFocus(false); }, busy),
+      right: <Later label={laterLabel} onClick={() => { toStart(); setFocus(false); }} disabled={busy} />,
     }, (
       <div className="e9o-stack">
         {source === 'address' ? head(W ? W.lookTitle(1) : 'Το ακίνητό σου', W ? W.addrLead : 'Πες μας τι κάνεις με αυτό.', true)
@@ -396,7 +394,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
   if (step === 'reading') {
     const labels = W ? W.found : FOUND_EL;
     const page = stage?.stage === 'page' && stage.pages > 1 ? (W ? W.page(stage.page, stage.pages) : `Σελίδα ${stage.page} από ${stage.pages}`) : null;
-    return shell({ right: later(toStart) }, (
+    return shell({ right: <Later label={laterLabel} onClick={toStart} /> }, (
       <div className="e9o-stack e9o-center" role="status" aria-live="polite" style={{ gap: T.sp.xxl }}>
         {file?.photo && file.url ? (
           <span className="e9o-thumb">
@@ -433,7 +431,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
   }
 
   // ── 1. «Ξεκίνα από ένα έγγραφο» (και η αποτυχία, στο ίδιο σχήμα) ─────────
-  return shell({ right: full ? later(() => setFocus(false)) : undefined }, (
+  return shell({ right: full ? <Later label={laterLabel} onClick={() => setFocus(false)} /> : undefined }, (
     <div className="e9o-stack">
       {input}
       {head(W ? W.startTitle : 'Ξεκίνα από ένα έγγραφο', W ? W.startLead : 'Από το Ε9 βρίσκουμε μόνοι μας όλα τα ακίνητά σου.')}
@@ -646,3 +644,9 @@ const E9O_CSS = `
   .e9o-scan{opacity:.35;transform:translateY(60%)}
 }
 `;
+
+// Ξεχωριστό συστατικό, όχι συνάρτηση που καλείται στο render: ο μεταγλωττιστής
+// του React θεωρεί ότι μια κλήση με όρισμα που αγγίζει ref διαβάζει το ref.
+function Later({ label, onClick, disabled = false }: { label: string; onClick: () => void; disabled?: boolean }) {
+  return <button type="button" className="e9o-later" onClick={onClick} disabled={disabled}>{label}</button>;
+}
