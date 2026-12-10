@@ -89,7 +89,7 @@ const DEVICES = [
 ];
 
 /** Ανοίγει την αρχική σε καθαρό πλαίσιο και δίνει τα εργαλεία της μέτρησης. */
-async function open(device) {
+async function open(device, task = {}) {
   const ctx = await browser.newContext({ viewport: device.viewport, locale: 'el-GR', hasTouch: device.touch, isMobile: device.touch });
   const page = await ctx.newPage();
   // Η σειρά μετρά: το Playwright ρωτά πρώτα τον διπλό που δηλώθηκε ΤΕΛΕΥΤΑΙΟΣ.
@@ -110,7 +110,8 @@ async function open(device) {
       ? { name: 'kinisi.csv', mimeType: 'text/csv', buffer: Buffer.from(STATEMENT, 'utf8') }
       : { name: 'logariasmos.png', mimeType: 'image/png', buffer: PNG });
   });
-  await page.goto(BASE);
+  // `dpa: true`: ο ιδιοκτήτης έχει ήδη αποδεχτεί την τρέχουσα σύμβαση επεξεργασίας (scripts/perf-bench/klik.tsx).
+  await page.goto(task.dpa ? `${BASE}?dpa=accepted` : BASE);
   // Η αρχική είναι έτοιμη όταν φανεί η λίστα «Εκκρεμότητες».
   await page.getByText('Εκκρεμότητες', { exact: true }).first().waitFor({ timeout: 15000 });
   const steps = [];
@@ -174,7 +175,10 @@ const TASKS = [
     // είσπραξη» ήταν κύριο κουμπί της αρχικής. Από το σχέδιο 9 (main) ζει στη
     // σειρά «Η χρονιά σου», που θέλει ένα πάτημα για να ανοίξει, όπως και στη
     // δουλειά «rent». Το ταβάνι λέει τι μετρήθηκε, όχι τι θα θέλαμε.
-    id: 'bank', name: 'Το ενοίκιο ήρθε στην τράπεζα: ανέβασε την κίνηση', cap: 4,
+    // ΜΕ ΑΠΟΔΕΚΤΗ ΣΥΜΒΑΣΗ (10/12/2026). Η κίνηση γράφει τον πληρωτή, στοιχείο
+    // τρίτου, οπότε περνά από το `ensureDpa`. Μετριέται ο ιδιοκτήτης που την έχει
+    // ήδη αποδεχτεί· η πρώτη αποδοχή είναι μία φορά και δεν είναι αυτή η δουλειά.
+    id: 'bank', name: 'Το ενοίκιο ήρθε στην τράπεζα: ανέβασε την κίνηση', cap: 4, dpa: true,
     run: async ({ page, tap, pick }) => {
       await tap(page.getByRole('button', { name: /Η χρονιά σου:/ }), 'σειρά «Η χρονιά σου» της αρχικής');
       await tap(page.getByRole('button', { name: /Ακίνητο 2: .*χωρίς είσπραξη/ }), 'βήμα «Ακίνητο 2: … χωρίς είσπραξη»');
@@ -247,7 +251,7 @@ const results = [];
 for (const task of TASKS) {
   const row = { task };
   for (const device of DEVICES) {
-    const s = await open(device);
+    const s = await open(device, task);
     let err = '';
     try { await task.run({ ...s, device }); await s.page.waitForTimeout(800); } catch (e) { err = e.message.split('\n')[0]; }
     const done = !err && await task.done({ ...s, device }).catch(() => false);
