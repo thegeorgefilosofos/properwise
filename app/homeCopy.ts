@@ -161,7 +161,7 @@ const EN: HomeCopy = {
   lede: HOME_HERO.en.lede,
   cta: 'Start with your E9',
   dashboard: 'Open your dashboard',
-  trust: ['Never asks for your TAXISnet credentials.', 'Your data stays in the EU.'],
+  trust: ['Never asks for your TAXISnet credentials.', 'Database hosted in the EU.'],
   drawing: { kind: 'Axonometric', place: 'Ymittou Street, Pagkrati', figure: 'Axonometric drawing of an apartment block in Pagkrati, Athens, with the sample property, its ENFIA and the next deadline' },
   property: {
     name: 'Apartment, Pagkrati',
