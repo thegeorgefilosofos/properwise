@@ -151,7 +151,7 @@
     },
     "app/login/page.tsx": {
       "primary": 1,
-      "words": 110
+      "words": 106
     },
     "app/logistes/page.tsx": {
       "primary": 0,
@@ -235,11 +235,11 @@
     },
     "app/reset-password/page.tsx": {
       "primary": 3,
-      "words": 143
+      "words": 142
     },
     "app/signup/page.tsx": {
       "primary": 1,
-      "words": 291
+      "words": 280
     },
     "app/sygkrisi-timologion-revmatos/page.tsx": {
       "primary": 0,

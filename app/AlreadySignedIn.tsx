@@ -39,7 +39,7 @@ export default function AlreadySignedIn({
   return (
     <div>
       <BackLink home locale={en ? 'en' : 'el'} />
-      <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em', margin: '0 0 8px' }}>
+      <h1 style={{ fontSize: 28, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.035em', margin: '0 0 8px' }}>
         {E ? E.title : 'Έχεις ήδη συνδεθεί'}
       </h1>
       {/* ΤΡΕΙΣ ΓΡΑΜΜΕΣ ΜΕ ΡΙΓΜΕΝΗ ΔΕΞΙΑ ΑΚΡΗ, ΣΕ ΣΤΗΛΗ 400 — το `maxWidth: 400`

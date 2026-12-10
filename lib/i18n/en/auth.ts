@@ -9,8 +9,6 @@
 import { PASSWORD_MIN_LENGTH } from '@/lib/auth/password';
 import { TRIAL_DAYS } from '@/lib/billing/plans';
 import { captureError, worthReporting } from '@/lib/observability/report';
-import { declarationYear } from '@/lib/core/declarationYear';
-import { athensToday } from '@/lib/core/time';
 import { APP_LANGUAGE_EN } from './appScreens';
 
 export const AUTH_EN = {
@@ -27,7 +25,7 @@ export const AUTH_EN = {
   login: {
     metaTitle: 'Log in · PROPERWISE',
     metaDescription: 'Log in to your PROPERWISE account with email or Google.',
-    title: 'Welcome back',
+    title: 'Log in',
     mfaTitle: 'Two-step verification',
     noAccount: 'Don’t have an account?',
     create: 'Create an account',
@@ -43,7 +41,7 @@ export const AUTH_EN = {
     verifying: 'Verifying…', verify: 'Verify',
     signingIn: 'Logging in…', signIn: 'Log in',
     signingOut: 'Logging out…', signOut: 'Log out',
-    legal: ['By continuing, you accept the ', '. See also our ', '.'] as const,
+    legal: ['The ', ' and the ', ' apply.'] as const,
     failed: 'Login failed',
     notResent: 'The email was not resent',
   },
@@ -53,7 +51,7 @@ export const AUTH_EN = {
     stuck: 'We can’t complete the second step right now. Try again in a moment.',
   },
   signup: {
-    title: 'Create your account',
+    title: 'Create an account',
     haveAccount: 'Already have an account?',
     login: 'Log in',
     appLanguage: APP_LANGUAGE_EN,
@@ -61,15 +59,15 @@ export const AUTH_EN = {
     metaDescription: (owner: string, trialPlan: string) => `Create an account on the “${owner}” plan, with no subscription. Every new account starts with a ${TRIAL_DAYS}-day trial of “${trialPlan}”.`,
     name: 'Full name', optional: '(optional)', namePlaceholder: 'First and last name',
     consent: ['I accept the ', ' and have read the ', '.'] as const,
-    legal: ['By continuing, you accept the ', ' and have read the ', '.'] as const,
-    value: 'Your properties, in order: bills, leases and deadlines on one screen.',
+    legal: ['By signing up, you accept the ', '. See the ', '.'] as const,
+    value: 'Bills, leases and deadlines on one screen.',
     emailEmpty: 'Enter your email.',
     emailInvalid: 'That email doesn’t look right. Check the @ and the ending (e.g. .com).',
     emailSuggest: 'Did you mean',
     consentAria: 'I accept the Terms of use and have read the Privacy Policy',
     consentNeeded: 'You need to accept the Terms of use to continue.',
-    newsProduct: 'Send me news about PROPERWISE features. You can stop them from the link in any email.',
-    newsMarket: 'Send me the property market newsletter. You can stop it from the link in any email.',
+    newsProduct: 'Email updates on new features. Unsubscribe with one link in any email.',
+    newsMarket: 'Property market newsletter. Unsubscribe with one link in any email.',
     creating: 'Creating…',
     whyLeaked: 'This password appears in a known data breach. Choose another.',
     whyWeak: 'The password doesn’t meet the requirements yet.',
@@ -104,23 +102,23 @@ export const AUTH_EN = {
     invalidEmail: 'That email doesn’t look valid.',
   },
   reset: {
-    metaTitle: 'Reset your password',
+    metaTitle: 'Reset password',
     metaDescription: 'Set a new password for your PROPERWISE account.',
-    title: 'Reset your password',
+    title: 'Reset password',
     checking: 'Checking the link…',
     linkFailed: 'The link has expired or was opened on another device. Request a new one here and open it on the same device.',
     intro: 'Enter your email and we’ll send you a link to set a new password.',
     sending: 'Sending…', send: 'Send link',
     back: 'Back to log in',
     mailBody: 'If there is an account with this address, we sent you a reset link. Click it to set a new password. Check your spam folder too.',
-    updateTitle: 'Set a new password',
+    updateTitle: 'New password',
     updateIntro: `Choose a strong password of at least ${PASSWORD_MIN_LENGTH} characters.`,
     newPassword: 'New password',
     confirm: 'Confirm',
     confirmPlaceholder: 'Type the password again',
     mismatch: 'The passwords don’t match.',
     saving: 'Saving…', save: 'Save password',
-    doneTitle: 'Your password has changed',
+    doneTitle: 'Password updated',
     doneOthersOut: 'We signed you out on every other device where your account was open.',
     doneOthersIn: 'Your new password is active, but your other devices were not signed out. Close them with “Sign out of all devices” under “Account”, in the “Security” section.',
     toApp: 'Continue to the app',
@@ -161,32 +159,10 @@ export const AUTH_EN = {
   },
 };
 
-// ── Η αριστερή στήλη των τριών οθονών (app/AuthAside.tsx) ──────────────────
-export const ASIDE_EN = {
-  foot: 'Designed for the Greek property market',
-  login: {
-    headline: 'Your Greek property,', accent: 'without a drawer full of paper.',
-    sub: 'Income, expenses, leases and taxes, for one property or a whole portfolio in Greece.',
-    pillars: () => [
-      { label: 'From photo to the right place', text: 'Photograph a bill, lease or insurance policy. The app reads it, you check the details, and it is filed.' },
-      { label: 'Noa, by voice or text', text: 'Ask in English and get answers from your own property data.' },
-      { label: 'Your finances, clearly', text: `Yield, bills, deadlines and ${declarationYear(athensToday())} taxes, on one screen.` },
-    ],
-  },
-  signup: {
-    headline: 'Your properties,', accent: 'in order.',
-    sub: 'Add your properties and photograph your first electricity or water bill. The rest fills in as you go.',
-  },
-  reset: {
-    headline: 'A new password,', accent: 'the same data.',
-    sub: 'Forgot your password? Set a new one and your data stays exactly as you left it.',
-    pillars: [
-      { label: 'Other sessions are closed', text: 'With a new password, every other device on the account is signed out. Only the device where you changed it stays signed in.' },
-      { label: 'Your data stays untouched', text: 'Properties, documents and transactions stay as you left them. Only the way you sign in changes.' },
-    ],
-  },
-  skip: 'Skip to the form',
-};
+// ── Η γραμμή κάτω από τη φόρμα της επαναφοράς (app/AuthFrame.tsx) ──────────
+// Όσα κάνει πράγματι η αλλαγή κωδικού: το signOut({ scope: 'others' }) και ότι
+// αλλάζει μόνο ο κωδικός. Ίδια με το ελληνικό (app/reset-password/layout.tsx).
+export const RESET_NOTE_EN = 'With a new password, every other device on the account is signed out. Properties, documents and transactions stay unchanged.';
 
 // ── Τα σφάλματα του παρόχου ταυτότητας, στα αγγλικά ─────────────────────────
 // Ιδια αναγνώριση με το lib/core/dbError.ts (το μήνυμα του Supabase), ίδια
