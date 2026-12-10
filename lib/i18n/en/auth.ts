@@ -60,7 +60,6 @@ export const AUTH_EN = {
     name: 'Full name', optional: '(optional)', namePlaceholder: 'First and last name',
     consent: ['I accept the ', ' and have read the ', '.'] as const,
     legal: ['By signing up, you accept the ', '. See the ', '.'] as const,
-    value: 'Bills, leases and deadlines on one screen.',
     emailEmpty: 'Enter your email.',
     emailInvalid: 'That email doesn’t look right. Check the @ and the ending (e.g. .com).',
     emailSuggest: 'Did you mean',

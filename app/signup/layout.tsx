@@ -73,7 +73,7 @@ const ctas = Object.fromEntries([
 export default function SignupLayout({ children }: { children: ReactNode }) {
   const words = billingWords();
   return (
-    <PlanTermsProvider value={{ planTerms: words.signupPlanTerms, trialBadge: words.trialBadge, surveyBadge: SURVEY_TRIAL_WORDS.signupBadge, ctas }}>
+    <PlanTermsProvider value={{ planTerms: words.signupPlanTerms, surveyBadge: SURVEY_TRIAL_WORDS.signupBadge, ctas }}>
       {/* Το πλαίσιο της αρχικής C (app/AuthFrame.tsx): κεφαλίδα, χαρτί σχεδίου,
           φόρμα στο κέντρο, γραμμή εμπιστοσύνης. Η σελίδα κρατά μόνο το <main>. */}
       <AuthFrame locale="el">{children}</AuthFrame>

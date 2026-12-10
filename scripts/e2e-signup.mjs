@@ -55,13 +55,13 @@ await page.waitForSelector('text=Ο σύνδεσμος είναι στο email')
 check('μετά την υποβολή εμφανίζεται η οθόνη επιβεβαίωσης', true);
 
 // ── ΚΑΙ ΠΙΣΩ, ΜΕ ΤΟ «ΓΡΑΨΕ ΑΛΛΗ» ──────────────────────────────────────────
-await page.getByRole('button', { name: 'Γράψε άλλη' }).click();
+await page.getByRole('button', { name: 'Άλλη διεύθυνση' }).click();
 await page.waitForSelector('#su-email');
 
 // ΕΔΩ ΕΙΝΑΙ ΟΛΟ ΤΟ ΝΟΗΜΑ ΤΟΥ ΑΡΧΕΙΟΥ.
 const label = (await submit().textContent())?.trim() ?? '';
 const dimmed = await submit().evaluate(el => getComputedStyle(el).opacity);
-check('το κουμπί δεν μένει στο «Δημιουργία…» μετά το «Γράψε άλλη»',
+check('το κουμπί δεν μένει στο «Δημιουργία…» μετά το «Άλλη διεύθυνση»',
   !label.includes('…'), `γράφει «${label}»`);
 check('και δεν μένει σβησμένο', Number(dimmed) > 0.9, `opacity=${dimmed}`);
 
@@ -87,7 +87,7 @@ check('χωνί: σε κανονικό περιηγητή δεν μετρά οδ
 
 // Υποβολή με email που δεν στέκει: μετριέται κάθε φορά, γιατί εκεί κολλάει ο κόσμος.
 // (Η αποδοχή των Όρων είναι η ίδια η υποβολή από 13.11.2026, χωρίς κουτί.)
-await page.getByRole('button', { name: 'Γράψε άλλη' }).click();
+await page.getByRole('button', { name: 'Άλλη διεύθυνση' }).click();
 await page.waitForSelector('#su-email');
 await page.locator('#su-email').fill('allos@properwise');
 await submit().click();
@@ -205,7 +205,7 @@ for (const [name, ua, android] of [['Android', IG, true], ['iPhone', 'Mozilla/5.
   check('πύλη: δύο πατήματα, μία εγγραφή', await gate.evaluate(() => window.__signups) === 1,
     `signUp=${await gate.evaluate(() => window.__signups)}`);
 
-  await gate.getByRole('button', { name: 'Γράψε άλλη' }).click();
+  await gate.getByRole('button', { name: 'Άλλη διεύθυνση' }).click();
   await gate.waitForSelector('#su-email');
   // Επικόλληση και ΑΜΕΣΗ υποβολή: ο έλεγχος του πεδίου δεν προλαβαίνει.
   await pw.fill(LEAKED);
