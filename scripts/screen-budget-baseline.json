@@ -51,7 +51,7 @@
     },
     "app/dashboard/components/TabContacts.tsx": {
       "primary": 3,
-      "words": 441
+      "words": 388
     },
     "app/dashboard/components/TabDocuments.tsx": {
       "primary": 7,
@@ -211,7 +211,7 @@
     },
     "app/page.tsx": {
       "primary": 0,
-      "words": 30
+      "words": 7
     },
     "app/paketa/page.tsx": {
       "primary": 0,

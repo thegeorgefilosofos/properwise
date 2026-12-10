@@ -138,8 +138,9 @@ for (const [w, h, label] of [[1440, 900, 'υπολογιστής 1440'], [820, 1
   // κατέβει κάτω από το κάδρο, ο επισκέπτης του κινητού βλέπει μόνο κείμενο,
   // δηλαδή το σφάλμα της παλιάς σελίδας που ξεκινούσε το προϊόν στα ~1080px.
   const hero = await p.evaluate(() => {
-    const phone = [...document.querySelectorAll('.hm-hero :is(.hm-phone, .hm-scene, .hm-survey)')].find(e => e.getClientRects().length)
-    const cta = document.querySelector('.hm-hero .hm-cta')
+    // ΑΡΧΙΚΗ C (10/12/2026): το hero είναι το `.hc-hero` και η εικόνα του το αξονομετρικό (`.hc-draw`).
+    const phone = [...document.querySelectorAll(':is(.hm-hero, .hc-hero) :is(.hm-phone, .hm-scene, .hm-survey, .hc-draw)')].find(e => e.getClientRects().length)
+    const cta = document.querySelector(':is(.hm-hero, .hc-hero) .hm-cta')
     if (!phone || !cta) return null
     return { phone: Math.round(phone.getBoundingClientRect().top), cta: Math.round(cta.getBoundingClientRect().bottom), vh: innerHeight }
   })
@@ -148,11 +149,12 @@ for (const [w, h, label] of [[1440, 900, 'υπολογιστής 1440'], [820, 1
 
   // ── Οι τίτλοι των τριών ενοτήτων με οθόνη ως τρεις γραμμές ─────────────────────
   if (w >= 820) {
+    // ΑΡΧΙΚΗ C: μία ενότητα με οθόνη (ο λογιστής)· υπενθυμίσεις και ενοίκια τα δείχνει το πάνελ.
     const heads = await p.evaluate(() => [...document.querySelectorAll('.hm-feat .hm-h2')].map(n => {
       const lh = parseFloat(getComputedStyle(n).lineHeight) || 40
       return Math.round(n.getBoundingClientRect().height / lh)
     }))
-    ok(`οι τίτλοι των ενοτήτων μένουν ως 3 γραμμές (${label})`, heads.length === 3 && heads.every(a => a <= 3),
+    ok(`οι τίτλοι των ενοτήτων μένουν ως 3 γραμμές (${label})`, heads.length === 1 && heads.every(a => a <= 3),
        `γραμμές ${JSON.stringify(heads)}`)
   }
 

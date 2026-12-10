@@ -68,6 +68,8 @@ const db = {
   rpc(fn: string, args: Record<string, unknown>) {
     state.calls.push({ fn, args })
     if (state.down) return Promise.resolve({ data: null, error: { message: 'down' } })
+    // Το φράγμα ρυθμού (20261208120000) δοκιμάζεται στο anthropicPurpose.test.ts· εδώ ανοιχτό.
+    if (fn === 'take_ai_request_slot') return Promise.resolve({ data: { allowed: true, minute: 1, day: 1 }, error: null })
     if (fn === 'take_ai_unit' || fn === 'take_scan_unit') {
       if (state.taken >= state.limit) return Promise.resolve({ data: { allowed: false, reason: 'month', rank: 1 }, error: null })
       state.taken++
@@ -125,17 +127,19 @@ async function send(body: unknown) {
   })
   return POST(req)
 }
+// Από 10.12.2026 κάθε αίτημα λέει τον σκοπό του (lib/assistant/purposes.ts).
 const ask = (extra: Record<string, unknown> = {}) =>
-  ({ messages: [{ role: 'user', content: 'Πόσο ΕΝΦΙΑ πληρώνω;' }], ...extra })
+  ({ purpose: 'client_email', messages: [{ role: 'user', content: 'Πόσο ΕΝΦΙΑ πληρώνω;' }], ...extra })
 const PNG = Buffer.from('ψεύτικη εικόνα για τον έλεγχο').toString('base64')
 const scanBody = (extra: Record<string, unknown> = {}) => ({
+  purpose: 'doc_scan',
   messages: [{ role: 'user', content: [
     { type: 'image', source: { type: 'base64', media_type: 'image/png', data: PNG } },
     { type: 'text', text: 'Διάβασε τον λογαριασμό.' },
   ] }],
   ...extra,
 })
-const takes = () => state.calls.filter(c => c.fn.startsWith('take_'))
+const takes = () => state.calls.filter(c => c.fn === 'take_ai_unit' || c.fn === 'take_scan_unit')
 
 // ── 1. ΠΑΝΩ ΑΠΟ ΤΟ ΟΡΙΟ: ΚΑΜΙΑ ΚΛΗΣΗ ΣΤΟΝ ΠΑΡΟΧΟ ──────────────────────────
 fresh(3)
@@ -162,9 +166,14 @@ ok('αρχείο με άλλο kind: πάλι σάρωση', takes()[1]?.fn === 
 ok('η σάρωση στέλνει το αποτύπωμα του αρχείου', takes().every(c => c.args.p_file_hash === hash))
 // Αρχείο που δεν είναι πραγματικό (χωρίς περιεχόμενο) δεν κάνει την ερώτηση σάρωση.
 fresh()
-await send({ kind: 'scan', messages: [{ role: 'user', content: [
+await send({ purpose: 'client_email', kind: 'scan', messages: [{ role: 'user', content: [
   { type: 'image', source: { type: 'base64', media_type: 'image/png', data: '' } }, { type: 'text', text: 'x' }] }] })
 ok('άδειο «αρχείο» με kind scan: ερώτηση στη Νόα', takes()[0]?.fn === 'take_ai_unit')
+// Και με σκοπό σάρωσης δεν γίνεται σάρωση ούτε ερώτηση με το prompt της σάρωσης.
+fresh()
+const empty = await send({ purpose: 'doc_scan', messages: [{ role: 'user', content: [
+  { type: 'image', source: { type: 'base64', media_type: 'image/png', data: '' } }, { type: 'text', text: 'x' }] }] })
+ok('άδειο «αρχείο» με σκοπό σάρωσης: 400 χωρίς χρέωση', empty.status === 400 && takes().length === 0, String(empty.status))
 
 // ── 4. ΤΙΠΟΤΑ ΑΠΟ ΤΟ ΣΩΜΑ ΔΕΝ ΦΤΑΝΕΙ ΣΤΗ ΒΑΣΗ ──────────────────────────────
 fresh()
@@ -201,11 +210,11 @@ ok('βάση κάτω: καμία κλήση στον πάροχο', providerCal
 // Χωρίς `system`, το σώμα της Νόας με μία εικόνα έχει το σχήμα της σάρωσης.
 // Αν περνούσε, θα χρεωνόταν στον μετρητή που στα πληρωμένα δεν έχει όριο.
 fresh()
-const noaImg = await send(scanBody({ persona: 'noa', personal: 'προσωπικό' }))
+const noaImg = await send(scanBody({ purpose: 'noa', personal: 'προσωπικό' }))
 ok('Νόα με εικόνα: 400', noaImg.status === 400, String(noaImg.status))
 ok('Νόα με εικόνα: καμία χρέωση, καμία κλήση στον πάροχο', takes().length === 0 && providerCalls === 0)
 fresh()
-const noaBare = await send(ask({ persona: 'noa' }))
+const noaBare = await send(ask({ purpose: 'noa' }))
 ok('Νόα χωρίς προσωπικό κείμενο: 400 χωρίς χρέωση', noaBare.status === 400 && takes().length === 0, String(noaBare.status))
 fresh()
 const noaOk = await send({

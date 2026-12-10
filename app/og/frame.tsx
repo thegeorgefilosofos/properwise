@@ -11,8 +11,8 @@
 //    σερβίρει το site: το Satori δεν διαβάζει woff2 ούτε άξονα βάρους. Τα
 //    έβγαλε το fontTools (varLib.instancer) από τα public/fonts/inter-*.woff2.
 // 2. Η ΠΑΛΕΤΑ ΤΗΣ ΒΙΤΡΙΝΑΣ, ΑΠΟ ΤΗΝ ΠΗΓΗ ΤΗΣ. Το Satori δεν ξέρει μεταβλητές
-//    CSS, οπότε οι τιμές διαβάζονται από τα `--mkt-*` του app/globals.css. Ενα
-//    χρώμα, γραμμένο μία φορά, ίδιο στη σελίδα και στην κάρτα της.
+//    CSS, οπότε οι τιμές είναι τα `--mkt-*` του app/globals.css, κυριολεκτικά
+//    στο lib/core/ogColors.ts· το ogColors.test.ts τα κρατά ίδια με την πηγή.
 // 3. ΠΕΡΙΕΧΟΜΕΝΟ ΤΗΣ ΣΕΛΙΔΑΣ. Ετικέτες με ό,τι κάνει τη σελίδα αυτή που είναι
 //    (η κλίμακα του νόμου, τι ρωτά ο υπολογιστής, πότε ενημερώθηκε ο οδηγός)
 //    και η διεύθυνσή της. Ποσά αποτελέσματος δεν γράφονται: η πλατφόρμα
@@ -30,6 +30,7 @@ import { PRODUCT_NAME, SHARE_IMAGE, SITE } from '@/lib/core/site';
 // Το `textTransform: uppercase` κρατά τον τόνο («ΟΔΗΓΌΣ»)· το grUpper τον βγάζει.
 import { grUpper } from '@/lib/core/format';
 import { T } from '@/components/tokens';
+import { OG_COLORS } from '@/lib/core/ogColors';
 
 const SIZE = { width: SHARE_IMAGE.width, height: SHARE_IMAGE.height };
 
@@ -44,12 +45,6 @@ let loaded: Loaded | null = null;
 function assets(): Loaded {
   if (loaded) return loaded;
   const root = process.cwd();
-  const css = readFileSync(join(root, 'app/globals.css'), 'utf8');
-  const token = (name: string) => {
-    const m = css.match(new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`));
-    if (!m) throw new Error(`Η κάρτα κοινοποίησης δεν βρήκε το ${name} στο app/globals.css`);
-    return m[1];
-  };
   // ΕΝΑ ΑΡΧΕΙΟ ΑΝΑ ΠΑΧΟΣ, ΜΕ ΕΛΛΗΝΙΚΑ ΚΑΙ ΛΑΤΙΝΙΚΑ ΜΑΖΙ. Με δύο αρχεία ανά πάχος
   // το Satori έβρισκε το ελληνικό γλύφο στο πρώτο ελληνικό αρχείο που φόρτωσε,
   // όποιο κι αν ήταν το ζητούμενο πάχος: ο τίτλος έβγαινε λεπτός και μόνο τα
@@ -61,11 +56,10 @@ function assets(): Loaded {
   });
   loaded = {
     fonts: ([500, 700, 800] as Weight[]).map(font),
-    c: {
-      bg: token('--mkt-bg-base'), mid: token('--mkt-space-mid'), elevated: token('--mkt-bg-elevated'),
-      text: token('--mkt-text-primary'), muted: token('--mkt-text-secondary'), faint: token('--mkt-text-tertiary'),
-      accent: token('--mkt-accent'),
-    },
+    // Τα --mkt-* του app/globals.css, κυριολεκτικά (lib/core/ogColors.ts): το
+    // αρχείο CSS (811 KB) δεν διαβάζεται πια εδώ, άρα δεν ανεβαίνει με τη
+    // συνάρτηση (npm run perf:server, #730).
+    c: { ...OG_COLORS },
   };
   return loaded;
 }

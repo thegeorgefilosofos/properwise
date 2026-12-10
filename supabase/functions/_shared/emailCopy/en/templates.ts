@@ -20,8 +20,8 @@ function packagePerks(pkg: PackageId): string[] {
   const max = PACKAGE_MAX_PROPERTIES[pkg]
   const limit = max == null ? 'Unlimited properties' : max === 1 ? '1 property, with all the basics' : `Up to ${max} properties`
   switch (pkg) {
-    case 'solo': return [`${limit}.`, 'Noa in Greek, for every question about your property.', 'Document scanning with no monthly limit.']
-    case 'owner': return [`${limit}.`, 'Property comparison: which one performs and which one costs.', 'Noa in Greek and document scanning with no monthly limit.']
+    case 'solo': return [`${limit}.`, 'Noa in Greek, for every question about your property.', 'More document scans a month.']
+    case 'owner': return [`${limit}.`, 'Property comparison: which one performs and which one costs.', 'Noa in Greek and more document scans a month.']
     case 'agency': return [`${limit}, with an overall portfolio picture.`, 'Reports with your branding and bulk email to clients.', 'A client list and a team with roles.']
     case 'office': return [`${limit}.`, 'Reports with your branding and bulk email to clients.', 'A team with no user limit.']
   }

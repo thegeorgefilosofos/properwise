@@ -15,9 +15,18 @@ import {
   poolExhaustedMessage, COST_PER_REQUEST_USD, COST_PER_REQUEST_EUR, FREE_BUDGET_USD,
   FREE_POOL_PER_MONTH, FREE_TESTERS_PER_MONTH, dailyLimitsByRank, PLAN_RANK_ORDER, SCAN_LIMITS,
   MAX_PER_MINUTE, AI_SHARE, monthlyQuestionBudget, roundQuestions, limitFromBudget, TRIAL_LIMITS, effectiveAiLimits, giftPlan, drawsFromPool,
-  hasAssistant, assistantLockedMessage, scansExhaustedMessage,
-  TRIAL_SCANS_PER_MONTH, scanPoolExhaustedMessage,
+  hasAssistant, assistantLockedMessage,
+  TRIAL_SCANS_PER_MONTH, scanPoolExhaustedMessage, USD_PER_EUR, DECIDED_MONTHLY_QUESTIONS,
 } from './aiLimits'
+import * as limits from './aiLimits'
+import { REQUESTS_PER_DAY } from './requestLimits'
+// Νέα ονόματα (10.12.2026)· με `*` ώστε ο παλιός κώδικας να αποτυγχάνει στον
+// έλεγχο και όχι στην εισαγωγή.
+const { COST_PER_SCAN_USD, SCAN_SHARE } = limits as unknown as { COST_PER_SCAN_USD: number; SCAN_SHARE: number }
+import * as words from '../legal/limitWords'
+const { scansExhaustedMessage } = words as unknown as {
+  scansExhaustedMessage: (plan: PlanId | string, canBuy: boolean, limit?: number) => string
+}
 import { PLANS, PLAN_ORDER, SOLD_PLANS, type PlanId } from './plans'
 
 // Ο δοκιμαστής στο ακριβότερο πληρωμένο πακέτο: εκεί φαίνεται μόνο το δικό του ταβάνι.
@@ -120,10 +129,17 @@ const FREE_USERS_TARGET = 10
       budgetEur + COST_PER_REQUEST_EUR > cap)
     // Το ΟΡΙΟ που ισχύει είναι το ταβάνι στρογγυλεμένο (20, 60, 150, 500) και
     // η στρογγύλευση δεν το περνά πάνω από 5%.
-    ok(`${id}: το όριο είναι ο προϋπολογισμός στρογγυλεμένος`,
-      l.perMonth === limitFromBudget(monthlyQuestionBudget(id, 'monthly')))
-    ok(`${id}: η στρογγύλευση περνά το 20% το πολύ κατά 5%`,
-      l.perMonth * COST_PER_REQUEST_EUR <= cap * 1.05)
+    // Η ΜΟΝΗ ΑΠΟΚΛΙΣΗ: το «Ιδιοκτήτης+» κρατά τις ερωτήσεις που αποφάσισε ο
+    // ιδιοκτήτης (DECIDED_MONTHLY_QUESTIONS, 10/12/2026), όχι του κανόνα.
+    const decided = DECIDED_MONTHLY_QUESTIONS[id]
+    if (decided !== undefined) {
+      ok(`${id}: το όριο είναι η απόφαση του ιδιοκτήτη`, l.perMonth === decided)
+    } else {
+      ok(`${id}: το όριο είναι ο προϋπολογισμός στρογγυλεμένος`,
+        l.perMonth === limitFromBudget(monthlyQuestionBudget(id, 'monthly')))
+      ok(`${id}: η στρογγύλευση περνά το 20% το πολύ κατά 5%`,
+        l.perMonth * COST_PER_REQUEST_EUR <= cap * 1.05)
+    }
 
     // Το ετήσιο μετριέται στο ΕΤΟΣ, γιατί εκεί δίνεται.
     const annualYear = monthlyQuestionBudget(id, 'annual') * 12 * COST_PER_REQUEST_EUR
@@ -165,15 +181,51 @@ const FREE_USERS_TARGET = 10
   ok('και η εφαρμογή το ξέρει', !hasAssistant('free') && hasAssistant('solo'))
   ok('το μήνυμα λέει πού υπάρχει ο βοηθός', assistantLockedMessage(true).includes(`«${PLANS.solo.name}»`)
     && assistantLockedMessage(true).includes(`${aiLimitsFor('solo').perMonth} ερωτήσεις`))
-  // Η ΣΑΡΩΣΗ ΜΕΤΡΑΕΙ ΧΩΡΙΣΤΑ: πέντε στο δωρεάν, χωρίς μηνιαίο όριο στα πληρωμένα.
-  ok('σαρώσεις: 5 στο δωρεάν, χωρίς όριο στα άλλα',
-    JSON.stringify(scanLimitsByRank()) === JSON.stringify([5, null, null, null, null]))
-  ok('το μήνυμα των σαρώσεων λέει το όριο', scansExhaustedMessage(true).includes('5 σαρώσεις'))
+  // Η ΣΑΡΩΣΗ ΜΕΤΡΑΕΙ ΧΩΡΙΣΤΑ ΚΑΙ ΕΧΕΙ ΜΗΝΙΑΙΟ ΤΑΒΑΝΙ ΣΕ ΚΑΘΕ ΠΑΚΕΤΟ (10.12.2026).
+  // Ως τώρα [5, null, null, null, null]: στα πληρωμένα χωρίς κανένα μηνιαίο
+  // όριο, δηλαδή ένας λογαριασμός των 4,99€ μπορούσε να στείλει απεριόριστες
+  // εικόνες στο μοντέλο. Το ταβάνι βγαίνει από την τιμή (SCAN_SHARE,
+  // COST_PER_SCAN_USD). Οι αριθμοί εδώ υπολογισμένοι με το χέρι:
+  //   solo   4,99 × 1,05 / 0,04 = 130,99 → 150 περνά το 5%, άρα 100
+  //   owner  4,99 × 1,05 / 0,04 = 130,99 → 100 (βάση 4,99€ από την A4)
+  //   agency 29,90 × 1,05 / 0,04 = 784,88 → 800 (≤ 824,1)
+  //   office 79,90 × 1,05 / 0,04 = 2097,4 → 2100 (≤ 2202,2)
+  ok('σαρώσεις: 5 στο δωρεάν, 100, 100, 800, 2100 στα πληρωμένα',
+    JSON.stringify(scanLimitsByRank()) === JSON.stringify([5, 100, 100, 800, 2100]))
+  for (const id of PLAN_ORDER.filter(p => p !== 'free')) {
+    const cap = SCAN_LIMITS[id]
+    ok(`«${id}»: η σάρωση έχει μηνιαίο ταβάνι`, Number.isInteger(cap) && cap > 0)
+    ok(`«${id}»: το ταβάνι δεν είναι κάτω από της δοκιμής`, cap >= TRIAL_SCANS_PER_MONTH)
+    ok(`«${id}»: στο χειρότερο σχήμα, οι σαρώσεις δεν κοστίζουν πάνω από τη συνδρομή (+5% στρογγύλευση)`,
+      cap * COST_PER_SCAN_USD <= PLANS[id].priceMonthly * SCAN_SHARE * USD_PER_EUR * 1.05)
+  }
+  // ΤΟ ΗΜΕΡΗΣΙΟ ΦΡΑΓΜΑ ΡΥΘΜΟΥ ΑΝΑ ΠΑΚΕΤΟ (απόφαση ιδιοκτήτη 10.12.2026).
+  const rpd = REQUESTS_PER_DAY
+  for (const [id, want] of [['free', 150], ['solo', 150], ['owner', 150], ['agency', 400], ['office', 400]] as const) {
+    ok(`«${id}»: ${want} αιτήσεις την ημέρα`, rpd?.[id] === want)
+  }
+  ok('το φράγμα ρυθμού δεν κόβει ποτέ πριν από το πακέτο ερωτήσεων',
+    PLAN_ORDER.every(p => (rpd?.[p] ?? 0) >= aiLimitsFor(p).perDay))
+  // Στα πακέτα που πουλιούνται (A4): το `solo` έχει την ίδια βάση με το «Ιδιοκτήτης+».
+  ok('το ταβάνι μεγαλώνει με το πακέτο',
+    SOLD_PLANS.map(p => SCAN_LIMITS[p]).every((n, i, a) => i === 0 || n > a[i - 1]))
+  // ΤΑ ΛΟΓΙΑ ΤΟΥ ΟΡΙΟΥ ΑΠΟ ΤΟ lib/legal/billingWords.ts. Ελεγε «Με το πακέτο
+  // “Ιδιοκτήτης με Νόα” η σάρωση δεν έχει όριο»: ψέμα από τη στιγμή που έχει.
+  ok('το μήνυμα των σαρώσεων ζει στο billingWords', typeof scansExhaustedMessage === 'function')
+  if (typeof scansExhaustedMessage === 'function') {
+    ok('το μήνυμα των σαρώσεων λέει το όριο', scansExhaustedMessage('free', true).includes('5 σαρώσεις'))
+    for (const plan of PLAN_ORDER) for (const canBuy of [true, false]) {
+      ok(`«${plan}»: το μήνυμα δεν υπόσχεται σάρωση χωρίς όριο`,
+        !/χωρίς όριο|δεν έχει όριο/.test(scansExhaustedMessage(plan, canBuy, SCAN_LIMITS[plan])))
+    }
+    ok('το μήνυμα λέει το όριο που έστειλε η βάση',
+      scansExhaustedMessage('solo', false, TRIAL_SCANS_PER_MONTH).includes(`${TRIAL_SCANS_PER_MONTH} σαρώσεις`))
+    ok('το μεγαλύτερο πακέτο δεν καλείται να αναβαθμίσει', !/αναβάθμισ|Με το πακέτο/.test(scansExhaustedMessage('office', true, SCAN_LIMITS.office)))
+    ok('χωρίς ανοιχτό ταμείο καμία πρόταση αγοράς', !/Με το πακέτο|αναβάθμισ/.test(scansExhaustedMessage('free', false)))
+  }
   // Η ΔΟΚΙΜΗ ΣΑΡΩΝΕΙ ΜΕ ΤΑΒΑΝΙ (03.10.2026): πάνω από το δωρεάν, όχι απεριόριστα.
   ok('η δοκιμή έχει ταβάνι σαρώσεων πάνω από το δωρεάν',
     Number.isInteger(TRIAL_SCANS_PER_MONTH) && TRIAL_SCANS_PER_MONTH > (scanLimitsByRank()[0] ?? 0))
-  ok('το μήνυμα λέει το όριο που έστειλε η βάση',
-    scansExhaustedMessage(false, TRIAL_SCANS_PER_MONTH).includes(`${TRIAL_SCANS_PER_MONTH} σαρώσεις`))
   const sp = scanPoolExhaustedMessage()
   ok('η δεξαμενή των σαρώσεων λέει πότε ξανανοίγει', /1η του επόμενου μήνα/.test(sp))
   ok('η δεξαμενή των σαρώσεων δεν κατηγορεί', !/υπέρβασ|ξεπέρασ|κατάχρησ/i.test(sp))
@@ -358,12 +410,13 @@ const FREE_USERS_TARGET = 10
 }
 
 // ── Η ΑΠΟΦΑΣΗ ΤΗΣ 25/09/2026: 30, 60, 150, 500 ─────────────────────────────
-// Ο «Ιδιοκτήτης με Νόα» στα 4,99€ δίνει 30 από τον ίδιο κανόνα του 20%.
+// Ο «Ιδιοκτήτης με Νόα» στα 4,99€ δίνει 30 από τον ίδιο κανόνα του 20%· το
+// «Ιδιοκτήτης+» κρατά τις 60 με απόφαση του ιδιοκτήτη (10/12/2026).
 // Αν αλλάξει τιμή ή κόστος μοντέλου, ο κανόνας βγάζει άλλα νούμερα και αυτός
 // ο έλεγχος κοκκινίζει: η σελίδα των πακέτων τα δείχνει, οπότε τα ξανακοιτά
 // άνθρωπος πριν φύγουν.
-ok('τα όρια του μήνα είναι 30 / 30 / 150 / 500',
-  (['solo', 'owner', 'agency', 'office'] as PlanId[]).map(p => aiLimitsFor(p).perMonth).join('/') === '30/30/150/500')
+ok('τα όρια του μήνα είναι 30 / 60 / 150 / 500',
+  (['solo', 'owner', 'agency', 'office'] as PlanId[]).map(p => aiLimitsFor(p).perMonth).join('/') === '30/60/150/500')
 ok('στρογγύλευση: μονοψήφιο μένει, δεκάδα, πεντηκοντάδα',
   [7, 23, 59, 125, 150, 167, 483].map(roundQuestions).join(',') === '7,20,60,150,150,150,500')
 ok('το στρογγύλο όριο δεν περνά τον προϋπολογισμό πάνω από 5%: 180 γίνεται 150, όχι 200',

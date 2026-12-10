@@ -24,7 +24,7 @@ import { scanFile, scanContentPart, MAX_SCAN_MB } from '../scanDoc'
 import { DOC_TYPE_LABELS } from '@/lib/billing/documents'
 import { parseAmount } from '@/lib/core/greek'
 import { athensToday, athensNowLabel } from '@/lib/core/time'
-import { type Props, IMG_ITEM_SCAN_SYSTEM, eur, navLabel } from './model'
+import { type Props, eur, navLabel } from './model'
 
 export function useAssistantChat({
   listeningRef, setInput, setOpen, setQuota, busy, setErr, setErrDetail, setLimitMsg,
@@ -196,7 +196,7 @@ export function useAssistantChat({
         // πήγαινε στο ακριβό μοντέλο, από το «καλημέρα» ως τον υπολογισμό ΣΕΠΠΕ,
         // και επειδή το πακέτο ερωτήσεων κάθε συνδρομής βγαίνει από διαίρεση,
         // αυτό σήμαινε λιγότερες ερωτήσεις για τον συνδρομητή (βλ. lib/assistant/model.ts).
-        body: JSON.stringify({ persona: 'noa', personal, model: modelFor(q), max_tokens: 1800, messages: history.map(m => ({ role: m.role, content: m.text })), ...(appEn ? { lang: 'en' } : {}) }),
+        body: JSON.stringify({ purpose: 'noa', personal, model: modelFor(q), max_tokens: 1800, messages: history.map(m => ({ role: m.role, content: m.text })), ...(appEn ? { lang: 'en' } : {}) }),
       });
       readQuota(res);
       const data = await res.json();
@@ -311,7 +311,7 @@ export function useAssistantChat({
         headers: { 'Content-Type': 'application/json', ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}) },
         // ΣΑΡΩΣΗ, ΟΧΙ ΕΡΩΤΗΣΗ: η ίδια φωτογραφία με το βήμα 1, άρα ο διακομιστής
         // τη μετρά μία φορά (route.tsx, scanKey) και δεν τρώει ερώτηση της Νόας.
-        body: JSON.stringify({ kind: 'scan', model: 'claude-sonnet-5', max_tokens: 500, system: IMG_ITEM_SCAN_SYSTEM,
+        body: JSON.stringify({ purpose: 'assistant_item', model: 'claude-sonnet-5', max_tokens: 500,
           messages: [{ role: 'user', content: [part, { type: 'text', text: 'Διάβασε το αντικείμενο/συσκευή από τη φωτογραφία.' }] }] }),
       });
       clearTimeout(timer);

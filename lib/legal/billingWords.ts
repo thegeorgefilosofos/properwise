@@ -59,14 +59,15 @@ import { morSellerDisclosed } from '@/lib/legal/merchant';
 // κλειδί με ανώνυμο φορέα έδινε τη «ζωντανή» εκδοχή των λόγων: lib/legal/checkout.ts.
 import { checkoutState } from '@/lib/legal/checkout';
 import { IDENTITY, sellerIdentityGaps, sellerFieldLabel, type LegalIdentity } from '@/lib/legal/identity';
-import { TRIAL_DAYS, SURVEY_TRIAL_DAYS, PLANS } from '@/lib/billing/plans';
+import { TRIAL_DAYS, SURVEY_TRIAL_DAYS, PLANS, FREE_SCANS_PER_MONTH } from '@/lib/billing/plans';
 import { SURVEY_CODE_DAYS } from '@/lib/erevna/code';
-import { SCAN_LIMITS } from '@/lib/billing/aiLimits';
+// Οι σαρώσεις του δωρεάν από το plans.ts (ίδιος αριθμός με το SCAN_LIMITS.free):
+// το billingWords το φορτώνει κάθε δημόσια σελίδα και το aiLimits δεν χρειάζεται εκεί.
 import { INVITE_LIMITS } from '@/lib/billing/inviteLimits';
 import { PROFESSIONAL_MIN_PLAN, FEATURE_MIN_PLAN } from '@/lib/billing/entitlements';
 import { PAST_DUE_GRACE_DAYS } from '@/lib/billing/subscription';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
-import { fe, fmtFor } from '@/lib/core/format';
+import { fe } from '@/lib/core/format';
 import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
 
 /** Το όνομα ενός πακέτου στα αγγλικά, από το PLAN_COPY_EN, για τα αγγλικά δίδυμα πιο κάτω. */
@@ -78,7 +79,7 @@ const planEn = (id: keyof typeof PLANS): string => PLAN_COPY_EN[id].name;
 // δεν πληρώνει δεν «λήγει»: συνεχίζει στο δωρεάν πακέτο. Το χρονόμετρο της
 // διαγραφής αφαιρέθηκε από τη βάση (20260925190000) και οι προτάσεις από εδώ.
 const FREE_AFTER_TRIAL =
-  `Με τη λήξη της δοκιμής, αν δεν έχεις συνδρομή, ο λογαριασμός συνεχίζει στο δωρεάν πακέτο «${PLANS.free.name}»: ένα ακίνητο, τα φορολογικά εργαλεία, ${SCAN_LIMITS.free} σαρώσεις τον μήνα, χωρίς τη Νόα. Τα δεδομένα σου μένουν· ακίνητα πέρα από το πρώτο δεν διαγράφονται, αλλά δεν προσθέτεις νέα ούτε χρησιμοποιείς τα εργαλεία των μεγαλύτερων πακέτων ώσπου να επιλέξεις συνδρομή.`;
+  `Με τη λήξη της δοκιμής, αν δεν έχεις συνδρομή, ο λογαριασμός συνεχίζει στο δωρεάν πακέτο «${PLANS.free.name}»: ένα ακίνητο, τα φορολογικά εργαλεία, ${FREE_SCANS_PER_MONTH} σαρώσεις τον μήνα, χωρίς τη Νόα. Τα δεδομένα σου μένουν· ακίνητα πέρα από το πρώτο δεν διαγράφονται, αλλά δεν προσθέτεις νέα ούτε χρησιμοποιείς τα εργαλεία των μεγαλύτερων πακέτων ώσπου να επιλέξεις συνδρομή.`;
 const KEPT_UNTIL_YOU_DELETE =
   'Παραμένουν δικά σου όσο ο λογαριασμός ζει· και ζει και χωρίς συνδρομή, στο δωρεάν πακέτο: τα εξάγεις όποτε θέλεις και τον διαγράφεις με ένα κουμπί, χωρίς να ζητήσεις τίποτα από κανέναν. Με τη διαγραφή σβήνονται όλα, εκτός από όσα ο νόμος επιβάλλει να τηρηθούν.';
 
@@ -298,6 +299,13 @@ export const PRICES_VAT = 'Οι τιμές αφορούν καταναλωτές
 export const NO_COMMITMENT = 'Χωρίς δέσμευση ή ποινή αποχώρησης.';
 /** Η ίδια υπόσχεση με το ρήμα, για τα ψιλά του τιμοκαταλόγου. */
 export const CANCEL_ANYTIME = 'Ακυρώνεις όποτε θέλεις.';
+
+// ── ΤΑ ΛΟΓΙΑ ΓΙΑ ΤΑ ΟΡΙΑ ΣΑΡΩΣΗΣ ΚΑΙ ΡΥΘΜΟΥ (10.12.2026) ────────────────
+// Ζουν ΜΟΝΟ στο διπλανό lib/legal/limitWords.ts και δεν επανεξάγονται από εδώ.
+// Δύο λόγοι, μετρημένοι στο #730: (1) το billingWords διαβάζει τον έμπορο και
+// το περιβάλλον, οπότε component πελάτη που το εισήγαγε έφερνε τα ονόματα
+// CREEM_* στον περιηγητή· (2) το billingWords το φορτώνει κάθε δημόσια σελίδα
+// (PublicChrome), οπότε κάθε byte εδώ πολλαπλασιάζεται σε κάθε συνάρτηση.
 
 /**
  * ΤΙ ΛΕΕΙ Η ΚΑΡΤΑ ΤΗΣ ΣΥΝΔΡΟΜΗΣ ΟΤΑΝ Η ΠΛΗΡΩΜΗ ΔΕΝ ΠΕΡΑΣΕ Ή ΕΠΙΣΤΡΑΦΗΚΕ.
@@ -635,7 +643,7 @@ const PLAN_EN_FREE = 'Owner';
 const NOA_EN = 'Noa';
 
 const AFTER_TRIAL_EN =
-  `When the trial ends, if you have no subscription, your account continues on the no-subscription “${PLAN_EN_FREE}” plan: one property, the tax tools and ${SCAN_LIMITS.free} scans a month, without ${NOA_EN}. Your data stays. Properties beyond the first are not deleted, but you cannot add new ones or use the tools of the larger plans until you choose a subscription.`;
+  `When the trial ends, if you have no subscription, your account continues on the no-subscription “${PLAN_EN_FREE}” plan: one property, the tax tools and ${FREE_SCANS_PER_MONTH} scans a month, without ${NOA_EN}. Your data stays. Properties beyond the first are not deleted, but you cannot add new ones or use the tools of the larger plans until you choose a subscription.`;
 const KEPT_UNTIL_YOU_DELETE_EN =
   'It stays yours for as long as your account exists, and your account exists without a subscription too, on the no-subscription plan. You can export it whenever you like and delete the account with one button, without asking anyone. Deleting it erases everything, except what the law requires us to keep.';
 
@@ -935,6 +943,18 @@ export const BILLING_SCREENS_EN = {
  */
 export const pricingFromLine = (fromMonthly: number): string =>
   `Για περισσότερα ακίνητα ή για τη ${ASSISTANT_NAME}, από ${fe(fromMonthly)} τον μήνα.`;
+/**
+ * Η ΤΙΜΗ ΤΟΥ ΔΩΡΕΑΝ ΠΑΚΕΤΟΥ ΣΤΟΝ ΤΙΜΟΚΑΤΑΛΟΓΟ ΤΗΣ ΑΡΧΙΚΗΣ (10/12/2026). «Δωρεάν»
+ * στη θέση του ποσού και «Χωρίς συνδρομή» από κάτω, ΜΟΝΟ όσο το πακέτο κοστίζει
+ * όντως 0 (PLANS.free). Αν αποκτήσει τιμή, επιστρέφει `null` και η σελίδα δείχνει
+ * το ποσό, όπως σε κάθε άλλο πακέτο.
+ */
+export const freePlanPrice = (locale: 'el' | 'en'): { price: string; line: string } | null =>
+  PLANS.free.priceMonthly !== 0 ? null
+    : locale === 'en' ? { price: 'Free', line: 'No subscription' } : { price: 'Δωρεάν', line: 'Χωρίς συνδρομή' };
+/** Η ίδια γραμμή για την αγγλική αρχική (/en), με το ίδιο όρισμα. */
+export const pricingFromLineEn = (fromMonthly: number): string =>
+  `For more properties or for ${NOA_EN}, from ${fe(fromMonthly)} a month.`;
 
 /**
  * ΤΙΜΗ ΕΚΚΙΝΗΣΗΣ ΜΕ «ΑΠΟ» (απόφαση ιδιοκτήτη A4). Το ποσό περνά ως όρισμα από το
@@ -943,10 +963,6 @@ export const pricingFromLine = (fromMonthly: number): string =>
 export const PRICE_FROM = 'από';
 export const PRICE_FROM_EN = 'from';
 export const priceFrom = (amount: number): string => `${PRICE_FROM} ${fe(amount)}/μήνα`;
-
-/** Το δωρεάν πακέτο στην αρχική: τιμή και υπότιτλος, χωρίς ποσό. */
-export const FREE_PRICE_WORDS = { price: 'Δωρεάν', note: 'Χωρίς συνδρομή' } as const;
-export const FREE_PRICE_WORDS_EN = { price: 'Free', note: 'No subscription' } as const;
 
 /** Οι δύο ετήσιες υποσχέσεις, από τον κανόνα 10 × μηνιαία (lib/billing/pricing.ts). */
 export const ANNUAL_DEFAULT = (freeMonths: number): string =>

@@ -110,12 +110,21 @@ const LOGO_SIZE = 24;
 
 export function BrandLogo({ size = LOGO_SIZE, variant = 'full', className, style }: {
   size?: number;
-  /** «icon» δίνει μόνο το σήμα: για στενά σημεία και για εικονίδιο εφαρμογής. */
-  variant?: 'full' | 'icon';
+  /** «icon» δίνει μόνο το σήμα: για στενά σημεία και για εικονίδιο εφαρμογής.
+   *  «word» τη λέξη αραιή με μικρό σήμα, για την κεφαλίδα της αρχικής (app/HomeNav.tsx). */
+  variant?: 'full' | 'icon' | 'word';
   className?: string;
   style?: React.CSSProperties;
 }) {
   if (variant === 'icon') return <BrandMark size={size} style={style} />;
+  // Το σήμα στο ύψος των κεφαλαίων της λέξης (Inter: ~0,73 του μεγέθους), λίγο
+  // μεγαλύτερο ώστε να διαβάζεται ως κτίριο και όχι ως κουκκίδα.
+  if (variant === 'word') return (
+    <span className={['po-brand-word', className].filter(Boolean).join(' ')} style={{ display: 'inline-flex', alignItems: 'center', gap: Math.round(size * 0.42), ...style }}>
+      <BrandMark size={Math.round(size * 0.62)} />
+      <span style={{ fontFamily: T.font.sans, fontSize: Math.round(size * 0.58), fontWeight: 700, letterSpacing: '0.2em', lineHeight: 1, whiteSpace: 'nowrap' }}>PROPERWISE</span>
+    </span>
+  );
   // Η ΛΕΞΗ ΔΕΝ ΦΕΥΓΕΙ ΑΠΟ ΤΟ ΣΤΕΝΟ ΚΙΝΗΤΟ, ΣΦΙΓΓΕΙ. Μετρημένο σε πραγματικό
   // Chromium στα 320: το πλήρες λογότυπο πιάνει 166 και η σειρά της κεφαλίδας
   // ζητά 363 από τα 320 που έχει — το κουμπί έβγαινε 22 έξω από την οθόνη σε
