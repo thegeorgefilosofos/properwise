@@ -115,7 +115,7 @@ export function HeroSheet({ c, f }: { c: HomeCopy; f: HomeFigures }) {
 // Δεκέμβριος έχει διαγράμμιση: εισπράχθηκε τον Ιανουάριο, άρα ανήκει στην
 // επόμενη χρήση (lib/demo/sample.ts, demoRents). Εικονογράφηση: `aria-hidden`
 // στο περιεχόμενο και μία περιγραφή στο `figure`, εκτός από τον σύνδεσμο
-// «Πώς βγαίνει», που οδηγεί στη μεθοδολογία.
+// «Πώς υπολογίζεται», που οδηγεί στη μεθοδολογία.
 // ═══════════════════════════════════════════════════════════════════════════
 export function AppPanel({ c, f, howHref }: { c: HomeCopy; f: HomeFigures; howHref: string }) {
   const p = c.panel;
