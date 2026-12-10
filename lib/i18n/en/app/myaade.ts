@@ -18,7 +18,7 @@ const docOf = (e9: boolean) => (e9 ? 'the E9' : 'the assessment');
 export const MYAADE_EN = {
   // ── Τα βήματα στο myAADE ──
   stepsLabel: 'How to download your E9 or ENFIA assessment',
-  stepLogin: 'Sign in with TAXISnet',
+  stepLogin: 'Sign in to myAADE',
   stepSave: 'Save the E9 or the assessment as a PDF',
 
   // ── Το πλακίδιο ──

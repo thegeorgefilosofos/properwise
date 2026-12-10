@@ -206,6 +206,19 @@ async function undoableValues(
   return out;
 }
 
+/**
+ * ΕΝΑ ΑΚΙΝΗΤΟ ΑΠΟ ΜΙΑ ΔΙΕΥΘΥΝΣΗ (πρώτη είσοδος χωρίς Ε9, 10/12/2026). Δεν είναι
+ * εισαγωγή εγγράφου, άρα δεν κρατά θέση στο `myaade_imports`: μόνο το ακίνητο με
+ * την κατάσταση που διάλεξε ο χρήστης και ο συγχρονισμός των προθεσμιών, όπως
+ * στο τέλος της `commitImport`.
+ */
+export async function commitManual(db: SupabaseClient, userId: string, row: CommitRow): Promise<{ id: string | null; limit: boolean }> {
+  const res = await properties.add(db, newPropertyRow(userId, row));
+  if (res.error || !res.data) return { id: null, limit: isPropertyLimit(res.error) };
+  await syncOwnerTaxDeadlines(db, userId);
+  return { id: res.data.id, limit: false };
+}
+
 /** Γράφει όσα επιβεβαίωσε ο χρήστης. */
 export async function commitImport(db: SupabaseClient, input: CommitInput): Promise<CommitOutcome> {
   const reserved = await db.from(TABLE)

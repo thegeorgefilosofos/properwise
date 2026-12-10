@@ -308,7 +308,7 @@ async function main() {
     const en = renderToStaticMarkup(createElement(AppLocaleProvider, { locale: 'en' }, createElement(E9Onboard, props)));
     const words = (h: string) => h.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(w => /[\p{L}\d]/u.test(w)).length;
     ok('πρώτη είσοδος: ο τίτλος ως οκτώ λέξεις', words(el.match(/<h1[^>]*>(.*?)<\/h1>/)?.[1] ?? 'x '.repeat(9)) <= 8);
-    ok('πρώτη είσοδος: ελληνικά, κουμπί και δύο ήσυχοι σύνδεσμοι', el.includes('Διάλεξε PDF ή φωτογραφία') && el.includes('Πού βρίσκω το Ε9;') && el.includes('Χωρίς Ε9'));
+    ok('πρώτη είσοδος: ελληνικά, κουμπί, «Πού βρίσκω» και η διεύθυνση', el.includes('Διάλεξε αρχείο') && el.includes('Πού βρίσκω το Ε9;') && el.includes('Γράψε μια διεύθυνση'));
     ok('πρώτη είσοδος: στα αγγλικά χωρίς ελληνικό γράμμα', !GREEK.test(en.replace(/<[^>]+>/g, ' ')));
     ok('πρώτη είσοδος: ίδια δομή στις δύο γλώσσες', (el.match(/<button/g) ?? []).length === (en.match(/<button/g) ?? []).length);
   }
