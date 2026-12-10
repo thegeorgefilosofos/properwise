@@ -157,7 +157,7 @@ ${/* ΤΟ ΥΠΟΜΝΗΜΑ ΤΟΥ ΦΥΛΛΟΥ: γραμμή κειμένου π
 ${/* Στο tablet η στήλη του κελιού στενεύει κάτω από το «ENFIA: 10th installment ·»
    (e2e:rendered, 1024 /en): εκεί η ετικέτα αναδιπλώνεται κανονικά. Στα 1200+ μία
    γραμμή, στο κινητό η στήλη είναι μία και χωρά. */''}
-@media (min-width: 641px) and (max-width: 1199px) { .hc-nw { white-space: normal; } }
+@media (min-width: 641px) and (max-width: 1199px) { .hc-nw { display: block; white-space: normal; } }
 .hc-legend-c { padding: 16px 0 0; min-width: 0; }
 .hc-legend-c + .hc-legend-c { padding-left: 24px; border-left: 1px solid var(--hm-rule); }
 .hc-cap { font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--text-tertiary); }
