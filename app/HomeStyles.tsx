@@ -223,7 +223,7 @@ ${/* ── ΤΟ ΠΑΝΕΛ ΤΗΣ ΕΦΑΡΜΟΓΗΣ ────────�
 .hc-dl div { padding: 7px 0; }
 ${/* Ο τίτλος της προθεσμίας αναδιπλώνεται κάτω από τον εαυτό του, δίπλα στην
    ημερομηνία: με αποσιωπητικά έχανε τη δόση στα 1280 και στα 320. */''}
-.hc-dl div { grid-template-columns: 76px minmax(0, 1fr); }
+.hc-dl div { grid-template-columns: 84px minmax(0, 1fr); align-items: baseline; }
 .hc-bars { margin-top: 20px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; align-items: end; }
 .hc-bars span { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; color: var(--text-tertiary); }
 ${/* Οι μήνες που εισπράχθηκαν μέσα στη χρήση: το μπλε σε χαμηλή αδιαφάνεια. Ο
