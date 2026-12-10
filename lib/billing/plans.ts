@@ -224,7 +224,7 @@ export const PLANS: Record<PlanId, Plan> = {
   // την τιμή ο ετήσιος συνδρομητής κρατά κι αυτός τις 30 ερωτήσεις.
   solo: {
     id: 'solo', name: 'Ιδιοκτήτης με Νόα', nameGen: 'Ιδιοκτήτη με Νόα', priceMonthly: 4.99, priceAnnual: 54.9, maxProperties: 1, trialDays: TRIAL_DAYS,
-    tagline: 'Η Νόα απαντά στα ελληνικά',
+    tagline: 'Ρωτάς τη Νόα στα ελληνικά',
     features: [
       'Νόα στα ελληνικά',
       // Ηταν «Σάρωση χωρίς όριο». Από 10.12.2026 κάθε πακέτο έχει μηνιαίο
