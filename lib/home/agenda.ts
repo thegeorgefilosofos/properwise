@@ -411,7 +411,7 @@ export function dueLabel(daysLeft: number | null): string | null {
 //
 // Εδώ ο αριθμός βγαίνει χωριστά από τη μονάδα, ώστε η οθόνη να τον στοιχίσει σε
 // δική του στήλη με ισοπλατή ψηφία — όπως κάθε οικονομική κατάσταση.
-export interface DueParts {
+interface DueParts {
   /** Ο αριθμός, ή null όταν δεν υπάρχει προθεσμία ή είναι σήμερα/αύριο. */
   value: number | null;
   /** Η μονάδα κάτω από τον αριθμό («ημέρες πίσω», «ημέρες ακόμη»). */
@@ -421,7 +421,7 @@ export interface DueParts {
   overdue: boolean;
 }
 
-export function dueParts(daysLeft: number | null): DueParts {
+function dueParts(daysLeft: number | null): DueParts {
   if (daysLeft == null) return { value: null, unit: '', word: null, overdue: false };
   if (daysLeft < 0) {
     const n = Math.abs(daysLeft);
@@ -438,9 +438,38 @@ export function dueParts(daysLeft: number | null): DueParts {
 // ΤΟ ΕΠΕΙΓΟΝ ΧΩΡΙΣ ΗΜΕΡΟΜΗΝΙΑ ΓΡΑΦΕΤΑΙ «ΤΩΡΑ», ΤΑ ΥΠΟΛΟΙΠΑ ΜΕΝΟΥΝ ΚΕΝΑ. Κάθε
 // insight έβγαινε «χωρίς προθεσμία», ακόμη κι ο ληξιπρόθεσμος λογαριασμός:
 // η στήλη του χρόνου έλεγε το αντίθετο από τον τίτλο της γραμμής.
-export function itemDue(it: Pick<AgendaItem, 'daysLeft' | 'pastDue'>): DueParts {
+function itemDue(it: Pick<AgendaItem, 'daysLeft' | 'pastDue'>): DueParts {
   if (it.daysLeft == null && it.pastDue) return { value: null, unit: '', word: 'τώρα', overdue: true };
   return dueParts(it.daysLeft);
+}
+
+// ═══ ΜΙΑ ΕΠΙΚΕΦΑΛΙΔΑ ΑΝΑ ΗΜΕΡΟΜΗΝΙΑ (κριτική σχεδίασης, 10/12/2026) ═════════
+// Η στήλη του χρόνου έγραφε τον ίδιο αριθμό ημερών σε τρεις συνεχόμενες γραμμές. Οι
+// γραμμές της ίδιας ημέρας μπαίνουν πλέον κάτω από μία επικεφαλίδα και η
+// στήλη έφυγε. Η σειρά των ομάδων είναι η σειρά της πρώτης γραμμής τους, άρα η
+// προτεραιότητα της λίστας μένει όπως ήταν.
+type DueKey = Pick<AgendaItem, 'daysLeft'> & Partial<Pick<AgendaItem, 'pastDue'>>;
+
+export function dueHeading(it: DueKey): string {
+  const d = it.daysLeft;
+  if (d == null) return it.pastDue ? 'Τώρα' : 'Χωρίς ημερομηνία';
+  if (d < 0) return -d === 1 ? 'Πριν από 1\u00a0ημέρα' : `Πριν από ${-d}\u00a0ημέρες`;
+  if (d === 0) return 'Σήμερα';
+  if (d === 1) return 'Αύριο';
+  return `Σε ${d}\u00a0ημέρες`;
+}
+
+export interface DueGroup<T> { key: string; late: boolean; items: T[] }
+
+export function groupByDue<T extends DueKey>(items: readonly T[]): DueGroup<T>[] {
+  const groups: DueGroup<T>[] = [];
+  for (const it of items) {
+    const key = it.daysLeft == null ? (it.pastDue ? 'now' : 'none') : `d${it.daysLeft}`;
+    const late = it.daysLeft == null ? !!it.pastDue : it.daysLeft < 0;
+    const g = groups.find(x => x.key === key);
+    if (g) g.items.push(it); else groups.push({ key, late, items: [it] });
+  }
+  return groups;
 }
 
 /**

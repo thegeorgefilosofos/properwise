@@ -1,13 +1,14 @@
 'use client';
 // ═══════════════════════════════════════════════════════════════════════════
-// «ΤΙ ΔΗΛΩΝΕΙΣ ΑΥΤΟΝ ΤΟΝ ΜΗΝΑ» ΣΤΗΝ ΑΡΧΙΚΗ ΤΟΥ ΒΡΑΧΥΧΡΟΝΙΟΥ ΑΚΙΝΗΤΟΥ
+// «ΔΗΛΩΣΕΙΣ ΤΟΥ ΜΗΝΑ» ΣΤΗΝ ΑΡΧΙΚΗ ΤΟΥ ΒΡΑΧΥΧΡΟΝΙΟΥ ΑΚΙΝΗΤΟΥ
 // ─────────────────────────────────────────────────────────────────────────
 // Οι διαμονές που θέλουν Δήλωση Βραχυχρόνιας Διαμονής, με την προθεσμία τους,
 // και το τέλος ανθεκτικότητας του προηγούμενου μήνα. Η λίστα βγαίνει από το
 // lib/stays/declareMonth.ts· κανένα ποσό ή ημερομηνία δεν γράφεται εδώ.
 //
-// Δύο ενέργειες: «Ανέβασε CSV» (Airbnb ή Booking.com, ανοίγει κατευθείαν το
-// παράθυρο αρχείων) και «Τα υπέβαλα» (σημειώνει δηλωμένες όσες φαίνονται). Το
+// Δύο ενέργειες: «Εισαγωγή CSV Airbnb» (Airbnb ή Booking.com, ανοίγει κατευθείαν
+// το παράθυρο αρχείων) και «Σήμανση ως υποβληθείσες» (σημειώνει δηλωμένες όσες
+// φαίνονται). Τα ονόματα ακολουθούν το docs/org/fonitiko-yfos.md (10/12/2026). Το
 // «Άνοιγμα myAADE» πάει στην πύλη της δήλωσης (lib/tax/aade.ts).
 //
 // ΟΧΙ ΚΥΡΙΟ ΚΟΥΜΠΙ: το μόνο κύριο της αρχικής είναι το βήμα του «Η χρονιά σου».
@@ -71,7 +72,7 @@ export default function DeclareMonthCard({ prop, properties, userId }: { prop: P
     // (σχέδιο 5), όχι σε βαμμένη κάρτα.
     <section className="card str-declare" aria-labelledby="str-declare-title"
       style={{ marginBottom: 20, display: 'grid', gap: T.sp.md, boxShadow: late.length ? 'inset 3px 0 0 var(--negative)' : undefined }}>
-      <h2 id="str-declare-title" style={{ ...TT.h2, margin: 0 }}>Τι δηλώνεις αυτόν τον μήνα</h2>
+      <h2 id="str-declare-title" style={{ ...TT.h2, margin: 0 }}>Δηλώσεις του μήνα</h2>
 
       {stays == null ? null : m.count === 0 && !m.levy ? (
         <p style={{ ...TT.bodySm, margin: 0, color: 'var(--text-tertiary)' }}>Καμία διαμονή δεν περιμένει δήλωση.</p>
@@ -106,8 +107,8 @@ export default function DeclareMonthCard({ prop, properties, userId }: { prop: P
       <input ref={pickRef} type="file" accept=".csv,text/csv" hidden aria-label="Αρχείο κρατήσεων από Airbnb ή Booking.com"
         onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setFile(f); }} />
       <div style={{ display: 'flex', gap: T.sp.sm, flexWrap: 'wrap' }}>
-        <Btn onClick={() => pickRef.current?.click()}><Upload size={14} aria-hidden="true" />Ανέβασε CSV Airbnb</Btn>
-        {ids.length > 0 && <Btn variant="ghost" onClick={declared} disabled={busy}><Check size={14} aria-hidden="true" />Τα υπέβαλα</Btn>}
+        <Btn onClick={() => pickRef.current?.click()}><Upload size={14} aria-hidden="true" />Εισαγωγή CSV Airbnb</Btn>
+        {ids.length > 0 && <Btn variant="ghost" onClick={declared} disabled={busy}><Check size={14} aria-hidden="true" />Σήμανση ως υποβληθείσες</Btn>}
         {(ids.length > 0 || m.levy) && (
           <Btn variant="ghost" href={portal.url} newTab><ExternalLink size={14} aria-hidden="true" />Άνοιγμα {portal.portal}</Btn>
         )}

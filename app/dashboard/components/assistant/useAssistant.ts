@@ -61,6 +61,7 @@ import { MONTHS_SHORT, MONTHS_GEN, monthGen } from '@/lib/core/months'
 import { useRemembered } from '@/components/useRememberedFlag'
 import { useLoad } from '@/app/hooks/useLoad'
 import { type Props, type Msg, type ClientLite, type ContactLite, eur, navLabel, NO_MEMORIES } from './model'
+import { noaStateOf } from '@/lib/assistant/orbState'
 
 export function useAssistant({ propertyId, userId, propContext, allProperties = [] }: Props) {
   const supabase = createClient();
@@ -113,7 +114,7 @@ export function useAssistant({ propertyId, userId, propContext, allProperties = 
   const [msgs, setMsgs] = useState<Msg[]>(() => {
     if (typeof window === 'undefined') return [];
     if (loadPrefs()?.memory === false) return [];
-    return loadHistory(historyId(propertyId, userId)).map(m => ({ role: m.role, text: m.text }));
+    return loadHistory(historyId(propertyId, userId)).map(m => ({ role: m.role, text: m.text, ...(m.sources?.length ? { sources: m.sources } : {}), ...(m.calc?.length ? { calc: m.calc } : {}) }));
   });
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -259,7 +260,9 @@ export function useAssistant({ propertyId, userId, propContext, allProperties = 
     const onDown = (e: MouseEvent) => {
       if (listeningRef.current) return; // μη διακόπτεις ενεργή φωνή
       const el = e.target as Element | null;
-      if (el && el.closest('.pa-panel, .pa-fab')) return;
+      // Η φωνητική οθόνη είναι αδελφή του πάνελ, όχι παιδί του: χωρίς αυτήν
+      // στη λίστα, το «σίγαση» έκλεινε ολόκληρη τη Νόα.
+      if (el && el.closest('.pa-panel, .pa-fab, .pa-voice')) return;
       setOpen(false);
     };
     document.addEventListener('mousedown', onDown);
@@ -310,7 +313,7 @@ export function useAssistant({ propertyId, userId, propContext, allProperties = 
 
   // Αποθήκευση συζήτησης όταν η μνήμη είναι ενεργή.
   useEffect(() => {
-    if (prefs.memory && msgs.length) saveHistory(historyId(propertyId, userId), msgs.map(({ role, text }) => ({ role, text })));
+    if (prefs.memory && msgs.length) saveHistory(historyId(propertyId, userId), msgs.map(({ role, text, sources, calc }) => ({ role, text, ...(sources?.length ? { sources } : {}), ...(calc?.length ? { calc } : {}) })));
   }, [msgs, prefs.memory, propertyId, userId]);
 
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' }); }, [msgs, busy, editing]);
@@ -767,3 +770,32 @@ export function useAssistant({ propertyId, userId, propContext, allProperties = 
 }
 
 export type AssistantCore = ReturnType<typeof useAssistant>
+
+// ═══ Η ΚΑΤΑΣΤΑΣΗ ΤΗΣ ΣΦΑΙΡΑΣ, ΑΠΟ ΤΗΝ ΠΡΑΓΜΑΤΙΚΗ ΚΑΤΑΣΤΑΣΗ ΤΟΥ ΒΟΗΘΟΥ ═══════
+// Φωνή ανοιχτή → ακούει. Ερώτηση σε εξέλιξη → σκέφτεται. Απάντηση που μόλις
+// ήρθε ή εκφωνείται → απαντά. Αλλιώς αναμονή. Η σφαίρα (NoaOrb) παίρνει μόνο
+// την κλάση· η κίνηση είναι CSS.
+//
+// ΤΟ «ΑΠΑΝΤΑ» ΧΩΡΙΣ ΡΟΗ. Η απάντηση του /api/anthropic έρχεται ολόκληρη, όχι σε
+// κομμάτια: ο παλμός χτυπά μία φορά μόλις προστεθεί η απάντηση (`pulse` = πλήθος
+// απαντήσεων) και η κατάσταση κρατά `RESPOND_MS`. Οσο εκφωνείται, μένει «απαντά».
+// Οταν η απάντηση αρχίσει να έρχεται σε ροή, κάθε κομμάτι αλλάζει το `pulse`.
+const RESPOND_MS = 1600;
+
+export function useNoaOrbState({ listening, busy, speaking, msgs }: {
+  listening: boolean; busy: boolean; speaking: boolean; msgs: Msg[];
+}) {
+  const answers = msgs.reduce((n, m) => (m.role === 'assistant' ? n + 1 : n), 0);
+  // Οσες απαντήσεις υπήρχαν ήδη (ιστορικό) δεν «απαντώνται» ξανά στο άνοιγμα.
+  const seen = useRef(answers);
+  const [answering, setAnswering] = useState(false);
+  useEffect(() => {
+    const fresh = answers > seen.current;
+    seen.current = answers;
+    const on = setTimeout(() => setAnswering(fresh), 0);
+    const off = fresh ? setTimeout(() => setAnswering(false), RESPOND_MS) : undefined;
+    return () => { clearTimeout(on); if (off) clearTimeout(off); };
+  }, [answers]);
+  const state = noaStateOf({ listening, busy, speaking, answering });
+  return { state, pulse: answers };
+}
