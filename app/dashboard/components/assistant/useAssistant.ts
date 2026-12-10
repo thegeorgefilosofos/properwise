@@ -114,7 +114,7 @@ export function useAssistant({ propertyId, userId, propContext, allProperties = 
   const [msgs, setMsgs] = useState<Msg[]>(() => {
     if (typeof window === 'undefined') return [];
     if (loadPrefs()?.memory === false) return [];
-    return loadHistory(historyId(propertyId, userId)).map(m => ({ role: m.role, text: m.text }));
+    return loadHistory(historyId(propertyId, userId)).map(m => ({ role: m.role, text: m.text, ...(m.sources?.length ? { sources: m.sources } : {}), ...(m.calc?.length ? { calc: m.calc } : {}) }));
   });
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -311,7 +311,7 @@ export function useAssistant({ propertyId, userId, propContext, allProperties = 
 
   // Αποθήκευση συζήτησης όταν η μνήμη είναι ενεργή.
   useEffect(() => {
-    if (prefs.memory && msgs.length) saveHistory(historyId(propertyId, userId), msgs.map(({ role, text }) => ({ role, text })));
+    if (prefs.memory && msgs.length) saveHistory(historyId(propertyId, userId), msgs.map(({ role, text, sources, calc }) => ({ role, text, ...(sources?.length ? { sources } : {}), ...(calc?.length ? { calc } : {}) })));
   }, [msgs, prefs.memory, propertyId, userId]);
 
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' }); }, [msgs, busy, editing]);

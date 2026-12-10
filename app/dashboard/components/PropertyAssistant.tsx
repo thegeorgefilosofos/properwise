@@ -416,7 +416,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
                         {/* Η ΤΙΜΗ ΣΕ ΔΙΚΗ ΤΗΣ ΓΡΑΜΜΗ. Μέσα στην πρόταση, «4,99€» και «30» είναι
                             λέξεις που δεν κόβονται και σε πάνελ 300 εικονοστοιχείων η στοίχιση
                             άνοιγε τρύπες γύρω τους. */}
-                        <p style={{ ...TT.body, fontSize: 14, lineHeight: 1.55, margin: 0 }}>{E ? E.planBody : hy(`Η ${ASSISTANT_NAME} απαντά με τα δικά σου νούμερα, διαβάζει λογαριασμούς και σου θυμίζει προθεσμίες.`)}</p>
+                        <p style={{ ...TT.body, fontSize: 14, lineHeight: 1.55, margin: 0 }}>{E ? E.planBody : hy(`Η ${ASSISTANT_NAME} απαντά με τα νούμερα του λογαριασμού, διαβάζει λογαριασμούς και θυμίζει προθεσμίες.`)}</p>
                         <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{E ? E.planPrice(fe(PLANS.solo.priceMonthly), aiLimitsFor('solo').perMonth) : `${fe(PLANS.solo.priceMonthly)} τον μήνα · ${aiLimitsFor('solo').perMonth} ερωτήσεις`}</div>
                         <div><Btn variant="primary" onClick={() => onNavigate('settings')}>{E ? E.seePlan : 'Δες το πακέτο'}</Btn></div>
                       </div>
@@ -571,7 +571,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
                     <svg aria-hidden="true" width={17} height={17} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10a7 7 0 0 0 14 0M12 17v4" /></svg>
                   </button>
                 )}
-                <input value={input} ref={inputRef} aria-label={E ? E.question : prefs.formal ? `Η ερώτησή σας προς ${ASSISTANT_ACC}` : `Η ερώτησή σου προς ${ASSISTANT_ACC}`} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') ask(input); }} placeholder={listening ? (E ? E.listening : 'Ακούω') : placeholder} disabled={busy}
+                <input value={input} ref={inputRef} aria-label={E ? E.question : `Ερώτηση προς ${ASSISTANT_ACC}`} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') ask(input); }} placeholder={listening ? (E ? E.listening : 'Ακούω') : placeholder} disabled={busy}
                   style={{ flex: 1, minWidth: 0, background: 'var(--bg-base)', border: '1px solid var(--border-control)', borderRadius: T.radius.pill, padding: '10px 15px', color: 'var(--text-primary)', fontSize: 'var(--fs-base)', fontFamily: T.font.sans, outline: 'none' }}
                   onFocus={e => { e.currentTarget.style.borderColor = 'var(--accent)'; e.currentTarget.style.boxShadow = '0 0 0 3px var(--accent-soft)'; }}
                   onBlur={e => { e.currentTarget.style.borderColor = 'var(--border-control)'; e.currentTarget.style.boxShadow = 'none'; }} />
