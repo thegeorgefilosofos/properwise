@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { siteUrl, PRODUCT_NAME } from '@/lib/core/site';
 import { fmtFor } from '@/lib/core/format';
 import { COMMERCIAL_RENT_CAP_2026 as CAP, computeRentAdjustment } from '@/lib/documents/rentAdjustment';
+import { rentCapNewLeaseEn } from '@/lib/documents/rentCap';
+import { notYetPublishedEn } from '@/lib/legal/nextYear';
 import { COMMERCIAL_STAMP_DUTY } from '@/lib/billing/commercialLease';
 import { RENT_ADJUSTMENT_SHARE } from '@/lib/market/cpi';
 import { longDateEn } from '@/lib/i18n/en/dates';
@@ -62,7 +64,7 @@ const FAQ: EnFaq[] = [
   },
   {
     q: `Does it apply to a lease I sign in ${YEAR}?`,
-    a: `No. On a new lease signed in ${YEAR}, the rent is set freely.`,
+    a: rentCapNewLeaseEn(YEAR),
   },
   {
     q: 'Which landlords are exempt?',
@@ -70,7 +72,7 @@ const FAQ: EnFaq[] = [
   },
   {
     q: `What happens in ${YEAR + 1}?`,
-    a: `The rule sets the cap only for ${FROM} to ${TO}. For the ${YEAR + 1} increase, check with a lawyer or an accountant what will apply then.`,
+    a: `The rule sets the cap only for ${FROM} to ${TO}. ${notYetPublishedEn(YEAR + 1)}`,
   },
 ];
 
@@ -102,7 +104,7 @@ export default function Page() {
       id: 'outside', over: '3. Outside the cap', title: 'Homes and new leases',
       body: <>
         <p className="lg-p">{`The cap doesn’t apply to residential leases. In ${YEAR} there is no general state cap on residential rents. There, rent goes up only through an explicit rent review clause in the lease or a new agreement the tenant accepts.`}</p>
-        <p className="lg-p">{`Nor does it apply to a new commercial lease you sign in ${YEAR}. There, the rent is set freely.`}</p>
+        <p className="lg-p">{rentCapNewLeaseEn(YEAR)}</p>
       </>,
     },
     {
@@ -147,7 +149,8 @@ export default function Page() {
       sections={sections}
       sources={[
         `Cap of ${CAP_PCT} on the ${BASE_YEAR} rent for increases on existing commercial leases (Presidential Decree 34/1995), from ${FROM} to ${TO} · Article 59 of Law 5255/2025 · Article 96 of Law 5007/2022.`,
-        `Outside the cap: residential leases, new leases signed in ${YEAR} and landlords that are real estate investment companies, companies majority-owned by alternative investment funds, shopping center operators of at least 15,000 m² or companies wholly owned by the state (same provisions).`,
+        `Outside the cap: residential leases and landlords that are real estate investment companies, companies majority-owned by alternative investment funds, shopping center operators of at least 15,000 m² or companies wholly owned by the state (same provisions). New leases signed in ${YEAR} are not excluded explicitly; their exclusion is the prevailing reading.`,
+        notYetPublishedEn(YEAR + 1),
         `Digital Transaction Duty of ${STAMP} on the rent of a commercial lease, replacing stamp duty at the same rate · Article 6 of Law 5177/2025.`,
         `Rent increases linked to the consumer price index: the twelve-month change or ${CPI_SHARE} of it, as the lease specifies (ELSTAT monthly release).`,
       ]}

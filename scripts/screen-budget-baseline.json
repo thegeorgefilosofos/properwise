@@ -11,7 +11,7 @@
     },
     "app/anaprosarmogi-enoikiou/page.tsx": {
       "primary": 0,
-      "words": 380
+      "words": 373
     },
     "app/checkin/[token]/page.tsx": {
       "primary": 2,
@@ -75,7 +75,7 @@
     },
     "app/dashboard/components/TabLoanData.tsx": {
       "primary": 0,
-      "words": 2075
+      "words": 2074
     },
     "app/dashboard/components/TabPlan.tsx": {
       "primary": 0,
@@ -103,7 +103,7 @@
     },
     "app/dashboard/components/TabTenantCare.tsx": {
       "primary": 4,
-      "words": 1111
+      "words": 1110
     },
     "app/dashboard/components/TabTenantHelpers.tsx": {
       "primary": 0,
@@ -163,7 +163,7 @@
     },
     "app/odigos/ekptosi-forou-anakainisis/page.tsx": {
       "primary": 0,
-      "words": 883
+      "words": 879
     },
     "app/odigos/enfia-2026-pliromi-doseis-pistopoiitiko/page.tsx": {
       "primary": 0,
@@ -179,7 +179,7 @@
     },
     "app/odigos/forologikes-prothesmies-idioktiton/page.tsx": {
       "primary": 0,
-      "words": 914
+      "words": 911
     },
     "app/odigos/kathari-apodosi-akinitou/page.tsx": {
       "primary": 0,
@@ -191,7 +191,7 @@
     },
     "app/odigos/plafon-3-emporikes-misthoseis-2026/page.tsx": {
       "primary": 0,
-      "words": 801
+      "words": 783
     },
     "app/odigos/pos-ypologizetai-o-enfia/page.tsx": {
       "primary": 0,
@@ -199,7 +199,7 @@
     },
     "app/odigos/spiti-mou-3-ti-allazei/page.tsx": {
       "primary": 0,
-      "words": 468
+      "words": 465
     },
     "app/odigos/vraxyxronia-ama-prodiagrafes-2026/page.tsx": {
       "primary": 0,

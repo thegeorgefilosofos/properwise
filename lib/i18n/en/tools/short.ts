@@ -52,13 +52,13 @@ export const SHORT_EN = {
   yours: 'yours', nights: (n: string) => `${n} nights`,
   notLead: 'What it assumes and what it doesn’t.',
   not: (firstLevyYear: number, flatHigh: string, flatLow: string, houseHigh: string, houseLow: string) =>
-    `It assumes an individual with up to ${word(STR_INDIVIDUAL_MAX_PROPERTIES)} properties who provides no services beyond bed linen: a ${f.fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)} standard deduction and no municipal accommodation tax. `
+    `It assumes an individual with up to ${word(STR_INDIVIDUAL_MAX_PROPERTIES)} properties who provides no services beyond bed linen: a ${f.fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)} standard deduction and no municipal accommodation tax, as AADE’s short-term rental FAQ states. The law itself does not state this exemption explicitly. `
     + `From ${word(STR_INDIVIDUAL_MAX_PROPERTIES + 1)} properties and up, the activity becomes a business: different brackets, no deduction, plus the ${f.fpRate(MUNICIPAL_ACCOM_TAX_RATE * 100)} municipal accommodation tax, VAT and business bookkeeping. `
     + `The climate crisis resilience fee uses the amounts in force from ${firstLevyYear}: ${flatHigh} and ${flatLow} per night for apartments, ${houseHigh} and ${houseLow} for large detached houses, with the high season from April to October (Law 5162/2024). `
     + 'Not included: ENFIA, insurance, furniture and equipment, gaps for renovation, your own time.',
   amaOver: 'Before you decide',
   amaTitle: 'Short-term rentals: AMA “red zones” and non-transferable registration',
-  amaBody: 'New registrations in the short-term rental property registry (AMA, the registration number every short-term rental in Greece needs) are suspended in central Athens and in central Thessaloniki for a set period. The AMA number does not transfer: on a sale or gift the property is removed from the registry, and the new owner cannot register again inside a suspended zone. Inheritance is not affected. Check the zone before you invest.',
+  amaBody: 'New registrations in the short-term rental property registry (AMA, the registration number every short-term rental in Greece needs) are suspended in central Athens and in central Thessaloniki for a set period. Inside the suspended zones, a property sold or given away (a transfer between living persons) is removed from the registry and cannot be registered again for as long as the suspension lasts. Inheritance is not affected. Check the zone before you invest.',
   amaSource: 'Source (Greek)',
 };
 

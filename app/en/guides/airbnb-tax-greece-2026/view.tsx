@@ -24,6 +24,7 @@ import {
   YEAR_NIGHTS, yearLevy, INCOME_EXAMPLE,
 } from '../../../odigos/airbnb-takk-2026/examples';
 import { GuideShellEn, type EnFaq } from '../GuideShellEn';
+import { notYetPublishedEn } from '@/lib/legal/nextYear';
 
 // Ο οδηγός «Φορολογία Airbnb 2026» στα αγγλικά. Ιδια ποσά, ίδια παραδείγματα
 // (app/odigos/airbnb-takk-2026/examples.ts) και ίδιες παραπομπές με τον
@@ -217,7 +218,7 @@ export default function Page() {
       id: 'ama', over: '10. Registry', title: 'The AMA registry number: before you list',
       body: <>
         <p className="lg-p">Every short-term rental is registered in AADE’s Short-Term Rental Property Registry and receives a property registry number (AMA), which must appear in every listing, on Airbnb, Booking or any other platform. Registration is on <a href={REGISTRY.url} {...EXT}>{REGISTRY.portal}</a>{`, under ${REGISTRY.steps.map(s => `“${s}”`).join(' › ')}.`}</p>
-        <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{`In ${ATHENS_AREA}, no new AMA numbers are issued until ${f.date(ATHENS.to)} (extended by ${kyaEn(ATHENS.extension)}). In ${THESS_AREA} a similar freeze applies from ${f.date(THESS.from)} to ${f.date(THESS.to)}. In these zones, deregistration on a transfer between living persons (for value or as a gift) rules out re-registration while the restriction lasts; inheritance is not covered by that deregistration. Every short-term rental must also meet safety requirements, such as a fire extinguisher, a smoke detector and a first-aid kit, with fines if they are missing. Whether your property can be registered, and exactly what it needs, is something to check with your accountant before you list.`}</div>
+        <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>{`In ${ATHENS_AREA}, no new AMA numbers are issued until ${f.date(ATHENS.to)} (extended by ${kyaEn(ATHENS.extension)}). In ${THESS_AREA} a similar freeze applies from ${f.date(THESS.from)} to ${f.date(THESS.to)}. ${notYetPublishedEn(Number(THESS.to.slice(0, 4)) + 1)} In these zones, deregistration on a transfer between living persons (for value or as a gift) rules out re-registration while the restriction lasts; inheritance is not covered by that deregistration. Every short-term rental must also meet safety requirements, such as a fire extinguisher, a smoke detector and a first-aid kit, with fines if they are missing. Whether your property can be registered, and exactly what it needs, is something to check with your accountant before you list.`}</div>
       </>,
     },
   ];
