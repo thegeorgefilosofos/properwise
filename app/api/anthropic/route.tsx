@@ -11,10 +11,14 @@ import {
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { billingWords } from '@/lib/legal/billingWords';
 import { scansExhaustedMessage, REQUEST_RATE_WORDS } from '@/lib/legal/limitWords';
-import {
-  UPSTREAM_TIMEOUT_MS, upstreamFailure, CREDIT_FAILURE,
-  TIMEOUT_FAILURE, NETWORK_FAILURE, UNREADABLE_FAILURE,
-} from '@/lib/assistant/upstream';
+import Anthropic from '@anthropic-ai/sdk';
+import { UPSTREAM_TIMEOUT_MS, CREDIT_FAILURE } from '@/lib/assistant/upstream';
+import { sdkFailure } from '@/lib/assistant/sdkFailure';
+import { runNoa, runnerFor } from '@/lib/assistant/noaLoop';
+import type { ToolCtx } from '@/lib/assistant/tools';
+import { toolPropertiesBlock } from '@/lib/assistant/toolContext';
+import * as properties from '@/lib/data/properties';
+import { athensToday } from '@/lib/core/time';
 import { meterKind, fileHash, newRequestId, takeUnit, refundUnit, takeRequestSlot } from '@/lib/billing/aiUnits';
 import { AI_PURPOSES, purposeOf } from '@/lib/assistant/purposes';
 import { systemForPurpose } from '@/lib/assistant/purposePrompts';
@@ -23,6 +27,7 @@ import { SCAN_SHAPE } from '@/lib/assistant/scanShape';
 import { noaSystemBlocks } from '@/app/dashboard/components/assistantPersona';
 import { NOA_ENGLISH, wantsEnglish } from '@/lib/assistant/noaLanguage';
 import { reportRoute } from '@/lib/observability/route';
+import { confirmPOST } from './confirm';
 
 // ── ΤΟ ΦΡΑΓΜΑ ΡΥΘΜΟΥ ΖΕΙ ΣΤΗ ΒΑΣΗ (20261208120000) ─────────────────────────
 // Ως 10.12.2026 το όριο ανά λεπτό και ανά ημέρα μετριόταν σε δύο `Map` εδώ.
@@ -70,6 +75,8 @@ interface ClientBody {
   purpose?: unknown;
   /** `'en'` όταν η εφαρμογή είναι στα αγγλικά: η Νόα απαντά στα αγγλικά (lib/assistant/noaLanguage.ts). */
   lang?: unknown;
+  /** Το ακίνητο της οθόνης, για τα εργαλεία της Νόας. Γίνεται δεκτό μόνο αν είναι του χρήστη. */
+  propertyId?: unknown;
 }
 
 /** Αντικείμενο με τουλάχιστον ένα μήνυμα. Οτιδήποτε άλλο είναι 400. */
@@ -93,6 +100,9 @@ function hasMessages(v: unknown): v is ClientBody {
 export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
+  // Η «Επιβεβαίωση» της Νόας (/api/noa/confirm, rewrite στο next.config.ts):
+  // δικά της φράγματα (προέλευση, συνεδρία, δεύτερο βήμα), καμία χρέωση.
+  if (req.nextUrl?.searchParams.get('noa') === 'confirm') return confirmPOST(req);
   // ── ΑΠΟ ΠΟΥ ΗΡΘΕ ────────────────────────────────────────────
   // ΑΥΤΗ Η ΔΙΑΔΡΟΜΗ ΞΟΔΕΥΕΙ ΧΡΗΜΑΤΑ ΣΕ ΚΑΘΕ ΚΛΗΣΗ. Το φράγμα κόστους μετρά
   // ανά χρήστη (`take_ai_unit`), οπότε χωρίς έλεγχο προέλευσης μια ξένη
@@ -365,63 +375,70 @@ export async function POST(req: NextRequest) {
     // την πρώτη φορά που κάποιος θα το πρόσθετε, με σφάλμα που δεν παραπέμπει
     // πουθενά. Αν χρειαστεί ποτέ έλεγχος δημιουργικότητας, γίνεται στο prompt.
 
+    // ── ΤΑ ΑΚΙΝΗΤΑ ΓΙΑ ΤΑ ΕΡΓΑΛΕΙΑ ΤΗΣ ΝΟΑΣ ─────────────────────────────────
+    // Τα εργαλεία (lib/assistant/tools.ts) ζητούν `property_id`. Το μοντέλο τα
+    // μαθαίνει από ένα μπλοκ ΜΕΤΑ το προσωπικό, ώστε η cache της γνώσης και των
+    // εργαλείων να μένει ίδια. Το τρέχον ακίνητο του σώματος γίνεται δεκτό μόνο
+    // αν είναι του χρήστη: η ανάγνωση γίνεται με τη δική του συνεδρία (RLS).
+    let toolCtx: ToolCtx | null = null;
+    if (noa) {
+      // Ανάγνωση που αποτυγχάνει δεν σταματά την ερώτηση: η Νόα απαντά χωρίς λίστα.
+      const mine = await properties.listWithError<{ id: string; name: string }>(supabase, user.id, { columns: 'id,name' })
+        .catch(() => ({ rows: [] as { id: string; name: string }[], error: true }));
+      const own = mine.error ? [] : mine.rows;
+      const current = typeof body.propertyId === 'string' && own.some(p => p.id === body.propertyId) ? body.propertyId : null;
+      toolCtx = { db: supabase, userId: user.id, propertyId: current, today: athensToday() };
+      (safeBody.system as { type: 'text'; text: string }[]).push({ type: 'text', text: toolPropertiesBlock(own, current) });
+    }
+
     // ── ΧΡΟΝΙΚΟ ΟΡΙΟ ───────────────────────────────────────────────────────
     // Χωρίς αυτό, ένα κολλημένο αίτημα κρατούσε τη συνάρτηση ως το ταβάνι της
     // πλατφόρμας: πληρωμένος χρόνος εκτέλεσης για απάντηση που δεν έρχεται
     // ποτέ και — χειρότερα — μονάδα χρεωμένη που δεν επιστρέφεται ποτέ, γιατί
-    // ο κώδικας της επιστροφής δεν προλαβαίνει καν να τρέξει.
-    let response: Response;
+    // ο κώδικας της επιστροφής δεν προλαβαίνει καν να τρέξει. ΕΝΑ όριο για
+    // όλους τους γύρους της Νόας μαζί· καμία επανάληψη του SDK
+    // (`maxRetries: 0`): μια δεύτερη προσπάθεια θα έτρωγε το περιθώριο.
+    const anthropic = new Anthropic({ apiKey, maxRetries: 0, timeout: UPSTREAM_TIMEOUT_MS });
+    const signal = AbortSignal.timeout(UPSTREAM_TIMEOUT_MS);
     try {
-      response = await fetch('https://api.anthropic.com/v1/messages', {
-        method:  'POST',
-        headers: {
-          'Content-Type':      'application/json',
-          'x-api-key':         apiKey,
-          'anthropic-version': '2023-06-01',
-        },
-        body:   JSON.stringify(safeBody),
-        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-      });
+      if (toolCtx) {
+        // ── Η ΝΟΑ: ΕΡΓΑΛΕΙΑ, ΤΟ ΠΟΛΥ ΤΡΕΙΣ ΓΥΡΟΙ, ΜΙΑ ΜΟΝΑΔΑ ─────────────────
+        const r = await runNoa(anthropic, {
+          model: safeBody.model as string, max_tokens: safeBody.max_tokens as number,
+          system: safeBody.system as Anthropic.TextBlockParam[], messages: safeBody.messages as Anthropic.MessageParam[],
+        }, runnerFor(toolCtx), signal);
+        // ΣΥΜΒΑΤΟ ΜΕ ΤΟΝ ΠΑΛΙΟ ΠΕΛΑΤΗ: το `content` κρατά ΕΝΑ μπλοκ κειμένου, όπως
+        // το διαβάζει κάθε καρτέλα που άνοιξε πριν από την αλλαγή. Τα νέα πεδία
+        // (`text`, `sources`, `calc`, `proposal`) είναι πρόσθετα.
+        return NextResponse.json({
+          id: r.message.id, type: 'message', role: 'assistant', model: r.message.model,
+          stop_reason: r.message.stop_reason, usage: r.message.usage,
+          content: [{ type: 'text', text: r.text }],
+          text: r.text, sources: r.sources, calc: r.calc, proposal: r.proposal,
+        }, { headers: quotaHeaders(quota) });
+      }
+      const message = await anthropic.messages.create(
+        safeBody as unknown as Anthropic.MessageCreateParamsNonStreaming, { signal });
+      return NextResponse.json(message, { headers: quotaHeaders(quota) });
     } catch (err) {
-      // ΤΟ ΧΡΟΝΙΚΟ ΟΡΙΟ ΞΕΧΩΡΙΖΕΙ ΑΠΟ ΤΗΝ ΠΤΩΣΗ ΔΙΚΤΥΟΥ. Το AbortSignal.timeout
-      // πετάει DOMException με name 'TimeoutError' (μετρημένο σε Node 22)· ό,τι
-      // άλλο σημαίνει ότι το αίτημα δεν έφυγε ή δεν έφτασε. Η διαφορά κρίνει
-      // ΜΟΝΟ τη δεξαμενή: στο χρονικό όριο ο πάροχος πιθανότατα παρήγαγε ήδη
-      // tokens που θα χρεωθούν.
-      const timedOut = (err as { name?: string } | null)?.name === 'TimeoutError';
-      const f = timedOut ? TIMEOUT_FAILURE : NETWORK_FAILURE;
-      console.error('Anthropic fetch:', timedOut ? 'timeout' : err);
-      // Το αντικείμενο του σφάλματος δεν ταξιδεύει: μόνο το είδος της αποτυχίας.
-      void reportRoute('api/anthropic', 'upstream unreachable', { status: f.status, code: timedOut ? 'timeout' : 'network' });
-      await giveBack(f.pool);
-      return NextResponse.json({ error: f.message }, { status: f.status, headers: quotaHeaders(quota) });
-    }
-
-    // ── ΤΟ ΣΩΜΑ ΔΙΑΒΑΖΕΤΑΙ ΩΣ ΚΕΙΜΕΝΟ ΠΡΩΤΑ ───────────────────────────────
-    // Το .json() έτρεχε ΠΡΙΝ τον έλεγχο response.ok. Μια πύλη ή ένας
-    // εξισορροπητής που απαντά με HTML («502 Bad Gateway») έκανε το .json() να
-    // πετάξει, η εξαίρεση έπεφτε στο γενικό catch και ο χρήστης διάβαζε
-    // «Εσωτερικό σφάλμα»: δηλαδή «φταίμε εμείς» για βλάβη που δεν είναι δική
-    // μας και που λύνεται με μια δεύτερη προσπάθεια.
-    const text = await response.text().catch(() => '');
-    let data: unknown = null;
-    try { data = text ? JSON.parse(text) : null; } catch { data = null; }
-
-    if (!response.ok) {
+      // ΤΟ ΧΡΟΝΙΚΟ ΟΡΙΟ ΞΕΧΩΡΙΖΕΙ ΑΠΟ ΤΗΝ ΠΤΩΣΗ ΔΙΚΤΥΟΥ (lib/assistant/sdkFailure.ts).
+      // Η διαφορά κρίνει ΜΟΝΟ τη δεξαμενή: στο χρονικό όριο ο πάροχος πιθανότατα
+      // παρήγαγε ήδη tokens που θα χρεωθούν. Ό,τι δεν είναι του παρόχου είναι
+      // δικό μας και πέφτει στο γενικό catch από κάτω.
+      const s = sdkFailure(err);
+      if (!s) throw err;
+      const f = s.failure;
       // Η ΩΜΗ ΑΙΤΙΑ ΠΑΕΙ ΣΤΑ ΑΡΧΕΙΑ ΚΑΤΑΓΡΑΦΗΣ, ΟΧΙ ΣΤΗΝ ΟΘΟΝΗ. Το μήνυμα του
       // παρόχου είναι αγγλικά με ορολογία API και ΤΕΣΣΕΡΙΣ οθόνες το έδειχναν
       // αυτούσιο: TabTenantMoney:670, TabClients:548, LoanDocScan:213 και
       // ClientCompose:118.
-      const upstream = (data as { error?: { message?: string } } | null)?.error?.message;
-      console.error('Anthropic API error:', response.status, upstream ?? text.slice(0, 300));
-      const f = upstreamFailure(response.status, upstream);
+      if (s.kind === 'upstream') console.error('Anthropic API error:', s.status, (s.providerMessage ?? '').slice(0, 300));
+      else console.error('Anthropic call:', s.kind);
       // ΟΧΙ 429 ΚΑΙ 529: όριο ρυθμού και υπερφόρτωση είναι λειτουργικά, όχι
       // σφάλματα. Το τέλος του υπολοίπου στέλνει ήδη email. Ταξιδεύει μόνο ο
       // τύπος του σφάλματος του παρόχου, ποτέ το μήνυμα ή το σώμα.
-      if (response.status !== 429 && response.status !== 529) {
-        const t = (data as { error?: { type?: unknown } } | null)?.error?.type;
-        const code = typeof t === 'string' ? t.slice(0, 60) : null;
-        void reportRoute('api/anthropic', `upstream ${response.status}`, { status: f.status, code });
+      if (s.status !== 429 && s.status !== 529) {
+        void reportRoute('api/anthropic', s.kind === 'upstream' ? `upstream ${s.status}` : `upstream ${s.kind}`, { status: f.status, code: s.code });
       }
       await giveBack(f.pool);
       // Το τέλος του υπολοίπου δεν διορθώνεται από τον πελάτη: το μαθαίνει
@@ -429,20 +446,6 @@ export async function POST(req: NextRequest) {
       if (f === CREDIT_FAILURE) await alertOutOfCredit(process.env.RESEND_API_KEY);
       return NextResponse.json({ error: f.message }, { status: f.status, headers: quotaHeaders(quota) });
     }
-
-    // Απάντηση 200 με σώμα που δεν είναι JSON: ο πάροχος χρέωσε, ο χρήστης δεν
-    // πήρε τίποτα. Το πακέτο γυρίζει, η δεξαμενή όχι.
-    if (data === null) {
-      console.error('Anthropic API: μη αναγνώσιμο σώμα', response.status, text.slice(0, 300));
-      void reportRoute('api/anthropic', 'upstream body unreadable', { status: UNREADABLE_FAILURE.status });
-      await giveBack(UNREADABLE_FAILURE.pool);
-      return NextResponse.json(
-        { error: UNREADABLE_FAILURE.message },
-        { status: UNREADABLE_FAILURE.status, headers: quotaHeaders(quota) }
-      );
-    }
-
-    return NextResponse.json(data, { headers: quotaHeaders(quota) });
   } catch (err) {
     // ΕΔΩ ΦΤΑΝΕΙ ΜΟΝΟ ΔΙΚΟ ΜΑΣ ΣΦΑΛΜΑ: χαλασμένο JSON στο σώμα του αιτήματος ή
     // απρόβλεπτη εξαίρεση. Ο πάροχος δεν παρήγαγε τίποτα, οπότε γυρίζει και η

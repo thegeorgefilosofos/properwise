@@ -26,6 +26,8 @@ const MUT_WF = '.github/workflows/__mut_backup_logs__.yml'
 const wfRun = (body) => `name: m\non: workflow_dispatch\njobs:\n  m:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n${body.split('\n').map(l => `          ${l}`).join('\n')}\n`
 
 export const MUTATIONS = {
+  // Η κλίμακα ενοικίων ξαναγραμμένη με το χέρι στη γνώση της Νόας (10/12/2026).
+  'persona-tax-digits': { file: 'app/dashboard/components/assistantPersona.ts', from: 'φορολογείται με την ΚΛΙΜΑΚΑ ΑΚΙΝΗΤΩΝ (άρθρο 40), με', to: 'φορολογείται με την ΚΛΙΜΑΚΑ ΑΚΙΝΗΤΩΝ (άρθρο 40): 15% έως 12.000€, με' },
   // Το `.limit(2000)` του προγραμματιστή της ουράς, ξαναφερμένο: ο διακομιστής το κόβει στις 1.000.
   // Το κλειδί του λογιστή σε log: ακριβώς το σφάλμα του guard-mydata-key.
   // Ε2 (24/11/2026), Ε2β (7/12/2026): κάθε κανόνας χωριστά. Το κλειδί σε log, σε αποθήκευση του

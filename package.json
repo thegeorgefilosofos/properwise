@@ -138,6 +138,7 @@
     "links:prod": "node scripts/check-links.mjs https://properwise.gr"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "@vercel/analytics": "^2.0.1",
@@ -153,7 +154,6 @@
     "xlsx-js-style": "^1.2.0"
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "^1.17.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

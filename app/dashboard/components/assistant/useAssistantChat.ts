@@ -25,20 +25,22 @@ import { DOC_TYPE_LABELS } from '@/lib/billing/documents'
 import { parseAmount } from '@/lib/core/greek'
 import { athensToday, athensNowLabel } from '@/lib/core/time'
 import { type Props, eur, navLabel } from './model'
+import { readReply, attachExtras, withProposalState } from './noaReply'
+import { CONFIRM_WORDS } from '@/lib/assistant/confirmWords'
 
 export function useAssistantChat({
   listeningRef, setInput, setOpen, setQuota, busy, setErr, setErrDetail, setLimitMsg,
   assistantLocked, setMsgs, msgs, setBusy, supabase, prefs, ctxStr, allPropsContext, insightsStr,
   marketStr, clientsStr, techStr, clientsLite, contactsLite, pricingStr, memories, planBrief,
   canNavigate, setMemories, userId, runAction, answeredRef, nudgedRef, setPendingDoc, askRef,
-  propertyId,
+  propertyId, setCtxStr, loadContext,
 }: Pick<Props & AssistantCore & AssistantActions,
   'listeningRef' | 'setInput' | 'setOpen' | 'setQuota' | 'busy' | 'setErr' | 'setErrDetail' |
   'setLimitMsg' | 'assistantLocked' | 'setMsgs' | 'msgs' | 'setBusy' | 'supabase' | 'prefs' |
   'ctxStr' | 'allPropsContext' | 'insightsStr' | 'marketStr' | 'clientsStr' | 'techStr' |
   'clientsLite' | 'contactsLite' | 'pricingStr' | 'memories' | 'planBrief' | 'canNavigate' |
   'setMemories' | 'userId' | 'runAction' | 'answeredRef' | 'nudgedRef' | 'setPendingDoc' |
-  'askRef' | 'propertyId'
+  'askRef' | 'propertyId' | 'setCtxStr' | 'loadContext'
 >) {
   // Η εφαρμογή στα αγγλικά: η Νόα απαντά στα αγγλικά (lib/assistant/noaLanguage.ts). Στα ελληνικά το σώμα μένει ίδιο.
   const appEn = useContext(LocaleOverrideContext) === 'en'
@@ -196,7 +198,8 @@ export function useAssistantChat({
         // πήγαινε στο ακριβό μοντέλο, από το «καλημέρα» ως τον υπολογισμό ΣΕΠΠΕ,
         // και επειδή το πακέτο ερωτήσεων κάθε συνδρομής βγαίνει από διαίρεση,
         // αυτό σήμαινε λιγότερες ερωτήσεις για τον συνδρομητή (βλ. lib/assistant/model.ts).
-        body: JSON.stringify({ purpose: 'noa', personal, model: modelFor(q), max_tokens: 1800, messages: history.map(m => ({ role: m.role, content: m.text })), ...(appEn ? { lang: 'en' } : {}) }),
+        // ΤΟ ΑΚΙΝΗΤΟ ΤΗΣ ΟΘΟΝΗΣ ΓΙΑ ΤΑ ΕΡΓΑΛΕΙΑ ΤΗΣ ΝΟΑΣ: ο διακομιστής το δέχεται μόνο αν είναι του χρήστη.
+        body: JSON.stringify({ purpose: 'noa', personal, model: modelFor(q), max_tokens: 1800, messages: history.map(m => ({ role: m.role, content: m.text })), ...(appEn ? { lang: 'en' } : {}), ...(propertyId ? { propertyId } : {}) }),
       });
       readQuota(res);
       const data = await res.json();
@@ -225,6 +228,10 @@ export function useAssistantChat({
       // κουμπί (θα προκαλούσε διπλή καταχώρηση αν το πατούσε κι ο χρήστης).
       const willAutoRun = !!action && !isReach && (viaVoice || handsFreeRef.current);
       setMsgs(m => [...m, { role: 'assistant', text: clean, action: (isReach || willAutoRun) ? undefined : action }]);
+      // ΠΗΓΕΣ, ΥΠΟΛΟΓΙΣΜΟΣ ΚΑΙ ΚΑΡΤΑ ΕΠΙΒΕΒΑΙΩΣΗΣ από τα εργαλεία (noaReply.ts).
+      // Η κάρτα δεν εκτελείται ποτέ αυτόματα, ούτε στη φωνή: θέλει πάτημα.
+      const extras = readReply(data);
+      if (extras) setMsgs(m => attachExtras(m, extras));
       if (isReach) runAction(action, true);
       // Μετά τις ~12 πρώτες απαντήσεις, πρότεινε (μία φορά) αξιολόγηση του PROPERWISE.
       answeredRef.current += 1;
@@ -341,12 +348,54 @@ export function useAssistantChat({
     finally { setBusy(false); }
   };
 
+  // ── Η ΚΑΡΤΑ ΕΠΙΒΕΒΑΙΩΣΗΣ ─────────────────────────────────────────────────
+  // «Επιβεβαίωση» στέλνει την υπογεγραμμένη πρόταση στο /api/noa/confirm, που
+  // την ξαναελέγχει και την εκτελεί. «Ακύρωση» δεν στέλνει τίποτα. Η απάντηση
+  // φέρνει την αναίρεση, που μένει ως κουμπί κάτω από το μήνυμα.
+  const postConfirm = async (payload: { token: string } | { undo: string }) => {
+    const res = await fetch('/api/noa/confirm', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => null) as { ok?: boolean; message?: string; error?: string; undo?: string | null; draft?: string | null } | null;
+    return { ok: res.ok && !!data?.ok, data };
+  };
+  const confirmProposal = async (i: number) => {
+    const p = msgs[i]?.proposal;
+    if (!p || p.state !== 'open') return;
+    setMsgs(m => withProposalState(m, i, 'busy'));
+    try {
+      const { ok, data } = await postConfirm({ token: p.token });
+      setMsgs(m => [...withProposalState(m, i, ok ? 'done' : 'open'), {
+        role: 'assistant', text: (ok ? data?.message : data?.error) || CONFIRM_WORDS.failed,
+        ...(ok && data?.undo ? { undo: data.undo } : {}), ...(ok && data?.draft ? { draft: data.draft } : {}),
+      }]);
+      if (ok) { setCtxStr(''); void loadContext(); }
+    } catch {
+      setMsgs(m => [...withProposalState(m, i, 'open'), { role: 'assistant', text: CONFIRM_WORDS.failed }]);
+    }
+  };
+  const cancelProposal = (i: number) => {
+    setMsgs(m => [...withProposalState(m, i, 'cancelled'), { role: 'assistant', text: CONFIRM_WORDS.cancelled }]);
+  };
+  const undoAt = async (i: number) => {
+    const token = msgs[i]?.undo;
+    if (!token) return;
+    setMsgs(m => m.map((x, j) => (j === i ? { ...x, undo: undefined } : x)));
+    try {
+      const { ok, data } = await postConfirm({ undo: token });
+      setMsgs(m => [...m, { role: 'assistant', text: (ok ? data?.message : data?.error) || CONFIRM_WORDS.failed }]);
+      if (ok) { setCtxStr(''); void loadContext(); }
+    } catch {
+      setMsgs(m => [...m, { role: 'assistant', text: CONFIRM_WORDS.failed }]);
+    }
+  };
+
   // Η τρέχουσα εκδοχή του `ask` για τον ακροατή του `pos:ask`.
   useEffect(() => { askRef.current = ask; });
 
   return {
     listening, speaking, handsFree, setHandsFree, supportsSTT, supportsTTS, stopSpeaking, micMessage, preloadMic: dictation.preload,
-    stopListening, startListening, toggleMic, ask, askImage,
+    stopListening, startListening, toggleMic, ask, askImage, confirmProposal, cancelProposal, undoAt,
   }
 }
 
