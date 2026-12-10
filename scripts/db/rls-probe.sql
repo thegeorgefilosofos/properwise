@@ -1278,8 +1278,11 @@ begin
 
   select (params->>'amount')::numeric, params->>'trialDaysLeft' into v_amount, v_trial
     from public.email_outbox where to_email = 'chreosi@probe.test' limit 1;
-  if v_amount <> 9.90 then
-    raise exception 'Λάθος ποσό στην προαναγγελία: % αντί για 9.90', v_amount;
+  -- Η ΤΙΜΗ ΤΟΥ «ΙΔΙΟΚΤΗΤΗΣ+» ΑΠΟ ΤΗΝ ΑΠΟΦΑΣΗ ΤΗΣ 10/12/2026 (μετάβαση 20261210110000):
+  -- 4,99 τον μήνα, 49,90 τον χρόνο. Γραμμένη εδώ με το χέρι σκόπιμα: αν η
+  -- `plan_price` ξεφύγει από την τιμή της σελίδας, η προαναγγελία το πιάνει.
+  if v_amount <> 4.99 then
+    raise exception 'Λάθος ποσό στην προαναγγελία: % αντί για 4.99', v_amount;
   end if;
   if v_trial is null then
     raise exception 'Η πρώτη χρέωση μετά τη δοκιμή δεν αναγνωρίστηκε ως τέλος δοκιμής';
@@ -1321,7 +1324,7 @@ begin
   perform public.charge_upcoming_enqueue();
   select (params->>'amount')::numeric into v_amount
     from public.email_outbox where to_email = 'chreosi@probe.test' limit 1;
-  if v_amount is null or v_amount <> 99.00 then
+  if v_amount is null or v_amount <> 49.90 then
     raise exception 'Η ετήσια δεν ειδοποιήθηκε στις είκοσι εννέα ημέρες, ή με λάθος ποσό: %', v_amount;
   end if;
 
