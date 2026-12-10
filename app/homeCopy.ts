@@ -231,7 +231,7 @@ const EN: HomeCopy = {
     from: pricingFromLineEn,
     more: ['/en/pricing', 'What each plan includes'],
     plan: id => planCopy('en', id),
-    free: noSub => (noSub ? `${noSub}, no ${NOA}` : `Without ${NOA}`),
+    free: noSub => noSub ?? `Without ${NOA}`,
     recommended: 'Recommended',
     perMonth: ' /month',
     priceFrom: PRICE_FROM_EN,

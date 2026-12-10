@@ -44,7 +44,7 @@ export const PLAN_COPY_EN: Record<PlanId, PlanCopy> = {
     ],
   },
   office: {
-    name: 'Professional+', tagline: 'Professional portfolio',
+    name: 'Professional+', tagline: 'For large portfolios',
     features: ['No property limit', 'First in line for new releases', 'Priority email support'],
   },
 };

@@ -7229,6 +7229,13 @@ tr.po-row-more { display: none; }
   color: var(--text-primary); font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .plan-price-per { margin-left: 2px; font-size: 14px; font-weight: 500; color: var(--text-secondary); }
+/* Το «από» της τιμής εκκίνησης (A4): μικρό και αχνό, να μη διαβάζεται πριν από το ποσό. */
+.plan-price-from { margin-right: 4px; font-size: 12px; font-weight: 500; color: var(--text-tertiary); }
+/* «Χωρίς συνδρομή» στη θέση της τιμής του δωρεάν πακέτου, στο ύψος του αριθμού. */
+.plan-price-text {
+  display: inline-block; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 32px;
+  color: var(--text-primary); white-space: nowrap;
+}
 .plan-price-alt {
   display: block; margin-top: 6px;
   font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--text-tertiary);
@@ -7336,7 +7343,7 @@ tr.po-row-more { display: none; }
    στις ίδιες ευθείες σε κάθε στήλη· ό,τι περισσεύει μένει από κάτω. Η θέση της
    ετικέτας έχει ΣΤΑΘΕΡΟ ύψος σε κάθε στήλη, με ή χωρίς ετικέτα. */
 .plan-matrix .po-table thead th.plan-th {
-  text-align: center; vertical-align: top; padding-top: 14px; padding-bottom: 14px;
+  text-align: center; vertical-align: top; padding-top: 20px; padding-bottom: 24px;
   text-transform: none; letter-spacing: normal; font-weight: 400;
 }
 .plan-th-flag { display: flex; justify-content: center; align-items: center; height: 22px; margin-bottom: 6px; }
@@ -7345,8 +7352,8 @@ tr.po-row-more { display: none; }
   display: block; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25;
   color: var(--text-primary);
 }
-.plan-th .plan-price { padding: 8px 0 0; }
-.plan-th .plan-price-alt { font-size: 12px; margin-top: 4px; }
+.plan-th .plan-price { padding: 14px 0 0; }
+.plan-th .plan-price-alt { font-size: 13px; margin-top: 10px; }
 .plan-matrix .po-table tbody th,
 .plan-matrix .po-table tbody td { vertical-align: middle; }
 /* ΑΡΙΘΜΟΙ ΚΑΙ ΣΗΜΑΔΙΑ ΣΤΟ ΙΔΙΟ ΚΕΝΤΡΟ (29/10/2026). Σε πίνακα σύγκρισης η στήλη

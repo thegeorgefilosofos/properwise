@@ -299,6 +299,8 @@ export const PRICES_VAT = 'Οι τιμές αφορούν καταναλωτές
 export const NO_COMMITMENT = 'Χωρίς δέσμευση ή ποινή αποχώρησης.';
 /** Η ίδια υπόσχεση με το ρήμα, για τα ψιλά του τιμοκαταλόγου. */
 export const CANCEL_ANYTIME = 'Η ακύρωση γίνεται οποιαδήποτε στιγμή.';
+/** Ο τίτλος των ψιλών της σελίδας τιμών (components/BillingFacts.tsx). */
+export const BILLING_FACTS_TITLE = 'Δοκιμή και χρέωση';
 
 // ── ΤΑ ΛΟΓΙΑ ΓΙΑ ΤΑ ΟΡΙΑ ΣΑΡΩΣΗΣ ΚΑΙ ΡΥΘΜΟΥ (10.12.2026) ────────────────
 // Ζουν ΜΟΝΟ στο διπλανό lib/legal/limitWords.ts και δεν επανεξάγονται από εδώ.
@@ -650,6 +652,7 @@ const KEPT_UNTIL_YOU_DELETE_EN =
 export const PRICES_VAT_EN = 'Prices apply to consumers in Greece and include VAT.';
 export const NO_COMMITMENT_EN = 'No commitment and no exit fee.';
 export const CANCEL_ANYTIME_EN = 'Cancel whenever you like.';
+export const BILLING_FACTS_TITLE_EN = 'Trial and billing';
 
 // Ο-1, όπως στα ελληνικά: δικαίωμα του νόμου για τον καταναλωτή, δέσμευση μας μόνο για τον επαγγελματία.
 const consumerRightLiveEn = (mor: string): string =>

@@ -306,7 +306,7 @@ export const PLANS: Record<PlanId, Plan> = {
   // ερωτήσεις χωρίς μετρητή και άνθρωπο στο τηλέφωνο.
   office: {
     id: 'office', name: 'Επαγγελματίας+', nameGen: 'Επαγγελματία+', priceMonthly: 79.9, priceAnnual: 799, maxProperties: Infinity, includedProperties: OFFICE_INCLUDED_PROPERTIES, extraPropertyMonthly: 0.9, propertyCap: Infinity, trialDays: TRIAL_DAYS,
-    tagline: 'Επαγγελματικό χαρτοφυλάκιο',
+    tagline: 'Για μεγάλα χαρτοφυλάκια',
     // ΔΥΟ ΑΠΟ ΤΙΣ ΤΕΣΣΕΡΙΣ ΓΡΑΜΜΕΣ ΔΕΝ ΠΡΟΣΘΕΤΑΝ ΤΙΠΟΤΑ ΚΑΙ Η ΚΑΡΤΑ ΛΕΕΙ ΑΠΟ
     // ΠΑΝΩ «ΟΛΑ ΤΟΥ ΕΠΑΓΓΕΛΜΑΤΙΑ ΚΑΙ:». Το «Ομάδα χωρίς όριο χρηστών» ίσχυε ήδη
     // στον Επαγγελματία — κανένα πακέτο δεν μετράει χρήστες πουθενά — και το

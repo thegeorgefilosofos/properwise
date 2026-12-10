@@ -56,7 +56,8 @@ const WORDS = {
     alerts: 'Ειδοποιήσεις και υπενθυμίσεις', team: 'Ομάδα με ρόλους', priority: PRIORITY_SUPPORT_LINE,
     feature: FEATURE_LABEL, num: fn,
     without: `Χωρίς ${ASSISTANT_NAME}:`, with: `Με ${ASSISTANT_NAME}:`,
-    withNoa: `με ${ASSISTANT_NAME}`, noSub: 'χωρίς συνδρομή',
+    withNoa: `με ${ASSISTANT_NAME}`, noSub: 'χωρίς συνδρομή', noSubPrice: 'Χωρίς συνδρομή',
+    extraRow: 'Κάθε επιπλέον ακίνητο', money: fe,
     plan: (name: string) => ` με το πακέτο «${name}»`, recommended: 'Προτεινόμενο',
     perMonth: '/μήνα', from: 'από', perExtra: 'ανά επιπλέον ακίνητο', orMonth: (a: string) => `ή ${a}/μήνα με ${ASSISTANT_NAME}`, orYearNoa: (a: string) => `ή ${a} τον χρόνο με ${ASSISTANT_NAME}`, orYear: (a: string) => `ή ${a} τον χρόνο`,
     No: 'Όχι', Yes: 'Ναι', common: 'Κοινά σε όλα τα πακέτα', lacks: 'Δεν περιλαμβάνει:',
@@ -79,7 +80,8 @@ const WORDS = {
     } as Record<Feature, string>,
     num: fmtFor('en').fn,
     without: `Without ${ASSISTANT_NAME_EN}:`, with: `With ${ASSISTANT_NAME_EN}:`,
-    withNoa: `with ${ASSISTANT_NAME_EN}`, noSub: 'no subscription',
+    withNoa: `with ${ASSISTANT_NAME_EN}`, noSub: 'no subscription', noSubPrice: 'No subscription',
+    extraRow: 'Each extra property', money: fmtFor('en').fe,
     plan: (name: string) => ` on the “${name}” plan`, recommended: 'Recommended',
     perMonth: '/month', from: 'from', perExtra: 'per extra property', orMonth: (a: string) => `or ${a}/month with ${ASSISTANT_NAME_EN}`, orYearNoa: (a: string) => `or ${a} a year with ${ASSISTANT_NAME_EN}`, orYear: (a: string) => `or ${a} a year`,
     No: 'No', Yes: 'Yes', common: 'Included in every plan', lacks: 'Not included:',
@@ -143,6 +145,9 @@ const columnLabel = (id: ComparedPlan, locale: Locale): string => planName(local
 
 const buildMatrix = (L: MatrixWords): FeatureRow[] => [
   { label: L.properties, values: Object.fromEntries(COMPARED.map(p => [p, limitLabel(p, L)])) as Record<ComparedPlan, CellValue> },
+  // Η ΧΡΕΩΣΗ ΑΝΑ ΕΠΙΠΛΕΟΝ ΑΚΙΝΗΤΟ (A4), από το PLANS· το δωρεάν δεν έχει επιπλέον.
+  { label: L.extraRow,
+    values: Object.fromEntries(COMPARED.map(p => [p, PLANS[p].extraPropertyMonthly > 0 ? `+${L.money(PLANS[p].extraPropertyMonthly)}${L.perMonth}` : false])) as Record<ComparedPlan, CellValue> },
   { label: L.qMonth,
     // Το δωρεάν πακέτο δεν έχει Νόα: «όχι», όχι «0».
     values: Object.fromEntries(COMPARED.map(p => [p, aiLimitsFor(p).perMonth > 0 ? L.num(aiLimitsFor(p).perMonth) : L.no])) as Record<ComparedPlan, CellValue> },
@@ -270,21 +275,21 @@ const RecommendedChip = ({ locale = 'el' }: { locale?: Locale }) => <span classN
  * ετήσια για τα πληρωμένα, η Νόα για το δωρεάν. Ιδια κάρτα και ίδια στήλη.
  */
 function PlanPrice({ id, locale = 'el' }: { id: ComparedPlan; locale?: Locale }) {
-  const free = id === 'free';
   const L = WORDS[locale], F = locale === 'en' ? fmtFor('en') : { fe, feWhole };
+  // ΤΟ ΔΩΡΕΑΝ ΔΕΝ ΓΡΑΦΕΙ ΠΟΣΟ, ΟΠΩΣ ΣΤΗΝ ΑΡΧΙΚΗ (απόφαση ιδιοκτήτη 10/12/2026):
+  // «Χωρίς συνδρομή» στη θέση της τιμής, όσο το πακέτο κοστίζει όντως 0.
+  if (id === 'free' && PLANS.free.priceMonthly === 0) {
+    return <div className="plan-price"><span className="plan-price-text">{L.noSubPrice}</span></div>;
+  }
+  // ΜΙΑ ΗΣΥΧΗ ΓΡΑΜΜΗ ΚΑΤΩ ΑΠΟ ΤΗΝ ΤΙΜΗ (10/12/2026): η ετήσια. Η χρέωση ανά
+  // επιπλέον ακίνητο ζει στη γραμμή του πίνακα από κάτω και στον υπολογιστή.
+  // Το «από» μένει μικρό: η τιμή είναι τιμή εκκίνησης (A4).
   return (
     <div className="plan-price">
-      {/* ΤΟ ΜΗΔΕΝ ΓΡΑΦΕΤΑΙ «0€», ΟΠΩΣ ΣΤΗΝ ΑΡΧΙΚΗ (02.11.2026): το «0,00€» διαβαζόταν
-          ως λογιστικό φύλλο και διέφερε από την κάρτα της αρχικής. */}
-      {/* «ΑΠΟ» ΜΠΡΟΣΤΑ ΣΤΟ ΠΟΣΟ ΕΚΚΙΝΗΣΗΣ (A4): η τιμή εξαρτάται από τα ακίνητα. */}
-      {!free && <span className="plan-price-per" style={{ marginRight: 4 }}>{L.from}</span>}
-      <span className="plan-price-num">{free ? F.feWhole(PLANS.free.priceMonthly) : F.fe(PLANS[id].priceMonthly)}</span>
+      <span className="plan-price-from">{L.from}</span>
+      <span className="plan-price-num">{F.fe(PLANS[id].priceMonthly)}</span>
       <span className="plan-price-per">{L.perMonth}</span>
-      <span className="plan-price-alt">
-        {free
-          ? L.noSub
-          : <>{L.orYear(F.fe(PLANS[id].priceAnnual))}<br />{`+${F.fe(PLANS[id].extraPropertyMonthly)} ${L.perExtra}`}</>}
-      </span>
+      <span className="plan-price-alt">{L.orYear(F.fe(PLANS[id].priceAnnual))}</span>
     </div>
   );
 }

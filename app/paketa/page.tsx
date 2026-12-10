@@ -21,7 +21,8 @@ import type { Metadata } from 'next';
 import { siteUrl } from '@/lib/core/site';
 import { RECOMMENDED_PLAN } from '@/lib/billing/plans';
 import { TRIAL_OFFER } from '@/lib/billing/trialOffer';
-import { billingWords, PRICES_VAT, CANCEL_ANYTIME } from '@/lib/legal/billingWords';
+import { billingWords, PRICES_VAT, CANCEL_ANYTIME, BILLING_FACTS_TITLE } from '@/lib/legal/billingWords';
+import { BillingFacts } from '@/components/BillingFacts';
 import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../PublicChrome';
 import { BackLink } from '../BackLink';
 import { publicMetadata } from '../publicMetadata';
@@ -115,9 +116,7 @@ export default function Page() {
             «Powered by» στο κάτω μέρος ενός ταμείου (28.09.2026). Μόνο όταν το
             ταμείο είναι ανοιχτό· κείμενο και όνομα από το billingWords. */}
         <div style={{ display: 'flex', justifyContent: 'center', marginTop: 'clamp(14px,2vw,22px)' }}><PaymentsBadge /></div>
-        <p className="fineprint po-just" style={{ fontSize: 'var(--fs-base)', lineHeight: 1.6, color: 'var(--text-tertiary)', margin: '22px 0 0' }}>{hy(<>
-          {TRIAL_OFFER} {billingWords().firstCharge} {PRICES_VAT} {CANCEL_ANYTIME} {billingWords().moneyBack}
-        </>)}</p>
+        <BillingFacts title={BILLING_FACTS_TITLE} items={[TRIAL_OFFER, billingWords().firstCharge, `${PRICES_VAT} ${CANCEL_ANYTIME}`, billingWords().moneyBack].map(t => hy(t))} />
       </main>
       <PublicFooter />
     </div>

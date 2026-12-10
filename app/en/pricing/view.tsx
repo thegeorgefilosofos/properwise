@@ -3,7 +3,8 @@ import { siteUrl } from '@/lib/core/site';
 import { RECOMMENDED_PLAN } from '@/lib/billing/plans';
 import { TRIAL_PLAN } from '@/lib/billing/entitlements';
 import { trialOfferEn } from '@/lib/billing/trialOffer';
-import { billingWordsEn, PRICES_VAT_EN, CANCEL_ANYTIME_EN } from '@/lib/legal/billingWords';
+import { billingWordsEn, PRICES_VAT_EN, CANCEL_ANYTIME_EN, BILLING_FACTS_TITLE_EN } from '@/lib/legal/billingWords';
+import { BillingFacts } from '@/components/BillingFacts';
 import { breadcrumbJsonLd, HOME_CRUMB_EN } from '@/lib/seo/breadcrumbs';
 import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
 import { PRICING_EN } from '@/lib/i18n/en/pages';
@@ -49,9 +50,7 @@ export default function Page() {
         <PropertyPricing locale="en" names={{ free: PLAN_COPY_EN.free.name, solo: PLAN_COPY_EN.solo.name, owner: PLAN_COPY_EN.owner.name, agency: PLAN_COPY_EN.agency.name, office: PLAN_COPY_EN.office.name }}
           annualNote={ANNUAL_DEFAULT_EN(12 - ANNUAL_PAID_MONTHS)} freeName={PLAN_COPY_EN.free.name} />
         <div style={{ display: 'flex', justifyContent: 'center', marginTop: 'clamp(14px,2vw,22px)' }}><PaymentsBadge locale="en" /></div>
-        <p className="fineprint" style={{ fontSize: 'var(--fs-base)', lineHeight: 1.6, color: 'var(--text-tertiary)', margin: '22px 0 0', textWrap: 'pretty' }}>
-          {trialOfferEn(PLAN_COPY_EN[TRIAL_PLAN].name)} {words.firstCharge} {PRICES_VAT_EN} {CANCEL_ANYTIME_EN} {words.moneyBack}
-        </p>
+        <BillingFacts title={BILLING_FACTS_TITLE_EN} items={[trialOfferEn(PLAN_COPY_EN[TRIAL_PLAN].name), words.firstCharge, `${PRICES_VAT_EN} ${CANCEL_ANYTIME_EN}`, words.moneyBack]} />
       </main>
       <PublicFooter locale="en" />
     </div>
