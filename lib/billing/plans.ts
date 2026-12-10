@@ -131,8 +131,6 @@ export const FREE_SCANS_PER_MONTH = 5;
 // ίδιο και το planRank.test.ts τα αντιπαραβάλλει.
 export const OWNER_PROPERTY_CAP = 10;
 export const AGENCY_PROPERTY_CAP = 50;
-const OWNER_MAX_PROPERTIES = OWNER_PROPERTY_CAP;
-const AGENCY_MAX_PROPERTIES = AGENCY_PROPERTY_CAP;
 const AGENCY_INCLUDED_PROPERTIES = 10;
 const OFFICE_INCLUDED_PROPERTIES = 50;
 
@@ -257,7 +255,7 @@ export const PLANS: Record<PlanId, Plan> = {
   // συγκρίνεις· από το δεύτερο και πάνω, το «ποιο μου αποδίδει και ποιο με
   // τρώει» είναι η ερώτηση που δεν απαντά κανένα φύλλο Excel.
   owner: {
-    id: 'owner', name: 'Ιδιοκτήτης+', nameGen: 'Ιδιοκτήτη+', priceMonthly: 4.99, priceAnnual: 49.9, maxProperties: OWNER_MAX_PROPERTIES, includedProperties: 1, extraPropertyMonthly: 2.5, propertyCap: OWNER_PROPERTY_CAP, trialDays: TRIAL_DAYS,
+    id: 'owner', name: 'Ιδιοκτήτης+', nameGen: 'Ιδιοκτήτη+', priceMonthly: 4.99, priceAnnual: 49.9, maxProperties: OWNER_PROPERTY_CAP, includedProperties: 1, extraPropertyMonthly: 2.5, propertyCap: OWNER_PROPERTY_CAP, trialDays: TRIAL_DAYS,
     // Ηταν «Πολλά ακίνητα» για πακέτο με όριο τρία: υπόσχεση που το ίδιο το
     // πακέτο διαψεύδει στο τέταρτο ακίνητο. Γράφεται ο αριθμός του ορίου και
     // το plans.test.ts ελέγχει ότι η ταμπέλα τον ακολουθεί.
@@ -288,7 +286,7 @@ export const PLANS: Record<PlanId, Plan> = {
   // Εδώ αλλάζει το ερώτημα: δεν είναι «τι πληρώνω», είναι «τι λέω στον πελάτη
   // μου». Πελατολόγιο, ομάδα, επώνυμες αναφορές και επενδυτική ανάλυση.
   agency: {
-    id: 'agency', name: 'Επαγγελματίας', nameGen: 'Επαγγελματία', priceMonthly: 29.9, priceAnnual: 299, maxProperties: AGENCY_MAX_PROPERTIES, includedProperties: AGENCY_INCLUDED_PROPERTIES, extraPropertyMonthly: 1.25, propertyCap: AGENCY_PROPERTY_CAP, trialDays: TRIAL_DAYS,
+    id: 'agency', name: 'Επαγγελματίας', nameGen: 'Επαγγελματία', priceMonthly: 29.9, priceAnnual: 299, maxProperties: AGENCY_PROPERTY_CAP, includedProperties: AGENCY_INCLUDED_PROPERTIES, extraPropertyMonthly: 1.25, propertyCap: AGENCY_PROPERTY_CAP, trialDays: TRIAL_DAYS,
     tagline: 'Ομάδα, ρόλοι και λογοδοσία',
     features: [
       `Έως ${AGENCY_PROPERTY_CAP} ακίνητα`,
