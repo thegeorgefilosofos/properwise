@@ -198,7 +198,7 @@ const EN: HomeCopy = {
     over: 'In three steps', title: 'How it works', id: 'how-it-works',
     items: [
       { t: 'Upload the E9', d: 'The PDF from myAADE or a photo of it. We identify every property it contains.' },
-      { t: 'ENFIA calculation', d: 'Per property, using the coefficients set by law. Deadlines go straight into the calendar.' },
+      { t: 'ENFIA calculation', d: 'Per property, using the coefficients set by law. Every deadline goes into the calendar.' },
       { t: 'Alerts before every due date', d: 'An email before each deadline. The accountant receives the complete file through one link.' },
     ],
   },
