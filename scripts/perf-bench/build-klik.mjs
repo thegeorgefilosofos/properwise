@@ -30,8 +30,18 @@ await build({
     'process.env.NEXT_PUBLIC_INBOUND_DOMAIN': '"example.invalid"',
     'process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY': 'undefined',
     'process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION': 'undefined',
+    // Η σύνδεση myDATA ανοιχτή, όπως στην παραγωγή από 10/12/2026 (lib/mydata/flag.ts).
+    'process.env.NEXT_PUBLIC_MYDATA_SYNC': '"1"',
     'process.env': 'BENCH_ENV',
   },
+  // Ο ΑΝΑΓΝΩΣΤΗΣ ΤΟΥ Ε9 ΧΩΡΙΣ pdf.js: η πρώτη είσοδος «διαβάζει» το συνθετικό Ε9
+  // (myaadeReadFake.ts). Μόνο η εισαγωγή του E9Onboard αλλάζει.
+  plugins: [{
+    name: 'myaade-read-fake',
+    setup(b) {
+      b.onResolve({ filter: /^\.\/myaadeRead$/ }, a => /E9Onboard\.tsx$/.test(a.importer) ? { path: join(here, 'myaadeReadFake.ts') } : undefined);
+    },
+  }],
   inject: [join(here, 'bench-env.js')],
   loader: { '.css': 'text' },
   alias: {

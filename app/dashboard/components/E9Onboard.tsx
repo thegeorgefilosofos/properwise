@@ -1,72 +1,82 @@
 'use client';
 // ═══════════════════════════════════════════════════════════════════════════
-// Η ΠΡΩΤΗ ΕΙΣΟΔΟΣ: ΑΝΕΒΑΣΕ ΤΟ Ε9, ΤΑ ΥΠΟΛΟΙΠΑ ΑΠΟ ΕΜΑΣ (v4)
+// Η ΠΡΩΤΗ ΕΙΣΟΔΟΣ: ΑΠΟ ΕΝΑ ΕΓΓΡΑΦΟ ΣΕ ΤΑΚΤΟΠΟΙΗΜΕΝΑ ΑΚΙΝΗΤΑ, ΣΕ ΤΡΕΙΣ ΟΘΟΝΕΣ (v5)
 // ─────────────────────────────────────────────────────────────────────────
-// Ροή σε όλη την οθόνη, χωρίς τη μπάρα της εφαρμογής: μόνο ένα κουμπί
-// κλεισίματος ή επιστροφής πάνω. Μία στήλη έως 420, στο κέντρο· στον υπολογιστή
-// μέσα σε κάρτα. Τέσσερα βήματα:
-//   1. Καλωσόρισμα: το σήμα σε στοίβα από τρία πλακίδια (όχι ζωγραφιστό
-//      έντυπο: η «σελίδα Ε9» του v2 φαινόταν ψεύτικη, απόφαση ιδιοκτήτη
-//      06/12/2026), τίτλος, ένα κύριο κουμπί κάτω, δύο ήσυχα κουμπιά.
-//   2. Ανάγνωση: το ΑΡΧΕΙΟ ΤΟΥ ΧΡΗΣΤΗ, όχι εικονογράφηση. Η φωτογραφία ως
-//      μικρογραφία· το PDF ως κάρτα αρχείου με όνομα και μέγεθος. Τρία σημεία
-//      τσεκάρονται ΜΟΝΟ με ό,τι βρέθηκε στο έγγραφο.
-//   3. Ένα ακίνητο τη φορά, «1 από 3», τέσσερις απαντήσεις σε πλακίδια 2×2
-//      (lib/myaade/onboard.ts). Μετά την επιλογή περνά μόνο του στο επόμενο.
-//      ΤΙΠΟΤΑ ΔΕΝ ΓΡΑΦΕΤΑΙ ΠΡΙΝ ΑΠΟ ΤΟ «Συνέχεια», που φαίνεται όταν
-//      απαντηθούν όλα.
-//   4. Καταχώρηση με το `commitImport` (lib/myaade/commit.ts), «Έτοιμα.» με τις
-//      καταστάσεις που διαλέχτηκαν. Μετά η Επισκόπηση του πρώτου ακινήτου.
-// «Χωρίς Ε9» ανοίγει τον υπάρχοντα οδηγό. Το όριο του πακέτου ισχύει όπως στη
-// μαζική εισαγωγή: όσα δεν χωρούν δεν μπαίνουν και το λέμε σε μία γραμμή.
-// Το × του καλωσορίσματος αφήνει την ίδια οθόνη μέσα στην εφαρμογή, με τη μπάρα
-// και το μενού της (λογαριασμός, αποσύνδεση).
+// Ροή σε όλη την οθόνη, χωρίς τη μπάρα της εφαρμογής: πάνω πίσω, πρόοδος σε
+// τρία τμήματα και «Αργότερα». Μία στήλη έως 420· στον υπολογιστή μέσα σε κάρτα.
+//   1. «Ξεκίνα από ένα έγγραφο»: ζώνη απόθεσης για το Ε9. Το PDF διαβάζεται
+//      στη συσκευή (myaadeRead.ts)· η ανάγνωση φαίνεται μέσα στο ίδιο βήμα, με
+//      το αρχείο του χρήστη και τρία σημεία από το έγγραφο. Χωρίς Ε9: ένα
+//      ακίνητο με το χέρι (ο υπάρχων οδηγός).
+//   2. «Αυτά βρήκαμε»: ΟΛΑ τα ακίνητα σε μία οθόνη, με μία ερώτηση το καθένα.
+//      Η πρώτη απάντηση συμπληρώνει όσα δεν έχουν ακόμη (`pickAndFill`) και
+//      φαίνεται επιλεγμένη πάνω τους, οπότε όταν όλα κάνουν το ίδιο αρκεί ένα
+//      πάτημα. ΤΙΠΟΤΑ ΔΕΝ ΓΡΑΦΕΤΑΙ ΠΡΙΝ ΑΠΟ ΤΟ «Συνέχεια».
+//   3. «Τα ακίνητά σου»: ΕΝΦΙΑ, επόμενη προθεσμία και το πολύ τρία πρώτα βήματα
+//      (lib/onboarding/firstLook.ts). Κανένας αριθμός με το χέρι. Ενα από τα
+//      βήματα είναι η σύνδεση myDATA, όταν είναι ανοιχτή· ανοίγει εδώ, κάτω από
+//      τη λίστα και δεν κρατά κανέναν: «Άνοιξε τον πίνακά σου» είναι πάντα εκεί.
 //
-// ΛΙΓΕΣ ΛΕΞΕΙΣ (απόφαση ιδιοκτήτη 01/12/2026). Καμία παράγραφος εξήγησης.
+// ΜΕΤΡΗΜΕΝΟ (e2e-tria-klik, δουλειά «first», δύο ακίνητα): πριν 5 πατήματα και
+// 4+N οθόνες (καλωσόρισμα, ανάγνωση, ένα ακίνητο τη φορά, «Έτοιμα.», Επισκόπηση).
+// Τώρα 4 πατήματα ως την πρώτη ματιά, σε τρεις οθόνες. Το «Έτοιμα.» έφυγε: η
+// τρίτη οθόνη λέει τι έγινε με αριθμούς.
 //
-// Η ΚΑΡΤΑ ΞΕΚΙΝΑ ΜΕ «Ακίνητο 1» ΚΑΙ Η ΔΙΕΥΘΥΝΣΗ ΕΙΝΑΙ ΔΕΥΤΕΡΕΥΟΥΣΑ, σε κεφαλαία
-// όπως τη τυπώνει η ΑΑΔΕ. Τα πεζά θέλουν τόνο που δεν βγαίνει από τα κεφαλαία
-// χωρίς λεξικό («Παραδειγματος» θα ήταν λάθος): ο κανόνας του `suggestName`.
+// Ο ΛΟΓΑΡΙΑΣΜΟΣ ΜΕΝΕΙ ΠΡΙΝ ΑΠΟ ΤΟ Ε9. Η επιβεβαίωση του email είναι ενεργή
+// (docs/security-known-accepted.md §4) και η ροή θέλει συνεδρία για να γράψει.
+// Το να κρατηθούν ΑΤΑΚ και διευθύνσεις στον περιηγητή ως την επιστροφή από τη
+// Google, πριν από κάθε αποδοχή, δεν έγινε.
 // ═══════════════════════════════════════════════════════════════════════════
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import dynamic from 'next/dynamic';
 import { createClient } from '@/lib/supabase/client';
-import { T, TT, Btn, IconBtn, CloseButton, Card, RuntimeImg, lockScroll } from '@/components/Theme';
-import BrandMark from '@/components/BrandMark';
-import { Check, CheckCircle2, ChevronLeft, Circle, CircleDashed, DoorClosed, FileText, House, KeyRound, Luggage, Upload, type LucideIcon } from 'lucide-react';
+import { T, TT, Btn, IconBtn, Card, RuntimeImg, lockScroll } from '@/components/Theme';
+import { Building2, Check, CheckCircle2, ChevronLeft, ChevronRight, Circle, CircleDashed, FileText, Info, Lock, MapPin, Upload } from 'lucide-react';
 import { notifyError } from '@/components/Toast';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { MYAADE_ACCEPT, isPhotoFile } from '@/lib/myaade/accept';
 import { freeSlots } from '@/lib/myaade/planLimit';
-import { ONBOARD_CHOICES, missingPicks, onboardRows, type OnboardPicks, type OnboardChoice } from '@/lib/myaade/onboard';
+import { ONBOARD_CHOICES, manualDraft, missingPicks, onboardRows, pickAndFill, type OnboardPicks, type OnboardChoice } from '@/lib/myaade/onboard';
 import type { Draft } from '@/lib/myaade/review';
 import { plural } from '@/lib/core/greek';
+import { fe, fmtFor } from '@/lib/core/format';
 import { athensToday } from '@/lib/core/time';
-import { track, PRODUCT_EVENTS } from '@/lib/analytics/events';
+import { track, firstValueProps, PRODUCT_EVENTS } from '@/lib/analytics/events';
+import { firstLook, type FirstAction } from '@/lib/onboarding/firstLook';
+import { MYDATA_ON } from '@/lib/mydata/flag';
+import { ASSISTANT_INITIAL, ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { MyaadeSteps, MYAADE_CSS } from './MyaadeSteps';
-import { InfoDot } from './UIComponents';
+import { InfoDot, TextInput } from './UIComponents';
 import type { Failure, ReadStage } from './myaadeRead';
 import type { MyAadeImport } from '@/lib/myaade/types';
 
-const CHOICE_EL: Record<OnboardChoice, string> = { rent_long: 'Το νοικιάζω', rent_short: 'Airbnb', vacant: 'Άδειο', own_use: 'Μένω εγώ' };
-/** Ένα εικονίδιο γραμμής ανά απάντηση, από το σετ της εφαρμογής (lucide). */
-const CHOICE_ICON: Record<OnboardChoice, LucideIcon> = { rent_long: KeyRound, rent_short: Luggage, vacant: DoorClosed, own_use: House };
+// Η σύνδεση myDATA κατεβαίνει μόνο όταν ανοίξει και μόνο με τη σημαία.
+const MydataConnect = MYDATA_ON ? dynamic(() => import('./MydataConnect'), { ssr: false }) : null;
+
+/** Η απάντηση στο «Τι γίνεται με αυτό σήμερα;». */
+const USE_EL: Record<OnboardChoice, string> = { rent_long: 'Νοικιάζεται', rent_short: 'Airbnb', vacant: 'Κενό', own_use: 'Μένω εκεί' };
 /** Τα τρία σημεία της ανάγνωσης. Όχι «ΕΝΦΙΑ»: το Ε9 δεν έχει ποσό ΕΝΦΙΑ και το τσεκάρισμα θα έλεγε ψέματα. */
 const FOUND_EL = ['Ακίνητα', 'Τ.μ.', 'Όροφοι'] as const;
+const ACTION_EL: Record<FirstAction, [string, string]> = {
+  tenant: ['Πρόσθεσε τον ενοικιαστή', 'Για να ξέρουμε πότε μπαίνει το ενοίκιο'],
+  enfia: ['Γράψε τον ΕΝΦΙΑ του εκκαθαριστικού', 'Για να βγουν οι δόσεις με τα ποσά τους'],
+  mydata: ['Σύνδεσε το myDATA', 'Τα παραστατικά για τα ακίνητά σου έρχονται και ταιριάζουν μόνα τους'],
+  scan: ['Σάρωσε έναν λογαριασμό', 'Ρεύμα, νερό ή κοινόχρηστα'],
+};
 
-/** Πόσο μένει το «Έτοιμα.» πριν από την Επισκόπηση. Προσπερνιέται με πάτημα. */
-const DONE_MS = 1600;
 /** Το κενό ανάμεσα σε δύο τσεκαρίσματα της ανάγνωσης. */
 const TICK_MS = 180;
-/** Πόσο μένει ορατή η επιλογή πριν από το επόμενο ακίνητο. */
-const ADVANCE_MS = 360;
 
-type Step = 'start' | 'reading' | 'choose' | 'saving' | 'done';
+type Step = 'start' | 'reading' | 'choose' | 'saving' | 'look';
 type FileView = { name: string; size: number; photo: boolean; url: string | null };
+/** Πού πάει ο χρήστης από την τρίτη οθόνη. Χωρίς τιμή: η Επισκόπηση. */
+export type FirstGo = 'tenant' | 'edit-enfia' | 'scan';
 
 const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 /** «84 KB», «1,2 MB»: με κόμμα, όπως κάθε αριθμός της εφαρμογής. */
 const fileSize = (b: number) => b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
+const inDaysEl = (d: number) => d === 0 ? 'σήμερα' : d === 1 ? 'αύριο' : `σε ${d}\u00a0ημέρες`;
 
 export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, extra }: {
   userId: string;
@@ -76,9 +86,9 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
   onManual: () => void;
   /** Το υπάρχον παράθυρο αναβάθμισης. */
   onUpgrade: () => void;
-  /** Μετά την καταχώρηση: το πρώτο νέο ακίνητο, για την Επισκόπησή του. */
-  onDone: (firstId: string) => void | Promise<void>;
-  /** Κάτω από το καλωσόρισμα: τα αιτήματα λογιστή, όταν υπάρχουν. */
+  /** Μετά την τρίτη οθόνη: το πρώτο νέο ακίνητο και, αν διάλεξε, το βήμα του. */
+  onDone: (firstId: string, go?: FirstGo) => void | Promise<void>;
+  /** Κάτω από το πρώτο βήμα: τα αιτήματα λογιστή, όταν υπάρχουν. */
   extra?: ReactNode;
 }) {
   const E = useAppEn('shell');
@@ -86,10 +96,9 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
   const supabase = useMemo(() => createClient(), []);
   const inputId = useId();
   const stepsId = useId();
-  const headId = useId();
   const headRef = useRef<HTMLHeadingElement>(null);
   const [step, setStep] = useState<Step>('start');
-  // ΣΕ ΟΛΗ ΤΗΝ ΟΘΟΝΗ ΩΣΠΟΥ ΝΑ ΤΗΝ ΚΛΕΙΣΕΙ. Μετά το × μένει μέσα στη σελίδα.
+  // ΣΕ ΟΛΗ ΤΗΝ ΟΘΟΝΗ ΩΣΠΟΥ ΝΑ ΤΗΝ ΑΦΗΣΕΙ («Αργότερα»). Μετά μένει μέσα στη σελίδα.
   const [focus, setFocus] = useState(true);
   const [showSteps, setShowSteps] = useState(false);
   const [file, setFile] = useState<FileView | null>(null);
@@ -99,11 +108,20 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
   const [doc, setDoc] = useState<MyAadeImport | null>(null);
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [picks, setPicks] = useState<OnboardPicks>({});
-  const [idx, setIdx] = useState(0);
-  const [dir, setDir] = useState<'fwd' | 'back'>('fwd');
+  const [filledNote, setFilledNote] = useState(false);
+  const [drag, setDrag] = useState(false);
+  const [mydataOpen, setMydataOpen] = useState(false);
+  // Χωρίς Ε9: μία διεύθυνση (`manualDraft`). `null` όσο το πεδίο είναι κλειστό.
+  const [addr, setAddr] = useState<string | null>(null);
+  const [source, setSource] = useState<'e9' | 'address'>('e9');
   const firstId = useRef<string | null>(null);
   const readSeq = useRef(0);
-  const advance = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Ο χρόνος ως την αξία μετριέται από την πρώτη οθόνη (`first_value_seen`).
+  const startedAt = useRef(0);
+  useEffect(() => {
+    startedAt.current = Date.now();
+    void track(supabase, PRODUCT_EVENTS.onboarding_started);
+  }, [supabase]);
 
   const pickFile = () => document.getElementById(inputId)?.click();
   const full = focus || step !== 'start';
@@ -112,12 +130,22 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
   useEffect(() => (full ? lockScroll() : undefined), [full]);
   // Η μικρογραφία ζει όσο το βήμα· το blob: ελευθερώνεται μαζί της.
   useEffect(() => () => { if (file?.url) URL.revokeObjectURL(file.url); }, [file]);
-  useEffect(() => () => { if (advance.current) clearTimeout(advance.current); }, []);
+  // Κάθε νέα οθόνη: η εστίαση στον τίτλο της, ώστε ο αναγνώστης οθόνης να πει πού είμαστε.
+  useEffect(() => { if (step === 'choose' || step === 'look') requestAnimationFrame(() => headRef.current?.focus({ preventScroll: true })); }, [step]);
+
+  // Η πρώτη ματιά φάνηκε: ο χρόνος από την πρώτη οθόνη, μία φορά.
+  const seen = useRef(false);
+  useEffect(() => {
+    if (step !== 'look' || seen.current) return;
+    seen.current = true;
+    void track(supabase, PRODUCT_EVENTS.first_value_seen, firstValueProps({
+      seconds: (Date.now() - startedAt.current) / 1000, properties: drafts.filter(d => d.include).length, path: source,
+    }));
+  }, [step, supabase, drafts, source]);
 
   const toStart = () => {
     readSeq.current++;
-    if (advance.current) clearTimeout(advance.current);
-    setFile(null); setStage(null); setDrafts([]); setPicks({}); setIdx(0); setStep('start');
+    setFile(null); setStage(null); setDrafts([]); setPicks({}); setFilledNote(false); setStep('start');
   };
 
   // ΤΟ ΚΕΝΟ ΤΗΣ ΛΙΣΤΑΣ ΕΙΝΑΙ ΜΕΤΡΗΜΕΝΟ: η οθόνη φαίνεται μόνο όταν τα ακίνητα
@@ -143,47 +171,42 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
     else for (let i = 0; i < marks.length; i++) { await wait(TICK_MS); setFound(m => m.map((v, j) => (j === i ? marks[i] : v))); }
     await wait(reducedMotion() ? 0 : 360);
     if (seq !== readSeq.current) return;
-    setDoc(res.doc); setPicks({}); setIdx(0); setDir('fwd'); setStep('choose');
+    void track(supabase, PRODUCT_EVENTS.e9_parsed, { properties: rows.filter(r => r.include).length });
+    setDoc(res.doc); setSource('e9'); setPicks({}); setFilledNote(false); setStep('choose');
+  };
+
+  // Η διεύθυνση γίνεται η ίδια κάρτα της δεύτερης οθόνης, χωρίς έγγραφο.
+  const fromAddress = () => {
+    if (!addr || addr.trim().length < 3) return;
+    readSeq.current++;
+    setDoc(null); setDrafts([manualDraft(addr)]); setSource('address'); setPicks({}); setFilledNote(false); setFailure(null); setStep('choose');
   };
 
   const shown = drafts.filter(d => d.include);
   const leftOut = drafts.filter(d => !d.include && d.overPlan).length;
   const missing = missingPicks(drafts, picks);
-  const ready = step !== 'reading' && shown.length > 0 && missing.length === 0;
-
-  // Μετά από κάθε αλλαγή ακινήτου η εστίαση πηγαίνει στον τίτλο του, ώστε ο
-  // αναγνώστης οθόνης να πει ποιο ακίνητο ρωτάμε τώρα.
-  const go = (to: number, d: 'fwd' | 'back') => {
-    if (advance.current) { clearTimeout(advance.current); advance.current = null; }
-    setDir(d); setIdx(to);
-    requestAnimationFrame(() => headRef.current?.focus({ preventScroll: true }));
-  };
+  const ready = shown.length > 0 && missing.length === 0;
 
   const choose = (key: number, k: OnboardChoice) => {
     if (step !== 'choose') return;
-    setPicks(p => ({ ...p, [key]: k }));
-    if (advance.current) clearTimeout(advance.current);
-    // ΜΟΝΟ ΤΟΥ ΣΤΟ ΕΠΟΜΕΝΟ: ένα πάτημα ανά ακίνητο. Στο τελευταίο μένει εκεί
-    // και φαίνεται το «Συνέχεια».
-    if (idx < shown.length - 1) advance.current = setTimeout(() => go(idx + 1, 'fwd'), reducedMotion() ? 160 : ADVANCE_MS);
-  };
-
-  const back = () => {
-    if (step !== 'choose') return;
-    if (idx > 0) go(idx - 1, 'back');
-    else toStart();
+    const r = pickAndFill(drafts, picks, key, k);
+    setPicks(r.picks);
+    if (r.filled.length) setFilledNote(true);
   };
 
   const save = async () => {
-    if (step !== 'choose' || !doc) return;
-    if (missing.length) {
-      // Δεν φαίνεται πριν απαντηθούν όλα· με πληκτρολόγιο πηγαίνει στο πρώτο που λείπει.
-      go(Math.max(0, shown.findIndex(d => d.key === missing[0])), 'back');
+    if (step !== 'choose' || !ready || (source === 'e9' && !doc)) return;
+    setStep('saving');
+    const { commitImport, commitManual } = await import('@/lib/myaade/commit');
+    const rows = onboardRows(drafts, picks);
+    if (source === 'address' || !doc) {
+      const one = await commitManual(supabase, userId, rows[0]);
+      if (!one.id) { setStep('choose'); notifyError(one.limit ? (W ? W.notFit(1) : 'Δεν χωρά στο πακέτο σου.') : (W ? W.failed : 'Δεν αποθηκεύτηκε τίποτα. Δοκίμασε ξανά.')); return; }
+      void track(supabase, PRODUCT_EVENTS.property_added, { count: 1 });
+      firstId.current = one.id;
+      setStep('look');
       return;
     }
-    setStep('saving');
-    const { commitImport } = await import('@/lib/myaade/commit');
-    const rows = onboardRows(drafts, picks);
     const act = doc.kind === 'enfia_act' && doc.year && doc.total && doc.total > 0;
     const res = await commitImport(supabase, {
       userId, kind: doc.kind, year: doc.year, total: act ? doc.total : null, foundCount: drafts.length,
@@ -197,23 +220,15 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
     for (const f of res.failures) notifyError(f);
     void track(supabase, res.created.length >= 2 ? PRODUCT_EVENTS.second_property_added : PRODUCT_EVENTS.property_added, { count: res.created.length });
     firstId.current = res.created[0];
-    setStep('done');
+    setStep('look');
   };
 
-  // ── «Έτοιμα.»: λίγο πάνω από ένα δευτερόλεπτο, ένα πάτημα το προσπερνά ───
   const finished = useRef(false);
-  const finish = () => {
+  const finish = (go?: FirstGo) => {
     if (finished.current || !firstId.current) return;
     finished.current = true;
-    void onDone(firstId.current);
+    void onDone(firstId.current, go);
   };
-  const finishRef = useRef(finish);
-  useEffect(() => { finishRef.current = finish; });
-  useEffect(() => {
-    if (step !== 'done') return;
-    const t = setTimeout(() => finishRef.current(), DONE_MS);
-    return () => clearTimeout(t);
-  }, [step]);
 
   const input = (
     <input id={inputId} type="file" accept={MYAADE_ACCEPT} className="sr-only" tabIndex={-1}
@@ -222,17 +237,17 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
   );
   // Μόνο οι κανόνες: τα σχόλια των δύο CSS είναι ελληνικά και δεν χρειάζεται να φτάσουν στη σελίδα.
   const css = <style>{(MYAADE_CSS + E9O_CSS).replace(/\/\*[\s\S]*?\*\//g, '')}</style>;
-  const closeLabel = W ? W.close : 'Κλείσιμο';
-  const choiceLabel = (k: OnboardChoice) => (W ? W.choices[k] : CHOICE_EL[k]);
+  const n = step === 'look' ? 3 : step === 'choose' || step === 'saving' ? 2 : 1;
+  const stepLabel = W ? W.step(n) : `Βήμα ${n} από 3`;
 
-  // Το κέλυφος: πάνω μπάρα (πίσω · πρόοδος · κλείσιμο), σώμα στο κέντρο, κάτω ζώνη.
-  const shell = (top: { left?: ReactNode; mid?: ReactNode; right?: ReactNode }, body: ReactNode, foot?: ReactNode) => (
+  // Το κέλυφος: πάνω μπάρα (πίσω · πρόοδος · «Αργότερα»), σώμα, κάτω ζώνη.
+  const shell = (top: { left?: ReactNode; right?: ReactNode }, body: ReactNode, foot?: ReactNode) => (
     <div className="e9o" data-full={full ? 'true' : 'false'} data-step={step}>
       <div className="e9o-canvas">
         {full && (
           <div className="e9o-top">
             <span className="e9o-top-l">{top.left}</span>
-            <span className="e9o-top-m">{top.mid}</span>
+            <span className="e9o-prog" aria-hidden>{[1, 2, 3].map(i => <i key={i} data-on={i <= n ? 'true' : 'false'} />)}</span>
             <span className="e9o-top-r">{top.right}</span>
           </div>
         )}
@@ -242,79 +257,123 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
       {css}
     </div>
   );
+  const laterLabel = W ? W.later : 'Αργότερα';
+  const head = (title: string, lead?: ReactNode, focusable = false) => (
+    <div className="e9o-head">
+      <p className="e9o-step">{stepLabel}</p>
+      <h1 ref={focusable ? headRef : undefined} tabIndex={focusable ? -1 : undefined} className="e9o-title">{title}</h1>
+      {lead && <p className="e9o-lead">{lead}</p>}
+    </div>
+  );
 
-  // ── 4. «Έτοιμα.»: σήμα ελέγχου, ο αριθμός και οι καταστάσεις ─────────────
-  if (step === 'done') {
-    const counts = ONBOARD_CHOICES.map(k => [k, shown.filter(d => picks[d.key] === k).length] as const).filter(([, n]) => n > 0);
-    const n = shown.length;
+  // ── 3. Η πρώτη ματιά ──────────────────────────────────────────────────────
+  if (step === 'look') {
+    const statuses = shown.map(d => picks[d.key]).filter((s): s is OnboardChoice => !!s);
+    const enfiaTotal = doc?.kind === 'enfia_act' && doc.total && doc.total > 0 ? doc.total : null;
+    const look = firstLook({ statuses, enfiaTotal, mydata: !!MydataConnect, today: athensToday() });
+    const k = look.actions.length;
+    const dl = look.deadline;
+    const goOf: Record<FirstAction, FirstGo | null> = { tenant: 'tenant', enfia: 'edit-enfia', scan: 'scan', mydata: null };
     return shell({}, (
-      <button type="button" className="e9o-done" onClick={finish}>
-        <span className="e9o-check" aria-hidden>
-          <span className="e9o-check-ring" />
-          <Check size={36} strokeWidth={2.5} />
-        </span>
-        <span role="status" className="e9o-stack e9o-done-t" style={{ gap: T.sp.sm }}>
-          <span className="e9o-title">{W ? W.done : 'Έτοιμα.'}</span>
-          <span className="e9o-lead">{W ? W.summary(n) : `${n} ${plural(n, 'ακίνητο', 'ακίνητα')}`}</span>
-        </span>
-        <span className="e9o-chips">
-          {counts.map(([k, c]) => {
-            const Icon = CHOICE_ICON[k];
-            return (
-              <span key={k} className="e9o-chip">
-                <Icon size={14} strokeWidth={1.75} aria-hidden />
-                {choiceLabel(k)}
-                {c > 1 && <span className="e9o-chip-n">{c}</span>}
-              </span>
-            );
-          })}
-        </span>
-      </button>
+      <div className="e9o-stack">
+        {head(W ? W.lookTitle(shown.length) : shown.length === 1 ? 'Το ακίνητό σου' : 'Τα ακίνητά σου', undefined, true)}
+        <div className="e9o-noa">
+          {/* Η ΝΟΑ ΩΣ ΕΠΙΠΕΔΟΣ ΚΥΚΛΟΣ, ΟΧΙ ΓΥΑΛΙΝΗ ΣΦΑΙΡΑ: το βάρος της σελίδας μένει ίδιο. */}
+          <span className="e9o-noa-dot" aria-hidden>{ASSISTANT_INITIAL}</span>
+          <p className="e9o-noa-say" role="status">
+            <span className="sr-only">{ASSISTANT_NAME}: </span>
+            <strong>{W ? W.noaSay(k) : `Βρήκα ${k}\u00a0${plural(k, 'πράγμα', 'πράγματα')} για σένα`}</strong>
+            <span>{source === 'address' ? (W ? W.noaSubAddr : 'Από το φορολογικό ημερολόγιο') : (W ? W.noaSub : 'Από το Ε9 και το φορολογικό ημερολόγιο')}</span>
+          </p>
+        </div>
+        <div className="e9o-tiles">
+          <div className="e9o-tile">
+            <span className="e9o-tile-l">{W ? W.enfiaLabel(look.enfia.year) : `ΕΝΦΙΑ ${look.enfia.year}`}</span>
+            <span className="e9o-tile-v" data-muted={look.enfia.amount === null && !look.enfia.next ? 'true' : undefined}>
+              {look.enfia.amount !== null ? (W ? fmtFor('en').fe : fe)(look.enfia.amount) : look.enfia.next ?? (W ? W.enfiaNone : 'Χωρίς ποσό')}
+            </span>
+            <span className="e9o-tile-s">{look.enfia.amount !== null ? (W ? W.enfiaFromAct : 'Από την πράξη') : look.enfia.next ? (W ? W.enfiaNoAmount : 'Χωρίς ποσό ακόμη') : (W ? W.enfiaAdd : 'Γράψε το από το εκκαθαριστικό')}</span>
+          </div>
+          {dl && (
+            <div className="e9o-tile">
+              <span className="e9o-tile-l">{W ? W.deadlineLabel : 'ΠΡΟΘΕΣΜΙΑ'}</span>
+              <span className="e9o-tile-v">{dl.date}</span>
+              <span className="e9o-tile-s">{dl.title}{dl.ob.confidence === 'statutory' ? ` · ${W ? W.inDays(dl.days) : inDaysEl(dl.days)}` : ''}</span>
+            </div>
+          )}
+        </div>
+        <div className="e9o-acts">
+          <h2 className="e9o-h2">{W ? W.firstSteps : 'Τα πρώτα βήματα'}</h2>
+          <ol className="e9o-list">
+            {look.actions.map((a, i) => {
+              const [t, sub] = W ? W.actions[a.key] : ACTION_EL[a.key];
+              const go = goOf[a.key];
+              const open = a.key === 'mydata' && mydataOpen;
+              return (
+                <li key={a.key}>
+                  <button type="button" className="e9o-row" onClick={() => (go ? finish(go) : setMydataOpen(o => !o))}
+                    aria-expanded={a.key === 'mydata' ? open : undefined}>
+                    <span className="e9o-row-n" aria-hidden>{i + 1}</span>
+                    <span className="e9o-row-t"><span className="e9o-row-h">{t}</span><span className="e9o-row-s">{sub}</span></span>
+                    <ChevronRight size={18} strokeWidth={2} aria-hidden className="e9o-row-c" data-open={open ? 'true' : undefined} />
+                  </button>
+                  {open && MydataConnect && (
+                    <div className="e9o-mydata" ref={el => { if (el) requestAnimationFrame(() => el.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' })); }}><MydataConnect userId={userId} quick /></div>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </div>
+    ), (
+      <Btn variant="primary" field onClick={() => finish()}>{W ? W.openBoard : 'Άνοιξε τον πίνακά σου'}</Btn>
     ));
   }
 
-  // ── 3. Ένα ακίνητο τη φορά ──────────────────────────────────────────────
+  // ── 2. «Αυτά βρήκαμε»: όλα σε μία οθόνη ─────────────────────────────────
   if (step === 'choose' || step === 'saving') {
-    const d = shown[Math.min(idx, shown.length - 1)];
-    const i = shown.indexOf(d);
-    const label = W ? W.untitled(i + 1) : `Ακίνητο ${i + 1}`;
-    const facts = W ? W.meta(d.sqm || null, d.floor.trim() || null)
-      : [d.sqm ? `${d.sqm} τ.μ.` : null, d.floor.trim() ? `όροφος ${d.floor.trim()}` : null].filter(Boolean).join(' · ');
-    const count = W ? W.count(i + 1, shown.length) : `${i + 1} από ${shown.length}`;
+    const busy = step === 'saving';
     return shell({
-      left: <IconBtn onClick={back} label={W ? W.back : 'Πίσω'} title={W ? W.back : 'Πίσω'} size="md" round disabled={step === 'saving'}><ChevronLeft size={20} aria-hidden /></IconBtn>,
-      mid: (
-        <span className="e9o-prog">
-          <span className="e9o-prog-t" aria-live="polite">{count}</span>
-          <span className="e9o-prog-bar" aria-hidden>
-            {shown.map((s, j) => <span key={s.key} data-state={picks[s.key] ? 'done' : j === i ? 'now' : 'wait'}><i /></span>)}
-          </span>
-        </span>
-      ),
+      left: <IconBtn onClick={toStart} label={W ? W.back : 'Πίσω'} title={W ? W.back : 'Πίσω'} size="md" round disabled={busy}><ChevronLeft size={20} aria-hidden /></IconBtn>,
+      right: <Later label={laterLabel} onClick={() => { toStart(); setFocus(false); }} disabled={busy} />,
     }, (
-      <div key={d.key} className="e9o-slide" data-dir={dir}>
-        <div className="e9o-stack" style={{ gap: T.sp.sm }}>
-          <h1 ref={headRef} id={headId} tabIndex={-1} className="e9o-h">{label}</h1>
-          {(d.address || facts) && (
-            <p className="e9o-meta">
-              {d.address && <span className="e9o-addr">{d.address}</span>}
-              {facts && <span>{facts}</span>}
-            </p>
-          )}
-        </div>
-        <div role="group" aria-labelledby={headId} className="e9o-grid">
-          {ONBOARD_CHOICES.map(k => {
-            const Icon = CHOICE_ICON[k];
-            const on = picks[d.key] === k;
+      <div className="e9o-stack">
+        {source === 'address' ? head(W ? W.lookTitle(1) : 'Το ακίνητό σου', W ? W.addrLead : 'Πες μας τι κάνεις με αυτό.', true)
+          : head(W ? W.foundTitle : 'Αυτά βρήκαμε', W ? W.foundLead(shown.length) : shown.length === 1
+          ? 'Ένα ακίνητο στο Ε9 σου. Πες μας τι κάνεις με αυτό.'
+          : `${shown.length}\u00a0ακίνητα στο Ε9 σου. Πες μας τι κάνεις με το καθένα.`, true)}
+        <div className="e9o-cards">
+          {shown.map((d, i) => {
+            const label = W ? W.untitled(i + 1) : `Ακίνητο ${i + 1}`;
+            const facts = W ? W.meta(d.sqm || null, d.floor.trim() || null)
+              : [d.sqm ? `${d.sqm}\u00a0τ.μ.` : null, d.floor.trim() ? `όροφος ${d.floor.trim()}` : null, d.yearBuilt.trim() || null].filter(Boolean).join(' · ');
+            const qId = `e9o-q-${d.key}`;
+            const picked = picks[d.key];
             return (
-              <button key={k} type="button" className="e9o-opt" aria-pressed={on} disabled={step === 'saving'} onClick={() => choose(d.key, k)}>
-                <span className="e9o-opt-i" aria-hidden><Icon size={24} strokeWidth={1.5} /></span>
-                <span className="e9o-opt-l">{choiceLabel(k)}</span>
-                <span className="e9o-opt-tick" aria-hidden><Check size={12} strokeWidth={3} /></span>
-              </button>
+              <section key={d.key} className="e9o-card" aria-label={label}>
+                <div className="e9o-card-h">
+                  <span className="e9o-ico" aria-hidden><Building2 size={22} strokeWidth={1.75} /></span>
+                  <span className="e9o-card-t">
+                    <span className="e9o-card-n">{label}</span>
+                    {d.address && <span className="e9o-addr">{d.address}</span>}
+                    {facts && <span className="e9o-facts">{facts}</span>}
+                  </span>
+                  <span className="e9o-ok" data-on={picked ? 'true' : 'false'} aria-hidden><Check size={14} strokeWidth={3} /></span>
+                </div>
+                <p id={qId} className="e9o-q">{W ? W.useQ : 'Τι γίνεται με αυτό σήμερα;'}</p>
+                <div role="group" aria-labelledby={qId} className="e9o-seg">
+                  {ONBOARD_CHOICES.map(k => (
+                    <button key={k} type="button" aria-pressed={picked === k} disabled={busy} onClick={() => choose(d.key, k)}>
+                      {W ? W.uses[k] : USE_EL[k]}
+                    </button>
+                  ))}
+                </div>
+              </section>
             );
           })}
         </div>
+        <p className="e9o-note" aria-live="polite">{filledNote && shown.length > 1 ? (W ? W.filled : 'Ίδια απάντηση και για τα υπόλοιπα. Άλλαξε όποιο διαφέρει.') : ''}</p>
       </div>
     ), (
       <>
@@ -324,25 +383,19 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
             <Btn variant="ghost" onClick={onUpgrade}>{W ? W.plans : 'Δες τα πακέτα'}</Btn>
           </p>
         )}
-        {/* ΦΑΙΝΕΤΑΙ ΟΤΑΝ ΑΠΑΝΤΗΘΟΥΝ ΟΛΑ. Δεν κρατά χώρο πριν: ανοίγει με
-            μετάβαση ύψους και το σώμα γλιστρά μαζί του, χωρίς άλμα. */}
-        <div className="e9o-cta" data-show={ready ? 'true' : 'false'}>
-          <div className="e9o-cta-in">
-            <Btn variant="primary" field onClick={() => void save()} disabled={step === 'saving' || !ready}>
-              {step === 'saving' ? (W ? W.saving : 'Αποθήκευση…') : (W ? W.go : 'Συνέχεια')}
-            </Btn>
-          </div>
-        </div>
+        <Btn variant="primary" field onClick={() => void save()} disabled={busy || !ready}>
+          {busy ? (W ? W.saving : 'Αποθήκευση…') : (W ? W.go : 'Συνέχεια')}
+        </Btn>
       </>
     ));
   }
 
-  // ── 2. Ανάγνωση: το αρχείο του χρήστη και τρία σημεία ────────────────────
+  // ── 1β. Ανάγνωση: το αρχείο του χρήστη και τρία σημεία ──────────────────
   if (step === 'reading') {
     const labels = W ? W.found : FOUND_EL;
     const page = stage?.stage === 'page' && stage.pages > 1 ? (W ? W.page(stage.page, stage.pages) : `Σελίδα ${stage.page} από ${stage.pages}`) : null;
-    return shell({ right: <CloseButton onClose={toStart} label={W ? W.cancel : 'Ακύρωση'} /> }, (
-      <div className="e9o-stack" role="status" aria-live="polite" style={{ gap: T.sp.xxl }}>
+    return shell({ right: <Later label={laterLabel} onClick={toStart} /> }, (
+      <div className="e9o-stack e9o-center" role="status" aria-live="polite" style={{ gap: T.sp.xxl }}>
         {file?.photo && file.url ? (
           <span className="e9o-thumb">
             <RuntimeImg src={file.url} alt="" />
@@ -358,9 +411,9 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
             <span className="e9o-file-bar" aria-hidden />
           </span>
         )}
-        <span className="e9o-stack" style={{ gap: T.sp.xs }}>
+        <span className="e9o-stack e9o-center" style={{ gap: T.sp.xs }}>
           <h1 style={{ ...TT.h1, margin: 0 }}>{file?.photo ? (W ? W.readingPhoto : 'Διαβάζω τη φωτογραφία…') : (W ? W.reading : 'Διαβάζω το Ε9…')}</h1>
-          <span className="e9o-sub">{page ?? ' '}</span>
+          <span className="e9o-sub">{page ?? ' '}</span>
         </span>
         <ul className="e9o-found">
           {labels.map((l, j) => (
@@ -377,128 +430,182 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
     ));
   }
 
-  // ── 1. Καλωσόρισμα (και η αποτυχία, στο ίδιο σχήμα) ──────────────────────
-  const title = (W ? W.title : 'Ανέβασε το Ε9 σου. Τα υπόλοιπα τα κάνουμε εμείς.').split(/(?<=\.) /);
-  return shell({ right: <CloseButton onClose={() => setFocus(false)} label={closeLabel} /> }, (
-    <div className="e9o-stack" style={{ gap: T.sp.section }}>
+  // ── 1. «Ξεκίνα από ένα έγγραφο» (και η αποτυχία, στο ίδιο σχήμα) ─────────
+  return shell({ right: full ? <Later label={laterLabel} onClick={() => setFocus(false)} /> : undefined }, (
+    <div className="e9o-stack">
       {input}
-      {!showSteps && (
-        <span className="e9o-hero" aria-hidden data-tone={failure ? 'warn' : undefined}>
-          <span className="e9o-glow" />
-          <span className="e9o-float">
-            <span className="e9o-tile e9o-tile-l" />
-            <span className="e9o-tile e9o-tile-r" />
-            <span className="e9o-tile e9o-tile-f"><span className="e9o-sheen" /><BrandMark size={52} /></span>
+      {head(W ? W.startTitle : 'Ξεκίνα από ένα έγγραφο', W ? W.startLead : 'Από το Ε9 βρίσκουμε μόνοι μας όλα τα ακίνητά σου.')}
+      <div className="e9o-drop" data-drag={drag ? 'true' : undefined} data-tone={failure ? 'warn' : undefined}
+        onDragOver={e => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
+        onDrop={e => { e.preventDefault(); setDrag(false); void readFile(e.dataTransfer.files?.[0]); }}>
+        <span className="e9o-drop-i" aria-hidden><Upload size={22} strokeWidth={1.75} /></span>
+        {failure ? (
+          <span className="e9o-drop-t">
+            <strong>{W ? W.failTitle : failure.title}{!W && failure.info && <InfoDot text={failure.info} />}</strong>
+            <span>{W ? W.failHint : failure.hint}</span>
           </span>
-          <span className="e9o-floor" />
-          <span className="e9o-contact" />
-        </span>
-      )}
-      {failure ? (
-        <div className="e9o-stack" style={{ gap: T.sp.sm }}>
-          <h1 style={{ ...TT.display, margin: 0 }}>
-            {W ? W.failTitle : failure.title}
-            {!W && failure.info && <InfoDot text={failure.info} />}
-          </h1>
-          <p className="e9o-lead">{W ? W.failHint : failure.hint}</p>
-        </div>
+        ) : (
+          <span className="e9o-drop-t">
+            <strong>{W ? W.dropTitle : 'Ανέβασε το Ε9 σου'}</strong>
+            <span>{W ? W.dropSub : 'Το PDF από το myAADE ή φωτογραφία του εντύπου.'}</span>
+          </span>
+        )}
+        <Btn variant="primary" field onClick={pickFile}>
+          {failure ? (W ? W.retry : 'Δοκίμασε άλλο αρχείο') : (W ? W.pickFile : 'Διάλεξε αρχείο')}
+        </Btn>
+        <span className="e9o-drop-f"><Lock size={14} strokeWidth={2} aria-hidden />{W ? W.onDevice : 'Το PDF διαβάζεται στη συσκευή σου.'}</span>
+      </div>
+      {/* «ΠΟΥ ΒΡΙΣΚΩ ΤΟ Ε9;» ΑΜΕΣΩΣ ΚΑΤΩ ΑΠΟ ΤΗ ΖΩΝΗ: τρία βήματα με σύνδεσμο στο myAADE. */}
+      <div className="e9o-where">
+        <Btn variant="ghost" onClick={() => setShowSteps(s => !s)} expanded={showSteps} controls={stepsId}>
+          <Info size={16} strokeWidth={2} aria-hidden />{W ? W.where : 'Πού βρίσκω το Ε9;'}
+        </Btn>
+        {showSteps && (
+          <div id={stepsId} className="e9o-steps">
+            <Card gap={false}>
+              <MyaadeSteps en={W ? { label: W.stepsLabel, login: W.stepLogin, save: W.stepSave } : undefined} />
+            </Card>
+          </div>
+        )}
+      </div>
+      <div className="e9o-or"><span>{W ? W.noE9 : 'Δεν έχεις Ε9;'}</span></div>
+      {addr === null ? (
+        <button type="button" className="e9o-row e9o-row-card" onClick={() => setAddr('')}>
+          <span className="e9o-row-ico" aria-hidden><MapPin size={18} strokeWidth={1.75} /></span>
+          <span className="e9o-row-t"><span className="e9o-row-h">{W ? W.addrTitle : 'Γράψε μια διεύθυνση'}</span><span className="e9o-row-s">{W ? W.addrSub : 'Ένα ακίνητο, χωρίς έγγραφο'}</span></span>
+          <ChevronRight size={18} strokeWidth={2} aria-hidden className="e9o-row-c" />
+        </button>
       ) : (
-        // ΔΥΟ ΠΡΟΤΑΣΕΙΣ: η πρώτη τίτλος σε μία γραμμή, η δεύτερη ήσυχη από κάτω.
-        <div className="e9o-stack" style={{ gap: T.sp.sm }}>
-          <h1 className="e9o-title">{title[0]}</h1>
-          {title[1] && <p className="e9o-lead">{title[1]}</p>}
-        </div>
-      )}
-      {showSteps && (
-        <div id={stepsId} className="e9o-steps">
-          <Card gap={false}>
-            <MyaadeSteps en={W ? { label: W.stepsLabel, login: W.stepLogin, save: W.stepSave } : undefined} />
-          </Card>
-        </div>
+        <form className="e9o-addr-f" onSubmit={e => { e.preventDefault(); fromAddress(); }}>
+          <TextInput label={W ? W.addrLabel : 'Διεύθυνση ακινήτου'} name="street-address" autoComplete="street-address" value={addr} onChange={setAddr}
+            placeholder={W ? W.addrPlaceholder : 'π.χ. Ερμού 12, Αθήνα'} />
+          <Btn variant="primary" type="submit" field disabled={addr.trim().length < 3}>{W ? W.go : 'Συνέχεια'}</Btn>
+          <Btn variant="ghost" onClick={onManual}>{W ? W.fullWizard : 'Ή άνοιξε τον πλήρη οδηγό'}</Btn>
+        </form>
       )}
       {extra && <div className="e9o-extra">{extra}</div>}
     </div>
-  ), (
-    <>
-      <Btn variant="primary" field onClick={pickFile}>
-        <Upload size={18} strokeWidth={2} aria-hidden />
-        {failure ? (W ? W.retry : 'Δοκίμασε άλλο αρχείο') : (W ? W.pick : 'Διάλεξε PDF ή φωτογραφία')}
-      </Btn>
-      <div className="e9o-quiet">
-        <Btn variant="ghost" onClick={() => setShowSteps(s => !s)} expanded={showSteps} controls={stepsId}>{W ? W.where : 'Πού βρίσκω το Ε9;'}</Btn>
-        <span className="e9o-dot" aria-hidden />
-        <Btn variant="ghost" onClick={onManual}>{W ? W.manual : 'Χωρίς Ε9'}</Btn>
-      </div>
-    </>
   ));
 }
 
 // ═══ ΟΙ ΚΑΝΟΝΕΣ ΤΗΣ ΡΟΗΣ ═══════════════════════════════════════════════════
-// Κλίμακα 8 (8/16/24/32/48): κενά, περιθώρια και απόσταση πλακιδίων. Γωνίες 14
-// για επιφάνειες και πλακίδια, 24 για την κάρτα του υπολογιστή, 28 για το σήμα
-// (σχήμα εικονιδίου εφαρμογής). Χρώματα μόνο από τα tokens του globals.css,
-// ώστε το σκοτεινό να βγαίνει μόνο του· όπου το σκοτεινό θέλει άλλο βάθος, ένας
-// κανόνας `[data-mode="dark"]` το λέει ρητά.
-// Τυπογραφία: τίτλοι 32/30 με σφιχτή αραίωση (-0,03em) και ύψος γραμμής 1,1·
-// μετά 17 για τον υπότιτλο, 15 για τα πλακίδια, 13 για τα μετα-στοιχεία. Τα
-// κεφαλαία της διεύθυνσης (όπως τα τυπώνει η ΑΑΔΕ) με ελαφριά αραίωση.
-// Κίνηση: ease-out 150–300 ms για τις μεταβάσεις, εκθετική καμπύλη για την
-// ολίσθηση ανάμεσα στα ακίνητα, ελατήριο με μικρή υπέρβαση για επιλογή και
-// σήμα ελέγχου. Το `prefers-reduced-motion` σβήνει αιώρηση, σάρωση, ολίσθηση.
-/** Ease-out για τις μεταβάσεις, εκθετικό για ολίσθηση, ελατήριο για την επιλογή. */
+// Κλίμακα 8 (8/16/24/32/48). Γωνίες 14 για κάρτες και πλακίδια, 24 για την κάρτα
+// του υπολογιστή. Χρώματα μόνο από τα tokens του globals.css, ώστε το σκοτεινό
+// να βγαίνει μόνο του. Κάρτες επίπεδες, με μία ήπια σκιά (απόφαση ιδιοκτήτη).
+// Τίτλοι 30 με σφιχτή αραίωση, αριστερή στοίχιση όπως στα σχέδια O1 ως O3.
+// Κίνηση: ease-out 150 ως 300 ms· το `prefers-reduced-motion` τη σβήνει.
 const OUT = 'cubic-bezier(.2,.8,.2,1)';
 const EXPO = 'cubic-bezier(.16,1,.3,1)';
-const SPRING = 'cubic-bezier(.34,1.56,.64,1)';
+const SHADOW = '0 1px 2px color-mix(in srgb,var(--shadow-ink) 6%,transparent)';
 const E9O_CSS = `
-.e9o{--btn-h:52px;--btn-radius:14px;--btn-fs:15px;--btn-pad:0 24px;width:100%;box-sizing:border-box;text-align:center;color:var(--text-primary);font-family:${T.font.sans};-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
+.e9o{--btn-h:52px;--btn-radius:14px;--btn-fs:15px;--btn-pad:0 24px;width:100%;box-sizing:border-box;text-align:left;color:var(--text-primary);font-family:${T.font.sans};-webkit-font-smoothing:antialiased}
 .e9o *{box-sizing:border-box}
 .e9o[data-full="true"]{position:fixed;inset:0;z-index:950;display:flex;overflow-y:auto;overscroll-behavior:contain;background:var(--bg-base)}
 .e9o-canvas{position:relative;display:flex;flex-direction:column;width:100%;max-width:420px;margin:0 auto}
 .e9o[data-full="true"] .e9o-canvas{min-height:100%;padding:0 16px}
 .e9o[data-full="false"] .e9o-canvas{padding:32px 0}
-.e9o-top{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;min-height:64px;padding-top:env(safe-area-inset-top,0px)}
+.e9o-top{display:grid;grid-template-columns:72px 1fr 72px;align-items:center;gap:8px;min-height:64px;padding-top:env(safe-area-inset-top,0px)}
 .e9o-top-l{justify-self:start;display:flex}
 .e9o-top-r{justify-self:end;display:flex}
-.e9o-top-m{justify-self:center;display:flex}
 .e9o-top .po-ico{color:var(--text-secondary)}
-.e9o-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 0 32px}
-.e9o-foot{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:8px 0 calc(16px + env(safe-area-inset-bottom,0px))}
-.e9o-stack{display:flex;flex-direction:column;align-items:center;width:100%}
-.e9o-foot>.po-btn[data-variant="primary"],.e9o-cta .po-btn[data-variant="primary"]{font-weight:600 !important;letter-spacing:-.005em;box-shadow:inset 0 1px 0 color-mix(in srgb,white 18%,transparent),0 1px 2px color-mix(in srgb,var(--shadow-ink) 14%,transparent),0 12px 24px -12px color-mix(in srgb,var(--accent) 75%,transparent)}
-.e9o-quiet{display:flex;align-items:center;justify-content:center;gap:8px}
-.e9o-quiet .po-btn{--btn-h:44px;--btn-fs:14px;--btn-pad:0 8px;font-weight:500 !important;color:var(--text-secondary) !important}
-.e9o-dot{width:3px;height:3px;border-radius:999px;background:var(--border-strong)}
+.e9o-prog{display:flex;gap:6px;width:100%;max-width:200px;justify-self:center}
+.e9o-prog>i{flex:1;height:4px;border-radius:999px;background:var(--border-subtle);transition:background-color 240ms ${OUT}}
+.e9o-prog>i[data-on="true"]{background:var(--accent)}
+.e9o-later{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;min-height:44px;padding:0 4px;font-size:15px;font-weight:500;color:var(--text-secondary);cursor:pointer;border-radius:8px}
+.e9o-later:hover{color:var(--text-primary)}
+.e9o-later:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.e9o-later:disabled{opacity:.5;cursor:default}
+.e9o-body{flex:1;display:flex;flex-direction:column;padding:16px 0 24px}
+.e9o-foot{position:sticky;bottom:0;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px 0 calc(16px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,transparent,var(--bg-base) 24%)}
+.e9o-stack{display:flex;flex-direction:column;gap:24px;width:100%}
+.e9o-center{align-items:center;text-align:center;justify-content:center;flex:1}
+.e9o-foot>.po-btn[data-variant="primary"]{font-weight:600 !important;box-shadow:${SHADOW}}
 
-/* Τυπογραφία. */
-.e9o-title,.e9o-h{margin:0;font-size:32px;line-height:1.1;font-weight:700;letter-spacing:-.03em;color:var(--text-primary);text-wrap:balance;font-optical-sizing:auto}
-.e9o-h{font-size:30px}
-.e9o-lead{margin:0;max-width:320px;font-size:17px;line-height:1.45;font-weight:400;letter-spacing:-.01em;color:var(--text-secondary);text-wrap:pretty}
-.e9o-steps,.e9o-extra{width:100%;text-align:left}
-.e9o-steps{animation:e9o-rise 280ms ${EXPO} both}
+/* Κεφαλίδα: βήμα, τίτλος, μία πρόταση. */
+.e9o-head{display:flex;flex-direction:column;gap:8px}
+.e9o-step{margin:0;font-size:14px;font-weight:500;color:var(--text-tertiary);font-variant-numeric:tabular-nums}
+.e9o-title{margin:0;font-size:30px;line-height:1.12;font-weight:700;letter-spacing:-.03em;color:var(--text-primary);text-wrap:balance}
+.e9o-title:focus{outline:none}
+.e9o-lead{margin:0;font-size:16px;line-height:1.5;color:var(--text-secondary);text-wrap:pretty}
+.e9o-h2{margin:0 0 12px;font-size:17px;font-weight:600;letter-spacing:-.01em;color:var(--text-primary)}
 
-/* Το σήμα: πλακίδιο εικονιδίου με φως από πάνω αριστερά, δύο πίσω, σκιά επαφής και περιβάλλοντος. */
-.e9o-hero{position:relative;display:grid;place-items:center;width:208px;height:176px}
-.e9o-glow{position:absolute;inset:16px 24px;border-radius:999px;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 16%,transparent),transparent);filter:blur(12px)}
-.e9o-float{position:relative;width:112px;height:112px;animation:e9o-float 6s cubic-bezier(.45,0,.55,1) infinite alternate}
-.e9o-tile{position:absolute;inset:0;border-radius:28px}
-.e9o-tile-l,.e9o-tile-r{background:linear-gradient(165deg,var(--bg-surface) 0%,color-mix(in srgb,var(--accent) 8%,var(--bg-elevated)) 100%);border:1px solid color-mix(in srgb,var(--border-default) 80%,transparent);box-shadow:inset 0 1px 0 color-mix(in srgb,white 60%,transparent),0 1px 2px color-mix(in srgb,var(--shadow-ink) 8%,transparent),0 12px 24px -12px color-mix(in srgb,var(--shadow-ink) 28%,transparent)}
-.e9o-tile-l{transform:translate(-44px,12px) rotate(-14deg) scale(.82)}
-.e9o-tile-r{transform:translate(44px,12px) rotate(14deg) scale(.82)}
-.e9o-tile-f{display:grid;place-items:center;overflow:hidden;color:var(--accent-text);background:linear-gradient(165deg,color-mix(in srgb,var(--accent) 70%,white) 0%,var(--accent) 46%,color-mix(in srgb,var(--accent) 78%,black) 100%);box-shadow:inset 0 0 0 1px color-mix(in srgb,white 14%,transparent),inset 0 1px 0 color-mix(in srgb,white 50%,transparent),inset 0 -2px 4px color-mix(in srgb,black 14%,transparent),0 1px 1px color-mix(in srgb,var(--shadow-ink) 16%,transparent),0 4px 8px -2px color-mix(in srgb,var(--shadow-ink) 14%,transparent),0 16px 32px -12px color-mix(in srgb,var(--accent) 60%,transparent)}
-.e9o-tile-f svg{position:relative;filter:drop-shadow(0 1px 1px color-mix(in srgb,black 22%,transparent))}
-.e9o-sheen{position:absolute;inset:0;background:radial-gradient(120% 80% at 20% 0%,color-mix(in srgb,white 34%,transparent) 0%,transparent 55%),linear-gradient(180deg,color-mix(in srgb,white 10%,transparent),transparent 50%)}
-.e9o-hero[data-tone="warn"] .e9o-tile-f{filter:saturate(.2)}
-.e9o-floor{position:absolute;bottom:4px;left:50%;width:144px;height:24px;margin-left:-72px;border-radius:999px;background:radial-gradient(closest-side,color-mix(in srgb,var(--shadow-ink) 16%,transparent),transparent);filter:blur(4px);animation:e9o-floor 6s cubic-bezier(.45,0,.55,1) infinite alternate}
-.e9o-contact{position:absolute;bottom:12px;left:50%;width:80px;height:8px;margin-left:-40px;border-radius:999px;background:radial-gradient(closest-side,color-mix(in srgb,var(--shadow-ink) 22%,transparent),transparent);filter:blur(2px);animation:e9o-floor 6s cubic-bezier(.45,0,.55,1) infinite alternate}
-@keyframes e9o-float{from{transform:translateY(0)}to{transform:translateY(-6px)}}
-@keyframes e9o-floor{from{transform:scaleX(1);opacity:1}to{transform:scaleX(.9);opacity:.75}}
+/* 1. Ζώνη απόθεσης. */
+.e9o-drop{display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 20px 20px;text-align:center;border-radius:16px;border:1.5px dashed color-mix(in srgb,var(--accent) 45%,var(--border-default));background:color-mix(in srgb,var(--accent) 3%,var(--bg-surface));transition:border-color 160ms ${OUT},background-color 160ms ${OUT}}
+.e9o-drop[data-drag="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--bg-surface))}
+.e9o-drop[data-tone="warn"]{border-color:var(--warning-border,var(--border-strong))}
+.e9o-drop-i{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;color:var(--accent);background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 20%,transparent)}
+.e9o-drop-t{display:flex;flex-direction:column;gap:6px}
+.e9o-drop-t strong{font-size:19px;font-weight:600;letter-spacing:-.015em;color:var(--text-primary)}
+.e9o-drop-t span{font-size:15px;line-height:1.45;color:var(--text-secondary);text-wrap:pretty}
+.e9o-drop .po-btn{width:100%}
+.e9o-drop-f{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text-secondary)}
+.e9o-drop-f svg{color:var(--positive)}
+.e9o-or{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:500;color:var(--text-tertiary)}
+.e9o-or::before,.e9o-or::after{content:"";flex:1;height:1px;background:var(--border-subtle)}
+.e9o-steps,.e9o-extra{width:100%}
+.e9o-where{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:-8px}
+.e9o-where>.po-btn{color:var(--accent) !important;font-weight:600 !important;gap:8px}
+.e9o-addr-f{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:14px;border:1px solid var(--border-subtle);background:var(--bg-surface);box-shadow:${SHADOW}}
+
+/* Γραμμές με βέλος: εναλλακτική του βήματος 1 και πρώτα βήματα του 3. */
+.e9o-row{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:16px;width:100%;min-height:64px;padding:14px 16px;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent;transition:background-color 160ms ${OUT}}
+.e9o-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:14px}
+@media (hover:hover){.e9o-row:hover{background:color-mix(in srgb,var(--text-primary) 3%,transparent)}}
+.e9o-row-card{border-radius:14px;border:1px solid var(--border-subtle);background:var(--bg-surface);box-shadow:${SHADOW}}
+.e9o-row-ico{display:grid;place-items:center;flex-shrink:0;width:40px;height:40px;border-radius:10px;color:var(--text-secondary);background:var(--bg-elevated)}
+.e9o-row-n{display:grid;place-items:center;flex-shrink:0;width:28px;height:28px;border-radius:8px;font-size:14px;font-weight:600;color:var(--accent);background:var(--accent-soft);font-variant-numeric:tabular-nums}
+.e9o-row-t{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.e9o-row-h{font-size:16px;font-weight:600;line-height:1.3;letter-spacing:-.01em;color:var(--text-primary)}
+.e9o-row-s{font-size:14px;line-height:1.4;color:var(--text-secondary);text-wrap:pretty}
+.e9o-row-c{flex-shrink:0;color:var(--text-tertiary);transition:transform 200ms ${OUT}}
+.e9o-row-c[data-open="true"]{transform:rotate(90deg)}
+
+/* 2. Κάρτες ακινήτων. */
+.e9o-cards{display:flex;flex-direction:column;gap:12px}
+.e9o-card{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:14px;border:1px solid var(--border-subtle);background:var(--bg-surface);box-shadow:${SHADOW};animation:e9o-rise 280ms ${EXPO} both}
+.e9o-card+.e9o-card{animation-delay:40ms}
+.e9o-card-h{display:flex;align-items:flex-start;gap:14px}
+.e9o-ico{display:grid;place-items:center;flex-shrink:0;width:48px;height:48px;border-radius:12px;color:var(--accent);background:var(--accent-soft)}
+.e9o-card-t{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.e9o-card-n{font-size:17px;font-weight:600;line-height:1.3;letter-spacing:-.01em}
+.e9o-addr{font-size:12px;font-weight:500;letter-spacing:.05em;color:var(--text-secondary);overflow-wrap:anywhere}
+.e9o-facts{font-size:14px;color:var(--text-tertiary);font-variant-numeric:tabular-nums}
+.e9o-ok{display:grid;place-items:center;flex-shrink:0;width:24px;height:24px;border-radius:999px;color:var(--accent-text);background:var(--accent);opacity:0;transform:scale(.5);transition:opacity 200ms ${OUT},transform 240ms ${OUT}}
+.e9o-ok[data-on="true"]{opacity:1;transform:none}
+.e9o-q{margin:0;font-size:14px;font-weight:500;color:var(--text-secondary)}
+.e9o-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--bg-elevated)}
+.e9o-seg>button{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 8px;border-radius:9px;font-size:15px;font-weight:500;text-align:center;color:var(--text-secondary);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color 160ms ${OUT},color 160ms ${OUT},box-shadow 160ms ${OUT}}
+.e9o-seg>button[aria-pressed="true"]{background:var(--bg-surface);color:var(--text-primary);font-weight:600;box-shadow:0 0 0 1px var(--border-default),${SHADOW}}
+.e9o-seg>button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media (hover:hover){.e9o-seg>button:hover:not([aria-pressed="true"]):not(:disabled){color:var(--text-primary)}}
+.e9o-seg>button:disabled{cursor:default}
+.e9o-note{margin:0;min-height:20px;font-size:14px;line-height:1.45;color:var(--text-secondary)}
+.e9o-limit{margin:0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 4px;font-size:14px;line-height:1.4;color:var(--text-secondary)}
+.e9o-limit .po-btn{--btn-h:44px;--btn-fs:14px;--btn-pad:0 8px;color:var(--accent) !important}
+
+/* 3. Η πρώτη ματιά. */
+.e9o-noa{display:flex;align-items:center;gap:12px}
+.e9o-noa-dot{display:grid;place-items:center;flex-shrink:0;width:44px;height:44px;border-radius:999px;font-size:18px;font-weight:700;color:var(--accent-text);background:var(--accent);box-shadow:0 0 0 6px var(--accent-soft)}
+.e9o-noa-say{margin:0;display:flex;flex-direction:column;gap:2px;padding:12px 16px;border-radius:4px 14px 14px 14px;border:1px solid var(--border-subtle);background:var(--bg-surface);box-shadow:${SHADOW};flex:1;min-width:0}
+.e9o-noa-say strong{font-size:16px;font-weight:600;letter-spacing:-.01em}
+.e9o-noa-say span{font-size:14px;color:var(--text-secondary)}
+.e9o-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.e9o-tile{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:14px;border:1px solid var(--border-subtle);background:var(--bg-surface);box-shadow:${SHADOW};min-width:0}
+.e9o-tile-l{font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--text-tertiary)}
+.e9o-tile-v{font-family:${T.font.num};font-size:24px;line-height:1.15;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--text-primary);overflow-wrap:anywhere}
+.e9o-tile-v[data-muted="true"]{font-family:${T.font.sans};font-size:17px;font-weight:600;color:var(--text-secondary)}
+.e9o-tile-s{font-size:13px;line-height:1.4;color:var(--text-secondary);text-wrap:pretty}
+.e9o-list{list-style:none;margin:0;padding:0;border-radius:14px;border:1px solid var(--border-subtle);background:var(--bg-surface);box-shadow:${SHADOW};overflow:hidden}
+.e9o-list>li+li{border-top:1px solid var(--border-subtle)}
+.e9o-mydata{padding:0 12px 12px}
+.e9o-mydata>section{margin-bottom:0 !important}
 
 /* Ανάγνωση: το αρχείο του χρήστη. */
-.e9o-thumb{position:relative;display:block;width:168px;height:216px;border-radius:14px;overflow:hidden;background:var(--bg-elevated);border:1px solid var(--border-subtle);box-shadow:0 1px 2px color-mix(in srgb,var(--shadow-ink) 10%,transparent),0 16px 40px -16px color-mix(in srgb,var(--shadow-ink) 40%,transparent)}
+.e9o-thumb{position:relative;display:block;width:168px;height:216px;border-radius:14px;overflow:hidden;background:var(--bg-elevated);border:1px solid var(--border-subtle);box-shadow:${SHADOW}}
 .e9o-thumb img{display:block;width:100%;height:100%;object-fit:cover}
 .e9o-scan{position:absolute;left:0;right:0;top:0;bottom:60%;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--accent) 18%,transparent) 85%,var(--accent) 100%);animation:e9o-scan 2s cubic-bezier(.45,0,.55,1) infinite alternate}
 @keyframes e9o-scan{from{transform:translateY(-100%)}to{transform:translateY(150%)}}
-.e9o-file{position:relative;display:flex;align-items:center;gap:16px;width:100%;max-width:320px;padding:16px;border-radius:14px;overflow:hidden;text-align:left;background:var(--bg-surface);border:1px solid var(--border-subtle);box-shadow:0 1px 2px color-mix(in srgb,var(--shadow-ink) 8%,transparent),0 16px 32px -16px color-mix(in srgb,var(--shadow-ink) 28%,transparent)}
+.e9o-file{position:relative;display:flex;align-items:center;gap:16px;width:100%;max-width:320px;padding:16px;border-radius:14px;overflow:hidden;text-align:left;background:var(--bg-surface);border:1px solid var(--border-subtle);box-shadow:${SHADOW}}
 .e9o-file-i{display:grid;place-items:center;flex-shrink:0;width:48px;height:48px;border-radius:10px;color:var(--accent);background:var(--accent-soft)}
 .e9o-file-t{display:flex;flex-direction:column;gap:4px;min-width:0}
 .e9o-file-n{font-size:15px;font-weight:600;line-height:1.3;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -506,103 +613,40 @@ const E9O_CSS = `
 .e9o-file-bar{position:absolute;left:0;bottom:0;height:2px;width:40%;border-radius:999px;background:var(--accent);animation:e9o-bar 1.6s cubic-bezier(.45,0,.55,1) infinite}
 @keyframes e9o-bar{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
 .e9o-sub{font-size:13px;line-height:1.4;color:var(--text-tertiary);font-variant-numeric:tabular-nums}
-.e9o-found{list-style:none;margin:0;padding:0 16px;display:flex;flex-direction:column;width:100%;max-width:320px;text-align:left;border-radius:14px;border:1px solid var(--border-subtle);background:color-mix(in srgb,var(--bg-surface) 60%,transparent)}
-.e9o-found>li{display:flex;align-items:center;gap:12px;min-height:48px;font-size:15px;letter-spacing:-.005em;color:var(--text-tertiary);transition:color 200ms ${OUT}}
+.e9o-found{list-style:none;margin:0;padding:0 16px;display:flex;flex-direction:column;width:100%;max-width:320px;text-align:left;border-radius:14px;border:1px solid var(--border-subtle);background:var(--bg-surface)}
+.e9o-found>li{display:flex;align-items:center;gap:12px;min-height:48px;font-size:15px;color:var(--text-tertiary);transition:color 200ms ${OUT}}
 .e9o-found>li+li{border-top:1px solid var(--border-subtle)}
 .e9o-found>li[data-state="yes"]{color:var(--text-primary)}
 .e9o-found>li[data-state="wait"] svg{color:var(--border-default)}
-.e9o-found-i{color:var(--accent);animation:e9o-pop 320ms ${SPRING} both}
-.e9o-found-n{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums;animation:e9o-rise 240ms ${OUT} both}
-
-/* Πρόοδος: τμήματα με στρογγυλές άκρες, το γέμισμα κυλά από αριστερά. */
-.e9o-prog{display:flex;flex-direction:column;align-items:center;gap:8px}
-.e9o-prog-t{font-size:12px;line-height:1;font-weight:600;letter-spacing:.02em;color:var(--text-secondary);font-variant-numeric:tabular-nums}
-.e9o-prog-bar{display:flex;gap:4px;width:112px}
-.e9o-prog-bar>span{position:relative;flex:1;height:4px;border-radius:999px;overflow:hidden;background:var(--border-subtle)}
-.e9o-prog-bar>span>i{position:absolute;inset:0;border-radius:inherit;background:var(--accent);transform:scaleX(0);transform-origin:left center;transition:transform 360ms ${EXPO},opacity 200ms ${OUT}}
-.e9o-prog-bar>span[data-state="now"]>i{transform:scaleX(.33);opacity:.45}
-.e9o-prog-bar>span[data-state="done"]>i{transform:scaleX(1)}
-
-/* Ένα ακίνητο τη φορά. */
-.e9o-slide{display:flex;flex-direction:column;align-items:center;gap:32px;width:100%}
-.e9o-slide>*{animation:e9o-in-r 420ms ${EXPO} both}
-.e9o-slide>.e9o-grid{animation-delay:40ms}
-.e9o-slide[data-dir="back"]>*{animation-name:e9o-in-l}
-@keyframes e9o-in-r{from{opacity:0;transform:translateX(32px)}to{opacity:1;transform:none}}
-@keyframes e9o-in-l{from{opacity:0;transform:translateX(-32px)}to{opacity:1;transform:none}}
-.e9o-h:focus{outline:none}
-.e9o-meta{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14px;line-height:1.4;font-weight:400;color:var(--text-tertiary);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.e9o-addr{font-size:13px;font-weight:500;letter-spacing:.06em;color:var(--text-secondary)}
-.e9o-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;width:100%}
-.e9o-opt{all:unset;box-sizing:border-box;position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:16px;min-height:128px;padding:16px;border-radius:14px;cursor:pointer;text-align:left;background:linear-gradient(180deg,var(--bg-surface),color-mix(in srgb,var(--bg-surface) 96%,var(--shadow-ink)));border:1px solid var(--border-default);box-shadow:inset 0 1px 0 color-mix(in srgb,white 70%,transparent),0 1px 2px color-mix(in srgb,var(--shadow-ink) 6%,transparent);transition:border-color 160ms ${OUT},background-color 160ms ${OUT},box-shadow 200ms ${OUT},transform 200ms ${OUT};-webkit-tap-highlight-color:transparent}
-.e9o-opt-i{display:grid;place-items:center;width:40px;height:40px;margin:-8px 0 0 -8px;border-radius:10px;color:var(--text-secondary);transition:color 160ms ${OUT},background-color 160ms ${OUT}}
-.e9o-opt-l{font-size:15px;line-height:1.25;font-weight:600;letter-spacing:-.01em;color:var(--text-primary)}
-.e9o-opt-tick{position:absolute;top:16px;right:16px;display:grid;place-items:center;width:20px;height:20px;border-radius:999px;color:var(--accent-text);background:var(--accent);box-shadow:0 2px 6px -1px color-mix(in srgb,var(--accent) 60%,transparent);opacity:0;transform:scale(.4)}
-@media (hover:hover){
-  .e9o-opt:hover:not(:disabled){transform:translateY(-1px);border-color:var(--border-strong);box-shadow:inset 0 1px 0 color-mix(in srgb,white 70%,transparent),0 1px 2px color-mix(in srgb,var(--shadow-ink) 6%,transparent),0 12px 24px -12px color-mix(in srgb,var(--shadow-ink) 30%,transparent)}
-  .e9o-opt:hover:not(:disabled) .e9o-opt-i{color:var(--text-primary)}
-}
-.e9o-opt:active:not(:disabled){transform:scale(.97);transition-duration:80ms;box-shadow:inset 0 1px 2px color-mix(in srgb,var(--shadow-ink) 12%,transparent)}
-.e9o-opt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.e9o-opt[aria-pressed="true"]{border-color:var(--accent);background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 10%,var(--bg-surface)),color-mix(in srgb,var(--accent) 4%,var(--bg-surface)));box-shadow:inset 0 0 0 1px var(--accent),0 8px 20px -12px color-mix(in srgb,var(--accent) 60%,transparent);animation:e9o-spring 320ms ${SPRING}}
-.e9o-opt[aria-pressed="true"] .e9o-opt-i{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
-.e9o-opt[aria-pressed="true"] .e9o-opt-tick{opacity:1;transform:none;animation:e9o-tick 360ms ${SPRING} both}
-.e9o-opt:disabled{cursor:default}
-@keyframes e9o-spring{0%{transform:scale(.97)}55%{transform:scale(1.015)}100%{transform:scale(1)}}
-@keyframes e9o-tick{0%{opacity:0;transform:scale(.4)}60%{opacity:1;transform:scale(1.15)}100%{opacity:1;transform:scale(1)}}
-.e9o-cta{display:grid;grid-template-rows:1fr;transition:grid-template-rows 320ms ${EXPO},opacity 240ms ${OUT}}
-.e9o-cta-in{min-height:0;overflow:hidden;padding:0 16px 24px;margin:0 -16px -24px}
-.e9o-cta[data-show="false"]{grid-template-rows:0fr;opacity:0;visibility:hidden}
-.e9o-cta[data-show="false"] .e9o-cta-in{padding-bottom:0;margin-bottom:0}
-.e9o-limit{margin:0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 4px;font-size:14px;line-height:1.4;color:var(--text-secondary)}
-.e9o-limit .po-btn{--btn-h:44px;--btn-fs:14px;--btn-pad:0 8px;color:var(--accent) !important}
-
-/* «Έτοιμα.» */
-.e9o-done{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:24px;width:100%;padding:16px 0;border-radius:14px}
-.e9o-done:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
-.e9o-check{position:relative;display:grid;place-items:center;width:80px;height:80px;border-radius:999px;color:var(--accent-text);background:linear-gradient(165deg,color-mix(in srgb,var(--accent) 80%,white),var(--accent) 60%);box-shadow:inset 0 1px 0 color-mix(in srgb,white 40%,transparent),0 0 0 8px var(--accent-soft),0 16px 32px -12px color-mix(in srgb,var(--accent) 70%,transparent);animation:e9o-pop 440ms ${SPRING} both}
-.e9o-check svg{position:relative}
-.e9o-check path{stroke-dasharray:24;stroke-dashoffset:24;animation:e9o-draw 320ms ${EXPO} 220ms forwards}
-.e9o-check-ring{position:absolute;inset:0;border-radius:inherit;border:2px solid var(--accent);opacity:0;animation:e9o-ring 720ms ${EXPO} 120ms}
-@keyframes e9o-ring{0%{opacity:.5;transform:scale(1)}100%{opacity:0;transform:scale(1.6)}}
-@keyframes e9o-draw{to{stroke-dashoffset:0}}
-@keyframes e9o-pop{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:scale(1)}}
+.e9o-found-i{color:var(--accent)}
+.e9o-found-n{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
 @keyframes e9o-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.e9o-done-t{animation:e9o-rise 360ms ${EXPO} 240ms both}
-.e9o-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:360px;animation:e9o-rise 360ms ${EXPO} 340ms both}
-.e9o-chip{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:500;letter-spacing:-.005em;color:var(--text-primary);background:var(--bg-surface);border:1px solid var(--border-subtle);box-shadow:0 1px 2px color-mix(in srgb,var(--shadow-ink) 6%,transparent)}
-.e9o-chip svg{color:var(--accent)}
-.e9o-chip-n{font-weight:600;font-variant-numeric:tabular-nums;color:var(--text-tertiary)}
 
-/* Σκοτεινό: το φως έρχεται από το περίγραμμα, όχι από λευκές ανταύγειες. */
-[data-mode="dark"] .e9o-tile-l,[data-mode="dark"] .e9o-tile-r{background:linear-gradient(165deg,color-mix(in srgb,var(--accent) 10%,var(--bg-elevated)),var(--bg-surface));border-color:color-mix(in srgb,var(--accent) 18%,var(--border-subtle));box-shadow:inset 0 1px 0 color-mix(in srgb,white 8%,transparent),0 12px 24px -12px color-mix(in srgb,black 80%,transparent)}
-[data-mode="dark"] .e9o-tile-f{background:linear-gradient(165deg,color-mix(in srgb,var(--accent) 88%,white) 0%,var(--accent) 40%,color-mix(in srgb,var(--accent) 62%,var(--bg-base)) 100%);box-shadow:inset 0 0 0 1px color-mix(in srgb,white 18%,transparent),inset 0 1px 0 color-mix(in srgb,white 45%,transparent),inset 0 -2px 4px color-mix(in srgb,black 20%,transparent),0 4px 8px -2px color-mix(in srgb,black 60%,transparent),0 16px 40px -12px color-mix(in srgb,var(--accent) 45%,transparent)}
-[data-mode="dark"] .e9o-glow{background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 24%,transparent),transparent)}
-[data-mode="dark"] .e9o-floor{background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 22%,transparent),transparent)}
-[data-mode="dark"] .e9o-contact{background:radial-gradient(closest-side,color-mix(in srgb,black 80%,transparent),transparent)}
-[data-mode="dark"] .e9o-opt{background:linear-gradient(180deg,color-mix(in srgb,white 3%,var(--bg-surface)),var(--bg-surface));border-color:var(--border-subtle);box-shadow:inset 0 1px 0 color-mix(in srgb,white 5%,transparent),0 1px 2px color-mix(in srgb,black 40%,transparent)}
-[data-mode="dark"] .e9o-opt[aria-pressed="true"]{border-color:var(--accent);background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 16%,var(--bg-surface)),color-mix(in srgb,var(--accent) 6%,var(--bg-surface)));box-shadow:inset 0 0 0 1px var(--accent),0 8px 24px -12px color-mix(in srgb,var(--accent) 45%,transparent)}
-[data-mode="dark"] .e9o-file,[data-mode="dark"] .e9o-chip{box-shadow:inset 0 1px 0 color-mix(in srgb,white 5%,transparent)}
+[data-mode="dark"] .e9o-card,[data-mode="dark"] .e9o-tile,[data-mode="dark"] .e9o-list,[data-mode="dark"] .e9o-row-card,[data-mode="dark"] .e9o-noa-say,[data-mode="dark"] .e9o-file{box-shadow:none}
 
 /* Υπολογιστής: η στήλη σε κάρτα, στο κέντρο ενός ήρεμου καμβά. */
 @media (min-width:641px){
-  .e9o[data-full="true"]{align-items:center;justify-content:center;padding:48px 24px;background:radial-gradient(1200px 600px at 50% -10%,color-mix(in srgb,var(--accent) 8%,transparent),transparent 60%),var(--bg-base)}
-  .e9o[data-full="true"] .e9o-canvas{max-width:480px;min-height:min(640px,calc(100dvh - 96px));padding:8px 32px 24px;border-radius:24px;background:var(--bg-surface);border:1px solid var(--border-subtle);box-shadow:inset 0 1px 0 color-mix(in srgb,white 6%,transparent),0 1px 2px color-mix(in srgb,var(--shadow-ink) 6%,transparent),0 24px 64px -24px color-mix(in srgb,var(--shadow-ink) 28%,transparent)}
-  .e9o[data-full="true"] .e9o-opt{background:linear-gradient(180deg,var(--bg-surface),color-mix(in srgb,var(--bg-base) 70%,var(--bg-surface)))}
-  .e9o[data-full="true"] .e9o-file,.e9o[data-full="true"] .e9o-chip{background:var(--bg-base)}
-  [data-mode="dark"] .e9o[data-full="true"] .e9o-opt{background:linear-gradient(180deg,color-mix(in srgb,white 4%,var(--bg-surface)),var(--bg-surface))}
-  .e9o[data-full="true"] .e9o-opt[aria-pressed="true"]{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 10%,var(--bg-surface)),color-mix(in srgb,var(--accent) 4%,var(--bg-surface)))}
+  .e9o[data-full="true"]{align-items:center;justify-content:center;padding:48px 24px}
+  .e9o[data-full="true"] .e9o-canvas{max-width:520px;min-height:min(680px,calc(100dvh - 96px));padding:8px 32px 24px;border-radius:24px;background:var(--bg-surface);border:1px solid var(--border-subtle);box-shadow:0 1px 2px color-mix(in srgb,var(--shadow-ink) 6%,transparent),0 24px 48px -24px color-mix(in srgb,var(--shadow-ink) 18%,transparent)}
+  .e9o[data-full="true"] .e9o-foot{background:linear-gradient(180deg,transparent,var(--bg-surface) 24%)}
+  .e9o[data-full="true"] .e9o-card,.e9o[data-full="true"] .e9o-tile,.e9o[data-full="true"] .e9o-list,.e9o[data-full="true"] .e9o-row-card,.e9o[data-full="true"] .e9o-noa-say{background:var(--bg-base);box-shadow:none}
+  .e9o[data-full="true"] .e9o-seg{background:var(--bg-surface)}
+  .e9o-seg{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .e9o-seg>button{font-size:14px;padding:0 4px}
 }
 @media (max-width:359px){
-  .e9o-title{font-size:28px}
-  .e9o-h{font-size:26px}
-  .e9o-hero{transform:scale(.86)}
-  .e9o-grid{gap:8px}
-  .e9o-opt{min-height:112px}
+  .e9o-title{font-size:26px}
+  .e9o-tiles{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){
   .e9o *,.e9o *::before,.e9o *::after{animation-duration:1ms !important;animation-delay:0ms !important;animation-iteration-count:1 !important;transition-duration:1ms !important}
-  .e9o-float,.e9o-floor,.e9o-contact,.e9o-scan,.e9o-file-bar,.e9o-check-ring{animation:none !important}
+  .e9o-scan,.e9o-file-bar{animation:none !important}
   .e9o-scan{opacity:.35;transform:translateY(60%)}
 }
 `;
+
+// Ξεχωριστό συστατικό, όχι συνάρτηση που καλείται στο render: ο μεταγλωττιστής
+// του React θεωρεί ότι μια κλήση με όρισμα που αγγίζει ref διαβάζει το ref.
+function Later({ label, onClick, disabled = false }: { label: string; onClick: () => void; disabled?: boolean }) {
+  return <button type="button" className="e9o-later" onClick={onClick} disabled={disabled}>{label}</button>;
+}

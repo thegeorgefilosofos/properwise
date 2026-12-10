@@ -112,7 +112,7 @@ export function MyaadeSteps({ en }: {
   const d = AADE_DESTINATIONS.enfia;
   const crumbs = d.steps.slice(0, 3);
   const items: ReactNode[] = [
-    <a key="login" href={d.url} target="_blank" rel="noopener noreferrer" className="po-tap-inline" style={{ color: 'var(--accent)', fontWeight: 600 }}>{en ? en.login : 'Σύνδεση με TAXISnet'}</a>,
+    <a key="login" href={d.url} target="_blank" rel="noopener noreferrer" className="po-tap-inline" style={{ color: 'var(--accent)', fontWeight: 600 }}>{en ? en.login : 'Συνδέσου στο myAADE'}</a>,
     <span key="path" lang={en ? 'el' : undefined} style={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', columnGap: T.sp.xs }}>
       {crumbs.map((c, i) => (
         <Fragment key={c}>
