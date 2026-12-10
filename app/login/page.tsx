@@ -8,7 +8,6 @@ import { authClient, mayHaveSession } from '@/lib/supabase/lazy';
 import { secondStepPending, MFA_SAY as MFA_SAY_EL } from '@/lib/auth/mfa';
 import Link from 'next/link'
 import AlreadySignedIn from '../AlreadySignedIn'
-import { AuthMobileBrand } from '../AuthMobileBrand'
 import PasswordEye from '../PasswordEye'
 import GoogleButton, { useEmailFirst } from '../GoogleButton'
 import { BackLink } from '../BackLink'
@@ -322,9 +321,9 @@ export default function LoginPage() {
     fontFamily: 'inherit', transition: 'border-color .15s',
   }
 
-  // Το περίγραμμα των δύο στηλών, ο σύνδεσμος παράκαμψης και το πάνελ
-  // (AuthAside) ζουν στο layout.tsx, στον διακομιστή. Εδώ μένει μόνο ό,τι έχει
-  // κατάσταση: η στήλη της φόρμας.
+  // Το πλαίσιο και ο σύνδεσμος παράκαμψης (app/AuthFrame.tsx) ζουν στο
+  // layout.tsx, στον διακομιστή. Εδώ μένει μόνο ό,τι έχει κατάσταση: η στήλη
+  // της φόρμας.
   //
   // ── ΤΟ ΠΕΡΙΕΧΟΜΕΝΟ ΕΙΝΑΙ <main> ΚΑΙ ΛΕΓΕΤΑΙ ─────────────────────────────
   // Μετρημένο: `document.querySelectorAll('main').length === 0` και καμία
@@ -332,14 +331,13 @@ export default function LoginPage() {
   // να πηδήξει στο κύριο μέρος — έπρεπε να διασχίσει ολόκληρη τη στήλη
   // παρουσίασης κάθε φορά.
   return (
-    <main id="main" className="auth-main" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '48px 40px' }}>
+    <main id="main" className="auth-main">
       {/* ── ΤΟ ΔΕΥΤΕΡΟ ΒΗΜΑ ΣΕ ΜΙΑ ΣΤΗΛΗ (09/11/2026) ─────────────────────
           Στον υπολογιστή το πεδίο του κωδικού είχε 200 πλάτος και το κουμπί
           από κάτω 460: δύο δεξιές ακμές, η μία στη μέση της στήλης. Τώρα η
           στήλη του βήματος είναι 420 και πεδίο, κουμπί και βοήθεια πιάνουν
           όλο το πλάτος της, όπως στο βήμα κωδικού της Google ή της Apple. */}
       <div className="auth-form" style={factorId ? { maxWidth: 420 } : undefined}>
-        <AuthMobileBrand />
         {/* ── ΤΡΕΙΣ ΚΑΤΑΣΤΑΣΕΙΣ, ΜΙΑ ΦΟΡΜΑ ─────────────────────────────────
             ΤΟ ΔΕΥΤΕΡΟ ΒΗΜΑ ΔΕΝ ΠΗΡΕ ΔΙΚΗ ΤΟΥ ΦΟΡΜΑ, ΕΠΙΤΗΔΕΣ. Μια δεύτερη θα
             σήμαινε δεύτερο κουμπί υποβολής ζωγραφισμένο στο χέρι, δηλαδή
@@ -356,7 +354,7 @@ export default function LoginPage() {
             αριστερό πάνελ, που κρύβεται κάτω από τις 900 και δεν ήταν καν
             σύνδεσμος. Όποιος άνοιγε τη Σύνδεση από την αρχική έμενε εκεί. */}
         <BackLink home locale={locale} />
-        <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em', margin: '0 0 6px' }}>
+        <h1 style={{ fontSize: 28, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.035em', margin: '0 0 6px' }}>
           {factorId ? (L ? L.mfaTitle : 'Επαλήθευση δύο βημάτων') : (L ? L.title : 'Καλώς όρισες ξανά')}
         </h1>
         <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: '0 0 24px', lineHeight: 1.5 }}>

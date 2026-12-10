@@ -10,7 +10,6 @@ import { leaveDevice } from '@/lib/localPrivacy'
 import { authClient, mayHaveSession } from '@/lib/supabase/lazy';
 import Link from 'next/link'
 import AlreadySignedIn from '../AlreadySignedIn'
-import { AuthMobileBrand } from '../AuthMobileBrand'
 import PasswordEye from '../PasswordEye'
 import GoogleButton, { useEmailFirst } from '../GoogleButton'
 import { countSignupStep } from '@/lib/analytics/signupFunnel'
@@ -45,8 +44,8 @@ import { fmtFor } from '@/lib/core/format'
 // ήδη κάθε νομικό στοιχείο.
 
 // ═══════════════════════════════════════════════════════════════════════════
-// Εγγραφή, στα χρώματα του app (design tokens, theme-aware). Κοινό marketing
-// panel (AuthAside) με Σύνδεση/Επαναφορά. Google-first, με email ως δεύτερη οδό.
+// Εγγραφή, στα χρώματα του app (design tokens, theme-aware). Κοινό πλαίσιο
+// (app/AuthFrame.tsx) με Σύνδεση/Επαναφορά. Google-first, με email ως δεύτερη οδό.
 // Ο έλεγχος ισχύος κωδικού είναι κοινός (lib/auth/password) με επαναφορά/ρυθμίσεις.
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -671,13 +670,12 @@ export default function SignupPage() {
     : ''
 
   return (
-    // Το περίγραμμα των δύο στηλών και το πάνελ αριστερά αποδίδονται στον
-    // διακομιστή, στο layout.tsx: εδώ ζει μόνο ό,τι έχει κατάσταση.
+    // Το πλαίσιο (κεφαλίδα, χαρτί σχεδίου, γραμμή εμπιστοσύνης) αποδίδεται στον
+    // διακομιστή, στο layout.tsx (app/AuthFrame.tsx): εδώ ζει μόνο ό,τι έχει κατάσταση.
     // ── ΤΟ ΠΕΡΙΕΧΟΜΕΝΟ ΕΙΝΑΙ <main> ΚΑΙ ΛΕΓΕΤΑΙ ─────────────────────────
     // Μετρημένο: καμία περιοχή στο προσβάσιμο δέντρο, ούτε ένα <main>.
-      <main id="main" className="auth-main" style={{ flex: 1, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: 'var(--auth-top) 40px 48px' }}>
+      <main id="main" className="auth-main">
         <div className="auth-form">
-          <AuthMobileBrand />
           {needsConsent ? (
             /* Ηρθε από τη σύνδεση με Google, ο λογαριασμός δημιουργήθηκε και οι
                Οροι δεν έχουν γίνει ποτέ δεκτοί. Δεν προχωρά χωρίς ρητή αποδοχή
@@ -688,7 +686,7 @@ export default function SignupPage() {
                   Google μόνο και μόνο για να δει τι είναι αυτό, χρειάζεται
                   έξοδο που δεν του ζητά να αποφασίσει τίποτα. */}
               <BackLink home locale={locale} />
-              <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em', margin: '0 0 8px' }}>{S ? S.oneMore : 'Ένα βήμα ακόμη'}</h1>
+              <h1 style={{ fontSize: 28, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.035em', margin: '0 0 8px' }}>{S ? S.oneMore : 'Ένα βήμα ακόμη'}</h1>
               <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '0 0 20px' }}>
                 {S ? S.oauthConsent[0] : 'Πριν συνεχίσεις με το '}<strong style={{ color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>{needsConsent}</strong>{S ? S.oauthConsent[1] : ', χρειάζεται να αποδεχτείς τους Όρους χρήσης και να διαβάσεις την Πολιτική απορρήτου.'}
               </p>
@@ -792,18 +790,19 @@ export default function SignupPage() {
               {/* Το γραφείο δεν πληρώνει και δεν έχει δοκιμή: η ετικέτα της δοκιμής δεν το αφορά. */}
               {/* Από την έρευνα ιδιοκτητών: η δοκιμή της έρευνας, από το billingWords. */}
               {!chosenPlan && !firm && eyebrow && <div className="lp-eyebrow" style={{ marginBottom: 10 }}>{eyebrow}</div>}
-              <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em', lineHeight: 1.2, margin: '0 0 8px' }}>{S ? S.title : 'Δημιουργία λογαριασμού'}</h1>
+              <h1 style={{ fontSize: 28, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.035em', lineHeight: 1.2, margin: '0 0 8px' }}>{S ? S.title : 'Δημιουργία λογαριασμού'}</h1>
               <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: '0 0 24px' }}>
                 {S ? S.haveAccount : 'Έχεις ήδη λογαριασμό;'}{' '}
                 <Link href={`${localHref(locale, '/login')}${carried(query)}`} className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>{S ? S.login : 'Σύνδεση'}</Link>
               </p>
-              {/* Η ΑΞΙΑ, ΣΕ ΜΙΑ ΓΡΑΜΜΗ, ΕΚΕΙ ΠΟΥ ΚΡΥΒΕΤΑΙ ΤΟ ΠΑΝΕΛ (13.11.2026). Κάτω από
-                  τα 860 το AuthAside δεν φαίνεται και η σελίδα ζητούσε email
-                  και κωδικό χωρίς να λέει ούτε μία φορά τι παίρνεις. Το κείμενο
-                  βγαίνει από τις στήλες του πάνελ (AuthAside.tsx). */}
-              <p className="auth-mobile-only" style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.5, margin: '-12px 0 20px', textWrap: 'pretty' }}>
+              {/* Η ΑΞΙΑ, ΣΕ ΜΙΑ ΓΡΑΜΜΗ (13.11.2026). Χωρίς αυτήν η σελίδα ζητούσε
+                  email και κωδικό χωρίς να λέει ούτε μία φορά τι παίρνεις. Ως
+                  10/12/2026 φαινόταν μόνο στο κινητό, όπου κρυβόταν το σκούρο
+                  πάνελ· το πάνελ έφυγε (app/AuthFrame.tsx), οπότε φαίνεται σε
+                  κάθε πλάτος. Όχι στο γραφείο: δεν καταχωρεί δικά του ακίνητα. */}
+              {!firm && <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.5, margin: '-12px 0 20px', textWrap: 'pretty' }}>
                 {S ? S.value : 'Τα ακίνητά σου σε τάξη: λογαριασμοί, μισθώσεις και προθεσμίες σε μία οθόνη.'}
-              </p>
+              </p>}
               {/* Η ΕΦΑΡΜΟΓΗ ΕΙΝΑΙ ΕΛΛΗΝΙΚΗ: η αγγλική εγγραφή το λέει πριν, ήσυχα. */}
               {S && <p style={{ fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.5, margin: '-14px 0 24px' }}>{S.appLanguage}</p>}
 

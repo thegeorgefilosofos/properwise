@@ -4,7 +4,6 @@ import { useState, useEffect, useSyncExternalStore } from 'react'
 import { authClient } from '@/lib/supabase/lazy';
 import { leaveDevice } from '@/lib/localPrivacy'
 import Link from 'next/link'
-import { AuthMobileBrand } from '../AuthMobileBrand'
 import PasswordEye from '../PasswordEye'
 import { checkPassword, PASSWORD_MIN_HINT, PASSWORD_MIN_LABEL, PASSWORD_MSG } from '@/lib/auth/password'
 import PasswordStrength from '@/components/PasswordStrength'
@@ -22,7 +21,7 @@ import { captchaOptions } from '@/lib/auth/captcha'
 // Επαναφορά κωδικού, δύο καταστάσεις:
 //  • request: ο χρήστης δίνει email → στέλνουμε σύνδεσμο επαναφοράς.
 //  • update:  ο χρήστης ήρθε από τον σύνδεσμο (PASSWORD_RECOVERY) → ορίζει νέο κωδικό.
-// Ίδιο «δωμάτιο» με Σύνδεση/Εγγραφή (κοινό AuthAside).
+// Ίδιο πλαίσιο με Σύνδεση/Εγγραφή (app/AuthFrame.tsx).
 // ═══════════════════════════════════════════════════════════════════════════
 
 type Mode = 'checking' | 'request' | 'sent' | 'update' | 'done'
@@ -174,7 +173,7 @@ export default function ResetPasswordPage() {
   )
 
   // Τυποποιημένες επικεφαλίδες/υποκείμενα, ίδια ακριβώς με Σύνδεση/Εγγραφή.
-  const h2s: React.CSSProperties = { fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em', margin: '0 0 8px' }
+  const h2s: React.CSSProperties = { fontSize: 28, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.035em', margin: '0 0 8px' }
   const subs: React.CSSProperties = { fontSize: 14, color: 'var(--text-secondary)', margin: '0 0 24px', lineHeight: 1.6 }
 
   const successIcon = (
@@ -183,13 +182,11 @@ export default function ResetPasswordPage() {
     </div>
   )
 
-  // Το περίγραμμα των δύο στηλών, ο σύνδεσμος παράκαμψης και το πάνελ
-  // (AuthAside) ζουν στο layout.tsx, στον διακομιστή, όπως στη Σύνδεση και στην
-  // Εγγραφή. Εδώ μένει μόνο ό,τι έχει κατάσταση: το <main> της φόρμας.
+  // Το πλαίσιο και ο σύνδεσμος παράκαμψης (app/AuthFrame.tsx) ζουν στο
+  // layout.tsx, στον διακομιστή, όπως στη Σύνδεση και στην Εγγραφή. Εδώ μένει μόνο ό,τι έχει κατάσταση: το <main> της φόρμας.
   return (
-    <main id="main" className="auth-main" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '48px 40px' }}>
+    <main id="main" className="auth-main">
       <div className="auth-form">
-        <AuthMobileBrand />
 
         {mode === 'checking' && (
           <>

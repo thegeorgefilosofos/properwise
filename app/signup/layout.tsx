@@ -21,8 +21,7 @@ import { TRIAL_PLAN } from '@/lib/billing/entitlements';
 import { signupCta } from '@/lib/billing/trialOffer';
 import { billingWords, SURVEY_TRIAL_WORDS } from '@/lib/legal/billingWords';
 import { PlanTermsProvider, type SignupCtas } from './PlanTerms';
-import { T } from '@/components/tokens';
-import AuthAside from '../AuthAside';
+import AuthFrame from '../AuthFrame';
 
 // ΤΟ «ΧΩΡΙΣ ΚΑΡΤΑ» ΕΦΥΓΕ ΓΙΑΤΙ ΕΠΑΨΕ ΝΑ ΙΣΧΥΕΙ. Μετά την επιβεβαίωση του email
 // ο νέος λογαριασμός προσγειώνεται στο ταμείο και δίνει κάρτα. Η περιγραφή
@@ -64,7 +63,7 @@ const ctas = Object.fromEntries([
   ...PLAN_ORDER.map(id => [id, signupCta(id)]),
 ]) as SignupCtas;
 
-// ═══ ΤΟ ΠΕΡΙΓΡΑΜΜΑ ΚΑΙ ΤΟ ΠΑΝΕΛ ΑΠΟΔΙΔΟΝΤΑΙ ΕΔΩ, ΣΤΟΝ ΔΙΑΚΟΜΙΣΤΗ ═══════════
+// ═══ ΤΟ ΠΛΑΙΣΙΟ ΑΠΟΔΙΔΕΤΑΙ ΕΔΩ, ΣΤΟΝ ΔΙΑΚΟΜΙΣΤΗ ═══════════════════════════
 // ΜΕΤΡΗΜΕΝΟ (07.10.2026, scripts/perf-budget.mjs). Το αρχικό JS της εγγραφής
 // ήταν 182,5 KB με 1,7 KB περιθώριο ως το όριο. Η σελίδα είναι `'use client'`
 // και ζωγράφιζε μόνη της και το πάνελ αριστερά (AuthAside): κείμενο χωρίς
@@ -75,31 +74,9 @@ export default function SignupLayout({ children }: { children: ReactNode }) {
   const words = billingWords();
   return (
     <PlanTermsProvider value={{ planTerms: words.signupPlanTerms, trialBadge: words.trialBadge, surveyBadge: SURVEY_TRIAL_WORDS.signupBadge, ctas }}>
-      {/* ΜΙΑ ΕΥΘΕΙΑ ΓΙΑ ΤΙΣ ΔΥΟ ΣΤΗΛΕΣ (01.10.2026, `auth-top` στο globals.css).
-          Κεντραρισμένες κάθετα, η φόρμα της εγγραφής (ψηλότερη από της
-          σύνδεσης) ξεκινούσε στα 150 και το σώμα του πάνελ στα 265. Στη
-          σύνδεση, με φόρμα κοντή, έπεφταν και οι δύο στα 247 κατά τύχη. Εδώ
-          ξεκινούν από την ίδια ευθεία, επίτηδες. */}
-      <div data-mode="dark" className="auth-split auth-pub auth-top" style={{ minHeight: '100vh', background: 'var(--bg-base)', display: 'flex', fontFamily: T.font.sans }}>
-
-        <a href="#main" className="skip-link">Μετάβαση στη φόρμα</a>
-
-        {/* LEFT, κοινό marketing panel (AuthAside) */}
-        {/* «Λογαριασμός» ήταν και ο χρήστης και το χαρτί της ΔΕΗ, στην ίδια
-            πρόταση. Εδώ μένει μόνο το χαρτί.
-            ΟΧΙ «ΕΝΑ ΑΚΙΝΗΤΟ» (27.09.2026). Το «Ένα ακίνητο, για αρχή.» απέκλειε
-            όποιον έχει δύο και περισσότερα, δηλαδή τους πελάτες των πακέτων με
-            πολλά ακίνητα. Και σε μία γραμμή, όπως ζήτησε ο ιδιοκτήτης. */}
-        <AuthAside
-          headline="Τα ακίνητά σου,"
-          accent="σε τάξη."
-          oneLine
-          sub="Πρόσθεσε τα ακίνητά σου και φωτογράφισε τον πρώτο λογαριασμό ρεύματος ή νερού. Τα υπόλοιπα συμπληρώνονται στην πορεία."
-        />
-
-        {/* RIGHT, form: το <main> της σελίδας */}
-        {children}
-      </div>
+      {/* Το πλαίσιο της αρχικής C (app/AuthFrame.tsx): κεφαλίδα, χαρτί σχεδίου,
+          φόρμα στο κέντρο, γραμμή εμπιστοσύνης. Η σελίδα κρατά μόνο το <main>. */}
+      <AuthFrame locale="el">{children}</AuthFrame>
     </PlanTermsProvider>
   );
 }

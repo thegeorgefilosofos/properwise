@@ -84,7 +84,7 @@ export default async function HomeLanding({ locale, description, pageName }: { l
       <a href="#main" className="skip-link">{c.skip}</a>
       <div className="lp-readbar" aria-hidden="true" />
 
-      <HomeNav locale={locale} loggedIn={loggedIn} dashboard={c.dashboard} howId={c.steps.id} />
+      <HomeNav locale={locale} loggedIn={loggedIn} dashboard={c.dashboard} home />
 
       <main id="main">{body(<>
 

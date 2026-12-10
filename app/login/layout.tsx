@@ -8,8 +8,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { siteUrl } from '@/lib/core/site';
 import { publicMetadata } from '../publicMetadata';
-import { T } from '@/components/tokens';
-import AuthAside from '../AuthAside';
+import AuthFrame from '../AuthFrame';
 
 // Δικό της og:url, όπως η εγγραφή: αλλιώς ένας σύνδεσμος σύνδεσης που
 // κοινοποιείται δείχνει και ανοίγει την αρχική.
@@ -22,22 +21,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-// ═══ ΤΟ ΠΕΡΙΓΡΑΜΜΑ ΚΑΙ ΤΟ ΠΑΝΕΛ ΑΠΟΔΙΔΟΝΤΑΙ ΕΔΩ, ΣΤΟΝ ΔΙΑΚΟΜΙΣΤΗ ═══════════
-// Οπως στην εγγραφή (app/signup/layout.tsx). Η σελίδα είναι `'use client'` και
-// ζωγράφιζε μόνη της και το πάνελ αριστερά: κείμενο χωρίς καμία κατάσταση, που
-// κατέβαινε ως JS για να ξαναγίνει το HTML που είχε ήδη στείλει ο διακομιστής.
-// Η σελίδα κρατά μόνο το <main>. Το DOM είναι το ίδιο με πριν.
+// ═══ ΤΟ ΠΛΑΙΣΙΟ ΑΠΟΔΙΔΕΤΑΙ ΕΔΩ, ΣΤΟΝ ΔΙΑΚΟΜΙΣΤΗ ═══════════════════════════
+// Η σελίδα είναι `'use client'` και κρατά μόνο το <main>. Κεφαλίδα, χαρτί
+// σχεδίου και γραμμή εμπιστοσύνης είναι στο app/AuthFrame.tsx, κοινά με την
+// εγγραφή και την επαναφορά, στις δύο γλώσσες.
 export default function LoginLayout({ children }: { children: ReactNode }) {
-  return (
-    <div data-mode="dark" className="auth-split auth-pub" style={{ minHeight: '100vh', background: 'var(--bg-base)', display: 'flex', fontFamily: T.font.sans }}>
-
-      <a href="#main" className="skip-link">Μετάβαση στη φόρμα</a>
-
-      {/* LEFT, κοινό marketing panel (AuthAside) */}
-      <AuthAside />
-
-      {/* RIGHT, form: το <main> της σελίδας */}
-      {children}
-    </div>
-  );
+  return <AuthFrame locale="el">{children}</AuthFrame>;
 }

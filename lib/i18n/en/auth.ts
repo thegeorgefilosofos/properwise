@@ -9,8 +9,6 @@
 import { PASSWORD_MIN_LENGTH } from '@/lib/auth/password';
 import { TRIAL_DAYS } from '@/lib/billing/plans';
 import { captureError, worthReporting } from '@/lib/observability/report';
-import { declarationYear } from '@/lib/core/declarationYear';
-import { athensToday } from '@/lib/core/time';
 import { APP_LANGUAGE_EN } from './appScreens';
 
 export const AUTH_EN = {
@@ -161,32 +159,10 @@ export const AUTH_EN = {
   },
 };
 
-// ── Η αριστερή στήλη των τριών οθονών (app/AuthAside.tsx) ──────────────────
-export const ASIDE_EN = {
-  foot: 'Designed for the Greek property market',
-  login: {
-    headline: 'Your Greek property,', accent: 'without a drawer full of paper.',
-    sub: 'Income, expenses, leases and taxes, for one property or a whole portfolio in Greece.',
-    pillars: () => [
-      { label: 'From photo to the right place', text: 'Photograph a bill, lease or insurance policy. The app reads it, you check the details, and it is filed.' },
-      { label: 'Noa, by voice or text', text: 'Ask in English and get answers from your own property data.' },
-      { label: 'Your finances, clearly', text: `Yield, bills, deadlines and ${declarationYear(athensToday())} taxes, on one screen.` },
-    ],
-  },
-  signup: {
-    headline: 'Your properties,', accent: 'in order.',
-    sub: 'Add your properties and photograph your first electricity or water bill. The rest fills in as you go.',
-  },
-  reset: {
-    headline: 'A new password,', accent: 'the same data.',
-    sub: 'Forgot your password? Set a new one and your data stays exactly as you left it.',
-    pillars: [
-      { label: 'Other sessions are closed', text: 'With a new password, every other device on the account is signed out. Only the device where you changed it stays signed in.' },
-      { label: 'Your data stays untouched', text: 'Properties, documents and transactions stay as you left them. Only the way you sign in changes.' },
-    ],
-  },
-  skip: 'Skip to the form',
-};
+// ── Η γραμμή κάτω από τη φόρμα της επαναφοράς (app/AuthFrame.tsx) ──────────
+// Όσα κάνει πράγματι η αλλαγή κωδικού: το signOut({ scope: 'others' }) και ότι
+// αλλάζει μόνο ο κωδικός. Ίδια με το ελληνικό (app/reset-password/layout.tsx).
+export const RESET_NOTE_EN = 'With a new password, every other device on the account is signed out. Properties, documents and transactions stay as you left them.';
 
 // ── Τα σφάλματα του παρόχου ταυτότητας, στα αγγλικά ─────────────────────────
 // Ιδια αναγνώριση με το lib/core/dbError.ts (το μήνυμα του Supabase), ίδια
