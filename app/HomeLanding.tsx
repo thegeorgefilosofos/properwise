@@ -5,7 +5,6 @@ import { fe } from '@/lib/core/format';
 import { siteUrl } from '@/lib/core/site';
 import { appNode, organizationNode, websiteNode, WEBSITE_ID } from '@/lib/seo/organization';
 import { billingWords, billingWordsEn, freePlanPrice, PRICES_VAT, PRICES_VAT_EN, NO_COMMITMENT, NO_COMMITMENT_EN } from '@/lib/legal/billingWords';
-import { SCAN_LIMITS } from '@/lib/billing/aiLimits';
 import { allRuleRows } from '@/app/thema/rules';
 import { createClient } from '@/lib/supabase/server';
 import { localHref } from '@/lib/i18n/paths';
@@ -204,11 +203,15 @@ export default async function HomeLanding({ locale, description, pageName }: { l
               return (
                 <Link key={id} href={c.pricing.more[0]} className={id === FEATURED_PLAN ? 'hm-plan hm-plan-on' : 'hm-plan'}>
                   <span className="hm-plan-name">{w.name}{id === FEATURED_PLAN ? <span className="hm-pill hm-pill-on">{c.pricing.recommended}</span> : null}</span>
-                  <span className="hm-plan-tag">{gl(id === 'free' ? c.pricing.free(SCAN_LIMITS.free) : w.tagline)}</span>
-                  {/* Η θέση του «/μήνα» υπάρχει και στο δωρεάν, κρυμμένη: μία δεξιά ακμή για τα ψηφία. */}
-                  {id === 'free' && free
-                    ? <span className="hm-plan-price">{free.price}<small className="hm-plan-sub">{free.line}</small></span>
-                    : <span className="hm-plan-price">{fe(p.priceMonthly)}<small>{c.pricing.perMonth}</small></span>}
+                  {/* ΤΟ «ΧΩΡΙΣ ΣΥΝΔΡΟΜΗ» ΖΕΙ ΣΤΗΝ ΠΕΡΙΓΡΑΦΗ: κάτω από το «Δωρεάν» έκανε τη
+                      γραμμή διπλή και ψηλότερη από τις άλλες (απόφαση ιδιοκτήτη, 10/12/2026). */}
+                  <span className="hm-plan-tag">{gl(id === 'free' ? c.pricing.free(free?.line ?? null) : w.tagline)}</span>
+                  {/* ΔΥΟ ΣΤΗΛΕΣ: το ποσό δεξιά σε μία ακμή, η μονάδα σε σταθερό πλάτος μετά.
+                      Το «Δωρεάν» μπαίνει στη στήλη του ποσού, με την ίδια ακμή με το «4,99€». */}
+                  <span className="hm-plan-price">
+                    <span className="hm-plan-amt">{id === 'free' && free ? free.price : fe(p.priceMonthly)}</span>
+                    <small className="hm-plan-unit">{id === 'free' && free ? '' : c.pricing.perMonth}</small>
+                  </span>
                 </Link>
               );
             })}

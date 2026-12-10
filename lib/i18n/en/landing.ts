@@ -40,8 +40,8 @@ export const SECURITY_EN = {
   title: 'Your data belongs to you',
   items: [
     { t: 'Encrypted connection', d: 'Always over TLS, on every device and network.', i: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4' },
-    { t: 'Per-user isolation', d: 'Only you see your data, plus the people you choose.', i: 'M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z' },
-    { t: 'No model training', d: 'Our AI provider is contractually bound not to train models on your data.', i: 'M12 2v4M12 18v4M2 12h4M18 12h4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z' },
+    { t: 'Per-account isolation', d: 'Every account is isolated. Access only with the owner’s permission.', i: 'M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z' },
+    { t: 'No model training', d: 'The AI provider is contractually bound not to train models on user data.', i: 'M12 2v4M12 18v4M2 12h4M18 12h4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z' },
     { t: 'Database in the EU', d: 'Database, sign-in and files hosted in Frankfurt.', i: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M2 12h20M12 2c3 3 3 17 0 20M12 2c-3 3-3 17 0 20' },
   ],
   fine: 'Which providers process data outside the EU, and under which contracts, is set out on',
@@ -52,24 +52,30 @@ const monthsSaved = PLAN_ORDER
   .filter(id => PLANS[id].priceMonthly > 0)
   .reduce((most, id) => Math.max(most, Math.round(12 - PLANS[id].priceAnnual / PLANS[id].priceMonthly)), 0);
 
+/** Η γραμμή εμπιστοσύνης της αρχικής, ίδια με το TRUST_SHORT (app/landingContent.ts). */
+export const TRUST_SHORT_EN = ['No TAXISnet credentials required.', 'Database hosted in the EU.'] as const;
+
 export const FAQ_PRICE_Q_EN = 'How much does it cost?';
 
 export function faqEn() {
   const w = billingWordsEn();
+  // ΙΔΙΑ ΣΕΙΡΑ ΚΑΙ ΙΔΙΟ ΝΟΗΜΑ ΜΕ ΤΟ ΕΛΛΗΝΙΚΟ FAQ (app/landingContent.ts) και με
+  // τον κανόνα ύφους του docs/org/fonitiko-yfos.md: πρώτα οι κωδικοί TAXISnet.
   return [
-    // Πρώτα τι είναι: η ίδια πρόταση με το `description` του οργανισμού (app/landingContent.ts).
-    { q: `What is ${PRODUCT_NAME}?`, a: BRAND_ABOUT.en },
-    { q: FAQ_PRICE_Q_EN, a: `“${name('free')}” has no subscription for one property and includes every tax tool. With ${NOA} it costs ${f.fe(PLANS.solo.priceMonthly)} a month or ${f.fe(PLANS.solo.priceAnnual)} a year. Up to ${f.fe(PLANS.office.priceMonthly)} a month for unlimited properties, with team roles from “${name(firstPlanWith(TEAM_LINE))}”. Paying annually saves up to ${monthsSaved} months.` },
-    { q: 'Who is it for?', a: 'Property owners in Greece, from one apartment to an agency managing client portfolios. Homes, commercial space, storage and land, on long-term or short-term lets.' },
-    { q: 'How does photo scanning work?', a: `Photograph a bill, lease, insurance policy or ENFIA statement. The app reads amount, provider and due date; nothing is saved until you approve. ${SCAN_LIMITS.free} scans a month without a subscription, ${TRIAL_SCANS_PER_MONTH} during the trial, unlimited with a subscription.` },
-    { q: 'Does it replace my accountant?', a: 'No, it supports them: you arrive with your figures ready instead of hunting for them in June. The app’s calculations are indicative, not binding.' },
-    { q: 'Is my data safe?', a: 'Encrypted connections and per-account isolation in the database. Our AI provider is contractually bound not to train models on your documents. Database and files are hosted in Frankfurt; anything that leaves the EU is listed on our About page.' },
-    { q: `What language does ${NOA} speak?`, a: `Greek, in writing or, in Chrome and Safari, by voice. ${NOA} sees your properties, expenses and deadlines and refers legal and accounting questions to a professional. ${AI_DISCLOSURE_EN}` },
-    { q: `How many questions can I ask ${NOA}?`, a: `${NOA} is not included in the no-subscription “${name('free')}” plan. From ${aiLimitsFor('solo').perMonth} questions a month (${name('solo')}) to ${aiLimitsFor('office').perMonth} (${name('office')}), renewed on the 1st, with a daily limit from ${aiLimitsFor('solo').perDay} to ${aiLimitsFor('office').perDay}.` },
+    { q: 'Are TAXISnet credentials required?', a: `${TRUST_SHORT_EN[0]} The E9 or the ENFIA assessment is downloaded from myAADE and uploaded by the account holder. Nothing is filed on the user’s behalf.` },
+    { q: 'How secure is the data?', a: 'Connections are encrypted and every account is isolated in the database. The AI provider is contractually bound not to train models on user documents. The database and files are hosted in Frankfurt. Anything that leaves the EU is listed on the About page.' },
+    { q: FAQ_PRICE_Q_EN, a: `“${name('free')}” has no subscription, covers one property and includes every tax tool. With ${NOA}, it costs ${f.fe(PLANS.solo.priceMonthly)} a month or ${f.fe(PLANS.solo.priceAnnual)} a year. Plans go up to ${f.fe(PLANS.office.priceMonthly)} a month for unlimited properties, with team roles from “${name(firstPlanWith(TEAM_LINE))}”. Annual billing costs up to ${monthsSaved} months less.` },
     { q: 'What happens when the trial ends?', a: w.afterTrialShort },
-    { q: 'What happens to my data if I stop?', a: w.lapsedRetentionShort },
-    { q: 'Does it work on mobile?', a: 'Yes, on phone, tablet and computer. Add it to your home screen like an app.' },
-    { q: 'How quickly can I start?', a: 'Sign-up takes under a minute, with Google or email. Your first property needs a few details, and there is demo data to explore.' },
+    { q: 'Does it replace an accountant?', a: 'No. The figures reach the accountant ready, not at the last minute. The app’s calculations are indicative.' },
+    { q: 'Who is it for?', a: 'Property owners in Greece, from a single apartment to an agency managing client portfolios. Homes, commercial space, storage and land, on long-term or short-term lets.' },
+    { q: 'How accurate is the ENFIA calculation?', a: 'It is calculated from the E9 details with the coefficients set by law. Every rule has an official source and a review date in the methodology. The figure is indicative; the binding amount is on the AADE assessment.' },
+    { q: `What is ${PRODUCT_NAME}?`, a: BRAND_ABOUT.en },
+    { q: 'How does photo scanning work?', a: `A photo of a bill, lease, insurance policy or ENFIA statement is enough. The app reads the amount, provider and due date. Nothing is saved without approval. ${SCAN_LIMITS.free} scans a month without a subscription, ${TRIAL_SCANS_PER_MONTH} during the trial and unlimited with a subscription.` },
+    { q: `Does ${NOA} speak English?`, a: `Yes. When the app is in English, ${NOA} answers in English, in writing or by voice in Chrome and Safari. ${NOA} sees the properties, expenses and deadlines in the account and refers legal and accounting questions to a professional. ${AI_DISCLOSURE_EN}` },
+    { q: `How many ${NOA} questions does each plan include?`, a: `${NOA} is not included in the no-subscription “${name('free')}” plan. From ${aiLimitsFor('solo').perMonth} questions a month (${name('solo')}) to ${aiLimitsFor('office').perMonth} (${name('office')}), renewed on the 1st, with a daily limit from ${aiLimitsFor('solo').perDay} to ${aiLimitsFor('office').perDay}.` },
+    { q: 'What happens to the data after cancellation?', a: w.lapsedRetentionShort },
+    { q: 'Does it work on mobile?', a: 'Yes, on phone, tablet and desktop. It can be added to the home screen as an app.' },
+    { q: 'How does sign-up work?', a: 'With Google or email. The first property needs only the E9 or a few basic details. Demo data is available for a first look.' },
   ];
 }
 
