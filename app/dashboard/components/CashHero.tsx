@@ -181,7 +181,7 @@ export default function CashHero({ cash, showIncome, onNavigate, onRecordRent, r
       <div className="card cash-hero" style={{ padding: 0, marginBottom: 20 }}>
         <Side compact label={C ? C.calm : CASH_LABELS.calm} side={cash.owedByMe} kind="out"
               actionLabel={openIn('finances', `Άνοιγμα στις ${navLabel('finances')}`)} onOpen={() => onNavigate('finances')} />
-        {showIncome && rentTap && <div style={{ padding: '0 18px 14px' }}>{rentTap}</div>}
+        {showIncome && rentTap && <div className="cash-tap" style={{ padding: '0 18px 14px' }}>{rentTap}</div>}
       </div>
     );
   }
