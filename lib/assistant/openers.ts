@@ -247,8 +247,10 @@ export function greeting(assistantName: string = ASSISTANT_NAME, ctx: OpenerCont
   // δαπάνες, το δάνειο, τον ΕΝΦΙΑ και τις εκκρεμότητες των 6 ακινήτων σου»
   // έλεγε ό,τι κάνουν ήδη οι δύο ερωτήσεις από κάτω. Μένει σε ποια ακίνητα
   // απαντά, με τον αριθμό από το ίδιο `propertyCount`.
+  // ΟΥΔΕΤΕΡΗ ΦΩΝΗ (docs/org/fonitiko-yfos.md, 10/12/2026): χωρίς «σου/σας» και
+  // χωρίς προσφώνηση, ίδια και στους δύο τύπους. Ουσιαστικό, όχι προτροπή.
   const about = many
-    ? `για τα ${ctx.propertyCount} ακίνητά ${your}`
-    : name ? `για το «${name}»` : `για το ακίνητό ${your}`;
-  return `${hi}. ${you} ${about}.`;
+    ? `για τα ${ctx.propertyCount} ακίνητα`
+    : name ? `για το «${name}»` : 'για το ακίνητο';
+  return `Ερωτήσεις ${about}.`;
 }

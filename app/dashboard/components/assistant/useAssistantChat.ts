@@ -242,7 +242,10 @@ export function useAssistantChat({
       if (viaVoice || handsFreeRef.current) {
         speak(clean, () => {
           if (action && !isReach) runAction(action, true);
-          if (handsFreeRef.current) setTimeout(() => startListening(), 350);
+          // Ο ΕΛΕΓΧΟΣ ΓΙΝΕΤΑΙ ΟΤΑΝ ΧΤΥΠΑ Ο ΧΡΟΝΟΜΕΤΡΗΤΗΣ, ΟΧΙ ΟΤΑΝ ΟΠΛΙΖΕΤΑΙ. Η
+          // «σίγαση» της φωνητικής οθόνης μέσα σε αυτά τα 350 ms ξανάνοιγε το
+          // μικρόφωνο (μετρημένο στον πάγκο, 10/12/2026).
+          if (handsFreeRef.current) setTimeout(() => { if (handsFreeRef.current) startListening(); }, 350);
         });
       }
     } catch { setErrDetail(''); setErr('service'); setMsgs(m => m.slice(0, -1)); setInput(q); }

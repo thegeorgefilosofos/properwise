@@ -133,7 +133,8 @@ export default function Page() {
 
       {/* `data-nohy`: κανένα μαλακό ενωτικό ούτε από τον στοιχειοθέτη της σελίδας
           (lib/ui/typeset.ts), όπως στους οδηγούς (GuideParts, `GuideMain`). */}
-      <main data-nohy="" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
+      <main className="pf-read" data-nohy="" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
+        <div className="pf-paper" aria-hidden="true" />
         <BackLink />
         {/* Χωρίς ετικέτα «Οδηγοί» από πάνω: ο τίτλος ξεκινά με την ίδια λέξη και
             η εισαγωγή την έλεγε τρίτη φορά. */}
