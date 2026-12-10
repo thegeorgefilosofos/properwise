@@ -159,15 +159,15 @@ ok([...PROFESSIONAL_ONLY_TABS].sort().join(',') === 'clients', 'παράγετα
 
 // ── Όριο ακινήτων ──
 ok(propertyLimit(free) === 1, 'free → 1 ακίνητο');
-ok(propertyLimit(owner) === 3, 'owner → 3 ακίνητα');
-ok(propertyLimit(agency) === 15, 'agency → 15 ακίνητα');
-ok(propertyLimit(partner) === 15, 'partner → 15 ακίνητα');
+ok(propertyLimit(owner) === 10, 'owner → 10 ακίνητα');
+ok(propertyLimit(agency) === 50, 'agency → 50 ακίνητα');
+ok(propertyLimit(partner) === 50, 'partner → 50 ακίνητα');
 ok(canAddProperty(free, 0) === true, 'free μπορεί το 1ο');
 ok(canAddProperty(free, 1) === false, 'free ΔΕΝ μπορεί 2ο');
-ok(canAddProperty(owner, 2) === true, 'owner μπορεί το 3ο');
-ok(canAddProperty(owner, 3) === false, 'owner φράζει στα 3');
-ok(canAddProperty(agency, 14) === true, 'agency μπορεί το 15ο');
-ok(canAddProperty(agency, 15) === false, 'agency φράζει στα 15');
+ok(canAddProperty(owner, 9) === true, 'owner μπορεί το 10ο');
+ok(canAddProperty(owner, 10) === false, 'owner φράζει στα 10');
+ok(canAddProperty(agency, 49) === true, 'agency μπορεί το 50ό');
+ok(canAddProperty(agency, 50) === false, 'agency φράζει στα 50');
 // ── ΟΙ ΘΕΣΕΙΣ ΑΠΟ ΣΥΣΤΑΣΕΙΣ ────────────────────────────────────────────────
 // Η βάση τις μετρά στο `enforce_property_limit` από τον Αύγουστο. Η εφαρμογή
 // δεν τις διάβαζε ποτέ: ο χρήστης που έφερνε φίλο έβλεπε «3 από 3» και κλειστό
@@ -178,22 +178,22 @@ ok(canAddProperty(agency, 15) === false, 'agency φράζει στα 15');
   const bonus = (n: number | null, until: string | null) =>
     ({ ...owner, bonusProperties: n, bonusUntil: until, now: NOW });
 
-  ok(propertyLimit(bonus(1, '2026-09-21T10:00:00Z')) === 4, 'μία θέση σε ισχύ ανεβάζει το όριο στα 4');
-  ok(propertyLimit(bonus(3, '2026-09-21T10:00:00Z')) === 6, 'τρεις θέσεις, έξι ακίνητα');
-  ok(canAddProperty(bonus(1, '2026-09-21T10:00:00Z'), 3) === true, 'και το κουμπί ανοίγει για το τέταρτο');
+  ok(propertyLimit(bonus(1, '2026-09-21T10:00:00Z')) === 11, 'μία θέση σε ισχύ ανεβάζει το όριο στα 11');
+  ok(propertyLimit(bonus(3, '2026-09-21T10:00:00Z')) === 13, 'τρεις θέσεις, τρία ακίνητα πάνω από τα δέκα');
+  ok(canAddProperty(bonus(1, '2026-09-21T10:00:00Z'), 10) === true, 'και το κουμπί ανοίγει για το ενδέκατο');
 
   // ── Η ΛΗΞΗ ────────────────────────────────────────────────────────────
-  ok(propertyLimit(bonus(1, '2026-08-20T10:00:00Z')) === 3, 'ληγμένη θέση δεν μετρά');
-  ok(propertyLimit(bonus(1, '2026-08-21T10:00:00Z')) === 3, 'ούτε αυτή που λήγει ΑΚΡΙΒΩΣ τώρα');
-  ok(propertyLimit(bonus(1, null)) === 3, 'θέση χωρίς ημερομηνία λήξης δεν μετρά');
-  ok(propertyLimit(bonus(1, '   ')) === 3, 'ούτε με κενή ημερομηνία');
-  ok(propertyLimit(bonus(1, 'όχι ημερομηνία')) === 3, 'ούτε με ημερομηνία που δεν διαβάζεται');
+  ok(propertyLimit(bonus(1, '2026-08-20T10:00:00Z')) === 10, 'ληγμένη θέση δεν μετρά');
+  ok(propertyLimit(bonus(1, '2026-08-21T10:00:00Z')) === 10, 'ούτε αυτή που λήγει ΑΚΡΙΒΩΣ τώρα');
+  ok(propertyLimit(bonus(1, null)) === 10, 'θέση χωρίς ημερομηνία λήξης δεν μετρά');
+  ok(propertyLimit(bonus(1, '   ')) === 10, 'ούτε με κενή ημερομηνία');
+  ok(propertyLimit(bonus(1, 'όχι ημερομηνία')) === 10, 'ούτε με ημερομηνία που δεν διαβάζεται');
 
   // ── ΤΑ ΣΚΟΥΠΙΔΙΑ ΔΕΝ ΜΕΓΑΛΩΝΟΥΝ ΤΟ ΟΡΙΟ ───────────────────────────────
-  ok(propertyLimit(bonus(0, '2026-09-21T10:00:00Z')) === 3, 'μηδέν θέσεις, μηδέν αλλαγή');
-  ok(propertyLimit(bonus(-4, '2026-09-21T10:00:00Z')) === 3, 'αρνητικές θέσεις δεν μικραίνουν το όριο');
-  ok(propertyLimit(bonus(null, '2026-09-21T10:00:00Z')) === 3, 'κενό πλήθος δεν είναι θέση');
-  ok(propertyLimit({ ...owner, bonusProperties: 2.7, bonusUntil: '2026-09-21T10:00:00Z', now: NOW }) === 5,
+  ok(propertyLimit(bonus(0, '2026-09-21T10:00:00Z')) === 10, 'μηδέν θέσεις, μηδέν αλλαγή');
+  ok(propertyLimit(bonus(-4, '2026-09-21T10:00:00Z')) === 10, 'αρνητικές θέσεις δεν μικραίνουν το όριο');
+  ok(propertyLimit(bonus(null, '2026-09-21T10:00:00Z')) === 10, 'κενό πλήθος δεν είναι θέση');
+  ok(propertyLimit({ ...owner, bonusProperties: 2.7, bonusUntil: '2026-09-21T10:00:00Z', now: NOW }) === 12,
      'τα δεκαδικά στρογγυλοποιούνται προς τα κάτω');
 
   // ── ΤΟ ΑΠΕΡΙΟΡΙΣΤΟ ΜΕΝΕΙ ΑΠΕΡΙΟΡΙΣΤΟ ──────────────────────────────────
@@ -201,8 +201,8 @@ ok(canAddProperty(agency, 15) === false, 'agency φράζει στα 15');
      'το απεριόριστο δεν γίνεται αριθμός επειδή κερδήθηκε θέση');
 }
 
-ok(canAddProperty(compOwner, 2) === true, 'comp owner μπορεί έως 3');
-ok(canAddProperty(compOwner, 3) === false, 'comp owner σταματά στα 3');
+ok(canAddProperty(compOwner, 9) === true, 'comp owner μπορεί έως 10');
+ok(canAddProperty(compOwner, 10) === false, 'comp owner σταματά στα 10');
 
 // ── Δωρεάν δοκιμή 30 ημερών ─────────────────────────────────────────────────
 {
@@ -240,7 +240,7 @@ ok(canAddProperty(compOwner, 3) === false, 'comp owner σταματά στα 3')
   // Η δοκιμή δίνει ΠΑΝΤΑ «Ιδιοκτήτης» — ίδιο με τον server και τους Όρους χρήσης.
   ok(effectivePlan(mk(5)) === 'owner', 'δοκιμή ιδιώτη → owner');
   ok(effectivePlan(mk(5, { profileType: 'professional' })) === 'owner', 'δοκιμή επαγγελματία → ΕΠΙΣΗΣ owner (όχι agency)');
-  ok(propertyLimit(mk(5, { profileType: 'professional' })) === 3, 'το όριο δοκιμής είναι 3, όσο και του server');
+  ok(propertyLimit(mk(5, { profileType: 'professional' })) === 10, 'το όριο δοκιμής είναι 10, όσο και του server');
   ok(effectivePlan(mk(40)) === 'free', 'μετά τη λήξη → free');
 
   // Η δοκιμή δεν υποβαθμίζει ποτέ πληρωμένο πλάνο.

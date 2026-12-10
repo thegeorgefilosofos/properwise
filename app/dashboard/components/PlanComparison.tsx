@@ -127,7 +127,7 @@ export default function PlanComparison({ profileType, currentPlan, paidPlan = 'f
             const priceMain = cycle === 'annual' ? feAuto(annualPerMonth(id)) : feAuto(p.priceMonthly);
             // ΤΟ ΚΕΡΔΟΣ ΛΕΓΕΤΑΙ ΜΕ ΤΑ ΙΔΙΑ ΛΟΓΙΑ ΜΕ ΤΗΝ ΑΡΧΙΚΗ: η ετήσια συνδρομή
             // δεν χαρίζει μήνες, χρεώνει λιγότερους (app/landingContent.ts,
-            // «ΚΑΙ ΔΕΝ ΛΕΓΕΤΑΙ ΔΩΡΕΑΝ»). Γι' αυτό «11 μήνες αντί για 12», όχι
+            // «ΚΑΙ ΔΕΝ ΛΕΓΕΤΑΙ ΔΩΡΕΑΝ»). Γι' αυτό «2 μήνες λιγότερο» (απόφαση ιδιοκτήτη 10/12/2026), όχι
             // «1 μήνας δωρεάν».
             const paidMonths = p.priceAnnual > 0 && p.priceMonthly > 0 ? Math.round(p.priceAnnual / p.priceMonthly) : 0;
             const freeMonths = paidMonths > 0 ? 12 - paidMonths : 0;
@@ -219,7 +219,7 @@ export default function PlanComparison({ profileType, currentPlan, paidPlan = 'f
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
                     <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{feAuto(p.priceAnnual)}{BL ? BL.year : '/χρόνο'}</span>
                     {freeMonths > 0 && (
-                      <Chip>{(BL ? BL.monthsInsteadOf(12 - freeMonths, 12) : `${12 - freeMonths} μήνες αντί για 12`)}</Chip>
+                      <Chip>{(BL ? BL.monthsLess(freeMonths) : `${freeMonths} μήνες λιγότερο`)}</Chip>
                     )}
                   </div>
                 )}

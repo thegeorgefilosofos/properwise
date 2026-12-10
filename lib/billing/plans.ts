@@ -125,11 +125,14 @@ export const TRIAL_SOURCE_SURVEY = 'erevna';
 // Οι σαρώσεις ζουν εδώ και όχι στο aiLimits.ts, γιατί εκείνο εισάγει αυτό
 // το αρχείο· η ανάποδη εισαγωγή θα ήταν κύκλος.
 export const FREE_SCANS_PER_MONTH = 5;
-const OWNER_MAX_PROPERTIES = 3;
-const AGENCY_MAX_PROPERTIES = 15;
-// Τα όρια ΠΩΛΗΣΗΣ της τιμής ανά ακίνητο (A4): ως πού φτάνει κάθε πακέτο.
+// Τα όρια της τιμής ανά ακίνητο (A4): ως πού φτάνει κάθε πακέτο. ΤΟ ΙΔΙΟ ΟΡΙΟ
+// ΕΠΙΒΑΛΛΕΤΑΙ (απόφαση ιδιοκτήτη 10/12/2026): ήταν 3 και 15 στη βάση ενώ οι
+// σελίδες έλεγαν 10 και 50. Η `plan_max_properties` (20261210120000) λέει το
+// ίδιο και το planRank.test.ts τα αντιπαραβάλλει.
 export const OWNER_PROPERTY_CAP = 10;
 export const AGENCY_PROPERTY_CAP = 50;
+const OWNER_MAX_PROPERTIES = OWNER_PROPERTY_CAP;
+const AGENCY_MAX_PROPERTIES = AGENCY_PROPERTY_CAP;
 const AGENCY_INCLUDED_PROPERTIES = 10;
 const OFFICE_INCLUDED_PROPERTIES = 50;
 

@@ -15,7 +15,10 @@ ok(normalizePlan(null) === 'free', 'normalize null → free');
 ok(planForCount(1) === 'free', 'count 1 → free');
 ok(planForCount(2) === 'owner', 'count 2 → owner');
 ok(planForCount(3) === 'owner', 'count 3 → owner');
-ok(planForCount(4) === 'agency', 'count 4 → agency');
+ok(planForCount(10) === 'owner', 'count 10 → owner');
+ok(planForCount(11) === 'agency', 'count 11 → agency');
+ok(planForCount(50) === 'agency', 'count 50 → agency');
+ok(planForCount(51) === 'office', 'count 51 → office');
 
 ok(annualPerMonth('owner') < PLANS.owner.priceMonthly, 'annual cheaper per month than monthly');
 ok(PLANS.owner.priceMonthly === 4.99 && PLANS.owner.priceAnnual === 49.9, 'owner prices');
@@ -42,8 +45,8 @@ ok(annualPerMonth('agency') < PLANS.agency.priceMonthly, 'ετήσιο agency φ
 {
   ok(propertyAllowance('free') === 1, 'το δωρεάν χωράει ένα ακίνητο')
   ok(propertyAllowance('solo') === 1, 'ο Ιδιοκτήτης ένα')
-  ok(propertyAllowance('owner') === 3, 'ο Ιδιοκτήτης+ τρία')
-  ok(propertyAllowance('agency') === 15, 'ο Επαγγελματίας δεκαπέντε')
+  ok(propertyAllowance('owner') === 10, 'ο Ιδιοκτήτης+ δέκα')
+  ok(propertyAllowance('agency') === 50, 'ο Επαγγελματίας πενήντα')
   ok(propertyAllowance('office') === Infinity, 'ο Επαγγελματίας+ είναι απεριόριστος')
   ok(propertyAllowance('ό,τι νά ναι') === 1, 'άγνωστο πακέτο πέφτει στο δωρεάν, όχι στο απεριόριστο')
   // Η σειρά είναι αύξουσα ΚΑΙ σε τιμή ΚΑΙ σε όριο. Πάνω σε αυτό στηρίζεται ο

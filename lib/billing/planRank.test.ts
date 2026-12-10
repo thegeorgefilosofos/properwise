@@ -10,6 +10,7 @@
 // βάση ως «Ένα ακίνητο» και χάνει δύο από τα τρία ακίνητά του — σιωπηλά, χωρίς
 // σφάλμα πουθενά. Αυτό ακριβώς συνέβη όταν μπήκε το `solo` και γι' αυτό η
 // αντιστοιχία γράφεται εδώ ρητά, με τους αριθμούς του migration.
+import { readFileSync, readdirSync } from 'node:fs'
 import { PLANS, PLAN_ORDER, normalizePlan, type PlanId } from './plans'
 import { planAtLeast, FEATURE_MIN_PLAN, ALLOWED_PLANS, TRIAL_PLAN } from './entitlements'
 
@@ -20,7 +21,24 @@ const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.er
 // Αντιγραμμένη από το 20260805090000_solo_plan.sql. Όποιος αλλάξει το ένα χωρίς
 // το άλλο, ρίχνει αυτό το τεστ.
 const DB_RANK: Record<PlanId, number> = { free: 0, solo: 1, owner: 2, agency: 3, office: 4 }
-const DB_MAX_PROPERTIES: Record<number, number> = { 0: 1, 1: 1, 2: 3, 3: 15, 4: 2147483647 }
+// ΤΟ ΟΡΙΟ ΑΚΙΝΗΤΩΝ ΔΙΑΒΑΖΕΤΑΙ ΑΠΟ ΤΗΝ ΤΕΛΕΥΤΑΙΑ ΜΕΤΑΒΑΣΗ ΠΟΥ ΟΡΙΖΕΙ ΤΗΝ
+// `plan_max_properties` (20261210120000), όχι από αντίγραφο εδώ: αντίγραφο
+// έμεινε στα 3 και 15 όταν οι σελίδες έλεγαν 10 και 50.
+const MIG_DIR = 'supabase/migrations'
+const MIG_HEAD = 'create or replace function public.plan_max_properties'
+const MIG = readdirSync(MIG_DIR).filter(f => f.endsWith('.sql')).sort().reverse()
+  .map(f => readFileSync(`${MIG_DIR}/${f}`, 'utf8')).find(sql => sql.includes(MIG_HEAD)) ?? ''
+const MIG_BODY = MIG.slice(MIG.indexOf(MIG_HEAD), MIG.indexOf('$$;', MIG.indexOf(MIG_HEAD)))
+const DB_MAX_PROPERTIES: Record<number, number> = Object.fromEntries(
+  [...MIG_BODY.matchAll(/when (\d) then (\d+)/g)].map(m => [Number(m[1]), Number(m[2])])
+)
+DB_MAX_PROPERTIES[0] = Number(/else (\d+)/.exec(MIG_BODY)?.[1])
+ok('η μετάβαση ορίζει όριο για κάθε βαθμό', [0, 1, 2, 3, 4].every(r => Number.isFinite(DB_MAX_PROPERTIES[r])))
+// Η απόφαση του ιδιοκτήτη (10/12/2026), γραμμένη ρητά: 10 και 50, χωρίς όριο στο office.
+ok('Ιδιοκτήτης+: έως 10 στη βάση', DB_MAX_PROPERTIES[2] === 10)
+ok('Επαγγελματίας: έως 50 στη βάση', DB_MAX_PROPERTIES[3] === 50)
+ok('Επαγγελματίας+: χωρίς όριο στη βάση', DB_MAX_PROPERTIES[4] === 2147483647)
+ok('η σελίδα λέει ό,τι επιβάλλεται', PLANS.owner.propertyCap === PLANS.owner.maxProperties && PLANS.agency.propertyCap === PLANS.agency.maxProperties)
 
 for (const id of PLAN_ORDER) {
   ok(`${id}: ίδιο rank σε πελάτη και βάση`, PLAN_ORDER.indexOf(id) === DB_RANK[id])
@@ -40,7 +58,7 @@ for (const id of PLAN_ORDER) {
 // ΜΕΣΑ στη δοκιμή του, δηλαδή ακριβώς στις πρώτες του μέρες.
 ok('η δοκιμή δίνει «Ιδιοκτήτης»', TRIAL_PLAN === 'owner')
 ok('και ο «Ιδιοκτήτης» είναι επίπεδο 2', DB_RANK[TRIAL_PLAN] === 2)
-ok('δηλαδή 3 ακίνητα στη δοκιμή', DB_MAX_PROPERTIES[DB_RANK[TRIAL_PLAN]] === 3)
+ok('δηλαδή 10 ακίνητα στη δοκιμή', DB_MAX_PROPERTIES[DB_RANK[TRIAL_PLAN]] === 10)
 
 // ── ΤΟ «ΕΝΑ ΑΚΙΝΗΤΟ» ────────────────────────────────────────────────────────
 ok('υπάρχει', !!PLANS.solo)

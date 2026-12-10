@@ -969,8 +969,10 @@ export const priceFrom = (amount: number): string => `${PRICE_FROM} ${fe(amount)
 
 /** Η ετικέτα πάνω στο «Ετήσια» του διακόπτη της σελίδας τιμών· η ετήσια είναι
  *  η προεπιλογή και κοστίζει ANNUAL_PAID_MONTHS μήνες (lib/billing/pricing.ts). */
-export const ANNUAL_PILL = (freeMonths: number): string => `${freeMonths} μήνες δωρεάν`;
-export const ANNUAL_PILL_EN = (freeMonths: number): string => `${freeMonths} months free`;
+// ΜΙΑ ΔΙΑΤΥΠΩΣΗ ΓΙΑ ΤΗΝ ΕΤΗΣΙΑ (απόφαση ιδιοκτήτη 10/12/2026): «λιγότερο», ποτέ
+// «δωρεάν». Η ετήσια δεν χαρίζει μήνες, χρεώνει λιγότερους· ίδια φράση στο FAQ.
+export const ANNUAL_PILL = (savedMonths: number): string => `${savedMonths} μήνες λιγότερο`;
+export const ANNUAL_PILL_EN = (savedMonths: number): string => `${savedMonths} months less`;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Η ΚΑΡΤΑ ΤΗΣ ΣΥΝΔΡΟΜΗΣ ΣΤΑ ΕΛΛΗΝΙΚΑ: ΠΟΤΕ ΚΑΙ ΠΟΣΟ ΧΡΕΩΝΕΣΑΙ (08/12/2026)
