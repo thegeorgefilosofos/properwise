@@ -444,7 +444,7 @@ function itemDue(it: Pick<AgendaItem, 'daysLeft' | 'pastDue'>): DueParts {
 }
 
 // ═══ ΜΙΑ ΕΠΙΚΕΦΑΛΙΔΑ ΑΝΑ ΗΜΕΡΟΜΗΝΙΑ (κριτική σχεδίασης, 10/12/2026) ═════════
-// Η στήλη του χρόνου έγραφε «6 ημέρες ακόμη» σε τρεις συνεχόμενες γραμμές. Οι
+// Η στήλη του χρόνου έγραφε τον ίδιο αριθμό ημερών σε τρεις συνεχόμενες γραμμές. Οι
 // γραμμές της ίδιας ημέρας μπαίνουν πλέον κάτω από μία επικεφαλίδα και η
 // στήλη έφυγε. Η σειρά των ομάδων είναι η σειρά της πρώτης γραμμής τους, άρα η
 // προτεραιότητα της λίστας μένει όπως ήταν.
@@ -453,10 +453,10 @@ type DueKey = Pick<AgendaItem, 'daysLeft'> & Partial<Pick<AgendaItem, 'pastDue'>
 export function dueHeading(it: DueKey): string {
   const d = it.daysLeft;
   if (d == null) return it.pastDue ? 'Τώρα' : 'Χωρίς ημερομηνία';
-  if (d < 0) return -d === 1 ? 'Πριν από 1 ημέρα' : `Πριν από ${-d} ημέρες`;
+  if (d < 0) return -d === 1 ? 'Πριν από 1\u00a0ημέρα' : `Πριν από ${-d}\u00a0ημέρες`;
   if (d === 0) return 'Σήμερα';
   if (d === 1) return 'Αύριο';
-  return `Σε ${d} ημέρες`;
+  return `Σε ${d}\u00a0ημέρες`;
 }
 
 export interface DueGroup<T> { key: string; late: boolean; items: T[] }

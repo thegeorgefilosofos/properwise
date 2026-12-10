@@ -930,7 +930,11 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
            καμία δέσμη λάμψης. Τα περιθώρια ασφαλείας του iPhone μπαίνουν στο
            ίδιο το φύλλο, άρα η γραμμή γραφής κάθεται πάνω από τη μπάρα αφής. */
         .pa-panel.pa-full{inset:0;width:auto;height:auto;max-width:none;border:none;border-radius:0;z-index:1300;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:radial-gradient(120% 55% at 50% 26%,color-mix(in srgb,var(--accent) 7%,var(--bg-surface)) 0%,var(--bg-surface) 72%);box-shadow:none;animation:pa-full-in .52s cubic-bezier(.32,.72,0,1)}
-        .pa-full .pa-head{touch-action:none;padding-top:20px}
+        /* Μία γραμμή για το «Από τα δεδομένα του λογαριασμού» στα 390 με
+           στόχους αφής 44 (κριτική σχεδίασης): χωρίς την κουκκίδα και με
+           πυκνότερα κενά η γραμμή κερδίζει 24 εικονοστοιχεία. */
+        .pa-full .pa-head{touch-action:none;padding-top:20px;gap:8px}
+        .pa-full .pa-head-dot{display:none}
         .pa-grip{position:absolute;top:7px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--border-strong)}
         .pa-head-orb{display:inline-flex;flex:none}
         .pa-head-orb[data-away]{opacity:0}

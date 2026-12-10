@@ -153,9 +153,9 @@ ok('και ο μετρητής δεν σκάει', overdueCount([]) === 0)
 // Το «6 ημέρες ακόμη» γραφόταν τρεις φορές στη σειρά. Τώρα μία επικεφαλίδα ανά
 // ημερομηνία και από κάτω οι γραμμές της, με τη σειρά που ήρθαν.
 {
-  ok('επικεφαλίδα: σε 6 ημέρες', dueHeading({ daysLeft: 6 }) === 'Σε 6 ημέρες')
+  ok('επικεφαλίδα: σε 6 ημέρες', dueHeading({ daysLeft: 6 }) === 'Σε 6\u00a0ημέρες')
   ok('επικεφαλίδα: σήμερα, αύριο', dueHeading({ daysLeft: 0 }) === 'Σήμερα' && dueHeading({ daysLeft: 1 }) === 'Αύριο')
-  ok('επικεφαλίδα: εκπρόθεσμο', dueHeading({ daysLeft: -3 }) === 'Πριν από 3 ημέρες' && dueHeading({ daysLeft: -1 }) === 'Πριν από 1 ημέρα')
+  ok('επικεφαλίδα: εκπρόθεσμο', dueHeading({ daysLeft: -3 }) === 'Πριν από 3\u00a0ημέρες' && dueHeading({ daysLeft: -1 }) === 'Πριν από 1\u00a0ημέρα')
   ok('επικεφαλίδα: επείγον χωρίς ημερομηνία', dueHeading({ daysLeft: null, pastDue: true }) === 'Τώρα')
   ok('επικεφαλίδα: χωρίς ημερομηνία', dueHeading({ daysLeft: null }) === 'Χωρίς ημερομηνία')
   const rows = [{ key: 'a', daysLeft: 6 }, { key: 'b', daysLeft: 27 }, { key: 'c', daysLeft: 6 }, { key: 'd', daysLeft: null }, { key: 'e', daysLeft: 6 }]

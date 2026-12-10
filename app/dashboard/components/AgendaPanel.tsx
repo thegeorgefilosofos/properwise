@@ -118,7 +118,7 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
           {groupByDue(items).map(g => (
           <Fragment key={g.key}>
           {/* ΜΙΑ ΕΠΙΚΕΦΑΛΙΔΑ ΑΝΑ ΗΜΕΡΟΜΗΝΙΑ (κριτική σχεδίασης, 10/12/2026): το
-              «6 ημέρες ακόμη» γραφόταν σε τρεις γραμμές στη σειρά. */}
+              ίδιος αριθμός ημερών γραφόταν σε τρεις γραμμές στη σειρά. */}
           <li className={`agenda-group${g.late ? ' is-late' : ''}`}><h3 className="agenda-group-h">{heading(g.items[0])}</h3></li>
           {g.items.map(it => {
             // ΟΛΗ Η ΓΡΑΜΜΗ ΕΙΝΑΙ Ο ΣΥΝΔΕΣΜΟΣ ΟΤΑΝ Ο ΜΟΝΟΣ ΔΡΟΜΟΣ ΕΙΝΑΙ ΤΟ ΗΜΕΡΟΛΟΓΙΟ
