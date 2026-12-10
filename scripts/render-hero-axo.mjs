@@ -84,7 +84,10 @@ function drawing() {
     const zb = zt - frac * 2.2
     if (face === 'y') poly([[x0, D, zb], [x1, D, zb], [x1, D, zt], [x0, D, zt]], 'sh')
     else poly([[W, x0, zb], [W, x1, zb], [W, x1, zt], [W, x0, zt]], 'sh')
-    for (let z = zt - 0.16; z > zb + 0.04; z -= 0.16) face === 'y' ? line([x0, D, z], [x1, D, z], 'hh') : line([W, x0, z], [W, x1, z], 'hh')
+    for (let z = zt - 0.16; z > zb + 0.04; z -= 0.16) {
+      if (face === 'y') line([x0, D, z], [x1, D, z], 'hh')
+      else line([W, x0, z], [W, x1, z], 'hh')
+    }
   }
   for (let k = 1; k <= N + 1; k++) {
     const z0 = g + (k - 1) * h
