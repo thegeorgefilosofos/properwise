@@ -41,6 +41,7 @@ import { SPEC as RENT_SPEC } from './ypologismos-forou-enoikion/spec';
 import { SPEC as ENFIA_SPEC } from './ypologismos-enfia/spec';
 import * as rentPage from './ypologismos-forou-enoikion/page';
 import * as enfiaPage from './ypologismos-enfia/page';
+import * as enfiaGuidePage from './odigos/pos-ypologizetai-o-enfia/page';
 
 let passed = 0, failed = 0;
 const fails: string[] = [];
@@ -191,8 +192,11 @@ const metaOf = (mod: object): Meta => {
   ok(`ΕΝΦΙΑ: η επικεφαλίδα λέει «ΕΝΦΙΑ ${year}» και «υπολογισμός» (βρέθηκε: ${h1})`,
     h1.includes(`ΕΝΦΙΑ ${year}`) && h1.toLowerCase().includes('υπολογισμός'));
 
-  const ex = examples(page.html, PATH);
-  ok('ΕΝΦΙΑ: δύο παραδείγματα με σύνδεσμο στη φόρμα', ex.length === 2);
+  // ΤΑ ΠΑΡΑΔΕΙΓΜΑΤΑ ΖΟΥΝ ΣΤΟΝ ΟΔΗΓΟ (10/12/2026): ο υπολογιστής κρατά φόρμα
+  // και αποτέλεσμα, ο οδηγός «Πώς υπολογίζεται ο ΕΝΦΙΑ» τα δύο παραδείγματα.
+  const guide = render(enfiaGuidePage.default());
+  const ex = examples(guide.html, PATH);
+  ok('ΕΝΦΙΑ: δύο παραδείγματα με σύνδεσμο στη φόρμα, στον οδηγό', ex.length === 2);
   const annuals: number[] = [];
   for (const [i, e] of ex.entries()) {
     // Ίδια ανάγνωση και ίδια κλήση με το EnfiaCalculator.tsx.
@@ -214,7 +218,7 @@ const metaOf = (mod: object): Meta => {
     }
   }
   ok('ΕΝΦΙΑ: το ένα παράδειγμα είναι το κτίριο άνω των 100 ετών', ex.some(e => readTool(ENFIA_SPEC, params(e.href)).palaiotita === 'over100'));
-  for (const f of ['app/ypologismos-enfia/page.tsx', 'app/ypologismos-enfia/seo.ts']) {
+  for (const f of ['app/ypologismos-enfia/page.tsx', 'app/ypologismos-enfia/seo.ts', 'app/ypologismos-enfia/Examples.tsx']) {
     const src = code(f);
     ok(`ΕΝΦΙΑ: κανένα ετήσιο ποσό γραμμένο με το χέρι στο ${f}`,
       annuals.every(a => ![fe(a).replace('€', ''), String(a)].some(s => src.includes(s))));

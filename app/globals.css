@@ -9850,3 +9850,56 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   :root:has(.pa-fab-wrap) .ov-root .cash-side { padding-right: calc(var(--fab-lane, 64px) - 16px); }
   :root:has(.pa-fab-wrap) .ov-root .cash-tap { padding-right: calc(var(--fab-lane, 64px) - 16px) !important; }
 }
+
+/* ── ΝΟΜΙΚΑ ΚΑΙ ΕΜΠΙΣΤΟΣΥΝΗ (κριτική σχεδίασης, 10/12/2026) ─────────────────
+   Η κεφαλίδα των Όρων και του Απορρήτου ζει μέσα στο πλέγμα (app/legal-shell.tsx):
+   στην οθόνη το ευρετήριο ξεκινά στο ύψος του τίτλου. Στο κινητό η σειρά του
+   DOM μένει τίτλος, ευρετήριο, κείμενο. */
+@media screen and (min-width: 1024px) {
+  .lg-grid > .lg-head { grid-column: 1; grid-row: 1; margin-bottom: clamp(28px, 3vw, 40px); }
+  .lg-grid > .lg-head ~ .lg-body { grid-row: 2; }
+  .lg-grid > .lg-head ~ .lg-toc { grid-row: 1 / span 2; }
+  .lg-grid > .lg-head .lg-lede, .lg-grid > .lg-head .lg-version { max-width: none; }
+}
+/* Χωρίς πλήρη στοίχιση και συλλαβισμό στο κείμενο: στο μέτρο της στήλης άφηνε
+   ποτάμια κενών και έσπαγε λέξεις. Στοίχιση αριστερά, όπως η αρχική. */
+.pf-read :is(.lg-p, .lg-ul li, .lg-just, .po-just, .lg-lede p, .lg-note) { text-align: left !important; hyphens: none !important; -webkit-hyphens: none !important; }
+
+/* ── ΣΤΟΧΟΙ ΑΦΗΣ 44 (κριτική σχεδίασης, 10/12/2026) ──────────────────────────
+   Ο σύνδεσμος επιστροφής, τα πεδία των υπολογισμών, τα κουμπιά αντιγραφής και
+   εκτύπωσης και το «Όλες οι δόσεις» μετρήθηκαν 21 ως 40 στα 390. */
+.lg-back { min-height: 44px; }
+.po-tool-page { --h-lg: 44px; --btn-h: 44px; }
+.po-tool-page .po-btn { min-height: 44px; }
+
+/* Ένας υπολογισμός ανά οθόνη στον οδηγό: στην οθόνη με στήλη μένει το κουμπί
+   της στήλης, στο κινητό η κάρτα στο τέλος (GuideCta, `.gd-end-cta`). */
+@media screen and (min-width: 1024px) {
+  .gd-layout:has(> .gd-rail) .gd-end-cta { display: none; }
+}
+.gd-basis { margin: 0 0 16px; }
+
+/* ── ΥΠΟΛΟΓΙΣΤΗΣ ΕΝΦΙΑ (κριτική σχεδίασης, 10/12/2026) ─────────────────────
+   Η επιφύλαξη κάτω από την κάρτα, οι δόσεις και το «Τι δεν περιλαμβάνει» ως
+   γραμμές που ανοίγουν, με το ίδιο σχήμα πίνακα με την ανάλυση: αχνές γραμμές,
+   χωρίς κουτί και χωρίς γκρι κεφαλίδα. */
+.enfia-note { margin: 12px 0 0; font-size: 13px; line-height: 1.6; color: var(--text-tertiary); }
+:is(.enfia-doseis, .enfia-not) { border-top: 1px solid var(--hm-hair); }
+:is(.enfia-doseis, .enfia-not) + :is(.enfia-doseis, .enfia-not) { margin-top: 0 !important; }
+.enfia-not:last-of-type, .enfia-doseis { border-bottom: 1px solid var(--hm-hair); }
+:is(.enfia-doseis, .enfia-not) > summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px;
+  cursor: pointer; list-style: none; font-size: 15px; font-weight: 600; color: var(--text-primary);
+}
+:is(.enfia-doseis, .enfia-not) > summary::-webkit-details-marker { display: none; }
+:is(.enfia-doseis, .enfia-not) > summary::after { content: "+"; font-size: 20px; font-weight: 400; color: var(--text-tertiary); transition: transform var(--hm-fast) var(--hm-ease); }
+:is(.enfia-doseis, .enfia-not)[open] > summary::after { transform: rotate(45deg); }
+:is(.enfia-doseis, .enfia-not)[open] { padding-bottom: 16px; }
+.enfia-doseis .po-table-box { border: 0; border-radius: 0; background: transparent; }
+.enfia-doseis .po-table thead th { background: transparent; border-bottom: 1px solid var(--hm-hair); }
+.enfia-doseis .po-table td { border-top: 1px solid var(--hm-hair); }
+.enfia-not-list { margin: 4px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.65; color: var(--text-secondary); }
+.enfia-not-list li + li { margin-top: 6px; }
+.enfia-not-list strong { color: var(--text-primary); font-weight: 600; }
+.po-tool-page .enfia-doseis { margin-top: 28px !important; }
+@media print { .enfia-doseis > :not(summary) { display: block !important; } }

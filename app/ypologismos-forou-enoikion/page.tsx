@@ -27,7 +27,6 @@ import { athensToday } from '@/lib/core/time';
 import { PublicHeader, PublicFooter, JsonLd, SectionHead, ToolLede, ToolSources, ToolCta, TOOL_PRIVACY_FAQ, WRAP, WRAP_PAD } from '../PublicChrome';
 import { ToolGuides } from '../odigos/ToolGuides';
 import { hy } from '@/components/Hyphen';
-import { BackLink } from '../BackLink';
 import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
 import { RentTaxCalculator } from './RentTaxCalculator';
@@ -146,8 +145,6 @@ export default function Page() {
           πενήντα εικονοστοιχεία αριστερότερα από τον τίτλο, σε κάθε οθόνη.
           Ένα μέτρο και κάθε γραμμή της σελίδας ξεκινά από τον ίδιο άξονα. */}
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
-        <BackLink />
-        <div className="lp-eyebrow">Υπολογιστής</div>
         {/* Η ΕΠΙΚΕΦΑΛΙΔΑ ΛΕΕΙ ΤΗ ΦΡΑΣΗ ΠΟΥ ΨΑΧΝΕΙ Ο ΙΔΙΟΚΤΗΤΗΣ (13.10.2026): «φόρος
             ενοικίων {χρονιά} υπολογισμός». Η χρονιά είναι αυτή που ανοίγει η
             φόρμα από κάτω (seo.ts), άρα δεν διαψεύδει τον επιλογέα της. */}

@@ -45,7 +45,7 @@ import { publicMetadata } from '../../publicMetadata';
 import { guideAt } from '../guides';
 import { LAW_5222_PDF } from '../fek';
 import {
-  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideTable, GuideSources, GuideCta, GuideFaq, GuideCalcLink,
+  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideTable, GuideSources, GuideCta, GuideFaq,
   RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem,
 } from '../GuideParts';
 import {
@@ -261,7 +261,6 @@ export default function Page() {
       <PublicHeader current="odigos" />
 
       <GuideMain rail={{ sections: Object.values(S), cta: { href: '/vraxyxronia-i-makroxronia', action: 'Σύγκριση των δύο μισθώσεων' } }}>
-        <div className="lp-eyebrow">Οδηγός</div>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
@@ -431,7 +430,6 @@ export default function Page() {
           {'Όταν το τέλος χρεώνεται στον επισκέπτη, δεν μειώνει τα καθαρά του οικοδεσπότη, αλλά ανεβάζει την τελική τιμή που βλέπει ο επισκέπτης.'}
         </p>
 
-        <GuideCalcLink href="/vraxyxronia-i-makroxronia" action="Σύγκριση βραχυχρόνιας και μακροχρόνιας μίσθωσης" />
 
         {/* 7. Τέλος παρεπιδημούντων */}
         <H2 {...S.municipal} />
@@ -473,7 +471,7 @@ export default function Page() {
         </div>
 
         {/* 11. Πηγές / νομική βάση */}
-        <GuideSources over="11. Τεκμηρίωση" sources={SOURCES} />
+        <GuideSources over="11. Τεκμηρίωση" sources={SOURCES} guide={GUIDE} />
 
         <GuideCta title="Βραχυχρόνια ή μακροχρόνια μίσθωση" href="/vraxyxronia-i-makroxronia" action="Σύγκριση των δύο μισθώσεων">
           {'Η σύγκριση δείχνει από ποια πληρότητα και πάνω συμφέρει η βραχυχρόνια, με το ΤΑΚΚ και τα τέλη μέσα στον υπολογισμό. Για τον φόρο εισοδήματος μόνο, υπάρχει ο '}

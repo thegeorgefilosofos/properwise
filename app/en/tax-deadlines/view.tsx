@@ -8,7 +8,6 @@ import { breadcrumbJsonLd, HOME_CRUMB_EN } from '@/lib/seo/breadcrumbs';
 import { deadlinesOfMonth, monthKeyOf, shiftMonth } from '@/lib/seo/prothesmies';
 import { DEADLINES_EN as D, deadlineTitleEn, monthLabelEn } from '@/lib/i18n/en/deadlines';
 import { PublicHeader, PublicFooter, JsonLd, ToolCta, WRAP, WRAP_PAD } from '../../PublicChrome';
-import { BackLink } from '../../BackLink';
 import { publicMetadata } from '../../publicMetadata';
 import { shareImage } from '../../og/share';
 import { isEnfiaInstalment } from '../../prothesmies/MonthDeadlines';
@@ -104,7 +103,6 @@ export default function Page() {
       }} />
       <PublicHeader locale="en" />
       <main data-nohy="" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
-        <BackLink locale="en" />
         <h1 style={H1_STYLE}>{titleOf(today)}</h1>
         <p style={{ fontSize: 16, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0, textWrap: 'pretty' }}>{D.intro}</p>
         {ms.map(m => <Month key={m} month={m} />)}

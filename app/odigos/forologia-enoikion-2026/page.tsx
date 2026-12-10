@@ -35,7 +35,7 @@ import { guideAt } from '../guides';
 import { LAW_5246_PDF } from '../fek';
 import { STR_MAX_PROPERTIES, STR_BUSINESS_PROPERTIES } from '../strText';
 import {
-  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideTable, GuideSources, GuideCta, GuideFaq, GuideCalcLink,
+  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideTable, GuideSources, GuideCta, GuideFaq,
   RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem,
 } from '../GuideParts';
 
@@ -219,7 +219,6 @@ export default function Page() {
       <PublicHeader current="odigos" />
 
       <GuideMain rail={{ sections: Object.values(S), cta: { href: '/ypologismos-forou-enoikion', action: 'Υπολογισμός του φόρου ενοικίων' } }}>
-        <div className="lp-eyebrow">Οδηγός</div>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
@@ -353,10 +352,9 @@ export default function Page() {
           {`Διαφορά ${feWhole(EX3_WITHOUT.tax - EX3_WITH.tax)}. Η στήλη «Χωρίς έκπτωση» δείχνει τον φόρο όταν όλο το ενοίκιο της χρονιάς εισπράττεται μετρητά, όπως θα ισχύει από το ${FIRST_YEAR_BANK_RECEIPT + 1}· το ${FIRST_YEAR_BANK_RECEIPT} η κύρωση πιάνει μόνο όσα εισπράττονται από την 1η ${monthGen(FIRST_MONTH_BANK_RECEIPT - 1)}. Για τα εισοδήματα του ${FIRST_YEAR_BANK_RECEIPT - 1} ισχύει η στήλη με την έκπτωση.`}
         </p>
 
-        <GuideCalcLink href="/ypologismos-forou-enoikion" action="Υπολογισμός του φόρου ενοικίων" />
 
         {/* 5. Πηγές / νομική βάση */}
-        <GuideSources over="5. Τεκμηρίωση" sources={SOURCES} />
+        <GuideSources over="5. Τεκμηρίωση" sources={SOURCES} guide={GUIDE} />
 
         <GuideCta title="Ο φόρος ενοικίων ενός συγκεκριμένου ακινήτου" href="/ypologismos-forou-enoikion" action="Υπολογισμός του φόρου ενοικίων">
           {'Με το ενοίκιο και τους μήνες. Ο υπολογισμός γίνεται στη συσκευή. Ο ΕΝΦΙΑ βγαίνει χωριστά, στον '}

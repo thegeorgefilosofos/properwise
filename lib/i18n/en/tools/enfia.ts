@@ -72,6 +72,7 @@ export const ENFIA_EN = {
   empty: 'Enter the floor area and zone price to see the estimate.',
   annual: 'ENFIA per year',
   perMonth: 'Per month',
+  nextDue: (date: string) => `Next installment, due ${date}`,
   perInstalment: (n: number) => `Per installment, ${n} installments`,
   sayMonthly: (a: string, m: string) => `ENFIA ${a} a year, ${m} a month.`,
   sayInstalments: (a: string, n: number, i: string) => `ENFIA ${a} a year, in ${n} installments of ${i}.`,

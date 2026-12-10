@@ -406,10 +406,10 @@ export function PublicFooter({ locale = 'el' }: { locale?: Locale } = {}) {
 }
 
 /** Κεφαλίδα ενότητας: ετικέτα σε αραιά κεφαλαία και τίτλος, όπως στην αρχική (`.hm-over`, `.hm-h2`). */
-export function SectionHead({ over, title, sub }: { over: string; title: string; sub?: ReactNode }) {
+export function SectionHead({ over, title, sub }: { over?: string; title: string; sub?: ReactNode }) {
   return (
     <div style={{ marginBottom: 'clamp(18px,2.4vw,26px)' }}>
-      <div className="lp-eyebrow">{over}</div>
+      {over && <div className="lp-eyebrow">{over}</div>}
       <h2 style={{ fontSize: 'clamp(24px,2.6vw,32px)', fontWeight: 600, letterSpacing: '-0.04em', lineHeight: 1.12, margin: 0, textWrap: 'balance' }}>{title}</h2>
       {sub && <p className="po-just" style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '10px 0 0', maxWidth: READING }}>{hy(sub)}</p>}
     </div>

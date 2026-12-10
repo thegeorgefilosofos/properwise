@@ -45,7 +45,7 @@ import { shareImage } from '../../og/share';
 import { publicMetadata } from '../../publicMetadata';
 import { guideAt } from '../guides';
 import {
-  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideCalcLink,
+  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq,
   RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem,
 } from '../GuideParts';
 
@@ -141,7 +141,6 @@ export default function Page() {
       <PublicHeader current="odigos" />
 
       <GuideMain rail={{ sections: Object.values(S), cta: { href: '/kathari-apodosi', action: 'Υπολογισμός της καθαρής απόδοσης' } }}>
-        <div className="lp-eyebrow">Οδηγός</div>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
@@ -209,7 +208,6 @@ export default function Page() {
           {'Η αναλογία φαίνεται ήδη στην προσφορά. Ζήτα από το συνεργείο αναλυτική προσφορά που χωρίζει την εργασία από τα υλικά.'}
         </div>
 
-        <GuideCalcLink href="/ypologismos-ekptosis-anakainisis" action="Υπολογισμός της έκπτωσης ανακαίνισης" />
 
         {/* 5. Τι επιβεβαιώνεις */}
         <H2 {...S.confirm} />
@@ -236,7 +234,7 @@ export default function Page() {
         </p>
 
         {/* 7. Πηγές / νομική βάση */}
-        <GuideSources over="7. Τεκμηρίωση" sources={SOURCES} />
+        <GuideSources over="7. Τεκμηρίωση" sources={SOURCES} guide={GUIDE} />
 
         <GuideCta title="Η ανακαίνιση μέσα στην απόδοση" href="/kathari-apodosi" action="Υπολογισμός της καθαρής απόδοσης">
           {`Ο υπολογισμός καθαρής απόδοσης δέχεται ενοίκιο, ΕΝΦΙΑ και δαπάνες ενός ακινήτου και δείχνει τι μένει μετά τον φόρο, όπως στον πίνακα ελέγχου του ${PRODUCT_NAME}.`}

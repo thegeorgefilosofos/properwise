@@ -102,7 +102,6 @@ export default function Page() {
       <PublicHeader current="odigos" />
 
       <GuideMain rail={{ sections: Object.values(S), cta: CALC }}>
-        <div className="lp-eyebrow">Οδηγός</div>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
@@ -206,7 +205,7 @@ export default function Page() {
           {' δείχνει τη δόση με τα σημερινά επιτόκια των τραπεζών, χωρίς κρατικό πρόγραμμα.'}
         </p>
 
-        <GuideSources over="6. Τεκμηρίωση" sources={SOURCES} />
+        <GuideSources over="6. Τεκμηρίωση" sources={SOURCES} guide={GUIDE} />
 
         <GuideCta title="Η δόση ενός συγκεκριμένου δανείου" href={CALC.href} action={CALC.action}>
           {'Με ποσό, διάρκεια και εισόδημα, ο υπολογιστής δείχνει τη δόση, τους τόκους κάθε χρονιάς και πόσο δάνειο αντιστοιχεί στο όριο της Τράπεζας της Ελλάδος.'}

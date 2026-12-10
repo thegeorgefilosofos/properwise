@@ -16,7 +16,6 @@ import { siteUrl } from '@/lib/core/site';
 import type { ReactNode } from 'react';
 import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../PublicChrome';
 import { HubSection, HubLink } from '../HubParts';
-import { BackLink } from '../BackLink';
 import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
 import { LISTED_GUIDES, type GuideTopic } from './guides';
@@ -65,24 +64,20 @@ const tool = (href: string, text: string) => {
 // Τα ονόματα και η σειρά των θεμάτων ζουν στο lib/core/topics.ts, κοινά με τον
 // κόμβο των εργαλείων· εδώ μόνο η εισαγωγή του κάθε θέματος για τους οδηγούς.
 const LEDES: Record<GuideTopic, ReactNode> = {
+  // ΜΙΑ ΠΡΟΤΑΣΗ ΑΝΑ ΘΕΜΑ (10/12/2026): οι κάρτες από κάτω λένε τα υπόλοιπα.
   enoikia: <>
-    Πώς φορολογείται το ενοίκιο, τι χρειάζεται για να μη χαθεί η τεκμαρτή έκπτωση, πού σταματά η
-    αναπροσαρμογή στις επαγγελματικές μισθώσεις και τι αλλάζει όταν το ακίνητο νοικιάζεται για λίγες
-    νύχτες. Τον φόρο ενός συγκεκριμένου ενοικίου τον βγάζει ο {tool('/ypologismos-forou-enoikion', 'υπολογισμός φόρου ενοικίων')}.
-    Τη βραχυχρόνια δίπλα στη μακροχρόνια, με φόρο, τέλος ανθεκτικότητας και προμήθεια, τη βάζει ο
-    υπολογιστής {tool('/vraxyxronia-i-makroxronia', 'βραχυχρόνια ή μακροχρόνια')}.
+    Η φορολογία του ενοικίου, η τεκμαρτή έκπτωση, το όριο αναπροσαρμογής και η βραχυχρόνια, με τον{' '}
+    {tool('/ypologismos-forou-enoikion', 'υπολογισμό φόρου ενοικίων')} και τη{' '}
+    {tool('/vraxyxronia-i-makroxronia', 'σύγκριση βραχυχρόνιας και μακροχρόνιας')} για τα ποσά.
   </>,
   enfia: <>
-    Από πού βγαίνει ο ΕΝΦΙΑ, πότε λήγει κάθε δόση και πώς εκδίδεται το πιστοποιητικό του, ποιες
-    προθεσμίες έχει ο ιδιοκτήτης μέσα στη χρονιά και πότε η δαπάνη ανακαίνισης μειώνει τον φόρο. Το
-    ποσό για ένα συγκεκριμένο ακίνητο, από τα τετραγωνικά, την τιμή ζώνης, τον όροφο και την παλαιότητα, το
-    δίνει ο {tool('/ypologismos-enfia', 'υπολογισμός ΕΝΦΙΑ')}.
+    Ο ΕΝΦΙΑ, οι δόσεις του, οι προθεσμίες της χρονιάς και η έκπτωση ανακαίνισης, με τον{' '}
+    {tool('/ypologismos-enfia', 'υπολογισμό ΕΝΦΙΑ')} για ένα συγκεκριμένο ακίνητο.
   </>,
   agora: <>
-    Πριν από την αγορά μετρούν η δόση, οι όροι των προγραμμάτων «Σπίτι μου» και το τι μένει καθαρό
-    μετά τον φόρο, τον ΕΝΦΙΑ και τις δαπάνες. Τη δόση και πόσο δάνειο επιτρέπει το εισόδημα τα δείχνει
-    ο {tool('/ypologismos-stegastikou-daneiou', 'υπολογισμός στεγαστικού δανείου')}. Την καθαρή απόδοση
-    τη μετρά ο υπολογιστής {tool('/kathari-apodosi', 'καθαρής απόδοσης')} και το ρεύμα του ακινήτου η{' '}
+    Η δόση, τα προγράμματα «Σπίτι μου» και η καθαρή απόδοση, με τον{' '}
+    {tool('/ypologismos-stegastikou-daneiou', 'υπολογισμό στεγαστικού δανείου')}, την{' '}
+    {tool('/kathari-apodosi', 'καθαρή απόδοση')} και τη{' '}
     {tool('/sygkrisi-timologion-revmatos', 'σύγκριση τιμολογίων ρεύματος')}.
   </>,
 };
@@ -92,8 +87,6 @@ const GROUPS = TOPICS
   .map(t => ({ id: t.id, title: t.title, lede: LEDES[t.id], guides: LISTED_GUIDES.filter(g => g.topic === t.id) }))
   .filter(t => t.guides.length > 0);
 
-/** «1 οδηγός», «4 οδηγοί»: το πλήθος από τον κατάλογο. */
-const countLabel = (n: number) => `${n} ${n === 1 ? 'οδηγός' : 'οδηγοί'}`;
 
 const BASE_META = publicMetadata({ title: TITLE, description: DESC, url: URL, image: shareImage('odigos') });
 // Η ΡΟΗ RSS ΤΩΝ ΟΔΗΓΩΝ (lib/seo/feed.ts), δηλωμένη στο <head> ώστε ο αναγνώστης
@@ -137,7 +130,6 @@ export default function Page() {
           (lib/ui/typeset.ts), όπως στους οδηγούς (GuideParts, `GuideMain`). */}
       <main className="pf-read" data-nohy="" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <div className="pf-paper" aria-hidden="true" />
-        <BackLink />
         {/* Χωρίς ετικέτα «Οδηγοί» από πάνω: ο τίτλος ξεκινά με την ίδια λέξη και
             η εισαγωγή την έλεγε τρίτη φορά. */}
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
@@ -155,9 +147,7 @@ export default function Page() {
             (lib/ui/typeset.ts) δεν μπαίνει πια μέσα σε σύνδεσμο, οπότε δεν τις
             ξαναστοιχίζει («διανυκτέρευ-ση», «απαλλα-γές» στα 1440). */}
         <p className="po-just" style={{ fontSize: 16, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>
-          Κάθε κανόνας με τη νομική του βάση και, όπου μετρούν ποσά, παράδειγμα σε ευρώ. Κάθε οδηγός γράφει
-          πότε ενημερώθηκε, παραπέμπει στις πηγές του και συνδέεται με τον υπολογισμό που εφαρμόζει τον κανόνα
-          σε συγκεκριμένα ποσά. Όλοι οι υπολογισμοί μαζί είναι στα{' '}
+          Κάθε κανόνας με τη νομική του βάση, τις πηγές του και παράδειγμα σε ευρώ· οι υπολογισμοί είναι στα{' '}
           <HubLink href={TOOLS_HUB.href}>εργαλεία</HubLink>.
         </p>
 
@@ -165,8 +155,7 @@ export default function Page() {
             του θέματος είναι H2 και ο τίτλος κάθε κάρτας H3, ώστε το διάγραμμα
             επικεφαλίδων να λέει θέμα και οδηγό. */}
         {GROUPS.map(t => (
-          <HubSection key={t.id} id={topicAnchor(t.id)} over={countLabel(t.guides.length)} title={t.title} lede={t.lede}
-            items={t.guides} cta="Ανάγνωση του οδηγού" />
+          <HubSection key={t.id} id={topicAnchor(t.id)} title={t.title} lede={t.lede} items={t.guides} />
         ))}
       </main>
 

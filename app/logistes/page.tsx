@@ -42,7 +42,6 @@ import { ACCOUNTANT_LINK_DAYS } from '@/lib/data/accountantLink';
 import { gapsOf, readinessOf, type ClientCounts } from '@/lib/data/accountant';
 import { PACK_FILES } from '@/lib/accounting/meetingPack';
 import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../PublicChrome';
-import { BackLink } from '../BackLink';
 import { LINK_STYLE } from '../linkStyle';
 import { MailLink } from '../legal-shell';
 import { shareImage } from '../og/share';
@@ -192,9 +191,7 @@ export default function Page() {
         {/* Η ΣΤΗΛΗ ΤΩΝ ΟΔΗΓΩΝ (`.gd`, 720): σελίδα κειμένου, με το ίδιο μέτρο
             ανάγνωσης και την ίδια δεξιά άκρη. Όλο το σώμα συλλαβίζεται μία φορά. */}
         <div className="gd gd-wide">
-          <BackLink />
           {hy(<>
-            <div className="lp-eyebrow">Για λογιστές</div>
             <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
               lineHeight: 1.1, margin: '0 0 14px', textWrap: 'wrap' }}>
               {H1}

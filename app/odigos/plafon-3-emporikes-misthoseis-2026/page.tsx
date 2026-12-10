@@ -39,7 +39,7 @@ import { shareImage } from '../../og/share';
 import { publicMetadata } from '../../publicMetadata';
 import { guideAt } from '../guides';
 import {
-  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideCalcLink,
+  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq,
   RelatedGuides, guideJsonLd, type GuideFaqItem,
 } from '../GuideParts';
 import { fe, feWhole, fn, fpRate, grDate } from '@/lib/core/format';
@@ -137,7 +137,6 @@ export default function Page() {
       <PublicHeader current="odigos" />
 
       <GuideMain rail={{ sections: Object.values(S), cta: { href: '/anaprosarmogi-enoikiou', action: 'Υπολογισμός της αναπροσαρμογής' } }}>
-        <div className="lp-eyebrow">Οδηγός</div>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
@@ -211,7 +210,6 @@ export default function Page() {
           {`Αν ο όρος έδινε ${fpRate(EX.low)}, το νέο μίσθωμα θα ήταν ${feWhole(EX.rent)} × ${fn(1 + EX.low / 100, 2)} = ${feWhole(R_LOW.newRent)}. Είναι κάτω από το όριο των ${feWhole(R.newRent)}, οπότε ισχύει ο όρος χωρίς αλλαγή.`}
         </div>
 
-        <GuideCalcLink href="/anaprosarmogi-enoikiou" action="Υπολογισμός της αναπροσαρμογής" />
 
         {/* 6. Στην πράξη */}
         <H2 {...S.todo} />
@@ -224,7 +222,7 @@ export default function Page() {
         </ul>
 
         {/* 7. Πηγές / νομική βάση */}
-        <GuideSources over="7. Τεκμηρίωση" sources={SOURCES} />
+        <GuideSources over="7. Τεκμηρίωση" sources={SOURCES} guide={GUIDE} />
 
         <GuideCta title="Το μίσθωμα μέσα στο όριο, καθαρό" href="/kathari-apodosi" action="Υπολογισμός του καθαρού ποσού">
           {`Ο υπολογισμός καθαρής απόδοσης δέχεται το νέο μίσθωμα και δείχνει τι μένει μετά τον φόρο, τον ΕΝΦΙΑ και τις δαπάνες. Με τον ίδιο τρόπο υπολογίζει και ο πίνακας ελέγχου του ${PRODUCT_NAME}.`}

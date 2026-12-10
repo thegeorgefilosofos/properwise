@@ -21,7 +21,7 @@ import { OBJECTIVE_VALUES } from '@/lib/tax/aade';
 // χρήστης δεν πει άλλο — και το γράφουμε καθαρά, γιατί όποιος έχει και δεύτερο
 // ακίνητο θα δει διαφορετικό ποσό στο εκκαθαριστικό.
 // ═══════════════════════════════════════════════════════════════════════════
-import { useMemo, useId, useState, type ReactNode } from 'react';
+import { useMemo, useId, type ReactNode } from 'react';
 import { T } from '@/components/tokens';
 import { feWhole } from '@/lib/core/format';
 import { parseAmount } from '@/lib/core/greek';
@@ -35,7 +35,6 @@ import { useToolState, ToolActions, ToolPaper, ToolPaperFoot } from '@/app/ToolS
 import { EstimateNote, ToolClampNote } from '@/app/ToolNotes';
 import { ToolNumField, ToolFields, ToolHero, ToolLedger } from '@/app/ToolParts';
 import { ToolSelect } from '@/app/ToolSelect';
-import { Btn } from '@/components/ThemeCore';
 
 import LiveResult from '@/components/LiveResult';
 const amount = (s: string): number => Math.max(0, parseAmount(s) ?? 0);
@@ -43,7 +42,7 @@ const amount = (s: string): number => Math.max(0, parseAmount(s) ?? 0);
 import { SPEC } from './spec';
 import { useToolDict, useToolEn, type ToolEn, NO_EN } from '@/lib/i18n/toolEn';
 import { localHref } from '@/lib/i18n/paths';
-import { fmtFor } from '@/lib/core/format';
+import { fmtFor, grDate } from '@/lib/core/format';
 import { enfiaInputs, enfiaPublicEstimate, enfiaSignupHref } from '@/lib/tools/enfiaCarry';
 import { ToolCtaHref } from '@/app/ToolCtaLink';
 const PATH = '/ypologismos-enfia';
@@ -146,6 +145,9 @@ export function EnfiaCalculator({ year, today, cta }: {
   const instalmentRows = r ? enfiaInstalments(r.annual, year) : [];
   const instalmentCount = instalmentRows.length;
   const firstInstalment = instalmentRows[0]?.amount ?? 0;
+  // Η ΕΠΟΜΕΝΗ ΔΟΣΗ ΣΤΗ ΘΕΣΗ ΤΟΥ «ΑΝΑ ΜΗΝΑ» (κριτική σχεδίασης, 10/12/2026): ο
+  // επισκέπτης ρωτά πόσο και ως πότε· από τον ίδιο πίνακα δόσεων.
+  const nextRow = instalmentRows.find(x => x.date >= today) ?? null;
 
   return (
     <div style={{ fontFamily: T.font.sans }}>
@@ -249,9 +251,9 @@ export function EnfiaCalculator({ year, today, cta }: {
                 10€: για μικρό ποσό οι δόσεις λιγοστεύουν (lib/tools/enfiaSchedule.ts)
                 και το «ανά μήνα» θα έγραφε δόση που δεν υπάρχει. */}
             <ToolHero primary={{ label: en ? E.annual : 'ΕΝΦΙΑ ετησίως', value: fe(r.annual) }}
-              secondary={instalmentCount === ENFIA_INSTALMENTS
-                ? [{ label: en ? E.perMonth : 'Ανά μήνα', value: fe(r.annual / ENFIA_INSTALMENTS) }]
-                : instalmentCount > 1 ? [{ label: en ? E.perInstalment(instalmentCount) : `Ανά δόση, ${instalmentCount} δόσεις`, value: fe(firstInstalment) }] : []}/>
+              secondary={instalmentCount > 1 && nextRow
+                ? [{ label: en ? E.nextDue(fmtFor('en').date(nextRow.date)) : `Επόμενη δόση, έως ${grDate(nextRow.date)}`, value: fe(nextRow.amount) }]
+                : []}/>
               <LiveResult say={en ? (instalmentCount === ENFIA_INSTALMENTS ? E.sayMonthly(feAuto(r.annual), feAuto(r.annual / ENFIA_INSTALMENTS))
                 : instalmentCount > 1 ? E.sayInstalments(feAuto(r.annual), instalmentCount, feAuto(firstInstalment)) : E.sayOnce(feAuto(r.annual)))
                 : instalmentCount === ENFIA_INSTALMENTS
@@ -308,36 +310,34 @@ export function EnfiaCalculator({ year, today, cta }: {
                 k: en ? E.reduction(fpRate(r.reductionPct), bracket ? feWhole(bracket) : null) : `Αυτόματη μείωση ${fpRate(r.reductionPct)}${bracket ? ` (περιουσία έως ${feWhole(bracket)})` : ''}`,
                 v: feSigned(-ledger.reduction),
               },
-              { k: en ? E.annual : 'ΕΝΦΙΑ ετησίως', v: feAuto(r.annual), kind: 'total' },
+              // Χωρίς γραμμή συνόλου: είναι ο ίδιος αριθμός με την κορυφή της κάρτας.
             ]}/>
           </>
         )}
       </div>
 
+      {/* Η ΜΙΑ ΕΠΙΦΥΛΑΞΗ, ΔΙΠΛΑ ΣΤΟ ΑΠΟΤΕΛΕΣΜΑ (10/12/2026). */}
+      {r && <p className="enfia-note"><EstimateNote en={en} /></p>}
       {/* Οι δύο έξοδοι στην ΙΔΙΑ θέση και στους τέσσερις: αμέσως μετά την κάρτα. */}
       <ToolActions path={path} spec={SPEC} values={v}/>
 
       {r && <Instalments annual={r.annual} year={year} today={today} en={en}/>}
 
-      {/* ── Τι ΔΕΝ περιλαμβάνει ──────────────────────────────────────────── */}
-      <div className="po-tool-note" style={{
-        marginTop: T.sp.xl, padding: '14px 16px', borderRadius: T.radius.inner,
-        background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)',
-      }}>
-        {en ? <p style={{ margin: 0, fontSize: 'var(--fs-base)', lineHeight: 1.65, color: 'var(--text-secondary)' }}>
-          <strong style={{ color: 'var(--text-primary)' }}>{E.notIncludedLead}</strong>{' '}{E.notIncluded(smallRelief)} {E.estimate}
-        </p> : <p style={{ margin: 0, fontSize: 'var(--fs-base)', lineHeight: 1.65, color: 'var(--text-secondary)' }}>
-          <strong style={{ color: 'var(--text-primary)' }}>Τι δεν περιλαμβάνει.</strong>{' '}
-          Η εκτίμηση αφορά <strong>ένα κτίσμα</strong> και θεωρεί τη συνολική
-          ακίνητη περιουσία <strong>ίση με αυτό</strong>. Με άλλα ακίνητα, οικόπεδα
-          ή αποθήκες, η μείωση και η προσαύξηση αλλάζουν, οπότε το ποσό στο εκκαθαριστικό
-          θα διαφέρει. Δεν περιλαμβάνει τις νόμιμες εκπτώσεις και απαλλαγές που προϋποθέτουν
-          κριτήρια (χαμηλό εισόδημα, τρίτεκνοι, αναπηρία), την έκπτωση για ασφαλισμένη
-          κατοικία{smallRelief && <>, {smallRelief}</>} ούτε τους ειδικούς συντελεστές
-          οικοπέδου και πρόσοψης. Το δικαίωμα σε έκπτωση ή απαλλαγή το επιβεβαιώνει
-          ο λογιστής. <EstimateNote />
-        </p>}
-      </div>
+      {/* ── Τι ΔΕΝ περιλαμβάνει, ως λίστα που ανοίγει (κριτική σχεδίασης,
+          10/12/2026). Ήταν παράγραφος οκτώ γραμμών με την επιφύλαξη στο τέλος· η
+          επιφύλαξη ζει πλέον μία φορά, δίπλα στο αποτέλεσμα. */}
+      <details className="enfia-not">
+        <summary>{en ? E.notIncludedLead : 'Τι δεν περιλαμβάνει η εκτίμηση'}</summary>
+        {en ? <p className="po-prose" style={{ margin: '8px 0 0', fontSize: 'var(--fs-base)', color: 'var(--text-secondary)' }}>{E.notIncluded(smallRelief)}</p> : (
+          <ul className="enfia-not-list">
+            <li><strong>Ένα κτίσμα.</strong> Η συνολική ακίνητη περιουσία θεωρείται ίση με αυτό· με άλλα ακίνητα, οικόπεδα ή αποθήκες αλλάζουν η μείωση και η προσαύξηση.</li>
+            <li>Οι νόμιμες εκπτώσεις και απαλλαγές με κριτήρια (χαμηλό εισόδημα, τρίτεκνοι, αναπηρία).</li>
+            <li>Η έκπτωση για ασφαλισμένη κατοικία{smallRelief && <>, {smallRelief}</>}.</li>
+            <li>Οι ειδικοί συντελεστές οικοπέδου και πρόσοψης.</li>
+            <li>Το δικαίωμα σε έκπτωση ή απαλλαγή το επιβεβαιώνει ο λογιστής.</li>
+          </ul>
+        )}
+      </details>
 
       <ToolPaperFoot path={path} spec={SPEC} values={v}/>
 
@@ -371,7 +371,6 @@ export function EnfiaCalculator({ year, today, cta }: {
 // υπόλοιπες είναι ένα πάτημα μακριά. Οι ληγμένες γράφονται «έληξε» και όχι μόνο
 // με χρώμα. Σε χαρτί τυπώνονται και οι δώδεκα.
 function Instalments({ annual, year, today, en = false }: { annual: number; year: number; today: string; en?: boolean }) {
-  const [all, setAll] = useState(false);
   const E = (useToolEn()?.enfia?.E ?? NO_EN) as EnfiaEn['E'], F = fmtFor(en ? 'en' : 'el');
   const rows = enfiaInstalments(annual, year);
   if (!rows.length) return null;
@@ -382,26 +381,17 @@ function Instalments({ annual, year, today, en = false }: { annual: number; year
   const confirmed = greekPropertyTaxObligations(year, 'owner')
     .find(o => o.kind === 'enfia-first')?.confidence === 'statutory';
   const next = rows.findIndex(r => r.date >= today);
-  const from = next < 0 ? Math.max(0, rows.length - 3) : Math.min(next, rows.length - 3);
-  const shown = (i: number) => all || (i >= from && i < from + 3);
 
   return (
-    <div style={{ marginTop: T.sp.xxl }}>
+    // ΚΛΕΙΣΤΟΣ ΕΞ ΟΡΙΣΜΟΥ (κριτική σχεδίασης, 10/12/2026): η επόμενη δόση
+    // γράφεται ήδη στην κάρτα του αποτελέσματος· ο πίνακας ανοίγει όποτε
+    // χρειαστεί, με τη μορφή της ανάλυσης (`.enfia-doseis`, globals.css).
+    <details className="enfia-doseis" style={{ marginTop: T.sp.xl }}>
+      <summary>{en ? E.caption(n, year) : `${n === 1 ? 'Η δόση' : `Οι ${n} δόσεις`} του ${year}`}</summary>
       <div className="po-table-box">
        <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
         <table className="po-table po-tool-table" style={{ '--tbl-min': '280px' }}>
-          {/* ΚΛΕΙΣΤΟΣ, Ο ΠΙΝΑΚΑΣ ΛΕΕΙ ΟΤΙ ΔΕΙΧΝΕΙ ΤΙΣ ΕΠΟΜΕΝΕΣ. Η λεζάντα έγραφε
-              «Οι 12 δόσεις» πάνω από τρεις γραμμές. Στο χαρτί τυπώνονται και οι
-              δώδεκα, οπότε εκεί μένει ο πλήρης τίτλος. */}
-          <caption>
-            {en ? (all || n <= 3 ? E.caption(n, year) : <>
-              <span className="po-noprint">{E.upcoming}</span>
-              <span className="po-printonly">{E.caption(n, year)}</span>
-            </>) : all || n <= 3 ? `${n === 1 ? 'Η δόση' : `Οι ${n} δόσεις`} του ${year}` : <>
-              <span className="po-noprint">Επόμενες δόσεις</span>
-              <span className="po-printonly">Οι {n} δόσεις του {year}</span>
-            </>}
-          </caption>
+          <caption className="sr-only">{en ? E.caption(n, year) : `${n === 1 ? 'Η δόση' : `Οι ${n} δόσεις`} του ${year}`}</caption>
           <thead>
             <tr>
               <th scope="col">{en ? E.colNo : 'Δόση'}</th>
@@ -414,7 +404,7 @@ function Instalments({ annual, year, today, en = false }: { annual: number; year
               const past = row.date < today, isNext = i === next;
               const ink = past ? 'var(--text-tertiary)' : 'var(--text-primary)';
               return (
-                <tr key={row.no} className={[isNext ? 'is-on' : '', shown(i) ? '' : 'po-row-more'].filter(Boolean).join(' ') || undefined}>
+                <tr key={row.no} className={isNext ? 'is-on' : undefined}>
                   <td style={{ fontVariantNumeric: 'tabular-nums', width: '1%', whiteSpace: 'nowrap', color: ink }}>{row.no}</td>
                   {/* Η ημερομηνία σε ψηφία σταθερού πλάτους, ώστε οι μέρες να
                       στοιχίζονται κάθετα. Η «επόμενη» είναι σήμα δίπλα της, όχι
@@ -432,11 +422,6 @@ function Instalments({ annual, year, today, en = false }: { annual: number; year
         </table>
        </div>
       </div>
-      {n > 3 && <div className="po-noprint" style={{ marginTop: 10 }}>
-        <Btn onClick={() => setAll(a => !a)} expanded={all}>
-          {all ? (en ? E.onlyNext : 'Μόνο οι επόμενες') : (en ? E.all(n) : `Όλες οι ${n} δόσεις`)}
-        </Btn>
-      </div>}
       {/* ΤΕΣΣΕΡΙΣ ΠΡΟΤΑΣΕΙΣ ΠΕΡΑ ΠΕΡΑ, ΜΕ ΤΟΝ ΑΕΡΑ ΤΟΥΣ. Μετρημένο στα 1.024, στα
           1.280 και στα 1.440: 134 χαρακτήρες ανά γραμμή. Το κείμενο δεν στενεύει,
           όπως πουθενά στην εφαρμογή — δοκιμάστηκε ταβάνι πλάτους και άφηνε τη
@@ -455,6 +440,6 @@ function Instalments({ annual, year, today, en = false }: { annual: number; year
         {' '}Η τελευταία δόση παίρνει τη διαφορά της στρογγυλοποίησης, ώστε οι δόσεις να
         δίνουν ακριβώς το ετήσιο.
       </p>}
-    </div>
+    </details>
   );
 }

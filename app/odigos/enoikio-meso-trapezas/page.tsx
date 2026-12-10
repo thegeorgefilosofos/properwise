@@ -46,7 +46,7 @@ import { publicMetadata } from '../../publicMetadata';
 import { guideAt } from '../guides';
 import { LAW_5246_PDF } from '../fek';
 import {
-  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideCalcLink,
+  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq,
   RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem,
 } from '../GuideParts';
 
@@ -169,7 +169,6 @@ export default function Page() {
       <PublicHeader current="odigos" />
 
       <GuideMain rail={{ sections: Object.values(S), cta: { href: '/ypologismos-forou-enoikion', action: 'Υπολογισμός του φόρου ενοικίων' } }}>
-        <div className="lp-eyebrow">Οδηγός</div>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
@@ -263,7 +262,6 @@ export default function Page() {
           {`Τα ποσά υπολογίζονται με την κλίμακα ${FIRST_YEAR_NEW_BRACKETS}. Αν η κλίμακα αλλάξει για τα εισοδήματα του ${FIRST_YEAR_NEW_BRACKETS + 1}, αλλάζουν και τα ποσά. Με άλλα ενοίκια, η έκπτωση που χάνεται φορολογείται στο οριακό κλιμάκιο του εκμισθωτή.`}
         </div>
 
-        <GuideCalcLink href="/ypologismos-forou-enoikion" action="Υπολογισμός του φόρου ενοικίων" />
 
         {/* 6. Βήματα */}
         <H2 {...S.steps} />
@@ -276,7 +274,7 @@ export default function Page() {
         </ul>
 
         {/* 7. Πηγές / νομική βάση */}
-        <GuideSources over="7. Τεκμηρίωση" sources={SOURCES} />
+        <GuideSources over="7. Τεκμηρίωση" sources={SOURCES} guide={GUIDE} />
 
         <GuideCta title="Ο φόρος ενοικίων ενός συγκεκριμένου ακινήτου" href="/ypologismos-forou-enoikion" action="Υπολογισμός του φόρου ενοικίων">
           {'Με το ενοίκιο και τους μήνες. Ο υπολογισμός γίνεται στη συσκευή.'}

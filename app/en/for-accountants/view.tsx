@@ -22,7 +22,6 @@ import { LANDING_EN } from '@/lib/i18n/en/landing';
 import { countEn } from '@/lib/i18n/en/guides/cite';
 import { breadcrumbJsonLd, HOME_CRUMB_EN } from '@/lib/seo/breadcrumbs';
 import { PublicHeader, PublicFooter, JsonLd, SectionHead, WRAP, WRAP_PAD } from '../../PublicChrome';
-import { BackLink } from '../../BackLink';
 import { LINK_STYLE } from '../../linkStyle';
 import { MailLink } from '../../legal-shell';
 import { publicMetadata } from '../../publicMetadata';
@@ -149,8 +148,6 @@ export default function Page() {
       <PublicHeader locale="en" />
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <div className="gd">
-          <BackLink locale="en" />
-          <div className="lp-eyebrow">For accountants</div>
           <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em', lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>{H1}</h1>
           <p className="lg-p">{`Owners keep their rent, expenses, stays and invoices in ${PRODUCT_NAME} all year. The accountant gets a read-only link and sees their tax year as it will be declared: a row per property, anything missing listed first, and an Excel file that opens in any accounting software.`}</p>
           <p className="lg-p" style={{ fontSize: 14, color: 'var(--text-tertiary)' }}>{LANDING_EN.appLanguage}</p>

@@ -18,7 +18,6 @@ import { breadcrumbJsonLd, HOME_CRUMB_EN } from '@/lib/seo/breadcrumbs';
 import { ORG_REF, organizationNode } from '@/lib/seo/organization';
 import type { Locale } from '@/lib/i18n/locale';
 import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../PublicChrome';
-import { BackLink } from '../BackLink';
 import { LocaleLink } from '../LangSwitcher';
 import { siteCatalog, catalogCounts, XARTIS_PATH, type MapEntry, type MapGroup } from '../siteCatalog';
 
@@ -203,8 +202,6 @@ export function SiteMapView({ locale, heading }: { locale: Locale; heading: Reac
       <JsonLd data={jsonLd} />
       <PublicHeader locale={locale} />
       <main data-nohy="" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
-        <BackLink locale={locale} />
-        <div className="lp-eyebrow">{c.eyebrow}</div>
         {heading}
         <p style={{ fontSize: 16, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0, maxWidth: 720, textWrap: 'pretty' }}>
           {c.lede(total, sections.length)}

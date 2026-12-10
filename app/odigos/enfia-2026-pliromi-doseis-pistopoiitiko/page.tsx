@@ -45,7 +45,7 @@ import { guideAt } from '../guides';
 import { LAW_5219_PDF } from '../fek';
 import { enfiaInstalments, enfiaIssueBasis, instalmentStatus, obligationOf } from './schedule';
 import {
-  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq, GuideCalcLink,
+  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideSources, GuideCta, GuideFaq,
   GuideQuickAnswer, RelatedGuides, guideJsonLd, LINK_STYLE, longDate, dayMonth, dateCells, type GuideFaqItem,
 } from '../GuideParts';
 import { enfiaInstalmentRule, enfiaInstalmentDates } from '../enfiaText';
@@ -193,7 +193,6 @@ export default function Page() {
       <PublicHeader current="odigos" />
 
       <GuideMain rail={{ sections: Object.values(S), cta: { href: '/ypologismos-enfia', action: 'Έλεγχος του ποσού' } }}>
-        <div className="lp-eyebrow">Οδηγός</div>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
@@ -283,7 +282,6 @@ export default function Page() {
           {'.'}
         </p>
 
-        <GuideCalcLink href="/ypologismos-enfia" action="Έλεγχος του ποσού του ΕΝΦΙΑ" />
 
         {/* 4. Πιστοποιητικό */}
         <H2 {...S.cert} />
@@ -320,7 +318,7 @@ export default function Page() {
           {'.'}
         </p>
 
-        <GuideSources over="6. Τεκμηρίωση" sources={SOURCES} />
+        <GuideSources over="6. Τεκμηρίωση" sources={SOURCES} guide={GUIDE} />
 
         <GuideCta title="Έλεγχος του ποσού πριν από την πληρωμή" href="/ypologismos-enfia" action="Έλεγχος του ποσού">
           {'Με τετραγωνικά, τιμή ζώνης, παλαιότητα και όροφο, για σύγκριση με το εκκαθαριστικό. Ο υπολογισμός γίνεται στη συσκευή.'}

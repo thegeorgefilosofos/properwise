@@ -303,7 +303,7 @@ export default function TrustPageEn() {
         eyebrow="Trust"
         title={TITLE}
         meta={LEGAL_UI_EN.updated(UPDATED)}
-        version={LEGAL_UI_EN.version(POLICY_DATE, UPDATED, versionSuffix(POLICY_VERSION))}
+        version={LEGAL_UI_EN.versionOnly(POLICY_DATE, versionSuffix(POLICY_VERSION))}
         intro="The app asks for tax numbers, leases and income. Trust depends on knowing who we are, where the data goes and what we don’t do with it. This page states it as openly as possible, with no small print, including the exceptions."
         blocks={blocks}
       />

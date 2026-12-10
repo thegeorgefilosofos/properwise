@@ -23,14 +23,13 @@ import { TOPICS, topicAnchor, type TopicId } from '@/lib/core/topics';
 import { breadcrumbJsonLd } from '@/lib/seo/breadcrumbs';
 import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../PublicChrome';
 import { HubSection, HubLink, type HubItem } from '../HubParts';
-import { BackLink } from '../BackLink';
 import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
 
 const TITLE = 'Εργαλεία για ιδιοκτήτες ακινήτων: φόρος, ΕΝΦΙΑ, δόση';
 // Ο ορατός τίτλος, σύντομος (10/12/2026). Ο τίτλος της αναζήτησης κρατά τις
 // λέξεις-κλειδιά· στο H1 διαβάζονταν σαν λίστα λέξεων.
-const H1 = 'Υπολογισμοί για ιδιοκτήτες';
+const H1 = 'Υπολογισμοί';
 // Το πλήθος από τον κατάλογο· τα θέματα ως οικογένειες, όχι ως λίστα ονομάτων
 // που θα έμενε πίσω με τον επόμενο υπολογιστή.
 const DESC =
@@ -46,25 +45,23 @@ const guides = (id: TopicId, text: string) => <HubLink href={`/odigos#${topicAnc
 // Η εισαγωγή κάθε θέματος για τα εργαλεία· οι οδηγοί του ίδιου θέματος εξηγούν
 // τους κανόνες πίσω από τα ποσά.
 const LEDES: Record<TopicId, ReactNode> = {
+  // ΜΙΑ ΠΡΟΤΑΣΗ ΑΝΑ ΘΕΜΑ (10/12/2026), με τον σύνδεσμο στους οδηγούς του.
   enoikia: <>
-    Ο φόρος του ενοικίου με την κλίμακα του έτους και τα καθαρά της βραχυχρόνιας δίπλα στη μακροχρόνια
-    μίσθωση. Τους κανόνες πίσω από τα ποσά τους εξηγούν οι {guides('enoikia', 'οδηγοί για τα ενοίκια')}.
+    Ο φόρος του ενοικίου και τα καθαρά της βραχυχρόνιας δίπλα στη μακροχρόνια, με τους κανόνες στους{' '}
+    {guides('enoikia', 'οδηγούς για τα ενοίκια')}.
   </>,
   enfia: <>
-    Ο ΕΝΦΙΑ ενός ακινήτου, ως ενδεικτικό ποσό. Τον τύπο, τις δόσεις και τις προθεσμίες της
-    χρονιάς τα εξηγούν οι {guides('enfia', 'οδηγοί για τον ΕΝΦΙΑ')}.
+    Ο ΕΝΦΙΑ ενός ακινήτου ως ενδεικτικό ποσό, με τον τύπο και τις δόσεις στους{' '}
+    {guides('enfia', 'οδηγούς για τον ΕΝΦΙΑ')}.
   </>,
   agora: <>
-    Η δόση και πόσο δάνειο επιτρέπει το εισόδημα, τι μένει καθαρό από το ενοίκιο και τι θα πλήρωνες για
-    ρεύμα με κάθε τιμολόγιο. Τα προγράμματα «Σπίτι μου» και την απόδοση τα αναλύουν οι{' '}
-    {guides('agora', 'οδηγοί για την αγορά')}.
+    Δόση, καθαρή απόδοση και κόστος ρεύματος ανά τιμολόγιο, με τα προγράμματα «Σπίτι μου» στους{' '}
+    {guides('agora', 'οδηγούς για την αγορά')}.
   </>,
 };
 
 const item = (t: PublicTool): HubItem => ({ href: t.href, kicker: 'Υπολογισμός', title: t.label, desc: t.desc });
 
-/** «1 υπολογισμός», «3 υπολογισμοί»: το πλήθος από τον κατάλογο. */
-const countLabel = (n: number) => `${n} ${n === 1 ? 'υπολογισμός' : 'υπολογισμοί'}`;
 
 // Τα θέματα με τη σειρά τους και στο τέλος όσοι υπολογιστές δεν δηλώνουν θέμα.
 // Ομάδα χωρίς υπολογιστή δεν εμφανίζεται.
@@ -108,20 +105,16 @@ export default function Page() {
 
       {/* `data-nohy`: χωρίς μαλακά ενωτικά, όπως ο κόμβος των οδηγών. */}
       <main data-nohy="" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
-        <BackLink />
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
         </h1>
         <p className="po-just" style={{ fontSize: 16, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>
-          Ο υπολογισμός γίνεται στη συσκευή, χωρίς εγγραφή. Οι ίδιοι
-          υπολογισμοί με την εφαρμογή, ενδεικτικοί και όχι επίσημο έγγραφο, με τις πηγές τους. Το γιατί
-          πίσω από κάθε ποσό το εξηγούν οι <HubLink href="/odigos">οδηγοί</HubLink>.
+          Ενδεικτικοί υπολογισμοί με τους κανόνες του νόμου. Γίνονται στη συσκευή, χωρίς εγγραφή.
         </p>
 
         {GROUPS.map(g => (
-          <HubSection key={g.id} id={g.id} over={countLabel(g.tools.length)} title={g.title} lede={g.lede}
-            items={g.tools.map(item)} cta="Άνοιγμα του υπολογισμού" />
+          <HubSection key={g.id} id={g.id} title={g.title} lede={g.lede} items={g.tools.map(item)} />
         ))}
       </main>
 

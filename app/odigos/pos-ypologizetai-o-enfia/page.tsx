@@ -35,10 +35,11 @@ import { publicMetadata } from '../../publicMetadata';
 import { guideAt } from '../guides';
 import { LAW_5219_PDF, LAW_5246_PDF } from '../fek';
 import {
-  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideTable, GuideSources, GuideCta, GuideFaq, GuideCalcLink,
+  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideTable, GuideSources, GuideCta, GuideFaq,
   GuideQuickAnswer, RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem,
 } from '../GuideParts';
 import { enfiaInstalmentRule, enfiaInstalmentDates } from '../enfiaText';
+import { EnfiaExamples } from '../../ypologismos-enfia/Examples';
 
 const GUIDE = guideAt('/odigos/pos-ypologizetai-o-enfia');
 // Η επικεφαλίδα είναι το όνομα του οδηγού στον κατάλογο: ίδιο στην κάρτα του
@@ -263,7 +264,6 @@ export default function Page() {
       <PublicHeader current="odigos" />
 
       <GuideMain rail={{ sections: Object.values(S), cta: { href: '/ypologismos-enfia', action: 'Υπολογισμός του ΕΝΦΙΑ' } }}>
-        <div className="lp-eyebrow">Οδηγός</div>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
@@ -361,7 +361,6 @@ export default function Page() {
           </Fragment>
         ))}
 
-        <GuideCalcLink href="/ypologismos-enfia" action="Υπολογισμός του ΕΝΦΙΑ" />
 
         {/* 3. Αυτόματη μείωση */}
         <H2 {...S.wealth} />
@@ -401,7 +400,10 @@ export default function Page() {
         </p>
 
         {/* 6. Πηγές */}
-        <GuideSources over="6. Τεκμηρίωση" sources={SOURCES} />
+        {/* Τα δύο παραδείγματα του υπολογιστή, με σύνδεσμο στη φόρμα (10/12/2026). */}
+        <EnfiaExamples year={year} />
+
+        <GuideSources over="6. Τεκμηρίωση" sources={SOURCES} guide={GUIDE} />
 
         <GuideCta title="Ο ΕΝΦΙΑ ενός συγκεκριμένου ακινήτου" href="/ypologismos-enfia" action="Υπολογισμός του ΕΝΦΙΑ">
           {'Με τετραγωνικά, τιμή ζώνης, παλαιότητα και όροφο. Ο υπολογισμός γίνεται στη συσκευή. Τη συνολική εικόνα ως ποσοστό της αξίας τη δίνει η '}

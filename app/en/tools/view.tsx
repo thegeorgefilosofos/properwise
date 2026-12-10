@@ -7,7 +7,6 @@ import { enTools, TOPIC_EN, type EnTool } from '@/lib/i18n/en/tools';
 import { TOOLS_HUB_EN as H } from '@/lib/i18n/en/pages';
 import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../../PublicChrome';
 import { HubSection, type HubItem } from '../../HubParts';
-import { BackLink } from '../../BackLink';
 import { shareImage } from '../../og/share';
 import { publicMetadata } from '../../publicMetadata';
 
@@ -42,7 +41,6 @@ export default function Page() {
       }} />
       <PublicHeader locale="en" />
       <main data-nohy="" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
-        <BackLink locale="en" />
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H.title}

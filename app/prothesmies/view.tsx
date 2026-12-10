@@ -16,7 +16,6 @@ import {
   PROTHESMIES_PATH, deadlinesOfMonth, monthLabel, monthPath, shiftMonth, upcomingMonths,
 } from '@/lib/seo/prothesmies';
 import { PublicHeader, PublicFooter, JsonLd, ToolCta, WRAP, WRAP_PAD } from '../PublicChrome';
-import { BackLink } from '../BackLink';
 import { MonthDeadlines, isEnfiaInstalment } from './MonthDeadlines';
 import { ENFIA_FEWER_HINT } from '@/lib/tax/greekTaxCalendar';
 
@@ -67,7 +66,6 @@ export function ProthesmiesPage({ heading, intro, months, today, nav, jsonLd }: 
       <JsonLd data={jsonLd} />
       <PublicHeader />
       <main data-nohy="" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
-        <BackLink />
         {heading}
         <p className="po-just" style={{ fontSize: 16, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>{intro}</p>
 

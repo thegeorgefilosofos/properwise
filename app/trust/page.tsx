@@ -540,7 +540,7 @@ export default function TrustPage() {
         eyebrow="Εμπιστοσύνη"
         title="Ποιοι είμαστε"
         meta={`Τελευταία ενημέρωση: ${POLICY_UPDATED}`}
-        version={`Έκδοση ${grDate(POLICY_DATE)}${versionSuffix(POLICY_VERSION)} · Τελευταία ενημέρωση: ${POLICY_UPDATED}`}
+        version={`Έκδοση ${grDate(POLICY_DATE)}${versionSuffix(POLICY_VERSION)}`}
         intro="Η εφαρμογή ζητά ΑΦΜ, μισθωτήρια και έσοδα. Η εμπιστοσύνη προϋποθέτει να είναι γνωστό ποιοι είμαστε, πού πάνε τα δεδομένα και τι δεν κάνουμε με αυτά. Εδώ γράφονται όσο πιο ανοιχτά γίνεται, χωρίς μικρά γράμματα, μαζί με τις εξαιρέσεις."
         blocks={blocks}
       />

@@ -169,7 +169,6 @@ export default function Page() {
       <PublicHeader current="odigos" />
 
       <GuideMain rail={{ sections: Object.values(S), cta: CTA }}>
-        <div className="lp-eyebrow">Οδηγός</div>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
@@ -272,7 +271,7 @@ export default function Page() {
         </p>
 
         {/* 7. Πηγές / νομική βάση */}
-        <GuideSources over="7. Τεκμηρίωση" sources={SOURCES} />
+        <GuideSources over="7. Τεκμηρίωση" sources={SOURCES} guide={GUIDE} />
 
         <GuideCta title="Βραχυχρόνια ή μακροχρόνια μίσθωση" href={CTA.href} action={CTA.action}>
           {'Η σύγκριση δείχνει από ποια πληρότητα και πάνω συμφέρει η βραχυχρόνια, με το ΤΑΚΚ και τα τέλη μέσα στον υπολογισμό. Στις ζώνες της αναστολής έχει νόημα μόνο για ακίνητο που έχει ήδη ΑΜΑ και δεν μεταβιβάζεται εν ζωή.'}
