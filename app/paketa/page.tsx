@@ -32,7 +32,7 @@ import { aiLimitsFor } from '@/lib/billing/aiLimits';
 import { FaqList } from '../LandingParts';
 import { PRICING_FAQ, PRICING_FREE_DESC, HOME_FAQ_TITLE } from '../landingContent';
 import { ANNUAL_PAID_MONTHS } from '@/lib/billing/pricing';
-import { ANNUAL_PILL } from '@/lib/legal/billingWords';
+import { ANNUAL_PILL, BASE_ONLY_CHARGE } from '@/lib/legal/billingWords';
 import { ASSISTANT_TO } from '@/lib/assistant/identity';
 import { PaymentsBadge } from './PaymentsBadge';
 
@@ -78,7 +78,7 @@ export default function Page() {
           <h1 style={{ fontSize: 'clamp(32px,4.4vw,44px)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.1, margin: 0 }}>Τιμές</h1>
           <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '12px 0 0' }}>Από ένα ακίνητο ως μεγάλα χαρτοφυλάκια.</p>
         </header>
-        <PropertyPricing annualPill={ANNUAL_PILL(12 - ANNUAL_PAID_MONTHS)} noaOwner={aiLimitsFor('owner').perMonth} copy={PLAN_WORDS} freeDesc={PRICING_FREE_DESC} />
+        <PropertyPricing annualPill={ANNUAL_PILL(12 - ANNUAL_PAID_MONTHS)} baseOnly={BASE_ONLY_CHARGE} noaOwner={aiLimitsFor('owner').perMonth} copy={PLAN_WORDS} freeDesc={PRICING_FREE_DESC} />
         <details className="pp-compare">
           <summary>Σύγκριση όλων των δυνατοτήτων</summary>
           <PlanMatrix recommended={RECOMMENDED_PLAN} headingLevel={3} compact />

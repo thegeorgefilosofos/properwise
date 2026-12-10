@@ -10038,3 +10038,4 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 }
 @keyframes policy-toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .policy-toast { animation: none; } }
+.pp-base-only { margin: 12px 0 0; font-size: 13px; line-height: 1.6; color: var(--text-tertiary); }

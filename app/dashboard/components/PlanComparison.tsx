@@ -64,7 +64,10 @@ export default function PlanComparison({ profileType, currentPlan, paidPlan = 'f
 }) {
   const BL = useAppEn('billing');
   // Το «Σε δοκιμή» στα αγγλικά από το billingWords (φάση 14).
-  const trialWord = useBillingWords()?.screens?.comparison.inTrial ?? null;
+  const bw = useBillingWords();
+  const trialWord = bw?.screens?.comparison.inTrial ?? null;
+  // Τι χρεώνεται σήμερα, από τον διακομιστή (billingWords). Χωρίς απάντηση, σιωπή.
+  const baseOnly = bw?.baseOnly ?? null;
   const TW = BL ? trialWord : null;
   const [cycle, setCycle] = useState<'monthly' | 'annual'>('annual');
 
@@ -238,6 +241,7 @@ export default function PlanComparison({ profileType, currentPlan, paidPlan = 'f
                   {BL ? BL.includesProperties(p.includedProperties) : (p.includedProperties === 1 ? 'Περιλαμβάνει το πρώτο ακίνητο' : `Περιλαμβάνει ${p.includedProperties}\u00A0ακίνητα`)}{' · '}
                   {`+${feAuto(p.extraPropertyMonthly)}`}{BL ? BL.perExtraProperty : ' ανά επιπλέον ακίνητο'}
                 </div>
+                {baseOnly && <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5, marginTop: 4 }}>{baseOnly}</div>}
 
 
                 {/* CTA, καρφωμένο στη βάση ώστε οι στήλες να ισοϋψούνται */}

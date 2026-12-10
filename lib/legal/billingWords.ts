@@ -974,6 +974,15 @@ export const priceFrom = (amount: number): string => `${PRICE_FROM} ${fe(amount)
 export const ANNUAL_PILL = (savedMonths: number): string => `${savedMonths} μήνες λιγότερο`;
 export const ANNUAL_PILL_EN = (savedMonths: number): string => `${savedMonths} months less`;
 
+/**
+ * ΤΙ ΧΡΕΩΝΕΤΑΙ ΣΗΜΕΡΑ (απόφαση ιδιοκτήτη 10/12/2026). Ο τιμοκατάλογος δείχνει το
+ * μοντέλο ανά ακίνητο, ενώ το ταμείο χρεώνει μόνο τη βάση ώσπου ο έμπορος να
+ * δεχτεί χρέωση ανά μονάδα. Η γραμμή κάθεται κάτω από τον υπολογιστή του
+ * /paketa και στην κάρτα πακέτου της εφαρμογής (PlanComparison).
+ */
+export const BASE_ONLY_CHARGE = 'Σήμερα χρεώνεται μόνο η βασική τιμή του πακέτου. Η χρέωση ανά επιπλέον ακίνητο θα ενεργοποιηθεί με προειδοποίηση.';
+export const BASE_ONLY_CHARGE_EN = 'Today only the plan’s base price is charged. Per-property billing will start with advance notice.';
+
 // ═══════════════════════════════════════════════════════════════════════════
 // Η ΚΑΡΤΑ ΤΗΣ ΣΥΝΔΡΟΜΗΣ ΣΤΑ ΕΛΛΗΝΙΚΑ: ΠΟΤΕ ΚΑΙ ΠΟΣΟ ΧΡΕΩΝΕΣΑΙ (08/12/2026)
 // ─────────────────────────────────────────────────────────────────────────
