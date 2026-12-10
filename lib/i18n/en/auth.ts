@@ -67,7 +67,7 @@ export const AUTH_EN = {
     consentAria: 'I accept the Terms of use and have read the Privacy Policy',
     consentNeeded: 'You need to accept the Terms of use to continue.',
     newsProduct: 'Email updates on new features. Unsubscribe with one link in any email.',
-    newsMarket: 'Property market newsletter by email. Unsubscribe with one link in any email.',
+    newsMarket: 'Property market newsletter. Unsubscribe with one link in any email.',
     creating: 'Creating…',
     whyLeaked: 'This password appears in a known data breach. Choose another.',
     whyWeak: 'The password doesn’t meet the requirements yet.',
