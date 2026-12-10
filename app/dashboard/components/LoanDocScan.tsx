@@ -2,6 +2,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { T, TT, Spinner, Btn } from '@/components/Theme'
 import { rankLoans, type UserLoanNeeds, type BankInput } from '@/lib/loans/recommend'
+import type { AiPurpose } from '@/lib/assistant/purposes'
 import { fmtEur, fmtPct, type SavedLoan } from './TabLoanData'
 import { MAX_SCAN_MB, scanContentPart } from './scanDoc'
 import { athensToday } from '@/lib/core/time';
@@ -180,8 +181,11 @@ export function ScanUploadRow({ title, description, note, action, icon, scanning
  * πίσω μόνο κατάσταση φόρτωσης, σφάλμα και τον χειριστή αρχείου.
  */
 export function useDocScan<T>(opts: {
-  /** Το system prompt της οθόνης — τι έγγραφο περιμένει και τι πεδία βγάζει. */
-  system: string
+  /**
+   * Ο σκοπός της σάρωσης (lib/assistant/purposes.ts). Το system prompt το
+   * διαλέγει ο διακομιστής από αυτόν· η οθόνη δεν στέλνει πια δικό της.
+   */
+  purpose: AiPurpose
   /** Η οδηγία που συνοδεύει το αρχείο. */
   ask: string
   /** Καθάρισμα προηγούμενου αποτελέσματος, πριν ξεκινήσει η νέα σάρωση. */
@@ -194,7 +198,7 @@ export function useDocScan<T>(opts: {
   const [errorText, setErrorText] = useState<string>()
 
   // Ο χειριστής ΔΕΝ απομνημονεύεται και δεν κρατά ref με τις επιλογές: φτιάχνεται
-  // ξανά σε κάθε απόδοση, οπότε βλέπει πάντα τα τρέχοντα `system`/`onResult`
+  // ξανά σε κάθε απόδοση, οπότε βλέπει πάντα τα τρέχοντα `purpose`/`onResult`
   // χωρίς ο καλών να χρειάζεται σταθερές αναφορές συναρτήσεων. Δεν υπάρχει
   // memo στη διαδρομή του, άρα δεν κοστίζει καμία επιπλέον απόδοση.
   const scanFile = (file: File) => {
@@ -210,7 +214,7 @@ export function useDocScan<T>(opts: {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             // Σάρωση: μετρά στον μετρητή σαρώσεων, όχι στις ερωτήσεις της Νόας.
-            kind: 'scan', model: 'claude-sonnet-5', max_tokens: 1200, system: opts.system,
+            purpose: opts.purpose, model: 'claude-sonnet-5', max_tokens: 1200,
             messages: [{ role: 'user', content: [part, { type: 'text', text: opts.ask }] }],
           }),
         })
@@ -243,28 +247,7 @@ export function useDocScan<T>(opts: {
 const PURPOSES = ['purchase','first_home','renovation','energy','investment','auction','construction','commercial','land','refinance'] as const
 type Purpose = typeof PURPOSES[number]
 
-const SYSTEM_PROMPT = `Είσαι εξειδικευμένος αναλυτής στεγαστικών δανείων στην Ελλάδα. Σου δίνεται φωτογραφία ή έγγραφο με τις επιθυμίες/ανάγκες ενός υποψήφιου δανειολήπτη ή τα στοιχεία ενός υπάρχοντος δανείου.
-Εξήγαγε ΜΟΝΟ ό,τι αναφέρεται ρητά ή προκύπτει με ασφάλεια. Επίστρεψε ΑΠΟΚΛΕΙΣΤΙΚΑ ένα έγκυρο JSON, χωρίς σχόλια ή κείμενο εκτός JSON, με το εξής σχήμα (παρέλειψε όποιο πεδίο δεν προκύπτει):
-{
-  "loan_amount": number,            // ποσό δανείου σε ευρώ
-  "property_value": number,          // αξία/τιμή ακινήτου σε ευρώ
-  "years": number,                   // διάρκεια σε έτη
-  "purpose": "purchase|first_home|renovation|energy|investment|auction|construction|commercial|land|refinance",
-  "rate_preference": "fixed|variable|mixed",
-  "age": number,
-  "income_annual": number,           // ετήσιο καθαρό/δηλωθέν εισόδημα σε ευρώ
-  "marital_status": "single|married|single_parent",
-  "children": number,
-  "first_home": boolean,             // αν πρόκειται για πρώτη κατοικία
-  "energy_class": string,            // π.χ. "A+", "B", "Γ"
-  "property_year_built": number,
-  "property_sqm": number,
-  "bank": string,                    // αν αναφέρεται τράπεζα
-  "current_rate": number,            // αν είναι υπάρχον δάνειο, το επιτόκιό του (%)
-  "summary": string,                 // μία σύντομη πρόταση για το τι ζητά ο δανειολήπτης
-  "confidence": number               // 0-100
-}
-Οι αριθμοί χωρίς σύμβολα ή τελείες χιλιάδων. Αν δεν είσαι σίγουρος για ένα πεδίο, παρέλειψέ το.`
+// Το prompt ζει στον διακομιστή (lib/assistant/purposePrompts.ts, σκοπός `loan_needs`).
 
 type Extracted = {
   loan_amount?: number; property_value?: number; years?: number; purpose?: string
@@ -289,7 +272,7 @@ export default function LoanDocScan({ banks, euribor, defaultPropertyValue, onAp
   const [saving, setSaving] = useState(false)
 
   const { scanning, error, errorText, scanFile } = useDocScan<Extracted>({
-    system: SYSTEM_PROMPT,
+    purpose: 'loan_needs',
     ask: 'Εξήγαγε τα στοιχεία δανείου με ακρίβεια και επίστρεψε μόνο το JSON.',
     onStart: () => setEx(null),
     onResult: parsed => {

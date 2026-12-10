@@ -94,7 +94,7 @@ export default function ClientCompose({ open, onClose, clients, supabase }: {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           max_tokens: 900,
-          system: 'Είσαι βοηθός σύνταξης επαγγελματικών email στα ελληνικά για διαχειριστή/ιδιοκτήτη ακινήτων που χρησιμοποιεί το PROPERWISE. Γράψε ευγενικό, καθαρό, σύντομο και επαγγελματικό email προς πελάτες. Χρησιμοποίησε το {{name}} για την προσφώνηση (π.χ. «Αγαπητέ/ή {{name}},»). Μη βάζεις υπογραφή με ψεύτικα στοιχεία. Επίστρεψε ΑΥΣΤΗΡΑ ένα JSON αντικείμενο {"subject": "...", "body": "..."} χωρίς markdown ή σχόλια.',
+          purpose: 'client_email',
           messages: [{ role: 'user', content: `Σύνταξε email με βάση: ${aiBrief.trim()}` }],
         }),
       });

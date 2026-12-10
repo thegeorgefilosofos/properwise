@@ -15,6 +15,7 @@ import { ConfirmHost } from '@/components/ConfirmDialog';
 import { theFake } from '../e2e-money/fakeClient';
 import { portfolio } from './data';
 import type { Responder } from '../e2e-money/fakeDb';
+import { DPA_VERSION } from '@/lib/legal/dpa';
 
 const bench = portfolio(2);
 // ΝΕΟΣ ΛΟΓΑΡΙΑΣΜΟΣ (`?empty=1`): κανένα ακίνητο, άρα ανοίγει η πρώτη είσοδος
@@ -72,6 +73,15 @@ const respond: Responder = (call) => {
   return { data: call.single ? (kept[0] ?? null) : kept, error: null };
 };
 window.__respond = respond;
+
+// Η ΣΥΜΒΑΣΗ ΕΠΕΞΕΡΓΑΣΙΑΣ ΕΙΝΑΙ ΗΔΗ ΑΠΟΔΕΚΤΗ, ΟΤΑΝ ΤΟ ΖΗΤΑ Η ΔΟΥΛΕΙΑ (`?dpa=accepted`).
+// Η δουλειά «bank» μετρά τον ιδιοκτήτη που ανεβάζει την κίνηση, όχι την πρώτη
+// αποδοχή της σύμβασης: η κίνηση γράφει τον πληρωτή, στοιχείο τρίτου, άρα
+// περνά από το `ensureDpa` (lib/rent/settleFromBank.ts). Ο χρήστης του πάγκου
+// την έχει αποδεχτεί στην τρέχουσα έκδοση· οι άλλες δουλειές μένουν χωρίς.
+if (new URLSearchParams(location.search).get('dpa') === 'accepted') {
+  theFake.db.auth.getUser = async () => ({ data: { user: { id: 'u1', email: 'dokimi@example.com', user_metadata: { dpa_version: DPA_VERSION } } }, error: null });
+}
 
 // ΤΑ ΑΡΧΕΙΑ ΤΟΥ ΦΑΚΕΛΟΥ ΚΑΤΕΒΑΙΝΟΥΝ. Ο διπλός δίνει `blob:<διαδρομή>`, που ο
 // περιηγητής αρνείται να φέρει· το πακέτο του λογιστή τα κατεβάζει όλα πριν
