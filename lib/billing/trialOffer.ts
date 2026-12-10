@@ -72,12 +72,13 @@ export function signupCta(plan: PlanId | null = null): string {
 }
 
 /**
- * Το κουμπί της κεφαλίδας της αρχικής (app/HomeNav.tsx). Λέει «δωρεάν» ΜΟΝΟ
- * όσο η εγγραφή ανοίγει πακέτο χωρίς χρέωση (PLANS.free.priceMonthly = 0)·
- * αλλιώς λέει ό,τι το `signupCta`.
+ * Το κουμπί της κεφαλίδας της αρχικής (app/HomeNav.tsx). Λέει ό,τι το
+ * `signupCta`, όπως η μπάρα κάθε άλλης σελίδας: «Ξεκίνα χωρίς συνδρομή», όχι
+ * «Ξεκίνα δωρεάν» (απόφαση ιδιοκτήτη, 10/12/2026). Στο κινητό η κεφαλίδα γράφει
+ * σκέτο «Ξεκίνα» (HomeNav, `.lp-only-xs`).
  */
 export function startFreeCta(): string {
-  return PLANS.free.priceMonthly === 0 && !isPayingPlan(normalizePlan(null)) ? 'Ξεκίνα δωρεάν' : signupCta();
+  return signupCta();
 }
 
 // ── ΤΑ ΙΔΙΑ ΣΤΑ ΑΓΓΛΙΚΑ (σελίδες /en) ─────────────────────────────────────
