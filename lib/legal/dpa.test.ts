@@ -1,5 +1,5 @@
 // npx tsx lib/legal/dpa.test.ts
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { dpaAccepted, ensureDpa, DPA_VERSION, DPA_EVENT, type DpaRequestDetail } from './dpa';
 
@@ -62,6 +62,22 @@ const db = (meta: Record<string, unknown> | null, error: unknown = null) => ({
     const named = PEOPLE.filter(w => copy.includes(w));
     ok(named.length > 0, 'το παράθυρο λέει ποιων τα στοιχεία καλύπτει');
     for (const w of named) ok(subjects.includes(w), `το παράθυρο ονομάζει «${w}…» που δεν είναι στις κατηγορίες υποκειμένων των Όρων`);
+  }
+
+  // Η ΒΑΣΗ ΚΑΙ Η ΕΦΑΡΜΟΓΗ ΛΕΝΕ ΤΗΝ ΙΔΙΑ ΕΚΔΟΣΗ (10/12/2026). Το DPA_VERSION
+  // έγινε '2026-11-09' ενώ το `private.firm_dpa_version()` έμεινε '2026-11':
+  // όποιος αποδεχόταν στην εφαρμογή δεν μετρούσε ως αποδεκτός στη βάση και οι
+  // καταχωρήσεις του γραφείου του σταματούσαν (`firm_record:dpa`). Μετρά ο
+  // ορισμός της τελευταίας μετανάστευσης, όπως τον βλέπει η βάση.
+  {
+    const dir = join(process.cwd(), 'supabase', 'migrations');
+    const files = readdirSync(dir).filter(n => n.endsWith('.sql')).sort();
+    let last = '';
+    for (const n of files) {
+      const m = readFileSync(join(dir, n), 'utf8').match(/function private\.firm_dpa_version\(\)[\s\S]*?select '([^']+)'::text/);
+      if (m) last = m[1];
+    }
+    ok(last === DPA_VERSION, `η βάση (private.firm_dpa_version() = '${last}') και το DPA_VERSION ('${DPA_VERSION}') συμφωνούν`);
   }
 
   console.log(`\nlegal/dpa.ts — ${p} passed, ${f} failed`);

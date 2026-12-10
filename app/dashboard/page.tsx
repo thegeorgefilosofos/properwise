@@ -650,7 +650,10 @@ export default function Dashboard() {
               <E9Onboard userId={user.id} limit={propertyLimit(ent)}
                 onManual={() => tryAddProperty('empty')}
                 onUpgrade={() => setShowUpgrade(true)}
-                onDone={async (firstId) => { const list = await fetchProperties(user.id); const p = list?.find(x => x.id === firstId) ?? list?.[0]; if (p) { setSelected(p); setNav('overview'); } }}
+                // Το βήμα που πάτησε στην τρίτη οθόνη ανοίγει πάνω στο πρώτο ακίνητο.
+                onDone={async (firstId, go) => { const list = await fetchProperties(user.id); const p = list?.find(x => x.id === firstId) ?? list?.[0]; if (!p) return; setSelected(p);
+                  if (go === 'tenant') setNav('tenant');
+                  else { setNav('overview'); if (go === 'scan') setQuickAddOpen(true); else if (go === 'edit-enfia') { setEditFocus('enfia'); setEditProperty(p); } } }}
                 // Τα αιτήματα λογιστή μέσα στη ροή, για να μη μένουν κρυμμένα πίσω της.
                 extra={<AccountantInvites userId={user.id} canShare={hasFeature(ent,'e2_export')} />} />
             </div>

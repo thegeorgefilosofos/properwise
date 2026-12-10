@@ -39,10 +39,8 @@ const EMPTY_ITEM: Partial<InventoryItem> = {
   replacement_cost:0,
 }
 
-// Σύστημα αναγνώρισης εξοπλισμού από φωτογραφία (συσκευασία/ετικέτα/booklet/απόδειξη).
-const ITEM_SCAN_SYSTEM = `Είσαι σύστημα αναγνώρισης οικιακού εξοπλισμού από φωτογραφία (συσκευασία, ετικέτα ενέργειας, booklet ή απόδειξη αγοράς). Επίστρεψε ΑΥΣΤΗΡΑ ΜΟΝΟ JSON, χωρίς άλλο κείμενο:
-{"name":"","brand":"","model":"","serial_number":"","category":"<μία από: Έπιπλα, Ηλεκτρικές Συσκευές, Ηλεκτρονικά, Υδραυλικά, Θέρμανση & Ψύξη, Φωτιστικά, Διακόσμηση, Λοιπά>","price":"αριθμός € ή κενό","warranty_expiry":"YYYY-MM-DD ή κενό","energy_class":"π.χ. A+++ ή κενό","power_watts":"αριθμός W ή κενό","store":"","purchase_date":"YYYY-MM-DD ή κενό"}
-Διάβασε ό,τι φαίνεται με ακρίβεια· άφησε κενά όσα δεν διακρίνονται. Το name να είναι περιγραφικό (π.χ. «Πλυντήριο Bosch WAU28»). Χωρίς κείμενο εκτός του JSON.`
+// Το prompt της αναγνώρισης εξοπλισμού ζει στον διακομιστή (lib/assistant/purposePrompts.ts,
+// σκοπός `inventory_item`).
 
 
 export function ItemFormModal({item,onSave,onClose,propertyId,ctx,kwhPrice,startManual}:{item?:InventoryItem|null;onSave:(d:Partial<InventoryItem>)=>Promise<boolean>|boolean|void;onClose:()=>void;propertyId:string;ctx:FieldContext;kwhPrice:number;
@@ -127,7 +125,7 @@ export function ItemFormModal({item,onSave,onClose,propertyId,ctx,kwhPrice,start
       if(!b64){setScanning(false);return}
       const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),30000)
       const res=await fetch('/api/anthropic',{method:'POST',headers:{'Content-Type':'application/json'},signal:ctrl.signal,body:JSON.stringify({
-        kind:'scan',model:'claude-sonnet-5',max_tokens:600,system:ITEM_SCAN_SYSTEM,
+        purpose:'inventory_item',model:'claude-sonnet-5',max_tokens:600,
         messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:file.type||'image/jpeg',data:b64}},{type:'text',text:'Διάβασε τα στοιχεία του αντικειμένου/συσκευής από τη φωτογραφία.'}]}],
       })})
       clearTimeout(timer)

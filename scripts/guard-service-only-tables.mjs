@@ -35,6 +35,9 @@ const SERVICE_ONLY = [
   // Ενα αίτημα AI ή σάρωσης ανά γραμμή (20261005150000). Το γράφουν μόνο οι
   // take_ai_unit, take_scan_unit και refund_ai_unit, με τον ρόλο υπηρεσίας.
   'ai_usage_requests',
+  // Το φράγμα ρυθμού του /api/anthropic (20261208120000). Το γράφει μόνο η
+  // take_ai_request_slot, με τον ρόλο υπηρεσίας.
+  'ai_request_rate',
   'bank_connection_refs',
   'cron_secrets',
   'email_outbox',

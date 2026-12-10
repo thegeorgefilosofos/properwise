@@ -3,7 +3,7 @@ import { BrandLogo } from '@/components/BrandMark';
 import type { Locale } from '@/lib/i18n/locale';
 import { localHref } from '@/lib/i18n/paths';
 import { CHROME_EN } from '@/lib/i18n/en/chrome';
-import { startFreeCta, signupCta, signupCtaEn } from '@/lib/billing/trialOffer';
+import { startFreeCta, signupCtaEn } from '@/lib/billing/trialOffer';
 import { withSignupEntry, type SignupEntry } from '@/lib/analytics/signupEntry';
 import LangSwitcher from './LangSwitcher';
 import PubThemeSwitch from './PubThemeSwitch';
@@ -59,10 +59,9 @@ export function HomeNav({ locale, loggedIn = false, dashboard, home = false, cur
     [href('/logistes'), t.accountants, 'logistes'],
     [href('/odigos'), t.guides, 'odigos'],
   ];
-  // «ΔΩΡΕΑΝ» ΜΟΝΟ ΣΤΗΝ ΑΡΧΙΚΗ. Στις υπόλοιπες σελίδες ισχύει ο κανόνας του
-  // ιδιοκτήτη «χωρίς "δωρεάν"» (app/siteCatalog.test.ts, app/thema/hubs.test.ts):
-  // το ίδιο κουμπί λέει το λεκτικό τους, από την ίδια πηγή (lib/billing/trialOffer.ts).
-  const cta = en ? signupCtaEn() : home ? startFreeCta() : signupCta();
+  // Ένα λεκτικό σε κάθε σελίδα, «Ξεκίνα χωρίς συνδρομή», από την ίδια πηγή
+  // (lib/billing/trialOffer.ts): χωρίς «δωρεάν», όπως ζητούν οι κανόνες των σελίδων.
+  const cta = en ? signupCtaEn() : startFreeCta();
   return (
     <header className="hn">
       <nav className="hn-in" aria-label={t.nav}>

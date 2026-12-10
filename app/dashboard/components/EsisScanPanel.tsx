@@ -20,22 +20,7 @@ import { useAppEn } from '@/lib/i18n/appEn'
 // φόρτωσης, μετατροπή αριθμού) ζει πλέον μία φορά, στο LoanDocScan.
 // ═══════════════════════════════════════════════════════════════════════════
 
-const SYSTEM_PROMPT = `Είσαι αναλυτής στεγαστικών δανείων στην Ελλάδα. Σου δίνεται προσφορά τράπεζας ή Τυποποιημένο Ευρωπαϊκό Δελτίο Πληροφοριών (ESIS/ΤΕΔΠ).
-Εξήγαγε ΜΟΝΟ ό,τι αναγράφεται. Επίστρεψε ΑΠΟΚΛΕΙΣΤΙΚΑ έγκυρο JSON, χωρίς κείμενο εκτός JSON, με σχήμα (παρέλειψε όποιο πεδίο δεν προκύπτει):
-{
-  "amount": number,               // ποσό δανείου σε ευρώ
-  "years": number,                // διάρκεια σε έτη
-  "nominal_rate": number,         // ονομαστικό επιτόκιο (ΝΕΕ) %
-  "aprc": number,                 // ΣΕΠΠΕ / APRC %
-  "monthly_payment": number,      // δόση σε ευρώ
-  "total_payable": number,        // συνολικό πληρωτέο ποσό σε ευρώ
-  "fees": [{"label": string, "amount": number}],  // εφάπαξ έξοδα
-  "insurance_monthly": number,    // ασφάλιστρα ανά μήνα σε ευρώ
-  "prepayment_penalty": boolean,  // ρήτρα πρόωρης εξόφλησης
-  "rate_type": "fixed|variable|mixed",
-  "bank": string
-}
-Οι αριθμοί χωρίς σύμβολα ή τελείες χιλιάδων. Το κόμμα δεκαδικό μετατρέπεται σε τελεία.`
+// Το prompt ζει στον διακομιστή (lib/assistant/purposePrompts.ts, σκοπός `esis_offer`).
 
 // Ό,τι επιστρέφει το μοντέλο. Οι αριθμοί δηλώνονται και ως κείμενο επειδή έτσι
 // έρχονται συχνά («3,40», «200.000€») και περνούν από το scanNum.
@@ -81,7 +66,7 @@ export default function EsisScanPanel({
   const [bank,setBank] = useState<string>('')
 
   const { scanning, error, errorText, scanFile } = useDocScan<EsisExtract>({
-    system: SYSTEM_PROMPT,
+    purpose: 'esis_offer',
     ask: 'Εξήγαγε τα στοιχεία της προσφοράς και επίστρεψε μόνο το JSON.',
     onStart: () => setScanned(false),
     onResult: p => {

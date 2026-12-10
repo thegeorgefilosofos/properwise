@@ -69,7 +69,7 @@ export interface HomeCopy {
     months: readonly string[]; decIn: (date: string) => string; later: string;
   };
   steps: { over: string; title: string; id: string; items: readonly { t: string; d: string }[] };
-  proof: { h: string; p: (rules: number, checked: number) => string; link: readonly [string, string] };
+  proof: { h: string; p: (rules: number) => string; link: readonly [string, string] };
   security: readonly { t: string; d: string; i: string }[];
   accountant: {
     over: string; h: string; p: string; more: readonly [string, string]; screen: string;
@@ -78,7 +78,7 @@ export interface HomeCopy {
   pricing: {
     title: string; from: (n: number) => string; more: readonly [string, string];
     plan: (id: PlanId) => { name: string; tagline: string };
-    free: (scans: number | null) => string; recommended: string; perMonth: string;
+    free: (noSub: string | null) => string; recommended: string; perMonth: string;
   };
   faq: { title: string; more: string; less: string; list: () => readonly { q: string; a: string }[]; priceQ: string };
   close: { h: string; p: string };
@@ -91,7 +91,7 @@ const EL: HomeCopy = {
   h1: HOME_HERO.el.h1,
   lede: HOME_HERO.el.lede,
   cta: HOME_CTA,
-  dashboard: 'Άνοιξε τον πίνακά σου',
+  dashboard: 'Μετάβαση στον πίνακα',
   trust: TRUST_SHORT,
   // Χωρίς αριθμό: το σχέδιο δεν δείχνει ποτέ το σπίτι κάποιου (απόφαση ιδιοκτήτη, 10/12/2026).
   drawing: { kind: 'Αξονομετρικό', place: 'Οδός Υμηττού, Παγκράτι', figure: 'Αξονομετρικό σχέδιο πολυκατοικίας στο Παγκράτι, με το παράδειγμα ακινήτου, τον ΕΝΦΙΑ του και την επόμενη προθεσμία' },
@@ -101,7 +101,7 @@ const EL: HomeCopy = {
     factsShort: `${DEMO_PROPERTY.sqm} τ.μ. · ${DEMO_PROPERTY.floor}ος όροφος`,
   },
   enfia: y => `ΕΝΦΙΑ ${y}`,
-  chips: { e9: 'Από το Ε9 σου', law: ENFIA_LAW.el },
+  chips: { e9: 'Από το Ε9', law: ENFIA_LAW.el },
   next: 'Επόμενη προθεσμία',
   deadlineTitle: o => o.title,
   inDays: d => (d === 0 ? 'σήμερα' : d === 1 ? 'αύριο' : `σε ${d} ημέρες`),
@@ -138,7 +138,7 @@ const EL: HomeCopy = {
     tax: 'Ενδεικτικός φόρος',
     e2: 'Ε2 ανά ακίνητο',
     copy: 'Αντιγραφή συνδέσμου',
-    valid: `Ισχύει ${ACCOUNTANT_LINK_DAYS} ημέρες · μπορείς να τον ανακαλέσεις`,
+    valid: `Ισχύει ${ACCOUNTANT_LINK_DAYS} ημέρες · ανακαλείται οποτεδήποτε`,
   },
   pricing: {
     title: PLANS.free.tagline,
@@ -161,8 +161,8 @@ const EN: HomeCopy = {
   kicker: 'For property in Greece',
   h1: HOME_HERO.en.h1,
   lede: HOME_HERO.en.lede,
-  cta: 'Start with your E9',
-  dashboard: 'Open your dashboard',
+  cta: 'Start with the E9',
+  dashboard: 'Go to dashboard',
   trust: TRUST_LINE.en,
   drawing: { kind: 'Axonometric', place: 'Ymittou Street, Pagkrati', figure: 'Axonometric drawing of an apartment block in Pagkrati, Athens, with the sample property, its ENFIA and the next deadline' },
   property: {
@@ -171,7 +171,7 @@ const EN: HomeCopy = {
     factsShort: `${DEMO_PROPERTY.sqm} m² · ${ordEn(DEMO_PROPERTY.floor)} floor`,
   },
   enfia: y => `ENFIA ${y}`,
-  chips: { e9: 'From your E9', law: ENFIA_LAW.en },
+  chips: { e9: 'From the E9', law: ENFIA_LAW.en },
   next: 'Next deadline',
   deadlineTitle: obligationTitleEn,
   inDays: d => (d === 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`),
@@ -206,15 +206,15 @@ const EN: HomeCopy = {
   },
   proof: {
     h: 'The rules behind every figure',
-    p: (rules, checked) => `ENFIA, rental tax and deadlines come from ${rules} rules. Each one cites an official source. A person has checked ${checked} of them.`,
+    p: (rules) => `ENFIA, rental tax and deadlines come from ${rules} rules. Each one cites an official source.`,
     link: ['/en/guides/how-enfia-is-calculated', 'How ENFIA is calculated'],
   },
   security: SECURITY_EN.items,
   accountant: {
     over: 'Accountant',
-    h: 'Your accountant’s file, in one link',
-    p: `Your accountant sees rent, expenses and form E2 for each property, no account needed. The link lasts ${ACCOUNTANT_LINK_DAYS} days and you can revoke it at any time.`,
-    more: ['/en/for-accountants', 'What your accountant sees'],
+    h: 'The accountant’s file, in one link',
+    p: `The accountant sees rent, expenses and Form E2 for each property, with no account required. The link is valid for ${ACCOUNTANT_LINK_DAYS} days and can be revoked at any time.`,
+    more: ['/en/for-accountants', 'What the accountant sees'],
     screen: 'The accountant’s file: rent, expenses and indicative tax for the year',
     title: 'Accountant’s file',
     sub: y => `Income for ${y}`,
@@ -223,19 +223,19 @@ const EN: HomeCopy = {
     tax: 'Indicative tax',
     e2: 'E2 by property',
     copy: 'Copy link',
-    valid: `Valid for ${ACCOUNTANT_LINK_DAYS} days · you can revoke it`,
+    valid: `Valid for ${ACCOUNTANT_LINK_DAYS} days · revocable at any time`,
   },
   pricing: {
     title: PLAN_COPY_EN.free.tagline,
     from: pricingFromLineEn,
-    more: ['/en/pricing', 'See everything each plan includes'],
+    more: ['/en/pricing', 'What each plan includes'],
     plan: id => planCopy('en', id),
-    free: scans => (scans === null ? `Without ${NOA}` : `${scans} scans a month, without ${NOA}`),
+    free: noSub => (noSub ? `${noSub}, no ${NOA}` : `Without ${NOA}`),
     recommended: 'Recommended',
     perMonth: ' /month',
   },
   faq: { title: 'Frequently asked questions', more: 'More questions', less: 'Fewer questions', list: faqEn, priceQ: FAQ_PRICE_Q_EN },
-  close: { h: 'Get your first property in order today.', p: 'Upload your E9 and see the ENFIA for every property you own.' },
+  close: { h: 'The first property in order, starting today.', p: 'One E9 is all it takes to calculate ENFIA for every property.' },
 };
 
 // Οι αλλαγές γραμμής στο νόημα ζουν στο app/glue.ts, κοινές για κάθε δημόσια σελίδα.

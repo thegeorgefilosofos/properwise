@@ -278,16 +278,25 @@ ${/* ΟΙ ΓΡΑΜΜΕΣ ΤΩΝ ΠΑΚΕΤΩΝ ΣΕ ΕΝΑ ΠΛΕΓΜΑ (subgrid
 .hm-plan { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: baseline; gap: 4px 24px; padding: 20px 0; border-top: 1px solid var(--border-subtle); text-decoration: none; color: var(--text-primary); }
 .hm-plan-name { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
 .hm-plan-tag { font-size: 15px; color: var(--text-tertiary); text-wrap: balance; }
-.hm-plan-price { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
-.hm-plan-price small { display: inline-block; min-width: 4.2em; text-align: left; font-size: 14px; font-weight: 500; color: var(--text-tertiary); letter-spacing: 0; }
-.hm-plan-sub { display: block !important; min-width: 0 !important; text-align: right !important; margin-top: 2px; font-size: 13px !important; }
+${/* Η ΤΙΜΗ ΣΕ ΔΥΟ ΣΤΗΛΕΣ: ποσό δεξιά, μονάδα σε σταθερό πλάτος. Το ποσό και η μονάδα
+   μοιράζονται τη γραμμή βάσης, ώστε το «Δωρεάν» να κάθεται όπως το «4,99€». */''}
+.hm-plan-price { display: grid; grid-template-columns: minmax(max-content, 1fr) 2.7em; align-items: baseline; justify-self: stretch; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hm-plan-amt { text-align: right; }
+.hm-plan-unit { text-align: left; padding-left: 4px; font-size: 14px; font-weight: 500; color: var(--text-tertiary); letter-spacing: 0; }
 .hm-plan-on { position: relative; background: color-mix(in srgb, var(--accent) 4%, transparent); box-shadow: inset 2px 0 0 var(--accent); padding-left: 12px; margin-left: -12px; }
 @media (hover: hover) { .hm-plan:hover .hm-plan-name { text-decoration: underline; text-underline-offset: 4px; } }
-@media (max-width: 760px) {
+${/* ΟΝΟΜΑ ΠΑΝΩ ΑΠΟ ΤΗΝ ΠΕΡΙΓΡΑΦΗ όπου η στήλη των τιμών είναι στενή για τρεις
+   στήλες: στο κινητό και δίπλα στο κείμενο ως τα 1240. Αλλιώς οι περιγραφές
+   έσπαγαν σε τρεις και τέσσερις σειρές και κάθε γραμμή είχε άλλο ύψος. Η τιμή
+   κάθεται στη γραμμή βάσης του ονόματος, η περιγραφή πιάνει όλο το πλάτος. */''}
+@media (max-width: 760px), (min-width: 961px) and (max-width: 1240px) {
   .hm-plans { grid-template-columns: minmax(0, 1fr) max-content; }
-  .hm-plan-tag { grid-column: 1; grid-row: 2; }
-  .hm-plan-price { grid-row: 1 / span 2; grid-column: 2; align-self: center; }
+  .hm-plan-name { grid-row: 1; grid-column: 1; }
+  .hm-plan-price { grid-row: 1; grid-column: 2; align-self: baseline; }
+  .hm-plan-tag { grid-row: 2; grid-column: 1 / -1; }
 }
+@media (max-width: 760px) { .hm-plans, .hm-plan { column-gap: 16px; } .hm-plan-name { white-space: nowrap; } }
+@media (max-width: 380px) { .hm-plan-name { white-space: normal; } }
 
 ${/* ── ΤΟ ΚΛΕΙΣΙΜΟ ───────────────────────────────────────────────────── */''}
 .hm-final { position: relative; margin-top: var(--hm-sec); padding: var(--hm-sec) 0; border-top: 1px solid var(--hm-rule); }
