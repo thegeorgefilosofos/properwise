@@ -57,6 +57,9 @@ const state = {
   slots: Infinity,
   slotDown: false,
   slotReason: 'minute',
+  /** Ο βαθμός και το ημερήσιο όριο που λέει η βάση στην άρνηση. */
+  slotRank: 1,
+  slotDayLimit: 150,
   used: 0,
 }
 const db = {
@@ -64,7 +67,7 @@ const db = {
     state.calls.push({ fn, args })
     if (fn === 'take_ai_request_slot') {
       if (state.slotDown) return Promise.resolve({ data: null, error: { message: 'down' } })
-      if (state.used >= state.slots) return Promise.resolve({ data: { allowed: false, reason: state.slotReason }, error: null })
+      if (state.used >= state.slots) return Promise.resolve({ data: { allowed: false, reason: state.slotReason, rank: state.slotRank, day_limit: state.slotDayLimit }, error: null })
       state.used++
       return Promise.resolve({ data: { allowed: true, minute: state.used, day: state.used }, error: null })
     }
@@ -103,6 +106,8 @@ function fresh() {
   state.slots = Infinity
   state.slotDown = false
   state.slotReason = 'minute'
+  state.slotRank = 1
+  state.slotDayLimit = 150
   state.used = 0
   providerCalls = 0
   providerBody = null
@@ -198,6 +203,19 @@ for (const reason of ['minute', 'day']) {
   const r = await send({ purpose: 'client_email', messages: [{ role: 'user', content: 'Σύνταξε email' }] })
   ok(`η βάση αρνείται (${reason}): 429`, r.status === 429, String(r.status))
   ok(`η βάση αρνείται (${reason}): καμία χρέωση, καμία κλήση στον πάροχο`, takes().length === 0 && providerCalls === 0)
+}
+
+// ΤΟ ΗΜΕΡΗΣΙΟ ΟΡΙΟ ΑΝΑ ΠΑΚΕΤΟ (απόφαση ιδιοκτήτη 10.12.2026): το μήνυμα λέει
+// το όριο του πακέτου του χρήστη, όχι ένα κοινό νούμερο.
+for (const [rank, limit] of [[1, 150], [3, 400], [4, 400]] as const) {
+  fresh()
+  state.slots = 0
+  state.slotReason = 'day'
+  state.slotRank = rank
+  state.slotDayLimit = limit
+  const r = await send({ purpose: 'client_email', messages: [{ role: 'user', content: 'x' }] })
+  const msg = String(((await r.json()) as { error?: unknown }).error ?? '')
+  ok(`ημερήσιο όριο βαθμού ${rank}: το μήνυμα λέει ${limit}`, r.status === 429 && msg.includes(`${limit} αιτήσεις`), msg)
 }
 
 // Ο ΙΔΙΟΣ ΜΕΤΡΗΤΗΣ ΓΙΑ ΚΑΘΕ ΣΤΙΓΜΙΟΤΥΠΟ: η απόφαση είναι της βάσης, όχι της

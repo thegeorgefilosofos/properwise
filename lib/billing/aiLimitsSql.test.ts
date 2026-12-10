@@ -14,7 +14,9 @@ import {
 } from './aiLimits'
 import * as limits from './aiLimits'
 // Νέο όνομα (10.12.2026)· με `*` ώστε ο παλιός κώδικας να κοκκινίζει στον έλεγχο.
-const MAX_REQUESTS_PER_DAY = (limits as unknown as { MAX_REQUESTS_PER_DAY?: number }).MAX_REQUESTS_PER_DAY
+// Το ημερήσιο φράγμα ανά πακέτο (απόφαση ιδιοκτήτη 10.12.2026: 400 στα
+// «Επαγγελματίας» και «Επαγγελματίας+», 150 στα άλλα).
+const REQUESTS_PER_DAY = (limits as unknown as { REQUESTS_PER_DAY?: Record<string, number> }).REQUESTS_PER_DAY
 
 let pass = 0, fail = 0
 function eq(name: string, got: unknown, want: unknown) {
@@ -98,7 +100,8 @@ eq('bump_scan_usage: περιτύλιγμα της take_scan_unit', /return publ
 // όριο ανά λεπτό/ημέρα όλων των αιτημάτων ζούσε σε `Map` της διαδρομής.
 eq('σάρωση: κανένας βαθμός χωρίς μηνιαίο όριο στη βάση', arr('scan').some(x => x === null), false)
 eq('όριο ρυθμού ανά λεπτό στη βάση', num('req_minute'), MAX_PER_MINUTE)
-eq('όριο ρυθμού ανά ημέρα στη βάση', num('req_day'), MAX_REQUESTS_PER_DAY)
+eq('όριο ρυθμού ανά ημέρα στη βάση, ανά βαθμό', arr('req_day'), PLAN_RANK_ORDER.map(p => REQUESTS_PER_DAY?.[p]))
+eq('όριο ρυθμού ανά ημέρα: free, solo, owner 150· agency, office 400', arr('req_day'), [150, 150, 150, 400, 400])
 {
   const head = 'create or replace function public.take_ai_request_slot'
   const file = files.find(x => readFileSync(`${dir}/${x}`, 'utf8').includes(head))
@@ -108,7 +111,8 @@ eq('όριο ρυθμού ανά ημέρα στη βάση', num('req_day'), MA
     const sql = readFileSync(`${dir}/${file}`, 'utf8')
     eq('take_ai_request_slot: μόνο ο χρήστης ως όρισμα', /take_ai_request_slot\(p_uid uuid\)/.test(slot), true)
     eq('take_ai_request_slot: security definer με search_path', /security definer set search_path to 'public'/.test(slot), true)
-    eq('take_ai_request_slot: όρια από την ai_plan_limits', /v_lim->>'req_minute'/.test(slot) && /v_lim->>'req_day'/.test(slot), true)
+    eq('take_ai_request_slot: όρια από την ai_plan_limits', /v_lim->>'req_minute'/.test(slot) && /v_lim->'req_day'->>/.test(slot), true)
+    eq('take_ai_request_slot: το ημερήσιο από τον βαθμό του πακέτου', /public\.user_plan_rank\(p_uid\)/.test(slot), true)
     eq('take_ai_request_slot: καμία εκτέλεση από πελάτη',
       sql.includes('revoke all on function public.take_ai_request_slot(uuid) from public, anon, authenticated;'), true)
     eq('take_ai_request_slot: μόνο service_role',

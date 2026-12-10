@@ -20,10 +20,12 @@
 -- ΤΙ ΑΛΛΑΖΕΙ.
 --   1. `ai_plan_limits()`: η σάρωση παίρνει ταβάνι σε κάθε βαθμό
 --      (free 5, solo 100, owner 250, agency 800, office 2100) και μπαίνουν τα
---      `req_minute` (20) και `req_day` (150) του φράγματος ρυθμού. Ολα τα
+--      `req_minute` (20) και `req_day` ανά βαθμό (150, 150, 150, 400, 400·
+--      απόφαση ιδιοκτήτη 10.12.2026: τα επαγγελματικά πακέτα κάνουν μαζικές
+--      εισαγωγές) του φράγματος ρυθμού. Ολα τα
 --      άλλα νούμερα μένουν ίδια. Οι αριθμοί ΔΕΝ είναι γραμμένοι με το χέρι:
 --      τους παράγει το lib/billing/aiLimits.ts (SCAN_LIMITS από την τιμή του
---      πακέτου, MAX_PER_MINUTE, MAX_REQUESTS_PER_DAY) και το
+--      πακέτου, MAX_PER_MINUTE, REQUESTS_PER_DAY) και το
 --      lib/billing/aiLimitsSql.test.ts κοκκινίζει αν αποκλίνουν.
 --      Οι `take_scan_unit` (20261112170000) και `bump_scan_usage` δεν
 --      αλλάζουν: διαβάζουν ήδη `v_cap->'scan'->>βαθμός` και το `null` ήταν
@@ -73,7 +75,7 @@ as $$
     'tester_month', 30,
     'pool',         2000,
     'req_minute',   20,
-    'req_day',      150
+    'req_day',      jsonb_build_array(150, 150, 150, 400, 400)
   )
 $$;
 
@@ -111,7 +113,8 @@ declare
   v_day  date        := (v_now at time zone 'Europe/Athens')::date;
   v_lim  jsonb       := public.ai_plan_limits();
   v_lmin integer     := (v_lim->>'req_minute')::integer;
-  v_lday integer     := (v_lim->>'req_day')::integer;
+  v_rank integer;
+  v_lday integer;
   v_minc integer;
   v_dayc integer;
   v_cur  record;
@@ -119,6 +122,11 @@ begin
   if p_uid is null then
     return json_build_object('allowed', false, 'reason', 'auth');
   end if;
+
+  -- ΤΟ ΗΜΕΡΗΣΙΟ ΑΠΟ ΤΟΝ ΒΑΘΜΟ ΤΟΥ ΠΑΚΕΤΟΥ, με τον ίδιο βοηθό που διαβάζουν οι
+  -- take_ai_unit / take_scan_unit. Αγνωστος βαθμός → του δωρεάν.
+  v_rank := coalesce(public.user_plan_rank(p_uid), 0);
+  v_lday := (v_lim->'req_day'->>(case when v_rank between 0 and jsonb_array_length(v_lim->'req_day') - 1 then v_rank else 0 end))::integer;
 
   -- Ο μετρητής ανεβαίνει ΜΟΝΟ αν και τα δύο όρια έχουν χώρο. Σε READ
   -- COMMITTED η συνθήκη ξαναελέγχεται στη νεότερη έκδοση της γραμμής, όπως
@@ -139,10 +147,11 @@ begin
     select case when day = v_day then day_count else 0 end as dayc
       into v_cur from public.ai_request_rate where user_id = p_uid;
     return json_build_object('allowed', false,
-      'reason', case when v_cur.dayc >= v_lday then 'day' else 'minute' end);
+      'reason', case when v_cur.dayc >= v_lday then 'day' else 'minute' end,
+      'rank', v_rank, 'day_limit', v_lday);
   end if;
 
-  return json_build_object('allowed', true, 'minute', v_minc, 'day', v_dayc,
+  return json_build_object('allowed', true, 'rank', v_rank, 'minute', v_minc, 'day', v_dayc,
     'minute_limit', v_lmin, 'day_limit', v_lday);
 end; $$;
 
@@ -150,4 +159,4 @@ revoke all on function public.take_ai_request_slot(uuid) from public, anon, auth
 grant execute on function public.take_ai_request_slot(uuid) to service_role;
 
 comment on function public.take_ai_request_slot(uuid) is
-  'Κρατά μία θέση στο φράγμα ρυθμού του /api/anthropic (req_minute, req_day της ai_plan_limits), ατομικά και κοινά για όλα τα στιγμιότυπα· η άρνηση δεν γράφει τίποτα. Μόνο service_role.';
+  'Κρατά μία θέση στο φράγμα ρυθμού του /api/anthropic (req_minute, req_day ανά βαθμό πακέτου της ai_plan_limits), ατομικά και κοινά για όλα τα στιγμιότυπα· η άρνηση δεν γράφει τίποτα. Μόνο service_role.';

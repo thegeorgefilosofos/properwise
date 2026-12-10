@@ -61,7 +61,7 @@ import { checkoutState } from '@/lib/legal/checkout';
 import { IDENTITY, sellerIdentityGaps, sellerFieldLabel, type LegalIdentity } from '@/lib/legal/identity';
 import { TRIAL_DAYS, SURVEY_TRIAL_DAYS, PLANS, PLAN_ORDER, type PlanId } from '@/lib/billing/plans';
 import { SURVEY_CODE_DAYS } from '@/lib/erevna/code';
-import { SCAN_LIMITS, MAX_PER_MINUTE, MAX_REQUESTS_PER_DAY } from '@/lib/billing/aiLimits';
+import { SCAN_LIMITS, MAX_PER_MINUTE, REQUESTS_PER_DAY } from '@/lib/billing/aiLimits';
 import { INVITE_LIMITS } from '@/lib/billing/inviteLimits';
 import { PROFESSIONAL_MIN_PLAN, FEATURE_MIN_PLAN } from '@/lib/billing/entitlements';
 import { PAST_DUE_GRACE_DAYS } from '@/lib/billing/subscription';
@@ -319,7 +319,11 @@ const andList = (xs: string[], and: string): string =>
  */
 export const REQUEST_RATE_WORDS = {
   minute: `Πολλές αιτήσεις μαζί (έως ${MAX_PER_MINUTE} το λεπτό). Δοκίμασε ξανά σε ένα λεπτό.`,
-  day: `Έφτασες τις ${MAX_REQUESTS_PER_DAY} αιτήσεις AI για σήμερα. Δοκίμασε ξανά αύριο.`,
+  /** Το ημερήσιο είναι ανά πακέτο (REQUESTS_PER_DAY)· άγνωστο πακέτο → του δωρεάν. */
+  day: (plan: PlanId | string | null | undefined): string => {
+    const id: PlanId = (PLAN_ORDER as readonly string[]).includes(String(plan)) ? (plan as PlanId) : 'free';
+    return `Έφτασες τις ${REQUESTS_PER_DAY[id]} αιτήσεις AI για σήμερα. Δοκίμασε ξανά αύριο.`;
+  },
 } as const;
 
 /** «100 σαρώσεις τον μήνα». */

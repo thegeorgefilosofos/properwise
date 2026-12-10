@@ -189,6 +189,13 @@ const FREE_USERS_TARGET = 10
     ok(`«${id}»: στο χειρότερο σχήμα, οι σαρώσεις δεν κοστίζουν πάνω από τη συνδρομή (+5% στρογγύλευση)`,
       cap * COST_PER_SCAN_USD <= PLANS[id].priceMonthly * SCAN_SHARE * USD_PER_EUR * 1.05)
   }
+  // ΤΟ ΗΜΕΡΗΣΙΟ ΦΡΑΓΜΑ ΡΥΘΜΟΥ ΑΝΑ ΠΑΚΕΤΟ (απόφαση ιδιοκτήτη 10.12.2026).
+  const rpd = (limits as unknown as { REQUESTS_PER_DAY?: Record<string, number> }).REQUESTS_PER_DAY
+  for (const [id, want] of [['free', 150], ['solo', 150], ['owner', 150], ['agency', 400], ['office', 400]] as const) {
+    ok(`«${id}»: ${want} αιτήσεις την ημέρα`, rpd?.[id] === want)
+  }
+  ok('το φράγμα ρυθμού δεν κόβει ποτέ πριν από το πακέτο ερωτήσεων',
+    PLAN_ORDER.every(p => (rpd?.[p] ?? 0) >= aiLimitsFor(p).perDay))
   ok('το ταβάνι μεγαλώνει με το πακέτο',
     scanLimitsByRank().every((n, i, a) => i === 0 || (n as number) > (a[i - 1] as number)))
   // ΤΑ ΛΟΓΙΑ ΤΟΥ ΟΡΙΟΥ ΑΠΟ ΤΟ lib/legal/billingWords.ts. Ελεγε «Με το πακέτο

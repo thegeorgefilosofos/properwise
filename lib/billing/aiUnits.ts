@@ -106,7 +106,7 @@ export async function takeUnit(
 }
 
 /** Η απάντηση της `take_ai_request_slot`. */
-export type Slot = { allowed?: boolean; reason?: string; minute?: number; day?: number };
+export type Slot = { allowed?: boolean; reason?: string; rank?: number; minute?: number; day?: number; day_limit?: number };
 
 /**
  * ΤΟ ΦΡΑΓΜΑ ΡΥΘΜΟΥ, ΚΟΙΝΟ ΓΙΑ ΟΛΑ ΤΑ ΣΤΙΓΜΙΟΤΥΠΑ (20261208120000). Ως

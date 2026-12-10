@@ -30,7 +30,7 @@ import { reportRoute } from '@/lib/observability/route';
 // κάθε αίτημα κρατά θέση στην `take_ai_request_slot` (lib/billing/aiUnits.ts
 // `takeRequestSlot`), ατομικά και κοινά για όλα τα στιγμιότυπα. Τα όρια
 // (`req_minute`, `req_day`) τα ξέρει μόνο η βάση· ο TS καθρέφτης είναι τα
-// MAX_PER_MINUTE και MAX_REQUESTS_PER_DAY του lib/billing/aiLimits.ts.
+// MAX_PER_MINUTE και REQUESTS_PER_DAY (ανά πακέτο) του lib/billing/aiLimits.ts.
 
 /**
  * Οι κεφαλίδες υπολοίπου, γραμμένες σε ΕΝΑ σημείο.
@@ -127,7 +127,7 @@ export async function POST(req: NextRequest) {
   }
   if (slot.allowed !== true) {
     return NextResponse.json(
-      { error: slot.reason === 'day' ? REQUEST_RATE_WORDS.day : REQUEST_RATE_WORDS.minute, reason: slot.reason },
+      { error: slot.reason === 'day' ? REQUEST_RATE_WORDS.day(PLAN_RANK_ORDER[slot.rank ?? 0]) : REQUEST_RATE_WORDS.minute, reason: slot.reason },
       { status: 429 },
     );
   }

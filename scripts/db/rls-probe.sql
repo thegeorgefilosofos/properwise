@@ -2618,7 +2618,9 @@ end $probe$;
 --      κόβεται με 'scan_month', χωρίς αίτημα, χωρίς μετρητή, χωρίς δεξαμενή.
 --   3. Η `take_ai_request_slot` δίνει ακριβώς `req_minute` θέσεις στο λεπτό· η
 --      επόμενη κόβεται με 'minute' χωρίς να ανεβάσει μετρητή.
---   4. Το ημερήσιο: με `req_day` θέσεις στη μέρα κόβεται με 'day'.
+--   4. Το ημερήσιο: με `req_day` του βαθμού θέσεις στη μέρα κόβεται με 'day'·
+--      κάθε βαθμός παίρνει το δικό του όριο (150 ως «Ιδιοκτήτης+», 400 στα
+--      επαγγελματικά· απόφαση ιδιοκτήτη 10.12.2026).
 --   5. Ξένος χρήστης δεν επηρεάζεται· κανένας ρόλος πελάτη δεν εκτελεί τη
 --      συνάρτηση· ο πίνακας έχει RLS χωρίς πολιτική.
 do $probe$
@@ -2628,7 +2630,9 @@ declare
   lim   jsonb := public.ai_plan_limits();
   scap  int;
   lmin  int  := (public.ai_plan_limits()->>'req_minute')::int;
-  lday  int  := (public.ai_plan_limits()->>'req_day')::int;
+  lday  int  := (public.ai_plan_limits()->'req_day'->>1)::int;
+  p     text;
+  r     int;
   mon   date := date_trunc('month', (now() at time zone 'Europe/Athens'))::date;
   saved int;
   res   json;
@@ -2641,6 +2645,10 @@ begin
       raise exception 'ΣΑΡΩΣΗ ΧΩΡΙΣ ΤΑΒΑΝΙ: ο βαθμός % έχει όριο %', i, lim->'scan'->>i;
     end if;
   end loop;
+  if jsonb_array_length(lim->'req_day') <> jsonb_array_length(lim->'scan')
+     or (lim->'req_day'->>1)::int <> 150 or (lim->'req_day'->>3)::int <> 400 or (lim->'req_day'->>4)::int <> 400 then
+    raise exception 'Το ημερήσιο φράγμα ρυθμού δεν είναι ανά βαθμό (150 ως owner, 400 σε agency/office): %', lim->'req_day';
+  end if;
   if lmin is null or lday is null or lmin <= 0 or lday < lmin then
     raise exception 'Η ai_plan_limits() δεν έχει φράγμα ρυθμού: req_minute %, req_day %', lmin, lday;
   end if;
@@ -2717,6 +2725,26 @@ begin
   if (res->>'allowed')::boolean is not true or (res->>'day')::int <> 1 or (res->>'minute')::int <> 1 then
     raise exception 'Η νέα μέρα δεν μηδένισε το φράγμα: %', res;
   end if;
+
+  -- 4β. ΚΑΘΕ ΠΑΚΕΤΟ ΤΟ ΔΙΚΟ ΤΟΥ ΗΜΕΡΗΣΙΟ.
+  foreach p in array array['solo', 'owner', 'agency', 'office'] loop
+    update public.billing_profiles set plan = p where user_id = o;
+    r := public.user_plan_rank(o);
+    delete from public.ai_request_rate where user_id = o;
+    res := public.take_ai_request_slot(o);
+    if (res->>'allowed')::boolean is not true
+       or (res->>'day_limit')::int <> (lim->'req_day'->>r)::int
+       or (res->>'day_limit')::int <> case when p in ('agency', 'office') then 400 else 150 end then
+      raise exception 'Το πακέτο % (βαθμός %) πήρε ημερήσιο φράγμα %', p, r, res->>'day_limit';
+    end if;
+    update public.ai_request_rate
+       set minute_count = 0, day_count = (lim->'req_day'->>r)::int where user_id = o;
+    res := public.take_ai_request_slot(o);
+    if (res->>'allowed')::boolean is not false or res->>'reason' <> 'day'
+       or (res->>'day_limit')::int <> (lim->'req_day'->>r)::int then
+      raise exception 'Το πακέτο % δεν κόπηκε στο δικό του ημερήσιο: %', p, res;
+    end if;
+  end loop;
 
   -- 5β. ΚΑΝΕΝΑΣ ΠΕΛΑΤΗΣ.
   if has_function_privilege('anon', 'public.take_ai_request_slot(uuid)'::regprocedure, 'execute')
