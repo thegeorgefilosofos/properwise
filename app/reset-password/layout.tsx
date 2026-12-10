@@ -12,7 +12,7 @@ export const metadata = noindexPage('Επαναφορά κωδικού', 'Όρι
 // παρόχου είναι κλειστό, άρα η υπόσχεση δεν ίσχυε. Ως 10/12/2026 τα δύο ζούσαν
 // ως σημεία στο σκούρο πάνελ· τώρα είναι μία γραμμή κάτω από τη φόρμα
 // (app/AuthFrame.tsx), ίδια με το αγγλικό (RESET_NOTE_EN).
-const RESET_NOTE = 'Με τον νέο κωδικό αποσυνδέονται όλες οι άλλες συσκευές του λογαριασμού. Ακίνητα, έγγραφα και κινήσεις μένουν όπως τα άφησες.';
+const RESET_NOTE = 'Με τον νέο κωδικό αποσυνδέονται οι άλλες συσκευές του λογαριασμού. Ακίνητα, έγγραφα και κινήσεις μένουν ως έχουν.';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return <AuthFrame locale="el" note={RESET_NOTE}>{children}</AuthFrame>;

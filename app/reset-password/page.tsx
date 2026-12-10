@@ -254,7 +254,7 @@ export default function ResetPasswordPage() {
                 ούτε αρχική. Οποιος άνοιξε τον σύνδεσμο κατά λάθος έμενε
                 μπροστά σε μια φόρμα που δεν ζήτησε. */}
             <BackLink home locale={locale} />
-            <h1 style={h2s}>{R ? R.updateTitle : 'Όρισε νέο κωδικό'}</h1>
+            <h1 style={h2s}>{R ? R.updateTitle : 'Νέος κωδικός'}</h1>
             <p style={subs}>{R ? R.updateIntro : `Διάλεξε έναν ισχυρό κωδικό, ${PASSWORD_MIN_LABEL.toLowerCase()}.`}</p>
             <form method="post" onSubmit={updatePassword} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div>

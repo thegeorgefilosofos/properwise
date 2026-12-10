@@ -10,5 +10,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
 export const TRUST_LINE = {
   el: ['Χωρίς κωδικούς TAXISnet.', 'Βάση δεδομένων στην ΕΕ.'],
-  en: ['Never asks for your TAXISnet credentials.', 'Database hosted in the EU.'],
+  en: ['No TAXISnet credentials required.', 'Database hosted in the EU.'],
 } as const;

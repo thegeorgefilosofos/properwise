@@ -25,7 +25,7 @@ export const AUTH_EN = {
   login: {
     metaTitle: 'Log in · PROPERWISE',
     metaDescription: 'Log in to your PROPERWISE account with email or Google.',
-    title: 'Welcome back',
+    title: 'Log in',
     mfaTitle: 'Two-step verification',
     noAccount: 'Don’t have an account?',
     create: 'Create an account',
@@ -51,7 +51,7 @@ export const AUTH_EN = {
     stuck: 'We can’t complete the second step right now. Try again in a moment.',
   },
   signup: {
-    title: 'Create your account',
+    title: 'Account creation',
     haveAccount: 'Already have an account?',
     login: 'Log in',
     appLanguage: APP_LANGUAGE_EN,
@@ -60,7 +60,7 @@ export const AUTH_EN = {
     name: 'Full name', optional: '(optional)', namePlaceholder: 'First and last name',
     consent: ['I accept the ', ' and have read the ', '.'] as const,
     legal: ['By continuing, you accept the ', ' and have read the ', '.'] as const,
-    value: 'Your properties, in order: bills, leases and deadlines on one screen.',
+    value: 'Bills, leases and deadlines for every property on one screen.',
     emailEmpty: 'Enter your email.',
     emailInvalid: 'That email doesn’t look right. Check the @ and the ending (e.g. .com).',
     emailSuggest: 'Did you mean',
@@ -102,23 +102,23 @@ export const AUTH_EN = {
     invalidEmail: 'That email doesn’t look valid.',
   },
   reset: {
-    metaTitle: 'Reset your password',
+    metaTitle: 'Password reset',
     metaDescription: 'Set a new password for your PROPERWISE account.',
-    title: 'Reset your password',
+    title: 'Password reset',
     checking: 'Checking the link…',
     linkFailed: 'The link has expired or was opened on another device. Request a new one here and open it on the same device.',
     intro: 'Enter your email and we’ll send you a link to set a new password.',
     sending: 'Sending…', send: 'Send link',
     back: 'Back to log in',
     mailBody: 'If there is an account with this address, we sent you a reset link. Click it to set a new password. Check your spam folder too.',
-    updateTitle: 'Set a new password',
+    updateTitle: 'New password',
     updateIntro: `Choose a strong password of at least ${PASSWORD_MIN_LENGTH} characters.`,
     newPassword: 'New password',
     confirm: 'Confirm',
     confirmPlaceholder: 'Type the password again',
     mismatch: 'The passwords don’t match.',
     saving: 'Saving…', save: 'Save password',
-    doneTitle: 'Your password has changed',
+    doneTitle: 'Password changed',
     doneOthersOut: 'We signed you out on every other device where your account was open.',
     doneOthersIn: 'Your new password is active, but your other devices were not signed out. Close them with “Sign out of all devices” under “Account”, in the “Security” section.',
     toApp: 'Continue to the app',
@@ -162,7 +162,7 @@ export const AUTH_EN = {
 // ── Η γραμμή κάτω από τη φόρμα της επαναφοράς (app/AuthFrame.tsx) ──────────
 // Όσα κάνει πράγματι η αλλαγή κωδικού: το signOut({ scope: 'others' }) και ότι
 // αλλάζει μόνο ο κωδικός. Ίδια με το ελληνικό (app/reset-password/layout.tsx).
-export const RESET_NOTE_EN = 'With a new password, every other device on the account is signed out. Properties, documents and transactions stay as you left them.';
+export const RESET_NOTE_EN = 'With a new password, every other device on the account is signed out. Properties, documents and transactions stay unchanged.';
 
 // ── Τα σφάλματα του παρόχου ταυτότητας, στα αγγλικά ─────────────────────────
 // Ιδια αναγνώριση με το lib/core/dbError.ts (το μήνυμα του Supabase), ίδια

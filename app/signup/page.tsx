@@ -801,7 +801,7 @@ export default function SignupPage() {
                   πάνελ· το πάνελ έφυγε (app/AuthFrame.tsx), οπότε φαίνεται σε
                   κάθε πλάτος. Όχι στο γραφείο: δεν καταχωρεί δικά του ακίνητα. */}
               {!firm && <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.5, margin: '-12px 0 20px', textWrap: 'pretty' }}>
-                {S ? S.value : 'Τα ακίνητά σου σε τάξη: λογαριασμοί, μισθώσεις και προθεσμίες σε μία οθόνη.'}
+                {S ? S.value : 'Λογαριασμοί, μισθώσεις και προθεσμίες κάθε ακινήτου σε μία οθόνη.'}
               </p>}
               {/* Η ΕΦΑΡΜΟΓΗ ΕΙΝΑΙ ΕΛΛΗΝΙΚΗ: η αγγλική εγγραφή το λέει πριν, ήσυχα. */}
               {S && <p style={{ fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.5, margin: '-14px 0 24px' }}>{S.appLanguage}</p>}
