@@ -66,7 +66,7 @@ import { HomeNav, type NavCurrent } from './HomeNav';
  */
 export const WRAP = {
   // Από 10/12/2026 το πλέγμα της αρχικής C (`--hc-max`, globals.css): ως τότε
-  // 1140, και η λέξη της νέας κεφαλίδας στεκόταν 50 εικ. αριστερά από το κείμενο.
+  // 1140 και η λέξη της νέας κεφαλίδας στεκόταν 50 εικ. αριστερά από το κείμενο.
   maxWidth: 'var(--hc-max)',
   margin: '0 auto',
   // Το `--pub-gutter` (globals.css) ισούται με clamp(20px,5vw,48px) παντού, ΕΚΤΟΣ
