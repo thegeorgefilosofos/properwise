@@ -71,6 +71,15 @@ export function signupCta(plan: PlanId | null = null): string {
   return trialCovers(id) ? 'Ξεκίνα τη δοκιμή' : 'Κάνε εγγραφή';
 }
 
+/**
+ * Το κουμπί της κεφαλίδας της αρχικής (app/HomeNav.tsx). Λέει «δωρεάν» ΜΟΝΟ
+ * όσο η εγγραφή ανοίγει πακέτο χωρίς χρέωση (PLANS.free.priceMonthly = 0)·
+ * αλλιώς λέει ό,τι το `signupCta`.
+ */
+export function startFreeCta(): string {
+  return PLANS.free.priceMonthly === 0 && !isPayingPlan(normalizePlan(null)) ? 'Ξεκίνα δωρεάν' : signupCta();
+}
+
 // ── ΤΑ ΙΔΙΑ ΣΤΑ ΑΓΓΛΙΚΑ (σελίδες /en) ─────────────────────────────────────
 // Ιδια λογική, ίδιοι αριθμοί· τα ονόματα των πακέτων από το lib/i18n/en/plans.ts.
 // Το κουμπί λέει «Get started» για το πακέτο χωρίς συνδρομή: το «χωρίς

@@ -134,6 +134,22 @@ function navFor(locale: Locale) {
   };
 }
 
+/**
+ * Οι ομάδες του μενού του τηλεφώνου: σελίδες (Οδηγοί, Τιμές, Ποιοι είμαστε,
+ * Σύνδεση) και υπολογισμοί. Μία φορά εδώ· τις παίρνει και η κεφαλίδα της
+ * αρχικής (app/HomeNav.tsx), που βάζει μπροστά τους δικούς της συνδέσμους.
+ */
+export function publicMenuGroups(locale: Locale, signedIn: boolean, lead: readonly (readonly [string, string])[] = []): MenuGroup[] {
+  const t = navFor(locale);
+  const pages: [string, string][] = [t.guides, t.pricing, t.about].filter((x): x is [string, string] => !!x);
+  if (!signedIn && t.login) pages.push(t.login);
+  const seen = new Set(lead.map(([h]) => h));
+  return [
+    { links: [...lead, ...pages.filter(([h]) => !seen.has(h))] },
+    { label: t.calcs, links: [...t.tools, ...(t.hub ? [[t.hub, t.allTools] as const] : [])] },
+  ];
+}
+
 export function PublicNav({ signedIn, current, locale = 'el' }: { signedIn?: ReactNode; current?: 'paketa' | 'odigos'; locale?: Locale }) {
   // ΙΔΙΟ ΥΨΟΣ ΜΕ ΤΟ ΚΟΥΜΠΙ ΚΑΙ ΤΗ ΓΛΩΣΣΑ (16/11/2026). Με «8px 10px» οι σύνδεσμοι
   // είχαν 37 ύψος δίπλα στα 44 του κουμπιού και του επιλογέα γλώσσας: ίδιο
@@ -141,12 +157,7 @@ export function PublicNav({ signedIn, current, locale = 'el' }: { signedIn?: Rea
   // κείμενο μένει όπου ήταν· μεγαλώνει μόνο η περιοχή που πατιέται.
   const link = { color: 'var(--text-secondary)', textDecoration: 'none', fontSize: 14, fontWeight: 600, padding: '0 10px', minHeight: 44, display: 'inline-flex', alignItems: 'center', whiteSpace: 'nowrap' } as const;
   const t = navFor(locale);
-  const pages: [string, string][] = [t.guides, t.pricing, t.about].filter((x): x is [string, string] => !!x);
-  if (!signedIn && t.login) pages.push(t.login);
-  const menu: MenuGroup[] = [
-    { links: pages },
-    { label: t.calcs, links: [...t.tools, ...(t.hub ? [[t.hub, t.allTools] as const] : [])] },
-  ];
+  const menu = publicMenuGroups(locale, !!signedIn);
   return (
     <div className="lp-nav-row" style={{ display: 'flex', alignItems: 'center', gap: T.sp.sm }}>
       {/* Η ΣΕΛΙΔΑ ΠΟΥ ΔΙΑΒΑΖΕΙΣ ΦΑΙΝΕΤΑΙ ΣΤΗΝ ΚΕΦΑΛΙΔΑ (01.10.2026). Το
