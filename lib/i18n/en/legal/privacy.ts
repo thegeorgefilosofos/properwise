@@ -27,6 +27,7 @@ import { WEEKLY_HORIZON_DAYS } from '@/lib/digest/weeklyPref';
 import { MYDATA_LOG_MONTHS, MYDATA_DECIDED_DAYS, MYDATA_PAUSE_DAYS, MYDATA_PENDING_DAYS, MYDATA_REVOKED_YEARS, MYDATA_QUARANTINE_DAYS } from '@/lib/mydata/retention';
 import { OUTBOX_SCRUB_DAYS, OUTBOX_DELETE_DAYS, NOTIFICATION_LOG_MONTHS } from '@/lib/legal/logsRetention';
 import { SUGGESTIONS_EVENTS, SUGGESTIONS_EXPENSES } from '@/supabase/functions/_shared/smartSuggestionsInput';
+import { PAYER_MAX, REFERENCE_MAX } from '@/lib/data/rentBank';
 import { identityPendingEn, subprocessorLineEn, subprocessorNameEn, TRANSFER_SAFEGUARDS_EN } from './common';
 
 export const PRIVACY_EN = {
@@ -59,6 +60,7 @@ export function privacySectionsEn(): LegalSection[] {
       'Contribution to community data: only if you turn it on yourself under “Account” · “Data and privacy”, basic figures about your properties (area, type, floor area, price) contribute anonymously to aggregate market statistics. The switch is off by default; we record when you turned it on, so that consent can be demonstrated (Article 7(1) GDPR), and you can turn it off whenever you like.',
       'Technical and usage data: the sign-in session cookies (Supabase), preferences kept in your browser’s local storage (localStorage) and basic technical logs for security and stability (see the section “Cookies and similar technologies”).',
       'Bills you forward by email: the sender, the subject and the bill details read from the message, without its text (see the section “Bills you forward by email”).',
+      'Rent paid by bank transfer: the collection account (IBAN and beneficiary) you set and, for each installment settled by a transaction in the statement you upload, the details of that transaction only (see the section “Rent paid by bank transfer”).',
       'Booking sync (iCal): if you add a property’s calendar link from Airbnb, Booking or another channel, we keep the link and our server downloads it regularly. From each booking we keep only the check-in and check-out dates, the channel and its identifier in the calendar, with no name or other details of the guest.',
       'If you are an accountant: the file format you chose for your clients. Only a client who has you connected at that moment can see it, so that the files they download come out in that format. It is deleted with your account.',
     ] },
@@ -87,7 +89,7 @@ export function privacySectionsEn(): LegalSection[] {
     { h: 'Public portals (tenant, guest, accountant)', labelled: true, p: [
       'The Service provides “portal” links that need no account, which you create and share yourself:',
     ], list: [
-      'Tenant portal: a link you give your tenant, with a PIN if you set one. The tenant sees the rent due and the payment method you set, reports a payment and sends a maintenance request, with photos if they wish. Only you see what they send. You are the controller towards them; we act on your behalf.',
+      'Tenant portal: a link you give your tenant, with a PIN if you set one. The tenant sees the rent due and the payment method you set (for payment by bank transfer, the collection IBAN and the beneficiary’s name), reports a payment and sends a maintenance request, with photos if they wish. Only you see what they send. You are the controller towards them; we act on your behalf.',
       'Guest pre-arrival portal (pre-check-in): your guest fills in their stay details (full name, ID card or passport number, nationality, date of birth) and, if they wish, phone and email. The details the law requires for the stay declaration are requested by you as host, to fulfil your legal obligation (Article 6(1)(c) GDPR). Phone and email are optional and are given with the guest’s consent (Article 6(1)(a)), for communication about the booking. Their confirmation is recorded with a timestamp and only you see the details. You are the controller towards the guest; we act on your behalf.',
       'Accountant portal: a read-only link you give your accountant. It shows, by property and by year, itemised expenses (category, amount, date), stays (dates, nights, turnover), the current monthly rent, the address and the ATAK property number. It does not expose names or contact details of tenants, clients or guests. If your accountant has a firm account, see also “Accounting and tax firms”.',
       'Calendar link: a private address you add yourself to the calendar on your phone or computer. It shows, read-only, the deadlines of your properties (events, bills falling due, rent installments, pending items). Anyone with the address sees these deadlines, without being able to change anything.',
@@ -197,6 +199,15 @@ export function privacySectionsEn(): LegalSection[] {
       'How long we keep it: for as long as your account exists. Messages you dismiss stay too. All are deleted with your account; if you want them deleted sooner, write to us.',
       'Legal basis: performance of a contract (Article 6(1)(b)), because you forward bills yourself so that they are entered.',
     ] },
+    { h: 'Rent paid by bank transfer', id: 'trapeza', labelled: true, p: [
+      'You can set a collection account for the rent and upload a statement of your bank account, so that the installments that were paid are marked as settled. The following apply:',
+    ], list: [
+      `What we keep: for each month settled by a bank transaction, the credit date, the amount, the payer as written by the bank (up to ${PAYER_MAX} characters), the description of the transaction (up to ${REFERENCE_MAX} characters), how it was matched and a fingerprint (hash) of the transaction, so that it is not counted a second time.`,
+      'Where it comes from: from the statement you upload yourself. The file is read on your device and the other transactions of the account are not stored. We do not connect to your bank account and we do not move money.',
+      'Roles: for the payer’s details you are the controller and we act as processor on your behalf (Article 28 GDPR), under the “Processing agreement for third-party data” in the Terms of Use. We do not collect these details from the payer but from you, so you provide the payer with the information required by Article 14 GDPR.',
+      'How long we keep it: for as long as the rent installment exists. The details are deleted with it or with your account.',
+      'Collection account: the collection IBAN and beneficiary name you set are shown on the tenant portal to anyone who has the link (and the PIN, if you have set one).',
+    ] },
     { h: 'Recipients and processors', part: 'C. Where it goes, how long it stays, how it is protected', p: [
       'We do not sell your data. We share it only with the providers below, and the role of each is stated. A processor acts only on our behalf and on our instructions. An independent controller decides for itself about the data it receives, and its own privacy policy applies to that data.',
     ], list: [
@@ -225,6 +236,7 @@ export function privacySectionsEn(): LegalSection[] {
       `Reminder history (which reminder we sent you and when): ${NOTIFICATION_LOG_MONTHS} months. Two kinds stay longer: your account’s first reminder, for aggregate measurement; and those about an event or rent instalment that is still open, so that they are not sent to you again from the start. The whole history is deleted when you delete your account.`,
       'Basic account steps (see “Cookies and similar technologies”): for as long as your account exists; they are deleted with it.',
       'Bills you forward by email, including dismissed ones: for as long as your account exists; they are deleted with it (see “Bills you forward by email”).',
+      'Bank transactions matched to rent installments: for as long as the installment exists; they are deleted with it or with your account (see “Rent paid by bank transfer”).',
       'Data needed for tax and accounting records: kept for as long as tax law requires.',
       'Invitation program data (the “who referred whom” relationship, rewards): for as long as your account exists, and deleted with it.',
       `Access requests from a professional: the address of anyone who did not reply is erased after ${ACCOUNTANT_INVITE_RETENTION_DAYS} days; the fingerprint of an objection stays as proof of it (see the section “Access requests from an accountant or other professional”).`,
