@@ -58,7 +58,8 @@ export function HomeNav({ locale, loggedIn, dashboard, howId }: { locale: Locale
         ) : (<>
           <Link href={href('/login')} className="hn-link hn-login">{t.login}</Link>
           <Link href={href(withSignupEntry('/signup', 'home'))} className="hn-btn">
-            <span className="lp-hide-xs">{cta}</span><span className="lp-only-xs">{t.start}</span>{arrow}
+            {/* Το σύντομο «Ξεκίνα» ως τα 1100 (.hn-cta-s, HomeStyles): στα 1024 το πλήρες περνούσε την ακμή. */}
+            <span className="hn-cta-l">{cta}</span><span className="hn-cta-s">{t.start}</span>{arrow}
           </Link>
         </>)}
         <span className="hn-menu">

@@ -287,7 +287,8 @@ function footFor(locale: Locale) {
   const toolLabel = new Map(PUBLIC_TOOLS.map(t => [t.href, t.label]));
   return {
     home: '/',
-    about: ['Διαχείριση ακινήτων στην Ελλάδα, με μια ματιά.', 'Για ιδιοκτήτες, διαχειριστές και λογιστές.'],
+    // ΕΝΑ ΣΥΝΘΗΜΑ ΣΕ ΔΥΟ ΓΛΩΣΣΕΣ (10/12/2026): τι κρατά η εφαρμογή, όχι «με μια ματιά».
+    about: ['ΕΝΦΙΑ, ενοίκια και προθεσμίες κάθε ακινήτου στην Ελλάδα.', 'Για ιδιοκτήτες, διαχειριστές και λογιστές.'],
     db: 'Βάση δεδομένων στην ΕΕ (Φρανκφούρτη)',
     privacy: ['/privacy', 'Πολιτική απορρήτου'] as [string, string] | null,
     // Ο ΧΑΡΤΗΣ ΙΣΤΟΤΟΠΟΥ (16/11/2026): ήσυχος, στη γραμμή του απορρήτου, όπου τον
@@ -305,11 +306,13 @@ function footFor(locale: Locale) {
   };
 }
 
-export function PublicFooter({ locale = 'el' }: { locale?: Locale } = {}) {
+/** `maxWidth`: το πλάτος του πλέγματος της σελίδας. Η αρχική δίνει το δικό της
+ *  (`--hc-max`, app/HomeStyles.tsx), ώστε το υποσέλιδο να στοιχίζεται με το περιεχόμενο. */
+export function PublicFooter({ locale = 'el', maxWidth }: { locale?: Locale; maxWidth?: string } = {}) {
   const f = footFor(locale);
   return (
     <footer style={{ borderTop: '1px solid var(--border-subtle)' }}>
-      <div style={{ ...WRAP, padding: `clamp(36px,5vw,56px) ${WRAP_PAD} calc(clamp(24px,3vw,32px) + env(safe-area-inset-bottom, 0px))` }}>
+      <div style={{ ...WRAP, ...(maxWidth ? { maxWidth } : {}), padding: `clamp(36px,5vw,56px) ${WRAP_PAD} calc(clamp(24px,3vw,32px) + env(safe-area-inset-bottom, 0px))` }}>
         <div className="lp-foot">
           <div>
             <Link href={f.home} className="lp-link lp-brand" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, textDecoration: 'none', color: 'var(--text-primary)', width: 'fit-content' }}>
