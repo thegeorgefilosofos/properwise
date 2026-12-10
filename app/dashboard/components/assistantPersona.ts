@@ -15,6 +15,7 @@
 // γνώμη, αλλά παραπέμπει πάντα στον σωστό επαγγελματία/φορέα για δεσμευτικά.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import type { NoaSource, NoaCalcRow } from './assistant/NoaSources'
 import { parseQuickAdd } from '../../../lib/calendar/quickAdd';
 import { PLANS, PLAN_ORDER, TRIAL_DAYS, PRIORITY_SUPPORT_LINE, firstPlanWith, isPayingPlan, type PlanId } from '@/lib/billing/plans';
 import { FIRST_IN_LINE, OFFICE_LEAD_DAYS, hasEarlyAccess, openEarlyFor } from '@/lib/billing/rollout';
@@ -1425,7 +1426,12 @@ export function savePrefs(prefs: AssistantPrefs) {
 }
 
 // ── Μνήμη συνομιλίας ανά ακίνητο (localStorage), μόνο αν το θέλει ο χρήστης ──
-export interface StoredMsg { role: 'user' | 'assistant'; text: string; }
+/**
+ * Ενα αποθηκευμένο μήνυμα. Οι παραπομπές (`sources`) και ο υπολογισμός (`calc`)
+ * μιας απάντησης κρατιούνται μαζί της, όταν υπάρχουν, ώστε μετά από επαναφόρτωση
+ * η απάντηση να δείχνει ακόμη από πού βγήκε.
+ */
+export interface StoredMsg { role: 'user' | 'assistant'; text: string; sources?: NoaSource[]; calc?: NoaCalcRow[]; }
 const histKey = (pid: string) => `pa_hist_${pid}`;
 export function loadHistory(pid: string): StoredMsg[] {
   if (typeof window === 'undefined') return [];
