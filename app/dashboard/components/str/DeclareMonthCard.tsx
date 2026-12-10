@@ -84,7 +84,7 @@ export default function DeclareMonthCard({ prop, properties, userId }: { prop: P
               <div style={{ ...TT.bodySm, fontWeight: 600, color: b.overdue ? 'var(--negative)' : 'var(--text-primary)' }}>
                 Δήλωση διαμονής · {b.overdue ? 'έληξε' : 'έως'} {fd(b.deadline)}
               </div>
-              <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: '2px 20px', ...TT.bodySm, fontVariantNumeric: 'tabular-nums' }}>
+              <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: '2px 16px', ...TT.bodySm, fontVariantNumeric: 'tabular-nums' }}>
                 {b.stays.slice(0, SHOWN).map(s => (
                   <li key={s.id}>{dm(s.check_in!)} – {dm(s.check_out!)}</li>
                 ))}
