@@ -13,7 +13,6 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { PLANS, type PlanId } from '@/lib/billing/plans';
 import { ACCOUNTANT_LINK_DAYS } from '@/lib/data/accountantLink';
-import { ASSISTANT_NAME_EN } from '@/lib/i18n/en/noa';
 import { PLAN_COPY_EN, planCopy } from '@/lib/i18n/en/plans';
 import { SECURITY_EN, FAQ_PRICE_Q_EN, TRUST_SHORT_EN, faqEn } from '@/lib/i18n/en/landing';
 import { obligationTitleEn } from '@/lib/i18n/en/deadlines';
@@ -154,7 +153,6 @@ const EL: HomeCopy = {
   close: HOME_CLOSE,
 };
 
-const NOA = ASSISTANT_NAME_EN;
 
 const EN: HomeCopy = {
   locale: 'en',
@@ -231,7 +229,7 @@ const EN: HomeCopy = {
     from: pricingFromLineEn,
     more: ['/en/pricing', 'What each plan includes'],
     plan: id => planCopy('en', id),
-    free: noSub => noSub ?? `Without ${NOA}`,
+    free: () => 'Every tax tool',
     recommended: 'Recommended',
     perMonth: ' /month',
     priceFrom: PRICE_FROM_EN,

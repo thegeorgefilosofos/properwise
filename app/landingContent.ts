@@ -12,6 +12,7 @@ import {
 import { aiLimitsFor, SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits'
 import { fe } from '@/lib/core/format'
 import { billingWords } from '@/lib/legal/billingWords'
+import { TRIAL_POOL_LINE } from '@/lib/billing/trialOffer'
 import { ASSISTANT_NAME, ASSISTANT_ACC, ASSISTANT_TO } from '@/lib/assistant/identity'
 import { PRO_PAID_TARGET, STREAK_TARGET_MONTHS } from '@/lib/referral/referral'
 import { BRAND_ABOUT } from '@/lib/seo/organization'
@@ -270,15 +271,22 @@ export const HOME_PROOF = {
   p: (rules: number) => `Ο ΕΝΦΙΑ, ο φόρος ενοικίων και οι προθεσμίες βγαίνουν από ${rules} κανόνες. Κάθε κανόνας έχει επίσημη πηγή.`,
 } as const;
 export const HOME_FAQ_TITLE = 'Συχνές ερωτήσεις';
+/** Η περιγραφή της δωρεάν κάρτας στη σελίδα /paketa (η ταμπέλα της ξαναλέει την τιμή). */
+export const PRICING_FREE_DESC = 'Όλα τα φορολογικά εργαλεία';
+/** Οι ερωτήσεις του FAQ που αφορούν την τιμή, για τη σελίδα /paketa. Καμία νέα απάντηση. */
+export const PRICING_FAQ = [
+  ...FAQ.filter(f => f.q === 'Τι γίνεται όταν λήξει η δοκιμή;' || f.q.startsWith('Πόσες ερωτήσεις') || f.q.startsWith('Τι γίνεται με τα δεδομένα')),
+  // Το κοινό απόθεμα της δοκιμής: ήταν μέσα στα ψιλά της σελίδας (έλεγχος σχεδίασης 10/12/2026).
+  { q: 'Ποιο όριο έχει η δοκιμή;', a: TRIAL_POOL_LINE },
+];
 export const HOME_RECOMMENDED = 'Προτείνεται';
 /** Η περιγραφή της δωρεάν γραμμής των τιμών. Το «Χωρίς συνδρομή» έρχεται από το
  *  billingWords (`freePlanPrice`) και μένει σε μία σειρά με τις άλλες περιγραφές:
  *  οι σαρώσεις του μήνα το έκαναν δύο σειρές και η γραμμή ψήλωνε (10/12/2026). */
-// ΜΙΑ ΣΕΙΡΑ ΣΤΗΝ ΕΠΙΦΑΝΕΙΑ ΕΡΓΑΣΙΑΣ (απόφαση ιδιοκτήτη 10/12/2026): το «, χωρίς τη
-// Νόα» έσπαγε τη γραμμή στα 1440. Ότι η Νόα ξεκινά από το «Ιδιοκτήτης+» το λέει
-// η περιγραφή εκείνου.
-export const freePlanLine = (noSub: string | null) =>
-  noSub ?? `Χωρίς τη ${ASSISTANT_NAME}`;
+// ΜΙΑ ΣΕΙΡΑ ΣΤΗΝ ΕΠΙΦΑΝΕΙΑ ΕΡΓΑΣΙΑΣ ΚΑΙ ΟΧΙ ΤΡΙΤΟ «ΧΩΡΙΣ ΣΥΝΔΡΟΜΗ» (10/12/2026):
+// το λένε ήδη ο τίτλος της ενότητας και το κουμπί. Ίδια περιγραφή με την κάρτα
+// του /paketa (PRICING_FREE_DESC).
+export const freePlanLine = () => PRICING_FREE_DESC;
 export const HOME_STEPS_OVER = 'Σε τρία βήματα';
 export const HOME_STEPS: readonly { t: string; d: string }[] = [
   // Το «δεν ζητάμε κωδικούς» το λέει ήδη η γραμμή κάτω από το κουμπί· εδώ τι γίνεται μετά.
