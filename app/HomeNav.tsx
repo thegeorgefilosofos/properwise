@@ -105,8 +105,8 @@ export function AuthNav({ locale }: { locale: Locale }) {
       <nav className="hn-in" aria-label={t.nav}>
         <Link href={locale === 'en' ? '/en' : '/'} className="hn-word" aria-label={t.home}><BrandLogo variant="word" /></Link>
         <span className="hn-grow" />
+        {/* Χωρίς διακόπτη θέματος (10/12/2026): η φόρμα δεν χρειάζεται δεύτερη απόφαση. */}
         <LangSwitcher place="bar" />
-        <PubThemeSwitch place="aside" label={t.dark} />
       </nav>
     </header>
   );

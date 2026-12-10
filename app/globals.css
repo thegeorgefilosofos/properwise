@@ -5701,6 +5701,17 @@ body:has(.po-tool-page) .po-cookie {
   display: grid; align-items: center; column-gap: 16px; row-gap: 8px;
   grid-template-columns: auto auto 1fr auto auto; grid-template-areas: "copy lang theme legal social";
 }
+/* ΓΛΩΣΣΑ ΚΑΙ ΘΕΜΑ ΣΤΟ ΥΠΟΣΕΛΙΔΟ ΜΟΝΟ ΩΣ ΤΑ 960 (10/12/2026): από εκεί και πάνω τα
+   δείχνει η κοινή κεφαλίδα. ΣΤΟΧΟΙ 44 ΣΕ ΚΑΘΕ ΣΥΣΚΕΥΗ για τους συνδέσμους των
+   στηλών και τα σήματα, όχι μόνο στην αφή. */
+@media (min-width: 961px) {
+  .po-foot-bar { grid-template-columns: auto 1fr auto; grid-template-areas: "copy legal social"; }
+  .po-foot-bar > .pw-lang-foot, .po-foot-bar > .pub-theme-foot { display: none; }
+}
+.lp-foot .lp-footlinks { gap: 0; }
+.lp-footlink { min-height: 44px; display: flex; align-items: center; }
+.po-socials .po-social { width: 44px; height: 44px; }
+.po-foot-bar .po-socials { margin: -13px -13px -13px 0; }
 .po-foot-bar > :first-child { grid-area: copy; }
 .po-foot-legal { grid-area: legal; }
 @media (max-width: 440px) {

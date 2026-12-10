@@ -18,6 +18,7 @@ import { BRAND_ABOUT } from '@/lib/seo/organization'
 import { PRODUCT_NAME } from '@/lib/core/site'
 import { ACCOUNTANT_LINK_DAYS } from '@/lib/data/accountantLink'
 import { METHOD_LABEL } from '@/app/thema/hubs'
+import { TOOLS_HUB } from '@/lib/core/publicTools'
 
 
 // Ο ΤΙΜΟΚΑΤΑΛΟΓΟΣ ΓΡΑΦΕΤΑΙ ΜΙΑ ΦΟΡΑ ΚΑΙ ΦΑΙΝΕΤΑΙ ΜΙΑ ΦΟΡΑ.
@@ -268,7 +269,8 @@ export const HOME_STEPS_TITLE = 'Πώς δουλεύει';
 /** Η ζώνη της πηγής μετά τα βήματα: αριθμοί από το μητρώο lib/legal/validity.ts. */
 export const HOME_PROOF = {
   // Ο τίτλος της σελίδας λέει ήδη «με την πηγή του»· εδώ η απάντηση στο «από πού».
-  h: 'Οι κανόνες πίσω από κάθε ποσό',
+  // Η ενότητα κρατά τους κανόνες και τις τέσσερις εγγυήσεις ασφαλείας: ο τίτλος λέει και τα δύο.
+  h: 'Κανόνες και ασφάλεια',
   p: (rules: number) => `Ο ΕΝΦΙΑ, ο φόρος ενοικίων και οι προθεσμίες βγαίνουν από ${rules} κανόνες. Κάθε κανόνας έχει επίσημη πηγή.`,
 } as const;
 export const HOME_FAQ_TITLE = 'Συχνές ερωτήσεις';
@@ -289,4 +291,11 @@ export const HOME_STEPS: readonly { t: string; d: string }[] = [
 
 /** Το κλείσιμο: μία πρόσκληση, χωρίς ρητορική ερώτηση και χωρίς λεπτά που δεν έχουμε μετρήσει.
  */
-export const HOME_CLOSE = { h: 'Το πρώτο ακίνητο σε τάξη σήμερα.', p: 'Ένα Ε9 αρκεί για τον ΕΝΦΙΑ κάθε ακινήτου.' } as const;
+// ΤΟ ΚΛΕΙΣΙΜΟ ΔΕΝ ΞΑΝΑΛΕΕΙ ΤΟ HERO (κριτική 10/12/2026): ίδιο κουμπί και ίδια γραμμή
+// εμπιστοσύνης για τρίτη φορά. Λέει κάτι νέο: οι υπολογισμοί ανοίγουν χωρίς
+// λογαριασμό. Το πλήθος έρχεται από το PUBLIC_TOOLS (lib/core/publicTools.ts).
+export const HOME_CLOSE = {
+  h: 'Υπολογισμοί χωρίς λογαριασμό',
+  p: (n: number) => `${n} υπολογισμοί με τους κανόνες της εφαρμογής, χωρίς εγγραφή.`,
+  link: [TOOLS_HUB.href, 'Όλοι οι υπολογισμοί'],
+} as const;

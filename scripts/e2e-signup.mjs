@@ -51,7 +51,7 @@ check('το κουμπί καλεί σε ενέργεια πριν την υπο
 
 // ── ΥΠΟΒΟΛΗ ───────────────────────────────────────────────────────────────
 await submit().click();
-await page.waitForSelector('text=Άνοιξε το email σου');
+await page.waitForSelector('text=Ο σύνδεσμος είναι στο email');
 check('μετά την υποβολή εμφανίζεται η οθόνη επιβεβαίωσης', true);
 
 // ── ΚΑΙ ΠΙΣΩ, ΜΕ ΤΟ «ΓΡΑΨΕ ΑΛΛΗ» ──────────────────────────────────────────
@@ -68,7 +68,7 @@ check('και δεν μένει σβησμένο', Number(dimmed) > 0.9, `opacit
 // Και είναι πράγματι ξαναχρησιμοποιήσιμο: δεύτερη υποβολή περνά.
 await page.locator('#su-email').fill('allos@properwise.gr');
 await submit().click();
-const back = await page.waitForSelector('text=Άνοιξε το email σου', { timeout: 4000 }).then(() => true).catch(() => false);
+const back = await page.waitForSelector('text=Ο σύνδεσμος είναι στο email', { timeout: 4000 }).then(() => true).catch(() => false);
 check('η δεύτερη υποβολή προχωρά κανονικά', back);
 
 // ── ΤΟ ΧΩΝΙ ΜΕΤΡΙΕΤΑΙ ─────────────────────────────────────────────────────
@@ -106,7 +106,7 @@ for (const [name, ua, android] of [['Android', IG, true], ['iPhone', 'Mozilla/5.
   await ig.goto(pathToFileURL(PAGE).href);
   await ig.waitForSelector('#su-email');
   await ig.waitForSelector('[role="note"]', { timeout: 4000 }).catch(() => null);
-  check(`Instagram (${name}): χωρίς «Συνέχισε με Google»`, await ig.getByText('Συνέχισε με Google').count() === 0);
+  check(`Instagram (${name}): χωρίς «Συνέχεια με Google»`, await ig.getByText('Συνέχεια με Google').count() === 0);
   check(`Instagram (${name}): η οδηγία ονομάζει την εφαρμογή`, await ig.getByText('μέσα από το Instagram').count() === 1);
   const chrome = await ig.locator('a[href^="intent://"]').count();
   check(`Instagram (${name}): σύνδεσμος για Chrome ${android ? 'υπάρχει' : 'δεν υπάρχει'}`, android ? chrome === 1 : chrome === 0);
@@ -141,7 +141,7 @@ for (const [name, ua, android] of [['Android', IG, true], ['iPhone', 'Mozilla/5.
     await p.waitForSelector('#root form, #root input', { timeout: 6000 });
     const said = await p.getByText('άλλη συσκευή', { exact: false }).first().waitFor({ timeout: 4000 }).then(() => true).catch(() => false);
     check('ανώνυμος, ?confirm=failed: λέγεται τι πήγε στραβά', said);
-    const resend = await p.getByRole('button', { name: 'Ξαναστείλε το email επιβεβαίωσης' }).count();
+    const resend = await p.getByRole('button', { name: 'Νέο email επιβεβαίωσης' }).count();
     check('ανώνυμος, ?confirm=failed: το κουμπί επαναποστολής εμφανίζεται', resend === 1, `κουμπιά=${resend}`);
     check('ανώνυμος, ?confirm=failed: ο πελάτης δεν ρωτήθηκε', await p.evaluate(() => window.__getUser ?? 0) === 0);
     await ctx.close();
@@ -152,7 +152,7 @@ for (const [name, ua, android] of [['Android', IG, true], ['iPhone', 'Mozilla/5.
     await p.waitForSelector('#root input', { timeout: 6000 });
     await p.waitForTimeout(300);
     check('ανώνυμος, /login: κανένα μήνυμα σφάλματος', await p.locator('[role="alert"]').count() === 0);
-    check('ανώνυμος, /login: κανένα κουμπί επαναποστολής', await p.getByRole('button', { name: 'Ξαναστείλε το email επιβεβαίωσης' }).count() === 0);
+    check('ανώνυμος, /login: κανένα κουμπί επαναποστολής', await p.getByRole('button', { name: 'Νέο email επιβεβαίωσης' }).count() === 0);
     check('ανώνυμος, /login: ο πελάτης δεν ρωτήθηκε', await p.evaluate(() => window.__getUser ?? 0) === 0);
     await ctx.close();
   }
@@ -163,7 +163,7 @@ for (const [name, ua, android] of [['Android', IG, true], ['iPhone', 'Mozilla/5.
     await p.locator('#su-email').fill('anonymos@properwise.gr');
     await p.locator('#su-password').fill('Dokimastis2026!');
     await p.locator('form button[type="submit"]').click();
-    const sent = await p.waitForSelector('text=Άνοιξε το email σου', { timeout: 6000 }).then(() => true).catch(() => false);
+    const sent = await p.waitForSelector('text=Ο σύνδεσμος είναι στο email', { timeout: 6000 }).then(() => true).catch(() => false);
     check('ανώνυμος, /signup: η εγγραφή ολοκληρώνεται', sent);
     check('ανώνυμος, /signup: ο πελάτης δεν ρωτήθηκε για συνεδρία', await p.evaluate(() => window.__getUser ?? 0) === 0);
     await ctx.close();
@@ -201,7 +201,7 @@ for (const [name, ua, android] of [['Android', IG, true], ['iPhone', 'Mozilla/5.
   await gate.evaluate(() => { const f = document.querySelector('form'); f.requestSubmit(); f.requestSubmit(); });
   const locked = await pw.evaluate(el => el.readOnly);
   check('πύλη: όσο ρωτά η υποβολή, το πεδίο του κωδικού δεν αλλάζει', locked === true);
-  await gate.waitForSelector('text=Άνοιξε το email σου', { timeout: 6000 });
+  await gate.waitForSelector('text=Ο σύνδεσμος είναι στο email', { timeout: 6000 });
   check('πύλη: δύο πατήματα, μία εγγραφή', await gate.evaluate(() => window.__signups) === 1,
     `signUp=${await gate.evaluate(() => window.__signups)}`);
 

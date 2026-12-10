@@ -54,7 +54,6 @@ export const CHROME_EN = {
       ['/trust#epikoinonia', 'Contact'],
     ] as L[],
     withdraw: 'Withdraw from your contract here',
-    db: 'Database in the EU (Frankfurt)',
     siteMap: ['/xartis', 'Site map'] as L,
     social: (net: string, newTab: boolean) => newTab ? `PROPERWISE on ${net} (opens in a new tab)` : `PROPERWISE on ${net}`,
   },

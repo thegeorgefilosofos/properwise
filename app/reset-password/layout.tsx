@@ -3,7 +3,7 @@
 import { noindexPage } from '@/lib/seo/noindex';
 import AuthFrame from '../AuthFrame';
 
-export const metadata = noindexPage('Επαναφορά κωδικού', 'Όρισε νέο κωδικό για τον λογαριασμό σου στο PROPERWISE.');
+export const metadata = noindexPage('Επαναφορά κωδικού', 'Νέος κωδικός για τον λογαριασμό PROPERWISE, με σύνδεσμο στο email του λογαριασμού.');
 
 // ═══ ΣΤΗΝ ΕΠΑΝΑΦΟΡΑ Η ΓΡΑΜΜΗ ΛΕΕΙ ΤΙ ΠΡΟΣΤΑΤΕΥΕΙ, ΟΧΙ ΤΙ ΠΟΥΛΑΕΙ ═══════════
 // Όσα κάνει πράγματι η φόρμα: το signOut({ scope: 'others' }) του

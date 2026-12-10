@@ -43,12 +43,25 @@ const EXITS = [
 const files = projectFiles("'app/**'").filter(f => /\.tsx$/.test(f) && AUTH.test(f));
 if (files.length === 0) { console.error('✗ Καμία επιφάνεια ταυτοποίησης δεν βρέθηκε: ο έλεγχος θα ήταν κενός.'); process.exit(1); }
 
+// Η ΚΟΙΝΗ ΚΕΦΑΛΙΔΑ ΕΙΝΑΙ ΕΞΟΔΟΣ (10/12/2026). Από το #737 κάθε οθόνη ταυτοποίησης
+// αποδίδεται μέσα στο app/AuthFrame.tsx, που έχει την κεφαλίδα AuthNav με τη λέξη
+// PROPERWISE ως σύνδεσμο προς την αρχική. Το «← Αρχική» μέσα στην κάρτα ήταν
+// δεύτερη έξοδος δίπλα σε αυτήν και έφυγε. Ο έλεγχος επιβεβαιώνει την αλυσίδα
+// (κάθε layout → AuthFrame → AuthNav → href αρχικής)· αν σπάσει, ισχύει ξανά ο
+// κανόνας ανά οθόνη.
+const read = f => { try { return readFileSync(f, 'utf8'); } catch { return ''; } };
+const navSrc = read('app/HomeNav.tsx');
+const authNav = navSrc.slice(navSrc.indexOf('export function AuthNav'));
+const framed = read('app/AuthFrame.tsx').includes('<AuthNav')
+  && /export function AuthNav/.test(navSrc) && /href=\{locale === 'en' \? '\/en' : '\/'\}/.test(authNav.slice(0, 800))
+  && ['login', 'signup', 'reset-password'].every(d => read(`app/${d}/layout.tsx`).includes('<AuthFrame'));
 const bad = [];
 for (const f of files) {
   const src = readFileSync(f, 'utf8');
   const heads = (src.match(/<h1\b/g) || []).length;
   if (heads === 0) continue;
   const exits = EXITS.reduce((n, re) => n + (src.match(re) || []).length, 0);
+  if (framed) continue;
   if (exits < heads) bad.push({ f, heads, exits });
 }
 

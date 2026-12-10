@@ -223,7 +223,7 @@ function footFor(locale: Locale) {
   if (locale === 'en') {
     const e = CHROME_EN.foot;
     return {
-      home: '/en', about: e.about, db: e.db,
+      home: '/en', about: e.about,
       // ΤΟ ΑΠΟΡΡΗΤΟ ΜΙΑ ΦΟΡΑ (23/11/2026). Στα αγγλικά δεν υπάρχει σελίδα
       // μεθοδολογίας για πέμπτη γραμμή της Εμπιστοσύνης· το «Privacy» μένει
       // στη στήλη και φεύγει από τη γραμμή του τέλους, αντί να φαίνεται δύο φορές.
@@ -246,7 +246,6 @@ function footFor(locale: Locale) {
     home: '/',
     // ΕΝΑ ΣΥΝΘΗΜΑ ΣΕ ΔΥΟ ΓΛΩΣΣΕΣ (10/12/2026): τι κρατά η εφαρμογή, όχι «με μια ματιά».
     about: ['ΕΝΦΙΑ, ενοίκια και προθεσμίες κάθε ακινήτου στην Ελλάδα.', 'Για ιδιοκτήτες, διαχειριστές και λογιστές.'],
-    db: 'Βάση δεδομένων στην ΕΕ (Φρανκφούρτη)',
     privacy: ['/privacy', 'Πολιτική απορρήτου'] as [string, string] | null,
     // Ο ΧΑΡΤΗΣ ΙΣΤΟΤΟΠΟΥ (16/11/2026): ήσυχος, στη γραμμή του απορρήτου, όπου τον
     // ψάχνει όποιος ξέρει ότι υπάρχει. Οι στήλες από πάνω μένουν για τις σελίδες.
@@ -263,13 +262,18 @@ function footFor(locale: Locale) {
   };
 }
 
-/** `maxWidth`: το πλάτος του πλέγματος της σελίδας. Η αρχική δίνει το δικό της
- *  (`--hc-max`, app/HomeStyles.tsx), ώστε το υποσέλιδο να στοιχίζεται με το περιεχόμενο. */
-export function PublicFooter({ locale = 'el', maxWidth }: { locale?: Locale; maxWidth?: string } = {}) {
-  const f = footFor(locale);
+/** ΣΤΟ ΠΛΕΓΜΑ ΤΗΣ ΚΕΦΑΛΙΔΑΣ (10/12/2026): το υποσέλιδο έχει το πλάτος της κοινής
+ *  κεφαλίδας (`--hc-max`, globals.css), όχι τα 1140 του παλιού δοχείου: στα 1440
+ *  ξεκινούσε στο x=198 ενώ η σελίδα στο x=100.
+ *  `home`: στην αρχική η στήλη «Προϊόν» δεν δείχνει την ίδια την αρχική, το κουμπί
+ *  εγγραφής και τις ερωτήσεις, που βρίσκονται ήδη στη σελίδα. */
+export function PublicFooter({ locale = 'el', home = false }: { locale?: Locale; home?: boolean } = {}) {
+  const f0 = footFor(locale);
+  const onPage = new Set(['/', '/en', '/signup', '/en/signup', '/#faq', '/en#faq']);
+  const f = home ? { ...f0, cols: f0.cols.map((c, i) => (i === 0 ? { ...c, links: c.links.filter(([h]) => !onPage.has(h.split('?')[0])) } : c)) } : f0;
   return (
     <footer style={{ borderTop: '1px solid var(--border-subtle)' }}>
-      <div style={{ ...WRAP, ...(maxWidth ? { maxWidth } : {}), padding: `clamp(36px,5vw,56px) ${WRAP_PAD} calc(clamp(24px,3vw,32px) + env(safe-area-inset-bottom, 0px))` }}>
+      <div style={{ ...WRAP, maxWidth: 'var(--hc-max)', padding: `clamp(36px,5vw,56px) ${WRAP_PAD} calc(clamp(24px,3vw,32px) + env(safe-area-inset-bottom, 0px))` }}>
         <div className="lp-foot">
           <div>
             <Link href={f.home} className="lp-link lp-brand" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, textDecoration: 'none', color: 'var(--text-primary)', width: 'fit-content' }}>
@@ -334,9 +338,9 @@ export function PublicFooter({ locale = 'el', maxWidth }: { locale?: Locale; max
         </div>
         <div className="po-foot-bar" style={{ marginTop: 'clamp(32px,4vw,48px)', paddingTop: T.sp.lg, borderTop: '1px solid var(--border-subtle)', fontSize: 12, color: 'var(--text-tertiary)' }}>
           <span>© {new Date().getFullYear()} PROPERWISE</span>
-          {/* Η ΓΛΩΣΣΑ ΚΑΙ ΣΤΟ ΥΠΟΣΕΛΙΔΟ, σε κάθε πλάτος (app/LangSwitcher.tsx). */}
+          {/* Η ΓΛΩΣΣΑ ΚΑΙ ΤΟ ΘΕΜΑ ΜΟΝΟ ΣΤΟ ΚΙΝΗΤΟ (10/12/2026): από τα 961 τα δείχνει ήδη η
+              κεφαλίδα και εδώ ήταν δεύτερη φορά (`.po-foot-bar`, globals.css). */}
           <LangSwitcher place="foot" />
-          {/* Και το θέμα, σε κάθε πλάτος: η κεφαλίδα το δείχνει από τα 900 και το μενού ως τα 640. */}
           <PubThemeSwitch place="foot" label={locale === 'en' ? CHROME_EN.dark : undefined} />
           {/* ΤΟ «ΣΧΕΔΙΑΣΜΕΝΟ ΓΙΑ GDPR» ΔΕΝ ΕΛΕΓΕ ΤΙΠΟΤΑ ΕΛΕΓΞΙΜΟ. Ο τόπος της βάσης
               είναι αυτός του μητρώου εκτελούντων (lib/legal/subprocessors) και
@@ -349,9 +353,9 @@ export function PublicFooter({ locale = 'el', maxWidth }: { locale?: Locale; max
                 και το «·» έμενε μόνο στο τέλος της πρώτης σειράς. Κάτω από τα 440
                 τα δύο στοιχεία μπαίνουν το ένα κάτω από το άλλο και το σημάδι
                 που τα χωρίζει φεύγει (`.po-foot-sep`, globals.css). */}
-            <span style={{ whiteSpace: 'nowrap' }}>{f.db}</span>
+            {/* Η ΒΑΣΗ ΣΤΗΝ ΕΕ ΕΦΥΓΕ ΑΠΟ ΕΔΩ (10/12/2026): τη λένε η γραμμή κάτω από το
+                κουμπί της αρχικής και οι εγγυήσεις ασφαλείας. Εδώ ήταν η τέταρτη φορά. */}
             {f.privacy && <>
-            <span className="po-foot-sep" aria-hidden="true"> · </span>
             <Link href={f.privacy[0]} className="lp-link" style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2, whiteSpace: 'nowrap' }}>{f.privacy[1]}</Link>
             </>}
             {f.siteMap && <>

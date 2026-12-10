@@ -84,7 +84,7 @@ export interface HomeCopy {
     free: (noSub: string | null) => string; recommended: string; perMonth: string;
   };
   faq: { title: string; more: string; less: string; list: () => readonly { q: string; a: string }[]; priceQ: string };
-  close: { h: string; p: string };
+  close: { h: string; p: (n: number) => string; link: readonly [string, string] };
 }
 
 const EL: HomeCopy = {
@@ -97,7 +97,7 @@ const EL: HomeCopy = {
   dashboard: 'Μετάβαση στον πίνακα',
   trust: TRUST_SHORT,
   // Χωρίς αριθμό: το σχέδιο δεν δείχνει ποτέ το σπίτι κάποιου (απόφαση ιδιοκτήτη, 10/12/2026).
-  drawing: { kind: 'Αξονομετρικό', place: 'Οδός Υμηττού, Παγκράτι', figure: 'Αξονομετρικό σχέδιο πολυκατοικίας στο Παγκράτι, με το παράδειγμα ακινήτου, τον ΕΝΦΙΑ του και την επόμενη προθεσμία' },
+  drawing: { kind: 'Αξονομετρικό', place: 'Οδός Υμηττού, Παγκράτι', figure: 'Αξονομετρικό σχέδιο πολυκατοικίας στο Παγκράτι' },
   property: {
     name: DEMO_PROPERTY.name,
     facts: `${DEMO_PROPERTY.sqm} τ.μ. · ${DEMO_PROPERTY.floor}ος όροφος · κτίριο του ${DEMO_PROPERTY.yearBuilt}`,
@@ -167,7 +167,7 @@ const EN: HomeCopy = {
   cta: 'Start with the E9',
   dashboard: 'Go to dashboard',
   trust: TRUST_LINE.en,
-  drawing: { kind: 'Axonometric', place: 'Ymittou Street, Pagkrati', figure: 'Axonometric drawing of an apartment block in Pagkrati, Athens, with the sample property, its ENFIA and the next deadline' },
+  drawing: { kind: 'Axonometric', place: 'Ymittou Street, Pagkrati', figure: 'Axonometric drawing of an apartment block in Pagkrati, Athens' },
   property: {
     name: 'Apartment, Pagkrati',
     facts: `${DEMO_PROPERTY.sqm} m² · ${ordEn(DEMO_PROPERTY.floor)} floor · built ${DEMO_PROPERTY.yearBuilt}`,
@@ -208,7 +208,7 @@ const EN: HomeCopy = {
     ],
   },
   proof: {
-    h: 'The rules behind every figure',
+    h: 'Rules and security',
     p: (rules) => `ENFIA, rental tax and deadlines come from ${rules} rules. Each one cites an official source.`,
     link: ['/en/guides/how-enfia-is-calculated', 'How ENFIA is calculated'],
   },
@@ -238,7 +238,7 @@ const EN: HomeCopy = {
     perMonth: '/month',
   },
   faq: { title: 'Frequently asked questions', more: 'More questions', less: 'Fewer questions', list: faqEn, priceQ: FAQ_PRICE_Q_EN },
-  close: { h: 'Start with one property today.', p: 'One E9 is all it takes to calculate ENFIA for every property.' },
+  close: { h: 'Calculators, no account needed', p: n => `${n} calculators that use the app’s own rules, with no sign-up.`, link: ['/en/tools', 'All calculators'] },
 };
 
 // Οι αλλαγές γραμμής στο νόημα ζουν στο app/glue.ts, κοινές για κάθε δημόσια σελίδα.

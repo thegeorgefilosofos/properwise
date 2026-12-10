@@ -3,6 +3,7 @@ import { PLANS } from '@/lib/billing/plans';
 import { withSignupEntry } from '@/lib/analytics/signupEntry';
 import { fe } from '@/lib/core/format';
 import { siteUrl } from '@/lib/core/site';
+import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
 import { appNode, organizationNode, websiteNode, WEBSITE_ID } from '@/lib/seo/organization';
 import { billingWords, billingWordsEn, freePlanPrice, PRICES_VAT, PRICES_VAT_EN, NO_COMMITMENT, NO_COMMITMENT_EN } from '@/lib/legal/billingWords';
 import { allRuleRows } from '@/app/thema/rules';
@@ -112,7 +113,7 @@ export default async function HomeLanding({ locale, description, pageName }: { l
                 Στον υπολογιστή μία γραμμή· στο κινητό δύο, μία ανά πρόταση. */}
             <TrustLine c={c} />
           </div>
-          <HeroSheet c={c} f={f} />
+          <HeroSheet c={c} />
         </div>
       </section>
 
@@ -251,13 +252,11 @@ export default async function HomeLanding({ locale, description, pageName }: { l
       <section className="hm-final lp-reveal">
         <div style={hw}>
           <div className="hm-final-in">
+            {/* Κάτι νέο, όχι το hero ξανά: οι υπολογισμοί χωρίς λογαριασμό, με σύνδεσμο
+                αντί για δεύτερο κουμπί εγγραφής (κριτική 10/12/2026). */}
             <h2 className="hm-h2">{g(c.close.h)}</h2>
-            <p className="hm-p">{g(c.close.p)}</p>
-            <div className="hm-ctas">
-              {loggedIn ? dash('hm-cta') : <Link href={signupHref} className="hm-cta">{c.cta}{arrow}</Link>}
-            </div>
-            {/* Τα ίδια κομμάτια με το hero: σπάει μόνο ανάμεσα στις φράσεις. */}
-            <TrustLine c={c} />
+            <p className="hm-p">{g(c.close.p(PUBLIC_TOOLS.length))}</p>
+            <Link href={c.close.link[0]} className="hm-link">{c.close.link[1]}{arrow}</Link>
           </div>
         </div>
       </section>
@@ -287,7 +286,7 @@ export default async function HomeLanding({ locale, description, pageName }: { l
       }} />
 
       {/* Το υποσέλιδο ζει μία φορά, στο PublicChrome. */}
-      <div style={{ position: 'relative', zIndex: 1 }}><PublicFooter locale={locale} maxWidth="var(--hc-max)" /></div>
+      <div style={{ position: 'relative', zIndex: 1 }}><PublicFooter locale={locale} home /></div>
     </div>
   );
 }

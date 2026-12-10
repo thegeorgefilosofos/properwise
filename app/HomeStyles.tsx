@@ -61,8 +61,6 @@ ${/* ── HERO: ΤΟ ΑΚΡΙΒΕΣ ΣΧΕΔΙΟ ─────────�
 
 ${/* ── ΤΟ ΦΥΛΛΟ: ΕΤΙΚΕΤΑ, ΣΧΕΔΙΟ, ΥΠΟΜΝΗΜΑ ─────────────────────────────── */''}
 .hc-sheet { position: relative; margin: 0; min-width: 0; }
-.hc-label { position: relative; z-index: 1; display: flex; flex-wrap: wrap; column-gap: .5em; margin: 0; font-size: 11px; line-height: 16px; letter-spacing: .14em; text-transform: uppercase; color: var(--text-tertiary); }
-.hc-label b { font-weight: 600; color: var(--text-secondary); }
 .hc-draw { position: relative; aspect-ratio: 45.68 / 37.37; margin: 4px 0 24px; }
 @media (min-width: 1100px) { .hc-draw { margin-right: calc(-1 * clamp(0px, calc((100vw - 1240px) / 2 - 24px), 40px)); } }
 .hc-axo { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -104,26 +102,12 @@ ${/* Η ΧΑΡΑΞΗ: μία φορά, από τη βάση προς την τα
 @keyframes hcIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: no-preference) and (min-width: 961px) {
   .hc-axo { animation: hcDraw 1200ms 120ms var(--hm-ease) both; }
-  .hc-legend, .hc-label { animation: hcIn var(--hm-slow) 900ms var(--hm-ease) both; }
 }
-:root[data-motion="reduce"] :is(.hc-axo, .hc-legend, .hc-label) { animation: none; }
+:root[data-motion="reduce"] .hc-axo { animation: none; }
 
-${/* ΤΟ ΥΠΟΜΝΗΜΑ ΤΟΥ ΦΥΛΛΟΥ: γραμμή κειμένου πάνω, κεφαλίδα με το ακίνητο, δύο
-   κελιά με λεπτό διαχωριστικό. Ψηφία στοιχισμένα, ένα μέγεθος. */''}
-.hc-legend { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); border-top: 1px solid var(--text-primary); }
-.hc-legend-hd { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 40px; border-bottom: 1px solid var(--hm-rule); font-size: 12.5px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
-.hc-legend-hd b { font-size: 13.5px; font-weight: 600; letter-spacing: -0.005em; color: var(--text-primary); white-space: nowrap; }
+${/* Οι ετικέτες πηγής και η ετικέτα κεφαλίδας των καρτών του πάνελ. */''}
 .hc-short { display: none; }
-.hc-nw { white-space: nowrap; }
-${/* Στο tablet η στήλη του κελιού στενεύει κάτω από το «ENFIA: 10th installment ·»
-   (e2e:rendered, 1024 /en): εκεί η ετικέτα αναδιπλώνεται κανονικά. Στα 1200+ μία
-   γραμμή, στο κινητό η στήλη είναι μία και χωρά. */''}
-@media (min-width: 641px) and (max-width: 800px), (min-width: 1101px) and (max-width: 1199px) { .hc-nw { display: block; white-space: normal; } }
-.hc-legend-c { padding: 16px 0 0; min-width: 0; }
-.hc-legend-c + .hc-legend-c { padding-left: 24px; border-left: 1px solid var(--hm-rule); }
 .hc-cap { font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--text-tertiary); }
-.hc-n { margin-top: 8px; font-size: clamp(26px, 2.1vw, 30px); line-height: 1.12; font-weight: 600; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--text-primary); white-space: nowrap; }
-.hc-m { margin-top: 6px; font-size: 13px; line-height: 18px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .hc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .hc-chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: 7px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--text-secondary);
   background: color-mix(in srgb, var(--text-primary) 4%, transparent); box-shadow: inset 0 0 0 1px var(--hm-hair); }
@@ -317,13 +301,6 @@ ${/* Στο κέντρο, ως 720: στα 1440 το κείμενο αριστε
 .hm-final .hm-p { margin: 0 auto 32px; }
 .hm-final .hm-ctas { justify-content: center; }
 
-${/* ── ΤΟ ΥΠΟΣΕΛΙΔΟ ΤΗΣ ΑΡΧΙΚΗΣ: στόχοι αφής 44 για κάθε σύνδεσμο και σήμα, σε κάθε
-   συσκευή. Το πλάτος του (--hc-max) το δίνει το ίδιο το PublicFooter. */''}
-.hm-root footer .lp-footlinks { gap: 0; }
-.hm-root footer .lp-footlink { min-height: 44px; display: flex; align-items: center; }
-.hm-root .po-social { width: 44px; height: 44px; }
-.hm-root .po-socials { margin: -13px -13px -13px 0; }
-
 ${/* ── ΚΟΛΛΗΜΕΝΟ ΚΟΥΜΠΙ ΣΤΟ ΚΙΝΗΤΟ ─────────────────────────────────────────
    Εμφανίζεται όταν το σχέδιο του hero έχει φύγει από την οθόνη και κρύβεται
    όσο φαίνεται το κλείσιμο, που έχει το ίδιο κουμπί. Δύο χρονολόγια προβολής,
@@ -334,14 +311,13 @@ ${/* ── ΚΟΛΛΗΜΕΝΟ ΚΟΥΜΠΙ ΣΤΟ ΚΙΝΗΤΟ ─────�
   .hm-sticky .hm-cta { width: 100%; min-height: 52px; }
   .hm-root footer { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
   @supports (animation-timeline: view()) {
-    .hm-root { timeline-scope: --hm-stage, --hm-end; }
+    .hm-root { timeline-scope: --hm-stage; }
     .hc-sheet { view-timeline-name: --hm-stage; }
-    .hm-final { view-timeline-name: --hm-end; }
-    .hm-sticky { animation: hmSticky linear both, hmStickyOut linear both; animation-timeline: --hm-stage, --hm-end; animation-range: exit 60% exit 100%, entry 0% entry 40%; }
+    ${/* Μένει ως το τέλος: το κλείσιμο δεν έχει πια δικό του κουμπί εγγραφής. */''}
+    .hm-sticky { animation: hmSticky linear both; animation-timeline: --hm-stage; animation-range: exit 60% exit 100%; }
   }
 }
 @keyframes hmSticky { from { transform: translateY(110%); } to { transform: none; } }
-@keyframes hmStickyOut { from { translate: 0 0; } to { translate: 0 110%; } }
 
 ${/* ── ΑΠΟΚΑΛΥΨΗ ΣΤΗΝ ΚΥΛΙΣΗ: μόνο μετατόπιση, τίποτα από μηδενική αδιαφάνεια,
    με χρονολόγιο προβολής (χωρίς JavaScript). */''}
@@ -398,13 +374,7 @@ ${/* Στοιβαγμένο, το σχέδιο θα έπιανε όλο το π�
   .hc-lede { margin: 18px 0 26px; }
   .hm-cta { width: 100%; }
   .hc-sheet { margin-top: 32px; }
-  .hc-label { font-size: 11px; letter-spacing: .1em; }
   .hc-draw { margin: 8px -6px 0; }
-  ${/* Στο κινητό το φύλλο κρατά μόνο το σχέδιο: ο ΕΝΦΙΑ και η προθεσμία έρχονται
-     αμέσως μετά στο πάνελ και δύο φορές στη σειρά τα ίδια ποσά διάβαζαν σαν λάθος. */''}
-  .hc-legend { display: none; }
-  .hc-legend-c { padding: 14px 0; }
-  .hc-legend-c + .hc-legend-c { padding-left: 0; border-left: 0; border-top: 1px solid var(--hm-rule); }
   .hc-long { display: none; } .hc-short { display: inline; }
   .hc-wbar { height: 44px; padding: 0 14px; }
   .hc-wmain { padding: 18px 16px 18px; }
