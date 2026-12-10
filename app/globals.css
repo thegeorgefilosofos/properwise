@@ -9687,6 +9687,12 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   /* Η γραμμή του «Δυσκολότερος μήνας» σταματά πριν από τη λωρίδα της Νόας, όπως οι
      υπόλοιπες ανοιγόμενες γραμμές. */
   :root:has(.pa-fab-wrap) .ov-root .fc-title-row > .po-row-btn { max-width: calc(100% - var(--fab-lane, 64px) + 16px); }
+  /* Στη στενή γραμμή ο τίτλος μένει ολόκληρος πάνω και η τιμή από κάτω: ποτέ δεν
+     πέφτουν η μία πάνω στην άλλη. Το βέλος μένει δεξιά, στο ύψος και των δύο. */
+  .ov-root .fc-title-row > .po-row-btn { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; row-gap: 2px; }
+  .ov-root .fc-title-row > .po-row-btn > .po-disclosure-title { grid-column: 1; grid-row: 1; }
+  .ov-root .fc-title-row > .po-row-btn > .po-disclosure-meta { grid-column: 1; grid-row: 2; text-align: left; }
+  .ov-root .fc-title-row > .po-row-btn > .po-disclosure-chev { grid-column: 2; grid-row: 1 / span 2; }
 }
 /* Η στήλη του χρόνου χωρά «ημέρες ακόμη» σε μία γραμμή. */
 @media (min-width: 621px) {
