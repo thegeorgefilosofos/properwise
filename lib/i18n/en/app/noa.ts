@@ -12,6 +12,7 @@ import { APP_FMT } from '@/lib/i18n/en/app/format';
 import { ASSISTANT_NAME_EN as NOA, AI_DISCLOSURE_EN } from '@/lib/i18n/en/noa';
 import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
 import type { OpenerContext } from '@/lib/assistant/openers';
+import { confirmOnScreen } from '@/lib/assistant/identity';
 
 const f = APP_FMT;
 const MAX = 4;
@@ -91,6 +92,9 @@ export const NOA_EN = {
     unmute: 'Unmute microphone',
     end: 'End voice chat',
     muted: 'Microphone is muted',
+    confirmNeeded: confirmOnScreen(true),
+    confirm: 'Confirm',
+    cancel: 'Cancel',
   },
   listening: 'Listening',
   stop: 'Stop',

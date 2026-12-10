@@ -28,6 +28,13 @@ const wfRun = (body) => `name: m\non: workflow_dispatch\njobs:\n  m:\n    runs-o
 export const MUTATIONS = {
   // Η κλίμακα ενοικίων ξαναγραμμένη με το χέρι στη γνώση της Νόας (10/12/2026).
   'persona-tax-digits': { file: 'app/dashboard/components/assistantPersona.ts', from: 'φορολογείται με την ΚΛΙΜΑΚΑ ΑΚΙΝΗΤΩΝ (άρθρο 40), με', to: 'φορολογείται με την ΚΛΙΜΑΚΑ ΑΚΙΝΗΤΩΝ (άρθρο 40): 15% έως 12.000€, με' },
+  // Η Νόα έγραφε στη φωνή χωρίς πάτημα (έλεγχος 10/12/2026): η ενέργεια μετά την
+  // εκφώνηση, νέα αυτόματη κλήση σε effect, και η δαπάνη στη λίστα του «χωρίς πάτημα».
+  'noa-tap': { every: [
+    { file: 'app/dashboard/components/assistant/useAssistantChat.ts', from: '          if (!isReach && runsWithoutTap(action)) runAction(action, true);\n', to: '          if (action && !isReach) runAction(action, true);\n' },
+    { add: 'app/dashboard/components/assistant/__mut_noa_tap__.ts', content: "export const auto = (runAction: (a: unknown, k?: boolean) => void, a: unknown) => { setTimeout(() => runAction(a, true), 0) }\n" },
+    { file: 'app/dashboard/components/assistant/model.ts', from: "new Set<Action['type']>(['go', 'scan', 'reach'])", to: "new Set<Action['type']>(['go', 'scan', 'reach', 'expense'])" },
+  ] },
   // Το `.limit(2000)` του προγραμματιστή της ουράς, ξαναφερμένο: ο διακομιστής το κόβει στις 1.000.
   // Το κλειδί του λογιστή σε log: ακριβώς το σφάλμα του guard-mydata-key.
   // Ε2 (24/11/2026), Ε2β (7/12/2026): κάθε κανόνας χωριστά. Το κλειδί σε log, σε αποθήκευση του

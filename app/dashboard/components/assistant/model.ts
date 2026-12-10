@@ -61,6 +61,25 @@ export interface Props {
   assistantLocked?: boolean;
 }
 export type Action = AssistantAction;
+
+/**
+ * ΟΙ ΜΟΝΕΣ ΕΝΕΡΓΕΙΕΣ ΠΟΥ ΤΡΕΧΟΥΝ ΧΩΡΙΣ ΠΑΤΗΜΑ. Καμία δεν γράφει στη βάση:
+ * το `go` αλλάζει καρτέλα, το `scan` ανοίγει τη σάρωση (η καταχώρηση θέλει
+ * δικό της πάτημα εκεί), το `reach` φτιάχνει μόνο ένα μήνυμα με σύνδεσμο που
+ * ανοίγει το μέσο όταν το πατήσει ο χρήστης (useAssistantActions.reachContact).
+ *
+ * ΛΙΣΤΑ ΑΔΕΙΑΣ, ΟΧΙ ΑΠΑΓΟΡΕΥΣΗΣ. Στη φωνή η δαπάνη, το «πληρώθηκε», η
+ * εκκρεμότητα, το ραντεβού και η επαφή γράφονταν χωρίς κανένα πάτημα μόλις
+ * τελείωνε η εκφώνηση (έλεγχος 10/12/2026). Μια νέα ενέργεια που δεν είναι
+ * εδώ θέλει επιβεβαίωση, χωρίς να τη θυμηθεί κανείς. Ο φύλακας
+ * `scripts/guard-noa-tap.mjs` κρατά κάθε κλήση του `runAction` έξω από
+ * χειριστή πατήματος πίσω από αυτόν τον έλεγχο.
+ */
+const RUNS_WITHOUT_TAP: ReadonlySet<Action['type']> = new Set<Action['type']>(['go', 'scan', 'reach']);
+export const runsWithoutTap = (a?: Action | null): a is Action => !!a && RUNS_WITHOUT_TAP.has(a.type);
+
+/** Ενέργεια της φωνής που περιμένει «Επιβεβαίωση» ή «Ακύρωση» στην οθόνη. */
+export interface PendingConfirm { action: Action; index: number }
 /**
  * Ενα μήνυμα της συνομιλίας. Τα `sources` και `calc` είναι οι παραπομπές και ο
  * υπολογισμός της απάντησης (NoaSources.tsx), όπως τα στέλνει ο διακομιστής από
