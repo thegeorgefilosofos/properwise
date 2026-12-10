@@ -372,7 +372,7 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
         /* ΕΝΑΣ ΑΞΟΝΑΣ ΓΙΑ ΟΛΕΣ ΤΙΣ ΓΡΑΜΜΕΣ (κριτική εσωτερικού, 08/12/2026). Οσες
            δεν έχουν κύκλο ξεκινούσαν 38px αριστερότερα από όσες έχουν: κρατούν
            τη θέση του κύκλου (22px) και το κενό του (16px) ως περιθώριο. */
-        .agenda:has(.agenda-check) .agenda-row:not(:has(.agenda-check)) { padding-left: calc(18px + 22px + 16px); }
+        @media (min-width: 621px) { .agenda:has(.agenda-check) .agenda-row:not(:has(.agenda-check)) { padding-left: calc(18px + 22px + 16px); } }
         /* Η γραμμή-σύνδεσμος: το κουμπί την καλύπτει ολόκληρη, το βέλος δεξιά. */
         .agenda-cover {
           position: absolute; inset: 0; z-index: 1; width: 100%; padding: 0;
