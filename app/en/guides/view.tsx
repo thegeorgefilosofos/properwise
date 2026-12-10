@@ -25,7 +25,7 @@ export default function Page() {
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <BackLink locale="en" />
         <div className="lp-eyebrow">{D.eyebrow}</div>
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: T.weight.bold, letterSpacing: '-0.035em',
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>{D.h1}</h1>
         <p style={{ margin: 0, fontSize: 18, lineHeight: 1.6, color: 'var(--text-secondary)', maxWidth: 640, textWrap: 'pretty' }}>{D.lede}</p>
         <ul style={{ listStyle: 'none', margin: 'clamp(28px,4vw,40px) 0 0', padding: 0, display: 'grid', gap: T.sp.lg }}>

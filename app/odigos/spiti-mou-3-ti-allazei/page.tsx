@@ -45,7 +45,7 @@ const TITLE = H1;
 const DESC = `${SPITI_MOU_1.name} και ${NAME_2}: τα όρια δίπλα σε ό,τι είναι επίσημο για το ${SPITI_MOU_3.name}. `
   + 'Τι έχει μόνο ειπωθεί και τι κάνεις μέχρι να βγει η ΚΥΑ.';
 const URL = siteUrl(GUIDE.href);
-const CALC = { href: '/ypologismos-stegastikou-daneiou', action: 'Υπολόγισε τη δόση του στεγαστικού σου' } as const;
+const CALC = { href: '/ypologismos-stegastikou-daneiou', action: 'Υπολογισμός της δόσης του στεγαστικού' } as const;
 
 export const metadata: Metadata = publicMetadata({
   title: TITLE, description: DESC, url: URL, type: 'article', image: shareImage('odigos-spiti-mou-3-ti-allazei'),
@@ -103,7 +103,7 @@ export default function Page() {
 
       <GuideMain rail={{ sections: Object.values(S), cta: CALC }}>
         <div className="lp-eyebrow">Οδηγός</div>
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: 680, letterSpacing: '-0.035em',
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
         </h1>

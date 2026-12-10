@@ -151,7 +151,7 @@ export default function Page() {
         <div className="gd">
           <BackLink locale="en" />
           <div className="lp-eyebrow">For accountants</div>
-          <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>{H1}</h1>
+          <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em', lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>{H1}</h1>
           <p className="lg-p">{`Owners keep their rent, expenses, stays and invoices in ${PRODUCT_NAME} all year. You get a read-only link and see their tax year the way you will declare it: a row per property, anything missing listed first, and an Excel file that opens in your own software.`}</p>
           <p className="lg-p" style={{ fontSize: 14, color: 'var(--text-tertiary)' }}>{LANDING_EN.appLanguage}</p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, margin: '22px 0 0' }}>

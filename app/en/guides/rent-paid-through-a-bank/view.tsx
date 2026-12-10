@@ -185,7 +185,7 @@ export default function Page() {
         <>{`Rental income brackets ${FIRST_YEAR_NEW_BRACKETS} (${scale(NEW)}, top rate above ${THRESHOLD}): Article 8 of `}<a href={LAW_5246_PDF} target="_blank" rel="noopener noreferrer" hrefLang="el" className="lp-link" style={LINK}>Law 5246/2025 (Government Gazette A 198/11.11.2025)</a>{'.'}</>,
       ]}
       faq={FAQ} faqTitle="What people ask about rent through a bank"
-      cta={{ title: 'Your own rental income tax', href: '/en/rental-income-tax-calculator', action: 'Calculate your tax',
+      cta={{ title: 'Your own rental income tax', href: '/en/rental-income-tax-calculator', action: 'Calculate the tax',
         body: 'Enter the rent and the months. The calculation runs on your device.' }} />
   );
 }

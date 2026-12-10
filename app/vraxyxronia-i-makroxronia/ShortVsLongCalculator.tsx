@@ -373,7 +373,7 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
                   <tr key={row.pct} className={[ahead && 'is-on', isMine && 'is-mine'].filter(Boolean).join(' ') || undefined}>
                     <th scope="row" style={{ fontWeight: isMine ? 600 : 400, color: 'var(--text-primary)' }}>
                       <span style={{ fontVariantNumeric: 'tabular-nums' }}>{fpRate(row.pct)}</span>
-                      {isMine && <span className="po-tool-tag">{en ? E.yours : 'η δική σου'}</span>}
+                      {isMine && <span className="po-tool-tag">{en ? E.yours : 'τρέχουσα'}</span>}
                       <span style={{ display: 'block', fontSize: 12, color: 'var(--text-tertiary)', fontWeight: 400 }}>
                         {en ? E.nights(fn(row.nights)) : <>{fn(row.nights)} νύχτες</>}
                       </span>

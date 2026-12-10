@@ -155,7 +155,7 @@ export default function Page() {
         'Insured home reduction: AADE Decision A.1005/2026.',
       ]}
       faq={FAQ} faqTitle="What people ask about ENFIA"
-      cta={{ title: 'ENFIA on your own property', href: '/en/enfia-calculator', action: 'Calculate your ENFIA',
+      cta={{ title: 'ENFIA on your own property', href: '/en/enfia-calculator', action: 'Calculate ENFIA',
         body: 'Enter floor area, zone price, age and floor. The calculation runs on your device.' }} />
   );
 }

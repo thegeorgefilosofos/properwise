@@ -140,9 +140,9 @@ export default function Page() {
       <JsonLd data={jsonLd} />
       <PublicHeader current="odigos" />
 
-      <GuideMain rail={{ sections: Object.values(S), cta: { href: '/kathari-apodosi', action: 'Δες πώς αλλάζει η καθαρή απόδοση' } }}>
+      <GuideMain rail={{ sections: Object.values(S), cta: { href: '/kathari-apodosi', action: 'Υπολογισμός της καθαρής απόδοσης' } }}>
         <div className="lp-eyebrow">Οδηγός</div>
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: 680, letterSpacing: '-0.035em',
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
         </h1>
@@ -209,7 +209,7 @@ export default function Page() {
           {'Η αναλογία φαίνεται ήδη στην προσφορά. Ζήτα από το συνεργείο αναλυτική προσφορά που χωρίζει την εργασία από τα υλικά.'}
         </div>
 
-        <GuideCalcLink href="/ypologismos-ekptosis-anakainisis" action="Υπολόγισε την έκπτωση της ανακαίνισής σου" />
+        <GuideCalcLink href="/ypologismos-ekptosis-anakainisis" action="Υπολογισμός της έκπτωσης ανακαίνισης" />
 
         {/* 5. Τι επιβεβαιώνεις */}
         <H2 {...S.confirm} />
@@ -238,7 +238,7 @@ export default function Page() {
         {/* 7. Πηγές / νομική βάση */}
         <GuideSources over="7. Τεκμηρίωση" sources={SOURCES} />
 
-        <GuideCta title="Η ανακαίνιση μέσα στην απόδοση" href="/kathari-apodosi" action="Δες πώς αλλάζει η καθαρή απόδοση">
+        <GuideCta title="Η ανακαίνιση μέσα στην απόδοση" href="/kathari-apodosi" action="Υπολογισμός της καθαρής απόδοσης">
           {`Στον υπολογισμό καθαρής απόδοσης βάζεις ενοίκιο, ΕΝΦΙΑ και δαπάνες του δικού σου ακινήτου και βλέπεις τι μένει μετά τον φόρο, όπως στον πίνακα ελέγχου του ${PRODUCT_NAME}.`}
         </GuideCta>
 

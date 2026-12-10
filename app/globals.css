@@ -9652,3 +9652,73 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    (υπολογιστής) το QR πάει πρώτο, γιατί σαρώνεται με το κινητό· στο κινητό μένει τελευταίο,
    γιατί δεν σαρώνεται από την ίδια οθόνη και ο δρόμος είναι η αντιγραφή. */
 @media (min-width: 720px) { [data-pay-rent] > .pay-qr { order: -1; } }
+/* ═══ ΟΙ ΔΗΜΟΣΙΕΣ ΣΕΛΙΔΕΣ ΣΤΟ ΜΕΤΡΟ ΤΗΣ ΑΡΧΙΚΗΣ (10/12/2026) ═══════════════
+   Το σώμα των οδηγών, των υπολογισμών, των νομικών σελίδων, της εμπιστοσύνης,
+   της μεθοδολογίας και της σελίδας των λογιστών. Ισχύει μόνο μέσα στο `<main>`
+   των ριζών τους (`.po-tool-page`, και `.pub-root` με ευρετήριο νομικού
+   κειμένου), ώστε η εφαρμογή, η αρχική και τα πακέτα να μην αλλάζουν. Την
+   κεφαλίδα και το υποσέλιδο τα ορίζει το κοινό πλαίσιο, όχι αυτό το μπλοκ.
+
+   Η ΙΔΙΑ ΓΛΩΣΣΑ ΜΕ ΤΗΝ ΑΡΧΙΚΗ: ετικέτες σε αραιά κεφαλαία στο τρίτο γκρι
+   (`.hm-over`), τίτλοι στα 600 με σφιχτό διάστιχο, λεπτές γραμμές αντί για
+   κουτιά με χρώμα. Το μπλε μένει στο κύριο κουμπί και στους συνδέσμους μέσα
+   στο κείμενο. Το `!important` μόνο όπου το στοιχείο γράφει δικό του `style`. */
+:root, :is(.po-tool-page, .pub-root) { --hm-ease: cubic-bezier(.16, 1, .3, 1); --hm-fast: 150ms; --hm-hair: color-mix(in srgb, var(--text-primary) 8%, transparent); }
+
+/* Η ετικέτα πάνω από τίτλο: χωρίς τη μπλε κουκκίδα. */
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main .lp-eyebrow {
+  font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--text-tertiary); margin-bottom: 16px;
+}
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main .lp-eyebrow::before { content: none; }
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main .lg-back { font-size: 13px; font-weight: 500; }
+
+/* Το ευρετήριο: αριθμοί στο γκρι, ο δείκτης της ενότητας στο χρώμα του κειμένου. */
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main .lg-toc-n { font-weight: 500; color: var(--text-tertiary); }
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main .lg-toc-h { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--text-tertiary); }
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main .lg-toc-list a[aria-current="true"]::before { background: var(--text-primary); }
+/* Το κουμπί της στήλης είναι δευτερεύον: σκούρο, όπως το κουμπί της κεφαλίδας. */
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main .gd-rail-cta.lp-primary {
+  background: var(--text-primary); color: var(--bg-base); border-radius: 8px; font-size: 13px; font-weight: 600; box-shadow: none;
+}
+:root[data-pub="dark"] :is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main .gd-rail-cta.lp-primary { background: var(--text-primary); color: var(--bg-base); }
+
+/* Η σύντομη απάντηση του οδηγού (GuideQuickAnswer). */
+.gd-answer-k { margin-bottom: 10px; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--text-tertiary); }
+
+/* Οι κάρτες των κόμβων (HubCards): ετικέτα και ενέργεια χωρίς μπλε. */
+.hub-card-k { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--text-tertiary); }
+.hub-card-go { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 4px; font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.hub-card-go svg { transition: transform var(--hm-fast) var(--hm-ease); }
+@media (hover: hover) { .hub-card:hover .hub-card-go svg { transform: translateX(3px); } }
+.og-card.hub-card:hover { border-color: var(--border-default); box-shadow: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 12px 28px -14px color-mix(in srgb, var(--shadow-ink) 22%, transparent); }
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main .gd-related-k { color: var(--text-tertiary); font-size: 11px; line-height: 16px; letter-spacing: .12em; text-transform: uppercase; }
+
+/* ── ΤΟ ΑΠΟΤΕΛΕΣΜΑ ΤΟΥ ΥΠΟΛΟΓΙΣΜΟΥ, ΟΠΩΣ ΤΟ ΠΑΡΑΘΥΡΟ ΤΗΣ ΑΡΧΙΚΗΣ ──────────
+   Λευκό φύλλο με λεπτό δαχτυλίδι και μία σκιά από πάνω (`.hc-win`), χωρίς το
+   βυθισμένο γκρι. Το ποσό που απαντά στα 600 με στοιχισμένα ψηφία, οι ετικέτες
+   σε αραιά κεφαλαία (ToolParts). Η ανάλυση χωρίζεται με αχνές γραμμές αντί για
+   διάστικτους οδηγούς· κάθε σειρά λέει ακόμη από πού βγαίνει το ποσό και η
+   νομική βάση ακολουθεί αμέσως από κάτω (`ToolSources`). */
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main .po-tool-result {
+  background: var(--bg-surface) !important; border: 0 !important; border-radius: 16px !important;
+  box-shadow: 0 0 0 1px var(--hm-hair), 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 16px 32px -16px color-mix(in srgb, var(--shadow-ink) 16%, transparent) !important;
+}
+:root[data-pub="dark"] :is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main .po-tool-result {
+  background: var(--bg-elevated) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-primary) 10%, transparent), inset 0 1px 0 color-mix(in srgb, var(--text-primary) 6%, transparent) !important;
+}
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main .po-ledger-lead { border-bottom-color: transparent; }
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main .po-ledger-row + .po-ledger-row:not([style]) { border-top: 1px solid var(--hm-hair); padding-top: 10px; }
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main .po-ledger-row[style] { border-top-color: var(--text-primary) !important; }
+
+/* Η νομική βάση: ετικέτα σε κεφαλαία αντί για μπλε χάπι, λεπτό πλαίσιο. */
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main .po-tool-sources { border-color: var(--hm-hair); border-radius: 12px; }
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main .po-src-badge {
+  padding: 0; border: 0; border-radius: 0; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--text-secondary);
+}
+
+/* Οι νομικές σελίδες (app/legal-shell.tsx): το μέρος και ο αριθμός της ενότητας
+   στο γκρι, όπως οι ετικέτες της αρχικής. Το κείμενο των όρων δεν αλλάζει. */
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main .lg-part { font-size: 11px; line-height: 16px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-tertiary); }
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main .lg-h-n { color: var(--text-tertiary); font-weight: 500; }

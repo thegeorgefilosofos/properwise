@@ -124,7 +124,7 @@ function faq(today: string): FaqItem[] {
        + `πληρώνεις ${fe(EX_PLAN.firstYear.interest)} τόκους και μόλις ${fe(EX_PLAN.firstYear.principal)} κεφάλαιο.`,
     },
     {
-      q: 'Πόσο δάνειο μπορώ να πάρω με τον μισθό μου;',
+      q: 'Πόσο δάνειο επιτρέπει ο μισθός;',
       a: 'Η Τράπεζα της Ελλάδος βάζει όριο στη δόση: όλες οι δόσεις μαζί έως '
        + `${FIRST} του καθαρού εισοδήματος για όσους δανείζονται πρώτη φορά και ${OTHER} για τους υπόλοιπους `
        + '(ΠΕΕ 227/1/08.03.2024, από 01/01/2025). Το κριτήριο είναι αν δανείζεσαι πρώτη φορά, όχι αν είναι η '
@@ -202,9 +202,9 @@ function MarketNote({ market }: { market: MortgageMarket }) {
           })}
           {housing.length > 0 && euribor && ' '}
           {euribor && <Fact label="Euribor τριμήνου:" f={euribor}/>}
-          {' '}Η προσφορά της τράπεζάς σου μπορεί να διαφέρει.
+          {' '}Η προσφορά της τράπεζας μπορεί να διαφέρει.
         </> : (
-          'Το μέσο επιτόκιο της αγοράς δεν είναι διαθέσιμο αυτή τη στιγμή. Γράψε το επιτόκιο της προσφοράς σου.'
+          'Το μέσο επιτόκιο της αγοράς δεν είναι διαθέσιμο αυτή τη στιγμή. Ισχύει το επιτόκιο της προσφοράς.'
         )}
       </span>
     </aside>
@@ -235,11 +235,11 @@ export default async function Page() {
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <BackLink />
         <div className="lp-eyebrow">Υπολογιστής</div>
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: 680, letterSpacing: '-0.035em',
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           Υπολογισμός δόσης στεγαστικού δανείου
         </h1>
-        <ToolLede>Η μηνιαία δόση με σταθερό ή κυμαινόμενο επιτόκιο, οι τόκοι ανά έτος και πόσο δάνειο μπορείς να πάρεις με το εισόδημά σου.</ToolLede>
+        <ToolLede>Η μηνιαία δόση με σταθερό ή κυμαινόμενο επιτόκιο, οι τόκοι ανά έτος και πόσο δάνειο επιτρέπει το εισόδημα.</ToolLede>
 
         <MarketNote market={market}/>
 
@@ -289,7 +289,7 @@ export default async function Page() {
             Σε {fn(EX_PLAN.months)} δόσεις πληρώνεις συνολικά {fe(EX_PLAN.totalPaid)}: τα {feWhole(EX.amount)} είναι το κεφάλαιο
             {' '}και τα {fe(EX_PLAN.totalInterest)} τόκοι. Τον πρώτο χρόνο πληρώνεις {fe(EX_PLAN.firstYear.interest)} τόκους
             {' '}και μόλις {fe(EX_PLAN.firstYear.principal)} κεφάλαιο. Μετά από {EX.checkpoint} χρόνια χρωστάς ακόμη {fe(EX_LEFT)}.{' '}
-            <Link href={EX_HREF} className="lp-link" style={LINK}>Άνοιξε το παράδειγμα στον υπολογιστή</Link>.
+            <Link href={EX_HREF} className="lp-link" style={LINK}>Το παράδειγμα στον υπολογιστή</Link>.
           </>)}</p>
         </section>
 

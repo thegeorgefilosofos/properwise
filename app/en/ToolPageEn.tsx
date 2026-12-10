@@ -45,7 +45,7 @@ export function ToolPageEn({ path, name, label, description, h1, lede, lawYear, 
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <BackLink locale="en" parent={{ href: '/en/tools', label: 'Tools' }} />
         <div className="lp-eyebrow">{TOOL_SHELL_EN.eyebrow}</div>
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: T.weight.bold, letterSpacing: '-0.035em',
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {h1}
         </h1>

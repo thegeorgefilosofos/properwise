@@ -158,7 +158,7 @@ export default function Page() {
         <div className="lp-eyebrow">Υπολογιστής</div>
         {/* Η ΕΠΙΚΕΦΑΛΙΔΑ ΛΕΕΙ ΤΗ ΦΡΑΣΗ ΠΟΥ ΨΑΧΝΕΙ Ο ΙΔΙΟΚΤΗΤΗΣ (13.10.2026): «ΕΝΦΙΑ
             {έτος} υπολογισμός», με το έτος του υπολογισμού, όπως ο τίτλος. */}
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: 680, letterSpacing: '-0.035em',
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {enfiaH1(year)}
         </h1>
@@ -183,8 +183,8 @@ export default function Page() {
               // κανενός. Από πάνω γράφει ο υπολογιστής τα πεδία που άλλαξε ο
               // επισκέπτης (ToolCtaHref) και τότε ο πίνακας ανοίγει τον οδηγό.
               href={enfiaSignupHref(SPEC)}
-              title="Έχεις περισσότερα από ένα ακίνητα;"
-              body="Το PROPERWISE εκτιμά τον ΕΝΦΙΑ για όλα σου τα ακίνητα μαζί, με τη μείωση που αντιστοιχεί στη συνολική περιουσία. Σου θυμίζει και κάθε δόση πριν λήξει."
+              title="Ο ΕΝΦΙΑ για όλα τα ακίνητα μαζί"
+              body="Το PROPERWISE εκτιμά τον ΕΝΦΙΑ για όλο το χαρτοφυλάκιο, με τη μείωση που αντιστοιχεί στη συνολική περιουσία. Κάθε δόση έρχεται ως υπενθύμιση πριν λήξει."
             />
           }/>
         </Suspense>
@@ -224,7 +224,7 @@ export default function Page() {
               <p style={{ margin: '10px 0 0', fontSize: 14 }}>
                 {/* Αυτοτελής σύνδεσμος, όχι λέξη σε πρόταση: 44 στην αφή (`.po-tap`).
                     Το e2e:rendered του PR 401 τον έπιασε στα 17. */}
-                <Link href={e.href} className="lp-link po-tap" style={LINK}>{`Άνοιξε το παράδειγμα ${i + 1} στον υπολογιστή`}</Link>
+                <Link href={e.href} className="lp-link po-tap" style={LINK}>{`Το παράδειγμα ${i + 1} στον υπολογιστή`}</Link>
               </p>
             </div>
           ))}

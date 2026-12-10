@@ -195,7 +195,7 @@ export default function Page() {
           <BackLink />
           {hy(<>
             <div className="lp-eyebrow">Για λογιστές</div>
-            <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: 700, letterSpacing: '-0.035em',
+            <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
               lineHeight: 1.1, margin: '0 0 14px', textWrap: 'wrap' }}>
               {H1}
             </h1>

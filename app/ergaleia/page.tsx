@@ -48,7 +48,7 @@ const LEDES: Record<TopicId, ReactNode> = {
     μίσθωση. Τους κανόνες πίσω από τα ποσά τους εξηγούν οι {guides('enoikia', 'οδηγοί για τα ενοίκια')}.
   </>,
   enfia: <>
-    Ο ΕΝΦΙΑ του δικού σου ακινήτου, ως ενδεικτικό ποσό. Τον τύπο, τις δόσεις και τις προθεσμίες της
+    Ο ΕΝΦΙΑ ενός ακινήτου, ως ενδεικτικό ποσό. Τον τύπο, τις δόσεις και τις προθεσμίες της
     χρονιάς τα εξηγούν οι {guides('enfia', 'οδηγοί για τον ΕΝΦΙΑ')}.
   </>,
   agora: <>
@@ -106,19 +106,19 @@ export default function Page() {
       {/* `data-nohy`: χωρίς μαλακά ενωτικά, όπως ο κόμβος των οδηγών. */}
       <main data-nohy="" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <BackLink />
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: T.weight.bold, letterSpacing: '-0.035em',
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {TITLE}
         </h1>
         <p className="po-just" style={{ fontSize: 16, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>
-          Ο υπολογισμός γίνεται στη συσκευή σου, με τα δικά σου δεδομένα και χωρίς εγγραφή. Οι ίδιοι
+          Ο υπολογισμός γίνεται στη συσκευή, χωρίς εγγραφή. Οι ίδιοι
           υπολογισμοί με την εφαρμογή, ενδεικτικοί και όχι επίσημο έγγραφο, με τις πηγές τους. Το γιατί
           πίσω από κάθε ποσό το εξηγούν οι <HubLink href="/odigos">οδηγοί</HubLink>, με τα ίδια θέματα.
         </p>
 
         {GROUPS.map(g => (
           <HubSection key={g.id} id={g.id} over={countLabel(g.tools.length)} title={g.title} lede={g.lede}
-            items={g.tools.map(item)} cta="Άνοιξε τον υπολογισμό" />
+            items={g.tools.map(item)} cta="Άνοιγμα του υπολογισμού" />
         ))}
       </main>
 

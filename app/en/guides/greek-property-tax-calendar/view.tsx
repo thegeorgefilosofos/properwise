@@ -197,7 +197,7 @@ export default function Page() {
         <><a href={AADE_CALENDAR_URL} {...EXT}>AADE tax calendar</a>{' · double-checked against the '}<a href={TAXHEAVEN_CALENDAR_URL} {...EXT}>Taxheaven calendar</a>{'.'}</>,
       ]}
       faq={FAQ} faqTitle="What people ask about the deadlines"
-      cta={{ title: 'ENFIA on your own property', href: '/en/enfia-calculator', action: 'Estimate your ENFIA',
+      cta={{ title: 'ENFIA on your own property', href: '/en/enfia-calculator', action: 'Estimate ENFIA',
         body: `Before the assessment arrives, estimate ENFIA from your property’s zone price, floor area and floor. In the ${PRODUCT_NAME} dashboard, the deadlines on this page go into each property’s calendar.` }} />
   );
 }

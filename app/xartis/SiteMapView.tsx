@@ -103,7 +103,7 @@ export function siteMapMeta(locale: Locale): { title: string; description: strin
 
 /** Η επικεφαλίδα της σελίδας· το `<h1>` το γράφει η ίδια η σελίδα. */
 export const siteMapH1 = (locale: Locale): string => COPY[locale].h1;
-export const H1_STYLE = { fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: T.weight.bold, letterSpacing: '-0.035em', lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' } as const;
+export const H1_STYLE = { fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em', lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' } as const;
 
 function Row({ e, locale, self }: { e: MapEntry; locale: Locale; self: string }) {
   const c = COPY[locale];

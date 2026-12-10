@@ -218,9 +218,9 @@ export default function Page() {
       <JsonLd data={jsonLd} />
       <PublicHeader current="odigos" />
 
-      <GuideMain rail={{ sections: Object.values(S), cta: { href: '/ypologismos-forou-enoikion', action: 'Υπολόγισε τον φόρο σου' } }}>
+      <GuideMain rail={{ sections: Object.values(S), cta: { href: '/ypologismos-forou-enoikion', action: 'Υπολογισμός του φόρου ενοικίων' } }}>
         <div className="lp-eyebrow">Οδηγός</div>
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: 680, letterSpacing: '-0.035em',
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
         </h1>
@@ -353,12 +353,12 @@ export default function Page() {
           {`Διαφορά ${feWhole(EX3_WITHOUT.tax - EX3_WITH.tax)}. Η στήλη «Χωρίς έκπτωση» δείχνει τον φόρο όταν όλο το ενοίκιο της χρονιάς εισπράττεται μετρητά, όπως θα ισχύει από το ${FIRST_YEAR_BANK_RECEIPT + 1}· το ${FIRST_YEAR_BANK_RECEIPT} η κύρωση πιάνει μόνο όσα εισπράττονται από την 1η ${monthGen(FIRST_MONTH_BANK_RECEIPT - 1)}. Για τα εισοδήματα του ${FIRST_YEAR_BANK_RECEIPT - 1} ισχύει η στήλη με την έκπτωση.`}
         </p>
 
-        <GuideCalcLink href="/ypologismos-forou-enoikion" action="Υπολόγισε τον φόρο των ενοικίων σου" />
+        <GuideCalcLink href="/ypologismos-forou-enoikion" action="Υπολογισμός του φόρου ενοικίων" />
 
         {/* 5. Πηγές / νομική βάση */}
         <GuideSources over="5. Τεκμηρίωση" sources={SOURCES} />
 
-        <GuideCta title="Ο δικός σου φόρος ενοικίων" href="/ypologismos-forou-enoikion" action="Υπολόγισε τον φόρο σου">
+        <GuideCta title="Ο φόρος ενοικίων ενός συγκεκριμένου ακινήτου" href="/ypologismos-forou-enoikion" action="Υπολογισμός του φόρου ενοικίων">
           {'Βάζεις το ενοίκιο και τους μήνες. Ο υπολογισμός γίνεται στη συσκευή σου. Ο ΕΝΦΙΑ βγαίνει χωριστά, στον '}
           <Link href="/ypologismos-enfia" className="lp-link" style={LINK_STYLE}>υπολογισμό ΕΝΦΙΑ</Link>
           {'. Τα δύο μαζί, ως ποσοστό της αξίας του ακινήτου, φαίνονται στην '}

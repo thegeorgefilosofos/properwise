@@ -36,7 +36,7 @@ import { SPEC } from './spec';
 const PATH = '/ypologismos-enfia';
 
 /** Η επικεφαλίδα: η φράση που ψάχνει ο ιδιοκτήτης, με το έτος του υπολογισμού. */
-export const enfiaH1 = (year: number): string => `ΕΝΦΙΑ ${year}: υπολογισμός για το δικό σου ακίνητο`;
+export const enfiaH1 = (year: number): string => `ΕΝΦΙΑ ${year}: υπολογισμός ανά ακίνητο`;
 
 // Τα στοιχεία των δύο ακινήτων, όπως τα παίρνουν τα πεδία του υπολογιστή.
 const EXAMPLES = [

@@ -294,7 +294,7 @@ function guideCards(h: TopicHub): CardItem[] {
   return h.guides.map(href => {
     const g = LISTED_GUIDES.find(x => x.href === href);
     if (!g) throw new Error(`${hubPath(h)}: ο ${href} δεν είναι οδηγός του καταλόγου`);
-    return { href: g.href, title: g.title, desc: g.desc, kind: 'guide' as const, cta: 'Διάβασε τον οδηγό' };
+    return { href: g.href, title: g.title, desc: g.desc, kind: 'guide' as const, cta: 'Ανάγνωση του οδηγού' };
   });
 }
 
@@ -303,7 +303,7 @@ function toolCards(h: TopicHub): CardItem[] {
   return h.tools.map(href => {
     const t = PUBLIC_TOOLS.find(x => x.href === href);
     if (!t) throw new Error(`${hubPath(h)}: ο ${href} δεν είναι δημόσιος υπολογιστής`);
-    return { href: t.href, title: t.label, desc: t.desc, kind: 'tool' as const, cta: 'Άνοιξε τον υπολογισμό' };
+    return { href: t.href, title: t.label, desc: t.desc, kind: 'tool' as const, cta: 'Άνοιγμα του υπολογισμού' };
   });
 }
 
@@ -388,7 +388,7 @@ export function HubPage({ hub }: { hub: TopicHub }) {
       <main data-nohy="" style={{ ...WRAP, padding: `clamp(24px,3.4vw,40px) ${WRAP_PAD} clamp(40px,5vw,56px)` }}>
         <Crumbs trail={[{ href: '/odigos', label: 'Οδηγοί' }]} current={hub.label} />
         <TwoCol asideLabel={`Σύνοψη: ${hub.label}`} aside={aside} main={<>
-          <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: T.weight.bold, letterSpacing: '-0.035em',
+          <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
             lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
             {hub.title}
           </h1>

@@ -82,7 +82,7 @@ export default function Page() {
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <BackLink />
         <div className="lp-eyebrow">Οδηγός συμπλήρωσης</div>
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: T.weight.bold, letterSpacing: '-0.035em', lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em', lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
         </h1>
         <ToolLede>{`Τι γράφεις σε κάθε στήλη του Ε2 για ένα ακίνητο και σε ποιον κωδικό του Ε1 πηγαίνει το ποσό, με τη μηχανή που γεμίζει το Ε2 του λογιστή.`}</ToolLede>
@@ -90,7 +90,7 @@ export default function Page() {
         <Suspense fallback={<div style={{ minHeight: 720 }} aria-hidden/>}>
           <E2Calculator today={today} cta={
             <ToolCta title="Θέλεις όλο το Ε2 έτοιμο για τον λογιστή;"
-              body="Το PROPERWISE γεμίζει το Ε2 για όλα σου τα ακίνητα από τις μισθώσεις και τις εισπράξεις, με όλους τους μισθωτές και τα διαστήματα· το δίνει έτοιμο στον λογιστή σου."/>
+              body="Το PROPERWISE γεμίζει το Ε2 για όλα τα ακίνητα από τις μισθώσεις και τις εισπράξεις, με όλους τους μισθωτές και τα διαστήματα· το δίνει έτοιμο στον λογιστή."/>
           }/>
         </Suspense>
 

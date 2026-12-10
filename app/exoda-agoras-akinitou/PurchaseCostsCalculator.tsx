@@ -108,7 +108,7 @@ export function PurchaseCostsCalculator({ today, vatUntil, cta }: {
           <ToolFields>
             <ToolSeg label={en ? E.exemption : 'Απαλλαγή πρώτης κατοικίας;'} value={v.proti} onChange={x => set('proti', x)}
               options={yesNo}
-              hint={en ? E.exemptionHint : "Έχει προϋποθέσεις, ανάμεσά τους να μην έχεις ήδη κατοικία που καλύπτει τις ανάγκες σου και να κρατήσεις το ακίνητο πέντε χρόνια."}/>
+              hint={en ? E.exemptionHint : "Έχει προϋποθέσεις, ανάμεσά τους να μην υπάρχει ήδη κατοικία που καλύπτει τις ανάγκες του αγοραστή και να κρατηθεί το ακίνητο πέντε χρόνια."}/>
             {v.proti === 'nai' && (<>
               <ToolSeg label={en ? E.married : 'Έγγαμος ή σύμφωνο συμβίωσης;'} value={v.gamos} onChange={x => set('gamos', x)}
                 options={yesNo}/>
@@ -163,7 +163,7 @@ export function PurchaseCostsCalculator({ today, vatUntil, cta }: {
       <ResultCard label={en ? E.costs : 'Έξοδα αγοράς'}>
         {r.price <= 0 ? (
           <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: 'var(--text-secondary)' }}>
-            {en ? E.needPrice : 'Γράψε το τίμημα για να βγουν τα έξοδα.'}
+            {en ? E.needPrice : 'Τα έξοδα υπολογίζονται με το τίμημα.'}
           </p>
         ) : (<>
           <ToolHero primary={{ label: en ? E.costs : 'Έξοδα αγοράς', value: fe(r.total) }}

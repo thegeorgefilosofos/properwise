@@ -192,9 +192,9 @@ export default function Page() {
       <JsonLd data={jsonLd} />
       <PublicHeader current="odigos" />
 
-      <GuideMain rail={{ sections: Object.values(S), cta: { href: '/ypologismos-enfia', action: 'Έλεγξε το ποσό σου' } }}>
+      <GuideMain rail={{ sections: Object.values(S), cta: { href: '/ypologismos-enfia', action: 'Έλεγχος του ποσού' } }}>
         <div className="lp-eyebrow">Οδηγός</div>
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: 680, letterSpacing: '-0.035em',
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
         </h1>
@@ -283,7 +283,7 @@ export default function Page() {
           {'.'}
         </p>
 
-        <GuideCalcLink href="/ypologismos-enfia" action="Έλεγξε το ποσό του ΕΝΦΙΑ σου" />
+        <GuideCalcLink href="/ypologismos-enfia" action="Έλεγχος του ποσού του ΕΝΦΙΑ" />
 
         {/* 4. Πιστοποιητικό */}
         <H2 {...S.cert} />
@@ -322,7 +322,7 @@ export default function Page() {
 
         <GuideSources over="6. Τεκμηρίωση" sources={SOURCES} />
 
-        <GuideCta title="Πριν πληρώσεις, δες αν το ποσό σου είναι σωστό" href="/ypologismos-enfia" action="Έλεγξε το ποσό σου">
+        <GuideCta title="Έλεγχος του ποσού πριν από την πληρωμή" href="/ypologismos-enfia" action="Έλεγχος του ποσού">
           {'Βάζεις τετραγωνικά, τιμή ζώνης, παλαιότητα και όροφο και συγκρίνεις την εκτίμηση με το εκκαθαριστικό. Ο υπολογισμός γίνεται στη συσκευή σου.'}
         </GuideCta>
 

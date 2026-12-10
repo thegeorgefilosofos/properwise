@@ -448,12 +448,12 @@ export function PublicFooter({ locale = 'el' }: { locale?: Locale } = {}) {
   );
 }
 
-/** Κεφαλίδα ενότητας: ετικέτα με κουκκίδα και τίτλος, όπως στην αρχική. */
+/** Κεφαλίδα ενότητας: ετικέτα σε αραιά κεφαλαία και τίτλος, όπως στην αρχική (`.hm-over`, `.hm-h2`). */
 export function SectionHead({ over, title, sub }: { over: string; title: string; sub?: ReactNode }) {
   return (
     <div style={{ marginBottom: 'clamp(18px,2.4vw,26px)' }}>
       <div className="lp-eyebrow">{over}</div>
-      <h2 style={{ fontSize: 'clamp(21px,3vw,28px)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.15, margin: 0, textWrap: 'balance' }}>{title}</h2>
+      <h2 style={{ fontSize: 'clamp(24px,2.6vw,32px)', fontWeight: 600, letterSpacing: '-0.04em', lineHeight: 1.12, margin: 0, textWrap: 'balance' }}>{title}</h2>
       {sub && <p className="po-just" style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '10px 0 0', maxWidth: READING }}>{hy(sub)}</p>}
     </div>
   );
@@ -495,10 +495,10 @@ const trialLine = (en: boolean): string => (en ? TRIAL_LINE_EN : TRIAL_LINE).man
  * ή κοινοποιημένος σύνδεσμος τα ταξιδεύει μαζί του. Η απάντηση λέει τι ισχύει.
  */
 export const TOOL_PRIVACY_FAQ = {
-  q: 'Τα δεδομένα μου αποθηκεύονται;',
-  a: 'Όχι. Ο υπολογισμός γίνεται στη συσκευή σου και δεν κρατάμε κανένα ποσό σε λογαριασμό '
-   + 'ή βάση δεδομένων. Τα ποσά μπαίνουν στη διεύθυνση της σελίδας μόνο για να μπορείς να τη '
-   + 'μοιραστείς· δεν χρειάζεται ούτε email ούτε εγγραφή.',
+  q: 'Αποθηκεύονται τα δεδομένα;',
+  a: 'Όχι. Ο υπολογισμός γίνεται στη συσκευή και κανένα ποσό δεν αποθηκεύεται σε λογαριασμό '
+   + 'ή βάση δεδομένων. Τα ποσά μπαίνουν στη διεύθυνση της σελίδας μόνο για την κοινοποίησή της· '
+   + 'δεν χρειάζεται ούτε email ούτε εγγραφή.',
 } as const;
 
 /**
@@ -569,7 +569,7 @@ export function ToolLede({ children, locale = 'el', lawYear }: { children: React
           στα 390 άφηνε ορφανή σειρά· και το «μένει εκεί» δεν ίσχυε αυστηρά,
           αφού τα ποσά γράφονται στη διεύθυνση για να κοινοποιούνται. */}
       {hy(children)}{' '}
-      {hy('Ο υπολογισμός γίνεται στη συσκευή σου, με τα δικά σου δεδομένα και χωρίς εγγραφή.')}
+      {hy('Ο υπολογισμός γίνεται στη συσκευή, χωρίς εγγραφή.')}
       {/* ΧΩΡΙΣ ΑΣΤΕΡΙΣΚΟ ΚΑΙ ΧΩΡΙΣ ΣΥΛΛΑΒΙΣΜΟ. Ο αστερίσκος δεν παρέπεμπε σε
           τίποτα από πάνω του και σε γραμμή 12 εικονοστοιχείων ο `hy` έκοβε
           «Ενδεικτι-κός» στα 390. Δύο κοντές προτάσεις σπάνε στα κενά τους. */}

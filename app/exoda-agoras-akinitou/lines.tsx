@@ -62,7 +62,7 @@ export function missingSentence(r: PurchaseResult): string | null {
   if (!r.missing.length) return null;
   const names = listGr(r.missing.map(m => MISSING_NAME[m]));
   const verb = r.missing.length === 1 ? 'Δεν περιλαμβάνεται' : 'Δεν περιλαμβάνονται';
-  return `${verb} ${names}: γράψε τα ποσά των προσφορών σου για να μπουν στο σύνολο.`;
+  return `${verb} ${names}: τα ποσά των προσφορών μπαίνουν στο σύνολο μόλις συμπληρωθούν.`;
 }
 
 function Source({ k }: { k: SourceKey }) {

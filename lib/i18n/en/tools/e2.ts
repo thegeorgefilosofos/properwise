@@ -71,10 +71,10 @@ export const E2_EN = {
   months: MONTHS,
   propType: (value: string, el: string) => PROP_TYPE_EN[value] ?? el,
   property: 'The property', incomeYear: 'Income year', type: 'Type', area: 'Floor area', sqm: 'm²',
-  share: 'Co-ownership share', shareHint: 'Your share, as on form E9 (your property register). The whole property: 100.',
+  share: 'Co-ownership share', shareHint: 'The ownership share, as on form E9 (the property register). The whole property: 100.',
   during: 'What happened during the year', use: 'Use', leased: 'Leased', ownUse: 'I use it', vacant: 'Vacant',
   lease: 'Lease', residential: 'Residential', commercial: 'Commercial',
-  rent: 'Monthly rent', rentHint: 'The full rent for the property, not just your share.',
+  rent: 'Monthly rent', rentHint: 'The full rent for the property, not just the share.',
   from: 'From', to: 'To',
   paper: 'Form E2: what goes where', year: 'Year', rentShort: 'Rent', period: 'Period',
   periodOf: (a: string, b: string) => `${a} to ${b}`,
@@ -93,7 +93,7 @@ export const E2_EN = {
   ownUseNote: 'Own use of a home has no gross income and no code in table 4D2: it is declared only in column 17.',
   vacantNote: `A vacant property is declared as “${E2_USE.vacant}” (vacant) in column 17, with no amount and no code on form E1.`,
   expenses: ' Expenses have no column on E2: the standard deduction is applied automatically when the tax is assessed.',
-  e1Note: 'Source: form E1, table 4D2. The first code is the taxpayer’s, the second the spouse’s. Your accountant checks the amounts before filing.',
+  e1Note: 'Source: form E1, table 4D2. The first code is the taxpayer’s, the second the spouse’s. The accountant checks the amounts before filing.',
 };
 
 export const E2_PAGE_EN = {
@@ -101,8 +101,8 @@ export const E2_PAGE_EN = {
   h1: 'Form E2: what goes where',
   description: 'Enter the property type, use, rent and months: see what goes in each column of form E2 and which E1 code the amount feeds.',
   lede: 'Form E2 is the annex to the Greek income tax return (form E1) where you list each property and its rent. This shows what goes in every column for one property, and which E1 code the amount feeds, with the same engine that fills in E2 for accountants.',
-  ctaTitle: 'Want the whole E2 ready for your accountant?',
-  ctaBody: 'PROPERWISE fills in E2 for all your properties from your leases and rent received, with every tenant and period, and hands it to your accountant ready.',
+  ctaTitle: 'The whole E2, ready for the accountant',
+  ctaBody: 'PROPERWISE fills in E2 for every property from leases and rent received, with every tenant and period, and hands it to the accountant ready.',
 };
 
 export function e2FaqEn(x: { rent: string; months: string; gross: string; home: { code?: string; spouse?: string }; shop: { code?: string; spouse?: string };

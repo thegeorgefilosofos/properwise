@@ -99,7 +99,7 @@ export default function Page() {
       <main data-nohy="" style={{ ...WRAP, padding: `clamp(24px,3.4vw,40px) ${WRAP_PAD} clamp(48px,6vw,80px)` }}>
         <Crumbs trail={[]} current={METHOD_LABEL} />
         <TwoCol asideLabel="Σύνοψη του μητρώου" aside={aside} main={<>
-          <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: T.weight.bold, letterSpacing: '-0.035em',
+          <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
             lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
             {TITLE}
           </h1>

@@ -151,7 +151,7 @@ export default function Page() {
         {/* Η ΕΠΙΚΕΦΑΛΙΔΑ ΛΕΕΙ ΤΗ ΦΡΑΣΗ ΠΟΥ ΨΑΧΝΕΙ Ο ΙΔΙΟΚΤΗΤΗΣ (13.10.2026): «φόρος
             ενοικίων {χρονιά} υπολογισμός». Η χρονιά είναι αυτή που ανοίγει η
             φόρμα από κάτω (seo.ts), άρα δεν διαψεύδει τον επιλογέα της. */}
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: 680, letterSpacing: '-0.035em',
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {rentH1(year)}
         </h1>
@@ -185,7 +185,7 @@ export default function Page() {
           <RentTaxCalculator today={today} cta={
             <ToolCta
               title="Θέλεις να μη χρειαστεί να το ξαναϋπολογίσεις;"
-              body="Το PROPERWISE κρατά οργανωμένα ενοίκια, λογαριασμούς και δαπάνες όλη τη χρονιά και εξάγει με ένα κλικ όσα ζητά ο λογιστής σου."
+              body="Το PROPERWISE κρατά οργανωμένα ενοίκια, λογαριασμούς και δαπάνες όλη τη χρονιά και εξάγει με ένα κλικ όσα ζητά ο λογιστής."
             />
           }/>
         </Suspense>
@@ -217,14 +217,14 @@ export default function Page() {
               οποία κόβει είναι της απόφασης Α.1187/2026, όπως στις συχνές
               ερωτήσεις από κάτω. */}
           <p className="po-just" style={{ ...PROSE, marginTop: 16 }}>{hy(<>
-            Σου μένουν {fe(ex.net)} τον χρόνο.{' '}
+            Καθαρά {fe(ex.net)} τον χρόνο.{' '}
             {bankReceiptMatters(year)
               ? 'Το παράδειγμα υποθέτει είσπραξη μέσω τράπεζας. '
               : `Για τα ενοίκια του ${year} η έκπτωση δίνεται όπως κι αν εισπράττεται το ενοίκιο. `}
             Η προϋπόθεση της τράπεζας (άρθρο 210{' '}
             <a href={LAW_5222_PDF} target="_blank" rel="noopener noreferrer" className="lp-link" style={LINK}>ν. 5222/2025, ΦΕΚ Α΄ 134/28.07.2025</a>
             ) ισχύει από {BANK_FROM} (απόφαση ΑΑΔΕ Α.1187/2026){bankReceiptMatters(year) ? ': με μετρητά η τεκμαρτή έκπτωση χάνεται.' : '.'}{' '}
-            <Link href={ex.href} className="lp-link" style={LINK}>Άνοιξε το παράδειγμα στον υπολογιστή</Link>.
+            <Link href={ex.href} className="lp-link" style={LINK}>Το παράδειγμα στον υπολογιστή</Link>.
           </>)}</p>
         </section>
 

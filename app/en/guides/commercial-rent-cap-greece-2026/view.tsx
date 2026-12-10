@@ -152,7 +152,7 @@ export default function Page() {
         `Rent increases linked to the consumer price index: the twelve-month change or ${CPI_SHARE} of it, as the lease specifies (ELSTAT monthly release).`,
       ]}
       faq={FAQ} faqTitle="What people ask about the cap"
-      cta={{ title: 'The capped rent, net', href: '/en/rental-yield-calculator', action: 'See what you keep',
+      cta={{ title: 'The capped rent, net', href: '/en/rental-yield-calculator', action: 'Calculate the net amount',
         body: `In the rental yield calculator you enter the new rent and see what is left after tax, ENFIA and costs. The ${PRODUCT_NAME} dashboard works it out the same way.` }} />
   );
 }

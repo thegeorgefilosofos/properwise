@@ -101,7 +101,7 @@ export default function Page() {
         'ENFIA: Law 4223/2013, as in force and codified in the Property Tax Code (Law 5219/2025).',
       ]}
       faq={FAQ} faqTitle="What people ask about rental yield"
-      cta={{ title: 'The net yield of your property', href: '/en/rental-yield-calculator', action: 'Calculate your net yield',
+      cta={{ title: 'The net yield of your property', href: '/en/rental-yield-calculator', action: 'Calculate net yield',
         body: 'Enter your own value, rent, ENFIA and expenses, with tax at your own bracket.' }} />
   );
 }

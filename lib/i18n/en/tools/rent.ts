@@ -42,30 +42,30 @@ export const RENT_EN = {
   paper: (year: number) => `Rental income tax estimate ${year}`,
   months2: 'Months', annual: 'Annual rent', collection: 'Collected',
   viaBank: 'through a bank', inCash: 'in cash',
-  tax: 'Tax', keep: 'You keep',
-  say: (tax: string, net: string) => `Tax ${tax}. You keep ${net}.`,
+  tax: 'Tax', keep: 'Net per year',
+  say: (tax: string, net: string) => `Tax ${tax}. Net ${net}.`,
   incomeTax: 'Income tax',
   incomeTaxSub: (taxable: string, deduction: string) =>
     `On taxable income of ${taxable}: the rent minus the standard deduction of ${deduction}.`,
-  keepYear: 'You keep per year',
+  keepYear: 'Net per year',
   perMonth: 'Net per month', share: 'Tax as a share of rent', marginal: 'Marginal rate',
   caption: (year: number) => `The ${year} brackets`,
   colIncome: 'Income', colRate: 'Rate', colTax: 'Tax in bracket',
   over: 'Over',
   notLead: 'What it doesn’t include.',
-  not: (deduction: string) => `The calculation covers rental income only, with the ${deduction} standard deduction the law grants without receipts. It does not include your other income, ENFIA or special cases (short-term rentals, co-ownership, companies, vacant periods, unpaid rent).`,
+  not: (deduction: string) => `The calculation covers rental income only, with the ${deduction} standard deduction the law grants without receipts. It does not include other income, ENFIA or special cases (short-term rentals, co-ownership, companies, vacant periods, unpaid rent).`,
 };
 
 // ── Η σελίδα ────────────────────────────────────────────────────────────────
 export const RENT_PAGE_EN = {
   title: (year: number) => `Greek rental income tax calculator ${year}`,
-  h1: (year: number) => `Greek rental income tax ${year}: calculate it with your own rent`,
+  h1: (year: number) => `Greek rental income tax ${year}: calculated with the year’s brackets`,
   description: (year: number) =>
     `Estimate the Greek tax on your rental income with the ${year} brackets (${rateScaleEn(rentalBracketsForYear(year))}) `
     + `and the ${pct(presumptiveDeductionRateForYear(year, true))} standard deduction. No sign-up.`,
   lede: (deduction: string) => `With the brackets for the year you choose and the ${deduction} standard deduction.`,
   ctaTitle: 'Rather not calculate it again next year?',
-  ctaBody: 'PROPERWISE keeps rents, bills and expenses organized all year and exports what your accountant asks for in one click.',
+  ctaBody: 'PROPERWISE keeps rents, bills and expenses organized all year and exports what the accountant asks for in one click.',
   exampleOver: (year: number) => `Worked example ${year}`,
   exampleTitle: (gross: string, tax: string) => `${gross} rent a year, ${tax} tax`,
   exampleLede: (monthly: string, months: string, year: number, deduction: string) =>
@@ -73,7 +73,7 @@ export const RENT_PAGE_EN = {
   deductionRow: (d: string) => `Standard deduction ${d}`,
   taxable: 'Taxable income',
   slice: (width: string, rate: string, to: string | null) => `${width} at ${rate}${to ? ` (bracket up to ${to})` : ''}`,
-  exampleKeep: (net: string) => `You keep ${net} a year.`,
+  exampleKeep: (net: string) => `Net ${net} a year.`,
   exampleBank: 'The example assumes rent is paid through a bank. ',
   exampleAnyway: (year: number) => `For ${year} rent, the deduction applies however the rent is collected. `,
   exampleOpen: 'Open the example in the calculator',

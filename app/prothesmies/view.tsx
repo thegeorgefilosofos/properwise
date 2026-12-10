@@ -54,7 +54,7 @@ const link = (href: string, text: ReactNode) => (
 
 /** Ο σκελετός: τίτλος, εισαγωγή, μήνες, πλοήγηση, υπενθυμίσεις. */
 /** Το ύφος του τίτλου της σελίδας· ο ίδιος ο `<h1>` γράφεται στη σελίδα. */
-export const H1_STYLE = { fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: T.weight.bold, letterSpacing: '-0.035em', lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' } as const;
+export const H1_STYLE = { fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em', lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' } as const;
 
 export function ProthesmiesPage({ heading, intro, months, today, nav, jsonLd }: {
   heading: ReactNode; intro: ReactNode; months: readonly string[]; today: string;
@@ -88,7 +88,7 @@ export function ProthesmiesPage({ heading, intro, months, today, nav, jsonLd }: 
 
         <ToolCta
           title="Οι υπενθυμίσεις έρχονται μόνες τους"
-          body={<>Η εφαρμογή γράφει αυτές τις προθεσμίες στο ημερολόγιο του ακινήτου σου και σου στέλνει υπενθύμιση με
+          body={<>Η εφαρμογή γράφει αυτές τις προθεσμίες στο ημερολόγιο του ακινήτου και στέλνει υπενθύμιση με
             email ή ειδοποίηση στο κινητό, με το ποσό της δόσης όταν το ξέρει.</>} />
 
         <section style={{ marginTop: 'clamp(28px,4vw,40px)' }}>

@@ -260,9 +260,9 @@ export default function Page() {
       <JsonLd data={jsonLd} />
       <PublicHeader current="odigos" />
 
-      <GuideMain rail={{ sections: Object.values(S), cta: { href: '/vraxyxronia-i-makroxronia', action: 'Σύγκρινε τις δύο μισθώσεις' } }}>
+      <GuideMain rail={{ sections: Object.values(S), cta: { href: '/vraxyxronia-i-makroxronia', action: 'Σύγκριση των δύο μισθώσεων' } }}>
         <div className="lp-eyebrow">Οδηγός</div>
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: 680, letterSpacing: '-0.035em',
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
         </h1>
@@ -431,7 +431,7 @@ export default function Page() {
           {'Αν χρεώνεις το τέλος στον επισκέπτη, δεν μειώνει τα καθαρά σου, αλλά ανεβάζει την τελική τιμή που βλέπει ο επισκέπτης.'}
         </p>
 
-        <GuideCalcLink href="/vraxyxronia-i-makroxronia" action="Σύγκρινε βραχυχρόνια και μακροχρόνια μίσθωση" />
+        <GuideCalcLink href="/vraxyxronia-i-makroxronia" action="Σύγκριση βραχυχρόνιας και μακροχρόνιας μίσθωσης" />
 
         {/* 7. Τέλος παρεπιδημούντων */}
         <H2 {...S.municipal} />
@@ -475,7 +475,7 @@ export default function Page() {
         {/* 11. Πηγές / νομική βάση */}
         <GuideSources over="11. Τεκμηρίωση" sources={SOURCES} />
 
-        <GuideCta title="Βραχυχρόνια ή μακροχρόνια;" href="/vraxyxronia-i-makroxronia" action="Σύγκρινε τις δύο μισθώσεις">
+        <GuideCta title="Βραχυχρόνια ή μακροχρόνια μίσθωση" href="/vraxyxronia-i-makroxronia" action="Σύγκριση των δύο μισθώσεων">
           {'Η σύγκριση δείχνει από ποια πληρότητα και πάνω συμφέρει η βραχυχρόνια, με το ΤΑΚΚ και τα τέλη μέσα στον υπολογισμό. Αν σε ενδιαφέρει μόνο ο φόρος εισοδήματος, δες τον '}
           <Link href="/ypologismos-forou-enoikion" className="lp-link" style={LINK_STYLE}>{`υπολογισμό φόρου ενοικίων ${FIRST_YEAR_NEW_BRACKETS}`}</Link>.
         </GuideCta>

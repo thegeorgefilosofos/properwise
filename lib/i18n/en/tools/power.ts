@@ -50,7 +50,7 @@ const UNRANKED_EN: Record<Unranked, string> = {
   'other-month': `The price isn’t for ${CATALOGUE_MONTH}, so it is shown without a rank`,
   conditional: 'It requires taking part in a solar scheme, so it isn’t ranked',
   'no-allowance': 'The package’s kWh allowance isn’t published as a number',
-  'over-allowance': 'Your usage exceeds the package allowance and the overage charge isn’t on record',
+  'over-allowance': 'Usage exceeds the package allowance and the overage charge isn’t on record',
 };
 
 type T = PowerRow['t'];
@@ -95,7 +95,7 @@ export const POWER_EN = {
   provider: (value: string, label: string) => PROVIDER_EN[value] ?? label,
   unranked: (u: Unranked) => UNRANKED_EN[u],
   facts: factsEn,
-  usageMonth: 'Usage per month', usageYear: 'Usage per year', usageHint: 'From your bill, in the kWh for the period.',
+  usageMonth: 'Usage per month', usageYear: 'Usage per year', usageHint: 'From the electricity bill, in the kWh for the period.',
   per: 'The figure is', perMonth: 'Per month', perYear: 'Per year', perYearHint: 'Spread evenly over twelve months.',
   night: 'Night usage', nightHint: 'Only with a night meter. Otherwise 0.',
   ebill: 'E-bill', yes: 'Yes', no: 'No', ebillHint: 'On some tariffs, with direct debit, the standing charge is lower.',
@@ -106,7 +106,7 @@ export const POWER_EN = {
   source: 'Source: the comparison tool of RAAEY (energycost.gr).',
   catalogue: (ranked: boolean) => ` Prices for ${CATALOGUE_MONTH}, unless another month is shown${ranked ? '; only those are ranked.' : '.'}`,
   rankUntil: (d: string) => ` The ranking holds until ${d}; after that, if prices aren’t updated, the table stays indicative.`,
-  empty: 'Enter your usage to see what you would pay on each tariff.',
+  empty: 'The cost on each tariff is calculated from usage.',
   noneRanked: (kwh: string) => `In this type, no tariff can be ranked for ${kwh}. The reason is shown under each one.`,
   sayNone: 'No tariff of this type can be ranked.',
   cheapest: 'Cheapest per month', perYearShort: 'Per year',
@@ -143,8 +143,8 @@ export const POWER_PAGE_EN = {
   title: 'Electricity tariffs in Greece compared: your monthly bill',
   h1: 'Electricity tariffs in Greece: what each one would cost you',
   description: 'Enter your own kWh and see what every residential electricity tariff in Greece would cost you each month. Prices from RAAEY, the energy regulator.',
-  lede: 'What you would pay per month and per year on every electricity tariff, for your own kWh. Prices come from RAAEY, Greece’s energy regulator, which labels tariffs blue (fixed), green (special, priced monthly) and yellow (variable).',
-  ctaTitle: 'With your own bills, not an estimate?',
+  lede: 'The cost per month and per year on every electricity tariff, for a given usage in kWh. Prices come from RAAEY, Greece’s energy regulator, which labels tariffs blue (fixed), green (special, priced monthly) and yellow (variable).',
+  ctaTitle: 'With actual bills, not an estimate',
   ctaBody: 'In PROPERWISE you keep the electricity bills of each property, and the same comparison runs on their actual kWh.',
 };
 
@@ -163,7 +163,7 @@ export function powerFaqEn(x: { vat: string; etmear: string; maxAgeDays: number 
       a: `Prices were last updated on ${f.date(TARIFFS_VERIFIED)}, from RAAEY’s list on energycost.gr. They are for ${CATALOGUE_MONTH}, unless a tariff shows another month; only ${CATALOGUE_MONTH} prices are ranked. Providers announce new prices every month. Once more than ${x.maxAgeDays} days have passed since the check, the page stops ranking and shows prices as indicative only. Before you sign, confirm the price on the provider’s page.`,
     },
     {
-      q: 'Where do I find my usage?',
+      q: 'Where is usage shown?',
       a: 'On your electricity bill, in the kWh for the period. If the bill is an estimate, use the settlement bill, which comes from an actual meter reading. If you have the yearly figure, enter it, choose “Per year” and the page spreads it evenly over twelve months.',
     },
   ];

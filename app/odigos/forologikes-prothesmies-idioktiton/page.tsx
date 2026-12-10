@@ -194,9 +194,9 @@ export default function Page() {
       {/* Η ΔΕΞΙΑ ΣΤΗΛΗ ΔΕΝ ΕΠΑΝΑΛΑΜΒΑΝΕΙ ΤΟ ΚΟΥΜΠΙ ΤΟΥ ΣΩΜΑΤΟΣ. Ελεγε κι αυτή
           «Υπολόγισε τον ΕΝΦΙΑ σου», σε οδηγό για ΗΜΕΡΟΜΗΝΙΕΣ: η ενέργεια που
           ταιριάζει εδώ είναι να μπουν οι προθεσμίες στο ημερολόγιο. */}
-      <GuideMain rail={{ sections: Object.values(S), cta: { href: withSignupEntry('/signup', 'guide'), action: 'Βάλε τις προθεσμίες στο ημερολόγιο' } }}>
+      <GuideMain rail={{ sections: Object.values(S), cta: { href: withSignupEntry('/signup', 'guide'), action: 'Οι προθεσμίες στο ημερολόγιο' } }}>
         <div className="lp-eyebrow">Οδηγός</div>
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: 680, letterSpacing: '-0.035em',
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
         </h1>
@@ -302,7 +302,7 @@ export default function Page() {
 
         <GuideSources over="7. Τεκμηρίωση" sources={SOURCES} />
 
-        <GuideCta title="Ο ΕΝΦΙΑ του δικού σου ακινήτου" href="/ypologismos-enfia" action="Υπολόγισε τον ΕΝΦΙΑ σου">
+        <GuideCta title="Ο ΕΝΦΙΑ ενός συγκεκριμένου ακινήτου" href="/ypologismos-enfia" action="Υπολογισμός του ΕΝΦΙΑ">
           {`Πριν έρθει το εκκαθαριστικό, υπολόγισε τον ΕΝΦΙΑ με την τιμή ζώνης, τα τετραγωνικά και τον όροφο του ακινήτου σου. Στον πίνακα ελέγχου του ${PRODUCT_NAME} οι προθεσμίες αυτής της σελίδας μπαίνουν στο ημερολόγιο κάθε ακινήτου.`}
         </GuideCta>
 

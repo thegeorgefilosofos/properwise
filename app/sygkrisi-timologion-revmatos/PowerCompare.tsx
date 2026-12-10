@@ -120,7 +120,7 @@ export function PowerCompare({ serverToday, cta }: {
       <ToolFields>
         <ToolNumField id={ids.kwh} label={en ? (period === 'year' ? E.usageYear : E.usageMonth) : period === 'year' ? 'Κατανάλωση τον χρόνο' : 'Κατανάλωση τον μήνα'}
           value={v.kwh} onChange={x => set('kwh', x)} unit="kWh" unitPad={52}
-          hint={en ? E.usageHint : 'Από τον λογαριασμό σου, στις κιλοβατώρες της περιόδου.'}/>
+          hint={en ? E.usageHint : 'Από τον λογαριασμό ρεύματος, στις κιλοβατώρες της περιόδου.'}/>
         <ToolSeg label={en ? E.per : 'Ο αριθμός αφορά'} value={period === 'year' ? 'xronos' : 'mina'}
           onChange={x => set('periodos', x)}
           options={[{ value: 'mina', label: en ? E.perMonth : 'Τον μήνα' }, { value: 'xronos', label: en ? E.perYear : 'Τον χρόνο' }]}
@@ -167,7 +167,7 @@ export function PowerCompare({ serverToday, cta }: {
 
         {!hasUsage ? (
           <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: 'var(--text-secondary)' }}>
-            {en ? E.empty : 'Γράψε την κατανάλωσή σου για να δεις τι θα πλήρωνες με κάθε τιμολόγιο.'}
+            {en ? E.empty : 'Το κόστος κάθε τιμολογίου υπολογίζεται με την κατανάλωση.'}
           </p>
         ) : r.recommend && !(best && best.monthly !== null) ? (
           <>

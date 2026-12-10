@@ -153,7 +153,7 @@ export function MortgageCalculator({ market, today, cta, exampleRate }: {
 
   const hasLoan = loan > 0 && years > 0;
   const rateHint = (typed: string, fact: typeof fixed, label: string, enHint?: (f: NonNullable<typeof fixed>) => string) => fact && typed === rateField(fact.value)
-    ? (en && enHint ? enHint(fact) : `${label} ${fact.period}, ${fact.source}. Αν η προσφορά σου γράφει άλλο, γράψε εκείνο.`)
+    ? (en && enHint ? enHint(fact) : `${label} ${fact.period}, ${fact.source}. Αν η προσφορά της τράπεζας γράφει άλλο, ισχύει εκείνο.`)
     : null;
 
   const schedule = plan?.schedule ?? [];
@@ -181,7 +181,7 @@ export function MortgageCalculator({ market, today, cta, exampleRate }: {
                 onChange={x => set('epitokio', x)} unit="%" span={2}
                 hint={rateHint(v.epitokio, fixed, `${fixed?.label ?? ''}, μέσος όρος νέων στεγαστικών`, E.fixedMarket)
                   ?? (exampleField && v.epitokio === exampleField
-                    ? 'Επιτόκιο του παραδείγματος, όχι τιμή αγοράς. Γράψε αυτό της προσφοράς σου.'
+                    ? 'Επιτόκιο του παραδείγματος, όχι τιμή αγοράς. Ισχύει αυτό της προσφοράς.'
                     : en ? E.fixedHint : 'Το ονομαστικό επιτόκιο που γράφει η προσφορά της τράπεζας.')}/>
             ) : (<>
               <ToolNumField id={ids.euribor} label="Euribor" value={v.euribor}
@@ -225,13 +225,13 @@ export function MortgageCalculator({ market, today, cta, exampleRate }: {
           <>
             <Empty>
               {en ? (kind === 'fixed' ? E.needFixed : E.needFloating) : kind === 'fixed'
-                ? 'Γράψε το επιτόκιο της προσφοράς σου για να βγει η δόση. Το βρίσκεις στην προσφορά της τράπεζας ή στο δελτίο επιτοκίων της.'
-                : 'Γράψε το Euribor και το περιθώριο της τράπεζας για να βγει η δόση.'}
+                ? 'Η δόση υπολογίζεται με το επιτόκιο της προσφοράς. Αναγράφεται στην προσφορά της τράπεζας ή στο δελτίο επιτοκίων της.'
+                : 'Η δόση υπολογίζεται με το Euribor και το περιθώριο της τράπεζας.'}
             </Empty>
             {kind === 'fixed' && exampleRate != null && exampleField && (
               <div className="po-noprint" style={{ marginTop: 14 }}>
                 <Btn variant="secondary" onClick={() => set('epitokio', exampleField)}>
-                  {en ? `See an example at ${fp(exampleRate)}` : `Δες ένα παράδειγμα με ${fp(exampleRate)}`}
+                  {en ? `See an example at ${fp(exampleRate)}` : `Παράδειγμα με ${fp(exampleRate)}`}
                 </Btn>
               </div>
             )}
@@ -345,7 +345,7 @@ export function MortgageCalculator({ market, today, cta, exampleRate }: {
           {!cap || rate === null ? (
             <Empty>{en ? E.capNeedRate : 'Το ανώτατο δάνειο βγαίνει με το επιτόκιο και τη διάρκεια από πάνω. Συμπλήρωσέ τα πρώτα.'}</Empty>
           ) : income <= 0 ? (
-            <Empty>{en ? E.capNeedIncome : 'Γράψε το καθαρό μηνιαίο εισόδημα για να δεις ως πόσο δάνειο χωρά.'}</Empty>
+            <Empty>{en ? E.capNeedIncome : 'Το όριο του δανείου υπολογίζεται με το καθαρό μηνιαίο εισόδημα.'}</Empty>
           ) : (
             <>
               <ToolHero primary={{ label: en ? E.upTo : 'Δάνειο έως', value: fe(cap.maxLoan) }}

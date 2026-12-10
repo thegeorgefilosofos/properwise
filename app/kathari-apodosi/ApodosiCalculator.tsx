@@ -114,7 +114,7 @@ export function ApodosiCalculator({ year, today, cta }: {
   // Τα κομμάτια της μπάρας και του υπομνήματός της, με το μερίδιο του ενοικίου.
   const pct = (n: number) => `${fn(r.gross > 0 ? (n / r.gross) * 100 : 0)}%`;
   const split = ([
-    { key: 'keep', name: en ? E.keep : 'Σου μένουν', n: Math.max(0, r.net), bg: 'var(--accent)', op: 1 },
+    { key: 'keep', name: en ? E.keep : 'Καθαρά', n: Math.max(0, r.net), bg: 'var(--accent)', op: 1 },
     { key: 'tax', name: en ? E.tax : 'Φόρος', n: r.tax, bg: 'var(--text-tertiary)', op: 0.7 },
     { key: 'enfia', name: en ? E.enfiaShort : 'ΕΝΦΙΑ', n: r.enfia, bg: 'var(--text-tertiary)', op: 0.45 },
     { key: 'costs', name: en ? E.expensesShort : 'Δαπάνες', n: r.expenses, bg: 'var(--text-tertiary)', op: 0.25 },
@@ -163,7 +163,7 @@ export function ApodosiCalculator({ year, today, cta }: {
             hint={en ? E.expensesHint : 'Συντήρηση, ασφάλιση, κοινόχρηστα που πληρώνεις εσύ.'}/>
           {/* Ακαθάριστα· και ανεβάζουν το κλιμάκιο ΑΥΤΟΥ του ακινήτου. */}
           <ToolNumField id={ids.alla} label={en ? E.other : 'Άλλα ενοίκια τον χρόνο'} value={v.alla} onChange={x => set('alla', x)} unit="€"
-            hint={en ? E.otherHint : 'Ακαθάριστα, από τα υπόλοιπα ακίνητά σου. Ανεβάζουν το κλιμάκιο αυτού εδώ.'}/>
+            hint={en ? E.otherHint : 'Ακαθάριστα, από τα υπόλοιπα ακίνητα. Ανεβάζουν το κλιμάκιο αυτού εδώ.'}/>
         </ToolFields>
       </Group>
 
@@ -273,7 +273,7 @@ export function ApodosiCalculator({ year, today, cta }: {
           // ΕΝΦΙΑ που μετρήθηκε μηδέν. Η λέξη λέει ότι το πεδίο έμεινε κενό.
           r.enfia > 0 ? { k: 'ΕΝΦΙΑ', v: feSigned(-r.enfia) } : { k: 'ΕΝΦΙΑ', v: 'δεν δηλώθηκε', kind: 'param' },
           r.expenses > 0 ? { k: 'Δαπάνες', v: feSigned(-r.expenses) } : { k: 'Δαπάνες', v: 'δεν δηλώθηκαν', kind: 'param' },
-          { k: 'Σου μένουν τον χρόνο', v: feSigned(r.net), kind: 'total' },
+          { k: 'Καθαρά τον χρόνο', v: feSigned(r.net), kind: 'total' },
         ]}/>
         {/* ΟΤΑΝ ΤΟ ΑΚΙΝΗΤΟ ΔΕΝ ΕΠΙΣΤΡΕΦΕΙ, ΔΕΝ ΓΡΑΦΕΤΑΙ ΑΡΙΘΜΟΣ. Η διαίρεση με
             αρνητικά καθαρά δίνει αρνητικά χρόνια, που τυπώνονται μια χαρά και

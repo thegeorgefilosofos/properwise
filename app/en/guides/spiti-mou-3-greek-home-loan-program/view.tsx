@@ -217,7 +217,7 @@ export default function Page() {
         'Payment limit: Bank of Greece Executive Committee Act 227/1/08.03.2024, in force from 1 January 2025.',
       ]}
       faq={FAQ} faqTitle={`What people ask about ${N3}`}
-      cta={{ title: 'The payment on your own loan', href: CALC, action: 'Calculate your mortgage payment',
+      cta={{ title: 'The payment on your own loan', href: CALC, action: 'Calculate the mortgage payment',
         body: 'Enter the amount, term and income. The calculator shows the payment, each year’s interest and how much loan fits the Bank of Greece limit.' }} />
   );
 }

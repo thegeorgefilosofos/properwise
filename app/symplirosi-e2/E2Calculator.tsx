@@ -67,7 +67,7 @@ export function E2Calculator({ today, cta }: { today: string; cta: ReactNode }) 
           <ToolSelect label={en ? E.type : 'Τύπος'} value={v.typos} onChange={x => set('typos', x)} options={propTypes}/>
           <ToolNumField id={ids.tm} label={en ? E.area : 'Επιφάνεια'} value={v.tm} onChange={x => set('tm', x)} unit={en ? E.sqm : 'τ.μ.'} mode="numeric"/>
           <ToolNumField id={ids.pososto} label={en ? E.share : 'Ποσοστό συνιδιοκτησίας'} value={v.pososto} onChange={x => set('pososto', x)} unit="%"
-            hint={en ? E.shareHint : 'Το ποσοστό σου, όπως στο Ε9. Ολόκληρο το ακίνητο: 100.'}/>
+            hint={en ? E.shareHint : 'Το ποσοστό ιδιοκτησίας, όπως στο Ε9. Ολόκληρο το ακίνητο: 100.'}/>
         </ToolFields>
       </Group>
       <Group title={en ? E.during : 'Τι έγινε μέσα στο έτος'}>
@@ -79,7 +79,7 @@ export function E2Calculator({ today, cta }: { today: string; cta: ReactNode }) 
             <ToolSeg label={en ? E.lease : 'Μίσθωση'} value={v.misthosi === 'commercial' ? 'commercial' : 'residential'} onChange={x => set('misthosi', x)}
               options={[{ value: 'residential', label: en ? E.residential : 'Κατοικίας' }, { value: 'commercial', label: en ? E.commercial : 'Επαγγελματική' }]}/>
             <ToolNumField id={ids.enoikio} label={en ? E.rent : 'Μηνιαίο μίσθωμα'} value={v.enoikio} onChange={x => set('enoikio', x)} unit="€"
-              hint={en ? E.rentHint : 'Όλο το μίσθωμα του ακινήτου, όχι μόνο το μερίδιό σου.'}/>
+              hint={en ? E.rentHint : 'Όλο το μίσθωμα του ακινήτου, όχι μόνο το μερίδιο.'}/>
             <ToolSelect label={en ? E.from : 'Από'} value={String(a)} onChange={x => set('apo', x)} options={months}/>
             <ToolSelect label={en ? E.to : 'Έως'} value={String(b)} onChange={x => set('eos', x)} options={months.filter(o => Number(o.value) >= a)}/>
           </>}

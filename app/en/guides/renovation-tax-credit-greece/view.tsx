@@ -176,7 +176,7 @@ export default function Page() {
         `Home Renovation (${ANAK}): ${kyaWithGazetteEn(ANAK_KYA)}, as amended by ${kyaWithGazetteEn(ANAK_KYA_AMEND)} and ${kyaWithGazetteEn(ANAK_KYA_AMEND2)} · a grant of ${ANAK_RATES} · the grant reaches ${ANAK_CAPS}, ${ANAK_OTHER}.`,
       ]}
       faq={FAQ} faqTitle="What people ask about the renovation tax credit"
-      cta={{ title: 'Your own renovation credit', href: '/en/renovation-tax-credit-calculator', action: 'Calculate your credit',
+      cta={{ title: 'Your own renovation credit', href: '/en/renovation-tax-credit-calculator', action: 'Calculate the credit',
         body: <>{`Enter labor, materials and, if you like, your tax for each year, and see the credit year by year. For what the renovation does to your yield, the `}<Link href="/en/rental-yield-calculator" className="lp-link" style={LINK}>rental yield calculator</Link>{` works it out the same way the ${PRODUCT_NAME} dashboard does.`}</> }} />
   );
 }

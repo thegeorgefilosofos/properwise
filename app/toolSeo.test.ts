@@ -111,7 +111,7 @@ function examples(html: string, path: string): { href: string; before: string }[
   const out: { href: string; before: string }[] = [];
   let last = 0;
   for (const m of html.matchAll(re)) {
-    if (!text(m[2]).includes('Άνοιξε το παράδειγμα')) continue;
+    if (!text(m[2]).includes('παράδειγμα') || !text(m[2]).includes('στον υπολογιστή')) continue;
     out.push({ href: unescape(m[1]), before: text(html.slice(last, m.index)) });
     last = (m.index ?? 0) + m[0].length;
   }

@@ -159,7 +159,7 @@ export default function Page() {
         <>{'Automatic finalization of the income tax return and every other deadline: '}<a href={AADE_CALENDAR_URL} {...EXT}>AADE tax calendar</a>.</>,
       ]}
       faq={FAQ} faqTitle="What people ask about paying ENFIA"
-      cta={{ title: 'Before you pay, check your amount', href: '/en/enfia-calculator', action: 'Check your amount',
+      cta={{ title: 'Before you pay, check your amount', href: '/en/enfia-calculator', action: 'Check the amount',
         body: 'Enter floor area, zone price, age and floor and compare the estimate with your assessment notice. The calculation runs on your device.' }} />
   );
 }

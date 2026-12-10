@@ -174,9 +174,9 @@ export default function Page() {
       <JsonLd data={jsonLd} />
       <PublicHeader current="odigos" />
 
-      <GuideMain rail={{ sections: Object.values(S), cta: { href: '/kathari-apodosi', action: 'Υπολόγισε την καθαρή απόδοσή σου' } }}>
+      <GuideMain rail={{ sections: Object.values(S), cta: { href: '/kathari-apodosi', action: 'Υπολογισμός της καθαρής απόδοσης' } }}>
         <div className="lp-eyebrow">Οδηγός</div>
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: 680, letterSpacing: '-0.035em',
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
         </h1>
@@ -231,7 +231,7 @@ export default function Page() {
           {`Ο φόρος ενός ακινήτου εξαρτάται από τα υπόλοιπα ενοίκιά σου: μετριέται στο οριακό σου κλιμάκιο. Το ίδιο διαμέρισμα, αν εισπράττεις ήδη ${feWhole(EX_OTHER_GROSS)} ακαθάριστα από άλλα ακίνητα (${feWhole(OTHER_TAXABLE)} φορολογητέα), περνά κυρίως στο κλιμάκιο ${ratePct(STACKED_MAIN.rate)}: ${STACKED_SPLIT}, δηλαδή ${feWhole(STACKED.tax)} φόρος αντί για ${feWhole(BASE.tax)}. Τα καθαρά πέφτουν στα ${feWhole(STACKED.net)} και η καθαρή απόδοση στο ${pctOf(STACKED.netYield)}. Γι’ αυτό δύο ιδιοκτήτες με πανομοιότυπο ακίνητο κρατούν διαφορετικά.`}
         </div>
 
-        <GuideCalcLink href="/kathari-apodosi" action="Υπολόγισε την καθαρή απόδοσή σου" />
+        <GuideCalcLink href="/kathari-apodosi" action="Υπολογισμός της καθαρής απόδοσης" />
 
         {/* 4. Απόσβεση */}
         <H2 {...S.payback} />
@@ -242,7 +242,7 @@ export default function Page() {
         {/* 5. Πηγές / νομική βάση */}
         <GuideSources over="5. Τεκμηρίωση" sources={SOURCES} />
 
-        <GuideCta title="Η καθαρή απόδοση του δικού σου ακινήτου" href="/kathari-apodosi" action="Υπολόγισε την καθαρή απόδοσή σου">
+        <GuideCta title="Η καθαρή απόδοση ενός συγκεκριμένου ακινήτου" href="/kathari-apodosi" action="Υπολογισμός της καθαρής απόδοσης">
           {`Στον υπολογισμό καθαρής απόδοσης βάζεις τα δικά σου νούμερα, με τον φόρο στο δικό σου κλιμάκιο. Με τον ίδιο τρόπο υπολογίζει και ο πίνακας ελέγχου του ${PRODUCT_NAME}.`}
         </GuideCta>
 

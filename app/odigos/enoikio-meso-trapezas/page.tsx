@@ -168,9 +168,9 @@ export default function Page() {
       <JsonLd data={jsonLd} />
       <PublicHeader current="odigos" />
 
-      <GuideMain rail={{ sections: Object.values(S), cta: { href: '/ypologismos-forou-enoikion', action: 'Υπολόγισε τον φόρο των ενοικίων σου' } }}>
+      <GuideMain rail={{ sections: Object.values(S), cta: { href: '/ypologismos-forou-enoikion', action: 'Υπολογισμός του φόρου ενοικίων' } }}>
         <div className="lp-eyebrow">Οδηγός</div>
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: 680, letterSpacing: '-0.035em',
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
         </h1>
@@ -263,7 +263,7 @@ export default function Page() {
           {`Τα ποσά υπολογίζονται με την κλίμακα ${FIRST_YEAR_NEW_BRACKETS}. Αν η κλίμακα αλλάξει για τα εισοδήματα του ${FIRST_YEAR_NEW_BRACKETS + 1}, αλλάζουν και τα ποσά. Αν έχεις κι άλλα ενοίκια, η έκπτωση που χάνεται φορολογείται στο δικό σου οριακό κλιμάκιο.`}
         </div>
 
-        <GuideCalcLink href="/ypologismos-forou-enoikion" action="Υπολόγισε τον φόρο των ενοικίων σου" />
+        <GuideCalcLink href="/ypologismos-forou-enoikion" action="Υπολογισμός του φόρου ενοικίων" />
 
         {/* 6. Βήματα */}
         <H2 {...S.steps} />
@@ -278,7 +278,7 @@ export default function Page() {
         {/* 7. Πηγές / νομική βάση */}
         <GuideSources over="7. Τεκμηρίωση" sources={SOURCES} />
 
-        <GuideCta title="Ο δικός σου φόρος ενοικίων" href="/ypologismos-forou-enoikion" action="Υπολόγισε τον φόρο των ενοικίων σου">
+        <GuideCta title="Ο φόρος ενοικίων ενός συγκεκριμένου ακινήτου" href="/ypologismos-forou-enoikion" action="Υπολογισμός του φόρου ενοικίων">
           {'Βάζεις το ενοίκιο και τους μήνες. Ο υπολογισμός γίνεται στη συσκευή σου.'}
         </GuideCta>
 

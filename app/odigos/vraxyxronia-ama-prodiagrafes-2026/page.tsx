@@ -151,7 +151,7 @@ const S = {
   monthly: { id: 'miniaies-ypochreoseis', over: '6. Κάθε μήνα', title: 'Οι μηνιαίες υποχρεώσεις' },
 } as const;
 
-const CTA = { href: '/vraxyxronia-i-makroxronia', action: 'Σύγκρινε βραχυχρόνια και μακροχρόνια' } as const;
+const CTA = { href: '/vraxyxronia-i-makroxronia', action: 'Σύγκριση βραχυχρόνιας και μακροχρόνιας' } as const;
 
 const taxGuideLink = (
   <Link href={TAX_GUIDE.href} className="lp-link" style={LINK_STYLE}>{TAX_GUIDE.title}</Link>
@@ -170,7 +170,7 @@ export default function Page() {
 
       <GuideMain rail={{ sections: Object.values(S), cta: CTA }}>
         <div className="lp-eyebrow">Οδηγός</div>
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: 680, letterSpacing: '-0.035em',
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
         </h1>
@@ -274,7 +274,7 @@ export default function Page() {
         {/* 7. Πηγές / νομική βάση */}
         <GuideSources over="7. Τεκμηρίωση" sources={SOURCES} />
 
-        <GuideCta title="Βραχυχρόνια ή μακροχρόνια;" href={CTA.href} action={CTA.action}>
+        <GuideCta title="Βραχυχρόνια ή μακροχρόνια μίσθωση" href={CTA.href} action={CTA.action}>
           {'Η σύγκριση δείχνει από ποια πληρότητα και πάνω συμφέρει η βραχυχρόνια, με το ΤΑΚΚ και τα τέλη μέσα στον υπολογισμό. Στις ζώνες της αναστολής έχει νόημα μόνο για ακίνητο που έχει ήδη ΑΜΑ και δεν μεταβιβάζεται εν ζωή.'}
         </GuideCta>
 

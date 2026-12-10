@@ -155,7 +155,7 @@ export default function Page() {
         <>{'Collecting rent through a bank: Article 210 of '}<a href={LAW_5222_PDF} target="_blank" rel="noopener noreferrer" hrefLang="el" className="lp-link" style={LINK}>Law 5222/2025 (Government Gazette A 134/28.07.2025)</a>{`; start postponed to ${BANK_FROM} by AADE Decision A.1187/2026.`}</>,
       ]}
       faq={FAQ} faqTitle="What people ask about rental income tax"
-      cta={{ title: 'Your own rental income tax', href: '/en/rental-income-tax-calculator', action: 'Calculate your tax',
+      cta={{ title: 'Your own rental income tax', href: '/en/rental-income-tax-calculator', action: 'Calculate the tax',
         body: 'Enter the rent and the months. The calculation runs on your device. ENFIA is calculated separately.' }} />
   );
 }

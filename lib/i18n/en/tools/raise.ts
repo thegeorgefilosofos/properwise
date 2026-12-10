@@ -85,7 +85,7 @@ export const RAISE_PAGE_EN = {
   title: 'Greek rent increase calculator: fixed rate or ELSTAT CPI',
   h1: 'Rent increase in Greece: a fixed rate or the CPI',
   description: (cap: string, year: number) =>
-    `The new rent under your lease clause or ELSTAT’s consumer price index, year by year, and the ${cap} cap on commercial leases in ${year}.`,
+    `The new rent under the lease clause or ELSTAT’s consumer price index, year by year, and the ${cap} cap on commercial leases in ${year}.`,
   lede: (cap: string) => `The new rent under the lease clause, year by year, with the ${cap} cap where it applies. ELSTAT is Greece’s statistics authority; its consumer price index (${CPI_EN}) is what most Greek leases tie increases to.`,
   indexLabel: 'The ELSTAT index',
   indexBadge: `ELSTAT ${CPI_EN}`,

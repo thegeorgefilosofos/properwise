@@ -23,15 +23,15 @@ export const MORTGAGE_EN = {
   rate: 'Interest rate', fixed: 'Fixed', floating: 'Floating',
   fixedRate: 'Fixed rate', margin: 'Bank margin',
   fixedHint: 'The nominal rate on the bank’s offer.',
-  euriborHint: 'The index in your contract, usually 3-month.',
+  euriborHint: 'The index in the loan contract, usually 3-month.',
   marginHint: 'The margin on the offer, above Euribor.',
   /** Η τιμή της αγοράς ως βοήθεια, όσο το πεδίο την κρατά. */
-  fixedMarket: (fact: MarketFact) => `Average rate on new mortgages fixed for over 1 year, ${monthOf(fact)}, ${SOURCE}. If your offer says something else, enter that.`,
-  euriborMarket: (fact: MarketFact) => `3-month Euribor, monthly average, ${monthOf(fact)}, ECB. If your offer says something else, enter that.`,
+  fixedMarket: (fact: MarketFact) => `Average rate on new mortgages fixed for over 1 year, ${monthOf(fact)}, ${SOURCE}. If the bank’s offer differs, that rate applies.`,
+  euriborMarket: (fact: MarketFact) => `3-month Euribor, monthly average, ${monthOf(fact)}, ECB. If the bank’s offer differs, that rate applies.`,
   marginMarket: (m: MortgageMarket): string | null => {
     const fl = freshFact(m.floating);
     if (!fl || !startRates(m).spread) return null;
-    return `New mortgages, floating or fixed for up to 1 year, ${f.fp(fl.value)} (${monthOf(fl)}, ${SOURCE}), minus Euribor. If your offer says something else, enter that.`;
+    return `New mortgages, floating or fixed for up to 1 year, ${f.fp(fl.value)} (${monthOf(fl)}, ${SOURCE}), minus Euribor. If the bank’s offer differs, that rate applies.`;
   },
   clampYears: (max: number) => `Maximum term ${max} years; calculated with ${max}.`,
   clampRate: (max: string) => `Maximum rate ${max}; calculated with ${max}.`,
@@ -39,7 +39,7 @@ export const MORTGAGE_EN = {
   pAmount: 'Amount', pFloating: 'Floating', notGiven: 'not given', pIncome: 'Net income', pDebts: 'Other payments',
   yearsOf: (n: string) => `${n} years`,
   needLoan: 'The payment needs an amount and a term.',
-  needFixed: 'Enter the rate on your offer to see the payment. You’ll find it on the bank’s offer or its rate sheet.',
+  needFixed: 'The payment is calculated from the rate on the offer, shown on the bank’s offer or its rate sheet.',
   needFloating: 'Enter Euribor and the bank’s margin to see the payment.',
   monthly: 'Monthly payment', totalInterest: 'Total interest',
   say: (m: string, i: string) => `Monthly payment ${m}. Total interest ${i}.`,
@@ -56,14 +56,14 @@ export const MORTGAGE_EN = {
   firstHint: (first: string, other: string) =>
     `All payments together up to ${first} of net income the first time; up to ${other} if you already own property or have had a mortgage.`,
   capNeedRate: 'The maximum loan uses the rate and term above. Fill those in first.',
-  capNeedIncome: 'Enter your net monthly income to see how large a loan fits.',
+  capNeedIncome: 'The loan limit is calculated from net monthly income.',
   upTo: 'Loan up to', payUpTo: 'Payment up to',
   sayCap: (l: string, p: string) => `Loan up to ${l}, with a payment up to ${p}.`,
   within: (loan: string, burden: string, share: string, limit: string) =>
-    `A loan of ${loan} needs ${burden} a month together with your other payments, or ${share} of income: within the ${limit} limit.`,
+    `A loan of ${loan} needs ${burden} a month together with other payments, or ${share} of income: within the ${limit} limit.`,
   overBy: (loan: string, burden: string, share: string, limit: string, over: string) =>
-    `A loan of ${loan} needs ${burden} a month together with your other payments, or ${share} of income: over the ${limit} limit by ${over} a month.`,
-  capNote: 'This is the maximum the debt-service-to-income limit allows, not an approval. The bank also checks your down payment, income stability and payment history.',
+    `A loan of ${loan} needs ${burden} a month together with other payments, or ${share} of income: over the ${limit} limit by ${over} a month.`,
+  capNote: 'This is the maximum the debt-service-to-income limit allows, not an approval. The bank also checks the down payment, income stability and payment history.',
   notLead: 'What it includes and what it doesn’t.',
   not: 'The payment uses the standard amortizing loan formula, the same every month for the whole term. It does not include application, valuation or lien registration fees, insurance premiums or changes in Euribor. To compare offers, look at the APR each offer states.',
 };
@@ -72,9 +72,9 @@ export const MORTGAGE_PAGE_EN = {
   title: (year: number) => `Greek mortgage calculator ${year}: payment, interest, how much you can borrow`,
   h1: 'Mortgage calculator for Greece: monthly payment and how much you can borrow',
   description: 'Monthly payment, total interest and the largest mortgage your income allows under the Bank of Greece limit. Market rates from the ECB. No sign-up.',
-  lede: 'Monthly payment and total interest for a fixed or floating rate, and the largest loan the Bank of Greece limit allows for your income.',
+  lede: 'Monthly payment and total interest for a fixed or floating rate, and the largest loan the Bank of Greece limit allows for a given income.',
   ctaTitle: 'Already have a mortgage?',
-  ctaBody: 'PROPERWISE keeps the loan with each property, tracks every payment and shows what the interest does to your yield.',
+  ctaBody: 'PROPERWISE keeps the loan with each property, tracks every payment and shows what the interest does to the yield.',
 };
 
 export function mortgageFaqEn(x: { first: string; other: string }) {

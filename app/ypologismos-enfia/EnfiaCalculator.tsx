@@ -229,7 +229,7 @@ export function EnfiaCalculator({ year, today, cta }: {
       }}>
         {!r || !ledger ? (
           <p style={{ margin: 0, fontSize: 14, color: 'var(--text-secondary)' }}>
-            {en ? E.empty : 'Συμπλήρωσε τετραγωνικά και τιμή ζώνης για να δεις την εκτίμηση.'}
+            {en ? E.empty : 'Η εκτίμηση εμφανίζεται με τα τετραγωνικά και την τιμή ζώνης.'}
           </p>
         ) : (
           <>
@@ -296,7 +296,7 @@ export function EnfiaCalculator({ year, today, cta }: {
                 κρατούν μόνο τα ποσά του φόρου. */}
             <ToolLedger rows={[
               { k: en ? E.value : 'Αντικειμενική αξία ακινήτου (εκτίμηση)', v: feAuto(r.value) },
-              r.own < 100 && { k: en ? E.yourShare(fpRate(r.own)) : `Το μερίδιό σου (${fpRate(r.own)})`, v: feAuto(r.share) },
+              r.own < 100 && { k: en ? E.yourShare(fpRate(r.own)) : `Μερίδιο ιδιοκτησίας (${fpRate(r.own)})`, v: feAuto(r.share) },
               { k: en ? E.zoneTax : 'Βασικός φόρος ζώνης', v: `${feRate(ENFIA_ZONE_TAX[r.zone] ?? 0)}/${en ? E.sqmUnit : 'τ.μ.'}`, kind: 'param' },
               { k: en ? E.floorCoef : 'Συντελεστής ορόφου', v: fn(enfiaFloorCoef(floor), 2), kind: 'param' },
               { k: en ? E.ageCoef : 'Συντελεστής παλαιότητας', v: fn(enfiaAgeCoef(age), 2), kind: 'param' },
@@ -328,14 +328,14 @@ export function EnfiaCalculator({ year, today, cta }: {
           <strong style={{ color: 'var(--text-primary)' }}>{E.notIncludedLead}</strong>{' '}{E.notIncluded(smallRelief)} {E.estimate}
         </p> : <p style={{ margin: 0, fontSize: 'var(--fs-base)', lineHeight: 1.65, color: 'var(--text-secondary)' }}>
           <strong style={{ color: 'var(--text-primary)' }}>Τι δεν περιλαμβάνει.</strong>{' '}
-          Η εκτίμηση αφορά <strong>ένα κτίσμα</strong> και θεωρεί τη συνολική σου
-          ακίνητη περιουσία <strong>ίση με αυτό</strong>. Αν έχεις κι άλλα ακίνητα, οικόπεδα
+          Η εκτίμηση αφορά <strong>ένα κτίσμα</strong> και θεωρεί τη συνολική
+          ακίνητη περιουσία <strong>ίση με αυτό</strong>. Με άλλα ακίνητα, οικόπεδα
           ή αποθήκες, η μείωση και η προσαύξηση αλλάζουν, οπότε το ποσό στο εκκαθαριστικό
           θα διαφέρει. Δεν περιλαμβάνει τις νόμιμες εκπτώσεις και απαλλαγές που προϋποθέτουν
           κριτήρια (χαμηλό εισόδημα, τρίτεκνοι, αναπηρία), την έκπτωση για ασφαλισμένη
           κατοικία{smallRelief && <>, {smallRelief}</>} ούτε τους ειδικούς συντελεστές
-          οικοπέδου και πρόσοψης. Αν δικαιούσαι κάποια έκπτωση ή απαλλαγή, έλεγξέ το με
-          τον λογιστή σου. <EstimateNote />
+          οικοπέδου και πρόσοψης. Το δικαίωμα σε έκπτωση ή απαλλαγή το επιβεβαιώνει
+          ο λογιστής. <EstimateNote />
         </p>}
       </div>
 

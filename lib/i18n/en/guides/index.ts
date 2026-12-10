@@ -93,7 +93,7 @@ export const GUIDE_SHELL_EN = {
   sourcesTitle: 'Legal basis and sources',
   faqOver: 'FAQ',
   calcOver: 'Calculate',
-  calcNote: 'With your own figures, no sign-up.',
+  calcNote: 'On the device, with no sign-up required.',
   related: 'More guides',
   disclaimer: 'This guide, like every linked calculator, is indicative. It is not an official AADE assessment, tax advice or a substitute for an accountant.',
   translated: 'Adapted in English from our Greek guide.',
