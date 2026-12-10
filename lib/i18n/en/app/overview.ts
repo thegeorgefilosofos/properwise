@@ -263,6 +263,8 @@ export const OVERVIEW_EN = {
     pending: 'pending',
     estimate: 'estimate',
     today: 'today', tomorrow: 'tomorrow', now: 'now',
+    /** Οι επικεφαλίδες των ομάδων ανά ημερομηνία (lib/home/agenda.ts, dueHeading). */
+    groups: { now: 'Now', none: 'No date', today: 'Today', tomorrow: 'Tomorrow', inDays: (n: number) => `In ${n}\u00a0days`, ago: (n: number) => (n === 1 ? '1\u00a0day ago' : `${n}\u00a0days ago`) },
     unit: (n: number, late: boolean) => (late ? (n === 1 ? 'day late' : 'days late') : (n === 1 ? 'day left' : 'days left')),
     /** Η κοινή προϋπόθεση των δόσεων του φόρου εισοδήματος (lib/home/agenda.ts, withCondition). */
     incomeCondition: 'Only if your tax return left tax to pay that you didn’t settle in one payment.',

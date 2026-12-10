@@ -5,6 +5,7 @@
 // Τι παίρνει η Νόα από τη σελίδα, πώς μοιάζει ένα μήνυμα και μια ενέργεια,
 // οι μικροί βοηθοί κειμένου και η γεωμετρία του πλωτού κουμπιού.
 // ═══════════════════════════════════════════════════════════════════════════
+import type { NoaSource, NoaCalcRow } from './NoaSources'
 import { feAuto, feOr } from '@/components/Theme'
 import { type Memory, type AssistantAction, NAV_MAP } from '../assistantPersona'
 import type { ReconcileQuestion } from '../scanDoc'
@@ -59,7 +60,31 @@ export interface Props {
   assistantLocked?: boolean;
 }
 export type Action = AssistantAction;
-export interface Msg { role: 'user' | 'assistant'; text: string; action?: Action; }
+
+/**
+ * ΟΙ ΜΟΝΕΣ ΕΝΕΡΓΕΙΕΣ ΠΟΥ ΤΡΕΧΟΥΝ ΧΩΡΙΣ ΠΑΤΗΜΑ. Καμία δεν γράφει στη βάση:
+ * το `go` αλλάζει καρτέλα, το `scan` ανοίγει τη σάρωση (η καταχώρηση θέλει
+ * δικό της πάτημα εκεί), το `reach` φτιάχνει μόνο ένα μήνυμα με σύνδεσμο που
+ * ανοίγει το μέσο όταν το πατήσει ο χρήστης (useAssistantActions.reachContact).
+ *
+ * ΛΙΣΤΑ ΑΔΕΙΑΣ, ΟΧΙ ΑΠΑΓΟΡΕΥΣΗΣ. Στη φωνή η δαπάνη, το «πληρώθηκε», η
+ * εκκρεμότητα, το ραντεβού και η επαφή γράφονταν χωρίς κανένα πάτημα μόλις
+ * τελείωνε η εκφώνηση (έλεγχος 10/12/2026). Μια νέα ενέργεια που δεν είναι
+ * εδώ θέλει επιβεβαίωση, χωρίς να τη θυμηθεί κανείς. Ο φύλακας
+ * `scripts/guard-noa-tap.mjs` κρατά κάθε κλήση του `runAction` έξω από
+ * χειριστή πατήματος πίσω από αυτόν τον έλεγχο.
+ */
+const RUNS_WITHOUT_TAP: ReadonlySet<Action['type']> = new Set<Action['type']>(['go', 'scan', 'reach']);
+export const runsWithoutTap = (a?: Action | null): a is Action => !!a && RUNS_WITHOUT_TAP.has(a.type);
+
+/** Ενέργεια της φωνής που περιμένει «Επιβεβαίωση» ή «Ακύρωση» στην οθόνη. */
+export interface PendingConfirm { action: Action; index: number }
+/**
+ * Ενα μήνυμα της συνομιλίας. Τα `sources` και `calc` είναι οι παραπομπές και ο
+ * υπολογισμός της απάντησης (NoaSources.tsx). Σήμερα ο διακομιστής δεν τα
+ * στέλνει, οπότε μένουν άδεια και δεν αποδίδεται τίποτα.
+ */
+export interface Msg { role: 'user' | 'assistant'; text: string; action?: Action; sources?: NoaSource[]; calc?: NoaCalcRow[]; }
 // Το prompt της αναγνώρισης αντικειμένου από φωτογραφία ζει στον διακομιστή
 // (lib/assistant/purposePrompts.ts, σκοπός `assistant_item`).
 // Ελαφρύ ευρετήριο πελατών, ώστε να βρίσκει από όνομα/τηλέφωνο/ΑΦΜ.

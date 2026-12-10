@@ -2,19 +2,19 @@
   "σημείωση": "Παράγεται από το npm run tools:stamp. Μην το γράφεις με το χέρι. Το φυλάει ο scripts/guard-tool-updated.mjs. updated: null = δεν έχει οριστεί ημερομηνία περιεχομένου· ισχύει ο έλεγχος των ορίων.",
   "tools": {
     "/kathari-apodosi": {
-      "hash": "41b990753b1e082a",
+      "hash": "c72f7edfdb57bf32",
       "updated": "2026-10-20"
     },
     "/vraxyxronia-i-makroxronia": {
-      "hash": "fb9e1d6e22fe66a6",
-      "updated": null
+      "hash": "62c94c483e1a3f7c",
+      "updated": "2026-12-10"
     },
     "/ypologismos-enfia": {
       "hash": "79bcb69fae2b4068",
       "updated": "2026-12-07"
     },
     "/ypologismos-forou-enoikion": {
-      "hash": "13390f040e4f5dff",
+      "hash": "6c09262b28d113c5",
       "updated": "2026-10-20"
     }
   }

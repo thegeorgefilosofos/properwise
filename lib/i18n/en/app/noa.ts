@@ -12,6 +12,7 @@ import { APP_FMT } from '@/lib/i18n/en/app/format';
 import { ASSISTANT_NAME_EN as NOA, AI_DISCLOSURE_EN } from '@/lib/i18n/en/noa';
 import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
 import type { OpenerContext } from '@/lib/assistant/openers';
+import { confirmOnScreen } from '@/lib/assistant/identity';
 
 const f = APP_FMT;
 const MAX = 4;
@@ -57,17 +58,22 @@ function greeting(ctx: OpenerContext | null = {}): string {
   const knows = has(ctx.monthlyRent) || has(ctx.expensesYtd) || !!ctx.hasLoan || has(ctx.enfia) || (ctx.openTasks ?? 0) > 0;
   const scope = many ? `your ${f.fn(ctx.propertyCount as number)} properties` : name ? `“${name}”` : 'your property';
   if (!knows) return `Hi, I’m ${NOA}. Once you enter the first details for ${scope}, I’ll answer based on them. Ask me what to enter first.`;
-  return `Hi. Ask me about ${scope}.`;
+  return `Questions about ${many ? `the ${f.fn(ctx.propertyCount as number)} properties` : name ? `“${name}”` : 'the property'}.`;
 }
 
 export const NOA_EN = {
   name: NOA,
   openers,
   greeting,
-  tagline: 'Answers with your own data',
+  tagline: 'From the account’s data',
+  sourceSheetSub: `The record ${NOA} used`,
+  orb: {
+    label: { idle: 'Ready', listening: 'Listening', thinking: 'Thinking', responding: 'Responding' },
+    announce: { idle: '', listening: `${NOA} is listening`, thinking: `${NOA} is thinking`, responding: '' },
+  },
   disclosure: [`${AI_DISCLOSURE_EN} It can make mistakes.`, 'Amounts for taxes and loans are indicative.'] as [string, string],
   askCta: `Ask ${NOA}`,
-  placeholder: 'Write your question',
+  placeholder: 'Write a question',
   openersLabel: 'Suggested questions',
   openAria: `Ask ${NOA} · open the chat`,
   speaking: `${NOA} is speaking…`,
@@ -79,10 +85,21 @@ export const NOA_EN = {
   voiceOff: 'Turn off voice mode',
   voiceOn: 'Voice mode (speak freely)',
   voiceLabel: 'Voice mode',
+  voice: {
+    view: `Voice chat with ${NOA}`,
+    start: 'Voice chat',
+    mute: 'Mute microphone',
+    unmute: 'Unmute microphone',
+    end: 'End voice chat',
+    muted: 'Microphone is muted',
+    confirmNeeded: confirmOnScreen(true),
+    confirm: 'Confirm',
+    cancel: 'Cancel',
+  },
   listening: 'Listening',
   stop: 'Stop',
   planTitle: `“${PLAN_COPY_EN.solo.name}” plan`,
-  planBody: `${NOA} answers with your own figures, reads bills and reminds you of deadlines.`,
+  planBody: `${NOA} answers with the account’s figures, reads bills and sends deadline reminders.`,
   planPrice: (price: string, questions: number) => `${price} a month · ${f.fn(questions)} questions`,
   seePlan: 'See the plan',
   actions: {

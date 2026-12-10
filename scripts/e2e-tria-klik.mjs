@@ -163,7 +163,7 @@ const TASKS = [
     run: async ({ page, tap }) => {
       // ΤΟ ΒΗΜΑ ΑΛΛΟΥ ΑΚΙΝΗΤΟΥ ΔΕΝ ΕΙΝΑΙ ΠΙΑ ΚΟΥΜΠΙ ΤΗΣ ΚΟΡΥΦΗΣ (σχέδιο 9): ζει
       // στη σειρά «Η χρονιά σου», που ανοίγει με ένα πάτημα. Τρία, στο ταβάνι.
-      await tap(page.getByRole('button', { name: /Η χρονιά σου:/ }), 'σειρά «Η χρονιά σου» της αρχικής');
+      await tap(page.getByRole('button', { name: /Φορολογική χρονιά:/ }), 'σειρά «Η χρονιά σου» της αρχικής');
       await tap(page.getByRole('button', { name: /Ακίνητο 2: .*χωρίς είσπραξη/ }), 'βήμα «Ακίνητο 2: … χωρίς είσπραξη»');
       await tap(page.getByRole('button', { name: 'Πληρώθηκε', exact: true }), '«Πληρώθηκε» στην κάρτα του μισθωτή');
     },
@@ -181,7 +181,7 @@ const TASKS = [
     // ήδη αποδεχτεί· η πρώτη αποδοχή είναι μία φορά και δεν είναι αυτή η δουλειά.
     id: 'bank', name: 'Το ενοίκιο ήρθε στην τράπεζα: ανέβασε την κίνηση', cap: 4, dpa: true,
     run: async ({ page, tap, pick }) => {
-      await tap(page.getByRole('button', { name: /Η χρονιά σου:/ }), 'σειρά «Η χρονιά σου» της αρχικής');
+      await tap(page.getByRole('button', { name: /Φορολογική χρονιά:/ }), 'σειρά «Η χρονιά σου» της αρχικής');
       await tap(page.getByRole('button', { name: /Ακίνητο 2: .*χωρίς είσπραξη/ }), 'βήμα «Ακίνητο 2: … χωρίς είσπραξη»');
       await pick(page.getByRole('button', { name: 'Ανέβασε κίνηση τράπεζας' }), '«Ανέβασε κίνηση τράπεζας»');
     },
@@ -240,7 +240,7 @@ const TASKS = [
     id: 'airbnb-csv', name: 'Πέρασε το CSV του Airbnb', cap: 3,
     run: async ({ page, tap, pick, withFile }) => {
       withFile({ name: 'airbnb.csv', mimeType: 'text/csv', buffer: Buffer.from(AIRBNB_CSV) });
-      await pick(page.getByRole('button', { name: 'Ανέβασε CSV Airbnb' }), '«Ανέβασε CSV Airbnb» (κάρτα «Τι δηλώνεις»)');
+      await pick(page.getByRole('button', { name: 'Εισαγωγή CSV Airbnb' }), '«Εισαγωγή CSV Airbnb» (κάρτα «Δηλώσεις του μήνα»)');
       await tap(page.getByRole('dialog').getByRole('button', { name: 'Καταχώρηση' }), '«Καταχώρηση» μετά την προεπισκόπηση');
     },
     done: async ({ writes }) => (await writes()).some(w => /^(update|insert):client_stays$/.test(w)),

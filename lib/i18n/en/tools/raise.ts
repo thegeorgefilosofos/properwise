@@ -6,6 +6,7 @@
 // έρχεται ως όρισμα από τον κώδικα που το ορίζει, γραμμένο με fmtFor('en')
 // από τον υπολογιστή ή τη σελίδα.
 // ═══════════════════════════════════════════════════════════════════════════
+import { notYetPublishedEn } from '@/lib/legal/nextYear';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const;
 
@@ -109,7 +110,7 @@ export function raiseFaqEn(x: {
     },
     {
       q: `What applies to commercial leases in ${x.year}?`,
-      a: `For existing commercial leases under Presidential Decree 34/1995, an increase between ${x.capFrom} and ${x.capTo} cannot exceed ${x.cap} of the ${x.year - 1} rent. With a rent of ${x.com.rent} and a ${x.com.pct} clause, the new rent is ${x.com.to}, not ${x.com.uncapped}. The following year the clause applies to the rent that remained: ${x.com.next}. The cap does not apply to a new lease signed in ${x.year} or to landlords the law exempts.`,
+      a: `For existing commercial leases under Presidential Decree 34/1995, an increase between ${x.capFrom} and ${x.capTo} cannot exceed ${x.cap} of the ${x.year - 1} rent. With a rent of ${x.com.rent} and a ${x.com.pct} clause, the new rent is ${x.com.to}, not ${x.com.uncapped}. ${notYetPublishedEn(x.year + 1)} The cap does not apply to landlords the law exempts and, by the prevailing reading, to a new lease signed in ${x.year}.`,
     },
     {
       q: `Which ${CPI_EN} figure do I use?`,

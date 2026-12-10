@@ -42,7 +42,7 @@ const DOCS: Record<string, string> = {
   expenses: 'Summary of the year’s expenses',
   e1_residence: 'Main residence details for form E1',
   e2: 'Form E2, the schedule of property income',
-  e2_prefilled: 'Your pre-filled form E2, printed',
+  e2_prefilled: 'Printed copy of the pre-filled E2',
   lease_declaration: 'Lease declaration',
   lease_contract: 'Signed lease',
   rent_receipts: 'Rent receipts or bank transactions',
@@ -530,9 +530,9 @@ export const ACCOUNTING_EN = {
   /** Η εικόνα του μετρητή (YearReadyMeter). */
   meter: {
     label: 'Ready for your accountant',
-    yours: 'Your year',
+    yours: 'Tax year',
     ring: (done: number, total: number) => `${f.fn(done)} of ${f.fn(total)} ready`,
-    yourYear: (headline: string) => `Your year: ${headline}`,
+    yourYear: (headline: string) => `Tax year: ${headline}`,
     more: (n: number) => `${f.fn(n)} more`,
     /** Τα βήματα άλλων ακινήτων, μαζεμένα σε μία γραμμή στην αρχική. */
     othersNeed: (n: number) => n === 1 ? '1 property needs attention' : `${f.fn(n)} properties need attention`,
