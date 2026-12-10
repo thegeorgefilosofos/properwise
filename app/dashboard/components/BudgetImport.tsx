@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { readSheetAsCsv, SheetError } from '@/lib/core/readSheet';
+import { SheetError } from '@/lib/core/readSheet';
+import { csvFileText } from '@/lib/core/csvFile';
 import { createClient } from '@/lib/supabase/client';
 import * as expenses from '@/lib/data/expenses';
 import { T, TT, feAuto, Btn, LinkBtn, SelectBox } from '@/components/Theme';
@@ -68,8 +69,8 @@ export default function BudgetImport({ propertyId, userId = '', cats = CATS, onI
     setErr(''); setBusy(true); setFileName(file.name);
     try {
       // ΤΟ ΞΕΝΟ ΦΥΛΛΟ ΔΙΑΒΑΖΕΤΑΙ ΣΕ ΑΛΛΟ ΔΩΜΑΤΙΟ (lib/core/readSheet.ts).
-      const isExcel = /\.(xlsx|xls)$/i.test(file.name);
-      const text = isExcel ? await readSheetAsCsv(file) : await file.text();
+      // Το CSV με την κωδικοσελίδα του: όχι μόνο UTF-8 (lib/core/csvFile.ts).
+      const text = await csvFileText(file);
       const parsed = parseCSV(text).filter(t => t.debit);   // μόνο έξοδα (όχι πιστώσεις/έσοδα)
       const mapped: Row[] = parsed.map(t => {
         const r = importRow(t.category, `${t.matched} ${t.description}`);

@@ -37,6 +37,8 @@ import { DPA_HREF } from '@/lib/legal/dpa';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { NAV_LABELS } from '@/lib/nav/labels';
 import { readFileSync } from 'node:fs';
+import { bracketsSentence } from '@/lib/facts/taxLimits';
+import { RENTAL_TAX_BRACKETS_2026 } from '@/lib/billing/greekTax';
 import { LEVEL_LABEL, LEVEL_HINT, LEVELS, ROLE_LABEL, ROLES, undoDaysFrom } from '@/lib/data/firms';
 import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
 import { PRO_PAID_TIER, REFERRAL_COMP_CAP_MONTHS, REWARDS_MERGE_LINE } from '@/lib/referral/referral';
@@ -834,6 +836,15 @@ ok('κενό → undefined', normalizeBookTime('') === undefined);
   ok('gating: upsell text stripped', !/\[\[/.test(r.clean));
 }
 
+// ── Η ΚΛΙΜΑΚΑ ΤΩΝ ΕΝΟΙΚΙΩΝ ΑΠΟ ΤΑ ΚΛΙΜΑΚΙΑ, ΟΧΙ ΜΕ ΤΟ ΧΕΡΙ (10/12/2026) ─────
+// Η διάκριση παθητικών ενοικίων και επιχείρησης έγραφε «15% έως 12.000€, 25%
+// από 12.000–24.000…» με το χέρι. Αν αλλάξει ο νόμος, η Νόα θα έλεγε την
+// περσινή κλίμακα δίπλα σε υπολογισμούς με τη νέα.
+{
+  const t = KNOWLEDGE_PACKS.tax;
+  ok('κλίμακα άρθρου 40: η πρόταση από τα κλιμάκια', t.includes(`ΚΛΙΜΑΚΑ ΑΚΙΝΗΤΩΝ (άρθρο 40): ${bracketsSentence(RENTAL_TAX_BRACKETS_2026)}`));
+  ok('κλίμακα άρθρου 40: χωρίς τη χειρόγραφη φράση', !t.includes('25% από 12.000–24.000'));
+}
 // ── report ───────────────────────────────────────────────────────────────────
 // ── Ο ΒΟΗΘΟΣ ΞΕΡΕΙ ΤΙΣ ΣΥΝΔΡΟΜΕΣ ΚΑΙ ΤΟΝ ΤΟΠΟ ΠΑΡΟΧΗΣ ──────────────────────
 // «Πληρώνω το Netflix, εκπίπτει;» είναι φορολογική ερώτηση, όσο καθημερινά κι

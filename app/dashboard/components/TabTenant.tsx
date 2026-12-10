@@ -873,6 +873,8 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
                       // Μόνο όταν υπάρχει οφειλή: «Ληξιπρόθεσμα 0,00€» δεν λέει τίποτα.
                       ...(od?[{ label:E?E.strip.overdue:'Ληξιπρόθεσμα', value:fmt(od.amount), tone:'negative' as const }]:[]),
                     ]} />
+                    {/* Το ίδιο ποσό με τα «Ανείσπρακτα» της Λογιστικής (e2e:samenum:dash). */}
+                    {od&&<span hidden data-fact="rent-overdue" data-fact-value={fmt(od.amount)}/>}
                     {tapByTenant.has(t.id)&&<RentTap tap={tapByTenant.get(t.id)!} onPaid={()=>{ void payTap(t,tapByTenant.get(t.id)!); }}
                       onDetails={()=>{ setOpenId(t.id); setDossierTab('lease'); }}/>}
                     {/* ΤΟ ΡΑΝΤΕΒΟΥ ΤΗΣ ΑΝΑΠΡΟΣΑΡΜΟΓΗΣ ΛΕΓΕΤΑΙ. Το «Μηνιαίο ενοίκιο» από

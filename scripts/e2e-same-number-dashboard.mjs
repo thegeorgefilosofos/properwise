@@ -97,6 +97,34 @@ for (const v of VIEWS) {
       places.every(p => p.value != null && hund(p.value) === want && Number.isFinite(want)),
       places.map(p => `${p.screen}: ${p.value ?? '(κενό)'}`).join(' · '));
   }
+  // ── Η ΚΟΡΥΦΗ ΤΗΣ ΕΠΙΣΚΟΠΗΣΗΣ ΕΙΝΑΙ ΤΟ ΑΘΡΟΙΣΜΑ ΤΩΝ ΜΕΡΩΝ ΤΗΣ (10/12/2026) ──
+  // Το «Καθαρό» της κορυφής αφαιρούσε και την προμήθεια των διαμονών, που
+  // κανένα πλακίδιο δεν έδειχνε: έσοδα − δαπάνες − φόρος δεν έβγαινε ποτέ ο
+  // αριθμός από πάνω. Τώρα κάθε μέρος έχει το σημάδι του και ο έλεγχος κάνει
+  // την αφαίρεση σε λεπτά, με πρόσημο.
+  {
+    const val = n => by.overview.find(f => f.name === n)?.value ?? null;
+    const signed = t => { const c = hund(t); return /[−-]/.test(String(t ?? '')) ? -c : c; };
+    const hero = val('net-year'), tile = val('net-year-tile');
+    const parts = { 'income-year': val('income-year'), 'expenses-year': val('expenses-year'), 'fees-year': val('fees-year'), 'tax-year': val('tax-year') };
+    const sum = hund(parts['income-year']) - hund(parts['expenses-year']) - hund(parts['fees-year']) - hund(parts['tax-year']);
+    table.push({ view: v.name, what: 'καθαρό κορυφής = έσοδα − δαπάνες − προμήθειες − φόρος', screen: SCREENS.overview, value: `${hero} = ${Object.values(parts).join(' − ')}` });
+    ok(`${v.name}: το καθαρό της κορυφής ισούται με τα μέρη του`,
+      hero != null && Object.values(parts).every(x => x != null) && signed(hero) === sum,
+      `κορυφή ${hero} · ${Object.entries(parts).map(([k, x]) => `${k} ${x}`).join(' · ')} · άθροισμα ${sum / 100}`);
+    ok(`${v.name}: το καθαρό της κορυφής ίδιο με το πλακίδιο «Καθαρό έτους»`, hero != null && hero === tile, `κορυφή ${hero} · πλακίδιο ${tile}`);
+  }
+  // ── ΤΑ ΑΝΕΙΣΠΡΑΚΤΑ ΤΗΣ ΛΟΓΙΣΤΙΚΗΣ = ΤΑ ΛΗΞΙΠΡΟΘΕΣΜΑ ΤΗΣ ΚΑΡΤΑΣ ΤΟΥ ΜΙΣΘΩΤΗ ──
+  // Η Λογιστική μετρούσε και τις δόσεις που δεν έχουν λήξει (lib/rent/due.ts):
+  // «Ανείσπρακτα» τεσσάρων μηνών δίπλα σε κάρτα μισθωτή με τρεις ληξιπρόθεσμες.
+  {
+    const acc = await factsOf(ctx, 'accounting-owner');
+    const ten = await factsOf(ctx, 'tenant');
+    const un = acc.find(f => f.name === 'rent-uncollected')?.value ?? null;
+    const od = ten.find(f => f.name === 'rent-overdue')?.value ?? null;
+    table.push({ view: v.name, what: 'ανείσπρακτα ενοίκια (p1, ληγμένες δόσεις)', screen: 'Λογιστική · Ενοικιαστές', value: `${un} · ${od}` });
+    ok(`${v.name}: ανείσπρακτα της Λογιστικής ίδια με τα ληξιπρόθεσμα του μισθωτή`, un != null && hund(un) === hund(od), `Λογιστική ${un} · Ενοικιαστές ${od}`);
+  }
   // ── Η ΔΙΑΦΟΡΑ ΘΕΛΕΙ ΟΝΟΜΑ ──────────────────────────────────────────────
   // Η καθαρή που δείχνουν οι Αποδόσεις (με εκτιμήσεις) απέναντι στην ίδια μόνο με καταγραφές.
   const roiNet = await (async () => {

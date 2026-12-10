@@ -230,7 +230,8 @@ export const OVERVIEW_EN = {
   hero: {
     tax: (y: number) => `Rental income tax ${y}`,
     enfia: (y: number) => `ENFIA ${y}`,
-    net: (y: number) => `Net ${y}, with what we know today`,
+    net: (y: number) => `Net ${y} (full-year estimate)`,
+    parts: { income: 'Income', expenses: 'Expenses', fees: 'Fees', tax: 'Tax', net: 'Net' },
     expenses: (y: number) => `Expenses ${y}`,
     enfiaMissing: 'Enter the ENFIA from your assessment notice',
     rentMissing: 'The rent is missing',

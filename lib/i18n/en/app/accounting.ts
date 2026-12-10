@@ -180,6 +180,7 @@ const TAX_EN = {
     + (p.overview ?? '')
     + ' The tax is calculated for one taxpayer.',
   statement: 'Income statement',
+  notYetDue: (year: number) => `Due by 31/12/${year}`,
   line: statementLine,
   viaBank: ['Rent is collected ', 'through a bank', '.'],
   bankRule: (from: string, rate: string) => `From ${from} (Law 5222/2025, Article 210; in force with AADE Decision A.1187/2026), residential rent must be collected by bank or electronic payment (deposit, IRIS, transfer). With cash you lose the ${rate} standard deduction and are taxed on 100% of the rent. For the 2025 and 2026 tax years the deduction applies however the rent is collected.`,

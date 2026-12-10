@@ -404,6 +404,7 @@ export const LOAN_EN = {
   favoursRenting: 'Favours renting',
   instalmentResilienceToA: 'Instalment resilience to a rate rise, interactive',
   instalmentLimit: 'Instalment limit',
+  stressSource: (pct: string, income: string) => `Limit: ${pct} of monthly income ${income}`,
   withinTheInstalmentLimit: 'Within the instalment limit',
   aboveTheInstalmentLimit: 'Above the instalment limit',
   // ── loan/SavedLoans.tsx ──

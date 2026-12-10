@@ -26,6 +26,10 @@ const MUT_WF = '.github/workflows/__mut_backup_logs__.yml'
 const wfRun = (body) => `name: m\non: workflow_dispatch\njobs:\n  m:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n${body.split('\n').map(l => `          ${l}`).join('\n')}\n`
 
 export const MUTATIONS = {
+  // Η κλίμακα ενοικίων με το χέρι στην οδηγία της Νόας, όπως ήταν ως τις 10/12/2026.
+  'rental-brackets-prose': { file: 'app/dashboard/components/assistantPersona.ts',
+    from: '(άρθρο 40): ${bracketsSentence(RENTAL_TAX_BRACKETS_2026)} (εισοδήματα από ${FIRST_YEAR_NEW_BRACKETS}).',
+    to: '(άρθρο 40): 15% έως 12.000€, 25% από 12.000–24.000, 35% από 24.000–36.000, 45% άνω των 36.000.' },
   // Το `.limit(2000)` του προγραμματιστή της ουράς, ξαναφερμένο: ο διακομιστής το κόβει στις 1.000.
   // Το κλειδί του λογιστή σε log: ακριβώς το σφάλμα του guard-mydata-key.
   // Ε2 (24/11/2026), Ε2β (7/12/2026): κάθε κανόνας χωριστά. Το κλειδί σε log, σε αποθήκευση του

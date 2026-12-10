@@ -102,10 +102,22 @@ function findCol(headers: string[], keys: string[], skip: (i: number) => boolean
 interface Columns { di: number; desc: number; ai: number; debit: number; credit: number }
 
 function findColumns(headers: string[]): Columns {
-  const isDate = (i: number) => matches(headers[i], DATE_KEYS)
+  // ── ΣΚΕΤΗ «ΑΞΙΑ» ΔΙΠΛΑ ΣΕ «ΠΟΣΟ» ΕΙΝΑΙ ΗΜΕΡΟΜΗΝΙΑ (10/12/2026) ──────────
+  // Το «αξία» είναι και κλειδί ποσού και σημάδι ημερομηνίας αξίας. Με
+  // «Ημερομηνία;Αξία;Περιγραφή;Ποσό» το «Αξία» και το «Ποσό» ταίριαζαν και τα
+  // δύο ακριβώς στο ποσό, νικούσε το αριστερότερο και το ποσό διαβαζόταν από
+  // ημερομηνία: μηδέν κινήσεις. Η στήλη αξίας είναι ημερομηνία όταν το λέει η
+  // επικεφαλίδα («Ημερομηνία Αξίας») ή όταν τα χρήματα έχουν ήδη άλλη στήλη
+  // (ποσό, χρέωση, πίστωση). Μόνη στήλη χρημάτων με όνομα «Αξία» μένει ποσό.
+  const otherMoney = (i: number) => headers.some((h, j) => j !== i && !matches(h, DATE_KEYS) &&
+    ((matches(h, AMOUNT_KEYS) && !matches(h, VALUE_DATE_KEYS)) || matches(h, DEBIT_KEYS) || matches(h, CREDIT_KEYS)))
+  const isValueDate = (i: number) => matches(headers[i], VALUE_DATE_KEYS) &&
+    (matches(headers[i], DATE_KEYS) || otherMoney(i))
+  const isDate = (i: number) => matches(headers[i], DATE_KEYS) || isValueDate(i)
   // Ημερομηνία συναλλαγής πρώτα· η ημερομηνία αξίας μόνο αν δεν υπάρχει άλλη.
   let di = findCol(headers, DATE_KEYS, i => matches(headers[i], VALUE_DATE_KEYS))
   if (di < 0) di = findCol(headers, DATE_KEYS)
+  if (di < 0) di = headers.findIndex((_, i) => isValueDate(i))
   // Ούτε η περιγραφή παίρνει στήλη χρημάτων: το «Ποσό Συναλλαγής» είναι ποσό.
   // ΔΥΟ ΠΕΡΑΣΜΑΤΑ. Πρώτα μόνο στήλες χωρίς καμία λέξη χρημάτων, όπως πάντα.
   // Αν δεν υπάρχει τέτοια, μια στήλη με λέξη χρημάτων γίνεται περιγραφή όταν η
