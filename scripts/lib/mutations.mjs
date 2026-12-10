@@ -548,9 +548,9 @@ export const MUTATIONS = {
     // Η νέα αρχική (06/12/2026) δεν έχει scrollytelling: ο φύλακας ψάχνει τότε
     // sticky μέσα σε ενότητα `lp-reveal`. Το δόλωμα καρφιτσώνει την ετικέτα κάθε
     // ενότητας με οθόνη.
-    { file: 'app/page.tsx',
-      from: '<p className="hm-over">{f.over}</p>',
-      to: '<p className="hm-over" style={{ position: \'sticky\', top: 72 }}>{f.over}</p>' },
+    { file: 'app/HomeLanding.tsx',
+      from: '<p className="hm-over">{c.steps.over}</p>',
+      to: '<p className="hm-over" style={{ position: \'sticky\', top: 72 }}>{c.steps.over}</p>' },
   ] },
   'silent-reads': { every: [
     { add: 'lib/core/__mut__.ts', content: "export async function load(sb: { from: (t: string) => { select: (c: string) => Promise<{ data: unknown[] | null }> } }) {\n  const { data } = await sb.from('bills').select('*')\n  return data\n}\n" },
