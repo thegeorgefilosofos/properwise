@@ -4080,30 +4080,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
    όνομα, το σημείο δηλώνει τι κάνει· και όταν κάποτε αλλάξει η βασική
    γραμματοσειρά, αλλάζουν δύο γραμμές εδώ αντί για σαράντα εννέα σημεία. */
 .po-lead-ico { flex-shrink: 0; margin-top: 1px; }
-/* ═══ ΣΥΝΔΕΣΗ, ΕΓΓΡΑΦΗ, ΕΠΑΝΑΦΟΡΑ: ΔΥΟ ΣΤΗΛΕΣ ΠΟΥ ΖΥΓΙΖΟΥΝ ═══════════════════
-   Σε 1920 το πάνελ είχε το σώμα του κολλημένο πάνω και τη φόρμα των 400
-   κεντραρισμένη σε στήλη 1050: δύο ύψη εκκίνησης, δύο κλίμακες. Τώρα και οι
-   δύο κεντράρονται στο ίδιο ύψος και μεγαλώνουν μαζί με την οθόνη.
-   Η επικεφαλίδα κρατά τον κανόνα των δύο γραμμών (βλ. AuthAside): θέλει
-   13,09 φορές το μέγεθός της και το μέτρο της ομάδας είναι 600, άρα ταβάνι 44. */
-.auth-aside-body { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: center; max-width: 600px; }
-/* Η γραμμή της υποσημείωσης στο ίδιο μέτρο με το σώμα: αλλιώς δύο δεξιές άκρες. */
-.auth-aside-foot { max-width: 600px; }
-.auth-aside-h { font-size: clamp(20px, calc(calc(3.35vw / var(--zoom, 1)) - 7.2px), 38px); }
-.auth-aside-sub { font-size: 15px; }
-.auth-aside-pillars { gap: 24px; }
-.auth-aside-pl { font-size: 14px; }
-.auth-aside-pt { font-size: 13px; }
+/* Το πλάτος της φόρμας σύνδεσης, εγγραφής και επαναφοράς. */
 .auth-form { width: 100%; max-width: 400px; }
 /* 460 από τα 768: η γραμμή των Όρων στα 12px θέλει 452 (app/login/page.tsx). */
 @media (min-width: 768px) { .auth-form { max-width: 460px; } }
-@media (min-width: 1440px) {
-  .auth-aside-h { font-size: clamp(38px, calc(calc(2.2vw / var(--zoom, 1)) + 2px), 44px); }
-  .auth-aside-sub { font-size: 17px; }
-  .auth-aside-pillars { gap: 28px; }
-  .auth-aside-pl { font-size: 16px; }
-  .auth-aside-pt { font-size: 15px; }
-}
 .po-subline  { margin-top: 1px; }
 
 /* ═══ ΠΕΡΑ ΠΕΡΑ, ΜΕ ΑΛΗΘΙΝΟ ΣΥΛΛΑΒΙΣΜΟ ΑΠΟ ΚΑΤΩ ΤΗΣ ══════════════════════════
@@ -4665,20 +4645,6 @@ body { hyphens: none; }
   .svc-cost-row > *:nth-child(4) { grid-column: 2 / 3; }
 }
 
-/* Σελίδες Σύνδεσης/Εγγραφής: το marketing panel κρύβεται σε κινητό,
-   η φόρμα παίρνει όλο το πλάτος — καμία οριζόντια κύλιση. */
-.auth-mobile-brand { display: none; }
-/* Η υπενθύμιση της αξίας ζει στο πάνελ· όπου κρύβεται το πάνελ, λέγεται σε μία γραμμή κάτω από τον τίτλο. */
-.auth-mobile-only { display: none; }
-@media (max-width: 860px) {
-  .auth-aside { display: none !important; }
-  .auth-mobile-brand { display: flex; margin-bottom: 24px; }
-  .auth-mobile-only { display: block; }
-  /* Η ΣΥΝΔΕΣΗ ΚΑΙ Η ΕΓΓΡΑΦΗ ΞΕΚΙΝΟΥΝ ΣΤΟ ΙΔΙΟ ΥΨΟΣ. Η σύνδεση ήταν κεντραρισμένη
-     κατακόρυφα και το λογότυπο καθόταν 100 εικονοστοιχεία πιο κάτω από της
-     εγγραφής: πατώντας «Δημιούργησε λογαριασμό» όλη η σελίδα πηδούσε. */
-  .auth-main  { flex: 1 1 100% !important; width: 100% !important; padding: 32px 20px !important; align-items: flex-start !important; }
-}
 
 /* Η ΕΝΗΜΕΡΩΣΗ ΓΙΑ COOKIES ΣΚΕΠΑΖΕ ΤΟ ΚΟΥΜΠΙ ΤΗΣ ΣΥΝΔΕΣΗΣ στα 390×844, όσο ήταν
    πλωτή. Από τις 02.10.2026 είναι στη ροή (βλ. .po-cookie), οπότε ο χώρος
@@ -8103,15 +8069,6 @@ tr.po-row-more { display: none; }
 }
 .po-field-label .po-field-opt { color: var(--text-tertiary); font-weight: 400; }
 
-/* ═══ ΕΓΓΡΑΦΗ: ΦΟΡΜΑ ΚΑΙ ΠΑΝΕΛ ΞΕΚΙΝΟΥΝ ΑΠΟ ΤΗΝ ΙΔΙΑ ΕΥΘΕΙΑ ══════════════════
-   Η φόρμα της εγγραφής είναι ψηλότερη από τον χώρο που αφήνει το κεντράρισμα,
-   οπότε δεν μπορούσε να ξεκινήσει στο ύψος του κεντραρισμένου πάνελ δίπλα της
-   (150 έναντι 265). Με `auth-top` και οι δύο κρέμονται από το `--auth-top`. Το
-   πάνελ έχει ήδη 128 πάνω από το σώμα του (γέμισμα 48, λογότυπο 24, κενό 56),
-   οπότε του δίνεται μόνο η διαφορά. Στο τηλέφωνο το πάνελ κρύβεται και το
-   γέμισμα το ορίζει ο κανόνας του `.auth-main` για τα 860. */
-.auth-top { --auth-top: max(128px, calc(14vh / var(--zoom, 1))); }
-.auth-top .auth-aside-body { justify-content: flex-start; padding-top: calc(var(--auth-top) - 128px); }
 
 /* ═══ ΤΑ ΚΟΥΤΑΚΙΑ ΤΗΣ ΣΥΝΑΙΝΕΣΗΣ ΣΤΟ ΣΚΟΥΡΟ ═════════════════════════════════
    Το `accent-color` χρωμάτιζε μόνο το τσεκαρισμένο κουτάκι· το άδειο έμενε το
@@ -9628,29 +9585,134 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 }
 .pub-theme-list svg { color: var(--text-secondary); }
 
-/* ═══ ΣΥΝΔΕΣΗ ΚΑΙ ΕΓΓΡΑΦΗ: ΤΟ ΙΔΙΟ ΦΩΣ ΜΕ ΤΗΝ ΑΡΧΙΚΗ (07/12/2026) ══════════════
-   Το πάνελ παίρνει το σέλας και το πλέγμα κουκκίδων του hero. Ο διακόπτης θέματος
-   στέκει δεξιά από το σήμα (στο κινητό, στο σήμα πάνω από τη φόρμα). */
-.auth-aside-glow { position: absolute; inset: 0; pointer-events: none;
-  background:
-    radial-gradient(60% 50% at 80% 20%, color-mix(in srgb, var(--mkt-accent) 16%, transparent), transparent 70%),
-    radial-gradient(50% 40% at 10% 90%, color-mix(in srgb, var(--mkt-positive) 10%, transparent), transparent 70%),
-    radial-gradient(color-mix(in srgb, var(--mkt-text-tertiary) 22%, transparent) 1px, transparent 1.4px) 0 0 / 22px 22px; }
-.pub-theme-aside { display: inline-flex; }
-.auth-mobile-brand { align-items: center; justify-content: space-between; }
-/* Η ΦΟΡΜΑ ΣΕ ΚΑΡΤΑ ΣΤΗ ΜΕΓΑΛΗ ΟΘΟΝΗ (07/12/2026). Πάνω στο φόντο της σελίδας τα
-   πεδία έμοιαζαν να αιωρούνται· σε επιφάνεια με ακτίνα και σκιά διαβάζονται ως
-   ένα πράγμα, όπως οι κάρτες της αρχικής. Στο κινητό μένει χωρίς κάρτα, για να
-   μη χάνει πλάτος. */
-@media (min-width: 861px) {
-  .auth-main .auth-form { padding: 40px; border-radius: 24px; background: var(--bg-surface); border: 1px solid var(--border-subtle); box-shadow: var(--elev-2); }
-  .auth-main { background: radial-gradient(60% 50% at 50% 0%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 70%); }
-}
 
 /* Πύλη ενοικιαστή, «Πλήρωσε ενοίκιο» (app/portal/[token]/PayRent.tsx): σε φαρδιά οθόνη
    (υπολογιστής) το QR πάει πρώτο, γιατί σαρώνεται με το κινητό· στο κινητό μένει τελευταίο,
    γιατί δεν σαρώνεται από την ίδια οθόνη και ο δρόμος είναι η αντιγραφή. */
 @media (min-width: 720px) { [data-pay-rent] > .pay-qr { order: -1; } }
+
+/* ═══ ΤΟ ΔΗΜΟΣΙΟ ΠΛΑΙΣΙΟ ΤΗΣ ΑΡΧΙΚΗΣ C, ΣΕ ΚΑΘΕ ΔΗΜΟΣΙΑ ΣΕΛΙΔΑ (10/12/2026) ═══
+   Ο ιδιοκτήτης ενέκρινε την αρχική C και ζήτησε σύνδεση, εγγραφή, οδηγούς,
+   απόρρητο, όρους και τις υπόλοιπες δημόσιες σελίδες στην ίδια γλώσσα: ίδια
+   κεφαλίδα, ίδιο πλάτος, ίδιο χαρτί σχεδίου, ίδια κλίμακα, στα ελληνικά και
+   στα αγγλικά. Ως τότε τα παρακάτω ζούσαν στο φύλλο της αρχικής
+   (app/HomeStyles.tsx) και δεν τα έβλεπε καμία άλλη σελίδα.
+
+   ΤΑ TOKENS ΔΗΛΩΝΟΝΤΑΙ ΚΑΙ ΣΤΙΣ ΡΙΖΕΣ ΤΩΝ ΔΗΜΟΣΙΩΝ ΣΕΛΙΔΩΝ, όχι μόνο στο :root.
+   Μια μεταβλητή που διαβάζει άλλη μεταβλητή λύνεται εκεί όπου δηλώνεται· οι
+   ρίζες ξαναορίζουν το `--text-primary` (βιτρίνα, φωτεινό ή σκούρο) και οι
+   γραμμές και το πλέγμα πρέπει να πατούν στο δικό τους. */
+:root, :is(.hm-root, .lp-root, .pub-root, .po-tool-page, .auth-pub) { --hm-ease: cubic-bezier(.16, 1, .3, 1); --hm-fast: 150ms; --hm-mid: 240ms; --hm-slow: 400ms; --hm-gut: clamp(20px, 4vw, 40px); --hm-w: 276px; --hc-max: calc(1240px + 2 * var(--pub-gutter)); --hm-sec: clamp(56px, 6vw, 96px);
+  --hm-rule: color-mix(in srgb, var(--text-primary) 12%, transparent); --hm-hair: color-mix(in srgb, var(--text-primary) 8%, transparent); --hm-grid: color-mix(in srgb, var(--text-primary) 5%, transparent);
+  --pf-measure: 35em; }
+/* Στο σκούρο το ίδιο πλέγμα θέλει λίγο περισσότερο μελάνι για να φανεί το ίδιο αχνό. */
+:root[data-pub="dark"], :root[data-pub="dark"] :is(.hm-root, .lp-root, .pub-root, .po-tool-page, .auth-pub) { --hm-grid: color-mix(in srgb, var(--text-primary) 7%, transparent); }
+.hm-root a { -webkit-tap-highlight-color: transparent; }
+
+/* ── Η ΚΕΦΑΛΙΔΑ (app/HomeNav.tsx), ΕΚΔΟΧΗ B ─────────────────────────────
+   64 ύψος, λεπτή γραμμή κάτω, η λέξη αραιή, σύνδεσμοι 13 στο τρίτο γκρι, σκούρο
+   κουμπί με ακτίνα 8. Το ίδιο πλάτος με το πλέγμα της σελίδας (.hc-wrap). */
+.hn { position: sticky; top: 0; z-index: 50; padding-top: env(safe-area-inset-top, 0px); background: color-mix(in srgb, var(--bg-base) 82%, transparent); -webkit-backdrop-filter: saturate(1.4) blur(12px); backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid var(--hm-hair); }
+.hn-in { max-width: var(--hc-max); margin: 0 auto; padding: 0 var(--pub-gutter); height: 64px; display: flex; align-items: center; gap: 8px; }
+.hn-word { display: inline-flex; align-items: center; min-height: 44px; margin-right: 32px; color: var(--text-primary); text-decoration: none; }
+.hn-links { display: flex; align-items: center; gap: 6px; }
+.hn-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; font-size: 13px; font-weight: 500; letter-spacing: .01em; color: var(--text-tertiary); text-decoration: none; white-space: nowrap; transition: color var(--hm-fast) var(--hm-ease); }
+.hn-link:hover { color: var(--text-primary); }
+.hn-grow { flex: 1; }
+.hn-login { color: color-mix(in srgb, var(--text-tertiary) 80%, transparent); margin-right: 6px; }
+.hn-btn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 8px; font-size: 13px; font-weight: 600; white-space: nowrap; text-decoration: none; background: var(--text-primary); color: var(--bg-base); transition: filter var(--hm-fast) var(--hm-ease); }
+.hn-btn:hover { filter: brightness(1.25); }
+:root[data-pub="dark"] .hn-btn:hover { filter: brightness(.9); }
+.hn-btn:focus-visible, .hn-link:focus-visible, .hn-word:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+.hn .pw-lang-btn, .hn .pub-theme-head { color: var(--text-tertiary); font-weight: 500; }
+.hn-menu { display: none; }
+@media (max-width: 960px) {
+  .hn-links { display: none; }
+  .hn-menu { display: block; }
+  .hn-menu .pub-menu { display: block !important; }
+}
+@media (max-width: 640px) {
+  .hn-login { display: none; }
+  .hn-word { margin-right: 0; }
+}
+/* Στα 320–380 η λέξη σφίγγει λίγο, ώστε λέξη, κουμπί και μενού να χωρούν. */
+@media (max-width: 380px) { .hn-word .po-brand-word > span { letter-spacing: .1em !important; } .hn-in { gap: 4px; } }
+/* Στόχος αφής 44 εκεί όπου η κεφαλίδα πατιέται με το δάχτυλο. */
+@media (max-width: 960px) { .hn-btn { height: 44px; padding: 0 16px; } }
+
+.hn-link[aria-current="page"] { color: var(--text-primary); }
+
+/* ── ΤΟ ΧΑΡΤΙ ΣΧΕΔΙΟΥ ─────────────────────────────────────────────────────
+   Το αχνό πλέγμα 24 εικ. του hero, κάτω από την κεφαλή κάθε σελίδας
+   ανάγνωσης και πίσω από τη φόρμα της σύνδεσης. Σβήνει με μάσκα, ώστε να
+   μη φτάνει ποτέ κάτω από το κείμενο που διαβάζεται. */
+.pf-paper { position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(var(--hm-grid) 1px, transparent 1px), linear-gradient(90deg, var(--hm-grid) 1px, transparent 1px);
+  background-size: 24px 24px; background-position: -1px -1px; }
+
+/* ── ΔΙΑΒΑΣΜΑ: ΟΔΗΓΟΙ, ΑΠΟΡΡΗΤΟ, ΟΡΟΙ ────────────────────────────────────
+   Ένα μέτρο (~65 χαρακτήρες: 35em στα 17), μία κλίμακα όπως της αρχικής:
+   τίτλος σελίδας 36–52 στο 600, τίτλοι ενοτήτων 26–32, σώμα 17, ψιλά 13–14.
+   Οι ετικέτες πάνω από τους τίτλους γίνονται τα αραιά κεφαλαία της αρχικής
+   («ΣΕ ΤΡΙΑ ΒΗΜΑΤΑ»), χωρίς την μπλε κουκκίδα. Οι κάρτες με χρωματιστό φόντο
+   γίνονται τμήματα με λεπτή γραμμή από πάνω. Μόνο εμφάνιση: κανένα κείμενο
+   δεν αλλάζει. Οι τίτλοι των σελίδων έχουν ενσωματωμένο στυλ σε δεκαπέντε
+   αρχεία, γι' αυτό η κλίμακά τους δηλώνεται εδώ με !important. */
+.pf-read { position: relative; }
+.pf-read > .pf-paper { inset: 0 0 auto; height: 440px;
+  -webkit-mask-image: radial-gradient(90% 100% at 30% 0%, black 25%, transparent 100%); mask-image: radial-gradient(90% 100% at 30% 0%, black 25%, transparent 100%); }
+.pf-read > :not(.pf-paper) { position: relative; }
+.pf-read h1 { font-size: clamp(34px, 4.2vw, 52px) !important; font-weight: 600 !important; letter-spacing: -0.045em !important; line-height: 1.06 !important; margin-bottom: 20px !important; text-wrap: balance; }
+.pf-read h2:not(.lg-part) { font-weight: 600 !important; letter-spacing: -0.035em !important; text-wrap: balance; }
+.pf-read .lp-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: 14px; }
+.pf-read .lp-eyebrow::before { content: none; }
+.pf-read .lg-p, .pf-read .lg-ul li { font-size: 17px; line-height: 1.7; }
+.pf-read .gd > .lg-p, .pf-read .gd > .lg-ul, .pf-read .gd > p, .pf-read .lg-body .lg-p, .pf-read .lg-body .lg-ul, .pf-read .lg-lede { max-width: var(--pf-measure); }
+.pf-read .gd > .lg-p, .pf-read .gd > .lg-ul li { text-wrap: pretty; }
+.pf-read .lg-h { font-weight: 600 !important; letter-spacing: -0.025em !important; }
+.pf-read .lg-part { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-tertiary); border-top-color: var(--hm-rule); }
+.pf-read .lg-toc-d { background: none; border: 0; border-top: 1px solid var(--text-primary); border-radius: 0; padding: 16px 0 0; }
+.pf-read .lg-toc-h { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-tertiary); }
+.pf-read .lg-toc-n { color: var(--text-tertiary); font-weight: 600; }
+.pf-read .lg-note { border-radius: 0; border: 0; border-left: 2px solid var(--hm-rule); background: none; }
+.pf-read .gd-quick { max-width: 595px; margin: 8px 0 28px; padding: 18px 0 0; border-top: 1px solid var(--text-primary); }
+.pf-read .gd-quick-k { margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-tertiary); }
+.pf-read .gd-quick-p { margin: 0; max-width: var(--pf-measure); font-size: 18px; line-height: 1.6; color: var(--text-primary); text-wrap: pretty; }
+.pf-read .lg-siblings { border-top-color: var(--hm-rule) !important; }
+@media (min-width: 1200px) {
+  .pf-read .gd-rail .lg-toc-d { border-top: 1px solid var(--text-primary); }
+  .pf-read .gd-rail-cta { border-radius: 8px; background: var(--text-primary); color: var(--bg-base); box-shadow: none; }
+}
+
+/* ── ΣΥΝΔΕΣΗ, ΕΓΓΡΑΦΗ, ΕΠΑΝΑΦΟΡΑ: ΜΙΑ ΗΡΕΜΗ ΚΑΡΤΑ ───────────────────────────
+   Η κεφαλίδα B χωρίς συνδέσμους (λέξη, γλώσσα, θέμα), από κάτω το χαρτί
+   σχεδίου και στο κέντρο η φόρμα σε κάρτα με λεπτό περίγραμμα, χωρίς σκιά.
+   Κάτω από την κάρτα η γραμμή εμπιστοσύνης της αρχικής. Στο κινητό η φόρμα
+   μένει χωρίς κάρτα, για να μη χάνει πλάτος. Ίδια στα ελληνικά και στα
+   αγγλικά: αλλάζουν μόνο τα λόγια (app/AuthFrame.tsx). */
+.af { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg-base); }
+.af .pub-theme-aside { display: inline-flex; color: var(--text-tertiary); }
+.af .pw-lang-bar { margin-left: 0; }
+.af-body { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; padding: clamp(32px, 7vh, 88px) var(--pub-gutter) 48px; }
+.af-body > .pf-paper { -webkit-mask-image: radial-gradient(60% 55% at 50% 30%, black 20%, transparent 100%); mask-image: radial-gradient(60% 55% at 50% 30%, black 20%, transparent 100%); }
+.af .auth-main { position: relative; flex: 0 0 auto !important; width: 100%; display: flex; justify-content: center; align-items: flex-start; padding: 0 !important; background: none; }
+.af-trust { position: relative; margin: 28px 0 0; max-width: 460px; font-size: 13px; line-height: 1.6; color: var(--text-tertiary); text-align: center; text-wrap: balance; }
+.af-note { position: relative; margin: 20px 0 0; max-width: 460px; font-size: 13px; line-height: 1.6; color: var(--text-secondary); text-align: center; text-wrap: pretty; }
+@media (min-width: 861px) {
+  .af .auth-main .auth-form { padding: 40px; border-radius: 16px; background: var(--bg-surface); border: 1px solid var(--hm-rule); box-shadow: none; }
+}
+.af .auth-form h1 { text-wrap: balance; }
+/* ΚΕΦΑΛΙΔΑ ΚΑΙ ΓΡΑΜΜΕΣ ΚΑΤΩ ΑΠΟ ΤΗ ΦΟΡΜΑ ΣΤΟ ΚΕΝΤΡΟ (10/12/2026, ο ιδιοκτήτης).
+   Όπως η Stripe, η Linear, το Apple ID και η Vercel: πρόσκληση, τίτλος,
+   «Έχεις ήδη λογαριασμό;», η αξία, οι Όροι και το «Λογιστής ή γραφείο;»
+   στέκονται στη μέση της κάρτας. Πεδία, ετικέτες, κουτιά συναίνεσης και
+   σφάλματα μένουν αριστερά: ένα πεδίο διαβάζεται από την αρχή του και ένα
+   κείμενο πολλών γραμμών δίπλα σε κουτί χάνει την ευθεία του στο κέντρο. Το
+   «balance» μοιράζει δίκαια όποια σειρά σπάει· όσες χωρούν σε μία μένουν μία. */
+.af .auth-form .af-c { text-align: center; text-wrap: balance; }
+.af .auth-form .lp-eyebrow.af-c { margin-left: auto; margin-right: auto; }
+.af .auth-form .lp-eyebrow { color: var(--text-tertiary); font-weight: 500; }
+.af .auth-form .lp-eyebrow::before { content: none; }
 
 /* ═══ ΕΠΙΣΚΟΠΗΣΗ · ΤΕΛΙΚΟ ΞΕΣΤΗΜΑ (10/12/2026) ════════════════════════════════
    Η πρώτη οθόνη μετά τη σύνδεση, με τη γλώσσα της νέας αρχικής: λεπτές γραμμές
