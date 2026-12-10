@@ -218,7 +218,7 @@ export function ReadyList({ items, onFix }: { items: readonly ReadyItem[]; onFix
 export function YearReadySkeleton({ compact = false }: { compact?: boolean } = {}) {
   const E = useAppEn('accounting')?.meter
   // Η αρχική: το ύψος της σειράς της χρονιάς, ώστε να μη χοροπηδά η σελίδα.
-  if (compact) return <div role="status" aria-label={E ? E.yours : 'Η χρονιά σου'} style={{ maxWidth: 640 }}><Skeleton h={44} r={T.radius.card} /></div>
+  if (compact) return <div role="status" aria-label={E ? E.yours : 'Η χρονιά σου'}><Skeleton h={44} r={T.radius.card} /></div>
   return (
     <div role="status" aria-label={E ? E.yours : 'Η χρονιά σου'} style={{ display: 'grid', gap: T.sp.md }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: T.sp.md }}>
