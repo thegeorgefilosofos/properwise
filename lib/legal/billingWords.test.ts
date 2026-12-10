@@ -222,7 +222,7 @@ ok('χάρτης με ζεύγος που λείπει δεν μετράει',
   // Η ΔΕΣΜΕΥΣΗ ΓΙΑ ΤΟΝ ΕΠΑΓΓΕΛΜΑΤΙΑ ΓΡΑΦΕΤΑΙ ΜΙΑ ΦΟΡΑ: ίδια στα ψιλά του
   // τιμοκαταλόγου και στην παράγραφο της υπαναχώρησης.
   for (const w of [live, dark]) {
-    const pro = w.moneyBack.slice(w.moneyBack.indexOf('Αν αγορά'))
+    const pro = w.moneyBack.slice(w.moneyBack.indexOf('Σε αγορά'))
     ok('η δέσμευση του επαγγελματία είναι ίδια στις δύο θέσεις', pro.length > 20 && w.withdrawal.includes(pro))
   }
   ok('και λέει από πότε μετρά η προθεσμία', live.withdrawal.includes('τη στιγμή της αγοράς') && live.withdrawal.includes('από εκεί μετρά η προθεσμία'))

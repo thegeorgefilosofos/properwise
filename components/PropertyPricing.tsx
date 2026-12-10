@@ -22,8 +22,6 @@ import { T } from '@/components/tokens';
 import { PLANS, type BillingCycle, type PlanId } from '@/lib/billing/plans';
 import { priceForProperties } from '@/lib/billing/pricing';
 import { fmtFor } from '@/lib/core/format';
-import { localHref } from '@/lib/i18n/paths';
-import { withSignupEntry } from '@/lib/analytics/signupEntry';
 import type { Locale } from '@/lib/i18n/locale';
 
 const SELLING: readonly PlanId[] = ['owner', 'agency', 'office'];
@@ -42,9 +40,7 @@ const WORDS = {
     less: 'Λιγότερα', more: 'Περισσότερα',
     overCap: (n: number) => `Έως ${n}\u00A0ακίνητα`,
     cheapest: 'Φθηνότερο για αυτό το πλήθος',
-    start: 'Ξεκίνα',
-    plan: (name: string) => ` με το πακέτο «${name}»`,
-    free: (name: string) => `Το «${name}» είναι δωρεάν για ένα ακίνητο.`,
+    free: (name: string) => `Ο «${name}» καλύπτει ένα ακίνητο χωρίς συνδρομή.`,
     total: 'Τελική τιμή',
   },
   en: {
@@ -59,9 +55,7 @@ const WORDS = {
     less: 'Fewer', more: 'More',
     overCap: (n: number) => `Up to ${n}\u00A0properties`,
     cheapest: 'Lowest price for this number',
-    start: 'Get started',
-    plan: (name: string) => ` on the “${name}” plan`,
-    free: (name: string) => `“${name}” is free for one property.`,
+    free: (name: string) => `“${name}” covers one property with no subscription.`,
     total: 'Total price',
   },
 } as const;
@@ -158,11 +152,6 @@ export default function PropertyPricing({ locale = 'el', names, annualNote, free
             <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>
               {value === null ? <span style={{ ...faint, fontWeight: 500 }}>{L.overCap(PLANS[id].propertyCap)}</span> : <>{money(value)}<span style={faint}>{suffix}</span></>}
             </span>
-            {value !== null && id === best
-              ? <Btn variant="primary" href={localHref(locale, withSignupEntry(`/signup?plan=${id}&cycle=${cycle}`, 'pricing'))}>
-                  {L.start}<span className="sr-only">{L.plan(names[id])}</span>
-                </Btn>
-              : <span />}
           </div>
         ))}
       </div>

@@ -298,7 +298,7 @@ export const PRICES_VAT = 'Οι τιμές αφορούν καταναλωτές
  */
 export const NO_COMMITMENT = 'Χωρίς δέσμευση ή ποινή αποχώρησης.';
 /** Η ίδια υπόσχεση με το ρήμα, για τα ψιλά του τιμοκαταλόγου. */
-export const CANCEL_ANYTIME = 'Ακυρώνεις όποτε θέλεις.';
+export const CANCEL_ANYTIME = 'Η ακύρωση γίνεται οποιαδήποτε στιγμή.';
 
 // ── ΤΑ ΛΟΓΙΑ ΓΙΑ ΤΑ ΟΡΙΑ ΣΑΡΩΣΗΣ ΚΑΙ ΡΥΘΜΟΥ (10.12.2026) ────────────────
 // Ζουν ΜΟΝΟ στο διπλανό lib/legal/limitWords.ts και δεν επανεξάγονται από εδώ.
@@ -408,15 +408,15 @@ export const MYDATA_ACCESS_EN = `The myDATA connection is included from the “$
 // ΤΗΝ ΕΠΙΣΤΡΟΦΗ ΤΗΝ ΚΑΝΕΙ Ο ΕΜΠΟΡΟΣ. Το αίτημα έρχεται σε εμάς ή σε εκείνον,
 // τα χρήματα επιστρέφονται από εκείνον.
 const consumerRightLive = (mor: string): string =>
-  `Ως καταναλωτής έχεις από τον νόμο (ν. 2251/1994) δικαίωμα υπαναχώρησης 14 ημερών από την αγορά, με επιστροφή ολόκληρου του ποσού μέσω της ${mor}.`;
+  `Ο καταναλωτής έχει από τον νόμο (ν. 2251/1994) δικαίωμα υπαναχώρησης 14 ημερών από την αγορά, με επιστροφή ολόκληρου του ποσού μέσω της ${mor}.`;
 /** Η δέσμευση για τον επαγγελματία, που δικαίωμα υπαναχώρησης δεν έχει. Δική μας, γι' αυτό λέγεται έτσι. */
 const proRefundLive = (mor: string): string =>
-  `Αν αγοράζεις ως επαγγελματίας, οπότε το δικαίωμα αυτό δεν σε καλύπτει, δεσμευόμαστε να σου επιστραφεί ολόκληρο το ποσό της πρώτης χρέωσης μέσω της ${mor}, αν το ζητήσεις μέσα σε 14 ημέρες από αυτήν, χωρίς να χρειάζεται να δικαιολογηθείς.`;
+  `Σε αγορά ως επαγγελματίας, όπου το δικαίωμα αυτό δεν ισχύει, δεσμευόμαστε να επιστραφεί ολόκληρο το ποσό της πρώτης χρέωσης μέσω της ${mor}, αν ζητηθεί μέσα σε 14 ημέρες από αυτήν, χωρίς αιτιολόγηση.`;
 const moneyBackLive = (mor: string): string => `${consumerRightLive(mor)} ${proRefundLive(mor)}`;
 const CONSUMER_RIGHT_SOON =
-  'Όταν ενεργοποιηθεί η χρέωση, ως καταναλωτής θα έχεις από τον νόμο (ν. 2251/1994) δικαίωμα υπαναχώρησης 14 ημερών από την αγορά, με επιστροφή ολόκληρου του ποσού.';
+  'Όταν ενεργοποιηθεί η χρέωση, ο καταναλωτής θα έχει από τον νόμο (ν. 2251/1994) δικαίωμα υπαναχώρησης 14 ημερών από την αγορά, με επιστροφή ολόκληρου του ποσού.';
 const PRO_REFUND_SOON =
-  'Αν αγοράσεις ως επαγγελματίας, οπότε το δικαίωμα αυτό δεν σε καλύπτει, δεσμευόμαστε να σου επιστραφεί ολόκληρο το ποσό της πρώτης χρέωσης, αν το ζητήσεις μέσα σε 14 ημέρες από αυτήν.';
+  'Σε αγορά ως επαγγελματίας, όπου το δικαίωμα αυτό δεν ισχύει, δεσμευόμαστε να επιστραφεί ολόκληρο το ποσό της πρώτης χρέωσης, αν ζητηθεί μέσα σε 14 ημέρες από αυτήν.';
 const MONEY_BACK_SOON = `${CONSUMER_RIGHT_SOON} ${PRO_REFUND_SOON}`;
 
 // ── ΤΟ ΟΝΟΜΑ ΤΟΥ ΕΜΠΟΡΟΥ ΔΕΝ ΓΡΑΦΕΤΑΙ ΕΔΩ ────────────────────────────────
@@ -560,7 +560,7 @@ const NOT_LIVE: Omit<BillingWords, 'live' | 'saleClosedReason' | 'seller'> = {
   lapsedRetentionShort: KEPT_UNTIL_YOU_DELETE,
   pricingNotice: {
     title: 'Οι συνδρομές δεν έχουν ανοίξει ακόμη.',
-    body: `Σήμερα ξεκινάς με τη δοκιμή των ${TRIAL_DAYS} ημερών, χωρίς κάρτα και χωρίς χρέωση. Πριν από οποιαδήποτε χρέωση θα σου ζητηθεί ρητά μέσο πληρωμής.`,
+    body: `Σήμερα κάθε λογαριασμός ξεκινά με δοκιμή ${TRIAL_DAYS} ημερών, χωρίς κάρτα και χωρίς χρέωση. Πριν από οποιαδήποτε χρέωση ζητείται ρητά μέσο πληρωμής.`,
   },
   contractSteps:
     'Τα βήματα είναι τρία: συμπληρώνεις τη φόρμα εγγραφής και διαλέγεις πακέτο, επιβεβαιώνεις τη διεύθυνση email σου και ο λογαριασμός ενεργοποιείται. Η σύμβαση καταρτίζεται με την ενεργοποίηση.',
@@ -653,14 +653,14 @@ export const CANCEL_ANYTIME_EN = 'Cancel whenever you like.';
 
 // Ο-1, όπως στα ελληνικά: δικαίωμα του νόμου για τον καταναλωτή, δέσμευση μας μόνο για τον επαγγελματία.
 const consumerRightLiveEn = (mor: string): string =>
-  `As a consumer you have a statutory right of withdrawal (Greek Law 2251/1994) for 14 days from purchase, with a full refund through ${mor}.`;
+  `Consumers have a statutory right of withdrawal (Greek Law 2251/1994) for 14 days from purchase, with a full refund through ${mor}.`;
 const proRefundLiveEn = (mor: string): string =>
-  `If you buy as a business, so that this right does not cover you, we undertake that the full amount of the first charge is refunded to you through ${mor} if you ask within 14 days of it, with no questions asked.`;
+  `For business purchases, where this right does not apply, we undertake that the full amount of the first charge is refunded through ${mor} if requested within 14 days of it, with no questions asked.`;
 const moneyBackLiveEn = (mor: string): string => `${consumerRightLiveEn(mor)} ${proRefundLiveEn(mor)}`;
 const CONSUMER_RIGHT_SOON_EN =
-  'Once billing is switched on, as a consumer you will have a statutory right of withdrawal (Greek Law 2251/1994) for 14 days from purchase, with a full refund.';
+  'Once billing is switched on, consumers will have a statutory right of withdrawal (Greek Law 2251/1994) for 14 days from purchase, with a full refund.';
 const PRO_REFUND_SOON_EN =
-  'If you buy as a business, so that this right does not cover you, we undertake that the full amount of the first charge is refunded to you if you ask within 14 days of it.';
+  'For business purchases, where this right does not apply, we undertake that the full amount of the first charge is refunded if requested within 14 days of it.';
 const MONEY_BACK_SOON_EN = `${CONSUMER_RIGHT_SOON_EN} ${PRO_REFUND_SOON_EN}`;
 const TRIAL_BADGE_EN = `${TRIAL_DAYS}-day trial, no card`;
 
@@ -746,7 +746,7 @@ const NOT_LIVE_EN: Omit<BillingWords, 'live' | 'saleClosedReason' | 'seller'> = 
   lapsedRetentionShort: KEPT_UNTIL_YOU_DELETE_EN,
   pricingNotice: {
     title: 'Subscriptions are not open yet.',
-    body: `Today you start with the ${TRIAL_DAYS}-day trial, with no card and no charge. Before any charge, you will be asked explicitly for a payment method.`,
+    body: `Every account starts with a ${TRIAL_DAYS}-day trial, with no card and no charge. A payment method is requested before any charge.`,
   },
   contractSteps:
     'There are three steps: you complete the sign-up form and choose a plan, you confirm your email address, and the account is activated. The contract is concluded on activation.',

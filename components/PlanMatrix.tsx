@@ -27,10 +27,8 @@ import { FEATURE_LABEL, FEATURE_MIN_PLAN, planAtLeast, type Feature } from '@/li
 import { fn } from '@/components/tokens';
 import { fe, feWhole } from '@/lib/core/format';
 import { Btn } from '@/components/Theme';
-import { signupCta } from '@/lib/billing/trialOffer';
 import { withSignupEntry } from '@/lib/analytics/signupEntry';
 import { FIRST_YEAR_NEW_BRACKETS } from '@/lib/billing/greekTax';
-import { signupCtaEn } from '@/lib/billing/trialOffer';
 import { fmtFor } from '@/lib/core/format';
 import { ASSISTANT_NAME_EN } from '@/lib/i18n/en/noa';
 import type { Locale } from '@/lib/i18n/locale';
@@ -62,7 +60,7 @@ const WORDS = {
     plan: (name: string) => ` με το πακέτο «${name}»`, recommended: 'Προτεινόμενο',
     perMonth: '/μήνα', from: 'από', perExtra: 'ανά επιπλέον ακίνητο', orMonth: (a: string) => `ή ${a}/μήνα με ${ASSISTANT_NAME}`, orYearNoa: (a: string) => `ή ${a} τον χρόνο με ${ASSISTANT_NAME}`, orYear: (a: string) => `ή ${a} τον χρόνο`,
     No: 'Όχι', Yes: 'Ναι', common: 'Κοινά σε όλα τα πακέτα', lacks: 'Δεν περιλαμβάνει:',
-    caption: 'Σύγκριση πακέτων ανά δυνατότητα', featureCol: 'Δυνατότητα', signup: 'Εγγραφή',
+    caption: 'Σύγκριση πακέτων ανά δυνατότητα', featureCol: 'Δυνατότητα', signup: 'Εγγραφή', start: 'Ξεκίνα',
     // «Εξαγωγή Ε2» μέσα σε πρόταση: πεζό μόνο το πρώτο γράμμα, τα αρκτικόλεξα μένουν.
     lower: (label: string) => label.charAt(0).toLocaleLowerCase('el-GR') + label.slice(1),
   },
@@ -85,7 +83,7 @@ const WORDS = {
     plan: (name: string) => ` on the “${name}” plan`, recommended: 'Recommended',
     perMonth: '/month', from: 'from', perExtra: 'per extra property', orMonth: (a: string) => `or ${a}/month with ${ASSISTANT_NAME_EN}`, orYearNoa: (a: string) => `or ${a} a year with ${ASSISTANT_NAME_EN}`, orYear: (a: string) => `or ${a} a year`,
     No: 'No', Yes: 'Yes', common: 'Included in every plan', lacks: 'Not included:',
-    caption: 'Plan comparison by feature', featureCol: 'Feature', signup: 'Sign up',
+    caption: 'Plan comparison by feature', featureCol: 'Feature', signup: 'Sign up', start: 'Get started',
     lower: (label: string) => label.charAt(0).toLowerCase() + label.slice(1),
   },
 };
@@ -251,12 +249,13 @@ function CellText({ v, locale = 'el' }: { v: string; locale?: Locale }) {
 const TrialCta = ({ id, recommended, locale = 'el' }: { id: ComparedPlan; recommended?: PlanId; locale?: Locale }) => (
   id === 'free'
     ? <Btn variant="secondary" field href={localHref(locale, withSignupEntry('/signup', 'pricing'))}>
-        {locale === 'en' ? signupCtaEn('free') : signupCta('free')}<span className="sr-only">{WORDS[locale].plan(planName(locale, 'free'))}</span>
+        {WORDS[locale].start}<span className="sr-only">{WORDS[locale].plan(planName(locale, 'free'))}</span>
       </Btn>
     : <Btn variant={id === recommended ? 'primary' : 'secondary'} field href={localHref(locale, withSignupEntry(`/signup?plan=${id}&cycle=annual`, 'pricing'))}>
-        {/* Το λεκτικό ανά πακέτο το λέει ο κανόνας του trialOffer.ts· κανένα
-            δεν υπόσχεται πια δωρεάν πακέτο με τιμή. */}
-        {locale === 'en' ? signupCtaEn(id) : signupCta(id)}<span className="sr-only">{WORDS[locale].plan(planName(locale, id))}</span>
+        {/* ΕΝΑ ΛΕΚΤΙΚΟ ΣΕ ΚΑΘΕ ΣΤΗΛΗ (απόφαση ιδιοκτήτη 10/12/2026): τέσσερα
+            διαφορετικά κουμπιά για το ίδιο πάτημα έμοιαζαν με τέσσερα προϊόντα.
+            Το πακέτο το λέει η στήλη και ο αναγνώστης οθόνης. */}
+        {WORDS[locale].start}<span className="sr-only">{WORDS[locale].plan(planName(locale, id))}</span>
       </Btn>
 );
 

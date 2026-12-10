@@ -29,7 +29,7 @@ export const PLAN_COPY_EN: Record<PlanId, PlanCopy> = {
     features: ['Noa, in English', 'More scans a month'],
   },
   owner: {
-    name: 'Owner+', tagline: `${upTo(PLANS.owner.propertyCap)}, one view`,
+    name: 'Owner+', tagline: `${upTo(PLANS.owner.propertyCap)}, with Noa`,
     features: [upTo(PLANS.owner.propertyCap), 'Yield comparison by property', 'Bank transactions from CSV', 'Early access to new features'],
   },
   agency: {
