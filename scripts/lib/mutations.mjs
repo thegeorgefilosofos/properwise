@@ -30,6 +30,13 @@ export const MUTATIONS = {
   'rental-brackets-prose': { file: 'app/dashboard/components/assistantPersona.ts',
     from: '(άρθρο 40): ${bracketsSentence(RENTAL_TAX_BRACKETS_2026)} (εισοδήματα από ${FIRST_YEAR_NEW_BRACKETS}).',
     to: '(άρθρο 40): 15% έως 12.000€, 25% από 12.000–24.000, 35% από 24.000–36.000, 45% άνω των 36.000.' },
+  // Η Νόα έγραφε στη φωνή χωρίς πάτημα (έλεγχος 10/12/2026): η ενέργεια μετά την
+  // εκφώνηση, νέα αυτόματη κλήση σε effect, και η δαπάνη στη λίστα του «χωρίς πάτημα».
+  'noa-tap': { every: [
+    { file: 'app/dashboard/components/assistant/useAssistantChat.ts', from: '          if (!isReach && runsWithoutTap(action)) runAction(action, true);\n', to: '          if (action && !isReach) runAction(action, true);\n' },
+    { add: 'app/dashboard/components/assistant/__mut_noa_tap__.ts', content: "export const auto = (runAction: (a: unknown, k?: boolean) => void, a: unknown) => { setTimeout(() => runAction(a, true), 0) }\n" },
+    { file: 'app/dashboard/components/assistant/model.ts', from: "new Set<Action['type']>(['go', 'scan', 'reach'])", to: "new Set<Action['type']>(['go', 'scan', 'reach', 'expense'])" },
+  ] },
   // Το `.limit(2000)` του προγραμματιστή της ουράς, ξαναφερμένο: ο διακομιστής το κόβει στις 1.000.
   // Το κλειδί του λογιστή σε log: ακριβώς το σφάλμα του guard-mydata-key.
   // Ε2 (24/11/2026), Ε2β (7/12/2026): κάθε κανόνας χωριστά. Το κλειδί σε log, σε αποθήκευση του

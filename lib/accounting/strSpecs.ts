@@ -68,7 +68,10 @@ export const STR_SPECS: readonly StrSpec[] = [
   { id: 'main_use', label: 'Χώροι κύριας χρήσης, όχι βοηθητικοί', kind: 'space', priority: 'high', recurring: 'none' },
   { id: 'natural_light', label: 'Φυσικός φωτισμός στους χώρους', kind: 'space', priority: 'high', recurring: 'none' },
   { id: 'ventilation', label: 'Αερισμός στους χώρους', kind: 'space', priority: 'high', recurring: 'none' },
-  { id: 'air_conditioning', label: 'Κλιματισμός ψύξης και θέρμανσης στα υπνοδωμάτια', kind: 'equipment', priority: 'high', recurring: 'none' },
+  // Ο νόμος γράφει μόνο «κλιματισμό» (άρθρο 3 παρ. 1 περ. α΄ ν. 5170/2025, ΦΕΚ Α΄ 6/20.01.2025,
+  // σελ. 188, διαβάστηκε στο PDF του api.et.gr 10/12/2026). Το «ψύξης και θέρμανσης στα
+  // υπνοδωμάτια» είναι της εγκυκλίου, που δεν ανοίχτηκε από εδώ, άρα δεν μπαίνει στην ετικέτα.
+  { id: 'air_conditioning', label: 'Κλιματισμός', kind: 'equipment', priority: 'high', recurring: 'none' },
   // (β) η ασφάλιση
   { id: 'insurance', label: 'Ασφαλιστήριο αστικής ευθύνης', kind: 'document', priority: 'critical', recurring: 'yearly', note: DOC_NOTE },
   // (γ) ηλεκτρολογικά και πυρασφάλεια

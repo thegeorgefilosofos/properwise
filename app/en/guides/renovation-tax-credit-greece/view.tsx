@@ -10,8 +10,9 @@ import {
 } from '@/lib/accounting/anakainisi2026';
 import {
   renovationCredit, RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_FROM, RENO_39B_TO,
-  RENO_39B_LAW, RENO_39B_KYA, RENO_39B_OLD_RATE, RENO_39B_MATERIALS_SHARE,
+  RENO_39B_LAW, RENO_39B_KYA, RENO_39B_OLD_RATE, RENO_39B_MATERIALS_SHARE, RENO_39B_KYA_TO,
 } from '@/lib/accounting/renovation39b';
+import { RENO_KYA_NOTE_EN, RENO_EXTENSION_EN } from '@/lib/i18n/en/tools/reno';
 import { longDateEn, isoOfDmy } from '@/lib/i18n/en/dates';
 import { countEn, firstArticleEn, greekLetterEn, kyaWithGazetteEn, lawsIn } from '@/lib/i18n/en/guides/cite';
 import { publicMetadata } from '../../../publicMetadata';
@@ -147,7 +148,7 @@ export default function Page() {
     {
       id: 'confirm', over: '5. What to confirm', title: 'The spending window and enough tax',
       body: <>
-        <p className="lg-p">{`The rule applies to costs from ${FROM} to ${TO}, under ${KYA}. Before you commission the work, confirm two things with your accountant:`}</p>
+        <p className="lg-p">{`The rule applies to costs from ${FROM} to ${TO}. ${RENO_KYA_NOTE_EN} Before you commission the work, confirm two things with your accountant:`}</p>
         <ul className="lg-ul">
           <li>{`That your cost falls inside the window. The dates of the invoice and the payment are what count; work invoiced after ${TO} doesn’t count unless the window is extended again.`}</li>
           <li>{`That your tax is high enough to absorb up to ${PER_YEAR} a year. The credit never exceeds each year’s tax, and anything left over is not refunded.`}</li>
@@ -172,7 +173,8 @@ export default function Page() {
       sections={sections}
       sources={[
         `Renovation tax credit: ${ARTICLE} of the Income Tax Code (${ITC}), as replaced by ${NEW_LAW}, in force from ${FROM} · a tax cut equal to the eligible cost · up to ${CAP} across all years, in ${YEARS} equal annual shares · materials up to ${SHARE} of the value of the services · electronic payment and invoices to the owner’s tax number.`,
-        `${KYA}: how the rule applies to costs from ${FROM} to ${TO}, conditions for providers and invoices, and the bar on also deducting the same cost as a business expense.`,
+        `${RENO_EXTENSION_EN}: the rule applies to costs up to ${TO} (Article 66(14) of Law 4646/2019).`,
+        `${KYA}: conditions for providers and invoices, and the bar on also deducting the same cost as a business expense. It still states costs up to ${longDateEn(isoOfDmy(RENO_39B_KYA_TO))} until it is amended.`,
         `Home Renovation (${ANAK}): ${kyaWithGazetteEn(ANAK_KYA)}, as amended by ${kyaWithGazetteEn(ANAK_KYA_AMEND)} and ${kyaWithGazetteEn(ANAK_KYA_AMEND2)} · a grant of ${ANAK_RATES} · the grant reaches ${ANAK_CAPS}, ${ANAK_OTHER}.`,
       ]}
       faq={FAQ} faqTitle="What people ask about the renovation tax credit"

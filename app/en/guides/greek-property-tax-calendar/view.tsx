@@ -74,7 +74,7 @@ const faqFor = (at: { autofile: string; issue: string; first: string }): EnFaq[]
   },
   {
     q: 'Do I need to file form E9 every year?',
-    a: 'No. Form E9 is filed when something changes in your property: a purchase, a sale, a parental gift, a donation, an inheritance or a legalization. The deadline is 30 days from the change. If nothing changed, you don’t file.',
+    a: 'No. Form E9 is filed when something changes in your property: a purchase, a sale, a parental gift, a donation, an inheritance or a legalization. The Property Tax Code sets the deadline at the end of January of the year after the change. When there is a notarial deed, the notary files it within thirty days, unless the parties state that they will file it themselves. If nothing changed, you don’t file.',
   },
   {
     q: 'Will my tax return be filed automatically?',
@@ -149,7 +149,7 @@ export default function Page() {
     {
       id: 'e9', over: '3. Form E9', title: 'Only when something changes',
       body: <>
-        <p className="lg-p">{`Form E9, your property register at AADE, isn’t filed every year. It is filed within 30 days of any change: a purchase, a sale, a parental gift, a donation, an inheritance or a legalization. The calendar adds one reminder to check it on the last working day of the month before ENFIA is issued (next: ${longDateEn(at.e9.date)}), so that a forgotten change is fixed before it reaches the assessment.`}</p>
+        <p className="lg-p">{`Form E9, your property register at AADE, isn’t filed every year. It is filed for any change (a purchase, a sale, a parental gift, a donation, an inheritance or a legalization) by the end of January of the following year; when there is a notarial deed, the notary files it within thirty days, unless the parties state that they will file it themselves. The calendar adds one reminder to check it on the last working day of the month before ENFIA is issued (next: ${longDateEn(at.e9.date)}), so that a forgotten change is fixed before it reaches the assessment.`}</p>
       </>,
     },
     {
@@ -191,7 +191,7 @@ export default function Page() {
       sections={sections}
       sources={[
         `ENFIA: Law 4223/2013, as in force and as codified in the Property Tax Code (Law 5219/2025). Up to ${ENFIA_INSTALMENTS} installments, each at least ${f.feWhole(ENFIA_MIN_INSTALMENT)}, under the law; AADE announces the assessment and the exact dates each year.`,
-        'Form E9: a deadline of 30 days from each change, Article 6(3) of Law 4223/2013, as codified in Law 5219/2025.',
+        'Form E9: a filing for each acquisition or change “by 31 January of the following year” (Article 2(8)) and the notary’s filing within thirty days of the deed (Article 2(6)) · Property Tax Code, Law 5219/2025 (Government Gazette A 130/2025).',
         'Income tax return (forms E1 and E2): deadlines and automatic filing of pre-filled returns as announced by AADE for each tax year.',
         'Short-term rentals: short-term stay declaration in AADE’s Short-Term Rental Property Registry · climate crisis resilience fee, Article 44 of Law 5177/2025 (formerly Article 53 of Law 4389/2016).',
         <><a href={AADE_CALENDAR_URL} {...EXT}>AADE tax calendar</a>{' · double-checked against the '}<a href={TAXHEAVEN_CALENDAR_URL} {...EXT}>Taxheaven calendar</a>{'.'}</>,

@@ -2,48 +2,48 @@
   "σημείωση": "Παράγεται από το npm run guides:stamp. Μην το γράφεις με το χέρι. Το φυλάει ο scripts/guard-guide-updated.mjs.",
   "guides": {
     "/odigos/airbnb-takk-2026": {
-      "hash": "dbb2fac3b76e4862",
-      "updated": "2026-10-20"
+      "hash": "740121484d972bdd",
+      "updated": "2026-12-10"
     },
     "/odigos/ekptosi-forou-anakainisis": {
-      "hash": "c15af9a49bf67c2b",
-      "updated": "2026-10-20"
+      "hash": "598d5ffd6f7f4e56",
+      "updated": "2026-12-10"
     },
     "/odigos/enfia-2026-pliromi-doseis-pistopoiitiko": {
-      "hash": "632d710c865b4fa0",
+      "hash": "9a5db7e3d303c980",
       "updated": "2026-11-13"
     },
     "/odigos/enoikio-meso-trapezas": {
-      "hash": "82124e47496f1944",
+      "hash": "4e2728f311f269eb",
       "updated": "2026-10-20"
     },
     "/odigos/forologia-enoikion-2026": {
-      "hash": "8a1049b4ef8e3146",
+      "hash": "f4eac0d1b329c0c8",
       "updated": "2026-10-20"
     },
     "/odigos/forologikes-prothesmies-idioktiton": {
-      "hash": "ebbd61eb68e5c47a",
-      "updated": "2026-10-20"
+      "hash": "aef61dd593ecc196",
+      "updated": "2026-12-10"
     },
     "/odigos/kathari-apodosi-akinitou": {
-      "hash": "876b37614ca5befd",
+      "hash": "5125021bc1172011",
       "updated": "2026-10-20"
     },
     "/odigos/plafon-3-emporikes-misthoseis-2026": {
-      "hash": "c85d9b5ef5fef9c8",
-      "updated": "2026-10-20"
+      "hash": "b3973c8390a07efc",
+      "updated": "2026-12-10"
     },
     "/odigos/pos-ypologizetai-o-enfia": {
-      "hash": "92036224b2281616",
+      "hash": "1d7e6d3f07a40748",
       "updated": "2026-12-07"
     },
     "/odigos/spiti-mou-3-ti-allazei": {
-      "hash": "cf32cd904f04ae7a",
-      "updated": "2026-10-20"
+      "hash": "54495014aee4f823",
+      "updated": "2026-12-10"
     },
     "/odigos/vraxyxronia-ama-prodiagrafes-2026": {
-      "hash": "0a5e34ea88f373a1",
-      "updated": "2026-11-12"
+      "hash": "0330f10476958b1c",
+      "updated": "2026-12-10"
     }
   }
 }

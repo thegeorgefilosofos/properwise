@@ -19,6 +19,7 @@
 // μακροχρόνια «λάθος»· είναι δύο νόμιμες επιλογές με διαφορετικό ρίσκο και
 // διαφορετική δουλειά. Η έμφαση βγαίνει από μέγεθος και θέση.
 // ═══════════════════════════════════════════════════════════════════════════
+import { STR_FEE_EXEMPTION_FAQ_ONLY } from '../odigos/strText';
 import { useMemo, useId, type ReactNode } from 'react';
 import { T } from '@/components/tokens';
 import { fmtFor } from '@/lib/core/format';
@@ -405,7 +406,8 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
             {E.not(FIRST_YEAR_CURRENT_LEVY, feWhole(LEVY.small.high), feWhole(LEVY.small.low), feWhole(LEVY.large.high), feWhole(LEVY.large.low))} <EstimateNote en /></> : <>
           <strong style={{ color: 'var(--text-primary)' }}>Τι υποθέτει και τι όχι.</strong>{' '}
           Υποθέτει <strong>φυσικό πρόσωπο με έως δύο ακίνητα</strong>, χωρίς υπηρεσίες πέρα από
-          τα κλινοσκεπάσματα: τεκμαρτή έκπτωση 5%, τέλος παρεπιδημούντων μηδέν. Από{' '}
+          τα κλινοσκεπάσματα: τεκμαρτή έκπτωση 5% και τέλος παρεπιδημούντων μηδέν.{' '}
+          {STR_FEE_EXEMPTION_FAQ_ONLY} Από{' '}
           <strong>τρία και πάνω</strong> η δραστηριότητα γίνεται επιχειρηματική: άλλη κλίμακα,
           καμία έκπτωση, συν τέλος παρεπιδημούντων 0,5%, ΦΠΑ 13% και βιβλία ΕΛΠ. Το τέλος
           ανθεκτικότητας υπολογίζεται με τα ποσά που ισχύουν από το {FIRST_YEAR_CURRENT_LEVY} και για το 2026:{' '}

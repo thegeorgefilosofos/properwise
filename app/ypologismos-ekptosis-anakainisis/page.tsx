@@ -16,7 +16,7 @@ import { athensToday } from '@/lib/core/time';
 import { fe, feWhole, fn } from '@/lib/core/format';
 import {
   renovationCredit, RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_MATERIALS_SHARE,
-  RENO_39B_FROM, RENO_39B_TO, RENO_39B_LAW, RENO_39B_KYA,
+  RENO_39B_FROM, RENO_39B_TO, RENO_39B_LAW, RENO_39B_KYA, RENO_39B_KYA_NOTE,
 } from '@/lib/accounting/renovation39b';
 import { regulated } from '@/lib/legal/validity';
 import { PublicHeader, PublicFooter, JsonLd, SectionHead, ToolLede, ToolSources, ToolCta, TOOL_PRIVACY_FAQ, WRAP, WRAP_PAD } from '../PublicChrome';
@@ -72,7 +72,7 @@ const FAQ: FaqItem[] = [
     q: 'Για ποιες δαπάνες ισχύει;',
     a: `Για δαπάνες από ${RENO_39B_FROM} έως ${RENO_39B_TO}, με τιμολόγιο στο ΑΦΜ του ιδιοκτήτη, ηλεκτρονική πληρωμή `
      + `και πάροχο με φορολογική κατοικία ή μόνιμη εγκατάσταση στην Ελλάδα (${RENO_39B_KYA}). Η ίδια δαπάνη δεν `
-     + 'εκπίπτει ταυτόχρονα ως επιχειρηματική δαπάνη.',
+     + `εκπίπτει ταυτόχρονα ως επιχειρηματική δαπάνη. ${RENO_39B_KYA_NOTE}`,
   },
   TOOL_PRIVACY_FAQ,
 ];

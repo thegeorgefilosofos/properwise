@@ -11,7 +11,7 @@ import { T } from '@/components/tokens';
 import { fn, fmtFor } from '@/lib/core/format';
 import { parseAmount } from '@/lib/core/greek';
 import {
-  renovationCredit, RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_MATERIALS_SHARE, RENO_39B_FROM, RENO_39B_TO,
+  renovationCredit, RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_MATERIALS_SHARE, RENO_39B_FROM, RENO_39B_TO, RENO_39B_KYA_NOTE,
 } from '@/lib/accounting/renovation39b';
 import { useToolState, ToolActions, ToolPaper, ToolPaperFoot } from '@/app/ToolShare';
 import { ToolNumField, ToolFields, ToolHero, ToolLedger } from '@/app/ToolParts';
@@ -134,7 +134,7 @@ export function RenoCalculator({ today, cta }: { today: string; cta: ReactNode }
               {en ? <>{anyTax ? E.noteTax(fe(r.applied ?? 0), fe(r.total)) : E.noteNoTax}{E.window}</> : <>{anyTax
                 ? `Στα έτη χωρίς φόρο η μείωση είναι μηδέν. Συνολικά ο φόρος μειώνεται κατά ${fe(r.applied ?? 0)} από τα ${fe(r.total)} που επιτρέπει η δαπάνη.`
                 : `Κάθε έτος η μείωση δεν ξεπερνά τον φόρο του. Γράψε τον φόρο των ετών για να δεις πόσο θα δοθεί πράγματι.`}
-              {' '}Ισχύει για δαπάνες από {RENO_39B_FROM} έως {RENO_39B_TO}.</>}
+              {' '}Ισχύει για δαπάνες από {RENO_39B_FROM} έως {RENO_39B_TO}. {RENO_39B_KYA_NOTE}</>}
             </p>
           </>
         )}
