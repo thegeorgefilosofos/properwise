@@ -115,7 +115,7 @@ const EL: HomeCopy = {
     crumb: 'Ακίνητα',
     search: 'Αναζήτηση',
     tabs: ['Επισκόπηση', 'Φόροι', 'Μίσθωση', 'Έγγραφα'],
-    how: 'Πώς βγαίνει',
+    how: 'Πώς υπολογίζεται',
     basic: 'Κύριος φόρος',
     reduction: p => `Μείωση ${p}`,
     annual: 'Ετήσιος ΕΝΦΙΑ',
@@ -185,7 +185,7 @@ const EN: HomeCopy = {
     crumb: 'Properties',
     search: 'Search',
     tabs: ['Overview', 'Taxes', 'Lease', 'Documents'],
-    how: 'How it’s worked out',
+    how: 'How it’s calculated',
     basic: 'Main tax',
     reduction: p => `Reduction ${p}`,
     annual: 'Annual ENFIA',
@@ -199,9 +199,9 @@ const EN: HomeCopy = {
   steps: {
     over: 'In three steps', title: 'How it works', id: HOW_ID.en,
     items: [
-      { t: 'Upload your E9', d: 'The PDF from myAADE or a photo of it. We find your properties in it.' },
-      { t: 'ENFIA for each property', d: 'Calculated with the coefficients in the law. Your deadlines land in your calendar automatically.' },
-      { t: 'Know before it’s due', d: 'An email before every deadline. Your accountant gets the full file through one link.' },
+      { t: 'Upload the E9', d: 'The PDF from myAADE or a photo of it. We identify every property it contains.' },
+      { t: 'ENFIA calculation', d: 'Per property, using the coefficients set by law. Every deadline goes into the calendar.' },
+      { t: 'Alerts before every due date', d: 'An email before each deadline. The accountant receives the complete file through one link.' },
     ],
   },
   proof: {
