@@ -135,7 +135,7 @@ export function YearReadyMeter({ r, onFix, primary = false, aside, framed = true
           ? { flex: '1 1 180px', margin: 0, fontSize: 'var(--fs-md)', fontWeight: 600, color: 'var(--text-primary)', fontFamily: T.font.sans, lineHeight: 1.35 }
           : { ...TT.h1, flex: '1 1 180px', margin: 0 }}>
           {/* Στην αρχική η φράση στέκεται μόνη της, χωρίς τον τίτλο «Λογιστική» από
-              πάνω: «Η χρονιά σου: 3 βήματα ως τον λογιστή». */}
+              πάνω: «Φορολογική χρονιά: 3 βήματα ως τον λογιστή». */}
           {primary && !r.ready ? (E ? E.yourYear(r.headline) : `Φορολογική χρονιά: ${glueCount(r.headline)}`) : r.headline}
         </p>
         {aside}

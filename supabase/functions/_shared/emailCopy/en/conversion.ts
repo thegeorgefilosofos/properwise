@@ -28,7 +28,7 @@ export const CONVERSION: Record<string, CopyFn> = {
         + p(`${use}It’s worth seeing what each plan offers compared with how you use PROPERWISE today.`)
         + bullets([
             `${FREE_PLAN_EN}: no subscription, 1 property with the tax tools, reminders and PDF reports with QR verification.`,
-            `${PACKAGE_NAME_EN.solo}: the same, with Noa and unlimited scanning.`,
+            `${PACKAGE_NAME_EN.solo}: the same, with Noa and more document scans a month.`,
             `${PACKAGE_NAME_EN.owner}: up to ${PACKAGE_MAX_PROPERTIES.owner} properties and property comparison.`,
             `${PACKAGE_NAME_EN.agency}: up to ${PACKAGE_MAX_PROPERTIES.agency} properties, reports with your branding, allocation to co-owners.`,
             `${PACKAGE_NAME_EN.office}: unlimited properties and a team with no user limit.`,

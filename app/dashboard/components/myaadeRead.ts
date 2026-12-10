@@ -15,7 +15,7 @@ import { MAX_SCAN_MB, scanPhotoList } from './scanDoc';
 import { isPhotoFile } from '@/lib/myaade/accept';
 import { athensParts } from '@/lib/core/time';
 import { parseMyaadeLines, WRONG_DOC_TITLE, WANT_DOC } from '@/lib/myaade/parse';
-import { parsePhotoReply, PHOTO_PROMPT, PHOTO_ASK } from '@/lib/myaade/photo';
+import { parsePhotoReply, PHOTO_ASK } from '@/lib/myaade/photo';
 import { readPdfText, PdfReadError } from '@/lib/myaade/readPdf';
 import type { MyAadeImport } from '@/lib/myaade/types';
 
@@ -55,7 +55,7 @@ export async function readMyaadeFile(f: File, onStage: (s: ReadStage) => void): 
   if (f.size > MAX_SCAN_MB * 1024 * 1024) return { ok: false, failure: { code: 'too_big', title: 'Πολύ μεγάλο αρχείο', hint: `Δεχόμαστε έως ${MAX_SCAN_MB} MB.`, info: 'Το Ε9 και η πράξη του myAADE είναι λίγες σελίδες.' } };
   if (isPhotoFile(f)) {
     onStage({ stage: 'photo' });
-    const res = await scanPhotoList(f, PHOTO_PROMPT, PHOTO_ASK);
+    const res = await scanPhotoList(f, 'myaade_photo', PHOTO_ASK);
     if (res.error || res.reply === undefined) return { ok: false, failure: photoFailure(res.error, res.errorText) };
     const parsed = parsePhotoReply(res.reply, athensParts().year);
     if (parsed.status === 'unrecognized') return { ok: false, failure: parsed.kind === 'unknown' ? wrongDoc(parsed.reason) : { code: 'no_properties', title: 'Δεν βρήκαμε ακίνητα', hint: parsed.reason } };

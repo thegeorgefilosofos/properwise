@@ -81,13 +81,16 @@ export function FaqList({ list, firstOpen = false }: { list: { q: string; a: str
 //
 // ΤΑ ΝΟΥΜΕΡΑ ΕΡΧΟΝΤΑΙ ΑΠΟ ΤΗ ΜΗΧΑΝΗ: τιμή από το PLANS, ερωτήσεις από το
 // aiLimits. Χωρίς JavaScript: είναι server component, όπως η υπόλοιπη αρχική.
-/** Η σάρωση από το SCAN_LIMITS: `null` σημαίνει χωρίς μηνιαίο όριο. */
-const scanLine = (n: number | null): string => n === null ? 'σάρωση χωρίς όριο' : `${n} σαρώσεις τον μήνα`;
+/** Η σάρωση από το SCAN_LIMITS: μηνιαίο ταβάνι σε κάθε πακέτο (10.12.2026). */
+// Ιδια φράση με το scanAllowance του lib/legal/limitWords.ts, γραμμένη εδώ: η
+// κάρτα φορτώνεται σε κάθε δημόσια σελίδα και κάθε import πολλαπλασιάζεται
+// στη μέτρηση του διακομιστή (npm run perf:server, #730).
+const scanLine = (n: number): string => `${n} σαρώσεις τον μήνα`;
 
 /**
  * Η δοκιμή με τα δικά της όρια (TRIAL_LIMITS, TRIAL_SCANS_PER_MONTH), όχι με
- * του πακέτου. Κάθεται κάτω από το «σάρωση χωρίς όριο» του πληρωμένου: χωρίς
- * το ταβάνι της σάρωσης θα διαβαζόταν ότι και η δοκιμή σαρώνει απεριόριστα.
+ * του πακέτου. Κάθεται κάτω από τις σαρώσεις του πληρωμένου: χωρίς το δικό
+ * της ταβάνι θα διαβαζόταν ότι και η δοκιμή σαρώνει όσο το πακέτο.
  */
 const trialLine = (): string =>
   `Δοκιμή ${TRIAL_DAYS} ημερών: ${TRIAL_LIMITS.perMonth} ερωτήσεις, έως ${TRIAL_LIMITS.perDay} την ημέρα · ${scanLine(TRIAL_SCANS_PER_MONTH)}`;

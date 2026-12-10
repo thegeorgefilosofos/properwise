@@ -28,6 +28,7 @@ import { TextInput, CustomSelect as SelectField } from './UIComponents';
 import { notify, notifyError } from '@/components/Toast';
 import { ibanProblem } from '@/lib/core/iban';
 import { beneficiaryFor } from '@/lib/rent/epcQr';
+import { settleFromBank } from '@/lib/rent/settleFromBank';
 import { groupIban } from '@/lib/portal/view';
 import { readStatement, type Mapping, type StatementLine } from '@/lib/rent/statement';
 import { statementText } from '@/lib/rent/statementFile';
@@ -120,27 +121,20 @@ export default function RentBankPanel({ title = 'Ενοίκιο: πληρωμή 
     tenantName: nameOf.get(p.tenant_id) || '', label: `${monthOf(p)} · ${nameOf.get(p.tenant_id) || ''}`,
   }));
 
-  /** Εξοφλεί και κρατά την κίνηση. Αν η απόδειξη δεν γραφτεί, η δόση γυρίζει πίσω. */
+  /** Εξοφλεί και κρατά την κίνηση (lib/rent/settleFromBank.ts). Πρώτα η σύμβαση επεξεργασίας. */
   const apply = async (list: Pending[]): Promise<string[]> => {
-    const ok: string[] = [];
-    for (const { p, line } of list) {
-      const { error: e1 } = await rentStore.markPaid(supabase, p.id, p.due_date, line.date || athensToday(), METHOD);
-      if (e1) break;
-      ok.push(p.id);
-    }
-    if (!ok.length) { notifyError('Δεν καταχωρήθηκε. Δοκίμασε ξανά.'); return []; }
-    const rows = list.filter(x => ok.includes(x.p.id)).map(({ p, line, by }) => ({
-      rent_payment_id: p.id, booked_on: line.date || athensToday(), amount: line.amount,
-      payer: line.payer || null, reference: line.text || null, matched_by: by, line_key: line.key,
-    }));
-    const { error: e2 } = await bankStore.saveMatches(supabase, userId, rows);
-    if (e2) {
-      for (const id of ok) await rentStore.markUnpaid(supabase, id);
-      notifyError('Η απόδειξη της τράπεζας δεν αποθηκεύτηκε, οπότε τίποτα δεν άλλαξε. Δοκίμασε ξανά.');
-      return [];
-    }
+    const { ids, refused, rows } = await settleFromBank(supabase, userId, list.map(({ p, line, by }) => ({
+      payment: { id: p.id, due_date: p.due_date ?? null },
+      match: {
+        rent_payment_id: p.id, booked_on: line.date || athensToday(), amount: line.amount,
+        payer: line.payer || null, reference: line.text || null, matched_by: by, line_key: line.key,
+      },
+    })), METHOD);
+    if (refused === 'dpa') { notifyError('Δεν καταχωρήθηκε: χρειάζεται αποδοχή της σύμβασης επεξεργασίας.'); return []; }
+    if (refused === 'write') { notifyError('Δεν καταχωρήθηκε. Δοκίμασε ξανά.'); return []; }
+    if (refused === 'proof') { notifyError('Η απόδειξη της τράπεζας δεν αποθηκεύτηκε, οπότε τίποτα δεν άλλαξε. Δοκίμασε ξανά.'); return []; }
     setProofs(prev => { const n = new Map(prev); rows.forEach(r => n.set(r.rent_payment_id, r)); return n; });
-    return ok;
+    return ids;
   };
 
   const undo = async (ids: string[]) => {

@@ -28,7 +28,7 @@ import { navLabel } from '@/lib/nav/labels';
 import type { BulkFromScan } from './myaadeOpen';
 import { athensToday } from '@/lib/core/time';
 import {
-  scanDocument, commitScannedDoc, SCAN_FILE_MAX_MB, SYSTEM_PROMPT as SCAN_SYSTEM_PROMPT,
+  scanDocument, commitScannedDoc, SCAN_FILE_MAX_MB,
   SCAN_ACCEPT, unreadableFormat, withAnswer, failedNotice, openQuestion, archiveScannedFile, archiveInputFrom,
   type ReconcileQuestion, type CommitAnswers,
 } from './scanDoc';
@@ -37,10 +37,9 @@ import { ensureDpa } from '@/lib/legal/dpa';
 import { SAY } from '@/lib/core/dbError';
 import { useAppEn } from '@/lib/i18n/appEn';
 
-// Το prompt ζει στο scanDoc.ts (μαζί με όλη τη μηχανή σάρωσης). Επανεξάγεται εδώ
-// επειδή οθόνες που δεν ανήκουν σε αυτή τη ροή (Ενοικιαστής, Αρχείο) το εισάγουν
-// ιστορικά από εδώ — η αλλαγή διαδρομής θα ήταν άσκοπη ρήξη.
-export const SYSTEM_PROMPT = SCAN_SYSTEM_PROMPT;
+// Το prompt της ανάγνωσης ΔΕΝ επανεξάγεται πια από εδώ (10.12.2026): το βάζει ο
+// διακομιστής για τον σκοπό `doc_scan` (lib/assistant/purposes.ts) και καμία
+// οθόνη δεν το στέλνει.
 
 interface Props {
   /**

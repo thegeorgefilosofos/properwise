@@ -17,6 +17,14 @@ export type BankMatch = Pick<RentBankMatchesRow, 'rent_payment_id' | 'booked_on'
 
 export const MATCH_COLUMNS = 'rent_payment_id,booked_on,amount,payer,reference,matched_by,line_key';
 
+/**
+ * Τα όρια των κειμένων της κίνησης που κρατιούνται, ίδια με τον έλεγχο του
+ * πίνακα (`rent_bank_matches`, 20261208110000). Τα διαβάζουν και η Πολιτική
+ * απορρήτου και οι Όροι, ώστε ο αριθμός να μη γράφεται δεύτερη φορά με το χέρι.
+ */
+export const PAYER_MAX = 140;
+export const REFERENCE_MAX = 280;
+
 /** Ο λογαριασμός είσπραξης του ιδιοκτήτη, ή `null` αν δεν έχει οριστεί. */
 export async function payee(db: Db, userId: string): Promise<{ data: Payee | null; error: DbError | null }> {
   const { data, error } = await db.from('rent_payee').select('iban,beneficiary').eq('user_id', userId).maybeSingle();
@@ -54,8 +62,8 @@ export async function saveMatches(db: Db, userId: string, rows: BankMatch[]): Pr
   const { error } = await db.from('rent_bank_matches').insert(rows.map(r => ({
     ...r,
     user_id: userId,
-    payer: r.payer ? r.payer.slice(0, 140) : null,
-    reference: r.reference ? r.reference.slice(0, 280) : null,
+    payer: r.payer ? r.payer.slice(0, PAYER_MAX) : null,
+    reference: r.reference ? r.reference.slice(0, REFERENCE_MAX) : null,
     line_key: r.line_key ? r.line_key.slice(0, 120) : null,
   })));
   return { error };
