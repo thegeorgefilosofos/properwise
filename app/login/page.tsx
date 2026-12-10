@@ -511,11 +511,13 @@ export default function LoginPage() {
            Ηταν μόνο χρώμα: για όποιον δεν ξεχωρίζει το γαλάζιο από το γκρι, δύο
            λέξεις χωρίς καμία ένδειξη ότι πατιούνται. Ιδια γραμμή με το
            `.po-link`: 1px, 3px κάτω από τα γράμματα.
-           ΔΥΟ ΠΡΟΤΑΣΕΙΣ, ΔΥΟ ΓΡΑΜΜΕΣ (10/12/2026). Στην κάρτα των 380 η πρόταση
-           έσπαγε στο «Δες και / την Πολιτική απορρήτου.»· σπάει πλέον στην τελεία. */
+           ΜΙΑ ΓΡΑΜΜΗ (10/12/2026, ο ιδιοκτήτης). «Ισχύουν οι Όροι και η Πολιτική
+           απορρήτου.»: χωρά στην κάρτα των 380 και στα 350 του κινητού. Δεν
+           λέει «αποδέχεσαι» για την Πολιτική απορρήτου, για τον λόγο πιο πάνω,
+           και στη σύνδεση η γραμμή δεν μετρά ούτε για τους Όρους ως αποδοχή. */
         <p style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 20, marginBottom: 0, lineHeight: 1.6, textWrap: 'pretty' }}>
-          {L ? L.legal[0] : <>Συνεχίζοντας, αποδέχεσαι τους{' '}</>}
-          <Link href={localHref(locale, '/terms')} className="lp-link" style={LEGAL_LINK}>{A ? A.terms : 'Όρους'}</Link>{'.'}<br />{L ? L.legal[1] : <>Δες και την{' '}</>}
+          {L ? L.legal[0] : 'Ισχύουν οι '}
+          <Link href={localHref(locale, '/terms')} className="lp-link" style={LEGAL_LINK}>{A ? A.terms : 'Όροι'}</Link>{L ? L.legal[1] : ' και η '}
           <Link href={localHref(locale, '/privacy')} className="lp-link" style={LEGAL_LINK}>{A ? A.privacy : 'Πολιτική απορρήτου'}</Link>{L ? L.legal[2] : '.'}
         </p>
         )}

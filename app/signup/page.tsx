@@ -621,10 +621,16 @@ export default function SignupPage() {
   // γράφει την απόδειξη στην επιστροφή `oauth=1` (13.11.2026) και η γραμμή
   // μένει δίπλα του: ακριβώς από κάτω όταν είναι πρώτο, ακριβώς από πάνω όταν
   // πρώτη είναι η φόρμα. Στο γραφείο, που δεν έχει Google, κάτω από τη φόρμα.
+  // ΜΙΑ ΓΡΑΜΜΗ (10/12/2026, ο ιδιοκτήτης). Ήταν «Συνεχίζοντας, αποδέχεσαι τους
+  // Όρους και έχεις διαβάσει την Πολιτική απορρήτου.», δύο γραμμές. Τώρα «Με
+  // την εγγραφή αποδέχεσαι τους Όρους. Δες την Πολιτική απορρήτου.»: ίδιο
+  // νόημα, αφού οι Όροι λένε «Με τη δημιουργία λογαριασμού […] αποδέχεσαι» και
+  // η Πολιτική απορρήτου είναι ενημέρωση, όχι κάτι που γίνεται αποδεκτό. Η
+  // απόδειξη αποδοχής είναι χρόνος και έκδοση (`signupData`), όχι το κείμενο.
   const legalLine = (center: boolean, margin: string) => (
     <p style={{ fontSize: 12, color: 'var(--text-tertiary)', margin, lineHeight: 1.6, textAlign: center ? 'center' : undefined, textWrap: 'pretty' }}>
-      {S ? S.legal[0] : <>Συνεχίζοντας, αποδέχεσαι τους{' '}</>}
-      <Link href={localHref(locale, '/terms')} className="lp-link po-tap-inline" style={consentLink}>{A ? A.terms : 'Όρους'}</Link>{S ? S.legal[1] : <> και έχεις διαβάσει την{' '}</>}
+      {S ? S.legal[0] : 'Με την εγγραφή αποδέχεσαι τους '}
+      <Link href={localHref(locale, '/terms')} className="lp-link po-tap-inline" style={consentLink}>{A ? A.terms : 'Όρους'}</Link>{S ? S.legal[1] : '. Δες την '}
       <Link href={localHref(locale, '/privacy')} className="lp-link po-tap-inline" style={consentLink}>{A ? A.privacy : 'Πολιτική απορρήτου'}</Link>{S ? S.legal[2] : '.'}
     </p>
   )
@@ -642,8 +648,8 @@ export default function SignupPage() {
   )
   const newsRow = (id: string) => (
     <>
-      {newsBox(`${id}-product`, 'product', S ? S.newsProduct : 'Να μου στέλνετε νέα για τις λειτουργίες του PROPERWISE. Σταματούν από τον σύνδεσμο σε κάθε email.')}
-      {newsBox(`${id}-market`, 'market', S ? S.newsMarket : 'Να μου στέλνετε το ενημερωτικό για την αγορά ακινήτων. Σταματά από τον σύνδεσμο σε κάθε email.')}
+      {newsBox(`${id}-product`, 'product', S ? S.newsProduct : 'Ενημερώσεις με email για νέες λειτουργίες. Διακοπή με έναν σύνδεσμο σε κάθε email.')}
+      {newsBox(`${id}-market`, 'market', S ? S.newsMarket : 'Ενημερωτικό δελτίο με email για την αγορά ακινήτων. Διακοπή με έναν σύνδεσμο σε κάθε email.')}
     </>
   )
   const errorBox: React.CSSProperties = { background: 'var(--negative-soft)', border: '1px solid var(--negative-border)', borderRadius: 10, padding: '12px 14px', fontSize: 13, color: 'var(--negative)' }
@@ -801,7 +807,7 @@ export default function SignupPage() {
                   πάνελ· το πάνελ έφυγε (app/AuthFrame.tsx), οπότε φαίνεται σε
                   κάθε πλάτος. Όχι στο γραφείο: δεν καταχωρεί δικά του ακίνητα. */}
               {!firm && <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.5, margin: '-12px 0 20px', textWrap: 'pretty' }}>
-                {S ? S.value : 'Λογαριασμοί, μισθώσεις και προθεσμίες κάθε ακινήτου σε μία οθόνη.'}
+                {S ? S.value : 'Λογαριασμοί, μισθώσεις και προθεσμίες σε μία οθόνη.'}
               </p>}
               {/* Η ΕΦΑΡΜΟΓΗ ΕΙΝΑΙ ΕΛΛΗΝΙΚΗ: η αγγλική εγγραφή το λέει πριν, ήσυχα. */}
               {S && <p style={{ fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.5, margin: '-14px 0 24px' }}>{S.appLanguage}</p>}
@@ -1068,7 +1074,7 @@ export default function SignupPage() {
                 <GoogleButton onClick={signInWithGoogle} funnel />
               </>}
               {!A && !firm && (
-                <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '24px 0 0', lineHeight: 1.5 }}>
+                <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '24px 0 0', lineHeight: 1.5, textAlign: 'center' }}>
                   Λογιστής ή γραφείο;{' '}
                   <LinkBtn className="po-tap-inline" onClick={() => { setAccountKind('firm'); setError('') }}>Λογαριασμός γραφείου</LinkBtn>
                 </p>
