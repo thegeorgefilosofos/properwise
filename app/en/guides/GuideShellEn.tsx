@@ -49,7 +49,8 @@ export function GuideShellEn({ el, path, h1, description, about, intro, sections
         ],
       }} />
       <PublicHeader locale="en" current="odigos" />
-      <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
+      <main className="pf-read" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
+        <div className="pf-paper" aria-hidden="true" />
         <div className="gd">
           <BackLink locale="en" parent={{ href: '/en/guides', label: 'Guides' }} />
           <div className="lp-eyebrow">{S.eyebrow}</div>

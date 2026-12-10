@@ -22,7 +22,8 @@ export default function Page() {
   return (
     <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
       <PublicHeader locale="en" current="odigos" />
-      <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
+      <main className="pf-read" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
+        <div className="pf-paper" aria-hidden="true" />
         <BackLink locale="en" />
         <div className="lp-eyebrow">{D.eyebrow}</div>
         <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',

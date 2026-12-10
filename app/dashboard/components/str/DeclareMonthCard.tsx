@@ -84,7 +84,7 @@ export default function DeclareMonthCard({ prop, properties, userId }: { prop: P
               <div style={{ ...TT.bodySm, fontWeight: 600, color: b.overdue ? 'var(--negative)' : 'var(--text-primary)' }}>
                 Δήλωση διαμονής · {b.overdue ? 'έληξε' : 'έως'} {fd(b.deadline)}
               </div>
-              <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 2, ...TT.bodySm, fontVariantNumeric: 'tabular-nums' }}>
+              <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: '2px 16px', ...TT.bodySm, fontVariantNumeric: 'tabular-nums' }}>
                 {b.stays.slice(0, SHOWN).map(s => (
                   <li key={s.id}>{dm(s.check_in!)} – {dm(s.check_out!)}</li>
                 ))}
@@ -95,7 +95,7 @@ export default function DeclareMonthCard({ prop, properties, userId }: { prop: P
           {m.levy && (
             // Ως 480 πλάτος: στον υπολογιστή το ποσό έφευγε στην άλλη άκρη της
             // κάρτας, μακριά από την ετικέτα του (όπως η ανάλυση των Τιμών, #706).
-            <div style={{ ...TT.bodySm, display: 'flex', justifyContent: 'space-between', gap: T.sp.md, flexWrap: 'wrap', fontVariantNumeric: 'tabular-nums', maxWidth: 480 }}>
+            <div className="str-levy" style={{ ...TT.bodySm, display: 'flex', justifyContent: 'space-between', gap: T.sp.md, flexWrap: 'wrap', fontVariantNumeric: 'tabular-nums', maxWidth: 480, paddingTop: T.sp.sm, borderTop: '1px solid var(--border-subtle)' }}>
               <span>Τέλος ανθεκτικότητας {monthGen(m.levy.month0)} · {m.levy.nights} {m.levy.nights === 1 ? 'νύχτα' : 'νύχτες'}</span>
               <span><strong>{fe(m.levy.amount)}</strong> · έως {fd(m.levy.deadline)}</span>
             </div>

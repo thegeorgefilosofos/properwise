@@ -970,7 +970,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   );
 
   return (
-    <div>
+    <div className="ov-root">
       {/* ── Η ΟΘΟΝΗ ΧΡΕΙΑΖΕΤΑΙ ΟΝΟΜΑ ΚΑΙ ΑΣ ΜΗΝ ΤΟ ΔΕΙΧΝΕΙ ──────────────────
           Δώδεκα καρτέλες έχουν ορατό τίτλο μέσω `PageTitle`, δηλαδή `h1`. Η
           Επισκόπηση —η ΠΡΩΤΗ οθόνη που βλέπει ο χρήστης— δεν είχε κανένα: ο
@@ -1130,7 +1130,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           ειδοποίηση για ΑΛΛΟ ακίνητο πάνω από τον αριθμό αυτού. Ο ίδιος
           μετρητής με τη Λογιστική, τώρα σε μία γραμμή προσοχής και μία κλειστή
           σειρά (YearReadyMeter, `compact`). */}
-      <div style={{marginBottom:T.sp.section}}>
+      <div style={{marginBottom:T.sp.xl}}>
         <HomeYearReady userId={userId} properties={properties} refreshKey={yearKey} justPaid={justPaid}
           profileType={profileType} legalForm={legalForm} hasLoan={loans.length > 0} onFix={fixReady} currentId={prop.id} />
       </div>

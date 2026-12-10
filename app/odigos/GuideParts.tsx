@@ -52,7 +52,8 @@ export function GuideMain({ children, rail }: { children: ReactNode; rail?: Guid
     // από το components/JustifyPolish.tsx), που αλλιώς τα ξανάβαζε στο DOM μετά
     // τη φόρτωση. Τον συλλαβισμό, όπου υπάρχει λεξικό, τον κάνει ο περιηγητής
     // (globals.css, «ΟΙ ΟΔΗΓΟΙ ΣΤΟΙΧΙΖΟΝΤΑΙ ΑΡΙΣΤΕΡΑ»).
-    <main data-nohy="" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
+    <main className="pf-read" data-nohy="" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
+      <div className="pf-paper" aria-hidden="true" />
       <div className="gd-layout">
         {rail && <GuideRail {...rail} />}
         <div className="gd">
@@ -176,15 +177,14 @@ function GuideBasis({ guide }: { guide: Guide }) {
  * σύμβολα σχεδίασης: απόσταση και γωνίες από το `T`, χρώματα από μεταβλητές.
  */
 export function GuideQuickAnswer({ children }: { children: ReactNode }) {
+  // ΤΜΗΜΑ ΜΕ ΓΡΑΜΜΗ, ΟΧΙ ΚΟΥΤΙ (10/12/2026). Ήταν κάρτα με μπλε πλευρά σε
+  // χρωματιστό φόντο· στη γλώσσα της αρχικής C είναι λεπτή γραμμή από πάνω,
+  // ετικέτα σε αραιά κεφαλαία και η απάντηση λίγο μεγαλύτερη από το σώμα
+  // (globals.css, `.gd-quick*`).
   return (
-    // ΟΠΩΣ ΤΟ ΥΠΟΜΝΗΜΑ ΤΗΣ ΑΡΧΙΚΗΣ (10/12/2026): γραμμή κειμένου από πάνω και
-    // ετικέτα σε αραιά κεφαλαία. Χωρίς το κουτί με τη μπλε λωρίδα αριστερά:
-    // ήταν το πιο φωνακλάδικο στοιχείο της σελίδας, πάνω από την απάντηση.
-    <section aria-label="Σύντομη απάντηση" className="gd-answer" style={{
-      margin: `0 0 ${T.sp.xl}px`, padding: `${T.sp.lg}px 0 0`, borderTop: '1px solid var(--text-primary)',
-    }}>
-      <div className="gd-answer-k">Σύντομη απάντηση</div>
-      <p className="gd-answer-p">{children}</p>
+    <section aria-label="Σύντομη απάντηση" className="gd-quick">
+      <div className="gd-quick-k">Σύντομη απάντηση</div>
+      <p className="gd-quick-p">{children}</p>
     </section>
   );
 }

@@ -35,7 +35,7 @@ import { E1_4D2_SOURCE } from '@/lib/accounting/e1Codes';
 import { signupCta } from '@/lib/billing/trialOffer';
 import { withSignupEntry } from '@/lib/analytics/signupEntry';
 import { hy } from '@/components/Hyphen';
-import PublicMenu, { type MenuGroup } from './PublicMenu';
+import type { MenuGroup } from './PublicMenu';
 import { ToolCtaLink } from './ToolCtaLink';
 import { asOfDate } from '@/lib/facts/prices';
 import { FIRST_YEAR_NEW_BRACKETS, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT } from '@/lib/billing/greekTax';
@@ -54,17 +54,20 @@ import PubThemeSwitch from './PubThemeSwitch';
 import { TOOL_SHELL_EN, TOOL_SOURCES_EN } from '@/lib/i18n/en/tools/shell';
 import { localHref } from '@/lib/i18n/paths';
 import { WITHDRAWAL_LABEL, WITHDRAWAL_PATH } from '@/lib/legal/withdrawalLabels';
+import { HomeNav, type NavCurrent } from './HomeNav';
 
 /**
  * ΕΝΑ ΜΕΤΡΟ ΓΙΑ ΟΛΕΣ ΤΙΣ ΔΗΜΟΣΙΕΣ ΣΕΛΙΔΕΣ — ΤΟ ΙΔΙΟ ΜΕ ΤΗΣ ΑΡΧΙΚΗΣ.
  *
- * Είναι κατά λέξη το δοχείο της αρχικής (1140 με περιθώριο ως 48, δηλαδή 1044
- * ωφέλιμα). Οποιοδήποτε άλλο νούμερο εδώ σημαίνει ότι το λογότυπο μετακινείται
+ * Είναι κατά λέξη το πλέγμα της αρχικής (1240 ωφέλιμα, με περιθώριο ως 48
+ * από κάθε πλευρά). Οποιοδήποτε άλλο νούμερο εδώ σημαίνει ότι το λογότυπο μετακινείται
  * τη στιγμή που ο επισκέπτης πατά «Όροι χρήσης» — η ακριβώς ίδια ασυνέπεια που
  * λύνει αυτό το αρχείο, μόνο που θα την είχαμε γράψει εμείς.
  */
 export const WRAP = {
-  maxWidth: 1140,
+  // Από 10/12/2026 το πλέγμα της αρχικής C (`--hc-max`, globals.css): ως τότε
+  // 1140 και η λέξη της νέας κεφαλίδας στεκόταν 50 εικ. αριστερά από το κείμενο.
+  maxWidth: 'var(--hc-max)',
   margin: '0 auto',
   // Το `--pub-gutter` (globals.css) ισούται με clamp(20px,5vw,48px) παντού, ΕΚΤΟΣ
   // κάτω από τα 360 όπου πέφτει στα 14 — όσο και η κεφαλίδα, ώστε το περιεχόμενο
@@ -150,62 +153,16 @@ export function publicMenuGroups(locale: Locale, signedIn: boolean, lead: readon
   ];
 }
 
-export function PublicNav({ signedIn, current, locale = 'el' }: { signedIn?: ReactNode; current?: 'paketa' | 'odigos'; locale?: Locale }) {
-  // ΙΔΙΟ ΥΨΟΣ ΜΕ ΤΟ ΚΟΥΜΠΙ ΚΑΙ ΤΗ ΓΛΩΣΣΑ (16/11/2026). Με «8px 10px» οι σύνδεσμοι
-  // είχαν 37 ύψος δίπλα στα 44 του κουμπιού και του επιλογέα γλώσσας: ίδιο
-  // κέντρο, αλλά τρία ύψη στην ίδια σειρά και στόχος αφής κάτω από 44. Το
-  // κείμενο μένει όπου ήταν· μεγαλώνει μόνο η περιοχή που πατιέται.
-  const link = { color: 'var(--text-secondary)', textDecoration: 'none', fontSize: 14, fontWeight: 600, padding: '0 10px', minHeight: 44, display: 'inline-flex', alignItems: 'center', whiteSpace: 'nowrap' } as const;
-  const t = navFor(locale);
-  const menu = publicMenuGroups(locale, !!signedIn);
-  return (
-    <div className="lp-nav-row" style={{ display: 'flex', alignItems: 'center', gap: T.sp.sm }}>
-      {/* Η ΣΕΛΙΔΑ ΠΟΥ ΔΙΑΒΑΖΕΙΣ ΦΑΙΝΕΤΑΙ ΣΤΗΝ ΚΕΦΑΛΙΔΑ (01.10.2026). Το
-          `aria-current` υπήρχε για τον αναγνώστη οθόνης και το μάτι δεν έβλεπε
-          τίποτα: στο /paketa το «Τιμές» ήταν ίδιο με το «Σύνδεση». Πρώτος τόνος
-          και μια γραμμή στο χρώμα της έμφασης από κάτω (globals.css). */}
-      {/* ΟΙ ΟΔΗΓΟΙ ΣΤΗΝ ΚΕΦΑΛΙΔΑ (05/10/2026). Δέκα οδηγοί ζούσαν μόνο στο
-          υποσέλιδο και στον κόμβο /odigos, που δεν τον έδειχνε καμία κεφαλίδα:
-          όποιος προσγειωνόταν σε έναν υπολογιστή δεν μάθαινε ότι υπάρχουν. Στο
-          τηλέφωνο ζει στο μενού (βλ. πιο κάτω) και στο υποσέλιδο. */}
-      {t.guides && <Link href={t.guides[0]} aria-current={current === 'odigos' ? 'page' : undefined} className="lp-link lp-nav-link lp-hide-sm" data-xs-elsewhere="/odigos"
-        style={current === 'odigos' ? { ...link, color: 'var(--text-primary)', textDecoration: undefined } : link}>{t.guides[1]}</Link>}
-      {t.pricing && <Link href={t.pricing[0]} aria-current={current === 'paketa' ? 'page' : undefined} className="lp-link lp-nav-link lp-hide-sm" data-xs-elsewhere="/paketa"
-        style={current === 'paketa' ? { ...link, color: 'var(--text-primary)', textDecoration: undefined } : link}>{t.pricing[1]}</Link>}
-      {/* Η ΓΛΩΣΣΑ (app/LangSwitcher.tsx): από τα 768 εδώ, πιο κάτω στο μενού. */}
-      <LangSwitcher place="head" />
-      {/* Φωτεινό ή σκούρο (app/PubThemeSwitch.tsx): εδώ από τα 900, ως τα 640 στο μενού, παντού στο υποσέλιδο. */}
-      <PubThemeSwitch place="head" label={locale === 'en' ? CHROME_EN.dark : undefined} />
-      {!signedIn ? (<>
-        {t.login && <Link href={t.login[0]} className="lp-link lp-nav-link lp-hide-sm" data-xs-elsewhere="/login" style={link}>
-          {t.login[1]}
-        </Link>}
-        {/* Το σχήμα του κοινού κουμπιού της δημόσιας πλευράς (`--btn-*` στο
-            globals.css): χάπι, 44, λεκτικό 15. Μένει `Link` για την πλοήγηση
-            χωρίς επαναφόρτωση· τη γεωμετρία την παίρνει από τις ίδιες τιμές. */}
-        <Link href={t.signup} className="lp-cta lp-primary" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 'var(--btn-h, 44px)', textDecoration: 'none', fontSize: 'var(--btn-fs, 15px)', fontWeight: 700, padding: '0 20px', borderRadius: T.radius.pill, whiteSpace: 'nowrap' }}>
-          <span className="lp-hide-xs">{t.cta}</span><span className="lp-only-xs">{t.start}</span>
-        </Link>
-      </>) : signedIn}
-      {/* ΟΔΗΓΟΙ ΚΑΙ ΤΙΜΕΣ ΚΑΙ ΣΤΟ ΤΗΛΕΦΩΝΟ (06/10/2026). Κάτω από τα 640 οι τρεις
-          σύνδεσμοι κείμενου φεύγουν από τη σειρά και μπαίνουν, ίδιοι και με την
-          ίδια σειρά, στο φύλλο ενός κουμπιού 44 (app/PublicMenu.tsx). */}
-      <PublicMenu current={current} groups={menu} label={locale === 'en' ? CHROME_EN.menu : undefined} themeLabel={locale === 'en' ? CHROME_EN.dark : undefined} />
-    </div>
-  );
-}
-
-export function PublicHeader({ current, locale = 'el' }: { current?: 'paketa' | 'odigos'; locale?: Locale } = {}) {
-  return (
-    <header style={{ borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-surface)' }}>
-      <div style={{ ...WRAP, height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-        <Link href={locale === 'en' ? '/en' : '/'} className="lp-link lp-brand" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', color: 'var(--text-primary)' }}>
-          <BrandLogo />
-        </Link>
-        <PublicNav current={current} locale={locale} />
-      </div>
-    </header>
-  );
+/**
+ * Η ΚΕΦΑΛΙΔΑ ΚΑΘΕ ΔΗΜΟΣΙΑΣ ΣΕΛΙΔΑΣ ΕΙΝΑΙ Η ΚΕΦΑΛΙΔΑ ΤΗΣ ΑΡΧΙΚΗΣ (10/12/2026).
+ * Ως τότε οι οδηγοί, οι υπολογισμοί, τα νομικά και οι τιμές είχαν το παλιό
+ * σήμα, μπλε κουμπί-χάπι και άλλους συνδέσμους από την αρχική C. Τώρα όλες
+ * αποδίδουν την `HomeNav` (εκδοχή B): ίδια λέξη, ίδιοι τέσσερις σύνδεσμοι,
+ * ίδιο σκούρο κουμπί. Η εγγραφή που ξεκινά από εδώ κρατά από πού ήρθε.
+ */
+export function PublicHeader({ current, locale = 'el' }: { current?: NavCurrent; locale?: Locale } = {}) {
+  const entry = current === 'odigos' ? 'guide' : current === 'paketa' ? 'pricing' : 'other';
+  return <HomeNav locale={locale} current={current} entry={entry} />;
 }
 
 /** Μία στήλη συνδέσμων. Ίδια γεωμετρία σε κάθε δημόσια σελίδα. */

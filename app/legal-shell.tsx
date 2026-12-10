@@ -324,7 +324,8 @@ export function LegalLayout({ eyebrow, title, intro, meta, version, versionId, b
     return (
       <div className="pub-root min-h-dvh" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', fontFamily: T.font.sans }}>
         <PublicHeader locale={locale} />
-        <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(48px,6vw,80px)` }}>
+        <main className="pf-read" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(48px,6vw,80px)` }}>
+          <div className="pf-paper" aria-hidden="true" />
           <div className="gd-layout">
             <nav aria-label={contents} className="lg-toc gd-rail">
               <div className="lg-toc-d"><div className="lg-toc-h">{contents}</div>{toc}</div>
@@ -370,7 +371,8 @@ export function LegalLayout({ eyebrow, title, intro, meta, version, versionId, b
     <div className="pub-root min-h-dvh" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', fontFamily: T.font.sans }}>
       <PublicHeader locale={locale} />
 
-      <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(48px,6vw,80px)` }}>
+      <main className="pf-read" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(48px,6vw,80px)` }}>
+        <div className="pf-paper" aria-hidden="true" />
         <div className="lg-head">
         <BackLink locale={locale} />
         {notice}
