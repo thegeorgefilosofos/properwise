@@ -2734,7 +2734,7 @@ begin
     res := public.take_ai_request_slot(o);
     if (res->>'allowed')::boolean is not true
        or (res->>'day_limit')::int <> (lim->'req_day'->>r)::int
-       or (res->>'day_limit')::int <> case when p in ('agency', 'office') then 400 else 150 end then
+       or (res->>'day_limit')::int <> (case when p in ('agency', 'office') then 400 else 150 end) then
       raise exception 'Το πακέτο % (βαθμός %) πήρε ημερήσιο φράγμα %', p, r, res->>'day_limit';
     end if;
     update public.ai_request_rate
