@@ -242,6 +242,9 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
              Πέφτουν σε δεύτερη σειρά αντί να βγουν έξω. */
           flex-wrap: wrap;
         }
+        /* Ο κρυφός τίτλος δεν φέρνει το μέγεθος του h2 της Επισκόπησης στη
+           μέτρηση της κλίμακας (e2e:scale): ίδια γραμματοσειρά με την κάρτα. */
+        .agenda > h2.sr-only { font: inherit; }
         .agenda-count {
           font-family: ${T.font.sans}; font-size: 12px; color: var(--text-tertiary);
           font-variant-numeric: tabular-nums; min-width: 0;

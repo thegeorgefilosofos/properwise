@@ -9731,15 +9731,17 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 }
 /* ΚΑΙ ΣΤΗΝ ΟΘΟΝΗ ΤΟΥ ΥΠΟΛΟΓΙΣΤΗ (κριτική σχεδίασης, 10/12/2026). Με τη λίστα
    χωρίς στήλη χρόνου η κάρτα «Ανεξόφλητες» ανέβηκε στην πρώτη οθόνη και το
-   ποσό της κάθισε κάτω από το κουμπί (e2e:noa, 820 και 1280). Η δεξιά άκρη της
-   κρατά χώρο όσο το κουμπί: σήμα ως τα 1.279, πρόσκληση με κείμενο από εκεί. */
+   ποσό της κάθισε κάτω από το κουμπί (e2e:noa, 820 και 1280), όπως και η
+   γραμμή «Δήλωση διαμονής · έληξε». Η δεξιά άκρη κρατά χώρο όσο το κουμπί: σήμα ως τα 1.279, πρόσκληση με κείμενο από εκεί. */
 @media (min-width: 769px) {
   :root:has(.pa-fab-wrap) .ov-root .cash-side { padding-right: calc(var(--fab-h) + 12px); }
   :root:has(.pa-fab-wrap) .ov-root .fc-title-row > .po-row-btn { max-width: calc(100% - var(--fab-h) - 12px); }
+  :root:has(.pa-fab-wrap) .ov-root .str-declare { padding-right: calc(var(--fab-h) + 12px); }
 }
 @media (min-width: 1280px) {
   :root:has(.pa-fab-wrap) .ov-root .cash-side { padding-right: 176px; }
   :root:has(.pa-fab-wrap) .ov-root .fc-title-row > .po-row-btn { max-width: calc(100% - 176px); }
+  :root:has(.pa-fab-wrap) .ov-root .str-declare { padding-right: 176px; }
 }
 
 /* ═══ Η ΣΦΑΙΡΑ ΤΗΣ ΝΟΑΣ (app/dashboard/components/NoaOrb.tsx) ═══════════════
