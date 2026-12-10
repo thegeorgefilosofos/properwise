@@ -89,7 +89,6 @@ import { downloadTableXlsx, csvDate } from './exportCsv';
 import { brandName, useReportBranding } from '@/lib/reportBranding';
 import { reportHead, reportHeader, reportSection, reportRow, reportDisclaimer, openReport, rEur, rSigned, rPct, rEsc, rDate } from './reportPdf';
 import { whatsappLink, viberLink } from '@/lib/clients/messages';
-import { SYSTEM_PROMPT } from './DocumentScan';
 import { classifyDocType, DOC_TYPE_LABELS, type ScannedDoc } from '@/lib/billing/documents';
 import { hasFeature } from '@/lib/billing/entitlements';
 import type { PlanId } from '@/lib/billing/plans';
@@ -803,7 +802,7 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
     try{
       const contentPart=await scanContentPart(file);
       if(!contentPart){ setScan({stage:'error',msg:W?W.unreadable:'Αυτό το αρχείο δεν διαβάζεται. Ανέβασε φωτογραφία (JPG, PNG) ή PDF.'}); return; }
-      const res=await fetch('/api/anthropic',{method:'POST',headers:{'Content-Type':'application/json'},signal:ctrl.signal,body:JSON.stringify({kind:'scan',model:'claude-sonnet-5',max_tokens:1500,system:SYSTEM_PROMPT,messages:[{role:'user',content:[contentPart,{type:'text',text:'Αναγνώρισε και ανάλυσε αυτό το έγγραφο. Διάβασε κάθε στοιχείο με ακρίβεια.'}]}]})});
+      const res=await fetch('/api/anthropic',{method:'POST',headers:{'Content-Type':'application/json'},signal:ctrl.signal,body:JSON.stringify({purpose:'doc_scan',model:'claude-sonnet-5',max_tokens:1500,messages:[{role:'user',content:[contentPart,{type:'text',text:'Αναγνώρισε και ανάλυσε αυτό το έγγραφο. Διάβασε κάθε στοιχείο με ακρίβεια.'}]}]})});
       const data=await res.json().catch(()=>null);
       // Ο διακομιστής επιστρέφει ήδη ελληνικό, χρήσιμο μήνυμα. Το πετούσαμε και
       // βάζαμε στη θέση του «η υπηρεσία δεν είναι διαθέσιμη» — δηλαδή λέγαμε

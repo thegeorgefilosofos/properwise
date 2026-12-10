@@ -89,7 +89,7 @@ const DEVICES = [
 ];
 
 /** Ανοίγει την αρχική σε καθαρό πλαίσιο και δίνει τα εργαλεία της μέτρησης. */
-async function open(device) {
+async function open(device, task = {}) {
   const ctx = await browser.newContext({ viewport: device.viewport, locale: 'el-GR', hasTouch: device.touch, isMobile: device.touch });
   const page = await ctx.newPage();
   // Η σειρά μετρά: το Playwright ρωτά πρώτα τον διπλό που δηλώθηκε ΤΕΛΕΥΤΑΙΟΣ.
@@ -110,9 +110,11 @@ async function open(device) {
       ? { name: 'kinisi.csv', mimeType: 'text/csv', buffer: Buffer.from(STATEMENT, 'utf8') }
       : { name: 'logariasmos.png', mimeType: 'image/png', buffer: PNG });
   });
-  await page.goto(BASE);
+  // `dpa: true`: ο ιδιοκτήτης έχει ήδη αποδεχτεί την τρέχουσα σύμβαση επεξεργασίας (scripts/perf-bench/klik.tsx).
+  await page.goto(BASE + (task.query ?? (task.dpa ? '?dpa=accepted' : '')));
   // Η αρχική είναι έτοιμη όταν φανεί η λίστα «Εκκρεμότητες».
-  await page.getByText('Εκκρεμότητες', { exact: true }).first().waitFor({ timeout: 15000 });
+  // Νέος λογαριασμός (`query: '?empty=1'`): έτοιμη όταν φανεί η πρώτη οθόνη της πρώτης εισόδου.
+  await page.getByText(task.ready ?? 'Εκκρεμότητες', { exact: true }).first().waitFor({ timeout: 15000 });
   const steps = [];
   /** Ενα πάτημα. `what` είναι αυτό που γράφεται στο έγγραφο. */
   const tap = async (locator, what) => {
@@ -174,7 +176,10 @@ const TASKS = [
     // είσπραξη» ήταν κύριο κουμπί της αρχικής. Από το σχέδιο 9 (main) ζει στη
     // σειρά «Η χρονιά σου», που θέλει ένα πάτημα για να ανοίξει, όπως και στη
     // δουλειά «rent». Το ταβάνι λέει τι μετρήθηκε, όχι τι θα θέλαμε.
-    id: 'bank', name: 'Το ενοίκιο ήρθε στην τράπεζα: ανέβασε την κίνηση', cap: 4,
+    // ΜΕ ΑΠΟΔΕΚΤΗ ΣΥΜΒΑΣΗ (10/12/2026). Η κίνηση γράφει τον πληρωτή, στοιχείο
+    // τρίτου, οπότε περνά από το `ensureDpa`. Μετριέται ο ιδιοκτήτης που την έχει
+    // ήδη αποδεχτεί· η πρώτη αποδοχή είναι μία φορά και δεν είναι αυτή η δουλειά.
+    id: 'bank', name: 'Το ενοίκιο ήρθε στην τράπεζα: ανέβασε την κίνηση', cap: 4, dpa: true,
     run: async ({ page, tap, pick }) => {
       await tap(page.getByRole('button', { name: /Η χρονιά σου:/ }), 'σειρά «Η χρονιά σου» της αρχικής');
       await tap(page.getByRole('button', { name: /Ακίνητο 2: .*χωρίς είσπραξη/ }), 'βήμα «Ακίνητο 2: … χωρίς είσπραξη»');
@@ -242,12 +247,77 @@ const TASKS = [
   },
 ];
 
+// ── Η ΠΡΩΤΗ ΕΙΣΟΔΟΣ ΣΕ ΤΡΕΙΣ ΟΘΟΝΕΣ (10/12/2026) ───────────────────────────────
+// Νέος λογαριασμός χωρίς ακίνητο (`?empty=1` στο klik.tsx). Το Ε9 «διαβάζεται»
+// από τον διπλό του αναγνώστη (myaadeReadFake.ts) με δύο ακίνητα που κάνουν το
+// ίδιο. ΤΕΛΟΣ: τα ακίνητα στη βάση ΚΑΙ η τρίτη οθόνη με την πρώτη ματιά.
+//
+// ΠΡΙΝ, μετρημένο στο ίδιο Ε9 με τον κώδικα του main (0f2dec4): 5 πατήματα και
+// 6 οθόνες ως την Επισκόπηση («Διάλεξε PDF ή φωτογραφία», αρχείο, «Το νοικιάζω»
+// δύο φορές, ένα ακίνητο τη φορά, «Συνέχεια», μετά «Έτοιμα.»). Τώρα 4 σε 3.
+const firstLookShown = async ({ page, writes }) => (await writes()).some(w => /^(insert|upsert):user_properties$/.test(w))
+  && await page.getByText(/^Βρήκα \d+\s/).first().waitFor({ timeout: 5000 }).then(() => true);
+const FIRST_RUN = async ({ page, tap, pick }) => {
+  await pick(page.getByRole('button', { name: 'Διάλεξε αρχείο' }), '«Διάλεξε αρχείο» (οθόνη 1)');
+  await tap(page.getByRole('button', { name: 'Νοικιάζεται', exact: true }), '«Νοικιάζεται» στο πρώτο ακίνητο (συμπληρώνει και το δεύτερο)');
+  await tap(page.getByRole('button', { name: 'Συνέχεια', exact: true }), '«Συνέχεια» (οθόνη 2)');
+};
+TASKS.push(
+  { id: 'first', name: 'Πρώτη είσοδος: από το Ε9 στην πρώτη ματιά', cap: 4, query: '?empty=1', ready: 'Ξεκίνα από ένα έγγραφο',
+    run: FIRST_RUN, done: firstLookShown },
+  {
+    // ΧΩΡΙΣ Ε9: μία διεύθυνση γίνεται η ίδια κάρτα και φτάνει στην ίδια πρώτη ματιά.
+    id: 'first-address', name: 'Πρώτη είσοδος χωρίς Ε9: μία διεύθυνση', cap: 4, query: '?empty=1', ready: 'Ξεκίνα από ένα έγγραφο',
+    run: async ({ page, tap }) => {
+      await tap(page.getByRole('button', { name: /Γράψε μια διεύθυνση/ }), '«Γράψε μια διεύθυνση»');
+      await page.getByLabel('Διεύθυνση ακινήτου').fill('Οδός Παραδείγματος 12, Αθήνα');
+      await tap(page.getByRole('button', { name: 'Συνέχεια', exact: true }), '«Συνέχεια» (η διεύθυνση πληκτρολογείται)');
+      await tap(page.getByRole('button', { name: 'Μένω εκεί', exact: true }), '«Μένω εκεί»');
+      await tap(page.getByRole('button', { name: 'Συνέχεια', exact: true }), '«Συνέχεια» (οθόνη 2)');
+    },
+    done: firstLookShown,
+  },
+  {
+    // myDATA ΑΠΟ ΤΗΝ ΠΡΩΤΗ ΜΑΤΙΑ. Η πρώτη είσοδος γίνεται χωρίς μέτρηση· μετριέται
+    // από το «Σύνδεσε το myDATA» ως τα πρώτα παραστατικά. Ονομα χρήστη και κλειδί
+    // πληκτρολογούνται. Ο έλεγχος στην ΑΑΔΕ γίνεται με το ίδιο «Σύνδεση».
+    id: 'mydata-first', name: 'myDATA από την πρώτη είσοδο', cap: 3, query: '?empty=1', ready: 'Ξεκίνα από ένα έγγραφο',
+    run: async (s) => {
+      const { page, tap } = s;
+      await FIRST_RUN({ ...s, tap: async (l) => { await l.first().click({ timeout: 8000 }); await page.waitForTimeout(350); }, pick: async (l) => { const c = page.waitForEvent('filechooser', { timeout: 8000 }); await l.first().click({ timeout: 8000 }); await c; await page.waitForTimeout(350); } });
+      await page.getByText(/^Βρήκα \d+\s/).first().waitFor({ timeout: 8000 });
+      await tap(page.getByRole('button', { name: /Σύνδεσε το myDATA/ }), '«Σύνδεσε το myDATA» (οθόνη 3)');
+      await page.getByLabel('Όνομα χρήστη ΑΑΔΕ').fill('properwise-demo');
+      await page.getByLabel('Κωδικός API (κλειδί εισόδου)').fill('x'.repeat(32));
+      await tap(page.getByText(/^Συναινώ ρητά/), 'τικ ρητής συναίνεσης (υγεία)');
+      await tap(page.getByRole('button', { name: 'Σύνδεση', exact: true }), '«Σύνδεση» (έλεγχος, άδεια, άντληση)');
+    },
+    done: async ({ page }) => page.getByRole('list', { name: 'Τα πρώτα παραστατικά' }).waitFor({ timeout: 8000 }).then(() => true),
+  },
+  {
+    // myDATA ΓΙΑ ΟΠΟΙΟΝ ΕΧΕΙ ΗΔΗ ΑΚΙΝΗΤΑ: Δαπάνες, Εισερχόμενα, «Σύνδεση». ΠΡΙΝ 6
+    // (με «Έλεγχος σύνδεσης» και «Σύνδεση και άντληση» σε δύο οθόνες). Τώρα 5.
+    id: 'mydata', name: 'Σύνδεσε το myDATA (από τις Δαπάνες)', cap: 5,
+    run: async ({ page, tap, device }) => {
+      const nav = device.id === 'phone' ? page.locator('.bottom-nav') : page.locator('.app-sidebar');
+      await tap(nav.getByRole('button', { name: 'Δαπάνες' }), '«Δαπάνες»');
+      await tap(page.getByText('Εισερχόμενα', { exact: false }), '«Εισερχόμενα»');
+      await tap(page.locator('section[aria-label="Σύνδεση myDATA"]').getByRole('button', { name: 'Σύνδεση', exact: true }), '«Σύνδεση» (κάρτα myDATA)');
+      await page.getByLabel('Όνομα χρήστη ΑΑΔΕ').fill('properwise-demo');
+      await page.getByLabel('Κωδικός API (κλειδί εισόδου)').fill('x'.repeat(32));
+      await tap(page.getByText(/^Συναινώ ρητά/), 'τικ ρητής συναίνεσης (υγεία)');
+      await tap(page.locator('section[aria-label="Σύνδεση myDATA"]').getByRole('button', { name: 'Σύνδεση', exact: true }), '«Σύνδεση» (έλεγχος, άδεια, άντληση)');
+    },
+    done: async ({ page }) => page.getByText(/^Ήρθαν 2 νέα παραστατικά/).first().waitFor({ timeout: 8000 }).then(() => true),
+  },
+);
+
 let pass = 0, fail = 0;
 const results = [];
 for (const task of TASKS) {
   const row = { task };
   for (const device of DEVICES) {
-    const s = await open(device);
+    const s = await open(device, task);
     let err = '';
     try { await task.run({ ...s, device }); await s.page.waitForTimeout(800); } catch (e) { err = e.message.split('\n')[0]; }
     const done = !err && await task.done({ ...s, device }).catch(() => false);

@@ -12,7 +12,10 @@ import { ASSISTANT_NAME_EN as NOA, AI_DISCLOSURE_EN } from '@/lib/i18n/en/noa';
 import { PLAN_COPY_EN } from './plans';
 
 const name = (id: keyof typeof PLAN_COPY_EN) => PLAN_COPY_EN[id].name;
-const scanLine = (n: number | null): string => n === null ? 'unlimited scans' : `${n} scans a month`;
+// Ιδια φράση με το scanAllowanceEn του lib/legal/limitWords.ts. Οχι import:
+// αυτό το αρχείο το φορτώνει component πελάτη (app/en/landingEn.tsx) και κάθε
+// δημόσια σελίδα (#730: CREEM_* στον περιηγητή, perf:server).
+const scanLine = (n: number): string => `${n} scans a month`;
 export const PARTS_EN = {
   perMonth: '/month',
   orYear: (amount: string) => `or ${amount} a year`,

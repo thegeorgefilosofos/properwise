@@ -7,7 +7,7 @@
 // αναφέρει πλέον στο captureError, αλλά μετά το ανέβασμα. Ο έλεγχος γίνεται
 // λοιπόν ΚΑΙ ΕΔΩ, όπου φαίνεται πριν.
 // ═══════════════════════════════════════════════════════════════════════════
-import { PRODUCT_EVENTS, WIZARD_FROM, FORECAST_STATES, EXPORT_FORMAT_WORDS, onboardingProps, forecastProps, yearReadyProps, exportSentProps, track, trackOnboarding, type ProductEvent, type OnboardingStep, type ForecastState } from './events';
+import { PRODUCT_EVENTS, WIZARD_FROM, FORECAST_STATES, EXPORT_FORMAT_WORDS, onboardingProps, firstValueProps, forecastProps, yearReadyProps, exportSentProps, track, trackOnboarding, type ProductEvent, type OnboardingStep, type ForecastState } from './events';
 import { readFileSync } from 'node:fs';
 
 let passed = 0, failed = 0;
@@ -23,7 +23,24 @@ const NAME_RULE = /^[a-z][a-z0-9_]{2,47}$/;
   ok('κάθε όνομα περνά τον έλεγχο της βάσης', names.every(n => NAME_RULE.test(n)));
   ok('το κλειδί είναι ίδιο με την τιμή', Object.entries(PRODUCT_EVENTS).every(([k, v]) => k === v));
   ok('κανένα διπλότυπο', new Set(names).size === names.length);
-  ok('δέκα σκαλιά της αξίας (με το «Πλήρωσα»), τρία της υποδοχής, η πρόβλεψη και τα δύο του λογιστή', names.length === 16);
+  ok('δέκα σκαλιά της αξίας (με το «Πλήρωσα»), έξι της υποδοχής, η πρόβλεψη και τα δύο του λογιστή', names.length === 19);
+}
+
+// ── Η ΠΡΩΤΗ ΕΙΣΟΔΟΣ ΣΕ ΤΡΕΙΣ ΟΘΟΝΕΣ (10/12/2026) ────────────────────────────
+// Ξεκίνησε, διαβάστηκε το Ε9, είδε την πρώτη ματιά. Ο χρόνος ως την αξία είναι
+// δευτερόλεπτα από το πρώτο ως το τρίτο, ακέραιος· τίποτα άλλο δεν περνά.
+{
+  const idx = (e: ProductEvent) => Object.values(PRODUCT_EVENTS).indexOf(e);
+  ok('ξεκίνησε, διαβάστηκε, πρώτη ματιά: με αυτή τη σειρά, μετά την εγγραφή',
+    idx(PRODUCT_EVENTS.signed_up) < idx(PRODUCT_EVENTS.onboarding_started)
+    && idx(PRODUCT_EVENTS.onboarding_started) < idx(PRODUCT_EVENTS.e9_parsed)
+    && idx(PRODUCT_EVENTS.e9_parsed) < idx(PRODUCT_EVENTS.property_added)
+    && idx(PRODUCT_EVENTS.property_added) < idx(PRODUCT_EVENTS.first_value_seen));
+  const p = firstValueProps({ seconds: 41.7, properties: 3, path: 'e9' });
+  ok('πρώτη ματιά: δευτερόλεπτα ακέραια, πλήθος, μία λέξη', p.seconds === 42 && p.properties === 3 && p.path === 'e9' && Object.keys(p).length === 3);
+  ok('πρώτη ματιά: άγνωστη αφετηρία γίνεται «e9»', firstValueProps({ seconds: 5, properties: 1, path: 'x' as 'e9' }).path === 'e9');
+  ok('πρώτη ματιά: αρνητικός ή τεράστιος χρόνος γίνεται 0', firstValueProps({ seconds: -3, properties: 1, path: 'address' }).seconds === 0
+    && firstValueProps({ seconds: 99999, properties: 1, path: 'address' }).seconds === 0);
 }
 
 // ── ΤΟ ΧΩΝΙ ΕΧΕΙ ΣΕΙΡΑ ΚΑΙ Η ΣΕΙΡΑ ΕΧΕΙ ΝΟΗΜΑ ───────────────────────────

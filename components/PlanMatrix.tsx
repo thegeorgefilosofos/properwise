@@ -49,7 +49,7 @@ interface FeatureRow { label: string; values: Record<ComparedPlan, CellValue> }
 // των αριθμών. Τα ελληνικά είναι αυτούσια όσα έγραφε ο πίνακας.
 const WORDS = {
   el: {
-    properties: 'Ακίνητα', unlimited: 'Χωρίς όριο', unlimitedLower: 'χωρίς όριο', upTo: (n: number) => `Έως ${n}`,
+    properties: 'Ακίνητα', unlimited: 'Χωρίς όριο', upTo: (n: number) => `Έως ${n}`,
     qMonth: `Ερωτήσεις ${ASSISTANT_TO} τον μήνα`, qDay: `Ερωτήσεις ${ASSISTANT_TO} την ημέρα`,
     scans: 'Σάρωση εγγράφων τον μήνα', voice: 'Φωνητική καταχώρηση', no: 'όχι', yes: 'ναι',
     yields: `Αποδόσεις, δαπάνες, ενέργεια και φόρος με την κλίμακα ${FIRST_YEAR_NEW_BRACKETS}`,
@@ -65,7 +65,7 @@ const WORDS = {
     lower: (label: string) => label.charAt(0).toLocaleLowerCase('el-GR') + label.slice(1),
   },
   en: {
-    properties: 'Properties', unlimited: 'Unlimited', unlimitedLower: 'unlimited', upTo: (n: number) => `Up to ${n}`,
+    properties: 'Properties', unlimited: 'Unlimited', upTo: (n: number) => `Up to ${n}`,
     qMonth: `Questions to ${ASSISTANT_NAME_EN} per month`, qDay: `Questions to ${ASSISTANT_NAME_EN} per day`,
     scans: 'Document scans per month', voice: 'Voice entry', no: 'no', yes: 'yes',
     yields: `Yields, expenses, energy and tax with the ${FIRST_YEAR_NEW_BRACKETS} brackets`,
@@ -166,11 +166,11 @@ const buildMatrix = (L: MatrixWords): FeatureRow[] => [
   { label: L.qDay,
     values: { ...Object.fromEntries(COMPARED.map(p => [p, L.num(aiLimitsFor(p).perDay)])) as Record<ComparedPlan, CellValue>,
       solo: both(L.no, L.num(aiLimitsFor('solo').perDay)) } },
-  // Η ΣΑΡΩΣΗ ΜΕΤΡΑΕΙ ΧΩΡΙΣΤΑ (SCAN_LIMITS): πέντε τον μήνα στο δωρεάν, χωρίς
-  // όριο σε όλα τα πληρωμένα.
+  // Η ΣΑΡΩΣΗ ΜΕΤΡΑΕΙ ΧΩΡΙΣΤΑ (SCAN_LIMITS): μηνιαίο ταβάνι σε κάθε πακέτο
+  // από 10.12.2026, παραγμένο από την τιμή. Πρώτα το δωρεάν, από κάτω η Νόα.
   { label: L.scans,
-    values: { ...Object.fromEntries(COMPARED.map(p => [p, L.unlimited])) as Record<ComparedPlan, CellValue>,
-      solo: both(L.num(SCAN_LIMITS.free ?? 0), L.unlimitedLower) } },
+    values: { ...Object.fromEntries(COMPARED.map(p => [p, L.num(SCAN_LIMITS[p])])) as Record<ComparedPlan, CellValue>,
+      solo: both(L.num(SCAN_LIMITS.free), L.num(SCAN_LIMITS.solo)) } },
   // Η ΦΩΝΗ ΖΕΙ ΜΕΣΑ ΣΤΗ ΝΟΑ (PropertyAssistant): στο δωρεάν πακέτο δεν υπάρχει.
   withSolo(forAll(L.voice), both(L.no, L.yes)),
   // Η ΧΡΟΝΙΑ ΕΙΝΑΙ ΤΗΣ ΚΛΙΜΑΚΑΣ, ΟΧΙ ΤΟΥ ΗΜΕΡΟΛΟΓΙΟΥ. Ηταν «φόρος 2026» με το
