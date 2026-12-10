@@ -53,7 +53,8 @@ export function GuideMain({ children, rail }: { children: ReactNode; rail?: Guid
     // από το components/JustifyPolish.tsx), που αλλιώς τα ξανάβαζε στο DOM μετά
     // τη φόρτωση. Τον συλλαβισμό, όπου υπάρχει λεξικό, τον κάνει ο περιηγητής
     // (globals.css, «ΟΙ ΟΔΗΓΟΙ ΣΤΟΙΧΙΖΟΝΤΑΙ ΑΡΙΣΤΕΡΑ»).
-    <main data-nohy="" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
+    <main className="pf-read" data-nohy="" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
+      <div className="pf-paper" aria-hidden="true" />
       <div className="gd-layout">
         {rail && <GuideRail {...rail} />}
         <div className="gd">
@@ -177,16 +178,14 @@ function GuideBasis({ guide }: { guide: Guide }) {
  * σύμβολα σχεδίασης: απόσταση και γωνίες από το `T`, χρώματα από μεταβλητές.
  */
 export function GuideQuickAnswer({ children }: { children: ReactNode }) {
+  // ΤΜΗΜΑ ΜΕ ΓΡΑΜΜΗ, ΟΧΙ ΚΟΥΤΙ (10/12/2026). Ήταν κάρτα με μπλε πλευρά σε
+  // χρωματιστό φόντο· στη γλώσσα της αρχικής C είναι λεπτή γραμμή από πάνω,
+  // ετικέτα σε αραιά κεφαλαία και η απάντηση λίγο μεγαλύτερη από το σώμα
+  // (globals.css, `.gd-quick*`).
   return (
-    <section aria-label="Σύντομη απάντηση" style={{
-      margin: `0 0 ${T.sp.lg}px`, padding: `${T.sp.lg}px ${T.sp.xl}px`, borderRadius: T.radius.card,
-      border: '1px solid var(--border-subtle)', borderLeft: `${T.sp.xs}px solid var(--accent)`,
-      background: 'var(--bg-elevated)',
-    }}>
-      <div style={{ fontSize: 13, fontWeight: T.weight.bold, color: 'var(--text-tertiary)', marginBottom: T.sp.xs }}>Σύντομη απάντηση</div>
-      <p style={{ margin: 0, fontSize: 15, lineHeight: 1.65, color: 'var(--text-primary)', textWrap: 'pretty' }}>
-        {children}
-      </p>
+    <section aria-label="Σύντομη απάντηση" className="gd-quick">
+      <div className="gd-quick-k">Σύντομη απάντηση</div>
+      <p className="gd-quick-p">{children}</p>
     </section>
   );
 }
