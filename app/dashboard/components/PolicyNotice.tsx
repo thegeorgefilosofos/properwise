@@ -92,7 +92,11 @@ export default function PolicyNotice() {
   const quietLine = (title: string, aria: string, onOk: () => void, more: ReactNode) => (
     // ΧΩΡΙΣ ΚΟΥΚΚΙΔΑ, ΣΤΟ ΜΕΓΕΘΟΣ ΣΗΜΕΙΩΣΗΣ (σχέδιο 9): λεπτή γραμμή στην κορυφή
     // της αρχικής, όχι τρίτο είδος ειδοποίησης στη μέση της ροής.
-    <section aria-label={aria} style={{ display: 'flex', alignItems: 'baseline', gap: T.sp.sm, marginBottom: T.sp.lg }}>
+    // ΠΛΩΤΗ ΚΑΡΤΑ, ΟΧΙ ΓΡΑΜΜΗ ΠΑΝΩ ΑΠΟ ΤΟΝ ΑΡΙΘΜΟ (κριτική σχεδίασης, 10/12/2026).
+    // Η ενημέρωση καθόταν στην κορυφή της Επισκόπησης, πριν από το καθαρό της
+    // χρονιάς. Τώρα κάθεται πάνω από το κουμπί της Νόας και μένει ώσπου να
+    // πατηθεί το «Εντάξει»: είναι ενημέρωση για τους Όρους και δεν σβήνει μόνη.
+    <section aria-label={aria} className="policy-toast">
       <div style={{ flex: 1, minWidth: 0 }}>
         <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5, margin: 0 }}>
           <strong style={{ fontWeight: 500, color: 'var(--text-secondary)' }}>{title}</strong>{' '}

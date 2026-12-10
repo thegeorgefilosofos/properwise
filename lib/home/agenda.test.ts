@@ -4,9 +4,9 @@
 // Η λήξη της μίσθωσης εμφανιζόταν τέσσερις φορές στην αρχική οθόνη, η ασφάλεια
 // δύο, τα ελλιπή στοιχεία δύο. Αυτό το αρχείο κρατά τη συγχώνευση ειλικρινή: αν
 // κάποιος προσθέσει πηγή χωρίς να δηλώσει θέμα, τα διπλότυπα επιστρέφουν σιωπηλά.
-import {
+import { dueHeading, groupByDue,
   withCondition, type AgendaItem,
-  buildAgenda, attachAmounts, obligationSubject, insightSubject, overdueCount, dueLabel, dueParts, itemDue, shortNote,
+  buildAgenda, attachAmounts, obligationSubject, insightSubject, overdueCount, dueLabel, shortNote,
   type InsightLike, type ObligationLike, type SetupLike,
 } from './agenda'
 import { greekPropertyTaxObligations } from '@/lib/tax/greekTaxCalendar'
@@ -149,22 +149,20 @@ ok('χωρίς προθεσμία, καμία ετικέτα', dueLabel(null) ==
 ok('τίποτα μέσα, τίποτα έξω', buildAgenda({ today: TODAY }).length === 0)
 ok('και ο μετρητής δεν σκάει', overdueCount([]) === 0)
 
-// ── Η προθεσμία σε στήλη ───────────────────────────────────────────────────
-// Ο αριθμός πρέπει να βγαίνει ΧΩΡΙΣΤΑ από τη μονάδα, αλλιώς η στήλη δεν
-// στοιχίζεται. Και το πρόσημο δεν χάνεται: το «πίσω» είναι στη μονάδα.
+// ── Ομάδες ανά ημερομηνία (κριτική σχεδίασης, 10/12/2026) ─────────────────
+// Το «6 ημέρες ακόμη» γραφόταν τρεις φορές στη σειρά. Τώρα μία επικεφαλίδα ανά
+// ημερομηνία και από κάτω οι γραμμές της, με τη σειρά που ήρθαν.
 {
-  const past = dueParts(-22);
-  ok('εκπρόθεσμο: θετικός αριθμός', past.value === 22);
-  ok('εκπρόθεσμο: η μονάδα λέει «πίσω»', past.unit === 'ημέρες πίσω');
-  ok('εκπρόθεσμο: σημαδεύεται', past.overdue === true);
-  const one = dueParts(-1);
-  ok('μία ημέρα πίσω, ενικός', one.unit === 'ημέρα πίσω');
-  const soon = dueParts(204);
-  ok('μελλοντικό: σκέτος αριθμός', soon.value === 204 && soon.unit === 'ημέρες ακόμη');
-  ok('μελλοντικό: δεν είναι εκπρόθεσμο', soon.overdue === false);
-  ok('σήμερα: λέξη αντί για μηδέν', dueParts(0).word === 'σήμερα' && dueParts(0).value === null);
-  ok('αύριο: λέξη αντί για ένα', dueParts(1).word === 'αύριο' && dueParts(1).value === null);
-  ok('χωρίς προθεσμία: τίποτα', dueParts(null).value === null && dueParts(null).word === null);
+  ok('επικεφαλίδα: σε 6 ημέρες', dueHeading({ daysLeft: 6 }) === 'Σε 6 ημέρες')
+  ok('επικεφαλίδα: σήμερα, αύριο', dueHeading({ daysLeft: 0 }) === 'Σήμερα' && dueHeading({ daysLeft: 1 }) === 'Αύριο')
+  ok('επικεφαλίδα: εκπρόθεσμο', dueHeading({ daysLeft: -3 }) === 'Πριν από 3 ημέρες' && dueHeading({ daysLeft: -1 }) === 'Πριν από 1 ημέρα')
+  ok('επικεφαλίδα: επείγον χωρίς ημερομηνία', dueHeading({ daysLeft: null, pastDue: true }) === 'Τώρα')
+  ok('επικεφαλίδα: χωρίς ημερομηνία', dueHeading({ daysLeft: null }) === 'Χωρίς ημερομηνία')
+  const rows = [{ key: 'a', daysLeft: 6 }, { key: 'b', daysLeft: 27 }, { key: 'c', daysLeft: 6 }, { key: 'd', daysLeft: null }, { key: 'e', daysLeft: 6 }]
+  const g = groupByDue(rows)
+  ok('ομάδες: μία ανά ημερομηνία, με τη σειρά της πρώτης εμφάνισης', g.map(x => x.key).join() === 'd6,d27,none')
+  ok('ομάδες: οι γραμμές μένουν με τη σειρά τους', g[0].items.map(x => x.key).join() === 'a,c,e')
+  ok('ομάδες: το εκπρόθεσμο σημαδεύεται', groupByDue([{ daysLeft: -2 }])[0].late === true && g[0].late === false)
 }
 
 // ── Το επείγον χωρίς ημερομηνία ────────────────────────────────────────────
@@ -177,8 +175,8 @@ ok('και ο μετρητής δεν σκάει', overdueCount([]) === 0)
   ]})
   const urgent = a.find(i => i.title.startsWith('Ληξιπρόθεσμος'))!
   const other = a.find(i => i.title === 'Απόδοση')!
-  ok('επείγον: «τώρα» και σημαδεύεται', itemDue(urgent).word === 'τώρα' && itemDue(urgent).overdue)
-  ok('χωρίς ημερομηνία και όχι επείγον: κενό', itemDue(other).word === null && !itemDue(other).overdue)
+  ok('επείγον: «Τώρα» και σημαδεύεται', dueHeading(urgent) === 'Τώρα' && groupByDue([urgent])[0].late)
+  ok('χωρίς ημερομηνία και όχι επείγον: δική του ομάδα', dueHeading(other) === 'Χωρίς ημερομηνία' && !groupByDue([other])[0].late)
   ok('το επείγον μετρά στα εκπρόθεσμα', overdueCount(a) === 1)
 }
 

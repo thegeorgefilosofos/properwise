@@ -2134,6 +2134,10 @@ input[type="password"]::-webkit-strong-password-auto-fill-button {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  /* ΤΙΤΛΟΣ, ΟΧΙ ΔΙΕΥΘΥΝΣΗ (κριτική σχεδίασης, 10/12/2026). Στα 1440 το όνομα
+     «Διαμέρισμα Οδός Παραδείγματος 12, τρίτος όροφος, κέντρο Αθήνας» γέμιζε
+     τη μισή μπάρα. Ως 34 χαρακτήρες· ολόκληρο μένει στη λίστα του επιλογέα. */
+  max-width: 34ch;
 }
 /* ΣΕ ΤΗΛΕΦΩΝΟ ΤΟ ΙΔΙΟ ΤΑΒΑΝΙ ΕΙΝΑΙ ΣΚΕΤΗ ΖΗΜΙΑ. ΜΕΤΡΗΜΕΝΟ ΣΕ Galaxy A,
    360×800: τα 46vw δίνουν 166 στο κουμπί, δηλαδή 124 στο όνομα· το
@@ -9690,12 +9694,9 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .ov-root .card.str-declare[style*="inset"] { box-shadow: inset 3px 0 0 var(--negative); }
 /* Ετικέτες ενότητας: αραιά κεφαλαία, ήσυχο γκρι. Μόνο δύο στην οθόνη. Η μετατροπή
    γίνεται από το CSS (lang="el" αφαιρεί τον τόνο), το κείμενο μένει όπως γράφτηκε. */
-.ov-root .sec-hdr > .sec-hdr-main > h2,
-.ov-root .agenda.agenda .agenda-title {
+.ov-root .sec-hdr > .sec-hdr-main > h2 {
   font-size: var(--fs-xs); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary);
 }
-.ov-root .agenda.agenda .agenda-title svg { color: var(--text-tertiary); }
-.ov-root .agenda.agenda .agenda-title { font-size: var(--fs-xs); min-height: 19.5px; }
 /* Το ΥΨΟΣ της κεφαλίδας δεν αλλάζει με το μέγεθος της ετικέτας: οι γραμμές από
    κάτω μένουν εκεί που ήταν σε σχέση με το κουμπί της Νόας (e2e:noa). */
 /* Ο τίτλος του «Δήλωση μήνα» στο πλάτος του κειμένου του, όχι σε όλη τη γραμμή. */
@@ -9711,12 +9712,11 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   .ov-root .fc-title-row > .po-row-btn > .po-disclosure-meta { grid-column: 1; grid-row: 2; text-align: left; }
   .ov-root .fc-title-row > .po-row-btn > .po-disclosure-chev { grid-column: 2; grid-row: 1 / span 2; }
 }
-/* Η στήλη του χρόνου χωρά «ημέρες ακόμη» σε μία γραμμή. */
+/* Η ΣΤΗΛΗ ΤΟΥ ΧΡΟΝΟΥ ΕΦΥΓΕ (κριτική σχεδίασης, 10/12/2026): η ημερομηνία είναι
+   επικεφαλίδα ομάδας (AgendaPanel.tsx), άρα η γραμμή είναι κύκλος, τίτλος, ποσό. */
 @media (min-width: 621px) {
-  .ov-root .agenda.agenda .agenda-row { grid-template-columns: 92px minmax(0, 1fr) auto; }
-  .ov-root .agenda.agenda .agenda-row:has(.agenda-check) { grid-template-columns: 22px 92px minmax(0, 1fr) auto; }
-  .ov-root .agenda.agenda .agenda--undated .agenda-row, .ov-root .agenda--undated.agenda .agenda-row { grid-template-columns: minmax(0, 1fr) auto; }
-  .ov-root .agenda.agenda .agenda-unit { white-space: nowrap; }
+  .ov-root .agenda.agenda .agenda-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .ov-root .agenda.agenda .agenda-row:has(.agenda-check) { grid-template-columns: 22px minmax(0, 1fr) auto; }
 }
 /* Η βέλος της κάρτας χρονιάς στη δεξιά άκρη, όπως στις γραμμές της λίστας. */
 .ov-root .yr-attn-text { flex: 1 1 auto; text-align: left; }
@@ -9725,6 +9725,21 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 @media (max-width: 768px) {
   :root:has(.pa-fab-wrap) .ov-root .cash-side { padding-right: calc(var(--fab-lane, 64px) - 16px); }
   :root:has(.pa-fab-wrap) .ov-root .cash-tap { padding-right: calc(var(--fab-lane, 64px) - 16px) !important; }
+  /* Και οι εκκρεμότητες: ποσό και βέλος σταματούν πριν από τη στήλη του
+     κουμπιού, ώστε να μη σκεπάζεται ποτέ αριθμός (κριτική σχεδίασης, 10/12/2026). */
+  :root:has(.pa-fab-wrap) .ov-root .agenda-row { padding-right: calc(var(--fab-lane, 64px) - 16px); }
+}
+/* ΚΑΙ ΣΤΗΝ ΟΘΟΝΗ ΤΟΥ ΥΠΟΛΟΓΙΣΤΗ (κριτική σχεδίασης, 10/12/2026). Με τη λίστα
+   χωρίς στήλη χρόνου η κάρτα «Ανεξόφλητες» ανέβηκε στην πρώτη οθόνη και το
+   ποσό της κάθισε κάτω από το κουμπί (e2e:noa, 820 και 1280). Η δεξιά άκρη της
+   κρατά χώρο όσο το κουμπί: σήμα ως τα 1.279, πρόσκληση με κείμενο από εκεί. */
+@media (min-width: 769px) {
+  :root:has(.pa-fab-wrap) .ov-root .cash-side { padding-right: calc(var(--fab-h) + 12px); }
+  :root:has(.pa-fab-wrap) .ov-root .fc-title-row > .po-row-btn { max-width: calc(100% - var(--fab-h) - 12px); }
+}
+@media (min-width: 1280px) {
+  :root:has(.pa-fab-wrap) .ov-root .cash-side { padding-right: 176px; }
+  :root:has(.pa-fab-wrap) .ov-root .fc-title-row > .po-row-btn { max-width: calc(100% - 176px); }
 }
 
 /* ═══ Η ΣΦΑΙΡΑ ΤΗΣ ΝΟΑΣ (app/dashboard/components/NoaOrb.tsx) ═══════════════
@@ -9854,3 +9869,20 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 @keyframes ov-settle { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ov-hero-num, .ov-root > :is(div, section) { animation: none; } }
 :root[data-motion="reduce"] :is(.ov-hero-num, .ov-root > div, .ov-root > section) { animation: none !important; }
+
+/* ═══ Η ΕΝΗΜΕΡΩΣΗ ΤΩΝ ΟΡΩΝ ΩΣ ΠΛΩΤΗ ΚΑΡΤΑ (PolicyNotice.tsx, 10/12/2026) ═══
+   Πάνω από το κουμπί της Νόας, στη δεξιά άκρη που μένει ήδη ελεύθερη για εκείνο.
+   Κάτω από κάθε παράθυρο (1000) και από το πάνελ της Νόας (1200), πάνω από την
+   κάτω πλοήγηση (900). Δεν σβήνει μόνη της: φεύγει με «Εντάξει». */
+.policy-toast {
+  position: fixed; z-index: 990;
+  right: var(--fab-side);
+  bottom: calc(var(--fab-bottom) + var(--fab-h) + 12px);
+  width: min(380px, calc(100vw / var(--zoom, 1) - 2 * var(--fab-side)));
+  padding: 12px 16px; border-radius: 14px;
+  background: var(--bg-surface); border: 1px solid var(--border-default);
+  box-shadow: var(--highlight-inset), var(--elev-3);
+  animation: policy-toast-in .32s cubic-bezier(.32,.72,0,1) backwards;
+}
+@keyframes policy-toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .policy-toast { animation: none; } }

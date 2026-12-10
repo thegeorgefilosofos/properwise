@@ -64,7 +64,7 @@ export const NOA_EN = {
   name: NOA,
   openers,
   greeting,
-  tagline: 'Answers from the account’s data',
+  tagline: 'From the account’s data',
   sourceSheetSub: `The record ${NOA} used`,
   orb: {
     label: { idle: 'Ready', listening: 'Listening', thinking: 'Thinking', responding: 'Responding' },

@@ -52,7 +52,10 @@ import { useAssistantChat } from './assistant/useAssistantChat'
 
 // Το όριο του φύλλου όλης της οθόνης. Εξωτερική πηγή, άρα `useSyncExternalStore`
 // και όχι κατάσταση που διορθώνεται σε effect.
-const PHONE_MQ = '(max-width: 640px)';
+// 768, ΟΣΟ ΚΑΙ ΤΗΣ ΚΑΤΩ ΠΛΟΗΓΗΣΗΣ (κριτική σχεδίασης, 10/12/2026): σε όποιο
+// πλάτος η εφαρμογή έχει τη διάταξη του κινητού, η Νόα ανοίγει σε όλη την οθόνη
+// και ποτέ ως πλωτή κάρτα πάνω από τον πίνακα.
+const PHONE_MQ = '(max-width: 768px)';
 const subscribePhone = (cb: () => void) => {
   const m = window.matchMedia(PHONE_MQ);
   m.addEventListener('change', cb);
@@ -141,7 +144,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
   // πάνελ, όχι στο πεδίο: αλλιώς κάθε άνοιγμα θα σήκωνε το πληκτρολόγιο.
   // ═══ ΣΤΟ ΤΗΛΕΦΩΝΟ Η ΝΟΑ ΠΑΙΡΝΕΙ ΟΛΗ ΤΗΝ ΟΘΟΝΗ (10/12/2026) ═════════════════
   // Ο ιδιοκτήτης: «όταν πατάς Ρώτα τη Νόα να ανοίγει φουλ screen η μπάλα όπως
-  // στο ChatGPT». Ως 640 το πάνελ γίνεται φύλλο όλης της οθόνης που ανεβαίνει
+  // στο ChatGPT». Ως 768 το πάνελ γίνεται φύλλο όλης της οθόνης που ανεβαίνει
   // από κάτω· πάνω από αυτό μένει το πλευρικό πάνελ, που δουλεύει ήδη καλά.
   // Το φύλλο είναι παράθυρο με όλους τους κανόνες του κελύφους (εστίαση,
   // Escape, κλείδωμα κύλισης)· το πλευρικό πάνελ δεν είναι και δεν γίνεται.
@@ -482,9 +485,10 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
           </button>
         </div>
       )}
-      {/* ΕΝΑ ΚΛΕΙΣΙΜΟ ΑΝΑ ΟΘΟΝΗ. Στο τηλέφωνο το φύλλο έχει δικό του «✕» πάνω
-          αριστερά, οπότε το πλωτό κλείσιμο κάτω δεξιά θα ήταν δεύτερο. */}
-      {open && !full && (
+      {/* ΕΝΑ ΚΛΕΙΣΙΜΟ ΑΝΑ ΟΘΟΝΗ. Στο κινητό το φύλλο έχει δικό του «✕» πάνω
+          αριστερά, οπότε το πλωτό κλείσιμο κάτω δεξιά θα ήταν δεύτερο. Το ίδιο
+          όσο είναι ανοιχτό φύλλο πηγής, που κλείνει με το δικό του «✕». */}
+      {open && !full && !sheet && (
         <button ref={fabRef} className="pa-fab pa-fab-close" onPointerDown={startFabDrag} onClick={fabToggle(false)} aria-label={E ? E.close : 'Κλείσιμο'} title={dragHint} style={{ ...fabFixed, cursor: dragging ? 'grabbing' : 'pointer' }}>
           <svg aria-hidden="true" width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
         </button>
