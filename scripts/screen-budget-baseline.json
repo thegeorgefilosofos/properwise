@@ -11,7 +11,7 @@
     },
     "app/anaprosarmogi-enoikiou/page.tsx": {
       "primary": 0,
-      "words": 379
+      "words": 378
     },
     "app/checkin/[token]/page.tsx": {
       "primary": 2,
@@ -139,15 +139,15 @@
     },
     "app/ergaleia/page.tsx": {
       "primary": 0,
-      "words": 154
+      "words": 92
     },
     "app/exoda-agoras-akinitou/page.tsx": {
       "primary": 0,
-      "words": 465
+      "words": 464
     },
     "app/kathari-apodosi/page.tsx": {
       "primary": 0,
-      "words": 393
+      "words": 392
     },
     "app/login/page.tsx": {
       "primary": 1,
@@ -155,55 +155,55 @@
     },
     "app/logistes/page.tsx": {
       "primary": 0,
-      "words": 1204
+      "words": 1202
     },
     "app/odigos/airbnb-takk-2026/page.tsx": {
       "primary": 0,
-      "words": 1979
+      "words": 1973
     },
     "app/odigos/ekptosi-forou-anakainisis/page.tsx": {
       "primary": 0,
-      "words": 872
+      "words": 867
     },
     "app/odigos/enfia-2026-pliromi-doseis-pistopoiitiko/page.tsx": {
       "primary": 0,
-      "words": 1063
+      "words": 1057
     },
     "app/odigos/enoikio-meso-trapezas/page.tsx": {
       "primary": 0,
-      "words": 860
+      "words": 855
     },
     "app/odigos/forologia-enoikion-2026/page.tsx": {
       "primary": 0,
-      "words": 812
+      "words": 807
     },
     "app/odigos/forologikes-prothesmies-idioktiton/page.tsx": {
       "primary": 0,
-      "words": 905
+      "words": 904
     },
     "app/odigos/kathari-apodosi-akinitou/page.tsx": {
       "primary": 0,
-      "words": 749
+      "words": 744
     },
     "app/odigos/page.tsx": {
       "primary": 0,
-      "words": 250
+      "words": 123
     },
     "app/odigos/plafon-3-emporikes-misthoseis-2026/page.tsx": {
       "primary": 0,
-      "words": 791
+      "words": 787
     },
     "app/odigos/pos-ypologizetai-o-enfia/page.tsx": {
       "primary": 0,
-      "words": 1182
+      "words": 1178
     },
     "app/odigos/spiti-mou-3-ti-allazei/page.tsx": {
       "primary": 0,
-      "words": 461
+      "words": 460
     },
     "app/odigos/vraxyxronia-ama-prodiagrafes-2026/page.tsx": {
       "primary": 0,
-      "words": 1137
+      "words": 1136
     },
     "app/offline/page.tsx": {
       "primary": 0,
@@ -243,11 +243,11 @@
     },
     "app/sygkrisi-timologion-revmatos/page.tsx": {
       "primary": 0,
-      "words": 361
+      "words": 360
     },
     "app/symplirosi-e2/page.tsx": {
       "primary": 0,
-      "words": 279
+      "words": 277
     },
     "app/tameio/page.tsx": {
       "primary": 1,
@@ -255,7 +255,7 @@
     },
     "app/trust/page.tsx": {
       "primary": 0,
-      "words": 1056
+      "words": 1054
     },
     "app/unsubscribe/[token]/page.tsx": {
       "primary": 1,
@@ -271,7 +271,7 @@
     },
     "app/vraxyxronia-i-makroxronia/page.tsx": {
       "primary": 0,
-      "words": 541
+      "words": 540
     },
     "app/ypanaxorisi/page.tsx": {
       "primary": 0,
@@ -279,19 +279,19 @@
     },
     "app/ypologismos-ekptosis-anakainisis/page.tsx": {
       "primary": 0,
-      "words": 266
+      "words": 265
     },
     "app/ypologismos-enfia/page.tsx": {
       "primary": 0,
-      "words": 528
+      "words": 472
     },
     "app/ypologismos-forou-enoikion/page.tsx": {
       "primary": 0,
-      "words": 499
+      "words": 498
     },
     "app/ypologismos-stegastikou-daneiou/page.tsx": {
       "primary": 0,
-      "words": 868
+      "words": 867
     }
   }
 }

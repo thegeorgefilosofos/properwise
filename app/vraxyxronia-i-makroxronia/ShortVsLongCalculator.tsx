@@ -23,7 +23,7 @@ import { useMemo, useId, type ReactNode } from 'react';
 import { T } from '@/components/tokens';
 import { fmtFor } from '@/lib/core/format';
 import { parseAmount } from '@/lib/core/greek';
-import { compareShortVsLong, netByOccupancy, HIGH_SEASON_NIGHTS, type SeasonSpread } from '@/lib/tools/shortVsLong';
+import { compareShortVsLong, netByOccupancy, headlineGap, HIGH_SEASON_NIGHTS, type SeasonSpread } from '@/lib/tools/shortVsLong';
 import { climateLevyRates, CLIMATE_LEVY_FROM_2025, FIRST_YEAR_CURRENT_LEVY } from '@/lib/billing/greekTax';
 import type { RegulatoryUpdate } from '@/lib/accounting/updates2026';
 import { useToolState, ToolActions, ToolPaper, ToolPaperFoot } from '@/app/ToolShare';
@@ -125,7 +125,8 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
   // μαντεύει· το «52,45%» υπόσχεται ακρίβεια που η είσοδος δεν έχει. Προς τα
   // πάνω, ώστε το «από 53% και πάνω» να ισχύει και στο όριο.
   const be = r.breakEvenPct === null ? null : Math.ceil(r.breakEvenPct);
-  const gap = Math.round(r.short.net) - Math.round(r.long.net);
+  // Από τα δύο καθαρά με λεπτά, όπως φαίνονται δίπλα (lib/tools/shortVsLong.ts).
+  const gap = headlineGap(r.long.net, r.short.net);
 
   return (
     <div style={{ fontFamily: T.font.sans }}>
@@ -235,9 +236,9 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
             πήγαινε στα ποσά και έκανε μόνο του την αφαίρεση για την οποία ήρθε.
             Τώρα η διαφορά οδηγεί και τα δύο καθαρά την πλαισιώνουν. Η ισοπαλία
             λέγεται ισοπαλία, δεν στρογγυλοποιείται προς κάποια πλευρά.
-            ΑΚΕΡΑΙΑ ΕΥΡΩ: όλα εδώ κρέμονται από μια πληρότητα που μαντεύεται. Η
-            διαφορά βγαίνει από τα ΣΤΡΟΓΓΥΛΑ ποσά δίπλα της, ώστε να είναι η
-            αφαίρεση που θα κάνει ο αναγνώστης. Λεπτά κρατούν οι πίνακες. */}
+            Η ΔΙΑΦΟΡΑ ΕΙΝΑΙ Η ΑΦΑΙΡΕΣΗ ΤΩΝ ΔΥΟ ΠΟΣΩΝ ΔΙΠΛΑ ΤΗΣ, με τα λεπτά τους
+            (10/12/2026): έγραφε «+2.609,00€» από ακέραια ευρώ δίπλα σε καθαρά
+            που έδιναν 2.608,56€ (`headlineGap`). */}
         <ToolHero
           primary={{
             label: en ? (gap === 0 ? E.gapEven : E.gapFor(gap > 0)) : gap === 0 ? 'Διαφορά τον χρόνο' : `Υπέρ ${gap > 0 ? 'βραχυχρόνιας' : 'μακροχρόνιας'}, τον χρόνο`,

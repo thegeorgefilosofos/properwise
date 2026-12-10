@@ -64,7 +64,7 @@ function Month({ month }: { month: string }) {
                     <th scope="row">
                       <span style={{ display: 'block', color: 'var(--text-primary)', fontWeight: 600 }}>{deadlineTitleEn(d)}</span>
                       <span style={{ display: 'block', marginTop: 2, fontSize: 12, color: 'var(--text-tertiary)' }}>
-                        {d.shortTermOnly ? D.shortOnly : D.everyone} · {D.confidence[d.obligation.confidence]} ·{' '}
+                        {d.audience === 'all' ? D.everyone : d.audience === 'rent' ? D.anyLet : d.audience === 'short' ? D.shortOnly : D.longOnly} · {D.confidence[d.obligation.confidence]} ·{' '}
                         <a href={d.obligation.official_url} target="_blank" rel="noopener noreferrer" className="lp-link po-tap-inline"
                           style={{ color: 'var(--accent)', textDecoration: 'none' }}>{D.source}</a>
                       </span>

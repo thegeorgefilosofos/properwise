@@ -8,6 +8,8 @@ import { useId, useMemo, type ReactNode } from 'react';
 import { T } from '@/components/tokens';
 import { fmtFor } from '@/lib/core/format';
 import { parseAmount } from '@/lib/core/greek';
+import { amountNote, percentNote } from '@/lib/tools/inputCheck';
+import { ToolClampNote } from '@/app/ToolNotes';
 import { MONTHS_NOM } from '@/lib/core/months';
 import { offeredIncomeYears } from '@/lib/core/declarationYear';
 import { FIRST_YEAR_NEW_BRACKETS } from '@/lib/billing/greekTax';
@@ -69,11 +71,13 @@ export function E2Calculator({ today, cta }: { today: string; cta: ReactNode }) 
           <ToolNumField id={ids.pososto} label={en ? E.share : 'Ποσοστό συνιδιοκτησίας'} value={v.pososto} onChange={x => set('pososto', x)} unit="%"
             hint={en ? E.shareHint : 'Το ποσοστό ιδιοκτησίας, όπως στο Ε9. Ολόκληρο το ακίνητο: 100.'}/>
         </ToolFields>
+        {/* Ποσοστό 0 ή πάνω από 100: λέγεται με ποιο έγινε ο υπολογισμός (10/12/2026). */}
+        <ToolClampNote notes={[percentNote(en ? E.share : 'Ποσοστό συνιδιοκτησίας', v.pososto, 1, 100, en)]}/>
       </Group>
       <Group title={en ? E.during : 'Τι έγινε μέσα στο έτος'}>
         <ToolFields>
           <ToolSeg label={en ? E.use : 'Χρήση'} value={use} onChange={x => set('xrisi', x)} options={[
-            { value: 'lease', label: en ? E.leased : 'Μισθωμένο' }, { value: 'own_use', label: en ? E.ownUse : 'Το χρησιμοποιώ' }, { value: 'vacant', label: en ? E.vacant : 'Κενό' },
+            { value: 'lease', label: en ? E.leased : 'Μισθωμένο' }, { value: 'own_use', label: en ? E.ownUse : 'Ιδιοχρήση' }, { value: 'vacant', label: en ? E.vacant : 'Κενό' },
           ]}/>
           {use === 'lease' && <>
             <ToolSeg label={en ? E.lease : 'Μίσθωση'} value={v.misthosi === 'commercial' ? 'commercial' : 'residential'} onChange={x => set('misthosi', x)}
@@ -84,6 +88,7 @@ export function E2Calculator({ today, cta }: { today: string; cta: ReactNode }) 
             <ToolSelect label={en ? E.to : 'Έως'} value={String(b)} onChange={x => set('eos', x)} options={months.filter(o => Number(o.value) >= a)}/>
           </>}
         </ToolFields>
+        {use === 'lease' && <ToolClampNote notes={[amountNote(en ? E.rent : 'Μηνιαίο μίσθωμα', v.enoikio, en)]}/>}
       </Group>
 
       <ToolPaper title={en ? E.paper : 'Ε2: συμπλήρωση εντύπου'} on={today} inputs={en ? [

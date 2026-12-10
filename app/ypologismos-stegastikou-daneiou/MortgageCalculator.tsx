@@ -35,6 +35,7 @@ import { DSTI_LIMIT } from '@/lib/loans/affordability';
 import {
   parseRate, loanRate, mortgagePlan, borrowingCapacity, rateField, freshFact, startRates, spreadHint, RATE_CAP, YEARS_CAP, RATE_SHOCK,
   type MortgageMarket, type RateKind,
+  hasMortgageTerm,
 } from '@/lib/tools/stegastiko';
 import { useToolState, ToolActions, ToolPaper, ToolPaperFoot } from '@/app/ToolShare';
 import { EstimateNote, ToolClampNote } from '@/app/ToolNotes';
@@ -151,7 +152,9 @@ export function MortgageCalculator({ market, today, cta, exampleRate }: {
   const share = income > 0 && plan ? (burden / income) * 100 : null;
   const over = cap ? burden - cap.maxMonthly : 0;
 
-  const hasLoan = loan > 0 && years > 0;
+  const hasLoan = loan > 0 && hasMortgageTerm(years);
+  // Διάρκεια γραμμένη αλλά κάτω από έναν μήνα: λέγεται, δεν γίνεται «0,00€».
+  const shortTerm = loan > 0 && years > 0 && !hasMortgageTerm(years);
   const rateHint = (typed: string, fact: typeof fixed, label: string, enHint?: (f: NonNullable<typeof fixed>) => string) => fact && typed === rateField(fact.value)
     ? (en && enHint ? enHint(fact) : `${label} ${fact.period}, ${fact.source}. Αν η προσφορά της τράπεζας γράφει άλλο, ισχύει εκείνο.`)
     : null;
@@ -220,7 +223,7 @@ export function MortgageCalculator({ market, today, cta, exampleRate }: {
       {/* ── Η ΔΟΣΗ ─────────────────────────────────────────────────────── */}
       <ResultCard>
         {!hasLoan ? (
-          <Empty>{en ? E.needLoan : 'Η δόση χρειάζεται ποσό και διάρκεια.'}</Empty>
+          <Empty>{shortTerm ? (en ? E.shortTerm : 'Η διάρκεια είναι τουλάχιστον ένας μήνας.') : en ? E.needLoan : 'Η δόση χρειάζεται ποσό και διάρκεια.'}</Empty>
         ) : !plan || rate === null ? (
           <>
             <Empty>

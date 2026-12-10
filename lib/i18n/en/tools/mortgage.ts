@@ -39,6 +39,7 @@ export const MORTGAGE_EN = {
   pAmount: 'Amount', pFloating: 'Floating', notGiven: 'not given', pIncome: 'Net income', pDebts: 'Other payments',
   yearsOf: (n: string) => `${n} years`,
   needLoan: 'The payment needs an amount and a term.',
+  shortTerm: 'The term is at least one month.',
   needFixed: 'The payment is calculated from the rate on the offer, shown on the bank’s offer or its rate sheet.',
   needFloating: 'Enter Euribor and the bank’s margin to see the payment.',
   monthly: 'Monthly payment', totalInterest: 'Total interest',

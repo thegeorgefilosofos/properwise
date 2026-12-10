@@ -19,6 +19,7 @@ import LiveResult from '@/components/LiveResult';
 import { useToolDict, type ToolEn, NO_EN } from '@/lib/i18n/toolEn';
 import { localHref } from '@/lib/i18n/paths';
 import { SPEC, PATH, TAX_KEYS } from './spec';
+import { costRowLabel } from './labels';
 
 const amount = (s: string): number => Math.max(0, parseAmount(s) ?? 0);
 const typed = (s: string): number | null => (String(s ?? '').trim() === '' ? null : Math.max(0, parseAmount(s) ?? 0));
@@ -98,14 +99,14 @@ export function RenoCalculator({ today, cta }: { today: string; cta: ReactNode }
               <ToolLedger rows={en ? [
                 { k: E.services, v: fe(services) },
                 { k: materialsCut ? E.counted : E.materials, v: fe(r.materialsCounted) },
-                { k: E.eligible, v: fe(r.eligible) },
+                { k: capped ? costRowLabel(true, true) : E.eligible, v: fe(r.eligible) },
                 capped && { k: E.cap, v: fe(RENO_39B_CAP), kind: 'param' as const },
                 { k: E.equal, v: fe(r.total) },
                 { k: E.shares, v: fe(r.perYear), kind: 'total' as const },
               ] : [
                 { k: 'Υπηρεσίες', v: fe(services) },
                 { k: materialsCut ? `Υλικά που μετρούν (έως ${SHARE_TEXT} των υπηρεσιών)` : 'Υλικά', v: fe(r.materialsCounted) },
-                { k: 'Επιλέξιμη δαπάνη', v: fe(r.eligible) },
+                { k: costRowLabel(capped, false), v: fe(r.eligible) },
                 capped && { k: `Ανώτατο όριο, για όλα τα έτη`, v: fe(RENO_39B_CAP), kind: 'param' as const },
                 { k: 'Μείωση φόρου, ίση με τη δαπάνη', v: fe(r.total) },
                 { k: `Ανά έτος, σε ${fn(RENO_39B_YEARS)} ίσα μερίδια`, v: fe(r.perYear), kind: 'total' as const },

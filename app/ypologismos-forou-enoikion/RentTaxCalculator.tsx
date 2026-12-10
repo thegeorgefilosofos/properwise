@@ -27,6 +27,7 @@ import {
   rentalBracketsForYear, FIRST_YEAR_NEW_BRACKETS, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT,
 } from '@/lib/billing/greekTax';
 import { parseAmount } from '@/lib/core/greek';
+import { amountNote } from '@/lib/tools/inputCheck';
 import { bankReceiptMatters, presumptiveDeductionRateForYear, cashReceiptTaxCost, PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
 import { Toggle } from '@/app/dashboard/components/UIComponents';
 import { EstimateNote, ToolClampNote } from '@/app/ToolNotes';
@@ -197,6 +198,7 @@ export function RentTaxCalculator({ today, cta }: {
             : `Κλίμακα ${rateScale(rentalBracketsForYear(year))}, χωρίς το ενδιάμεσο κλιμάκιο.`}</>}/>
       </ToolFields>
       <ToolClampNote notes={[
+        amountNote(en ? E.monthly : 'Μηνιαίο ενοίκιο', monthly, en),
         Math.round(amount(months)) > MAX_MONTHS && en && E.clamp(MAX_MONTHS),
         Math.round(amount(months)) > MAX_MONTHS && !en && `Μέγιστο ${MAX_MONTHS} μήνες· υπολογίστηκαν ${MAX_MONTHS}.`,
       ]}/>

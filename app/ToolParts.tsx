@@ -208,7 +208,10 @@ function ToolFigure({ label, value, variant = 'primary' }: {
       <div style={FIG_LABEL}>{label}</div>
       <div className="po-fig" style={{
         fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', lineHeight: 1.08,
-        fontSize: primary ? 'clamp(36px, 5vw, 52px)' : 'clamp(20px, 2.4vw, 26px)',
+        // ΠΟΣΑ ΟΚΤΩ ΨΗΦΙΩΝ ΣΤΑ 320 (έλεγχος υπολογιστών, 10/12/2026): ξεχείλιζαν
+        // 5 ως 61 εικ. Το μέγεθος μικραίνει με το πλάτος και, αν πάλι δεν
+        // χωρά, ο αριθμός τυλίγει αντί να βγει έξω από την κάρτα.
+        fontSize: primary ? 'clamp(26px, 7.5vw, 52px)' : 'clamp(18px, 5.2vw, 26px)', overflowWrap: 'anywhere',
         fontWeight: primary ? 600 : 500, letterSpacing: primary ? '-0.045em' : '-0.03em',
         color: primary ? 'var(--text-primary)' : 'var(--text-secondary)',
       }}>{value}</div>

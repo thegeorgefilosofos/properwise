@@ -20,6 +20,8 @@ import { T, fdLong } from '@/components/tokens';
 import { Btn } from '@/components/Theme';
 import { feRate as feRateEl, fn as fnEl, fmtFor } from '@/lib/core/format';
 import { parseAmount } from '@/lib/core/greek';
+import { amountNote, percentNote } from '@/lib/tools/inputCheck';
+import { ToolClampNote } from '@/app/ToolNotes';
 import { athensToday } from '@/lib/core/time';
 import { comparePower, staleCatalogueNote, POWER_COLOURS, UNRANKED_WHY, type PowerColour, type PowerRow } from '@/lib/tools/revma';
 import { PROVIDERS, TARIFFS_VERIFIED, CATALOGUE_MONTH_GEN, BADGE_MEANING, PRICES_SOURCE, PRICES_UPDATED_LINE, priceMonthNote, conditionNote } from '@/lib/energy/catalogue';
@@ -134,6 +136,11 @@ export function PowerCompare({ serverToday, cta }: {
         <ToolSelect label={en ? E.kind : 'Είδος τιμολογίου'} value={colour} onChange={x => set('xroma', x)}
           options={en ? E.colours : POWER_COLOURS} span={2}/>
       </ToolFields>
+      {/* Κατανάλωση που δεν διαβάζεται ή νυχτερινή πάνω από 100%: λέγεται (10/12/2026). */}
+      <ToolClampNote notes={[
+        amountNote(en ? E.usageMonth : 'Κατανάλωση', v.kwh, en),
+        percentNote(en ? E.night : 'Νυχτερινή κατανάλωση', v.nychta, 0, 100, en),
+      ]}/>
 
       <ToolPaper title={en ? E.paper : 'Σύγκριση τιμολογίων ρεύματος'} on={today} inputs={en ? [
         { k: E.pUsage, v: kwhLine },
