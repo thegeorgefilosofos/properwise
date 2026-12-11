@@ -8,6 +8,8 @@
 
 import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
 import type { PlanId } from '@/lib/billing/plans';
+import { FIRM_ACCESS_LOG_MONTHS } from '@/lib/legal/firms';
+import type { OpenHint } from '@/lib/data/accountantLink';
 
 export const SETTINGS_EN = {
   title: 'Account',
@@ -96,6 +98,15 @@ export const SETTINGS_EN = {
     never: 'No access has been given.',
     rotated: (day: string, why: string) => `The link was renewed on ${day} because ${why}. The old one no longer opens. Anyone who sees you with their own account carries on as usual.`,
     why: { member_left: 'a member left the firm', firm_revoked: 'you revoked a firm’s access', client_dropped: 'a firm removed you from its clients' } as Record<string, string>,
+    /** Τα ανοίγματα του συνδέσμου (20261211100000), ζεύγος του OPENS_SAY. */
+    opens: {
+      last: 'Last opened',
+      recent: 'Recent opens',
+      none: 'The link hasn’t been opened yet.',
+      note: `Time, tax year and device type are recorded. No IP address. Kept for ${FIRM_ACCESS_LOG_MONTHS} months.`,
+      hint: { mobile: 'phone', tablet: 'tablet', desktop: 'computer', unknown: 'unknown device' } as Record<OpenHint, string>,
+      year: (y: number) => `tax year ${y}`,
+    },
   },
   market: {
     title: 'Contribute to community data',

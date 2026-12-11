@@ -31,6 +31,8 @@ import { row as readRow, readOne } from './read';
 import type { DbError } from '@/lib/supabase/writeResult';
 import { MFA_REQUIRED } from '@/lib/auth/mfa';
 import { siteUrl } from '@/lib/core/site';
+import { athensParts } from '@/lib/core/time';
+import { FIRM_ACCESS_LOG_MONTHS } from '@/lib/legal/firms';
 
 const TABLE = 'accountant_links';
 
@@ -231,3 +233,63 @@ export function rotatedSentence(r: { at: string; reason: RotatedReason }): strin
  * και τα γραφεία· η ενότητα των γραφείων (FirmAccess) ακούει και ξαναδιαβάζει.
  */
 export const FIRMS_CHANGED = 'po:firms-changed';
+
+// ═══ ΠΟΤΕ ΑΝΟΙΞΕ Ο ΣΥΝΔΕΣΜΟΣ (20261211100000) ══════════════════════════════
+// Κάθε επιτυχημένο άνοιγμα του ανώνυμου συνδέσμου γράφεται στο
+// `accountant_link_opens`: ώρα, χρήση, είδος συσκευής. Καμία διεύθυνση IP και
+// κανένα ολόκληρο User-Agent δεν υπάρχει στη βάση, άρα ούτε εδώ. Τη γραμμή τη
+// γράφει μόνο η `get_accountant_data`· ο ιδιοκτήτης διαβάζει τις δικές του (RLS).
+// Η προεπισκόπηση του ίδιου του ιδιοκτήτη δεν γράφεται.
+
+export type OpenHint = 'mobile' | 'tablet' | 'desktop' | 'unknown';
+const HINTS: readonly OpenHint[] = ['mobile', 'tablet', 'desktop', 'unknown'];
+
+export interface LinkOpen {
+  at: string;
+  hint: OpenHint;
+  /** Η χρήση που ζητήθηκε, ή null αν δεν είναι γνωστή. */
+  year: number | null;
+}
+
+/** Πόσα ανοίγματα δείχνει η οθόνη. */
+export const OPENS_SHOWN = 5;
+
+/** Τα λόγια της οθόνης, σε ουδέτερη φωνή. */
+export const OPENS_SAY = {
+  last: 'Τελευταίο άνοιγμα',
+  recent: 'Πρόσφατα ανοίγματα',
+  none: 'Ο σύνδεσμος δεν έχει ανοιχτεί ακόμη.',
+  // Η διάρκεια είναι η ίδια με το ιστορικό του γραφείου (private.firm_access_log_months).
+  note: `Καταγράφονται η ώρα, η χρήση και το είδος της συσκευής. Καμία διεύθυνση IP. Διατήρηση ${FIRM_ACCESS_LOG_MONTHS} μήνες.`,
+  hint: { mobile: 'κινητό', tablet: 'ταμπλέτα', desktop: 'υπολογιστής', unknown: 'άγνωστη συσκευή' } as Record<OpenHint, string>,
+  year: (y: number) => `χρήση ${y}`,
+} as const;
+
+type OpenRow = { opened_at: string; client_hint: string | null; tax_year: number | null };
+
+/**
+ * Τα πιο πρόσφατα ανοίγματα του συνδέσμου, νεότερο πρώτο. null σε αποτυχία:
+ * η οθόνη δεν βεβαιώνει «κανένα άνοιγμα» όταν απλώς δεν πήρε απάντηση.
+ */
+export async function opens(db: SupabaseClient, userId: string, limit = OPENS_SHOWN): Promise<LinkOpen[] | null> {
+  const { data, error } = await db.from('accountant_link_opens')
+    .select('opened_at,client_hint,tax_year')
+    .eq('owner_id', userId)
+    .order('opened_at', { ascending: false })
+    .limit(limit);
+  if (error || !Array.isArray(data)) return null;
+  return (data as OpenRow[]).map(r => ({
+    at: r.opened_at,
+    hint: (HINTS as readonly string[]).includes(r.client_hint ?? '') ? (r.client_hint as OpenHint) : 'unknown',
+    year: typeof r.tax_year === 'number' ? r.tax_year : null,
+  }));
+}
+
+const two = (n: number) => String(n).padStart(2, '0');
+
+/** «11/12/2026 14:03 · χρήση 2025 · κινητό», σε ώρα Ελλάδας. */
+export function openLine(o: LinkOpen, say: { year: (y: number) => string; hint: Record<OpenHint, string> } = OPENS_SAY): string {
+  const p = athensParts(new Date(o.at));
+  const when = `${two(p.day)}/${two(p.month)}/${p.year} ${two(p.hour)}:${two(p.minute)}`;
+  return [when, o.year != null ? say.year(o.year) : null, say.hint[o.hint]].filter(Boolean).join(' · ');
+}

@@ -39,4 +39,16 @@ export const LINK_SAY = {
   offlineTitle: 'Η σελίδα δεν φόρτωσε',
   offlineBody: 'Δεν πήραμε απάντηση αυτή τη στιγμή, οπότε δεν ξέρουμε ακόμη αν ο σύνδεσμος ισχύει. Δοκίμασε ξανά σε λίγο.',
   retry: 'Δοκίμασε ξανά',
+  // Το όριο ρυθμού της πύλης λογιστή (20261211100000). Ο σύνδεσμος ισχύει·
+  // απλώς άνοιξε πολλές φορές σε λίγο χρόνο. Δεν στέλνει για νέο σύνδεσμο.
+  limitedTitle: 'Πολλά ανοίγματα σε λίγο χρόνο',
+  limitedBody: 'Η σελίδα ανοίγει ξανά σε λίγα λεπτά. Ο σύνδεσμος παραμένει ο ίδιος.',
 } as const;
+
+/**
+ * Η απάντηση `{ rate_limited: true }` της `get_accountant_data`: όριο ρυθμού,
+ * όχι δεδομένα. Ελέγχεται ΠΡΙΝ από το `linkLoad`, που θα τη μετρούσε ως «ισχύει».
+ */
+export function isRateLimited(data: unknown): boolean {
+  return !!data && typeof data === 'object' && (data as { rate_limited?: unknown }).rate_limited === true;
+}

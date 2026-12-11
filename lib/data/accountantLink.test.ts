@@ -13,7 +13,7 @@
 // ξαναβάζει το `upsert` θα ξανάνοιγε την πόρτα χωρίς να το δει κανείς — δεν
 // σπάει καμία οθόνη, δεν κοκκινίζει κανένας σαρωτής. Εδώ σπάει.
 // ═══════════════════════════════════════════════════════════════════════════
-import { issue, revoke, rotate, isMfaDenied, MFA_LINK_SAY, type AccountantLink } from './accountantLink';
+import { issue, revoke, rotate, isMfaDenied, MFA_LINK_SAY, opens, openLine, OPENS_SAY, type AccountantLink } from './accountantLink';
 import { MFA_REQUIRED } from '@/lib/auth/mfa';
 
 /** Ο σύνδεσμος, ή null όταν η απάντηση ήταν άρνηση (π.χ. MFA_REQUIRED). */
@@ -115,6 +115,51 @@ void (async () => {
     ok('42501 άλλου πίνακα δεν βαφτίζεται MFA', !isMfaDenied({ code: '42501', message: 'new row violates row-level security policy for table "tenants"' } as never));
     ok('σκέτο 42501 χωρίς μήνυμα δεν βαφτίζεται MFA', !isMfaDenied({ code: '42501', message: 'permission denied for function x' } as never));
     ok('η φράση λέει πού ενεργοποιείται', /«Ασφάλεια»/.test(MFA_LINK_SAY) && /επαλήθευση δύο βημάτων/.test(MFA_LINK_SAY));
+  }
+
+  // ── ΤΑ ΑΝΟΙΓΜΑΤΑ ΤΟΥ ΣΥΝΔΕΣΜΟΥ (20261211100000) ─────────────────────────
+  // Ο ιδιοκτήτης βλέπει πότε άνοιξε ο σύνδεσμός του. Η ανάγνωση ζητά ΜΟΝΟ τις
+  // δικές του γραμμές, τις νεότερες πρώτα, με όριο· καμία στήλη που θα
+  // μπορούσε να ταυτοποιήσει τον επισκέπτη (δεν υπάρχει καμία στη βάση).
+  {
+    const calls: Array<[string, ...unknown[]]> = [];
+    const rows = [
+      { opened_at: '2026-12-11T12:03:00Z', client_hint: 'mobile', tax_year: 2025 },
+      { opened_at: '2026-12-10T08:30:00Z', client_hint: 'nonsense', tax_year: null },
+    ];
+    const api = {
+      from(t: string) { calls.push(['from', t]); return api; },
+      select(c: string) { calls.push(['select', c]); return api; },
+      eq(c: string, v: unknown) { calls.push(['eq', c, v]); return api; },
+      order(c: string, o: unknown) { calls.push(['order', c, o]); return api; },
+      limit(n: number) { calls.push(['limit', n]); return Promise.resolve({ data: rows, error: null }); },
+    };
+    const got = await opens(api as unknown as Parameters<typeof opens>[0], 'u1');
+    eq('ανοίγματα: ο πίνακας', calls[0], ['from', 'accountant_link_opens']);
+    ok('ανοίγματα: μόνο του ιδιοκτήτη', calls.some(c => c[0] === 'eq' && c[1] === 'owner_id' && c[2] === 'u1'));
+    ok('ανοίγματα: νεότερα πρώτα', calls.some(c => c[0] === 'order' && c[1] === 'opened_at' && (c[2] as { ascending?: boolean })?.ascending === false));
+    ok('ανοίγματα: με όριο', calls.some(c => c[0] === 'limit' && typeof c[1] === 'number' && (c[1] as number) <= 10));
+    ok('ανοίγματα: καμία στήλη IP', !calls.some(c => c[0] === 'select' && /ip|addr|agent/i.test(String(c[1]))));
+    eq('ανοίγματα: σχήμα', got, [
+      { at: '2026-12-11T12:03:00Z', hint: 'mobile', year: 2025 },
+      { at: '2026-12-10T08:30:00Z', hint: 'unknown', year: null },
+    ]);
+    // Ωρα Ελλάδας, ηη/μμ/εεεε, όπως κάθε ημερομηνία του προϊόντος.
+    eq('γραμμή ανοίγματος: ώρα Ελλάδας, χρήση, συσκευή', openLine(got![0]), '11/12/2026 14:03 · χρήση 2025 · κινητό');
+    eq('γραμμή ανοίγματος: χωρίς χρήση', openLine(got![1]), '10/12/2026 10:30 · άγνωστη συσκευή');
+
+    // Αποτυχία ανάγνωσης: null, όχι «κανένα άνοιγμα». Η οθόνη δεν βεβαιώνει
+    // ότι κανείς δεν άνοιξε τον σύνδεσμο όταν απλώς δεν πήρε απάντηση.
+    const broken = {
+      from() { return broken; }, select() { return broken; }, eq() { return broken; }, order() { return broken; },
+      limit: () => Promise.resolve({ data: null, error: { message: 'x' } }),
+    };
+    eq('ανοίγματα: σφάλμα δεν είναι «κανένα»', await opens(broken as unknown as Parameters<typeof opens>[0], 'u1'), null);
+
+    const words = [OPENS_SAY.last, OPENS_SAY.recent, OPENS_SAY.none, OPENS_SAY.note, ...Object.values(OPENS_SAY.hint)].join(' ');
+    ok('ανοίγματα: ουδέτερη φωνή, χωρίς σου ή μου', !/(?<!\p{L})(σου|μου|σας)(?!\p{L})/u.test(words));
+    ok('ανοίγματα: χωρίς κόμμα πριν από «και»', !/,\s*(και|κι)(?!\p{L})/u.test(words));
+    eq('ανοίγματα: η ετικέτα', OPENS_SAY.last, 'Τελευταίο άνοιγμα');
   }
 
   console.log(fail === 0 ? `✓ accountantLink: ${pass} έλεγχοι πέρασαν` : `✗ accountantLink: ${fail} απέτυχαν από ${pass + fail}\n  ${fails.join('\n  ')}`);

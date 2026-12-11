@@ -145,8 +145,12 @@ export function AccountantAccess({ userId }: { userId: string }) {
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [rotated, setRotated] = useState('');
+  // Τα ανοίγματα του συνδέσμου (20261211100000). null: δεν ήρθε απάντηση, οπότε
+  // η οθόνη δεν λέει τίποτα αντί να βεβαιώσει «κανένα άνοιγμα».
+  const [seen, setSeen] = useState<accountantLink.LinkOpen[] | null>(null);
   useEffect(() => {
     accountantLink.current(supabase, userId).then(l => { setLink(l); setLoaded(true); });
+    accountantLink.opens(supabase, userId).then(setSeen);
     accountantLink.rotation(supabase, userId).then(r => setRotated(r ? (L ? L.rotated(fd(r.at), L.why[r.reason] ?? r.reason) : accountantLink.rotatedSentence(r)) : ''));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
@@ -195,6 +199,12 @@ export function AccountantAccess({ userId }: { userId: string }) {
           <Btn variant="secondary" onClick={sendToAccountant}>{O ? O.accountantSend : ACCOUNTANT_SEND_LABEL}</Btn>
         </div>
       )}
+      {/* ΠΟΤΕ ΑΝΟΙΞΕ (20261211100000). Ο ιδιοκτήτης βλέπει αν ο σύνδεσμος που
+          έστειλε ανοίγει ακόμη και πότε, χωρίς διεύθυνση IP. Δείχνεται όσο
+          υπάρχει σύνδεσμος, ζωντανός ή όχι: μετά την ανάκληση μένει το ιστορικό. */}
+      {link && seen && (
+        <AccountantOpens seen={seen} say={L?.opens} />
+      )}
       {rotated && link?.live && (
         <div role="status" style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: 6 }}>{rotated}</div>
       )}
@@ -208,6 +218,27 @@ export function AccountantAccess({ userId }: { userId: string }) {
         </div>
       )}
     </SetRow>
+  );
+}
+
+// ── Τα ανοίγματα του συνδέσμου λογιστή ──────────────────────────────────────
+// Το τελευταίο σε μία γραμμή, τα προηγούμενα κλειστά από κάτω: η ερώτηση που
+// φέρνει εδώ είναι «άνοιξε;» και απαντιέται χωρίς άνοιγμα λίστας.
+function AccountantOpens({ seen, say }: { seen: accountantLink.LinkOpen[]; say?: SettingsEn['accountant']['opens'] }) {
+  const S = say ?? accountantLink.OPENS_SAY;
+  const [last, ...earlier] = seen;
+  return (
+    <div style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: 6 }}>
+      <div>{S.last}: {last ? accountantLink.openLine(last, S) : S.none}</div>
+      {earlier.length > 0 && (
+        <Disclosure summary={S.recent} meta={earlier.length}>
+          <ul style={{ margin: 0, paddingLeft: T.sp.lg, display: 'grid', gap: T.sp.xs }}>
+            {earlier.map(o => <li key={o.at}>{accountantLink.openLine(o, S)}</li>)}
+          </ul>
+        </Disclosure>
+      )}
+      <div style={{ color: 'var(--text-tertiary)', marginTop: 2 }}>{S.note}</div>
+    </div>
   );
 }
 
