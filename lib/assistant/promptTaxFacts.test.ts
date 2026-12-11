@@ -83,6 +83,10 @@ const cashUndated = (pack: string, from: string): string[] => {
   const b = RENTAL_TAX_BRACKETS_2026;
   // Από τις 10/12/2026 η πρόταση βγαίνει από το `bracketsSentence` (guard-rental-brackets-prose).
   const prose = bracketsSentence(b);
+  // ΜΙΑ ΑΝΑΜΕΝΟΜΕΝΗ ΤΙΜΗ ΓΡΑΜΜΕΝΗ ΜΕ ΤΟ ΧΕΡΙ (αξιολόγηση #745): αλλιώς η δοκιμή
+  // ελέγχει τη συνάρτηση με τον εαυτό της. Πηγή: ν. 5246/2025, κλίμακα άρθρου 40
+  // για εισοδήματα από 1/1/2026 (RENTAL_TAX_BRACKETS_2026).
+  ok('η πρόταση της κλίμακας, όπως τη διαβάζει ο χρήστης', prose === '15% έως 12.000€, 25% έως 24.000€, 35% έως 36.000€ και 45% πάνω από αυτά');
   ok(`κλίμακα ενοικίων 2026: ${prose}`, p.includes(prose));
   const biz = BUSINESS_INCOME_BRACKETS_2026.map(x =>
     `${pc(x.rate)}% (${x.to === Infinity ? k(x.from) + '+' : (x.from === 0 ? '0' : k(x.from).replace('k', '')) + '–' + k(x.to)})`).join(', ');

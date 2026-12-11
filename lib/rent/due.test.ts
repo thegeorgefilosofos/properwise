@@ -4,7 +4,7 @@
 // «Ανείσπρακτα» κάθε γραμμή του έτους μαζί με τον Δεκέμβριο: στις 24/11/2026 ο
 // πάγκος (accounting-owner, p1, 450€ τον μήνα, εξοφλημένοι Ιαν.-Αυγ.) έγραφε
 // 1.800,00€ (4 × 450) εκεί που οι ληξιπρόθεσμες είναι τρεις (Σεπ., Οκτ., Νοε.).
-import { rentDueSplit } from './due';
+import { rentDueSplit, overdueRentOf } from './due';
 import { portfolio } from '../../scripts/perf-bench/data';
 
 let pass = 0, fail = 0;
@@ -23,9 +23,24 @@ ok('24/11: ο Δεκέμβριος αναμένεται, δεν μετρά', nov
 ok('24/11: οφειλόμενα ως σήμερα 11 × 450', nov24.due === 4950, String(nov24.due));
 ok('24/11: εισπραγμένα 8 × 450', nov24.collected === 3600, String(nov24.collected));
 
-// Λήξη μέσα στον τρέχοντα μήνα αλλά μετά από σήμερα: η περίοδος έχει έρθει, μετρά.
+// ΜΕ ΗΜΕΡΟΜΗΝΙΑ ΛΗΞΗΣ ΜΕΤΡΑ ΜΟΝΟ ΑΥΤΗ (αξιολόγηση #745). Η δόση του Νοεμβρίου
+// με λήξη 28/11 ΔΕΝ οφείλεται στις 24/11, ούτε την ίδια μέρα της λήξης.
 const late = rentDueSplit([{ period_year: year, period_month: 11, amount: 500, paid: false, due_date: '2026-11-28' }], year, '2026-11-24');
-ok('περίοδος του τρέχοντος μήνα: οφειλόμενη', late.uncollected === 500 && late.notYetDue === 0);
+ok('λήξη αργότερα μέσα στον μήνα: αναμένεται, όχι ανείσπρακτη', late.uncollected === 0 && late.notYetDue === 500, JSON.stringify(late));
+const sameDay = rentDueSplit([{ period_year: year, period_month: 11, amount: 500, paid: false, due_date: '2026-11-24' }], year, '2026-11-24');
+ok('λήξη σήμερα: δεν έχει ακόμη λήξει', sameDay.uncollected === 0 && sameDay.notYetDue === 500, JSON.stringify(sameDay));
+
+// ΧΩΡΙΣ ΗΜΕΡΟΜΗΝΙΑ ΛΗΞΗΣ: ο μήνας της περιόδου, αυστηρά πριν από τον τρέχοντα.
+const noDueThis = rentDueSplit([{ period_year: year, period_month: 11, amount: 400, paid: false }], year, '2026-11-24');
+ok('χωρίς λήξη, τρέχων μήνας: αναμένεται', noDueThis.uncollected === 0 && noDueThis.notYetDue === 400, JSON.stringify(noDueThis));
+const noDuePrev = rentDueSplit([{ period_year: year, period_month: 10, amount: 400, paid: false }], year, '2026-11-24');
+ok('χωρίς λήξη, προηγούμενος μήνας: ανείσπρακτη', noDuePrev.uncollected === 400, JSON.stringify(noDuePrev));
+
+// ΧΩΡΙΣ ΜΗΝΑ ΚΑΙ ΧΩΡΙΣ ΛΗΞΗ σε κλειστή χρήση: οφειλόμενη (αξιολόγηση #745, F5).
+const bare = rentDueSplit([{ period_year: 2025, period_month: null, amount: 600, paid: false, due_date: null }], 2025, '2026-11-24');
+ok('κλειστή χρήση χωρίς μήνα και λήξη: ανείσπρακτη', bare.uncollected === 600 && bare.notYetDue === 0, JSON.stringify(bare));
+const bareNow = rentDueSplit([{ period_year: year, period_month: null, amount: 600, paid: false, due_date: null }], year, '2026-11-24');
+ok('τρέχουσα χρήση χωρίς μήνα και λήξη: αναμένεται', bareNow.uncollected === 0 && bareNow.notYetDue === 600, JSON.stringify(bareNow));
 
 // Προκαταβολή: λήξη πριν από την περίοδο της (π.χ. Δεκέμβριος με λήξη 20/11).
 const early = rentDueSplit([{ period_year: year, period_month: 12, amount: 300, paid: false, due_date: '2026-11-20' }], year, '2026-11-24');
@@ -61,6 +76,15 @@ const benchRent = (portfolio(6).rows.rent_payments as BenchRent[]).filter(r => r
 const bench = rentDueSplit(benchRent, 2026, '2026-11-24');
 ok('πάγκος accounting-owner 24/11/2026: ανείσπρακτα 1.350,00€', bench.uncollected === 1350, String(bench.uncollected));
 ok('πάγκος accounting-owner 24/11/2026: αναμένονται 450,00€ (Δεκέμβριος)', bench.notYetDue === 450, String(bench.notYetDue));
+
+// Το ληξιπρόθεσμο ΜΙΣΘΩΜΑ της κάρτας του μισθωτή, με την ίδια σύμβαση (λήξη < σήμερα).
+ok('ληξιπρόθεσμο μίσθωμα: μόνο ανεξόφλητες με λήξη πριν από σήμερα, χωρίς υπηρεσίες',
+  overdueRentOf([
+    { amount: 500, base_rent: 450, paid: false, due_date: '2026-11-05' },
+    { amount: 450, paid: false, due_date: '2026-11-24' },
+    { amount: 450, paid: true, due_date: '2026-10-05' },
+    { amount: 450, paid: false, due_date: null },
+  ], '2026-11-24') === 450);
 
 ok('κενό: μηδέν', rentDueSplit([], year, '2026-11-24').uncollected === 0);
 ok('άλλο έτος αγνοείται', rentDueSplit(rows, 2025, '2026-11-24').due === 0);

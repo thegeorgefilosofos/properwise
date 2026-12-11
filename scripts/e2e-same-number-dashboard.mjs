@@ -121,9 +121,10 @@ for (const v of VIEWS) {
     const acc = await factsOf(ctx, 'accounting-owner');
     const ten = await factsOf(ctx, 'tenant');
     const un = acc.find(f => f.name === 'rent-uncollected')?.value ?? null;
-    const od = ten.find(f => f.name === 'rent-overdue')?.value ?? null;
-    table.push({ view: v.name, what: 'ανείσπρακτα ενοίκια (p1, ληγμένες δόσεις)', screen: 'Λογιστική · Ενοικιαστές', value: `${un} · ${od}` });
-    ok(`${v.name}: ανείσπρακτα της Λογιστικής ίδια με τα ληξιπρόθεσμα του μισθωτή`, un != null && hund(un) === hund(od), `Λογιστική ${un} · Ενοικιαστές ${od}`);
+    // Ίδιο μέγεθος και στις δύο: το μίσθωμα (base_rent) των δόσεων που έχουν λήξει, χωρίς υπηρεσίες.
+    const od = ten.find(f => f.name === 'rent-overdue-base')?.value ?? null;
+    table.push({ view: v.name, what: 'ανείσπρακτο μίσθωμα χωρίς υπηρεσίες (p1)', screen: 'Λογιστική · Ενοικιαστές', value: `${un} · ${od}` });
+    ok(`${v.name}: ανείσπρακτο μίσθωμα της Λογιστικής ίδιο με το ληξιπρόθεσμο μίσθωμα του μισθωτή`, un != null && hund(un) === hund(od), `Λογιστική ${un} · Ενοικιαστές ${od}`);
   }
   // ── Η ΔΙΑΦΟΡΑ ΘΕΛΕΙ ΟΝΟΜΑ ──────────────────────────────────────────────
   // Η καθαρή που δείχνουν οι Αποδόσεις (με εκτιμήσεις) απέναντι στην ίδια μόνο με καταγραφές.

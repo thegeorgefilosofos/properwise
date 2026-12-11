@@ -8,9 +8,14 @@
 // 1.350,00€. Ο ίδιος αριθμός πήγαινε στο κουτάκι «διεκδικήθηκαν νομικά», που
 // αλλάζει τον φόρο: μια δόση που δεν έχει λήξει δεν μπορεί να έχει διεκδικηθεί.
 //
-// ΟΦΕΙΛΟΜΕΝΗ είναι η δόση της οποίας η περίοδος έχει έρθει (μήνας ≤ τρέχων
-// μήνας Ελλάδας) ή η λήξη έχει περάσει (`due_date` ≤ σήμερα). Οι υπόλοιπες
-// ανεξόφλητες «αναμένονται» και λέγονται χωριστά, χωρίς να αφαιρούνται.
+// ΟΦΕΙΛΟΜΕΝΗ είναι η δόση που έχει ΛΗΞΕΙ, με την ίδια σύμβαση με την κάρτα του
+// μισθωτή (`due_date < σήμερα`):
+//   1. με ημερομηνία λήξης: μόνο αν η λήξη είναι πριν από σήμερα,
+//   2. χωρίς λήξη: αν ο μήνας της περιόδου είναι πριν από τον τρέχοντα μήνα,
+//   3. χωρίς λήξη και χωρίς μήνα: αν η χρήση έχει κλείσει.
+// Η πρώτη εκδοχή μετρούσε και τη δόση του τρέχοντος μήνα με λήξη αργότερα μέσα
+// στον μήνα (αξιολόγηση #745). Οι υπόλοιπες ανεξόφλητες «αναμένονται» και
+// λέγονται χωριστά.
 import { rentIncomeOf, type RentSplit } from './split';
 
 export interface DueRow extends RentSplit {
@@ -36,9 +41,11 @@ const p2 = (n: number) => String(n).padStart(2, '0');
 
 /** Εχει λήξει η δόση στις `today` («YYYY-MM-DD», ημερομηνία Ελλάδας); */
 export function isRentDue(r: DueRow, today: string): boolean {
+  if (r.due_date) return r.due_date.slice(0, 10) < today;
   const y = Number(r.period_year), m = Number(r.period_month);
-  if (Number.isFinite(y) && m >= 1 && m <= 12 && `${y}-${p2(m)}` <= today.slice(0, 7)) return true;
-  return !!r.due_date && r.due_date.slice(0, 10) <= today;
+  if (!Number.isFinite(y) || !r.period_year) return false;
+  if (m >= 1 && m <= 12) return `${y}-${p2(m)}` < today.slice(0, 7);
+  return y < Number(today.slice(0, 4));
 }
 
 /** Οφειλόμενα, εισπραγμένα, ανείσπρακτα και αναμενόμενα του έτους. */
@@ -54,5 +61,12 @@ export function rentDueSplit(rows: readonly DueRow[], year: number, today: strin
   return { due, collected, uncollected: Math.max(0, due - collectedDue), notYetDue };
 }
 
-/** Η γραμμή των δόσεων που δεν έχουν λήξει, κάτω από την Κατάσταση (δεν αφαιρούνται). */
-export const notYetDueLabel = (year: number): string => `Αναμένονται έως 31/12/${year}`;
+
+/**
+ * Το ληξιπρόθεσμο ΜΙΣΘΩΜΑ (χωρίς υπηρεσίες) με τη σύμβαση της κάρτας του
+ * μισθωτή: ανεξόφλητη δόση με λήξη πριν από σήμερα. Ίδιο μέγεθος με τα
+ * «Ανείσπρακτα» της Κατάστασης, ώστε ο έλεγχος ίδιου αριθμού να συγκρίνει όμοια.
+ */
+export function overdueRentOf(rows: readonly DueRow[], today: string): number {
+  return rows.reduce((s, r) => (!r.paid && r.due_date && r.due_date.slice(0, 10) < today ? s + rentIncomeOf(r) : s), 0);
+}

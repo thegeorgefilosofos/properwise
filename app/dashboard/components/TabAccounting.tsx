@@ -26,7 +26,6 @@ import { UNCOLLECTED_RENT_RULE as UNCOLLECTED_RULE } from '@/lib/accounting/doss
 import { statusLabel, type StatusRow } from '@/lib/property/status'
 // Το λογιστικό πρόσημο: τυπογραφικό μείον, όχι ενωτικό και ποτέ «−0,00€».
 import { feSigned, fpRate, grDateOf } from '@/lib/core/format'
-import { notYetDueLabel } from '@/lib/rent/due'
 import { AppAsOfNote } from './AppAsOfNote'
 import { taxLimitAsOf } from '@/lib/facts/taxLimits'
 import { incomeEntry, type IncomeEntry } from '@/lib/property/visibility'
@@ -168,7 +167,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
     allStays, isShort, regime, ownPct, isCoOwned, enfiaLoading, enfiaNow, enfia, enfiaSource,
     enfiaEstimated, enfiaState, enfiaBlock, rentAccruedYear, collection, bankMatters, rentsBank,
     expensesYear, billsYear, expensesTotal, deductibleTotal, loanInterestYear, businessMode,
-    inventoryDepr, grossIncome, uncollectedRent, rentNotYetDue, consolidation, myTaxShare, portfolio, minNetIncome,
+    inventoryDepr, grossIncome, uncollectedRent, consolidation, myTaxShare, portfolio, minNetIncome,
     taxRows, statement, advisory, relevantChanges, xferEffectivePrice, xfer, provMonth, provision,
     cash, book, recentLedger, trial, jTotals, recon, rs, maxCash, dossierProps, dossier,
     doubleEntry, dossierExport, closing, lockErr, closingErr, printCertificate,
@@ -578,20 +577,10 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
                       δεν ανήκε σε καμία κλίμακα· προσπαθούσε να πει «σχεδόν 14».
                       Την έμφαση τη λέει ήδη το βάρος, 600 έναντι 400. */}
                   <span style={{ flex:1, fontSize:strong?14:13, fontFamily: T.font.sans, fontWeight:strong?600:400, color:l.kind==='result'?'var(--text-primary)':'var(--text-secondary)' }}>{X ? X.line(l.key, { business: businessMode, rate: fpRate(PRESUMPTIVE_DEDUCTION_RATE*100), dividend: fpRate(DIVIDEND_WITHHOLDING_RATE*100), enfia: enfiaEstimated ? 'estimate' : enfiaSource==='lastYear' ? 'lastYear' : 'declared', claimed: claimedUncollected, kind: l.kind }) ?? l.label : l.label}</span>
-                  <span className="po-fig" data-tone={l.kind==='result'?(l.amount>=0?'accent':'negative'):undefined} data-fact={l.key==='uncollected'?'rent-uncollected':undefined} data-fact-value={l.key==='uncollected'?fe(l.amount):undefined} style={{ fontSize:strong?14:13, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', fontWeight:strong?700:500 }}>{/* Μηδενικός φόρος γράφεται «0,00€», όχι «−0,00€»: το μείον λέει «αφαιρείται κάτι». */}{feSigned(l.negative && l.amount ? -l.amount : l.amount)}</span>
+                  <span className="po-fig" data-tone={l.kind==='result'?(l.amount>=0?'accent':'negative'):undefined} data-fact={l.key==='uncollected'?'rent-uncollected':l.key==='notYetDue'?'rent-not-yet-due':undefined} data-fact-value={l.key==='uncollected'||l.key==='notYetDue'?fe(l.amount):undefined} style={{ fontSize:strong?14:13, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', fontWeight:strong?700:500 }}>{/* Μηδενικός φόρος γράφεται «0,00€», όχι «−0,00€»: το μείον λέει «αφαιρείται κάτι». */}{feSigned(l.negative && l.amount ? -l.amount : l.amount)}</span>
                 </div>
               )
             })}
-            {/* ΟΙ ΔΟΣΕΙΣ ΠΟΥ ΔΕΝ ΕΧΟΥΝ ΛΗΞΕΙ ΔΕΝ ΕΙΝΑΙ ΑΝΕΙΣΠΡΑΚΤΕΣ (lib/rent/due.ts).
-                Λέγονται εδώ, χωριστά και χωρίς πρόσημο: δεν αφαιρούνται από
-                κανένα σύνολο, απλώς εξηγούν γιατί τα μεικτά είναι μεγαλύτερα από
-                όσα εισπράχθηκαν και όσα οφείλονται ως σήμερα. */}
-            {rentNotYetDue>0 && (
-              <div style={{ display:'flex', alignItems:'center', gap:10, padding:'8px 0' }}>
-                <span style={{ flex:1, fontSize:13, fontFamily: T.font.sans, color:'var(--text-tertiary)' }}>{X ? X.notYetDue(year) : notYetDueLabel(year)}</span>
-                <span className="po-fig" data-fact="rent-not-yet-due" data-fact-value={fe(rentNotYetDue)} style={{ fontSize:13, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', fontWeight:500, color:'var(--text-tertiary)' }}>{fe(rentNotYetDue)}</span>
-              </div>
-            )}
           </div>
           {/* ── ΟΙ ΔΥΟ ΠΑΡΑΔΟΧΕΣ, ΔΙΠΛΑ ΣΤΙΣ ΓΡΑΜΜΕΣ ΠΟΥ ΑΛΛΑΖΟΥΝ ────────────
               Η τραπεζική είσπραξη ζούσε σε ΔΙΚΗ ΤΗΣ κάρτα, μακριά από την

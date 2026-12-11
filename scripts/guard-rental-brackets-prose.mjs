@@ -44,10 +44,13 @@ if (limits.length < 2) {
   console.error(`✗ guard-rental-brackets-prose: βρέθηκαν ${limits.length} όρια στο RENTAL_TAX_BRACKETS_2026· περιμέναμε την κλίμακα`)
   process.exit(1)
 }
-// 12000 → «12.000» (με τελεία χιλιάδων, όπως γράφεται στα ελληνικά).
+// 12000 → «12.000» (ελληνικά) και «12,000» (αγγλικά).
 const grouped = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
-const LIMIT = limits.map(grouped).map(s => s.replace('.', '\\.')).join('|')
-const PATTERN = new RegExp(`\\d{1,2}(?:,\\d+)?\\s?%\\s*\\(?\\s*(?:έως|μέχρι|από|άνω των|πάνω από)\\s*(?:${LIMIT})(?!\\d)`)
+const LIMIT = limits.flatMap(n => [grouped(n), grouped(n).replace(/\./g, ',')]).map(s => s.replace(/[.,]/g, m => '\\' + m)).join('|')
+// «15% έως 12.000», «15% ως 12.000», «25% από 12.000», «15% up to €12,000». Το
+// «ως» και τα αγγλικά ξέφευγαν από την πρώτη εκδοχή (αξιολόγηση #745).
+const WORDS = ['έως', 'ως', 'μέχρι', 'από', 'άνω των', 'πάνω από', 'up to', 'to', 'from', 'over', 'above']
+const PATTERN = new RegExp(`\\d{1,2}(?:[.,]\\d+)?\\s?%\\s*\\(?\\s*(?:${WORDS.join('|')})\\s*€?\\s*(?:${LIMIT})(?!\\d)`, 'i')
 
 const files = projectFiles("'app/**/*.ts' 'app/**/*.tsx' 'lib/**/*.ts' 'components/**/*.ts' 'components/**/*.tsx' 'supabase/functions/**/*.ts'")
   .filter(f => !/\.test\.tsx?$/.test(f) && f !== SOURCE && !f.startsWith('lib/tax/'))

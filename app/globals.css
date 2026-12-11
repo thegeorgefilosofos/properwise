@@ -10088,12 +10088,19 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    Ετικέτα αριστερά, ποσό με πρόσημο δεξιά σε στήλη, λεπτή γραμμή πριν από το
    αποτέλεσμα. Ποτέ πράξη που τυλίγει στη μέση. */
 .ov-net-parts {
-  display: grid; grid-template-columns: 1fr auto; column-gap: 32px;
+  display: grid; grid-template-columns: 1fr auto;
   width: min(100%, 320px); margin: 12px 0 0;
   font-size: var(--fs-sm); line-height: 20px;
   font-variant-numeric: tabular-nums;
 }
 .ov-net-parts dt { margin: 0; padding: 2px 0; color: var(--text-secondary); }
-.ov-net-parts dd { margin: 0; padding: 2px 0; text-align: right; white-space: nowrap; color: var(--text-primary); }
-.ov-net-parts .ov-net-rule { grid-column: 1 / -1; height: 1px; margin: 6px 0 4px; background: var(--border-default); }
-.ov-net-parts .ov-net-total { font-weight: 600; color: var(--text-primary); }
+.ov-net-parts dd { margin: 0; padding: 2px 0 2px 32px; text-align: right; white-space: nowrap; color: var(--text-primary); }
+/* Η λεπτή γραμμή πάνω από το αποτέλεσμα: στα δύο κελιά, χωρίς κενό στήλης ανάμεσα. */
+.ov-net-parts .ov-net-total { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--border-default); font-weight: 600; color: var(--text-primary); }
+/* ΣΤΟ ΠΛΑΤΥ, Η ΛΙΣΤΑ ΔΙΠΛΑ ΣΤΟΝ ΑΡΙΘΜΟ (αξιολόγηση #745): κάτω από αυτόν άφηνε
+   άδεια όλη τη δεξιά πλευρά της κεφαλίδας στα 1440. */
+@media (min-width: 1024px) {
+  .ov-hero-col:has(> .ov-net-parts) { display: grid; grid-template-columns: auto 320px; column-gap: 48px; align-items: start; }
+  .ov-hero-col:has(> .ov-net-parts) > * { grid-column: 1; }
+  .ov-hero-col > .ov-net-parts { grid-column: 2; grid-row: 1 / span 4; margin: 0; padding-left: 32px; border-left: 1px solid var(--border-subtle); }
+}

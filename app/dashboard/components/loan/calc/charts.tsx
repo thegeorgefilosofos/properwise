@@ -293,6 +293,9 @@ export function RentBuyChart({buy,rent,horizon,breakEvenYear,fmt}:{buy:number[];
   )
 }
 
+/** Σενάριο με ΣΥΝΟΛΙΚΟ επιτόκιο, όχι άνοδο: «6% συνολικό», ποτέ «+6%». */
+export const absoluteRateLabel = (pct: string): string => `${pct} συνολικό`
+
 // ── Bespoke SVG: αντοχή δόσης σε άνοδο επιτοκίου, διαδραστικό ──
 export function StressBars({stress,limit,INC,fmt,fmtPct,fmtPct1}:{stress:{label:string;rate:number;monthly:number}[];limit:number;INC:number;fmt:(n:number)=>string;fmtPct:(n:number)=>string;fmtPct1:(n:number)=>string}) {
   const LN = useAppEn('loan');
@@ -361,8 +364,11 @@ export function StressBars({stress,limit,INC,fmt,fmtPct,fmtPct1}:{stress:{label:
   const leftPct=hi!=null?Math.max(15,Math.min(80,(cx(hi)/W)*100)):0
   const summary=`${LN ? LN.instalmentResilienceToA : 'Αντοχή δόσης σε άνοδο επιτοκίου'}: ${stress.map(s=>`${s.label} ${fmt(s.monthly)}`).join(', ')}${limit>0?`. ${limitText.join(' ')}`:''}`
   const neutral='color-mix(in srgb, var(--text-tertiary) 55%, transparent)'
+  const overTint='color-mix(in srgb, var(--negative) 62%, transparent)'
   return (
-    <div ref={wrapRef} style={{position:'relative',width:'100%',touchAction:'pan-y',cursor:'crosshair'}}
+    // ΤΟ ΣΧΕΔΙΟ ΩΣ ~640 ΕΙΚΟΝΟΣΤΟΙΧΕΙΑ (αξιολόγηση #745): στα 1440 έξι στήλες
+    // απλώνονταν σε όλη την κάρτα, σαράντα εικονοστοιχεία η καθεμία σε κενό διακοσίων.
+    <div ref={wrapRef} style={{position:'relative',width:'100%',maxWidth:760,touchAction:'pan-y',cursor:'crosshair'}}
       onMouseMove={e=>locate(e.clientX)} onMouseLeave={()=>setHi(null)}
       onTouchStart={e=>locate(e.touches[0].clientX)} onTouchMove={e=>locate(e.touches[0].clientX)} onTouchEnd={()=>setHi(null)}>
       <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" height={H} style={{display:'block'}} role="img" aria-label={summary}>
@@ -373,7 +379,11 @@ export function StressBars({stress,limit,INC,fmt,fmtPct,fmtPct1}:{stress:{label:
           return (
             <g key={i}>
               {active&&<rect x={cx(i)-step/2} y={padT} width={step} height={plotH} fill="var(--text-primary)" fillOpacity="0.04"/>}
-              <rect x={cx(i)-bw/2} y={Y(s.monthly)} width={bw} height={base-Y(s.monthly)} rx={bw>=16?2:0} fill={over?'var(--negative)':neutral} data-over={over?'':undefined}/>
+              {/* Πάνω από το όριο: ουδέτερη βάση ως το όριο και ανοιχτό αρνητικό μόνο
+                  για το κομμάτι που το ξεπερνά. Με όλες τις στήλες πάνω από το όριο,
+                  η γραμμή του διαβάζεται ακόμη: ό,τι είναι κάτω της μένει ουδέτερο. */}
+              <rect x={cx(i)-bw/2} y={over?Y(limit):Y(s.monthly)} width={bw} height={base-(over?Y(limit):Y(s.monthly))} rx={!over&&bw>=16?2:0} fill={neutral}/>
+              {over&&<rect x={cx(i)-bw/2} y={Y(s.monthly)} width={bw} height={Y(limit)-Y(s.monthly)} rx={bw>=16?2:0} fill={overTint} data-over=""/>}
               {/* Κάτω από τη στήλη του· μόνο όταν δεν χωρά μετακινείται ως την άκρη. */}
               {xShown.has(i)&&<text x={xAt(i).c} y={H-8}
                 textAnchor="middle"
@@ -396,13 +406,13 @@ export function StressBars({stress,limit,INC,fmt,fmtPct,fmtPct1}:{stress:{label:
       </svg>
       {/* ΤΟ ΥΠΟΜΝΗΜΑ ΜΕ ΤΑ ΧΡΩΜΑΤΑ ΤΩΝ ΣΤΗΛΩΝ: ουδέτερο μέσα στο όριο, --negative πάνω. */}
       {anyOver&&(
-        <div style={{display:'flex',flexWrap:'wrap',gap:'4px 16px',marginTop:6,fontSize:'var(--fs-xs)',fontFamily:T.font.sans,color:'var(--text-secondary)'}}>
+        <div style={{display:'flex',flexWrap:'wrap',gap:'4px 16px',marginTop:6,paddingLeft:padL,fontSize:'var(--fs-xs)',fontFamily:T.font.sans,color:'var(--text-secondary)'}}>
           {stress.some(s=>s.monthly<=limit)&&<span style={{display:'inline-flex',alignItems:'center',gap:6}}><span aria-hidden style={{width:10,height:10,borderRadius:T.radius.hair,background:neutral}}/>{LN ? LN.withinTheInstalmentLimit : 'Μέσα στο όριο δόσης'}</span>}
-          <span style={{display:'inline-flex',alignItems:'center',gap:6}}><span aria-hidden style={{width:10,height:10,borderRadius:T.radius.hair,background:'var(--negative)'}}/>{LN ? LN.aboveTheInstalmentLimit : 'Πάνω από το όριο δόσης'}</span>
+          <span style={{display:'inline-flex',alignItems:'center',gap:6}}><span aria-hidden style={{width:10,height:10,borderRadius:T.radius.hair,background:overTint}}/>{LN ? LN.aboveTheInstalmentLimit : 'Πάνω από το όριο δόσης'}</span>
         </div>
       )}
       {/* Η ΠΗΓΗ ΚΑΤΩ ΑΠΟ ΤΟ ΓΡΑΦΗΜΑ: από πού βγαίνει το όριο. */}
-      {limit>0&&INC>0&&<p style={{margin:'6px 0 0',fontSize:'var(--fs-xs)',fontFamily:T.font.sans,color:'var(--text-tertiary)',fontVariantNumeric:'tabular-nums'}}>{LN ? LN.stressSource(fmtPct1(limit/INC*100), fmt(INC)) : `Όριο: ${fmtPct1(limit/INC*100)} του μηνιαίου εισοδήματος ${fmt(INC)}`}</p>}
+      {limit>0&&INC>0&&<p style={{margin:'6px 0 0',paddingLeft:padL,fontSize:'var(--fs-xs)',fontFamily:T.font.sans,color:'var(--text-tertiary)',fontVariantNumeric:'tabular-nums'}}>{LN ? LN.stressSource(fmtPct1(limit/INC*100), fmt(INC)) : `Όριο: ${fmtPct1(limit/INC*100)} του μηνιαίου εισοδήματος ${fmt(INC)}`}</p>}
       {hi!=null&&(()=>{
         const s=stress[hi], diff=s.monthly-stress[0].monthly, dti=INC>0?(s.monthly/INC)*100:0, over=limit>0&&s.monthly>limit
         return (

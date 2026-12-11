@@ -25,18 +25,26 @@ const html = renderToStaticMarkup(createElement(StressBars, {
 
 // Επίπεδα χρώματα, χωρίς διαβάθμιση (οδηγία σχεδίασης 10/12/2026).
 ok('καμία διαβάθμιση', !html.includes('<linearGradient'));
-const bars = [...html.matchAll(/<rect[^>]*height="[\d.]+"[^>]*fill="([^"]+)"[^>]*>/g)].filter(m => !m[0].includes('fill-opacity')).map(m => m[1]);
-ok('τρεις στήλες', bars.length === 3, JSON.stringify(bars));
-ok('πάνω από το όριο: --negative', bars.filter(f => f === 'var(--negative)').length === 1, JSON.stringify(bars));
-ok('μέσα στο όριο: ουδέτερο, όχι έμφαση ούτε κόκκινο', bars.filter(f => f !== 'var(--negative)').every(f => !f.includes('--accent') && !f.includes('--negative')) && bars.filter(f => f !== 'var(--negative)').length === 2, JSON.stringify(bars));
+// Η στήλη πάνω από το όριο: ουδέτερη ως το όριο, ανοιχτό αρνητικό μόνο πάνω
+// από αυτό (αξιολόγηση #745: με όλες πάνω από το όριο η ιστορία του ορίου χανόταν).
+const rects = [...html.matchAll(/<rect([^>]*)>/g)].map(m => m[1]).filter(a => !a.includes('fill-opacity'));
+const fillOf = (a: string) => (/fill="([^"]+)"/.exec(a) || [])[1] || '';
+const over = rects.filter(a => a.includes('data-over'));
+const plain = rects.filter(a => !a.includes('data-over'));
+ok('ένα τμήμα «πάνω από το όριο»', over.length === 1, JSON.stringify(rects));
+ok('το τμήμα πάνω από το όριο: ανοιχτό --negative', /--negative/.test(fillOf(over[0] || '')) && fillOf(over[0] || '') !== 'var(--negative)', fillOf(over[0] || ''));
+ok('τρεις ουδέτερες βάσεις (μέσα στο όριο και κάτω από αυτό)', plain.length === 3 && plain.every(a => !/--negative|--accent/.test(fillOf(a))), JSON.stringify(plain.map(fillOf)));
+ok('η γραμμή του ορίου ζωγραφίζεται πάνω από τις στήλες', html.lastIndexOf('stroke-dasharray') > html.lastIndexOf('<rect'));
+ok('το σχέδιο κόβεται γύρω στα 640', /max-width:\s*\d+px/.test(html));
 
 const limitLine = (/<line[^>]*stroke-dasharray="4 3"[^>]*>/.exec(html) || [''])[0];
 ok('η γραμμή του ορίου είναι --negative, 1px', limitLine.includes('var(--negative)') && limitLine.includes('stroke-width="1"'), limitLine);
 ok('η ετικέτα του ορίου στη δεξιά άκρη', /<text[^>]*text-anchor="end"[^>]*fill:var\(--negative\)[^>]*>Όριο δόσης/.test(html));
 
 // Το υπόμνημα με τα ίδια χρώματα με τις στήλες.
-const legendOver = (/background:var\(--negative\)[^<]*<\/span>Πάνω από το όριο δόσης/.exec(html) || [''])[0];
-ok('υπόμνημα «Πάνω από το όριο»: --negative', !!legendOver);
+// Το υπόμνημα με το ΙΔΙΟ χρώμα με το κομμάτι της στήλης πάνω από το όριο.
+const legendOver = (/background:color-mix\(in srgb, var\(--negative\)[^<]*<\/span>Πάνω από το όριο δόσης/.exec(html) || [''])[0];
+ok('υπόμνημα «Πάνω από το όριο»: η απόχρωση των στηλών', !!legendOver && legendOver.includes(fillOf(over[0] || '').replace(/\s+/g, ' ')));
 ok('υπόμνημα «Μέσα στο όριο»: όχι --accent', !/background:var\(--accent\)[^<]*<\/span>Μέσα στο όριο δόσης/.test(html));
 
 // Ποσά χωρίς δείκτη: η πρώτη και η χειρότερη στήλη.
