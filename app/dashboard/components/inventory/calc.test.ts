@@ -14,7 +14,7 @@ import { athensToday } from '@/lib/core/time'
 import { addMonths as addCalendarMonths } from '@/lib/loans/progress'
 import {
   warrantyStatus, needsAction, daysUntil, addMonths, calcAgeDisplay,
-  calcMonthlyKwh, calcMonthlyCost, hasEnergy, blankIfZero, fmtDate,
+  calcMonthlyKwh, calcMonthlyCost, hasEnergy, blankIfZero, fmtDate, topConsumers,
 } from './calc'
 import type { InventoryItem } from './model'
 
@@ -108,6 +108,18 @@ const inDays = (n: number) => {
   ok('το κενό μένει κενό', blankIfZero(null) === '' && blankIfZero(undefined) === '')
   ok('ο αριθμός γράφεται', blankIfZero(35) === '35')
   ok('κενή ημερομηνία δείχνει την ένδειξη απουσίας', fmtDate('').length > 0)
+}
+
+// ── Οι μεγαλύτεροι καταναλωτές: χωρίς τιμή, ταξινόμηση και κλίμακα με τις kWh ──
+{
+  const small = item({ name: 'Μικρό', energy_mode: 'cycles', kwh_per_100_cycles: 10, cycles_per_month: 10 })
+  const big = item({ name: 'Μεγάλο', energy_mode: 'cycles', kwh_per_100_cycles: 100, cycles_per_month: 30 })
+  const none = topConsumers([small, big], 0)
+  ok('χωρίς τιμή: πρώτος ο μεγαλύτερος σε kWh', none[0].item.name === 'Μεγάλο')
+  ok('χωρίς τιμή: η πρώτη ράβδος είναι γεμάτη', none[0].pct === 100)
+  ok('χωρίς τιμή: η δεύτερη στην αναλογία των kWh', Math.abs(none[1].pct - 100 * calcMonthlyKwh(small) / calcMonthlyKwh(big)) < 0.01)
+  const priced = topConsumers([small, big], 0.2)
+  ok('με τιμή: η ίδια σειρά με το κόστος', priced[0].item.name === 'Μεγάλο' && priced[0].pct === 100)
 }
 
 console.log(`inventory/calc.test.ts: ${passed} passed, ${failed} failed`)
