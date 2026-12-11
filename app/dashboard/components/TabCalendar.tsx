@@ -39,7 +39,8 @@ const joinedFullName = (v: unknown): string | null => {
   if (!one || typeof one !== 'object' || !('full_name' in one)) return null
   return typeof one.full_name === 'string' ? one.full_name : null
 }
-import { T, Btn, IconBtn, ChipToggle, Segmented, LinkBtn, Skeleton, EmptyState, PageTitle, fe, localDay } from '@/components/Theme'
+import { T, Btn, IconBtn, ChipToggle, Segmented, LinkBtn, Skeleton, EmptyState, fe, localDay } from '@/components/Theme'
+import { Paper, PaperHead } from '@/components/Paper'
 import type { XlsxSheet, XlsxCol } from './exportXlsx';
 import { downloadXlsx } from './sheets';
 import {
@@ -737,7 +738,11 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
         </div>
   )
 
+  // ΤΟ ΗΜΕΡΟΛΟΓΙΟ ΣΤΟ ΣΥΣΤΗΜΑ «ΧΑΡΤΙ» (11/12/2026): ένα πλάτος με τη μπάρα, ο
+  // τίτλος του συστήματος, η ατζέντα σε ενότητες με κανόνα. Η γραμμή εργαλείων
+  // και το πλέγμα του μήνα μένουν μαζί με τον τίτλο, σε ρυθμό 16.
   return (
+    <Paper>
     <div className="cal-root" style={{ display:'flex', flexDirection:'column', gap:16 }}>
       {/* ── Η ΟΘΟΝΗ ΕΧΕΙ ΟΝΟΜΑ, ΟΠΩΣ ΚΑΘΕ ΑΛΛΗ ΚΑΡΤΕΛΑ ────────────────────────
           Ηταν `h1` κρυφό οπτικά: ο αναγνώστης οθόνης είχε κορυφή, το μάτι όχι·
@@ -763,7 +768,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
       {/* ΣΤΟ ΤΗΛΕΦΩΝΟ ΤΟ «ΝΕΟ» ΚΑΙ ΤΟ «⋯» ΣΤΗ ΣΕΙΡΑ ΤΩΝ ΟΨΕΩΝ (επαναξιολόγηση PR 747).
           Κάτω από τον τίτλο το «+ Νέο» έπιανε μόνο του μια ολόκληρη σειρά και το
           «⋯» έμενε ξεκρέμαστο δίπλα στα τσιπ που τύλιγαν. Τώρα: όψεις, «Νέο», «⋯». */}
-      <PageTitle title={navLabel('calendar')} right={narrow ? undefined : newBtn} />
+      <PaperHead title={navLabel('calendar')} actions={narrow ? undefined : newBtn} />
 
       {/* Toolbar — καθαρή, ένα πρωτεύον κουμπί· τα δευτερεύοντα σε ένα ήσυχο μενού */}
       {/* Στο τηλέφωνο η γραμμή γίνεται τρεις ζυγισμένες σειρές: οι δύο όψεις σε
@@ -944,7 +949,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
           συνδεθεί ημερολόγιο. */}
 
       {!loading&&viewMode==='agenda'&&(
-        <div style={{ display:'flex', flexDirection:'column', gap:20 }}>
+        <div className="cal-agenda">
           <div style={{ display:'flex', alignItems:'center', gap:12 }}>
             <div className="cal-statusbar" style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap', flex:'1 1 auto', minWidth:0 }}>
               {statusNode}
@@ -1011,5 +1016,6 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
         document.body
       )}
     </div>
+    </Paper>
   )
 }

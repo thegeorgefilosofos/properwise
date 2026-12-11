@@ -2460,6 +2460,15 @@ button.ds-row:focus-visible, a.ds-row:focus-visible { outline: 2px solid var(--a
   :root:has(.pa-fab-wrap) .ds-paper .po-disc > .po-disc-h > .po-row-btn { max-width: calc(100% - var(--fab-lane, 64px)); }
   :root:has(.pa-fab-wrap) .ds-paper .ds-row { padding-right: var(--fab-lane, 64px); }
 }
+/* Ημερολόγιο: η ατζέντα σε ενότητες με κανόνα, ίδιο κενό με κάθε σελίδα· οι
+   γεγονότα γραμμές με hairline, η πρώτη χωρίς (τη χωρίζει ο κανόνας). */
+.cal-agenda > * + * { margin-top: var(--ds-section); }
+.cal-sec-head { display: flex; width: 100%; align-items: center; justify-content: space-between; padding: 0; background: none; border: 0; cursor: pointer; font: inherit; color: inherit; text-align: left; }
+.cal-sec-chev { color: var(--text-tertiary); flex: none; transition: transform var(--motion) var(--ease-out); }
+.cal-sec-list > .cal-ev { padding: var(--ds-s2) 0; border-top: var(--ds-hair); }
+.cal-sec-list > .cal-ev:first-child { border-top: 0; padding-top: 0; }
+.cal-sec-list > div:has(> .cal-ev--series) { border-top: var(--ds-hair); padding-top: var(--ds-s2); }
+.cal-sec-list > div:first-child:has(> .cal-ev--series) { border-top: 0; padding-top: 0; }
 @keyframes ds-axo-settle { from { transform: rotateX(8deg) rotateY(-24deg); } to { transform: rotateX(8deg) rotateY(-12deg); } }
 @media (prefers-reduced-motion: reduce) { .ds-axo svg { animation: none; } }
 :root[data-motion="reduce"] .ds-axo svg { animation: none; }

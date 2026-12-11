@@ -18,7 +18,8 @@
 //     στήλη με διαφορετική δεξιά άκρη ή χωρίς tabular ψηφία, ετικέτα και ποσό
 //     σε άλλη γραμμή βάσης, στήλες με μεγάλη διαφορά ύψους (≥ 1024),
 //     ασύμμετρο εσωτερικό περιθώριο, κεντραρισμένο κείμενο εκτός κενής
-//     κατάστασης και παραθύρου, κενά ενοτήτων που δεν είναι ένα.
+//     κατάστασης, παραθύρου και ζωντανής ένδειξης (το βήμα περιόδου «‹ Νοέμβριος
+//     2026 ›»), κενά ενοτήτων που δεν είναι ένα.
 //
 // Χρήση: npm run e2e:paper   (E2E_ONLY=documents,contacts για υποσύνολο)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -30,7 +31,7 @@ const require = createRequire(import.meta.url)
 const { chromium } = require('playwright-core')
 const repo = process.cwd()
 /** Οι οθόνες που φορούν το <Paper>. Όποια περνά στο σύστημα, μπαίνει εδώ. */
-const PAPER_SCENES = ['documents', 'contacts', 'inventory', 'settings']
+const PAPER_SCENES = ['documents', 'contacts', 'inventory', 'settings', 'calendar']
 const scenes = process.env.E2E_ONLY ? PAPER_SCENES.filter(s => process.env.E2E_ONLY.split(',').includes(s)) : PAPER_SCENES
 const widths = [320, 375, 390, 768, 1024, 1280, 1440]
 const themes = ['light', 'dark']
@@ -116,20 +117,27 @@ const alignFn = () => {
     if (!r) continue
     // Μόνο αρχές μπλοκ: το κείμενο ξεκινά στην αριστερή άκρη του περιεχομένου του γονέα του.
     const cs = getComputedStyle(el); if (cs.textAlign === 'center' || cs.textAlign === 'right' || cs.textAlign === 'end') continue
+    // Μόνο αρχές ΜΠΛΟΚ: ένα inline κομμάτι που τύλιξε μετά από κενό δεν είναι άκρη στήλης.
+    if (cs.display === 'inline') continue
     const box = el.getBoundingClientRect(); const pl = parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth)
     if (Math.abs(r.left - (box.left + pl)) > 1) continue
-    lefts.push({ x: r.left, y: r.top, t: n.textContent.trim().slice(0, 24), col: colOf(el) })
+    lefts.push({ el, x: r.left, y: r.top, t: n.textContent.trim().slice(0, 24), col: colOf(el) })
   }
   // Οι επιλογές ΜΕΣΑ σε ομάδα (Segmented, tablist) είναι σκόπιμα εσοχή: μετρά η άκρη της ομάδας.
   for (const c of root.querySelectorAll('button, a[href], input, select, textarea, [role="button"], [role="switch"], [role="radio"], [role="radiogroup"], [role="tablist"]')) {
     if (!vis(c) || fixed(c) || c.closest('[role="dialog"]')) continue
     if (c.parentElement && c.parentElement.closest('[role="radiogroup"], [role="tablist"], [role="group"], .po-segmented')) continue
     const r = c.getBoundingClientRect(); if (r.width < 4) continue
-    lefts.push({ x: r.left, y: r.top, t: '⌘' + (c.getAttribute('aria-label') || c.textContent || c.tagName).trim().slice(0, 22), col: colOf(c) })
+    lefts.push({ el: c, x: r.left, y: r.top, t: '⌘' + (c.getAttribute('aria-label') || c.textContent || c.tagName).trim().slice(0, 22), col: colOf(c) })
   }
   const drift = []
   for (let i = 0; i < lefts.length; i++) for (let j = i + 1; j < lefts.length; j++) {
     if (lefts[i].col !== lefts[j].col) continue
+    // Ενα χειριστήριο και το δικό του λεκτικό δεν είναι δύο στήλες.
+    if (lefts[i].el.contains(lefts[j].el) || lefts[j].el.contains(lefts[i].el)) continue
+    // Το λεκτικό ΜΕΣΑ σε άλλο χειριστήριο (τσιπ, κουμπί) στοιχίζεται με το δικό του γέμισμα.
+    const inCtl = e => !!e.closest('button, a[href], [role="button"]')
+    if ((lefts[i].t.startsWith('⌘') && inCtl(lefts[j].el)) || (lefts[j].t.startsWith('⌘') && inCtl(lefts[i].el))) continue
     const d = Math.abs(lefts[i].x - lefts[j].x)
     if (d > 1 && d <= 4) { drift.push({ d: +d.toFixed(1), a: lefts[i].t, b: lefts[j].t }); lefts[i].bad = lefts[j].bad = true }
   }
@@ -194,6 +202,8 @@ const alignFn = () => {
     const cs = getComputedStyle(el)
     const boxed = parseFloat(cs.borderLeftWidth) > 0 && parseFloat(cs.borderRightWidth) > 0 || (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent')
     if (!boxed || el.getBoundingClientRect().width < 120) continue
+    // Μπάρα ανοιχτή στη μία άκρη (κράτηση που συνεχίζει): η ασυμμετρία είναι το νόημά της.
+    if (cs.borderTopLeftRadius !== cs.borderTopRightRadius) continue
     const d = Math.abs(parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)); if (d > 1) asym.push({ d, t: (String(el.className || el.tagName)).slice(0, 30) })
   }
   // 6. Κεντράρισμα εκτός επιτρεπτών θέσεων (κενή κατάσταση, παράθυρο, επιβεβαίωση).
@@ -201,7 +211,7 @@ const alignFn = () => {
   for (const el of root.querySelectorAll('p, div, span, h1, h2, h3, h4, li')) {
     if (el.children.length > 2 || !vis(el) || fixed(el) || inDialog(el) || el.closest('button, a, [role="button"], label, .po-chip, [class*="chip"], [class*="badge"], [class*="pill"]')) continue
     const t = el.textContent.trim(); if (t.length < 12 || !/\s/.test(t)) continue
-    if (getComputedStyle(el).textAlign === 'center') centred.push(t.slice(0, 30))
+    if (getComputedStyle(el).textAlign === 'center' && !el.matches('[aria-live]')) centred.push(t.slice(0, 30))
   }
   // 1β. Η άκρη της σελίδας: κάθε μπλοκ πρώτου επιπέδου (κεφαλίδα, ενότητα,
   // αριθμοί) αρχίζει στην αριστερή άκρη του περιεχομένου, όχι 1 ή 24px μέσα.

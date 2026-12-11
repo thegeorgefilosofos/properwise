@@ -425,7 +425,7 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
           {contacts.length > 0 && <ActionMenu iconOnly label={C ? C.more : 'Περισσότερα'} items={[
             { key: 'xlsx', label: (C ? C.directoryInExcelIn : 'Κατάλογος σε Excel'), description: (C ? C.everyFieldForA : 'Όλα τα πεδία, για υπολογιστικό φύλλο.'), onClick: () => exportContactsExcel(contacts) },
             { key: 'pdf', label: (C ? C.directoryAsPdfIn : 'Κατάλογος σε PDF'), description: (C ? C.readyToPrintOr : 'Έτοιμος για εκτύπωση ή αποστολή.'), onClick: () => exportContactsPDF(contacts, branding) },
-            { key: 'vcf', label: (C ? C.contactsOnYourPhone : 'Επαφές στο κινητό'), description: (C ? C.aVcardFileFor : 'Αρχείο vCard για το τηλεφωνικό σου ευρετήριο.'), onClick: () => downloadVcf(contacts, 'epafes.vcf') },
+            { key: 'vcf', label: (C ? C.contactsOnYourPhone : 'Επαφές στο κινητό'), description: (C ? C.aVcardFileFor : 'Αρχείο vCard για το τηλεφωνικό ευρετήριο.'), onClick: () => downloadVcf(contacts, 'epafes.vcf') },
             ...(!bulkMode && showTool('bulk', processed.length)
               ? [{ key: 'bulk', label: (C ? C.selectSeveral : 'Επιλογή πολλαπλών'), onClick: () => { setBulkMode(true); setSelected(new Set()) } }]
               : []),
