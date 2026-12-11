@@ -193,3 +193,22 @@ export function yearReady(input: YearReadyInput, en?: YearReadyEn): YearReady {
       : (en ? en.steps(left) : `${plural(left, 'βήμα', 'βήματα')} ως τον λογιστή`),
   };
 }
+
+/**
+ * ΤΑ ΚΕΝΑ ΕΝΟΙΚΙΩΝ ΣΕ ΜΙΑ ΓΡΑΜΜΗ. Τρία ακίνητα έδιναν τρεις ίδιες γραμμές
+ * («Ακίνητο 2: 3 μήνες χωρίς είσπραξη», «Ακίνητο 3: …»). Με δύο ή περισσότερα,
+ * μία γραμμή με το πλήθος, στη θέση της πρώτης, που ανοίγει το πρώτο ακίνητο.
+ */
+export function groupRentGaps(items: readonly ReadyItem[], label: (n: number) => string): ReadyItem[] {
+  const gaps = items.filter(i => i.fix === 'rent' && i.key.startsWith('rent:') && i.propertyId);
+  if (gaps.length < 2) return [...items];
+  const out: ReadyItem[] = [];
+  let placed = false;
+  for (const i of items) {
+    if (!gaps.includes(i)) { out.push(i); continue; }
+    if (placed) continue;
+    placed = true;
+    out.push({ key: 'rent:many', label: label(gaps.length), fix: 'rent', propertyId: gaps[0].propertyId });
+  }
+  return out;
+}

@@ -24,12 +24,13 @@ import { T, TT, fd, feAuto, fn, ABSENT_SHORT, KPIGrid, Skeleton, Btn, IconBtn, L
 import { UNPAID_LABEL } from '@/lib/facts/labels';
 import { feSigned, fpSigned, fpRate } from '@/lib/core/format';
 import { notify } from '@/components/Toast';
-import { categoryStatus, type RecurringCharge } from '@/lib/billing/budget';
-import { parseLocalDate, PAYERS, type Props, type MonthItem } from './budget/model';
+import { categoryStatus, UNCONTRACTED_WORDS as UW } from '@/lib/billing/budget';
+import { PAYERS, type Props, type MonthItem } from './budget/model';
 import { MonthBars, Donut } from './budget/charts';
 import { useBudget } from './budget/useBudget';
 import { progress, yearly, orderCats, suggestTarget, nameToCommit, hiddenSpend, type Target } from './budget/plan';
 import { monthShort } from '@/lib/core/months';
+import { athensToday } from '@/lib/core/time';
 import { overdueWord, pendingWord, overWord, sumCents } from '@/lib/expenses/attention';
 import { STR_INDIVIDUAL_MAX_PROPERTIES } from '@/lib/billing/greekTax';
 import { YIELD_SHORT_LABELS, YIELD_PRE_TAX_SUB } from '@/lib/facts/labels';
@@ -66,22 +67,22 @@ const Chevron = ({ dir = 'right', size = 16 }: { dir?: 'right' | 'left' | 'down'
 // Η ΕΠΙΚΕΦΑΛΙΔΑ ΚΑΡΤΑΣ ΕΙΝΑΙ ΤΟ ΚΟΙΝΟ `SecHdr` («πιο απλό», 29/11/2026), ίδια με
 // τα Συμβόλαια δίπλα. Ηταν δική της `CardHead`, τέταρτη μορφή της ίδιας κεφαλίδας.
 
-export default function BillsBudget({ propertyId, userId = '', profileType = 'individual', onScan, onOpenLedger }: Props) {
+export default function BillsBudget({ propertyId, userId = '', profileType = 'individual', onScan, onOpenLedger, onOpenContracts }: Props) {
   const b = useBudget({ propertyId, userId, profileType });
   // Η ΑΓΓΛΙΚΗ ΟΘΟΝΗ (lib/i18n/en/app/budget.ts). Στα ελληνικά `null`.
   const B = useAppEn('budget');
   const payerText = (p: string) => (B ? B.payers[(PAYERS as readonly string[]).indexOf(p)] ?? p : p);
   const {
-    isPro, budgets, catMonth, overBudget, _curYm, income, loanMonthly, rentalMode, strNights, recurring, monthItems,
+    isPro, budgets, catMonth, overBudget, _curYm, income, loanMonthly, rentalMode, strNights, fixed, yearEnd, viewYear, monthItems,
     invReturns, strPropCount, taxPctAuto, loading, saving,
     demoBusy, setMonthOffset, collapsed, toggleCollapse, updateBudget, labelOverrides, activeCats, hiddenBaseCats,
     catBudget, masterBudget, addCategory, removeCategory, restoreCategory, demoIds, demo, setDemo,
     removeDemo, renameCategory, catText, excludedMap, excludeItem, unexcludeItem, patchExcl, exclAmountOf, catForecast,
     forecastTotal, yearBars, catYtd, weekCats, weekTotalV, weekMax, rolloverOn, hasPrevMonth, carryIn,
     adjAvailable, _prevLabel, isCurMonth, viewYm, viewActuals, viewActualTotal, viewRecordedTotal, viewMonthLabel, viewItems,
-    canGoNewer, canGoOlder, committedBills, monthlyCost, hasIncome, insights, dismissSuggestion,
-    targetSuggestions, notifyOn, isSTR, strPlatformPct, strMgmtPct, strTaxPct, waterfall, incomeDeductions, safeRaw,
-    loadError, attention, ytdActual, monthsElapsed, isOverCat, retry, exclAmtDraft, setExclAmtDraft,
+    canGoNewer, canGoOlder, committedBills, hasIncome, insights, dismissSuggestion,
+    targetSuggestions, notifyOn, isSTR, strPlatformPct, strMgmtPct, strTaxPct, waterfall, incomeDeductions,
+    loadError, attention, monthsElapsed, isOverCat, retry, exclAmtDraft, setExclAmtDraft,
     monthTotals,
   } = b;
 
@@ -192,81 +193,112 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   // ── 2. «ΞΟΔΕΨΕΣ X ΑΠΟ Y» ───────────────────────────────────────────────────
   const withEstimates = isCurMonth && viewActualTotal - viewRecordedTotal > 0.005;
   const prog = progress(viewActualTotal, masterBudget);
+  // ΕΝΑ ΝΟΥΜΕΡΟ ΠΑΓΙΩΝ ΣΤΗΝ ΟΘΟΝΗ: το «Πάγια ανά μήνα» των Συμβολαίων
+  // (`fixedCostsOf`) όταν υπάρχει, αλλιώς τα πάγια που χρεώθηκαν τον μήνα.
+  const heroFixed = fixed.perMonth > 0 ? fixed.perMonth : committedBills;
+  const available = income - incomeDeductions - heroFixed - loanMonthly;
   const parts = [
     { l: B ? B.parts.deductions : 'κρατήσεις εσόδου', v: incomeDeductions },
-    { l: B ? B.parts.fixed : 'πάγια', v: committedBills },
+    { l: B ? B.parts.fixed : 'πάγια', v: heroFixed },
     { l: B ? B.parts.loan : 'δόση δανείου', v: loanMonthly },
   ].filter(p => p.v > 0.004);
   const listOf = (xs: string[]) => B ? B.list(xs) : xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} και ${xs[xs.length - 1]}`;
-  const hero = (
+  // ── ΤΟ ΜΕΓΑΛΟ ΝΟΥΜΕΡΟ ΕΙΝΑΙ ΤΟ ΔΙΑΘΕΣΙΜΟ (σχεδιασμός «χρήματα», 12/2026) ──
+  // Στον τρέχοντα μήνα η κάρτα απαντά πρώτα «τι μένει»: εισπράξεις, πάγια και
+  // δόση σε τρεις ορατές γραμμές που αθροίζουν στο ποσό από πάνω. Το «Αναλογεί
+  // στον μήνα» (δαπάνες έναντι στόχου) γίνεται υπογραμμή με τη ράβδο του.
+  const cashHero = isCurMonth && (hasIncome || heroFixed + loanMonthly > 0);
+  const cashTitle = hasIncome ? (isPro ? (B ? B.cashLabel.pro : 'Ταμειακή ροή του μήνα') : (B ? B.cashLabel.owner : 'Διαθέσιμο του μήνα')) : (B ? B.cashLabel.cost : 'Μηνιαίο κόστος ακινήτου');
+  const cashInfo = B ? `${hasIncome
+    ? B.cashInfo.income(rentalMode === 'short_term', feAuto(income), listOf(parts.map(p => `${p.l} ${feAuto(p.v)}`)))
+    : B.cashInfo.costs(listOf(parts.map(p => `${p.l} ${feAuto(p.v)}`)))} ${hasIncome
+    ? (waterfall ? B.cashInfo.waterfall : B.cashInfo.rent)
+    : B.cashInfo.fixed}` : `${hasIncome
+    ? `${rentalMode === 'short_term' ? 'Εισπράξεις' : 'Ενοίκιο'} ${feAuto(income)}${parts.length ? ` μείον ${listOf(parts.map(p => `${p.l} ${feAuto(p.v)}`))}` : ''}.`
+    : `${listOf(parts.map(p => `${p.l} ${feAuto(p.v)}`))}.`} ${hasIncome
+    ? (waterfall ? 'Εισπράξεις μετά την προμήθεια και την εκτίμηση φόρου, μείον πάγια και δόση δανείου. Ενδεικτικό.' : 'Ενοίκιο του μήνα μείον πάγια και δόση δανείου, προ φόρου. Ενδεικτικό.')
+    : 'Τα πάγια του μήνα (ρεύμα, νερό, θέρμανση, τηλέφωνο, ασφάλεια, συνδρομές, κοινόχρηστα) και η δόση του δανείου.'}`;
+  // Οι τρεις γραμμές αθροίζουν ακριβώς στο `safeRaw` (useBudget): καθαρές
+  // εισπράξεις μείον πάγια μείον δόση.
+  const heroLines = [
+    { k: 'in', l: B ? B.heroLines.income : 'Εισπράξεις', v: income - incomeDeductions },
+    { k: 'fixed', l: B ? B.heroLines.fixed : 'Πάγια', v: -heroFixed },
+    { k: 'loan', l: B ? B.heroLines.loan : 'Δόση', v: -loanMonthly },
+  ];
+  const spentLabel = (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+      {withEstimates ? (B ? B.forMonth : 'Αναλογεί στον μήνα') : (B ? B.spent : 'Ξόδεψες')}
+      {withEstimates && <InfoDot label={B ? B.whereFrom : 'Από τι βγαίνει'} text={B ? B.breakdown(feAuto(viewRecordedTotal), feAuto(viewActualTotal - viewRecordedTotal)) : `Καταχωρημένες ${feAuto(viewRecordedTotal)} · μηνιαίο μερίδιο όσων δεν καταχωρήθηκαν ${feAuto(viewActualTotal - viewRecordedTotal)}`} />}
+    </span>
+  );
+  const progressBlock = prog ? (
+    <>
+      <div className={`bud-bar${cashHero ? '' : ' bud-bar-lg'}`} aria-hidden="true">
+        <span style={{ width: `${prog.bar}%`, background: prog.over ? 'var(--negative)' : BAR_FILL }} />
+      </div>
+      <div className="bud-hero-cap">
+        <span className="bud-num">{B ? B.ofTarget(fpRate(prog.pct)) : `${fpRate(prog.pct)} του στόχου`}</span>
+        <span className="bud-num" style={{ color: prog.over ? 'var(--negative)' : 'var(--text-secondary)', fontWeight: 600 }}>
+          {prog.over ? (B ? B.over(feAuto(-prog.left)) : `Υπέρβαση ${feAuto(-prog.left)}`) : (B ? B.left(feAuto(prog.left)) : `Μένουν ${feAuto(prog.left)}`)}
+        </span>
+      </div>
+    </>
+  ) : (
+    <div style={{ marginTop: T.sp.md }}>
+      <Btn variant="secondary" onClick={() => setTargetOpen(true)}>{B ? B.setTarget : 'Βάλε μηνιαίο στόχο'}</Btn>
+    </div>
+  );
+  const paceLine = isCurMonth && Math.abs(forecastTotal - viewActualTotal) > 0.005 && (
+    <div style={{ ...TT.caption, marginTop: T.sp.sm }}>{B ? B.pace : 'Με τον ρυθμό ως τώρα, ο μήνας κλείνει στα '}<span className="bud-num">{feAuto(forecastTotal)}</span>.</div>
+  );
+  const carryLine = isCurMonth && rolloverOn && hasPrevMonth && carryIn !== 0 && (
+    <div style={{ ...TT.caption, marginTop: T.sp.xs }}>
+      {B ? B.carry(_prevLabel) : `Μεταφορά από τον ${_prevLabel} `}<span className="bud-num">{carryIn > 0 ? '+' : ''}{feAuto(carryIn)}</span>{B ? B.available : ' · πραγματικά διαθέσιμα '}<span className="bud-num">{feAuto(adjAvailable)}</span>
+    </div>
+  );
+  const hero = cashHero ? (
     <Card gap={false}>
       <div className="bud-hero-top">
-        {/* ΤΟ ΠΟΣΟ ΜΕ ΕΚΤΙΜΗΣΕΙΣ ΔΕΝ ΛΕΓΕΤΑΙ «ΞΟΔΕΨΕΣ» (αξιολόγηση 2, Μ5). Στον
-            τρέχοντα μήνα μπαίνει και το μηνιαίο μερίδιο όσων δεν καταχωρήθηκαν
-            (ΕΝΦΙΑ, ασφάλιστρο, συνδρομές από τις ρυθμίσεις). Δίπλα στο
-            «Νοέμβριος 0,00€» των Δαπανών, το «Ξόδεψες 12,95€» έμοιαζε με λάθος. */}
-        {/* ΤΟ «ΚΑΤΑΧΩΡΗΜΕΝΕΣ · ΜΗΝΙΑΙΟ ΜΕΡΙΔΙΟ» ΠΗΓΕ ΣΤΟ ⓘ («πιο απλό», 29/11/2026):
-            μία πρόταση κάτω από το ποσό που την ήθελε όποιος ρωτούσε «από πού». */}
         <span style={{ ...TT.label, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          {withEstimates ? (B ? B.forMonth : 'Αναλογεί στον μήνα') : (B ? B.spent : 'Ξόδεψες')}
-          {withEstimates && <InfoDot label={B ? B.whereFrom : 'Από τι βγαίνει'} text={B ? B.breakdown(feAuto(viewRecordedTotal), feAuto(viewActualTotal - viewRecordedTotal)) : `Καταχωρημένες ${feAuto(viewRecordedTotal)} · μηνιαίο μερίδιο όσων δεν καταχωρήθηκαν ${feAuto(viewActualTotal - viewRecordedTotal)}`} />}
+          {cashTitle}<InfoDot text={cashInfo} />
         </span>
+        {masterBudget != null && <button type="button" className="bud-textbtn" onClick={() => setTargetOpen(true)}>{B ? B.changeTarget : 'Αλλαγή στόχου'}</button>}
+      </div>
+      <div className="bud-hero-fig">
+        <span className="bud-big" style={{ color: available < 0 ? 'var(--negative)' : 'var(--text-primary)' }}>{feSigned(available)}</span>
+      </div>
+      <dl className="bud-lines">
+        {heroLines.map(r => (
+          <div key={r.k} className="bud-kv">
+            <dt>{r.l}</dt>
+            <dd className="bud-num" style={{ color: 'var(--text-primary)' }}>{r.v > 0 ? `+${feAuto(r.v)}` : feSigned(r.v)}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="bud-sub">
+        <div className="bud-kv">
+          <span style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>{spentLabel}</span>
+          <span className="bud-num" style={{ ...TT.bodySm, color: 'var(--text-primary)', fontWeight: 600 }}>
+            {feAuto(viewActualTotal)}{masterBudget != null ? <span style={{ color: 'var(--text-tertiary)', fontWeight: 400 }}> / {feAuto(masterBudget)}</span> : <span style={{ color: 'var(--text-tertiary)', fontWeight: 400 }}> · {B ? B.noTarget : 'χωρίς στόχο'}</span>}
+          </span>
+        </div>
+        {prog ? progressBlock : (
+          <button type="button" className="bud-textbtn bud-sub-btn" onClick={() => setTargetOpen(true)}>{B ? B.setTarget : 'Βάλε μηνιαίο στόχο'}</button>
+        )}
+        {paceLine}{carryLine}
+      </div>
+    </Card>
+  ) : (
+    <Card gap={false}>
+      <div className="bud-hero-top">
+        <span style={{ ...TT.label, display: 'inline-flex', alignItems: 'center', gap: 6 }}>{spentLabel}</span>
         {masterBudget != null && <button type="button" className="bud-textbtn" onClick={() => setTargetOpen(true)}>{B ? B.changeTarget : 'Αλλαγή στόχου'}</button>}
       </div>
       <div className="bud-hero-fig">
         <span className="bud-big">{feAuto(viewActualTotal)}</span>
         <span style={{ ...TT.body, color: 'var(--text-secondary)' }}>{masterBudget != null ? <>{B ? B.of : 'από '}<span className="bud-num">{feAuto(masterBudget)}</span></> : (B ? B.noTarget : 'χωρίς στόχο')}</span>
       </div>
-      {prog ? (
-        <>
-          <div className="bud-bar bud-bar-lg" aria-hidden="true">
-            <span style={{ width: `${prog.bar}%`, background: prog.over ? 'var(--negative)' : BAR_FILL }} />
-          </div>
-          <div className="bud-hero-cap">
-            <span className="bud-num">{B ? B.ofTarget(fpRate(prog.pct)) : `${fpRate(prog.pct)} του στόχου`}</span>
-            <span className="bud-num" style={{ color: prog.over ? 'var(--negative)' : 'var(--text-secondary)', fontWeight: 600 }}>
-              {prog.over ? (B ? B.over(feAuto(-prog.left)) : `Υπέρβαση ${feAuto(-prog.left)}`) : (B ? B.left(feAuto(prog.left)) : `Μένουν ${feAuto(prog.left)}`)}
-            </span>
-          </div>
-        </>
-      ) : (
-        <div style={{ marginTop: T.sp.md }}>
-          <Btn variant="secondary" onClick={() => setTargetOpen(true)}>{B ? B.setTarget : 'Βάλε μηνιαίο στόχο'}</Btn>
-        </div>
-      )}
-      {isCurMonth && Math.abs(forecastTotal - viewActualTotal) > 0.005 && (
-        <div style={{ ...TT.caption, marginTop: T.sp.sm }}>{B ? B.pace : 'Με τον ρυθμό ως τώρα, ο μήνας κλείνει στα '}<span className="bud-num">{feAuto(forecastTotal)}</span>.</div>
-      )}
-      {isCurMonth && rolloverOn && hasPrevMonth && carryIn !== 0 && (
-        <div style={{ ...TT.caption, marginTop: T.sp.xs }}>
-          {B ? B.carry(_prevLabel) : `Μεταφορά από τον ${_prevLabel} `}<span className="bud-num">{carryIn > 0 ? '+' : ''}{feAuto(carryIn)}</span>{B ? B.available : ' · πραγματικά διαθέσιμα '}<span className="bud-num">{feAuto(adjAvailable)}</span>
-        </div>
-      )}
-      {isCurMonth && (hasIncome || monthlyCost > 0) && (
-        // ΔΥΟ ΣΕΙΡΕΣ ΚΑΙ ΣΤΑ 320. Ετικέτα και ποσό στην πρώτη, η σύνθεση σε όλο
-        // το πλάτος από κάτω· πριν η ετικέτα και η σύνθεση στριμώχνονταν δίπλα
-        // στο ποσό και έπιαναν τέσσερις σειρές, με το ⓘ στη μέση του κειμένου.
-        <div className="bud-hero-cash">
-            <div className="bud-cash-label" style={{ ...TT.bodySm, color: 'var(--text-primary)' }}>
-              {hasIncome ? (isPro ? (B ? B.cashLabel.pro : 'Ταμειακή ροή του μήνα') : (B ? B.cashLabel.owner : 'Διαθέσιμο του μήνα')) : (B ? B.cashLabel.cost : 'Μηνιαίο κόστος ακινήτου')}
-              {/* Η ΣΥΝΘΕΣΗ ΜΕ ΤΑ ΠΟΣΑ ΜΠΗΚΕ ΣΤΟ ⓘ ΠΟΥ ΗΤΑΝ ΗΔΗ ΔΙΠΛΑ («πιο απλό»). */}
-              <InfoDot text={B ? `${hasIncome
-                ? B.cashInfo.income(rentalMode === 'short_term', feAuto(income), listOf(parts.map(p => `${p.l} ${feAuto(p.v)}`)))
-                : B.cashInfo.costs(listOf(parts.map(p => `${p.l} ${feAuto(p.v)}`)))} ${hasIncome
-                ? (waterfall ? B.cashInfo.waterfall : B.cashInfo.rent)
-                : B.cashInfo.fixed}` : `${hasIncome
-                ? `${rentalMode === 'short_term' ? 'Εισπράξεις' : 'Ενοίκιο'} ${feAuto(income)}${parts.length ? ` μείον ${listOf(parts.map(p => `${p.l} ${feAuto(p.v)}`))}` : ''}.`
-                : `${listOf(parts.map(p => `${p.l} ${feAuto(p.v)}`))}.`} ${hasIncome
-                ? (waterfall ? 'Εισπράξεις μετά την προμήθεια και την εκτίμηση φόρου, μείον πάγια και δόση δανείου. Ενδεικτικό.' : 'Ενοίκιο του μήνα μείον πάγια και δόση δανείου, προ φόρου. Ενδεικτικό.')
-                : 'Τα πάγια του μήνα (ρεύμα, νερό, θέρμανση, τηλέφωνο, ασφάλεια, συνδρομές, κοινόχρηστα) και η δόση του δανείου.'}`} />
-            </div>
-          <span className="bud-num bud-cash-val" style={{ ...TT.h2, fontFamily: T.font.num, color: hasIncome && safeRaw < 0 ? 'var(--negative)' : 'var(--text-primary)', whiteSpace: 'nowrap' }}>
-            {feSigned(hasIncome ? safeRaw : monthlyCost)}
-          </span>
-        </div>
-      )}
-      {/* Το έλλειμμα το λέει ήδη το αρνητικό ποσό σε --negative από πάνω· η
-          κόκκινη πρόταση το ξανάγραφε (αξιολόγηση 2, Μ6). */}
+      {progressBlock}{paceLine}{carryLine}
     </Card>
   );
 
@@ -497,23 +529,27 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   // ── ΕΤΗΣΙΑ ΕΙΚΟΝΑ ────────────────────────────────────────────────────────────
   // ΜΙΑ ΣΤΡΟΓΓΥΛΟΠΟΙΗΣΗ: τα ποσά από το ίδιο άθροισμα σε λεπτά με τις Δαπάνες,
   // χωρίς το στρογγύλεμα σε ευρώ του πυρήνα (2.527,00 έναντι 2.526,89).
-  const ytdTarget = masterBudget != null ? masterBudget * monthsElapsed : null;
-  const ytdProg = progress(ytdActual, ytdTarget);
-  const yearPace = monthsElapsed > 0 ? (ytdActual / monthsElapsed) * 12 : 0;
+  // Η ΧΡΟΝΙΑ ΤΟΥ ΜΗΝΑ ΠΟΥ ΒΛΕΠΕΙΣ (viewYm), ΟΧΙ ΤΟΥ ΡΟΛΟΓΙΟΥ. Στον Ιανουάριο,
+  // πίσω στον Δεκέμβριο, η κάρτα λέει την περσινή χρονιά ολόκληρη.
+  const yearLabel = String(viewYear);
+  const viewYtd = sumCents(Object.entries(monthTotals).filter(([ym]) => ym.startsWith(`${yearLabel}-`)).map(([, v]) => v));
+  const viewMonths = viewYm.slice(0, 4) === _curYm.slice(0, 4) ? monthsElapsed : 12;
+  const ytdTarget = masterBudget != null ? masterBudget * viewMonths : null;
+  const ytdProg = progress(viewYtd, ytdTarget);
   const annualCard = (Object.keys(monthTotals).length > 0) && (
     <Card gap={false}>
-      <SecHdr label={B ? B.annual : 'Ετήσια εικόνα'} right={<span className="bud-num" style={{ ...TT.caption }}>{String(new Date().getFullYear())}</span>} />
+      <SecHdr label={B ? B.annual : 'Ετήσια εικόνα'} right={<span className="bud-num" style={{ ...TT.caption }}>{yearLabel}</span>} />
       <div className="bud-kv">
         <span>{B ? B.ytd : 'Από την αρχή του έτους'}</span>
-        <span className="bud-num"><strong style={{ color: 'var(--text-primary)' }}>{feAuto(ytdActual)}</strong>{ytdTarget != null && <span style={{ color: 'var(--text-tertiary)' }}> / {feAuto(ytdTarget)}</span>}</span>
+        <span className="bud-num"><strong style={{ color: 'var(--text-primary)' }}>{feAuto(viewYtd)}</strong>{ytdTarget != null && <span style={{ color: 'var(--text-tertiary)' }}> / {feAuto(ytdTarget)}</span>}</span>
       </div>
       {ytdProg && <div className="bud-bar" style={{ margin: `${T.sp.sm}px 0` }} aria-hidden="true"><span style={{ width: `${ytdProg.bar}%`, background: ytdProg.over ? 'var(--negative)' : BAR_FILL }} /></div>}
       <div className="bud-kv">
-        <span>{B ? B.yearPace : 'Με αυτόν τον ρυθμό, το έτος κλείνει στα'}</span>
-        <span className="bud-num" style={{ color: masterBudget != null && yearPace > yearly(masterBudget) ? 'var(--negative)' : 'var(--text-primary)', fontWeight: 600 }}>{feAuto(yearPace)}</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>{B ? B.yearForecast : 'Αναμένονται για το έτος'}<InfoDot text={B ? B.yearForecastInfo : 'Όσα μετρήθηκαν ως τώρα, συν τα πάγια του μήνα για κάθε μήνα που μένει, συν τους ανεξόφλητους λογαριασμούς που λήγουν ως τις 31/12.'} /></span>
+        <span className="bud-num" style={{ color: masterBudget != null && yearEnd > yearly(masterBudget) ? 'var(--negative)' : 'var(--text-primary)', fontWeight: 600 }}>{feAuto(yearEnd)}</span>
       </div>
       {masterBudget != null && <div className="bud-kv"><span>{B ? B.yearTarget : 'Στόχος έτους'}</span><span className="bud-num">{feAuto(yearly(masterBudget))}</span></div>}
-      {yearBars.some(x => x.value > 0) && <div style={{ marginTop: T.sp.lg }}><MonthBars data={yearBars} activeYm={viewYm} /></div>}
+      {yearBars.some(x => x.value > 0 || (x.expected ?? 0) > 0) && <div style={{ marginTop: T.sp.lg }}><MonthBars data={yearBars} activeYm={viewYm} target={masterBudget} words={B ? B.chart : undefined} asOf={fd(athensToday())} /></div>}
       {!wide && catYtd.length > 0 && <div style={{ marginTop: T.sp.lg }}><Donut slices={catYtd} words={B ? { other: B.otherCats, total: B.total } : undefined} /></div>}
     </Card>
   );
@@ -521,27 +557,40 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   // ── ΕΠΑΝΑΛΑΜΒΑΝΟΜΕΝΕΣ ────────────────────────────────────────────────────────
   // Η κεφαλίδα λέει μόνο το μηνιαίο· το ετήσιο είναι ×12 του ΙΔΙΟΥ αθροίσματος,
   // όχι άθροισμα στρογγυλεμένων ετήσιων (1.728,00 έναντι 1.727,88).
-  const cad = (c: RecurringCharge['cadence']) => B ? B.cadence[c] ?? B.cadence.irregular : c === 'monthly' ? 'Κάθε μήνα' : c === 'bimonthly' ? 'Κάθε δύο μήνες' : c === 'quarterly' ? 'Κάθε τρίμηνο' : c === 'yearly' ? 'Κάθε χρόνο' : 'Ακανόνιστα';
-  const recMonthly = sumCents(recurring.map(r => r.monthlyEquivalent));
-  const recurringCard = recurring.length > 0 && (
+  // ΕΝΑ ΝΟΥΜΕΡΟ ΜΕ ΤΑ ΣΥΜΒΟΛΑΙΑ (lib/billing/budget.ts, `fixedCostsOf`). Η
+  // κεφαλίδα είναι το ίδιο «Πάγια ανά μήνα» που γράφει η καρτέλα Συμβόλαια· ό,τι
+  // επαναλαμβάνεται χωρίς κατηγορία συμβολαίου φαίνεται χωριστά και δεν μπαίνει
+  // στο άθροισμα.
+  const every = (n: number) => n <= 1 ? (B ? B.cadence.monthly : 'Κάθε μήνα') : n === 2 ? (B ? B.cadence.bimonthly : 'Κάθε δύο μήνες') : n === 3 ? (B ? B.cadence.quarterly : 'Κάθε τρίμηνο') : n === 12 ? (B ? B.cadence.yearly : 'Κάθε χρόνο') : (B ? B.cadence.irregular : 'Ακανόνιστα');
+  const known = fixed.cards.filter(c => c.known && (c.monthly ?? 0) > 0);
+  const recurringCard = (known.length > 0 || fixed.uncontracted.length > 0) && (
     <Card gap={false}>
-      <SecHdr label={B ? B.recurring : 'Επαναλαμβανόμενες χρεώσεις'} info={<InfoDot text={B ? B.recurringInfo : 'Συνδρομές και πάγια που εντοπίζονται από τις καταχωρημένες δαπάνες σου, όταν ο ίδιος πάροχος επαναλαμβάνεται σε πολλούς μήνες.'} />}
-        right={<span className="bud-num" style={{ ...TT.caption }}>{feAuto(recMonthly)}{B ? B.perMonth : '/μήνα'}</span>} />
+      <SecHdr label={B ? B.recurring : 'Επαναλαμβανόμενες χρεώσεις'} info={<InfoDot text={B ? B.recurringInfo : 'Τα πάγια που εντοπίζονται στις καταχωρημένες δαπάνες, όταν ο ίδιος πάροχος επαναλαμβάνεται σε πολλούς μήνες. Ίδιο ποσό με τα «Πάγια ανά μήνα» των Συμβολαίων.'} />}
+        right={<span className="bud-num" style={{ ...TT.caption }}>{feAuto(fixed.perMonth)}{B ? B.perMonth : '/μήνα'}</span>} />
       <ul className="bud-list">
-        {recurring.slice(0, wide ? 5 : 10).map(r => (
-          <li key={r.key} className="bud-list-row">
+        {known.slice(0, wide ? 5 : 10).map(c => (
+          <li key={c.kind} className="bud-list-row">
             <div style={{ minWidth: 0 }}>
-              <div className="bud-ellipsis" style={{ ...TT.bodySm, color: 'var(--text-primary)' }}>{r.label}</div>
-              <div style={{ ...TT.caption }} className="bud-num">{cad(r.cadence)}{B ? B.next(fd(parseLocalDate(r.nextExpected))) : ` · επόμενη ${fd(parseLocalDate(r.nextExpected))}`}</div>
+              <div className="bud-ellipsis" style={{ ...TT.bodySm, color: 'var(--text-primary)' }}>{c.provider ? `${c.label} · ${c.provider}` : c.label}</div>
+              <div style={{ ...TT.caption }}>{every(c.everyMonths)}</div>
             </div>
             <div style={{ textAlign: 'right' }} className="bud-num">
-              <div style={{ ...TT.bodySm, color: 'var(--text-primary)', fontWeight: 600 }}>{feAuto(r.monthlyEquivalent)}{B ? B.perMonth : '/μήνα'}</div>
-              <div style={{ ...TT.caption }}>{feAuto(yearly(r.monthlyEquivalent))}{B ? B.perYear : '/έτος'}</div>
+              <div style={{ ...TT.bodySm, color: 'var(--text-primary)', fontWeight: 600 }}>{feAuto(c.monthly ?? 0)}{B ? B.perMonth : '/μήνα'}</div>
+              <div style={{ ...TT.caption }}>{feAuto(yearly(c.monthly ?? 0))}{B ? B.perYear : '/έτος'}</div>
             </div>
           </li>
         ))}
+        {fixed.uncontracted.slice(0, 5).map(u => (
+          <li key={u.key} className="bud-list-row">
+            <div style={{ minWidth: 0 }}>
+              <div className="bud-ellipsis" style={{ ...TT.bodySm, color: 'var(--text-primary)' }}>{catText(u.label)}</div>
+              <div style={{ ...TT.caption }} className="bud-num">{every(u.everyMonths)} · {feAuto(u.monthly)}{B ? B.perMonth : '/μήνα'} · {B ? B.uncontracted : UW.tag}</div>
+            </div>
+            {onOpenContracts && <Btn variant="ghost" onClick={() => onOpenContracts()}>{B ? B.createContract : UW.create}</Btn>}
+          </li>
+        ))}
       </ul>
-      {recurring.length > 1 && <div className="bud-kv" style={{ marginTop: T.sp.sm }}><span>{B ? B.allYear : 'Τον χρόνο, όλες μαζί'}</span><span className="bud-num" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{feAuto(yearly(recMonthly))}</span></div>}
+      {known.length > 1 && <div className="bud-kv" style={{ marginTop: T.sp.sm }}><span>{B ? B.allYear : 'Τον χρόνο, όλες μαζί'}</span><span className="bud-num" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{feAuto(yearly(fixed.perMonth))}</span></div>}
     </Card>
   );
 
@@ -677,7 +726,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
 
   // Ο υπότιτλος λέει ΜΟΝΟ ό,τι υπάρχει από κάτω, με τη σειρά του.
   const moreList: [ReactNode, string][] = [
-    [!wide && annualCard, 'ετήσια εικόνα'], [!wide && recurringCard, 'επαναλαμβανόμενες'],
+    [!wide && recurringCard, 'επαναλαμβανόμενες'],
     [wide && catYtd.length > 0 && <Card gap={false}><SecHdr label={B ? B.allocation : 'Κατανομή ανά κατηγορία'} /><Donut slices={catYtd} words={B ? { other: B.otherCats, total: B.total } : undefined} /></Card>, 'κατανομή'],
     [suggestionsCard, 'παρατηρήσεις'], [weekCard, 'εβδομάδα'], [exclCard, 'εξαιρέσεις'], [strCard, 'μεικτό και καθαρό'],
     [proCard, 'απόδοση'], [businessCard, 'υποχρεώσεις'], [settingsCard, 'ρυθμίσεις'],
@@ -706,7 +755,9 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   const left = (
     <div className="bud-col">
       {demoBar}
-      {isEmpty ? emptyCard : <>{hero}{!wide && attentionBlock}{categories}</>}
+      {/* Η ΕΤΗΣΙΑ ΕΙΚΟΝΑ ΚΑΙ ΣΤΟ ΤΗΛΕΦΩΝΟ ΧΩΡΙΣ «ΠΕΡΙΣΣΟΤΕΡΑ»: η πρόβλεψη έτους
+          είναι απάντηση, όχι λεπτομέρεια. */}
+      {isEmpty ? emptyCard : <>{hero}{!wide && attentionBlock}{categories}{!wide && annualCard}</>}
     </div>
   );
   // Στο παράθυρο μία στήλη: το πλάτος του δεν σηκώνει τις δύο της οθόνης.
@@ -815,7 +866,7 @@ function BudgetStyles() {
       .bud-month-label { padding: 0 ${T.sp.xs}px; white-space: nowrap; font-size: var(--fs-base); font-weight: 600; color: var(--text-primary); }
       .bud-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: ${T.sp.lg}px; align-items: start; }
       @media (min-width: 1024px) { .bud-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: ${T.sp.xxl}px; } }
-      .bud-col { display: grid; gap: ${T.sp.lg}px; min-width: 0; }
+      .bud-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: ${T.sp.lg}px; min-width: 0; }
       .bud-hero-top { display: flex; align-items: center; justify-content: space-between; gap: ${T.sp.md}px; margin-bottom: ${T.sp.sm}px; min-height: 22px; }
       .bud-hero-top .bud-textbtn { margin: -12px 0; }
             .bud-hero-fig { display: flex; align-items: baseline; gap: ${T.sp.sm}px; flex-wrap: wrap; }
@@ -850,6 +901,13 @@ function BudgetStyles() {
       .bud-list > li + li, .bud-items > li + li { border-top: 1px solid var(--border-subtle); }
       .bud-list-row { display: flex; align-items: center; justify-content: space-between; gap: ${T.sp.md}px; padding: 10px 0; min-height: 56px; }
       .bud-week-row { display: grid; grid-template-columns: minmax(0, 140px) minmax(0, 1fr) 96px; gap: ${T.sp.md}px; align-items: center; padding: 10px 0; }
+      .bud-lines { margin: ${T.sp.sm}px 0 0; }
+      .bud-lines dt, .bud-lines dd { margin: 0; }
+      .bud-sub-btn { margin-top: ${T.sp.xs}px; }
+      .bud-legend { display: flex; align-items: center; gap: 8px; width: calc(100% + 16px); font-size: var(--fs-note); font-family: ${T.font.sans}; padding: 4px 8px; margin: 0 -8px; border-radius: ${T.radius.chip}px; background: transparent; border: none; cursor: default; text-align: left; color: inherit; }
+      .bud-legend[data-on] { background: var(--bg-elevated); }
+      .bud-sub { margin-top: ${T.sp.md}px; padding-top: ${T.sp.sm}px; border-top: 1px solid var(--border-subtle); }
+      .bud-bars:focus-visible, .bud-legend:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       .bud-kv { display: flex; justify-content: space-between; align-items: baseline; gap: ${T.sp.md}px; font-size: var(--fs-note); color: var(--text-secondary); padding: 4px 0; }
       .bud-item { padding: ${T.sp.sm}px 0; }
       .bud-item-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: ${T.sp.md}px; min-height: 48px; }

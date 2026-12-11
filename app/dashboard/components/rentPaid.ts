@@ -33,8 +33,10 @@ type DbError = { message?: string; code?: string } | null;
 /** Γράφει την είσπραξη. Η υπενθύμιση ακολουθεί best-effort και δεν μπλοκάρει. */
 export async function recordRentPaid(
   db: SupabaseClient, ref: PaidRef, paidDate: string, method: string | null,
+  /** Μερική είσπραξη (lib/rent/partial.ts): το ποσό που ήρθε και η σημείωση του υπολοίπου. */
+  partial?: { amount: number; notes: string },
 ): Promise<{ error: DbError }> {
-  const { error } = await rentStore.markPaid(db, ref.id, ref.due, paidDate, method);
+  const { error } = await rentStore.markPaid(db, ref.id, ref.due, paidDate, method, partial ? { amount: partial.amount, notes: partial.notes } : {});
   if (error) return { error };
   if (ref.tenantId && ref.propertyId && ref.year && ref.month) {
     await setRentDueOccurrencePaid(db, ref.tenantId, ref.propertyId, ref.year, ref.month, true);

@@ -48,7 +48,8 @@ import { useState } from 'react';
 import { track, PRODUCT_EVENTS } from '@/lib/analytics/events';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { T, TT, Modal, Btn, InfoBanner, fieldRow, fe, fd } from '@/components/Theme';
-import { CustomSelect, DatePicker } from './UIComponents';
+import { CustomSelect, DatePicker, NumberInput } from './UIComponents';
+import { partialRent } from '@/lib/rent/partial';
 import { PAY_METHODS, type PayMethod } from './TabTenantTypes';
 import { recordRentPaid } from './rentPaid';
 import { leaseMethod } from '@/lib/home/rentTap';
@@ -57,7 +58,6 @@ import { notifyOk, notifyError } from '@/components/Toast';
 import type { CashLine } from '@/lib/home/cash';
 import { pickedLines, recordLabel, receiptNote, receiptTotal } from '@/lib/home/rentReceipt';
 import { hy } from '@/components/Hyphen';
-import { navLabel } from '@/lib/nav/labels';
 import { FIRST_MONTH_BANK_RECEIPT, FIRST_YEAR_BANK_RECEIPT } from '@/lib/billing/greekTax';
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
 import { fpRate, grDateOf } from '@/lib/core/format';
@@ -95,11 +95,13 @@ export default function RentReceived({
   const [paidDate, setPaidDate] = useState(today);
   const [method, setMethod] = useState<PayMethod>(leaseMethod(leaseViaBank));
   const [busy, setBusy] = useState(false);
+  // ΜΕΡΙΚΗ ΣΤΗ ΘΕΣΗ ΤΗΣ: το ποσό αλλάζει εδώ, χωρίς παράκαμψη στους Ενοικιαστές.
+  const [partialOn, setPartialOn] = useState(false);
+  const [partialAmt, setPartialAmt] = useState('');
   // Τα αγγλικά του παραθύρου, ή `null` στα ελληνικά. Στα αγγλικά το παράθυρο
   // περιμένει το λεξικό του (λίγα χιλιοστά) αντί να δείξει ένα καρέ ελληνικά.
   const E = useAppEn('tenants');
   const W = E?.received;
-  const S = useAppEn('shell');
   const X = useAppEn('errors');
   /** Γραφή στη βάση με το σφάλμα στη γλώσσα της οθόνης. */
   const sv = (el: string, k: string, q: Parameters<typeof saved>[1]) => saved(el, q, X && E ? (e: unknown) => X.failed(E.err[k] ?? el, e) : undefined);
@@ -125,8 +127,14 @@ export default function RentReceived({
     return next;
   });
 
+  // Μερική μόνο σε μία δόση: με πολλές, το ποσό δεν λέει σε ποια ανήκει.
+  const partialFor = partialOn && selected.length === 1 ? selected[0] : null;
+  const partial = partialFor ? partialRent(partialFor.amount, partialAmt) : null;
+  const partialBad = !!partialFor && !!partialAmt.trim() && !partial?.ok;
+
   const record = async () => {
     if (!selected.length) return;
+    if (partialFor && !partial?.ok) { notifyError(W ? W.partialBad : 'Ποσό μικρότερο από τη δόση.'); return; }
     setBusy(true);
     // ΜΙΑ ΑΠΟΤΥΧΙΑ ΔΕΝ ΑΚΥΡΩΝΕΙ ΤΙΣ ΥΠΟΛΟΙΠΕΣ ΚΑΙ ΔΕΝ ΚΡΥΒΕΤΑΙ. Ο βρόχος
     // προχωρά ως το τέλος και ο απολογισμός λέει πόσες μπήκαν: μια πρόωρη έξοδος
@@ -144,7 +152,7 @@ export default function RentReceived({
         recordRentPaid(supabase, {
           id: ref.id, due: l.due, year: ref.year, month: ref.month,
           propertyId: ref.propertyId ?? propertyId, tenantId: ref.tenantId ?? tenantId,
-        }, paidDate, method));
+        }, paidDate, method, partial?.ok && l === partialFor ? { amount: partial.amount, notes: partial.note } : undefined));
       if (!ok) continue;
       done++;
     }
@@ -204,13 +212,12 @@ export default function RentReceived({
   return (
     <Modal open onClose={() => { if (!busy) onClose(); }} size="sm"
       title={W ? W.title(openLines.length) : openLines.length === 1 ? 'Είσπραξη ενοικίου' : 'Είσπραξη ενοικίων'}
-      footerInfo={W ? W.footer(S ? S.nav.tenant : navLabel('tenant')) : `Μερική πληρωμή ή άλλο ποσό καταχωρείς στην καρτέλα «${navLabel('tenant')}».`}
       footer={<>
         <Btn variant="ghost" onClick={busy ? undefined : onClose}>{W ? W.cancel : 'Ακύρωση'}</Btn>
         <Btn variant="primary" className="rr-cta" onClick={record} disabled={busy || !selected.length}>
           {busy ? (W ? W.recording : 'Καταχώρηση…') : W
-            ? W.recordLabel(selected.length, fe(receiptTotal(selected.map(l => ({ id: l.rent?.id ?? '', amount: l.amount })))))
-            : recordLabel(selected.map(l => ({ id: l.rent?.id ?? '', amount: l.amount })))}
+            ? W.recordLabel(selected.length, fe(partial?.ok ? partial.amount : receiptTotal(selected.map(l => ({ id: l.rent?.id ?? '', amount: l.amount })))))
+            : recordLabel(selected.map(l => ({ id: l.rent?.id ?? '', amount: partial?.ok && l === partialFor ? partial.amount : l.amount })))}
         </Btn>
       </>}>
 
@@ -292,6 +299,26 @@ export default function RentReceived({
           «Καταχώρηση · 400,00€» (με nowrap) έβγαινε έξω από το κουμπί του,
           κολλητά στις άκρες· το «Καταχώρηση 6 δόσεων · 3.150,00€» ούτε στα 390.
           Τώρα κάθε κουμπί παίρνει όλη τη σειρά με `flex-basis`. */}
+      {/* ── ΜΕΡΙΚΗ ΠΛΗΡΩΜΗ, ΕΔΩ ─────────────────────────────────────────────
+          Το «Μερική» ανοίγει το ποσό της δόσης για αλλαγή. Το υπόλοιπο γράφεται
+          στη σημείωση της δόσης (lib/rent/partial.ts). Με πολλές δόσεις
+          επιλεγμένες δεν προσφέρεται: το ποσό δεν θα ήξερε σε ποια ανήκει. */}
+      <div style={{ display: 'grid', gap: T.sp.sm }}>
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, ...TT.body, cursor: selected.length === 1 ? 'pointer' : 'default', color: selected.length === 1 ? 'var(--text-primary)' : 'var(--text-tertiary)' }}>
+          <input type="checkbox" checked={partialOn && selected.length === 1} disabled={selected.length !== 1}
+            onChange={ev => { const v = ev.target.checked; setPartialOn(v); if (v && selected[0] && !partialAmt) setPartialAmt(String(selected[0].amount).replace('.', ',')); }}
+            style={{ width: 18, height: 18, accentColor: 'var(--accent)' }} />
+          {W ? W.partial : 'Μερική'}
+        </label>
+        {selected.length > 1 && partialOn && <span style={{ ...TT.caption }}>{W ? W.partialOne : 'Η μερική πληρωμή αφορά μία δόση τη φορά.'}</span>}
+        {partialFor && (
+          <>
+            <NumberInput label={W ? W.partialAmount : 'Ποσό που εισπράχθηκε'} value={partialAmt} onChange={setPartialAmt} suffix="€" min={0} />
+            {partial?.ok && <span style={{ ...TT.caption }}>{W ? W.partialLeft(fe(partial.remaining)) : `Υπόλοιπο ${fe(partial.remaining)}: μένει γραμμένο στη δόση.`}</span>}
+            {partialBad && <span role="alert" style={{ ...TT.caption, color: 'var(--negative)' }}>{W ? W.partialBad : 'Ποσό μικρότερο από τη δόση.'}</span>}
+          </>
+        )}
+      </div>
       <style>{`@media (max-width: 480px) { .act-row:has(.rr-cta) > * { flex: 1 1 100%; } } .rr-cta, .rr-nowrap { white-space: nowrap; }`}</style>
       <div {...fieldRow(200)}>
         <DatePicker label={W ? W.date : 'Ημερομηνία είσπραξης'} placeholder={E ? E.choose : undefined} value={paidDate} onChange={setPaidDate} />

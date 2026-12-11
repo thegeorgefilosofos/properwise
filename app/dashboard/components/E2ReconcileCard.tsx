@@ -54,9 +54,13 @@ const ATAK_VISIBLE = 3;
 
 const SOURCE_LABEL: Record<StoredE2Row['source'], string> = { pdf: 'από PDF', paste: 'με επικόλληση', manual: 'με το χέρι' };
 
-export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade, onEditProperty }: {
+export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade, onEditProperty, onUploaded, exportRef }: {
   /** Ανοίγει τον οδηγό του ακινήτου στο ΑΦΜ του ιδιοκτήτη (EditDetailsLink). */
   onEditProperty?: (propertyId: string) => void;
+  /** Το PDF της ΑΑΔΕ ανέβηκε: ο φάκελος σημειώνει το βήμα «Εκτύπωση του προσυμπληρωμένου Ε2». */
+  onUploaded?: () => void;
+  /** Η εξαγωγή του Ε2 ζει στο «⋯» της Λογιστικής· η κάρτα δίνει μόνο την πράξη. */
+  exportRef?: { current: (() => void) | null };
   userId: string; year: number; plan?: PlanId; onUpgrade?: () => void;
 }) {
   // Η εξαγωγή ξεκλειδώνει από το «Ένα ακίνητο» και πάνω. Η σύγκριση μένει
@@ -113,6 +117,12 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
       notifyError(E ? E.exportFailed : 'Η εξαγωγή δεν ολοκληρώθηκε. Δοκίμασε ξανά.');
     } finally { setExporting(false); }
   };
+  // Το «Κατέβασε Ε2» στο «⋯» της Λογιστικής (ένα μενού στην οθόνη).
+  useEffect(() => {
+    if (!exportRef) return;
+    exportRef.current = () => { if (canExport) void exportE2(); else onUpgrade?.(); };
+    return () => { exportRef.current = null; };
+  });
 
   useEffect(() => {
     let alive = true;
@@ -240,9 +250,11 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
         <div style={{ flex: '1 1 160px', minWidth: 0 }}>
           <RowButton haspopup="dialog" onClick={() => setImporting(true)} label={E ? E.upload : 'Ανέβασε το προσυμπληρωμένο Ε2'} />
         </div>
-        <FeatureBtn variant="ghost" locked={!canExport} onUpgrade={() => onUpgrade?.()} onClick={exportE2} disabled={exporting}>
-          {E ? (exporting ? E.exporting : E.download) : exporting ? 'Σε εξέλιξη…' : 'Κατέβασε Ε2'}
-        </FeatureBtn>
+        {!exportRef && (
+          <FeatureBtn variant="ghost" locked={!canExport} onUpgrade={() => onUpgrade?.()} onClick={exportE2} disabled={exporting}>
+            {E ? (exporting ? E.exporting : E.download) : exporting ? 'Σε εξέλιξη…' : 'Κατέβασε Ε2'}
+          </FeatureBtn>
+        )}
         {/* ΤΑ ΑΚΙΝΗΤΑ ΧΩΡΙΣ ΑΦΜ ΙΔΙΟΚΤΗΤΗ ΛΕΓΟΝΤΑΙ ΚΑΙ ΕΔΩ: ο φάκελος από πάνω δεν
             τα ζητά και χωρίς τη γραμμή θα έμεναν εκτός σύγκρισης σιωπηλά. */}
         {noAfmGroup && (
@@ -255,7 +267,7 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
             ownerId={userId} year={year} afms={withAfm.map(g => g.afm)} initialAfm={current.afm}
             known={known} existing={rows}
             onClose={() => setImporting(false)}
-            onSaved={(_, savedAfm) => { setImporting(false); setAfm(savedAfm); setReload(n => n + 1); }}
+            onSaved={(_, savedAfm) => { setImporting(false); setAfm(savedAfm); setReload(n => n + 1); onUploaded?.(); }}
           />
         )}
       </div>
@@ -434,7 +446,7 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
           ownerId={userId} year={year} afms={withAfm.map(g => g.afm)} initialAfm={current.afm}
           known={known} existing={rows}
           onClose={() => setImporting(false)}
-          onSaved={(_, savedAfm) => { setImporting(false); setAfm(savedAfm); setReload(n => n + 1); }}
+          onSaved={(_, savedAfm) => { setImporting(false); setAfm(savedAfm); setReload(n => n + 1); onUploaded?.(); }}
         />
       )}
     </div>

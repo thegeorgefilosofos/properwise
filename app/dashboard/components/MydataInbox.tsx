@@ -32,15 +32,15 @@
 // σβήνει ποτέ από εδώ. Επανέκδοση του ίδιου λογαριασμού δένεται στην ίδια
 // δαπάνη από τη βάση, χωρίς ειδοποίηση.
 // ═══════════════════════════════════════════════════════════════════════════
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { T, TT, Card, SecHdr, Btn, ChipToggle, fieldRow, fd } from '@/components/Theme';
 import { CustomSelect, DatePicker } from './UIComponents';
 import { CATEGORIES, BY_SLUG } from '@/lib/expenses/taxonomy';
 import { notify, notifyError } from '@/components/Toast';
 import * as mydata from '@/lib/data/mydata';
-import { centsLabel, expiringSoon } from '@/lib/mydata/status';
-import { MYDATA_EXPIRY_NOTICE_DAYS } from '@/lib/mydata/retention';
+import { centsLabel } from '@/lib/mydata/status';
+import { bulkFileable, bulkFileLabel, expiryNotice } from '@/lib/mydata/bulk';
 import { reviewLine, suggestedCategory, asksPayment, paymentFields, PAYMENT_CHOICES, displayName, type PaymentAnswer } from '@/lib/mydata/review';
 import { fe } from '@/lib/core/format';
 import { suggestProperty, type PastFiling } from '@/lib/mydata/propertyMatch';
@@ -63,6 +63,9 @@ const dayMonth = (iso: string): string => {
 /** Οι λόγοι που θέλουν προσοχή, όχι απλή επιβεβαίωση. */
 const WARN = new Set(['over_limit', 'credit', 'amounts', 'unusual_amount']);
 
+/** Πόσο μένει το «Αναίρεση» της μαζικής καταχώρησης. */
+const BULK_UNDO_MS = 6000;
+
 const plural = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n.toLocaleString('el-GR')} ${many}`);
 
 interface Draft { slug: string; propertyId: string; pay: PaymentAnswer | null; paidOn: string }
@@ -83,6 +86,12 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
   const [nonce, setNonce] = useState(0);
   // Πού πήγαν ως τώρα οι δαπάνες κάθε εκδότη: η προεπιλογή ακινήτου (7/12/2026).
   const [past, setPast] = useState<PastFiling[]>([]);
+  // ── «ΚΑΤΑΧΩΡΗΣΗ ΟΛΩΝ»: ΓΡΑΦΕΤΑΙ ΜΕΤΑ ΤΟ ΠΑΡΑΘΥΡΟ ΑΝΑΙΡΕΣΗΣ ───────────────
+  // Ενα παραστατικό που καταχωρήθηκε από τον χρήστη δεν γυρίζει «για έλεγχο»
+  // (η βάση το επιτρέπει μόνο για τα αυτόματα). Οπότε η αναίρεση ζει ΠΡΙΝ από
+  // τη γραφή: οι γραμμές φεύγουν αμέσως, το μήνυμα κρατά «Αναίρεση» για
+  // BULK_UNDO_MS και μετά γράφονται όλες. Κλείσιμο της οθόνης γράφει αμέσως.
+  const queued = useRef<{ items: { doc: mydata.PendingDoc; slug: string; propertyId: string }[]; timer: ReturnType<typeof setTimeout> | null } | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -96,6 +105,9 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
       .subscribe();
     return () => { live = false; void supabase.removeChannel(ch); };
   }, [supabase, userId, nonce]);
+
+  const flushRef = useRef<() => void>(() => {});
+  useEffect(() => () => { flushRef.current(); }, []);
 
   const many = properties.length > 1;
   const afmKey = many ? [...new Set(rows.map(r => r.counterpart_afm))].sort().join(',') : '';
@@ -129,6 +141,45 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
   }, [supabase, openDocId, openProp, openLabel, matchKey]);
 
   // ΤΟ ΠΛΗΘΟΣ ΑΝΕΒΑΙΝΕΙ ΣΤΗ ΓΡΑΜΜΗ «Εισερχόμενα»: όσα θέλουν απόφαση, όχι όσα μπήκαν μόνα τους.
+  const homes = properties.length ? properties : [{ id: propertyId, name: '' }];
+  const bulk = bulkFileable(rows, homes, past);
+  const bulkLabel = bulkFileLabel(bulk.length);
+
+  const writeQueued = async () => {
+    const q = queued.current;
+    queued.current = null;
+    if (!q) return;
+    if (q.timer) clearTimeout(q.timer);
+    let failed = 0;
+    for (const it of q.items) {
+      const cat = BY_SLUG[it.slug];
+      const r = await mydata.fileDoc(supabase, it.doc, { propertyId: it.propertyId, userId }, cat.label, displayName(it.doc), { slug: cat.slug });
+      if (!r.expenseId || !r.linked) failed++;
+    }
+    if (failed) { notifyError(failed === 1 ? '1 παραστατικό δεν καταχωρήθηκε και μένει για έλεγχο.' : `${failed} παραστατικά δεν καταχωρήθηκαν και μένουν για έλεγχο.`); setNonce(n => n + 1); }
+    onFiled?.();
+  };
+  useEffect(() => { flushRef.current = () => { void writeQueued(); }; });
+
+  const fileAll = () => {
+    if (bulk.length < 2) return;
+    if (queued.current) void writeQueued();
+    const items = bulk.map(b => ({ doc: b.doc, slug: b.slug, propertyId: b.propertyId }));
+    const ids = new Set(items.map(i => i.doc.id));
+    setRows(list => list.filter(x => !ids.has(x.id)));
+    queued.current = { items, timer: setTimeout(() => { void writeQueued(); }, BULK_UNDO_MS) };
+    notify(`${items.length} παραστατικά καταχωρήθηκαν`, {
+      duration: BULK_UNDO_MS,
+      action: { label: 'Αναίρεση', onClick: () => {
+        const q = queued.current;
+        if (!q) return;
+        if (q.timer) clearTimeout(q.timer);
+        queued.current = null;
+        setRows(list => [...q.items.map(i => i.doc), ...list.filter(x => !ids.has(x.id))]);
+      } },
+    });
+  };
+
   const pendingN = rows.length + alerts.length;
   useEffect(() => { onCount?.(pendingN); }, [pendingN, onCount]);
 
@@ -158,7 +209,7 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
     const r = await mydata.linkDoc(supabase, d.id, c.expenseId, dr.propertyId || propertyId, dr.slug ? BY_SLUG[dr.slug]?.label ?? '' : '');
     setBusy(null);
     if (!r.ok) { notifyError('Δεν δέθηκε. Η δαπάνη άλλαξε στο μεταξύ.'); setMatch(null); return; }
-    notify('Δέθηκε με τη δαπάνη που είχες ήδη');
+    notify('Δέθηκε με την υπάρχουσα δαπάνη');
     gone(d.id);
     onFiled?.();
   };
@@ -202,7 +253,7 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
 
   const autoOpen = showAuto ?? !rows.length;
   // Κ-9: όσα περιμένουν απόφαση σβήνουν μετά από MYDATA_PENDING_DAYS· λέγεται πριν.
-  const expiring = expiringSoon(rows.map(d => d.fetched_at ?? '').filter(Boolean));
+  const expiring = expiryNotice(rows, new Date(), displayName);
 
   const summary = [
     rows.length ? plural(rows.length, 'για έλεγχο', 'για έλεγχο') : null,
@@ -212,7 +263,8 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
 
   return (
     <Card style={{ marginBottom: T.sp.lg }}>
-      <SecHdr label="Από το myDATA" sub={summary} />
+      <SecHdr label="Από το myDATA" sub={summary}
+        right={bulkLabel ? <Btn variant="secondary" onClick={fileAll} disabled={busy !== null}>{bulkLabel}</Btn> : undefined} />
       {alerts.length > 0 && (
         <div role="region" aria-label="Ακυρώσεις από τον εκδότη" style={{ display: 'grid', gap: 10, marginBottom: rows.length || auto.length ? T.sp.md : 0 }}>
           {alerts.map(d => {
@@ -223,15 +275,15 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
                 <span style={{ ...TT.body, fontWeight: 600, color: 'var(--warning-on-container)' }}>{mine ? 'Θέλει έλεγχο' : 'Ακυρώθηκε από τον εκδότη'}</span>
                 <span style={{ ...TT.bodySm, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>
                   {displayName(d)} · {d.title}{' '}· {fd(d.issue_date)} · {centsLabel(Number(d.gross_cents), d.is_credit)}.
-                  {mine ? ' Ο εκδότης το ακύρωσε. Ήταν δεμένο με δαπάνη που πέρασες εσύ: έλεγξέ τη στις Δαπάνες.' : ' Την είχες καταχωρήσει ως δαπάνη.'}
+                  {mine ? ' Ο εκδότης το ακύρωσε. Ήταν δεμένο με χειροκίνητη δαπάνη, που θέλει έλεγχο στις Δαπάνες.' : ' Είχε καταχωρηθεί ως δαπάνη.'}
                 </span>
                 <div className="act-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   {mine ? (
                     <Btn variant="secondary" onClick={() => void ack(d, false)} disabled={busy === d.id}>Το είδα</Btn>
                   ) : (
                     <>
-                      <Btn variant="secondary" onClick={() => void ack(d, true)} disabled={busy === d.id}>Σβήσε τη δαπάνη</Btn>
-                      <Btn variant="secondary" onClick={() => void ack(d, false)} disabled={busy === d.id}>Κράτησέ τη</Btn>
+                      <Btn variant="secondary" onClick={() => void ack(d, true)} disabled={busy === d.id}>Διαγραφή δαπάνης</Btn>
+                      <Btn variant="secondary" onClick={() => void ack(d, false)} disabled={busy === d.id}>Διατήρηση</Btn>
                     </>
                   )}
                 </div>
@@ -240,10 +292,8 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
           })}
         </div>
       )}
-      {expiring > 0 && (
-        <p role="note" style={{ ...TT.bodySm, margin: `0 0 ${T.sp.sm}px`, color: 'var(--warning-on-container)' }}>
-          {expiring === 1 ? '1 παραστατικό σβήνει' : `${expiring} παραστατικά σβήνουν`} μέσα σε {MYDATA_EXPIRY_NOTICE_DAYS}{'\u00a0'}ημέρες, αν δεν αποφασίσεις. Το πρωτότυπο μένει στο myDATA.
-        </p>
+      {expiring && (
+        <p role="note" style={{ ...TT.bodySm, margin: `0 0 ${T.sp.sm}px`, color: 'var(--warning-on-container)' }}>{expiring}</p>
       )}
       <div style={{ display: 'grid', gap: 10 }}>
         {rows.map(d => {
@@ -286,13 +336,13 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
                   <CustomSelect label="Ακίνητο" value={dr.propertyId} onChange={v => patch(d, { propertyId: v })}
                     options={properties.map(p => ({ value: p.id, label: p.name }))} />
                 )}
-                <CustomSelect label="Κατηγορία" value={dr.slug} onChange={v => patch(d, { slug: v })} placeholder="Διάλεξε κατηγορία"
+                <CustomSelect label="Κατηγορία" value={dr.slug} onChange={v => patch(d, { slug: v })} placeholder="Επιλογή κατηγορίας"
                   options={CATEGORIES.map(c => ({ value: c.slug, label: c.label }))} />
               </div>
               {twin && (
                 <div role="group" aria-label="Δαπάνη που μοιάζει" style={{ display: 'grid', gap: 8, padding: '10px 12px', borderRadius: T.radius.inner, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
                   <p style={{ ...TT.bodySm, margin: 0, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>
-                    Μοιάζει με δαπάνη που έχεις ήδη: {twin.vendor || twin.description} · {fe(Number(twin.amount))} · {fd(twin.date)}
+                    Μοιάζει με υπάρχουσα δαπάνη: {twin.vendor || twin.description} · {fe(Number(twin.amount))} · {fd(twin.date)}
                   </p>
                   <div className="act-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <Btn variant="secondary" onClick={() => void same(d, twin)} disabled={busyHere}>Είναι η ίδια</Btn>
@@ -315,13 +365,13 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
                 </div>
               )}
               <div className="act-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <Btn variant="secondary" onClick={() => void file(d)} disabled={!dr.slug || (ask && !dr.pay) || busyHere}>
+                <Btn variant="primary" onClick={() => void file(d)} disabled={!dr.slug || (ask && !dr.pay) || busyHere}>
                   {busyHere ? 'Καταχώρηση…' : many ? `Στο ${properties.find(p => p.id === dr.propertyId)?.name ?? 'ακίνητο'}` : 'Καταχώρηση'}
                 </Btn>
                 <Btn variant="ghost" onClick={() => void dismiss(d)} disabled={busyHere}>Δεν αφορά ακίνητο</Btn>
               </div>
               <div className="act-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', borderTop: '1px solid var(--border-subtle)' }}>
-                <Btn variant="ghost" onClick={() => void ignore(d)} disabled={busyHere}>Πάντα αγνόησε αυτόν τον πάροχο</Btn>
+                <Btn variant="ghost" onClick={() => void ignore(d)} disabled={busyHere}>Αγνόηση του παρόχου στο εξής</Btn>
               </div>
             </div>
           );
@@ -330,7 +380,7 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
       {auto.length > 0 && (
         <div style={{ marginTop: rows.length ? T.sp.md : 0 }}>
           <Btn variant="ghost" onClick={() => setShowAuto(!autoOpen)} expanded={autoOpen} controls="md-auto-list">
-            {autoOpen ? 'Κρύψε όσα καταχωρήθηκαν αυτόματα' : `Καταχωρήθηκαν αυτόματα · ${auto.length.toLocaleString('el-GR')}`}
+            {autoOpen ? 'Απόκρυψη όσων καταχωρήθηκαν αυτόματα' : `Καταχωρήθηκαν αυτόματα · ${auto.length.toLocaleString('el-GR')}`}
           </Btn>
           {autoOpen && (
             <ul id="md-auto-list" style={{ listStyle: 'none', margin: `${T.sp.sm}px 0 0`, padding: 0, display: 'grid', gap: 8 }}>

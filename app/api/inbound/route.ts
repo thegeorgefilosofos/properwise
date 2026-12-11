@@ -38,7 +38,8 @@ import { supportPriority, forwardSubject } from '@/lib/inbound/priority';
 import { forwardOne, type ClaimedRow } from '@/lib/support/forwarder';
 import { forwardDeps } from '@/lib/support/forwardDeps';
 import { MAIL_DOMAIN } from '@/lib/legal/identity';
-import { parseInbound } from '@/lib/inbound/parse';
+import { parseInbound, bodyOf } from '@/lib/inbound/parse';
+import { pdfCandidates, fetchAttachment, readPdfAttachments, MYAADE_INBOX_CATEGORY } from '@/lib/inbound/attachments';
 import * as inbound from '@/lib/data/inbound';
 import * as hintStore from '@/lib/data/categoryHints';
 import { categoryWithHints } from '@/lib/expenses/hints';
@@ -48,7 +49,7 @@ import * as verifications from '@/lib/data/providerVerifications';
 import * as properties from '@/lib/data/properties';
 import * as expenses from '@/lib/data/expenses';
 import { registryWith } from '@/lib/mydata/providers';
-import { inboundDecision } from '@/lib/inbound/autoFile';
+import { inboundDecision, propertyForSupply } from '@/lib/inbound/autoFile';
 import { expenseTitle } from '@/lib/inbound/parse';
 import { BY_SLUG, resolveCategory } from '@/lib/expenses/taxonomy';
 import { groupForCategory } from '@/lib/expenses/groups';
@@ -201,10 +202,42 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'body_unavailable' }, { status: 502 });
   }
 
+  // ── ΣΥΝΗΜΜΕΝΑ PDF: ΖΗΤΙΟΥΝΤΑΙ ΟΠΩΣ ΤΟ ΣΩΜΑ, ΔΕΝ ΚΡΑΤΙΟΥΝΤΑΙ ───────────────
+  // Ως 5 MB, ως τρία (lib/inbound/attachments.ts). Τα bytes μένουν μόνο στη
+  // μνήμη αυτού του αιτήματος. Αποτυχία λήψης δεν ρίχνει το μήνυμα: μένει το σώμα.
+  const pdfBytes: Uint8Array[] = [];
+  for (const att of pdfCandidates(event.files)) {
+    const got = await fetchAttachment(event.emailId, att, process.env[KEY_ENV]);
+    if (got.ok) pdfBytes.push(got.bytes); else log('το συνημμένο δεν ήρθε:', got.reason);
+  }
+  const pdf = readPdfAttachments(pdfBytes);
+  pdfBytes.length = 0;
+
+  if (pdf.myaade) {
+    // Ε9 Ή ΠΡΑΞΗ ΕΝΦΙΑ: ΣΤΟΙΧΕΙΟ ΤΩΝ ΕΙΣΕΡΧΟΜΕΝΩΝ, ΟΧΙ ΔΑΠΑΝΗ. Ανοίγει τη
+    // μαζική εισαγωγή, που κάνει τους δικούς της ελέγχους στο αρχείο.
+    const { error: docError } = await inbound.record(db, {
+      userId: box.user_id, providerId: event.emailId, from: event.from, subject: event.subject,
+      vendor: 'myAADE', amount: null, dueDate: null, issueDate: null,
+      category: MYAADE_INBOX_CATEGORY[pdf.myaade], expenseGroup: null, attachments: event.attachments, issuerAfm: null,
+    });
+    if (docError && !inbound.isDuplicate(docError)) {
+      log('η εγγραφή του εγγράφου myAADE απέτυχε:', docError.message);
+      void reportRoute('api/inbound', 'write failed', { status: 502, code: codeOf(docError) });
+      return NextResponse.json({ error: 'write_failed' }, { status: 502 });
+    }
+    log(`έγγραφο myAADE από συνημμένο: ${pdf.myaade}`);
+    return NextResponse.json({ ok: true, stored: !docError });
+  }
+
+  // Σώμα ΚΑΙ κείμενο των PDF στον ίδιο αναγνώστη: πολλοί πάροχοι γράφουν το
+  // ποσό μόνο στο συνημμένο.
+  const mailText = bodyOf({ from: event.from, subject: event.subject, text: body.body.text, html: body.body.html });
   const parsed = parseInbound({
     from: event.from, subject: event.subject,
-    text: body.body.text, html: body.body.html,
+    text: pdf.text ? `${mailText}\n\n${pdf.text}` : mailText, html: null,
   });
+  if (pdf.read) log(`διαβάστηκαν ${pdf.read} συνημμένα PDF`);
 
   // Ο ΚΑΝΟΝΑΣ ΤΟΥ ΙΔΙΟΚΤΗΤΗ ΝΙΚΑ ΤΗΝ ΤΑΞΙΝΟΜΙΑ. Οποιος διόρθωσε μία φορά την
   // κατηγορία αυτού του παρόχου δεν τη διορθώνει ξανά: το λεξικό είναι καλό και
@@ -225,7 +258,7 @@ export async function POST(request: Request) {
   // μήνυμα πάει για έλεγχο όπως πριν: η αποτυχία δεν χαλαρώνει τίποτα.
   const { rows: verified, error: verifiedError } = await verifications.verifiedSet(db);
   if (verifiedError) log('οι επαληθευμένοι πάροχοι δεν διαβάστηκαν:', verifiedError.message);
-  const { rows: props, error: propsError } = await properties.listWithError<{ id: string }>(db, box.user_id, { columns: 'id' });
+  const { rows: props, error: propsError } = await properties.listWithError<{ id: string; power_supply_no: string | null }>(db, box.user_id, { columns: 'id,power_supply_no' });
   if (propsError) log('τα ακίνητα δεν διαβάστηκαν:', propsError.message);
   const registry = registryWith(verified);
   const date = parsed.dueDate ?? parsed.issueDate;
@@ -241,6 +274,7 @@ export async function POST(request: Request) {
     learnedSlug: learnedCls ? resolveCategory(learnedCls.category) : null,
     parsedSlug: resolveCategory(parsed.category),
     history: beforeError || !byHand.length ? null : { n: byHand.length, avg: byHand.reduce((a, b) => a + b, 0) / byHand.length },
+    supplyPropertyId: propsError ? null : propertyForSupply(parsed.supplyNo, props),
     duplicate: before.some(r => r.amount !== null && Math.abs(Number(r.amount) - (parsed.amount ?? -1)) < 0.005 && (r.due_date ?? r.issue_date) === date),
   }, registry);
   const known = decision.slug ? BY_SLUG[decision.slug] : null;

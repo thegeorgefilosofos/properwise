@@ -1,4 +1,8 @@
 import { roundHalfUp } from '../core/money';
+import { contractOverview, contractKindOf, totalMonthly, type ContractCard } from '../contracts/overview';
+import { expectedSeries } from '../expenses/expected';
+import { NO_TITLE, type LedgerEntry } from '../expenses/ledger';
+import { BY_SLUG, resolveCategory } from '../expenses/taxonomy';
 // lib/billing/budget.ts
 // Καθαρός υπολογιστικός πυρήνας προϋπολογισμού — πρόβλεψη τέλους μήνα, ετήσια
 // εικόνα (YTD) και σύγκριση περιόδων. Χωρίς I/O, πλήρως ελεγχόμενος με tests.
@@ -224,3 +228,104 @@ export function detectRecurring(
   }
   return out.sort((a, b) => b.annualCost - a.annualCost)
 }
+
+
+// ── Πρόβλεψη έτους ───────────────────────────────────────────────────────────
+// ΤΙ ΕΧΕΙ ΗΔΗ ΓΙΝΕΙ, ΤΙ ΕΙΝΑΙ ΠΑΓΙΟ, ΤΙ ΕΧΕΙ ΗΔΗ ΕΡΘΕΙ. Η παλιά προβολή
+// (ytd / μήνες × 12) έβγαζε έναν μέσο μήνα που κουβαλούσε τον ΕΝΦΙΑ ή μια
+// επισκευή σε κάθε μήνα που μένει. Τώρα: ό,τι μετρήθηκε ως τώρα, συν τα πάγια
+// του μήνα (το ίδιο νούμερο με τα Συμβόλαια, `fixedCostsOf`) για κάθε μήνα που
+// μένει, συν όσους ανεξόφλητους λογαριασμούς λήγουν ως τις 31/12 και δεν
+// μετρήθηκαν ήδη (ημερομηνία μετά το `countedThrough`).
+export interface YearForecastInput {
+  ytdActual: number
+  recurringMonthly: number
+  /** Ολόκληροι μήνες μετά τον τρέχοντα, ως τον Δεκέμβριο. */
+  monthsLeft: number
+  unpaid: readonly { date: string; amount: number }[]
+  /** Η τελευταία ημερομηνία που μετρά ήδη στο `ytdActual` (ISO). */
+  countedThrough: string
+  year: number
+}
+
+export function yearForecast(f: YearForecastInput): number {
+  const end = `${f.year}-12-31`
+  const ahead = f.unpaid
+    .filter(u => u.date > f.countedThrough && u.date <= end)
+    .reduce((s, u) => s + Math.max(0, Number(u.amount) || 0), 0)
+  return cents(Math.max(0, f.ytdActual) + Math.max(0, f.recurringMonthly) * Math.max(0, f.monthsLeft) + ahead)
+}
+
+// ── Ένα νούμερο για τα πάγια ─────────────────────────────────────────────────
+// Ο Προϋπολογισμός («Επαναλαμβανόμενες χρεώσεις») και τα Συμβόλαια («Πάγια ανά
+// μήνα») έγραφαν δύο διαφορετικά ποσά για την ίδια ερώτηση: ο ένας από το
+// `detectRecurring`, ο άλλος από το `contractOverview`. Τώρα και οι δύο
+// διαβάζουν εδώ. Ό,τι επαναλαμβάνεται αλλά δεν αντιστοιχεί σε κατηγορία
+// συμβολαίου φαίνεται χωριστά ως «εντοπίστηκαν, χωρίς συμβόλαιο» και δεν μπαίνει
+// στο άθροισμα.
+export interface UncontractedCharge {
+  key: string
+  /** Περιγραφή, αλλιώς πάροχος, αλλιώς κατηγορία· ποτέ «Χωρίς περιγραφή». */
+  label: string
+  category: string
+  monthly: number
+  everyMonths: number
+  lastMonth: string
+}
+
+export interface FixedCosts {
+  cards: ContractCard[]
+  perMonth: number
+  uncontracted: UncontractedCharge[]
+}
+
+/** Το όνομα μιας επαναλαμβανόμενης χρέωσης: περιγραφή, πάροχος, κατηγορία. */
+export function chargeName(title: string | null | undefined, vendor: string | null | undefined, category: string | null | undefined): string {
+  const t = (title || '').trim()
+  if (t && t !== NO_TITLE) return t
+  const v = (vendor || '').trim()
+  if (v) return v
+  const slug = resolveCategory(category || '')
+  if (slug && slug !== 'other') return BY_SLUG[slug].label
+  const c = (category || '').trim()
+  return c || 'Επαναλαμβανόμενη χρέωση'
+}
+
+export function fixedCostsOf(entries: readonly LedgerEntry[], today: Date): FixedCosts {
+  const cards = contractOverview(entries, today)
+  const uncontracted = expectedSeries(entries, today)
+    .filter(s => !contractKindOf(s.category, s.title))
+    .map(s => ({
+      key: s.key,
+      label: chargeName(s.title, s.vendor, s.category),
+      category: s.category,
+      monthly: cents(s.typicalAmount / s.everyMonths),
+      everyMonths: s.everyMonths,
+      lastMonth: s.lastMonth,
+    }))
+  return { cards, perMonth: totalMonthly(cards), uncontracted }
+}
+
+// ── Ποσοστά που αθροίζουν 100 ────────────────────────────────────────────────
+// Μέθοδος μεγαλύτερου υπολοίπου: όλοι παίρνουν το ακέραιο μέρος και οι μονάδες
+// που λείπουν πάνε σε όσους έχουν μεγαλύτερο δεκαδικό. Με απλή στρογγυλοποίηση,
+// τρία ίσα κομμάτια έβγαζαν 33 + 33 + 33 = 99.
+export function percentShares(values: readonly number[]): number[] {
+  const xs = values.map(v => Math.max(0, Number(v) || 0))
+  const total = xs.reduce((a, b) => a + b, 0)
+  if (!(total > 0)) return xs.map(() => 0)
+  const raw = xs.map(v => (v / total) * 100)
+  const out = raw.map(Math.floor)
+  let left = 100 - out.reduce((a, b) => a + b, 0)
+  const order = raw.map((r, i) => ({ i, rem: r - Math.floor(r) })).sort((a, b) => b.rem - a.rem || a.i - b.i)
+  for (const { i } of order) { if (left <= 0) break; out[i]++; left-- }
+  return out
+}
+
+/** Οι λέξεις της χρέωσης χωρίς συμβόλαιο, ίδιες στον Προϋπολογισμό και στα Συμβόλαια. */
+export const UNCONTRACTED_WORDS = {
+  group: 'Επαναλαμβανόμενες χρεώσεις χωρίς συμβόλαιο',
+  tag: 'εντοπίστηκαν, χωρίς συμβόλαιο',
+  create: 'Δημιουργία συμβολαίου',
+  perMonth: 'τον μήνα',
+} as const

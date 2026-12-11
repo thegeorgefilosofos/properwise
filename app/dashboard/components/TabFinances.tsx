@@ -220,7 +220,8 @@ export default function TabFinances({
           // φόρμα ζει στις Δαπάνες, οπότε η όψη αλλάζει πρώτα.
           : <BillsBudget propertyId={propertyId} userId={userId} profileType={profileType}
               onScan={onNewExpense ? () => { setView('expenses'); onNewExpense(); } : onScan}
-              onOpenLedger={f => { setLedgerFilter(f); setView('expenses'); if (typeof window !== 'undefined') window.scrollTo({ top: 0 }); }} />}
+              onOpenLedger={f => { setLedgerFilter(f); setView('expenses'); if (typeof window !== 'undefined') window.scrollTo({ top: 0 }); }}
+              onOpenContracts={() => { setContracts(true); if (typeof window !== 'undefined') window.scrollTo({ top: 0 }); }} />}
     </div>
   );
 }

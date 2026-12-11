@@ -36,7 +36,7 @@ import ExpenseCompare from './ExpenseCompare';
 import type { Spend } from '@/lib/expenses/compare';
 import { T, TT, fe, fn, Btn, LinkBtn, Card, EmptyState, Modal, Skeleton, fixedCols, ABSENT_DATE, Stat, Disclosure, Segmented } from '@/components/Theme';
 
-type LedgerSeg = 'all' | 'overdue' | 'pending' | 'buckets';
+type LedgerSeg = 'open' | 'all' | 'overdue' | 'pending' | 'buckets';
 import {
   ChevronRight, Search, Check, CalendarClock, TrendingUp, Pencil, Trash2, Receipt, Zap, Droplet, Flame, Thermometer, Wifi, Building2, ShieldCheck,
   Lock, Repeat, Wrench, Plug, Sparkles, Sprout, ArrowUpDown, Snowflake, Waves, Bug, Hammer, Landmark, Scale,
@@ -69,6 +69,7 @@ import { afmDigits, isValidAfm, parseAmount } from '@/lib/core/greek';
 import { Dictation } from '@/components/dictation/MicButton';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { inboxLinkOpen } from '@/lib/nav/inboxLink';
+import { openBillsFirst, nextBill } from '@/lib/expenses/openFirst';
 import type { ExpensesEn } from '@/lib/i18n/en/app/expenses';
 
 interface Props {
@@ -184,6 +185,13 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
   const [ownFilter, setOwnFilter] = useState<LedgerFilter | null>(null);
   const filter = filterProp !== undefined ? filterProp : ownFilter;
   const setFilter = onFilterChange ?? setOwnFilter;
+  // «Όλες» ΜΟΝΟ ΜΕ ΡΗΤΗ ΕΠΙΛΟΓΗ. Με ανεξόφλητες, η λίστα ανοίγει στις «Ανοιχτές».
+  const [showAll, setShowAll] = useState(false);
+  // Οσες πληρώθηκαν σε αυτή την επίσκεψη: μένουν ορατές με «Πληρώθηκε ✓».
+  // Κλειδί ο λογαριασμός ή η δαπάνη, γιατί μετά την πληρωμή η γραμμή αλλάζει κλειδί.
+  const [justPaid, setJustPaid] = useState<ReadonlySet<string>>(() => new Set());
+  const wasJustPaid = useCallback((e: LedgerEntry) =>
+    (!!e.billId && justPaid.has(`b:${e.billId}`)) || (!!e.expenseId && justPaid.has(`x:${e.expenseId}`)), [justPaid]);
   // Ένα instance ανά component. Χωρίς useMemo, κάθε render έφτιαχνε νέο client
   // και το κανάλι realtime ξαναδενόταν χωρίς λόγο.
   const supabase = useMemo(() => createClient(), []);
@@ -364,6 +372,9 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
     () => (editingId ? expenses.find(x => x.id === editingId) ?? null : null), [expenses, editingId]);
 
   const todayIso = athensToday();
+  const hasOpen = entries.some(e => !e.paid);
+  // Οι «Ανοιχτές» είναι η προεπιλογή όποτε υπάρχουν, χωρίς αναζήτηση ή άλλο φίλτρο.
+  const openView = !filter && !showAll && !q.trim() && (hasOpen || justPaid.size > 0);
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
     const base = filter ? entries.filter(e => matchesLedgerFilter(e, filter, todayIso)) : entries;
@@ -374,7 +385,9 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
       (e.vendor || '').toLowerCase().includes(needle));
   }, [entries, q, filter, todayIso]);
 
-  const months = useMemo(() => groupByMonth(filtered), [filtered]);
+  const months = useMemo(() => openView
+    ? [{ month: 'open', total: 0, entries: openBillsFirst(entries, todayIso, wasJustPaid) }]
+    : groupByMonth(filtered), [filtered, openView, entries, todayIso, wasJustPaid]);
 
   // Ο μήνας έρχεται από την Αθήνα, όχι από το ρολόι του περιηγητή· γράφεται
   // ΜΙΑ φορά: τον διαβάζουν και τα τρία νούμερα της κορυφής και το τι φαίνεται
@@ -400,7 +413,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
   // τρέχοντος μήνα απαντά ψέματα στο ερώτημα «πού πήγαν τα λεφτά της ΔΕΗ». Με
   // κείμενο στο πεδίο, η λίστα είναι πάντα ολόκληρη.
   // Με φίλτρο, όπως με αναζήτηση: όλη η λίστα, όχι μόνο ο τρέχων μήνας.
-  const searching = q.trim().length > 0 || !!filter;
+  const searching = q.trim().length > 0 || !!filter || openView;
   const current = useMemo(() => openMonths(months, thisMonth), [months, thisMonth]);
   const shown = wholeHistory || searching ? months : current;
   /** Πόσες δαπάνες μένουν πίσω από το «Περισσότερα». Μηδέν σημαίνει: κανένα κουμπί. */
@@ -424,6 +437,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
   const monthTotal = useMemo(
     () => ledgerTotal(entries.filter(e => e.date.startsWith(thisMonth))), [entries, thisMonth]);
   const unpaid = useMemo(() => entries.filter(e => !e.paid), [entries]);
+  const upcoming = useMemo(() => nextBill(entries, athensToday()), [entries]);
   const monthUnpaid = useMemo(() => unpaid.filter(e => e.date.startsWith(thisMonth)).length, [unpaid, thisMonth]);
   const unpaidTotal = useMemo(() => ledgerTotal(unpaid), [unpaid]);
   const overdueN = useMemo(() => entries.filter(e => isOverdue(e, todayIso)).length, [entries, todayIso]);
@@ -517,6 +531,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
         const { error } = await expenseStore.update(supabase, e.expenseId, { paid: true });
         if (error) throw error;
       }
+      setJustPaid(prev => new Set([...prev, ...(e.billId ? [`b:${e.billId}`] : []), ...(e.expenseId ? [`x:${e.expenseId}`] : [])]));
       notify(E ? E.markedPaid : 'Μπήκε ως πληρωμένο');
       await load();
     } catch { notifyError(E ? E.notSaved : 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.'); }
@@ -559,6 +574,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
         /* «Πληρώθηκε»: η μία ενέργεια της γραμμής, σε απαλό accent, ύψος 32
            (στο δάχτυλο 44 με το δάπεδο αφής της εφαρμογής). */
         .exp-pay { display: flex; justify-content: flex-end; }
+        .exp-paid-done { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 100px; background: var(--positive-soft); font-size: var(--fs-xs); font-weight: 600; color: var(--positive-on-container); white-space: nowrap; }
         .exp-pay-btn {
           display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; box-sizing: border-box;
           border-radius: 100px; border: 1px solid var(--accent-border); background: var(--accent-soft); color: var(--accent);
@@ -730,8 +746,15 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
         {/* ΕΝΑ ΟΥΣΙΑΣΤΙΚΟ ΓΙΑ ΤΗΝ ΙΔΙΑ ΜΟΝΑΔΑ. Έγραφε «1 απλήρωτη» στο ένα
             πλακίδιο, «4 χρεώσεις» στο διπλανό και η Επισκόπηση «4 απλήρωτα»
             για τα ίδια ποσά. Παντού πλέον «απλήρωτοι λογαριασμοί». */}
-        <Stat label={E ? E.monthStat(Number(thisMonth.slice(5, 7)) - 1) : monthNom(Number(thisMonth.slice(5, 7)) - 1)} value={loading ? null : fe(monthTotal)}
-          sub={monthUnpaid ? unpaidN(monthUnpaid) : undefined} />
+        {/* ΜΗΔΕΝ ΤΟΝ ΜΗΝΑ ΔΕΝ ΛΕΕΙ ΤΙΠΟΤΑ. Με μηδενικό μήνα, το πλακίδιο λέει
+            την επόμενη ανεξόφλητη: πάροχος, ποσό, ημερομηνία. */}
+        {!loading && monthTotal <= 0 && upcoming ? (
+          <Stat label={E ? E.nextStat : 'Επόμενη'} value={fe(upcoming.amount)}
+            sub={`${nameIn(E, upcoming)} · ${shortDate(upcoming.due || upcoming.date)}`} />
+        ) : (
+          <Stat label={E ? E.monthStat(Number(thisMonth.slice(5, 7)) - 1) : monthNom(Number(thisMonth.slice(5, 7)) - 1)} value={loading ? null : fe(monthTotal)}
+            sub={monthUnpaid ? unpaidN(monthUnpaid) : undefined} />
+        )}
         {/* ΔΥΟ ΠΛΑΚΙΔΙΑ ΕΛΕΓΑΝ ΤΗΝ ΙΔΙΑ ΓΡΑΜΜΗ. Το «Ανεξόφλητες» λέει πλέον
             πόσες από αυτές έχουν ήδη λήξει: αυτό ζητά κίνηση σήμερα. */}
         <Stat label={E ? E.unpaidStat : UNPAID_LABEL} value={loading ? null : fe(unpaidTotal)}
@@ -787,10 +810,10 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
                         // Το `LinkBtn` κάθεται στη γραμμή κειμένου, όπως το «Αλλαγή».
                         <div key={m.key} style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', fontSize: 'var(--fs-xs)', lineHeight: 1.6 }}>
                           <span style={{ ...TT.caption, lineHeight: 1.6, minWidth: 0 }}>
-                            {E ? E.missingLine(nameIn(E, m), m.typicalAmount, E.cadence(m.everyMonths), shortDate(m.expectedDate)) : <>{entryName(m)}, συνήθως {fe(m.typicalAmount)} {cadenceLabel(m.everyMonths)} · το περιμέναμε {shortDate(m.expectedDate)}</>}
+                            {E ? E.missingLine(nameIn(E, m), m.typicalAmount, E.cadence(m.everyMonths), shortDate(m.expectedDate)) : <>{entryName(m)}, συνήθως {fe(m.typicalAmount)} {cadenceLabel(m.everyMonths)} · αναμενόταν {shortDate(m.expectedDate)}</>}
                           </span>
                           <LinkBtn onClick={() => {
-                            setSeed({ id: m.key, what: m.title, date: m.expectedDate, slug: resolveCategory(m.category) || '' });
+                            setSeed({ id: m.key, what: entryName(m), date: m.expectedDate, slug: resolveCategory(m.category) || '' });
                             setAdding(true);
                           }}>{E ? E.record : 'Καταχώρηση'}</LinkBtn>
                         </div>
@@ -856,19 +879,27 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
           ΔΙΠΛΑ ΣΤΗ ΛΙΣΤΑ ΠΟΥ ΦΙΛΤΡΑΡΟΥΝ (αξιολόγηση 2, Υ7). Κάθονταν τρεις κάρτες
           πιο πάνω: ο χρήστης πατούσε «Ληξιπρόθεσμες» και το αποτέλεσμα ήταν
           900 εικονοστοιχεία πιο κάτω. Η σύγκριση πήγε κάτω από τη λίστα. */}
-      {(unpaid.length > 0 || filter) && (
+      {(unpaid.length > 0 || filter || justPaid.size > 0) && (
         // ΤΟ ΚΟΙΝΟ `Segmented` (αξιολόγηση «πιο απλό»), όχι χειροποίητη ράγα.
+        // ΔΥΟ ΕΠΙΛΟΓΕΣ: «Ανοιχτές» (οι ληξιπρόθεσμες πρώτες) και «Όλες». Τα
+        // «Ληξιπρόθεσμες» και «Μέλλουν» φαίνονται μόνο όταν τα ζήτησε σύνδεσμος
+        // (Προϋπολογισμός): τέσσερα τμήματα δεν χωρούσαν στα 390.
         // «Ληξιπρόθεσμες» και «Μέλλουν»: τα δύο μέρη των «Ανεξόφλητων» με τις
         // λέξεις του lib/facts/labels (UNPAID_PARTS), ίδιες σε κάθε οθόνη.
         <div style={{ marginBottom: T.sp.lg, maxWidth: '100%', overflowX: 'auto' }}>
           <Segmented<LedgerSeg> label={E ? E.filter : 'Φίλτρο δαπανών'}
-            value={filter?.kind === 'overdue' ? 'overdue' : filter?.kind === 'pending' ? 'pending' : filter?.kind === 'buckets' ? 'buckets' : 'all'}
-            onChange={v => setFilter(v === filter?.kind || v === 'buckets' || v === 'all' ? null : v === 'overdue' ? { kind: 'overdue' } : { kind: 'pending' })}
+            value={filter?.kind === 'overdue' ? 'overdue' : filter?.kind === 'pending' ? 'pending' : filter?.kind === 'buckets' ? 'buckets' : openView ? 'open' : 'all'}
+            onChange={v => {
+              if (v === 'open') { setShowAll(false); setFilter(null); return; }
+              if (v === 'all') { setShowAll(true); setFilter(null); return; }
+              setFilter(v === filter?.kind || v === 'buckets' ? null : v === 'overdue' ? { kind: 'overdue' } : { kind: 'pending' });
+            }}
             options={[
-              { value: 'all', label: E ? E.all : 'Όλες' },
-              ...((overdueN > 0 || filter?.kind === 'overdue') ? [{ value: 'overdue' as const, label: E ? E.overdue(overdueN) : `${UNPAID_PARTS.overdueChip} ${overdueN}` }] : []),
-              ...((pendingN > 0 || filter?.kind === 'pending') ? [{ value: 'pending' as const, label: E ? E.pending(pendingN) : `${UNPAID_PARTS.notDueChip} ${pendingN}` }] : []),
+              ...(unpaid.length > 0 ? [{ value: 'open' as const, label: E ? E.open(unpaid.length) : `Ανοιχτές ${unpaid.length}` }] : []),
+              ...((filter?.kind === 'overdue') ? [{ value: 'overdue' as const, label: E ? E.overdue(overdueN) : `${UNPAID_PARTS.overdueChip} ${overdueN}` }] : []),
+              ...((filter?.kind === 'pending') ? [{ value: 'pending' as const, label: E ? E.pending(pendingN) : `${UNPAID_PARTS.notDueChip} ${pendingN}` }] : []),
               ...(filter?.kind === 'buckets' ? [{ value: 'buckets' as const, label: E ? E.overBudget(filter.label) : `Σε υπέρβαση: ${filter.label}`, title: E ? E.clearFilter : 'Καθαρισμός φίλτρου' }] : []),
+              { value: 'all', label: E ? E.all : 'Όλες' },
             ]} />
         </div>
       )}
@@ -1007,13 +1038,13 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
                   υπάρχει άθροισμα· ο ίδιος κανόνας ισχύει ήδη για τον μέσο όρο
                   του δωδεκαμήνου στη σύγκριση και για τη σειρά των παγίων. */}
               <div className="exp-month">
-                <span style={TT.label}>{E ? E.monthYear(m.month) : monthYearLabel(m.month)}</span>
+                <span style={TT.label}>{m.month === 'open' ? (E ? E.openHead : 'Ανοιχτές, οι ληξιπρόθεσμες πρώτες') : E ? E.monthYear(m.month) : monthYearLabel(m.month)}</span>
                 {/* ΤΟ ΑΘΡΟΙΣΜΑ ΕΙΝΑΙ ΟΣΩΝ ΜΕΤΡΑΝΕ, ΟΠΩΣ ΚΑΙ ΤΟ ΠΛΑΚΙΔΙΟ ΑΠΟ ΠΑΝΩ.
                     Μια εξαιρεμένη γραμμή φαίνεται στη λίστα με διαγραμμένο ποσό:
                     αν μετρούσε εδώ, η κεφαλίδα του μήνα θα διαφωνούσε με το
                     «Δαπάνες μήνα» της κορυφής και ο χρήστης δεν έχει τρόπο να
                     μαντέψει ποιο από τα δύο ισχύει. */}
-                {m.entries.length > 1 && (
+                {m.month !== 'open' && m.entries.length > 1 && (
                   <span style={{ ...TT.figure, fontWeight: 700, color: 'var(--text-secondary)' }}>
                     {fe(ledgerTotal(m.entries.filter(counts)))}
                   </span>
@@ -1021,7 +1052,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
               </div>
               <div style={{ padding: '4px 0' }}>
                 {m.entries.map(e => (
-                  <Row key={e.key} e={e} busy={busy === e.key} counts={counts(e)} onPaid={() => markPaid(e)}
+                  <Row key={e.key} e={e} busy={busy === e.key} counts={counts(e)} onPaid={() => markPaid(e)} justPaid={wasJustPaid(e)}
                     onEdit={e.expenseId ? () => setEditingId(e.expenseId) : null}
                     onDelete={e.expenseId ? () => removeExpense(e) : null} />
                 ))}
@@ -1114,7 +1145,7 @@ function catIcon(slug: string | null): ReactNode {
   return <Icon size={16} aria-hidden="true" />;
 }
 
-function Row({ e, busy, counts, onPaid, onEdit, onDelete }: { e: LedgerEntry; busy: boolean; counts: boolean; onPaid: () => void; onEdit: (() => void) | null; onDelete: (() => void) | null }) {
+function Row({ e, busy, counts, onPaid, onEdit, onDelete, justPaid = false }: { e: LedgerEntry; busy: boolean; counts: boolean; onPaid: () => void; onEdit: (() => void) | null; onDelete: (() => void) | null; justPaid?: boolean }) {
   const E = useAppEn('expenses');
   const cat = E ? E.categoryEn(e.category) : categoryLabel(e.category);
   const due = e.due ? dueIn(E, e.due) : null;
@@ -1163,9 +1194,14 @@ function Row({ e, busy, counts, onPaid, onEdit, onDelete }: { e: LedgerEntry; bu
       {!e.paid ? (
         <span className="exp-pay">
           <button type="button" className="exp-pay-btn" onClick={onPaid} disabled={busy}>
-            <Check size={14} aria-hidden="true" />{E ? (busy ? E.working : E.paid) : busy ? 'Γίνεται…' : 'Πληρώθηκε'}
+            <Check size={14} aria-hidden="true" />{E ? (busy ? E.working : E.markPaid) : busy ? 'Γίνεται…' : 'Σήμανση πληρωμής'}
           </button>
         </span>
+      ) : justPaid ? (
+        // Η ΚΑΤΑΣΤΑΣΗ ΜΕΤΑ ΤΗΝ ΕΝΕΡΓΕΙΑ. Το κουμπί έλεγε «Πληρώθηκε» πριν
+        // πληρωθεί τίποτα· τώρα η ενέργεια λέγεται «Σήμανση πληρωμής» και η
+        // κατάσταση «Πληρώθηκε ✓» φαίνεται αφού γίνει.
+        <span className="exp-pay exp-paid-done" role="status">{E ? E.paidDone : 'Πληρώθηκε ✓'}</span>
       ) : <span className="exp-pay" aria-hidden="true" />}
       {/* ── ΤΟ ΠΟΣΟ ΕΙΝΑΙ ΔΙΚΟ ΤΟΥ ΚΕΛΙ ─────────────────────────────────────
           Ζούσε μέσα στο ίδιο span με τα κουμπιά και στα 375 έβγαινε 136

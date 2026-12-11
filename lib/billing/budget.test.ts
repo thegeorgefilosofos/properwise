@@ -1,5 +1,7 @@
 // Τεστ για τον πυρήνα προϋπολογισμού (lib/billing/budget.ts)
-import { forecastMonthEnd, categoryStatus, annualSummary, periodTrend, sumByMonth, detectRecurring } from './budget'
+import { forecastMonthEnd, categoryStatus, annualSummary, periodTrend, sumByMonth, detectRecurring, yearForecast, fixedCostsOf, percentShares } from './budget'
+import { contractOverview, totalMonthly } from '../contracts/overview'
+import type { LedgerEntry } from '../expenses/ledger'
 
 let passed = 0, failed = 0
 function ok(name: string, cond: boolean) { if (cond) { passed++ } else { failed++; console.log('  ✗ ' + name) } }
@@ -144,6 +146,58 @@ function ok(name: string, cond: boolean) { if (cond) { passed++ } else { failed+
     { date: '2026-01-31', amount: 20, description: 'GYM ΣΥΝΔΡΟΜΗ' },
   ])
   ok('τέλος μήνα δεν πηδάει (Φεβ, όχι Μαρ)', eom[0]?.nextExpected === '2026-02-28')
+}
+
+// ── yearForecast: ytd + πάγια × μήνες που μένουν + ανεξόφλητα ως 31/12 ─────
+{
+  const base = { ytdActual: 1890, recurringMonthly: 73.8, monthsLeft: 1, countedThrough: '2026-11-30', year: 2026 }
+  // 1.890 + 73,80 × 1 = 1.963,80
+  ok('πρόβλεψη έτους: ytd + πάγια × μήνες', yearForecast({ ...base, unpaid: [] }) === 1963.8)
+  // + 100 (λήγει 15/12) — το 50 του 10/01/2027 μένει έξω, το 40 του 20/11 είναι ήδη στο ytd.
+  ok('πρόβλεψη έτους: ανεξόφλητα ως 31/12', yearForecast({ ...base, unpaid: [
+    { date: '2026-12-15', amount: 100 }, { date: '2027-01-10', amount: 50 }, { date: '2026-11-20', amount: 40 },
+  ] }) === 2063.8)
+  ok('πρόβλεψη έτους: 31/12 μετρά', yearForecast({ ...base, unpaid: [{ date: '2026-12-31', amount: 10 }] }) === 1973.8)
+  ok('πρόβλεψη έτους: κλειστή χρονιά = ytd', yearForecast({ ...base, monthsLeft: 0, unpaid: [] }) === 1890)
+  ok('πρόβλεψη έτους: αρνητικά κόβονται', yearForecast({ ...base, recurringMonthly: -5, monthsLeft: -2, unpaid: [{ date: '2026-12-01', amount: -9 }] }) === 1890)
+  ok('πρόβλεψη έτους: λεπτά', yearForecast({ ...base, ytdActual: 0.1, recurringMonthly: 0.2, monthsLeft: 1, unpaid: [] }) === 0.3)
+}
+
+// ── fixedCostsOf: ένα νούμερο για Προϋπολογισμό και Συμβόλαια ──────────────
+{
+  const e = (date: string, title: string, amount: number, category: string, vendor: string | null = null): LedgerEntry =>
+    ({ key: `${title}${date}`, billId: null, expenseId: null, date, due: null, title, amount, paid: true, category, group: null, recurring: false, vendor })
+  const months = ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11']
+  const entries: LedgerEntry[] = [
+    ...months.map(m => e(`${m}-05`, 'ΔΕΗ', 60, 'Ρεύμα', 'ΔΕΗ')),
+    ...months.map(m => e(`${m}-12`, 'Χωρίς περιγραφή', 12.3, 'Λοιπά', 'Κηπουρός Νίκος')),
+    ...months.map(m => e(`${m}-20`, 'Χωρίς περιγραφή', 7, 'Λοιπά', null)),
+  ]
+  const today = new Date(2026, 10, 25)
+  const f = fixedCostsOf(entries, today)
+  const cards = contractOverview(entries, today)
+  ok('ένα νούμερο: ίδιο με τα Συμβόλαια', f.perMonth === totalMonthly(cards))
+  ok('ένα νούμερο: μόνο ό,τι έχει συμβόλαιο (ρεύμα 60)', f.perMonth === 60)
+  ok('οι κάρτες είναι ίδιες με τα Συμβόλαια', f.cards.length === cards.length && f.cards.every((c, i) => c.monthly === cards[i].monthly))
+  ok('χωρίς συμβόλαιο: εντοπίζονται οι δύο', f.uncontracted.length === 2)
+  const names = f.uncontracted.map(u => u.label)
+  ok('χωρίς περιγραφή: ο πάροχος', names.includes('Κηπουρός Νίκος'))
+  ok('χωρίς περιγραφή και πάροχο: ποτέ «Χωρίς περιγραφή»', !names.includes('Χωρίς περιγραφή') && names.every(n => n.trim().length > 0))
+  ok('χωρίς συμβόλαιο: μηνιαίο ποσό', f.uncontracted.find(u => u.label === 'Κηπουρός Νίκος')?.monthly === 12.3)
+}
+
+// ── percentShares: ακέραια ποσοστά που αθροίζουν 100 ───────────────────────
+{
+  const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
+  const a = percentShares([1, 1, 1])
+  ok('τρία ίσα: 100 στο σύνολο', sum(a) === 100)
+  ok('τρία ίσα: 34/33/33', a.join() === '34,33,33')
+  ok('μεγαλύτερο υπόλοιπο παίρνει τη μονάδα', percentShares([10, 20, 70.5]).join() === '10,20,70')
+  ok('απλό: 50/50', percentShares([5, 5]).join() === '50,50')
+  ok('μηδέν σύνολο: όλα μηδέν', percentShares([0, 0]).join() === '0,0')
+  const b = percentShares([12.95, 0.4, 0.3, 300])
+  ok('μικρά κομμάτια: άθροισμα 100', sum(b) === 100)
+  ok('κενό: κενό', percentShares([]).length === 0)
 }
 
 console.log(`\nbudget.test: ${passed} passed, ${failed} failed`)
