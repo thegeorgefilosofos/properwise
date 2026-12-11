@@ -1023,7 +1023,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           {(heroIsNet || enfiaMissing) && (
           <div style={{fontFamily:T.font.sans,fontSize:'var(--fs-note)',color:'var(--text-secondary)'}}>{EO
             ? (enfiaMissing ? EO.hero.enfia(enfiaNext?.year ?? year) : EO.hero.net(year))
-            : enfiaMissing ? `ΕΝΦΙΑ ${enfiaNext?.year ?? year}` : `Καθαρό ${year} ως σήμερα`}</div>
+            : enfiaMissing ? `ΕΝΦΙΑ ${enfiaNext?.year ?? year}` : `Καθαρό μετά τον φόρο ${year}`}</div>
           )}
           {enfiaMissing
             ? <div style={{marginTop:4}}>
@@ -1432,7 +1432,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           // «Δόση δανείου / μήνα» ήταν 19 χαρακτήρες: η ίδια κράτηση δεύτερης
           // γραμμής με την πρώτη σειρά. Το «τον μήνα» πάει στον υπότιτλο.
           label:'Δόση δανείου', value:fmtEur(monthlyDebt),
-          sub: loanNote ? `τον μήνα · ${loanNote.text}` : `τον μήνα${debtLtv>0 ? ` · ${debtKnownAge ? 'υπόλοιπο' : 'αρχικό δάνειο'} προς αξία ${fp(debtLtv)}` : ''}`,
+          sub: loanNote ? `τον μήνα · ${loanNote.amount != null ? `λείπουν ${fmtEur(loanNote.amount)}` : 'δεν καλύπτεται'}` : `τον μήνα${debtLtv>0 ? ` · ${debtKnownAge ? 'υπόλοιπο' : 'αρχικό δάνειο'} προς αξία ${fp(debtLtv)}` : ''}`,
           title:'Εκτιμώμενη τοκοχρεολυτική δόση. Δεν αφαιρείται από το «Καθαρό έτους» παραπάνω· το κεφάλαιο δεν είναι δαπάνη.' });
         // ── ΕΙΣΠΡΑΞΕΙΣ, ΟΧΙ ΕΣΟΔΑ. ΔΥΟ ΣΩΣΤΑ ΝΟΥΜΕΡΑ ΓΙΑ ΤΗΝ ΙΔΙΑ ΔΙΑΜΟΝΗ ──────
         // Ο επισκέπτης πληρώνει 1.000,00€, η πλατφόρμα κρατά 150,00€ προμήθεια

@@ -224,8 +224,8 @@ export function EventCard({ event, onToggleStatus, onEdit, onDelete, selected, o
           από τίτλο και κατηγορία, με το κουμπί μόνο του στη γωνία. Τώρα
           κάθεται δεξιά από την ημερομηνία, στην ίδια σειρά και τα αρνητικά
           περιθώρια κρατούν τη ζώνη αφής χωρίς να μεγαλώνουν την κάρτα. */}
-      <div style={{ display:'flex', alignItems:'flex-start', gap: 4, flexShrink:0, marginLeft:'auto' }}>
-      <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap: 4, paddingTop: 2 }}>
+      <div className="cal-ev-side" style={{ display:'flex', alignItems:'flex-start', gap: 4, flexShrink:0, marginLeft:'auto' }}>
+      <div className="cal-ev-when" style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap: 4, paddingTop: 2 }}>
         {/* Το βάρος κάνει τη δουλειά που έκανε το χρώμα: εκπρόθεσμο και σημερινό
             διαβάζονται πιο έντονα, τα υπόλοιπα υποχωρούν. */}
         {/* ΤΟ ΕΚΠΡΟΘΕΣΜΟ ΛΕΓΕΤΑΙ ΜΕ ΤΗ ΛΕΞΗ ΤΟΥ. Εγραφε μόνο «πριν 7 ημέρες»,

@@ -45,6 +45,7 @@ export const CALENDAR_EN = {
   },
   // TabCalendar
   noneInFile: 'No events were found in the file.',
+  newShort: 'New',
   lastUpdated: (time: string) => `Last updated ${time}`,
   /** Η πηγή της γραμμής στο φύλλο της ημέρας (lib/home/agenda.ts, `SOURCE_TAG_LABEL`). */
   sourceTag: { aade: 'AADE', lease: 'Lease', bill: 'Bill', loan: 'Loan', booking: 'Booking' } as Record<string, string>,

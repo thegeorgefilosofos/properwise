@@ -38,6 +38,8 @@ export interface CalEvent {
   _virtual?: boolean; _seriesId?: string  // εικονική εμφάνιση επαναλαμβανόμενου (μόνο για προβολή)
   /** Παράγωγη προθεσμία (lib/home/agenda.ts, `derivedDeadlines`): μόνο για ανάγνωση ώσπου να αλλάξει. */
   _derived?: boolean
+  /** Το παράγωγο όπως βγήκε από τη μηχανή, για όταν γραφτεί (lib/calendar/derivedWrite). */
+  _origin?: unknown
 }
 
 export interface FormState {
@@ -116,6 +118,13 @@ export const cleanBank = (b: string | null | undefined): string => {
   return !v || v === UNSET_BANK ? '' : v
 }
 /** «Δόση δανείου, Πειραιώς» — ή σκέτο «Δόση δανείου» όταν η τράπεζα δεν έχει δηλωθεί. */
+/** Τα μηνύματα του Ημερολογίου που λέγονται από πολλά σημεία, γραμμένα μία φορά. */
+export const MSG = {
+  notSaved: 'Το γεγονός δεν αποθηκεύτηκε',
+  notSavedRetry: 'Το γεγονός δεν αποθηκεύτηκε. Δοκίμασε ξανά.',
+  statusNotSaved: 'Η κατάσταση δεν αποθηκεύτηκε',
+  deleteAsk: 'Διαγραφή γεγονότος;',
+} as const
 export const loanEventTitle = (bank: string | null | undefined): string => {
   const b = cleanBank(bank)
   return b ? `Δόση δανείου, ${b}` : 'Δόση δανείου'

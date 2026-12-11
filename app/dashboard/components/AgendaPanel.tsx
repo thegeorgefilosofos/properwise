@@ -115,11 +115,11 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
         </p>
       ) : (
         <ul className="agenda-list">
-          {groupByDue(items).map(g => (
+          {groupByDue(items, { lateTogether: true }).map(g => (
           <Fragment key={g.key}>
           {/* ΜΙΑ ΕΠΙΚΕΦΑΛΙΔΑ ΑΝΑ ΗΜΕΡΟΜΗΝΙΑ (κριτική σχεδίασης, 10/12/2026): το
               ίδιος αριθμός ημερών γραφόταν σε τρεις γραμμές στη σειρά. */}
-          <li className={`agenda-group${g.late ? ' is-late' : ''}`}><h3 className="agenda-group-h">{heading(g.items[0])}</h3></li>
+          <li className={`agenda-group${g.late ? ' is-late' : ''}`}><h3 className="agenda-group-h">{g.key === 'late' ? (A ? A.groups.late : 'Εκπρόθεσμα') : heading(g.items[0])}</h3></li>
           {g.items.map(it => {
             // ΟΛΗ Η ΓΡΑΜΜΗ ΕΙΝΑΙ Ο ΣΥΝΔΕΣΜΟΣ ΟΤΑΝ Ο ΜΟΝΟΣ ΔΡΟΜΟΣ ΕΙΝΑΙ ΤΟ ΗΜΕΡΟΛΟΓΙΟ
             // (κριτική σχεδίασης r3). Πέντε ίδια κουμπιά «Ημερολόγιο» γέμιζαν
@@ -179,7 +179,7 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
                       </span>
                     )}
                     {it.action && !toCalendar && (
-                      <button type="button" className="agenda-go" onClick={() => it.action!.tab === ENFIA_IMPORT_TAB ? openMyaadeImport() : onNavigate(it.action!.tab)}>
+                      <button type="button" className={it.action!.tab === ENFIA_IMPORT_TAB ? 'agenda-link' : 'agenda-go'} onClick={() => it.action!.tab === ENFIA_IMPORT_TAB ? openMyaadeImport() : onNavigate(it.action!.tab)}>
                         {actionLabel(it)}
                       </button>
                     )}
@@ -319,6 +319,14 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
           transition: border-color .16s ${T.ease.standard}, color .16s ${T.ease.standard};
         }
         .agenda-go:hover { border-color: var(--accent); color: var(--accent); }
+        /* «Ποσό από το εκκαθαριστικό»: ήσυχος σύνδεσμος στη θέση του ποσού, όχι
+           βαρύ κουμπί (αξιολόγηση #747). */
+        .agenda-link {
+          align-self: center; min-height: 44px; padding: 0; border: 0; background: transparent;
+          font-family: ${T.font.sans}; font-size: 12px; font-weight: 600; color: var(--accent);
+          text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; cursor: pointer;
+        }
+        .agenda-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
         .agenda-go:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
         /* Ο ΚΥΚΛΟΣ: 22 ορατά, 44 στόχος αφής. Το κουμπί είναι το τετράγωνο των
            44 (το θέλει και ο κανόνας αφής του globals.css), κεντραρισμένο στη
@@ -405,6 +413,7 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
           .agenda-late-tag { grid-area: tag; margin-top: 4px; justify-self: start; }
           .agenda-amt { grid-area: amt; align-self: start; }
           .agenda-go { grid-area: go; justify-self: start; margin-top: 10px; }
+          .agenda-link { grid-area: amt; align-self: start; justify-self: end; margin: -13px 0; white-space: normal; text-align: right; max-width: 16ch; }
           .agenda-check { grid-area: chk; }
           .agenda-row:has(.agenda-check),
           .agenda--undated .agenda-row:has(.agenda-check) {

@@ -208,7 +208,7 @@ export const OVERVIEW_EN = {
     /** Οι σημειώσεις της οθόνης κάτω από το «How this is calculated» (OverviewTab.tsx). */
     notes: {
       coOwned: 'The property is co-owned: rents, installments, bills and the rental tax estimate are for the whole property. ENFIA and the scanned tax assessment notice are your own.',
-      shortTerm: 'For short-term rentals, months without bookings yet show last year’s stays for the same month as expected income.',
+      shortTerm: 'For short-term rentals, each coming month expects what last year’s stays in the same month brought in, beyond the bookings already made.',
       shortTermNoHistory: 'For short-term rentals, only bookings already made are counted: there are no stays from last year to go on.',
       business: 'Income tax isn’t included here: for a business, installments follow different rules.',
     },
@@ -240,7 +240,7 @@ export const OVERVIEW_EN = {
   hero: {
     tax: (y: number) => `Rental income tax ${y}`,
     enfia: (y: number) => `ENFIA ${y}`,
-    net: (y: number) => `Net ${y}, with what we know today`,
+    net: (y: number) => `Net after tax ${y}`,
     expenses: (y: number) => `Expenses ${y}`,
     enfiaMissing: 'Enter the ENFIA from your assessment notice',
     rentMissing: 'The rent is missing',
@@ -278,7 +278,7 @@ export const OVERVIEW_EN = {
     declareOverdue: (n: number) => `Short-term stay declaration, ${n} ${n === 1 ? 'stay' : 'stays'}`,
     today: 'today', tomorrow: 'tomorrow', now: 'now',
     /** Οι επικεφαλίδες των ομάδων ανά ημερομηνία (lib/home/agenda.ts, dueHeading). */
-    groups: { now: 'Now', none: 'No date', today: 'Today', tomorrow: 'Tomorrow', inDays: (n: number) => `In ${n}\u00a0days`, ago: (n: number) => (n === 1 ? '1\u00a0day ago' : `${n}\u00a0days ago`) },
+    groups: { late: 'Overdue', now: 'Now', none: 'No date', today: 'Today', tomorrow: 'Tomorrow', inDays: (n: number) => `In ${n}\u00a0days`, ago: (n: number) => (n === 1 ? '1\u00a0day ago' : `${n}\u00a0days ago`) },
     unit: (n: number, late: boolean) => (late ? (n === 1 ? 'day late' : 'days late') : (n === 1 ? 'day left' : 'days left')),
     /** Η κοινή προϋπόθεση των δόσεων του φόρου εισοδήματος (lib/home/agenda.ts, withCondition). */
     incomeCondition: 'Only if your tax return left tax to pay that you didn’t settle in one payment.',

@@ -8,8 +8,10 @@ import { dueHeading, groupByDue,
   withCondition, type AgendaItem,
   buildAgenda, attachAmounts, obligationSubject, insightSubject, overdueCount, dueLabel, shortNote,
   type InsightLike, type ObligationLike, type SetupLike,
-  derivedDeadlines, mergeDerived, sourceTag, overdueTag, declarationAgenda, loanTileNote,
+  derivedDeadlines, mergeDerived, sourceTag, overdueTag, declarationAgenda, loanTileNote, completionRows,
 } from './agenda'
+import { taxEventsToWrite } from '@/lib/facts/deadlines'
+import { expandRecurring } from '@/lib/calendar/recurrence'
 import { greekPropertyTaxObligations } from '@/lib/tax/greekTaxCalendar'
 import { nextTaxObligations } from '@/lib/facts/deadlines'
 
@@ -461,6 +463,77 @@ ok('και ο μετρητής δεν σκάει', overdueCount([]) === 0)
   const note = loanTileNote([neg])
   ok('η διαπίστωση πάει στο πλακίδιο του δανείου', note?.text === 'Η δόση ξεπερνά όσα αφήνει το ακίνητο' && note.amount === 120)
   ok('χωρίς διαπίστωση, τίποτα στο πλακίδιο', loanTileNote([ins({ id: 'lease-soon' })]) === null)
+}
+
+// ═══ ΑΞΙΟΛΟΓΗΣΗ #747 ═════════════════════════════════════════════════════════
+// 1. ΚΑΜΙΑ ΦΑΝΤΑΣΜΑ ΔΟΣΗ. Εκκαθαριστικό με τρεις δόσεις: ο συγχρονισμός γράφει
+// τρεις· η 4η ως 12η δεν υπάρχουν πουθενά αλλού.
+{
+  const T = '2026-03-10'
+  const d = derivedDeadlines({ today: T, profile: 'long_term', tax: { enfiaInstalments: { 2026: 3 } } }).map(x => x.source)
+  const w = taxEventsToWrite(T, 'long_term', [], { enfiaInstalments: { 2026: 3 } }).map(x => x.source as string)
+  ok('ΕΝΦΙΑ σε τρεις δόσεις: καμία 4η ως 12η', !d.some(x => /^tax:enfia-instalment-2026-([4-9]|1[0-2])$/.test(x)))
+  ok('φόροι: τα ίδια κλειδιά με τον συγχρονισμό', JSON.stringify(d.filter(x => x.startsWith('tax:')).sort()) === JSON.stringify([...w].sort()))
+  const nil = derivedDeadlines({ today: '2026-11-24', profile: 'long_term', tax: { incomeTaxNil: [2025] } }).map(x => x.source)
+  ok('φόρος εισοδήματος μηδέν: καμία δόση', !nil.some(x => x.startsWith('tax:income-instalment-2025')))
+  const amt = derivedDeadlines({ today: T, profile: 'long_term', tax: { enfiaInstalments: { 2026: 3 }, enfiaTotals: { 2026: 30 } } })
+  const first = amt.find(x => x.source === 'tax:enfia-first-2026')
+  // 30€ σε τρεις δόσεις των 10€: η ελάχιστη δόση του ENFIA_MIN_INSTALMENT (lib/tools/enfiaSchedule.ts).
+  ok('ΕΝΦΙΑ με σύνολο εκκαθαριστικού: η δόση έχει ποσό', first?.amount === 10)
+}
+// 2. ΕΝΑΣ ΠΛΗΡΩΜΕΝΟΣ ΜΗΝΑΣ ΔΕΝ ΣΒΗΝΕΙ ΤΗ ΣΕΙΡΑ.
+{
+  const T = '2026-03-10'
+  const der = derivedDeadlines({ today: T, profile: 'long_term', tenants: [{ id: 'T1', full_name: 'A', monthly_rent: 500, rent_due_day: 5, lease_end: null }] }).filter(x => x.source === 'tenant:T1:rent_due')
+  const legacy = mergeDerived([{ source: 'tenant:T1:rent_due', event_date: '2026-03-05', title: 'Λήξη πληρωμής ενοικίου, A', status: 'paid', recurring: false }], der)
+  const series = legacy.find(e => '_derived' in e && e.source === 'tenant:T1:rent_due') as (typeof der[number] & { recurrence_exdates?: string[] }) | undefined
+  ok('παλιά πληρωμένη ημέρα με το κλειδί της σειράς: η σειρά μένει', !!series && series.recurring === true)
+  ok('η πληρωμένη ημέρα βγαίνει από τη σειρά', !!series && (series.recurrence_exdates ?? []).includes('2026-03-05'))
+  const rows = completionRows(der[0], '2026-04-05')
+  ok('ολοκλήρωση εμφάνισης: η σειρά γράφεται ολόκληρη με την ημέρα εξαιρεμένη', rows.length === 2 && rows[0].recurring === true && (rows[0].recurrence_exdates ?? []).includes('2026-04-05'))
+  ok('ολοκλήρωση εμφάνισης: η ημέρα γράφεται πληρωμένη', rows[1].event_date === '2026-04-05' && rows[1].status === 'paid' && rows[1].recurring === false)
+  const after = mergeDerived(rows.map(r => ({ ...r, title: r.title, event_date: r.event_date })), der)
+  const next = expandRecurring(after.map((e, i) => ({ ...e, id: `x${i}` })) as never[], '2026-05-01', '2026-05-31') as { event_date: string; source?: string }[]
+  ok('μετά από έναν πληρωμένο μήνα, ο επόμενος υπάρχει', next.some(e => e.source === 'tenant:T1:rent_due' && e.event_date === '2026-05-05'))
+}
+// 7. ΤΟ ΠΑΛΙΟ «ΛΟΓΑΡΙΑΣΜΟΙ» ΔΕΝ ΔΙΠΛΑΣΙΑΖΕΤΑΙ, Ο ΛΟΓΑΡΙΑΣΜΟΣ ΕΧΕΙ ΟΝΟΜΑ.
+{
+  const d = derivedDeadlines({ today: '2026-11-24', profile: 'long_term', bills: [
+    { id: 'b1', name: 'ΔΕΗ', type: 'electricity', amount: 50, paid: false, due_date: '2026-11-18' },
+    { id: 'b2', name: null, type: 'bill', category: 'water', amount: 40, paid: false, due_date: '2026-11-20' },
+  ] })
+  const m = mergeDerived([{ source: 'bills', event_date: '2026-12-18', title: 'ΔΕΗ' }], d)
+  ok('λογαριασμός με ίδιο τίτλο στη σειρά «bills»: κανένα διπλό, όποια κι αν είναι η ημέρα', !m.some(e => e.source === 'bill:b1'))
+  ok('λογαριασμός χωρίς όνομα: η κατηγορία του, όχι «Λογαριασμός»', d.find(x => x.source === 'bill:b2')?.title === 'Νερό')
+}
+// 8. ΣΥΝΤΗΡΗΣΗ, ΛΗΞΗ ΜΙΣΘΩΣΗΣ, ΕΚΠΡΟΘΕΣΜΟ ΕΝΟΙΚΙΟ.
+{
+  const d = derivedDeadlines({ today: '2026-11-24', profile: 'long_term',
+    tenants: [{ id: 'T1', full_name: 'Μαρία', monthly_rent: 500, rent_due_day: 5, lease_end: '2027-06-30' }],
+    maintenance: [{ id: 'm1', title: 'Σέρβις καυστήρα', due_date: '2026-12-02', completed: false }, { id: 'm2', title: 'Βάψιμο', due_date: '2026-12-10', completed: true }],
+    rentPeriods: [{ id: 'r1', tenant_id: 'T1', amount: 500, due_date: '2026-11-05', paid: false, period_month: 11, period_year: 2026 }, { id: 'r2', tenant_id: 'T1', amount: 500, due_date: '2026-10-05', paid: true, period_month: 10, period_year: 2026 }],
+  })
+  ok('συντήρηση: η εργασία με προθεσμία', d.some(x => x.source === 'maintenance:m1' && x.event_date === '2026-12-02'))
+  ok('συντήρηση: η ολοκληρωμένη όχι', !d.some(x => x.source === 'maintenance:m2'))
+  ok('λήξη μίσθωσης με το κλειδί του συγχρονισμού', d.some(x => x.source === 'tenant:T1:lease_end' && x.event_date === '2027-06-30'))
+  ok('απλήρωτο ενοίκιο που έληξε: εκπρόθεσμο στη δική του ημέρα', d.some(x => x.source === 'rent_payment:r1' && x.event_date === '2026-11-05' && x.amount === 500 && x.tag === 'lease'))
+  ok('πληρωμένο ενοίκιο: κανένα γεγονός', !d.some(x => x.source === 'rent_payment:r2'))
+}
+// 9. ΕΝΑ «ΕΚΠΡΟΘΕΣΜΟ», ΟΧΙ «ΠΡΙΝ ΑΠΟ 4 ΗΜΕΡΕΣ» ΔΙΠΛΑ ΣΤΟ «ΕΛΗΞΕ».
+{
+  const g = groupByDue([{ daysLeft: -35 }, { daysLeft: -4 }, { daysLeft: 6 }], { lateTogether: true })
+  ok('όλα τα εκπρόθεσμα σε μία ομάδα', g.length === 2 && g[0].key === 'late' && g[0].items.length === 2)
+}
+// 9. ΤΟ ΤΕΛΟΣ ΑΝΘΕΚΤΙΚΟΤΗΤΑΣ ΕΧΕΙ ΠΑΝΤΑ ΠΟΣΟ Ή ΕΝΕΡΓΕΙΑ.
+{
+  const a = buildAgenda({ today: '2026-11-24', obligations: [
+    obl({ id: 'str-climate-fee-2026-11', date: '2026-11-30', daysUntil: 6 }),
+    obl({ id: 'str-climate-fee-2026-12', date: '2026-12-31', daysUntil: 37 }),
+  ] })
+  const z = attachAmounts(a, [], { levy: null })
+  ok('χωρίς νύχτες τον προηγούμενο μήνα: 0,00€', z.find(x => x.key === 'tax:str-climate-fee-2026-11')!.amount?.value === 0)
+  const fut = z.find(x => x.key === 'tax:str-climate-fee-2026-12')!
+  ok('το τέλος του επόμενου μήνα: ενέργεια προς τις διαμονές', !fut.amount && fut.action?.tab === 'clients')
 }
 
 console.log(fail === 0 ? `✓ agenda: ${pass} έλεγχοι πέρασαν` : `✗ agenda: ${fail} απέτυχαν από ${pass + fail}`)

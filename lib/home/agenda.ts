@@ -29,8 +29,10 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { navLabel } from '../nav/labels';
-import { dueText, upcomingTaxObligations } from '../facts/deadlines';
-import { taxEventSource, taxObligationNotes, TAX_EVENT_CATEGORY, type PropertyTaxProfile } from '../tax/greekTaxCalendar';
+import { dueText, taxEventsToWrite } from '../facts/deadlines';
+import { type PropertyTaxProfile } from '../tax/greekTaxCalendar';
+import { categoryLabel } from '../expenses/taxonomy';
+import { monthGen } from '../core/months';
 import { instalmentDates } from '../core/monthStep';
 import { grDate } from '../core/format';
 import type { EventDraft } from '../data/calendar';
@@ -394,7 +396,11 @@ export function attachAmounts(
     // αλλιώς η ενέργεια «Ποσό από το εκκαθαριστικό». Ποτέ κενό.
     if (CLIMATE_FEE_ROW.test(it.key)) {
       const l = extra.levy;
-      return l && l.deadline === it.due && l.amount > 0 ? { ...it, amount: { value: l.amount, estimate: false } } : it;
+      // Το τέλος του προηγούμενου μήνα το ξέρουμε· χωρίς νύχτες είναι μηδέν. Του
+      // επόμενου δεν έχει κλείσει ακόμη: η ενέργεια πάει στις διαμονές.
+      if (l && l.deadline === it.due) return { ...it, amount: { value: l.amount, estimate: false } };
+      if (extra.levy === null && it.daysLeft != null && it.daysLeft <= 31) return { ...it, amount: { value: 0, estimate: false } };
+      return { ...it, action: { label: navLabel('clients'), tab: 'clients' } };
     }
     if (INCOME_TAX_ROW.test(it.key)) {
       const t = lines.find(x => x.kind === 'income_tax' && x.date === it.due && x.amount > 0);
@@ -494,11 +500,13 @@ export function dueHeading(it: DueKey): string {
 
 export interface DueGroup<T> { key: string; late: boolean; items: T[] }
 
-export function groupByDue<T extends DueKey>(items: readonly T[]): DueGroup<T>[] {
+export function groupByDue<T extends DueKey>(items: readonly T[], opts: { lateTogether?: boolean } = {}): DueGroup<T>[] {
   const groups: DueGroup<T>[] = [];
   for (const it of items) {
-    const key = it.daysLeft == null ? (it.pastDue ? 'now' : 'none') : `d${it.daysLeft}`;
     const late = it.daysLeft == null ? !!it.pastDue : it.daysLeft < 0;
+    // Με `lateTogether` ό,τι έληξε μπαίνει σε ΜΙΑ ομάδα: κάθε γραμμή λέει
+    // ήδη την ημερομηνία της («Έληξε 20/11/2026»), η επικεφαλίδα δεν την ξαναλέει.
+    const key = opts.lateTogether && late ? 'late' : it.daysLeft == null ? (it.pastDue ? 'now' : 'none') : `d${it.daysLeft}`;
     const g = groups.find(x => x.key === key);
     if (g) g.items.push(it); else groups.push({ key, late, items: [it] });
   }
@@ -539,16 +547,17 @@ export function withCondition(it: AgendaItem, source: readonly { id: string; not
 // ═══════════════════════════════════════════════════════════════════════════
 
 /** Από πού ήρθε ένα γεγονός, σε μία λέξη για την ετικέτα της ημέρας. */
-export type SourceTag = 'aade' | 'lease' | 'bill' | 'loan' | 'booking';
+export type SourceTag = 'aade' | 'lease' | 'bill' | 'loan' | 'booking' | 'maintenance';
 
 export const SOURCE_TAG_LABEL: Record<SourceTag, string> = {
-  aade: 'ΑΑΔΕ', lease: 'Μίσθωση', bill: 'Λογαριασμός', loan: 'Δάνειο', booking: 'Κράτηση',
+  aade: 'ΑΑΔΕ', lease: 'Μίσθωση', bill: 'Λογαριασμός', loan: 'Δάνειο', booking: 'Κράτηση', maintenance: 'Συντήρηση',
 };
 
 export function sourceTag(source: string | null | undefined): SourceTag | null {
   const s = String(source ?? '');
   if (s.startsWith('tax:')) return 'aade';
-  if (s.startsWith('tenant:')) return 'lease';
+  if (s.startsWith('tenant:') || s.startsWith('rent_payment:')) return 'lease';
+  if (s.startsWith('maintenance')) return 'maintenance';
   if (s === 'bills' || s.startsWith('bill:')) return 'bill';
   if (s.startsWith('loan_schedule:') || s === 'loan') return 'loan';
   if (s.startsWith('booking:')) return 'booking';
@@ -561,10 +570,24 @@ export interface DerivedInput {
   /** Σήμερα, Αθήνα, «YYYY-MM-DD». */
   today: string;
   profile: PropertyTaxProfile;
-  /** Οι θεσμικές προθεσμίες που έκλεισαν (`closedTaxRefs`). */
-  closed?: ReadonlySet<string>;
+  /**
+   * Ό,τι διαβάζει ο συγχρονισμός των φορολογικών (lib/calendar/taxSync):
+   * οι αποθηκευμένες γραμμές `tax:` (για την κατάστασή τους), οι δόσεις και τα
+   * σύνολα των εκκαθαριστικών ΕΝΦΙΑ και τα έτη χωρίς φόρο εισοδήματος. Χωρίς
+   * αυτά, το ημερολόγιο θα έδειχνε δόσεις που ο συγχρονισμός δεν γράφει.
+   */
+  tax?: {
+    stored?: readonly { source?: string | null; status?: string | null }[];
+    enfiaInstalments?: Readonly<Record<number, number>>;
+    enfiaTotals?: Readonly<Record<number, number>>;
+    incomeTaxNil?: readonly number[];
+  };
   tenants?: readonly { id: string; full_name?: string | null; monthly_rent?: number | null; rent_due_day?: number | null; lease_end?: string | null }[];
-  bills?: readonly { id: string; name?: string | null; type?: string | null; amount?: number | null; paid?: boolean | null; due_date?: string | null }[];
+  bills?: readonly { id: string; name?: string | null; type?: string | null; category?: string | null; amount?: number | null; paid?: boolean | null; due_date?: string | null }[];
+  /** Οι εργασίες συντήρησης με προθεσμία. */
+  maintenance?: readonly { id: string; title?: string | null; due_date?: string | null; completed?: boolean | null }[];
+  /** Οι περίοδοι ενοικίου: όσες έληξαν απλήρωτες γίνονται εκπρόθεσμες στη δική τους ημέρα. */
+  rentPeriods?: readonly { id: string | null; tenant_id?: string | null; amount?: number | null; due_date?: string | null; paid?: boolean | null; period_month?: number | null; period_year?: number | null }[];
   /** Η μηνιαία δόση ήδη υπολογισμένη (`loanInstalment`), όπως στο πλακίδιο «Δόση δανείου». */
   loans?: readonly { bank?: string | null; start_date?: string | null; years?: number | null; monthly: number }[];
   /** Πόσους μήνες μπροστά γράφονται οι δόσεις του δανείου. */
@@ -590,19 +613,29 @@ const bankSlug = (bank: string | null | undefined) => {
   return (b || 'γενικό').toLowerCase().replace(/\s+/g, '_').slice(0, 40);
 };
 
+/** Το όνομα του λογαριασμού: ο πάροχος, αλλιώς το είδος του (Ρεύμα, Νερό). */
+function billTitle(b: { name?: string | null; type?: string | null; category?: string | null }): string {
+  const n = String(b.name ?? '').trim();
+  if (n) return n;
+  for (const raw of [b.category, b.type]) { const l = raw ? categoryLabel(raw) : ''; if (l && l !== raw) return l; }
+  return categoryLabel(b.category || b.type || 'bills');
+}
+
 /** Όλες οι προθεσμίες που προκύπτουν από τα δεδομένα του ακινήτου. */
 export function derivedDeadlines(input: DerivedInput): DerivedEvent[] {
   const today = String(input.today).slice(0, 10);
   if (!ISO_DAY.test(today)) return [];
   const out: DerivedEvent[] = [];
 
-  // ── Φόροι: η ίδια μηχανή με τις υποχρεώσεις της Επισκόπησης ─────────────
-  for (const o of upcomingTaxObligations(today, input.profile, input.closed)) {
-    out.push({
-      source: taxEventSource(o.id), tag: 'aade', title: o.title, category: TAX_EVENT_CATEGORY,
-      event_date: o.date, amount: null, priority: o.confidence === 'statutory' ? 'high' : 'medium',
-      status: 'pending', notes: taxObligationNotes(o) || null,
-    });
+  // ── Φόροι: Η ΙΔΙΑ ΣΥΝΑΡΤΗΣΗ ΜΕ ΤΟΝ ΣΥΓΧΡΟΝΙΣΜΟ (αξιολόγηση #747) ─────────
+  // Με το `upcomingTaxObligations` χωρίς τις δόσεις του εκκαθαριστικού, ένας
+  // ΕΝΦΙΑ σε τρεις δόσεις έβγαζε στο ημερολόγιο και την 4η ως την 12η: δόσεις
+  // που δεν υπάρχουν. Το `taxEventsToWrite` είναι αυτό που γράφει ο
+  // συγχρονισμός, με τα ίδια δεδομένα, και δίνει και τα ποσά των δόσεων ΕΝΦΙΑ.
+  const tx = input.tax ?? {};
+  for (const d of taxEventsToWrite(today, input.profile, tx.stored ?? [],
+    { enfiaInstalments: tx.enfiaInstalments ?? {}, incomeTaxNil: tx.incomeTaxNil ?? [] }, { enfiaTotals: tx.enfiaTotals ?? {} })) {
+    out.push({ ...d, source: d.source as string, tag: 'aade' });
   }
 
   // ── Ενοίκιο: μία μηνιαία σειρά, ίδια με τον συγχρονισμό του ενοικιαστή ───
@@ -619,13 +652,47 @@ export function derivedDeadlines(input: DerivedInput): DerivedEvent[] {
       notes: 'Μηνιαία υπενθύμιση είσπραξης. Η πληρωμή καταγράφεται στους «Ενοικιαστές», ενότητα «Πληρωμές».',
     });
   }
+  // ── Λήξη μίσθωσης, με το κλειδί του συγχρονισμού του ενοικιαστή ─────────
+  for (const t of input.tenants || []) {
+    const end = t.lease_end && ISO_DAY.test(t.lease_end) ? t.lease_end.slice(0, 10) : null;
+    if (!t.id || !end || end < today) continue;
+    out.push({
+      source: `tenant:${t.id}:lease_end`, tag: 'lease', category: 'contract',
+      title: `Λήξη μίσθωσης, ${t.full_name || 'ενοικιαστής'}`, event_date: end,
+      amount: null, priority: 'high', status: 'pending', notes: null,
+    });
+  }
+  // ── Εκπρόθεσμο ενοίκιο: κάθε περίοδος που έληξε απλήρωτη, στη δική της ημέρα ──
+  const tenantName = new Map((input.tenants || []).map(t => [t.id, t.full_name || '']));
+  for (const r of input.rentPeriods || []) {
+    const due = r.due_date && ISO_DAY.test(r.due_date) ? r.due_date.slice(0, 10) : null;
+    if (!r.id || r.paid || !due || due >= today || !(Number(r.amount) > 0)) continue;
+    const who = tenantName.get(r.tenant_id ?? '') || '';
+    const period = r.period_month ? `Ενοίκιο ${monthGen(r.period_month - 1)}` : 'Ενοίκιο';
+    out.push({
+      source: `rent_payment:${r.id}`, tag: 'lease', category: 'financial',
+      title: who ? `${period}, ${who}` : period, event_date: due,
+      amount: Number(r.amount), priority: 'high', status: 'pending', notes: null,
+    });
+  }
+  // ── Συντήρηση: οι ανοιχτές εργασίες με προθεσμία ─────────────────────────
+  for (const m of input.maintenance || []) {
+    const due = m.due_date && ISO_DAY.test(m.due_date) ? m.due_date.slice(0, 10) : null;
+    if (!m.id || m.completed || !due) continue;
+    out.push({
+      source: `maintenance:${m.id}`, tag: 'maintenance', category: 'maintenance',
+      title: m.title || 'Εργασία συντήρησης', event_date: due,
+      amount: null, priority: 'medium', status: 'pending', notes: null,
+    });
+  }
 
   // ── Απλήρωτοι λογαριασμοί, στη δική τους ημερομηνία ──────────────────────
   for (const b of input.bills || []) {
     if (!b.id || b.paid || !b.due_date || !ISO_DAY.test(b.due_date)) continue;
     out.push({
       source: `bill:${b.id}`, tag: 'bill', category: 'bills',
-      title: b.name || b.type || 'Λογαριασμός', event_date: b.due_date.slice(0, 10),
+      // ΠΟΤΕ ΣΚΕΤΟ «ΛΟΓΑΡΙΑΣΜΟΣ»: πέντε όμοιες γραμμές δεν λένε ποια είναι το ρεύμα.
+      title: billTitle(b), event_date: b.due_date.slice(0, 10),
       amount: Number(b.amount) > 0 ? Number(b.amount) : null, priority: 'medium', status: 'pending', notes: null,
     });
   }
@@ -664,17 +731,53 @@ export function dedupeKey(source: string | null | undefined, date: string): stri
 }
 
 /** Τα αποθηκευμένα πρώτα· τα παράγωγα μόνο όπου δεν υπάρχει ήδη γεγονός. */
-export function mergeDerived<S extends { source?: string | null; event_date: string; title: string }>(
+export function mergeDerived<S extends { source?: string | null; event_date: string; title: string; recurring?: boolean | null }>(
   stored: readonly S[], derived: readonly DerivedEvent[],
 ): (S | (DerivedEvent & { _derived: true }))[] {
-  const keys = new Set(stored.filter(e => e.source).map(e => dedupeKey(e.source, e.event_date)));
-  // Ο λογαριασμός που ο παλιός συγχρονισμός έγραψε ως σειρά «bills» έχει άλλο
-  // κλειδί από τον `bill:<id>`· ταυτίζεται με ημέρα και τίτλο.
+  // ΜΙΑ ΗΜΕΡΑ ΤΗΣ ΣΕΙΡΑΣ ΔΕΝ ΕΙΝΑΙ Η ΣΕΙΡΑ (αξιολόγηση #747). Μια πληρωμένη
+  // ημέρα ενοικίου γραμμένη με το κλειδί της σειράς έσβηνε όλους τους
+  // επόμενους μήνες. Τη σειρά την αντικαθιστά μόνο αποθηκευμένη ΣΕΙΡΑ· μια
+  // μεμονωμένη ημέρα την εξαιρεί από τη σειρά.
+  const recurringDerived = new Set(derived.filter(d => d.recurring).map(d => d.source));
+  const keys = new Set<string>();
+  const oneOffDays = new Map<string, string[]>();
+  for (const e of stored) {
+    if (!e.source) continue;
+    if (recurringDerived.has(e.source) && !e.recurring) {
+      oneOffDays.set(e.source, [...(oneOffDays.get(e.source) ?? []), e.event_date.slice(0, 10)]);
+      continue;
+    }
+    keys.add(dedupeKey(e.source, e.event_date));
+  }
+  // Ο λογαριασμός που ο παλιός συγχρονισμός έγραψε ως σειρά «bills» (με
+  // μετακινημένη ημέρα) ταυτίζεται με τον τίτλο του, όποια κι αν είναι η ημέρα.
+  const billTitles = new Set(stored.filter(e => e.source === 'bills').map(e => e.title.trim().toLowerCase()));
   const dayTitle = new Set(stored.map(e => `${e.event_date.slice(0, 10)}|${e.title.trim().toLowerCase()}`));
   const extra = derived
-    .filter(d => !keys.has(dedupeKey(d.source, d.event_date)) && !dayTitle.has(`${d.event_date}|${d.title.trim().toLowerCase()}`))
-    .map(d => ({ ...d, _derived: true as const }));
+    .filter(d => !keys.has(dedupeKey(d.source, d.event_date))
+      && !dayTitle.has(`${d.event_date}|${d.title.trim().toLowerCase()}`)
+      && !(d.source.startsWith('bill:') && billTitles.has(d.title.trim().toLowerCase())))
+    .map(d => {
+      const ex = oneOffDays.get(d.source);
+      return { ...d, ...(ex ? { recurrence_exdates: [...(d.recurrence_exdates ?? []), ...ex] } : {}), _derived: true as const };
+    });
   return [...stored, ...extra];
+}
+
+/**
+ * Η ολοκλήρωση μιας ημέρας παράγωγης σειράς: η σειρά γράφεται ολόκληρη με
+ * την ημέρα εξαιρεμένη και η ημέρα γράφεται χωριστά, πληρωμένη. Ίδια λογική με
+ * την εικονική εμφάνιση αποθηκευμένης σειράς στο Ημερολόγιο.
+ */
+export function completionRows(d: DerivedEvent, occ: string, status: 'paid' | 'pending' = 'paid'): EventDraft[] {
+  const base: EventDraft = {
+    title: d.title, category: d.category, event_date: d.event_date, amount: d.amount ?? null,
+    priority: d.priority, notes: d.notes ?? null, source: d.source,
+  };
+  return [
+    { ...base, status: 'pending', recurring: true, recurring_interval: d.recurring_interval ?? 'monthly', recurrence_until: d.recurrence_until ?? null, recurrence_exdates: [...(d.recurrence_exdates ?? []), occ] },
+    { ...base, event_date: occ, status, recurring: false, recurring_interval: null },
+  ];
 }
 
 // ── Η ΕΤΙΚΕΤΑ ΤΟΥ ΕΚΠΡΟΘΕΣΜΟΥ ─────────────────────────────────────────────

@@ -141,9 +141,8 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
   const downTicks = dataDown > 0 ? niceTicks(dataDown) : null;
   const maxUp = upTicks?.hi ?? 0;
   const maxDown = downTicks?.hi ?? 0;
-  const anyVac = months.some(x => vacancyOf(x));
   // Η πάνω ζώνη κρατά λίγο ύψος για το σημάδι του κενού ακόμη κι αν δεν υπάρχει εισροή.
-  const upRoom = maxUp > 0 ? maxUp : anyVac ? (maxDown || 1) * 0.12 : 0;
+  const upRoom = maxUp > 0 ? maxUp : 0;
   const span = upRoom + maxDown || 1;
   // Οι γραμμές της κλίμακας: κάθε σκαλί πάνω και κάτω από το μηδέν, ως κλάσμα
   // του ύψους. Η ετικέτα παραλείπεται όταν θα ακουμπούσε την προηγούμενη (το
@@ -261,11 +260,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
             <li><span className="sw sw-in" aria-hidden />{F ? F.in : 'Εισροές'}</li>
             <li><span className="sw sw-out" aria-hidden />{F ? F.out : 'Εκροές'}</li>
             <li><span className="sw sw-exp" aria-hidden />{F ? F.expected : 'Αναμενόμενο'}</li>
-            {anyVac && <li><span className="sw sw-vac" aria-hidden />{F ? F.vacancy : 'Πιθανό κενό μετά τη λήξη'}</li>}
             <li><span className="sw-net" aria-hidden />{F ? F.netLine : 'Καθαρό'}</li>
-            {/* Το σημάδι του «λείπει» κάτω από τις εκροές μοιάζει με αναμενόμενο ποσό·
-                χωρίς δική του γραμμή στο υπόμνημα διαβαζόταν ως τέτοιο. */}
-            {months.some(x => x.gaps.some(g => g.kind === 'missing' && g.flow !== 'rent')) && <li><span className="sw sw-miss" aria-hidden />{F ? F.missing : 'Λείπει ποσό'}</li>}
           </ul>
         </div>
 
@@ -304,20 +299,15 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
             {scaleLines.map(l => <span key={l.v} className="fc-grid" style={{ ['--fc-share' as string]: l.at }} aria-hidden />)}
             <span className="fc-axis" style={frac(upRoom, span)} aria-hidden />
             {months.map((x, i) => {
-              const vac = vacancyOf(x);
-              const missing = x.gaps.some(g => g.kind === 'missing' && g.flow !== 'rent');
-              const noIn = x.inActual + x.inExpected === 0;
               return (
                 <div key={x.ym} className="fc-col" data-tight={tightest?.index === i ? '' : undefined} data-sel={i === sel ? '' : undefined} data-hov={i === hov && i !== sel ? '' : undefined}>
                   <div className="fc-up" style={frac(upRoom, span)}>
                     {x.inActual > 0 && <span className="fc-bar in" style={frac(x.inActual, upRoom)} />}
                     {x.inExpected > 0 && <span className="fc-bar in exp" style={frac(x.inExpected, upRoom)} />}
-                    {vac && noIn && <span className="fc-vac" />}
                   </div>
                   <div className="fc-down" style={frac(maxDown, span)}>
                     {x.outActual > 0 && <span className="fc-bar out" style={frac(x.outActual, maxDown)} />}
                     {x.outExpected > 0 && <span className="fc-bar out exp" style={frac(x.outExpected, maxDown)} />}
-                    {missing && <span className="fc-miss" />}
                   </div>
                 </div>
               );
@@ -389,7 +379,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
             ))}
             {m.gaps.map((g, k) => (
               <li key={`gap-${k}`} className="fc-line is-gap">
-                <span className="sw sw-vac" aria-hidden />
+                <span className="sw sw-gap" aria-hidden />
                 <span className="fc-line-body">
                   <span className="fc-line-label">{g.label}</span>
                   <span className="fc-line-src">{g.hint}</span>
@@ -485,18 +475,11 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
   .sw-out { background: color-mix(in srgb, var(--text-primary) 48%, transparent); }
   /* ΤΟ ΑΝΑΜΕΝΟΜΕΝΟ ΕΙΝΑΙ Η ΙΔΙΑ ΤΙΜΗ, ΠΙΟ ΕΛΑΦΡΙΑ. Διαγράμμιση στο χρώμα της
      σειράς του, όχι διακεκομμένο άδειο κουτί. */
-  .sw-exp {
-    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--text-secondary) 55%, transparent) 0 2px, transparent 2px 4px);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-secondary) 45%, transparent);
-  }
-  .sw-vac, .fc-vac {
-    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--text-tertiary) 40%, transparent) 0 1px, transparent 1px 4px);
-    box-shadow: inset 0 0 0 1px var(--text-tertiary);
-  }
-  .sw-miss { background: transparent; border: 1px dashed var(--text-tertiary); border-top: none; border-radius: ${T.radius.hair}px; }
+  .sw-exp { background: color-mix(in srgb, var(--text-primary) 11%, transparent); }
+  .sw-gap { background: transparent; box-shadow: inset 0 0 0 1px var(--border-default); }
   .sw-in.sw-exp-of, .sw-out.sw-exp-of { box-shadow: none; }
-  .sw-in.sw-exp-of { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--text-primary) 30%, transparent) 0 1px, transparent 1px 4px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 30%, transparent); }
-  .sw-out.sw-exp-of { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--text-primary) 55%, transparent) 0 1px, transparent 1px 4px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 45%, transparent); }
+  .sw-in.sw-exp-of { background: color-mix(in srgb, var(--text-primary) 11%, transparent); }
+  .sw-out.sw-exp-of { background: color-mix(in srgb, var(--text-primary) 26%, transparent); }
   .sw-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
   .sw-net { display: inline-block; width: 14px; height: 2px; border-radius: 1px; background: var(--text-primary); flex-shrink: 0; }
   .fc-netline { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
@@ -541,10 +524,10 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
   .fc-bar.out { background: color-mix(in srgb, var(--text-primary) 48%, transparent); }
   .fc-col[data-tight] .fc-bar.out { background: var(--accent); }
 
-  /* Το αναμενόμενο: η ίδια τιμή με λεπτή διαγράμμιση, όπως στη σελίδα υποδοχής. */
-  .fc-bar.in.exp { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--text-primary) 30%, transparent) 0 1px, transparent 1px 4px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 30%, transparent); }
-  .fc-bar.out.exp { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--text-primary) 55%, transparent) 0 1px, transparent 1px 4px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 45%, transparent); }
-  .fc-col[data-tight] .fc-bar.out.exp { background: repeating-linear-gradient(135deg, var(--accent) 0 1px, transparent 1px 4px); box-shadow: inset 0 0 0 1px var(--accent); }
+  /* Το αναμενόμενο: το ίδιο χρώμα, πιο ανοιχτό. Επίπεδο γέμισμα, χωρίς διαγράμμιση (αξιολόγηση #747). */
+  .fc-bar.in.exp { background: color-mix(in srgb, var(--text-primary) 11%, transparent); }
+  .fc-bar.out.exp { background: color-mix(in srgb, var(--text-primary) 26%, transparent); }
+  .fc-col[data-tight] .fc-bar.out.exp { background: color-mix(in srgb, var(--accent) 45%, transparent); }
   .fc-lane { position: relative; height: 18px; margin-bottom: 4px; }
   .fc-lane-lab {
     position: absolute; bottom: 0; left: calc(var(--fc-x, 0) * 100%); transform: translateX(-50%);
@@ -556,11 +539,6 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
   .fc-lane-tight[data-edge='start'] { transform: translateX(-12px); }
   .fc-lane-today { font-family: ${T.font.sans}; font-weight: 600; color: var(--accent); transform: translateX(-4px); }
   .fc-source { margin: 8px 0 0; font-family: ${T.font.sans}; font-size: 11px; line-height: 1.4; color: var(--text-tertiary); }
-  .fc-vac { display: block; height: 10px; width: min(60%, 24px); flex-shrink: 0; border-radius: ${T.radius.hair}px; }
-  .fc-miss {
-    display: block; width: min(60%, 24px); height: 10px; margin-top: 2px; flex-shrink: 0;
-    border: 1px dashed var(--text-tertiary); border-top: none; border-radius: ${T.radius.hair}px;
-  }
   .fc-tip {
     position: absolute; top: 0; left: calc(var(--fc-share, 0.5) * 100%);
     transform: translate(-50%, calc(-100% - 6px)); pointer-events: none;

@@ -19,7 +19,7 @@
     },
     "app/dashboard/components/OverviewTab.tsx": {
       "primary": 1,
-      "words": 237
+      "words": 241
     },
     "app/dashboard/components/TabAccounting.tsx": {
       "primary": 1,
@@ -35,7 +35,7 @@
     },
     "app/dashboard/components/TabCalendar.tsx": {
       "primary": 1,
-      "words": 341
+      "words": 319
     },
     "app/dashboard/components/TabChecklist.tsx": {
       "primary": 2,

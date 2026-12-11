@@ -17,7 +17,10 @@ import * as loanStore from '@/lib/data/loans'
 import { loanInstalment } from '@/lib/loans/shape'
 import { roundHalfUp } from '@/lib/core/money'
 import { athensToday } from '@/lib/core/time'
-import { derivedDeadlines, mergeDerived, type DerivedEvent } from '@/lib/home/agenda'
+import { derivedDeadlines, mergeDerived, completionRows, sourceTag, type DerivedEvent } from '@/lib/home/agenda'
+import { derivedRow } from '@/lib/calendar/derivedWrite'
+import { readTaxInputs } from '@/lib/calendar/taxSync'
+import * as rentStore from '@/lib/data/rent'
 import type { ClientStaysRow } from '@/lib/supabase/tables'
 // Οι μπάρες διαμονής της προβολής Μήνα ζητούν ΛΙΓΟΤΕΡΕΣ στήλες από τον συγχρονισμό
 // κρατήσεων (χωρίς nights/guests). Δηλώνονται ξεχωριστά, ακριβώς όσες λέει το
@@ -56,7 +59,6 @@ import { PAST_LABEL } from '@/lib/calendar/pastState'
 import {
   taxKindOfEventSource,
   TAX_EVENT_CATEGORY,
-  taxProfileOf,
 } from '@/lib/tax/greekTaxCalendar'
 import { notify, notifyOk, notifyError } from '@/components/Toast';
 import { saved } from '@/components/dbWrite';
@@ -70,19 +72,22 @@ import {
   type EventCategory, type EventStatus, type ViewMode, type CalEvent,
   type FormState, CATEGORIES, STATUSES, canonicalCategory,
   EMPTY_FORM,
-  athensNow, daysUntil, isOverdue, isPastNotice, pastStateOf, isThisWeek, isThisMonth, isExpiring, todayStr, addDaysStr, cleanBank,
+  athensNow, daysUntil, isOverdue, isPastNotice, pastStateOf, isThisWeek, isThisMonth, isExpiring, todayStr, addDaysStr, cleanBank, MSG,
 } from './calendar/model'
 import { EventCard, Section } from './calendar/EventCard'
 import { usePointerDrag, DaySheet, MonthView } from './calendar/MonthView'
 import { EventModal, ScopeModal } from './calendar/EventModal'
 import { SubscribeModal } from './calendar/SubscribeModal'
 import { alertLine, dayTapOpensForm } from './calendar/alerts'
-import { dueTextStart, incomeInstalmentsAfter, closedTaxRefs } from '@/lib/facts/deadlines'
+import { dueTextStart, incomeInstalmentsAfter } from '@/lib/facts/deadlines'
 import { belowGrid } from '@/lib/calendar/belowGrid'
 import { grDate } from '@/lib/core/format'
 import { cssRect, cssViewW, cssViewH } from '@/lib/core/cssZoom'
 import { useAppEn } from '@/lib/i18n/appEn'
 import { useNarrow } from '@/components/useNarrow'
+
+/** Τα παράγωγα που γράφονται αυτή τη στιγμή: ένα πάτημα, μία γραμμή. */
+const PERSISTING=new Set<string>()
 
 export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenTasks }: {
   propertyId:string; userId:string;
@@ -133,10 +138,8 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
   const [showMenu,setShowMenu]=useState(false)
   const [showSubscribe,setShowSubscribe]=useState(false)
   const [feedToken,setFeedToken]=useState<string|null>(null)
-  // Αν κάποιο ημερολόγιο διάβασε ήδη τη συνδρομή: τότε το «Πρόσθεσε στο
-  // ημερολόγιο» δεν χρειάζεται. `null` ώσπου να διαβαστεί, για να μην αναβοσβήνει.
-  const [feedLinked,setFeedLinked]=useState<boolean|null>(null)
-  useEffect(()=>{ let alive=true; void feedStore.feed(createClient(),userId).then(({ row })=>{ if(!alive) return; setFeedToken(row?.token||null); setFeedLinked(feedStore.feedConnected(row)) }); return ()=>{ alive=false } },[userId])
+
+  useEffect(()=>{ let alive=true; void feedStore.feed(createClient(),userId).then(({ row })=>{ if(!alive) return; setFeedToken(row?.token||null) }); return ()=>{ alive=false } },[userId])
   const menuRef=useRef<HTMLDivElement>(null)
   const menuBtnRef=useRef<HTMLButtonElement>(null)
   const menuPopRef=useRef<HTMLDivElement>(null)
@@ -216,28 +219,41 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
   // την ατζέντα (lib/home/agenda.ts, `derivedDeadlines`) και ενώνονται με τα
   // αποθηκευμένα ανά κλειδί `source`. Μένουν μόνο για ανάγνωση ώσπου να τα
   // αλλάξει κάποιος· τότε γράφονται.
-  const toCal=(d:DerivedEvent):CalEvent=>({
-    id:`derived:${d.source}@${d.event_date}`, property_id:propertyId, user_id:userId, title:d.title,
-    category:taxKindOfEventSource(d.source) ? TAX_EVENT_CATEGORY : canonicalCategory(String(d.category)),
-    event_date:d.event_date, amount:d.amount??null, priority:d.priority??'medium', status:'pending',
-    recurring:!!d.recurring, recurring_interval:d.recurring_interval??null, recurrence_until:d.recurrence_until??null,
-    notes:d.notes??null, source:d.source, created_at:'', _derived:true,
-  })
+  const toCal=(d:DerivedEvent):CalEvent=>{
+    const id=`derived:${d.source}@${d.event_date}`
+    return {
+      id, property_id:propertyId, user_id:userId, title:d.title,
+      category:taxKindOfEventSource(d.source) ? TAX_EVENT_CATEGORY : canonicalCategory(String(d.category)),
+      event_date:d.event_date, amount:d.amount??null, priority:d.priority??'medium', status:d.status??'pending',
+      recurring:!!d.recurring, recurring_interval:d.recurring_interval??null, recurrence_until:d.recurrence_until??null,
+      recurrence_exdates:d.recurrence_exdates??null, notes:d.notes??null, source:d.source, created_at:'', _derived:true, _origin:d,
+    }
+  }
   async function readAll():Promise<CalEvent[]> {
     const stored=normalize(await calendar.all(supabase,propertyId) as CalEvent[])
     let derived:DerivedEvent[]=[]
     try{
-      const [prop,tenants,bills,loans]=await Promise.all([
-        properties.one<{ status_detail: string | null; rental_mode: string | null }>(supabase,propertyId,'status_detail,rental_mode',userId),
+      // Ο ΙΔΙΟΚΤΗΤΗΣ, ΟΧΙ ΟΠΟΙΟΣ ΒΛΕΠΕΙ: οι φορολογικές γραμμές και τα σύνολα ΕΝΦΙΑ
+      // είναι του ιδιοκτήτη του ακινήτου, όπως στον συγχρονισμό (lib/calendar/taxSync).
+      const owner=await properties.one<{ user_id: string }>(supabase,propertyId,'user_id')
+      const [tax,tenants,bills,loans,maint,rents]=await Promise.all([
+        readTaxInputs(supabase,owner?.user_id||userId,propertyId),
         tenantStore.currentAll<{ id: string; full_name: string | null; monthly_rent: number | null; rent_due_day: number | null; lease_end: string | null }>(supabase,propertyId,'id,full_name,monthly_rent,rent_due_day,lease_end',userId),
-        billStore.ofProperty<{ id: string; name: string | null; type: string | null; amount: number | null; paid: boolean | null; due_date: string | null }>(supabase,propertyId,'id,name,type,amount,paid,due_date',userId),
+        billStore.ofProperty<{ id: string; name: string | null; type: string | null; category: string | null; amount: number | null; paid: boolean | null; due_date: string | null }>(supabase,propertyId,'id,name,type,category,amount,paid,due_date',userId),
         loanStore.ofProperty(supabase,propertyId,userId,{activeOnly:true}),
+        supabase.from('maintenance_tasks').select('id,title,due_date,completed').eq('property_id',propertyId),
+        rentStore.ofProperty<{ id: string; tenant_id: string | null; amount: number | null; due_date: string | null; paid: boolean | null; period_month: number | null; period_year: number | null }>(supabase,propertyId,'id,tenant_id,amount,due_date,paid,period_month,period_year',userId,{paid:false}),
       ])
-      derived=derivedDeadlines({
-        today:athensToday(), profile:taxProfileOf(prop), closed:closedTaxRefs(stored),
-        tenants:tenants||[], bills:bills||[],
+      // Χωρίς τα δεδομένα του εκκαθαριστικού δεν ξέρουμε πόσες δόσεις ΕΝΦΙΑ ισχύουν:
+      // καμία φορολογική προθεσμία δεν μαντεύεται (ίδιος κανόνας με τον συγχρονισμό).
+      const all=derivedDeadlines({
+        today:athensToday(), profile:tax.profile,
+        tax:{ stored:stored.filter(e=>(e.source||'').startsWith('tax:')), enfiaInstalments:tax.enfiaInstalments, enfiaTotals:tax.enfiaTotals, incomeTaxNil:tax.incomeTaxNil },
+        tenants:tenants||[], bills:bills||[], rentPeriods:rents||[],
+        maintenance:((maint.data||[]) as { id: string; title: string | null; due_date: string | null; completed: boolean | null }[]),
         loans:loans.map(l=>({ bank:cleanBank(l.bank), start_date:l.start_date, years:l.years, monthly:roundHalfUp(loanInstalment(l),2) })),
       })
+      derived=tax.error ? all.filter(d=>d.tag!=='aade') : all
     }catch{ /* Χωρίς τα παράγωγα μένει ό,τι είναι αποθηκευμένο, όπως πριν. */ }
     setLastRead(new Date().toLocaleTimeString('el-GR',{hour:'2-digit',minute:'2-digit'}))
     return mergeDerived(stored,derived).map(e=>('_derived' in e ? toCal(e as DerivedEvent) : e as CalEvent))
@@ -251,11 +267,32 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
   async function silentReload() {
     setEvents(await readAll())
   }
-  /** Το παράγωγο γεγονός γίνεται αποθηκευμένο με την πρώτη αλλαγή, με το ίδιο κλειδί. */
+  // ═══ ΤΟ ΠΑΡΑΓΩΓΟ ΓΙΝΕΤΑΙ ΑΠΟΘΗΚΕΥΜΕΝΟ ΜΙΑ ΦΟΡΑ (αξιολόγηση #747) ═══════════
+  // Ενα κλείδωμα ανά γεγονός (διπλό πάτημα δεν γράφει δύο γραμμές) και έλεγχος
+  // στη βάση πριν από το γράψιμο: αν η γραμμή γράφτηκε ήδη (άλλη καρτέλα, ο
+  // συγχρονισμός), ενημερώνεται εκείνη. Οι φορολογικές παίρνουν το αποτύπωμα
+  // του συγχρονισμού (lib/calendar/derivedWrite), ώστε να μη γυρίσει πίσω η αλλαγή.
+  async function persistRows(key:string, drafts:calendar.EventDraft[]):Promise<boolean> {
+    const lock=`${propertyId}|${key}`
+    if(PERSISTING.has(lock)) return false
+    PERSISTING.add(lock)
+    try{
+      const [first,...rest]=drafts
+      const src=first.source||''
+      const series=src.startsWith('loan_schedule:')||src==='bills'
+      const had=series ? null : await calendar.bySource(supabase,propertyId,src,'id')
+      if(had?.id){
+        if(!await saved(MSG.notSaved, calendar.update(supabase,had.id,first), onFail('status'))) return false
+        if(!rest.length) return true
+        return saved(MSG.notSaved, calendar.insert(supabase,rest.map(d=>calendar.row({propertyId,userId},src,d))), onFail('status'))
+      }
+      return saved(MSG.notSaved, calendar.insert(supabase,drafts.map(d=>calendar.row({propertyId,userId},d.source||src,d))), onFail('status'))
+    }finally{ PERSISTING.delete(lock) }
+  }
+  const derivedOf=(e:CalEvent):DerivedEvent|undefined=>(e._virtual&&e._seriesId ? events.find(x=>x.id===e._seriesId) : e)?._origin as DerivedEvent|undefined
   async function persistDerived(e:CalEvent, patch:Partial<calendar.EventDraft>):Promise<boolean> {
-    const base=e._virtual&&e._seriesId?(events.find(x=>x.id===e._seriesId)||e):e
-    const r=calendar.row({propertyId,userId},base.source,{title:base.title,category:base.category,event_date:base.event_date,amount:base.amount??null,priority:base.priority,status:base.status,recurring:base.recurring,recurring_interval:base.recurring_interval??null,recurrence_until:base.recurrence_until??null,notes:base.notes??null,...patch})
-    return saved('Το γεγονός δεν αποθηκεύτηκε', calendar.insert(supabase,[r]), onFail('status'))
+    const d=derivedOf(e); if(!d) return false
+    return persistRows(e._seriesId||e.id,[derivedRow(d,patch)])
   }
   // Κρατήσεις βραχυχρόνιας (client_stays) → μπάρες διαμονής στην προβολή Μήνα.
   async function loadStays() {
@@ -277,6 +314,8 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
     // client_stays) — κρύβουμε παντού τα booking:* events ώστε να μη διπλοφαίνονται
     // σε λίστες/ατζέντα/ημέρα/αναζήτηση. (Παραμένουν στη βάση για feed/υπενθυμίσεις.)
     if((e.source||'').startsWith('booking:'))return false
+    // Ακυρωμένη προθεσμία που βγαίνει από τα δεδομένα: ο χρήστης τη διέγραψε, δεν φαίνεται.
+    if(e.status==='cancelled'&&sourceTag(e.source))return false
     if(filterCat!=='all'&&e.category!==filterCat)return false
     if(filterStatus!=='all'&&e.status!==filterStatus)return false
     if(dateFrom&&e.event_date<dateFrom)return false
@@ -338,8 +377,8 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
   // εικονικές εμφανίσεις σειράς ΔΕΝ σύρονται (θα άλλαζαν όλη τη σειρά αμφίσημα).
   async function moveEvent(id:string, newDate:string, newTime?:string|null){
     if(id.includes('__'))return
-    const d=events.find(e=>e.id===id)
-    if(d?._derived){ if(await persistDerived(d,{event_date:newDate,...(newTime!==undefined?{event_time:newTime}:{})})) await load(); return }
+    const dv=events.find(e=>e.id===id)
+    if(dv?._derived){ if(await persistDerived(dv,{event_date:newDate,...(newTime!==undefined?{event_time:newTime}:{})})) await load(); return }
     const patch:{event_date:string;event_time?:string|null}={event_date:newDate}
     if(newTime!==undefined)patch.event_time=newTime
     setEvents(prev=>prev.map(e=>e.id===id?{...e,...patch}:e))
@@ -358,15 +397,21 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
     setSaving(true)
     // Το παράγωγο γράφεται με το ΔΙΚΟ ΤΟΥ κλειδί, ώστε από εδώ και πέρα να νικά
     // στη συγχώνευση και να μην ξαναεμφανιστεί δεύτερο.
-    const payload=editingEvent?._derived ? {...buildPayload(), source:editingEvent.source} : buildPayload()
+    const payload=buildPayload()
+    if(editingEvent?._derived){
+      const { property_id:_p, user_id:_u, source:_s, ...fields }=payload
+      const ok=await persistDerived(editingEvent,fields as Partial<calendar.EventDraft>)
+      if(!ok){ setSaving(false); return }
+      await load(); setShowModal(false); setSaving(false); return
+    }
     // Το παράθυρο ΔΕΝ κλείνει αν δεν αποθηκεύτηκε. Πριν, το σφάλμα του Supabase
     // αγνοούνταν (δεν πετάει, επιστρέφει { error }) και το modal έκλεινε σαν να
     // πέτυχε — ο χρήστης έχανε τίτλο, ημερομηνία, ώρα, ποσό, επανάληψη και
     // σημειώσεις, χωρίς να του πει κανείς τίποτα.
-    const { error } = editingEvent&&!editingEvent._derived
+    const { error } = editingEvent
       ? await calendar.update(supabase,editingEvent.id,calendar.editPatch(payload))
       : await calendar.insert(supabase,[payload])
-    if(error){ notifyError(C ? C.notSaved : 'Το γεγονός δεν αποθηκεύτηκε. Δοκίμασε ξανά.'); setSaving(false); return }
+    if(error){ notifyError(C ? C.notSaved : MSG.notSavedRetry); setSaving(false); return }
     if(!editingEvent) await maybeCreateExpense()
     await load(); setShowModal(false); setSaving(false)
   }
@@ -398,20 +443,28 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
           await saved('Η νέα σειρά δεν δημιουργήθηκε', calendar.insert(supabase,[{...payload,event_date:occ,recurrence_exdates:((base.recurrence_exdates||[]) as string[]).filter(d=>d>=occ)}]), onFail('newSeries'))
         }
       }
-    }catch{ notifyError(C ? C.notSaved : 'Το γεγονός δεν αποθηκεύτηκε. Δοκίμασε ξανά.') }
+    }catch{ notifyError(C ? C.notSaved : MSG.notSavedRetry) }
     setScopePrompt(false); setSaving(false)
     if(!wrote) return
     await load(); setShowModal(false); setEditOccDate(null)
   }
 
   async function toggleStatus(e:CalEvent){
-    const derivedBase=e._virtual&&e._seriesId?events.find(x=>x.id===e._seriesId):e
-    if(derivedBase?._derived){
-      // Ολοκλήρωση παράγωγου: γράφεται η ημέρα αυτή, πληρωμένη, με το κλειδί της
-      // πηγής. Η σειρά (ενοίκιο) μένει παράγωγη για τους επόμενους μήνες.
-      const one=derivedBase.recurring ? {event_date:e.event_date,recurring:false,recurring_interval:null,recurrence_until:null} : {}
-      if(!await persistDerived(derivedBase,{...one,status:e.status==='paid'?'pending':'paid'})) return
-      void track(supabase, PRODUCT_EVENTS.paid_marked, paidProps('app'))
+    const d=derivedOf(e)
+    if(d){
+      const ns:EventStatus=e.status==='paid'?'pending':'paid'
+      // ΛΟΓΑΡΙΑΣΜΟΣ: Η ΠΛΗΡΩΜΗ ΓΡΑΦΕΤΑΙ ΣΤΟΝ ΛΟΓΑΡΙΑΣΜΟ (αξιολόγηση #747). Αλλιώς
+      // το ημερολόγιο θα έλεγε «πληρώθηκε» και οι Δαπάνες «απλήρωτος».
+      if(d.source.startsWith('bill:')){
+        const id=d.source.slice(5)
+        if(!await saved(MSG.statusNotSaved, billStore.update(supabase,id,ns==='paid'?billStore.paidFields():{paid:false,paid_at:null}), onFail('status'))) return
+      }else if(d.recurring){
+        // ΜΙΑ ΗΜΕΡΑ ΤΗΣ ΣΕΙΡΑΣ: η σειρά γράφεται ολόκληρη με την ημέρα εξαιρεμένη
+        // και η ημέρα χωριστά (lib/home/agenda.ts, `completionRows`). Ποτέ η
+        // ημέρα μόνη με το κλειδί της σειράς: θα έσβηνε τους επόμενους μήνες.
+        if(!await persistRows(d.source,completionRows(d,e.event_date,ns))) return
+      }else if(!await persistDerived(e,{status:ns})) return
+      if(ns==='paid') void track(supabase, PRODUCT_EVENTS.paid_marked, paidProps('app'))
       await load(); return
     }
     // Ολοκλήρωση εικονικής εμφάνισης → απόσπασέ την ως «πληρωμένη» + εξαίρεσέ την από τη σειρά.
@@ -424,7 +477,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
       await load(); return
     }
     const ns:EventStatus=e.status==='paid'?'pending':'paid'
-    if(!await saved('Η κατάσταση δεν αποθηκεύτηκε', calendar.update(supabase,e.id,{status:ns}), onFail('status'))) return
+    if(!await saved(MSG.statusNotSaved, calendar.update(supabase,e.id,{status:ns}), onFail('status'))) return
     if(ns==='paid') void track(supabase, PRODUCT_EVENTS.paid_marked, paidProps('app'))
     // ΕΦΑΠΑΞ ΕΞΟΦΛΗΣΗ ΤΟΥ ΦΟΡΟΥ ΕΙΣΟΔΗΜΑΤΟΣ: ρωτά, δεν υποθέτει. Οι δόσεις των
     // άλλων ακινήτων του ίδιου φορολογούμενου κλείνουν από τον συγχρονισμό.
@@ -448,13 +501,21 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
   // Οι δύο έλεγχοι επανάληψης μένουν ΠΑΝΩ από το await, ώστε το επαναλαμβανόμενο
   // γεγονός να ανοίγει το δικό του παράθυρο εμβέλειας χωρίς καμία αναμονή.
   async function deleteEvent(id:string){
-    // Το παράγωγο δεν σβήνεται, γιατί θα ξαναγεννιόταν από τα δεδομένα: γράφεται ως ακυρωμένο.
-    const der=events.find(e=>e.id===id)
-    if(der?._derived){ if(await persistDerived(der,{status:'cancelled'})) await load(); return }
+    // Η ΣΕΙΡΑ ΠΡΩΤΑ (αξιολόγηση #747): η εικονική εμφάνιση παράγωγης σειράς
+    // έχει id «derived:…__ημέρα» και πήγαινε στο σβήσιμο της βάσης.
+    const seriesId=id.includes('__')?id.slice(0,id.indexOf('__')):id
+    const der=events.find(e=>e.id===seriesId)
+    if(der?._derived){
+      if(der.recurring){ setDeleteScope({seriesId,occ:id.includes('__')?id.slice(id.indexOf('__')+2):der.event_date}); return }
+      // Το παράγωγο δεν σβήνεται, θα ξαναγεννιόταν από τα δεδομένα: γράφεται ακυρωμένο και φεύγει από την όψη.
+      if(!(await confirmDialog(C ? C.delOne : MSG.deleteAsk,{tone:'negative',confirmLabel:C ? C.del : 'Διαγραφή'})))return
+      if(await persistDerived(der,{status:'cancelled'})) await load()
+      return
+    }
     if(id.includes('__')){ const i=id.indexOf('__'); setDeleteScope({seriesId:id.slice(0,i),occ:id.slice(i+2)}); return }
     const ev=events.find(e=>e.id===id)
     if(ev?.recurring){ setDeleteScope({seriesId:id,occ:ev.event_date}); return }
-    if(!(await confirmDialog(C ? C.delOne : 'Διαγραφή γεγονότος;',{tone:'negative',confirmLabel:C ? C.del : 'Διαγραφή'})))return
+    if(!(await confirmDialog(C ? C.delOne : MSG.deleteAsk,{tone:'negative',confirmLabel:C ? C.del : 'Διαγραφή'})))return
     // Ήταν `.then(()=>{})`: η διαγραφή ξεκινούσε και κανείς δεν περίμενε ούτε
     // κοιτούσε το αποτέλεσμα, ενώ η γραμμή έφευγε ήδη από την οθόνη.
     if(!await saved('Το γεγονός δεν διαγράφηκε', calendar.remove(supabase,id), onFail('deleted'))) return
@@ -463,6 +524,15 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
   async function applyDeleteScope(scope:'this'|'following'|'all'){
     if(!deleteScope)return; const {seriesId,occ}=deleteScope
     const base=events.find(e=>e.id===seriesId); if(!base){setDeleteScope(null);return}
+    const d=derivedOf(base)
+    if(d){
+      // Παράγωγη σειρά: γράφεται ολόκληρη, με την ημέρα εξαιρεμένη, κομμένη ή ακυρωμένη.
+      const patch:Partial<calendar.EventDraft>=scope==='this' ? {recurrence_exdates:[...(d.recurrence_exdates??[]),occ]}
+        : scope==='following' ? {recurrence_until:addDaysStr(occ,-1)} : {status:'cancelled'}
+      if(scope==='all'&&!(await confirmDialog(C ? C.delOne : MSG.deleteAsk,{tone:'negative',confirmLabel:C ? C.del : 'Διαγραφή'}))){ setDeleteScope(null); return }
+      await persistRows(d.source,[derivedRow(d,patch)])
+      await load(); setDeleteScope(null); return
+    }
     if(scope==='all'){await saved('Η σειρά δεν διαγράφηκε', calendar.remove(supabase,seriesId), onFail('seriesDeleted'))}
     else if(scope==='this'){const ex=Array.from(new Set([...(base.recurrence_exdates||[]),occ]));await saved('Η ημέρα δεν αφαιρέθηκε από τη σειρά', calendar.update(supabase,seriesId,{recurrence_exdates:ex}), onFail('dayRemoved'))}
     else{await saved('Η σειρά δεν κόπηκε', calendar.update(supabase,seriesId,{recurrence_until:addDaysStr(occ,-1),recurrence_count:null}), onFail('cut'))}
@@ -473,9 +543,11 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
   async function bulkMarkPaid(){
     if(!selectedIds.size)return
     const picked=events.filter(e=>selectedIds.has(e.id))
-    for(const d of picked.filter(e=>e._derived)) await persistDerived(d,{status:'paid'})
+    let failed=0
+    for(const d of picked.filter(e=>e._derived)) if(!await persistDerived(d,{status:'paid'})) failed++
     const ids=picked.filter(e=>!e._derived).map(e=>e.id)
-    if(await saved('Τα γεγονότα δεν σημειώθηκαν ως πληρωμένα', calendar.updateMany(supabase,ids,{status:'paid'}), onFail('bulkPaid')))
+    if(failed) notifyError(C ? C.notSaved : MSG.notSavedRetry)
+    if(ids.length&&await saved('Τα γεγονότα δεν σημειώθηκαν ως πληρωμένα', calendar.updateMany(supabase,ids,{status:'paid'}), onFail('bulkPaid')))
       void track(supabase, PRODUCT_EVENTS.paid_marked, paidProps('app'))
     await load(); setSelectedIds(new Set()); setBulkMode(false)
   }
@@ -678,10 +750,11 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
           «Εκκρεμότητες» κατέβηκαν στη μία γραμμή πάνω από το πλέγμα.
           «ΣΤΟ ΚΙΝΗΤΟ», ΟΧΙ «ΣΤΟ ΗΜΕΡΟΛΟΓΙΟ» (06/12/2026): στο κινητό το ρήμα κρύβεται
           και έμενε «Στο ημερολόγιο» δίπλα στον τίτλο «Ημερολόγιο». Ίδια λέξη με το «⋯». */}
+      {/* «ΝΕΟ» ΣΤΗ ΣΕΙΡΑ ΤΟΥ ΤΙΤΛΟΥ, ΟΧΙ ΠΛΩΤΟ (αξιολόγηση #747). Το πλωτό κουμπί
+          σκέπαζε κάρτες στη μέση της κύλισης· ο κανόνας του ιδιοκτήτη είναι ότι
+          τίποτα δεν πέφτει πάνω σε τίποτα. Το «Στο κινητό» ζει στο «⋯». */}
       <PageTitle title={navLabel('calendar')}
-        right={feedLinked === false ? (
-          <span className="cal-sync"><Btn variant="ghost" haspopup="dialog" onClick={openSubscribe}><CalendarPlus size={15} aria-hidden="true"/><span><span className="cal-sync-verb">{C ? C.sync[0] : 'Πρόσθεσε '}</span><span className="cal-sync-rest">{C ? C.sync[1] : 'στο κινητό'}</span></span></Btn></span>
-        ) : undefined} />
+        right={<span className="cal-new"><Btn variant="primary" onClick={()=>openNew()}><Plus size={15} aria-hidden="true"/><span className="cal-new-long">{C ? C.newEvent : 'Νέο γεγονός'}</span><span className="cal-new-short">{C ? C.newShort : 'Νέο'}</span></Btn></span>} />
 
       {/* Toolbar — καθαρή, ένα πρωτεύον κουμπί· τα δευτερεύοντα σε ένα ήσυχο μενού */}
       {/* Στο τηλέφωνο η γραμμή γίνεται τρεις ζυγισμένες σειρές: οι δύο όψεις σε
@@ -712,14 +785,6 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
             χωριστά από την εύρεση που είναι η αδελφή της. Τώρα είναι μία ομάδα
             με ελάχιστο πλάτος 360: όταν δεν χωρά, κατεβαίνει ολόκληρη και
             πιάνει τη σειρά, με την εύρεση να γεμίζει και τις ενέργειες δεξιά. */}
-        <div className="cal-actions" style={{ display:'flex', alignItems:'center', justifyContent:'flex-end', gap:10, flex:'1 1 auto', minWidth:0 }}>
-        {/* ΣΤΟ ΤΗΛΕΦΩΝΟ ΠΛΕΕΙ ΠΑΝΩ ΑΠΟ ΤΗΝ ΚΑΤΩ ΠΛΟΗΓΗΣΗ (κύμα 1). Ηταν σειρά της
-            εργαλειοθήκης μαζί με την εύρεση: μετά την κύλιση του μήνα έφευγε από
-            την οθόνη, ενώ είναι η κύρια κίνηση της καρτέλας. Πάνω από τη Νόα
-            (`--float-bottom`), στη δική της λωρίδα (`.cal-new`). */}
-        <span className="cal-new"><Btn variant="primary" size="lg" onClick={()=>openNew()}><Plus size={16} aria-hidden="true"/>{C ? C.newEvent : 'Νέο γεγονός'}</Btn></span>
-
-        </div>
       </div>
 
       {bulkMode&&selectedIds.size>0&&(
@@ -909,14 +974,15 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
         .cal-chip-btn svg { color: var(--text-tertiary); flex: none; }
         .cal-chip-n { font-family: ${T.font.num}; color: var(--text-tertiary); }
         .cal-updated { margin: 0; font-family: ${T.font.sans}; font-size: var(--fs-note); color: var(--text-tertiary); }
-        @media (min-width: 621px) { .cal-new svg { display: none; } }
+        .cal-new-short { display: none; }
+        @media (max-width: 620px) { .cal-new-long { display: none; } .cal-new-short { display: inline; } }
+        /* ΣΤΟ ΤΗΛΕΦΩΝΟ ΤΟ «⋯» ΤΗΣ ΚΑΡΤΑΣ ΠΑΕΙ ΑΡΙΣΤΕΡΑ, ΚΑΤΩ ΑΠΟ ΤΟΝ ΤΙΤΛΟ: στη δεξιά
+           άκρη περνούσε κάτω από το κουμπί της Νόας στη μέση της κύλισης. */
         @media (max-width: 620px) {
-          .cal-root { padding-bottom: calc(var(--float-bottom, 88px) + var(--h-lg) + 16px); }
-          .cal-new { position: fixed; right: var(--fab-side, 16px); bottom: var(--float-bottom, 88px); z-index: 1100; }
-          .cal-new :is(button, a) { box-shadow: var(--elev-3); border-radius: ${T.radius.pill}px; }
-          .cal-toolbar > .cal-actions { display: contents; }
-          .cal-statusbar { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; }
-          .cal-statusbar::-webkit-scrollbar { display: none; }
+          .cal-ev-side { margin-left: 0 !important; flex-basis: 100%; padding-left: 30px; flex-direction: row-reverse; justify-content: flex-end; align-items: center !important; }
+          .cal-ev-when { flex-direction: row !important; align-items: baseline !important; gap: 8px !important; padding-top: 0 !important; }
+        }
+        @media (max-width: 620px) {
         }
       `}</style>
 
