@@ -631,7 +631,7 @@ export function derivedDeadlines(input: DerivedInput): DerivedEvent[] {
   // Με το `upcomingTaxObligations` χωρίς τις δόσεις του εκκαθαριστικού, ένας
   // ΕΝΦΙΑ σε τρεις δόσεις έβγαζε στο ημερολόγιο και την 4η ως την 12η: δόσεις
   // που δεν υπάρχουν. Το `taxEventsToWrite` είναι αυτό που γράφει ο
-  // συγχρονισμός, με τα ίδια δεδομένα, και δίνει και τα ποσά των δόσεων ΕΝΦΙΑ.
+  // συγχρονισμός, με τα ίδια δεδομένα· δίνει και τα ποσά των δόσεων ΕΝΦΙΑ.
   const tx = input.tax ?? {};
   for (const d of taxEventsToWrite(today, input.profile, tx.stored ?? [],
     { enfiaInstalments: tx.enfiaInstalments ?? {}, incomeTaxNil: tx.incomeTaxNil ?? [] }, { enfiaTotals: tx.enfiaTotals ?? {} })) {
