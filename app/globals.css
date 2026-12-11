@@ -10207,12 +10207,30 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .ov-net-parts .ov-net-total { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--border-default); font-weight: 600; color: var(--text-primary); }
 /* ΣΤΟ ΠΛΑΤΥ, Η ΛΙΣΤΑ ΔΙΠΛΑ ΣΤΟΝ ΑΡΙΘΜΟ (αξιολόγηση #745): κάτω από αυτόν άφηνε
    άδεια όλη τη δεξιά πλευρά της κεφαλίδας στα 1440. */
+/* Η ΓΡΑΜΜΗ ΤΗΣ ΚΟΡΥΦΗΣ ΔΕΝ ΤΥΛΙΓΕΙ (αξιολόγηση #746, 11/12/2026): στα 320 το
+   «⋯» έπεφτε μόνο του σε δική του σειρά. Η στήλη του ποσού στενεύει, οι
+   ενέργειες μένουν πάνω δεξιά, στο ύψος της ετικέτας. */
+.ov-hero-row > .ov-hero-col { flex: 1 1 0; }
+.ov-hero-row > .ov-head-actions { flex: 0 0 auto; }
 @media (min-width: 1024px) {
-  /* Ο αριθμός αριστερά, η λίστα στη μέση του πλάτους, οι ενέργειες δεξιά: όχι
-     τεντωμένα, μοιρασμένα μέσα στο πλάτος του περιεχομένου (αξιολόγηση #745). */
-  .ov-hero-col:has(> .ov-net-parts) { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr) 320px minmax(0, 1fr); column-gap: 48px; align-items: start; }
+  /* Ο αριθμός αριστερά και η λίστα αμέσως δίπλα του, με τη διαχωριστική γραμμή.
+     Η τρίτη, άδεια στήλη του #745 άφηνε νεκρό χώρο πριν από το «⋯» (#746). */
+  .ov-hero-col:has(> .ov-net-parts) { display: grid; grid-template-columns: max-content minmax(0, 320px); column-gap: 48px; align-items: start; }
   .ov-hero-col:has(> .ov-net-parts) > * { grid-column: 1; }
   .ov-hero-col > .ov-net-parts { grid-column: 2; grid-row: 1 / span 4; margin: 0; padding-left: 32px; border-left: 1px solid var(--border-subtle); }
+}
+@media (min-width: 1280px) {
+  /* ΣΤΟ ΠΛΑΤΥ ΤΑ ΜΕΡΗ ΣΕ ΜΙΑ ΣΕΙΡΑ: ετικέτα πάνω, ποσό κάτω, μοιρασμένα ώς το
+     «⋯». Το καθαρό κλείνει τη σειρά με τη δική του γραμμή αριστερά. */
+  .ov-hero-col:has(> .ov-net-parts) { grid-template-columns: max-content minmax(0, 1fr); }
+  .ov-hero-col > .ov-net-parts {
+    width: 100%; grid-template-columns: none; grid-template-rows: auto auto;
+    grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 24px; align-self: center;
+  }
+  .ov-net-parts dt { padding: 0 0 4px; }
+  .ov-net-parts dd { padding: 0; text-align: left; font-size: var(--fs-md); }
+  .ov-net-parts .ov-net-total { margin-top: 0; padding-top: 0; border-top: none; padding-left: 24px; border-left: 1px solid var(--border-default); }
+  .ov-net-parts dt.ov-net-total { padding-bottom: 4px; }
 }
 
 /* ═══ ΑΝΤΟΧΗ ΔΟΣΗΣ: ΤΟ ΧΡΩΜΑ ΠΑΝΩ ΑΠΟ ΤΟ ΟΡΙΟ ΚΑΙ Ο ΠΙΝΑΚΑΣ ΔΙΠΛΑ (charts.tsx, TaxLens.tsx) ═══
@@ -10225,4 +10243,266 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 @media (min-width: 1280px) {
   .stress-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px; align-items: start; }
   .stress-split > :first-child { margin-bottom: 0 !important; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   ΤΟ ΚΕΛΥΦΟΣ (απόφαση ιδιοκτήτη 10/12/2026): ΕΝΑ ΠΛΑΤΟΣ, ΜΙΑ ΣΕΙΡΑ ΜΠΑΡΑΣ,
+   ΠΕΝΤΕ ΘΕΣΕΙΣ ΚΑΤΩ, ΤΟ ΜΕΝΟΥ ΩΣ ΦΥΛΛΟ ΣΤΟ ΤΗΛΕΦΩΝΟ
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── ΤΟ ΠΛΑΤΟΣ ΤΟΥ ΠΕΡΙΕΧΟΜΕΝΟΥ, ΩΣ ΣΗΜΕΙΟ ΑΝΑΦΟΡΑΣ ─────────────────────────
+   Στα 1440 το περιεχόμενο απλωνόταν στα 1136 και στα 1920 στα 1616: γραμμές
+   ποσών με την ετικέτα στο ένα άκρο της οθόνης και τον αριθμό στο άλλο. Τώρα
+   μία στήλη ως `--content-max`, κεντραρισμένη στον χώρο δεξιά της πλαϊνής
+   μπάρας· οι φόρμες (Λογαριασμός, Αξιοποίηση, Πρόσκληση) σταματούν στο
+   `--content-form` ΜΕΣΑ στην ίδια στήλη, με την ίδια αριστερή άκρη
+   (components/Theme.tsx, PAGE_MEASURE). Οποιο PR θέλει το ίδιο πλάτος
+   διαβάζει τη μεταβλητή· κανένας αριθμός δεν ξαναγράφεται.
+   Το γέμισμα το κάνει η στήλη, όχι τυλιχτής: τα παιδιά της `.app-content`
+   μένουν όπως ήταν και τα ποσοστά λύνονται στο πλάτος της `.app-main`. */
+:root { --content-max: 1080px; --content-form: 880px; }
+@media (min-width: 641px) {
+  .app-content {
+    padding-left: max(24px, calc((100% - var(--content-max)) / 2));
+    padding-right: max(24px, calc((100% - var(--content-max)) / 2));
+  }
+}
+/* Η μπάρα στοιχίζεται με τη στήλη: το όνομα του ακινήτου ξεκινά εκεί που ο τίτλος. */
+@media (min-width: 1025px) {
+  .app-topbar {
+    padding-left: max(24px, calc((100% - var(--content-max)) / 2));
+    padding-right: max(24px, calc((100% - var(--content-max)) / 2));
+  }
+}
+
+/* ── Ο ΕΠΙΛΟΓΕΑΣ: ΟΝΟΜΑ ΚΑΙ ΑΠΟ ΚΑΤΩ Η ΚΑΤΑΣΤΑΣΗ ───────────────────────── */
+.topbar-switch-text { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; text-align: left; overflow: hidden; }
+/* Σε στήλη με `flex-start` τα παιδιά παίρνουν το πλάτος του κειμένου τους: χωρίς
+   ταβάνι το μακρύ όνομα ξέφευγε 238 εικονοστοιχεία έξω από τη μπάρα στα 320. */
+.topbar-switch-text > * { max-width: 100%; min-width: 0; }
+.topbar-switch-name { line-height: 1.25; }
+.topbar-switch-sub {
+  max-width: 34ch; font-family: 'Inter', sans-serif; font-size: var(--fs-xs); font-weight: 500;
+  line-height: 1.3; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* Η κουκκίδα του εκπρόθεσμου: μικρή, στο χρώμα του αρνητικού, πάντα με όνομα για
+   τον αναγνώστη οθόνης (`role="img"` και `aria-label` στο PropertySwitcher). */
+.topbar-switch-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--negative); flex-shrink: 0; }
+.topbar-switch-dot.inline { display: inline-block; margin-left: 6px; vertical-align: middle; }
+/* Η κουκκίδα κάθεται στο όνομα, στη γραμμή του, όχι ανάμεσα στις δύο γραμμές. */
+.topbar-switch-namerow { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.topbar-switch-namerow .topbar-switch-name { min-width: 0; }
+.topbar-switch-footer { border-top: 1px solid var(--border-subtle); padding: 4px; }
+.topbar-switch-footer .po-menu-item { width: 100%; }
+/* Στις καρτέλες του λογαριασμού το λογότυπο κρατά τη θέση του ονόματος, μόνο
+   στο τηλέφωνο: σε υπολογιστή το δείχνει ήδη η πλαϊνή μπάρα. */
+.topbar-brand-mark { display: none; }
+
+/* ── Οι ομάδες της πλαϊνής μπάρας, με τη γραμμή του landing ───────────────
+   Ετικέτα σε μικρά αραιά κεφαλαία (όπως το `.hc-sec` του app/HomeStyles.tsx),
+   γραμμή 14/500 και το ενεργό με ουδέτερο γέμισμα: το μπλε μένει για τη μία
+   κύρια ενέργεια. Τα 44 του στόχου αφής δεν αλλάζουν. */
+.sidebar-group-label {
+  padding: 14px var(--rail-x) 6px;
+  font-family: 'Inter', sans-serif; font-size: 11px; line-height: 14px; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary);
+}
+.sidebar-nav .sidebar-section + .sidebar-section { border-top: none; margin-top: 0; }
+.sidebar-item-label { font-weight: 500; }
+.sidebar-item.active { background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
+.sidebar-item.active .sidebar-item-icon { color: var(--text-primary); }
+
+
+/* ── Η ΜΠΑΡΑ ΕΝΤΟΛΩΝ (⌘K): ομάδες με όνομα και εικονίδιο στη στήλη του ── */
+.cmdk-group { padding: 10px 14px 4px; font-family: 'Inter', sans-serif; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.02em; color: var(--text-tertiary); }
+.cmdk-item { min-height: 44px; padding-top: 8px; padding-bottom: 8px; }
+.cmdk-item-icon { display: flex; flex-shrink: 0; color: var(--text-secondary); }
+.cmdk-item-hint { flex-shrink: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); }
+.cmdk-loading { padding: 8px 14px 10px; font-family: 'Inter', sans-serif; font-size: var(--fs-xs); color: var(--text-tertiary); }
+
+/* ── ΤΗΛΕΦΩΝΟ (≤768): ΜΙΑ ΣΕΙΡΑ ΣΤΗΝ ΚΟΡΥΦΗ, ΠΕΝΤΕ ΘΕΣΕΙΣ ΣΤΟ ΚΑΤΩ ─────────
+   Η μπάρα ήταν δύο σειρές (μενού και όνομα, μετά κατάσταση και φακός) και 113
+   ψηλή. Τώρα: επιλογέας με όνομα και κατάσταση, «Ν νέα», φακός, 56 ψηλή. Το
+   χάμπουργκερ φεύγει όπου υπάρχει κάτω μπάρα: τα «Περισσότερα» είναι η πόρτα
+   του μενού στον αντίχειρα. Χωρίς ακίνητο (καμία κάτω μπάρα) μένει. */
+@media (max-width: 768px) {
+  .app-topbar {
+    display: flex; align-items: center; gap: 8px;
+    min-height: calc(56px + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+  }
+  .app-topbar.has-bnav .nav-toggle { display: none; }
+  .app-topbar .topbar-main { display: flex; flex: 1; min-width: 0; align-items: center; }
+  .app-topbar .topbar-switch-root { min-width: 0; max-width: 100%; }
+  .app-topbar .topbar-switch { width: auto; max-width: 100%; margin: 0; padding: 0; }
+  .app-topbar .topbar-switch-face { margin: 0; padding: 4px 8px; margin-left: -8px; }
+  .app-topbar .topbar-switch-name { font-size: 16px; max-width: 100%; }
+  .app-topbar .topbar-switch-sub { max-width: 100%; }
+  .app-topbar .topbar-search { margin-right: 0; }
+  .app-topbar .po-news-word { display: none; }
+  .topbar-brand-mark { display: flex; align-items: center; color: var(--text-primary); }
+
+  /* ── Η ΚΑΤΩ ΜΠΑΡΑ: η σάρωση υπερυψωμένη στη μέση, στόχοι 44 και πάνω ── */
+  .bottom-nav { align-items: flex-end; padding: 4px max(4px, env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left, 0px)); }
+  .bottom-nav-item { min-width: 44px; min-height: 52px; }
+  .bottom-nav-scan { color: var(--text-secondary); font-weight: 600; }
+  .bottom-nav-scan::before { display: none; }
+  .bottom-nav-scan-disc {
+    display: flex; align-items: center; justify-content: center;
+    width: 52px; height: 52px; margin-top: 0; border-radius: 50%;
+    background: var(--accent); color: var(--accent-text);
+    border: none;
+    transition: transform 0.12s cubic-bezier(0.2,0,0,1);
+  }
+  .bottom-nav-item.bottom-nav-scan .bottom-nav-scan-disc svg { width: 24px; height: 24px; }
+  .bottom-nav-scan:active .bottom-nav-scan-disc { transform: scale(0.94); }
+  .bottom-nav-scan:active svg { transform: none; }
+  .bottom-nav-scan:focus-visible { outline: none; }
+  .bottom-nav-scan:focus-visible .bottom-nav-scan-disc { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ── ΤΟ ΜΕΝΟΥ ΩΣ ΦΥΛΛΟ ΑΠΟ ΚΑΤΩ ───────────────────────────────────────
+     Συρτάρι από αριστερά σημαίνει το χέρι στην απέναντι γωνία από τον
+     αντίχειρα. Το φύλλο ανεβαίνει από εκεί που πατήθηκαν τα «Περισσότερα»
+     και κλείνει με πάτημα στο πέπλο ή με Escape. Δεν ξαναλέει ό,τι έχει ήδη
+     η κάτω μπάρα: ούτε λογότυπο, ούτε σάρωση, ούτε τις καρτέλες της. */
+  .app-sidebar {
+    top: auto; right: 0; bottom: 0; left: 0;
+    width: 100%; max-width: none;
+    max-height: calc(86dvh / var(--zoom, 1));
+    border-right: none; border-radius: 20px 20px 0 0;
+    transform: translateY(100%);
+    padding-top: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .app-sidebar.open { transform: translateY(0); }
+  .app-sidebar.has-bnav .sidebar-logo,
+  .app-sidebar.has-bnav .quick-add-btn,
+  .app-sidebar.has-bnav .in-bnav { display: none; }
+  .app-sidebar.has-bnav .sidebar-nav { flex: 0 0 auto !important; }
+  .app-sidebar.has-bnav .sidebar-nav > .sidebar-section-end { margin-top: 0; }
+  /* Η Νόα πρώτη στο φύλλο (απόφαση ιδιοκτήτη 11/12/2026): μία γραμμή 56 με τη
+     σφαίρα της, ξεχωριστή από τις καρτέλες με γέμισμα τόνου και όχι με χρώμα. */
+  .app-sidebar.has-bnav .sheet-noa {
+    display: flex; align-items: center; gap: 12px;
+    min-height: 56px; margin: 4px 12px 8px; padding: 8px 16px 8px 12px;
+    border: 1px solid var(--border-subtle); border-radius: 14px;
+    background: var(--bg-elevated); color: var(--text-primary);
+    font: inherit; font-size: var(--fs-md); font-weight: 600; text-align: left; cursor: pointer;
+  }
+  .app-sidebar.has-bnav .sheet-noa:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .app-sidebar.has-bnav .sheet-noa-orb { display: inline-flex; flex: 0 0 auto; }
+}
+.sheet-noa { display: none; }
+
+/* Η ΝΟΑ ΔΕΝ ΣΤΕΚΕΤΑΙ ΠΑΝΩ ΣΕ ΑΝΟΙΧΤΟ ΜΕΝΟΥ. Με ανοιχτό το φύλλο, τον επιλογέα ή
+   την αναζήτηση το πλωτό κουμπί σκέπαζε την τελευταία γραμμή τους· κρύβεται όσο
+   είναι ανοιχτά και γυρίζει μόλις κλείσουν. */
+:root:has(.app-sidebar.open, .topbar-switch[aria-expanded="true"], .cmdk-scrim) .pa-fab-wrap { visibility: hidden; }
+/* ΚΑΤΩ ΑΠΟ ΤΑ 360 ΟΙ ΣΥΝΤΟΜΕΣ ΕΤΙΚΕΤΕΣ. Πέντε ετικέτες των 11 δεν χωρούσαν στα
+   320 («Επισκόπηση» ακουμπούσε το «Ημερολόγιο») και κάτω από τα 11 δεν πάμε.
+   Οι δύο μακρύτερες γίνονται «Αρχική» και «Μενού» (BottomNav.tsx, `.bn-short`),
+   στα 11, χωρίς αρνητική αραίωση. */
+.bn-short { display: none; }
+@media (max-width: 359px) {
+  .bottom-nav-item .bn-long { display: none; }
+  .bottom-nav-item .bn-short { display: inline; }
+  .bottom-nav-item { padding-left: 0; padding-right: 0; font-size: 11px; letter-spacing: 0; min-width: 0; }
+  /* Πλάτος ανά ετικέτα, όχι πέμπτα: το «Ημερολόγιο» θέλει 64, το «Μενού» 35. */
+  .bottom-nav-item { flex: 1 1 auto; }
+}
+/* Στην ταμπλέτα το περιεχόμενο κρατά 24 στο πλάι: η μπάρα το ίδιο, μία αριστερή άκρη. */
+@media (min-width: 641px) and (max-width: 768px) {
+  .app-topbar { padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }
+}
+
+/* ΜΙΑ ΣΑΡΩΣΗ ΑΝΑ ΟΘΟΝΗ. Το «Σάρωσε έγγραφο» της Επισκόπησης κάνει πλέον ακριβώς
+   ό,τι η μεσαία θέση της κάτω μπάρας (τηλέφωνο) και το κουμπί της πλαϊνής μπάρας
+   (υπολογιστής): ανοίγει το ίδιο πεδίο αρχείου (openScan). Φαίνεται μόνο εκεί
+   όπου κανένα από τα δύο δεν είναι ορατό, στην ταμπλέτα με κλειστό συρτάρι. */
+@media (max-width: 768px), (min-width: 1025px) {
+  .app-shell:has(.app-sidebar.has-bnav) .ov-head-actions .tour-scan { display: none !important; }
+}
+/* Χωρίς το διπλό «Σάρωσε έγγραφο», το «⋯» δεν χρειάζεται δική του σειρά κάτω
+   από το ποσό: κάθεται δεξιά του, όπως σε υπολογιστή. */
+@media (max-width: 480px) {
+  .app-shell:has(.app-sidebar.has-bnav) .ov-head-actions { width: auto !important; margin-left: auto; }
+  .app-shell:has(.app-sidebar.has-bnav) .ov-head-actions > * { flex: 0 0 auto; }
+}
+
+/* ── Το κλείσιμο του συρταριού και του φύλλου: ορατό μόνο όταν είναι συρτάρι ── */
+.sidebar-close { display: none; }
+@media (max-width: 1024px) {
+  .sidebar-close {
+    display: inline-flex; align-items: center; justify-content: center; align-self: flex-end;
+    width: 44px; height: 44px; margin: 6px 8px 0 auto; flex-shrink: 0;
+    border: none; border-radius: 50%; background: transparent; color: var(--text-secondary); cursor: pointer;
+  }
+  .sidebar-close:hover { background: var(--bg-hover); }
+  .sidebar-close:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+}
+
+/* ── Η ΣΑΡΩΣΗ ΣΤΟ ΣΚΟΥΡΟ: ΣΥΜΠΑΓΗΣ ΔΙΣΚΟΣ ───────────────────────────────────
+   Το γαλάζιο του σκούρου θέματος είναι ανοιχτό για να διαβάζεται ως κείμενο·
+   ως γέμισμα δίσκου έβγαινε ξεπλυμένο. Ο δίσκος παίρνει βαθύ μπλε από το ίδιο
+   γαλάζιο και το μελάνι της μάρκας, με λευκό εικονίδιο. */
+[data-mode="dark"] .bottom-nav-scan-disc {
+  background: color-mix(in srgb, var(--accent) 52%, var(--brand-ink));
+  color: var(--text-primary);
+}
+
+/* ── ΤΟ ΤΕΛΟΣ ΤΗΣ ΣΤΗΛΗΣ ΚΑΘΑΡΙΖΕΙ ΤΗ ΝΟΑ ΚΑΙ ΣΤΟΝ ΥΠΟΛΟΓΙΣΤΗ ────────────────
+   Στο τηλέφωνο το κάτω γέμισμα κρατά ήδη πλοήγηση και κουμπί. Στην ταμπλέτα και
+   στον υπολογιστή η στήλη τελείωνε 16 πάνω από το κουμπί και η τελευταία κάρτα
+   έμενε μισή από κάτω του: εδώ το γέμισμα είναι όλο το ύψος της Νόας και 16. */
+@media (min-width: 769px) {
+  /* ΚΑΙ ΣΕ ΗΡΕΜΙΑ (10/12/2026). Από τα 769 και πάνω η στήλη τελειώνει πάνω από
+     τη λωρίδα της Νόας: το κουμπί κάθεται στο περιθώριο κάτω από τη στήλη και
+     δεν περνά ποτέ πάνω από κάρτα («Ανεξόφλητες» στα 1440, «Δυσκολότερος
+     μήνας» στα 820). Στο τηλέφωνο η στήλη φτάνει ώς την πλοήγηση (απόφαση
+     ιδιοκτήτη 11/11/2026, scripts/e2e-noa-cover.mjs): εκεί το κάτω γέμισμα
+     καθαρίζει το κουμπί στο τέλος της κύλισης. */
+  :root:has(.pa-fab-wrap) .app-main { padding-bottom: calc(var(--fab-bottom, 24px) + var(--fab-h, 48px) + 12px); }
+  :root:has(.pa-fab-wrap) .app-content { padding-bottom: 24px; }
+}
+
+/* ══ ΤΙΠΟΤΑ ΠΑΝΩ ΣΕ ΤΙΠΟΤΑ, ΣΕ ΗΡΕΜΙΑ ΚΑΙ ΣΤΗΝ ΚΥΛΙΣΗ (απόφαση ιδιοκτήτη 11/12/2026) ══
+   Η Νόα και ο δίσκος της σάρωσης δεν είναι εξαιρέσεις· μόνο η κάτω μπάρα, όσο
+   το περιεχόμενο κυλά ολόκληρο πάνω της.
+   · Ο ΔΙΣΚΟΣ ΜΕΣΑ ΣΤΗΝ ΜΠΑΡΑ: ήταν υπερυψωμένος 26 εικονοστοιχεία πάνω από το
+     όριό της, πάνω στο περιεχόμενο. Τώρα η μπάρα ψηλώνει ώστε να τον χωρά και
+     ο δίσκος ξεχωρίζει με το μέγεθος και το χρώμα του, όχι με την προεξοχή.
+   · Η ΝΟΑ ΣΤΟ «ΜΕΝΟΥ», ΟΧΙ ΠΛΩΤΗ (απόφαση ιδιοκτήτη 11/12/2026): στο τηλέφωνο
+     δεν αποδίδεται κουμπί Νόας (components/usePhoneNav.ts), οπότε δεν υπάρχει
+     ούτε λωρίδα. Η στήλη φτάνει ώς την πλοήγηση με το κανονικό γέμισμα του
+     τέλους (scripts/e2e-noa-cover.mjs, scripts/guard-noa-phone.mjs). */
+@media (max-width: 768px) {
+  /* Η μπάρα έχει ΤΟ ύψος της μεταβλητής, όχι ό,τι βγάλει το περιεχόμενό της: το
+     γέμισμα της στήλης μετριέται από αυτήν. */
+  :root { --nav-h: 80px; }
+  .bottom-nav { box-sizing: border-box; height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); align-items: center; }
+  .bottom-nav-item { min-height: 48px; min-width: 44px; padding-top: 2px; padding-bottom: 2px; gap: 3px; justify-content: center; }
+  .bottom-nav-scan-disc { width: 48px; height: 48px; }
+  :root:has(.bottom-nav) .app-main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); }
+  :root:has(.bottom-nav) .app-content { padding-bottom: 24px; }
+}
+
+/* Ο ΣΥΝΔΕΣΜΟΣ ΜΕ ΜΙΑ ΛΕΞΗ ΘΕΛΕΙ ΚΑΙ ΠΛΑΤΟΣ ΑΦΗΣ. Το `.tap-link` έδινε 44 ύψος·
+   το «AirDNA» στις πηγές της Απόδοσης έβγαινε 42 πλάτος. */
+@media (pointer: coarse) {
+  .tap-link { min-width: 44px; justify-content: center; }
+}
+
+/* ΙΔΙΟ ΥΨΟΣ ΣΤΑ ΧΕΙΡΙΣΤΗΡΙΑ ΤΗΣ ΠΑΝΩ ΜΠΑΡΑΣ (αξιολόγηση #746, 11/12/2026): ο
+   επιλογέας έβγαινε 34 από τις δύο γραμμές του, η αναζήτηση 36 (--h-md). */
+@media (min-width: 769px) {
+  .app-topbar .topbar-switch { min-height: var(--h-md); }
+}
+
+/* ΣΤΑ 360 ΚΑΙ ΚΑΤΩ ΙΔΙΑ ΑΚΜΗ ΓΙΑ ΜΠΑΡΑ ΚΑΙ ΠΕΡΙΕΧΟΜΕΝΟ: 12 (αξιολόγηση #746).
+   Ο κανόνας της μπάρας μιας σειράς ξανάγραφε το 12 σε 16 και το `header > div`
+   της αρχικής σελίδας έβαζε 14 ακόμη στο `.topbar-main`: ο επιλογέας ξεκινούσε
+   στο 30 και η στήλη στο 12. */
+@media (max-width: 360px) {
+  .app-topbar { padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
+  .app-topbar > div { padding-left: 0 !important; padding-right: 0 !important; }
 }

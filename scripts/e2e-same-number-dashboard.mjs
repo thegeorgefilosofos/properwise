@@ -129,7 +129,10 @@ for (const v of VIEWS) {
       const p = await ctx.newPage();
       await p.goto(benchUrl('tenant', 6) + '&noa=1', { waitUntil: 'networkidle' });
       await p.waitForTimeout(800);
-      await p.locator('.pa-fab:not(.pa-fab-close)').first().click().catch(() => {});
+      // Στο τηλέφωνο δεν υπάρχει πλωτό κουμπί (απόφαση ιδιοκτήτη 11/12/2026): η Νόα
+      // ανοίγει από το «Μενού» με το ίδιο συμβάν που στέλνει το askAssistant().
+      if (await p.locator('.pa-fab:not(.pa-fab-close)').count()) await p.locator('.pa-fab:not(.pa-fab-close)').first().click().catch(() => {});
+      else await p.evaluate(() => window.dispatchEvent(new CustomEvent('pos:ask', { detail: { q: '', send: false } })));
       await p.waitForSelector('[data-fact="noa-rent-uncollected"]', { state: 'attached', timeout: 8000 }).catch(() => {});
       const v = await p.evaluate(() => document.querySelector('[data-fact="noa-rent-uncollected"]')?.getAttribute('data-fact-value') ?? null);
       await p.close();

@@ -79,6 +79,18 @@ export async function ofProperty<T = Partial<PropertyDocumentsRow>>(
 }
 
 /**
+ * Τα πιο πρόσφατα έγγραφα ΟΛΩΝ των ακινήτων ενός χρήστη: η αναζήτηση (⌘K) τα
+ * ψάχνει με όνομα, χωρίς να ανοίξει πρώτα το ακίνητο. Με όριο, γιατί η
+ * αναζήτηση δεν είναι αρχείο: ό,τι δεν χωρά βρίσκεται στον Φάκελο του ακινήτου.
+ */
+export async function ofUser<T = Partial<PropertyDocumentsRow>>(
+  db: Db, userId: string, columns: string, limit = 300,
+): Promise<T[]> {
+  return readRows<T>(db.from(TABLE).select(columns).eq('user_id', userId)
+    .order('created_at', { ascending: false }).limit(limit));
+}
+
+/**
  * Τα παραστατικά ενός εκδότη, από το ΑΦΜ του. Αυτό ζητά ο λογιστής.
  *
  * Αν η στήλη `provider_afm` δεν υπάρχει ακόμη, το ερώτημα αποτυγχάνει ολόκληρο

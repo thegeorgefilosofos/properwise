@@ -101,7 +101,9 @@ import NewsChip from '@/app/dashboard/components/NewsChip';
 import { REGULATORY_UPDATES_2026 } from '@/lib/accounting/updates2026';
 import TabPlan from '@/app/dashboard/components/TabPlan';
 import PropertySwitcher from '@/app/dashboard/components/PropertySwitcher';
-import { BOTTOM_NAV } from '@/app/dashboard/components/shell/nav';
+import { BOTTOM_FIXED } from '@/app/dashboard/components/shell/nav';
+import { BottomNav } from '@/app/dashboard/components/shell/BottomNav';
+import { navLabel } from '@/lib/nav/labels';
 import { T, TT, Modal, Btn, PageTitle, InfoBanner, fieldRow } from '@/components/Theme';
 import { ConfirmHost } from '@/components/ConfirmDialog';
 import { ToastHost } from '@/components/Toast';
@@ -668,31 +670,16 @@ const BENCH_PROPS = [
 function BenchTopbar() {
   const [id, setId] = useState('p0');
   return (
-    <header className="app-topbar">
+    <header className="app-topbar has-bnav">
       <button className="nav-toggle" aria-label="Μενού">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
       </button>
+      {/* ΜΙΑ ΣΕΙΡΑ (10/12/2026): η κατάσταση είναι ο υπότιτλος του επιλογέα και
+          το μενού της ζει στο πάνελ του, όπως στη σελίδα. */}
       <div className="topbar-main">
-        <div className="topbar-row">
-          <PropertySwitcher items={BENCH_PROPS} activeId={id} onSelect={setId} onAdd={() => {}} canAdd />
-          <div className="topbar-status-wrap" style={{ position: 'relative', minWidth: 0 }}>
-            <button className="topbar-status" style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: T.h.sm, padding: '0 10px 0 12px', borderRadius: 8, border: '1px solid var(--border-default)', background: 'transparent', cursor: 'pointer', fontFamily: T.font.sans, fontSize: 12, fontWeight: 500, color: 'var(--text-primary)' }}>
-              <span className="topbar-status-label">Βραχυχρόνια μίσθωση</span>
-              <svg aria-hidden="true" width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.65, marginLeft: 1, flexShrink: 0 }}><path d="m6 9 6 6 6-6" /></svg>
-            </button>
-          </div>
-        </div>
-        {/* Η ΔΕΥΤΕΡΗ ΣΕΙΡΑ («Κατοικία · 42 τ.μ. · διεύθυνση») ΕΦΥΓΕ ΚΑΙ ΑΠΟ ΕΔΩ.
-            Η σελίδα τη σβήνει εδώ και καιρό· ο πάγκος την κρατούσε, οπότε κάθε
-            μέτρηση έβλεπε μπάρα 151 αντί για 113 και μια διεύθυνση που έσπαγε
-            «Οδός Παραδείγματος / 12» σε στοιχείο που η εφαρμογή δεν έχει. */}
+        <PropertySwitcher items={BENCH_PROPS} activeId={id} onSelect={setId} onAdd={() => {}} canAdd
+          subtitle={BENCH_PROPS.find(p => p.id === id)?.status} footer={() => null} />
       </div>
-      {/* ΑΝΤΙΓΡΑΦΟ ΤΟΥ ΠΡΑΓΜΑΤΙΚΟΥ ΚΟΥΜΠΙΟΥ, ΟΧΙ ΔΙΚΗ ΜΟΥ ΕΚΔΟΧΗ. Ηταν πλατιά
-          πιλούλα με τη λέξη «Αναζήτηση» μέσα, δηλαδή 200 από τα 360 της μπάρας:
-          ο πάγκος έδειχνε το όνομα του ακινήτου κομμένο στα 124 και το πρόβλημα
-          ΔΕΝ ΥΠΗΡΧΕ στην εφαρμογή, όπου η λέξη δεν γράφεται ποτέ και το κουμπί
-          είναι φακός με τη συντόμευση δίπλα, κρυμμένη σε κινητό. Ενας πάγκος
-          που γράφει δικό του σήμα μετράει τον εαυτό του. */}
       <NewsChip userId="u1" onNavigate={() => {}} />
       <button aria-label="Αναζήτηση" className="topbar-search" style={{ display: 'flex', alignItems: 'center', gap: 8, height: T.h.md, padding: '0 10px 0 12px', borderRadius: T.radius.modal, border: '1px solid var(--border-default)', background: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer', flexShrink: 0 }}>
         <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
@@ -706,17 +693,12 @@ function BenchTopbar() {
 // Ο πάγκος δεν απέδιδε ποτέ την `.bottom-nav`, οπότε κάθε στιγμιότυπο τηλεφώνου
 // έδειχνε περιεχόμενο εκεί όπου στην εφαρμογή κάθεται η μπάρα· και ο έλεγχος
 // της Νόας μετρούσε το κουμπί πάνω σε κάτι που δεν φαίνεται. Ιδια λίστα
-// (BOTTOM_NAV) με τη σελίδα· το CSS την κρύβει πάνω από τα 768, όπως και εκεί.
+// (shell/BottomNav.tsx) με τη σελίδα· το CSS την κρύβει πάνω από τα 768, όπως και εκεί.
 function BenchBottomNav() {
   return (
-    <nav className="bottom-nav" aria-label="Κύρια πλοήγηση">
-      {BOTTOM_NAV.map((item, i) => (
-        <button key={item.id} className={`bottom-nav-item ${i === 0 ? 'active' : ''}`} aria-current={i === 0 ? 'page' : undefined}>
-          {item.icon}
-          <span>{item.label}</span>
-        </button>
-      ))}
-    </nav>
+    <BottomNav ids={[BOTTOM_FIXED[0], BOTTOM_FIXED[1], 'finances']} nav="overview" label="Κύρια πλοήγηση" tabName={navLabel}
+      onNav={() => {}} onScan={() => {}} onMore={() => {}} scanLabel="Σάρωση" moreLabel="Περισσότερα"
+      moreTitle="Περισσότερα" moreBadge={false} moreOpen={false} />
   );
 }
 

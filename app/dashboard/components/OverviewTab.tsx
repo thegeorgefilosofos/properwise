@@ -1038,7 +1038,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           μέρα είναι, ενώ κάθε ποσό από κάτω λέει «ως σήμερα». Τώρα: όνομα,
           κατάσταση, η ώρα Ελλάδας και η ενέργεια στη σειρά της. */}
       {/* Οι ενέργειες στο ύψος της ετικέτας, όχι στη μέση της ζώνης (σχέδιο 9). */}
-      <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:16,flexWrap:'wrap',marginBottom:24}}>
+      <div className="ov-hero-row" style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:16,marginBottom:24}}>
         <div className="ov-hero-col" style={{minWidth:0}}>
           {/* ═══ ΤΟ ΠΡΩΤΟ ΝΟΥΜΕΡΟ ΔΕΝ ΕΙΝΑΙ ΦΟΡΟΣ ΚΑΙ ΔΕΝ ΕΠΑΝΑΛΑΜΒΑΝΕΤΑΙ (feedback χρήστη #1, 23/11/2026) ═══
               Η κορυφή έδειχνε στο πρώτο ακίνητο τον φόρο (ενοικίων ή ΕΝΦΙΑ) με
@@ -1071,7 +1071,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
                 <span style={{fontFamily:T.font.sans,fontSize:'var(--fs-md)',fontWeight:600,color:'var(--text-primary)'}}>{EO ? EO.hero.rentMissing : 'Λείπει το μίσθωμα'}</span>
                 <Btn variant="secondary" onClick={()=>onNavigate('edit-rent')}>{EO ? EO.hero.addRent : 'Πρόσθεσε μίσθωμα'}</Btn>
               </div>
-            : heroIsNet && <div className="ov-hero-num" style={{fontFamily:T.font.num,fontSize:'clamp(28px,calc(7vw / var(--zoom, 1)),40px)',fontWeight:700,letterSpacing:'-0.02em',color:'var(--text-primary)',fontVariantNumeric:'tabular-nums',lineHeight:1.15}}>{moneyGap
+            : heroIsNet && <div className="ov-hero-num" style={{marginTop:4,fontFamily:T.font.num,fontSize:'clamp(28px,calc(7vw / var(--zoom, 1)),40px)',fontWeight:700,letterSpacing:'-0.02em',color:'var(--text-primary)',fontVariantNumeric:'tabular-nums',lineHeight:1.15}}>{moneyGap
             ? <span style={{fontFamily:T.font.sans,fontSize:'var(--fs-md)',fontWeight:600,color:'var(--text-secondary)',letterSpacing:0}}>{EO ? EO.hero.notLoaded : 'Δεν φορτώθηκε'}</span>
             : <span data-fact="net-year" data-fact-value={fmtEur(heroValue)}>{(EO ? EO.f.fe : fmtEur)(heroValue)}</span>}</div>}
           {/* ΤΑ ΜΕΡΗ ΤΟΥ ΚΑΘΑΡΟΥ ΩΣ ΛΙΣΤΑ, ΟΧΙ ΩΣ ΠΡΑΞΗ ΣΕ ΜΙΑ ΓΡΑΜΜΗ (οδηγία
@@ -1155,12 +1155,12 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
         {/* ΕΝΑ ΕΙΚΟΝΙΔΙΟ ΓΙΑ ΤΗ ΣΑΡΩΣΗ (κριτική σχεδίασης r3): η φωτογραφική μηχανή
             της πλαϊνής μπάρας, όχι πλαίσιο σάρωσης εδώ και μηχανή εκεί. */}
         {onScanFile && (
-          <input ref={scanPickRef} type="file" accept={SCAN_ACCEPT} hidden data-scan-pick aria-label={EO ? EO.hero.scan : 'Σάρωσε έγγραφο'}
+          <input ref={scanPickRef} type="file" accept={SCAN_ACCEPT} hidden data-scan-pick aria-label={EO ? EO.hero.scan : 'Σάρωση εγγράφου'}
             onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onScanFile(f); }} />
         )}
-        <Btn variant="secondary" className="tour-scan" onClick={()=>{ if (onScanFile && scanPickRef.current) scanPickRef.current.click(); else onNavigate('scan'); }}>
+        <Btn variant="secondary" className="tour-scan" onClick={()=>onNavigate('scan')}>
           <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-          {EO ? EO.hero.scan : 'Σάρωσε έγγραφο'}
+          {EO ? EO.hero.scan : 'Σάρωση εγγράφου'}
         </Btn>
         {/* ΤΟ PDF ΚΑΙ ΤΑ ΣΤΟΙΧΕΙΑ ΣΤΟ «⋯» (αξιολόγηση «πιο απλό», 29/11/2026). Η
             «Αναφορά σε PDF» ήταν δεύτερο κουμπί με κείμενο δίπλα στο κύριο· η

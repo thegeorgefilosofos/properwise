@@ -213,8 +213,11 @@ const TASKS = [
   {
     id: 'accountant', name: 'Στείλε το αρχείο στον λογιστή', cap: 3,
     run: async ({ page, tap, device }) => {
-      const nav = device.id === 'phone' ? page.locator('.bottom-nav') : page.locator('.app-sidebar');
-      await tap(nav.getByRole('button', { name: 'Λογιστική' }), device.id === 'phone' ? '«Λογιστική» (κάτω μπάρα)' : '«Λογιστική» (πλαϊνή μπάρα)');
+      // ΣΤΟ ΤΗΛΕΦΩΝΟ ΑΠΟ ΤΑ «ΠΕΡΙΣΣΟΤΕΡΑ» (10/12/2026). Η κάτω μπάρα έχει πέντε
+      // θέσεις με τη Σάρωση στη μέση (shell/BottomNav.tsx)· η Λογιστική ζει στο
+      // φύλλο. Ενα πάτημα παραπάνω, μέσα στο ταβάνι των τριών.
+      if (device.id === 'phone') await tap(page.locator('.bottom-nav').getByRole('button', { name: /^Περισσότερα/ }), '«Περισσότερα» (κάτω μπάρα)');
+      await tap(page.locator('.app-sidebar').getByRole('button', { name: 'Λογιστική' }), device.id === 'phone' ? '«Λογιστική» (φύλλο)' : '«Λογιστική» (πλαϊνή μπάρα)');
       await tap(page.getByRole('button', { name: 'Αποστολή στον λογιστή', exact: true }), '«Αποστολή στον λογιστή» στο πακέτο');
     },
     // ΤΕΛΟΣ ΕΔΩ ΕΙΝΑΙ «Η ΑΠΟΣΤΟΛΗ ΞΕΚΙΝΗΣΕ ΧΩΡΙΣ ΑΛΛΟ ΠΑΤΗΜΑ». Το εξώφυλλο PDF του
@@ -225,8 +228,12 @@ const TASKS = [
   },
   {
     id: 'upload', name: 'Ανέβασε λογαριασμό ή απόδειξη', cap: 3,
-    run: async ({ page, tap, pick }) => {
-      await pick(page.locator('.app-content .tour-scan'), '«Σάρωσε έγγραφο» (αρχική)');
+    run: async ({ page, tap, pick, device }) => {
+      // ΜΙΑ ΣΑΡΩΣΗ ΑΝΑ ΟΘΟΝΗ (10/12/2026): στο τηλέφωνο η μεσαία θέση της κάτω
+      // μπάρας, στον υπολογιστή το κουμπί της πλαϊνής μπάρας. Και τα δύο ανοίγουν
+      // κατευθείαν το παράθυρο αρχείων (openScan), όπως το κουμπί της αρχικής.
+      await pick(device.id === 'phone' ? page.locator('.bottom-nav [data-scan]') : page.locator('.app-sidebar .quick-add-btn'),
+        device.id === 'phone' ? '«Σάρωση» (κάτω μπάρα)' : '«Σάρωση εγγράφου» (πλαϊνή μπάρα)');
       await tap(page.getByRole('button', { name: 'Καταχώρηση' }), '«Καταχώρηση» μετά τον έλεγχο');
     },
     done: async ({ page }) => page.getByText('Καταχωρήθηκε', { exact: true }).first().waitFor({ timeout: 15000 }).then(() => true),
@@ -295,14 +302,18 @@ TASKS.push(
     done: async ({ page }) => page.getByRole('list', { name: 'Τα πρώτα παραστατικά' }).waitFor({ timeout: 8000 }).then(() => true),
   },
   {
-    // myDATA ΓΙΑ ΟΠΟΙΟΝ ΕΧΕΙ ΗΔΗ ΑΚΙΝΗΤΑ: Δαπάνες, Εισερχόμενα, «Σύνδεση». ΠΡΙΝ 6
-    // (με «Έλεγχος σύνδεσης» και «Σύνδεση και άντληση» σε δύο οθόνες). Τώρα 5.
+    // myDATA ΓΙΑ ΟΠΟΙΟΝ ΕΧΕΙ ΗΔΗ ΑΚΙΝΗΤΑ: Δαπάνες, Εισερχόμενα και η φόρμα ανοιχτή. ΠΡΙΝ 6
+    // (με «Έλεγχος σύνδεσης» και «Σύνδεση και άντληση» σε δύο οθόνες), μετά 5, τώρα 4.
     id: 'mydata', name: 'Σύνδεσε το myDATA (από τις Δαπάνες)', cap: 5,
     run: async ({ page, tap, device }) => {
-      const nav = device.id === 'phone' ? page.locator('.bottom-nav') : page.locator('.app-sidebar');
+      // ΣΤΟ ΤΗΛΕΦΩΝΟ, ΜΕ ΒΡΑΧΥΧΡΟΝΙΑ: η τέταρτη θέση της κάτω μπάρας είναι οι
+      // Επισκέπτες (shell/nav.tsx, peopleTab) και οι Δαπάνες ζουν στο φύλλο.
+      const bn = page.locator('.bottom-nav').getByRole('button', { name: 'Δαπάνες' });
+      if (device.id === 'phone' && !(await bn.isVisible().catch(() => false))) await tap(page.locator('.bottom-nav').getByRole('button', { name: /^Περισσότερα/ }), '«Περισσότερα» (κάτω μπάρα)');
+      const nav = device.id === 'phone' && await bn.isVisible().catch(() => false) ? page.locator('.bottom-nav') : page.locator('.app-sidebar');
       await tap(nav.getByRole('button', { name: 'Δαπάνες' }), '«Δαπάνες»');
       await tap(page.getByText('Εισερχόμενα', { exact: false }), '«Εισερχόμενα»');
-      await tap(page.locator('section[aria-label="Σύνδεση myDATA"]').getByRole('button', { name: 'Σύνδεση', exact: true }), '«Σύνδεση» (κάρτα myDATA)');
+      // Η ΦΟΡΜΑ ΕΙΝΑΙ ΗΔΗ ΑΝΟΙΧΤΗ (10/12/2026): το «Σύνδεση» της κάρτας έφυγε.
       await page.getByLabel('Όνομα χρήστη ΑΑΔΕ').fill('properwise-demo');
       await page.getByLabel('Κωδικός API (κλειδί εισόδου)').fill('x'.repeat(32));
       await tap(page.getByText(/^Συναινώ ρητά/), 'τικ ρητής συναίνεσης (υγεία)');
