@@ -31,6 +31,11 @@ export interface ReadyItem {
   fix: ReadyFix;
   /** Το ακίνητο του βήματος, όταν αφορά ένα. */
   propertyId?: string;
+  /**
+   * Η πλήρης φράση, με το όνομα του ακινήτου, όταν η ετικέτα το παραλείπει
+   * επειδή το λέει η ομάδα. Για τον αναγνώστη οθόνης, που ακούει το βήμα μόνο του.
+   */
+  aria?: string;
 }
 
 export interface ReadyProperty {
@@ -67,6 +72,21 @@ export interface YearReady {
   items: ReadyItem[];
   /** Η μία γραμμή της οθόνης. */
   headline: string;
+  /** Πόσα ακίνητα έχουν κλείσει τα δικά τους βήματα (ενοίκια, ΑΤΑΚ). */
+  propsReady: number;
+  propsTotal: number;
+  /**
+   * ΜΟΝΟ με πάνω από ένα ακίνητο: όλα τα βήματα ανά ακίνητο και στο τέλος τα
+   * κοινά (δαπάνες, δικαιολογητικά, myDATA) σε ομάδα χωρίς ακίνητο. Οι
+   * ετικέτες εδώ δεν ξαναλένε το όνομα του ακινήτου· το λέει η ομάδα.
+   */
+  groups?: ReadyGroup[];
+}
+
+export interface ReadyGroup {
+  propertyId?: string;
+  name: string;
+  items: ReadyItem[];
 }
 
 /**
@@ -84,6 +104,12 @@ export interface YearReadyEn {
   mydata: string;
   ready: (year: number) => string;
   steps: (n: number) => string;
+  /** «4 of 6 properties ready for your accountant», με τα κοινά βήματα όταν μένουν. */
+  props: (ready: number, total: number, common: number) => string;
+  addRentShort: string;
+  monthsUnpaidShort: (n: number) => string;
+  e9Short: string;
+  commonGroup: string;
 }
 
 /** Τα βήματα που φαίνονται. Περισσότερα γίνονται λίστα που δεν διαβάζεται. */
@@ -127,14 +153,18 @@ export function yearReady(input: YearReadyInput, en?: YearReadyEn): YearReady {
   const { year, throughMonth, properties } = input;
   if (!properties.length) {
     return {
-      done: 0, total: 0, ratio: 0, ready: false, headline: en ? en.firstProperty : 'Πρόσθεσε το πρώτο σου ακίνητο',
-      items: [{ key: 'no_properties', label: en ? en.firstProperty : 'Πρόσθεσε το πρώτο σου ακίνητο', fix: 'property' }],
+      done: 0, total: 0, ratio: 0, ready: false, propsReady: 0, propsTotal: 0, headline: en ? en.firstProperty : 'Πρόσθεσε το πρώτο ακίνητο',
+      items: [{ key: 'no_properties', label: en ? en.firstProperty : 'Πρόσθεσε το πρώτο ακίνητο', fix: 'property' }],
     };
   }
 
   let total = 0, done = 0;
   const rentItems: (ReadyItem & { weight: number })[] = [];
   const later: ReadyItem[] = [];
+  /** Τα βήματα κάθε ακινήτου, με ετικέτα χωρίς το όνομά του (για τις ομάδες). */
+  const own = new Map<string, ReadyItem[]>();
+  const ownPush = (id: string, i: ReadyItem) => own.set(id, [...(own.get(id) ?? []), i]);
+  const common: ReadyItem[] = [];
 
   // ── Ενοίκια, ένας έλεγχος ανά μισθωμένο ακίνητο ──────────────────────────
   for (const p of properties) {
@@ -142,9 +172,13 @@ export function yearReady(input: YearReadyInput, en?: YearReadyEn): YearReady {
     total++;
     const missing = missingRentMonths(p, throughMonth);
     if (missing === 0) { done++; continue; }
-    rentItems.push(missing < 0
-      ? { key: `rent:${p.id}`, label: en ? en.addRent(p.name) : `${p.name}: πρόσθεσε τα ενοίκια`, fix: 'rent', propertyId: p.id, weight: 13 }
-      : { key: `rent:${p.id}`, label: en ? en.monthsUnpaid(p.name, missing) : `${p.name}: ${plural(missing, 'μήνας', 'μήνες')} χωρίς είσπραξη`, fix: 'rent', propertyId: p.id, weight: missing });
+    const full = missing < 0
+      ? (en ? en.addRent(p.name) : `${p.name}: πρόσθεσε τα ενοίκια`)
+      : (en ? en.monthsUnpaid(p.name, missing) : `${p.name}: ${plural(missing, 'μήνας', 'μήνες')} χωρίς είσπραξη`);
+    ownPush(p.id, { key: `rent:${p.id}`, fix: 'rent', propertyId: p.id, aria: full, label: missing < 0
+      ? (en ? en.addRentShort : 'Πρόσθεσε τα ενοίκια')
+      : (en ? en.monthsUnpaidShort(missing) : `${plural(missing, 'μήνας', 'μήνες')} χωρίς είσπραξη`) });
+    rentItems.push({ key: `rent:${p.id}`, label: full, fix: 'rent', propertyId: p.id, weight: missing < 0 ? 13 : missing });
   }
   rentItems.sort((a, b) => b.weight - a.weight);
 
@@ -153,7 +187,8 @@ export function yearReady(input: YearReadyInput, en?: YearReadyEn): YearReady {
     total++;
     const n = input.expenses.filter(e => blank(e.category)).length;
     if (n === 0) done++;
-    else later.push({ key: 'uncategorised', label: en ? en.uncategorised(n) : plural(n, 'δαπάνη χωρίς κατηγορία', 'δαπάνες χωρίς κατηγορία'), fix: 'expenses' });
+    else common.push({ key: 'uncategorised', label: en ? en.uncategorised(n) : plural(n, 'δαπάνη χωρίς κατηγορία', 'δαπάνες χωρίς κατηγορία'), fix: 'expenses' });
+    if (n > 0) later.push({ key: 'uncategorised', label: en ? en.uncategorised(n) : plural(n, 'δαπάνη χωρίς κατηγορία', 'δαπάνες χωρίς κατηγορία'), fix: 'expenses' });
   }
 
   // ── Δικαιολογητικά ──────────────────────────────────────────────────────
@@ -161,13 +196,20 @@ export function yearReady(input: YearReadyInput, en?: YearReadyEn): YearReady {
     if (OWN_CHECKS.has(d.id)) continue;
     total++;
     if (d.done) done++;
-    else later.push({ key: `doc:${d.id}`, label: (en && en.doc(d.id)) || d.title, fix: 'documents' });
+    else {
+      const item: ReadyItem = { key: `doc:${d.id}`, label: (en && en.doc(d.id)) || d.title, fix: 'documents' };
+      later.push(item); common.push(item);
+    }
   }
 
   // ── Ε9: ΑΤΑΚ σε κάθε ακίνητο ────────────────────────────────────────────
   if (properties.every(p => p.atak !== undefined)) {
     total++;
     const without = properties.filter(p => blank(p.atak));
+    for (const p of without) {
+      const label = en ? en.e9Short : 'Φέρε το Ε9: λείπει το ΑΤΑΚ';
+      ownPush(p.id, { key: `e9:${p.id}`, label, aria: `${p.name}: ${label}`, fix: 'property', propertyId: p.id });
+    }
     if (!without.length) done++;
     else later.push({
       key: 'e9', label: en ? en.e9(without.length) : `Φέρε το Ε9: λείπει το ΑΤΑΚ σε ${plural(without.length, 'ακίνητο', 'ακίνητα')}`,
@@ -179,17 +221,37 @@ export function yearReady(input: YearReadyInput, en?: YearReadyEn): YearReady {
   if (input.mydata !== undefined) {
     total++;
     if (input.mydata) done++;
-    else later.push({ key: 'mydata', label: en ? en.mydata : 'Σύνδεσε το myDATA μέσω του λογιστή σου', fix: 'mydata' });
+    else {
+      const item: ReadyItem = { key: 'mydata', label: en ? en.mydata : 'Σύνδεσε το myDATA μέσω του λογιστή', fix: 'mydata' };
+      later.push(item); common.push(item);
+    }
   }
 
   const items = [...rentItems.map(({ weight: _w, ...i }) => i), ...later].slice(0, MAX_ITEMS);
   const ready = total > 0 && done === total;
   const left = total - done;
+  const propsTotal = properties.length;
+  const propsReady = properties.filter(p => !own.has(p.id)).length;
+  // ═══ ΜΕ ΠΟΛΛΑ ΑΚΙΝΗΤΑ Η ΦΡΑΣΗ ΜΕΤΡΑ ΑΚΙΝΗΤΑ (κύμα 1) ═════════════════════
+  // Ο πάγκος έξι ακινήτων έγραφε «155 βήματα ως τον λογιστή»: αριθμός που δεν
+  // λέει πόσο κοντά είναι η χρονιά και δεν μετριέται με τίποτα που βλέπει ο
+  // ιδιοκτήτης. Τα ακίνητα τα ξέρει. Ο δακτύλιος κρατά τα βήματα, όπως πριν.
+  const multi = propsTotal > 1;
+  const headline = ready
+    ? (en ? en.ready(year) : `Η χρονιά ${year} είναι έτοιμη για τον λογιστή`)
+    : multi
+      ? (en ? en.props(propsReady, propsTotal, common.length)
+        : `${propsReady} από ${propsTotal} ακίνητα έτοιμα για τον λογιστή${common.length ? ` · ${plural(common.length, 'κοινό βήμα', 'κοινά βήματα')}` : ''}`)
+      : (en ? en.steps(left) : `${plural(left, 'βήμα', 'βήματα')} ως τον λογιστή`);
+  const groups: ReadyGroup[] | undefined = multi
+    ? [
+      ...properties.filter(p => own.has(p.id)).map(p => ({ propertyId: p.id, name: p.name, items: own.get(p.id) as ReadyItem[] })),
+      ...(common.length ? [{ name: en ? en.commonGroup : 'Για όλα τα ακίνητα', items: common }] : []),
+    ]
+    : undefined;
   return {
-    done, total, ready, items,
+    done, total, ready, items, headline, propsReady, propsTotal,
+    ...(groups ? { groups } : {}),
     ratio: total > 0 ? done / total : 0,
-    headline: ready
-      ? (en ? en.ready(year) : `Η χρονιά ${year} είναι έτοιμη για τον λογιστή`)
-      : (en ? en.steps(left) : `${plural(left, 'βήμα', 'βήματα')} ως τον λογιστή`),
   };
 }

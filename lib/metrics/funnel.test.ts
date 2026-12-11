@@ -39,7 +39,7 @@ ok('άγνωστη αφετηρία γίνεται app', paidProps('x' as unknow
   const redeem = readFileSync('lib/reminders/payRedeem.ts', 'utf8');
   ok('το «Πλήρωσα» της υπενθύμισης γράφεται από τον διακομιστή', redeem.includes("rpc('log_event_for'") && redeem.includes('PRODUCT_EVENTS.paid_marked') && redeem.includes("paidProps('reminder')"));
   const cal = readFileSync('app/dashboard/components/TabCalendar.tsx', 'utf8');
-  ok('το «Πλήρωσα» της εφαρμογής γράφεται σε όλα τα σημεία', (cal.match(/PRODUCT_EVENTS\.paid_marked, paidProps\('app'\)/g) ?? []).length === 3);
+  ok('το «Πλήρωσα» της εφαρμογής γράφεται σε όλα τα σημεία', (cal.match(/PRODUCT_EVENTS\.paid_marked, paidProps\('app'\)/g) ?? []).length === 4); // κύμα 1: και η παράγωγη προθεσμία
 }
 
 // ── 3. ΑΝΑΓΝΩΣΗ ────────────────────────────────────────────────────────────
