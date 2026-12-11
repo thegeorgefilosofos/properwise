@@ -573,6 +573,7 @@ export const TENANTS_EN = {
     empty: ['No repair requests yet', 'When the tenant sends a request from the tenant portal, it appears here.'],
     resolved: (date: string) => ` · resolved ${date}`,
     photoAlt: 'Photo of the fault',
+    photosUnreachable: 'The photos of this request were sent through a link that was revoked and stay hidden until the next app update.',
     assignedTo: 'Assigned to: ',
     contractor: 'Contractor or technician',
     contractorHint: 'For example: plumber’s name',
