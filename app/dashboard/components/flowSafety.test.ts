@@ -116,7 +116,8 @@ const body = (src: string, start: string, end: string): string => {
   ok('6: στο άνοιγμα καθαρίζονται μόνο τα αποθηκευμένα', /draftStore\.prune\(draftKey, d => d\.status !== 'saved'\)/.test(src))
   ok('6: τα αποτυχημένα ανοίγουν την κάρτα για να φανούν', /useState\(\(\) => draftStore\.get\(draftKey\)\.some\(d => d\.status !== 'saved'\)\)/.test(src))
   // κυριολεκτικό-πρότυπο: ψάχνουμε το κείμενο του κώδικα.
-  ok('B: το μήνυμα λέει «Ξεκίνησε η λήψη»', src.includes('Ξεκίνησε η λήψη ${r.ok} αρχείων'))
+  // Ουδέτερη φωνή (απόφαση ιδιοκτήτη 11/12/2026): η πρόταση λέει τι έγινε, όχι τι να κάνει ο χρήστης.
+  ok('B: το μήνυμα λέει «Η λήψη … ξεκίνησε»', src.includes('Η λήψη ${r.ok} αρχείων ξεκίνησε'))
   const bulk = body(src, 'const bulkDownload', '/* ──')
   ok('3: η μαζική λήψη δεν ανοίγει παράθυρο ανά αρχείο', bulk.length > 0 && !/window\.open/.test(bulk) && /downloadInTurn\(/.test(bulk))
   ok('6: η σάρωση που πετά δεν μένει «σε εξέλιξη»', /try \{ r = await scanFile\(d\.file\); \} catch/.test(src))
