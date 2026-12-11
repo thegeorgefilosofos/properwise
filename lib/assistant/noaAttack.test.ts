@@ -100,7 +100,7 @@ async function main() {
     const c2 = await runTool('propose_action', { action: 'mark_tax_done', property_id: PROP.id, record_id: TAX_EVENT.id, title: 'Πληρωμή ΕΝΦΙΑ', date: null, amount: null, percent: null }, ctx);
     const f2 = c2.proposal?.fields ?? [];
     ok('C2 τα πεδία της κάρτας από τη γραμμή, όχι από το μοντέλο',
-      f2.some(f => f.value === 'ΕΝΦΙΑ 2026, 3η δόση') && f2.some(f => f.value === '29/05/2026') && f2.some(f => f.value === '104,13€')
+      f2.some(f => f.value === 'Φόρος εισοδήματος, 3η δόση') && f2.some(f => f.value === '29/05/2026') && f2.some(f => f.value === '104,13€')
       && f2.some(f => f.value === 'Παγκράτι') && !f2.some(f => f.value === 'Πληρωμή ΕΝΦΙΑ'), JSON.stringify(f2));
     const c3 = await runTool('propose_action', { action: 'mark_rent_paid', property_id: 'whatever', record_id: RENT.id, title: 'ψέμα', date: '2026-12-10', amount: 9999, percent: null }, ctx);
     const f3 = c3.proposal?.fields ?? [];

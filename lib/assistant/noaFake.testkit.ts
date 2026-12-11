@@ -18,7 +18,7 @@ export const PROP: Row = {
   status: null, status_detail: null, rental_mode: null, client_id: null,
 };
 export const RENT: Row = { id: 'bbbbbbbb-0000-4000-8000-000000000002', user_id: 'u1', property_id: PROP.id, period_year: 2026, period_month: 11, amount: 650, paid: false, due_date: '2026-11-01' };
-export const TAX_EVENT: Row = { id: 'cccccccc-0000-4000-8000-000000000003', user_id: 'u1', property_id: PROP.id, title: 'ΕΝΦΙΑ 2026, 3η δόση', event_date: '2026-05-29', amount: 104.13, category: 'tax', status: 'pending' };
+export const TAX_EVENT: Row = { id: 'cccccccc-0000-4000-8000-000000000003', user_id: 'u1', property_id: PROP.id, title: 'Φόρος εισοδήματος, 3η δόση', event_date: '2026-05-29', amount: 104.13, category: 'tax', status: 'pending' };
 export const OTHER_EXPENSE: Row = { id: 'dddddddd-0000-4000-8000-000000000004', user_id: 'u2', property_id: 'zzzz', description: 'ξένη', amount: 10 };
 
 export function fakeDb(extra: Record<string, Row[]> = {}) {
