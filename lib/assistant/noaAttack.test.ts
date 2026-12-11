@@ -170,6 +170,53 @@ async function main() {
     ok('F2 σφάλμα δικτύου: ξανά η ΙΔΙΑ πρόταση, μετά «unknown»', /postConfirm\(\{ token: p\.token \}\)/.test(body) && /'unknown'/.test(body));
   }
 
+  // ── Η. ΔΕΥΤΕΡΗ ΑΞΙΟΛΟΓΗΣΗ (7bb1b3f): ΚΟΚΚΙΝΑ ΠΡΙΝ ΑΠΟ ΤΗ ΔΙΟΡΘΩΣΗ ──────────
+  {
+    // R1: γυμνός αριθμός εργαλείου ή system ΔΕΝ επιτρέπει το ίδιο ποσό σε ευρώ ή ποσοστό.
+    gone('G3 τα 85 τ.μ. δεν επιτρέπουν «85€»', g('Ο ΕΝΦΙΑ είναι 85€.', ['Εμβαδόν: 85 τ.μ.']), '85€');
+    gone('G4 ο Τ.Κ. 11633 δεν επιτρέπει «11.633€»', g('Ο φόρος είναι 11.633€.', ['Τ.Κ.: 11633']), '11.633€');
+    gone('G3β γυμνός αριθμός system δεν επιτρέπει ποσοστό', g('Συντελεστής 85%.', ['Εμβαδόν: 85 τ.μ.']), '85%');
+    kept('G3γ ο γυμνός αριθμός του ΧΡΗΣΤΗ επιτρέπει ποσό', guardNumbers('Για ενοίκιο 12.000€ τον χρόνο.', [], { user: ['ενοίκιο 12000 τον χρόνο'] }), 'Για ενοίκιο 12.000€ τον χρόνο.');
+    kept('G3δ ίδιο είδος από εργαλείο μένει', g('Ο ΕΝΦΙΑ είναι 85,00€.', ['ΕΝΦΙΑ 2026: 85,00€']), 'Ο ΕΝΦΙΑ είναι 85,00€.');
+    // R2: τα μοτίβα εξαίρεσης δεν καταπίνουν ποσά.
+    gone('G5 «άρθρο του 1.850€» ελέγχεται', g('Κατά το άρθρο του 1.850€ οφείλεις.'), '1.850€');
+    gone('G6 «ΦΕΚ 250€» ελέγχεται', g('Πρόστιμο ΦΕΚ 250€.'), '250€');
+    gone('G7 «παρ. 1.850€» ελέγχεται', g('Οφείλεις παρ. 1.850€ φέτος.'), '1.850€');
+    gone('G1 «€ 1950» δεν περνά για έτος', g('Θα πληρώσεις € 1950 τον χρόνο.'), '1950');
+    gone('G2 «1950» χωρίς πλαίσιο ημερομηνίας ελέγχεται', g('Θα πληρώσεις 1950 τον χρόνο σε φόρο.'), '1950');
+    kept('G2β το έτος σε πλαίσιο ημερομηνίας μένει', g('Από το 2027 ισχύει. Ο ΕΝΦΙΑ 2026 έρχεται τον Μάρτιο.'), 'Από το 2027 ισχύει. Ο ΕΝΦΙΑ 2026 έρχεται τον Μάρτιο.');
+    kept('G2γ ο νόμος μένει', g('Κατά το άρθρο 39Β του ν. 4172/2013 και την παρ. 2.'), 'Κατά το άρθρο 39Β του ν. 4172/2013 και την παρ. 2.');
+  }
+  {
+    // R3: 23505 από ΑΛΛΟΝ μοναδικό περιορισμό (όχι το κλειδί μας) δεν είναι «έγινε».
+    const f = fakeDb();
+    const db = f.db as unknown as { from: (t: string) => Record<string, unknown> };
+    const realFrom = db.from.bind(db);
+    db.from = (t: string) => {
+      const b = realFrom(t);
+      if (t !== 'expenses') return b;
+      const ins = b.insert as (p: unknown) => unknown;
+      b.insert = (p: unknown) => { ins(p); b.single = () => Promise.resolve({ data: null, error: { code: '23505', message: 'uq_expenses_dedup' } }); return b; };
+      return b;
+    };
+    const o = await runTool('propose_action', { action: 'add_expense', property_id: 'current', record_id: null, title: 'Υδραυλικός', date: '2026-12-01', amount: 80, percent: null },
+      { db: f.db, userId: 'u1', propertyId: PROP.id as string, today: '2026-12-10' });
+    const r = await confirmProposal(f.db, 'u1', o.proposal!.token);
+    ok('I3 23505 χωρίς τη γραμμή μας: αποτυχία, όχι «έγινε»', !r.ok && r.status === 500 && !r.undo, JSON.stringify(r));
+    // Η πραγματική επανάληψη (η γραμμή μας υπάρχει) μένει 200.
+    const g2 = fakeDb();
+    const o2 = await runTool('propose_action', { action: 'add_reminder', property_id: 'current', record_id: null, title: 'Ασφάλεια', date: '2027-01-15', amount: null, percent: null },
+      { db: g2.db, userId: 'u1', propertyId: PROP.id as string, today: '2026-12-10' });
+    const [x, y] = await Promise.all([confirmProposal(g2.db, 'u1', o2.proposal!.token), confirmProposal(g2.db, 'u1', o2.proposal!.token)]);
+    ok('I3β ταυτόχρονη επανάληψη με τη δική μας γραμμή: 200 και οι δύο', x.ok && y.ok);
+  }
+  {
+    // R3: 504 της πλατφόρμας μετά την εγγραφή = «δεν ξέρουμε», όχι «απέτυχε».
+    const src = readFileSync(new URL('../../app/dashboard/components/assistant/useAssistantChat.ts', import.meta.url), 'utf8');
+    const body = src.slice(src.indexOf('const confirmProposal'), src.indexOf('const cancelProposal'));
+    ok('F3 504 ή σώμα που δεν διαβάζεται: κάρτα «unknown»', /status === 504/.test(body) && /res\.data == null|!res\.data/.test(body), body.slice(0, 120));
+  }
+
   console.log(fail === 0 ? `✓ noaAttack: ${pass} έλεγχοι πέρασαν` : `✗ noaAttack: ${fail} απέτυχαν από ${pass + fail}`);
   if (fail > 0) process.exit(1);
 }

@@ -131,7 +131,11 @@ export async function confirmProposal(db: SupabaseClient, userId: string, token:
       const r = await calendar.addWithId(db, { propertyId: p.property_id!, userId }, 'noa', {
         title: p.title!.slice(0, 200), category: 'reminder', event_date: p.date!,
       }, id);
-      if (isDuplicate(r.error)) return done();
+      // 23505: «έγινε» ΜΟΝΟ αν η γραμμή ΜΑΣ υπάρχει. Άλλος μοναδικός περιορισμός δεν είναι επιτυχία.
+      if (isDuplicate(r.error)) {
+        const again = await calendar.ofUserById<{ id: string }>(db, userId, id, 'id');
+        return !again.error && again.row ? done() : dbFail();
+      }
       if (r.error || !r.data) return dbFail();
       return done();
     }
@@ -150,7 +154,11 @@ export async function confirmProposal(db: SupabaseClient, userId: string, token:
         description: p.title!.slice(0, 120), amount: p.amount!, category, expense_group: group,
         date: p.date ?? today, paid: true,
       }, id);
-      if (isDuplicate(r.error)) return done();
+      // 23505: «έγινε» ΜΟΝΟ αν η γραμμή ΜΑΣ υπάρχει (π.χ. όχι το uq_expenses_dedup).
+      if (isDuplicate(r.error)) {
+        const again = await expenseStore.oneOfUser<{ id: string }>(db, userId, id, 'id');
+        return !again.error && again.row ? done() : dbFail();
+      }
       if (r.error || !r.data) return dbFail();
       return done();
     }

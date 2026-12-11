@@ -156,10 +156,11 @@ export async function runNoa(client: MessagesClient, req: NoaRequest, run: ToolR
   const allowedFrom = [
     ...outcomes.filter(o => !o.isError).map(o => o.text),
     ...(proposal ? proposal.fields.map(f => f.value) : []),
-    ...textOf(req.messages, 'user'), ...textOf(req.messages, 'assistant'),
+    ...textOf(req.messages, 'assistant'),
     ...req.system.map(b => b.text),
   ];
   const foundNothing = outcomes.some(o => o.text === NO_RECORD || o.text.endsWith(`: ${NO_RECORD}`));
-  const guarded = guardNumbers(raw, allowedFrom, { hasCalc: calc.length > 0, foundNothing });
+  // Οι αριθμοί του χρήστη χωριστά: μόνο οι δικοί του γυμνοί αριθμοί επιτρέπουν ποσό.
+  const guarded = guardNumbers(raw, allowedFrom, { hasCalc: calc.length > 0, foundNothing, user: textOf(req.messages, 'user') });
   return { message: final, text: guarded.text, sources, calc, proposal, stripped: guarded.stripped, turns };
 }

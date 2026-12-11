@@ -14,7 +14,7 @@
 // υπήρχε ένα UUID με «8400» μέσα του (αξιολόγηση #744).
 //
 // ΤΑΙΡΙΑΣΜΑ ΑΝΑ ΕΙΔΟΣ: ποσό σε ευρώ μόνο με ποσό σε ευρώ, ποσοστό μόνο με
-// ποσοστό, γυμνός αριθμός με οτιδήποτε της ίδιας τιμής. Το «€5» και το «5€»
+// ποσοστό. Γυμνός αριθμός των πηγών επιτρέπει ποσό μόνο αν τον έγραψε ο χρήστης. Το «€5» και το «5€»
 // είναι το ίδιο ποσό. Η γραφή «1,234.56» διαβάζεται και με τον αγγλικό τρόπο.
 //
 // ΤΙ ΔΕΝ ΑΓΓΙΖΕΤΑΙ ΠΟΤΕ στην απάντηση: ημερομηνίες («15/07/2026», «31 Ιουλίου
@@ -46,10 +46,13 @@ const NOT_AMOUNTS: RegExp[] = [
   /\b\d{1,2}[./]\d{1,2}[./]\d{2,4}\b/g,
   new RegExp(`\\b\\d{1,2}(?:η|ης)?\\s+${MONTHS}(?:\\s+\\d{4})?`, 'gu'),
   new RegExp(`${MONTHS}\\s+\\d{4}`, 'gu'),
-  /(?:ν\.|Ν\.|άρθρ\p{L}*|παρ\.|ΦΕΚ|ΚΥΑ|ΠΟΛ|Α\.|αρ\.|περ\.|εδ\.)\s*[Α-Ωα-ω΄']*\s*\d[\d./]*[Α-Ωα-ωA-Za-z΄]*/gu,
+  // Νόμος, άρθρο, παράγραφος: ΟΧΙ όταν ακολουθεί μονάδα («παρ. 1.850€» είναι ποσό).
+  /(?:ν\.|Ν\.|άρθρ\p{L}*|παρ\.|ΦΕΚ|ΚΥΑ|ΠΟΛ|Α\.|αρ\.|περ\.|εδ\.)\s*[Α-Ωα-ω΄']*\s*\d[\d./]*(?![\d./])[Α-Ωα-ωA-Za-z΄]*(?!\s?(?:€|%|ευρώ))/gu,
   /\b\d+\/\d{4}\b/g,
   /\b\d+(?:η|ης|ος|ου|ο|ων|ες|οι)(?!\p{L})/gu,
-  /(?<![\d.,€])\b(?:19|20)\d{2}\b(?![.,]\d|\s?(?:€|%|ευρώ))/g,
+  // Σκέτο έτος ΜΟΝΟ σε πλαίσιο ημερομηνίας («το 2027», «ΕΝΦΙΑ 2026», «χρήση 2025»).
+  // Το «Θα πληρώσεις 1950 τον χρόνο» και το «€ 1950» ελέγχονται κανονικά.
+  /(?<=(?:^|[\s(«])(?:το|του|τον|της|τη|την|στο|στον|στη|στην|στις|έτος|έτους|έτη|χρήση|χρήσης|από|έως|ως|μέχρι|για|εισοδήματα|εισοδημάτων|δήλωση|δηλώσεις|ΕΝΦΙΑ|Ε1|Ε2|Ε9|φορολογικό|φορολογικού|in|of|since|until|year)\s)(?:19|20)\d{2}\b(?![.,]\d|\s?(?:€|%|ευρώ))/giu,
 ];
 const MASK = '\u0000';
 const mask = (t: string) => NOT_AMOUNTS.reduce((s, re) => s.replace(re, m => MASK.repeat(m.length)), t);
@@ -83,12 +86,17 @@ export function numbersIn(text: string): Map<Kind, Set<string>> {
   return pool;
 }
 
-function allowed(kind: Kind, values: number[], pool: Map<Kind, Set<string>>): boolean {
-  const has = (k: Kind) => values.some(v => pool.get(k)!.has(key(v)));
+type Pool = Map<Kind | 'userPlain', Set<string>>;
+const emptyPool = (): Pool => new Map([['money', new Set()], ['pct', new Set()], ['plain', new Set()], ['userPlain', new Set()]]);
+
+function allowed(kind: Kind, values: number[], pool: Pool): boolean {
+  const has = (k: Kind | 'userPlain') => values.some(v => pool.get(k)!.has(key(v)));
   // Γυμνός αριθμός στην απάντηση: φτάνει να υπάρχει η τιμή, σε όποιο είδος.
-  if (kind === 'plain') return has('plain') || has('money') || has('pct');
-  // Ποσό ή ποσοστό: ίδιο είδος, ή γυμνός αριθμός των πηγών (ο χρήστης γράφει «12000»).
-  return has(kind) || has('plain');
+  if (kind === 'plain') return has('plain') || has('money') || has('pct') || has('userPlain');
+  // Ποσό ή ποσοστό: ΙΔΙΟ είδος στις πηγές. Ο γυμνός αριθμός μετρά μόνο όταν τον
+  // έγραψε ο ίδιος ο χρήστης («ενοίκιο 12000»): τα «85 τ.μ.» ενός εργαλείου ή ο
+  // Τ.Κ. 11633 του system δεν επιτρέπουν «85€» ή «11.633€» (αξιολόγηση 7bb1b3f).
+  return has(kind) || has('userPlain');
 }
 
 export interface GuardResult {
@@ -103,6 +111,8 @@ export interface GuardOptions {
   hasCalc?: boolean;
   /** Ενα εργαλείο κλήθηκε και δεν βρήκε εγγραφή. */
   foundNothing?: boolean;
+  /** Τα μηνύματα του χρήστη: μόνο οι δικοί του γυμνοί αριθμοί επιτρέπουν ποσό ή ποσοστό. */
+  user?: readonly string[];
 }
 
 /**
@@ -112,8 +122,9 @@ export interface GuardOptions {
  */
 export function guardNumbers(text: string, sources: readonly string[], opts: boolean | GuardOptions = {}): GuardResult {
   const o: GuardOptions = typeof opts === 'boolean' ? { hasCalc: opts } : opts;
-  const pool = new Map<Kind, Set<string>>([['money', new Set()], ['pct', new Set()], ['plain', new Set()]]);
+  const pool = emptyPool();
   for (const s of sources) for (const [k, set] of numbersIn(s)) for (const v of set) pool.get(k)!.add(v);
+  for (const s of o.user ?? []) for (const [k, set] of numbersIn(s)) for (const v of set) pool.get(k === 'plain' ? 'userPlain' : k)!.add(v);
   const stripped: string[] = [];
   const parts: string[] = [];
   let last = 0;
@@ -135,7 +146,7 @@ export function guardNumbers(text: string, sources: readonly string[], opts: boo
   return { text: out, stripped };
 }
 
-function scrub(segment: string, pool: Map<Kind, Set<string>>, stripped: string[]): string {
+function scrub(segment: string, pool: Pool, stripped: string[]): string {
   const masked = mask(segment);
   let out = '';
   let last = 0;

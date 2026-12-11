@@ -402,7 +402,7 @@ export function useAssistantChat({
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
     });
     const data = await res.json().catch(() => null) as { ok?: boolean; message?: string; error?: string; undo?: string | null; draft?: string | null } | null;
-    return { ok: res.ok && !!data?.ok, data };
+    return { ok: res.ok && !!data?.ok, data, status: res.status };
   };
   const confirmProposal = async (i: number) => {
     const p = msgs[i]?.proposal;
@@ -416,7 +416,9 @@ export function useAssistantChat({
     for (let attempt = 0; attempt < 2 && !res; attempt++) {
       try { res = await postConfirm({ token: p.token }); } catch { /* ξανά, με την ίδια πρόταση */ }
     }
-    if (!res) {
+    // Κανένα σώμα, ή 504 της πλατφόρμας (η συνάρτηση μπορεί να έγραψε πριν κοπεί):
+    // δεν ξέρουμε αν έγινε. «unknown», όχι «failed».
+    if (!res || res.status === 504 || res.data == null) {
       setMsgs(m => [...withProposalState(m, i, 'unknown'), { role: 'assistant', text: CONFIRM_WORDS.unknown }]);
       return;
     }
