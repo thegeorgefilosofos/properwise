@@ -46,7 +46,7 @@ import {
   TENANT_FIELDS,
   missingCritical,
 } from '@/lib/property/fields';
-import { photosKey, signMaintenancePhotos, PHOTOS_UNREACHABLE_SAY } from '@/lib/maintenance/photos';
+import { photosKey, signMaintenancePhotos, PHOTOS_MISSING_SAY } from '@/lib/maintenance/photos';
 import { whatsappLink, viberLink } from '@/lib/clients/messages';
 import { normalizePhone } from '@/lib/clients/clients';
 import {
@@ -893,7 +893,7 @@ export function MaintenanceView({ tenant, propertyId, userId, requests, others, 
                     </div>
                   )}
                   {(unsigned[m.id]??0)>0&&(
-                    <div style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.sans, lineHeight:1.5, marginBottom:12 }}>{W?W.photosUnreachable:PHOTOS_UNREACHABLE_SAY}</div>
+                    <div style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.sans, lineHeight:1.5, marginBottom:12 }}>{W?W.photosMissing:PHOTOS_MISSING_SAY}</div>
                   )}
                   {(m.assignee_name||m.assignee_contact)&&assignFor!==m.id&&(
                     <div style={{ fontSize:12, color:'var(--text-secondary)', fontFamily:T.font.sans, marginBottom:10 }}>

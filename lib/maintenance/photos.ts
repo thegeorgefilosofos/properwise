@@ -51,15 +51,30 @@ export interface SignedPhotos {
   error: string;
   /**
    * id αιτήματος προς πλήθος φωτογραφιών που ΔΕΝ υπογράφηκαν, ενώ η κλήση
-   * πέτυχε. Συμβαίνει με φωτογραφίες συνδέσμου που ανακλήθηκε: ζουν στον
-   * φάκελο του παλιού κουπονιού και η πολιτική ανάγνωσης δεν τον αναγνωρίζει.
+   * πέτυχε. Οποια κι αν είναι η αιτία: αρχείο που σβήστηκε ή φάκελος που η
+   * πολιτική ανάγνωσης δεν αναγνωρίζει.
    */
   unsigned: Record<string, number>;
+  /**
+   * Από τις `unsigned`, όσες ζουν σε φάκελο ΑΛΛΟΥ κουπονιού από το τρέχον.
+   * Μόνο αυτές χρεώνονται σε ανάκληση συνδέσμου. Με το ιστορικό κουπονιών
+   * (20261211160000) υπογράφονται κανονικά· αν μείνουν εδώ, η βάση δεν έχει
+   * ακόμη τη μετανάστευση.
+   */
+  revoked: Record<string, number>;
 }
 
-/** Η ουδέτερη σημείωση στη θέση φωτογραφιών που δεν μπορούν να δειχτούν. */
-export const PHOTOS_UNREACHABLE_SAY =
-  'Οι φωτογραφίες αυτού του αιτήματος στάλθηκαν με σύνδεσμο που ανακλήθηκε και δεν φαίνονται ώσπου να έρθει η επόμενη ενημέρωση.';
+/** Φωτογραφία που δεν υπογράφηκε: το αρχείο λείπει από τον χώρο αποθήκευσης. */
+export const PHOTOS_MISSING_SAY =
+  'Κάποιες φωτογραφίες αυτού του αιτήματος δεν βρέθηκαν στον χώρο αποθήκευσης.';
+
+/**
+ * Φωτογραφία παλιού συνδέσμου που δεν υπογράφηκε. Με το ιστορικό κουπονιών
+ * (20261211160000, μαζί και τα κουπόνια που αποσύρθηκαν νωρίτερα) δεν
+ * αναμένεται· αν φανεί, η πρόταση λέει μόνο τι συνέβη.
+ */
+export const PHOTOS_REVOKED_SAY =
+  'Κάποιες φωτογραφίες αυτού του αιτήματος στάλθηκαν με σύνδεσμο που ανακλήθηκε και δεν φορτώθηκαν.';
 
 /**
  * Προσωρινά URL ανά αίτημα (id προς λίστα). Μία κλήση δικτύου για όλες τις
@@ -82,24 +97,29 @@ export const PHOTOS_UNREACHABLE_SAY =
 export async function signMaintenancePhotos(
   supabase: SupabaseClient,
   list: PhotoRequest[],
+  /** Το τρέχον κουπόνι της πύλης, όταν η οθόνη το ξέρει. Χωρίς αυτό, καμία φωτογραφία δεν χρεώνεται σε ανάκληση. */
+  currentToken?: string | null,
 ): Promise<SignedPhotos> {
   const items: { id: string; path: string }[] = [];
   for (const r of list) {
     if (!Array.isArray(r.photos)) continue;
     for (const ph of r.photos) { if (ph) items.push({ id: r.id, path: maintPhotoPath(ph) }); }
   }
-  if (items.length === 0) return { map: {}, error: '', unsigned: {} };
+  if (items.length === 0) return { map: {}, error: '', unsigned: {}, revoked: {} };
   const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(items.map(i => i.path), SIGN_SECONDS);
   if (error || !data) {
     console.error('[signMaintenancePhotos] οι φωτογραφίες δεν υπογράφηκαν:', error);
-    return { map: {}, error: failed('Οι φωτογραφίες των βλαβών δεν φορτώθηκαν', error), unsigned: {} };
+    return { map: {}, error: failed('Οι φωτογραφίες των βλαβών δεν φορτώθηκαν', error), unsigned: {}, revoked: {} };
   }
   const map: Record<string, string[]> = {};
   const unsigned: Record<string, number> = {};
+  const revoked: Record<string, number> = {};
   data.forEach((d, i) => {
     const id = items[i].id;
-    if (d.signedUrl) (map[id] ||= []).push(d.signedUrl);
-    else unsigned[id] = (unsigned[id] || 0) + 1;
+    if (d.signedUrl) { (map[id] ||= []).push(d.signedUrl); return; }
+    unsigned[id] = (unsigned[id] || 0) + 1;
+    const folder = items[i].path.split('/')[0];
+    if (currentToken && folder && folder !== currentToken) revoked[id] = (revoked[id] || 0) + 1;
   });
-  return { map, error: '', unsigned };
+  return { map, error: '', unsigned, revoked };
 }

@@ -19,16 +19,17 @@ import type { PortalLinksRow } from '@/lib/supabase/tables';
 import type { DbError } from '@/lib/supabase/writeResult';
 import { readOne, type ReadOneResult } from './read';
 import { siteUrl } from '@/lib/core/site';
+import { contactHref } from '@/lib/portal/records';
 
 const TABLE = 'portal_links';
 
 export type Db = SupabaseClient;
 
 /** Οι στήλες που χρειάζεται κάθε οθόνη που αγγίζει την πύλη. */
-export const LINK_COLUMNS = 'token,payment_link,pin_hash,tenant_id,expires_at';
+export const LINK_COLUMNS = 'token,payment_link,pin_hash,tenant_id,expires_at,contact_shown,contact_kind,contact_value';
 
 export type LinkRow = Pick<PortalLinksRow, 'token' | 'payment_link' | 'pin_hash' | 'tenant_id'>
-  & { expires_at: string | null };
+  & { expires_at: string | null; contact_shown?: boolean | null; contact_kind?: string | null; contact_value?: string | null };
 
 /** Η διεύθυνση που δίνεται στον μισθωτή. Κενό όταν δεν υπάρχει σύνδεσμος. */
 export const portalUrl = (token: string | null | undefined): string =>
@@ -115,15 +116,15 @@ export function rotate(
     .eq('property_id', propertyId).eq('user_id', userId).select('token').single());
 }
 
-// ── ΤΙ ΧΑΝΕΙ Ο ΙΔΙΟΚΤΗΤΗΣ ΜΕ ΤΗΝ ΑΝΑΚΛΗΣΗ, ΩΣΠΟΥ ΝΑ ΕΡΘΕΙ Η ΜΕΤΑΝΑΣΤΕΥΣΗ ──
-// Οι φωτογραφίες βλάβης ζουν στον φάκελο του κουπονιού με το οποίο ανέβηκαν
-// και η πολιτική ανάγνωσης κρίνει από αυτόν τον φάκελο. Με νέο κουπόνι, οι
-// παλιές παύουν να υπογράφονται. Η οριστική λύση είναι μετανάστευση (πύλη
-// ενοικιαστή, φάση 2)· ως τότε η επιβεβαίωση το λέει καθαρά, από εδώ μόνο.
+// ── ΤΙ ΚΡΑΤΑ Ο ΙΔΙΟΚΤΗΤΗΣ ΜΕΤΑ ΤΗΝ ΑΝΑΚΛΗΣΗ ──────────────────────────────
+// Οι φωτογραφίες βλάβης ζουν στον φάκελο του κουπονιού με το οποίο ανέβηκαν.
+// Από το 20261211160000 (αξιολόγηση #749, F1) η πολιτική ανάγνωσης δέχεται και
+// τα αποσυρμένα κουπόνια του ίδιου χρήστη (`portal_token_history`), οπότε οι
+// παλιές φωτογραφίες μένουν ορατές μετά την ανάκληση.
 
 /** Η πρόταση της επιβεβαίωσης για τις φωτογραφίες του παλιού συνδέσμου. */
 export const REVOKE_PHOTOS_SAY =
-  'Οι φωτογραφίες βλαβών που στάλθηκαν με τον τωρινό σύνδεσμο παύουν να φαίνονται εδώ ώσπου να έρθει η επόμενη ενημέρωση της εφαρμογής. Τα αιτήματα μένουν.';
+  'Τα αιτήματα και οι φωτογραφίες βλαβών που στάλθηκαν με τον τωρινό σύνδεσμο μένουν εδώ.';
 
 /** Ολόκληρο το κείμενο της επιβεβαίωσης ανάκλησης. */
 export const REVOKE_CONFIRM_SAY =
@@ -248,4 +249,37 @@ export async function writePin(
   } catch (e) {
     return { result: 'error', error: { message: e instanceof Error ? e.message : 'Σφάλμα δικτύου' } as DbError };
   }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ΤΡΟΠΟΣ ΕΠΙΚΟΙΝΩΝΙΑΣ ΣΤΗΝ ΠΥΛΗ, ΜΟΝΟ ΜΕ ΡΗΤΗ ΕΠΙΛΟΓΗ (20261211160000)
+// ─────────────────────────────────────────────────────────────────────────
+// Ο ιδιοκτήτης γράφει ΕΔΩ το τηλέφωνο ή το email που θέλει να δει ο
+// ενοικιαστής· τίποτα δεν διαβάζεται από το προφίλ του. Κλειστό, η τιμή μένει
+// για την επόμενη φορά και η `get_portal_data` δεν τη στέλνει καθόλου.
+// ═══════════════════════════════════════════════════════════════════════════
+
+export type ContactKind = 'phone' | 'email';
+export interface ContactChoice { shown: boolean; kind: ContactKind; value: string }
+
+/** Ίδιο όριο με το `portal_links_contact_value_len` της βάσης. */
+export const CONTACT_MAX = 120;
+
+export async function saveContact(
+  db: Db, propertyId: string, userId: string, c: ContactChoice,
+): Promise<{ error: DbError | null }> {
+  const value = c.value.trim();
+  if (value.length > CONTACT_MAX) return { error: { message: `Έως ${CONTACT_MAX} χαρακτήρες.` } as DbError };
+  if (c.shown && !value) return { error: { message: 'Για να φαίνεται στην πύλη χρειάζεται τηλέφωνο ή email.' } as DbError };
+  // Ο ΙΔΙΟΣ ΕΛΕΓΧΟΣ ΜΕ ΤΗΝ ΠΥΛΗ (contactHref). Τιμή που δεν γίνεται σύνδεσμος
+  // τηλεφώνου ή email δεν φαίνεται ποτέ στον ενοικιαστή, άρα δεν γράφεται.
+  if (value && !contactHref({ kind: c.kind, value })) {
+    return { error: { message: c.kind === 'phone'
+      ? 'Το τηλέφωνο δεν είναι έγκυρο. Δεκτά ψηφία, κενά και + στην αρχή.'
+      : 'Το email δεν είναι έγκυρο. Χρειάζεται μορφή όνομα@τομέας.gr.' } as DbError };
+  }
+  const { error } = await db.from(TABLE)
+    .update({ contact_shown: c.shown, contact_kind: c.kind, contact_value: value || null })
+    .eq('property_id', propertyId).eq('user_id', userId);
+  return { error };
 }
