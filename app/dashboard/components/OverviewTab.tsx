@@ -3,7 +3,7 @@
 // Η ΕΠΙΣΚΟΠΗΣΗ: Η ΠΡΩΤΗ ΚΑΡΤΕΛΑ ΚΑΘΕ ΑΚΙΝΗΤΟΥ
 // ═══════════════════════════════════════════════════════════════════════════
 import { propertyTypeLabel } from '@/lib/property/types'
-import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
+import { useEffect, useState, useCallback, useMemo, useRef, Fragment } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import * as loanStore from '@/lib/data/loans'
 import * as stayStore from '@/lib/data/stays'
@@ -40,6 +40,7 @@ function yearIcon(label: string, size: number) {
     : /φόρου|Φόρος/.test(label) ? Landmark
     : label.startsWith('Αξία') ? Building2
     : label.startsWith('Δόση') ? Banknote
+    : label.startsWith('Προμήθ') ? Percent
     : label.startsWith('Εισπράξεις') ? Coins
     : /απόδοση/i.test(label) ? Percent
     : Receipt;
@@ -100,7 +101,7 @@ const DeclareMonthCard = dynamic(() => import('./str/DeclareMonthCard'), { ssr: 
 const EnfiaInsuranceCard = dynamic(() => import('./EnfiaInsuranceCard'), { ssr: false })
 import { athensToday, isoYear, isoMonth } from '@/lib/core/time'
 import { type IncomeRent } from '@/lib/income/propertyIncome'
-import { yearExpensesOf, expenseParts, expensePartsShort, EXPENSE_LABELS, INCOME_LABELS, rentIncome, yieldIncome, propertyStatus, hostingReceipts, hostingParts, hostingPartsShort, HOSTING_LABELS, YIELD_LABELS, YIELD_SHORT_LABELS, YIELD_INCOME_SHORT_LABELS, yieldCosts, yieldPlatformFees, PLATFORM_FEE_LABELS, enfiaYear, closedTaxRefs, propertyRentTax, targetMonthlyOf, rentTaxBasisLabel } from '@/lib/facts'
+import { yearExpensesOf, expenseParts, expensePartsShort, EXPENSE_LABELS, INCOME_LABELS, rentIncome, yieldIncome, propertyStatus, hostingReceipts, hostingParts, hostingPartsShort, HOSTING_LABELS, YIELD_LABELS, YIELD_SHORT_LABELS, YIELD_INCOME_SHORT_LABELS, yieldCosts, yieldPlatformFees, PLATFORM_FEE_LABELS, NET_PARTS_LABELS, enfiaYear, closedTaxRefs, propertyRentTax, targetMonthlyOf, rentTaxBasisLabel } from '@/lib/facts'
 import { useEnfiaSettings, useEnfiaInstalmentCounts } from './useEnfia'
 import type { ClientStaysRow } from '@/lib/supabase/tables'
 import { useLoad, type LoadTurn } from '@/app/hooks/useLoad'
@@ -645,7 +646,18 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // το πλακίδιο «Καθαρό αποτέλεσμα»: σε ακίνητο με έσοδα το καθαρό, αλλιώς οι
   // δαπάνες της χρονιάς.
   const heroIsNet = isLet(prop);
-  const heroValue = heroIsNet ? annualRent - costs.total - estTax : projectedExpYear;
+  // ══ ΤΟ ΚΑΘΑΡΟ ΕΙΝΑΙ ΤΟ ΑΘΡΟΙΣΜΑ ΤΩΝ ΜΕΡΩΝ ΠΟΥ ΔΕΙΧΝΕΙ Η ΟΘΟΝΗ (10/12/2026) ══
+  // Η κορυφή αφαιρούσε `costs.total`, που κρύβει μέσα την προμήθεια των
+  // διαμονών· κανένα πλακίδιο δεν την έγραφε, οπότε έσοδα − δαπάνες − φόρος
+  // δεν έβγαινε ποτέ ο αριθμός της κορυφής. Τώρα το καθαρό χτίζεται από τα
+  // τέσσερα μέρη, καθένα με το δικό του πλακίδιο και τη γραμμή κάτω από την
+  // κορυφή. Ο έλεγχος `e2e:samenum:dash` κάνει την αφαίρεση σε λεπτά.
+  // Τα μέρη από το ίδιο `yieldCosts` με την καθαρή απόδοση: καταγραμμένες
+  // δαπάνες (= «Δαπάνες έτους») και προμήθεια. Εκτίμηση κόστους δεν περνά εδώ
+  // (`costs.modelled` = 0), οπότε το άθροισμα είναι ολόκληρο το `costs.total`.
+  const netParts = { income: annualRent, expenses: costs.recorded, fees: costs.stayFees, tax: estTax };
+  const netYear = netParts.income - netParts.expenses - netParts.fees - netParts.tax;
+  const heroValue = heroIsNet ? netYear : projectedExpYear;
   // ── ΤΟ ΠΡΩΤΟ ΑΚΙΝΗΤΟ: Ο ΦΟΡΟΣ ΣΤΗΝ ΚΟΡΥΦΗ (κριτική σχεδίασης, 13/11/2026) ──
   // Ο νέος χρήστης μόλις είδε τον φόρο του στον οδηγό και η Επισκόπηση άνοιγε
   // με ένα «Καθαρό» που δεν είχε δει ποτέ. Οσο το ακίνητο είναι το μόνο του,
@@ -683,6 +695,21 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // ποσά, κανένα σύνολο της οθόνης δεν είναι αληθινό: το κεντρικό ποσό γίνεται
   // «—», το Ταμείο και η ζώνη της χρονιάς κρύβονται και το PDF περιμένει.
   const moneyGap = moneyIncomplete(failedReads);
+  // ══ ΚΑΘΕ ΠΟΣΟ ΜΙΑ ΦΟΡΑ (αξιολόγηση #745) ══════════════════════════════════
+  // Η λίστα της κορυφής λέει ήδη έσοδα, δαπάνες, προμήθειες και φόρο. Τα τέσσερα
+  // πλακίδια της «Η χρονιά» τα ξανάγραφαν από κάτω με άλλα λόγια («Μερίδιο
+  // φόρου» δίπλα σε «Φόρος»). Οταν η κορυφή τα λέει, η ζώνη κρατά μόνο ό,τι η
+  // λίστα δεν λέει (τη δόση του δανείου) και τα σημάδια `data-fact` κρυφά.
+  const heroCarriesYear = heroIsNet && !rentMissing && !enfiaMissing && !moneyGap;
+  const speakYear = (
+    <SpeakAmount variant="icon" title={`Η χρονιά ${year}`} label="τα ποσά της χρονιάς" figures={[
+      { label: NET_PARTS_LABELS.income, amount: netParts.income },
+      { label: NET_PARTS_LABELS.expenses, amount: netParts.expenses },
+      ...(netParts.fees > 0 ? [{ label: NET_PARTS_LABELS.fees, amount: netParts.fees }] : []),
+      { label: portfolioTax.count > 1 ? NET_PARTS_LABELS.taxShare : NET_PARTS_LABELS.tax, amount: netParts.tax },
+      { label: NET_PARTS_LABELS.net, amount: netYear },
+    ]} />
+  );
   const taxNote = consolidationSummary(portfolioTax, fmtEur);
   // Εισπράττεται το ενοίκιο ΑΥΤΟΥ του ακινήτου μέσω τράπεζας; Κρίνει το κείμενο
   // δίπλα στον φόρο, όπως ο ίδιος έλεγχος κρίνει και το ποσό.
@@ -1001,7 +1028,6 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           κουκκίδα: τρίτο είδος ειδοποίησης στη σειρά. Τώρα είναι μία μικρή
           γραμμή πάνω από όλα, που φεύγει με «Εντάξει», μία φορά ανά έκδοση
           (lib/legal/policyNotice.ts). Δεν διακόπτει τίποτα από κάτω. */}
-      <PolicyNotice />
 
 
       {/* ═══ Η ΚΕΦΑΛΙΔΑ ΠΟΥ ΕΛΕΙΠΕ ══════════════════════════════════════════
@@ -1013,7 +1039,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           κατάσταση, η ώρα Ελλάδας και η ενέργεια στη σειρά της. */}
       {/* Οι ενέργειες στο ύψος της ετικέτας, όχι στη μέση της ζώνης (σχέδιο 9). */}
       <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:16,flexWrap:'wrap',marginBottom:24}}>
-        <div style={{minWidth:0}}>
+        <div className="ov-hero-col" style={{minWidth:0}}>
           {/* ═══ ΤΟ ΠΡΩΤΟ ΝΟΥΜΕΡΟ ΔΕΝ ΕΙΝΑΙ ΦΟΡΟΣ ΚΑΙ ΔΕΝ ΕΠΑΝΑΛΑΜΒΑΝΕΤΑΙ (feedback χρήστη #1, 23/11/2026) ═══
               Η κορυφή έδειχνε στο πρώτο ακίνητο τον φόρο (ενοικίων ή ΕΝΦΙΑ) με
               μεγάλα ψηφία και στο ακίνητο χωρίς έσοδα τις «Δαπάνες {έτος}», που η
@@ -1022,9 +1048,11 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
               ποσό (οι δαπάνες μένουν μία φορά, στο πλακίδιο). Ο φόρος του πρώτου
               ακινήτου ΔΕΝ κρύβεται: ακολουθεί αμέσως, σε μικρή γραμμή, χωρίς κλικ. */}
           {(heroIsNet || enfiaMissing) && (
-          <div style={{fontFamily:T.font.sans,fontSize:'var(--fs-note)',color:'var(--text-secondary)'}}>{EO
+          <div style={{display:'flex',alignItems:'center',gap:4,fontFamily:T.font.sans,fontSize:'var(--fs-note)',color:'var(--text-secondary)'}}>{EO
             ? (enfiaMissing ? EO.hero.enfia(enfiaNext?.year ?? year) : EO.hero.net(year))
-            : enfiaMissing ? `ΕΝΦΙΑ ${enfiaNext?.year ?? year}` : NET_HERO_LABEL.el(year)}</div>
+            : enfiaMissing ? `ΕΝΦΙΑ ${enfiaNext?.year ?? year}` : NET_HERO_LABEL.el(year)}
+            {/* Η «Ανάγνωση ποσών» της χρονιάς ζει εδώ όταν η κορυφή λέει τα μέρη της. */}
+            {heroCarriesYear && speakYear}</div>
           )}
           {enfiaMissing
             ? <div style={{marginTop:4}}>
@@ -1045,10 +1073,33 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
               </div>
             : heroIsNet && <div className="ov-hero-num" style={{fontFamily:T.font.num,fontSize:'clamp(28px,calc(7vw / var(--zoom, 1)),40px)',fontWeight:700,letterSpacing:'-0.02em',color:'var(--text-primary)',fontVariantNumeric:'tabular-nums',lineHeight:1.15}}>{moneyGap
             ? <span style={{fontFamily:T.font.sans,fontSize:'var(--fs-md)',fontWeight:600,color:'var(--text-secondary)',letterSpacing:0}}>{EO ? EO.hero.notLoaded : 'Δεν φορτώθηκε'}</span>
-            : (EO ? EO.f.fe : fmtEur)(heroValue)}</div>}
+            : <span data-fact="net-year" data-fact-value={fmtEur(heroValue)}>{(EO ? EO.f.fe : fmtEur)(heroValue)}</span>}</div>}
+          {/* ΤΑ ΜΕΡΗ ΤΟΥ ΚΑΘΑΡΟΥ ΩΣ ΛΙΣΤΑ, ΟΧΙ ΩΣ ΠΡΑΞΗ ΣΕ ΜΙΑ ΓΡΑΜΜΗ (οδηγία
+              σχεδίασης 10/12/2026). Η «Έσοδα … − Φόρος …» τύλιγε στη μέση της
+              αφαίρεσης στα 390. Τώρα: ετικέτα αριστερά, ποσό με πρόσημο δεξιά,
+              λεπτή γραμμή και το αποτέλεσμα με έντονα. Από τις ίδιες μεταβλητές. */}
+          {heroIsNet && !rentMissing && !moneyGap && !enfiaMissing && (() => {
+            const L = EO ? EO.hero.parts : NET_PARTS_LABELS;
+            // Ο ίδιος όρος με τον υπολογισμό: σε χαρτοφυλάκιο είναι το μερίδιο του ακινήτου.
+            const taxLabel = portfolioTax.count > 1 ? L.taxShare : L.tax;
+            const f = EO ? EO.f.fe : fmtEur;
+            const signed = (v: number) => v > 0 ? `\u2212${f(v)}` : f(0);
+            const rows: [string, string][] = [
+              [L.income, f(netParts.income)],
+              [L.expenses, signed(netParts.expenses)],
+              ...(netParts.fees > 0 ? [[L.fees, signed(netParts.fees)] as [string, string]] : []),
+              [taxLabel, signed(netParts.tax)],
+            ];
+            return (
+              <dl className="ov-net-parts">
+                {rows.map(([l, v]) => <Fragment key={l}><dt>{l}</dt><dd>{v}</dd></Fragment>)}
+                <dt className="ov-net-total">{L.net}</dt><dd className="ov-net-total">{f(netYear)}</dd>
+              </dl>
+            );
+          })()}
           {/* Ο ΦΟΡΟΣ ΤΟΥ ΠΡΩΤΟΥ ΑΚΙΝΗΤΟΥ ΜΕΝΕΙ, ΑΠΟ ΚΑΤΩ: ο ίδιος αριθμός που είδε στον
               οδηγό (ίδια `propertyRentTax`), όχι πια ως πρώτη εντύπωση. */}
-          {taxHero && !rentMissing && !moneyGap && (
+          {taxHero && !rentMissing && !moneyGap && !heroIsNet && (
             <div style={{fontFamily:T.font.sans,fontSize:'var(--fs-sm)',color:'var(--text-secondary)',marginTop:4,fontVariantNumeric:'tabular-nums'}}>{EO ? EO.hero.taxLine(year, EO.f.fe(estTax)) : `Φόρος ενοικίων ${year} · ${fmtEur(estTax)}`}</div>
           )}
           {/* ΧΩΡΙΣ ΓΡΑΜΜΗ ΩΡΑΣ (αξιολόγηση «πιο απλό», 29/11/2026). «Κυριακή
@@ -1139,6 +1190,9 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
         ]} />
         </div>
       </div>
+      {/* Η ΕΝΗΜΕΡΩΣΗ ΤΩΝ ΟΡΩΝ ΚΡΑΤΑ ΤΟΝ ΔΙΚΟ ΤΗΣ ΧΩΡΟ (οδηγία σχεδίασης 10/12/2026):
+          ως πλωτή κάρτα έπεφτε πάνω στην ατζέντα. Τώρα στη ροή, κάτω από τον αριθμό. */}
+      <PolicyNotice />
       {/* ═══ Η ΧΡΟΝΙΑ ΜΕΤΑ ΤΟΝ ΑΡΙΘΜΟ (σχέδιο 9) ═══════════════════════════════
           Ηταν η κορυφή της οθόνης, με τίτλο h1, γεμάτο κουμπί και συχνά
           ειδοποίηση για ΑΛΛΟ ακίνητο πάνω από τον αριθμό αυτού. Ο ίδιος
@@ -1286,21 +1340,14 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           χωρίς αυτά δεν υπάρχει φόρος ούτε καθαρό να ακουστεί. */}
       {/* Χωρίς υπότιτλο (αξιολόγηση 2, Χ1): το «με ό,τι ξέρουμε σήμερα» το λέει η
           κεφαλίδα της οθόνης, πάνω από το καθαρό. */}
+      {!(heroCarriesYear && !hasActiveLoan) && (
       <SecHdr label={`Η χρονιά ${year}`}
-        info={!moneyGap && isLet(prop) ? (
-          <span className="sec-hdr-act">
-          <SpeakAmount variant="icon" title={`Η χρονιά ${year}`} label="τα ποσά της χρονιάς" figures={[
-            { label: 'Έσοδα έτους', amount: annualRent },
-            { label: EXPENSE_LABELS.total, amount: yExp.total },
-            { label: portfolioTax.count > 1 ? 'Μερίδιο φόρου' : 'Φόρος ενοικίου', amount: estTax },
-            { label: 'Καθαρό έτους', amount: annualRent - costs.total - estTax },
-          ]} />
-          </span>
-        ) : undefined} />
+        info={!moneyGap && isLet(prop) && !heroCarriesYear ? <span className="sec-hdr-act">{speakYear}</span> : undefined} />
+      )}
       {moneyGap ? (
         <EmptyState icon={<FileText size={20}/>} title="Τα ποσά της χρονιάς περιμένουν" hint="Δεν φορτώθηκαν όλες οι καταχωρήσεις. Με μισές, τα σύνολα δεν θα ήταν αληθινά."/>
       ) : (() => {
-        const net = annualRent - costs.total - estTax;   // μόνο για το σκέλος με έσοδα
+        const net = netYear;   // μόνο για το σκέλος με έσοδα· τα μέρη του είναι τα πλακίδια
         // ΜΙΑ ΖΩΝΗ ΑΡΙΘΜΩΝ, ΟΧΙ ΔΥΟ. Πιο πάνω υπήρχε δεύτερο πλέγμα «Η εικόνα
         // σήμερα» με «Μηνιαίο ενοίκιο», «Δαπάνες ως σήμερα» και τις δύο
         // αποδόσεις. Το «Μηνιαίο ενοίκιο × 12» ΕΙΝΑΙ τα ακαθάριστα έσοδα και οι
@@ -1352,9 +1399,18 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
             title: rentIsTarget
               ? `Στόχος ενοικίου ${fmtEur(rent)} × 12. Δεν υπάρχει ενοικιαστής με ενοίκιο, οπότε το ποσό είναι εκτίμηση.`
               : `Μηνιαίο ενοίκιο ${fmtEur(rent)} × 12.` },
-          { label:EXPENSE_LABELS.total, value:fmtEur(yExp.total),
+          { label:EXPENSE_LABELS.total, value:fmtEur(yExp.total), fact: 'expenses-year',
             sub: expensePartsShort(yExp, fmtEur),
             title:`Οι δαπάνες του ${year} όπως είναι καταχωρημένες: ${expenseParts(yExp, fmtEur)}. Λογαριασμοί και δαπάνες μαζί, κάθε ευρώ μία φορά, χωρίς προβολή. Ίδιο ποσό με τις ${navLabel('finances')}, το ${navLabel('portfolio')}, την ${navLabel('roi')} και τη ${navLabel('accounting')}.${expDeltaPct!=null?` Το ίδιο διάστημα του ${year-1}: ${expDeltaPct>0?'+':expDeltaPct<0?'−':''}${fpRate(Math.abs(expDeltaPct))}.`:''}` },
+          // ══ Η ΠΡΟΜΗΘΕΙΑ ΕΧΕΙ ΠΛΑΚΙΔΙΟ (10/12/2026) ══════════════════════════
+          // Αφαιρείται στο «Καθαρό έτους» και στην κορυφή· χωρίς δικό της πλακίδιο
+          // ο αριθμός της κορυφής δεν έβγαινε από όσα έγραφε η οθόνη. Μπαίνει στην
+          // αλυσίδα, ανάμεσα στις δαπάνες και τον φόρο, όχι μέσα στις «Δαπάνες
+          // έτους», που είναι ίδιες σε κάθε οθόνη.
+          ...(netParts.fees > 0 ? [{
+            label: NET_PARTS_LABELS.fees, value: fmtEur(netParts.fees), fact: 'fees-year',
+            sub: PLATFORM_FEE_LABELS.short,
+            title: `${fmtEur(netParts.fees)} ${PLATFORM_FEE_LABELS.fromStays} το ${year}. ${PLATFORM_FEE_LABELS.note}${stayFees.ownMonths > 0 ? ` ${PLATFORM_FEE_LABELS.ownMonths}` : ''}` }] : []),
           // ══ Η ΕΤΙΚΕΤΑ ΣΕ ΜΙΑ ΓΡΑΜΜΗ ΚΑΙ ΧΩΡΙΣ ΝΑ ΧΑΣΕΙ ΝΟΗΜΑ ══════════════
           // «Μερίδιο φόρου ενοικίου» είναι 22 χαρακτήρες δίπλα σε τρεις
           // ετικέτες των 7 ως 17: έσπαγε σε δεύτερη γραμμή και ΜΟΝΟ αυτή,
@@ -1390,7 +1446,10 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           // Η ΠΡΟΜΗΘΕΙΑ ΤΩΝ ΔΙΑΜΟΝΩΝ ΛΕΓΕΤΑΙ ΜΕ ΤΟ ΟΝΟΜΑ ΤΗΣ. Δεν είναι στις «Δαπάνες
           // έτους» (εκείνες είναι ίδιες σε κάθε οθόνη), οπότε το αποτέλεσμα τη
           // γράφει από κάτω ώστε η αφαίρεση να φαίνεται.
-          { label:'Καθαρό έτους', value:fmtEur(net),
+          { label:'Καθαρό έτους', value:fmtEur(net), fact: 'net-year-tile',
+            // Η ΠΡΟΜΗΘΕΙΑ ΕΙΝΑΙ ΣΤΟ ΜΗΔΕΝ ΟΤΑΝ ΔΕΝ ΥΠΑΡΧΕΙ: ο έλεγχος του αθροίσματος
+            // τη διαβάζει πάντα: «δεν φαίνεται» δεν είναι «μηδέν».
+            facts: netParts.fees > 0 ? undefined : { 'fees-year': fmtEur(0) },
             sub: costs.stayFees > 0 ? `μετά από ${fmtEur(costs.stayFees)} ${PLATFORM_FEE_LABELS.short}` : undefined,
             title: costs.stayFees > 0
               ? `Ακαθάριστα έσοδα μείον δαπάνες μείον ${fmtEur(costs.stayFees)} ${PLATFORM_FEE_LABELS.fromStays} μείον το μερίδιο φόρου. ${PLATFORM_FEE_LABELS.note}${stayFees.ownMonths > 0 ? ` ${PLATFORM_FEE_LABELS.ownMonths}` : ''} Δεν περιλαμβάνει δόσεις δανείου.`
@@ -1477,8 +1536,12 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
               const headerNet = heroIsNet && !rentMissing && !enfiaMissing;
               const loanTile = extra.find(k => k.label === 'Δόση δανείου');
               const all = (income
-                ? [...items.filter(k => !(headerNet && k.label === 'Καθαρό έτους')), ...(headerNet && loanTile ? [loanTile] : [])]
-                : [...items, ...(loanTile ? [loanTile] : [])]).slice(0, 4)
+                ? (headerNet ? (loanTile ? [loanTile] : []) : [...items, ...(loanTile ? [loanTile] : [])])
+                : [...items, ...(loanTile ? [loanTile] : [])])
+                // Τέσσερις σειρές· με κάρτα-ήρωα (το καθαρό) πέντε στοιχεία, γιατί ο
+                // ήρωας δεν είναι σειρά. Η προμήθεια παίρνει τη θέση της δόσης του
+                // δανείου: είναι μέρος του καθαρού, η δόση όχι (ζει στην ατζέντα).
+                .slice(0, income && !headerNet ? 5 : 4)
                 // ΟΙ ΥΠΟΤΙΤΛΟΙ ΣΤΟ ⓘ: «1.548,00€ πληρωμένες + …» έπιανε δύο σειρές
                 // κάτω από κάθε ποσό. Τα ίδια λόγια, ένα πάτημα μακριά.
                 .map(k => ({ ...k, hint: [k.sub, k.hint].filter(Boolean).join(' ') || undefined, sub: undefined }));
@@ -1494,9 +1557,11 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
               const rows = all.filter(k => k !== hero);
               const factAttrs = (k: KPIItem) => ({ 'data-fact': k.fact, 'data-fact-value': k.fact ? k.value : undefined });
               const hidden = (k: KPIItem) => k.facts && Object.entries(k.facts).map(([n, v]) => <span key={n} hidden data-fact={n} data-fact-value={v} />);
+              // Τίποτα να δείξει πέρα από την κορυφή: μόνο τα κρυφά σημάδια του ελέγχου.
+              if (all.length === 0) return <>{dropped.flatMap(k => [<span key={k.fact} hidden data-fact={k.fact} data-fact-value={k.value} />, ...Object.entries(k.facts ?? {}).map(([f, v]) => <span key={f} hidden data-fact={f} data-fact-value={v} />)])}</>;
               return (
                 <section className="tn-sum ov-year" aria-label={`Η χρονιά ${year}`} data-flat={hero ? undefined : ''}>
-                  {dropped.map(k => <span key={k.fact} hidden data-fact={k.fact} data-fact-value={k.value} />)}
+                  {dropped.flatMap(k => [<span key={k.fact} hidden data-fact={k.fact} data-fact-value={k.value} />, ...Object.entries(k.facts ?? {}).map(([f, v]) => <span key={f} hidden data-fact={f} data-fact-value={v} />)])}
                   {hero && (
                   <div className="tn-sum-hero" title={hero.title} {...factAttrs(hero)}>
                     {hidden(hero)}
