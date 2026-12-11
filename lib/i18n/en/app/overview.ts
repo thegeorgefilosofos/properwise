@@ -13,6 +13,7 @@
 // Φτάνει μόνο στα αγγλικά, με δυναμικό import() (lib/i18n/appEn.tsx).
 // ═══════════════════════════════════════════════════════════════════════════
 import { APP_FMT } from '@/lib/i18n/en/app/format';
+import { NET_HERO_LABEL } from '@/lib/facts/labels';
 import { athensParts, athensTime } from '@/lib/core/time';
 import { obligationTitleEn } from '@/lib/i18n/en/deadlines';
 import { categoryEn } from '@/lib/i18n/en/app/categories';
@@ -114,6 +115,8 @@ const cadence = (m: number): string => (m === 1 ? 'every month' : m === 2 ? 'eve
 const FORECAST_COPY_EN: ForecastCopy = {
   rent: 'Rent',
   stay: 'Booking',
+  stayExpected: 'Stays',
+  stayHistory: year => `from the ${year} stays`,
   rentInstalment: 'rent installment',
   lease: months => (months ? `lease, ${months}-month installment` : 'lease'),
   owedHint: due => `Was due ${due}. It’s listed under “Owed to you” above.`,
@@ -121,7 +124,7 @@ const FORECAST_COPY_EN: ForecastCopy = {
   unrecordedHint: due => `This installment was due ${due} and hasn’t been marked as received. Mark it in Tenants.`,
   enfia: 'ENFIA',
   enfiaSource: (k, y) => (k === 'actual' ? `ENFIA assessment notice ${y}`
-    : k === 'declared' ? 'the amount you entered'
+    : k === 'declared' ? 'the declared amount'
     : k === 'lastYear' ? 'last year’s amount'
     : k === 'market' ? 'estimate from the market value'
     : 'estimate from the property details'),
@@ -167,6 +170,13 @@ export const OVERVIEW_EN = {
     region: 'Next 12\u00a0months',
     title: 'Tightest month',
     titleNone: 'Next 12\u00a0months',
+    /** Βραχυχρόνια χωρίς ιστορικό: κατάταξη στις χρεώσεις, όχι «δυσκολότερος μήνας». */
+    titleOut: 'Upcoming charges',
+    kickerOut: 'The month with the most going out',
+    summaryOut: (month: string, out: string) => `The month with the most going out is ${month}, at ${out}.`,
+    today: 'Today',
+    netLine: 'Net',
+    source: (date: string) => `Source: leases, installments, bills and stays · updated ${date}`,
     summary: (month: string, net: string) => `The month that leaves you the least is ${month}, at ${net} net.`,
     summaryNone: 'Nothing going out in the next 12\u00a0months.',
     emptyTitle: 'Nothing scheduled yet',
@@ -199,7 +209,8 @@ export const OVERVIEW_EN = {
     /** Οι σημειώσεις της οθόνης κάτω από το «How this is calculated» (OverviewTab.tsx). */
     notes: {
       coOwned: 'The property is co-owned: rents, installments, bills and the rental tax estimate are for the whole property. ENFIA and the scanned tax assessment notice are your own.',
-      shortTerm: 'For short-term rentals, only bookings already made are counted.',
+      shortTerm: 'For short-term rentals, each coming month expects what last year’s stays in the same month brought in, beyond the bookings already made.',
+      shortTermNoHistory: 'For short-term rentals, only bookings already made are counted: there are no stays from last year to go on.',
       business: 'Income tax isn’t included here: for a business, installments follow different rules.',
     },
   },
@@ -230,7 +241,7 @@ export const OVERVIEW_EN = {
   hero: {
     tax: (y: number) => `Rental income tax ${y}`,
     enfia: (y: number) => `ENFIA ${y}`,
-    net: (y: number) => `Net ${y} (full-year estimate)`,
+    net: NET_HERO_LABEL.en,
     parts: { income: 'Income', expenses: 'Expenses', fees: 'Fees', tax: 'Tax', taxShare: 'Tax share', net: 'Net' },
     expenses: (y: number) => `Expenses ${y}`,
     enfiaMissing: 'Enter the ENFIA from your assessment notice',
@@ -263,16 +274,20 @@ export const OVERVIEW_EN = {
     all: 'All to-dos',
     pending: 'pending',
     estimate: 'estimate',
+    /** Η κόκκινη ετικέτα του εκπρόθεσμου (lib/home/agenda.ts, `overdueTag`). */
+    overdueTag: (date: string) => `Overdue since ${date}`,
+    /** Η ληγμένη δήλωση διαμονής (lib/home/agenda.ts, `declarationAgenda`). */
+    declareOverdue: (n: number) => `Short-term stay declaration, ${n} ${n === 1 ? 'stay' : 'stays'}`,
     today: 'today', tomorrow: 'tomorrow', now: 'now',
     /** Οι επικεφαλίδες των ομάδων ανά ημερομηνία (lib/home/agenda.ts, dueHeading). */
-    groups: { now: 'Now', none: 'No date', today: 'Today', tomorrow: 'Tomorrow', inDays: (n: number) => `In ${n}\u00a0days`, ago: (n: number) => (n === 1 ? '1\u00a0day ago' : `${n}\u00a0days ago`) },
+    groups: { late: 'Overdue', now: 'Now', none: 'No date', today: 'Today', tomorrow: 'Tomorrow', inDays: (n: number) => `In ${n}\u00a0days`, ago: (n: number) => (n === 1 ? '1\u00a0day ago' : `${n}\u00a0days ago`) },
     unit: (n: number, late: boolean) => (late ? (n === 1 ? 'day late' : 'days late') : (n === 1 ? 'day left' : 'days left')),
     /** Η κοινή προϋπόθεση των δόσεων του φόρου εισοδήματος (lib/home/agenda.ts, withCondition). */
     incomeCondition: 'Only if your tax return left tax to pay that you didn’t settle in one payment.',
     /** Ενέργειες που δεν είναι καρτέλα του μενού. */
     /** Ενέργειες που δεν είναι καρτέλα του μενού. Το `enfia-import` είναι η δόση
      *  ΕΝΦΙΑ χωρίς ποσό (lib/home/agenda.ts, ENFIA_IMPORT_ACTION). */
-    actions: { edit: 'Property details', scan: 'Scan', 'enfia-import': 'Amount? Upload the assessment' } as Record<string, string>,
+    actions: { edit: 'Property details', scan: 'Scan', 'enfia-import': 'Amount from the assessment notice' } as Record<string, string>,
   },
   /** Τα βήματα ρύθμισης του ακινήτου που μπαίνουν στη λίστα. */
   setup: {

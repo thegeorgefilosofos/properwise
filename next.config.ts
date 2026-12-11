@@ -183,6 +183,9 @@ const nextConfig: NextConfig = {
       // Η ΕΡΕΥΝΑ ΙΔΙΟΚΤΗΤΩΝ (06/12/2026): ίδιος διανομέας, καμία νέα συνάρτηση
       // (`EREVNA_INTERNAL` στο app/siteCatalogCore.ts).
       { source: "/erevna", destination: "/en/_erevna" },
+      // Η ΕΠΙΒΕΒΑΙΩΣΗ ΤΗΣ ΝΟΑΣ (10/12/2026): η ίδια συνάρτηση με το /api/anthropic,
+      // καμία νέα (app/api/anthropic/confirm.ts). Μία ακόμη θα ζύγιζε 1,95 MB.
+      { source: "/api/noa/confirm", destination: "/api/anthropic?noa=confirm" },
     ];
   },
   async redirects() {

@@ -86,7 +86,7 @@ import { navLabel } from '@/lib/nav/labels';
 import { hyphenate } from '@/lib/core/hyphenate';
 import type { PropertyStatus } from '@/lib/property/status';
 import {
-  planFor, groupSteps, vacancyCost, knownVacancyCosts, vacancyInputs, renovationLoan, saleEstimate,
+  planFor, groupSteps, vacancyCost, vacancyMonth, knownVacancyCosts, vacancyInputs, renovationLoan, saleEstimate,
   ACTOR_LABEL, EFFORT_LABEL, RISK_LABEL, FUNDING_KIND_LABEL, DISPUTE_KINDS, PLAN_DISCLAIMER, fundingNow,
   type Step, type Option, type DisputeKind, type VacancyCostInput,
 } from '@/lib/property/plan';
@@ -110,6 +110,8 @@ interface PlanProperty {
   floor?: string | number | null;
   ownership?: number | string | null;
   insurance_amount?: number | null;
+  /** Ο στόχος ενοικίου: το ενοίκιο που χάνεται κάθε κενό μήνα. */
+  target_rent?: number | null;
 }
 
 // Υποθέσεις ΜΟΝΟ για το μέγεθος της δόσης επισκευαστικού, δηλωμένες ρητά στην
@@ -474,17 +476,19 @@ function VacancyPanel<P extends PlanProperty>({ propertyId, userId, property, ow
     commonMonthly: commonReady ? common.monthly : null,
   });
   const { values, fromKnown } = vacancyInputs(own, known);
-  const drain = vacancyCost(values);
+  // ΚΥΜΑ 1: ο κενός μήνας κοστίζει και το ενοίκιο που δεν μπαίνει, όχι μόνο τα πάγια.
+  const fixed = vacancyCost(values);
+  const drain = vacancyMonth(fixed, property.target_rent ?? null);
   const ready = loaded && !enfiaLoading && commonReady;
 
   const [openState, setOpenState] = useState<boolean | null>(null);
-  if (openState === null && ready) setOpenState(drain.monthly === 0);
+  if (openState === null && ready) setOpenState(fixed.monthly === 0);
   const open = openState === true;
   const hint = (k: keyof VacancyCostInput, fallback: string) => (fromKnown.includes(k) ? (PL ? PL.knownHint[k] : KNOWN_HINT[k]) ?? fallback : fallback);
 
   return (
     <Panel label={PL ? PL.costOfAnEmpty : 'Κόστος κενού μήνα'}
-      info={<InfoHint label={PL ? PL.whatCountsAndWhat : 'Τι μετράει και τι όχι'}>{PL ? PL.onlyWhatLeavesYour : 'Μόνο όσα φεύγουν από τον λογαριασμό σου. Το ενοίκιο που δεν εισπράττεις είναι άλλη συζήτηση.'}{ready && drain.monthly > 0 && <> {drain.parts.map(p => `${PL ? PL.vacancyPart(p.label) : p.label} ${feAuto(p.monthly)}`).join(' · ')}.</>}
+      info={<InfoHint label={PL ? PL.whatCountsAndWhat : 'Τι μετράει και τι όχι'}>{PL ? PL.rentPlusFixed : 'Το ενοίκιο που δεν μπαίνει, από τον στόχο ενοικίου του ακινήτου, μαζί με όσα φεύγουν από τον λογαριασμό κάθε μήνα.'}{ready && drain.monthly > 0 && <> {drain.parts.map(p => `${PL ? PL.vacancyPart(p.label) : p.label} ${feAuto(p.monthly)}`).join(' · ')}.</>}
       </InfoHint>}
       right={ready && drain.monthly > 0
         /* ΜΟΛΥΒΙ ΔΙΠΛΑ ΣΤΟΝ ΑΡΙΘΜΟ («πιο απλό», 29/11/2026), όχι «Αλλαγή δεδομένων»
@@ -511,6 +515,7 @@ function VacancyPanel<P extends PlanProperty>({ propertyId, userId, property, ow
             <span style={{ ...TT.kpi }}>{feAuto(drain.monthly)}</span>
             <span style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>{PL ? PL.aMonth : 'τον μήνα · '}{feAuto(drain.yearly)}{PL ? PL.aYear : ' τον χρόνο'}</span>
           </div>
+          {drain.line && <p style={{ ...TT.bodySm, margin: `${T.sp.xs}px 0 0`, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>{PL ? PL.lostRentPlusFixed(feAuto(drain.rent), feAuto(fixed.monthly)) : drain.line}</p>}
         </div>
       )}
     </Panel>

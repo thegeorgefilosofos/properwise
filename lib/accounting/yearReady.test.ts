@@ -122,7 +122,7 @@ ok('μελλοντική χρήση: κανένας μήνας', throughMonthFor
 {
   const r = yearReady(base({ mydata: false }));
   ok('myDATA κλειστό: βήμα', r.items[0]?.fix === 'mydata' && r.total === 6);
-  ok('myDATA: η φράση', r.items[0]?.label === 'Σύνδεσε το myDATA μέσω του λογιστή σου');
+  ok('myDATA: η φράση', r.items[0]?.label === 'Σύνδεσε το myDATA μέσω του λογιστή');
 }
 {
   ok('myDATA χωρίς σημαία: χωρίς έλεγχο', yearReady(base()).total === 5);
@@ -146,7 +146,8 @@ ok('μελλοντική χρήση: κανένας μήνας', throughMonthFor
   }));
   ok('τρία βήματα το πολύ', r.items.length === 3);
   ok('σειρά: ενοίκια, ενοίκια, κατηγορίες', r.items.map(i => i.fix).join(',') === 'rent,rent,expenses');
-  ok('φράση: πόσα βήματα μένουν', r.headline === '6 βήματα ως τον λογιστή');
+  // ΚΥΜΑ 1: με δύο ακίνητα η φράση μετρά ακίνητα, όχι βήματα («155 βήματα» στον πάγκο).
+  ok('φράση: πόσα ακίνητα είναι έτοιμα και πόσα κοινά βήματα μένουν', r.headline === '0 από 2 ακίνητα έτοιμα για τον λογιστή · 3 κοινά βήματα');
 }
 {
   const r = yearReady(base({ expenses: [{ category: '' }] }));
@@ -158,6 +159,40 @@ ok('μελλοντική χρήση: κανένας μήνας', throughMonthFor
   const r = yearReady(base({ properties: [], expenses: [], docs: [] }));
   ok('χωρίς ακίνητο: ποτέ «έτοιμη»', r.ready === false && r.ratio === 0);
   ok('χωρίς ακίνητο: ένα βήμα', r.items.length === 1 && r.items[0].fix === 'property');
+}
+
+// ═══ ΚΥΜΑ 1: ΠΟΛΛΑ ΑΚΙΝΗΤΑ, Η ΦΡΑΣΗ ΜΕΤΡΑ ΑΚΙΝΗΤΑ ═══════════════════════════
+{
+  const r = yearReady(base({
+    properties: [flat(), flat({ id: 'p2', name: 'Στούντιο', rent: [...months(1, 9), { month: 10, paid: false }, { month: 11, paid: false }, { month: 12, paid: false }], atak: '' })],
+  }));
+  ok('πολλά ακίνητα: «1 από 2 ακίνητα έτοιμα»', r.headline === '1 από 2 ακίνητα έτοιμα για τον λογιστή');
+  ok('πολλά ακίνητα: τα πλήθη', r.propsReady === 1 && r.propsTotal === 2);
+  const g = r.groups ?? [];
+  ok('βήματα ανά ακίνητο: μία ομάδα για όποιο δεν είναι έτοιμο', g.length === 1 && g[0].propertyId === 'p2' && g[0].name === 'Στούντιο');
+  ok('βήματα ανά ακίνητο: ενοίκια και ΑΤΑΚ του ίδιου', g[0]?.items.map(i => i.key).join() === 'rent:p2,e9:p2');
+  ok('βήματα ανά ακίνητο: χωρίς το όνομα μπροστά, το λέει η ομάδα', g[0]?.items[0].label === '3 μήνες χωρίς είσπραξη');
+  ok('βήματα ανά ακίνητο: ο αναγνώστης οθόνης ακούει και το ακίνητο', g[0]?.items[0].aria === 'Στούντιο: 3 μήνες χωρίς είσπραξη');
+  ok('ο δακτύλιος μένει ίδιος: ένα βήμα Ε9 για όλα', r.total === 6 && r.done === 4);
+}
+{
+  const r = yearReady(base({ properties: [flat(), flat({ id: 'p2', name: 'Στούντιο' })], mydata: false }));
+  ok('όλα τα ακίνητα έτοιμα, μένει κοινό βήμα', r.headline === '2 από 2 ακίνητα έτοιμα για τον λογιστή · 1 κοινό βήμα');
+  ok('κοινά βήματα: δική τους ομάδα χωρίς ακίνητο', (r.groups ?? []).length === 1 && r.groups![0].propertyId === undefined && r.groups![0].items[0].fix === 'mydata');
+}
+{
+  const r = yearReady(base({ properties: [flat(), flat({ id: 'p2', name: 'Στούντιο', rent: [] })] }), {
+    firstProperty: '', addRent: n => `${n}: add the rent`, monthsUnpaid: () => '', uncategorised: () => '', doc: () => undefined,
+    e9: () => '', mydata: '', ready: () => '', steps: () => '',
+    props: (x, n, common) => `${x} of ${n} properties ready for your accountant${common ? ` · ${common} shared` : ''}`,
+    addRentShort: 'Add the rent', monthsUnpaidShort: () => '', e9Short: 'Bring in form E9: the ATAK is missing', commonGroup: 'All properties',
+  });
+  ok('αγγλικά: ίδια πλήθη, άλλο κείμενο', r.headline === '1 of 2 properties ready for your accountant');
+  ok('αγγλικά: το βήμα της ομάδας', r.groups?.[0].items[0].label === 'Add the rent');
+}
+{
+  const r = yearReady(base({ expenses: [{ category: '' }] }));
+  ok('ένα ακίνητο: η φράση μένει σε βήματα', r.headline === '1 βήμα ως τον λογιστή' && r.groups === undefined);
 }
 
 console.log(`accounting/yearReady.test.ts: ${passed} passed, ${failed} failed`);
