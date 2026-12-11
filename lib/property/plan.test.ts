@@ -8,7 +8,7 @@
 // ζημιά σιωπηλά.
 
 import {
-  planFor, nextStep, progressOf, groupSteps, vacancyCost, renovationLoan, saleEstimate,
+  planFor, nextStep, progressOf, groupSteps, vacancyCost, vacancyMonth, renovationLoan, saleEstimate,
   knownVacancyCosts, vacancyInputs,
   isPlanStatus, PLAN_STATUSES, PLAN_DISCLAIMER, DISPUTE_KINDS, ACTOR_LABEL,
   EFFORT_LABEL, RISK_LABEL, FUNDING_KIND_LABEL, RENO_GROUPS,
@@ -442,6 +442,20 @@ for (const s of PLAN_STATUSES) {
   ok('άγνωστο είδος: πλήρες σχέδιο', !!weird && weird.steps.length >= 5);
   ok('έξι είδη εκκρεμότητας, με ετικέτα και εξήγηση',
     DISPUTE_KINDS.length === 6 && DISPUTE_KINDS.every(k => k.label.length > 5 && k.hint.length > 15));
+}
+
+// ═══ ΚΥΜΑ 1: Ο ΚΕΝΟΣ ΜΗΝΑΣ ΚΟΣΤΙΖΕΙ ΚΑΙ ΤΟ ΕΝΟΙΚΙΟ ΠΟΥ ΔΕΝ ΜΠΑΙΝΕΙ ════════════
+// «Κόστος κενού μήνα 100,00€» για ακίνητο με στόχο 600€ τον μήνα: το νούμερο
+// έλεγε μόνο τα πάγια και η απόφαση «περιμένω ή ρίχνω την τιμή» γινόταν με το
+// ένα έκτο του πραγματικού κόστους.
+{
+  const m = vacancyMonth(vacancyCost({ enfiaYear: 480, commonMonthly: 35, utilitiesMonthly: 15, insuranceYear: 120 }), 600);
+  eq('σύνολο: ενοίκιο συν πάγια', m.monthly, 700);
+  eq('ετήσιο: δώδεκα ενοίκια συν τα ετήσια πάγια', m.yearly, 8400);
+  ok('η γραμμή λέει τα δύο σκέλη', m.line === 'Χαμένο ενοίκιο 600,00€ + πάγια 100,00€');
+  const noRent = vacancyMonth(vacancyCost({ commonMonthly: 35 }), null);
+  eq('χωρίς στόχο ενοικίου: μόνο τα πάγια', noRent.monthly, 35);
+  ok('χωρίς στόχο ενοικίου: καμία γραμμή για ενοίκιο', noRent.line === null);
 }
 
 console.log(fail === 0 ? `✓ plan: ${pass} έλεγχοι πέρασαν` : `✗ plan: ${fail} απέτυχαν από ${pass + fail}`);

@@ -24,6 +24,7 @@ import { type StayAmountLike } from '@/lib/clients/stayAmounts'
 import MonthlyFeedbackNudge from './MonthlyFeedbackNudge'
 import type { LegalForm } from '@/lib/accounting/dossier'
 import { navLabel } from '@/lib/nav/labels'
+import { NET_HERO_LABEL } from '@/lib/facts/labels'
 import { mergeLedger } from '@/lib/expenses/ledger'
 import { useAppPreferences } from './useAppPreferences'
 import {
@@ -70,9 +71,11 @@ import { rentDueThisMonth, tapLine } from '@/lib/home/rentTap'
 import AgendaPanel from './AgendaPanel'
 import { ActionMenu } from '@/components/ActionMenu'
 import ForecastCard from './ForecastCard'
-import { forecast12, type IncomeTaxStatement } from '@/lib/home/forecast12'
+import { forecast12, FORECAST_SHORT_NOTE_EL, type IncomeTaxStatement } from '@/lib/home/forecast12'
 import { cashPosition, payablesOfLedger } from '@/lib/home/cash'
-import { buildAgenda, attachAmounts, withCondition, type AgendaItem, type SetupLike as SetupStep } from '@/lib/home/agenda'
+import { buildAgenda, attachAmounts, withCondition, declarationAgenda, loanTileNote, type AgendaItem, type SetupLike as SetupStep } from '@/lib/home/agenda'
+import { declareMonth } from '@/lib/stays/declareMonth'
+import { isHouseType } from '@/lib/tax/shortTermTax'
 import { markDone, doneLabel } from '@/lib/home/markDone'
 import { notify, notifyError } from '@/components/Toast'
 import {
@@ -106,7 +109,7 @@ import { readCoOwners } from '@/lib/property/coOwners'
 import type { Property, Expense, Bill, Task, Tenant, TenRow, TenantFull } from './shell/model'
 
 /** Οι στήλες του `stayStore.DECLARABLE_COLUMNS`: ό,τι χρειάζεται το δηλωτέο ακαθάριστο. */
-type HostStay = Pick<ClientStaysRow, 'check_in'|'check_out'|'nights'|'nightly_rate'|'total'|'channel'|'gross_guest_paid'|'platform_fee'|'climate_levy'|'amount_basis'>
+type HostStay = Pick<ClientStaysRow, 'id'|'declared_at'|'check_in'|'check_out'|'nights'|'nightly_rate'|'total'|'channel'|'gross_guest_paid'|'platform_fee'|'climate_levy'|'amount_basis'>
 
 // ═══ ΔΥΟ ΤΥΠΟΙ ΠΟΣΟΥ ΣΤΗΝ ΙΔΙΑ ΕΦΑΡΜΟΓΗ ΚΑΙ Ο ΕΝΑΣ ΕΒΓΑΖΕ ΠΑΥΛΑ ══════════
 // Ο τοπικός `fmtEur` έγραφε ακέραια ευρώ («1.234€») ενώ ο κοινός `fe` γράφει
@@ -302,7 +305,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       checklist.openWithError<{ due_date:string|null; status:string; priority:string }>(supabase,prop.id,checklist.AGENDA_COLUMNS,userId),
       inventory.ofPropertyWithError<{ name?:string|null; warranty_expiry:string|null; condition:string|null }>(supabase,prop.id,'name,warranty_expiry,condition',userId),
       loanStore.ofPropertyWithError(supabase,prop.id,userId),
-      stayStore.ofPropertyWithError<HostStay>(supabase,prop.id,stayStore.DECLARABLE_COLUMNS,userId),
+      stayStore.ofPropertyWithError<HostStay>(supabase,prop.id,`id,declared_at,${stayStore.DECLARABLE_COLUMNS}`,userId),
       // Χωριστά: ΟΛΕΣ οι δαπάνες (κάθε έτους) για το γράφημα με επιλογή έτους.
       // Οι επαναλαμβανόμενες (πάγιες) προβάλλονται στους επόμενους μήνες/έτη.
       expenseStore.ledgerWithError(supabase,prop.id,{ userId, columns:'amount,date,category,is_recurring,recurring_frequency' }),
@@ -787,6 +790,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
     // Οι δόσεις του έτους (πληρωμένες και μη) και οι απλήρωτες των άλλων ετών.
     rentPeriods: longLet ? [...yearRents, ...rentPeriods.filter(r => r.period_year !== year)] : [],
     stays: isShortTerm(prop) ? [...hostStays] : [],
+    shortTerm: isShortTerm(prop),
     enfia: { settings: { ...enfiaSettings }, closedRefs: new Set(closedTax), facts: {
       stored: prop.enfia, value: prop.value, objValue: prop.obj_value == null ? null : Number(prop.obj_value),
       sqm: prop.sqm, yearBuilt: prop.year_built, floor: prop.floor,
@@ -802,7 +806,9 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   const FN = EO?.forecast.notes;
   const forecastNotes = [
     ...(ownershipPctOf(prop) < 100 ? [FN ? FN.coOwned : 'Το ακίνητο είναι συνιδιόκτητο: ενοίκια, δόσεις, λογαριασμοί και εκτίμηση φόρου ενοικίων για όλο το ακίνητο. Ο ΕΝΦΙΑ και το σαρωμένο εκκαθαριστικό φόρου είναι τα δικά σου.'] : []),
-    ...(isShortTerm(prop) ? [FN ? FN.shortTerm : 'Από τη βραχυχρόνια μετρούν μόνο οι κρατήσεις που υπάρχουν ήδη.'] : []),
+    ...(isShortTerm(prop) ? [forecast.basis === 'outflows'
+      ? (FN ? FN.shortTermNoHistory : FORECAST_SHORT_NOTE_EL.noHistory)
+      : (FN ? FN.shortTerm : FORECAST_SHORT_NOTE_EL.history)] : []),
     ...(isLet(prop) && !personTax ? [FN ? FN.business : 'Ο φόρος εισοδήματος δεν μπαίνει εδώ: σε επιχείρηση οι δόσεις ακολουθούν άλλους κανόνες.'] : []),
   ];
 
@@ -899,11 +905,19 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // εδώ δεν γλίτωνε ποτέ ούτε μία εκτέλεση, κρατούσε μια σιωπηλή παράκαμψη του
   // κανόνα εξαρτήσεων και εμπόδιζε τον μεταγλωττιστή του React να απομνημονεύσει
   // ΟΛΟΚΛΗΡΟ το σημείο. Ιδιο σκεπτικό με το RentAdjustmentModal.
+  // ΚΥΜΑ 1: δηλώσεις και τέλος ανθεκτικότητας από τη μηχανή της κάρτας «Δηλώσεις του μήνα».
+  const declare = isShortTerm(prop) && !failedReads.length
+    ? declareMonth(hostStays, todayIso, { sqm: prop.sqm, isHouse: isHouseType(prop.prop_type) })
+    : null;
+  // Η διαπίστωση του δανείου δεν είναι προθεσμία: ζει στο πλακίδιο «Δόση δανείου».
+  const loanNote = loanTileNote(insights);
   const agendaAll =
     // Ό,τι στηρίζεται σε περιοχή που δεν διαβάστηκε δεν μπαίνει: η πληρωμένη
     // δόση ΕΝΦΙΑ δεν ξαναγίνεται οφειλή επειδή έπεσε μια ανάγνωση.
     buildAgenda({ insights: insights.filter(i => trustedInsight(i.id, failedReads)),
                   obligations: [...agendaObligations.filter(o => trustedObligation(o, failedReads)), ...taskObligations],
+                  // Η ληγμένη δήλωση διαμονής, από την ίδια μηχανή με την κάρτα «Δηλώσεις του μήνα».
+                  extra: declare ? declarationAgenda(declare, todayIso) : [],
                   setup: setupSteps, today: todayIso,
                   horizonDays: prefs.agendaHorizonDays })
       // ── ΔΥΟ ΚΑΝΟΝΕΣ ΓΙΑ ΤΗΝ ΙΔΙΑ ΛΙΣΤΑ ────────────────────────────────
@@ -947,7 +961,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       .map(it => (EO && it.condition ? { ...it, condition: EO.agenda.incomeCondition } : it));
   // Πέντε στην αρχική. Η πλήρης λίστα ζει στις «Εκκρεμότητες» — και η οθόνη το λέει.
   // Το ποσό της δόσης ΕΝΦΙΑ από τις ίδιες γραμμές με την κάρτα των 12 μηνών.
-  const agenda = attachAmounts(agendaAll.slice(0, 5), forecast.months.flatMap(m => m.lines));
+  const agenda = attachAmounts(agendaAll.slice(0, 5), forecast.months.flatMap(m => m.lines), { levy: declare?.levy });
   // ═══ «ΠΛΗΡΩΘΗΚΕ» ΑΠΟ ΤΗ ΓΡΑΜΜΗ, ΜΕ ΑΝΑΙΡΕΣΗ (αξιολόγηση σχεδίασης 3) ═════════
   // Η γραμμή φεύγει αμέσως (το κλειστό μπαίνει στο `closedTax`, από όπου
   // διαβάζουν οι υποχρεώσεις) και η εγγραφή στο Ημερολόγιο ακολουθεί. Αν η
@@ -1036,7 +1050,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           {(heroIsNet || enfiaMissing) && (
           <div style={{display:'flex',alignItems:'center',gap:4,fontFamily:T.font.sans,fontSize:'var(--fs-note)',color:'var(--text-secondary)'}}>{EO
             ? (enfiaMissing ? EO.hero.enfia(enfiaNext?.year ?? year) : EO.hero.net(year))
-            : enfiaMissing ? `ΕΝΦΙΑ ${enfiaNext?.year ?? year}` : NET_PARTS_LABELS.heroOf(year)}
+            : enfiaMissing ? `ΕΝΦΙΑ ${enfiaNext?.year ?? year}` : NET_HERO_LABEL.el(year)}
             {/* Η «Ανάγνωση ποσών» της χρονιάς ζει εδώ όταν η κορυφή λέει τα μέρη της. */}
             {heroCarriesYear && speakYear}</div>
           )}
@@ -1478,7 +1492,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           // «Δόση δανείου / μήνα» ήταν 19 χαρακτήρες: η ίδια κράτηση δεύτερης
           // γραμμής με την πρώτη σειρά. Το «τον μήνα» πάει στον υπότιτλο.
           label:'Δόση δανείου', value:fmtEur(monthlyDebt),
-          sub: `τον μήνα${debtLtv>0 ? ` · ${debtKnownAge ? 'υπόλοιπο' : 'αρχικό δάνειο'} προς αξία ${fp(debtLtv)}` : ''}`,
+          sub: loanNote ? `τον μήνα · ${loanNote.amount != null ? `λείπουν ${fmtEur(loanNote.amount)}` : 'δεν καλύπτεται'}` : `τον μήνα${debtLtv>0 ? ` · ${debtKnownAge ? 'υπόλοιπο' : 'αρχικό δάνειο'} προς αξία ${fp(debtLtv)}` : ''}`,
           title:'Εκτιμώμενη τοκοχρεολυτική δόση. Δεν αφαιρείται από το «Καθαρό έτους» παραπάνω· το κεφάλαιο δεν είναι δαπάνη.' });
         // ── ΕΙΣΠΡΑΞΕΙΣ, ΟΧΙ ΕΣΟΔΑ. ΔΥΟ ΣΩΣΤΑ ΝΟΥΜΕΡΑ ΓΙΑ ΤΗΝ ΙΔΙΑ ΔΙΑΜΟΝΗ ──────
         // Ο επισκέπτης πληρώνει 1.000,00€, η πλατφόρμα κρατά 150,00€ προμήθεια
