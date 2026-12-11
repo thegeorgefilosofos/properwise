@@ -1,4 +1,5 @@
 'use client';
+import { overdueRentOf } from '@/lib/rent/due';
 
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
@@ -873,6 +874,10 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
                       // Μόνο όταν υπάρχει οφειλή: «Ληξιπρόθεσμα 0,00€» δεν λέει τίποτα.
                       ...(od?[{ label:E?E.strip.overdue:'Ληξιπρόθεσμα', value:fmt(od.amount), tone:'negative' as const }]:[]),
                     ]} />
+                    {/* Το ίδιο μέγεθος με τα «Ανείσπρακτα» της Λογιστικής (e2e:samenum:dash):
+                        μόνο το μίσθωμα των ληξιπρόθεσμων δόσεων, χωρίς υπηρεσίες, όπως
+                        το μετρά η Κατάσταση. Η λωρίδα από πάνω γράφει όλη τη δόση. */}
+                    {od&&<span hidden data-fact="rent-overdue-base" data-fact-value={fmt(overdueRentOf(payments.filter(p=>p.tenant_id===t.id),todayS,Number(todayS.slice(0,4))))}/>}
                     {tapByTenant.has(t.id)&&<RentTap tap={tapByTenant.get(t.id)!} onPaid={()=>{ void payTap(t,tapByTenant.get(t.id)!); }}
                       onDetails={()=>{ setOpenId(t.id); setDossierTab('lease'); }}/>}
                     {/* ΤΟ ΡΑΝΤΕΒΟΥ ΤΗΣ ΑΝΑΠΡΟΣΑΡΜΟΓΗΣ ΛΕΓΕΤΑΙ. Το «Μηνιαίο ενοίκιο» από

@@ -13,6 +13,7 @@
 // 100%, ενώ η κύρωση ισχύει από την ημερομηνία του `FIRST_YEAR_BANK_RECEIPT`
 // (Α.1187/2026, ΦΕΚ Β΄ 5590/17.09.2026, lib/billing/presumptive.ts).
 // ═══════════════════════════════════════════════════════════════════════════
+import { bracketsSentence } from '@/lib/facts/taxLimits';
 import { readFileSync } from 'node:fs';
 import { KNOWLEDGE_PACKS, packsFor } from '../../app/dashboard/components/assistantPersona';
 import { incomeStatement } from '../accounting/statement';
@@ -80,7 +81,12 @@ const cashUndated = (pack: string, from: string): string[] => {
 // ── 2. ΟΙ ΚΛΙΜΑΚΕΣ ΣΕ ΠΡΟΖΑ ─────────────────────────────────────────────────
 {
   const b = RENTAL_TAX_BRACKETS_2026;
-  const prose = `${pc(b[0].rate)}% έως ${R(b[0].to)}€, ${pc(b[1].rate)}% από ${R(b[1].from)}–${R(b[1].to)}, ${pc(b[2].rate)}% από ${R(b[2].from)}–${R(b[2].to)}, ${pc(b[3].rate)}% άνω των ${R(b[3].from)}`;
+  // Από τις 10/12/2026 η πρόταση βγαίνει από το `bracketsSentence` (guard-rental-brackets-prose).
+  const prose = bracketsSentence(b);
+  // ΜΙΑ ΑΝΑΜΕΝΟΜΕΝΗ ΤΙΜΗ ΓΡΑΜΜΕΝΗ ΜΕ ΤΟ ΧΕΡΙ (αξιολόγηση #745): αλλιώς η δοκιμή
+  // ελέγχει τη συνάρτηση με τον εαυτό της. Πηγή: ν. 5246/2025, κλίμακα άρθρου 40
+  // για εισοδήματα από 1/1/2026 (RENTAL_TAX_BRACKETS_2026).
+  ok('η πρόταση της κλίμακας, όπως τη διαβάζει ο χρήστης', prose === '15% έως 12.000€, 25% έως 24.000€, 35% έως 36.000€ και 45% πάνω από αυτά');
   ok(`κλίμακα ενοικίων 2026: ${prose}`, p.includes(prose));
   const biz = BUSINESS_INCOME_BRACKETS_2026.map(x =>
     `${pc(x.rate)}% (${x.to === Infinity ? k(x.from) + '+' : (x.from === 0 ? '0' : k(x.from).replace('k', '')) + '–' + k(x.to)})`).join(', ');

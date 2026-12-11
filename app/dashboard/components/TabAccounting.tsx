@@ -592,7 +592,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
                       δεν ανήκε σε καμία κλίμακα· προσπαθούσε να πει «σχεδόν 14».
                       Την έμφαση τη λέει ήδη το βάρος, 600 έναντι 400. */}
                   <span style={{ flex:1, fontSize:strong?14:13, fontFamily: T.font.sans, fontWeight:strong?600:400, color:l.kind==='result'?'var(--text-primary)':'var(--text-secondary)' }}>{X ? X.line(l.key, { business: businessMode, rate: fpRate(PRESUMPTIVE_DEDUCTION_RATE*100), dividend: fpRate(DIVIDEND_WITHHOLDING_RATE*100), enfia: enfiaEstimated ? 'estimate' : enfiaSource==='lastYear' ? 'lastYear' : 'declared', claimed: claimedUncollected, kind: l.kind }) ?? l.label : l.label}</span>
-                  <span className="po-fig" data-tone={l.kind==='result'?(l.amount>=0?'accent':'negative'):undefined} style={{ fontSize:strong?14:13, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', fontWeight:strong?700:500 }}>{/* Μηδενικός φόρος γράφεται «0,00€», όχι «−0,00€»: το μείον λέει «αφαιρείται κάτι». */}{feSigned(l.negative && l.amount ? -l.amount : l.amount)}</span>
+                  <span className="po-fig" data-tone={l.kind==='result'?(l.amount>=0?'accent':'negative'):undefined} data-fact={l.key==='uncollected'?'rent-uncollected':l.key==='notYetDue'?'rent-not-yet-due':undefined} data-fact-value={l.key==='uncollected'||l.key==='notYetDue'?fe(l.amount):undefined} style={{ fontSize:strong?14:13, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', fontWeight:strong?700:500 }}>{/* Μηδενικός φόρος γράφεται «0,00€», όχι «−0,00€»: το μείον λέει «αφαιρείται κάτι». */}{feSigned(l.negative && l.amount ? -l.amount : l.amount)}</span>
                 </div>
               )
             })}
