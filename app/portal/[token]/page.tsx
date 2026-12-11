@@ -12,26 +12,31 @@
 //
 // Η ΟΨΗ ΑΚΟΛΟΥΘΕΙ ΤΗΝ ΑΡΧΙΚΗ (11/12/2026). Ουδέτερες επιφάνειες, λεπτές
 // γραμμές, καμία σκιά· τίτλοι 600 με σφιχτό διάστιχο, ποσά με ψηφία ίσου
-// πλάτους και τη μονάδα μικρότερη. Στο κινητό μία στήλη· από τα 960 η οφειλή
-// αριστερά και το αίτημα με τη μίσθωση δεξιά, στο ίδιο πλέγμα με την κεφαλίδα.
+// πλάτους και τη μονάδα μικρότερη. Στο κινητό μία στήλη, με σειρά: οφειλή και
+// «Πλήρωσα», στοιχεία πληρωμής, αίτημα, μίσθωση. Από τα 960 δύο στήλες στο ίδιο
+// πλέγμα με την κεφαλίδα. Με οφειλή, τα στοιχεία πληρωμής κρατούν τη δεξιά
+// στήλη και μένουν ορατά στην κύλιση· χωρίς οφειλή, πάνε κάτω από το «Καμία
+// οφειλή» και δεξιά έρχονται το αίτημα και η μίσθωση, ώστε οι στήλες να ζυγίζουν.
+// Ολα τα χειριστήρια 44. Μπλε μόνο το κύριο κουμπί.
 // Ουδέτερη φωνή, χωρίς «σου» (docs/org/fonitiko-yfos.md).
 // ═══════════════════════════════════════════════════════════════════════════
 
 import BrandMark from '@/components/BrandMark';
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, Lock, Link2Off } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { T, Btn, IconBtn, Badge, InfoBanner, Disclosure, feAuto, feOr, fdLong, ABSENT_DATE } from '@/components/Theme';
 import { MONTHS_NOM } from '@/lib/core/months';
 import { fmtFor } from '@/lib/core/format';
-import { callPortalWrite, portalWriteMessage, portalWriteOutcome, PORTAL_SAY, type RpcCall } from '@/lib/portal/writes';
+import { callPortalWrite, portalWriteMessage, portalWriteOutcome, PORTAL_SAY, PIN_LOCK_MINUTES, type RpcCall } from '@/lib/portal/writes';
 import { linkLoad, LINK_SAY } from '@/lib/portal/linkLoad';
 import { useToolDict } from '@/lib/i18n/toolEn';
 import LangSwitcher from '@/app/LangSwitcher';
 import { payLink, groupIban, hasDue as owes, splitAmount, dueState, overallState, type DueState } from '@/lib/portal/view';
 import { screenPhotos, PHOTO_MAX_COUNT, PHOTO_MAX_MB } from '@/lib/portal/photos';
 import { PHOTO_TYPES } from '@/lib/portal/uploadSlot';
+import { preparePhoto, PHOTO_SAY } from '@/lib/portal/photoPrep';
 import { rentRf } from '@/lib/rent/reference';
 import PayRent from './PayRent';
 import { athensToday } from '@/lib/core/time';
@@ -54,55 +59,72 @@ const monthLabel = (month: number, year: number) => `${MONTHS_NOM[month - 1] ?? 
 
 // ═══ ΤΟ ΦΥΛΛΟ ΤΗΣ ΠΥΛΗΣ ═══════════════════════════════════════════════════════
 // Μόνο tokens. Ενα πλάτος για κεφαλίδα και περιεχόμενο (`.tp-wrap`), ίδια
-// εσωτερικά περιθώρια σε κάθε κάρτα, ετικέτα αριστερά και τιμή δεξιά.
+// εσωτερικά περιθώρια σε κάθε κάρτα, ετικέτα αριστερά και τιμή δεξιά. Το
+// κείμενο της γλώσσας (`.pw-lang-btn`) τελειώνει στην ίδια κάθετη με τις
+// κάρτες. Οι οθόνες πριν από την πύλη (κωδικός, άκυρος σύνδεσμος, χωρίς
+// σύνδεση) είναι μία στενή κάρτα (`.tp-gate`): κείμενο αριστερά, ένα σήμα σε
+// ουδέτερο κύκλο, ένα κουμπί.
 const STYLES = `
-.tp-page { background: var(--bg-base); min-height: 100vh; color: var(--text-primary); font-family: ${T.font.sans}; padding-bottom: 48px; }
+.tp-page { --h-md: 44px; --h-lg: 44px; background: var(--bg-base); min-height: 100vh; color: var(--text-primary); font-family: ${T.font.sans}; padding-bottom: 48px; }
 .tp-wrap { max-width: 560px; margin: 0 auto; padding: 0 16px; box-sizing: border-box; }
 .tp-bar { border-bottom: 1px solid var(--border-subtle); background: var(--bg-surface); }
 .tp-bar .tp-wrap { height: 56px; display: flex; align-items: center; gap: 10px; }
-.tp-bar h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+.tp-bar h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tp-bar .pw-lang-btn { min-width: 0; justify-content: flex-end; margin-right: -10px; }
 .tp-place { padding: 28px 0 20px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
 .tp-place h2 { margin: 0; font-size: 26px; line-height: 1.15; font-weight: 600; letter-spacing: -0.025em; text-wrap: balance; }
 .tp-sub { margin-top: 6px; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
 .tp-grid { display: flex; flex-direction: column; gap: 16px; }
-.tp-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.tp-card { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: ${T.radius.card}px; padding: 20px; min-width: 0; }
+.tp-col { display: contents; }
+.tp-card { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: ${T.radius.card}px; padding: 20px; min-width: 0; box-sizing: border-box; }
 .tp-cap { font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--text-tertiary); margin: 0 0 12px; }
+.tp-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 24px; }
 .tp-row { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; padding: 12px 0; border-top: 1px solid var(--border-subtle); }
 .tp-row:first-of-type { border-top: none; padding-top: 0; }
 .tp-row:last-child { padding-bottom: 0; }
 .tp-k { font-size: 14px; color: var(--text-secondary); }
 .tp-v { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; margin-left: auto; text-align: right; }
-.tp-num { font-variant-numeric: tabular-nums; }
-.tp-amount { margin: 6px 0 0; display: flex; align-items: baseline; gap: 2px; font-variant-numeric: tabular-nums; }
+.tp-num { font-variant-numeric: tabular-nums; text-align: right; }
+.tp-amount { margin: 8px 0 0; display: flex; align-items: baseline; gap: 2px; font-variant-numeric: tabular-nums; }
 .tp-amount b { font-size: 40px; line-height: 1.05; font-weight: 600; letter-spacing: -0.03em; }
 .tp-amount span { font-size: 20px; font-weight: 500; color: var(--text-tertiary); }
 .tp-note { font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
-.tp-pay { margin: 20px 0 0; padding-top: 20px; border-top: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 16px; }
+.tp-acts { margin-top: 16px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.tp-acts > .po-btn { flex: 1 1 auto; white-space: nowrap; }
 .tp-months { margin-top: 20px; border-top: 1px solid var(--border-subtle); }
-.tp-month { padding: 14px 0; border-bottom: 1px solid var(--border-subtle); }
+.tp-month { padding: 16px 0; border-bottom: 1px solid var(--border-subtle); }
 .tp-month:last-child { border-bottom: none; padding-bottom: 0; }
 .tp-mhead { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
-.tp-mname { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 15px; font-weight: 600; }
+.tp-mname { font-size: 15px; font-weight: 600; }
 .tp-mmeta { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; margin-top: 6px; font-size: 12px; color: var(--text-secondary); }
-.tp-mact { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.tp-month .tp-acts { margin-top: 12px; }
+.tp-pay { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+.tp-pay:focus { outline: none; }
 .tp-field { width: 100%; box-sizing: border-box; background: var(--bg-base); border: 1px solid var(--border-control); border-radius: ${T.radius.xs}px; padding: 10px 14px; color: var(--text-primary); font-size: 16px; font-family: inherit; }
+input.tp-field { height: 44px; padding-top: 0; padding-bottom: 0; }
 .tp-label { display: block; margin-bottom: 8px; font-size: 14px; line-height: 1.3; font-weight: 600; color: var(--text-secondary); }
 .tp-form { display: flex; flex-direction: column; gap: 16px; }
 .tp-thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .tp-thumb { position: relative; width: 76px; height: 76px; border-radius: ${T.radius.inner}px; overflow: hidden; border: 1px solid var(--border-default); }
 .tp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.tp-foot { text-align: center; font-size: 12px; color: var(--text-tertiary); margin-top: 28px; }
+.tp-foot { text-align: center; font-size: 12px; color: var(--text-tertiary); margin-top: 32px; }
 .tp-foot a { color: var(--text-secondary); text-decoration: underline; }
-.tp-state { max-width: 440px; margin: 32px auto 0; text-align: center; }
-.tp-state h2 { margin: 0 0 6px; font-size: 18px; font-weight: 600; letter-spacing: -0.015em; }
+.tp-gate { max-width: 400px; margin: 40px auto 0; padding: 28px 24px; }
+.tp-gate-icon { width: 44px; height: 44px; border-radius: 999px; display: flex; align-items: center; justify-content: center; background: var(--bg-base); border: 1px solid var(--border-subtle); color: var(--text-secondary); margin-bottom: 20px; }
+.tp-gate h2 { margin: 0 0 8px; font-size: 22px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+.tp-gate .tp-note { font-size: 14px; }
+.tp-gate form, .tp-gate .tp-gate-act { margin-top: 24px; display: flex; flex-direction: column; gap: 12px; }
+.tp-gate-foot { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-subtle); font-size: 12px; line-height: 1.5; color: var(--text-tertiary); }
+.tp-pin { text-align: left; font-variant-numeric: tabular-nums; }
 @media (min-width: 960px) {
   .tp-wrap { max-width: 1040px; padding: 0 24px; }
   .tp-place { padding: 40px 0 24px; }
   .tp-place h2 { font-size: 32px; }
-  .tp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
+  .tp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; align-items: start; }
+  .tp-col { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+  .tp-col[data-sticky] { position: sticky; top: 24px; }
   .tp-card { padding: 24px; }
-  .tp-quick { display: none; }
+  .tp-gate { margin-top: 96px; padding: 36px 32px; }
 }
 `;
 
@@ -121,7 +143,7 @@ export default function TenantPortal() {
   const monthOf = E ? (m: number, y: number) => `${E.months[m - 1] ?? ''} ${y}`.trim() : monthLabel;
   const writeMsg = (o: Exclude<ReturnType<typeof portalWriteOutcome>, 'ok'>, refused: string, refusedEn: string, limit: string, limitEn: string) =>
     !E ? portalWriteMessage(o, refused, limit)
-      : o === 'pin' ? E.writePin : o === 'locked' ? E.writeLocked : o === 'rate_limited' ? limitEn : refusedEn;
+      : o === 'pin' ? E.writePin : o === 'locked' ? E.writeLocked.replace('{n}', String(PIN_LOCK_MINUTES)) : o === 'rate_limited' ? limitEn : refusedEn;
 
   const [data, setData] = useState<PortalData | null>(null);
   // ═══ Η ΑΠΟΤΥΧΙΑ ΔΙΚΤΥΟΥ ΔΕΝ ΕΙΝΑΙ ΑΚΥΡΟΣ ΣΥΝΔΕΣΜΟΣ ══════════════════════════
@@ -159,6 +181,9 @@ export default function TenantPortal() {
 
   const [photos, setPhotos] = useState<{ file: File; url: string }[]>([]);
   const [photoNote, setPhotoNote] = useState('');
+  /** Οι φωτογραφίες ξανακωδικοποιούνται στη συσκευή (χωρίς EXIF/GPS) πριν μπουν. */
+  const [preparing, setPreparing] = useState(false);
+  const payRef = useRef<HTMLElement>(null);
 
   // Εφαρμόζει τα δεδομένα με αμυντικά defaults για τυχόν ελλείποντα πεδία.
   const applyData = (raw: unknown) => {
@@ -248,16 +273,32 @@ export default function TenantPortal() {
   // ΜΟΝΟ Ο,ΤΙ ΔΕΧΕΤΑΙ Ο ΧΩΡΟΣ ΤΩΝ ΦΩΤΟΓΡΑΦΙΩΝ (lib/portal/photos.ts). Πριν, το
   // `image/*` άφηνε AVIF ή BMP να μπουν και η επιβεβαίωση έλεγε «μάλλον λόγω
   // σύνδεσης» για φωτογραφία που δεν θα ανέβαινε ποτέ.
-  const onPickFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const onPickFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const list = Array.from(e.target.files ?? []);
     e.target.value = '';
     const { take, note } = screenPhotos(photos.length, list, PHOTO_MAX_COUNT);
+    // ΚΑΘΕ ΦΩΤΟΓΡΑΦΙΑ ΞΑΝΑΖΩΓΡΑΦΙΖΕΤΑΙ ΣΤΗ ΣΥΣΚΕΥΗ (lib/portal/photoPrep.ts):
+    // τα πρώτα bytes λένε αν είναι εικόνα, το canvas σβήνει EXIF και GPS. Ο,τι
+    // δεν ανοίγει δεν ανεβαίνει ακατέργαστο.
+    setPreparing(true);
+    const ready: File[] = [];
+    let miss: 'notImage' | 'unreadable' | 'size' | null = null;
+    for (const i of take) {
+      const r = await preparePhoto(list[i]).catch(() => ({ reason: 'unreadable' as const }));
+      if ('file' in r) ready.push(r.file);
+      else miss = miss === 'notImage' ? miss : r.reason;
+    }
+    setPreparing(false);
     // προεπισκόπηση-blob: δεν κατεβάζει τίποτα. Η διεύθυνση ανακαλείται όταν
     // αφαιρεθεί η φωτογραφία ή σταλεί το αίτημα.
-    setPhotos(prev => [...prev, ...take.map(i => ({ file: list[i], url: URL.createObjectURL(list[i]) }))]);
-    setPhotoNote(note === 'max' ? (E ? E.maxPhotos : `Έως ${PHOTO_MAX_COUNT} φωτογραφίες.`).replace('{n}', String(PHOTO_MAX_COUNT))
+    setPhotos(prev => [...prev, ...ready.map(file => ({ file, url: URL.createObjectURL(file) }))]);
+    const tooBig = (E ? E.tooLarge : `Φωτογραφίες πάνω από ${PHOTO_MAX_MB} MB δεν προστέθηκαν.`).replace('{n}', String(PHOTO_MAX_MB));
+    setPhotoNote(miss === 'notImage' ? (E ? E.photoNotImage : PHOTO_SAY.notImage)
+      : miss === 'unreadable' ? (E ? E.photoUnreadable : PHOTO_SAY.unreadable)
+      : miss === 'size' ? tooBig
+      : note === 'max' ? (E ? E.maxPhotos : `Έως ${PHOTO_MAX_COUNT} φωτογραφίες.`).replace('{n}', String(PHOTO_MAX_COUNT))
       : note === 'type' ? (E ? E.imagesOnly : 'Μόνο φωτογραφίες JPEG, PNG, WEBP, HEIC ή GIF.')
-      : note === 'size' ? (E ? E.tooLarge : `Φωτογραφίες πάνω από ${PHOTO_MAX_MB} MB δεν προστέθηκαν.`).replace('{n}', String(PHOTO_MAX_MB))
+      : note === 'size' ? tooBig
       : '');
   };
 
@@ -362,7 +403,7 @@ export default function TenantPortal() {
     <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 12, justifyContent: 'space-between', padding: '10px 0', borderTop: key === 'name' ? 'none' : '1px solid var(--border-subtle)' }}>
       <div style={{ minWidth: 0, flex: 1 }}>
         <dt style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 2 }}>{k}</dt>
-        <dd className={num ? 'tp-num' : undefined} style={{ margin: 0, fontSize: 15, fontWeight: 600, overflowWrap: 'anywhere' }}>{shown}</dd>
+        <dd style={{ margin: 0, fontSize: 15, fontWeight: 600, overflowWrap: 'anywhere', fontVariantNumeric: num ? 'tabular-nums' : undefined }}>{shown}</dd>
       </div>
       <IconBtn size="md" onClick={onCopy} label={`${copied === key ? (E ? E.copied : 'Αντιγράφηκε') : (E ? E.copy : 'Αντιγραφή')}: ${k}`}>
         {copied === key ? <Check size={18} aria-hidden="true" style={{ color: 'var(--positive)' }} /> : <Copy size={18} aria-hidden="true" />}
@@ -387,28 +428,35 @@ export default function TenantPortal() {
         {state === 'loading' && <div role="status" style={{ textAlign: 'center', color: 'var(--text-tertiary)', padding: 60 }}>{L ? L.loading : 'Φόρτωση…'}</div>}
 
         {state === 'notfound' && (
-          <div className="tp-card tp-state">
+          <div className="tp-card tp-gate">
+            <div className="tp-gate-icon" aria-hidden="true"><Link2Off size={20} /></div>
             <h2>{L ? L.notFoundTitle : LINK_SAY.notFoundTitle}</h2>
-            <div className="tp-note">{E ? E.askOwner : 'Νέος σύνδεσμος δίνεται από τον ιδιοκτήτη.'}</div>
+            {/* ΑΝΑΚΛΗΜΕΝΟΣ Ή ΑΝΥΠΑΡΚΤΟΣ ΛΕΓΟΝΤΑΙ ΙΔΙΑ. Η portal_meta γυρίζει
+                `found: false` και στα δύο: το κουπόνι που ανακλήθηκε σβήνεται
+                από τη βάση. Κι αν μπορούσε να τα ξεχωρίσει, θα έλεγε σε όποιον
+                μαντεύει κουπόνια ποιο υπήρξε κάποτε. */}
+            <p className="tp-note" style={{ margin: 0 }}>{E ? E.notFoundBody : 'Νέος σύνδεσμος δίνεται από τον ιδιοκτήτη.'}</p>
           </div>
         )}
 
         {/* Εδώ η βάση δεν απάντησε, οπότε για τον σύνδεσμο δεν ξέρουμε τίποτα
             (lib/portal/linkLoad.ts). Το κουμπί ξαναρωτά ΤΟΝ ΙΔΙΟ σύνδεσμο. */}
         {state === 'offline' && (
-          <div className="tp-card tp-state">
+          <div className="tp-card tp-gate">
             <h2>{L ? L.offlineTitle : LINK_SAY.offlineTitle}</h2>
-            <div className="tp-note" style={{ marginBottom: 16 }}>{L ? L.offlineBody : LINK_SAY.offlineBody}</div>
-            <Btn variant="primary" onClick={() => setTries(t => t + 1)}>{L ? L.retry : LINK_SAY.retry}</Btn>
+            <p className="tp-note" style={{ margin: 0 }}>{L ? L.offlineBody : LINK_SAY.offlineBody}</p>
+            <div className="tp-gate-act"><Btn variant="primary" field onClick={() => setTries(t => t + 1)}>{L ? L.retry : LINK_SAY.retry}</Btn></div>
           </div>
         )}
 
         {state === 'locked' && (
-          <div className="tp-card tp-state">
-            <h2>{E ? E.pinTitle : 'Απαιτείται κωδικός'}</h2>
-            <div className="tp-note" style={{ marginBottom: T.sp.lg }}>{E ? E.pinBody : 'Ο κωδικός δίνεται από τον ιδιοκτήτη.'}</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 280, margin: '0 auto' }}>
+          <div className="tp-card tp-gate">
+            <div className="tp-gate-icon" aria-hidden="true"><Lock size={20} /></div>
+            <h2 id="portal-pin-title">{E ? E.pinTitle : 'Απαιτείται κωδικός'}</h2>
+            <p className="tp-note" style={{ margin: 0 }}>{E ? E.pinBody : 'Ο κωδικός δίνεται από τον ιδιοκτήτη.'}</p>
+            <form onSubmit={e => { e.preventDefault(); void submitPin(); }}>
               <input
+                id="portal-pin"
                 type="password"
                 inputMode="numeric"
                 autoComplete="off"
@@ -416,19 +464,16 @@ export default function TenantPortal() {
                 autoFocus
                 value={pin}
                 onChange={e => { setPin(e.target.value); if (pinErr) setPinErr(''); }}
-                onKeyDown={e => { if (e.key === 'Enter') submitPin(); }}
-                placeholder={E ? E.pinPlaceholder : 'Κωδικός'}
-                // ΤΟ PLACEHOLDER ΔΕΝ ΕΙΝΑΙ ΟΝΟΜΑ: εξαφανίζεται με τον πρώτο χαρακτήρα.
-                aria-label={E ? E.pinLabel : 'Κωδικός πύλης'}
+                // Το όνομα του πεδίου είναι ο τίτλος της κάρτας («Απαιτείται κωδικός»).
+                aria-labelledby="portal-pin-title"
                 aria-invalid={pinErr ? true : undefined}
-                className="tp-field"
-                // Το αραίωμα είναι για τα ψηφία· στο placeholder έβγαζε «Κ ω δ ι κ ό ς».
-                style={{ textAlign: 'center', letterSpacing: pin ? '0.3em' : undefined }}
+                className="tp-field tp-pin"
+                // Το αραίωμα είναι για τα ψηφία· σε κενό πεδίο δεν χρειάζεται.
+                style={{ letterSpacing: pin ? '0.3em' : undefined }}
               />
               {pinErr && <div role="alert"><InfoBanner tone="negative">{pinErr}</InfoBanner></div>}
-              {/* size="lg": δημόσια σελίδα κινητού, το ύψος φτάνει τα 44 στο δάχτυλο. */}
-              <Btn variant="primary" size="lg" onClick={submitPin} disabled={pinChecking || !pin.trim()}>{pinChecking ? (E ? E.pinChecking : 'Έλεγχος…') : (E ? E.pinEnter : 'Είσοδος')}</Btn>
-            </div>
+              <Btn variant="primary" field type="submit" disabled={pinChecking || !pin.trim()}>{pinChecking ? (E ? E.pinChecking : 'Έλεγχος…') : (E ? E.pinEnter : 'Είσοδος')}</Btn>
+            </form>
           </div>
         )}
 
@@ -442,26 +487,197 @@ export default function TenantPortal() {
           const payItem = due ? (data.due.find(d => d.id === payId) ?? data.due.find(d => !d.declared) ?? data.due[0]) : null;
           const today = athensToday();
           const many = data.due.length > 1;
-          // Καθυστερεί (κόκκινο), Δηλώθηκε (accent, περιμένει τον ιδιοκτήτη),
-          // Εκκρεμεί (πορτοκαλί, μέσα στην προθεσμία), Πληρωμένο (πράσινο).
+          const hasPay = !!(link || iban);
+          // Με οφειλή και τρόπο πληρωμής, τα στοιχεία κρατούν τη δεξιά στήλη.
+          // Αλλιώς δεξιά πάνε αίτημα και μίσθωση, για να ζυγίζουν οι στήλες.
+          const payRight = due && hasPay;
+          // Καθυστερεί (κόκκινο), Δηλώθηκε (ουδέτερο, περιμένει τον ιδιοκτήτη),
+          // Εκκρεμεί (πορτοκαλί, μέσα στην προθεσμία), Πληρωμένο (πράσινο). Το
+          // μπλε μένει μόνο για το κύριο κουμπί.
           const chip = (st: DueState) => st === 'late'
             ? <Badge tone="negative">{E ? E.statusLate : 'Καθυστερεί'}</Badge>
-            : st === 'declared' ? <Badge tone="accent">{E ? E.statusDeclared : 'Δηλώθηκε'}</Badge>
+            : st === 'declared' ? <Badge tone="neutral">{E ? E.statusDeclared : 'Δηλώθηκε'}</Badge>
             : <Badge tone="warning">{E ? E.statusDue : 'Εκκρεμεί'}</Badge>;
           const overall = due ? overallState(data.due, today) : null;
-          const firstDue = data.due.map(d => d.due_date).filter(Boolean).sort()[0] ?? null;
+          const only = due && !many ? data.due[0] : null;
           const rows = [
             fact(E ? E.rent : 'Μηνιαίο ενοίκιο', data.tenant.rent, money),
             fact(E ? E.leaseStart : 'Έναρξη', data.tenant.lease_start, day),
             fact(E ? E.leaseEnd : 'Λήξη', data.tenant.lease_end, day),
             fact(E ? E.deposit : 'Εγγύηση', data.tenant.deposit, money),
           ].filter((r): r is [string, string] => r !== null);
+          // «Στοιχεία πληρωμής»: διαλέγει τη δόση και φέρνει τα στοιχεία στην
+          // οθόνη. Στο κινητό είναι η επόμενη κάρτα· στον υπολογιστή η δεξιά.
+          const showPay = (id: string) => {
+            setPayId(id);
+            const el = payRef.current;
+            if (!el) return;
+            el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+            el.focus({ preventScroll: true });
+          };
+          /** Τα δύο κουμπιά μιας δόσης: «Πλήρωσα» κύριο, «Στοιχεία πληρωμής» δεύτερο. */
+          const actions = (item: DueItem, lead: boolean) => item.declared ? (
+            <div className="tp-acts"><span className="tp-note">{E ? E.declared : 'Περιμένει επιβεβαίωση από τον ιδιοκτήτη.'}</span></div>
+          ) : (
+            <div className="tp-acts">
+              <Btn variant={lead ? 'primary' : 'secondary'} onClick={() => declarePayment(item.id)} disabled={declareBusyId === item.id}>{declareBusyId === item.id ? (L ? L.sending : 'Αποστολή…') : (E ? E.declare : 'Πλήρωσα')}</Btn>
+              {hasPay && <Btn variant="secondary" onClick={() => showPay(item.id)} controls="portal-pay">{E ? E.payThis : 'Στοιχεία πληρωμής'}</Btn>}
+            </div>
+          );
+
+          const moneyCard = (
+            <section key="money" data-section="money" className="tp-card" aria-labelledby="portal-due" style={{ order: 1 }}>
+              <div className="tp-head">
+                <h3 id="portal-due" className="tp-k" style={{ margin: 0, fontWeight: 500 }}>{E ? E.due : 'Οφειλή'}</h3>
+                {due ? overall && chip(overall) : <Badge tone="positive">{E ? E.noDue : 'Καμία οφειλή'}</Badge>}
+              </div>
+              {/* ΧΩΡΙΣ ΟΦΕΙΛΗ ΓΡΑΦΕΤΑΙ «ΚΑΜΙΑ ΟΦΕΙΛΗ» ΚΑΙ ΤΟ ΜΗΔΕΝ, ΟΧΙ ΚΕΝΟ. Το
+                  ποσό βγαίνει από τον μορφοποιητή, όπως κάθε άλλο ποσό. */}
+              {bigAmount(due ? data.total_due : 0)}
+              {/* Με μία δόση: μήνας και λήξη σε μία γραμμή, τα κουμπιά αμέσως από
+                  κάτω. Ο μήνας δεν ξαναγράφεται πουθενά. */}
+              {only && <div className="tp-note" style={{ marginTop: 4 }}>{monthOf(only.month, only.year)}{only.due_date ? ` · ${E ? E.dueBy : 'Λήξη'} ${day(only.due_date)}` : ''}</div>}
+              {only && actions(only, true)}
+              {due && many && (
+                <div className="tp-months">
+                  {data.due.map(item => (
+                    <div key={item.id} className="tp-month">
+                      <div className="tp-mhead">
+                        <span className="tp-mname">{monthOf(item.month, item.year)}</span>
+                        <span className="tp-num" style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{money(item.amount)}</span>
+                      </div>
+                      <div className="tp-mmeta">{chip(dueState(item, today))}<span>{E ? E.dueBy : 'Λήξη'} {day(item.due_date)}</span></div>
+                      {actions(item, item.id === payItem?.id)}
+                    </div>
+                  ))}
+                </div>
+              )}
+              {declareErr && <div role="alert" style={{ marginTop: 12 }}><InfoBanner tone="negative">{declareErr}</InfoBanner></div>}
+            </section>
+          );
+
+          // ═══ «ΠΛΗΡΩΜΗ» ═══════════════════════════════════════════════════════
+          // Ο σύνδεσμος του παρόχου του ιδιοκτήτη αν τον έδωσε και τα στοιχεία
+          // της τράπεζας (IBAN, αιτιολογία RF, QR) ως κείμενο. Καμία επεξεργασία
+          // πληρωμής εδώ: τα χρήματα πάνε από την τράπεζα του ενοικιαστή στον
+          // λογαριασμό του ιδιοκτήτη. Ο λογαριασμός μένει και χωρίς οφειλή, για
+          // πάγια εντολή. Με πολλές δόσεις, ο μήνας γράφεται στην ετικέτα.
+          const payCard = hasPay ? (
+            <section key="pay" data-section="pay" className="tp-card tp-pay" id="portal-pay" ref={payRef} tabIndex={-1} aria-labelledby="portal-pay-cap" style={{ order: 2 }}>
+              <h3 id="portal-pay-cap" className="tp-cap" style={{ margin: 0 }}>{E ? E.payMethod : 'Πληρωμή'}{many && payItem ? ` · ${monthOf(payItem.month, payItem.year)}` : ''}</h3>
+              {link && (
+                <div>
+                  <Btn variant="secondary" field href={link} newTab>{E ? E.payNow : 'Πληρωμή τώρα'}</Btn>
+                  <div className="tp-note" style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 8 }}>{E ? E.payNowNote : 'Η πληρωμή γίνεται στον πάροχο του ιδιοκτήτη.'}</div>
+                </div>
+              )}
+              {iban && payItem && (
+                <PayRent iban={iban} beneficiary={beneficiary} amount={payItem.amount} amountText={money(payItem.amount)}
+                  rf={rentRf(payItem.id, payItem.year, payItem.month)} period="" primary={false}
+                  w={E ? { qrHint: E.qrHint, qrAlt: E.qrAlt, beneficiary: E.beneficiary, iban: 'IBAN', amount: E.amount,
+                    reference: E.reference, referenceNote: E.referenceNote, copy: E.copy, copied: E.copied,
+                    copyAll: E.copyAll, copiedAll: E.copiedAll, share: E.share } : undefined} />
+              )}
+              {iban && !payItem && (
+                <dl style={{ margin: 0 }}>
+                  {beneficiary && copyRow('name', E ? E.beneficiary : 'Δικαιούχος', beneficiary, () => { void copyText('name', beneficiary.trim()); }, false)}
+                  {copyRow('iban', 'IBAN', groupIban(iban), () => { void copyIban(iban); }, true)}
+                </dl>
+              )}
+            </section>
+          ) : null;
+
+          const requestCard = (
+            <section key="request" data-section="request" className="tp-card" ref={requestRef} id="portal-request" style={{ scrollMarginTop: 16, order: 3 }}>
+                <Disclosure heading={2} summary={E ? E.requestTitle : 'Βλάβη ή αίτημα'} open={reqOpen || sent} onToggle={setReqOpen}>
+                {sent ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
+                    <div role="status" style={{ alignSelf: 'stretch' }}><InfoBanner tone="positive">
+                      <strong style={{ color: 'var(--text-primary)' }}>{E ? E.sent : 'Το αίτημα στάλθηκε στον ιδιοκτήτη.'}</strong>
+                      {/* Η ΕΠΙΒΕΒΑΙΩΣΗ ΛΕΕΙ ΚΑΙ ΤΙ ΔΕΝ ΕΓΙΝΕ: ένα «στάλθηκε» που κρύβει
+                          τις φωτογραφίες που χάθηκαν είναι χειρότερο από σφάλμα. */}
+                      {lostPhotos > 0 && (
+                        <div style={{ marginTop: 8, fontWeight: 500, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                          {E ? (photoLimitHit
+                            ? `${(lostPhotos === 1 ? E.photosLostOne : E.photosLostMany).replace('{n}', String(lostPhotos))} ${E.photoLimit}`
+                            : `${(lostPhotos === 1 ? E.photosLostNetOne : E.photosLostNetMany).replace('{n}', String(lostPhotos))} ${E.photosResend}`)
+                          : photoLimitHit
+                            ? `${lostPhotos === 1 ? 'Μία φωτογραφία δεν ανέβηκε' : `${lostPhotos} φωτογραφίες δεν ανέβηκαν`}. ${PORTAL_SAY.photoLimit}`
+                            : `${lostPhotos === 1 ? 'Μία φωτογραφία δεν ανέβηκε' : `${lostPhotos} φωτογραφίες δεν ανέβηκαν`}, μάλλον λόγω σύνδεσης. Στέλνονται ξανά με νέο αίτημα.`}
+                        </div>
+                      )}
+                    </InfoBanner></div>
+                    <Btn variant="secondary" onClick={newRequest}>{E ? E.newRequest : 'Νέο αίτημα'}</Btn>
+                  </div>
+                ) : (
+                  <form onSubmit={submit} className="tp-form">
+                    <div><label htmlFor="portal-title" className="tp-label">{E ? E.subject : 'Θέμα'}</label><input id="portal-title" required value={title} onChange={e => setTitle(e.target.value)} placeholder={E ? E.subjectPlaceholder : 'Διαρροή στο μπάνιο'} className="tp-field" /></div>
+                    <div><label htmlFor="portal-desc" className="tp-label">{E ? E.description : 'Περιγραφή'}</label><textarea id="portal-desc" value={desc} onChange={e => setDesc(e.target.value)} placeholder={E ? E.descriptionPlaceholder : 'Τι συμβαίνει και από πότε'} rows={4} className="tp-field" style={{ resize: 'vertical' }} /></div>
+                    {/* Πληκτρολόγιο τηλεφώνου και αυτόματη συμπλήρωση: ένα πάτημα στο κινητό. */}
+                    <div><label htmlFor="portal-contact" className="tp-label">{E ? E.phone : 'Τηλέφωνο (προαιρετικό)'}</label><input id="portal-contact" type="tel" inputMode="tel" autoComplete="tel" value={contact} onChange={e => setContact(e.target.value)} placeholder="69XXXXXXXX" className="tp-field" /></div>
+
+                    <div>
+                      <span className="tp-label">{E ? E.photos : 'Φωτογραφίες (προαιρετικό)'}</span>
+                      <label className="po-file-pick" aria-busy={preparing || undefined} style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, boxSizing: 'border-box', background: 'var(--bg-base)', border: '1px solid var(--border-default)', color: 'var(--text-primary)', fontSize: 14, fontWeight: 600, borderRadius: T.radius.chip, padding: '9px 14px', cursor: preparing || photos.length >= PHOTO_MAX_COUNT ? 'not-allowed' : 'pointer', opacity: preparing || photos.length >= PHOTO_MAX_COUNT ? 0.6 : 1, fontFamily: 'inherit' }}>
+                        {E ? E.addPhotos : 'Προσθήκη φωτογραφιών'}
+                        <input type="file" accept={PHOTO_TYPES.join(',')} multiple aria-label={E ? E.photosLabel : 'Φωτογραφίες του προβλήματος'} disabled={preparing || photos.length >= PHOTO_MAX_COUNT} onChange={e => { void onPickFiles(e); }} className="sr-only" />
+                      </label>
+                      {photos.length > 0 && (
+                        <div className="tp-thumbs">
+                          {photos.map((p, i) => (
+                            <div key={p.url} className="tp-thumb">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={p.url} alt={E ? E.photoPreview : 'Προεπισκόπηση φωτογραφίας'} />
+                              {/* Μένει χειροποίητο: κύκλος πάνω σε μικρογραφία 76×76. Το
+                                  IconBtn γίνεται 44 στο δάχτυλο και θα σκέπαζε τη φωτογραφία.
+                                  Τα 24 είναι το ελάχιστο του WCAG 2.5.8 (ήταν 20). */}
+                              <button
+                                type="button"
+                                aria-label={E ? E.removePhoto : 'Αφαίρεση φωτογραφίας'}
+                                onClick={() => removePhoto(i)}
+                                style={{ position: 'absolute', top: 4, right: 4, width: 24, height: 24, borderRadius: T.radius.pill, border: 'none', background: 'var(--bg-base)', color: 'var(--text-primary)', fontSize: 16, lineHeight: 1, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'inherit', boxShadow: 'var(--elev-1)' }}
+                              >
+                                ×
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {photoNote && <div role="status" className="tp-note" style={{ fontSize: 12, marginTop: 8 }}>{photoNote}</div>}
+                    </div>
+
+                    {err && <div role="alert"><InfoBanner tone="negative">{err}</InfoBanner></div>}
+                    {/* Δευτερεύον: η κύρια κίνηση της πύλης είναι η πληρωμή. */}
+                    <Btn variant="secondary" size="lg" type="submit" disabled={sending || preparing || !title.trim()}>{sending ? (L ? L.sending : 'Αποστολή…') : (E ? E.send : 'Αποστολή αιτήματος')}</Btn>
+                  </form>
+                )}
+                </Disclosure>
+            </section>
+          );
+
+          // ═══ Η ΜΙΣΘΩΣΗ, ΓΙΑ ΑΝΑΦΟΡΑ ═════════════════════════════════════════
+          // Τελευταία, γιατί δεν ζητά καμία κίνηση. Οι γραμμές χωρίς τιμή δεν
+          // γράφονται.
+          const leaseCard = (
+            <section key="lease" data-section="lease" className="tp-card" aria-labelledby="portal-lease" style={{ order: 4 }}>
+              <h2 id="portal-lease" className="tp-cap">{E ? E.lease : 'Μίσθωση'}</h2>
+              {rows.length > 0 ? (
+                <dl style={{ margin: 0 }}>
+                  {rows.map(([k, v]) => (
+                    <div key={k} className="tp-row"><dt className="tp-k">{k}</dt><dd className="tp-v" style={{ margin: 0 }}>{v}</dd></div>
+                  ))}
+                </dl>
+              ) : (
+                <div className="tp-note">{E ? E.noLease : 'Τα στοιχεία της μίσθωσης δεν έχουν συμπληρωθεί.'}</div>
+              )}
+            </section>
+          );
 
           return (
             <>
               {/* ═══ ΠΟΙΟ ΣΠΙΤΙ, ΠΡΙΝ ΑΠΟ ΚΑΘΕ ΠΟΣΟ ═══════════════════════════════
                   Ταυτότητα, όχι ενότητα: χωρίς κάρτα. Δίπλα, η δεύτερη δουλειά
-                  της πύλης (βλάβη) με ένα πάτημα από την κορυφή. */}
+                  της πύλης (βλάβη) με ένα πάτημα, σε κάθε πλάτος. */}
               <section data-section="place" className="tp-place">
                 <div style={{ minWidth: 0 }}>
                   <h2>{data.property.name || (E ? E.property : 'Ακίνητο')}</h2>
@@ -469,177 +685,23 @@ export default function TenantPortal() {
                     <div className="tp-sub">{[data.property.type, data.property.address].filter(Boolean).join(' · ')}</div>
                   )}
                 </div>
-                <div className="tp-quick"><Btn variant="secondary" onClick={openRequest} expanded={reqOpen} controls="portal-request">{E ? E.reportFault : 'Αναφορά βλάβης'}</Btn></div>
+                <Btn variant="secondary" onClick={openRequest} expanded={reqOpen} controls="portal-request">{E ? E.reportFault : 'Αναφορά βλάβης'}</Btn>
               </section>
 
+              {/* Στο κινητό οι δύο στήλες γίνονται `display: contents` και η σειρά
+                  βγαίνει από το `order` κάθε κάρτας: οφειλή, πληρωμή, αίτημα, μίσθωση. */}
               <div className="tp-grid">
-                {/* ═══ ΠΟΣΑ ΚΑΙ ΠΩΣ, ΣΕ ΜΙΑ ΚΑΡΤΑ ══════════════════════════════════
-                    Το ποσό, ο τρόπος πληρωμής και οι μήνες με τη δήλωση από κάτω,
-                    η σειρά με την οποία γίνονται. Ο λογαριασμός μένει και όταν δεν
-                    οφείλεται τίποτα, για πάγια εντολή. */}
-                <section data-section="money" className="tp-card" aria-labelledby="portal-due">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
-                    <h3 id="portal-due" className="tp-k" style={{ margin: 0, fontWeight: 500 }}>{E ? E.due : 'Οφειλή'}</h3>
-                    {due ? overall && chip(overall) : <Badge tone="positive">{E ? E.statusPaid : 'Πληρωμένο'}</Badge>}
-                  </div>
-                  {due && bigAmount(data.total_due)}
-                  {/* Με μία δόση, η ημερομηνία της γράφεται εδώ και μόνο εδώ· με πολλές, ανά μήνα. */}
-                  {due && !many && firstDue && <div className="tp-note" style={{ marginTop: 4 }}>{E ? E.dueBy : 'Λήξη'} {day(firstDue)}</div>}
-
-                  {/* ═══ «ΠΛΗΡΩΜΗ» ═══════════════════════════════════════════════
-                      Η θέση της πληρωμής. Σήμερα: ο σύνδεσμος του παρόχου του
-                      ιδιοκτήτη αν τον έδωσε και τα στοιχεία της τράπεζας (IBAN,
-                      αιτιολογία RF, QR) ως κείμενο. Καμία επεξεργασία πληρωμής
-                      εδώ: τα χρήματα πάνε από την τράπεζα του ενοικιαστή στον
-                      λογαριασμό του ιδιοκτήτη. */}
-                  {(link || iban) && (
-                    <div className="tp-pay" data-slot="payment">
-                      <h3 className="tp-cap" style={{ margin: 0 }}>{E ? E.payMethod : 'Πληρωμή'}</h3>
-                      {link && (
-                        <div>
-                          <Btn variant="primary" field href={link} newTab>{E ? E.payNow : 'Πληρωμή τώρα'}</Btn>
-                          <div className="tp-note" style={{ fontSize: 12, color: 'var(--text-tertiary)', textAlign: 'center', marginTop: 8 }}>{E ? E.payNowNote : 'Η πληρωμή γίνεται στον πάροχο του ιδιοκτήτη.'}</div>
-                        </div>
-                      )}
-                      {iban && payItem && (
-                        <PayRent iban={iban} beneficiary={beneficiary} amount={payItem.amount} amountText={money(payItem.amount)}
-                          rf={rentRf(payItem.id, payItem.year, payItem.month)} period={many ? monthOf(payItem.month, payItem.year) : ''} primary={!link}
-                          w={E ? { qrHint: E.qrHint, qrAlt: E.qrAlt, beneficiary: E.beneficiary, iban: 'IBAN', amount: E.amount,
-                            reference: E.reference, referenceNote: E.referenceNote, copy: E.copy, copied: E.copied,
-                            copyAll: E.copyAll, copiedAll: E.copiedAll, share: E.share } : undefined} />
-                      )}
-                      {/* ΧΩΡΙΣ ΟΦΕΙΛΗ: δικαιούχος και IBAN σε τετράδες, για πάγια
-                          εντολή. Ηταν «…και μετά πάτησε «Πλήρωσα»» χωρίς κουμπί
-                          «Πλήρωσα» στην οθόνη και χωρίς δικαιούχο. */}
-                      {iban && !payItem && (
-                        <dl style={{ margin: 0 }}>
-                          {beneficiary && copyRow('name', E ? E.beneficiary : 'Δικαιούχος', beneficiary, () => { void copyText('name', beneficiary.trim()); }, false)}
-                          {copyRow('iban', 'IBAN', groupIban(iban), () => { void copyIban(iban); }, true)}
-                        </dl>
-                      )}
-                    </div>
-                  )}
-
-                  {due && (
-                    <>
-                      <div className="tp-months">
-                        {data.due.map(item => {
-                          const st = dueState(item, today);
-                          return (
-                            <div key={item.id} className="tp-month">
-                              {/* Μήνας αριστερά, ποσό δεξιά· από κάτω κατάσταση και λήξη. Με
-                                  μία δόση, ποσό και λήξη τα λέει ήδη η κεφαλίδα. */}
-                              <div className="tp-mhead">
-                                <span className="tp-mname">{monthOf(item.month, item.year)}</span>
-                                {many && <span className="tp-num" style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{money(item.amount)}</span>}
-                              </div>
-                              {many && <div className="tp-mmeta">{chip(st)}<span>{E ? E.dueBy : 'Λήξη'} {day(item.due_date)}</span></div>}
-                              <div className="tp-mact">
-                                {item.declared ? (
-                                  <span className="tp-note">{E ? E.declared : 'Περιμένει επιβεβαίωση από τον ιδιοκτήτη.'}</span>
-                                ) : (
-                                  <>
-                                    <Btn variant="secondary" onClick={() => declarePayment(item.id)} disabled={declareBusyId === item.id}>{declareBusyId === item.id ? (L ? L.sending : 'Αποστολή…') : (E ? E.declare : 'Πλήρωσα')}</Btn>
-                                    {iban && many && payItem?.id !== item.id && (
-                                      <Btn variant="ghost" onClick={() => setPayId(item.id)}>{E ? E.payThis : 'Στοιχεία πληρωμής'}</Btn>
-                                    )}
-                                  </>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                      {declareErr && <div role="alert" style={{ marginTop: 12 }}><InfoBanner tone="negative">{declareErr}</InfoBanner></div>}
-                    </>
-                  )}
-                </section>
-
-                <div className="tp-side">
-                  {/* ΚΛΕΙΣΤΗ ΦΟΡΜΑ, ΜΙΑ ΓΡΑΜΜΗ. Ανοίγει από τη γραμμή της ή από το
-                      «Αναφορά βλάβης» κάτω από τον τίτλο. */}
-                  <section data-section="request" className="tp-card" ref={requestRef} id="portal-request" style={{ scrollMarginTop: 16 }}>
-                    <Disclosure heading={2} summary={E ? E.requestTitle : 'Βλάβη ή αίτημα'} open={reqOpen || sent} onToggle={setReqOpen}>
-                    {sent ? (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
-                        <div role="status" style={{ alignSelf: 'stretch' }}><InfoBanner tone="positive">
-                          <strong style={{ color: 'var(--text-primary)' }}>{E ? E.sent : 'Το αίτημα στάλθηκε στον ιδιοκτήτη.'}</strong>
-                          {/* Η ΕΠΙΒΕΒΑΙΩΣΗ ΛΕΕΙ ΚΑΙ ΤΙ ΔΕΝ ΕΓΙΝΕ: ένα «στάλθηκε» που κρύβει
-                              τις φωτογραφίες που χάθηκαν είναι χειρότερο από σφάλμα. */}
-                          {lostPhotos > 0 && (
-                            <div style={{ marginTop: 8, fontWeight: 500, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                              {E ? (photoLimitHit
-                                ? `${(lostPhotos === 1 ? E.photosLostOne : E.photosLostMany).replace('{n}', String(lostPhotos))} ${E.photoLimit}`
-                                : `${(lostPhotos === 1 ? E.photosLostNetOne : E.photosLostNetMany).replace('{n}', String(lostPhotos))} ${E.photosResend}`)
-                              : photoLimitHit
-                                ? `${lostPhotos === 1 ? 'Μία φωτογραφία δεν ανέβηκε' : `${lostPhotos} φωτογραφίες δεν ανέβηκαν`}. ${PORTAL_SAY.photoLimit}`
-                                : `${lostPhotos === 1 ? 'Μία φωτογραφία δεν ανέβηκε' : `${lostPhotos} φωτογραφίες δεν ανέβηκαν`}, μάλλον λόγω σύνδεσης. Στέλνονται ξανά με νέο αίτημα.`}
-                            </div>
-                          )}
-                        </InfoBanner></div>
-                        <Btn variant="secondary" onClick={newRequest}>{E ? E.newRequest : 'Νέο αίτημα'}</Btn>
-                      </div>
-                    ) : (
-                      <form onSubmit={submit} className="tp-form">
-                        <div><label htmlFor="portal-title" className="tp-label">{E ? E.subject : 'Θέμα'}</label><input id="portal-title" required value={title} onChange={e => setTitle(e.target.value)} placeholder={E ? E.subjectPlaceholder : 'Διαρροή στο μπάνιο'} className="tp-field" /></div>
-                        <div><label htmlFor="portal-desc" className="tp-label">{E ? E.description : 'Περιγραφή'}</label><textarea id="portal-desc" value={desc} onChange={e => setDesc(e.target.value)} placeholder={E ? E.descriptionPlaceholder : 'Τι συμβαίνει και από πότε'} rows={4} className="tp-field" style={{ resize: 'vertical' }} /></div>
-                        {/* Πληκτρολόγιο τηλεφώνου και αυτόματη συμπλήρωση: ένα πάτημα στο κινητό. */}
-                        <div><label htmlFor="portal-contact" className="tp-label">{E ? E.phone : 'Τηλέφωνο (προαιρετικό)'}</label><input id="portal-contact" type="tel" inputMode="tel" autoComplete="tel" value={contact} onChange={e => setContact(e.target.value)} placeholder="69XXXXXXXX" className="tp-field" /></div>
-
-                        <div>
-                          <span className="tp-label">{E ? E.photos : 'Φωτογραφίες (προαιρετικό)'}</span>
-                          <label className="po-file-pick" style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, boxSizing: 'border-box', background: 'var(--bg-base)', border: '1px solid var(--border-default)', color: 'var(--text-primary)', fontSize: 14, fontWeight: 600, borderRadius: T.radius.chip, padding: '9px 14px', cursor: photos.length >= PHOTO_MAX_COUNT ? 'not-allowed' : 'pointer', opacity: photos.length >= PHOTO_MAX_COUNT ? 0.6 : 1, fontFamily: 'inherit' }}>
-                            {E ? E.addPhotos : 'Προσθήκη φωτογραφιών'}
-                            <input type="file" accept={PHOTO_TYPES.join(',')} multiple aria-label={E ? E.photosLabel : 'Φωτογραφίες του προβλήματος'} disabled={photos.length >= PHOTO_MAX_COUNT} onChange={onPickFiles} className="sr-only" />
-                          </label>
-                          {photos.length > 0 && (
-                            <div className="tp-thumbs">
-                              {photos.map((p, i) => (
-                                <div key={p.url} className="tp-thumb">
-                                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img src={p.url} alt={E ? E.photoPreview : 'Προεπισκόπηση φωτογραφίας'} />
-                                  {/* Μένει χειροποίητο: κύκλος πάνω σε μικρογραφία 76×76. Το
-                                      IconBtn γίνεται 44 στο δάχτυλο και θα σκέπαζε τη φωτογραφία.
-                                      Τα 24 είναι το ελάχιστο του WCAG 2.5.8 (ήταν 20). */}
-                                  <button
-                                    type="button"
-                                    aria-label={E ? E.removePhoto : 'Αφαίρεση φωτογραφίας'}
-                                    onClick={() => removePhoto(i)}
-                                    style={{ position: 'absolute', top: 4, right: 4, width: 24, height: 24, borderRadius: T.radius.pill, border: 'none', background: 'var(--bg-base)', color: 'var(--text-primary)', fontSize: 16, lineHeight: 1, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'inherit', boxShadow: 'var(--elev-1)' }}
-                                  >
-                                    ×
-                                  </button>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                          {photoNote && <div role="status" className="tp-note" style={{ fontSize: 12, marginTop: 8 }}>{photoNote}</div>}
-                        </div>
-
-                        {err && <div role="alert"><InfoBanner tone="negative">{err}</InfoBanner></div>}
-                        {/* Δευτερεύον: η κύρια κίνηση της πύλης είναι η πληρωμή. */}
-                        <Btn variant="secondary" size="lg" type="submit" disabled={sending || !title.trim()}>{sending ? (L ? L.sending : 'Αποστολή…') : (E ? E.send : 'Αποστολή αιτήματος')}</Btn>
-                      </form>
-                    )}
-                    </Disclosure>
-                  </section>
-
-                  {/* ═══ Η ΜΙΣΘΩΣΗ, ΓΙΑ ΑΝΑΦΟΡΑ ════════════════════════════════════
-                      Τελευταία, γιατί δεν ζητά καμία κίνηση. Οι γραμμές χωρίς τιμή
-                      δεν γράφονται. */}
-                  <section data-section="lease" className="tp-card" aria-labelledby="portal-lease">
-                    <h2 id="portal-lease" className="tp-cap">{E ? E.lease : 'Μίσθωση'}</h2>
-                    {rows.length > 0 ? (
-                      <dl style={{ margin: 0 }}>
-                        {rows.map(([k, v]) => (
-                          <div key={k} className="tp-row"><dt className="tp-k">{k}</dt><dd className="tp-v" style={{ margin: 0 }}>{v}</dd></div>
-                        ))}
-                      </dl>
-                    ) : (
-                      <div className="tp-note">{E ? E.noLease : 'Τα στοιχεία της μίσθωσης δεν έχουν συμπληρωθεί.'}</div>
-                    )}
-                  </section>
-                </div>
+                {payRight ? (
+                  <>
+                    <div className="tp-col">{moneyCard}{requestCard}{leaseCard}</div>
+                    <div className="tp-col" data-sticky="">{payCard}</div>
+                  </>
+                ) : (
+                  <>
+                    <div className="tp-col">{moneyCard}{payCard}</div>
+                    <div className="tp-col">{requestCard}{leaseCard}</div>
+                  </>
+                )}
               </div>
             </>
           );

@@ -13,7 +13,7 @@
 // Μια μελλοντική «αυστηροποίηση» που θα το γύριζε σε «έληξε» θα έκοβε κάθε
 // παλιά γραμμή, σιωπηλά, από την πλευρά του μισθωτή. Εδώ σπάει.
 // ═══════════════════════════════════════════════════════════════════════════
-import { daysLeft, needsRenewal, renew, rotate, LIFETIME_DAYS, RENEW_UNDER_DAYS, newPin, PIN_DIGITS, writePin, isMfaDenied, MFA_PIN_SAY } from './portal';
+import { daysLeft, needsRenewal, renew, rotate, reissue, LIFETIME_DAYS, RENEW_UNDER_DAYS, newPin, PIN_DIGITS, writePin, isMfaDenied, MFA_PIN_SAY } from './portal';
 import { readFileSync } from 'node:fs';
 
 let pass = 0, fail = 0;
@@ -95,7 +95,7 @@ void (async () => {
       from: () => ({
         update(p: Record<string, unknown>) {
           rot = p;
-          const chain = { eq: (_c: string, v: string) => { rw.push(v); return chain } };
+          const chain = { eq: (_c: string, v: string) => { rw.push(v); return chain }, select: () => ({ single: async () => ({ data: { token: 'x' }, error: null }) }) };
           return chain as unknown as { eq: (c: string, v: string) => unknown };
         },
       }),
@@ -104,7 +104,35 @@ void (async () => {
     const rp = rot as Record<string, unknown> | null;
     ok('η ανάκληση γράφει ΜΟΝΟ το κουπόνι', !!rp && Object.keys(rp).length === 1 && rp.token === 'new-token-1234567890');
     ok('η ανάκληση δένεται σε ακίνητο ΚΑΙ χρήστη', rw.includes('prop-1') && rw.includes('user-1'));
+    // ── ΜΗΔΕΝ ΓΡΑΜΜΕΣ ΔΕΝ ΕΙΝΑΙ «ΑΝΑΚΛΗΘΗΚΕ» ──────────────────────────────
+    // Το update χωρίς select γυρίζει error: null κι όταν δεν άγγιξε τίποτα
+    // (RLS, λάθος ακίνητο). Η οθόνη έλεγε «ανακλήθηκε» ενώ ο παλιός σύνδεσμος
+    // άνοιγε κανονικά. Τώρα ζητείται η γραμμή πίσω και η απουσία της είναι σφάλμα.
+    const rowsDb = (data: unknown, error: unknown = null) => ({
+      from: () => ({
+        update() {
+          const chain = {
+            eq: () => chain,
+            select: () => ({ single: async () => ({ data, error }) }),
+          };
+          return chain;
+        },
+      }),
+    }) as unknown as Parameters<typeof rotate>[0];
+    const r0 = await rotate(rowsDb(null, { code: 'PGRST116', message: 'no rows' }), 'p', 'u', 'tok-aaaaaaaaaaaaaaaa');
+    ok('ανάκληση χωρίς γραμμή: σφάλμα', !!r0.error);
+    const r0b = await rotate(rowsDb(null, null), 'p', 'u', 'tok-aaaaaaaaaaaaaaaa');
+    ok('ανάκληση χωρίς δεδομένα και χωρίς σφάλμα: πάλι σφάλμα', !!r0b.error);
+    const r1 = await rotate(rowsDb({ token: 'tok-aaaaaaaaaaaaaaaa' }), 'p', 'u', 'tok-aaaaaaaaaaaaaaaa');
+    ok('ανάκληση με γραμμή: χωρίς σφάλμα', r1.error === null);
+    const i0 = await reissue(rowsDb(null, null) as unknown as Parameters<typeof reissue>[0], 'p', 'u', 't', 'tok-bbbbbbbbbbbbbbbb');
+    ok('νέα έκδοση χωρίς γραμμή: σφάλμα', !!i0.error);
+    const i1 = await reissue(rowsDb({ token: 'tok-bbbbbbbbbbbbbbbb' }) as unknown as Parameters<typeof reissue>[0], 'p', 'u', 't', 'tok-bbbbbbbbbbbbbbbb');
+    ok('νέα έκδοση με γραμμή: χωρίς σφάλμα', i1.error === null);
+
     const ui = readFileSync('app/dashboard/components/PortalShare.tsx', 'utf8');
+    ok('η επιβεβαίωση δεν υπόσχεται αποστολή', !ui.includes('στέλνεται ξανά'));
+    ok('η επιβεβαίωση λέει για τις φωτογραφίες από μία σταθερά', ui.includes('REVOKE_CONFIRM_SAY'));
     ok('η οθόνη της πύλης έχει ανάκληση', ui.includes('portalStore.rotate('));
   }
 
