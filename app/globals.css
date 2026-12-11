@@ -10315,7 +10315,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
      λωρίδα της Νόας και το γέμισμα της στήλης μετριούνται από αυτήν. */
   :root { --nav-h: 80px; }
   .bottom-nav { box-sizing: border-box; height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); align-items: center; }
-  .bottom-nav-item { min-height: 0; padding-top: 2px; padding-bottom: 2px; gap: 3px; }
+  .bottom-nav-item { min-height: 48px; min-width: 44px; padding-top: 2px; padding-bottom: 2px; gap: 3px; justify-content: center; }
   .bottom-nav-scan-disc { width: 48px; height: 48px; }
   :root:has(.bottom-nav) .app-main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); }
   :root:has(.bottom-nav) .app-content { padding-bottom: 24px; }
