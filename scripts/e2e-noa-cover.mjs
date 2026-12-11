@@ -95,7 +95,11 @@ const PROBE = (where) => {
   // πόσο κυλά. Μια άδεια ζώνη ανάμεσα στη στήλη και την πλοήγηση είναι η
   // «λωρίδα» που φωτογραφήθηκε· το μέγιστο που αλλάζει με την κύλιση είναι
   // ο βρόχος του 02/11.
-  const frame = { gap: Number.isFinite(navTop) ? Math.round(navTop - colBottom) : 0, max: col ? col.scrollHeight - col.clientHeight : 0 }
+  // ΜΕ ΤΗ ΛΩΡΙΔΑ ΤΗΣ ΝΟΑΣ (απόφαση ιδιοκτήτη 11/12/2026: τίποτα πάνω σε τίποτα,
+  // ούτε στην κύλιση). Η στήλη τελειώνει πάνω από το κουμπί· η λωρίδα επιτρέπεται
+  // όσο το ύψος του κουμπιού και 16, ούτε ένα εικονοστοιχείο παραπάνω.
+  const lane = Math.round(f.height + 16)
+  const frame = { gap: Number.isFinite(navTop) ? Math.round(navTop - colBottom) : 0, lane, max: col ? col.scrollHeight - col.clientHeight : 0 }
   const cut = (r) => ({ left: r.left, right: r.right, top: r.top, bottom: Math.min(r.bottom, clip) })
   const meet = (r) => {
     const w = Math.min(r.right, f.right) - Math.max(r.left, f.left)
@@ -203,7 +207,7 @@ const swept = await sweep(browser, {
     const all = [top, ...mids, end]
     // ΚΑΝΟΝΕΣ ΤΗΣ ΣΤΗΛΗΣ, ΜΟΝΟ ΣΤΟ ΤΗΛΕΦΩΝΟ (εκεί υπάρχει κάτω πλοήγηση).
     const frames = width <= PHONE_MAX ? [['κορυφή', top], ...mids.map(m => ['μέση', m]), ['τέλος', end]].filter(([, r]) => r.frame) : []
-    const lane = frames.filter(([, r]) => r.frame.gap > 1).map(([w, r]) => `${w}: άδεια ζώνη ${r.frame.gap}px ανάμεσα στη στήλη και την πλοήγηση`)
+    const lane = frames.filter(([, r]) => r.frame.gap > r.frame.lane + 1).map(([w, r]) => `${w}: άδεια ζώνη ${r.frame.gap}px ανάμεσα στη στήλη και την πλοήγηση (λωρίδα Νόας ${r.frame.lane}px)`)
     const maxes = new Set(frames.map(([, r]) => r.frame.max))
     const jump = maxes.size > 1 ? [`το μέγιστο της κύλισης αλλάζει με την κύλιση: ${frames.map(([w, r]) => `${w} ${r.frame.max}`).join(' · ')}`] : []
     return { hits: all.flatMap(r => r.hits || []), controls: all.flatMap(r => r.controls || []), corners: end.corners || [], stuck, column: [...lane, ...jump] }
