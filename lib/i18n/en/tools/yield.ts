@@ -10,16 +10,16 @@ export const YIELD_EN = {
   clamp: (max: number) => `Up to ${max} months; calculated with ${max}.`,
   enfia: 'ENFIA per year', enfiaHint: 'Greece’s annual property tax. Due even when the property is empty.', enfiaLink: 'Calculate it',
   expenses: 'Expenses per year', expensesHint: 'Maintenance, insurance, building charges you pay yourself.',
-  other: 'Other rent per year', otherHint: 'Gross, from your other properties. It pushes this one into a higher bracket.',
+  other: 'Other rent per year', otherHint: 'Gross, from other properties. It pushes this one into a higher bracket.',
   afterTax: 'Yield after tax', net: 'Net yield', gross: 'Gross yield', grossShort: 'Gross',
-  keep: 'You keep', tax: 'Tax', enfiaShort: 'ENFIA', expensesShort: 'Expenses',
+  keep: 'Net', tax: 'Tax', enfiaShort: 'ENFIA', expensesShort: 'Expenses',
   noCosts: 'No ENFIA or expenses entered, so the yield deducts tax only. Fill in both to see the net yield.',
   needValue: 'Yield needs a value. Enter what the property is worth, or what you would pay for it, and the rest follows.',
   split: (parts: string) => `Where the rent goes: ${parts}.`,
   paper: (name: string) => (name ? `Net yield · ${name}` : 'Net rental yield'),
   pValue: 'Value', pMonths: 'Months', pOther: 'Other rent',
   notEntered: 'not entered',
-  annual: 'Annual rent', incomeTax: 'Income tax', keepYear: 'You keep per year',
+  annual: 'Annual rent', incomeTax: 'Income tax', keepYear: 'Net per year',
   perMonth: 'Net per month', payback: 'Payback years', needs: 'Needs a value', never: 'Never pays back',
   marginal: 'Marginal rate',
   printName: 'Name for the printout', printPh: 'e.g. Downtown apartment, 3rd floor',
@@ -41,7 +41,7 @@ export function yieldFaqEn(x: { deduction: string; scale: string; year: number }
   return [
     {
       q: 'What is the difference between gross and net yield?',
-      a: 'Gross yield is the annual rent divided by the property’s value. Net yield subtracts income tax, ENFIA and your running costs first. The gap between the two is often larger than owners expect.',
+      a: 'Gross yield is the annual rent divided by the property’s value. Net yield subtracts income tax, ENFIA and running costs first. The gap between the two is often larger than owners expect.',
     },
     {
       q: 'How is the tax calculated?',
@@ -49,10 +49,10 @@ export function yieldFaqEn(x: { deduction: string; scale: string; year: number }
     },
     {
       q: 'Why does other rent matter?',
-      a: 'Greek rental income is taxed on your total from all properties. Rent from another property fills the lower brackets first, so the rent from this one is taxed at a higher rate.',
+      a: 'Greek rental income is taxed on the owner’s total from all properties. Rent from another property fills the lower brackets first, so the rent from this one is taxed at a higher rate.',
     },
     {
-      q: 'What value should I enter?',
+      q: 'Which value goes in?',
       a: 'What the property is worth today, or what you would pay for it. Not the objective value used for ENFIA, which is usually lower than the market price.',
     },
   ];

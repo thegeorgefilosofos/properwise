@@ -20,7 +20,6 @@ const FILES = [
   'app/ScrollStory.tsx',
   'app/ShowcasePanels.tsx',
   'app/LandingShowcase.tsx',
-  'app/LandingCalculator.tsx',
 ]
 
 const BLOCK = /<style[^>]*>\{`([\s\S]*?)`\}<\/style>/g

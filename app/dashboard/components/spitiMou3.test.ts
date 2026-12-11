@@ -24,7 +24,7 @@ const REPORTED = spitiMou3ReportedLines().join(' ');
 const CAVEAT = spitiMou3ReportedCaveat();
 const framed = (t: string) => {
   const i = t.indexOf(REPORTED);
-  return i >= 0 && /όχι ακόμη επίσημο:\s*$/.test(t.slice(0, i)) && t.slice(i + REPORTED.length).trimStart().startsWith(CAVEAT);
+  return i >= 0 && /όχι ακόμη ΦΕΚ:\s*$/.test(t.slice(0, i)) && t.slice(i + REPORTED.length).trimStart().startsWith(CAVEAT);
 };
 const withoutReported = (t: string) => t.split(REPORTED).join(' ').split(CAVEAT).join(' ');
 
@@ -57,7 +57,7 @@ ok('...και ρητή εντολή να μην κρίνει επιλεξιμό�
 {
   const i = loans.indexOf(SPITI_MOU_3.name);
   const line = i >= 0 ? loans.slice(i, loans.indexOf('\n', i)) : '';
-  ok('η Νόα λέει τα «όχι επίσημα» μόνο μέσα στο πλαίσιό τους', !line.includes(REPORTED) || framed(line.replace(/«τι έχει ειπωθεί, όχι ακόμη επίσημο»:/, 'όχι ακόμη επίσημο:')));
+  ok('η Νόα λέει τα «όχι επίσημα» μόνο μέσα στο πλαίσιό τους', !line.includes(REPORTED) || framed(line.replace(/«ανακοίνωση, όχι ακόμη ΦΕΚ»:/, 'όχι ακόμη ΦΕΚ:')));
   const iii = withoutReported(line);
   ok('η γραμμή του ΙΙΙ δεν δίνει όρια δανείου ή αξίας του Τύπου', iii !== '' && !/230\.000|300\.000|400\.000|€/.test(iii));
   ok('...ούτε όφελος', !/άτοκ|επιδότ/.test(iii));

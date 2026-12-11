@@ -7,8 +7,9 @@
 // αλλάζει μαζί τον πίνακα, τις ερωτήσεις και το δομημένο σχήμα. Η δοκιμή
 // (content.test.ts) το διαβάζει χωρίς να αποδώσει τη σελίδα.
 //
-// ΤΡΙΑ ΕΙΔΗ ΚΕΛΙΟΥ ΓΙΑ ΤΟ ΙΙΙ. «official» μόνο από το SPITI_MOU_3· «reported»
-// μόνο από το SPITI_MOU_3_REPORTED, που η σελίδα σημαδεύει «όχι ακόμη επίσημο»·
+// ΤΡΙΑ ΕΙΔΗ ΚΕΛΙΟΥ ΓΙΑ ΤΟ ΙΙΙ. «official» μόνο από ΦΕΚ (σήμερα κανένα)· «reported»
+// από το SPITI_MOU_3 και το SPITI_MOU_3_REPORTED, που η σελίδα σημαδεύει
+// «ανακοίνωση, όχι ακόμη ΦΕΚ» (10/12/2026: ούτε τα στοιχεία της ΕΑΤ είναι ΦΕΚ)·
 // «none» όταν δεν έχει ειπωθεί τίποτα. Όταν βγει η ΚΥΑ, τα όρια περνούν στο
 // SPITI_MOU_3 και τα κελιά γίνονται «official» αλλάζοντας μία γραμμή εδώ.
 //
@@ -22,7 +23,7 @@ import {
 } from '@/lib/loans/recommend';
 import { DSTI_LIMIT } from '@/lib/loans/affordability';
 import { programDateLabel } from '@/lib/loans/programStatus';
-import { feWhole, fpRate, fn, grDate } from '@/lib/core/format';
+import { feWhole, fpRate, grDate } from '@/lib/core/format';
 
 /** Το όνομα του δεύτερου προγράμματος, όπως το γράφει η ΚΥΑ. */
 export const NAME_2 = 'Σπίτι μου ΙΙ';
@@ -54,17 +55,17 @@ export const COMPARISON: readonly CompareRow[] = [
   { label: 'Φορέας', cells: [
     off(P1.agency),
     off('Ελληνική Αναπτυξιακή Τράπεζα, με πόρους του Ταμείου Ανάκαμψης'),
-    off(P3.channel),
+    rep(P3.channel),
   ] },
   { label: 'Ηλικία', cells: [
     off(`${P1.ageMin} έως ${P1.ageMax} ετών`),
     off(`${P2.ageMin} έως ${P2.ageMax} ετών`),
-    off(`Έως ${P3.ageMax} ετών· η κατώτατη δεν έχει ανακοινωθεί`),
+    rep(`Έως ${P3.ageMax} ετών· η κατώτατη δεν έχει ανακοινωθεί`),
   ] },
   { label: 'Εισόδημα, άγαμος', cells: [
     off(`${feWhole(P1.incomeMin)} έως ${feWhole(P1.incomeSingle)}`),
     off(`${feWhole(P2.incomeMin)} έως ${feWhole(P2.incomeSingle)}`),
-    rep(`Έως ${feWhole(R.incomeSingle)}`),
+    NONE,
   ] },
   { label: 'Εισόδημα, ζευγάρι', cells: [
     off(`Έως ${feWhole(P1.incomeMarriedBase)}, συν ${feWhole(P1.incomePerChild)} ανά παιδί`),
@@ -74,7 +75,7 @@ export const COMPARISON: readonly CompareRow[] = [
   { label: 'Εισόδημα, μονογονεϊκή οικογένεια', cells: [
     NOT_FOUND,
     off(`Έως ${feWhole(P2.incomeSingleParentBase)}, συν ${feWhole(P2.incomePerChild)} ανά παιδί πέρα από το πρώτο`),
-    rep(`Έως ${feWhole(R.incomeSingleParentBase)}`),
+    NONE,
   ] },
   { label: 'Αξία ακινήτου', cells: [
     off(`Έως ${feWhole(P1.maxPropertyValue)}`),
@@ -84,7 +85,7 @@ export const COMPARISON: readonly CompareRow[] = [
   { label: 'Εμβαδόν', cells: [
     off(`Έως ${P1.maxSqm} τ.μ.`),
     off(`Έως ${P2.maxSqm} τ.μ.`),
-    rep(`${fn(R.sqmPerChildAboveFour)} τ.μ. επιπλέον για κάθε παιδί πέρα από το τέταρτο`),
+    rep('Μεγαλύτερο όριο για πολύτεκνες οικογένειες· ο αριθμός δεν έχει ανακοινωθεί'),
   ] },
   { label: 'Παλαιότητα κτιρίου', cells: [
     off(`Τουλάχιστον ${P1.minBuildingAgeYears} ετών`),
@@ -99,7 +100,7 @@ export const COMPARISON: readonly CompareRow[] = [
   { label: 'Δάνειο προς αξία', cells: [
     off(`Έως ${fpRate(P1.maxLtv)}`),
     off(`Έως ${fpRate(P2.maxLtv)}`),
-    rep(`Έως ${fpRate(R.maxLtvPct)}`),
+    NONE,
   ] },
   { label: 'Διάρκεια', cells: [
     off(`Έως ${P1.maxYears} έτη`),
@@ -114,7 +115,7 @@ export const COMPARISON: readonly CompareRow[] = [
   { label: 'Αιτήσεις', cells: [
     off(`${date(P1.applicationsFrom)} έως ${date(P1.applicationsTo)}`),
     off(`Έως ${date(P2.applicationDeadline)}· υπογραφές έως ${date(P2.contractDeadline)}`),
-    off(`Από τις ${P3.startLabel}, κατά την ΕΑΤ`),
+    rep(`Από τις ${P3.startLabel}, κατά την ΕΑΤ`),
   ] },
 ];
 
@@ -132,7 +133,7 @@ export function incomeChangeLine(): string {
 /** Το όριο δόσης της Τράπεζας της Ελλάδος, που ισχύει με ή χωρίς πρόγραμμα. */
 export function dstiLine(): string {
   return `Όλες οι δόσεις μαζί έως ${share(DSTI_LIMIT.firstTimeBuyer)} του καθαρού εισοδήματος αν `
-    + `δανείζεσαι πρώτη φορά, ${share(DSTI_LIMIT.other)} αν έχεις ξαναπάρει στεγαστικό ή έχεις ήδη ακίνητο `
+    + `ο δανειολήπτης δανείζεται πρώτη φορά, ${share(DSTI_LIMIT.other)} αν έχει ξαναπάρει στεγαστικό ή έχει ήδη ακίνητο `
     + '(ΠΕΕ 227/1/08.03.2024 της Τράπεζας της Ελλάδος, από 01/01/2025). Το όριο ισχύει με ή χωρίς πρόγραμμα.';
 }
 
@@ -151,7 +152,7 @@ export function faq(today: string): FaqItem[] {
   return [
     {
       q: `Πότε ανοίγει το «${P3.name}»;`,
-      a: `${spitiMou3Line()} Μέχρι τότε δεν μπορείς να ελέγξεις αν είσαι επιλέξιμος.`,
+      a: `${spitiMou3Line()} Μέχρι τότε η επιλεξιμότητα δεν μπορεί να ελεγχθεί.`,
     },
     {
       q: `Ισχύει ακόμη το «${NAME_2}»;`,
@@ -166,15 +167,15 @@ export function faq(today: string): FaqItem[] {
     {
       q: 'Ποιο ήταν το όριο ηλικίας στα προηγούμενα προγράμματα;',
       a: `Στο «${P1.name}» ${P1.ageMin} έως ${P1.ageMax} ετών, στο «${NAME_2}» ${P2.ageMin} έως ${P2.ageMax}. `
-        + `Για το «${P3.name}» η κυβερνητική εξειδίκευση των μέτρων της ΔΕΘ γράφει ανώτατη ηλικία ${P3.ageMax} ετών.`,
+        + `Για το «${P3.name}» η ανακοίνωση της ΕΑΤ γράφει ανώτατη ηλικία ${P3.ageMax} ετών· ανακοίνωση, όχι ακόμη ΦΕΚ.`,
     },
     {
       q: `Τι άλλαξε στο εισόδημα του «${NAME_2}» τον Νοέμβριο 2025;`,
       a: incomeChangeLine(),
     },
     {
-      q: 'Πόση δόση μπορώ να σηκώσω;',
-      a: `${dstiLine()} Ο υπολογιστής δείχνει πόσο δάνειο αντιστοιχεί στο εισόδημά σου.`,
+      q: 'Πόση δόση επιτρέπεται;',
+      a: `${dstiLine()} Ο υπολογιστής δείχνει πόσο δάνειο αντιστοιχεί σε ένα εισόδημα.`,
       link: { href: '/ypologismos-stegastikou-daneiou', label: 'Υπολογισμός δόσης στεγαστικού' },
     },
   ];

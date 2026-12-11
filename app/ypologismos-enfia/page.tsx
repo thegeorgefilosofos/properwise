@@ -21,18 +21,16 @@ import { athensParts, athensToday } from '@/lib/core/time';
 import { PublicHeader, PublicFooter, JsonLd, SectionHead, ToolLede, ToolSources, ToolCta, TOOL_PRIVACY_FAQ, WRAP, WRAP_PAD } from '../PublicChrome';
 import { ToolGuides } from '../odigos/ToolGuides';
 import { hy } from '@/components/Hyphen';
-import { BackLink } from '../BackLink';
 import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
 import { EnfiaCalculator } from './EnfiaCalculator';
-import { ToolLedger } from '../ToolParts';
 import { smallSettlementRelief } from '@/lib/tools/enfiaRelief';
 import { PAGE_UPDATED, limitsChecked } from '../pageUpdated';
 import { ENFIA_AGE_BANDS, ENFIA_PRE_YEAR, ENFIA_CENTURY_YEARS, ENFIA_REDUCTIONS, ENFIA_SURCHARGE_THRESHOLD, enfiaOldBuildingYears } from '@/lib/billing/enfia';
-import { fe, fn, fpRate, feRate, feSigned, feWhole } from '@/lib/core/format';
+import { fn, fpRate, feWhole } from '@/lib/core/format';
 import { AADE_DESTINATIONS } from '@/lib/tax/aade';
 import { toolJsonLd, ToolByline, ToolOnwardLinks } from '../toolSeo';
-import { enfiaH1, enfiaExamples } from './seo';
+import { enfiaH1 } from './seo';
 import { enfiaSignupHref } from '@/lib/tools/enfiaCarry';
 import { SPEC } from './spec';
 
@@ -87,12 +85,12 @@ function faqFor(year: number): { q: string; a: string }[] {
     {
       q: 'Πώς υπολογίζεται ο ΕΝΦΙΑ;',
       a: 'Ο κύριος φόρος κτίσματος προκύπτει από τα τετραγωνικά επί τον βασικό φόρο της ζώνης, '
-       + 'επί τον συντελεστή ορόφου, επί τον συντελεστή παλαιότητας και επί το ποσοστό ιδιοκτησίας '
-       + 'σου. Πάνω σε αυτό εφαρμόζονται η αυτόματη μείωση ανάλογα με τη συνολική αξία της ακίνητης '
+       + 'επί τον συντελεστή ορόφου, επί τον συντελεστή παλαιότητας και επί το ποσοστό ιδιοκτησίας. '
+       + 'Πάνω σε αυτό εφαρμόζονται η αυτόματη μείωση ανάλογα με τη συνολική αξία της ακίνητης '
        + `περιουσίας και η προσαύξηση, αν αυτή ξεπερνά τις ${feWhole(ENFIA_SURCHARGE_THRESHOLD)}.`,
     },
     {
-      q: 'Πού βρίσκω την τιμή ζώνης;',
+      q: 'Πού αναγράφεται η τιμή ζώνης;',
       a: 'Στο συμβόλαιο του ακινήτου, στη δήλωση Ε9 ή στον χάρτη αντικειμενικών αξιών της ΑΑΔΕ. '
        + 'Είναι η τιμή σε ευρώ ανά τετραγωνικό μέτρο για την περιοχή του ακινήτου.',
     },
@@ -120,14 +118,14 @@ function faqFor(year: number): { q: string; a: string }[] {
        + 'τρίτεκνους, πολύτεκνους και άτομα με αναπηρία 80% και άνω, υπό εισοδηματικά και περιουσιακά όρια· '
        + `έκπτωση ${fpRate(INSURANCE.pct)} για ασφαλισμένη κατοικία (${fpRate(INSURANCE_OVER.pct)} για αξία πάνω από ${feWhole(INSURANCE_OVER.above)}). `
        + (small ? `Ισχύει και η ${small}. ` : '')
-       + 'Ο υπολογιστής δεν τις εφαρμόζει, γιατί εξαρτώνται από στοιχεία που δεν του δίνεις. '
-       + 'Αν πιστεύεις ότι δικαιούσαι κάποια από αυτές τις νόμιμες εκπτώσεις ή απαλλαγές, '
-       + 'έλεγξέ το με τον λογιστή σου.',
+       + 'Ο υπολογιστής δεν τις εφαρμόζει, γιατί εξαρτώνται από στοιχεία που δεν συμπληρώνονται εδώ. '
+       + 'Το δικαίωμα σε κάποια από αυτές τις νόμιμες εκπτώσεις ή απαλλαγές '
+       + 'το επιβεβαιώνει ο λογιστής.',
     },
     {
-      q: 'Το ποσό είναι ακριβώς αυτό που θα πληρώσω;',
-      a: 'Όχι. Είναι εκτίμηση για ένα κτίσμα και θεωρεί ότι η συνολική σου περιουσία είναι μόνο αυτό. '
-       + 'Αν έχεις κι άλλα ακίνητα, οικόπεδα ή αποθήκες, αλλάζουν τόσο η μείωση όσο και η '
+      q: 'Είναι αυτό ακριβώς το ποσό του εκκαθαριστικού;',
+      a: 'Όχι. Είναι εκτίμηση για ένα κτίσμα και θεωρεί ότι η συνολική περιουσία είναι μόνο αυτό. '
+       + 'Με άλλα ακίνητα, οικόπεδα ή αποθήκες, αλλάζουν τόσο η μείωση όσο και η '
        + 'προσαύξηση. Το επίσημο ποσό βγαίνει από το εκκαθαριστικό της ΑΑΔΕ.',
     },
     TOOL_PRIVACY_FAQ,
@@ -142,7 +140,6 @@ const PROSE = { fontSize: 15, lineHeight: 1.7, color: 'var(--text-secondary)', m
 export default function Page() {
   const { year } = athensParts();
   const FAQ = faqFor(year);
-  const examples = enfiaExamples(year);
   // Μία πηγή για σελίδα και σχήμα: το `FAQPage` είναι ο ίδιος πίνακας που
   // αποδίδουν οι «Συχνές ερωτήσεις» από κάτω (app/toolSeo.tsx).
   const jsonLd = toolJsonLd({ name: `Υπολογισμός ΕΝΦΙΑ ${year}`, url: URL, description: descFor(year), faq: FAQ });
@@ -154,11 +151,9 @@ export default function Page() {
       <PublicHeader />
 
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
-        <BackLink />
-        <div className="lp-eyebrow">Υπολογιστής</div>
         {/* Η ΕΠΙΚΕΦΑΛΙΔΑ ΛΕΕΙ ΤΗ ΦΡΑΣΗ ΠΟΥ ΨΑΧΝΕΙ Ο ΙΔΙΟΚΤΗΤΗΣ (13.10.2026): «ΕΝΦΙΑ
             {έτος} υπολογισμός», με το έτος του υπολογισμού, όπως ο τίτλος. */}
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: 680, letterSpacing: '-0.035em',
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {enfiaH1(year)}
         </h1>
@@ -183,57 +178,22 @@ export default function Page() {
               // κανενός. Από πάνω γράφει ο υπολογιστής τα πεδία που άλλαξε ο
               // επισκέπτης (ToolCtaHref) και τότε ο πίνακας ανοίγει τον οδηγό.
               href={enfiaSignupHref(SPEC)}
-              title="Έχεις περισσότερα από ένα ακίνητα;"
-              body="Το PROPERWISE εκτιμά τον ΕΝΦΙΑ για όλα σου τα ακίνητα μαζί, με τη μείωση που αντιστοιχεί στη συνολική περιουσία. Σου θυμίζει και κάθε δόση πριν λήξει."
+              title="Ο ΕΝΦΙΑ για όλα τα ακίνητα μαζί"
+              body="Το PROPERWISE εκτιμά τον ΕΝΦΙΑ για όλο το χαρτοφυλάκιο, με τη μείωση που αντιστοιχεί στη συνολική περιουσία. Κάθε δόση έρχεται ως υπενθύμιση πριν λήξει."
             />
           }/>
         </Suspense>
 
         <ToolSources kind="enfia" checked={limitsChecked('/ypologismos-enfia')} updated={PAGE_UPDATED['/ypologismos-enfia']} />
 
-        {/* ── ΔΥΟ ΠΑΡΑΔΕΙΓΜΑΤΑ ΑΠΟ ΤΟΝ ΥΠΟΛΟΓΙΣΤΗ (13.10.2026) ──────────────────
-            Τα ποσά βγαίνουν από την ίδια κλήση της μηχανής με τη φόρμα (seo.ts)
-            και γράφονται με την ίδια ανάλυση (`ToolLedger`), με τις ίδιες
-            ετικέτες και τους ίδιους μορφοποιητές: ο σύνδεσμος κάτω από κάθε
-            παράδειγμα ανοίγει τη φόρμα με τα ίδια στοιχεία και το ίδιο ποσό. Το
-            δεύτερο είναι το κτίριο του 1925 του Μέρους 2, με τον συντελεστή
-            0,60 των κτιρίων άνω των 100 ετών. */}
-        <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
-          <SectionHead over={`Παραδείγματα ΕΝΦΙΑ ${year}`} title="Δύο ακίνητα, βήμα βήμα" />
-          <p className="po-just" style={PROSE}>{hy(
-            'Με πλήρη ιδιοκτησία και χωρίς βοηθητικούς χώρους. Η αξία είναι εκτίμηση, τετραγωνικά επί την τιμή ζώνης, όπως στον υπολογιστή.')}</p>
-          {examples.map((e, i) => (
-            <div key={e.built}>
-              <h3 style={EG}>{`Παράδειγμα ${i + 1}: ${e.name} του ${e.built}`}</h3>
-              <ToolLedger rows={[
-                { k: 'Τετραγωνικά', v: `${fn(e.sqm)} τ.μ.`, kind: 'param' },
-                { k: 'Τιμή ζώνης', v: `${fe(e.zonePrice)}/τ.μ.`, kind: 'param' },
-                { k: 'Όροφος', v: e.floorLabel, kind: 'param' },
-                { k: 'Παλαιότητα', v: e.ageLabel, kind: 'param' },
-                { k: 'Αντικειμενική αξία ακινήτου (εκτίμηση)', v: fe(e.value) },
-                { k: 'Βασικός φόρος ζώνης', v: `${feRate(e.zoneTax)}/τ.μ.`, kind: 'param' },
-                { k: 'Συντελεστής ορόφου', v: fn(e.floorCoef, 2), kind: 'param' },
-                { k: 'Συντελεστής παλαιότητας', v: fn(e.ageCoef, 2), kind: 'param' },
-                { k: 'Κύριος φόρος κτίσματος', v: fe(e.ledger.basic) },
-                e.reductionPct > 0 && {
-                  k: `Αυτόματη μείωση ${fpRate(e.reductionPct)}${e.bracket ? ` (περιουσία έως ${feWhole(e.bracket)})` : ''}`,
-                  v: feSigned(-e.ledger.reduction),
-                },
-                { k: 'ΕΝΦΙΑ ετησίως', v: fe(e.annual), kind: 'total' },
-              ]}/>
-              <p style={{ margin: '10px 0 0', fontSize: 14 }}>
-                {/* Αυτοτελής σύνδεσμος, όχι λέξη σε πρόταση: 44 στην αφή (`.po-tap`).
-                    Το e2e:rendered του PR 401 τον έπιασε στα 17. */}
-                <Link href={e.href} className="lp-link po-tap" style={LINK}>{`Άνοιξε το παράδειγμα ${i + 1} στον υπολογιστή`}</Link>
-              </p>
-            </div>
-          ))}
-          <p className="po-just" style={{ ...PROSE, marginTop: 20 }}>{hy(<>
+        {/* ΤΑ ΔΥΟ ΠΑΡΑΔΕΙΓΜΑΤΑ ΜΕΤΑΚΟΜΙΣΑΝ ΣΤΟΝ ΟΔΗΓΟ (10/12/2026, κριτική
+            σχεδίασης): ο υπολογιστής κρατά τη φόρμα και το αποτέλεσμα. Ζουν στο
+            ./Examples.tsx και τα αποδίδει το /odigos/pos-ypologizetai-o-enfia. */}
+          <p className="po-just" style={{ ...PROSE, marginTop: 'clamp(28px,4vw,40px)' }}>{hy(<>
             Το επίσημο ποσό είναι στο εκκαθαριστικό της ΑΑΔΕ. Στο{' '}
             <a href={ENFIA_AADE.url} target="_blank" rel="noopener noreferrer" className="lp-link" style={LINK}>{ENFIA_AADE.portal}</a>
             {ENFIA_AADE.login ? ', με τους κωδικούς TAXISnet' : ''}: {ENFIA_AADE.steps.join(' · ')}.
           </>)}</p>
-        </section>
 
         {/* ── Συχνές ερωτήσεις ──────────────────────────────────────────────
                ΗΤΑΝ ΠΕΝΤΕ ΚΟΥΤΙΑ ΜΕ ΠΕΡΙΓΡΑΜΜΑ ΚΑΙ ΤΟ ΒΕΛΑΚΙ ΤΟΥ ΠΕΡΙΗΓΗΤΗ, ενώ ο
@@ -285,14 +245,14 @@ export default function Page() {
           <SectionHead over="Και μετά" title="Ο φόρος των ενοικίων υπολογίζεται χωριστά" />
           <p className="po-just" style={{ fontSize: 15, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>{hy(<>
             Ο ΕΝΦΙΑ είναι φόρος <strong style={{ color: 'var(--text-primary)' }}>κατοχής</strong> και δεν
-            αφαιρείται από το εισόδημα των ενοικίων: τα δύο ποσά αθροίζονται, δεν συμψηφίζονται. Αν
-            νοικιάζεις το ακίνητο, δες και τον{' '}
+            αφαιρείται από το εισόδημα των ενοικίων: τα δύο ποσά αθροίζονται, δεν συμψηφίζονται. Για
+            ακίνητο που νοικιάζεται, υπάρχει και ο{' '}
             <Link href="/ypologismos-forou-enoikion" className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>
-              υπολογισμό φόρου ενοικίων
-            </Link>· και αν σκέφτεσαι τη βραχυχρόνια μίσθωση, τη{' '}
+              υπολογισμός φόρου ενοικίων
+            </Link>· για βραχυχρόνια μίσθωση, η{' '}
             <Link href="/vraxyxronia-i-makroxronia" className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>
               σύγκριση βραχυχρόνιας και μακροχρόνιας
-            </Link>. Και αν η ερώτηση είναι αν το ακίνητο αξίζει όσα σου κοστίζει, η{' '}
+            </Link>. Και αν η ερώτηση είναι αν το ακίνητο αξίζει όσα κοστίζει, η{' '}
             <Link href="/kathari-apodosi" className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>
               καθαρή απόδοση
             </Link>{' '}βάζει τον φόρο, τον ΕΝΦΙΑ και τις δαπάνες στην ίδια σελίδα.
@@ -308,8 +268,3 @@ export default function Page() {
   );
 }
 
-// Ο τίτλος κάθε παραδείγματος, όπως στους οδηγούς (app/odigos/forologia-enoikion-2026).
-const EG = {
-  fontSize: 16, fontWeight: 680, letterSpacing: '-0.01em', color: 'var(--text-primary)',
-  margin: '22px 0 10px',
-} as const;
