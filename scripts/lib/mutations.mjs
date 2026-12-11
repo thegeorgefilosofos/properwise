@@ -901,7 +901,14 @@ export const MUTATIONS = {
   'merchant-seam': { add: 'app/api/__mut__/route.ts', content: "import { creemPort } from '@/lib/billing/merchant/creem'\nexport const GET = () => Response.json({ live: creemPort.isLive(process.env) })\n" },
   // Νέα οθόνη ταυτοποίησης με επικεφαλίδα και καμία έξοδο: το αδιέξοδο που
   // εμφανίστηκε τέσσερις φορές.
-  'way-out': { add: 'app/login/__mut__.tsx', content: "export default function P() {\n  return <h1>Μια οθόνη χωρίς δρόμο πίσω</h1>\n}\n" },
+  // Από 10/12/2026 η έξοδος των οθονών ταυτοποίησης είναι η λέξη PROPERWISE της
+  // κοινής κεφαλίδας (AuthNav). Το σφάλμα είναι λοιπόν μια οθόνη χωρίς BackLink
+  // ΚΑΙ μια κεφαλίδα χωρίς σύνδεσμο προς την αρχική. Το σφάλμα που πιάνεται: η λέξη
+  // γίνεται σκέτο κείμενο, οπότε οι οθόνες χωρίς BackLink μένουν χωρίς δρόμο έξω.
+  // (Μια νέα σελίδα μέσα στο app/login/ δεν είναι πια σφάλμα: έχει την κεφαλίδα.)
+  'way-out': { every: [
+    { file: 'app/HomeNav.tsx', from: `<Link href={locale === 'en' ? '/en' : '/'} className="hn-word" aria-label={t.home}><BrandLogo variant="word" /></Link>`, to: '<span className="hn-word"><BrandLogo variant="word" /></span>' },
+  ] },
   // Ακριβώς ό,τι έριχνε το CI: το πλαστό αντικείμενο στη θέση του κατασκευαστή.
   'global-clobber': { add: 'lib/core/__mut__.ts', content: "export const stub = () => { (globalThis as unknown as Record<string, unknown>).URL = { createObjectURL: () => 'blob:x' } }\n" },
   // Η πληρωμένη διαδρομή που ξεχνά την πύλη πακέτου: ο έλεγχος του server

@@ -5722,6 +5722,17 @@ body:has(.po-tool-page) .po-cookie {
   display: grid; align-items: center; column-gap: 16px; row-gap: 8px;
   grid-template-columns: auto auto 1fr auto auto; grid-template-areas: "copy lang theme legal social";
 }
+/* ΓΛΩΣΣΑ ΚΑΙ ΘΕΜΑ ΣΤΟ ΥΠΟΣΕΛΙΔΟ ΜΟΝΟ ΩΣ ΤΑ 960 (10/12/2026): από εκεί και πάνω τα
+   δείχνει η κοινή κεφαλίδα. ΣΤΟΧΟΙ 44 ΣΕ ΚΑΘΕ ΣΥΣΚΕΥΗ για τους συνδέσμους των
+   στηλών και τα σήματα, όχι μόνο στην αφή. */
+@media (min-width: 961px) {
+  .po-foot-bar { grid-template-columns: auto 1fr auto; grid-template-areas: "copy legal social"; }
+  .po-foot-bar > .pw-lang-foot, .po-foot-bar > .pub-theme-foot { display: none; }
+}
+.lp-foot .lp-footlinks { gap: 0; }
+.lp-footlink { min-height: 44px; display: flex; align-items: center; }
+.po-socials .po-social { width: 44px; height: 44px; }
+.po-foot-bar .po-socials { margin: -13px -13px -13px 0; }
 .po-foot-bar > :first-child { grid-area: copy; }
 .po-foot-legal { grid-area: legal; }
 @media (max-width: 440px) {
@@ -9699,7 +9710,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    Μια μεταβλητή που διαβάζει άλλη μεταβλητή λύνεται εκεί όπου δηλώνεται· οι
    ρίζες ξαναορίζουν το `--text-primary` (βιτρίνα, φωτεινό ή σκούρο) και οι
    γραμμές και το πλέγμα πρέπει να πατούν στο δικό τους. */
-:root, :is(.hm-root, .lp-root, .pub-root, .po-tool-page, .auth-pub) { --hm-ease: cubic-bezier(.16, 1, .3, 1); --hm-fast: 150ms; --hm-mid: 240ms; --hm-slow: 400ms; --hm-gut: clamp(20px, 4vw, 40px); --hm-w: 276px; --hc-max: calc(1240px + 2 * var(--pub-gutter)); --hm-sec: clamp(56px, 6vw, 96px);
+:root, :is(.hm-root, .lp-root, .pub-root, .po-tool-page, .auth-pub) { --hm-ease: cubic-bezier(.16, 1, .3, 1); --hm-fast: 150ms; --hm-mid: 240ms; --hm-slow: 400ms; --hm-gut: clamp(20px, 4vw, 40px); --hm-w: 276px; --hm-crop: 1.14; --hc-max: calc(1240px + 2 * var(--pub-gutter)); --hm-sec: clamp(56px, 6vw, 96px);
   --hm-rule: color-mix(in srgb, var(--text-primary) 12%, transparent); --hm-hair: color-mix(in srgb, var(--text-primary) 8%, transparent); --hm-grid: color-mix(in srgb, var(--text-primary) 5%, transparent);
   --pf-measure: 35em; }
 /* Στο σκούρο το ίδιο πλέγμα θέλει λίγο περισσότερο μελάνι για να φανεί το ίδιο αχνό. */
@@ -9716,7 +9727,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .hn-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; font-size: 13px; font-weight: 500; letter-spacing: .01em; color: var(--text-tertiary); text-decoration: none; white-space: nowrap; transition: color var(--hm-fast) var(--hm-ease); }
 .hn-link:hover { color: var(--text-primary); }
 .hn-grow { flex: 1; }
-.hn-login { color: color-mix(in srgb, var(--text-tertiary) 80%, transparent); margin-right: 6px; }
+.hn-login { color: var(--text-tertiary); margin-right: 6px; }
 .hn-btn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 8px; font-size: 13px; font-weight: 600; white-space: nowrap; text-decoration: none; background: var(--text-primary); color: var(--bg-base); transition: filter var(--hm-fast) var(--hm-ease); }
 .hn-btn:hover { filter: brightness(1.25); }
 :root[data-pub="dark"] .hn-btn:hover { filter: brightness(.9); }
@@ -9736,6 +9747,9 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 @media (max-width: 380px) { .hn-word .po-brand-word > span { letter-spacing: .1em !important; } .hn-in { gap: 4px; } }
 /* Στόχος αφής 44 εκεί όπου η κεφαλίδα πατιέται με το δάχτυλο. */
 @media (max-width: 960px) { .hn-btn { height: 44px; padding: 0 16px; } }
+/* ΤΟ ΣΥΝΤΟΜΟ «Ξεκίνα» ΩΣ ΤΑ 1100: στα 1024 το πλήρες λεκτικό περνούσε τη δεξιά ακμή του πλέγματος. */
+.hn-cta-s { display: none; }
+@media (max-width: 1100px) { .hn-cta-l { display: none; } .hn-cta-s { display: inline; } }
 
 .hn-link[aria-current="page"] { color: var(--text-primary); }
 
