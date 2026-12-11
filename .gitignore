@@ -129,3 +129,5 @@ local-samples/
 
 # Δεδομένα της σελίδας «Πρόοδος», παράγονται από το scripts/progress/gen.mjs.
 .progress-out/
+.progress-out.tmp/
+.progress-out.old/
