@@ -918,7 +918,7 @@ function BudgetStyles() {
       .bud-legend[data-on] { background: var(--bg-elevated); }
       .bud-sub { margin-top: ${T.sp.md}px; padding-top: ${T.sp.sm}px; border-top: 1px solid var(--border-subtle); }
       .bud-bars:focus-visible, .bud-legend:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-      .bud-annual { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: ${T.sp.sm}px ${T.sp.md}px; margin: 0; padding: 4px 0; }
+      .bud-annual { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: ${T.sp.sm}px ${T.sp.md}px; margin: 0; padding: 4px 0; }
       .bud-annual dt { font-size: var(--fs-note); color: var(--text-secondary); }
       .bud-annual dd { margin: 2px 0 0; width: fit-content; max-width: 100%; font-size: var(--fs-base); }
       .bud-kv { display: flex; justify-content: space-between; align-items: baseline; gap: ${T.sp.md}px; font-size: var(--fs-note); color: var(--text-secondary); padding: 4px 0; }
