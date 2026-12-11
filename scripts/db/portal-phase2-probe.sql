@@ -416,6 +416,109 @@ begin
   raise notice 'probe: η βάση γράφει τις ημερομηνίες της βλάβης· η επιστροφή εγγύησης φτάνει στην πύλη';
 end $probe$;
 
+-- ── Αδέσμευτος σύνδεσμος: κανένα από τα νέα στοιχεία (αξιολόγηση #755, F5) ──
+-- Σύνδεσμος χωρίς `tenant_id` ακολουθεί τον τρέχοντα ενοικιαστή για τα βασικά.
+-- Ιστορικό, βλάβες, έγγραφα, εγγύηση και μηνύματα θέλουν ρητό δέσιμο.
+reset role;
+do $probe$
+declare
+  a  uuid := 'e2e2e2e2-0000-4000-8000-00000000000a';
+  pc uuid := 'e2e2e2e2-0000-4000-8000-0000000000fc';
+  tc uuid := 'e2e2e2e2-0000-4000-8000-0000000000cc';
+  j json;
+begin
+  insert into public.user_properties(id, user_id, name) values (pc, a, 'Σπίτι Γ');
+  insert into public.tenants(id, property_id, user_id, full_name, monthly_rent, lease_start, deposit_amount)
+    values (tc, pc, a, 'Ενοικιαστής Γ', 500, current_date - 30, 1000);
+  insert into public.rent_payments(user_id, property_id, tenant_id, period_year, period_month, amount, paid, paid_date, payment_date)
+    values (a, pc, tc, 2026, 11, 777, true, date '2026-11-02', date '2026-11-02');
+  insert into public.maintenance_requests(property_id, user_id, tenant_id, title, status) values (pc, a, tc, 'Βλάβη Γ', 'new');
+  insert into public.property_documents(id, property_id, user_id, kind, title, file_path, file_name, shared_tenant_id)
+    values ('e2e2e2e2-0000-4000-8000-0000000000d5', pc, a, 'document', 'Μισθωτήριο Γ', a || '/pc/lease-c.pdf', 'lease-c.pdf', tc);
+  insert into public.portal_messages(user_id, property_id, tenant_id, body) values (a, pc, tc, 'Μήνυμα Γ');
+  insert into public.portal_links(property_id, user_id, token, tenant_id) values (pc, a, 'probeportal2unbound0000000000000', null);
+
+  j := public.get_portal_data('probeportal2unbound0000000000000', null);
+  if j is null then raise exception 'Ο αδέσμευτος σύνδεσμος δεν ανοίγει καθόλου την πύλη'; end if;
+  if json_array_length(j -> 'paid') <> 0 or json_array_length(j -> 'requests') <> 0
+     or json_array_length(j -> 'documents') <> 0 or json_array_length(j -> 'messages') <> 0
+     or (j ->> 'deposit') is not null then
+    raise exception 'ΔΙΑΡΡΟΗ: αδέσμευτος σύνδεσμος δίνει τα νέα στοιχεία του τρέχοντος ενοικιαστή: %', j;
+  end if;
+  if (j::text) like '%777%' or (j::text) like '%Μισθωτήριο Γ%' or (j::text) like '%Μήνυμα Γ%' then
+    raise exception 'ΔΙΑΡΡΟΗ: αδέσμευτος σύνδεσμος δίνει στοιχεία του Γ';
+  end if;
+  j := public.portal_document_path('probeportal2unbound0000000000000', null, 'e2e2e2e2-0000-4000-8000-0000000000d5');
+  if (j ->> 'ok')::boolean then raise exception 'ΔΙΑΡΡΟΗ: αδέσμευτος σύνδεσμος κατεβάζει έγγραφο'; end if;
+
+  -- Δεμένος, ο ίδιος σύνδεσμος δίνει τα δικά του.
+  update public.portal_links set tenant_id = tc where token = 'probeportal2unbound0000000000000';
+  j := public.get_portal_data('probeportal2unbound0000000000000', null);
+  if json_array_length(j -> 'paid') <> 1 or json_array_length(j -> 'documents') <> 1 then
+    raise exception 'Ο δεμένος σύνδεσμος δεν δίνει τα στοιχεία του ενοικιαστή του: %', j;
+  end if;
+  raise notice 'probe: αδέσμευτος σύνδεσμος δεν δίνει ιστορικό, βλάβες, έγγραφα, εγγύηση ή μηνύματα· δεμένος τα δίνει';
+end $probe$;
+
+-- ── Επικοινωνία που δεν γίνεται σύνδεσμος: άρνηση από τη βάση (F2) ───────
+do $probe$
+declare blocked boolean := false;
+begin
+  begin
+    update public.portal_links set contact_kind = 'phone', contact_value = 'καλέστε με', contact_shown = false
+     where token = 'probeportal2unbound0000000000000';
+  exception when check_violation then blocked := true;
+  end;
+  if not blocked then raise exception 'Η βάση δέχτηκε τηλέφωνο χωρίς ψηφία'; end if;
+  blocked := false;
+  begin
+    update public.portal_links set contact_kind = 'email', contact_value = 'javascript:alert(1)', contact_shown = false
+     where token = 'probeportal2unbound0000000000000';
+  exception when check_violation then blocked := true;
+  end;
+  if not blocked then raise exception 'Η βάση δέχτηκε email που δεν στέκει'; end if;
+  update public.portal_links set contact_kind = 'phone', contact_value = '+30 (210) 123-4567', contact_shown = true
+   where token = 'probeportal2unbound0000000000000';
+  raise notice 'probe: τηλέφωνο ή email που δεν γίνεται σύνδεσμος δεν γράφεται, όπως στην πύλη';
+end $probe$;
+
+-- ── Κουπόνι που αποσύρθηκε ΠΡΙΝ από τη μετανάστευση (F1) ────────────────
+-- Ζει μόνο στο αίτημα βλάβης. Η συμπλήρωση το βάζει στο ιστορικό του
+-- ιδιοκτήτη, οπότε οι φωτογραφίες του ξαναφαίνονται. Δεύτερη κλήση: τίποτα νέο.
+do $probe$
+declare n int;
+begin
+  insert into public.maintenance_requests(property_id, user_id, token, tenant_id, title, status)
+    values ('e2e2e2e2-0000-4000-8000-0000000000fa', 'e2e2e2e2-0000-4000-8000-00000000000a', 'probeportal2retired0000000000000', 'e2e2e2e2-0000-4000-8000-0000000000ca', 'Παλιά βλάβη', 'done');
+  insert into storage.objects(bucket_id, name) values ('maintenance-photos', 'probeportal2retired0000000000000/x.jpg');
+  perform private.backfill_portal_token_history();
+  select count(*) into n from public.portal_token_history
+   where token = 'probeportal2retired0000000000000' and user_id = 'e2e2e2e2-0000-4000-8000-00000000000a';
+  if n <> 1 then raise exception 'F1: το κουπόνι που αποσύρθηκε πριν από τη μετανάστευση δεν μπήκε στο ιστορικό'; end if;
+  if private.backfill_portal_token_history() <> 0 then raise exception 'F1: η συμπλήρωση δεν είναι ιδιοδύναμη'; end if;
+  select count(*) into n from public.portal_token_history
+   where token in ('probeportal2aaaaaaaaaaaaaaaanew1', 'probeportal2bbbbbbbbbbbbbbbbbbbb');
+  if n <> 0 then raise exception 'F1: η συμπλήρωση έβαλε στο ιστορικό κουπόνι που ζει ακόμη'; end if;
+end $probe$;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"aal":"aal2"}', true);
+select set_config('probe.uid', 'e2e2e2e2-0000-4000-8000-00000000000a', true);
+do $probe$
+declare n int;
+begin
+  select count(*) into n from storage.objects where bucket_id = 'maintenance-photos' and name = 'probeportal2retired0000000000000/x.jpg';
+  if n <> 1 then raise exception 'F1: ο ιδιοκτήτης δεν βλέπει φωτογραφία κουπονιού που αποσύρθηκε πριν από τη μετανάστευση'; end if;
+  raise notice 'probe: τα κουπόνια που αποσύρθηκαν πριν από τη μετανάστευση συμπληρώνονται στο ιστορικό, μία φορά';
+end $probe$;
+select set_config('probe.uid', 'e2e2e2e2-0000-4000-8000-00000000000b', true);
+do $probe$
+declare n int;
+begin
+  select count(*) into n from storage.objects where bucket_id = 'maintenance-photos' and name = 'probeportal2retired0000000000000/x.jpg';
+  if n <> 0 then raise exception 'ΔΙΑΡΡΟΗ: ο Β βλέπει φωτογραφία παλιού κουπονιού του Α'; end if;
+end $probe$;
+reset role;
+
 -- ── Διαγραφή: ο ενοικιαστής παίρνει μαζί τα μηνύματά του, ο χρήστης όλα ──
 do $probe$
 declare n int;

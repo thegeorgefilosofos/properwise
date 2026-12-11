@@ -69,6 +69,19 @@ void (async () => {
     ok('πάνω από 120 χαρακτήρες: άρνηση χωρίς κλήση', r.error !== null && calls.length === 0);
   }
 
+  // Ο,ΤΙ ΔΕΝ ΓΙΝΕΤΑΙ ΣΥΝΔΕΣΜΟΣ ΣΤΗΝ ΠΥΛΗ ΔΕΝ ΓΡΑΦΕΤΑΙ. Η πύλη δείχνει μόνο τιμή
+  // που περνά το contactHref· χωρίς τον ίδιο έλεγχο εδώ, ο ιδιοκτήτης θα άνοιγε
+  // επικοινωνία που ο ενοικιαστής δεν βλέπει ποτέ.
+  {
+    const { db, calls } = fakeDb();
+    const r = await saveContact(db, 'P1', 'U1', { shown: true, kind: 'phone', value: 'καλέστε με' });
+    ok('τηλέφωνο χωρίς ψηφία: άρνηση χωρίς κλήση', r.error !== null && calls.length === 0 && /τηλέφωνο/i.test(r.error?.message ?? ''));
+    const e = await saveContact(db, 'P1', 'U1', { shown: false, kind: 'email', value: 'όχι-email' });
+    ok('email χωρίς @ με κλειστή επιλογή: άρνηση χωρίς κλήση', e.error !== null && calls.length === 0 && /email|ταχυδρομείο/i.test(e.error?.message ?? ''));
+    const good = await saveContact(db, 'P1', 'U1', { shown: true, kind: 'email', value: 'owner@example.com' });
+    ok('έγκυρο email: γράφεται', good.error === null && calls.length === 1);
+  }
+
   // ── 2. ΚΟΙΝΟΠΟΙΗΣΗ ΕΓΓΡΑΦΟΥ ────────────────────────────────────────────
   {
     const { db, calls } = fakeDb();

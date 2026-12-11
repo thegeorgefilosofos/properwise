@@ -6,7 +6,7 @@
 // επιβεβαίωση έλεγε «μάλλον λόγω σύνδεσης». Ο ενοικιαστής ξανάστελνε με
 // καλύτερο σήμα και η φωτογραφία χανόταν ξανά. Και το όριο μεγέθους ήταν 8 MB
 // γραμμένο με το χέρι, ενώ ο διακομιστής δέχεται 10.
-import { screenPhotos } from './photos'
+import { screenPhotos, PHOTO_INPUT_MAX_BYTES } from './photos'
 import { PHOTO_TYPES, PHOTO_MAX_BYTES } from './uploadSlot'
 
 let pass = 0, fail = 0
@@ -30,6 +30,13 @@ const f = (type: string, size = 1000) => ({ type, size });
   ok('μεγάλο πρωτότυπο: μέσα, το όριο κρίνεται μετά την επανακωδικοποίηση', r.take.length === 1 && r.note === null)
   const z = screenPhotos(0, [f('image/png', 0)], 5)
   ok('κενό αρχείο: έξω', z.take.length === 0 && z.note === 'size')
+}
+{
+  // ΑΝΩ ΟΡΙΟ ΠΡΙΝ ΑΠΟ ΤΗΝ ΑΠΟΚΩΔΙΚΟΠΟΙΗΣΗ: ένα αρχείο εκατοντάδων MB θα γέμιζε
+  // τη μνήμη του κινητού στο createImageBitmap πριν κριθεί.
+  ok('το ανώτατο όριο εισόδου είναι περίπου 40 MB', PHOTO_INPUT_MAX_BYTES === 40 * 1024 * 1024)
+  const r = screenPhotos(0, [f('image/jpeg', PHOTO_INPUT_MAX_BYTES + 1), f('image/jpeg', PHOTO_INPUT_MAX_BYTES)], 5)
+  ok('πάνω από το όριο εισόδου: έξω πριν από την αποκωδικοποίηση', r.take.length === 1 && r.take[0] === 1 && r.note === 'size')
 }
 {
   // Κάποια Android δίνουν HEIC με κενό `type`: τα πρώτα bytes κρίνουν (sniffImage).

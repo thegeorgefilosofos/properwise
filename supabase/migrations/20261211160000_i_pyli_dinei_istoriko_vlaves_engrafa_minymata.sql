@@ -19,7 +19,8 @@
 --      τώρα υπήρχαν μόνο «επεστράφη» και ημερομηνία.
 --   4. `portal_links.contact_*`: ένας τρόπος επικοινωνίας που ο ιδιοκτήτης
 --      γράφει ΓΙΑ την πύλη και ανοίγει ρητά (`contact_shown`, εξ ορισμού όχι).
---      Δεν διαβάζεται τίποτα από το προφίλ του.
+--      Δεν διαβάζεται τίποτα από το προφίλ του. Η τιμή ελέγχεται με το ίδιο
+--      σχήμα που δέχεται η πύλη (lib/portal/records.ts, contactHref).
 --   5. `portal_messages`: μηνύματα και ανακοινώσεις ιδιοκτήτη προς ΕΝΑΝ
 --      ενοικιαστή. Ο ενοικιαστής μόνο διαβάζει.
 --   6. `portal_token_history`: τα κουπόνια που αποσύρθηκαν (ανάκληση, νέος
@@ -29,7 +30,9 @@
 --      μόνο το ΤΡΕΧΟΝ κουπόνι. Μετά από `rotate` ή `reissue` ο ιδιοκτήτης δεν
 --      μπορούσε να δει ή να σβήσει τις παλιές φωτογραφίες και η διαγραφή
 --      λογαριασμού τις άφηνε πίσω. Οι δύο βοηθοί δέχονται πλέον και τα
---      αποσυρμένα κουπόνια του ΙΔΙΟΥ χρήστη. Οι συναρτήσεις της πύλης μένουν
+--      αποσυρμένα κουπόνια του ΙΔΙΟΥ χρήστη.· τα κουπόνια που αποσύρθηκαν
+--      πριν από αυτή τη μετανάστευση συμπληρώνονται από τα αιτήματα βλάβης
+--      (`private.backfill_portal_token_history`, αξιολόγηση #755). Οι συναρτήσεις της πύλης μένουν
 --      μόνο στο τρέχον: το αποσυρμένο κουπόνι εξακολουθεί να παίρνει «δεν
 --      βρέθηκε».
 --   7. `get_portal_data`: νέα κλειδιά `paid`, `requests`, `documents`,
@@ -42,7 +45,8 @@
 --     υπάρχει ΤΩΡΑ, ενεργό, μη ληγμένο και κωδικός όταν υπάρχει. Ανακλημένο ή
 --     γυρισμένο κουπόνι δεν βρίσκεται.
 --   · Κάθε νέα γραμμή φιλτράρεται με το ακίνητο του συνδέσμου ΚΑΙ τον
---     ενοικιαστή του συνδέσμου. Αιτήματα χωρίς ενοικιαστή (παλιές γραμμές) δεν
+--     ενοικιαστή στον οποίο είναι ΔΕΜΕΝΟΣ ο σύνδεσμος (`tenant_id`). Αδέσμευτος
+--     σύνδεσμος δεν παίρνει κανένα από τα νέα στοιχεία (αξιολόγηση #755). Αιτήματα χωρίς ενοικιαστή (παλιές γραμμές) δεν
 --     δίνονται σε κανέναν.
 --   · Κανένα στοιχείο του ιδιοκτήτη πέρα από όσα έγραψε ο ίδιος για την πύλη.
 --     Κανένα αναγνωριστικό εκτός από του εγγράφου, που χρειάζεται για τη λήψη.
@@ -129,6 +133,14 @@ do $c$ begin
   if not exists (select 1 from pg_constraint where conname = 'portal_links_contact_value_len') then
     alter table public.portal_links add constraint portal_links_contact_value_len
       check (char_length(coalesce(contact_value, '')) <= 120);
+  end if;
+  -- Ίδιο σχήμα με το contactHref της πύλης (lib/portal/records.ts): τηλέφωνο
+  -- 5 έως 15 ψηφία με προαιρετικό + ή email με @ και τομέα (αξιολόγηση #755, F2).
+  if not exists (select 1 from pg_constraint where conname = 'portal_links_contact_value_shape') then
+    alter table public.portal_links add constraint portal_links_contact_value_shape
+      check (nullif(btrim(coalesce(contact_value, '')), '') is null
+             or (contact_kind = 'phone' and regexp_replace(contact_value, '[[:space:]().-]', '', 'g') ~ '^\+?[0-9]{5,15}$')
+             or (contact_kind = 'email' and btrim(contact_value) ~ '^[^[:space:]@:/<>"]+@[^[:space:]@:/<>"]+\.[^[:space:]@:/<>"]{2,}$'));
   end if;
   -- Ανοιχτό σημαίνει ότι υπάρχει κάτι να δειχτεί.
   if not exists (select 1 from pg_constraint where conname = 'portal_links_contact_shown_has_value') then
@@ -244,6 +256,32 @@ create trigger trg_portal_token_retire after update of token or delete on public
 
 -- Οι πολιτικές του `maintenance-photos` καλούν αυτήν. Ίδια υπογραφή, ίδιος
 -- κάτοχος, ίδια δικαιώματα: αλλάζει μόνο το σώμα.
+-- ΤΑ ΚΟΥΠΟΝΙΑ ΠΟΥ ΑΠΟΣΥΡΘΗΚΑΝ ΠΡΙΝ ΑΠΟ ΑΥΤΗ ΤΗ ΜΕΤΑΝΑΣΤΕΥΣΗ (αξιολόγηση #755, F1).
+-- Η σκανδάλη γράφει μόνο από εδώ και πέρα. Ο,τι γύρισε νωρίτερα (reissue από
+-- το 20260804200000, rotate από το #749) φαίνεται στα αιτήματα βλάβης: κάθε
+-- αίτημα κρατά το κουπόνι με το οποίο στάλθηκε. Τα κουπόνια που δεν υπάρχουν
+-- πια στο `portal_links` μπαίνουν στο ιστορικό, με χρήστη το αίτημα ή, αν
+-- λείπει, τον ιδιοκτήτη του ακινήτου. Ιδιοδύναμο: `on conflict do nothing`.
+create or replace function private.backfill_portal_token_history() returns integer
+  language plpgsql security definer
+  set search_path to 'public'
+  as $$
+declare v_n int;
+begin
+  insert into public.portal_token_history(token, user_id)
+  select distinct mr.token, coalesce(mr.user_id, p.user_id)
+    from public.maintenance_requests mr
+    left join public.user_properties p on p.id::text = mr.property_id::text
+   where nullif(btrim(mr.token), '') is not null
+     and coalesce(mr.user_id, p.user_id) is not null
+     and not exists (select 1 from public.portal_links l where l.token = mr.token)
+  on conflict (token, user_id) do nothing;
+  get diagnostics v_n = row_count;
+  return v_n;
+end $$;
+revoke all on function private.backfill_portal_token_history() from public, anon, authenticated;
+select private.backfill_portal_token_history();
+
 create or replace function private.owns_portal_token(p_token text) returns boolean
   language sql stable security definer
   set search_path to 'public'
@@ -280,7 +318,7 @@ security definer
 set search_path to 'public', 'extensions'
 as $$
 declare v_gate text; v_link record; v_prop record; v_ten record; v_due json; v_total numeric; v_payee record;
-        v_paid json; v_reqs json; v_docs json; v_msgs json;
+        v_paid json; v_reqs json; v_docs json; v_msgs json; v_bound uuid;
 begin
   v_gate := public.portal_pin_gate(p_token, p_pin);
   if v_gate = 'notfound' then return null; end if;
@@ -303,6 +341,14 @@ begin
 
   select iban, beneficiary into v_payee from rent_payee where user_id = v_prop.user_id;
 
+  -- ΤΑ ΝΕΑ ΚΛΕΙΔΙΑ ΘΕΛΟΥΝ ΔΕΜΕΝΟ ΕΝΟΙΚΙΑΣΤΗ (αξιολόγηση #755, F5). Σύνδεσμος
+  -- χωρίς `tenant_id` ακολουθεί «όποιον μένει τώρα» (current_tenant_of) για τα
+  -- βασικά της φάσης 1. Για ιστορικό, βλάβες, έγγραφα, εγγύηση και μηνύματα
+  -- αυτό θα έδινε τα χαρτιά ενός ανθρώπου σε όποιον κρατά έναν παλιό, αδέσμευτο
+  -- σύνδεσμο. Μόνο ο ενοικιαστής στον οποίο δέθηκε ρητά ο σύνδεσμος· μόνο
+  -- όσο ανήκει ακόμη στο ακίνητο (το `v_ten` το ελέγχει πάνω).
+  v_bound := case when v_link.tenant_id is not null then v_ten.id end;
+
   select coalesce(json_agg(json_build_object(
            'id', rp.id, 'year', rp.period_year, 'month', rp.period_month,
            'amount', rp.amount, 'due_date', rp.due_date, 'declared', rp.tenant_declared
@@ -322,7 +368,7 @@ begin
                'method', nullif(btrim(rp.method), '')) j
         from rent_payments rp
         left join rent_bank_matches bm on bm.rent_payment_id::text = rp.id::text
-       where rp.tenant_id::text = v_ten.id::text and rp.property_id::text = v_link.property_id::text and rp.paid = true
+       where rp.tenant_id::text = v_bound::text and rp.property_id::text = v_link.property_id::text and rp.paid = true
        order by rp.period_year desc, rp.period_month desc
        limit 36
     ) x;
@@ -335,7 +381,7 @@ begin
                'title', mr.title, 'status', coalesce(mr.status, 'new'),
                'created_at', mr.created_at, 'in_progress_at', mr.in_progress_at, 'resolved_at', mr.resolved_at) j
         from maintenance_requests mr
-       where mr.tenant_id::text = v_ten.id::text and mr.property_id::text = v_link.property_id::text
+       where mr.tenant_id::text = v_bound::text and mr.property_id::text = v_link.property_id::text
        order by mr.created_at desc
        limit 20
     ) x;
@@ -347,7 +393,7 @@ begin
                'category', pd.category, 'date', coalesce(pd.doc_date, pd.created_at::date),
                'mime', pd.mime, 'size', pd.size_bytes) j
         from property_documents pd
-       where pd.shared_tenant_id::text = v_ten.id::text and pd.property_id::text = v_link.property_id::text
+       where pd.shared_tenant_id::text = v_bound::text and pd.property_id::text = v_link.property_id::text
        order by coalesce(pd.doc_date::timestamptz, pd.created_at) desc
        limit 50
     ) x;
@@ -356,7 +402,7 @@ begin
     from (
       select pm.created_at c, json_build_object('kind', pm.kind, 'body', pm.body, 'created_at', pm.created_at) j
         from portal_messages pm
-       where pm.tenant_id::text = v_ten.id::text and pm.property_id::text = v_link.property_id::text
+       where pm.tenant_id::text = v_bound::text and pm.property_id::text = v_link.property_id::text
        order by pm.created_at desc
        limit 30
     ) x;
@@ -379,7 +425,7 @@ begin
     'paid',     v_paid,
     'requests', v_reqs,
     'documents', v_docs,
-    'deposit',  case when v_ten.id is null then null else json_build_object(
+    'deposit',  case when v_bound is null then null else json_build_object(
       'amount', v_ten.deposit_amount, 'returned', coalesce(v_ten.deposit_returned, false),
       'return_date', v_ten.deposit_return_date, 'return_amount', v_ten.deposit_return_amount) end,
     'messages', v_msgs,
@@ -408,11 +454,9 @@ begin
   if v_gate <> 'ok' then return json_build_object('ok', false, 'reason', v_gate); end if;
 
   select * into v_link from portal_links where token = p_token;
-  if v_link.tenant_id is not null then
-    v_ten_id := v_link.tenant_id;
-  else
-    v_ten_id := public.current_tenant_of(v_link.property_id);
-  end if;
+  -- Μόνο δεμένος ενοικιαστής, που ανήκει ακόμη στο ακίνητο (αξιολόγηση #755, F5).
+  select t.id into v_ten_id from tenants t
+   where t.id = v_link.tenant_id and t.property_id::text = v_link.property_id::text;
   if v_ten_id is null then return json_build_object('ok', false, 'reason', 'notfound'); end if;
 
   select file_path, file_name, mime into v_doc

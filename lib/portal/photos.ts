@@ -11,6 +11,13 @@ import { PHOTO_TYPES, PHOTO_MAX_BYTES } from './uploadSlot';
 export type PhotoNote = 'max' | 'type' | 'size' | null;
 
 /**
+ * Ανώτατο μέγεθος αρχείου ΠΡΙΝ από την αποκωδικοποίηση. Το όριο του χώρου
+ * (PHOTO_MAX_BYTES) κρίνει το JPEG που βγαίνει· αυτό εδώ φυλάει τη μνήμη του
+ * κινητού από αρχείο εκατοντάδων MB στο createImageBitmap.
+ */
+export const PHOTO_INPUT_MAX_BYTES = 40 * 1024 * 1024;
+
+/**
  * Ποια από τα αρχεία που διαλέχτηκαν μπαίνουν (δείκτες) και ποια σημείωση
  * γράφεται για όσα έμειναν έξω. `have`: πόσες φωτογραφίες έχει ήδη η φόρμα.
  */
@@ -27,7 +34,7 @@ export function screenPhotos(have: number, files: readonly { type: string; size:
     // ΤΟ ΟΡΙΟ ΜΕΓΕΘΟΥΣ ΚΡΙΝΕΤΑΙ ΜΕΤΑ ΤΗΝ ΕΠΑΝΑΚΩΔΙΚΟΠΟΙΗΣΗ (preparePhoto): μια
     // φωτογραφία κάμερας πάνω από το όριο βγαίνει μικρότερη σε JPEG. Εδώ
     // κόβεται μόνο το κενό αρχείο.
-    if (f.size <= 0) { note = 'size'; continue; }
+    if (f.size <= 0 || f.size > PHOTO_INPUT_MAX_BYTES) { note = 'size'; continue; }
     take.push(i);
   }
   return { take, note };

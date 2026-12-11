@@ -14,9 +14,10 @@
 // γραμμές, καμία σκιά· τίτλοι 600 με σφιχτό διάστιχο, ποσά με ψηφία ίσου
 // πλάτους και τη μονάδα μικρότερη. Στο κινητό μία στήλη, με σειρά: οφειλή και
 // «Πλήρωσα», στοιχεία πληρωμής, αίτημα, μίσθωση. Από τα 960 δύο στήλες στο ίδιο
-// πλέγμα με την κεφαλίδα. Με οφειλή, τα στοιχεία πληρωμής κρατούν τη δεξιά
-// στήλη και μένουν ορατά στην κύλιση· χωρίς οφειλή, πάνε κάτω από το «Καμία
-// οφειλή» και δεξιά έρχονται το αίτημα και η μίσθωση, ώστε οι στήλες να ζυγίζουν.
+// πλέγμα με την κεφαλίδα. Με οφειλή, τα στοιχεία πληρωμής ανοίγουν τη δεξιά
+// στήλη και από κάτω έρχονται η φόρμα βλάβης με τα αιτήματα· χωρίς οφειλή, τα
+// στοιχεία πάνε κάτω από το «Καμία οφειλή» και δεξιά έρχονται μηνύματα, φόρμα,
+// αιτήματα και μίσθωση, ώστε οι στήλες να ζυγίζουν.
 // Ολα τα χειριστήρια 44. Μπλε μόνο το κύριο κουμπί.
 // Ουδέτερη φωνή, χωρίς «σου» (docs/org/fonitiko-yfos.md).
 // ═══════════════════════════════════════════════════════════════════════════
@@ -134,7 +135,7 @@ input.tp-field { height: 44px; padding-top: 0; padding-bottom: 0; }
 .tp-req-head > :last-child { margin-top: 1px; }
 .tp-steps { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .tp-step { display: flex; flex-direction: column; gap: 2px; padding-top: 8px; border-top: 2px solid var(--border-subtle); min-width: 0; }
-.tp-step.is-on { border-top-color: var(--accent); }
+.tp-step.is-on { border-top-color: var(--text-primary); }
 .tp-step-label { font-size: 12px; font-weight: 600; color: var(--text-tertiary); overflow-wrap: anywhere; }
 .tp-step.is-on .tp-step-label { color: var(--text-primary); }
 .tp-step-date { font-size: 12px; color: var(--text-secondary); text-align: left; }
@@ -147,7 +148,6 @@ input.tp-field { height: 44px; padding-top: 0; padding-bottom: 0; }
   .tp-place h2 { font-size: 32px; }
   .tp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; align-items: start; }
   .tp-col { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
-  .tp-col[data-sticky] { position: sticky; top: 24px; }
   .tp-card { padding: 24px; }
   .tp-gate { margin-top: 96px; padding: 36px 32px; }
 }
@@ -516,8 +516,10 @@ export default function TenantPortal() {
           const today = athensToday();
           const many = data.due.length > 1;
           const hasPay = !!(link || iban);
-          // Με οφειλή και τρόπο πληρωμής, τα στοιχεία κρατούν τη δεξιά στήλη.
-          // Αλλιώς δεξιά πάνε αίτημα και μίσθωση, για να ζυγίζουν οι στήλες.
+          // Με οφειλή και τρόπο πληρωμής, δεξιά πάνε τα στοιχεία πληρωμής και από
+          // κάτω η φόρμα βλάβης με τη λίστα των αιτημάτων. Αλλιώς δεξιά πάνε
+          // μηνύματα, φόρμα, αιτήματα και μίσθωση. Οι στήλες ζυγίζουν και η φόρμα
+          // μένει πάντα πάνω από τα αιτήματα που γέννησε (φάση 2).
           const payRight = due && hasPay;
           // Καθυστερεί (κόκκινο), Δηλώθηκε (ουδέτερο, περιμένει τον ιδιοκτήτη),
           // Εκκρεμεί (πορτοκαλί, μέσα στην προθεσμία), Πληρωμένο (πράσινο). Το
@@ -734,13 +736,13 @@ export default function TenantPortal() {
               <div className="tp-grid">
                 {payRight ? (
                   <>
-                    <div className="tp-col">{moneyCard}{messagesCard}{historyCard}{requestCard}{statusCard}{docsCard}{leaseCard}</div>
-                    <div className="tp-col" data-sticky="">{payCard}</div>
+                    <div className="tp-col">{moneyCard}{messagesCard}{historyCard}{docsCard}{leaseCard}</div>
+                    <div className="tp-col">{payCard}{requestCard}{statusCard}</div>
                   </>
                 ) : (
                   <>
-                    <div className="tp-col">{moneyCard}{payCard}{historyCard}</div>
-                    <div className="tp-col">{messagesCard}{requestCard}{statusCard}{docsCard}{leaseCard}</div>
+                    <div className="tp-col">{moneyCard}{payCard}{historyCard}{docsCard}</div>
+                    <div className="tp-col">{messagesCard}{requestCard}{statusCard}{leaseCard}</div>
                   </>
                 )}
               </div>

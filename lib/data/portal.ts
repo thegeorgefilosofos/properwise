@@ -19,6 +19,7 @@ import type { PortalLinksRow } from '@/lib/supabase/tables';
 import type { DbError } from '@/lib/supabase/writeResult';
 import { readOne, type ReadOneResult } from './read';
 import { siteUrl } from '@/lib/core/site';
+import { contactHref } from '@/lib/portal/records';
 
 const TABLE = 'portal_links';
 
@@ -270,6 +271,13 @@ export async function saveContact(
   const value = c.value.trim();
   if (value.length > CONTACT_MAX) return { error: { message: `Έως ${CONTACT_MAX} χαρακτήρες.` } as DbError };
   if (c.shown && !value) return { error: { message: 'Για να φαίνεται στην πύλη χρειάζεται τηλέφωνο ή email.' } as DbError };
+  // Ο ΙΔΙΟΣ ΕΛΕΓΧΟΣ ΜΕ ΤΗΝ ΠΥΛΗ (contactHref). Τιμή που δεν γίνεται σύνδεσμος
+  // τηλεφώνου ή email δεν φαίνεται ποτέ στον ενοικιαστή, άρα δεν γράφεται.
+  if (value && !contactHref({ kind: c.kind, value })) {
+    return { error: { message: c.kind === 'phone'
+      ? 'Το τηλέφωνο δεν είναι έγκυρο. Δεκτά ψηφία, κενά και + στην αρχή.'
+      : 'Το email δεν είναι έγκυρο. Χρειάζεται μορφή όνομα@τομέας.gr.' } as DbError };
+  }
   const { error } = await db.from(TABLE)
     .update({ contact_shown: c.shown, contact_kind: c.kind, contact_value: value || null })
     .eq('property_id', propertyId).eq('user_id', userId);

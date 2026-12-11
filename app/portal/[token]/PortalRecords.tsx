@@ -103,7 +103,7 @@ export function RequestStatus({ requests, en, short, order }: Pick<Common, 'en' 
   if (requests.length === 0) return null;
   const label = { received: W.stepReceived, in_progress: W.stepInProgress, done: W.stepDone } as const;
   const chip = (s: RequestItem['status']) => s === 'done' ? <Badge tone="positive">{W.statusDone}</Badge>
-    : s === 'in_progress' ? <Badge tone="accent">{W.statusInProgress}</Badge>
+    : s === 'in_progress' ? <Badge tone="warning">{W.statusInProgress}</Badge>
     : <Badge tone="neutral">{W.statusNew}</Badge>;
   return (
     <section data-section="requests" className="tp-card" aria-labelledby="portal-requests" style={{ order }}>
@@ -195,7 +195,7 @@ export function OwnerMessages({ messages, en, short, order }: Pick<Common, 'en' 
         {messages.map((m, i) => (
           <li key={`${m.created_at ?? ''}-${i}`} className="tp-msg">
             <div className="tp-msg-head">
-              {m.kind === 'notice' ? <Badge tone="accent">{W.notice}</Badge> : <span />}
+              {m.kind === 'notice' ? <Badge tone="neutral">{W.notice}</Badge> : <span />}
               {m.created_at && <span className="tp-item-meta tp-num">{short(m.created_at)}</span>}
             </div>
             <p className="tp-msg-body">{m.body}</p>
