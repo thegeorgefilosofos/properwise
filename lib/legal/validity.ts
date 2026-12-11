@@ -389,7 +389,8 @@ export const REGULATED: readonly Regulated[] = [
     where: 'lib/documents/rentAdjustment.ts',
     validFrom: '2026-01-01',
     validTo: '2026-12-31',
-    source: 'https://www.et.gr/',
+    // Άρθρο 59 ν. 5255/2025 (ΦΕΚ Α΄ 219/2025, σελ. 5909, σελίδα 31 του PDF).
+    source: 'https://api.et.gr/apiFEK/1/2025/219/pdf#page=31',
     checkedAt: '2026-08-26',
     recheck: 'Αν ισχύει πλαφόν αναπροσαρμογής για τη νέα χρονιά, ή αν επανήλθε ο ΔΤΚ ελεύθερα.',
   },
@@ -515,18 +516,20 @@ export const REGULATED: readonly Regulated[] = [
     recheck: 'Παρατάθηκε ξανά το παράθυρο σύναψης μίσθωσης της υποπερ. αα΄ της παρ. 91 του άρθρου 72 ΚΦΕ (σήμερα έως 31.12.2027, άρθρο 13 παρ. 2 ν. 5355/2026, ΦΕΚ Α΄ 188/13.11.2026); Το παράθυρο είναι γραμμένο στο lib/accounting/updates2026.ts (VACANT), από όπου το παίρνει και η Νόα.',
   },
   {
-    // ΚΥΑ Α.1153/2025 (ΦΕΚ Β΄ 5933/05.11.2025): δαπάνες από 01.01.2024 έως
-    // 31.12.2026 (RENO_39B_FROM, RENO_39B_TO). Η διεύθυνση είναι το αντίγραφο
-    // της απόφασης που αναρτά η ΑΑΔΕ, όπως το δίνει το ευρετήριο αναζήτησης στις
-    // 18.10.2026· ο διακομιστής δεν το άφησε να ανοιχτεί. Το `checkedAt` είναι
-    // του data/accounting-sources.json (`renovation_39b`).
+    // Άρθρο 18 ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026, σελ. 8909, σελίδα 15 του
+    // PDF): η παρ. 14 του άρθρου 66 ν. 4646/2019 λέει πλέον «για δαπάνες που
+    // πραγματοποιούνται στα φορολογικά έτη που αρχίζουν από 1.1.2020 έως και
+    // 31.12.2027» (RENO_39B_TO). Η ΚΥΑ Α.1153/2025 (ΦΕΚ Β΄ 5933/05.11.2025)
+    // γράφει ακόμη 31.12.2026 ώσπου να τροποποιηθεί (RENO_39B_KYA_TO). Το
+    // `checkedAt` είναι του data/accounting-sources.json (`renovation_39b`) και
+    // αφορά τον έλεγχο της ΚΥΑ, όχι το ΦΕΚ της πηγής: το ξαναγράφει άνθρωπος.
     id: 'renovation-39b',
     pending: DETH_2026_BILL,
     label: 'Μείωση φόρου για δαπάνες αναβάθμισης κτιρίων (άρθρο 39Β ΚΦΕ): παράθυρο δαπανών',
     where: 'lib/accounting/renovation39b.ts',
     validFrom: '2024-01-01',
-    validTo: '2026-12-31',
-    source: `${AADE_HOME}/sites/default/files/2025-11/a_1153_2025_ada.pdf`,
+    validTo: '2027-12-31',
+    source: 'https://api.et.gr/apiFEK/1/2026/188/pdf#page=15',
     checkedAt: '2026-10-01',
     recheck: 'Παρατάθηκε το παράθυρο δαπανών (RENO_39B_FROM έως RENO_39B_TO); Κατά δημοσιεύματα, το νομοσχέδιο με τα μέτρα της 90ής ΔΕΘ (διαβούλευση Οκτωβρίου 2026) παρατείνει τη μείωση για το 2027. Η νέα ημερομηνία μπαίνει στη σταθερά και στο renovation_39b του data/accounting-sources.json, με την πηγή της.',
   },
@@ -666,7 +669,8 @@ export const REGULATED: readonly Regulated[] = [
     where: 'lib/legal/enforcement/rules.ts',
     validFrom: '2026-01-01',
     validTo: null,
-    source: 'https://www.kodiko.gr/nomothesia/document/1205557/nomos-5221-2025',
+    // ν. 5221/2025, ΦΕΚ Α΄ 133/28.07.2025 (ήταν kodiko.gr).
+    source: 'https://api.et.gr/apiFEK/1/2025/133/pdf',
     checkedAt: null,
     toolReadAt: '2026-11-12',
     recheck: 'Νέος νόμος που αγγίζει τα άρθρα 904 έως 1054 ΚΠολΔ, τον ν. 4738/2020 ή τον ν. 5072/2023; Ξανακατέβασε τις πηγές, ξαναγράψε τα στιγμιότυπα και ανέβασε το version του κανόνα. Ελεγξε και αν ο Φορέας Απόκτησης άρχισε να λειτουργεί (κανόνας faep-219).',
@@ -677,7 +681,8 @@ export const REGULATED: readonly Regulated[] = [
     where: 'lib/legal/enforcement/sources.ts',
     validFrom: '2026-01-01',
     validTo: null,
-    source: 'https://www.taxheaven.gr/law/5221/2025/arthro/126',
+    // Άρθρο 126 ν. 5221/2025, ΦΕΚ Α΄ 133/2025 σελ. 3422 (ήταν taxheaven.gr).
+    source: 'https://api.et.gr/apiFEK/1/2025/133/pdf#page=44',
     checkedAt: null,
     toolReadAt: '2026-11-12',
     recheck: 'Ανοίγουν ακόμη οι διευθύνσεις; Το απόσπασμα κάθε κανόνα βρίσκεται ακόμη αυτούσιο στο κείμενο της πηγής;',
@@ -688,7 +693,8 @@ export const REGULATED: readonly Regulated[] = [
     where: 'lib/legal/enforcement/numbers.ts',
     validFrom: '2026-11-09',
     validTo: '2027-06-30',
-    source: 'https://www.taxheaven.gr/law/5354/2026/arthro/35',
+    // Άρθρο 35 ν. 5354/2026, ΦΕΚ Α΄ 184/09.11.2026 σελ. 8606 (ήταν taxheaven.gr).
+    source: 'https://api.et.gr/apiFEK/1/2026/184/pdf#page=36',
     checkedAt: null,
     toolReadAt: '2026-11-12',
     recheck: 'Παρατάθηκε η προθεσμία αιτήσεων (DEBT_INSTALMENTS.applyBy) ή άλλαξε το πλήθος δόσεων;',
@@ -699,7 +705,8 @@ export const REGULATED: readonly Regulated[] = [
     where: 'lib/legal/enforcement/numbers.ts',
     validFrom: '2026-11-09',
     validTo: null,
-    source: 'https://www.taxheaven.gr/law/5354/2026/arthro/13',
+    // Άρθρο 13 ν. 5354/2026, ΦΕΚ Α΄ 184/09.11.2026 σελ. 8595 (ήταν taxheaven.gr).
+    source: 'https://api.et.gr/apiFEK/1/2026/184/pdf#page=25',
     checkedAt: null,
     toolReadAt: '2026-11-12',
     recheck: 'Αλλαξαν οι ημέρες του άρθρου 37Α ή οι μήνες του άρθρου 182 ν. 5193/2025;',
@@ -710,7 +717,8 @@ export const REGULATED: readonly Regulated[] = [
     where: 'lib/legal/enforcement/rules.ts',
     validFrom: '2027-02-09',
     validTo: null,
-    source: 'https://www.taxheaven.gr/law/5354/2026/arthro/392',
+    // Άρθρο 392 ν. 5354/2026, ΦΕΚ Α΄ 184/09.11.2026 σελ. 8879 (ήταν taxheaven.gr).
+    source: 'https://api.et.gr/apiFEK/1/2026/184/pdf#page=309',
     checkedAt: null,
     toolReadAt: '2026-11-12',
     recheck: 'Ξεκίνησε η διαδικασία των άρθρων 63Α επ. ν. 5072/2023; Η κάρτα στην Προστασία ιδιοκτήτη λέει ακόμη «δεν λειτουργεί».',

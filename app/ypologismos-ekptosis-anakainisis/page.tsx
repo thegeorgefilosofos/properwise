@@ -16,14 +16,13 @@ import { athensToday } from '@/lib/core/time';
 import { fe, feWhole, fn } from '@/lib/core/format';
 import {
   renovationCredit, RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_MATERIALS_SHARE,
-  RENO_39B_FROM, RENO_39B_TO, RENO_39B_LAW, RENO_39B_KYA,
+  RENO_39B_FROM, RENO_39B_TO, RENO_39B_LAW, RENO_39B_KYA, RENO_39B_KYA_NOTE,
 } from '@/lib/accounting/renovation39b';
 import { regulated } from '@/lib/legal/validity';
 import { PublicHeader, PublicFooter, JsonLd, SectionHead, ToolLede, ToolSources, ToolCta, TOOL_PRIVACY_FAQ, WRAP, WRAP_PAD } from '../PublicChrome';
 import { ToolGuides } from '../odigos/ToolGuides';
 import { guideAt } from '../odigos/guides';
 import { hy } from '@/components/Hyphen';
-import { BackLink } from '../BackLink';
 import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
 import { PAGE_UPDATED } from '../pageUpdated';
@@ -35,7 +34,7 @@ const URL = siteUrl(PATH);
 const CHECKED = regulated('renovation-39b').checkedAt;
 const SHARE = `${fn(1)}/${fn(Math.round(1 / RENO_39B_MATERIALS_SHARE))}`;
 
-const H1 = 'Έκπτωση φόρου ανακαίνισης: πόσο μειώνεται ο φόρος σου';
+const H1 = 'Έκπτωση φόρου ανακαίνισης: πόσο μειώνεται ο φόρος';
 const TITLE = `Υπολογισμός έκπτωσης φόρου ανακαίνισης έως ${feWhole(RENO_39B_CAP)} (άρθρο 39Β)`;
 const DESC = `Πόσο μειώνεται ο φόρος εισοδήματος για υπηρεσίες ανακαίνισης: έως ${feWhole(RENO_39B_CAP)} σε `
   + `${fn(RENO_39B_YEARS)} έτη, υλικά έως ${SHARE} των υπηρεσιών, όχι πάνω από τον φόρο κάθε έτους.`;
@@ -58,7 +57,7 @@ const FAQ: FaqItem[] = [
      + `δαπάνη είναι ${fe(R.eligible)} και ο φόρος μειώνεται κατά ${fe(R.perYear)} τον χρόνο.`,
   },
   {
-    q: 'Τι γίνεται αν ο φόρος μου είναι μικρότερος από το ετήσιο μερίδιο;',
+    q: 'Τι γίνεται αν ο φόρος είναι μικρότερος από το ετήσιο μερίδιο;',
     a: 'Η μείωση κάθε έτους δεν ξεπερνά τον φόρο του έτους και ό,τι περισσεύει δεν επιστρέφεται ούτε μεταφέρεται. '
      + `Στο ίδιο παράδειγμα, με φόρους ${EX_TAX.map(t => feWhole(t)).join(', ')} στα πέντε έτη, η μείωση είναι `
      + `${(RT.byYear ?? []).map(x => fe(x)).join(', ')}: συνολικά ${fe(RT.applied ?? 0)} αντί για ${fe(RT.total)}.`,
@@ -72,7 +71,7 @@ const FAQ: FaqItem[] = [
     q: 'Για ποιες δαπάνες ισχύει;',
     a: `Για δαπάνες από ${RENO_39B_FROM} έως ${RENO_39B_TO}, με τιμολόγιο στο ΑΦΜ του ιδιοκτήτη, ηλεκτρονική πληρωμή `
      + `και πάροχο με φορολογική κατοικία ή μόνιμη εγκατάσταση στην Ελλάδα (${RENO_39B_KYA}). Η ίδια δαπάνη δεν `
-     + 'εκπίπτει ταυτόχρονα ως επιχειρηματική δαπάνη.',
+     + `εκπίπτει ταυτόχρονα ως επιχειρηματική δαπάνη. ${RENO_39B_KYA_NOTE}`,
   },
   TOOL_PRIVACY_FAQ,
 ];
@@ -88,17 +87,15 @@ export default function Page() {
       <JsonLd data={jsonLd} />
       <PublicHeader />
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
-        <BackLink />
-        <div className="lp-eyebrow">Υπολογιστής</div>
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: T.weight.bold, letterSpacing: '-0.035em', lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em', lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
         </h1>
         <ToolLede>{`Η μείωση του φόρου εισοδήματος για υπηρεσίες ανακαίνισης, ανά έτος και συνολικά, όπως ορίζει το ${RENO_39B_LAW.replace(/ \(.*$/, '')}.`}</ToolLede>
 
         <Suspense fallback={<div style={{ minHeight: 560 }} aria-hidden/>}>
           <RenoCalculator today={today} cta={
-            <ToolCta title="Θέλεις να τη βλέπεις κάθε χρόνο στη δήλωσή σου;"
-              body="Το PROPERWISE κρατά τα τιμολόγια της ανακαίνισης στο ακίνητο, ελέγχει αν πληρώθηκαν ηλεκτρονικά και τα δίνει έτοιμα στον λογιστή σου κάθε χρόνο."/>
+            <ToolCta title="Η έκπτωση σε κάθε δήλωση, χωρίς ξαναϋπολογισμό"
+              body="Το PROPERWISE κρατά τα τιμολόγια της ανακαίνισης στο ακίνητο, ελέγχει αν πληρώθηκαν ηλεκτρονικά και τα δίνει έτοιμα στον λογιστή κάθε χρόνο."/>
           }/>
         </Suspense>
 

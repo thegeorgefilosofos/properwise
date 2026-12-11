@@ -51,12 +51,12 @@ export const SHARE_CARDS: Record<string, ShareCard> = {
     // Το πρώτο γεγονός είναι η τιμή εισόδου: ο «Ιδιοκτήτης» είναι χωρίς συνδρομή
     // για ένα ακίνητο και αυτό το διαβάζει ο καθένας πριν πατήσει.
     chips: ['Ένα ακίνητο χωρίς συνδρομή', 'Έσοδα και δαπάνες', 'Φόρος και ΕΝΦΙΑ', 'Προθεσμίες'], path: '' },
-  'ypologismos-enfia': { kind: 'calc', over: 'Υπολογιστής', title: 'Υπολόγισε τον ΕΝΦΙΑ του ακινήτου σου',
+  'ypologismos-enfia': { kind: 'calc', over: 'Υπολογιστής', title: 'Υπολογισμός του ΕΝΦΙΑ ανά ακίνητο',
     chips: ['Τετραγωνικά', 'Τιμή ζώνης', 'Όροφος', 'Παλαιότητα'], path: '/ypologismos-enfia' },
-  'ypologismos-forou-enoikion': { kind: 'calc', over: 'Υπολογιστής', title: 'Πόσο φόρο θα πληρώσεις για τα ενοίκιά σου',
-    chips: [`Κλίμακα ${FIRST_YEAR_NEW_BRACKETS}`, RENT_RATES, 'Με το δικό σου ενοίκιο'], path: '/ypologismos-forou-enoikion' },
-  'kathari-apodosi': { kind: 'calc', over: 'Υπολογιστής', title: 'Πόσο αποδίδει πραγματικά το ακίνητό σου',
-    chips: ['Μεικτή και καθαρή', 'Φόρος στο κλιμάκιό σου', 'ΕΝΦΙΑ και δαπάνες'], path: '/kathari-apodosi' },
+  'ypologismos-forou-enoikion': { kind: 'calc', over: 'Υπολογιστής', title: 'Ο φόρος των ενοικίων, κλιμάκιο προς κλιμάκιο',
+    chips: [`Κλίμακα ${FIRST_YEAR_NEW_BRACKETS}`, RENT_RATES, 'Με πραγματικό ενοίκιο'], path: '/ypologismos-forou-enoikion' },
+  'kathari-apodosi': { kind: 'calc', over: 'Υπολογιστής', title: 'Πόσο αποδίδει πραγματικά ένα ακίνητο',
+    chips: ['Μεικτή και καθαρή', 'Φόρος στο σωστό κλιμάκιο', 'ΕΝΦΙΑ και δαπάνες'], path: '/kathari-apodosi' },
   'vraxyxronia-i-makroxronia': { kind: 'calc', over: 'Υπολογιστής', title: 'Βραχυχρόνια ή μακροχρόνια;',
     chips: ['Πληρότητα', 'ΤΑΚΚ', 'Προμήθεια', 'Φόρος'], path: '/vraxyxronia-i-makroxronia' },
   // Το όριο δόσης από τον κανόνα που εφαρμόζει ο υπολογιστής (DSTI_LIMIT), όχι
@@ -65,13 +65,13 @@ export const SHARE_CARDS: Record<string, ShareCard> = {
     chips: ['Σταθερό ή κυμαινόμενο', 'Τόκοι ανά έτος', `Όριο δόσης ${fpRate(DSTI_LIMIT.firstTimeBuyer * 100)} ή ${fpRate(DSTI_LIMIT.other * 100)}`],
     path: '/ypologismos-stegastikou-daneiou' },
   // Ο συντελεστής από τη σταθερά που υπολογίζει (lib/accounting/transfer.ts).
-  'exoda-agoras-akinitou': { kind: 'calc', over: 'Υπολογιστής', title: 'Πόσα θα δώσεις πάνω από την τιμή του ακινήτου',
+  'exoda-agoras-akinitou': { kind: 'calc', over: 'Υπολογιστής', title: 'Το κόστος πάνω από την τιμή του ακινήτου',
     chips: [`Φόρος μεταβίβασης ${fpRate(TRANSFER_TAX_RATE * 100)}`, 'Πρώτη κατοικία', 'Μετρητά εκτός δανείου'],
     path: '/exoda-agoras-akinitou' },
   // Η ΗΜΕΡΟΜΗΝΙΑ ΕΛΕΓΧΟΥ ΚΑΙ ΟΧΙ ΤΙΜΗ: η πλατφόρμα κρατά την εικόνα εβδομάδες
   // και μια τιμή θα έμενε πίσω από τον κατάλογο. Η μέρα του ελέγχου μένει αληθής.
   'sygkrisi-timologion-revmatos': { kind: 'calc', over: 'Σύγκριση', title: 'Τι θα πλήρωνες με κάθε τιμολόγιο ρεύματος',
-    chips: ['Σταθερά, κυμαινόμενα, πράσινα', 'Με τις κιλοβατώρες σου', `Τιμές ελεγμένες ${grDate(PRICE_FACTS.electricity.checkedAt)}`],
+    chips: ['Σταθερά, κυμαινόμενα, πράσινα', 'Με πραγματικές κιλοβατώρες', `Τιμές ελεγμένες ${grDate(PRICE_FACTS.electricity.checkedAt)}`],
     path: '/sygkrisi-timologion-revmatos' },
   // Το όριο και το έτος από τη σταθερά που εφαρμόζει ο υπολογισμός. Κανένας
   // δείκτης στην κάρτα: αλλάζει κάθε μήνα και η πλατφόρμα κρατά την εικόνα εβδομάδες.
@@ -82,7 +82,7 @@ export const SHARE_CARDS: Record<string, ShareCard> = {
     chips: GUIDES.map(g => g.kicker), path: '/odigos' },
   // Η ΣΕΛΙΔΑ ΤΩΝ ΛΟΓΙΣΤΩΝ. Τη μοιράζεται λογιστής σε λογιστή, οπότε η κάρτα λέει
   // τι παίρνει εκείνος, όχι τι κάνει ο ιδιοκτήτης.
-  'logistes': { kind: 'page', over: 'Για λογιστές', title: 'Ενοίκια και Ε2 των πελατών σου σε Excel',
+  'logistes': { kind: 'page', over: 'Για λογιστές', title: 'Ενοίκια και Ε2 των πελατών σε Excel',
     chips: ['Σύνδεσμος μόνο για ανάγνωση', 'Ε2 ανά ΑΦΜ', 'Τι λείπει, πρώτο', 'Όλοι οι πελάτες σε μία λίστα'], path: '/logistes' },
   // ΤΑ ΠΑΚΕΤΑ ΚΑΙ ΤΟ «ΠΟΙΟΙ ΕΙΜΑΣΤΕ» (27.10.2026). Κοινοποιούνταν με τη γενική
   // κάρτα της αρχικής. Κανένα ποσό στην κάρτα των πακέτων: οι τιμές ζουν στο
@@ -93,15 +93,15 @@ export const SHARE_CARDS: Record<string, ShareCard> = {
   // Ο κόμβος των εργαλείων: τα ονόματα των υπολογιστών από τον κατάλογο τους.
   'ergaleia': { kind: 'calc', over: 'Εργαλεία', title: 'Υπολογισμοί για ιδιοκτήτες ακινήτων, χωρίς εγγραφή',
     chips: PUBLIC_TOOLS.map(t => t.label), path: TOOLS_HUB.href },
-  'ypologismos-ekptosis-anakainisis': { kind: 'calc', over: 'Υπολογιστής', title: 'Πόσο μειώνεται ο φόρος σου για ανακαίνιση',
+  'ypologismos-ekptosis-anakainisis': { kind: 'calc', over: 'Υπολογιστής', title: 'Πόσο μειώνεται ο φόρος για ανακαίνιση',
     chips: ['Άρθρο 39Β ΚΦΕ', 'Ανά έτος', 'Με το όριο κάθε έτους'], path: '/ypologismos-ekptosis-anakainisis' },
-  'symplirosi-e2': { kind: 'calc', over: 'Οδηγός Ε2', title: 'Ε2: τι γράφεις σε κάθε στήλη',
+  'symplirosi-e2': { kind: 'calc', over: 'Οδηγός Ε2', title: 'Ε2: τι γράφεται σε κάθε στήλη',
     chips: ['Στήλη προς στήλη', 'Κωδικός του Ε1', 'Η μηχανή του λογιστή'], path: '/symplirosi-e2' },
   // Οι προθεσμίες του ιδιοκτήτη: μία κάρτα για τον κόμβο και κάθε μήνα. Κανένα
   // ποσό και καμία ημερομηνία: η πλατφόρμα κρατά την εικόνα εβδομάδες.
   'prothesmies': { kind: 'page', over: 'Προθεσμίες', title: 'Οι προθεσμίες του ιδιοκτήτη, μήνα μήνα',
     chips: ['ΕΝΦΙΑ', 'Βραχυχρόνια μίσθωση', 'Δηλώσεις', 'Με την επίσημη πηγή'], path: '/prothesmies' },
-  'trust': { kind: 'page', over: 'Εμπιστοσύνη', title: 'Ποιοι είμαστε και τι γίνεται με τα δεδομένα σου',
+  'trust': { kind: 'page', over: 'Εμπιστοσύνη', title: 'Ποιοι είμαστε και τι γίνεται με τα δεδομένα',
     chips: ['Πού φυλάσσονται', 'Ποιος τα βλέπει', 'Τι δεν κάνουμε ποτέ'], path: '/trust' },
   // ΟΙ ΚΟΜΒΟΙ ΘΕΜΑΤΟΣ ΚΑΙ Η ΜΕΘΟΔΟΛΟΓΙΑ (17/11/2026, app/thema/hubs.ts). Τα
   // γεγονότα είναι πλήθη από τον κατάλογο, κανένα ποσό: η πλατφόρμα κρατά την

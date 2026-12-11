@@ -21,6 +21,7 @@
 //
 // Server Component για SEO/ταχύτητα· μόνο ο υπολογιστής είναι πελάτης.
 // ═══════════════════════════════════════════════════════════════════════════
+import { notYetPublished } from '@/lib/legal/nextYear';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
@@ -37,7 +38,6 @@ import { PublicHeader, PublicFooter, JsonLd, SectionHead, ToolLede, ToolSources,
 import { ToolGuides } from '../odigos/ToolGuides';
 import { guideAt } from '../odigos/guides';
 import { hy } from '@/components/Hyphen';
-import { BackLink } from '../BackLink';
 import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
 import { PAGE_UPDATED } from '../pageUpdated';
@@ -91,12 +91,12 @@ const FAQ: FaqItem[] = [
     a: `Στις υφιστάμενες επαγγελματικές μισθώσεις του ΠΔ 34/1995 η αναπροσαρμογή από ${grDate(CAP.from)} έως `
      + `${grDate(CAP.to)} δεν ξεπερνά το ${CAP_PCT} επί του μισθώματος του ${CAP_YEAR - 1}. Με μίσθωμα ${feWhole(EX_COM.rent)} `
      + `και όρο ${fpRate(EX_COM.pct)}, το νέο μίσθωμα είναι ${fe(COM.rows[0].to)} και όχι ${fe(COM.rows[0].uncapped)}. `
-     + `Την επόμενη χρονιά ο όρος εφαρμόζεται πάνω στο μίσθωμα που έμεινε: ${fe(COM.rows[1].to)}. Το όριο δεν ισχύει `
-     + `σε νέα μίσθωση του ${CAP_YEAR} ούτε για τους εκμισθωτές που εξαιρεί ο νόμος.`,
+     + `${notYetPublished(CAP_YEAR + 1)} Το όριο δεν ισχύει `
+     + `για τους εκμισθωτές που εξαιρεί ο νόμος ούτε, κατά την κρατούσα ερμηνεία, σε νέα μίσθωση του ${CAP_YEAR}.`,
     link: { href: PLAFON.href, label: `Οδηγός: ${PLAFON.title}` },
   },
   {
-    q: 'Ποιον ΔΤΚ χρησιμοποιώ;',
+    q: 'Ποιος ΔΤΚ χρησιμοποιείται;',
     a: 'Τη δωδεκάμηνη μεταβολή του Δείκτη Τιμών Καταναλωτή που ανακοινώνει κάθε μήνα η ΕΛΣΤΑΤ για την '
      + `αναπροσαρμογή των μισθωμάτων. Για αναπροσαρμογή τον ${indexMonthAcc(RENT_INDEX_LATEST)} είναι ${fpRate(LATEST)}, `
      + `δηλαδή η μεταβολή του δωδεκαμήνου ${indexPeriodLabel(RENT_INDEX_LATEST)}. Το ίδιο δελτίο δίνει και το 75% της (${fpRate(LATEST_75)}) `
@@ -112,7 +112,7 @@ const FAQ: FaqItem[] = [
     q: 'Πότε γίνεται η αναπροσαρμογή;',
     a: 'Όπως ορίζει η σύμβαση. Ο υπολογιστής υποθέτει μία αναπροσαρμογή τον χρόνο τον ίδιο μήνα '
      + 'και παίρνει τον δείκτη της ΕΛΣΤΑΤ για εκείνον τον μήνα. Αν ο όρος είναι διατυπωμένος ασαφώς, '
-     + 'επιβεβαίωσε με δικηγόρο ή λογιστή πριν στείλεις ειδοποίηση στον μισθωτή.',
+     + 'επιβεβαιώνεται με δικηγόρο ή λογιστή πριν από την ειδοποίηση.',
   },
   TOOL_PRIVACY_FAQ,
 ];
@@ -149,9 +149,7 @@ export default function Page() {
       <PublicHeader />
 
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
-        <BackLink />
-        <div className="lp-eyebrow">Υπολογιστής</div>
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: T.weight.bold, letterSpacing: '-0.035em',
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
         </h1>
@@ -164,7 +162,7 @@ export default function Page() {
         <Suspense fallback={<div style={{ minHeight: 640 }} aria-hidden/>}>
           <AdjustCalculator today={today} cta={
             <ToolCta
-              title="Θέλεις την αναπροσαρμογή έτοιμη κάθε χρόνο;"
+              title="Η αναπροσαρμογή έτοιμη κάθε χρόνο"
               body="Το PROPERWISE κρατά το μίσθωμα κάθε μίσθωσης, θυμίζει πότε έρχεται η αναπροσαρμογή και ετοιμάζει την ειδοποίηση προς τον μισθωτή με το σωστό ποσό."
             />
           }/>

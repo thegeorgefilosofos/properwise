@@ -10,6 +10,7 @@
 // Τα ενδιάμεσα γράφονται δίπλα σε κάθε σενάριο. Τεστ που παίρνει το «σωστό»
 // από την ίδια συνάρτηση που ελέγχει δεν ελέγχει τίποτα.
 // ═══════════════════════════════════════════════════════════════════════════
+import { headlineGap } from './shortVsLong'
 import {
   compareShortVsLong, longTermSide, shortTermSide, breakEvenOccupancy,
   spreadNights, netByOccupancy, NIGHTS_PER_YEAR, HIGH_SEASON_NIGHTS,
@@ -207,6 +208,17 @@ const BASE: ShortVsLongInput = {
 {
   ok('Ζ. για φυσικό πρόσωπο με έως δύο ακίνητα το τέλος είναι 0€',
      shortTermSide(BASE).municipalTax === 0)
+}
+
+// ═══ D3 (έλεγχος υπολογιστών, 10/12/2026): Η ΔΙΑΦΟΡΑ ΕΙΝΑΙ Η ΑΦΑΙΡΕΣΗ ΤΩΝ ΔΥΟ ΠΟΣΩΝ
+// Η κορυφή έγραφε «+2.609,00€» από στρογγυλεμένα ευρώ, ενώ τα δύο καθαρά δίπλα
+// της, με λεπτά, έδιναν 2.608,56€. Η διαφορά βγαίνει από τα ποσά που φαίνονται.
+{
+  const ok3 = (name: string, cond: boolean) => { if (cond) passed++; else { failed++; console.log('  ✗ ' + name) } }
+  ok3('D3. 12.609,00 − 10.000,44 = 2.608,56', headlineGap(10000.44, 12609.0) === 2608.56)
+  ok3('D3. από τα ποσά με λεπτά, όχι από ακέραια ευρώ', headlineGap(10000.444, 12609.004) === 2608.56)
+  ok3('D3. υπέρ μακροχρόνιας: αρνητική', headlineGap(5000.5, 4000.25) === -1000.25)
+  ok3('D3. ισοπαλία: μηδέν', headlineGap(1234.565, 1234.565) === 0)
 }
 
 console.log(`tools/shortVsLong.test.ts: ${passed} passed, ${failed} failed`)

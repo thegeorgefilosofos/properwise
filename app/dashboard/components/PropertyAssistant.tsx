@@ -40,7 +40,7 @@ import { suggestedOpeners, greeting as buildGreeting } from '@/lib/assistant/ope
 import { hy } from '@/components/Hyphen';
 import { remainingLine, assistantLockedMessage } from '@/lib/billing/aiLimits';
 import {
-  type Props,
+  type Props, type Action,
   eur, navLabel, reachLabel, NO_MEMORIES, FAB_H,
   clampToView,
 } from './assistant/model'
@@ -83,12 +83,13 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
   })
   const {
     listening, speaking, handsFree, setHandsFree, supportsSTT, supportsTTS, stopSpeaking, micMessage, preloadMic,
+    pendingConfirm, settlePending,
     stopListening, startListening, ask, askImage,
   } = useAssistantChat({
     listeningRef, setInput, setOpen, setQuota, busy, setErr, setErrDetail, setLimitMsg,
     assistantLocked, setMsgs, msgs, setBusy, supabase, prefs, ctxStr, allPropsContext, insightsStr,
     marketStr, clientsStr, techStr, clientsLite, contactsLite, pricingStr, memories, planBrief,
-    canNavigate, setMemories, userId, runAction, answeredRef, nudgedRef, setPendingDoc, askRef,
+    canNavigate, setMemories, userId, runAction, answeredRef, nudgedRef, setPendingDoc, askRef, setConsumedActions,
     propertyId,
   })
   // Η ΣΦΑΙΡΑ ΔΙΑΒΑΖΕΙ ΤΗΝ ΠΡΑΓΜΑΤΙΚΗ ΚΑΤΑΣΤΑΣΗ: φωνή, ερώτηση σε εξέλιξη,
@@ -445,6 +446,25 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
     return { left, top, right: 'auto', bottom: 'auto' };
   })();
 
+  // Η ΕΤΙΚΕΤΑ ΚΑΘΕ ΕΝΕΡΓΕΙΑΣ, ΜΙΑ ΦΟΡΑ: τη διαβάζουν το κουμπί του μηνύματος
+  // και η επιβεβαίωση της φωνητικής οθόνης, ώστε να λένε το ίδιο πράγμα.
+  const actionLabel = (a: Action): string => a.type === 'reach'
+    ? (E ? E.reach[a.channel](a.name) : reachLabel(a.channel, a.name))
+    : E ? (a.type === 'add-property' ? E.actions.addProperty : a.type === 'scan' ? E.actions.scan : a.type === 'book' ? E.actions.book(fd(a.date)) : a.type === 'client' ? E.actions.client(a.name) : a.type === 'expense' ? E.actions.expense(eur(a.amount)) : a.type === 'checkin' ? E.actions.checkin(a.who) : a.type === 'contact' ? E.actions.contact(a.name) : a.type === 'paid' ? E.actions.paid(a.description) : a.type === 'task' ? E.actions.task : a.type === 'inventory' ? E.actions.inventory(a.name) : a.type === 'commit-doc' ? (a.allowDuplicate ? E.actions.commitAnyway : E.actions.commit(a.label)) : a.type === 'feedback' ? E.actions.feedback : E.actions.go(navLabel(a.tab)))
+      : a.type === 'add-property' ? 'Πρόσθεσε το ακίνητό σου'
+      : a.type === 'scan' ? 'Σάρωσε έγγραφο'
+      : a.type === 'book' ? `Κλείσε ραντεβού: ${fd(a.date)}`
+      : a.type === 'client' ? `Καταχώρησε: ${a.name}`
+      : a.type === 'expense' ? `Κατέγραψε δαπάνη: ${eur(a.amount)}`
+      : a.type === 'checkin' ? `Σύνδεσμος άφιξης: ${a.who}`
+      : a.type === 'contact' ? `Πρόσθεσε επαφή: ${a.name}`
+      : a.type === 'paid' ? `Σήμανση πληρωμένο: ${a.description}`
+      : a.type === 'task' ? `Νέα εκκρεμότητα`
+      : a.type === 'inventory' ? `Κατέγραψε: ${a.name}`
+      : a.type === 'commit-doc' ? (a.allowDuplicate ? 'Καταχώρησέ το ούτως ή άλλως' : `Καταχώρησε: ${a.label}`)
+      : a.type === 'feedback' ? 'Γράψε την αξιολόγησή σου'
+      : `Πήγαινε: ${navLabel(a.tab)}`;
+
   // Το κείμενο του σφάλματος, μία φορά: το διαβάζουν το πάνελ και η φωνητική
   // οθόνη, όπου χωρίς αυτό μια αποτυχία έμοιαζε με «Σε αναμονή».
   const errText = !err ? '' : err === 'key'
@@ -464,6 +484,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
   const voiceAlert = !listening && (!!micMessage || (!!errText && !busy));
   const voiceCaption = micMessage && !listening ? micMessage
     : errText && !listening && !busy ? errText
+    : pendingConfirm && !listening ? (E ? E.voice.confirmNeeded : voiceText().confirmNeeded)
     : listening ? (input.trim() || orbLabel)
     : !handsFree && !busy && !speaking ? (E ? E.voice.muted : voiceText().muted)
     : orb.state === 'responding' && lastAnswer ? lastAnswer.replace(/\*\*/g, '')
@@ -619,21 +640,8 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
                     })() : (() => {
                       const used = consumedActions.has(i);
                       return (
-                      <Btn variant="secondary" disabled={used} onClick={() => { if (used) return; setConsumedActions(s => new Set(s).add(i)); runAction(m.action); }}>
-                        {E ? (m.action.type === 'add-property' ? E.actions.addProperty : m.action.type === 'scan' ? E.actions.scan : m.action.type === 'book' ? E.actions.book(fd(m.action.date)) : m.action.type === 'client' ? E.actions.client(m.action.name) : m.action.type === 'expense' ? E.actions.expense(eur(m.action.amount)) : m.action.type === 'checkin' ? E.actions.checkin(m.action.who) : m.action.type === 'contact' ? E.actions.contact(m.action.name) : m.action.type === 'paid' ? E.actions.paid(m.action.description) : m.action.type === 'task' ? E.actions.task : m.action.type === 'inventory' ? E.actions.inventory(m.action.name) : m.action.type === 'commit-doc' ? (m.action.allowDuplicate ? E.actions.commitAnyway : E.actions.commit(m.action.label)) : m.action.type === 'feedback' ? E.actions.feedback : E.actions.go(navLabel(m.action.tab)))
-                : m.action.type === 'add-property' ? 'Πρόσθεσε το ακίνητό σου'
-                          : m.action.type === 'scan' ? 'Σάρωσε έγγραφο'
-                          : m.action.type === 'book' ? `Κλείσε ραντεβού: ${fd(m.action.date)}`
-                          : m.action.type === 'client' ? `Καταχώρησε: ${m.action.name}`
-                          : m.action.type === 'expense' ? `Κατέγραψε δαπάνη: ${eur(m.action.amount)}`
-                          : m.action.type === 'checkin' ? `Σύνδεσμος άφιξης: ${m.action.who}`
-                          : m.action.type === 'contact' ? `Πρόσθεσε επαφή: ${m.action.name}`
-                          : m.action.type === 'paid' ? `Σήμανση πληρωμένο: ${m.action.description}`
-                          : m.action.type === 'task' ? `Νέα εκκρεμότητα`
-                          : m.action.type === 'inventory' ? `Κατέγραψε: ${m.action.name}`
-                          : m.action.type === 'commit-doc' ? (m.action.allowDuplicate ? 'Καταχώρησέ το ούτως ή άλλως' : `Καταχώρησε: ${m.action.label}`)
-                          : m.action.type === 'feedback' ? 'Γράψε την αξιολόγησή σου'
-                          : `Πήγαινε: ${navLabel(m.action.tab)}`}
+                      <Btn variant="secondary" disabled={used} onClick={() => { if (used) return; if (pendingConfirm?.index === i) { settlePending(true); return; } setConsumedActions(s => new Set(s).add(i)); runAction(m.action); }}>
+                        {actionLabel(m.action)}
                         <svg aria-hidden="true" width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
                       </Btn>
                       ); })()
@@ -745,7 +753,8 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
 
       {open && voiceOpen && (
         <NoaVoice state={orb.state} pulse={orb.pulse} announce={orbAnnounce} muted={!handsFree} caption={voiceCaption} alert={voiceAlert}
-          text={E ? E.voice : voiceText()} onToggleMic={toggleVoiceMic} onEnd={endVoice} />
+          text={E ? E.voice : voiceText()} onToggleMic={toggleVoiceMic} onEnd={endVoice}
+          confirm={pendingConfirm ? { label: actionLabel(pendingConfirm.action), onConfirm: () => settlePending(true), onCancel: () => settlePending(false) } : undefined} />
       )}
 
       {/* ── ΤΟ ΠΑΡΑΘΥΡΟ ΑΞΙΟΛΟΓΗΣΗΣ ΕΓΙΝΕ <Modal> ─────────────────────────────
@@ -953,6 +962,13 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
         .pa-voice-caption[data-muted]{color:var(--text-tertiary)}
         .pa-voice-caption[data-alert]{white-space:normal;text-wrap:balance;color:var(--text-primary);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
         .pa-voice-bar{display:flex;gap:40px}
+        .pa-voice-confirm{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:min(100%,560px)}
+        .pa-voice-confirm-what{margin:0;font-family:'Inter',sans-serif;font-size:var(--fs-base);line-height:1.5;color:var(--text-primary);text-align:center;overflow-wrap:anywhere}
+        .pa-voice-confirm-row{display:flex;gap:12px;width:100%;justify-content:center}
+        .pa-voice-choice{flex:1 1 0;max-width:200px;min-height:48px;padding:0 16px;border-radius:999px;border:1px solid var(--border-default);background:var(--bg-surface);color:var(--text-primary);font-family:'Inter',sans-serif;font-size:var(--fs-base);font-weight:600;cursor:pointer}
+        .pa-voice-choice:hover{background:var(--bg-hover)}
+        .pa-voice-choice[data-primary],.pa-voice-choice[data-primary]:hover{background:var(--accent);color:var(--accent-text);border-color:transparent}
+        .pa-voice-choice:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
         .pa-voice-btn{width:64px;height:64px;border-radius:50%;border:1px solid var(--border-default);background:var(--bg-surface);color:var(--text-primary);display:grid;place-items:center;cursor:pointer;box-shadow:var(--highlight-inset),var(--elev-1);transition:background .15s,transform .12s}
         .pa-voice-btn:hover{background:var(--bg-hover)}
         .pa-voice-btn:active{transform:scale(.96)}

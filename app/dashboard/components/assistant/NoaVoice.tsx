@@ -24,9 +24,11 @@ export interface NoaVoiceText {
   mute: string
   unmute: string
   end: string
+  confirm: string
+  cancel: string
 }
 
-export function NoaVoice({ state, pulse, caption, alert, muted, announce, text, onToggleMic, onEnd }: {
+export function NoaVoice({ state, pulse, caption, alert, muted, announce, text, onToggleMic, onEnd, confirm }: {
   state: NoaState
   pulse?: number | string
   /** Μία γραμμή: ό,τι ακούγεται, η κατάσταση ή η αρχή της απάντησης. */
@@ -39,6 +41,11 @@ export function NoaVoice({ state, pulse, caption, alert, muted, announce, text, 
   onToggleMic: () => void
   /** Σταθερή ταυτότητα: το κέλυφος την έχει στις εξαρτήσεις του. */
   onEnd: () => void
+  /**
+   * Ενέργεια που γράφει και περιμένει πάτημα. Η Νόα έχει πει «Χρειάζεται
+   * επιβεβαίωση στην οθόνη.» και σωπαίνει ώσπου να πατηθεί ένα από τα δύο.
+   */
+  confirm?: { label: string; onConfirm: () => void; onCancel: () => void }
 }) {
   const { panelRef } = useOverlayShell(true, onEnd)
   return (
@@ -46,6 +53,15 @@ export function NoaVoice({ state, pulse, caption, alert, muted, announce, text, 
       <div className="pa-voice-stage">
         <span className="pa-voice-orb"><NoaOrb size={220} state={state} pulse={pulse} announce={announce} /></span>
         <p className="pa-voice-caption" data-muted={muted && !alert ? '' : undefined} data-alert={alert ? '' : undefined}>{caption}</p>
+        {confirm && (
+          <div className="pa-voice-confirm" role="group" aria-label={confirm.label}>
+            <p className="pa-voice-confirm-what">{confirm.label}</p>
+            <div className="pa-voice-confirm-row">
+              <button type="button" className="pa-voice-choice" onClick={confirm.onCancel}>{text.cancel}</button>
+              <button type="button" className="pa-voice-choice" data-primary="" onClick={confirm.onConfirm}>{text.confirm}</button>
+            </div>
+          </div>
+        )}
       </div>
       <div className="pa-voice-bar">
         <button type="button" className="pa-voice-btn" aria-label={text.mute} aria-pressed={muted}

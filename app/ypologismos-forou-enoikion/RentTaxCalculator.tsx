@@ -27,6 +27,7 @@ import {
   rentalBracketsForYear, FIRST_YEAR_NEW_BRACKETS, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT,
 } from '@/lib/billing/greekTax';
 import { parseAmount } from '@/lib/core/greek';
+import { amountNote } from '@/lib/tools/inputCheck';
 import { bankReceiptMatters, presumptiveDeductionRateForYear, cashReceiptTaxCost, PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
 import { Toggle } from '@/app/dashboard/components/UIComponents';
 import { EstimateNote, ToolClampNote } from '@/app/ToolNotes';
@@ -197,6 +198,7 @@ export function RentTaxCalculator({ today, cta }: {
             : `Κλίμακα ${rateScale(rentalBracketsForYear(year))}, χωρίς το ενδιάμεσο κλιμάκιο.`}</>}/>
       </ToolFields>
       <ToolClampNote notes={[
+        amountNote(en ? E.monthly : 'Μηνιαίο ενοίκιο', monthly, en),
         Math.round(amount(months)) > MAX_MONTHS && en && E.clamp(MAX_MONTHS),
         Math.round(amount(months)) > MAX_MONTHS && !en && `Μέγιστο ${MAX_MONTHS} μήνες· υπολογίστηκαν ${MAX_MONTHS}.`,
       ]}/>
@@ -281,8 +283,8 @@ export function RentTaxCalculator({ today, cta }: {
             στην ερώτηση του τίτλου ήταν δεύτερη. Ακέραια ευρώ στην κορυφή· τα
             λεπτά τα κρατά η ανάλυση από κάτω, που πρέπει να κλείνει στο λεπτό. */}
         <ToolHero primary={{ label: en ? E.tax : 'Φόρος', value: fe(r.tax) }}
-          secondary={[{ label: en ? E.keep : 'Σου μένουν', value: fe(r.net) }]}/>
-        <LiveResult say={en ? E.say(feAuto(r.tax), feAuto(r.net)) : `Φόρος ${feAuto(r.tax)}. Σου μένουν ${feAuto(r.net)}.`} />
+          secondary={[{ label: en ? E.keep : 'Καθαρά τον χρόνο', value: fe(r.net) }]}/>
+        <LiveResult say={en ? E.say(feAuto(r.tax), feAuto(r.net)) : `Φόρος ${feAuto(r.tax)}. Καθαρά ${feAuto(r.net)}.`} />
 
         <div style={{ height: 1, background: 'var(--border-subtle)', margin: '20px 0 16px' }}/>
 
@@ -303,7 +305,7 @@ export function RentTaxCalculator({ today, cta }: {
             k: 'Φόρος εισοδήματος', v: feSigned(-r.tax),
             sub: <>Στο φορολογητέο {feAuto(r.taxable)}: το ενοίκιο μείον την τεκμαρτή έκπτωση {feAuto(r.deduction)}.</>,
           },
-          { k: 'Σου μένουν τον χρόνο', v: feAuto(r.net), kind: 'total' },
+          { k: 'Καθαρά τον χρόνο', v: feAuto(r.net), kind: 'total' },
         ]}/>
         {/* Δύο γραφές για το ίδιο είδος νούμερου στην ίδια σειρά κάνουν τον
             αναγνώστη να ψάχνει διαφορά που δεν υπάρχει: ο συντελεστής του νόμου
@@ -428,7 +430,7 @@ export function RentTaxCalculator({ today, cta }: {
           <strong style={{ color: 'var(--text-primary)' }}>Τι δεν περιλαμβάνει.</strong>{' '}
           Ο υπολογισμός αφορά <strong>μόνο</strong> το εισόδημα από ενοίκια, με την τεκμαρτή
           έκπτωση {ratePct(PRESUMPTIVE_DEDUCTION_RATE)} που δίνει ο νόμος χωρίς δικαιολογητικά. Δεν περιλαμβάνει άλλα
-          εισοδήματά σου, τον ΕΝΦΙΑ ούτε ειδικές περιπτώσεις (βραχυχρόνια μίσθωση,
+          εισοδήματα, τον ΕΝΦΙΑ ούτε ειδικές περιπτώσεις (βραχυχρόνια μίσθωση,
           συνιδιοκτησία, νομικό πρόσωπο, κενά διαστήματα, ανείσπρακτα). <EstimateNote /></>}
         </p>
       </div>

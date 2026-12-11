@@ -21,14 +21,14 @@ export const TOOLS_HUB_EN = {
   title: 'Calculators for property owners in Greece: tax, ENFIA, mortgage',
   description: (n: number) => `${n} calculators for owners of property in Greece, no sign-up needed: rental income tax, ENFIA, short-term lets, mortgages, yield and electricity.`,
   crumb: 'Tools',
-  lede: 'Every calculation runs on your device, with your own figures and no sign-up. They are the same calculations the app uses: indicative, not an official document, and each one cites its sources. Each applies Greek tax law for the year it states.',
+  lede: 'Every calculation runs on the device, with no sign-up required. They are the same calculations the app uses: indicative, not an official document, and each one cites its sources. Each applies Greek tax law for the year it states.',
   kicker: 'Calculator',
   cta: 'Open the calculator',
   count: (n: number) => `${n} ${n === 1 ? 'calculator' : 'calculators'}`,
   other: 'Other calculators',
   ledes: {
     enoikia: 'Tax on rental income with the year’s brackets, and what a short-term let leaves you with next to a long-term one.',
-    enfia: 'ENFIA, Greece’s annual property tax, for your own property, as an indicative amount.',
-    agora: 'Your mortgage payment and how much your income allows, what rent leaves you after costs, and what you would pay for electricity on each tariff.',
+    enfia: 'ENFIA, Greece’s annual property tax, for one property, as an indicative amount.',
+    agora: 'The mortgage payment and how much an income allows, what rent leaves after costs, and what electricity costs on each tariff.',
   } satisfies Record<TopicId, string>,
 };

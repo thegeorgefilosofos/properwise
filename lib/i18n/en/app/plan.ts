@@ -20,7 +20,8 @@ import {
 } from '@/lib/property/plan';
 import { SPITI_MOU, spitiMouOpen } from '@/lib/loans/recommend';
 import { athensToday } from '@/lib/core/time';
-import { RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_FROM, RENO_39B_TO, RENO_39B_KYA } from '@/lib/accounting/renovation39b';
+import { RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_FROM, RENO_39B_TO } from '@/lib/accounting/renovation39b';
+import { RENO_KYA_NOTE_EN } from '@/lib/i18n/en/tools/reno';
 import {
   ANAK_KYA, ANAK_PCT_I, ANAK_PCT_II, ANAK_PCT_I_MAX, ANAK_PCT_II_MAX, ANAK_PER_SQM, ANAK_CAP, ANAK_MAX_SQM,
   ANAK_MAX_SQM_LARGE_FAMILY, ANAK_PERMIT_BY, ANAK_ENERGY_CLASS, ANAK_YEARS, ANAK_ELIGIBILITY_OPEN_TO, ANAK_ELIGIBILITY_CLOSED_TO,
@@ -508,7 +509,7 @@ const FUNDING = (): Record<string, FundingEn> => ({
   'tax-credit': {
     title: 'Tax credit for upgrade costs',
     what: `Spending on energy, functional and aesthetic upgrades reduces your income tax by the same amount, up to ${f.feWhole(RENO_39B_CAP)} in total, in equal parts over ${f.fn(RENO_39B_YEARS)} years (at most ${f.feWhole(RENO_39B_PER_YEAR)} a year). It needs electronic payment and invoices to your tax number (AFM) (Article 39B of the Income Tax Code).`,
-    confirm: `It applies to costs from ${RENO_39B_FROM} to ${RENO_39B_TO}, under ${kyaWithGazetteEn(RENO_39B_KYA)}. Confirm with your accountant that your cost falls within the window and that your yearly tax is enough to absorb up to ${f.feWhole(RENO_39B_PER_YEAR)}.`,
+    confirm: `It applies to costs from ${RENO_39B_FROM} to ${RENO_39B_TO}. ${RENO_KYA_NOTE_EN} Confirm with your accountant that your cost falls within the window and that your yearly tax is enough to absorb up to ${f.feWhole(RENO_39B_PER_YEAR)}.`,
   },
   'repair-loan': {
     title: 'Home improvement loan',

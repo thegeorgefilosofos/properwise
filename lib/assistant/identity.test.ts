@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import {
   ASSISTANT_NAME, ASSISTANT_INITIAL, ASSISTANT_ACC, ASSISTANT_TO,
   PERSONA_BRIEF, RULES, normalizeGreek, identityProblems, isCleanCopy,
-  tagline, askCta, askPlaceholder, openAria, settingsTitle, voiceText,
+  tagline, askCta, askPlaceholder, openAria, settingsTitle, voiceText, confirmOnScreen,
   suggestionsTitle, suggestionsSub, suggestionsTeaser, noKeyNotice, aiDisclosureLines, openersLabel,
   orbStateLabel, orbStateAnnouncement, sourceSheetSubtitle, type NoaState,
 } from './identity';
@@ -60,6 +60,7 @@ UI_STRINGS.push(['suggestionsTitle', suggestionsTitle()]);
 UI_STRINGS.push(['openersLabel', openersLabel()]);
 // Η φωνητική οθόνη: κάθε κείμενό της περνά από τους ίδιους κανόνες.
 for (const [k, v] of Object.entries(voiceText())) UI_STRINGS.push([`voiceText ${k}`, v]);
+UI_STRINGS.push(['confirmOnScreen', confirmOnScreen()]);
 
 // ΚΑΜΙΑ ΕΞΑΓΩΓΗ ΚΕΙΜΕΝΟΥ ΕΚΤΟΣ UI_STRINGS. Το scripts/guard-assistant-name.mjs
 // δεν διαβάζει το identity.ts (γράφει επίτηδες τις απαγορευμένες φράσεις) και

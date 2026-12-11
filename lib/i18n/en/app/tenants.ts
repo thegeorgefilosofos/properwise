@@ -516,7 +516,7 @@ export const TENANTS_EN = {
     cpi: (tab: string) => `The rent is increased however and whenever the lease’s rent increase clause says, usually based on ELSTAT’s consumer price index (CPI). Use the “Rent increase” action in the “${tab}” tab, under “Reports and actions”.`,
     cpiShort: ' If a home was let for less than three years without a rent increase clause, the law (Article 2, Law 1703/1987) provides a yearly increase equal to 75% of the CPI change until three years are up; with a low or negative CPI the rent stays practically the same. Check how it applies to your lease.',
     raiseTitle: 'Legal rent increase',
-    raiseCommercial: (year: number, cap: string) => `For existing commercial leases (Presidential Decree 34/1995), the increase for ${year} can’t exceed ${cap} of the ${year - 1} rent, even if market prices rose more. The cap doesn’t apply to a new lease you sign in ${year}.`,
+    raiseCommercial: (year: number, cap: string) => `For existing commercial leases (Presidential Decree 34/1995), the increase for ${year} can’t exceed ${cap} of the ${year - 1} rent, even if market prices rose more. By the prevailing reading, it doesn’t apply to a new lease signed in ${year}.`,
     raiseHome: (cap: string) => `During an active residential lease you can’t raise the rent on your own, unless there is an explicit rent increase clause (for example CPI or a fixed percentage). A new, higher rent only comes with a new agreement the tenant also accepts. For 2026 there is no general state cap on residential rents (the ${cap} cap applies only to commercial leases).`,
     minTitle: 'Minimum length and deposit',
     minCommercial: 'A commercial lease has a legal minimum length of three years.',
