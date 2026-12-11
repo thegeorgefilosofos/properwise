@@ -55,7 +55,7 @@ const MAX_ROUNDS = 12;
 const DROP_KEY = new Set(['auth', 'key_rejected', 'bad_key_shape', 'bad_user', 'no_key']);
 
 const KEY_HINT: Record<ReturnType<typeof keyShape>, string> = {
-  empty: 'Το βρίσκεις στην ΑΑΔΕ, στην «Εγγραφή στο myDATA REST API».',
+  empty: 'Βρίσκεται στην ΑΑΔΕ, στην «Εγγραφή στο myDATA REST API».',
   short: 'Το κλειδί έχει 16 έως 200 χαρακτήρες.',
   chars: 'Μόνο λατινικά γράμματα και ψηφία, χωρίς κενά.',
   ok: 'Η μορφή είναι σωστή. Ο έλεγχος στην ΑΑΔΕ γίνεται με την πρώτη «Άντληση».',
@@ -204,11 +204,11 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
 
   // ── Η ΓΡΑΜΜΗ ΚΑΤΑΣΤΑΣΗΣ: ΜΙΑ, ΠΑΝΤΑ ΣΤΗΝ ΙΔΙΑ ΘΕΣΗ ─────────────────────
   const status = phase === 'terms'
-    ? (conn?.joint_version ? 'Η ρύθμιση για τη Σύνδεση myDATA άλλαξε. Η άντληση σταματά ώσπου να την αποδεχτείς ξανά.'
-      : 'Πριν από την πρώτη άντληση, αποδέξου τη ρύθμιση από κοινού υπευθύνων με το PROPERWISE.')
+    ? (conn?.joint_version ? 'Η ρύθμιση για τη Σύνδεση myDATA άλλαξε. Η άντληση σταματά ώσπου να γίνει ξανά αποδοχή της.'
+      : 'Πριν από την πρώτη άντληση χρειάζεται αποδοχή της ρύθμισης από κοινού υπευθύνων με το PROPERWISE.')
     : phase === 'syncing' || busy === 'sync'
       ? `Άντληση για ${rows.find(r => r.ownerId === (fetching ?? conn?.lease_client))?.name ?? 'τον πελάτη'}…`
-    : phase === 'rejected' ? 'Η ΑΑΔΕ δεν δέχτηκε το κλειδί στην τελευταία άντληση. Δώσε ξανά όνομα χρήστη και κλειδί.'
+    : phase === 'rejected' ? 'Η ΑΑΔΕ δεν δέχτηκε το κλειδί στην τελευταία άντληση. Χρειάζονται ξανά όνομα χρήστη και κλειδί.'
     : aadeDownLine(rows) ?? `${consented === 1 ? '1 πελάτης' : `${consented.toLocaleString('el-GR')}\u00a0πελάτες`} με άδεια${issues ? ` · ${issues === 1 ? '1 θέλει' : `${issues}\u00a0θέλουν`} προσοχή` : ''}. Η άντληση γίνεται για τον καθένα χωριστά.`;
 
   // Το «Επιβεβαίωση ΑΦΜ» της γραμμής: ίδιο στον πίνακα και στις ομάδες του τηλεφώνου.
@@ -327,7 +327,7 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
             </div>
           </div>
           <p style={{ ...TT.bodySm, margin: `${T.sp.sm}px 0 0`, color: 'var(--text-tertiary)' }}>
-            Το κλειδί δεν αποθηκεύεται. Το γράφεις μία φορά και μένει μόνο σε αυτή την καρτέλα, ώσπου να την κλείσεις. Μετά πατάς «Άντληση» στη γραμμή κάθε πελάτη.
+            Το κλειδί δεν αποθηκεύεται. Γράφεται μία φορά και μένει μόνο σε αυτή την καρτέλα, ώσπου να κλείσει. Η άντληση ξεκινά από το «Άντληση» στη γραμμή κάθε πελάτη.
           </p>
         </>
       )}
@@ -338,7 +338,7 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
             <span translate="no">{held}</span> · κλειδί <span aria-label="κρυμμένο">••••••••</span> μόνο σε αυτή την καρτέλα
           </p>
           <div className="act-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <Btn variant="ghost" onClick={forget} disabled={busy === 'sync'}>Ξέχνα το κλειδί</Btn>
+            <Btn variant="ghost" onClick={forget} disabled={busy === 'sync'}>Διαγραφή κλειδιού</Btn>
           </div>
         </div>
       )}
@@ -349,7 +349,7 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: T.sp.sm, marginTop: T.sp.md }}>
         <Btn variant="ghost" onClick={() => void exportLog()} disabled={busy !== null}>{busy === 'log' ? 'Ετοιμάζεται…' : 'Αρχείο πρόσβασης (CSV)'}</Btn>
         <p style={{ ...TT.bodySm, margin: 0, color: 'var(--text-tertiary)' }}>
-          Αίτημα πελάτη για τα δεδομένα της άντλησης; Στείλ’ το μας μέσα σε {MYDATA_REQUEST_FORWARD_WORKDAYS}{'\u00a0'}εργάσιμες: <a href={`mailto:${IDENTITY.privacyEmail}?subject=${encodeURIComponent('Αίτημα πελάτη για τα δεδομένα myDATA')}`} style={LINK}>{IDENTITY.privacyEmail}</a>
+          Αίτημα πελάτη για τα δεδομένα της άντλησης: προωθείται μέσα σε {MYDATA_REQUEST_FORWARD_WORKDAYS}{'\u00a0'}εργάσιμες στο <a href={`mailto:${IDENTITY.privacyEmail}?subject=${encodeURIComponent('Αίτημα πελάτη για τα δεδομένα myDATA')}`} style={LINK}>{IDENTITY.privacyEmail}</a>
         </p>
       </div>
 

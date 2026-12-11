@@ -209,7 +209,7 @@ export default function SecondStep({ onDone }: { onDone: () => void }) {
                         style={{ display: 'block', width: 152, aspectRatio: '1 / 1', backgroundImage: `url("${cssDataUri(step.qr)}")`, backgroundSize: 'contain', backgroundRepeat: 'no-repeat' }} />
                     </div>
                     <div style={{ flex: '1 1 200px', minWidth: 0, display: 'grid', gap: T.sp.sm }}>
-                      <p style={quiet}>{A ? A.mfaSamePhone : 'Από το ίδιο κινητό; Αντίγραψε τον κωδικό και επικόλλησέ τον στην εφαρμογή.'}</p>
+                      <p style={quiet}>{A ? A.mfaSamePhone : 'Από το ίδιο κινητό: αντιγραφή του κωδικού και επικόλληση στην εφαρμογή.'}</p>
                       {/* ΤΕΣΣΕΡΙΣ ΤΕΤΡΑΔΕΣ ΑΝΑ ΣΕΙΡΑ. Ο κωδικός είναι 32 χαρακτήρες: σε
                           ελεύθερη ροή έβγαιναν επτά τετράδες και μία μόνη της από κάτω.
                           Τα κενά δεν πειράζουν: οι εφαρμογές τα αγνοούν. */}

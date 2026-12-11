@@ -84,7 +84,7 @@ export default function RequestSheet({ target, year, from, onClose, onSend }: {
     setSent({ ch, href: askHref(ch, target.contact, message), at: new Date() });
   };
 
-  const openLabel = A && sent ? A.openChannel(sent.ch) : sent?.ch === 'email' ? 'Άνοιξε το email' : sent?.ch === 'sms' ? 'Άνοιξε το SMS' : sent ? `Άνοιξε το ${ASK_CHANNEL_LABEL[sent.ch]}` : '';
+  const openLabel = A && sent ? A.openChannel(sent.ch) : sent?.ch === 'email' ? 'Άνοιγμα του email' : sent?.ch === 'sms' ? 'Άνοιγμα του SMS' : sent ? `Άνοιγμα του ${ASK_CHANNEL_LABEL[sent.ch]}` : '';
 
   return (
     <Modal open onClose={onClose} size="sm" title={many ? (A ? A.askAllTitle : 'Αίτημα για όλα') : (A ? A.askItTitle : 'Αίτημα')} subtitle={A ? A.askSubtitle(target.ownerName, year) : `${target.ownerName} · Χρήση ${year}`}

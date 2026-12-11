@@ -193,6 +193,9 @@ export default function AccountantPortal() {
   // αναγνώστης οθόνης την ακούει κάθε φορά (μια περιοχή που γεννιέται μαζί με το
   // μήνυμα συχνά δεν ανακοινώνεται).
   const [said, setSaid] = useState('');
+  // Ο ΙΔΙΟΣ ΤΙΤΛΟΣ ΔΕΥΤΕΡΗ ΦΟΡΑ ΔΕΝ ΑΝΑΚΟΙΝΩΝΕΤΑΙ: η περιοχή αδειάζει πρώτα και
+  // γράφεται στο επόμενο καρέ, ώστε κάθε αντιγραφή να ακουστεί.
+  const announce = (msg: string) => { setSaid(''); setTimeout(() => setSaid(msg), 60); };
 
   const download = () => {
     downloadXlsx(`Κατάσταση χρήσης ${year} ${owner}`,
@@ -349,14 +352,14 @@ export default function AccountantPortal() {
                             </th>
                             {hasRent && (
                               <td data-l="Ενοίκια Ε2" className={r.rent > 0 ? undefined : 'acp-empty'}>
-                                {r.rent > 0 ? <Amount v={r.rent} what={`ενοίκια ${r.name}`} announce={setSaid} /> : null}
+                                {r.rent > 0 ? <Amount v={r.rent} what={`ενοίκια ${r.name}`} announce={announce} /> : null}
                                 {r.rent > 0 && <span className="acp-sub">{x.rentMonths > 0 ? `${x.rentMonths} ${x.rentMonths === 1 ? 'μήνας' : 'μήνες'}` : ''}{r.unpaid ? `${x.rentMonths > 0 ? ' · ' : ''}ανείσπρακτα ${feAuto(r.unpaid)}` : ''}</span>}
                               </td>
                             )}
                             {hasShort && (
-                              <td data-l="Βραχυχρόνια" className={r.shortGross > 0 ? undefined : 'acp-empty'}>{r.shortGross > 0 ? <Amount v={r.shortGross} what={`βραχυχρόνια ${r.name}`} announce={setSaid} /> : null}</td>
+                              <td data-l="Βραχυχρόνια" className={r.shortGross > 0 ? undefined : 'acp-empty'}>{r.shortGross > 0 ? <Amount v={r.shortGross} what={`βραχυχρόνια ${r.name}`} announce={announce} /> : null}</td>
                             )}
-                            <td data-l="Δαπάνες" className={r.expenses > 0 ? undefined : 'acp-empty'}>{r.expenses > 0 ? <Amount v={r.expenses} what={`δαπάνες ${r.name}`} announce={setSaid} /> : null}</td>
+                            <td data-l="Δαπάνες" className={r.expenses > 0 ? undefined : 'acp-empty'}>{r.expenses > 0 ? <Amount v={r.expenses} what={`δαπάνες ${r.name}`} announce={announce} /> : null}</td>
                           </tr>
                         );
                       })}

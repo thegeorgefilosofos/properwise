@@ -53,8 +53,6 @@ export function generateMetadata(): Metadata {
 const plan = (id: keyof typeof PLAN_COPY_EN) => PLAN_COPY_EN[id].name;
 const months = (n: number): string => (n === 1 ? 'one month' : `${countEn(n)} months`);
 const LINK_PLAN_ID = FEATURE_MIN_PLAN.e2_export;
-/** Η χρήση που ανοίγει η πύλη, όπως στην ελληνική σελίδα. */
-const PACK_YEAR = declarationYear(athensToday());
 
 const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 const SC = sampleClient.counts;
@@ -114,6 +112,8 @@ const jsonLd = {
 };
 
 export default function Page() {
+  /** Η χρήση που ανοίγει η πύλη, όπως στην ελληνική σελίδα, σε κάθε απόδοση. */
+  const PACK_YEAR = declarationYear(athensToday());
   const words = billingWordsEn();
   const sample = sampleStatement(PACK_YEAR, ['Apartment', 'Studio']);
   const noSub = PLANS[LINK_PLAN_ID].priceMonthly === 0 ? freePlanPrice('en') : null;

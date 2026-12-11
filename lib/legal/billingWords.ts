@@ -966,7 +966,7 @@ export const pricingFromLineEn = (fromMonthly: number): string =>
 export const PRICE_FROM = 'από';
 export const PRICE_FROM_EN = 'from';
 export const priceFrom = (amount: number): string => `${PRICE_FROM} ${fe(amount)}/μήνα`;
-/** Η ίδια τιμή εκκίνησης για τις αγγλικές σελίδες: «from 4,99€ a month». */
+/** Η ίδια τιμή εκκίνησης για τις αγγλικές σελίδες, με το ποσό από το PLANS. */
 export const priceFromEn = (amount: number): string => `${PRICE_FROM_EN} ${fe(amount)} a month`;
 
 /** Η ετικέτα πάνω στο «Ετήσια» του διακόπτη της σελίδας τιμών· η ετήσια είναι

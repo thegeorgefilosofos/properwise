@@ -190,10 +190,12 @@ export function AccountantsView({ c, sample, client, supportEmail, hyphen }: {
             σύντομες παραγράφους η ψηλή κάρτα άφηνε κενό (αξιολόγηση του PR 751). */}
         <section className="ac-sec">
           <div className="ac-wrap">
-            <div className="ac-head">
-              <p className="ac-over">{c.price.over}</p>
-              <h2 className="ac-h2">{c.price.h}</h2>
-              {c.price.lines.map((l, i) => <p key={i} className="ac-p">{l}</p>)}
+            <div className="ac-split">
+              <div>
+                <p className="ac-over">{c.price.over}</p>
+                <h2 className="ac-h2">{c.price.h}</h2>
+              </div>
+              <div>{c.price.lines.map((l, i) => <p key={i} className="ac-p">{l}</p>)}</div>
             </div>
             <div className="ac-card">
               <p className="ac-card-h">{c.price.partner.h}</p>

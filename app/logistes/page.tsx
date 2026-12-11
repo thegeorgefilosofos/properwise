@@ -59,6 +59,10 @@ const DESC =
   'Ο ιδιοκτήτης στέλνει στον λογιστή έναν σύνδεσμο: ενοίκια, δαπάνες, βραχυχρόνια και Ε2 ανά ΑΦΜ σε Excel. '
   + 'Όλοι οι πελάτες σε μία λίστα, με ό,τι λείπει.';
 
+// Η ΧΡΗΣΗ ΤΟΥ ΠΑΡΑΔΕΙΓΜΑΤΟΣ ΓΥΡΙΖΕΙ ΤΗΝ 1η ΑΥΓΟΥΣΤΟΥ ΧΩΡΙΣ ΑΝΑΠΤΥΞΗ: υπολογίζεται
+// μέσα στην απόδοση και η σελίδα ανανεώνεται κάθε μέρα, όπως οι προθεσμίες.
+export const revalidate = 86400;
+
 export const metadata: Metadata = publicMetadata({ title: TITLE, description: DESC, url: URL, image: shareImage('logistes') });
 
 /** Μήνες σε αιτιατική, όπως στους Όρους: «έναν μήνα», «2 μήνες». */
@@ -69,11 +73,6 @@ const monthsAcc = (n: number): string => (n === 1 ? 'έναν μήνα' : `${n}\
 const LINK_PLAN_ID = FEATURE_MIN_PLAN.e2_export;
 const LINK_PLAN = PLANS[LINK_PLAN_ID].name;
 
-/**
- * Η χρήση του παραδείγματος και του φακέλου: όποια ανοίγει η πύλη του λογιστή
- * (`declarationYear`, app/accountant/[token]/page.tsx).
- */
-const PACK_YEAR = declarationYear(athensToday());
 
 /** Η εγγραφή ανοίγει κατευθείαν στη φόρμα του γραφείου (lib/auth/accountKind.ts). */
 const SIGNUP_FIRM = `/signup?kind=${FIRM_KIND_PARAM}`;
@@ -128,6 +127,9 @@ const jsonLd = {
 };
 
 export default function Page() {
+  // Η χρήση που ανοίγει η πύλη του λογιστή (`declarationYear`, app/accountant/[token]/page.tsx),
+  // σε κάθε απόδοση: στην κορυφή του module έμενε η χρήση της μέρας που φορτώθηκε.
+  const PACK_YEAR = declarationYear(athensToday());
   const words = billingWords();
   const sample = sampleStatement(PACK_YEAR);
   const free = PLANS[LINK_PLAN_ID].priceMonthly === 0 ? freePlanPrice('el') : null;

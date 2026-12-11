@@ -27,6 +27,13 @@ export function AccountantsStyles() {
 .ac-head { margin: 0 0 40px; max-width: 46em; }
 .ac-head .ac-h2 { margin: 0; }
 .ac-head .ac-p { margin: 16px 0 0; }
+${/* Η ΤΙΜΗ ΣΕ ΔΥΟ ΣΤΗΛΕΣ: τίτλος αριστερά, οι γραμμές της δεξιά, πάνω από την κάρτα
+   του προγράμματος. Σε μία στήλη άφηνε κενό το δεξί μισό (αξιολόγηση). */''}
+.ac-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px clamp(32px, 4vw, 64px); align-items: start; margin: 0 0 40px; }
+.ac-split .ac-h2 { margin: 0; }
+.ac-split .ac-p:last-child { margin-bottom: 0; }
+@media (min-width: 1024px) { .ac-split > div:last-child { padding-top: 30px; } }
+@media (max-width: 1023px) { .ac-split { grid-template-columns: minmax(0, 1fr); } }
 
 ${/* ── HERO: τίτλος και κουμπί αριστερά, το παράθυρο του παραδείγματος δεξιά ── */''}
 .ac-hero { padding: clamp(36px, 5vw, 72px) 0 0; }
@@ -110,7 +117,7 @@ ${/* ── ΚΕΙΜΕΝΟ ΚΑΙ ΑΝΤΙΚΕΙΜΕΝΟ ΔΙΠΛΑ: ο φάκε
 
 ${/* ── ΓΡΑΜΜΕΣ ΕΤΙΚΕΤΑ-ΠΕΡΙΓΡΑΦΗ: τι έχει γίνει πριν φτάσει, το πρόγραμμα ── */''}
 .ac-rows { margin: 0; padding: 0; border-top: 1px solid var(--hm-rule); }
-.ac-rows > div { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 8px 32px; padding: 18px 0; border-bottom: 1px solid var(--hm-hair); }
+.ac-rows > div { display: grid; align-content: start; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 8px 32px; padding: 18px 0; border-bottom: 1px solid var(--hm-hair); }
 .ac-rows dt { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.5; color: var(--text-primary); }
 .ac-rows dd { margin: 0; font-size: 16px; line-height: 1.55; color: var(--text-secondary); text-wrap: pretty; }
 @media (max-width: 599px) { .ac-rows > div { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
