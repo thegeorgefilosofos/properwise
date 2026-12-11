@@ -22,6 +22,8 @@ import { NoaVoice } from './assistant/NoaVoice';
 import { cssRect, cssViewW, cssViewH, toCssPx } from '@/lib/core/cssZoom';
 import { NoaOrb, NoaStateLabel } from './NoaOrb';
 import { NoaSourceChips, NoaCalcTable, NoaSourceSheet, type NoaSource } from './assistant/NoaSources';
+import { NoaProposalCard } from './assistant/NoaProposal';
+import { CONFIRM_WORDS } from '@/lib/assistant/confirmWords';
 import { T, TT, Modal, Btn, IconBtn, fe, fd, ABOVE_ASSISTANT_Z } from '@/components/Theme';
 import Feedback from './Feedback';
 import {
@@ -72,7 +74,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
     imgRef, err, setErr, limitMsg, setLimitMsg, errDetail, setErrDetail, quota, setQuota, ctxStr,
     setCtxStr, insightsStr, marketStr, clientsStr, setClientsStr, pricingStr, openerCtx, techStr,
     setMemories, memories, scrollRef, listeningRef, clientsLite, contactsLite, openBills, openRent,
-    pendingDoc, setPendingDoc, askRef, allPropsContext, loadContext,
+    pendingDoc, setPendingDoc, askRef, allPropsContext, loadContext, noaFacts,
   } = useAssistant({ propertyId, userId, propContext, allProperties, onNavigate, onScan, onAddProperty, canNavigate, planBrief, assistantLocked })
   const {
     runAction, findContact, buildReachLink, commitPendingDoc,
@@ -84,13 +86,13 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
   const {
     listening, speaking, handsFree, setHandsFree, supportsSTT, supportsTTS, stopSpeaking, micMessage, preloadMic,
     pendingConfirm, settlePending,
-    stopListening, startListening, ask, askImage,
+    stopListening, startListening, ask, askImage, confirmProposal, cancelProposal, undoAt,
   } = useAssistantChat({
     listeningRef, setInput, setOpen, setQuota, busy, setErr, setErrDetail, setLimitMsg,
     assistantLocked, setMsgs, msgs, setBusy, supabase, prefs, ctxStr, allPropsContext, insightsStr,
     marketStr, clientsStr, techStr, clientsLite, contactsLite, pricingStr, memories, planBrief,
     canNavigate, setMemories, userId, runAction, answeredRef, nudgedRef, setPendingDoc, askRef, setConsumedActions,
-    propertyId,
+    propertyId, setCtxStr, loadContext,
   })
   // Η ΣΦΑΙΡΑ ΔΙΑΒΑΖΕΙ ΤΗΝ ΠΡΑΓΜΑΤΙΚΗ ΚΑΤΑΣΤΑΣΗ: φωνή, ερώτηση σε εξέλιξη,
   // απάντηση που ήρθε ή εκφωνείται (useNoaOrbState).
@@ -517,6 +519,8 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
 
       {open && (
         <div ref={panelRef} tabIndex={-1} className={full ? 'pa-panel pa-full' : 'pa-panel'} role="dialog" aria-modal={full ? 'true' : 'false'} aria-label={E ? E.chatWith : `Συνομιλία με ${ASSISTANT_ACC}`} style={full ? undefined : panelFixed}>
+          {/* Τα ποσά που λέει η Νόα, κρυφά, για τον έλεγχο ίδιου αριθμού (e2e:samenum:dash). */}
+          {Object.entries(noaFacts).map(([k, v]) => <span key={k} hidden data-fact={k} data-fact-value={v} />)}
           {/* ΚΕΦΑΛΙΔΑ ΑΠΟ ΓΥΑΛΙ (σχέδιο NP1, 10/12/2026). Η σφαίρα δείχνει τη
               ζωντανή κατάσταση και την ανακοινώνει στον αναγνώστη οθόνης· με
               μειωμένη κίνηση μένει ακίνητη και τη λέει με εικονίδιο και λέξη. */}
@@ -614,6 +618,9 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
                           <div className="pa-answer-text">{rich(m.text)}</div>
                           {m.calc?.length ? <NoaCalcTable rows={m.calc} /> : null}
                           {m.sources?.length ? <NoaSourceChips sources={m.sources} onOpen={setSheet} /> : null}
+                          {m.proposal ? <NoaProposalCard p={m.proposal} en={!!E} onConfirm={() => void confirmProposal(i)} onCancel={() => cancelProposal(i)} /> : null}
+                          {m.draft ? <pre className="pa-draft">{m.draft}</pre> : null}
+                          {m.undo ? <div><Btn variant="secondary" onClick={() => void undoAt(i)}>{E ? 'Undo' : CONFIRM_WORDS.undo}</Btn></div> : null}
                         </div>}
                     {/* Καμία υπόσχεση που δεν μπορεί να τηρηθεί: αν η καρτέλα όπου
                         προσγειώνεται η ενέργεια δεν είναι προσβάσιμη για αυτό το
@@ -863,6 +870,11 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
         .pa-src[data-kind="law"]{border-color:var(--border-default);background:var(--bg-elevated);color:var(--text-secondary)}
         button.pa-src{cursor:pointer}
         button.pa-src:hover{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+        .pa-prop{display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--bg-elevated)}
+        .pa-prop[data-state=cancelled]{opacity:.6}
+        .pa-prop-title{font-weight:700;color:var(--text-primary)}
+        .pa-prop-row{display:flex;gap:8px;flex-wrap:wrap}
+        .pa-draft{white-space:pre-wrap;margin:0;padding:12px;border:1px solid var(--border-subtle);border-radius:12px;font:inherit;font-size:var(--fs-sm);color:var(--text-primary)}
         .pa-calc{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--border-subtle);border-radius:12px;overflow:hidden;font-family:'Inter',sans-serif;font-size:var(--fs-md);font-variant-numeric:tabular-nums}
         .pa-calc th,.pa-calc td{padding:9px 12px;border-top:1px solid var(--border-subtle)}
         .pa-calc tr:first-child th,.pa-calc tr:first-child td{border-top:none}

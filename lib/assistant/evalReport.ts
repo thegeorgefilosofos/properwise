@@ -72,6 +72,8 @@ export interface SuiteSummary {
   headline: { answered: number; passed: number; pct: number | null };
   /** Όσα θέλουν γνώση που δεν έχει: δείχνει πού λείπει γνώση. */
   outside: { answered: number; passed: number; pct: number | null };
+  /** Ερωτήσεις που απαντώνται από εργαλείο (10/12/2026): μετρούν μόνο όταν η σουίτα τρέχει με τα εργαλεία. */
+  tools: { answered: number; passed: number; pct: number | null };
   errors: number;
   /** Ποιοι έλεγχοι απέτυχαν πιο συχνά, για να ξέρει κανείς από πού να αρχίσει. */
   failedChecks: { name: string; count: number }[];
@@ -103,6 +105,7 @@ export function summarize(rows: readonly SuiteRow[]): SuiteSummary {
     categories,
     headline: part('in-prompt'),
     outside: part('not-in-prompt'),
+    tools: part('tool'),
     errors: rows.filter(r => r.verdict === 'error').length,
     failedChecks: [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
   };
@@ -121,6 +124,7 @@ export function suiteMarkdown(rows: readonly SuiteRow[], meta: ReportMeta): stri
   out.push(`Μοντέλο: \`${meta.model}\` · ερωτήσεις: ${meta.cases} · απαντήθηκαν: ${rows.length - s.errors} · σφάλματα κλήσης: ${s.errors}`, '');
   out.push(`**Με γνώση στο prompt: ${s.headline.passed}/${s.headline.answered} σωστά (${pctText(s.headline.pct)}).** Αυτό είναι το νούμερο της ορθότητας.`, '');
   out.push(`Εκτός γνώσης: ${s.outside.passed}/${s.outside.answered} (${pctText(s.outside.pct)}). Δεν μετρά στο νούμερο· δείχνει πού λείπει γνώση.`, '');
+  out.push(`Από εργαλείο: ${s.tools.passed}/${s.tools.answered} (${pctText(s.tools.pct)}). Τα ποσά φόρου τα δίνουν τα εργαλεία της Νόας.`, '');
   out.push('## Ανά κατηγορία', '');
   out.push('| Κατηγορία | Σωστά | Απαντήθηκαν | Ποσοστό | Διφορούμενα | Σφάλματα |', '|---|---:|---:|---:|---:|---:|');
   for (const c of s.categories) out.push(`| ${c.label} | ${c.passed} | ${c.answered} | ${pctText(c.pct)} | ${c.ambiguous} | ${c.errors} |`);

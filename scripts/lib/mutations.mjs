@@ -26,6 +26,17 @@ const MUT_WF = '.github/workflows/__mut_backup_logs__.yml'
 const wfRun = (body) => `name: m\non: workflow_dispatch\njobs:\n  m:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n${body.split('\n').map(l => `          ${l}`).join('\n')}\n`
 
 export const MUTATIONS = {
+  // Ψηφία φόρου γραμμένα με το χέρι στη γνώση της Νόας (10/12/2026).
+  'persona-tax-digits': { file: 'app/dashboard/components/assistantPersona.ts', from: 'Ισχύει τεκμαρτή έκπτωση χωρίς παραστατικά·', to: 'Ισχύει τεκμαρτή έκπτωση 5% έως 12.000€ χωρίς παραστατικά·' },
+  // Η κλίμακα ενοικίων με το χέρι στην οδηγία της Νόας, όπως ήταν ως τις 10/12/2026.
+  // Και οι δύο γραφές που ξέφευγαν (αξιολόγηση #745): «ως» και τα αγγλικά «up to €12,000».
+  'rental-brackets-prose': { every: [
+    { file: 'app/dashboard/components/assistantPersona.ts',
+      from: '(άρθρο 40): ${bracketsSentence(RENTAL_TAX_BRACKETS_2026)} (εισοδήματα από ${FIRST_YEAR_NEW_BRACKETS}).',
+      to: '(άρθρο 40): 15% έως 12.000€, 25% από 12.000–24.000, 35% από 24.000–36.000, 45% άνω των 36.000.' },
+    { add: 'lib/assistant/__mut_brackets_os__.ts', content: "export const scale = 'Φόρος 15% ως 12.000€ και 25% ως 24.000€'\n" },
+    { add: 'lib/i18n/en/__mut_brackets_en__.ts', content: "export const scale = 'Tax is 15% up to €12,000 and 25% up to €24,000'\n" },
+  ] },
   // Η Νόα έγραφε στη φωνή χωρίς πάτημα (έλεγχος 10/12/2026): η ενέργεια μετά την
   // εκφώνηση, νέα αυτόματη κλήση σε effect, και η δαπάνη στη λίστα του «χωρίς πάτημα».
   'noa-tap': { every: [

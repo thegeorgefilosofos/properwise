@@ -101,11 +101,30 @@ function findCol(headers: string[], keys: string[], skip: (i: number) => boolean
 
 interface Columns { di: number; desc: number; ai: number; debit: number; credit: number }
 
-function findColumns(headers: string[]): Columns {
-  const isDate = (i: number) => matches(headers[i], DATE_KEYS)
+function findColumns(headers: string[], rows: string[][] = []): Columns {
+  // ── ΣΚΕΤΗ «ΑΞΙΑ»: ΗΜΕΡΟΜΗΝΙΑ Ή ΠΟΣΟ, ΤΟ ΛΕΝΕ ΤΑ ΚΕΛΙΑ (10-11/12/2026) ────────
+  // Το «αξία» είναι και κλειδί ποσού και σημάδι ημερομηνίας αξίας. Με
+  // «Ημερομηνία;Αξία;Περιγραφή;Ποσό» το «Αξία» και το «Ποσό» ταίριαζαν και τα
+  // δύο ακριβώς στο ποσό, νικούσε το αριστερότερο και το ποσό διαβαζόταν από
+  // ημερομηνία: μηδέν κινήσεις. Η πρώτη διόρθωση έκρινε από τα ονόματα και
+  // χάλασε τρεις μορφές που διάβαζαν σωστά («Χρέωση/Πίστωση» ως γράμμα, «Είδος
+  // (Χρέωση/Πίστωση)», «Ποσό Προμήθειας»). Τώρα η «Αξία» είναι ημερομηνία όταν
+  // το λέει η επικεφαλίδα («Ημερομηνία Αξίας») ή όταν τα περισσότερα κελιά της
+  // είναι ημερομηνίες ΚΑΙ μια άλλη στήλη χρημάτων έχει πράγματι ποσά.
+  const mostly = (i: number, ok: (c: string) => boolean) => {
+    const cells = rows.map(r => (r[i] ?? '').trim()).filter(Boolean)
+    return cells.length > 0 && cells.filter(ok).length * 2 > cells.length
+  }
+  const otherMoney = (i: number) => headers.some((h, j) => j !== i && !matches(h, DATE_KEYS) &&
+    ((matches(h, AMOUNT_KEYS) && !matches(h, VALUE_DATE_KEYS)) || matches(h, DEBIT_KEYS) || matches(h, CREDIT_KEYS)) &&
+    mostly(j, c => parseAmount(c) != null))
+  const isValueDate = (i: number) => matches(headers[i], VALUE_DATE_KEYS) &&
+    (matches(headers[i], DATE_KEYS) || (mostly(i, c => parseDate(c) !== '') && otherMoney(i)))
+  const isDate = (i: number) => matches(headers[i], DATE_KEYS) || isValueDate(i)
   // Ημερομηνία συναλλαγής πρώτα· η ημερομηνία αξίας μόνο αν δεν υπάρχει άλλη.
   let di = findCol(headers, DATE_KEYS, i => matches(headers[i], VALUE_DATE_KEYS))
   if (di < 0) di = findCol(headers, DATE_KEYS)
+  if (di < 0) di = headers.findIndex((_, i) => isValueDate(i))
   // Ούτε η περιγραφή παίρνει στήλη χρημάτων: το «Ποσό Συναλλαγής» είναι ποσό.
   // ΔΥΟ ΠΕΡΑΣΜΑΤΑ. Πρώτα μόνο στήλες χωρίς καμία λέξη χρημάτων, όπως πάντα.
   // Αν δεν υπάρχει τέτοια, μια στήλη με λέξη χρημάτων γίνεται περιγραφή όταν η
@@ -270,7 +289,9 @@ export function readBankCsv(text: string): BankCsvRead {
   if (lines.length < 2) return { txns: [], unreadable: 0 }
   const delim = detectDelimiter(lines[0])
   const headers = splitCsvLine(lines[0], delim)
-  const { di, desc, ai, debit, credit } = findColumns(headers)
+  // Ως 50 γραμμές αρκούν για να πουν τι είναι κάθε στήλη.
+  const sample = lines.slice(1, 51).map(l => splitCsvLine(l, delim))
+  const { di, desc, ai, debit, credit } = findColumns(headers, sample)
   const out: BankTxn[] = []
   let unreadable = 0
   // Πόσες φορές έχει ξαναφανεί η ίδια ακριβώς γραμμή μέσα στο ίδιο αρχείο.

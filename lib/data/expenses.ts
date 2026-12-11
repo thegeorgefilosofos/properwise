@@ -351,6 +351,24 @@ export async function add(
   return db.from(TABLE).insert(row(scope, draft)).select('id').single();
 }
 
+/**
+ * Μία δαπάνη με αναγνωριστικό που ορίζει ο καλών (επιβεβαίωση της Νόας): δεύτερη
+ * επιβεβαίωση της ίδιας κάρτας πέφτει στο ίδιο κλειδί (23505), όχι σε δεύτερη γραμμή.
+ */
+export async function addWithId(
+  db: Db, scope: Scope, draft: ExpenseDraft, id: string,
+): Promise<{ data: { id: string } | null; error: { message?: string; code?: string } | null }> {
+  return db.from(TABLE).insert({ ...row(scope, draft), id }).select('id').single();
+}
+
+/** Μία δαπάνη, ΜΟΝΟ αν ανήκει στον χρήστη. */
+export async function oneOfUser<T = Partial<ExpensesRow>>(
+  db: Db, userId: string, id: string, columns: string,
+): Promise<{ row: T | null; error: DbError | null }> {
+  const { data, error } = await db.from(TABLE).select(columns).eq('id', id).eq('user_id', userId).maybeSingle();
+  return { row: (data as T | null) ?? null, error: error as DbError | null };
+}
+
 /** Ενημέρωση μιας γραμμής. */
 export function update(db: Db, id: string, patch: Partial<ExpensesRow>): PromiseLike<{ error: DbError | null }> {
   return db.from(TABLE).update(patch).eq('id', id);

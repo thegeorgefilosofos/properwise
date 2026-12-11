@@ -37,6 +37,8 @@ import { DPA_HREF } from '@/lib/legal/dpa';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { NAV_LABELS } from '@/lib/nav/labels';
 import { readFileSync } from 'node:fs';
+import { bracketsSentence } from '@/lib/facts/taxLimits';
+import { RENTAL_TAX_BRACKETS_2026 } from '@/lib/billing/greekTax';
 import { LEVEL_LABEL, LEVEL_HINT, LEVELS, ROLE_LABEL, ROLES, undoDaysFrom } from '@/lib/data/firms';
 import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
 import { PRO_PAID_TIER, REFERRAL_COMP_CAP_MONTHS, REWARDS_MERGE_LINE } from '@/lib/referral/referral';
@@ -460,10 +462,11 @@ for (const prefs of [id(), id({ formal: true }), id({ memory: false }), id({ com
   const p = buildSystemPrompt(id(), 'x');
   ok('knows 2026 youth relief', /έως 25 ετών|μειωμένη κλίμακα νέων|ΜΕΙΩΜΕΝΗ ΚΛΙΜΑΚΑ ΝΕΩΝ/i.test(p));
   ok('youth relief NOT for passive rent', /ΟΧΙ τα παθητικά ενοίκια|δεν αφορά.*ενοίκια|ανεξαρτήτως ηλικίας/i.test(p));
-  ok('knows business structures & tax', /ΙΚΕ/.test(p) && /ατομική επιχείρηση/i.test(p) && /22%/.test(p));
+  // Από 10/12/2026 χωρίς συντελεστές: ο εταιρικός φόρος περιγράφεται, δεν γράφεται (tools.ts).
+  ok('knows business structures & tax', /ΙΚΕ/.test(p) && /ατομική επιχείρηση/i.test(p) && /Νομικό πρόσωπο/.test(p) && !/22%/.test(p));
   ok('knows E1/E2/E9', /Ε1/.test(p) && /Ε2/.test(p) && /Ε9/.test(p));
   ok('knows net vs gross', /ΜΕΙΚΤΑ vs ΚΑΘΑΡΑ|ταμειακό|ΤΑΜΕΙΑΚΟ/i.test(p));
-  ok('knows tax incentives (40%/exemption)', /40%/.test(p) && /απαλλαγή/i.test(p));
+  ok('knows tax incentives (39Β/exemption)', /39Β/.test(p) && /απαλλαγή/i.test(p));
   ok('defers structure to accountant+lawyer', /λογιστή.*δικηγόρο|δικηγόρο.*σύσταση/i.test(p));
   ok('links to accounting tab', /\[\[go:accounting\]\]/.test(p));
 }
@@ -744,7 +747,8 @@ ok('κενό → undefined', normalizeBookTime('') === undefined);
   // Η κατάσταση της χρέωσης αλλάζει· η Νόα δεν την απαγγέλλει από μνήμης.
   ok('gating: καμία υπόσχεση για κάρτα ή ημέρα χρέωσης', !p.includes('δηλώνεις κάρτα στο ταμείο') && !p.includes(`την ${TRIAL_DAYS + 1}η ημέρα`));
   ok('referral: ο νέος χρήστης δεν παίρνει δώρο', !p.includes('εκείνος παίρνει 2 μήνες') && !p.includes('προμήθεια ως Συνεργάτης'));
-  ok('tax: 48.000 → 13.320', p.includes('48.000 → 13.320'));
+  // Τα ποσά φόρου τα δίνει το get_rent_tax (10/12/2026): κανένα παράδειγμα στο prompt.
+  ok('tax: κανένα παράδειγμα φόρου στο prompt', !p.includes('48.000 → 13.320') && p.includes('get_rent_tax'));
 
   // Το φθηνότερο πακέτο περιγράφεται ως ΠΛΗΡΕΣ, όχι ως ακρωτηριασμένο.
   ok('gating: solo πλήρης για ένα σπίτι', /ΕΙΝΑΙ ΠΛΗΡΗΣ ΓΙΑ ΕΝΑ ΣΠΙΤΙ/.test(p));
@@ -833,6 +837,15 @@ ok('κενό → undefined', normalizeBookTime('') === undefined);
   ok('gating: upsell text stripped', !/\[\[/.test(r.clean));
 }
 
+// ── Η ΚΛΙΜΑΚΑ ΤΩΝ ΕΝΟΙΚΙΩΝ ΑΠΟ ΤΑ ΚΛΙΜΑΚΙΑ, ΟΧΙ ΜΕ ΤΟ ΧΕΡΙ (10/12/2026) ─────
+// Η διάκριση παθητικών ενοικίων και επιχείρησης έγραφε «15% έως 12.000€, 25%
+// από 12.000–24.000…» με το χέρι. Αν αλλάξει ο νόμος, η Νόα θα έλεγε την
+// περσινή κλίμακα δίπλα σε υπολογισμούς με τη νέα.
+{
+  const t = KNOWLEDGE_PACKS.tax;
+  ok('κλίμακα άρθρου 40: η πρόταση από τα κλιμάκια', t.includes(`ΚΛΙΜΑΚΑ ΑΚΙΝΗΤΩΝ (άρθρο 40): ${bracketsSentence(RENTAL_TAX_BRACKETS_2026)}`));
+  ok('κλίμακα άρθρου 40: χωρίς τη χειρόγραφη φράση', !t.includes('25% από 12.000–24.000'));
+}
 // ── report ───────────────────────────────────────────────────────────────────
 // ── Ο ΒΟΗΘΟΣ ΞΕΡΕΙ ΤΙΣ ΣΥΝΔΡΟΜΕΣ ΚΑΙ ΤΟΝ ΤΟΠΟ ΠΑΡΟΧΗΣ ──────────────────────
 // «Πληρώνω το Netflix, εκπίπτει;» είναι φορολογική ερώτηση, όσο καθημερινά κι
