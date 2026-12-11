@@ -14,6 +14,7 @@ import * as stayStore from '@/lib/data/stays'
 import * as rentStore from '@/lib/data/rent'
 import * as tenantStore from '@/lib/data/tenants'
 import { rentIncomeOf } from '@/lib/rent/split'
+import { rentDueSplit } from '@/lib/rent/due'
 import { rentCollectionMode, collectionViaBankOf } from '@/lib/tax/rentCollectionMode'
 import * as expenseStore from '@/lib/data/expenses'
 import { ownerShareOf, ownerShareOfAmount } from '@/lib/expenses/sharing'
@@ -506,6 +507,16 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
   // ο φόρος τις μετρούσε ως ενοίκιο. Το ίδιο μέτρο με το Ε2.
   const rentAccruedYear = useMemo(()=>mine(rent.filter(p=>p.period_year===year).reduce((s,p)=>s+rentIncomeOf(p),0)),[rent,year,mine])
   const rentCollectedYear = useMemo(()=>mine(rent.filter(p=>p.paid&&p.period_year===year).reduce((s,p)=>s+rentIncomeOf(p),0)),[rent,year,mine])
+  // ══ ΑΝΕΙΣΠΡΑΚΤΟ ΕΙΝΑΙ ΜΟΝΟ ΟΤΙ ΕΧΕΙ ΛΗΞΕΙ (lib/rent/due.ts) ══════════════
+  // Η διαφορά `rentAccruedYear − rentCollectedYear` μετρούσε και τις δόσεις
+  // που δεν έχουν λήξει: στις 24/11 «Ανείσπρακτα 1.800€» (4 × 450) εκεί που η
+  // κάρτα του μισθωτή έγραφε 1.350€ (3 × 450). Ο ίδιος αριθμός περνούσε στο
+  // κουτάκι «διεκδικήθηκαν νομικά», που αλλάζει τον φόρο. Ο φόρος μένει επί
+  // του δεδουλευμένου έτους· μόνο τα ανείσπρακτα κόβονται στο «ως σήμερα».
+  const todayIso = athensToday()
+  const rentDue = useMemo(()=>rentDueSplit(rent, year, todayIso),[rent,year,todayIso])
+  const rentDueYear = mine(rentDue.due)
+  const rentNotYetDue = regime==='individual_shortterm' ? 0 : mine(rentDue.notYetDue)
   // Τι λένε τα δεδομένα και τι ισχύει τελικά (η παράκαμψη του χρήστη νικά).
   const collection = useMemo(() => rentCollectionMode(rent, year, leaseViaBank), [rent, year, leaseViaBank])
   // Ο ΤΡΟΠΟΣ ΕΙΣΠΡΑΞΗΣ ΜΕΤΡΑΕΙ ΜΟΝΟ ΑΠΟ ΤΗ ΧΡΗΣΗ 2026. Ο δημόσιος υπολογιστής
@@ -661,7 +672,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
   // ΟΛΟΚΛΗΡΟ στο ακίνητο —ενοίκιο, ΕΝΦΙΑ, τέλη— κόβεται στο μερίδιο.
   const shortLevy = regime==='individual_shortterm' ? mine(shortSummary.levyShortfall) : 0
   const shortMunicipal = regime==='individual_shortterm' ? mine(shortSummary.municipalTax) : 0
-  const uncollectedRent = regime==='individual_shortterm' ? 0 : Math.max(0, rentAccruedYear - rentCollectedYear)
+  const uncollectedRent = regime==='individual_shortterm' ? 0 : mine(rentDue.uncollected)
 
   // Ενοποίηση χαρτοφυλακίου (φυσικό πρόσωπο): ο φόρος είναι προοδευτικός στο ΣΥΝΟΛΟ
   // των ενοικίων (Ε1), όχι ανά ακίνητο. Υπολογίζεται ΠΑΝΤΑ, ώστε ο φόρος του τρέχοντος
@@ -678,7 +689,8 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
       // απαλλαγή. Η κάρτα έγραφε «φόρος 3.550€ σε φορολογητέο 7.600€», δηλαδή
       // 46,7% εκεί που ο ανώτατος συντελεστής της κλίμακας είναι 45%.
       // Το αδύνατο ποσοστό ήταν το μόνο ορατό ίχνος.
-      const pUncollected = allRent.filter(r=>r.property_id===p.id&&r.period_year===year&&!r.paid).reduce((s,r)=>s+rentIncomeOf(r),0)
+      // ΜΟΝΟ ΟΙ ΔΟΣΕΙΣ ΠΟΥ ΕΧΟΥΝ ΛΗΞΕΙ: δόση που δεν έχει λήξει δεν διεκδικείται.
+      const pUncollected = rentDueSplit(allRent.filter(r=>r.property_id===p.id), year, todayIso).uncollected
       // Μόνο για ΤΟ ακίνητο του τσεκ: η απαλλαγή είναι ανά μίσθωση.
       const pRelief = claimedUncollected && p.id===propertyId ? pUncollected : 0
       // ══ Ο ΤΡΟΠΟΣ ΕΙΣΠΡΑΞΗΣ ΕΙΝΑΙ ΤΟΥ ΑΚΙΝΗΤΟΥ, ΟΧΙ ΤΗΣ ΑΝΟΙΧΤΗΣ ΚΑΡΤΕΛΑΣ ══
@@ -709,7 +721,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
     }).filter(x=>x.input.grossIncome>0)
     if(items.length===0) return null
     return { con: consolidateIndividual(items.map(i=>({id:i.id,input:i.input})), rentalBracketsForYear(year)), names:Object.fromEntries(items.map(i=>[i.id,i.name])), count:items.length }
-  },[taxpayerProps,allRent,allStays,year,propCount,prop,propertyId,rentsBank,bankMatters,pctOf,individualPerson,claimedUncollected,enfia])
+  },[taxpayerProps,allRent,allStays,year,propCount,prop,propertyId,rentsBank,bankMatters,pctOf,individualPerson,claimedUncollected,enfia,todayIso])
   const myTaxShare = useMemo(()=>consolidation?.con.perProperty.find(p=>p.id===propertyId)?.taxShare,[consolidation,propertyId])
   const portfolio = (mode==='professional' && elp==='personal') ? consolidation : null
 
@@ -739,7 +751,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
           // διαλέξει ο χρήστης — 700€ φανταστικό εισόδημα στη χρήση 2024.
           presumptiveMinIncome: elpForm==='sole'&&grossIncome>0 ? Math.round(minNetIncome.amount*(firstYears?0.5:1)) : undefined, enfia:0,
           climateLevy: shortLevy, municipalTax: shortMunicipal,
-          otherCashExpenses: Math.max(0,expensesTotal-deductibleTotal), loanPrincipal: Math.max(0,loanAnnual-loanInterestYear), uncollectedIncome:uncollectedRent, brackets: rentalBracketsForYear(year) }
+          otherCashExpenses: Math.max(0,expensesTotal-deductibleTotal), loanPrincipal: Math.max(0,loanAnnual-loanInterestYear), uncollectedIncome:uncollectedRent, uncashedIncome:uncollectedRent+rentNotYetDue, brackets: rentalBracketsForYear(year) }
       : { regime, grossIncome, enfia, enfiaBasis: enfiaSource==='none' ? undefined : enfiaSource, overrideIncomeTax: myTaxShare, presumptiveRate: presumptiveDeductionRateForYear(year, rentsBank, regime==='individual_shortterm' ? shortSummary.nightsByMonth : rentByMonth(rent, year)),
         // ΤΟ ΤΕΛΟΣ ΑΝΘΕΚΤΙΚΟΤΗΤΑΣ ΕΦΕΥΓΕ ΔΥΟ ΦΟΡΕΣ ΑΠΟ ΤΟ ΤΑΜΕΙΟ.
         // Το `grossIncome` εδώ είναι το `grossRevenue` της shortTermYearSummary,
@@ -752,9 +764,9 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
         // όταν ο επισκέπτης το πλήρωσε κανονικά. Ο ίδιος κανόνας που εφαρμόζει
         // ήδη μέσα του το lib/tax/shortTermTax.ts.
           climateLevy: shortLevy, municipalTax: shortMunicipal,
-          otherCashExpenses: expensesTotal, loanPrincipal: loanAnnual, uncollectedIncome:uncollectedRent,
+          otherCashExpenses: expensesTotal, loanPrincipal: loanAnnual, uncollectedIncome:uncollectedRent, uncashedIncome:uncollectedRent+rentNotYetDue,
           legallyClaimedUncollected: claimedUncollected, brackets: rentalBracketsForYear(year) }
-  ),[businessMode,year,elpForm,age,children,firstYears,distribution,ekfa,buildingDepr,claimedUncollected,rentsBank,rent,shortSummary,regime,grossIncome,enfia,enfiaSource,myTaxShare,expensesTotal,deductibleTotal,inventoryDepr,loanInterestYear,loanAnnual,uncollectedRent,shortLevy,shortMunicipal,minNetIncome.amount])
+  ),[businessMode,year,elpForm,age,children,firstYears,distribution,ekfa,buildingDepr,claimedUncollected,rentsBank,rent,shortSummary,regime,grossIncome,enfia,enfiaSource,myTaxShare,expensesTotal,deductibleTotal,inventoryDepr,loanInterestYear,loanAnnual,uncollectedRent,rentNotYetDue,shortLevy,shortMunicipal,minNetIncome.amount])
 
   // Συμβουλευτική, προτάσεις με αξία από τα πραγματικά δεδομένα (καθαρές, όχι θόρυβος).
   const advisory = useMemo(()=>buildAdvisory({
@@ -1118,7 +1130,7 @@ export function useAccounting({ propertyId, userId, profileType='individual', le
     allStays, isShort, regime, ownPct, isCoOwned, enfiaLoading, enfiaNow, enfia, enfiaSource,
     enfiaEstimated, enfiaState, enfiaBlock, rentAccruedYear, collection, bankMatters, rentsBank,
     expensesYear, billsYear, expensesTotal, deductibleTotal, loanInterestYear, businessMode,
-    inventoryDepr, grossIncome, uncollectedRent, consolidation, myTaxShare, portfolio, minNetIncome,
+    inventoryDepr, grossIncome, uncollectedRent, rentDueYear, rentNotYetDue, consolidation, myTaxShare, portfolio, minNetIncome,
     taxRows, statement, advisory, relevantChanges, xferEffectivePrice, xfer, provMonth, provision,
     cash, book, recentLedger, trial, jTotals, recon, rs, maxCash, dossierProps, dossier,
     doubleEntry, dossierExport, closing, lockErr, closingErr, printCertificate,

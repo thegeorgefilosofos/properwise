@@ -272,6 +272,7 @@ ${/* Η ΤΙΜΗ ΣΕ ΔΥΟ ΣΤΗΛΕΣ: ποσό δεξιά, μονάδα σ�
    μοιράζονται τη γραμμή βάσης, ώστε το «Δωρεάν» να κάθεται όπως το «4,99€». */''}
 .hm-plan-price { display: grid; grid-template-columns: minmax(max-content, 1fr) 2.7em; align-items: baseline; justify-self: stretch; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hm-plan-amt { text-align: right; }
+.hm-plan-from { font-size: 14px; font-weight: 500; color: var(--text-tertiary); letter-spacing: 0; }
 .hm-plan-unit { text-align: left; padding-left: 4px; font-size: 14px; font-weight: 500; color: var(--text-tertiary); letter-spacing: 0; }
 ${/* Η ΜΠΑΡΑ ΜΕΣΑ ΣΤΗ ΓΡΑΜΜΗ: κάθε γραμμή έχει εσοχή 12, οπότε η μπάρα και η απόχρωση
    μένουν μέσα στο κουτί της χωρίς αρνητικό περιθώριο. */''}
@@ -291,7 +292,10 @@ ${/* ΟΝΟΜΑ ΠΑΝΩ ΑΠΟ ΤΗΝ ΠΕΡΙΓΡΑΦΗ όπου η στήλη
 }
 @media (max-width: 760px) { .hm-plans, .hm-plan { column-gap: 16px; } .hm-plan-name { white-space: nowrap; } }
 ${/* Στα 320–380 όνομα και τιμή μικραίνουν ώστε το «Ιδιοκτήτης με Νόα» να μένει μία γραμμή. */''}
-@media (max-width: 380px) { .hm-plan-name { white-space: normal; font-size: 16px; } .hm-plan-price { font-size: 18px; } .hm-plans, .hm-plan { column-gap: 10px; } }
+${/* ΤΟ «ΑΠΟ» ΘΕΛΕΙ ΧΩΡΟ (A4): ως 440 η ετικέτα «Προτείνεται» πέφτει κάτω από το όνομα
+   αντί να πατά πάνω στην τιμή· ως 380 το «από» και η μονάδα στενεύουν (e2e:landing). */''}
+@media (max-width: 440px) { .hm-plan-name { white-space: normal; min-width: 0; } }
+@media (max-width: 380px) { .hm-plan-name { white-space: normal; font-size: 16px; } .hm-plan-price { font-size: 18px; grid-template-columns: minmax(max-content, 1fr) 2.4em; } .hm-plan-from { font-size: 12px; } .hm-plans, .hm-plan { column-gap: 10px; } }
 
 ${/* ── ΤΟ ΚΛΕΙΣΙΜΟ ───────────────────────────────────────────────────── */''}
 ${/* Στο κέντρο, ως 720: στα 1440 το κείμενο αριστερά άφηνε κενά τα τρία πέμπτα. */''}

@@ -7227,6 +7227,13 @@ tr.po-row-more { display: none; }
   color: var(--text-primary); font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .plan-price-per { margin-left: 2px; font-size: 14px; font-weight: 500; color: var(--text-secondary); }
+/* Το «από» της τιμής εκκίνησης (A4): μικρό και αχνό, να μη διαβάζεται πριν από το ποσό. */
+.plan-price-from { margin-right: 4px; font-size: 12px; font-weight: 500; color: var(--text-tertiary); }
+/* «Χωρίς συνδρομή» στη θέση της τιμής του δωρεάν πακέτου, στο ύψος του αριθμού. */
+.plan-price-text {
+  display: inline-block; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 32px;
+  color: var(--text-primary); white-space: nowrap;
+}
 .plan-price-alt {
   display: block; margin-top: 6px;
   font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--text-tertiary);
@@ -7334,7 +7341,7 @@ tr.po-row-more { display: none; }
    στις ίδιες ευθείες σε κάθε στήλη· ό,τι περισσεύει μένει από κάτω. Η θέση της
    ετικέτας έχει ΣΤΑΘΕΡΟ ύψος σε κάθε στήλη, με ή χωρίς ετικέτα. */
 .plan-matrix .po-table thead th.plan-th {
-  text-align: center; vertical-align: top; padding-top: 14px; padding-bottom: 14px;
+  text-align: center; vertical-align: top; padding-top: 20px; padding-bottom: 24px;
   text-transform: none; letter-spacing: normal; font-weight: 400;
 }
 .plan-th-flag { display: flex; justify-content: center; align-items: center; height: 22px; margin-bottom: 6px; }
@@ -7343,8 +7350,8 @@ tr.po-row-more { display: none; }
   display: block; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25;
   color: var(--text-primary);
 }
-.plan-th .plan-price { padding: 8px 0 0; }
-.plan-th .plan-price-alt { font-size: 12px; margin-top: 4px; }
+.plan-th .plan-price { padding: 14px 0 0; }
+.plan-th .plan-price-alt { font-size: 13px; margin-top: 10px; }
 .plan-matrix .po-table tbody th,
 .plan-matrix .po-table tbody td { vertical-align: middle; }
 /* ΑΡΙΘΜΟΙ ΚΑΙ ΣΗΜΑΔΙΑ ΣΤΟ ΙΔΙΟ ΚΕΝΤΡΟ (29/10/2026). Σε πίνακα σύγκρισης η στήλη
@@ -9885,6 +9892,86 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   :root:has(.pa-fab-wrap) .ov-root .agenda-row { padding-right: calc(var(--fab-lane, 64px) - 16px); }
 }
 
+/* ═══ Η ΣΕΛΙΔΑ ΤΙΜΩΝ (components/PropertyPricing.tsx, 10/12/2026) ═══════════
+   Δύο μεγέθη κειμένου (15 και 13), τρίχες αντί για σκιές, μπλε μόνο στην κύρια
+   κλήση και στο προτεινόμενο. Οι κάρτες μοιράζονται σειρές με subgrid ώστε
+   όνομα, τιμή και κουμπί να στέκονται στην ίδια ευθεία. */
+.pp-head { text-align: center; max-width: 640px; margin: 0 auto; }
+.pp-cycle { display: flex; justify-content: center; margin: 28px 0 0; }
+.pp-pill {
+  margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.pp-cards {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(6, auto);
+  gap: 0 16px; margin: clamp(32px, 4vw, 48px) 0 0;
+}
+.pp-card {
+  display: grid; grid-row: span 6; grid-template-rows: subgrid; row-gap: 0;
+  padding: 28px 24px 28px; border: 1px solid var(--border-subtle); border-radius: 16px;
+  background: var(--surface-raised);
+}
+.pp-card.is-rec { border-color: var(--accent); }
+.pp-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; }
+.pp-name { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.015em; }
+.pp-rec { font-size: 12px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+.pp-desc { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-tertiary); }
+.pp-price { margin: 24px 0 0; display: flex; align-items: baseline; gap: 4px; white-space: nowrap; min-height: 40px; }
+.pp-from { font-size: 13px; color: var(--text-tertiary); }
+.pp-amt { font-size: 34px; font-weight: 700; letter-spacing: -0.035em; line-height: 40px; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.pp-amt-text { font-size: 22px; letter-spacing: -0.02em; }
+.pp-unit { font-size: 13px; font-weight: 500; color: var(--text-tertiary); letter-spacing: 0; }
+.pp-quiet { margin: 6px 0 0; font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.pp-cta { margin: 24px 0 0; }
+.pp-cta .po-btn { width: 100%; }
+.pp-list { margin: 24px 0 0; padding-top: 20px; border-top: 1px solid var(--border-subtle); }
+.pp-inherits { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.pp-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.pp-list li { display: grid; grid-template-columns: 14px 1fr; gap: 10px; align-items: baseline; font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
+.pp-list li svg { color: var(--text-tertiary); transform: translateY(2px); }
+@media (max-width: 1099px) { .pp-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(12, auto); gap: 16px 16px; } }
+@media (max-width: 767px) {
+  .pp-cards { grid-template-columns: 1fr; grid-template-rows: none; gap: 16px; }
+  .pp-card { grid-row: auto; grid-template-rows: none; }
+}
+.pp-section { margin: clamp(56px, 8vw, 96px) 0 0; }
+.pp-h2 { margin: 0; font-size: clamp(22px, 2.4vw, 26px); font-weight: 700; letter-spacing: -0.025em; }
+.pp-calc { margin: clamp(56px, 8vw, 96px) auto 0; max-width: 720px; }
+.pp-rule { margin: 8px 0 0; font-size: 15px; line-height: 1.6; color: var(--text-secondary); }
+.pp-stepper { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 24px 0 0; }
+.pp-count { font-size: 13px; color: var(--text-tertiary); }
+.pp-rows { list-style: none; margin: 20px 0 0; padding: 0; }
+.pp-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 16px 0; border-top: 1px solid var(--border-subtle); font-size: 15px; }
+.pp-row:last-child { border-bottom: 1px solid var(--border-subtle); }
+.pp-row-name { font-weight: 600; }
+.pp-best { margin-left: 10px; font-size: 13px; font-weight: 500; color: var(--accent); }
+.pp-row-price { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pp-row-cap { font-weight: 500; color: var(--text-tertiary); font-size: 13px; }
+.pp-compare { margin: clamp(56px, 8vw, 96px) 0 0; border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); }
+.pp-compare > summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 22px 0; font-size: 17px; font-weight: 700; letter-spacing: -0.015em;
+}
+.pp-compare > summary::-webkit-details-marker { display: none; }
+.pp-compare > summary::after { content: '+'; font-size: 22px; font-weight: 400; color: var(--text-tertiary); }
+.pp-compare[open] > summary::after { content: '−'; }
+.pp-compare[open] { padding-bottom: 24px; }
+.pp-compare .plan-matrix .po-table tbody th, .pp-compare .plan-matrix .po-table tbody td { height: 48px; }
+.pp-compare .plan-group th {
+  padding-top: 28px !important; font-size: 13px; font-weight: 700; color: var(--text-primary) !important;
+  border-bottom: 1px solid var(--border-subtle);
+}
+@media (min-width: 1024px) {
+  .pp-compare .po-table-box, .pp-compare .po-scroll-x { overflow: visible; }
+  .pp-compare .po-table thead th { position: sticky; top: 64px; z-index: 2; background: var(--surface-raised); }
+}
+.pp-faq { margin: clamp(56px, 8vw, 96px) auto 0; max-width: 720px; }
+.pp-faq .pp-h2 { margin-bottom: 12px; }
+.pp-facts li::marker { color: var(--text-tertiary); }
+.pp-facts-box { margin: clamp(56px, 8vw, 96px) auto 0; max-width: 720px; }
+.pp-desc { text-wrap: pretty; }
+@media (max-width: 479px) { .pp-best { display: block; margin: 2px 0 0; } }
+.plan-card-inherits { margin: 4px 0 6px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
 /* ── ΝΟΜΙΚΑ ΚΑΙ ΕΜΠΙΣΤΟΣΥΝΗ (κριτική σχεδίασης, 10/12/2026) ─────────────────
    Η κεφαλίδα των Όρων και του Απορρήτου ζει μέσα στο πλέγμα (app/legal-shell.tsx):
    στην οθόνη το ευρετήριο ξεκινά στο ύψος του τίτλου. Στο κινητό η σειρά του
@@ -10086,14 +10173,50 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    Κάτω από κάθε παράθυρο (1000) και από το πάνελ της Νόας (1200), πάνω από την
    κάτω πλοήγηση (900). Δεν σβήνει μόνη της: φεύγει με «Εντάξει». */
 .policy-toast {
-  position: fixed; z-index: 990;
-  right: var(--fab-side);
-  bottom: calc(var(--fab-bottom) + var(--fab-h) + 12px);
-  width: min(380px, calc(100vw / var(--zoom, 1) - 2 * var(--fab-side)));
+  /* ΣΤΗ ΡΟΗ, ΟΧΙ ΠΛΩΤΗ (οδηγία σχεδίασης 10/12/2026). Σταθερή στη γωνία έπεφτε
+     πάνω στην ατζέντα και στην πληρότητα στα 320–768: τίποτα δεν καλύπτει τίποτα.
+     Κρατά τον δικό της χώρο κάτω από τον αριθμό της κορυφής, χωρίς σκιά. */
+  position: relative;
+  margin: 0 0 24px;
   padding: 12px 16px; border-radius: 14px;
-  background: var(--bg-surface); border: 1px solid var(--border-default);
-  box-shadow: var(--highlight-inset), var(--elev-3);
+  background: var(--bg-surface); border: 1px solid var(--border-subtle);
   animation: policy-toast-in .32s cubic-bezier(.32,.72,0,1) backwards;
 }
 @keyframes policy-toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .policy-toast { animation: none; } }
+.pp-base-only { margin: 12px 0 0; font-size: 13px; line-height: 1.6; color: var(--text-tertiary); }
+
+/* ═══ ΤΑ ΜΕΡΗ ΤΟΥ ΚΑΘΑΡΟΥ ΚΑΤΩ ΑΠΟ ΤΗΝ ΚΟΡΥΦΗ (OverviewTab.tsx, 10/12/2026) ═══
+   Ετικέτα αριστερά, ποσό με πρόσημο δεξιά σε στήλη, λεπτή γραμμή πριν από το
+   αποτέλεσμα. Ποτέ πράξη που τυλίγει στη μέση. */
+.ov-net-parts {
+  display: grid; grid-template-columns: 1fr auto;
+  width: min(100%, 320px); margin: 12px 0 0;
+  font-size: var(--fs-sm); line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.ov-net-parts dt { margin: 0; padding: 2px 0; color: var(--text-secondary); }
+.ov-net-parts dd { margin: 0; padding: 2px 0 2px 32px; text-align: right; white-space: nowrap; color: var(--text-primary); }
+/* Η λεπτή γραμμή πάνω από το αποτέλεσμα: στα δύο κελιά, χωρίς κενό στήλης ανάμεσα. */
+.ov-net-parts .ov-net-total { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--border-default); font-weight: 600; color: var(--text-primary); }
+/* ΣΤΟ ΠΛΑΤΥ, Η ΛΙΣΤΑ ΔΙΠΛΑ ΣΤΟΝ ΑΡΙΘΜΟ (αξιολόγηση #745): κάτω από αυτόν άφηνε
+   άδεια όλη τη δεξιά πλευρά της κεφαλίδας στα 1440. */
+@media (min-width: 1024px) {
+  /* Ο αριθμός αριστερά, η λίστα στη μέση του πλάτους, οι ενέργειες δεξιά: όχι
+     τεντωμένα, μοιρασμένα μέσα στο πλάτος του περιεχομένου (αξιολόγηση #745). */
+  .ov-hero-col:has(> .ov-net-parts) { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr) 320px minmax(0, 1fr); column-gap: 48px; align-items: start; }
+  .ov-hero-col:has(> .ov-net-parts) > * { grid-column: 1; }
+  .ov-hero-col > .ov-net-parts { grid-column: 2; grid-row: 1 / span 4; margin: 0; padding-left: 32px; border-left: 1px solid var(--border-subtle); }
+}
+
+/* ═══ ΑΝΤΟΧΗ ΔΟΣΗΣ: ΤΟ ΧΡΩΜΑ ΠΑΝΩ ΑΠΟ ΤΟ ΟΡΙΟ ΚΑΙ Ο ΠΙΝΑΚΑΣ ΔΙΠΛΑ (charts.tsx, TaxLens.tsx) ═══
+   Φωτεινό: ανοιχτό αρνητικό, για να διαβάζεται η γραμμή του ορίου από πάνω.
+   Σκοτεινό: το πλήρες αρνητικό· το ανοιχτό χανόταν δίπλα στις ουδέτερες στήλες. */
+:root { --stress-over: color-mix(in srgb, var(--negative) 62%, transparent); }
+[data-mode="dark"] { --stress-over: var(--negative); }
+/* Στα 1280 και πάνω ο πίνακας των σεναρίων δίπλα στο γράφημα: το γράφημα δεν
+   απλώνεται, η κάρτα δεν μένει μισή άδεια. */
+@media (min-width: 1280px) {
+  .stress-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px; align-items: start; }
+  .stress-split > :first-child { margin-bottom: 0 !important; }
+}

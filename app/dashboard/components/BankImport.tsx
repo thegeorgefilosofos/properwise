@@ -12,6 +12,8 @@ import { MONTHS_NOM } from '@/lib/core/months';
 import type { RentPaymentsRow, BankTransactionsRow } from '@/lib/supabase/tables';
 import { notify, notifyError } from '@/components/Toast';
 import { failed } from '@/lib/core/dbError';
+import { csvFileText } from '@/lib/core/csvFile';
+import { SheetError } from '@/lib/core/readSheet';
 
 // ΤΟ ΑΠΟΤΥΠΩΜΑ ΕΦΥΓΕ ΣΤΗ ΜΗΧΑΝΗ, ΔΙΠΛΑ ΣΤΗΝ ΑΝΑΓΝΩΣΗ ΤΟΥ ΑΡΧΕΙΟΥ. Ηταν εδώ
 // `${date}|${amount}|${description}`: δύο αναλήψεις 50,00 από το ίδιο ΑΤΜ την
@@ -209,11 +211,17 @@ export default function BankImport({ propertyId, userId, year, onClose, onDone }
   // κάτι απέτυχε και ξαναδοκιμάζει στα τυφλά. Το κανονικό αυτόματο κλείσιμο
   // μετά την επιτυχία περνά κατευθείαν από το `onClose`, οπότε δεν εμποδίζεται.
   const requestClose = () => { if (step !== 'saving') close() }
+  const openFile = async (f: File) => {
+    try { const v = await csvFileText(f); setText(v); analyze(v) }
+    catch (e) { notifyError(e instanceof SheetError ? e.message : 'Δεν διαβάστηκε το αρχείο. Δοκίμασε CSV ή Excel (.xlsx).') }
+  }
   // Το αρχείο ανοίγει από <label>: το ίδιο το <input type="file"> είναι κρυμμένο.
   const filePicker = (
     <label style={{ fontSize: 'var(--fs-base)', color:'var(--accent)', cursor:'pointer', fontFamily: T.font.sans }}>
-      Άνοιγμα αρχείου CSV
-      <input type="file" accept=".csv,text/csv,text/plain" style={{ display:'none' }} onChange={e=>{ const f=e.target.files?.[0]; if(f){ const r=new FileReader(); r.onload=()=>{ const v=String(r.result||''); setText(v); analyze(v) }; r.readAsText(f) } }}/>
+      Άνοιγμα αρχείου CSV ή Excel
+      {/* ΟΧΙ `readAsText`: διαβάζει μόνο UTF-8 και το αρχείο Windows-1253 της
+          τράπεζας έβγαζε «�������» αντί για «Ενοίκιο» (lib/core/csvFile.ts). */}
+      <input type="file" accept=".csv,.xlsx,.xls,text/csv,text/plain" style={{ display:'none' }} onChange={e=>{ const f=e.target.files?.[0]; if(f) void openFile(f) }}/>
     </label>
   )
 

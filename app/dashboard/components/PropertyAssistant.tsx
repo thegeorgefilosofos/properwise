@@ -74,7 +74,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
     imgRef, err, setErr, limitMsg, setLimitMsg, errDetail, setErrDetail, quota, setQuota, ctxStr,
     setCtxStr, insightsStr, marketStr, clientsStr, setClientsStr, pricingStr, openerCtx, techStr,
     setMemories, memories, scrollRef, listeningRef, clientsLite, contactsLite, openBills, openRent,
-    pendingDoc, setPendingDoc, askRef, allPropsContext, loadContext,
+    pendingDoc, setPendingDoc, askRef, allPropsContext, loadContext, noaFacts,
   } = useAssistant({ propertyId, userId, propContext, allProperties, onNavigate, onScan, onAddProperty, canNavigate, planBrief, assistantLocked })
   const {
     runAction, findContact, buildReachLink, commitPendingDoc,
@@ -477,7 +477,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
         // ΤΟ ΠΑΚΕΤΟ ΔΕΝ ΕΙΝΑΙ ΒΛΑΒΗ. Ο διακομιστής λέει σε ποιο πακέτο
         // υπάρχει η Νόα (assistantLockedMessage)· η οθόνη το μεταφέρει
         // και δείχνει πού αλλάζει, αντί για «δοκίμασε ξανά σε λίγο».
-        ? (E ? E.locked(false, aiLimitsFor('solo').perMonth) : limitMsg || assistantLockedMessage())
+        ? (E ? E.locked(false, aiLimitsFor('owner').perMonth) : limitMsg || assistantLockedMessage())
         : (E ? E.failed : errDetail || (prefs.formal ? 'Δεν μπόρεσα να απαντήσω τώρα. Δοκιμάστε ξανά σε λίγο.' : 'Δεν μπόρεσα να απαντήσω τώρα. Δοκίμασε ξανά σε λίγο.'));
   // Η ΜΙΑ ΓΡΑΜΜΗ ΚΑΤΩ ΑΠΟ ΤΗ ΣΦΑΙΡΑ: το μήνυμα του μικροφώνου αν κάτι
   // χάλασε, ό,τι ακούγεται όσο μιλά ο χρήστης, η αρχή της απάντησης όσο
@@ -519,6 +519,8 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
 
       {open && (
         <div ref={panelRef} tabIndex={-1} className={full ? 'pa-panel pa-full' : 'pa-panel'} role="dialog" aria-modal={full ? 'true' : 'false'} aria-label={E ? E.chatWith : `Συνομιλία με ${ASSISTANT_ACC}`} style={full ? undefined : panelFixed}>
+          {/* Τα ποσά που λέει η Νόα, κρυφά, για τον έλεγχο ίδιου αριθμού (e2e:samenum:dash). */}
+          {Object.entries(noaFacts).map(([k, v]) => <span key={k} hidden data-fact={k} data-fact-value={v} />)}
           {/* ΚΕΦΑΛΙΔΑ ΑΠΟ ΓΥΑΛΙ (σχέδιο NP1, 10/12/2026). Η σφαίρα δείχνει τη
               ζωντανή κατάσταση και την ανακοινώνει στον αναγνώστη οθόνης· με
               μειωμένη κίνηση μένει ακίνητη και τη λέει με εικονίδιο και λέξη. */}
@@ -580,12 +582,12 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
                         αντί να το ανακαλύψει γράφοντας μια ερώτηση που δεν θα απαντηθεί. */}
                     {assistantLocked && (
                       <div style={{ padding: '14px 16px', borderRadius: T.radius.inner, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', display: 'flex', flexDirection: 'column', gap: 10 }}>
-                        <div style={{ ...TT.label, fontSize: 'var(--fs-xs)', color: 'var(--accent)' }}>{E ? E.planTitle : `Πακέτο «${PLANS.solo.name}»`}</div>
+                        <div style={{ ...TT.label, fontSize: 'var(--fs-xs)', color: 'var(--accent)' }}>{E ? E.planTitle : `Πακέτο «${PLANS.owner.name}»`}</div>
                         {/* Η ΤΙΜΗ ΣΕ ΔΙΚΗ ΤΗΣ ΓΡΑΜΜΗ. Μέσα στην πρόταση, «4,99€» και «30» είναι
                             λέξεις που δεν κόβονται και σε πάνελ 300 εικονοστοιχείων η στοίχιση
                             άνοιγε τρύπες γύρω τους. */}
                         <p style={{ ...TT.body, fontSize: 14, lineHeight: 1.55, margin: 0 }}>{E ? E.planBody : hy(`Η ${ASSISTANT_NAME} απαντά με τα νούμερα του λογαριασμού, διαβάζει λογαριασμούς και θυμίζει προθεσμίες.`)}</p>
-                        <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{E ? E.planPrice(fe(PLANS.solo.priceMonthly), aiLimitsFor('solo').perMonth) : `${fe(PLANS.solo.priceMonthly)} τον μήνα · ${aiLimitsFor('solo').perMonth} ερωτήσεις`}</div>
+                        <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{E ? E.planPrice(fe(PLANS.owner.priceMonthly), aiLimitsFor('owner').perMonth) : `από ${fe(PLANS.owner.priceMonthly)} τον μήνα · ${aiLimitsFor('owner').perMonth} ερωτήσεις`}</div>
                         <div><Btn variant="primary" onClick={() => onNavigate('settings')}>{E ? E.seePlan : 'Δες το πακέτο'}</Btn></div>
                       </div>
                     )}

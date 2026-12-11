@@ -5,13 +5,15 @@
 // Τα κείμενα και οι κατάλογοι που αποδίδει η αρχική (page.tsx). Η ζώνη
 // μετρήσεων (STATS) μένει στη σελίδα, όπου τη διαβάζει ο φύλακας landing-stats.
 // ═══════════════════════════════════════════════════════════════════════════
+import { ANNUAL_PAID_MONTHS } from '@/lib/billing/pricing';
 import {
-  PLANS, PLAN_ORDER, TRIAL_DAYS, RECOMMENDED_PLAN, TEAM_LINE, firstPlanWith, type PlanId,
+  PLANS, TRIAL_DAYS, RECOMMENDED_PLAN, TEAM_LINE, firstPlanWith, type PlanId,
 } from '@/lib/billing/plans'
 import { aiLimitsFor, SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits'
 import { fe } from '@/lib/core/format'
 import { TRUST_LINE } from './trustLine'
 import { billingWords } from '@/lib/legal/billingWords'
+import { TRIAL_POOL_LINE } from '@/lib/billing/trialOffer'
 import { ASSISTANT_NAME, ASSISTANT_ACC, ASSISTANT_TO } from '@/lib/assistant/identity'
 import { PRO_PAID_TARGET, STREAK_TARGET_MONTHS } from '@/lib/referral/referral'
 import { BRAND_ABOUT } from '@/lib/seo/organization'
@@ -61,9 +63,8 @@ export const FAQ_VISIBLE = 6;
 // ΚΑΙ ΔΕΝ ΛΕΓΕΤΑΙ «ΔΩΡΕΑΝ». Δωρεάν στο PROPERWISE είναι ο «Ιδιοκτήτης», η
 // δοκιμή και το μπόνους συστάσεων. Η ετήσια συνδρομή δεν χαρίζει μήνες, χρεώνει λιγότερους:
 // αυτό ακριβώς λέει και η πρόταση.
-const monthsSaved = PLAN_ORDER
-  .filter(id => PLANS[id].priceMonthly > 0)
-  .reduce((most, id) => Math.max(most, Math.round(12 - PLANS[id].priceAnnual / PLANS[id].priceMonthly)), 0);
+// Ενα νούμερο για όλα τα πληρωμένα: η ετήσια κοστίζει ANNUAL_PAID_MONTHS μήνες (pricing.ts).
+const monthsSaved = 12 - ANNUAL_PAID_MONTHS;
 
   // ΜΕΤΡΟ: 131 ΧΑΡΑΚΤΗΡΕΣ ΑΝΑ ΓΡΑΜΜΗ, ΜΕΤΡΗΜΕΝΟ ΣΤΟΝ ΠΕΡΙΗΓΗΤΗ (1044px / Inter 15px).
   // Άρα δύο γεμάτες γραμμές είναι περίπου 250-260 χαρακτήρες. Οι απαντήσεις
@@ -94,7 +95,7 @@ export const FAQ = [
   // πρώτη απορία του ιδιοκτήτη είναι αν θα δώσει τους κωδικούς του.
   { q: 'Χρειάζονται οι κωδικοί TAXISnet;', a: `${TRUST_SHORT[0]} Το Ε9 ή η πράξη ΕΝΦΙΑ κατεβαίνει από το myAADE και ανεβαίνει από τον ίδιο τον χρήστη. Τίποτα δεν υποβάλλεται εκ μέρους του.` },
   { q: 'Πόσο ασφαλή είναι τα δεδομένα;', a: 'Η σύνδεση είναι κρυπτογραφημένη και κάθε λογαριασμός είναι απομονωμένος στη βάση. Ο πάροχος AI δεσμεύεται με σύμβαση να μην εκπαιδεύει μοντέλα με έγγραφα χρηστών. Η βάση και τα αρχεία βρίσκονται στη Φρανκφούρτη. Όσα περνούν εκτός ΕΕ αναφέρονται στη σελίδα «Ποιοι είμαστε».' },
-  { q: FAQ_PRICE_Q, a: `Ο «${PLANS.free.name}» είναι χωρίς συνδρομή, για ένα ακίνητο και με όλα τα φορολογικά εργαλεία. Με ${ASSISTANT_ACC}, ${fe(PLANS.solo.priceMonthly)} τον μήνα ή ${fe(PLANS.solo.priceAnnual)} τον χρόνο. Τα πακέτα φτάνουν τα ${fe(PLANS.office.priceMonthly)} τον μήνα για απεριόριστα ακίνητα, με ομάδα και ρόλους από το πακέτο «${PLANS[firstPlanWith(TEAM_LINE)].name}». Η ετήσια χρέωση κοστίζει έως ${monthsSaved} μήνες λιγότερο.` },
+  { q: FAQ_PRICE_Q, a: `Ο «${PLANS.free.name}» είναι χωρίς συνδρομή, για ένα ακίνητο και με όλα τα φορολογικά εργαλεία. Το «${PLANS.owner.name}» με ${ASSISTANT_ACC} ξεκινά από ${fe(PLANS.owner.priceMonthly)} τον μήνα για ένα ακίνητο, με ${fe(PLANS.owner.extraPropertyMonthly)} για κάθε επιπλέον έως ${PLANS.owner.propertyCap}. Ο «${PLANS.agency.name}» ξεκινά από ${fe(PLANS.agency.priceMonthly)} με ${PLANS.agency.includedProperties} ακίνητα και ο «${PLANS.office.name}» από ${fe(PLANS.office.priceMonthly)} με ${PLANS.office.includedProperties}. Ομάδα και ρόλοι από το πακέτο «${PLANS[firstPlanWith(TEAM_LINE)].name}». Η ετήσια χρέωση είναι η προεπιλογή και κοστίζει ${monthsSaved} μήνες λιγότερο.` },
   { q: 'Τι γίνεται όταν λήξει η δοκιμή;', a: billingWords().afterTrialShort },
   { q: 'Αντικαθιστά τον λογιστή;', a: 'Όχι. Τα στοιχεία φτάνουν στον λογιστή έτοιμα και όχι την τελευταία στιγμή. Οι υπολογισμοί της εφαρμογής είναι ενδεικτικοί.' },
   { q: 'Σε ποιους απευθύνεται;', a: 'Σε ιδιοκτήτες στην Ελλάδα, από ένα διαμέρισμα ως μεσιτικό γραφείο με ακίνητα τρίτων. Κατοικίες, επαγγελματικοί χώροι, αποθήκες και οικόπεδα, σε μακροχρόνια ή βραχυχρόνια μίσθωση.' },
@@ -107,7 +108,7 @@ export const FAQ = [
   // ανοίγει ένα σκαλί νωρίτερα. Το πακέτο διαβάζεται από τη γραμμή του plans.ts.
   // ΑΠΟ 25.09.2026 ΤΟ ΠΡΩΤΟ ΣΚΑΛΙ ΕΙΝΑΙ ΔΩΡΕΑΝ. Ο «Ιδιοκτήτης» έχει τα φορολογικά
   // ενός ακινήτου χωρίς συνδρομή· ${ASSISTANT_NAME} είναι η προσθήκη που πληρώνεται.
-  { q: 'Πώς δουλεύει η σάρωση με φωτογραφία;', a: `Αρκεί μια φωτογραφία λογαριασμού, μισθωτηρίου, ασφαλιστηρίου ή εκκαθαριστικού ΕΝΦΙΑ. Η εφαρμογή διαβάζει το ποσό, τον πάροχο και την προθεσμία. Τίποτα δεν αποθηκεύεται χωρίς έγκριση. Χωρίς συνδρομή ισχύουν ${SCAN_LIMITS.free} σαρώσεις τον μήνα, στη δοκιμή ${TRIAL_SCANS_PER_MONTH} και στις συνδρομές από ${SCAN_LIMITS.solo} έως ${SCAN_LIMITS.office} τον μήνα, ανάλογα με το πακέτο.` },
+  { q: 'Πώς δουλεύει η σάρωση με φωτογραφία;', a: `Αρκεί μια φωτογραφία λογαριασμού, μισθωτηρίου, ασφαλιστηρίου ή εκκαθαριστικού ΕΝΦΙΑ. Η εφαρμογή διαβάζει το ποσό, τον πάροχο και την προθεσμία. Τίποτα δεν αποθηκεύεται χωρίς έγκριση. Χωρίς συνδρομή ισχύουν ${SCAN_LIMITS.free} σαρώσεις τον μήνα, στη δοκιμή ${TRIAL_SCANS_PER_MONTH} και στις συνδρομές από ${SCAN_LIMITS.owner} έως ${SCAN_LIMITS.office} τον μήνα, ανάλογα με το πακέτο.` },
   { q: `Μιλά η ${ASSISTANT_NAME} ελληνικά;`, a: `Ναι, γραπτά ή με φωνή σε Chrome και Safari. Βλέπει τα ακίνητα, τις δαπάνες και τις προθεσμίες του λογαριασμού. Για νομικά και λογιστικά θέματα παραπέμπει σε επαγγελματία.` },
   // ΤΟ ΟΡΙΟ ΤΟΥ ΒΟΗΘΟΥ ΛΕΓΕΤΑΙ ΠΡΙΝ ΤΗΝ ΑΓΟΡΑ, ΟΧΙ ΜΕΤΑ. Κάθε πακέτο έχει
   // μετρημένο πακέτο ερωτήσεων (lib/billing/aiLimits.ts). Το να το ανακαλύψει
@@ -122,7 +123,7 @@ export const FAQ = [
   // αναγνώστη ούτε από κώδικα δεν μπαίνει σε απάντηση που ταξιδεύει ως FAQPage.
   // ΚΑΙ ΤΟ ΗΜΕΡΗΣΙΟ ΟΡΙΟ ΛΕΓΕΤΑΙ ΚΙ ΑΥΤΟ. Ο «Ιδιοκτήτης» έχει 23 τον μήνα αλλά
   // 8 την ημέρα (`dailyFrom`)· μέσα σε ένα απόγευμα δεσμεύει το δεύτερο.
-  { q: `Πόσες ερωτήσεις ${ASSISTANT_TO} περιλαμβάνει κάθε πακέτο;`, a: `Η ${ASSISTANT_NAME} δεν περιλαμβάνεται στο πακέτο «${PLANS.free.name}». Από ${aiLimitsFor('solo').perMonth} ερωτήσεις τον μήνα («${PLANS.solo.name}») ως ${aiLimitsFor('office').perMonth} («${PLANS.office.name}»), με ανανέωση την 1η κάθε μήνα και όριο ημέρας από ${aiLimitsFor('solo').perDay} ως ${aiLimitsFor('office').perDay}.` },
+  { q: `Πόσες ερωτήσεις ${ASSISTANT_TO} περιλαμβάνει κάθε πακέτο;`, a: `Η ${ASSISTANT_NAME} δεν περιλαμβάνεται στο πακέτο «${PLANS.free.name}». Από ${aiLimitsFor('owner').perMonth} ερωτήσεις τον μήνα («${PLANS.owner.name}») ως ${aiLimitsFor('office').perMonth} («${PLANS.office.name}»), με ανανέωση την 1η κάθε μήνα και όριο ημέρας από ${aiLimitsFor('owner').perDay} ως ${aiLimitsFor('office').perDay}.` },
   // ΤΡΕΙΣ ΟΘΟΝΕΣ, ΤΡΕΙΣ ΑΠΑΝΤΗΣΕΙΣ ΚΑΙ Η ΜΙΑ ΚΟΣΤΙΖΕ ΧΡΗΜΑΤΑ.
   // Εδώ γραφόταν «στη λήξη ξεκινά αυτόματα η συνδρομή, με την κάρτα που
   // δήλωσες στην εγγραφή». Οι Ρυθμίσεις έλεγαν «δεν ζητήσαμε κάρτα και δεν θα
@@ -213,11 +214,10 @@ export const REFERRAL = [
 // ΤΑ ΠΑΚΕΤΑ ΤΗΣ ΑΡΧΙΚΗΣ: ΤΕΣΣΕΡΙΣ ΚΑΡΤΕΣ.
 //
 // ΑΠΟ 25.09.2026 Ο «ΙΔΙΟΚΤΗΤΗΣ» ΕΙΝΑΙ ΔΩΡΕΑΝ ΚΑΙ Η ΝΟΑ ΕΙΝΑΙ Η ΠΡΟΣΘΗΚΗ. Η πρώτη
-// κάρτα είναι μία, με διακόπτη: «Χωρίς Νόα» (`free`) και «Με Νόα» (`solo`),
-// όπως το όνομα του πακέτου και ο πίνακας του /paketa. Δύο κάρτες για το ίδιο
-// ένα σπίτι θα διαβάζονταν ως δύο προϊόντα· ο διακόπτης λέει την αλήθεια: ίδιο
-// πακέτο, με ή χωρίς Νόα.
-export const LANDING_PLANS: PlanId[] = ['solo', 'owner', 'agency', 'office'];
+// κάρτα είναι το δωρεάν πακέτο (`free`) και ακολουθούν τα τρία πληρωμένα. Το
+// «Ιδιοκτήτης με Νόα» (`solo`) δεν πουλιέται πια (απόφαση A4): η τιμή εκκίνησης
+// 4,99€ ανήκει στο «Ιδιοκτήτης+» (`owner`), που το περιλαμβάνει και το ξεπερνά.
+export const LANDING_PLANS: PlanId[] = ['owner', 'agency', 'office'];
 // Το προτεινόμενο ζει στο plans.ts (RECOMMENDED_PLAN), ώστε η αρχική και το
 // /paketa να προτείνουν το ίδιο πακέτο.
 export const FEATURED_PLAN = RECOMMENDED_PLAN;
@@ -274,12 +274,22 @@ export const HOME_PROOF = {
   p: (rules: number) => `Ο ΕΝΦΙΑ, ο φόρος ενοικίων και οι προθεσμίες βγαίνουν από ${rules} κανόνες. Κάθε κανόνας έχει επίσημη πηγή.`,
 } as const;
 export const HOME_FAQ_TITLE = 'Συχνές ερωτήσεις';
+/** Η περιγραφή της δωρεάν κάρτας στη σελίδα /paketa (η ταμπέλα της ξαναλέει την τιμή). */
+export const PRICING_FREE_DESC = 'Όλα τα φορολογικά εργαλεία';
+/** Οι ερωτήσεις του FAQ που αφορούν την τιμή, για τη σελίδα /paketa. Καμία νέα απάντηση. */
+export const PRICING_FAQ = [
+  ...FAQ.filter(f => f.q === 'Τι γίνεται όταν λήξει η δοκιμή;' || f.q.startsWith('Πόσες ερωτήσεις') || f.q.startsWith('Τι γίνεται με τα δεδομένα')),
+  // Το κοινό απόθεμα της δοκιμής: ήταν μέσα στα ψιλά της σελίδας (έλεγχος σχεδίασης 10/12/2026).
+  { q: 'Ποιο όριο έχει η δοκιμή;', a: TRIAL_POOL_LINE },
+];
 export const HOME_RECOMMENDED = 'Προτείνεται';
 /** Η περιγραφή της δωρεάν γραμμής των τιμών. Το «Χωρίς συνδρομή» έρχεται από το
  *  billingWords (`freePlanPrice`) και μένει σε μία σειρά με τις άλλες περιγραφές:
  *  οι σαρώσεις του μήνα το έκαναν δύο σειρές και η γραμμή ψήλωνε (10/12/2026). */
-export const freePlanLine = (noSub: string | null) =>
-  noSub ? `${noSub}, χωρίς τη ${ASSISTANT_NAME}` : `Χωρίς τη ${ASSISTANT_NAME}`;
+// ΜΙΑ ΣΕΙΡΑ ΣΤΗΝ ΕΠΙΦΑΝΕΙΑ ΕΡΓΑΣΙΑΣ ΚΑΙ ΟΧΙ ΤΡΙΤΟ «ΧΩΡΙΣ ΣΥΝΔΡΟΜΗ» (10/12/2026):
+// το λένε ήδη ο τίτλος της ενότητας και το κουμπί. Ίδια περιγραφή με την κάρτα
+// του /paketa (PRICING_FREE_DESC).
+export const freePlanLine = () => PRICING_FREE_DESC;
 export const HOME_STEPS_OVER = 'Σε τρία βήματα';
 export const HOME_STEPS: readonly { t: string; d: string }[] = [
   // Το «δεν ζητάμε κωδικούς» το λέει ήδη η γραμμή κάτω από το κουμπί· εδώ τι γίνεται μετά.

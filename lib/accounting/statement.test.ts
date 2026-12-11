@@ -167,6 +167,24 @@ const near = (a: number, b: number, eps = 0.02) => Math.abs(a - b) <= eps
   ok('uncollected shows as a line', b.lines.some(l => l.key === 'uncollected'))
 }
 
+// ── ΤΟ ΤΑΜΕΙΟ ΑΦΑΙΡΕΙ ΟΤΙ ΔΕΝ ΜΠΗΚΕ ΣΤΟ ΤΑΜΕΙΟ ΚΑΙ ΤΟ ΑΝΑΜΕΝΟΜΕΝΟ (αξιολόγηση #745) ──
+// Τα μεικτά είναι όλο το έτος. Η δόση του Δεκεμβρίου δεν έχει λήξει, άρα δεν
+// είναι «ανείσπρακτη» για την απαλλαγή· ούτε όμως μπήκε στο ταμείο. Στον πάγκο
+// (24/11/2026) το «Ταμειακό υπόλοιπο» έγραφε 714,85€ αντί για 264,85€.
+{
+  const base = { regime: 'individual_longterm' as const, grossIncome: 12000 }
+  const a = incomeStatement(base)
+  const b = incomeStatement({ ...base, uncollectedIncome: 1350, uncashedIncome: 1800 })
+  ok('το ταμείο αφαιρεί ανείσπρακτα ΚΑΙ αναμενόμενα', near(b.netCash, a.netCash - 1800))
+  ok('γραμμή «Ανείσπρακτα» με τα οφειλόμενα', b.lines.find(l => l.key === 'uncollected')?.amount === 1350)
+  ok('γραμμή αναμενόμενων με τη διαφορά, αφαιρετική', (() => { const l = b.lines.find(x => x.key === 'notYetDue'); return l?.amount === 450 && l.negative === true })())
+  const keys = b.lines.map(l => l.key)
+  ok('τα αναμενόμενα πριν από το αποτέλεσμα', keys.indexOf('notYetDue') >= 0 && keys.indexOf('notYetDue') < keys.indexOf('netCash'))
+  const c = incomeStatement({ ...base, uncollectedIncome: 1350, uncashedIncome: 1800, legallyClaimedUncollected: true })
+  const d = incomeStatement({ ...base, uncollectedIncome: 1350, legallyClaimedUncollected: true })
+  ok('η απαλλαγή μένει στα οφειλόμενα, όχι στα αναμενόμενα', near(c.taxableIncome, d.taxableIncome))
+}
+
 // ── ΕΦΚΑ ατομικής: εκπίπτει από τη βάση ΚΑΙ μειώνει το ταμείο ────────────────
 {
   const a = incomeStatement({ regime: 'business', grossIncome: 30000, itemizedExpenses: 5000 })

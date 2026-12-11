@@ -28,7 +28,11 @@ export function spendOptions(): Option[] {
 
 /** `small`: για ιδιοκτήτες με 1 έως 3 ακίνητα· η λίστα σταματά στην τιμή του `WTP_SMALL_TOP`. */
 export function wtpOptions(small = false): Option[] {
-  const plans = small ? WTP_PLANS.slice(0, WTP_PLANS.indexOf(WTP_SMALL_TOP) + 1) : WTP_PLANS;
+  // ΜΙΑ ΖΩΝΗ ΑΝΑ ΤΙΜΗ (A4): το «owner» έχει την ίδια τιμή εκκίνησης με το «solo» και
+  // θα έδειχνε δύο φορές «Έως 4,99€». Το αναγνωριστικό μένει έγκυρο στη βάση και
+  // στον έλεγχο απαντήσεων· απλώς δεν προσφέρεται δεύτερη φορά.
+  const upTo = small ? WTP_PLANS.slice(0, WTP_PLANS.indexOf(WTP_SMALL_TOP) + 1) : WTP_PLANS;
+  const plans = upTo.filter((id, i) => i === 0 || PLANS[id].priceMonthly !== PLANS[upTo[i - 1]].priceMonthly);
   const prices = plans.map(id => PLANS[id].priceMonthly);
   const top = prices[prices.length - 1];
   return [

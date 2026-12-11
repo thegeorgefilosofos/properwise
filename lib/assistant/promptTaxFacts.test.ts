@@ -15,6 +15,7 @@
 // Μένει ο κανόνας των μετρητών: κάθε πρόταση που λέει ότι τα μετρητά χάνουν
 // την έκπτωση λέει και από πότε (Α.1187/2026, ΦΕΚ Β΄ 5590/17.09.2026).
 // ═══════════════════════════════════════════════════════════════════════════
+import { bracketsSentence } from '@/lib/facts/taxLimits';
 import { KNOWLEDGE_PACKS, STABLE_KNOWLEDGE, packsFor } from '../../app/dashboard/components/assistantPersona';
 import {
   RENTAL_TAX_BRACKETS_2026, RENTAL_TAX_BRACKETS_2025, BUSINESS_INCOME_BRACKETS_2026, BUSINESS_INCOME_BRACKETS_2025,
@@ -30,6 +31,11 @@ let pass = 0, fail = 0;
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n) } };
 
 const p = KNOWLEDGE_PACKS.tax;
+// Η ΜΙΑ ΕΞΑΙΡΕΣΗ (#745): η κλίμακα ενοικίων ως πρόταση του `bracketsSentence`,
+// από τα ίδια κλιμάκια που υπολογίζουν τον φόρο. Ελέγχεται στο 2 ότι είναι
+// ακριβώς αυτή· οι έλεγχοι «κανένας συντελεστής» τρέχουν στο υπόλοιπο κείμενο.
+const prose = bracketsSentence(RENTAL_TAX_BRACKETS_2026);
+const withoutScale = (t: string) => t.split(prose).join('');
 const flat = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const sentencesOf = (pack: string) => pack.split(/(?<=[.·;])\s+/);
 const TAX_WORD = /φορ|συντελεστ|κλιμακ|ενφια|φπα|τεκμαρτ|προκαταβολ|αφορολογητ|χαρτοσημ/;
@@ -42,7 +48,7 @@ const TAX_WORD = /φορ|συντελεστ|κλιμακ|ενφια|φπα|τε�
   for (const b of [RENTAL_TAX_BRACKETS_2026, RENTAL_TAX_BRACKETS_2025, BUSINESS_INCOME_BRACKETS_2026, BUSINESS_INCOME_BRACKETS_2025,
     YOUTH_UP_TO_25_BRACKETS_2026, YOUTH_26_30_BRACKETS_2026, NEW_PROFESSIONAL_BRACKETS_2026]) for (const x of b) rates.add(x.rate);
   for (const r of [CORPORATE_TAX_RATE_2026, ADVANCE_TAX_RATE_SOLE, ADVANCE_TAX_RATE_COMPANY, PRESUMPTIVE_DEDUCTION_RATE, MUNICIPAL_ACCOM_TAX_RATE]) rates.add(r);
-  const taxSentences = sentencesOf(STABLE_KNOWLEDGE).filter(s => TAX_WORD.test(flat(s)));
+  const taxSentences = sentencesOf(withoutScale(STABLE_KNOWLEDGE)).filter(s => TAX_WORD.test(flat(s)));
   ok('βρέθηκαν προτάσεις φόρου για έλεγχο', taxSentences.length > 20);
   const found: string[] = [];
   for (const r of rates) {
@@ -55,11 +61,17 @@ const TAX_WORD = /φορ|συντελεστ|κλιμακ|ενφια|φπα|τε�
 
 // ── 2. ΚΑΝΕΝΑ ΟΡΙΟ ΚΛΙΜΑΚΙΟΥ ΜΕ ΕΥΡΩ ────────────────────────────────────────
 {
+  // Από τις 10/12/2026 η πρόταση βγαίνει από το `bracketsSentence` (guard-rental-brackets-prose).
+  // ΜΙΑ ΑΝΑΜΕΝΟΜΕΝΗ ΤΙΜΗ ΓΡΑΜΜΕΝΗ ΜΕ ΤΟ ΧΕΡΙ (αξιολόγηση #745): αλλιώς η δοκιμή
+  // ελέγχει τη συνάρτηση με τον εαυτό της. Πηγή: ν. 5246/2025, κλίμακα άρθρου 40
+  // για εισοδήματα από 1/1/2026 (RENTAL_TAX_BRACKETS_2026).
+  ok('η πρόταση της κλίμακας, όπως τη διαβάζει ο χρήστης', prose === '15% έως 12.000€, 25% έως 24.000€, 35% έως 36.000€ και 45% πάνω από αυτά');
+  ok(`κλίμακα ενοικίων 2026: ${prose}`, p.includes(prose));
   const bounds = new Set<number>();
   for (const b of [RENTAL_TAX_BRACKETS_2026, RENTAL_TAX_BRACKETS_2025, BUSINESS_INCOME_BRACKETS_2026])
     for (const x of b) { if (x.from > 0) bounds.add(x.from); if (Number.isFinite(x.to)) bounds.add(x.to); }
   // Μόνο σε προτάσεις φόρου: το «≥10.000€» του νόμου για το ξέπλυμα δεν είναι κλιμάκιο.
-  const taxText = sentencesOf(p).filter(s => TAX_WORD.test(flat(s))).join(' ');
+  const taxText = sentencesOf(withoutScale(p)).filter(s => TAX_WORD.test(flat(s))).join(' ');
   const hits = [...bounds].filter(n => new RegExp(`(?<![\\d.])${fn(n).replace('.', '\\.')}\\s?€`).test(taxText));
   ok(`κανένα όριο κλιμακίου στο πακέτο φόρου${hits.length ? `: ${hits.join(', ')}` : ''}`, hits.length === 0);
 }

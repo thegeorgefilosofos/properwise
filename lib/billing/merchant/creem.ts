@@ -38,7 +38,7 @@ import type {
   CheckoutResult, PortalResult, ChangeResult, ReadEvent, SubscriptionState,
   Revocation, ConfigDiagnosis,
 } from './port';
-import { PLAN_ORDER, BILLING_CYCLES, type PlanId, type BillingCycle } from '../plans';
+import { PLANS, SOLD_PAID_PLANS, REPRICED_BY_A4, BILLING_CYCLES, type PlanId, type BillingCycle } from '../plans';
 import { CREEM_LOGO } from './creemLogo';
 
 // ── ΟΙ ΜΕΤΑΒΛΗΤΕΣ, ΟΝΟΜΑΤΙΣΜΕΝΕΣ ΜΙΑ ΦΟΡΑ ────────────────────────────────
@@ -84,20 +84,30 @@ const productMap = (env: BillingEnv) => parseVariantMap(env[CREEM_PRODUCTS_ENV],
  * ο ιστότοπος έλεγε «ζωντανός» και το ένα πακέτο απαντούσε 502 στο ταμείο
  * (έλεγχος 27.09.2026, D5).
  */
+function sellable(variantId: string, v: { plan: PlanId; cycle: BillingCycle }, amounts: Map<string, number>): boolean {
+  const declared = amounts.get(variantId);
+  const expected = v.cycle === 'annual' ? PLANS[v.plan].priceAnnual : PLANS[v.plan].priceMonthly;
+  return declared === undefined ? !REPRICED_BY_A4.includes(v.plan) : Math.abs(declared - expected) <= 0.005;
+}
+
 function missingPairs(env: BillingEnv): string[] {
-  const { map } = productMap(env);
-  const have = new Set([...map.values()].map(v => `${v.plan}:${v.cycle}`));
+  const { map, amounts } = productMap(env);
+  // ΕΓΚΥΡΟ ΖΕΥΓΟΣ: υπάρχει προϊόν και, αν το πακέτο άλλαξε τιμή (A4), το προϊόν
+  // δηλώνει ΑΚΡΙΒΩΣ τη βασική τιμή του PLANS. Δηλωμένο ποσό που διαφωνεί
+  // αποκλείεται για κάθε πακέτο· ελλιπές αποκλείεται μόνο για όσα άλλαξαν τιμή,
+  // ώστε οι υπάρχουσες γραμμές των άλλων να μη σπάσουν το ταμείο.
+  const valid = new Set<string>();
+  for (const [variantId, v] of map) if (sellable(variantId, v, amounts)) valid.add(`${v.plan}:${v.cycle}`);
   const out: string[] = [];
-  for (const plan of PLAN_ORDER) {
-    if (plan === 'free') continue;
-    for (const cycle of BILLING_CYCLES) if (!have.has(`${plan}:${cycle}`)) out.push(`${plan}:${cycle}`);
+  for (const plan of SOLD_PAID_PLANS) {
+    for (const cycle of BILLING_CYCLES) if (!valid.has(`${plan}:${cycle}`)) out.push(`${plan}:${cycle}`);
   }
   return out;
 }
 
 function productFor(env: BillingEnv, plan: PlanId, cycle: BillingCycle): string {
-  const { map } = productMap(env);
-  for (const [id, v] of map) if (v.plan === plan && v.cycle === cycle) return id;
+  const { map, amounts } = productMap(env);
+  for (const [id, v] of map) if (v.plan === plan && v.cycle === cycle && sellable(id, v, amounts)) return id;
   return '';
 }
 
@@ -275,7 +285,7 @@ export const creemPort: MerchantPort = {
     if (error) return error;
     if (map.size === 0) return `Λείπει η μεταβλητή: ${CREEM_PRODUCTS_ENV}.`;
     const missing = missingPairs(env);
-    if (missing.length) return `Στο ${CREEM_PRODUCTS_ENV} λείπουν: ${missing.join(', ')}.`;
+    if (missing.length) return `Στο ${CREEM_PRODUCTS_ENV} λείπουν: ${missing.join(', ')}. Όσα πακέτα άλλαξαν τιμή (A4) θέλουν προϊόν με δηλωμένο ποσό, π.χ. prod_x:owner:monthly:4.99.`;
     // ΧΩΡΙΣ ΜΥΣΤΙΚΟ WEBHOOK ΔΕΝ ΠΟΥΛΑΜΕ (έλεγχος του PR 558, M3). Κάθε γεγονός θα
     // έπαιρνε 401: ο πελάτης θα πλήρωνε και το πακέτο του δεν θα άνοιγε ποτέ.
     if (!(env[CREEM_SECRET_ENV] || '').trim()) return `Λείπει η μεταβλητή: ${CREEM_SECRET_ENV}. Χωρίς αυτήν κάθε γεγονός του εμπόρου παίρνει 401.`;

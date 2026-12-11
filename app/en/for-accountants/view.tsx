@@ -218,14 +218,14 @@ export default function Page() {
           </ul>
 
           <H2 {...S.noa} />
-          <p className="lg-p">{`On the plans that include ${NOA}, from “${plan('solo')}” up, the owner asks about their own data: what is pending, how much went on maintenance, which tab something is on. ${NOA} answers from their properties, expenses and deadlines. ${AI_DISCLOSURE_EN}`}</p>
+          <p className="lg-p">{`On the plans that include ${NOA}, from “${plan('owner')}” up, the owner asks about their own data: what is pending, how much went on maintenance, which tab something is on. ${NOA} answers from their properties, expenses and deadlines. ${AI_DISCLOSURE_EN}`}</p>
           <p className="lg-p">{`For taxes, tax returns and accounting questions, ${NOA} explicitly refers the owner to an accountant or tax advisor; for legal questions, to a lawyer or notary. Tax amounts are indicative. For anything binding, the answer belongs to a professional, not to the app.`}</p>
 
           <H2 {...S.partner} />
           <p className="lg-p">With a professional account, clients are invited with a personal link. An account counts once it is activated, meaning the new owner has added a property and scanned a document.</p>
           <ul className="lg-ul">
             <li><strong style={strong}>Monthly target.</strong>{` If ${PRO_PAID_TARGET} accounts with a subscription to any plan are activated within the same calendar month, the accountant earns ${months(PRO_PAID_BONUS_MONTHS)} of “${plan('agency')}”. The reward is credited when claimed from the program screen.`}</li>
-            <li><strong style={strong}>Partner status.</strong>{` Hitting the target for ${countEn(STREAK_TARGET_MONTHS)} consecutive completed months brings partner status. It comes with ${months(PARTNER_WELCOME_MONTHS)} of “${PARTNER.fromOwner}” on “${plan('solo')}” or “${plan('owner')}”, otherwise ${months(PARTNER_WELCOME_MONTHS)} of “${PARTNER.otherwise}”.`}</li>
+            <li><strong style={strong}>Partner status.</strong>{` Hitting the target for ${countEn(STREAK_TARGET_MONTHS)} consecutive completed months brings partner status. It comes with ${months(PARTNER_WELCOME_MONTHS)} of “${PARTNER.fromOwner}” on “${plan('owner')}”, otherwise ${months(PARTNER_WELCOME_MONTHS)} of “${PARTNER.otherwise}”.`}</li>
             <li><strong style={strong}>From then on,</strong>{` every month that hits the target gives ${months(PARTNER_MONTHLY_FREE_MONTHS)} of subscription without charge, with priority access to new features.`}</li>
           </ul>
           <p className="lg-p">{`${words.compMonths}${words.partnerTarget ? ` ${words.partnerTarget}` : ''} The invited person starts with the ${TRIAL_DAYS}-day trial, like every new account; the link gives them no extra benefit.`}</p>

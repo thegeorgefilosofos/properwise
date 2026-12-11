@@ -16,7 +16,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { IDENTITY } from '@/lib/legal/identity';
-import { PLANS, PLAN_ORDER, normalizePlan, planForCount, annualPerMonth, type PlanId } from '@/lib/billing/plans';
+import { PLANS, PLAN_ORDER, SOLD_PLANS, normalizePlan, planForCount, annualPerMonth, type PlanId } from '@/lib/billing/plans';
 import { paidPlanForProfile } from '@/lib/billing/entitlements';
 import { T, feAuto, Btn, Modal } from '@/components/Theme';
 import { hy } from '@/components/Hyphen';
@@ -86,7 +86,7 @@ export default function UpgradeModal({ currentCount, planId, onClose, onManage }
         <Btn variant="primary" size="lg" onClick={onManage}>Δες τα πακέτα και αναβάθμισε</Btn>
       </>}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 12, paddingTop: 10, fontFamily: T.font.sans }}>
-          {PLAN_ORDER.map(id => {
+          {PLAN_ORDER.filter(id => SOLD_PLANS.includes(id)).map(id => {
             const p = PLANS[id as PlanId];
             const isRec = id === recommended;
             const isCurrent = id === current;
