@@ -674,7 +674,8 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
       </button>
     )}
   </>)
-  const newBtn = <span className="cal-new"><Btn variant="primary" onClick={()=>openNew()}><Plus size={15} aria-hidden="true"/><span className="cal-new-long">{C ? C.newEvent : 'Νέο γεγονός'}</span><span className="cal-new-short">{C ? C.newShort : 'Νέο'}</span></Btn></span>
+  // Στη σειρά των όψεων ΕΝΑ ύψος για όλα: T.h.lg, όσο το «⋯» και η ράγα των όψεων.
+  const newBtn = <span className="cal-new"><Btn variant="primary" size={narrow ? 'lg' : undefined} onClick={()=>openNew()}><Plus size={15} aria-hidden="true"/><span className="cal-new-long">{C ? C.newEvent : 'Νέο γεγονός'}</span><span className="cal-new-short">{C ? C.newShort : 'Νέο'}</span></Btn></span>
   const menuNode = (
         <div ref={menuRef} style={{ position:'relative' }}>
           <button ref={menuBtnRef} aria-label={C ? C.more : 'Περισσότερα'} aria-haspopup="menu" aria-expanded={showMenu} title={C ? C.more : 'Περισσότερα'} onClick={()=>setShowMenu(m=>!m)} style={{ width:T.h.lg, height:T.h.lg, borderRadius: T.radius.pill, border:'1px solid '+(showMenu?'var(--border-default)':'var(--border-subtle)'), background:showMenu?'var(--bg-elevated)':'var(--bg-surface)', cursor:'pointer', color:'var(--text-secondary)', display:'flex', alignItems:'center', justifyContent:'center' }}><MoreHorizontal size={18}/></button>

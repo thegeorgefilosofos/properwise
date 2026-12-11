@@ -26,7 +26,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSPrope
 import { T, Btn, IconBtn, LinkBtn, EmptyState, fe, feWhole } from '@/components/Theme';
 import { feSigned, grDate } from '@/lib/core/format';
 import { monthNom, monthShort, monthAcc } from '@/lib/core/months';
-import type { Forecast, ForecastGap, ForecastLine, ForecastMonth } from '@/lib/home/forecast12';
+import { labelledMonths, type Forecast, type ForecastGap, type ForecastLine, type ForecastMonth } from '@/lib/home/forecast12';
 import { track, PRODUCT_EVENTS, forecastProps } from '@/lib/analytics/events';
 import { InfoHint } from './InfoHint';
 import { useAppEn } from '@/lib/i18n/appEn';
@@ -93,6 +93,8 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
   const bodyId = useId();
   const firstWithLines = Math.max(0, months.findIndex(m => m.lines.length > 0 || m.gaps.length > 0));
   const [sel, setSel] = useState<number>(tightest?.index ?? firstWithLines);
+  // Στο τηλέφωνο: κάθε δεύτερος μήνας, πάντα ο κρίσιμος και ο επιλεγμένος.
+  const shownMonths = labelledMonths(months.length, tightest?.index, sel);
   const [table, setTable] = useState(false);
   const cardRef = useRef<HTMLElement>(null);
 
@@ -271,7 +273,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
             ο πιο σφιχτός μήνας λέγεται με κουκκίδα κάτω από το όνομά του. Η
             κλίμακα γράφεται αριστερά: πάνω η μεγαλύτερη εισροή, κάτω η μεγαλύτερη
             εκροή, στη μέση το μηδέν. */}
-        <figure className="fc-chart" role="img" tabIndex={0} aria-label={`${summary}${F ? F.chartTail : ' Ο πίνακας κάτω από το γράφημα έχει όλους τους μήνες.'}`}>
+        <figure className="fc-chart" role="img" aria-label={`${summary}${F ? F.chartTail : ' Ο πίνακας κάτω από το γράφημα έχει όλους τους μήνες.'}`}>
           {/* ═══ Η ΛΩΡΙΔΑ ΤΩΝ ΕΤΙΚΕΤΩΝ, ΠΑΝΩ ΑΠΟ ΤΟ ΓΡΑΦΗΜΑ (κύμα 1) ═════════════
               Ο κρίσιμος μήνας και το σήμερα γράφονται ΠΑΝΩ από τις στήλες, σε
               δική τους λωρίδα: μέσα στο γράφημα θα έπεφταν σε στήλες ή στη
@@ -334,7 +336,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
           <span aria-hidden />
           <div className="fc-labels" aria-hidden>
             {months.map((x, i) => (
-              <span key={x.ym} className="fc-lab" data-sel={i === sel ? '' : undefined}>
+              <span key={x.ym} className="fc-lab" data-sel={i === sel ? '' : undefined} data-quiet={shownMonths.has(i) ? undefined : ''}>
                 <span className="fc-lab-m">{mShort(x.month - 1)}</span>
                 <span className="fc-year">{(i === 0 || x.month === 1) ? x.year : '\u00a0'}</span>
               </span>
@@ -638,15 +640,13 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
      «Μαΐ Ιουν Ιουλ» κολλούσαν σε μία λέξη. Μένει κάθε δεύτερος μήνας, ο
      επιλεγμένος πάντα (με κρυμμένους τους γείτονές του, γιατί είναι έντονος) και
      το έτος όπου αλλάζει. */
-  /* ΚΑΘΕ ΜΗΝΑΣ ΜΕ ΤΟ ΟΝΟΜΑ ΤΟΥ, ΚΥΛΙΣΗ ΜΕΣΑ ΣΤΗΝ ΚΑΡΤΑ (επαναξιολόγηση PR 747).
-     Ηταν κάθε δεύτερος μήνας: «Ιαν.», κενό, «Μαρ.». Τώρα κάθε στήλη κρατά 28
-     εικονοστοιχεία, αρκετά για «Ιουλ.» και το γράφημα κυλά οριζόντια μέσα
-     στο δικό του κουτί· η κλίμακα μένει στη θέση της. Η σελίδα δεν κυλά. */
-  @media (max-width: 420px) {
-    .fc-chart { grid-template-columns: auto minmax(336px, 1fr); overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 4px; }
-    .fc-scale { position: sticky; left: 0; z-index: 3; background: var(--surface-raised); padding-right: 6px; margin-right: -6px; }
+  /* ΔΩΔΕΚΑ ΣΤΗΛΕΣ ΣΤΟ ΠΛΑΤΟΣ, ΧΩΡΙΣ ΚΥΛΙΣΗ (επαναξιολόγηση PR 747). Με κύλιση
+     ο κρίσιμος μήνας, η απάντηση της κάρτας, ξεκινούσε έξω από την οθόνη. Στο
+     τηλέφωνο γράφεται κάθε δεύτερος μήνας και ΠΑΝΤΑ ο κρίσιμος και ο επιλεγμένος,
+     με κρυμμένους τους γείτονές τους («labelledMonths»). */
+  @media (max-width: 620px) {
+    .fc-lab[data-quiet] .fc-lab-m { visibility: hidden; }
   }
-  .fc-chart:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       `}</style>
     </section>
   );

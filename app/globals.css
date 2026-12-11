@@ -8272,7 +8272,7 @@ h1, h2, h3, h4, details > summary, th, dt { text-wrap: balance; }
     align-items: center; gap: 10px !important;
   }
   /* Οι όψεις γεμίζουν τη σειρά· δίπλα τους το «Νέο» και το «⋯» (TabCalendar.tsx). */
-  .cal-toolbar > .cal-seg { grid-column: 1; }
+  .cal-toolbar > .cal-seg { grid-column: 1; height: var(--h-lg); box-sizing: border-box; }
   .cal-toolbar > .cal-tool-menu { display: flex; }
   .cal-toolbar > .cal-seg > button { flex: 1 1 0; justify-content: center; }
   .cal-toolbar > .cal-nav {

@@ -649,3 +649,19 @@ export function forecast12(input: ForecastInput): Forecast {
   const gapCount = gaps.length;
   return { months, tightest, basis, empty: monthsWithLines === 0 && gapCount === 0, monthsWithLines, gapCount };
 }
+
+/**
+ * ΠΟΙΟΙ ΜΗΝΕΣ ΓΡΑΦΟΝΤΑΙ ΚΑΤΩ ΑΠΟ ΤΟ ΓΡΑΦΗΜΑ ΣΤΟ ΤΗΛΕΦΩΝΟ (επαναξιολόγηση PR 747).
+ * Δώδεκα ετικέτες δεν χωρούν στα 320–620. Γράφεται πάντα ο κρίσιμος μήνας (η
+ * απάντηση της κάρτας) και ο επιλεγμένος, αν δεν είναι δίπλα στον κρίσιμο· από
+ * τους υπόλοιπους κάθε δεύτερος, όσοι δεν ακουμπούν ετικέτα. Καμία ετικέτα δίπλα
+ * σε άλλη: η στήλη είναι ~20 εικονοστοιχεία και η «Ιουλ.» θέλει περισσότερα.
+ */
+export function labelledMonths(n: number, tight: number | null | undefined, sel: number | null | undefined): Set<number> {
+  const out = new Set<number>();
+  const free = (i: number) => i >= 0 && i < n && !out.has(i - 1) && !out.has(i + 1);
+  if (tight != null && tight >= 0 && tight < n) out.add(tight);
+  if (sel != null && free(sel)) out.add(sel);
+  for (let i = 0; i < n; i += 2) if (!out.has(i) && free(i)) out.add(i);
+  return out;
+}
