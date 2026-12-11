@@ -21,6 +21,7 @@ import { failed } from '@/lib/core/dbError';
 import { photosKey, signMaintenancePhotos } from '@/lib/maintenance/photos';
 import { useLoad } from '@/app/hooks/useLoad';
 import { Toggle } from './UIComponents';
+import { confirmDialog } from '@/components/confirmBus';
 
 interface Req { id: string; title: string; description: string | null; contact: string | null; status: string; created_at: string; photos?: string[] | null; }
 
@@ -264,6 +265,25 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
     notifyOk('Νέος σύνδεσμος. Ο παλιός έπαψε να ισχύει· στείλε τον νέο στον ενοικιαστή.');
   };
 
+  // ΑΝΑΚΛΗΣΗ ΧΩΡΙΣ ΑΛΛΑΓΗ ΕΝΟΙΚΙΑΣΤΗ. Ο σύνδεσμος ταξιδεύει σε μηνύματα·
+  // όταν διαρρεύσει, ο παλιός πρέπει να σταματήσει να ανοίγει αμέσως. Νέο
+  // κουπόνι, ίδιος ενοικιαστής, ίδιος κωδικός PIN (lib/data/portal.ts, rotate).
+  const revoke = async () => {
+    if (!token) return;
+    if (!await confirmDialog({
+      title: 'Ανάκληση συνδέσμου;',
+      message: 'Ο τωρινός σύνδεσμος παύει να ανοίγει αμέσως. Ο νέος σύνδεσμος στέλνεται ξανά στον ενοικιαστή.',
+      confirmLabel: 'Ανάκληση', tone: 'negative',
+    })) return;
+    setBusy(true);
+    const t = newToken();
+    const { error } = await portalStore.rotate(supabase, propertyId, userId, t);
+    setBusy(false);
+    if (error) { notifyError(failed('Ο σύνδεσμος δεν ανακλήθηκε', error)); return; }
+    setToken(t); setCopied(false);
+    notifyOk('Ο παλιός σύνδεσμος ανακλήθηκε. Ο νέος είναι έτοιμος για αποστολή.');
+  };
+
   // Δεμένος σε ΑΛΛΟΝ από αυτόν που μένει τώρα: ο παλιός σύνδεσμος δείχνει σε
   // άνθρωπο που έφυγε. Χωρίς τρέχοντα ενοικιαστή δεν υπάρχει κρίση να γίνει.
   const staleLink = !!token && !!tenant && !!linkTenant && linkTenant !== tenant.id;
@@ -404,6 +424,7 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
                 <input aria-label="Σύνδεσμος πύλης" readOnly value={url} onFocus={e => e.currentTarget.select()} style={{ flex: 1, minWidth: 200, background: 'var(--bg-base)', border: '1px solid var(--border-default)', borderRadius: T.radius.xs, padding: '9px 12px', fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.mono, outline: 'none' }} />
                 <Btn variant="secondary" onClick={copy}>{copied ? 'Αντιγράφηκε' : 'Αντιγραφή'}</Btn>
                 <Btn variant="secondary" href={url} newTab>Άνοιγμα</Btn>
+                <Btn variant="ghost" onClick={() => { void revoke(); }} disabled={busy}>Ανάκληση</Btn>
               </div>
               {/* Ο,ΤΙ ΛΗΓΕΙ ΣΙΩΠΗΛΑ ΕΙΝΑΙ ΠΑΓΙΔΑ, ΑΚΟΜΗ ΚΙ ΟΤΑΝ ΑΝΑΝΕΩΝΕΤΑΙ
                   ΜΟΝΟ ΤΟΥ. Ο ιδιοκτήτης έχει δικαίωμα να ξέρει τι έχει δώσει

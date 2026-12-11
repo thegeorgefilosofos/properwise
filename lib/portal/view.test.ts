@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { payLink, groupIban, hasDue } from './view'
+import { payLink, groupIban, hasDue, splitAmount, dueState, overallState } from './view'
 import { PORTAL_EN } from '../i18n/en/recipients'
 
 let pass = 0, fail = 0
@@ -34,6 +34,32 @@ ok('η σελίδα δείχνει τις τετράδες', /groupIban\(/.test(
 ok('ποσό και μήνες: οφειλή', hasDue({ total_due: 650, due: [{}] }))
 ok('μηδέν: όχι', !hasDue({ total_due: 0, due: [{}] }))
 ok('χωρίς μήνες: όχι', !hasDue({ total_due: 650, due: [] }))
+
+// ── 3β. ΤΟ ΠΟΣΟ ΚΑΙ Η ΜΟΝΑΔΑ ─────────────────────────────────────────────
+// Το ψηφίο μεγάλο, το «€» μικρότερο και πιο ανοιχτό, όπως στην αρχική. Το
+// κείμενο έρχεται πάντα από τον μορφοποιητή (feAuto, fmtFor('en').fe).
+{
+  const el = splitAmount('1.300,00€')
+  ok('ελληνικά: μονάδα δεξιά', el.figure === '1.300,00' && el.unit === '€' && el.before === false)
+  const en = splitAmount('€1,300.00')
+  ok('αγγλικά: μονάδα αριστερά', en.figure === '1,300.00' && en.unit === '€' && en.before === true)
+  const sp = splitAmount('922,30 €')
+  ok('με κενό: χωρίς κενό στο ψηφίο', sp.figure === '922,30' && sp.unit === '€')
+  const no = splitAmount('Χωρίς ποσό')
+  ok('χωρίς μονάδα: όλο ψηφίο', no.figure === 'Χωρίς ποσό' && no.unit === '')
+}
+
+// ── 3γ. Η ΚΑΤΑΣΤΑΣΗ ΚΑΘΕ ΔΟΣΗΣ ΚΑΙ ΟΛΗΣ ΤΗΣ ΟΦΕΙΛΗΣ ─────────────────────────
+{
+  const T0 = '2026-12-11'
+  ok('δηλωμένη: declared', dueState({ declared: true, due_date: '2026-11-01' }, T0) === 'declared')
+  ok('πέρασε η προθεσμία: late', dueState({ declared: false, due_date: '2026-12-10' }, T0) === 'late')
+  ok('σήμερα λήγει: ακόμη due', dueState({ declared: false, due_date: T0 }, T0) === 'due')
+  ok('χωρίς ημερομηνία: due', dueState({ declared: false, due_date: null }, T0) === 'due')
+  ok('μία καθυστερεί: όλη late', overallState([{ declared: false, due_date: '2026-11-01' }, { declared: false, due_date: '2026-12-21' }], T0) === 'late')
+  ok('όλες δηλωμένες: declared', overallState([{ declared: true, due_date: '2026-11-01' }, { declared: true, due_date: null }], T0) === 'declared')
+  ok('καμία δόση: null', overallState([], T0) === null)
+}
 
 // ── 4. Η ΣΕΙΡΑ ΣΤΗ ΣΕΛΙΔΑ ───────────────────────────────────────────────────
 // Ποιο σπίτι, πόσα και πώς, αίτημα· η μίσθωση για αναφορά τελευταία.
