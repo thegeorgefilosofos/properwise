@@ -45,7 +45,8 @@ import { fpRate } from '@/lib/core/format';
 import { downloadXlsx } from '@/app/dashboard/components/sheets';
 import { PortalBar, PortalTitle, portalWrap, portalYears } from '../Chrome';
 import { declarationYear } from '@/lib/core/declarationYear';
-import { linkLoad, LINK_SAY } from '@/lib/portal/linkLoad';
+import { linkLoad, LINK_SAY, isRateLimited, rateLimitScope } from '@/lib/portal/linkLoad';
+import { PORTAL_LOG_NOTICE } from '@/lib/data/accountantLink';
 import { clientData } from '@/lib/data/accountant';
 import { athensToday } from '@/lib/core/time';
 import {
@@ -89,7 +90,7 @@ export default function AccountantPortal() {
   // `tries` και η παλιά αποτυχία παύει να είναι φρέσκια, οπότε η οθόνη δείχνει
   // «Φόρτωση…» ως την επόμενη απάντηση αντί να μένει στο ίδιο μήνυμα.
   const [tries, setTries] = useState(0);
-  const [result, setResult] = useState<{ year: number; tries: number; data: PortalData | null; failed: boolean; secondStep?: boolean } | null>(null);
+  const [result, setResult] = useState<{ year: number; tries: number; data: PortalData | null; failed: boolean; secondStep?: boolean; limited?: 'link' | 'bad' } | null>(null);
 
   // ΤΟ ΑΝΟΙΓΜΑ ΓΡΑΦΕΤΑΙ ΣΤΟ ΙΣΤΟΡΙΚΟ, ΜΙΑ ΦΟΡΑ ΑΝΑ ΕΠΙΣΚΕΨΗ. Ο υπεύθυνος του
   // γραφείου και ο ιδιοκτήτης βλέπουν ποιος άνοιξε ποιον φάκελο και πότε· και
@@ -114,6 +115,15 @@ export default function AccountantPortal() {
       // κάρτα: μια στιγμή χωρίς δίκτυο ή μια βάση που δεν απάντησε έλεγε στον
       // λογιστή ότι ο σύνδεσμος ανακλήθηκε. Εκείνος τηλεφωνούσε στον ιδιοκτήτη,
       // ο ιδιοκτήτης περιέστρεφε τον σύνδεσμο και ο παλιός πέθαινε στ' αλήθεια.
+      // ΤΟ ΟΡΙΟ ΡΥΘΜΟΥ ΔΕΝ ΕΙΝΑΙ ΔΕΔΟΜΕΝΑ (20261211100000). Η βάση απαντά
+      // `{ rate_limited: true }` όταν ο σύνδεσμος άνοιξε πολλές φορές σε λίγο
+      // χρόνο· διαβασμένο ως κατάσταση θα έδειχνε χρήση χωρίς ακίνητα.
+      // Δύο όρια: του ενεργού συνδέσμου (`link`) και το κοινό των άκυρων
+      // (`bad`), όπου η βάση δεν ξέρει αν ο σύνδεσμος ισχύει.
+      if (!res.error && isRateLimited(res.data)) {
+        setResult({ year, tries, data: null, failed: false, limited: rateLimitScope(res.data) ?? 'bad' });
+        return;
+      }
       const got = linkLoad(res);
       setResult({ year, tries, data: got === 'ok' ? (res.data as PortalData) : null, failed: got === 'offline' });
     });
@@ -154,8 +164,8 @@ export default function AccountantPortal() {
   }, [supabase, token, ownerId]);
 
   const fresh = result && result.year === year && result.tries === tries ? result : null;
-  const state: 'loading' | 'ok' | 'notfound' | 'failed' | 'secondStep' =
-    !fresh ? 'loading' : fresh.secondStep ? 'secondStep' : fresh.failed ? 'failed' : fresh.data ? 'ok' : 'notfound';
+  const state: 'loading' | 'ok' | 'notfound' | 'failed' | 'secondStep' | 'limited' =
+    !fresh ? 'loading' : fresh.secondStep ? 'secondStep' : fresh.limited ? 'limited' : fresh.failed ? 'failed' : fresh.data ? 'ok' : 'notfound';
   const data = fresh?.data ?? null;
 
   const props = useMemo(() => data?.properties || [], [data]);
@@ -236,6 +246,17 @@ export default function AccountantPortal() {
               {LINK_SAY.offlineBody}
             </div>
             <Btn variant="primary" onClick={() => setTries(t => t + 1)}>{LINK_SAY.retry}</Btn>
+          </Card>
+        )}
+
+        {state === 'limited' && (
+          <Card style={{ marginTop: 32, textAlign: 'center' }}>
+            <div style={{ ...TT.h2, marginBottom: 6 }}>{fresh?.limited === 'link' ? LINK_SAY.limitedTitle : LINK_SAY.limitedBadTitle}</div>
+            {/* Χωρίς κουμπί επανάληψης: το όριο λύνεται μόνο του σε λίγα λεπτά
+                και ένα κουμπί θα καλούσε σε περισσότερες κλήσεις μέσα στο ίδιο παράθυρο. */}
+            <div style={{ ...TT.body, color: 'var(--text-tertiary)', maxWidth: 460, margin: '0 auto' }}>
+              {fresh?.limited === 'link' ? LINK_SAY.limitedBody : LINK_SAY.limitedBadBody}
+            </div>
           </Card>
         )}
 
@@ -448,7 +469,13 @@ export default function AccountantPortal() {
               <div style={{ ...meta, marginTop: 4 }}>Χρειάζεται δικός σου λογαριασμός, μία φορά. Εκεί κατεβάζεις και τον φάκελο που σου στέλνει ο πελάτης, με τη σύγκριση του Ε2 με την ΑΑΔΕ.</div>
             </div>
 
-            <div style={{ ...meta, textAlign: 'center', marginTop: 16 }}>
+            {/* Ο ΕΠΙΣΚΕΠΤΗΣ ΤΟ ΜΑΘΑΙΝΕΙ (20261211100000). Το άνοιγμα του συνδέσμου
+                γράφεται στο ιστορικό του ιδιοκτήτη· μόνο στον σύνδεσμο, όχι στο
+                μέλος γραφείου, που γράφεται στο firm_access_log. */}
+            {!ownerId && (
+              <div style={{ ...meta, textAlign: 'center', marginTop: 16 }}>{PORTAL_LOG_NOTICE}</div>
+            )}
+            <div style={{ ...meta, textAlign: 'center', marginTop: ownerId ? 16 : 4 }}>
               Με το PROPERWISE · μόνο για ανάγνωση · <a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-secondary)' }}>Απόρρητο</a>
             </div>
           </>

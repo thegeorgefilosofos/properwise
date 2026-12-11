@@ -5175,6 +5175,12 @@ body { hyphens: none; }
 summary::-webkit-details-marker { display: none; }
 summary::marker { content: ""; }
 
+/* Τα ανοίγματα του συνδέσμου λογιστή (TabSettings, AccountantOpens): ο δείκτης
+   κρύβεται από πάνω, οπότε η σύνοψη φέρει δικό της βέλος που γυρίζει ανοιχτή. */
+details.po-opens > summary .po-opens-chev { transition: transform .18s; flex-shrink: 0; }
+details.po-opens[open] > summary .po-opens-chev { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { details.po-opens > summary .po-opens-chev { transition: none; } }
+
 /* Εκκρεμότητες: διακριτικό animation ολοκλήρωσης εργασίας (Google Tasks-like) */
 @keyframes taskCheckPop {
   0%   { transform: scale(0.6); }
