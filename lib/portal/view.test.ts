@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { payLink, groupIban, hasDue } from './view'
+import { payLink, groupIban, hasDue, splitAmount, dueState, overallState } from './view'
 import { PORTAL_EN } from '../i18n/en/recipients'
 
 let pass = 0, fail = 0
@@ -35,17 +35,52 @@ ok('ποσό και μήνες: οφειλή', hasDue({ total_due: 650, due: [{}
 ok('μηδέν: όχι', !hasDue({ total_due: 0, due: [{}] }))
 ok('χωρίς μήνες: όχι', !hasDue({ total_due: 650, due: [] }))
 
+// ── 3β. ΤΟ ΠΟΣΟ ΚΑΙ Η ΜΟΝΑΔΑ ─────────────────────────────────────────────
+// Το ψηφίο μεγάλο, το «€» μικρότερο και πιο ανοιχτό, όπως στην αρχική. Το
+// κείμενο έρχεται πάντα από τον μορφοποιητή (feAuto, fmtFor('en').fe).
+{
+  const el = splitAmount('1.300,00€')
+  ok('ελληνικά: μονάδα δεξιά', el.figure === '1.300,00' && el.unit === '€' && el.before === false)
+  const en = splitAmount('€1,300.00')
+  ok('αγγλικά: μονάδα αριστερά', en.figure === '1,300.00' && en.unit === '€' && en.before === true)
+  const sp = splitAmount('922,30 €')
+  ok('με κενό: χωρίς κενό στο ψηφίο', sp.figure === '922,30' && sp.unit === '€')
+  const no = splitAmount('Χωρίς ποσό')
+  ok('χωρίς μονάδα: όλο ψηφίο', no.figure === 'Χωρίς ποσό' && no.unit === '')
+}
+
+// ── 3γ. Η ΚΑΤΑΣΤΑΣΗ ΚΑΘΕ ΔΟΣΗΣ ΚΑΙ ΟΛΗΣ ΤΗΣ ΟΦΕΙΛΗΣ ─────────────────────────
+{
+  const T0 = '2026-12-11'
+  ok('δηλωμένη: declared', dueState({ declared: true, due_date: '2026-11-01' }, T0) === 'declared')
+  ok('πέρασε η προθεσμία: late', dueState({ declared: false, due_date: '2026-12-10' }, T0) === 'late')
+  ok('σήμερα λήγει: ακόμη due', dueState({ declared: false, due_date: T0 }, T0) === 'due')
+  ok('χωρίς ημερομηνία: due', dueState({ declared: false, due_date: null }, T0) === 'due')
+  ok('μία καθυστερεί: όλη late', overallState([{ declared: false, due_date: '2026-11-01' }, { declared: false, due_date: '2026-12-21' }], T0) === 'late')
+  ok('όλες δηλωμένες: declared', overallState([{ declared: true, due_date: '2026-11-01' }, { declared: true, due_date: null }], T0) === 'declared')
+  ok('καμία δόση: null', overallState([], T0) === null)
+}
+
 // ── 4. Η ΣΕΙΡΑ ΣΤΗ ΣΕΛΙΔΑ ───────────────────────────────────────────────────
-// Ποιο σπίτι, πόσα και πώς, αίτημα· η μίσθωση για αναφορά τελευταία.
-const PORTAL_ORDER = ['place', 'money', 'request', 'lease']
+// Ποιο σπίτι, πόσα με το «Πλήρωσα», πώς πληρώνεται, αίτημα· η μίσθωση για
+// αναφορά τελευταία. Οι κάρτες ορίζονται με αυτή τη σειρά και το `order` τους
+// (1 ως 4) κρατά την ίδια σειρά στο κινητό, όπου οι στήλες γίνονται `contents`.
+const CARD_ORDER = ['money', 'pay', 'request', 'lease']
 const at = (id: string) => src.indexOf(`data-section="${id}"`)
-const marks = PORTAL_ORDER.map(at)
-ok('κάθε ενότητα σημαδεμένη στη σελίδα', marks.every(i => i > 0))
-ok('η σελίδα ακολουθεί τη σειρά', marks.every((v, i) => i === 0 || v > marks[i - 1]))
-// Το «Πληρωμή τώρα» πριν από το «Πλήρωσα»: πρώτα πληρώνεις, μετά δηλώνεις.
-const pay = src.indexOf("'Πληρωμή τώρα'") > 0 ? src.indexOf("'Πληρωμή τώρα'") : src.indexOf('Πληρωμή τώρα')
-ok('πρώτα «Πληρωμή τώρα», μετά «Πλήρωσα»', pay > 0 && pay < src.indexOf("'Πλήρωσα'"))
-ok('το «Πλήρωσε ενοίκιο» πριν από το «Πλήρωσα»', src.indexOf('<PayRent') > 0 && src.indexOf('<PayRent') < src.indexOf("'Πλήρωσα'"))
+const marks = CARD_ORDER.map(at)
+ok('κάθε ενότητα σημαδεμένη στη σελίδα', marks.every(i => i > 0) && at('place') > 0)
+ok('οι κάρτες ορίζονται με τη σειρά', marks.every((v, i) => i === 0 || v > marks[i - 1]))
+ok('η σειρά του κινητού από το order', CARD_ORDER.every((id, i) => new RegExp(`data-section="${id}"[^>]*order: ${i + 1}`).test(src)))
+ok('το σπίτι πριν από το πλέγμα', at('place') < src.indexOf('className="tp-grid"'))
+// ΤΟ «ΠΛΗΡΩΣΑ» ΔΕΝ ΘΑΒΕΤΑΙ ΚΑΤΩ ΑΠΟ QR ΚΑΙ ΤΕΣΣΕΡΙΣ ΓΡΑΜΜΕΣ ΑΝΤΙΓΡΑΦΗΣ
+// (αξιολόγηση σχεδίασης, 11/12/2026). Ζει στην κάρτα της οφειλής, κάτω από
+// το ποσό· τα στοιχεία πληρωμής είναι η επόμενη κάρτα, ένα πάτημα μακριά.
+const moneyCard = src.slice(at('money'), at('pay'))
+ok('το «Πλήρωσα» στην κάρτα της οφειλής', src.indexOf("'Πλήρωσα'") < at('pay') && /actions\(only, true\)/.test(moneyCard) && /actions\(item, /.test(moneyCard))
+ok('το «Πληρωμή τώρα» στην κάρτα πληρωμής', src.indexOf("'Πληρωμή τώρα'") > at('pay') && src.indexOf("'Πληρωμή τώρα'") < at('request'))
+ok('το «Πλήρωσε ενοίκιο» στην κάρτα πληρωμής', src.indexOf('<PayRent') > at('pay') && src.indexOf('<PayRent') < at('request'))
+ok('«Πλήρωσα» κύριο, «Στοιχεία πληρωμής» δεύτερο', /variant=\{lead \? 'primary' : 'secondary'\}/.test(src) && /variant="secondary" onClick=\{\(\) => showPay/.test(src))
+ok('χωρίς οφειλή γράφεται «Καμία οφειλή» και το μηδέν', /'Καμία οφειλή'/.test(src) && /bigAmount\(due \? data\.total_due : 0\)/.test(src))
 ok('ένας τρόπος πληρωμής, όχι δύο αντίγραφα', (src.match(/payNowNote/g) || []).length === 1)
 
 // ── 5. ΔΕΥΤΕΡΟ ΑΙΤΗΜΑ ──────────────────────────────────────────────────────
