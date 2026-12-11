@@ -82,8 +82,9 @@ const STYLES = `
 .tp-months { margin-top: 20px; border-top: 1px solid var(--border-subtle); }
 .tp-month { padding: 14px 0; border-bottom: 1px solid var(--border-subtle); }
 .tp-month:last-child { border-bottom: none; padding-bottom: 0; }
-.tp-mhead { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+.tp-mhead { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 .tp-mname { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 15px; font-weight: 600; }
+.tp-mmeta { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; margin-top: 6px; font-size: 12px; color: var(--text-secondary); }
 .tp-mact { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .tp-field { width: 100%; box-sizing: border-box; background: var(--bg-base); border: 1px solid var(--border-control); border-radius: ${T.radius.xs}px; padding: 10px 14px; color: var(--text-primary); font-size: 16px; font-family: inherit; }
 .tp-label { display: block; margin-bottom: 8px; font-size: 14px; line-height: 1.3; font-weight: 600; color: var(--text-secondary); }
@@ -526,12 +527,13 @@ export default function TenantPortal() {
                           const st = dueState(item, today);
                           return (
                             <div key={item.id} className="tp-month">
+                              {/* Μήνας αριστερά, ποσό δεξιά· από κάτω κατάσταση και λήξη. Με
+                                  μία δόση, ποσό και λήξη τα λέει ήδη η κεφαλίδα. */}
                               <div className="tp-mhead">
-                                <span className="tp-mname">{monthOf(item.month, item.year)} {many && chip(st)}</span>
-                                {/* Με πολλές δόσεις, ποσό και λήξη ανά μήνα· με μία τα λέει ήδη η κεφαλίδα. */}
-                                {many && <span className="tp-num" style={{ fontSize: 15, fontWeight: 600 }}>{money(item.amount)}</span>}
+                                <span className="tp-mname">{monthOf(item.month, item.year)}</span>
+                                {many && <span className="tp-num" style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap' }}>{money(item.amount)}</span>}
                               </div>
-                              {many && <div className="tp-note" style={{ fontSize: 12, marginTop: 2 }}>{E ? E.dueBy : 'Λήξη'} {day(item.due_date)}</div>}
+                              {many && <div className="tp-mmeta">{chip(st)}<span>{E ? E.dueBy : 'Λήξη'} {day(item.due_date)}</span></div>}
                               <div className="tp-mact">
                                 {item.declared ? (
                                   <span className="tp-note">{E ? E.declared : 'Περιμένει επιβεβαίωση από τον ιδιοκτήτη.'}</span>
