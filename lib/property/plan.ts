@@ -40,7 +40,7 @@
 
 import { annuityMonthly, totalInterest, SPITI_MOU, spitiMouOpen } from '@/lib/loans/recommend';
 import { athensToday } from '@/lib/core/time';
-import { feWhole, grDate } from '@/lib/core/format';
+import { fe, feWhole, grDate } from '@/lib/core/format';
 import { RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_FROM, RENO_39B_TO, RENO_39B_KYA_NOTE } from '@/lib/accounting/renovation39b';
 import { transferCosts } from '@/lib/accounting/transfer';
 import { ANAK_KYA, ANAK_RATES_TEXT, ANAK_CAP_TEXT, ANAK_SCOPE_TEXT, ANAK_OBLIGATION_TEXT, ANAK_STATUS_TEXT, ANAK_HREF, ANAK_CLOSED_ON } from '@/lib/accounting/anakainisi2026';
@@ -1119,6 +1119,23 @@ export function vacancyCost(i: VacancyCostInput): VacancyCost {
     + 12 * num(i.commonMonthly) + 12 * num(i.utilitiesMonthly));
   const monthly = cents(parts.reduce((s, p) => s + p.monthly, 0));
   return { monthly, yearly, parts };
+}
+
+/**
+ * Ο ΚΕΝΟΣ ΜΗΝΑΣ ΟΛΟΚΛΗΡΟΣ (κύμα 1): το ενοίκιο που δεν μπαίνει συν τα πάγια
+ * που φεύγουν. Ως τώρα η οθόνη έλεγε μόνο τα πάγια και σημείωνε ότι «το
+ * ενοίκιο είναι άλλη συζήτηση»· για την απόφαση «περιμένω ή ρίχνω την τιμή»
+ * είναι η ίδια συζήτηση. Το ενοίκιο είναι ο στόχος του ακινήτου (`target_rent`).
+ */
+export function vacancyMonth(fixed: VacancyCost, targetRent: number | null | undefined): VacancyCost & { rent: number; line: string | null } {
+  const rent = cents(num(targetRent));
+  return {
+    ...fixed,
+    rent,
+    monthly: cents(rent + fixed.monthly),
+    yearly: cents(12 * rent + fixed.yearly),
+    line: rent > 0 ? `Χαμένο ενοίκιο ${fe(rent)} + πάγια ${fe(fixed.monthly)}` : null,
+  };
 }
 
 /** Ό,τι ξέρει ήδη η εφαρμογή για το ακίνητο, από τις ίδιες πηγές με την Επισκόπηση. */

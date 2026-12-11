@@ -97,7 +97,10 @@ const WORDS = {
     inbox: (n: number) => n === 1 ? '1 έγγραφο περιμένει στα Εισερχόμενα' : `${n} έγγραφα περιμένουν στα Εισερχόμενα`,
   },
   en: {
-    year: (y: number, _h: string, left: number) => `Your ${y}: ${left} ${left === 1 ? 'step' : 'steps'} to your accountant`,
+    // Με πολλά ακίνητα μετρά ακίνητα, όπως ο μετρητής (lib/accounting/yearReady, κύμα 1).
+    year: (y: number, _h: string, left: number, props?: { ready: number; total: number }) => (props && props.total > 1
+      ? `Your ${y}: ${props.ready} of ${props.total} properties ready for your accountant`
+      : `Your ${y}: ${left} ${left === 1 ? 'step' : 'steps'} to your accountant`),
     rent: (t: RentTap, name: string) => `${MONTHS_EN[t.month - 1] ?? ''} rent · ${name}`.trim(),
     rentDetail: (t: RentTap) => `${fe(t.amount)}, not marked as paid yet`,
     due: (d: number | null) => dueTextEn(d) ?? '',
@@ -112,13 +115,13 @@ export function weeklyDigestItems(i: WeeklyInput): WeeklyItem[] {
   const out: WeeklyItem[] = [];
 
   // ── Η χρονιά ─────────────────────────────────────────────────────────────
-  // Χωρίς ακίνητο ο μετρητής λέει «Πρόσθεσε το πρώτο σου ακίνητο»: δεν είναι
+  // Χωρίς ακίνητο ο μετρητής λέει «Πρόσθεσε το πρώτο ακίνητο»: δεν είναι
   // εκκρεμότητα της εβδομάδας, είναι η αρχή της εφαρμογής.
   const r = i.year?.ready;
   if (i.year && r && !r.ready && r.total > 0 && r.items.length) {
     out.push({
       section: 'year',
-      title: i.lang === 'el' ? WORDS.el.year(i.year.year, r.headline) : WORDS.en.year(i.year.year, r.headline, r.total - r.done),
+      title: i.lang === 'el' ? WORDS.el.year(i.year.year, r.headline) : WORDS.en.year(i.year.year, r.headline, r.total - r.done, { ready: r.propsReady, total: r.propsTotal }),
       // Τα βήματα ονομαστικά μόνο στα ελληνικά: εκεί τα γράφει ο μετρητής.
       ...(i.lang === 'el' ? { detail: r.items.map(x => x.label).join(' · ') } : {}),
       // ΜΙΑ ΓΡΑΜΜΗ, ΕΝΑΣ ΣΥΝΔΕΣΜΟΣ: Η ΧΡΟΝΙΑ. Τα βήματα είναι η λεπτομέρεια της

@@ -131,6 +131,11 @@ const READY_EN: YearReadyEn = {
   mydata: 'Connect myDATA, AADE’s electronic books, through your accountant',
   ready: year => `Your ${year} is ready for your accountant`,
   steps: n => `${count(n, 'step', 'steps')} to your accountant`,
+  props: (x, n, common) => `${f.fn(x)} of ${props(n)} ready for your accountant${common ? ` · ${count(common, 'shared step', 'shared steps')}` : ''}`,
+  addRentShort: 'Add the rent',
+  monthsUnpaidShort: n => `${count(n, 'month', 'months')} with no rent recorded`,
+  e9Short: 'Bring in form E9: the ATAK is missing',
+  commonGroup: 'For all properties',
 };
 
 type LockState = 'open' | 'locked' | 'drift' | 'unknown';

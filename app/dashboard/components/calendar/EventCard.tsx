@@ -136,7 +136,7 @@ export function EventCard({ event, onToggleStatus, onEdit, onDelete, selected, o
   const accentBar = overdue?'var(--accent)':`color-mix(in srgb, ${cat.color} 50%, transparent)`
 
   return (
-    <div className="cal-ev" style={{ display:'flex', alignItems:'flex-start', gap: 12, padding:'12px 15px',
+    <div className="cal-ev" style={{ display:'flex', alignItems:'flex-start', flexWrap:'wrap', gap: 12, padding:'12px 15px',
       background: selected?'var(--accent-dim)':done?'var(--bg-elevated)':'var(--bg-surface)',
       border:`1px solid ${selected?'var(--border-accent)':'var(--border-subtle)'}`,
       borderLeft:`${overdue?4:3}px solid ${accentBar}`,
@@ -159,7 +159,11 @@ export function EventCard({ event, onToggleStatus, onEdit, onDelete, selected, o
           {done&&<Check size={9} color="var(--accent-text)"/>}
         </button>
       )}
-      <div style={{ flex:1, minWidth:0 }}>
+      {/* ΣΤΑ 320 Η ΣΤΗΛΗ ΤΗΣ ΗΜΕΡΟΜΗΝΙΑΣ ΠΕΦΤΕΙ ΣΤΗΝ ΕΠΟΜΕΝΗ ΣΕΙΡΑ (κύμα 1): η
+          κατηγορία «Λογαριασμοί» έπεφτε πάνω στο «Πριν από 57 ημέρες» (σάρωση
+          συγκρούσεων). Ο τίτλος κρατά τουλάχιστον 140 και ό,τι δεν χωρά δίπλα του
+          τυλίγει, δεξιά στοιχισμένο. */}
+      <div style={{ flex:'1 1 140px', minWidth:0 }}>
         <div style={{ display:'flex', alignItems:'center', gap: 8, marginBottom: 4 }}>
           {/* Η ΑΠΟΚΟΠΗ ΕΙΝΑΙ ΑΠΟΦΑΣΗ ΚΑΙ ΓΡΑΦΕΤΑΙ ΩΣ ΤΕΤΟΙΑ. Οι τέσσερις ιδιότητες
               ήταν γραμμένες στο χέρι και έκαναν ΑΚΡΙΒΩΣ ό,τι κάνει το `.po-elide`,
@@ -220,8 +224,8 @@ export function EventCard({ event, onToggleStatus, onEdit, onDelete, selected, o
           από τίτλο και κατηγορία, με το κουμπί μόνο του στη γωνία. Τώρα
           κάθεται δεξιά από την ημερομηνία, στην ίδια σειρά και τα αρνητικά
           περιθώρια κρατούν τη ζώνη αφής χωρίς να μεγαλώνουν την κάρτα. */}
-      <div style={{ display:'flex', alignItems:'flex-start', gap: 4, flexShrink:0 }}>
-      <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap: 4, paddingTop: 2 }}>
+      <div className="cal-ev-side" style={{ display:'flex', alignItems:'flex-start', gap: 4, flexShrink:0, marginLeft:'auto' }}>
+      <div className="cal-ev-when" style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap: 4, paddingTop: 2 }}>
         {/* Το βάρος κάνει τη δουλειά που έκανε το χρώμα: εκπρόθεσμο και σημερινό
             διαβάζονται πιο έντονα, τα υπόλοιπα υποχωρούν. */}
         {/* ΤΟ ΕΚΠΡΟΘΕΣΜΟ ΛΕΓΕΤΑΙ ΜΕ ΤΗ ΛΕΞΗ ΤΟΥ. Εγραφε μόνο «πριν 7 ημέρες»,
