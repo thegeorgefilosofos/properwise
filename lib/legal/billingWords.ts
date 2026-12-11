@@ -560,7 +560,7 @@ const NOT_LIVE: Omit<BillingWords, 'live' | 'saleClosedReason' | 'seller'> = {
   lapsedRetentionShort: KEPT_UNTIL_YOU_DELETE,
   pricingNotice: {
     title: 'Οι συνδρομές δεν έχουν ανοίξει ακόμη.',
-    body: `Σήμερα ξεκινάς με τη δοκιμή των ${TRIAL_DAYS} ημερών, χωρίς κάρτα και χωρίς χρέωση. Πριν από οποιαδήποτε χρέωση θα σου ζητηθεί ρητά μέσο πληρωμής.`,
+    body: `Σήμερα κάθε λογαριασμός ξεκινά με δοκιμή ${TRIAL_DAYS} ημερών, χωρίς κάρτα και χωρίς χρέωση. Πριν από οποιαδήποτε χρέωση ζητείται ρητά μέσο πληρωμής.`,
   },
   contractSteps:
     'Τα βήματα είναι τρία: συμπληρώνεις τη φόρμα εγγραφής και διαλέγεις πακέτο, επιβεβαιώνεις τη διεύθυνση email σου και ο λογαριασμός ενεργοποιείται. Η σύμβαση καταρτίζεται με την ενεργοποίηση.',
@@ -746,7 +746,7 @@ const NOT_LIVE_EN: Omit<BillingWords, 'live' | 'saleClosedReason' | 'seller'> = 
   lapsedRetentionShort: KEPT_UNTIL_YOU_DELETE_EN,
   pricingNotice: {
     title: 'Subscriptions are not open yet.',
-    body: `Today you start with the ${TRIAL_DAYS}-day trial, with no card and no charge. Before any charge, you will be asked explicitly for a payment method.`,
+    body: `Every account starts with a ${TRIAL_DAYS}-day trial, with no card and no charge. A payment method is requested before any charge.`,
   },
   contractSteps:
     'There are three steps: you complete the sign-up form and choose a plan, you confirm your email address, and the account is activated. The contract is concluded on activation.',

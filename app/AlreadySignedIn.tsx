@@ -3,7 +3,6 @@ import Link from 'next/link'
 import { T } from '@/components/tokens'
 import { Btn } from '@/components/ThemeCore'
 import { hy } from '@/components/Hyphen'
-import { BackLink } from './BackLink'
 import { HOME } from '@/lib/auth/redirect'
 import { useAuthEn } from '@/lib/i18n/authEn'
 
@@ -34,13 +33,12 @@ export default function AlreadySignedIn({
   next?: string
 }) {
   const home = next === HOME
-  const E = useAuthEn()?.signedIn, en = !!E
+  const E = useAuthEn()?.signedIn
   const enBody = E?.body(home, mode === 'signup')
   return (
     <div>
-      <BackLink home locale={en ? 'en' : 'el'} />
       <h1 style={{ fontSize: 28, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.035em', margin: '0 0 8px' }}>
-        {E ? E.title : 'Έχεις ήδη συνδεθεί'}
+        {E ? E.title : 'Ενεργή σύνδεση'}
       </h1>
       {/* ΤΡΕΙΣ ΓΡΑΜΜΕΣ ΜΕ ΡΙΓΜΕΝΗ ΔΕΞΙΑ ΑΚΡΗ, ΣΕ ΣΤΗΛΗ 400 — το `maxWidth: 400`
           της Σύνδεσης και της Εγγραφής που καλούν αυτή την κατάσταση. Μέτρο ~61
@@ -51,13 +49,13 @@ export default function AlreadySignedIn({
       {E && enBody ? <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.55, margin: '0 0 28px', textWrap: 'pretty' }}>
         {enBody[0]}<strong style={{ color: 'var(--text-primary)' }}>{email}</strong>{enBody[1]}
       </p> : <p className="po-just" style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.55, margin: '0 0 28px' }}>
-        {hy(<>Ο λογαριασμός <strong style={{ color: 'var(--text-primary)' }}>{email}</strong> είναι ενεργός σε αυτή τη συσκευή. Μπορείς να συνεχίσεις {home ? 'στον πίνακά σου' : 'εκεί που πήγαινες'}{mode === 'signup'
-          ? ' ή, αν θέλεις, να αποσυνδεθείς για να δημιουργήσεις νέο λογαριασμό'
-          : ' ή να αποσυνδεθείς για να συνδεθείς με άλλον λογαριασμό'}.</>)}
+        {hy(<>Ο λογαριασμός <strong style={{ color: 'var(--text-primary)' }}>{email}</strong> είναι ενεργός σε αυτή τη συσκευή. Η συνέχεια οδηγεί {home ? 'στον πίνακα' : 'εκεί όπου πήγαινε η σύνδεση'}{mode === 'signup'
+          ? '. Για νέο λογαριασμό χρειάζεται πρώτα αποσύνδεση'
+          : '. Για άλλον λογαριασμό χρειάζεται πρώτα αποσύνδεση'}.</>)}
       </p>}
 
       <Link href={next} className="auth-cta" style={{ display: 'block', textAlign: 'center', padding: '12px', background: 'var(--accent)', borderRadius: T.radius.pill, color: 'var(--accent-text)', fontSize: 14, fontWeight: 700, textDecoration: 'none', letterSpacing: '-0.01em' }}>
-        {home ? (E ? E.open : 'Άνοιξε τον πίνακά σου') : (E ? E.go : 'Συνέχισε')}
+        {home ? (E ? E.open : 'Μετάβαση στον πίνακα') : (E ? E.go : 'Συνέχεια')}
       </Link>
 
       {/* `field` γιατί η ενέργεια κρατά όλο το πλάτος κάτω από το κύριο κουμπί, όπως πριν.

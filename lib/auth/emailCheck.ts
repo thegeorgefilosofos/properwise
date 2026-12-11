@@ -61,7 +61,7 @@ export function suggestEmail(email: string): string | null {
 
 /** Τα μηνύματα του πεδίου, ελληνικά. Τα αγγλικά ζουν στο lib/i18n/en/auth.ts. */
 export const EMAIL_MSG = {
-  empty: 'Γράψε το email σου.',
-  invalid: 'Το email δεν φαίνεται σωστό. Έλεγξε το @ και την κατάληξη (π.χ. .gr ή .com).',
-  suggest: 'Μήπως εννοείς',
+  empty: 'Χρειάζεται email.',
+  invalid: 'Το email δεν φαίνεται σωστό. Χρειάζεται @ και κατάληξη (π.χ. .gr ή .com).',
+  suggest: 'Μήπως είναι',
 } as const

@@ -25,6 +25,8 @@ export function glue(text: string, locale: Locale, strong = true): string {
   // Δύο περάσματα: διαδοχικές μικρές λέξεις («και τα») μοιράζονται το ίδιο κενό.
   let t = text.replace(re, (_, a: string, w: string) => `${a}${w}\u00A0`).replace(re, (_, a: string, w: string) => `${a}${w}\u00A0`);
   t = t.replace(/(\d)\s(?=\S)/g, '$1\u00A0');
+  // Το όνομα ενός εντύπου δεν σπάει: «Form E2», «Form E9».
+  if (locale === 'en') t = t.replace(/\bForm (E\d)/g, 'Form\u00A0$1');
   // Ούτε πριν από το «και»: η γραμμή δεν αφήνει το «και» να ανοίγει την επόμενη.
   if (strong && locale === 'el') t = t.replace(/ (και|ή)(?=[\s\u00A0])/g, '\u00A0$1');
   return t;
