@@ -4,7 +4,7 @@
 // Οι αναμενόμενες τιμές είναι γραμμένες με το χέρι, μετρημένες από τα δεδομένα
 // κάθε σκηνής. Κανένα ποσό δεν μπαίνει εδώ: ο μετρητής μετρά ΤΙ λείπει, όχι πόσα.
 // ═══════════════════════════════════════════════════════════════════════════
-import { yearReady, throughMonthFor, type YearReadyInput, type ReadyProperty } from './yearReady';
+import { yearReady, throughMonthFor, groupRentGaps, type YearReadyInput, type ReadyProperty, type ReadyItem } from './yearReady';
 
 let passed = 0, failed = 0;
 function ok(name: string, cond: boolean) { if (cond) { passed++ } else { failed++; console.log('  ✗ ' + name) } }
@@ -161,6 +161,17 @@ ok('μελλοντική χρήση: κανένας μήνας', throughMonthFor
   ok('χωρίς ακίνητο: ένα βήμα', r.items.length === 1 && r.items[0].fix === 'property');
 }
 
+// ── Τα κενά ενοικίων σε μία γραμμή ─────────────────────────────────────────
+{
+  const gap = (id: string): ReadyItem => ({ key: `rent:${id}`, label: `${id}: 3 μήνες χωρίς είσπραξη`, fix: 'rent', propertyId: id });
+  const doc: ReadyItem = { key: 'doc:e2', label: 'Ε2', fix: 'documents' };
+  const g = groupRentGaps([gap('A'), doc, gap('B'), gap('C')], n => `${n} ακίνητα με μήνες χωρίς είσπραξη`);
+  ok('τρία κενά: μία γραμμή με πλήθος', g.length === 2 && g[0].label === '3 ακίνητα με μήνες χωρίς είσπραξη');
+  ok('η γραμμή κρατά τη θέση του πρώτου και ανοίγει το πρώτο ακίνητο', g[0].fix === 'rent' && g[0].propertyId === 'A');
+  ok('τα άλλα βήματα μένουν όπως ήταν', g[1] === doc);
+  const one = groupRentGaps([gap('A'), doc], n => `${n}`);
+  ok('ένα κενό: μένει όπως ήταν', one.length === 2 && one[0].label === 'A: 3 μήνες χωρίς είσπραξη');
+}
 // ═══ ΚΥΜΑ 1: ΠΟΛΛΑ ΑΚΙΝΗΤΑ, Η ΦΡΑΣΗ ΜΕΤΡΑ ΑΚΙΝΗΤΑ ═══════════════════════════
 {
   const r = yearReady(base({

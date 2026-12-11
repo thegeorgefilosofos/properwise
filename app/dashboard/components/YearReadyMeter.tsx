@@ -15,7 +15,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { T, TT, Btn, Skeleton, Disclosure } from '@/components/Theme'
 import { ChevronRight } from 'lucide-react'
-import { yearReady, throughMonthFor, type ReadyItem, type YearReady } from '@/lib/accounting/yearReady'
+import { yearReady, throughMonthFor, groupRentGaps, type ReadyItem, type YearReady } from '@/lib/accounting/yearReady'
 import { readyPropertiesOf, type ReadyRentRow } from '@/lib/accounting/yearReadyInputs'
 import * as expenseStore from '@/lib/data/expenses'
 import { myConsent } from '@/lib/data/mydata'
@@ -215,9 +215,12 @@ function YearReadyCompact({ r, onFix, label, currentId }: {
 
 /** Τα βήματα, ένα πάτημα το καθένα: η αρχική και η κεφαλή του φακέλου (AccountantDossier). */
 export function ReadyList({ items, onFix }: { items: readonly ReadyItem[]; onFix: (item: ReadyItem) => void }) {
+  const E = useAppEn('accounting')?.meter
+  // Τα κενά ενοικίων πολλών ακινήτων σε μία γραμμή με πλήθος.
+  const shown = groupRentGaps(items, n => (E ? E.rentGroup(n) : `${n}\u00a0ακίνητα με μήνες χωρίς είσπραξη`))
   return (
     <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid' }}>
-      {items.map(i => (
+      {shown.map(i => (
         <li key={i.key}>
           <button type="button" className="po-row-btn yr-fix" aria-label={i.aria} onClick={() => onFix(i)}>
             <span className="po-disclosure-title">{i.label}</span>

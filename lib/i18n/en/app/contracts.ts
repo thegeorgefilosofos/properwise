@@ -46,6 +46,9 @@ export const CONTRACTS_EN = {
   totalTitle: 'The sum of the cards below. Each category is measured from its own history using the median, and a bill that covers two months is spread across both. A category without enough history isn’t counted.',
   add: 'Add',
   addGroup: 'Add a contract',
+  uncontractedGroup: 'Recurring charges without a contract',
+  uncontracted: 'found, no contract',
+  createContract: 'Create contract',
   close: 'Close',
   loadFailed: 'Your fixed costs didn’t load. Try refreshing the page.',
   /** «Πληρώνεις παραπάνω» (ExpenseSwitchAlert.tsx). */

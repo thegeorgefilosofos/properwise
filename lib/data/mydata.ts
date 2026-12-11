@@ -317,6 +317,13 @@ export async function fileDoc(
     return { expenseId: null, error: { message: 'plan_required' } as DbError, linked: false };
   }
   const linked = !linkError && (link as { ok?: boolean } | null)?.ok === true;
+  // ΟΠΟΙΟΣ ΚΑΙ ΑΝ ΕΙΝΑΙ Ο ΛΟΓΟΣ (αξιολόγηση #748): η δαπάνη που έγραψε ΑΥΤΗ η
+  // κλήση σβήνει όταν το παραστατικό δεν δέθηκε. Αλλιώς μένει δαπάνη χωρίς
+  // παραστατικό και το παραστατικό, που ξαναφαίνεται, γίνεται δεύτερη δαπάνη.
+  if (!linked && data?.id) {
+    await removeByDedup(db, scope.userId, row.dedup_hash ?? '');
+    return { expenseId: null, error: (linkError as DbError) ?? ({ message: (link as { reason?: string } | null)?.reason ?? 'not_linked' } as DbError), linked: false };
+  }
   return { expenseId, error: (linkError as DbError) ?? null, linked };
 }
 

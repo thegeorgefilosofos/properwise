@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { track, PRODUCT_EVENTS } from '@/lib/analytics/events';
 import { collectionModeReason } from '@/lib/tax/rentCollectionMode';
 import { T, Btn, IconBtn, Segmented, LinkBtn, Skeleton, SkeletonKPIs, InfoBanner, Disclosure, RowButton, Modal, fe, fn } from '@/components/Theme'
@@ -13,10 +13,13 @@ import E2ReconcileCard from './E2ReconcileCard'
 import { Landmark, Lock, Unlock } from 'lucide-react'
 import { art15ZeroChildren, rentalBracketsForYear, RENTAL_TAX_BRACKETS_2026, bracketsLabelForYear, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT, BUSINESS_INCOME_BRACKETS_2026, NEW_PROFESSIONAL_BRACKETS_2026, CORPORATE_TAX_RATE_2026, advanceTaxRate, ADVANCE_TAX_RATE_COMPANY, DIVIDEND_WITHHOLDING_RATE, STR_INDIVIDUAL_MAX_PROPERTIES } from '@/lib/billing/greekTax'
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/accounting/statement'
-import { FEATURE_MIN_PLAN, isTabPurchasable, planAtLeast, requiredPlanForTab } from '@/lib/billing/entitlements'
+import { FEATURE_MIN_PLAN, hasFeature, isTabPurchasable, planAtLeast, requiredPlanForTab } from '@/lib/billing/entitlements'
 import { PLANS } from '@/lib/billing/plans'
 import EnfiaPanel from './EnfiaPanel';
 import AccountantDossier from './AccountantDossier'
+import { RentStrip } from './accounting/RentStrip'
+import { downloadE2 } from './e2Download'
+import { MONTHS_SHORT } from '@/lib/core/months'
 import { useYearFile } from './YearReadyCard'
 import { useYearReady } from './YearReadyMeter'
 import type { ReadyItem } from '@/lib/accounting/yearReady'
@@ -40,7 +43,7 @@ import { Printer, ShieldCheck } from 'lucide-react'
 import { notifyError } from '@/components/Toast';
 import { failed, MSG } from '@/lib/core/dbError';
 import {
-  eur, pct, athensYear, STATUS_META, toneStyle, statusInk,
+  eur, pct, athensYear, STATUS_META, toneStyle, statusInk, ACC_WORDS,
 } from './accounting/model'
 import { card, cardTitle, Fold, Check, Kpi } from './accounting/Bits'
 import { useAccounting, type AccountingProps } from './accounting/useAccounting'
@@ -157,8 +160,8 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
     xferPrice, setXferPrice, xferFirstHome, setXferFirstHome, xferAgent, setXferAgent, openAdvisory,
     xferMarried, setXferMarried, xferChildren, setXferChildren,
     xferResidence, setXferResidence, xferArt42, setXferArt42, xferDate, setXferDate, children, updateChildren,
-    setOpenAdvisory, advisoryOpen, setAdvisoryOpen, changesOpen, setChangesOpen, reconOpen,
-    setReconOpen, ledgerOpen, setLedgerOpen, consolOpen, setConsolOpen, balanceOpen, setBalanceOpen,
+    setOpenAdvisory, advisoryOpen, setAdvisoryOpen, changesOpen, setChangesOpen,
+    ledgerOpen, setLedgerOpen, consolOpen, setConsolOpen, balanceOpen, setBalanceOpen,
     openChange, setOpenChange, advisoryRef, changesRef, showBankImport, setShowBankImport,
     setRefreshKey, hoverBracket, setHoverBracket, taxHot, setTaxHot, xferOpen, setXferOpen,
     cashOpen, setCashOpen, canJournal, journalPlanName, canAccountantPortal, canBankImport,
@@ -184,6 +187,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
   // ελληνικά. Οι αναφορές PDF και τα αρχεία μένουν ελληνικά· το λέει το μενού.
   const E = useAppEn('accounting')?.screen
   const X = useAppEn('accounting')?.tax
+  const X0 = useAppEn('accounting')
   // Η κλίμακα της χρονιάς στα αγγλικά, από τα ίδια κλιμάκια με το ελληνικό `bracketsLabelForYear`.
   const scaleEn = (y: number) => { const b = rentalBracketsForYear(y); return X ? X.scale(b === RENTAL_TAX_BRACKETS_2026, b.map(r => fn(r.rate*100)).join('/')) : '' }
   // Ο υπολογισμός ΕΝΦΙΑ ανοίγει σε φύλλο από μία γραμμή (αξιολόγηση «πιο απλό»).
@@ -227,6 +231,12 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
   // μετά το περσινό ποσό, δηλαδή λάθος πρόβλεψη για ένα καρέ.
   // Ο ίδιος υπολογισμός με την αρχική (lib/accounting/yearReadyInputs.ts).
   const readyDocs = readyDocsOf(dossier, dossierProps)
+  // ── ΕΝΑ «⋯» ΣΤΗΝ ΟΘΟΝΗ (σχεδιασμός «χρήματα», 12/2026) ───────────────────
+  // Ο φάκελος είχε δικό του «⋯» και η κάρτα του Ε2 δικό της «Κατέβασε Ε2».
+  // Τώρα όλα ζουν στο «⋯» της κεφαλίδας· οι κάρτες δίνουν εδώ τις ενέργειές τους.
+  // Ο πίνακας της συμφωνίας ενοικίων κλειστός· η λωρίδα λέει την εικόνα.
+  const [reconDetails, setReconDetails] = useState(false)
+  const bookRef = useRef<(() => void) | null>(null)
   // ΕΝΑΣ ΜΕΤΡΗΤΗΣ (06/12/2026): ο ίδιος με την αρχική, μέσα στην κεφαλή του
   // φακέλου. Το αρχείο της χρονιάς πάει στο «⋯» του φακέλου. Πριν από κάθε
   // πρόωρη επιστροφή: είναι hooks.
@@ -418,6 +428,10 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
               τρεις λέξεις και βέλος, η πιο φαρδιά ενέργεια της κεφαλίδας για
               πράξεις που γίνονται μία φορά τον χρόνο. */}
           <ActionMenu iconOnly label={E ? E.more : 'Περισσότερα'} title={E ? E.moreTitle : 'Αναφορές και ενέργειες'} align="right" items={[
+            { key:'book', label:E ? E.bookItem[0] : ACC_WORDS.book[0], description:E ? E.bookItem[1] : ACC_WORDS.book[1], icon:<Download size={16}/>, onClick:()=>{ if (bookRef.current) bookRef.current(); else void exportBundle() } },
+            ...(yearFile ? [yearFile] : []),
+            ...accountantMore,
+            { key:'e2', label:E ? E.e2Item[0] : ACC_WORDS.e2[0], description:E ? E.e2Item[1] : ACC_WORDS.e2[1], icon:<Download size={16}/>, onClick:()=>{ if (hasFeature({ plan }, 'e2_export')) void downloadE2(year, X0?.e2); else onNavigate?.('settings') } },
             { key:'print', label:E ? E.print[0] : 'Κατέβασε λογιστική αναφορά', description:E ? E.print[1] : 'Σύνοψη εσόδων, φόρου και καθαρού σε PDF, έτοιμη για τον λογιστή', icon:<Printer size={16}/>, onClick:printReport },
             { key:'official', label:E ? E.official[0] : 'Κατέβασε αναφορά με επαλήθευση', description:E ? E.official[1] : 'PDF με αριθμό εγγράφου και QR για να ελέγξει ο λογιστής ότι δεν άλλαξε', icon:<ShieldCheck size={16}/>, onClick:officialReport, busy:genOfficial },
             ...(status==='rent_long' ? [
@@ -459,7 +473,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
           φάκελο (lib/facts/completeness): μόνο όσα είναι δουλειά του ιδιοκτήτη
           και σταματούν τη δήλωση. */}
       <div id="acd-dossier">
-      <AccountantDossier userId={userId} onEditProperty={onEditProperty} state={dossier} year={year} properties={dossierProps} exportSource={dossierExport} actions={accountantActions} more={yearFile ? [yearFile, ...accountantMore] : accountantMore} send={accountantSend} meter={hasActivity ? { r: yearReadyState, onFix: fixReady } : undefined} canShareLink={canAccountantPortal}
+      <AccountantDossier userId={userId} onEditProperty={onEditProperty} state={dossier} year={year} properties={dossierProps} exportSource={dossierExport} actions={accountantActions} more={[]} bookRef={bookRef} send={accountantSend} meter={hasActivity ? { r: yearReadyState, onFix: fixReady } : undefined} canShareLink={canAccountantPortal}
         compact={!hasActivity} yearData={yearData} />
       </div>
 
@@ -476,7 +490,8 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
             · οι αριθμοί της χρονιάς πάντα ορατοί, χωρίς πάτημα (φόρος,
               κατάσταση αποτελεσμάτων, κινήσεις, ΕΝΦΙΑ): ο λογιστής τους θέλει
               και δεν κρύβονται. */}
-      <E2ReconcileCard userId={userId} year={year} plan={plan} onUpgrade={()=>onNavigate?.('settings')} onEditProperty={onEditProperty} />
+      <E2ReconcileCard userId={userId} year={year} plan={plan} onUpgrade={()=>onNavigate?.('settings')} onEditProperty={onEditProperty}
+        exportInMenu onUploaded={()=>{ if (!dossier.have.includes('e2_prefilled')) dossier.toggle('e2_prefilled') }} />
 
       {/* ΤΟ ΚΑΘΕΣΤΩΣ ΠΡΙΝ ΑΠΟ ΤΟΝ ΑΡΙΘΜΟ. Με περισσότερα βραχυχρόνια από το όριο
           ο φόρος από κάτω δεν είναι αυτός που θα δηλώσει· το λέμε πάνω από το
@@ -568,7 +583,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
         <div className="po-fig-card" style={card}>
           <p style={cardTitle}>{X ? X.statement : 'Κατάσταση αποτελεσμάτων'}</p>
           <div style={{ display:'flex', flexDirection:'column' }}>
-            {statement.lines.map((l)=>{
+            {statement.lines.map((l0)=>{ const l = l0.key==='incomeTax' && dossierProps.length>1 ? { ...l0, key:'incomeTaxShare', label:`${l0.label}${ACC_WORDS.taxShare}` } : l0 /* πολλά ακίνητα: το μερίδιο αυτού */
               const strong = l.kind==='subtotal'||l.kind==='result'
               return (
                 <div key={l.key} style={{ display:'flex', alignItems:'center', gap:10, padding:'8px 0', borderTop:l.kind==='result'?'1px solid var(--border-subtle)':'none' }}>
@@ -789,8 +804,16 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
           χαρά και η αλλαγή θα τους έτρωγε χώρο χωρίς λόγο. */}
       <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 430px), 1fr))', gap:16, alignItems:'start' }}>
         {!isShort && (
-          <Fold open={reconOpen} onToggle={()=>setReconOpen(o=>!o)} title={X ? X.recon : 'Συμφωνία ενοικίων'}
-            right={<span style={{ fontSize:12, color:'var(--text-secondary)', fontFamily: T.font.sans }}>{X ? X.collected : 'Εισπράχθηκαν'} <strong style={{ color:'var(--text-primary)' }}>{eur(rs.collectedTotal)}</strong> / {eur(rs.expectedTotal)}</span>}>
+          <section style={card}>
+          <div style={{ display:'flex', alignItems:'baseline', justifyContent:'space-between', gap:12, flexWrap:'wrap', marginBottom:12 }}>
+            <p style={{ ...cardTitle, margin:0 }}>{X ? X.recon : ACC_WORDS.recon}</p>
+            <span style={{ fontSize:12, color:'var(--text-secondary)', fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums' }}>{X ? X.collected : 'Εισπράχθηκαν'} <strong style={{ color:'var(--text-primary)' }}>{eur(rs.collectedTotal)}</strong> / {eur(rs.expectedTotal)}</span>
+          </div>
+          {recon.length>0 && <RentStrip rows={recon} year={year}
+            monthShort={m0 => X ? X.monthLabel(`${year}-${m0+1}`).split(' ')[0] : MONTHS_SHORT[m0]}
+            statusWord={st => X ? X.reconStatus[st] : STATUS_META[st].label}
+            source={X ? X.stripSource(year) : ACC_WORDS.stripSource(year)} noRent={X ? X.stripNone : ACC_WORDS.noRent} />}
+          <Disclosure open={reconDetails} onToggle={()=>setReconDetails(o=>!o)} lazy summary={X ? X.details : ACC_WORDS.details} style={{ marginTop:8 }}>
           {recon.length===0?(
             <p style={{ fontSize: 'var(--fs-base)', color:'var(--text-tertiary)', fontFamily: T.font.sans, padding:'12px 0' }}>{X ? X.noRent(year) : <>Δεν υπάρχουν καταχωρημένα ενοίκια για το {year}.</>}</p>
           ):(
@@ -819,7 +842,8 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
               </span>
             </div>
           )}
-          </Fold>
+          </Disclosure>
+          </section>
         )}
 
         <Fold open={ledgerOpen} onToggle={()=>setLedgerOpen(o=>!o)} title={X ? (mode==='professional' ? X.book : X.recent) : mode==='professional'?'Βιβλίο εσόδων-εξόδων':'Πρόσφατες κινήσεις'}>
@@ -852,11 +876,15 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
                 </div>
               )}
               {(mode==='professional'?book.slice(-14).reverse():recentLedger).map((e,i,arr)=>(
-                <div key={i} style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 0', borderBottom:i<arr.length-1?'1px solid var(--border-subtle)':'none' }}>
+                <div key={i} style={{ display:'flex', flexWrap:'wrap', alignItems:'center', gap:'4px 10px', padding:'9px 0', borderBottom:i<arr.length-1?'1px solid var(--border-subtle)':'none' }}>
                   <span style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', width:46, flexShrink:0 }}>{e.date.slice(8,10)}/{e.date.slice(5,7)}</span>
-                  <span className="po-elide" style={{ flex:1, minWidth:'8ch', fontSize: 'var(--fs-base)', color:'var(--text-primary)', fontFamily: T.font.sans }} lang={X ? 'el' : undefined}>{moveLabel(e.description)}</span>
-                  <span style={{ fontSize: 'var(--fs-base)', fontWeight:600, color:'var(--text-primary)', fontVariantNumeric:'tabular-nums', fontFamily: T.font.sans, width:92, textAlign:'right' }}>{e.type==='income'?'+':'−'}{eur(e.amount)}</span>
-                  {mode==='professional'&&<span title={X ? X.balanceAfter : 'Υπόλοιπο μετά την κίνηση'} style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', width:80, textAlign:'right' }}><span className="sr-only">{X ? `${X.balanceAfter} ` : 'Υπόλοιπο μετά την κίνηση '}</span>{feSigned(e.balance)}</span>}
+                  {/* Στενή οθόνη: τα ποσά κατεβαίνουν σε δεύτερη σειρά αντί να κοπεί ή να σπάσει η περιγραφή. */}
+                  <span style={{ flex:'1 1 12ch', fontSize: 'var(--fs-base)', color:'var(--text-primary)', fontFamily: T.font.sans }} lang={X ? 'el' : undefined}>{moveLabel(e.description)}</span>
+                  {/* Ποσό και υπόλοιπο μαζί, πάντα δεξιά: όταν δεν χωρούν, κατεβαίνουν μαζί. */}
+                  <span style={{ display:'flex', alignItems:'center', gap:10, flexShrink:0, marginLeft:'auto' }}>
+                    <span style={{ fontSize: 'var(--fs-base)', fontWeight:600, color:'var(--text-primary)', fontVariantNumeric:'tabular-nums', fontFamily: T.font.sans, width:92, textAlign:'right' }}>{e.type==='income'?'+':'−'}{eur(e.amount)}</span>
+                    {mode==='professional'&&<span title={X ? X.balanceAfter : 'Υπόλοιπο μετά την κίνηση'} style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', width:80, textAlign:'right' }}><span className="sr-only">{X ? `${X.balanceAfter} ` : 'Υπόλοιπο μετά την κίνηση '}</span>{feSigned(e.balance)}</span>}
+                  </span>
                 </div>
               ))}
             </div>

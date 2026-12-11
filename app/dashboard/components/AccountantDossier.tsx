@@ -422,7 +422,7 @@ export interface DossierExportSource {
 }
 
 export default function AccountantDossier({
-  state, year, properties, exportSource, actions, more = [], send, compact = false, yearData, userId, onEditProperty, canShareLink = true, meter,
+  state, year, properties, exportSource, actions, more = [], send, compact = false, yearData, userId, onEditProperty, canShareLink = true, meter, bookRef,
 }: {
   /**
    * ΕΝΑΣ ΜΕΤΡΗΤΗΣ (06/12/2026). Ο μετρητής της χρονιάς (lib/accounting/yearReady,
@@ -460,6 +460,12 @@ export default function AccountantDossier({
    * φάκελος) και ένα «Περισσότερα» για όσα δεν είναι ο φάκελος.
    */
   more?: ActionMenuItem[]
+  /**
+   * ΕΝΑ «⋯» ΣΤΗΝ ΟΘΟΝΗ. Με αυτό, το μενού του φακέλου δεν αποδίδεται: τα
+   * στοιχεία του ζουν στο «⋯» της κεφαλίδας και το βιβλίο εργασίας ακινήτου
+   * δίνεται εδώ, για να το καλέσει εκείνο. `null` όταν το βιβλίο είναι ορατό κουμπί.
+   */
+  bookRef?: { current: (() => void) | null }
   /** Ο σύνδεσμος για τον λογιστή, ως ορατό κουμπί δίπλα στον φάκελο (accountantSend.ts). */
   send?: { label: string; onClick: () => void; busy?: boolean; title?: string }
   /** Χωρίς καμία κίνηση στη χρονιά: μόνο η κάρτα, ο κατάλογος πίσω από ένα πάτημα. */
@@ -566,6 +572,12 @@ export default function AccountantDossier({
   // Το βιβλίο εργασίας του ανοιχτού ακινήτου: ορατό μόνο όταν δεν υπάρχει πακέτο
   // ανά ΑΦΜ να κατέβει, αλλιώς πρώτη γραμμή του «⋯».
   const bookVisible = !userId || packOwners === 'none'
+  // Το βιβλίο στο «⋯» της κεφαλίδας, όταν δεν είναι ορατό κουμπί εδώ.
+  useEffect(() => {
+    if (!bookRef) return
+    bookRef.current = bookVisible ? null : () => { void download() }
+    return () => { bookRef.current = null }
+  })
   const menu: ActionMenuItem[] = bookVisible ? more : [
     { key: 'book', label: D ? D.book : BOOK_LABEL, icon: <FileSpreadsheet size={14} aria-hidden="true" />, onClick: () => { void download() },
       busy: preparing, busyLabel: D ? D.preparing : 'Ετοιμάζεται',
@@ -644,7 +656,7 @@ export default function AccountantDossier({
           {/* «⋯» ΚΑΙ ΟΧΙ ΛΕΞΗ: με λεκτικό τα δύο δεν χωρούσαν σε μία σειρά στα 375 και
               το «Περισσότερα» έπεφτε μόνο του από κάτω. Το όνομα το ακούει ο
               αναγνώστης οθόνης και το δείχνει το `title`. */}
-          {menu.length > 0 && <ActionMenu iconOnly label={D ? D.more : 'Περισσότερα'} title={D ? D.moreTitle : 'Περισσότερα: άλλες εξαγωγές για τον λογιστή'} items={menu} align="right" />}
+          {!bookRef && menu.length > 0 && <ActionMenu iconOnly label={D ? D.more : 'Περισσότερα'} title={D ? D.moreTitle : 'Περισσότερα: άλλες εξαγωγές για τον λογιστή'} items={menu} align="right" />}
         </div>
 
         {/* ΤΑ ΒΗΜΑΤΑ ΠΟΥ ΜΕΝΟΥΝ, ΣΥΜΠΑΓΗ, ΚΑΤΩ ΑΠΟ ΤΟ ΚΥΡΙΟ ΚΟΥΜΠΙ. Το πολύ τρία,
@@ -730,7 +742,7 @@ export default function AccountantDossier({
         {/* ΒΕΛΟΣ ΔΕΞΙΑ, ΟΠΩΣ ΚΑΘΕ ΑΝΟΙΓΟΚΛΕΙΣΤΟ ΤΗΣ ΚΑΡΤΕΛΑΣ (αξιολόγηση 2, Χ2). */}
         {/* ΚΛΕΙΣΤΟ, ΧΩΡΙΣ ΥΠΟΤΙΤΛΟ (αξιολόγηση «πιο απλό»): η μορφή, τα βιβλία
             και το πλήθος ακινήτων λέγονται μέσα, εκεί όπου αλλάζουν. */}
-        <Disclosure summary={D ? D.basis : 'Από τι βγαίνει αυτή η λίστα'}>
+        <Disclosure className="acd-basis" summary={D ? D.basis : 'Από τι βγαίνει αυτή η λίστα'}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div>
               <p style={{ fontSize: 'var(--fs-note)', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 8px', fontFamily: T.font.sans }}>{D ? D.form : 'Νομική μορφή'}</p>

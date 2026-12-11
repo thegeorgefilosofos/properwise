@@ -3,7 +3,7 @@
 // Γ1 (απόφαση ιδιοκτήτη 29/11/2026): λογαριασμός με email μπαίνει μόνος του
 // ΜΟΝΟ όταν ο εκδότης είναι πάροχος του μητρώου που επαλήθευσε άνθρωπος, με
 // ΕΝΑ είδος. Ολα τα άλλα «Για έλεγχο», με την κατηγορία προσυμπληρωμένη.
-import { inboundDecision, type InboundFacts } from './autoFile';
+import { inboundDecision, propertyForSupply, type InboundFacts } from './autoFile';
 import { registryWith, providerByAfm, KIND_CATEGORY } from '../mydata/providers';
 
 let pass = 0, fail = 0;
@@ -17,7 +17,7 @@ const P1 = 'aaaaaaaa-0000-4000-8000-000000000001';
 
 const facts = (f: Partial<InboundFacts> = {}): InboundFacts => ({
   afms: [CUSTOMER, DEI], amount: 88.5, date: '2026-11-20', propertyIds: [P1], learnedSlug: null,
-  parsedSlug: null, history: { n: 2, avg: 80 }, duplicate: false, ...f,
+  parsedSlug: null, history: { n: 2, avg: 80 }, duplicate: false, supplyPropertyId: null, ...f,
 });
 const one = registryWith([{ afm: DEI, kinds: ['electricity'] }]);
 
@@ -70,6 +70,28 @@ const one = registryWith([{ afm: DEI, kinds: ['electricity'] }]);
   ok('ρεύμα και αέριο, το θέμα λέει αέριο: πρόταση «Φυσικό αέριο»', !gas.auto && gas.slug === 'gas');
   const odd = inboundDecision(facts({ parsedSlug: 'repair' }), registryWith([{ afm: DEI, kinds: ['electricity', 'gas'] }]));
   ok('ρεύμα και αέριο, άσχετη ανάγνωση θέματος: πρόταση «Ρεύμα»', odd.slug === KIND_CATEGORY.electricity.slug);
+}
+
+
+// Δρομολόγηση με αριθμό παροχής: με πολλά ακίνητα, ο αριθμός παροχής του
+// λογαριασμού που ταιριάζει σε ΕΝΑ μόνο ακίνητο λέει ποιο σπίτι είναι.
+{
+  const P2 = 'bbbbbbbb-0000-4000-8000-000000000001';
+  const homes = [{ id: P1, power_supply_no: '123456789017' }, { id: P2, power_supply_no: '223456789012' }];
+  ok('παροχή: ταιριάζει σε ένα ακίνητο', propertyForSupply('223456789012', homes) === P2);
+  ok('παροχή: με κενά και παύλες από τον λογαριασμό', propertyForSupply('2 23456789-01 2', homes) === P2);
+  ok('παροχή: άγνωστος αριθμός, κανένα', propertyForSupply('999999999999', homes) === null);
+  ok('παροχή: χωρίς αριθμό, κανένα', propertyForSupply(null, homes) === null);
+  ok('παροχή: ίδιος αριθμός σε δύο ακίνητα, κανένα', propertyForSupply('123456789017', [...homes, { id: 'c', power_supply_no: '123456789017' }]) === null);
+  ok('παροχή: τα 9 ψηφία του Ε2 στο ακίνητο ταιριάζουν', propertyForSupply('223456789012', [{ id: P1, power_supply_no: '123456789' }, { id: P2, power_supply_no: '223456789' }]) === P2);
+  ok('παροχή: λίγα ψηφία δεν ταιριάζουν', propertyForSupply('2234', [{ id: P2, power_supply_no: '2234' }]) === null);
+  const two = [P1, P2];
+  const d = inboundDecision(facts({ propertyIds: two, supplyPropertyId: propertyForSupply('223456789012', homes) }), one);
+  ok('δύο ακίνητα με διαφορετική παροχή: αυτόματα', d.auto);
+  ok('δύο ακίνητα με διαφορετική παροχή: στο ακίνητο της παροχής', d.propertyId === P2);
+  const u = inboundDecision(facts({ propertyIds: two, supplyPropertyId: propertyForSupply('999999999999', homes) }), one);
+  ok('δύο ακίνητα, άγνωστη παροχή: για έλεγχο', !u.auto && u.propertyId === null);
+  ok('παροχή εκτός λίστας ακινήτων: για έλεγχο', !inboundDecision(facts({ propertyIds: two, supplyPropertyId: 'zzz' }), one).auto);
 }
 
 console.log(`inbound autoFile: ${pass} ✓ · ${fail} ✗`);

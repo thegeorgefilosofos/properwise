@@ -79,6 +79,7 @@ export const BUDGET_EN = {
   carry: (month: string) => `Carried over from ${month} `,
   available: ' · actually available ',
   cashLabel: { pro: 'Cash flow this month', owner: 'Left this month', cost: 'Monthly cost of the property' },
+  heroLines: { income: 'Income', fixed: 'Fixed costs', loan: 'Loan payment' },
   cashInfo: {
     income: (short: boolean, income: string, parts: string) => `${short ? 'Payouts' : 'Rent'} ${income}${parts ? ` minus ${parts}` : ''}.`,
     costs: (parts: string) => `${parts}.`,
@@ -153,6 +154,17 @@ export const BUDGET_EN = {
   annual: 'This year',
   ytd: 'Since the start of the year',
   yearPace: 'At this pace, the year ends at',
+  yearForecast: 'Expected for the year',
+  yearRecorded: 'Recorded for the year',
+  yearForecastInfo: 'Month by month: what was recorded; for this month and the months ahead, each contract at its monthly amount or what has already been entered, whichever is higher, plus anything entered outside a contract.',
+  chart: {
+    chart: (year: string) => `Expenses by month, ${year}`, expected: 'expected', target: 'Target', none: 'no expenses',
+    max: 'highest', dashed: 'Dashed: expected.',
+    source: (year: string, date: string) => `Source: expenses and bills ${year}${date ? ` · updated ${date}` : ''}`,
+  },
+  uncontracted: 'found, no contract',
+  createContract: 'Create contract',
+  fixedTotal: 'Fixed costs per month',
   yearTarget: 'Target for the year',
   cadence: { monthly: 'Every month', bimonthly: 'Every two months', quarterly: 'Every three months', yearly: 'Every year', irregular: 'Irregular' } as Record<string, string>,
   recurring: 'Recurring charges',
@@ -198,6 +210,7 @@ export const BUDGET_EN = {
   rolloverTitle: 'Carry over the balance',
   rolloverDesc: 'Whatever is left over or short carries into the next month.',
   allocation: 'Split by category',
+  split: { data: 'Data by category', category: 'Category', amount: 'Amount', share: 'Share', total: 'Total' },
   more: 'More',
 
   // ── Γραφήματα ──

@@ -1,111 +1,188 @@
 'use client'
 // ═══════════════════════════════════════════════════════════════════════════
-// ΤΑ ΔΙΑΓΡΑΜΜΑΤΑ ΤΟΥ ΠΡΟΫΠΟΛΟΓΙΣΜΟΥ: ΜΗΝΙΑΙΕΣ ΜΠΑΡΕΣ ΚΑΙ ΔΑΚΤΥΛΙΟΣ
+// ΤΑ ΔΙΑΓΡΑΜΜΑΤΑ ΤΟΥ ΠΡΟΫΠΟΛΟΓΙΣΜΟΥ: Ο ΜΗΝΑΣ ΚΑΙ Η ΚΑΤΑΝΟΜΗ
+// ─────────────────────────────────────────────────────────────────────────
+// ΟΡΙΖΟΝΤΙΕΣ ΡΑΒΔΟΙ, ΜΙΑ ΣΕΙΡΑ ΑΝΑ ΜΗΝΑ. Οι κάθετες στήλες των 12 μηνών είχαν
+// στα 320 είκοσι εικονοστοιχεία η καθεμία: ούτε όνομα μήνα τριών γραμμάτων
+// χωρούσε, ούτε ποσό. Σε σειρές, κάθε μήνας έχει το όνομά του αριστερά και το
+// ποσό του δεξιά, γραμμένα πάνω στο διάγραμμα· τίποτα δεν πέφτει πάνω σε άλλο
+// σε κανένα πλάτος.
+//
+// ΧΡΩΜΑ: οι μήνες που πέρασαν ουδέτεροι, ο τρέχων στο accent (γεμάτο ό,τι έχει
+// μπει, διακεκομμένο το υπόλοιπο που αναμένεται), οι μήνες που έρχονται
+// διακεκομμένο περίγραμμα με το αναμενόμενο ποσό. Ο στόχος είναι κάθετη
+// διακεκομμένη γραμμή με την ετικέτα της σε δική της σειρά, πάνω από τις ράβδους.
+//
+// ΠΡΟΣΒΑΣΙΜΟΤΗΤΑ: `role="img"` με όλες τις τιμές στο `aria-label`, εστίαση με
+// Tab και βέλη από μήνα σε μήνα, με ανακοίνωση της τιμής.
 // ═══════════════════════════════════════════════════════════════════════════
-import { useState } from 'react'
-import { T, feAuto, grUpper } from '@/components/Theme'
+import { useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { T, feAuto } from '@/components/Theme'
+import { fpRate } from '@/lib/core/format'
+import { percentShares } from '@/lib/billing/budget'
 
-// Ράβδοι εξόδων ανά μήνα — premium, στο ΓΑΛΑΖΙΟ της παλέτας μας (accent): απαλή κάθετη
-// διαβάθμιση, στρογγυλεμένη κορυφή, baseline· στο πέρασμα του κέρσορα φωτίζεται, σηκώνεται
-// (3D lift + glow) και δείχνει το ποσό. Οι κενοί μήνες μένουν διακριτικά «σβηστοί».
-export function MonthBars({ data, activeYm }: { data: { ym: string; label: string; value: number }[]; activeYm: string }) {
-  const [hi, setHi] = useState<number | null>(null);
-  const max = Math.max(1, ...data.map(d => d.value));
-  const H = 84;
-  return (
-    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: H + 22, borderBottom: '1px solid var(--border-subtle)' }}>
-      {data.map((d, i) => {
-        const h = d.value > 0 ? Math.max(4, Math.round((d.value / max) * (H - 6))) : 0;
-        const active = d.ym === activeYm, on = hi === i;
-        const top = on ? 100 : active ? 92 : 62;
-        const bot = on ? 66 : active ? 56 : 30;
-        return (
-          <div key={d.ym} onMouseEnter={() => setHi(i)} onMouseLeave={() => setHi(null)} onTouchStart={() => setHi(i)} onTouchEnd={() => setHi(null)}
-            style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, minWidth: 0, cursor: 'default' }}>
-            <div style={{ position: 'relative', width: '100%', maxWidth: 26, height: H, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-              {on && d.value > 0 && (
-                <div style={{ position: 'absolute', bottom: h + 8, left: '50%', transform: 'translateX(-50%)', background: 'var(--bg-overlay)', border: '1px solid var(--border-default)', borderRadius: T.radius.chip, padding: '3px 8px', fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--accent)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', zIndex: 3 }}>{feAuto(d.value)}</div>
-              )}
-              <div style={{ width: '100%', height: Math.max(h, 3), borderRadius: '6px 6px 2px 2px', background: d.value > 0 ? `linear-gradient(180deg, color-mix(in srgb, var(--accent) ${top}%, transparent), color-mix(in srgb, var(--accent) ${bot}%, transparent))` : 'color-mix(in srgb, var(--text-primary) 8%, transparent)', transition: 'height 0.5s cubic-bezier(0.22,1,0.36,1), background 0.18s ease' }} />
-            </div>
-            <span style={{ fontSize: 'var(--fs-xs)', color: on || active ? 'var(--accent)' : 'var(--text-tertiary)', fontFamily: T.font.sans, fontWeight: on || active ? 700 : 500, transition: 'color 0.15s' }}>{d.label}</span>
-          </div>
-        );
-      })}
-    </div>
-  );
+export interface MonthBar { ym: string; label: string; value: number; future?: boolean; expected?: number }
+
+export interface MonthBarsWords {
+  chart: (year: string) => string; expected: string; target: string; none: string
+  max?: string; dashed?: string; source?: (year: string, date: string) => string
 }
 
-// Δαχτυλίδι (donut) κατανομής — στο ΓΑΛΑΖΙΟ μας: πέντε αδιαφανή σκαλιά
-// (--chart-cat-1…5, το «Λοιπά» στον ουδέτερο σχιστόλιθο), στρογγυλά άκρα και
-// μικρά κενά, ζωντανή αντίδραση (το τόξο που δείχνει ο κέρσορας παχαίνει, η
-// γραμμή του υπομνήματος φωτίζεται) και κέντρο με κατηγορία, ποσό και %.
-// ΗΤΑΝ ΕΞΙ ΔΙΑΦΑΝΕΙΕΣ ΤΟΥ ACCENT: το τελευταίο τόξο 1,6:1 πάνω στην κάρτα.
-// Τα ονόματα γράφονται ολόκληρα, όχι συναρμολογημένα: ο φύλακας των token
-// (scripts/guard-tokens.mjs) ελέγχει ότι το καθένα ορίζεται.
-const CHART_CAT = ['var(--chart-cat-1)', 'var(--chart-cat-2)', 'var(--chart-cat-3)', 'var(--chart-cat-4)', 'var(--chart-cat-5)'] as const;
+const NEUTRAL = 'color-mix(in srgb, var(--text-tertiary) 55%, transparent)'
 
-export function Donut({ slices, words }: { slices: { label: string; value: number }[]; words?: { other: string; total: string } }) {
-  const [hi, setHi] = useState<number | null>(null);
-  const total = slices.reduce((s, x) => s + x.value, 0);
-  if (total <= 0) return null;
-  const sorted = slices.filter(s => s.value > 0).sort((a, b) => b.value - a.value);
-  const MAX = 5;
-  let segs = sorted;
-  if (sorted.length > MAX) {
-    const head = sorted.slice(0, MAX - 1);
-    const rest = sorted.slice(MAX - 1).reduce((s, x) => s + x.value, 0);
-    segs = [...head, { label: words ? words.other : 'Άλλες κατηγορίες', value: rest }];
+export function MonthBars({ data, activeYm, target, words, asOf }: {
+  data: MonthBar[]; activeYm: string; target?: number | null
+  words?: MonthBarsWords
+  /** Η ημερομηνία ενημέρωσης για τη γραμμή πηγής (ΗΗ/ΜΜ/ΕΕΕΕ). */
+  asOf?: string
+}) {
+  const [hi, setHi] = useState<number | null>(null)
+  const [focused, setFocused] = useState(false)
+  const top = (d: MonthBar) => Math.max(d.value, d.expected ?? 0)
+  const tgt = target != null && target > 0 ? target : null
+  const max = Math.max(1, ...data.map(top), tgt ?? 0)
+  // Το μήκος ως κλάσμα 0…1 σε μεταβλητή CSS· το CSS το κάνει πλάτος.
+  const at = (v: number) => ({ '--mb-w': Math.min(1, v / max) } as CSSProperties)
+  const year = activeYm.slice(0, 4)
+  const W = {
+    chart: (yy: string) => `Δαπάνες ανά μήνα, ${yy}`, expected: 'αναμένονται', target: 'Στόχος', none: 'καμία δαπάνη',
+    max: 'μέγιστο', dashed: 'Διακεκομμένα: αναμένονται.',
+    source: (yy: string, d: string) => `Πηγή: δαπάνες και λογαριασμοί ${yy}${d ? ` · ενημέρωση ${d}` : ''}`,
+    ...words,
   }
-  const r = 56, sw = 14, C = 2 * Math.PI * r;
-  const GAP = segs.length > 1 ? 6 : 0;   // κενό μεταξύ τόξων (σε μονάδες περιμέτρου)
-  // Ενα σκαλί ανά τόξο, με τη σειρά του μεγέθους. Το «Λοιπά» είναι πάντα το
-  // τελευταίο τόξο, άρα παίρνει πάντα το ουδέτερο πέμπτο.
-  const shade = (i: number) => CHART_CAT[Math.min(i, CHART_CAT.length - 1)];
-  const active = hi != null ? segs[hi] : null;
-  // ΤΑ ΞΕΚΙΝΗΜΑΤΑ ΤΩΝ ΤΟΞΩΝ ΥΠΟΛΟΓΙΖΟΝΤΑΙ ΠΡΙΝ ΤΗΝ ΑΠΟΔΟΣΗ. Ήταν συσσωρευτής
-  // `let off` που άλλαζε ΜΕΣΑ στο .map(): τιμή που γράφεται αφού έχει ξεκινήσει
-  // η απόδοση, δηλαδή αν η React διακόψει και ξαναρχίσει τη λίστα, τα τόξα
-  // ξεκινούν από λάθος γωνία και το δαχτυλίδι βγαίνει με κενά ή επικαλύψεις.
-  const starts = segs.reduce<number[]>((acc, sgm, i) =>
-    [...acc, i === 0 ? 0 : acc[i - 1] + (segs[i - 1].value / total) * C], []);
+  const shownOf = (d: MonthBar) => (d.future ? d.expected ?? 0 : d.ym === activeYm ? top(d) : d.value)
+  const say = (d: MonthBar) => {
+    const v = shownOf(d)
+    return `${d.label} ${v > 0 ? `${d.future ? `${W.expected} ` : ''}${feAuto(v)}` : W.none}`
+  }
+  const label = `${W.chart(year)}: ${data.map(say).join(', ')}${tgt ? `. ${W.target} ${feAuto(tgt)}` : ''}`
+  const activeIdx = Math.max(0, data.findIndex(d => d.ym === activeYm))
+  const maxIdx = data.reduce((m, d, i) => (!d.future && d.value > (m < 0 ? 0 : data[m].value) ? i : m), -1)
+  const lastFuture = data.reduce((m, d, i) => (d.future && (d.expected ?? 0) > 0 ? i : m), -1)
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const n = data.length
+    const cur = hi ?? activeIdx
+    const next = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? Math.min(n - 1, cur + 1)
+      : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? Math.max(0, cur - 1)
+      : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : null
+    if (next == null) return
+    e.preventDefault()
+    setHi(next)
+  }
+  const tgtRight = tgt != null && tgt / max > 0.6
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: T.sp.xxl, flexWrap: 'wrap' }}>
-      <svg aria-hidden="true" width="152" height="152" viewBox="0 0 152 152" style={{ flexShrink: 0, overflow: 'visible' }}>
-        {/* Κανάλι δαχτυλιδιού */}
-        <circle cx="76" cy="76" r={r} fill="none" stroke="color-mix(in srgb, var(--accent) 10%, transparent)" strokeWidth={sw} />
-        <g transform="rotate(-90 76 76)">
-          {segs.map((s, i) => {
-            const on = hi === i;
-            const raw = (s.value / total) * C;
-            const len = Math.max(0.5, raw - GAP);
-            const el = (
-              <circle key={i} cx="76" cy="76" r={r} fill="none" stroke={shade(i)} strokeWidth={on ? sw + 3 : sw} strokeLinecap="round"
-                strokeDasharray={`${len.toFixed(2)} ${(C - len).toFixed(2)}`} strokeDashoffset={(-starts[i]).toFixed(2)}
-                onMouseEnter={() => setHi(i)} onMouseLeave={() => setHi(null)}
-                style={{ transition: 'stroke-width 0.18s ease', cursor: 'default' }} />
-            );
-            return el;
-          })}
-        </g>
-        <text x="76" y="70" textAnchor="middle" style={{ fontSize: 'var(--fs-xs)', fill: 'var(--text-tertiary)', fontFamily: T.font.sans, letterSpacing: '0.04em', transition: 'fill 0.15s' }}>{active ? grUpper(active.label.slice(0, 16)) : (words ? words.total : 'ΣΥΝΟΛΟ')}</text>
-        <text x="76" y="87" textAnchor="middle" style={{ fontSize: 16, fontWeight: 700, fill: active ? 'var(--accent)' : 'var(--text-primary)', fontFamily: T.font.num, transition: 'fill 0.15s' }}>{feAuto(active ? active.value : total)}</text>
-        {active && <text x="76" y="101" textAnchor="middle" style={{ fontSize: 'var(--fs-xs)', fill: 'var(--text-tertiary)', fontFamily: T.font.num }}>{Math.round((active.value / total) * 100)}%</text>}
-      </svg>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1, minWidth: 150 }}>
-        {segs.map((s, i) => {
-          const on = hi === i;
+    <figure className="mb" style={{ margin: 0, display: 'grid', gap: 8 }}>
+      <div role="img" aria-label={label} tabIndex={0} className="mb-plot" onKeyDown={onKey}
+        onFocus={() => { setFocused(true); if (hi == null) setHi(activeIdx) }}
+        onBlur={() => { setFocused(false); setHi(null) }}>
+        {tgt != null && (
+          // Η ΕΤΙΚΕΤΑ ΤΟΥ ΣΤΟΧΟΥ ΣΕ ΔΙΚΗ ΤΗΣ ΣΕΙΡΑ: ποτέ πάνω σε ράβδο ή ποσό.
+          <div className="mb-row mb-tgt-row" aria-hidden="true">
+            <span />
+            <span className="mb-track mb-track-bare">
+              <span className="mb-tgt-label bud-num" style={at(tgt)} data-right={tgtRight ? '' : undefined}>{W.target} {feAuto(tgt)}</span>
+            </span>
+            <span />
+          </div>
+        )}
+        {data.map((d, i) => {
+          const active = d.ym === activeYm
+          const on = hi === i
+          const v = shownOf(d)
+          const strong = active || i === maxIdx || i === lastFuture || on
           return (
-            <div key={i} onMouseEnter={() => setHi(i)} onMouseLeave={() => setHi(null)}
-              style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontFamily: T.font.sans, padding: '4px 8px', margin: '0 -8px', borderRadius: T.radius.chip, background: on ? 'var(--bg-elevated)' : 'transparent', cursor: 'default', transition: 'background 0.15s' }}>
-              <span style={{ width: 10, height: 10, borderRadius: 3, background: shade(i), flexShrink: 0 }} />
-              <span style={{ flex: 1, minWidth: 0, color: on ? 'var(--text-primary)' : 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', transition: 'color 0.15s' }}>{s.label}</span>
-              <span style={{ color: 'var(--text-tertiary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', fontSize: 'var(--fs-xs)' }}>{feAuto(s.value)}</span>
-              <span style={{ width: 34, textAlign: 'right', color: on ? 'var(--accent)' : 'var(--text-secondary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', fontWeight: 700, transition: 'color 0.15s' }}>{Math.round((s.value / total) * 100)}%</span>
+            <div key={d.ym} className="mb-row" data-on={on && focused ? '' : undefined} onMouseEnter={() => setHi(i)} onMouseLeave={() => { if (!focused) setHi(null) }} aria-hidden="true">
+              <span className="mb-m" style={{ color: active ? 'var(--text-primary)' : 'var(--text-secondary)', fontWeight: active ? 600 : 400 }}>{d.label}</span>
+              <span className="mb-track">
+                {tgt != null && <span className="mb-tgt" style={at(tgt)} />}
+                {d.future ? (
+                  (d.expected ?? 0) > 0 && <span className="mb-bar mb-dash" style={at(d.expected ?? 0)} />
+                ) : (
+                  <>
+                    {active && (d.expected ?? 0) > d.value && <span className="mb-bar mb-dash" style={at(d.expected ?? 0)} />}
+                    {d.value > 0 && <span className="mb-bar" style={{ ...at(d.value), background: active ? 'var(--accent)' : NEUTRAL }} />}
+                  </>
+                )}
+              </span>
+              <span className="mb-v bud-num" style={{ color: strong ? 'var(--text-primary)' : 'var(--text-tertiary)', fontWeight: strong ? 600 : 400 }}>
+                {v > 0 ? feAuto(v) : ''}
+              </span>
             </div>
-          );
+          )
         })}
       </div>
+      <span className="sr-only" aria-live="polite">{focused && hi != null ? say(data[hi]) : ''}</span>
+      <figcaption className="mb-src">
+        {maxIdx >= 0 && <span>{data[maxIdx].label}: {W.max}. </span>}
+        {(lastFuture >= 0 || (data[activeIdx]?.expected ?? 0) > (data[activeIdx]?.value ?? 0)) && <span>{W.dashed} </span>}
+        {W.source(year, asOf ?? '')}
+      </figcaption>
+      <style>{`
+        .mb-plot { display: grid; gap: 4px; border-radius: 6px; }
+        .mb-plot:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+        .mb-row { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) 6.4em; align-items: center; column-gap: 10px; min-height: 22px; }
+        .mb-row[data-on] .mb-track { box-shadow: 0 0 0 2px var(--accent); }
+        .mb-m { font-size: var(--fs-xs); font-family: ${T.font.sans}; white-space: nowrap; }
+        .mb-v { font-size: var(--fs-xs); text-align: right; white-space: nowrap; }
+        .mb-track { position: relative; display: block; height: 12px; background: color-mix(in srgb, var(--text-primary) 5%, transparent); }
+        .mb-track-bare { background: transparent; height: 16px; }
+        .mb-bar { position: absolute; left: 0; top: 0; bottom: 0; display: block; width: calc(var(--mb-w, 0) * 100%); }
+        .mb-dash { border: 1px dashed var(--text-tertiary); box-sizing: border-box; background: transparent; }
+        .mb-tgt { position: absolute; left: calc(var(--mb-w, 0) * 100%); top: -3px; bottom: -3px; border-left: 1px dashed var(--text-secondary); z-index: 1; }
+        .mb-tgt-label { position: absolute; bottom: 0; left: calc(var(--mb-w, 0) * 100%); }
+        .mb-tgt-label[data-right] { left: auto; right: calc(100% - var(--mb-w, 0) * 100%); }
+        .mb-tgt-label { font-size: var(--fs-xs); color: var(--text-secondary); white-space: nowrap; }
+        .mb-src { font-size: var(--fs-xs); color: var(--text-tertiary); font-family: ${T.font.sans}; }
+      `}</style>
+    </figure>
+  )
+}
+
+/**
+ * Η ΚΑΤΑΝΟΜΗ ΩΣ ΠΙΝΑΚΑΣ, ΟΧΙ ΔΕΥΤΕΡΟ ΔΙΑΓΡΑΜΜΑ (αξιολόγηση #748). Ο δακτύλιος
+ * δίπλα στις ράβδους ήταν δεύτερο διάγραμμα στην ίδια κάρτα και στα τηλέφωνα
+ * έκοβε τα ονόματα των κατηγοριών. Ο πίνακας τα τυλίγει σε δύο γραμμές και
+ * τα ποσοστά αθροίζουν 100 (`percentShares`). Πίσω από το «Δεδομένα».
+ */
+export function SplitTable({ slices, words }: {
+  slices: { label: string; value: number }[]
+  words?: { data: string; category: string; amount: string; share: string; total: string }
+}) {
+  const [open, setOpen] = useState(false)
+  const rows = slices.filter(s => s.value > 0).sort((a, b) => b.value - a.value)
+  if (!rows.length) return null
+  const shares = percentShares(rows.map(r => r.value))
+  const total = rows.reduce((s, r) => s + r.value, 0)
+  const W = { data: 'Δεδομένα ανά κατηγορία', category: 'Κατηγορία', amount: 'Ποσό', share: 'Μερίδιο', total: 'Σύνολο', ...words }
+  return (
+    <div className="st">
+      <button type="button" className="st-toggle" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+        <span>{W.data}</span>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'rotate(90deg)' : 'none', transition: 'transform .18s' }}><polyline points="9 18 15 12 9 6" /></svg>
+      </button>
+      {open && (
+        <table className="st-table">
+          <thead><tr><th scope="col">{W.category}</th><th scope="col">{W.amount}</th><th scope="col">{W.share}</th></tr></thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={r.label}><th scope="row">{r.label}</th><td className="bud-num">{feAuto(r.value)}</td><td className="bud-num">{fpRate(shares[i])}</td></tr>
+            ))}
+          </tbody>
+          <tfoot><tr><th scope="row">{W.total}</th><td className="bud-num">{feAuto(total)}</td><td className="bud-num">{fpRate(100)}</td></tr></tfoot>
+        </table>
+      )}
+      <style>{`
+        .st-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; margin-left: -14px; border: 0; border-radius: 10px; background: transparent; color: var(--accent); font-family: ${T.font.sans}; font-size: var(--fs-note); font-weight: 600; cursor: pointer; }
+        .st-toggle:hover { background: var(--bg-hover); }
+        .st-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .st-table { width: 100%; border-collapse: collapse; font-family: ${T.font.sans}; font-size: var(--fs-note); table-layout: fixed; }
+        .st-table th, .st-table td { padding: 8px 0; text-align: right; vertical-align: top; border-top: 1px solid var(--border-subtle); font-weight: 400; color: var(--text-secondary); }
+        .st-table th:first-child { text-align: left; color: var(--text-primary); overflow-wrap: anywhere; padding-right: 8px; }
+        .st-table thead th { font-size: var(--fs-xs); color: var(--text-tertiary); border-top: 0; }
+        .st-table thead th:nth-child(2) { width: 34%; }
+        .st-table thead th:nth-child(3) { width: 22%; }
+        .st-table tfoot th, .st-table tfoot td { font-weight: 600; color: var(--text-primary); }
+      `}</style>
     </div>
-  );
+  )
 }

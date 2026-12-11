@@ -11,7 +11,9 @@
 //     είδος (`providerKind`)·
 //   · ο χρήστης δεν έχει διαλέξει άλλη κατηγορία για αυτόν τον αποστολέα·
 //   · διαβάστηκαν ποσό και ημερομηνία·
-//   · ο χρήστης έχει ένα ακίνητο (με περισσότερα, ο ίδιος πάροχος είναι δύο σπίτια)·
+//   · ο χρήστης έχει ένα ακίνητο, Ή ο αριθμός παροχής του λογαριασμού ταιριάζει
+//     στο `power_supply_no` ΕΝΟΣ μόνο ακινήτου (με περισσότερα χωρίς ταίριασμα,
+//     ο ίδιος πάροχος είναι δύο σπίτια)·
 //   · ο χρήστης έχει ήδη καταχωρήσει ο ίδιος λογαριασμό του παρόχου από email
 //     και το ποσό είναι ως UNUSUAL_FACTOR × τον μέσο όρο εκείνων (όπως στο
 //     myDATA): το email δεν επαληθεύει αποστολέα, οπότε όποιος μάθει τη
@@ -25,6 +27,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { KIND_CATEGORY, providerKind, providerVerified, type Provider } from '@/lib/mydata/providers';
 import { UNUSUAL_FACTOR } from '@/lib/mydata/limits';
+import { E2_POWER_SUPPLY_DIGITS } from '@/lib/property/powerSupply';
 
 export interface InboundFacts {
   /** Τα ΑΦΜ του μηνύματος (lib/inbound/parse.ts, `afmsIn`). */
@@ -41,6 +44,29 @@ export interface InboundFacts {
   history: { n: number; avg: number } | null;
   /** Υπάρχει ήδη καταχώρηση με το ίδιο ΑΦΜ, ποσό και ημερομηνία. */
   duplicate: boolean;
+  /** Το μόνο ακίνητο με τον αριθμό παροχής του λογαριασμού (`propertyForSupply`), ή null. */
+  supplyPropertyId: string | null;
+}
+
+const digitsOf = (v: string | null | undefined): string => String(v ?? '').replace(/\D/g, '');
+
+/**
+ * Το ΕΝΑ ακίνητο του οποίου ο αριθμός παροχής ταιριάζει με του λογαριασμού.
+ * Ταίριασμα: ίδια ψηφία, ή τα εννιά πρώτα όταν το ακίνητο κρατά μόνο όσα ζητά
+ * η στήλη 18 του Ε2. Κανένα ή περισσότερα από ένα: null, χωρίς μαντεψιά.
+ */
+export function propertyForSupply(
+  supplyNo: string | null | undefined,
+  props: readonly { id: string; power_supply_no?: string | null }[],
+): string | null {
+  const bill = digitsOf(supplyNo);
+  if (bill.length < E2_POWER_SUPPLY_DIGITS) return null;
+  const hits = props.filter(p => {
+    const own = digitsOf(p.power_supply_no);
+    if (own.length < E2_POWER_SUPPLY_DIGITS) return false;
+    return own === bill || (own.length === E2_POWER_SUPPLY_DIGITS && bill.startsWith(own));
+  });
+  return hits.length === 1 ? hits[0].id : null;
 }
 
 export interface InboundDecision {
@@ -63,9 +89,12 @@ export function inboundDecision(f: InboundFacts, registry: (afm: string) => Prov
   const fromSubject = !kind && f.parsedSlug && provider?.kinds.some(k => KIND_CATEGORY[k].slug === f.parsedSlug) ? f.parsedSlug : null;
   const slug = f.learnedSlug ?? kindSlug ?? fromSubject ?? suggested;
   const usual = !!f.history && f.history.n > 0 && f.history.avg > 0 && (f.amount ?? 0) <= UNUSUAL_FACTOR * f.history.avg;
+  // ΕΝΑ ακίνητο, Ή μοναδικό ταίριασμα παροχής μέσα στα ακίνητα του χρήστη.
+  const home = f.propertyIds.length === 1 ? f.propertyIds[0]
+    : f.supplyPropertyId && f.propertyIds.includes(f.supplyPropertyId) ? f.supplyPropertyId : null;
   const auto = !!provider && providerVerified(provider) && !!kindSlug
     && (f.learnedSlug === null || f.learnedSlug === kindSlug)
     && typeof f.amount === 'number' && Number.isFinite(f.amount) && f.amount > 0
-    && !!f.date && f.propertyIds.length === 1 && usual && !f.duplicate;
-  return { auto, slug, provider, propertyId: auto ? f.propertyIds[0] : null };
+    && !!f.date && !!home && usual && !f.duplicate;
+  return { auto, slug, provider, propertyId: auto ? home : null };
 }

@@ -8955,8 +8955,12 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 
 .acd-sec { padding-top: 6px !important; padding-bottom: 6px !important; }
 .acd-sec .po-row-btn { min-height: 48px; }
-.acd-sec-title { flex: 1; min-width: 0; font-size: var(--fs-base); font-weight: 600; line-height: 1.35; }
+.acd-sec-title { flex: 0 1 auto; min-width: 0; font-size: var(--fs-base); font-weight: 600; line-height: 1.35; }
 .acd-sec .po-disclosure-meta { font-size: 12px; }
+/* Τίτλος και πλήθος μαζί, αριστερά· το βέλος δεξιά. Ο τίτλος δεν απλώνεται
+   ως τη δεξιά άκρη, όπου κάθεται το πλωτό κουμπί της Νόας. */
+.acd-sec .po-disclosure-title, .acd-basis .po-disclosure-title { flex: 0 1 auto; }
+.acd-sec .po-disclosure-chev, .acd-basis .po-disclosure-chev { margin-left: auto; }
 .acd-sec-sub {
   font-size: var(--fs-note); color: var(--text-tertiary); line-height: 1.5;
   margin: 0 0 6px; padding-left: 30px;
@@ -9385,6 +9389,11 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 /* Οι άδειες κατηγορίες: μία σειρά κουμπιών «Πρόσθεσε», κάτω από τις κάρτες. */
 .ct-add-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 .ct-add-row:first-child { margin-top: 0; }
+.ct-unc { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.ct-unc:first-child { margin-top: 0; }
+.ct-unc-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-radius: 10px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); }
+.ct-unc-name { display: block; font-size: var(--fs-base); color: var(--text-primary); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-unc-meta { display: block; font-size: var(--fs-note); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 /* ΤΟ ΚΥΡΙΟ ΚΟΥΜΠΙ ΤΩΝ ΔΑΠΑΝΩΝ, ΟΠΩΣ ΤΩΝ ΑΛΛΩΝ ΟΘΟΝΩΝ. Στο τηλέφωνο κατέβαινε κάτω
    από τις καρτέλες και καθόταν αριστερά με το πλάτος της λέξης του· στους
    Ενοικιαστές, τις Επαφές και τους Επισκέπτες το κύριο κουμπί πιάνει όλη τη γραμμή. */
