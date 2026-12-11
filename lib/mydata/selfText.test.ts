@@ -4,7 +4,7 @@
 // και αποτύπωμα που ξέρει η βάση. Οδηγός με τα ονόματα των μενού της ΑΑΔΕ.
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
-import { MYDATA_SELF_VERSION, MYDATA_SELF_TITLE, MYDATA_SELF_POINTS, MYDATA_SELF_HEALTH, MYDATA_SELF_HASH, AADE_STEPS, AADE_REMOVE_STEP, MYDATA_KEY_LINE, MYDATA_REGISTER_URL, MYDATA_NO_TAXIS } from './selfText';
+import { MYDATA_SELF_VERSION, MYDATA_SELF_TITLE, MYDATA_SELF_POINTS, MYDATA_SELF_HEALTH, MYDATA_SELF_HASH, AADE_REMOVE_STEP, MYDATA_KEY_LINE, MYDATA_REGISTER_URL, MYDATA_NO_TAXIS, MYDATA_SELF_AUTO_POINT, AADE_MENU } from './selfText';
 import { MYDATA_PRIVACY_HREF } from './consentText';
 import { MYDATA_PENDING_DAYS } from './retention';
 
@@ -31,7 +31,27 @@ ok('Ε2β: λέει ότι δεν το ξαναβλέπει κανείς', /δε
 ok('Ε2β: λέει ότι η «Αποσύνδεση» το διαγράφει', /Αποσύνδεση/.test(all) && /διαγράφει|σβήνει το κλειδί|σβήνουν το κλειδί/.test(all));
 ok('Ε2β: νέα έκδοση μετά την 2026-12-07', (MYDATA_SELF_VERSION as string) !== '2026-12-07' && (MYDATA_SELF_VERSION as string) !== '2026-12-07.2');
 ok('η γραμμή κατάστασης του κλειδιού', MYDATA_KEY_LINE === 'Το κλειδί φυλάσσεται κρυπτογραφημένο · Αποσύνδεση το διαγράφει');
-ok('λέει ότι η λήψη γίνεται μόνο όταν την ξεκινά ο ίδιος', /μόνο όταν (την )?πατάς/.test(all));
+// Απόφαση ιδιοκτήτη 11/12/2026: η άντληση γίνεται ΚΑΙ αυτόματα μία φορά την ημέρα.
+// Το κείμενο το λέει ακριβώς, με τη διατύπωση που ζητήθηκε.
+ok('λέει την καθημερινή αυτόματη άντληση', all.includes('Η άντληση γίνεται αυτόματα μία φορά την ημέρα και όποτε πατηθεί «Άντληση»· η αποσύνδεση τη σταματά αμέσως.'));
+ok('η πρόταση της αυτόματης είναι μέσα στο κείμενο με αποτύπωμα', MYDATA_SELF_POINTS.includes(MYDATA_SELF_AUTO_POINT));
+ok('ουδέτερη φωνή στο κείμενο', !/(^|[^\p{L}])(σου|σας|εσύ)(?=$|[^\p{L}])/u.test(all));
+// ΠΥΛΗ ΣΥΝΑΙΝΕΣΗΣ: η τρέχουσα έκδοση καλύπτει την αυτόματη· η βάση ξέρει ΑΚΡΙΒΩΣ
+// αυτές τις εκδόσεις (`private.mydata_self_auto_ok`) και η 2026-12-07.3 ΔΕΝ είναι μέσα:
+// οι παλιές αποδοχές δεν καλύπτουν σιωπηλά την αυτόματη.
+{
+  const at = sql.lastIndexOf('create or replace function private.mydata_self_auto_ok');
+  const body = at > 0 ? sql.slice(at, sql.indexOf('$$;', sql.indexOf('as $$', at)) + 3) : '';
+  const inDb = [...body.matchAll(/'(\d{4}-\d{2}-\d{2}(?:\.\d{1,3})?)'/g)].map(m => m[1]).sort();
+  ok('η βάση: η αυτόματη ισχύει ΜΟΝΟ για την τρέχουσα έκδοση', inDb.join() === MYDATA_SELF_VERSION);
+  ok('η βάση: η 2026-12-07.3 ΔΕΝ καλύπτει την αυτόματη', !inDb.includes('2026-12-07.3'));
+}
+// Διατύπωση που ενέκρινε ο ιδιοκτήτης 11/12/2026: η αποσύνδεση σβήνει το κλειδί από
+// το PROPERWISE· στην ΑΑΔΕ σβήνεται από τη λίστα «Χρήστες» (δεν το κάνουμε εμείς).
+ok('η αποσύνδεση: από το PROPERWISE· στην ΑΑΔΕ από τη λίστα «Χρήστες»',
+  all.includes('Η αποσύνδεση διαγράφει το κλειδί από το PROPERWISE. Στην ΑΑΔΕ σβήνεται από τη λίστα «Χρήστες».'));
+ok('δεν υπόσχεται ότι το κλειδί σβήνεται μόνο του στην ΑΑΔΕ', !all.includes('Το κλειδί διαγράφεται και στην ΑΑΔΕ'));
+ok('το κείμενο λέει «για το myDATA», όχι «REST API»', all.includes('το κλειδί που εκδίδει η ΑΑΔΕ για το myDATA.') && !/REST API/.test(all));
 ok('λέει ότι μπορεί να αφορούν υγεία', /υγεία/.test(all));
 ok('λέει ότι οι αποδείξεις λιανικής συνήθως δεν έρχονται', /αποδείξεις λιανικής/.test(all));
 ok('λέει τον χρόνο από τη σταθερά', all.includes(`${MYDATA_PENDING_DAYS} ημέρες`));
@@ -39,13 +59,11 @@ ok('το τικ υγείας δεν μιλά για λογιστή', !/λογι�
 
 // Ο ΟΔΗΓΟΣ: τα ονόματα όπως τα γράφουν οι Συχνές Ερωτήσεις της ΑΑΔΕ
 // («Εγγραφή στο myDATA REST API - Εξουσιοδοτήσεις», 22/02/2023, ερ. 3, 6, 7).
-const guide = AADE_STEPS.map(s => s.text).join(' ');
+const names = Object.values(AADE_MENU) as string[];
 for (const name of ['Υπηρεσίες προς Επιχειρήσεις', 'myDATA – Ηλεκτρονικά Βιβλία ΑΑΔΕ', 'Εγγραφή στο myDATA REST API', 'Νέα εγγραφή', 'Χρήστες']) {
-  ok(`ο οδηγός λέει «${name}»`, guide.includes(name));
+  ok(`το μενού λέει «${name}»`, names.includes(name));
 }
-ok('ο οδηγός είναι τρία βήματα', AADE_STEPS.length === 3);
 ok('η αφαίρεση στην ΑΑΔΕ λέει «Διαγραφή»', AADE_REMOVE_STEP.includes('Διαγραφή') && AADE_REMOVE_STEP.includes('Χρήστες'));
-ok('οι κωδικοί TAXISnet μπαίνουν μόνο στην ΑΑΔΕ', /TAXISnet/.test(guide) && /στην ΑΑΔΕ/.test(guide));
 
 // Ο σύνδεσμος της εγγραφής πάει μόνο στην ΑΑΔΕ, με https.
 ok('ο σύνδεσμος εγγραφής είναι της ΑΑΔΕ, με https', (() => { const u = new URL(MYDATA_REGISTER_URL); return u.protocol === 'https:' && /(^|\.)aade\.gr$/.test(u.hostname); })());

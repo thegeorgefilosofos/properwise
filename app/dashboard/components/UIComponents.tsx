@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect, useId, useCallback, useContext, ReactNode, Fragment, type KeyboardEvent } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect, useId, useCallback, useContext, ReactNode, Fragment, type KeyboardEvent } from 'react';
 import { LocaleOverrideContext } from '@/lib/i18n/useLocale';
 
 // ΣΤΗΝ ΑΓΓΛΙΚΗ ΕΦΑΡΜΟΓΗ ΟΙ ΠΡΟΕΠΙΛΟΓΕΣ ΤΩΝ ΚΟΙΝΩΝ ΠΕΔΙΩΝ ΕΙΝΑΙ ΑΓΓΛΙΚΕΣ. Μόνο ο
@@ -1615,6 +1615,15 @@ interface TextInputProps {
    * τα ποσά γράφονται στο NumberInput, σε Inter με ψηφία ίσου πλάτους.
    */
   mono?: boolean;
+  /**
+   * ΚΩΔΙΚΟΣ ΠΟΥ ΠΡΕΠΕΙ ΝΑ ΧΩΡΑ ΟΛΟΚΛΗΡΟΣ (μόνο με `mono`): τόσοι χαρακτήρες
+   * φαίνονται χωρίς κόψιμο σε κάθε πλάτος. Η γραμματοσειρά ΔΕΝ μικραίνει: σε
+   * συσκευή αφής τα πεδία μένουν 16px (globals.css, αλλιώς το iOS ζουμάρει στην
+   * εστίαση). Αντί γι' αυτό το πεδίο γίνεται φαρδύτερο και σμικρύνεται οπτικά
+   * (`scale`) ώσπου να χωρά στο κουτί του. Πρώτη χρήση: το κλειδί ΑΑΔΕ των 32
+   * χαρακτήρων στα 320 (MydataConnect, αξιολόγηση 11/12/2026).
+   */
+  fitChars?: number;
   /** Το πληκτρολόγιο της αφής: «numeric» για κωδικούς που είναι μόνο ψηφία. */
   inputMode?: 'text' | 'numeric' | 'decimal' | 'tel' | 'email' | 'url' | 'search';
   /**
@@ -1635,6 +1644,9 @@ interface TextInputProps {
 // ΤΑ HOOKS ΤΗΣ ΥΠΑΓΟΡΕΥΣΗΣ ΤΡΕΧΟΥΝ ΜΟΝΟ ΟΠΟΥ ΖΗΤΗΘΗΚΕ. Τα περισσότερα πεδία
 // της εφαρμογής δεν έχουν μικρόφωνο· δεν πληρώνουν ακροατή, κατάσταση ζωντανής
 // περιοχής και effect ανά πεδίο για κάτι που δεν δείχνουν.
+/** Η εσωτερική απόσταση του πεδίου με `fitChars`: λίγο στενότερη, για να χωρά ο κωδικός. */
+const FIT_PAD = 10;
+
 export function TextInput(props: TextInputProps) {
   return props.dictation ? <DictatedTextInput {...props} /> : <TextInputView {...props} />;
 }
@@ -1646,14 +1658,32 @@ function DictatedTextInput(props: TextInputProps) {
   return <TextInputView {...props} fieldRef={fieldRef} mic={mic} />;
 }
 
-function TextInputView({ label, labelInfo, ariaLabel, id, value, onChange, placeholder, type='text', disabled, prefix, suffix, onKeyDown, mono, inputMode, autoComplete, name, fieldRef, mic }: TextInputProps & { fieldRef?: React.Ref<HTMLInputElement>; mic?: MicField }) {
+function TextInputView({ label, labelInfo, ariaLabel, id, value, onChange, placeholder, type='text', disabled, prefix, suffix, onKeyDown, mono, fitChars, inputMode, autoComplete, name, fieldRef, mic }: TextInputProps & { fieldRef?: React.Ref<HTMLInputElement>; mic?: MicField }) {
   const [focused, setFocused] = useState(false);
   const autoId = useId();
   const inputId = id ?? autoId;
+  const fit = mono && fitChars && !prefix && !suffix && !mic?.button ? fitChars : 0;
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const [fitScale, setFitScale] = useState(1);
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const input = box?.querySelector('input');
+    if (!fit || !box || !input) return;
+    // Ισοπλατής γραμματοσειρά: κάθε χαρακτήρας (και κάθε τελεία κωδικού) 0,6em.
+    const measure = () => {
+      const fs = parseFloat(getComputedStyle(input).fontSize) || 14;
+      const need = fit * 0.61 * fs + 2 * FIT_PAD + 2;
+      setFitScale(Math.min(1, Math.floor((box.clientWidth / need) * 100) / 100));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [fit]);
   return (
     <div>
       {label && <label htmlFor={inputId} style={fieldLabelStyle}><span>{labelWithInfo(label, labelInfo)}</span></label>}
-      <div className="po-field-box" style={{
+      <div ref={boxRef} className="po-field-box" style={{
         display: 'flex', alignItems: 'center',
         background: 'var(--bg-surface)',
         border: `1px solid ${fieldBorderColor(focused)}`,
@@ -1705,10 +1735,11 @@ function TextInputView({ label, labelInfo, ariaLabel, id, value, onChange, place
             background: 'transparent',
             border: 'none',
             outline: 'none',
-            padding: '10px 14px',
+            padding: fit ? `10px ${FIT_PAD}px` : '10px 14px',
             color: 'var(--text-primary)',
             fontFamily: mono ? T.font.mono : T.font.sans,
             fontSize: 14,
+            ...(fit && fitScale < 1 ? { flex: 'none', width: `${100 / fitScale}%`, transform: `scale(${fitScale})`, transformOrigin: 'left center' } : {}),
             letterSpacing: 0,
             minWidth: 0,
           }}
