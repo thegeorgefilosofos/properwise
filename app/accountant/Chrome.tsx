@@ -74,7 +74,8 @@ export function PortalBar({ year, onYear, back, home = PORTAL_HOME, firmOnly, fi
         {/* ΤΟ ΒΕΛΟΣ ΜΟΝΟ ΤΟΥ ΕΙΝΑΙ ΤΕΤΡΑΓΩΝΟ 44 × 44 (08/11/2026): χωρίς το λεκτικό
             το γέμισμα 8/12 το άφηνε 37 φαρδύ και ζυγισμένο προς τα δεξιά. */}
         <style>{`@media (max-width:560px){.pb-label{display:none}.pb-back{padding:0!important}}
-@media (hover:hover){.pb-home:hover{background:var(--bg-hover)}}`}</style>
+@media (hover:hover){.pb-home:hover{background:var(--bg-hover)}}
+.pb-year{min-width:152px}@media (max-width:374px){.pb-back~.pb-home{display:none}}`}</style>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: '1 1 auto', overflow: 'hidden' }}>
           {/* Η ΕΞΟΔΟΣ ΠΡΩΤΗ, ΑΡΙΣΤΕΡΑ ΤΟΥ ΣΗΜΑΤΟΣ. Η κατάσταση ενός πελάτη
               ανοίγει σε δική της διεύθυνση και δεν είχε ΚΑΜΙΑ επιστροφή: ο
@@ -108,7 +109,10 @@ export function PortalBar({ year, onYear, back, home = PORTAL_HOME, firmOnly, fi
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: T.sp.sm, flex: '0 0 auto' }}>
           {year !== undefined && onYear && (
-            <div style={{ minWidth: 152 }}>
+            /* ΣΤΑ 320 ΔΕΝ ΧΩΡΟΥΣΑΝ ΕΠΙΣΤΡΟΦΗ, ΣΗΜΑ, ΕΠΙΛΟΓΕΑΣ ΚΑΙ ΛΟΓΑΡΙΑΣΜΟΣ
+               (σάρωση 11/12/2026). Κάτω από 375, όταν υπάρχει επιστροφή, το σήμα
+               κρύβεται: ο επιλογέας κρατά ολόκληρο το «Χρήση 2026». */
+            <div className="pb-year">
               <CustomSelect ariaLabel={A ? A.yearAria : 'Χρήση'} value={String(year)} onChange={v => onYear(parseInt(v, 10))}
                 options={portalYears().map(y => ({ value: String(y), label: A ? A.yearOption(y) : `Χρήση ${y}` }))} />
             </div>

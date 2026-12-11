@@ -30,7 +30,6 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { bracketsLabelForYear } from '@/lib/billing/greekTax';
@@ -38,6 +37,7 @@ import { asOfLine } from '@/lib/facts/prices';
 import { taxLimitAsOf } from '@/lib/facts/taxLimits';
 import { PRESUMPTIVE_RULE } from '@/lib/billing/consolidate';
 import { T, TT, feAuto, fn, Card, Btn, Skeleton } from '@/components/Theme';
+import { propertyRows, expensesByCategory, taxisAmount } from '../portalView';
 import { fpRate } from '@/lib/core/format';
 // Η ΠΥΛΗ ΤΟΥ ΛΟΓΙΣΤΗ ΕΙΝΑΙ ΔΙΚΗ ΤΗΣ ΔΙΑΔΡΟΜΗ ΚΑΙ ΚΟΥΒΑΛΟΥΣΕ ΚΙ ΕΚΕΙΝΗ ΤΑ
 // 2,5 MB: ο λογιστής ανοίγει έναν σύνδεσμο, κοιτάζει και συνήθως δεν κατεβάζει
@@ -136,7 +136,7 @@ export default function AccountantPortal() {
       // περίπτωση: μια έξοδος προς οθόνη σύνδεσης θα ήταν πόρτα, όχι έξοδος.
       if (authFailed || !u.user) { setBack(undefined); return; }
       // Από τη λίστα του λογιστή: εκεί γυρίζει.
-      if (ownerId) { setBack({ href: '/accountant/workspace', label: 'Οι πελάτες σου' }); return; }
+      if (ownerId) { setBack({ href: '/accountant/workspace', label: 'Πελάτες' }); return; }
       // Ο ΙΔΙΟΚΤΗΤΗΣ ΠΡΟΕΠΙΣΚΟΠΕΙ ΤΟΝ ΔΙΚΟ ΤΟΥ ΣΥΝΔΕΣΜΟ. Η RLS του πίνακα τον
       // αφήνει να διαβάσει μόνο τη δική του γραμμή, οπότε η σύγκριση αρκεί.
       const { data: mine, error } = await supabase
@@ -147,8 +147,8 @@ export default function AccountantPortal() {
       // των πελατών είναι σωστός προορισμός και για τους δύο ανθρώπους.
       const isOwner = !error && (mine as { token?: string } | null)?.token === token;
       setBack(isOwner
-        ? { href: '/dashboard?tab=accounting', label: 'Η Λογιστική σου' }
-        : { href: '/accountant/workspace', label: 'Οι πελάτες σου' });
+        ? { href: '/dashboard?tab=accounting', label: 'Λογιστική' }
+        : { href: '/accountant/workspace', label: 'Πελάτες' });
     })();
     return () => { alive = false; };
   }, [supabase, token, ownerId]);
@@ -188,34 +188,26 @@ export default function AccountantPortal() {
 
   const owner = data?.owner || 'Ιδιοκτήτης';
   const issued = dateEl(new Date());
+  const rows = useMemo(() => propertyRows(lines), [lines]);
 
   const download = () => {
     downloadXlsx(`Κατάσταση χρήσης ${year} ${owner}`,
       statementSheets({ owner, year, issued, lines }));
   };
 
-  // ── Κοινά σχήματα της σελίδας ────────────────────────────────────────────
-  const meta: React.CSSProperties = { fontSize: 11, color: 'var(--text-tertiary)', lineHeight: 1.7, fontFamily: T.font.sans };
-  const over: React.CSSProperties = { fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)', margin: 0, fontFamily: T.font.sans };
-
-  const row = (k: string, v: string, strong?: boolean) => (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 16, padding: '9px 0', borderBottom: '1px solid var(--border-subtle)' }}>
-      <span style={{ fontSize: 13, color: 'var(--text-secondary)', fontFamily: T.font.sans }}>{k}</span>
-      <span style={{ fontSize: 14, fontWeight: strong ? 700 : 600, color: 'var(--text-primary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{v}</span>
-    </div>
-  );
+  // ── ΟΙ ΣΤΗΛΕΣ ΤΟΥ ΠΙΝΑΚΑ ──────────────────────────────────────────────────
+  // Η ΑΝΑΛΟΓΙΑ ΜΟΝΟ ΟΤΑΝ ΥΠΑΡΧΕΙ ΣΥΝΙΔΙΟΚΤΗΣΙΑ, τα βραχυχρόνια μόνο όταν
+  // υπάρχουν: μια στήλη μηδενικών είναι θόρυβος που μοιάζει με αποτέλεσμα.
+  const hasShort = rows.some(r => r.shortGross > 0);
+  const hasRent = rows.some(r => r.rent > 0);
 
   return (
     <div className="po-floor" style={{ background: 'var(--bg-base)', minHeight: '100vh', color: 'var(--text-primary)', fontFamily: T.font.sans, paddingBottom: 48 }}>
+      <PortalStyles />
       {/* Το έγγραφο τυπώνεται. Η μπάρα, ο επιλογέας και το κουμπί λήψης δεν
-          έχουν νόημα σε χαρτί· τα υπόλοιπα μένουν ακριβώς όπως στην οθόνη.
-          Η κλάση είναι η ΚΟΙΝΗ «po-noprint» του globals.css, που ξέρει ήδη και
-          τα χρώματα του χαρτιού: εδώ ζούσε δεύτερος, μικρότερος κανόνας που
-          έκρυβε μεν αλλά άφηνε το σκούρο θέμα να τυπωθεί σε ολόκληρη σελίδα. */}
+          έχουν νόημα σε χαρτί (κοινή κλάση «po-noprint» του globals.css). */}
       <div className="po-noprint">
-        {/* Η ΧΡΟΝΙΑ ΜΕΝΕΙ ΚΑΙ ΣΤΗΝ ΑΠΟΤΥΧΙΑ. Μπορεί να έφταιγε η χρήση που
-            ζητήθηκε· ο λογιστής αλλάζει χρονιά ή ξαναδοκιμάζει χωρίς να χάσει
-            τη μπάρα. Στο «δεν βρέθηκε» δεν έχει νόημα: ο σύνδεσμος δεν υπάρχει. */}
+        {/* Η ΧΡΟΝΙΑ ΜΕΝΕΙ ΚΑΙ ΣΤΗΝ ΑΠΟΤΥΧΙΑ: μπορεί να έφταιγε η χρήση που ζητήθηκε. */}
         <PortalBar year={state === 'ok' || state === 'failed' ? year : undefined} onYear={setYear} back={back} home={back?.href === '/dashboard?tab=accounting' ? back.href : undefined} />
       </div>
 
@@ -224,15 +216,12 @@ export default function AccountantPortal() {
           <Skeleton rows={4} h={44} r={T.radius.inner} style={{ padding: `${T.sp.section}px 0` }} />
         )}
 
-        {/* ΔΥΟ ΑΣΤΟΧΙΕΣ, ΔΥΟ ΜΗΝΥΜΑΤΑ. «Δεν βρέθηκε» σημαίνει ότι ο σύνδεσμος
-            όντως τελείωσε. «Δεν απάντησε» σημαίνει ότι δεν ξέρουμε τίποτα για
-            τον σύνδεσμο (lib/portal/linkLoad.ts) και η σωστή κίνηση είναι μια
-            νέα προσπάθεια, όχι ένα τηλεφώνημα που θα σκοτώσει έναν σύνδεσμο
-            που ζούσε. Το κουμπί την κάνει χωρίς ανανέωση όλης της σελίδας. */}
+        {/* ΔΥΟ ΑΣΤΟΧΙΕΣ, ΔΥΟ ΜΗΝΥΜΑΤΑ (lib/portal/linkLoad.ts): «δεν βρέθηκε»
+            σημαίνει ότι ο σύνδεσμος τελείωσε, «δεν απάντησε» ότι δεν ξέρουμε. */}
         {state === 'failed' && (
           <Card style={{ marginTop: 32, textAlign: 'center' }}>
-            <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 6 }}>{LINK_SAY.offlineTitle}</div>
-            <div style={{ fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.7, maxWidth: 460, margin: '0 auto 16px' }}>
+            <div style={{ ...TT.h2, marginBottom: 6 }}>{LINK_SAY.offlineTitle}</div>
+            <div style={{ ...TT.body, color: 'var(--text-tertiary)', maxWidth: 460, margin: '0 auto 16px' }}>
               {LINK_SAY.offlineBody}
             </div>
             <Btn variant="primary" onClick={() => setTries(t => t + 1)}>{LINK_SAY.retry}</Btn>
@@ -241,11 +230,11 @@ export default function AccountantPortal() {
 
         {state === 'notfound' && (
           <Card style={{ marginTop: 32, textAlign: 'center' }}>
-            <div style={{ ...TT.h2, marginBottom: 6 }}>{ownerId ? 'Ο φάκελος δεν είναι πια ανοιχτός για σένα' : LINK_SAY.notFoundTitle}</div>
+            <div style={{ ...TT.h2, marginBottom: 6 }}>{ownerId ? 'Ο φάκελος δεν είναι πια ανοιχτός' : LINK_SAY.notFoundTitle}</div>
             <div style={{ ...TT.body, color: 'var(--text-tertiary)', maxWidth: 460, margin: '0 auto' }}>
               {/* Η ΑΝΑΚΛΗΣΗ ΚΟΒΕΙ ΑΜΕΣΩΣ ΚΑΙ ΤΟ ΛΕΜΕ ΕΤΣΙ. Δεν υπάρχει «ως τη λήξη». */}
               {ownerId
-                ? 'Ο ιδιοκτήτης ανακάλεσε την πρόσβαση ή δεν είσαι πια μέλος του γραφείου που τον βλέπει.'
+                ? 'Ο ιδιοκτήτης ανακάλεσε την πρόσβαση ή ο λογαριασμός δεν είναι πια μέλος του γραφείου που τον βλέπει.'
                 : 'Έχει ανακληθεί ή έχει λήξει. Ένας ενημερωμένος σύνδεσμος βγαίνει από τη Λογιστική του ιδιοκτήτη.'}
             </div>
           </Card>
@@ -255,7 +244,7 @@ export default function AccountantPortal() {
           <Card style={{ marginTop: 32, textAlign: 'center' }}>
             <div style={{ ...TT.h2, marginBottom: 6 }}>Λείπει η επαλήθευση δύο βημάτων</div>
             <div style={{ ...TT.body, color: 'var(--text-tertiary)', maxWidth: 460, margin: '0 auto 16px' }}>
-              Οι φάκελοι των πελατών ανοίγουν μόνο σε μέλη γραφείου με εφαρμογή επαλήθευσης. Τη ρυθμίζεις μία φορά.
+              Οι φάκελοι των πελατών ανοίγουν μόνο σε μέλη γραφείου με εφαρμογή επαλήθευσης. Ρυθμίζεται μία φορά.
             </div>
             <Btn variant="primary" href="/accountant/workspace">Ενεργοποίηση</Btn>
           </Card>
@@ -264,196 +253,304 @@ export default function AccountantPortal() {
         {state === 'ok' && data && (
           <>
             <PortalTitle
-              over="Οικονομική εικόνα ακινήτων"
+              over="Κατάσταση χρήσης"
               title={owner}
-              /* ΚΑΘΕ ΣΤΟΙΧΕΙΟ ΜΕΝΕΙ ΟΛΟΚΛΗΡΟ ΣΤΗ ΓΡΑΜΜΗ ΤΟΥ. Ως μία συμβολοσειρά
-                 έσπαγε όπου τύχαινε και στο κινητό η δεύτερη γραμμή ξεκινούσε με
-                 «·». Το διαχωριστικό κολλά στο τέλος του προηγούμενου. */
+              /* ΚΑΘΕ ΣΤΟΙΧΕΙΟ ΜΕΝΕΙ ΟΛΟΚΛΗΡΟ ΣΤΗ ΓΡΑΜΜΗ ΤΟΥ, ΑΛΛΑ Η ΓΡΑΜΜΗ ΣΠΑΕΙ
+                 ΑΝΑΜΕΣΑ ΤΟΥΣ (11/12/2026). Το κενό μετά το «·» ήταν ΜΕΣΑ στο
+                 κομμάτι με `nowrap`, οπότε η γραμμή δεν είχε πού να σπάσει και
+                 στα 390 ξεχείλιζε 153 εικ. δεξιά. Τώρα το κενό μένει έξω. */
               meta={[
                 `Χρήση 01/01/${year} έως 31/12/${year}`,
-                props.length === 1 ? '1 ακίνητο' : `${props.length} ακίνητα`,
-                `Ημερομηνία έκδοσης ${issued}`,
+                props.length === 1 ? '1\u00A0ακίνητο' : `${props.length}\u00A0ακίνητα`,
+                `Έκδοση ${issued}`,
               ].map((part, i, all) => (
-                <span key={part} style={{ whiteSpace: 'nowrap' }}>{part}{i < all.length - 1 ? '\u00A0· ' : ''}</span>
+                <span key={part}><span style={{ whiteSpace: 'nowrap' }}>{part}{i < all.length - 1 ? ' ·' : ''}</span>{i < all.length - 1 ? ' ' : ''}</span>
               ))}
               right={props.length > 0 ? (
-                /* ΤΟ ΑΡΧΕΙΟ ΕΙΝΑΙ ΤΟ ΠΑΡΑΔΟΤΕΟ, ΑΡΑ ΚΑΘΕΤΑΙ ΣΤΗΝ ΤΑΥΤΟΤΗΤΑ ΤΟΥ
-                   ΕΓΓΡΑΦΟΥ. Δίπλα στο ποιος και για πότε, όχι στο τέλος της
-                   σελίδας όπου θα το έβρισκε μόνο όποιος κύλησε ως κάτω. */
+                /* ΤΟ ΑΡΧΕΙΟ ΕΙΝΑΙ ΤΟ ΠΑΡΑΔΟΤΕΟ, ΑΡΑ ΚΑΘΕΤΑΙ ΣΤΗΝ ΤΑΥΤΟΤΗΤΑ ΤΟΥ ΕΓΓΡΑΦΟΥ. */
                 <span className="po-noprint">
-                  <Btn variant="primary" onClick={download}>Κατέβασε κατάσταση</Btn>
+                  <Btn variant="primary" onClick={download}>Λήψη κατάστασης (.xlsx)</Btn>
                 </span>
               ) : undefined}
             />
 
-            {/* ΤΙ ΛΕΙΠΕΙ, ΠΡΙΝ ΑΠΟ ΚΑΘΕ ΑΡΙΘΜΟ. Είναι η πρώτη ερώτηση του
-                λογιστή και μέχρι πρόσφατα την απαντούσε μόνος του κατεβαίνοντας
-                τις κάρτες. Οσα εμποδίζουν το κλείσιμο γράφονται πρώτα. */}
+            {/* ── ΤΑ ΣΥΝΟΛΑ ΣΕ ΜΙΑ ΣΕΙΡΑ ──────────────────────────────────────
+                Ενα πλέγμα, ίδιες ακμές: ετικέτα πάνω, ποσό από κάτω, στοιχισμένο.
+                Οταν υπάρχει συνιδιοκτησία, η αναλογία του ιδιοκτήτη δίπλα. */}
+            {props.length > 0 && totals.hasEntries && (
+              <section className="acp-kpis" aria-label={`Σύνολα χρήσης ${year}`}>
+                <Kpi label="Έσοδα" value={totals.income} />
+                <Kpi label="Δαπάνες" value={totals.expenses} />
+                {totals.hasShare && <Kpi label="Έσοδα αναλογίας" value={totals.incomeShare} />}
+                {totals.hasShare && <Kpi label="Δαπάνες αναλογίας" value={totals.expensesShare} />}
+              </section>
+            )}
+
+            {/* ── ΤΙ ΛΕΙΠΕΙ, ΠΡΙΝ ΑΠΟ ΚΑΘΕ ΑΝΑΛΥΣΗ ──────────────────────────── */}
             {gaps.length > 0 && (
               <Card>
-                <p style={over}>Τι λείπει από αυτή τη χρήση</p>
-                <ul style={{ listStyle: 'none', padding: 0, margin: '10px 0 0', display: 'grid', gap: 1 }}>
-                  {gaps.map(g => (
-                    <li key={g.key} style={{
-                      fontSize: 13, padding: '9px 0', borderTop: '1px solid var(--border-subtle)', lineHeight: 1.55,
-                      color: g.blocking ? 'var(--text-primary)' : 'var(--text-secondary)',
-                      fontWeight: g.blocking ? 600 : 400,
-                    }}>{g.text}</li>
-                  ))}
+                <h2 style={label}>Τι λείπει από τη χρήση</h2>
+                <ul className="acp-gaps">
+                  {gaps.map(g => <li key={g.key} className={g.blocking ? 'acp-block' : undefined}>{g.text}</li>)}
                 </ul>
-                <p style={{ ...meta, margin: '12px 0 0' }}>
-                  Σημαίνει ότι δεν καταχωρήθηκε, όχι ότι δεν υπάρχει.
+                <p style={{ ...meta, margin: `${T.sp.sm}px 0 0` }}>Σημαίνει ότι δεν καταχωρήθηκε, όχι ότι δεν υπάρχει.</p>
+              </Card>
+            )}
+
+            {props.length > 0 && !totals.hasEntries && (
+              /* ΚΑΜΙΑ ΚΑΤΑΧΩΡΗΣΗ ΣΗΜΑΙΝΕΙ ΚΑΜΙΑ ΚΑΤΑΧΩΡΗΣΗ: όχι τρία μηδενικά. */
+              <Card>
+                <p style={{ ...TT.body, color: 'var(--text-secondary)', margin: 0 }}>
+                  Καμία καταχώρηση εσόδου ή δαπάνης για τη χρήση {year}. Άλλη χρήση επιλέγεται από την μπάρα.
                 </p>
               </Card>
             )}
 
-            {props.length > 0 && (
-            <Card>
-              <p style={over}>Σύνοψη χρήσης {year}</p>
-              {totals.hasEntries ? (
-                <div style={{ marginTop: 10 }}>
-                  {row('Έσοδα από ενοίκια και βραχυχρόνια', feAuto(totals.income))}
-                  {/* ΟΤΑΝ ΥΠΑΡΧΕΙ ΣΥΝΙΔΙΟΚΤΗΣΙΑ ΛΕΓΟΝΤΑΙ ΚΑΙ ΤΑ ΔΥΟ, ΟΠΩΣ ΣΤΟ
-                      ΑΡΧΕΙΟ. Η γραμμή του Ε2 θέλει το ποσό ΤΟΥ ΑΚΙΝΗΤΟΥ· η
-                      δήλωση εισοδήματος θέλει το μερίδιο. Ο λογιστής χρειάζεται
-                      κι τα δύο — είναι δουλειά της οθόνης να μην τον βάλει να
-                      πολλαπλασιάσει μόνος του. */}
-                  {totals.hasShare && row('Αναλογία εσόδων του ιδιοκτήτη', feAuto(totals.incomeShare))}
-                  {row('Καταγεγραμμένες δαπάνες', feAuto(totals.expenses))}
-                  {totals.hasShare && row('Αναλογία δαπανών του ιδιοκτήτη', feAuto(totals.expensesShare))}
-                  {/* Ο ΕΝΔΕΙΚΤΙΚΟΣ ΦΟΡΟΣ ΔΕΝ ΕΙΝΑΙ ΜΕΤΡΗΜΕΝΟ ΜΕΓΕΘΟΣ, ΑΡΑ ΔΕΝ
-                      ΚΑΘΕΤΑΙ ΣΤΗΝ ΙΔΙΑ ΤΑΞΗ ΜΕ ΤΑ ΔΥΟ ΑΠΟ ΠΑΝΩ. */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 16, paddingTop: 12 }}>
-                    <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>Ενδεικτικός φόρος εισοδήματος</span>
-                    <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{feAuto(estTax)}</span>
-                  </div>
-                  <p style={{ ...meta, margin: '10px 0 0' }}>
-                    Ενοίκια της χρήσης όπως στο Ε2, δηλαδή όσα οφείλονται ανεξάρτητα από την είσπραξη, όχι συμβατικό μίσθωμα επί δώδεκα. {bracketsLabelForYear(year)}. {deductionNote(est, year)} {totals.hasShare ? 'Υπολογίζεται στην αναλογία του ιδιοκτήτη, όχι στο σύνολο του ακινήτου. ' : ''}{est.bankMatters ? '' : PRESUMPTIVE_RULE}
-                    {' '}{asOfLine(taxLimitAsOf('rent'))}.
-                  </p>
+            {/* ── ΑΝΑ ΑΚΙΝΗΤΟ, ΟΠΩΣ ΣΤΟ Ε2 ──────────────────────────────────────
+                Ενας πίνακας αντί για μία κάρτα ανά ακίνητο: ονομασία αριστερά,
+                ποσά δεξιά σε στήλες ίδιου πλάτους, σύνολο με γραμμή από πάνω.
+                ΚΑΘΕ ΠΟΣΟ ΑΝΤΙΓΡΑΦΕΤΑΙ ΜΕ ΕΝΑ ΠΑΤΗΜΑ, στη μορφή που δέχεται το
+                πεδίο του TAXISnet (`taxisAmount`): χωρίς τελεία χιλιάδων. */}
+            {props.length > 0 && totals.hasEntries && (
+              <Card>
+                <div className="acp-head">
+                  <h2 style={{ ...label, textAlign: 'left' }}>Ανά ακίνητο</h2>
+                  <span style={meta}>Πάτημα σε ποσό: αντιγραφή για το TAXISnet</span>
                 </div>
-              ) : (
-                /* ΚΑΜΙΑ ΚΑΤΑΧΩΡΗΣΗ ΣΗΜΑΙΝΕΙ ΚΑΜΙΑ ΚΑΤΑΧΩΡΗΣΗ. Τρία μηδενικά και
-                   ένας «φόρος 0,00€» είναι υπολογισμός πάνω στο τίποτα, με το
-                   κύρος του αριθμού. */
-                <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '10px 0 0', lineHeight: 1.7 }}>
-                  Καμία καταχώρηση εσόδου ή δαπάνης για τη χρήση {year}.
-                  Αν περίμενες κινήσεις, άλλαξε χρονιά από πάνω.
+                <div className="acp-scroll">
+                  <table className="acp-tbl">
+                    <thead>
+                      <tr>
+                        <th scope="col">Ακίνητο</th>
+                        {hasRent && <th scope="col">Ενοίκια Ε2</th>}
+                        {hasShort && <th scope="col">Βραχυχρόνια</th>}
+                        <th scope="col">Δαπάνες</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((r, i) => {
+                        const x = lines[i];
+                        const ident = [
+                          x.p.atak ? `ΑΤΑΚ ${x.p.atak}` : 'Χωρίς ΑΤΑΚ',
+                          Number(x.p.sqm) > 0 ? `${fn(Number(x.p.sqm), Number.isInteger(Number(x.p.sqm)) ? 0 : 2)}\u00A0τ.μ.` : null,
+                          r.share !== null ? `συνιδιοκτησία ${fpRate(r.share)}` : null,
+                        ].filter(Boolean).join(' · ');
+                        return (
+                          <tr key={`${i}-${r.name}`}>
+                            <th scope="row">
+                              <span className="acp-name">{r.name}</span>
+                              <span className={r.missingAtak ? 'acp-sub acp-warn' : 'acp-sub'}>{ident}</span>
+                              {x.p.address && <span className="acp-sub">{x.p.address}</span>}
+                            </th>
+                            {hasRent && (
+                              <td data-l="Ενοίκια Ε2" className={r.rent > 0 ? undefined : 'acp-empty'}>
+                                {r.rent > 0 ? <Amount v={r.rent} what={`ενοίκια ${r.name}`} /> : null}
+                                {r.rent > 0 && <span className="acp-sub">{x.rentMonths > 0 ? `${x.rentMonths} ${x.rentMonths === 1 ? 'μήνας' : 'μήνες'}` : ''}{r.unpaid ? `${x.rentMonths > 0 ? ' · ' : ''}ανείσπρακτα ${feAuto(r.unpaid)}` : ''}</span>}
+                              </td>
+                            )}
+                            {hasShort && (
+                              <td data-l="Βραχυχρόνια" className={r.shortGross > 0 ? undefined : 'acp-empty'}>{r.shortGross > 0 ? <Amount v={r.shortGross} what={`βραχυχρόνια ${r.name}`} /> : null}</td>
+                            )}
+                            <td data-l="Δαπάνες" className={r.expenses > 0 ? undefined : 'acp-empty'}>{r.expenses > 0 ? <Amount v={r.expenses} what={`δαπάνες ${r.name}`} /> : null}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                    {rows.length > 1 && (
+                      <tfoot>
+                        <tr>
+                          <th scope="row">Σύνολο</th>
+                          {hasRent && <td data-l="Ενοίκια Ε2">{feAuto(rows.reduce((s, r) => s + r.rent, 0))}</td>}
+                          {hasShort && <td data-l="Βραχυχρόνια">{feAuto(rows.reduce((s, r) => s + r.shortGross, 0))}</td>}
+                          <td data-l="Δαπάνες">{feAuto(totals.expenses)}</td>
+                        </tr>
+                      </tfoot>
+                    )}
+                  </table>
+                </div>
+                {/* ΤΟ ΔΕΔΟΥΛΕΥΜΕΝΟ ΔΕΝ ΕΙΝΑΙ ΕΙΣΠΡΑΞΗ. Η διαμονή χωρίς βάση ποσού
+                    μπαίνει όπως καταχωρήθηκε: λέγεται μία φορά, κάτω από τον πίνακα. */}
+                <p style={{ ...meta, margin: `${T.sp.md}px 0 0` }}>
+                  Ενοίκια της χρήσης όπως στο Ε2, δηλαδή όσα οφείλονται ανεξάρτητα από την είσπραξη. Βραχυχρόνια με το δηλωτέο ακαθάριστο, χωρίς το τέλος ανθεκτικότητας.
+                  {totals.staysUnresolved > 0 ? ` ${totals.staysUnresolved === 1 ? 'Μία διαμονή δεν δηλώνει' : `${totals.staysUnresolved} διαμονές δεν δηλώνουν`} αν το ποσό είναι ακαθάριστο ή καθαρή είσπραξη και μπαίνει όπως καταχωρήθηκε.` : ''}
                 </p>
-              )}
-            </Card>
+              </Card>
             )}
 
-            {lines.map((x, i) => {
-              const quiet = x.income === 0 && x.expenses === 0;
-              const byCategory = Object.entries((x.p.expenses || []).reduce<Record<string, number>>((m, e) => {
-                const k = e.category || 'Χωρίς κατηγορία';
-                m[k] = (m[k] || 0) + (e.amount || 0); return m;
-              }, {})).sort((a, b) => b[1] - a[1]);
-              // Η ΤΑΥΤΟΤΗΤΑ ΤΗΣ ΓΡΑΜΜΗΣ ΤΟΥ ΕΝΤΥΠΟΥ, ΣΕ ΜΙΑ ΣΕΙΡΑ. Το ποσοστό
-              // γράφεται μόνο όταν ΔΕΝ είναι ολόκληρο: το «100%» δίπλα σε κάθε
-              // ακίνητο είναι θόρυβος, το «50%» είναι μισή δήλωση.
-              const ident = [
-                x.p.address,
-                x.p.atak ? `ΑΤΑΚ ${x.p.atak}` : null,
-                Number(x.p.sqm) > 0 ? `${fn(Number(x.p.sqm), Number.isInteger(Number(x.p.sqm)) ? 0 : 2)} τ.μ.` : null,
-                Number(x.p.ownership) > 0 && Number(x.p.ownership) < 100 ? `συνιδιοκτησία ${fpRate(Number(x.p.ownership))}` : null,
-              ].filter(Boolean).join(' · ');
-
-              return (
-                <Card key={`${i}-${x.p.name}`}>
-                  <div style={{ fontSize: 16, fontWeight: 700 }}>{x.p.name}</div>
-                  {ident && (
-                    <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4, fontFamily: T.font.sans }}>{ident}</div>
-                  )}
-
-                  {quiet ? (
-                    /* ΤΟ ΜΗΔΕΝ ΛΕΓΕΤΑΙ, ΔΕΝ ΤΥΠΩΝΕΤΑΙ. Μια σειρά «Δαπάνες έτους
-                       0,00€» μοιάζει με αποτέλεσμα υπολογισμού· εδώ δεν έγινε
-                       κανένας υπολογισμός, γιατί δεν υπήρξε καμία καταχώρηση. */
-                    <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '12px 0 0', lineHeight: 1.7 }}>
-                      Καμία κίνηση στη χρήση {year}.
-                      {x.p.rent_monthly ? ` Σήμερα νοικιάζεται ${feAuto(x.p.rent_monthly)} τον μήνα.` : ''}
-                    </p>
-                  ) : (
-                    <div style={{ marginTop: 12 }}>
-                      {x.rentAnnual > 0 && row(`Ενοίκια ${year}${x.rentMonths > 0 ? ` · ${x.rentMonths} ${x.rentMonths === 1 ? 'μήνας' : 'μήνες'}` : ''}`, feAuto(x.rentAnnual))}
-                      {/* ΤΟ ΔΕΔΟΥΛΕΥΜΕΝΟ ΔΕΝ ΕΙΝΑΙ ΕΙΣΠΡΑΞΗ. Το ποσό από πάνω είναι η
-                          βάση του Ε2· εδώ λέγεται πόσο από αυτό μπήκε στ' αλήθεια. */}
-                      {x.rentAnnual > 0 && x.rentCollected !== null && row(
-                        x.rentCollected < x.rentAnnual
-                          ? `Εισπράχθηκαν · ανείσπρακτα ${feAuto(x.rentAnnual - x.rentCollected)}`
-                          : 'Εισπράχθηκαν όλα',
-                        feAuto(x.rentCollected))}
-                      {x.income === 0 && x.p.rent_monthly ? (
-                        <div style={{ fontSize: 12, color: 'var(--text-secondary)', padding: '9px 0', borderBottom: '1px solid var(--border-subtle)', lineHeight: 1.6 }}>
-                          Σήμερα νοικιάζεται {feAuto(x.p.rent_monthly)} τον μήνα, χωρίς καταχωρημένη είσπραξη στη χρήση {year}.
-                        </div>
-                      ) : null}
-                      {x.shortGross > 0 && row('Βραχυχρόνια, δηλωτέο ακαθάριστο', feAuto(x.shortGross))}
-                      {x.staysUnresolved > 0 && (
-                        <div style={{ fontSize: 12, color: 'var(--text-secondary)', padding: '9px 0', borderBottom: '1px solid var(--border-subtle)', lineHeight: 1.6 }}>
-                          {x.staysUnresolved === 1
-                            ? 'Μία διαμονή δεν δηλώνει αν το ποσό της είναι ακαθάριστο ή καθαρή είσπραξη. Μπαίνει όπως καταχωρήθηκε.'
-                            : `${x.staysUnresolved} διαμονές δεν δηλώνουν αν το ποσό τους είναι ακαθάριστο ή καθαρή είσπραξη. Μπαίνουν όπως καταχωρήθηκαν.`}
-                        </div>
-                      )}
-                      {x.expenses > 0 && row('Δαπάνες χρήσης', feAuto(x.expenses))}
-                      {byCategory.length > 0 && (
-                        <div style={{ marginTop: 12 }}>
-                          <div style={{ ...over, marginBottom: 8 }}>Δαπάνες ανά κατηγορία</div>
-                          {byCategory.map(([cat, amt]) => (
-                            <div key={cat} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '4px 0', fontSize: 12 }}>
-                              <span style={{ color: 'var(--text-secondary)' }}>{cat}</span>
-                              <span style={{ fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', color: 'var(--text-primary)' }}>{feAuto(amt)}</span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </Card>
-              );
-            })}
-
-            {props.length === 0 && (
-              <div style={{ textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 13, padding: '26px 20px', lineHeight: 1.7 }}>
-                <div style={{ fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>Κανένα ακίνητο για τη χρήση {year}</div>
-                Άλλαξε χρονιά από πάνω.
-              </div>
+            {/* ── ΔΑΠΑΝΕΣ ΑΝΑ ΚΑΤΗΓΟΡΙΑ ──────────────────────────────────────── */}
+            {lines.some(l => l.expenses > 0) && (
+              <Card>
+                <h2 style={label}>Δαπάνες ανά κατηγορία</h2>
+                <div className="acp-cats">
+                  {lines.filter(l => l.expenses > 0).map((l, i) => (
+                    <section key={`${i}-${l.p.name}`}>
+                      <h3 className="acp-cat-h">{l.p.name}</h3>
+                      <dl className="acp-rows">
+                        {expensesByCategory(l.p.expenses || []).map(([cat, amt]) => (
+                          <div key={cat}><dt>{cat}</dt><dd>{feAuto(amt)}</dd></div>
+                        ))}
+                      </dl>
+                    </section>
+                  ))}
+                </div>
+              </Card>
             )}
 
-            {/* ΤΙ ΔΕΝ ΠΕΡΝΑΕΙ ΑΠΟ ΕΔΩ, ΛΕΓΕΤΑΙ ΜΙΑ ΦΟΡΑ ΚΑΙ ΚΑΘΑΡΑ. Ο ιδιοκτήτης
-                διαβάζει «ο λογιστής δεν βλέπει πελατολόγιο ούτε στοιχεία τρίτων»
-                τη στιγμή που βγάζει τον σύνδεσμο· ο λογιστής πρέπει να ξέρει την
-                ίδια συμφωνία από την άλλη πλευρά, για να μη νομίζει ότι κάτι
-                χάθηκε. */}
-            {props.length > 0 && (
-              <p style={{ ...meta, margin: '18px 0 0' }}>
-                Ο σύνδεσμος μεταφέρει ποσά και στοιχεία ακινήτων, καμία ταυτότητα τρίτου: ούτε μισθωτή, ούτε επισκέπτη, ούτε προμηθευτή.
-                Το ΑΦΜ του μισθωτή, που ζητά το Ε2, το έχει ο ιδιοκτήτης.
+            {/* ── ΑΚΙΝΗΤΑ ΧΩΡΙΣ ΚΙΝΗΣΗ: λέγονται, δεν τυπώνονται μηδενικά ───── */}
+            {totals.hasEntries && lines.some(l => l.income === 0 && l.expenses === 0) && (
+              <p style={{ ...meta, margin: `0 0 ${T.sp.lg}px` }}>
+                {`Χωρίς κίνηση στη χρήση ${year}: ${lines.filter(l => l.income === 0 && l.expenses === 0).map(l => l.p.name + (l.p.rent_monthly ? ` (σήμερα ${feAuto(l.p.rent_monthly)} τον μήνα)` : '')).join(', ')}.`}
               </p>
             )}
 
-            {/* Ο ΛΟΓΙΣΤΗΣ ΜΕ ΠΟΛΛΟΥΣ ΠΕΛΑΤΕΣ ΤΟ ΜΑΘΑΙΝΕΙ ΕΔΩ, ΟΧΙ ΑΠΟ ΔΙΑΦΗΜΙΣΗ:
-                τη στιγμή που κρατά τον έναν σύνδεσμο και σκέφτεται τους άλλους
-                εβδομήντα εννιά. Και μαθαίνει ΚΑΙ ότι θέλει λογαριασμό, γιατί
-                αλλιώς το κλικ τον βγάζει σε τοίχο σύνδεσης χωρίς εξήγηση. */}
-            <div className="po-noprint" style={{ textAlign: 'center', fontSize: 12, color: 'var(--text-secondary)', marginTop: T.sp.xxl, lineHeight: 1.8 }}>
-              Έχεις κι άλλους πελάτες με PROPERWISE;{' '}
-              <Link href="/accountant/workspace" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Δες τους όλους μαζί</Link>, με ό,τι λείπει από τον καθένα.
-              {/* Ο ΦΑΚΕΛΟΣ ΔΕΝ ΚΑΤΕΒΑΙΝΕΙ ΑΠΟ ΕΔΩ ΚΑΙ ΕΧΕΙ ΛΟΓΟ. Ο σύνδεσμος ανοίγει
-                  χωρίς λογαριασμό και ο φάκελος έχει μισθωτές, ΑΦΜ και παραστατικά.
-                  Τον κατεβάζει μόνο συνδεδεμένος λογιστής, όσο ισχύει η σύνδεση. */}
-              <div style={{ ...meta, marginTop: 4 }}>Χρειάζεται δικός σου λογαριασμός, μία φορά. Εκεί κατεβάζεις και τον φάκελο που σου στέλνει ο πελάτης, με τη σύγκριση του Ε2 με την ΑΑΔΕ.</div>
-            </div>
+            {/* ── Ο ΕΝΔΕΙΚΤΙΚΟΣ ΦΟΡΟΣ, ΚΑΤΩ ΑΠΟ ΤΗ ΓΡΑΜΜΗ ΚΑΙ ΜΕ ΤΟ ΟΝΟΜΑ ΤΟΥ ────
+                Δεν είναι μετρημένο μέγεθος· μένει ως διασταύρωση, σε ήσυχη τάξη. */}
+            {props.length > 0 && totals.hasEntries && (
+              <Card>
+                <div className="acp-tax">
+                  <h2 style={{ ...label, color: 'var(--text-secondary)' }}>Ενδεικτικός φόρος εισοδήματος</h2>
+                  <span className="acp-tax-v">{feAuto(estTax)}</span>
+                </div>
+                <p style={{ ...meta, margin: `${T.sp.sm}px 0 0` }}>
+                  {bracketsLabelForYear(year)}. {deductionNote(est, year)} {totals.hasShare ? 'Υπολογίζεται στην αναλογία του ιδιοκτήτη, όχι στο σύνολο του ακινήτου. ' : ''}{est.bankMatters ? '' : PRESUMPTIVE_RULE}
+                  {' '}{asOfLine(taxLimitAsOf('rent'))}. Διασταύρωση, όχι εκκαθαριστικό.
+                </p>
+              </Card>
+            )}
 
-            <div style={{ ...meta, textAlign: 'center', marginTop: 16 }}>
+            {props.length === 0 && (
+              <Card>
+                <p style={{ ...TT.h2, margin: '0 0 4px' }}>Κανένα ακίνητο για τη χρήση {year}</p>
+                <p style={{ ...TT.body, color: 'var(--text-secondary)', margin: 0 }}>Άλλη χρήση επιλέγεται από την μπάρα.</p>
+              </Card>
+            )}
+
+            {/* ΤΙ ΔΕΝ ΠΕΡΝΑΕΙ ΑΠΟ ΕΔΩ, ΛΕΓΕΤΑΙ ΜΙΑ ΦΟΡΑ ΚΑΙ ΚΑΘΑΡΑ. */}
+            {props.length > 0 && (
+              <p style={{ ...meta, margin: `${T.sp.lg}px 0 0` }}>
+                Ο σύνδεσμος μεταφέρει ποσά και στοιχεία ακινήτων, καμία ταυτότητα τρίτου: ούτε ενοικιαστή, ούτε επισκέπτη, ούτε προμηθευτή.
+                Το ΑΦΜ του ενοικιαστή, που ζητά το Ε2, το έχει ο ιδιοκτήτης.
+              </p>
+            )}
+
+            {/* Ο ΛΟΓΙΣΤΗΣ ΜΕ ΠΟΛΛΟΥΣ ΠΕΛΑΤΕΣ ΤΟ ΜΑΘΑΙΝΕΙ ΕΔΩ, τη στιγμή που κρατά τον
+                έναν σύνδεσμο. Οχι σε όποιον ήρθε ήδη από τη λίστα του. Ο φάκελος
+                δεν κατεβαίνει από εδώ: έχει ενοικιαστές, ΑΦΜ και παραστατικά και
+                τον κατεβάζει μόνο συνδεδεμένο μέλος γραφείου. */}
+            {!ownerId && (
+              <div className="po-noprint acp-more">
+                <p style={{ ...TT.body, color: 'var(--text-secondary)', margin: 0 }}>
+                  Με λογαριασμό γραφείου όλοι οι πελάτες φαίνονται σε μία λίστα, με ό,τι λείπει από τον καθένα. Εκεί κατεβαίνει και ο φάκελος που στέλνει ο πελάτης, με τη σύγκριση του Ε2 με την ΑΑΔΕ.
+                </p>
+                <Btn variant="secondary" href="/accountant/workspace">Οι πελάτες</Btn>
+              </div>
+            )}
+
+            <p style={{ ...meta, textAlign: 'center', margin: `${T.sp.xl}px 0 0` }}>
               Με το PROPERWISE · μόνο για ανάγνωση · <a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-secondary)' }}>Απόρρητο</a>
-            </div>
+            </p>
           </>
         )}
       </div>
     </div>
+  );
+}
+
+const meta: React.CSSProperties = { ...TT.bodySm, color: 'var(--text-tertiary)' };
+const label: React.CSSProperties = { ...TT.label, color: 'var(--text-primary)', margin: 0 };
+
+/** Ενα σύνολο της σειράς: ετικέτα πάνω, ποσό από κάτω. */
+function Kpi({ label: l, value }: { label: string; value: number }) {
+  return (
+    <div className="acp-kpi">
+      <span className="acp-kpi-l">{l}</span>
+      <span className="acp-kpi-v">{feAuto(value)}</span>
+    </div>
+  );
+}
+
+/**
+ * ΤΟ ΠΟΣΟ ΕΙΝΑΙ ΚΟΥΜΠΙ ΑΝΤΙΓΡΑΦΗΣ. Ο λογιστής ξαναπληκτρολογούσε κάθε ποσό στο
+ * TAXISnet. Το πάτημα αντιγράφει τη μορφή του πεδίου (`taxisAmount`) και η
+ * επιβεβαίωση γράφεται ΣΤΗ ΘΕΣΗ του κουμπιού, όχι σε αιωρούμενη ειδοποίηση που
+ * θα σκέπαζε τον πίνακα.
+ */
+function Amount({ v, what }: { v: number; what: string }) {
+  const [done, setDone] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(taxisAmount(v)); setDone(true); setTimeout(() => setDone(false), 1600); } catch { /* χωρίς πρόχειρο: το ποσό μένει ορατό */ }
+  };
+  return (
+    <button type="button" className="acp-amt" onClick={() => void copy()} aria-label={`Αντιγραφή ${taxisAmount(v)}: ${what}`}>
+      <span aria-hidden={done}>{feAuto(v)}</span>
+      {done && <span className="acp-copied" role="status">Αντιγράφηκε</span>}
+    </button>
+  );
+}
+
+/**
+ * ΤΟ ΦΥΛΛΟ ΤΗΣ ΟΘΟΝΗΣ. Μόνο tokens της εφαρμογής (app/globals.css) και η κλίμακα
+ * του TT: καμία νέα απόχρωση, κανένα νέο μέγεθος.
+ */
+function PortalStyles() {
+  return (
+    <style>{`
+.acp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; margin: 0 0 ${T.sp.lg}px; border-radius: ${T.radius.card}px; overflow: hidden;
+  background: var(--border-subtle); box-shadow: 0 0 0 1px var(--border-subtle); }
+.acp-kpi { display: grid; gap: ${T.sp.xs}px; padding: ${T.sp.md}px ${T.sp.lg}px; background: var(--bg-surface); min-width: 0; }
+.acp-kpi-l { font-size: var(--fs-note); color: var(--text-tertiary); }
+.acp-kpi-v { font-family: ${T.font.num}; font-size: 22px; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--text-primary); white-space: nowrap; }
+.acp-gaps { list-style: none; margin: ${T.sp.sm}px 0 0; padding: 0; }
+.acp-gaps li { display: flex; gap: ${T.sp.sm}px; align-items: baseline; padding: 6px 0; font-size: var(--fs-base); line-height: 1.5; color: var(--text-secondary); }
+.acp-gaps li::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 2px; transform: translateY(-2px); background: var(--border-default); }
+.acp-gaps li.acp-block { color: var(--text-primary); font-weight: 600; }
+.acp-gaps li.acp-block::before { background: var(--text-primary); }
+.acp-head { display: flex; align-items: baseline; justify-content: space-between; gap: ${T.sp.xs}px ${T.sp.lg}px; flex-wrap: wrap; }
+.acp-head > * { text-align: left; text-align-last: left; }
+.acp-scroll { margin-top: ${T.sp.sm}px; }
+.acp-tbl { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.acp-tbl thead th { padding: 0 0 ${T.sp.sm}px ${T.sp.md}px; font-size: var(--fs-note); font-weight: 600; color: var(--text-tertiary); text-align: right; border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
+.acp-tbl thead th:first-child { padding-left: 0; text-align: left; }
+.acp-tbl tbody th, .acp-tbl tfoot th { padding: ${T.sp.md}px ${T.sp.md}px ${T.sp.md}px 0; text-align: left; font-weight: 400; vertical-align: top; }
+.acp-tbl td { padding: ${T.sp.md}px 0 ${T.sp.md}px ${T.sp.md}px; text-align: right; vertical-align: top; width: 1%; white-space: nowrap; }
+.acp-tbl tbody tr + tr > * { border-top: 1px solid var(--border-subtle); }
+.acp-tbl tfoot > tr > * { border-top: 1px solid var(--text-primary); font-family: ${T.font.num}; font-size: var(--fs-md); font-weight: 700; color: var(--text-primary); }
+.acp-tbl tfoot th { font-family: ${T.font.sans}; }
+.acp-name { display: block; font-size: var(--fs-md); font-weight: 600; color: var(--text-primary); }
+.acp-sub { display: block; margin-top: 2px; font-size: var(--fs-note); line-height: 1.45; color: var(--text-tertiary); }
+.acp-tbl td .acp-sub { white-space: nowrap; }
+.acp-warn { color: var(--warning-on-container); font-weight: 600; }
+.acp-amt { position: relative; display: inline-flex; align-items: center; justify-content: flex-end; margin: 0 -8px; padding: 0 8px; border: 0; border-radius: ${T.radius.inner}px;
+  background: transparent; cursor: copy; font-family: ${T.font.num}; font-size: var(--fs-md); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+@media (hover: hover) { .acp-amt:hover { background: var(--bg-hover); } }
+.acp-amt:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.acp-amt [aria-hidden="true"] { visibility: hidden; }
+.acp-copied { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 8px; font-family: ${T.font.sans}; font-size: var(--fs-note); font-weight: 600; color: var(--positive); }
+${/* ΣΤΟ ΤΗΛΕΦΩΝΟ Ο ΠΙΝΑΚΑΣ ΓΙΝΕΤΑΙ ΚΑΡΤΕΣ: κάθε ακίνητο μία ομάδα, ετικέτα
+   αριστερά και ποσό δεξιά. Καμία οριζόντια κύλιση, κανένα κομμένο ποσό. */''}
+@media (max-width: 640px) {
+  .acp-tbl, .acp-tbl tbody, .acp-tbl tfoot, .acp-tbl tr { display: block; }
+  .acp-tbl thead, .acp-tbl .acp-empty { display: none; }
+  .acp-tbl tbody tr + tr > * { border-top: 0; }
+  .acp-tbl tbody tr { padding: ${T.sp.md}px 0; }
+  .acp-tbl tbody tr + tr { border-top: 1px solid var(--border-subtle); }
+  .acp-tbl tbody th, .acp-tbl tfoot th { display: block; padding: 0 0 ${T.sp.xs}px; }
+  .acp-tbl td { display: flex; align-items: baseline; justify-content: space-between; gap: ${T.sp.md}px; width: auto; padding: ${T.sp.xs}px 0; white-space: normal; flex-wrap: wrap; }
+  .acp-tbl td::before { content: attr(data-l); font-size: var(--fs-note); color: var(--text-tertiary); }
+  .acp-tbl td .acp-sub { flex-basis: 100%; text-align: right; margin-top: 0; white-space: normal; }
+  .acp-tbl tfoot tr { border-top: 1px solid var(--text-primary); padding-top: ${T.sp.sm}px; }
+  .acp-tbl tfoot > tr > * { border-top: 0; }
+}
+.acp-cats { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: ${T.sp.md}px ${T.sp.xl}px; margin-top: ${T.sp.sm}px; }
+.acp-cat-h { margin: 0 0 ${T.sp.xs}px; font-size: var(--fs-base); font-weight: 600; color: var(--text-secondary); }
+.acp-rows { margin: 0; }
+.acp-rows > div { display: flex; align-items: baseline; justify-content: space-between; gap: ${T.sp.md}px; padding: 6px 0; border-top: 1px solid var(--border-subtle); }
+.acp-rows dt { margin: 0; font-size: var(--fs-base); color: var(--text-secondary); min-width: 0; }
+.acp-rows dd { margin: 0; font-family: ${T.font.num}; font-size: var(--fs-base); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-primary); white-space: nowrap; }
+.acp-tax { display: flex; align-items: baseline; justify-content: space-between; gap: ${T.sp.md}px; flex-wrap: wrap; }
+.acp-tax-v { font-family: ${T.font.num}; font-size: var(--fs-md); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-secondary); white-space: nowrap; }
+.acp-more { display: flex; align-items: center; justify-content: space-between; gap: ${T.sp.md}px ${T.sp.xl}px; flex-wrap: wrap; margin-top: ${T.sp.xl}px; padding: ${T.sp.lg}px; border-radius: ${T.radius.card}px; box-shadow: inset 0 0 0 1px var(--border-subtle); }
+.acp-more > p { flex: 1 1 320px; }
+`}</style>
   );
 }

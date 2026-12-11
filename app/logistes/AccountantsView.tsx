@@ -1,0 +1,247 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// Η ΣΕΛΙΔΑ ΤΩΝ ΛΟΓΙΣΤΩΝ, ΜΙΑ ΦΟΡΑ ΓΙΑ ΔΥΟ ΓΛΩΣΣΕΣ
+// ─────────────────────────────────────────────────────────────────────────
+// Το /logistes και το /en/for-accountants αποδίδουν ΑΥΤΟ το component: ίδιες
+// ενότητες, ίδια σειρά, ίδιο παράδειγμα. Αλλάζουν μόνο οι λέξεις (`AccountantsCopy`),
+// που χτίζει κάθε σελίδα από τις πηγές της: διάρκεια συνδέσμου, πακέτα, λόγια
+// χρέωσης, ονόματα αρχείων του φακέλου.
+//
+// Η ΣΕΙΡΑ. Hero με το παράθυρο της πύλης, τι παίρνει ο λογιστής, πώς δουλεύει
+// η πρόσβαση με τις τέσσερις εγγυήσεις, ο φάκελος, τι έχει γίνει πριν φτάσει,
+// τι κοστίζει, το κλείσιμο και οι συχνές ερωτήσεις.
+//
+// ΤΟ ΠΑΡΑΔΕΙΓΜΑ ΔΕΝ ΕΧΕΙ ΑΡΙΘΜΟ ΓΡΑΜΜΕΝΟ ΜΕ ΤΟ ΧΕΡΙ ΣΤΗ ΣΕΛΙΔΑ. Οι εισροές ζουν
+// στο ./sample.ts· στήλες, σύνολα και ετοιμότητα βγαίνουν από τον κώδικα της
+// πύλης (app/accountant/statement.ts, portalView.ts, lib/data/accountant.ts).
+//
+// Server component· κανένα κομμάτι πελάτη εκτός από την κεφαλίδα.
+// ═══════════════════════════════════════════════════════════════════════════
+import type { ReactNode } from 'react';
+import Link from 'next/link';
+import { fe } from '@/lib/core/format';
+import { FaqPlus } from '../FaqPlus';
+import { MailLink } from '../legal-shell';
+import { AccountantsStyles } from './AccountantsStyles';
+import type { sampleStatement, sampleClient } from './sample';
+
+type Row = { t: string; d: string };
+export interface AccountantsCopy {
+  kicker: string; h1: string; lede: string;
+  cta: [string, string]; folderLink: string; trust: readonly string[];
+  /** Μία γραμμή κάτω από την εμπιστοσύνη (στα αγγλικά: η γλώσσα της εφαρμογής). */
+  note?: string;
+  win: {
+    label: string; portal: string; client: string; year: string; meta: string;
+    cols: [string, string, string]; total: string;
+    sub: (r: ReturnType<typeof sampleStatement>['rows'][number]) => string;
+    gaps: string; gapText: (key: string, item: string) => string; more: (n: number) => string;
+    ready: string; source: string;
+  };
+  gets: { over: string; h: string; items: (Row & { i: string })[] };
+  access: { over: string; h: string; p: string; steps: Row[]; guards: (Row & { i: string })[] };
+  folder: { id: string; over: string; h: string; p: string[]; card: string; tree: { name: string; what: string; sub?: boolean }[]; fine: string };
+  saved: { over: string; h: string; rows: Row[] };
+  price: { over: string; h: string; lines: ReactNode[]; partner: { h: string; rows: Row[]; fine: string; terms: [string, string] } };
+  final: { h: string; p: string; second: [string, string]; mail: [string, string] };
+  faq: { over: string; title: string; list: { q: string; a: string }[] };
+  fine: string;
+}
+
+const arrow = <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
+const Icon = ({ d }: { d: string }) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+);
+
+export function AccountantsView({ c, sample, client, supportEmail, hyphen }: {
+  c: AccountantsCopy;
+  sample: ReturnType<typeof sampleStatement>;
+  client: typeof sampleClient;
+  supportEmail: string;
+  /** Το ελληνικό κείμενο συλλαβίζεται· το αγγλικό μένει όπως γράφτηκε. */
+  hyphen: (x: ReactNode) => ReactNode;
+}) {
+  const gaps = [...client.gaps].sort((a, b) => Number(b.blocking) - Number(a.blocking));
+  const shown = gaps.slice(0, 3);
+  return (
+    <>
+      <AccountantsStyles />
+      <main id="main">{hyphen(<>
+        {/* ── HERO ─────────────────────────────────────────────────────────── */}
+        <section className="ac-hero">
+          <div className="ac-wrap ac-hero-in">
+            <div>
+              <p className="ac-over">{c.kicker}</p>
+              <h1 className="ac-h1">{c.h1}</h1>
+              <p className="ac-lede">{c.lede}</p>
+              <div className="ac-ctas">
+                <a href={c.cta[1]} className="ac-cta">{c.cta[0]}{arrow}</a>
+                <a href={`#${c.folder.id}`} className="ac-link">{c.folderLink}{arrow}</a>
+              </div>
+              <p className="ac-trust">{c.trust.map((t, i) => <span key={t}>{t}{i < c.trust.length - 1 ? ' ' : ''}</span>)}</p>
+              {c.note && <p className="ac-trust" style={{ marginTop: 4 }}>{c.note}</p>}
+            </div>
+
+            {/* ΤΟ ΠΑΡΑΘΥΡΟ ΤΗΣ ΠΥΛΗΣ: ο πελάτης του παραδείγματος, όπως θα τον
+                έβλεπε ο λογιστής. Πίνακας, όχι εικόνα: διαβάζεται και από
+                αναγνώστη οθόνης. */}
+            <figure className="ac-win" aria-label={c.win.label}>
+              <div className="ac-wbar"><span>{c.win.portal}</span><span aria-hidden="true">/</span><b>{c.win.client}</b></div>
+              <div className="ac-wbody">
+                <div className="ac-client">
+                  <h3>{c.win.client}</h3>
+                  <span className="ac-chip">{c.win.ready}</span>
+                </div>
+                <p className="ac-meta">{c.win.meta}</p>
+                <table className="ac-tbl">
+                  <colgroup><col /><col className="ac-num" /><col className="ac-num" /></colgroup>
+                  <thead><tr>{c.win.cols.map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
+                  <tbody>
+                    {sample.rows.map(r => (
+                      <tr key={r.name}>
+                        <td>{r.name}<small>{c.win.sub(r)}</small></td>
+                        <td>{fe(r.income)}</td>
+                        <td>{fe(r.expenses)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot><tr><td>{c.win.total}</td><td>{fe(sample.totals.income)}</td><td>{fe(sample.totals.expenses)}</td></tr></tfoot>
+                </table>
+                <p className="ac-card-h" style={{ marginTop: 20 }}>{c.win.gaps}</p>
+                <ul className="ac-gaps">
+                  {shown.map(g => <li key={g.key} className={g.blocking ? 'ac-block' : undefined}>{c.win.gapText(g.key, g.item)}</li>)}
+                  {gaps.length > shown.length && <li>{c.win.more(gaps.length - shown.length)}</li>}
+                </ul>
+                <p className="ac-src">{c.win.source}</p>
+              </div>
+            </figure>
+          </div>
+        </section>
+
+        {/* ── ΤΙ ΠΑΙΡΝΕΙ Ο ΛΟΓΙΣΤΗΣ ──────────────────────────────────────── */}
+        <section className="ac-sec">
+          <div className="ac-wrap">
+            <div className="ac-head">
+              <p className="ac-over">{c.gets.over}</p>
+              <h2 className="ac-h2">{c.gets.h}</h2>
+            </div>
+            <ul className="ac-grid">
+              {c.gets.items.map(x => <li key={x.t}><Icon d={x.i} /><h3>{x.t}</h3><p>{x.d}</p></li>)}
+            </ul>
+          </div>
+        </section>
+
+        {/* ── Η ΠΡΟΣΒΑΣΗ: ΤΡΙΑ ΒΗΜΑΤΑ ΚΑΙ ΤΕΣΣΕΡΙΣ ΕΓΓΥΗΣΕΙΣ ──────────────── */}
+        <section className="ac-sec">
+          <div className="ac-wrap">
+            <div className="ac-head">
+              <p className="ac-over">{c.access.over}</p>
+              <h2 className="ac-h2">{c.access.h}</h2>
+              <p className="ac-p">{c.access.p}</p>
+            </div>
+            <ol className="ac-steps">
+              {c.access.steps.map((x, i) => (
+                <li key={x.t}><span className="ac-step-n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span><h3>{x.t}</h3><p>{x.d}</p></li>
+              ))}
+            </ol>
+            <ul className="ac-grid ac-four">
+              {c.access.guards.map(x => <li key={x.t}><Icon d={x.i} /><h3>{x.t}</h3><p>{x.d}</p></li>)}
+            </ul>
+          </div>
+        </section>
+
+        {/* ── Ο ΦΑΚΕΛΟΣ ──────────────────────────────────────────────────── */}
+        <section id={c.folder.id} className="ac-sec">
+          <div className="ac-wrap ac-two">
+            <div>
+              <p className="ac-over">{c.folder.over}</p>
+              <h2 className="ac-h2">{c.folder.h}</h2>
+              {c.folder.p.map(t => <p key={t} className="ac-p">{t}</p>)}
+            </div>
+            <div className="ac-card">
+              <p className="ac-card-h">{c.folder.card}</p>
+              {/* ΤΑ ΟΝΟΜΑΤΑ ΕΙΝΑΙ ΤΟΥ ZIP (PACK_FILES): η προεπισκόπηση δεν
+                  υπόσχεται αρχείο που δεν υπάρχει. */}
+              <ul className="ac-tree" aria-label={c.folder.card}>
+                {c.folder.tree.map(f => (
+                  <li key={f.name} className={f.sub ? 'ac-sub' : undefined}><code lang="el">{f.name}</code><span>{f.what}</span></li>
+                ))}
+              </ul>
+              <p className="ac-fine">{c.folder.fine}</p>
+            </div>
+          </div>
+        </section>
+
+        {/* ── ΤΙ ΕΧΕΙ ΓΙΝΕΙ ΠΡΙΝ ΦΤΑΣΕΙ ΣΤΟΝ ΛΟΓΙΣΤΗ ────────────────────── */}
+        <section className="ac-sec">
+          <div className="ac-wrap">
+            <div className="ac-head">
+              <p className="ac-over">{c.saved.over}</p>
+              <h2 className="ac-h2">{c.saved.h}</h2>
+            </div>
+            <dl className="ac-rows">
+              {c.saved.rows.map(x => <div key={x.t}><dt>{x.t}</dt><dd>{x.d}</dd></div>)}
+            </dl>
+          </div>
+        </section>
+
+        {/* ── ΤΙ ΚΟΣΤΙΖΕΙ: μόνο από το PLANS και το lib/legal/billingWords.ts ── */}
+        <section className="ac-sec">
+          <div className="ac-wrap ac-two">
+            <div>
+              <p className="ac-over">{c.price.over}</p>
+              <h2 className="ac-h2">{c.price.h}</h2>
+              {c.price.lines.map((l, i) => <p key={i} className="ac-p">{l}</p>)}
+            </div>
+            <div className="ac-card">
+              <p className="ac-card-h">{c.price.partner.h}</p>
+              <dl className="ac-rows">
+                {c.price.partner.rows.map(x => <div key={x.t}><dt>{x.t}</dt><dd>{x.d}</dd></div>)}
+              </dl>
+              <p className="ac-fine">{c.price.partner.fine}</p>
+              <Link href={c.price.partner.terms[1]} className="ac-link">{c.price.partner.terms[0]}{arrow}</Link>
+            </div>
+          </div>
+        </section>
+
+        {/* ── ΤΟ ΚΛΕΙΣΙΜΟ ────────────────────────────────────────────────── */}
+        <section className="ac-sec">
+          <div className="ac-wrap">
+            <div className="ac-final">
+              <h2 className="ac-h2">{c.final.h}</h2>
+              <p className="ac-p">{c.final.p}</p>
+              <div className="ac-ctas">
+                <a href={c.cta[1]} className="ac-cta">{c.cta[0]}{arrow}</a>
+                {/* Πλήρης πλοήγηση: ο χώρος του λογιστή γράφει δικό του `<html lang>`. */}
+                <a href={c.final.second[1]} className="ac-cta2">{c.final.second[0]}</a>
+              </div>
+              <p className="ac-fine">{c.final.mail[0]}<MailLink to={supportEmail} />{c.final.mail[1]}</p>
+            </div>
+          </div>
+        </section>
+      </>)}
+
+        {/* ── ΣΥΧΝΕΣ ΕΡΩΤΗΣΕΙΣ ──────────────────────────────────────────────── */}
+        <section className="ac-faq">
+          <div className="ac-wrap">
+            <div className="ac-head">
+              <p className="ac-over">{c.faq.over}</p>
+              <h2 className="ac-h2">{c.faq.title}</h2>
+            </div>
+            <div style={{ maxWidth: 820, borderBottom: '1px solid var(--border-subtle)' }}>
+              {c.faq.list.map(f => (
+                <details key={f.q} className="lp-faq">
+                  <summary style={{ cursor: 'pointer', listStyle: 'none', padding: '17px 0', fontSize: 16, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+                    {f.q}
+                    <FaqPlus style={{ color: 'var(--accent)' }} />
+                  </summary>
+                  <p style={{ margin: '0 0 18px', fontSize: 15, lineHeight: 1.65, color: 'var(--text-secondary)', textWrap: 'pretty' }}>{hyphen(f.a)}</p>
+                </details>
+              ))}
+            </div>
+            <p className="ac-fine" style={{ marginTop: 32 }}>{hyphen(c.fine)}</p>
+          </div>
+        </section>
+      </main>
+    </>
+  );
+}

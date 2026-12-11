@@ -87,7 +87,7 @@ export default function RequestSheet({ target, year, from, onClose, onSend }: {
   const openLabel = A && sent ? A.openChannel(sent.ch) : sent?.ch === 'email' ? 'Άνοιξε το email' : sent?.ch === 'sms' ? 'Άνοιξε το SMS' : sent ? `Άνοιξε το ${ASK_CHANNEL_LABEL[sent.ch]}` : '';
 
   return (
-    <Modal open onClose={onClose} size="sm" title={many ? (A ? A.askAllTitle : 'Ζήτησε όλα') : (A ? A.askItTitle : 'Ζήτησέ το')} subtitle={A ? A.askSubtitle(target.ownerName, year) : `${target.ownerName} · Χρήση ${year}`}
+    <Modal open onClose={onClose} size="sm" title={many ? (A ? A.askAllTitle : 'Αίτημα για όλα') : (A ? A.askItTitle : 'Αίτημα')} subtitle={A ? A.askSubtitle(target.ownerName, year) : `${target.ownerName} · Χρήση ${year}`}
       footer={sent ? (
         <>
           <Btn variant={sent.href ? 'ghost' : 'primary'} onClick={onClose}>{A ? A.close : 'Κλείσιμο'}</Btn>
@@ -121,7 +121,7 @@ export default function RequestSheet({ target, year, from, onClose, onSend }: {
         <>
           {many ? (
             <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-              <legend style={{ ...label, padding: 0 }}>{A ? A.whatYouAsk : 'Τι ζητάς'}</legend>
+              <legend style={{ ...label, padding: 0 }}>{A ? A.whatYouAsk : 'Τι ζητείται'}</legend>
               <div style={{ display: 'grid', gap: T.sp.sm, marginTop: T.sp.sm }}>
                 {target.items.map(i => (
                   <ChipToggle key={i.key} on={picked.includes(i.key)} size="lg" grow
@@ -133,7 +133,7 @@ export default function RequestSheet({ target, year, from, onClose, onSend }: {
             </fieldset>
           ) : (
           <div>
-            <p style={label}>{A ? A.whatYouAsk : 'Τι ζητάς'}</p>
+            <p style={label}>{A ? A.whatYouAsk : 'Τι ζητείται'}</p>
             <p style={{ ...TT.body, fontWeight: 600, color: 'var(--text-primary)', margin: `${T.sp.xs}px 0 0` }}>{target.items[0] && shown(target.items[0])}</p>
           </div>
           )}
@@ -146,7 +146,7 @@ export default function RequestSheet({ target, year, from, onClose, onSend }: {
               φεύγει στην εφαρμογή και η ομάδα «Αποστολή με» με ένα πλακίδιο θα ήταν
               επιλογή χωρίς επιλογές. */}
           {channels.length === 1 ? (
-            <p style={note}>{A ? A.inAppNote : 'Ο πελάτης το βλέπει στη Λογιστική του, μαζί με τη σημείωσή σου.'}</p>
+            <p style={note}>{A ? A.inAppNote : 'Ο πελάτης το βλέπει στη Λογιστική του, μαζί με τη σημείωση.'}</p>
           ) : (
           <div role="group" aria-labelledby={`${hintId}-l`}>
             <p id={`${hintId}-l`} style={label}>{A ? A.sendWithLabel : 'Αποστολή με'}</p>

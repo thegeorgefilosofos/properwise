@@ -3,11 +3,11 @@
   "files": {
     "app/accountant/[token]/page.tsx": {
       "primary": 3,
-      "words": 309
+      "words": 279
     },
     "app/accountant/workspace/page.tsx": {
       "primary": 6,
-      "words": 485
+      "words": 478
     },
     "app/anaprosarmogi-enoikiou/page.tsx": {
       "primary": 0,
@@ -155,7 +155,7 @@
     },
     "app/logistes/page.tsx": {
       "primary": 0,
-      "words": 1201
+      "words": 989
     },
     "app/odigos/airbnb-takk-2026/page.tsx": {
       "primary": 0,

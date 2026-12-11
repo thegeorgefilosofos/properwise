@@ -198,7 +198,7 @@ export default function SecondStep({ onDone }: { onDone: () => void }) {
                   μη σέρνονται σε όλη την οθόνη ούτε να σπάνε σε λέξη μόνη της. */}
               <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
                 <Stage n={1} title={A ? A.mfaStep1 : 'Κατέβασε την εφαρμογή'}
-                  text={A ? A.mfaStep1Text : 'Google Authenticator ή Microsoft Authenticator, στο κινητό σου.'} />
+                  text={A ? A.mfaStep1Text : 'Google Authenticator ή Microsoft Authenticator, στο κινητό.'} />
                 <Stage n={2} title={A ? A.mfaStep2 : 'Σάρωσε τον κωδικό QR'}
                   text={A ? A.mfaStep2Text : 'Στην εφαρμογή πάτα «+» και στόχευσε τον κωδικό.'}>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: T.sp.lg, alignItems: 'center' }}>

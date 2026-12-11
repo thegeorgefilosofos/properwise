@@ -186,7 +186,7 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
     const r = await mydata.confirmAfm(db, ownerId, afmVal);
     if (!r.ok) {
       setAfmSay(r.reason === 'bad_afm' ? 'Το ΑΦΜ δεν είναι σωστό. Έλεγξε τα 9 ψηφία.'
-        : r.reason === 'afm_taken' ? 'Αυτό το ΑΦΜ το έχεις ήδη επιβεβαιώσει για άλλον πελάτη. Έλεγξέ το στο myAADE σου.'
+        : r.reason === 'afm_taken' ? 'Αυτό το ΑΦΜ είναι ήδη επιβεβαιωμένο για άλλον πελάτη. Χρειάζεται έλεγχος στο myAADE του γραφείου.'
         : 'Δεν αποθηκεύτηκε. Ξαναδοκίμασε.');
       return;
     }
