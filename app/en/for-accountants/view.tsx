@@ -22,7 +22,6 @@ import { LANDING_EN } from '@/lib/i18n/en/landing';
 import { countEn } from '@/lib/i18n/en/guides/cite';
 import { breadcrumbJsonLd, HOME_CRUMB_EN } from '@/lib/seo/breadcrumbs';
 import { PublicHeader, PublicFooter, JsonLd, SectionHead, WRAP, WRAP_PAD } from '../../PublicChrome';
-import { BackLink } from '../../BackLink';
 import { LINK_STYLE } from '../../linkStyle';
 import { MailLink } from '../../legal-shell';
 import { publicMetadata } from '../../publicMetadata';
@@ -43,9 +42,9 @@ const PATH = '/en/for-accountants';
 /** Ο χώρος του λογιστή, στα ελληνικά: σκέτο <a>, για πλήρη πλοήγηση. */
 const WORKSPACE = '/accountant/workspace';
 const URL = siteUrl(PATH);
-const H1 = 'For accountants: your clients’ rent and form E2, in Excel';
+const H1 = 'For accountants: clients’ rent and form E2, in Excel';
 const TITLE = `For accountants: rent and form E2 in Excel · ${PRODUCT_NAME}`;
-const DESC = 'Property owners in Greece send you one link: rent, expenses, stays and form E2 by tax number, in Excel. All your clients in one list, with what is missing.';
+const DESC = 'Owners in Greece send the accountant one link: rent, expenses, stays and form E2 by tax number, in Excel. All clients in one list, with what is missing.';
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: TITLE, description: DESC, url: URL, image: shareImage('en-for-accountants') });
@@ -93,34 +92,34 @@ const PACK_TREE: { name: string; what: string; depth?: 1 }[] = [
 
 const FAQ = [
   {
-    q: 'Do I need an account to see a client’s figures?',
-    a: 'No. The link the owner sends you opens without an account or a password, read-only. You need an account once, to see all your clients together, ask for what is missing and download the file they send you.',
+    q: 'Is an account needed to see a client’s figures?',
+    a: 'No. The link the owner sends opens without an account or a password, read-only. An account is needed once, to see all clients together, request what is missing and download the file they send.',
   },
   {
     q: 'How long is the link valid?',
     a: `${countEn(ACCOUNTANT_LINK_DAYS)} days from the moment the owner creates it. They can revoke it at any time: the old one stops working immediately and a new one is created.`.replace(/^./, c => c.toUpperCase()),
   },
   {
-    q: 'Can I change a client’s figures?',
-    a: 'No. You ask the owner for anything missing with a request, and they enter it. On their behalf, you upload only AADE’s pre-filled form E2, for the comparison.',
+    q: 'Can the accountant change a client’s figures?',
+    a: 'No. Anything missing is requested from the owner, who enters it. On their behalf, the accountant uploads only AADE’s pre-filled form E2, for the comparison.',
   },
   {
-    q: 'Can I see tenants or guests through the link?',
-    a: 'No. The link carries amounts and property details, no third party’s identity: no tenant, no guest, no supplier. Tenants, tax numbers and invoices exist only in the file the owner sends you.',
+    q: 'Are tenants or guests visible through the link?',
+    a: 'No. The link carries amounts and property details, no third party’s identity: no tenant, no guest, no supplier. Tenants, tax numbers and invoices exist only in the file the owner sends.',
   },
   {
     q: 'Does the E2 in Excel follow the form?',
-    a: 'Yes. The columns follow form E2 with its numbering, one sheet per tax number, with Supplements I and II. Anything the app doesn’t record, such as transfers or a payment order for unpaid rent, is listed on the review sheet for you to fill in.',
+    a: 'Yes. The columns follow form E2 with its numbering, one sheet per tax number, with Supplements I and II. Anything the app doesn’t record, such as transfers or a payment order for unpaid rent, is listed on the review sheet for the accountant to fill in.',
   },
 ];
 
 const S = {
-  link: { id: 'link', over: '1. The link', title: 'How a client reaches you' },
-  portal: { id: 'tax-year', over: '2. The client’s year', title: 'What you see for each client' },
+  link: { id: 'link', over: '1. The link', title: 'How a client connects' },
+  portal: { id: 'tax-year', over: '2. The client’s year', title: 'What shows for each client' },
   folder: { id: 'file', over: '3. The file', title: 'Form E2 in Excel, one file per tax number' },
-  list: { id: 'clients', over: '4. Your clients', title: 'All your clients in one list' },
+  list: { id: 'clients', over: '4. Clients', title: 'All clients in one list' },
   ask: { id: 'requests', over: '5. Requests', title: 'Ask for what is missing, without a phone call' },
-  noa: { id: 'noa', over: `6. ${NOA}`, title: 'Simple questions for the owner, accounting for you' },
+  noa: { id: 'noa', over: `6. ${NOA}`, title: 'Simple questions for the owner, accounting for the accountant' },
   partner: { id: 'partners', over: '7. Partnership', title: 'Partner program for accounting firms' },
 } as const;
 
@@ -149,10 +148,8 @@ export default function Page() {
       <PublicHeader locale="en" />
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <div className="gd">
-          <BackLink locale="en" />
-          <div className="lp-eyebrow">For accountants</div>
-          <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>{H1}</h1>
-          <p className="lg-p">{`Owners keep their rent, expenses, stays and invoices in ${PRODUCT_NAME} all year. You get a read-only link and see their tax year the way you will declare it: a row per property, anything missing listed first, and an Excel file that opens in your own software.`}</p>
+          <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em', lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>{H1}</h1>
+          <p className="lg-p">{`Owners keep their rent, expenses, stays and invoices in ${PRODUCT_NAME} all year. The accountant gets a read-only link and sees their tax year as it will be declared: a row per property, anything missing listed first, and an Excel file that opens in any accounting software.`}</p>
           <p className="lg-p" style={{ fontSize: 14, color: 'var(--text-tertiary)' }}>{LANDING_EN.appLanguage}</p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, margin: '22px 0 0' }}>
             <a href={`#${S.folder.id}`} className="lp-cta lp-primary lp-press" style={cta}>See what the file looks like</a>
@@ -161,9 +158,9 @@ export default function Page() {
 
           <H2 {...S.link} />
           <ol className="lg-ul">
-            <li><strong style={strong}>The owner creates it from their Accounting tab</strong>{` and sends it to you. It covers all their properties, is valid for ${countEn(ACCOUNTANT_LINK_DAYS)} days and can be revoked at any time: the old one stops at once. It is available from the “${LINK_PLAN}” plan.`}</li>
-            <li><strong style={strong}>You open it without an account.</strong>{' No password, no email. You choose the tax year; the default is the previous one, where you spend most of your time.'}</li>
-            <li><strong style={strong}>With your own account, you keep it.</strong>{' You paste the link into your client list and find it there with the others, no bookmarks needed.'}</li>
+            <li><strong style={strong}>The owner creates it from their Accounting tab</strong>{` and sends it to the accountant. It covers all their properties, is valid for ${countEn(ACCOUNTANT_LINK_DAYS)} days and can be revoked at any time: the old one stops at once. It is available from the “${LINK_PLAN}” plan.`}</li>
+            <li><strong style={strong}>It opens without an account.</strong>{' No password, no email. The tax year is selectable; the default is the previous one, where most of the work happens.'}</li>
+            <li><strong style={strong}>An accountant account keeps it.</strong>{' The link is pasted into the client list and stays there with the others, no bookmarks needed.'}</li>
           </ol>
 
           <H2 {...S.portal} />
@@ -175,8 +172,8 @@ export default function Page() {
             <li><strong style={strong}>The property’s identity.</strong>{' Address, ATAK (the property’s tax ID number), floor area and co-ownership share. Where a property is co-owned, income and expenses are also shown for the owner’s share.'}</li>
             <li><strong style={strong}>An indicative tax, labeled as such.</strong>{' Below the recorded amounts, as a cross-check; the tax itself is yours to work out.'}</li>
           </ul>
-          <p className="lg-p">A download button gives you an .xlsx file with numeric cells, on sheets for properties, expenses, stays and what is missing. For stays it lists the year’s nights, declarable gross, climate fee, platform commission and the basis of each amount. The calculation is the same as on screen, so file and screen never disagree.</p>
-          <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>The link carries no third party’s identity: no tenant, no guest, no supplier. The tenant’s tax number, which form E2 asks for, is held by the owner and goes into the file they send you.</div>
+          <p className="lg-p">A download button produces an .xlsx file with numeric cells, on sheets for properties, expenses, stays and what is missing. For stays it lists the year’s nights, declarable gross, climate fee, platform commission and the basis of each amount. The calculation is the same as on screen, so file and screen never disagree.</p>
+          <div className="lg-note lg-note-tip" style={{ marginTop: 16 }}>The link carries no third party’s identity: no tenant, no guest, no supplier. The tenant’s tax number, which form E2 asks for, is held by the owner and goes into the file they send.</div>
 
           <H2 {...S.folder} />
           <p className="lg-p">{`From their Accounting tab, the owner builds one file for each tax number and tax year and sends it to their accountant. Two spouses’ properties don’t go on the same form: each taxpayer has their own E2. The file for tax year ${PACK_YEAR} contains these files, named in Greek as they appear in the zip:`}</p>
@@ -188,12 +185,12 @@ export default function Page() {
               </li>
             ))}
           </ul>
-          <p className="lg-p" style={{ marginTop: 16 }}>You download it from your client list, for as long as the link is valid. You don’t build a file from the client’s data: you see what they sent you. You can upload AADE’s pre-filled form E2 on their behalf; the comparison runs on the owner’s device when they open it, and your list shows only whether it matches or how many differences were found.</p>
+          <p className="lg-p" style={{ marginTop: 16 }}>It downloads from the client list, for as long as the link is valid. The accountant doesn’t build a file from the client’s data: it shows what the client sent. AADE’s pre-filled form E2 can be uploaded on their behalf; the comparison runs on the owner’s device when they open it, and the list shows only whether it matches or how many differences were found.</p>
           <p className="lg-p">The owner can also download the same form E2 in Excel on their own, with one sheet per tax number, a review sheet with the ATAK numbers for the cross-check with form E9, filing notes and table 4D2 of form E1.</p>
 
           <H2 {...S.list} />
           <ul className="lg-ul">
-            <li><strong style={strong}>Clients who can’t close come first.</strong>{' Each client shows in a word how ready they are for the tax year you chose, as in the example below.'}</li>
+            <li><strong style={strong}>Clients who can’t close come first.</strong>{' Each client shows in a word how ready they are for the selected tax year, as in the example below.'}</li>
             <li><strong style={strong}>What each one is missing, in plain words.</strong>{' Expenses without a category, expenses without the supplier’s tax number, platform bookings without their commission, unpaid rent, a pre-filled form not uploaded or not matching, a file not yet sent.'}</li>
             <li><strong style={strong}>When they were last active.</strong>{' Two clients with the same gaps are different work when one of them entered something yesterday.'}</li>
             <li><strong style={strong}>Search by name or tax number</strong>{' once you have many clients.'}</li>
@@ -211,13 +208,13 @@ export default function Page() {
               ))}
             </ul>
           </figure>
-          <p className="lg-p" style={{ marginTop: 16 }}>When a client leaves, you remove them from your list. That isn’t a revocation: revoking belongs to the owner, and nothing of theirs is deleted.</p>
+          <p className="lg-p" style={{ marginTop: 16 }}>When a client leaves, they are removed from the list. That isn’t a revocation: revoking belongs to the owner, and nothing of theirs is deleted.</p>
 
           <H2 {...S.ask} />
           <ul className="lg-ul">
-            <li><strong style={strong}>“Request it” next to each gap,</strong>{' with an optional note: which expense, from when, why you need it now.'}</li>
-            <li><strong style={strong}>The owner sees it in their Accounting tab</strong>{' with your name, and closes it with “Sent” or “Doesn’t apply”.'}</li>
-            <li><strong style={strong}>Your list shows it as pending</strong>{' with the date you sent it. If you sent it by mistake, you can withdraw it.'}</li>
+            <li><strong style={strong}>“Request it” next to each gap,</strong>{' with an optional note: which expense, from when, why it is needed now.'}</li>
+            <li><strong style={strong}>The owner sees it in their Accounting tab</strong>{' with the accountant’s name, and closes it with “Sent” or “Doesn’t apply”.'}</li>
+            <li><strong style={strong}>The list shows it as pending</strong>{' with the date it was sent. A request sent by mistake can be withdrawn.'}</li>
           </ul>
 
           <H2 {...S.noa} />
@@ -225,25 +222,25 @@ export default function Page() {
           <p className="lg-p">{`For taxes, tax returns and accounting questions, ${NOA} explicitly refers the owner to an accountant or tax advisor; for legal questions, to a lawyer or notary. Tax amounts are indicative. For anything binding, the answer belongs to a professional, not to the app.`}</p>
 
           <H2 {...S.partner} />
-          <p className="lg-p">With a professional account, you invite your clients with a personal link. An account counts once it is activated, meaning the new owner has added a property and scanned a document.</p>
+          <p className="lg-p">With a professional account, clients are invited with a personal link. An account counts once it is activated, meaning the new owner has added a property and scanned a document.</p>
           <ul className="lg-ul">
-            <li><strong style={strong}>Monthly target.</strong>{` If ${PRO_PAID_TARGET} accounts with a subscription to any plan are activated within the same calendar month, you earn ${months(PRO_PAID_BONUS_MONTHS)} of “${plan('agency')}”. The reward is credited when you claim it from the program screen.`}</li>
-            <li><strong style={strong}>Partner status.</strong>{` If you hit the target for ${countEn(STREAK_TARGET_MONTHS)} consecutive completed months, you become a partner. On becoming one you earn ${months(PARTNER_WELCOME_MONTHS)} of “${PARTNER.fromOwner}” if you are on “${plan('solo')}” or “${plan('owner')}”, otherwise ${months(PARTNER_WELCOME_MONTHS)} of “${PARTNER.otherwise}”.`}</li>
-            <li><strong style={strong}>From then on,</strong>{` every month that hits the target gives you ${months(PARTNER_MONTHLY_FREE_MONTHS)} of subscription without charge, with priority access to new features.`}</li>
+            <li><strong style={strong}>Monthly target.</strong>{` If ${PRO_PAID_TARGET} accounts with a subscription to any plan are activated within the same calendar month, the accountant earns ${months(PRO_PAID_BONUS_MONTHS)} of “${plan('agency')}”. The reward is credited when claimed from the program screen.`}</li>
+            <li><strong style={strong}>Partner status.</strong>{` Hitting the target for ${countEn(STREAK_TARGET_MONTHS)} consecutive completed months brings partner status. It comes with ${months(PARTNER_WELCOME_MONTHS)} of “${PARTNER.fromOwner}” on “${plan('solo')}” or “${plan('owner')}”, otherwise ${months(PARTNER_WELCOME_MONTHS)} of “${PARTNER.otherwise}”.`}</li>
+            <li><strong style={strong}>From then on,</strong>{` every month that hits the target gives ${months(PARTNER_MONTHLY_FREE_MONTHS)} of subscription without charge, with priority access to new features.`}</li>
           </ul>
-          <p className="lg-p">{`${words.compMonths}${words.partnerTarget ? ` ${words.partnerTarget}` : ''} The person you invite starts with the ${TRIAL_DAYS}-day trial, like every new account; the link gives them no extra benefit.`}</p>
+          <p className="lg-p">{`${words.compMonths}${words.partnerTarget ? ` ${words.partnerTarget}` : ''} The invited person starts with the ${TRIAL_DAYS}-day trial, like every new account; the link gives them no extra benefit.`}</p>
           <p className="lg-p"><Link href="/en/terms#systaseis" className="lp-link po-tap" style={LINK_STYLE}>The program terms</Link></p>
 
           <section className="po-tool-more" style={{ marginTop: 'clamp(40px,5vw,60px)' }}>
             <div style={box}>
-              <h2 style={{ margin: '0 0 8px', fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>Start with your first client</h2>
-              <p style={{ margin: '0 0 16px', fontSize: 15, lineHeight: 1.65, color: 'var(--text-secondary)' }}>Create an account and paste the link the owner sent you. If you already have an account, your clients are one tap away.</p>
+              <h2 style={{ margin: '0 0 8px', fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>The first client, from today</h2>
+              <p style={{ margin: '0 0 16px', fontSize: 15, lineHeight: 1.65, color: 'var(--text-secondary)' }}>An account, then the link the owner sent. With an existing account, clients are one tap away.</p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
                 <Link href="/en/signup" className="lp-cta lp-primary lp-press" style={cta}>{signupCtaEn()}</Link>
                 {/* Πλήρης πλοήγηση: ο χώρος του λογιστή είναι ελληνικός και το `<html lang>` το γράφει ο διακομιστής. */}
-                <a href={WORKSPACE} hrefLang="el" className="lp-cta lp-press" style={{ ...cta, border: '1px solid var(--border-default)', color: 'var(--text-primary)' }}>Your clients</a>
+                <a href={WORKSPACE} hrefLang="el" className="lp-cta lp-press" style={{ ...cta, border: '1px solid var(--border-default)', color: 'var(--text-primary)' }}>Clients</a>
               </div>
-              <p style={{ margin: '16px 0 0', fontSize: 14, lineHeight: 1.6, color: 'var(--text-secondary)' }}>{'For a firm with many clients, or a question before you start, write to us at '}<MailLink to={IDENTITY.supportEmail} />{'.'}</p>
+              <p style={{ margin: '16px 0 0', fontSize: 14, lineHeight: 1.6, color: 'var(--text-secondary)' }}>{'For a firm with many clients, or a question before signing up, write to '}<MailLink to={IDENTITY.supportEmail} />{'.'}</p>
             </div>
           </section>
 

@@ -249,8 +249,8 @@ export function AdjustCalculator({ today, cta }: {
       <ResultCard>
         {!ready || !first ? (
           <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: 'var(--text-secondary)' }}>
-            {rent <= 0 ? (en ? E.emptyRent : 'Γράψε το τρέχον μηνιαίο μίσθωμα για να βγει το νέο.')
-              : (en ? E.emptyRate : 'Γράψε το ποσοστό της αναπροσαρμογής για να βγει το νέο μίσθωμα.')}
+            {rent <= 0 ? (en ? E.emptyRent : 'Το νέο μίσθωμα υπολογίζεται από το τρέχον μηνιαίο.')
+              : (en ? E.emptyRate : 'Το νέο μίσθωμα υπολογίζεται με το ποσοστό της αναπροσαρμογής.')}
           </p>
         ) : (
           <>
@@ -292,7 +292,7 @@ export function AdjustCalculator({ today, cta }: {
       {ready && first && (
         <p className="po-noprint" style={{ ...NOTE, marginTop: T.sp.lg }}>
           {en ? E.taxLead(fe(first.to), fe(first.to * 12)) : `Με ${fe(first.to)} τον μήνα το ενοίκιο φτάνει τα ${fe(first.to * 12)} τον χρόνο. `}
-          <Link href={taxHref} className="lp-link po-tap" style={LINK}>{en ? E.taxLink : 'Τι φόρο θα πληρώσεις με το νέο μίσθωμα'}</Link>
+          <Link href={taxHref} className="lp-link po-tap" style={LINK}>{en ? E.taxLink : 'Ο φόρος με το νέο μίσθωμα'}</Link>
         </p>
       )}
 

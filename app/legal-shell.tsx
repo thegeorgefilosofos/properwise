@@ -4,7 +4,6 @@ import { hy } from '@/components/Hyphen';
 import { T } from '@/components/tokens';
 import { PublicHeader, PublicFooter, SectionHead, WRAP, WRAP_PAD } from './PublicChrome';
 import { LINK_STYLE } from './linkStyle';
-import { BackLink } from './BackLink';
 import { transliterate } from '@/lib/core/uploadPath';
 import { grDate } from '@/lib/core/format';
 import { versionDate, versionSuffix } from '@/lib/legal/identity';
@@ -241,7 +240,7 @@ export interface LegalBlock {
  * Ήταν «1. Ορισμοί» μέσα στο ίδιο κείμενο, οπότε ένας τίτλος δύο γραμμών
  * τύλιγε κάτω από τον αριθμό και η δεύτερη σειρά ξεκινούσε από άλλο σημείο.
  */
-export function LegalLayout({ eyebrow, title, intro, meta, version, versionId, blocks, closing, self, guideHeads, locale = 'el', notice }: {
+export function LegalLayout({ title, intro, meta, version, versionId, blocks, closing, self, guideHeads, locale = 'el', notice }: {
   /** Η γλώσσα της σελίδας: κεφαλίδα, υποσέλιδο, «Περιεχόμενα». */
   locale?: Locale;
   /** Μία γραμμή στην κορυφή, πάνω από τον τίτλο (η σημείωση της μετάφρασης). */
@@ -306,21 +305,6 @@ export function LegalLayout({ eyebrow, title, intro, meta, version, versionId, b
     </ol>
   );
   if (guideHeads) {
-    // Η ετικέτα πάνω από τον τίτλο: «2. Πού πάνε». Το μέρος κληρονομείται από
-    // την πρώτη του ενότητα και κάθε ενότητα παίρνει τη ΔΙΚΗ ΤΗΣ φράση του, με
-    // τη σειρά: «Πού πάνε, πώς φυλάσσονται, ποιος τα αγγίζει» για τις ενότητες
-    // 2, 3 και 4. Πριν γραφόταν η πρώτη φράση σε όλες: τρεις φορές «Πού πάνε»
-    // και «Τι δεν κάνουμε» πάνω από τα δικαιώματά σου (οπτικός έλεγχος, 01.10.2026).
-    const partOf = (i: number): string => {
-      const at = blocks.slice(0, i + 1).findLastIndex(b => b.part);
-      const owner = at >= 0 ? blocks[at] : null;
-      if (!owner?.part) return blocks[i].h;
-      const phrases = owner.part.replace(/^[Α-Ω]\.\s*/, '').split(',').map(x => x.trim()).filter(Boolean);
-      const k = Math.min(i - at, phrases.length - 1);
-      const p = phrases[k] ?? phrases[0];
-      return p.charAt(0).toLocaleUpperCase('el') + p.slice(1);
-    };
-    const overs = blocks.map((_, i) => `${i + 1}. ${partOf(i)}`);
     return (
       <div className="pub-root min-h-dvh" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', fontFamily: T.font.sans }}>
         <PublicHeader locale={locale} />
@@ -332,9 +316,7 @@ export function LegalLayout({ eyebrow, title, intro, meta, version, versionId, b
               <TocSpy />
             </nav>
             <div className="gd">
-              <BackLink locale={locale} />
-              <div className="lp-eyebrow">{eyebrow}</div>
-              <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
+              <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em', lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
                 {title}
               </h1>
               {/* Μία γραμμή στοιχείων κάτω από τον τίτλο, όπως η ημερομηνία των
@@ -347,7 +329,9 @@ export function LegalLayout({ eyebrow, title, intro, meta, version, versionId, b
               <p className="lg-p">{hy(intro)}</p>
               {blocks.map((b, i) => (
                 <section key={i} id={ids[i]} style={{ scrollMarginTop: 24, marginTop: 'clamp(40px,5vw,60px)' }}>
-                  <SectionHead over={overs[i]} title={b.h} />
+                  {/* Χωρίς αριθμημένη ετικέτα πάνω από τον τίτλο (10/12/2026): το
+                      «1. Ποιοι είμαστε» επαναλάμβανε το ευρετήριο και τον τίτλο. */}
+                  <SectionHead title={b.h} />
                   {hy(b.body)}
                 </section>
               ))}
@@ -373,30 +357,6 @@ export function LegalLayout({ eyebrow, title, intro, meta, version, versionId, b
 
       <main className="pf-read" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(48px,6vw,80px)` }}>
         <div className="pf-paper" aria-hidden="true" />
-        <div className="lg-head">
-        <BackLink locale={locale} />
-        {notice}
-        <div className="lp-eyebrow">{eyebrow}</div>
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
-          {title}
-        </h1>
-
-        {/* Η ΕΙΣΑΓΩΓΗ ΣΤΟ ΜΕΤΡΟ ΤΗΣ, ΜΟΝΗ. Η «Τελευταία ενημέρωση» ήταν εδώ
-            δεξιά της, να γεμίζει το λευκό· κατέβηκε στη σειρά των αδελφών
-            σελίδων, στο κενό δεξιά της (πιο κάτω, `lg-siblings`), ώστε η πρώτη
-            πρόταση που διαβάζει ο επισκέπτης να μην κουβαλά ημερομηνία. */}
-        <div className="lg-lede">
-          <p style={{ fontSize: 16, color: 'var(--text-secondary)', lineHeight: 1.65, margin: 0 }}>{hy(intro, true, LEGAL_MIN_WORD)}</p>
-        </div>
-        {/* Η ΕΚΔΟΣΗ ΚΑΙ ΣΤΗΝ ΚΟΡΥΦΗ. Ζούσε μόνο κάτω από την τελευταία ενότητα,
-            δεκαεπτά χιλιάδες εικονοστοιχεία κάτω στο κινητό: όποιος ήθελε να
-            δει αν διαβάζει το κείμενο που αποδέχτηκε δεν την έβρισκε ποτέ. */}
-        {/* ΚΑΙ ΔΕΝ ΑΦΗΝΕΙ ΤΗ ΧΡΟΝΙΑ ΜΟΝΗ (01.10.2026). Στα 360 έβγαινε
-            «…Σεπτέμβριος» και από κάτω «2026». Ο μήνας δένεται με το έτος του και
-            το «·» με ό,τι προηγείται, ώστε η γραμμή να σπάει μόνο ανάμεσα στα
-            δύο στοιχεία. */}
-        {version && <p className="lg-version" data-version={versionId}>{version.replace(/ · /g, '\u00a0· ').replace(/ (?=\d{4}$)/, '\u00a0')}</p>}
-        </div>
 
         {/* ΜΙΑ ΚΕΝΤΡΑΡΙΣΜΕΝΗ ΣΤΗΛΗ. Το πλαϊνό ευρετήριο αφαιρέθηκε: σε στήλη
             260 εικονοστοιχείων κάθε γραμμή είχε τρία με τέσσερα κενά για να
@@ -405,6 +365,30 @@ export function LegalLayout({ eyebrow, title, intro, meta, version, versionId, b
             ρύθμιση. Η δομή δεν χάθηκε: τα ΜΕΡΗ μένουν μέσα στο κείμενο και
             χωρίζουν τις ενότητες σε ομάδες, με γραμμή από πάνω τους. */}
         <div className="lg-grid">
+          {/* Η ΚΕΦΑΛΙΔΑ ΜΕΣΑ ΣΤΟ ΠΛΕΓΜΑ (10/12/2026): το ευρετήριο ξεκινά στο ύψος
+              του τίτλου, όχι κάτω από την εισαγωγή (globals.css, `.lg-grid > .lg-head`). */}
+          <div className="lg-head">
+          {notice}
+          <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em', lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
+            {title}
+          </h1>
+
+          {/* Η ΕΙΣΑΓΩΓΗ ΣΤΟ ΜΕΤΡΟ ΤΗΣ, ΜΟΝΗ. Η «Τελευταία ενημέρωση» ήταν εδώ
+              δεξιά της, να γεμίζει το λευκό· κατέβηκε στη σειρά των αδελφών
+              σελίδων, στο κενό δεξιά της (πιο κάτω, `lg-siblings`), ώστε η πρώτη
+              πρόταση που διαβάζει ο επισκέπτης να μην κουβαλά ημερομηνία. */}
+          <div className="lg-lede">
+            <p style={{ fontSize: 16, color: 'var(--text-secondary)', lineHeight: 1.65, margin: 0 }}>{hy(intro, true, LEGAL_MIN_WORD)}</p>
+          </div>
+          {/* Η ΕΚΔΟΣΗ ΚΑΙ ΣΤΗΝ ΚΟΡΥΦΗ. Ζούσε μόνο κάτω από την τελευταία ενότητα,
+              δεκαεπτά χιλιάδες εικονοστοιχεία κάτω στο κινητό: όποιος ήθελε να
+              δει αν διαβάζει το κείμενο που αποδέχτηκε δεν την έβρισκε ποτέ. */}
+          {/* ΚΑΙ ΔΕΝ ΑΦΗΝΕΙ ΤΗ ΧΡΟΝΙΑ ΜΟΝΗ (01.10.2026). Στα 360 έβγαινε
+              «…Σεπτέμβριος» και από κάτω «2026». Ο μήνας δένεται με το έτος του και
+              το «·» με ό,τι προηγείται, ώστε η γραμμή να σπάει μόνο ανάμεσα στα
+              δύο στοιχεία. */}
+          {version && <p className="lg-version" data-version={versionId}>{version.replace(/ · /g, '\u00a0· ').replace(/ (?=\d{4}$)/, '\u00a0')}</p>}
+          </div>
 
           {/* Η ΣΤΗΛΗ ΕΙΝΑΙ ΤΟ ΜΕΤΡΟ. Καμία παράγραφος από μέσα δεν βάζει δικό
               της πλάτος: 712 εικονοστοιχεία στα 15 βγάζουν γραμμές ογδόντα
@@ -455,7 +439,8 @@ export function LegalLayout({ eyebrow, title, intro, meta, version, versionId, b
                   αφήνουν λευκό το δεξί μισό· το `margin-left:auto` σπρώχνει εκεί την
                   «Τελευταία ενημέρωση», ώστε να μη μένει κενό και να μη φορτώνει την
                   εισαγωγή. Σε στενή οθόνη τυλίγεται στη δική της γραμμή, δεξιά. */}
-              {meta && <span className="lg-updated" style={{ marginLeft: 'auto', color: 'var(--text-tertiary)', fontSize: 13, whiteSpace: 'nowrap' }}>{meta}</span>}
+              {/* ΜΙΑ ΗΜΕΡΟΜΗΝΙΑ (10/12/2026): η έκδοση στην κορυφή την περιέχει ήδη. */}
+              {!version && meta && <span className="lg-updated" style={{ marginLeft: 'auto', color: 'var(--text-tertiary)', fontSize: 13, whiteSpace: 'nowrap' }}>{meta}</span>}
             </div>
           </div>
         </div>

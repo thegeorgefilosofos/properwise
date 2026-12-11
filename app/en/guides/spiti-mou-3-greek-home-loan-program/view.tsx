@@ -130,7 +130,7 @@ export default function Page() {
     { q: `Are the ${f.feWhole(R.maxAmount)} loan and the ${f.feWhole(R.maxPropertyValue)} value official?`, a: `Not yet. ${CAVEAT}` },
     { q: 'What was the age limit in the earlier programs?', a: `In ${N1}, ${P1.ageMin} to ${P1.ageMax}; in ${N2}, ${P2.ageMin} to ${P2.ageMax}. For ${N3}, the HDB announcement gives a maximum age of ${P3.ageMax}; announced, not yet in the Gazette.` },
     { q: `What changed in ${N2} income limits in November 2025?`, a: INCOME_CHANGE },
-    { q: 'How large a monthly payment can I take on?', a: `${DSTI} The mortgage calculator shows how much loan your income supports.` },
+    { q: 'How large a monthly payment is allowed?', a: `${DSTI} The mortgage calculator shows how much loan an income supports.` },
   ];
   const sections = [
     {
@@ -192,7 +192,7 @@ export default function Page() {
       body: <>
         <ul className="lg-ul">
           <li><strong style={STRONG}>Measure the payment, not the program.</strong>{` ${DSTI}`}</li>
-          <li><strong style={STRONG}>Keep your gov.gr credentials active.</strong>{` In ${N2}, the eligibility certificate was issued online on gov.gr and taken to the bank. For ${N3}, no list of documents has been published yet.`}</li>
+          <li><strong style={STRONG}>Active gov.gr credentials.</strong>{` In ${N2}, the eligibility certificate was issued online on gov.gr and taken to the bank. For ${N3}, no list of documents has been published yet.`}</li>
           <li><strong style={STRONG}>Don’t commit on limits that haven’t been written.</strong>{' A down payment or a preliminary contract that counts on an income or value limit is a risk until the decision is published.'}</li>
         </ul>
         <p className="lg-p">The <Link href={CALC} className="lp-link" style={LINK}>mortgage calculator</Link> shows the payment at banks’ current rates, without a state program.</p>
@@ -216,7 +216,7 @@ export default function Page() {
         'Payment limit: Bank of Greece Executive Committee Act 227/1/08.03.2024, in force from 1 January 2025.',
       ]}
       faq={FAQ} faqTitle={`What people ask about ${N3}`}
-      cta={{ title: 'The payment on your own loan', href: CALC, action: 'Calculate your mortgage payment',
+      cta={{ title: 'The payment on a specific loan', href: CALC, action: 'Calculate the mortgage payment',
         body: 'Enter the amount, term and income. The calculator shows the payment, each year’s interest and how much loan fits the Bank of Greece limit.' }} />
   );
 }

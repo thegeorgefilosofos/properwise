@@ -20,7 +20,7 @@ const firstOf = (y: number, m: number) => f.date(`${y}-${String(m).padStart(2, '
 
 export const TOOL_SHELL_EN = {
   eyebrow: 'Calculator',
-  lede: 'The calculation runs on your device, with your own figures and no sign-up.',
+  lede: 'The calculation runs on the device, with no sign-up required.',
   same: 'The same calculations as the PROPERWISE app. Indicative, not an official document.',
   law: (year: number) => `It applies Greek tax law for ${year}.`,
   sourcesLabel: 'Legal basis and sources',
@@ -30,8 +30,8 @@ export const TOOL_SHELL_EN = {
   faqTitle: 'What people ask before they calculate',
   faqOver: 'FAQ',
   privacy: {
-    q: 'Is my data stored?',
-    a: 'No. The calculation runs on your device and we keep no amount in an account or database. Amounts go into the page address only so that you can share it; you need neither an email nor an account.',
+    q: 'Is any data stored?',
+    a: 'No. The calculation runs on the device and no amount is kept in an account or database. Amounts go into the page address only so the page can be shared; it requires neither an email nor an account.',
   },
   byline: 'Text and examples: the Properwise team.',
 };

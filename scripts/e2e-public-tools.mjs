@@ -145,7 +145,7 @@ const fold = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(
 
   await inputs.nth(1).fill('0'); await p.waitForTimeout(300)
   const txt = await p.locator('body').innerText().then(plain)
-  ok('χωρίς τιμή ζώνης δεν δείχνει ψεύτικο αποτέλεσμα', txt.includes('Συμπλήρωσε'))
+  ok('χωρίς τιμή ζώνης δεν δείχνει ψεύτικο αποτέλεσμα', txt.includes('Η εκτίμηση εμφανίζεται με τα τετραγωνικά και την τιμή ζώνης'))
   ok('πουθενά NaN', !txt.includes('NaN'))
   ok('υπάρχει σύνδεσμος προς τον άλλο υπολογιστή',
      await p.locator('a[href="/ypologismos-forou-enoikion"]').count() > 0)
@@ -244,7 +244,7 @@ const fold = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(
   // ── ΧΩΡΙΣ ΕΠΙΤΟΚΙΟ ΔΕΝ ΒΓΑΙΝΕΙ ΔΟΣΗ ΜΕ ΜΗΔΕΝ ────────────────────────────
   await p.getByLabel('Περιθώριο τράπεζας').fill(''); await p.waitForTimeout(300)
   const noRate = await p.locator('body').innerText().then(plain)
-  ok('χωρίς περιθώριο δεν εμφανίζεται δόση', !/ΜΗΝΙΑΙΑ ΔΟΣΗ\s*\n\s*\d/.test(fold(noRate)) && noRate.includes('Γράψε το Euribor'))
+  ok('χωρίς περιθώριο δεν εμφανίζεται δόση', !/ΜΗΝΙΑΙΑ ΔΟΣΗ\s*\n\s*\d/.test(fold(noRate)) && noRate.includes('Η δόση υπολογίζεται με το Euribor'))
   await p.getByRole('button', { name: /^Σταθερό$/ }).click(); await p.waitForTimeout(250)
 
   // ── ΣΚΟΥΠΙΔΙΑ ───────────────────────────────────────────────────────────
@@ -316,7 +316,7 @@ const fold = s => String(s).normalize('NFD').replace(/\p{M}/gu, '').toUpperCase(
 
   await p.locator('input').first().fill('0'); await p.waitForTimeout(300)
   const tz = await text(p)
-  ok('ρεύμα: χωρίς κατανάλωση ζητά τον αριθμό', tz.includes('Γράψε την κατανάλωσή σου'))
+  ok('ρεύμα: χωρίς κατανάλωση ζητά τον αριθμό', tz.includes('Το κόστος κάθε τιμολογίου υπολογίζεται με την κατανάλωση'))
   await p.locator('input').first().fill('δεν ξέρω'); await p.waitForTimeout(300)
   ok('ρεύμα: σκουπίδια χωρίς NaN ή Infinity', !/NaN|Infinity/.test(await text(p)))
   ok('ρεύμα: υπάρχει σύνδεσμος εγγραφής', await p.locator('a[href="/signup"]').count() > 0)
