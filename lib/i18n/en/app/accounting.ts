@@ -725,7 +725,7 @@ export const ACCOUNTING_EN = {
     moreTitle: 'Reports and actions',
     print: ['Download accounting report', 'Income, tax and net in a PDF for your accountant. The report is in Greek.'],
     bookItem: ['Property workbook', 'The open property’s accounts in Excel, with its documents numbered.'],
-    e2Item: ['Download E2', 'The E2 from your own records, in Excel.'],
+    e2Item: ['E2 in Excel', 'The E2 from your recorded data.'],
     official: ['Download verifiable report', 'A PDF with a document number and QR code, so your accountant can check it hasn’t changed. In Greek.'],
     adjust: ['Rent increase', 'A legal notice to the tenant, with an electronic signature'],
     builder: ['Build a report', 'A custom report for the whole portfolio'],

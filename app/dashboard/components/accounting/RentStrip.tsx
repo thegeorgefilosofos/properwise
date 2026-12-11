@@ -68,7 +68,7 @@ export function RentStrip({ rows, year, monthShort, statusWord, source, noRent }
         .rs-box { position: relative; display: block; width: 100%; height: 24px; border-radius: 3px; box-sizing: border-box; overflow: hidden; }
         .rs-half { position: absolute; left: 0; right: 0; bottom: 0; height: 50%; background: var(--positive); }
         .rs-m { font-size: var(--fs-xs); color: var(--text-tertiary); font-family: ${T.font.sans}; line-height: 1; }
-        .rs-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--fs-xs); color: var(--text-secondary); font-family: ${T.font.sans}; }
+        .rs-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--fs-xs); color: var(--text-secondary); font-family: ${T.font.sans}; }
         .rs-legend li { display: inline-flex; align-items: center; gap: 6px; }
         .rs-key { position: relative; overflow: hidden; display: inline-block; width: 10px; height: 10px; border-radius: 2px; box-sizing: border-box; }
         .rs-src { margin: 0; font-size: var(--fs-xs); color: var(--text-tertiary); font-family: ${T.font.sans}; }

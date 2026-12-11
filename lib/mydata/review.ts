@@ -22,16 +22,16 @@ const ORDER = ['credit', 'over_limit', 'amounts', 'pick_property', 'unusual_amou
 const times = UNUSUAL_FACTOR === 2 ? 'το διπλάσιο' : `${UNUSUAL_FACTOR} φορές`;
 
 const LINE: Record<typeof ORDER[number], string> = {
-  over_limit: `Καθαρή αξία πάνω από ${fe(BANK_PAYMENT_LIMIT_CENTS / 100)}. Σημείωσε πώς πληρώθηκε.`,
+  over_limit: `Καθαρή αξία πάνω από ${fe(BANK_PAYMENT_LIMIT_CENTS / 100)}. Χρειάζεται ο τρόπος πληρωμής.`,
   credit: 'Πιστωτικό: το ποσό αφαιρείται από τις δαπάνες.',
-  amounts: 'Τα σύνολα της ΑΑΔΕ δεν κλείνουν μεταξύ τους. Έλεγξε το ποσό στο παραστατικό.',
-  pick_property: 'Έχεις πάνω από ένα ακίνητο: διάλεξε σε ποιο ανήκει.',
+  amounts: 'Τα σύνολα της ΑΑΔΕ δεν κλείνουν μεταξύ τους. Το ποσό θέλει έλεγχο στο παραστατικό.',
+  pick_property: 'Πάνω από ένα ακίνητο: χρειάζεται επιλογή ακινήτου.',
   unusual_amount: `Πάνω από ${times} του συνηθισμένου για αυτόν τον πάροχο.`,
-  doc_type: 'Ασυνήθιστος τύπος παραστατικού για λογαριασμό. Έλεγξέ το μία φορά.',
-  unknown_provider: 'Δεν είναι στους γνωστούς παρόχους ακινήτου. Καταχώρησέ το μόνο αν αφορά το ακίνητο.',
-  provider_unchecked: 'Γνωστός πάροχος που δεν έχει επιβεβαιωθεί ακόμη. Έλεγξε ποσό και ακίνητο.',
-  provider_kind: 'Ο πάροχος τιμολογεί περισσότερα από ένα είδη. Διάλεξε κατηγορία.',
-  new_provider: 'Πρώτη φορά από αυτόν τον πάροχο για αυτό το ακίνητο. Έλεγξε ποσό και ακίνητο.',
+  doc_type: 'Ασυνήθιστος τύπος παραστατικού για λογαριασμό. Θέλει έναν έλεγχο.',
+  unknown_provider: 'Δεν είναι στους γνωστούς παρόχους ακινήτου. Καταχώρηση μόνο αν αφορά το ακίνητο.',
+  provider_unchecked: 'Γνωστός πάροχος που δεν έχει επιβεβαιωθεί ακόμη. Ποσό και ακίνητο θέλουν έλεγχο.',
+  provider_kind: 'Ο πάροχος τιμολογεί περισσότερα από ένα είδη. Χρειάζεται επιλογή κατηγορίας.',
+  new_provider: 'Πρώτη φορά από αυτόν τον πάροχο για αυτό το ακίνητο. Ποσό και ακίνητο θέλουν έλεγχο.',
 };
 
 /**
@@ -42,7 +42,7 @@ const LINE: Record<typeof ORDER[number], string> = {
 export function reviewLine(reasons: readonly string[] | null | undefined, opts: { manyProperties?: boolean } = {}): string | null {
   const has = new Set(reasons ?? []);
   const first = ORDER.find(r => has.has(r));
-  if (first === 'new_provider' && opts.manyProperties) return 'Πρώτη φορά από αυτόν τον πάροχο. Διάλεξε ακίνητο και έλεγξε το ποσό.';
+  if (first === 'new_provider' && opts.manyProperties) return 'Πρώτη φορά από αυτόν τον πάροχο. Χρειάζεται επιλογή ακινήτου και έλεγχος του ποσού.';
   return first ? LINE[first] : null;
 }
 

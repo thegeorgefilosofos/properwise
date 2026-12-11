@@ -675,11 +675,6 @@ export const TENANTS_EN = {
   received: {
     title: (n: number) => (n === 1 ? 'Rent received' : 'Rents received'),
     footer: (tab: string) => `Record a partial payment or a different amount in the “${tab}” tab.`,
-    partial: 'Partial',
-    partialAmount: 'Amount received',
-    partialLeft: (left: string) => `${left} stays owed and is noted on the installment.`,
-    partialBad: 'Enter an amount below the installment.',
-    partialOne: 'Partial payment applies to one installment at a time.',
     cancel: 'Cancel',
     recording: 'Recording…',
     /** Η γραμμή «Ενοίκιο Ιανουαρίου 2026» (lib/home/cash.ts), από τη δόση και όχι από το ελληνικό κείμενο. */

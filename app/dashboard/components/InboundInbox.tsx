@@ -34,7 +34,7 @@ import { notify, notifyError } from '@/components/Toast';
 import { athensToday } from '@/lib/core/time';
 import { Paperclip } from 'lucide-react';
 import { bulkReady, bulkLabel, billMonth } from '@/lib/inbound/bulk';
-import { myaadeKindOf, FROM_PDF_NOTE } from '@/lib/inbound/attachments';
+import { myaadeKindOf, ATTACHMENT_NOTE } from '@/lib/inbound/attachments';
 import { openMyaadeImport } from './myaadeOpen';
 
 interface Props {
@@ -441,9 +441,9 @@ export default function InboundInbox({ propertyId, userId, propertyName, propert
                 </div>
               )}
 
-              {/* Το PDF διαβάζεται μαζί με το σώμα (lib/inbound/attachments.ts). */}
+              {/* Το PDF διαβάζεται μαζί με το σώμα· η προέλευση του ποσού δεν κρατιέται. */}
               {known && r.attachments > 0 && (
-                <div style={{ ...TT.bodySm, color: 'var(--text-tertiary)' }}>{FROM_PDF_NOTE}</div>
+                <div style={{ ...TT.bodySm, color: 'var(--text-tertiary)' }}>{ATTACHMENT_NOTE}</div>
               )}
 
               {amountChanged && (

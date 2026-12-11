@@ -28,9 +28,16 @@ ok(bulkFileable([doc({ is_credit: true })], one, []).length === 0, 'πιστωτ
 ok(bulkFileable([doc({ review_reasons: ['unusual_amount'] })], one, []).length === 0, 'ασυνήθιστο ποσό: όχι');
 ok(bulkFileable([doc({ net_cents: 60000 })], one, []).length === 0, 'θέλει απάντηση πληρωμής: όχι');
 ok(bulkFileable([doc()], two, []).length === 0, 'δύο ακίνητα χωρίς ιστορικό: όχι');
+ok(bulkFileable([doc()], two, [{ afm: DEI, propertyId: P2 }]).length === 0, 'δύο ακίνητα, μία μόνο καταχώρηση στο ιστορικό: όχι');
+ok(bulkFileable([doc()], two, [{ afm: DEI, propertyId: P2 }, { afm: DEI, propertyId: P2 }]).length === 0, 'δύο καταχωρήσεις στο ιστορικό: όχι');
 {
-  const r = bulkFileable([doc()], two, [{ afm: DEI, propertyId: P2 }]);
-  ok(r.length === 1 && r[0].propertyId === P2, 'δύο ακίνητα, ιστορικό σε ένα: μπαίνει εκεί');
+  const three = [1, 2, 3].map(() => ({ afm: DEI, propertyId: P2 }));
+  const r = bulkFileable([doc()], two, three);
+  ok(r.length === 1 && r[0].propertyId === P2, 'δύο ακίνητα, τρεις καταχωρήσεις του χρήστη στο ίδιο: μπαίνει εκεί');
+  ok(bulkFileable([doc()], two, [...three, { afm: DEI, propertyId: P1 }]).length === 0, 'ιστορικό σε δύο ακίνητα: όχι');
+}
+for (const reason of ['provider_unchecked', 'new_provider', 'doc_type']) {
+  ok(bulkFileable([doc({ review_reasons: [reason] })], one, []).length === 0, `λόγος ελέγχου «${reason}»: όχι`);
 }
 ok(bulkFileable([doc({ category: 'water' })], one, [])[0]?.slug === 'water', 'η επιλογή του χρήστη για τον πάροχο μετρά πρώτη');
 

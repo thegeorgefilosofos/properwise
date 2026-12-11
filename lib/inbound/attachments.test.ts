@@ -6,7 +6,7 @@
 import PDFDocument from 'pdfkit';
 import {
   MAX_PDF_BYTES, isPdf, pdfCandidates, fetchAttachment, readPdfAttachments, attachmentUrl,
-  MYAADE_INBOX_CATEGORY, myaadeKindOf, FROM_PDF_NOTE,
+  MYAADE_INBOX_CATEGORY, myaadeKindOf, ATTACHMENT_NOTE,
 } from './attachments';
 import { API_ROOT } from './fetchBody';
 import type { AttachmentMeta } from './event';
@@ -121,7 +121,7 @@ void (async () => {
   ok(myaadeKindOf(MYAADE_INBOX_CATEGORY.e9) === 'e9', 'η κατηγορία του Ε9 διαβάζεται πίσω');
   ok(myaadeKindOf(MYAADE_INBOX_CATEGORY.enfia_act) === 'enfia_act', 'η κατηγορία της πράξης διαβάζεται πίσω');
   ok(myaadeKindOf('Ρεύμα') === null && myaadeKindOf(null) === null, 'κάθε άλλη κατηγορία: τίποτα');
-  ok(FROM_PDF_NOTE === 'Ο λογαριασμός διαβάστηκε από το συνημμένο PDF.', 'το κείμενο της προέλευσης');
+  ok(ATTACHMENT_NOTE === 'Το μήνυμα έχει συνημμένο· το ποσό να ελεγχθεί με τον λογαριασμό.', 'χωρίς αποθηκευμένη προέλευση, το κείμενο δεν ισχυρίζεται ότι το ποσό ήρθε από το PDF');
 
   console.log(`\ninbound/attachments.ts — ${p} passed, ${f} failed`);
   if (f > 0) process.exit(1);

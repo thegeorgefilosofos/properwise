@@ -7,6 +7,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { isOverdue } from './attention';
 import type { LedgerEntry } from './ledger';
+import { expectedSeries } from './expected';
 
 const when = (e: Pick<LedgerEntry, 'due' | 'date'>): string => e.due || e.date || '';
 
@@ -24,8 +25,33 @@ export function openBillsFirst(
 }
 
 /** Η επόμενη ανεξόφλητη που δεν έχει λήξει, η πιο κοντινή. `null` όταν δεν υπάρχει. */
-export function nextBill(entries: readonly LedgerEntry[], today: string): LedgerEntry | null {
+function nextBill(entries: readonly LedgerEntry[], today: string): LedgerEntry | null {
   const ahead = entries.filter(e => !e.paid && !isOverdue(e, today) && when(e) >= today);
   ahead.sort((a, b) => (when(a) < when(b) ? -1 : when(a) > when(b) ? 1 : 0));
+  return ahead[0] ?? null;
+}
+
+export interface NextUp { title: string; vendor: string | null; category: string; amount: number; date: string }
+
+const monthAdd = (ym: string, n: number): string => {
+  const t = +ym.slice(0, 4) * 12 + (+ym.slice(5, 7) - 1) + n;
+  return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`;
+};
+
+/**
+ * «ΕΠΟΜΕΝΗ» ΓΙΑ ΤΟ ΠΛΑΚΙΔΙΟ ΤΟΥ ΜΗΝΑ. Πρώτα η πιο κοντινή ανεξόφλητη που δεν
+ * έληξε· αλλιώς η επόμενη αναμενόμενη πάγια χρέωση από το ιστορικό
+ * (`expectedSeries`, τυπικό ποσό και τυπική μέρα). `null` όταν δεν υπάρχει.
+ */
+export function nextUp(entries: readonly LedgerEntry[], today: string): NextUp | null {
+  const bill = nextBill(entries, today);
+  if (bill) return { title: bill.title, vendor: bill.vendor, category: bill.category, amount: bill.amount, date: bill.due || bill.date };
+  const series = expectedSeries(entries, new Date(`${today}T12:00:00`));
+  const ahead = series.map(s => {
+    let ym = monthAdd(s.lastMonth, s.everyMonths);
+    let date = `${ym}-${String(s.typicalDay).padStart(2, '0')}`;
+    while (date < today) { ym = monthAdd(ym, s.everyMonths); date = `${ym}-${String(s.typicalDay).padStart(2, '0')}`; }
+    return { title: s.title, vendor: s.vendor, category: s.category, amount: s.typicalAmount, date };
+  }).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   return ahead[0] ?? null;
 }

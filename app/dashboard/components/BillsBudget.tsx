@@ -26,7 +26,7 @@ import { feSigned, fpSigned, fpRate } from '@/lib/core/format';
 import { notify } from '@/components/Toast';
 import { categoryStatus, UNCONTRACTED_WORDS as UW } from '@/lib/billing/budget';
 import { PAYERS, type Props, type MonthItem } from './budget/model';
-import { MonthBars, Donut } from './budget/charts';
+import { MonthBars, SplitTable } from './budget/charts';
 import { useBudget } from './budget/useBudget';
 import { progress, yearly, orderCats, suggestTarget, nameToCommit, hiddenSpend, type Target } from './budget/plan';
 import { monthShort } from '@/lib/core/months';
@@ -183,7 +183,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
           {B ? B.emptyBody : 'Βάλε πόσα θέλεις να ξοδεύεις τον μήνα για το ακίνητο ή καταχώρησε την πρώτη δαπάνη με τη «Νέα δαπάνη». Θα βλέπεις εδώ πού πάνε τα χρήματα.'}
         </p>
         <div style={{ display: 'flex', alignItems: 'center', gap: T.sp.md, flexWrap: 'wrap' }}>
-          <Btn variant="secondary" onClick={() => setTargetOpen(true)}>{B ? B.setTarget : 'Βάλε μηνιαίο στόχο'}</Btn>
+          <Btn variant="secondary" onClick={() => setTargetOpen(true)}>{B ? B.setTarget : 'Ορισμός μηνιαίου στόχου'}</Btn>
           <LinkBtn tone="quiet" onClick={() => setDemo(true)}>{B ? B.seeExample : 'Δες ένα παράδειγμα'}</LinkBtn>
         </div>
       </div>
@@ -245,7 +245,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
     </>
   ) : (
     <div style={{ marginTop: T.sp.md }}>
-      <Btn variant="secondary" onClick={() => setTargetOpen(true)}>{B ? B.setTarget : 'Βάλε μηνιαίο στόχο'}</Btn>
+      <Btn variant="secondary" onClick={() => setTargetOpen(true)}>{B ? B.setTarget : 'Ορισμός μηνιαίου στόχου'}</Btn>
     </div>
   );
   const paceLine = isCurMonth && Math.abs(forecastTotal - viewActualTotal) > 0.005 && (
@@ -283,7 +283,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
           </span>
         </div>
         {prog ? progressBlock : (
-          <button type="button" className="bud-textbtn bud-sub-btn" onClick={() => setTargetOpen(true)}>{B ? B.setTarget : 'Βάλε μηνιαίο στόχο'}</button>
+          <button type="button" className="bud-textbtn bud-sub-btn" onClick={() => setTargetOpen(true)}>{B ? B.setTarget : 'Ορισμός μηνιαίου στόχου'}</button>
         )}
         {paceLine}{carryLine}
       </div>
@@ -420,7 +420,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
         <button type="button" className="bud-textbtn bud-textbtn-accent" onClick={() => setAddOpen(true)}>{B ? B.newCategory : 'Νέα κατηγορία'}</button>
         {idle.length > 0 && (
           <button type="button" className="bud-textbtn" onClick={() => setShowIdle(v => !v)} aria-expanded={showIdle}>
-            {showIdle ? (B ? B.fewer : 'Λιγότερες κατηγορίες') : (B ? B.showIdle(idle.length) : `Δείξε ${idle.length} χωρίς κινήσεις`)}
+            {showIdle ? (B ? B.fewer : 'Λιγότερες κατηγορίες') : (B ? B.showIdle(idle.length) : `Εμφάνιση ${idle.length} χωρίς κινήσεις`)}
           </button>
         )}
       </div>
@@ -545,12 +545,12 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
       </div>
       {ytdProg && <div className="bud-bar" style={{ margin: `${T.sp.sm}px 0` }} aria-hidden="true"><span style={{ width: `${ytdProg.bar}%`, background: ytdProg.over ? 'var(--negative)' : BAR_FILL }} /></div>}
       <div className="bud-kv">
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>{B ? B.yearForecast : 'Αναμένονται για το έτος'}<InfoDot text={B ? B.yearForecastInfo : 'Όσα μετρήθηκαν ως τώρα, συν τα πάγια του μήνα για κάθε μήνα που μένει, συν τους ανεξόφλητους λογαριασμούς που λήγουν ως τις 31/12.'} /></span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>{B ? B.yearForecast : 'Αναμένονται για το έτος'}<InfoDot text={B ? B.yearForecastInfo : 'Ανά μήνα: όσα καταχωρήθηκαν· στον τρέχοντα και στους επόμενους, για κάθε συμβόλαιο το μεγαλύτερο από το μηνιαίο του και όσα έχουν μπει, συν όσα έχουν μπει εκτός συμβολαίου.'} /></span>
         <span className="bud-num" style={{ color: masterBudget != null && yearEnd > yearly(masterBudget) ? 'var(--negative)' : 'var(--text-primary)', fontWeight: 600 }}>{feAuto(yearEnd)}</span>
       </div>
       {masterBudget != null && <div className="bud-kv"><span>{B ? B.yearTarget : 'Στόχος έτους'}</span><span className="bud-num">{feAuto(yearly(masterBudget))}</span></div>}
       {yearBars.some(x => x.value > 0 || (x.expected ?? 0) > 0) && <div style={{ marginTop: T.sp.lg }}><MonthBars data={yearBars} activeYm={viewYm} target={masterBudget} words={B ? B.chart : undefined} asOf={fd(athensToday())} /></div>}
-      {!wide && catYtd.length > 0 && <div style={{ marginTop: T.sp.lg }}><Donut slices={catYtd} words={B ? { other: B.otherCats, total: B.total } : undefined} /></div>}
+      {catYtd.length > 0 && <div style={{ marginTop: T.sp.md }}><SplitTable slices={catYtd} words={B ? B.split : undefined} /></div>}
     </Card>
   );
 
@@ -727,7 +727,6 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   // Ο υπότιτλος λέει ΜΟΝΟ ό,τι υπάρχει από κάτω, με τη σειρά του.
   const moreList: [ReactNode, string][] = [
     [!wide && recurringCard, 'επαναλαμβανόμενες'],
-    [wide && catYtd.length > 0 && <Card gap={false}><SecHdr label={B ? B.allocation : 'Κατανομή ανά κατηγορία'} /><Donut slices={catYtd} words={B ? { other: B.otherCats, total: B.total } : undefined} /></Card>, 'κατανομή'],
     [suggestionsCard, 'παρατηρήσεις'], [weekCard, 'εβδομάδα'], [exclCard, 'εξαιρέσεις'], [strCard, 'μεικτό και καθαρό'],
     [proCard, 'απόδοση'], [businessCard, 'υποχρεώσεις'], [settingsCard, 'ρυθμίσεις'],
   ];
@@ -757,7 +756,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
       {demoBar}
       {/* Η ΕΤΗΣΙΑ ΕΙΚΟΝΑ ΚΑΙ ΣΤΟ ΤΗΛΕΦΩΝΟ ΧΩΡΙΣ «ΠΕΡΙΣΣΟΤΕΡΑ»: η πρόβλεψη έτους
           είναι απάντηση, όχι λεπτομέρεια. */}
-      {isEmpty ? emptyCard : <>{hero}{!wide && attentionBlock}{categories}{!wide && annualCard}</>}
+      {isEmpty ? emptyCard : <>{hero}{!wide && attentionBlock}{categories}{annualCard}</>}
     </div>
   );
   // Στο παράθυρο μία στήλη: το πλάτος του δεν σηκώνει τις δύο της οθόνης.
@@ -772,7 +771,6 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
     <div className="bud-col">
       {wide && attentionBlock}
       {wide && recurringCard}
-      {wide && annualCard}
       {more}
     </div>
   );

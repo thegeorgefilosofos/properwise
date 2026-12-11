@@ -2,7 +2,7 @@
 //
 // Οι Δαπάνες ανοίγουν στις «Ανοιχτές» όποτε υπάρχουν, με τις ληξιπρόθεσμες
 // πρώτες· και το πλακίδιο του μήνα, όταν ο μήνας είναι μηδέν, λέει την επόμενη.
-import { openBillsFirst, nextBill } from './openFirst';
+import { openBillsFirst, nextUp } from './openFirst';
 import type { LedgerEntry } from './ledger';
 
 let p = 0, f = 0;
@@ -30,11 +30,21 @@ const list = [
   ok(keep[keep.length - 1] === 'paid', 'η μόλις πληρωμένη μένει, τελευταία, για να φανεί το «Πληρώθηκε»');
 }
 {
-  const n = nextBill(list, TODAY);
-  ok(n?.key === 'soon', 'επόμενη: η πιο κοντινή που δεν έληξε');
-  ok(nextBill(list.filter(x => x.key !== 'soon' && x.key !== 'later'), TODAY) === null, 'μόνο ληξιπρόθεσμες: καμία επόμενη');
-  ok(nextBill([e('nodue', { due: null, date: '2026-12-03' })], TODAY)?.key === 'nodue', 'χωρίς λήξη μετρά η ημερομηνία');
-  ok(nextBill([e('today', { due: TODAY })], TODAY)?.key === 'today', 'λήγει σήμερα: είναι επόμενη');
+  const n = nextUp(list, TODAY);
+  ok(n?.title === 'soon', 'επόμενη: η πιο κοντινή που δεν έληξε');
+  ok(nextUp([e('nodue', { due: null, date: '2026-12-03' })], TODAY)?.title === 'nodue', 'χωρίς λήξη μετρά η ημερομηνία');
+  ok(nextUp([e('today', { due: TODAY })], TODAY)?.title === 'today', 'λήγει σήμερα: είναι επόμενη');
+}
+
+// «Επόμενη»: χωρίς ανεξόφλητη μπροστά, η επόμενη αναμενόμενη πάγια χρέωση.
+{
+  const months = ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'];
+  const hist = months.map(m => e(`dei${m}`, { paid: true, date: `${m}-12`, vendor: 'ΔΕΗ', title: 'ΔΕΗ', amount: 60 }));
+  const n = nextUp(hist, '2026-11-25');
+  ok(n !== null && n.date === '2026-12-12' && n.amount === 60 && n.vendor === 'ΔΕΗ', `αναμενόμενη πάγια (${JSON.stringify(n)})`);
+  const withBill = nextUp([...hist, e('soon', { due: '2026-11-28', vendor: 'ΕΥΔΑΠ', amount: 45.5 })], '2026-11-25');
+  ok(withBill?.date === '2026-11-28' && withBill.vendor === 'ΕΥΔΑΠ', 'ανεξόφλητη μπροστά: προηγείται');
+  ok(nextUp([], '2026-11-25') === null, 'τίποτα: κενό');
 }
 
 console.log(`\nexpenses/openFirst.ts — ${p} passed, ${f} failed`);

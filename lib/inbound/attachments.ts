@@ -41,8 +41,12 @@ export function myaadeKindOf(category: string | null | undefined): MyaadeInboxKi
   return null;
 }
 
-/** Το κείμενο που λέει από πού διαβάστηκε ο λογαριασμός. */
-export const FROM_PDF_NOTE = 'Ο λογαριασμός διαβάστηκε από το συνημμένο PDF.';
+/**
+ * Η ΣΗΜΕΙΩΣΗ ΤΟΥ ΣΥΝΗΜΜΕΝΟΥ, ΧΩΡΙΣ ΙΣΧΥΡΙΣΜΟ ΠΡΟΕΛΕΥΣΗΣ (αξιολόγηση #748). Δεν
+ * κρατιέται στη βάση από πού ήρθε το ποσό (σώμα ή PDF)· μια φράση «διαβάστηκε
+ * από το PDF» θα ήταν μαντεψιά. Η προέλευση θέλει στήλη, δηλαδή μετανάστευση.
+ */
+export const ATTACHMENT_NOTE = 'Το μήνυμα έχει συνημμένο· το ποσό να ελεγχθεί με τον λογαριασμό.';
 
 export const isPdf = (a: AttachmentMeta): boolean =>
   a.contentType === 'application/pdf' || /\.pdf$/i.test(a.filename);

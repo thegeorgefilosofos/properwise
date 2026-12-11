@@ -230,32 +230,6 @@ export function detectRecurring(
 }
 
 
-// ── Πρόβλεψη έτους ───────────────────────────────────────────────────────────
-// ΤΙ ΕΧΕΙ ΗΔΗ ΓΙΝΕΙ, ΤΙ ΕΙΝΑΙ ΠΑΓΙΟ, ΤΙ ΕΧΕΙ ΗΔΗ ΕΡΘΕΙ. Η παλιά προβολή
-// (ytd / μήνες × 12) έβγαζε έναν μέσο μήνα που κουβαλούσε τον ΕΝΦΙΑ ή μια
-// επισκευή σε κάθε μήνα που μένει. Τώρα: ό,τι μετρήθηκε ως τώρα, συν τα πάγια
-// του μήνα (το ίδιο νούμερο με τα Συμβόλαια, `fixedCostsOf`) για κάθε μήνα που
-// μένει, συν όσους ανεξόφλητους λογαριασμούς λήγουν ως τις 31/12 και δεν
-// μετρήθηκαν ήδη (ημερομηνία μετά το `countedThrough`).
-export interface YearForecastInput {
-  ytdActual: number
-  recurringMonthly: number
-  /** Ολόκληροι μήνες μετά τον τρέχοντα, ως τον Δεκέμβριο. */
-  monthsLeft: number
-  unpaid: readonly { date: string; amount: number }[]
-  /** Η τελευταία ημερομηνία που μετρά ήδη στο `ytdActual` (ISO). */
-  countedThrough: string
-  year: number
-}
-
-export function yearForecast(f: YearForecastInput): number {
-  const end = `${f.year}-12-31`
-  const ahead = f.unpaid
-    .filter(u => u.date > f.countedThrough && u.date <= end)
-    .reduce((s, u) => s + Math.max(0, Number(u.amount) || 0), 0)
-  return cents(Math.max(0, f.ytdActual) + Math.max(0, f.recurringMonthly) * Math.max(0, f.monthsLeft) + ahead)
-}
-
 // ── Ένα νούμερο για τα πάγια ─────────────────────────────────────────────────
 // Ο Προϋπολογισμός («Επαναλαμβανόμενες χρεώσεις») και τα Συμβόλαια («Πάγια ανά
 // μήνα») έγραφαν δύο διαφορετικά ποσά για την ίδια ερώτηση: ο ένας από το
@@ -329,3 +303,40 @@ export const UNCONTRACTED_WORDS = {
   create: 'Δημιουργία συμβολαίου',
   perMonth: 'τον μήνα',
 } as const
+
+// ── Το αναμενόμενο ανά μήνα (αξιολόγηση #748) ────────────────────────────────
+// ΕΝΑΣ ΚΑΝΟΝΑΣ ΓΙΑ ΡΑΒΔΟΥΣ ΚΑΙ ΣΥΝΟΛΟ ΕΤΟΥΣ. Η απλή «ytd + πάγια × μήνες +
+// ανεξόφλητα» μετρούσε δύο φορές τον λογαριασμό Δεκεμβρίου που είχε ήδη μπει
+// ως ανεξόφλητος. Τώρα, ανά μήνα:
+//   · μήνας που πέρασε: ό,τι καταχωρήθηκε·
+//   · ο τρέχων: ό,τι καταχωρήθηκε, συν ό,τι λείπει ακόμη από κάθε συμβόλαιο
+//     (μηνιαίο μείον όσα μπήκαν για αυτό τον μήνα)·
+//   · μήνας που έρχεται: για κάθε συμβόλαιο το μεγαλύτερο από το μηνιαίο του και
+//     όσα έχουν ήδη μπει για εκείνον τον μήνα, συν όσα έχουν μπει εκτός συμβολαίου.
+export interface ExpectedMonth { ym: string; actual: number; expected: number; future: boolean }
+
+export function expectedMonths(o: {
+  year: number
+  /** Ο τρέχων μήνας, «2026-11». */
+  todayYm: string
+  cards: readonly { kind: string; monthly: number | null }[]
+  /** Κάθε καταχώρηση με το ποσό που μετρά και το είδος συμβολαίου της (ή null). */
+  entries: readonly { date: string; amount: number; kind: string | null }[]
+}): ExpectedMonth[] {
+  const live = o.cards.filter(c => (c.monthly ?? 0) > 0)
+  const isCard = new Set(live.map(c => c.kind))
+  return Array.from({ length: 12 }, (_, i) => {
+    const ym = `${o.year}-${String(i + 1).padStart(2, '0')}`
+    const mine = o.entries.filter(e => e.date.startsWith(ym))
+    const actual = cents(mine.reduce((s, e) => s + Math.max(0, e.amount || 0), 0))
+    const ofKind = (k: string) => mine.filter(e => e.kind === k).reduce((s, e) => s + Math.max(0, e.amount || 0), 0)
+    const outside = mine.filter(e => !e.kind || !isCard.has(e.kind)).reduce((s, e) => s + Math.max(0, e.amount || 0), 0)
+    if (ym < o.todayYm) return { ym, actual, expected: actual, future: false }
+    if (ym === o.todayYm) {
+      const left = live.reduce((s, c) => s + Math.max(0, (c.monthly ?? 0) - ofKind(c.kind)), 0)
+      return { ym, actual, expected: cents(actual + left), future: false }
+    }
+    const fixed = live.reduce((s, c) => s + Math.max(c.monthly ?? 0, ofKind(c.kind)), 0)
+    return { ym, actual, expected: cents(fixed + outside), future: true }
+  })
+}

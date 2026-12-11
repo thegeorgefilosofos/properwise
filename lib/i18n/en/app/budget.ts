@@ -155,10 +155,10 @@ export const BUDGET_EN = {
   ytd: 'Since the start of the year',
   yearPace: 'At this pace, the year ends at',
   yearForecast: 'Expected for the year',
-  yearForecastInfo: 'Spent so far, plus this month’s fixed costs for each month left, plus unpaid bills due by 31 December.',
+  yearForecastInfo: 'Month by month: what was recorded; for this month and the months ahead, each contract at its monthly amount or what has already been entered, whichever is higher, plus anything entered outside a contract.',
   chart: {
     chart: (year: string) => `Expenses by month, ${year}`, expected: 'expected', target: 'Target', none: 'no expenses',
-    current: 'Month', max: 'Highest', data: 'Data', month: 'Month', amount: 'Amount',
+    max: 'highest', dashed: 'Dashed: expected.',
     source: (year: string, date: string) => `Source: expenses and bills ${year}${date ? ` · updated ${date}` : ''}`,
   },
   uncontracted: 'found, no contract',
@@ -209,6 +209,7 @@ export const BUDGET_EN = {
   rolloverTitle: 'Carry over the balance',
   rolloverDesc: 'Whatever is left over or short carries into the next month.',
   allocation: 'Split by category',
+  split: { data: 'Data by category', category: 'Category', amount: 'Amount', share: 'Share', total: 'Total' },
   more: 'More',
 
   // ── Γραφήματα ──

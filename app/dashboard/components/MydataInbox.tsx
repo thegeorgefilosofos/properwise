@@ -72,7 +72,11 @@ interface Draft { slug: string; propertyId: string; pay: PaymentAnswer | null; p
 
 export default function MydataInbox({ propertyId, userId, properties = [], onFiled, onCount }: Props) {
   const supabase = useMemo(() => createClient(), []);
-  const [rows, setRows] = useState<mydata.PendingDoc[]>([]);
+  const [fetched, setRows] = useState<mydata.PendingDoc[]>([]);
+  // Οσα περιμένουν στο παράθυρο αναίρεσης: κρυμμένα από τη λίστα, ακόμη και όταν
+  // η λίστα ξαναδιαβάζεται από realtime (αξιολόγηση #748).
+  const [queuedIds, setQueuedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const rows = useMemo(() => fetched.filter(r => !queuedIds.has(r.id)), [fetched, queuedIds]);
   const [alerts, setAlerts] = useState<mydata.PendingDoc[]>([]);
   const [auto, setAuto] = useState<mydata.PendingDoc[]>([]);
   const [notProperty, setNotProperty] = useState(0);
@@ -107,7 +111,15 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
   }, [supabase, userId, nonce]);
 
   const flushRef = useRef<() => void>(() => {});
-  useEffect(() => () => { flushRef.current(); }, []);
+  // ΓΡΑΦΕΙ ΑΜΕΣΩΣ όταν η σελίδα κλείνει ή κρύβεται: η αναίρεση χάνεται, η
+  // καταχώρηση όχι.
+  useEffect(() => {
+    const now = () => flushRef.current();
+    const hidden = () => { if (document.visibilityState === 'hidden') flushRef.current(); };
+    window.addEventListener('pagehide', now);
+    document.addEventListener('visibilitychange', hidden);
+    return () => { window.removeEventListener('pagehide', now); document.removeEventListener('visibilitychange', hidden); flushRef.current(); };
+  }, []);
 
   const many = properties.length > 1;
   const afmKey = many ? [...new Set(rows.map(r => r.counterpart_afm))].sort().join(',') : '';
@@ -150,32 +162,46 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
     queued.current = null;
     if (!q) return;
     if (q.timer) clearTimeout(q.timer);
-    let failed = 0;
+    let done = 0;
     for (const it of q.items) {
       const cat = BY_SLUG[it.slug];
       const r = await mydata.fileDoc(supabase, it.doc, { propertyId: it.propertyId, userId }, cat.label, displayName(it.doc), { slug: cat.slug });
-      if (!r.expenseId || !r.linked) failed++;
+      if (r.expenseId && r.linked) done++;
     }
-    if (failed) { notifyError(failed === 1 ? '1 παραστατικό δεν καταχωρήθηκε και μένει για έλεγχο.' : `${failed} παραστατικά δεν καταχωρήθηκαν και μένουν για έλεγχο.`); setNonce(n => n + 1); }
+    const filed = new Set(q.items.map(i => i.doc.id));
+    setRows(list => list.filter(x => !filed.has(x.id)));
+    setQueuedIds(new Set());
+    const failed = q.items.length - done;
+    // «Καταχωρήθηκαν» ΜΟΝΟ ΑΦΟΥ ΓΡΑΦΤΟΥΝ.
+    if (done) notify(done === 1 ? 'Καταχωρήθηκε 1 παραστατικό' : `Καταχωρήθηκαν ${done} παραστατικά`);
+    if (failed) notifyError(failed === 1 ? '1 παραστατικό δεν καταχωρήθηκε και μένει για έλεγχο.' : `${failed} παραστατικά δεν καταχωρήθηκαν και μένουν για έλεγχο.`);
+    setNonce(n => n + 1);
     onFiled?.();
   };
   useEffect(() => { flushRef.current = () => { void writeQueued(); }; });
 
-  const fileAll = () => {
-    if (bulk.length < 2) return;
-    if (queued.current) void writeQueued();
-    const items = bulk.map(b => ({ doc: b.doc, slug: b.slug, propertyId: b.propertyId }));
-    const ids = new Set(items.map(i => i.doc.id));
-    setRows(list => list.filter(x => !ids.has(x.id)));
+  const fileAll = async () => {
+    if (bulk.length < 2 || queued.current) return;
+    // Η ΔΙΔΥΜΗ ΔΑΠΑΝΗ ΠΡΩΤΑ: ό,τι μοιάζει με δαπάνη που υπάρχει ήδη μένει για
+    // ένα ένα, με το «Είναι η ίδια».
+    setBusy('all');
+    const items: { doc: mydata.PendingDoc; slug: string; propertyId: string }[] = [];
+    for (const b of bulk) {
+      const { data, error } = await mydata.matchDoc(supabase, b.doc.id, b.propertyId, BY_SLUG[b.slug]?.label ?? '');
+      if (!error && !data) items.push({ doc: b.doc, slug: b.slug, propertyId: b.propertyId });
+    }
+    setBusy(null);
+    if (!items.length) { notify('Όλα μοιάζουν με δαπάνες που υπάρχουν ήδη· μένουν για έλεγχο ένα ένα.'); return; }
+    setQueuedIds(new Set(items.map(i => i.doc.id)));
     queued.current = { items, timer: setTimeout(() => { void writeQueued(); }, BULK_UNDO_MS) };
-    notify(`${items.length} παραστατικά καταχωρήθηκαν`, {
+    notify(`Καταχωρούνται ${items.length} σε ${BULK_UNDO_MS / 1000}″`, {
       duration: BULK_UNDO_MS,
       action: { label: 'Αναίρεση', onClick: () => {
         const q = queued.current;
         if (!q) return;
         if (q.timer) clearTimeout(q.timer);
         queued.current = null;
-        setRows(list => [...q.items.map(i => i.doc), ...list.filter(x => !ids.has(x.id))]);
+        setQueuedIds(new Set());
       } },
     });
   };
@@ -264,7 +290,7 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
   return (
     <Card style={{ marginBottom: T.sp.lg }}>
       <SecHdr label="Από το myDATA" sub={summary}
-        right={bulkLabel ? <Btn variant="secondary" onClick={fileAll} disabled={busy !== null}>{bulkLabel}</Btn> : undefined} />
+        right={bulkLabel ? <Btn variant="secondary" onClick={() => { void fileAll(); }} disabled={busy !== null || queuedIds.size > 0}>{busy === 'all' ? 'Έλεγχος…' : bulkLabel}</Btn> : undefined} />
       {alerts.length > 0 && (
         <div role="region" aria-label="Ακυρώσεις από τον εκδότη" style={{ display: 'grid', gap: 10, marginBottom: rows.length || auto.length ? T.sp.md : 0 }}>
           {alerts.map(d => {
@@ -293,7 +319,7 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
         </div>
       )}
       {expiring && (
-        <p role="note" style={{ ...TT.bodySm, margin: `0 0 ${T.sp.sm}px`, color: 'var(--warning-on-container)' }}>{expiring}</p>
+        <p role="note" title="Το πρωτότυπο μένει στο myDATA." style={{ ...TT.bodySm, margin: `0 0 ${T.sp.md}px`, padding: `${T.sp.sm}px ${T.sp.md}px`, borderRadius: T.radius.inner, background: 'var(--warning-soft)', border: '1px solid var(--warning-border)', color: 'var(--warning-on-container)' }}>{expiring}</p>
       )}
       <div style={{ display: 'grid', gap: 10 }}>
         {rows.map(d => {

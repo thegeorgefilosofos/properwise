@@ -69,7 +69,7 @@ import { afmDigits, isValidAfm, parseAmount } from '@/lib/core/greek';
 import { Dictation } from '@/components/dictation/MicButton';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { inboxLinkOpen } from '@/lib/nav/inboxLink';
-import { openBillsFirst, nextBill } from '@/lib/expenses/openFirst';
+import { openBillsFirst, nextUp } from '@/lib/expenses/openFirst';
 import type { ExpensesEn } from '@/lib/i18n/en/app/expenses';
 
 interface Props {
@@ -437,7 +437,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
   const monthTotal = useMemo(
     () => ledgerTotal(entries.filter(e => e.date.startsWith(thisMonth))), [entries, thisMonth]);
   const unpaid = useMemo(() => entries.filter(e => !e.paid), [entries]);
-  const upcoming = useMemo(() => nextBill(entries, athensToday()), [entries]);
+  const upcoming = useMemo(() => nextUp(entries, athensToday()), [entries]);
   const monthUnpaid = useMemo(() => unpaid.filter(e => e.date.startsWith(thisMonth)).length, [unpaid, thisMonth]);
   const unpaidTotal = useMemo(() => ledgerTotal(unpaid), [unpaid]);
   const overdueN = useMemo(() => entries.filter(e => isOverdue(e, todayIso)).length, [entries, todayIso]);
@@ -750,7 +750,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
             την επόμενη ανεξόφλητη: πάροχος, ποσό, ημερομηνία. */}
         {!loading && monthTotal <= 0 && upcoming ? (
           <Stat label={E ? E.nextStat : 'Επόμενη'} value={fe(upcoming.amount)}
-            sub={`${nameIn(E, upcoming)} · ${shortDate(upcoming.due || upcoming.date)}`} />
+            sub={`${nameIn(E, upcoming)} · ${shortDate(upcoming.date)}`} />
         ) : (
           <Stat label={E ? E.monthStat(Number(thisMonth.slice(5, 7)) - 1) : monthNom(Number(thisMonth.slice(5, 7)) - 1)} value={loading ? null : fe(monthTotal)}
             sub={monthUnpaid ? unpaidN(monthUnpaid) : undefined} />
@@ -895,7 +895,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
               setFilter(v === filter?.kind || v === 'buckets' ? null : v === 'overdue' ? { kind: 'overdue' } : { kind: 'pending' });
             }}
             options={[
-              ...(unpaid.length > 0 ? [{ value: 'open' as const, label: E ? E.open(unpaid.length) : `Ανοιχτές ${unpaid.length}` }] : []),
+              ...(openView || unpaid.length > 0 ? [{ value: 'open' as const, label: E ? E.open(unpaid.length) : `Ανοιχτές ${unpaid.length}` }] : []),
               ...((filter?.kind === 'overdue') ? [{ value: 'overdue' as const, label: E ? E.overdue(overdueN) : `${UNPAID_PARTS.overdueChip} ${overdueN}` }] : []),
               ...((filter?.kind === 'pending') ? [{ value: 'pending' as const, label: E ? E.pending(pendingN) : `${UNPAID_PARTS.notDueChip} ${pendingN}` }] : []),
               ...(filter?.kind === 'buckets' ? [{ value: 'buckets' as const, label: E ? E.overBudget(filter.label) : `Σε υπέρβαση: ${filter.label}`, title: E ? E.clearFilter : 'Καθαρισμός φίλτρου' }] : []),

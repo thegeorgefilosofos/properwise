@@ -13,11 +13,12 @@ import E2ReconcileCard from './E2ReconcileCard'
 import { Landmark, Lock, Unlock } from 'lucide-react'
 import { art15ZeroChildren, rentalBracketsForYear, RENTAL_TAX_BRACKETS_2026, bracketsLabelForYear, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT, BUSINESS_INCOME_BRACKETS_2026, NEW_PROFESSIONAL_BRACKETS_2026, CORPORATE_TAX_RATE_2026, advanceTaxRate, ADVANCE_TAX_RATE_COMPANY, DIVIDEND_WITHHOLDING_RATE, STR_INDIVIDUAL_MAX_PROPERTIES } from '@/lib/billing/greekTax'
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/accounting/statement'
-import { FEATURE_MIN_PLAN, isTabPurchasable, planAtLeast, requiredPlanForTab } from '@/lib/billing/entitlements'
+import { FEATURE_MIN_PLAN, hasFeature, isTabPurchasable, planAtLeast, requiredPlanForTab } from '@/lib/billing/entitlements'
 import { PLANS } from '@/lib/billing/plans'
 import EnfiaPanel from './EnfiaPanel';
 import AccountantDossier from './AccountantDossier'
 import { RentStrip } from './accounting/RentStrip'
+import { downloadE2 } from './e2Download'
 import { MONTHS_SHORT } from '@/lib/core/months'
 import { useYearFile } from './YearReadyCard'
 import { useYearReady } from './YearReadyMeter'
@@ -186,6 +187,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
   // ελληνικά. Οι αναφορές PDF και τα αρχεία μένουν ελληνικά· το λέει το μενού.
   const E = useAppEn('accounting')?.screen
   const X = useAppEn('accounting')?.tax
+  const X0 = useAppEn('accounting')
   // Η κλίμακα της χρονιάς στα αγγλικά, από τα ίδια κλιμάκια με το ελληνικό `bracketsLabelForYear`.
   const scaleEn = (y: number) => { const b = rentalBracketsForYear(y); return X ? X.scale(b === RENTAL_TAX_BRACKETS_2026, b.map(r => fn(r.rate*100)).join('/')) : '' }
   // Ο υπολογισμός ΕΝΦΙΑ ανοίγει σε φύλλο από μία γραμμή (αξιολόγηση «πιο απλό»).
@@ -235,7 +237,6 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
   // Ο πίνακας της συμφωνίας ενοικίων κλειστός· η λωρίδα λέει την εικόνα.
   const [reconDetails, setReconDetails] = useState(false)
   const bookRef = useRef<(() => void) | null>(null)
-  const e2ExportRef = useRef<(() => void) | null>(null)
   // ΕΝΑΣ ΜΕΤΡΗΤΗΣ (06/12/2026): ο ίδιος με την αρχική, μέσα στην κεφαλή του
   // φακέλου. Το αρχείο της χρονιάς πάει στο «⋯» του φακέλου. Πριν από κάθε
   // πρόωρη επιστροφή: είναι hooks.
@@ -430,7 +431,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
             { key:'book', label:E ? E.bookItem[0] : ACC_WORDS.book[0], description:E ? E.bookItem[1] : ACC_WORDS.book[1], icon:<Download size={16}/>, onClick:()=>{ if (bookRef.current) bookRef.current(); else void exportBundle() } },
             ...(yearFile ? [yearFile] : []),
             ...accountantMore,
-            { key:'e2', label:E ? E.e2Item[0] : ACC_WORDS.e2[0], description:E ? E.e2Item[1] : ACC_WORDS.e2[1], icon:<Download size={16}/>, onClick:()=>{ e2ExportRef.current?.() } },
+            { key:'e2', label:E ? E.e2Item[0] : ACC_WORDS.e2[0], description:E ? E.e2Item[1] : ACC_WORDS.e2[1], icon:<Download size={16}/>, onClick:()=>{ if (hasFeature({ plan }, 'e2_export')) void downloadE2(year, X0?.e2); else onNavigate?.('settings') } },
             { key:'print', label:E ? E.print[0] : 'Κατέβασε λογιστική αναφορά', description:E ? E.print[1] : 'Σύνοψη εσόδων, φόρου και καθαρού σε PDF, έτοιμη για τον λογιστή', icon:<Printer size={16}/>, onClick:printReport },
             { key:'official', label:E ? E.official[0] : 'Κατέβασε αναφορά με επαλήθευση', description:E ? E.official[1] : 'PDF με αριθμό εγγράφου και QR για να ελέγξει ο λογιστής ότι δεν άλλαξε', icon:<ShieldCheck size={16}/>, onClick:officialReport, busy:genOfficial },
             ...(status==='rent_long' ? [
@@ -490,7 +491,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
               κατάσταση αποτελεσμάτων, κινήσεις, ΕΝΦΙΑ): ο λογιστής τους θέλει
               και δεν κρύβονται. */}
       <E2ReconcileCard userId={userId} year={year} plan={plan} onUpgrade={()=>onNavigate?.('settings')} onEditProperty={onEditProperty}
-        exportRef={e2ExportRef} onUploaded={()=>{ if (!dossier.have.includes('e2_prefilled')) dossier.toggle('e2_prefilled') }} />
+        exportInMenu onUploaded={()=>{ if (!dossier.have.includes('e2_prefilled')) dossier.toggle('e2_prefilled') }} />
 
       {/* ΤΟ ΚΑΘΕΣΤΩΣ ΠΡΙΝ ΑΠΟ ΤΟΝ ΑΡΙΘΜΟ. Με περισσότερα βραχυχρόνια από το όριο
           ο φόρος από κάτω δεν είναι αυτός που θα δηλώσει· το λέμε πάνω από το

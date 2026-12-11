@@ -24,7 +24,7 @@ import { FileUp, Search } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { T, TT, EmptyState, Btn, ChipToggle, StatStrip, RowButton, fe, fd } from '@/components/Theme';
 import { loadE2Rows } from './sheets';
-import { downloadFile } from '@/lib/core/download';
+import { downloadE2 } from './e2Download';
 import { notify, notifyError } from '@/components/Toast';
 import { hasFeature } from '@/lib/billing/entitlements';
 import type { PlanId } from '@/lib/billing/plans';
@@ -54,13 +54,13 @@ const ATAK_VISIBLE = 3;
 
 const SOURCE_LABEL: Record<StoredE2Row['source'], string> = { pdf: 'από PDF', paste: 'με επικόλληση', manual: 'με το χέρι' };
 
-export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade, onEditProperty, onUploaded, exportRef }: {
+export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade, onEditProperty, onUploaded, exportInMenu = false }: {
   /** Ανοίγει τον οδηγό του ακινήτου στο ΑΦΜ του ιδιοκτήτη (EditDetailsLink). */
   onEditProperty?: (propertyId: string) => void;
   /** Το PDF της ΑΑΔΕ ανέβηκε: ο φάκελος σημειώνει το βήμα «Εκτύπωση του προσυμπληρωμένου Ε2». */
   onUploaded?: () => void;
-  /** Η εξαγωγή του Ε2 ζει στο «⋯» της Λογιστικής· η κάρτα δίνει μόνο την πράξη. */
-  exportRef?: { current: (() => void) | null };
+  /** Η εξαγωγή του Ε2 ζει στο «⋯» της Λογιστικής (e2Download.ts)· η κάρτα δίνει μόνο την πράξη. */
+  exportInMenu?: boolean;
   userId: string; year: number; plan?: PlanId; onUpgrade?: () => void;
 }) {
   // Η εξαγωγή ξεκλειδώνει από το «Ένα ακίνητο» και πάνω. Η σύγκριση μένει
@@ -99,30 +99,8 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
   const exportE2 = async () => {
     if (!canExport) return;
     setExporting(true);
-    try {
-      const res = await fetch('/api/e2/export', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ year }),
-      });
-      const isJson = (res.headers.get('content-type') || '').includes('application/json');
-      if (!res.ok) {
-        const msg = isJson ? (await res.json().catch(() => null))?.error : null;
-        notifyError(E ? E.exportFailed : msg || 'Η εξαγωγή δεν ολοκληρώθηκε. Δοκίμασε ξανά.');
-        return;
-      }
-      if (isJson) { notifyError(E ? E.nothingToExport : 'Δεν υπάρχει ακίνητο για εξαγωγή.'); return; }
-      const n = Number(res.headers.get('X-Property-Count')) || 0;
-      downloadFile(await res.blob(), `Έντυπο Ε2 ${year}.xlsx`);
-      notify(E ? E.exported(year, n) : `Το Ε2 ${year} κατέβηκε · ${n} ${n === 1 ? 'ακίνητο' : 'ακίνητα'}`);
-    } catch {
-      notifyError(E ? E.exportFailed : 'Η εξαγωγή δεν ολοκληρώθηκε. Δοκίμασε ξανά.');
-    } finally { setExporting(false); }
+    try { await downloadE2(year, E); } finally { setExporting(false); }
   };
-  // Το «Κατέβασε Ε2» στο «⋯» της Λογιστικής (ένα μενού στην οθόνη).
-  useEffect(() => {
-    if (!exportRef) return;
-    exportRef.current = () => { if (canExport) void exportE2(); else onUpgrade?.(); };
-    return () => { exportRef.current = null; };
-  });
 
   useEffect(() => {
     let alive = true;
@@ -250,7 +228,7 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
         <div style={{ flex: '1 1 160px', minWidth: 0 }}>
           <RowButton haspopup="dialog" onClick={() => setImporting(true)} label={E ? E.upload : 'Ανέβασε το προσυμπληρωμένο Ε2'} />
         </div>
-        {!exportRef && (
+        {!exportInMenu && (
           <FeatureBtn variant="ghost" locked={!canExport} onUpgrade={() => onUpgrade?.()} onClick={exportE2} disabled={exporting}>
             {E ? (exporting ? E.exporting : E.download) : exporting ? 'Σε εξέλιξη…' : 'Κατέβασε Ε2'}
           </FeatureBtn>

@@ -26,8 +26,6 @@ export interface BulkDoc {
   fetched_at?: string | null;
 }
 
-/** Οι λόγοι που θέλουν ματιά, όχι απλή επιβεβαίωση (ίδιοι με την οθόνη). */
-export const WARN_REASONS: ReadonlySet<string> = new Set(['over_limit', 'credit', 'amounts', 'unusual_amount']);
 
 /** Η βέβαιη κατηγορία: η επιλογή του χρήστη, μετά το είδος του παρόχου. Ποτέ μαντεψιά από όνομα. */
 function confidentSlug(d: BulkDoc): string {
@@ -36,6 +34,13 @@ function confidentSlug(d: BulkDoc): string {
   return kind ? KIND_CATEGORY[kind].slug : '';
 }
 
+/** Πόσες καταχωρήσεις του χρήστη χρειάζονται για να θεωρηθεί βέβαιο το ακίνητο. */
+export const MIN_HISTORY = 3;
+
+const bareAfm = (a: string | null | undefined) => String(a ?? '').replace(/\s+/g, '').replace(/^EL/i, '');
+const filingsTo = (afm: string, propertyId: string, past: readonly PastFiling[]) =>
+  past.filter(f => f.propertyId === propertyId && bareAfm(f.afm) === bareAfm(afm)).length;
+
 /** Όσα μπαίνουν με το «Καταχώρηση όλων», με κατηγορία και ακίνητο. */
 export function bulkFileable<D extends BulkDoc>(
   docs: readonly D[], properties: readonly { id: string }[], past: readonly PastFiling[],
@@ -43,11 +48,16 @@ export function bulkFileable<D extends BulkDoc>(
   const out: { doc: D; slug: string; propertyId: string }[] = [];
   for (const d of docs) {
     if (!providerByAfm(d.counterpart_afm) || d.is_credit) continue;
-    if ((d.review_reasons ?? []).some(r => WARN_REASONS.has(r))) continue;
+    // ΚΑΝΕΝΑΣ ΛΟΓΟΣ ΕΛΕΓΧΟΥ (αξιολόγηση #748): ούτε «πάροχος χωρίς επαλήθευση»,
+    // ούτε «νέος πάροχος», ούτε «είδος παραστατικού». Ο,τι έχει λόγο, ένα ένα.
+    if ((d.review_reasons ?? []).length > 0) continue;
     const slug = confidentSlug(d);
     if (!slug || asksPayment({ is_credit: d.is_credit ?? null, net_cents: d.net_cents ?? null }, slug)) continue;
     const home = suggestProperty(d.counterpart_afm, properties, past);
     if (!home.propertyId) continue;
+    // ΒΕΒΑΙΟ ΑΚΙΝΗΤΟ: το μόνο, ή τουλάχιστον τρεις καταχωρήσεις του χρήστη από
+    // τον ίδιο πάροχο στο ίδιο ακίνητο. Μία παλιά καταχώρηση δεν είναι κανόνας.
+    if (home.why !== 'only' && filingsTo(d.counterpart_afm, home.propertyId, past) < MIN_HISTORY) continue;
     out.push({ doc: d, slug, propertyId: home.propertyId });
   }
   return out;
@@ -75,6 +85,6 @@ export function expiryNotice<D extends BulkDoc>(docs: readonly D[], now: Date, n
   const what = `${name(first)} ${centsLabel(Number(first.gross_cents), !!first.is_credit)}`;
   const days = `${MYDATA_EXPIRY_NOTICE_DAYS} ημέρες`;
   return n === 1
-    ? `Το παραστατικό ${what} σβήνει μέσα σε ${days} χωρίς απόφαση. Το πρωτότυπο μένει στο myDATA.`
-    : `${n} παραστατικά σβήνουν μέσα σε ${days} χωρίς απόφαση, πρώτο το ${what}. Το πρωτότυπο μένει στο myDATA.`;
+    ? `Το παραστατικό ${what} σβήνει σε ${days} χωρίς απόφαση.`
+    : `${n} παραστατικά σβήνουν σε ${days} χωρίς απόφαση, πρώτο το ${what}.`;
 }

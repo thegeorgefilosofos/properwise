@@ -20,12 +20,12 @@ import * as calendar from '@/lib/data/calendar'
 import { feAuto } from '@/components/Theme'
 import { fpRate } from '@/lib/core/format'
 import { waterMonthly } from '@/lib/energy/tariff'
-import { monthAcc, monthYearLabel } from '@/lib/core/months'
+import { monthAcc, monthYearLabel, monthShort } from '@/lib/core/months'
 import { randomSuffix } from '@/lib/core/uploadPath'
 import { notify } from '@/components/Toast'
 import { saved } from '@/components/dbWrite'
 import {
-  forecastMonthEnd, categoryStatus, annualSummary, periodTrend, fixedCostsOf, yearForecast, type FixedCosts,
+  forecastMonthEnd, categoryStatus, annualSummary, periodTrend, fixedCostsOf, expectedMonths, type FixedCosts,
 } from '@/lib/billing/budget'
 import { presumptiveDeductionRate } from '@/lib/billing/consolidate'
 import {
@@ -56,6 +56,7 @@ import {
   FIXED_CATS, ymOf, CATS, type MonthItem, type ExclRule, type CustomCatRaw, type Props,
   COLLAPSED_BY_DEFAULT, COLLAPSED_SERVER,
 } from './model'
+import { contractKindOf } from '@/lib/contracts/overview'
 import { parseTarget, planTotal, demoRows, DEMO_TARGETS, anyFailed, spentTotal, type Target } from './plan'
 import { ledgerSource } from '@/lib/data/ledgerSource'
 import { attentionOf, sumCents, type Attention } from '@/lib/expenses/attention'
@@ -94,8 +95,8 @@ export function useBudget({ propertyId, userId = '', profileType = 'individual' 
   // υπολογισμένες με τους κανονικούς μηχανισμούς του προϋπολογισμού.
   // ΕΝΑ ΝΟΥΜΕΡΟ ΠΑΓΙΩΝ, ΙΔΙΟ ΜΕ ΤΑ ΣΥΜΒΟΛΑΙΑ (lib/billing/budget.ts, `fixedCostsOf`).
   const [fixed,        setFixed]        = useState<FixedCosts>({ cards: [], perMonth: 0, uncontracted: [] });
-  // Ανεξόφλητα με ημερομηνία μετά τον τρέχοντα μήνα, για την πρόβλεψη έτους.
-  const [unpaidAhead,  setUnpaidAhead]  = useState<{ date: string; amount: number }[]>([]);
+  // Κάθε καταχώρηση με ποσό που μετρά και είδος συμβολαίου, για το αναμενόμενο ανά μήνα.
+  const [yearEntries,  setYearEntries]  = useState<{ date: string; amount: number; kind: string | null }[]>([]);
   const [weekActuals,  setWeekActuals]  = useState<Record<string, number>>({});
   const [monthItems,   setMonthItems]   = useState<MonthItem[]>([]);
   const [catBreakdown, setCatBreakdown] = useState<Record<string, { label: string; amount: number; date: string; paid: boolean; kind: 'bill' | 'expense' }[]>>({});
@@ -362,7 +363,7 @@ export function useBudget({ propertyId, userId = '', profileType = 'individual' 
       // ετήσιο βάρος τους. Πλέον βλέπει και τους λογαριασμούς, όχι μόνο τις
       // χειροκίνητες δαπάνες: εκεί κρύβονται οι πραγματικές πάγιες χρεώσεις.
       setFixed(fixedCostsOf(ledger, now));
-      setUnpaidAhead(ledger.filter(e => !e.paid && e.date > dateEnd).map(e => ({ date: e.date, amount: countedEntry(e) })));
+      setYearEntries(ledger.map(e => ({ date: e.date, amount: countedEntry(e), kind: contractKindOf(e.category, e.title) })));
 
       // ── Εβδομαδιαίο εργαλείο: δαπάνες τρέχουσας εβδομάδας ανά κατηγορία ──
       const wk: Record<string, number> = {};
@@ -749,15 +750,6 @@ export function useBudget({ propertyId, userId = '', profileType = 'individual' 
   // Η χρονιά του μήνα που βλέπεις (ίδια με το `viewYear` πιο κάτω).
   const _curYear   = new Date(_now.getFullYear(), _now.getMonth() + monthOffset, 1).getFullYear();
   const _yPrefix   = `${_curYear}-`;
-  const yearBars   = Array.from({ length: 12 }, (_, i) => {
-    const d = new Date(_curYear, i, 1);
-    const ym = ymOf(d);
-    // ΟΙ ΜΗΝΕΣ ΠΟΥ ΕΡΧΟΝΤΑΙ: ΤΑ ΠΑΓΙΑ ΚΑΙ ΟΣΑ ΑΝΕΞΟΦΛΗΤΑ ΛΗΓΟΥΝ ΤΟΤΕ. Ιδιο
-    // άθροισμα με την πρόβλεψη έτους, μήνα προς μήνα.
-    const future = ym > _curYm;
-    const expected = future ? sumCents([fixed.perMonth, ...unpaidAhead.filter(u => u.date.startsWith(ym)).map(u => u.amount)]) : 0;
-    return { ym, label: B ? B.monthShort(i) : d.toLocaleDateString('el-GR', { month: 'short' }).replace('.', ''), value: monthTotals[ym] || 0, future, expected };
-  });
   const catYtd     = activeCats
     .map(c => ({ label: c.label, value: Object.entries(catMonth).filter(([ym]) => ym.startsWith(_yPrefix)).reduce((s, [, m]) => s + (m[c.key] || 0), 0) }))
     .filter(x => x.value > 0);
@@ -811,14 +803,20 @@ export function useBudget({ propertyId, userId = '', profileType = 'individual' 
   // Στον Δεκέμβριο, ο Νοέμβριος της ίδιας χρονιάς· στον Ιανουάριο, πίσω στον
   // Δεκέμβριο, η περσινή χρονιά κλειστή (κανένας μήνας δεν μένει).
   const viewYear        = Number(viewYm.slice(0, 4));
-  const yearEnd         = yearForecast({
-    ytdActual: sumCents(Object.entries(monthTotals).filter(([ym]) => ym.startsWith(`${viewYear}-`)).map(([, v]) => v)),
-    recurringMonthly: fixed.perMonth,
-    monthsLeft: viewYear < _now.getFullYear() ? 0 : 11 - _now.getMonth(),
-    unpaid: viewYear < _now.getFullYear() ? [] : unpaidAhead,
-    countedThrough: ymOf(new Date(_now.getFullYear(), _now.getMonth() + 1, 1)) + '-00',
-    year: viewYear,
+  // ΕΝΑΣ ΚΑΝΟΝΑΣ ΓΙΑ ΡΑΒΔΟΥΣ ΚΑΙ ΣΥΝΟΛΟ (lib/billing/budget.ts, `expectedMonths`).
+  const _months         = expectedMonths({
+    year: viewYear, todayYm: _curYm, entries: yearEntries,
+    cards: fixed.cards.filter(c => c.known).map(c => ({ kind: c.kind, monthly: c.monthly })),
   });
+  // Ο ΤΡΕΧΩΝ ΜΗΝΑΣ ΛΕΕΙ Ο,ΤΙ ΚΑΙ Η ΚΑΡΤΑ ΑΠΟ ΠΑΝΩ («Αναλογεί στον μήνα»): το ίδιο
+  // ποσό στη ράβδο και στο νούμερο, με το υπόλοιπο που αναμένεται διακεκομμένο.
+  const _curShare       = spentTotal(actuals);
+  const yearBars        = _months.map((m, i) => {
+    const cur = m.ym === _curYm;
+    const value = cur ? Math.max(m.actual, _curShare) : m.future ? 0 : m.actual;
+    return { ym: m.ym, label: B ? B.monthShort(i) : monthShort(i), value, future: m.future, expected: cur ? Math.max(value, m.expected) : m.expected };
+  });
+  const yearEnd         = sumCents(yearBars.map(b => (b.future || b.ym === _curYm ? b.expected : b.value)));
   const canGoNewer      = monthOffset < 0;
   const canGoOlder      = monthOffset > -12;
 
