@@ -47,7 +47,7 @@ export function generateMetadata(): Metadata {
     // δοκιμής και της χρέωσης φαίνονται στη σελίδα, από το billingWords
     // (`trialBadge`, `signupPlanTerms`). Ο φύλακας guard-meta-description κρατά
     // το μήκος στα 70–160.
-    description: `Δημιούργησε λογαριασμό στο πακέτο «${PLANS.free.name}», χωρίς συνδρομή. Κάθε νέος λογαριασμός ξεκινά με δοκιμή ${TRIAL_DAYS} ημερών στο «${PLANS[TRIAL_PLAN].name}».`,
+    description: `Δημιουργία λογαριασμού στο πακέτο «${PLANS.free.name}», χωρίς συνδρομή. Κάθε νέος λογαριασμός ξεκινά με δοκιμή ${TRIAL_DAYS} ημερών στο «${PLANS[TRIAL_PLAN].name}».`,
     url: siteUrl('/signup'),
   });
 }
@@ -73,7 +73,7 @@ const ctas = Object.fromEntries([
 export default function SignupLayout({ children }: { children: ReactNode }) {
   const words = billingWords();
   return (
-    <PlanTermsProvider value={{ planTerms: words.signupPlanTerms, trialBadge: words.trialBadge, surveyBadge: SURVEY_TRIAL_WORDS.signupBadge, ctas }}>
+    <PlanTermsProvider value={{ planTerms: words.signupPlanTerms, surveyBadge: SURVEY_TRIAL_WORDS.signupBadge, ctas }}>
       {/* Το πλαίσιο της αρχικής C (app/AuthFrame.tsx): κεφαλίδα, χαρτί σχεδίου,
           φόρμα στο κέντρο, γραμμή εμπιστοσύνης. Η σελίδα κρατά μόνο το <main>. */}
       <AuthFrame locale="el">{children}</AuthFrame>

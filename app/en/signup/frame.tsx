@@ -31,7 +31,7 @@ const ctas = Object.fromEntries([
 export default function SignupLayoutEn({ children }: { children: ReactNode }) {
   const words = billingWordsEn();
   return (
-    <PlanTermsProvider value={{ planTerms: words.signupPlanTerms, trialBadge: words.trialBadge, ctas }}>
+    <PlanTermsProvider value={{ planTerms: words.signupPlanTerms, ctas }}>
       <AuthFrame locale="en"><AuthEnProvider>{children}</AuthEnProvider></AuthFrame>
     </PlanTermsProvider>
   );

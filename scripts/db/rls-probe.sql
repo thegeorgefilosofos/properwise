@@ -1278,8 +1278,11 @@ begin
 
   select (params->>'amount')::numeric, params->>'trialDaysLeft' into v_amount, v_trial
     from public.email_outbox where to_email = 'chreosi@probe.test' limit 1;
-  if v_amount <> 9.90 then
-    raise exception 'Λάθος ποσό στην προαναγγελία: % αντί για 9.90', v_amount;
+  -- Η ΤΙΜΗ ΤΟΥ «ΙΔΙΟΚΤΗΤΗΣ+» ΑΠΟ ΤΗΝ ΑΠΟΦΑΣΗ ΤΗΣ 10/12/2026 (μετάβαση 20261210110000):
+  -- 4,99 τον μήνα, 49,90 τον χρόνο. Γραμμένη εδώ με το χέρι σκόπιμα: αν η
+  -- `plan_price` ξεφύγει από την τιμή της σελίδας, η προαναγγελία το πιάνει.
+  if v_amount <> 4.99 then
+    raise exception 'Λάθος ποσό στην προαναγγελία: % αντί για 4.99', v_amount;
   end if;
   if v_trial is null then
     raise exception 'Η πρώτη χρέωση μετά τη δοκιμή δεν αναγνωρίστηκε ως τέλος δοκιμής';
@@ -1321,7 +1324,7 @@ begin
   perform public.charge_upcoming_enqueue();
   select (params->>'amount')::numeric into v_amount
     from public.email_outbox where to_email = 'chreosi@probe.test' limit 1;
-  if v_amount is null or v_amount <> 99.00 then
+  if v_amount is null or v_amount <> 49.90 then
     raise exception 'Η ετήσια δεν ειδοποιήθηκε στις είκοσι εννέα ημέρες, ή με λάθος ποσό: %', v_amount;
   end if;
 
@@ -1337,6 +1340,19 @@ begin
 
   delete from public.email_outbox where to_email = 'chreosi@probe.test';
   raise notice 'probe: κάθε χρέωση προαναγγέλλεται μία φορά, με το σωστό ποσό και καμία ακυρωμένη';
+end $probe$;
+
+-- ΤΟ ΟΡΙΟ ΑΚΙΝΗΤΩΝ ΤΩΝ ΣΕΛΙΔΩΝ ΤΙΜΩΝ (απόφαση ιδιοκτήτη 10/12/2026, 20261210120000):
+-- «έως 10» στον «Ιδιοκτήτης+», «έως 50» στον «Επαγγελματίας», χωρίς όριο στο
+-- «Επαγγελματίας+». Αν η βάση κόβει νωρίτερα, ο συνδρομητής χάνει ό,τι αγόρασε.
+do $probe$
+begin
+  if public.plan_max_properties(0) <> 1 or public.plan_max_properties(2) <> 10
+     or public.plan_max_properties(3) <> 50 or public.plan_max_properties(4) <> 2147483647 then
+    raise exception 'ΟΡΙΟ ΑΚΙΝΗΤΩΝ: % / % / % / % αντί για 1 / 10 / 50 / χωρίς όριο',
+      public.plan_max_properties(0), public.plan_max_properties(2), public.plan_max_properties(3), public.plan_max_properties(4);
+  end if;
+  raise notice 'probe: το όριο ακινήτων της βάσης είναι αυτό των σελίδων τιμών';
 end $probe$;
 
 -- ═══════════════════════════════════════════════════════════════════════════

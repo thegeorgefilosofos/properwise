@@ -40,7 +40,7 @@ const checkoutIsLive = (env: Record<string, string | undefined>) => gateIsLive(e
 // Ο ΕΜΠΟΡΟΣ, ΖΩΝΤΑΝΟΣ, ΜΕ ΟΛΟΚΛΗΡΟ ΤΟΝ ΧΑΡΤΗ. Ο έμπορος πουλά μόνο με και τα
 // οκτώ ζεύγη (τέσσερα πακέτα σε δύο κύκλους): με ένα λιγότερο το ταμείο μένει
 // κλειστό και η σουίτα θα δοκίμαζε μόνο την κλειστή κατάσταση, δύο φορές.
-const PRODUCTS = 'p1:solo:monthly,p2:solo:annual,p3:owner:monthly,p4:owner:annual,'
+const PRODUCTS = 'p1:solo:monthly,p2:solo:annual,p3:owner:monthly:4.99,p4:owner:annual:49.9,'
   + 'p5:agency:monthly,p6:agency:annual,p7:office:monthly,p8:office:annual'
 const LIVE = {
   [PROVIDER_ENV]: 'creem',
@@ -222,7 +222,7 @@ ok('χάρτης με ζεύγος που λείπει δεν μετράει',
   // Η ΔΕΣΜΕΥΣΗ ΓΙΑ ΤΟΝ ΕΠΑΓΓΕΛΜΑΤΙΑ ΓΡΑΦΕΤΑΙ ΜΙΑ ΦΟΡΑ: ίδια στα ψιλά του
   // τιμοκαταλόγου και στην παράγραφο της υπαναχώρησης.
   for (const w of [live, dark]) {
-    const pro = w.moneyBack.slice(w.moneyBack.indexOf('Αν αγορά'))
+    const pro = w.moneyBack.slice(w.moneyBack.indexOf('Σε αγορά'))
     ok('η δέσμευση του επαγγελματία είναι ίδια στις δύο θέσεις', pro.length > 20 && w.withdrawal.includes(pro))
   }
   ok('και λέει από πότε μετρά η προθεσμία', live.withdrawal.includes('τη στιγμή της αγοράς') && live.withdrawal.includes('από εκεί μετρά η προθεσμία'))

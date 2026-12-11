@@ -13,15 +13,15 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { PLANS, type PlanId } from '@/lib/billing/plans';
 import { ACCOUNTANT_LINK_DAYS } from '@/lib/data/accountantLink';
-import { ASSISTANT_NAME_EN } from '@/lib/i18n/en/noa';
 import { PLAN_COPY_EN, planCopy } from '@/lib/i18n/en/plans';
 import { SECURITY_EN, FAQ_PRICE_Q_EN, faqEn } from '@/lib/i18n/en/landing';
-import { obligationTitleEn } from '@/lib/i18n/en/deadlines';
-import { pricingFromLine, pricingFromLineEn } from '@/lib/legal/billingWords';
+import { obligationTitleEn, DEADLINES_EN } from '@/lib/i18n/en/deadlines';
+import { pricingFromLine, pricingFromLineEn, PRICE_FROM, PRICE_FROM_EN } from '@/lib/legal/billingWords';
 import { METHOD_PATH, METHOD_LABEL } from '@/app/thema/hubs';
 import { DEMO_PROPERTY } from '@/lib/demo/sample';
 import { HOME_HERO } from '@/lib/core/site';
-import type { TaxObligation } from '@/lib/tax/greekTaxCalendar';
+import { CONFIDENCE_LABEL, type TaxObligation } from '@/lib/tax/greekTaxCalendar';
+import { AADE_DESTINATIONS } from '@/lib/tax/aade';
 import type { Locale } from '@/lib/i18n/locale';
 import { HOW_ID } from './homeAnchors';
 import { TRUST_LINE } from './trustLine';
@@ -53,12 +53,14 @@ export interface HomeCopy {
   /** Η γραμμή εμπιστοσύνης σε δύο προτάσεις: στο στενό κινητό μία ανά γραμμή. */
   cta: string;
   dashboard: string;
-  /** Η δεύτερη γραμμή εμπιστοσύνης· η πρώτη είναι η δοκιμή, από το billingWords. */
+  /** Η γραμμή εμπιστοσύνης κάτω από το κουμπί και στο κλείσιμο, σε δύο προτάσεις. */
   trust: readonly [string, string];
   drawing: { kind: string; place: string; figure: string };
   property: { name: string; facts: string; factsShort: string };
   enfia: (year: number) => string;
-  chips: { e9: string; law: string };
+  /** Οι ετικέτες πηγής: του ΕΝΦΙΑ (Ε9 και νόμος), του ενοικίου (η δήλωση μίσθωσης)
+   *  και της προθεσμίας (πόσο βέβαιη είναι η ημερομηνία, lib/tax/greekTaxCalendar.ts). */
+  chips: { e9: string; law: string; lease: string; confidence: (o: TaxObligation) => string };
   next: string;
   deadlineTitle: (o: TaxObligation) => string;
   inDays: (d: number) => string;
@@ -82,9 +84,11 @@ export interface HomeCopy {
     title: string; from: (n: number) => string; more: readonly [string, string];
     plan: (id: PlanId) => { name: string; tagline: string };
     free: (noSub: string | null) => string; recommended: string; perMonth: string;
+    /** Η λέξη πριν από την τιμή εκκίνησης κάθε πληρωμένου πακέτου (A4). */
+    priceFrom: string;
   };
   faq: { title: string; more: string; less: string; list: () => readonly { q: string; a: string }[]; priceQ: string };
-  close: { h: string; p: string };
+  close: { h: string; p: (n: number) => string; link: readonly [string, string] };
 }
 
 const EL: HomeCopy = {
@@ -97,14 +101,14 @@ const EL: HomeCopy = {
   dashboard: 'Μετάβαση στον πίνακα',
   trust: TRUST_SHORT,
   // Χωρίς αριθμό: το σχέδιο δεν δείχνει ποτέ το σπίτι κάποιου (απόφαση ιδιοκτήτη, 10/12/2026).
-  drawing: { kind: 'Αξονομετρικό', place: 'Οδός Υμηττού, Παγκράτι', figure: 'Αξονομετρικό σχέδιο πολυκατοικίας στο Παγκράτι, με το παράδειγμα ακινήτου, τον ΕΝΦΙΑ του και την επόμενη προθεσμία' },
+  drawing: { kind: 'Αξονομετρικό', place: 'Οδός Υμηττού, Παγκράτι', figure: 'Αξονομετρικό σχέδιο πολυκατοικίας στο Παγκράτι' },
   property: {
     name: DEMO_PROPERTY.name,
     facts: `${DEMO_PROPERTY.sqm} τ.μ. · ${DEMO_PROPERTY.floor}ος όροφος · κτίριο του ${DEMO_PROPERTY.yearBuilt}`,
     factsShort: `${DEMO_PROPERTY.sqm} τ.μ. · ${DEMO_PROPERTY.floor}ος όροφος`,
   },
   enfia: y => `ΕΝΦΙΑ ${y}`,
-  chips: { e9: 'Από το Ε9', law: ENFIA_LAW.el },
+  chips: { e9: 'Από το Ε9', law: ENFIA_LAW.el, lease: AADE_DESTINATIONS.lease.label, confidence: o => CONFIDENCE_LABEL[o.confidence] },
   next: 'Επόμενη προθεσμία',
   deadlineTitle: o => o.title,
   inDays: d => (d === 0 ? 'σήμερα' : d === 1 ? 'αύριο' : `σε ${d} ημέρες`),
@@ -123,10 +127,10 @@ const EL: HomeCopy = {
     reduction: p => `Μείωση ${p}`,
     annual: 'Ετήσιος ΕΝΦΙΑ',
     rent: 'Ενοίκιο',
-    perMonth: '/ μήνα',
+    perMonth: '/μήνα',
     collected: y => `Εισπράξεις ${y}`,
     months: ['Ι', 'Φ', 'Μ', 'Α', 'Μ', 'Ι', 'Ι', 'Α', 'Σ', 'Ο', 'Ν', 'Δ'],
-    decIn: d => `Δεκ.: μπήκε ${d}`,
+    decIn: d => `Δεκ.: εισπράχθηκε ${d}`,
     later: 'Μετά',
   },
   steps: { over: HOME_STEPS_OVER, title: HOME_STEPS_TITLE, id: HOW_ID.el, items: HOME_STEPS },
@@ -150,13 +154,13 @@ const EL: HomeCopy = {
     plan: id => planCopy('el', id),
     free: freePlanLine,
     recommended: HOME_RECOMMENDED,
-    perMonth: ' /μήνα',
+    perMonth: '/μήνα',
+    priceFrom: PRICE_FROM,
   },
   faq: { title: HOME_FAQ_TITLE, more: 'Περισσότερες ερωτήσεις', less: 'Λιγότερες ερωτήσεις', list: () => FAQ, priceQ: FAQ_PRICE_Q },
   close: HOME_CLOSE,
 };
 
-const NOA = ASSISTANT_NAME_EN;
 
 const EN: HomeCopy = {
   locale: 'en',
@@ -167,14 +171,14 @@ const EN: HomeCopy = {
   cta: 'Start with the E9',
   dashboard: 'Go to dashboard',
   trust: TRUST_LINE.en,
-  drawing: { kind: 'Axonometric', place: 'Ymittou Street, Pagkrati', figure: 'Axonometric drawing of an apartment block in Pagkrati, Athens, with the sample property, its ENFIA and the next deadline' },
+  drawing: { kind: 'Axonometric', place: 'Ymittou Street, Pagkrati', figure: 'Axonometric drawing of an apartment block in Pagkrati, Athens' },
   property: {
     name: 'Apartment, Pagkrati',
     facts: `${DEMO_PROPERTY.sqm} m² · ${ordEn(DEMO_PROPERTY.floor)} floor · built ${DEMO_PROPERTY.yearBuilt}`,
     factsShort: `${DEMO_PROPERTY.sqm} m² · ${ordEn(DEMO_PROPERTY.floor)} floor`,
   },
   enfia: y => `ENFIA ${y}`,
-  chips: { e9: 'From the E9', law: ENFIA_LAW.en },
+  chips: { e9: 'From the E9', law: ENFIA_LAW.en, lease: 'Lease declaration', confidence: o => DEADLINES_EN.confidence[o.confidence] },
   next: 'Next deadline',
   deadlineTitle: obligationTitleEn,
   inDays: d => (d === 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`),
@@ -193,22 +197,22 @@ const EN: HomeCopy = {
     reduction: p => `Reduction ${p}`,
     annual: 'Annual ENFIA',
     rent: 'Rent',
-    perMonth: '/ month',
+    perMonth: '/month',
     collected: y => `Collected in ${y}`,
     months: ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'],
-    decIn: d => `Dec.: paid on ${d}`,
+    decIn: d => `December: received ${d}`,
     later: 'After that',
   },
   steps: {
     over: 'In three steps', title: 'How it works', id: HOW_ID.en,
     items: [
       { t: 'Upload the E9', d: 'The PDF from myAADE or a photo of it. We identify every property it contains.' },
-      { t: 'ENFIA calculation', d: 'Per property, using the coefficients set by law. Every deadline goes into the calendar.' },
-      { t: 'Alerts before every due date', d: 'An email before each deadline. The accountant receives the complete file through one link.' },
+      { t: 'Calculate ENFIA', d: 'Per property, using the coefficients set by law. Every deadline goes into the calendar.' },
+      { t: 'Get an alert before every deadline', d: 'The alert arrives by email. The accountant’s file is shared through one link.' },
     ],
   },
   proof: {
-    h: 'The rules behind every figure',
+    h: 'Rules and security',
     p: (rules) => `ENFIA, rental tax and deadlines come from ${rules} rules. Each one cites an official source.`,
     link: ['/en/guides/how-enfia-is-calculated', 'How ENFIA is calculated'],
   },
@@ -233,12 +237,13 @@ const EN: HomeCopy = {
     from: pricingFromLineEn,
     more: ['/en/pricing', 'What each plan includes'],
     plan: id => planCopy('en', id),
-    free: noSub => (noSub ? `${noSub}, no ${NOA}` : `Without ${NOA}`),
+    free: () => 'Every tax tool',
     recommended: 'Recommended',
-    perMonth: ' /month',
+    perMonth: '/month',
+    priceFrom: PRICE_FROM_EN,
   },
   faq: { title: 'Frequently asked questions', more: 'More questions', less: 'Fewer questions', list: faqEn, priceQ: FAQ_PRICE_Q_EN },
-  close: { h: 'The first property in order, starting today.', p: 'One E9 is all it takes to calculate ENFIA for every property.' },
+  close: { h: 'Calculators, no account needed', p: n => `${n} calculators that use the app’s own rules, with no sign-up.`, link: ['/en/tools', 'All calculators'] },
 };
 
 // Οι αλλαγές γραμμής στο νόημα ζουν στο app/glue.ts, κοινές για κάθε δημόσια σελίδα.

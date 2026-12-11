@@ -103,7 +103,7 @@ export type PackageId = keyof typeof PACKAGE_NAME;
 
 /** Το όριο ακινήτων κάθε πακέτου (null = απεριόριστα). Αντίγραφο, με φύλακα. */
 export const PACKAGE_MAX_PROPERTIES: Record<PackageId, number | null> = {
-  solo: 1, owner: 3, agency: 15, office: null,
+  solo: 1, owner: 10, agency: 50, office: null,
 };
 
 /**
