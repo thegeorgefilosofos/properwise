@@ -72,7 +72,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
     imgRef, err, setErr, limitMsg, setLimitMsg, errDetail, setErrDetail, quota, setQuota, ctxStr,
     setCtxStr, insightsStr, marketStr, clientsStr, setClientsStr, pricingStr, openerCtx, techStr,
     setMemories, memories, scrollRef, listeningRef, clientsLite, contactsLite, openBills, openRent,
-    pendingDoc, setPendingDoc, askRef, allPropsContext, loadContext,
+    pendingDoc, setPendingDoc, askRef, allPropsContext, loadContext, noaFacts,
   } = useAssistant({ propertyId, userId, propContext, allProperties, onNavigate, onScan, onAddProperty, canNavigate, planBrief, assistantLocked })
   const {
     runAction, findContact, buildReachLink, commitPendingDoc,
@@ -517,6 +517,8 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
 
       {open && (
         <div ref={panelRef} tabIndex={-1} className={full ? 'pa-panel pa-full' : 'pa-panel'} role="dialog" aria-modal={full ? 'true' : 'false'} aria-label={E ? E.chatWith : `Συνομιλία με ${ASSISTANT_ACC}`} style={full ? undefined : panelFixed}>
+          {/* Τα ποσά που λέει η Νόα, κρυφά, για τον έλεγχο ίδιου αριθμού (e2e:samenum:dash). */}
+          {Object.entries(noaFacts).map(([k, v]) => <span key={k} hidden data-fact={k} data-fact-value={v} />)}
           {/* ΚΕΦΑΛΙΔΑ ΑΠΟ ΓΥΑΛΙ (σχέδιο NP1, 10/12/2026). Η σφαίρα δείχνει τη
               ζωντανή κατάσταση και την ανακοινώνει στον αναγνώστη οθόνης· με
               μειωμένη κίνηση μένει ακίνητη και τη λέει με εικονίδιο και λέξη. */}

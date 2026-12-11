@@ -4,7 +4,7 @@
 // «Ανείσπρακτα» κάθε γραμμή του έτους μαζί με τον Δεκέμβριο: στις 24/11/2026 ο
 // πάγκος (accounting-owner, p1, 450€ τον μήνα, εξοφλημένοι Ιαν.-Αυγ.) έγραφε
 // 1.800,00€ (4 × 450) εκεί που οι ληξιπρόθεσμες είναι τρεις (Σεπ., Οκτ., Νοε.).
-import { rentDueSplit, overdueRentOf } from './due';
+import { rentDueSplit, overdueRentOf, rentYearFigures } from './due';
 import { portfolio } from '../../scripts/perf-bench/data';
 
 let pass = 0, fail = 0;
@@ -85,6 +85,22 @@ ok('ληξιπρόθεσμο μίσθωμα: μόνο ανεξόφλητες μ�
     { amount: 450, paid: true, due_date: '2026-10-05' },
     { amount: 450, paid: false, due_date: null },
   ], '2026-11-24') === 450);
+
+// ΤΟ ΙΔΙΟ ΕΤΟΣ ΜΕ ΤΗ ΛΟΓΙΣΤΙΚΗ (αξιολόγηση #745): δόση άλλης χρήσης δεν μετρά.
+ok('ληξιπρόθεσμο μίσθωμα: μόνο της χρήσης που ζητήθηκε',
+  overdueRentOf([
+    { period_year: 2026, amount: 450, paid: false, due_date: '2026-10-05' },
+    { period_year: 2025, amount: 450, paid: false, due_date: '2025-12-05' },
+  ], '2026-11-24', 2026) === 450);
+
+// ΤΑ ΝΟΥΜΕΡΑ ΤΗΣ ΝΟΑΣ ΑΠΟ ΤΗΝ ΙΔΙΑ ΣΥΝΑΡΤΗΣΗ (αξιολόγηση #745): η Νόα έλεγε
+// «ανείσπρακτα 1.800€» από `amount` όλου του έτους, η Λογιστική 1.350€.
+const noa = rentYearFigures(benchRent, 2026, '2026-11-24');
+ok('Νόα, πάγκος 24/11/2026: ανείσπρακτα 1.350,00€', noa.uncollected === 1350, JSON.stringify(noa));
+ok('Νόα, πάγκος 24/11/2026: αναμένονται 450,00€', noa.notYetDue === 450);
+ok('Νόα, πάγκος 24/11/2026: δεδουλευμένο μίσθωμα έτους 12 × 450', noa.accrued === 5400);
+ok('Νόα: δεδουλευμένο από το base_rent, όχι το amount',
+  rentYearFigures([{ period_year: 2026, period_month: 1, amount: 500, base_rent: 450, paid: true, due_date: '2026-01-05' }], 2026, '2026-11-24').accrued === 450);
 
 ok('κενό: μηδέν', rentDueSplit([], year, '2026-11-24').uncollected === 0);
 ok('άλλο έτος αγνοείται', rentDueSplit(rows, 2025, '2026-11-24').due === 0);

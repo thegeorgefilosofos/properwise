@@ -320,7 +320,10 @@ export function StressBars({stress,limit,INC,fmt,fmtPct,fmtPct1}:{stress:{label:
   const Y=(v:number)=> padT+(1-v/maxV)*plotH
   // Το πολύ τρία σκαλιά (μηδέν και δύο ενδιάμεσα), κανένα κοντά στο όριο.
   const grid=ticks.filter(v=>v<=maxV&&(limit<=0||Math.abs(Y(v)-Y(limit))>=14)).filter((_,i,a)=>a.length<=3||i%Math.ceil(a.length/3)===0)
-  const padL=axisGutter(grid.map(v=>feWhole(v)),10)
+  // Οι ετικέτες του άξονα αρχίζουν 4 εικονοστοιχεία μέσα από την άκρη της κάρτας
+  // (στα 320 το «1.000€» ακουμπούσε το περίγραμμα). Πλάτος ≈ 6,6 ανά χαρακτήρα.
+  const AXIS_X=4
+  const padL=AXIS_X+Math.ceil(Math.max(...grid.map(v=>feWhole(v).length),1)*6.6)+10
   const narrow=W<480
   const limitText=[LN ? LN.instalmentLimit : 'Όριο δόσης', feWhole(limit)]
   // Το περιθώριο του ορίου: όσο η ετικέτα του (σε δύο γραμμές όταν η οθόνη είναι στενή).
@@ -333,12 +336,14 @@ export function StressBars({stress,limit,INC,fmt,fmtPct,fmtPct1}:{stress:{label:
   const tw=(t:string)=>t.length*6.6
   // Ετικέτα τιμής: πάνω από τη στήλη, μέσα στο σχέδιο. Αν θα έκοβε τη γραμμή
   // του ορίου, ανεβαίνει πάνω από αυτήν· αν θα έπεφτε στην άλλη ετικέτα, ανεβαίνει μία σειρά.
-  const placed:{l:number;r:number;y:number}[]=[]
+  // Οι ετικέτες του άξονα πιάνουν ήδη θέση: καμία τιμή δεν πέφτει πάνω τους.
+  const placed:{l:number;r:number;y:number}[]=grid.map(gv=>({l:AXIS_X,r:padL-6,y:Y(gv)+3.5}))
   const valueAt=(i:number)=>{
     const t=fmt(stress[i].monthly), w=tw(t), c=cx(i)
     let y=Y(stress[i].monthly)-6
     if(limit>0&&y>Y(limit)-3&&y-11<Y(limit)+3) y=Y(limit)-6
-    const l=Math.max(padL,Math.min(c-w/2,padL+plotW-w))
+    // Κεντραρισμένη στη στήλη της· μόνο στην άκρη του σχεδίου μετακινείται για να χωρέσει.
+    const l=Math.max(2,Math.min(c-w/2,W-w-2))
     for(const p of placed) if(l<p.r+6&&l+w>p.l-6&&Math.abs(y-p.y)<13) y=p.y-14
     y=Math.max(11,y)
     placed.push({l,r:l+w,y})
@@ -364,7 +369,9 @@ export function StressBars({stress,limit,INC,fmt,fmtPct,fmtPct1}:{stress:{label:
   const leftPct=hi!=null?Math.max(15,Math.min(80,(cx(hi)/W)*100)):0
   const summary=`${LN ? LN.instalmentResilienceToA : 'Αντοχή δόσης σε άνοδο επιτοκίου'}: ${stress.map(s=>`${s.label} ${fmt(s.monthly)}`).join(', ')}${limit>0?`. ${limitText.join(' ')}`:''}`
   const neutral='color-mix(in srgb, var(--text-tertiary) 55%, transparent)'
-  const overTint='color-mix(in srgb, var(--negative) 62%, transparent)'
+  // Το χρώμα του «πάνω από το όριο» είναι μεταβλητή θέματος (app/globals.css): στο
+  // σκοτεινό το ανοιχτό αρνητικό χανόταν δίπλα στις ουδέτερες στήλες.
+  const overTint='var(--stress-over)'
   return (
     // ΤΟ ΣΧΕΔΙΟ ΩΣ ~640 ΕΙΚΟΝΟΣΤΟΙΧΕΙΑ (αξιολόγηση #745): στα 1440 έξι στήλες
     // απλώνονταν σε όλη την κάρτα, σαράντα εικονοστοιχεία η καθεμία σε κενό διακοσίων.
@@ -372,7 +379,7 @@ export function StressBars({stress,limit,INC,fmt,fmtPct,fmtPct1}:{stress:{label:
       onMouseMove={e=>locate(e.clientX)} onMouseLeave={()=>setHi(null)}
       onTouchStart={e=>locate(e.touches[0].clientX)} onTouchMove={e=>locate(e.touches[0].clientX)} onTouchEnd={()=>setHi(null)}>
       <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" height={H} style={{display:'block'}} role="img" aria-label={summary}>
-        {grid.map((gv,i)=>(<g key={i}><line x1={padL} y1={Y(gv)} x2={padL+plotW} y2={Y(gv)} stroke="var(--border-subtle)" strokeWidth="1" strokeOpacity={gv===0?0.9:0.45}/><text x={padL-8} y={Y(gv)+3.5} textAnchor="end" style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.num,fill:'var(--text-tertiary)',fontVariantNumeric:'tabular-nums'}}>{feWhole(gv)}</text></g>))}
+        {grid.map((gv,i)=>(<g key={i}><line x1={padL} y1={Y(gv)} x2={padL+plotW} y2={Y(gv)} stroke="var(--border-subtle)" strokeWidth="1" strokeOpacity={gv===0?0.9:0.45}/><text x={AXIS_X} y={Y(gv)+3.5} textAnchor="start" style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.num,fill:'var(--text-tertiary)',fontVariantNumeric:'tabular-nums'}}>{feWhole(gv)}</text></g>))}
         {stress.map((s,i)=>{
           const over=limit>0&&s.monthly>limit
           const active=hi===i
@@ -405,10 +412,10 @@ export function StressBars({stress,limit,INC,fmt,fmtPct,fmtPct1}:{stress:{label:
         <line x1={padL} y1={base} x2={padL+plotW} y2={base} stroke="var(--border-default)" strokeWidth="1"/>
       </svg>
       {/* ΤΟ ΥΠΟΜΝΗΜΑ ΜΕ ΤΑ ΧΡΩΜΑΤΑ ΤΩΝ ΣΤΗΛΩΝ: ουδέτερο μέσα στο όριο, --negative πάνω. */}
-      {anyOver&&(
+      {limit>0&&(
         <div style={{display:'flex',flexWrap:'wrap',gap:'4px 16px',marginTop:6,paddingLeft:padL,fontSize:'var(--fs-xs)',fontFamily:T.font.sans,color:'var(--text-secondary)'}}>
-          {stress.some(s=>s.monthly<=limit)&&<span style={{display:'inline-flex',alignItems:'center',gap:6}}><span aria-hidden style={{width:10,height:10,borderRadius:T.radius.hair,background:neutral}}/>{LN ? LN.withinTheInstalmentLimit : 'Μέσα στο όριο δόσης'}</span>}
-          <span style={{display:'inline-flex',alignItems:'center',gap:6}}><span aria-hidden style={{width:10,height:10,borderRadius:T.radius.hair,background:overTint}}/>{LN ? LN.aboveTheInstalmentLimit : 'Πάνω από το όριο δόσης'}</span>
+          <span style={{display:'inline-flex',alignItems:'center',gap:6}}><span aria-hidden style={{width:10,height:10,borderRadius:T.radius.hair,background:neutral}}/>{LN ? LN.withinTheInstalmentLimit : 'Μέσα στο όριο δόσης'}</span>
+          {anyOver&&<span style={{display:'inline-flex',alignItems:'center',gap:6}}><span aria-hidden style={{width:10,height:10,borderRadius:T.radius.hair,background:overTint}}/>{LN ? LN.aboveTheInstalmentLimit : 'Πάνω από το όριο δόσης'}</span>}
         </div>
       )}
       {/* Η ΠΗΓΗ ΚΑΤΩ ΑΠΟ ΤΟ ΓΡΑΦΗΜΑ: από πού βγαίνει το όριο. */}

@@ -115,6 +115,7 @@ export function TaxLens({
       </Section>
 
       <Section title={LN ? LN.resilienceToARate : 'Αντοχή σε άνοδο επιτοκίου'} sub={LN ? LN.instalmentResilienceUnderEuribor : 'Αντοχή δόσης σε σενάρια ανόδου Euribor'}>
+        <div className="stress-split">
         <div style={{marginBottom:16}}>
           <StressBars stress={stress} limit={INC>0?INC*BORROWER_PROFILES[borrower].income_ratio:0} INC={INC} fmt={fmtEur} fmtPct={fmtPct} fmtPct1={fmtPct1}/>
         </div>
@@ -140,6 +141,7 @@ export function TaxLens({
           </tbody>
         </table>
          </div>
+        </div>
         </div>
         {rateType==='fixed'&&<div style={{marginTop:10,padding:'9px 12px',background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',borderRadius:10}}><p style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',fontFamily: T.font.sans,fontWeight:500}}>{LN ? LN.fixedFor : 'Σταθερό για '}{fixedPeriod} {LN ? LN.yearsUntilThenThe : ' χρόνια: ως τότε η δόση δεν αλλάζει με το Euribor'}{Number(fixedPeriod)<Y?(LN ? LN.afterThatTheRate : '· μετά το επιτόκιο αλλάζει'):''}.</p></div>}
       </Section>

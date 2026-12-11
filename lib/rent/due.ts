@@ -67,6 +67,18 @@ export function rentDueSplit(rows: readonly DueRow[], year: number, today: strin
  * μισθωτή: ανεξόφλητη δόση με λήξη πριν από σήμερα. Ίδιο μέγεθος με τα
  * «Ανείσπρακτα» της Κατάστασης, ώστε ο έλεγχος ίδιου αριθμού να συγκρίνει όμοια.
  */
-export function overdueRentOf(rows: readonly DueRow[], today: string): number {
-  return rows.reduce((s, r) => (!r.paid && r.due_date && r.due_date.slice(0, 10) < today ? s + rentIncomeOf(r) : s), 0);
+export function overdueRentOf(rows: readonly DueRow[], today: string, year?: number): number {
+  // Με `year`, μόνο οι δόσεις εκείνης της χρήσης, όπως τα «Ανείσπρακτα» της Λογιστικής.
+  return rows.reduce((s, r) => (!r.paid && r.due_date && r.due_date.slice(0, 10) < today && (year == null || r.period_year === year) ? s + rentIncomeOf(r) : s), 0);
+}
+
+/**
+ * Τα ποσά ενοικίου της χρήσης για όποιον τα λέει με λόγια (η Νόα): το
+ * δεδουλευμένο μίσθωμα του έτους και η ίδια διάσπαση με τη Λογιστική. Η Νόα
+ * έλεγε «ανείσπρακτα 1.800€» από το `amount` όλου του έτους ενώ η Λογιστική
+ * και η κάρτα του μισθωτή έλεγαν 1.350€ (αξιολόγηση #745).
+ */
+export function rentYearFigures(rows: readonly DueRow[], year: number, today: string): RentDueSplit & { accrued: number } {
+  const accrued = rows.reduce((s, r) => (r.period_year === year ? s + rentIncomeOf(r) : s), 0);
+  return { ...rentDueSplit(rows, year, today), accrued };
 }

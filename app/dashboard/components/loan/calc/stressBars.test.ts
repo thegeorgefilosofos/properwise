@@ -8,6 +8,7 @@
 // το υπόμνημα ίδιο και η πρώτη και η χειρότερη στήλη γράφουν το ποσό τους.
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { readFileSync } from 'node:fs';
 import { StressBars } from './charts';
 
 let pass = 0, fail = 0;
@@ -32,7 +33,13 @@ const fillOf = (a: string) => (/fill="([^"]+)"/.exec(a) || [])[1] || '';
 const over = rects.filter(a => a.includes('data-over'));
 const plain = rects.filter(a => !a.includes('data-over'));
 ok('ένα τμήμα «πάνω από το όριο»', over.length === 1, JSON.stringify(rects));
-ok('το τμήμα πάνω από το όριο: ανοιχτό --negative', /--negative/.test(fillOf(over[0] || '')) && fillOf(over[0] || '') !== 'var(--negative)', fillOf(over[0] || ''));
+ok('το τμήμα πάνω από το όριο: η μεταβλητή θέματος --stress-over', fillOf(over[0] || '') === 'var(--stress-over)', fillOf(over[0] || ''));
+// Η μεταβλητή: ανοιχτό αρνητικό στο φωτεινό, πλήρες αρνητικό στο σκοτεινό (αντίθεση δίπλα στις ουδέτερες).
+{
+  const css = readFileSync('app/globals.css', 'utf8');
+  ok('--stress-over στο φωτεινό: απόχρωση του --negative', /:root\s*\{\s*--stress-over:\s*color-mix\(in srgb, var\(--negative\)/.test(css));
+  ok('--stress-over στο σκοτεινό: το πλήρες --negative', /\[data-mode="dark"\]\s*\{\s*--stress-over:\s*var\(--negative\);/.test(css));
+}
 ok('τρεις ουδέτερες βάσεις (μέσα στο όριο και κάτω από αυτό)', plain.length === 3 && plain.every(a => !/--negative|--accent/.test(fillOf(a))), JSON.stringify(plain.map(fillOf)));
 ok('η γραμμή του ορίου ζωγραφίζεται πάνω από τις στήλες', html.lastIndexOf('stroke-dasharray') > html.lastIndexOf('<rect'));
 ok('το σχέδιο κόβεται γύρω στα 640', /max-width:\s*\d+px/.test(html));
@@ -43,8 +50,9 @@ ok('η ετικέτα του ορίου στη δεξιά άκρη', /<text[^>]*
 
 // Το υπόμνημα με τα ίδια χρώματα με τις στήλες.
 // Το υπόμνημα με το ΙΔΙΟ χρώμα με το κομμάτι της στήλης πάνω από το όριο.
-const legendOver = (/background:color-mix\(in srgb, var\(--negative\)[^<]*<\/span>Πάνω από το όριο δόσης/.exec(html) || [''])[0];
-ok('υπόμνημα «Πάνω από το όριο»: η απόχρωση των στηλών', !!legendOver && legendOver.includes(fillOf(over[0] || '').replace(/\s+/g, ' ')));
+const legendOver = (/background:var\(--stress-over\)[^<]*<\/span>Πάνω από το όριο δόσης/.exec(html) || [''])[0];
+ok('υπόμνημα «Πάνω από το όριο»: η απόχρωση των στηλών', !!legendOver);
+ok('υπόμνημα «Μέσα στο όριο»: πάντα, με ουδέτερο δείγμα', /<\/span>Μέσα στο όριο δόσης/.test(html));
 ok('υπόμνημα «Μέσα στο όριο»: όχι --accent', !/background:var\(--accent\)[^<]*<\/span>Μέσα στο όριο δόσης/.test(html));
 
 // Ποσά χωρίς δείκτη: η πρώτη και η χειρότερη στήλη.

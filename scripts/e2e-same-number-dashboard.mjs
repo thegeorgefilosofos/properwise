@@ -123,7 +123,20 @@ for (const v of VIEWS) {
     const un = acc.find(f => f.name === 'rent-uncollected')?.value ?? null;
     // Ίδιο μέγεθος και στις δύο: το μίσθωμα (base_rent) των δόσεων που έχουν λήξει, χωρίς υπηρεσίες.
     const od = ten.find(f => f.name === 'rent-overdue-base')?.value ?? null;
-    table.push({ view: v.name, what: 'ανείσπρακτο μίσθωμα χωρίς υπηρεσίες (p1)', screen: 'Λογιστική · Ενοικιαστές', value: `${un} · ${od}` });
+    // Η ΝΟΑ ΛΕΕΙ ΤΟ ΙΔΙΟ ΠΟΣΟ (αξιολόγηση #745): έλεγε «ανείσπρακτα 1.800€» δίπλα
+    // σε Λογιστική 1.350€. Ανοίγει πάνω από τη σκηνή του ίδιου ακινήτου (p1).
+    const noa = await (async () => {
+      const p = await ctx.newPage();
+      await p.goto(benchUrl('tenant', 6) + '&noa=1', { waitUntil: 'networkidle' });
+      await p.waitForTimeout(800);
+      await p.locator('.pa-fab:not(.pa-fab-close)').first().click().catch(() => {});
+      await p.waitForSelector('[data-fact="noa-rent-uncollected"]', { state: 'attached', timeout: 8000 }).catch(() => {});
+      const v = await p.evaluate(() => document.querySelector('[data-fact="noa-rent-uncollected"]')?.getAttribute('data-fact-value') ?? null);
+      await p.close();
+      return v;
+    })();
+    table.push({ view: v.name, what: 'ανείσπρακτο μίσθωμα χωρίς υπηρεσίες (p1)', screen: 'Λογιστική · Ενοικιαστές · Νόα', value: `${un} · ${od} · ${noa}` });
+    ok(`${v.name}: η Νόα λέει τα ίδια ανείσπρακτα με τη Λογιστική`, un != null && noa != null && hund(un) === hund(noa), `Λογιστική ${un} · Νόα ${noa}`);
     ok(`${v.name}: ανείσπρακτο μίσθωμα της Λογιστικής ίδιο με το ληξιπρόθεσμο μίσθωμα του μισθωτή`, un != null && hund(un) === hund(od), `Λογιστική ${un} · Ενοικιαστές ${od}`);
   }
   // ── Η ΔΙΑΦΟΡΑ ΘΕΛΕΙ ΟΝΟΜΑ ──────────────────────────────────────────────

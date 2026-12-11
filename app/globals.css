@@ -10100,7 +10100,21 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 /* ΣΤΟ ΠΛΑΤΥ, Η ΛΙΣΤΑ ΔΙΠΛΑ ΣΤΟΝ ΑΡΙΘΜΟ (αξιολόγηση #745): κάτω από αυτόν άφηνε
    άδεια όλη τη δεξιά πλευρά της κεφαλίδας στα 1440. */
 @media (min-width: 1024px) {
-  .ov-hero-col:has(> .ov-net-parts) { display: grid; grid-template-columns: auto 320px; column-gap: 48px; align-items: start; }
+  /* Ο αριθμός αριστερά, η λίστα στη μέση του πλάτους, οι ενέργειες δεξιά: όχι
+     τεντωμένα, μοιρασμένα μέσα στο πλάτος του περιεχομένου (αξιολόγηση #745). */
+  .ov-hero-col:has(> .ov-net-parts) { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr) 320px minmax(0, 1fr); column-gap: 48px; align-items: start; }
   .ov-hero-col:has(> .ov-net-parts) > * { grid-column: 1; }
   .ov-hero-col > .ov-net-parts { grid-column: 2; grid-row: 1 / span 4; margin: 0; padding-left: 32px; border-left: 1px solid var(--border-subtle); }
+}
+
+/* ═══ ΑΝΤΟΧΗ ΔΟΣΗΣ: ΤΟ ΧΡΩΜΑ ΠΑΝΩ ΑΠΟ ΤΟ ΟΡΙΟ ΚΑΙ Ο ΠΙΝΑΚΑΣ ΔΙΠΛΑ (charts.tsx, TaxLens.tsx) ═══
+   Φωτεινό: ανοιχτό αρνητικό, για να διαβάζεται η γραμμή του ορίου από πάνω.
+   Σκοτεινό: το πλήρες αρνητικό· το ανοιχτό χανόταν δίπλα στις ουδέτερες στήλες. */
+:root { --stress-over: color-mix(in srgb, var(--negative) 62%, transparent); }
+[data-mode="dark"] { --stress-over: var(--negative); }
+/* Στα 1280 και πάνω ο πίνακας των σεναρίων δίπλα στο γράφημα: το γράφημα δεν
+   απλώνεται, η κάρτα δεν μένει μισή άδεια. */
+@media (min-width: 1280px) {
+  .stress-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px; align-items: start; }
+  .stress-split > :first-child { margin-bottom: 0 !important; }
 }
