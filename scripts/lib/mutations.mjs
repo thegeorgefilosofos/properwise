@@ -44,6 +44,16 @@ export const MUTATIONS = {
     { add: 'app/dashboard/components/assistant/__mut_noa_tap__.ts', content: "export const auto = (runAction: (a: unknown, k?: boolean) => void, a: unknown) => { setTimeout(() => runAction(a, true), 0) }\n" },
     { file: 'app/dashboard/components/assistant/model.ts', from: "new Set<Action['type']>(['go', 'scan', 'reach'])", to: "new Set<Action['type']>(['go', 'scan', 'reach', 'expense'])" },
   ] },
+  // Η λωρίδα της Νόας (απόφαση ιδιοκτήτη 11/12/2026: «τίποτα πάνω σε τίποτα, ούτε στην κύλιση»).
+  // Τέσσερα σφάλματα, το καθένα με τη δική του απόδειξη: 24px άδεια ζώνη πέρα από τη
+  // λωρίδα, η λωρίδα σβησμένη (περιεχόμενο κάτω από το κουμπί), λωρίδα πιο κοντή από
+  // τη θέση του κουμπιού και φαρδύτερο περιθώριο στο e2e.
+  'noa-lane': { every: [
+    { file: 'app/globals.css', from: ":root:has(.bottom-nav):has(.pa-fab-wrap) .app-main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + var(--fab-lane)); }", to: ":root:has(.bottom-nav):has(.pa-fab-wrap) .app-main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + var(--fab-lane) + 24px); }" },
+    { file: 'app/globals.css', from: ":root:has(.bottom-nav):has(.pa-fab-wrap) .app-main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + var(--fab-lane)); }", to: ":root:has(.bottom-nav):has(.pa-fab-wrap) .app-main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); }" },
+    { file: 'app/globals.css', from: '--fab-lane: calc(var(--fab-h) + 16px);', to: '--fab-lane: calc(var(--fab-h) + 4px);' },
+    { file: 'scripts/e2e-noa-cover.mjs', from: 'r.frame.gap > r.frame.lane + 1)', to: 'r.frame.gap > r.frame.lane + 40)' },
+  ] },
   // Το `.limit(2000)` του προγραμματιστή της ουράς, ξαναφερμένο: ο διακομιστής το κόβει στις 1.000.
   // Το κλειδί του λογιστή σε log: ακριβώς το σφάλμα του guard-mydata-key.
   // Ε2 (24/11/2026), Ε2β (7/12/2026): κάθε κανόνας χωριστά. Το κλειδί σε log, σε αποθήκευση του
