@@ -263,7 +263,7 @@ export const OPENS_SAY = {
   all: 'όλα',
   // Η διάρκεια είναι η ίδια με το ιστορικό του γραφείου (private.firm_access_log_months).
   note: `Καταγράφονται η ώρα, η χρήση και το είδος της συσκευής. Καμία διεύθυνση IP. Διατήρηση ${FIRM_ACCESS_LOG_MONTHS} μήνες.`,
-  hint: { mobile: 'κινητό', tablet: 'ταμπλέτα', desktop: 'υπολογιστής', unknown: 'άγνωστη συσκευή' } as Record<OpenHint, string>,
+  hint: { mobile: 'κινητό', tablet: 'tablet', desktop: 'υπολογιστής', unknown: 'άγνωστη συσκευή' } as Record<OpenHint, string>,
   year: (y: number) => `χρήση ${y}`,
 } as const;
 
