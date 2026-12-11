@@ -150,6 +150,14 @@ const FIRM_LOG = () => [
 export function firmRespond(which: string, table: string): { data: unknown; error: null } | undefined {
   if (!which.startsWith('firmOwner')) return undefined;
   if (table === 'firm_record_log') return { data: FIRM_LOG(), error: null };
+  // Τα ανοίγματα του συνδέσμου (20261211100000): ώρα, χρήση, συσκευή.
+  if (table === 'accountant_link_opens') {
+    return { data: [
+      { opened_at: minutesAgo(40), client_hint: 'desktop', tax_year: 2025 },
+      { opened_at: `${athensDatePlus(-2)}T08:20:00Z`, client_hint: 'mobile', tax_year: 2025 },
+      { opened_at: `${athensDatePlus(-9)}T15:05:00Z`, client_hint: 'desktop', tax_year: 2024 },
+    ], error: null };
+  }
   if (table === 'accountant_links') {
     return { data: { token: '0123456789abcdef0123456789abcdef', active: true, expires_at: '2027-05-03T09:00:00Z',
       rotated_at: '2026-11-04T09:30:00Z', rotated_reason: 'member_left' }, error: null };
