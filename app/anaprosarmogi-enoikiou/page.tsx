@@ -38,7 +38,6 @@ import { PublicHeader, PublicFooter, JsonLd, SectionHead, ToolLede, ToolSources,
 import { ToolGuides } from '../odigos/ToolGuides';
 import { guideAt } from '../odigos/guides';
 import { hy } from '@/components/Hyphen';
-import { BackLink } from '../BackLink';
 import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
 import { PAGE_UPDATED } from '../pageUpdated';
@@ -97,7 +96,7 @@ const FAQ: FaqItem[] = [
     link: { href: PLAFON.href, label: `Οδηγός: ${PLAFON.title}` },
   },
   {
-    q: 'Ποιον ΔΤΚ χρησιμοποιώ;',
+    q: 'Ποιος ΔΤΚ χρησιμοποιείται;',
     a: 'Τη δωδεκάμηνη μεταβολή του Δείκτη Τιμών Καταναλωτή που ανακοινώνει κάθε μήνα η ΕΛΣΤΑΤ για την '
      + `αναπροσαρμογή των μισθωμάτων. Για αναπροσαρμογή τον ${indexMonthAcc(RENT_INDEX_LATEST)} είναι ${fpRate(LATEST)}, `
      + `δηλαδή η μεταβολή του δωδεκαμήνου ${indexPeriodLabel(RENT_INDEX_LATEST)}. Το ίδιο δελτίο δίνει και το 75% της (${fpRate(LATEST_75)}) `
@@ -113,7 +112,7 @@ const FAQ: FaqItem[] = [
     q: 'Πότε γίνεται η αναπροσαρμογή;',
     a: 'Όπως ορίζει η σύμβαση. Ο υπολογιστής υποθέτει μία αναπροσαρμογή τον χρόνο τον ίδιο μήνα '
      + 'και παίρνει τον δείκτη της ΕΛΣΤΑΤ για εκείνον τον μήνα. Αν ο όρος είναι διατυπωμένος ασαφώς, '
-     + 'επιβεβαίωσε με δικηγόρο ή λογιστή πριν στείλεις ειδοποίηση στον μισθωτή.',
+     + 'επιβεβαιώνεται με δικηγόρο ή λογιστή πριν από την ειδοποίηση.',
   },
   TOOL_PRIVACY_FAQ,
 ];
@@ -150,9 +149,7 @@ export default function Page() {
       <PublicHeader />
 
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
-        <BackLink />
-        <div className="lp-eyebrow">Υπολογιστής</div>
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: T.weight.bold, letterSpacing: '-0.035em',
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
         </h1>
@@ -165,7 +162,7 @@ export default function Page() {
         <Suspense fallback={<div style={{ minHeight: 640 }} aria-hidden/>}>
           <AdjustCalculator today={today} cta={
             <ToolCta
-              title="Θέλεις την αναπροσαρμογή έτοιμη κάθε χρόνο;"
+              title="Η αναπροσαρμογή έτοιμη κάθε χρόνο"
               body="Το PROPERWISE κρατά το μίσθωμα κάθε μίσθωσης, θυμίζει πότε έρχεται η αναπροσαρμογή και ετοιμάζει την ειδοποίηση προς τον μισθωτή με το σωστό ποσό."
             />
           }/>

@@ -139,7 +139,7 @@ const COPY: Record<string, HubCopy> = {
     lede: <>
       Εδώ είναι μαζί ο κανόνας, η προϋπόθεση της τράπεζας, η δήλωση στο Ε2, η μείωση φόρου για ανακαίνιση και το όριο
       αναπροσαρμογής στις επαγγελματικές μισθώσεις. Κάθε οδηγός εξηγεί με παραδείγματα σε ευρώ και κάθε υπολογιστής
-      βγάζει το ποσό στα δικά σου νούμερα. Η <HubLink href={METHOD_PATH}>μεθοδολογία</HubLink> λέει από πού έρχεται
+      βγάζει το ποσό με πραγματικά νούμερα. Η <HubLink href={METHOD_PATH}>μεθοδολογία</HubLink> λέει από πού έρχεται
       κάθε αριθμός.
     </>,
     limits: 'rent',
@@ -169,19 +169,19 @@ const COPY: Record<string, HubCopy> = {
         q: 'Σε ποιο έντυπο δηλώνονται τα ενοίκια;',
         a: 'Στο Ε2, με κάθε ακίνητο σε δική του γραμμή, που υποβάλλεται μαζί με τη δήλωση Ε1. Τα σύνολα του Ε2 '
           + 'μεταφέρονται σε κωδικούς του Ε1.',
-        link: { href: '/symplirosi-e2', label: 'Τι γράφεις σε κάθε στήλη του Ε2' },
+        link: { href: '/symplirosi-e2', label: 'Τι γράφεται σε κάθε στήλη του Ε2' },
       },
       {
         q: `Πόσο φόρο πληρώνω για ενοίκιο ${feWhole(RENT_MONTHLY)} τον μήνα;`,
         a: `Τα ακαθάριστα είναι ${fe(RENT_EX.gross)} τον χρόνο. Μετά την τεκμαρτή έκπτωση ${DEDUCTION} το φορολογητέο `
           + `είναι ${fe(RENT_EX.taxable)} και ο φόρος ${fe(RENT_EX.tax)}`
           + (RENT_EX.firstOnly ? `, όλος με ${FIRST_RATE}.` : '.'),
-        link: { href: toolHref('/ypologismos-forou-enoikion'), label: 'Υπολόγισε τον φόρο στο δικό σου ενοίκιο' },
+        link: { href: toolHref('/ypologismos-forou-enoikion'), label: 'Υπολογισμός του φόρου ενοικίων' },
       },
     ],
   },
   enfia: {
-    answer: 'Ο ΕΝΦΙΑ είναι φόρος κατοχής: τον πληρώνεις κάθε χρόνο επειδή έχεις το ακίνητο, είτε το νοικιάζεις είτε μένει κενό. '
+    answer: 'Ο ΕΝΦΙΑ είναι φόρος κατοχής: οφείλεται κάθε χρόνο για όσο υπάρχει το ακίνητο στην περιουσία, είτε νοικιάζεται είτε μένει κενό. '
       + 'Ο κύριος φόρος κάθε κτίσματος βγαίνει από τα τετραγωνικά, τον βασικό φόρο της ζώνης και τους συντελεστές '
       + `παλαιότητας και ορόφου και μειώνεται αυτόματα έως ${WEALTH_MAX} ανάλογα με τη συνολική αξία της περιουσίας. `
       + `Πληρώνεται εφάπαξ ή σε ${enfiaInstalmentRule(ENFIA_YEAR)}`,
@@ -207,7 +207,7 @@ const COPY: Record<string, HubCopy> = {
         q: 'Πώς υπολογίζεται ο ΕΝΦΙΑ;',
         a: 'Για κάθε κτίσμα: τετραγωνικά × βασικός φόρος ζώνης × συντελεστής παλαιότητας × συντελεστής ορόφου. Από '
           + `τον κύριο φόρο αφαιρείται αυτόματα μείωση έως ${WEALTH_MAX}, όταν η συνολική αξία της περιουσίας είναι έως `
-          + `${feWhole(WEALTH_LAST.limit)}, μαζί με όσες απαλλαγές δικαιούσαι.`,
+          + `${feWhole(WEALTH_LAST.limit)}, μαζί με τις απαλλαγές που ισχύουν.`,
         link: { href: '/odigos/pos-ypologizetai-o-enfia', label: 'Ο οδηγός για το πώς υπολογίζεται ο ΕΝΦΙΑ' },
       },
       {
@@ -216,9 +216,9 @@ const COPY: Record<string, HubCopy> = {
         link: { href: '/odigos/enfia-2026-pliromi-doseis-pistopoiitiko', label: 'Ο οδηγός πληρωμής, δόσεων και πιστοποιητικού' },
       },
       {
-        q: 'Πώς βγάζω πιστοποιητικό ΕΝΦΙΑ;',
-        a: `Ηλεκτρονικά, χωρίς κόστος, από το ${ENFIA_PORTAL}, με τον ΑΤΑΚ του ακινήτου. Δεν χρειάζεται να έχεις `
-          + 'εξοφλήσει ληξιπρόθεσμες οφειλές ΕΝΦΙΑ για να το εκδώσεις.',
+        q: 'Πώς εκδίδεται πιστοποιητικό ΕΝΦΙΑ;',
+        a: `Ηλεκτρονικά, χωρίς κόστος, από το ${ENFIA_PORTAL}, με τον ΑΤΑΚ του ακινήτου. Η έκδοση δεν προϋποθέτει `
+          + 'εξόφληση ληξιπρόθεσμων οφειλών ΕΝΦΙΑ.',
         link: { href: '/odigos/enfia-2026-pliromi-doseis-pistopoiitiko', label: 'Τα βήματα στο myAADE' },
       },
       {
@@ -231,14 +231,14 @@ const COPY: Record<string, HubCopy> = {
     ],
   },
   'vraxyxronia-misthosi': {
-    answer: 'Για βραχυχρόνια μίσθωση χρειάζεσαι ΑΜΑ από το Μητρώο Ακινήτων Βραχυχρόνιας Διαμονής της ΑΑΔΕ, γραμμένο σε '
-      + `κάθε αγγελία. Ανά διανυκτέρευση εισπράττεις τέλος ανθεκτικότητας, από ${eur(LEVY_MIN)} έως ${eur(LEVY_MAX)} ανάλογα `
-      + `με την περίοδο και το ακίνητο. Το εισόδημα φορολογείται με την κλίμακα των ενοικίων όσο έχεις ${STR_MAX_PROPERTIES} `
-      + `και δεν παρέχεις υπηρεσίες· με ${STR_BUSINESS_PROPERTIES_OR_MORE} γίνεται επιχειρηματικό.`,
+    answer: 'Για βραχυχρόνια μίσθωση χρειάζεται ΑΜΑ από το Μητρώο Ακινήτων Βραχυχρόνιας Διαμονής της ΑΑΔΕ, γραμμένο σε '
+      + `κάθε αγγελία. Ανά διανυκτέρευση εισπράττεται τέλος ανθεκτικότητας, από ${eur(LEVY_MIN)} έως ${eur(LEVY_MAX)} ανάλογα `
+      + `με την περίοδο και το ακίνητο. Το εισόδημα φορολογείται με την κλίμακα των ενοικίων με ${STR_MAX_PROPERTIES} `
+      + `και χωρίς παροχή υπηρεσιών· με ${STR_BUSINESS_PROPERTIES_OR_MORE} γίνεται επιχειρηματικό.`,
     lede: <>
       Εδώ είναι μαζί η εγγραφή στο Μητρώο και οι περιοχές όπου έχει ανασταλεί, οι προδιαγραφές του ακινήτου, το τέλος
-      ανθεκτικότητας με τις δύο περιόδους του και ο φόρος εισοδήματος. Αν διαλέγεις ανάμεσα σε βραχυχρόνια και
-      μακροχρόνια, ο υπολογιστής τις βάζει δίπλα δίπλα στα δικά σου ποσά. Η{' '}
+      ανθεκτικότητας με τις δύο περιόδους του και ο φόρος εισοδήματος. Για την επιλογή ανάμεσα σε βραχυχρόνια και
+      μακροχρόνια, ο υπολογιστής τις βάζει δίπλα δίπλα με πραγματικά ποσά. Η{' '}
       <HubLink href={METHOD_PATH}>μεθοδολογία</HubLink> λέει από πού έρχεται κάθε αριθμός.
     </>,
     limits: 'short',
@@ -276,8 +276,8 @@ const COPY: Record<string, HubCopy> = {
       {
         q: 'Βραχυχρόνια ή μακροχρόνια: ποια αφήνει περισσότερα;',
         a: 'Εξαρτάται από την πληρότητα, την τιμή ανά βράδυ, την προμήθεια της πλατφόρμας και τα έξοδα καθαριότητας. Ο '
-          + 'υπολογιστής «Βραχυχρόνια ή μακροχρόνια» τα βάζει δίπλα δίπλα, με φόρο και τέλος ανθεκτικότητας, στα δικά σου ποσά.',
-        link: { href: toolHref('/vraxyxronia-i-makroxronia'), label: 'Σύγκρινε βραχυχρόνια και μακροχρόνια' },
+          + 'υπολογιστής «Βραχυχρόνια ή μακροχρόνια» τα βάζει δίπλα δίπλα, με φόρο και τέλος ανθεκτικότητας, με πραγματικά ποσά.',
+        link: { href: toolHref('/vraxyxronia-i-makroxronia'), label: 'Σύγκριση βραχυχρόνιας και μακροχρόνιας' },
       },
     ],
   },
@@ -295,7 +295,7 @@ function guideCards(h: TopicHub): CardItem[] {
   return h.guides.map(href => {
     const g = LISTED_GUIDES.find(x => x.href === href);
     if (!g) throw new Error(`${hubPath(h)}: ο ${href} δεν είναι οδηγός του καταλόγου`);
-    return { href: g.href, title: g.title, desc: g.desc, kind: 'guide' as const, cta: 'Διάβασε τον οδηγό' };
+    return { href: g.href, title: g.title, desc: g.desc, kind: 'guide' as const, cta: 'Ανάγνωση του οδηγού' };
   });
 }
 
@@ -304,7 +304,7 @@ function toolCards(h: TopicHub): CardItem[] {
   return h.tools.map(href => {
     const t = PUBLIC_TOOLS.find(x => x.href === href);
     if (!t) throw new Error(`${hubPath(h)}: ο ${href} δεν είναι δημόσιος υπολογιστής`);
-    return { href: t.href, title: t.label, desc: t.desc, kind: 'tool' as const, cta: 'Άνοιξε τον υπολογισμό' };
+    return { href: t.href, title: t.label, desc: t.desc, kind: 'tool' as const, cta: 'Άνοιγμα του υπολογισμού' };
   });
 }
 
@@ -374,7 +374,7 @@ export function HubPage({ hub }: { hub: TopicHub }) {
         </Fold>
       </div>
       <p style={{ margin: `${T.sp.md}px 0 0`, fontSize: 13, lineHeight: 1.6, color: 'var(--text-tertiary)', textWrap: 'pretty' }}>
-        {'Τα ποσά είναι ενδεικτικά και δεν αντικαθιστούν το εκκαθαριστικό της ΑΑΔΕ ή τον λογιστή σου. '}
+        {'Τα ποσά είναι ενδεικτικά και δεν αντικαθιστούν το εκκαθαριστικό της ΑΑΔΕ ή τον λογιστή. '}
         <Link href={METHOD_PATH} className="lp-link po-tap-inline" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>{METHOD_LABEL}</Link>
       </p>
     </Section>
@@ -389,7 +389,7 @@ export function HubPage({ hub }: { hub: TopicHub }) {
       <main data-nohy="" style={{ ...WRAP, padding: `clamp(24px,3.4vw,40px) ${WRAP_PAD} clamp(40px,5vw,56px)` }}>
         <Crumbs trail={[{ href: '/odigos', label: 'Οδηγοί' }]} current={hub.label} />
         <TwoCol asideLabel={`Σύνοψη: ${hub.label}`} aside={aside} main={<>
-          <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: T.weight.bold, letterSpacing: '-0.035em',
+          <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
             lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
             {hub.title}
           </h1>

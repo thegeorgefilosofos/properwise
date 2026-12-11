@@ -748,7 +748,7 @@ export const MUTATIONS = {
   // άλλαξαν δεκάδες γραμμές με την ίδια «Τελευταία ενημέρωση». Και σφραγίδα
   // που δείχνει σε οδηγό που δεν υπάρχει, με τον πραγματικό να μένει χωρίς.
   'guide-updated': { every: [
-    { file: 'app/odigos/plafon-3-emporikes-misthoseis-2026/page.tsx', from: 'Αν εκμισθώνεις επαγγελματικό ακίνητο', to: 'Αν εκμισθώνεις ένα επαγγελματικό ακίνητο' },
+    { file: 'app/odigos/plafon-3-emporikes-misthoseis-2026/page.tsx', from: 'Σε επαγγελματικό ακίνητο με μίσθωση', to: 'Σε ένα επαγγελματικό ακίνητο με μίσθωση' },
     { file: 'app/odigos/guideStamps.json', from: '"/odigos/plafon-3-emporikes-misthoseis-2026"', to: '"/odigos/__mut__"' },
   ] },
   // Ένα βήμα για κάθε δρόμο που ο φύλακας μαθαίνει να βλέπει. Σημαδεύεται ο

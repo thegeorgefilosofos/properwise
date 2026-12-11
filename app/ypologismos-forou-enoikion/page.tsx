@@ -27,7 +27,6 @@ import { athensToday } from '@/lib/core/time';
 import { PublicHeader, PublicFooter, JsonLd, SectionHead, ToolLede, ToolSources, ToolCta, TOOL_PRIVACY_FAQ, WRAP, WRAP_PAD } from '../PublicChrome';
 import { ToolGuides } from '../odigos/ToolGuides';
 import { hy } from '@/components/Hyphen';
-import { BackLink } from '../BackLink';
 import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
 import { RentTaxCalculator } from './RentTaxCalculator';
@@ -88,10 +87,10 @@ const FAQ: { q: string; a: string }[] = [
   {
     q: `Τι είναι η τεκμαρτή έκπτωση ${DEDUCTION};`,
     a: `Ο νόμος αναγνωρίζει τεκμαρτή δαπάνη ${DEDUCTION} επί του ακαθάριστου εισοδήματος από ακίνητα, `
-     + `χωρίς να χρειάζεται να προσκομίσεις δικαιολογητικά. Ο φόρος υπολογίζεται στο υπόλοιπο ${TAXED_SHARE}.`,
+     + `χωρίς να χρειάζονται δικαιολογητικά. Ο φόρος υπολογίζεται στο υπόλοιπο ${TAXED_SHARE}.`,
   },
   {
-    q: 'Τι αλλάζει αν εισπράττω το ενοίκιο σε μετρητά;',
+    q: 'Τι αλλάζει όταν το ενοίκιο εισπράττεται σε μετρητά;',
     // ΟΡΟΣ ΓΙΑ ΤΗΝ ΕΚΠΤΩΣΗ, ΟΧΙ ΑΠΑΓΟΡΕΥΣΗ ΤΩΝ ΜΕΤΡΗΤΩΝ (20.10.2026), όπως ο
     // οδηγός «Ενοίκιο μέσω τράπεζας» και το lib/billing/greekTax.ts.
     a: `Κατά τον ν. 5222/2025 (άρθρο 210), η τεκμαρτή έκπτωση ${DEDUCTION} δίνεται μόνο αν τα μισθώματα εξοφλούνται `
@@ -146,12 +145,10 @@ export default function Page() {
           πενήντα εικονοστοιχεία αριστερότερα από τον τίτλο, σε κάθε οθόνη.
           Ένα μέτρο και κάθε γραμμή της σελίδας ξεκινά από τον ίδιο άξονα. */}
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
-        <BackLink />
-        <div className="lp-eyebrow">Υπολογιστής</div>
         {/* Η ΕΠΙΚΕΦΑΛΙΔΑ ΛΕΕΙ ΤΗ ΦΡΑΣΗ ΠΟΥ ΨΑΧΝΕΙ Ο ΙΔΙΟΚΤΗΤΗΣ (13.10.2026): «φόρος
             ενοικίων {χρονιά} υπολογισμός». Η χρονιά είναι αυτή που ανοίγει η
             φόρμα από κάτω (seo.ts), άρα δεν διαψεύδει τον επιλογέα της. */}
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: 680, letterSpacing: '-0.035em',
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {rentH1(year)}
         </h1>
@@ -171,7 +168,7 @@ export default function Page() {
             το εισόδημα και εφαρμόζει την αντίστοιχη κλίμακα· ένας υπότιτλος που
             λέει «κλίμακα του 2026» θα διέψευδε τον ίδιο του τον επιλογέα όταν
             δείχνει το 2025. Η χρονιά λέγεται μία φορά, δίπλα στην επιλογή. */}
-        <ToolLede>Με την κλίμακα της χρονιάς που θα διαλέξεις και την τεκμαρτή έκπτωση {DEDUCTION}.</ToolLede>
+        <ToolLede>Με την κλίμακα της επιλεγμένης χρονιάς και την τεκμαρτή έκπτωση {DEDUCTION}.</ToolLede>
 
         {/* Ο ΥΠΟΛΟΓΙΣΤΗΣ ΔΙΑΒΑΖΕΙ ΤΗ ΔΙΕΥΘΥΝΣΗ, ΑΡΑ ΘΕΛΕΙ ΟΡΙΟ ΑΝΑΜΟΝΗΣ. Το
             `useSearchParams` σε προαποδοσμένη διαδρομή αναγκάζει απόδοση στον
@@ -184,8 +181,8 @@ export default function Page() {
         <Suspense fallback={<div style={{ minHeight: 420 }} aria-hidden/>}>
           <RentTaxCalculator today={today} cta={
             <ToolCta
-              title="Θέλεις να μη χρειαστεί να το ξαναϋπολογίσεις;"
-              body="Το PROPERWISE κρατά οργανωμένα ενοίκια, λογαριασμούς και δαπάνες όλη τη χρονιά και εξάγει με ένα κλικ όσα ζητά ο λογιστής σου."
+              title="Ο φόρος όλη τη χρονιά, χωρίς ξαναϋπολογισμό"
+              body="Το PROPERWISE κρατά οργανωμένα ενοίκια, λογαριασμούς και δαπάνες όλη τη χρονιά και εξάγει με ένα κλικ όσα ζητά ο λογιστής."
             />
           }/>
         </Suspense>
@@ -217,14 +214,14 @@ export default function Page() {
               οποία κόβει είναι της απόφασης Α.1187/2026, όπως στις συχνές
               ερωτήσεις από κάτω. */}
           <p className="po-just" style={{ ...PROSE, marginTop: 16 }}>{hy(<>
-            Σου μένουν {fe(ex.net)} τον χρόνο.{' '}
+            Καθαρά {fe(ex.net)} τον χρόνο.{' '}
             {bankReceiptMatters(year)
               ? 'Το παράδειγμα υποθέτει είσπραξη μέσω τράπεζας. '
               : `Για τα ενοίκια του ${year} η έκπτωση δίνεται όπως κι αν εισπράττεται το ενοίκιο. `}
             Η προϋπόθεση της τράπεζας (άρθρο 210{' '}
             <a href={LAW_5222_PDF} target="_blank" rel="noopener noreferrer" className="lp-link" style={LINK}>ν. 5222/2025, ΦΕΚ Α΄ 134/28.07.2025</a>
             ) ισχύει από {BANK_FROM} (απόφαση ΑΑΔΕ Α.1187/2026){bankReceiptMatters(year) ? ': με μετρητά η τεκμαρτή έκπτωση χάνεται.' : '.'}{' '}
-            <Link href={ex.href} className="lp-link" style={LINK}>Άνοιξε το παράδειγμα στον υπολογιστή</Link>.
+            <Link href={ex.href} className="lp-link" style={LINK}>Το παράδειγμα στον υπολογιστή</Link>.
           </>)}</p>
         </section>
 
@@ -246,7 +243,7 @@ export default function Page() {
               <a href={INCOME.url} target="_blank" rel="noopener noreferrer" className="lp-link" style={LINK}>{INCOME.portal}</a>
               {INCOME.login ? ', με τους κωδικούς TAXISnet' : ''}: {INCOME.steps.join(' · ')}.
             </>)}</li>
-            <li>{hy('Ο πίνακας των μισθώσεων του Ε2 έρχεται προσυμπληρωμένος από τις δηλώσεις μίσθωσης και τα στοιχεία των πλατφορμών. Έλεγξε κάθε γραμμή: διεύθυνση, μισθωτή, μήνες, μηνιαίο μίσθωμα και ακαθάριστο.')}</li>
+            <li>{hy('Ο πίνακας των μισθώσεων του Ε2 έρχεται προσυμπληρωμένος από τις δηλώσεις μίσθωσης και τα στοιχεία των πλατφορμών. Ελέγχεται κάθε γραμμή: διεύθυνση, μισθωτής, μήνες, μηνιαίο μίσθωμα και ακαθάριστο.')}</li>
             <li>{hy('Κάθε μίσθωση της χρονιάς είναι μία γραμμή. Σε συνιδιόκτητο ακίνητο ο καθένας δηλώνει στο δικό του Ε2 μόνο το ποσοστό του: το ακαθάριστο είναι το μίσθωμα επί το ποσοστό.')}</li>
           </ol>
           <p className="po-just" style={{ ...PROSE, marginTop: 12 }}>{hy(<>
@@ -300,13 +297,13 @@ export default function Page() {
             ΑΠΑΝΤΟΥΝ ΟΙ ΔΙΠΛΑΝΕΣ ΣΕΛΙΔΕΣ. Τα τρία εργαλεία είναι μια αλυσίδα, όχι
             τρεις άσχετες σελίδες που τυχαίνει να ζουν στο ίδιο domain. */}
         <section className="po-tool-more" style={{ marginTop: 'clamp(40px,5vw,60px)' }}>
-          <SectionHead over="Και μετά" title="Ο φόρος δεν είναι το μόνο που πληρώνεις" />
+          <SectionHead over="Και μετά" title="Ο φόρος δεν είναι η μόνη επιβάρυνση" />
           <p className="po-just" style={{ fontSize: 15, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>{hy(<>
             Ο ΕΝΦΙΑ είναι φόρος <strong style={{ color: 'var(--text-primary)' }}>κατοχής</strong> και
-            υπολογίζεται χωριστά: δες τον{' '}
+            υπολογίζεται χωριστά, στον{' '}
             <Link href="/ypologismos-enfia" className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>
               υπολογισμό ΕΝΦΙΑ
-            </Link>. Και αν σκέφτεσαι να διαθέσεις το ακίνητο σε βραχυχρόνια μίσθωση, η{' '}
+            </Link>. Για διάθεση του ακινήτου σε βραχυχρόνια μίσθωση, η{' '}
             <Link href="/vraxyxronia-i-makroxronia" className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>
               σύγκριση βραχυχρόνιας και μακροχρόνιας
             </Link>{' '}δείχνει από ποια πληρότητα και πάνω συμφέρει. Τον φόρο, τον ΕΝΦΙΑ και τις δαπάνες μαζί,

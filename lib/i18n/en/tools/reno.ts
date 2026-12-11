@@ -27,13 +27,13 @@ const SHARE = `${f.fn(1)}/${f.fn(Math.round(1 / RENO_39B_MATERIALS_SHARE))}`;
 const YEARS = f.fn(RENO_39B_YEARS);
 
 export const RENO_EN = {
-  costs: 'Your costs',
+  costs: 'Costs',
   services: 'Services (labor)',
-  servicesHint: 'Fees for tradespeople and contractors, invoiced to your Greek tax number (AFM) and paid electronically.',
+  servicesHint: 'Fees for tradespeople and contractors, invoiced to the owner’s Greek tax number (AFM) and paid electronically.',
   materials: 'Materials', materialsHint: `Count up to ${SHARE} of the value of the services.`,
-  taxes: `Your tax over the ${YEARS} years (optional)`,
+  taxes: `Income tax over the ${YEARS} years (optional)`,
   taxYear: (i: number) => `Tax, year ${i}`,
-  taxNote: 'Your income tax for each year, as shown on the assessment. The credit never exceeds it, and any excess is not refunded.',
+  taxNote: 'Income tax for each year, as shown on the assessment. The credit never exceeds it, and any excess is not refunded.',
   paper: 'Renovation tax credit',
   notGiven: 'not given',
   needServices: 'Enter the amount for services to see the credit.',
@@ -45,16 +45,16 @@ export const RENO_EN = {
   shares: `Per year, in ${YEARS} equal shares`,
   byYear: 'The credit each year',
   colYear: 'Year', colTax: 'Tax', colCredit: 'Credit', year: (i: number) => `Year ${i}`,
-  noteTax: (applied: string, total: string) => `In years with no tax, the credit is zero. In total, your tax falls by ${applied} out of the ${total} the cost allows.`,
-  noteNoTax: 'Each year, the credit does not exceed that year’s tax. Enter your tax for each year to see how much you would actually get.',
+  noteTax: (applied: string, total: string) => `In years with no tax, the credit is zero. In total, income tax falls by ${applied} out of the ${total} the cost allows.`,
+  noteNoTax: 'Each year, the credit does not exceed that year’s tax. With the tax for each year entered, the actual credit appears.',
   window: ` It applies to costs from ${RENO_FROM_EN} to ${RENO_TO_EN}. ${RENO_KYA_NOTE_EN}`,
 };
 
 export const RENO_PAGE_EN = {
   title: `Greek renovation tax credit calculator: up to ${f.feWhole(RENO_39B_CAP)} (Article 39B)`,
-  h1: 'Greek renovation tax credit: how much it cuts your tax',
+  h1: 'Greek renovation tax credit: how much it cuts income tax',
   description: `How much renovation services reduce your Greek income tax: up to ${f.feWhole(RENO_39B_CAP)} over ${YEARS} years, materials up to ${SHARE} of services, never more than each year’s tax.`,
-  lede: 'The cut in your Greek income tax for renovation services, per year and in total, under Article 39B of the Income Tax Code.',
+  lede: 'The cut in Greek income tax for renovation services, per year and in total, under Article 39B of the Income Tax Code.',
   ctaTitle: 'Keep the invoices where you can find them.',
   ctaBody: 'PROPERWISE keeps renovation invoices with the property and reminds you which year’s credit is coming up.',
 };
@@ -66,8 +66,8 @@ export function renoFaqEn() {
       a: `The tax cut equals the eligible cost, up to ${f.fe(RENO_39B_CAP)} in total across all years, in ${YEARS} equal annual shares, or up to ${f.fe(RENO_39B_PER_YEAR)} a year.`,
     },
     {
-      q: 'What if my tax is lower than the annual share?',
-      a: 'Each year’s credit cannot exceed that year’s tax, and any excess is neither refunded nor carried forward. Enter your tax for each year in the calculator to see the credit you would actually get.',
+      q: 'What if the tax is lower than the annual share?',
+      a: 'Each year’s credit cannot exceed that year’s tax, and any excess is neither refunded nor carried forward. With each year’s tax entered, the calculator shows the credit actually granted.',
     },
     {
       q: 'How much in materials counts?',

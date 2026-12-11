@@ -242,3 +242,14 @@ export function compareShortVsLong(i: ShortVsLongInput): ShortVsLong {
     breakEvenNights: breakEvenPct === null ? null : Math.ceil(breakEvenPct / 100 * NIGHTS_PER_YEAR),
   };
 }
+
+/**
+ * Η ΔΙΑΦΟΡΑ ΤΗΣ ΚΟΡΥΦΗΣ ΕΙΝΑΙ Η ΑΦΑΙΡΕΣΗ ΤΩΝ ΔΥΟ ΠΟΣΩΝ ΠΟΥ ΦΑΙΝΟΝΤΑΙ (έλεγχος
+ * υπολογιστών, 10/12/2026). Βγαίνει από τα δύο καθαρά στρογγυλεμένα στο λεπτό,
+ * όπως τα γράφει η κάρτα, ώστε ο αναγνώστης να την ξαναβγάζει με αφαίρεση.
+ * Θετική υπέρ βραχυχρόνιας.
+ */
+export function headlineGap(longNet: number, shortNet: number): number {
+  const cents = (x: number) => Math.round(x * 100)
+  return (cents(shortNet) - cents(longNet)) / 100
+}

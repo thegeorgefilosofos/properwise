@@ -84,8 +84,8 @@ const FAQ: EnFaq[] = [
     a: `In ${YEARS} equal annual shares, so at most ${PER_YEAR} a year. In any year the credit cannot exceed the tax you owe for that year, and anything left over is not refunded.`,
   },
   {
-    q: 'Does a cost I paid in cash count?',
-    a: 'No. The cost must be paid electronically (card, bank transfer or instant payment) and invoiced to your Greek tax number (AFM). A cash payment means no credit, however correct the invoice.',
+    q: 'Does a cost paid in cash count?',
+    a: 'No. The cost must be paid electronically (card, bank transfer or instant payment) and invoiced to the owner’s Greek tax number (AFM). A cash payment means no credit, however correct the invoice.',
   },
   {
     q: 'How much in materials counts?',
@@ -93,7 +93,7 @@ const FAQ: EnFaq[] = [
   },
   {
     q: `Is this the same as ${ANAK}?`,
-    a: `No. ${ANAK} (officially the Home Renovation program) is a grant of ${ANAK_RATES}, ${ANAK_CAPS}. ${ANAK_STATUS}. The ${ARTICLE} credit reduces your income tax instead.`,
+    a: `No. ${ANAK} (officially the Home Renovation program) is a grant of ${ANAK_RATES}, ${ANAK_CAPS}. ${ANAK_STATUS}. The ${ARTICLE} credit reduces income tax instead.`,
   },
 ];
 
@@ -105,14 +105,14 @@ export default function Page() {
     {
       id: 'what', over: '1. The credit', title: `What ${ARTICLE} reduces`,
       body: <>
-        <p className="lg-p">{`The rule covers energy, functional and aesthetic upgrades to buildings carried out from ${FROM} to ${TO}. It does not deduct the cost from your income. It cuts the tax itself by an amount equal to the eligible cost. The cut doesn’t come all at once: it is spread in ${YEARS} equal annual shares, and in each year it cannot exceed the tax you owe.`}</p>
+        <p className="lg-p">{`The rule covers energy, functional and aesthetic upgrades to buildings carried out from ${FROM} to ${TO}. It does not deduct the cost from income. It cuts the tax itself by an amount equal to the eligible cost. The cut doesn’t come all at once: it is spread in ${YEARS} equal annual shares, and in each year it cannot exceed the tax you owe.`}</p>
       </>,
     },
     {
       id: 'limit', over: '2. The cap', title: 'One cap for the cost and the credit',
       body: <>
         <p className="lg-p">{`${CAP} is both the maximum eligible cost and the maximum tax credit, across all years together. Spread over ${YEARS} years, that is at most ${PER_YEAR} a year. Anyone working with the old ${OLD_PCT} sees at most ${f.feWhole(RENO_39B_CAP * RENO_39B_OLD_RATE)}, which is ${OLD_TIMES} times less than they are entitled to.`}</p>
-        <p className="lg-p">{`Spending more than the cap doesn’t raise the credit. A renovation with an eligible cost of ${f.feWhole(OVER)} also gives at most ${f.feWhole(R_OVER.total)}. Nor can one year’s credit exceed that year’s tax: if your annual tax is below ${PER_YEAR}, the credit for that year is cut to the amount of tax.`}</p>
+        <p className="lg-p">{`Spending more than the cap doesn’t raise the credit. A renovation with an eligible cost of ${f.feWhole(OVER)} also gives at most ${f.feWhole(R_OVER.total)}. Nor can one year’s credit exceed that year’s tax: if the annual tax is below ${PER_YEAR}, the credit for that year is cut to the amount of tax.`}</p>
       </>,
     },
     {
@@ -120,11 +120,11 @@ export default function Page() {
       body: <>
         <ul className="lg-ul">
           <li><strong style={STRONG}>Electronic payment.</strong>{' Card, bank transfer or instant payment. A cost paid in cash doesn’t count, however correct the invoice.'}</li>
-          <li><strong style={STRONG}>Invoices in your name.</strong>{' An invoice to your Greek tax number (AFM) for every job and every purchase of materials.'}</li>
+          <li><strong style={STRONG}>Invoices in the owner’s name.</strong>{' An invoice to the owner’s Greek tax number (AFM) for every job and every purchase of materials.'}</li>
           <li><strong style={STRONG}>A provider established in Greece.</strong>{' The contractor or supplier is tax-resident in Greece or has a permanent establishment there.'}</li>
           <li><strong style={STRONG}>{`Materials up to ${SHARE} of services.`}</strong>{` Materials count only up to ${SHARE} of the value of the services. Anything above that is left out.`}</li>
         </ul>
-        <p className="lg-p">Keep invoices and proof of payment for each property from the first day. That is what your accountant asks for when the tax return comes round.</p>
+        <p className="lg-p">Keep invoices and proof of payment for each property from the first day. That is what the accountant asks for when the tax return comes round.</p>
       </>,
     },
     {
@@ -148,10 +148,10 @@ export default function Page() {
     {
       id: 'confirm', over: '5. What to confirm', title: 'The spending window and enough tax',
       body: <>
-        <p className="lg-p">{`The rule applies to costs from ${FROM} to ${TO}. ${RENO_KYA_NOTE_EN} Before you commission the work, confirm two things with your accountant:`}</p>
+        <p className="lg-p">{`The rule applies to costs from ${FROM} to ${TO}. ${RENO_KYA_NOTE_EN} Before you commission the work, confirm two things with an accountant:`}</p>
         <ul className="lg-ul">
-          <li>{`That your cost falls inside the window. The dates of the invoice and the payment are what count; work invoiced after ${TO} doesn’t count unless the window is extended again.`}</li>
-          <li>{`That your tax is high enough to absorb up to ${PER_YEAR} a year. The credit never exceeds each year’s tax, and anything left over is not refunded.`}</li>
+          <li>{`That the cost falls inside the window. The dates of the invoice and the payment are what count; work invoiced after ${TO} doesn’t count unless the window is extended again.`}</li>
+          <li>{`That the tax is high enough to absorb up to ${PER_YEAR} a year. The credit never exceeds each year’s tax, and anything left over is not refunded.`}</li>
         </ul>
         <p className="lg-p">{`If you let property as a business: the same cost cannot be deducted both as a business expense and as an ${ARTICLE} credit.`}</p>
       </>,
@@ -167,7 +167,7 @@ export default function Page() {
   return (
     <GuideShellEn el={EL} path={PATH} h1={H1} description={DESC} about={`Greek renovation tax credit: ${ARTICLE} of the Income Tax Code, cap and conditions`}
       intro={<>
-        <p className="lg-p">{`${ARTICLE} of the Greek Income Tax Code (${ITC}) cuts your tax by an amount equal to the eligible cost of a renovation, up to ${CAP} in total. You will still hear “${OLD_PCT}”: that was the rule for costs from 2020 to 2022, and under it the benefit comes out ${OLD_TIMES} times smaller than today’s.`}</p>
+        <p className="lg-p">{`${ARTICLE} of the Greek Income Tax Code (${ITC}) cuts the tax by an amount equal to the eligible cost of a renovation, up to ${CAP} in total. You will still hear “${OLD_PCT}”: that was the rule for costs from 2020 to 2022, and under it the benefit comes out ${OLD_TIMES} times smaller than today’s.`}</p>
         <p className="lg-p">{`This guide shows how the credit is worked out, which conditions to meet before you pay the first invoice and what to confirm before ${TO}.`}</p>
       </>}
       sections={sections}
@@ -178,7 +178,7 @@ export default function Page() {
         `Home Renovation (${ANAK}): ${kyaWithGazetteEn(ANAK_KYA)}, as amended by ${kyaWithGazetteEn(ANAK_KYA_AMEND)} and ${kyaWithGazetteEn(ANAK_KYA_AMEND2)} · a grant of ${ANAK_RATES} · the grant reaches ${ANAK_CAPS}, ${ANAK_OTHER}.`,
       ]}
       faq={FAQ} faqTitle="What people ask about the renovation tax credit"
-      cta={{ title: 'Your own renovation credit', href: '/en/renovation-tax-credit-calculator', action: 'Calculate your credit',
-        body: <>{`Enter labor, materials and, if you like, your tax for each year, and see the credit year by year. For what the renovation does to your yield, the `}<Link href="/en/rental-yield-calculator" className="lp-link" style={LINK}>rental yield calculator</Link>{` works it out the same way the ${PRODUCT_NAME} dashboard does.`}</> }} />
+      cta={{ title: 'The credit for a specific renovation', href: '/en/renovation-tax-credit-calculator', action: 'Calculate the credit',
+        body: <>{`Labor, materials and, optionally, the tax for each year give the credit year by year. For what the renovation does to the yield, the `}<Link href="/en/rental-yield-calculator" className="lp-link" style={LINK}>rental yield calculator</Link>{` works it out the same way the ${PRODUCT_NAME} dashboard does.`}</> }} />
   );
 }

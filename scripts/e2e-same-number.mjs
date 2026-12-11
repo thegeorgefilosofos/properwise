@@ -152,7 +152,7 @@ async function rent(ctx, view) {
   await shots(p, view, 'foros-enoikion');
 
   // ── Το λυμένο παράδειγμα της σελίδας ──────────────────────────────────
-  const link = p.getByRole('link', { name: 'Άνοιξε το παράδειγμα στον υπολογιστή' });
+  const link = p.getByRole('link', { name: 'Το παράδειγμα στον υπολογιστή' });
   ok(`${view}: ${T}: ένα λυμένο παράδειγμα με σύνδεσμο`, (await link.count()) === 1);
   if (!(await link.count())) return;
   const sec = link.locator('xpath=ancestor::section[1]');
@@ -161,7 +161,7 @@ async function rent(ctx, view) {
   ok(`${view}: ${T}: ο τίτλος του παραδείγματος λέει ενοίκιο και φόρο`, !!tm, title);
   const ex = await ledger(sec.locator('dl').first());
   const prose = clean(await sec.innerText());
-  const net = prose.match(/Σου μένουν ([\d.,]+)\s*€ τον χρόνο/)?.[1];
+  const net = prose.match(/Καθαρά ([\d.,]+)\s*€ τον χρόνο/)?.[1];
   // Τα στοιχεία του παραδείγματος όπως τα ΔΙΑΒΑΖΕΙ ο επισκέπτης: «Μηνιαίο
   // ενοίκιο 1.000,00€ για 12 μήνες, εισόδημα του 2026». Ο σύνδεσμος παραλείπει
   // όσα είναι ίδια με την προεπιλογή της φόρμας, οπότε δεν είναι η πηγή τους.
@@ -239,10 +239,10 @@ async function rent(ctx, view) {
     { screen: 'υπολογιστής', value: typedSub.match(/έκπτωση ([\d.,]+)/)?.[1] },
     { screen: 'υπολογιστής από τον σύνδεσμο', value: linkedSub.match(/έκπτωση ([\d.,]+)/)?.[1] },
   ]);
-  same(view, T, `σου μένουν, ${label}`, [
+  same(view, T, `καθαρά τον χρόνο, ${label}`, [
     { screen: 'παράδειγμα σελίδας', value: net },
-    { screen: 'υπολογιστής', value: typed.secondary.find(s => bare(s.label).startsWith('σου μενουν'))?.value },
-    { screen: 'υπολογιστής από τον σύνδεσμο', value: linked.secondary.find(s => bare(s.label).startsWith('σου μενουν'))?.value },
+    { screen: 'υπολογιστής', value: typed.secondary.find(s => bare(s.label).startsWith('καθαρα τον χρονο'))?.value },
+    { screen: 'υπολογιστής από τον σύνδεσμο', value: linked.secondary.find(s => bare(s.label).startsWith('καθαρα τον χρονο'))?.value },
   ]);
   await p.close();
 
@@ -309,7 +309,9 @@ async function enfia(ctx, view) {
   const T = 'ΕΝΦΙΑ';
   const p = await open(ctx, ENFIA);
   await shots(p, view, 'enfia');
-  const links = p.getByRole('link', { name: /^Άνοιξε το παράδειγμα \d+ στον υπολογιστή$/ });
+  // ΤΑ ΠΑΡΑΔΕΙΓΜΑΤΑ ΖΟΥΝ ΣΤΟΝ ΟΔΗΓΟ (10/12/2026)· η φόρμα στον υπολογιστή.
+  const eg = await open(ctx, ENFIA_GUIDE);
+  const links = eg.getByRole('link', { name: /^Το παράδειγμα \d+ στον υπολογιστή$/ });
   const n = await links.count();
   ok(`${view}: ${T}: παραδείγματα με σύνδεσμο στη φόρμα`, n > 0);
   const examples = [];
@@ -321,6 +323,7 @@ async function enfia(ctx, view) {
       href: await links.nth(i).getAttribute('href'),
     });
   }
+  await eg.close();
   for (const ex of examples) {
     const v = k => row(ex.rows, k)?.v;
     // Η φόρμα της ΙΔΙΑΣ σελίδας, όπως θα τη γέμιζε ο ιδιοκτήτης.
@@ -334,8 +337,10 @@ async function enfia(ctx, view) {
     const typedL = await calcLedger(p);
     const linked = await calcPage(ctx, ex.href, async x => ({ h: await hero(x), l: await calcLedger(x) }));
     for (const k of ENFIA_ROWS) {
-      const places = [
-        { screen: 'παράδειγμα σελίδας', value: v(k) },
+      // Η ανάλυση του υπολογιστή δεν έχει γραμμή συνόλου (10/12/2026): το ετήσιο
+      // είναι η κορυφή της κάρτας.
+      const places = k === 'ΕΝΦΙΑ ετησίως' ? [{ screen: 'παράδειγμα οδηγού', value: v(k) }] : [
+        { screen: 'παράδειγμα οδηγού', value: v(k) },
         { screen: 'υπολογιστής, γραμμένο με το χέρι', value: row(typedL, k)?.v },
         { screen: 'υπολογιστής από τον σύνδεσμο', value: row(linked.l, k)?.v },
       ];
@@ -375,7 +380,6 @@ async function enfia(ctx, view) {
     same(view, T, `ΕΝΦΙΑ ετησίως, ${what}`, [
       { screen: 'οδηγός', value: annual },
       { screen: 'υπολογιστής, κορυφή', value: h.primary?.value },
-      { screen: 'υπολογιστής, ανάλυση', value: row(l, 'ΕΝΦΙΑ ετησίως')?.v },
     ]);
     same(view, T, `κύριος φόρος κτίσματος, ${what}`, [
       { screen: 'οδηγός', value: basic },
