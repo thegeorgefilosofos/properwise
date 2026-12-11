@@ -333,5 +333,38 @@ const entry = (o: Partial<LedgerEntry>): LedgerEntry => ({
   ok('κανένα «n/m» στα ονόματα των δόσεων', !all(f).some(l => /\d\/\d/.test(l.label)))
 }
 
+// ═══ ΚΥΜΑ 1: ΒΡΑΧΥΧΡΟΝΙΑ ΜΕ ΙΣΤΟΡΙΚΟ, Η ΠΕΡΣΙΝΗ ΧΡΟΝΙΑ ΩΣ ΑΝΑΜΕΝΟΜΕΝΟ ═══════
+// Ο πάγκος (24/11/2026) έδειχνε «Δυσκολότερος μήνας: Ιούλιος 2027, −1.362,67€»
+// για Airbnb με διαμονές κάθε καλοκαίρι: ο Ιούλιος είχε μόνο εκροές, επειδή
+// καμία κράτηση του 2027 δεν υπάρχει ακόμη.
+{
+  const T = '2026-11-24'
+  const stays = [
+    { check_in: '2026-07-18', check_out: '2026-07-22', total: 600, amount_basis: 'payout' },
+    { check_in: '2026-07-25', check_out: '2026-07-28', total: 300, amount_basis: 'payout' },
+    { check_in: '2026-08-25', check_out: '2026-08-28', total: 400, amount_basis: 'payout' },
+    { check_in: '2027-08-02', check_out: '2027-08-04', total: 150, amount_basis: 'payout' }, // ήδη κλεισμένη
+  ]
+  const f = forecast12({ today: T, lease: null, stays, shortTerm: true })
+  const jul = f.months.find(m => m.ym === '2027-07')!
+  const exp = jul.lines.filter(l => l.kind === 'stay' && l.certainty === 'expected')
+  ok('Ιούλιος 2027: οι διαμονές του Ιουλίου 2026 ως αναμενόμενο', exp.length === 1 && eq(exp[0].amount, 900) && jul.inExpected === 900)
+  ok('η πηγή λέει ποια χρονιά', exp[0]?.source === 'από τις διαμονές του 2026')
+  const aug = f.months.find(m => m.ym === '2027-08')!
+  ok('Αύγουστος 2027: μόνο ό,τι λείπει από τον περσινό, πάνω από την κλεισμένη', eq(aug.inActual, 150) && eq(aug.inExpected, 250))
+  ok('ο τρέχων μήνας δεν παίρνει αναμενόμενο', f.months[0].inExpected === 0)
+  ok('με ιστορικό: ο δυσκολότερος μήνας κρίνεται στο καθαρό', f.basis === 'net')
+}
+{
+  const T = '2026-11-24'
+  const loans: LoanRow[] = [{ bank: 'Τράπεζα', loan_amount: 100000, years: 20, start_date: '2024-01-15', rate_type: 'fixed', fixed_rate: 3 }]
+  const f = forecast12({ today: T, lease: null, stays: [], shortTerm: true, loans,
+    insurance: { expiry: '2027-03-31', amount: 900 } })
+  ok('χωρίς ιστορικό: όχι «δυσκολότερος μήνας», αλλά οι μεγαλύτερες χρεώσεις', f.basis === 'outflows')
+  ok('χωρίς ιστορικό: πρώτος ο μήνας με τις περισσότερες εκροές', f.tightest != null && f.months[f.tightest.index].ym === '2027-03')
+  const lt = forecast12({ today: T, lease: null, loans })
+  ok('μακροχρόνια: η κρίση μένει στο καθαρό', lt.basis === 'net')
+}
+
 console.log(fail === 0 ? `✓ forecast12: ${pass} έλεγχοι πέρασαν` : `✗ forecast12: ${fail} απέτυχαν από ${pass + fail}`)
 if (fail > 0) process.exit(1)

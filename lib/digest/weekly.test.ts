@@ -144,5 +144,20 @@ ok('μετρητής που δεν διαβάστηκε και τίποτα άλ
 
 }
 
+// ═══ ΚΥΜΑ 1: ΠΟΛΛΑ ΑΚΙΝΗΤΑ, Η ΣΥΝΟΨΗ ΜΕΤΡΑ ΑΚΙΝΗΤΑ ══════════════════════════
+{
+  const two = yearReady({
+    year: 2025, throughMonth: 12, expenses: [{ category: 'repairs' }], docs: [],
+    properties: [
+      { id: 'p1', name: 'Κυψέλη', longTerm: true, rent: [{ month: 1, paid: true }], atak: '1' },
+      { id: 'p2', name: 'Πατήσια', longTerm: true, rent: [{ month: 1, paid: true }, { month: 2, paid: false }], atak: '2' },
+    ],
+  });
+  const el = weeklyDigestItems({ ...empty, year: { year: 2025, ready: two } });
+  ok('ελληνικά: «1 από 2 ακίνητα έτοιμα»', el[0]?.title === 'Η χρονιά 2025: 1 από 2 ακίνητα έτοιμα για τον λογιστή');
+  const en = weeklyDigestItems({ ...empty, lang: 'en', year: { year: 2025, ready: two } });
+  ok('αγγλικά: «1 of 2 properties ready»', en[0]?.title === 'Your 2025: 1 of 2 properties ready for your accountant');
+}
+
 console.log(`digest/weekly.test.ts: ${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

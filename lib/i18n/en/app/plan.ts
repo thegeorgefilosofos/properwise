@@ -710,6 +710,8 @@ export const PLAN_EN = {
   costOfAnEmpty: 'Cost of an empty month',
   whatCountsAndWhat: 'What counts and what doesn’t',
   onlyWhatLeavesYour: 'Only what leaves your account. Rent you don’t collect is another matter.',
+  rentPlusFixed: 'The rent that doesn’t come in, from the property’s target rent, plus what leaves the account each month.',
+  lostRentPlusFixed: (rent: string, fixed: string) => `Lost rent ${rent} + fixed costs ${fixed}`,
   changeTheFigures: 'Change the figures',
   enfiaYear: 'ENFIA (year)',
   fromTheAssessmentNotice: 'From the assessment notice',

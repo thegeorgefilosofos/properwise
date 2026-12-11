@@ -36,6 +36,8 @@ export interface CalEvent {
   contact_phone?: string | null; contact_email?: string | null
   recurrence_until?: string | null; recurrence_count?: number | null; recurrence_exdates?: string[] | null
   _virtual?: boolean; _seriesId?: string  // εικονική εμφάνιση επαναλαμβανόμενου (μόνο για προβολή)
+  /** Παράγωγη προθεσμία (lib/home/agenda.ts, `derivedDeadlines`): μόνο για ανάγνωση ώσπου να αλλάξει. */
+  _derived?: boolean
 }
 
 export interface FormState {

@@ -9948,5 +9948,9 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   box-shadow: var(--highlight-inset), var(--elev-3);
   animation: policy-toast-in .32s cubic-bezier(.32,.72,0,1) backwards;
 }
+/* ΤΟ ΠΛΩΤΟ ΚΡΑΤΑ ΤΗ ΘΕΣΗ ΤΟΥ (κύμα 1, οδηγίες σχεδίασης): όσο φαίνεται η κάρτα,
+   η Επισκόπηση τελειώνει πάνω της, ώστε στο τέλος της κύλισης να μη σκεπάζει
+   τις τελευταίες γραμμές (σάρωση συγκρούσεων: «Νέοι Όροι» πάνω στην ατζέντα). */
+:root:has(.policy-toast) .ov-root { padding-bottom: calc(var(--fab-bottom, 16px) + var(--fab-h, 56px) + 12px + 72px + 16px); }
 @keyframes policy-toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .policy-toast { animation: none; } }

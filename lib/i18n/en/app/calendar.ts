@@ -45,6 +45,9 @@ export const CALENDAR_EN = {
   },
   // TabCalendar
   noneInFile: 'No events were found in the file.',
+  lastUpdated: (time: string) => `Last updated ${time}`,
+  /** Η πηγή της γραμμής στο φύλλο της ημέρας (lib/home/agenda.ts, `SOURCE_TAG_LABEL`). */
+  sourceTag: { aade: 'AADE', lease: 'Lease', bill: 'Bill', loan: 'Loan', booking: 'Booking' } as Record<string, string>,
   imported: (n: number) => `Imported ${count(n, 'event', 'events')}.`,
   fileUnread: 'The file couldn’t be read.',
   notSaved: 'The event wasn’t saved. Try again.',
@@ -56,7 +59,7 @@ export const CALENDAR_EN = {
   cancel: 'Cancel',
   tasks: 'To-dos',
   more: 'More',
-  menu: { bulk: 'Select several', bulkEnd: 'Done selecting', hideFilters: 'Hide filters', refresh: 'Refresh now', phone: 'On my phone', ics: 'Download .ics', importIcs: 'Import from .ics', excel: 'Download Excel (in Greek)', print: 'Print (in Greek)' },
+  menu: { bulk: 'Select several', bulkEnd: 'Done selecting', hideFilters: 'Hide filters', refresh: 'Refresh now', phone: 'On your phone', ics: 'Download .ics', importIcs: 'Import from .ics', excel: 'Download Excel (in Greek)', print: 'Print (in Greek)' },
   sync: ['Add ', 'to your phone'],
   view: 'View', month: 'Month', agenda: 'Agenda', prev: 'Previous', next: 'Next',
   searchLabel: 'Search events by title', find: 'Find', findEvent: 'Find an event',
