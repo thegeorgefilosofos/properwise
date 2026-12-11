@@ -465,7 +465,7 @@ ok('και ο μετρητής δεν σκάει', overdueCount([]) === 0)
   ok('χωρίς διαπίστωση, τίποτα στο πλακίδιο', loanTileNote([ins({ id: 'lease-soon' })]) === null)
 }
 
-// ═══ ΑΞΙΟΛΟΓΗΣΗ #747 ═════════════════════════════════════════════════════════
+// ═══ ΑΞΙΟΛΟΓΗΣΗ PR 747 ═════════════════════════════════════════════════════════
 // 1. ΚΑΜΙΑ ΦΑΝΤΑΣΜΑ ΔΟΣΗ. Εκκαθαριστικό με τρεις δόσεις: ο συγχρονισμός γράφει
 // τρεις· η 4η ως 12η δεν υπάρχουν πουθενά αλλού.
 {
@@ -496,14 +496,38 @@ ok('και ο μετρητής δεν σκάει', overdueCount([]) === 0)
   const next = expandRecurring(after.map((e, i) => ({ ...e, id: `x${i}` })) as never[], '2026-05-01', '2026-05-31') as { event_date: string; source?: string }[]
   ok('μετά από έναν πληρωμένο μήνα, ο επόμενος υπάρχει', next.some(e => e.source === 'tenant:T1:rent_due' && e.event_date === '2026-05-05'))
 }
+// A. Ο ΑΠΛΗΡΩΤΟΣ ΜΗΝΑΣ ΔΕΝ ΦΑΙΝΕΤΑΙ ΔΥΟ ΦΟΡΕΣ (επαναξιολόγηση PR 747).
+// Η σειρά του ενοικιαστή καλύπτει ήδη τις 05/02· η εκπρόθεσμη περίοδος της ίδιας
+// ημέρας θα ήταν δεύτερη γραμμή για το ίδιο ενοίκιο.
+{
+  const T = '2026-03-10'
+  const tenants = [{ id: 'T1', full_name: 'A', monthly_rent: 500, rent_due_day: 5, lease_end: null }]
+  const der = derivedDeadlines({ today: T, profile: 'long_term', tenants,
+    rentPeriods: [{ id: 'R2', tenant_id: 'T1', amount: 500, due_date: '2026-02-05', paid: false, period_month: 2, period_year: 2026 }] })
+  const stored = [{ id: 'S1', source: 'tenant:T1:rent_due', title: 'Λήξη πληρωμής ενοικίου, A', event_date: '2026-01-05', recurring: true, recurring_interval: 'monthly', recurrence_exdates: [] as string[] }]
+  const merged = mergeDerived(stored, der)
+  const feb = expandRecurring(merged.map((e, i) => ({ ...e, id: (e as { id?: string }).id ?? `d${i}` })) as never[], '2026-02-01', '2026-02-28') as { event_date: string; source?: string }[]
+  ok('απλήρωτος μήνας που καλύπτει η σειρά: μία γραμμή, όχι δύο', feb.length === 1 && feb[0].source === 'tenant:T1:rent_due')
+  const excluded = mergeDerived([{ ...stored[0], recurrence_exdates: ['2026-02-05'] }], der)
+  ok('η σειρά εξαίρεσε την ημέρα: η εκπρόθεσμη περίοδος φαίνεται', excluded.some(e => e.source === 'rent_payment:R2'))
+  const none = mergeDerived([], der)
+  ok('χωρίς σειρά που να καλύπτει την ημέρα: η εκπρόθεσμη περίοδος φαίνεται', none.some(e => e.source === 'rent_payment:R2'))
+}
 // 7. ΤΟ ΠΑΛΙΟ «ΛΟΓΑΡΙΑΣΜΟΙ» ΔΕΝ ΔΙΠΛΑΣΙΑΖΕΤΑΙ, Ο ΛΟΓΑΡΙΑΣΜΟΣ ΕΧΕΙ ΟΝΟΜΑ.
 {
   const d = derivedDeadlines({ today: '2026-11-24', profile: 'long_term', bills: [
     { id: 'b1', name: 'ΔΕΗ', type: 'electricity', amount: 50, paid: false, due_date: '2026-11-18' },
     { id: 'b2', name: null, type: 'bill', category: 'water', amount: 40, paid: false, due_date: '2026-11-20' },
   ] })
-  const m = mergeDerived([{ source: 'bills', event_date: '2026-12-18', title: 'ΔΕΗ' }], d)
-  ok('λογαριασμός με ίδιο τίτλο στη σειρά «bills»: κανένα διπλό, όποια κι αν είναι η ημέρα', !m.some(e => e.source === 'bill:b1'))
+  // Η σειρά «bills» του παλιού συγχρονισμού με μετακινημένη ημέρα (21 αντί 18):
+  // καλύπτει τον Νοέμβριο, άρα ο λογαριασμός της 18/11 είναι ο ίδιος.
+  const m = mergeDerived([{ id: 's1', source: 'bills', event_date: '2026-09-21', title: 'ΔΕΗ', recurring: true, recurring_interval: 'monthly' }], d)
+  ok('λογαριασμός με ίδιο τίτλο στη σειρά «bills» τον ίδιο μήνα: κανένα διπλό', !m.some(e => e.source === 'bill:b1'))
+  // C. Μια παλιά, μεμονωμένη γραμμή «bills» του Μαρτίου δεν κρύβει τον λογαριασμό του Νοεμβρίου.
+  const stale = mergeDerived([{ id: 's2', source: 'bills', event_date: '2026-03-18', title: 'ΔΕΗ' }], d)
+  ok('παλιά γραμμή «bills» άλλου μήνα: ο πραγματικός λογαριασμός φαίνεται', stale.some(e => e.source === 'bill:b1'))
+  const ended = mergeDerived([{ id: 's3', source: 'bills', event_date: '2026-01-18', title: 'ΔΕΗ', recurring: true, recurring_interval: 'monthly', recurrence_until: '2026-06-30' }], d)
+  ok('σειρά «bills» που έληξε: ο πραγματικός λογαριασμός φαίνεται', ended.some(e => e.source === 'bill:b1'))
   ok('λογαριασμός χωρίς όνομα: η κατηγορία του, όχι «Λογαριασμός»', d.find(x => x.source === 'bill:b2')?.title === 'Νερό')
 }
 // 8. ΣΥΝΤΗΡΗΣΗ, ΛΗΞΗ ΜΙΣΘΩΣΗΣ, ΕΚΠΡΟΘΕΣΜΟ ΕΝΟΙΚΙΟ.

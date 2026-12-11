@@ -267,7 +267,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
   async function silentReload() {
     setEvents(await readAll())
   }
-  // ═══ ΤΟ ΠΑΡΑΓΩΓΟ ΓΙΝΕΤΑΙ ΑΠΟΘΗΚΕΥΜΕΝΟ ΜΙΑ ΦΟΡΑ (αξιολόγηση #747) ═══════════
+  // ═══ ΤΟ ΠΑΡΑΓΩΓΟ ΓΙΝΕΤΑΙ ΑΠΟΘΗΚΕΥΜΕΝΟ ΜΙΑ ΦΟΡΑ (αξιολόγηση PR 747) ═══════════
   // Ενα κλείδωμα ανά γεγονός (διπλό πάτημα δεν γράφει δύο γραμμές) και έλεγχος
   // στη βάση πριν από το γράψιμο: αν η γραμμή γράφτηκε ήδη (άλλη καρτέλα, ο
   // συγχρονισμός), ενημερώνεται εκείνη. Οι φορολογικές παίρνουν το αποτύπωμα
@@ -279,8 +279,13 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
     try{
       const [first,...rest]=drafts
       const src=first.source||''
+      // Οι σειρές με ένα κλειδί για πολλές ημέρες (δόσεις δανείου) κρίνονται από
+      // πηγή ΚΑΙ ημέρα: μια δόση που γράφτηκε πριν ξαναδιαβαστεί η οθόνη δεν
+      // ξαναγράφεται με δεύτερο πάτημα (επαναξιολόγηση PR 747).
       const series=src.startsWith('loan_schedule:')||src==='bills'
-      const had=series ? null : await calendar.bySource(supabase,propertyId,src,'id')
+      const had=series
+        ? {id:(await calendar.ids(supabase,propertyId,{source:src,eventDate:first.event_date}))[0]}
+        : await calendar.bySource(supabase,propertyId,src,'id')
       if(had?.id){
         if(!await saved(MSG.notSaved, calendar.update(supabase,had.id,first), onFail('status'))) return false
         if(!rest.length) return true
@@ -453,7 +458,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
     const d=derivedOf(e)
     if(d){
       const ns:EventStatus=e.status==='paid'?'pending':'paid'
-      // ΛΟΓΑΡΙΑΣΜΟΣ: Η ΠΛΗΡΩΜΗ ΓΡΑΦΕΤΑΙ ΣΤΟΝ ΛΟΓΑΡΙΑΣΜΟ (αξιολόγηση #747). Αλλιώς
+      // ΛΟΓΑΡΙΑΣΜΟΣ: Η ΠΛΗΡΩΜΗ ΓΡΑΦΕΤΑΙ ΣΤΟΝ ΛΟΓΑΡΙΑΣΜΟ (αξιολόγηση PR 747). Αλλιώς
       // το ημερολόγιο θα έλεγε «πληρώθηκε» και οι Δαπάνες «απλήρωτος».
       if(d.source.startsWith('bill:')){
         const id=d.source.slice(5)
@@ -501,7 +506,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
   // Οι δύο έλεγχοι επανάληψης μένουν ΠΑΝΩ από το await, ώστε το επαναλαμβανόμενο
   // γεγονός να ανοίγει το δικό του παράθυρο εμβέλειας χωρίς καμία αναμονή.
   async function deleteEvent(id:string){
-    // Η ΣΕΙΡΑ ΠΡΩΤΑ (αξιολόγηση #747): η εικονική εμφάνιση παράγωγης σειράς
+    // Η ΣΕΙΡΑ ΠΡΩΤΑ (αξιολόγηση PR 747): η εικονική εμφάνιση παράγωγης σειράς
     // έχει id «derived:…__ημέρα» και πήγαινε στο σβήσιμο της βάσης.
     const seriesId=id.includes('__')?id.slice(0,id.indexOf('__')):id
     const der=events.find(e=>e.id===seriesId)
@@ -669,6 +674,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
       </button>
     )}
   </>)
+  const newBtn = <span className="cal-new"><Btn variant="primary" onClick={()=>openNew()}><Plus size={15} aria-hidden="true"/><span className="cal-new-long">{C ? C.newEvent : 'Νέο γεγονός'}</span><span className="cal-new-short">{C ? C.newShort : 'Νέο'}</span></Btn></span>
   const menuNode = (
         <div ref={menuRef} style={{ position:'relative' }}>
           <button ref={menuBtnRef} aria-label={C ? C.more : 'Περισσότερα'} aria-haspopup="menu" aria-expanded={showMenu} title={C ? C.more : 'Περισσότερα'} onClick={()=>setShowMenu(m=>!m)} style={{ width:T.h.lg, height:T.h.lg, borderRadius: T.radius.pill, border:'1px solid '+(showMenu?'var(--border-default)':'var(--border-subtle)'), background:showMenu?'var(--bg-elevated)':'var(--bg-surface)', cursor:'pointer', color:'var(--text-secondary)', display:'flex', alignItems:'center', justifyContent:'center' }}><MoreHorizontal size={18}/></button>
@@ -750,11 +756,13 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
           «Εκκρεμότητες» κατέβηκαν στη μία γραμμή πάνω από το πλέγμα.
           «ΣΤΟ ΚΙΝΗΤΟ», ΟΧΙ «ΣΤΟ ΗΜΕΡΟΛΟΓΙΟ» (06/12/2026): στο κινητό το ρήμα κρύβεται
           και έμενε «Στο ημερολόγιο» δίπλα στον τίτλο «Ημερολόγιο». Ίδια λέξη με το «⋯». */}
-      {/* «ΝΕΟ» ΣΤΗ ΣΕΙΡΑ ΤΟΥ ΤΙΤΛΟΥ, ΟΧΙ ΠΛΩΤΟ (αξιολόγηση #747). Το πλωτό κουμπί
+      {/* «ΝΕΟ» ΣΤΗ ΣΕΙΡΑ ΤΟΥ ΤΙΤΛΟΥ, ΟΧΙ ΠΛΩΤΟ (αξιολόγηση PR 747). Το πλωτό κουμπί
           σκέπαζε κάρτες στη μέση της κύλισης· ο κανόνας του ιδιοκτήτη είναι ότι
           τίποτα δεν πέφτει πάνω σε τίποτα. Το «Στο κινητό» ζει στο «⋯». */}
-      <PageTitle title={navLabel('calendar')}
-        right={<span className="cal-new"><Btn variant="primary" onClick={()=>openNew()}><Plus size={15} aria-hidden="true"/><span className="cal-new-long">{C ? C.newEvent : 'Νέο γεγονός'}</span><span className="cal-new-short">{C ? C.newShort : 'Νέο'}</span></Btn></span>} />
+      {/* ΣΤΟ ΤΗΛΕΦΩΝΟ ΤΟ «ΝΕΟ» ΚΑΙ ΤΟ «⋯» ΣΤΗ ΣΕΙΡΑ ΤΩΝ ΟΨΕΩΝ (επαναξιολόγηση PR 747).
+          Κάτω από τον τίτλο το «+ Νέο» έπιανε μόνο του μια ολόκληρη σειρά και το
+          «⋯» έμενε ξεκρέμαστο δίπλα στα τσιπ που τύλιγαν. Τώρα: όψεις, «Νέο», «⋯». */}
+      <PageTitle title={navLabel('calendar')} right={narrow ? undefined : newBtn} />
 
       {/* Toolbar — καθαρή, ένα πρωτεύον κουμπί· τα δευτερεύοντα σε ένα ήσυχο μενού */}
       {/* Στο τηλέφωνο η γραμμή γίνεται τρεις ζυγισμένες σειρές: οι δύο όψεις σε
@@ -767,6 +775,8 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
             στις Δαπάνες και στον Φάκελο. Η λέξη λέει ήδη την όψη. */}
         <Segmented className="cal-seg" label={C ? C.view : 'Προβολή'} value={viewMode} onChange={setViewMode}
           options={[{ value: 'month', label: C ? C.month : 'Μήνας' }, { value: 'agenda', label: C ? C.agenda : 'Ατζέντα' }]} />
+        {narrow&&newBtn}
+        {narrow&&<span className="cal-tool-menu">{menuNode}</span>}
 
         {viewMode!=='agenda'&&(
           <div className="cal-nav" style={{ display:'flex', alignItems:'center', gap:4 }}>
@@ -894,7 +904,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
       {!loading&&viewMode==='month'&&(
         <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
           {/* ΤΟ ΔΕΥΤΕΡΟ ΠΑΤΗΜΑ ΣΤΗΝ ΙΔΙΑ ΗΜΕΡΑ ΓΥΡΙΖΕΙ ΣΤΟΝ ΜΗΝΑ, όπως και το «Όλος ο μήνας». */}
-          <MonthView events={monthEvents} currentDate={currentDate} selectedDate={selectedDate} onDayClick={d=>{ if(!bulkMode&&dayTapOpensForm(monthEvents.filter(e=>e.event_date===d&&!(e.source||'').startsWith('booking:')).length)){ setSelectedDate(d); openNew(d); return } setSelectedDate(d);setCurrentDate(new Date(d+'T00:00:00'));setPickedDay(p=>p===d?null:d)}} onDayOpen={d=>{setSelectedDate(d);setSheetDate(d)}} onEventClick={openEdit} drag={drag} stays={stays} head={statusNode} corner={menuNode} onList={()=>setViewMode('agenda')}/>
+          <MonthView events={monthEvents} currentDate={currentDate} selectedDate={selectedDate} onDayClick={d=>{ if(!bulkMode&&dayTapOpensForm(monthEvents.filter(e=>e.event_date===d&&!(e.source||'').startsWith('booking:')).length)){ setSelectedDate(d); openNew(d); return } setSelectedDate(d);setCurrentDate(new Date(d+'T00:00:00'));setPickedDay(p=>p===d?null:d)}} onDayOpen={d=>{setSelectedDate(d);setSheetDate(d)}} onEventClick={openEdit} drag={drag} stays={stays} head={statusNode} corner={narrow ? undefined : menuNode} onList={()=>setViewMode('agenda')}/>
           {(()=>{
             const pad=(n:number)=>String(n).padStart(2,'0')
             const list=belowGrid(monthEvents, pickedDay, `${currentDate.getFullYear()}-${pad(currentDate.getMonth()+1)}`)
@@ -938,7 +948,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
             <div className="cal-statusbar" style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap', flex:'1 1 auto', minWidth:0 }}>
               {statusNode}
             </div>
-            <span style={{ flex:'none' }}>{menuNode}</span>
+            {!narrow&&<span style={{ flex:'none' }}>{menuNode}</span>}
           </div>
           {overdue.length>0&&<Section title={C ? C.sections[0] : 'Ληξιπρόθεσμα'} color="var(--negative)" events={overdue} onToggle={toggleStatus} onEdit={openEdit} onDelete={deleteEvent} bulkMode={bulkMode} selectedIds={selectedIds} onSelect={toggleSelect}/>}
           {pastNotices.length>0&&<Section title={C ? C.sections[1] : 'Περασμένες υπενθυμίσεις'} color="var(--text-secondary)" events={pastNotices} onToggle={toggleStatus} onEdit={openEdit} onDelete={deleteEvent} desc bulkMode={bulkMode} selectedIds={selectedIds} onSelect={toggleSelect}/>}
@@ -975,6 +985,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
         .cal-chip-n { font-family: ${T.font.num}; color: var(--text-tertiary); }
         .cal-updated { margin: 0; font-family: ${T.font.sans}; font-size: var(--fs-note); color: var(--text-tertiary); }
         .cal-new-short { display: none; }
+        .cal-toolbar > .cal-new { margin-left: auto; }
         @media (max-width: 620px) { .cal-new-long { display: none; } .cal-new-short { display: inline; } }
         /* ΣΤΟ ΤΗΛΕΦΩΝΟ ΤΟ «⋯» ΤΗΣ ΚΑΡΤΑΣ ΠΑΕΙ ΑΡΙΣΤΕΡΑ, ΚΑΤΩ ΑΠΟ ΤΟΝ ΤΙΤΛΟ: στη δεξιά
            άκρη περνούσε κάτω από το κουμπί της Νόας στη μέση της κύλισης. */

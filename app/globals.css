@@ -8271,7 +8271,9 @@ h1, h2, h3, h4, details > summary, th, dt { text-wrap: balance; }
     grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center; gap: 10px !important;
   }
-  .cal-toolbar > .cal-seg { grid-column: 1 / -1; }
+  /* Οι όψεις γεμίζουν τη σειρά· δίπλα τους το «Νέο» και το «⋯» (TabCalendar.tsx). */
+  .cal-toolbar > .cal-seg { grid-column: 1; }
+  .cal-toolbar > .cal-tool-menu { display: flex; }
   .cal-toolbar > .cal-seg > button { flex: 1 1 0; justify-content: center; }
   .cal-toolbar > .cal-nav {
     grid-column: 1 / -1;
@@ -10176,7 +10178,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    Ηταν πλωτή (z-index 990) και σκέπαζε περιεχόμενο· τίποτα δεν πέφτει πάνω σε
    τίποτα. Δεν σβήνει μόνη της: φεύγει με «Εντάξει». */
 .policy-toast {
-  /* ΣΤΗ ΡΟΗ, ΟΧΙ ΠΛΩΤΗ (αξιολόγηση #747): πάνω από το περιεχόμενο σκέπαζε την
+  /* ΣΤΗ ΡΟΗ, ΟΧΙ ΠΛΩΤΗ (αξιολόγηση PR 747): πάνω από το περιεχόμενο σκέπαζε την
      ατζέντα και τις γραμμές της πρόβλεψης. Κάρτα στη σελίδα, φεύγει με «Εντάξει». */
   position: static;
   margin: 0 0 16px;

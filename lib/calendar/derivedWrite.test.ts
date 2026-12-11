@@ -1,6 +1,6 @@
 // npx tsx lib/calendar/derivedWrite.test.ts
 //
-// ΤΟ ΠΑΡΑΓΩΓΟ ΓΕΓΟΝΟΣ ΓΡΑΦΕΤΑΙ ΜΕ ΤΟ ΑΠΟΤΥΠΩΜΑ ΤΟΥ ΣΥΓΧΡΟΝΙΣΜΟΥ (αξιολόγηση #747).
+// ΤΟ ΠΑΡΑΓΩΓΟ ΓΕΓΟΝΟΣ ΓΡΑΦΕΤΑΙ ΜΕ ΤΟ ΑΠΟΤΥΠΩΜΑ ΤΟΥ ΣΥΓΧΡΟΝΙΣΜΟΥ (αξιολόγηση PR 747).
 // Χωρίς αυτό, ο συγχρονισμός των φορολογικών έβλεπε γραμμή «του παλιού
 // συγχρονισμού» και ξανάγραφε το περιεχόμενό της: ο τίτλος που άλλαξε ο χρήστης
 // στο Ημερολόγιο γύριζε πίσω το επόμενο πρωί.
@@ -33,6 +33,16 @@ function asRow(r: ReturnType<typeof derivedRow>): TaxRow {
   const plain = derivedRow(d, {})
   ok('το κλειδί της πηγής μένει', plain.source === d.source)
   ok('μη φορολογικό γεγονός: χωρίς αποτύπωμα', derivedRow({ ...d, source: 'bill:b1', tag: 'bill' }, {}).auto_hash == null)
+}
+
+// B. ΜΟΝΟ ΣΤΗΛΕΣ ΤΟΥ ΠΙΝΑΚΑ (επαναξιολόγηση PR 747). Το παράγωγο του Ημερολογίου
+// κουβαλά `_derived`, `tag` και `series`· στην ενημέρωση πήγαιναν στο PostgREST,
+// που απορρίπτει άγνωστη στήλη (PGRST204).
+{
+  const merged = { ...d, _derived: true as const, series: 'tenant:T1:rent_due' }
+  const r = derivedRow(merged, { status: 'paid' })
+  const extra = Object.keys(r).filter(k => k.startsWith('_') || k === 'tag' || k === 'series')
+  ok('καμία βοηθητική ιδιότητα στη γραμμή: ' + extra.join(','), extra.length === 0)
 }
 
 console.log(fail === 0 ? `✓ derivedWrite: ${pass} έλεγχοι πέρασαν` : `✗ derivedWrite: ${fail} απέτυχαν από ${pass + fail}`)

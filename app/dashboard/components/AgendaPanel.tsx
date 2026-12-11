@@ -320,9 +320,15 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
         }
         .agenda-go:hover { border-color: var(--accent); color: var(--accent); }
         /* «Ποσό από το εκκαθαριστικό»: ήσυχος σύνδεσμος στη θέση του ποσού, όχι
-           βαρύ κουμπί (αξιολόγηση #747). */
+           βαρύ κουμπί (αξιολόγηση PR 747). */
+        /* ΣΤΗ ΓΡΑΜΜΗ ΤΟΥ ΤΙΤΛΟΥ (επαναξιολόγηση PR 747): στο κέντρο της γραμμής
+           καθόταν χαμηλότερα από τον τίτλο. Ο στόχος αφής μένει 44· το κείμενό του
+           (κέντρο στα 22) ανεβαίνει 12 ώστε να πέφτει στο κέντρο της πρώτης
+           γραμμής του τίτλου (14 × 1,4 ≈ 20, κέντρο στα 10). */
+        .agenda-side:has(> .agenda-link) { align-self: start; }
         .agenda-link {
-          align-self: center; min-height: 44px; padding: 0; border: 0; background: transparent;
+          align-self: flex-end; min-height: 44px; margin: -12px 0; padding: 0; border: 0; background: transparent;
+          display: inline-flex; align-items: center; line-height: 1.4;
           font-family: ${T.font.sans}; font-size: 12px; font-weight: 600; color: var(--accent);
           text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; cursor: pointer;
         }
@@ -413,7 +419,7 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
           .agenda-late-tag { grid-area: tag; margin-top: 4px; justify-self: start; }
           .agenda-amt { grid-area: amt; align-self: start; }
           .agenda-go { grid-area: go; justify-self: start; margin-top: 10px; }
-          .agenda-link { grid-area: amt; align-self: start; justify-self: end; margin: -13px 0; white-space: normal; text-align: right; max-width: 16ch; }
+          .agenda-link { grid-area: amt; align-self: start; justify-self: end; margin: -12px 0; white-space: normal; text-align: right; justify-content: flex-end; max-width: 16ch; }
           .agenda-check { grid-area: chk; }
           .agenda-row:has(.agenda-check),
           .agenda--undated .agenda-row:has(.agenda-check) {

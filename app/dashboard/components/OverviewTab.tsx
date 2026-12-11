@@ -24,6 +24,7 @@ import { type StayAmountLike } from '@/lib/clients/stayAmounts'
 import MonthlyFeedbackNudge from './MonthlyFeedbackNudge'
 import type { LegalForm } from '@/lib/accounting/dossier'
 import { navLabel } from '@/lib/nav/labels'
+import { NET_HERO_LABEL } from '@/lib/facts/labels'
 import { mergeLedger } from '@/lib/expenses/ledger'
 import { useAppPreferences } from './useAppPreferences'
 import {
@@ -1023,7 +1024,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           {(heroIsNet || enfiaMissing) && (
           <div style={{fontFamily:T.font.sans,fontSize:'var(--fs-note)',color:'var(--text-secondary)'}}>{EO
             ? (enfiaMissing ? EO.hero.enfia(enfiaNext?.year ?? year) : EO.hero.net(year))
-            : enfiaMissing ? `ΕΝΦΙΑ ${enfiaNext?.year ?? year}` : `Καθαρό μετά τον φόρο ${year}`}</div>
+            : enfiaMissing ? `ΕΝΦΙΑ ${enfiaNext?.year ?? year}` : NET_HERO_LABEL.el(year)}</div>
           )}
           {enfiaMissing
             ? <div style={{marginTop:4}}>

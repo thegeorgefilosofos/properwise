@@ -271,7 +271,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
             ο πιο σφιχτός μήνας λέγεται με κουκκίδα κάτω από το όνομά του. Η
             κλίμακα γράφεται αριστερά: πάνω η μεγαλύτερη εισροή, κάτω η μεγαλύτερη
             εκροή, στη μέση το μηδέν. */}
-        <figure className="fc-chart" role="img" aria-label={`${summary}${F ? F.chartTail : ' Ο πίνακας κάτω από το γράφημα έχει όλους τους μήνες.'}`}>
+        <figure className="fc-chart" role="img" tabIndex={0} aria-label={`${summary}${F ? F.chartTail : ' Ο πίνακας κάτω από το γράφημα έχει όλους τους μήνες.'}`}>
           {/* ═══ Η ΛΩΡΙΔΑ ΤΩΝ ΕΤΙΚΕΤΩΝ, ΠΑΝΩ ΑΠΟ ΤΟ ΓΡΑΦΗΜΑ (κύμα 1) ═════════════
               Ο κρίσιμος μήνας και το σήμερα γράφονται ΠΑΝΩ από τις στήλες, σε
               δική τους λωρίδα: μέσα στο γράφημα θα έπεφταν σε στήλες ή στη
@@ -334,7 +334,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
           <span aria-hidden />
           <div className="fc-labels" aria-hidden>
             {months.map((x, i) => (
-              <span key={x.ym} className="fc-lab" data-sel={i === sel ? '' : undefined} data-odd={i % 2 ? '' : undefined}>
+              <span key={x.ym} className="fc-lab" data-sel={i === sel ? '' : undefined}>
                 <span className="fc-lab-m">{mShort(x.month - 1)}</span>
                 <span className="fc-year">{(i === 0 || x.month === 1) ? x.year : '\u00a0'}</span>
               </span>
@@ -471,14 +471,17 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
   .fc-legend li { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 
   .sw { display: inline-block; width: 10px; height: 10px; border-radius: ${T.radius.hair}px; flex-shrink: 0; }
-  .sw-in { background: color-mix(in srgb, var(--text-primary) 22%, transparent); }
+  /* ΔΥΟ ΓΕΜΙΣΜΑΤΑ ΠΟΥ ΔΕΝ ΜΠΕΡΔΕΥΟΝΤΑΙ (επαναξιολόγηση PR 747): στο σκοτεινό
+     θέμα οι εισροές (22%) και το αναμενόμενο (11%) έμοιαζαν ίδια. Οι εισροές
+     παίρνουν το σημασιολογικό --positive· το αναμενόμενο μένει ουδέτερο. */
+  .sw-in { background: var(--positive); }
   .sw-out { background: color-mix(in srgb, var(--text-primary) 48%, transparent); }
   /* ΤΟ ΑΝΑΜΕΝΟΜΕΝΟ ΕΙΝΑΙ Η ΙΔΙΑ ΤΙΜΗ, ΠΙΟ ΕΛΑΦΡΙΑ. Διαγράμμιση στο χρώμα της
      σειράς του, όχι διακεκομμένο άδειο κουτί. */
-  .sw-exp { background: color-mix(in srgb, var(--text-primary) 11%, transparent); }
+  .sw-exp { background: color-mix(in srgb, var(--text-primary) 18%, transparent); }
   .sw-gap { background: transparent; box-shadow: inset 0 0 0 1px var(--border-default); }
   .sw-in.sw-exp-of, .sw-out.sw-exp-of { box-shadow: none; }
-  .sw-in.sw-exp-of { background: color-mix(in srgb, var(--text-primary) 11%, transparent); }
+  .sw-in.sw-exp-of { background: color-mix(in srgb, var(--text-primary) 18%, transparent); }
   .sw-out.sw-exp-of { background: color-mix(in srgb, var(--text-primary) 26%, transparent); }
   .sw-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
   .sw-net { display: inline-block; width: 14px; height: 2px; border-radius: 1px; background: var(--text-primary); flex-shrink: 0; }
@@ -520,12 +523,12 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
   .fc-bar { display: block; height: calc(var(--fc-share, 0) * 100%); width: min(60%, 24px); flex-shrink: 0; min-height: 2px; }
   /* ΕΝΑ ΣΥΣΤΗΜΑ ΓΡΑΦΗΜΑΤΩΝ (κύμα 1, οδηγίες σχεδίασης): επίπεδα ουδέτερα
      γεμίσματα για το πλαίσιο, το χρώμα μόνο στον μήνα που κρίνεται. */
-  .fc-bar.in { background: color-mix(in srgb, var(--text-primary) 22%, transparent); }
+  .fc-bar.in { background: var(--positive); }
   .fc-bar.out { background: color-mix(in srgb, var(--text-primary) 48%, transparent); }
   .fc-col[data-tight] .fc-bar.out { background: var(--accent); }
 
-  /* Το αναμενόμενο: το ίδιο χρώμα, πιο ανοιχτό. Επίπεδο γέμισμα, χωρίς διαγράμμιση (αξιολόγηση #747). */
-  .fc-bar.in.exp { background: color-mix(in srgb, var(--text-primary) 11%, transparent); }
+  /* Το αναμενόμενο: το ίδιο χρώμα, πιο ανοιχτό. Επίπεδο γέμισμα, χωρίς διαγράμμιση (αξιολόγηση PR 747). */
+  .fc-bar.in.exp { background: color-mix(in srgb, var(--text-primary) 18%, transparent); }
   .fc-bar.out.exp { background: color-mix(in srgb, var(--text-primary) 26%, transparent); }
   .fc-col[data-tight] .fc-bar.out.exp { background: color-mix(in srgb, var(--accent) 45%, transparent); }
   .fc-lane { position: relative; height: 18px; margin-bottom: 4px; }
@@ -635,11 +638,15 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
      «Μαΐ Ιουν Ιουλ» κολλούσαν σε μία λέξη. Μένει κάθε δεύτερος μήνας, ο
      επιλεγμένος πάντα (με κρυμμένους τους γείτονές του, γιατί είναι έντονος) και
      το έτος όπου αλλάζει. */
-  /* Με τη στήλη της κλίμακας αριστερά οι δώδεκα ετικέτες κολλούσαν ήδη στα 390. */
+  /* ΚΑΘΕ ΜΗΝΑΣ ΜΕ ΤΟ ΟΝΟΜΑ ΤΟΥ, ΚΥΛΙΣΗ ΜΕΣΑ ΣΤΗΝ ΚΑΡΤΑ (επαναξιολόγηση PR 747).
+     Ηταν κάθε δεύτερος μήνας: «Ιαν.», κενό, «Μαρ.». Τώρα κάθε στήλη κρατά 28
+     εικονοστοιχεία, αρκετά για «Ιουλ.» και το γράφημα κυλά οριζόντια μέσα
+     στο δικό του κουτί· η κλίμακα μένει στη θέση της. Η σελίδα δεν κυλά. */
   @media (max-width: 420px) {
-    .fc-lab[data-odd]:not([data-sel]) .fc-lab-m { visibility: hidden; }
-    .fc-lab[data-sel] + .fc-lab .fc-lab-m, .fc-lab:has(+ .fc-lab[data-sel]) .fc-lab-m { visibility: hidden; }
+    .fc-chart { grid-template-columns: auto minmax(336px, 1fr); overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 4px; }
+    .fc-scale { position: sticky; left: 0; z-index: 3; background: var(--surface-raised); padding-right: 6px; margin-right: -6px; }
   }
+  .fc-chart:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       `}</style>
     </section>
   );

@@ -13,6 +13,7 @@
 // Φτάνει μόνο στα αγγλικά, με δυναμικό import() (lib/i18n/appEn.tsx).
 // ═══════════════════════════════════════════════════════════════════════════
 import { APP_FMT } from '@/lib/i18n/en/app/format';
+import { NET_HERO_LABEL } from '@/lib/facts/labels';
 import { athensParts, athensTime } from '@/lib/core/time';
 import { obligationTitleEn } from '@/lib/i18n/en/deadlines';
 import { categoryEn } from '@/lib/i18n/en/app/categories';
@@ -240,7 +241,7 @@ export const OVERVIEW_EN = {
   hero: {
     tax: (y: number) => `Rental income tax ${y}`,
     enfia: (y: number) => `ENFIA ${y}`,
-    net: (y: number) => `Net after tax ${y}`,
+    net: NET_HERO_LABEL.en,
     expenses: (y: number) => `Expenses ${y}`,
     enfiaMissing: 'Enter the ENFIA from your assessment notice',
     rentMissing: 'The rent is missing',

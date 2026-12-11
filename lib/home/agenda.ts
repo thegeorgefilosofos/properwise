@@ -37,6 +37,7 @@ import { instalmentDates } from '../core/monthStep';
 import { grDate } from '../core/format';
 import type { EventDraft } from '../data/calendar';
 import { buildBookingEvents, type StayInput } from '../calendar/bookingEvents';
+import { expandRecurring } from '../calendar/recurrence';
 
 export type AgendaOrigin = 'obligation' | 'insight' | 'setup';
 
@@ -564,7 +565,11 @@ export function sourceTag(source: string | null | undefined): SourceTag | null {
   return null;
 }
 
-export type DerivedEvent = EventDraft & { source: string; tag: SourceTag };
+export type DerivedEvent = EventDraft & {
+  source: string; tag: SourceTag;
+  /** Η σειρά που, αν καλύπτει την ίδια ημέρα, είναι ήδη αυτό το γεγονός (εκπρόθεσμο ενοίκιο → `tenant:<id>:rent_due`). */
+  series?: string;
+};
 
 export interface DerivedInput {
   /** Σήμερα, Αθήνα, «YYYY-MM-DD». */
@@ -627,10 +632,9 @@ export function derivedDeadlines(input: DerivedInput): DerivedEvent[] {
   if (!ISO_DAY.test(today)) return [];
   const out: DerivedEvent[] = [];
 
-  // ── Φόροι: Η ΙΔΙΑ ΣΥΝΑΡΤΗΣΗ ΜΕ ΤΟΝ ΣΥΓΧΡΟΝΙΣΜΟ (αξιολόγηση #747) ─────────
-  // Με το `upcomingTaxObligations` χωρίς τις δόσεις του εκκαθαριστικού, ένας
-  // ΕΝΦΙΑ σε τρεις δόσεις έβγαζε στο ημερολόγιο και την 4η ως την 12η: δόσεις
-  // που δεν υπάρχουν. Το `taxEventsToWrite` είναι αυτό που γράφει ο
+  // ── Φόροι: Η ΙΔΙΑ ΣΥΝΑΡΤΗΣΗ ΜΕ ΤΟΝ ΣΥΓΧΡΟΝΙΣΜΟ (αξιολόγηση PR 747) ─────────
+  // Χωρίς τις δόσεις του εκκαθαριστικού, ένας ΕΝΦΙΑ σε τρεις δόσεις έβγαζε στο
+  // ημερολόγιο και την 4η ως την 12η: δόσεις που δεν υπάρχουν. Το `taxEventsToWrite` είναι αυτό που γράφει ο
   // συγχρονισμός, με τα ίδια δεδομένα· δίνει και τα ποσά των δόσεων ΕΝΦΙΑ.
   const tx = input.tax ?? {};
   for (const d of taxEventsToWrite(today, input.profile, tx.stored ?? [],
@@ -671,6 +675,7 @@ export function derivedDeadlines(input: DerivedInput): DerivedEvent[] {
     const period = r.period_month ? `Ενοίκιο ${monthGen(r.period_month - 1)}` : 'Ενοίκιο';
     out.push({
       source: `rent_payment:${r.id}`, tag: 'lease', category: 'financial',
+      ...(r.tenant_id ? { series: `tenant:${r.tenant_id}:rent_due` } : {}),
       title: who ? `${period}, ${who}` : period, event_date: due,
       amount: Number(r.amount), priority: 'high', status: 'pending', notes: null,
     });
@@ -731,10 +736,25 @@ export function dedupeKey(source: string | null | undefined, date: string): stri
 }
 
 /** Τα αποθηκευμένα πρώτα· τα παράγωγα μόνο όπου δεν υπάρχει ήδη γεγονός. */
-export function mergeDerived<S extends { source?: string | null; event_date: string; title: string; recurring?: boolean | null }>(
+type MergeRow = {
+  id?: string; source?: string | null; event_date: string; title: string; status?: string | null;
+  recurring?: boolean | null; recurring_interval?: string | null; recurrence_until?: string | null;
+  recurrence_count?: number | null; recurrence_exdates?: unknown;
+};
+/** Αν κάποια από τις σειρές πέφτει μέσα στο [from, to], με τις εξαιρέσεις και τη λήξη της. */
+function seriesHits(rows: readonly MergeRow[], from: string, to: string): boolean {
+  const live = rows.filter(r => r.status !== 'cancelled').map((r, i) => ({ ...r, id: r.id ?? `m${i}` }));
+  return expandRecurring(live, from, to).length > 0;
+}
+const monthEnd = (day: string) => {
+  const y = +day.slice(0, 4), m = +day.slice(5, 7);
+  return `${day.slice(0, 7)}-${pad2(new Date(Date.UTC(y, m, 0)).getUTCDate())}`;
+};
+
+export function mergeDerived<S extends MergeRow>(
   stored: readonly S[], derived: readonly DerivedEvent[],
 ): (S | (DerivedEvent & { _derived: true }))[] {
-  // ΜΙΑ ΗΜΕΡΑ ΤΗΣ ΣΕΙΡΑΣ ΔΕΝ ΕΙΝΑΙ Η ΣΕΙΡΑ (αξιολόγηση #747). Μια πληρωμένη
+  // ΜΙΑ ΗΜΕΡΑ ΤΗΣ ΣΕΙΡΑΣ ΔΕΝ ΕΙΝΑΙ Η ΣΕΙΡΑ (αξιολόγηση PR 747). Μια πληρωμένη
   // ημέρα ενοικίου γραμμένη με το κλειδί της σειράς έσβηνε όλους τους
   // επόμενους μήνες. Τη σειρά την αντικαθιστά μόνο αποθηκευμένη ΣΕΙΡΑ· μια
   // μεμονωμένη ημέρα την εξαιρεί από τη σειρά.
@@ -750,17 +770,32 @@ export function mergeDerived<S extends { source?: string | null; event_date: str
     keys.add(dedupeKey(e.source, e.event_date));
   }
   // Ο λογαριασμός που ο παλιός συγχρονισμός έγραψε ως σειρά «bills» (με
-  // μετακινημένη ημέρα) ταυτίζεται με τον τίτλο του, όποια κι αν είναι η ημέρα.
-  const billTitles = new Set(stored.filter(e => e.source === 'bills').map(e => e.title.trim().toLowerCase()));
+  // μετακινημένη ημέρα) ταυτίζεται με τον τίτλο του, ΑΝ η σειρά έχει εμφάνιση
+  // στον μήνα του λογαριασμού. Μια παλιά γραμμή με το ίδιο όνομα δεν κρύβει
+  // τους πραγματικούς λογαριασμούς των επόμενων μηνών (επαναξιολόγηση PR 747).
+  const billRows = (title: string) => stored.filter(e => e.source === 'bills' && e.title.trim().toLowerCase() === title);
+  const sameBill = (d: DerivedEvent) => {
+    const rows = billRows(d.title.trim().toLowerCase());
+    return rows.length > 0 && seriesHits(rows, `${d.event_date.slice(0, 7)}-01`, monthEnd(d.event_date));
+  };
   const dayTitle = new Set(stored.map(e => `${e.event_date.slice(0, 10)}|${e.title.trim().toLowerCase()}`));
-  const extra = derived
+  const kept = derived
     .filter(d => !keys.has(dedupeKey(d.source, d.event_date))
       && !dayTitle.has(`${d.event_date}|${d.title.trim().toLowerCase()}`)
-      && !(d.source.startsWith('bill:') && billTitles.has(d.title.trim().toLowerCase())))
+      && !(d.source.startsWith('bill:') && sameBill(d)))
     .map(d => {
       const ex = oneOffDays.get(d.source);
       return { ...d, ...(ex ? { recurrence_exdates: [...(d.recurrence_exdates ?? []), ...ex] } : {}), _derived: true as const };
     });
+  // ΤΟ ΙΔΙΟ ΕΝΟΙΚΙΟ ΜΙΑ ΦΟΡΑ (επαναξιολόγηση PR 747). Η εκπρόθεσμη περίοδος
+  // είναι ήδη η εμφάνιση της σειράς του ενοικιαστή στην ίδια ημέρα: η σειρά τη
+  // δείχνει ως εκπρόθεσμη (απλήρωτη, με ημέρα που πέρασε). Μένει μόνη της μόνο
+  // όταν καμία σειρά, αποθηκευμένη ή παράγωγη, δεν καλύπτει την ημέρα.
+  const covering = (key: string): MergeRow[] => [
+    ...stored.filter(e => e.source === key && e.recurring),
+    ...kept.filter(e => e.source === key && e.recurring),
+  ];
+  const extra = kept.filter(d => !(d.series && seriesHits(covering(d.series), d.event_date, d.event_date)));
   return [...stored, ...extra];
 }
 

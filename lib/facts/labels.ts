@@ -227,3 +227,14 @@ export function instalmentTitle(name: string, no: number, count: number): string
   if (no === count) return `${name}, ${no}η και τελευταία δόση`;
   return `${name}, ${no}η δόση`;
 }
+
+/**
+ * Η ΚΟΡΥΦΗ ΤΗΣ ΕΠΙΣΚΟΠΗΣΗΣ (επαναξιολόγηση PR 747). Το νούμερο αφαιρεί από το
+ * ενοίκιο του έτους τις δαπάνες ΚΑΙ το εκτιμώμενο μερίδιο φόρου, άρα είναι
+ * «μετά τον φόρο»· και είναι εκτίμηση ολόκληρου του έτους, όχι όσα μπήκαν ως
+ * σήμερα. Μία ετικέτα, ίδια στα ελληνικά και στα αγγλικά.
+ */
+export const NET_HERO_LABEL = {
+  el: (year: number) => `Καθαρό μετά τον φόρο ${year} (εκτίμηση έτους)`,
+  en: (year: number) => `Net after tax ${year} (full-year estimate)`,
+} as const;
