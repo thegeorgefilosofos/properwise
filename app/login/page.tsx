@@ -10,7 +10,6 @@ import Link from 'next/link'
 import AlreadySignedIn from '../AlreadySignedIn'
 import PasswordEye from '../PasswordEye'
 import GoogleButton, { useEmailFirst } from '../GoogleButton'
-import { BackLink } from '../BackLink'
 import { IDENTITY } from '@/lib/legal/identity';
 import { continuation, carried } from '@/lib/auth/continuation';
 import type { Locale } from '@/lib/i18n/locale';
@@ -63,7 +62,7 @@ async function failed(what: string, e: unknown): Promise<string> {
 /** Η ανταλλαγή του διακριτικού απέτυχε και μας έστειλε εδώ. */
 // Η ετικέτα του κουμπιού επαναποστολής: τη δείχνει η οδηγία του σφάλματος
 // επιβεβαίωσης («Ξαναστείλε το email επιβεβαίωσης»), άρα ζει σε μία σταθερά.
-const RESEND_LABEL = 'Ξαναστείλε το email επιβεβαίωσης'
+const RESEND_LABEL = 'Νέο email επιβεβαίωσης'
 
 const failedConfirm = () => {
   try { return new URLSearchParams(window.location.search).get('confirm') === 'failed' }
@@ -190,7 +189,7 @@ export default function LoginPage() {
       // κωδικού (PKCE) θέλει το ίδιο πρόγραμμα. Το μήνυμα έλεγε «δεν ισχύει πια»
       // και έστελνε σε επαναποστολή άνθρωπο που μπορούσε απλώς να συνδεθεί.
       if (failedConfirm()) {
-        setError(L ? L.confirmFailed : 'Αν άνοιξες τον σύνδεσμο σε άλλη συσκευή ή άλλο πρόγραμμα περιήγησης, το email σου είναι συνήθως ήδη επιβεβαιωμένο: απλώς συνδέσου. Αλλιώς γράψε το email σου και πάτησε «Ξαναστείλε το email επιβεβαίωσης».')
+        setError(L ? L.confirmFailed : 'Αν ο σύνδεσμος άνοιξε σε άλλη συσκευή ή άλλο πρόγραμμα περιήγησης, το email είναι συνήθως ήδη επιβεβαιωμένο και αρκεί η σύνδεση. Αλλιώς χρειάζεται το email του λογαριασμού και το «Νέο email επιβεβαίωσης».')
         setUnconfirmed(true)
       }
     }
@@ -291,7 +290,7 @@ export default function LoginPage() {
   /** Νέος σύνδεσμος επιβεβαίωσης, με την ίδια επιστροφή που δίνει η εγγραφή. */
   async function resendConfirmation() {
     if (!email.trim()) {
-      setError(L ? L.needEmail : 'Γράψε πρώτα το email του λογαριασμού σου.')
+      setError(L ? L.needEmail : 'Χρειάζεται πρώτα το email του λογαριασμού.')
       document.getElementById('login-email')?.focus()
       return
     }
@@ -316,7 +315,7 @@ export default function LoginPage() {
   const field: React.CSSProperties = {
     width: '100%', boxSizing: 'border-box',
     background: 'var(--bg-surface)', border: '1px solid var(--border-default)',
-    borderRadius: T.radius.btn, padding: '10px 16px', minHeight: T.h.lg,
+    borderRadius: T.radius.btn, padding: '10px 16px', minHeight: 44,
     color: 'var(--text-primary)', fontSize: 14,
     fontFamily: 'inherit', transition: 'border-color .15s',
   }
@@ -353,14 +352,13 @@ export default function LoginPage() {
         {/* ΣΕ ΚΙΝΗΤΟ ΔΕΝ ΥΠΗΡΧΕ ΚΑΝΕΝΑΣ ΔΡΟΜΟΣ ΠΙΣΩ. Το λογότυπο ζει στο
             αριστερό πάνελ, που κρύβεται κάτω από τις 900 και δεν ήταν καν
             σύνδεσμος. Όποιος άνοιγε τη Σύνδεση από την αρχική έμενε εκεί. */}
-        <BackLink home locale={locale} />
         <h1 className="af-c" style={{ fontSize: 28, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.035em', margin: '0 0 6px' }}>
           {factorId ? (L ? L.mfaTitle : 'Επαλήθευση δύο βημάτων') : (L ? L.title : 'Σύνδεση')}
         </h1>
         <p className="af-c" style={{ fontSize: 14, color: 'var(--text-secondary)', margin: '0 0 24px', lineHeight: 1.5 }}>
           {factorId ? MFA_SAY.ask : (<>
-            {L ? L.noAccount : 'Δεν έχεις λογαριασμό;'}{' '}
-            <Link href={`${localHref(locale, '/signup')}${carry}`} className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}>{L ? L.create : 'Δημιούργησε λογαριασμό'}</Link>
+            {L ? L.noAccount : 'Νέος χρήστης;'}{' '}
+            <Link href={`${localHref(locale, '/signup')}${carry}`} className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}>{L ? L.create : 'Δημιουργία λογαριασμού'}</Link>
           </>)}
         </p>
 
@@ -403,10 +401,10 @@ export default function LoginPage() {
                 στόχος έβγαινε 43,99 και ο σαρωτής αφής τον έκοβε. */}
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
               <label htmlFor="login-password" className="po-field-label" style={{ marginBottom: 0 }}>{A ? A.password : 'Κωδικός'}</label>
-              <Link href={localHref(locale, '/reset-password')} className="lp-link po-tap-inline" style={{ fontSize: 13, lineHeight: '18px', color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>{L ? L.forgot : 'Ξέχασες τον κωδικό;'}</Link>
+              <Link href={localHref(locale, '/reset-password')} className="lp-link po-tap-inline" style={{ fontSize: 13, lineHeight: '18px', color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>{L ? L.forgot : 'Επαναφορά κωδικού'}</Link>
             </div>
             <div style={{ position: 'relative' }}>
-              <input id="login-password" name="password" autoComplete="current-password" type={show ? 'text' : 'password'} value={password} required onChange={e => setPassword(e.target.value)} placeholder={A ? A.passwordPlaceholder : 'Ο κωδικός σου'} style={{ ...field, paddingRight: 48 }}
+              <input id="login-password" name="password" autoComplete="current-password" type={show ? 'text' : 'password'} value={password} required onChange={e => setPassword(e.target.value)} placeholder={A ? A.passwordPlaceholder : 'Κωδικός πρόσβασης'} style={{ ...field, paddingRight: 48 }}
                 onFocus={e => e.currentTarget.style.borderColor = 'var(--accent)'}
                 onBlur={e => e.currentTarget.style.borderColor = 'var(--border-default)'} />
               <PasswordEye show={show} onToggle={() => setShow(s => !s)} />
@@ -424,7 +422,7 @@ export default function LoginPage() {
           )}
           {!factorId && resent && (
             <p role="status" style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: 'var(--text-secondary)' }}>
-              {L ? L.resent(email.trim())[0] : 'Σου στείλαμε νέο σύνδεσμο επιβεβαίωσης στο '}<strong style={{ color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>{email.trim()}</strong>{L ? L.resent(email.trim())[2] : '. Δες και τον φάκελο ανεπιθύμητων.'}
+              {L ? L.resent(email.trim())[0] : 'Στάλθηκε νέος σύνδεσμος επιβεβαίωσης στο '}<strong style={{ color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>{email.trim()}</strong>{L ? L.resent(email.trim())[2] : '. Μπορεί να βρίσκεται στον φάκελο ανεπιθύμητων.'}
             </p>
           )}
 
@@ -465,8 +463,8 @@ export default function LoginPage() {
              στήλη, όπως κάθε άλλο στοιχείο της· ήταν το μόνο κεντραρισμένο. */
           <div style={{ marginTop: 24, paddingTop: 20, borderTop: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 16 }}>
             <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6, margin: 0 }}>
-              <span style={{ display: 'block' }}>{L ? L.noDevice : 'Δεν έχεις πρόσβαση στην εφαρμογή επαλήθευσης;'}</span>
-              <a href={`mailto:${IDENTITY.supportEmail}?subject=${encodeURIComponent(L ? L.noDeviceSubject : 'Επαναφορά δεύτερου βήματος')}`} className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600, display: 'inline-block' }}>{L ? L.noDeviceLink : 'Γράψε μας από το email του λογαριασμού σου'}</a>
+              <span style={{ display: 'block' }}>{L ? L.noDevice : 'Χωρίς πρόσβαση στην εφαρμογή επαλήθευσης;'}</span>
+              <a href={`mailto:${IDENTITY.supportEmail}?subject=${encodeURIComponent(L ? L.noDeviceSubject : 'Επαναφορά δεύτερου βήματος')}`} className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600, display: 'inline-block' }}>{L ? L.noDeviceLink : 'Μήνυμα από το email του λογαριασμού'}</a>
             </p>
             <LinkBtn tone="quiet" onClick={signOut} disabled={signingOut}>
               {signingOut ? (L ? L.signingOut : 'Αποσύνδεση…') : (L ? L.signOut : 'Αποσύνδεση')}

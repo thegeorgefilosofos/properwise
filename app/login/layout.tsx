@@ -15,7 +15,7 @@ import AuthFrame from '../AuthFrame';
 export const metadata: Metadata = {
   ...publicMetadata({
     title: 'Σύνδεση · PROPERWISE',
-    description: 'Σύνδεση στον λογαριασμό σου στο PROPERWISE, με email ή με Google.',
+    description: 'Σύνδεση στον λογαριασμό PROPERWISE με email ή με Google, για ακίνητα, φόρους και προθεσμίες.',
     url: siteUrl('/login'),
   }),
   robots: { index: false, follow: true },

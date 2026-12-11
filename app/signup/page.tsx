@@ -13,7 +13,6 @@ import AlreadySignedIn from '../AlreadySignedIn'
 import PasswordEye from '../PasswordEye'
 import GoogleButton, { useEmailFirst } from '../GoogleButton'
 import { countSignupStep } from '@/lib/analytics/signupFunnel'
-import { BackLink } from '../BackLink'
 import MailSent from '../MailSent'
 import { emailProblem, suggestEmail, EMAIL_MSG } from '@/lib/auth/emailCheck'
 import { checkPassword, PASSWORD_MIN_HINT, PASSWORD_MIN_LABEL, PASSWORD_MIN_LENGTH, PASSWORD_MSG } from '@/lib/auth/password'
@@ -29,7 +28,8 @@ import { fe } from '@/lib/core/format';
 import { isReferralCode } from '@/lib/referral/code';
 import { oauthPatch, signupData } from '@/lib/auth/signupConsent'
 import { applyNews, newsParam, pendingNews, type NewsChoice } from '@/lib/auth/signupNews'
-import { usePlanTerms, useTrialBadge, useSurveyBadge, useSignupCta } from './PlanTerms'
+import { usePlanTerms, useSurveyBadge, useSignupCta } from './PlanTerms'
+import { SIGNUP_VALUE } from '../trustLine'
 import { isSurveyCode, SURVEY_CODE_PARAM } from '@/lib/erevna/code'
 import { localeOfPath, metaLocale, LOCALE_META_KEY, type Locale } from '@/lib/i18n/locale'
 import { useCaptcha } from '../useCaptcha'
@@ -183,7 +183,6 @@ export default function SignupPage() {
   const PW_MSG = A ? { leaked: A.pw.leaked, weak: A.pw.weak, common: A.pw.common } : PASSWORD_MSG
   // Από το billingWords, στον διακομιστή (layout.tsx): `null` όσο το ταμείο χρεώνει.
   const planTerms = usePlanTerms()
-  const trialBadge = useTrialBadge()
   const surveyBadge = useSurveyBadge()
   // ── ΙΔΙΟΚΤΗΤΗΣ Ή ΓΡΑΦΕΙΟ ───────────────────────────────────────────────
   // Ο τύπος του λογαριασμού ορίζεται εδώ και δεν αλλάζει: ο λογαριασμός
@@ -234,7 +233,10 @@ export default function SignupPage() {
   // εξαργυρώνει η βάση, μία φορά, σε νέο λογαριασμό (20261206120000).
   const surveyRaw = new URLSearchParams(query).get(SURVEY_CODE_PARAM)
   const surveyCode = isSurveyCode(surveyRaw) ? surveyRaw : ''
-  const eyebrow = surveyCode && !A && surveyBadge ? surveyBadge : trialBadge
+  // Η ΔΟΚΙΜΗ ΔΕΝ ΓΡΑΦΕΤΑΙ ΠΙΑ ΠΑΝΩ ΑΠΟ ΤΟΝ ΤΙΤΛΟ (απόφαση ιδιοκτήτη, 10/12/2026):
+  // λέγεται μόνο στις τιμές και δίπλα στο κουμπί «Ξεκίνα χωρίς συνδρομή» διάβαζε σαν
+  // αντίφαση. Μένει μόνο το σήμα της έρευνας, που εξηγεί γιατί ήρθε ο επισκέπτης.
+  const eyebrow = surveyCode && !A && surveyBadge ? surveyBadge : null
   // ΤΟ ΠΑΚΕΤΟ ΠΟΥ ΔΙΑΛΕΞΕ Ο ΕΠΙΣΚΕΠΤΗΣ ΣΤΟΝ ΤΙΜΟΚΑΤΑΛΟΓΟ. Φτάνει ως `?plan=`
   // από την κάρτα που πάτησε. Χωρίς αυτό, η μόνη απόφαση που πήρε στην αρχική
   // σελίδα χανόταν στη μετάβαση και η εγγραφή ξεκινούσε σαν να μην είχε
@@ -269,7 +271,7 @@ export default function SignupPage() {
   const pw = checkPassword(password)
   const trans = (m: string) =>
     /already registered|already exists/i.test(m) ? (S ? S.exists : 'Υπάρχει ήδη λογαριασμός με αυτό το email.')
-    : /weak|at least|6 char/i.test(m) ? (S ? S.weak : `Ο κωδικός είναι πολύ αδύναμος. Χρησιμοποίησε ${PASSWORD_MIN_LABEL.toLowerCase()}.`)
+    : /weak|at least|6 char/i.test(m) ? (S ? S.weak : `Ο κωδικός είναι πολύ αδύναμος. Χρειάζονται ${PASSWORD_MIN_LABEL.toLowerCase()}.`)
     : /rate limit|too many/i.test(m) ? (S ? S.tooMany : SAY.tooManyTries)
     : /valid email/i.test(m) ? (S ? S.invalidEmail : 'Το email δεν φαίνεται έγκυρο.')
     : m
@@ -515,7 +517,7 @@ export default function SignupPage() {
       return
     }
     if (firm && (!firmName.trim() || !(await import('@/lib/core/greek')).isValidAfm(firmAfm))) {
-      setError(!firmName.trim() ? 'Γράψε την επωνυμία του γραφείου.' : 'Ο ΑΦΜ του γραφείου δεν περνά τον έλεγχο ψηφίου.')
+      setError(!firmName.trim() ? 'Χρειάζεται η επωνυμία του γραφείου.' : 'Ο ΑΦΜ του γραφείου δεν περνά τον έλεγχο ψηφίου.')
       countSignupStep('invalid')
       return
     }
@@ -589,7 +591,7 @@ export default function SignupPage() {
   const field: React.CSSProperties = {
     width: '100%', boxSizing: 'border-box',
     background: 'var(--bg-surface)', border: '1px solid var(--border-default)',
-    borderRadius: T.radius.btn, padding: '10px 16px', minHeight: T.h.lg, color: 'var(--text-primary)',
+    borderRadius: T.radius.btn, padding: '10px 16px', minHeight: 44, color: 'var(--text-primary)',
     fontSize: 14, fontFamily: 'inherit', transition: 'border-color .15s',
   }
   // Το κείμενο αποδοχής και οι δύο σύνδεσμοί του, ίδια και στα δύο πλαίσια.
@@ -641,14 +643,15 @@ export default function SignupPage() {
   // Τα κουτιά των ενημερωτικών, με το ίδιο ιδίωμα αφής με το πρώτο. Δύο, ένα
   // για κάθε σκοπό, ατσεκάριστα και προαιρετικά: η εγγραφή προχωρά ό,τι κι
   // αν διαλέξεις (νομικός έλεγχος 09/11/2026, Π-5).
+  // ΟΛΗ Η ΕΤΙΚΕΤΑ ΠΑΤΙΕΤΑΙ (10/12/2026): ένα <label> με το κουτί και το κείμενο,
+  // ύψος τουλάχιστον 44. Ήταν τετράγωνο 18 με ζώνη 44 και χωριστό κείμενο.
+  // Τα κουτιά μένουν δύο, ένα για κάθε σκοπό (νομικός έλεγχος Π-5).
   const newsBox = (id: string, key: keyof NewsChoice, text: string) => (
-    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, paddingBottom: CONSENT_TAP_ROOM }}>
-      <label htmlFor={id} style={{ ...TAP, margin: -14 }}>
-        <input id={id} type="checkbox" checked={news[key]} onChange={e => { const on = e.target.checked; setNews(n => ({ ...n, [key]: on })) }}
-          className="po-check" />
-      </label>
-      <label htmlFor={id} style={consentText}>{text}</label>
-    </div>
+    <label htmlFor={id} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, minHeight: 44, cursor: 'pointer' }}>
+      <input id={id} type="checkbox" checked={news[key]} onChange={e => { const on = e.target.checked; setNews(n => ({ ...n, [key]: on })) }}
+        className="po-check" style={{ marginTop: 2, flex: 'none' }} />
+      <span style={consentText}>{text}</span>
+    </label>
   )
   const newsRow = (id: string) => (
     <>
@@ -673,10 +676,10 @@ export default function SignupPage() {
   const emailHint = emailTouched && !emailIssue ? suggestEmail(email) : null
   const why = loading ? ''
     : emailIssue ? emailMsg
-    : leaked ? (S ? S.whyLeaked : 'Ο κωδικός βρίσκεται σε γνωστή διαρροή. Διάλεξε άλλον.')
+    : leaked ? (S ? S.whyLeaked : 'Ο κωδικός βρίσκεται σε γνωστή διαρροή. Χρειάζεται άλλος.')
     // Με άδειο πεδίο δεν λέγεται «δεν πληροί» (02.10.2026): ο αναγνώστης οθόνης
     // το ανακοίνωνε πριν γραφτεί ούτε ένας χαρακτήρας. Λέγεται τι λείπει.
-    : !pw.ok ? (password ? (S ? S.whyWeak : 'Ο κωδικός δεν πληροί ακόμη τις προϋποθέσεις.') : (S ? S.whyEmpty : 'Γράψε κωδικό για να συνεχίσεις.'))
+    : !pw.ok ? (password ? (S ? S.whyWeak : 'Ο κωδικός δεν πληροί ακόμη τις προϋποθέσεις.') : (S ? S.whyEmpty : 'Χρειάζεται κωδικός.'))
     : ''
 
   return (
@@ -695,10 +698,9 @@ export default function SignupPage() {
                   Δεν είναι όμως δρόμος πίσω στην ΑΡΧΙΚΗ: όποιος μπήκε με
                   Google μόνο και μόνο για να δει τι είναι αυτό, χρειάζεται
                   έξοδο που δεν του ζητά να αποφασίσει τίποτα. */}
-              <BackLink home locale={locale} />
               <h1 className="af-c" style={{ fontSize: 28, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.035em', margin: '0 0 8px' }}>{S ? S.oneMore : 'Ένα βήμα ακόμη'}</h1>
               <p className="af-c" style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '0 0 20px' }}>
-                {S ? S.oauthConsent[0] : 'Πριν συνεχίσεις με το '}<strong style={{ color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>{needsConsent}</strong>{S ? S.oauthConsent[1] : ', χρειάζεται να αποδεχτείς τους Όρους χρήσης και να διαβάσεις την Πολιτική απορρήτου.'}
+                {S ? S.oauthConsent[0] : 'Πριν από τη συνέχεια με το '}<strong style={{ color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>{needsConsent}</strong>{S ? S.oauthConsent[1] : ', χρειάζεται αποδοχή των Όρων χρήσης και ανάγνωση της Πολιτικής απορρήτου.'}
               </p>
               {/* ΤΟ ΙΔΙΟ ΠΛΑΙΣΙΟ, ΜΕ ΤΟ ΙΔΙΟ ΙΔΙΩΜΑ. Εδώ το τετράγωνο ήταν γυμνό
                   16 × 16, ενώ το αδελφό του παρακάτω έχει ετικέτα 44 × 44 γύρω
@@ -719,7 +721,7 @@ export default function SignupPage() {
               </div>
               {consentTouched && !consent && (
                 <p role="alert" style={{ fontSize: 12, color: 'var(--negative-on-container)', margin: '0 0 12px', lineHeight: 1.5 }}>
-                  {S ? S.consentNeeded : 'Χρειάζεται να αποδεχτείς τους Όρους χρήσης για να συνεχίσεις.'}
+                  {S ? S.consentNeeded : 'Χρειάζεται αποδοχή των Όρων χρήσης για τη συνέχεια.'}
                 </p>
               )}
               {newsRow('su-news-oauth')}
@@ -737,7 +739,7 @@ export default function SignupPage() {
               </div>
               {freshAccount && (
                 <p style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.5, margin: '10px 0 0' }}>
-                  {S ? S.freshDeleted : 'Αν ακυρώσεις, ο λογαριασμός που μόλις δημιουργήθηκε διαγράφεται.'}
+                  {S ? S.freshDeleted : 'Με την ακύρωση ο λογαριασμός που μόλις δημιουργήθηκε διαγράφεται.'}
                 </p>
               )}
             </div>
@@ -756,17 +758,16 @@ export default function SignupPage() {
                   ταυτότητας απαντά «επιτυχία» και για διεύθυνση που έχει ήδη
                   λογαριασμό, χωρίς να στείλει τίποτα· γι' αυτό λέγονται και οι
                   δύο δρόμοι. Και η «συνδρομή» λέγεται μόνο όσο το ταμείο χρεώνει. */}
-              <BackLink home locale={locale} />
               <MailSent
-                title={S ? S.mailTitle : 'Άνοιξε το email σου'}
+                title={S ? S.mailTitle : 'Ο σύνδεσμος είναι στο email'}
                 email={email.trim()}
-                body={S ? <>{S.mailBody(!!chosenPlan && !planTerms)[0]}<Link href={`${localHref(locale, '/login')}${carried(query)}`} className="lp-link po-tap-inline" style={consentLink}>{S.mailBody(false)[1]}</Link>{S.mailBody(false)[2]}</> : <>Αν δεν υπάρχει ήδη λογαριασμός με αυτή τη διεύθυνση, σου στείλαμε σύνδεσμο επιβεβαίωσης. Πάτησέ τον για να μπεις{chosenPlan && !planTerms ? ' και να ολοκληρώσεις τη συνδρομή σου' : ''}. Αν υπάρχει ήδη, <Link href={`/login${carried(query)}`} className="lp-link po-tap-inline" style={consentLink}>συνδέσου</Link>. Δες και τον φάκελο με <span style={{ whiteSpace: 'nowrap' }}>τα ανεπιθύμητα.</span></>}
+                body={S ? <>{S.mailBody(!!chosenPlan && !planTerms)[0]}<Link href={`${localHref(locale, '/login')}${carried(query)}`} className="lp-link po-tap-inline" style={consentLink}>{S.mailBody(false)[1]}</Link>{S.mailBody(false)[2]}</> : <>Αν δεν υπάρχει ήδη λογαριασμός με αυτή τη διεύθυνση, στάλθηκε σύνδεσμος επιβεβαίωσης. Ο σύνδεσμος ανοίγει τον λογαριασμό{chosenPlan && !planTerms ? ' και ολοκληρώνει τη συνδρομή' : ''}. Αν υπάρχει ήδη, <Link href={`/login${carried(query)}`} className="lp-link po-tap-inline" style={consentLink}>σύνδεση</Link>. Μπορεί να βρίσκεται και στον φάκελο με <span style={{ whiteSpace: 'nowrap' }}>τα ανεπιθύμητα.</span></>}
                 action={
                   /* Η σβηστή όψη μετά την αποστολή είναι το disabled του .po-btn. */
                   <>
                     {captcha.slot}
                     <Btn variant="primary" field onClick={resend} disabled={resent}>
-                      {resent ? (S ? S.resent : 'Το ξαναστείλαμε') : (S ? S.resend : 'Ξαναστείλε το email')}
+                      {resent ? (S ? S.resent : 'Το ξαναστείλαμε') : (S ? S.resend : 'Νέα αποστολή')}
                     </Btn>
                     {/* Η αποτυχία κάθεται ΚΑΤΩ από το κουμπί που την προκάλεσε, με
                         το κουμπί ακόμη πατήσιμο. */}
@@ -777,7 +778,7 @@ export default function SignupPage() {
                 }
                 footer={<>
                   {S ? S.wrongAddress : 'Λάθος διεύθυνση;'}{' '}
-                  <LinkBtn onClick={() => { setDone(false); setResent(false); setResendErr(''); }}>{S ? S.other : 'Γράψε άλλη'}</LinkBtn>
+                  <LinkBtn onClick={() => { setDone(false); setResent(false); setResendErr(''); }}>{S ? S.other : 'Άλλη διεύθυνση'}</LinkBtn>
                   {' · '}
                   <Link href={`${localHref(locale, '/login')}${carried(query)}`} className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>{S ? S.login : 'Σύνδεση'}</Link>
                 </>}
@@ -788,7 +789,6 @@ export default function SignupPage() {
               {/* ΣΕ ΚΙΝΗΤΟ ΔΕΝ ΥΠΗΡΧΕ ΚΑΝΕΝΑΣ ΔΡΟΜΟΣ ΠΙΣΩ. Το λογότυπο ζει στο
                   αριστερό πάνελ, που κρύβεται κάτω από τις 900 και δεν ήταν καν
                   σύνδεσμος. */}
-              <BackLink home locale={locale} />
               {/* Η ΔΟΚΙΜΗ ΕΙΝΑΙ ΠΡΟΣΦΩΝΗΣΗ ΠΑΝΩ ΑΠΟ ΤΟΝ ΤΙΤΛΟ (01.10.2026). Ως σήμα
                   δίπλα στον τίτλο δεν χωρούσε στη στήλη των 400 και κατέβαινε
                   μόνο του σε δική του σειρά, ανάμεσα στον τίτλο και στο «Έχεις
@@ -802,7 +802,7 @@ export default function SignupPage() {
               {!chosenPlan && !firm && eyebrow && <div className="lp-eyebrow af-c" style={{ marginBottom: 10 }}>{eyebrow}</div>}
               <h1 className="af-c" style={{ fontSize: 28, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.035em', lineHeight: 1.2, margin: '0 0 8px' }}>{S ? S.title : 'Δημιουργία λογαριασμού'}</h1>
               <p className="af-c" style={{ fontSize: 14, color: 'var(--text-secondary)', margin: '0 0 24px' }}>
-                {S ? S.haveAccount : 'Έχεις ήδη λογαριασμό;'}{' '}
+                {S ? S.haveAccount : 'Υπάρχει ήδη λογαριασμός;'}{' '}
                 <Link href={`${localHref(locale, '/login')}${carried(query)}`} className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>{S ? S.login : 'Σύνδεση'}</Link>
               </p>
               {/* Η ΑΞΙΑ, ΣΕ ΜΙΑ ΓΡΑΜΜΗ (13.11.2026). Χωρίς αυτήν η σελίδα ζητούσε
@@ -811,7 +811,7 @@ export default function SignupPage() {
                   πάνελ· το πάνελ έφυγε (app/AuthFrame.tsx), οπότε φαίνεται σε
                   κάθε πλάτος. Όχι στο γραφείο: δεν καταχωρεί δικά του ακίνητα. */}
               {!firm && <p className="af-c" style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5, margin: '-12px 0 20px' }}>
-                {S ? S.value : 'Λογαριασμοί, μισθώσεις και προθεσμίες σε μία οθόνη.'}
+                {SIGNUP_VALUE[A ? 'en' : 'el']}
               </p>}
               {/* Η ΕΦΑΡΜΟΓΗ ΕΙΝΑΙ ΕΛΛΗΝΙΚΗ: η αγγλική εγγραφή το λέει πριν, ήσυχα. */}
               {S && <p className="af-c" style={{ fontSize: 13, color: 'var(--text-tertiary)', lineHeight: 1.5, margin: '-14px 0 24px' }}>{S.appLanguage}</p>}
@@ -848,7 +848,7 @@ export default function SignupPage() {
                       χωρίς. Ο κωδικός είναι PO με επτά λατινικά ή ψηφία: ο συλλαβισμός
                       δεν αγγίζει λατινικά, οπότε μένει ακέραιος. */}
                   <span className="po-just" style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-                    {S ? <>{S.referral(refCode.trim())[0]}<strong style={{ color: 'var(--text-primary)' }}>{refCode.trim()}</strong>{S.referral(refCode.trim())[2]}</> : hy(<>Ήρθες με πρόσκληση. Ο κωδικός <strong style={{ color: 'var(--text-primary)' }}>{refCode.trim()}</strong> καταγράφεται με την εγγραφή και μετράει σε εκείνον που σε κάλεσε. Η δοκιμή των {TRIAL_DAYS} ημερών είναι ίδια για όλους.</>)}
+                    {S ? <>{S.referral(refCode.trim())[0]}<strong style={{ color: 'var(--text-primary)' }}>{refCode.trim()}</strong>{S.referral(refCode.trim())[2]}</> : hy(<>Εγγραφή με πρόσκληση. Ο κωδικός <strong style={{ color: 'var(--text-primary)' }}>{refCode.trim()}</strong> καταγράφεται με την εγγραφή και μετράει σε όποιον έστειλε την πρόσκληση. Η δοκιμή των {TRIAL_DAYS} ημερών είναι ίδια για όλους.</>)}
                   </span>
                 </div>
               )}
@@ -948,7 +948,6 @@ export default function SignupPage() {
 
               {!emailFirst && !firm && <>
                 <GoogleButton onClick={signInWithGoogle} funnel />
-                {legalLine('14px 0 0')}
                 <OrDivider word={A ? A.or : undefined} />
               </>}
 
@@ -1071,12 +1070,15 @@ export default function SignupPage() {
                     Οι συγκαταθέσεις που ΔΕΝ είναι σύμβαση μένουν χωριστά κουτιά:
                     τα δύο ενημερωτικά (ατσεκάριστα) και οι όροι του γραφείου.
                     Η Πολιτική απορρήτου δεν «γίνεται αποδεκτή»: είναι ενημέρωση. */}
-                {(emailFirst || firm) && legalLine('4px 0 0')}
+                {firm && legalLine('4px 0 0')}
               </form>
               {emailFirst && !firm && <>
                 <OrDivider word={A ? A.or : undefined} />
                 <GoogleButton onClick={signInWithGoogle} funnel />
               </>}
+              {/* ΜΙΑ ΓΡΑΜΜΗ ΚΑΤΩ ΑΠΟ ΟΛΑ ΤΑ ΚΟΥΜΠΙΑ (10/12/2026): «Με την εγγραφή»
+                  καλύπτει και τη Google και το email, όποιο κι αν έρθει πρώτο. */}
+              {!firm && legalLine('16px 0 0')}
               {!A && !firm && (
                 <p className="af-c" style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '24px 0 0', lineHeight: 1.5 }}>
                   Λογιστής ή γραφείο;{' '}
