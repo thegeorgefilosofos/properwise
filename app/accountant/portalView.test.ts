@@ -3,7 +3,7 @@
 // Η ΟΘΟΝΗ ΤΟΥ ΠΕΛΑΤΗ ΣΤΗΝ ΠΥΛΗ: ό,τι υπολογιζόταν μέσα στο JSX βγαίνει εδώ και
 // δοκιμάζεται. Οι δαπάνες ανά κατηγορία (ήταν reduce μέσα στο map της σελίδας),
 // το ποσό όπως επικολλάται στο TAXISnet και οι στήλες του πίνακα ανά ακίνητο.
-import { expensesByCategory, taxisAmount, propertyRows, NO_CATEGORY } from './portalView';
+import { expensesByCategory, taxisAmount, propertyRows, afmChangedLine, NO_CATEGORY } from './portalView';
 import { propertyLines, statementTotals, type PortalProperty } from './statement';
 
 let pass = 0, fail = 0;
@@ -59,6 +59,12 @@ ok('το άθροισμα των γραμμών είναι τα σύνολα τ�
   && Math.abs(rows.reduce((s, r) => s + r.expenses, 0) - t.expenses) < 0.005);
 ok('ανείσπρακτα άγνωστα όταν η βάση δεν τα ξεχωρίζει',
   propertyRows(propertyLines([P({ rent_due: undefined, rent_collected: 500 })], 2026))[0].unpaid === null);
+
+// ── Η αλλαγή ΑΦΜ στη λίστα ──────────────────────────────────────────────────
+// Ηταν «άλλαξε το ΑΦΜ του σε 23/11/2026»: η ημερομηνία διαβαζόταν ως το νέο ΑΦΜ.
+ok('η ημερομηνία είναι πότε, όχι σε τι',
+  afmChangedLine('23/11/2026') === 'Ο πελάτης άλλαξε το ΑΦΜ του στις 23/11/2026. Για το myDATA χρειάζεται έλεγχος στο myAADE του γραφείου.');
+ok('χωρίς «σε» πριν από την ημερομηνία', !/ σε \d/.test(afmChangedLine('01/02/2026')));
 
 console.log(`portalView: ${pass} ✓ · ${fail} ✗`);
 if (fail) process.exit(1);

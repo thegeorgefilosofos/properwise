@@ -37,6 +37,7 @@ import FirmView from './FirmView';
 import SecondStep from './SecondStep';
 import RequestSheet, { type AskTarget } from './RequestSheet';
 import { PortalBar, PortalTitle, portalWrap } from '../Chrome';
+import { afmChangedLine } from '../portalView';
 import { InfoHint } from '@/app/dashboard/components/InfoHint';
 import { useAppEn } from '@/lib/i18n/appEn';
 
@@ -728,7 +729,7 @@ export default function AccountantWorkspace() {
           μέλη, μένει επιλογέας στην ίδια σειρά. Μόνο με δεύτερο μέλος. */}
       {team && (rows?.length ?? 0) > 0 && (
         <div className="po-noprint" role="group" aria-label={A ? A.filtersAria : 'Φίλτρα πελατών'} style={{ display: 'flex', alignItems: 'center', gap: T.sp.sm, flexWrap: 'wrap', marginBottom: T.sp.md }}>
-          <ChipToggle size="lg" on={scope === 'mine'} onClick={() => { setScope(scope === 'mine' ? 'all' : 'mine'); setPicked(new Set()); }}>{A ? A.mine : 'Δικοί μου'}</ChipToggle>
+          <ChipToggle size="lg" on={scope === 'mine'} onClick={() => { setScope(scope === 'mine' ? 'all' : 'mine'); setPicked(new Set()); }}>{A ? A.mine : 'Ανατεθειμένοι'}</ChipToggle>
           <ChipToggle size="lg" on={status === 'blocked'} onClick={() => { setStatus(status === 'blocked' ? 'all' : 'blocked'); setPicked(new Set()); }}>{A ? A.blocked : 'Με εκκρεμότητες'}</ChipToggle>
           <ChipToggle size="lg" on={status === 'ready'} onClick={() => { setStatus(status === 'ready' ? 'all' : 'ready'); setPicked(new Set()); }}>{A ? A.ready : 'Έτοιμοι'}</ChipToggle>
           {manager && (
@@ -878,7 +879,7 @@ export default function AccountantWorkspace() {
                     </p>
                     {afmChanged.has(c.ownerId) && (
                       <p style={{ ...metaLine, color: 'var(--warning-on-container)', fontWeight: 600 }}>
-                        {A ? A.afmChanged(afmChanged.get(c.ownerId) ?? '') : <>Ο πελάτης άλλαξε το ΑΦΜ του σε {afmChanged.get(c.ownerId)}. Για το myDATA χρειάζεται έλεγχος στο myAADE του γραφείου.</>}
+                        {A ? A.afmChanged(afmChanged.get(c.ownerId) ?? '') : afmChangedLine(afmChanged.get(c.ownerId) ?? '')}
                       </p>
                     )}
                     {/* ΠΟΤΕ ΚΙΝΗΘΗΚΕ ΤΕΛΕΥΤΑΙΑ ΦΟΡΑ. Δύο πελάτες με τα ίδια κενά

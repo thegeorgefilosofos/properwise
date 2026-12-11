@@ -57,7 +57,7 @@ ${/* ── ΤΟ ΠΑΡΑΘΥΡΟ ΤΟΥ ΠΑΡΑΔΕΙΓΜΑΤΟΣ: η πύλη
 .ac-wbar b { color: var(--text-primary); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .ac-wbody { padding: 20px 20px 18px; }
 .ac-client { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
-.ac-client h3 { margin: 0; font-size: 20px; line-height: 1.3; font-weight: 600; letter-spacing: -0.02em; color: var(--text-primary); }
+.ac-client-name { margin: 0; font-size: 20px; line-height: 1.3; font-weight: 600; letter-spacing: -0.02em; color: var(--text-primary); }
 .ac-chip { display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap;
   color: var(--text-primary); background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
 .ac-meta { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
@@ -118,14 +118,21 @@ ${/* ── ΓΡΑΜΜΕΣ ΕΤΙΚΕΤΑ-ΠΕΡΙΓΡΑΦΗ: τι έχει γί
 .ac-card .ac-rows > div { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 14px 0; }
 .ac-card .ac-rows > div:last-child { border-bottom: 0; }
 .ac-card .ac-rows dt, .ac-card .ac-rows dd { font-size: 15px; }
+.ac-card .ac-rows.ac-rows3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 32px; }
+.ac-card .ac-rows.ac-rows3 > div { border-bottom: 0; border-top: 1px solid var(--hm-hair); padding: 16px 0 0; }
+@media (max-width: 767px) { .ac-card .ac-rows.ac-rows3 { grid-template-columns: minmax(0, 1fr); } .ac-card .ac-rows.ac-rows3 > div { padding: 14px 0; } }
 .ac-price { margin: 8px 0 0; font-size: 15px; line-height: 1.6; color: var(--text-secondary); }
 .ac-price b { color: var(--text-primary); font-weight: 600; }
 
 ${/* ── ΤΟ ΚΛΕΙΣΙΜΟ ───────────────────────────────────────────────────────── */''}
 .ac-final { padding: clamp(28px, 4vw, 48px); border-radius: 20px; background: var(--bg-surface); box-shadow: inset 0 0 0 1px var(--hm-hair); }
 :root[data-pub="dark"] .ac-final { background: var(--bg-elevated); }
+.ac-final { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 48px; align-items: center; }
 .ac-final .ac-h2 { margin-bottom: 12px; }
-.ac-final .ac-ctas { margin-top: 24px; }
+.ac-final .ac-p { margin: 0; }
+.ac-final .ac-ctas { justify-content: flex-end; }
+.ac-final-mail { grid-column: 1 / -1; margin: 0; padding-top: 20px; border-top: 1px solid var(--hm-hair); max-width: none; }
+@media (max-width: 767px) { .ac-final { grid-template-columns: minmax(0, 1fr); } .ac-final .ac-ctas { justify-content: flex-start; } }
 .ac-faq { margin-top: var(--hm-sec); }
 `}</style>
   );

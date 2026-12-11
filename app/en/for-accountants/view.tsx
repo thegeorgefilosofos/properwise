@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import { T } from '@/components/tokens';
-import { fe, fpRate } from '@/lib/core/format';
+import { fpRate } from '@/lib/core/format';
 import { SITE, siteUrl, PRODUCT_NAME } from '@/lib/core/site';
 import { organizationNode, ORG_REF } from '@/lib/seo/organization';
 import { athensToday } from '@/lib/core/time';
 import { declarationYear } from '@/lib/core/declarationYear';
 import { IDENTITY } from '@/lib/legal/identity';
-import { billingWordsEn, freePlanPrice, PRICE_FROM_EN } from '@/lib/legal/billingWords';
+import { billingWordsEn, freePlanPrice, priceFromEn } from '@/lib/legal/billingWords';
 import { PLANS, TRIAL_DAYS } from '@/lib/billing/plans';
 import { FEATURE_MIN_PLAN } from '@/lib/billing/entitlements';
 import {
@@ -201,7 +201,7 @@ export default function Page() {
       h: 'What it costs',
       lines: [
         words.firmAccount,
-        <>The owner’s link is available from the <b style={{ color: 'var(--text-primary)', fontWeight: 600 }}>“{LINK_PLAN}”</b> plan{noSub ? ` (${noSub.line.toLowerCase()})` : ` (${PRICE_FROM_EN} ${fe(PLANS[LINK_PLAN_ID].priceMonthly)} a month)`}.</>,
+        <>The owner’s link is available from the <b style={{ color: 'var(--text-primary)', fontWeight: 600 }}>“{LINK_PLAN}”</b> plan{noSub ? ` (${noSub.line.toLowerCase()})` : ` (${priceFromEn(PLANS[LINK_PLAN_ID].priceMonthly)})`}.</>,
       ],
       partner: {
         h: 'Partner program',

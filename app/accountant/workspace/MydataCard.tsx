@@ -136,7 +136,7 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
   const fetchFor = async (r: ClientRow) => {
     if (busy) return;
     if (!creds.current) {
-      if (keyShape(key) !== 'ok' || !aadeUser.trim()) { setSay('Γράψε πρώτα όνομα χρήστη και κλειδί.'); return; }
+      if (keyShape(key) !== 'ok' || !aadeUser.trim()) { setSay('Χρειάζονται πρώτα όνομα χρήστη και κλειδί.'); return; }
       creds.current = { aadeUserId: aadeUser.trim(), key: key.trim() };
       setHeld(aadeUser.trim());
       setKey('');
@@ -151,7 +151,7 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
         break;
       }
       if (!a.partial) { msg = ''; break; }
-      msg = `Η άντληση για ${r.name} έχει κι άλλο. Πάτα ξανά «Άντληση» για να συνεχίσει.`;
+      msg = `Η άντληση για ${r.name} έχει κι άλλο. Με νέα «Άντληση» συνεχίζει.`;
       setSay('Η άντληση συνεχίζει…');
       await load();
     }
@@ -185,9 +185,9 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
     if (busy) return;
     const r = await mydata.confirmAfm(db, ownerId, afmVal);
     if (!r.ok) {
-      setAfmSay(r.reason === 'bad_afm' ? 'Το ΑΦΜ δεν είναι σωστό. Έλεγξε τα 9 ψηφία.'
+      setAfmSay(r.reason === 'bad_afm' ? 'Το ΑΦΜ δεν είναι σωστό: χρειάζονται 9 ψηφία.'
         : r.reason === 'afm_taken' ? 'Αυτό το ΑΦΜ είναι ήδη επιβεβαιωμένο για άλλον πελάτη. Χρειάζεται έλεγχος στο myAADE του γραφείου.'
-        : 'Δεν αποθηκεύτηκε. Ξαναδοκίμασε.');
+        : 'Δεν αποθηκεύτηκε. Χρειάζεται νέα προσπάθεια.');
       return;
     }
     setAfmFor(null); setAfmVal(''); setAfmSay('');
@@ -222,12 +222,12 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
       {!r.consent && afmFor === r.ownerId && (
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'end', gap: 8, marginTop: 6 }}>
           <div style={{ maxWidth: 240 }}>
-            <TextInput label="ΑΦΜ από το myAADE σου" value={afmVal} inputMode="numeric" mono
+            <TextInput label="ΑΦΜ από το myAADE του γραφείου" value={afmVal} inputMode="numeric" mono
               onChange={v => { setAfmVal(v); setAfmSay(''); }}
               onKeyDown={e => { if (e.key === 'Enter') void saveAfm(r.ownerId, r.name); if (e.key === 'Escape') setAfmFor(null); }} />
           </div>
           <p style={{ ...TT.bodySm, margin: 0, flexBasis: '100%', color: 'var(--text-tertiary)' }}>
-            Γράψε το από τις εξουσιοδοτήσεις σου στο myAADE, όχι από το προφίλ του πελάτη.
+            Από τις εξουσιοδοτήσεις στο myAADE του γραφείου, όχι από το προφίλ του πελάτη.
           </p>
           <Btn variant="primary" onClick={() => void saveAfm(r.ownerId, r.name)} disabled={!afmVal.trim()}>Αποθήκευση</Btn>
           <Btn variant="ghost" onClick={() => setAfmFor(null)}>Άκυρο</Btn>
@@ -251,7 +251,7 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
       <div style={{ marginTop: 6 }}>
         <Btn variant="ghost" onClick={() => void fetchFor(r)} describedBy={nameId}
           disabled={busy !== null || phase === 'syncing' || left > 0 || !canKey}
-          title={left > 0 ? 'Μία άντληση ανά 5\u00a0λεπτά για κάθε πελάτη' : !canKey ? 'Γράψε πρώτα όνομα χρήστη και κλειδί' : undefined}>
+          title={left > 0 ? 'Μία άντληση ανά 5\u00a0λεπτά για κάθε πελάτη' : !canKey ? 'Χρειάζονται πρώτα όνομα χρήστη και κλειδί' : undefined}>
           <span style={{ whiteSpace: 'nowrap' }}>{label}</span>
         </Btn>
       </div>
@@ -267,7 +267,7 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
         Η σύνδεση myDATA θέλει δεύτερο βήμα ταυτοποίησης.
       </p>
       <p style={{ ...TT.bodySm, margin: `0 0 ${T.sp.md}px`, color: 'var(--text-secondary)' }}>
-        Το κλειδί σου ανοίγει στην ΑΑΔΕ όλους τους πελάτες σου. Γι’ αυτό η αποδοχή της ρύθμισης, η λίστα πελατών και η άντληση γίνονται μόνο μετά το δεύτερο βήμα, ακόμη κι αν δουλεύεις χωρίς γραφείο.
+        Το κλειδί ανοίγει στην ΑΑΔΕ όλους τους πελάτες του λογαριασμού. Γι’ αυτό η αποδοχή της ρύθμισης, η λίστα πελατών και η άντληση γίνονται μόνο μετά το δεύτερο βήμα, ακόμη και χωρίς γραφείο.
       </p>
       {onSecondStep && (
         <div className="act-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -283,7 +283,7 @@ export default function MydataCard({ db, userId, onSecondStep }: { db: SupabaseC
       <SecHdr label="Σύνδεση myDATA" />
       <p role="status" aria-live="polite" style={{ ...TT.body, margin: `0 0 ${T.sp.sm}px`, color: 'var(--text-primary)' }}>{status}</p>
       <p style={{ ...TT.bodySm, margin: `0 0 ${T.sp.sm}px`, color: 'var(--text-secondary)' }}>
-        Για την άντληση από την ΑΑΔΕ είμαστε από κοινού υπεύθυνοι επεξεργασίας (άρθρο 26 ΓΚΠΔ). Το κλειδί σου δεν το φυλάμε: το δίνεις όταν ξεκινάς άντληση. Δηλώνεις ότι:
+        Για την άντληση από την ΑΑΔΕ είμαστε από κοινού υπεύθυνοι επεξεργασίας (άρθρο 26 ΓΚΠΔ). Το κλειδί δεν φυλάσσεται: δίνεται σε κάθε άντληση. Με την αποδοχή δηλώνεται ότι:
       </p>
       <ul style={{ ...TT.bodySm, margin: `0 0 ${T.sp.sm}px`, paddingLeft: 20, display: 'grid', gap: 6, color: 'var(--text-secondary)' }}>
         {MYDATA_JOINT_DECLARATIONS.map(t => <li key={t}>{t}</li>)}

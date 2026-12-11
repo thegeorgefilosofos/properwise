@@ -88,7 +88,7 @@ export function AccountantsView({ c, sample, client, supportEmail, hyphen }: {
               <div className="ac-wbar"><span>{c.win.portal}</span><span aria-hidden="true">/</span><b>{c.win.client}</b></div>
               <div className="ac-wbody">
                 <div className="ac-client">
-                  <h3>{c.win.client}</h3>
+                  <p className="ac-client-name">{c.win.client}</p>
                   <span className="ac-chip">{c.win.ready}</span>
                 </div>
                 <p className="ac-meta">{c.win.meta}</p>
@@ -184,17 +184,20 @@ export function AccountantsView({ c, sample, client, supportEmail, hyphen }: {
           </div>
         </section>
 
-        {/* ── ΤΙ ΚΟΣΤΙΖΕΙ: μόνο από το PLANS και το lib/legal/billingWords.ts ── */}
+        {/* ── ΤΙ ΚΟΣΤΙΖΕΙ: μόνο από το PLANS και το lib/legal/billingWords.ts ──
+            Η τιμή πάνω, σε μία στήλη ανάγνωσης· το πρόγραμμα συνεργατών από κάτω
+            σε όλο το πλάτος, με τις τρεις βαθμίδες δίπλα δίπλα. Δίπλα στις δύο
+            σύντομες παραγράφους η ψηλή κάρτα άφηνε κενό (αξιολόγηση #751). */}
         <section className="ac-sec">
-          <div className="ac-wrap ac-two">
-            <div>
+          <div className="ac-wrap">
+            <div className="ac-head">
               <p className="ac-over">{c.price.over}</p>
               <h2 className="ac-h2">{c.price.h}</h2>
               {c.price.lines.map((l, i) => <p key={i} className="ac-p">{l}</p>)}
             </div>
             <div className="ac-card">
               <p className="ac-card-h">{c.price.partner.h}</p>
-              <dl className="ac-rows">
+              <dl className="ac-rows ac-rows3">
                 {c.price.partner.rows.map(x => <div key={x.t}><dt>{x.t}</dt><dd>{x.d}</dd></div>)}
               </dl>
               <p className="ac-fine">{c.price.partner.fine}</p>
@@ -206,15 +209,18 @@ export function AccountantsView({ c, sample, client, supportEmail, hyphen }: {
         {/* ── ΤΟ ΚΛΕΙΣΙΜΟ ────────────────────────────────────────────────── */}
         <section className="ac-sec">
           <div className="ac-wrap">
+            {/* ΚΕΙΜΕΝΟ ΑΡΙΣΤΕΡΑ, ΚΟΥΜΠΙΑ ΔΕΞΙΑ: η κάρτα γέμιζε μόνο το αριστερό μισό. */}
             <div className="ac-final">
-              <h2 className="ac-h2">{c.final.h}</h2>
-              <p className="ac-p">{c.final.p}</p>
+              <div>
+                <h2 className="ac-h2">{c.final.h}</h2>
+                <p className="ac-p">{c.final.p}</p>
+              </div>
               <div className="ac-ctas">
                 <a href={c.cta[1]} className="ac-cta">{c.cta[0]}{arrow}</a>
                 {/* Πλήρης πλοήγηση: ο χώρος του λογιστή γράφει δικό του `<html lang>`. */}
                 <a href={c.final.second[1]} className="ac-cta2">{c.final.second[0]}</a>
               </div>
-              <p className="ac-fine">{c.final.mail[0]}<MailLink to={supportEmail} />{c.final.mail[1]}</p>
+              <p className="ac-fine ac-final-mail">{c.final.mail[0]}<MailLink to={supportEmail} />{c.final.mail[1]}</p>
             </div>
           </div>
         </section>

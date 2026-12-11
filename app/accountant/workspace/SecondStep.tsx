@@ -184,7 +184,7 @@ export default function SecondStep({ onDone }: { onDone: () => void }) {
         {step.kind === 'unavailable' && (
           <Card>
             <p style={{ ...TT.body, color: 'var(--text-secondary)', margin: '0 0 14px' }}>{say.stuck}</p>
-            <Btn onClick={() => { setStep({ kind: 'loading' }); setTries(t => t + 1); }}>{A ? A.retry : 'Δοκίμασε ξανά'}</Btn>
+            <Btn onClick={() => { setStep({ kind: 'loading' }); setTries(t => t + 1); }}>{A ? A.retry : 'Νέα προσπάθεια'}</Btn>
           </Card>
         )}
 
@@ -197,10 +197,10 @@ export default function SecondStep({ onDone }: { onDone: () => void }) {
                   εξαψήφιος. Το ίδιο πλάτος σε οθόνη και κινητό, ώστε τα κείμενα να
                   μη σέρνονται σε όλη την οθόνη ούτε να σπάνε σε λέξη μόνη της. */}
               <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-                <Stage n={1} title={A ? A.mfaStep1 : 'Κατέβασε την εφαρμογή'}
+                <Stage n={1} title={A ? A.mfaStep1 : 'Η εφαρμογή επαλήθευσης'}
                   text={A ? A.mfaStep1Text : 'Google Authenticator ή Microsoft Authenticator, στο κινητό.'} />
-                <Stage n={2} title={A ? A.mfaStep2 : 'Σάρωσε τον κωδικό QR'}
-                  text={A ? A.mfaStep2Text : 'Στην εφαρμογή πάτα «+» και στόχευσε τον κωδικό.'}>
+                <Stage n={2} title={A ? A.mfaStep2 : 'Σάρωση του κωδικού QR'}
+                  text={A ? A.mfaStep2Text : 'Στην εφαρμογή, με το «+», η κάμερα στοχεύει τον κωδικό.'}>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: T.sp.lg, alignItems: 'center' }}>
                     <div style={{ display: 'inline-flex', padding: T.sp.sm, background: 'var(--bg-surface)', borderRadius: T.radius.inner, border: '1px solid var(--border-default)' }}>
                       {/* Ο ΚΩΔΙΚΟΣ ΕΙΝΑΙ data: URI ΤΟΥ SUPABASE, όχι εικόνα για βελτιστοποίηση:
@@ -224,7 +224,7 @@ export default function SecondStep({ onDone }: { onDone: () => void }) {
                     </div>
                   </div>
                 </Stage>
-                <Stage n={3} last title={A ? A.mfaStep3 : 'Γράψε τον εξαψήφιο κωδικό'}
+                <Stage n={3} last title={A ? A.mfaStep3 : 'Ο εξαψήφιος κωδικός'}
                   text={A ? A.mfaStep3Text : 'Αυτόν που δείχνει τώρα η εφαρμογή.'}>
                   {codeRow}
                   <p style={quiet}>{A ? A.mfaFromNow : 'Από εδώ και πέρα, κάθε σύνδεση θα ζητά και τον εξαψήφιο κωδικό.'}</p>

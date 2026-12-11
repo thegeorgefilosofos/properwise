@@ -45,7 +45,7 @@ const REFUSAL = {
   // Χωρίς απάντηση του διακομιστή: μόνο το πακέτο, καμία δήλωση για τη δοκιμή.
   plan: `Η πρόσκληση με email ανοίγει στο πακέτο «${PLANS[PROFESSIONAL_MIN_PLAN].name}» και πάνω.`,
   unverified: 'Χρειάζεται πρώτα επιβεβαίωση της διεύθυνσης: αυτή βλέπει ο πελάτης ως αποστολέα.',
-  error: 'Οι προσκλήσεις δεν στάλθηκαν. Δοκίμασε ξανά σε λίγο.',
+  error: 'Οι προσκλήσεις δεν στάλθηκαν. Νέα προσπάθεια σε λίγο.',
 } as const;
 
 const small: React.CSSProperties = { fontSize: 12, color: 'var(--text-tertiary)', margin: 0, fontFamily: T.font.sans, lineHeight: 1.5 };
@@ -120,7 +120,7 @@ export default function BulkInvite({ db, label }: { db: SupabaseClient; label: R
           <p style={label}>{A ? A.inviteClients : 'Πρόσκληση πελατών'}</p>
           {A && <p style={{ ...small, marginTop: 6 }}>{A.inviteIntro} {A.planGreek}</p>}
           <p style={{ ...small, marginTop: 6 }} lang={elWords}>
-            {A ? (words?.inviteAccess ?? `Για πακέτο «${PLANS[PROFESSIONAL_MIN_PLAN].name}» και πάνω.`) : `Στείλε σε όλους μαζί ένα μήνυμα με αποστολέα τη διεύθυνσή σου. Ο καθένας αποφασίζει ο ίδιος· δεν βλέπεις τίποτα δικό του πριν πει «ναι». ${words?.inviteAccess ?? `Για πακέτο «${PLANS[PROFESSIONAL_MIN_PLAN].name}» και πάνω.`}`}
+            {A ? (words?.inviteAccess ?? `Για πακέτο «${PLANS[PROFESSIONAL_MIN_PLAN].name}» και πάνω.`) : `Ένα μήνυμα σε όλους μαζί, με αποστολέα τη διεύθυνση του λογαριασμού. Ο καθένας αποφασίζει ο ίδιος· τίποτα δικό του δεν φαίνεται πριν πει «ναι». ${words?.inviteAccess ?? `Για πακέτο «${PLANS[PROFESSIONAL_MIN_PLAN].name}» και πάνω.`}`}
           </p>
         </div>
         {!open && <Btn variant="secondary" onClick={openPanel}>{A ? A.inviteByEmail : 'Πρόσκληση με email'}</Btn>}
@@ -185,7 +185,7 @@ export default function BulkInvite({ db, label }: { db: SupabaseClient; label: R
                         {h.status === 'sent' ? (A ? A.sentOnLine(fd(h.sentAt)) : ` · στάλθηκε ${fd(h.sentAt)}`) : ` · ${A ? A.inviteStatus[h.status] : INVITE_STATUS_LABEL[h.status]} ${fd(h.answeredAt ?? h.sentAt)}`}
                       </span>
                     </span>
-                    {h.status === 'sent' && <Btn variant="ghost" onClick={() => void withdraw(h.id)}>{A ? A.takeBack : 'Πάρ᾽ την πίσω'}</Btn>}
+                    {h.status === 'sent' && <Btn variant="ghost" onClick={() => void withdraw(h.id)}>{A ? A.takeBack : 'Απόσυρση'}</Btn>}
                   </li>
                 ))}
               </ul>

@@ -68,3 +68,12 @@ export function propertyRows(lines: readonly PropertyLine[]): PropertyRow[] {
     };
   });
 }
+
+/**
+ * Η ΓΡΑΜΜΗ ΤΗΣ ΑΛΛΑΓΗΣ ΑΦΜ ΣΤΗ ΛΙΣΤΑ ΤΩΝ ΠΕΛΑΤΩΝ. Εγραφε «άλλαξε το ΑΦΜ του σε
+ * 23/11/2026» και η ημερομηνία διαβαζόταν ως το νέο ΑΦΜ. `when` είναι η μέρα της
+ * αλλαγής, ήδη γραμμένη ως ημερομηνία (ΗΗ/ΜΜ/ΕΕΕΕ).
+ */
+export function afmChangedLine(when: string): string {
+  return `Ο πελάτης άλλαξε το ΑΦΜ του στις ${when}. Για το myDATA χρειάζεται έλεγχος στο myAADE του γραφείου.`;
+}

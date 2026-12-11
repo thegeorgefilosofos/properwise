@@ -189,6 +189,10 @@ export default function AccountantPortal() {
   const owner = data?.owner || 'Ιδιοκτήτης';
   const issued = dateEl(new Date());
   const rows = useMemo(() => propertyRows(lines), [lines]);
+  // ΜΙΑ ΜΟΝΙΜΗ ΠΕΡΙΟΧΗ ΑΝΑΚΟΙΝΩΣΗΣ, αόρατη: αλλάζει μόνο το κείμενό της, οπότε ο
+  // αναγνώστης οθόνης την ακούει κάθε φορά (μια περιοχή που γεννιέται μαζί με το
+  // μήνυμα συχνά δεν ανακοινώνεται).
+  const [said, setSaid] = useState('');
 
   const download = () => {
     downloadXlsx(`Κατάσταση χρήσης ${year} ${owner}`,
@@ -204,6 +208,7 @@ export default function AccountantPortal() {
   return (
     <div className="po-floor" style={{ background: 'var(--bg-base)', minHeight: '100vh', color: 'var(--text-primary)', fontFamily: T.font.sans, paddingBottom: 48 }}>
       <PortalStyles />
+      <p className="sr-only" role="status" aria-live="polite">{said}</p>
       {/* Το έγγραφο τυπώνεται. Η μπάρα, ο επιλογέας και το κουμπί λήψης δεν
           έχουν νόημα σε χαρτί (κοινή κλάση «po-noprint» του globals.css). */}
       <div className="po-noprint">
@@ -344,14 +349,14 @@ export default function AccountantPortal() {
                             </th>
                             {hasRent && (
                               <td data-l="Ενοίκια Ε2" className={r.rent > 0 ? undefined : 'acp-empty'}>
-                                {r.rent > 0 ? <Amount v={r.rent} what={`ενοίκια ${r.name}`} /> : null}
+                                {r.rent > 0 ? <Amount v={r.rent} what={`ενοίκια ${r.name}`} announce={setSaid} /> : null}
                                 {r.rent > 0 && <span className="acp-sub">{x.rentMonths > 0 ? `${x.rentMonths} ${x.rentMonths === 1 ? 'μήνας' : 'μήνες'}` : ''}{r.unpaid ? `${x.rentMonths > 0 ? ' · ' : ''}ανείσπρακτα ${feAuto(r.unpaid)}` : ''}</span>}
                               </td>
                             )}
                             {hasShort && (
-                              <td data-l="Βραχυχρόνια" className={r.shortGross > 0 ? undefined : 'acp-empty'}>{r.shortGross > 0 ? <Amount v={r.shortGross} what={`βραχυχρόνια ${r.name}`} /> : null}</td>
+                              <td data-l="Βραχυχρόνια" className={r.shortGross > 0 ? undefined : 'acp-empty'}>{r.shortGross > 0 ? <Amount v={r.shortGross} what={`βραχυχρόνια ${r.name}`} announce={setSaid} /> : null}</td>
                             )}
-                            <td data-l="Δαπάνες" className={r.expenses > 0 ? undefined : 'acp-empty'}>{r.expenses > 0 ? <Amount v={r.expenses} what={`δαπάνες ${r.name}`} /> : null}</td>
+                            <td data-l="Δαπάνες" className={r.expenses > 0 ? undefined : 'acp-empty'}>{r.expenses > 0 ? <Amount v={r.expenses} what={`δαπάνες ${r.name}`} announce={setSaid} /> : null}</td>
                           </tr>
                         );
                       })}
@@ -475,15 +480,22 @@ function Kpi({ label: l, value }: { label: string; value: number }) {
  * επιβεβαίωση γράφεται ΣΤΗ ΘΕΣΗ του κουμπιού, όχι σε αιωρούμενη ειδοποίηση που
  * θα σκέπαζε τον πίνακα.
  */
-function Amount({ v, what }: { v: number; what: string }) {
+/** Η μία λέξη της επιβεβαίωσης, για το κουμπί και για την ανακοίνωση. */
+const COPIED = 'Αντιγράφηκε';
+
+function Amount({ v, what, announce }: { v: number; what: string; announce: (msg: string) => void }) {
   const [done, setDone] = useState(false);
   const copy = async () => {
-    try { await navigator.clipboard.writeText(taxisAmount(v)); setDone(true); setTimeout(() => setDone(false), 1600); } catch { /* χωρίς πρόχειρο: το ποσό μένει ορατό */ }
+    try {
+      await navigator.clipboard.writeText(taxisAmount(v));
+      setDone(true); announce(`${COPIED} ${taxisAmount(v)}: ${what}`);
+      setTimeout(() => setDone(false), 1600);
+    } catch { /* χωρίς πρόχειρο: το ποσό μένει ορατό */ }
   };
   return (
     <button type="button" className="acp-amt" onClick={() => void copy()} aria-label={`Αντιγραφή ${taxisAmount(v)}: ${what}`}>
-      <span aria-hidden={done}>{feAuto(v)}</span>
-      {done && <span className="acp-copied" role="status">Αντιγράφηκε</span>}
+      <span className={done ? 'acp-gone' : undefined}>{feAuto(v)}</span>
+      {done && <span className="acp-copied" aria-hidden="true">{COPIED}</span>}
     </button>
   );
 }
@@ -495,9 +507,10 @@ function Amount({ v, what }: { v: number; what: string }) {
 function PortalStyles() {
   return (
     <style>{`
-.acp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; margin: 0 0 ${T.sp.lg}px; border-radius: ${T.radius.card}px; overflow: hidden;
-  background: var(--border-subtle); box-shadow: 0 0 0 1px var(--border-subtle); }
-.acp-kpi { display: grid; gap: ${T.sp.xs}px; padding: ${T.sp.md}px ${T.sp.lg}px; background: var(--bg-surface); min-width: 0; }
+.acp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 0 0 ${T.sp.lg}px; border-radius: ${T.radius.card}px; overflow: hidden;
+  border: 1px solid var(--border-subtle); background: var(--bg-surface); }
+${/* Οι τρίχες ανάμεσα στα κελιά από δεξί και κάτω περίγραμμα, κρυμμένο στην άκρη: χωρίς κενό 1 εικ. */''}
+.acp-kpi { display: grid; gap: ${T.sp.xs}px; padding: ${T.sp.md}px ${T.sp.lg}px; margin: 0 -1px -1px 0; border-right: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); min-width: 0; }
 .acp-kpi-l { font-size: var(--fs-note); color: var(--text-tertiary); }
 .acp-kpi-v { font-family: ${T.font.num}; font-size: 22px; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--text-primary); white-space: nowrap; }
 .acp-gaps { list-style: none; margin: ${T.sp.sm}px 0 0; padding: 0; }
@@ -524,11 +537,12 @@ function PortalStyles() {
   background: transparent; cursor: copy; font-family: ${T.font.num}; font-size: var(--fs-md); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-primary); }
 @media (hover: hover) { .acp-amt:hover { background: var(--bg-hover); } }
 .acp-amt:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.acp-amt [aria-hidden="true"] { visibility: hidden; }
+.acp-gone { visibility: hidden; }
 .acp-copied { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 8px; font-family: ${T.font.sans}; font-size: var(--fs-note); font-weight: 600; color: var(--positive); }
 ${/* ΣΤΟ ΤΗΛΕΦΩΝΟ Ο ΠΙΝΑΚΑΣ ΓΙΝΕΤΑΙ ΚΑΡΤΕΣ: κάθε ακίνητο μία ομάδα, ετικέτα
    αριστερά και ποσό δεξιά. Καμία οριζόντια κύλιση, κανένα κομμένο ποσό. */''}
 @media (max-width: 640px) {
+  .acp-amt { min-height: 44px; margin: 0 -8px; }
   .acp-tbl, .acp-tbl tbody, .acp-tbl tfoot, .acp-tbl tr { display: block; }
   .acp-tbl thead, .acp-tbl .acp-empty { display: none; }
   .acp-tbl tbody tr + tr > * { border-top: 0; }
@@ -541,7 +555,7 @@ ${/* ΣΤΟ ΤΗΛΕΦΩΝΟ Ο ΠΙΝΑΚΑΣ ΓΙΝΕΤΑΙ ΚΑΡΤΕΣ: κά
   .acp-tbl tfoot tr { border-top: 1px solid var(--text-primary); padding-top: ${T.sp.sm}px; }
   .acp-tbl tfoot > tr > * { border-top: 0; }
 }
-.acp-cats { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: ${T.sp.md}px ${T.sp.xl}px; margin-top: ${T.sp.sm}px; }
+.acp-cats { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: ${T.sp.lg}px; margin-top: ${T.sp.sm}px; }
 .acp-cat-h { margin: 0 0 ${T.sp.xs}px; font-size: var(--fs-base); font-weight: 600; color: var(--text-secondary); }
 .acp-rows { margin: 0; }
 .acp-rows > div { display: flex; align-items: baseline; justify-content: space-between; gap: ${T.sp.md}px; padding: 6px 0; border-top: 1px solid var(--border-subtle); }
@@ -549,7 +563,7 @@ ${/* ΣΤΟ ΤΗΛΕΦΩΝΟ Ο ΠΙΝΑΚΑΣ ΓΙΝΕΤΑΙ ΚΑΡΤΕΣ: κά
 .acp-rows dd { margin: 0; font-family: ${T.font.num}; font-size: var(--fs-base); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-primary); white-space: nowrap; }
 .acp-tax { display: flex; align-items: baseline; justify-content: space-between; gap: ${T.sp.md}px; flex-wrap: wrap; }
 .acp-tax-v { font-family: ${T.font.num}; font-size: var(--fs-md); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-secondary); white-space: nowrap; }
-.acp-more { display: flex; align-items: center; justify-content: space-between; gap: ${T.sp.md}px ${T.sp.xl}px; flex-wrap: wrap; margin-top: ${T.sp.xl}px; padding: ${T.sp.lg}px; border-radius: ${T.radius.card}px; box-shadow: inset 0 0 0 1px var(--border-subtle); }
+.acp-more { display: flex; align-items: center; justify-content: space-between; gap: ${T.sp.lg}px; flex-wrap: wrap; margin-top: ${T.sp.xl}px; padding: ${T.sp.lg}px; border-radius: ${T.radius.card}px; box-shadow: inset 0 0 0 1px var(--border-subtle); }
 .acp-more > p { flex: 1 1 320px; }
 `}</style>
   );
