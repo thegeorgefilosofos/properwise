@@ -57,7 +57,7 @@ ok('ο guard-api-auth αναγνωρίζει την πύλη ως ταυτότη
   ok('καμία αποθήκευση και κανένα ευρετήριο στην απάντηση', /'Cache-Control': 'no-store'/.test(ROUTE) && /'X-Robots-Tag': 'noindex/.test(ROUTE))
   const RECORDS = (() => { try { return readFileSync(join(ROOT, 'app', 'portal', '[token]', 'PortalRecords.tsx'), 'utf8') } catch { return '' } })()
   ok('η πύλη ζητά το έγγραφο από τη διαδρομή, με κουπόνι και κωδικό', /fetch\('\/api\/portal\/upload-url'/.test(RECORDS) && /op: 'file', token, pin, doc/.test(RECORDS))
-  ok('η σελίδα δίνει στα στοιχεία τον κωδικό που δέχτηκε η βάση', /<PortalRecords[\s\S]{0,400}pin=\{okPin\}/.test(PAGE))
+  ok('η σελίδα δίνει στα στοιχεία τον κωδικό που δέχτηκε η βάση', /<SharedDocs[^>]*pin=\{okPin\}/.test(PAGE))
 }
 
 // ── 2. Η ΣΕΛΙΔΑ: ΚΑΜΙΑ ΑΠΕΥΘΕΙΑΣ ΕΓΓΡΑΦΗ ΣΤΟ BUCKET ───────────────────────

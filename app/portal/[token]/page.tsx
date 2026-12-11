@@ -110,7 +110,8 @@ const STYLES = `
 .tp-item-title { font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 .tp-item-meta { font-size: 12px; line-height: 1.4; color: var(--text-secondary); overflow-wrap: anywhere; }
 .tp-item-amount { font-size: 15px; font-weight: 600; text-align: right; white-space: nowrap; }
-.tp-req-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
+.tp-req-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; }
+.tp-req-head > :last-child { margin-top: 1px; }
 .tp-steps { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .tp-step { display: flex; flex-direction: column; gap: 2px; padding-top: 8px; border-top: 2px solid var(--border-subtle); min-width: 0; }
 .tp-step.is-on { border-top-color: var(--accent); }
