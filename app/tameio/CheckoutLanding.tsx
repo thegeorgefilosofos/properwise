@@ -29,7 +29,7 @@ import { T } from '@/components/tokens';
 import { StandaloneCard, CARD_TITLE, CARD_BODY, CARD_NOTE } from '../StandaloneCard';
 import { Segmented, Btn } from '@/components/Theme';
 import { authClient } from '@/lib/supabase/lazy';
-import { PLANS, PLAN_ORDER, type PlanId, type BillingCycle } from '@/lib/billing/plans';
+import { PLANS, PLAN_ORDER, SOLD_PAID_PLANS, type PlanId, type BillingCycle } from '@/lib/billing/plans';
 import { planFromParam, cycleFromParam } from '@/lib/billing/entitlements';
 import { fe } from '@/lib/core/format';
 import { MFA_REQUIRED } from '@/lib/auth/mfa';
@@ -61,7 +61,7 @@ type Stage = 'opening' | 'choose' | 'confirm' | 'closed' | 'anonymous';
  * ξέρει ποιος έμπορος εισπράττει· τα ίδια κείμενα με τους Ορους της τα δίνει
  * το page.tsx (lib/legal/billingWords.ts).
  */
-export default function CheckoutLanding({ firstCharge, moneyBack, securedBy, securedHref, securedLead, securedLogo, seller = null }: { firstCharge: string; moneyBack: string; securedBy: string | null; securedHref: string; securedLead?: string | null; securedLogo?: { readonly viewBox: string; readonly d: string }; seller?: { line: string; termsUrl: string; termsLabel: string } | null }) {
+export default function CheckoutLanding({ priceFromWord, firstCharge, moneyBack, securedBy, securedHref, securedLead, securedLogo, seller = null }: { priceFromWord: string; firstCharge: string; moneyBack: string; securedBy: string | null; securedHref: string; securedLead?: string | null; securedLogo?: { readonly viewBox: string; readonly d: string }; seller?: { line: string; termsUrl: string; termsLabel: string } | null }) {
   const [stage, setStage] = useState<Stage>('opening');
   const [note, setNote] = useState('');
   const [what, setWhat] = useState('');
@@ -71,7 +71,7 @@ export default function CheckoutLanding({ firstCharge, moneyBack, securedBy, sec
 
   // Ο κύκλος του επιλογέα. Ξεκινά μηνιαίος: είναι η μικρότερη δέσμευση και
   // όποιος θέλει ετήσια το λέει μόνος του.
-  const [cycle, setCycle] = useState<BillingCycle>('monthly');
+  const [cycle, setCycle] = useState<BillingCycle>('annual');
   // Το πακέτο που ταξίδεψε στη διεύθυνση, ώσπου να πει ο χρήστης «πληρωμή».
   const [picked, setPicked] = useState<{ plan: PlanId; cycle: BillingCycle } | null>(null);
 
@@ -179,12 +179,12 @@ export default function CheckoutLanding({ firstCharge, moneyBack, securedBy, sec
             </div>
 
             <div style={{ display: 'grid', gap: 8 }}>
-              {PLAN_ORDER.filter(id => id !== 'free').map(id => {
+              {PLAN_ORDER.filter(id => SOLD_PAID_PLANS.includes(id)).map(id => {
                 const p = PLANS[id];
                 const price = cycle === 'annual' ? p.priceAnnual : p.priceMonthly;
-                const limit = Number.isFinite(p.maxProperties)
-                  ? (p.maxProperties === 1 ? '1 ακίνητο' : `Έως ${p.maxProperties} ακίνητα`)
-                  : 'Απεριόριστα ακίνητα';
+                const limit = Number.isFinite(p.propertyCap)
+                  ? (p.propertyCap === 1 ? '1\u00A0ακίνητο' : `Έως ${p.propertyCap}\u00A0ακίνητα`)
+                  : 'Χωρίς όριο ακινήτων';
                 return (
                   <button key={id} type="button" onClick={() => open(id, cycle)}
                     className="po-choice"
@@ -197,7 +197,7 @@ export default function CheckoutLanding({ firstCharge, moneyBack, securedBy, sec
                       cursor: 'pointer', fontFamily: T.font.sans }}>
                     <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.015em' }}>{p.name}</span>
                     <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', textAlign: 'right',
-                      fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{fe(price)}</span>
+                      fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{priceFromWord} {fe(price)}</span>
                     <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-tertiary)' }}>{limit}</span>
                     <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-tertiary)', textAlign: 'right', whiteSpace: 'nowrap' }}>
                       {cycle === 'annual' ? 'τον χρόνο' : 'τον μήνα'}

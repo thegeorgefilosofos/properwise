@@ -1,15 +1,21 @@
 import type { Metadata } from 'next';
 import { siteUrl } from '@/lib/core/site';
-import { RECOMMENDED_PLAN } from '@/lib/billing/plans';
+import { PLAN_ORDER, RECOMMENDED_PLAN, type PlanId } from '@/lib/billing/plans';
 import { TRIAL_PLAN } from '@/lib/billing/entitlements';
-import { trialOfferEn } from '@/lib/billing/trialOffer';
-import { billingWordsEn, PRICES_VAT_EN, CANCEL_ANYTIME_EN } from '@/lib/legal/billingWords';
+import { trialOfferShortEn, TRIAL_POOL_LINE_EN } from '@/lib/billing/trialOffer';
+import { billingWordsEn, PRICES_VAT_EN, CANCEL_ANYTIME_EN, BILLING_FACTS_TITLE_EN } from '@/lib/legal/billingWords';
+import { BillingFacts } from '@/components/BillingFacts';
 import { breadcrumbJsonLd, HOME_CRUMB_EN } from '@/lib/seo/breadcrumbs';
 import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
 import { PRICING_EN } from '@/lib/i18n/en/pages';
 import { PlanMatrix } from '@/components/PlanMatrix';
+import PropertyPricing, { type PlanWords } from '@/components/PropertyPricing';
+import { ANNUAL_PAID_MONTHS } from '@/lib/billing/pricing';
+import { ANNUAL_PILL_EN, BASE_ONLY_CHARGE_EN } from '@/lib/legal/billingWords';
+import { aiLimitsFor } from '@/lib/billing/aiLimits';
+import { faqEn } from '@/lib/i18n/en/landing';
+import { FaqList } from '../../LandingParts';
 import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../../PublicChrome';
-import { BackLink } from '../../BackLink';
 import { publicMetadata } from '../../publicMetadata';
 import { shareImage } from '../../og/share';
 import { PaymentsBadge } from '../../paketa/PaymentsBadge';
@@ -33,20 +39,22 @@ export default function Page() {
       }} />
       <PublicHeader current="paketa" locale="en" />
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
-        <BackLink locale="en" />
-        <div className="lp-eyebrow">{PRICING_EN.eyebrow}</div>
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: 700, letterSpacing: '-0.035em',
-          lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
-          {PRICING_EN.h1}
-        </h1>
-        <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '0 0 6px', textWrap: 'pretty' }}>
-          {PRICING_EN.lede}
-        </p>
-        <div style={{ marginTop: 'clamp(22px,3vw,34px)' }}><PlanMatrix recommended={RECOMMENDED_PLAN} headingLevel={2} locale="en" /></div>
+        {/* Ιδια δομή με το /paketa (επανασχεδίαση 10/12/2026). */}
+        <header className="pp-head">
+          <h1 style={{ fontSize: 'clamp(32px,4.4vw,44px)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.1, margin: 0 }}>{PRICING_EN.h1}</h1>
+          <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '12px 0 0' }}>{PRICING_EN.lede}</p>
+        </header>
+        <PropertyPricing locale="en" annualPill={ANNUAL_PILL_EN(12 - ANNUAL_PAID_MONTHS)} baseOnly={BASE_ONLY_CHARGE_EN} noaOwner={aiLimitsFor('owner').perMonth} copy={Object.fromEntries(PLAN_ORDER.map(id => [id, { name: PLAN_COPY_EN[id].name, tagline: PLAN_COPY_EN[id].tagline, features: PLAN_COPY_EN[id].features }])) as unknown as Record<PlanId, PlanWords>} freeDesc="Every tax tool" />
+        <details className="pp-compare">
+          <summary>{PRICING_EN.compare}</summary>
+          <PlanMatrix recommended={RECOMMENDED_PLAN} headingLevel={3} locale="en" compact />
+        </details>
         <div style={{ display: 'flex', justifyContent: 'center', marginTop: 'clamp(14px,2vw,22px)' }}><PaymentsBadge locale="en" /></div>
-        <p className="fineprint" style={{ fontSize: 'var(--fs-base)', lineHeight: 1.6, color: 'var(--text-tertiary)', margin: '22px 0 0', textWrap: 'pretty' }}>
-          {trialOfferEn(PLAN_COPY_EN[TRIAL_PLAN].name)} {words.firstCharge} {PRICES_VAT_EN} {CANCEL_ANYTIME_EN} {words.moneyBack}
-        </p>
+        <BillingFacts title={BILLING_FACTS_TITLE_EN} items={[trialOfferShortEn(PLAN_COPY_EN[TRIAL_PLAN].name), words.firstCharge, `${PRICES_VAT_EN} ${CANCEL_ANYTIME_EN}`, words.moneyBack]} />
+        <section className="pp-faq" aria-labelledby="pp-faq-t">
+          <h2 id="pp-faq-t" className="pp-h2">{PRICING_EN.faq}</h2>
+          <FaqList list={[...faqEn().filter(f => f.q === 'What happens when the trial ends?' || f.q.startsWith('How many') || f.q.startsWith('What happens to the data')), { q: 'What limit does the trial have?', a: TRIAL_POOL_LINE_EN }]} />
+        </section>
       </main>
       <PublicFooter locale="en" />
     </div>

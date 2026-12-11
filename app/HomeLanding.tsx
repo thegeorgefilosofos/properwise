@@ -212,9 +212,11 @@ export default async function HomeLanding({ locale, description, pageName }: { l
                   {/* ΔΥΟ ΣΤΗΛΕΣ: το ποσό δεξιά σε μία ακμή, η μονάδα σε σταθερό πλάτος μετά.
                       Το δωρεάν πακέτο αφήνει τη στήλη κενή: τα ποσά ξεκινούν από το πρώτο
                       πληρωμένο· το «Χωρίς συνδρομή» το λέει ήδη η περιγραφή (απόφαση
-                      ιδιοκτήτη, 10/12/2026). Το κενό κελί κρατά το πλέγμα στη θέση του. */}
+                      ιδιοκτήτη, 10/12/2026). Το κενό κελί κρατά το πλέγμα στη θέση του.
+                      Η τιμή είναι τιμή εκκίνησης με «από» (A4): η ανάλυση ανά ακίνητο ζει
+                      στο /paketa. */}
                   <span className="hm-plan-price" aria-hidden={id === 'free' ? true : undefined}>
-                    {id !== 'free' && <span className="hm-plan-amt">{fe(p.priceMonthly)}</span>}
+                    {id !== 'free' && <span className="hm-plan-amt"><small className="hm-plan-from">{c.pricing.priceFrom}</small>{' '}{fe(p.priceMonthly)}</span>}
                     {id !== 'free' && <small className="hm-plan-unit">{c.pricing.perMonth}</small>}
                   </span>
                 </Link>

@@ -13,11 +13,10 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { PLANS, type PlanId } from '@/lib/billing/plans';
 import { ACCOUNTANT_LINK_DAYS } from '@/lib/data/accountantLink';
-import { ASSISTANT_NAME_EN } from '@/lib/i18n/en/noa';
 import { PLAN_COPY_EN, planCopy } from '@/lib/i18n/en/plans';
 import { SECURITY_EN, FAQ_PRICE_Q_EN, faqEn } from '@/lib/i18n/en/landing';
 import { obligationTitleEn, DEADLINES_EN } from '@/lib/i18n/en/deadlines';
-import { pricingFromLine, pricingFromLineEn } from '@/lib/legal/billingWords';
+import { pricingFromLine, pricingFromLineEn, PRICE_FROM, PRICE_FROM_EN } from '@/lib/legal/billingWords';
 import { METHOD_PATH, METHOD_LABEL } from '@/app/thema/hubs';
 import { DEMO_PROPERTY } from '@/lib/demo/sample';
 import { HOME_HERO } from '@/lib/core/site';
@@ -85,6 +84,8 @@ export interface HomeCopy {
     title: string; from: (n: number) => string; more: readonly [string, string];
     plan: (id: PlanId) => { name: string; tagline: string };
     free: (noSub: string | null) => string; recommended: string; perMonth: string;
+    /** Η λέξη πριν από την τιμή εκκίνησης κάθε πληρωμένου πακέτου (A4). */
+    priceFrom: string;
   };
   faq: { title: string; more: string; less: string; list: () => readonly { q: string; a: string }[]; priceQ: string };
   close: { h: string; p: (n: number) => string; link: readonly [string, string] };
@@ -154,12 +155,12 @@ const EL: HomeCopy = {
     free: freePlanLine,
     recommended: HOME_RECOMMENDED,
     perMonth: '/μήνα',
+    priceFrom: PRICE_FROM,
   },
   faq: { title: HOME_FAQ_TITLE, more: 'Περισσότερες ερωτήσεις', less: 'Λιγότερες ερωτήσεις', list: () => FAQ, priceQ: FAQ_PRICE_Q },
   close: HOME_CLOSE,
 };
 
-const NOA = ASSISTANT_NAME_EN;
 
 const EN: HomeCopy = {
   locale: 'en',
@@ -236,9 +237,10 @@ const EN: HomeCopy = {
     from: pricingFromLineEn,
     more: ['/en/pricing', 'What each plan includes'],
     plan: id => planCopy('en', id),
-    free: noSub => (noSub ? `${noSub}, no ${NOA}` : `Without ${NOA}`),
+    free: () => 'Every tax tool',
     recommended: 'Recommended',
     perMonth: '/month',
+    priceFrom: PRICE_FROM_EN,
   },
   faq: { title: 'Frequently asked questions', more: 'More questions', less: 'Fewer questions', list: faqEn, priceQ: FAQ_PRICE_Q_EN },
   close: { h: 'Calculators, no account needed', p: n => `${n} calculators that use the app’s own rules, with no sign-up.`, link: ['/en/tools', 'All calculators'] },
