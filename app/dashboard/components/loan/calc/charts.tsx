@@ -312,9 +312,24 @@ export function StressBars({stress,limit,INC,fmt,fmtPct,fmtPct1}:{stress:{label:
   //     τη γραμμή, σε δικό της περιθώριο έξω από τις στήλες,
   //   · ετικέτες τιμής στη σημερινή και στη χειρότερη στήλη, που δεν αγγίζουν
   //     ούτε στήλη ούτε γραμμή ούτε η μία την άλλη.
-  const H=184,padT=22,padB=26
+  const H0=184,padT=22,padB0=26
   const top=Math.max(...stress.map(s=>s.monthly), limit, 1)
   const ticks=niceTicks(top).ticks
+  const tw=(t:string)=>t.length*6.6
+  // ΚΑΘΕ ΣΤΗΛΗ ΜΕ ΤΗΝ ΕΤΙΚΕΤΑ ΤΗΣ (αξιολόγηση #745). Η κρυφή ετικέτα έκανε το γράφημα να
+  // μοιάζει σπασμένο. Στον άξονα σύντομες: «Σήμερα», «+1» για άνοδο μονάδων, «6%» για
+  // συνολικό επιτόκιο· το νόημα λέγεται μία φορά κάτω από το γράφημα και οι πλήρεις
+  // ετικέτες μένουν στον πίνακα, στο πλαίσιο και στην περιγραφή. Αν δύο γειτονικές δεν
+  // χωρούν στην ίδια σειρά, εναλλάσσονται σε δύο σειρές: καμία δεν κρύβεται. Η απόφαση
+  // παίρνεται με το πλάτος του σχεδίου, που δεν εξαρτάται από το ύψος.
+  const xText=(i:number)=>{ const l=stress[i].label; if(i===0) return LN ? LN.today : 'Σήμερα'; const up=/^\+([\d.,]+)\s*%$/.exec(l); if(up) return `+${up[1]}`; const abs=/^([\d.,]+\s*%)/.exec(l); return abs?abs[1].replace(/\s+/g,''):l }
+  const limitTextW=limit>0?[LN ? LN.instalmentLimit : 'Όριο δόσης', feWhole(limit)]:[]
+  const padLx=4+Math.ceil(Math.max(...ticks.map(v=>feWhole(v).length),1)*6.6)+10
+  const padRx=limit>0?Math.ceil((W<480?Math.max(...limitTextW.map(t=>t.length)):limitTextW.join(' ').length)*6.4)+10:6
+  const stepX=(W-padLx-padRx)/Math.max(1,stress.length)
+  const xAt=(i:number)=>{ const w=tw(xText(i)); const c0=padLx+i*stepX+stepX/2; const c=Math.max(w/2,Math.min(W-w/2,c0)); return {c,l:c-w/2,r:c+w/2} }
+  const stagger=stress.some((_,i)=>i>0&&xAt(i-1).r+6>xAt(i).l)
+  const H=H0+(stagger?14:0), padB=padB0+(stagger?14:0)
   const maxV=Math.max(top*1.16, ticks[ticks.length-1] ?? top)
   const plotH=H-padT-padB, base=padT+plotH
   const Y=(v:number)=> padT+(1-v/maxV)*plotH
@@ -333,7 +348,6 @@ export function StressBars({stress,limit,INC,fmt,fmtPct,fmtPct1}:{stress:{label:
   const cx=(i:number)=> padL+i*step+step/2
   const anyOver=limit>0&&stress.some(s=>s.monthly>limit)
   const worst=stress.reduce((w,s,i)=>s.monthly>stress[w].monthly?i:w,0)
-  const tw=(t:string)=>t.length*6.6
   // Ετικέτα τιμής: πάνω από τη στήλη, μέσα στο σχέδιο. Αν θα έκοβε τη γραμμή
   // του ορίου, ανεβαίνει πάνω από αυτήν· αν θα έπεφτε στην άλλη ετικέτα, ανεβαίνει μία σειρά.
   // Οι ετικέτες του άξονα πιάνουν ήδη θέση: καμία τιμή δεν πέφτει πάνω τους.
@@ -350,16 +364,6 @@ export function StressBars({stress,limit,INC,fmt,fmtPct,fmtPct1}:{stress:{label:
     return {x:l,y,textAnchor:'start' as const,t}
   }
   const labels=[0,...(worst!==0?[worst]:[])].map(valueAt)
-  // ΟΙ ΕΤΙΚΕΤΕΣ ΤΟΥ ΑΞΟΝΑ ΔΕΝ ΑΓΓΙΖΟΝΤΑΙ. Στα 320 έξι σενάρια σε 175 εικονοστοιχεία
-  // έπεφταν το ένα στο άλλο («Τρέχον+0,5%+1%…»). Πρώτα η σημερινή και η χειρότερη,
-  // μετά οι υπόλοιπες μόνο όπου χωρούν· όλα τα σενάρια είναι και στον πίνακα από κάτω.
-  const xAt=(i:number)=>{ const w=tw(stress[i].label); const c=Math.max(w/2,Math.min(W-w/2,cx(i))); return {c,l:c-w/2,r:c+w/2} }
-  const xShown=new Set<number>()
-  for(const i of [0,worst,...stress.map((_,k)=>k)]){
-    if(xShown.has(i))continue
-    const a=xAt(i)
-    if([...xShown].every(j=>{const b=xAt(j);return a.r+8<=b.l||b.r+8<=a.l})) xShown.add(i)
-  }
   const locate=(clientX:number)=>{
     const el=wrapRef.current; if(!el)return
     const r=el.getBoundingClientRect()
@@ -392,9 +396,9 @@ export function StressBars({stress,limit,INC,fmt,fmtPct,fmtPct1}:{stress:{label:
               <rect x={cx(i)-bw/2} y={over?Y(limit):Y(s.monthly)} width={bw} height={base-(over?Y(limit):Y(s.monthly))} rx={!over&&bw>=16?2:0} fill={neutral}/>
               {over&&<rect x={cx(i)-bw/2} y={Y(s.monthly)} width={bw} height={Y(limit)-Y(s.monthly)} rx={bw>=16?2:0} fill={overTint} data-over=""/>}
               {/* Κάτω από τη στήλη του· μόνο όταν δεν χωρά μετακινείται ως την άκρη. */}
-              {xShown.has(i)&&<text x={xAt(i).c} y={H-8}
+              <text x={Math.max(tw(xText(i))/2,Math.min(W-tw(xText(i))/2,cx(i)))} y={stagger&&i%2===0?H-22:H-8} data-x={i}
                 textAnchor="middle"
-                style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.sans,fill:active||i===0?'var(--text-primary)':'var(--text-tertiary)',fontWeight:active||i===0?600:400}}>{s.label}</text>}
+                style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.sans,fill:active||i===0?'var(--text-primary)':'var(--text-tertiary)',fontWeight:active||i===0?600:400}}>{xText(i)}</text>
             </g>
           )
         })}
@@ -418,6 +422,8 @@ export function StressBars({stress,limit,INC,fmt,fmtPct,fmtPct1}:{stress:{label:
           {anyOver&&<span style={{display:'inline-flex',alignItems:'center',gap:6}}><span aria-hidden style={{width:10,height:10,borderRadius:T.radius.hair,background:overTint}}/>{LN ? LN.aboveTheInstalmentLimit : 'Πάνω από το όριο δόσης'}</span>}
         </div>
       )}
+      {/* ΤΙ ΛΕΝΕ ΟΙ ΣΥΝΤΟΜΕΣ ΕΤΙΚΕΤΕΣ, ΜΙΑ ΦΟΡΑ. */}
+      <p style={{margin:'6px 0 0',paddingLeft:padL,fontSize:'var(--fs-xs)',fontFamily:T.font.sans,color:'var(--text-tertiary)'}}>{LN ? LN.stressAxis : 'Επιτόκιο: «+1» είναι άνοδος μίας μονάδας, «6%» το συνολικό επιτόκιο.'}</p>
       {/* Η ΠΗΓΗ ΚΑΤΩ ΑΠΟ ΤΟ ΓΡΑΦΗΜΑ: από πού βγαίνει το όριο. */}
       {limit>0&&INC>0&&<p style={{margin:'6px 0 0',paddingLeft:padL,fontSize:'var(--fs-xs)',fontFamily:T.font.sans,color:'var(--text-tertiary)',fontVariantNumeric:'tabular-nums'}}>{LN ? LN.stressSource(fmtPct1(limit/INC*100), fmt(INC)) : `Όριο: ${fmtPct1(limit/INC*100)} του μηνιαίου εισοδήματος ${fmt(INC)}`}</p>}
       {hi!=null&&(()=>{

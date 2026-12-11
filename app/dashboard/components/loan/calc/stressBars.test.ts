@@ -62,5 +62,22 @@ ok('η ενδιάμεση δεν γράφει (μόνο με δείκτη)', !ht
 ok('η περιγραφή για αναγνώστη οθόνης λέει τα ποσά', /role="img" aria-label="[^"]*700\.00€[^"]*830\.00€/.test(html));
 ok('γραμμή πηγής κάτω από το γράφημα', html.includes('του μηνιαίου εισοδήματος'));
 
+// ΚΑΘΕ ΣΤΗΛΗ ΜΕ ΤΗΝ ΕΤΙΚΕΤΑ ΤΗΣ (αξιολόγηση #745): στα 390 έμεναν τρεις από τις έξι
+// και το γράφημα έμοιαζε σπασμένο. Σύντομες ετικέτες στον άξονα, το νόημα μία φορά από κάτω.
+{
+  const six = renderToStaticMarkup(createElement(StressBars, {
+    stress: [
+      { label: 'Τρέχον', rate: 3.5, monthly: 750 }, { label: '+0,5%', rate: 4, monthly: 790 },
+      { label: '+1%', rate: 4.5, monthly: 830 }, { label: '+2%', rate: 5.5, monthly: 920 },
+      { label: '6% συνολικό', rate: 6, monthly: 960 }, { label: '+3%', rate: 6.5, monthly: 1010 },
+    ],
+    limit: 700, INC: 2000, fmt, fmtPct: (n: number) => `${n}%`, fmtPct1: (n: number) => `${n.toFixed(1)}%`,
+  }));
+  const axis = [...six.matchAll(/<text[^>]*data-x="\d+"[^>]*>([^<]+)<\/text>/g)].map(m => m[1]);
+  ok('έξι ετικέτες άξονα για έξι στήλες', axis.length === 6, JSON.stringify(axis));
+  ok('σύντομες ετικέτες: Σήμερα, +0,5, +1, +2, 6%, +3', JSON.stringify(axis) === JSON.stringify(['Σήμερα', '+0,5', '+1', '+2', '6%', '+3']), JSON.stringify(axis));
+  ok('το νόημα των ετικετών μία φορά κάτω από το γράφημα', six.includes('Επιτόκιο: «+1» είναι άνοδος μίας μονάδας'));
+}
+
 console.log(fail === 0 ? `✓ loan/stressBars: ${pass} έλεγχοι πέρασαν` : `✗ loan/stressBars: ${fail} απέτυχαν από ${pass + fail}`);
 if (fail > 0) process.exit(1);
