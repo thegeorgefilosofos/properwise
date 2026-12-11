@@ -26,12 +26,12 @@ const f = fmtFor('en');
 const name = (id: keyof typeof PLAN_COPY_EN) => PLAN_COPY_EN[id].name;
 
 export const LANDING_EN = {
-  title: 'Run your Greek property from a single photo',
+  title: 'Property, tax and deadlines in Greece',
   // Ο μεγάλος τίτλος της σελίδας και της κάρτας κοινοποίησης (αρχική C, 10/12/2026),
   // ίδιος με τον ελληνικό. Ο `title` μένει για την καρτέλα και την αναζήτηση.
   titleLines: HOME_HERO.en.h1,
   description:
-    'Income, expenses, tenants, tax and deadlines for every property you own in Greece. Snap a bill and it files itself.',
+    'Income, expenses, tenants, tax and deadlines for every property in Greece. Scan a bill and approve the entry.',
   appLanguage: APP_LANGUAGE_EN,
 };
 

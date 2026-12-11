@@ -3,6 +3,7 @@ import { PLANS } from '@/lib/billing/plans';
 import { withSignupEntry } from '@/lib/analytics/signupEntry';
 import { fe } from '@/lib/core/format';
 import { siteUrl } from '@/lib/core/site';
+import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
 import { appNode, organizationNode, websiteNode, WEBSITE_ID } from '@/lib/seo/organization';
 import { billingWords, billingWordsEn, freePlanPrice, PRICES_VAT, PRICES_VAT_EN, NO_COMMITMENT, NO_COMMITMENT_EN } from '@/lib/legal/billingWords';
 import { allRuleRows } from '@/app/thema/rules';
@@ -42,7 +43,10 @@ import { AppPanel, AccountantScreen, HeroSheet, Phone, homeFigures, methodHref }
 /** Το πλέγμα της αρχικής: 1240 περιεχόμενο, όπως η κεφαλίδα (`--hc-max`, HomeStyles). */
 const hw = { ...wrap, maxWidth: 'var(--hc-max)' } as const;
 const arrow = <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
-const check = <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>;
+/** Η γραμμή εμπιστοσύνης (hero και κλείσιμο): δύο προτάσεις που σπάνε μόνο ανάμεσά τους. */
+const TrustLine = ({ c }: { c: ReturnType<typeof homeCopy> }) => (
+  <p className="hm-trust"><span className="hm-trust-line">{c.trust[0]}</span>{' '}<br className="hc-br-m" /><span className="hm-trust-line">{c.trust[1]}</span></p>
+);
 
 export default async function HomeLanding({ locale, description, pageName }: { locale: Locale; description: string; pageName: string }) {
   const c = homeCopy(locale);
@@ -59,7 +63,7 @@ export default async function HomeLanding({ locale, description, pageName }: { l
     loggedIn = !!user;
   } catch { /* ο επισκέπτης βλέπει απλώς «Σύνδεση» */ }
   const words = en ? billingWordsEn() : billingWords();
-  const { pricingNotice, trialBadge } = words;
+  const { pricingNotice } = words;
   const rules = allRuleRows();
   const href = (p: string) => (en ? localHref('en', p) : p);
   const signupHref = href(withSignupEntry('/signup', 'home'));
@@ -94,23 +98,22 @@ export default async function HomeLanding({ locale, description, pageName }: { l
         <div className="hc-paper" aria-hidden="true" />
         <div className="hc-hero-in" style={hw}>
           <div className="hc-copy">
-            <p className="hc-kicker"><b>01</b><i aria-hidden="true" />{c.kicker}</p>
-            <h1 className="hc-h1">{c.h1[0]}{' '}<br className="hc-br" />{c.h1[1]}</h1>
+            <p className="hc-kicker">{c.kicker}</p>
+            {/* Η δεύτερη γραμμή δεν σπάει ποτέ: στο κινητό καμία γραμμή δεν τελειώνει
+                σε «την» και το «σου.» δεν μένει μόνο του (μέγεθος στο HomeStyles). */}
+            <h1 className="hc-h1">{g(c.h1[0])}{' '}<br className="hc-br" />{en ? g(c.h1[1]) : c.h1[1].replace(/ /g, '\u00A0')}</h1>
             {/* ΤΑ ΚΟΨΙΜΑΤΑ ΤΟΥ ΥΠΟΤΙΤΛΟΥ ΕΙΝΑΙ ΕΛΕΓΧΟΜΕΝΑ: στον υπολογιστή μία πρόταση ανά
                 γραμμή, στο κινητό και πριν από το «και» της πρώτης. */}
             <p className="hc-lede" data-nohy="">{g(c.lede[0])}{' '}<br className="hc-br-m" />{g(c.lede[1])}{' '}<br className="hc-br-l" />{g(c.lede[2])}</p>
             <div className="hm-ctas">
               {loggedIn ? dash('hm-cta hm-cta-hero') : <Link href={signupHref} className="hm-cta hm-cta-hero">{c.cta}{arrow}</Link>}
             </div>
-            {/* ΕΜΠΙΣΤΟΣΥΝΗ ΚΑΤΩ ΑΠΟ ΤΟ ΚΟΥΜΠΙ: ακριβώς δύο γραμμές σε κάθε πλάτος.
-                Πρώτη η δοκιμή (billingWords), δεύτερη οι κωδικοί και η βάση στην ΕΕ.
-                Κάτω από τα 440 η δεύτερη γίνεται η σύντομη, για να μη σπάσει. */}
-            <p className="hm-trust">
-              {loggedIn ? null : <><span className="hm-trust-line hc-trial">{check}{trialBadge}.</span><br /></>}
-              <span className="hm-trust-line">{c.trust[0]}</span>{' '}<span className="hm-trust-line">{c.trust[1]}</span>
-            </p>
+            {/* ΕΜΠΙΣΤΟΣΥΝΗ ΚΑΤΩ ΑΠΟ ΤΟ ΚΟΥΜΠΙ: οι κωδικοί και η βάση στην ΕΕ. Η δοκιμή
+                λέγεται μόνο στην ενότητα των τιμών (απόφαση ιδιοκτήτη, 10/12/2026).
+                Στον υπολογιστή μία γραμμή· στο κινητό δύο, μία ανά πρόταση. */}
+            <TrustLine c={c} />
           </div>
-          <HeroSheet c={c} f={f} />
+          <HeroSheet c={c} />
         </div>
       </section>
 
@@ -154,7 +157,8 @@ export default async function HomeLanding({ locale, description, pageName }: { l
           <div className="hm-proof">
             <h2 className="hm-h2 hm-proof-h">{g(c.proof.h)}</h2>
             <div>
-              <p className="hm-p">{g(c.proof.p(rules.length))}</p>
+              {/* Ελαφριά κόλλα: με τη δυνατή η πρώτη γραμμή έμενε μισή. */}
+              <p className="hm-p">{gl(c.proof.p(rules.length))}</p>
               <Link href={how} className="hm-link">{c.proof.link[1]}{arrow}</Link>
             </div>
           </div>
@@ -176,7 +180,7 @@ export default async function HomeLanding({ locale, description, pageName }: { l
           <div className="hm-feat-text">
             <p className="hm-over">{c.accountant.over}</p>
             <h2 className="hm-h2">{g(c.accountant.h)}</h2>
-            <p className="hm-p">{g(c.accountant.p)}</p>
+            <p className="hm-p">{gl(c.accountant.p)}</p>
             <Link href={c.accountant.more[0]} className="hm-link">{c.accountant.more[1]}{arrow}</Link>
           </div>
           <div className="hm-plate">
@@ -191,7 +195,7 @@ export default async function HomeLanding({ locale, description, pageName }: { l
         <div className="hm-price" style={hw}>
           <div>
             <h2 className="hm-h2">{g(c.pricing.title)}</h2>
-            <p className="hm-p">{g(c.pricing.from(fromPrice))}</p>
+            <p className="hm-p">{gl(c.pricing.from(fromPrice))}</p>
             {pricingNotice && <p className="hm-fine" role="note"><strong style={{ color: TEXT }}>{pricingNotice.title}</strong>{' '}{pricingNotice.body}</p>}
             <p className="hm-fine">{en ? `${PRICES_VAT_EN} ${NO_COMMITMENT_EN}` : `${PRICES_VAT} ${NO_COMMITMENT}`}</p>
             <Link href={c.pricing.more[0]} className="hm-link">{c.pricing.more[1]}{arrow}</Link>
@@ -249,12 +253,13 @@ export default async function HomeLanding({ locale, description, pageName }: { l
       {/* ── ΤΟ ΚΛΕΙΣΙΜΟ ──────────────────────────────────────────────────── */}
       <section className="hm-final lp-reveal">
         <div style={hw}>
-          <h2 className="hm-h2">{g(c.close.h)}</h2>
-          <p className="hm-p">{g(c.close.p)}</p>
-          <div className="hm-ctas">
-            {loggedIn ? dash('hm-cta') : <Link href={signupHref} className="hm-cta">{c.cta}{arrow}</Link>}
+          <div className="hm-final-in">
+            {/* Κάτι νέο, όχι το hero ξανά: οι υπολογισμοί χωρίς λογαριασμό, με σύνδεσμο
+                αντί για δεύτερο κουμπί εγγραφής (κριτική 10/12/2026). */}
+            <h2 className="hm-h2">{g(c.close.h)}</h2>
+            <p className="hm-p">{g(c.close.p(PUBLIC_TOOLS.length))}</p>
+            <Link href={c.close.link[0]} className="hm-link">{c.close.link[1]}{arrow}</Link>
           </div>
-          {loggedIn ? null : <p className="hm-trust">{trialBadge}. {c.trust[0]} {c.trust[1]}</p>}
         </div>
       </section>
 
@@ -283,7 +288,7 @@ export default async function HomeLanding({ locale, description, pageName }: { l
       }} />
 
       {/* Το υποσέλιδο ζει μία φορά, στο PublicChrome. */}
-      <div style={{ position: 'relative', zIndex: 1 }}><PublicFooter locale={locale} /></div>
+      <div style={{ position: 'relative', zIndex: 1 }}><PublicFooter locale={locale} home /></div>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { taxObligationsHorizon, type TaxObligation } from '@/lib/tax/greekTaxCal
 import { athensToday, daysUntil } from '@/lib/core/time';
 import { fe, fpRate, grDate } from '@/lib/core/format';
 import { localHref } from '@/lib/i18n/paths';
+import { AADE_DESTINATIONS, destinationForKind } from '@/lib/tax/aade';
 import { AXO_BODY, AXO_VIEWBOX } from './HomeAxoSvg';
 import type { HomeCopy } from './homeCopy';
 
@@ -64,6 +65,15 @@ export function homeFigures() {
 }
 export type HomeFigures = ReturnType<typeof homeFigures>;
 
+/** Οι ετικέτες πηγής της προθεσμίας: πόσο βέβαιη είναι η ημερομηνία
+ *  (CONFIDENCE_LABEL) και η πύλη της επίσημης πηγής της (AADE_DESTINATIONS). */
+const DeadlineChips = ({ c, o }: { c: HomeCopy; o: TaxObligation }) => (
+  <span className="hc-chips">
+    <span className="hc-chip"><Ico d={I.scale} size={12} />{c.chips.confidence(o)}</span>
+    <span className="hc-chip"><Ico d={I.link} size={12} />{AADE_DESTINATIONS[destinationForKind(o.kind)].portal}</span>
+  </span>
+);
+
 /** Οι δύο ετικέτες πηγής του ΕΝΦΙΑ: τα δικά σου στοιχεία και ο νόμος. */
 export const SourceChips = ({ c }: { c: HomeCopy }) => (
   <span className="hc-chips">
@@ -73,36 +83,18 @@ export const SourceChips = ({ c }: { c: HomeCopy }) => (
 );
 
 // ═══════════════════════════════════════════════════════════════════════════
-// ΤΟ ΦΥΛΛΟ ΣΧΕΔΙΟΥ: ΤΟ ΑΞΟΝΟΜΕΤΡΙΚΟ ΚΑΙ ΤΟ ΥΠΟΜΝΗΜΑ ΤΟΥ
+// ΤΟ ΦΥΛΛΟ ΣΧΕΔΙΟΥ: ΤΟ ΑΞΟΝΟΜΕΤΡΙΚΟ
 // ─────────────────────────────────────────────────────────────────────────
-// Το υπόμνημα κάθεται κάτω από το σχέδιο, όπως το υπόμνημα ενός φύλλου
-// αρχιτέκτονα: το ακίνητο, ο ΕΝΦΙΑ με τις πηγές του και η επόμενη προθεσμία.
-// Καμία γραμμή προς το κτίριο, καμία κάρτα που αιωρείται.
+// ΜΟΝΟ ΤΟ ΣΧΕΔΙΟ (κριτική 10/12/2026). Το υπόμνημα με τον ΕΝΦΙΑ και την προθεσμία
+// έφυγε: τα ίδια ποσά έδειχνε το πάνελ μία οθόνη πιο κάτω. Ούτε ετικέτα
+// «Αξονομετρικό · οδός»: το σχέδιο εξηγεί τον εαυτό του.
 // ═══════════════════════════════════════════════════════════════════════════
-export function HeroSheet({ c, f }: { c: HomeCopy; f: HomeFigures }) {
-  const [next] = f.deadlines;
+export function HeroSheet({ c }: { c: HomeCopy }) {
   return (
     <figure className="hc-sheet" aria-label={c.drawing.figure}>
-      <p className="hc-label" aria-hidden="true"><b>{c.drawing.kind}</b><span className="hc-label-sep">·</span><span>{c.drawing.place}</span></p>
       <div className="hc-draw" aria-hidden="true">
         <svg className="hc-axo" viewBox={AXO_VIEWBOX} preserveAspectRatio="xMidYMid meet" focusable="false" dangerouslySetInnerHTML={{ __html: AXO_BODY }} />
       </div>
-      <figcaption className="hc-legend">
-        <div className="hc-legend-hd"><b>{c.property.name}</b><span className="hc-long">{c.property.facts}</span><span className="hc-short">{c.property.factsShort}</span></div>
-        <div className="hc-legend-c">
-          <div className="hc-cap">{c.enfia(f.year)}</div>
-          <div className="hc-n">{fe(f.enfia.annual)}</div>
-          <SourceChips c={c} />
-        </div>
-        {next && (
-          <div className="hc-legend-c">
-            <div className="hc-cap">{c.next}</div>
-            <div className="hc-n">{grDate(next.o.date)}</div>
-            {/* Μία γραμμή· όπου δεν χωρά, σπάει ΜΟΝΟ μετά την τελεία. */}
-            <div className="hc-m"><span className="hc-nw">{c.deadlineTitle(next.o)} ·</span>{' '}<span className="hc-nw">{c.inDays(next.days)}</span></div>
-          </div>
-        )}
-      </figcaption>
     </figure>
   );
 }
@@ -112,8 +104,10 @@ export function HeroSheet({ c, f }: { c: HomeCopy; f: HomeFigures }) {
 // ─────────────────────────────────────────────────────────────────────────
 // Η οθόνη του ακινήτου: ο ΕΝΦΙΑ με την πηγή και την ανάλυσή του, η επόμενη
 // προθεσμία και οι δύο μετά από αυτήν, το ενοίκιο με μια μπάρα ανά μήνα. Ο
-// Δεκέμβριος έχει διαγράμμιση: εισπράχθηκε τον Ιανουάριο, άρα ανήκει στην
-// επόμενη χρήση (lib/demo/sample.ts, demoRents). Εικονογράφηση: `aria-hidden`
+// Δεκέμβριος έχει άλλο, ουδέτερο χρώμα: εισπράχθηκε τον Ιανουάριο, άρα ανήκει
+// στην επόμενη χρήση (lib/demo/sample.ts, demoRents). Κάθε ποσό έχει ετικέτα
+// πηγής, όπως ο ΕΝΦΙΑ: η προθεσμία τη βεβαιότητα και την πύλη της, το ενοίκιο
+// τη δήλωση μίσθωσης. Εικονογράφηση: `aria-hidden`
 // στο περιεχόμενο και μία περιγραφή στο `figure`, εκτός από τον σύνδεσμο
 // «Πώς υπολογίζεται», που οδηγεί στη μεθοδολογία.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -142,7 +136,7 @@ export function AppPanel({ c, f, howHref }: { c: HomeCopy; f: HomeFigures; howHr
         <div className="hc-wmain">
           <div className="hc-phead" aria-hidden="true">
             <span className="hc-thumb"><Ico d={I.building} size={22} /></span>
-            <div className="hc-ptitle"><b>{c.property.name}</b><span>{c.property.facts}</span></div>
+            <div className="hc-ptitle"><b>{c.property.name}</b><span><span className="hc-long">{c.property.facts}</span><span className="hc-short">{c.property.factsShort}</span></span></div>
             <span className="hc-grow" />
             <span className="hc-tabs">{p.tabs.map((t, i) => <span key={t} className={i === 0 ? 'hc-on' : undefined}>{t}</span>)}</span>
           </div>
@@ -163,6 +157,7 @@ export function AppPanel({ c, f, howHref }: { c: HomeCopy; f: HomeFigures; howHr
               <div className="hc-k" aria-hidden="true">
                 <div className="hc-cap">{c.next}</div>
                 <div className="hc-kn">{grDate(next.o.date)}</div>
+                <DeadlineChips c={c} o={next.o} />
                 <div className="hc-ks">{c.deadlineTitle(next.o)}</div>
                 <span className="hc-due"><i />{c.inDays(next.days)}</span>
                 <div className="hc-dl">
@@ -173,6 +168,8 @@ export function AppPanel({ c, f, howHref }: { c: HomeCopy; f: HomeFigures; howHr
             <div className="hc-k" aria-hidden="true">
               <div className="hc-cap">{p.rent}</div>
               <div className="hc-kn">{fe(DEMO_PROPERTY.monthlyRent)}<small>{p.perMonth}</small></div>
+              {/* Η πηγή του ενοικίου: η δήλωση μίσθωσης (lib/tax/aade.ts, AADE_DESTINATIONS.lease). */}
+              <span className="hc-chips"><span className="hc-chip hc-chip-e9"><Ico d={I.file} size={12} />{c.chips.lease}</span></span>
               <div className="hc-ks">{p.collected(f.summary.year)} · {fe(f.summary.collected)}</div>
               <div className="hc-bars">
                 {f.rents.map(r => (
