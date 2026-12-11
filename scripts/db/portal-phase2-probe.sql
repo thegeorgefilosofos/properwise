@@ -74,7 +74,7 @@ select set_config('request.jwt.claims', '{}', true);
 select set_config('probe.uid', '', true);
 set local role anon;
 do $probe$
-declare j json; t text;
+declare j json; t text; n int;
 begin
   -- Λάθος κουπόνι.
   if public.get_portal_data('probeportal2zzzzzzzzzzzzzzzzzzzz', null) is not null then
@@ -101,11 +101,11 @@ begin
   end if;
   -- Τίποτα του Β και τίποτα του προηγούμενου ενοικιαστή.
   if t like '%Ενοικιαστής Β%' or t like '%Βλάβη Β%' or t like '%Μισθωτήριο Β%' or t like '%Μήνυμα του Β%'
-     or t like '%487%' then
+     or t like '%: 487.00%' then
     raise exception 'ΔΙΑΡΡΟΗ: ο ενοικιαστής Α βλέπει στοιχεία του Β: %', t;
   end if;
-  if t like '%Βλάβη παλιού%' or t like '%Μισθωτήριο παλιού%' or t like '%Μήνυμα στον παλιό%' or t like '%611%'
-     or t like '%1100%' then
+  if t like '%Βλάβη παλιού%' or t like '%Μισθωτήριο παλιού%' or t like '%Μήνυμα στον παλιό%' or t like '%: 611.00%'
+     or t like '%: 1100%' then
     raise exception 'ΔΙΑΡΡΟΗ: ο ενοικιαστής Α βλέπει στοιχεία του προηγούμενου ενοικιαστή: %', t;
   end if;
   if t like '%Χωρίς ενοικιαστή%' then
@@ -146,14 +146,16 @@ begin
   end if;
 
   -- Ο ανώνυμος δεν διαβάζει τους πίνακες ούτε καλεί τη λήψη εγγράφου.
+  -- Το rls-probe δίνει GRANT σε όλους τους πίνακες: κόβει η RLS (0 γραμμές) ή,
+  -- στην παραγωγή, η έλλειψη δικαιώματος. Και τα δύο είναι άρνηση.
   begin
-    perform 1 from public.portal_messages;
-    raise exception 'ΔΙΑΡΡΟΗ: ο ανώνυμος διαβάζει τα μηνύματα της πύλης';
+    select count(*) into n from public.portal_messages;
+    if n <> 0 then raise exception 'ΔΙΑΡΡΟΗ: ο ανώνυμος διαβάζει % μηνύματα της πύλης', n; end if;
   exception when insufficient_privilege then null;
   end;
   begin
-    perform 1 from public.portal_token_history;
-    raise exception 'ΔΙΑΡΡΟΗ: ο ανώνυμος διαβάζει το ιστορικό κουπονιών';
+    select count(*) into n from public.portal_token_history;
+    if n <> 0 then raise exception 'ΔΙΑΡΡΟΗ: ο ανώνυμος διαβάζει % κουπόνια του ιστορικού', n; end if;
   exception when insufficient_privilege then null;
   end;
   begin
@@ -262,8 +264,8 @@ begin
 
   -- Το ιστορικό κουπονιών δεν διαβάζεται από τον ιδιοκτήτη.
   begin
-    perform 1 from public.portal_token_history;
-    raise exception 'ΔΙΑΡΡΟΗ: ο συνδεδεμένος διαβάζει το ιστορικό κουπονιών';
+    select count(*) into n from public.portal_token_history;
+    if n <> 0 then raise exception 'ΔΙΑΡΡΟΗ: ο συνδεδεμένος διαβάζει % κουπόνια του ιστορικού', n; end if;
   exception when insufficient_privilege then null;
   end;
 
@@ -314,8 +316,8 @@ begin
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'ΔΙΑΡΡΟΗ: ο Β έσβησε μηνύματα του Α'; end if;
   begin
-    perform 1 from public.portal_token_history;
-    raise exception 'ΔΙΑΡΡΟΗ: ο Β διαβάζει το ιστορικό κουπονιών';
+    select count(*) into n from public.portal_token_history;
+    if n <> 0 then raise exception 'ΔΙΑΡΡΟΗ: ο Β διαβάζει % κουπόνια του ιστορικού', n; end if;
   exception when insufficient_privilege then null;
   end;
   raise notice 'probe: ο Β δεν φτάνει στο ιστορικό κουπονιών, στις φωτογραφίες ή στα μηνύματα του Α';
