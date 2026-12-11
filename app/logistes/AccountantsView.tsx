@@ -187,7 +187,7 @@ export function AccountantsView({ c, sample, client, supportEmail, hyphen }: {
         {/* ── ΤΙ ΚΟΣΤΙΖΕΙ: μόνο από το PLANS και το lib/legal/billingWords.ts ──
             Η τιμή πάνω, σε μία στήλη ανάγνωσης· το πρόγραμμα συνεργατών από κάτω
             σε όλο το πλάτος, με τις τρεις βαθμίδες δίπλα δίπλα. Δίπλα στις δύο
-            σύντομες παραγράφους η ψηλή κάρτα άφηνε κενό (αξιολόγηση #751). */}
+            σύντομες παραγράφους η ψηλή κάρτα άφηνε κενό (αξιολόγηση του PR 751). */}
         <section className="ac-sec">
           <div className="ac-wrap">
             <div className="ac-head">
