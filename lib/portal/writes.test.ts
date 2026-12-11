@@ -76,7 +76,7 @@ const main = async () => {
     ok('λάθος κωδικός: καμία δεύτερη κλήση που θα μετρούσε ξανά στο κλείδωμα', seen.length === 1)
   }
 
-  // ── ΤΑ ΛΕΠΤΑ ΤΟΥ ΚΛΕΙΔΩΜΑΤΟΣ ΑΠΟ ΜΙΑ ΣΤΑΘΕΡΑ, ΚΑΙ ΣΤΑ ΑΓΓΛΙΚΑ ─────────────
+  // ── ΤΑ ΛΕΠΤΑ ΤΟΥ ΚΛΕΙΔΩΜΑΤΟΣ ΑΠΟ ΜΙΑ ΣΤΑΘΕΡΑ ΚΑΙ ΣΤΑ ΑΓΓΛΙΚΑ ─────────────
   ok('EN writeLocked κρατά το {n}', PORTAL_EN.writeLocked.includes('{n}'))
   ok('EN pinRateLimited κρατά το {n}, όχι «a few minutes»', PORTAL_EN.pinRateLimited.includes('{n}') && !/a few minutes/i.test(PORTAL_EN.pinRateLimited))
   const page = readSrc('app/portal/[token]/page.tsx', 'utf8')
