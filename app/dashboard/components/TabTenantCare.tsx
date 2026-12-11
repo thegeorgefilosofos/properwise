@@ -46,7 +46,7 @@ import {
   TENANT_FIELDS,
   missingCritical,
 } from '@/lib/property/fields';
-import { photosKey, signMaintenancePhotos } from '@/lib/maintenance/photos';
+import { photosKey, signMaintenancePhotos, PHOTOS_UNREACHABLE_SAY } from '@/lib/maintenance/photos';
 import { whatsappLink, viberLink } from '@/lib/clients/messages';
 import { normalizePhone } from '@/lib/clients/clients';
 import {
@@ -779,6 +779,8 @@ export function MaintenanceView({ tenant, propertyId, userId, requests, others, 
   // Signed URLs ανά αίτημα (id → λίστα προσωρινών URL). Το ιδιωτικό bucket
   // απαιτεί υπογραφή· η ανάγνωση περνά από την owns_portal_token SELECT policy.
   const [signed,setSigned]=useState<Record<string,string[]>>({});
+  // Φωτογραφίες συνδέσμου που ανακλήθηκε: δεν υπογράφονται, λέγεται ουδέτερα.
+  const [unsigned,setUnsigned]=useState<Record<string,number>>({});
   // ΚΕΝΟΣ ΧΑΡΤΗΣ ΔΕΝ ΣΗΜΑΙΝΕΙ «ΚΑΜΙΑ ΦΩΤΟΓΡΑΦΙΑ». Οι εικόνες μιας βλάβης είναι
   // τα στοιχεία πάνω στα οποία αποφασίζεται αν θα πάει τεχνίτης: αν δεν
   // φορτώσουν, ο ιδιοκτήτης πρέπει να το ΞΕΡΕΙ, όχι να κρίνει με λιγότερα.
@@ -786,7 +788,7 @@ export function MaintenanceView({ tenant, propertyId, userId, requests, others, 
   const photoSig=useMemo(()=>photosKey(requests),[requests]);
   useEffect(()=>{
     let alive=true;
-    signMaintenancePhotos(supabase,requests).then(r=>{ if(alive){ setSigned(r.map); setPhotoErr(r.error); } });
+    signMaintenancePhotos(supabase,requests).then(r=>{ if(alive){ setSigned(r.map); setUnsigned(r.unsigned); setPhotoErr(r.error); } });
     return ()=>{ alive=false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[photoSig]);
@@ -889,6 +891,9 @@ export function MaintenanceView({ tenant, propertyId, userId, requests, others, 
                         </a>
                       ))}
                     </div>
+                  )}
+                  {(unsigned[m.id]??0)>0&&(
+                    <div style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.sans, lineHeight:1.5, marginBottom:12 }}>{W?W.photosUnreachable:PHOTOS_UNREACHABLE_SAY}</div>
                   )}
                   {(m.assignee_name||m.assignee_contact)&&assignFor!==m.id&&(
                     <div style={{ fontSize:12, color:'var(--text-secondary)', fontFamily:T.font.sans, marginBottom:10 }}>
