@@ -18,9 +18,10 @@ import { athensToday } from '@/lib/core/time';
 import { parseAmount } from '@/lib/core/greek';
 import { saved } from '@/components/dbWrite';
 import { failed } from '@/lib/core/dbError';
-import { photosKey, signMaintenancePhotos } from '@/lib/maintenance/photos';
+import { photosKey, signMaintenancePhotos, PHOTOS_UNREACHABLE_SAY } from '@/lib/maintenance/photos';
 import { useLoad } from '@/app/hooks/useLoad';
 import { Toggle } from './UIComponents';
+import { confirmDialog } from '@/components/confirmBus';
 
 interface Req { id: string; title: string; description: string | null; contact: string | null; status: string; created_at: string; photos?: string[] | null; }
 
@@ -80,6 +81,12 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
   // σπασμένη εικόνα σε κάθε αίτημα με φωτογραφίες. Ιδια υπογραφή με το
   // MaintenanceView, από το ίδιο σημείο.
   const [signedPhotos, setSignedPhotos] = useState<Record<string, string[]>>({});
+  // Φωτογραφίες που η κλήση γύρισε χωρίς υπογραφή: ανέβηκαν με σύνδεσμο που
+  // ανακλήθηκε. Ουδέτερη σημείωση αντί για σπασμένη εικόνα ή σιωπή.
+  const [unsignedPhotos, setUnsignedPhotos] = useState<Record<string, number>>({});
+  // Μόλις έγινε ανάκληση: ο νέος σύνδεσμος δεν έχει φύγει ακόμη για κανέναν.
+  // Μένει μια γραμμή με αποστολή ενός πατήματος ώσπου να σταλεί.
+  const [justRevoked, setJustRevoked] = useState(false);
   // Ιδιος λόγος με την καρτέλα φροντίδας: κενός χάρτης σημαίνει και «καμία
   // φωτογραφία» και «δεν φόρτωσαν». Το δεύτερο λέγεται.
   const [photoErr, setPhotoErr] = useState('');
@@ -211,7 +218,7 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
   const photoSig = useMemo(() => photosKey(reqs), [reqs]);
   useEffect(() => {
     let alive = true;
-    signMaintenancePhotos(supabase, reqs).then(r => { if (alive) { setSignedPhotos(r.map); setPhotoErr(r.error); } });
+    signMaintenancePhotos(supabase, reqs).then(r => { if (alive) { setSignedPhotos(r.map); setUnsignedPhotos(r.unsigned); setPhotoErr(r.error); } });
     return () => { alive = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [photoSig]);
@@ -264,6 +271,25 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
     notifyOk('Νέος σύνδεσμος. Ο παλιός έπαψε να ισχύει· στείλε τον νέο στον ενοικιαστή.');
   };
 
+  // ΑΝΑΚΛΗΣΗ ΧΩΡΙΣ ΑΛΛΑΓΗ ΕΝΟΙΚΙΑΣΤΗ. Ο σύνδεσμος ταξιδεύει σε μηνύματα·
+  // όταν διαρρεύσει, ο παλιός πρέπει να σταματήσει να ανοίγει αμέσως. Νέο
+  // κουπόνι, ίδιος ενοικιαστής, ίδιος κωδικός PIN (lib/data/portal.ts, rotate).
+  const revoke = async () => {
+    if (!token) return;
+    if (!await confirmDialog({
+      title: 'Ανάκληση συνδέσμου;',
+      message: portalStore.REVOKE_CONFIRM_SAY,
+      confirmLabel: 'Ανάκληση', tone: 'negative',
+    })) return;
+    setBusy(true);
+    const t = newToken();
+    const { error } = await portalStore.rotate(supabase, propertyId, userId, t);
+    setBusy(false);
+    if (error) { notifyError(failed('Ο σύνδεσμος δεν ανακλήθηκε', error)); return; }
+    setToken(t); setCopied(false); setJustRevoked(true);
+    notifyOk('Ο παλιός σύνδεσμος ανακλήθηκε. Ο νέος είναι έτοιμος για αποστολή.');
+  };
+
   // Δεμένος σε ΑΛΛΟΝ από αυτόν που μένει τώρα: ο παλιός σύνδεσμος δείχνει σε
   // άνθρωπο που έφυγε. Χωρίς τρέχοντα ενοικιαστή δεν υπάρχει κρίση να γίνει.
   const staleLink = !!token && !!tenant && !!linkTenant && linkTenant !== tenant.id;
@@ -289,7 +315,17 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
     if (d < 0) return `Ο σύνδεσμος έληξε στις ${on} κι η ανανέωση δεν αποθηκεύτηκε. Ξαναδοκίμασε σε λίγο.`;
     return `Ισχύει άλλες ${d} ${d === 1 ? 'ημέρα' : 'ημέρες'}, ως τις ${on}. Ανανεώνεται μόνος του όσο ανοίγεις αυτή την οθόνη.`;
   }, [token, expiresAt]);
-  const copy = () => { if (url) { navigator.clipboard?.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } };
+  const copy = () => { if (url) { navigator.clipboard?.writeText(url); setCopied(true); setJustRevoked(false); setTimeout(() => setCopied(false), 2000); } };
+  // ΑΠΟΣΤΟΛΗ ΜΕ ΕΝΑ ΠΑΤΗΜΑ. Στο κινητό ανοίγει το φύλλο κοινοποίησης· όπου δεν
+  // υπάρχει, αντιγράφει. Ακύρωση από τον χρήστη δεν είναι σφάλμα.
+  const share = async () => {
+    if (!url) return;
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try { await navigator.share({ title: 'Πύλη ενοικιαστή', url }); setJustRevoked(false); return; }
+      catch (e) { if (e instanceof Error && e.name === 'AbortError') return; }
+    }
+    copy();
+  };
   const setStatus = async (id: string, status: string) => {
     if (await saved('Η κατάσταση του αιτήματος δεν άλλαξε',
       supabase.from('maintenance_requests').update({ status }).eq('id', id))) load();
@@ -400,10 +436,19 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
                   <Btn variant="secondary" onClick={bind} disabled={busy}>{busy ? 'Δέσιμο…' : 'Δέσιμο στον ενοικιαστή'}</Btn>
                 </div>
               )}
+              {justRevoked && (
+                <div role="status" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '10px 12px', marginBottom: 12 }}>
+                  <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 1.5, flex: 1, minWidth: 200 }}>
+                    Ο νέος σύνδεσμος δεν έχει σταλεί ακόμη στον ενοικιαστή.
+                  </div>
+                  <Btn variant="primary" onClick={() => { void share(); }}>{copied ? 'Αντιγράφηκε' : 'Αποστολή νέου συνδέσμου'}</Btn>
+                </div>
+              )}
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 14, flexWrap: 'wrap' }}>
                 <input aria-label="Σύνδεσμος πύλης" readOnly value={url} onFocus={e => e.currentTarget.select()} style={{ flex: 1, minWidth: 200, background: 'var(--bg-base)', border: '1px solid var(--border-default)', borderRadius: T.radius.xs, padding: '9px 12px', fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.mono, outline: 'none' }} />
                 <Btn variant="secondary" onClick={copy}>{copied ? 'Αντιγράφηκε' : 'Αντιγραφή'}</Btn>
                 <Btn variant="secondary" href={url} newTab>Άνοιγμα</Btn>
+                <Btn variant="ghost" onClick={() => { void revoke(); }} disabled={busy}>Ανάκληση</Btn>
               </div>
               {/* Ο,ΤΙ ΛΗΓΕΙ ΣΙΩΠΗΛΑ ΕΙΝΑΙ ΠΑΓΙΔΑ, ΑΚΟΜΗ ΚΙ ΟΤΑΝ ΑΝΑΝΕΩΝΕΤΑΙ
                   ΜΟΝΟ ΤΟΥ. Ο ιδιοκτήτης έχει δικαίωμα να ξέρει τι έχει δώσει
@@ -502,6 +547,9 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
                                 </a>
                               ))}
                             </div>
+                          )}
+                          {(unsignedPhotos[r.id] ?? 0) > 0 && (
+                            <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 6, lineHeight: 1.5 }}>{PHOTOS_UNREACHABLE_SAY}</div>
                           )}
                           <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 4 }}>{fd(r.created_at)}{r.contact ? ` · ${r.contact}` : ''}</div>
                         </div>

@@ -31,6 +31,8 @@ import { row as readRow, readOne } from './read';
 import type { DbError } from '@/lib/supabase/writeResult';
 import { MFA_REQUIRED } from '@/lib/auth/mfa';
 import { siteUrl } from '@/lib/core/site';
+import { athensParts } from '@/lib/core/time';
+import { FIRM_ACCESS_LOG_MONTHS } from '@/lib/legal/firms';
 
 const TABLE = 'accountant_links';
 
@@ -231,3 +233,83 @@ export function rotatedSentence(r: { at: string; reason: RotatedReason }): strin
  * και τα γραφεία· η ενότητα των γραφείων (FirmAccess) ακούει και ξαναδιαβάζει.
  */
 export const FIRMS_CHANGED = 'po:firms-changed';
+
+// ═══ ΠΟΤΕ ΑΝΟΙΞΕ Ο ΣΥΝΔΕΣΜΟΣ (20261211100000) ══════════════════════════════
+// Κάθε επιτυχημένο άνοιγμα του ανώνυμου συνδέσμου γράφεται στο
+// `accountant_link_opens`: ώρα, χρήση, είδος συσκευής. Καμία διεύθυνση IP και
+// κανένα ολόκληρο User-Agent δεν υπάρχει στη βάση, άρα ούτε εδώ. Τη γραμμή τη
+// γράφει μόνο η `get_accountant_data`· ο ιδιοκτήτης διαβάζει τις δικές του (RLS).
+// Η προεπισκόπηση του ίδιου του ιδιοκτήτη δεν γράφεται.
+
+export type OpenHint = 'mobile' | 'tablet' | 'desktop' | 'unknown';
+const HINTS: readonly OpenHint[] = ['mobile', 'tablet', 'desktop', 'unknown'];
+
+export interface LinkOpen {
+  at: string;
+  hint: OpenHint;
+  /** Η χρήση που ζητήθηκε, ή null αν δεν είναι γνωστή. */
+  year: number | null;
+}
+
+/** Πόσα ανοίγματα δείχνει η οθόνη. */
+export const OPENS_SHOWN = 5;
+
+/** Τα λόγια της οθόνης, σε ουδέτερη φωνή. */
+export const OPENS_SAY = {
+  last: 'Τελευταίο άνοιγμα',
+  recent: 'Πρόσφατα ανοίγματα',
+  none: 'κανένα ακόμη',
+  /** Η υπόδειξη ότι η σύνοψη ανοίγει. */
+  all: 'όλα',
+  // Η διάρκεια είναι η ίδια με το ιστορικό του γραφείου (private.firm_access_log_months).
+  note: `Καταγράφονται η ώρα, η χρήση και το είδος της συσκευής. Καμία διεύθυνση IP. Διατήρηση ${FIRM_ACCESS_LOG_MONTHS} μήνες.`,
+  hint: { mobile: 'κινητό', tablet: 'tablet', desktop: 'υπολογιστής', unknown: 'άγνωστη συσκευή' } as Record<OpenHint, string>,
+  year: (y: number) => `χρήση ${y}`,
+} as const;
+
+type OpenRow = { opened_at: string; client_hint: string | null; tax_year: number | null };
+
+/** Η σημείωση της πύλης λογιστή: ο επισκέπτης μαθαίνει ότι το άνοιγμα καταγράφεται. */
+export const PORTAL_LOG_NOTICE = 'Κάθε άνοιγμα καταγράφεται με ώρα και είδος συσκευής· το βλέπει μόνο ο ιδιοκτήτης.';
+
+/**
+ * Τα πιο πρόσφατα ανοίγματα του συνδέσμου, νεότερο πρώτο. null σε αποτυχία:
+ * η οθόνη δεν βεβαιώνει «κανένα άνοιγμα» όταν απλώς δεν πήρε απάντηση.
+ */
+export async function opens(db: SupabaseClient, userId: string, limit = OPENS_SHOWN): Promise<LinkOpen[] | null> {
+  // ΜΟΝΟ Ο ΤΩΡΙΝΟΣ ΣΥΝΔΕΣΜΟΣ. Η περιστροφή αλλάζει το token στην ίδια γραμμή
+  // (ίδιο id)· το `token_since` λέει από πότε ισχύει το τωρινό. Τα ανοίγματα
+  // του προκατόχου δεν γίνονται «Τελευταίο άνοιγμα» του νέου.
+  const { data: link, error: linkError } = await db.from(TABLE)
+    .select('id,token_since').eq('user_id', userId).maybeSingle();
+  if (linkError) return null;
+  const l = link as { id?: string; token_since?: string | null } | null;
+  if (!l?.id) return [];
+  let q = db.from('accountant_link_opens')
+    .select('opened_at,client_hint,tax_year')
+    .eq('owner_id', userId)
+    .eq('link_id', l.id);
+  if (l.token_since) q = q.gte('opened_at', l.token_since);
+  const { data, error } = await q
+    .order('opened_at', { ascending: false })
+    .limit(limit);
+  if (error || !Array.isArray(data)) return null;
+  return (data as OpenRow[]).map(r => ({
+    at: r.opened_at,
+    hint: (HINTS as readonly string[]).includes(r.client_hint ?? '') ? (r.client_hint as OpenHint) : 'unknown',
+    year: typeof r.tax_year === 'number' ? r.tax_year : null,
+  }));
+}
+
+const two = (n: number) => String(n).padStart(2, '0');
+
+/** «11/12/2026 14:03», σε ώρα Ελλάδας. */
+export function openWhen(o: LinkOpen): string {
+  const p = athensParts(new Date(o.at));
+  return `${two(p.day)}/${two(p.month)}/${p.year} ${two(p.hour)}:${two(p.minute)}`;
+}
+
+/** «11/12/2026 14:03 · χρήση 2025 · κινητό», σε ώρα Ελλάδας. */
+export function openLine(o: LinkOpen, say: { year: (y: number) => string; hint: Record<OpenHint, string> } = OPENS_SAY): string {
+  return [openWhen(o), o.year != null ? say.year(o.year) : null, say.hint[o.hint]].filter(Boolean).join(' · ');
+}

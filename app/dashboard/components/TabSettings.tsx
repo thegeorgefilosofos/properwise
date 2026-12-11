@@ -47,7 +47,7 @@ import { athensToday } from '@/lib/core/time';
 import { notifyError } from '@/components/Toast';
 import { SAY, failed } from '@/lib/core/dbError';
 import { useLoad } from '@/app/hooks/useLoad';
-import { Users, Bell, Palette, Accessibility, ShieldCheck, History, Database, Mail, UserRound, BadgeCheck, MessageSquare } from 'lucide-react';
+import { Users, Bell, Palette, Accessibility, ShieldCheck, History, Database, Mail, UserRound, BadgeCheck, MessageSquare, ChevronDown } from 'lucide-react';
 import { AccessibilitySettings } from './AccessibilitySettings';
 import { useBillingWords, fillWords } from './useBillingWords';
 import { useAppEn } from '@/lib/i18n/appEn';
@@ -145,8 +145,12 @@ export function AccountantAccess({ userId }: { userId: string }) {
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [rotated, setRotated] = useState('');
+  // Τα ανοίγματα του συνδέσμου (20261211100000). null: δεν ήρθε απάντηση, οπότε
+  // η οθόνη δεν λέει τίποτα αντί να βεβαιώσει «κανένα άνοιγμα».
+  const [seen, setSeen] = useState<accountantLink.LinkOpen[] | null>(null);
   useEffect(() => {
     accountantLink.current(supabase, userId).then(l => { setLink(l); setLoaded(true); });
+    accountantLink.opens(supabase, userId).then(setSeen);
     accountantLink.rotation(supabase, userId).then(r => setRotated(r ? (L ? L.rotated(fd(r.at), L.why[r.reason] ?? r.reason) : accountantLink.rotatedSentence(r)) : ''));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
@@ -198,16 +202,52 @@ export function AccountantAccess({ userId }: { userId: string }) {
       {rotated && link?.live && (
         <div role="status" style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: 6 }}>{rotated}</div>
       )}
+      {/* ΠΟΤΕ ΑΝΟΙΞΕ (20261211100000). Ο ιδιοκτήτης βλέπει αν ο σύνδεσμος που
+          έστειλε ανοίγει ακόμη και πότε, χωρίς διεύθυνση IP. Μόνο για τον
+          ζωντανό σύνδεσμο: τα ανοίγματα είναι του τωρινού token (token_since). */}
+      {link?.live && seen && (
+        <AccountantOpens seen={seen} say={L?.opens} />
+      )}
       {/* Η ΑΝΑΚΛΗΣΗ ΚΑΤΩ ΑΠΟ ΤΗΝ ΚΑΤΑΣΤΑΣΗ, ΟΧΙ ΔΙΠΛΑ ΣΤΗΝ ΠΕΡΙΓΡΑΦΗ (08/11/2026).
           Ως `control` το κουμπί των 170 εικονοστοιχείων άφηνε στα 390 μια στήλη
           δεκαπέντε γραμμάτων για την περιγραφή, που έσπαγε σε επτά σειρές. Ιδια
           θέση με την «Ανάκληση του γραφείου» από κάτω. */}
       {link?.live && (
-        <div style={{ marginTop: T.sp.md }}>
+        // Η σύνοψη των ανοιγμάτων από πάνω έχει ήδη τη σειρά των 44 με το κενό της.
+        <div style={{ marginTop: seen ? T.sp.xs : T.sp.md }}>
           <Btn variant="secondary" onClick={cut} disabled={busy}>{busy ? (L ? L.revoking : 'Ανάκληση…') : (L ? L.revoke : 'Ανάκληση πρόσβασης')}</Btn>
         </div>
       )}
     </SetRow>
+  );
+}
+
+// ── Τα ανοίγματα του συνδέσμου λογιστή ──────────────────────────────────────
+// Το τελευταίο σε μία γραμμή, τα προηγούμενα κλειστά από κάτω: η ερώτηση που
+// φέρνει εδώ είναι «άνοιξε;» και απαντιέται χωρίς άνοιγμα λίστας.
+function AccountantOpens({ seen, say }: { seen: accountantLink.LinkOpen[]; say?: SettingsEn['accountant']['opens'] }) {
+  const S = say ?? accountantLink.OPENS_SAY;
+  const last = seen[0];
+  // ΜΙΑ ΣΕΙΡΑ ΣΤΗΝ ΚΑΡΤΑ, ΤΑ ΥΠΟΛΟΙΠΑ ΚΛΕΙΣΤΑ (e2e:noa, 11/12/2026). Με γραμμή,
+  // Disclosure και σημείωση η κάρτα ψήλωνε τρεις σειρές και το κείμενο του
+  // γραφείου από κάτω γλιστρούσε κάτω από το κουμπί της Νόας στα 360.
+  // ΦΑΙΝΕΤΑΙ ΟΤΙ ΑΝΟΙΓΕΙ: το globals.css κρύβει τον δείκτη κάθε <summary>,
+  // οπότε η σύνοψη έχει δικό της βέλος που γυρίζει (`.po-opens`) και το «όλα».
+  // Η εστίαση πληκτρολογίου είναι το κοινό `:focus-visible`.
+  return (
+    <details className="po-opens" style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>
+      <summary style={{ ...TT.bodySm, cursor: 'pointer', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: T.sp.xs, minHeight: 44, width: 'fit-content' }}>
+        <span>{S.last}: {last ? accountantLink.openWhen(last) : S.none}</span>
+        <span style={{ color: 'var(--accent)' }}>· {S.all}</span>
+        <ChevronDown size={16} aria-hidden="true" className="po-opens-chev" />
+      </summary>
+      {seen.length > 0 && (
+        <ul aria-label={S.recent} style={{ margin: 0, paddingLeft: T.sp.lg, display: 'grid', gap: T.sp.xs }}>
+          {seen.map(o => <li key={o.at}>{accountantLink.openLine(o, S)}</li>)}
+        </ul>
+      )}
+      <div style={{ color: 'var(--text-tertiary)', marginTop: T.sp.xs }}>{S.note}</div>
+    </details>
   );
 }
 
