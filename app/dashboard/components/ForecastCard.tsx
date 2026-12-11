@@ -59,9 +59,9 @@ const GAP_WORD: Record<ForecastGap['kind'], string> = { vacancy: 'πιθανό �
 
 // Οι ροές που θέλουν μήνυμα όταν η πρόβλεψη είναι κενή: πού γράφεται καθεμία.
 const EMPTY_STEPS: { tab: string; label: string }[] = [
-  { tab: 'tenant', label: 'Πρόσθεσε μίσθωση' },
-  { tab: 'loan', label: 'Πρόσθεσε δάνειο' },
-  { tab: 'accounting', label: 'Γράψε τον ΕΝΦΙΑ' },
+  { tab: 'tenant', label: 'Νέα μίσθωση' },
+  { tab: 'loan', label: 'Νέο δάνειο' },
+  { tab: 'accounting', label: 'Ποσό ΕΝΦΙΑ' },
 ];
 
 export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisible, supabase, notes }: {
@@ -394,7 +394,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
 
         {/* ═══ ΤΙ ΣΗΜΑΙΝΕΙ ΚΑΙ Ο ΠΙΝΑΚΑΣ ═════════════════════════════════ */}
         <div className="fc-foot">
-          <LinkBtn onClick={() => setTable(t => !t)}>{table ? (F ? F.hideTable : 'Κρύψε τον πίνακα') : (F ? F.showTable : 'Δες τον πίνακα')}</LinkBtn>
+          <LinkBtn onClick={() => setTable(t => !t)}>{table ? (F ? F.hideTable : 'Απόκρυψη πίνακα') : (F ? F.showTable : 'Πίνακας')}</LinkBtn>
         </div>
         {table && (
           <div className="fc-table-wrap">

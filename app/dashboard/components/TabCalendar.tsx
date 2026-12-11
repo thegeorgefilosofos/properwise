@@ -686,9 +686,9 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
                 {label: C ? (bulkMode ? C.menu.bulkEnd : C.menu.bulk) : bulkMode?'Τέλος επιλογής':'Μαζική επιλογή', icon:<CheckSquare size={15}/>, on:()=>{setBulkMode(b=>!b);setSelectedIds(new Set());setShowMenu(false)}},
                 {label: C ? (showFilters ? C.menu.hideFilters : C.filters) : showFilters?'Απόκρυψη φίλτρων':'Φίλτρα', icon:<Filter size={15}/>, on:()=>{setShowFilters(f=>!f);setShowMenu(false)}},
                 {label:C ? C.menu.phone : 'Στο κινητό', icon:<CalendarPlus size={15}/>, on:openSubscribe},
-                {label:C ? C.menu.ics : 'Κατέβασε .ics', icon:<Download size={15}/>, on:()=>{exportICal();setShowMenu(false)}},
+                {label:C ? C.menu.ics : 'Λήψη .ics', icon:<Download size={15}/>, on:()=>{exportICal();setShowMenu(false)}},
                 {label:C ? C.menu.importIcs : 'Εισαγωγή από .ics', icon:<CalendarDays size={15}/>, on:()=>{importRef.current?.click()}},
-                {label:C ? C.menu.excel : 'Κατέβασε Excel', icon:<FileText size={15}/>, on:()=>{
+                {label:C ? C.menu.excel : 'Λήψη Excel', icon:<FileText size={15}/>, on:()=>{
                   // Καθαρός, φιλτραρίσιμος πίνακας: κάθε πεδίο σε δικό του κελί, αριθμοί
                   // ως αριθμοί (2 δεκαδικά), στήλες Έτος/Μήνας/Προθεσμία για φιλτράρισμα,
                   // και ξεχωριστά φύλλα «Εκπρόθεσμα»/«Επερχόμενα».
@@ -967,8 +967,8 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
               ρύθμιση που δεν φταίει· το «πρόσθεσε γεγονός» σε φιλτραρισμένη όψη
               κρύβει ότι τα γεγονότα υπάρχουν και απλώς δεν ταιριάζουν. */}
           {filtered.length===0&&(events.length===0
-            ? <EmptyState icon={<CalendarDays size={20}/>} title={C ? C.emptyTitle : 'Κανένα γεγονός ακόμη'} hint={C ? C.emptyHint : 'Πάτησε σε μια ημέρα για να προσθέσεις ραντεβού, πληρωμή ή υπενθύμιση.'} />
-            : <EmptyState icon={<CalendarDays size={20}/>} title={C ? C.noneTitle : 'Δεν βρέθηκαν γεγονότα'} hint={C ? C.noneHint : 'Άλλαξε φίλτρο ή περίοδο για να δεις τα υπόλοιπα.'} />)}
+            ? <EmptyState icon={<CalendarDays size={20}/>} title={C ? C.emptyTitle : 'Κανένα γεγονός ακόμη'} hint={C ? C.emptyHint : 'Ραντεβού, πληρωμή ή υπενθύμιση προστίθεται με πάτημα σε μια ημέρα.'} />
+            : <EmptyState icon={<CalendarDays size={20}/>} title={C ? C.noneTitle : 'Δεν βρέθηκαν γεγονότα'} hint={C ? C.noneHint : 'Τα υπόλοιπα φαίνονται με άλλο φίλτρο ή άλλη περίοδο.'} />)}
         </div>
       )}
 
@@ -1010,7 +1010,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
       {showModal&&!scopePrompt&&<EventModal form={form} setForm={setForm} onSave={saveEvent} onClose={()=>setShowModal(false)} editing={!!editingEvent} saving={saving} conflicts={formConflicts}/>}
       {showSubscribe&&<SubscribeModal token={feedToken} propertyId={propertyId} onClose={()=>setShowSubscribe(false)}/>}
       {scopePrompt&&<ScopeModal title={C ? C.scopeEdit[0] : 'Επεξεργασία επαναλαμβανόμενου'} hint={C ? C.scopeEdit[1] : 'Σε ποιες εμφανίσεις να εφαρμοστούν οι αλλαγές;'} onPick={applyEditScope} onClose={()=>setScopePrompt(false)}/>}
-      {deleteScope&&<ScopeModal title={C ? C.scopeDelete[0] : 'Διαγραφή επαναλαμβανόμενου'} hint={C ? C.scopeDelete[1] : 'Τι θέλεις να διαγράψεις;'} danger onPick={applyDeleteScope} onClose={()=>setDeleteScope(null)}/>}
+      {deleteScope&&<ScopeModal title={C ? C.scopeDelete[0] : 'Διαγραφή επαναλαμβανόμενου'} hint={C ? C.scopeDelete[1] : 'Ποιες εμφανίσεις διαγράφονται;'} danger onPick={applyDeleteScope} onClose={()=>setDeleteScope(null)}/>}
       {drag.ghost&&createPortal(
         <div style={{ position:'fixed', left:drag.ghost.x+14, top:drag.ghost.y+14, pointerEvents:'none', zIndex:3000, background:'var(--accent)', color:'var(--accent-text)', fontSize:12, fontWeight:600, padding:'5px 11px', borderRadius: T.radius.chip, boxShadow:'var(--elev-2)', maxWidth:220, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', fontFamily: T.font.sans }}>{drag.ghost.label}</div>,
         document.body

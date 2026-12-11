@@ -162,8 +162,8 @@ export function AccountantAccess({ userId }: { userId: string }) {
     if (!await confirmDialog(L ? { title: L.revokeTitle, message: L.revokeMsg(names), confirmLabel: L.revoke, tone: 'negative' } : {
       title: 'Ανάκληση πρόσβασης λογιστή',
       message: 'Ο σύνδεσμος του λογιστή σταματά να ανοίγει.'
-        + (names.length ? ` Κόβεται και η πρόσβαση ${names.length === 1 ? 'του γραφείου' : 'των γραφείων'} ${list}: κανένα μέλος δεν βλέπει πια τα στοιχεία σου.` : '')
-        + ' Ό,τι έχει ήδη καταχωρηθεί μένει στον λογαριασμό σου.',
+        + (names.length ? ` Κόβεται και η πρόσβαση ${names.length === 1 ? 'του γραφείου' : 'των γραφείων'} ${list}: κανένα μέλος δεν βλέπει πια τα στοιχεία του λογαριασμού.` : '')
+        + ' Ό,τι έχει ήδη καταχωρηθεί μένει στον λογαριασμό.',
       confirmLabel: 'Ανάκληση πρόσβασης', tone: 'negative',
     })) return;
     setBusy(true);
@@ -183,7 +183,7 @@ export function AccountantAccess({ userId }: { userId: string }) {
 
   return (
     <SetRow title={L ? L.title : 'Πρόσβαση λογιστή'}
-      desc={L ? L.desc : 'Ένας σύνδεσμος μόνο ανάγνωσης δίνει στον λογιστή σου την εικόνα εσόδων και δαπανών ανά χρήση. Χωρίς πελατολόγιο και χωρίς στοιχεία τρίτων.'}>
+      desc={L ? L.desc : 'Ένας σύνδεσμος μόνο ανάγνωσης δίνει στον λογιστή την εικόνα εσόδων και δαπανών ανά χρήση. Χωρίς πελατολόγιο και χωρίς στοιχεία τρίτων.'}>
       {state && (
         <div style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>
           {state}
@@ -246,9 +246,9 @@ function MarketDataSharing({ userId }: { userId: string }) {
     <SetRow title={M ? M.title : 'Συνεισφορά στα δεδομένα κοινότητας'}
       control={loaded ? <Toggle on={on} onChange={toggle} ariaLabel={M ? M.title : 'Συνεισφορά στα δεδομένα κοινότητας'} /> : null}
       desc={M ? M.desc : <>
-        Τα ακίνητά σου συμμετέχουν <strong>ανώνυμα και συγκεντρωτικά</strong> στα δεδομένα αγοράς ανά περιοχή
+        Τα ακίνητα του λογαριασμού συμμετέχουν <strong>ανώνυμα και συγκεντρωτικά</strong> στα δεδομένα αγοράς ανά περιοχή
         (διάμεση απόδοση και τιμή), ώστε κάθε ιδιοκτήτης να συγκρίνει ρεαλιστικά. Δεν κοινοποιείται ποτέ
-        μεμονωμένο ακίνητο, διεύθυνση ή στοιχείο σου· εμφανίζονται μόνο περιοχές με τουλάχιστον πέντε
+        μεμονωμένο ακίνητο, διεύθυνση ή προσωπικό στοιχείο· εμφανίζονται μόνο περιοχές με τουλάχιστον πέντε
         ακίνητα. Κλειστό εξ ορισμού.
       </>} />
   );
@@ -328,7 +328,7 @@ function DeleteAccount() {
         setBusy(false); return;
       }
     } catch {
-      setError(D ? D.offline : 'Ο λογαριασμός δεν διαγράφηκε. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.');
+      setError(D ? D.offline : 'Ο λογαριασμός δεν διαγράφηκε. Χρειάζεται σύνδεση στο διαδίκτυο και νέα προσπάθεια.');
       setBusy(false); return;
     }
     const report = (payload ?? {}) as DeleteReport;
@@ -340,7 +340,7 @@ function DeleteAccount() {
 
   return (
     <SetRow title={D ? D.title : 'Διαγραφή λογαριασμού'}
-      desc={D ? D.desc(D.files) : `Διαγράφει οριστικά τον λογαριασμό και όλα τα δεδομένα σου: ακίνητα, ενοικιαστές, πελάτες, δαπάνες, λογαριασμούς, έγγραφα και αρχεία. Η ενέργεια δεν αναιρείται. Αν θέλεις αντίγραφο, κάνε πρώτα την εξαγωγή δεδομένων παραπάνω. ${FILES_NOT_IN_EXPORT}`}>
+      desc={D ? D.desc(D.files) : `Διαγράφει οριστικά τον λογαριασμό και όλα τα δεδομένα του: ακίνητα, ενοικιαστές, πελάτες, δαπάνες, λογαριασμούς, έγγραφα και αρχεία. Η ενέργεια δεν αναιρείται. Για αντίγραφο, πρώτα η εξαγωγή δεδομένων παραπάνω. ${FILES_NOT_IN_EXPORT}`}>
       {has2fa && !leftover && (
         // Μόνο για όποιον έχει δεύτερο παράγοντα: η διαγραφή θα τον ζητήσει,
         // οπότε ας μην τον ξαφνιάσει τη στιγμή της οριστικής πράξης.
@@ -365,12 +365,12 @@ function DeleteAccount() {
         // οπότε μένει δευτερεύον. Οι τέσσερις χειριστές που έβαφαν κόκκινο σε
         // hover/focus έφυγαν: η `.po-btn` ξέρει και `:focus-visible` και αφή.
         <Btn variant="secondary" onClick={() => setOpen(true)}>
-          {D ? D.start : 'Διαγραφή του λογαριασμού μου'}
+          {D ? D.start : 'Διαγραφή λογαριασμού'}
         </Btn>
       ) : (
         <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: T.radius.inner, padding: 16 }}>
           <div style={{ fontSize: 'var(--fs-base)', color: 'var(--text-primary)', fontFamily: T.font.sans, marginBottom: 10 }}>
-            {D ? D.confirm(D.word) : <>Για επιβεβαίωση, γράψε <strong>ΔΙΑΓΡΑΦΗ</strong> στο πεδίο και πάτησε την οριστική διαγραφή.</>}
+            {D ? D.confirm(D.word) : <>Επιβεβαίωση με τη λέξη <strong>ΔΙΑΓΡΑΦΗ</strong> στο πεδίο και μετά την οριστική διαγραφή.</>}
           </div>
           <input aria-label={D ? D.confirmAria : 'Επιβεβαίωση διαγραφής'} value={confirmText} onChange={e => setConfirmText(e.target.value)} placeholder={word} autoFocus className="po-field"
             style={{ ...settingsField, maxWidth: 260, marginBottom: 12 }} />
@@ -762,7 +762,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
       .filter(([, value]) => value !== '');
     if (rows.length === 0) {
       setSheetNote(E ? (sUnread ? E.data.sheetFailed : E.data.sheetEmpty) : sUnread
-        ? 'Δεν διαβάστηκαν οι ρυθμίσεις του ακινήτου, οπότε δεν ξέρουμε τι υπάρχει. Ανανέωσε τη σελίδα και δοκίμασε ξανά.'
+        ? 'Δεν διαβάστηκαν οι ρυθμίσεις του ακινήτου, οπότε δεν ξέρουμε τι υπάρχει. Χρειάζεται ανανέωση της σελίδας.'
         : 'Δεν υπάρχει καμία καταχωρημένη ρύθμιση σε αυτό το ακίνητο.');
       return;
     }
@@ -777,7 +777,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
     setExporting(true); setExportErr(''); setExportOk('');
     const res = await exportAllData();
     setExporting(false);
-    if (!res.ok) { setExportErr(E ? E.data.exportFailed : 'Δεν ήταν δυνατή η εξαγωγή αυτή τη στιγμή. Δοκίμασε ξανά.'); return; }
+    if (!res.ok) { setExportErr(E ? E.data.exportFailed : 'Δεν ήταν δυνατή η εξαγωγή αυτή τη στιγμή. Νέα προσπάθεια σε λίγο.'); return; }
     // ΤΙ ΚΑΤΕΒΗΚΕ, ΜΕ ΑΡΙΘΜΟΥΣ. Ένα αρχείο που εμφανίζεται στις λήψεις χωρίς
     // καμία ένδειξη δεν επιβεβαιώνει τίποτα — και σε αίτημα φορητότητας
     // δεδομένων ο χρήστης έχει κάθε λόγο να θέλει να ξέρει ότι πήρε τα πάντα.
@@ -789,7 +789,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
   // χρήστης δεν ήξερε ποιο από τα δύο διαλέγει. Οι κάρτες λένε για ποιον είναι.
   // Ο υπότιτλος κάθε κάρτας («Λίγα ακίνητα») έφυγε («πιο απλό»): ο τίτλος το λέει.
   const PROFILE_OPTS: { v: ProfileType; title: string }[] = [
-    { v: 'individual', title: E ? E.plan.individual : 'Για τα δικά μου ακίνητα' },
+    { v: 'individual', title: E ? E.plan.individual : 'Για ιδιόκτητα ακίνητα' },
     { v: 'professional', title: E ? E.plan.professional : 'Για πελάτες ή χαρτοφυλάκιο' },
   ];
 
@@ -880,7 +880,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
               {/* ΚΑΙ ΧΩΡΙΣ «ΧΩΡΙΣ ΗΜΕΡΟΜΗΝΙΑ ΛΗΞΗΣ». Υπόσχεση αόριστης διάρκειας
                   δίπλα σε πακέτο δεν γράφεται· όταν δεν υπάρχει ημερομηνία, η
                   πρόταση απλώς δεν λέει ημερομηνία. */}
-              {AW && E ? fillWords(AW.comp, { plan: E.plan.name(comp.plan), until: isOpenEnded(comp.until) ? '' : fillWords(AW.compUntil, { date: fd(comp.until) }) }) : <>Έχεις το «<strong style={{ color: 'var(--text-primary)' }}>{PLANS[comp.plan].name}</strong>» χωρίς χρέωση
+              {AW && E ? fillWords(AW.comp, { plan: E.plan.name(comp.plan), until: isOpenEnded(comp.until) ? '' : fillWords(AW.compUntil, { date: fd(comp.until) }) }) : <>Το «<strong style={{ color: 'var(--text-primary)' }}>{PLANS[comp.plan].name}</strong>» ισχύει χωρίς χρέωση
               {isOpenEnded(comp.until) ? null : <> έως και {fdLong(comp.until)}</>}, από το Πρόγραμμα πρόσκλησης.</>}
             </div>
           </div>
@@ -1040,7 +1040,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
               ΜΕΣΑ, το ημερολόγιο βγάζει τις προθεσμίες ΕΞΩ, εκεί που ο
               ιδιοκτήτης κοιτάζει ήδη κάθε μέρα. */}
           <CalendarFeedRow userId={userId} />
-          <SetRow title={E ? E.data.exportAll : 'Εξαγωγή όλων των δεδομένων'} desc={E ? E.data.exportAllDesc(E.remove.files) : `Όλες οι εγγραφές σου σε ένα αρχείο JSON, για μεταφορά σε άλλη υπηρεσία. ${FILES_NOT_IN_EXPORT}`}
+          <SetRow title={E ? E.data.exportAll : 'Εξαγωγή όλων των δεδομένων'} desc={E ? E.data.exportAllDesc(E.remove.files) : `Όλες οι εγγραφές του λογαριασμού σε ένα αρχείο JSON, για μεταφορά σε άλλη υπηρεσία. ${FILES_NOT_IN_EXPORT}`}
             control={<Btn variant="secondary" onClick={exportAll} disabled={exporting}>{exporting ? (E ? E.data.exporting : 'Εξαγωγή…') : (E ? E.data.exportAllBtn : 'Εξαγωγή όλων')}</Btn>}>
             {exportErr && <div style={{ ...TT.bodySm, color: 'var(--negative)' }}>{exportErr}</div>}
             {exportOk && <div style={{ ...TT.bodySm }}>{exportOk}</div>}
@@ -1055,8 +1055,8 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
           <MarketDataSharing userId={userId} />
           {/* Η εμπιστοσύνη δεν είναι μόνο για τη σελίδα πωλήσεων: ο υπάρχων χρήστης
               πρέπει να βρίσκει με ένα κλικ πού ζουν τα δεδομένα του και ποιοι είμαστε. */}
-          <SetRow title={E ? E.data.where : 'Πού φυλάσσονται τα δεδομένα σου'}
-            desc={E ? E.data.whereDesc : 'Ποιοι είμαστε, σε ποια χώρα βρίσκονται τα δεδομένα σου, ποιος μπορεί να τα δει και τι δεν κάνουμε ποτέ μ’ αυτά.'}>
+          <SetRow title={E ? E.data.where : 'Πού φυλάσσονται τα δεδομένα'}
+            desc={E ? E.data.whereDesc : 'Ποιοι είμαστε, σε ποια χώρα βρίσκονται τα δεδομένα, ποιος μπορεί να τα δει και τι δεν κάνουμε ποτέ μ’ αυτά.'}>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <a href={E ? '/en/trust' : '/trust'} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}><Btn variant="secondary">{E ? E.data.who : 'Ποιοι είμαστε'}</Btn></a>
               <a href={E ? '/en/privacy' : '/privacy'} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}><Btn variant="ghost">{E ? E.data.privacy : 'Πολιτική απορρήτου'}</Btn></a>

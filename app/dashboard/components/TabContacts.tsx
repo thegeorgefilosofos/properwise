@@ -115,7 +115,7 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
       if (!res.ok || data?.error) { setScanning(false); notifyError(res.status === 429 && typeof data?.error === 'string' ? data.error : (C ? C.scanningIsnTAvailable : 'Η σάρωση δεν είναι διαθέσιμη τώρα')); return }
       const text = (data.content || []).find((c: { type: string }) => c.type === 'text')?.text || '{}'
       let d: Record<string, string> = {}
-      try { d = JSON.parse(text.replace(/```json?|```/g, '').trim()) } catch { setScanning(false); notifyError((C ? C.theCardCouldnT : 'Η κάρτα δεν διαβάστηκε καθαρά. Δοκίμασε με πιο καθαρή φωτογραφία.')); return }
+      try { d = JSON.parse(text.replace(/```json?|```/g, '').trim()) } catch { setScanning(false); notifyError((C ? C.theCardCouldnT : 'Η κάρτα δεν διαβάστηκε καθαρά. Χρειάζεται πιο καθαρή φωτογραφία.')); return }
       const roleVal = (d.role && ROLE_META[d.role.trim().toLowerCase()]) ? d.role.trim().toLowerCase() : inferRole([d.role, d.specialty, d.full_name].filter(Boolean).join(' ')) || 'other'
       const has = (v?: string) => (v || '').trim()
       setEditContact(null); setRoleOther('')
@@ -125,8 +125,8 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
       })
       setShowMore(!!(has(d.afm) || has(d.iban) || has(d.website) || has(d.address) || has(d.specialty)))
       setError(null); setScanning(false); setShowModal(true)
-      notify(has(d.full_name) ? (C ? C.checkTheDetailsAnd : 'Έλεγξε τα στοιχεία και αποθήκευσε') : (C ? C.fillInTheMissing : 'Συμπλήρωσε τα στοιχεία που λείπουν'), { tone: 'info' })
-    } catch { setScanning(false); notifyError((C ? C.theScanDidnT : 'Η σάρωση δεν ολοκληρώθηκε. Δοκίμασε ξανά.')) }
+      notify(has(d.full_name) ? (C ? C.checkTheDetailsAnd : 'Έλεγχος στοιχείων πριν από την αποθήκευση') : (C ? C.fillInTheMissing : 'Λείπουν στοιχεία προς συμπλήρωση'), { tone: 'info' })
+    } catch { setScanning(false); notifyError((C ? C.theScanDidnT : 'Η σάρωση δεν ολοκληρώθηκε. Νέα προσπάθεια σε λίγο.')) }
   }
   // ΕΔΩ ΗΤΑΝ ΔΥΟ ΔΙΑΔΡΟΜΕΣ ΕΙΣΑΓΩΓΗΣ (~60 γραμμές): αρχείο .vcf/.csv και Contacts
   // Picker του κινητού. Έφυγαν και οι δύο. Η πρώτη έσπαγε σε κάθε πραγματικό CSV
@@ -626,12 +626,12 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
         <EmptyState
           icon={<Users size={20} />}
           title={C ? C.noContactsYet : 'Καμία επαφή ακόμη'}
-          hint={C ? C.aBusinessCardOr : 'Η κάρτα ή ένα τιμολόγιο του συνεργάτη διαβάζεται και συμπληρώνει τα πεδία, μαζί με το IBAN. Τίποτα δεν αποθηκεύεται πριν το ελέγξεις.'}
+          hint={C ? C.aBusinessCardOr : 'Η κάρτα ή ένα τιμολόγιο του συνεργάτη διαβάζεται και συμπληρώνει τα πεδία, μαζί με το IBAN. Τίποτα δεν αποθηκεύεται πριν από τον έλεγχο.'}
           action={<div className="route-two" style={contactRouteGrid}>
-            <ContactActionTile Icon={Camera} label={C ? C.scan : 'Σάρωσε'} sub={scanning ? (C ? C.reading : 'Ανάλυση…') : (C ? C.withTheCameraOr : 'Με την κάμερα ή από αρχείο')} onClick={() => cardRef.current?.click()} primary />
+            <ContactActionTile Icon={Camera} label={C ? C.scan : 'Σάρωση'} sub={scanning ? (C ? C.reading : 'Ανάλυση…') : (C ? C.withTheCameraOr : 'Με την κάμερα ή από αρχείο')} onClick={() => cardRef.current?.click()} primary />
             {/* «Τέσσερα πεδία» ήταν σωστό και αόριστο: τα πεδία ονομάζονται, όσα
                 χωρούν σε μία γραμμή, ώστε ο χρήστης να ξέρει τι τον περιμένει. */}
-            <ContactActionTile Icon={UserPlus} label={C ? C.enter : 'Καταχώρησε'} sub={C ? C.namePhoneAfm : 'Όνομα, τηλέφωνο, ΑΦΜ'} onClick={openAdd} />
+            <ContactActionTile Icon={UserPlus} label={C ? C.enter : 'Καταχώρηση'} sub={C ? C.namePhoneAfm : 'Όνομα, τηλέφωνο, ΑΦΜ'} onClick={openAdd} />
           </div>}
         />
       ) : processed.length === 0 ? (
@@ -881,7 +881,7 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
               είναι ΤΡΕΙΣ (ακύρωση, ξεχωριστή εγγραφή, συγχώνευση) και ανάμεσά
               τους στέκει η καρτέλα της επαφής που βρέθηκε — χωρίς αυτήν ο
               χρήστης δεν ξέρει ΜΕ ΠΟΙΑΝ θα συγχωνεύσει. */}
-          <p style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.55 }}>{C ? C.aContactWithThe : 'Βρέθηκε επαφή με το ίδιο τηλέφωνο ή ΑΦΜ. Θέλεις να τη συγχωνεύσεις (να συμπληρωθούν τα νέα στοιχεία) ή να δημιουργήσεις ξεχωριστή εγγραφή;'}</p>
+          <p style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.55 }}>{C ? C.aContactWithThe : 'Βρέθηκε επαφή με το ίδιο τηλέφωνο ή ΑΦΜ. Συγχώνευση (συμπληρώνονται τα νέα στοιχεία) ή ξεχωριστή εγγραφή;'}</p>
           <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '12px 14px' }}>
             <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>{dup.full_name}</div>
             <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2, display: 'flex', gap: 10, flexWrap: 'wrap' }}>

@@ -35,7 +35,7 @@
     },
     "app/dashboard/components/TabCalendar.tsx": {
       "primary": 1,
-      "words": 319
+      "words": 317
     },
     "app/dashboard/components/TabChecklist.tsx": {
       "primary": 2,
@@ -51,11 +51,11 @@
     },
     "app/dashboard/components/TabContacts.tsx": {
       "primary": 3,
-      "words": 388
+      "words": 383
     },
     "app/dashboard/components/TabDocuments.tsx": {
       "primary": 7,
-      "words": 526
+      "words": 515
     },
     "app/dashboard/components/TabFinances.tsx": {
       "primary": 1,
@@ -63,7 +63,7 @@
     },
     "app/dashboard/components/TabInventory.tsx": {
       "primary": 4,
-      "words": 436
+      "words": 433
     },
     "app/dashboard/components/TabLoan.tsx": {
       "primary": 1,
@@ -95,7 +95,7 @@
     },
     "app/dashboard/components/TabSettings.tsx": {
       "primary": 1,
-      "words": 458
+      "words": 455
     },
     "app/dashboard/components/TabTenant.tsx": {
       "primary": 4,

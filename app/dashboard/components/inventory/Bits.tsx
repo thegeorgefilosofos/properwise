@@ -355,11 +355,11 @@ export function RoomInput({value,onChange}:{value:string;onChange:(v:string)=>vo
   ]
   return (
     <div style={{display:'flex',flexDirection:'column',gap:8}}>
-      <CustomSelect ariaLabel={IV ? IV.space : 'Χώρος'} value={custom?'__custom__':value} placeholder={IV ? IV.pickASpace : 'Διάλεξε χώρο'}
+      <CustomSelect ariaLabel={IV ? IV.space : 'Χώρος'} value={custom?'__custom__':value} placeholder={IV ? IV.pickASpace : 'Επιλογή χώρου'}
         onChange={v=>{ if(v==='__custom__'){setCustom(true);onChange('')} else {setCustom(false);onChange(v)} }}
         options={options}/>
       {custom&&(
-        <input aria-label={IV ? IV.space : 'Χώρος'} value={value} onChange={e=>onChange(e.target.value)} placeholder={IV ? IV.typeTheSpaceFor : 'Γράψε τον χώρο (π.χ. Ξενώνας)'} onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)}
+        <input aria-label={IV ? IV.space : 'Χώρος'} value={value} onChange={e=>onChange(e.target.value)} placeholder={IV ? IV.typeTheSpaceFor : 'Χώρος (π.χ. Ξενώνας)'} onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)}
           style={{background:'var(--bg-surface)',border:`1px solid ${focused?'var(--accent)':'var(--border-default)'}`,boxShadow:focused?'0 0 0 3px var(--accent-dim)':'none',borderRadius: T.radius.xs,padding:'0 16px',height:T.h.lg,color:'var(--text-primary)',fontSize:14,letterSpacing:0,outline:'none',fontFamily:T.font.sans,width:'100%',boxSizing:'border-box'}}
         />
       )}

@@ -409,7 +409,7 @@ function ItemsTab({items,photoUrls,kwhPrice,onAdd,onEdit,onDelete,onRepair,onQR,
         <EmptyState
           icon={items.length===0?<PackageOpen size={20}/>:<SearchX size={20}/>}
           title={items.length===0?(IV ? IV.noItemsYet : 'Κανένα αντικείμενο ακόμη'):(IV ? IV.noResultsFound : 'Δεν βρέθηκαν αποτελέσματα')}
-          hint={items.length===0?(IV ? IV.addTheFirstItem : 'Πρόσθεσε το πρώτο αντικείμενο για να ξεκινήσεις.'):(IV ? IV.tryDifferentFiltersOr : 'Δοκίμασε διαφορετικά φίλτρα ή αναζήτηση.')}
+          hint={items.length===0?(IV ? IV.addTheFirstItem : 'Η απογραφή ξεκινά με το πρώτο αντικείμενο.'):(IV ? IV.tryDifferentFiltersOr : 'Κανένα αποτέλεσμα με αυτά τα φίλτρα.')}
           action={items.length===0?<Btn variant="primary" onClick={onAdd}>{IV ? IV.newItem : 'Νέο αντικείμενο'}</Btn>:undefined}
         />
       ):viewMode==='grid'?(
@@ -878,7 +878,7 @@ export default function TabInventory({propertyId,userId,profileType='individual'
   const kwhControl=(
     <div title={IV ? IV.kwhKilowattHourElectricity : 'kWh = κιλοβατώρα· τιμή ρεύματος σε € ανά kWh, για τον υπολογισμό κόστους'} style={{display:'inline-flex',alignItems:'center',height:28,background:'var(--bg-surface)',border:'1px solid var(--border-default)',borderRadius:T.radius.pill,overflow:'hidden'}}>
       <span style={{fontWeight: 600, padding:'0 8px',fontSize: 'var(--fs-base)', lineHeight: 1.3,color:'var(--text-tertiary)',borderRight:'1px solid var(--border-subtle)',alignSelf:'stretch',display:'flex',alignItems:'center',whiteSpace:'nowrap',fontFamily:T.font.sans}}>€/kWh</span>
-      <input type="text" inputMode="decimal" value={kwInput} placeholder="" aria-label={IV ? IV.electricityPriceInEuros : 'Τιμή ρεύματος σε ευρώ ανά kWh, από τον λογαριασμό σου'}
+      <input type="text" inputMode="decimal" value={kwInput} placeholder="" aria-label={IV ? IV.electricityPriceInEuros : 'Τιμή ρεύματος σε ευρώ ανά kWh, από τον λογαριασμό ρεύματος'}
         onChange={e=>{const raw=e.target.value.replace(',','.');setKwInput(raw);if(/^\d*\.?\d*$/.test(raw)&&raw!=='')setKwhPrice(parseFloat(raw)||0)}}
         onFocus={e=>{e.target.select()}}
         onBlur={()=>{const n=parseFloat(kwInput);if(isNaN(n)||n<=0){setKwInput('');setKwhPrice(0)}else{setKwInput(String(n));setKwhPrice(n);saveKwh(n)}}}
@@ -915,7 +915,7 @@ export default function TabInventory({propertyId,userId,profileType='individual'
             // Μπαίνει ΜΟΝΟ όταν λείπει, δηλαδή όσο δεν φαίνεται το κύριο κουμπί:
             // αλλιώς θα ήταν η ίδια ενέργεια δύο φορές στην ίδια κεφαλίδα.
             ...(items.length===0
-              ? [{key:'single',label:(IV ? IV.addOneItem : 'Μεμονωμένη εισαγωγή'),description:(IV ? IV.addASingleItem : 'Πρόσθεσε ένα αντικείμενο με το χέρι.'),onClick:()=>{setEditingItem(null);setFormManual(true);setShowItemForm(true)}}]
+              ? [{key:'single',label:(IV ? IV.addOneItem : 'Μεμονωμένη εισαγωγή'),description:(IV ? IV.addASingleItem : 'Ένα αντικείμενο, με το χέρι.'),onClick:()=>{setEditingItem(null);setFormManual(true);setShowItemForm(true)}}]
               : []),
             {key:'bulk',label:(IV ? IV.bulkImport : 'Μαζική εισαγωγή'),description:(IV ? IV.pasteAListOr : 'Επικόλλησε λίστα ή αρχείο και μπαίνουν όλα μαζί.'),onClick:()=>setShowBulkImport(true)},
             {key:'hand',label:(IV ? IV.handoverRecord : 'Πρωτόκολλο παράδοσης'),description:(IV ? IV.theEquipmentSCondition : 'Κατάσταση εξοπλισμού στην είσοδο ή στην έξοδο του ενοικιαστή.'),onClick:()=>setPage('handover'),disabled:items.length===0},
@@ -952,7 +952,7 @@ export default function TabInventory({propertyId,userId,profileType='individual'
              αφορά. Ο τίτλος λέει ΤΙ συμβαίνει· η υπόδειξη λέει ΤΙ ΝΑ ΚΑΝΕΙ,
              σε μία γραμμή. Ο,τι έμενε ήταν ήδη γραμμένο δύο φορές. */
           hint={status==='rent_long'
-            ? (IV ? IV.markThePropertyAs(SH ? SH.nav.tenant : navLabel('tenant')) : `Δήλωσε την επίπλωση στην καρτέλα «${navLabel('tenant')}» και η απογραφή ανοίγει εδώ.`)
+            ? (IV ? IV.markThePropertyAs(SH ? SH.nav.tenant : navLabel('tenant')) : `Με δήλωση της επίπλωσης στην καρτέλα «${navLabel('tenant')}», η απογραφή ανοίγει εδώ.`)
             : (IV ? IV.thePropertySStatus(SH ? SH.status[readStatus(propRow)][0] : statusLabel(propRow)) : `Το ακίνητο είναι σε κατάσταση «${statusLabel(propRow)}». Η απογραφή ανοίγει μόλις μπει σε μίσθωση.`)}
           /* Η ΚΕΝΗ ΚΑΤΑΣΤΑΣΗ ΕΣΤΕΛΝΕ ΑΛΛΟΥ ΚΑΙ ΤΕΛΕΙΩΝΕ ΕΚΕΙ. Οποιος έχει έναν
              λέβητα ή ένα κλιματιστικό να καταγράψει τώρα δεν έχει λόγο να
@@ -961,8 +961,8 @@ export default function TabInventory({propertyId,userId,profileType='individual'
           page
           points={[(IV ? IV.valueAndWarrantyOf : 'Αξία και εγγύηση κάθε αντικειμένου'), (IV ? IV.repairsAndElectricityUse : 'Επισκευές και κατανάλωση ρεύματος'), (IV ? IV.handoverRecordForThe : 'Πρωτόκολλο παράδοσης στον ενοικιαστή')]}
           action={<>
-            {status==='rent_long' && <Btn variant="primary" onClick={()=>{ window.location.hash = formatNavHash({ tab:'tenant', propertyId }) }}>{IV ? IV.open2 : 'Άνοιξε τους '}{navLabel('tenant')}</Btn>}
-            <Btn onClick={()=>{setEditingItem(null);setFormManual(true);setShowItemForm(true)}}>{IV ? IV.addAnItem : 'Πρόσθεσε ένα αντικείμενο'}</Btn>
+            {status==='rent_long' && <Btn variant="primary" onClick={()=>{ window.location.hash = formatNavHash({ tab:'tenant', propertyId }) }}>{IV ? IV.open2 : 'Άνοιγμα: '}{navLabel('tenant')}</Btn>}
+            <Btn onClick={()=>{setEditingItem(null);setFormManual(true);setShowItemForm(true)}}>{IV ? IV.addAnItem : 'Νέο αντικείμενο'}</Btn>
           </>}
         />
       )}
@@ -972,13 +972,13 @@ export default function TabInventory({propertyId,userId,profileType='individual'
             {handoverSeed&&(
               <div style={{display:'flex',alignItems:'center',gap:10,textAlign:'left',maxWidth:520,margin:'0 auto 24px',padding:'12px 16px',background:'var(--accent-soft)',border:'1px solid var(--accent-border)',borderRadius:T.radius.inner}}>
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-                <p style={{fontSize: 'var(--fs-base)',color:'var(--text-secondary)',fontFamily:T.font.sans,lineHeight:1.5}}>{IV ? IV.forTheHandoverRecord : 'Για το πρωτόκολλο παράδοσης'}{handoverSeed.tenantName?<>{IV ? IV.of : ' του '}<strong style={{color:'var(--text-primary)'}}>{handoverSeed.tenantName}</strong></>:''}{IV ? IV.firstAddTheProperty : ' πρόσθεσε πρώτα τον εξοπλισμό του ακινήτου, μετά θα καταγράφεις την κατάστασή του σε κάθε παράδοση/παραλαβή.'}</p>
+                <p style={{fontSize: 'var(--fs-base)',color:'var(--text-secondary)',fontFamily:T.font.sans,lineHeight:1.5}}>{IV ? IV.forTheHandoverRecord : 'Για το πρωτόκολλο παράδοσης'}{handoverSeed.tenantName?<>{IV ? IV.of : ' του '}<strong style={{color:'var(--text-primary)'}}>{handoverSeed.tenantName}</strong></>:''}{IV ? IV.firstAddTheProperty : ' χρειάζεται πρώτα ο εξοπλισμός του ακινήτου· η κατάστασή του καταγράφεται μετά, σε κάθε παράδοση ή παραλαβή.'}</p>
               </div>
             )}
             <div style={{width:64,height:64,borderRadius: T.radius.modal,background:'var(--accent-soft)',border:'1px solid var(--accent-border)',color:'var(--accent)',display:'flex',alignItems:'center',justifyContent:'center',margin:'0 auto 18px'}}>
               <svg aria-hidden="true" width={30} height={30} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round"><path d="M21 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v2"/><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M10 12h4"/></svg>
             </div>
-            <p style={{fontSize:20,fontWeight:500,fontFamily:T.font.sans,color:'var(--text-primary)',letterSpacing:'-0.01em',marginBottom:8}}>{handoverSeed?(IV ? IV.addEquipmentFirst : 'Πρόσθεσε εξοπλισμό πρώτα'):(IV ? IV.startRecording : 'Ξεκίνησε την καταγραφή')}</p>
+            <p style={{fontSize:20,fontWeight:500,fontFamily:T.font.sans,color:'var(--text-primary)',letterSpacing:'-0.01em',marginBottom:8}}>{handoverSeed?(IV ? IV.addEquipmentFirst : 'Πρώτα ο εξοπλισμός'):(IV ? IV.startRecording : 'Έναρξη καταγραφής')}</p>
             {/* ═══ ΔΥΟ ΔΡΟΜΟΙ ΚΑΙ Ο ΔΕΥΤΕΡΟΣ ΕΙΝΑΙ ΤΟ ΧΕΡΙ ══════════════════════
                 ΤΙ ΕΛΕΙΠΕ. Το μόνο κύριο κουμπί έλεγε «Φωτογράφισε αντικείμενο»
                 και όποιος δεν είχε τι να φωτογραφήσει —παλιό έπιπλο, καναπές,

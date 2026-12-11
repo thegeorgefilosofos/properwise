@@ -624,7 +624,7 @@ export default function TabDocuments({
       .catch(() => ({ ok: false as const }));
     patch(d.id, r.ok
       ? { status: 'saved', saved: [navLabel('documents')], open: false, ask: undefined, duplicate: undefined }
-      : { status: 'error', errorText: (AR ? AR.notSavedTryAgain : 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.') });
+      : { status: 'error', errorText: (AR ? AR.notSavedTryAgain : 'Δεν αποθηκεύτηκε. Νέα προσπάθεια.') });
     return r.ok;
   };
 
@@ -640,7 +640,7 @@ export default function TabDocuments({
         doc: d.doc, file: d.file, propertyId, userId, archiveCategory: d.category, ...next,
       });
     } catch {
-      patch(d.id, { status: 'error', errorText: (AR ? AR.notSavedTryAgain : 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.') });
+      patch(d.id, { status: 'error', errorText: (AR ? AR.notSavedTryAgain : 'Δεν αποθηκεύτηκε. Νέα προσπάθεια.') });
       return false;
     }
     // Ερώτηση ή πιθανή διπλοεγγραφή: τίποτα δεν γράφτηκε, ρωτάμε. ΔΕΝ είναι
@@ -651,7 +651,7 @@ export default function TabDocuments({
       return false;
     }
     if (r.error || !r.saved.length) {
-      patch(d.id, { status: 'error', errorText: (AR ? AR.notSavedTryAgain : 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.') });
+      patch(d.id, { status: 'error', errorText: (AR ? AR.notSavedTryAgain : 'Δεν αποθηκεύτηκε. Νέα προσπάθεια.') });
       return false;
     }
     patch(d.id, { status: 'saved', saved: r.saved, failed: r.failed, open: false, ask: undefined, duplicate: undefined });
@@ -762,10 +762,10 @@ export default function TabDocuments({
     setDownloading(true);
     const r = await downloadInTurn(files);
     setDownloading(false);
-    if (r.failed.length) notifyError(r.failed.length === 1 ? (AR ? AR.didnTDownloadTry(r.failed[0]) : `Το «${r.failed[0]}» δεν κατέβηκε. Δοκίμασε ξανά.`) : (AR ? AR.filesDidnTDownload(r.failed.length) : `${r.failed.length} αρχεία δεν κατέβηκαν. Δοκίμασε ξανά.`));
+    if (r.failed.length) notifyError(r.failed.length === 1 ? (AR ? AR.didnTDownloadTry(r.failed[0]) : `Το «${r.failed[0]}» δεν κατέβηκε. Νέα προσπάθεια.`) : (AR ? AR.filesDidnTDownload(r.failed.length) : `${r.failed.length} αρχεία δεν κατέβηκαν. Νέα προσπάθεια.`));
     // «Ξεκίνησε», όχι «κατέβηκαν»: ο περιηγητής μπορεί να ζητήσει άδεια για
     // πολλές λήψεις και η εφαρμογή δεν μαθαίνει την απάντηση.
-    else notifyOk(r.ok === 1 ? (AR ? AR.theFileDownloadStarted : 'Ξεκίνησε η λήψη του αρχείου') : (AR ? AR.downloadOfFilesStarted(r.ok) : `Ξεκίνησε η λήψη ${r.ok} αρχείων`));
+    else notifyOk(r.ok === 1 ? (AR ? AR.theFileDownloadStarted : 'Η λήψη του αρχείου ξεκίνησε') : (AR ? AR.downloadOfFilesStarted(r.ok) : `Η λήψη ${r.ok} αρχείων ξεκίνησε`));
   };
 
   /* ── Παράγωγα δεδομένα ─────────────────────────────────────────────────── */
@@ -918,7 +918,7 @@ export default function TabDocuments({
           οθόνη δεν έλεγε τίποτα: τα ανεβασμένα χαρτιά έδειχναν σκέτα, χωρίς
           «Άνοιγμα» κι με τη «Λήψη» ανενεργή, σαν να μην είχαν ποτέ αρχείο.
           Τώρα ο χρήστης ξέρει ότι φταίει η στιγμή, όχι το αρχείο του. */}
-      {linksWarn && <InfoBanner tone="warning">{AR ? AR.uploadedFilesCanT : 'Τα ανεβασμένα αρχεία δεν μπορούν να ανοίξουν αυτή τη στιγμή: η προετοιμασία των συνδέσμων δεν ολοκληρώθηκε. Όπου λείπει το «Άνοιγμα», δεν σημαίνει ότι λείπει το αρχείο: δοκίμασε ξανά σε λίγο ή ανανέωσε τη σελίδα.'}</InfoBanner>}
+      {linksWarn && <InfoBanner tone="warning">{AR ? AR.uploadedFilesCanT : 'Τα ανεβασμένα αρχεία δεν μπορούν να ανοίξουν αυτή τη στιγμή: η προετοιμασία των συνδέσμων δεν ολοκληρώθηκε. Όπου λείπει το «Άνοιγμα», δεν σημαίνει ότι λείπει το αρχείο· ανοίγει ξανά σε λίγο.'}</InfoBanner>}
 
       {/* ══ Η ΜΙΑ ΕΠΙΦΑΝΕΙΑ: «Φωτογράφισε ή σύρε» ══════════════════════════ */}
       {showUpload && (
@@ -939,7 +939,7 @@ export default function TabDocuments({
                   <svg aria-hidden="true" {...S} width={28} height={28}><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
                 </div>
                 <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>
-                  {dragOver ? (AR ? AR.dropThemHere : 'Άφησέ τα εδώ') : (AR ? AR.dragFilesHereOr : 'Μεταφορά αρχείων ή επιλογή από τη συσκευή')}
+                  {dragOver ? (AR ? AR.dropThemHere : 'Απόθεση εδώ') : (AR ? AR.dragFilesHereOr : 'Μεταφορά αρχείων ή επιλογή από τη συσκευή')}
                 </div>
                 <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 4, lineHeight: 1.5 }}>
                   {/* Ο,ΤΙ ΚΡΑΤΑ Ο ΚΑΔΟΣ (scanDoc.ts: FOLDER_TYPES). Υποσχόταν «Word ή
@@ -1457,8 +1457,8 @@ const STAGE_TEXT: Record<DraftStatus, string> = {
 
 const SCAN_ERROR_TEXT: Record<ScanError, string> = {
   big: `Πολύ μεγάλο αρχείο (όριο ${MAX_SCAN_MB} MB).`,
-  service: 'Η υπηρεσία ανάγνωσης δεν απάντησε. Δοκίμασε ξανά σε λίγο.',
-  unreadable: 'Το έγγραφο δεν διαβάστηκε καθαρά. Φωτογράφισέ το με καλό φως, ίσια και ολόκληρο, ή ανέβασε το PDF του παρόχου.',
+  service: 'Η υπηρεσία ανάγνωσης δεν απάντησε. Νέα προσπάθεια.',
+  unreadable: 'Το έγγραφο δεν διαβάστηκε καθαρά. Χρειάζεται φωτογραφία με καλό φως, ίσια και ολόκληρη, ή το PDF του παρόχου.',
   key_missing: 'Η αυτόματη ανάγνωση δεν είναι ενεργή ακόμη σε αυτόν τον λογαριασμό.',
   // Το κείμενο έρχεται από το scanDoc.ts (unreadableFormat), που ξέρει αν είναι HEIC.
   format: 'Αυτός ο τύπος αρχείου δεν διαβάζεται αυτόματα.',
@@ -1529,7 +1529,7 @@ function DraftCard({ d, onToggle, onPatch, onPatchDoc, onAnswer, onArchiveOnly, 
         ))}
         {d.status === 'ready' && (v.blocking.length > 0 || v.invalid.length > 0) && (
           <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--warning)', background: 'var(--warning-soft)', border: '1px solid var(--warning-border)', borderRadius: T.radius.pill, padding: '2px 8px', whiteSpace: 'nowrap' }}>
-            {v.blocking.length ? (AR ? AR.needsFillingIn : 'Χρειάζεται συμπλήρωση') : (AR ? AR.checkTheDetails : 'Έλεγξε τα στοιχεία')}
+            {v.blocking.length ? (AR ? AR.needsFillingIn : 'Χρειάζεται συμπλήρωση') : (AR ? AR.checkTheDetails : 'Έλεγχος στοιχείων')}
           </span>
         )}
         {/* ΜΕΝΕΙ ΧΕΙΡΟΓΡΑΦΟ ΓΙΑ ΤΗ ΓΕΩΜΕΤΡΙΑ ΤΗΣ ΣΕΙΡΑΣ. Είναι ~22 ψηλό (fs-xs,
@@ -1565,7 +1565,7 @@ function DraftCard({ d, onToggle, onPatch, onPatchDoc, onAnswer, onArchiveOnly, 
       {/* Πιθανή διπλοεγγραφή — πριν γραφτεί οτιδήποτε. Ιδια κάρτα με τη σάρωση. */}
       {d.duplicate && (
         <div style={{ marginTop: 10, background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '10px 12px' }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>{AR ? AR.haveYouAlreadyRecorded : 'Μήπως το έχεις ήδη καταχωρήσει;'}</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>{AR ? AR.haveYouAlreadyRecorded : 'Πιθανή διπλή καταχώρηση'}</div>
           <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: 8 }}>{d.duplicate}</div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <Btn variant="primary" onClick={() => onAnswer('duplicate')}>{AR ? AR.recordItAnyway : 'Καταχώρησέ το ούτως ή άλλως'}</Btn>
