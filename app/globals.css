@@ -10173,15 +10173,50 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    Κάτω από κάθε παράθυρο (1000) και από το πάνελ της Νόας (1200), πάνω από την
    κάτω πλοήγηση (900). Δεν σβήνει μόνη της: φεύγει με «Εντάξει». */
 .policy-toast {
-  position: fixed; z-index: 990;
-  right: var(--fab-side);
-  bottom: calc(var(--fab-bottom) + var(--fab-h) + 12px);
-  width: min(380px, calc(100vw / var(--zoom, 1) - 2 * var(--fab-side)));
+  /* ΣΤΗ ΡΟΗ, ΟΧΙ ΠΛΩΤΗ (οδηγία σχεδίασης 10/12/2026). Σταθερή στη γωνία έπεφτε
+     πάνω στην ατζέντα και στην πληρότητα στα 320–768: τίποτα δεν καλύπτει τίποτα.
+     Κρατά τον δικό της χώρο κάτω από τον αριθμό της κορυφής, χωρίς σκιά. */
+  position: relative;
+  margin: 0 0 24px;
   padding: 12px 16px; border-radius: 14px;
-  background: var(--bg-surface); border: 1px solid var(--border-default);
-  box-shadow: var(--highlight-inset), var(--elev-3);
+  background: var(--bg-surface); border: 1px solid var(--border-subtle);
   animation: policy-toast-in .32s cubic-bezier(.32,.72,0,1) backwards;
 }
 @keyframes policy-toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .policy-toast { animation: none; } }
 .pp-base-only { margin: 12px 0 0; font-size: 13px; line-height: 1.6; color: var(--text-tertiary); }
+
+/* ═══ ΤΑ ΜΕΡΗ ΤΟΥ ΚΑΘΑΡΟΥ ΚΑΤΩ ΑΠΟ ΤΗΝ ΚΟΡΥΦΗ (OverviewTab.tsx, 10/12/2026) ═══
+   Ετικέτα αριστερά, ποσό με πρόσημο δεξιά σε στήλη, λεπτή γραμμή πριν από το
+   αποτέλεσμα. Ποτέ πράξη που τυλίγει στη μέση. */
+.ov-net-parts {
+  display: grid; grid-template-columns: 1fr auto;
+  width: min(100%, 320px); margin: 12px 0 0;
+  font-size: var(--fs-sm); line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.ov-net-parts dt { margin: 0; padding: 2px 0; color: var(--text-secondary); }
+.ov-net-parts dd { margin: 0; padding: 2px 0 2px 32px; text-align: right; white-space: nowrap; color: var(--text-primary); }
+/* Η λεπτή γραμμή πάνω από το αποτέλεσμα: στα δύο κελιά, χωρίς κενό στήλης ανάμεσα. */
+.ov-net-parts .ov-net-total { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--border-default); font-weight: 600; color: var(--text-primary); }
+/* ΣΤΟ ΠΛΑΤΥ, Η ΛΙΣΤΑ ΔΙΠΛΑ ΣΤΟΝ ΑΡΙΘΜΟ (αξιολόγηση #745): κάτω από αυτόν άφηνε
+   άδεια όλη τη δεξιά πλευρά της κεφαλίδας στα 1440. */
+@media (min-width: 1024px) {
+  /* Ο αριθμός αριστερά, η λίστα στη μέση του πλάτους, οι ενέργειες δεξιά: όχι
+     τεντωμένα, μοιρασμένα μέσα στο πλάτος του περιεχομένου (αξιολόγηση #745). */
+  .ov-hero-col:has(> .ov-net-parts) { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr) 320px minmax(0, 1fr); column-gap: 48px; align-items: start; }
+  .ov-hero-col:has(> .ov-net-parts) > * { grid-column: 1; }
+  .ov-hero-col > .ov-net-parts { grid-column: 2; grid-row: 1 / span 4; margin: 0; padding-left: 32px; border-left: 1px solid var(--border-subtle); }
+}
+
+/* ═══ ΑΝΤΟΧΗ ΔΟΣΗΣ: ΤΟ ΧΡΩΜΑ ΠΑΝΩ ΑΠΟ ΤΟ ΟΡΙΟ ΚΑΙ Ο ΠΙΝΑΚΑΣ ΔΙΠΛΑ (charts.tsx, TaxLens.tsx) ═══
+   Φωτεινό: ανοιχτό αρνητικό, για να διαβάζεται η γραμμή του ορίου από πάνω.
+   Σκοτεινό: το πλήρες αρνητικό· το ανοιχτό χανόταν δίπλα στις ουδέτερες στήλες. */
+:root { --stress-over: color-mix(in srgb, var(--negative) 62%, transparent); }
+[data-mode="dark"] { --stress-over: var(--negative); }
+/* Στα 1280 και πάνω ο πίνακας των σεναρίων δίπλα στο γράφημα: το γράφημα δεν
+   απλώνεται, η κάρτα δεν μένει μισή άδεια. */
+@media (min-width: 1280px) {
+  .stress-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px; align-items: start; }
+  .stress-split > :first-child { margin-bottom: 0 !important; }
+}

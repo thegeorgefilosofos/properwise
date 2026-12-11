@@ -98,6 +98,10 @@ export interface StatementInput {
   loanPrincipal?: number
   /** Ανείσπρακτα έσοδα: φορολογούνται (δεδουλευμένο) αλλά ΔΕΝ μπήκαν στο ταμείο. */
   uncollectedIncome?: number
+  /** Ό,τι από τα μεικτά ΔΕΝ μπήκε στο ταμείο: τα ανείσπρακτα ΣΥΝ οι δόσεις που
+   *  δεν έχουν λήξει ακόμη (lib/rent/due.ts). Το ταμείο αφαιρεί αυτό· η απαλλαγή
+   *  του άρθρου 39 §4 μένει στο `uncollectedIncome`. Χωρίς τιμή: τα ανείσπρακτα. */
+  uncashedIncome?: number
   /** Τα ανείσπρακτα διεκδικήθηκαν νομικά πριν την προθεσμία δήλωσης (άρθρο 39 §4):
    *  τότε ΔΕΝ φορολογούνται μέχρι να εισπραχθούν (κωδ. 125–126 Ε1). */
   legallyClaimedUncollected?: boolean
@@ -228,6 +232,10 @@ export function incomeStatement(input: StatementInput): IncomeStatement {
   const otherCash = pos(input.otherCashExpenses ?? 0)
   const loanPrincipal = pos(input.loanPrincipal ?? 0)
   const uncollected = uncollectedPre
+  // ΤΟ ΤΑΜΕΙΟ ΔΕΝ ΜΕΤΡΑ ΟΤΙ ΔΕΝ ΜΠΗΚΕ (αξιολόγηση #745). Με τα ανείσπρακτα κομμένα
+  // στις δόσεις που έχουν λήξει, ο Δεκέμβριος έμενε μέσα στα μεικτά και στο
+  // «Ταμειακό υπόλοιπο» σαν εισπραγμένος: 714,85€ αντί για 264,85€ στον πάγκο.
+  const notYetDue = Math.max(0, cents(pos(input.uncashedIncome ?? uncollected) - uncollected))
 
   // Καθαρό αποτέλεσμα: για επιχείρηση = φορολογητέο − φόρος (− φόρος μερισμάτων στη
   // διανομή)· για φυσικό πρόσωπο = μεικτά − φόρος (η τεκμαρτή έκπτωση είναι
@@ -237,7 +245,7 @@ export function incomeStatement(input: StatementInput): IncomeStatement {
   // Ταμείο: αφαιρούμε ΕΦΚΑ, φόρο μερισμάτων και τα ανείσπρακτα (φορολογούνται/
   // διανέμονται αλλά δεν μπήκαν στο ταμείο). Οι αποσβέσεις ΔΕΝ είναι ταμειακή εκροή.
   const netCash = cents(
-    gross - incomeTax - dividendTax - propertyTaxes - otherCash - loanPrincipal - interest - itemized - ekfa - uncollected,
+    gross - incomeTax - dividendTax - propertyTaxes - otherCash - loanPrincipal - interest - itemized - ekfa - uncollected - notYetDue,
   )
   // ΤΟ ΤΑΜΕΙΟ ΠΡΙΝ ΑΠΟ ΤΙΣ ΔΟΣΕΙΣ ΤΟΥ ΔΑΝΕΙΟΥ. Το δάνειο είναι τρόπος
   // χρηματοδότησης, όχι έξοδο του ακινήτου· ο ιδιοκτήτης θέλει να δει τι
@@ -279,6 +287,7 @@ export function incomeStatement(input: StatementInput): IncomeStatement {
   if (business && loanPrincipal > 0) lines.push({ key: 'principal', label: 'Χρεολύσιο δανείου (κεφάλαιο)', amount: loanPrincipal, kind: 'deduction', negative: true })
   if (otherCash > 0) lines.push({ key: 'otherCash', label: 'Λοιπές ταμειακές δαπάνες', amount: otherCash, kind: 'deduction', negative: true })
   if (uncollected > 0) lines.push({ key: 'uncollected', label: input.legallyClaimedUncollected ? 'Ανείσπρακτα ενοίκια (διεκδικημένα, αφορολόγητα)' : 'Ανείσπρακτα ενοίκια', amount: uncollected, kind: 'deduction', negative: true })
+  if (notYetDue > 0) lines.push({ key: 'notYetDue', label: 'Αναμένονται έως 31/12', amount: notYetDue, kind: 'deduction', negative: true })
   // Χωρίς δάνειο το «πριν από δάνειο» ΕΙΝΑΙ το ταμειακό υπόλοιπο: δεύτερη γραμμή
   // με το ίδιο ποσό δεν λέει τίποτα.
   if (!business && loanPrincipal > 0) {

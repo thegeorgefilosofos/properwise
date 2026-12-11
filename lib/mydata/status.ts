@@ -8,7 +8,7 @@
 // ημερομηνίες dd/mm/yyyy, ποσά «1.234,50€».
 // ═══════════════════════════════════════════════════════════════════════════
 import { GREECE_TZ } from '@/lib/core/time';
-import { fe } from '@/lib/core/format';
+import { feSigned } from '@/lib/core/format';
 import { MYDATA_JOINT_VERSION } from '@/lib/legal/mydataJoint';
 import { csvCell } from '@/lib/core/csv';
 import { MYDATA_PENDING_DAYS, MYDATA_EXPIRY_NOTICE_DAYS } from './retention';
@@ -42,9 +42,9 @@ export function clientSyncedLine(lastSyncAt: string | null): string {
   return `Τελευταία άντληση από τον λογιστή: ${athensStamp(lastSyncAt).slice(0, 10)}`;
 }
 
-/** Ποσό σε λεπτά, με πρόσημο για το πιστωτικό: «124,00€», «-12,40€». */
+/** Ποσό σε λεπτά, με πρόσημο για το πιστωτικό: «124,00€», «−12,40€» (U+2212, όχι ενωτικό). */
 export function centsLabel(cents: number, credit = false): string {
-  return fe(((credit ? -1 : 1) * cents) / 100);
+  return feSigned(((credit ? -1 : 1) * cents) / 100);
 }
 
 // ── Η κατάσταση κάθε πελάτη στον πίνακα του λογιστή ─────────────────────────
