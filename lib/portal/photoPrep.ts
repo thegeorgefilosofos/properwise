@@ -24,6 +24,13 @@ export const SNIFF_BYTES = 16;
 /** Η μεγάλη πλευρά μετά την επανακωδικοποίηση. Αρκεί για να φανεί μια ρωγμή. */
 export const PHOTO_MAX_EDGE = 2560;
 
+/**
+ * Το φόντο πίσω από διάφανο PNG πριν γίνει JPEG (που δεν έχει διαφάνεια· χωρίς
+ * φόντο τα διάφανα σημεία βγαίνουν μαύρα). Είναι εικονοστοιχεία της
+ * φωτογραφίας που φεύγει, όχι χρώμα της οθόνης, οπότε δεν ακολουθεί το θέμα.
+ */
+const JPEG_BACKDROP = 'white';
+
 /** Ποιότητα JPEG: πρώτη προσπάθεια και δεύτερη όταν η πρώτη βγει βαριά. */
 const QUALITY = [0.85, 0.7] as const;
 
@@ -72,7 +79,7 @@ async function encode(bmp: ImageBitmap, q: number): Promise<Blob | null> {
     const c = new OffscreenCanvas(width, height);
     const ctx = c.getContext('2d');
     if (!ctx) return null;
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, width, height);   // διάφανο PNG: λευκό, όχι μαύρο
+    ctx.fillStyle = JPEG_BACKDROP; ctx.fillRect(0, 0, width, height);
     ctx.drawImage(bmp, 0, 0, width, height);
     return c.convertToBlob({ type: 'image/jpeg', quality: q });
   }
@@ -80,7 +87,7 @@ async function encode(bmp: ImageBitmap, q: number): Promise<Blob | null> {
   c.width = width; c.height = height;
   const ctx = c.getContext('2d');
   if (!ctx) return null;
-  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = JPEG_BACKDROP; ctx.fillRect(0, 0, width, height);
   ctx.drawImage(bmp, 0, 0, width, height);
   return new Promise(res => c.toBlob(b => res(b), 'image/jpeg', q));
 }
