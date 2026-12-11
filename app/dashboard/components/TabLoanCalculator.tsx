@@ -309,7 +309,7 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
   // στα «+2%» και «+3%» τα έντεκα γράμματά του έπεφταν πάνω τους στα 390. Το
   // πρόσημο ξεχωρίζει την άνοδο από το συνολικό επιτόκιο.
   // ΞΑΝΑ «6% συνολικό» (αξιολόγηση #745): σκέτο «6%» ανάμεσα σε «+2%» και «+3%»
-  // διαβαζόταν ως άνοδος που ξέχασε το πρόσημο, και «+6%» θα ήταν ψέμα (είναι
+  // διαβαζόταν ως άνοδος που ξέχασε το πρόσημο· το «+6%» θα ήταν ψέμα (είναι
   // το συνολικό επιτόκιο, όχι άνοδος). Το γράφημα δεν το ρίχνει πια πάνω στα
   // διπλανά: οι ετικέτες του άξονα μπαίνουν μόνο όπου χωρούν (charts.tsx).
   const amortChart = useMemo(()=>{const out=[];for(let y=1;y<=Math.min(Y,30);y++){const rows=amort.slice((y-1)*12,y*12);out.push({year:`${y}`,Κεφάλαιο:Math.round(rows.reduce((s,r)=>s+r.principal,0)),Τόκοι:Math.round(rows.reduce((s,r)=>s+r.interest,0))})}return out},[amort,Y])
