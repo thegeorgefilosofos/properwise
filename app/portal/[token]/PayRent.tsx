@@ -6,8 +6,9 @@
 // Ενα κύριο κουμπί: αντιγράφει δικαιούχο, IBAN, ποσό και αιτιολογία μαζί
 // (lib/rent/payCopy.ts). Από κάτω τα τέσσερα, το καθένα με δική του αντιγραφή
 // (εικονίδιο). Στο κινητό αυτός είναι ο δρόμος: το QR δεν σαρώνεται από την ίδια
-// οθόνη, οπότε μπαίνει τελευταίο. Σε φαρδιά οθόνη (υπολογιστής) ανεβαίνει πρώτο,
-// γιατί εκεί ο ενοικιαστής το σαρώνει με το κινητό του (`.pay-qr`, globals.css).
+// οθόνη, οπότε μπαίνει τελευταίο. Ιδια σειρά και στον υπολογιστή, με το QR
+// στοιχισμένο αριστερά όπως όλα τα άλλα. Το ποσό γράφεται δεξιά, με ψηφία ίσου
+// πλάτους, όπως κάθε ποσό της πύλης.
 //
 // Το ποσό και ο μήνας φαίνονται ήδη στην κεφαλίδα της οφειλής· εδώ ο μήνας
 // γράφεται μόνο όταν οφείλονται περισσότεροι από ένας (`period`).
@@ -37,9 +38,9 @@ export interface PayRentWords {
 
 /** Τα ελληνικά της κάρτας. Τα αγγλικά τα δίνει η σελίδα (PORTAL_EN). */
 const EL: PayRentWords = {
-  qrHint: 'Από άλλη συσκευή: σάρωσε με την εφαρμογή της τράπεζάς σου.', qrAlt: 'QR πληρωμής ενοικίου',
+  qrHint: 'Σάρωση από άλλη συσκευή με την εφαρμογή της τράπεζας.', qrAlt: 'QR πληρωμής ενοικίου',
   beneficiary: 'Δικαιούχος', iban: 'IBAN', amount: 'Ποσό', reference: 'Αιτιολογία',
-  referenceNote: 'Γράψε την αιτιολογία ακριβώς έτσι.', copy: 'Αντιγραφή', copied: 'Αντιγράφηκε',
+  referenceNote: 'Η αιτιολογία γράφεται ακριβώς έτσι.', copy: 'Αντιγραφή', copied: 'Αντιγράφηκε',
   copyAll: 'Αντιγραφή στοιχείων πληρωμής', copiedAll: 'Αντιγράφηκαν', share: 'Κοινοποίηση',
 };
 
@@ -103,11 +104,22 @@ export default function PayRent({ iban, beneficiary, amount, amountText, rf, per
         <dl style={{ margin: 0, display: 'flex', flexDirection: 'column' }}>
           {rows.map((r, i) => (
             <div key={r.key} style={{ display: 'flex', alignItems: 'center', gap: 12, justifyContent: 'space-between', padding: '10px 0', ...(i ? { borderTop: '1px solid var(--border-subtle)' } : {}) }}>
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <dt style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 2 }}>{r.label}</dt>
-                <dd style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', overflowWrap: 'anywhere',
-                  ...(r.num ? { fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' } : {}) }}>{r.shown}</dd>
-              </div>
+              {r.key === 'amount' ? (
+                // ΤΟ ΠΟΣΟ ΣΤΗ ΔΕΞΙΑ ΚΑΘΕΤΗ. Ετικέτα αριστερά, ψηφία δεξιά, όπως στη
+                // μίσθωση και στους μήνες· το IBAN και η αιτιολογία μένουν από κάτω
+                // από την ετικέτα, γιατί είναι μακριά και διαβάζονται ολόκληρα.
+                <div style={{ minWidth: 0, flex: 1, display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
+                  <dt style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{r.label}</dt>
+                  <dd style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', textAlign: 'right', whiteSpace: 'nowrap',
+                    fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{r.shown}</dd>
+                </div>
+              ) : (
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <dt style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 2 }}>{r.label}</dt>
+                  <dd style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', overflowWrap: 'anywhere',
+                    ...(r.num ? { fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' } : {}) }}>{r.shown}</dd>
+                </div>
+              )}
               <IconBtn size="md" onClick={() => { void copy(r.key, r.value); }} label={copied === r.key ? `${w.copied}: ${r.label}` : `${w.copy}: ${r.label}`}>
                 {copied === r.key ? <Check size={18} aria-hidden="true" style={{ color: 'var(--positive)' }} /> : <Copy size={18} aria-hidden="true" />}
               </IconBtn>
@@ -118,12 +130,12 @@ export default function PayRent({ iban, beneficiary, amount, amountText, rf, per
       </div>
 
       {payload && (
-        <div className="pay-qr" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+        <div className="pay-qr" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
           {/* Το λευκό και η ζώνη ησυχίας τα ζωγραφίζει το ίδιο το canvas. Χωρίς
               στρογγυλεμένες γωνίες: θα έκοβαν τη ζώνη ησυχίας στο σκοτεινό θέμα. */}
           <canvas ref={canvas} role="img" aria-label={w.qrAlt} width={PAY_QR.size} height={PAY_QR.size}
             style={{ width: PAY_QR.size, height: PAY_QR.size, border: '1px solid var(--border-subtle)' }} />
-          <div style={{ ...small, textAlign: 'center', maxWidth: PAY_QR.size + 40 }}>{w.qrHint}</div>
+          <div style={{ ...small, maxWidth: PAY_QR.size + 40 }}>{w.qrHint}</div>
         </div>
       )}
     </div>

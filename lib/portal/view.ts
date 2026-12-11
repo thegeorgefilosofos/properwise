@@ -32,3 +32,33 @@ export function groupIban(iban: string): string {
 export function hasDue(d: { total_due: number; due: readonly unknown[] }): boolean {
   return d.total_due > 0 && d.due.length > 0;
 }
+
+/**
+ * Το ποσό χωρισμένο σε ψηφίο και μονάδα, για να γραφτεί το «€» μικρότερο και
+ * πιο ανοιχτό δίπλα στο ψηφίο, όπως στην αρχική. Το κείμενο έρχεται πάντα από
+ * τον μορφοποιητή· εδώ δεν γεννιέται κανένας αριθμός.
+ */
+export function splitAmount(text: string): { figure: string; unit: string; before: boolean } {
+  const t = text.trim();
+  if (t.endsWith('€')) return { figure: t.slice(0, -1).trim(), unit: '€', before: false };
+  if (t.startsWith('€')) return { figure: t.slice(1).trim(), unit: '€', before: true };
+  return { figure: t, unit: '', before: false };
+}
+
+export type DueState = 'declared' | 'late' | 'due';
+
+/**
+ * Η κατάσταση μιας δόσης. Δηλώθηκε: περιμένει τον ιδιοκτήτη. Καθυστερεί:
+ * πέρασε η προθεσμία χωρίς δήλωση. Αλλιώς εκκρεμεί, μέσα στην προθεσμία.
+ */
+export function dueState(d: { declared: boolean; due_date: string | null }, today: string): DueState {
+  if (d.declared) return 'declared';
+  return d.due_date && d.due_date < today ? 'late' : 'due';
+}
+
+/** Η κατάσταση όλης της οφειλής: μία που καθυστερεί τη χρωματίζει όλη. */
+export function overallState(due: readonly { declared: boolean; due_date: string | null }[], today: string): DueState | null {
+  if (due.length === 0) return null;
+  if (due.some(d => dueState(d, today) === 'late')) return 'late';
+  return due.every(d => d.declared) ? 'declared' : 'due';
+}

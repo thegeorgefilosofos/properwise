@@ -126,3 +126,8 @@ local-samples/
 
 # Τοπικές άδειες του Claude Code ανά μηχάνημα· δεν ανήκουν στο αποθετήριο.
 .claude/settings.local.json
+
+# Δεδομένα της σελίδας «Πρόοδος», παράγονται από το scripts/progress/gen.mjs.
+.progress-out/
+.progress-out.tmp/
+.progress-out.old/
