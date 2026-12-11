@@ -5,7 +5,7 @@
 // η πρόβλεψη έλεγε 17,83€ για τη δόση ΕΝΦΙΑ και η Λογιστική 17,84€, ο
 // ιδιοκτήτης θα έπαυε να εμπιστεύεται και τις δύο. Οι έλεγχοι εδώ ρωτούν τη
 // μηχανή και συγκρίνουν, στο πνεύμα του scripts/e2e-same-number.mjs.
-import { forecast12, incomeTaxInstalments, splitPeriod, FORECAST_MONTHS, type ForecastInput, type ForecastLine } from './forecast12'
+import { forecast12, labelledMonths, incomeTaxInstalments, splitPeriod, FORECAST_MONTHS, type ForecastInput, type ForecastLine } from './forecast12'
 import { enfiaYear, ENFIA_DEFAULTS, type EnfiaSettings } from '../facts/enfia'
 import { enfiaDueDates } from '../facts/deadlines'
 import { INCOME_TAX_INSTALMENTS, greekPropertyTaxObligations } from '../tax/greekTaxCalendar'
@@ -331,6 +331,56 @@ const entry = (o: Partial<LedgerEntry>): LedgerEntry => ({
   ok('φόρος εισοδήματος: ο τίτλος της πρόβλεψης είναι ο τίτλος του ημερολογίου',
     inc.length > 0 && inc.every(l => cal.some(o => o.date === l.date && o.title === l.label)))
   ok('κανένα «n/m» στα ονόματα των δόσεων', !all(f).some(l => /\d\/\d/.test(l.label)))
+}
+
+// ═══ ΚΥΜΑ 1: ΒΡΑΧΥΧΡΟΝΙΑ ΜΕ ΙΣΤΟΡΙΚΟ, Η ΠΕΡΣΙΝΗ ΧΡΟΝΙΑ ΩΣ ΑΝΑΜΕΝΟΜΕΝΟ ═══════
+// Ο πάγκος (24/11/2026) έδειχνε «Δυσκολότερος μήνας: Ιούλιος 2027, −1.362,67€»
+// για Airbnb με διαμονές κάθε καλοκαίρι: ο Ιούλιος είχε μόνο εκροές, επειδή
+// καμία κράτηση του 2027 δεν υπάρχει ακόμη.
+{
+  const T = '2026-11-24'
+  const stays = [
+    { check_in: '2026-07-18', check_out: '2026-07-22', total: 600, amount_basis: 'payout' },
+    { check_in: '2026-07-25', check_out: '2026-07-28', total: 300, amount_basis: 'payout' },
+    { check_in: '2026-08-25', check_out: '2026-08-28', total: 400, amount_basis: 'payout' },
+    { check_in: '2027-08-02', check_out: '2027-08-04', total: 150, amount_basis: 'payout' }, // ήδη κλεισμένη
+  ]
+  const f = forecast12({ today: T, lease: null, stays, shortTerm: true })
+  const jul = f.months.find(m => m.ym === '2027-07')!
+  const exp = jul.lines.filter(l => l.kind === 'stay' && l.certainty === 'expected')
+  ok('Ιούλιος 2027: οι διαμονές του Ιουλίου 2026 ως αναμενόμενο', exp.length === 1 && eq(exp[0].amount, 900) && jul.inExpected === 900)
+  ok('η πηγή λέει ποια χρονιά', exp[0]?.source === 'από τις διαμονές του 2026')
+  const aug = f.months.find(m => m.ym === '2027-08')!
+  ok('Αύγουστος 2027: μόνο ό,τι λείπει από τον περσινό, πάνω από την κλεισμένη', eq(aug.inActual, 150) && eq(aug.inExpected, 250))
+  ok('ο τρέχων μήνας δεν παίρνει αναμενόμενο', f.months[0].inExpected === 0)
+  ok('με ιστορικό: ο δυσκολότερος μήνας κρίνεται στο καθαρό', f.basis === 'net')
+}
+{
+  const T = '2026-11-24'
+  const loans: LoanRow[] = [{ bank: 'Τράπεζα', loan_amount: 100000, years: 20, start_date: '2024-01-15', rate_type: 'fixed', fixed_rate: 3 }]
+  const f = forecast12({ today: T, lease: null, stays: [], shortTerm: true, loans,
+    insurance: { expiry: '2027-03-31', amount: 900 } })
+  ok('χωρίς ιστορικό: όχι «δυσκολότερος μήνας», αλλά οι μεγαλύτερες χρεώσεις', f.basis === 'outflows')
+  ok('χωρίς ιστορικό: πρώτος ο μήνας με τις περισσότερες εκροές', f.tightest != null && f.months[f.tightest.index].ym === '2027-03')
+  const lt = forecast12({ today: T, lease: null, loans })
+  ok('μακροχρόνια: η κρίση μένει στο καθαρό', lt.basis === 'net')
+}
+
+// ΟΙ ΕΤΙΚΕΤΕΣ ΤΩΝ ΜΗΝΩΝ ΣΤΟ ΤΗΛΕΦΩΝΟ (επαναξιολόγηση PR 747): κάθε δεύτερος,
+// πάντα ο κρίσιμος και ο επιλεγμένος, κανένας δίπλα σε άλλον με ετικέτα.
+{
+  const adj = (s: Set<number>) => [...s].some(i => s.has(i + 1))
+  const a = labelledMonths(12, 9, 9)
+  ok('ο κρίσιμος μήνας (μονός δείκτης) έχει ετικέτα', a.has(9))
+  ok('καμία ετικέτα δίπλα σε άλλη', !adj(a))
+  ok('κάθε δεύτερος μήνας έχει ετικέτα', a.has(0) && a.has(2) && a.has(4) && a.has(6))
+  const b = labelledMonths(12, 10, 3)
+  ok('κρίσιμος και επιλεγμένος έχουν ετικέτα', b.has(10) && b.has(3))
+  ok('κρίσιμος και επιλεγμένος: κανένας γείτονας με ετικέτα', !adj(b))
+  const c = labelledMonths(12, 5, 6)
+  ok('επιλεγμένος δίπλα στον κρίσιμο: μένει ο κρίσιμος', c.has(5) && !c.has(6) && !adj(c))
+  const d = labelledMonths(12, null, 11)
+  ok('χωρίς κρίσιμο μήνα: ο επιλεγμένος στην άκρη έχει ετικέτα', d.has(11) && !adj(d))
 }
 
 console.log(fail === 0 ? `✓ forecast12: ${pass} έλεγχοι πέρασαν` : `✗ forecast12: ${fail} απέτυχαν από ${pass + fail}`)

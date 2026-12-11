@@ -63,7 +63,7 @@ const quiet = <T>(f: () => T): T => {
   ok('κενή μέρα → φόρμα', dayTapOpensForm(0) === true)
   ok('μέρα με γεγονότα → η λίστα της', dayTapOpensForm(2) === false)
   const cal = src('app/dashboard/components/TabCalendar.tsx')
-  ok('η σύνδεση με το κινητό ζει στο «⋯», όχι ως κάρτα κάτω από το πλέγμα', !cal.includes('<CalendarQuickAdd') && cal.includes("label:C ? C.menu.phone : 'Στο κινητό μου'"))
+  ok('η σύνδεση με το κινητό ζει στο «⋯», όχι ως κάρτα κάτω από το πλέγμα', !cal.includes('<CalendarQuickAdd') && cal.includes("label:C ? C.menu.phone : 'Στο κινητό'"))
   ok('ούτε δεύτερο πλαίσιο για τις λήξεις', !cal.includes('συμβόλαι{expiring.length===1'))
   ok('η γραμμή των πληθών υπάρχει', cal.includes('alertLine(overdue.length, expiring.length)'))
   ok('το πάτημα σε μέρα ρωτά τον κανόνα', cal.includes('dayTapOpensForm('))

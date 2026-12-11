@@ -58,7 +58,7 @@ const src = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
 {
   const fc = src('app/dashboard/components/ForecastCard.tsx')
   ok('Πρόβλεψη: χωρίς υπότιτλο', !fc.includes('className="fc-sub"'))
-  ok('Πρόβλεψη: η εξήγηση στο ⓘ του τίτλου', /<InfoHint[^>]*>\s*\{(F \? F\.note : )?FORECAST_NOTE\}/.test(fc) && !/<p className="fc-note">\s*\{(F \? F\.note : )?FORECAST_NOTE/.test(fc))
+  ok('Πρόβλεψη: η εξήγηση στο ⓘ του τίτλου', /<InfoHint[^>]*>\s*\{(\[)?(F \? F\.note : )?FORECAST_NOTE[,}]/.test(fc) && !/<p className="fc-note">\s*\{(F \? F\.note : )?FORECAST_NOTE/.test(fc))
   const ov = src('app/dashboard/components/OverviewTab.tsx')
   ok('Επισκόπηση: «Πώς βγαίνει ο φόρος» δεν είναι παράγραφος', !ov.includes('Πώς βγαίνει ο φόρος.</strong>'))
   ok('Επισκόπηση: το ⓘ δίπλα στο «Μερίδιο φόρου»', ov.includes('hint: income && taxNote ? taxNote : undefined') && ov.includes('<InfoHint label={k.label}>{k.hint}</InfoHint>'))
