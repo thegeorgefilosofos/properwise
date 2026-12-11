@@ -199,21 +199,22 @@ export function AccountantAccess({ userId }: { userId: string }) {
           <Btn variant="secondary" onClick={sendToAccountant}>{O ? O.accountantSend : ACCOUNTANT_SEND_LABEL}</Btn>
         </div>
       )}
+      {rotated && link?.live && (
+        <div role="status" style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: 6 }}>{rotated}</div>
+      )}
       {/* ΠΟΤΕ ΑΝΟΙΞΕ (20261211100000). Ο ιδιοκτήτης βλέπει αν ο σύνδεσμος που
           έστειλε ανοίγει ακόμη και πότε, χωρίς διεύθυνση IP. Δείχνεται όσο
           υπάρχει σύνδεσμος, ζωντανός ή όχι: μετά την ανάκληση μένει το ιστορικό. */}
       {link && seen && (
         <AccountantOpens seen={seen} say={L?.opens} />
       )}
-      {rotated && link?.live && (
-        <div role="status" style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: 6 }}>{rotated}</div>
-      )}
       {/* Η ΑΝΑΚΛΗΣΗ ΚΑΤΩ ΑΠΟ ΤΗΝ ΚΑΤΑΣΤΑΣΗ, ΟΧΙ ΔΙΠΛΑ ΣΤΗΝ ΠΕΡΙΓΡΑΦΗ (08/11/2026).
           Ως `control` το κουμπί των 170 εικονοστοιχείων άφηνε στα 390 μια στήλη
           δεκαπέντε γραμμάτων για την περιγραφή, που έσπαγε σε επτά σειρές. Ιδια
           θέση με την «Ανάκληση του γραφείου» από κάτω. */}
       {link?.live && (
-        <div style={{ marginTop: T.sp.md }}>
+        // Η σύνοψη των ανοιγμάτων από πάνω έχει ήδη τη σειρά των 44 με το κενό της.
+        <div style={{ marginTop: seen ? T.sp.xs : T.sp.md }}>
           <Btn variant="secondary" onClick={cut} disabled={busy}>{busy ? (L ? L.revoking : 'Ανάκληση…') : (L ? L.revoke : 'Ανάκληση πρόσβασης')}</Btn>
         </div>
       )}
@@ -226,19 +227,24 @@ export function AccountantAccess({ userId }: { userId: string }) {
 // φέρνει εδώ είναι «άνοιξε;» και απαντιέται χωρίς άνοιγμα λίστας.
 function AccountantOpens({ seen, say }: { seen: accountantLink.LinkOpen[]; say?: SettingsEn['accountant']['opens'] }) {
   const S = say ?? accountantLink.OPENS_SAY;
-  const [last, ...earlier] = seen;
+  const last = seen[0];
+  // ΜΙΑ ΣΕΙΡΑ ΣΤΗΝ ΚΑΡΤΑ, ΤΑ ΥΠΟΛΟΙΠΑ ΚΛΕΙΣΤΑ (e2e:noa, 11/12/2026). Με γραμμή,
+  // Disclosure και σημείωση η κάρτα ψήλωνε τρεις σειρές και το κείμενο του
+  // γραφείου από κάτω γλιστρούσε κάτω από το κουμπί της Νόας στα 360. Η σύνοψη
+  // κρατά μόνο την ώρα· χρήση, συσκευή, παλαιότερα και η σημείωση ανοίγουν.
+  // Ιδιο σχήμα με το «Ιστορικό πρόσβασης» του MydataConsent.
   return (
-    <div style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: 6 }}>
-      <div>{S.last}: {last ? accountantLink.openLine(last, S) : S.none}</div>
-      {earlier.length > 0 && (
-        <Disclosure summary={S.recent} meta={earlier.length}>
-          <ul style={{ margin: 0, paddingLeft: T.sp.lg, display: 'grid', gap: T.sp.xs }}>
-            {earlier.map(o => <li key={o.at}>{accountantLink.openLine(o, S)}</li>)}
-          </ul>
-        </Disclosure>
+    <details style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>
+      <summary style={{ ...TT.bodySm, cursor: 'pointer', color: 'var(--text-secondary)', display: 'list-item', minHeight: 44, lineHeight: '44px', width: 'fit-content' }}>
+        {S.last}: {last ? accountantLink.openWhen(last) : S.none}
+      </summary>
+      {seen.length > 0 && (
+        <ul aria-label={S.recent} style={{ margin: 0, paddingLeft: T.sp.lg, display: 'grid', gap: T.sp.xs }}>
+          {seen.map(o => <li key={o.at}>{accountantLink.openLine(o, S)}</li>)}
+        </ul>
       )}
-      <div style={{ color: 'var(--text-tertiary)', marginTop: 2 }}>{S.note}</div>
-    </div>
+      <div style={{ color: 'var(--text-tertiary)', marginTop: T.sp.xs }}>{S.note}</div>
+    </details>
   );
 }
 

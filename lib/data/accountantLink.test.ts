@@ -13,7 +13,7 @@
 // ξαναβάζει το `upsert` θα ξανάνοιγε την πόρτα χωρίς να το δει κανείς — δεν
 // σπάει καμία οθόνη, δεν κοκκινίζει κανένας σαρωτής. Εδώ σπάει.
 // ═══════════════════════════════════════════════════════════════════════════
-import { issue, revoke, rotate, isMfaDenied, MFA_LINK_SAY, opens, openLine, OPENS_SAY, type AccountantLink } from './accountantLink';
+import { issue, revoke, rotate, isMfaDenied, MFA_LINK_SAY, opens, openLine, openWhen, OPENS_SAY, type AccountantLink } from './accountantLink';
 import { MFA_REQUIRED } from '@/lib/auth/mfa';
 
 /** Ο σύνδεσμος, ή null όταν η απάντηση ήταν άρνηση (π.χ. MFA_REQUIRED). */
@@ -146,6 +146,7 @@ void (async () => {
     ]);
     // Ωρα Ελλάδας, ηη/μμ/εεεε, όπως κάθε ημερομηνία του προϊόντος.
     eq('γραμμή ανοίγματος: ώρα Ελλάδας, χρήση, συσκευή', openLine(got![0]), '11/12/2026 14:03 · χρήση 2025 · κινητό');
+    eq('σύνοψη: μόνο η ώρα Ελλάδας', openWhen(got![0]), '11/12/2026 14:03');
     eq('γραμμή ανοίγματος: χωρίς χρήση', openLine(got![1]), '10/12/2026 10:30 · άγνωστη συσκευή');
 
     // Αποτυχία ανάγνωσης: null, όχι «κανένα άνοιγμα». Η οθόνη δεν βεβαιώνει

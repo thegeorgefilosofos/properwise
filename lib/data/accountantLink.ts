@@ -287,9 +287,13 @@ export async function opens(db: SupabaseClient, userId: string, limit = OPENS_SH
 
 const two = (n: number) => String(n).padStart(2, '0');
 
+/** «11/12/2026 14:03», σε ώρα Ελλάδας. */
+export function openWhen(o: LinkOpen): string {
+  const p = athensParts(new Date(o.at));
+  return `${two(p.day)}/${two(p.month)}/${p.year} ${two(p.hour)}:${two(p.minute)}`;
+}
+
 /** «11/12/2026 14:03 · χρήση 2025 · κινητό», σε ώρα Ελλάδας. */
 export function openLine(o: LinkOpen, say: { year: (y: number) => string; hint: Record<OpenHint, string> } = OPENS_SAY): string {
-  const p = athensParts(new Date(o.at));
-  const when = `${two(p.day)}/${two(p.month)}/${p.year} ${two(p.hour)}:${two(p.minute)}`;
-  return [when, o.year != null ? say.year(o.year) : null, say.hint[o.hint]].filter(Boolean).join(' · ');
+  return [openWhen(o), o.year != null ? say.year(o.year) : null, say.hint[o.hint]].filter(Boolean).join(' · ');
 }
