@@ -27,7 +27,7 @@ import * as billing from '@/lib/data/billing';
 import { nameDaysLeft, nameLockedError, NAME_LOCK_DAYS, NAME_LOCKED_TEXT } from './nameLock';
 import { TextInput, CustomSelect, FIELD_LABEL_ROW } from './UIComponents';
 import { T, TT, Btn, LinkBtn, InfoBanner, Card, SecHdr, Chip, Segmented, fixedCols, fe, fd, Skeleton } from '@/components/Theme';
-import { PLANS, PLAN_ORDER, normalizePlan, annualPerMonth, type PlanId, type BillingCycle } from '@/lib/billing/plans';
+import { PLANS, PLAN_ORDER, SOLD_PAID_PLANS, normalizePlan, annualPerMonth, type PlanId, type BillingCycle } from '@/lib/billing/plans';
 // Η ΦΑΣΗ ΤΗΣ ΣΥΝΔΡΟΜΗΣ ΔΕΝ ΚΡΙΝΕΤΑΙ ΕΔΩ. Οι καταστάσεις τις ονομάζει ο
 // έμπορος και τις γράφει ο webhook· η οθόνη τις διαβάζει από την ίδια πηγή.
 import { subPhase, cardState, pastDueUntil } from '@/lib/billing/subscription';
@@ -135,7 +135,7 @@ export default function Billing({ userId, wantPlan = null, wantCycle = null, onP
   // η επιλογή του έπρεπε να ξαναγίνει από την αρχή. Δείχνεται μόνο όσο δεν
   // υπάρχει συνδρομή — ό,τι πληρώνεται ήδη είναι ισχυρότερο από μια επιθυμία.
   const [wishPlan, setWishPlan] = useState<PlanId | null>(null);
-  const [wishCycle, setWishCycle] = useState<BillingCycle>('monthly');
+  const [wishCycle, setWishCycle] = useState<BillingCycle>('annual');
 
   useEffect(() => {
     (async () => {
@@ -416,14 +416,14 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
   // χωρίς συνδρομή έβλεπε «Ιδιοκτήτης+ · 9,90€» ενώ η είσοδος είναι
   // «Ιδιοκτήτης με Νόα · 4,99€» (ο «Ιδιοκτήτης» χωρίς Νόα είναι δωρεάν). Μια προεπιλογή που τυχαίνει να είναι η κερδοφόρα δεν
   // είναι προεπιλογή, είναι πώληση με το ζόρι.
-  const entry = ALLOWED_PLANS[type].find(p => PLANS[p].priceMonthly > 0) ?? ALLOWED_PLANS[type][0];
+  const entry = ALLOWED_PLANS[type].find(p => SOLD_PAID_PLANS.includes(p)) ?? ALLOWED_PLANS[type][0];
   // Η επιθυμία της εγγραφής μπαίνει όπως ήρθε: από 28.09.2026 κάθε πακέτο
   // αγοράζεται από κάθε λογαριασμό (το ταμείο δεν απαντά πια 403).
   const wished = wishPlan && PLANS[wishPlan].priceMonthly > 0 ? wishPlan : null;
   // ΟΛΑ ΤΑ ΠΛΗΡΩΜΕΝΑ ΠΑΚΕΤΑ, ΟΧΙ ΜΟΝΟ ΤΟΥ ΤΡΟΠΟΥ ΧΡΗΣΗΣ. Με τα τρία του
   // ιδιώτη ή τα δύο του επαγγελματία, ο λογαριασμός που ο τρόπος του δεν
   // ταίριαζε με ό,τι έβλεπε στην οθόνη δεν έβρισκε εδώ το πακέτο που ήθελε.
-  const choices = PLAN_ORDER.filter(id => PLANS[id].priceMonthly > 0);
+  const choices = PLAN_ORDER.filter(id => SOLD_PAID_PLANS.includes(id));
   // Η ΕΠΙΛΟΓΗ ΤΟΥ ΧΡΗΣΤΗ ΜΕΣΑ ΣΤΗΝ ΙΔΙΑ ΚΑΡΤΑ. Ο συνδρομητής έβλεπε τον
   // διακόπτη κύκλου να αλλάζει την τιμή και κανένα κουμπί να την εφαρμόζει:
   // ένα χειριστήριο που δεν κάνει τίποτα. Και το πακέτο δεν άλλαζε καθόλου
@@ -638,7 +638,7 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
           κύρια ενέργεια. Ιδιο σχήμα με κάθε άλλο επιλογέα της εφαρμογής. */}
       <div style={{ marginTop: 16 }}>
         <Segmented stack label={S ? S.plan : 'Πακέτο'} value={current} onChange={id => { if (!busy && id !== current) void switchPlan(id); }}
-          options={PLAN_ORDER.filter(id => PLANS[id].priceMonthly > 0).map(id => ({ value: id, label: S ? nm(id) : PLANS[id].name, disabled: busy }))} />
+          options={PLAN_ORDER.filter(id => SOLD_PAID_PLANS.includes(id)).map(id => ({ value: id, label: S ? nm(id) : PLANS[id].name, disabled: busy }))} />
       </div>
       <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.55, marginTop: 14 }}>
         {S ? fillWords(S.testerSince, { date: fd(d.tester_since) }) : <>Η ιδιότητα δόθηκε στις {fd(d.tester_since)}. Όταν τελειώσει η δοκιμή θα σου το πούμε πριν αλλάξει οτιδήποτε.</>}

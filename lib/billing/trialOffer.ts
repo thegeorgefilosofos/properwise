@@ -31,8 +31,10 @@ export const TRIAL_POOL_LINE =
 // τελεία και απαρίθμηση: πρώτα η δοκιμή και μετά τι περιέχει.
 // ΚΑΙ Η ΣΑΡΩΣΗ ΜΕ ΤΟ ΟΡΙΟ ΤΗΣ (03.10.2026): το «όσα έχει ο Ιδιοκτήτης+»
 // υπόσχεται σιωπηρά σάρωση χωρίς όριο, ενώ η δοκιμή έχει δικό της ταβάνι.
-export const TRIAL_OFFER =
-  `Κάθε νέος λογαριασμός ξεκινά με δοκιμή ${TRIAL_DAYS} ημερών: όσα έχει ο «${PLANS[TRIAL_PLAN].name}», ${TRIAL_LIMITS.perMonth} ερωτήσεις ${ASSISTANT_TO} και ${TRIAL_SCANS_PER_MONTH} σαρώσεις τον μήνα. ${TRIAL_POOL_LINE}`;
+/** Η δοκιμή σε μία πρόταση, χωρίς το κοινό απόθεμα (σελίδα τιμών: το απόθεμα πάει στις ερωτήσεις). */
+export const TRIAL_OFFER_SHORT =
+  `Κάθε νέος λογαριασμός ξεκινά με δοκιμή ${TRIAL_DAYS} ημερών: όσα έχει ο «${PLANS[TRIAL_PLAN].name}», ${TRIAL_LIMITS.perMonth} ερωτήσεις ${ASSISTANT_TO} και ${TRIAL_SCANS_PER_MONTH} σαρώσεις τον μήνα.`;
+export const TRIAL_OFFER = `${TRIAL_OFFER_SHORT} ${TRIAL_POOL_LINE}`;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ΤΟ ΚΟΥΜΠΙ ΠΡΟΣ ΤΗΝ ΕΓΓΡΑΦΗ ΛΕΕΙ ΟΤΙ ΣΥΜΒΑΙΝΕΙ ΣΤΟ ΠΑΚΕΤΟ ΠΟΥ ΚΟΥΒΑΛΑ
@@ -96,6 +98,7 @@ export const TRIAL_POOL_LINE_EN =
   `Trial questions and scans come from a shared monthly allowance of ${fmtFor('en').fn(FREE_POOL_PER_MONTH)} in total for all accounts on trial; if it runs out, it reopens on the 1st of the next month.`;
 
 /** Το `TRIAL_OFFER` στα αγγλικά, με το όνομα του πακέτου στα αγγλικά. */
-export const trialOfferEn = (trialPlanName: string): string =>
-  `Every new account starts with a ${TRIAL_DAYS}-day trial: everything in “${trialPlanName}”, ${TRIAL_LIMITS.perMonth} questions to Noa and ${TRIAL_SCANS_PER_MONTH} scans a month. ${TRIAL_POOL_LINE_EN}`;
+export const trialOfferShortEn = (trialPlanName: string): string =>
+  `Every new account starts with a ${TRIAL_DAYS}-day trial: everything in “${trialPlanName}”, ${TRIAL_LIMITS.perMonth} questions to Noa and ${TRIAL_SCANS_PER_MONTH} scans a month.`;
+export const trialOfferEn = (trialPlanName: string): string => `${trialOfferShortEn(trialPlanName)} ${TRIAL_POOL_LINE_EN}`;
 

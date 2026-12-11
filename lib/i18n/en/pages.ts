@@ -11,8 +11,10 @@ export const PRICING_EN = {
   description: `Prices and features for every plan, line by line: properties, questions to ${NOA}, document scanning, form E2 export, accounting journal and portfolio.`,
   crumb: 'Pricing',
   eyebrow: 'Plans',
-  h1: 'What each plan includes',
-  lede: `One property with no subscription, with every tax tool. The larger plans add properties, ${NOA} and team tools.`,
+  h1: 'Pricing',
+  lede: 'From a single property to large portfolios.',
+  compare: 'Compare all features',
+  faq: 'Frequently asked questions',
 };
 
 export const TOOLS_HUB_EN = {

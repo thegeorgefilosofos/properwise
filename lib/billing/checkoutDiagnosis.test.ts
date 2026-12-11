@@ -13,7 +13,7 @@ import { checkoutIsLive } from '@/lib/legal/checkout';
 let pass = 0, fail = 0;
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n); } };
 
-const FULL = 'prod_a:solo:monthly,prod_b:solo:annual,prod_c:owner:monthly,prod_d:owner:annual,'
+const FULL = 'prod_a:solo:monthly,prod_b:solo:annual,prod_c:owner:monthly:4.99,prod_d:owner:annual:49.9,'
   + 'prod_e:agency:monthly,prod_f:agency:annual,prod_g:office:monthly,prod_h:office:annual';
 const LIVE = { CREEM_API_KEY: 'creem_LIVEVAL', CREEM_PRODUCTS: FULL, CREEM_WEBHOOK_SECRET: 'whsec_HOOKVAL', VERCEL_ENV: 'production' };
 

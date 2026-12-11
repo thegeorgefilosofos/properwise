@@ -721,7 +721,7 @@ ok('κενό → undefined', normalizeBookTime('') === undefined);
   // ΤΑ ΤΕΣΣΕΡΑ ΠΑΚΕΤΑ, ΣΕ ΔΥΟ ΟΙΚΟΓΕΝΕΙΕΣ (mirror plans.ts). Το τεστ διαβάζει τα
   // ΟΝΟΜΑΤΑ από τα PLANS: μια μετονομασία που δεν περάσει στο prompt το σπάει εδώ
   // και όχι σε συνομιλία, όπου ο βοηθός θα ονόμαζε πακέτο που δεν υπάρχει.
-  ok('gating: solo plan named', p.includes(`«${PLANS.solo.name}»`));
+  ok('gating: το «solo» δεν πουλιέται πια (A4) και δεν ονομάζεται', !p.includes(`«${PLANS.solo.name}»`));
   ok('gating: owner plan named', p.includes(`«${PLANS.owner.name}»`));
   ok('gating: agency plan named', p.includes(`«${PLANS.agency.name}»`));
   ok('gating: office plan named', p.includes(`«${PLANS.office.name}»`));
@@ -733,11 +733,10 @@ ok('κενό → undefined', normalizeBookTime('') === undefined);
   ok('gating: το πακέτο χωρίς συνδρομή με το όνομά του', !/«Δωρεάν»/.test(p) && p.includes(`«${PLANS.free.name}» χωρίς συνδρομή (${PLANS.free.maxProperties} ακίνητο`)
     && /ΔΕΝ διαγράφεται/.test(p) && p.includes('ΧΩΡΙΣ εμένα'));
   // Οι τιμές/όρια διαβάζονται από τα PLANS: το τεστ πιάνει απόκλιση prompt↔τιμολόγησης.
-  ok('gating: solo price from PLANS', p.includes(`${PLANS.solo.priceMonthly.toFixed(2).replace('.', ',')}€/μήνα`));
   ok('gating: owner price from PLANS', p.includes(`${PLANS.owner.priceMonthly.toFixed(2).replace('.', ',')}€/μήνα`));
-  ok('gating: owner limit from PLANS', p.includes(`έως ${PLANS.owner.maxProperties} ακίνητα`));
+  ok('gating: owner limit from PLANS', p.includes(`έως ${PLANS.owner.propertyCap} ακίνητα`));
   ok('gating: agency price from PLANS', p.includes(`${PLANS.agency.priceMonthly.toFixed(2).replace('.', ',')}€/μήνα`));
-  ok('gating: agency limit from PLANS', p.includes(`έως ${PLANS.agency.maxProperties} ακίνητα`));
+  ok('gating: agency limit from PLANS', p.includes(`έως ${PLANS.agency.propertyCap} ακίνητα`));
   ok('gating: office price from PLANS', p.includes(`${PLANS.office.priceMonthly.toFixed(2).replace('.', ',')}€/μήνα`));
   ok('gating: αναφέρει τη δοκιμή', p.includes(`${TRIAL_DAYS} ΗΜΕΡΕΣ ΔΟΚΙΜΗ`));
   // Η δοκιμή τρέχει πάντα στο TRIAL_PLAN, όποιο πακέτο κι αν διαλέξει κανείς.
@@ -757,7 +756,7 @@ ok('κενό → undefined', normalizeBookTime('') === undefined);
   // πακέτο ερωτήσεων» και «το μεγαλύτερο πακέτο»: ισχυρισμοί χωρίς πηγή, που
   // κανένα τεστ δεν μπορούσε να διαψεύσει (η πραγματική σχέση ήταν 2,56 φορές).
   ok('gating: τα νούμερα των ερωτήσεων είναι τα όρια που ισχύουν',
-     [PLANS.solo, PLANS.owner, PLANS.agency, PLANS.office].every(pl =>
+     [PLANS.owner, PLANS.agency, PLANS.office].every(pl =>
        new RegExp(`ΠΑΚΕΤΟ ΕΡΩΤΗΣΕΩΝ ΣΕ ΕΜΕΝΑ.*${pl.name.replace('+', '\\+')} ${aiLimitsFor(pl.id).perMonth}`).test(p)));
   ok('gating: κανένα επίθετο στη θέση νουμέρου', !/διπλάσιο πακέτο|μεγαλύτερο πακέτο ερωτήσεων/i.test(p));
   ok('gating: η δοκιμή λέει ΤΟ ΔΙΚΟ ΤΗΣ νούμερο, όχι του επιπέδου',
@@ -771,18 +770,18 @@ ok('κενό → undefined', normalizeBookTime('') === undefined);
   ok('gating: χαρτοφυλάκιο → Επαγγελματίας', new RegExp(`Ο «${PLANS.agency.name}».*«Χαρτοφυλάκιο»`).test(p));
   ok('gating: CRM → Επαγγελματίας', new RegExp(`Ο «${PLANS.agency.name}».*«Πελατολόγιο»/CRM`).test(p));
   ok('gating: επενδυτική ανάλυση → Επαγγελματίας', new RegExp(`Ο «${PLANS.agency.name}».*IRR, NPV, DSCR`).test(p));
-  ok('gating: απεριόριστα → Επαγγελματίας+', new RegExp(`Ο «${PLANS.office.name.replace('+', '\\+')}».*απεριόριστα ακίνητα`).test(p));
+  ok('gating: απεριόριστα → Επαγγελματίας+', new RegExp(`Ο «${PLANS.office.name.replace('+', '\\+')}».*χωρίς όριο ακινήτων`).test(p));
 
   // Η υπόσχεση της πρόωρης πρόσβασης λέγεται και με το ΝΟΥΜΕΡΟ της μηχανής.
   ok('gating: πρόωρη πρόσβαση', /ΠΡΟΩΡΗ ΠΡΟΣΒΑΣΗ/.test(p) && new RegExp(`${EARLY_ACCESS_DAYS}[ \u00a0]ημέρες νωρίτερα`).test(p));
 
   // profile ↔ plan
-  ok('gating: Ιδιώτης → τα δικά του', p.includes(`ο «Ιδιώτης» έχει τον «${PLANS.free.name}» χωρίς συνδρομή ή παίρνει «${PLANS.solo.name}» ή «${PLANS.owner.name}»`));
+  ok('gating: Ιδιώτης → τα δικά του', p.includes(`ο «Ιδιώτης» έχει τον «${PLANS.free.name}» χωρίς συνδρομή ή παίρνει «${PLANS.owner.name}»`));
   ok('gating: Επαγγελματίας → τα δύο δικά του', p.includes(`Ο «Επαγγελματίας» παίρνει «${PLANS.agency.name}» ή «${PLANS.office.name}»`));
   ok('gating: Ιδιώτης θέλει pro → switch mode', /χρειάζεται να γυρίσει τον τρόπο σε «Επαγγελματίας»/.test(p));
 
   // όριο ακινήτων, πάντα από τα PLANS
-  ok('gating: limits from PLANS', p.includes(`${PLANS.solo.name} ${PLANS.solo.maxProperties}, ${PLANS.owner.name} ${PLANS.owner.maxProperties}, ${PLANS.agency.name} ${PLANS.agency.maxProperties}`));
+  ok('gating: limits from PLANS', p.includes(`${PLANS.free.name} ${PLANS.free.propertyCap}, ${PLANS.owner.name} έως ${PLANS.owner.propertyCap}, ${PLANS.agency.name} έως ${PLANS.agency.propertyCap}`));
   ok('gating: δεύτερο ακίνητο needs upgrade', /«δεύτερο ακίνητο»/.test(p) && /χρειάζεται αναβάθμιση/.test(p));
 
   // value-first framing keywords
