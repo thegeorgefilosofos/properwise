@@ -3,6 +3,7 @@
 // Η ΠΡΟΒΟΛΗ ΜΗΝΑ: ΠΛΕΓΜΑ, ΔΙΑΔΡΟΜΟΣ ΚΡΑΤΗΣΕΩΝ, ΦΥΛΛΟ ΗΜΕΡΑΣ, ΜΕΤΑΦΟΡΑ
 // ═══════════════════════════════════════════════════════════════════════════
 import { sourceTag, SOURCE_TAG_LABEL } from '@/lib/home/agenda'
+import { hyphenate } from '@/lib/core/hyphenate'
 import { useAppEn } from '@/lib/i18n/appEn'
 import { useState, useEffect, useRef } from 'react'
 import { T, Btn, Modal, fe, fn, pressable } from '@/components/Theme'
@@ -149,7 +150,7 @@ export function DaySheet({ date, events, onClose, onPick, onNew }: {
           {/* ΔΥΟ ΓΡΑΜΜΕΣ, ΟΧΙ ΤΡΙΑ ΤΕΛΙΚΑ ΣΤΗ ΜΕΣΗ (κύμα 1): «Τέλος ανθεκτικότητας
               κλιματικής…» δεν έλεγε ποιο τέλος. Και η πηγή σε μία λέξη. */}
           <span style={{ flex: 1, minWidth: '6ch', display: 'flex', flexDirection: 'column', gap: 2, textAlign: 'left' }}>
-            <span className="cal-day-title" style={{ fontSize: 'var(--fs-base)', fontWeight: 500, lineHeight: 1.35, color: ev.status === 'paid' ? 'var(--text-tertiary)' : 'var(--text-primary)', textDecoration: ev.status === 'paid' ? 'line-through' : 'none', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' }}>{ev.title}</span>
+            <span className="cal-day-title" style={{ fontSize: 'var(--fs-base)', fontWeight: 500, lineHeight: 1.35, color: ev.status === 'paid' ? 'var(--text-tertiary)' : 'var(--text-primary)', textDecoration: ev.status === 'paid' ? 'line-through' : 'none', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'normal', hyphens: 'manual' }}>{hyphenate(ev.title)}</span>
             {(() => { const tag = sourceTag(ev.source); return tag ? <span className="cal-src-tag" style={{ alignSelf: 'flex-start', fontSize: 'var(--fs-xs)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.pill, padding: '1px 8px' }}>{C?.sourceTag[tag] ?? SOURCE_TAG_LABEL[tag]}</span> : null })()}
           </span>
             {ev.amount ? <span style={{ flexShrink: 0, fontSize: 'var(--fs-base)', fontVariantNumeric: 'tabular-nums', color: 'var(--text-secondary)' }}>{fe(ev.amount)}</span> : null}
@@ -445,7 +446,7 @@ export function MonthView({ events, currentDate, selectedDate, onDayClick, onDay
                         {dayEvents.slice(0,3).map(ev=>(
                           <Tooltip key={ev.id} text={ev.title} content={<EventDetails event={ev}/>}>
                             <div {...(coarse ? {} : { onPointerDown: !ev._virtual&&drag?drag.onDown(ev.id,ev.title):undefined, role:'button', tabIndex:0, 'aria-label':C ? C.open(ev.title) : `Άνοιγμα: ${ev.title}`, onKeyDown:(e:React.KeyboardEvent)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();onEventClick(ev)}}, onClick:(e:React.MouseEvent)=>{e.stopPropagation();onEventClick(ev)} })} title={ev.title} className="cal-chip" style={{ touchAction:'none', padding:'1px 4px', borderRadius: T.radius.xs, backgroundColor:CATEGORIES[ev.category].bg, color:CATEGORIES[ev.category].color, cursor:coarse?'inherit':ev._virtual?'pointer':'grab', width:'100%', opacity:ev.status==='paid'?0.4:ev._virtual?0.72:1, textDecoration:ev.status==='paid'?'line-through':'none', fontFamily: T.font.sans, letterSpacing:'0.25px' }}>
-                              {(ev.recurring||ev._virtual)&&<RotateCcw size={9} style={{ marginRight: 4, verticalAlign:'middle', opacity:0.7 }}/>}{ev.event_time?ev.event_time+' ':''}{ev.title}
+                              {(ev.recurring||ev._virtual)&&<RotateCcw size={9} style={{ marginRight: 4, verticalAlign:'middle', opacity:0.7 }}/>}{ev.event_time?ev.event_time+' ':''}{hyphenate(ev.title)}
                             </div>
                           </Tooltip>
                         ))}
