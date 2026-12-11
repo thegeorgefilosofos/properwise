@@ -48,7 +48,7 @@ export function athensWhen(iso: string, now: Date = new Date()): string {
 
 export const CHECKING: StateLine = { tone: 'busy', text: 'Έλεγχος στην ΑΑΔΕ…' };
 export const FETCHING: StateLine = { tone: 'busy', text: 'Άντληση από την ΑΑΔΕ…' };
-export const ACCEPTED: StateLine = { tone: 'ok', text: 'Η ΑΑΔΕ δέχτηκε το κλειδί.', detail: 'Απομένουν η αποδοχή των όρων και η «Σύνδεση».' };
+export const ACCEPTED: StateLine = { tone: 'ok', text: 'Η ΑΑΔΕ δέχτηκε το κλειδί.', detail: 'Επόμενο: όροι και «Σύνδεση».' };
 export const NOT_CONNECTED: StateLine = { tone: 'off', text: 'Παραστατικά εξόδων από την ΑΑΔΕ, χωρίς κωδικούς TAXISnet.' };
 
 /** Το αποτέλεσμα μιας άντλησης: Ν νέα ή κανένα. */
@@ -71,12 +71,12 @@ export function stateFor(reason: string | null | undefined, opts: { retryAt?: st
   const at = athensHm(opts.retryAt);
   switch (reason) {
     case 'auth':
-      return { tone: 'warn', text: 'Η ΑΑΔΕ δεν δέχτηκε το όνομα χρήστη ή το κλειδί.', detail: 'Νέα αντιγραφή από τη λίστα «Χρήστες» της ΑΑΔΕ.' };
+      return { tone: 'warn', text: 'Η ΑΑΔΕ δεν δέχτηκε το όνομα χρήστη ή το κλειδί.', detail: 'Νέα αντιγραφή από τα «Χρήστες».' };
     case 'key_rejected':
       return { tone: 'warn', text: 'Η ΑΑΔΕ δεν δέχεται πια το κλειδί, οπότε διαγράφηκε.', detail: 'Η άντληση συνεχίζει με νέο κλειδί από τη λίστα «Χρήστες».' };
     case 'rate':
       return at
-        ? { tone: 'wait', text: `Η ΑΑΔΕ ζήτησε παύση έως τις ${at}.`, detail: 'Η άντληση συνεχίζει από το ίδιο σημείο.' }
+        ? { tone: 'wait', text: `Η ΑΑΔΕ ζήτησε παύση έως τις ${at}.`, detail: 'Συνέχεια από το ίδιο σημείο.' }
         : { tone: 'wait', text: 'Η ΑΑΔΕ ζήτησε σύντομη παύση.', detail: 'Νέα προσπάθεια σε λίγα λεπτά.' };
     case 'rate_local':
       return { tone: 'wait', text: 'Πολλές δοκιμές σε λίγη ώρα.', detail: at ? `Νέα δοκιμή στις ${at}.` : 'Νέα δοκιμή αργότερα.' };

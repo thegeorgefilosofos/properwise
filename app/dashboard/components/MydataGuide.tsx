@@ -44,10 +44,10 @@ function Shot({ step, mode }: { step: GuideStep; mode: 'light' | 'dark' }) {
   // Χωρίς στιγμιότυπο: η διαδρομή του μενού της ΑΑΔΕ, ακριβώς όπως γράφεται εκεί.
   return (
     <div role="img" aria-label={step.alt} style={{ ...frame, aspectRatio: 'auto', display: 'grid', alignContent: 'start', gap: 6, padding: '10px 12px' }}>
-      <span style={CAPTION}>aade.gr</span>
+      <span style={{ ...CAPTION, justifySelf: 'start' }}>aade.gr</span>
       {step.path.map((p, i) => (
         <span key={p} style={{
-          ...TT.bodySm, display: 'block', padding: '6px 10px', borderRadius: T.radius.inner, overflowWrap: 'anywhere',
+          ...TT.bodySm, display: 'block', width: 'fit-content', maxWidth: '100%', padding: '6px 10px', borderRadius: T.radius.inner, overflowWrap: 'anywhere',
           background: i === step.path.length - 1 ? 'var(--bg-elevated)' : 'transparent',
           border: `1px solid ${i === step.path.length - 1 ? 'var(--border-strong, var(--border-subtle))' : 'var(--border-subtle)'}`,
           color: 'var(--text-primary)', fontWeight: i === step.path.length - 1 ? 600 : 400,

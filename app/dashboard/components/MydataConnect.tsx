@@ -78,7 +78,7 @@ const CONNECT_FAIL: Record<string, string> = {
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n.toLocaleString('el-GR')} ${many}`);
 const LINK = { ...TT.bodySm, display: 'inline-flex', alignItems: 'center', minHeight: 44, color: 'var(--accent)', textDecorationLine: 'underline', textUnderlineOffset: 2, fontWeight: 600 } as const;
-const MUTED = { ...TT.bodySm, margin: 0, color: 'var(--text-secondary)' } as const;
+const MUTED = { ...TT.bodySm, margin: 0, color: 'var(--text-secondary)', maxWidth: 'min(60ch, calc(100% - 24px))' } as const;
 const row = { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' } as const;
 
 /** Το σήμα κάθε τόνου: ίδιο σχήμα, ίδιο μέγεθος, χρώμα μόνο από τα tokens. */
@@ -115,8 +115,8 @@ function StateRow({ line, boxed = false }: { line: StateLine; boxed?: boolean })
     <div role="status" aria-live="polite" style={{ display: 'flex', alignItems: 'flex-start', gap: 10, minWidth: 0, ...box }}>
       <StateMark tone={line.tone} />
       <span style={{ display: 'grid', gap: 2, minWidth: 0, paddingTop: 2 }}>
-        <span style={{ ...TT.bodySm, lineHeight: 1.45, color: 'var(--text-primary)', fontWeight: 600, overflowWrap: 'anywhere' }}>{line.text}</span>
-        {line.detail && <span style={{ ...TT.caption, lineHeight: 1.45, color: 'var(--text-secondary)', overflowWrap: 'anywhere' }}>{line.detail}</span>}
+        <span style={{ ...TT.bodySm, lineHeight: 1.45, color: 'var(--text-primary)', fontWeight: 600, overflowWrap: 'anywhere', justifySelf: 'start' }}>{line.text}</span>
+        {line.detail && <span style={{ ...TT.caption, lineHeight: 1.45, color: 'var(--text-secondary)', overflowWrap: 'anywhere', justifySelf: 'start' }}>{line.detail}</span>}
       </span>
     </div>
   );
@@ -137,7 +137,7 @@ function Points({ items }: { items: readonly string[] }) {
   return (
     <details open>
       <summary style={{ ...TT.bodySm, cursor: 'pointer', color: 'var(--text-secondary)', display: 'list-item', minHeight: 44, lineHeight: '44px', width: 'fit-content' }}>Τι κρατάμε και τι όχι</summary>
-      <ul style={{ ...TT.bodySm, margin: 0, paddingLeft: 20, display: 'grid', gap: 6, color: 'var(--text-secondary)' }}>
+      <ul style={{ ...TT.bodySm, margin: 0, paddingLeft: 20, display: 'grid', gap: 6, color: 'var(--text-secondary)', maxWidth: 'min(68ch, calc(100% - 24px))' }}>
         {items.map(t => <li key={t}>{t}</li>)}
       </ul>
       <a href={MYDATA_PRIVACY_HREF} target="_blank" rel="noreferrer" style={LINK}>Πολιτική απορρήτου</a>
@@ -147,7 +147,7 @@ function Points({ items }: { items: readonly string[] }) {
 
 function Health({ text, on, set }: { text: string; on: boolean; set: (v: boolean) => void }) {
   return (
-    <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, cursor: 'pointer', minHeight: 44 }}>
+    <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, cursor: 'pointer', minHeight: 44, maxWidth: '68ch' }}>
       <input type="checkbox" checked={on} onChange={e => set(e.target.checked)}
         style={{ width: 18, height: 18, marginTop: 2, accentColor: 'var(--accent)', flexShrink: 0 }} />
       <span style={{ ...TT.bodySm, lineHeight: 1.6, color: 'var(--text-primary)' }}>{text}</span>
@@ -172,6 +172,13 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
   const [path, setPath] = useState<Path | null>(defaultPath ?? null);
   const [user, setUser] = useState(defaultCheck ? 'properwise-demo' : '');
   const [key, setKey] = useState(defaultCheck ? 'x'.repeat(32) : '');
+  /**
+   * Το κλειδί ως πεδίο ή ως σύνοψη. Μετά τον έλεγχο φαίνεται ΜΟΝΟ «•••• · Ν
+   * χαρακτήρες», χωρίς κανέναν χαρακτήρα του κλειδιού: ένα κλειδί 32 χαρακτήρων
+   * δεν χωρά ποτέ ολόκληρο σε πεδίο τηλεφώνου (320–390) και δεν χρειάζεται να
+   * ξαναδιαβαστεί. «Αλλαγή» ανοίγει ξανά το πεδίο.
+   */
+  const [keyEdit, setKeyEdit] = useState(!defaultCheck);
   const [check, setCheck] = useState<Check>(defaultCheck === 'ok' ? { state: 'ok' } : defaultCheck === 'auth' ? { state: 'fail', line: stateFor('auth') }
     : defaultCheck === 'rate' ? { state: 'fail', line: stateFor('rate', { retryAt: defaultRetryAt }) } : { state: 'idle' });
   const [health, setHealth] = useState(false);
@@ -215,7 +222,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
   /** Ενα αίτημα στην ΑΑΔΕ με τα πεδία. Τίποτα δεν φυλάγεται, καμία άδεια. */
   const test = async (): Promise<boolean> => {
     if (!credsOk) { setCheck({ state: 'fail', line: stateFor(!USER_OK.test(user.trim()) ? 'bad_user' : 'bad_key_shape') }); return false; }
-    setCheck({ state: 'busy' }); tell(null);
+    setCheck({ state: 'busy' }); tell(null); setKeyEdit(false);
     const r = await mydata.selfTest(supabase, creds());
     if (r.ok) { setCheck({ state: 'ok' }); return true; }
     setCheck({ state: 'fail', line: stateFor(r.reason, { retryAt: r.retryAt }) });
@@ -372,7 +379,21 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
   const fields = (submit: () => void) => (
     <form onSubmit={e => { e.preventDefault(); submit(); }} autoComplete="on" className="form-row form-row-2" style={{ gap: T.sp.sm, alignItems: 'start' }}>
       <TextInput label="Όνομα χρήστη ΑΑΔΕ" name="username" autoComplete="username" value={user} onChange={edit(setUser)} />
-      <TextInput label="Κλειδί ΑΑΔΕ" name="password" autoComplete="current-password" type="password" mono value={key} onChange={edit(setKey)} />
+      {/* Το πεδίο μένει στη φόρμα και όταν φαίνεται η σύνοψη, για τον διαχειριστή κωδικών. */}
+      <div style={{ display: keyEdit || !KEY_OK.test(key.trim()) ? 'block' : 'none', minWidth: 0 }}>
+        <TextInput label="Κλειδί ΑΑΔΕ" name="password" autoComplete="current-password" type="password" mono value={key} onChange={edit(setKey)} />
+      </div>
+      {!keyEdit && KEY_OK.test(key.trim()) && (
+        <div role="group" aria-label="Κλειδί ΑΑΔΕ" style={{ display: 'grid', gap: 6, minWidth: 0 }}>
+          <span style={{ ...TT.caption }}>Κλειδί ΑΑΔΕ</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, minWidth: 0 }}>
+            <span style={{ ...TT.bodySm, flex: 1, minWidth: 0, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>
+              {`•••• · ${key.trim().length} χαρακτήρες`}
+            </span>
+            <Btn variant="ghost" onClick={() => { setKeyEdit(true); setCheck({ state: 'idle' }); }} disabled={check.state === 'busy'}>Αλλαγή</Btn>
+          </div>
+        </div>
+      )}
       <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
     </form>
   );
@@ -417,7 +438,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
           <p style={MUTED}>{MYDATA_SELF_TITLE}</p>
           <Points items={MYDATA_SELF_POINTS} />
           <Health text={MYDATA_SELF_HEALTH} on={health} set={setHealth} />
-          <div className="act-row" style={row}>
+          <div style={row}>
             <Btn variant="primary" onClick={() => void enableAuto()} disabled={busy !== null || !health}>{busy === 'auto' ? 'Ενεργοποίηση…' : 'Ενεργοποίηση'}</Btn>
             <Btn variant="ghost" onClick={() => { setAutoOpen(false); setHealth(false); }} disabled={busy !== null}>Άκυρο</Btn>
           </div>
@@ -440,7 +461,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
           <p style={MUTED}>{MYDATA_SELF_TITLE}</p>
           <Points items={MYDATA_SELF_POINTS} />
           <Health text={MYDATA_SELF_HEALTH} on={health} set={setHealth} />
-          <div className="act-row" style={row}>
+          <div style={row}>
             <Btn variant="primary" onClick={() => void connect()} disabled={working || !credsOk || !health}>
               {check.state === 'busy' ? 'Έλεγχος…' : busy ? 'Σύνδεση…' : 'Σύνδεση'}
             </Btn>
