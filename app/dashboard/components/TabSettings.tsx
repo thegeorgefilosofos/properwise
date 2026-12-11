@@ -20,7 +20,8 @@ import * as billing from '@/lib/data/billing';
 import { nameDaysLeft, nameLockedError, NAME_LOCKED_TEXT } from './nameLock';
 import NotificationSettings from './NotificationSettings';
 import { CustomSelect, Toggle } from './UIComponents';
-import { T, TT, Card, SecHdr, Btn, LinkBtn, PageTitle, Disclosure, fd, fdLong, fn, settingsField, ABSENT, pageShell } from '@/components/Theme';
+import { T, TT, Btn, LinkBtn, Disclosure, fd, fdLong, fn, settingsField, ABSENT } from '@/components/Theme';
+import { Paper, PaperHead, Section } from '@/components/Paper';
 import { SetList, SetRow, SaveNote, useAutosave } from './SettingsKit';
 import { AppPreferences, DEFAULT_PREFERENCES } from './useAppPreferences';
 import { downloadTableXlsx } from './exportCsv';
@@ -453,7 +454,9 @@ function IdentityRow({ label, value, empty, type = 'text', placeholder, locked =
         </div>
       )}
       {msg && <div style={{ ...TT.bodySm, marginTop: 8, color: msg.ok ? 'var(--text-secondary)' : 'var(--negative)' }}>{msg.text}</div>}
-      {hint && <div style={{ ...TT.caption, marginTop: 6, paddingLeft: edit ? 0 : 32 + T.sp.lg }}>{hint}</div>}
+      {/* Η εσοχή ακολουθεί το πλάτος του εικονιδίου (--set-ico-w), ώστε η υπόδειξη να
+          ξεκινά στην ίδια άκρη με την τιμή, με ή χωρίς πλακίδιο. */}
+      {hint && <div style={{ ...TT.caption, marginTop: 6, paddingLeft: edit ? 0 : `calc(var(--set-ico-w, 32px) + ${T.sp.lg}px)` }}>{hint}</div>}
     </div>
   );
 }
@@ -489,7 +492,7 @@ function ProfileCard({ userId, email }: { userId: string; email: string }) {
     const { error } = await supabase.auth.updateUser({ email: v });
     return error
       ? { ok: false, text: X ? X.say.changeFailed : SAY.changeFailed }
-      : { ok: true, text: P ? P.emailSent : 'Σου στείλαμε σύνδεσμο επιβεβαίωσης στη νέα διεύθυνση.' };
+      : { ok: true, text: P ? P.emailSent : 'Στάλθηκε σύνδεσμος επιβεβαίωσης στη νέα διεύθυνση.' };
   };
   const saveName = async (v: string) => {
     // ΤΗ ΣΦΡΑΓΙΔΑ ΤΗ ΓΡΑΦΕΙ Η ΒΑΣΗ (20261110131000, lock_full_name_change). Ως
@@ -502,18 +505,17 @@ function ProfileCard({ userId, email }: { userId: string; email: string }) {
   };
 
   return (
-    <Card className="acc-section">
-      <SecHdr label={P ? P.title : 'Προφίλ'} />
+    <Section label={P ? P.title : 'Προφίλ'}>
       <SetList>
         <IdentityRow label={P ? P.email : 'Ηλεκτρονικό ταχυδρομείο'} value={email} empty={ABSENT}
           type="email" placeholder={P ? P.emailPh : 'ονομα@email.com'} icon={<Mail size={16} />} onSave={saveEmail} />
         <IdentityRow label={P ? P.name : 'Όνομα ή επωνυμία'} value={name} empty={ABSENT}
-          placeholder={P ? P.namePh : 'Το όνομά σου'} locked={nameLocked} icon={<UserRound size={16} />} onSave={saveName}
+          placeholder={P ? P.namePh : 'Ονοματεπώνυμο'} locked={nameLocked} icon={<UserRound size={16} />} onSave={saveName}
           hint={P ? (nameLocked ? P.nameAgain(daysLeft) : P.nameLocked) : nameLocked
             ? `Το όνομα αλλάζει μία φορά τον μήνα. Ξανά σε ${daysLeft} ${daysLeft === 1 ? 'ημέρα' : 'ημέρες'}.`
             : NAME_LOCKED_TEXT} />
       </SetList>
-    </Card>
+    </Section>
   );
 }
 
@@ -792,20 +794,20 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
   ];
 
   return (
-    <div style={{ ...pageShell('form'), color: 'var(--text-primary)' }}>
+    <Paper>
 
       {/* Ο ΥΠΟΤΙΤΛΟΣ ΑΠΑΡΙΘΜΟΥΣΕ ΤΙΣ ΕΝΟΤΗΤΕΣ ΠΟΥ ΕΠΟΝΤΑΙ. «Προφίλ, συνδρομή,
           ειδοποιήσεις, ασφάλεια και τα δεδομένα σου» — και από κάτω, με τη
           σειρά: Προφίλ, Συνδρομή, Ειδοποιήσεις, Ασφάλεια, Δεδομένα. Ο ίδιος
           κατάλογος δύο φορές, σε απόσταση σαράντα εικονοστοιχείων. Ο υπότιτλος
           λέει τώρα τι ΕΙΝΑΙ η σελίδα· τι περιέχει το λένε οι κεφαλίδες της. */}
-      <PageTitle title={E ? E.title : 'Λογαριασμός'} />
+      <PaperHead title={E ? E.title : 'Λογαριασμός'} />
 
       {/* ── 1. ΠΡΟΦΙΛ ─────────────────────────────────────────────────── */}
       <ProfileCard userId={userId} email={accountEmail} />
 
       {/* ── 2. ΣΥΝΔΡΟΜΗ (hero) ────────────────────────────────────────── */}
-      <Card className="acc-section" style={{ animationDelay: '70ms' }}>
+      <Section label={E ? E.plan.label : 'Πακέτο'}>
         {/* ΤΡΕΙΣ ΛΕΞΕΙΣ ΓΙΑ ΔΥΟ ΠΡΑΓΜΑΤΑ, ΣΤΗΝ ΙΔΙΑ ΚΑΡΤΑ. Το μετάλλιο έγραφε
             «ΙΔΙΟΤΗΤΑ · Επαγγελματίας» — που είναι ο ΤΡΟΠΟΣ ΧΡΗΣΗΣ, όχι το πακέτο
             — ακριβώς δίπλα στο «Πακέτο Επαγγελματίας», που είναι το πακέτο. Δύο
@@ -929,7 +931,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
             «Πρόωρη πρόσβαση» του πίνακα δυνατοτήτων και στους Ορους Χρήσης,
             δηλαδή εκεί που τη διαβάζει όποιος τη ζητά. */}
 
-      </Card>
+      </Section>
 
       {/* Επωνυμία αναφορών (Επαγγελματίας): δική της ενότητα, χωρίς Card-in-Card. */}
       {profileType === 'professional' && (
@@ -953,7 +955,9 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
           κινητού που δεν έχει βγει ακόμη.
           Πρώτα ό,τι ρυθμίζεται, μετά ό,τι έρχεται και ό,τι μας λες. */}
 
-      <Card className="acc-section set-group" style={{ animationDelay: '140ms', padding: 0 }}>
+      {/* Οι ενότητες ρυθμίσεων είναι ΜΙΑ λίστα γραμμών κάτω από έναν κανόνα, όχι
+          κάρτα με γέμισμα μηδέν (σύστημα «Χαρτί», 11/12/2026). */}
+      <Section label={E ? E.settingsLabel : 'Ρυθμίσεις'} className="set-group">
       {/* ── ΟΡΓΑΝΙΣΜΟΣ & ΟΜΑΔΑ (Επαγγελματίας ή μέλος ομάδας) ───────────── */}
       {(profileType === 'professional' || inOrg) && (
         <SettingsSection label="Οργανισμός και ομάδα" en={E?.sections.org[0]} icon={<Users size={16} />}>
@@ -1077,8 +1081,8 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
         </div>
       </SettingsSection>
 
-      </Card>
+      </Section>
 
-    </div>
+    </Paper>
   );
 }

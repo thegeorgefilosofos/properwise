@@ -8,7 +8,8 @@ import { useState, useCallback, useMemo } from 'react'
 import { createClient as createSupabaseClient } from '@/lib/supabase/client'
 import * as tenantStore from '@/lib/data/tenants'
 import { CustomSelect, TextInput } from './UIComponents'
-import { T, PageTitle, KPIGrid, Btn, IconBtn, ChipToggle, Segmented, EmptyState, Skeleton, SkeletonKPIs, fe, feRate, fn, pressable, Bar, RuntimeImg } from '@/components/Theme'
+import { Paper, PaperHead, Section, Figures, Figure, RowList, Row, ChartFrame } from '@/components/Paper'
+import { T, fd, Btn, IconBtn, ChipToggle, Segmented, EmptyState, Skeleton, SkeletonKPIs, fe, feRate, fn, pressable, RuntimeImg } from '@/components/Theme'
 import { PackageOpen, SearchX, Archive } from 'lucide-react'
 import { portfolioSummary, replacementSuggestion, NOT_TAX_DEPRECIATION_NOTE } from '@/lib/inventory/depreciation'
 import { inventoryFormContext, type FieldContext } from '@/lib/property/fields'
@@ -36,7 +37,7 @@ import { calcCurrentValue, calcDepreciationPct, calcYearsLeft, calcAgeDisplay, c
 import { DOCS_BUCKET } from './inventory/storage'
 import { itemPayload } from './inventory/payload'
 import { InfoHint } from './InfoHint'
-import { Badge, EnergyBadge, DepBar, ReplacementHint, InlineConditionEdit, OverflowMenu, SelectBox, BulkPicker, SectionLabel, QRModal, cardStyle, IconEdit, IconRepair, IconQR, IconCal, IconTrash, type OverflowAction } from './inventory/Bits'
+import { EnergyBadge, DepBar, ReplacementHint, InlineConditionEdit, OverflowMenu, SelectBox, BulkPicker, QRModal, IconEdit, IconRepair, IconQR, IconCal, IconTrash, type OverflowAction } from './inventory/Bits'
 import { ItemFormModal } from './inventory/ItemFormModal'
 import { RepairModal } from './inventory/RepairModal'
 import { BulkImportModal } from './inventory/BulkImportModal'
@@ -135,21 +136,16 @@ function AttentionCard({items,onEdit,onWarrantyReminder}:{items:InventoryItem[];
   if(attention.length===0) return null
 
   return (
-    <div style={cardStyle}>
-      <SectionLabel label={IV ? IV.needAttention : 'Χρειάζονται προσοχή'} right={<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{attention.length} {attention.length===1?(IV ? IV.item : 'αντικείμενο'):(IV ? IV.items : 'αντικείμενα')}</span>}/>
-      <div style={{display:'flex',flexDirection:'column',gap:6}}>
+    <Section label={IV ? IV.needAttention : 'Χρειάζονται προσοχή'} count={fn(attention.length)}>
+      <RowList>
         {attention.slice(0,6).map(({item,label,kind})=>(
-          <div key={item.id} className="po-row-act" style={{display:'flex',alignItems:'center',gap:12,padding:'10px 12px',background:'var(--bg-elevated)',borderRadius:T.radius.inner,border:'1px solid var(--border-subtle)'}}>
-            <div className="po-row-act-main" style={{minWidth:0,flex:1}}>
-              <p className="po-elide" style={{fontSize: 'var(--fs-base)',fontWeight:500,fontFamily:T.font.sans,color:'var(--text-primary)'}}>{item.name}</p>
-              <p className="po-elide-lines" style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>
+          <Row key={item.id} label={item.name} meta={<>
                 {label}{item.room?` · ${show.inv(item.room)}`:''}
                 {kind==='warr'&&item.warranty_expiry?` · ${fmtDate(item.warranty_expiry)}`:''}
                 {/* Η κάρτα του αντικειμένου δείχνει τη ΣΗΜΕΡΙΝΗ αξία· εδώ είναι το
                     κόστος αντικατάστασης. Χωρίς λέξη, δύο ποσά για το ίδιο πράγμα. */}
                 {kind==='repl'&&item.replacement_cost?(IV ? IV.replacement(fe(item.replacement_cost)) : ` · αντικατάσταση ${fe(item.replacement_cost)}`):''}
-              </p>
-            </div>
+              </>} end={<>
             {/* ΜΙΑ ΕΝΕΡΓΕΙΑ ΑΝΑ ΓΡΑΜΜΗ, ΕΚΕΙΝΗ ΠΟΥ ΛΥΝΕΙ ΤΟ ΣΥΓΚΕΚΡΙΜΕΝΟ.
                 Πριν, η γραμμή έδειχνε ένα σήμα κατάστασης, δηλαδή ξανάλεγε την
                 αιτία που μόλις διαβάστηκε δίπλα και δεν πρόσφερε τίποτα να κάνεις. */}
@@ -158,11 +154,11 @@ function AttentionCard({items,onEdit,onWarrantyReminder}:{items:InventoryItem[];
                   {pushed.has(item.id)?(IV ? IV.inTheCalendar : 'Στο ημερολόγιο'):(IV ? IV.reminder : 'Υπενθύμιση')}
                 </Btn>
               : <Btn onClick={()=>onEdit(item)}>{IV ? IV.open : 'Άνοιγμα'}</Btn>}
-          </div>
+          </>}/>
         ))}
-      </div>
-      {attention.length>6&&<p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans,marginTop:10,textAlign:'center'}}>{IV ? IV.and : 'και '}{attention.length-6}{IV ? IV.moreWithTheAttention : ' ακόμη, με το φίλτρο «Προσοχή» παρακάτω'}</p>}
-    </div>
+      </RowList>
+      {attention.length>6&&<p className="ds-source">{IV ? IV.and : 'και '}{attention.length-6}{IV ? IV.moreWithTheAttention : ' ακόμη, με το φίλτρο «Προσοχή» παρακάτω'}</p>}
+    </Section>
   )
 }
 
@@ -182,109 +178,90 @@ function AnalysisCards({items,repairs,kwhPrice,kwhControl}:{items:InventoryItem[
   const hasAnyValue = byCategory.some(x=>x.val>0)
   const topEnergy = [...electricItems].sort((a,b)=>calcMonthlyCost(b,kwhPrice)-calcMonthlyCost(a,kwhPrice)).slice(0,5)
 
+  // ΔΙΑΓΡΑΜΜΑΤΑ ΤΟΥ ΣΥΣΤΗΜΑΤΟΣ «ΧΑΡΤΙ»: εστίαση σε μελάνι (η μεγαλύτερη τιμή),
+  // πλαίσιο ουδέτερο, ετικέτες πάνω στο διάγραμμα, πηγή από κάτω. Οι μπλε
+  // ράβδοι σε κάθε γραμμή έλεγαν «όλα είναι σημαντικά», δηλαδή τίποτα.
+  const asOf = fd(new Date())
+  const sortedCats = [...byCategory].sort((a,b)=>b.val-a.val)
   const categoriesCard = !hasAnyValue ? null : (
-    <div style={cardStyle}>
-      <SectionLabel label={IV ? IV.valueByCategory : 'Κατανομή αξίας ανά κατηγορία'}/>
-      <div style={{display:'flex',flexDirection:'column',gap:10}}>
-        {byCategory.sort((a,b)=>b.val-a.val).map(({cat,count,val})=>(
-          <div key={cat}>
-            <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:10,marginBottom: 4}}>
-              {/* ΤΟ ΠΛΗΘΟΣ ΔΕΝ ΚΟΒΕΤΑΙ ΜΑΖΙ ΜΕ ΤΟ ΟΝΟΜΑ. Ηταν φωλιασμένο μέσα στο
-                  ίδιο κουτί με τα αποσιωπητικά, οπότε σε στενή οθόνη με μεγαλωμένο
-                  κείμενο χανόταν το «(4)». Τώρα κόβεται μόνο η κατηγορία· ο αριθμός
-                  των αντικειμένων μένει πάντα ορατός. */}
-              <span style={{display:'flex',alignItems:'baseline',gap: 4,minWidth:0,fontSize:12,color:'var(--text-secondary)',fontFamily:T.font.sans}}>
-                <span className="po-elide">{show.inv(cat)}</span>
-                <span style={{color:'var(--text-tertiary)',fontSize: 'var(--fs-xs)',flexShrink:0}}>({count})</span>
-              </span>
-              <span style={{fontSize:12,fontFamily:T.font.num,fontVariantNumeric:'tabular-nums',color:'var(--text-primary)',fontWeight:600,flexShrink:0}}>{fe(val)}</span>
-            </div>
-            <Bar pct={(val/maxVal)*100} height={4} label={(IV ? IV.shareOfValue(show.inv(cat)) : `Μερίδιο αξίας, ${show.inv(cat)}`)}/>
-          </div>
-        ))}
-      </div>
+    <Section label={IV ? IV.valueByCategory : 'Κατανομή αξίας ανά κατηγορία'}>
+      <ChartFrame
+        summary={sortedCats.map(c=>`${show.inv(c.cat)} ${fe(c.val)}`).join(', ')}
+        source={IV ? IV.valueSource(asOf) : `Πηγή: απογραφή · ενημέρωση ${asOf}`}>
+        <ul className="ds-rows">
+          {sortedCats.map(({cat,count,val},i)=>(
+            <li key={cat} className="inv-bar-row">
+              <span className="ds-row-label inv-bar-name"><span className="po-elide">{show.inv(cat)}</span><span className="ds-count">{fn(count)}</span></span>
+              <span className="ds-row-value">{fe(val)}</span>
+              <span className="ds-bar inv-bar" data-tone={i===0?undefined:'context'}><span style={{width:`${(val/maxVal)*100}%`}}/></span>
+            </li>
+          ))}
+        </ul>
+      </ChartFrame>
       {totalRepairs>0&&(
-        <div style={{marginTop:14,paddingTop:12,borderTop:'1px solid var(--border-subtle)',display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:10}}>
-          <span style={{fontSize:12,color:'var(--text-secondary)',fontFamily:T.font.sans}}>{IV ? IV.repairsSoFar : 'Επισκευές έως τώρα'}</span>
-          <span style={{fontSize:12,fontFamily:T.font.num,fontVariantNumeric:'tabular-nums',color:'var(--text-primary)',fontWeight:600}}>{fe(totalRepairs)}</span>
-        </div>
+        <RowList><Row label={IV ? IV.repairsSoFar : 'Επισκευές έως τώρα'} value={fe(totalRepairs)}/></RowList>
       )}
-    </div>
+    </Section>
   )
 
   if(electricItems.length===0) return categoriesCard
-  // ΔΥΟ ΣΤΗΛΕΣ ΜΟΝΟ ΟΤΑΝ Η ΚΑΘΕ ΜΙΑ ΒΓΑΙΝΕΙ ΠΙΟ ΦΑΡΔΙΑ ΑΠΟ ΤΟ ΤΗΛΕΦΩΝΟ.
-  // ΤΙ ΜΕΤΡΗΘΗΚΕ (σκηνή inventory, με κατανάλωση σε πέντε συσκευές). Με κατώφλι
-  // 300 οι δύο κάρτες έσπαγαν σε δύο στήλες ήδη στα 768, όπου το ωφέλιμο πλάτος
-  // είναι 720: κάθε κάρτα έπαιρνε 352, δηλαδή λιγότερο από τα 406 που της δίνει
-  // το τηλέφωνο των 430. Η κάρτα του ρεύματος ψήλωνε από 304 σε 345, επειδή το
-  // χειριστήριο «€/kWh» έπεφτε κάτω από τον τίτλο κι η επεξήγηση πήγαινε στις
-  // τρεις γραμμές: μεγαλύτερη οθόνη, χειρότερη κάρτα. Με κατώφλι 406 το σπάσιμο
-  // πηγαίνει στα 828 ωφέλιμα. Στα 768 και στα 834 βγαίνει μία στήλη των 720 και
-  // 786 αντίστοιχα. Από τα 828 ωφέλιμα και πάνω μένουν δύο στήλες, όπως πριν:
-  // 480 στα 976 του υπολογιστή με το πλαϊνό στη ροή, 560 στα 1136.
+  const maxMc = topEnergy.length?calcMonthlyCost(topEnergy[0],kwhPrice):0
+  const maxKwh = topEnergy.length?calcMonthlyKwh(topEnergy[0]):0
   return (
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,406px),1fr))',gap:16,alignItems:'start'}}>
-      <div style={cardStyle}>
-        <SectionLabel label={IV ? IV.electricityUse : 'Κατανάλωση ρεύματος'} right={kwhControl}/>
-        {topEnergy.map(item=>{
-          const mc=calcMonthlyCost(item,kwhPrice); const maxMc=calcMonthlyCost(topEnergy[0],kwhPrice)
-          return (
-            <div key={item.id} style={{marginBottom:10}}>
-              <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:4,gap:8}}>
-                <div style={{display:'flex',alignItems:'center',gap:6,minWidth:0}}>
-                  {item.energy_class&&<EnergyBadge cls={item.energy_class}/>}
-                  <span className="po-elide" style={{fontSize: 'var(--fs-xs)',color:'var(--text-primary)',fontFamily:T.font.sans}}>{item.name}</span>
-                </div>
-                <span style={{fontSize: 'var(--fs-xs)',fontFamily:T.font.num,fontVariantNumeric:'tabular-nums',color:'var(--text-primary)',fontWeight:700,flexShrink:0}}>{kwhPrice>0?(IV ? IV.aMonth(fe(mc)) : `${fe(mc)} τον μήνα`):`${fn(calcMonthlyKwh(item),1)} kWh`}</span>
-              </div>
-              <Bar pct={maxMc>0?(mc/maxMc)*100:0} height={3} label={(IV ? IV.shareOfUse(item.name) : `Μερίδιο κατανάλωσης, ${item.name}`)}/>
-            </div>
-          )
-        })}
+    <div className="ds-split">
+      <Section label={IV ? IV.electricityUse : 'Κατανάλωση ρεύματος'} aside={kwhControl}>
+        <ChartFrame
+          summary={topEnergy.map(item=>`${item.name} ${kwhPrice>0?fe(calcMonthlyCost(item,kwhPrice)):`${fn(calcMonthlyKwh(item),1)} kWh`}`).join(', ')}
+          source={IV ? IV.energySource(asOf) : `Πηγή: ενεργειακή σήμανση · ενημέρωση ${asOf}`}>
+          <ul className="ds-rows">
+            {topEnergy.map((item,i)=>{
+              const mc=calcMonthlyCost(item,kwhPrice); const kwh=calcMonthlyKwh(item)
+              const pct = kwhPrice>0 ? (maxMc>0?(mc/maxMc)*100:0) : (maxKwh>0?(kwh/maxKwh)*100:0)
+              return (
+                <li key={item.id} className="inv-bar-row">
+                  <span className="ds-row-label inv-bar-name">{item.energy_class&&<EnergyBadge cls={item.energy_class}/>}<span className="po-elide">{item.name}</span></span>
+                  <span className="ds-row-value">{kwhPrice>0?(IV ? IV.aMonth(fe(mc)) : `${fe(mc)} τον μήνα`):`${fn(kwh,1)} kWh`}</span>
+                  <span className="ds-bar inv-bar" data-tone={i===0?undefined:'context'}><span style={{width:`${pct}%`}}/></span>
+                </li>
+              )
+            })}
+          </ul>
+        </ChartFrame>
         {kwhPrice<=0&&(
-          <p style={{marginTop:12,fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans,lineHeight:1.5}}>{IV ? IV.youHavenTEntered : 'Δεν έχεις δηλώσει τιμή ανά κιλοβατώρα, οπότε δείχνουμε μόνο κατανάλωση. Γράψε την τιμή του λογαριασμού σου δίπλα.'}</p>
+          <p className="ds-sec-hint">{IV ? IV.youHavenTEntered : 'Χωρίς τιμή ανά κιλοβατώρα φαίνεται μόνο η κατανάλωση. Η τιμή γράφεται δίπλα.'}</p>
         )}
-      </div>
+      </Section>
       {categoriesCard}
     </div>
   )
 }
 
-// Το ιστορικό παραδόσεων, με το κουμπί που το ανοίγει πάνω του.
 function HandoverCard({handovers,onOpenHandover}:{handovers:InventoryHandover[];onOpenHandover:()=>void}) {
   const IV = useAppEn('inventory');
   return (
-    <div style={cardStyle}>
+    <Section label={IV ? IV.handoversAndReturns : 'Παραδόσεις και παραλαβές'} aside={<>
+        <InfoHint label={IV ? IV.whatAHandoverRecord : 'Τι είναι το πρωτόκολλο παράδοσης'}>{IV ? IV.aRecordOfThe : 'Καταγραφή της κατάστασης του εξοπλισμού στην είσοδο και στην έξοδο του ενοικιαστή. Είναι η απόδειξη για την εγγύηση.'}</InfoHint>
+        <Btn onClick={onOpenHandover}>{handovers.length>0?(IV ? IV.open : 'Άνοιγμα'):(IV ? IV.newHandoverRecord : 'Νέο πρωτόκολλο')}</Btn>
+      </>}>
       {/* ΤΟ «ΤΙ ΕΙΝΑΙ ΑΥΤΟ» ΠΗΓΕ ΣΤΟ ΚΥΚΛΑΚΙ. Χωρίς πρωτόκολλα, η κάρτα ήταν μια
           επικεφαλίδα, ένα κουμπί και μία πρόταση εξήγησης: το κουμπί λέει ήδη την
           κίνηση («Νέο πρωτόκολλο») και η εξήγηση κρατούσε δική της γραμμή σε κάθε
           φόρτωση, για πάντα. Τώρα διαβάζεται με πάτημα, από όποιον τη θέλει. */}
-      <SectionLabel label={IV ? IV.handoversAndReturns : 'Παραδόσεις και παραλαβές'} right={<span style={{display:'inline-flex',alignItems:'center',gap:8}}>
-        <InfoHint label={IV ? IV.whatAHandoverRecord : 'Τι είναι το πρωτόκολλο παράδοσης'}>{IV ? IV.aRecordOfThe : 'Καταγραφή της κατάστασης του εξοπλισμού στην είσοδο και στην έξοδο του ενοικιαστή. Είναι η απόδειξη για την εγγύηση.'}</InfoHint>
-        {/* Το ύψος ήταν καρφωμένο 28 — κάτω από κάθε στόχο αφής· με το Btn ανεβαίνει στην κοινή κλίμακα και η κεφαλίδα ψηλώνει λίγο. */}
-        <Btn onClick={onOpenHandover}>{handovers.length>0?(IV ? IV.open : 'Άνοιγμα'):(IV ? IV.newHandoverRecord : 'Νέο πρωτόκολλο')}</Btn>
-      </span>}/>
       {handovers.length===0
         ? null
-        :<div style={{display:'flex',flexDirection:'column',gap:6}}>
+        :<RowList>
           {[...handovers].sort((a,b)=>new Date(b.created_at).getTime()-new Date(a.created_at).getTime()).slice(0,4).map(h=>{
             const snap=h.items_snapshot||[]; const bad=snap.filter(s=>s.condition_at_handover==='Κακή'||s.condition_at_handover==='Εκτός Λειτουργίας').length
             return (
-              <div key={h.id} {...pressable(onOpenHandover)} style={{display:'flex',alignItems:'center',gap:12,padding:'9px 12px',background:'var(--bg-elevated)',borderRadius:T.radius.inner,border:'1px solid var(--border-subtle)',cursor:'pointer'}}>
-                <Badge label={h.handover_type==='check_in'?(IV ? IV.moveIn : 'Είσοδος'):(IV ? IV.moveOut : 'Έξοδος')} color="var(--text-secondary)"/>
-                <div style={{minWidth:0,flex:1}}>
-                  <p className="po-elide" style={{fontSize: 'var(--fs-base)',fontWeight:500,fontFamily:T.font.sans,color:'var(--text-primary)'}}>{h.tenant_name}</p>
-                  <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{fmtDate(h.handover_date)} · {snap.length}{IV ? IV.items2 : ' αντικείμενα'}</p>
-                </div>
-                {bad>0&&<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily:T.font.sans,flexShrink:0}}>{bad}{IV ? IV.withDamage : ' με φθορά'}</span>}
-              </div>
+              <Row key={h.id} onClick={onOpenHandover} strong label={h.tenant_name}
+                meta={`${h.handover_type==='check_in'?(IV ? IV.moveIn : 'Είσοδος'):(IV ? IV.moveOut : 'Έξοδος')} · ${fmtDate(h.handover_date)} · ${snap.length}${IV ? IV.items2 : ' αντικείμενα'}`}
+                value={bad>0?`${bad}${IV ? IV.withDamage : ' με φθορά'}`:undefined} tone="muted"/>
             )
           })}
-          {handovers.length>4&&<p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans,textAlign:'center',marginTop:4}}>{IV ? IV.and : 'και '}{handovers.length-4}{IV ? IV.more : ' ακόμη'}</p>}
-        </div>
+          {handovers.length>4&&<li className="ds-source">{IV ? IV.and : 'και '}{handovers.length-4}{IV ? IV.more : ' ακόμη'}</li>}
+        </RowList>
       }
-    </div>
+    </Section>
   )
 }
 
@@ -365,7 +342,11 @@ function ItemsTab({items,photoUrls,kwhPrice,onAdd,onEdit,onDelete,onRepair,onQR,
   const visIds = filtered.filter(i=>selected.has(i.id)).map(i=>i.id)
 
   return (
-    <div style={{display:'flex',flexDirection:'column',gap:14}}>
+    <Section label={IV ? IV.items3 : 'Αντικείμενα'} count={selectMode?undefined:fn(filtered.length)} aside={selectMode?undefined:<>
+      <Segmented label={IV ? IV.view : 'Προβολή'} value={viewMode} onChange={setViewMode}
+          options={[{value:'grid',label:(IV ? IV.cards : 'Κάρτες')},{value:'list',label:(IV ? IV.list : 'Λίστα')}]}/>
+      <InfoHint label={IV ? IV.whatTheAmountsShow : 'Τι δείχνουν τα ποσά'}>{IV ? IV.eachItemSAmount : 'Το ποσό κάθε αντικειμένου είναι η εκτιμώμενη τρέχουσα αξία του: η τιμή αγοράς μειωμένη με την ηλικία του, πάνω στην ωφέλιμη ζωή της κατηγορίας. Η μπάρα δείχνει πόσο μένει από αυτήν την αξία. '}{NOT_TAX_DEPRECIATION_NOTE}</InfoHint></>}>
+    <div className="inv-items">
       <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
         {/* ΤΟ minWidth ΗΤΑΝ 180 ΚΑΙ Η ΥΠΟΔΕΙΞΗ ΘΕΛΕΙ 167 ΣΥΝ ΤΑ ΠΕΡΙΘΩΡΙΑ. Η πρώτη
             σάρωση της καρτέλας το έπιασε κομμένο στα 430 και στα 1024: το πεδίο
@@ -408,8 +389,6 @@ function ItemsTab({items,photoUrls,kwhPrice,onAdd,onEdit,onDelete,onRepair,onQR,
             έκοβε ένα εικονοστοιχείο από κάθε πλακίδιο. Το μέτρησε ο σαρωτής του
             ζωγραφισμένου. Ως ελάχιστο, η ράγα πιάνει το ύψος του πεδίου στο
             ποντίκι ΚΑΙ μεγαλώνει όσο χρειάζεται στο δάχτυλο, χωρίς να κόψει. */}
-        <Segmented label={IV ? IV.view : 'Προβολή'} value={viewMode} onChange={setViewMode}
-          options={[{value:'grid',label:(IV ? IV.cards : 'Κάρτες')},{value:'list',label:(IV ? IV.list : 'Λίστα')}]}/>
       </div>
       {selectMode?(
         <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',padding:'10px 14px',background:'var(--accent-soft)',border:'1px solid var(--accent-border)',borderRadius:T.radius.card}}>
@@ -425,13 +404,7 @@ function ItemsTab({items,photoUrls,kwhPrice,onAdd,onEdit,onDelete,onRepair,onQR,
             if(ids.length && await confirmDialog(ids.length===1?(IV ? IV.delete1Item : 'Διαγραφή 1 αντικειμένου;'):(IV ? IV.deleteItems(ids.length) : `Διαγραφή ${ids.length} αντικειμένων;`),{tone:'negative',confirmLabel:(IV ? IV.delete : 'Διαγραφή')})){ onBulkDelete(ids); exitSelect() } }} disabled={visIds.length===0} style={{display:'inline-flex',alignItems:'center',gap:6,height:T.h.sm,padding:'0 12px',borderRadius:T.radius.pill,fontSize: 'var(--fs-base)',fontWeight:500,fontFamily:T.font.sans,cursor:visIds.length?'pointer':'not-allowed',border:'1px solid var(--negative-border)',background:visIds.length?'var(--negative-dim)':'var(--bg-elevated)',color:visIds.length?'var(--negative)':'var(--text-tertiary)'}}>
             <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m2 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/></svg>{IV ? IV.delete : 'Διαγραφή'}</button>
         </div>
-      ):(
-        <div style={{display:'flex',alignItems:'center',justifyContent:'flex-end',gap:8,borderBottom:'1px solid var(--border-subtle)',paddingBottom:8}}>
-          <span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{filtered.length} {filtered.length===1?(IV ? IV.item : 'αντικείμενο'):(IV ? IV.items : 'αντικείμενα')}</span>
-          {/* ΕΔΩ ΛΕΓΕΤΑΙ ΜΙΑ ΦΟΡΑ Ο,ΤΙ ΛΕΓΟΤΑΝ ΣΕ ΚΑΘΕ ΚΑΡΤΑ. */}
-          <InfoHint label={IV ? IV.whatTheAmountsShow : 'Τι δείχνουν τα ποσά'}>{IV ? IV.eachItemSAmount : 'Το ποσό κάθε αντικειμένου είναι η εκτιμώμενη τρέχουσα αξία του: η τιμή αγοράς μειωμένη με την ηλικία του, πάνω στην ωφέλιμη ζωή της κατηγορίας. Η μπάρα δείχνει πόσο μένει από αυτήν την αξία. '}{NOT_TAX_DEPRECIATION_NOTE}</InfoHint>
-        </div>
-      )}
+      ):null}
       {filtered.length===0?(
         <EmptyState
           icon={items.length===0?<PackageOpen size={20}/>:<SearchX size={20}/>}
@@ -440,7 +413,7 @@ function ItemsTab({items,photoUrls,kwhPrice,onAdd,onEdit,onDelete,onRepair,onQR,
           action={items.length===0?<Btn variant="primary" onClick={onAdd}>{IV ? IV.newItem : 'Νέο αντικείμενο'}</Btn>:undefined}
         />
       ):viewMode==='grid'?(
-        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(240px,1fr))',gap:14}}>
+        <div className="ds-objects">
           {filtered.map(item=>{
             const curVal=calcCurrentValue(item); const depPct=calcDepreciationPct(item); const left=calcYearsLeft(item)
             // Δύο ερωτήματα, όχι ένα: «ξέρουμε πόσο κόστισε;» και «ξέρουμε πότε
@@ -489,8 +462,11 @@ function ItemsTab({items,photoUrls,kwhPrice,onAdd,onEdit,onDelete,onRepair,onQR,
                     {photos.length>1&&<span style={{padding:'2px 6px',borderRadius: T.radius.xs,background:'var(--scrim-media)',color:'var(--on-media)',fontSize: 'var(--fs-xs)',fontFamily:T.font.num,fontVariantNumeric:'tabular-nums'}}>+{photos.length-1}</span>}
                   </div>}
                 </div>
-                <div style={{padding:'12px 14px',display:'flex',flexDirection:'column',gap:8,flex:1}}>
-                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:10}}>
+                <div style={{padding:'12px 16px 16px',display:'flex',flexDirection:'column',gap:8,flex:1}}>
+                  {/* Ονομα και ποσό σε ΜΙΑ γραμμή βάσης (σύστημα «Χαρτί»): με
+                      `flex-start` το 16άρι όνομα καθόταν 4 εικονοστοιχεία πιο χαμηλά
+                      από το ποσό δίπλα του. */}
+                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:12}}>
                     <div style={{minWidth:0}}>
                       <button type="button" className="po-box po-card-name po-elide" onClick={e=>{e.stopPropagation();if(selectMode)toggleSel(item.id);else onEdit(item)}}>{item.name}</button>
                       <p className="po-elide" style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{show.inv(item.category)}{item.room?` · ${show.inv(item.room)}`:''}</p>
@@ -624,6 +600,7 @@ function ItemsTab({items,photoUrls,kwhPrice,onAdd,onEdit,onDelete,onRepair,onQR,
         </div>
       )}
     </div>
+    </Section>
   )
 }
 
@@ -911,20 +888,20 @@ export default function TabInventory({propertyId,userId,profileType='individual'
   )
 
   return (
-    <div style={{minWidth:0,width:'100%'}}>
+    <Paper>
       {(showItemForm||editingItem)&&<ItemFormModal item={editingItem} startManual={formManual} onSave={handleSaveItem} onClose={()=>{setShowItemForm(false);setEditingItem(null);setFormManual(false)}} propertyId={propertyId} ctx={formCtx} kwhPrice={kwhPrice}/>}
       {repairItem&&<RepairModal item={repairItem} repairs={repairs} onAdd={handleAddRepair} onClose={()=>setRepairItem(null)} propertyId={propertyId} userId={userId}/>}
       {qrItem&&<QRModal item={qrItem} onClose={()=>setQrItem(null)}/>}
       {showBulkImport&&<BulkImportModal propertyId={propertyId} userId={userId} onImported={fetchData} onClose={()=>setShowBulkImport(false)}/>}
 
-      {!embedded && <PageTitle
+      {!embedded && <PaperHead
         title={IV ? IV.furnitureAndEquipment : 'Έπιπλα και εξοπλισμός'}
         /* ΧΩΡΙΣ ΥΠΟΤΙΤΛΟ («πιο απλό», 29/11/2026), όπως κάθε άλλη καρτέλα: το
            «Αξία, εγγυήσεις, κατανάλωση και παράδοση» το λένε οι κάρτες από κάτω. */
         /* ΕΝΑ ΚΟΥΜΠΙ ΚΑΙ ΕΝΑ ΜΕΝΟΥ. Ήταν τρία κουμπιά στην κεφαλίδα και άλλες
            τρεις εξαγωγές σε δική τους κάρτα στο τέλος της σελίδας — έξι ενέργειες
            για μια οθόνη που έχει ΜΙΑ κύρια: πρόσθεσε αντικείμενο. */
-        right={<>
+        actions={<>
           <ActionMenu iconOnly label={IV ? IV.more2 : 'Περισσότερα'} items={[
             // ══ Η ΜΑΖΙΚΗ ΕΙΣΑΓΩΓΗ ΠΡΟΣΦΕΡΟΤΑΝ, Η ΜΕΜΟΝΩΜΕΝΗ ΟΧΙ ══════════════
             // Οταν η απογραφή δεν έχει ανοίξει ακόμη, το «Νέο αντικείμενο» δεν
@@ -950,7 +927,7 @@ export default function TabInventory({propertyId,userId,profileType='individual'
           ]}/>
           {/* Με άδεια απογραφή, το «Νέο αντικείμενο» λέγεται από την κενή κατάσταση.
               Εδώ εμφανιζόταν και στα δύο σημεία, σε απόσταση μιας ματιάς. */}
-          {items.length>0&&<Btn variant="primary" onClick={()=>{setEditingItem(null);setShowItemForm(true)}}>{IV ? IV.newItem : 'Νέο αντικείμενο'}</Btn>}
+          {items.length>0&&<Btn variant="primary" className="ds-cta" onClick={()=>{setEditingItem(null);setShowItemForm(true)}}>{IV ? IV.newItem : 'Νέο αντικείμενο'}</Btn>}
         </>}
       />}
 
@@ -1041,32 +1018,25 @@ export default function TabInventory({propertyId,userId,profileType='individual'
             // μετρημένη κατανάλωση, κόστος αντικατάστασης μόνο όταν έχει δηλωθεί
             // έστω μία φορά. Ένα πλακίδιο που γράφει «0,00€» δεν λέει «δεν
             // υπάρχει μέτρηση», λέει «μετρήσαμε μηδέν» — και είναι ψέμα.
-            <KPIGrid items={[
-              {label:(IV ? IV.items3 : 'Αντικείμενα'),value:fn(items.length),sub:(IV ? IV.categoriesN(categoryCount) : `${categoryCount} ${categoryCount===1?'κατηγορία':'κατηγορίες'}`)},
-              // ΤΟ ΙΔΙΟ ΠΛΑΚΙΔΙΟ ΕΣΠΑΖΕ ΤΟΝ ΚΑΝΟΝΑ ΠΟΥ ΓΡΑΦΕΙ ΑΠΟ ΠΑΝΩ ΤΟΥ. Οταν
-              // κανένα αντικείμενο δεν έχει δηλωμένη τιμή αγοράς, το άθροισμα
-              // είναι μηδέν και το πλακίδιο τύπωνε «0,00€» με υπότιτλο
-              // «εκτίμηση, όχι φορολογική απόσβεση»: ανακοίνωνε αποτέλεσμα
-              // εκτίμησης εκεί που δεν έγινε καμία εκτίμηση. Εμφανίζεται μόνο
-              // όταν υπάρχει έστω μία τιμή αγοράς να αθροιστεί.
-              // Στο πλακίδιο «Αξία σήμερα (εκτίμηση)»: το «Εκτιμώμενη υπολειπόμενη
-              // αξία» έβγαινε μία λέξη ανά γραμμή στα 320 (26/10/2026). Η αναφορά
-              // και η εξαγωγή (inventory/exports.tsx) κρατούν τον πλήρη όρο.
-              ...(invSummary.totalOriginal>0?[{label:(IV ? IV.valueTodayEstimate : 'Αξία σήμερα (εκτίμηση)'),value:fe(totalValue),
-                sub:(IV ? IV.valueShare(fpRate(Math.max(0,100-invSummary.avgDepreciatedPct)), fe(invSummary.totalOriginal), undatedCount) : `το ${fpRate(Math.max(0,100-invSummary.avgDepreciatedPct))} των ${fe(invSummary.totalOriginal)} αγοράς${undatedCount>0?` · ${undatedCount} χωρίς ημερομηνία, στην τιμή αγοράς`:''}`)}]:[]),
-              ...(electricItems.length>0?[kwhPrice>0
-                ? {label:(IV ? IV.electricityPerMonth : 'Ρεύμα ανά μήνα'),value:fe(monthlyCost),sub:(IV ? IV.kilowattHoursAtPer(fn(monthlyKwh,1), feRate(kwhPrice)) : `${fn(monthlyKwh,1)} κιλοβατώρες, στα ${feRate(kwhPrice)} ανά κιλοβατώρα`)}
-                : {label:(IV ? IV.electricityPerMonth : 'Ρεύμα ανά μήνα'),value:`${fn(monthlyKwh,1)} kWh`,sub:(IV ? IV.enterAPricePer : 'δήλωσε τιμή ανά κιλοβατώρα για κόστος')}]:[]),
-              ...(declaredRepl.length>0?[{label:(IV ? IV.replacementCost : 'Κόστος αντικατάστασης'),value:fe(declaredReplTotal),
-                sub:declaredRepl.length<items.length
+            // ΟΙ ΑΡΙΘΜΟΙ ΩΣ ΤΙΤΛΟΙ (σύστημα «Χαρτί»): ετικέτα σε μικρά κεφαλαία, ο
+            // αριθμός στα 40, μία γραμμή εξήγησης. Ηταν τρεις κάρτες με σκιά.
+            <Figures label={IV ? IV.furnitureAndEquipment : 'Έπιπλα και εξοπλισμός'}>
+              <Figure label={IV ? IV.items3 : 'Αντικείμενα'} value={fn(items.length)} meta={IV ? IV.categoriesN(categoryCount) : `${categoryCount} ${categoryCount===1?'κατηγορία':'κατηγορίες'}`}/>
+              {invSummary.totalOriginal>0&&<Figure label={IV ? IV.valueTodayEstimate : 'Αξία σήμερα (εκτίμηση)'} value={fe(totalValue)}
+                meta={IV ? IV.valueShare(fpRate(Math.max(0,100-invSummary.avgDepreciatedPct)), fe(invSummary.totalOriginal), undatedCount) : `το ${fpRate(Math.max(0,100-invSummary.avgDepreciatedPct))} των ${fe(invSummary.totalOriginal)} αγοράς${undatedCount>0?` · ${undatedCount} χωρίς ημερομηνία, στην τιμή αγοράς`:''}`}/>}
+              {electricItems.length>0&&(kwhPrice>0
+                ? <Figure label={IV ? IV.electricityPerMonth : 'Ρεύμα ανά μήνα'} value={fe(monthlyCost)} meta={IV ? IV.kilowattHoursAtPer(fn(monthlyKwh,1), feRate(kwhPrice)) : `${fn(monthlyKwh,1)} κιλοβατώρες, στα ${feRate(kwhPrice)} ανά κιλοβατώρα`}/>
+                : <Figure label={IV ? IV.electricityPerMonth : 'Ρεύμα ανά μήνα'} value={fn(monthlyKwh,1)} unit="kWh" meta={IV ? IV.enterAPricePer : 'Για κόστος χρειάζεται τιμή ανά κιλοβατώρα'}/>)}
+              {declaredRepl.length>0&&<Figure label={IV ? IV.replacementCost : 'Κόστος αντικατάστασης'} value={fe(declaredReplTotal)}
+                meta={declaredRepl.length<items.length
                   ? (IV ? IV.enteredForOfItems(declaredRepl.length, items.length) : `δηλωμένο σε ${declaredRepl.length} από ${items.length} αντικείμενα`)
-                  : (IV ? IV.enteredForEveryItem : 'δηλωμένο σε όλα τα αντικείμενα')}]:[]),
-            ]}/>
+                  : (IV ? IV.enteredForEveryItem : 'δηλωμένο σε όλα τα αντικείμενα')}/>}
+            </Figures>
           )
       )}
 
       {!loading && items.length>0 && page==='handover' && (
-        <div style={{marginTop:8}}>
+        <div>
           {/* Το κενό των 16 ήταν στο ίδιο το κουμπί· περνά στον γονέα, γιατί το Btn κρατά μόνο τη δική του γεωμετρία. */}
           <div style={{marginBottom:16}}>
             <Btn onClick={()=>setPage('main')}>
@@ -1081,7 +1051,7 @@ export default function TabInventory({propertyId,userId,profileType='individual'
           και το ρεύμα · τι έχω παραδώσει. Καμία υποκαρτέλα, κανένα κλικ για να
           δεις την κατάσταση ενός σπιτιού με δέκα αντικείμενα. */}
       {(loading || items.length > 0) && page==='main' && (
-        <div style={{display:'flex',flexDirection:'column',gap:28,marginTop:24}}>
+        <>
           {loading
             ?<><SkeletonKPIs n={4}/><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(240px,1fr))',gap:14}}>{[0,1,2,3,4,5].map(i=><Skeleton key={i} h={180} r={14}/>)}</div></>
             :<>
@@ -1091,8 +1061,8 @@ export default function TabInventory({propertyId,userId,profileType='individual'
               <AnalysisCards items={items} repairs={repairs} kwhPrice={kwhPrice} kwhControl={kwhControl}/>
               <HandoverCard handovers={handovers} onOpenHandover={()=>setPage('handover')}/>
             </>}
-        </div>
+        </>
       )}
-    </div>
+    </Paper>
   )
 }

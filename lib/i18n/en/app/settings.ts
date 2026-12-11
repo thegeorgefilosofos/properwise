@@ -12,6 +12,8 @@ import type { PlanId } from '@/lib/billing/plans';
 export const SETTINGS_EN = {
   title: 'Account',
   sub: 'Everything about you and your data',
+  /** Η ετικέτα της λίστας των ενοτήτων (σύστημα «Χαρτί»). */
+  settingsLabel: 'Settings',
   /** «Γράψε μας» (WriteToUs.tsx): ο τίτλος και οι δύο επιλογές· οι φόρμες μεταφράζονται μόνες τους (φάση 13). */
   writeUs: { title: 'Write to us', problem: 'Problem', idea: 'Idea' },
   sections: {
@@ -68,6 +70,8 @@ export const SETTINGS_EN = {
     cancel: 'Cancel',
   },
   plan: {
+    /** Η ετικέτα της ενότητας του πακέτου. */
+    label: 'Plan',
     /** Το όνομα του πακέτου από το PLAN_COPY_EN, ποτέ γραμμένο εδώ. */
     name: (id: PlanId) => PLAN_COPY_EN[id].name,
     count: (n: number, limit: string, one: boolean) => `${n} of ${limit} ${one ? 'property' : 'properties'}`,

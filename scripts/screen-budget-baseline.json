@@ -63,7 +63,7 @@
     },
     "app/dashboard/components/TabInventory.tsx": {
       "primary": 4,
-      "words": 438
+      "words": 436
     },
     "app/dashboard/components/TabLoan.tsx": {
       "primary": 1,
@@ -95,7 +95,7 @@
     },
     "app/dashboard/components/TabSettings.tsx": {
       "primary": 1,
-      "words": 459
+      "words": 458
     },
     "app/dashboard/components/TabTenant.tsx": {
       "primary": 4,

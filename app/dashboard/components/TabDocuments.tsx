@@ -6,7 +6,7 @@ import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore
 import { createClient } from '@/lib/supabase/client';
 import * as expenses from '@/lib/data/expenses';
 import * as billStore from '@/lib/data/bills';
-import { T, fd, fe, fn, Modal, Skeleton, EmptyState, InfoBanner, PageTitle, SecHdr, SelectBox, Chip, Btn, IconBtn, Segmented, ABSENT_DATE, pressable, CloseButton, RuntimeImg } from '@/components/Theme';
+import { T, fd, fe, fn, Modal, Skeleton, EmptyState, InfoBanner, SelectBox, Chip, Btn, IconBtn, Segmented, ABSENT_DATE, pressable, CloseButton, RuntimeImg } from '@/components/Theme';
 import { useCoarsePointer } from '@/components/useCoarsePointer';
 import { showTool } from '@/lib/ui/thresholds';
 import { fmtBytes } from '@/lib/core/bytes';
@@ -45,6 +45,7 @@ import { archiveFileName, cleanProvider, defaultProvider, extOf, firstDate, name
 import { folderTree, type TreeNode } from '@/lib/archive/tree';
 import { useRemembered } from '@/components/useRememberedFlag';
 import { FolderBrowser } from './archive/FolderBrowser';
+import { Paper, PaperHead, Section } from '@/components/Paper';
 import { ArchiveFilters, ActiveFilterTags } from './archive/ArchiveFilters';
 import { ARCHIVE_CSS } from './archive/styles';
 import { useArchiveShow, useArchiveChoices } from './archive/useArchiveShow';
@@ -845,7 +846,7 @@ export default function TabDocuments({
   // αρχείου» ήταν το μόνο κύριο κουμπί κεφαλίδας με άλλο ρήμα και στα 390 δεν
   // χωρούσε στο μισό πλάτος: έσπαγε σε δύο σειρές δίπλα στο «Εξαγωγή Excel».
   const uploadBtn = (
-    <Btn variant="primary" onClick={() => setShowUpload(s => !s)}>
+    <Btn variant="primary" className="ds-cta" onClick={() => setShowUpload(s => !s)}>
       <svg aria-hidden="true" {...S} width={15} height={15}><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>{AR ? AR.newFile : 'Νέο αρχείο'}</Btn>
   );
   // Όταν το αρχείο είναι κενό, το κουμπί ζει ΜΟΝΟ στην κενή κατάσταση
@@ -875,8 +876,21 @@ export default function TabDocuments({
     onDelete: del, onRename: setRenameItem, onFix: it => setFixItems([it]),
   });
 
+  // Η ΓΡΑΜΜΗ ΣΥΝΟΨΗΣ ΕΓΙΝΕ ΥΠΟΤΙΤΛΟΣ ΤΗΣ ΣΕΛΙΔΑΣ (σύστημα «Χαρτί», 11/12/2026):
+  // πλήθος αρχείων και άθροισμα παραστατικών, κάτω από τον τίτλο που αφορούν.
+  const summary = !loading && items.length > 0 ? (
+    <span className="ad-summary" title={AR ? AR.paperSum(fn(papers.withAmount), papers.missing ? fn(papers.missing) : null) : `Άθροισμα των ανεβασμένων παραστατικών που φαίνονται: ${fn(papers.withAmount)} με ποσό${papers.missing ? `, ${fn(papers.missing)} χωρίς` : ''}.`}>
+      <span className="ad-summary-count">
+        {visible.length === pool.length
+          ? (AR ? AR.filesCount(fn(pool.length), pool.length === 1) : `${fn(pool.length)} ${pool.length === 1 ? 'αρχείο' : 'αρχεία'}`)
+          : (AR ? AR.ofFiles(fn(visible.length), fn(pool.length)) : `${fn(visible.length)} από ${fn(pool.length)} αρχεία`)}
+      </span>
+      {papers.sum > 0 && <>{AR ? AR.documents : ' · παραστατικά '}<span className="ad-summary-num">{money(papers.sum)}</span></>}
+    </span>
+  ) : undefined;
+
   return (
-    <div style={{ fontFamily: T.font.sans, color: 'var(--text-primary)' }}>
+    <Paper>
       {/* Τα στυλ του Αρχείου: μόνο εδώ, όχι σε κάθε σελίδα (archive/styles.ts). */}
       <style>{ARCHIVE_CSS}</style>
       {/* ΤΟ ΟΝΟΜΑ ΕΛΕΓΕ ΤΟ ΕΝΑ ΤΡΙΤΟ. Η καρτέλα λεγόταν «Αρχείο» και κάτω από
@@ -886,8 +900,8 @@ export default function TabDocuments({
           Ο φάκελος του ακινήτου είναι ο όρος που χρησιμοποιεί ήδη η αγορά για
           ακριβώς αυτό: τα χαρτιά, οι άνθρωποι και τα πράγματά του. */}
       {!embedded && (
-        <PageTitle title={navLabel('documents')}
-          right={headerActions}/>
+        <PaperHead title={navLabel('documents')} sub={summary}
+          actions={headerActions}/>
       )}
 
       {/* ΔΕΝ ΥΠΑΡΧΕΙ ΣΕΙΡΑ ΠΛΑΚΙΔΙΩΝ ΕΔΩ ΚΑΙ ΕΙΝΑΙ ΣΚΟΠΙΜΟ.
@@ -908,10 +922,9 @@ export default function TabDocuments({
 
       {/* ══ Η ΜΙΑ ΕΠΙΦΑΝΕΙΑ: «Φωτογράφισε ή σύρε» ══════════════════════════ */}
       {showUpload && (
-        <div className="card" style={{ marginBottom: 20 }}>
-          <SecHdr label={AR ? AR.addFiles : 'Καταχώρηση αρχείων'}
-            sub={AR ? AR.aBillReceiptLease : 'Λογαριασμός, απόδειξη, μισθωτήριο, ασφαλιστήριο, ΕΝΦΙΑ ή φωτογραφία χώρου. Αναγνωρίζεται, παρουσιάζεται προς έλεγχο και καταχωρείται όπου ανήκει.'}
-            right={<CloseButton onClose={() => setShowUpload(false)} style={{ margin: -6 }} />}/>
+        <Section label={AR ? AR.addFiles : 'Καταχώρηση αρχείων'}
+          aside={<CloseButton onClose={() => setShowUpload(false)} />}
+          hint={AR ? AR.aBillReceiptLease : 'Λογαριασμός, απόδειξη, μισθωτήριο, ασφαλιστήριο, ΕΝΦΙΑ ή φωτογραφία χώρου. Αναγνωρίζεται, παρουσιάζεται προς έλεγχο και καταχωρείται όπου ανήκει.'}>
 
           {(<>
           {drafts.length === 0 && (
@@ -971,7 +984,7 @@ export default function TabDocuments({
 
           {msg && <div style={{ marginTop: 12, fontSize: 'var(--fs-xs)', fontWeight: 600, color: msg.error ? 'var(--negative)' : 'var(--positive)' }}>{msg.text}</div>}
           </>)}
-        </div>
+        </Section>
       )}
 
       {/* ── Σύνοψη και ΜΙΑ γραμμή εργαλείων (04/11/2026) ──────────────────
@@ -979,15 +992,11 @@ export default function TabDocuments({
           chips: στο κινητό δέκα σειρές πριν από τον πρώτο φάκελο. Τώρα μία
           διακριτική γραμμή σύνοψης και μία γραμμή εργαλείων: αναζήτηση, τρία
           φίλτρα σε dropdown, οι διακόπτες. Τα ενεργά φίλτρα ως ετικέτες. */}
+      {/* Η ΓΡΑΜΜΗ ΕΡΓΑΛΕΙΩΝ ΚΑΙ Η ΛΙΣΤΑ ΕΙΝΑΙ ΜΙΑ ΕΝΟΤΗΤΑ: ένας κανόνας από πάνω, τα
+          φίλτρα, οι μήνες. Η κάρτα γύρω από τους μήνες έφυγε (σύστημα «Χαρτί»). */}
+      <Section className="ad-list">
       {!loading && items.length > 0 && (<>
-      <p className="ad-summary" title={AR ? AR.paperSum(fn(papers.withAmount), papers.missing ? fn(papers.missing) : null) : `Άθροισμα των ανεβασμένων παραστατικών που φαίνονται: ${fn(papers.withAmount)} με ποσό${papers.missing ? `, ${fn(papers.missing)} χωρίς` : ''}. Οι λογαριασμοί και οι δαπάνες δεν προστίθενται, γιατί θα μετρούσαν το ίδιο ποσό δύο φορές.`}>
-        <span className="ad-summary-count">
-          {visible.length === pool.length
-            ? (AR ? AR.filesCount(fn(pool.length), pool.length === 1) : `${fn(pool.length)} ${pool.length === 1 ? 'αρχείο' : 'αρχεία'}`)
-            : (AR ? AR.ofFiles(fn(visible.length), fn(pool.length)) : `${fn(visible.length)} από ${fn(pool.length)} αρχεία`)}
-        </span>
-        {papers.sum > 0 && <>{AR ? AR.documents : ' · παραστατικά '}<span className="ad-summary-num">{money(papers.sum)}</span></>}
-      </p>
+      {embedded && summary && <p className="ad-summary">{summary}</p>}
       <div className="ad-toolbar">
         {showTool('search', items.length) && (
         <div className="ad-search">
@@ -1025,7 +1034,7 @@ export default function TabDocuments({
 
       {/* ── Μπάρα μαζικών ενεργειών (όταν υπάρχει επιλογή) ───────────────── */}
       {selected.size > 0 && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: '10px 14px', marginBottom: 16, flexWrap: 'wrap', boxShadow: 'var(--shadow-sm)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: '8px 16px', marginBottom: 16, flexWrap: 'wrap', boxShadow: 'var(--shadow-sm)' }}>
           <span style={{ fontSize: 'var(--fs-base)', fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.sans, whiteSpace: 'nowrap' }}>{selected.size} {selected.size === 1 ? (AR ? AR.selected : 'επιλεγμένο') : (AR ? AR.selected : 'επιλεγμένα')}</span>
           <div style={{ width: 1, height: 20, background: 'var(--border-subtle)', flexShrink: 0 }}/>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -1066,6 +1075,7 @@ export default function TabDocuments({
                     : (AR ? AR.theActiveFiltersLeave : 'Ο συνδυασμός των ενεργών φίλτρων δεν αφήνει κανένα αρχείο.')}
             action={<Btn variant="secondary" onClick={() => { setSel(clearAll()); setQuery(''); }}>{AR ? AR.clearFilters : 'Εκκαθάριση φίλτρων'}</Btn>}/>}/>
       )}
+      </Section>
 
       {/* ── Lightbox (εικόνα ή προεπισκόπηση PDF) ─────────────────────────
           ΔΕΝ ΕΙΝΑΙ Modal ΚΑΙ ΔΕΝ ΓΙΝΕΤΑΙ. Το Modal είναι πλαίσιο με κεφαλίδα,
@@ -1116,7 +1126,7 @@ export default function TabDocuments({
 
       {/* ── Διόρθωση αναγνώρισης (ό,τι διάβασε λάθος η σάρωση) ───────────── */}
       {fixItems && fixItems.length > 0 && <FixModal items={fixItems} onCancel={() => setFixItems(null)} onSave={applyFix}/>}
-    </div>
+    </Paper>
   );
 }
 
@@ -1274,7 +1284,7 @@ function FileCard({ i, a }: { i: Item; a: FileActions }) {
         onClick={() => { if (preview) a.onOpenLightbox(i); }}>
         {i.isImage && i.url
           ? <RuntimeImg src={i.url} alt={i.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }}/>
-          : <span style={{ color: 'var(--accent)' }}><svg aria-hidden="true" {...S} width={30} height={30}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>}
+          : <span style={{ color: 'var(--text-tertiary)' }}><svg aria-hidden="true" {...S} width={30} height={30}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>}
         {isPdfItem(i) && <span style={{ position: 'absolute', bottom: 6, left: 6, fontSize: 'var(--fs-xs)', fontWeight: 700, letterSpacing: '0.05em', color: 'var(--on-media)', background: 'var(--scrim-media)', padding: '2px 6px', borderRadius: T.radius.xs }}>PDF</span>}
         {selectable && (shown || sel) && <div style={{ position: 'absolute', top: 6, left: 6 }} onClick={e => e.stopPropagation()}><SelectBox checked={sel} onChange={() => a.onToggleSel(i.id)} label={(AR ? AR.select(i.title) : `Επιλογή ${i.title}`)}/></div>}
         {shown && i.raw && (
@@ -1345,7 +1355,7 @@ function FileRow({ i, a }: { i: Item; a: FileActions }) {
           <span className="po-elide" title={i.title} style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', maxWidth: 360 }}>{shownName(i)}</span>
           {i.pending && <span role="img" aria-label={AR ? AR.pending : 'Σε εκκρεμότητα'} title={AR ? AR.pending : 'Σε εκκρεμότητα'} style={{ width: 8, height: 8, borderRadius: T.radius.pill, background: 'var(--warning)', flexShrink: 0 }} />}
           <OriginTag i={i} hide={a.showFolder ? FOLDER_LABEL[i.folder] : undefined}/>
-          {a.showFolder && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--accent)', fontWeight: 600 }}>{show(FOLDER_LABEL[i.folder])}</span>}
+          {a.showFolder && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', fontWeight: 600 }}>{show(FOLDER_LABEL[i.folder])}</span>}
         </div>
         <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 2 }}>
           {[compact && i.value != null ? fe(i.value) : null, i.date ? fd(i.date) : null, i.sizeBytes ? fmtBytes(i.sizeBytes) : null, i.note, i.originalName ? (AR ? AR.original2(i.originalName) : `Αρχικό: ${i.originalName}`) : null].filter(Boolean).join(' · ')}

@@ -26,7 +26,8 @@ import { join, dirname } from 'node:path'
 // Το `<ToolPageEn` (app/en/ToolPageEn.tsx) αποδίδει το `<h1>` κάθε αγγλικού υπολογιστή
 // και το `<GuideShellEn` (app/en/guides/GuideShellEn.tsx) κάθε αγγλικού οδηγού.
 // Το `<HomeLanding` (app/HomeLanding.tsx) αποδίδει το `<h1>` της αρχικής, στο / και στο /en.
-const SHELLS = ['<PageTitle', '<LegalShell', '<LegalLayout', '<AlreadySignedIn', '<PortalTitle', '<ToolPageEn', '<GuideShellEn', '<HomeLanding']
+// Το `<PaperHead` (components/Paper.tsx) αποδίδει το `<h1>` των οθονών του συστήματος «Χαρτί».
+const SHELLS = ['<PageTitle', '<PaperHead', '<LegalShell', '<LegalLayout', '<AlreadySignedIn', '<PortalTitle', '<ToolPageEn', '<GuideShellEn', '<HomeLanding']
 
 /**
  * Οθόνες που ΔΕΝ είναι σελίδες με δικό τους όνομα και ο λόγος τους.

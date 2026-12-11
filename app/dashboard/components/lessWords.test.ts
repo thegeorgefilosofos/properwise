@@ -110,7 +110,10 @@ const src = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
   const cc = src('app/dashboard/components/contacts/ContactCard.tsx')
   ok('καμία κάρτα επαφής', !/<ContactCard\b/.test(tc) && !cc.includes('export function ContactCard'))
   ok('γραμμή λίστας', /<ContactRow\b/.test(tc) && cc.includes('export function ContactRow'))
-  ok('η γραμμή κρατά 56', cc.includes('export const CONTACT_ROW_H = 56'))
+  // Το ύψος της γραμμής το δίνει πλέον το token του συστήματος «Χαρτί»
+  // (`--ds-row`, 48), όχι σταθερά του αρχείου: γραμμή λίστας, όχι κάρτα.
+  const css = src('app/globals.css')
+  ok('η γραμμή κρατά το ύψος γραμμής του συστήματος', /\.ct-row \{[^}]*min-height: var\(--ds-row\)/.test(css) && cc.includes('ds-rows ct-list'))
 }
 
 console.log(`lessWords.test.ts: ${pass} passed, ${fail} failed`)
