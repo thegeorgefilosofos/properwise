@@ -1387,7 +1387,6 @@ export interface PortalPinAttemptsRow {
 export interface PortalTokenHistoryRow {
   token: string;
   user_id: string;
-  property_id: string;
   retired_at: string;
 }
 
