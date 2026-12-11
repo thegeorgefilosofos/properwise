@@ -198,3 +198,5 @@ export const bottomItem = (id: string) => ({ id, label: NAV_LABEL[id], icon: ic(
 /** Το εικονίδιο της σάρωσης: η ίδια φωτογραφική μηχανή με το κουμπί της πλαϊνής μπάρας. */
 export const SCAN_ICON = 'M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z|M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z';
 export const MORE_ICON = 'M4 6h16|M4 12h16|M4 18h16';
+/** Κάτω από τα 360 οι δύο μακρύτερες ετικέτες γίνονται σύντομες (globals.css, `.bn-short`). */
+export const BOTTOM_SHORT: Record<string, string> = { overview: 'Αρχική', more: 'Μενού' };

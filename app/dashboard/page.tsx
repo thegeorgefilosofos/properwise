@@ -76,7 +76,7 @@ import {
   type Property,
 } from './components/shell/model'
 import {
-  NAV_ITEMS, NAV_LABEL, NAV_ICON, NAV_GROUPS, SELF_DISCLOSING, ic, BOTTOM_FIXED, peopleTab,
+  NAV_ITEMS, NAV_LABEL, NAV_ICON, NAV_GROUPS, SELF_DISCLOSING, ic, BOTTOM_FIXED, BOTTOM_SHORT, peopleTab,
 } from './components/shell/nav'
 import { BottomNav } from './components/shell/BottomNav'
 import { loadCommandEntities, loadOverdueProperties } from './components/shell/commandData'
@@ -950,7 +950,7 @@ export default function Dashboard() {
           scanLabel={E ? E.scanShort : 'Σάρωση'} moreLabel={E ? E.more : 'Περισσότερα'}
           moreTitle={E ? E.moreTitle(menuLabel) : menuLabel.replace(/^Μενού/, 'Περισσότερα')}
           moreBadge={pendingCount > 0 || pendingUnknown} moreOpen={sidebarOpen}
-          short={E ? E.bnShort : { overview: 'Αρχική', more: 'Μενού' }} />
+          short={E ? E.bnShort : BOTTOM_SHORT} />
       )}
 
       {/* Η μηνιαία παρότρυνση για γνώμη δεν αιωρείται πια εδώ πάνω από το

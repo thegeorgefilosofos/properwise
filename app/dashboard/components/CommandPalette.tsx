@@ -85,13 +85,10 @@ export function CommandPalette({ open, onClose, items, load, loadKey = '', prope
   const asked = useRef(false);
 
   // Η υπόδειξη με το ΤΡΕΧΟΝ όνομα του ακινήτου, την ώρα της απόδοσης.
-  const withHint = (it: CommandItem): CommandItem => {
+  const all = useMemo(() => (loaded ? [...items, ...loaded] : items).map(it => {
     const pn = it.propertyId && propertyName ? propertyName(it.propertyId) : '';
     return pn ? { ...it, hint: [it.hint, pn].filter(Boolean).join(' · ') } : it;
-  };
-  const all = useMemo(() => (loaded ? [...items, ...loaded] : items).map(withHint),
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  [items, loaded, propertyName]);
+  }), [items, loaded, propertyName]);
   // Οι δύο λίστες ομάδων ως κλειδιά: νέος πίνακας σε κάθε απόδοση δεν σημαίνει νέα σειρά.
   const orderKey = order.join('\u0001');
   const emptyKey = emptyGroups.join('\u0001');
