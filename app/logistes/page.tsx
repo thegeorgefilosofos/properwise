@@ -296,7 +296,7 @@ export default function Page() {
                 στο lib/assistant/identity.ts. Με άρθρο ως υποκείμενο. */}
             <H2 {...S.noa} />
             <p className="lg-p">
-              {`Στα πακέτα με ${ASSISTANT_ACC}, από το «${PLANS.solo.name}» και πάνω, ο ιδιοκτήτης ρωτά για τα δικά του δεδομένα: τι εκκρεμεί, πόσα έδωσε σε συντηρήσεις, σε ποια καρτέλα βρίσκεται κάτι. Η ${ASSISTANT_NAME} απαντά από τα ακίνητα, τις δαπάνες και τις προθεσμίες του.`}
+              {`Στα πακέτα με ${ASSISTANT_ACC}, από το «${PLANS.owner.name}» και πάνω, ο ιδιοκτήτης ρωτά για τα δικά του δεδομένα: τι εκκρεμεί, πόσα έδωσε σε συντηρήσεις, σε ποια καρτέλα βρίσκεται κάτι. Η ${ASSISTANT_NAME} απαντά από τα ακίνητα, τις δαπάνες και τις προθεσμίες του.`}
             </p>
             <p className="lg-p">
               {`Για φόρους, δηλώσεις και λογιστικά ζητήματα, η ${ASSISTANT_NAME} παραπέμπει ρητά σε λογιστή ή φοροτεχνικό· για νομικά, σε δικηγόρο ή συμβολαιογράφο. Τα ποσά για φόρους είναι ενδεικτικά. Για ό,τι δεσμεύει, η απάντηση ανήκει σε επαγγελματία, όχι στην εφαρμογή.`}
@@ -312,7 +312,7 @@ export default function Page() {
             </p>
             <ul className="lg-ul">
               <li><strong style={strong}>{'Μηνιαίος στόχος.'}</strong>{` Αν ενεργοποιηθούν ${PRO_PAID_TARGET} λογαριασμοί με συνδρομή σε οποιοδήποτε πακέτο μέσα στον ίδιο ημερολογιακό μήνα, ο λογιστής κερδίζει ${monthsAcc(PRO_PAID_BONUS_MONTHS)} «${PLANS.agency.name}». Η ανταμοιβή πιστώνεται με αίτηση από την οθόνη του προγράμματος.`}</li>
-              <li><strong style={strong}>{'Ιδιότητα συνεργάτη.'}</strong>{` Με τον στόχο σε ${STREAK_TARGET_MONTHS} συνεχόμενους ολοκληρωμένους μήνες, ο λογιστής αποκτά την ιδιότητα συνεργάτη. Με την απόκτησή της κερδίζει ${monthsAcc(PARTNER_WELCOME_MONTHS)} «${PARTNER.fromOwner}» με «${PLANS.solo.name}» ή «${PLANS.owner.name}», αλλιώς ${monthsAcc(PARTNER_WELCOME_MONTHS)} «${PARTNER.otherwise}».`}</li>
+              <li><strong style={strong}>{'Ιδιότητα συνεργάτη.'}</strong>{` Με τον στόχο σε ${STREAK_TARGET_MONTHS} συνεχόμενους ολοκληρωμένους μήνες, ο λογιστής αποκτά την ιδιότητα συνεργάτη. Με την απόκτησή της κερδίζει ${monthsAcc(PARTNER_WELCOME_MONTHS)} «${PARTNER.fromOwner}» με «${PLANS.owner.name}», αλλιώς ${monthsAcc(PARTNER_WELCOME_MONTHS)} «${PARTNER.otherwise}».`}</li>
               <li><strong style={strong}>{'Από εκεί και πέρα,'}</strong>{` κάθε μήνας που πιάνει τον στόχο σού δίνει ${monthsAcc(PARTNER_MONTHLY_FREE_MONTHS)} συνδρομής χωρίς χρέωση, με προτεραιότητα στη σειρά διάθεσης των νέων δυνατοτήτων.`}</li>
             </ul>
             <p className="lg-p">

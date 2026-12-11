@@ -86,15 +86,18 @@ for (const s of SEGMENTS.map(x => x.id)) {
 
 // ── Τα ποσά από τον κώδικα ─────────────────────────────────────────────────
 const w = wtpOptions();
-ok(w.map(o => o.id).join() === 'nothing,solo,owner,agency,office,above', 'έξι ζώνες για το «πόσα θα έδινες»');
-WTP_PLANS.forEach((id, i) => ok(w[i + 1].label === `Έως ${fe(PLANS[id].priceMonthly)}`, `η ζώνη ${id} με την τιμή του PLANS`));
-ok(WTP_PLANS.every((id, i) => i === 0 || PLANS[id].priceMonthly > PLANS[WTP_PLANS[i - 1]].priceMonthly), 'οι τιμές ανεβαίνουν');
+// Το «owner» έχει την ίδια τιμή εκκίνησης με το «solo» (A4): μία ζώνη ανά τιμή.
+const OFFERED = WTP_PLANS.filter(id => id !== 'owner');
+ok(w.map(o => o.id).join() === 'nothing,solo,agency,office,above', 'πέντε ζώνες για το «πόσα θα έδινες»');
+OFFERED.forEach((id, i) => ok(w[i + 1].label === `Έως ${fe(PLANS[id].priceMonthly)}`, `η ζώνη ${id} με την τιμή του PLANS`));
+ok(OFFERED.every((id, i) => i === 0 || PLANS[id].priceMonthly > PLANS[OFFERED[i - 1]].priceMonthly), 'οι τιμές ανεβαίνουν');
 ok(!w.some(o => Object.values(PLANS).some(pl => o.label.includes(pl.name))), 'κανένα όνομα πακέτου στις επιλογές');
 ok(spendOptions().length === 6, 'έξι ζώνες εξόδων');
 
 // ── Q9: οι ιδιοκτήτες με 1–3 ακίνητα δεν βλέπουν το πακέτο γραφείου ─────────
 // Απόφαση ιδιοκτήτη 07/12/2026: η λίστα τους σταματά στην τιμή του «agency».
 const SMALL = 'nothing,solo,owner,agency,above';
+const SMALL_OFFERED = 'nothing,solo,agency,above';
 const FULL = 'nothing,solo,owner,agency,office,above';
 for (const seg of ['own', 'long', 'short'] as const) {
   for (const prof of ['1', '2-3']) ok(wtpIdsFor(seg, prof).join() === SMALL, `${seg}/${prof}: χωρίς το πακέτο γραφείου`);
@@ -102,10 +105,10 @@ for (const seg of ['own', 'long', 'short'] as const) {
 }
 ok(wtpIdsFor('manager', 'm1-10').join() === FULL, 'ο διαχειριστής κρατά την πλήρη λίστα');
 const small = wtpOptions(true);
-ok(small.map(o => o.id).join() === SMALL, 'οι επιλογές των μικρών: μέχρι το agency και «πάνω από»');
-ok(small[4].label === `Πάνω από ${fe(PLANS.agency.priceMonthly)}`, 'το «πάνω από» των μικρών με την τιμή του agency από το PLANS');
+ok(small.map(o => o.id).join() === SMALL_OFFERED, 'οι επιλογές των μικρών: μέχρι το agency και «πάνω από»');
+ok(small[3].label === `Πάνω από ${fe(PLANS.agency.priceMonthly)}`, 'το «πάνω από» των μικρών με την τιμή του agency από το PLANS');
 ok(!small.some(o => o.label.includes(fe(PLANS.office.priceMonthly))), 'η τιμή του office δεν φαίνεται στους μικρούς');
-ok(wtpOptions().map(o => o.id).join() === FULL, 'χωρίς όρισμα η πλήρης λίστα');
+ok(wtpOptions().map(o => o.id).join() === 'nothing,solo,agency,office,above', 'χωρίς όρισμα η πλήρης λίστα');
 const smallOffice = checkSurveyAnswers({ ...owner, profile: '2-3', wtp: 'office' });
 ok(!smallOffice.ok, 'ιδιοκτήτης με 2–3 ακίνητα δεν στέλνει «office»');
 ok(checkSurveyAnswers({ ...owner, profile: '2-3', wtp: 'agency' }).ok, 'ιδιοκτήτης με 2–3 ακίνητα στέλνει «agency»');
