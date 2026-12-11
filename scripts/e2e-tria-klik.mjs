@@ -302,8 +302,8 @@ TASKS.push(
     done: async ({ page }) => page.getByRole('list', { name: 'Τα πρώτα παραστατικά' }).waitFor({ timeout: 8000 }).then(() => true),
   },
   {
-    // myDATA ΓΙΑ ΟΠΟΙΟΝ ΕΧΕΙ ΗΔΗ ΑΚΙΝΗΤΑ: Δαπάνες, Εισερχόμενα, «Σύνδεση». ΠΡΙΝ 6
-    // (με «Έλεγχος σύνδεσης» και «Σύνδεση και άντληση» σε δύο οθόνες). Τώρα 5.
+    // myDATA ΓΙΑ ΟΠΟΙΟΝ ΕΧΕΙ ΗΔΗ ΑΚΙΝΗΤΑ: Δαπάνες, Εισερχόμενα και η φόρμα ανοιχτή. ΠΡΙΝ 6
+    // (με «Έλεγχος σύνδεσης» και «Σύνδεση και άντληση» σε δύο οθόνες), μετά 5, τώρα 4.
     id: 'mydata', name: 'Σύνδεσε το myDATA (από τις Δαπάνες)', cap: 5,
     run: async ({ page, tap, device }) => {
       // ΣΤΟ ΤΗΛΕΦΩΝΟ, ΜΕ ΒΡΑΧΥΧΡΟΝΙΑ: η τέταρτη θέση της κάτω μπάρας είναι οι
@@ -313,7 +313,7 @@ TASKS.push(
       const nav = device.id === 'phone' && await bn.isVisible().catch(() => false) ? page.locator('.bottom-nav') : page.locator('.app-sidebar');
       await tap(nav.getByRole('button', { name: 'Δαπάνες' }), '«Δαπάνες»');
       await tap(page.getByText('Εισερχόμενα', { exact: false }), '«Εισερχόμενα»');
-      await tap(page.locator('section[aria-label="Σύνδεση myDATA"]').getByRole('button', { name: 'Σύνδεση', exact: true }), '«Σύνδεση» (κάρτα myDATA)');
+      // Η ΦΟΡΜΑ ΕΙΝΑΙ ΗΔΗ ΑΝΟΙΧΤΗ (10/12/2026): το «Σύνδεση» της κάρτας έφυγε.
       await page.getByLabel('Όνομα χρήστη ΑΑΔΕ').fill('properwise-demo');
       await page.getByLabel('Κωδικός API (κλειδί εισόδου)').fill('x'.repeat(32));
       await tap(page.getByText(/^Συναινώ ρητά/), 'τικ ρητής συναίνεσης (υγεία)');

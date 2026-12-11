@@ -10115,7 +10115,10 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 }
 
 /* ── Ο ΕΠΙΛΟΓΕΑΣ: ΟΝΟΜΑ ΚΑΙ ΑΠΟ ΚΑΤΩ Η ΚΑΤΑΣΤΑΣΗ ───────────────────────── */
-.topbar-switch-text { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; text-align: left; }
+.topbar-switch-text { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; text-align: left; overflow: hidden; }
+/* Σε στήλη με `flex-start` τα παιδιά παίρνουν το πλάτος του κειμένου τους: χωρίς
+   ταβάνι το μακρύ όνομα ξέφευγε 238 εικονοστοιχεία έξω από τη μπάρα στα 320. */
+.topbar-switch-text > * { max-width: 100%; min-width: 0; }
 .topbar-switch-name { line-height: 1.25; }
 .topbar-switch-sub {
   max-width: 34ch; font-family: 'Inter', sans-serif; font-size: var(--fs-xs); font-weight: 500;
@@ -10177,8 +10180,8 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   .app-topbar .topbar-switch-root { min-width: 0; max-width: 100%; }
   .app-topbar .topbar-switch { width: auto; max-width: 100%; margin: 0; padding: 0; }
   .app-topbar .topbar-switch-face { margin: 0; padding: 4px 8px; margin-left: -8px; }
-  .app-topbar .topbar-switch-name { font-size: 16px; max-width: none; }
-  .app-topbar .topbar-switch-sub { max-width: none; }
+  .app-topbar .topbar-switch-name { font-size: 16px; max-width: 100%; }
+  .app-topbar .topbar-switch-sub { max-width: 100%; }
   .app-topbar .topbar-search { margin-right: 0; }
   .app-topbar .po-news-word { display: none; }
   .topbar-brand-mark { display: flex; align-items: center; color: var(--text-primary); }
@@ -10232,10 +10235,16 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    την αναζήτηση το πλωτό κουμπί σκέπαζε την τελευταία γραμμή τους· κρύβεται όσο
    είναι ανοιχτά και γυρίζει μόλις κλείσουν. */
 :root:has(.app-sidebar.open, .topbar-switch[aria-expanded="true"], .cmdk-scrim) .pa-fab-wrap { visibility: hidden; }
-/* Στα 320 πέντε ετικέτες των 11 ακουμπούσαν η μία την άλλη («Επισκόπηση» με
-   «Ημερολόγιο»): στο στενότερο τηλέφωνο λίγο μικρότερες, χωρίς πλάγιο γέμισμα. */
-@media (max-width: 360px) {
-  .bottom-nav-item { padding-left: 0; padding-right: 0; font-size: 10px; letter-spacing: -0.015em; min-width: 0; }
+/* ΚΑΤΩ ΑΠΟ ΤΑ 360 ΜΟΝΟ ΕΙΚΟΝΙΔΙΑ. Πέντε ετικέτες των 11 δεν χωρούν στα 320
+   («Επισκόπηση» ακουμπούσε το «Ημερολόγιο») και κάτω από τα 11 δεν πάμε. Η
+   ετικέτα μένει για τον αναγνώστη οθόνης (κρύβεται μόνο οπτικά), οπότε το
+   όνομα του κουμπιού δεν αλλάζει. */
+@media (max-width: 359px) {
+  .bottom-nav-item > span:not(.bottom-nav-scan-disc):not(.bottom-nav-badge) {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; white-space: nowrap; clip-path: inset(50%);
+  }
+  .bottom-nav-item { min-height: 48px; justify-content: center; }
+  .bottom-nav-scan-disc { margin-top: -18px; }
 }
 /* Στην ταμπλέτα το περιεχόμενο κρατά 24 στο πλάι: η μπάρα το ίδιο, μία αριστερή άκρη. */
 @media (min-width: 641px) and (max-width: 768px) {
