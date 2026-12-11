@@ -143,6 +143,7 @@ export const SHELL_EN = {
   signOut: 'Log out',
   menu: 'Menu',
   closeMenu: 'Close menu',
+  noaName: ASSISTANT_NAME_EN,
   /** Οι σύντομες ετικέτες της κάτω μπάρας κάτω από τα 360. */
   bnShort: { overview: 'Home', more: 'Menu' } as Record<string, string>,
   menuUnknown: 'Menu, to-dos could not be checked: reload the page',

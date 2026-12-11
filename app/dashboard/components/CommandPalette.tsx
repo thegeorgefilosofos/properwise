@@ -18,6 +18,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useFocusTrap } from './shell/useFocusTrap';
 import { T } from '@/components/Theme';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { Dictation } from '@/components/dictation/MicButton';
@@ -131,11 +132,12 @@ export function CommandPalette({ open, onClose, items, load, loadKey = '', prope
     setOpenSeen(open);
     if (open) { setQ(''); setActive(0); setRecentIds(loadRecent()); }
   }
-  // Οι λίστες ζητούνται στο πρώτο άνοιγμα και ξανά όταν αλλάξει το `loadKey`.
+  // Οι λίστες ζητούνται σε ΚΑΘΕ άνοιγμα (αξιολόγηση #746, 11/12/2026) και όταν
+  // αλλάξει το `loadKey`. Ως τότε φαίνεται η προηγούμενη λίστα, όχι «Φόρτωση».
   // Μια αποτυχημένη ή μισή φόρτωση ξαναδοκιμάζεται στο επόμενο άνοιγμα.
   const [keySeen, setKeySeen] = useState(loadKey);
   if (loadKey !== keySeen) { setKeySeen(loadKey); setLoaded(null); }
-  useEffect(() => { asked.current = false; }, [loadKey]);
+  useEffect(() => { asked.current = false; }, [loadKey, open]);
   useEffect(() => {
     if (!open || !load || asked.current) return;
     asked.current = true;
@@ -145,6 +147,9 @@ export function CommandPalette({ open, onClose, items, load, loadKey = '', prope
       .catch(() => { asked.current = false; })
       .finally(() => setLoading(false));
   }, [open, load, loadKey]);
+  // Η εστίαση μένει μέσα στο παράθυρο και στο κλείσιμο γυρίζει σε όποιον το άνοιξε.
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, open, '.app-shell > :not(.cmdk-scrim):not([role="status"])');
   // Το focus είναι παρενέργεια στο DOM, όχι κατάσταση: μένει σε effect.
   useEffect(() => { if (open) { const t = setTimeout(() => inputRef.current?.focus(), 20); return () => clearTimeout(t); } }, [open]);
   const [lastQ, setLastQ] = useState(q);
@@ -180,11 +185,12 @@ export function CommandPalette({ open, onClose, items, load, loadKey = '', prope
   let idx = -1;
   return (
     <div className="cmdk-scrim" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="cmdk" role="dialog" aria-modal="true" aria-label={E ? E.cmdk.dialog : 'Αναζήτηση και εντολές'}>
+      <div className="cmdk" ref={dialogRef} role="dialog" aria-modal="true" aria-label={E ? E.cmdk.dialog : 'Αναζήτηση και εντολές'}>
         <Dictation value={q} onChange={setQ}>
           <input
             ref={inputRef}
             role="combobox"
+            aria-autocomplete="list"
             aria-expanded="true"
             aria-controls={listId}
             aria-activedescendant={rows.length ? `cmdk-opt-${active}` : undefined}

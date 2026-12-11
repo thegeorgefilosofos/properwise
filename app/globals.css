@@ -10207,12 +10207,30 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .ov-net-parts .ov-net-total { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--border-default); font-weight: 600; color: var(--text-primary); }
 /* ΣΤΟ ΠΛΑΤΥ, Η ΛΙΣΤΑ ΔΙΠΛΑ ΣΤΟΝ ΑΡΙΘΜΟ (αξιολόγηση #745): κάτω από αυτόν άφηνε
    άδεια όλη τη δεξιά πλευρά της κεφαλίδας στα 1440. */
+/* Η ΓΡΑΜΜΗ ΤΗΣ ΚΟΡΥΦΗΣ ΔΕΝ ΤΥΛΙΓΕΙ (αξιολόγηση #746, 11/12/2026): στα 320 το
+   «⋯» έπεφτε μόνο του σε δική του σειρά. Η στήλη του ποσού στενεύει, οι
+   ενέργειες μένουν πάνω δεξιά, στο ύψος της ετικέτας. */
+.ov-hero-row > .ov-hero-col { flex: 1 1 0; }
+.ov-hero-row > .ov-head-actions { flex: 0 0 auto; }
 @media (min-width: 1024px) {
-  /* Ο αριθμός αριστερά, η λίστα στη μέση του πλάτους, οι ενέργειες δεξιά: όχι
-     τεντωμένα, μοιρασμένα μέσα στο πλάτος του περιεχομένου (αξιολόγηση #745). */
-  .ov-hero-col:has(> .ov-net-parts) { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr) 320px minmax(0, 1fr); column-gap: 48px; align-items: start; }
+  /* Ο αριθμός αριστερά και η λίστα αμέσως δίπλα του, με τη διαχωριστική γραμμή.
+     Η τρίτη, άδεια στήλη του #745 άφηνε νεκρό χώρο πριν από το «⋯» (#746). */
+  .ov-hero-col:has(> .ov-net-parts) { display: grid; grid-template-columns: max-content minmax(0, 320px); column-gap: 48px; align-items: start; }
   .ov-hero-col:has(> .ov-net-parts) > * { grid-column: 1; }
   .ov-hero-col > .ov-net-parts { grid-column: 2; grid-row: 1 / span 4; margin: 0; padding-left: 32px; border-left: 1px solid var(--border-subtle); }
+}
+@media (min-width: 1280px) {
+  /* ΣΤΟ ΠΛΑΤΥ ΤΑ ΜΕΡΗ ΣΕ ΜΙΑ ΣΕΙΡΑ: ετικέτα πάνω, ποσό κάτω, μοιρασμένα ώς το
+     «⋯». Το καθαρό κλείνει τη σειρά με τη δική του γραμμή αριστερά. */
+  .ov-hero-col:has(> .ov-net-parts) { grid-template-columns: max-content minmax(0, 1fr); }
+  .ov-hero-col > .ov-net-parts {
+    width: 100%; grid-template-columns: none; grid-template-rows: auto auto;
+    grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 24px; align-self: center;
+  }
+  .ov-net-parts dt { padding: 0 0 4px; }
+  .ov-net-parts dd { padding: 0; text-align: left; font-size: var(--fs-md); }
+  .ov-net-parts .ov-net-total { margin-top: 0; padding-top: 0; border-top: none; padding-left: 24px; border-left: 1px solid var(--border-default); }
+  .ov-net-parts dt.ov-net-total { padding-bottom: 4px; }
 }
 
 /* ═══ ΑΝΤΟΧΗ ΔΟΣΗΣ: ΤΟ ΧΡΩΜΑ ΠΑΝΩ ΑΠΟ ΤΟ ΟΡΙΟ ΚΑΙ Ο ΠΙΝΑΚΑΣ ΔΙΠΛΑ (charts.tsx, TaxLens.tsx) ═══
@@ -10362,7 +10380,19 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   .app-sidebar.has-bnav .in-bnav { display: none; }
   .app-sidebar.has-bnav .sidebar-nav { flex: 0 0 auto !important; }
   .app-sidebar.has-bnav .sidebar-nav > .sidebar-section-end { margin-top: 0; }
+  /* Η Νόα πρώτη στο φύλλο (απόφαση ιδιοκτήτη 11/12/2026): μία γραμμή 56 με τη
+     σφαίρα της, ξεχωριστή από τις καρτέλες με γέμισμα τόνου και όχι με χρώμα. */
+  .app-sidebar.has-bnav .sheet-noa {
+    display: flex; align-items: center; gap: 12px;
+    min-height: 56px; margin: 4px 12px 8px; padding: 8px 16px 8px 12px;
+    border: 1px solid var(--border-subtle); border-radius: 14px;
+    background: var(--bg-elevated); color: var(--text-primary);
+    font: inherit; font-size: var(--fs-md); font-weight: 600; text-align: left; cursor: pointer;
+  }
+  .app-sidebar.has-bnav .sheet-noa:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .app-sidebar.has-bnav .sheet-noa-orb { display: inline-flex; flex: 0 0 auto; }
 }
+.sheet-noa { display: none; }
 
 /* Η ΝΟΑ ΔΕΝ ΣΤΕΚΕΤΑΙ ΠΑΝΩ ΣΕ ΑΝΟΙΧΤΟ ΜΕΝΟΥ. Με ανοιχτό το φύλλο, τον επιλογέα ή
    την αναζήτηση το πλωτό κουμπί σκέπαζε την τελευταία γραμμή τους· κρύβεται όσο
@@ -10441,25 +10471,38 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    · Ο ΔΙΣΚΟΣ ΜΕΣΑ ΣΤΗΝ ΜΠΑΡΑ: ήταν υπερυψωμένος 26 εικονοστοιχεία πάνω από το
      όριό της, πάνω στο περιεχόμενο. Τώρα η μπάρα ψηλώνει ώστε να τον χωρά και
      ο δίσκος ξεχωρίζει με το μέγεθος και το χρώμα του, όχι με την προεξοχή.
-   · Η ΝΟΑ ΣΕ ΔΙΚΗ ΤΗΣ ΛΩΡΙΔΑ: η στήλη τελειώνει πάνω από τη λωρίδα του κουμπιού
-     (πλοήγηση και λωρίδα), οπότε το κουμπί δεν περνά ποτέ πάνω από κείμενο. Η
-     λωρίδα έχει όσο ύψος το κουμπί και 16, όχι περισσότερο
-     (scripts/e2e-noa-cover.mjs). */
+   · Η ΝΟΑ ΣΤΟ «ΜΕΝΟΥ», ΟΧΙ ΠΛΩΤΗ (απόφαση ιδιοκτήτη 11/12/2026): στο τηλέφωνο
+     δεν αποδίδεται κουμπί Νόας (components/usePhoneNav.ts), οπότε δεν υπάρχει
+     ούτε λωρίδα. Η στήλη φτάνει ώς την πλοήγηση με το κανονικό γέμισμα του
+     τέλους (scripts/e2e-noa-cover.mjs, scripts/guard-noa-phone.mjs). */
 @media (max-width: 768px) {
-  /* Η μπάρα έχει ΤΟ ύψος της μεταβλητής, όχι ό,τι βγάλει το περιεχόμενό της: η
-     λωρίδα της Νόας και το γέμισμα της στήλης μετριούνται από αυτήν. */
+  /* Η μπάρα έχει ΤΟ ύψος της μεταβλητής, όχι ό,τι βγάλει το περιεχόμενό της: το
+     γέμισμα της στήλης μετριέται από αυτήν. */
   :root { --nav-h: 80px; }
   .bottom-nav { box-sizing: border-box; height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); align-items: center; }
   .bottom-nav-item { min-height: 48px; min-width: 44px; padding-top: 2px; padding-bottom: 2px; gap: 3px; justify-content: center; }
   .bottom-nav-scan-disc { width: 48px; height: 48px; }
   :root:has(.bottom-nav) .app-main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); }
   :root:has(.bottom-nav) .app-content { padding-bottom: 24px; }
-  :root:has(.bottom-nav):has(.pa-fab-wrap) .app-main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + var(--fab-lane)); }
-  :root:has(.bottom-nav):has(.pa-fab-wrap) .app-content { padding-bottom: 24px; }
 }
 
 /* Ο ΣΥΝΔΕΣΜΟΣ ΜΕ ΜΙΑ ΛΕΞΗ ΘΕΛΕΙ ΚΑΙ ΠΛΑΤΟΣ ΑΦΗΣ. Το `.tap-link` έδινε 44 ύψος·
    το «AirDNA» στις πηγές της Απόδοσης έβγαινε 42 πλάτος. */
 @media (pointer: coarse) {
   .tap-link { min-width: 44px; justify-content: center; }
+}
+
+/* ΙΔΙΟ ΥΨΟΣ ΣΤΑ ΧΕΙΡΙΣΤΗΡΙΑ ΤΗΣ ΠΑΝΩ ΜΠΑΡΑΣ (αξιολόγηση #746, 11/12/2026): ο
+   επιλογέας έβγαινε 34 από τις δύο γραμμές του, η αναζήτηση 36 (--h-md). */
+@media (min-width: 769px) {
+  .app-topbar .topbar-switch { min-height: var(--h-md); }
+}
+
+/* ΣΤΑ 360 ΚΑΙ ΚΑΤΩ ΙΔΙΑ ΑΚΜΗ ΓΙΑ ΜΠΑΡΑ ΚΑΙ ΠΕΡΙΕΧΟΜΕΝΟ: 12 (αξιολόγηση #746).
+   Ο κανόνας της μπάρας μιας σειράς ξανάγραφε το 12 σε 16 και το `header > div`
+   της αρχικής σελίδας έβαζε 14 ακόμη στο `.topbar-main`: ο επιλογέας ξεκινούσε
+   στο 30 και η στήλη στο 12. */
+@media (max-width: 360px) {
+  .app-topbar { padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
+  .app-topbar > div { padding-left: 0 !important; padding-right: 0 !important; }
 }

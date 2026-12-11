@@ -233,7 +233,7 @@ const TASKS = [
       // μπάρας, στον υπολογιστή το κουμπί της πλαϊνής μπάρας. Και τα δύο ανοίγουν
       // κατευθείαν το παράθυρο αρχείων (openScan), όπως το κουμπί της αρχικής.
       await pick(device.id === 'phone' ? page.locator('.bottom-nav [data-scan]') : page.locator('.app-sidebar .quick-add-btn'),
-        device.id === 'phone' ? '«Σάρωση» (κάτω μπάρα)' : '«Σάρωσε έγγραφο» (πλαϊνή μπάρα)');
+        device.id === 'phone' ? '«Σάρωση» (κάτω μπάρα)' : '«Σάρωση εγγράφου» (πλαϊνή μπάρα)');
       await tap(page.getByRole('button', { name: 'Καταχώρηση' }), '«Καταχώρηση» μετά τον έλεγχο');
     },
     done: async ({ page }) => page.getByText('Καταχωρήθηκε', { exact: true }).first().waitFor({ timeout: 15000 }).then(() => true),

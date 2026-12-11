@@ -58,8 +58,8 @@ export async function loadCommandEntities(userId: string): Promise<CommandEntiti
     safe(expenses.recentOfUserWithError<CmdExpense>(db, userId, athensDatePlus(-90), 'id,amount,date,description,store_vendor,property_id', LIMIT.expenses)),
     plain(documents.ofUser<CmdDocument>(db, userId, 'id,title,file_name,kind,property_id', LIMIT.documents)),
     // Οι ανοιχτές που πέρασαν, πιο πρόσφατη πρώτη· και οι επόμενες, πιο κοντινή πρώτη.
-    safe(calendar.ofUserNearWithError<CmdDeadline>(db, userId, athensDatePlus(-365), athensDatePlus(-1), DEADLINE_COLS, { ascending: false, limit: LIMIT.past })),
-    safe(calendar.ofUserNearWithError<CmdDeadline>(db, userId, today, athensDatePlus(365), DEADLINE_COLS, { ascending: true, limit: LIMIT.upcoming })),
+    safe(calendar.ofUserNearWithError<CmdDeadline>(db, userId, athensDatePlus(-365), athensDatePlus(-1), DEADLINE_COLS, { ascending: false, limit: LIMIT.past, status: 'pending' })),
+    safe(calendar.ofUserNearWithError<CmdDeadline>(db, userId, today, athensDatePlus(365), DEADLINE_COLS, { ascending: true, limit: LIMIT.upcoming, status: 'pendingOrNone' })),
     plain(contacts.ofUser<CmdContact>(db, userId, 'id,full_name,role,property_id', { limit: LIMIT.contacts })),
   ])
   const overdue = (r: CmdDeadline) => overdueIdsOf([r], today).size > 0
@@ -78,7 +78,7 @@ export async function loadCommandEntities(userId: string): Promise<CommandEntiti
 export async function loadOverdueProperties(userId: string): Promise<Set<string>> {
   const db: Db = createClient()
   const { rows, error } = await calendar.ofUserNearWithError<PastRow>(
-    db, userId, athensDatePlus(-365), athensDatePlus(-1), 'property_id,status,source,event_date', { ascending: false, limit: 1000 })
+    db, userId, athensDatePlus(-365), athensDatePlus(-1), 'property_id,status,source,event_date', { ascending: false, limit: 1000, status: 'pending' })
   if (error) return new Set()
   return overdueIdsOf(rows, athensToday())
 }

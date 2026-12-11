@@ -101,10 +101,10 @@ for (const [label, text] of [
   ok(`${label}: λέει το όνομα`, text.includes(ASSISTANT_NAME));
 }
 
-// Πρόσκληση σε β' πρόσωπο, με τη Νόα ως αντικείμενο.
-ok('askCta: β\' πρόσωπο ενικού', askCta(false).startsWith('Ρώτα '));
-ok('askCta: πληθυντικός ευγενείας', askCta(true).startsWith('Ρωτήστε '));
-ok('askCta: «τη Νόα» ως αντικείμενο', askCta().endsWith(ASSISTANT_ACC));
+// Ουδέτερη ετικέτα, όχι προστακτική (απόφαση ιδιοκτήτη 11/12/2026).
+ok('askCta: ουσιαστικό, όχι προστακτική', askCta(false) === `Ερώτηση ${ASSISTANT_TO}`);
+ok('askCta: ίδια με πληθυντικό ευγενείας', askCta(true) === askCta(false));
+ok('askCta: καμία προστακτική', !/^(Ρώτα|Ρωτήστε)\s/.test(askCta()));
 // Ο τίτλος είναι ετικέτα, όχι πρόταση: σκέτο όνομα.
 // (\b είναι ASCII-only στη JS — σε ελληνικά δεν δίνει όριο λέξης.)
 ok('τίτλος: σκέτο όνομα', /^Νόα\s/.test(suggestionsTitle()));

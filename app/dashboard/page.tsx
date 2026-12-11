@@ -47,7 +47,7 @@ import { metaLocale } from '@/lib/i18n/locale';
 import { planBriefing } from './components/assistantPersona';
 import UpgradeModal from './components/UpgradeModal';
 import dynamic from 'next/dynamic';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { useTheme } from '@/app/ThemeProvider';
 import { fe, fd } from '@/components/Theme';
 import { SCAN_ACCEPT } from './components/scanAccept';
@@ -72,6 +72,10 @@ import { hasAssistant } from '@/lib/billing/aiLimits';
 import { enfiaCarryWizard } from '@/lib/tools/enfiaCarry';
 import { isTabVisible, hiddenTabCount } from '@/lib/nav/disclosure';
 import { askAssistant } from './components/AssistantStrip';
+import { NoaOrb } from './components/NoaOrb';
+import { ASSISTANT_NAME } from '@/lib/assistant/identity';
+import { useFocusTrap } from './components/shell/useFocusTrap';
+import { SHELL_WRITE_EVENT } from '@/lib/supabase/writeSignal';
 import {
   type Property,
 } from './components/shell/model'
@@ -216,12 +220,26 @@ export default function Dashboard() {
   // ΤΟ ΦΥΛΛΟ ΠΑΙΡΝΕΙ ΤΗΝ ΕΣΤΙΑΣΗ ΚΑΙ ΤΗΝ ΕΠΙΣΤΡΕΦΕΙ. Ανοίγοντας, η εστίαση πηγαίνει
   // στο «Κλείσιμο» του φύλλου· κλείνοντας, γυρίζει στο κουμπί που το άνοιξε
   // («Περισσότερα» ή το χάμπουργκερ), αλλιώς ο χρήστης πληκτρολογίου χανόταν.
+  // ΚΑΙ ΜΕΝΕΙ ΜΕΣΑ (αξιολόγηση #746, 11/12/2026): όσο είναι ανοιχτό, το φύλλο
+  // είναι παράθυρο (`role="dialog"`, `aria-modal`), το Tab κυκλοφορεί μόνο μέσα
+  // του και η στήλη με την κάτω μπάρα παίρνουν `inert` (shell/useFocusTrap.ts).
+  const sheetRef = useRef<HTMLElement>(null);
+  useFocusTrap(sheetRef, sidebarOpen, '.app-main, .bottom-nav');
   useEffect(() => {
     if (!sidebarOpen) return;
-    const opener = document.activeElement as HTMLElement | null;
     const t = setTimeout(() => document.querySelector<HTMLElement>('#app-nav-sheet .sidebar-close')?.focus(), 30);
-    return () => { clearTimeout(t); if (opener && document.contains(opener)) opener.focus({ preventScroll: true }); };
+    return () => clearTimeout(t);
   }, [sidebarOpen]);
+  // ΚΑΘΕ ΕΓΓΡΑΦΗ ΞΑΝΑΦΟΡΤΩΝΕΙ ΚΟΥΚΚΙΔΑ ΚΑΙ ⌘K (αξιολόγηση #746, 11/12/2026). Το
+  // «Έγινε» της Επισκόπησης, μια ενέργεια της Νόας ή μια γραμμή σε οποιαδήποτε
+  // καρτέλα στέλνει σήμα από τον πελάτη του Supabase (lib/supabase/writeSignal.ts).
+  // Μια μαζική καταχώρηση στέλνει πολλά: ένα ανέβασμα του μετρητή ανά 300ms.
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | null = null;
+    const onWrite = () => { if (t) return; t = setTimeout(() => { t = null; setShellNonce(n => n + 1); }, 300); };
+    window.addEventListener(SHELL_WRITE_EVENT, onWrite);
+    return () => { window.removeEventListener(SHELL_WRITE_EVENT, onWrite); if (t) clearTimeout(t); };
+  }, []);
 
   if (loading || !user || (locale === 'en' && (!E || !EO))) return (
     // ΣΚΕΛΕΤΟΣ, ΟΧΙ ΚΥΚΛΟΣ ΠΟΥ ΓΥΡΙΖΕΙ («Πιο απλό, 3»): το σχήμα της αρχικής,
@@ -444,7 +462,9 @@ export default function Dashboard() {
           ούτε να ανακοινώνεται. Ο δρόμος του πληκτρολογίου είναι το Escape, που
           μέχρι τώρα δεν υπήρχε καθόλου. */}
       <div aria-hidden className={`app-scrim ${sidebarOpen?'open':''}`} onClick={()=>setSidebarOpen(false)}/>
-      <aside id="app-nav-sheet" className={`app-sidebar ${sidebarOpen?'open':''}${selected ? ' has-bnav' : ''}`}>
+      <aside id="app-nav-sheet" ref={sheetRef} className={`app-sidebar ${sidebarOpen?'open':''}${selected ? ' has-bnav' : ''}`}
+        role={sidebarOpen ? 'dialog' : undefined} aria-modal={sidebarOpen || undefined}
+        aria-label={sidebarOpen ? (E ? E.bnShort.more : 'Μενού') : undefined}>
         {/* Ορατό κλείσιμο του συρταριού και του φύλλου (≤1024, globals.css). */}
         <button type="button" className="sidebar-close" onClick={()=>setSidebarOpen(false)} aria-label={E ? E.closeMenu : 'Κλείσιμο μενού'}>
           <svg aria-hidden="true" width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -481,8 +501,20 @@ export default function Dashboard() {
               <circle cx="12" cy="13" r="4"/>
             </svg>
           </span>
-          <span className="quick-add-label">{E ? E.scanLabel : 'Σάρωσε έγγραφο'}</span>
+          <span className="quick-add-label">{E ? E.scanLabel : 'Σάρωση εγγράφου'}</span>
         </button>
+
+        {/* Η ΝΟΑ ΠΡΩΤΗ ΣΤΟ «ΜΕΝΟΥ» ΤΟΥ ΤΗΛΕΦΩΝΟΥ (απόφαση ιδιοκτήτη 11/12/2026). Στο
+            τηλέφωνο δεν αιωρείται κουμπί Νόας· ανοίγει από εδώ και από το ⌘K. Ορατή
+            μόνο ως τα 768 (globals.css)· πάνω από εκεί υπάρχει το πλωτό κουμπί.
+            Έκτη θέση στην κάτω μπάρα δεν χωρά στα 320: 53px ανά θέση και το
+            «Ημερολόγιο» στα 11px θέλει περίπου 58. */}
+        {selected && (
+          <button type="button" className="sheet-noa" onClick={()=>{ setSidebarOpen(false); askAssistant(); }}>
+            <span className="sheet-noa-orb" aria-hidden><NoaOrb size={28} /></span>
+            <span className="sheet-noa-label">{E ? E.noaName : ASSISTANT_NAME}</span>
+          </button>
+        )}
 
         {/* Η ΛΙΣΤΑ ΑΚΙΝΗΤΩΝ ΕΦΥΓΕ ΑΠΟ ΕΔΩ, ΣΤΗΝ ΠΑΝΩ ΜΠΑΡΑ.
             Απέδιδε ΚΑΘΕ ακίνητο ως γραμμή 46 εικονοστοιχείων. Με το πακέτο

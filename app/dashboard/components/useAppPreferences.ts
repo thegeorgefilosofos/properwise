@@ -82,6 +82,25 @@ let inflight: Promise<AppPreferences> | null = null;
 let version = 0;
 let watching = false;
 const listeners = new Set<Listener>();
+// Η ΤΕΛΕΥΤΑΙΑ ΤΙΜΗ ΠΟΥ ΞΕΡΟΥΜΕ ΟΤΙ ΕΙΝΑΙ ΣΤΟΝ ΛΟΓΑΡΙΑΣΜΟ: εκεί γυρίζουν κρυφή
+// μνήμη και ακροατές όταν μια εγγραφή αποτύχει (αξιολόγηση #746, 11/12/2026).
+let persisted: AppPreferences | null = null;
+// ΜΙΑ ΕΓΓΡΑΦΗ ΤΗ ΦΟΡΑ. Αποθηκεύσεις και μεταφορά από το ακίνητο περνούν από την
+// ίδια ουρά: η σειρά άφιξης στον λογαριασμό είναι η σειρά της ουράς, οπότε μια
+// παλιότερη εγγραφή δεν προσπερνά ποτέ νεότερη στο δίκτυο.
+let chain: Promise<unknown> = Promise.resolve();
+const enqueue = <T>(job: () => Promise<T>): Promise<T> => {
+  const run = chain.then(job, job);
+  chain = run.catch(() => undefined);
+  return run;
+};
+const notify = (p: AppPreferences) => listeners.forEach(l => l(p));
+
+/** Ακροατής των αλλαγών· επιστρέφει την αποσύνδεσή του. */
+export function onAccountPrefs(l: Listener): () => void {
+  listeners.add(l);
+  return () => { listeners.delete(l); };
+}
 
 const clean = (raw: unknown): Partial<AppPreferences> => {
   if (!raw || typeof raw !== 'object') return {};
@@ -93,7 +112,7 @@ const clean = (raw: unknown): Partial<AppPreferences> => {
 };
 
 /** Αδειάζει την κρυφή μνήμη (αποσύνδεση, αλλαγή λογαριασμού). */
-export function resetAccountPrefs(): void { cached = null; inflight = null; version++; }
+export function resetAccountPrefs(): void { cached = null; persisted = null; inflight = null; version++; }
 
 /** Οι προτιμήσεις του λογαριασμού, με την τιμή του ακινήτου ως εφεδρεία μία φορά. */
 export async function readAccountPrefs(supabase: Client, propertyId: string | null, userId?: string): Promise<AppPreferences> {
@@ -111,10 +130,18 @@ export async function readAccountPrefs(supabase: Client, propertyId: string | nu
     if (error) throw error;
     const meta = data.user?.user_metadata?.[ACCOUNT_PREFS_KEY];
     if (meta && typeof meta === 'object') return { ...DEFAULT_PREFERENCES, ...clean(meta) };
-    // Πρώτη φορά: η τιμή του ακινήτου γίνεται τιμή του λογαριασμού.
+    // Πρώτη φορά: η τιμή του ακινήτου γίνεται τιμή του λογαριασμού. Η εγγραφή
+    // μπαίνει στην ουρά και ξαναρωτά την έκδοση όταν έρθει η σειρά της: αν στο
+    // μεταξύ αποθηκεύτηκε κάτι, εκείνο κερδίζει και η μεταφορά δεν γράφεται.
     const old = propertyId ? await settings.section<Partial<AppPreferences>>(supabase, propertyId, APP_PREFERENCES_SECTION, userId) : null;
     const next = { ...DEFAULT_PREFERENCES, ...clean(old) };
-    if (old && data.user && version === started) await supabase.auth.updateUser({ data: { [ACCOUNT_PREFS_KEY]: next } });
+    if (old && data.user) {
+      await enqueue(async () => {
+        if (version !== started) return;
+        const { error: e } = await supabase.auth.updateUser({ data: { [ACCOUNT_PREFS_KEY]: next } });
+        if (!e && version === started) persisted = next;
+      });
+    }
     return next;
   })();
   inflight = run;
@@ -123,6 +150,7 @@ export async function readAccountPrefs(supabase: Client, propertyId: string | nu
     // Νεότερη αποθήκευση ή αποσύνδεση στο μεταξύ: κερδίζει εκείνη.
     if (version !== started) return cached ?? got;
     cached = got;
+    persisted ??= got;
     return got;
   } catch { return cached ?? DEFAULT_PREFERENCES; }
   finally { if (inflight === run) inflight = null; }
@@ -130,11 +158,27 @@ export async function readAccountPrefs(supabase: Client, propertyId: string | nu
 
 /** Γράφει τις προτιμήσεις στον λογαριασμό και ενημερώνει όσους τις διαβάζουν. */
 export async function saveAccountPrefs(supabase: Client, next: AppPreferences): Promise<boolean> {
-  version++;
+  const mine = ++version;
   cached = next;
-  listeners.forEach(l => l(next));
-  const { error } = await supabase.auth.updateUser({ data: { [ACCOUNT_PREFS_KEY]: next } });
-  return !error;
+  notify(next);
+  const wrote = await enqueue(async () => {
+    // Νεότερη αποθήκευση περιμένει πίσω: γράφει εκείνη την πλήρη τιμή της.
+    if (version !== mine) return true;
+    try {
+      const { error } = await supabase.auth.updateUser({ data: { [ACCOUNT_PREFS_KEY]: next } });
+      if (error) return false;
+      persisted = next;
+      return true;
+    } catch { return false; }
+  });
+  // ΑΠΟΤΥΧΙΑ: πίσω στην τελευταία γραμμένη τιμή, εκτός αν νεότερη αποθήκευση
+  // έχει ήδη πάρει τη θέση της (η δική της έκβαση αποφασίζει).
+  if (!wrote && version === mine) {
+    const back = persisted ?? DEFAULT_PREFERENCES;
+    cached = back;
+    notify(back);
+  }
+  return wrote;
 }
 
 export function useAppPreferences(propertyId: string | null): { prefs: AppPreferences; loading: boolean } {
@@ -151,11 +195,7 @@ export function useAppPreferences(propertyId: string | null): { prefs: AppPrefer
   }, [propertyId]);
 
   useLoad(load);
-  useEffect(() => {
-    const on: Listener = p => setPrefs(p);
-    listeners.add(on);
-    return () => { listeners.delete(on); };
-  }, []);
+  useEffect(() => onAccountPrefs(p => setPrefs(p)), []);
 
   return { prefs, loading: !loaded };
 }

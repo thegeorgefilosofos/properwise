@@ -274,11 +274,16 @@ export async function ofUserInRangeWithError<T = CalendarEventsRow>(
  * επόμενα). Για την αναζήτηση (⌘K) και την κουκκίδα του επιλογέα.
  */
 export async function ofUserNearWithError<T = CalendarEventsRow>(
-  db: Db, userId: string, from: string, to: string, columns: string, opts: { ascending: boolean; limit: number },
+  db: Db, userId: string, from: string, to: string, columns: string,
+  opts: { ascending: boolean; limit: number; status?: 'pending' | 'pendingOrNone' },
 ): Promise<ReadResult<T>> {
-  return read<T>(db.from(TABLE).select(columns)
-    .eq('user_id', userId).gte('event_date', from).lte('event_date', to)
-    .order('event_date', { ascending: opts.ascending }).limit(opts.limit));
+  // Το φίλτρο της κατάστασης στον διακομιστή, ΠΡΙΝ από το όριο: αλλιώς οι
+  // κλεισμένες γραμμές γεμίζουν το όριο και μια εκπρόθεσμη μένει απέξω.
+  let q = db.from(TABLE).select(columns)
+    .eq('user_id', userId).gte('event_date', from).lte('event_date', to);
+  if (opts.status === 'pending') q = q.eq('status', 'pending');
+  else if (opts.status === 'pendingOrNone') q = q.or('status.is.null,status.eq.pending');
+  return read<T>(q.order('event_date', { ascending: opts.ascending }).limit(opts.limit));
 }
 
 /**

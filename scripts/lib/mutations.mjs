@@ -44,15 +44,16 @@ export const MUTATIONS = {
     { add: 'app/dashboard/components/assistant/__mut_noa_tap__.ts', content: "export const auto = (runAction: (a: unknown, k?: boolean) => void, a: unknown) => { setTimeout(() => runAction(a, true), 0) }\n" },
     { file: 'app/dashboard/components/assistant/model.ts', from: "new Set<Action['type']>(['go', 'scan', 'reach'])", to: "new Set<Action['type']>(['go', 'scan', 'reach', 'expense'])" },
   ] },
-  // Η λωρίδα της Νόας (απόφαση ιδιοκτήτη 11/12/2026: «τίποτα πάνω σε τίποτα, ούτε στην κύλιση»).
-  // Τέσσερα σφάλματα, το καθένα με τη δική του απόδειξη: 24px άδεια ζώνη πέρα από τη
-  // λωρίδα, η λωρίδα σβησμένη (περιεχόμενο κάτω από το κουμπί), λωρίδα πιο κοντή από
-  // τη θέση του κουμπιού και φαρδύτερο περιθώριο στο e2e.
-  'noa-lane': { every: [
-    { file: 'app/globals.css', from: ":root:has(.bottom-nav):has(.pa-fab-wrap) .app-main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + var(--fab-lane)); }", to: ":root:has(.bottom-nav):has(.pa-fab-wrap) .app-main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + var(--fab-lane) + 24px); }" },
-    { file: 'app/globals.css', from: ":root:has(.bottom-nav):has(.pa-fab-wrap) .app-main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + var(--fab-lane)); }", to: ":root:has(.bottom-nav):has(.pa-fab-wrap) .app-main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); }" },
-    { file: 'app/globals.css', from: '--fab-lane: calc(var(--fab-h) + 16px);', to: '--fab-lane: calc(var(--fab-h) + 4px);' },
-    { file: 'scripts/e2e-noa-cover.mjs', from: 'r.frame.gap > r.frame.lane + 1)', to: 'r.frame.gap > r.frame.lane + 40)' },
+  // Στο τηλέφωνο η Νόα δεν αιωρείται (απόφαση ιδιοκτήτη 11/12/2026: «τίποτα πάνω σε
+  // τίποτα, ούτε στην κύλιση»). Πέντε σφάλματα, το καθένα με τη δική του απόδειξη:
+  // το πλωτό κουμπί ξανά στο τηλέφωνο, άλλο όριο τηλεφώνου, λωρίδα 64 πίσω στο
+  // CSS, φαρδύτερη άδεια ζώνη στο e2e και η Νόα έξω από το «Μενού».
+  'noa-phone': { every: [
+    { file: 'app/dashboard/components/PropertyAssistant.tsx', from: '{!open && !overlayOpen && !phoneNav && (', to: '{!open && !overlayOpen && (' },
+    { file: 'components/usePhoneNav.ts', from: "const QUERY = '(max-width: 768px)';", to: "const QUERY = '(max-width: 600px)';" },
+    { file: 'app/globals.css', from: '  :root:has(.bottom-nav) .app-content { padding-bottom: 24px; }\n', to: '  :root:has(.bottom-nav) .app-content { padding-bottom: 24px; }\n  :root:has(.bottom-nav):has(.pa-fab-wrap) .app-main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 64px); }\n' },
+    { file: 'scripts/e2e-noa-cover.mjs', from: 'r.gap > 1)', to: 'r.gap > 65)' },
+    { file: 'app/dashboard/page.tsx', from: 'onClick={()=>{ setSidebarOpen(false); askAssistant(); }}', to: 'onClick={()=>{ setSidebarOpen(false); }}' },
   ] },
   // Το `.limit(2000)` του προγραμματιστή της ουράς, ξαναφερμένο: ο διακομιστής το κόβει στις 1.000.
   // Το κλειδί του λογιστή σε log: ακριβώς το σφάλμα του guard-mydata-key.

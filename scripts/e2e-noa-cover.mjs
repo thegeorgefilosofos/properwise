@@ -40,22 +40,25 @@
 // άδεια ζώνη ~64 σε όλο το πλάτος. Ο έλεγχος ήταν πράσινος: μετρούσε μόνο
 // ότι ΤΙΠΟΤΑ δεν είναι κάτω από το κουμπί — και μια άδεια ζώνη το εγγυάται.
 //
-// ΤΩΡΑ: καμία λωρίδα. Το περιεχόμενο κυλά ώς κάτω, πίσω από την πλοήγηση· το
-// κουμπί πλέει πάνω του σε μια γωνία. Ο κανόνας γίνεται «τίποτα ΜΟΝΙΜΑ από
-// κάτω του» και μετριέται με τρία μηδενικά όρια στο τηλέφωνο:
-//   · στο τέλος της κύλισης καμία τομή, με κείμενο Ή με χειριστήριο: το κάτω
-//     γέμισμα κρατά το ύψος του κουμπιού, άρα κάθε σειρά βγαίνει από κάτω του
-//     με κύλιση·
-//   · η στήλη φτάνει ώς την πλοήγηση σε κορυφή, μέση και τέλος: καμία άδεια
-//     ζώνη ανάμεσα (αυτό που φωτογραφήθηκε)·
-//   · το μέγιστο της κύλισης είναι ίδιο σε κορυφή, μέση και τέλος: τίποτα
-//     δεν ανοιγοκλείνει με την κύλιση (ο βρόχος του 02/11).
-// Οσα σκεπάζει το κουμπί σε κορυφή και μέση ΤΥΠΩΝΟΝΤΑΙ χωρίς να μπλοκάρουν,
-// όπως ήδη στον υπολογιστή· στο πρώτο κάδρο στα 360 μπαίνουν ξανά στην
-// καστάνια εμβαδού (360 · 820 · 1280), που μόνο κατεβαίνει. Τα ΧΕΙΡΙΣΤΗΡΙΑ
-// του τηλεφώνου σε κορυφή και μέση έχουν δική τους καστάνια, πλήθος και
-// εμβαδόν (11/11/2026): χωρίς αυτήν το «Σύνδεσμος για τον λογιστή» κάθισε
-// κάτω από το «Ν» και ο έλεγχος έμεινε πράσινος.
+// ΤΟΤΕ (11/11): καμία λωρίδα, το κουμπί έπλεε πάνω στο περιεχόμενο σε μια
+// γωνία και ό,τι σκέπαζε σε κορυφή και μέση μετριόταν σε καστάνια.
+//
+// ═══ ΣΤΟ ΤΗΛΕΦΩΝΟ ΚΑΝΕΝΑ ΠΛΩΤΟ ΚΟΥΜΠΙ (απόφαση ιδιοκτήτη 11/12/2026) ═════
+// «Τίποτα πάνω σε τίποτα, ούτε στην κύλιση.» Μια λωρίδα 64 κάτω από τη στήλη
+// δοκιμάστηκε και απορρίφθηκε: η Νόα φεύγει από τη γωνία και μπαίνει πρώτη
+// στο «Μενού» της κάτω μπάρας (και στο ⌘K), με ένα πάτημα παραπάνω. Ετσι
+// μετριέται, ανά πλάτος:
+//   ΤΗΛΕΦΩΝΟ (≤768, με κάτω πλοήγηση), σε κορυφή, 1/3, 2/3 και τέλος:
+//     · κανένα `.pa-fab-wrap` στη σελίδα, ούτε κρυμμένο: η ύπαρξή του αρκεί
+//       για να ξανανοίξουν οι κανόνες `:has(.pa-fab-wrap)` του globals.css·
+//     · η στήλη φτάνει ώς την πλοήγηση: άδεια ζώνη πάνω από 1px είναι σφάλμα·
+//     · το μέγιστο της κύλισης δεν αλλάζει με την κύλιση (ο βρόχος του 02/11).
+//   ΤΑΜΠΛΕΤΑ ΚΑΙ ΥΠΟΛΟΓΙΣΤΗΣ (820 · 1280): το κουμπί μένει όπως ήταν, με όλους
+//     τους κανόνες του: μηδέν τομές στο τέλος της κύλισης (κείμενο, χειριστήριο,
+//     γωνία κουτιού), ορατό σε ηρεμία· η καστάνια εμβαδού του πρώτου κάδρου
+//     που μόνο κατεβαίνει.
+// Τη γεωμετρία την κρατά και στατικά ο scripts/guard-noa-phone.mjs, με
+// μετάλλαξη που ξαναφέρνει πλωτό κουμπί στο τηλέφωνο.
 // ═══════════════════════════════════════════════════════════════════════════
 import { chromePath } from './lib/chrome.mjs'
 import { sweep } from './lib/sweep.mjs'
@@ -95,11 +98,7 @@ const PROBE = (where) => {
   // πόσο κυλά. Μια άδεια ζώνη ανάμεσα στη στήλη και την πλοήγηση είναι η
   // «λωρίδα» που φωτογραφήθηκε· το μέγιστο που αλλάζει με την κύλιση είναι
   // ο βρόχος του 02/11.
-  // ΜΕ ΤΗ ΛΩΡΙΔΑ ΤΗΣ ΝΟΑΣ (απόφαση ιδιοκτήτη 11/12/2026: τίποτα πάνω σε τίποτα,
-  // ούτε στην κύλιση). Η στήλη τελειώνει πάνω από το κουμπί· η λωρίδα επιτρέπεται
-  // όσο το ύψος του κουμπιού και 16, ούτε ένα εικονοστοιχείο παραπάνω.
-  const lane = Math.round(f.height + 16)
-  const frame = { gap: Number.isFinite(navTop) ? Math.round(navTop - colBottom) : 0, lane, max: col ? col.scrollHeight - col.clientHeight : 0 }
+  const frame = { gap: Number.isFinite(navTop) ? Math.round(navTop - colBottom) : 0, max: col ? col.scrollHeight - col.clientHeight : 0 }
   const cut = (r) => ({ left: r.left, right: r.right, top: r.top, bottom: Math.min(r.bottom, clip) })
   const meet = (r) => {
     const w = Math.min(r.right, f.right) - Math.max(r.left, f.left)
@@ -150,6 +149,17 @@ const PROBE = (where) => {
   return { hits: out, controls, frame, corners }
 }
 
+// ΤΟ ΤΗΛΕΦΩΝΟ: κανένα πλωτό κουμπί και η στήλη ώς την πλοήγηση.
+const PHONE_PROBE = () => {
+  const fab = !!document.querySelector('.pa-fab-wrap')
+  const nav = document.querySelector('.bottom-nav')
+  const navTop = nav && nav.checkVisibility?.() ? nav.getBoundingClientRect().top : Infinity
+  const col = document.querySelector('.app-content')
+  const colBottom = col ? col.getBoundingClientRect().bottom : Infinity
+  const gap = Number.isFinite(navTop) && Number.isFinite(colBottom) ? Math.round(navTop - colBottom) : 0
+  return { fab, gap, max: col ? col.scrollHeight - col.clientHeight : 0 }
+}
+
 const browser = await chromium.launch({ executablePath: chromePath(), args: ['--no-sandbox'] })
 // ΔΥΟ ΜΕΤΡΗΣΕΙΣ ΑΝΑ ΣΚΗΝΗ: στην κορυφή και στο τέλος της κύλισης. Ο βρόχος
 // πλάτους × σκηνής, με τις παράλληλες θέσεις του, ζει στο scripts/lib/sweep.mjs.
@@ -170,6 +180,22 @@ const swept = await sweep(browser, {
     // Η σκηνή με ανοιχτό παράθυρο ΔΕΝ έχει κουμπί επίτηδες (αποσύρεται), οπότε
     // η αναμονή δεν επιτρέπεται να σκάσει εκεί: το `catch` την προσπερνά και
     // ο ανιχνευτής από κάτω ξεχωρίζει «αποσύρθηκε» από «λείπει».
+    const scrollTo = (k) => page.evaluate((k) => { const c = document.querySelector('.app-content'); if (c) c.scrollTop = Math.round((c.scrollHeight - c.clientHeight) * k) }, k)
+    // ΣΤΟ ΤΗΛΕΦΩΝΟ ΤΟ ΚΟΥΜΠΙ ΔΕΝ ΠΡΕΠΕΙ ΝΑ ΥΠΑΡΧΕΙ (απόφαση ιδιοκτήτη 11/12/2026).
+    // Η σκηνή έχει ήδη περιμένει το `settle`· ένα κουμπί που θα αποδιδόταν
+    // αργότερα το πιάνουν οι επόμενες τρεις μετρήσεις.
+    if (width <= PHONE_MAX) {
+      const frames = [['κορυφή', await page.evaluate(PHONE_PROBE)]]
+      for (const [k, w] of [[1 / 3, 'μέση'], [2 / 3, 'μέση'], [1, 'τέλος']]) {
+        await scrollTo(k); await page.waitForTimeout(150)
+        frames.push([w, await page.evaluate(PHONE_PROBE)])
+      }
+      const fabs = frames.filter(([, r]) => r.fab).map(([w]) => `${w}: πλωτό κουμπί Νόας στο τηλέφωνο (.pa-fab-wrap)`)
+      const gaps = frames.filter(([, r]) => r.gap > 1).map(([w, r]) => `${w}: άδεια ζώνη ${r.gap}px ανάμεσα στη στήλη και την πλοήγηση`)
+      const maxes = new Set(frames.map(([, r]) => r.max))
+      const jump = maxes.size > 1 ? [`το μέγιστο της κύλισης αλλάζει με την κύλιση: ${frames.map(([w, r]) => `${w} ${r.max}`).join(' · ')}`] : []
+      return { phone: true, hits: [], controls: [], corners: [], stuck: [], column: [...fabs, ...gaps, ...jump] }
+    }
     await page.waitForSelector('.pa-fab', { timeout: 5000 }).catch(() => {})
     const top = await page.evaluate(PROBE, 'κορυφή')
     // ΟΤΑΝ ΤΟ ΚΟΥΜΠΙ ΑΠΟΣΥΡΘΗΚΕ Ή ΔΕΝ ΑΠΟΔΟΘΗΚΕ, ΔΕΝ ΜΕΤΡΑΕΙ ΤΙΠΟΤΑ. Ο ανιχνευτής
@@ -177,7 +203,6 @@ const swept = await sweep(browser, {
     // χρεώνονται στη Νόα τομές σε σκηνές όπου η Νόα δεν είναι καν εκεί.
     if (top.withdrawn) return { withdrawn: true }
     if (top.missing) return { missing: true }
-    const scrollTo = (k) => page.evaluate((k) => { const c = document.querySelector('.app-content'); if (c) c.scrollTop = Math.round((c.scrollHeight - c.clientHeight) * k) }, k)
     // ΣΤΟ ΤΗΛΕΦΩΝΟ ΜΕΤΡΙΕΤΑΙ ΣΕ ΗΡΕΜΙΑ. Από το #473 το κουμπί δεν κρύβεται
     // στην κύλιση· αν ξαναγίνει ποτέ αποσυρόμενο, ο έλεγχος περιμένει να
     // φανεί ΟΛΟΚΛΗΡΟ (χωρίς data-away, αδιαφάνεια 1). Αν μετρούσε ενώ είναι
@@ -190,27 +215,14 @@ const swept = await sweep(browser, {
       const w = document.querySelector('.pa-fab-wrap')
       return w && !w.dataset.away && getComputedStyle(w).opacity === '1'
     }, null, { timeout: 4000 })).then(() => true, () => false)
-    const mids = []
     const stuck = []
-    if (width <= PHONE_MAX) for (const k of [1 / 3, 2 / 3]) {
-      await scrollTo(k)
-      if (!(await atRest())) { stuck.push('μέση'); continue }
-      mids.push(await page.evaluate(PROBE, 'μέση'))
-    }
-    if (width > PHONE_MAX) {
-      await scrollTo(1 / 2)
-      if (!(await atRest())) stuck.push('μέση')
-    }
+    await scrollTo(1 / 2)
+    if (!(await atRest())) stuck.push('μέση')
     await scrollTo(1)
-    if (width <= PHONE_MAX) { if (!(await atRest())) stuck.push('τέλος') } else await page.waitForTimeout(150)
+    await page.waitForTimeout(150)
     const end = await page.evaluate(PROBE, 'τέλος')
-    const all = [top, ...mids, end]
-    // ΚΑΝΟΝΕΣ ΤΗΣ ΣΤΗΛΗΣ, ΜΟΝΟ ΣΤΟ ΤΗΛΕΦΩΝΟ (εκεί υπάρχει κάτω πλοήγηση).
-    const frames = width <= PHONE_MAX ? [['κορυφή', top], ...mids.map(m => ['μέση', m]), ['τέλος', end]].filter(([, r]) => r.frame) : []
-    const lane = frames.filter(([, r]) => r.frame.gap > r.frame.lane + 1).map(([w, r]) => `${w}: άδεια ζώνη ${r.frame.gap}px ανάμεσα στη στήλη και την πλοήγηση (λωρίδα Νόας ${r.frame.lane}px)`)
-    const maxes = new Set(frames.map(([, r]) => r.frame.max))
-    const jump = maxes.size > 1 ? [`το μέγιστο της κύλισης αλλάζει με την κύλιση: ${frames.map(([w, r]) => `${w} ${r.frame.max}`).join(' · ')}`] : []
-    return { hits: all.flatMap(r => r.hits || []), controls: all.flatMap(r => r.controls || []), corners: end.corners || [], stuck, column: [...lane, ...jump] }
+    const all = [top, end]
+    return { hits: all.flatMap(r => r.hits || []), controls: all.flatMap(r => r.controls || []), corners: end.corners || [], stuck, column: [] }
   },
   onError: (e) => ({ broke: String(e.message).slice(0, 60) }),
 })
@@ -288,11 +300,12 @@ if (stuck.length || atEnd.length || corners.length || column.length || controls.
   console.error(`\n✗ Το κουμπί της Νόας: ${stuck.length} θέσεις όπου δεν φάνηκε σε ηρεμία (όριο 0), ${atEnd.length} τομές με κείμενο στο τέλος της κύλισης (όριο 0), ${controls.length} χειριστήρια από κάτω του στο τέλος (όριο 0), ${corners.length} γωνίες κουτιών από κάτω του στο τέλος (όριο 0), ${column.length} παραβάσεις της στήλης στο τηλέφωνο (όριο 0), ${topArea} px² κρυμμένα στο πρώτο κάδρο σε ${atTop.length} σημεία (όριο ${BASE.maxTopArea} px² + 1% ανοχή = ${areaCeiling}), ${phoneControls.length} χειριστήρια σε κορυφή/μέση στο τηλέφωνο (όριο ${BASE.maxPhoneControls}) με ${phoneControlArea} px² (όριο ${BASE.maxPhoneControlArea} + 1% = ${ctlCeiling}), ${broken.length} σκηνές δεν φόρτωσαν:\n`)
   for (const f of [...stuck, ...column, ...atEnd, ...corners, ...broken, ...controls, ...atTop, ...(ctlWorse ? phoneControls : [])]) console.error('  ' + f)
   console.error(`
-  Στο τέλος της κύλισης δεν επιτρέπεται τομή: το .app-content κρατά κάτω
-  γέμισμα με το ύψος του κουμπιού (--fab-lane) ακριβώς γι' αυτό. Στο τηλέφωνο
-  (≤${PHONE_MAX}) η στήλη φτάνει ώς την πλοήγηση: άδεια ζώνη σημαίνει ότι
-  ξαναγύρισε κάποια «λωρίδα» (margin-bottom στο .app-content)· μέγιστο που
-  αλλάζει σημαίνει ότι το γέμισμα εξαρτάται από την κύλιση. Στο πρώτο κάδρο
+  Στην ταμπλέτα και στον υπολογιστή δεν επιτρέπεται τομή στο τέλος της
+  κύλισης: η .app-main κρατά κάτω γέμισμα με το ύψος του κουμπιού γι' αυτό.
+  Στο τηλέφωνο (≤${PHONE_MAX}) δεν υπάρχει πλωτό κουμπί (απόφαση ιδιοκτήτη
+  11/12/2026, components/usePhoneNav.ts): η Νόα ανοίγει από το «Μενού» και το
+  ⌘K. Πλωτό κουμπί εκεί σημαίνει ότι κάποιος το ξανάφερε· άδεια ζώνη ότι
+  ξαναγύρισε λωρίδα· μέγιστο που αλλάζει ότι το γέμισμα εξαρτάται από την κύλιση. Στο πρώτο κάδρο
   ο αριθμός μόνο κατεβαίνει: αν ανέβηκε, κάτι μεγάλωσε το κουμπί ή έφερε
   κείμενο στη γωνία. Το ίδιο για τα χειριστήρια του τηλεφώνου σε κορυφή και
   μέση: αν ανέβηκαν, ένα κουμπί ήρθε στη γωνία του «Ν»· βγάλ' το από εκεί (π.χ.
@@ -305,4 +318,4 @@ if (onPhone.length || floatControls.length) {
 }
 if (phoneControls.length < BASE.maxPhoneControls || phoneControlArea < BASE.maxPhoneControlArea) console.log(`   ↓ Χειριστήρια τηλεφώνου σε κορυφή/μέση: ${phoneControls.length} (όριο ${BASE.maxPhoneControls}), ${phoneControlArea} px² (όριο ${BASE.maxPhoneControlArea}). Κατέβασε τα "maxPhoneControls" / "maxPhoneControlArea" στο scripts/noa-cover-baseline.json.`)
 if (topArea < BASE.maxTopArea) console.log(`   ↓ Πρώτο κάδρο: ${topArea} px² < όριο ${BASE.maxTopArea}. Κατέβασε το "maxTopArea" στο scripts/noa-cover-baseline.json με μέτρηση του CI.`)
-console.log(`✅ Το κουμπί της Νόας δεν σκεπάζει τίποτα μόνιμα: μηδέν τομές στο τέλος της κύλισης· στο τηλέφωνο (${PHONES.join(' · ')}) η στήλη φτάνει ώς την πλοήγηση με σταθερό μέγιστο κύλισης, σε ${scenes - withdrawn} σκηνές (${withdrawn} με ανοιχτό παράθυρο, όπου αποσύρεται επίτηδες).`)
+console.log(`✅ Το κουμπί της Νόας δεν σκεπάζει τίποτα: μηδέν τομές στο τέλος της κύλισης στην ταμπλέτα και στον υπολογιστή· στο τηλέφωνο (${PHONES.join(' · ')}) κανένα πλωτό κουμπί και η στήλη ώς την πλοήγηση με σταθερό μέγιστο κύλισης, σε ${scenes - withdrawn} σκηνές (${withdrawn} με ανοιχτό παράθυρο, όπου αποσύρεται επίτηδες).`)

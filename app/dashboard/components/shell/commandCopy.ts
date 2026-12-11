@@ -18,7 +18,7 @@ export const CMD_EL = {
   contactsGroup: 'Επαφές',
   navGroup: 'Πλοήγηση',
   goHint: 'Μετάβαση',
-  ask: `Ρώτα τη ${ASSISTANT_NAME}`,
+  ask: `Ερώτηση στη ${ASSISTANT_NAME}`,
   scan: 'Σάρωση εγγράφου',
   collectRent: 'Είσπραξη ενοικίου',
   newExpense: 'Νέα δαπάνη',

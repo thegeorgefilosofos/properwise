@@ -257,7 +257,7 @@ export default function PropertySwitcher({ items, activeId, onSelect, onAdd, can
               {E ? E.switcher.add : 'Προσθήκη ακινήτου'}
             </button>
           )}
-          {footer && <div className="topbar-switch-footer">{footer(() => setOpen(false))}</div>}
+          {footer && <div className="topbar-switch-footer">{footer(() => closePanel(true))}</div>}
         </div>
       )}
     </div>
