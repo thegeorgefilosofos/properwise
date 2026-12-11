@@ -876,11 +876,12 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
                 </div>
               )}
               {(mode==='professional'?book.slice(-14).reverse():recentLedger).map((e,i,arr)=>(
-                <div key={i} style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 0', borderBottom:i<arr.length-1?'1px solid var(--border-subtle)':'none' }}>
+                <div key={i} style={{ display:'flex', flexWrap:'wrap', alignItems:'center', gap:'4px 10px', padding:'9px 0', borderBottom:i<arr.length-1?'1px solid var(--border-subtle)':'none' }}>
                   <span style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', width:46, flexShrink:0 }}>{e.date.slice(8,10)}/{e.date.slice(5,7)}</span>
-                  <span style={{ flex:1, minWidth:'8ch', fontSize: 'var(--fs-base)', color:'var(--text-primary)', fontFamily: T.font.sans, overflowWrap:'anywhere' }} lang={X ? 'el' : undefined}>{moveLabel(e.description)}</span>
-                  <span style={{ fontSize: 'var(--fs-base)', fontWeight:600, color:'var(--text-primary)', fontVariantNumeric:'tabular-nums', fontFamily: T.font.sans, width:92, textAlign:'right' }}>{e.type==='income'?'+':'−'}{eur(e.amount)}</span>
-                  {mode==='professional'&&<span title={X ? X.balanceAfter : 'Υπόλοιπο μετά την κίνηση'} style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', width:80, textAlign:'right' }}><span className="sr-only">{X ? `${X.balanceAfter} ` : 'Υπόλοιπο μετά την κίνηση '}</span>{feSigned(e.balance)}</span>}
+                  {/* Στενή οθόνη: τα ποσά κατεβαίνουν σε δεύτερη σειρά αντί να κοπεί ή να σπάσει η περιγραφή. */}
+                  <span style={{ flex:'1 1 12ch', minWidth:0, fontSize: 'var(--fs-base)', color:'var(--text-primary)', fontFamily: T.font.sans }} lang={X ? 'el' : undefined}>{moveLabel(e.description)}</span>
+                  <span style={{ fontSize: 'var(--fs-base)', fontWeight:600, color:'var(--text-primary)', fontVariantNumeric:'tabular-nums', fontFamily: T.font.sans, width:92, flexShrink:0, marginLeft:'auto', textAlign:'right' }}>{e.type==='income'?'+':'−'}{eur(e.amount)}</span>
+                  {mode==='professional'&&<span title={X ? X.balanceAfter : 'Υπόλοιπο μετά την κίνηση'} style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', width:80, flexShrink:0, textAlign:'right' }}><span className="sr-only">{X ? `${X.balanceAfter} ` : 'Υπόλοιπο μετά την κίνηση '}</span>{feSigned(e.balance)}</span>}
                 </div>
               ))}
             </div>
