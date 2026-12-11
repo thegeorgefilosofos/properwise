@@ -19,7 +19,7 @@
 // πίνακας δεν μπορεί να διαφωνήσει με τον κώδικα, γιατί τον διαβάζει.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import type { CSSProperties } from 'react';
+import { Fragment, type CSSProperties } from 'react';
 import { PLANS, TEAM_LINE, PRIORITY_SUPPORT_LINE, firstPlanWith, type PlanId } from '@/lib/billing/plans';
 import { aiLimitsFor, SCAN_LIMITS } from '@/lib/billing/aiLimits';
 import { ASSISTANT_TO, ASSISTANT_NAME } from '@/lib/assistant/identity';
@@ -27,21 +27,21 @@ import { FEATURE_LABEL, FEATURE_MIN_PLAN, planAtLeast, type Feature } from '@/li
 import { fn } from '@/components/tokens';
 import { fe, feWhole } from '@/lib/core/format';
 import { Btn } from '@/components/Theme';
-import { signupCta } from '@/lib/billing/trialOffer';
 import { withSignupEntry } from '@/lib/analytics/signupEntry';
 import { FIRST_YEAR_NEW_BRACKETS } from '@/lib/billing/greekTax';
-import { signupCtaEn } from '@/lib/billing/trialOffer';
 import { fmtFor } from '@/lib/core/format';
 import { ASSISTANT_NAME_EN } from '@/lib/i18n/en/noa';
 import type { Locale } from '@/lib/i18n/locale';
 import { localHref } from '@/lib/i18n/paths';
 import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
 
-export type ComparedPlan = Extract<PlanId, 'solo' | 'owner' | 'agency' | 'office'>;
-export const COMPARED: ComparedPlan[] = ['solo', 'owner', 'agency', 'office'];
+// ΤΕΣΣΕΡΙΣ ΣΤΗΛΕΣ = ΤΑ ΤΕΣΣΕΡΑ ΠΑΚΕΤΑ ΠΟΥ ΠΟΥΛΙΟΥΝΤΑΙ (SOLD_PLANS, απόφαση A4). Το «Ιδιοκτήτης
+// με Νόα» (`solo`) δεν έχει πια στήλη: η Νόα ανήκει στο «Ιδιοκτήτης+».
+export type ComparedPlan = Extract<PlanId, 'free' | 'owner' | 'agency' | 'office'>;
+export const COMPARED: ComparedPlan[] = ['free', 'owner', 'agency', 'office'];
 
 type CellValue = boolean | string;
-interface FeatureRow { label: string; values: Record<ComparedPlan, CellValue> }
+interface FeatureRow { label: string; values: Record<ComparedPlan, CellValue>; group?: string }
 
 // ═══ ΟΙ ΛΕΞΕΙΣ ΤΟΥ ΠΙΝΑΚΑ ΑΝΑ ΓΛΩΣΣΑ ════════════════════════════════════════
 // Οι γραμμές, οι τιμές και τα όρια βγαίνουν από τα ΙΔΙΑ μητρώα σε κάθε γλώσσα
@@ -50,23 +50,24 @@ interface FeatureRow { label: string; values: Record<ComparedPlan, CellValue> }
 const WORDS = {
   el: {
     properties: 'Ακίνητα', unlimited: 'Χωρίς όριο', upTo: (n: number) => `Έως ${n}`,
-    qMonth: `Ερωτήσεις ${ASSISTANT_TO} τον μήνα`, qDay: `Ερωτήσεις ${ASSISTANT_TO} την ημέρα`,
+    qMonth: `Ερωτήσεις ${ASSISTANT_TO}`, noaLine: (m: string, d: string) => `${m} τον μήνα (${d}/ημέρα)`, inherits: (prev: string) => `Όλα του «${prev}» και:`,
     scans: 'Σάρωση εγγράφων τον μήνα', voice: 'Φωνητική καταχώρηση', no: 'όχι', yes: 'ναι',
     yields: `Αποδόσεις, δαπάνες, ενέργεια και φόρος με την κλίμακα ${FIRST_YEAR_NEW_BRACKETS}`,
     alerts: 'Ειδοποιήσεις και υπενθυμίσεις', team: 'Ομάδα με ρόλους', priority: PRIORITY_SUPPORT_LINE,
     feature: FEATURE_LABEL, num: fn,
     without: `Χωρίς ${ASSISTANT_NAME}:`, with: `Με ${ASSISTANT_NAME}:`,
-    withNoa: `με ${ASSISTANT_NAME}`, noSub: 'χωρίς συνδρομή',
+    withNoa: `με ${ASSISTANT_NAME}`, noSub: 'χωρίς συνδρομή', noSubPrice: 'Χωρίς συνδρομή',
+    groups: { props: 'Όρια', noa: ASSISTANT_NAME, docs: 'Έγγραφα και φορολογικά', analysis: 'Ανάλυση', team: 'Ομάδα και πελάτες' },
     plan: (name: string) => ` με το πακέτο «${name}»`, recommended: 'Προτεινόμενο',
-    perMonth: '/μήνα', orMonth: (a: string) => `ή ${a}/μήνα με ${ASSISTANT_NAME}`, orYearNoa: (a: string) => `ή ${a} τον χρόνο με ${ASSISTANT_NAME}`, orYear: (a: string) => `ή ${a} τον χρόνο`,
+    perMonth: '/μήνα', from: 'από', perExtra: 'ανά επιπλέον ακίνητο', orMonth: (a: string) => `ή ${a}/μήνα με ${ASSISTANT_NAME}`, orYearNoa: (a: string) => `ή ${a} τον χρόνο με ${ASSISTANT_NAME}`, orYear: (a: string) => `ή ${a} τον χρόνο`,
     No: 'Όχι', Yes: 'Ναι', common: 'Κοινά σε όλα τα πακέτα', lacks: 'Δεν περιλαμβάνει:',
-    caption: 'Σύγκριση πακέτων ανά δυνατότητα', featureCol: 'Δυνατότητα', signup: 'Εγγραφή',
+    caption: 'Σύγκριση πακέτων ανά δυνατότητα', featureCol: 'Δυνατότητα', signup: 'Εγγραφή', start: 'Ξεκίνα',
     // «Εξαγωγή Ε2» μέσα σε πρόταση: πεζό μόνο το πρώτο γράμμα, τα αρκτικόλεξα μένουν.
     lower: (label: string) => label.charAt(0).toLocaleLowerCase('el-GR') + label.slice(1),
   },
   en: {
     properties: 'Properties', unlimited: 'Unlimited', upTo: (n: number) => `Up to ${n}`,
-    qMonth: `Questions to ${ASSISTANT_NAME_EN} per month`, qDay: `Questions to ${ASSISTANT_NAME_EN} per day`,
+    qMonth: `Questions to ${ASSISTANT_NAME_EN}`, noaLine: (m: string, d: string) => `${m} a month (${d}/day)`, inherits: (prev: string) => `Everything in “${prev}”, plus:`,
     scans: 'Document scans per month', voice: 'Voice entry', no: 'no', yes: 'yes',
     yields: `Yields, expenses, energy and tax with the ${FIRST_YEAR_NEW_BRACKETS} brackets`,
     alerts: 'Notifications and reminders', team: 'Team with roles', priority: 'Priority email support',
@@ -79,11 +80,12 @@ const WORDS = {
     } as Record<Feature, string>,
     num: fmtFor('en').fn,
     without: `Without ${ASSISTANT_NAME_EN}:`, with: `With ${ASSISTANT_NAME_EN}:`,
-    withNoa: `with ${ASSISTANT_NAME_EN}`, noSub: 'no subscription',
+    withNoa: `with ${ASSISTANT_NAME_EN}`, noSub: 'no subscription', noSubPrice: 'No subscription',
+    groups: { props: 'Limits', noa: ASSISTANT_NAME_EN, docs: 'Documents and tax', analysis: 'Analysis', team: 'Team and clients' },
     plan: (name: string) => ` on the “${name}” plan`, recommended: 'Recommended',
-    perMonth: '/month', orMonth: (a: string) => `or ${a}/month with ${ASSISTANT_NAME_EN}`, orYearNoa: (a: string) => `or ${a} a year with ${ASSISTANT_NAME_EN}`, orYear: (a: string) => `or ${a} a year`,
+    perMonth: '/month', from: 'from', perExtra: 'per extra property', orMonth: (a: string) => `or ${a}/month with ${ASSISTANT_NAME_EN}`, orYearNoa: (a: string) => `or ${a} a year with ${ASSISTANT_NAME_EN}`, orYear: (a: string) => `or ${a} a year`,
     No: 'No', Yes: 'Yes', common: 'Included in every plan', lacks: 'Not included:',
-    caption: 'Plan comparison by feature', featureCol: 'Feature', signup: 'Sign up',
+    caption: 'Plan comparison by feature', featureCol: 'Feature', signup: 'Sign up', start: 'Get started',
     lower: (label: string) => label.charAt(0).toLowerCase() + label.slice(1),
   },
 };
@@ -92,7 +94,7 @@ const planName = (locale: Locale, id: PlanId) => (locale === 'en' ? PLAN_COPY_EN
 
 /** Το όριο ακινήτων γράφεται ΠΑΝΤΑ από τα PLANS, ποτέ με το χέρι. */
 const limitLabel = (id: ComparedPlan, L: MatrixWords): string => {
-  const n = PLANS[id].maxProperties;
+  const n = PLANS[id].propertyCap;
   if (!Number.isFinite(n)) return L.unlimited;
   return n === 1 ? '1' : L.upTo(n);
 };
@@ -137,42 +139,25 @@ const fromPlanLine = (label: string, line: string): FeatureRow => {
 // «πόσο» δεν ξεχώριζε από είκοσι άλλες γραμμές. Τώρα ζουν στο `PlanPrice`, στην
 // κορυφή κάθε στήλης και κάθε κάρτας, πάντα από τα PLANS όπως και η αρχική.
 // ═══ Η ΠΡΩΤΗ ΣΤΗΛΗ ΕΙΝΑΙ ΔΥΟ ΠΑΚΕΤΑ, ΟΠΩΣ ΚΑΙ Η ΚΑΡΤΑ ΤΗΣ ΑΡΧΙΚΗΣ ══════════
-// Από 25.09.2026 ο «Ιδιοκτήτης» είναι δωρεάν (`free`) και με τη Νόα γίνεται
-// `solo`, 4,99€. Τέσσερις στήλες μένουν τέσσερις: η στήλη `solo` λέγεται
-// «Ιδιοκτήτης» και όπου τα δύο διαφέρουν γράφει και τα δύο, πρώτα το δωρεάν.
-// Οι γραμμές με ναι/όχι δεν αλλάζουν: ό,τι έχει ο δωρεάν το έχει και ο με Νόα.
-// ΤΟ ΖΕΥΓΑΡΙ ΚΡΑΤΙΕΤΑΙ ΩΣ «χωρίς · με» ΚΑΙ ΤΟ ΟΝΟΜΑΖΕΙ Η `CellText`: δύο σειρές
-// με την ίδια σύνταξη, «Χωρίς Νόα: όχι» και «Με Νόα: 30».
-const both = (free: string, noa: string) => `${free} · ${noa}`;
-export const columnName = (id: ComparedPlan, locale: Locale = 'el'): string => planName(locale, id === 'solo' ? 'free' : id);
-// Η ΣΤΗΛΗ ΛΕΓΕΤΑΙ ΟΠΩΣ Ο ΔΙΑΚΟΠΤΗΣ ΤΗΣ ΑΡΧΙΚΗΣ. Η κάρτα εκεί γράφει «Χωρίς Νόα»
-// και «Με Νόα»· εδώ ο αναγνώστης οθόνης άκουγε σκέτο «Ιδιοκτήτης» για στήλη
-// που περιέχει και το πληρωμένο πακέτο.
-const columnLabel = (id: ComparedPlan, locale: Locale): string => {
-  const L = WORDS[locale];
-  return id === 'solo' ? `${planName(locale, 'free')}, ${L.noSub} ${locale === 'en' ? 'or' : 'ή'} ${L.withNoa}` : planName(locale, id);
-};
-const withSolo = (row: FeatureRow, solo: string): FeatureRow => ({ ...row, values: { ...row.values, solo } });
+// Οι τέσσερις στήλες είναι τα τέσσερα πακέτα που πουλιούνται, ονομαστικά.
+export const columnName = (id: ComparedPlan, locale: Locale = 'el'): string => planName(locale, id);
+const columnLabel = (id: ComparedPlan, locale: Locale): string => planName(locale, id);
 
-const buildMatrix = (L: MatrixWords): FeatureRow[] => [
+const buildRows = (L: MatrixWords): FeatureRow[] => [
   { label: L.properties, values: Object.fromEntries(COMPARED.map(p => [p, limitLabel(p, L)])) as Record<ComparedPlan, CellValue> },
+  // Η ΝΟΑ ΣΕ ΜΙΑ ΓΡΑΜΜΗ (έλεγχος σχεδίασης 10/12/2026): μηνιαίο και ημερήσιο
+  // μαζί, «60 τον μήνα (20/ημέρα)». Το ημερήσιο λέγεται πριν την αγορά γιατί
+  // μέσα σε ένα απόγευμα δεσμεύει αυτό (`remainingLine` στο aiLimits). Η χρέωση
+  // ανά επιπλέον ακίνητο λέγεται μία φορά, στον υπολογιστή.
   { label: L.qMonth,
-    values: { ...Object.fromEntries(COMPARED.map(p => [p, L.num(aiLimitsFor(p).perMonth)])) as Record<ComparedPlan, CellValue>,
-      // «30 με Νόα» μόνο του διαβαζόταν σαν 30 ερωτήσεις στο δωρεάν. Πρώτα το
-      // «Όχι» του δωρεάν, από κάτω όσα δίνει η Νόα, όπως και στη φωνή.
-      solo: both(L.no, L.num(aiLimitsFor('solo').perMonth)) } },
-  // ΤΟ ΗΜΕΡΗΣΙΟ ΟΡΙΟ ΛΕΓΕΤΑΙ ΠΡΙΝ ΤΗΝ ΑΓΟΡΑ. Μέσα σε ένα απόγευμα δεσμεύει
-  // σχεδόν πάντα αυτό και όχι το μηνιαίο (βλ. `remainingLine` στο aiLimits).
-  { label: L.qDay,
-    values: { ...Object.fromEntries(COMPARED.map(p => [p, L.num(aiLimitsFor(p).perDay)])) as Record<ComparedPlan, CellValue>,
-      solo: both(L.no, L.num(aiLimitsFor('solo').perDay)) } },
+    // Το δωρεάν πακέτο δεν έχει Νόα: «όχι», όχι «0».
+    values: Object.fromEntries(COMPARED.map(p => [p, aiLimitsFor(p).perMonth > 0 ? L.noaLine(L.num(aiLimitsFor(p).perMonth), L.num(aiLimitsFor(p).perDay)) : L.no])) as Record<ComparedPlan, CellValue> },
   // Η ΣΑΡΩΣΗ ΜΕΤΡΑΕΙ ΧΩΡΙΣΤΑ (SCAN_LIMITS): μηνιαίο ταβάνι σε κάθε πακέτο
-  // από 10.12.2026, παραγμένο από την τιμή. Πρώτα το δωρεάν, από κάτω η Νόα.
+  // από 10.12.2026, παραγμένο από την τιμή.
   { label: L.scans,
-    values: { ...Object.fromEntries(COMPARED.map(p => [p, L.num(SCAN_LIMITS[p])])) as Record<ComparedPlan, CellValue>,
-      solo: both(L.num(SCAN_LIMITS.free), L.num(SCAN_LIMITS.solo)) } },
+    values: Object.fromEntries(COMPARED.map(p => [p, L.num(SCAN_LIMITS[p])])) as Record<ComparedPlan, CellValue> },
   // Η ΦΩΝΗ ΖΕΙ ΜΕΣΑ ΣΤΗ ΝΟΑ (PropertyAssistant): στο δωρεάν πακέτο δεν υπάρχει.
-  withSolo(forAll(L.voice), both(L.no, L.yes)),
+  { label: L.voice, values: Object.fromEntries(COMPARED.map(p => [p, aiLimitsFor(p).perMonth > 0])) as Record<ComparedPlan, CellValue> },
   // Η ΧΡΟΝΙΑ ΕΙΝΑΙ ΤΗΣ ΚΛΙΜΑΚΑΣ, ΟΧΙ ΤΟΥ ΗΜΕΡΟΛΟΓΙΟΥ. Ηταν «φόρος 2026» με το
   // χέρι και την 1η Ιανουαρίου 2027 θα διαβαζόταν σαν πέρσινο εργαλείο. Η
   // κλίμακα του ν. 5246/2025 ισχύει από το `FIRST_YEAR_NEW_BRACKETS` και η
@@ -186,7 +171,6 @@ const buildMatrix = (L: MatrixWords): FeatureRow[] => [
   gated('comparison', L),
   gated('accounting_journal', L),
   gated('bank_import', L),
-  gated('early_access', L),
   gated('clients', L),
   gated('portfolio', L),
   gated('report_branding', L),
@@ -194,6 +178,22 @@ const buildMatrix = (L: MatrixWords): FeatureRow[] => [
   fromPlanLine(L.team, TEAM_LINE),
   fromPlanLine(L.priority, PRIORITY_SUPPORT_LINE),
 ];
+const buildMatrix = (L: MatrixWords): FeatureRow[] => {
+  const r = buildRows(L);
+  const byLabel = (label: string) => r.find(x => x.label === label) as FeatureRow;
+  // ΟΜΑΔΕΣ ΓΡΑΜΜΩΝ (επανασχεδίαση 10/12/2026): ο πίνακας διαβάζεται ανά θέμα.
+  const G = L.groups, F = L.feature;
+  const order: [string, string[]][] = [
+    [G.props, [L.properties]],
+    [G.noa, [L.qMonth, L.voice]],
+    [G.docs, [L.scans, L.yields, L.alerts, F.e2_export, F.rent_collection]],
+    [G.analysis, [F.comparison, F.accounting_journal, F.bank_import, F.investment_analysis]],
+    [G.team, [F.clients, F.portfolio, F.report_branding, L.team, L.priority]],
+  ];
+  const out = order.flatMap(([group, labels]) => labels.map(label => ({ ...byLabel(label), group })));
+  // Καμία γραμμή δεν χάνεται σιωπηλά: αν προστεθεί νέα, μπαίνει στο τέλος.
+  return [...out, ...r.filter(x => !out.some(o => o.label === x.label))];
+};
 
 // ΣΤΟ ΤΗΛΕΦΩΝΟ ΤΑ ΚΟΙΝΑ ΛΕΓΟΝΤΑΙ ΜΙΑ ΦΟΡΑ. Τέσσερις κάρτες με όλες τις
 // γραμμές η καθεμιά έβγαζαν σελίδα 4.400 εικονοστοιχείων, με τις μισές γραμμές
@@ -264,14 +264,15 @@ function CellText({ v, locale = 'el' }: { v: string; locale?: Locale }) {
 // Ο «Ιδιοκτήτης» ξεκινά ΔΩΡΕΑΝ, χωρίς πακέτο στη διεύθυνση: η εγγραφή δίνει τη
 // δοκιμή και μετά συνεχίζει στο δωρεάν. Όποιος θέλει τη Νόα τη διαλέγει μετά.
 const TrialCta = ({ id, recommended, locale = 'el' }: { id: ComparedPlan; recommended?: PlanId; locale?: Locale }) => (
-  id === 'solo'
+  id === 'free'
     ? <Btn variant="secondary" field href={localHref(locale, withSignupEntry('/signup', 'pricing'))}>
-        {locale === 'en' ? signupCtaEn('free') : signupCta('free')}<span className="sr-only">{WORDS[locale].plan(planName(locale, 'free'))}</span>
+        {WORDS[locale].start}<span className="sr-only">{WORDS[locale].plan(planName(locale, 'free'))}</span>
       </Btn>
-    : <Btn variant={id === recommended ? 'primary' : 'secondary'} field href={localHref(locale, withSignupEntry(`/signup?plan=${id}&cycle=monthly`, 'pricing'))}>
-        {/* Το λεκτικό ανά πακέτο το λέει ο κανόνας του trialOffer.ts· κανένα
-            δεν υπόσχεται πια δωρεάν πακέτο με τιμή. */}
-        {locale === 'en' ? signupCtaEn(id) : signupCta(id)}<span className="sr-only">{WORDS[locale].plan(planName(locale, id))}</span>
+    : <Btn variant={id === recommended ? 'primary' : 'secondary'} field href={localHref(locale, withSignupEntry(`/signup?plan=${id}&cycle=annual`, 'pricing'))}>
+        {/* ΕΝΑ ΛΕΚΤΙΚΟ ΣΕ ΚΑΘΕ ΣΤΗΛΗ (απόφαση ιδιοκτήτη 10/12/2026): τέσσερα
+            διαφορετικά κουμπιά για το ίδιο πάτημα έμοιαζαν με τέσσερα προϊόντα.
+            Το πακέτο το λέει η στήλη και ο αναγνώστης οθόνης. */}
+        {WORDS[locale].start}<span className="sr-only">{WORDS[locale].plan(planName(locale, id))}</span>
       </Btn>
 );
 
@@ -286,24 +287,21 @@ const RecommendedChip = ({ locale = 'el' }: { locale?: Locale }) => <span classN
  * ετήσια για τα πληρωμένα, η Νόα για το δωρεάν. Ιδια κάρτα και ίδια στήλη.
  */
 function PlanPrice({ id, locale = 'el' }: { id: ComparedPlan; locale?: Locale }) {
-  const free = id === 'solo';
   const L = WORDS[locale], F = locale === 'en' ? fmtFor('en') : { fe, feWhole };
+  // ΤΟ ΔΩΡΕΑΝ ΔΕΝ ΓΡΑΦΕΙ ΠΟΣΟ, ΟΠΩΣ ΣΤΗΝ ΑΡΧΙΚΗ (απόφαση ιδιοκτήτη 10/12/2026):
+  // «Χωρίς συνδρομή» στη θέση της τιμής, όσο το πακέτο κοστίζει όντως 0.
+  if (id === 'free' && PLANS.free.priceMonthly === 0) {
+    return <div className="plan-price"><span className="plan-price-text">{L.noSubPrice}</span></div>;
+  }
+  // ΜΙΑ ΗΣΥΧΗ ΓΡΑΜΜΗ ΚΑΤΩ ΑΠΟ ΤΗΝ ΤΙΜΗ (10/12/2026): η ετήσια. Η χρέωση ανά
+  // επιπλέον ακίνητο ζει στη γραμμή του πίνακα από κάτω και στον υπολογιστή.
+  // Το «από» μένει μικρό: η τιμή είναι τιμή εκκίνησης (A4).
   return (
     <div className="plan-price">
-      {/* ΤΟ ΜΗΔΕΝ ΓΡΑΦΕΤΑΙ «0€», ΟΠΩΣ ΣΤΗΝ ΑΡΧΙΚΗ (02.11.2026): το «0,00€» διαβαζόταν
-          ως λογιστικό φύλλο και διέφερε από την κάρτα της αρχικής. */}
-      <span className="plan-price-num">{free && PLANS.free.priceMonthly === 0 ? F.feWhole(PLANS.free.priceMonthly) : F.fe(free ? PLANS.free.priceMonthly : PLANS[id].priceMonthly)}</span>
+      <span className="plan-price-from">{L.from}</span>
+      <span className="plan-price-num">{F.fe(PLANS[id].priceMonthly)}</span>
       <span className="plan-price-per">{L.perMonth}</span>
-      <span className="plan-price-alt">
-        {/* ΤΟ ΙΔΙΟ ΖΕΥΓΑΡΙ ΜΕ ΤΗΝ ΑΡΧΙΚΗ. Η αρχική έγραφε για τη Νόα 4,99€ τον
-            μήνα ή 54,90€ τον χρόνο· εδώ φαινόταν μόνο το μηνιαίο.
-            ΚΑΙ ΟΙ ΔΥΟ ΓΡΑΜΜΕΣ ΛΕΝΕ «ΜΕ ΝΟΑ». Η δεύτερη έγραφε σκέτο «τον χρόνο»
-            κάτω από το μηδενικό του δωρεάν, οπότε η ετήσια διαβαζόταν σαν τιμή
-            του δωρεάν πακέτου. */}
-        {free
-          ? <>{L.orMonth(F.fe(PLANS.solo.priceMonthly))}<br />{L.orYearNoa(F.fe(PLANS.solo.priceAnnual))}</>
-          : L.orYear(F.fe(PLANS[id].priceAnnual))}
-      </span>
+      <span className="plan-price-alt">{L.orYear(F.fe(PLANS[id].priceAnnual))}</span>
     </div>
   );
 }
@@ -347,7 +345,7 @@ function Tick() {
  * /paketa κάθονται αμέσως κάτω από τον <h1>, οπότε είναι <h2>· ένα <h3> εκεί
  * πηδούσε επίπεδο και ο αναγνώστης οθόνης έχανε τη δομή της σελίδας.
  */
-export function PlanMatrix({ highlight, recommended, headingLevel = 3, locale = 'el' }: { highlight?: PlanId; recommended?: PlanId; headingLevel?: 2 | 3; locale?: Locale }) {
+export function PlanMatrix({ highlight, recommended, headingLevel = 3, locale = 'el', compact = false }: { highlight?: PlanId; recommended?: PlanId; headingLevel?: 2 | 3; locale?: Locale; /** Μέσα στην κλειστή σύγκριση της σελίδας τιμών: χωρίς τιμές και κουμπιά, τα λένε οι κάρτες από πάνω. */ compact?: boolean }) {
   const H = headingLevel === 2 ? 'h2' : 'h3';
   const L = WORDS[locale];
   const { MATRIX, COMMON, DISTINCT, LIMITS, FEATURES } = TABLES[locale];
@@ -388,18 +386,21 @@ export function PlanMatrix({ highlight, recommended, headingLevel = 3, locale = 
           μία τελευταία ζώνη και ό,τι περισσεύει μένει κάτω, εκεί που τελειώνει
           η κάρτα. Το κουμπί ανέβηκε κάτω από την τιμή, όπου παίρνεται η απόφαση. */}
       {COMPARED.map(id => {
-        const lacks = DISTINCT.filter(row => row.values[id] === false).map(row => L.lower(row.label));
-        const has = FEATURES.filter(row => row.values[id] === true);
+        const lacks = compact ? [] : DISTINCT.filter(row => row.values[id] === false).map(row => L.lower(row.label));
+        // ΜΟΝΟ ΟΣΑ ΔΙΑΦΕΡΟΥΝ (έλεγχος σχεδίασης 10/12/2026): στη σύγκριση κάθε κάρτα
+        // λέει τι προσθέτει πάνω στο προηγούμενο πακέτο, όχι ολόκληρη τη λίστα.
+        const ci = COMPARED.indexOf(id), prev = ci > 0 ? COMPARED[ci - 1] : null;
+        const has = FEATURES.filter(row => row.values[id] === true && !(compact && prev && row.values[prev] === true));
         const rec = id === recommended;
         return (
           <section key={id} className={rec ? 'plan-card plan-card-plan is-rec' : 'plan-card plan-card-plan'} aria-label={columnLabel(id, locale)}
             style={{ ['--plan-limits' as string]: LIMITS.length }}>
             <div className="plan-card-head">
               <H className="plan-card-name" style={{ color: id === highlight ? 'var(--accent)' : undefined }}>{columnName(id, locale)}</H>
-              {rec && <RecommendedChip locale={locale} />}
+              {rec && !compact && <RecommendedChip locale={locale} />}
             </div>
-            <PlanPrice id={id} locale={locale} />
-            <div className="plan-card-cta"><TrialCta id={id} recommended={recommended} locale={locale} /></div>
+            {!compact && <PlanPrice id={id} locale={locale} />}
+            {!compact && <div className="plan-card-cta"><TrialCta id={id} recommended={recommended} locale={locale} /></div>}
             <dl className="plan-card-list plan-card-limits">
               {LIMITS.map(row => {
                 const v = row.values[id];
@@ -418,6 +419,7 @@ export function PlanMatrix({ highlight, recommended, headingLevel = 3, locale = 
               })}
             </dl>
             <div className="plan-card-rest">
+              {compact && prev && has.length > 0 && <p className="plan-card-inherits">{L.inherits(columnName(prev, locale))}</p>}
               {has.length > 0 && (
                 <dl className="plan-card-list plan-card-feats">
                   {has.map(row => (
@@ -480,7 +482,7 @@ export function PlanMatrix({ highlight, recommended, headingLevel = 3, locale = 
               λεζάντα ακριβώς από κάτω διαβαζόταν ως λάθος αντιγραφής. Εδώ η
               λεζάντα λέει ΤΙ ΕΙΝΑΙ ο πίνακας — σύγκριση ανά δυνατότητα — και
               κρατά την προσβάσιμη ονομασία του χωρίς διπλό τίτλο. */}
-          <caption>{L.caption}</caption>
+          <caption className={compact ? 'sr-only' : undefined}>{L.caption}</caption>
           <colgroup>
             {/* 18% ΚΑΙ ΟΧΙ 22% (02.11.2026): το «Ξεκίνα χωρίς συνδρομή» θέλει 160
                 εικονοστοιχεία κειμένου και στη στήλη των 22% έσπαγε σε δύο γραμμές
@@ -500,16 +502,20 @@ export function PlanMatrix({ highlight, recommended, headingLevel = 3, locale = 
                   ίδια ευθεία. Η κεφαλή μένει καρφωμένη όσο κυλούν οι γραμμές. */}
               {COMPARED.map(id => (
                 <th key={id} scope="col" className={id === recommended ? 'plan-th is-rec' : 'plan-th'}>
-                  <span className="plan-th-flag">{id === recommended && <RecommendedChip locale={locale} />}</span>
+                  {!compact && <span className="plan-th-flag">{id === recommended && <RecommendedChip locale={locale} />}</span>}
                   <span className="plan-th-name" style={{ color: id === highlight ? 'var(--accent)' : undefined }}>{columnName(id, locale)}</span>
-                  <PlanPrice id={id} locale={locale} />
+                  {!compact && <PlanPrice id={id} locale={locale} />}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {MATRIX.map(row => (
-              <tr key={row.label}>
+            {MATRIX.map((row, i) => (
+              <Fragment key={row.label}>
+              {compact && row.group && row.group !== MATRIX[i - 1]?.group && (
+                <tr className="plan-group"><th scope="colgroup" colSpan={COMPARED.length + 1}>{row.group}</th></tr>
+              )}
+              <tr>
                 <th scope="row" style={{ color: 'var(--text-secondary)' }}>{row.label}</th>
                 {COMPARED.map(id => {
                   const v = row.values[id];
@@ -524,13 +530,14 @@ export function PlanMatrix({ highlight, recommended, headingLevel = 3, locale = 
                   );
                 })}
               </tr>
+              </Fragment>
             ))}
-            <tr className="plan-cta-row">
+            {!compact && <tr className="plan-cta-row">
               <th scope="row"><span className="sr-only">{L.signup}</span></th>
               {COMPARED.map(id => (
                 <td key={id} className={id === recommended ? 'is-rec' : undefined} style={{ textAlign: 'center', ['--btn-pad' as string]: '0 8px' }}><TrialCta id={id} recommended={recommended} locale={locale} /></td>
               ))}
-            </tr>
+            </tr>}
           </tbody>
         </table>
       </div>

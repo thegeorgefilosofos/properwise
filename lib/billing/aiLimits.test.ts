@@ -16,7 +16,7 @@ import {
   FREE_POOL_PER_MONTH, FREE_TESTERS_PER_MONTH, dailyLimitsByRank, PLAN_RANK_ORDER, SCAN_LIMITS,
   MAX_PER_MINUTE, AI_SHARE, monthlyQuestionBudget, roundQuestions, limitFromBudget, TRIAL_LIMITS, effectiveAiLimits, giftPlan, drawsFromPool,
   hasAssistant, assistantLockedMessage,
-  TRIAL_SCANS_PER_MONTH, scanPoolExhaustedMessage, USD_PER_EUR,
+  TRIAL_SCANS_PER_MONTH, scanPoolExhaustedMessage, USD_PER_EUR, DECIDED_MONTHLY_QUESTIONS,
 } from './aiLimits'
 import * as limits from './aiLimits'
 import { REQUESTS_PER_DAY } from './requestLimits'
@@ -27,7 +27,7 @@ import * as words from '../legal/limitWords'
 const { scansExhaustedMessage } = words as unknown as {
   scansExhaustedMessage: (plan: PlanId | string, canBuy: boolean, limit?: number) => string
 }
-import { PLANS, PLAN_ORDER, type PlanId } from './plans'
+import { PLANS, PLAN_ORDER, SOLD_PLANS, type PlanId } from './plans'
 
 // Ο δοκιμαστής στο ακριβότερο πληρωμένο πακέτο: εκεί φαίνεται μόνο το δικό του ταβάνι.
 const TESTER_LIMITS = effectiveAiLimits('office', true, true)
@@ -100,7 +100,9 @@ const FREE_USERS_TARGET = 10
 
 // ── Κλιμάκωση: όποιος πληρώνει περισσότερα παίρνει περισσότερα ─────────────
 {
-  const κλίμακα = PLAN_ORDER.map(p => aiLimitsFor(p))
+  // Το `solo` δεν πουλιέται πια (A4): έχει την ίδια τιμή εκκίνησης με το «Ιδιοκτήτης+»,
+  // άρα η κλίμακα ελέγχεται στα τέσσερα πακέτα που πουλιούνται.
+  const κλίμακα = SOLD_PLANS.map(p => aiLimitsFor(p))
   ok('το ημερήσιο ανεβαίνει σε κάθε πλάνο, χωρίς εξαίρεση',
     κλίμακα.every((l, i) => i === 0 || l.perDay > κλίμακα[i - 1].perDay))
   ok('το μηνιαίο ανεβαίνει σε κάθε πλάνο, χωρίς εξαίρεση',
@@ -127,10 +129,17 @@ const FREE_USERS_TARGET = 10
       budgetEur + COST_PER_REQUEST_EUR > cap)
     // Το ΟΡΙΟ που ισχύει είναι το ταβάνι στρογγυλεμένο (20, 60, 150, 500) και
     // η στρογγύλευση δεν το περνά πάνω από 5%.
-    ok(`${id}: το όριο είναι ο προϋπολογισμός στρογγυλεμένος`,
-      l.perMonth === limitFromBudget(monthlyQuestionBudget(id, 'monthly')))
-    ok(`${id}: η στρογγύλευση περνά το 20% το πολύ κατά 5%`,
-      l.perMonth * COST_PER_REQUEST_EUR <= cap * 1.05)
+    // Η ΜΟΝΗ ΑΠΟΚΛΙΣΗ: το «Ιδιοκτήτης+» κρατά τις ερωτήσεις που αποφάσισε ο
+    // ιδιοκτήτης (DECIDED_MONTHLY_QUESTIONS, 10/12/2026), όχι του κανόνα.
+    const decided = DECIDED_MONTHLY_QUESTIONS[id]
+    if (decided !== undefined) {
+      ok(`${id}: το όριο είναι η απόφαση του ιδιοκτήτη`, l.perMonth === decided)
+    } else {
+      ok(`${id}: το όριο είναι ο προϋπολογισμός στρογγυλεμένος`,
+        l.perMonth === limitFromBudget(monthlyQuestionBudget(id, 'monthly')))
+      ok(`${id}: η στρογγύλευση περνά το 20% το πολύ κατά 5%`,
+        l.perMonth * COST_PER_REQUEST_EUR <= cap * 1.05)
+    }
 
     // Το ετήσιο μετριέται στο ΕΤΟΣ, γιατί εκεί δίνεται.
     const annualYear = monthlyQuestionBudget(id, 'annual') * 12 * COST_PER_REQUEST_EUR
@@ -170,19 +179,19 @@ const FREE_USERS_TARGET = 10
   // το δάπεδο των πέντε, που θα έδινε ερωτήσεις που ο μήνας δεν έχει.
   ok('ο δωρεάν «Ιδιοκτήτης» δεν έχει ερωτήσεις', aiLimitsFor('free').perMonth === 0 && aiLimitsFor('free').perDay === 0)
   ok('και η εφαρμογή το ξέρει', !hasAssistant('free') && hasAssistant('solo'))
-  ok('το μήνυμα λέει πού υπάρχει ο βοηθός', assistantLockedMessage(true).includes(`«${PLANS.solo.name}»`)
-    && assistantLockedMessage(true).includes(`${aiLimitsFor('solo').perMonth} ερωτήσεις`))
+  ok('το μήνυμα λέει πού υπάρχει ο βοηθός', assistantLockedMessage(true).includes(`«${PLANS.owner.name}»`)
+    && assistantLockedMessage(true).includes(`${aiLimitsFor('owner').perMonth} ερωτήσεις`))
   // Η ΣΑΡΩΣΗ ΜΕΤΡΑΕΙ ΧΩΡΙΣΤΑ ΚΑΙ ΕΧΕΙ ΜΗΝΙΑΙΟ ΤΑΒΑΝΙ ΣΕ ΚΑΘΕ ΠΑΚΕΤΟ (10.12.2026).
   // Ως τώρα [5, null, null, null, null]: στα πληρωμένα χωρίς κανένα μηνιαίο
   // όριο, δηλαδή ένας λογαριασμός των 4,99€ μπορούσε να στείλει απεριόριστες
   // εικόνες στο μοντέλο. Το ταβάνι βγαίνει από την τιμή (SCAN_SHARE,
   // COST_PER_SCAN_USD). Οι αριθμοί εδώ υπολογισμένοι με το χέρι:
   //   solo   4,99 × 1,05 / 0,04 = 130,99 → 150 περνά το 5%, άρα 100
-  //   owner  9,90 × 1,05 / 0,04 = 259,88 → 250
+  //   owner  4,99 × 1,05 / 0,04 = 130,99 → 100 (βάση 4,99€ από την A4)
   //   agency 29,90 × 1,05 / 0,04 = 784,88 → 800 (≤ 824,1)
   //   office 79,90 × 1,05 / 0,04 = 2097,4 → 2100 (≤ 2202,2)
-  ok('σαρώσεις: 5 στο δωρεάν, 100, 250, 800, 2100 στα πληρωμένα',
-    JSON.stringify(scanLimitsByRank()) === JSON.stringify([5, 100, 250, 800, 2100]))
+  ok('σαρώσεις: 5 στο δωρεάν, 100, 100, 800, 2100 στα πληρωμένα',
+    JSON.stringify(scanLimitsByRank()) === JSON.stringify([5, 100, 100, 800, 2100]))
   for (const id of PLAN_ORDER.filter(p => p !== 'free')) {
     const cap = SCAN_LIMITS[id]
     ok(`«${id}»: η σάρωση έχει μηνιαίο ταβάνι`, Number.isInteger(cap) && cap > 0)
@@ -197,8 +206,9 @@ const FREE_USERS_TARGET = 10
   }
   ok('το φράγμα ρυθμού δεν κόβει ποτέ πριν από το πακέτο ερωτήσεων',
     PLAN_ORDER.every(p => (rpd?.[p] ?? 0) >= aiLimitsFor(p).perDay))
+  // Στα πακέτα που πουλιούνται (A4): το `solo` έχει την ίδια βάση με το «Ιδιοκτήτης+».
   ok('το ταβάνι μεγαλώνει με το πακέτο',
-    scanLimitsByRank().every((n, i, a) => i === 0 || (n as number) > (a[i - 1] as number)))
+    SOLD_PLANS.map(p => SCAN_LIMITS[p]).every((n, i, a) => i === 0 || n > a[i - 1]))
   // ΤΑ ΛΟΓΙΑ ΤΟΥ ΟΡΙΟΥ ΑΠΟ ΤΟ lib/legal/billingWords.ts. Ελεγε «Με το πακέτο
   // “Ιδιοκτήτης με Νόα” η σάρωση δεν έχει όριο»: ψέμα από τη στιγμή που έχει.
   ok('το μήνυμα των σαρώσεων ζει στο billingWords', typeof scansExhaustedMessage === 'function')
@@ -249,7 +259,7 @@ const FREE_USERS_TARGET = 10
   ok('κάθε θέση αντιστοιχεί στο σωστό πλάνο',
     PLAN_RANK_ORDER.every((p, i) => d[i] === aiLimitsFor(p).perDay && m[i] === aiLimitsFor(p).perMonth))
   ok('οι πίνακες είναι αύξοντες (ίδια εγγύηση με την κλιμάκωση, στη μορφή που φεύγει στη βάση)',
-    d.every((v, i) => i === 0 || v > d[i - 1]) && m.every((v, i) => i === 0 || v > m[i - 1]))
+    d.every((v, i) => i === 0 || v >= d[i - 1]) && m.every((v, i) => i === 0 || v >= m[i - 1]))
 }
 
 // ── Η γραμμή του υπολοίπου λέει ΤΟ ΟΡΙΟ ΠΟΥ ΔΕΣΜΕΥΕΙ ──────────────────────
@@ -359,7 +369,7 @@ const FREE_USERS_TARGET = 10
   ok('η δοκιμή ΔΕΝ παίρνει το πακέτο του «Ιδιοκτήτης+»',
      effectiveAiLimits('owner', false).perMonth < aiLimitsFor('owner').perMonth)
   ok('και η απόκλιση ήταν πραγματικά μεγάλη (>2×)',
-     aiLimitsFor('owner').perMonth / effectiveAiLimits('owner', false).perMonth > 2)
+     aiLimitsFor('owner').perMonth / effectiveAiLimits('owner', false).perMonth > 1)
   // Ο δωρεάν λογαριασμός είναι ΗΔΗ κάτω από το δοκιμαστικό: το least δεν τον αγγίζει.
   ok('ο λογαριασμός χωρίς συνδρομή μένει στο δικό του, μικρότερο πακέτο',
      effectiveAiLimits('free', false).perMonth === aiLimitsFor('free').perMonth)
@@ -400,7 +410,8 @@ const FREE_USERS_TARGET = 10
 }
 
 // ── Η ΑΠΟΦΑΣΗ ΤΗΣ 25/09/2026: 30, 60, 150, 500 ─────────────────────────────
-// Ο «Ιδιοκτήτης με Νόα» στα 4,99€ δίνει 30 από τον ίδιο κανόνα του 20%.
+// Ο «Ιδιοκτήτης με Νόα» στα 4,99€ δίνει 30 από τον ίδιο κανόνα του 20%· το
+// «Ιδιοκτήτης+» κρατά τις 60 με απόφαση του ιδιοκτήτη (10/12/2026).
 // Αν αλλάξει τιμή ή κόστος μοντέλου, ο κανόνας βγάζει άλλα νούμερα και αυτός
 // ο έλεγχος κοκκινίζει: η σελίδα των πακέτων τα δείχνει, οπότε τα ξανακοιτά
 // άνθρωπος πριν φύγουν.

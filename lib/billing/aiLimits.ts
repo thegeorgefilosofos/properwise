@@ -278,9 +278,18 @@ export const limitFromBudget = (n: number): number => {
   return Math.floor(n / step) * step;
 };
 
+// ═══ ΤΟ «ΙΔΙΟΚΤΗΤΗΣ+» ΚΡΑΤΑ ΤΙΣ 60 ΕΡΩΤΗΣΕΙΣ ΤΟΥ (απόφαση ιδιοκτήτη 10/12/2026) ═══
+// Με την τιμή ανά ακίνητο (A4) η βάση του έπεσε στα 4,99€ και ο κανόνας του 20%
+// θα του έδινε όσα το «solo». Ο ιδιοκτήτης αποφάσισε να μείνει το πακέτο των
+// 60 ερωτήσεων: η Νόα είναι ο λόγος που πληρώνεται το πακέτο και κάθε επιπλέον
+// ακίνητο ανεβάζει την τιμή, όχι τις ερωτήσεις. Είναι η ΜΟΝΗ απόκλιση από τον
+// κανόνα και το aiLimits.test.ts την ονομάζει· το ημερήσιο βγαίνει από τον
+// ίδιο κανόνα με τα υπόλοιπα (`dailyFrom`).
+export const DECIDED_MONTHLY_QUESTIONS: Partial<Record<PlanId, number>> = { owner: 60 };
+
 /** Τα όρια κάθε πλάνου, παραγμένα από τον κανόνα του προϋπολογισμού. */
 const LIMITS: Record<PlanId, AiLimits> = PLAN_ORDER.reduce((acc, id) => {
-  const perMonth = limitFromBudget(monthlyQuestionBudget(id, 'monthly'));
+  const perMonth = DECIDED_MONTHLY_QUESTIONS[id] ?? limitFromBudget(monthlyQuestionBudget(id, 'monthly'));
   acc[id] = { perMinute: PER_MINUTE, perDay: roundQuestions(dailyFrom(perMonth)), perMonth };
   return acc;
 }, {} as Record<PlanId, AiLimits>);
@@ -401,8 +410,8 @@ export function scanPoolExhaustedMessage(canBuy = false): string {
 export function assistantLockedMessage(canBuy = false): string {
   const base = `Η ${ASSISTANT_NAME} δεν περιλαμβάνεται στο δωρεάν πακέτο «${PLANS.free.name}».`;
   return canBuy
-    ? `${base} Με το πακέτο «${PLANS.solo.name}» παίρνεις ${LIMITS.solo.perMonth} ερωτήσεις τον μήνα.`
-    : `${base} Υπάρχει στο πακέτο «${PLANS.solo.name}» και στα μεγαλύτερα.`;
+    ? `${base} Με το πακέτο «${PLANS.owner.name}» περιλαμβάνονται ${LIMITS.owner.perMonth} ερωτήσεις τον μήνα.`
+    : `${base} Υπάρχει στο πακέτο «${PLANS.owner.name}» και στα μεγαλύτερα.`;
 }
 
 /** Πλάνο χωρίς ανώτερο. Το να του προτείνεις αναβάθμιση είναι κοροϊδία. */

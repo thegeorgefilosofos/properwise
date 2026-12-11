@@ -1,4 +1,4 @@
-import { SITE, PRODUCT_NAME, PRODUCT_TAGLINE, SHARE_IMAGE, HOME_TAB_TITLE } from '@/lib/core/site';
+import { SITE, PRODUCT_NAME, SHARE_IMAGE, HOME_TAB_TITLE, HOME_DESCRIPTION } from '@/lib/core/site';
 import { languageAlternates } from '@/lib/i18n/paths'
 import HomeLanding from './HomeLanding'
 
@@ -24,8 +24,8 @@ const TAB_TITLE = HOME_TAB_TITLE;
 const OG_TITLE = `${PRODUCT_NAME} · ${TAB_TITLE}`;
 // ΕΝΑ ΣΥΝΘΗΜΑ, ΚΑΤΩ ΑΠΟ 155 ΧΑΡΑΚΤΗΡΕΣ. Ηταν ~220 (κοβόταν στη Google) και
 // υποσχόταν φωνή που δεν δουλεύει σε κάθε περιηγητή. Ξεκινά από το PRODUCT_TAGLINE
-// που λένε ήδη το manifest και η εικόνα κοινοποίησης.
-const OG_DESC = `${PRODUCT_TAGLINE} Σάρωσε έναν λογαριασμό και εγκρίνεις την καταχώρηση.`;
+// που λένε ήδη το manifest και η εικόνα κοινοποίησης (HOME_DESCRIPTION, lib/core/site.ts).
+const OG_DESC = HOME_DESCRIPTION;
 
 export const metadata = {
   // Το `metadataBase` έφυγε από εδώ: ζει στη ρίζα και ισχύει για κάθε σελίδα.

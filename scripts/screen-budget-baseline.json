@@ -151,11 +151,11 @@
     },
     "app/login/page.tsx": {
       "primary": 1,
-      "words": 106
+      "words": 99
     },
     "app/logistes/page.tsx": {
       "primary": 0,
-      "words": 1202
+      "words": 1201
     },
     "app/odigos/airbnb-takk-2026/page.tsx": {
       "primary": 0,
@@ -211,11 +211,11 @@
     },
     "app/page.tsx": {
       "primary": 0,
-      "words": 7
+      "words": 0
     },
     "app/paketa/page.tsx": {
       "primary": 0,
-      "words": 43
+      "words": 33
     },
     "app/plirosa/[token]/page.tsx": {
       "primary": 0,
@@ -235,11 +235,11 @@
     },
     "app/reset-password/page.tsx": {
       "primary": 3,
-      "words": 142
+      "words": 130
     },
     "app/signup/page.tsx": {
       "primary": 1,
-      "words": 280
+      "words": 269
     },
     "app/sygkrisi-timologion-revmatos/page.tsx": {
       "primary": 0,
