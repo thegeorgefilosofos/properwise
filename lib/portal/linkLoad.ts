@@ -43,6 +43,10 @@ export const LINK_SAY = {
   // απλώς άνοιξε πολλές φορές σε λίγο χρόνο. Δεν στέλνει για νέο σύνδεσμο.
   limitedTitle: 'Πολλά ανοίγματα σε λίγο χρόνο',
   limitedBody: 'Η σελίδα ανοίγει ξανά σε λίγα λεπτά. Ο σύνδεσμος παραμένει ο ίδιος.',
+  // Το κοινό όριο των άκυρων συνδέσμων: η βάση ΔΕΝ ξέρει αν αυτός ο σύνδεσμος
+  // ισχύει (μπορεί να είναι ανακλημένος). Καμία δήλωση για την ισχύ του.
+  limitedBadTitle: 'Πολλές προσπάθειες σε λίγο χρόνο',
+  limitedBadBody: 'Η σελίδα δεν απαντά αυτή τη στιγμή. Νέα προσπάθεια σε λίγα λεπτά.',
 } as const;
 
 /**
@@ -51,4 +55,14 @@ export const LINK_SAY = {
  */
 export function isRateLimited(data: unknown): boolean {
   return !!data && typeof data === 'object' && (data as { rate_limited?: unknown }).rate_limited === true;
+}
+
+/**
+ * Ποιο όριο: `link` όταν ο σύνδεσμος ισχύει και απλώς άνοιξε πολλές φορές,
+ * `bad` για το κοινό όριο των άκυρων, ληγμένων ή ανακλημένων. Χωρίς γνωστό
+ * scope μετρά ως `bad`: η ουδέτερη εκδοχή δεν βεβαιώνει ποτέ λάθος πράγμα.
+ */
+export function rateLimitScope(data: unknown): 'link' | 'bad' | null {
+  if (!isRateLimited(data)) return null;
+  return (data as { scope?: unknown }).scope === 'link' ? 'link' : 'bad';
 }

@@ -102,7 +102,8 @@ export const SETTINGS_EN = {
     opens: {
       last: 'Last opened',
       recent: 'Recent opens',
-      none: 'The link hasn’t been opened yet.',
+      none: 'none yet',
+      all: 'all',
       note: `Time, tax year and device type are recorded. No IP address. Kept for ${FIRM_ACCESS_LOG_MONTHS} months.`,
       hint: { mobile: 'phone', tablet: 'tablet', desktop: 'computer', unknown: 'unknown device' } as Record<OpenHint, string>,
       year: (y: number) => `tax year ${y}`,

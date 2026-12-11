@@ -25,8 +25,9 @@
 --      ζει στην ίδια βάση. Ο ιδιοκτήτης δεν κερδίζει τίποτα από ένα hash που
 --      δεν μπορεί να διαβάσει· κερδίζει από το «πότε» και το «τι κοίταξε».
 --      Ούτε ολόκληρο το User-Agent: είναι αποτύπωμα συσκευής. Μένει μία λέξη.
---      Ιδια επίσκεψη, ίδια χρήση μέσα σε δέκα λεπτά: μία γραμμή, όχι μία ανά
---      ανανέωση. Η προεπισκόπηση του ίδιου του ιδιοκτήτη δεν γράφεται.
+--      Ιδια επίσκεψη, ίδια χρήση από το ίδιο είδος συσκευής μέσα σε δέκα
+--      λεπτά: μία γραμμή, όχι μία ανά ανανέωση. Δεύτερη συσκευή άλλου είδους
+--      γράφει δική της γραμμή. Η προεπισκόπηση του ιδιοκτήτη δεν γράφεται.
 --   2. ΟΡΙΟ ΡΥΘΜΟΥ με το ίδιο μοτίβο και τον ίδιο πίνακα με τις δημόσιες
 --      υποβολές (`allow_public_submit`, 20260806230000, πάνω στο
 --      `portal_pin_attempts` του 20260724090000, που σκουπίζεται κάθε ώρα από
@@ -43,7 +44,15 @@
 --      Η μέτρηση γίνεται με κλείδωμα συμβουλευτικό ανά κλειδί, ώστε δύο
 --      ταυτόχρονες κλήσεις να μη διαβάσουν και οι δύο «29» (το σφάλμα του
 --      20261004090000). Πάνω από το όριο η απάντηση είναι
---      `{"rate_limited": true}`, χωρίς κανένα δεδομένο.
+--      `{"rate_limited": true, "scope": "link"}` για ενεργό σύνδεσμο και
+--      `{"rate_limited": true, "scope": "bad"}` για το κοινό όριο, χωρίς κανένα
+--      δεδομένο. Στο δεύτερο η σελίδα δεν ξέρει αν ο σύνδεσμος ισχύει και δεν
+--      λέει τίποτα γι' αυτό.
+--   5. ΑΠΟ ΠΟΤΕ ΙΣΧΥΕΙ ΤΟ ΤΩΡΙΝΟ TOKEN: `accountant_links.token_since`. Η
+--      περιστροφή αλλάζει το token στην ΙΔΙΑ γραμμή (ίδιο `id`), οπότε το
+--      `link_id` μόνο του δεν ξεχωρίζει τα ανοίγματα του παλιού συνδέσμου. Η
+--      στήλη τη γράφει μόνο σκανδάλη, σε κάθε αλλαγή token· ο πελάτης δεν την
+--      αλλάζει. Η οθόνη δείχνει ανοίγματα από εκείνη τη στιγμή και μετά.
 --   3. Η ΕΙΚΟΝΑ ΒΓΑΙΝΕΙ ΣΕ `private.accountant_statement(owner, year)`. Το σώμα
 --      είναι το ίδιο με το 20261001100000, με `p_owner` στη θέση του
 --      `v_link.user_id`. Η `firm_client_data` τη διαβάζει από εκεί: το μέλος
@@ -101,6 +110,31 @@ create policy accountant_link_opens_owner_read on public.accountant_link_opens f
 drop policy if exists mfa_accountant_link_opens on public.accountant_link_opens;
 create policy mfa_accountant_link_opens on public.accountant_link_opens as restrictive for all to authenticated
   using ((select private.mfa_satisfied())) with check ((select private.mfa_satisfied()));
+
+-- ── 1β. Από πότε ισχύει το τωρινό token ─────────────────────────────────
+alter table public.accountant_links add column if not exists token_since timestamptz;
+update public.accountant_links set token_since = coalesce(rotated_at, created_at, now()) where token_since is null;
+
+create or replace function private.accountant_links_token_since()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if tg_op = 'INSERT' or new.token is distinct from old.token then
+    new.token_since := now();
+  else
+    new.token_since := old.token_since;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists accountant_links_token_since on public.accountant_links;
+create trigger accountant_links_token_since before insert or update on public.accountant_links
+  for each row execute function private.accountant_links_token_since();
+
+comment on column public.accountant_links.token_since is
+  'Πότε άρχισε να ισχύει το τωρινό token. Τη γράφει μόνο η σκανδάλη accountant_links_token_since.';
 
 comment on table public.accountant_link_opens is
   'Κάθε επιτυχημένο άνοιγμα του ανώνυμου συνδέσμου λογιστή: ώρα, χρήση, είδος συσκευής. Καμία διεύθυνση IP. Τη γράφει μόνο η get_accountant_data· τη διαβάζει μόνο ο ιδιοκτήτης. 12 μήνες.';
@@ -257,24 +291,25 @@ begin
   if not found then
     perform pg_advisory_xact_lock(hashtext('acct_bad:*'));
     if not public.allow_public_submit('acct_bad', '*', (v_lim ->> 'bad_all')::int, v_win) then
-      return json_build_object('rate_limited', true);
+      return json_build_object('rate_limited', true, 'scope', 'bad');
     end if;
     return null;
   end if;
 
   perform pg_advisory_xact_lock(hashtext('acct:' || v_link.id::text));
   if not public.allow_public_submit('acct', v_link.id::text, (v_lim ->> 'per_link')::int, v_win) then
-    return json_build_object('rate_limited', true);
+    return json_build_object('rate_limited', true, 'scope', 'link');
   end if;
 
   -- Η ΚΛΕΙΔΑΡΙΑ ΤΟΥ ΒΑΘΜΟΥ 1 ΕΦΥΓΕ (20260925190000): ο δωρεάν «Ιδιοκτήτης»
   -- έχει το Ε2 και την πύλη. Η απόφαση μένει ίδια σε αυτή τη γραφή.
 
-  -- Το άνοιγμα, μία φορά ανά επίσκεψη και χρήση. Ο ιδιοκτήτης που προεπισκοπεί
+  -- Το άνοιγμα, μία φορά ανά επίσκεψη, χρήση και είδος συσκευής. Ο ιδιοκτήτης που προεπισκοπεί
   -- τον δικό του σύνδεσμο δεν είναι επισκέπτης.
   if auth.uid() is distinct from v_link.user_id
      and not exists (select 1 from accountant_link_opens o
                       where o.link_id = v_link.id and o.tax_year is not distinct from p_year::smallint
+                        and o.client_hint = private.accountant_client_hint()
                         and o.opened_at > now() - make_interval(mins => (v_lim ->> 'visit_minutes')::int)) then
     insert into accountant_link_opens (link_id, owner_id, tax_year, client_hint)
       values (v_link.id, v_link.user_id, p_year::smallint, private.accountant_client_hint());
@@ -289,7 +324,7 @@ revoke execute on function public.get_accountant_data(text, integer) from public
 
 comment on function public.get_accountant_data(text, integer) is
   'Η εικόνα της χρήσης για τον λογιστή. Επιστρέφει null αν ο σύνδεσμος δεν '
-  'είναι ενεργός και {"rate_limited": true} πάνω από το όριο ρυθμού '
+  'είναι ενεργός και {"rate_limited": true, "scope": "link"|"bad"} πάνω από το όριο ρυθμού '
   '(private.accountant_link_limits). Κάθε επιτυχημένο άνοιγμα γράφεται στο '
   'accountant_link_opens χωρίς διεύθυνση IP. Τα πεδία της εικόνας: '
   'private.accountant_statement.';
@@ -351,7 +386,7 @@ do $$
 declare f text;
 begin
   foreach f in array array[
-    'private.accountant_link_limits()', 'private.accountant_client_hint()',
+    'private.accountant_link_limits()', 'private.accountant_client_hint()', 'private.accountant_links_token_since()',
     'private.accountant_statement(uuid, integer)', 'private.accountant_link_opens_prune()'
   ] loop
     execute format('alter function %s owner to postgres', f);

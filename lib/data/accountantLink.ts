@@ -258,7 +258,9 @@ export const OPENS_SHOWN = 5;
 export const OPENS_SAY = {
   last: 'Τελευταίο άνοιγμα',
   recent: 'Πρόσφατα ανοίγματα',
-  none: 'Ο σύνδεσμος δεν έχει ανοιχτεί ακόμη.',
+  none: 'κανένα ακόμη',
+  /** Η υπόδειξη ότι η σύνοψη ανοίγει. */
+  all: 'όλα',
   // Η διάρκεια είναι η ίδια με το ιστορικό του γραφείου (private.firm_access_log_months).
   note: `Καταγράφονται η ώρα, η χρήση και το είδος της συσκευής. Καμία διεύθυνση IP. Διατήρηση ${FIRM_ACCESS_LOG_MONTHS} μήνες.`,
   hint: { mobile: 'κινητό', tablet: 'ταμπλέτα', desktop: 'υπολογιστής', unknown: 'άγνωστη συσκευή' } as Record<OpenHint, string>,
@@ -267,14 +269,28 @@ export const OPENS_SAY = {
 
 type OpenRow = { opened_at: string; client_hint: string | null; tax_year: number | null };
 
+/** Η σημείωση της πύλης λογιστή: ο επισκέπτης μαθαίνει ότι το άνοιγμα καταγράφεται. */
+export const PORTAL_LOG_NOTICE = 'Κάθε άνοιγμα καταγράφεται με ώρα και είδος συσκευής· το βλέπει μόνο ο ιδιοκτήτης.';
+
 /**
  * Τα πιο πρόσφατα ανοίγματα του συνδέσμου, νεότερο πρώτο. null σε αποτυχία:
  * η οθόνη δεν βεβαιώνει «κανένα άνοιγμα» όταν απλώς δεν πήρε απάντηση.
  */
 export async function opens(db: SupabaseClient, userId: string, limit = OPENS_SHOWN): Promise<LinkOpen[] | null> {
-  const { data, error } = await db.from('accountant_link_opens')
+  // ΜΟΝΟ Ο ΤΩΡΙΝΟΣ ΣΥΝΔΕΣΜΟΣ. Η περιστροφή αλλάζει το token στην ίδια γραμμή
+  // (ίδιο id)· το `token_since` λέει από πότε ισχύει το τωρινό. Τα ανοίγματα
+  // του προκατόχου δεν γίνονται «Τελευταίο άνοιγμα» του νέου.
+  const { data: link, error: linkError } = await db.from(TABLE)
+    .select('id,token_since').eq('user_id', userId).maybeSingle();
+  if (linkError) return null;
+  const l = link as { id?: string; token_since?: string | null } | null;
+  if (!l?.id) return [];
+  let q = db.from('accountant_link_opens')
     .select('opened_at,client_hint,tax_year')
     .eq('owner_id', userId)
+    .eq('link_id', l.id);
+  if (l.token_since) q = q.gte('opened_at', l.token_since);
+  const { data, error } = await q
     .order('opened_at', { ascending: false })
     .limit(limit);
   if (error || !Array.isArray(data)) return null;

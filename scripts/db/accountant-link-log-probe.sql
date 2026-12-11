@@ -55,22 +55,34 @@ begin
   -- Αλλη χρήση: νέα γραμμή, ο λογιστής κοίταξε και το 2024.
   res := public.get_accountant_data('link-log-probe-a', 2024);
 end $probe$;
+-- Ιδια χρήση από υπολογιστή μέσα στα ίδια δέκα λεπτά: άλλη συσκευή, δική της γραμμή.
+select set_config('request.headers', '{"user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}', true);
+do $probe$
+declare res json;
+begin
+  res := public.get_accountant_data('link-log-probe-a', 2025);
+  res := public.get_accountant_data('link-log-probe-a', 2025);
+end $probe$;
 reset role;
 do $probe$
 declare n int; r record;
 begin
   select count(*) into n from public.accountant_link_opens
    where owner_id = 'f6000000-0000-4000-8000-00000000000a';
-  if n <> 2 then raise exception 'ΚΑΤΑΓΡΑΦΗ: % γραμμές αντί για 2 (μία ανά χρήση και επίσκεψη)', n; end if;
+  if n <> 3 then raise exception 'ΚΑΤΑΓΡΑΦΗ: % γραμμές αντί για 3 (μία ανά χρήση, συσκευή και επίσκεψη)', n; end if;
+  if (select count(*) from public.accountant_link_opens
+       where owner_id = 'f6000000-0000-4000-8000-00000000000a' and tax_year = 2025 and client_hint = 'desktop') <> 1 then
+    raise exception 'ΚΑΤΑΓΡΑΦΗ: η δεύτερη συσκευή στην ίδια επίσκεψη δεν πήρε δική της γραμμή';
+  end if;
   select o.* into r from public.accountant_link_opens o
-   where o.owner_id = 'f6000000-0000-4000-8000-00000000000a' and o.tax_year = 2025;
+   where o.owner_id = 'f6000000-0000-4000-8000-00000000000a' and o.tax_year = 2025 and o.client_hint = 'mobile';
   if r.link_id is distinct from (select id from public.accountant_links where user_id = 'f6000000-0000-4000-8000-00000000000a') then
     raise exception 'ΚΑΤΑΓΡΑΦΗ: το άνοιγμα δεν δείχνει τον σύνδεσμο';
   end if;
   if r.client_hint <> 'mobile' then raise exception 'ΚΑΤΑΓΡΑΦΗ: συσκευή «%» αντί για mobile', r.client_hint; end if;
   if r.opened_at is null or r.opened_at < now() - interval '1 minute' then raise exception 'ΚΑΤΑΓΡΑΦΗ: χωρίς ώρα'; end if;
   if row_to_json(r)::text ~ '203\.0\.113' then raise exception 'ΓΚΠΔ: η διεύθυνση IP γράφτηκε'; end if;
-  raise notice 'probe: (α) το άνοιγμα γράφεται με σύνδεσμο, ώρα, χρήση και συσκευή, χωρίς IP';
+  raise notice 'probe: (α) το άνοιγμα γράφεται με σύνδεσμο, ώρα, χρήση και συσκευή, χωρίς IP· άλλη συσκευή, άλλη γραμμή';
 end $probe$;
 
 -- ── Η προεπισκόπηση του ιδιοκτήτη δεν είναι άνοιγμα λογιστή ────────────────
@@ -98,7 +110,12 @@ do $probe$
 declare n int;
 begin
   select count(*) into n from public.accountant_link_opens;
-  if n <> 2 then raise exception 'Ο ιδιοκτήτης βλέπει % ανοίγματα του συνδέσμου του αντί για 2', n; end if;
+  if n <> 3 then raise exception 'Ο ιδιοκτήτης βλέπει % ανοίγματα του συνδέσμου του αντί για 3', n; end if;
+  -- Το token_since το γράφει μόνο η σκανδάλη: ο ιδιοκτήτης δεν το μετακινεί.
+  update public.accountant_links set token_since = '2000-01-01' where user_id = 'f6000000-0000-4000-8000-00000000000a';
+  if (select token_since from public.accountant_links where user_id = 'f6000000-0000-4000-8000-00000000000a') < now() - interval '1 day' then
+    raise exception 'ΠΑΡΑΒΙΑΣΗ: ο πελάτης άλλαξε το token_since';
+  end if;
   -- Ούτε ο ιδιοκτήτης αλλοιώνει το ιστορικό.
   begin
     insert into public.accountant_link_opens(link_id, owner_id) select id, user_id from public.accountant_links where user_id = 'f6000000-0000-4000-8000-00000000000a';
@@ -157,6 +174,7 @@ begin
   end loop;
   res := public.get_accountant_data('link-log-probe-b', 2025);
   if (res ->> 'rate_limited') is distinct from 'true' then raise exception 'ΟΡΙΟ: η κλήση % πέρασε: %', lim + 1, left(res::text, 120); end if;
+  if (res ->> 'scope') is distinct from 'link' then raise exception 'ΟΡΙΟ: το όριο του συνδέσμου χωρίς scope link: %', res; end if;
   if res -> 'properties' is not null or res -> 'owner' is not null then raise exception 'ΔΙΑΡΡΟΗ: η άρνηση ορίου έφερε δεδομένα'; end if;
   -- Ο σύνδεσμος του Α δεν επηρεάζεται από τον Β.
   res := public.get_accountant_data('link-log-probe-a', 2025);
@@ -182,6 +200,8 @@ begin
   end loop;
   res := public.get_accountant_data('link-log-probe-ανύπαρκτο-x', 2025);
   if (res ->> 'rate_limited') is distinct from 'true' then raise exception 'ΟΡΙΟ: οι άκυροι σύνδεσμοι δεν έχουν όριο: %', res; end if;
+  -- Το κοινό όριο δεν ξέρει αν ο σύνδεσμος ισχύει: η σελίδα δεν πρέπει να το βεβαιώσει.
+  if (res ->> 'scope') is distinct from 'bad' then raise exception 'ΟΡΙΟ: το κοινό όριο χωρίς scope bad: %', res; end if;
   -- Ο ενεργός σύνδεσμος του Α ανοίγει κανονικά: οι άκυροι δεν κλειδώνουν κανέναν.
   res := public.get_accountant_data('link-log-probe-a', 2025);
   if res is null or res -> 'properties' is null then raise exception 'ΟΡΙΟ: οι άκυροι σύνδεσμοι κλείδωσαν ενεργό σύνδεσμο'; end if;
@@ -205,6 +225,10 @@ end $probe$;
 -- Ο Α ανακαλεί όπως η εφαρμογή (lib/data/accountantLink.ts revoke): ανενεργός
 -- με νέο token. Δοκιμάζονται το παλιό token κι έπειτα το νέο όσο είναι ανενεργό.
 delete from public.portal_pin_attempts where token = 'acct_bad:*';
+-- Το token_since πάει πρώτα πίσω (χωρίς τη σκανδάλη), ώστε να φανεί ότι η αλλαγή token το φέρνει στο τώρα.
+alter table public.accountant_links disable trigger accountant_links_token_since;
+update public.accountant_links set token_since = now() - interval '30 days' where user_id = 'f6000000-0000-4000-8000-00000000000a';
+alter table public.accountant_links enable trigger accountant_links_token_since;
 update public.accountant_links set active = false, token = 'link-log-probe-a-νέο'
  where user_id = 'f6000000-0000-4000-8000-00000000000a';
 set local role anon;
@@ -220,6 +244,9 @@ reset role;
 do $probe$
 declare n int;
 begin
+  if (select token_since from public.accountant_links where user_id = 'f6000000-0000-4000-8000-00000000000a') < now() - interval '1 minute' then
+    raise exception 'ΚΑΤΑΓΡΑΦΗ: η αλλαγή token δεν μετακίνησε το token_since';
+  end if;
   if exists (select 1 from public.accountant_link_opens where tax_year = 2022) then
     raise exception 'ΚΑΤΑΓΡΑΦΗ: ο ανακλημένος σύνδεσμος γράφτηκε ως άνοιγμα';
   end if;

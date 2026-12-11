@@ -47,7 +47,7 @@ import { athensToday } from '@/lib/core/time';
 import { notifyError } from '@/components/Toast';
 import { SAY, failed } from '@/lib/core/dbError';
 import { useLoad } from '@/app/hooks/useLoad';
-import { Users, Bell, Palette, Accessibility, ShieldCheck, History, Database, Mail, UserRound, BadgeCheck, MessageSquare } from 'lucide-react';
+import { Users, Bell, Palette, Accessibility, ShieldCheck, History, Database, Mail, UserRound, BadgeCheck, MessageSquare, ChevronDown } from 'lucide-react';
 import { AccessibilitySettings } from './AccessibilitySettings';
 import { useBillingWords, fillWords } from './useBillingWords';
 import { useAppEn } from '@/lib/i18n/appEn';
@@ -203,9 +203,9 @@ export function AccountantAccess({ userId }: { userId: string }) {
         <div role="status" style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: 6 }}>{rotated}</div>
       )}
       {/* ΠΟΤΕ ΑΝΟΙΞΕ (20261211100000). Ο ιδιοκτήτης βλέπει αν ο σύνδεσμος που
-          έστειλε ανοίγει ακόμη και πότε, χωρίς διεύθυνση IP. Δείχνεται όσο
-          υπάρχει σύνδεσμος, ζωντανός ή όχι: μετά την ανάκληση μένει το ιστορικό. */}
-      {link && seen && (
+          έστειλε ανοίγει ακόμη και πότε, χωρίς διεύθυνση IP. Μόνο για τον
+          ζωντανό σύνδεσμο: τα ανοίγματα είναι του τωρινού token (token_since). */}
+      {link?.live && seen && (
         <AccountantOpens seen={seen} say={L?.opens} />
       )}
       {/* Η ΑΝΑΚΛΗΣΗ ΚΑΤΩ ΑΠΟ ΤΗΝ ΚΑΤΑΣΤΑΣΗ, ΟΧΙ ΔΙΠΛΑ ΣΤΗΝ ΠΕΡΙΓΡΑΦΗ (08/11/2026).
@@ -230,13 +230,16 @@ function AccountantOpens({ seen, say }: { seen: accountantLink.LinkOpen[]; say?:
   const last = seen[0];
   // ΜΙΑ ΣΕΙΡΑ ΣΤΗΝ ΚΑΡΤΑ, ΤΑ ΥΠΟΛΟΙΠΑ ΚΛΕΙΣΤΑ (e2e:noa, 11/12/2026). Με γραμμή,
   // Disclosure και σημείωση η κάρτα ψήλωνε τρεις σειρές και το κείμενο του
-  // γραφείου από κάτω γλιστρούσε κάτω από το κουμπί της Νόας στα 360. Η σύνοψη
-  // κρατά μόνο την ώρα· χρήση, συσκευή, παλαιότερα και η σημείωση ανοίγουν.
-  // Ιδιο σχήμα με το «Ιστορικό πρόσβασης» του MydataConsent.
+  // γραφείου από κάτω γλιστρούσε κάτω από το κουμπί της Νόας στα 360.
+  // ΦΑΙΝΕΤΑΙ ΟΤΙ ΑΝΟΙΓΕΙ: το globals.css κρύβει τον δείκτη κάθε <summary>,
+  // οπότε η σύνοψη έχει δικό της βέλος που γυρίζει (`.po-opens`) και το «όλα».
+  // Η εστίαση πληκτρολογίου είναι το κοινό `:focus-visible`.
   return (
-    <details style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>
-      <summary style={{ ...TT.bodySm, cursor: 'pointer', color: 'var(--text-secondary)', display: 'list-item', minHeight: 44, lineHeight: '44px', width: 'fit-content' }}>
-        {S.last}: {last ? accountantLink.openWhen(last) : S.none}
+    <details className="po-opens" style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>
+      <summary style={{ ...TT.bodySm, cursor: 'pointer', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: T.sp.xs, minHeight: 44, width: 'fit-content' }}>
+        <span>{S.last}: {last ? accountantLink.openWhen(last) : S.none}</span>
+        <span style={{ color: 'var(--accent)' }}>· {S.all}</span>
+        <ChevronDown size={16} aria-hidden="true" className="po-opens-chev" />
       </summary>
       {seen.length > 0 && (
         <ul aria-label={S.recent} style={{ margin: 0, paddingLeft: T.sp.lg, display: 'grid', gap: T.sp.xs }}>
