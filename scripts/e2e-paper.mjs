@@ -88,6 +88,13 @@ const scanFn = () => {
     if (a.el.contains(b.el) || b.el.contains(a.el)) continue
     if (ov(a, b)) put(a, b, `χειριστήριο «${a.t}» × «${b.t}»`) }
   for (const c of ctrls) for (const t of items) { if (c.el.contains(t.el) || t.el.contains(c.el)) continue; if (ov(c, t)) put(c, t, `χειριστήριο «${c.t}» × κείμενο «${t.t}»`) }
+  // ΚΑΤΩ ΑΠΟ ΤΗ ΝΟΑ, ΣΕ ΚΑΘΕ ΒΗΜΑ (αξιολόγηση #753): από τα 769 κανένα χειριστήριο
+  // της σελίδας δεν περνά κάτω από το πλωτό κουμπί, σε κανένα σημείο της κύλισης.
+  const fab = document.querySelector('.pa-fab')
+  if (fab && innerWidth >= 769) {
+    const fr = fab.getBoundingClientRect(), F = { x1: fr.left, y1: fr.top, x2: fr.right, y2: fr.bottom }
+    for (const c of ctrls) if (!c.f && !fab.contains(c.el) && ov(c, F)) hits.push(`κάτω από τη Νόα: χειριστήριο «${c.t}»`)
+  }
   const overflow = Math.max(document.documentElement.scrollWidth, ...[...document.querySelectorAll('.app-main,.app-content')].map(e => e.scrollWidth)) - innerWidth
   return { hits, under, clipped, small, broken, overflow }
 }
@@ -104,7 +111,7 @@ const alignFn = () => {
   // ομαδοποιημένες ανά ΣΤΗΛΗ: το πλησιέστερο δοχείο-στήλη (κεφαλίδα, αριθμός,
   // αντικείμενο, γραμμή λίστας, ενότητα). Δύο κείμενα σε διαφορετικές στήλες
   // που τυχαίνει να απέχουν 3px δεν είναι απόκλιση.
-  const COL = '.ds-fig, .ds-object, .card, [role="article"], li, .ds-sec-head, .ds-head, .page-head, .ds-sec, section, .ds-paper'
+  const COL = '.ds-fig, .ds-object, .card, [role="article"], [data-list] > *, li, .ds-sec-head, .ds-head, .page-head, .ds-sec, section, .ds-paper'
   const colOf = el => el.closest(COL) || root
   const lefts = []
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n
@@ -152,13 +159,18 @@ const alignFn = () => {
     const r = el.getBoundingClientRect(); if (r.width < 1) continue
     const cs = getComputedStyle(el)
     const tab = /tabular-nums/.test(cs.fontVariantNumeric) || /"tnum" 1|"tnum"(?! 0)/.test(cs.fontFeatureSettings)
-    nums.push({ el, x2: r.right, x1: r.left, y: r.top, t, tab, ta: cs.textAlign })
+    // Στήλη τιμών είναι μόνο ποσό στο ΤΕΛΟΣ της γραμμής του (δεξιά στοιχισμένο).
+    // Ενα ποσό μέσα σε πρόταση ή δίπλα σε ετικέτα δεν είναι στήλη.
+    let blk = el.parentElement; while (blk && getComputedStyle(blk).display === 'inline') blk = blk.parentElement
+    const br = blk ? blk.getBoundingClientRect() : r, bcs = blk ? getComputedStyle(blk) : cs
+    const endAligned = Math.abs(r.right - (br.right - parseFloat(bcs.paddingRight) - parseFloat(bcs.borderRightWidth))) <= 2
+    nums.push({ el, x2: r.right, x1: r.left, y: r.top, t, tab, ta: cs.textAlign, endAligned })
   }
   const notTab = nums.filter(n => !n.tab).map(n => n.t)
   // Στήλη: ποσά που ΔΕΝ είναι στην ίδια γραμμή, με δεξιές άκρες σε απόσταση έως 6px.
   const numDrift = []
   for (let i = 0; i < nums.length; i++) for (let j = i + 1; j < nums.length; j++) {
-    const a = nums[i], b = nums[j]; if (Math.abs(a.y - b.y) < 4) continue
+    const a = nums[i], b = nums[j]; if (Math.abs(a.y - b.y) < 4 || !a.endAligned || !b.endAligned) continue
     const d = Math.abs(a.x2 - b.x2); if (d > 1 && d <= 6) { numDrift.push({ d: +d.toFixed(1), a: a.t, b: b.t }); a.bad = b.bad = true }
   }
   const numEls = nums.filter(n => n.bad).length

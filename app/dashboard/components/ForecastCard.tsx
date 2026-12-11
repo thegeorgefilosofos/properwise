@@ -394,7 +394,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
 
         {/* ═══ ΤΙ ΣΗΜΑΙΝΕΙ ΚΑΙ Ο ΠΙΝΑΚΑΣ ═════════════════════════════════ */}
         <div className="fc-foot">
-          <LinkBtn onClick={() => setTable(t => !t)}>{table ? (F ? F.hideTable : 'Απόκρυψη πίνακα') : (F ? F.showTable : 'Πίνακας')}</LinkBtn>
+          <LinkBtn onClick={() => setTable(t => !t)}>{table ? (F ? F.hideTable : 'Απόκρυψη πίνακα') : (F ? F.showTable : 'Πίνακας 12 μηνών')}</LinkBtn>
         </div>
         {table && (
           <div className="fc-table-wrap">

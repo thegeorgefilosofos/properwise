@@ -33,7 +33,7 @@ import * as calendar from '@/lib/data/calendar'
 // δεν ξέρουν από βάση και κάθε παράθυρο στέκεται μόνο του. Εδώ μένει η σελίδα:
 // τι φορτώνεται, τι αποθηκεύεται και ποια καρτέλα φαίνεται.
 import { INVENTORY_CATEGORIES, type InventoryItem, type InventoryRepair, type InventoryHandover, type MaintenanceSchedule, type HandoverIntent, type InventoryPropertyOption, type TabInventoryProps, ROOM_PRESETS, STARTER_PACK, inventoryLabel } from './inventory/model'
-import { calcCurrentValue, calcDepreciationPct, calcYearsLeft, calcAgeDisplay, calcMonthlyKwh, calcMonthlyCost, hasEnergy, fmtDate, daysUntil, warrantyStatus, needsAction } from './inventory/calc'
+import { calcCurrentValue, calcDepreciationPct, calcYearsLeft, calcAgeDisplay, calcMonthlyKwh, calcMonthlyCost, hasEnergy, fmtDate, daysUntil, warrantyStatus, needsAction, topConsumers } from './inventory/calc'
 import { DOCS_BUCKET } from './inventory/storage'
 import { itemPayload } from './inventory/payload'
 import { InfoHint } from './InfoHint'
@@ -176,7 +176,8 @@ function AnalysisCards({items,repairs,kwhPrice,kwhControl}:{items:InventoryItem[
   // ίδιου μήκους: ένα γράφημα που δείχνει ότι όλα είναι ίσα με το μηδέν. Το
   // πλήθος ανά κατηγορία το λέει ήδη το πλακίδιο «Αντικείμενα» και το φίλτρο.
   const hasAnyValue = byCategory.some(x=>x.val>0)
-  const topEnergy = [...electricItems].sort((a,b)=>calcMonthlyCost(b,kwhPrice)-calcMonthlyCost(a,kwhPrice)).slice(0,5)
+  // Ταξινόμηση και κλίμακα με το ίδιο μέγεθος: κόστος με τιμή, kWh χωρίς (calc.ts).
+  const topEnergy = topConsumers(electricItems, kwhPrice)
 
   // ΔΙΑΓΡΑΜΜΑΤΑ ΤΟΥ ΣΥΣΤΗΜΑΤΟΣ «ΧΑΡΤΙ»: εστίαση σε μελάνι (η μεγαλύτερη τιμή),
   // πλαίσιο ουδέτερο, ετικέτες πάνω στο διάγραμμα, πηγή από κάτω. Οι μπλε
@@ -205,18 +206,15 @@ function AnalysisCards({items,repairs,kwhPrice,kwhControl}:{items:InventoryItem[
   )
 
   if(electricItems.length===0) return categoriesCard
-  const maxMc = topEnergy.length?calcMonthlyCost(topEnergy[0],kwhPrice):0
-  const maxKwh = topEnergy.length?calcMonthlyKwh(topEnergy[0]):0
   return (
     <div className="ds-split">
       <Section label={IV ? IV.electricityUse : 'Κατανάλωση ρεύματος'} aside={kwhControl}>
         <ChartFrame
-          summary={topEnergy.map(item=>`${item.name} ${kwhPrice>0?fe(calcMonthlyCost(item,kwhPrice)):`${fn(calcMonthlyKwh(item),1)} kWh`}`).join(', ')}
+          summary={topEnergy.map(({item})=>`${item.name} ${kwhPrice>0?fe(calcMonthlyCost(item,kwhPrice)):`${fn(calcMonthlyKwh(item),1)} kWh`}`).join(', ')}
           source={IV ? IV.energySource(asOf) : `Πηγή: ενεργειακή σήμανση · ενημέρωση ${asOf}`}>
           <ul className="ds-rows">
-            {topEnergy.map((item,i)=>{
+            {topEnergy.map(({item,pct},i)=>{
               const mc=calcMonthlyCost(item,kwhPrice); const kwh=calcMonthlyKwh(item)
-              const pct = kwhPrice>0 ? (maxMc>0?(mc/maxMc)*100:0) : (maxKwh>0?(kwh/maxKwh)*100:0)
               return (
                 <li key={item.id} className="inv-bar-row">
                   <span className="ds-row-label inv-bar-name">{item.energy_class&&<EnergyBadge cls={item.energy_class}/>}<span className="po-elide">{item.name}</span></span>

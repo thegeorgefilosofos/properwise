@@ -59,7 +59,7 @@ const expect = [
   [desk, '--ds-section', px(DS.section[0]), 'υπολογιστής'], [mob, '--ds-section', px(DS.section[1]), 'τηλέφωνο'],
   [desk, '--ds-r-section', px(DS.radius.section), ''], [desk, '--ds-r-pill', px(DS.radius.pill), ''], [desk, '--ds-r-object', px(DS.radius.object), ''],
   [desk, '--ds-rule-w', px(DS.rule), ''], [desk, '--ds-row', px(DS.row), ''], [desk, '--ds-col', px(DS.col), ''], [desk, '--ds-col-object', px(DS.colObject), ''],
-  [desk, '--ds-axo-w', px(DS.axo), ''], [desk, '--ds-axo-depth', px(DS.axoDepth), ''], [desk, '--ds-draw', `${DS.draw}ms`, ''],
+  [desk, '--ds-form', px(DS.form), ''], [desk, '--ds-fab-clear', '0px', ''], [desk, '--ds-draw', `${DS.draw}ms`, ''],
   [desk, '--ds-max', px(DS.maxw), ''],
 ]
 for (const [where, name, want, label] of expect) {
@@ -77,7 +77,8 @@ for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     if (prop.startsWith('--') || !GUARDED.test(prop)) continue
     // Εξαιρείται μόνο ό,τι ΔΕΝ είναι μήκος: η αραίωση σε em είναι λόγος του
     // μεγέθους, οπότε ζει κι αυτή σε token (--ds-track-*), όχι εδώ.
-    if (RAW.test(val.replace(/var\([^)]*\)/g, ''))) provlimata.push({ arxeio: 'app/globals.css', grammi: lineOf(css, m.index + m[0].indexOf(d[0])), ti: `${sel.split('\n').pop().slice(0, 60)} { ${prop}: ${val} }` })
+    // Το μηδέν δεν είναι απόφαση κλίμακας («0px» σε ένα max()).
+    if (RAW.test(val.replace(/var\([^)]*\)/g, '').replace(/(?<![\d.])0px/g, ''))) provlimata.push({ arxeio: 'app/globals.css', grammi: lineOf(css, m.index + m[0].indexOf(d[0])), ti: `${sel.split('\n').pop().slice(0, 60)} { ${prop}: ${val} }` })
   }
 }
 

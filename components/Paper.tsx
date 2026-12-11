@@ -30,8 +30,12 @@ import { Disclosure } from './Theme';
 import { DS } from './tokens';
 
 /** Το δοχείο της οθόνης: ένα μέγιστο πλάτος, ίδιο κενό ανάμεσα σε κάθε παιδί. */
-export function Paper({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={className ? `ds-paper ${className}` : 'ds-paper'}>{children}</div>;
+export function Paper({ children, className, measure }: {
+  children: ReactNode; className?: string;
+  /** «form»: ίδιο αριστερό x με τις σελίδες πλήρους πλάτους, πιο στενό τέλος (Λογαριασμός). */
+  measure?: 'form';
+}) {
+  return <div className={className ? `ds-paper ${className}` : 'ds-paper'} data-measure={measure}>{children}</div>;
 }
 
 /** Η κεφαλίδα της σελίδας. Ο τίτλος είναι το h1 της καρτέλας. */

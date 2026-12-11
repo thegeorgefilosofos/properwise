@@ -55,7 +55,7 @@
     },
     "app/dashboard/components/TabDocuments.tsx": {
       "primary": 7,
-      "words": 515
+      "words": 508
     },
     "app/dashboard/components/TabFinances.tsx": {
       "primary": 1,
@@ -95,7 +95,7 @@
     },
     "app/dashboard/components/TabSettings.tsx": {
       "primary": 1,
-      "words": 455
+      "words": 453
     },
     "app/dashboard/components/TabTenant.tsx": {
       "primary": 4,

@@ -57,6 +57,10 @@ import { athensToday } from '@/lib/core/time';
 import { signInventoryPhotos } from '@/lib/storage/inventoryPhotos';
 import { useAppEn } from '@/lib/i18n/appEn';
 
+/** Ουδέτερη φωνή (απόφαση ιδιοκτήτη 11/12/2026): η αποτυχία λέει ότι η πράξη
+ *  επαναλαμβάνεται, χωρίς προστακτική και χωρίς να υπονοεί αυτόματη επανάληψη. */
+const RETRY = 'Η προσπάθεια μπορεί να επαναληφθεί.';
+
 /* ════════════════════════════════════════════════════════════════════════
    ΑΡΧΕΙΟ — μία επίπεδη λίστα με όψεις, ΧΩΡΙΣ φακέλους.
    Συγκεντρώνει σε ΕΝΑ σημείο χαρτιά από τέσσερις πηγές. Κάθε χαρτί κρατά τις
@@ -624,7 +628,7 @@ export default function TabDocuments({
       .catch(() => ({ ok: false as const }));
     patch(d.id, r.ok
       ? { status: 'saved', saved: [navLabel('documents')], open: false, ask: undefined, duplicate: undefined }
-      : { status: 'error', errorText: (AR ? AR.notSavedTryAgain : 'Δεν αποθηκεύτηκε. Νέα προσπάθεια.') });
+      : { status: 'error', errorText: (AR ? AR.notSavedTryAgain : `Δεν αποθηκεύτηκε. ${RETRY}`) });
     return r.ok;
   };
 
@@ -640,7 +644,7 @@ export default function TabDocuments({
         doc: d.doc, file: d.file, propertyId, userId, archiveCategory: d.category, ...next,
       });
     } catch {
-      patch(d.id, { status: 'error', errorText: (AR ? AR.notSavedTryAgain : 'Δεν αποθηκεύτηκε. Νέα προσπάθεια.') });
+      patch(d.id, { status: 'error', errorText: (AR ? AR.notSavedTryAgain : `Δεν αποθηκεύτηκε. ${RETRY}`) });
       return false;
     }
     // Ερώτηση ή πιθανή διπλοεγγραφή: τίποτα δεν γράφτηκε, ρωτάμε. ΔΕΝ είναι
@@ -651,7 +655,7 @@ export default function TabDocuments({
       return false;
     }
     if (r.error || !r.saved.length) {
-      patch(d.id, { status: 'error', errorText: (AR ? AR.notSavedTryAgain : 'Δεν αποθηκεύτηκε. Νέα προσπάθεια.') });
+      patch(d.id, { status: 'error', errorText: (AR ? AR.notSavedTryAgain : `Δεν αποθηκεύτηκε. ${RETRY}`) });
       return false;
     }
     patch(d.id, { status: 'saved', saved: r.saved, failed: r.failed, open: false, ask: undefined, duplicate: undefined });
@@ -762,7 +766,7 @@ export default function TabDocuments({
     setDownloading(true);
     const r = await downloadInTurn(files);
     setDownloading(false);
-    if (r.failed.length) notifyError(r.failed.length === 1 ? (AR ? AR.didnTDownloadTry(r.failed[0]) : `Το «${r.failed[0]}» δεν κατέβηκε. Νέα προσπάθεια.`) : (AR ? AR.filesDidnTDownload(r.failed.length) : `${r.failed.length} αρχεία δεν κατέβηκαν. Νέα προσπάθεια.`));
+    if (r.failed.length) notifyError(r.failed.length === 1 ? (AR ? AR.didnTDownloadTry(r.failed[0]) : `Το «${r.failed[0]}» δεν κατέβηκε. ${RETRY}`) : (AR ? AR.filesDidnTDownload(r.failed.length) : `${r.failed.length} αρχεία δεν κατέβηκαν. ${RETRY}`));
     // «Ξεκίνησε», όχι «κατέβηκαν»: ο περιηγητής μπορεί να ζητήσει άδεια για
     // πολλές λήψεις και η εφαρμογή δεν μαθαίνει την απάντηση.
     else notifyOk(r.ok === 1 ? (AR ? AR.theFileDownloadStarted : 'Η λήψη του αρχείου ξεκίνησε') : (AR ? AR.downloadOfFilesStarted(r.ok) : `Η λήψη ${r.ok} αρχείων ξεκίνησε`));
@@ -1457,7 +1461,7 @@ const STAGE_TEXT: Record<DraftStatus, string> = {
 
 const SCAN_ERROR_TEXT: Record<ScanError, string> = {
   big: `Πολύ μεγάλο αρχείο (όριο ${MAX_SCAN_MB} MB).`,
-  service: 'Η υπηρεσία ανάγνωσης δεν απάντησε. Νέα προσπάθεια.',
+  service: `Η υπηρεσία ανάγνωσης δεν απάντησε. ${RETRY}`,
   unreadable: 'Το έγγραφο δεν διαβάστηκε καθαρά. Χρειάζεται φωτογραφία με καλό φως, ίσια και ολόκληρη, ή το PDF του παρόχου.',
   key_missing: 'Η αυτόματη ανάγνωση δεν είναι ενεργή ακόμη σε αυτόν τον λογαριασμό.',
   // Το κείμενο έρχεται από το scanDoc.ts (unreadableFormat), που ξέρει αν είναι HEIC.

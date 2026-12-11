@@ -2266,8 +2266,8 @@ input[type="password"]::-webkit-strong-password-auto-fill-button {
   --ds-row: 48px;
   --ds-col: 220px;
   --ds-col-object: 240px;
-  --ds-axo-w: 360px;
-  --ds-axo-depth: 900px;
+  --ds-form: 880px;
+  --ds-fab-clear: 0px;
   --ds-draw: 420ms;
   --ds-track-label: 0.14em;
   --ds-track-title: -0.02em;
@@ -2284,13 +2284,31 @@ input[type="password"]::-webkit-strong-password-auto-fill-button {
     --ds-section: 32px;
   }
 }
+/* Η ΣΤΗΛΗ ΤΗΣ ΝΟΑΣ ΣΕ ΚΑΘΕ ΠΛΑΤΟΣ (αξιολόγηση #753). Από τα 769 το κουμπί πλέει
+   κάτω δεξιά: κύκλος 54 ως τα 1279, χάπι 163 από τα 1280 (PropertyAssistant.tsx,
+   `.pa-fab-cta`), στα 24 από την άκρη. Από τα 1025, όπου η μπάρα στοιχίζεται
+   στη στήλη, η στήλη μένει έξω από το κουμπί με συμμετρικά περιθώρια. Ως τα
+   1024 τη δουλειά την κάνει η λωρίδα στο τέλος των γραμμών (πιο κάτω). Σε
+   κανένα πλάτος και σε κανένα σημείο της κύλισης δεν περνά χειριστήριο από
+   κάτω του (e2e-paper, έλεγχος «κάτω από τη Νόα»). */
+@media (min-width: 1025px) { :root:has(.pa-fab-wrap) { --ds-fab-clear: calc(var(--fab-h, 54px) + var(--fab-side, 24px) + var(--ds-s1)); } }
+@media (min-width: 1280px) { :root:has(.pa-fab-wrap) { --ds-fab-clear: calc(163px + var(--fab-side, 24px) + var(--ds-s1)); } }
 @media (prefers-reduced-motion: reduce) { :root { --ds-draw: 0ms; } }
 :root[data-motion="reduce"] { --ds-draw: 0ms; }
 
 /* ── Η σελίδα: ένα πλάτος, ένας ρυθμός ανάμεσα σε ενότητες ─────────────────
    Το κενό ανάμεσα σε ενότητες είναι περιθώριο και όχι `gap`: έτσι είναι ΤΟ
    ΙΔΙΟ σε κάθε οθόνη, όποιο κι αν είναι το παιδί (ενότητα, λίστα, φόρμα). */
-.ds-paper { width: 100%; max-width: var(--ds-max); margin-left: auto; margin-right: auto; }
+.ds-paper {
+  --ds-w: min(var(--ds-max), calc(100% + 2 * var(--ds-s3) - 2 * var(--ds-fab-clear)));
+  width: 100%; max-width: var(--ds-w); margin-left: auto; margin-right: auto;
+}
+/* Φόρμα (Λογαριασμός): το ίδιο αριστερό x με τις σελίδες πλήρους πλάτους, πιο
+   νωρίς το τέλος, ώστε η ενέργεια δεξιά να μένει κοντά στην τιμή της. */
+.ds-paper[data-measure="form"] {
+  max-width: min(var(--ds-form), calc(100% + 2 * var(--ds-s3) - 2 * var(--ds-fab-clear)));
+  margin-left: max(0px, calc((100% - var(--ds-w)) / 2));
+}
 /* Ένα παιδί παίρνει το κενό όταν υπάρχει ΟΡΑΤΟ αδελφό πριν από αυτό: ένα
    κρυφό <input type="file"> ή ένα <style> στην αρχή δεν μετρά ως ενότητα. */
 .ds-paper > * { margin-top: 0; margin-bottom: 0; }
@@ -2303,8 +2321,8 @@ input[type="password"]::-webkit-strong-password-auto-fill-button {
 @media (min-width: 1025px) {
   .app-main:has(.ds-paper) > .app-topbar,
   .app-main:has(.ds-paper) .app-topbar {
-    padding-left: max(var(--ds-s3), calc((100% - var(--ds-max)) / 2));
-    padding-right: max(var(--ds-s3), calc((100% - var(--ds-max)) / 2));
+    padding-left: max(var(--ds-s3), calc((100% - var(--ds-max)) / 2), var(--ds-fab-clear));
+    padding-right: max(var(--ds-s3), calc((100% - var(--ds-max)) / 2), var(--ds-fab-clear));
   }
 }
 
@@ -2392,15 +2410,6 @@ button.ds-row:focus-visible, a.ds-row:focus-visible { outline: 2px solid var(--a
 .ds-bar[data-tone="negative"] > span { background: var(--negative); }
 .ds-bar[data-tone="context"] > span { background: color-mix(in srgb, var(--text-tertiary) 60%, transparent); }
 
-/* ── Η κεφαλίδα της Επισκόπησης: το κτίριο της αρχικής, μόνο στον υπολογιστή ─
-   Στατικό SVG με ελαφριά προοπτική CSS. 0 KB JavaScript. Κρυμμένο κάτω από τα
-   1024, ακίνητο με λιγότερη κίνηση. Το σχέδιο κρατά δικό του χώρο στο πλέγμα,
-   οπότε τίποτα δεν πέφτει πάνω του. */
-.ds-axo { display: none; }
-@media (min-width: 1024px) {
-  .ds-axo { display: block; width: 100%; max-width: var(--ds-axo-w); justify-self: end; perspective: var(--ds-axo-depth); color: var(--text-primary); }
-  .ds-axo svg { display: block; width: 100%; height: auto; transform: rotateX(8deg) rotateY(-12deg); transform-origin: center; animation: ds-axo-settle 900ms var(--ease-out) both; }
-}
 /* ── Οθόνες στο σύστημα: μόνο ό,τι δεν καλύπτουν τα primitives ─────────── */
 /* Επαφές: η γραμμή επαφής, ίδια άκρη με την ετικέτα της ενότητας. */
 .ct-row { display: flex; align-items: center; gap: var(--ds-xs); min-height: var(--ds-row); border-top: var(--ds-hair); }
@@ -2453,12 +2462,12 @@ button.ds-row:focus-visible, a.ds-row:focus-visible { outline: 2px solid var(--a
    γιατί οι γραμμές κάθονταν μέσα σε κάρτα με γέμισμα 16. Στο «Χαρτί» οι γραμμές
    φτάνουν ως την άκρη, οπότε αφαιρείται ολόκληρη η λωρίδα: τίποτα που πατιέται
    δεν περνά κάτω από το «Ν» σε κανένα σημείο της κύλισης (e2e-noa-cover). */
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
   :root:has(.pa-fab-wrap) .ds-paper .set-item > .po-row-btn,
   :root:has(.pa-fab-wrap) .ds-paper .ad-months .acc-month { width: calc(100% - var(--fab-lane, 64px)); }
   :root:has(.pa-fab-wrap) .ds-paper .po-disc > .po-row-btn,
   :root:has(.pa-fab-wrap) .ds-paper .po-disc > .po-disc-h > .po-row-btn { max-width: calc(100% - var(--fab-lane, 64px)); }
-  :root:has(.pa-fab-wrap) .ds-paper .ds-row { padding-right: var(--fab-lane, 64px); }
+  :root:has(.pa-fab-wrap) .ds-paper :is(.ds-row, .ds-sec-head, .ds-objects, .cal-sec-list > .cal-ev, .cal-sec-list > div) { padding-right: var(--fab-lane, 64px); }
 }
 /* Ημερολόγιο: η ατζέντα σε ενότητες με κανόνα, ίδιο κενό με κάθε σελίδα· οι
    γεγονότα γραμμές με hairline, η πρώτη χωρίς (τη χωρίζει ο κανόνας). */
@@ -2469,9 +2478,6 @@ button.ds-row:focus-visible, a.ds-row:focus-visible { outline: 2px solid var(--a
 .cal-sec-list > .cal-ev:first-child { border-top: 0; padding-top: 0; }
 .cal-sec-list > div:has(> .cal-ev--series) { border-top: var(--ds-hair); padding-top: var(--ds-s2); }
 .cal-sec-list > div:first-child:has(> .cal-ev--series) { border-top: 0; padding-top: 0; }
-@keyframes ds-axo-settle { from { transform: rotateX(8deg) rotateY(-24deg); } to { transform: rotateX(8deg) rotateY(-12deg); } }
-@media (prefers-reduced-motion: reduce) { .ds-axo svg { animation: none; } }
-:root[data-motion="reduce"] .ds-axo svg { animation: none; }
 
 @media (pointer: coarse) {
   .topbar-search { min-width: 44px; justify-content: center; }

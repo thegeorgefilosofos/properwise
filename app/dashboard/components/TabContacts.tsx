@@ -115,7 +115,7 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
       if (!res.ok || data?.error) { setScanning(false); notifyError(res.status === 429 && typeof data?.error === 'string' ? data.error : (C ? C.scanningIsnTAvailable : 'Η σάρωση δεν είναι διαθέσιμη τώρα')); return }
       const text = (data.content || []).find((c: { type: string }) => c.type === 'text')?.text || '{}'
       let d: Record<string, string> = {}
-      try { d = JSON.parse(text.replace(/```json?|```/g, '').trim()) } catch { setScanning(false); notifyError((C ? C.theCardCouldnT : 'Η κάρτα δεν διαβάστηκε καθαρά. Χρειάζεται πιο καθαρή φωτογραφία.')); return }
+      try { d = JSON.parse(text.replace(/```json?|```/g, '').trim()) } catch { setScanning(false); notifyError((C ? C.theCardCouldnT : 'Η κάρτα δεν διαβάστηκε. Χρειάζεται πιο καθαρή φωτογραφία.')); return }
       const roleVal = (d.role && ROLE_META[d.role.trim().toLowerCase()]) ? d.role.trim().toLowerCase() : inferRole([d.role, d.specialty, d.full_name].filter(Boolean).join(' ')) || 'other'
       const has = (v?: string) => (v || '').trim()
       setEditContact(null); setRoleOther('')
@@ -126,7 +126,7 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
       setShowMore(!!(has(d.afm) || has(d.iban) || has(d.website) || has(d.address) || has(d.specialty)))
       setError(null); setScanning(false); setShowModal(true)
       notify(has(d.full_name) ? (C ? C.checkTheDetailsAnd : 'Έλεγχος στοιχείων πριν από την αποθήκευση') : (C ? C.fillInTheMissing : 'Λείπουν στοιχεία προς συμπλήρωση'), { tone: 'info' })
-    } catch { setScanning(false); notifyError((C ? C.theScanDidnT : 'Η σάρωση δεν ολοκληρώθηκε. Νέα προσπάθεια σε λίγο.')) }
+    } catch { setScanning(false); notifyError((C ? C.theScanDidnT : 'Η σάρωση δεν ολοκληρώθηκε. Η προσπάθεια μπορεί να επαναληφθεί.')) }
   }
   // ΕΔΩ ΗΤΑΝ ΔΥΟ ΔΙΑΔΡΟΜΕΣ ΕΙΣΑΓΩΓΗΣ (~60 γραμμές): αρχείο .vcf/.csv και Contacts
   // Picker του κινητού. Έφυγαν και οι δύο. Η πρώτη έσπαγε σε κάθε πραγματικό CSV
