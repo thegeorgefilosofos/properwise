@@ -11,7 +11,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import {
   CLOSED_STATUSES, isClosedStatus, daysFrom, isOverdue, dueText, dueTextStart,
-  taskNoteOf, closedTaxRefs, upcomingTaxObligations, nextTaxObligations,
+  taskNoteOf, closedTaxRefs, nextTaxObligations,
   taxEventsToWrite, nextEnfiaDue, enfiaDueDates, taxProfileOfStatus, incomeInstalmentsAfter,
 } from './deadlines';
 import { enfiaYear, ENFIA_DEFAULTS } from './enfia';
@@ -103,7 +103,7 @@ ok('Ιανουάριος: 11η δόση του 2026', jan?.year === 2026 && jan?
 // ── Ο συγχρονισμός του Ημερολογίου ──────────────────────────────────────────
 const fresh = taxEventsToWrite(TODAY, profile, []);
 ok('καμία περασμένη δεν γεννιέται εκκρεμής', fresh.every(e => (e.event_date ?? '') >= TODAY), fresh.filter(e => (e.event_date ?? '') < TODAY).map(e => e.source));
-ok('όλες οι επόμενες γράφονται', fresh.length === upcomingTaxObligations(TODAY, profile).length);
+ok('όλες οι επόμενες γράφονται', fresh.length === taxObligationsHorizon(TODAY, profile).filter(o => o.date >= TODAY).length);
 const resync = taxEventsToWrite(TODAY, profile, [
   { source: EIGHTH, status: 'paid' },
   { source: 'tax:enfia-instalment-2026-7', status: 'pending' },
@@ -113,7 +113,7 @@ ok('πληρωμένη μένει πληρωμένη', resync.find(e => e.source
 ok('περασμένη που υπήρχε ανοιχτή μένει, ως υπενθύμιση', resync.find(e => e.source === 'tax:enfia-instalment-2026-7')?.status === 'pending');
 ok('περασμένη πληρωμένη μένει στο ιστορικό', resync.find(e => e.source === 'tax:enfia-first-2026')?.status === 'paid');
 ok('νέα: εκκρεμής', resync.find(e => e.source === NINTH)?.status === 'pending');
-ok('οι επόμενες χωρίς τις κλειστές', !upcomingTaxObligations(TODAY, profile, paidInCalendar).some(o => `tax:${o.id}` === EIGHTH));
+ok('οι επόμενες χωρίς τις κλειστές', !nextTaxObligations(TODAY, profile, paidInCalendar).some(o => `tax:${o.id}` === EIGHTH));
 
 // ── Συνδρομή ημερολογίου και ειδοποιήσεις ───────────────────────────────────
 const feed = deadlineItems({

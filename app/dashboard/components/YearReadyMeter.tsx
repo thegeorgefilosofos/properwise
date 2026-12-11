@@ -190,13 +190,22 @@ function YearReadyCompact({ r, onFix, label, currentId }: {
           <ChevronRight size={16} aria-hidden="true" />
         </button>
       )}
-      {r.items.length > 0
+      {(r.items.length > 0 || (r.groups?.length ?? 0) > 0)
         ? <Disclosure open={open} onToggle={setOpen} className="yr-compact-disc"
             summary={<span className="yr-compact-row">{ring}<span>{headline}</span></span>}>
+            {/* ΒΗΜΑΤΑ ΑΝΑ ΑΚΙΝΗΤΟ (κύμα 1): με πολλά ακίνητα η φράση μετρά ακίνητα
+                και η λίστα τα ομαδοποιεί, πρώτα αυτό που βλέπει ο χρήστης. */}
+            {r.groups ? [...r.groups].sort((a, b) => Number(b.propertyId === currentId) - Number(a.propertyId === currentId)).map(g => (
+              <div key={g.propertyId ?? 'common'}>
+                <p className="yr-group">{g.name}</p>
+                <ReadyList items={g.items} onFix={onFix} />
+              </div>
+            )) : <>
             <ReadyList items={mine} onFix={onFix} />
             {others.length > 0 && <>
               <p className="yr-group">{E ? E.otherProps : 'Άλλα ακίνητα'}</p>
               <ReadyList items={others} onFix={onFix} />
+            </>}
             </>}
           </Disclosure>
         : <p className="yr-compact-row yr-compact-done">{ring}<span>{headline}</span></p>}
@@ -213,7 +222,7 @@ export function ReadyList({ items, onFix }: { items: readonly ReadyItem[]; onFix
     <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid' }}>
       {shown.map(i => (
         <li key={i.key}>
-          <button type="button" className="po-row-btn yr-fix" onClick={() => onFix(i)}>
+          <button type="button" className="po-row-btn yr-fix" aria-label={i.aria} onClick={() => onFix(i)}>
             <span className="po-disclosure-title">{i.label}</span>
             <ChevronRight size={16} aria-hidden="true" className="po-disclosure-chev" />
           </button>

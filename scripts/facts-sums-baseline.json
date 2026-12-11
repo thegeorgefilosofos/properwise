@@ -13,7 +13,7 @@
     "app/dashboard/components/ExpenseLedger.tsx": 1,
     "app/dashboard/components/OverviewTab.tsx": 3,
     "app/dashboard/components/OwnerSplit.tsx": 3,
-    "app/dashboard/components/PortfolioTab.tsx": 4,
+    "app/dashboard/components/PortfolioTab.tsx": 3,
     "app/dashboard/components/ReportBuilder.tsx": 13,
     "app/dashboard/components/TabChecklist.tsx": 2,
     "app/dashboard/components/TabComparison.tsx": 1,

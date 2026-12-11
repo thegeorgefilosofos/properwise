@@ -182,7 +182,8 @@ for (const sel of [{ purpose: 'noa' }, { persona: 'noa' }]) {
   const label = Object.keys(sel)[0]
   ok(`Νόα (${label}): 200 και χρέωση στη Νόα`, r.status === 200 && takes().map(c => c.fn).join() === 'take_ai_unit', String(r.status))
   ok(`Νόα (${label}): η γνώση του θέματος και το προσωπικό κείμενο`,
-    sys.length === 2 && sys[0]?.text === knowledgeFor('Τι δάνειο να πάρω;') && sys[1]?.text === 'ΤΟ ΠΡΟΣΩΠΙΚΟ')
+    sys.length === 3 && sys[0]?.text === knowledgeFor('Τι δάνειο να πάρω;') && sys[1]?.text === 'ΤΟ ΠΡΟΣΩΠΙΚΟ'
+      && !!sys[2]?.text.startsWith('ΑΚΙΝΗΤΑ ΓΙΑ ΤΑ ΕΡΓΑΛΕΙΑ'))
   ok(`Νόα (${label}): max_tokens όσο ζήτησε`, providerBody?.max_tokens === 1800, String(providerBody?.max_tokens))
 }
 

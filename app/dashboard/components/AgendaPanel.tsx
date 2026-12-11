@@ -40,7 +40,7 @@
 
 import { Fragment } from 'react';
 import { T, fe } from '@/components/Theme';
-import { overdueCount, groupByDue, dueHeading, ENFIA_IMPORT_TAB, type AgendaItem } from '@/lib/home/agenda';
+import { overdueCount, groupByDue, dueHeading, overdueTag, ENFIA_IMPORT_TAB, type AgendaItem } from '@/lib/home/agenda';
 import { openMyaadeImport } from './myaadeOpen';
 import { doneLabel } from '@/lib/home/markDone';
 import { useAppEn } from '@/lib/i18n/appEn';
@@ -115,11 +115,11 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
         </p>
       ) : (
         <ul className="agenda-list">
-          {groupByDue(items).map(g => (
+          {groupByDue(items, { lateTogether: true }).map(g => (
           <Fragment key={g.key}>
           {/* ΜΙΑ ΕΠΙΚΕΦΑΛΙΔΑ ΑΝΑ ΗΜΕΡΟΜΗΝΙΑ (κριτική σχεδίασης, 10/12/2026): το
               ίδιος αριθμός ημερών γραφόταν σε τρεις γραμμές στη σειρά. */}
-          <li className={`agenda-group${g.late ? ' is-late' : ''}`}><h3 className="agenda-group-h">{heading(g.items[0])}</h3></li>
+          <li className={`agenda-group${g.late ? ' is-late' : ''}`}><h3 className="agenda-group-h">{g.key === 'late' ? (A ? A.groups.late : 'Εκπρόθεσμα') : heading(g.items[0])}</h3></li>
           {g.items.map(it => {
             // ΟΛΗ Η ΓΡΑΜΜΗ ΕΙΝΑΙ Ο ΣΥΝΔΕΣΜΟΣ ΟΤΑΝ Ο ΜΟΝΟΣ ΔΡΟΜΟΣ ΕΙΝΑΙ ΤΟ ΗΜΕΡΟΛΟΓΙΟ
             // (κριτική σχεδίασης r3). Πέντε ίδια κουμπιά «Ημερολόγιο» γέμιζαν
@@ -148,7 +148,10 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
                   <button type="button" className="agenda-cover" aria-label={`${it.title}: ${actionLabel(it)}`} onClick={() => onNavigate('calendar')} />
                 )}
                 <div className="agenda-body">
-                  <span className="agenda-item-title">{it.title}</span>
+                  <span className="agenda-item-title">{A && it.key === 'stays:declare-overdue' ? A.declareOverdue(Number(/\d+/.exec(it.title)?.[0] ?? 1)) : it.title}</span>
+                  {/* ΤΟ ΕΚΠΡΟΘΕΣΜΟ ΛΕΕΙ ΠΟΤΕ ΕΛΗΞΕ (κύμα 1). Η επικεφαλίδα «Πριν από 4
+                      ημέρες» μετρά από σήμερα· η ημερομηνία είναι αυτή που ζητά η ΑΑΔΕ. */}
+                  {overdueTag(it) && <span className="agenda-late-tag">{A ? A.overdueTag(E!.f.date(it.due!)) : overdueTag(it)}</span>}
                   {/* ΜΙΑ ΓΡΑΜΜΗ ΑΝΑ ΕΚΚΡΕΜΟΤΗΤΑ, ΧΩΡΙΣ ΣΗΜΕΙΩΣΗ (αξιολόγηση σχεδίασης 3).
                       Η σημείωση φαινόταν στο εκπρόθεσμο και στο χωρίς ημερομηνία,
                       η προϋπόθεση της δόσης φόρου σε όλα: μία γραμμή στις πέντε
@@ -176,7 +179,7 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
                       </span>
                     )}
                     {it.action && !toCalendar && (
-                      <button type="button" className="agenda-go" onClick={() => it.action!.tab === ENFIA_IMPORT_TAB ? openMyaadeImport() : onNavigate(it.action!.tab)}>
+                      <button type="button" className={it.action!.tab === ENFIA_IMPORT_TAB ? 'agenda-link' : 'agenda-go'} onClick={() => it.action!.tab === ENFIA_IMPORT_TAB ? openMyaadeImport() : onNavigate(it.action!.tab)}>
                         {actionLabel(it)}
                       </button>
                     )}
@@ -227,9 +230,7 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
           /* ΒΑΘΟΣ ΠΟΥ ΦΑΙΝΕΤΑΙ ΠΑΝΤΑ, ΟΧΙ ΜΟΝΟ ΣΤΟ HOVER. Μια πολύ ήπια
              κλίση από πάνω δίνει στην επιφάνεια κατεύθυνση φωτός — η ίδια
              γλώσσα με την αρχική σελίδα, χωρίς να χρειάζεται δείκτης. */
-          background:
-            radial-gradient(120% 100% at 50% -20%, color-mix(in srgb, var(--accent) 5%, transparent) 0%, transparent 62%),
-            var(--surface-raised);
+          background: var(--surface-raised);
           box-shadow: var(--highlight-inset), var(--elev-1);
           overflow: hidden;
         }
@@ -287,6 +288,11 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
         }
         .agenda-row.is-late { background: color-mix(in srgb, var(--accent) 4%, transparent); }
         .agenda-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+        .agenda-late-tag {
+          align-self: flex-start; font-family: ${T.font.sans}; font-size: 11px; font-weight: 700; line-height: 1.4;
+          color: var(--negative); background: color-mix(in srgb, var(--negative) 10%, transparent);
+          border-radius: ${T.radius.pill}px; padding: 1px 8px; font-variant-numeric: tabular-nums;
+        }
         .agenda-item-title {
           font-family: ${T.font.sans}; font-size: 14px; font-weight: 600;
           line-height: 1.4; color: var(--text-primary);
@@ -313,6 +319,20 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
           transition: border-color .16s ${T.ease.standard}, color .16s ${T.ease.standard};
         }
         .agenda-go:hover { border-color: var(--accent); color: var(--accent); }
+        /* «Ποσό από το εκκαθαριστικό»: ήσυχος σύνδεσμος στη θέση του ποσού, όχι
+           βαρύ κουμπί (αξιολόγηση PR 747). */
+        /* ΣΤΗ ΓΡΑΜΜΗ ΤΟΥ ΤΙΤΛΟΥ (επαναξιολόγηση PR 747): στο κέντρο της γραμμής
+           καθόταν χαμηλότερα από τον τίτλο. Ο στόχος αφής μένει 44· το κείμενό του
+           (κέντρο στα 22) ανεβαίνει 12 ώστε να πέφτει στο κέντρο της πρώτης
+           γραμμής του τίτλου (14 × 1,4 ≈ 20, κέντρο στα 10). */
+        .agenda-side:has(> .agenda-link) { align-self: start; }
+        .agenda-link {
+          align-self: flex-end; min-height: 44px; margin: -12px 0; padding: 0; border: 0; background: transparent;
+          display: inline-flex; align-items: center; line-height: 1.4;
+          font-family: ${T.font.sans}; font-size: 12px; font-weight: 600; color: var(--accent);
+          text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; cursor: pointer;
+        }
+        .agenda-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
         .agenda-go:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
         /* Ο ΚΥΚΛΟΣ: 22 ορατά, 44 στόχος αφής. Το κουμπί είναι το τετράγωνο των
            44 (το θέλει και ο κανόνας αφής του globals.css), κεντραρισμένο στη
@@ -387,22 +407,24 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
           /* ΤΟ ΠΛΗΘΟΣ ΚΑΤΩ ΑΠΟ ΤΟΝ ΤΙΤΛΟ (κριτική σχεδίασης r7). Στη δεξιά άκρη
              καθόταν κάτω από το κουμπί της Νόας στην πρώτη οθόνη («1 θέμα» στα 375). */
           .agenda-head { flex-direction: column; align-items: flex-start; }
-          .agenda:has(.agenda-check) .agenda-group { padding-left: calc(18px + 22px + 12px); }
+          .agenda:has(.agenda-check) :is(.agenda-group, .agenda-row:not(:has(.agenda-check))) { padding-left: calc(18px + 22px + 12px); }
           .agenda-row {
             grid-template-columns: minmax(0, 1fr) auto;
-            grid-template-areas: "title amt" "go go";
+            grid-template-areas: "title amt" "tag tag" "go go";
             column-gap: 12px; row-gap: 0;
           }
           .agenda--undated .agenda-row { grid-template-columns: minmax(0, 1fr) auto; }
           .agenda-body, .agenda-side { display: contents; }
           .agenda-item-title { grid-area: title; }
+          .agenda-late-tag { grid-area: tag; margin-top: 4px; justify-self: start; }
           .agenda-amt { grid-area: amt; align-self: start; }
           .agenda-go { grid-area: go; justify-self: start; margin-top: 10px; }
+          .agenda-link { grid-area: amt; align-self: start; justify-self: end; margin: -12px 0; white-space: normal; text-align: right; justify-content: flex-end; max-width: 16ch; }
           .agenda-check { grid-area: chk; }
           .agenda-row:has(.agenda-check),
           .agenda--undated .agenda-row:has(.agenda-check) {
             grid-template-columns: 22px minmax(0, 1fr) auto;
-            grid-template-areas: "chk title amt" "chk go go";
+            grid-template-areas: "chk title amt" "chk tag tag" "chk go go";
           }
           /* Ποσό και βέλος μαζί, στη δεξιά άκρη της σειράς του τίτλου. */
           .agenda-row--link .agenda-side {
