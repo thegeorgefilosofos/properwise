@@ -523,10 +523,12 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
               </div>
 
               {/* Φάση 2: μήνυμα, κοινοποίηση εγγράφων, επικοινωνία. Για τον ενοικιαστή
-                  του συνδέσμου· με σύνδεσμο προηγούμενου ενοικιαστή, πρώτα νέος σύνδεσμος. */}
-              {!staleLink && (linkTenant || tenant?.id) && (
-                <PortalOwnerTools key={`${token}-${linkTenant || tenant?.id}`} propertyId={propertyId} userId={userId}
-                  tenantId={(linkTenant || tenant?.id) as string} contact={contact} />
+                  του συνδέσμου· με σύνδεσμο προηγούμενου ενοικιαστή, πρώτα νέος σύνδεσμος.
+                  Αδέσμευτος σύνδεσμος δεν δείχνει μηνύματα ή έγγραφα (20261211160000),
+                  οπότε πρώτα δέσιμο, από την ειδοποίηση πιο πάνω. */}
+              {!staleLink && linkTenant && (
+                <PortalOwnerTools key={`${token}-${linkTenant}`} propertyId={propertyId} userId={userId}
+                  tenantId={linkTenant} contact={contact} />
               )}
 
               <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)', marginBottom: 8 }}>Αιτήματα{reqsErr ? '' : ` (${pending.length} εκκρεμή)`}</div>

@@ -11,6 +11,7 @@
 import { saveContact } from './portal';
 import { setShared, SHARE_COLUMNS } from './documents';
 import { send, remove, ofTenant, MESSAGE_MAX } from './portalMessages';
+import { readFileSync } from 'node:fs';
 
 let pass = 0, fail = 0;
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n); } };
@@ -115,6 +116,18 @@ void (async () => {
     ok('διαγραφή: μόνο δικό του', calls[0].op === 'delete' && has(calls[0], 'id', 'M1') && has(calls[0], 'user_id', 'U1'));
     await ofTenant(db, 'P1', 'T1', 'U1');
     ok('λίστα: ακίνητο, ενοικιαστής και χρήστης', calls[1].op === 'select' && has(calls[1], 'property_id', 'P1') && has(calls[1], 'tenant_id', 'T1') && has(calls[1], 'user_id', 'U1'));
+  }
+
+  // ── 4. ΤΑ ΕΡΓΑΛΕΙΑ ΜΟΝΟ ΓΙΑ ΔΕΜΕΝΟ ΣΥΝΔΕΣΜΟ (αξιολόγηση #755, F5) ─────────
+  // Η πύλη δεν δείχνει μηνύματα ή έγγραφα σε αδέσμευτο σύνδεσμο. Αν τα
+  // εργαλεία εμφανίζονταν με τον τρέχοντα ενοικιαστή, το «φαίνεται στην πύλη»
+  // θα ήταν ψέμα. Πρώτα δέσιμο (η κάρτα το ζητά ήδη), μετά εργαλεία.
+  {
+    const ui = readFileSync('app/dashboard/components/PortalShare.tsx', 'utf8');
+    const block = ui.match(/\{!staleLink[^\n]*\n\s*<PortalOwnerTools[\s\S]*?\/>/)?.[0] ?? '';
+    ok('τα εργαλεία της πύλης εμφανίζονται', block.length > 0);
+    ok('μόνο με δεμένο σύνδεσμο', /\{!staleLink && linkTenant && \(/.test(block));
+    ok('χωρίς εναλλακτικό τρέχοντα ενοικιαστή', !/tenant\?\.id/.test(block) && /tenantId=\{linkTenant\}/.test(block));
   }
 
   console.log(`portalShare: ${pass} ✓, ${fail} ✗`);
