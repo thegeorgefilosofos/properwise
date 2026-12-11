@@ -76,6 +76,11 @@ type Listener = (p: AppPreferences) => void;
 /** Μία ανάγνωση ανά φόρτωση της σελίδας· η αποθήκευση την ενημερώνει. */
 let cached: AppPreferences | null = null;
 let inflight: Promise<AppPreferences> | null = null;
+// ΜΕΤΡΗΤΗΣ ΕΚΔΟΣΗΣ. Ανεβαίνει με κάθε αποθήκευση και κάθε αποσύνδεση: μια
+// ανάγνωση που ξεκίνησε πριν δεν γράφει ούτε την κρυφή μνήμη ούτε τον
+// λογαριασμό (appPrefsRace.test.ts).
+let version = 0;
+let watching = false;
 const listeners = new Set<Listener>();
 
 const clean = (raw: unknown): Partial<AppPreferences> => {
@@ -87,11 +92,19 @@ const clean = (raw: unknown): Partial<AppPreferences> => {
   return out;
 };
 
+/** Αδειάζει την κρυφή μνήμη (αποσύνδεση, αλλαγή λογαριασμού). */
+export function resetAccountPrefs(): void { cached = null; inflight = null; version++; }
+
 /** Οι προτιμήσεις του λογαριασμού, με την τιμή του ακινήτου ως εφεδρεία μία φορά. */
 export async function readAccountPrefs(supabase: Client, propertyId: string | null, userId?: string): Promise<AppPreferences> {
+  if (!watching) {
+    watching = true;
+    try { supabase.auth.onAuthStateChange(e => { if (e === 'SIGNED_OUT') resetAccountPrefs(); }); } catch { /* χωρίς συνδρομή, μένει η ρητή επαναφορά */ }
+  }
   if (cached) return cached;
   if (inflight) return inflight;
-  inflight = (async () => {
+  const started = version;
+  const run = (async () => {
     const { data, error } = await supabase.auth.getUser();
     // Χωρίς λογαριασμό δεν γράφεται τίποτα και δεν κρατιέται τίποτα: οι
     // προεπιλογές ισχύουν ως την επόμενη ανάγνωση, που ξαναρωτά.
@@ -101,21 +114,27 @@ export async function readAccountPrefs(supabase: Client, propertyId: string | nu
     // Πρώτη φορά: η τιμή του ακινήτου γίνεται τιμή του λογαριασμού.
     const old = propertyId ? await settings.section<Partial<AppPreferences>>(supabase, propertyId, APP_PREFERENCES_SECTION, userId) : null;
     const next = { ...DEFAULT_PREFERENCES, ...clean(old) };
-    if (old && data.user) await supabase.auth.updateUser({ data: { [ACCOUNT_PREFS_KEY]: next } });
+    if (old && data.user && version === started) await supabase.auth.updateUser({ data: { [ACCOUNT_PREFS_KEY]: next } });
     return next;
   })();
-  try { cached = await inflight; return cached; }
-  catch { return DEFAULT_PREFERENCES; }
-  finally { inflight = null; }
+  inflight = run;
+  try {
+    const got = await run;
+    // Νεότερη αποθήκευση ή αποσύνδεση στο μεταξύ: κερδίζει εκείνη.
+    if (version !== started) return cached ?? got;
+    cached = got;
+    return got;
+  } catch { return cached ?? DEFAULT_PREFERENCES; }
+  finally { if (inflight === run) inflight = null; }
 }
 
 /** Γράφει τις προτιμήσεις στον λογαριασμό και ενημερώνει όσους τις διαβάζουν. */
 export async function saveAccountPrefs(supabase: Client, next: AppPreferences): Promise<boolean> {
-  const { error } = await supabase.auth.updateUser({ data: { [ACCOUNT_PREFS_KEY]: next } });
-  if (error) return false;
+  version++;
   cached = next;
   listeners.forEach(l => l(next));
-  return true;
+  const { error } = await supabase.auth.updateUser({ data: { [ACCOUNT_PREFS_KEY]: next } });
+  return !error;
 }
 
 export function useAppPreferences(propertyId: string | null): { prefs: AppPreferences; loading: boolean } {

@@ -12,7 +12,9 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { bottomItem, ic, SCAN_ICON, MORE_ICON } from './nav'
 
-export function BottomNav({ ids, nav, label, tabName, onNav, onScan, onMore, scanLabel, moreLabel, moreBadge, moreTitle, moreOpen }: {
+export function BottomNav({ ids, nav, label, tabName, onNav, onScan, onMore, scanLabel, moreLabel, moreBadge, moreTitle, moreOpen, short }: {
+  /** Οι σύντομες ετικέτες κάτω από τα 360 («Αρχική», «Μενού»), ανά κωδικό ή `more`. */
+  short?: Record<string, string>;
   /** Οι τέσσερις καρτέλες, με τη σειρά: δύο πριν τη σάρωση, μία μετά. */
   ids: [string, string, string];
   nav: string;
@@ -35,7 +37,7 @@ export function BottomNav({ ids, nav, label, tabName, onNav, onScan, onMore, sca
       <button key={id} type="button" className={`bottom-nav-item ${on ? 'active' : ''}`} onClick={() => onNav(id)}
         aria-current={on ? 'page' : undefined}>
         {it.icon}
-        <span>{tabName(id)}</span>
+        {short?.[id] ? <><span className="bn-long">{tabName(id)}</span><span className="bn-short">{short[id]}</span></> : <span>{tabName(id)}</span>}
       </button>
     )
   }
@@ -50,10 +52,14 @@ export function BottomNav({ ids, nav, label, tabName, onNav, onScan, onMore, sca
       </button>
       {tab(ids[2])}
       <button type="button" className={`bottom-nav-item ${elsewhere ? 'active' : ''}`} onClick={onMore} data-more
-        aria-label={moreTitle} aria-expanded={moreOpen}>
+        aria-expanded={moreOpen} aria-controls="app-nav-sheet">
         {moreBadge && <span className="bottom-nav-badge" aria-hidden="true" />}
         {ic(MORE_ICON)}
-        <span aria-hidden="true">{moreLabel}</span>
+        {/* Το όνομα είναι η ορατή ετικέτα (μακριά ή σύντομη)· οι εκκρεμότητες
+            ακούγονται από τον αναγνώστη οθόνης μετά από αυτήν. */}
+        <span className={short?.more ? 'bn-long' : undefined}>{moreLabel}</span>
+        {short?.more && <span className="bn-short">{short.more}</span>}
+        {moreTitle.startsWith(moreLabel) && moreTitle.length > moreLabel.length && <span className="sr-only">{moreTitle.slice(moreLabel.length)}</span>}
       </button>
     </nav>
   )

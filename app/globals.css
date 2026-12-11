@@ -10128,6 +10128,9 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    τον αναγνώστη οθόνης (`role="img"` και `aria-label` στο PropertySwitcher). */
 .topbar-switch-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--negative); flex-shrink: 0; }
 .topbar-switch-dot.inline { display: inline-block; margin-left: 6px; vertical-align: middle; }
+/* Η κουκκίδα κάθεται στο όνομα, στη γραμμή του, όχι ανάμεσα στις δύο γραμμές. */
+.topbar-switch-namerow { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.topbar-switch-namerow .topbar-switch-name { min-width: 0; }
 .topbar-switch-footer { border-top: 1px solid var(--border-subtle); padding: 4px; }
 .topbar-switch-footer .po-menu-item { width: 100%; }
 /* Στις καρτέλες του λογαριασμού το λογότυπο κρατά τη θέση του ονόματος, μόνο
@@ -10219,11 +10222,6 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
   .app-sidebar.open { transform: translateY(0); }
-  .app-sidebar.has-bnav::before {
-    content: ''; display: block; flex-shrink: 0;
-    width: 36px; height: 4px; margin: 8px auto 4px; border-radius: 2px;
-    background: var(--border-strong);
-  }
   .app-sidebar.has-bnav .sidebar-logo,
   .app-sidebar.has-bnav .quick-add-btn,
   .app-sidebar.has-bnav .in-bnav { display: none; }
@@ -10235,16 +10233,17 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    την αναζήτηση το πλωτό κουμπί σκέπαζε την τελευταία γραμμή τους· κρύβεται όσο
    είναι ανοιχτά και γυρίζει μόλις κλείσουν. */
 :root:has(.app-sidebar.open, .topbar-switch[aria-expanded="true"], .cmdk-scrim) .pa-fab-wrap { visibility: hidden; }
-/* ΚΑΤΩ ΑΠΟ ΤΑ 360 ΜΟΝΟ ΕΙΚΟΝΙΔΙΑ. Πέντε ετικέτες των 11 δεν χωρούν στα 320
-   («Επισκόπηση» ακουμπούσε το «Ημερολόγιο») και κάτω από τα 11 δεν πάμε. Η
-   ετικέτα μένει για τον αναγνώστη οθόνης (κρύβεται μόνο οπτικά), οπότε το
-   όνομα του κουμπιού δεν αλλάζει. */
+/* ΚΑΤΩ ΑΠΟ ΤΑ 360 ΟΙ ΣΥΝΤΟΜΕΣ ΕΤΙΚΕΤΕΣ. Πέντε ετικέτες των 11 δεν χωρούσαν στα
+   320 («Επισκόπηση» ακουμπούσε το «Ημερολόγιο») και κάτω από τα 11 δεν πάμε.
+   Οι δύο μακρύτερες γίνονται «Αρχική» και «Μενού» (BottomNav.tsx, `.bn-short`),
+   στα 11, χωρίς αρνητική αραίωση. */
+.bn-short { display: none; }
 @media (max-width: 359px) {
-  .bottom-nav-item > span:not(.bottom-nav-scan-disc):not(.bottom-nav-badge) {
-    position: absolute; width: 1px; height: 1px; overflow: hidden; white-space: nowrap; clip-path: inset(50%);
-  }
-  .bottom-nav-item { min-height: 48px; justify-content: center; }
-  .bottom-nav-scan-disc { margin-top: -18px; }
+  .bottom-nav-item .bn-long { display: none; }
+  .bottom-nav-item .bn-short { display: inline; }
+  .bottom-nav-item { padding-left: 0; padding-right: 0; font-size: 11px; letter-spacing: 0; min-width: 0; }
+  /* Πλάτος ανά ετικέτα, όχι πέμπτα: το «Ημερολόγιο» θέλει 64, το «Μενού» 35. */
+  .bottom-nav-item { flex: 1 1 auto; }
 }
 /* Στην ταμπλέτα το περιεχόμενο κρατά 24 στο πλάι: η μπάρα το ίδιο, μία αριστερή άκρη. */
 @media (min-width: 641px) and (max-width: 768px) {
@@ -10263,4 +10262,40 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 @media (max-width: 480px) {
   .app-shell:has(.app-sidebar.has-bnav) .ov-head-actions { width: auto !important; margin-left: auto; }
   .app-shell:has(.app-sidebar.has-bnav) .ov-head-actions > * { flex: 0 0 auto; }
+}
+
+/* ── Το κλείσιμο του συρταριού και του φύλλου: ορατό μόνο όταν είναι συρτάρι ── */
+.sidebar-close { display: none; }
+@media (max-width: 1024px) {
+  .sidebar-close {
+    display: inline-flex; align-items: center; justify-content: center; align-self: flex-end;
+    width: 44px; height: 44px; margin: 6px 8px 0 auto; flex-shrink: 0;
+    border: none; border-radius: 50%; background: transparent; color: var(--text-secondary); cursor: pointer;
+  }
+  .sidebar-close:hover { background: var(--bg-hover); }
+  .sidebar-close:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+}
+
+/* ── Η ΣΑΡΩΣΗ ΣΤΟ ΣΚΟΥΡΟ: ΣΥΜΠΑΓΗΣ ΔΙΣΚΟΣ ───────────────────────────────────
+   Το γαλάζιο του σκούρου θέματος είναι ανοιχτό για να διαβάζεται ως κείμενο·
+   ως γέμισμα δίσκου έβγαινε ξεπλυμένο. Ο δίσκος παίρνει βαθύ μπλε από το ίδιο
+   γαλάζιο και το μελάνι της μάρκας, με λευκό εικονίδιο. */
+[data-mode="dark"] .bottom-nav-scan-disc {
+  background: color-mix(in srgb, var(--accent) 52%, var(--brand-ink));
+  color: var(--text-primary);
+}
+
+/* ── ΤΟ ΤΕΛΟΣ ΤΗΣ ΣΤΗΛΗΣ ΚΑΘΑΡΙΖΕΙ ΤΗ ΝΟΑ ΚΑΙ ΣΤΟΝ ΥΠΟΛΟΓΙΣΤΗ ────────────────
+   Στο τηλέφωνο το κάτω γέμισμα κρατά ήδη πλοήγηση και κουμπί. Στην ταμπλέτα και
+   στον υπολογιστή η στήλη τελείωνε 16 πάνω από το κουμπί και η τελευταία κάρτα
+   έμενε μισή από κάτω του: εδώ το γέμισμα είναι όλο το ύψος της Νόας και 16. */
+@media (min-width: 769px) {
+  /* ΚΑΙ ΣΕ ΗΡΕΜΙΑ (10/12/2026). Από τα 769 και πάνω η στήλη τελειώνει πάνω από
+     τη λωρίδα της Νόας: το κουμπί κάθεται στο περιθώριο κάτω από τη στήλη και
+     δεν περνά ποτέ πάνω από κάρτα («Ανεξόφλητες» στα 1440, «Δυσκολότερος
+     μήνας» στα 820). Στο τηλέφωνο η στήλη φτάνει ώς την πλοήγηση (απόφαση
+     ιδιοκτήτη 11/11/2026, scripts/e2e-noa-cover.mjs): εκεί το κάτω γέμισμα
+     καθαρίζει το κουμπί στο τέλος της κύλισης. */
+  :root:has(.pa-fab-wrap) .app-main { padding-bottom: calc(var(--fab-bottom, 24px) + var(--fab-h, 48px) + 12px); }
+  :root:has(.pa-fab-wrap) .app-content { padding-bottom: 24px; }
 }

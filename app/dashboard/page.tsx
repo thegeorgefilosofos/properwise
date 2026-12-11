@@ -191,15 +191,37 @@ export default function Dashboard() {
   // Τα ακίνητα με εκπρόθεσμη προθεσμία, για την κουκκίδα του επιλογέα.
   const [overdueIds, setOverdueIds] = useState<Set<string>>(() => new Set());
   const overdueFor = user?.id ?? null;
+  // ΤΑ ΔΕΔΟΜΕΝΑ ΤΟΥ ΚΕΛΥΦΟΥΣ ΔΕΝ ΜΕΝΟΥΝ ΟΠΩΣ ΦΟΡΤΩΣΑΝ. Ο μετρητής ανεβαίνει όταν
+  // ο χρήστης φεύγει από καρτέλα όπου αλλάζουν γεγονότα, δαπάνες, έγγραφα ή
+  // μισθωτές και μετά από κάθε σάρωση· η υπογραφή των ακινήτων αλλάζει με κάθε
+  // προσθήκη, μετονομασία ή αλλαγή κατάστασης. Και τα δύο ξαναφορτώνουν την
+  // κουκκίδα και τις λίστες της αναζήτησης.
+  const [shellNonce, setShellNonce] = useState(0);
+  const [navSeen, setNavSeen] = useState(nav);
+  if (nav !== navSeen) {
+    setNavSeen(nav);
+    if (['calendar', 'finances', 'documents', 'tenant', 'checklist', 'clients'].includes(navSeen)) setShellNonce(n => n + 1);
+  }
+  const propsSig = properties.map(p => `${p.id}:${p.name}:${readStatus(p)}`).join('|');
   useEffect(() => {
     if (!overdueFor) return;
     let live = true;
     void loadOverdueProperties(overdueFor).then(set => { if (live) setOverdueIds(set); }).catch(() => {});
     return () => { live = false; };
-  }, [overdueFor]);
+  }, [overdueFor, shellNonce, propsSig]);
   // Η ημέρα που ζήτησε η αναζήτηση στο Ημερολόγιο· σβήνει μόλις φύγει από εκεί.
-  const [calFocus, setCalFocus] = useState<string | null>(null);
+  // Ο αριθμός κάνει και τη δεύτερη επιλογή της ίδιας ημέρας νέο άνοιγμα.
+  const [calFocus, setCalFocus] = useState<{ date: string; n: number } | null>(null);
   if (calFocus && nav !== 'calendar') setCalFocus(null);
+  // ΤΟ ΦΥΛΛΟ ΠΑΙΡΝΕΙ ΤΗΝ ΕΣΤΙΑΣΗ ΚΑΙ ΤΗΝ ΕΠΙΣΤΡΕΦΕΙ. Ανοίγοντας, η εστίαση πηγαίνει
+  // στο «Κλείσιμο» του φύλλου· κλείνοντας, γυρίζει στο κουμπί που το άνοιξε
+  // («Περισσότερα» ή το χάμπουργκερ), αλλιώς ο χρήστης πληκτρολογίου χανόταν.
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const t = setTimeout(() => document.querySelector<HTMLElement>('#app-nav-sheet .sidebar-close')?.focus(), 30);
+    return () => { clearTimeout(t); if (opener && document.contains(opener)) opener.focus({ preventScroll: true }); };
+  }, [sidebarOpen]);
 
   if (loading || !user || (locale === 'en' && (!E || !EO))) return (
     // ΣΚΕΛΕΤΟΣ, ΟΧΙ ΚΥΚΛΟΣ ΠΟΥ ΓΥΡΙΖΕΙ («Πιο απλό, 3»): το σχήμα της αρχικής,
@@ -336,10 +358,12 @@ export default function Dashboard() {
     actions: CM.actionsGroup, properties: CM.propertiesGroup, tenants: CM.tenantsGroup, expenses: CM.expensesGroup,
     documents: CM.documentsGroup, deadlines: CM.deadlinesGroup, contacts: CM.contactsGroup, nav: CM.navGroup,
   };
-  const propName = (id: string | null | undefined) => properties.find(p => p.id === id)?.name ?? '';
+  const propName = (id: string) => properties.find(p => p.id === id)?.name ?? '';
   // Μετάβαση σε καρτέλα ΑΛΛΟΥ ακινήτου: πρώτα το ακίνητο, μετά η καρτέλα.
   const goProp = (pid: string | null | undefined, tab: string) => {
-    const p = properties.find(x => x.id === pid);
+    // Ακίνητο που διαγράφηκε μετά τη φόρτωση της λίστας: καμία μετάβαση.
+    const p = pid ? properties.find(x => x.id === pid) : undefined;
+    if (pid && !p) return;
     if (p && p.id !== selected?.id) switchProperty(p);
     if (p || selected) setNav(tab);
   };
@@ -378,21 +402,22 @@ export default function Dashboard() {
   // Οι λίστες της αναζήτησης. Τα ποσά και οι ημερομηνίες έρχονται από τη βάση.
   // Κάθε γραμμή κρατά μόνο τον προορισμό της (`target`): το ακίνητο που είναι
   // ανοιχτό τη στιγμή του πατήματος το ξέρει η σελίδα, όχι η λίστα.
-  const loadCmdEntities = async (): Promise<CommandItem[]> => {
+  const loadCmdEntities = async (): Promise<{ items: CommandItem[]; complete: boolean }> => {
     const d = await loadCommandEntities(user.id);
-    return [
-      ...d.tenants.map(t => ({ id: `ten-${t.id}`, label: String(t.full_name), hint: propName(t.property_id), group: G.tenants,
+    const items: CommandItem[] = [
+      ...d.tenants.map(t => ({ id: `ten-${t.id}`, label: String(t.full_name), propertyId: t.property_id, group: G.tenants,
         keywords: CMD_KW.tenant, target: { propertyId: t.property_id, tab: 'tenant' } })),
       ...d.expenses.map(x => ({ id: `exp-${x.id}`, label: `${x.store_vendor || x.description || CM.expense} · ${fe(Number(x.amount) || 0)}`,
-        hint: [x.date ? fd(x.date) : '', propName(x.property_id)].filter(Boolean).join(' · '), group: G.expenses,
+        hint: x.date ? fd(x.date) : undefined, propertyId: x.property_id, group: G.expenses,
         keywords: `${x.description || ''} dapani`, target: { propertyId: x.property_id, tab: 'finances' } })),
-      ...d.documents.map(x => ({ id: `doc-${x.id}`, label: x.title || x.file_name || CM.document, hint: propName(x.property_id), group: G.documents,
+      ...d.documents.map(x => ({ id: `doc-${x.id}`, label: x.title || x.file_name || CM.document, propertyId: x.property_id, group: G.documents,
         keywords: `${x.file_name || ''} ${x.kind || ''}`, target: { propertyId: x.property_id, tab: 'documents' } })),
-      ...d.deadlines.map(x => ({ id: `ddl-${x.id}`, label: x.title, hint: [fd(x.event_date), propName(x.property_id)].filter(Boolean).join(' · '), group: G.deadlines,
+      ...d.deadlines.map(x => ({ id: `ddl-${x.id}`, label: x.title, hint: fd(x.event_date), propertyId: x.property_id, group: G.deadlines,
         target: { propertyId: x.property_id, tab: 'calendar', date: x.event_date } })),
-      ...d.contacts.map(c => ({ id: `con-${c.id}`, label: c.full_name, hint: propName(c.property_id), group: G.contacts,
+      ...d.contacts.map(c => ({ id: `con-${c.id}`, label: c.full_name, propertyId: c.property_id, group: G.contacts,
         keywords: c.role || '', target: { propertyId: c.property_id, tab: 'documents' } })),
     ];
+    return { items, complete: d.complete };
   };
   const cmdOrder = [G.actions, G.properties, G.tenants, G.expenses, G.documents, G.deadlines, G.contacts, G.nav];
 
@@ -419,7 +444,11 @@ export default function Dashboard() {
           ούτε να ανακοινώνεται. Ο δρόμος του πληκτρολογίου είναι το Escape, που
           μέχρι τώρα δεν υπήρχε καθόλου. */}
       <div aria-hidden className={`app-scrim ${sidebarOpen?'open':''}`} onClick={()=>setSidebarOpen(false)}/>
-      <aside className={`app-sidebar ${sidebarOpen?'open':''}${selected ? ' has-bnav' : ''}`}>
+      <aside id="app-nav-sheet" className={`app-sidebar ${sidebarOpen?'open':''}${selected ? ' has-bnav' : ''}`}>
+        {/* Ορατό κλείσιμο του συρταριού και του φύλλου (≤1024, globals.css). */}
+        <button type="button" className="sidebar-close" onClick={()=>setSidebarOpen(false)} aria-label={E ? E.closeMenu : 'Κλείσιμο μενού'}>
+          <svg aria-hidden="true" width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
         {/* ΤΟ ΛΟΓΟΤΥΠΟ ΕΙΝΑΙ ΞΑΝΑ ΠΟΡΤΑ ΚΑΙ ΤΩΡΑ ΔΕΝ ΕΙΝΑΙ Η ΜΟΝΗ.
             Είχε γίνει απλό σήμα επειδή ως μοναδικός δρόμος προς την Επισκόπηση
             δεν μπορούσε να πει «είσαι ήδη εδώ»: πλοήγηση χωρίς κατάσταση. Το
@@ -580,7 +609,7 @@ export default function Dashboard() {
               χάμπουργκερ κρύβεται (globals.css, `.has-bnav`). */}
           {/* ΤΡΕΙΣ ΚΑΤΑΣΤΑΣΕΙΣ, ΟΧΙ ΔΥΟ: όταν η ανάγνωση της Απογραφής αποτύχει, η
               κουκκίδα μένει και το μήνυμα λέει τι δεν έγινε. */}
-          <button className="nav-toggle" onClick={()=>setSidebarOpen(v=>!v)}
+          <button className="nav-toggle" onClick={()=>setSidebarOpen(v=>!v)} aria-controls="app-nav-sheet" aria-expanded={sidebarOpen}
             aria-label={menuLabel}
             title={pendingUnknown ? (E ? E.pendingUnknownTitle : 'Οι εκκρεμότητες δεν ελέγχθηκαν. Ανανεώστε τη σελίδα.') : undefined}
             style={{ position: 'relative' }}>
@@ -610,12 +639,23 @@ export default function Dashboard() {
                         ουδέτερη ώσπου να την πλησιάσεις (`.po-menu-danger`) και
                         ζητά πάντα επιβεβαίωση (useDashboard, confirmDialog). */}
                     <div className="po-menu-label" id="sw-status-head">{E ? E.statusHead : 'Κατάσταση'}</div>
-                    <div role="radiogroup" aria-labelledby="sw-status-head">
+                    {/* Τα βελάκια κινούνται μέσα στην ομάδα, όπως σε κάθε ομάδα επιλογών· το Tab
+                        μπαίνει στην επιλεγμένη και βγαίνει από την ομάδα. */}
+                    <div role="radiogroup" aria-labelledby="sw-status-head" onKeyDown={e => {
+                      if (!['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
+                      const radios = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+                      const at = radios.indexOf(document.activeElement as HTMLButtonElement);
+                      if (at < 0) return;
+                      e.preventDefault();
+                      const n = radios.length;
+                      const to = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : (at + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1) + n) % n;
+                      radios[to].focus();
+                    }}>
                       {STATUSES.map(({ key: k, label: v, note }) => {
                         const active = readStatus(selected)===k;
                         const sub = E ? E.statusNote[k] : note;
                         return (
-                          <button type="button" className="po-menu-item" key={k} role="radio" aria-checked={active} onClick={()=>{ close(); if (!active) void updateStatus(k); }}>
+                          <button type="button" className="po-menu-item" key={k} role="radio" aria-checked={active} tabIndex={active ? 0 : -1} onClick={()=>{ close(); if (!active) void updateStatus(k); }}>
                             <span style={{flex:1,minWidth:0}}>
                               <span style={{display:'block'}}>{E ? E.status[k][0] : v}</span>
                               {sub && <span className="po-menu-note">{sub}</span>}
@@ -771,7 +811,7 @@ export default function Dashboard() {
                 onOpenProperty={(id,t)=>{ const p=properties.find(x=>x.id===id); if(p){ setSelected(p); setNav(t); } }}
                 onEditProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setEditFocus('owner_afm'); setEditProperty(p); } }}/>}
               {nav==='finances'  && <TabFinances key={selected.id} propertyId={selected.id} userId={user.id} propertyName={selected.name} properties={financeProperties} profileType={effProfileType} legalForm={taxForm} onScan={openScan} onNewExpense={()=>setManualExpense(n=>n+1)} openAddNonce={manualExpense} handledAddNonce={handledExpense} onAddHandled={setHandledExpense} />}
-              {nav==='calendar'  && <Fragment key={calFocus ?? 'cal'}><TabCalendar key={selected.id} focusDate={calFocus ?? undefined} propertyId={selected.id} userId={user.id} openTasks={checklistAlerts} onOpenTasks={()=>setNav('checklist')}/></Fragment>}
+              {nav==='calendar'  && <Fragment key={calFocus ? `${calFocus.date}:${calFocus.n}` : 'cal'}><TabCalendar key={selected.id} focusDate={calFocus?.date} propertyId={selected.id} userId={user.id} openTasks={checklistAlerts} onOpenTasks={()=>setNav('checklist')}/></Fragment>}
               {/* ═══ Η ΒΡΑΧΥΧΡΟΝΙΑ ΣΤΕΚΕΤΑΙ ΜΟΝΗ ΤΗΣ ═══════════════════════════
                   Ζούσε μέσα στην καρτέλα «Πελάτης», που απαιτεί πακέτο
                   Επαγγελματία. Ο ιδιώτης με ακίνητο σε Airbnb δεν έφτανε ΠΟΤΕ
@@ -909,7 +949,8 @@ export default function Dashboard() {
           onNav={(id)=>{ setSidebarOpen(false); setNav(id); }} onScan={openScan} onMore={()=>setSidebarOpen(v=>!v)}
           scanLabel={E ? E.scanShort : 'Σάρωση'} moreLabel={E ? E.more : 'Περισσότερα'}
           moreTitle={E ? E.moreTitle(menuLabel) : menuLabel.replace(/^Μενού/, 'Περισσότερα')}
-          moreBadge={pendingCount > 0 || pendingUnknown} moreOpen={sidebarOpen} />
+          moreBadge={pendingCount > 0 || pendingUnknown} moreOpen={sidebarOpen}
+          short={E ? E.bnShort : { overview: 'Αρχική', more: 'Μενού' }} />
       )}
 
       {/* Η μηνιαία παρότρυνση για γνώμη δεν αιωρείται πια εδώ πάνω από το
@@ -962,8 +1003,9 @@ export default function Dashboard() {
           υπάρξει ακίνητο, στο μπλοκ από πάνω. */}
 
       <CommandPalette open={cmdkOpen} onClose={()=>setCmdkOpen(false)} items={cmdItems} load={loadCmdEntities}
+        loadKey={`${shellNonce}|${propsSig}`} propertyName={propName}
         order={cmdOrder} emptyGroups={[G.actions]}
-        onTarget={(t)=>{ if (t.date) setCalFocus(t.date); goProp(t.propertyId, t.tab); }} />
+        onTarget={(t)=>{ if (t.date) { const date = t.date; setCalFocus(c => ({ date, n: (c?.n ?? 0) + 1 })); } goProp(t.propertyId, t.tab); }} />
 
       {/* Η ΣΑΡΩΣΗ ΗΤΑΝ ΤΟ ΤΕΛΕΥΤΑΙΟ ΧΕΙΡΟΓΡΑΦΟ ΠΑΡΑΘΥΡΟ ΤΗΣ ΣΕΛΙΔΑΣ.
           Είχε ωμό `rgba(0,0,0,0.32)` για φόντο — πιο ανοιχτό από το T.scrim
@@ -998,7 +1040,7 @@ export default function Dashboard() {
           onManual={()=>{ closeQuickAdd(); setNav('finances'); setManualExpense(n=>n+1); }}
           onOpenAccounting={()=>{ closeQuickAdd(); setNav('accounting'); }}
           onBulkImport={(file, fromScan)=>{ closeQuickAdd(); setScanBackFile(null); openMyaade(file, fromScan ?? null); }}
-          onSaved={async()=>{await fetchProperties(user.id);}}/>}
+          onSaved={async()=>{ setShellNonce(n => n + 1); await fetchProperties(user.id);}}/>}
       </Modal>
 
       {/* ΤΟ ΠΑΡΑΔΕΙΓΜΑ ΔΕΝ ΓΡΑΦΕΙ ΤΙΠΟΤΑ. Ήταν ακίνητο μέσα στον λογαριασμό, με

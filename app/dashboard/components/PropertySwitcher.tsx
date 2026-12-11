@@ -176,14 +176,16 @@ export default function PropertySwitcher({ items, activeId, onSelect, onAdd, can
       ) : (
       <button ref={btnRef} type="button" className="topbar-switch"
         onClick={() => (open ? closePanel(false) : openPanel())}
-        aria-haspopup="listbox" aria-expanded={open}
+        aria-haspopup="dialog" aria-expanded={open}
         title={E ? (items.length > 1 ? E.switcher.change : E.switcher.properties) : items.length > 1 ? 'Αλλαγή ακινήτου' : 'Ακίνητα'}>
         <span className="topbar-switch-face">
           <span className="topbar-switch-text">
-            <span className="topbar-switch-name po-elide">{active?.name || (E ? E.noPropertyYet : 'Κανένα ακίνητο ακόμη')}</span>
+            <span className="topbar-switch-namerow">
+              <span className="topbar-switch-name po-elide">{active?.name || (E ? E.noPropertyYet : 'Κανένα ακίνητο ακόμη')}</span>
+              {items.some(i => i.alert) && <span className="topbar-switch-dot" role="img" aria-label={alertLabel || 'Εκπρόθεσμα'} />}
+            </span>
             {subtitle && <span className="topbar-switch-sub po-elide">{subtitle}</span>}
           </span>
-          {items.some(i => i.alert) && <span className="topbar-switch-dot" role="img" aria-label={alertLabel || 'Εκπρόθεσμα'} />}
           <svg className="topbar-switch-caret" width={14} height={14} viewBox="0 0 24 24" fill="none"
             stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="m6 9 6 6 6-6" />
@@ -193,7 +195,7 @@ export default function PropertySwitcher({ items, activeId, onSelect, onAdd, can
       )}
 
       {open && (
-        <div style={panel} onKeyDown={onKeyDown}>
+        <div style={panel} onKeyDown={onKeyDown} role="dialog" aria-label={E ? E.switcher.properties : 'Ακίνητα'}>
           {searchable && (
             <div style={{ padding: 8, borderBottom: '1px solid var(--border-subtle)' }}>
               <input ref={inputRef} value={q} onChange={e => { setQ(e.target.value); setCursor(0); }}

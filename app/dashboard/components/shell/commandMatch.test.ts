@@ -1,0 +1,29 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// Η ΑΝΑΖΗΤΗΣΗ (⌘K) ΔΙΑΒΑΖΕΙ GREEKLISH ΟΠΩΣ ΤΟ ΓΡΑΦΕΙ Ο ΙΔΙΟΚΤΗΤΗΣ
+// ─────────────────────────────────────────────────────────────────────────
+// Λίγα ψευδώνυμα (enfia, e9) δεν αρκούν: «papad» για τον Παπαδόπουλο,
+// «kwstas» και «kostas» για τον Κώστα, «deh» για τη ΔΕΗ. Αναζήτηση και
+// κείμενο περνούν από την ίδια μεταγραφή (shell/commandMatch.ts).
+// ═══════════════════════════════════════════════════════════════════════════
+import { queryAlternatives, matchScore } from './commandMatch'
+
+let passed = 0, failed = 0
+const ok = (name: string, cond: boolean) => { if (cond) passed++; else { failed++; console.log('  ✗ ' + name) } }
+const hits = (q: string, label: string, hint = '') => matchScore({ label, hint }, queryAlternatives(q)) > 0
+
+ok('papad → Παπαδόπουλος', hits('papad', 'Γιώργος Παπαδόπουλος'))
+ok('kwstas → Κώστας', hits('kwstas', 'Κώστας Νικολάου'))
+ok('kostas → Κώστας', hits('kostas', 'Κώστας Νικολάου'))
+ok('deh → ΔΕΗ', hits('deh', 'ΔΕΗ · 84,20€'))
+ok('enfia → ΕΝΦΙΑ', hits('enfia', 'ΕΝΦΙΑ, δόση'))
+ok('e9 → Ε9', hits('e9', 'Μαζική καταχώρηση από Ε9 ή ΕΝΦΙΑ'))
+ok('misthoma → μίσθωμα', hits('misthoma', 'Μίσθωμα Δεκεμβρίου'))
+ok('enoikio → ενοίκιο', hits('enoikio', 'Είσπραξη ενοικίου'))
+ok('ελληνικά χωρίς τόνους → με τόνους', hits('δαπανη', 'Νέα δαπάνη'))
+ok('αρχή λέξης, όχι μέση: «δε» δεν βρίσκει «ιδεώδες»', !hits('δε', 'ιδεώδες'))
+ok('όλες οι λέξεις πρέπει να ταιριάζουν', !hits('papad nikol', 'Γιώργος Παπαδόπουλος'))
+ok('η υπόδειξη μετρά λιγότερο από τον τίτλο',
+  matchScore({ label: 'ΔΕΗ', hint: 'Ακίνητο 1' }, queryAlternatives('deh')) > matchScore({ label: 'Ρεύμα', hint: 'ΔΕΗ' }, queryAlternatives('deh')))
+
+console.log(`shell/commandMatch: ${passed} ✓ · ${failed} ✗`)
+if (failed) process.exit(1)

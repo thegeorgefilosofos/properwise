@@ -21,11 +21,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { T } from '@/components/Theme';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { Dictation } from '@/components/dictation/MicButton';
+import { queryAlternatives, matchScore } from './shell/commandMatch';
 
 export interface CommandItem {
   id: string;
   label: string;
-  hint?: string;       // δευτερεύον κείμενο δεξιά (το ακίνητο, η ημερομηνία)
+  hint?: string;       // δευτερεύον κείμενο δεξιά (η ημερομηνία, η κατάσταση)
+  /** Το ακίνητο της γραμμής: το όνομά του μπαίνει στην υπόδειξη τη στιγμή που
+   *  ζωγραφίζεται, ώστε μια μετονομασία να φαίνεται χωρίς νέα φόρτωση. */
+  propertyId?: string | null;
   group?: string;      // η ομάδα όπου εμφανίζεται (βλ. `order`)
   icon?: React.ReactNode;
   keywords?: string;   // επιπλέον όροι αναζήτησης (π.χ. λατινικά)
@@ -38,37 +42,7 @@ export interface CommandItem {
 }
 export interface CommandTarget { propertyId: string | null; tab: string; date?: string }
 
-// Χωρίς τόνους, πεζά, με το τελικό σίγμα ίσο με το μεσαίο.
-const norm = (s: string) =>
-  s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ς/g, 'σ');
-const words = (s: string) => norm(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-
-// Λέξεις που ο ιδιοκτήτης γράφει με λατινικά. Η μισή λέξη αρκεί («enf»).
-const ALIASES: Record<string, string> = {
-  enfia: 'ενφια', e9: 'ε9', misthoma: 'μισθωμα', misthomata: 'μισθωματα',
-  enoikio: 'ενοικιο', enoikia: 'ενοικια', enoikiastis: 'ενοικιαστ', dapani: 'δαπαν',
-  dapanes: 'δαπανεσ', logistis: 'λογιστ', deh: 'δεη', eydap: 'ευδαπ',
-};
-
-/** Η αναζήτηση γίνεται λίστα εναλλακτικών ανά λέξη: η ίδια και ό,τι σημαίνει στα ελληνικά. */
-export function queryAlternatives(q: string): string[][] {
-  return words(q).map(t => {
-    const alts = [t];
-    if (t.length >= 2) for (const [k, v] of Object.entries(ALIASES)) if (k.startsWith(t)) alts.push(v);
-    return alts;
-  });
-}
-
-/** 2: όλες οι λέξεις στον τίτλο · 1: κάποια μόνο στα δευτερεύοντα · 0: δεν ταιριάζει. */
-export function matchScore(it: Pick<CommandItem, 'label' | 'hint' | 'keywords'>, q: string[][]): number {
-  if (!q.length) return 0;
-  const head = words(it.label);
-  const rest = words(`${it.hint || ''} ${it.keywords || ''}`);
-  const hit = (hay: string[], alts: string[]) => alts.some(a => hay.some(h => h.startsWith(a)));
-  if (q.every(alts => hit(head, alts))) return 2;
-  if (q.every(alts => hit(head, alts) || hit(rest, alts))) return 1;
-  return 0;
-}
+// Το ταίριασμα (αρχή λέξης, χωρίς τόνους, greeklish) ζει στο shell/commandMatch.ts.
 
 const RECENT_KEY = 'po_cmdk_recent';
 const RECENT_MAX = 3;    // πρόσφατες: το πολύ 3
@@ -85,12 +59,16 @@ function pushRecent(id: string) {
   } catch { /* ιδιωτική περιήγηση */ }
 }
 
-export function CommandPalette({ open, onClose, items, load, order = [], emptyGroups = [], onTarget }: {
+export function CommandPalette({ open, onClose, items, load, loadKey = '', propertyName, order = [], emptyGroups = [], onTarget }: {
   open: boolean; onClose: () => void; items: CommandItem[];
+  /** Οταν αλλάζει (σάρωση, νέα δαπάνη, αλλαγή ακινήτων), οι λίστες ξαναφορτώνουν στο επόμενο άνοιγμα. */
+  loadKey?: string;
+  /** Το τρέχον όνομα ενός ακινήτου, για την υπόδειξη κάθε γραμμής. */
+  propertyName?: (id: string) => string;
   /** Η μετάβαση σε προορισμό (`target`) μιας γραμμής. */
   onTarget?: (t: CommandTarget) => void;
   /** Οι λίστες που φορτώνουν στο πρώτο άνοιγμα (μισθωτές, δαπάνες, έγγραφα…). */
-  load?: () => Promise<CommandItem[]>;
+  load?: () => Promise<{ items: CommandItem[]; complete: boolean }>;
   /** Η σειρά των ομάδων. Ομάδα που δεν αναφέρεται πηγαίνει στο τέλος. */
   order?: string[];
   /** Οι ομάδες που φαίνονται και χωρίς αναζήτηση (κάτω από τα πρόσφατα). */
@@ -106,7 +84,14 @@ export function CommandPalette({ open, onClose, items, load, order = [], emptyGr
   const listRef = useRef<HTMLDivElement>(null);
   const asked = useRef(false);
 
-  const all = useMemo(() => (loaded ? [...items, ...loaded] : items), [items, loaded]);
+  // Η υπόδειξη με το ΤΡΕΧΟΝ όνομα του ακινήτου, την ώρα της απόδοσης.
+  const withHint = (it: CommandItem): CommandItem => {
+    const pn = it.propertyId && propertyName ? propertyName(it.propertyId) : '';
+    return pn ? { ...it, hint: [it.hint, pn].filter(Boolean).join(' · ') } : it;
+  };
+  const all = useMemo(() => (loaded ? [...items, ...loaded] : items).map(withHint),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [items, loaded, propertyName]);
   // Οι δύο λίστες ομάδων ως κλειδιά: νέος πίνακας σε κάθε απόδοση δεν σημαίνει νέα σειρά.
   const orderKey = order.join('\u0001');
   const emptyKey = emptyGroups.join('\u0001');
@@ -149,13 +134,20 @@ export function CommandPalette({ open, onClose, items, load, order = [], emptyGr
     setOpenSeen(open);
     if (open) { setQ(''); setActive(0); setRecentIds(loadRecent()); }
   }
-  // Οι λίστες ζητούνται μία φορά, στο πρώτο άνοιγμα.
+  // Οι λίστες ζητούνται στο πρώτο άνοιγμα και ξανά όταν αλλάξει το `loadKey`.
+  // Μια αποτυχημένη ή μισή φόρτωση ξαναδοκιμάζεται στο επόμενο άνοιγμα.
+  const [keySeen, setKeySeen] = useState(loadKey);
+  if (loadKey !== keySeen) { setKeySeen(loadKey); setLoaded(null); }
+  useEffect(() => { asked.current = false; }, [loadKey]);
   useEffect(() => {
     if (!open || !load || asked.current) return;
     asked.current = true;
     setLoading(true);
-    load().then(setLoaded).catch(() => setLoaded([])).finally(() => setLoading(false));
-  }, [open, load]);
+    load()
+      .then(r => { setLoaded(r.items); if (!r.complete) asked.current = false; })
+      .catch(() => { asked.current = false; })
+      .finally(() => setLoading(false));
+  }, [open, load, loadKey]);
   // Το focus είναι παρενέργεια στο DOM, όχι κατάσταση: μένει σε effect.
   useEffect(() => { if (open) { const t = setTimeout(() => inputRef.current?.focus(), 20); return () => clearTimeout(t); } }, [open]);
   const [lastQ, setLastQ] = useState(q);

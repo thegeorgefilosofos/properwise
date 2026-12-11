@@ -241,6 +241,16 @@ export async function ledgerOfUser<T = LedgerRowWithProperty>(
 }
 
 /**
+ * Οι πιο πρόσφατες δαπάνες ΟΛΩΝ των ακινήτων ενός χρήστη, νεότερη πρώτη και
+ * με όριο: η αναζήτηση (⌘K) δεν είναι καθολικό, ό,τι δεν χωρά ζει στις Δαπάνες.
+ */
+export async function recentOfUserWithError<T = LedgerRowWithProperty>(
+  db: Db, userId: string, from: string, columns: string, limit = 500,
+): Promise<ReadResult<T>> {
+  return read<T>(scoped(db, columns).eq('user_id', userId).gte('date', from).order('date', { ascending: false }).limit(limit));
+}
+
+/**
  * Το ίδιο, με το σφάλμα ορατό και σε σελίδες: για την εβδομαδιαία σύνοψη
  * (lib/digest/weeklyLoad.ts), όπου μια αποτυχία δεν πρέπει να γίνει «καμία
  * δαπάνη χωρίς κατηγορία» σε email που λέει πόσα βήματα μένουν.

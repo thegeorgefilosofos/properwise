@@ -142,6 +142,9 @@ export const SHELL_EN = {
   accountTitle: 'Account and settings',
   signOut: 'Log out',
   menu: 'Menu',
+  closeMenu: 'Close menu',
+  /** Οι σύντομες ετικέτες της κάτω μπάρας κάτω από τα 360. */
+  bnShort: { overview: 'Home', more: 'Menu' } as Record<string, string>,
   menuUnknown: 'Menu, to-dos could not be checked: reload the page',
   menuPending: (n: number) => `Menu, ${n} ${n === 1 ? 'to-do' : 'to-dos'}`,
   pendingUnknownTitle: 'To-dos could not be checked. Reload the page.',
@@ -253,8 +256,8 @@ export const SHELL_EN = {
     newExpense: 'New expense',
     bulk: 'Add many from form E9 or ENFIA',
     sendAccountant: 'Send to the accountant',
-    themeDark: 'Theme: dark',
-    themeLight: 'Theme: light',
+    themeDark: 'Switch to dark theme',
+    themeLight: 'Switch to light theme',
     /** Ονομα για δαπάνη ή έγγραφο χωρίς τίτλο. */
     expense: 'Expense',
     document: 'Document',
