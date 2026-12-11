@@ -55,6 +55,14 @@ export const MUTATIONS = {
     { add: 'lib/mydata/__mut_rpc__.ts', content: "export const save = (db: any, key: string) => db.rpc('mydata_save', { p_key: key })\n" },
     { add: 'supabase/migrations/29991231235959_mut_mydata_key.sql', content: "create or replace function public.mydata_key_store(p_accountant uuid, p_user_id text, p_key text)\nreturns void language sql as $$ select 1 $$;\n" },
     { add: 'supabase/migrations/29991231235958_mut_mydata_cron.sql', content: "select cron.schedule('mydata-sync-nightly', '17 1 * * *', format($cron$ select net.http_post(url := %L) $cron$, 'https://x/functions/v1/mydata-sync'));\n" },
+    // Απόφαση ιδιοκτήτη 11/12/2026: ΕΝΑΣ προγραμματισμένος δρόμος. Ο,τι άλλο κοκκινίζει:
+    // cron που αντλεί για λογιστή, δεύτερη «auto», cron που διαβάζει κλειδιά,
+    // επιλογή που πιάνει άδεια μέσω λογιστή ή χωρίς νέα αποδοχή, κλειδί για άλλον.
+    { add: 'supabase/migrations/29991231235950_mut_mydata_cron_sync.sql', content: "select cron.schedule('mydata-sync-hourly', '7 * * * *', format($cron$ select net.http_post(url := %L, body := '{\"action\":\"sync\"}'::jsonb) $cron$, 'https://x/functions/v1/mydata-sync'));\n" },
+    { add: 'supabase/migrations/29991231235949_mut_mydata_cron_twice.sql', content: "select cron.schedule('mydata-auto-twice', '33 14 * * *', format($cron$ select net.http_post(url := %L, body := '{\"action\":\"auto\"}'::jsonb) $cron$, 'https://x/functions/v1/mydata-sync'));\n" },
+    { add: 'supabase/migrations/29991231235948_mut_mydata_cron_keys.sql', content: "select cron.schedule('mydata-key-peek', '9 3 * * *', $cron$ select public.mydata_key_get(user_id) from private.mydata_keys $cron$);\n" },
+    { add: 'supabase/migrations/29991231235947_mut_mydata_pick_all.sql', content: "create or replace function public.mydata_auto_pick()\nreturns uuid language plpgsql security definer set search_path = '' as $$\ndeclare v uuid;\nbegin\n  select c.client_id into v from public.mydata_consents c where c.revoked_at is null limit 1;\n  return v;\nend $$;\nrevoke all on function public.mydata_auto_pick() from public, anon, authenticated;\ngrant execute on function public.mydata_auto_pick() to service_role;\n" },
+    { file: 'supabase/functions/mydata-sync/index.ts', from: '        creds: (picked) => storedCreds(picked),\n', to: '        creds: () => storedCreds(String(body.clientId)),\n' },
     // Ε2β (7/12/2026): το κλειδί μόνο στο Vault, μόνο από τον ρόλο υπηρεσίας.
     { add: 'supabase/migrations/29991231235957_mut_mydata_grant.sql', content: "grant execute on function public.mydata_key_get(uuid) to authenticated;\n" },
     { add: 'supabase/migrations/29991231235956_mut_mydata_plain.sql', content: "create table if not exists private.mydata_plain (\n  user_id uuid primary key,\n  subscription_key text not null\n);\n" },

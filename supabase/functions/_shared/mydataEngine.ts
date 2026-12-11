@@ -188,6 +188,10 @@ export interface EngineDeps {
   rand?: () => number
   /** Για δοκιμές: λίστα «δεν αφορά ακίνητα» άλλη από του αποθετηρίου. */
   classifyRules?: ClassifyRules
+  /** Σελίδες ανά πελάτη σε αυτό το τρέξιμο (αυτόματη άντληση: λιγότερες, mydataAuto.ts). */
+  maxPages?: number
+  /** Απόσταση ανάμεσα σε δύο αιτήματα (αυτόματη άντληση: μεγαλύτερη). */
+  gapMs?: number
 }
 
 /** Πόσες προσπάθειες για 429 / 5xx / κενό σώμα / δίκτυο. */
@@ -316,10 +320,10 @@ export async function runClient(d: EngineDeps, accountantId: string, clientId: s
         const history = d.store.providerStats ? await d.store.providerStats(lease, t.consentId) : {}
         const rules = d.classifyRules?.registry ? d.classifyRules : { ...d.classifyRules, registry: registryWith(verified) }
         for (let page = 0; ; page++) {
-          if (page >= MAX_PAGES || Date.now() > d.deadline - RESERVE_MS) { more = true; out.partial = true; break }
+          if (page >= (d.maxPages ?? MAX_PAGES) || Date.now() > d.deadline - RESERVE_MS) { more = true; out.partial = true; break }
           // Η ΣΥΝΑΙΝΕΣΗ, ΠΡΙΝ ΑΠΟ ΚΑΘΕ ΣΕΛΙΔΑ.
           if (!await d.store.consentLive(t.consentId, lease)) { error = 'not_linked'; break }
-          const wait = lastRequest + GAP_MS - Date.now()
+          const wait = lastRequest + (d.gapMs ?? GAP_MS) - Date.now()
           if (wait > 0) await d.sleep(wait)
           lastRequest = Date.now()
           const url = requestDocsUrl(d.base, {

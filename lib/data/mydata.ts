@@ -124,6 +124,13 @@ export interface MyConsent {
   lastManualAt?: string | null;
   /** Η τελευταία άντληση άφησε σελίδες: η επόμενη «Άντληση από myDATA» συνεχίζει αμέσως. */
   more?: boolean;
+  /** Η άδεια καλύπτει την καθημερινή αυτόματη άντληση (κείμενο 2026-12-11, 20261211100000). */
+  auto?: boolean;
+  /** Πώς έγινε η τελευταία επιτυχής άντληση. */
+  lastKind?: 'manual' | 'auto' | null;
+  lastAutoAt?: string | null;
+  /** Η ΑΑΔΕ απέρριψε το φυλαγμένο κλειδί μετά την τελευταία φύλαξη (σβήστηκε). */
+  keyRejectedAt?: string | null;
 }
 
 export async function myConsent(db: Db): Promise<{ data: MyConsent | null; error: DbError | null }> {

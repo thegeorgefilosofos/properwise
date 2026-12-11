@@ -314,6 +314,14 @@ if ! msout=$($PSQL -d posdb -f "$ROOT/scripts/db/mydata-self-probe.sql" 2>&1); t
   exit 1
 fi
 probes=$((probes + $(echo "$msout" | grep -c 'probe:' || true)))
+# Η καθημερινή αυτόματη άντληση myDATA (απόφαση ιδιοκτήτη 11/12/2026): ποιος
+# επιλέγεται, νέα αποδοχή, μίσθωση «auto», αρχείο εκτελέσεων και υγεία.
+if ! maout=$($PSQL -d posdb -f "$ROOT/scripts/db/mydata-auto-probe.sql" 2>&1); then
+  echo "🔴 Η αυτόματη άντληση myDATA δεν κρατά όσα υπόσχεται:"
+  echo "$maout" | grep -m3 -E 'ERROR|ΑΝΟΙΧΤΗ ΠΟΡΤΑ|ΕΠΙΛΟΓΗ|ΣΥΝΑΙΝΕΣΗ|ΛΟΓΙΣΤΗΣ|ΚΛΕΙΔΙ|ΑΡΧΗ|ΑΡΧΕΙΟ|ΟΘΟΝΗ|ΚΟΥΜΠΙ|ΥΓΕΙΑ' | sed 's/^/    /'
+  exit 1
+fi
+probes=$((probes + $(echo "$maout" | grep -c 'probe:' || true)))
 # Το όριο του «Ελέγχου σύνδεσης» myDATA (20261208100000): 5 την ώρα, 3 ονόματα το
 # εικοσιτετράωρο, ανά χρήστη, μόνο ρόλος υπηρεσίας, καθαρισμός στις 48 ώρες.
 if ! mgout=$($PSQL -d posdb -f "$ROOT/scripts/db/mydata-test-gate-probe.sql" 2>&1); then

@@ -6,7 +6,7 @@
 // ζει στο ../_shared/mydata.ts (ανάγνωση, αντιστοίχιση, σφάλματα) και στο
 // ../_shared/mydataEngine.ts (σειρά βημάτων), δοκιμασμένα χωρίς δίκτυο.
 //
-// Τρεις ενέργειες (body.action):
+// Τέσσερις ενέργειες (body.action):
 //   sync   λογιστής (JWT)  «Άντληση» για ΕΝΑΝ πελάτη (`clientId`):
 //                           user id και κλειδί στο σώμα της κλήσης
 //   self   ιδιοκτήτης (JWT) «Άντληση από myDATA» τα ΔΙΚΑ του, με το ΔΙΚΟ του κλειδί (7/12/2026).
@@ -19,6 +19,11 @@
 //                           Απαντά μόνο ok ή κωδικό (auth / rate / down).
 //                           Δικό μας όριο (8/12/2026): ανά χρήστη, με `rate_local` και
 //                           ώρα· μετρά και η αποτυχημένη δοκιμή (mydataKeys.ts).
+//   auto   pg_cron (x-cron-secret) Η ΚΑΘΗΜΕΡΙΝΗ αυτόματη άντληση (απόφαση ιδιοκτήτη
+//                           11/12/2026), 04:00–05:59 Αθήνας. Η βάση δίνει έναν
+//                           χρήστη τη φορά (`mydata_auto_pick`: μόνο «Μόνος μου»,
+//                           με κλειδί και νέα αποδοχή)· το κλειδί διαβάζεται μόνο
+//                           γι' αυτόν. Ο βρόχος: ../_shared/mydataAuto.ts.
 //
 // ΑΝΑ ΠΕΛΑΤΗ (ιδιοκτήτης 24/11/2026): «Όχι όλων των πελατών, ξεχωριστά του
 // κάθε πελάτη». Καμία κλήση «για όλους». Ο πελάτης ελέγχεται εδώ (δικός του,
@@ -29,7 +34,9 @@
 // κλειδί φυλάσσεται ΚΡΥΠΤΟΓΡΑΦΗΜΕΝΟ στο Vault (20261207130000), μόνο αφού το
 // δεχτεί η ΑΑΔΕ. Το διαβάζει ΜΟΝΟ αυτή η συνάρτηση (ρόλος υπηρεσίας).
 // Ποτέ σε logs, Sentry, απαντήσεις ή στον φυλλομετρητή. Η άντληση γίνεται
-// ΜΟΝΟ όταν την ξεκινά ο χρήστης: κανένα cron, καμία νυχτερινή. Πηγή για
+// όταν την ξεκινά ο χρήστης ΚΑΙ, για τον δρόμο «Μόνος μου» μόνο, μία φορά την
+// ημέρα από τη μία εργασία `mydata-auto-daily` (απόφαση ιδιοκτήτη 11/12/2026,
+// 20261211100000). Μέσω λογιστή: κανένα cron. Πηγή για
 // τον τρόπο: ΑΑΔΕ, FAQ «Εξουσιοδοτήσεις» (22/02/2023) ερ. 9-10, `entityVatNumber`
 // από εξουσιοδοτημένο λογιστή, με το δικό του κλειδί.
 //
@@ -51,11 +58,14 @@ import { reportEdgeError } from '../_shared/report.ts'
 import { mydataBase, PARSER_VERSION, probeUrl, aadeHeaders, athensIso } from '../_shared/mydata.ts'
 import { runClient, clientCanFetch, CLIENT_RE, type Store, type EngineDeps, type Credentials, type RunResult } from '../_shared/mydataEngine.ts'
 import { credsFromBody, afterRun, probeVerdict, testNameHash, gateVerdict, TEST_MAX_PER_HOUR, TEST_MAX_NAMES_PER_DAY } from '../_shared/mydataKeys.ts'
+import { runAuto, inAutoWindow, AUTO_MAX_PAGES, AUTO_PAGE_GAP_MS } from '../_shared/mydataAuto.ts'
+import { authorizeCron, cronDenial } from '../_shared/auth.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SERVICE_KEY  = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 const ANON_KEY     = Deno.env.get('SUPABASE_ANON_KEY')!
 const ENABLED      = Deno.env.get('MYDATA_SYNC_ENABLED') === '1'
+const CRON_SECRET  = Deno.env.get('MYDATA_CRON_SECRET') || ''
 const BASE         = mydataBase(Deno.env.get('MYDATA_ENV'), Deno.env.get('MYDATA_FAKE_URL'))
 
 /** Πόσο τρέχει μια κλήση. Το όριο των συναρτήσεων άκρου είναι 150″. */
@@ -65,7 +75,7 @@ const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: 
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-region',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-region, x-cron-secret',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 const json = (body: unknown, status = 200) =>
@@ -148,6 +158,29 @@ const selfStore: Store = {
   },
 }
 
+/**
+ * Η βάση για την ΚΑΘΗΜΕΡΙΝΗ αυτόματη άντληση (11/12/2026). Ιδια με τη
+ * `selfStore`, με αρχή `mydata_auto_begin` (μίσθωση `auto`, χωρίς πρόσωπο, δεν
+ * τρώει το όριο του κουμπιού) και στόχους με είδος `auto`.
+ */
+const autoStore: Store = {
+  ...store,
+  async begin(_accountantId, clientId) {
+    const { data, error } = await admin.rpc('mydata_auto_begin', { p_user: clientId })
+    if (error) throw new Error('db_begin')
+    return data as Awaited<ReturnType<Store['begin']>>
+  },
+  async targets(accountantId, lease) {
+    const { data, error } = await admin.rpc('mydata_sync_targets', { p_accountant: accountantId, p_lease: lease, p_kind: 'auto', p_parser: PARSER_VERSION })
+    if (error) throw new Error('db_targets')
+    return ((data ?? []) as { consent_id: string; afm: string; window_from: string; last_mark: number | string; resume: unknown }[])
+      .map(r => ({
+        consentId: r.consent_id, afm: r.afm, windowFrom: r.window_from, lastMark: String(r.last_mark), own: true,
+        resume: (r.resume && typeof r.resume === 'object') ? r.resume as NonNullable<Awaited<ReturnType<Store['targets']>>[number]['resume']> : null,
+      }))
+  },
+}
+
 const deps = (base: string, started: number, db: Store = store): EngineDeps => ({
   store: db, base,
   fetch: (url, init) => fetch(url, init),
@@ -208,6 +241,37 @@ Deno.serve(async (req) => {
     if (!BASE) {
       reportEdgeError('mydata-sync', new Error('config:MYDATA_ENV'))
       return json({ ok: false, reason: 'config' }, 500)
+    }
+
+    // ── Η ΚΑΘΗΜΕΡΙΝΗ ΑΥΤΟΜΑΤΗ ΑΝΤΛΗΣΗ: μόνο το pg_cron, μόνο στο παράθυρο ─────────
+    if (action === 'auto') {
+      const auth = await authorizeCron(req, { serviceKey: SERVICE_KEY, envSecret: CRON_SECRET, supabase: admin })
+      if (!auth.ok) { const [b, st] = cronDenial(auth); return json(b, st) }
+      if (!inAutoWindow(new Date())) return json({ ok: true, skipped: 'hour' })
+      const summary = await runAuto({
+        async pick() {
+          const { data, error } = await admin.rpc('mydata_auto_pick')
+          if (error) throw new Error('db_pick')
+          return typeof data === 'string' && CLIENT_RE.test(data) ? data : null
+        },
+        // Το κλειδί ΜΟΝΟ του χρήστη που μόλις έδωσε η βάση.
+        creds: (picked) => storedCreds(picked),
+        run: (picked, aade) => runClient({ ...deps(BASE, started, autoStore), maxPages: AUTO_MAX_PAGES, gapMs: AUTO_PAGE_GAP_MS }, picked, picked, aade, picked),
+        async dropKey(picked) {
+          const { error } = await admin.rpc('mydata_key_drop', { p_user: picked })
+          if (error) reportEdgeError('mydata-sync', new Error('db_key_drop'))
+        },
+        async log(users, stop) {
+          const { error } = await admin.rpc('mydata_auto_log_run', { p_users: users, p_stop: stop })
+          if (error) reportEdgeError('mydata-sync', new Error('db_auto_log'))
+        },
+        sleep: (ms) => new Promise(r => setTimeout(r, ms)),
+        now: () => Date.now(),
+        deadline: started + BUDGET_MS,
+      })
+      if (summary.stop === 'error') reportEdgeError('mydata-sync', new Error('auto:error'))
+      // Μόνο πλήθη και κωδικοί: ποτέ χρήστες, ΑΦΜ ή περιεχόμενο.
+      return json({ ok: summary.stop !== 'error', ...summary })
     }
 
     // ── Λογιστής, με το δικό του JWT ─────────────────────────────────────────
