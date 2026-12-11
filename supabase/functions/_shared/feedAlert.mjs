@@ -46,7 +46,7 @@ export const FEEDS = [
     path: 'feed:reference', rpc: 'reference_data_health', name: 'Προγράμματα της καρτέλας Δάνεια',
     after: 'Ως τότε η καρτέλα Δάνεια δείχνει το πρόγραμμα ως ενεργό. Τι κάνεις: έλεγξε τον φορέα και γράψε μετανάστευση που ενημερώνει το verified_at και την προθεσμία ή κλείνει τη γραμμή με status = ended.',
   },
-  // Η καθημερινή αυτόματη άντληση myDATA (απόφαση ιδιοκτήτη 11/12/2026, 20261211100000).
+  // Η καθημερινή αυτόματη άντληση myDATA (απόφαση ιδιοκτήτη 11/12/2026, 20261211100100).
   {
     path: 'feed:mydata', rpc: 'mydata_auto_health', name: 'Αυτόματη άντληση myDATA',
     after: 'Ως τότε τα παραστατικά έρχονται μόνο με το κουμπί «Άντληση». Τι κάνεις: έλεγξε την εργασία mydata-auto-daily στο cron.job_run_details, τις σημαίες MYDATA_SYNC_ENABLED και MYDATA_ENV της mydata-sync και τις γραμμές auto_run του mydata_access_log.',
