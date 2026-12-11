@@ -45,7 +45,7 @@ export const SCENES = [
   'mydataConsentPlan',
   // «Μόνος μου» και η καθημερινή αυτόματη άντληση (11/12/2026): κάθε κατάσταση
   // της σύνδεσης και ο οδηγός με τις εικόνες, για τον σαρωτή συγκρούσεων 320–1440.
-  'mydataSelfOpen', 'mydataSelfVerified', 'mydataSelfKeyWrong', 'mydataSelfConnected', 'mydataSelfRefused',
+  'mydataSelfOpen', 'mydataSelfFilled', 'mydataSelfVerified', 'mydataSelfKeyWrong', 'mydataSelfConnected', 'mydataSelfRefused',
   'mydataSelfNoKey', 'mydataSelfAutoOff', 'mydataSelfKeyRejected', 'mydataSelfRate', 'mydataSelfGuide',
 ];
 

@@ -80,6 +80,7 @@ const CONSENT: Record<string, Row | null> = {
   // Ο ιδιοκτήτης με το δικό του κλειδί (7/12/2026): πριν και μετά τη σύνδεση.
   mydataSelfOpen: null,
   mydataSelfVerified: null,
+  mydataSelfFilled: null,
   mydataSelfKeyWrong: null,
   mydataViaAccountant: null,
   mydataLinkInvite: null,
@@ -223,6 +224,9 @@ export const MYDATA_VIEWS: Record<string, () => React.ReactElement> = {
   // Ο ιδιοκτήτης συνδέει το δικό του myDATA: οδηγός ΑΑΔΕ και τα δύο πεδία.
   mydataSelfOpen: () => <Card><MydataConnect userId="u1" defaultOpen /></Card>,
   // Βήμα 2: η ΑΑΔΕ δέχτηκε το κλειδί στον «Έλεγχο σύνδεσης» (8/12/2026).
+  // Πεδία γεμάτα ΠΡΙΝ από τον έλεγχο (αξιολόγηση 11/12/2026): το κλειδί των 32
+  // χαρακτήρων ολόκληρο στο πεδίο, για τον σαρωτή διάταξης 320–1440.
+  mydataSelfFilled: () => <Card><MydataConnect userId="u1" defaultOpen defaultCheck="filled" /></Card>,
   mydataSelfVerified: () => <Card><MydataConnect userId="u1" defaultOpen defaultCheck="ok" /></Card>,
   // Βήμα 1: η ΑΑΔΕ απέρριψε το όνομα χρήστη ή το κλειδί (401 ή 403 κενό).
   mydataSelfKeyWrong: () => <Card><MydataConnect userId="u1" defaultOpen defaultCheck="auth" /></Card>,

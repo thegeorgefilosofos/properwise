@@ -29,21 +29,18 @@ function useMode(): 'light' | 'dark' {
 const CAPTION = { ...TT.caption, margin: 0, color: 'var(--text-tertiary)', letterSpacing: 0.2 } as const;
 
 function Shot({ step, mode }: { step: GuideStep; mode: 'light' | 'dark' }) {
-  const src = !step.shot ? null : typeof step.shot === 'string' ? step.shot : step.shot[mode];
-  const frame = {
-    aspectRatio: '16 / 10', width: '100%', borderRadius: T.radius.inner, overflow: 'hidden',
-    border: '1px solid var(--border-subtle)', background: 'var(--bg-surface)',
-  } as const;
-  if (src) {
-    return (
-      <div role="img" aria-label={step.alt} style={{
-        ...frame, backgroundImage: `url(${src})`, backgroundSize: 'cover', backgroundPosition: 'top left', backgroundRepeat: 'no-repeat',
-      }} />
-    );
+  const frame = { width: '100%', borderRadius: T.radius.inner, overflow: 'hidden', border: '1px solid var(--border-subtle)', background: 'var(--bg-surface)' } as const;
+  if (step.shot) {
+    const src = typeof step.shot === 'string' ? step.shot : step.shot[mode];
+    // ΟΛΟΚΛΗΡΗ Η ΕΙΚΟΝΑ, ΣΤΟ ΔΙΚΟ ΤΗΣ ΣΧΗΜΑ (αξιολόγηση 11/12/2026): το πλαίσιο
+    // 16:10 με `cover` έκοβε τα βήματα 6 και 7. Πλάτος και ύψος δηλωμένα, για να
+    // μη μετακινείται τίποτα όταν φορτώσει.
+    const size = typeof step.shot === 'string' ? {} : { width: step.shot.w, height: step.shot.h };
+    return <img src={src} alt={step.alt} {...size} loading="lazy" decoding="async" style={{ ...frame, display: 'block', height: 'auto' }} />;
   }
   // Χωρίς στιγμιότυπο: η διαδρομή του μενού της ΑΑΔΕ, ακριβώς όπως γράφεται εκεί.
   return (
-    <div role="img" aria-label={step.alt} style={{ ...frame, aspectRatio: 'auto', display: 'grid', alignContent: 'start', gap: 6, padding: '10px 12px' }}>
+    <div role="img" aria-label={step.alt} style={{ ...frame, display: 'grid', alignContent: 'start', gap: 6, padding: '10px 12px' }}>
       <span style={{ ...CAPTION, justifySelf: 'start' }}>aade.gr</span>
       {step.path.map((p, i) => (
         <span key={p} style={{
@@ -91,7 +88,8 @@ export default function MydataGuide({ defaultOpen = false }: { defaultOpen?: boo
               </li>
             ))}
           </ol>
-          <p style={{ ...TT.caption, margin: 0, color: 'var(--text-secondary)', padding: '10px 12px', borderRadius: T.radius.inner, border: '1px solid var(--border-subtle)' }}>
+          {/* Στο πλάτος του κειμένου και μακριά από τη δεξιά γωνία: εκεί κάθεται το κουμπί της Νόας. */}
+          <p style={{ ...TT.caption, margin: 0, color: 'var(--text-secondary)', padding: '10px 12px', borderRadius: T.radius.inner, border: '1px solid var(--border-subtle)', width: 'fit-content', maxWidth: 'min(72ch, calc(100% - 48px))' }}>
             {GUIDE_NO_BUSINESS}
           </p>
         </div>

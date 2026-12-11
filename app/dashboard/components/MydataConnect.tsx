@@ -38,7 +38,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { T, TT, Btn, ChipToggle, LinkBtn } from '@/components/Theme';
+import { T, TT, Btn, ChipToggle, LinkBtn, formGrid } from '@/components/Theme';
 import { TextInput, CustomSelect } from './UIComponents';
 import { confirmDialog } from '@/components/confirmBus';
 import { notify, notifyError } from '@/components/Toast';
@@ -61,6 +61,8 @@ type Check = { state: 'idle' } | { state: 'busy' } | { state: 'ok' } | { state: 
 
 const USER_OK = /^\S{1,100}$/;
 const KEY_OK = /^[A-Za-z0-9]{16,200}$/;
+/** Το μήκος του κλειδιού που εκδίδει η ΑΑΔΕ: χωρά ολόκληρο στο πεδίο από τα 320. */
+const KEY_CHARS = 32;
 /** Πόσες φορές ξαναπατά μόνη της όσο η λήψη απαντά «έμειναν σελίδες». */
 const MAX_ROUNDS = 6;
 
@@ -75,6 +77,9 @@ const CONNECT_FAIL: Record<string, string> = {
   plan_required: 'Η Σύνδεση myDATA χρειάζεται μεγαλύτερο πακέτο.',
   mfa_required: 'Χρειάζεται πρώτα το δεύτερο βήμα σύνδεσης.',
 };
+
+/** Η μία γραμμή του «Μόνος μου» πάνω από τα πεδία. */
+const SELF_LEAD = 'Χρειάζονται όνομα χρήστη και κλειδί ΑΑΔΕ, μία φορά.';
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n.toLocaleString('el-GR')} ${many}`);
 const LINK = { ...TT.bodySm, display: 'inline-flex', alignItems: 'center', minHeight: 44, color: 'var(--accent)', textDecorationLine: 'underline', textUnderlineOffset: 2, fontWeight: 600 } as const;
@@ -132,16 +137,23 @@ function CheckLine({ check }: { check: Check }) {
   return <StateRow boxed line={check.state === 'busy' ? CHECKING : check.state === 'ok' ? ACCEPTED : check.line} />;
 }
 
-/** Οι προτάσεις του κειμένου, ανοιχτές πριν από το «Συναινώ». */
-function Points({ items }: { items: readonly string[] }) {
+/**
+ * Οι προτάσεις του κειμένου, ΠΑΝΤΑ ορατές πριν από το «Συναινώ» και ακριβώς
+ * πάνω από το τικ (αξιολόγηση 11/12/2026: στα 390 ήταν τοίχος κειμένου μακριά
+ * από τα πεδία). Μικρά γράμματα σε ήσυχο πλαίσιο, χωρίς άνοιγμα και κλείσιμο:
+ * ό,τι συναινεί κανείς φαίνεται, δεν κρύβεται πίσω από πάτημα.
+ */
+function Terms({ title, items }: { title?: string; items: readonly string[] }) {
   return (
-    <details open>
-      <summary style={{ ...TT.bodySm, cursor: 'pointer', color: 'var(--text-secondary)', display: 'list-item', minHeight: 44, lineHeight: '44px', width: 'fit-content' }}>Τι κρατάμε και τι όχι</summary>
-      <ul style={{ ...TT.bodySm, margin: 0, paddingLeft: 20, display: 'grid', gap: 6, color: 'var(--text-secondary)', maxWidth: 'min(68ch, calc(100% - 24px))' }}>
+    <section aria-label="Τι κρατάμε και τι όχι" style={{ display: 'grid', gap: 6, padding: '10px 12px 2px', borderRadius: T.radius.inner, border: '1px solid var(--border-subtle)', background: 'var(--bg-surface)', minWidth: 0 }}>
+      <span style={{ ...TT.caption, color: 'var(--text-secondary)', fontWeight: 600 }}>Τι κρατάμε και τι όχι</span>
+      {/* 24 στα δεξιά: τίποτα κάτω από το κουμπί της Νόας στο τηλέφωνο (όπως το MUTED). */}
+      {title && <p style={{ ...TT.bodySm, margin: 0, color: 'var(--text-primary)', fontWeight: 600, lineHeight: 1.45, maxWidth: 'min(72ch, calc(100% - 24px))' }}>{title}</p>}
+      <ul style={{ ...TT.caption, margin: 0, paddingLeft: 16, display: 'grid', gap: 4, lineHeight: 1.5, color: 'var(--text-secondary)', maxWidth: 'min(72ch, calc(100% - 24px))' }}>
         {items.map(t => <li key={t}>{t}</li>)}
       </ul>
-      <a href={MYDATA_PRIVACY_HREF} target="_blank" rel="noreferrer" style={LINK}>Πολιτική απορρήτου</a>
-    </details>
+      <a href={MYDATA_PRIVACY_HREF} target="_blank" rel="noreferrer" style={{ ...LINK, ...TT.caption, color: 'var(--accent)', fontWeight: 600, width: 'fit-content' }}>Πολιτική απορρήτου</a>
+    </section>
   );
 }
 
@@ -159,8 +171,8 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
   userId: string; onFetched?: () => void; defaultOpen?: boolean; defaultPath?: Path;
   /** Πρώτη είσοδος: ανοιχτό από την αρχή και, μετά την άντληση, τα πρώτα παραστατικά. */
   quick?: boolean;
-  /** Για τον πάγκο: ο έλεγχος ήδη απαντημένος (βήμα 2, ή λάθος κλειδί). */
-  defaultCheck?: 'ok' | 'auth' | 'rate';
+  /** Για τον πάγκο: τα πεδία γεμάτα πριν από τον έλεγχο (`filled`) ή ο έλεγχος ήδη απαντημένος. */
+  defaultCheck?: 'filled' | 'ok' | 'auth' | 'rate';
   /** Για τον πάγκο: η ώρα του Retry-After στο `rate`. */
   defaultRetryAt?: string;
 }) {
@@ -171,14 +183,14 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
   const [open, setOpen] = useState(defaultOpen || quick);
   const [path, setPath] = useState<Path | null>(defaultPath ?? null);
   const [user, setUser] = useState(defaultCheck ? 'properwise-demo' : '');
-  const [key, setKey] = useState(defaultCheck ? 'x'.repeat(32) : '');
+  const [key, setKey] = useState(defaultCheck ? 'x'.repeat(KEY_CHARS) : '');
   /**
    * Το κλειδί ως πεδίο ή ως σύνοψη. Μετά τον έλεγχο φαίνεται ΜΟΝΟ «•••• · Ν
    * χαρακτήρες», χωρίς κανέναν χαρακτήρα του κλειδιού: ένα κλειδί 32 χαρακτήρων
    * δεν χωρά ποτέ ολόκληρο σε πεδίο τηλεφώνου (320–390) και δεν χρειάζεται να
    * ξαναδιαβαστεί. «Αλλαγή» ανοίγει ξανά το πεδίο.
    */
-  const [keyEdit, setKeyEdit] = useState(!defaultCheck);
+  const [keyEdit, setKeyEdit] = useState(!defaultCheck || defaultCheck === 'filled');
   const [check, setCheck] = useState<Check>(defaultCheck === 'ok' ? { state: 'ok' } : defaultCheck === 'auth' ? { state: 'fail', line: stateFor('auth') }
     : defaultCheck === 'rate' ? { state: 'fail', line: stateFor('rate', { retryAt: defaultRetryAt }) } : { state: 'idle' });
   const [health, setHealth] = useState(false);
@@ -377,11 +389,13 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
   const autoOff = live && consent?.auto !== true;
 
   const fields = (submit: () => void) => (
-    <form onSubmit={e => { e.preventDefault(); submit(); }} autoComplete="on" className="form-row form-row-2" style={{ gap: T.sp.sm, alignItems: 'start' }}>
+    // ΔΥΟ ΣΤΗΛΕΣ ΜΟΝΟ ΟΤΑΝ ΚΑΘΕ ΜΙΑ ΕΧΕΙ 320. Στα 701–768 η στήλη έπεφτε στα ~300
+    // και το κλειδί των 32 χαρακτήρων κοβόταν (αξιολόγηση 11/12/2026).
+    <form onSubmit={e => { e.preventDefault(); submit(); }} autoComplete="on" style={{ ...formGrid(320, 400), gap: T.sp.sm, alignItems: 'start' }}>
       <TextInput label="Όνομα χρήστη ΑΑΔΕ" name="username" autoComplete="username" value={user} onChange={edit(setUser)} />
       {/* Το πεδίο μένει στη φόρμα και όταν φαίνεται η σύνοψη, για τον διαχειριστή κωδικών. */}
       <div style={{ display: keyEdit || !KEY_OK.test(key.trim()) ? 'block' : 'none', minWidth: 0 }}>
-        <TextInput label="Κλειδί ΑΑΔΕ" name="password" autoComplete="current-password" type="password" mono value={key} onChange={edit(setKey)} />
+        <TextInput label="Κλειδί ΑΑΔΕ" name="password" autoComplete="current-password" type="password" mono fitChars={KEY_CHARS} value={key} onChange={edit(setKey)} />
       </div>
       {!keyEdit && KEY_OK.test(key.trim()) && (
         <div role="group" aria-label="Κλειδί ΑΑΔΕ" style={{ display: 'grid', gap: 6, minWidth: 0 }}>
@@ -435,8 +449,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
       {autoOff && autoOpen && (
         <>
           <StateRow boxed line={AUTO_OFF} />
-          <p style={MUTED}>{MYDATA_SELF_TITLE}</p>
-          <Points items={MYDATA_SELF_POINTS} />
+          <Terms title={MYDATA_SELF_TITLE} items={MYDATA_SELF_POINTS} />
           <Health text={MYDATA_SELF_HEALTH} on={health} set={setHealth} />
           <div style={row}>
             <Btn variant="primary" onClick={() => void enableAuto()} disabled={busy !== null || !health}>{busy === 'auto' ? 'Ενεργοποίηση…' : 'Ενεργοποίηση'}</Btn>
@@ -448,18 +461,16 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
       {/* «Μόνος μου», σε ΕΝΑ βήμα: κλειδί, τι κρατάμε, τικ υγείας, «Σύνδεση». */}
       {choosing && shown === 'self' && !isSelf && (
         <>
-          <p style={{ ...TT.bodySm, margin: 0, color: 'var(--text-primary)', lineHeight: 1.55 }}>
-            Τα παραστατικά εξόδων έρχονται από την ΑΑΔΕ κάθε μέρα. Όσα αναγνωρίζονται μπαίνουν κατευθείαν στο ακίνητό τους.
-          </p>
-          <p style={MUTED}>Χρειάζονται όνομα χρήστη και κλειδί από την ΑΑΔΕ, μία φορά. {MYDATA_NO_TAXIS}</p>
+          {/* ΜΙΑ ΓΡΑΜΜΗ ΠΑΝΩ ΑΠΟ ΤΑ ΠΕΔΙΑ (αξιολόγηση 11/12/2026). Το «χωρίς
+              TAXISnet» το λέει ήδη η γραμμή κατάστασης και η πρώτη πρόταση των όρων. */}
+          <p style={{ ...TT.bodySm, margin: 0, color: 'var(--text-primary)' }}>{SELF_LEAD}</p>
           <div style={row}>
             <Btn variant="secondary" href={MYDATA_REGISTER_URL} newTab>Κλειδί στην ΑΑΔΕ</Btn>
           </div>
           <MydataGuide />
           {fields(() => void connect())}
           <CheckLine check={check} />
-          <p style={MUTED}>{MYDATA_SELF_TITLE}</p>
-          <Points items={MYDATA_SELF_POINTS} />
+          <Terms title={MYDATA_SELF_TITLE} items={MYDATA_SELF_POINTS} />
           <Health text={MYDATA_SELF_HEALTH} on={health} set={setHealth} />
           <div style={row}>
             <Btn variant="primary" onClick={() => void connect()} disabled={working || !credsOk || !health}>
@@ -502,7 +513,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
               </div>
             )}
             {period}
-            <Points items={MYDATA_CONSENT_POINTS} />
+            <Terms items={MYDATA_CONSENT_POINTS} />
             <Health text={MYDATA_HEALTH_CONSENT} on={health} set={setHealth} />
             <div className="act-row" style={row}>
               <Btn variant="primary" onClick={() => void allow()} disabled={busy !== null || !health || !chosen}>{busy === 'grant' ? 'Επιτρέπω…' : 'Επιτρέπω'}</Btn>

@@ -32,7 +32,7 @@ set local role authenticated;
 do $probe$
 declare
   y int := extract(year from (now() at time zone 'Europe/Athens'))::int;
-  h text := '23d721ae1fe39320f9c066952f085bb424263dc7a625cefd3e5517949eb9c15f';
+  h text := '0900c579a226c47e0f85158977cfa063262ab7ba49169d35ae65db8327b3b40e';
   r json;
 begin
   r := public.mydata_self_connect(y, '2026-12-11', repeat('0', 64), true);
@@ -62,7 +62,7 @@ select set_config('probe.uid', '5e000000-0000-4000-8000-0000000000b2', true);
 set local role authenticated;
 do $probe$ declare r json; begin
   r := public.mydata_self_connect(extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-12-11',
-         '23d721ae1fe39320f9c066952f085bb424263dc7a625cefd3e5517949eb9c15f', true);
+         '0900c579a226c47e0f85158977cfa063262ab7ba49169d35ae65db8327b3b40e', true);
   if r->>'reason' is distinct from 'afm_taken' then raise exception 'ΠΑΡΑΒΙΑΣΗ: δεύτερη άδεια για το ίδιο ΑΦΜ: %', r; end if;
   raise notice 'probe: ένα ΑΦΜ, μία άδεια· ισχύει και για τη σύνδεση του ίδιου';
 end $probe$;
@@ -172,7 +172,7 @@ select set_config('probe.uid', '5e000000-0000-4000-8000-0000000000a1', true);
 set local role authenticated;
 do $probe$ declare r json; begin
   r := public.mydata_self_connect(extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-12-11',
-         '23d721ae1fe39320f9c066952f085bb424263dc7a625cefd3e5517949eb9c15f', true);
+         '0900c579a226c47e0f85158977cfa063262ab7ba49169d35ae65db8327b3b40e', true);
   if not (r->>'ok')::boolean then raise exception 'ΣΥΝΔΕΣΗ ξανά: %', r; end if;
 end $probe$;
 reset role;
@@ -270,7 +270,7 @@ select set_config('probe.uid', '5e000000-0000-4000-8000-0000000000a1', true);
 set local role authenticated;
 do $probe$ declare r json; begin
   r := public.mydata_self_connect(extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-12-11',
-         '23d721ae1fe39320f9c066952f085bb424263dc7a625cefd3e5517949eb9c15f', true);
+         '0900c579a226c47e0f85158977cfa063262ab7ba49169d35ae65db8327b3b40e', true);
   r := public.mydata_self_disconnect();
   if not (r->>'keyRemoved')::boolean then raise exception 'ΚΛΕΙΔΙ: η «Αποσύνδεση» δεν διέγραψε το κλειδί: %', r; end if;
 end $probe$;

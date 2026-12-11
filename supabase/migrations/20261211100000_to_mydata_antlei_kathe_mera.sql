@@ -80,7 +80,7 @@ immutable
 set search_path = ''
 as $$
   select (p_version, p_hash) in (
-    ('2026-12-11', '23d721ae1fe39320f9c066952f085bb424263dc7a625cefd3e5517949eb9c15f'));
+    ('2026-12-11', '0900c579a226c47e0f85158977cfa063262ab7ba49169d35ae65db8327b3b40e'));
 $$;
 revoke all on function private.mydata_self_text_ok(text, text) from public, anon, authenticated;
 
@@ -104,7 +104,7 @@ revoke all on function private.mydata_athens_day_start() from public, anon, auth
 
 -- ── 4. ΠΩΣ ΕΓΙΝΕ Η ΤΕΛΕΥΤΑΙΑ ΑΝΤΛΗΣΗ ─────────────────────────────────────────
 -- Η `mydata_client_done` γράφει το `last_sync_at`· εδώ μπαίνει δίπλα το είδος
--- της μίσθωσης που την έκανε, για το «Τελευταία άντληση: σήμερα 04:12 · αυτόματα».
+-- της μίσθωσης που την έκανε (manual/auto): το «lastKind» της `mydata_my_consent`.
 create or replace function private.mydata_sync_kind()
 returns trigger
 language plpgsql
@@ -125,7 +125,8 @@ create trigger mydata_consents_sync_kind before update of last_sync_at on public
 
 -- ── 5. «ΣΥΝΔΕΣΗ»: ΚΑΙ ΝΕΑ ΑΠΟΔΟΧΗ ΓΙΑ ΤΗΝ ΑΥΤΟΜΑΤΗ ─────────────────────────────
 -- Ιδια με την 20261207100000. Μία αλλαγή: άδεια του ίδιου που υπάρχει με
--- παλιότερη έκδοση κειμένου παίρνει τη νέα (`upgraded`), με νέο τικ υγείας.
+-- παλιότερη έκδοση κειμένου παίρνει τη νέα (`upgraded`), με νέο τικ υγείας,
+-- και το `bad_period` κρίνεται μετά από αυτήν, μόνο για νέα άδεια.
 create or replace function public.mydata_self_connect(
   p_from_year integer, p_text_version text, p_text_hash text, p_health boolean, p_switch boolean default false)
 returns json
@@ -149,9 +150,6 @@ begin
   end if;
   if p_health is not true then return json_build_object('ok', false, 'reason', 'health_unchecked'); end if;
   if not private.mydata_plan_ok(v_me) then return json_build_object('ok', false, 'reason', 'plan_required'); end if;
-  if p_from_year is null or p_from_year not in (v_year, v_year - 1) then
-    return json_build_object('ok', false, 'reason', 'bad_period');
-  end if;
   select private.mydata_clean_afm(bp.afm) into v_afm from public.billing_profiles bp where bp.user_id = v_me;
   if v_afm is null or not private.mydata_afm_ok(v_afm) then
     return json_build_object('ok', false, 'reason', 'no_afm');
@@ -171,6 +169,12 @@ begin
       return json_build_object('ok', true, 'existing', true, 'upgraded', true);
     end if;
     return json_build_object('ok', true, 'existing', true, 'upgraded', false);
+  end if;
+  -- Η περίοδος κρίνεται μόνο για ΝΕΑ άδεια. Η αναβάθμιση πιο πάνω κρατά το
+  -- `window_from` της παλιάς: από 1/1/2027 μια άδεια με αρχή το 2025 θα έπεφτε
+  -- αλλιώς σε `bad_period` και η αυτόματη δεν θα άνοιγε ποτέ.
+  if p_from_year is null or p_from_year not in (v_year, v_year - 1) then
+    return json_build_object('ok', false, 'reason', 'bad_period');
   end if;
   if found and p_switch is not true then
     return json_build_object('ok', false, 'reason', 'switch_confirm',

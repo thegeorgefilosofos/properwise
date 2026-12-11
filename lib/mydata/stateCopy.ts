@@ -23,6 +23,7 @@ export interface StateLine {
   detail?: string;
 }
 
+const NBSP = '\u00a0';
 const hm = new Intl.DateTimeFormat('en-GB', { timeZone: GREECE_TZ, hour: '2-digit', minute: '2-digit', hour12: false });
 const ymd = new Intl.DateTimeFormat('en-GB', { timeZone: GREECE_TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
 
@@ -34,16 +35,20 @@ export function athensHm(iso: string | null | undefined): string {
   return s.replace(/^24:/, '00:');
 }
 
-/** «σήμερα 04:12», «χθες 21:40» ή «09/12/2026 04:12», με τη μέρα της Αθήνας. */
+/**
+ * «σήμερα 04:12», «χθες 21:40» ή «09/12/2026 04:12», με τη μέρα της Αθήνας. Ανάμεσα
+ * σε μέρα και ώρα μπαίνει κενό που δεν σπάει (U+00A0): η ώρα δεν πέφτει ποτέ μόνη
+ * της στην επόμενη γραμμή (αξιολόγηση 11/12/2026, 390px).
+ */
 export function athensWhen(iso: string, now: Date = new Date()): string {
   const t = new Date(iso);
   const day = ymd.format(t);
   const today = ymd.format(now);
   const yesterday = ymd.format(new Date(now.getTime() - 86_400_000));
   const at = athensHm(iso);
-  if (day === today) return `σήμερα ${at}`;
-  if (day === yesterday) return `χθες ${at}`;
-  return `${day} ${at}`;
+  if (day === today) return `σήμερα${NBSP}${at}`;
+  if (day === yesterday) return `χθες${NBSP}${at}`;
+  return `${day}${NBSP}${at}`;
 }
 
 export const CHECKING: StateLine = { tone: 'busy', text: 'Έλεγχος στην ΑΑΔΕ…' };
@@ -81,7 +86,7 @@ export function stateFor(reason: string | null | undefined, opts: { retryAt?: st
     case 'rate_local':
       return { tone: 'wait', text: 'Πολλές δοκιμές σε λίγη ώρα.', detail: at ? `Νέα δοκιμή στις ${at}.` : 'Νέα δοκιμή αργότερα.' };
     case 'forbidden':
-      return { tone: 'warn', text: 'Η ΑΑΔΕ δεν δίνει παραστατικά για αυτό το ΑΦΜ με ατομικό κλειδί.', detail: 'Συμβαίνει συνήθως σε ΑΦΜ χωρίς επιχείρηση· η εναλλακτική είναι «Μέσω του λογιστή μου».' };
+      return { tone: 'warn', text: 'Η ΑΑΔΕ δεν δίνει παραστατικά για αυτό το ΑΦΜ με ατομικό κλειδί.', detail: 'Η ΑΑΔΕ δεν έχει πει γιατί· η εναλλακτική είναι «Μέσω του λογιστή μου».' };
     case 'no_consent':
       return { tone: 'off', text: 'Η σύνδεση δεν ισχύει πια.', detail: 'Χρειάζεται νέα σύνδεση με κλειδί ΑΑΔΕ.' };
     case 'too_soon': {
@@ -126,7 +131,9 @@ export function selfStateLine(c: SelfState, stored: boolean, now: Date = new Dat
   if (!stored) return { tone: 'warn', text: 'Χρειάζεται ξανά το κλειδί ΑΑΔΕ.', detail: 'Όνομα χρήστη και κλειδί από τη λίστα «Χρήστες».' };
   if (c.status === 'error') return stateFor('error');
   const detail = c.auto ? `Αυτόματα κάθε μέρα, ${autoWindowLabel()}.` : AUTO_OFF.text;
-  if (c.lastSyncAt) return { tone: 'ok', text: lastFetchLine(c.lastSyncAt, c.lastKind, now), detail };
+  // Το «αυτόματα» λέγεται ΜΙΑ φορά, στη λεπτομέρεια (αξιολόγηση 11/12/2026): η
+  // γραμμή δείχνει μόνο πότε έγινε η τελευταία άντληση.
+  if (c.lastSyncAt) return { tone: 'ok', text: lastFetchLine(c.lastSyncAt, null, now), detail };
   return { tone: 'ok', text: 'Συνδεδεμένο, χωρίς άντληση ακόμη.', detail };
 }
 

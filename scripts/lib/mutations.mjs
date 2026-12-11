@@ -63,6 +63,9 @@ export const MUTATIONS = {
     { add: 'supabase/migrations/29991231235948_mut_mydata_cron_keys.sql', content: "select cron.schedule('mydata-key-peek', '9 3 * * *', $cron$ select public.mydata_key_get(user_id) from private.mydata_keys $cron$);\n" },
     { add: 'supabase/migrations/29991231235947_mut_mydata_pick_all.sql', content: "create or replace function public.mydata_auto_pick()\nreturns uuid language plpgsql security definer set search_path = '' as $$\ndeclare v uuid;\nbegin\n  select c.client_id into v from public.mydata_consents c where c.revoked_at is null limit 1;\n  return v;\nend $$;\nrevoke all on function public.mydata_auto_pick() from public, anon, authenticated;\ngrant execute on function public.mydata_auto_pick() to service_role;\n" },
     { file: 'supabase/functions/mydata-sync/index.ts', from: '        creds: (picked) => storedCreds(picked),\n', to: '        creds: () => storedCreds(String(body.clientId)),\n' },
+    // Αξιολόγηση 11/12/2026: το όνομα `picked` δεν αποδεικνύει τίποτα· η τιμή έρχεται από το σώμα.
+    { file: 'supabase/functions/mydata-sync/index.ts', from: '        creds: (picked) => storedCreds(picked),\n', to: '        creds: () => { const picked = String(body.clientId); return storedCreds(picked) },\n' },
+    { file: 'supabase/functions/mydata-sync/index.ts', from: '        creds: (picked) => storedCreds(picked),\n', to: '        creds: () => { const me = String(body.clientId); return storedCreds(me) },\n' },
     // Ε2β (7/12/2026): το κλειδί μόνο στο Vault, μόνο από τον ρόλο υπηρεσίας.
     { add: 'supabase/migrations/29991231235957_mut_mydata_grant.sql', content: "grant execute on function public.mydata_key_get(uuid) to authenticated;\n" },
     { add: 'supabase/migrations/29991231235956_mut_mydata_plain.sql', content: "create table if not exists private.mydata_plain (\n  user_id uuid primary key,\n  subscription_key text not null\n);\n" },

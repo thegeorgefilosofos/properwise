@@ -50,6 +50,36 @@ for (const s of app) {
   }
   ok(`βήμα «${s.id}»: περιγραφή εικόνας`, s.alt.length > 10);
 }
+// Οι περιγραφές των εικόνων της ΑΑΔΕ χτίζονται από το AADE_MENU: αν η ΑΑΔΕ μετονομάσει
+// ένα μενού, αλλάζει μία σταθερά και ακολουθούν και οι περιγραφές.
+for (const s of aade) {
+  const last = s.path[s.path.length - 1];
+  ok(`ΑΑΔΕ «${s.id}»: η περιγραφή λέει το όνομα από το AADE_MENU`, s.alt.startsWith('ΑΑΔΕ: ') && s.alt.includes(s.id === 'business' ? AADE_MENU.business : last));
+}
+{
+  const src = readFileSync('lib/mydata/guide.ts', 'utf8');
+  const lit = [...src.matchAll(/alt:\s*'([^']*)'/g)].map(m => m[1]).filter(a => a.startsWith('ΑΑΔΕ'));
+  ok('καμία περιγραφή ΑΑΔΕ γραμμένη με το χέρι στο guide.ts', lit.length === 0);
+}
+// Οι δηλωμένες διαστάσεις είναι οι πραγματικές του αρχείου (καμία μετακίνηση στο
+// φόρτωμα) και η εικόνα είναι περιοχή σε πλάτος τηλεφώνου, όχι σμικρυμένη οθόνη.
+const webpSize = (f: string) => {
+  const b = readFileSync(f);
+  const kind = b.toString('ascii', 12, 16);
+  if (kind === 'VP8X') return { w: 1 + b.readUIntLE(24, 3), h: 1 + b.readUIntLE(27, 3) };
+  if (kind === 'VP8 ') return { w: b.readUInt16LE(26) & 0x3fff, h: b.readUInt16LE(28) & 0x3fff };
+  if (kind === 'VP8L') { const v = b.readUInt32LE(21); return { w: 1 + (v & 0x3fff), h: 1 + ((v >> 14) & 0x3fff) }; }
+  return { w: 0, h: 0 };
+};
+for (const s of app) {
+  const shot = s.shot as { light: string; dark: string; w: number; h: number };
+  for (const f of [shot.light, shot.dark]) {
+    const d = webpSize(`public${f}`);
+    ok(`${f}: διαστάσεις ${shot.w}×${shot.h} όπως το αρχείο (${d.w}×${d.h})`, d.w === shot.w && d.h === shot.h);
+  }
+  ok(`βήμα «${s.id}»: περιοχή σε πλάτος τηλεφώνου (≤ 720 px με πυκνότητα 2)`, shot.w <= 720);
+  ok(`βήμα «${s.id}»: όχι πολύ ψηλή για κάρτα (ύψος ≤ 1,1 × πλάτος)`, shot.h <= shot.w * 1.1);
+}
 for (const s of aade) ok(`ΑΑΔΕ «${s.id}»: το στιγμιότυπο έρχεται από το AADE_SHOTS`, s.shot === AADE_SHOTS[s.id as keyof typeof AADE_SHOTS]);
 for (const v of Object.values(AADE_SHOTS)) ok('στιγμιότυπο ΑΑΔΕ: κενό ή αρχείο του public', v === null || (v.startsWith('/') && existsSync(`public${v}`)));
 

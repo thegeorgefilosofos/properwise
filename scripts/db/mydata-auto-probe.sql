@@ -136,7 +136,7 @@ do $probe$ declare r json; begin
   r := public.mydata_self_connect(extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-12-07.3', repeat('b', 64), true);
   if r->>'reason' is distinct from 'text_outdated' then raise exception 'ΣΥΝΑΙΝΕΣΗ: νέα σύνδεση με το κείμενο χωρίς την αυτόματη: %', r; end if;
   r := public.mydata_self_connect(extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-12-11',
-         '23d721ae1fe39320f9c066952f085bb424263dc7a625cefd3e5517949eb9c15f', true);
+         '0900c579a226c47e0f85158977cfa063262ab7ba49169d35ae65db8327b3b40e', true);
   if not (r->>'upgraded')::boolean then raise exception 'ΣΥΝΑΙΝΕΣΗ: η νέα αποδοχή δεν ανανέωσε την άδεια: %', r; end if;
   r := public.mydata_my_consent();
   if not (r->>'auto')::boolean then raise exception 'ΣΥΝΑΙΝΕΣΗ: μετά τη νέα αποδοχή η αυτόματη δεν ισχύει: %', r; end if;
@@ -152,6 +152,33 @@ do $probe$ begin
   end if;
   raise notice 'probe: η νέα αποδοχή γράφεται στο αρχείο και φέρνει τον χρήστη στην επιλογή';
 end $probe$;
+
+-- ── 4β. ΝΕΑ ΑΠΟΔΟΧΗ ΓΙΑ ΑΔΕΙΑ ΜΕ ΑΡΧΗ ΠΑΛΙΑ ΧΡΟΝΙΑ ─────────────────────────────
+-- Η οθόνη στέλνει το έτος του `windowFrom`. Από 1/1/2027 μια άδεια με αρχή το
+-- 2025 είναι «πριν από δύο χρόνια»: η αναβάθμιση πρέπει να περνά, γιατί δεν
+-- ανοίγει νέα περίοδο. Νέα άδεια με το ίδιο έτος κόβεται (mydata-self-probe).
+reset role;
+do $probe$ declare y int := extract(year from (now() at time zone 'Europe/Athens'))::int; begin
+  insert into auth.users(id, email) values ('5a000000-0000-4000-8000-0000000000a7', 'a7@mydata-auto.test');
+  insert into public.billing_profiles(user_id, afm, owner_name, plan) values
+    ('5a000000-0000-4000-8000-0000000000a7', '099000166', 'Α7', 'owner')
+  on conflict (user_id) do update set afm = excluded.afm, owner_name = excluded.owner_name, plan = excluded.plan;
+  insert into public.mydata_consents (client_id, accountant_id, self, afm, window_from, consent_text_version, consent_text_hash, health_consent, status) values
+    ('5a000000-0000-4000-8000-0000000000a7', '5a000000-0000-4000-8000-0000000000a7', true, '099000166', make_date(y - 2, 1, 1), '2026-12-07.3', repeat('f', 64), true, 'ok');
+end $probe$;
+select set_config('probe.uid', '5a000000-0000-4000-8000-0000000000a7', true);
+set local role authenticated;
+do $probe$ declare r json; y int := extract(year from (now() at time zone 'Europe/Athens'))::int; begin
+  r := public.mydata_self_connect(y - 2, '2026-12-11', '0900c579a226c47e0f85158977cfa063262ab7ba49169d35ae65db8327b3b40e', true);
+  if r->>'reason' = 'bad_period' or not coalesce((r->>'upgraded')::boolean, false) then
+    raise exception 'ΣΥΝΑΙΝΕΣΗ: η αποδοχή για άδεια με αρχή το % κόπηκε: %', y - 2, r;
+  end if;
+  if (select window_from from public.mydata_consents where client_id = '5a000000-0000-4000-8000-0000000000a7' and revoked_at is null) <> make_date(y - 2, 1, 1) then
+    raise exception 'ΣΥΝΑΙΝΕΣΗ: η αναβάθμιση άλλαξε την αρχή της άδειας';
+  end if;
+  raise notice 'probe: η νέα αποδοχή περνά και για άδεια με αρχή πριν από δύο χρόνια';
+end $probe$;
+reset role;
 
 -- ── 5. ΤΟ ΑΡΧΕΙΟ ΕΚΤΕΛΕΣΕΩΝ ΚΑΙ Η ΥΓΕΙΑ ──────────────────────────────────────
 do $probe$ declare h record; begin

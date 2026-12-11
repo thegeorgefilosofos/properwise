@@ -274,19 +274,70 @@ for (const [job, body] of jobBodies) {
   }
 }
 
-// 7δ. Η συνάρτηση άκρου: το κλειδί του Vault μόνο για `me` ή `picked`.
+// 7δ. Η συνάρτηση άκρου: το κλειδί του Vault διαβάζεται σε ΔΥΟ σχήματα μόνο,
+// κρινόμενα από τη ΔΟΜΗ και όχι από το όνομα της μεταβλητής (έλεγχος 11/12/2026:
+// `const picked = String(body.clientId); return storedCreds(picked)` περνούσε).
+//   α. Κουμπί: `storedCreds(me)`, με ΕΝΑ `const me = who.user.id` από το
+//      `auth.getUser(token)` πιο πάνω και καμία άλλη δήλωση ή παράμετρο `me`.
+//   β. Αυτόματη: μέσα στο `runAuto({...})`, ακριβώς `creds: (x) => storedCreds(x)`,
+//      με το `pick()` του ίδιου αντικειμένου να επιστρέφει μόνο το αποτέλεσμα της
+//      `rpc('mydata_auto_pick')`· και το runAuto (_shared/mydataAuto.ts) δίνει στο
+//      `d.creds` μόνο ό,τι επέστρεψε το `d.pick()`.
 {
   const src = readFileSync(EDGE, 'utf8')
-  src.split('\n').forEach((line, i) => {
-    for (const m of line.matchAll(/\bstoredCreds\(\s*([^)]*)\)/g)) {
-      if (/async\s+function\s+storedCreds/.test(line)) continue
-      if (!/^(me|picked)$/.test(m[1].trim())) provlimata.push({ arxeio: EDGE, grammi: i + 1, ti: `το κλειδί του Vault διαβάζεται για «${m[1].trim()}»: μόνο για τον χρήστη του JWT (me) ή της mydata_auto_pick (picked)` })
+  const lineOf = (at) => src.slice(0, at).split('\n').length
+  const bad = (at, ti) => provlimata.push({ arxeio: EDGE, grammi: at == null ? 0 : lineOf(at), ti })
+  const defAt = src.search(/async\s+function\s+storedCreds\s*\(/)
+  // Ο,τι άλλο από κλήση (π.χ. `creds: storedCreds`) δεν κρίνεται: κόβεται.
+  for (const m of src.matchAll(/\bstoredCreds\b(?!\s*\()/g)) bad(m.index, 'το storedCreds περνά ως τιμή: μόνο κλήση σε ένα από τα δύο σχήματα')
+
+  // β. Το μπλοκ του runAuto, με ισορροπία αγκίστρων.
+  let autoFrom = -1, autoTo = -1
+  const ra = src.search(/\brunAuto\(\s*\{/)
+  if (ra >= 0) {
+    autoFrom = src.indexOf('{', ra)
+    let depth = 0
+    for (let i = autoFrom; i < src.length; i++) {
+      if (src[i] === '{') depth++
+      else if (src[i] === '}' && --depth === 0) { autoTo = i; break }
     }
-  })
-  if (/\bstoredCreds\(\s*picked\s*\)/.test(src) && !/rpc\(\s*'mydata_auto_pick'\s*\)/.test(src)) {
-    provlimata.push({ arxeio: EDGE, grammi: 0, ti: 'το «picked» δεν έρχεται από τη mydata_auto_pick' })
   }
-  if ((src.match(/'mydata_key_get'/g) ?? []).length !== 1) provlimata.push({ arxeio: EDGE, grammi: 0, ti: 'η mydata_key_get καλείται σε περισσότερα από ένα σημεία' })
+  const autoBlock = autoTo > autoFrom ? src.slice(autoFrom, autoTo + 1) : ''
+  const credsOk = [...autoBlock.matchAll(/^\s*creds:\s*\(\s*([A-Za-z_$][\w$]*)\s*\)\s*=>\s*storedCreds\(\s*\1\s*\)\s*,\s*$/gm)]
+  const pickM = autoBlock.match(/async\s+pick\s*\(\s*\)\s*\{([\s\S]*?)\n\s*\},/)
+  const pickBody = pickM ? pickM[1] : ''
+  const pickOk = /\.rpc\(\s*'mydata_auto_pick'\s*\)/.test(pickBody)
+    && (pickBody.match(/\.rpc\(/g) ?? []).length === 1
+    && !/\bbody\b|\breq\b|\bme\b/.test(pickBody)
+    && [...pickBody.matchAll(/\breturn\b([^\n]*)/g)].every(r => !/[A-Za-z_$][\w$]*/.test(r[1].replace(/\b(typeof|data|string|CLIENT_RE|test|null)\b/g, '').replace(/'[^']*'/g, '')))
+  const shared = readFileSync('supabase/functions/_shared/mydataAuto.ts', 'utf8')
+  const loopOk = /const\s+user\s*=\s*await\s+d\.pick\(\)/.test(shared)
+    && (shared.match(/\bd\.creds\(/g) ?? []).length === 1 && /\bd\.creds\(\s*user\s*\)/.test(shared)
+    && !/(^|[^.\w$])user\s*=(?!=)/m.test(shared.replace(/const\s+user\s*=/, ''))
+
+  // α. Ο χρήστης του JWT.
+  const meDecl = [...src.matchAll(/\b(?:const|let|var)\s+me\b/g)]
+  const meOk = meDecl.length === 1 && /const\s+me\s*=\s*who\.user\.id\b/.test(src)
+    && /\{\s*data:\s*who\b[^}]*\}\s*=\s*await\s+\w+\.auth\.getUser\(\s*token\s*\)/.test(src)
+    && !/[(,]\s*me\s*(?::[^,)]*)?[,)]\s*(?::[^=]*)?=>/.test(src)
+    && !/\{[^}=]*\bme\b[^}=]*\}\s*=/.test(src)
+  const meAt = meOk ? meDecl[0].index : Infinity
+
+  for (const m of src.matchAll(/\bstoredCreds\(\s*([^)]*)\)/g)) {
+    if (m.index === defAt || src.slice(Math.max(0, m.index - 30), m.index).match(/function\s+$/)) continue
+    const arg = m[1].trim()
+    const inAuto = m.index > autoFrom && m.index < autoTo
+    if (inAuto) {
+      const shape = credsOk.some(c => autoFrom + c.index <= m.index && m.index < autoFrom + c.index + c[0].length)
+      if (!shape) bad(m.index, `το κλειδί του Vault διαβάζεται στην αυτόματη για «${arg}»: μόνο \`creds: (x) => storedCreds(x)\`, με το x από τη mydata_auto_pick`)
+      else if (!pickOk) bad(m.index, 'το pick() της αυτόματης δεν επιστρέφει μόνο το αποτέλεσμα της rpc(\'mydata_auto_pick\')')
+      else if (!loopOk) bad(m.index, 'το runAuto (_shared/mydataAuto.ts) δίνει στο d.creds κάτι άλλο από το αποτέλεσμα του d.pick()')
+    } else if (arg !== 'me' || !meOk || m.index < meAt) {
+      bad(m.index, `το κλειδί του Vault διαβάζεται για «${arg}»: έξω από την αυτόματη, μόνο για τον χρήστη του JWT (ένα \`const me = who.user.id\` από το auth.getUser)`)
+    }
+  }
+  if (credsOk.length > 1) bad(autoFrom, 'δύο δρόμοι creds στην αυτόματη')
+  if ((src.match(/'mydata_key_get'/g) ?? []).length !== 1) bad(null, 'η mydata_key_get καλείται σε περισσότερα από ένα σημεία')
 }
 
 if (provlimata.length) {
