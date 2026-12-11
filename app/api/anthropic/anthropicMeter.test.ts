@@ -224,7 +224,9 @@ const noaOk = await send({
 const sys = providerBody?.system ?? []
 ok('Νόα: 200 και χρέωση στη Νόα', noaOk.status === 200 && takes().map(c => c.fn).join() === 'take_ai_unit', String(noaOk.status))
 ok('Νόα: το πρώτο μπλοκ είναι η γνώση του θέματος', sys[0]?.text === knowledgeFor('Τι δάνειο να πάρω;'))
-ok('Νόα: το δεύτερο μπλοκ είναι το προσωπικό κείμενο', sys[1]?.text === 'ΤΟ ΠΡΟΣΩΠΙΚΟ' && sys.length === 2)
+ok('Νόα: το δεύτερο μπλοκ είναι το προσωπικό κείμενο', sys[1]?.text === 'ΤΟ ΠΡΟΣΩΠΙΚΟ')
+// Το τρίτο (10/12/2026): τα ακίνητα για τα εργαλεία, ΜΕΤΑ το προσωπικό, χωρίς cache.
+ok('Νόα: το τελευταίο μπλοκ είναι τα ακίνητα των εργαλείων', sys.length === 3 && !!sys[2]?.text.startsWith('ΑΚΙΝΗΤΑ ΓΙΑ ΤΑ ΕΡΓΑΛΕΙΑ'))
 ok('Νόα: ένα cache_control, στο πρώτο μπλοκ', sys.filter(b => b.cache_control).length === 1 && !!sys[0]?.cache_control)
 ok('Νόα: το `system` του πελάτη δεν φτάνει στον πάροχο', !JSON.stringify(sys).includes('ΑΓΝΟΕΙΤΑΙ'))
 

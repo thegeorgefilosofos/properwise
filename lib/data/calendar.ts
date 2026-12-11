@@ -405,6 +405,29 @@ export async function add(
   return db.from(TABLE).insert(row(scope, source, draft)).select('id').single();
 }
 
+/**
+ * Ένα γεγονός με αναγνωριστικό που ορίζει ο καλών. Για την επιβεβαίωση της
+ * Νόας (lib/assistant/confirm.ts): το id βγαίνει από την πρόταση, οπότε δεύτερη
+ * επιβεβαίωση της ίδιας κάρτας πέφτει στο ίδιο κλειδί (23505) αντί για δεύτερη γραμμή.
+ */
+export async function addWithId(
+  db: Db, scope: Scope, source: string, draft: EventDraft, id: string,
+): Promise<{ data: { id: string } | null; error: { message?: string; code?: string } | null }> {
+  return db.from(TABLE).insert({ ...row(scope, source, draft), id }).select('id').single();
+}
+
+/**
+ * Αλλαγή κατάστασης ΜΟΝΟ αν η γραμμή είναι του χρήστη ΚΑΙ βρίσκεται ακόμη στην
+ * κατάσταση `from` (σύγκριση και αλλαγή). Λέει αν άλλαξε κάτι. Η αναίρεση της
+ * Νόας δεν γυρίζει πίσω μια αλλαγή που έκανε κάποιος άλλος στο μεταξύ.
+ */
+export async function setStatusIfOfUser(
+  db: Db, userId: string, id: string, from: EventStatus, to: EventStatus,
+): Promise<{ changed: boolean; error: DbError | null }> {
+  const { data, error } = await db.from(TABLE).update({ status: to }).eq('id', id).eq('user_id', userId).eq('status', from).select('id');
+  return { changed: Array.isArray(data) && data.length > 0, error: error as DbError | null };
+}
+
 /** Ενημέρωση μιας γραμμής. */
 export function update(db: Db, id: string, patch: Partial<CalendarEventsRow>): PromiseLike<{ error: DbError | null }> {
   return db.from(TABLE).update(forUpdate(TABLE, patch)).eq('id', id);
