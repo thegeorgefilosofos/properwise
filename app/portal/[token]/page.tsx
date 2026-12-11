@@ -266,7 +266,7 @@ export default function TenantPortal() {
     if (error) { setPinErr(L ? L.noServer : 'Δεν υπάρχει σύνδεση με τον διακομιστή. Νέα προσπάθεια σε λίγο.'); return; }
     if (!d || (d as { locked?: boolean }).locked) {
       const rl = (d as { rate_limited?: boolean } | null)?.rate_limited;
-      setPinErr(E ? (rl ? E.pinRateLimited : E.pinWrong) : rl ? PORTAL_SAY.locked : 'Ο κωδικός δεν ταιριάζει.');
+      setPinErr(E ? (rl ? E.pinRateLimited.replace('{n}', String(PIN_LOCK_MINUTES)) : E.pinWrong) : rl ? PORTAL_SAY.locked : 'Ο κωδικός δεν ταιριάζει.');
       return;
     }
     applyData(d);

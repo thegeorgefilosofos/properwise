@@ -6,7 +6,9 @@
 // κωδικό και κλειδώνεται έξω. Αν το σφάλμα κλειδώματος διαβαστεί ως δίκτυο,
 // του λέμε να ελέγξει το σήμα του. Και η κλήση πρέπει να κουβαλά ΠΑΝΤΑ το
 // `p_pin`, αλλιώς η βάση την αρνείται σε κάθε σύνδεσμο με κωδικό.
-import { callPortalWrite, portalWriteMessage, portalWriteOutcome, PORTAL_SAY, type RpcResult } from './writes'
+import { callPortalWrite, portalWriteMessage, portalWriteOutcome, PORTAL_SAY, PIN_LOCK_MINUTES, type RpcResult } from './writes'
+import { readFileSync as readSrc } from 'node:fs'
+import { PORTAL_EN } from '../i18n/en/recipients'
 
 let pass = 0, fail = 0
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n) } }
@@ -73,6 +75,16 @@ const main = async () => {
     const { seen } = await calls([{ data: null, error: null }], '0000')
     ok('λάθος κωδικός: καμία δεύτερη κλήση που θα μετρούσε ξανά στο κλείδωμα', seen.length === 1)
   }
+
+  // ── ΤΑ ΛΕΠΤΑ ΤΟΥ ΚΛΕΙΔΩΜΑΤΟΣ ΑΠΟ ΜΙΑ ΣΤΑΘΕΡΑ, ΚΑΙ ΣΤΑ ΑΓΓΛΙΚΑ ─────────────
+  ok('EN writeLocked κρατά το {n}', PORTAL_EN.writeLocked.includes('{n}'))
+  ok('EN pinRateLimited κρατά το {n}, όχι «a few minutes»', PORTAL_EN.pinRateLimited.includes('{n}') && !/a few minutes/i.test(PORTAL_EN.pinRateLimited))
+  const page = readSrc('app/portal/[token]/page.tsx', 'utf8')
+  ok('η σελίδα γεμίζει το pinRateLimited από το PIN_LOCK_MINUTES', /E\.pinRateLimited\.replace\('\{n\}', String\(PIN_LOCK_MINUTES\)\)/.test(page))
+  ok('τα ελληνικά λένε τα ίδια λεπτά', PORTAL_SAY.locked.includes(String(PIN_LOCK_MINUTES)))
+  // Το JSDoc των κοινών μηνυμάτων κάθεται πάνω από το PORTAL_SAY, όχι πάνω από τη σταθερά.
+  const src = readSrc('lib/portal/writes.ts', 'utf8')
+  ok('το JSDoc του PORTAL_SAY είναι πάνω από το PORTAL_SAY', /Τα κοινά μηνύματα[^/]*\*\/\s*export const PORTAL_SAY/.test(src))
 
   console.log(fail === 0 ? `✓ portal writes: ${pass} έλεγχοι πέρασαν` : `✗ portal writes: ${fail} απέτυχαν από ${pass + fail}`)
   if (fail > 0) process.exit(1)

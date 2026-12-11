@@ -18,7 +18,7 @@ import { athensToday } from '@/lib/core/time';
 import { parseAmount } from '@/lib/core/greek';
 import { saved } from '@/components/dbWrite';
 import { failed } from '@/lib/core/dbError';
-import { photosKey, signMaintenancePhotos, PHOTOS_UNREACHABLE_SAY } from '@/lib/maintenance/photos';
+import { photosKey, signMaintenancePhotos, PHOTOS_MISSING_SAY, PHOTOS_REVOKED_SAY } from '@/lib/maintenance/photos';
 import { useLoad } from '@/app/hooks/useLoad';
 import { Toggle } from './UIComponents';
 import { confirmDialog } from '@/components/confirmBus';
@@ -85,6 +85,8 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
   // Φωτογραφίες που η κλήση γύρισε χωρίς υπογραφή: ανέβηκαν με σύνδεσμο που
   // ανακλήθηκε. Ουδέτερη σημείωση αντί για σπασμένη εικόνα ή σιωπή.
   const [unsignedPhotos, setUnsignedPhotos] = useState<Record<string, number>>({});
+  /** Από τις μη υπογεγραμμένες, όσες είναι σε φάκελο παλιού κουπονιού. */
+  const [revokedPhotos, setRevokedPhotos] = useState<Record<string, number>>({});
   // Μόλις έγινε ανάκληση: ο νέος σύνδεσμος δεν έχει φύγει ακόμη για κανέναν.
   // Μένει μια γραμμή με αποστολή ενός πατήματος ώσπου να σταλεί.
   const [justRevoked, setJustRevoked] = useState(false);
@@ -222,10 +224,10 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
   const photoSig = useMemo(() => photosKey(reqs), [reqs]);
   useEffect(() => {
     let alive = true;
-    signMaintenancePhotos(supabase, reqs).then(r => { if (alive) { setSignedPhotos(r.map); setUnsignedPhotos(r.unsigned); setPhotoErr(r.error); } });
+    signMaintenancePhotos(supabase, reqs, token).then(r => { if (alive) { setSignedPhotos(r.map); setUnsignedPhotos(r.unsigned); setRevokedPhotos(r.revoked); setPhotoErr(r.error); } });
     return () => { alive = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [photoSig]);
+  }, [photoSig, token]);
 
   const enable = async () => {
     setBusy(true);
@@ -560,7 +562,7 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
                             </div>
                           )}
                           {(unsignedPhotos[r.id] ?? 0) > 0 && (
-                            <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 6, lineHeight: 1.5 }}>{PHOTOS_UNREACHABLE_SAY}</div>
+                            <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 6, lineHeight: 1.5 }}>{(revokedPhotos[r.id] ?? 0) > 0 ? PHOTOS_REVOKED_SAY : PHOTOS_MISSING_SAY}</div>
                           )}
                           <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 4 }}>{fd(r.created_at)}{r.contact ? ` · ${r.contact}` : ''}</div>
                         </div>

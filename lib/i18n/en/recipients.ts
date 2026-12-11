@@ -45,7 +45,7 @@ export const PORTAL_EN = {
   pinChecking: 'Checking…',
   pinEnter: 'Enter',
   pinWrong: 'That code doesn’t match.',
-  pinRateLimited: 'Too many failed attempts. Try again in a few minutes.',
+  pinRateLimited: 'Too many failed attempts. Try again in {n} minutes.',
   // Τα κοινά μηνύματα εγγραφής (lib/portal/writes.ts, PORTAL_SAY).
   writePin: 'The portal code wasn’t accepted. The owner may have changed it: reload the page and enter the new code.',
   // Τα λεπτά τα γεμίζει η σελίδα από το PIN_LOCK_MINUTES (lib/portal/writes.ts).

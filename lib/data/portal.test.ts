@@ -14,6 +14,7 @@
 // παλιά γραμμή, σιωπηλά, από την πλευρά του μισθωτή. Εδώ σπάει.
 // ═══════════════════════════════════════════════════════════════════════════
 import { daysLeft, needsRenewal, renew, rotate, reissue, LIFETIME_DAYS, RENEW_UNDER_DAYS, newPin, PIN_DIGITS, writePin, isMfaDenied, MFA_PIN_SAY } from './portal';
+import { REVOKE_PHOTOS_SAY } from './portal';
 import { readFileSync } from 'node:fs';
 
 let pass = 0, fail = 0;
@@ -133,6 +134,9 @@ void (async () => {
     const ui = readFileSync('app/dashboard/components/PortalShare.tsx', 'utf8');
     ok('η επιβεβαίωση δεν υπόσχεται αποστολή', !ui.includes('στέλνεται ξανά'));
     ok('η επιβεβαίωση λέει για τις φωτογραφίες από μία σταθερά', ui.includes('REVOKE_CONFIRM_SAY'));
+    // Με το ιστορικό κουπονιών (20261211160000) οι φωτογραφίες του παλιού
+    // συνδέσμου μένουν ορατές· η επιβεβαίωση το λέει χωρίς υπόσχεση για «επόμενη ενημέρωση».
+    ok('η ανάκληση δεν κρύβει τις φωτογραφίες', !/επόμενη ενημέρωση|παύουν να φαίνονται/.test(REVOKE_PHOTOS_SAY) && /μένουν/.test(REVOKE_PHOTOS_SAY));
     ok('η οθόνη της πύλης έχει ανάκληση', ui.includes('portalStore.rotate('));
   }
 
