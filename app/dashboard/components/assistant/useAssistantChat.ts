@@ -408,16 +408,24 @@ export function useAssistantChat({
     const p = msgs[i]?.proposal;
     if (!p || p.state !== 'open') return;
     setMsgs(m => withProposalState(m, i, 'busy'));
-    try {
-      const { ok, data } = await postConfirm({ token: p.token });
-      setMsgs(m => [...withProposalState(m, i, ok ? 'done' : 'open'), {
-        role: 'assistant', text: (ok ? data?.message : data?.error) || CONFIRM_WORDS.failed,
-        ...(ok && data?.undo ? { undo: data.undo } : {}), ...(ok && data?.draft ? { draft: data.draft } : {}),
-      }]);
-      if (ok) { setCtxStr(''); void loadContext(); }
-    } catch {
-      setMsgs(m => [...withProposalState(m, i, 'open'), { role: 'assistant', text: CONFIRM_WORDS.failed }]);
+    // Η ΚΑΡΤΑ ΔΕΝ ΞΑΝΑΝΟΙΓΕΙ ΠΟΤΕ. Μετά από σφάλμα δικτύου δεν ξέρουμε αν η
+    // εγγραφή έγινε· ένα δεύτερο πάτημα θα την έγραφε δεύτερη φορά. Η επιβεβαίωση
+    // είναι πλέον ίδια όσες φορές κι αν σταλεί (ίδιο id, ίδια κατάσταση), οπότε
+    // η ΙΔΙΑ υπογεγραμμένη πρόταση ξαναστέλνεται μία φορά για να μάθουμε τι έγινε.
+    let res: Awaited<ReturnType<typeof postConfirm>> | null = null;
+    for (let attempt = 0; attempt < 2 && !res; attempt++) {
+      try { res = await postConfirm({ token: p.token }); } catch { /* ξανά, με την ίδια πρόταση */ }
     }
+    if (!res) {
+      setMsgs(m => [...withProposalState(m, i, 'unknown'), { role: 'assistant', text: CONFIRM_WORDS.unknown }]);
+      return;
+    }
+    const { ok, data } = res;
+    setMsgs(m => [...withProposalState(m, i, ok ? 'done' : 'failed'), {
+      role: 'assistant', text: (ok ? data?.message : data?.error) || CONFIRM_WORDS.failed,
+      ...(ok && data?.undo ? { undo: data.undo } : {}), ...(ok && data?.draft ? { draft: data.draft } : {}),
+    }]);
+    if (ok) { setCtxStr(''); void loadContext(); }
   };
   const cancelProposal = (i: number) => {
     setMsgs(m => [...withProposalState(m, i, 'cancelled'), { role: 'assistant', text: CONFIRM_WORDS.cancelled }]);

@@ -47,7 +47,8 @@ import { MONTHS_GEN } from '@/lib/core/months';
 import type { IncomeRent } from '@/lib/income/propertyIncome';
 import type { StayAmountLike } from '@/lib/clients/stayAmounts';
 import type { OtherPropertyIncome, TaxpayerPropInput } from '@/lib/accounting/taxpayerIncome';
-import { NOA_ACTIONS, sign, validateAction, type NoaActionPayload } from './proposal';
+import { NOA_ACTIONS, sign, validateAction, newJti, recordFieldsHash, type NoaActionPayload } from './proposal';
+import { markRecord, isMark, type MarkKind } from './markRecords';
 
 /** Η απάντηση όταν ζητείται εγγραφή που δεν υπάρχει (ή δεν είναι του χρήστη). */
 export const NO_RECORD = 'Δεν υπάρχει εγγραφή για αυτό.';
@@ -422,31 +423,44 @@ const ACTION_WORDS: Record<NoaActionPayload['action'], string> = {
 };
 
 async function proposeAction(ctx: ToolCtx, input: NoaActionPayload): Promise<ToolOutcome> {
+  const mark = isMark(input.action);
   const p: NoaActionPayload = {
     action: input.action,
-    property_id: input.property_id === 'current' || (input.property_id == null && input.action !== 'mark_tax_done' && input.action !== 'mark_stays_declared' && input.action !== 'mark_rent_paid')
-      ? ctx.propertyId : input.property_id,
-    record_id: input.record_id ?? null, title: input.title?.trim() || null, date: input.date ?? null,
-    amount: input.amount ?? null, percent: input.percent ?? null,
+    // Στα mark_* ο τίτλος και το ακίνητο ΔΕΝ έρχονται από το μοντέλο: τα πεδία
+    // της κάρτας βγαίνουν από την ίδια την εγγραφή (markRecords.ts).
+    property_id: mark ? null : input.property_id === 'current' || input.property_id == null ? ctx.propertyId : input.property_id,
+    record_id: input.record_id ?? null, title: mark ? null : input.title?.trim() || null, date: input.date ?? null,
+    amount: mark ? null : input.amount ?? null, percent: mark ? null : input.percent ?? null,
+    jti: newJti(), fields_hash: null,
   };
   const bad = validateAction(p);
   if (bad) return fail(`Η πρόταση δεν στάλθηκε: ${bad}.`);
-  // Το ακίνητο ελέγχεται ΚΑΙ εδώ: δεν προτείνεται ενέργεια σε ξένο ακίνητο.
-  const fields: { label: string; value: string }[] = [];
-  if (p.property_id) {
-    const prop = await ownProperty(ctx, p.property_id);
-    if (!prop) return fail();
-    fields.push({ label: 'Ακίνητο', value: prop.name });
+  let fields: { label: string; value: string }[] = [];
+  if (mark) {
+    // Η εγγραφή πρέπει να είναι του χρήστη· αλλιώς καμία πρόταση.
+    const rec = await markRecord(ctx.db, ctx.userId, p.action as MarkKind, p.record_id!);
+    if (!rec) return fail();
+    if (rec.alreadyDone) return { text: 'Η εγγραφή είναι ήδη σε αυτή την κατάσταση. Δεν χρειάζεται ενέργεια.' };
+    fields = rec.fields;
+    p.fields_hash = recordFieldsHash(fields);
+    if (p.date) fields.push({ label: 'Ημερομηνία είσπραξης', value: grDate(p.date) });
+  } else {
+    // Το ακίνητο ελέγχεται ΚΑΙ εδώ: δεν προτείνεται ενέργεια σε ξένο ακίνητο.
+    if (p.property_id) {
+      const prop = await ownProperty(ctx, p.property_id);
+      if (!prop) return fail();
+      fields.push({ label: 'Ακίνητο', value: prop.name });
+    }
+    if (p.title) fields.push({ label: p.action === 'add_expense' ? 'Περιγραφή' : 'Τίτλος', value: p.title });
+    if (p.date) fields.push({ label: 'Ημερομηνία', value: grDate(p.date) });
+    if (p.amount != null) fields.push({ label: 'Ποσό', value: fe(p.amount) });
+    if (p.percent != null) fields.push({ label: 'Ποσοστό', value: fpRate(p.percent) });
   }
-  if (p.title) fields.push({ label: p.action === 'add_expense' ? 'Περιγραφή' : 'Τίτλος', value: p.title });
-  if (p.date) fields.push({ label: 'Ημερομηνία', value: grDate(p.date) });
-  if (p.amount != null) fields.push({ label: 'Ποσό', value: fe(p.amount) });
-  if (p.percent != null) fields.push({ label: 'Ποσοστό', value: fpRate(p.percent) });
   const token = sign('proposal', ctx.userId, p);
   if (!token) return fail('Η πρόταση δεν είναι διαθέσιμη αυτή τη στιγμή.');
   const summary = ACTION_WORDS[p.action];
   return {
-    text: `Η πρόταση «${summary}» εμφανίζεται στον χρήστη με «Επιβεβαίωση» και «Ακύρωση». ΔΕΝ έχει εκτελεστεί: πες του ότι περιμένει το πάτημά του.`,
+    text: `Η πρόταση «${summary}» εμφανίζεται στον χρήστη με «Επιβεβαίωση» και «Ακύρωση». ΔΕΝ έχει εκτελεστεί: πες του ότι περιμένει το πάτημά του.\n${lines(fields)}`,
     proposal: { token, action: p.action, summary, fields },
   };
 }

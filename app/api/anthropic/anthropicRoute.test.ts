@@ -54,8 +54,8 @@ function statementAt(src: string, i: number): string {
 // ερώτημα. Από 05.10.2026 η χρέωση είναι η `takeUnit` (lib/billing/aiUnits.ts,
 // take_ai_unit / take_scan_unit με τον ρόλο υπηρεσίας).
 const iBump  = SRC.indexOf('await takeUnit(')
-// Από 10.12.2026 ο πάροχος καλείται με το SDK (`new Anthropic(`), όχι με σκέτο fetch.
-const iModel = SRC.indexOf('new Anthropic(')
+// Από 10.12.2026 ο πάροχος καλείται μέσα από το `messagesClient` (lib/assistant/anthropicHttp.ts).
+const iModel = SRC.indexOf('messagesClient(apiKey)')
 ok('η διαδρομή χρεώνει με takeUnit', iBump >= 0)
 ok('η χρέωση προηγείται της κλήσης στον πάροχο', iBump >= 0 && iModel > iBump)
 
@@ -105,7 +105,7 @@ ok('καμία παλιά επιστροφή «μίας» χωρίς κλειδ�
 // ── 4. ΧΡΟΝΙΚΟ ΟΡΙΟ ────────────────────────────────────────────────────────
 ok('η κλήση στον πάροχο έχει χρονικό όριο', /const signal = AbortSignal\.timeout\(UPSTREAM_TIMEOUT_MS\);/.test(SRC))
 ok('ένα όριο για όλους τους γύρους της Νόας', /runNoa\([\s\S]{0,400}?signal\)/.test(SRC) && /\{ signal \}\)/.test(SRC))
-ok('καμία επανάληψη του SDK που θα έτρωγε το περιθώριο', /new Anthropic\(\{ apiKey, maxRetries: 0, timeout: UPSTREAM_TIMEOUT_MS \}\)/.test(SRC))
+ok('το SDK δεν φορτώνεται στη συνάρτηση (μόνο οι τύποι του)', !/^import Anthropic from '@anthropic-ai\/sdk'/m.test(SRC) && /^import type Anthropic from '@anthropic-ai\/sdk'/m.test(SRC))
 ok('η διαδρομή δηλώνει πόσο ζει', /export const maxDuration = \d+/.test(SRC))
 
 // ── 5. ΤΑ ΣΦΑΛΜΑΤΑ ΤΟΥ SDK ΓΙΝΟΝΤΑΙ ΟΙ ΙΔΙΕΣ ΑΠΟΤΥΧΙΕΣ ──────────────────
@@ -229,7 +229,7 @@ ok('οι νέες συναρτήσεις δεν παίρνουν όρια ως �
   ok('το rewrite της επιβεβαίωσης υπάρχει', /source: "\/api\/noa\/confirm", destination: "\/api\/anthropic\?noa=confirm"/.test(CONFIG))
   ok('η επιβεβαίωση ελέγχει προέλευση, συνεδρία και δεύτερο βήμα',
     /if \(!sameOrigin\(req\.headers\)\)/.test(CONFIRM) && /if \(!user\)/.test(CONFIRM) && /requireSecondStep\(supabase, user\)/.test(CONFIRM))
-  ok('η επιβεβαίωση δεν χρεώνει και δεν καλεί πάροχο', !/takeUnit|Anthropic\(|runNoa/.test(CONFIRM))
+  ok('η επιβεβαίωση δεν χρεώνει και δεν καλεί πάροχο', !/takeUnit|messagesClient|runNoa/.test(CONFIRM))
 }
 
 console.log(fail === 0 ? `✓ anthropic route: ${pass} έλεγχοι πέρασαν` : `✗ anthropic route: ${fail} απέτυχαν από ${pass + fail}`)

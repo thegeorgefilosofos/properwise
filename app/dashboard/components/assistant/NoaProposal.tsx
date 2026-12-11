@@ -15,7 +15,8 @@ export interface NoaProposalView {
   token: string
   summary: string
   fields: { label: string; value: string }[]
-  state: 'open' | 'busy' | 'done' | 'cancelled'
+  /** `failed`: ο διακομιστής αρνήθηκε· `unknown`: το δίκτυο κόπηκε. Καμία από τις δύο δεν ξανανοίγει την κάρτα. */
+  state: 'open' | 'busy' | 'done' | 'cancelled' | 'failed' | 'unknown'
 }
 
 export function NoaProposalCard({ p, en, onConfirm, onCancel }: {

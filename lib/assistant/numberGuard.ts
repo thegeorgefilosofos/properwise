@@ -1,74 +1,94 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// ΚΑΘΕ ΑΡΙΘΜΟΣ ΤΗΣ ΝΟΑΣ ΕΧΕΙ ΠΗΓΗ: ΕΡΓΑΛΕΙΟ Ή ΤΟΝ ΙΔΙΟ ΤΟΝ ΧΡΗΣΤΗ
+// ΚΑΘΕ ΠΟΣΟ ΤΗΣ ΝΟΑΣ ΕΧΕΙ ΠΗΓΗ: ΕΡΓΑΛΕΙΟ, ΣΥΜΦΡΑΖΟΜΕΝΑ Ή ΤΟΝ ΙΔΙΟ ΤΟΝ ΧΡΗΣΤΗ
 // ─────────────────────────────────────────────────────────────────────────
 // Ως 10.12.2026 οι συντελεστές ζούσαν μέσα στο prompt και το μοντέλο έκανε τις
-// πράξεις μόνο του. Ενα «περίπου 1.850€» δίπλα σε οθόνη που έγραφε 1.832,40€
-// ήταν δύο αλήθειες για το ίδιο ποσό. Τώρα τα ποσά βγαίνουν από τα εργαλεία
-// (lib/assistant/tools.ts) και εδώ ελέγχεται η τελική απάντηση: κάθε αριθμός
-// που ΔΕΝ υπάρχει σε αποτέλεσμα εργαλείου ή στα μηνύματα του χρήστη φεύγει·
-// η απάντηση παραπέμπει στον πίνακα υπολογισμού.
+// πράξεις μόνο του. Τώρα τα ποσά βγαίνουν από τα εργαλεία (lib/assistant/tools.ts)
+// και εδώ ελέγχεται η τελική απάντηση: κάθε ποσό που ΔΕΝ υπάρχει στις πηγές
+// φεύγει.
 //
-// ΤΙ ΜΕΤΡΑ ΩΣ ΑΡΙΘΜΟΣ. Μια ακολουθία ψηφίων με τελείες και κόμματα ανάμεσα
-// («1.234,56», «20.10.2026», «4172»). Δύο γραφές του ίδιου ποσού («1.234,5» και
-// «1234,50») είναι ο ίδιος αριθμός: συγκρίνεται η ΤΙΜΗ όπου η γραφή διαβάζεται
-// ως ποσό, αλλιώς το κείμενο.
+// ΠΗΓΕΣ (noaLoop.ts): τα αποτελέσματα των εργαλείων, τα μηνύματα του χρήστη,
+// οι προηγούμενες απαντήσεις της Νόας και τα μπλοκ system του διακομιστή
+// (γνώση, προσωπικό πλαίσιο, ακίνητα). Από τις πηγές ΔΕΝ μετρούν ημερομηνίες,
+// αναγνωριστικά (UUID, `id=…`) και αριθμοί νόμων: τα ψηφία τους δεν είναι ποσά
+// και άφηναν να περάσει ένα «15%» επειδή υπήρχε η 15/07 ή ένα «8.400€» επειδή
+// υπήρχε ένα UUID με «8400» μέσα του (αξιολόγηση #744).
 //
-// ΤΙ ΔΕΝ ΕΛΕΓΧΕΤΑΙ.
-//   · Οι οδηγίες ενεργειών [[...]]: δεν φαίνονται στον χρήστη και τις διαβάζει
-//     το parseAction του πελάτη· κάθε εγγραφή θέλει πλέον επιβεβαίωση.
-//   · Ένα μοναχικό ψηφίο χωρίς μονάδα («3 βήματα», «η 2η δόση»): δεν είναι ποσό
-//     ούτε συντελεστής. Το ίδιο ψηφίο με «%» ή «€» δίπλα ελέγχεται κανονικά.
+// ΤΑΙΡΙΑΣΜΑ ΑΝΑ ΕΙΔΟΣ: ποσό σε ευρώ μόνο με ποσό σε ευρώ, ποσοστό μόνο με
+// ποσοστό, γυμνός αριθμός με οτιδήποτε της ίδιας τιμής. Το «€5» και το «5 €»
+// είναι το ίδιο ποσό. Η γραφή «1,234.56» διαβάζεται και με τον αγγλικό τρόπο.
+//
+// ΤΙ ΔΕΝ ΑΓΓΙΖΕΤΑΙ ΠΟΤΕ στην απάντηση: ημερομηνίες («15/07/2026», «31 Ιουλίου
+// 2026», σκέτο έτος), τακτικά («10η», «2ος»), παραπομπές σε νόμους («ν. 4172/2013»,
+// «άρθρο 39Β», «παρ. 2», «ΦΕΚ Β΄ 5590») και ένα μοναχικό ψηφίο χωρίς μονάδα.
+//
+// ΟΙ ΟΔΗΓΙΕΣ [[…]] ελέγχονται κι αυτές: οδηγία με ποσό χωρίς πηγή σβήνεται
+// ολόκληρη, γιατί θα γινόταν κουμπί με επινοημένο ποσό.
+//
+// Γνωστό όριο: αριθμοί γραμμένοι με λέξεις («χίλια ευρώ») δεν πιάνονται.
 // ═══════════════════════════════════════════════════════════════════════════
 
 /** Ό,τι μένει στη θέση του αριθμού που αφαιρέθηκε. */
 export const STRIPPED = '…';
 
-/** Η πρόταση που προστίθεται όταν αφαιρέθηκε αριθμός. */
+/** Η πρόταση που προστίθεται όταν αφαιρέθηκε ποσό και υπάρχει πίνακας υπολογισμού. */
 export const STRIPPED_WITH_CALC = 'Τα ποσά είναι στον πίνακα υπολογισμού από κάτω.';
+/** Μόνο όταν ένα εργαλείο κλήθηκε και δεν βρήκε τίποτα. */
 export const STRIPPED_NO_CALC = 'Δεν υπάρχει εγγραφή για αυτό.';
 
-const NUM = /\d+(?:[.,]\d+)*/g;
-// Ο αριθμός μαζί με ό,τι τον κάνει ποσό: πρόσημο μπροστά, μονάδα πίσω.
-const NUM_WITH_UNIT = /[-−+]?\d+(?:[.,]\d+)*(?:\s?(?:€|%|ευρώ|τοις εκατό))?/g;
+type Kind = 'money' | 'pct' | 'plain';
+
+const MONTHS = '(?:Ιανουαρ|Φεβρουαρ|Μαρτ|Απριλ|Μαΐ|Μαι|Ιουν|Ιουλ|Αυγουστ|Σεπτεμβρ|Οκτωβρ|Νοεμβρ|Δεκεμβρ)\\p{L}*';
+// Ό,τι δεν είναι ποσό: σβήνεται από τις πηγές και δεν ελέγχεται στην απάντηση.
+const NOT_AMOUNTS: RegExp[] = [
+  /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,
+  /\bid=\S+/g,
+  /\b\d{4}-\d{2}-\d{2}(?:T[\d:.]+Z?)?\b/g,
+  /\b\d{1,2}[./]\d{1,2}[./]\d{2,4}\b/g,
+  new RegExp(`\\b\\d{1,2}(?:η|ης)?\\s+${MONTHS}(?:\\s+\\d{4})?`, 'gu'),
+  new RegExp(`${MONTHS}\\s+\\d{4}`, 'gu'),
+  /(?:ν\.|Ν\.|άρθρ\p{L}*|παρ\.|ΦΕΚ|ΚΥΑ|ΠΟΛ|Α\.|αρ\.|περ\.|εδ\.)\s*[Α-Ωα-ω΄']*\s*\d[\d./]*[Α-Ωα-ωA-Za-z΄]*/gu,
+  /\b\d+\/\d{4}\b/g,
+  /\b\d+(?:η|ης|ος|ου|ο|ων|ες|οι)(?!\p{L})/gu,
+  /(?<![\d.,€])\b(?:19|20)\d{2}\b(?![.,]\d|\s?(?:€|%|ευρώ))/g,
+];
+const MASK = '\u0000';
+const mask = (t: string) => NOT_AMOUNTS.reduce((s, re) => s.replace(re, m => MASK.repeat(m.length)), t);
+
+// Ποσό με τη μονάδα του, μπροστά ή πίσω.
+const NUMERIC = /(€\s?)?([-−+]?\d+(?:[.,]\d+)*)(\s?(?:€|%|ευρώ|τοις εκατό))?/g;
 const DIRECTIVE = /\[\[[^\]]*\]\]/g;
 
-/**
- * Η τιμή μιας ελληνικής γραφής αριθμού, ή `null` όταν δεν είναι ποσό
- * (ημερομηνία, «4172/2013», μεικτή γραφή).
- */
-export function valueOf(token: string): number | null {
-  // 1.234.567,89 / 1.234 / 1234,5 / 1234
-  if (/^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(token)) return Number(token.replace(/\./g, '').replace(',', '.'));
-  if (/^\d+(?:,\d+)?$/.test(token)) return Number(token.replace(',', '.'));
-  // Αγγλική γραφή που μπορεί να γράψει το μοντέλο: 1234.56 (ένα σημείο, όχι τριάδα).
-  if (/^\d+\.\d{1,2}$/.test(token)) return Number(token);
-  return null;
-}
-
-/** Τα αποτυπώματα των αριθμών ενός κειμένου: τιμή όπου υπάρχει μαζί με το κείμενο. */
-export function numbersIn(text: string): Set<string> {
-  const out = new Set<string>();
-  for (const m of text.matchAll(NUM)) {
-    const t = m[0];
-    out.add(`t:${t}`);
-    const v = valueOf(t);
-    if (v != null) out.add(`v:${roundKey(v)}`);
-    // Ημερομηνία ή αριθμός νόμου: και τα κομμάτια του μετρούν μόνα τους, ώστε
-    // το «2026» μιας ημερομηνίας να επιτρέπει το «2026» του κειμένου.
-    if (/[.,]/.test(t) && v == null) for (const part of t.split(/[.,]/)) {
-      out.add(`t:${part}`);
-      out.add(`v:${roundKey(Number(part))}`);
-    }
-  }
+/** Οι τιμές που μπορεί να σημαίνει μια γραφή: ελληνική, και αγγλική όπου ταιριάζει. */
+export function valuesOf(token: string): number[] {
+  const t = token.replace(/^[-−+]/, '');
+  const out: number[] = [];
+  if (/^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(t)) out.push(Number(t.replace(/\./g, '').replace(',', '.')));
+  else if (/^\d+(?:,\d+)?$/.test(t)) out.push(Number(t.replace(',', '.')));
+  if (/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(t)) out.push(Number(t.replace(/,/g, '')));
+  else if (/^\d+\.\d{1,2}$/.test(t)) out.push(Number(t));
   return out;
 }
 
-const roundKey = (v: number) => (Math.round(v * 100) / 100).toFixed(2);
+const key = (v: number) => (Math.round(v * 100) / 100).toFixed(2);
+const kindOf = (pre: string | undefined, post: string | undefined): Kind =>
+  pre || /€|ευρώ/.test(post ?? '') ? 'money' : /%|τοις/.test(post ?? '') ? 'pct' : 'plain';
 
-function allowed(token: string, pool: Set<string>): boolean {
-  if (pool.has(`t:${token}`)) return true;
-  const v = valueOf(token);
-  return v != null && pool.has(`v:${roundKey(v)}`);
+/** Τα ποσά ενός κειμένου ανά είδος, χωρίς ημερομηνίες, αναγνωριστικά και νόμους. */
+export function numbersIn(text: string): Map<Kind, Set<string>> {
+  const pool = new Map<Kind, Set<string>>([['money', new Set()], ['pct', new Set()], ['plain', new Set()]]);
+  for (const m of mask(text).matchAll(NUMERIC)) {
+    const kind = kindOf(m[1], m[3]);
+    for (const v of valuesOf(m[2])) pool.get(kind)!.add(key(v));
+  }
+  return pool;
+}
+
+function allowed(kind: Kind, values: number[], pool: Map<Kind, Set<string>>): boolean {
+  const has = (k: Kind) => values.some(v => pool.get(k)!.has(key(v)));
+  // Γυμνός αριθμός στην απάντηση: φτάνει να υπάρχει η τιμή, σε όποιο είδος.
+  if (kind === 'plain') return has('plain') || has('money') || has('pct');
+  // Ποσό ή ποσοστό: ίδιο είδος, ή γυμνός αριθμός των πηγών (ο χρήστης γράφει «12000»).
+  return has(kind) || has('plain');
 }
 
 export interface GuardResult {
@@ -78,40 +98,57 @@ export interface GuardResult {
   stripped: string[];
 }
 
+export interface GuardOptions {
+  /** Υπάρχει πίνακας υπολογισμού: η απάντηση παραπέμπει εκεί. */
+  hasCalc?: boolean;
+  /** Ενα εργαλείο κλήθηκε και δεν βρήκε εγγραφή. */
+  foundNothing?: boolean;
+}
+
 /**
- * Αφαιρεί κάθε αριθμό χωρίς πηγή. `sources` είναι τα κείμενα των αποτελεσμάτων
- * των εργαλείων και των μηνυμάτων του χρήστη. `hasCalc` διαλέγει την πρόταση
- * που κλείνει την απάντηση.
+ * Αφαιρεί κάθε ποσό χωρίς πηγή. `sources`: κείμενα εργαλείων, χρήστη,
+ * προηγούμενων απαντήσεων και system. Το τρίτο όρισμα, για συμβατότητα, είναι
+ * το `hasCalc` ή οι επιλογές.
  */
-export function guardNumbers(text: string, sources: readonly string[], hasCalc: boolean): GuardResult {
-  const pool = new Set<string>();
-  for (const s of sources) for (const k of numbersIn(s)) pool.add(k);
+export function guardNumbers(text: string, sources: readonly string[], opts: boolean | GuardOptions = {}): GuardResult {
+  const o: GuardOptions = typeof opts === 'boolean' ? { hasCalc: opts } : opts;
+  const pool = new Map<Kind, Set<string>>([['money', new Set()], ['pct', new Set()], ['plain', new Set()]]);
+  for (const s of sources) for (const [k, set] of numbersIn(s)) for (const v of set) pool.get(k)!.add(v);
   const stripped: string[] = [];
-  // Οι οδηγίες μένουν όπως είναι: κόβουμε το κείμενο γύρω τους.
   const parts: string[] = [];
   let last = 0;
   for (const d of text.matchAll(DIRECTIVE)) {
     parts.push(scrub(text.slice(last, d.index), pool, stripped));
-    parts.push(d[0]);
+    // Οδηγία με ποσό χωρίς πηγή: φεύγει ολόκληρη.
+    const before = stripped.length;
+    scrub(d[0], pool, stripped);
+    parts.push(stripped.length > before ? '' : d[0]);
     last = (d.index ?? 0) + d[0].length;
   }
   parts.push(scrub(text.slice(last), pool, stripped));
   let out = parts.join('');
   if (stripped.length) {
     out = out.replace(/[ \t]+([.,;:·])/g, '$1').replace(/[ \t]{2,}/g, ' ').trimEnd();
-    out = `${out}\n\n${hasCalc ? STRIPPED_WITH_CALC : STRIPPED_NO_CALC}`;
+    const tail = o.hasCalc ? STRIPPED_WITH_CALC : o.foundNothing ? STRIPPED_NO_CALC : '';
+    if (tail) out = `${out}\n\n${tail}`;
   }
   return { text: out, stripped };
 }
 
-function scrub(segment: string, pool: Set<string>, stripped: string[]): string {
-  return segment.replace(NUM_WITH_UNIT, (whole) => {
-    const tokens = whole.match(NUM) ?? [];
-    const unit = /€|%|ευρώ|τοις εκατό/.test(whole);
-    // Μοναχικό ψηφίο χωρίς μονάδα: αρίθμηση, όχι ποσό.
-    if (!unit && tokens.length === 1 && /^\d$/.test(tokens[0])) return whole;
-    if (tokens.every(t => allowed(t, pool))) return whole;
-    stripped.push(whole.trim());
-    return STRIPPED;
-  });
+function scrub(segment: string, pool: Map<Kind, Set<string>>, stripped: string[]): string {
+  const masked = mask(segment);
+  let out = '';
+  let last = 0;
+  for (const m of masked.matchAll(NUMERIC)) {
+    const at = m.index ?? 0;
+    const whole = segment.slice(at, at + m[0].length);
+    const kind = kindOf(m[1], m[3]);
+    const values = valuesOf(m[2]);
+    const lone = kind === 'plain' && /^\d$/.test(m[2]);
+    out += segment.slice(last, at);
+    if (lone || !values.length || allowed(kind, values, pool)) out += whole;
+    else { stripped.push(whole.trim()); out += STRIPPED + (/\s$/.test(whole) ? ' ' : ''); }
+    last = at + m[0].length;
+  }
+  return out + segment.slice(last);
 }

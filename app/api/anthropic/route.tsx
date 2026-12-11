@@ -11,7 +11,8 @@ import {
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { billingWords } from '@/lib/legal/billingWords';
 import { scansExhaustedMessage, REQUEST_RATE_WORDS } from '@/lib/legal/limitWords';
-import Anthropic from '@anthropic-ai/sdk';
+import type Anthropic from '@anthropic-ai/sdk';
+import { messagesClient } from '@/lib/assistant/anthropicHttp';
 import { UPSTREAM_TIMEOUT_MS, CREDIT_FAILURE } from '@/lib/assistant/upstream';
 import { sdkFailure } from '@/lib/assistant/sdkFailure';
 import { runNoa, runnerFor } from '@/lib/assistant/noaLoop';
@@ -396,9 +397,11 @@ export async function POST(req: NextRequest) {
     // πλατφόρμας: πληρωμένος χρόνος εκτέλεσης για απάντηση που δεν έρχεται
     // ποτέ και — χειρότερα — μονάδα χρεωμένη που δεν επιστρέφεται ποτέ, γιατί
     // ο κώδικας της επιστροφής δεν προλαβαίνει καν να τρέξει. ΕΝΑ όριο για
-    // όλους τους γύρους της Νόας μαζί· καμία επανάληψη του SDK
-    // (`maxRetries: 0`): μια δεύτερη προσπάθεια θα έτρωγε το περιθώριο.
-    const anthropic = new Anthropic({ apiKey, maxRetries: 0, timeout: UPSTREAM_TIMEOUT_MS });
+    // όλους τους γύρους της Νόας μαζί, και για τις αναγνώσεις των εργαλείων·
+    // καμία επανάληψη, γιατί μια δεύτερη προσπάθεια θα έτρωγε το περιθώριο. Ο
+    // πελάτης είναι ένα fetch (lib/assistant/anthropicHttp.ts), όχι το SDK:
+    // ~0,49 MB λιγότερα στη συνάρτηση (scripts/server-weight.mjs).
+    const anthropic = messagesClient(apiKey);
     const signal = AbortSignal.timeout(UPSTREAM_TIMEOUT_MS);
     try {
       if (toolCtx) {

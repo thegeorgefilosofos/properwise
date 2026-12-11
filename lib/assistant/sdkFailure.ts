@@ -1,17 +1,16 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// ΤΑ ΣΦΑΛΜΑΤΑ ΤΟΥ SDK ΣΤΙΣ ΙΔΙΕΣ ΑΠΟΤΥΧΙΕΣ ΜΕ ΤΟ ΠΑΛΙΟ fetch
+// ΤΑ ΣΦΑΛΜΑΤΑ ΤΟΥ ΠΑΡΟΧΟΥ ΣΤΙΣ ΙΔΙΕΣ ΑΠΟΤΥΧΙΕΣ ΜΕ ΤΟ ΠΑΛΙΟ fetch
 // ─────────────────────────────────────────────────────────────────────────
-// Ως 10.12.2026 η διαδρομή καλούσε τον πάροχο με σκέτο `fetch` και ξεχώριζε
-// μόνη της το χρονικό όριο από την πτώση δικτύου και το σώμα που δεν
-// διαβάζεται. Το SDK πετάει δικές του κλάσεις· εδώ γίνονται οι ΙΔΙΕΣ
-// αποτυχίες του lib/assistant/upstream.ts, με τα ίδια μηνύματα και την ίδια
-// απόφαση για τη δεξαμενή. Ελέγχεται από το πιο ειδικό προς το γενικό: η
-// ακύρωση και το χρονικό όριο είναι κι αυτά `APIError` χωρίς κωδικό.
+// Ο πελάτης (lib/assistant/anthropicHttp.ts) πετάει τρεις κλάσεις· εδώ γίνονται
+// οι ΙΔΙΕΣ αποτυχίες του lib/assistant/upstream.ts, με τα ίδια μηνύματα και την
+// ίδια απόφαση για τη δεξαμενή. Το χρονικό όριο (`AbortSignal.timeout`) φτάνει
+// ως DOMException με όνομα `TimeoutError`, είτε στο fetch είτε στις αναγνώσεις
+// της βάσης που τρέχουν μέσα στο ίδιο όριο (noaLoop.ts).
 // ═══════════════════════════════════════════════════════════════════════════
-import Anthropic from '@anthropic-ai/sdk';
 import {
   upstreamFailure, TIMEOUT_FAILURE, NETWORK_FAILURE, UNREADABLE_FAILURE, type UpstreamFailure,
 } from './upstream';
+import { ProviderHttpError, ProviderNetworkError, ProviderUnreadableError } from './anthropicHttp';
 
 export interface SdkFailure {
   failure: UpstreamFailure;
@@ -27,25 +26,22 @@ export interface SdkFailure {
 
 /** `null` όταν το σφάλμα δεν είναι του παρόχου: τότε είναι δικό μας και πετιέται. */
 export function sdkFailure(err: unknown): SdkFailure | null {
-  // Η ακύρωση έρχεται μόνο από το δικό μας `AbortSignal.timeout`: είναι χρονικό όριο.
-  if (err instanceof Anthropic.APIUserAbortError || err instanceof Anthropic.APIConnectionTimeoutError
-    || (err as { name?: string } | null)?.name === 'TimeoutError') {
+  const name = (err as { name?: string } | null)?.name;
+  if (name === 'TimeoutError' || name === 'AbortError') {
     return { failure: TIMEOUT_FAILURE, kind: 'timeout', status: null, code: 'timeout', providerMessage: undefined };
   }
-  if (err instanceof Anthropic.APIConnectionError) {
+  if (err instanceof ProviderNetworkError) {
     return { failure: NETWORK_FAILURE, kind: 'network', status: null, code: 'network', providerMessage: undefined };
   }
-  if (err instanceof Anthropic.APIError && typeof err.status === 'number') {
-    const body = err.error as { error?: { message?: string; type?: unknown } } | undefined;
-    const providerMessage = body?.error?.message ?? err.message;
-    const t = body?.error?.type;
+  if (err instanceof ProviderHttpError) {
+    const providerMessage = err.body?.error?.message;
+    const t = err.body?.error?.type;
     return {
       failure: upstreamFailure(err.status, providerMessage), kind: 'upstream', status: err.status,
       code: typeof t === 'string' ? t.slice(0, 60) : null, providerMessage,
     };
   }
-  // Απάντηση 200 που το SDK δεν διάβασε: ο πάροχος χρέωσε, ο χρήστης δεν πήρε τίποτα.
-  if (err instanceof Anthropic.AnthropicError || err instanceof SyntaxError) {
+  if (err instanceof ProviderUnreadableError) {
     return { failure: UNREADABLE_FAILURE, kind: 'unreadable', status: null, code: null, providerMessage: undefined };
   }
   return null;

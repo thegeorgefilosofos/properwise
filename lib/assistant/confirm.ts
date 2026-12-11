@@ -24,14 +24,16 @@ import { classifyExpense } from '@/lib/expenses/classify';
 import { computeRentAdjustment, adjustmentNoticeText, rentCapPct } from '@/lib/documents/rentAdjustment';
 import { athensToday } from '@/lib/core/time';
 import { grDate } from '@/lib/core/format';
-import { sign, verify, validateAction, type NoaActionPayload, type VerifyFailure } from './proposal';
+import { sign, verify, validateAction, rowIdFor, recordFieldsHash, type NoaActionPayload, type VerifyFailure } from './proposal';
+import { markRecord, isMark } from './markRecords';
 import { CONFIRM_WORDS } from './confirmWords';
 export { CONFIRM_WORDS };
 
 /** Πώς αναστρέφεται κάθε εγγραφή. Υπογράφεται μαζί με το id. */
 export type UndoBody =
   | { kind: 'remove_event'; id: string }
-  | { kind: 'event_status'; id: string; status: calendar.EventStatus }
+  /** `status`: η προηγούμενη κατάσταση· `set`: αυτή που έθεσε η ενέργεια. */
+  | { kind: 'event_status'; id: string; status: calendar.EventStatus; set?: calendar.EventStatus }
   | { kind: 'remove_expense'; id: string }
   | { kind: 'stay_declared'; id: string; prev: string | null }
   | { kind: 'rent_unpaid'; id: string };
@@ -47,7 +49,7 @@ export interface ConfirmResult {
   /** Η καρτέλα όπου φαίνεται το αποτέλεσμα. */
   tab?: string;
   /** Για τα αρχεία καταγραφής, ποτέ για την οθόνη. */
-  why?: VerifyFailure | 'invalid' | 'not-owner' | 'db';
+  why?: VerifyFailure | 'invalid' | 'not-owner' | 'db' | 'changed';
 }
 
 const refuse = (why: VerifyFailure): ConfirmResult => ({
@@ -62,62 +64,95 @@ async function ownsProperty(db: SupabaseClient, userId: string, id: string | nul
   return !!(await properties.one<{ id: string }>(db, id, 'id', userId));
 }
 
-/** Εκτελεί μια υπογεγραμμένη πρόταση. Καμία ανάγνωση της βάσης πριν από τον έλεγχο της υπογραφής. */
+/** Παραβίαση μοναδικότητας: η γραμμή με αυτό το id υπάρχει ήδη. */
+const isDuplicate = (e: { code?: string } | null | undefined) => e?.code === '23505';
+
+/** Η εγγραφή άλλαξε από τη στιγμή που φάνηκε στην κάρτα. */
+const changed = (): ConfirmResult => ({ status: 409, ok: false, message: CONFIRM_WORDS.changed, why: 'changed' });
+
+/**
+ * Εκτελεί μια υπογεγραμμένη πρόταση. Καμία ανάγνωση της βάσης πριν από τον
+ * έλεγχο της υπογραφής.
+ *
+ * ΜΙΑ ΦΟΡΑ, ΟΣΕΣ ΦΟΡΕΣ ΚΙ ΑΝ ΠΑΤΗΘΕΙ (αξιολόγηση #744: η ίδια κάρτα δαπάνης
+ * τρεις φορές έγραφε τρεις γραμμές). Χωρίς πίνακα και χωρίς μετανάστευση:
+ *   · οι εγγραφές που ΠΡΟΣΘΕΤΟΥΝ γραμμή παίρνουν id παραγμένο από το jti της
+ *     πρότασης (`rowIdFor`). Δεύτερη επιβεβαίωση βρίσκει τη γραμμή ή πέφτει
+ *     στο ίδιο κλειδί και απαντά 200 με το ίδιο αποτέλεσμα·
+ *   · τα mark_* ΘΕΤΟΥΝ κατάσταση, δεν την εναλλάσσουν: αν είναι ήδη εκεί, 200
+ *     χωρίς δεύτερη εγγραφή.
+ */
 export async function confirmProposal(db: SupabaseClient, userId: string, token: unknown, now = Date.now()): Promise<ConfirmResult> {
   const v = verify<NoaActionPayload>(token, 'proposal', userId, now);
   if (!v.ok) return refuse(v.why);
   const p = v.body;
-  if (validateAction(p)) return { status: 400, ok: false, message: CONFIRM_WORDS.noRecord, why: 'invalid' };
+  if (validateAction(p) || !p.jti) return { status: 400, ok: false, message: CONFIRM_WORDS.noRecord, why: 'invalid' };
   const today = athensToday(new Date(now));
   const undo = (b: UndoBody) => sign('undo', userId, b, now) ?? undefined;
 
+  if (isMark(p.action)) {
+    // Η εγγραφή ξαναδιαβάζεται: του χρήστη, ίδια με όσα έδειξε η κάρτα.
+    let rec;
+    try { rec = await markRecord(db, userId, p.action, p.record_id!); } catch { return dbFail(); }
+    if (!rec) return noRecord();
+    if (!p.fields_hash || recordFieldsHash(rec.fields) !== p.fields_hash) return changed();
+    const tab = p.action === 'mark_tax_done' ? 'calendar' : p.action === 'mark_rent_paid' ? 'tenant' : 'clients';
+    const message = CONFIRM_WORDS.done[p.action];
+    if (rec.alreadyDone) return { status: 200, ok: true, message, tab };
+    if (p.action === 'mark_tax_done') {
+      const ev = await calendar.ofUserById<{ status: calendar.EventStatus | null }>(db, userId, p.record_id!, 'status');
+      if (ev.error) return dbFail();
+      const prev = ev.row?.status ?? 'pending';
+      const w = await calendar.setStatusOfUser(db, userId, p.record_id!, 'paid');
+      if (w.error) return dbFail();
+      return { status: 200, ok: true, message, undo: undo({ kind: 'event_status', id: p.record_id!, status: prev, set: 'paid' }), tab };
+    }
+    if (p.action === 'mark_stays_declared') {
+      const w = await stayStore.update(db, p.record_id!, { declared_at: new Date(now).toISOString() });
+      if (w.error) return dbFail();
+      return { status: 200, ok: true, message, undo: undo({ kind: 'stay_declared', id: p.record_id!, prev: null }), tab };
+    }
+    const r = await rentStore.oneOfUser<{ due_date: string | null }>(db, userId, p.record_id!, 'due_date');
+    if (r.error) return dbFail();
+    const w = await rentStore.markPaid(db, p.record_id!, r.row?.due_date, p.date ?? today, null);
+    if (w.error) return dbFail();
+    return { status: 200, ok: true, message, undo: undo({ kind: 'rent_unpaid', id: p.record_id! }), tab };
+  }
+
   switch (p.action) {
     case 'add_reminder': {
+      const id = rowIdFor(p.jti, 'calendar_events');
+      if (!id) return refuse('no-secret');
+      const done = (): ConfirmResult => ({ status: 200, ok: true, message: CONFIRM_WORDS.done.add_reminder, undo: undo({ kind: 'remove_event', id }), tab: 'calendar' });
+      const seen = await calendar.ofUserById<{ id: string }>(db, userId, id, 'id');
+      if (seen.error) return dbFail();
+      if (seen.row) return done();
       if (!(await ownsProperty(db, userId, p.property_id))) return noRecord();
-      const r = await calendar.add(db, { propertyId: p.property_id!, userId }, 'noa', {
+      const r = await calendar.addWithId(db, { propertyId: p.property_id!, userId }, 'noa', {
         title: p.title!.slice(0, 200), category: 'reminder', event_date: p.date!,
-      });
+      }, id);
+      if (isDuplicate(r.error)) return done();
       if (r.error || !r.data) return dbFail();
-      return { status: 200, ok: true, message: CONFIRM_WORDS.done.add_reminder, undo: undo({ kind: 'remove_event', id: r.data.id }), tab: 'calendar' };
-    }
-    case 'mark_tax_done': {
-      const ev = await calendar.ofUserById<{ id: string; status: calendar.EventStatus | null; category: string }>(db, userId, p.record_id!, 'id,status,category');
-      if (ev.error) return dbFail();
-      if (!ev.row || calendar.canonicalCategory(ev.row.category) !== 'tax') return noRecord();
-      const prev = ev.row.status ?? 'pending';
-      const w = await calendar.setStatusOfUser(db, userId, ev.row.id, 'paid');
-      if (w.error) return dbFail();
-      return { status: 200, ok: true, message: CONFIRM_WORDS.done.mark_tax_done, undo: undo({ kind: 'event_status', id: ev.row.id, status: prev }), tab: 'calendar' };
-    }
-    case 'mark_stays_declared': {
-      const st = await stayStore.oneOfUser<{ id: string; declared_at: string | null }>(db, userId, p.record_id!, 'id,declared_at');
-      if (st.error) return dbFail();
-      if (!st.row) return noRecord();
-      if (st.row.declared_at) return { status: 200, ok: true, message: CONFIRM_WORDS.done.mark_stays_declared, tab: 'clients' };
-      const w = await stayStore.update(db, st.row.id, { declared_at: new Date(now).toISOString() });
-      if (w.error) return dbFail();
-      return { status: 200, ok: true, message: CONFIRM_WORDS.done.mark_stays_declared, undo: undo({ kind: 'stay_declared', id: st.row.id, prev: null }), tab: 'clients' };
-    }
-    case 'mark_rent_paid': {
-      const r = await rentStore.oneOfUser<{ id: string; paid: boolean | null; due_date: string | null }>(db, userId, p.record_id!, 'id,paid,due_date');
-      if (r.error) return dbFail();
-      if (!r.row) return noRecord();
-      if (r.row.paid) return { status: 200, ok: true, message: CONFIRM_WORDS.done.mark_rent_paid, tab: 'tenant' };
-      const w = await rentStore.markPaid(db, r.row.id, r.row.due_date, p.date ?? today, null);
-      if (w.error) return dbFail();
-      return { status: 200, ok: true, message: CONFIRM_WORDS.done.mark_rent_paid, undo: undo({ kind: 'rent_unpaid', id: r.row.id }), tab: 'tenant' };
+      return done();
     }
     case 'add_expense': {
+      const id = rowIdFor(p.jti, 'expenses');
+      if (!id) return refuse('no-secret');
+      const done = (): ConfirmResult => ({ status: 200, ok: true, message: CONFIRM_WORDS.done.add_expense, undo: undo({ kind: 'remove_expense', id }), tab: 'finances' });
+      const seen = await expenseStore.oneOfUser<{ id: string }>(db, userId, id, 'id');
+      if (seen.error) return dbFail();
+      if (seen.row) return done();
       if (!(await ownsProperty(db, userId, p.property_id))) return noRecord();
       const { group, category } = classifyExpense(p.title!);
       // Ο τρόπος πληρωμής μένει κενός, όπως στη γρήγορη καταχώρηση της Νόας:
       // δεν τον είπε κανείς και έχει φορολογική σημασία.
-      const r = await expenseStore.add(db, { propertyId: p.property_id!, userId }, {
+      const r = await expenseStore.addWithId(db, { propertyId: p.property_id!, userId }, {
         description: p.title!.slice(0, 120), amount: p.amount!, category, expense_group: group,
         date: p.date ?? today, paid: true,
-      });
+      }, id);
+      if (isDuplicate(r.error)) return done();
       if (r.error || !r.data) return dbFail();
-      return { status: 200, ok: true, message: CONFIRM_WORDS.done.add_expense, undo: undo({ kind: 'remove_expense', id: r.data.id }), tab: 'finances' };
+      return done();
     }
     case 'draft_rent_adjustment': {
       if (!(await ownsProperty(db, userId, p.property_id))) return noRecord();
@@ -139,6 +174,7 @@ export async function confirmProposal(db: SupabaseClient, userId: string, token:
       return { status: 200, ok: true, message: CONFIRM_WORDS.done.draft_rent_adjustment, draft, tab: 'tenant' };
     }
   }
+  return { status: 400, ok: false, message: CONFIRM_WORDS.noRecord, why: 'invalid' };
 }
 
 /** Αναστρέφει ό,τι έγραψε μία επιβεβαίωση. Ίδιοι έλεγχοι, ίδια σειρά. */
@@ -147,14 +183,20 @@ export async function undoAction(db: SupabaseClient, userId: string, token: unkn
   if (!v.ok) return refuse(v.why);
   const b = v.body;
   let error: unknown = null;
-  if (b.kind === 'remove_event' || b.kind === 'event_status') {
+  if (b.kind === 'remove_event') {
     const ev = await calendar.ofUserById<{ id: string }>(db, userId, b.id, 'id');
     if (ev.error) return dbFail();
     if (!ev.row) return noRecord();
-    error = b.kind === 'remove_event'
-      ? (await calendar.remove(db, b.id)).error
-      : (await calendar.setStatusOfUser(db, userId, b.id, b.status)).error;
+    error = (await calendar.remove(db, b.id)).error;
+  } else if (b.kind === 'event_status') {
+    // ΣΥΓΚΡΙΣΗ ΚΑΙ ΑΛΛΑΓΗ: πίσω ΜΟΝΟ αν είναι ακόμη στην κατάσταση που έθεσε η ενέργεια.
+    const w = await calendar.setStatusIfOfUser(db, userId, b.id, b.set ?? 'paid', b.status);
+    if (w.error) return dbFail();
+    if (!w.changed) return { status: 409, ok: false, message: CONFIRM_WORDS.changed, why: 'changed' };
   } else if (b.kind === 'remove_expense') {
+    const ex = await expenseStore.oneOfUser<{ id: string }>(db, userId, b.id, 'id');
+    if (ex.error) return dbFail();
+    if (!ex.row) return noRecord();
     error = (await expenseStore.remove(db, b.id)).error;
   } else if (b.kind === 'stay_declared') {
     const st = await stayStore.oneOfUser<{ id: string }>(db, userId, b.id, 'id');

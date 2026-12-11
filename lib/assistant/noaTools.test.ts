@@ -14,7 +14,8 @@
 //      ούτε μία ανάγνωση της βάσης.
 // ═══════════════════════════════════════════════════════════════════════════
 import type Anthropic from '@anthropic-ai/sdk';
-import { runNoa, runnerFor, MAX_TURNS, type MessagesClient } from './noaLoop';
+import { runNoa, runnerFor, MAX_TURNS } from './noaLoop';
+import { fakeDb, fakeClient, toolUse, text, REQ, PROP, RENT } from './noaFake.testkit';
 import { NOA_TOOLS, NO_RECORD, type ToolCtx } from './tools';
 import { STRIPPED_NO_CALC, guardNumbers } from './numberGuard';
 import { confirmProposal, undoAction } from './confirm';
@@ -22,8 +23,8 @@ import { PROPOSAL_TTL_MS, sign } from './proposal';
 import { enfiaYear, ENFIA_DEFAULTS } from '../facts/enfia';
 import { fe } from '../core/format';
 import { sdkFailure } from './sdkFailure';
-import AnthropicSdk from '@anthropic-ai/sdk';
-import { TIMEOUT_FAILURE, NETWORK_FAILURE } from './upstream';
+import { ProviderHttpError, ProviderNetworkError, ProviderUnreadableError, messagesClient } from './anthropicHttp';
+import { TIMEOUT_FAILURE, NETWORK_FAILURE, UNREADABLE_FAILURE } from './upstream';
 import { SERVICE_KEY_ENV } from '../supabase/service';
 
 let pass = 0, fail = 0;
@@ -31,69 +32,7 @@ const ok = (n: string, c: boolean, d = '') => { if (c) pass++; else { fail++; co
 
 process.env[SERVICE_KEY_ENV] = 'test-only-not-a-secret';
 
-// ── Η ΨΕΥΤΙΚΗ ΒΑΣΗ ─────────────────────────────────────────────────────────
 type Row = Record<string, unknown>;
-const PROP: Row = {
-  id: 'aaaaaaaa-0000-4000-8000-000000000001', user_id: 'u1', name: 'Παγκράτι', prop_type: 'apartment', address: 'Υμηττού 12',
-  sqm: 85, value: 180000, obj_value: 96000, year_built: 1990, floor: '2', ownership: 100, postal_code: '11633', enfia: null,
-  status: null, status_detail: null, rental_mode: null, client_id: null,
-};
-const RENT: Row = { id: 'bbbbbbbb-0000-4000-8000-000000000002', user_id: 'u1', property_id: PROP.id, period_year: 2026, period_month: 11, amount: 650, paid: false, due_date: '2026-11-01' };
-function fakeDb() {
-  const tables: Record<string, Row[]> = { user_properties: [PROP], rent_payments: [RENT], calendar_events: [] };
-  const log = { reads: 0, writes: [] as { table: string; op: string; payload: unknown }[] };
-  let seq = 0;
-  const db = {
-    from(table: string) {
-      const filters: [string, string, unknown][] = [];
-      let op = 'select', payload: unknown = null;
-      const rows = () => (tables[table] ?? []).filter(r => filters.every(([k, f, v]) =>
-        f === 'eq' ? r[k] === v : f === 'in' ? (v as unknown[]).includes(r[k]) : true));
-      const result = (single: boolean) => {
-        if (op === 'select') { log.reads++; const rs = rows(); return { data: single ? rs[0] ?? null : rs, error: null }; }
-        log.writes.push({ table, op, payload });
-        if (op === 'insert') { const id = `new-${++seq}`; (tables[table] ??= []).push({ ...(payload as Row), id }); return { data: single ? { id } : null, error: null }; }
-        if (op === 'update') for (const r of rows()) Object.assign(r, payload as Row);
-        if (op === 'delete') tables[table] = (tables[table] ?? []).filter(r => !rows().includes(r));
-        return { data: null, error: null };
-      };
-      const b: Record<string, unknown> = {};
-      const chain = (name: string) => (...a: unknown[]) => {
-        if (name === 'eq' || name === 'in') filters.push([String(a[0]), name, a[1]]);
-        if (['insert', 'update', 'delete', 'upsert'].includes(name)) { op = name; payload = a[0]; }
-        return b;
-      };
-      for (const m of ['select', 'eq', 'in', 'gte', 'lte', 'lt', 'not', 'or', 'ilike', 'order', 'range', 'limit', 'is', 'neq', 'insert', 'update', 'delete', 'upsert']) b[m] = chain(m);
-      b.maybeSingle = () => Promise.resolve(result(true));
-      b.single = () => Promise.resolve(result(true));
-      b.then = (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) => Promise.resolve(result(false)).then(res, rej);
-      return b;
-    },
-    rpc() { return Promise.resolve({ data: null, error: null }); },
-  };
-  return { db: db as unknown as ToolCtx['db'], log, tables };
-}
-
-// ── Ο ΨΕΥΤΙΚΟΣ ΠΑΡΟΧΟΣ ─────────────────────────────────────────────────────
-type Turn = Anthropic.ContentBlock[];
-function fakeClient(turns: Turn[]) {
-  const sent: Anthropic.MessageCreateParamsNonStreaming[] = [];
-  const client: MessagesClient = {
-    messages: {
-      async create(body) {
-        sent.push(JSON.parse(JSON.stringify(body)));
-        const content = turns[sent.length - 1] ?? [{ type: 'text', text: 'τέλος', citations: null }];
-        const toolUse = content.some(b => b.type === 'tool_use');
-        return { id: `msg_${sent.length}`, type: 'message', role: 'assistant', model: body.model, content,
-          stop_reason: toolUse ? 'tool_use' : 'end_turn', stop_sequence: null, usage: {} } as unknown as Anthropic.Message;
-      },
-    },
-  };
-  return { client, sent };
-}
-const toolUse = (id: string, name: string, input: unknown) => ({ type: 'tool_use', id, name, input }) as unknown as Anthropic.ContentBlock;
-const text = (t: string, citations: unknown[] | null = null) => ({ type: 'text', text: t, citations }) as unknown as Anthropic.ContentBlock;
-const REQ = (q: string) => ({ model: 'claude-sonnet-5', max_tokens: 1800, system: [{ type: 'text' as const, text: 'σύστημα' }], messages: [{ role: 'user' as const, content: q }] });
 
 async function main() {
   // ── 1. ΕΝΦΙΑ: ΤΟ ΠΟΣΟ ΤΗΣ enfiaYear, Η ΕΤΙΚΕΤΑ «Ε9 · …» ──────────────────
@@ -138,11 +77,11 @@ async function main() {
     const { db } = fakeDb();
     const r = await runNoa(client, REQ('Πόσος είναι ο ΕΝΦΙΑ μου;'), runnerFor({ db, userId: 'u1', propertyId: null, today: '2026-12-10' }));
     ok('ο επινοημένος αριθμός σβήνεται', !r.text.includes('999') && !r.text.includes('15%'), r.text);
-    ok('η απάντηση λέει ότι δεν υπάρχει εγγραφή', r.text.endsWith(STRIPPED_NO_CALC));
+    ok('χωρίς εργαλείο, καμία ψεύτικη «Δεν υπάρχει εγγραφή»', !r.text.includes(STRIPPED_NO_CALC), r.text);
     const g = guardNumbers('Για ενοίκιο 12.000€ τον χρόνο, η 2η δόση.', ['Πόσο φόρο για 12000 ευρώ;'], false);
     ok('ο αριθμός του χρήστη μένει, σε όποια γραφή', g.text.startsWith('Για ενοίκιο 12.000€') && g.stripped.length === 0, g.text);
-    const d = guardNumbers('Πάτα εδώ [[expense: Ρεύμα | 120 | 2026-03-15]]', [], false);
-    ok('οι οδηγίες ενεργειών δεν αγγίζονται', d.text === 'Πάτα εδώ [[expense: Ρεύμα | 120 | 2026-03-15]]');
+    const d = guardNumbers('Πάτα εδώ [[task: Ρεύμα | Οικονομικά | 2026-03-15 | 120]]', ['πλήρωσα 120 ευρώ ρεύμα'], false);
+    ok('οδηγία με ποσό που είπε ο χρήστης μένει', d.text === 'Πάτα εδώ [[task: Ρεύμα | Οικονομικά | 2026-03-15 | 120]]', d.text);
   }
 
   // ── 3. Η ΠΡΟΤΑΣΗ ΔΕΝ ΓΡΑΦΕΙ ────────────────────────────────────────────────
@@ -187,31 +126,41 @@ async function main() {
     const u = await undoAction(db, 'u2', done.undo);
     ok('ξένη αναίρεση: απορρίπτεται', !u.ok && u.why === 'user');
     const u2 = await undoAction(db, 'u1', done.undo);
-    ok('η αναίρεση σβήνει ΜΟΝΟ τη γραμμή που γράφτηκε', u2.ok && log.writes.at(-1)?.op === 'delete' && tables.calendar_events.length === 0, JSON.stringify(u2));
+    ok('η αναίρεση σβήνει ΜΟΝΟ τη γραμμή που γράφτηκε', u2.ok && log.writes.at(-1)?.op === 'delete' && !tables.calendar_events.some(e => e.title === 'Ανανέωση ασφάλειας'), JSON.stringify(u2));
   }
 
   // ── 4β. ΕΙΣΠΡΑΞΗ ΔΟΣΗΣ: ΜΟΝΟ ΔΙΚΗ ΤΟΥ, ΜΕ ΑΝΑΙΡΕΣΗ ─────────────────────────
   {
     const { db, log } = fakeDb();
-    const p = sign('proposal', 'u1', { action: 'mark_rent_paid', property_id: null, record_id: RENT.id, title: null, date: '2026-12-10', amount: null, percent: null })!;
-    const other = sign('proposal', 'u2', { action: 'mark_rent_paid', property_id: null, record_id: RENT.id, title: null, date: '2026-12-10', amount: null, percent: null })!;
-    const x = await confirmProposal(db, 'u2', other);
-    ok('δόση άλλου χρήστη: δεν υπάρχει εγγραφή', !x.ok && x.status === 404 && log.writes.length === 0);
-    const y = await confirmProposal(db, 'u1', p);
+    const ctx: ToolCtx = { db, userId: 'u1', propertyId: PROP.id as string, today: '2026-12-10' };
+    const other = await runnerFor({ ...ctx, userId: 'u2' })('propose_action', { action: 'mark_rent_paid', property_id: null, record_id: RENT.id, title: null, date: '2026-12-10', amount: null, percent: null });
+    ok('δόση άλλου χρήστη: καμία πρόταση', other.isError === true && !other.proposal && log.writes.length === 0);
+    const prop = await runnerFor(ctx)('propose_action', { action: 'mark_rent_paid', property_id: null, record_id: RENT.id, title: null, date: '2026-12-10', amount: null, percent: null });
+    const y = await confirmProposal(db, 'u1', prop.proposal!.token);
     ok('δόση: σημειώνεται εισπραγμένη', y.ok && log.writes.length === 1 && (log.writes[0].payload as Row).paid === true);
     const z = await undoAction(db, 'u1', y.undo);
     ok('δόση: η αναίρεση τη γυρίζει ανείσπρακτη', z.ok && (log.writes.at(-1)!.payload as Row).paid === false);
   }
 
-  // ── 5. ΤΑ ΣΦΑΛΜΑΤΑ ΤΟΥ SDK ─────────────────────────────────────────────────
+  // ── 5. ΤΑ ΣΦΑΛΜΑΤΑ ΤΟΥ ΠΑΡΟΧΟΥ (fetch, χωρίς SDK) ─────────────────────────
   {
-    const abort = sdkFailure(new AnthropicSdk.APIUserAbortError());
-    ok('ακύρωση από το χρονικό όριο → χρονικό όριο', abort?.failure === TIMEOUT_FAILURE);
-    const net = sdkFailure(new AnthropicSdk.APIConnectionError({ message: 'x' }));
-    ok('πτώση δικτύου → δίκτυο', net?.failure === NETWORK_FAILURE);
-    const e = sdkFailure(AnthropicSdk.APIError.generate(529, { error: { type: 'overloaded_error', message: 'busy' } }, 'busy', new Headers()));
+    const timeout = Object.assign(new Error('t'), { name: 'TimeoutError' });
+    ok('χρονικό όριο → χρονικό όριο', sdkFailure(timeout)?.failure === TIMEOUT_FAILURE);
+    ok('πτώση δικτύου → δίκτυο', sdkFailure(new ProviderNetworkError('x'))?.failure === NETWORK_FAILURE);
+    const e = sdkFailure(new ProviderHttpError(529, { error: { type: 'overloaded_error', message: 'busy' } }));
     ok('529 → κωδικός και τύπος του παρόχου', e?.status === 529 && e.code === 'overloaded_error');
+    ok('200 που δεν διαβάζεται → μη αναγνώσιμο', sdkFailure(new ProviderUnreadableError('x'))?.failure === UNREADABLE_FAILURE);
     ok('δικό μας σφάλμα → δεν είναι του παρόχου', sdkFailure(new TypeError('x')) === null);
+    // Ο πελάτης: σώμα HTML πύλης με 502 → κωδικός· 200 με HTML → μη αναγνώσιμο· πτώση → δίκτυο.
+    const mk = (status: number, body: string) => messagesClient('k', async () => new Response(body, { status }));
+    const caught = async (c: ReturnType<typeof messagesClient>) => { try { await c.messages.create({ model: 'm', max_tokens: 1, messages: [] }); return null; } catch (x) { return x; } };
+    ok('502 με HTML → σφάλμα κωδικού', (await caught(mk(502, '<html>bad gateway</html>'))) instanceof ProviderHttpError);
+    ok('200 με HTML → μη αναγνώσιμο', (await caught(mk(200, '<html>'))) instanceof ProviderUnreadableError);
+    ok('πτώση δικτύου → δίκτυο', (await caught(messagesClient('k', async () => { throw new TypeError('fetch failed'); }))) instanceof ProviderNetworkError);
+    let sentHeaders: Headers | null = null;
+    await messagesClient('test-key', async (_u, init) => { sentHeaders = new Headers(init.headers); return new Response('{"content":[]}', { status: 200 }); })
+      .messages.create({ model: 'm', max_tokens: 1, messages: [] });
+    ok('το κλειδί και η έκδοση στις κεφαλίδες', (sentHeaders as Headers | null)?.get('x-api-key') === 'test-key' && !!(sentHeaders as Headers | null)?.get('anthropic-version'));
   }
 
   console.log(fail === 0 ? `✓ noaTools: ${pass} έλεγχοι πέρασαν` : `✗ noaTools: ${fail} απέτυχαν από ${pass + fail}`);

@@ -18,7 +18,7 @@
 // υπογραφή δεν μπορεί να ξαναχρησιμοποιηθεί αλλού. Αν αλλάξει το μυστικό, οι
 // ανοιχτές κάρτες απλώς λήγουν. Κανένα μυστικό στον κώδικα.
 // ═══════════════════════════════════════════════════════════════════════════
-import { createHmac, timingSafeEqual, createHash } from 'node:crypto';
+import { createHmac, timingSafeEqual, createHash, randomBytes } from 'node:crypto';
 import { SERVICE_KEY_ENV } from '@/lib/supabase/service';
 
 /** Οι ενέργειες που μπορεί να προτείνει η Νόα. Τίποτα άλλο δεν εκτελείται. */
@@ -36,6 +36,40 @@ export interface NoaActionPayload {
   date: string | null;
   amount: number | null;
   percent: number | null;
+  /**
+   * Μοναδικό αναγνωριστικό της πρότασης (τυχαίο, από τον διακομιστή). Από αυτό
+   * βγαίνει το id της γραμμής που θα γραφτεί (`rowIdFor`): δεύτερη επιβεβαίωση
+   * της ίδιας κάρτας πέφτει πάνω στο ίδιο κλειδί και δεν γράφει δεύτερη γραμμή.
+   */
+  jti?: string;
+  /**
+   * Για τα mark_*: αποτύπωμα των πεδίων της εγγραφής όπως τα είδε ο χρήστης στην
+   * κάρτα (`recordFieldsHash`). Αν η εγγραφή αλλάξει ως το πάτημα, η επιβεβαίωση
+   * αρνείται.
+   */
+  fields_hash?: string | null;
+}
+
+/** Νέο τυχαίο αναγνωριστικό πρότασης. */
+export const newJti = (): string => randomBytes(16).toString('hex');
+
+/** Το αποτύπωμα των πεδίων μιας εγγραφής, όπως φαίνονται στην κάρτα. */
+export const recordFieldsHash = (fields: readonly { label: string; value: string }[]): string =>
+  createHash('sha256').update(canonical(fields)).digest('hex');
+
+/**
+ * Το id της γραμμής μιας πρότασης: UUID παραγμένο με HMAC από το jti, με το
+ * κλειδί του διακομιστή. Ίδιο jti, ίδιο id, χωρίς πίνακα και χωρίς μετανάστευση.
+ * Μορφή έκδοσης 4/παραλλαγής RFC 4122, ώστε να το δέχεται κάθε στήλη `uuid`.
+ */
+export function rowIdFor(jti: string, table: string): string | null {
+  const k = key();
+  if (!k) return null;
+  const b = createHmac('sha256', k).update(`row:${table}:${jti}`).digest().subarray(0, 16);
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = b.toString('hex');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
 /** Πόσο ζει μια κάρτα: αρκετό για να τη διαβάσει, λίγο για να ξεχαστεί. */
@@ -112,6 +146,7 @@ const UUIDISH = /^[0-9a-f-]{8,64}$/i;
  */
 export function validateAction(p: NoaActionPayload): string | null {
   if (!NOA_ACTIONS.includes(p.action)) return 'unknown action';
+  if (p.jti != null && !/^[0-9a-f]{32}$/.test(p.jti)) return 'bad jti';
   const needProp = p.action !== 'mark_tax_done' && p.action !== 'mark_stays_declared' && p.action !== 'mark_rent_paid';
   if (needProp && !(p.property_id && UUIDISH.test(p.property_id))) return 'property_id required';
   const needRecord = p.action === 'mark_tax_done' || p.action === 'mark_stays_declared' || p.action === 'mark_rent_paid';
