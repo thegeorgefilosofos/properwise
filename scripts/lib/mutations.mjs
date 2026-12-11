@@ -26,6 +26,13 @@ const MUT_WF = '.github/workflows/__mut_backup_logs__.yml'
 const wfRun = (body) => `name: m\non: workflow_dispatch\njobs:\n  m:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n${body.split('\n').map(l => `          ${l}`).join('\n')}\n`
 
 export const MUTATIONS = {
+  // Η Νόα έγραφε στη φωνή χωρίς πάτημα (έλεγχος 10/12/2026): η ενέργεια μετά την
+  // εκφώνηση, νέα αυτόματη κλήση σε effect, και η δαπάνη στη λίστα του «χωρίς πάτημα».
+  'noa-tap': { every: [
+    { file: 'app/dashboard/components/assistant/useAssistantChat.ts', from: '          if (!isReach && runsWithoutTap(action)) runAction(action, true);\n', to: '          if (action && !isReach) runAction(action, true);\n' },
+    { add: 'app/dashboard/components/assistant/__mut_noa_tap__.ts', content: "export const auto = (runAction: (a: unknown, k?: boolean) => void, a: unknown) => { setTimeout(() => runAction(a, true), 0) }\n" },
+    { file: 'app/dashboard/components/assistant/model.ts', from: "new Set<Action['type']>(['go', 'scan', 'reach'])", to: "new Set<Action['type']>(['go', 'scan', 'reach', 'expense'])" },
+  ] },
   // Το `.limit(2000)` του προγραμματιστή της ουράς, ξαναφερμένο: ο διακομιστής το κόβει στις 1.000.
   // Το κλειδί του λογιστή σε log: ακριβώς το σφάλμα του guard-mydata-key.
   // Ε2 (24/11/2026), Ε2β (7/12/2026): κάθε κανόνας χωριστά. Το κλειδί σε log, σε αποθήκευση του
@@ -737,7 +744,7 @@ export const MUTATIONS = {
   // άλλαξαν δεκάδες γραμμές με την ίδια «Τελευταία ενημέρωση». Και σφραγίδα
   // που δείχνει σε οδηγό που δεν υπάρχει, με τον πραγματικό να μένει χωρίς.
   'guide-updated': { every: [
-    { file: 'app/odigos/plafon-3-emporikes-misthoseis-2026/page.tsx', from: 'Αν εκμισθώνεις επαγγελματικό ακίνητο', to: 'Αν εκμισθώνεις ένα επαγγελματικό ακίνητο' },
+    { file: 'app/odigos/plafon-3-emporikes-misthoseis-2026/page.tsx', from: 'Σε επαγγελματικό ακίνητο με μίσθωση', to: 'Σε ένα επαγγελματικό ακίνητο με μίσθωση' },
     { file: 'app/odigos/guideStamps.json', from: '"/odigos/plafon-3-emporikes-misthoseis-2026"', to: '"/odigos/__mut__"' },
   ] },
   // Ένα βήμα για κάθε δρόμο που ο φύλακας μαθαίνει να βλέπει. Σημαδεύεται ο

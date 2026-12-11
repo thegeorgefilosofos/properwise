@@ -107,7 +107,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Πόσο είναι το τέλος ανθεκτικότητας ανά διανυκτέρευση το 2026, τι αλλάζει από 1η Νοεμβρίου, '
         + 'πώς δηλώνεται στο myAADE και πώς φορολογείται το εισόδημα από Airbnb.',
     published: '2026-09-21',
-    updated: '2026-10-20',
+    updated: '2026-12-10',
     tools: ['/vraxyxronia-i-makroxronia'],
     topic: 'enoikia',
     rules: ['climate-levy', 'municipal-accommodation-tax', 'str-registry', 'rental-brackets'],
@@ -129,7 +129,7 @@ export const GUIDES: readonly Guide[] = [
     // «Σχετικών οδηγών» άφηνε τον οδηγό του στεγαστικού με δύο συνδέσμους.
     // 12/11/2026: το τέλος ανθεκτικότητας με το άρθρο 44 ν. 5177/2025 (το 53 ν.
     // 4389/2016 καταργήθηκε) και ο ν. 5073/2023 με τη σωστή ημερομηνία ΦΕΚ.
-    updated: '2026-11-12',
+    updated: '2026-12-10',
     tools: ['/vraxyxronia-i-makroxronia'],
     topic: 'enoikia',
     rules: ['str-registry', 'str-freeze', 'climate-levy'],
@@ -146,7 +146,7 @@ export const GUIDES: readonly Guide[] = [
     // 13.11.2026: σύντομη απάντηση, δύο ακόμη παραδείγματα, νόμοι με σύνδεσμο.
     // 07.12.2026: τα όρια πληθυσμού της απαλλαγής από τον ΕΝΦΙΑ 2027 (2.000 και
     // 2.200, άρθρο 15 ν. 5355/2026).
-    updated: '2026-12-07',
+    updated: '2026-12-10',
     tools: ['/ypologismos-enfia'],
     topic: 'enfia',
     rules: ['enfia-coefficients', 'enfia-thresholds', 'enfia-relief-criteria'],
@@ -155,7 +155,7 @@ export const GUIDES: readonly Guide[] = [
     href: '/odigos/kathari-apodosi-akinitou',
     kicker: 'Απόδοση',
     title: 'Καθαρή απόδοση ακινήτου',
-    desc: 'Από τη μεικτή απόδοση αφαιρούνται ο φόρος στο δικό σου κλιμάκιο, ο ΕΝΦΙΑ '
+    desc: 'Από τη μεικτή απόδοση αφαιρούνται ο φόρος στο πραγματικό κλιμάκιο, ο ΕΝΦΙΑ '
         + 'και οι δαπάνες. Τι μένει καθαρό, με παράδειγμα σε ευρώ.',
     published: '2026-09-21',
     updated: '2026-10-20',
@@ -173,7 +173,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'ΕΝΦΙΑ, Ε9, προσυμπληρωμένη δήλωση, Ε1/Ε2 και οι μηνιαίες υποχρεώσεις '
         + 'της βραχυχρόνιας, με ημερομηνία, υπεύθυνο και επίσημη πηγή.',
     published: '2026-09-27',
-    updated: '2026-10-20',
+    updated: '2026-12-10',
     tools: ['/ypologismos-enfia', '/ypologismos-forou-enoikion', '/vraxyxronia-i-makroxronia'],
     topic: 'enfia',
     rules: ['enfia-instalments', 'income-tax-instalments', 'lease-declaration', 'str-registry'],
@@ -201,7 +201,7 @@ export const GUIDES: readonly Guide[] = [
     desc: 'Ποιες μισθώσεις αφορά το όριο αναπροσαρμογής, ποιες όχι, τι ισχύει στις νέες '
         + 'συμβάσεις και ποιοι εκμισθωτές εξαιρούνται.',
     published: '2026-09-27',
-    updated: '2026-10-20',
+    updated: '2026-12-10',
     tools: ['/anaprosarmogi-enoikiou', '/kathari-apodosi'],
     topic: 'enoikia',
     rules: ['rent-adjustment-cap', 'cpi-index'],
@@ -213,7 +213,7 @@ export const GUIDES: readonly Guide[] = [
     desc: `Η μείωση φόρου ισούται με τη δαπάνη, έως ${feWhole(RENO_39B_CAP)} σε ${RENO_39B_YEARS} έτη, `
         + `για δαπάνες έως ${RENO_39B_TO}. Προϋποθέσεις, πληρωμή, υλικά και παράδειγμα.`,
     published: '2026-09-27',
-    updated: '2026-10-20',
+    updated: '2026-12-10',
     tools: ['/ypologismos-ekptosis-anakainisis', '/ypologismos-forou-enoikion', '/kathari-apodosi'],
     topic: 'enfia',
     rules: ['renovation-39b'],
@@ -225,7 +225,7 @@ export const GUIDES: readonly Guide[] = [
     href: '/odigos/enfia-2026-pliromi-doseis-pistopoiitiko',
     kicker: 'ΕΝΦΙΑ',
     title: 'ΕΝΦΙΑ 2026: πληρωμή, δόσεις, πιστοποιητικό και οριστικοποίηση',
-    desc: 'Πότε λήγει κάθε δόση, πού πατάς στο myAADE για να πληρώσεις, πώς βγάζεις '
+    desc: 'Πότε λήγει κάθε δόση, πώς γίνεται η πληρωμή στο myAADE, πώς εκδίδεται '
         + 'πιστοποιητικό ΕΝΦΙΑ για πώληση και ποιος κάνει την οριστικοποίηση.',
     published: '2026-10-03',
     // 13.11.2026: σύντομη απάντηση κάτω από τον τίτλο, ο Κώδικας με σύνδεσμο.
@@ -235,16 +235,16 @@ export const GUIDES: readonly Guide[] = [
     rules: ['enfia-instalments'],
   },
   // ── Τέταρτο κύμα (19.10.2026). Μετά τη ΔΕΘ ο κόσμος ψάχνει «Σπίτι μου 3». Τα
-  // όρια του Ι, του ΙΙ και ό,τι είναι επίσημο για το ΙΙΙ από το
+  // όρια του Ι, του ΙΙ και ό,τι έχει ανακοινωθεί για το ΙΙΙ από το
   // lib/loans/recommend.ts· όταν βγει η ΚΥΑ, αλλάζει εκεί και εδώ το `updated`.
   {
     href: '/odigos/spiti-mou-3-ti-allazei',
     kicker: 'Στεγαστικό',
     title: 'Σπίτι μου ΙΙΙ: τι ίσχυε και τι αλλάζει',
-    desc: 'Τα όρια του Σπίτι μου Ι και ΙΙ δίπλα σε ό,τι είναι επίσημο για το ΙΙΙ. '
-        + 'Τι έχει μόνο ειπωθεί και τι κάνεις μέχρι να βγει η ΚΥΑ.',
+    desc: 'Τα όρια του Σπίτι μου Ι και ΙΙ δίπλα σε ό,τι έχει ανακοινωθεί για το ΙΙΙ '
+        + 'χωρίς ακόμη ΦΕΚ και τι γίνεται μέχρι να βγει η ΚΥΑ.',
     published: '2026-10-19',
-    updated: '2026-10-20',
+    updated: '2026-12-10',
     tools: ['/ypologismos-stegastikou-daneiou', '/exoda-agoras-akinitou'],
     topic: 'agora',
     rules: ['loan-program-income-limits', 'spiti-mou-3'],

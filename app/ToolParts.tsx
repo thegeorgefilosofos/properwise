@@ -202,17 +202,28 @@ function ToolFigure({ label, value, variant = 'primary' }: {
 }) {
   const primary = variant === 'primary';
   return (
+    // ΣΤΟ ΜΕΤΡΟ ΤΟΥ ΥΠΟΜΝΗΜΑΤΟΣ ΤΗΣ ΑΡΧΙΚΗΣ (10/12/2026, `.hc-cap`, `.hc-n`):
+    // ετικέτα σε αραιά κεφαλαία στο τρίτο γκρι, ποσό στα 600 με σφιχτό διάστιχο.
     <div className={primary ? 'po-tool-fig-primary' : undefined}>
-      <div style={{ ...TOOL_LABEL, display: 'block' }}>{label}</div>
+      <div style={FIG_LABEL}>{label}</div>
       <div className="po-fig" style={{
-        fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1,
-        fontSize: primary ? 'clamp(34px, 6vw, 44px)' : 'clamp(20px, 3vw, 24px)',
-        fontWeight: primary ? 700 : 600, letterSpacing: primary ? '-0.035em' : '-0.02em',
+        fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', lineHeight: 1.08,
+        // ΠΟΣΑ ΟΚΤΩ ΨΗΦΙΩΝ ΣΤΑ 320 (έλεγχος υπολογιστών, 10/12/2026): ξεχείλιζαν
+        // 5 ως 61 εικ. Το μέγεθος μικραίνει με το πλάτος και, αν πάλι δεν
+        // χωρά, ο αριθμός τυλίγει αντί να βγει έξω από την κάρτα.
+        fontSize: primary ? 'clamp(26px, 7.5vw, 52px)' : 'clamp(18px, 5.2vw, 26px)', overflowWrap: 'anywhere',
+        fontWeight: primary ? 600 : 500, letterSpacing: primary ? '-0.045em' : '-0.03em',
         color: primary ? 'var(--text-primary)' : 'var(--text-secondary)',
       }}>{value}</div>
     </div>
   );
 }
+
+/** Η ετικέτα πάνω από ποσό: όπως το `.hc-cap` της αρχικής. */
+const FIG_LABEL: CSSProperties = {
+  display: 'block', marginBottom: 10, fontSize: 11, lineHeight: '14px', fontWeight: 600,
+  letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--text-tertiary)',
+};
 
 /**
  * Η ΚΟΡΥΦΗ ΤΗΣ ΚΑΡΤΑΣ: το νούμερο που απαντά και ως δύο που το πλαισιώνουν.
@@ -268,14 +279,14 @@ export function ToolLedger({ rows }: { rows: readonly (LedgerRow | false | null 
         const total = r.kind === 'total', param = r.kind === 'param';
         return (
           <div key={i} className="po-ledger-row" style={total
-            ? { borderTop: '1px solid var(--border-default)', paddingTop: 10, marginTop: 2 } : undefined}>
+            ? { borderTop: '1px solid var(--border-default)', paddingTop: 12, marginTop: 4 } : undefined}>
             <dt style={{ fontSize: total ? 14 : 13, fontWeight: total ? 600 : 400,
               color: total ? 'var(--text-primary)' : param ? 'var(--text-tertiary)' : 'var(--text-secondary)' }}>
               {r.k}
             </dt>
             <span aria-hidden="true" className={total ? 'po-ledger-lead po-ledger-lead-none' : 'po-ledger-lead'} />
             <dd style={{ margin: 0, whiteSpace: 'nowrap', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums',
-              fontSize: total ? 16 : param ? 13 : 14, fontWeight: total ? 700 : param ? 500 : 600,
+              fontSize: total ? 16 : param ? 13 : 14, fontWeight: total ? 600 : 500,
               color: param ? 'var(--text-secondary)' : 'var(--text-primary)' }}>{r.v}</dd>
             {r.sub && <dd className="po-ledger-sub" style={{ margin: '2px 0 0', fontSize: 12, lineHeight: 1.5,
               color: 'var(--text-tertiary)', textWrap: 'pretty' }}>{r.sub}</dd>}
@@ -298,7 +309,7 @@ export function ToolStats({ items }: { items: readonly { k: string; v: string }[
       borderTop: '1px solid var(--border-subtle)' }}>
       {items.map(s => (
         <div key={s.k}>
-          <dt style={{ ...TOOL_LABEL, marginBottom: 4 }}>{s.k}</dt>
+          <dt style={{ ...FIG_LABEL, marginBottom: 6 }}>{s.k}</dt>
           <dd style={{ margin: 0, fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums',
             fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>{s.v}</dd>
         </div>

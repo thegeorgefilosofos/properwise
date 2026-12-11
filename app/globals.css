@@ -9611,6 +9611,82 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    (υπολογιστής) το QR πάει πρώτο, γιατί σαρώνεται με το κινητό· στο κινητό μένει τελευταίο,
    γιατί δεν σαρώνεται από την ίδια οθόνη και ο δρόμος είναι η αντιγραφή. */
 @media (min-width: 720px) { [data-pay-rent] > .pay-qr { order: -1; } }
+/* ═══ ΟΙ ΔΗΜΟΣΙΕΣ ΣΕΛΙΔΕΣ ΣΤΟ ΜΕΤΡΟ ΤΗΣ ΑΡΧΙΚΗΣ (10/12/2026) ═══════════════
+   Το σώμα των οδηγών, των υπολογισμών, των νομικών σελίδων, της εμπιστοσύνης,
+   της μεθοδολογίας και της σελίδας των λογιστών. Ισχύει μόνο μέσα στο `<main>`
+   των ριζών τους (`.po-tool-page` και `.pub-root` με ευρετήριο νομικού
+   κειμένου), ώστε η εφαρμογή, η αρχική και τα πακέτα να μην αλλάζουν. Την
+   κεφαλίδα και το υποσέλιδο τα ορίζει το κοινό πλαίσιο, όχι αυτό το μπλοκ.
+   Οπου το `<main>` έχει `.pf-read` (οδηγοί, νομικά), ισχύει εκείνο.
+
+   Η ΙΔΙΑ ΓΛΩΣΣΑ ΜΕ ΤΗΝ ΑΡΧΙΚΗ: ετικέτες σε αραιά κεφαλαία στο τρίτο γκρι
+   (`.hm-over`), τίτλοι στα 600 με σφιχτό διάστιχο, λεπτές γραμμές αντί για
+   κουτιά με χρώμα. Το μπλε μένει στο κύριο κουμπί και στους συνδέσμους μέσα
+   στο κείμενο. Το `!important` μόνο όπου το στοιχείο γράφει δικό του `style`. */
+:root, :is(.po-tool-page, .pub-root) { --hm-ease: cubic-bezier(.16, 1, .3, 1); --hm-fast: 150ms; --hm-hair: color-mix(in srgb, var(--text-primary) 8%, transparent); }
+
+/* Η ετικέτα πάνω από τίτλο: χωρίς τη μπλε κουκκίδα. */
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main:not(.pf-read) .lp-eyebrow {
+  font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--text-tertiary); margin-bottom: 16px;
+}
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main:not(.pf-read) .lp-eyebrow::before { content: none; }
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main:not(.pf-read) .lg-back { font-size: 13px; font-weight: 500; }
+
+/* Το ευρετήριο: αριθμοί στο γκρι, ο δείκτης της ενότητας στο χρώμα του κειμένου. */
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main:not(.pf-read) .lg-toc-n { font-weight: 500; color: var(--text-tertiary); }
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main:not(.pf-read) .lg-toc-h { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--text-tertiary); }
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main:not(.pf-read) .lg-toc-list a[aria-current="true"]::before { background: var(--text-primary); }
+/* Το κουμπί της στήλης είναι δευτερεύον: σκούρο, όπως το κουμπί της κεφαλίδας. */
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main:not(.pf-read) .gd-rail-cta.lp-primary {
+  background: var(--text-primary); color: var(--bg-base); border-radius: 8px; font-size: 13px; font-weight: 600; box-shadow: none;
+}
+:root[data-pub="dark"] :is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main:not(.pf-read) .gd-rail-cta.lp-primary { background: var(--text-primary); color: var(--bg-base); }
+
+
+/* Οι κάρτες των κόμβων (HubCards): ετικέτα και ενέργεια χωρίς μπλε. */
+.hub-card-k { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--text-tertiary); }
+.hub-card-go { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 4px; font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.hub-card-go svg { transition: transform var(--hm-fast) var(--hm-ease); }
+@media (hover: hover) { .hub-card:hover .hub-card-go svg { transform: translateX(3px); } }
+.og-card.hub-card:hover { border-color: var(--border-default); box-shadow: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 12px 28px -14px color-mix(in srgb, var(--shadow-ink) 22%, transparent); }
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main:not(.pf-read) .gd-related-k { color: var(--text-tertiary); font-size: 11px; line-height: 16px; letter-spacing: .12em; text-transform: uppercase; }
+
+/* ── ΤΟ ΑΠΟΤΕΛΕΣΜΑ ΤΟΥ ΥΠΟΛΟΓΙΣΜΟΥ, ΟΠΩΣ ΤΟ ΠΑΡΑΘΥΡΟ ΤΗΣ ΑΡΧΙΚΗΣ ──────────
+   Λευκό φύλλο με λεπτό δαχτυλίδι και μία σκιά από πάνω (`.hc-win`), χωρίς το
+   βυθισμένο γκρι. Το ποσό που απαντά στα 600 με στοιχισμένα ψηφία, οι ετικέτες
+   σε αραιά κεφαλαία (ToolParts). Η ανάλυση χωρίζεται με αχνές γραμμές αντί για
+   διάστικτους οδηγούς· κάθε σειρά λέει ακόμη από πού βγαίνει το ποσό και η
+   νομική βάση ακολουθεί αμέσως από κάτω (`ToolSources`). */
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main:not(.pf-read) .po-tool-result {
+  background: var(--bg-surface) !important; border: 0 !important; border-radius: 16px !important;
+  box-shadow: 0 0 0 1px var(--hm-hair), 0 1px 2px color-mix(in srgb, var(--shadow-ink) 5%, transparent), 0 16px 32px -16px color-mix(in srgb, var(--shadow-ink) 16%, transparent) !important;
+}
+:root[data-pub="dark"] :is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main:not(.pf-read) .po-tool-result {
+  background: var(--bg-elevated) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-primary) 10%, transparent), inset 0 1px 0 color-mix(in srgb, var(--text-primary) 6%, transparent) !important;
+}
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main:not(.pf-read) .po-ledger-lead { border-bottom-color: transparent; }
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main:not(.pf-read) .po-ledger-row + .po-ledger-row:not([style]) { border-top: 1px solid var(--hm-hair); padding-top: 10px; }
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main:not(.pf-read) .po-ledger-row[style] { border-top-color: var(--text-primary) !important; }
+
+/* Η νομική βάση: ετικέτα σε κεφαλαία αντί για μπλε χάπι, λεπτό πλαίσιο. */
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main:not(.pf-read) .po-tool-sources { border-color: var(--hm-hair); border-radius: 12px; }
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main:not(.pf-read) .po-src-badge {
+  padding: 0; border: 0; border-radius: 0; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--text-secondary);
+}
+
+/* Οι νομικές σελίδες (app/legal-shell.tsx): το μέρος και ο αριθμός της ενότητας
+   στο γκρι, όπως οι ετικέτες της αρχικής. Το κείμενο των όρων δεν αλλάζει. */
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main:not(.pf-read) .lg-part { font-size: 11px; line-height: 16px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-tertiary); }
+:is(.po-tool-page, .pub-root:has(.lg-head, .lg-toc)) main:not(.pf-read) .lg-h-n { color: var(--text-tertiary); font-weight: 500; }
+
+/* Η κεφαλίδα του οδηγού (GuideUpdated): δύο ήσυχες γραμμές στο τρίτο γκρι. */
+.gd-meta { margin: 0 0 20px; font-size: 12px; line-height: 1.7; color: var(--text-tertiary); }
+.gd-meta p { margin: 0; }
+.gd-meta a { color: var(--text-secondary); font-weight: 500; text-decoration: underline; text-decoration-color: var(--hm-hair); text-underline-offset: 3px; }
+.gd-meta a:hover { color: var(--text-primary); text-decoration-color: currentColor; }
+
 
 /* ═══ ΤΟ ΔΗΜΟΣΙΟ ΠΛΑΙΣΙΟ ΤΗΣ ΑΡΧΙΚΗΣ C, ΣΕ ΚΑΘΕ ΔΗΜΟΣΙΑ ΣΕΛΙΔΑ (10/12/2026) ═══
    Ο ιδιοκτήτης ενέκρινε την αρχική C και ζήτησε σύνδεση, εγγραφή, οδηγούς,
@@ -9699,6 +9775,9 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .pf-read .gd-quick { max-width: 595px; margin: 8px 0 28px; padding: 18px 0 0; border-top: 1px solid var(--text-primary); }
 .pf-read .gd-quick-k { margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--text-tertiary); }
 .pf-read .gd-quick-p { margin: 0; max-width: var(--pf-measure); font-size: 18px; line-height: 1.6; color: var(--text-primary); text-wrap: pretty; }
+/* Στο τηλέφωνο στο μέγεθος του σώματος (10/12/2026): στα 18 εικ. σε στενή στήλη
+   η απάντηση γινόταν τοίχος δεκατριών γραμμών. */
+@media (max-width: 640px) { .pf-read .gd-quick-p { font-size: 16px; line-height: 1.65; } }
 .pf-read .lg-siblings { border-top-color: var(--hm-rule) !important; }
 @media (min-width: 1200px) {
   .pf-read .gd-rail .lg-toc-d { border-top: 1px solid var(--text-primary); }
@@ -9791,6 +9870,60 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
      κουμπιού, ώστε να μη σκεπάζεται ποτέ αριθμός (κριτική σχεδίασης, 10/12/2026). */
   :root:has(.pa-fab-wrap) .ov-root .agenda-row { padding-right: calc(var(--fab-lane, 64px) - 16px); }
 }
+
+/* ── ΝΟΜΙΚΑ ΚΑΙ ΕΜΠΙΣΤΟΣΥΝΗ (κριτική σχεδίασης, 10/12/2026) ─────────────────
+   Η κεφαλίδα των Όρων και του Απορρήτου ζει μέσα στο πλέγμα (app/legal-shell.tsx):
+   στην οθόνη το ευρετήριο ξεκινά στο ύψος του τίτλου. Στο κινητό η σειρά του
+   DOM μένει τίτλος, ευρετήριο, κείμενο. */
+@media screen and (min-width: 1024px) {
+  .lg-grid > .lg-head { grid-column: 1; grid-row: 1; margin-bottom: clamp(28px, 3vw, 40px); }
+  .lg-grid > .lg-head ~ .lg-body { grid-row: 2; }
+  .lg-grid > .lg-head ~ .lg-toc { grid-row: 1 / span 2; }
+  .lg-grid > .lg-head .lg-lede, .lg-grid > .lg-head .lg-version { max-width: none; }
+}
+/* Χωρίς πλήρη στοίχιση και συλλαβισμό στο κείμενο: στο μέτρο της στήλης άφηνε
+   ποτάμια κενών και έσπαγε λέξεις. Στοίχιση αριστερά, όπως η αρχική. */
+.pf-read :is(.lg-p, .lg-ul li, .lg-just, .po-just, .lg-lede p, .lg-note) { text-align: left !important; hyphens: none !important; -webkit-hyphens: none !important; }
+
+/* ── ΣΤΟΧΟΙ ΑΦΗΣ 44 (κριτική σχεδίασης, 10/12/2026) ──────────────────────────
+   Ο σύνδεσμος επιστροφής, τα πεδία των υπολογισμών, τα κουμπιά αντιγραφής και
+   εκτύπωσης και το «Όλες οι δόσεις» μετρήθηκαν 21 ως 40 στα 390. */
+.lg-back { min-height: 44px; }
+.po-tool-page { --h-lg: 44px; --btn-h: 44px; }
+.po-tool-page .po-btn { min-height: 44px; }
+
+/* Ένας υπολογισμός ανά οθόνη στον οδηγό: στην οθόνη με στήλη μένει το κουμπί
+   της στήλης, στο κινητό η κάρτα στο τέλος (GuideCta, `.gd-end-cta`). */
+@media screen and (min-width: 1024px) {
+  .gd-layout:has(> .gd-rail) .gd-end-cta { display: none; }
+}
+.gd-basis { margin: 0 0 16px; }
+
+/* ── ΥΠΟΛΟΓΙΣΤΗΣ ΕΝΦΙΑ (κριτική σχεδίασης, 10/12/2026) ─────────────────────
+   Η επιφύλαξη κάτω από την κάρτα, οι δόσεις και το «Τι δεν περιλαμβάνει» ως
+   γραμμές που ανοίγουν, με το ίδιο σχήμα πίνακα με την ανάλυση: αχνές γραμμές,
+   χωρίς κουτί και χωρίς γκρι κεφαλίδα. */
+.enfia-note { margin: 12px 0 0; font-size: 13px; line-height: 1.6; color: var(--text-tertiary); }
+:is(.enfia-doseis, .enfia-not) { border-top: 1px solid var(--hm-hair); }
+:is(.enfia-doseis, .enfia-not) + :is(.enfia-doseis, .enfia-not) { margin-top: 0 !important; }
+.enfia-not:last-of-type, .enfia-doseis { border-bottom: 1px solid var(--hm-hair); }
+:is(.enfia-doseis, .enfia-not) > summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px;
+  cursor: pointer; list-style: none; font-size: 15px; font-weight: 600; color: var(--text-primary);
+}
+:is(.enfia-doseis, .enfia-not) > summary::-webkit-details-marker { display: none; }
+:is(.enfia-doseis, .enfia-not) > summary::after { content: "+"; font-size: 20px; font-weight: 400; color: var(--text-tertiary); transition: transform var(--hm-fast) var(--hm-ease); }
+:is(.enfia-doseis, .enfia-not)[open] > summary::after { transform: rotate(45deg); }
+:is(.enfia-doseis, .enfia-not)[open] { padding-bottom: 16px; }
+.enfia-doseis .po-table-box { border: 0; border-radius: 0; background: transparent; }
+.enfia-doseis .po-table thead th { background: transparent; border-bottom: 1px solid var(--hm-hair); }
+.enfia-doseis .po-table td { border-top: 1px solid var(--hm-hair); }
+.enfia-not-list { margin: 4px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.65; color: var(--text-secondary); }
+.enfia-not-list li + li { margin-top: 6px; }
+.enfia-not-list strong { color: var(--text-primary); font-weight: 600; }
+.po-tool-page .enfia-doseis { margin-top: 28px !important; }
+@media print { .enfia-doseis > :not(summary) { display: block !important; } }
+
 /* ΚΑΙ ΣΤΗΝ ΟΘΟΝΗ ΤΟΥ ΥΠΟΛΟΓΙΣΤΗ (κριτική σχεδίασης, 10/12/2026). Με τη λίστα
    χωρίς στήλη χρόνου η κάρτα «Ανεξόφλητες» ανέβηκε στην πρώτη οθόνη και το
    ποσό της κάθισε κάτω από το κουμπί (e2e:noa, 820 και 1280), όπως και η

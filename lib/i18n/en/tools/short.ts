@@ -23,7 +23,7 @@ export const SHORT_EN = {
     `Bookings fall first in the seven months of the high season, up to ${nights} nights, when the fee is ${levy} per night. This changes what guests pay, not what you keep.`,
   seasonEven: (high: string, low: string) =>
     `Bookings are spread evenly across the twelve months. The fee is ${high} per night from April to October and ${low} in the other months.`,
-  hint: 'The nightly rate is your own, without the climate crisis resilience fee that guests pay and you pass on to the state. Use the average you achieve over the year, not the peak rate. Fixed costs are electricity, water and internet, which a long-term tenant pays.',
+  hint: 'The nightly rate excludes the climate crisis resilience fee, which guests pay and the host passes on to the state. Use the average achieved over the year, not the peak rate. Fixed costs are electricity, water and internet, which a long-term tenant pays.',
   clampOcc: 'Occupancy goes up to 100%; calculated with 100%.',
   clampFee: 'The platform fee goes up to 100%; calculated with 100%.',
   paper: 'Short-term vs long-term rental',
@@ -47,18 +47,18 @@ export const SHORT_EN = {
   },
   na: 'n/a',
   moneyNote: 'For short-term, takings include the resilience fee that guests pay and you pass on, which is why it is deducted on the next line.',
-  miss: 'If occupancy falls short',
+  miss: 'If occupancy differs',
   colOcc: 'Occupancy', colNet: 'Net', colNetSr: ' short-term', colDiff: 'Difference', colDiffSr: ' versus long-term',
   yours: 'yours', nights: (n: string) => `${n} nights`,
   notLead: 'What it assumes and what it doesn’t.',
   not: (firstLevyYear: number, flatHigh: string, flatLow: string, houseHigh: string, houseLow: string) =>
-    `It assumes an individual with up to ${word(STR_INDIVIDUAL_MAX_PROPERTIES)} properties who provides no services beyond bed linen: a ${f.fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)} standard deduction and no municipal accommodation tax. `
+    `It assumes an individual with up to ${word(STR_INDIVIDUAL_MAX_PROPERTIES)} properties who provides no services beyond bed linen: a ${f.fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)} standard deduction and no municipal accommodation tax, as AADE’s short-term rental FAQ states. The law itself does not state this exemption explicitly. `
     + `From ${word(STR_INDIVIDUAL_MAX_PROPERTIES + 1)} properties and up, the activity becomes a business: different brackets, no deduction, plus the ${f.fpRate(MUNICIPAL_ACCOM_TAX_RATE * 100)} municipal accommodation tax, VAT and business bookkeeping. `
     + `The climate crisis resilience fee uses the amounts in force from ${firstLevyYear}: ${flatHigh} and ${flatLow} per night for apartments, ${houseHigh} and ${houseLow} for large detached houses, with the high season from April to October (Law 5162/2024). `
-    + 'Not included: ENFIA, insurance, furniture and equipment, gaps for renovation, your own time.',
-  amaOver: 'Before you decide',
+    + 'Not included: ENFIA, insurance, furniture and equipment, gaps for renovation, the owner’s time.',
+  amaOver: 'Before deciding',
   amaTitle: 'Short-term rentals: AMA “red zones” and non-transferable registration',
-  amaBody: 'New registrations in the short-term rental property registry (AMA, the registration number every short-term rental in Greece needs) are suspended in central Athens and in central Thessaloniki for a set period. The AMA number does not transfer: on a sale or gift the property is removed from the registry, and the new owner cannot register again inside a suspended zone. Inheritance is not affected. Check the zone before you invest.',
+  amaBody: 'New registrations in the short-term rental property registry (AMA, the registration number every short-term rental in Greece needs) are suspended in central Athens and in central Thessaloniki for a set period. Inside the suspended zones, a property sold or given away (a transfer between living persons) is removed from the registry and cannot be registered again for as long as the suspension lasts. Inheritance is not affected. Check the zone before you invest.',
   amaSource: 'Source (Greek)',
 };
 
@@ -68,7 +68,7 @@ export const SHORT_PAGE_EN = {
   description: 'Compare an Airbnb-style short-term let with a long-term lease in Greece, after income tax, the climate crisis resilience fee, platform fees and running costs.',
   lede: 'What each option leaves you with after Greek tax, the climate crisis resilience fee, the platform fee and running costs, and the occupancy at which short-term starts to pay.',
   ctaTitle: 'Whichever you choose, the costs need keeping in order.',
-  ctaBody: 'PROPERWISE keeps rents, bills and expenses per property and prepares the figures for form E2 (the Greek schedule of property income) for your accountant.',
+  ctaBody: 'PROPERWISE keeps rents, bills and expenses per property and prepares the figures for form E2 (the Greek schedule of property income) for the accountant.',
 };
 
 export function shortFaqEn() {
@@ -90,7 +90,7 @@ export function shortFaqEn() {
       a: 'The share of nights a year the property must be booked for short-term to leave you as much as a long-term lease, after all costs. Below it, a long-term lease leaves more.',
     },
     {
-      q: 'Do I need a registration number?',
+      q: 'Is a registration number required?',
       a: 'Yes. Every short-term rental in Greece needs an AMA number from the AADE registry, and new registrations are suspended in some central zones of Athens and Thessaloniki.',
     },
   ];

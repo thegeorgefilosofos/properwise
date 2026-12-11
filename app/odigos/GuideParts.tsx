@@ -24,14 +24,12 @@ import { FaqPlus } from '../FaqPlus';
 import { refsOnly } from '@/components/Hyphen';
 import { breadcrumbJsonLd } from '@/lib/seo/breadcrumbs';
 import { LISTED_GUIDES, guideShareImageUrl, relatedGuides, type Guide } from './guides';
-import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
 import { ruleRows, oldestCheck, distinctSources } from '../thema/rules';
 import { hubsOfGuide, hubPath, METHOD_PATH, METHOD_LABEL } from '../thema/hubs';
 
 const HUB = { href: '/odigos', label: 'Οδηγοί' } as const;
 
 /** Η υπογραφή των οδηγών, η ίδια με των υπολογιστών (app/toolSeo.tsx). */
-const GUIDE_AUTHOR = 'Ομάδα Properwise';
 
 /** Μια ερώτηση με προαιρετικό σύνδεσμο κάτω από την απάντηση (όχι στο σχήμα). */
 export type GuideFaqItem = { q: string; a: string; link?: { href: string; label: string } };
@@ -111,31 +109,36 @@ function GuideRail({ sections, cta }: GuideRailProps) {
  */
 export function GuideUpdated({ guide }: { guide: Guide }) {
   return (
-    <>
-    {/* Η ΥΠΟΓΡΑΦΗ ΣΕ ΚΑΘΕ ΟΔΗΓΟ (14/11/2026). Την είχε μόνο ο οδηγός Airbnb, με
-        το χέρι. Η ίδια υπογραφή με τους υπολογιστές (app/toolSeo.tsx) και ο ίδιος
-        οργανισμός με το `author` του σχήματος (`guideJsonLd`). Δεν λέει ότι
-        έλεγξε δικηγόρος ή λογιστής: δεν έχει γίνει τέτοιος έλεγχος. */}
-    <p style={{ fontSize: 13, color: 'var(--text-tertiary)', margin: '0 0 4px' }}>
-      Κείμενο: {GUIDE_AUTHOR}
-    </p>
-    <p style={{ fontSize: 13, color: 'var(--text-tertiary)', margin: '0 0 4px' }}>
-      Τελευταία ενημέρωση: <time dateTime={guide.updated}>{grDate(guide.updated)}</time>
-      {/* Η ημέρα ελέγχου των πηγών, μόνο όταν ο οδηγός τη δηλώνει. */}
-      {guide.checkedAt && <>
+    // ΔΥΟ ΗΣΥΧΕΣ ΓΡΑΜΜΕΣ, ΟΧΙ ΤΡΕΙΣ (10/12/2026). Η υπογραφή «Κείμενο: …» δεν
+    // έλεγε κάτι που δεν λέει ήδη το `author` του σχήματος (`guideJsonLd`) και
+    // πρόσθετε μία γραμμή πριν από την απάντηση. Οι σύνδεσμοι είναι στο χρώμα
+    // του κειμένου, όχι μπλε έντονοι: η κεφαλίδα δεν ανταγωνίζεται τον τίτλο.
+    // Δεν λέει ότι έλεγξε δικηγόρος ή λογιστής: δεν έχει γίνει τέτοιος έλεγχος.
+    // ΜΙΑ ΓΡΑΜΜΗ (κριτική σχεδίασης, 10/12/2026): υπογραφή, ημερομηνία, πηγές.
+    // Η νομική βάση και ο έλεγχος των κανόνων κατέβηκαν στην «Τεκμηρίωση».
+    <div className="gd-meta">
+      <p>
+        {GUIDE_AUTHOR}{'\u00a0· '}
+        Ενημέρωση <time dateTime={guide.updated}>{grDate(guide.updated)}</time>
+        {/* Η ημέρα ελέγχου των πηγών, μόνο όταν ο οδηγός τη δηλώνει. */}
+        {guide.checkedAt && <>
+          {'\u00a0· '}
+          Έλεγχος πηγών <time dateTime={guide.checkedAt}>{grDate(guide.checkedAt)}</time>
+        </>}
+        {/* Το «·» κολλά στην ημερομηνία: στο κινητό έμενε μόνο του στην αρχή της
+            δεύτερης γραμμής, πριν από το «Πηγές». */}
         {'\u00a0· '}
-        Έλεγχος πηγών: <time dateTime={guide.checkedAt}>{grDate(guide.checkedAt)}</time>
-      </>}
-      {/* Το «·» κολλά στην ημερομηνία: στο κινητό έμενε μόνο του στην αρχή της
-          δεύτερης γραμμής, πριν από το «Πηγές». */}
-      {'\u00a0· '}
-      {/* Μία λέξη που δεν σπάει: το «Νομική / βάση και πηγές» κοβόταν στα 390. */}
-      <a href={`#${SOURCES_SECTION.id}`} className="lp-link" style={{ ...LINK_STYLE, whiteSpace: 'nowrap' }}>Πηγές</a>
-    </p>
-    <GuideBasis guide={guide} />
-    </>
+        <a href={`#${SOURCES_SECTION.id}`} className="lp-link" style={META_LINK}>Πηγές</a>
+      </p>
+    </div>
   );
 }
+
+/** Η υπογραφή, με τη γραφή της μάρκας. */
+const GUIDE_AUTHOR = 'Ομάδα PROPERWISE';
+
+/** Οι σύνδεσμοι της κεφαλίδας του οδηγού: στο χρώμα του κειμένου, με λεπτή υπογράμμιση. */
+const META_LINK: CSSProperties = { color: 'var(--text-secondary)', fontWeight: 500, whiteSpace: 'nowrap' };
 
 /**
  * Η ΝΟΜΙΚΗ ΒΑΣΗ ΚΑΙ Ο ΕΛΕΓΧΟΣ ΤΗΣ, ΣΤΗΝ ΚΕΦΑΛΙΔΑ (17/11/2026). Οι πηγές ζούσαν
@@ -152,20 +155,20 @@ function GuideBasis({ guide }: { guide: Guide }) {
   const hub = hubsOfGuide(guide.href)[0];
   const dot = '\u00a0· ';
   return (
-    <p style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--text-tertiary)', margin: '0 0 18px' }}>
+    <p>
       {sources.length > 0 && <>
         {'Νομική βάση: '}
         {sources.map((x, i) => (
           <span key={x.source}>
             {i > 0 && ', '}
-            <a href={x.href} target="_blank" rel="noopener noreferrer" className="lp-link" style={{ ...LINK_STYLE, whiteSpace: 'nowrap' }}>{x.source}</a>
+            <a href={x.href} target="_blank" rel="noopener noreferrer" className="lp-link" style={META_LINK}>{x.source}</a>
           </span>
         ))}
       </>}
-      {checked && <>{dot}<span style={{ whiteSpace: 'nowrap' }}>Έλεγχος κανόνων: <time dateTime={checked}>{grDate(checked)}</time></span></>}
-      {hub && <>{dot}<Link href={hubPath(hub)} className="lp-link" style={{ ...LINK_STYLE, whiteSpace: 'nowrap' }}>{`Θέμα: ${hub.label}`}</Link></>}
+      {checked && <>{dot}<span style={{ whiteSpace: 'nowrap' }}>Έλεγχος κανόνων <time dateTime={checked}>{grDate(checked)}</time></span></>}
+      {hub && <>{dot}<Link href={hubPath(hub)} className="lp-link" style={META_LINK}>{hub.label}</Link></>}
       {dot}
-      <Link href={METHOD_PATH} className="lp-link" style={{ ...LINK_STYLE, whiteSpace: 'nowrap' }}>{METHOD_LABEL}</Link>
+      <Link href={METHOD_PATH} className="lp-link" style={META_LINK}>{METHOD_LABEL}</Link>
     </p>
   );
 }
@@ -268,10 +271,12 @@ export function GuideToc({ sections }: { sections: readonly GuideSection[] }) {
  * Χωρίς το σήμα «Νομική βάση»: ακριβώς από πάνω του στεκόταν ο τίτλος με τις
  * ίδιες λέξεις.
  */
-export function GuideSources({ over, sources }: { over: string; sources: ReactNode[] }) {
+export function GuideSources({ over, sources, guide }: { over: string; sources: ReactNode[]; guide?: Guide }) {
   return (
     <>
       <GuideH2 id={SOURCES_SECTION.id} over={over} title={SOURCES_SECTION.title} />
+      {/* Η νομική βάση και ο έλεγχός της, από την κεφαλίδα του οδηγού (10/12/2026). */}
+      {guide && <div className="gd-meta gd-basis"><GuideBasis guide={guide} /></div>}
       <div className="po-tool-sources" aria-label={SOURCES_SECTION.title} style={{ display: 'block' }}>
         <ul className="lg-ul">
           {sources.map((s, i) => <li key={i}>{refsOnly(s)}</li>)}
@@ -316,12 +321,17 @@ export function GuideTable({ caption, head, rows, min }: {
  * «Διάβασε ακόμη»· εδώ μένει ο υπολογισμός, με τη σταθερή φράση των δημόσιων
  * υπολογισμών κάτω από το κουμπί.
  */
+/** Η φράση κάτω από κάθε δράση υπολογισμού των οδηγών, ουδέτερη (docs/org/fonitiko-yfos.md). */
+const CALC_NOTE = 'Στη συσκευή, χωρίς εγγραφή.';
+
 export function GuideCta({ title, href, action, children }: {
   title: string; href: string; action: string; children: ReactNode;
 }) {
   return (
-    <section className="po-tool-more" style={{ marginTop: 'clamp(40px,5vw,60px)' }}>
-      <SectionHead over="Υπολόγισε" title={title} />
+    // `gd-end-cta`: στην οθόνη με τη στήλη το κουμπί της στήλης οδηγεί ήδη στον
+    // ίδιο υπολογισμό· η κάρτα μένει για το κινητό (globals.css).
+    <section className="po-tool-more gd-end-cta" style={{ marginTop: 'clamp(40px,5vw,60px)' }}>
+      <SectionHead over="Υπολογισμός" title={title} />
       <div style={{
         padding: 'clamp(16px, 4vw, 22px)', borderRadius: T.radius.card,
         border: '1px solid var(--border-subtle)', background: 'var(--bg-elevated)',
@@ -341,45 +351,13 @@ export function GuideCta({ title, href, action, children }: {
           {action}
         </Link>
         <p style={{ margin: '10px 0 0', fontSize: 13, color: 'var(--text-tertiary)' }}>
-          Με τα δικά σου δεδομένα, χωρίς εγγραφή.
+          {CALC_NOTE}
         </p>
       </div>
     </section>
   );
 }
 
-/**
- * Ο ΥΠΟΛΟΓΙΣΜΟΣ ΕΚΕΙ ΠΟΥ ΤΟΝ ΘΕΛΕΙ Ο ΑΝΑΓΝΩΣΤΗΣ (13/11/2026).
- *
- * Το `GuideCta` στέκεται μετά τις πηγές και η δεξιά στήλη (`GuideRail`) υπάρχει
- * μόνο από τα 1200. Στο τηλέφωνο, απ' όπου έρχεται η περισσότερη κίνηση, ο
- * αναγνώστης που μόλις διάβασε πώς βγαίνει το ποσό έπρεπε να κυλήσει ως το
- * τέλος για να το βγάλει για το δικό του ακίνητο. Αυτή η γραμμή μπαίνει ακριβώς
- * μετά την εξήγηση του υπολογισμού: μία κάρτα, ένας σύνδεσμος, ένα βέλος.
- *
- * Ο ΣΥΝΔΕΣΜΟΣ ΠΡΕΠΕΙ ΝΑ ΕΙΝΑΙ ΔΗΜΟΣΙΟΣ ΥΠΟΛΟΓΙΣΜΟΣ. Διαβάζεται απέναντι στον
- * κατάλογο (lib/core/publicTools.ts): διεύθυνση που δεν είναι εκεί σταματά την
- * απόδοση, αντί να βγει σύνδεσμος προς σελίδα που δεν υπάρχει ή θέλει εγγραφή.
- * Η φράση κάτω από τη δράση είναι η ίδια με του `GuideCta`.
- */
-export function GuideCalcLink({ href, action }: { href: string; action: string }) {
-  if (!PUBLIC_TOOLS.some(t => t.href === href)) {
-    throw new Error(`Το ${href} δεν είναι δημόσιος υπολογισμός (lib/core/publicTools.ts).`);
-  }
-  return (
-    <p className="gd-calc" style={{ margin: `${T.sp.xxl}px 0` }}>
-      <Link href={href} className="og-card lp-press gd-calc-link">
-        <span style={{ display: 'flex', flexDirection: 'column', gap: T.sp.xs, minWidth: 0 }}>
-          <span style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.3, letterSpacing: '-0.01em', color: 'var(--text-primary)', textWrap: 'balance' }}>{action}</span>
-          <span style={{ fontSize: 13, lineHeight: 1.45, color: 'var(--text-tertiary)' }}>Με τα δικά σου δεδομένα, χωρίς εγγραφή.</span>
-        </span>
-        <svg aria-hidden="true" width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none', color: 'var(--accent)' }}>
-          <path d="M5 12h14M13 6l6 6-6 6" />
-        </svg>
-      </Link>
-    </p>
-  );
-}
 
 /**
  * ΟΙ ΣΥΧΝΕΣ ΕΡΩΤΗΣΕΙΣ. Το «+» είναι διακόσμηση και κρύβεται από τον αναγνώστη

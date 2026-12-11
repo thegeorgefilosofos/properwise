@@ -6,8 +6,10 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import {
   RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_MATERIALS_SHARE, RENO_39B_FROM, RENO_39B_TO,
+  RENO_39B_KYA, RENO_39B_EXTENSION, RENO_39B_KYA_TO,
 } from '@/lib/accounting/renovation39b';
 import { fmtFor } from '@/lib/core/format';
+import { firstArticleEn, lawsIn, gazetteEn, kyaWithGazetteEn } from '@/lib/i18n/en/guides/cite';
 
 const f = fmtFor('en');
 /** «01/01/2024» (η γραφή του μητρώου) → «1 Jan 2024». */
@@ -17,17 +19,21 @@ const dmy = (s: string) => {
 };
 export const RENO_FROM_EN = dmy(RENO_39B_FROM);
 export const RENO_TO_EN = dmy(RENO_39B_TO);
+/** Το RENO_39B_EXTENSION στα αγγλικά, με τους ίδιους αριθμούς. */
+export const RENO_EXTENSION_EN = `${firstArticleEn(RENO_39B_EXTENSION)} of ${lawsIn(RENO_39B_EXTENSION)[0]} (${gazetteEn(/\(([^)]*)\)/.exec(RENO_39B_EXTENSION)?.[1] ?? '')})`;
+/** Ο αγγλικός δίδυμος του RENO_39B_KYA_NOTE. */
+export const RENO_KYA_NOTE_EN = `${RENO_EXTENSION_EN} extended the window to ${RENO_TO_EN}. The implementing ${kyaWithGazetteEn(RENO_39B_KYA)} still states ${dmy(RENO_39B_KYA_TO)} until it is amended.`;
 const SHARE = `${f.fn(1)}/${f.fn(Math.round(1 / RENO_39B_MATERIALS_SHARE))}`;
 const YEARS = f.fn(RENO_39B_YEARS);
 
 export const RENO_EN = {
-  costs: 'Your costs',
+  costs: 'Costs',
   services: 'Services (labor)',
-  servicesHint: 'Fees for tradespeople and contractors, invoiced to your Greek tax number (AFM) and paid electronically.',
+  servicesHint: 'Fees for tradespeople and contractors, invoiced to the owner’s Greek tax number (AFM) and paid electronically.',
   materials: 'Materials', materialsHint: `Count up to ${SHARE} of the value of the services.`,
-  taxes: `Your tax over the ${YEARS} years (optional)`,
+  taxes: `Income tax over the ${YEARS} years (optional)`,
   taxYear: (i: number) => `Tax, year ${i}`,
-  taxNote: 'Your income tax for each year, as shown on the assessment. The credit never exceeds it, and any excess is not refunded.',
+  taxNote: 'Income tax for each year, as shown on the assessment. The credit never exceeds it, and any excess is not refunded.',
   paper: 'Renovation tax credit',
   notGiven: 'not given',
   needServices: 'Enter the amount for services to see the credit.',
@@ -39,16 +45,16 @@ export const RENO_EN = {
   shares: `Per year, in ${YEARS} equal shares`,
   byYear: 'The credit each year',
   colYear: 'Year', colTax: 'Tax', colCredit: 'Credit', year: (i: number) => `Year ${i}`,
-  noteTax: (applied: string, total: string) => `In years with no tax, the credit is zero. In total, your tax falls by ${applied} out of the ${total} the cost allows.`,
-  noteNoTax: 'Each year, the credit does not exceed that year’s tax. Enter your tax for each year to see how much you would actually get.',
-  window: ` It applies to costs from ${RENO_FROM_EN} to ${RENO_TO_EN}.`,
+  noteTax: (applied: string, total: string) => `In years with no tax, the credit is zero. In total, income tax falls by ${applied} out of the ${total} the cost allows.`,
+  noteNoTax: 'Each year, the credit does not exceed that year’s tax. With the tax for each year entered, the actual credit appears.',
+  window: ` It applies to costs from ${RENO_FROM_EN} to ${RENO_TO_EN}. ${RENO_KYA_NOTE_EN}`,
 };
 
 export const RENO_PAGE_EN = {
   title: `Greek renovation tax credit calculator: up to ${f.feWhole(RENO_39B_CAP)} (Article 39B)`,
-  h1: 'Greek renovation tax credit: how much it cuts your tax',
+  h1: 'Greek renovation tax credit: how much it cuts income tax',
   description: `How much renovation services reduce your Greek income tax: up to ${f.feWhole(RENO_39B_CAP)} over ${YEARS} years, materials up to ${SHARE} of services, never more than each year’s tax.`,
-  lede: 'The cut in your Greek income tax for renovation services, per year and in total, under Article 39B of the Income Tax Code.',
+  lede: 'The cut in Greek income tax for renovation services, per year and in total, under Article 39B of the Income Tax Code.',
   ctaTitle: 'Keep the invoices where you can find them.',
   ctaBody: 'PROPERWISE keeps renovation invoices with the property and reminds you which year’s credit is coming up.',
 };
@@ -60,8 +66,8 @@ export function renoFaqEn() {
       a: `The tax cut equals the eligible cost, up to ${f.fe(RENO_39B_CAP)} in total across all years, in ${YEARS} equal annual shares, or up to ${f.fe(RENO_39B_PER_YEAR)} a year.`,
     },
     {
-      q: 'What if my tax is lower than the annual share?',
-      a: 'Each year’s credit cannot exceed that year’s tax, and any excess is neither refunded nor carried forward. Enter your tax for each year in the calculator to see the credit you would actually get.',
+      q: 'What if the tax is lower than the annual share?',
+      a: 'Each year’s credit cannot exceed that year’s tax, and any excess is neither refunded nor carried forward. With each year’s tax entered, the calculator shows the credit actually granted.',
     },
     {
       q: 'How much in materials counts?',
@@ -69,7 +75,7 @@ export function renoFaqEn() {
     },
     {
       q: 'Which costs qualify?',
-      a: `Costs from ${RENO_FROM_EN} to ${RENO_TO_EN}, invoiced to the owner’s Greek tax number (AFM), paid electronically, to a provider tax-resident or with a permanent establishment in Greece (Joint Ministerial Decision A.1153/2025). The same cost cannot also be deducted as a business expense.`,
+      a: `Costs from ${RENO_FROM_EN} to ${RENO_TO_EN}, invoiced to the owner’s Greek tax number (AFM), paid electronically, to a provider tax-resident or with a permanent establishment in Greece (Joint Ministerial Decision A.1153/2025). The same cost cannot also be deducted as a business expense. ${RENO_KYA_NOTE_EN}`,
     },
   ];
 }
