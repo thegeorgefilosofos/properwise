@@ -37,7 +37,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
           <>
             <h1 style={{ fontSize: 24, fontWeight: 700, margin: '0 0 10px' }}>{FAIL_TITLE[out.kind]}</h1>
             <p style={{ ...P, margin: 0 }}>
-              {out.kind === 'used' ? `Ο χρόνος «${pkg}» είναι ήδη στον λογαριασμό σου.`
+              {out.kind === 'used' ? `Ο χρόνος «${pkg}» είναι ήδη στον λογαριασμό.`
                 : out.kind === 'expired' ? `Πέρασαν οι ${PRIZE_ACCEPT_DAYS}\u00A0ημέρες για την αποδοχή και το δώρο κληρώθηκε ξανά, όπως ορίζουν οι Όροι.`
                 : out.kind === 'error' ? 'Δοκίμασε ξανά σε λίγο, ή αποδέξου το δώρο μέσα στην εφαρμογή, από τη φόρμα «Η γνώμη σου».'
                 : 'Αν κέρδισες στην κλήρωση, μπορείς να αποδεχτείς το δώρο μέσα στην εφαρμογή, από τη φόρμα «Η γνώμη σου».'}
@@ -46,7 +46,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
         ) : (
           <>
             <h1 style={{ fontSize: 24, fontWeight: 700, margin: '0 0 10px', textWrap: 'balance' }}>{`Κέρδισες έναν χρόνο «${pkg}»`}</h1>
-            <p style={P}>{`Ο χρόνος πιστώνεται στον λογαριασμό σου τη στιγμή της αποδοχής. Ο σύνδεσμος ισχύει ως τις ${athensDay(out.expiresAt)}.`}</p>
+            <p style={P}>{`Ο χρόνος πιστώνεται στον λογαριασμό τη στιγμή της αποδοχής. Ο σύνδεσμος ισχύει ως τις ${athensDay(out.expiresAt)}.`}</p>
             <PrizeActions token={token} pkg={pkg} days={PRIZE_ACCEPT_DAYS} />
             <p style={{ ...P, margin: '18px 0 0', fontSize: 13, color: 'var(--text-tertiary)' }}>
               Το δώρο δεν εξαργυρώνεται σε μετρητά και δεν μεταβιβάζεται. <a href="/terms#klirosi" style={{ color: 'inherit' }}>Όροι κλήρωσης</a>

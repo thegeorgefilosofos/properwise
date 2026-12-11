@@ -131,6 +131,10 @@ const metaOf = async (m?: Meta): Promise<Metadata> =>
   (m?.generateMetadata ? await m.generateMetadata() : m?.metadata) ?? {};
 
 // Ο,τι έκανε ο Next με layout και σελίδα: τα πεδία της σελίδας νικούν.
+// Οι αγγλικές σελίδες με ημερομηνίες (η χρήση στο /en/for-accountants) ανανεώνονται
+// κάθε μέρα, όπως οι ελληνικές προθεσμίες (app/prothesmies/page.tsx).
+export const revalidate = 86400;
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { view, frame } = await entry(params);
   return { ...(await metaOf(frame)), ...(await metaOf(view)) };

@@ -42,9 +42,9 @@ export default function ExportFormatCard({ db, userId }: { db: SupabaseClient; u
     setFormat(next); setSaving(true);
     const ok = await saveExportFormat(db, userId, next);
     setSaving(false);
-    if (!ok) { setFormat(before); notifyError(A ? A.formatNotSaved : 'Η επιλογή δεν αποθηκεύτηκε. Δοκίμασε ξανά.'); return; }
+    if (!ok) { setFormat(before); notifyError(A ? A.formatNotSaved : 'Η επιλογή δεν αποθηκεύτηκε. Χρειάζεται νέα προσπάθεια.'); return; }
     setOpen(false);
-    notify(A ? A.formatSaved : 'Αποθηκεύτηκε. Οι πελάτες σου θα παίρνουν αυτή τη μορφή.');
+    notify(A ? A.formatSaved : 'Αποθηκεύτηκε. Οι πελάτες θα παίρνουν αυτή τη μορφή.');
   }
 
   const current = resolveFormat(format ?? DEFAULT_FORMAT);
@@ -60,10 +60,10 @@ export default function ExportFormatCard({ db, userId }: { db: SupabaseClient; u
     <Card gap={false} className="po-noprint">
       <SecHdr label={A ? A.clientFiles : 'Αρχεία πελατών'} />
       <div style={{ display: 'grid', gap: T.sp.sm }}>
-        <CustomSelect label={A ? A.yourSoftware : 'Το πρόγραμμά σου'} value={current.id} onChange={v => void choose(v)} disabled={saving}
+        <CustomSelect label={A ? A.yourSoftware : 'Λογιστικό πρόγραμμα'} value={current.id} onChange={v => void choose(v)} disabled={saving}
           options={READY.map(f => ({ value: f.id, label: A ? A.formatLabel[f.id] ?? f.label : f.label, description: A ? A.formatHint[f.id] ?? f.note : f.note }))} />
         <p style={{ margin: 0, fontSize: 'var(--fs-note)', color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.5 }}>
-          {A ? A.formatNote(SOON.join(', ')) : `Κάθε πελάτης σου κατεβάζει τις κινήσεις του σε αυτή τη μορφή. Σύντομα: ${SOON.join(', ')}.`}
+          {A ? A.formatNote(SOON.join(', ')) : `Κάθε πελάτης κατεβάζει τις κινήσεις του σε αυτή τη μορφή. Σύντομα: ${SOON.join(', ')}.`}
         </p>
       </div>
     </Card>

@@ -237,13 +237,13 @@ function AccountantOpens({ seen, say }: { seen: accountantLink.LinkOpen[]; say?:
   // Η εστίαση πληκτρολογίου είναι το κοινό `:focus-visible`.
   return (
     <details className="po-opens" style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>
-      <summary style={{ ...TT.bodySm, cursor: 'pointer', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: T.sp.xs, minHeight: 44, width: 'fit-content' }}>
+      <summary style={{ ...TT.bodySm, cursor: 'pointer', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: T.sp.xs, width: 'fit-content' }}>
         <span>{S.last}: {last ? accountantLink.openWhen(last) : S.none}</span>
         <span style={{ color: 'var(--accent)' }}>· {S.all}</span>
         <ChevronDown size={16} aria-hidden="true" className="po-opens-chev" />
       </summary>
       {seen.length > 0 && (
-        <ul aria-label={S.recent} style={{ margin: 0, paddingLeft: T.sp.lg, display: 'grid', gap: T.sp.xs }}>
+        <ul aria-label={S.recent} className="po-opens-list" style={{ paddingLeft: T.sp.lg, display: 'grid', gap: T.sp.xs }}>
           {seen.map(o => <li key={o.at}>{accountantLink.openLine(o, S)}</li>)}
         </ul>
       )}

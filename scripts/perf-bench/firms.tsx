@@ -82,6 +82,33 @@ const LEVELS = (role: string) => [
   { ownerId: 'o3', level: 'read', mine: false, myLevel: role === 'associate' ? null : 'read' },
 ];
 
+/** Η χρήση ενός πελάτη όπως την απαντά η `firm_client_data` (app/accountant/statement.ts). */
+const CLIENT_YEAR = {
+  owner: 'Γιώργος Παραδείγματος', year: 2026,
+  properties: [
+    { name: 'Διαμέρισμα Παγκράτι', atak: '01234567890', address: 'Οδός Παραδείγματος 12, Αθήνα', prop_type: 'apartment',
+      sqm: 78, ownership: 50, rent_due: 9600, rent_collected: 8800, rent_months: 12, rent_paid_with_method: 11, rent_paid_cash: 0,
+      lease_via_bank: true, rent_monthly: 800,
+      expenses: [
+        { category: 'Συντήρηση', amount: 640, date: '2026-03-14' },
+        { category: 'Ασφάλιστρα', amount: 212.4, date: '2026-05-02' },
+        { category: 'Κοινόχρηστα', amount: 386, date: '2026-09-30' },
+      ], stays: [] },
+    { name: 'Στούντιο Κουκάκι', atak: null, address: 'Οδός Υποδείγματος 4, Αθήνα', prop_type: 'studio',
+      sqm: 32, ownership: 100, rent_due: 0, rent_collected: 0, rent_months: 0, rent_paid_with_method: 0, rent_paid_cash: 0,
+      lease_via_bank: null, rent_monthly: null,
+      expenses: [
+        { category: 'Καθαριότητα', amount: 420, date: '2026-07-20' },
+        { category: 'Ρεύμα', amount: 318.75, date: '2026-08-31' },
+      ],
+      stays: [
+        { check_in: '2026-06-03', check_out: '2026-06-10', nights: 7, total: 812, gross_guest_paid: 812, climate_levy: 14, platform_fee: 121.8, amount_basis: 'gross' },
+        { check_in: '2026-07-12', check_out: '2026-07-19', nights: 7, total: 945, gross_guest_paid: 945, climate_levy: 14, platform_fee: 141.75, amount_basis: 'gross' },
+        { check_in: '2026-08-21', check_out: '2026-08-28', nights: 7, total: 1015, gross_guest_paid: 1015, climate_levy: 14, platform_fee: 152.25, amount_basis: 'gross' },
+      ] },
+  ],
+};
+
 const PROPERTIES = [
   { id: 'p0', name: 'Στούντιο Κουκάκι', hasLoan: true },
   { id: 'p1', name: 'Διαμέρισμα Παγκρατίου', hasLoan: false },
@@ -150,6 +177,9 @@ export function firmRpc(which: string, fn: string, args?: unknown): { data: unkn
   }
   // Ο ΙΔΙΟΚΤΗΤΗΣ ΑΝΑΚΑΛΕΣΕ: η βάση απαντά κενό στην επόμενη κλήση.
   if (which === 'firmClientGone' && fn === 'firm_client_data') return { data: null, error: null };
+  // Ο ΦΑΚΕΛΟΣ ΕΝΟΣ ΠΕΛΑΤΗ ΓΕΜΑΤΟΣ: δύο ακίνητα, ένα σε συνιδιοκτησία, ενοίκια,
+  // διαμονές και δαπάνες, με μία εκκρεμότητα (χωρίς ΑΤΑΚ).
+  if (which === 'firmClient' && fn === 'firm_client_data') return { data: CLIENT_YEAR, error: null };
   const role = which === 'firmWorkspaceAssociate' ? 'associate' : 'manager';
   const answers: Record<string, unknown> = {
     // Ο προσκεκλημένος δεν έχει ακόμη γραφείο: η βάση κρατά ένα ενεργό γραφείο
@@ -193,7 +223,7 @@ function AskOpen({ channel }: { channel?: string }) {
     };
     let step = 0;
     const t = setInterval(() => {
-      if (step === 0 && press('Ζήτησέ το', false)) step = channel ? 1 : 9;
+      if (step === 0 && press('Αίτημα', false)) step = channel ? 1 : 9;
       else if (step === 1 && press(channel as string, true)) step = 2;
       else if (step === 2 && press(`Στείλε με ${channel}`, true)) step = 9;
       if (step === 9) clearInterval(t);
@@ -321,6 +351,7 @@ export const FIRM_VIEWS: Record<string, () => React.ReactElement> = {
   firmOwnerUndo: () => <OwnerUndoAsk />,
   firmOwnerRevoke: () => <OwnerRevokeAsk />,
   firmClientGone: () => <ClientByOwner />,
+  firmClient: () => <ClientByOwner />,
   firmClientSecondStep: () => <ClientByOwner />,
   firmOwnerLink: () => <Card><SetList><AccountantAccess userId="u1" /><FirmAccess /></SetList></Card>,
   firmOwner: () => (

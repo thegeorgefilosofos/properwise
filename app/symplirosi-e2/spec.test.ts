@@ -27,6 +27,16 @@ const calc = readFileSync('app/symplirosi-e2/E2Calculator.tsx', 'utf8');
 ok(calc.includes('String(openingYear(today, years))') && !calc.includes('String(years[0])'), 'το E2Calculator ανοίγει με το openingYear');
 const logistes = readFileSync('app/logistes/page.tsx', 'utf8');
 ok(/const PACK_YEAR = declarationYear\(athensToday\(\)\);/.test(logistes) && !/athensParts\(\)\.year - 1/.test(logistes), 'η σελίδα για λογιστές δείχνει τη χρήση της πύλης');
+// Η ΑΓΓΛΙΚΗ ΕΚΔΟΧΗ ΕΔΕΙΧΝΕ ΑΚΟΜΗ «ΠΕΡΣΙ» (athensParts().year - 1): από τον Αύγουστο
+// έγραφε άλλη χρήση από την ελληνική και από την πύλη που ανοίγει ο σύνδεσμος.
+const forAccountants = readFileSync('app/en/for-accountants/view.tsx', 'utf8');
+ok(/declarationYear\(athensToday\(\)\)/.test(forAccountants) && !/athensParts\(\)\.year - 1/.test(forAccountants), 'η αγγλική σελίδα για λογιστές δείχνει τη χρήση της πύλης');
+// ΜΕΣΑ ΣΤΗΝ ΑΠΟΔΟΣΗ, ΟΧΙ ΣΤΗΝ ΚΟΡΥΦΗ ΤΟΥ MODULE: ένα ζεστό στιγμιότυπο κρατούσε τη
+// χρήση της μέρας που φορτώθηκε και την 1η Αυγούστου δεν γύριζε χωρίς ανάπτυξη.
+for (const [name, src] of [['/logistes', logistes], ['/en/for-accountants', forAccountants]] as const) {
+  ok(!/^const PACK_YEAR = /m.test(src) && /^\s+const PACK_YEAR = declarationYear\(athensToday\(\)\);/m.test(src), `${name}: η χρήση υπολογίζεται σε κάθε απόδοση`);
+}
+ok(/^export const revalidate = 86400;/m.test(logistes), '/logistes: ανανέωση κάθε μέρα');
 
 console.log(`\nsymplirosi-e2/spec.ts — ${p} passed, ${f} failed`);
 if (f > 0) process.exit(1);
