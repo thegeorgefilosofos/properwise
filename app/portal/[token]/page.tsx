@@ -137,7 +137,7 @@ input.tp-field { height: 44px; padding-top: 0; padding-bottom: 0; }
 .tp-step.is-on { border-top-color: var(--accent); }
 .tp-step-label { font-size: 12px; font-weight: 600; color: var(--text-tertiary); overflow-wrap: anywhere; }
 .tp-step.is-on .tp-step-label { color: var(--text-primary); }
-.tp-step-date { font-size: 12px; color: var(--text-secondary); }
+.tp-step-date { font-size: 12px; color: var(--text-secondary); text-align: left; }
 .tp-msg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 22px; }
 .tp-msg-body { margin: 6px 0 0; font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .tp-link { color: var(--text-primary); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
