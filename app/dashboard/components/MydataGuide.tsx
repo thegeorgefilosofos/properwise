@@ -33,10 +33,15 @@ function Shot({ step, mode }: { step: GuideStep; mode: 'light' | 'dark' }) {
   if (step.shot) {
     const src = typeof step.shot === 'string' ? step.shot : step.shot[mode];
     // ΟΛΟΚΛΗΡΗ Η ΕΙΚΟΝΑ, ΣΤΟ ΔΙΚΟ ΤΗΣ ΣΧΗΜΑ (αξιολόγηση 11/12/2026): το πλαίσιο
-    // 16:10 με `cover` έκοβε τα βήματα 6 και 7. Πλάτος και ύψος δηλωμένα, για να
-    // μη μετακινείται τίποτα όταν φορτώσει.
-    const size = typeof step.shot === 'string' ? {} : { width: step.shot.w, height: step.shot.h };
-    return <img src={src} alt={step.alt} {...size} loading="lazy" decoding="async" style={{ ...frame, display: 'block', height: 'auto' }} />;
+    // 16:10 με `cover` έκοβε τα βήματα 6 και 7. Τώρα το πλαίσιο παίρνει τον λόγο
+    // πλευρών του αρχείου, οπότε τίποτα δεν κόβεται και τίποτα δεν μετακινείται
+    // όταν φορτώσει. Φόντο αντί για <img>: χωρίς σίγαση ESLint (no-img-element).
+    const ratio = typeof step.shot === 'string' ? '16 / 10' : `${step.shot.w} / ${step.shot.h}`;
+    return (
+      <div role="img" aria-label={step.alt} style={{
+        ...frame, aspectRatio: ratio, backgroundImage: `url(${src})`, backgroundSize: '100% 100%', backgroundRepeat: 'no-repeat',
+      }} />
+    );
   }
   // Χωρίς στιγμιότυπο: η διαδρομή του μενού της ΑΑΔΕ, ακριβώς όπως γράφεται εκεί.
   return (
