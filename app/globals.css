@@ -10322,3 +10322,9 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   :root:has(.bottom-nav):has(.pa-fab-wrap) .app-main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + var(--fab-lane)); }
   :root:has(.bottom-nav):has(.pa-fab-wrap) .app-content { padding-bottom: 24px; }
 }
+
+/* Ο ΣΥΝΔΕΣΜΟΣ ΜΕ ΜΙΑ ΛΕΞΗ ΘΕΛΕΙ ΚΑΙ ΠΛΑΤΟΣ ΑΦΗΣ. Το `.tap-link` έδινε 44 ύψος·
+   το «AirDNA» στις πηγές της Απόδοσης έβγαινε 42 πλάτος. */
+@media (pointer: coarse) {
+  .tap-link { min-width: 44px; justify-content: center; }
+}
