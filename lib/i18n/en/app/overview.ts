@@ -124,7 +124,7 @@ const FORECAST_COPY_EN: ForecastCopy = {
   unrecordedHint: due => `This installment was due ${due} and hasn’t been marked as received. Mark it in Tenants.`,
   enfia: 'ENFIA',
   enfiaSource: (k, y) => (k === 'actual' ? `ENFIA assessment notice ${y}`
-    : k === 'declared' ? 'the amount you entered'
+    : k === 'declared' ? 'the declared amount'
     : k === 'lastYear' ? 'last year’s amount'
     : k === 'market' ? 'estimate from the market value'
     : 'estimate from the property details'),
