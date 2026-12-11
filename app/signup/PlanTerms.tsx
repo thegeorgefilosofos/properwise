@@ -18,9 +18,9 @@ import type { PlanId } from '@/lib/billing/plans';
 /** Το λεκτικό του κουμπιού ανά πακέτο του `?plan=`· `none` χωρίς πακέτο. */
 export type SignupCtas = Record<PlanId | 'none', string>;
 
-interface SignupTerms { planTerms: string | null; trialBadge: string | null; surveyBadge?: string | null; ctas?: SignupCtas | null }
+interface SignupTerms { planTerms: string | null; surveyBadge?: string | null; ctas?: SignupCtas | null }
 
-const PlanTermsContext = createContext<SignupTerms>({ planTerms: null, trialBadge: null, ctas: null });
+const PlanTermsContext = createContext<SignupTerms>({ planTerms: null, ctas: null });
 
 export function PlanTermsProvider({ value, children }: { value: SignupTerms; children: ReactNode }) {
   return <PlanTermsContext.Provider value={value}>{children}</PlanTermsContext.Provider>;
@@ -29,8 +29,6 @@ export function PlanTermsProvider({ value, children }: { value: SignupTerms; chi
 /** Η γραμμή των όρων του πακέτου όσο δεν χρεώνουμε, αλλιώς `null`. */
 export const usePlanTerms = (): string | null => useContext(PlanTermsContext).planTerms;
 
-/** Το σήμα της δοκιμής δίπλα στον τίτλο, από το `billingWords().trialBadge`. */
-export const useTrialBadge = (): string | null => useContext(PlanTermsContext).trialBadge;
 
 /** Το ίδιο σήμα για όποιον έρχεται από την έρευνα ιδιοκτητών (`SURVEY_TRIAL_WORDS.signupBadge`). */
 export const useSurveyBadge = (): string | null => useContext(PlanTermsContext).surveyBadge ?? null;

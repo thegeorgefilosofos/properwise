@@ -79,7 +79,8 @@ export function HomeNav({ locale, loggedIn = false, dashboard, home = false, cur
         ) : (<>
           <Link href={href('/login')} className="hn-link hn-login">{t.login}</Link>
           <Link href={href(withSignupEntry('/signup', entry))} className="hn-btn">
-            <span className="lp-hide-xs">{cta}</span><span className="lp-only-xs">{t.start}</span>{arrow}
+            {/* Το σύντομο «Ξεκίνα» ως τα 1100 (.hn-cta-s, HomeStyles): στα 1024 το πλήρες περνούσε την ακμή. */}
+            <span className="hn-cta-l">{cta}</span><span className="hn-cta-s">{t.start}</span>{arrow}
           </Link>
         </>)}
         <span className="hn-menu">
@@ -104,8 +105,8 @@ export function AuthNav({ locale }: { locale: Locale }) {
       <nav className="hn-in" aria-label={t.nav}>
         <Link href={locale === 'en' ? '/en' : '/'} className="hn-word" aria-label={t.home}><BrandLogo variant="word" /></Link>
         <span className="hn-grow" />
+        {/* Χωρίς διακόπτη θέματος (10/12/2026): η φόρμα δεν χρειάζεται δεύτερη απόφαση. */}
         <LangSwitcher place="bar" />
-        <PubThemeSwitch place="aside" label={t.dark} />
       </nav>
     </header>
   );

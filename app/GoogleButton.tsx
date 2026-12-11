@@ -49,20 +49,20 @@ export default function GoogleButton({ onClick, funnel = false }: { onClick: () 
   if (!iab) {
     return (
       <Btn variant="secondary" field onClick={onClick}>
-        <GoogleG />{A ? A.google : 'Συνέχισε με Google'}
+        <GoogleG />{A ? A.google : 'Συνέχεια με Google'}
       </Btn>
     )
   }
   // Πού ανοίγει η σελίδα: το όνομα του περιηγητή όπου υπάρχει κουμπί, αλλιώς γενικά.
   const target = E
     ? (iab.android ? E.chrome : iab.safari ? E.safari : E.browser)
-    : iab.android ? 'στον Chrome' : iab.safari ? 'στο Safari' : 'στον περιηγητή σου'
+    : iab.android ? 'στον Chrome' : iab.safari ? 'στο Safari' : 'στον περιηγητή'
   return (
     <div role="note" style={{ padding: '14px 16px', borderRadius: T.radius.inner, border: '1px solid var(--border-subtle)', background: 'var(--surface-sunken)', display: 'flex', flexDirection: 'column', gap: 10 }}>
       <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: 'var(--text-secondary)' }}>
         {E ? <><b style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{E.title(target)}</b>{' '}{E.body}</> : <>
-        <b style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Για σύνδεση με Google, άνοιξε τη σελίδα {target}.</b>{' '}
-        Η Google δεν επιτρέπει σύνδεση μέσα από {iab.where}. Με το email από πάνω δεν χρειάζεται να φύγεις.</>}
+        <b style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Η σύνδεση με Google ανοίγει {target}.</b>{' '}
+        Η Google δεν επιτρέπει σύνδεση μέσα από {iab.where}. Με το email από πάνω η εγγραφή συνεχίζει εδώ.</>}
       </p>
       {iab.android ? (
         <Btn variant="secondary" field href={chromeIntent(window.location.href)} onClick={funnel ? () => countSignupStep('chrome') : undefined}>
@@ -76,14 +76,14 @@ export default function GoogleButton({ onClick, funnel = false }: { onClick: () 
           {/* Κάθε εφαρμογή αποφασίζει μόνη της αν θα περάσει τον σύνδεσμο στο
               σύστημα. Αν τον κρατήσει, μένει ο δρόμος με το χέρι. */}
           <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: 'var(--text-tertiary)' }}>
-            {E ? E.safariHint : 'Αν δεν ανοίξει, πάτα τις τρεις τελείες πάνω δεξιά και διάλεξε το άνοιγμα στο Safari.'}
+            {E ? E.safariHint : 'Αν δεν ανοίξει: τρεις τελείες πάνω δεξιά και άνοιγμα στο Safari.'}
           </p>
         </>
       ) : (
         <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: 'var(--text-tertiary)' }}>
           {E ? (iab.ios ? E.menuSafari : E.menuBrowser) : iab.ios
-            ? 'Πάτα τις τρεις τελείες πάνω δεξιά και διάλεξε το άνοιγμα στο Safari.'
-            : 'Άνοιξε το μενού της εφαρμογής και διάλεξε το άνοιγμα στον περιηγητή.'}
+            ? 'Τρεις τελείες πάνω δεξιά και άνοιγμα στο Safari.'
+            : 'Μενού της εφαρμογής και άνοιγμα στον περιηγητή.'}
         </p>
       )}
     </div>
