@@ -73,9 +73,31 @@ export function bindTenant(
  */
 export function reissue(
   db: Db, propertyId: string, userId: string, tenantId: string, token: string,
-): PromiseLike<{ error: DbError | null }> {
-  return db.from(TABLE).update({ token, tenant_id: tenantId })
-    .eq('property_id', propertyId).eq('user_id', userId);
+): Promise<{ error: DbError | null }> {
+  return touchedOne(db.from(TABLE).update({ token, tenant_id: tenantId })
+    .eq('property_id', propertyId).eq('user_id', userId).select('token').single());
+}
+
+// ── ΜΗΔΕΝ ΓΡΑΜΜΕΣ ΔΕΝ ΕΙΝΑΙ ΕΠΙΤΥΧΙΑ ───────────────────────────────────────
+// Το update χωρίς `select` γυρίζει `error: null` κι όταν δεν άγγιξε καμία
+// γραμμή (RLS, λάθος ακίνητο, γραμμή που σβήστηκε από άλλη καρτέλα). Η οθόνη
+// έγραφε «ανακλήθηκε» ενώ ο παλιός σύνδεσμος συνέχιζε να ανοίγει. Γι' αυτό
+// ζητείται η γραμμή πίσω· αν δεν έρθει, είναι σφάλμα.
+
+/** Μήνυμα όταν η αλλαγή κουπονιού δεν βρήκε γραμμή να γράψει. */
+export const NO_ROW_SAY = 'Δεν βρέθηκε σύνδεσμος πύλης για αυτό το ακίνητο.';
+
+async function touchedOne(
+  q: PromiseLike<{ data: { token: string } | null; error: DbError | null }>,
+): Promise<{ error: DbError | null }> {
+  try {
+    const { data, error } = await q;
+    if (error) return { error };
+    if (!data || !data.token) return { error: { message: NO_ROW_SAY, code: 'PGRST116' } as DbError };
+    return { error: null };
+  } catch (e) {
+    return { error: { message: e instanceof Error ? e.message : 'Σφάλμα δικτύου' } as DbError };
+  }
 }
 
 /**
@@ -88,10 +110,24 @@ export function reissue(
  */
 export function rotate(
   db: Db, propertyId: string, userId: string, token: string,
-): PromiseLike<{ error: DbError | null }> {
-  return db.from(TABLE).update({ token })
-    .eq('property_id', propertyId).eq('user_id', userId);
+): Promise<{ error: DbError | null }> {
+  return touchedOne(db.from(TABLE).update({ token })
+    .eq('property_id', propertyId).eq('user_id', userId).select('token').single());
 }
+
+// ── ΤΙ ΧΑΝΕΙ Ο ΙΔΙΟΚΤΗΤΗΣ ΜΕ ΤΗΝ ΑΝΑΚΛΗΣΗ, ΩΣΠΟΥ ΝΑ ΕΡΘΕΙ Η ΜΕΤΑΝΑΣΤΕΥΣΗ ──
+// Οι φωτογραφίες βλάβης ζουν στον φάκελο του κουπονιού με το οποίο ανέβηκαν
+// και η πολιτική ανάγνωσης κρίνει από αυτόν τον φάκελο. Με νέο κουπόνι, οι
+// παλιές παύουν να υπογράφονται. Η οριστική λύση είναι μετανάστευση (πύλη
+// ενοικιαστή, φάση 2)· ως τότε η επιβεβαίωση το λέει καθαρά, από εδώ μόνο.
+
+/** Η πρόταση της επιβεβαίωσης για τις φωτογραφίες του παλιού συνδέσμου. */
+export const REVOKE_PHOTOS_SAY =
+  'Οι φωτογραφίες βλαβών που στάλθηκαν με τον τωρινό σύνδεσμο παύουν να φαίνονται εδώ ώσπου να έρθει η επόμενη ενημέρωση της εφαρμογής. Τα αιτήματα μένουν.';
+
+/** Ολόκληρο το κείμενο της επιβεβαίωσης ανάκλησης. */
+export const REVOKE_CONFIRM_SAY =
+  `Ο τωρινός σύνδεσμος παύει να ανοίγει αμέσως. Ο νέος χρειάζεται αποστολή στον ενοικιαστή. ${REVOKE_PHOTOS_SAY}`;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Ο ΣΥΝΔΕΣΜΟΣ ΠΕΘΑΙΝΕ ΣΤΟΝ ΧΡΟΝΟ ΚΑΙ ΚΑΝΕΙΣ ΔΕΝ ΤΟ ΕΛΕΓΕ

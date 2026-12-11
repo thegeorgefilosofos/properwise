@@ -62,16 +62,33 @@ ok('χωρίς μήνες: όχι', !hasDue({ total_due: 650, due: [] }))
 }
 
 // ── 4. Η ΣΕΙΡΑ ΣΤΗ ΣΕΛΙΔΑ ───────────────────────────────────────────────────
-// Ποιο σπίτι, πόσα και πώς, αίτημα· η μίσθωση για αναφορά τελευταία.
-const PORTAL_ORDER = ['place', 'money', 'request', 'lease']
+// Ποιο σπίτι, πόσα με το «Πλήρωσα», πώς πληρώνεται, αίτημα· η μίσθωση για
+// αναφορά τελευταία. Οι κάρτες ορίζονται με αυτή τη σειρά και το `order` τους
+// κρατά την ίδια σειρά στο κινητό, όπου οι στήλες γίνονται `contents`.
+const CARD_ORDER = ['money', 'pay', 'request', 'lease']
 const at = (id: string) => src.indexOf(`data-section="${id}"`)
-const marks = PORTAL_ORDER.map(at)
-ok('κάθε ενότητα σημαδεμένη στη σελίδα', marks.every(i => i > 0))
-ok('η σελίδα ακολουθεί τη σειρά', marks.every((v, i) => i === 0 || v > marks[i - 1]))
-// Το «Πληρωμή τώρα» πριν από το «Πλήρωσα»: πρώτα πληρώνεις, μετά δηλώνεις.
-const pay = src.indexOf("'Πληρωμή τώρα'") > 0 ? src.indexOf("'Πληρωμή τώρα'") : src.indexOf('Πληρωμή τώρα')
-ok('πρώτα «Πληρωμή τώρα», μετά «Πλήρωσα»', pay > 0 && pay < src.indexOf("'Πλήρωσα'"))
-ok('το «Πλήρωσε ενοίκιο» πριν από το «Πλήρωσα»', src.indexOf('<PayRent') > 0 && src.indexOf('<PayRent') < src.indexOf("'Πλήρωσα'"))
+const marks = CARD_ORDER.map(at)
+ok('κάθε ενότητα σημαδεμένη στη σελίδα', marks.every(i => i > 0) && at('place') > 0)
+ok('οι κάρτες ορίζονται με τη σειρά', marks.every((v, i) => i === 0 || v > marks[i - 1]))
+// Φάση 2 (20261211160000): πληρωμές και μηνύματα μετά την πληρωμή, αιτήματα
+// και έγγραφα μετά τη φόρμα, η μίσθωση πάντα τελευταία.
+const MOBILE = ['money', 'pay', 'history', 'messages', 'request', 'requests', 'documents', 'lease']
+const orderOf = (id: string): number => {
+  const card = src.match(new RegExp(`data-section="${id}"[^>]*order: (\\d+)`))
+  const part = src.match(new RegExp(`key="${id}" order=\\{(\\d+)\\}`))
+  return Number((card ?? part)?.[1] ?? NaN)
+}
+ok('η σειρά του κινητού από το order', MOBILE.every((id, i) => orderOf(id) === i + 1))
+ok('το σπίτι πριν από το πλέγμα', at('place') < src.indexOf('className="tp-grid"'))
+// ΤΟ «ΠΛΗΡΩΣΑ» ΔΕΝ ΘΑΒΕΤΑΙ ΚΑΤΩ ΑΠΟ QR ΚΑΙ ΤΕΣΣΕΡΙΣ ΓΡΑΜΜΕΣ ΑΝΤΙΓΡΑΦΗΣ
+// (αξιολόγηση σχεδίασης, 11/12/2026). Ζει στην κάρτα της οφειλής, κάτω από
+// το ποσό· τα στοιχεία πληρωμής είναι η επόμενη κάρτα, ένα πάτημα μακριά.
+const moneyCard = src.slice(at('money'), at('pay'))
+ok('το «Πλήρωσα» στην κάρτα της οφειλής', src.indexOf("'Πλήρωσα'") < at('pay') && /actions\(only, true\)/.test(moneyCard) && /actions\(item, /.test(moneyCard))
+ok('το «Πληρωμή τώρα» στην κάρτα πληρωμής', src.indexOf("'Πληρωμή τώρα'") > at('pay') && src.indexOf("'Πληρωμή τώρα'") < at('request'))
+ok('το «Πλήρωσε ενοίκιο» στην κάρτα πληρωμής', src.indexOf('<PayRent') > at('pay') && src.indexOf('<PayRent') < at('request'))
+ok('«Πλήρωσα» κύριο, «Στοιχεία πληρωμής» δεύτερο', /variant=\{lead \? 'primary' : 'secondary'\}/.test(src) && /variant="secondary" onClick=\{\(\) => showPay/.test(src))
+ok('χωρίς οφειλή γράφεται «Καμία οφειλή» και το μηδέν', /'Καμία οφειλή'/.test(src) && /bigAmount\(due \? data\.total_due : 0\)/.test(src))
 ok('ένας τρόπος πληρωμής, όχι δύο αντίγραφα', (src.match(/payNowNote/g) || []).length === 1)
 
 // ── 5. ΔΕΥΤΕΡΟ ΑΙΤΗΜΑ ──────────────────────────────────────────────────────

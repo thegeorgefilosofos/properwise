@@ -49,7 +49,17 @@ export interface SignedPhotos {
   map: Record<string, string[]>;
   /** Κενό όταν όλα πήγαν καλά. Αλλιώς το «γιατί», έτοιμο για την οθόνη. */
   error: string;
+  /**
+   * id αιτήματος προς πλήθος φωτογραφιών που ΔΕΝ υπογράφηκαν, ενώ η κλήση
+   * πέτυχε. Συμβαίνει με φωτογραφίες συνδέσμου που ανακλήθηκε: ζουν στον
+   * φάκελο του παλιού κουπονιού και η πολιτική ανάγνωσης δεν τον αναγνωρίζει.
+   */
+  unsigned: Record<string, number>;
 }
+
+/** Η ουδέτερη σημείωση στη θέση φωτογραφιών που δεν μπορούν να δειχτούν. */
+export const PHOTOS_UNREACHABLE_SAY =
+  'Οι φωτογραφίες αυτού του αιτήματος στάλθηκαν με σύνδεσμο που ανακλήθηκε και δεν φαίνονται ώσπου να έρθει η επόμενη ενημέρωση.';
 
 /**
  * Προσωρινά URL ανά αίτημα (id προς λίστα). Μία κλήση δικτύου για όλες τις
@@ -78,13 +88,18 @@ export async function signMaintenancePhotos(
     if (!Array.isArray(r.photos)) continue;
     for (const ph of r.photos) { if (ph) items.push({ id: r.id, path: maintPhotoPath(ph) }); }
   }
-  if (items.length === 0) return { map: {}, error: '' };
+  if (items.length === 0) return { map: {}, error: '', unsigned: {} };
   const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(items.map(i => i.path), SIGN_SECONDS);
   if (error || !data) {
     console.error('[signMaintenancePhotos] οι φωτογραφίες δεν υπογράφηκαν:', error);
-    return { map: {}, error: failed('Οι φωτογραφίες των βλαβών δεν φορτώθηκαν', error) };
+    return { map: {}, error: failed('Οι φωτογραφίες των βλαβών δεν φορτώθηκαν', error), unsigned: {} };
   }
   const map: Record<string, string[]> = {};
-  data.forEach((d, i) => { if (d.signedUrl) (map[items[i].id] ||= []).push(d.signedUrl); });
-  return { map, error: '' };
+  const unsigned: Record<string, number> = {};
+  data.forEach((d, i) => {
+    const id = items[i].id;
+    if (d.signedUrl) (map[id] ||= []).push(d.signedUrl);
+    else unsigned[id] = (unsigned[id] || 0) + 1;
+  });
+  return { map, error: '', unsigned };
 }

@@ -28,6 +28,8 @@ type Words = typeof PORTAL_RECORDS_EL;
 
 interface Common {
   en?: typeof PORTAL_RECORDS_EN;
+  /** Η θέση στη μία στήλη του κινητού (`order`, όπως οι κάρτες του page.tsx). */
+  order?: number;
   money: (n: number | null) => string;
   /** Ημερομηνία σε μικρή μορφή (02/11/2026), για γραμμές και βήματα. */
   short: (d: string | null) => string;
@@ -39,7 +41,7 @@ const words = (en?: typeof PORTAL_RECORDS_EN): Words => (en ?? PORTAL_RECORDS_EL
 // ═══ ΠΛΗΡΩΜΕΣ ═════════════════════════════════════════════════════════════
 // Μήνας αριστερά, ποσό δεξιά στη στήλη των ψηφίων, απόδειξη στο τέλος της
 // γραμμής. Από κάτω η ημερομηνία και ο τρόπος, όπως τα κατέγραψε ο ιδιοκτήτης.
-export function PaidHistory({ paid, receiptCtx, receiptWords, en, money, short, monthOf }: Common & {
+export function PaidHistory({ paid, receiptCtx, receiptWords, en, money, short, monthOf, order }: Common & {
   paid: PaidItem[];
   receiptCtx: { propertyName: string; address: string | null; tenantName: string | null };
   receiptWords?: ReceiptWords;
@@ -62,7 +64,7 @@ export function PaidHistory({ paid, receiptCtx, receiptWords, en, money, short, 
     }
   };
   return (
-    <section data-section="history" className="tp-card" aria-labelledby="portal-paid">
+    <section data-section="history" className="tp-card" aria-labelledby="portal-paid" style={{ order }}>
       <h2 id="portal-paid" className="tp-cap">{W.paidTitle}</h2>
       {paid.length === 0 ? (
         <div className="tp-note">{W.paidEmpty}</div>
@@ -96,7 +98,7 @@ export function PaidHistory({ paid, receiptCtx, receiptWords, en, money, short, 
 // ═══ ΑΙΤΗΜΑΤΑ ═════════════════════════════════════════════════════════════
 // Τίτλος και κατάσταση στην ίδια γραμμή· από κάτω τρία ίσα βήματα με την
 // ημερομηνία του καθενός. Το βήμα που δεν έφτασε μένει αχνό, χωρίς ημερομηνία.
-export function RequestStatus({ requests, en, short }: Pick<Common, 'en' | 'short'> & { requests: RequestItem[] }) {
+export function RequestStatus({ requests, en, short, order }: Pick<Common, 'en' | 'short' | 'order'> & { requests: RequestItem[] }) {
   const W = words(en);
   if (requests.length === 0) return null;
   const label = { received: W.stepReceived, in_progress: W.stepInProgress, done: W.stepDone } as const;
@@ -104,7 +106,7 @@ export function RequestStatus({ requests, en, short }: Pick<Common, 'en' | 'shor
     : s === 'in_progress' ? <Badge tone="accent">{W.statusInProgress}</Badge>
     : <Badge tone="neutral">{W.statusNew}</Badge>;
   return (
-    <section data-section="requests" className="tp-card" aria-labelledby="portal-requests">
+    <section data-section="requests" className="tp-card" aria-labelledby="portal-requests" style={{ order }}>
       <h2 id="portal-requests" className="tp-cap">{W.requestsTitle}</h2>
       <ul className="tp-list">
         {requests.map((r, i) => (
@@ -132,7 +134,7 @@ export function RequestStatus({ requests, en, short }: Pick<Common, 'en' | 'shor
 // Μόνο όσα ο ιδιοκτήτης κοινοποίησε σε αυτόν τον ενοικιαστή. Η λήψη ρωτά ξανά
 // τη βάση με κουπόνι και κωδικό: ένα έγγραφο που ξεκοινοποιήθηκε στο μεταξύ
 // δεν ανοίγει, ακόμη κι αν φαίνεται στη σελίδα που έμεινε ανοιχτή.
-export function SharedDocs({ documents, token, pin, en, short }: Pick<Common, 'en' | 'short'> & {
+export function SharedDocs({ documents, token, pin, en, short, order }: Pick<Common, 'en' | 'short' | 'order'> & {
   documents: SharedDoc[]; token: string; pin: string | null;
 }) {
   const W = words(en);
@@ -158,7 +160,7 @@ export function SharedDocs({ documents, token, pin, en, short }: Pick<Common, 'e
     }
   };
   return (
-    <section data-section="documents" className="tp-card" aria-labelledby="portal-docs">
+    <section data-section="documents" className="tp-card" aria-labelledby="portal-docs" style={{ order }}>
       <h2 id="portal-docs" className="tp-cap">{W.docsTitle}</h2>
       <ul className="tp-list">
         {documents.map(d => {
@@ -183,11 +185,11 @@ export function SharedDocs({ documents, token, pin, en, short }: Pick<Common, 'e
 }
 
 // ═══ ΜΗΝΥΜΑΤΑ ═════════════════════════════════════════════════════════════
-export function OwnerMessages({ messages, en, short }: Pick<Common, 'en' | 'short'> & { messages: PortalMessage[] }) {
+export function OwnerMessages({ messages, en, short, order }: Pick<Common, 'en' | 'short' | 'order'> & { messages: PortalMessage[] }) {
   const W = words(en);
   if (messages.length === 0) return null;
   return (
-    <section data-section="messages" className="tp-card" aria-labelledby="portal-messages">
+    <section data-section="messages" className="tp-card" aria-labelledby="portal-messages" style={{ order }}>
       <h2 id="portal-messages" className="tp-cap">{W.messagesTitle}</h2>
       <ul className="tp-list">
         {messages.map((m, i) => (
