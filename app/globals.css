@@ -4884,8 +4884,12 @@ body { hyphens: none; }
 .cal-chip {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
   overflow: hidden; min-width: 0; white-space: normal;
-  overflow-wrap: break-word; hyphens: manual; line-height: 1.3; text-wrap-style: pretty;
+  overflow-wrap: normal; hyphens: manual; line-height: 1.3; text-wrap-style: pretty;
 }
+/* ΣΥΛΛΑΒΕΣ, ΟΧΙ ΓΡΑΜΜΑΤΑ (κύμα 1). Με `break-word` το «ανθεκτικότητας» κοβόταν
+   σε όποιο γράμμα έφτανε η άκρη του κελιού στα 768: «Τέλος ανθεκτικότητας
+   κλιμα…» σε έξι σειρές (σάρωση διάταξης). Ο τίτλος φτάνει με μαλακά ενωτικά
+   (lib/core/hyphenate, MonthView) και σπάει μόνο στις συλλαβές του. */
 @container (max-width: 120px) { .cal-chip { -webkit-line-clamp: 2; } }
 
 /* Η μικρογραφία της κάρτας αρχείου. Χωρίς εικόνα, στο τηλέφωνο γίνεται λωρίδα
@@ -8507,7 +8511,9 @@ h1, h2, h3, h4, details > summary, th, dt { text-wrap: balance; }
     grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center; gap: 10px !important;
   }
-  .cal-toolbar > .cal-seg { grid-column: 1 / -1; }
+  /* Οι όψεις γεμίζουν τη σειρά· δίπλα τους το «Νέο» και το «⋯» (TabCalendar.tsx). */
+  .cal-toolbar > .cal-seg { grid-column: 1; height: var(--h-lg); box-sizing: border-box; }
+  .cal-toolbar > .cal-tool-menu { display: flex; }
   .cal-toolbar > .cal-seg > button { flex: 1 1 0; justify-content: center; }
   .cal-toolbar > .cal-nav {
     grid-column: 1 / -1;

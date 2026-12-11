@@ -554,7 +554,9 @@ async function main() {
   ok('μετρητής: ίδια βήματα, ίδια σειρά, ίδιος αριθμός', elYr.items.map(i => `${i.key}:${i.fix}`).join() === enYr.items.map(i => `${i.key}:${i.fix}`).join() && elYr.done === enYr.done && elYr.total === enYr.total && elYr.items.length === 3);
   ok('μετρητής: τα ελληνικά δεν άλλαξαν', JSON.stringify(yearReady(yrIn, undefined)) === JSON.stringify(elYr));
   for (const i of enYr.items) ok(`μετρητής: βήμα χωρίς ελληνικό γράμμα (${i.label})`, !GREEK.test(strip(i.label)));
-  ok('μετρητής: η γραμμή στα αγγλικά', enYr.headline === `${elYr.total - elYr.done} steps to your accountant`);
+  // Κύμα 1: με πολλά ακίνητα η γραμμή μετρά ακίνητα, στα ελληνικά και στα αγγλικά.
+  ok('μετρητής: η γραμμή στα αγγλικά', enYr.headline.startsWith(`${elYr.propsReady} of ${elYr.propsTotal} properties ready for your accountant`) && !GREEK.test(enYr.headline));
+  for (const g of enYr.groups ?? []) ok(`μετρητής: ομάδα χωρίς ελληνικό γράμμα στα βήματα (${g.propertyId ?? 'common'})`, g.items.every(i => !GREEK.test(strip(i.label))));
   const yrLater: YearReadyInput = { ...yrIn, properties: [yrIn.properties[0]], expenses: [{ category: null }], mydata: undefined, docs: [{ id: 'e2_prefilled', title: 'Τ', done: false }, { id: 'lease_contract', title: 'Τ', done: false }] };
   const enLater = yearReady(yrLater, ACCOUNTING_EN.ready);
   ok('μετρητής: τίτλος δικαιολογητικού από το αναγνωριστικό του', enLater.items.some(i => i.label === ACCOUNTING_EN.docs.e2_prefilled) && enLater.items.every(i => !GREEK.test(strip(i.label))));
