@@ -7,9 +7,9 @@
 // στον διακομιστή, όπου η τιμή θα ερχόταν undefined.
 // app/dashboard/components/useAppPreferences.ts
 // Single source of truth για τις προτιμήσεις & δυνατότητες της εφαρμογής.
-// Αποθηκεύονται στον πίνακα bills_settings (section: 'app_preferences') ως JSON blob.
+// Αποθηκεύονται στα μεταδεδομένα του λογαριασμού (user_metadata.app_prefs).
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
 // Οι ρυθμίσεις ανά ενότητα έχουν ένα σπίτι: lib/data/settings.
 import * as settings from '@/lib/data/settings';
@@ -57,29 +57,86 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
 
 export const APP_PREFERENCES_SECTION = 'app_preferences';
 
-export function useAppPreferences(propertyId: string): { prefs: AppPreferences; loading: boolean } {
+// ═══ ΟΙ ΠΡΟΤΙΜΗΣΕΙΣ ΕΙΝΑΙ ΤΟΥ ΛΟΓΑΡΙΑΣΜΟΥ, ΟΧΙ ΤΟΥ ΑΚΙΝΗΤΟΥ (10/12/2026) ══════
+// Ζούσαν στο `bills_settings` ανά ακίνητο. Ο ιδιοκτήτης με τρία ακίνητα
+// άλλαζε τον ορίζοντα της ατζέντας στο πρώτο και στο δεύτερο έβλεπε πάλι 90
+// ημέρες· ο λογαριασμός χωρίς ακίνητο δεν μπορούσε να τις ρυθμίσει καθόλου.
+// Τώρα ζουν στα μεταδεδομένα του χρήστη (`user_metadata.app_prefs`), χωρίς νέο
+// πίνακα και χωρίς μετανάστευση.
+//
+// Η ΠΑΛΙΑ ΤΙΜΗ ΔΕΝ ΧΑΝΕΤΑΙ. Στην πρώτη ανάγνωση χωρίς προτιμήσεις λογαριασμού
+// διαβάζεται η ενότητα του ακινήτου που είναι ανοιχτό και γράφεται στον
+// λογαριασμό· από εκεί και πέρα διαβάζεται μόνο ο λογαριασμός. Η γραμμή του
+// ακινήτου μένει όπως ήταν και δεν τη διαβάζει κανείς άλλος.
+export const ACCOUNT_PREFS_KEY = 'app_prefs';
+
+type Client = ReturnType<typeof createClient>;
+type Listener = (p: AppPreferences) => void;
+
+/** Μία ανάγνωση ανά φόρτωση της σελίδας· η αποθήκευση την ενημερώνει. */
+let cached: AppPreferences | null = null;
+let inflight: Promise<AppPreferences> | null = null;
+const listeners = new Set<Listener>();
+
+const clean = (raw: unknown): Partial<AppPreferences> => {
+  if (!raw || typeof raw !== 'object') return {};
+  const r = raw as Record<string, unknown>;
+  const out: Partial<AppPreferences> = {};
+  if ([30, 60, 90, 180, 365].includes(Number(r.agendaHorizonDays))) out.agendaHorizonDays = Number(r.agendaHorizonDays) as AppPreferences['agendaHorizonDays'];
+  if (typeof r.confirmBeforeDelete === 'boolean') out.confirmBeforeDelete = r.confirmBeforeDelete;
+  return out;
+};
+
+/** Οι προτιμήσεις του λογαριασμού, με την τιμή του ακινήτου ως εφεδρεία μία φορά. */
+export async function readAccountPrefs(supabase: Client, propertyId: string | null, userId?: string): Promise<AppPreferences> {
+  if (cached) return cached;
+  if (inflight) return inflight;
+  inflight = (async () => {
+    const { data, error } = await supabase.auth.getUser();
+    // Χωρίς λογαριασμό δεν γράφεται τίποτα και δεν κρατιέται τίποτα: οι
+    // προεπιλογές ισχύουν ως την επόμενη ανάγνωση, που ξαναρωτά.
+    if (error) throw error;
+    const meta = data.user?.user_metadata?.[ACCOUNT_PREFS_KEY];
+    if (meta && typeof meta === 'object') return { ...DEFAULT_PREFERENCES, ...clean(meta) };
+    // Πρώτη φορά: η τιμή του ακινήτου γίνεται τιμή του λογαριασμού.
+    const old = propertyId ? await settings.section<Partial<AppPreferences>>(supabase, propertyId, APP_PREFERENCES_SECTION, userId) : null;
+    const next = { ...DEFAULT_PREFERENCES, ...clean(old) };
+    if (old && data.user) await supabase.auth.updateUser({ data: { [ACCOUNT_PREFS_KEY]: next } });
+    return next;
+  })();
+  try { cached = await inflight; return cached; }
+  catch { return DEFAULT_PREFERENCES; }
+  finally { inflight = null; }
+}
+
+/** Γράφει τις προτιμήσεις στον λογαριασμό και ενημερώνει όσους τις διαβάζουν. */
+export async function saveAccountPrefs(supabase: Client, next: AppPreferences): Promise<boolean> {
+  const { error } = await supabase.auth.updateUser({ data: { [ACCOUNT_PREFS_KEY]: next } });
+  if (error) return false;
+  cached = next;
+  listeners.forEach(l => l(next));
+  return true;
+}
+
+export function useAppPreferences(propertyId: string | null): { prefs: AppPreferences; loading: boolean } {
   const supabase = createClient();
-  const [prefs, setPrefs] = useState<AppPreferences>(DEFAULT_PREFERENCES);
-  // Ο ΔΕΙΚΤΗΣ ΦΟΡΤΩΣΗΣ ΔΕΝ ΕΙΝΑΙ ΞΕΧΩΡΙΣΤΗ ΚΑΤΑΣΤΑΣΗ, ΕΙΝΑΙ ΕΡΩΤΗΣΗ.
-  // Ηταν `setLoading(true)` στην πρώτη γραμμή της φόρτωσης: σύγχρονη γραφή μέσα
-  // σε effect, δηλαδή δεύτερη απόδοση πριν καν φύγει το αίτημα. Η ερώτηση που
-  // ΟΝΤΩΣ απαντά είναι «τα δεδομένα που κρατώ είναι αυτού του ακινήτου;» και
-  // απαντιέται κατά την απόδοση, χωρίς καμία γραφή. Με την αλλαγή ακινήτου
-  // γίνεται αληθής ΑΜΕΣΩΣ, οπότε δεν υπάρχει καρέ με τα νούμερα του προηγούμενου.
-  const [loadedFor, setLoadedFor] = useState<string | null>(null);
-  const loading = loadedFor !== propertyId;
+  const [prefs, setPrefs] = useState<AppPreferences>(cached ?? DEFAULT_PREFERENCES);
+  // Ο ΔΕΙΚΤΗΣ ΦΟΡΤΩΣΗΣ ΕΙΝΑΙ ΕΡΩΤΗΣΗ, ΟΧΙ ΞΕΧΩΡΙΣΤΗ ΚΑΤΑΣΤΑΣΗ: «διάβασα ήδη;».
+  const [loaded, setLoaded] = useState(cached != null);
 
   const load = useCallback(async () => {
-    const data = await settings.section<Partial<AppPreferences>>(supabase, propertyId, APP_PREFERENCES_SECTION);
-
-    if (data) {
-      setPrefs(prev => ({ ...prev, ...data }));
-    }
-    setLoadedFor(propertyId);
+    const p = await readAccountPrefs(supabase, propertyId);
+    setPrefs(p);
+    setLoaded(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [propertyId]);
 
   useLoad(load);
+  useEffect(() => {
+    const on: Listener = p => setPrefs(p);
+    listeners.add(on);
+    return () => { listeners.delete(on); };
+  }, []);
 
-  return { prefs, loading };
+  return { prefs, loading: !loaded };
 }

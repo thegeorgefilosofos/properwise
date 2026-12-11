@@ -76,8 +76,10 @@ import { grDate } from '@/lib/core/format'
 import { cssRect, cssViewW, cssViewH } from '@/lib/core/cssZoom'
 import { useAppEn } from '@/lib/i18n/appEn'
 
-export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenTasks }: {
+export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenTasks, focusDate }: {
   propertyId:string; userId:string;
+  /** Η ημέρα που ζήτησε η αναζήτηση (⌘K): ο μήνας της ανοίγει με αυτήν επιλεγμένη. */
+  focusDate?: string;
   /** Πόσες εκκρεμότητες είναι ανοιχτές. Δείχνεται δίπλα στον σύνδεσμο, όχι ως σήμα. */
   openTasks?: number;
   /** Άνοιγμα των Εκκρεμοτήτων. Έφυγαν από την πλαϊνή μπάρα και ανοίγουν από εδώ. */
@@ -94,11 +96,11 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
   const [viewMode,setViewMode]=useState<ViewMode>('month')
   // Η ημέρα που άνοιξε με δάχτυλο από το πλέγμα· κενή με ποντίκι.
   const [sheetDate,setSheetDate]=useState<string>('')
-  const [currentDate,setCurrentDate]=useState(athensNow())
-  const [selectedDate,setSelectedDate]=useState<string>(todayStr())
+  const [currentDate,setCurrentDate]=useState(()=>focusDate ? new Date(focusDate+'T00:00:00') : athensNow())
+  const [selectedDate,setSelectedDate]=useState<string>(focusDate ?? todayStr())
   // Η ημέρα που πάτησε ο χρήστης στο πλέγμα: η λίστα από κάτω δείχνει μόνο αυτή.
   // Κενή στην αρχή, οπότε η λίστα είναι του μήνα (lib/calendar/belowGrid.ts).
-  const [pickedDay,setPickedDay]=useState<string|null>(null)
+  const [pickedDay,setPickedDay]=useState<string|null>(focusDate ?? null)
   const [showModal,setShowModal]=useState(false)
   const [editingEvent,setEditingEvent]=useState<CalEvent|null>(null)
   const [editOccDate,setEditOccDate]=useState<string|null>(null)   // ημερομηνία της συγκεκριμένης εμφάνισης

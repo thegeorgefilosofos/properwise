@@ -41,6 +41,8 @@ export interface SwitchItem {
   status: string;
   /** Διεύθυνση, αν υπάρχει. Ξεχωρίζει δύο ακίνητα με το ίδιο όνομα. */
   address?: string | null;
+  /** Το ακίνητο έχει εκπρόθεσμη προθεσμία: μικρή κόκκινη κουκκίδα δίπλα στο όνομα. */
+  alert?: boolean;
 }
 
 /**
@@ -52,12 +54,23 @@ export interface SwitchItem {
  */
 export const SEARCH_FROM = 6;
 
-export default function PropertySwitcher({ items, activeId, onSelect, onAdd, canAdd = true }: {
+// ═══ ΜΙΑ ΣΕΙΡΑ ΣΤΗ ΜΠΑΡΑ: ΤΟ ΟΝΟΜΑ ΜΕ ΤΗΝ ΚΑΤΑΣΤΑΣΗ ΑΠΟ ΚΑΤΩ (10/12/2026) ══
+// Η κατάσταση ήταν δεύτερο κουμπί δίπλα στο όνομα και στο τηλέφωνο έπιανε
+// δική της σειρά: μπάρα 113 εικονοστοιχείων για δύο λέξεις. Τώρα είναι ο
+// υπότιτλος του επιλογέα και το μενού της ζει μέσα στο ίδιο πάνελ, κάτω από
+// τα ακίνητα (`footer`). Ενα κουμπί, μία σειρά, 56 εικονοστοιχεία.
+export default function PropertySwitcher({ items, activeId, onSelect, onAdd, canAdd = true, subtitle, footer, alertLabel }: {
   items: SwitchItem[];
   activeId: string | null;
   onSelect: (id: string) => void;
   onAdd: () => void;
   canAdd?: boolean;
+  /** Η γραμμή κάτω από το όνομα στο κουμπί (η κατάσταση του ενεργού ακινήτου). */
+  subtitle?: string;
+  /** Ο,τι μπαίνει στο τέλος του πάνελ (το μενού κατάστασης). Παίρνει το κλείσιμο. */
+  footer?: (close: () => void) => React.ReactNode;
+  /** Το κείμενο της κουκκίδας για τον αναγνώστη οθόνης. */
+  alertLabel?: string;
 }) {
   const E = useAppEn('shell');
   const [open, setOpen] = useState(false);
@@ -117,6 +130,9 @@ export default function PropertySwitcher({ items, activeId, onSelect, onAdd, can
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePanel(); return; }
+    // Τα βελάκια ανήκουν στη λίστα· στα κουμπιά του μενού κατάστασης κινεί το Tab.
+    const t = e.target as Node;
+    if (!(listRef.current?.contains(t) || inputRef.current === t)) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       if (!shown.length) return;
@@ -141,7 +157,8 @@ export default function PropertySwitcher({ items, activeId, onSelect, onAdd, can
     position: 'absolute', top: 'calc(100% + 8px)', left: 0, zIndex: 100,
     width: 320, maxWidth: 'calc(calc(100vw / var(--zoom, 1)) - 32px)',
     background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)',
-    borderRadius: T.radius.popup, boxShadow: 'var(--shadow-lg)', overflow: 'hidden',
+    borderRadius: T.radius.popup, boxShadow: 'var(--shadow-lg)',
+    maxHeight: 'calc(calc(100vh / var(--zoom, 1)) - 80px)', overflowY: 'auto', overscrollBehavior: 'contain',
   };
 
   return (
@@ -154,7 +171,7 @@ export default function PropertySwitcher({ items, activeId, onSelect, onAdd, can
           «πέρασμα από πάνω», οπότε ένα σήμα που εμφανίζεται μόνο στο hover δεν
           εμφανίζεται ΠΟΤΕ σε κινητό — ακριβώς εκεί που δεν υπάρχει πλαϊνή
           μπάρα και η εναλλαγή γίνεται μόνο από εδώ. */}
-      {items.length <= 1 && !canAdd ? (
+      {items.length <= 1 && !canAdd && !footer ? (
         <span className="topbar-switch-name po-elide" style={{ display: 'block' }}>{active?.name || (E ? E.noPropertyYet : 'Κανένα ακίνητο ακόμη')}</span>
       ) : (
       <button ref={btnRef} type="button" className="topbar-switch"
@@ -162,7 +179,11 @@ export default function PropertySwitcher({ items, activeId, onSelect, onAdd, can
         aria-haspopup="listbox" aria-expanded={open}
         title={E ? (items.length > 1 ? E.switcher.change : E.switcher.properties) : items.length > 1 ? 'Αλλαγή ακινήτου' : 'Ακίνητα'}>
         <span className="topbar-switch-face">
-          <span className="topbar-switch-name po-elide">{active?.name || (E ? E.noPropertyYet : 'Κανένα ακίνητο ακόμη')}</span>
+          <span className="topbar-switch-text">
+            <span className="topbar-switch-name po-elide">{active?.name || (E ? E.noPropertyYet : 'Κανένα ακίνητο ακόμη')}</span>
+            {subtitle && <span className="topbar-switch-sub po-elide">{subtitle}</span>}
+          </span>
+          {items.some(i => i.alert) && <span className="topbar-switch-dot" role="img" aria-label={alertLabel || 'Εκπρόθεσμα'} />}
           <svg className="topbar-switch-caret" width={14} height={14} viewBox="0 0 24 24" fill="none"
             stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="m6 9 6 6 6-6" />
@@ -210,7 +231,7 @@ export default function PropertySwitcher({ items, activeId, onSelect, onAdd, can
                     <span className="po-elide" style={{
                       display: 'block', fontFamily: T.font.sans, fontSize: 14,
                       fontWeight: isActive ? 600 : 400, color: 'var(--text-primary)',
-                    }}>{it.name}</span>
+                    }}>{it.name}{it.alert && <span className="topbar-switch-dot inline" role="img" aria-label={alertLabel || 'Εκπρόθεσμα'} />}</span>
                     <span className="po-elide po-subline" style={{
                       display: 'block', fontFamily: T.font.sans, fontSize: 12, color: 'var(--text-tertiary)',
                     }}>{[it.status, it.address].filter(Boolean).join(' · ')}</span>
@@ -234,6 +255,7 @@ export default function PropertySwitcher({ items, activeId, onSelect, onAdd, can
               {E ? E.switcher.add : 'Προσθήκη ακινήτου'}
             </button>
           )}
+          {footer && <div className="topbar-switch-footer">{footer(() => setOpen(false))}</div>}
         </div>
       )}
     </div>

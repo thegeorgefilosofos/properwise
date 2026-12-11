@@ -80,6 +80,8 @@ export const SHELL_EN = {
     referral: 'Invitation program',
     settings: 'Account',
   } as Record<string, string>,
+  /** Οι τρεις ετικέτες ομάδων της πλαϊνής μπάρας (shell/nav.tsx, NAV_GROUPS). */
+  navGroup: { today: 'Today', property: 'Property', money: 'Money' } as Record<'today' | 'property' | 'money', string>,
   partnerProgram: 'Partner program',
   /** Η ενότητα της σύγκρισης μέσα στις Αποδόσεις (page.tsx). */
   vsOtherProperties: 'Compared with your other properties',
@@ -107,6 +109,31 @@ export const SHELL_EN = {
   },
   scanLabel: 'Scan a document',
   scanModal: 'Scan a document',
+  /** Η μεσαία θέση της κάτω μπάρας: μία λέξη. */
+  scanShort: 'Scan',
+  more: 'More',
+  /** «More, 2 to-dos»: το ίδιο μήνυμα με το μενού, με το όνομα του κουμπιού. */
+  moreTitle: (menu: string) => menu.replace(/^Menu/, 'More'),
+  /** Η κουκκίδα του επιλογέα: κάποιο ακίνητο έχει εκπρόθεσμη προθεσμία. */
+  overdueDot: 'Overdue items',
+  /** Η Σύγκριση ακινήτων (Χαρτοφυλάκιο χωρίς το πακέτο του, Απόδοση). */
+  compare: {
+    title: 'Property comparison',
+    none: 'There aren’t two properties of the same type to compare. The comparison puts properties of the same market side by side.',
+    portfolioIn: (plan: string) => `The portfolio view, with income and open items for every property in one list, is in the ${plan} plan.`,
+    lockTitle: 'Compare properties side by side',
+    lockShort: (plan: string) => `Returns, expenses and providers for every property in one table. Unlocks with the ${plan} plan.`,
+  },
+  clientsLock: {
+    title: (tab: string) => `${tab} and prospects`,
+    benefit: (plan: string) => `Guests, stay history and prospects in one place. Unlocks with the ${plan} plan.`,
+  },
+  /** Η γραμμή του Φακέλου προς τα Έπιπλα και τον εξοπλισμό. */
+  inventoryLink: {
+    sub: 'Value, warranties, maintenance and handover',
+    open: 'Open inventory',
+    body: 'Everything inside the property, with its value, its warranty and the handover record.',
+  },
   lockedTab: 'Available on a higher plan',
   fewerTabs: 'Fewer tabs',
   fewerTabsTitle: 'Hides the tabs you don’t need right now. Nothing is lost: they come back with one click.',
@@ -118,7 +145,7 @@ export const SHELL_EN = {
   menuUnknown: 'Menu, to-dos could not be checked: reload the page',
   menuPending: (n: number) => `Menu, ${n} ${n === 1 ? 'to-do' : 'to-dos'}`,
   pendingUnknownTitle: 'To-dos could not be checked. Reload the page.',
-  searchTitle: (kbd: string) => `Search and quick actions (${kbd})`,
+  searchTitle: (kbd: string) => `Search and commands (${kbd})`,
   search: 'Search',
   noPropertyYet: 'No property yet',
   loadFailed: {
@@ -212,18 +239,35 @@ export const SHELL_EN = {
     navGroup: 'Navigation',
     propertyHint: 'Property',
     propertiesGroup: 'Properties',
+    actionsGroup: 'Actions',
+    tenantsGroup: 'Tenants',
+    expensesGroup: 'Expenses',
+    documentsGroup: 'Documents',
+    deadlinesGroup: 'Deadlines',
+    contactsGroup: 'Contacts',
     actionHint: 'Action',
     ask: `Ask ${ASSISTANT_NAME_EN}`,
     add: 'Add a property',
+    scan: 'Scan a document',
+    collectRent: 'Record rent received',
+    newExpense: 'New expense',
     bulk: 'Add many from form E9 or ENFIA',
+    sendAccountant: 'Send to the accountant',
+    themeDark: 'Theme: dark',
+    themeLight: 'Theme: light',
+    /** Ονομα για δαπάνη ή έγγραφο χωρίς τίτλο. */
+    expense: 'Expense',
+    document: 'Document',
+    results: 'Results',
+    loading: 'Loading…',
     language: 'Language: Ελληνικά',
     signOut: 'Log out',
     recent: 'Recent',
     suggested: 'Suggested',
     quick: 'Quick jump',
-    dialog: 'Search and go to',
-    input: 'Search or go to',
-    placeholder: 'Search or go to… (property, tab, action)',
+    dialog: 'Search and commands',
+    input: 'Search or command',
+    placeholder: 'Search or command',
     none: (q: string) => `No results for “${q}”`,
   },
   /** Ο επιλογέας ακινήτου της πάνω μπάρας. */

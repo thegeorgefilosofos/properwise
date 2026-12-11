@@ -30,7 +30,6 @@ import { STATUSES, readStatus, statusLabel as statusLabelOf } from '@/lib/proper
 import { agendaCoveredByStart } from '@/lib/home/start';
 import { tabDecision, canCompare } from '@/lib/property/visibility';
 import AmaStrip from './components/AmaStrip';
-import { ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { navLabel } from '@/lib/nav/labels';
 import { backTarget } from '@/lib/nav/history';
 import StartPanel from './components/StartPanel';
@@ -48,12 +47,15 @@ import { metaLocale } from '@/lib/i18n/locale';
 import { planBriefing } from './components/assistantPersona';
 import UpgradeModal from './components/UpgradeModal';
 import dynamic from 'next/dynamic';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import { useTheme } from '@/app/ThemeProvider';
+import { fe, fd } from '@/components/Theme';
+import { SCAN_ACCEPT } from './components/scanAccept';
 import { useAppEn, withAppEn } from '@/lib/i18n/appEn';
 import { useLocale } from '@/lib/i18n/useLocale';
 import { useAccountLocale } from './components/shell/useAccountLocale';
 import { MYAADE_OPEN_EVENT, type MyaadeOpenDetail, type BulkFromScan } from './components/myaadeOpen';
-import { ACCOUNTANT_SEND_EVENT, focusAccountantSend } from './components/accountantSend';
+import { ACCOUNTANT_SEND_EVENT, focusAccountantSend, sendToAccountant } from './components/accountantSend';
 import { useAppointmentReminders } from './components/useAppointmentReminders';
 import FeatureLock, { LockBadge } from './components/FeatureLock';
 import { PLANS } from '@/lib/billing/plans';
@@ -74,16 +76,22 @@ import {
   type Property,
 } from './components/shell/model'
 import {
-  NAV_ITEMS, NAV_LABEL, NAV_ICON, NAV_GROUPS, SELF_DISCLOSING, ic, BOTTOM_NAV,
+  NAV_ITEMS, NAV_LABEL, NAV_ICON, NAV_GROUPS, SELF_DISCLOSING, ic, BOTTOM_FIXED, peopleTab,
 } from './components/shell/nav'
+import { BottomNav } from './components/shell/BottomNav'
+import { loadCommandEntities, loadOverdueProperties } from './components/shell/commandData'
+import { CMD_EL, CMD_KW } from './components/shell/commandCopy'
 import { OverviewTab } from './components/OverviewTab'
 import { useDashboard } from './components/shell/useDashboard'
+
+/** Το ένα πεδίο αρχείου της σάρωσης (openScan). */
+const SCAN_PICK_ID = 'po-scan-pick';
 
 export default function Dashboard() {
   const {
     user, properties, financeProperties, selected, setSelected, nav, setNav, handoverIntent,
     setHandoverIntent, navShowAll, loading, loadError, showAddModal, setShowAddModal,
-    statusDropdown, setStatusDropdown, editProperty, setEditProperty, editFocus, setEditFocus, sidebarOpen, setSidebarOpen,
+    editProperty, setEditProperty, editFocus, setEditFocus, sidebarOpen, setSidebarOpen,
     announce, setAnnounce, cmdkOpen, setCmdkOpen, quickAddOpen, setQuickAddOpen, manualExpense,
     setManualExpense, handledExpense, setHandledExpense, startCollapsed, showPreview, setShowPreview,
     scanAfterAdd, setScanAfterAdd, plan, planVersion, refreshPlan, profileType, setProfileType, taxForm, showUpgrade, setShowUpgrade,
@@ -166,6 +174,32 @@ export default function Dashboard() {
   const locale = useLocale();
   useAccountLocale(user, locale);
   const tabName = (id: string) => (E ? E.nav[id] ?? id : navLabel(id));
+  const { mode: themeMode, toggleMode } = useTheme();
+
+  // ── ΜΙΑ ΣΑΡΩΣΗ, ΕΝΑ ΠΕΔΙΟ ΑΡΧΕΙΟΥ (10/12/2026) ─────────────────────────────
+  // Το «Σάρωσε έγγραφο» της πλαϊνής μπάρας άνοιγε την οθόνη με τους τρόπους
+  // και το ίδιο κουμπί της Επισκόπησης το παράθυρο αρχείων: δύο κουμπιά με
+  // το ίδιο όνομα και άλλη συμπεριφορά. Τώρα και τα δύο, η μεσαία θέση της
+  // κάτω μπάρας και η εντολή του ⌘K καλούν το `openScan`: ανοίγει κατευθείαν
+  // το παράθυρο αρχείων της συσκευής (στο τηλέφωνο προσφέρει και την κάμερα)
+  // και από πίσω του η Σάρωση. Οποιος κλείσει το παράθυρο χωρίς αρχείο
+  // βρίσκει εκεί τους άλλους τρόπους: φωτογραφία, χειροκίνητα, τράπεζα, Ε9.
+  // Το πεδίο καλείται ΜΕΣΑ στο πάτημα: το Safari του iPhone ανοίγει το
+  // παράθυρο αρχείων μόνο από χειρονομία του χρήστη. Το πεδίο βρίσκεται με το
+  // id του (`SCAN_PICK_ID`) και όχι με ref: η ίδια συνάρτηση μπαίνει και στις
+  // εντολές του ⌘K, που χτίζονται στην απόδοση.
+  // Τα ακίνητα με εκπρόθεσμη προθεσμία, για την κουκκίδα του επιλογέα.
+  const [overdueIds, setOverdueIds] = useState<Set<string>>(() => new Set());
+  const overdueFor = user?.id ?? null;
+  useEffect(() => {
+    if (!overdueFor) return;
+    let live = true;
+    void loadOverdueProperties(overdueFor).then(set => { if (live) setOverdueIds(set); }).catch(() => {});
+    return () => { live = false; };
+  }, [overdueFor]);
+  // Η ημέρα που ζήτησε η αναζήτηση στο Ημερολόγιο· σβήνει μόλις φύγει από εκεί.
+  const [calFocus, setCalFocus] = useState<string | null>(null);
+  if (calFocus && nav !== 'calendar') setCalFocus(null);
 
   if (loading || !user || (locale === 'en' && (!E || !EO))) return (
     // ΣΚΕΛΕΤΟΣ, ΟΧΙ ΚΥΚΛΟΣ ΠΟΥ ΓΥΡΙΖΕΙ («Πιο απλό, 3»): το σχήμα της αρχικής,
@@ -187,6 +221,11 @@ export default function Dashboard() {
     : (user?.email?.[0] ?? '·').toUpperCase();
   const userLabel = fullName || (E ? E.account : 'Λογαριασμός');
   const statusLabel = selected ? (E ? E.status[readStatus(selected)][0] : statusLabelOf(selected)) : '';
+  const menuLabel = E ? (pendingUnknown ? E.menuUnknown : pendingCount > 0 ? E.menuPending(pendingCount) : E.menu) : pendingUnknown
+    ? 'Μενού, οι εκκρεμότητες δεν ελέγχθηκαν: ανανεώστε τη σελίδα'
+    : pendingCount > 0
+      ? `Μενού, ${pendingCount} ${pendingCount === 1 ? 'εκκρεμότητα' : 'εκκρεμότητες'}`
+      : 'Μενού';
   // Η `getBadge` έφυγε: απαντούσε μόνο για `inventory` και `checklist`, που δεν
   // είναι καρτέλες του μενού. Τα δύο πλήθη τα διαβάζει απευθείας η κάτω μπάρα.
 
@@ -250,6 +289,16 @@ export default function Dashboard() {
   const up = back ?? (navSafe !== 'overview' && navSafe !== 'portfolio' ? { tab: 'overview', history: false } : null);
   const backLabel = up ? tabName(up.tab) : '';
 
+  // Καρτέλες του λογαριασμού, όχι του ακινήτου: η μπάρα δεν δείχνει επιλογέα
+  // ακινήτου εκεί και ο Λογαριασμός με το Πρόγραμμα ανοίγουν και χωρίς ακίνητο.
+  const ACCOUNT_LEVEL = new Set(['settings', 'referral']);
+  const accountTab = ACCOUNT_LEVEL.has(nav) || navSafe === 'portfolio';
+  // Οι τέσσερις καρτέλες της κάτω μπάρας (shell/nav.tsx, peopleTab).
+  // Καρτέλα κλειδωμένη πίσω από πακέτο δεν παίρνει θέση στον αντίχειρα: εκεί
+  // μένουν οι Δαπάνες, που ανοίγουν πάντα.
+  const people = selected ? peopleTab(readStatus(selected), id => isTabPurchasable(effProfileType, id) && navVisible(id) && isTabAllowed(ent, id)) : 'finances';
+  const bottomIds: [string, string, string] = [BOTTOM_FIXED[0], BOTTOM_FIXED[1], people];
+
   // ── ΑΛΛΑΓΗ ΑΚΙΝΗΤΟΥ ΧΩΡΙΣ ΝΑ ΧΑΝΕΤΑΙ Η ΘΕΣΗ ────────────────────────────────
   //
   // Κάθε αλλαγή ακινήτου έκανε `setNav('overview')`. Ο ιδιοκτήτης με τρία ακίνητα
@@ -271,33 +320,92 @@ export default function Dashboard() {
     setAnnounce(E ? E.activeProperty(p.name) : `Ενεργό ακίνητο: ${p.name}`);
   };
 
-  // Εντολές command palette: μετάβαση σε tab, εναλλαγή ακινήτου, γρήγορες ενέργειες
+  const openScan = () => {
+    setSidebarOpen(false);
+    // Χωρίς ακίνητο η Σάρωση έχει μόνο τη μαζική (Ε9, ΕΝΦΙΑ): ανοίγει όπως πριν.
+    if (!selected) { if (scanNoProperty) setQuickAddOpen(true); return; }
+    (document.getElementById(SCAN_PICK_ID) as HTMLInputElement | null)?.click();
+    setQuickAddOpen(true);
+  };
+
+  // ── Η ΜΠΑΡΑ ΕΝΤΟΛΩΝ (⌘K) ─────────────────────────────────────────────────
+  // Οι ομάδες με τη σειρά που φαίνονται. Οι οντότητες (μισθωτές, δαπάνες,
+  // έγγραφα, προθεσμίες, επαφές) φορτώνουν στο πρώτο άνοιγμα (commandData.ts).
+  const CM = E ? E.cmdk : CMD_EL;
+  const G = {
+    actions: CM.actionsGroup, properties: CM.propertiesGroup, tenants: CM.tenantsGroup, expenses: CM.expensesGroup,
+    documents: CM.documentsGroup, deadlines: CM.deadlinesGroup, contacts: CM.contactsGroup, nav: CM.navGroup,
+  };
+  const propName = (id: string | null | undefined) => properties.find(p => p.id === id)?.name ?? '';
+  // Μετάβαση σε καρτέλα ΑΛΛΟΥ ακινήτου: πρώτα το ακίνητο, μετά η καρτέλα.
+  const goProp = (pid: string | null | undefined, tab: string) => {
+    const p = properties.find(x => x.id === pid);
+    if (p && p.id !== selected?.id) switchProperty(p);
+    if (p || selected) setNav(tab);
+  };
+
+  const longTerm = selected && readStatus(selected) === 'rent_long' ? selected : properties.find(p => readStatus(p) === 'rent_long');
+  const act = (id: string, label: string, keywords: string, action: () => void) =>
+    ({ id: `act-${id}`, label, group: G.actions, keywords, action });
   const cmdItems: CommandItem[] = [
-    ...NAV_ITEMS.filter(item => isTabPurchasable(effProfileType, item.id) && navVisible(item.id)).map(item => ({
-      id: `nav-${item.id}`, label: E ? tabName(item.id) : item.label, hint: E ? E.cmdk.goHint : 'Μετάβαση', group: E ? E.cmdk.navGroup : 'Πλοήγηση',
-      keywords: item.id, action: () => { if (selected) setNav(item.id); },
-    })),
+    // Η ΝΟΑ ΜΠΑΙΝΕΙ ΠΡΩΤΗ: είναι ο συντομότερος δρόμος προς οτιδήποτε άλλο.
+    act('ask', CM.ask, CMD_KW.ask, () => askAssistant()),
+    ...(selected ? [act('scan', CM.scan, CMD_KW.scan, () => openScan())] : []),
+    ...(longTerm ? [act('rent', CM.collectRent, CMD_KW.rent, () => goProp(longTerm.id, 'tenant'))] : []),
+    ...(selected ? [act('expense', CM.newExpense, CMD_KW.expense, () => { setNav('finances'); setManualExpense(n => n + 1); })] : []),
+    // ΧΩΡΙΣ ΕΛΕΓΧΟ ΟΡΙΟΥ, ΕΠΙΤΗΔΕΣ: η εισαγωγή ταιριάζει και τα υπάρχοντα και
+    // δείχνει η ίδια ποια νέα είναι «Εκτός πακέτου».
+    // Το ίδιο όνομα με τη Νόα, που το λέει στον χρήστη (assistantPersona.ts).
+    { id: 'act-bulk', label: 'Μαζική καταχώρηση από Ε9 ή ΕΝΦΙΑ', group: G.actions, keywords: CMD_KW.bulk, action: () => openMyaade(), ...(E ? { label: E.cmdk.bulk } : {}) },
+    ...(selected ? [act('accountant', CM.sendAccountant, CMD_KW.accountant, () => sendToAccountant())] : []),
+    act('add', CM.add, CMD_KW.add, () => tryAddProperty()),
+    act('theme', themeMode === 'dark' ? CM.themeLight : CM.themeDark, CMD_KW.theme, toggleMode),
+    // Ο ΔΡΟΜΟΣ ΠΙΣΩ ΣΤΑ ΕΛΛΗΝΙΚΑ ΜΕΝΕΙ ΠΑΝΤΑ ΣΤΗΝ ΑΝΑΖΗΤΗΣΗ: όποιος άλλαξε γλώσσα
+    // κατά λάθος δεν χρειάζεται να βρει τη ρύθμιση σε ξένη γλώσσα.
+    act('lang', CM.language, CMD_KW.lang, () => setNav('settings')),
+    act('signout', CM.signOut, CMD_KW.signout, () => signOut()),
     ...properties.map(p => ({
-      id: `prop-${p.id}`, label: p.name, hint: E ? E.cmdk.propertyHint : 'Ακίνητο', group: E ? E.cmdk.propertiesGroup : 'Ακίνητα',
+      id: `prop-${p.id}`, label: p.name, hint: E ? E.status[readStatus(p)][0] : statusLabelOf(p), group: G.properties,
       keywords: `${p.address||''} ${propertyTypeLabel(p.prop_type)}`,
       // Η καρτέλα ΔΕΝ μηδενίζεται στην αλλαγή ακινήτου — δες switchProperty.
       action: () => switchProperty(p),
     })),
-    // Η ΝΟΑ ΕΛΕΙΠΕ ΑΠΟ ΤΗΝ ΠΑΛΕΤΑ ΕΝΤΟΛΩΝ. Ο μόνος δρόμος ήταν το πλωτό κουμπί,
-    // δηλαδή το ποντίκι — και μπαίνει πρώτη, γιατί είναι ο συντομότερος δρόμος
-    // προς οτιδήποτε άλλο στη λίστα.
-    { id: 'act-ask', label: E ? E.cmdk.ask : `Ρώτα τη ${ASSISTANT_NAME}`, hint: E ? E.cmdk.actionHint : 'Ενέργεια', keywords: 'noa βοηθός assistant ρώτα σάρωσε',
-      action: () => askAssistant() },
-    { id: 'act-add', label: E ? E.cmdk.add : 'Προσθήκη ακινήτου', hint: E ? E.cmdk.actionHint : 'Ενέργεια', keywords: 'new property add', action: () => tryAddProperty() },
-    // ΧΩΡΙΣ ΕΛΕΓΧΟ ΟΡΙΟΥ, ΕΠΙΤΗΔΕΣ: στο όριο του πακέτου ο οδηγός δεν ανοίγει,
-    // αλλά η εισαγωγή μένει χρήσιμη (ταιριάζει τα υπάρχοντα, φέρνει τις δόσεις
-    // ΕΝΦΙΑ) και δείχνει η ίδια ποια νέα είναι «Εκτός πακέτου».
-    { id: 'act-bulk', label: 'Μαζική καταχώρηση από Ε9 ή ΕΝΦΙΑ', hint: 'Ενέργεια', keywords: 'e9 ε9 enfia ενφια μαζική εισαγωγή πράξη εκκαθαριστικό myaade pdf φωτογραφία bulk import', action: () => openMyaade(), ...(E ? { label: E.cmdk.bulk, hint: E.cmdk.actionHint } : {}) },
-    // Ο ΔΡΟΜΟΣ ΠΙΣΩ ΣΤΑ ΕΛΛΗΝΙΚΑ ΜΕΝΕΙ ΠΑΝΤΑ ΣΤΗΝ ΑΝΑΖΗΤΗΣΗ, γραμμένος ελληνικά: όποιος
-    // άλλαξε γλώσσα κατά λάθος δεν χρειάζεται να βρει τη ρύθμιση σε ξένη γλώσσα.
-    ...(E ? [{ id: 'act-lang', label: E.cmdk.language, hint: E.cmdk.actionHint, keywords: 'language greek ellinika', action: () => setNav('settings') }] : []),
-    { id: 'act-signout', label: E ? E.cmdk.signOut : 'Αποσύνδεση', hint: E ? E.cmdk.actionHint : 'Ενέργεια', keywords: 'logout sign out exit', action: () => signOut() },
+    ...NAV_ITEMS.filter(item => isTabPurchasable(effProfileType, item.id) && (selected ? navVisible(item.id) : item.id === 'settings' || item.id === 'referral')).map(item => ({
+      id: `nav-${item.id}`, label: E ? tabName(item.id) : item.label, hint: CM.goHint, group: G.nav,
+      keywords: item.id, action: () => setNav(item.id),
+    })),
   ];
+  // Οι λίστες της αναζήτησης. Τα ποσά και οι ημερομηνίες έρχονται από τη βάση.
+  // Κάθε γραμμή κρατά μόνο τον προορισμό της (`target`): το ακίνητο που είναι
+  // ανοιχτό τη στιγμή του πατήματος το ξέρει η σελίδα, όχι η λίστα.
+  const loadCmdEntities = async (): Promise<CommandItem[]> => {
+    const d = await loadCommandEntities(user.id);
+    return [
+      ...d.tenants.map(t => ({ id: `ten-${t.id}`, label: String(t.full_name), hint: propName(t.property_id), group: G.tenants,
+        keywords: CMD_KW.tenant, target: { propertyId: t.property_id, tab: 'tenant' } })),
+      ...d.expenses.map(x => ({ id: `exp-${x.id}`, label: `${x.store_vendor || x.description || CM.expense} · ${fe(Number(x.amount) || 0)}`,
+        hint: [x.date ? fd(x.date) : '', propName(x.property_id)].filter(Boolean).join(' · '), group: G.expenses,
+        keywords: `${x.description || ''} dapani`, target: { propertyId: x.property_id, tab: 'finances' } })),
+      ...d.documents.map(x => ({ id: `doc-${x.id}`, label: x.title || x.file_name || CM.document, hint: propName(x.property_id), group: G.documents,
+        keywords: `${x.file_name || ''} ${x.kind || ''}`, target: { propertyId: x.property_id, tab: 'documents' } })),
+      ...d.deadlines.map(x => ({ id: `ddl-${x.id}`, label: x.title, hint: [fd(x.event_date), propName(x.property_id)].filter(Boolean).join(' · '), group: G.deadlines,
+        target: { propertyId: x.property_id, tab: 'calendar', date: x.event_date } })),
+      ...d.contacts.map(c => ({ id: `con-${c.id}`, label: c.full_name, hint: propName(c.property_id), group: G.contacts,
+        keywords: c.role || '', target: { propertyId: c.property_id, tab: 'documents' } })),
+    ];
+  };
+  const cmdOrder = [G.actions, G.properties, G.tenants, G.expenses, G.documents, G.deadlines, G.contacts, G.nav];
+
+  // Ο Λογαριασμός και το Πρόγραμμα πρόσκλησης, με ή χωρίς ακίνητο. Οι ενότητες
+  // των Ρυθμίσεων που θέλουν ακίνητο κρύβονται με `propertyId: null`.
+  // Η ίδια πρόταση για τη Σύγκριση, όπου κι αν κλειδώνει (Χαρτοφυλάκιο, Απόδοση).
+  const lockBenefit = E ? E.compare.lockShort(PLANS.owner.name) : `Απόδοση, δαπάνες και πάροχοι όλων των ακινήτων σε έναν πίνακα. Ξεκλειδώνει με το πακέτο ${PLANS.owner.name}.`;
+  const accountContent = (
+    <>
+      {nav==='referral'  && <TabReferral userId={user.id} plan={plan} profileType={effProfileType}/>}
+      {nav==='settings'  && <TabSettings key={selected ? selected.id : 'account'} propertyId={selected?.id ?? null} userId={user.id} profileType={effProfileType} declaredType={profileType} onProfileChange={setProfileType} releaseFrom={effPlan} onPlanChanged={refreshPlan} planVersion={planVersion}/>}
+    </>
+  );
 
   return (
     <div className="app-shell">
@@ -311,7 +419,7 @@ export default function Dashboard() {
           ούτε να ανακοινώνεται. Ο δρόμος του πληκτρολογίου είναι το Escape, που
           μέχρι τώρα δεν υπήρχε καθόλου. */}
       <div aria-hidden className={`app-scrim ${sidebarOpen?'open':''}`} onClick={()=>setSidebarOpen(false)}/>
-      <aside className={`app-sidebar ${sidebarOpen?'open':''}`}>
+      <aside className={`app-sidebar ${sidebarOpen?'open':''}${selected ? ' has-bnav' : ''}`}>
         {/* ΤΟ ΛΟΓΟΤΥΠΟ ΕΙΝΑΙ ΞΑΝΑ ΠΟΡΤΑ ΚΑΙ ΤΩΡΑ ΔΕΝ ΕΙΝΑΙ Η ΜΟΝΗ.
             Είχε γίνει απλό σήμα επειδή ως μοναδικός δρόμος προς την Επισκόπηση
             δεν μπορούσε να πει «είσαι ήδη εδώ»: πλοήγηση χωρίς κατάσταση. Το
@@ -334,7 +442,7 @@ export default function Dashboard() {
             ακτίνα και τρεις δικές του εσωτερικές σκιές — κουτί μέσα σε κουτί.
             Πλέον είναι 18, στη ΙΔΙΑ στήλη με κάθε άλλο εικονίδιο της μπάρας. */}
         <button
-          onClick={()=>{ setQuickAddOpen(true); setSidebarOpen(false); }}
+          onClick={openScan}
           className="quick-add-btn"
           disabled={!selected&&!scanNoProperty}
           title={E ? (selected ? E.scanTitle.property : scanNoProperty ? E.scanTitle.bulk : E.scanTitle.none) : selected ? 'Φωτογράφισε ή ανέβασε οποιοδήποτε έγγραφο: λογαριασμό, απόδειξη πληρωμής, μισθωτήριο, ασφαλιστήριο' : scanNoProperty ? 'Πολλά ακίνητα μαζί από το Ε9 ή την πράξη ΕΝΦΙΑ' : 'Πρόσθεσε πρώτα ένα ακίνητο'}>
@@ -375,8 +483,14 @@ export default function Dashboard() {
               .map(id => ({ id, d: decide(id) }))
               .filter(x => x.d.visible || (showAllTabsPref && x.d.applies));
             if (items.length === 0) return null;
+            // ΣΤΟ ΦΥΛΛΟ ΤΟΥ ΚΙΝΗΤΟΥ ΔΕΝ ΞΑΝΑΛΕΓΕΤΑΙ Ο,ΤΙ ΕΧΕΙ Η ΚΑΤΩ ΜΠΑΡΑ: οι
+            // γραμμές της κρύβονται κάτω από τα 768 (globals.css, `.in-bnav`) και
+            // μαζί τους η ετικέτα, όταν η ομάδα αδειάζει ολόκληρη.
+            const allInBnav = !!selected && items.every(x => bottomIds.includes(x.id));
             return (
-            <div className={group.end ? 'sidebar-section sidebar-section-end' : 'sidebar-section'} key={gi}>
+            <div className={`${group.end ? 'sidebar-section sidebar-section-end' : 'sidebar-section'}${allInBnav ? ' in-bnav' : ''}`} key={gi}
+              role={group.label ? 'group' : undefined} aria-labelledby={group.key ? `sbg-${group.key}` : undefined}>
+              {group.key && <div className="sidebar-group-label" id={`sbg-${group.key}`}>{E ? E.navGroup[group.key] : group.label}</div>}
               {items.map(({ id, d }) => { const locked=!isTabAllowed(ent, id); return (
                 // Η μη-σχετική καρτέλα (ορατή μόνο με «δείξε τα όλα») είναι αχνή και
                 // λέει γιατί. Χωρίς λουκέτο και χωρίς έμβλημα: δεν της ζητάμε τίποτα,
@@ -394,7 +508,7 @@ export default function Dashboard() {
                 // Συνεργατών» αντί για «Προσκλήσεις») και με κάθε διόρθωση
                 // κειμένου, δηλαδή ο έλεγχος θα έσπαγε για λόγους άσχετους με
                 // αυτό που ελέγχει.
-                <button key={id} data-nav={id} className={`sidebar-item ${nav===id?'active':''}`} onClick={()=>{setNav(id);setSidebarOpen(false);}} disabled={!selected}
+                <button key={id} data-nav={id} className={`sidebar-item ${nav===id?'active':''}${selected && bottomIds.includes(id) ? ' in-bnav' : ''}`} onClick={()=>{setNav(id);setSidebarOpen(false);}} disabled={!selected && !ACCOUNT_LEVEL.has(id)}
                   aria-current={nav===id ? 'page' : undefined}
                   style={d.visible ? undefined : { opacity: 0.45 }}
                   title={d.visible ? (locked ? (E ? E.lockedTab : 'Διαθέσιμο σε ανώτερο πακέτο') : undefined) : d.reason}>
@@ -459,170 +573,89 @@ export default function Dashboard() {
       </aside>
 
       <main className="app-main">
-        <header className="app-topbar">
+        <header className={`app-topbar${selected ? ' has-bnav' : ''}${accountTab ? ' is-account' : ''}`}>
           {/* ΤΟ ΣΗΜΑ ΑΚΟΛΟΥΘΕΙ ΤΗΝ ΠΟΡΤΑ. Οι εκκρεμότητες Απογραφής και Λίστας
-              ζουν σε καρτέλες που ανοίγουν ΜΟΝΟ από την πλαϊνή μπάρα· όσο
-              υπήρχαν δύο πόρτες, το σήμα ήταν στην κάτω. Τώρα είναι εδώ. */}
-          {/* ΤΡΕΙΣ ΚΑΤΑΣΤΑΣΕΙΣ, ΟΧΙ ΔΥΟ. Οταν η ανάγνωση της Απογραφής αποτύχει, το
-              κουμπί έλεγε «Μενού» σκέτο: ίδια οθόνη με το «όλα καθαρά», ενώ
-              μπορεί να τρέχει ληγμένη συντήρηση. Η κουκκίδα μένει ώστε να μη
-              χαθεί η προειδοποίηση, ο αριθμός όμως δεν λέγεται και το μήνυμα
-              λέει τι δεν έγινε και τι να κάνει ο χρήστης. */}
+              ζουν σε καρτέλες που ανοίγουν ΜΟΝΟ από την πλαϊνή μπάρα. Κάτω από
+              τα 768 η πόρτα είναι τα «Περισσότερα» της κάτω μπάρας και το
+              χάμπουργκερ κρύβεται (globals.css, `.has-bnav`). */}
+          {/* ΤΡΕΙΣ ΚΑΤΑΣΤΑΣΕΙΣ, ΟΧΙ ΔΥΟ: όταν η ανάγνωση της Απογραφής αποτύχει, η
+              κουκκίδα μένει και το μήνυμα λέει τι δεν έγινε. */}
           <button className="nav-toggle" onClick={()=>setSidebarOpen(v=>!v)}
-            aria-label={E ? (pendingUnknown ? E.menuUnknown : pendingCount > 0 ? E.menuPending(pendingCount) : E.menu) : pendingUnknown
-              ? 'Μενού, οι εκκρεμότητες δεν ελέγχθηκαν: ανανέωσε τη σελίδα'
-              : pendingCount > 0
-                ? `Μενού, ${pendingCount} ${pendingCount === 1 ? 'εκκρεμότητα' : 'εκκρεμότητες'}`
-                : 'Μενού'}
-            title={pendingUnknown ? (E ? E.pendingUnknownTitle : 'Οι εκκρεμότητες δεν ελέγχθηκαν. Ανανέωσε τη σελίδα.') : undefined}
+            aria-label={menuLabel}
+            title={pendingUnknown ? (E ? E.pendingUnknownTitle : 'Οι εκκρεμότητες δεν ελέγχθηκαν. Ανανεώστε τη σελίδα.') : undefined}
             style={{ position: 'relative' }}>
             {(pendingCount > 0 || pendingUnknown) && <span className="bottom-nav-badge"/>}
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
           </button>
-          {selected ? (
-            <>
-              <div className="topbar-main">
-                {/* ΤΟ ΚΟΥΜΠΙ ΚΑΤΑΣΤΑΣΗΣ ΕΠΕΦΤΕ ΠΑΝΩ ΣΤΟΝ ΦΑΚΟ ΣΕ ΚΙΝΗΤΟ.
-                    Η γραμμή δεν τύλιγε και κανένα από τα δύο παιδιά της δεν
-                    μπορούσε να συρρικνωθεί: ο επιλογέας ακινήτου φτάνει τα
-                    46vw και το κουμπί κατάστασης γράφει ολόκληρο το
-                    «Βραχυχρόνια μίσθωση». Στα 390 εικονοστοιχεία, με το μενού
-                    αριστερά και τον φακό δεξιά, το άθροισμα ξεπερνά το πλάτος
-                    και το πλεόνασμα ΔΕΝ κόβεται: ξεχειλίζει από πάνω του.
-
-                    Το τύλιγμα δίνει στην κατάσταση δική της γραμμή αντί να της
-                    κόψει το κείμενο. Η κατάσταση ορίζει ΠΟΙΕΣ καρτέλες
-                    εμφανίζονται, οπότε ένα «Βραχυχρόνια μίσ…» θα ήταν χειρότερο
-                    από μια γραμμή παραπάνω. Σε πλάτος που χωρά, τίποτα δεν
-                    αλλάζει: το wrap ενεργοποιείται μόνο όταν δεν χωρά. */}
-                <div className="topbar-row">
-                  {/* Ο ΤΙΤΛΟΣ ΗΤΑΝ ΝΕΚΡΟ <span>. Δίπλα του καθόταν ήδη ένα κουμπί
-                      που ανοίγει μενού και 250 εικονοστοιχεία αριστερότερα η
-                      πλαϊνή μπάρα ξανάλεγε το ίδιο όνομα με άλλη τελεία και άλλο
-                      μέγεθος. Δύο σπίτια για ένα αντικείμενο· τώρα ένα και
-                      κάνει και τη δουλειά. Δύο κουμπιά, δύο ερωτήσεις που δεν
-                      μπερδεύονται: «ποιο ακίνητο» και «σε τι κατάσταση είναι». */}
-                  <PropertySwitcher
-                    items={properties.map(p => ({ id: p.id, name: p.name, status: E ? E.status[readStatus(p)][0] : statusLabelOf(p), address: p.address }))}
-                    activeId={selected.id}
-                    onSelect={(id)=>{ const p = properties.find(x=>x.id===id); if (p) switchProperty(p); }}
-                    onAdd={()=>tryAddProperty()}
-                    canAdd={canAddProperty(ent, properties.length)} />
-                  {/* Ένα κουμπί: κατάσταση ακινήτου + εργαλεία (επεξεργασία, διαγραφή) στο ίδιο μενού. */}
-                  {/* ΜΕΝΕΙ ΧΕΙΡΟΠΟΙΗΤΟ. Δεν είναι πλακίδιο επιλογής αλλά άνοιγμα μενού:
-                      θέλει `aria-haspopup` και `aria-expanded` που το ChipToggle δεν
-                      δέχεται — και την κλάση `topbar-status`, που κάνει το ψαλίδισμα
-                      της ετικέτας σε στενή οθόνη. */}
-                  <div className="topbar-status-wrap" style={{position:'relative',minWidth:0}}>
-                    <button onClick={()=>setStatusDropdown(v=>!v)} className="topbar-status" title={E ? E.statusTitle : 'Κατάσταση ακινήτου και εργαλεία (επεξεργασία, διαγραφή)'} aria-haspopup="menu" aria-expanded={statusDropdown} style={{display:'flex',alignItems:'center',gap: 8,minHeight:T.h.sm,padding:'0 10px 0 12px',borderRadius: T.radius.chip,border:'1px solid var(--border-default)',background:statusDropdown?'var(--bg-hover)':'transparent',cursor:'pointer',fontFamily: T.font.sans,fontSize:12,fontWeight:500,color:'var(--text-primary)',transition:'background 0.15s'}} onMouseEnter={e=>{if(!statusDropdown)e.currentTarget.style.background='var(--bg-hover)'}} onMouseLeave={e=>{if(!statusDropdown)e.currentTarget.style.background='transparent'}}>
-                      {/* Η ΚΟΥΚΚΙΔΑ ΕΦΥΓΕ. Ελεγε με χρώμα ό,τι η ετικέτα δίπλα της
-                          λέει με λέξεις· επτά αποχρώσεις του ίδιου μπλε που κανείς
-                          δεν απομνημονεύει δεν είναι πληροφορία, είναι θόρυβος. */}
-                      {/* ΤΟ ΨΑΛΙΔΙ ΘΕΛΕΙ ΣΤΟΙΧΕΙΟ ΓΙΑ ΝΑ ΠΙΑΣΕΙ. Η ετικέτα ήταν
-                          γυμνό κείμενο ανάμεσα σε δύο στοιχεία, οπότε το
-                          `text-overflow: ellipsis` δεν είχε πάνω σε τι να
-                          εφαρμοστεί: το chip δεν μίκραινε, ξεχείλιζε — και σε
-                          Galaxy A ζωγραφιζόταν ΠΑΝΩ στο κουμπί αναζήτησης. */}
-                      <span className="topbar-status-label">{statusLabel}</span>
-                      <svg aria-hidden="true" width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{opacity:0.65,marginLeft:1,flexShrink:0,transform:statusDropdown?'rotate(180deg)':'none',transition:'transform 0.15s'}}><path d="m6 9 6 6 6-6"/></svg>
+          {selected && !accountTab ? (
+            <div className="topbar-main">
+              {/* ═══ ΜΙΑ ΣΕΙΡΑ: ΤΟ ΑΚΙΝΗΤΟ, Η ΚΑΤΑΣΤΑΣΗ ΤΟΥ ΑΠΟ ΚΑΤΩ (10/12/2026) ═══
+                  Η κατάσταση ήταν δεύτερο κουμπί και στο τηλέφωνο δεύτερη σειρά
+                  της μπάρας. Τώρα είναι ο υπότιτλος του επιλογέα και το μενού της
+                  (κατάσταση, επεξεργασία, διαγραφή) ζει στο ίδιο πάνελ, κάτω από
+                  τα ακίνητα. Η κουκκίδα λέει ότι κάποιο ακίνητο έχει εκπρόθεσμο. */}
+              <PropertySwitcher
+                items={properties.map(p => ({ id: p.id, name: p.name, status: E ? E.status[readStatus(p)][0] : statusLabelOf(p), address: p.address, alert: overdueIds.has(p.id) }))}
+                activeId={selected.id}
+                subtitle={statusLabel}
+                alertLabel={E ? E.overdueDot : 'Υπάρχουν εκπρόθεσμα'}
+                onSelect={(id)=>{ const p = properties.find(x=>x.id===id); if (p) switchProperty(p); }}
+                onAdd={()=>tryAddProperty()}
+                canAdd={canAddProperty(ent, properties.length)}
+                footer={(close) => (
+                  <>
+                    {/* ═══ ΕΝΑ ΗΣΥΧΟ ΜΕΝΟΥ, ΟΧΙ ΚΑΤΑΛΟΓΟΣ ═══════════════════════
+                        Μία γραμμή ανά κατάσταση, σημάδι στην τρέχουσα, μια σύντομη
+                        δεύτερη γραμμή μόνο στις δύο μισθώσεις. Η διαγραφή είναι
+                        ουδέτερη ώσπου να την πλησιάσεις (`.po-menu-danger`) και
+                        ζητά πάντα επιβεβαίωση (useDashboard, confirmDialog). */}
+                    <div className="po-menu-label" id="sw-status-head">{E ? E.statusHead : 'Κατάσταση'}</div>
+                    <div role="radiogroup" aria-labelledby="sw-status-head">
+                      {STATUSES.map(({ key: k, label: v, note }) => {
+                        const active = readStatus(selected)===k;
+                        const sub = E ? E.statusNote[k] : note;
+                        return (
+                          <button type="button" className="po-menu-item" key={k} role="radio" aria-checked={active} onClick={()=>{ close(); if (!active) void updateStatus(k); }}>
+                            <span style={{flex:1,minWidth:0}}>
+                              <span style={{display:'block'}}>{E ? E.status[k][0] : v}</span>
+                              {sub && <span className="po-menu-note">{sub}</span>}
+                            </span>
+                            {active && <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><path d="M20 6 9 17l-5-5"/></svg>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="po-menu-sep" role="separator"/>
+                    <button type="button" className="po-menu-item" onClick={()=>{ close(); setEditProperty(selected); }}>
+                      <svg aria-hidden="true" className="po-menu-ico" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                      {E ? E.editDetails : 'Επεξεργασία στοιχείων'}
                     </button>
-                    {statusDropdown && (
-                      <>
-                      {/* Κλείσιμο με κλικ οπουδήποτε αλλού. Πέπλο, όχι κουμπί:
-                          `aria-hidden` ώστε να μη μπει στη σειρά του Tab. Με
-                          πληκτρολόγιο κλείνει με Escape. */}
-                      <div aria-hidden onClick={()=>setStatusDropdown(false)} style={{position:'fixed',inset:0,zIndex:99}}/>
-                      {/* ═══ ΕΝΑ ΗΣΥΧΟ ΜΕΝΟΥ, ΟΧΙ ΚΑΤΑΛΟΓΟΣ ═══════════════════════
-                          Ηταν επτά καταστάσεις με χρωματιστή κουκκίδα και δίγραμμη
-                          εξήγηση η καθεμία, μια δεύτερη κεφαλίδα «Εργαλεία
-                          ακινήτου» και κόκκινη διαγραφή μόνιμα αναμμένη. Μετρημένο:
-                          στα 390 το μενού κυλούσε και η «Διαγραφή» δεν φαινόταν,
-                          στα 1280 κυλούσε κι αυτό.
-
-                          Τώρα: μία γραμμή ανά κατάσταση, σημάδι στην τρέχουσα, μια
-                          σύντομη δεύτερη γραμμή ΜΟΝΟ στις δύο μισθώσεις (εκεί η
-                          επιλογή αλλάζει τα εργαλεία). Οι ενέργειες χωρίζονται με
-                          μια γραμμή, χωρίς δεύτερη κεφαλίδα. Η διαγραφή είναι
-                          ουδέτερη ώσπου να την πλησιάσεις (`.po-menu-danger`) και
-                          ζητά πάντα επιβεβαίωση (useDashboard, confirmDialog). */}
-                      <div role="menu" aria-label={E ? E.statusHead : 'Κατάσταση'} className="po-menu" style={{position:'absolute',top:'calc(100% + 8px)',left:0,width:264,maxWidth:'calc(calc(100vw / var(--zoom, 1)) - 32px)',maxHeight:'min(480px, calc(calc(100vh / var(--zoom, 1)) - 96px))',overflowY:'auto',overscrollBehavior:'contain',zIndex:100,fontFamily:T.font.sans,borderRadius:T.radius.popup}}>
-                        <div className="po-menu-label" aria-hidden="true">{E ? E.statusHead : 'Κατάσταση'}</div>
-                        {STATUSES.map(({ key: k, label: v, note }) => {
-                          const active = readStatus(selected)===k;
-                          const sub = E ? E.statusNote[k] : note;
-                          return (
-                            <button className="po-menu-item" key={k} role="menuitemradio" aria-checked={active} onClick={()=>updateStatus(k)}>
-                              <span style={{flex:1,minWidth:0}}>
-                                <span style={{display:'block'}}>{E ? E.status[k][0] : v}</span>
-                                {sub && <span className="po-menu-note">{sub}</span>}
-                              </span>
-                              {active && <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><path d="M20 6 9 17l-5-5"/></svg>}
-                            </button>
-                          );
-                        })}
-                        <div className="po-menu-sep" role="separator"/>
-                        <button className="po-menu-item" role="menuitem" onClick={()=>{setStatusDropdown(false);setEditProperty(selected);}}>
-                          <svg aria-hidden="true" className="po-menu-ico" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                          {E ? E.editDetails : 'Επεξεργασία στοιχείων'}
-                        </button>
-                        <button className="po-menu-item po-menu-danger" role="menuitem" onClick={deleteProperty}>
-                          <svg aria-hidden="true" className="po-menu-ico" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                          {E ? E.deleteProperty : 'Διαγραφή ακινήτου'}
-                        </button>
-                      </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-                {/* ═══ Η ΤΑΥΤΟΤΗΤΑ ΤΟΥ ΑΚΙΝΗΤΟΥ ΕΦΥΓΕ ΑΠΟ ΤΗ ΜΟΝΙΜΗ ΜΠΑΡΑ ═══════
-                    Η δεύτερη σειρά έγραφε «Κατοικία · 42 τ.μ. · Δράκου 12,
-                    Αθήνα» πάνω από ΚΑΘΕ οθόνη της εφαρμογής, από τις Δαπάνες
-                    ως το Ημερολόγιο. Τίποτα από τα τρία δεν αλλάζει ποτέ και
-                    τίποτα δεν χρειάζεται για να διαβαστεί η οθόνη από κάτω:
-                    είναι στοιχεία που ο ιδιοκτήτης ξέρει απέξω για το δικό του
-                    σπίτι. Πλήρωναν όμως μόνιμα μια σειρά στην πιο ακριβή θέση
-                    της διεπαφής και έσπρωχναν το όνομα εκτός κέντρου, ώστε να
-                    μη ζυγίζει με το λογότυπο αριστερά και τον φακό δεξιά.
-
-                    ΔΕΝ ΧΑΝΕΤΑΙ ΤΙΠΟΤΑ. Ο τύπος, το εμβαδόν, η διεύθυνση και ο
-                    ταχυδρομικός κώδικας ζουν στα στοιχεία του ακινήτου, όπου
-                    και συμπληρώνονται. Στη μπάρα μένει ό,τι ΞΕΧΩΡΙΖΕΙ το ένα
-                    ακίνητο από το άλλο και ό,τι ΑΛΛΑΖΕΙ: το όνομα και η
-                    κατάσταση μίσθωσης, που ορίζει ποιες καρτέλες βλέπεις. */}
-              </div>
-              {/* Η «Αντιγραφή απογραφής» έφυγε από ΕΔΩ. Ήταν κουμπί στην καθολική
-                  μπάρα του ακινήτου — chrome που ανήκει σε ΟΛΗ την εφαρμογή —
-                  και εμφανιζόταν για μία μόνο καρτέλα. Ζει τώρα στο μενού της
-                  ίδιας της απογραφής, μαζί με τις άλλες της ενέργειες. */}
-              {/* ΤΟ ΜΕΤΑΛΛΙΟ ΙΔΙΟΤΗΤΑΣ ΕΦΥΓΕ ΑΠΟ ΕΔΩ ΚΑΙ ΑΠΟ ΠΑΝΤΟΥ.
-                  Ηταν ένα χτυπημένο «νόμισμα» με ανάγλυφη στεφάνη, ακτινική
-                  διαβάθμιση και σπιτάκι μέσα, στην πιο ακριβή θέση της
-                  εφαρμογής. Δεν έλεγε τίποτα που ο χρήστης να μη ξέρει: ότι
-                  είναι ιδιώτης. Δεν πατιόταν, δεν άλλαζε, δεν προειδοποιούσε.
-                  Και το σκεύωμα του μεταλλίου —γυαλάδες, στεφάνες, σκιές— ήταν
-                  ξένο σώμα σε μια επίπεδη, ήσυχη διεπαφή. */}
-              {/* ΠΙΛΟΥΛΑ ΚΑΙ ΣΤΗΝ ΑΦΗ (20.10.2026). Η ακτίνα ήταν των παραθύρων (18):
-                  στα 36 του ποντικιού έβγαινε πιλούλα κατά σύμπτωση, στα 44 της
-                  αφής γινόταν μαλακό τετράγωνο δίπλα σε chip γωνίας 8. */}
-              {/* ΜΕΝΕΙ ΧΕΙΡΟΠΟΙΗΤΟ. Το `IconBtn` δεν δέχεται className και εδώ η
-                  `topbar-search` είναι που το κάνει 44 κεντραρισμένο στο κινητό·
-                  σε υπολογιστή δείχνει και το πλακίδιο του ⌘K, άρα δεν είναι
-                  ούτε καθαρό εικονοκούμπι. */}
-              {/* ΤΟ ΗΣΥΧΟ «N ΝΕΑ» («Πιο απλό, 3»): ό,τι ήρθε μόνο του (μηνύματα,
-                  myDATA, νόμος, νέα έκδοση), στη μπάρα για να φαίνεται από κάθε
-                  καρτέλα. Μόνο όταν υπάρχει κάτι· ποτέ αναδυόμενο. */}
-              <NewsChip userId={user.id} onNavigate={(t)=>setNav(t)} />
-              <button onClick={()=>setCmdkOpen(true)} className="topbar-search po-hov-fill" title={E ? E.searchTitle(kbdHint) : `Αναζήτηση και γρήγορες ενέργειες (${kbdHint})`} aria-label={E ? E.search : 'Αναζήτηση'} style={{display:'flex',alignItems:'center',gap:8,height:T.h.md,padding:'0 10px 0 12px',borderRadius: T.radius.pill,border:'1px solid var(--border-default)',color:'var(--text-secondary)',cursor:'pointer',flexShrink:0}} >
-                <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-                <span className="desktop-only" style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.mono,color:'var(--text-tertiary)',border:'1px solid var(--border-subtle)',borderRadius: T.radius.xs,padding:'1px 5px'}}>{kbdHint}</span>
-              </button>
-            </>
+                    <button type="button" className="po-menu-item po-menu-danger" onClick={()=>{ close(); void deleteProperty(); }}>
+                      <svg aria-hidden="true" className="po-menu-ico" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                      {E ? E.deleteProperty : 'Διαγραφή ακινήτου'}
+                    </button>
+                  </>
+                )} />
+            </div>
           ) : (
-            // ΧΩΡΙΣ «Κανένα ακίνητο ακόμη» (απόφαση ιδιοκτήτη 01/12/2026): η πρώτη
-            // είσοδος το λέει ήδη με το Ε9 της· η μπάρα κρατά μόνο το μενού.
-            <div style={{flex:1}} />
+            // ΧΩΡΙΣ «Κανένα ακίνητο ακόμη» (απόφαση ιδιοκτήτη 01/12/2026). Στις
+            // καρτέλες του λογαριασμού το λογότυπο κρατά τη θέση του ονόματος
+            // στο τηλέφωνο, όπου δεν υπάρχει πλαϊνή μπάρα να το δείξει.
+            <div className="topbar-main topbar-brand"><span className="topbar-brand-mark"><BrandLogo size={20} /></span></div>
+          )}
+          {/* ΤΟ ΗΣΥΧΟ «N ΝΕΑ»: ό,τι ήρθε μόνο του, στη μπάρα για να φαίνεται από
+              κάθε καρτέλα. Μόνο όταν υπάρχει κάτι· ποτέ αναδυόμενο. */}
+          {selected && <NewsChip userId={user.id} onNavigate={(t)=>setNav(t)} />}
+          {selected && (
+            <button onClick={()=>setCmdkOpen(true)} className="topbar-search po-hov-fill" title={E ? E.searchTitle(kbdHint) : `Αναζήτηση και εντολές (${kbdHint})`} aria-label={E ? E.search : 'Αναζήτηση'} style={{display:'flex',alignItems:'center',gap:8,height:T.h.md,padding:'0 10px 0 12px',borderRadius: T.radius.pill,border:'1px solid var(--border-default)',color:'var(--text-secondary)',cursor:'pointer',flexShrink:0}} >
+              <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+              <span className="desktop-only" style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.mono,color:'var(--text-tertiary)',border:'1px solid var(--border-subtle)',borderRadius: T.radius.xs,padding:'1px 5px'}}>{kbdHint}</span>
+            </button>
           )}
         </header>
+        {/* ΤΟ ΠΕΔΙΟ ΑΡΧΕΙΟΥ ΤΗΣ ΣΑΡΩΣΗΣ: ένα για όλα τα κουμπιά (openScan). */}
+        <input id={SCAN_PICK_ID} type="file" accept={SCAN_ACCEPT} hidden data-scan-pick aria-label={E ? E.scanLabel : 'Σάρωση εγγράφου'}
+          onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { setScanSniff(true); setScanBackFile(f); setQuickAddOpen(true); } }} />
 
         {/* Η ΠΡΟΤΑΣΗ ΓΛΩΣΣΑΣ (φάση 9): μία φορά, σε αγγλικό περιηγητή, ποτέ αυτόματα. */}
         <AppLangOffer locale={locale} chosen={metaLocale(user.user_metadata)} />
@@ -630,13 +663,19 @@ export default function Dashboard() {
         {!selected && loadError ? (
           <div className="app-content" style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center'}}>
             <div style={{maxWidth:460,width:'100%',textAlign:'center'}}>
-              <h1 style={{fontFamily: T.font.sans,fontSize:22,fontWeight:700,color:'var(--text-primary)',margin:'0 0 10px'}}>{E ? E.loadFailed.title : 'Τα ακίνητά σου δεν φορτώθηκαν'}</h1>
+              <h1 style={{fontFamily: T.font.sans,fontSize:22,fontWeight:700,color:'var(--text-primary)',margin:'0 0 10px'}}>{E ? E.loadFailed.title : 'Τα ακίνητα δεν φορτώθηκαν'}</h1>
               <p style={{fontFamily: T.font.sans,fontSize:14,color:'var(--text-secondary)',lineHeight:1.6,margin:'0 auto 20px',maxWidth:400}}>
-                {E ? E.loadFailed.body : 'Τα δεδομένα σου είναι ασφαλή. Συνήθως φταίει η σύνδεση.'}
+                {E ? E.loadFailed.body : 'Τα δεδομένα είναι ασφαλή. Συνήθως φταίει η σύνδεση.'}
               </p>
-              <Btn variant="primary" onClick={()=>{ if(user) fetchProperties(user.id); }}>{E ? E.loadFailed.retry : 'Δοκίμασε ξανά'}</Btn>
+              <Btn variant="primary" onClick={()=>{ if(user) fetchProperties(user.id); }}>{E ? E.loadFailed.retry : 'Νέα προσπάθεια'}</Btn>
             </div>
           </div>
+        ) : !selected && ACCOUNT_LEVEL.has(nav) ? (
+          // ΧΩΡΙΣ ΑΚΙΝΗΤΟ, Ο ΛΟΓΑΡΙΑΣΜΟΣ ΑΝΟΙΓΕΙ (10/12/2026). Η γραμμή του χρήστη
+          // πήγαινε στον Λογαριασμό και η οθόνη έμενε η πρώτη είσοδος: ο νέος
+          // χρήστης δεν μπορούσε να αλλάξει γλώσσα, πακέτο ή να σβήσει τον
+          // λογαριασμό του πριν προσθέσει ακίνητο.
+          <div className="app-content">{accountContent}</div>
         ) : !selected ? (
           // Η πρώτη είσοδος καλύπτει όλη την οθόνη ώσπου να κλείσει με το ×·
           // μετά κάθεται εδώ, κάτω από τη μπάρα (E9Onboard.tsx).
@@ -692,19 +731,19 @@ export default function Dashboard() {
                 ? <PortfolioTab properties={properties} userId={user.id} onSelectProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setSelected(p); setNav('overview'); } }}/>
                 : isTabAllowed(ent,'comparison')
                   ? <div>
-                      <SecHdr label="Σύγκριση ακινήτων"/>
+                      <SecHdr label={E ? E.compare.title : 'Σύγκριση ακινήτων'}/>
                       {canCompare(properties)
                         ? <TabComparison properties={properties} userId={user.id} onNavigate={(t)=>setNav(t)} profileType={effProfileType}/>
-                        : <p style={{fontSize:'var(--fs-note)',color:'var(--text-secondary)',fontFamily:T.font.sans,lineHeight:1.55}}>Δεν υπάρχουν δύο ακίνητα ίδιου τύπου για σύγκριση. Η σύγκριση βάζει δίπλα-δίπλα ακίνητα της ίδιας αγοράς.</p>}
+                        : <p style={{fontSize:'var(--fs-note)',color:'var(--text-secondary)',fontFamily:T.font.sans,lineHeight:1.55}}>{E ? E.compare.none : 'Δεν υπάρχουν δύο ακίνητα ίδιου τύπου για σύγκριση. Η σύγκριση βάζει δίπλα-δίπλα ακίνητα της ίδιας αγοράς.'}</p>}
                       {/* Η ΠΡΟΣΚΛΗΣΗ ΜΟΝΟ ΣΕ ΟΠΟΙΟΝ ΜΠΟΡΕΙ ΝΑ ΤΗ ΔΕΧΤΕΙ. Ο ιδιώτης
                           δεν αγοράζει το πακέτο της συγκεντρωτικής εικόνας με
                           κανένα πλάνο του προφίλ του· γι' αυτόν η γραμμή ήταν
                           υπόσχεση χωρίς δρόμο. */}
                       {planAtLeast(paidPlanForProfile(effProfileType), requiredPlanForFeature('portfolio')) && (
-                        <p style={{marginTop:T.sp.section,fontSize:'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans,lineHeight:1.55}}>{`Η συγκεντρωτική εικόνα, με έσοδα και εκκρεμότητες όλων των ακινήτων σε μία λίστα, είναι στο πακέτο ${PLANS[requiredPlanForFeature('portfolio')].name}.`}</p>
+                        <p style={{marginTop:T.sp.section,fontSize:'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans,lineHeight:1.55}}>{E ? E.compare.portfolioIn(PLANS[requiredPlanForFeature('portfolio')].name) : `Η συγκεντρωτική εικόνα, με έσοδα και εκκρεμότητες όλων των ακινήτων σε μία λίστα, είναι στο πακέτο ${PLANS[requiredPlanForFeature('portfolio')].name}.`}</p>
                       )}
                     </div>
-                  : <FeatureLock title="Σύγκρινε τα ακίνητά σου δίπλα-δίπλα" benefit={`Απόδοση, δαπάνες και πάροχοι όλων των ακινήτων σου σε έναν πίνακα. Ξεκλειδώνει με το πακέτο ${PLANS.owner.name}.`} requiredPlan="owner" currentPlanName={PLANS[effPlan].name} onManage={()=>setNav('settings')} />)}
+                  : <FeatureLock title={E ? E.compare.lockTitle : 'Σύγκριση ακινήτων δίπλα-δίπλα'} benefit={lockBenefit} requiredPlan="owner" currentPlanName={PLANS[effPlan].name} onManage={()=>setNav('settings')} />)}
               {/* ═══ Ο ΠΙΝΑΚΑΣ ΤΗΣ ΔΟΚΙΜΗΣ, ΚΑΤΩ ΑΠΟ ΤΟ ΚΕΝΤΡΙΚΟ ΠΟΣΟ ═══════════
                   Η κατάστασή του ζει ΕΔΩ, γιατί είναι πλαίσιο του λογαριασμού
                   (τα βήματά του μετρούν ό,τι έχει ο ΧΡΗΣΤΗΣ). Η Επισκόπηση τον
@@ -727,13 +766,12 @@ export default function Dashboard() {
                   ισχύει για κάθε καρτέλα που φορτώνει δικά της δεδομένα. */}
               {navSafe==='overview'  && <OverviewTab key={selected.id} prop={selected}
                 startSlot={<StartPanel state={startState} collapsed={startCollapsed} onToggle={toggleStartPanel}
-                  onNavigate={(t)=> t==='scan' ? setQuickAddOpen(true) : t==='add' ? tryAddProperty() : t==='edit-basics' ? (setEditFocus('basics'), setEditProperty(selected)) : setNav(t)}
-                  onPreview={()=>setShowPreview(true)} />} agendaExclude={agendaCoveredByStart(startState)} properties={properties} userId={user.id} onNavigate={(t)=> t==='scan' ? setQuickAddOpen(true) : t==='edit' ? setEditProperty(selected) : t==='edit-rent' ? (setEditFocus('rent'), setEditProperty(selected)) : t==='edit-enfia' ? (setEditFocus('enfia'), setEditProperty(selected)) : setNav(t)} tabVisible={navVisible} profileType={effProfileType} legalForm={taxForm}
+                  onNavigate={(t)=> t==='scan' ? openScan() : t==='add' ? tryAddProperty() : t==='edit-basics' ? (setEditFocus('basics'), setEditProperty(selected)) : setNav(t)}
+                  onPreview={()=>setShowPreview(true)} />} agendaExclude={agendaCoveredByStart(startState)} properties={properties} userId={user.id} onNavigate={(t)=> t==='scan' ? openScan() : t==='edit' ? setEditProperty(selected) : t==='edit-rent' ? (setEditFocus('rent'), setEditProperty(selected)) : t==='edit-enfia' ? (setEditFocus('enfia'), setEditProperty(selected)) : setNav(t)} tabVisible={navVisible} profileType={effProfileType} legalForm={taxForm}
                 onOpenProperty={(id,t)=>{ const p=properties.find(x=>x.id===id); if(p){ setSelected(p); setNav(t); } }}
-                onEditProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setEditFocus('owner_afm'); setEditProperty(p); } }}
-                onScanFile={(f)=>{ setScanSniff(true); setScanBackFile(f); setQuickAddOpen(true); }}/>}
-              {nav==='finances'  && <TabFinances key={selected.id} propertyId={selected.id} userId={user.id} propertyName={selected.name} properties={financeProperties} profileType={effProfileType} legalForm={taxForm} onScan={()=>setQuickAddOpen(true)} onNewExpense={()=>setManualExpense(n=>n+1)} openAddNonce={manualExpense} handledAddNonce={handledExpense} onAddHandled={setHandledExpense} />}
-              {nav==='calendar'  && <TabCalendar key={selected.id} propertyId={selected.id} userId={user.id} openTasks={checklistAlerts} onOpenTasks={()=>setNav('checklist')}/>}
+                onEditProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setEditFocus('owner_afm'); setEditProperty(p); } }}/>}
+              {nav==='finances'  && <TabFinances key={selected.id} propertyId={selected.id} userId={user.id} propertyName={selected.name} properties={financeProperties} profileType={effProfileType} legalForm={taxForm} onScan={openScan} onNewExpense={()=>setManualExpense(n=>n+1)} openAddNonce={manualExpense} handledAddNonce={handledExpense} onAddHandled={setHandledExpense} />}
+              {nav==='calendar'  && <Fragment key={calFocus ?? 'cal'}><TabCalendar key={selected.id} focusDate={calFocus ?? undefined} propertyId={selected.id} userId={user.id} openTasks={checklistAlerts} onOpenTasks={()=>setNav('checklist')}/></Fragment>}
               {/* ═══ Η ΒΡΑΧΥΧΡΟΝΙΑ ΣΤΕΚΕΤΑΙ ΜΟΝΗ ΤΗΣ ═══════════════════════════
                   Ζούσε μέσα στην καρτέλα «Πελάτης», που απαιτεί πακέτο
                   Επαγγελματία. Ο ιδιώτης με ακίνητο σε Airbnb δεν έφτανε ΠΟΤΕ
@@ -783,10 +821,10 @@ export default function Dashboard() {
                       «δεν υπάρχουν δύο ακίνητα ίδιου τύπου». */}
                   {canCompare(properties) && (
                     <div style={{marginTop:T.sp.section}}>
-                      <SecHdr label={E ? E.vsOtherProperties : 'Σε σχέση με τα υπόλοιπα ακίνητά σου'}/>
+                      <SecHdr label={E ? E.vsOtherProperties : 'Σε σχέση με τα υπόλοιπα ακίνητα'}/>
                       {isTabAllowed(ent,'comparison')
                         ? <TabComparison properties={properties} userId={user.id} onNavigate={(t)=>setNav(t)} profileType={effProfileType}/>
-                        : <FeatureLock title="Σύγκρινε τα ακίνητά σου δίπλα-δίπλα" benefit={`Απόδοση, δαπάνες και πάροχοι όλων των ακινήτων σου σε έναν πίνακα, για να δεις καθαρά πού κερδίζεις και πού χρειάζεται να λάβεις αποφάσεις. Ξεκλειδώνει με το πακέτο ${PLANS.owner.name}.`} requiredPlan="owner" currentPlanName={PLANS[effPlan].name} onManage={()=>setNav('settings')} />}
+                        : <FeatureLock title={E ? E.compare.lockTitle : 'Σύγκριση ακινήτων δίπλα-δίπλα'} benefit={lockBenefit} requiredPlan="owner" currentPlanName={PLANS[effPlan].name} onManage={()=>setNav('settings')} />}
                     </div>
                   )}
                 </>
@@ -805,7 +843,7 @@ export default function Dashboard() {
                   <AmaStrip userId={user.id} propertyId={selected.id}/>
                   {isTabAllowed(ent,'clients')
                     ? <TabClients userId={user.id} onSelectProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setSelected(p); setNav('overview'); } }}/>
-                    : <FeatureLock title={`${navLabel('clients')} και υποψήφιοι`} benefit={`Οργάνωσε επισκέπτες, ιστορικό διαμονών και υποψήφιους σε ένα σημείο. Ξεκλειδώνει με το πακέτο ${PLANS.agency.name}.`} requiredPlan="agency" currentPlanName={PLANS[effPlan].name} onManage={()=>setNav('settings')} />}
+                    : <FeatureLock title={E ? E.clientsLock.title(tabName('clients')) : `${navLabel('clients')} και υποψήφιοι`} benefit={E ? E.clientsLock.benefit(PLANS.agency.name) : `Επισκέπτες, ιστορικό διαμονών και υποψήφιοι σε ένα σημείο. Ξεκλειδώνει με το πακέτο ${PLANS.agency.name}.`} requiredPlan="agency" currentPlanName={PLANS[effPlan].name} onManage={()=>setNav('settings')} />}
                   {/* Η δυναμική τιμή ανά νύχτα αφορά ΜΟΝΟ βραχυχρόνια — δηλαδή
                       ακριβώς τους επισκέπτες αυτής της καρτέλας. Ως χωριστή
                       καρτέλα ήταν ένας προορισμός που κανείς δεν σκεφτόταν να
@@ -845,12 +883,12 @@ export default function Dashboard() {
                       επτά καταστάσεις. Ίδιος κανόνας με το μενού, ένα σημείο. */}
                   {navVisible('inventory') && (
                   <div style={{marginTop:T.sp.section}}>
-                    <SecHdr label={navLabel('inventory')} sub="Αξία, εγγυήσεις, συντήρηση και παράδοση"/>
+                    <SecHdr label={tabName('inventory')} sub={E ? E.inventoryLink.sub : 'Αξία, εγγυήσεις, συντήρηση και παράδοση'}/>
                     <button onClick={()=>setNav('inventory')}
                       style={{display:'flex',alignItems:'center',gap:12,width:'100%',textAlign:'left',padding:'14px 16px',borderRadius: T.radius.popup,border:'1px solid var(--border-subtle)',background:'var(--bg-elevated)',cursor:'pointer',fontFamily:'inherit'}}>
                       <div style={{minWidth:0,flex:1}}>
-                        <p style={{fontSize:14,fontWeight:500,color:'var(--text-primary)',marginBottom:2}}>Άνοιγμα απογραφής</p>
-                        <p style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',lineHeight:1.5}}>Ό,τι υπάρχει μέσα στο ακίνητο, με την αξία του, την εγγύησή του και το πρωτόκολλο παράδοσης.</p>
+                        <p style={{fontSize:14,fontWeight:500,color:'var(--text-primary)',marginBottom:2}}>{E ? E.inventoryLink.open : 'Άνοιγμα απογραφής'}</p>
+                        <p style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',lineHeight:1.5}}>{E ? E.inventoryLink.body : 'Ό,τι υπάρχει μέσα στο ακίνητο, με την αξία του, την εγγύησή του και το πρωτόκολλο παράδοσης.'}</p>
                       </div>
                       <svg aria-hidden="true" width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><path d="M9 18l6-6-6-6"/></svg>
                     </button>
@@ -858,33 +896,20 @@ export default function Dashboard() {
                   )}
                 </>
               )}
-              {nav==='referral'  && <TabReferral userId={user.id} plan={plan} profileType={effProfileType}/>}
-              {nav==='settings'  && <TabSettings key={selected.id} propertyId={selected.id} userId={user.id} profileType={effProfileType} declaredType={profileType} onProfileChange={setProfileType} releaseFrom={effPlan} onPlanChanged={refreshPlan} planVersion={planVersion}/>}
+              {accountContent}
             </div>
             </TabBoundary>
           </>
         )}
       </main>
 
-      {/* Κάτω μπάρα πλοήγησης, μόνο σε κινητό (≤768px, μέσω CSS) */}
+      {/* Κάτω μπάρα πλοήγησης, μόνο σε κινητό (≤768px, μέσω CSS· shell/BottomNav.tsx) */}
       {selected && (
-        <nav className="bottom-nav" aria-label={E ? E.mainNav : 'Κύρια πλοήγηση'}>
-          {BOTTOM_NAV.map(item => {
-            const isActive = nav === item.id;
-            const onTap = () => setNav(item.id);
-            return (
-              // Η ΕΝΕΡΓΗ ΚΑΡΤΕΛΑ ΛΕΓΟΤΑΝ ΜΟΝΟ ΜΕ ΧΡΩΜΑ και η κόκκινη τελεία
-              // ήταν σκέτη τελεία: δύο πληροφορίες που ο αναγνώστης οθόνης δεν
-              // μπορούσε να μεταφέρει με κανέναν τρόπο. Το `aria-current` λέει
-              // πού βρίσκεσαι και το σήμα αποκτά τον αριθμό του.
-              <button key={item.id} className={`bottom-nav-item ${isActive?'active':''}`} onClick={onTap}
-                aria-current={isActive ? 'page' : undefined}>
-                {item.icon}
-                <span>{E ? tabName(item.id) : item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
+        <BottomNav ids={bottomIds} nav={navSafe} label={E ? E.mainNav : 'Κύρια πλοήγηση'} tabName={tabName}
+          onNav={(id)=>{ setSidebarOpen(false); setNav(id); }} onScan={openScan} onMore={()=>setSidebarOpen(v=>!v)}
+          scanLabel={E ? E.scanShort : 'Σάρωση'} moreLabel={E ? E.more : 'Περισσότερα'}
+          moreTitle={E ? E.moreTitle(menuLabel) : menuLabel.replace(/^Μενού/, 'Περισσότερα')}
+          moreBadge={pendingCount > 0 || pendingUnknown} moreOpen={sidebarOpen} />
       )}
 
       {/* Η μηνιαία παρότρυνση για γνώμη δεν αιωρείται πια εδώ πάνω από το
@@ -925,7 +950,7 @@ export default function Dashboard() {
           // το επίπεδο στο «Ιδιοκτήτης+»), γι' αυτό κρίνει το ενεργό πακέτο.
           assistantLocked={!hasAssistant(effPlan)}
           planBrief={planBriefing(effPlan, plan, trial.active ? trial.daysLeft : undefined, activeComp(ent)?.plan ?? null)}
-          onScan={()=>setQuickAddOpen(true)}
+          onScan={openScan}
         />
       )}
 
@@ -936,7 +961,9 @@ export default function Dashboard() {
           αντίχειρα: η φούσκα της Νόας θα καθόταν πάνω του. Εμφανίζεται μόλις
           υπάρξει ακίνητο, στο μπλοκ από πάνω. */}
 
-      <CommandPalette open={cmdkOpen} onClose={()=>setCmdkOpen(false)} items={cmdItems} />
+      <CommandPalette open={cmdkOpen} onClose={()=>setCmdkOpen(false)} items={cmdItems} load={loadCmdEntities}
+        order={cmdOrder} emptyGroups={[G.actions]}
+        onTarget={(t)=>{ if (t.date) setCalFocus(t.date); goProp(t.propertyId, t.tab); }} />
 
       {/* Η ΣΑΡΩΣΗ ΗΤΑΝ ΤΟ ΤΕΛΕΥΤΑΙΟ ΧΕΙΡΟΓΡΑΦΟ ΠΑΡΑΘΥΡΟ ΤΗΣ ΣΕΛΙΔΑΣ.
           Είχε ωμό `rgba(0,0,0,0.32)` για φόντο — πιο ανοιχτό από το T.scrim

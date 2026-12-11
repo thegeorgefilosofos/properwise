@@ -1,13 +1,20 @@
 'use client';
 
 // ═══════════════════════════════════════════════════════════════════════════
-// CommandPalette, καθολική γρήγορη πλοήγηση/αναζήτηση (⌘K / Ctrl+K).
-// Δέχεται μια λίστα εντολών· φιλτράρει με πληκτρολόγηση, πλοηγείται με βελάκια,
-// εκτελεί με Enter, κλείνει με Esc. Καμία εξάρτηση, καθαρό React.
+// CommandPalette: η μπάρα εντολών του πίνακα (⌘K / Ctrl+K).
+// ─────────────────────────────────────────────────────────────────────────
+// ΑΠΟ ΛΙΣΤΑ ΚΑΡΤΕΛΩΝ ΣΕ ΜΠΑΡΑ ΕΝΤΟΛΩΝ (10/12/2026). Εβρισκε μόνο καρτέλες και
+// ακίνητα, με «περιέχει» πάνω σε όλο το κείμενο: το «ε» έφερνε τα πάντα. Τώρα:
 //
-// Κενή αναζήτηση: δεν «ξερνάει» όλη τη λίστα. Δείχνει πρώτα τις ΠΡΟΣΦΑΤΕΣ
-// επιλογές (localStorage) και μετά λίγα ΠΡΟΤΕΙΝΟΜΕΝΑ, ώστε η αρχική εικόνα να
-// είναι καθαρή και χρήσιμη. Με την πληκτρολόγηση, ψάχνει σε όλα.
+//   · ΟΜΑΔΕΣ ΜΕ ΣΕΙΡΑ: Ενέργειες, Ακίνητα, Ενοικιαστές, Δαπάνες, Έγγραφα,
+//     Προθεσμίες, Επαφές, Πλοήγηση. Κάθε οντότητα λέει δεξιά σε ποιο ακίνητο
+//     ανήκει, γιατί το ίδιο όνομα επαφής μπορεί να υπάρχει σε δύο.
+//   · ΤΑΙΡΙΑΣΜΑ ΜΕ ΑΡΧΗ ΛΕΞΗΣ, χωρίς τόνους: κάθε λέξη της αναζήτησης πρέπει να
+//     είναι η αρχή κάποιας λέξης του αποτελέσματος. Το «δε» βρίσκει «ΔΕΗ» και
+//     «Δεκέμβριος», όχι το «ιδεώδες».
+//   · ΛΑΤΙΝΙΚΑ ΓΙΑ ΟΣΑ ΓΡΑΦΟΝΤΑΙ ΕΤΣΙ: «enfia», «e9», «misthoma», «enoikio».
+//   · ΟΙ ΛΙΣΤΕΣ ΦΟΡΤΩΝΟΥΝ ΣΤΟ ΠΡΩΤΟ ΑΝΟΙΓΜΑ (`load`), όχι με τον πίνακα.
+//   · ΤΡΙΑ ΠΡΟΣΦΑΤΑ (localStorage), πρώτα στην κενή αναζήτηση.
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -18,20 +25,54 @@ import { Dictation } from '@/components/dictation/MicButton';
 export interface CommandItem {
   id: string;
   label: string;
-  hint?: string;       // δευτερεύον κείμενο δεξιά (π.χ. «Ρεύμα», «Ακίνητο»)
-  group?: string;      // προαιρετική ομαδοποίηση
+  hint?: string;       // δευτερεύον κείμενο δεξιά (το ακίνητο, η ημερομηνία)
+  group?: string;      // η ομάδα όπου εμφανίζεται (βλ. `order`)
   icon?: React.ReactNode;
   keywords?: string;   // επιπλέον όροι αναζήτησης (π.χ. λατινικά)
-  action: () => void;
+  /** Ενέργεια, ή… */
+  action?: () => void;
+  /** …προορισμός: ακίνητο και καρτέλα. Τον εκτελεί ο καλών τη στιγμή του
+   *  πατήματος (`onTarget`), ώστε οι λίστες που φόρτωσαν μία φορά να ξέρουν
+   *  πάντα το τρέχον ακίνητο. */
+  target?: CommandTarget;
+}
+export interface CommandTarget { propertyId: string | null; tab: string; date?: string }
+
+// Χωρίς τόνους, πεζά, με το τελικό σίγμα ίσο με το μεσαίο.
+const norm = (s: string) =>
+  s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ς/g, 'σ');
+const words = (s: string) => norm(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+// Λέξεις που ο ιδιοκτήτης γράφει με λατινικά. Η μισή λέξη αρκεί («enf»).
+const ALIASES: Record<string, string> = {
+  enfia: 'ενφια', e9: 'ε9', misthoma: 'μισθωμα', misthomata: 'μισθωματα',
+  enoikio: 'ενοικιο', enoikia: 'ενοικια', enoikiastis: 'ενοικιαστ', dapani: 'δαπαν',
+  dapanes: 'δαπανεσ', logistis: 'λογιστ', deh: 'δεη', eydap: 'ευδαπ',
+};
+
+/** Η αναζήτηση γίνεται λίστα εναλλακτικών ανά λέξη: η ίδια και ό,τι σημαίνει στα ελληνικά. */
+export function queryAlternatives(q: string): string[][] {
+  return words(q).map(t => {
+    const alts = [t];
+    if (t.length >= 2) for (const [k, v] of Object.entries(ALIASES)) if (k.startsWith(t)) alts.push(v);
+    return alts;
+  });
 }
 
-// Απλή, ανεκτική σε τόνους/πεζά-κεφαλαία αναζήτηση (ελληνικά + λατινικά).
-const norm = (s: string) =>
-  s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+/** 2: όλες οι λέξεις στον τίτλο · 1: κάποια μόνο στα δευτερεύοντα · 0: δεν ταιριάζει. */
+export function matchScore(it: Pick<CommandItem, 'label' | 'hint' | 'keywords'>, q: string[][]): number {
+  if (!q.length) return 0;
+  const head = words(it.label);
+  const rest = words(`${it.hint || ''} ${it.keywords || ''}`);
+  const hit = (hay: string[], alts: string[]) => alts.some(a => hay.some(h => h.startsWith(a)));
+  if (q.every(alts => hit(head, alts))) return 2;
+  if (q.every(alts => hit(head, alts) || hit(rest, alts))) return 1;
+  return 0;
+}
 
 const RECENT_KEY = 'po_cmdk_recent';
 const RECENT_MAX = 3;    // πρόσφατες: το πολύ 3
-const SUGGEST_MAX = 3;   // προτεινόμενα: το πολύ 3
+const PER_GROUP = 6;     // ανά ομάδα στην αναζήτηση: ό,τι περισσεύει θέλει περισσότερα γράμματα
 
 function loadRecent(): string[] {
   try { const v = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
@@ -41,53 +82,89 @@ function pushRecent(id: string) {
     const r = loadRecent().filter(x => x !== id);
     r.unshift(id);
     localStorage.setItem(RECENT_KEY, JSON.stringify(r.slice(0, RECENT_MAX)));
-  } catch { /* ignore */ }
+  } catch { /* ιδιωτική περιήγηση */ }
 }
 
-export function CommandPalette({ open, onClose, items }: { open: boolean; onClose: () => void; items: CommandItem[] }) {
+export function CommandPalette({ open, onClose, items, load, order = [], emptyGroups = [], onTarget }: {
+  open: boolean; onClose: () => void; items: CommandItem[];
+  /** Η μετάβαση σε προορισμό (`target`) μιας γραμμής. */
+  onTarget?: (t: CommandTarget) => void;
+  /** Οι λίστες που φορτώνουν στο πρώτο άνοιγμα (μισθωτές, δαπάνες, έγγραφα…). */
+  load?: () => Promise<CommandItem[]>;
+  /** Η σειρά των ομάδων. Ομάδα που δεν αναφέρεται πηγαίνει στο τέλος. */
+  order?: string[];
+  /** Οι ομάδες που φαίνονται και χωρίς αναζήτηση (κάτω από τα πρόσφατα). */
+  emptyGroups?: string[];
+}) {
   const E = useAppEn('shell');
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
   const [recentIds, setRecentIds] = useState<string[]>([]);
+  const [loaded, setLoaded] = useState<CommandItem[] | null>(null);
+  const [loading, setLoading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const asked = useRef(false);
 
-  // Ομάδες προς εμφάνιση: με κενή αναζήτηση → Πρόσφατα + Προτεινόμενα· αλλιώς αποτελέσματα.
+  const all = useMemo(() => (loaded ? [...items, ...loaded] : items), [items, loaded]);
+  // Οι δύο λίστες ομάδων ως κλειδιά: νέος πίνακας σε κάθε απόδοση δεν σημαίνει νέα σειρά.
+  const orderKey = order.join('\u0001');
+  const emptyKey = emptyGroups.join('\u0001');
+
   const { rows, groups } = useMemo(() => {
-    const nq = norm(q.trim());
-    if (nq) {
-      const res = items.filter(it => norm(`${it.label} ${it.hint || ''} ${it.keywords || ''}`).includes(nq));
-      return { rows: res, groups: [{ label: '', items: res }] };
-    }
-    const recent = (recentIds.map(id => items.find(it => it.id === id)).filter(Boolean) as CommandItem[]).slice(0, RECENT_MAX);
-    const seen = new Set(recent.map(it => it.id));
-    const suggested = items.filter(it => !seen.has(it.id)).slice(0, SUGGEST_MAX);
+    const orderList = orderKey ? orderKey.split('\u0001') : [];
+    const emptyList = emptyKey ? emptyKey.split('\u0001') : [];
+    const rank = (g: string) => { const i = orderList.indexOf(g); return i < 0 ? orderList.length : i; };
+    const alts = queryAlternatives(q);
     const gs: { label: string; items: CommandItem[] }[] = [];
-    if (recent.length) gs.push({ label: E ? E.cmdk.recent : 'Πρόσφατα', items: recent });
-    if (suggested.length) gs.push({ label: E ? (recent.length ? E.cmdk.suggested : E.cmdk.quick) : recent.length ? 'Προτεινόμενα' : 'Γρήγορη μετάβαση', items: suggested });
-    return { rows: [...recent, ...suggested], groups: gs };
-  }, [q, items, recentIds, E]);
+    if (alts.length) {
+      const byGroup = new Map<string, { it: CommandItem; s: number }[]>();
+      all.forEach(it => {
+        const s = matchScore(it, alts);
+        if (!s) return;
+        const g = it.group || '';
+        if (!byGroup.has(g)) byGroup.set(g, []);
+        byGroup.get(g)!.push({ it, s });
+      });
+      [...byGroup.entries()].sort((a, b) => rank(a[0]) - rank(b[0])).forEach(([label, list]) => {
+        // Σταθερή ταξινόμηση: ίδιο σκορ, ίδια σειρά με την πηγή (νεότερο πρώτο).
+        gs.push({ label, items: list.sort((a, b) => b.s - a.s).slice(0, PER_GROUP).map(x => x.it) });
+      });
+    } else {
+      const recent = (recentIds.map(id => all.find(it => it.id === id)).filter(Boolean) as CommandItem[]).slice(0, RECENT_MAX);
+      const seen = new Set(recent.map(it => it.id));
+      if (recent.length) gs.push({ label: E ? E.cmdk.recent : 'Πρόσφατα', items: recent });
+      emptyList.forEach(g => {
+        const list = all.filter(it => it.group === g && !seen.has(it.id));
+        if (list.length) gs.push({ label: g, items: list });
+      });
+    }
+    return { rows: gs.flatMap(g => g.items), groups: gs };
+  }, [q, all, recentIds, E, orderKey, emptyKey]);
 
   // ΤΟ ΑΝΟΙΓΜΑ ΚΑΘΑΡΙΖΕΙ ΤΗΝ ΠΑΛΕΤΑ ΚΑΤΑ ΤΗΝ ΑΠΟΔΟΣΗ. Ηταν effect: η παλέτα
   // ζωγραφιζόταν ΜΙΑ φορά με το ερώτημα της προηγούμενης φοράς και μετά άδεια.
-  // Στα 20ms του focus δεν φαίνεται πάντα· φαίνεται σε αργή συσκευή, που είναι
-  // ακριβώς η συσκευή όπου το γρήγορο άνοιγμα μετράει.
   const [openSeen, setOpenSeen] = useState(open);
   if (open !== openSeen) {
     setOpenSeen(open);
     if (open) { setQ(''); setActive(0); setRecentIds(loadRecent()); }
   }
+  // Οι λίστες ζητούνται μία φορά, στο πρώτο άνοιγμα.
+  useEffect(() => {
+    if (!open || !load || asked.current) return;
+    asked.current = true;
+    setLoading(true);
+    load().then(setLoaded).catch(() => setLoaded([])).finally(() => setLoading(false));
+  }, [open, load]);
   // Το focus είναι παρενέργεια στο DOM, όχι κατάσταση: μένει σε effect.
   useEffect(() => { if (open) { const t = setTimeout(() => inputRef.current?.focus(), 20); return () => clearTimeout(t); } }, [open]);
-  // Ο δείκτης της επιλεγμένης γραμμής μηδενιζόταν με effect: σε κάθε γράμμα που
-  // πληκτρολογεί ο χρήστης, η παλέτα αποδιδόταν ΔΥΟ φορές — μία με τα νέα
-  // αποτελέσματα και τον παλιό δείκτη (που μπορεί να δείχνει σε γραμμή που δεν
-  // υπάρχει πια) και μία με τον μηδενισμένο. Η προσαρμογή γίνεται στην ίδια
-  // απόδοση, μόλις αλλάξει το ερώτημα.
   const [lastQ, setLastQ] = useState(q);
   if (q !== lastQ) { setLastQ(q); setActive(0); }
 
-  const run = (it: CommandItem) => { pushRecent(it.id); it.action(); onClose(); };
+  const run = (it: CommandItem) => {
+    pushRecent(it.id); onClose();
+    if (it.target) onTarget?.(it.target); else it.action?.();
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -110,44 +187,48 @@ export function CommandPalette({ open, onClose, items }: { open: boolean; onClos
 
   if (!open) return null;
 
+  const listId = 'cmdk-list';
   let idx = -1;
   return (
     <div className="cmdk-scrim" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      {/* Ο ΔΙΑΛΟΓΟΣ ΕΙΧΕ ΡΟΛΟ ΧΩΡΙΣ ΟΝΟΜΑ: ο αναγνώστης οθόνης ανακοίνωνε σκέτο
-          «διάλογος» και ο χρήστης δεν ήξερε τι άνοιξε. */}
-      <div className="cmdk" role="dialog" aria-modal="true" aria-label={E ? E.cmdk.dialog : 'Αναζήτηση και μετάβαση'}>
+      <div className="cmdk" role="dialog" aria-modal="true" aria-label={E ? E.cmdk.dialog : 'Αναζήτηση και εντολές'}>
         <Dictation value={q} onChange={setQ}>
           <input
             ref={inputRef}
-            aria-label={E ? E.cmdk.input : 'Αναζήτηση ή μετάβαση'}
+            role="combobox"
+            aria-expanded="true"
+            aria-controls={listId}
+            aria-activedescendant={rows.length ? `cmdk-opt-${active}` : undefined}
+            aria-label={E ? E.cmdk.input : 'Αναζήτηση ή εντολή'}
             className="cmdk-input"
-            placeholder={E ? E.cmdk.placeholder : 'Αναζήτηση ή μετάβαση… (ακίνητο, καρτέλα, ενέργεια)'}
+            placeholder={E ? E.cmdk.placeholder : 'Αναζήτηση ή εντολή'}
             value={q}
             onChange={e => setQ(e.target.value)}
           />
         </Dictation>
-        <div className="cmdk-list" ref={listRef}>
+        <div className="cmdk-list" ref={listRef} id={listId} role="listbox" aria-label={E ? E.cmdk.results : 'Αποτελέσματα'} aria-busy={loading || undefined}>
           {rows.length === 0 ? (
-            <div className="cmdk-empty">{E ? E.cmdk.none(q) : <>Κανένα αποτέλεσμα για «{q}»</>}</div>
+            <div className="cmdk-empty">{loading ? (E ? E.cmdk.loading : 'Φόρτωση…') : E ? E.cmdk.none(q) : <>Κανένα αποτέλεσμα για «{q}»</>}</div>
           ) : (
             groups.map((g, gi) => (
-              <div key={gi}>
-                {g.label && (
-                  <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)', padding: '10px 16px 4px', fontFamily: T.font.sans }}>{g.label}</div>
-                )}
+              <div key={gi} role="group" aria-label={g.label || undefined}>
+                {g.label && <div className="cmdk-group" aria-hidden="true">{g.label}</div>}
                 {g.items.map(it => {
                   idx++;
                   const i = idx;
                   return (
                     <div
                       key={it.id}
+                      id={`cmdk-opt-${i}`}
+                      role="option"
+                      aria-selected={i === active}
                       data-idx={i}
                       className={`cmdk-item ${i === active ? 'active' : ''}`}
                       onMouseEnter={() => setActive(i)}
                       onClick={() => run(it)}
                     >
-                      {it.icon && <span style={{ display: 'flex', flexShrink: 0, color: 'var(--text-secondary)' }}>{it.icon}</span>}
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.label}</span>
+                      {it.icon && <span className="cmdk-item-icon" aria-hidden="true">{it.icon}</span>}
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, fontFamily: T.font.sans }}>{it.label}</span>
                       {it.hint && <span className="cmdk-item-hint">{it.hint}</span>}
                     </div>
                   );
@@ -155,6 +236,7 @@ export function CommandPalette({ open, onClose, items }: { open: boolean; onClos
               </div>
             ))
           )}
+          {loading && rows.length > 0 && <div className="cmdk-loading">{E ? E.cmdk.loading : 'Φόρτωση…'}</div>}
         </div>
       </div>
     </div>

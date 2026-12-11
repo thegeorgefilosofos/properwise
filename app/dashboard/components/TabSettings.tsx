@@ -13,8 +13,6 @@ import { createClient } from '@/lib/supabase/client';
 import { hardNavigate } from '@/lib/core/navigate';
 import { shouldStop, leftoverText, type DeleteReport } from './deletionReport';
 import * as properties from '@/lib/data/properties';
-// Οι ρυθμίσεις ανά ενότητα έχουν ένα σπίτι: lib/data/settings.
-import * as settings from '@/lib/data/settings';
 // Το προφίλ χρέωσης έχει ένα σπίτι: lib/data/billing.
 import * as billing from '@/lib/data/billing';
 import { nameDaysLeft, nameLockedError, NAME_LOCKED_TEXT } from './nameLock';
@@ -22,7 +20,7 @@ import NotificationSettings from './NotificationSettings';
 import { CustomSelect, Toggle } from './UIComponents';
 import { T, TT, Card, SecHdr, Btn, LinkBtn, PageTitle, Disclosure, fd, fdLong, fn, settingsField, ABSENT, pageShell } from '@/components/Theme';
 import { SetList, SetRow, SaveNote, useAutosave } from './SettingsKit';
-import { AppPreferences, DEFAULT_PREFERENCES } from './useAppPreferences';
+import { AppPreferences, DEFAULT_PREFERENCES, readAccountPrefs, saveAccountPrefs } from './useAppPreferences';
 import { downloadTableXlsx } from './exportCsv';
 import Billing from './Billing';
 import ReportBranding from './ReportBranding';
@@ -525,7 +523,8 @@ function ProfileCard({ userId, email }: { userId: string; email: string }) {
 // πρώτο: δηλωμένος «Επαγγελματίας» χωρίς το πακέτο έβλεπε επιλεγμένο τον
 // «Ιδιώτη» και το πάτημά του δεν αποθήκευε τίποτα, γιατί «ήταν ήδη εκεί».
 export default function TabSettings({ propertyId, userId, profileType = 'individual', declaredType, onProfileChange, releaseFrom, onPlanChanged, planVersion = 0 }: {
-  propertyId: string; userId: string; profileType?: ProfileType; declaredType?: ProfileType; onProfileChange?: (v: ProfileType) => void; releaseFrom?: PlanId;
+  /** `null`: λογαριασμός χωρίς ακίνητο. Οι ενότητες που θέλουν ακίνητο δεν αποδίδονται. */
+  propertyId: string | null; userId: string; profileType?: ProfileType; declaredType?: ProfileType; onProfileChange?: (v: ProfileType) => void; releaseFrom?: PlanId;
   /** Το πακέτο άλλαξε από εδώ (δοκιμαστής, αλλαγή πακέτου): ο πίνακας ξαναδιαβάζει το δικό του. */
   onPlanChanged?: () => void;
   /** Ανεβαίνει κάθε φορά που ο πίνακας ξαναδιάβασε το πακέτο: οι Ρυθμίσεις ξαναδιαβάζουν το δικό τους. */
@@ -631,14 +630,15 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
   // η εξαγωγή χάλασε». Διορθώθηκε τότε η εξαγωγή· η ανάγνωση από πάνω της
   // έμεινε να λέει το ίδιο ψέμα.
   async function loadSettings() {
+    if (!propertyId) return;
     const { data, error } = await supabase.from('property_settings').select('*').eq('property_id', propertyId).maybeSingle();
     setSUnread(!!error);
     if (data) setS(data);
   }
+  // Οι προτιμήσεις είναι του λογαριασμού (useAppPreferences.ts): η τιμή του
+  // ακινήτου διαβάζεται μία φορά ως εφεδρεία και γράφεται στον λογαριασμό.
   async function loadPrefs() {
-    const data = await settings.section<Partial<AppPreferences>>(supabase, propertyId, 'app_preferences', userId);
-    if (data) setPrefs(p => ({ ...p, ...data }));
-    else setPrefs(DEFAULT_PREFERENCES);
+    setPrefs(await readAccountPrefs(supabase, propertyId, userId));
   }
 
   // Δύο φορτώσεις του ίδιου ακινήτου, δηλωμένες ως μία.
@@ -646,11 +646,9 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
   const boot = useCallback(() => Promise.all([loadSettings(), loadPrefs()]), [propertyId]);
   useLoad(boot);
 
-  const savePrefs = useCallback(async (next: AppPreferences) => {
-    const { error } = await settings.put(supabase, propertyId, userId, 'app_preferences', { ...next });
-    return !error;
+  const savePrefs = useCallback((next: AppPreferences) => saveAccountPrefs(supabase, next),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [propertyId, userId]);
+  []);
   const { state: prefsState, schedule: schedulePrefs } = useAutosave(savePrefs);
 
   function updatePrefs(partial: Partial<AppPreferences>) {
@@ -1041,10 +1039,10 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
             {exportErr && <div style={{ ...TT.bodySm, color: 'var(--negative)' }}>{exportErr}</div>}
             {exportOk && <div style={{ ...TT.bodySm }}>{exportOk}</div>}
           </SetRow>
-          <SetRow title={E ? E.data.sheet : 'Εξαγωγή ρυθμίσεων ακινήτου'} desc={E ? E.data.sheetDesc : 'Ιδιοκτήτης, πάροχοι, διαχειριστής και ασφάλεια, σε Excel.'}
+          {propertyId && <SetRow title={E ? E.data.sheet : 'Εξαγωγή ρυθμίσεων ακινήτου'} desc={E ? E.data.sheetDesc : 'Ιδιοκτήτης, πάροχοι, διαχειριστής και ασφάλεια, σε Excel.'}
             control={<Btn variant="secondary" onClick={exportSettingsSheet}>{E ? E.data.sheetBtn : 'Εξαγωγή Excel'}</Btn>}>
             {sheetNote && <div style={{ ...TT.bodySm }}>{sheetNote}</div>}
-          </SetRow>
+          </SetRow>}
           <AccountantAccess userId={userId} />
           {MydataConsent && <MydataConsent userId={userId} allowed={hasFeature({ plan: effPlan }, 'mydata_sync')} />}
           <FirmAccess />
