@@ -20,6 +20,7 @@ import { athensToday } from '@/lib/core/time'
 import { DEFAULT_MAINTENANCE, type InventoryItem, type MaintenanceSchedule } from './model'
 import { addMonths, daysUntil, fmtDate } from './calc'
 import { Badge, OverflowMenu, IconTrash, SectionLabel, labelStyle, cardStyle } from './Bits'
+import { Section } from '@/components/Paper'
 import { ActionMenu } from '@/components/ActionMenu'
 import { useAppEn } from '@/lib/i18n/appEn'
 import { useInventoryShow } from './useInventoryShow'
@@ -127,24 +128,20 @@ export function MaintenanceTab({items,schedules,propertyId,userId,onSaved}:{item
     )
   }
   return (
-    <div style={{display:'flex',flexDirection:'column',gap:16}}>
+    <Section label={IV ? IV.maintenance : 'Συντήρηση'} count={schedules.length>0?schedules.length:undefined} aside={!adding?<ActionMenu label={IV ? IV.newTask : 'Νέα εργασία'} items={[
+          ...DEFAULT_MAINTENANCE.map((sug,i)=>({
+            key:`sug${i}`, label:IV ? IV.maintTasks[i] : sug.task,
+            description:(IV ? IV.everyMonths(sug.interval_months, show.inv(sug.category)) : `κάθε ${sug.interval_months} μήνες · ${sug.category}`),
+            onClick:()=>addSuggested(IV ? {...sug, task: IV.maintTasks[i]} : sug),
+          })),
+          {key:'own', label:(IV ? IV.myOwnTask : 'Νέα εργασία, με το χέρι'), description:(IV ? IV.youDecideWhatHow : 'Τι, κάθε πότε και με τι κόστος.'), onClick:()=>setAdding(true)},
+        ]}/>:undefined}>
+    <div className="ds-stack">
       {/* ΟΙ ΠΡΟΤΕΙΝΟΜΕΝΕΣ ΕΡΓΑΣΙΕΣ ΕΓΙΝΑΝ ΜΕΝΟΥ.
           Ήταν πλέγμα έξι καρτών με έξι κουμπιά «Προσθήκη», που καταλάμβανε μισή
           οθόνη και εμφανιζόταν ΜΟΝΟ όταν δεν υπήρχε καμία εργασία — δηλαδή
           εξαφανιζόταν ακριβώς τη στιγμή που ο χρήστης μάθαινε ότι υπάρχει. Τώρα
           είναι ένα μενού που ζει πάντα δίπλα στον τίτλο. */}
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}>
-        <SectionLabel label={IV ? IV.maintenance : 'Συντήρηση'} right={schedules.length>0?<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans}}>{schedules.length} {schedules.length===1?(IV ? IV.task : 'εργασία'):(IV ? IV.tasks : 'εργασίες')}</span>:undefined}/>
-        {!adding&&<ActionMenu label={IV ? IV.newTask : 'Νέα εργασία'} items={[
-          ...DEFAULT_MAINTENANCE.map((sug,i)=>({
-            key:`sug${i}`, label:IV ? IV.maintTasks[i] : sug.task,
-            description:(IV ? IV.everyMonths(sug.interval_months, show.inv(sug.category)) : `κάθε ${sug.interval_months} μήνες · ${sug.category}`),
-            // Στα αγγλικά η εργασία γράφεται αγγλικά· η κατηγορία μένει η ελληνική τιμή.
-            onClick:()=>addSuggested(IV ? {...sug, task: IV.maintTasks[i]} : sug),
-          })),
-          {key:'own', label:(IV ? IV.myOwnTask : 'Δική μου εργασία'), description:(IV ? IV.youDecideWhatHow : 'Ορίζεις εσύ τι, κάθε πότε και με τι κόστος.'), onClick:()=>setAdding(true)},
-        ]}/>}
-      </div>
       {adding&&(
         <div style={{...cardStyle,border:'1px solid var(--border-accent)'}}>
           <SectionLabel label={IV ? IV.newMaintenanceTask : 'Νέα εργασία συντήρησης'}/>
@@ -181,6 +178,7 @@ export function MaintenanceTab({items,schedules,propertyId,userId,onSaved}:{item
             {[...schedules].sort((a,b)=>daysUntil(a.next_due)-daysUntil(b.next_due)).map(s=><SchedRow key={s.id} s={s}/>)}
           </div>}
     </div>
+    </Section>
   )
 }
 

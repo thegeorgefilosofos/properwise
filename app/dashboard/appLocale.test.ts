@@ -123,7 +123,7 @@ import TabContacts from './components/TabContacts';
 import TabChecklist from './components/TabChecklist';
 import TabRentROI from './components/TabRentROI';
 import TabComparison from './components/TabComparison';
-import { ContactRow, CompactRow, GroupDivider } from './components/contacts/ContactCard';
+import { ContactRow, CompactRow } from './components/contacts/ContactCard';
 import { QuickExpenseModal, QuickCalendarModal, QRCodeModal } from './components/contacts/modals';
 import { GROUPS } from './components/contacts/model';
 import { CONTACT_FIELDS } from '@/lib/property/fields';
@@ -809,7 +809,6 @@ async function main() {
     ['επαφές: η καρτέλα', () => createElement(TabContacts, { propertyId: 'p1', userId: 'u1' } as never)],
     ['επαφές: γραμμή', () => createElement(ContactRow, { contact: contact12, onOpen: nav })],
     ['επαφές: γραμμή πίνακα', () => createElement(CompactRow, { contact: contact12, onEdit: nav, onDelete: nav })],
-    ['επαφές: ομάδα', () => createElement(GroupDivider, { group: GROUPS[3] })],
     ['επαφές: νέα δαπάνη', () => createElement(QuickExpenseModal, { contact: contact12, propertyId: 'p1', userId: 'u1', onClose: nav, onSaved: nav })],
     ['επαφές: νέο ραντεβού', () => createElement(QuickCalendarModal, { contact: contact12, propertyId: 'p1', userId: 'u1', onClose: nav, onSaved: nav })],
     ['επαφές: QR', () => createElement(QRCodeModal, { contact: contact12, onClose: nav })],

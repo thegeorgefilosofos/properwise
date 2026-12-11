@@ -20,7 +20,8 @@ import * as billing from '@/lib/data/billing';
 import { nameDaysLeft, nameLockedError, NAME_LOCKED_TEXT } from './nameLock';
 import NotificationSettings from './NotificationSettings';
 import { CustomSelect, Toggle } from './UIComponents';
-import { T, TT, Card, SecHdr, Btn, LinkBtn, PageTitle, Disclosure, fd, fdLong, fn, settingsField, ABSENT, pageShell } from '@/components/Theme';
+import { T, TT, Btn, LinkBtn, Disclosure, fd, fdLong, fn, settingsField, ABSENT } from '@/components/Theme';
+import { Paper, PaperHead, Section } from '@/components/Paper';
 import { SetList, SetRow, SaveNote, useAutosave } from './SettingsKit';
 import { AppPreferences, DEFAULT_PREFERENCES } from './useAppPreferences';
 import { downloadTableXlsx } from './exportCsv';
@@ -165,8 +166,8 @@ export function AccountantAccess({ userId }: { userId: string }) {
     if (!await confirmDialog(L ? { title: L.revokeTitle, message: L.revokeMsg(names), confirmLabel: L.revoke, tone: 'negative' } : {
       title: 'Ανάκληση πρόσβασης λογιστή',
       message: 'Ο σύνδεσμος του λογιστή σταματά να ανοίγει.'
-        + (names.length ? ` Κόβεται και η πρόσβαση ${names.length === 1 ? 'του γραφείου' : 'των γραφείων'} ${list}: κανένα μέλος δεν βλέπει πια τα στοιχεία σου.` : '')
-        + ' Ό,τι έχει ήδη καταχωρηθεί μένει στον λογαριασμό σου.',
+        + (names.length ? ` Κόβεται και η πρόσβαση ${names.length === 1 ? 'του γραφείου' : 'των γραφείων'} ${list}: κανένα μέλος δεν βλέπει πια τα στοιχεία του λογαριασμού.` : '')
+        + ' Ό,τι έχει ήδη καταχωρηθεί μένει στον λογαριασμό.',
       confirmLabel: 'Ανάκληση πρόσβασης', tone: 'negative',
     })) return;
     setBusy(true);
@@ -186,7 +187,7 @@ export function AccountantAccess({ userId }: { userId: string }) {
 
   return (
     <SetRow title={L ? L.title : 'Πρόσβαση λογιστή'}
-      desc={L ? L.desc : 'Ένας σύνδεσμος μόνο ανάγνωσης δίνει στον λογιστή σου την εικόνα εσόδων και δαπανών ανά χρήση. Χωρίς πελατολόγιο και χωρίς στοιχεία τρίτων.'}>
+      desc={L ? L.desc : 'Ένας σύνδεσμος μόνο ανάγνωσης δίνει στον λογιστή την εικόνα εσόδων και δαπανών ανά χρήση. Χωρίς πελατολόγιο και χωρίς στοιχεία τρίτων.'}>
       {state && (
         <div style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>
           {state}
@@ -285,9 +286,9 @@ function MarketDataSharing({ userId }: { userId: string }) {
     <SetRow title={M ? M.title : 'Συνεισφορά στα δεδομένα κοινότητας'}
       control={loaded ? <Toggle on={on} onChange={toggle} ariaLabel={M ? M.title : 'Συνεισφορά στα δεδομένα κοινότητας'} /> : null}
       desc={M ? M.desc : <>
-        Τα ακίνητά σου συμμετέχουν <strong>ανώνυμα και συγκεντρωτικά</strong> στα δεδομένα αγοράς ανά περιοχή
+        Τα ακίνητα του λογαριασμού συμμετέχουν <strong>ανώνυμα και συγκεντρωτικά</strong> στα δεδομένα αγοράς ανά περιοχή
         (διάμεση απόδοση και τιμή), ώστε κάθε ιδιοκτήτης να συγκρίνει ρεαλιστικά. Δεν κοινοποιείται ποτέ
-        μεμονωμένο ακίνητο, διεύθυνση ή στοιχείο σου· εμφανίζονται μόνο περιοχές με τουλάχιστον πέντε
+        μεμονωμένο ακίνητο, διεύθυνση ή προσωπικό στοιχείο· εμφανίζονται μόνο περιοχές με τουλάχιστον πέντε
         ακίνητα. Κλειστό εξ ορισμού.
       </>} />
   );
@@ -367,7 +368,7 @@ function DeleteAccount() {
         setBusy(false); return;
       }
     } catch {
-      setError(D ? D.offline : 'Ο λογαριασμός δεν διαγράφηκε. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.');
+      setError(D ? D.offline : 'Ο λογαριασμός δεν διαγράφηκε. Χρειάζεται σύνδεση στο διαδίκτυο και νέα προσπάθεια.');
       setBusy(false); return;
     }
     const report = (payload ?? {}) as DeleteReport;
@@ -379,7 +380,7 @@ function DeleteAccount() {
 
   return (
     <SetRow title={D ? D.title : 'Διαγραφή λογαριασμού'}
-      desc={D ? D.desc(D.files) : `Διαγράφει οριστικά τον λογαριασμό και όλα τα δεδομένα σου: ακίνητα, ενοικιαστές, πελάτες, δαπάνες, λογαριασμούς, έγγραφα και αρχεία. Η ενέργεια δεν αναιρείται. Αν θέλεις αντίγραφο, κάνε πρώτα την εξαγωγή δεδομένων παραπάνω. ${FILES_NOT_IN_EXPORT}`}>
+      desc={D ? D.desc(D.files) : `Διαγράφει οριστικά τον λογαριασμό και όλα τα δεδομένα του: ακίνητα, ενοικιαστές, πελάτες, δαπάνες, λογαριασμούς, έγγραφα και αρχεία. Η ενέργεια δεν αναιρείται. Για αντίγραφο, πρώτα η εξαγωγή δεδομένων παραπάνω. ${FILES_NOT_IN_EXPORT}`}>
       {has2fa && !leftover && (
         // Μόνο για όποιον έχει δεύτερο παράγοντα: η διαγραφή θα τον ζητήσει,
         // οπότε ας μην τον ξαφνιάσει τη στιγμή της οριστικής πράξης.
@@ -404,12 +405,12 @@ function DeleteAccount() {
         // οπότε μένει δευτερεύον. Οι τέσσερις χειριστές που έβαφαν κόκκινο σε
         // hover/focus έφυγαν: η `.po-btn` ξέρει και `:focus-visible` και αφή.
         <Btn variant="secondary" onClick={() => setOpen(true)}>
-          {D ? D.start : 'Διαγραφή του λογαριασμού μου'}
+          {D ? D.start : 'Διαγραφή λογαριασμού'}
         </Btn>
       ) : (
         <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: T.radius.inner, padding: 16 }}>
           <div style={{ fontSize: 'var(--fs-base)', color: 'var(--text-primary)', fontFamily: T.font.sans, marginBottom: 10 }}>
-            {D ? D.confirm(D.word) : <>Για επιβεβαίωση, γράψε <strong>ΔΙΑΓΡΑΦΗ</strong> στο πεδίο και πάτησε την οριστική διαγραφή.</>}
+            {D ? D.confirm(D.word) : <>Επιβεβαίωση με τη λέξη <strong>ΔΙΑΓΡΑΦΗ</strong> στο πεδίο και μετά την οριστική διαγραφή.</>}
           </div>
           <input aria-label={D ? D.confirmAria : 'Επιβεβαίωση διαγραφής'} value={confirmText} onChange={e => setConfirmText(e.target.value)} placeholder={word} autoFocus className="po-field"
             style={{ ...settingsField, maxWidth: 260, marginBottom: 12 }} />
@@ -493,7 +494,9 @@ function IdentityRow({ label, value, empty, type = 'text', placeholder, locked =
         </div>
       )}
       {msg && <div style={{ ...TT.bodySm, marginTop: 8, color: msg.ok ? 'var(--text-secondary)' : 'var(--negative)' }}>{msg.text}</div>}
-      {hint && <div style={{ ...TT.caption, marginTop: 6, paddingLeft: edit ? 0 : 32 + T.sp.lg }}>{hint}</div>}
+      {/* Η εσοχή ακολουθεί το πλάτος του εικονιδίου (--set-ico-w), ώστε η υπόδειξη να
+          ξεκινά στην ίδια άκρη με την τιμή, με ή χωρίς πλακίδιο. */}
+      {hint && <div style={{ ...TT.caption, marginTop: 6, paddingLeft: edit ? 0 : `calc(var(--set-ico-w, 32px) + ${T.sp.lg}px)` }}>{hint}</div>}
     </div>
   );
 }
@@ -529,7 +532,7 @@ function ProfileCard({ userId, email }: { userId: string; email: string }) {
     const { error } = await supabase.auth.updateUser({ email: v });
     return error
       ? { ok: false, text: X ? X.say.changeFailed : SAY.changeFailed }
-      : { ok: true, text: P ? P.emailSent : 'Σου στείλαμε σύνδεσμο επιβεβαίωσης στη νέα διεύθυνση.' };
+      : { ok: true, text: P ? P.emailSent : 'Στάλθηκε σύνδεσμος επιβεβαίωσης στη νέα διεύθυνση.' };
   };
   const saveName = async (v: string) => {
     // ΤΗ ΣΦΡΑΓΙΔΑ ΤΗ ΓΡΑΦΕΙ Η ΒΑΣΗ (20261110131000, lock_full_name_change). Ως
@@ -542,18 +545,17 @@ function ProfileCard({ userId, email }: { userId: string; email: string }) {
   };
 
   return (
-    <Card className="acc-section">
-      <SecHdr label={P ? P.title : 'Προφίλ'} />
+    <Section label={P ? P.title : 'Προφίλ'}>
       <SetList>
         <IdentityRow label={P ? P.email : 'Ηλεκτρονικό ταχυδρομείο'} value={email} empty={ABSENT}
           type="email" placeholder={P ? P.emailPh : 'ονομα@email.com'} icon={<Mail size={16} />} onSave={saveEmail} />
         <IdentityRow label={P ? P.name : 'Όνομα ή επωνυμία'} value={name} empty={ABSENT}
-          placeholder={P ? P.namePh : 'Το όνομά σου'} locked={nameLocked} icon={<UserRound size={16} />} onSave={saveName}
+          placeholder={P ? P.namePh : 'Ονοματεπώνυμο'} locked={nameLocked} icon={<UserRound size={16} />} onSave={saveName}
           hint={P ? (nameLocked ? P.nameAgain(daysLeft) : P.nameLocked) : nameLocked
             ? `Το όνομα αλλάζει μία φορά τον μήνα. Ξανά σε ${daysLeft} ${daysLeft === 1 ? 'ημέρα' : 'ημέρες'}.`
             : NAME_LOCKED_TEXT} />
       </SetList>
-    </Card>
+    </Section>
   );
 }
 
@@ -800,7 +802,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
       .filter(([, value]) => value !== '');
     if (rows.length === 0) {
       setSheetNote(E ? (sUnread ? E.data.sheetFailed : E.data.sheetEmpty) : sUnread
-        ? 'Δεν διαβάστηκαν οι ρυθμίσεις του ακινήτου, οπότε δεν ξέρουμε τι υπάρχει. Ανανέωσε τη σελίδα και δοκίμασε ξανά.'
+        ? 'Δεν διαβάστηκαν οι ρυθμίσεις του ακινήτου, οπότε δεν ξέρουμε τι υπάρχει. Χρειάζεται ανανέωση της σελίδας.'
         : 'Δεν υπάρχει καμία καταχωρημένη ρύθμιση σε αυτό το ακίνητο.');
       return;
     }
@@ -815,7 +817,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
     setExporting(true); setExportErr(''); setExportOk('');
     const res = await exportAllData();
     setExporting(false);
-    if (!res.ok) { setExportErr(E ? E.data.exportFailed : 'Δεν ήταν δυνατή η εξαγωγή αυτή τη στιγμή. Δοκίμασε ξανά.'); return; }
+    if (!res.ok) { setExportErr(E ? E.data.exportFailed : 'Η εξαγωγή δεν ήταν δυνατή. Η προσπάθεια μπορεί να επαναληφθεί.'); return; }
     // ΤΙ ΚΑΤΕΒΗΚΕ, ΜΕ ΑΡΙΘΜΟΥΣ. Ένα αρχείο που εμφανίζεται στις λήψεις χωρίς
     // καμία ένδειξη δεν επιβεβαιώνει τίποτα — και σε αίτημα φορητότητας
     // δεδομένων ο χρήστης έχει κάθε λόγο να θέλει να ξέρει ότι πήρε τα πάντα.
@@ -827,25 +829,25 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
   // χρήστης δεν ήξερε ποιο από τα δύο διαλέγει. Οι κάρτες λένε για ποιον είναι.
   // Ο υπότιτλος κάθε κάρτας («Λίγα ακίνητα») έφυγε («πιο απλό»): ο τίτλος το λέει.
   const PROFILE_OPTS: { v: ProfileType; title: string }[] = [
-    { v: 'individual', title: E ? E.plan.individual : 'Για τα δικά μου ακίνητα' },
+    { v: 'individual', title: E ? E.plan.individual : 'Για ιδιόκτητα ακίνητα' },
     { v: 'professional', title: E ? E.plan.professional : 'Για πελάτες ή χαρτοφυλάκιο' },
   ];
 
   return (
-    <div style={{ ...pageShell('form'), color: 'var(--text-primary)' }}>
+    <Paper measure="form">
 
       {/* Ο ΥΠΟΤΙΤΛΟΣ ΑΠΑΡΙΘΜΟΥΣΕ ΤΙΣ ΕΝΟΤΗΤΕΣ ΠΟΥ ΕΠΟΝΤΑΙ. «Προφίλ, συνδρομή,
           ειδοποιήσεις, ασφάλεια και τα δεδομένα σου» — και από κάτω, με τη
           σειρά: Προφίλ, Συνδρομή, Ειδοποιήσεις, Ασφάλεια, Δεδομένα. Ο ίδιος
           κατάλογος δύο φορές, σε απόσταση σαράντα εικονοστοιχείων. Ο υπότιτλος
           λέει τώρα τι ΕΙΝΑΙ η σελίδα· τι περιέχει το λένε οι κεφαλίδες της. */}
-      <PageTitle title={E ? E.title : 'Λογαριασμός'} />
+      <PaperHead title={E ? E.title : 'Λογαριασμός'} />
 
       {/* ── 1. ΠΡΟΦΙΛ ─────────────────────────────────────────────────── */}
       <ProfileCard userId={userId} email={accountEmail} />
 
       {/* ── 2. ΣΥΝΔΡΟΜΗ (hero) ────────────────────────────────────────── */}
-      <Card className="acc-section" style={{ animationDelay: '70ms' }}>
+      <Section label={E ? E.plan.label : 'Πακέτο'}>
         {/* ΤΡΕΙΣ ΛΕΞΕΙΣ ΓΙΑ ΔΥΟ ΠΡΑΓΜΑΤΑ, ΣΤΗΝ ΙΔΙΑ ΚΑΡΤΑ. Το μετάλλιο έγραφε
             «ΙΔΙΟΤΗΤΑ · Επαγγελματίας» — που είναι ο ΤΡΟΠΟΣ ΧΡΗΣΗΣ, όχι το πακέτο
             — ακριβώς δίπλα στο «Πακέτο Επαγγελματίας», που είναι το πακέτο. Δύο
@@ -918,7 +920,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
               {/* ΚΑΙ ΧΩΡΙΣ «ΧΩΡΙΣ ΗΜΕΡΟΜΗΝΙΑ ΛΗΞΗΣ». Υπόσχεση αόριστης διάρκειας
                   δίπλα σε πακέτο δεν γράφεται· όταν δεν υπάρχει ημερομηνία, η
                   πρόταση απλώς δεν λέει ημερομηνία. */}
-              {AW && E ? fillWords(AW.comp, { plan: E.plan.name(comp.plan), until: isOpenEnded(comp.until) ? '' : fillWords(AW.compUntil, { date: fd(comp.until) }) }) : <>Έχεις το «<strong style={{ color: 'var(--text-primary)' }}>{PLANS[comp.plan].name}</strong>» χωρίς χρέωση
+              {AW && E ? fillWords(AW.comp, { plan: E.plan.name(comp.plan), until: isOpenEnded(comp.until) ? '' : fillWords(AW.compUntil, { date: fd(comp.until) }) }) : <>Το «<strong style={{ color: 'var(--text-primary)' }}>{PLANS[comp.plan].name}</strong>» ισχύει χωρίς χρέωση
               {isOpenEnded(comp.until) ? null : <> έως και {fdLong(comp.until)}</>}, από το Πρόγραμμα πρόσκλησης.</>}
             </div>
           </div>
@@ -969,7 +971,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
             «Πρόωρη πρόσβαση» του πίνακα δυνατοτήτων και στους Ορους Χρήσης,
             δηλαδή εκεί που τη διαβάζει όποιος τη ζητά. */}
 
-      </Card>
+      </Section>
 
       {/* Επωνυμία αναφορών (Επαγγελματίας): δική της ενότητα, χωρίς Card-in-Card. */}
       {profileType === 'professional' && (
@@ -993,7 +995,9 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
           κινητού που δεν έχει βγει ακόμη.
           Πρώτα ό,τι ρυθμίζεται, μετά ό,τι έρχεται και ό,τι μας λες. */}
 
-      <Card className="acc-section set-group" style={{ animationDelay: '140ms', padding: 0 }}>
+      {/* Οι ενότητες ρυθμίσεων είναι ΜΙΑ λίστα γραμμών κάτω από έναν κανόνα, όχι
+          κάρτα με γέμισμα μηδέν (σύστημα «Χαρτί», 11/12/2026). */}
+      <Section label={E ? E.settingsLabel : 'Ρυθμίσεις'} className="set-group">
       {/* ── ΟΡΓΑΝΙΣΜΟΣ & ΟΜΑΔΑ (Επαγγελματίας ή μέλος ομάδας) ───────────── */}
       {(profileType === 'professional' || inOrg) && (
         <SettingsSection label="Οργανισμός και ομάδα" en={E?.sections.org[0]} icon={<Users size={16} />}>
@@ -1076,7 +1080,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
               ΜΕΣΑ, το ημερολόγιο βγάζει τις προθεσμίες ΕΞΩ, εκεί που ο
               ιδιοκτήτης κοιτάζει ήδη κάθε μέρα. */}
           <CalendarFeedRow userId={userId} />
-          <SetRow title={E ? E.data.exportAll : 'Εξαγωγή όλων των δεδομένων'} desc={E ? E.data.exportAllDesc(E.remove.files) : `Όλες οι εγγραφές σου σε ένα αρχείο JSON, για μεταφορά σε άλλη υπηρεσία. ${FILES_NOT_IN_EXPORT}`}
+          <SetRow title={E ? E.data.exportAll : 'Εξαγωγή όλων των δεδομένων'} desc={E ? E.data.exportAllDesc(E.remove.files) : `Όλες οι εγγραφές του λογαριασμού σε ένα αρχείο JSON, για μεταφορά σε άλλη υπηρεσία. ${FILES_NOT_IN_EXPORT}`}
             control={<Btn variant="secondary" onClick={exportAll} disabled={exporting}>{exporting ? (E ? E.data.exporting : 'Εξαγωγή…') : (E ? E.data.exportAllBtn : 'Εξαγωγή όλων')}</Btn>}>
             {exportErr && <div style={{ ...TT.bodySm, color: 'var(--negative)' }}>{exportErr}</div>}
             {exportOk && <div style={{ ...TT.bodySm }}>{exportOk}</div>}
@@ -1091,8 +1095,8 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
           <MarketDataSharing userId={userId} />
           {/* Η εμπιστοσύνη δεν είναι μόνο για τη σελίδα πωλήσεων: ο υπάρχων χρήστης
               πρέπει να βρίσκει με ένα κλικ πού ζουν τα δεδομένα του και ποιοι είμαστε. */}
-          <SetRow title={E ? E.data.where : 'Πού φυλάσσονται τα δεδομένα σου'}
-            desc={E ? E.data.whereDesc : 'Ποιοι είμαστε, σε ποια χώρα βρίσκονται τα δεδομένα σου, ποιος μπορεί να τα δει και τι δεν κάνουμε ποτέ μ’ αυτά.'}>
+          <SetRow title={E ? E.data.where : 'Πού φυλάσσονται τα δεδομένα'}
+            desc={E ? E.data.whereDesc : 'Ποιοι είμαστε, σε ποια χώρα βρίσκονται τα δεδομένα, ποιος μπορεί να τα δει και τι δεν κάνουμε ποτέ μ’ αυτά.'}>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <a href={E ? '/en/trust' : '/trust'} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}><Btn variant="secondary">{E ? E.data.who : 'Ποιοι είμαστε'}</Btn></a>
               <a href={E ? '/en/privacy' : '/privacy'} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}><Btn variant="ghost">{E ? E.data.privacy : 'Πολιτική απορρήτου'}</Btn></a>
@@ -1117,8 +1121,8 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
         </div>
       </SettingsSection>
 
-      </Card>
+      </Section>
 
-    </div>
+    </Paper>
   );
 }

@@ -817,6 +817,18 @@ export const MUTATIONS = {
   'js-hover': { add: 'components/__mut__.tsx', content: 'export function P() {\n  return <div onMouseEnter={() => {}} onMouseLeave={() => {}}>Α</div>\n}\n' },
   // Μισό εικονοστοιχείο εκτός κλίμακας: το παλιό μοτίβο `(\d+)\b` το διάβαζε
   // «12» και το άφηνε να περάσει. Αν ο φύλακας ξαναχάσει τα δεκαδικά, πρασινίζει.
+  // Το σύστημα «Χαρτί»: ωμό μήκος μέσα σε κανόνα `.ds-*` (το ίδιο σφάλμα που
+  // έσπασε τις οθόνες: ένας αριθμός γραμμένος δίπλα στο token).
+  'paper-tokens': { every: [
+    { file: 'app/globals.css', from: '.ds-stack { display: flex; flex-direction: column; gap: var(--ds-s2); }', to: '.ds-stack { display: flex; flex-direction: column; gap: 13px; }' },
+    { file: 'app/globals.css', from: '  --ds-fs-kpi: 40px;', to: '  --ds-fs-kpi: 41px;' },
+  ] },
+  // Νέα οθόνη στο σύστημα: ΧΩΡΙΣΤΑ ο παλιός τίτλος σελίδας και ΧΩΡΙΣΤΑ ένα ωμό
+  // μέγεθος. Κάθε κανόνας του φύλακα πρέπει να κοκκινίζει μόνος του (αξιολόγηση #753).
+  'paper-screens': { every: [
+    { add: 'components/__mut_paper__.tsx', content: "import { Paper } from '@/components/Paper'\nimport { PageTitle } from '@/components/Theme'\nexport default function MutationProbe() {\n  return <Paper><PageTitle title=\"Α\" /></Paper>\n}\n" },
+    { add: 'components/__mut_paper__.tsx', content: "import { Paper } from '@/components/Paper'\nexport default function MutationProbe() {\n  return <Paper><div style={{ fontSize: 13 }}>Β</div></Paper>\n}\n" },
+  ] },
   'type-scale': { add: 'components/__mut__.tsx', content: tsx("    <div style={{ fontSize: 12.5 }}>Κείμενο εκτός κλίμακας</div>") },
   'weight-scale': { add: 'components/__mut__.tsx', content: tsx("    <div style={{ fontWeight: 680 }}>Βάρος εκτός κλίμακας</div>") },
   'dead-exports': { add: 'lib/core/__mut__.ts', content: 'export const neverCalledByAnyone = () => 42\n' },

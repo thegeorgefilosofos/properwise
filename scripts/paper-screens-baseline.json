@@ -1,0 +1,11 @@
+{
+  "files": {
+    "app/dashboard/components/TabContacts.tsx": 58,
+    "app/dashboard/components/TabDocuments.tsx": 77,
+    "app/dashboard/components/TabInventory.tsx": 43,
+    "app/dashboard/components/TabSettings.tsx": 44,
+    "app/dashboard/components/inventory/MaintenanceTab.tsx": 11,
+    "app/dashboard/components/TabCalendar.tsx": 52
+  },
+  "σημείωση": "Ωμές τιμές στυλ (fontSize, borderRadius, padding*, margin*, gap*, height/minHeight με αριθμό, boxShadow) ανά οθόνη του συστήματος «Χαρτί». Μόνο προς τα κάτω· αρχείο εκτός λίστας έχει όριο μηδέν. Πρώτη μέτρηση 11/12/2026, μετά το πέρασμα των τεσσάρων οθονών: από 282 στο origin/main σε 233. Τα υπόλοιπα ζουν σε υπο-components (φόρμες, παράθυρα, μαζική επιλογή) που δεν άλλαξαν όψη σε αυτό το πέρασμα. Στις 11/12/2026, μετά τη συγχώνευση του #747, μπήκε και το Ημερολόγιο με τις 52 ωμές τιμές που είχε τη στιγμή της ένταξης (νέα εγγραφή, όχι αύξηση ορίου): η ατζέντα και η κεφαλίδα πέρασαν στο σύστημα, η γραμμή εργαλείων και το πλέγμα του μήνα όχι ακόμη."
+}

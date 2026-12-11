@@ -9,7 +9,8 @@ import { ensureDpa } from '@/lib/legal/dpa'
 import { alphaBucket, buildAlphaIndex, compareNames, initialsOf } from '@/lib/contacts/alpha'
 import { Phone, Mail, X, Search, Globe, FileText, Users, Building2, Trash2, UserPlus, Camera, SearchX } from 'lucide-react'
 import { DatePicker, CustomSelect, Toggle } from './UIComponents'
-import { T, PageTitle, fieldRow, SecHdr, Btn, ChipToggle, Segmented, EmptyState, fn, Skeleton, SkeletonKPIs, SelectBox, Modal, pressable, pageShell, RuntimeImg } from '@/components/Theme'
+import { Paper, PaperHead, Section } from '@/components/Paper'
+import { T, fieldRow, Btn, ChipToggle, Segmented, EmptyState, fn, Skeleton, SkeletonKPIs, SelectBox, Modal, pressable, RuntimeImg } from '@/components/Theme'
 import { showTool, SHOW_FROM } from '@/lib/ui/thresholds'
 import { ActionMenu } from '@/components/ActionMenu'
 import { notify, notifyOk, notifyError } from '@/components/Toast'
@@ -38,7 +39,7 @@ import {
 } from './contacts/modals'
 import { contactRouteGrid, ContactActionTile, ContactDossier } from './contacts/ContactDossier'
 import {
-  ContactRow, ContactList, CONTACT_ACTIONS_W, CONTACT_ROW_MIN, CompactRow, GroupDivider, AlphaRail,
+  ContactRow, ContactList, CONTACT_ACTIONS_W, CONTACT_ROW_MIN, CompactRow, AlphaRail,
 } from './contacts/ContactCard'
 import { Dictation } from '@/components/dictation/MicButton'
 import { useAppEn } from '@/lib/i18n/appEn'
@@ -114,7 +115,7 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
       if (!res.ok || data?.error) { setScanning(false); notifyError(res.status === 429 && typeof data?.error === 'string' ? data.error : (C ? C.scanningIsnTAvailable : 'Η σάρωση δεν είναι διαθέσιμη τώρα')); return }
       const text = (data.content || []).find((c: { type: string }) => c.type === 'text')?.text || '{}'
       let d: Record<string, string> = {}
-      try { d = JSON.parse(text.replace(/```json?|```/g, '').trim()) } catch { setScanning(false); notifyError((C ? C.theCardCouldnT : 'Η κάρτα δεν διαβάστηκε καθαρά. Δοκίμασε με πιο καθαρή φωτογραφία.')); return }
+      try { d = JSON.parse(text.replace(/```json?|```/g, '').trim()) } catch { setScanning(false); notifyError((C ? C.theCardCouldnT : 'Η κάρτα δεν διαβάστηκε. Χρειάζεται πιο καθαρή φωτογραφία.')); return }
       const roleVal = (d.role && ROLE_META[d.role.trim().toLowerCase()]) ? d.role.trim().toLowerCase() : inferRole([d.role, d.specialty, d.full_name].filter(Boolean).join(' ')) || 'other'
       const has = (v?: string) => (v || '').trim()
       setEditContact(null); setRoleOther('')
@@ -124,8 +125,8 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
       })
       setShowMore(!!(has(d.afm) || has(d.iban) || has(d.website) || has(d.address) || has(d.specialty)))
       setError(null); setScanning(false); setShowModal(true)
-      notify(has(d.full_name) ? (C ? C.checkTheDetailsAnd : 'Έλεγξε τα στοιχεία και αποθήκευσε') : (C ? C.fillInTheMissing : 'Συμπλήρωσε τα στοιχεία που λείπουν'), { tone: 'info' })
-    } catch { setScanning(false); notifyError((C ? C.theScanDidnT : 'Η σάρωση δεν ολοκληρώθηκε. Δοκίμασε ξανά.')) }
+      notify(has(d.full_name) ? (C ? C.checkTheDetailsAnd : 'Έλεγχος στοιχείων πριν από την αποθήκευση') : (C ? C.fillInTheMissing : 'Λείπουν στοιχεία προς συμπλήρωση'), { tone: 'info' })
+    } catch { setScanning(false); notifyError((C ? C.theScanDidnT : 'Η σάρωση δεν ολοκληρώθηκε. Η προσπάθεια μπορεί να επαναληφθεί.')) }
   }
   // ΕΔΩ ΗΤΑΝ ΔΥΟ ΔΙΑΔΡΟΜΕΣ ΕΙΣΑΓΩΓΗΣ (~60 γραμμές): αρχείο .vcf/.csv και Contacts
   // Picker του κινητού. Έφυγαν και οι δύο. Η πρώτη έσπαγε σε κάθε πραγματικό CSV
@@ -355,8 +356,17 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
             )
           })
 
+  // Η ΓΡΑΜΜΗ ΤΟΥ ΠΛΗΘΟΥΣ ΕΓΙΝΕ ΥΠΟΤΙΤΛΟΣ (σχεδιαστικό σύστημα «Χαρτί», 11/12/2026).
+  // Καθόταν μόνη της ανάμεσα στα φίλτρα και στη λίστα, 12 εικονοστοιχεία
+  // τρίτης βαθμίδας: η πληροφορία ανήκει στον τίτλο της σελίδας.
+  const countLine = !loading && contacts.length > 0
+    ? (processed.length === contacts.length
+      ? (C ? C.contactsN(fn(contacts.length), contacts.length) : `${fn(contacts.length)} ${contacts.length === 1 ? 'επαφή' : 'επαφές'}`)
+      : (C ? C.of(fn(processed.length), fn(contacts.length)) : `${fn(processed.length)} από ${fn(contacts.length)}`))
+    : undefined
+
   return (
-    <div style={pageShell('wide')}>
+    <Paper>
 
 
       <input ref={cardRef} type="file" accept="image/*,application/pdf" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) runCardScan(f); e.currentTarget.value = '' }} />
@@ -411,11 +421,11 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
       // πατήματα για την πιο απλή κίνηση της οθόνης. Τώρα, όπως στις Επαφές του
       // iPhone, ένα κύριο «Νέα επαφή» ανοίγει τη φόρμα, με τη «Σάρωση κάρτας»
       // στην κορυφή της. Το «⋯» κρατά τις εξαγωγές και την πολλαπλή επιλογή.
-      const actions = <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+      const actions = <>
           {contacts.length > 0 && <ActionMenu iconOnly label={C ? C.more : 'Περισσότερα'} items={[
             { key: 'xlsx', label: (C ? C.directoryInExcelIn : 'Κατάλογος σε Excel'), description: (C ? C.everyFieldForA : 'Όλα τα πεδία, για υπολογιστικό φύλλο.'), onClick: () => exportContactsExcel(contacts) },
             { key: 'pdf', label: (C ? C.directoryAsPdfIn : 'Κατάλογος σε PDF'), description: (C ? C.readyToPrintOr : 'Έτοιμος για εκτύπωση ή αποστολή.'), onClick: () => exportContactsPDF(contacts, branding) },
-            { key: 'vcf', label: (C ? C.contactsOnYourPhone : 'Επαφές στο κινητό'), description: (C ? C.aVcardFileFor : 'Αρχείο vCard για το τηλεφωνικό σου ευρετήριο.'), onClick: () => downloadVcf(contacts, 'epafes.vcf') },
+            { key: 'vcf', label: (C ? C.contactsOnYourPhone : 'Επαφές στο κινητό'), description: (C ? C.aVcardFileFor : 'Αρχείο vCard για το τηλεφωνικό ευρετήριο.'), onClick: () => downloadVcf(contacts, 'epafes.vcf') },
             ...(!bulkMode && showTool('bulk', processed.length)
               ? [{ key: 'bulk', label: (C ? C.selectSeveral : 'Επιλογή πολλαπλών'), onClick: () => { setBulkMode(true); setSelected(new Set()) } }]
               : []),
@@ -424,12 +434,14 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
               δρόμους της. Το κουμπί της κεφαλίδας εμφανίζεται μόλις υπάρχει
               κατάλογος, ώστε να μη στέκονται δύο γεμάτα κουμπιά για το ίδιο. */}
           {contacts.length > 0 && (
-            <Btn variant="primary" onClick={openAdd}><UserPlus size={15} />{C ? C.newContact : 'Νέα επαφή'}</Btn>
+            <Btn variant="primary" className="ds-cta" onClick={openAdd}><UserPlus size={15} />{C ? C.newContact : 'Νέα επαφή'}</Btn>
           )}
-        </div>;
+        </>;
+      // Μέσα στο Αρχείο οι Επαφές είναι ΕΝΟΤΗΤΑ της σελίδας, όχι δεύτερη σελίδα:
+      // κανόνας μελανιού, ετικέτα, ενέργειες στην ίδια γραμμή βάσης.
       return embedded
-        ? <SecHdr label={C ? C.propertyContacts : 'Επαφές του ακινήτου'} sub={C ? C.providersTechniciansBanksInsurers : 'Πάροχοι, τεχνικοί, τράπεζες, ασφαλιστές'} right={actions}/>
-        : <PageTitle title={C ? C.contacts : 'Επαφές'} right={actions}/>;
+        ? <Section label={C ? C.propertyContacts : 'Επαφές του ακινήτου'} count={countLine} aside={actions} hint={C ? C.providersTechniciansBanksInsurers : 'Πάροχοι, τεχνικοί, τράπεζες, ασφαλιστές'} />
+        : <PaperHead title={C ? C.contacts : 'Επαφές'} sub={countLine} actions={actions}/>;
       })()}
 
       {/* ══ ΤΙ ΧΡΕΙΑΖΕΤΑΙ ΠΡΟΣΟΧΗ ══════════════════════════════════════════
@@ -447,7 +459,7 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
       {/* Τα φίλτρα «Χωρίς ΑΦΜ» και «Ληγμένο ραντεβού» ζουν στη σειρά των ομάδων
           πιο κάτω: μία σειρά φίλτρων αντί για δύο (αξιολόγηση σχεδίασης 3). */}
       {!loading && needsAttention.length > 0 && groupsPresent.length < SHOW_FROM.filter && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           {attentionChips}
         </div>
       )}
@@ -459,7 +471,7 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
         const hasEmail = contacts.some(c => selected.has(c.id) && c.email)
         const none = selected.size === 0
         return (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: '11px 16px', marginBottom: T.sp.lg, flexWrap: 'wrap', boxShadow: 'var(--elev-1)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: '8px 16px', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <SelectBox checked={allOn} indeterminate={someOn} onChange={masterToggle} label={C ? C.selectAll : 'Επιλογή όλων'} />
               <span style={{ fontSize: 14, fontWeight: 600, color: none ? 'var(--text-secondary)' : 'var(--text-primary)', fontFamily: T.font.sans, whiteSpace: 'nowrap' }}>
@@ -481,17 +493,16 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
       })()}
 
       {preferred.length > 0 && (
-        <div style={{ marginBottom: T.sp.xl, padding: '16px 20px', background: 'var(--bg-surface)', borderRadius: T.radius.card, border: '1px solid var(--border-subtle)' }}>
-          <SecHdr label={C ? C.quickAccess : 'Γρήγορη πρόσβαση'} />
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <Section label={C ? C.quickAccess : 'Γρήγορη πρόσβαση'}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {preferred.map(c => {
               const meta = roleMeta(c.role)
               const overdue = c._extra?.next_appointment && isOverdue(c._extra.next_appointment)
               const GroupIcon = meta.GroupIcon || Users
               return (
-                <div key={c.id} {...pressable(() => openEdit(c))} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 16px', borderRadius: T.radius.pill, background: 'var(--bg-elevated)', border: '1px solid ' + (overdue ? 'var(--negative-border)' : 'var(--accent-border)'), cursor: 'pointer', position: 'relative', maxWidth: '100%', minWidth: 0 }}>
+                <div key={c.id} {...pressable(() => openEdit(c))} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 16px', borderRadius: T.radius.pill, background: 'transparent', border: '1px solid ' + (overdue ? 'var(--negative-border)' : 'var(--border-default)'), cursor: 'pointer', position: 'relative', maxWidth: '100%', minWidth: 0 }}>
                   {overdue && <span style={{ position: 'absolute', top: -4, right: -4, width: 12, height: 12, borderRadius: T.radius.pill, background: 'var(--negative)', border: '2px solid var(--bg-elevated)' }} />}
-                  <div style={{ width: 32, height: 32, borderRadius: T.radius.pill, background: 'var(--accent-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, color: 'var(--accent)', overflow: 'hidden', flexShrink: 0 }}>
+                  <div style={{ width: 32, height: 32, borderRadius: T.radius.pill, background: 'var(--bg-elevated)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', overflow: 'hidden', flexShrink: 0 }}>
                     {c._extra?.avatar_url ? <RuntimeImg src={c._extra.avatar_url} alt="" style={{ width: 32, height: 32, borderRadius: T.radius.pill, objectFit: 'cover' }} /> : initialsOf(c.full_name) || <GroupIcon size={14} />}
                   </div>
                   <div title={c.full_name} style={{ minWidth: 0 }}>
@@ -507,7 +518,7 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
               )
             })}
           </div>
-        </div>
+        </Section>
       )}
 
       {!loading && contacts.length > 0 && (<>
@@ -520,7 +531,7 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
           ένα ευρετήριο για τρία γράμματα δεν είναι ευρετήριο.
           Τα κατώφλια ζουν στο lib/ui/thresholds.ts, ένα για όλη την εφαρμογή. */}
       {(showTool('search', contacts.length) || showTool('sort', contacts.length)) && (
-      <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap', alignItems: 'center' }}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         {showTool('search', contacts.length) && (
         <div style={{ flex: 1, minWidth: 220, position: 'relative' }}>
           {/* Το γέμισμα κρατά το κείμενο έξω από το εικονίδιο: ξεκινά στα 13 με πλάτος 14.
@@ -562,8 +573,8 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
           λίστα — και η ετικέτα «Εμβέλεια» δίπλα τους ονομάτιζε μια επιλογή που
           δεν υπήρχε. */}
       {isPro && scopeKinds > 1 && (
-        <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap', alignItems: 'center' }}>
-          <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)' }}>{C ? C.scope : 'Εμβέλεια'}</span>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <span className="ds-label" data-muted="">{C ? C.scope : 'Εμβέλεια'}</span>
           {([
             { id: 'all' as const, label: (C ? C.all : 'Όλες'), Icon: Users },
             { id: 'portfolio' as const, label: (C ? C.wholePortfolio : 'Όλο το χαρτοφυλάκιο'), Icon: Globe },
@@ -579,30 +590,19 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
       {/* Ένα chip φίλτρου που επιλέγει τα πάντα δεν φιλτράρει τίποτα: με μία
           μόνο ομάδα, η σειρά είναι ετικέτα μεταμφιεσμένη σε χειριστήριο. */}
       {groupsPresent.length >= SHOW_FROM.filter && (
-      <div style={{ display: 'flex', gap: 8, marginBottom: T.sp.xl, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         {needsAttention.length > 0 && attentionChips}
         {groupsPresent.map(g => {
             const count = contacts.filter(c => roleMeta(c.role).groupId === g.id).length; const active = filterGroup === g.id; const GroupIcon = g.Icon
             return (
               <ChipToggle key={g.id} on={active} onClick={() => setFilterGroup(active ? 'all' : g.id)}>
-                <GroupIcon size={12} />{C ? C.groups[g.id] ?? g.label : g.label}<span style={{ background: active ? 'var(--border-raised)' : 'var(--bg-elevated)', color: active ? 'var(--text-primary)' : 'var(--text-secondary)', borderRadius: T.radius.pill, padding: '1px 7px', fontSize: 'var(--fs-xs)', fontWeight: 700 }}>{count}</span>
+                <GroupIcon size={12} />{C ? C.groups[g.id] ?? g.label : g.label}<span className="ds-count" style={{ color: active ? 'var(--text-primary)' : undefined }}>{fn(count)}</span>
               </ChipToggle>
             )
           })}
       </div>
       )}
 
-      {/* Η ΓΡΑΜΜΗ ΤΟΥ ΠΛΗΘΟΥΣ. Το δεύτερο κουμπί εξαγωγής που καθόταν εδώ έφυγε:
-          η κεφαλίδα προσφέρει ήδη Excel, PDF και vCard — τρεις μορφές, ένα
-          σημείο. Στη θέση του μπήκε η μαζική επιλογή, δηλαδή ό,τι αφορά ΑΥΤΕΣ
-          τις επαφές, δίπλα στο πλήθος τους. */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14, flexWrap: 'wrap' }}>
-        <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>
-          {processed.length === contacts.length
-            ? (C ? C.contactsN(fn(contacts.length), contacts.length) : `${fn(contacts.length)} ${contacts.length === 1 ? 'επαφή' : 'επαφές'}`)
-            : (C ? C.of(fn(processed.length), fn(contacts.length)) : `${fn(processed.length)} από ${fn(contacts.length)}`)}
-        </span>
-      </div>
       </>)}
 
       {loading ? (
@@ -626,12 +626,12 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
         <EmptyState
           icon={<Users size={20} />}
           title={C ? C.noContactsYet : 'Καμία επαφή ακόμη'}
-          hint={C ? C.aBusinessCardOr : 'Η κάρτα ή ένα τιμολόγιο του συνεργάτη διαβάζεται και συμπληρώνει τα πεδία, μαζί με το IBAN. Τίποτα δεν αποθηκεύεται πριν το ελέγξεις.'}
+          hint={C ? C.aBusinessCardOr : 'Η κάρτα ή ένα τιμολόγιο του συνεργάτη διαβάζεται και συμπληρώνει τα πεδία, μαζί με το IBAN. Τίποτα δεν αποθηκεύεται πριν από τον έλεγχο.'}
           action={<div className="route-two" style={contactRouteGrid}>
-            <ContactActionTile Icon={Camera} label={C ? C.scan : 'Σάρωσε'} sub={scanning ? (C ? C.reading : 'Ανάλυση…') : (C ? C.withTheCameraOr : 'Με την κάμερα ή από αρχείο')} onClick={() => cardRef.current?.click()} primary />
+            <ContactActionTile Icon={Camera} label={C ? C.scan : 'Σάρωση'} sub={scanning ? (C ? C.reading : 'Ανάλυση…') : (C ? C.withTheCameraOr : 'Με την κάμερα ή από αρχείο')} onClick={() => cardRef.current?.click()} primary />
             {/* «Τέσσερα πεδία» ήταν σωστό και αόριστο: τα πεδία ονομάζονται, όσα
                 χωρούν σε μία γραμμή, ώστε ο χρήστης να ξέρει τι τον περιμένει. */}
-            <ContactActionTile Icon={UserPlus} label={C ? C.enter : 'Καταχώρησε'} sub={C ? C.namePhoneAfm : 'Όνομα, τηλέφωνο, ΑΦΜ'} onClick={openAdd} />
+            <ContactActionTile Icon={UserPlus} label={C ? C.enter : 'Καταχώρηση'} sub={C ? C.namePhoneAfm : 'Όνομα, τηλέφωνο, ΑΦΜ'} onClick={openAdd} />
           </div>}
         />
       ) : processed.length === 0 ? (
@@ -658,24 +658,29 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
           </div>
         </div>
       ) : letter || sortMode === 'alpha' ? (
-        <ContactList>
-          {processed.map(c => (
-            <ContactRow key={c.id} contact={c} onOpen={() => setDetailId(c.id)} selected={selected.has(c.id)} onSelect={() => toggleSelect(c.id)} bulkMode={bulkMode} scopePortfolio={isPro && scopeIsPortfolio(c)} />
-          ))}
-        </ContactList>
+        <Section quiet={embedded}>
+          <ContactList>
+            {processed.map(c => (
+              <ContactRow key={c.id} contact={c} onOpen={() => setDetailId(c.id)} selected={selected.has(c.id)} onSelect={() => toggleSelect(c.id)} bulkMode={bulkMode} scopePortfolio={isPro && scopeIsPortfolio(c)} />
+            ))}
+          </ContactList>
+        </Section>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+        // ΚΑΘΕ ΟΜΑΔΑ ΕΙΝΑΙ ΕΝΟΤΗΤΑ ΤΗΣ ΣΕΛΙΔΑΣ (σύστημα «Χαρτί»). Ηταν ένα μπλε
+        // τετράγωνο εικονίδιο, ένας μπλε τίτλος, μια γραμμή που έσβηνε και από
+        // κάτω κάρτα με σκιά: τέσσερα μέσα για να πουν «εδώ αρχίζουν οι
+        // τεχνικοί». Τώρα ο κανόνας μελανιού και η ετικέτα με το πλήθος της.
+        <>
           {GROUPS.filter(g => groupedFiltered[g.id]?.length).map(g => (
-            <div key={g.id}>
-              <GroupDivider group={g} />
+            <Section key={g.id} quiet={embedded} label={C ? C.groups[g.id] ?? g.label : g.label} count={fn(groupedFiltered[g.id].length)}>
               <ContactList>
                 {groupedFiltered[g.id].map(c => (
                   <ContactRow key={c.id} contact={c} onOpen={() => setDetailId(c.id)} selected={selected.has(c.id)} onSelect={() => toggleSelect(c.id)} bulkMode={bulkMode} scopePortfolio={isPro && scopeIsPortfolio(c)} />
                 ))}
               </ContactList>
-            </div>
+            </Section>
           ))}
-        </div>
+        </>
       )}
 
       {/* ── Η ΣΕΙΡΑ ΤΟΥ DOM ΕΙΝΑΙ Η ΣΕΙΡΑ ΤΩΝ ΕΠΙΠΕΔΩΝ ────────────────────────
@@ -876,7 +881,7 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
               είναι ΤΡΕΙΣ (ακύρωση, ξεχωριστή εγγραφή, συγχώνευση) και ανάμεσά
               τους στέκει η καρτέλα της επαφής που βρέθηκε — χωρίς αυτήν ο
               χρήστης δεν ξέρει ΜΕ ΠΟΙΑΝ θα συγχωνεύσει. */}
-          <p style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.55 }}>{C ? C.aContactWithThe : 'Βρέθηκε επαφή με το ίδιο τηλέφωνο ή ΑΦΜ. Θέλεις να τη συγχωνεύσεις (να συμπληρωθούν τα νέα στοιχεία) ή να δημιουργήσεις ξεχωριστή εγγραφή;'}</p>
+          <p style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.55 }}>{C ? C.aContactWithThe : 'Βρέθηκε επαφή με το ίδιο τηλέφωνο ή ΑΦΜ. Συγχώνευση (συμπληρώνονται τα νέα στοιχεία) ή ξεχωριστή εγγραφή;'}</p>
           <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, padding: '12px 14px' }}>
             <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>{dup.full_name}</div>
             <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -891,6 +896,6 @@ export default function TabContacts({ propertyId, userId, embedded, profileType 
       {quickCalendar && <QuickCalendarModal contact={quickCalendar} propertyId={propertyId} userId={userId} onClose={() => setQuickCalendar(null)} onSaved={(date) => { linkAppointmentToContact(quickCalendar, date); notifyOk((C ? C.appointmentAddedAndRecorded : 'Το ραντεβού προστέθηκε, καταχωρήθηκε και στην επαφή')) }} />}
       {historyContact && <HistoryModal contact={historyContact} propertyId={propertyId} onClose={() => setHistoryContact(null)} />}
       {qrContact && <QRCodeModal contact={qrContact} onClose={() => setQrContact(null)} />}
-    </div>
+    </Paper>
   )
 }
