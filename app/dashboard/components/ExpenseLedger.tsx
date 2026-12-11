@@ -69,7 +69,7 @@ import { afmDigits, isValidAfm, parseAmount } from '@/lib/core/greek';
 import { Dictation } from '@/components/dictation/MicButton';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { inboxLinkOpen } from '@/lib/nav/inboxLink';
-import { openBillsFirst, nextUp } from '@/lib/expenses/openFirst';
+import { openBillsFirst, nextUp, nextUpTile } from '@/lib/expenses/openFirst';
 import type { ExpensesEn } from '@/lib/i18n/en/app/expenses';
 
 interface Props {
@@ -750,7 +750,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
             την επόμενη ανεξόφλητη: πάροχος, ποσό, ημερομηνία. */}
         {!loading && monthTotal <= 0 && upcoming ? (
           // ΠΡΟΒΛΕΨΗ ΔΕΝ ΛΕΓΕΤΑΙ ΣΑΝ ΓΕΓΟΝΟΣ (αξιολόγηση #748): «Αναμένεται» και «≈».
-          <Stat label={upcoming.predicted ? (E ? E.expectedStat : 'Αναμένεται') : (E ? E.nextStat : 'Επόμενη')} value={upcoming.predicted ? `≈\u00a0${fe(upcoming.amount)}` : fe(upcoming.amount)}
+          <Stat {...nextUpTile(upcoming, { next: E ? E.nextStat : 'Επόμενη', expected: E ? E.expectedStat : 'Αναμένεται' }, fe)}
             sub={`${nameIn(E, upcoming)} · ${shortDate(upcoming.date)}`} />
         ) : (
           <Stat label={E ? E.monthStat(Number(thisMonth.slice(5, 7)) - 1) : monthNom(Number(thisMonth.slice(5, 7)) - 1)} value={loading ? null : fe(monthTotal)}

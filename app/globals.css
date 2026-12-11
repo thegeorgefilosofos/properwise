@@ -8955,8 +8955,12 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 
 .acd-sec { padding-top: 6px !important; padding-bottom: 6px !important; }
 .acd-sec .po-row-btn { min-height: 48px; }
-.acd-sec-title { flex: 1; min-width: 0; font-size: var(--fs-base); font-weight: 600; line-height: 1.35; }
+.acd-sec-title { flex: 0 1 auto; min-width: 0; font-size: var(--fs-base); font-weight: 600; line-height: 1.35; }
 .acd-sec .po-disclosure-meta { font-size: 12px; }
+/* Τίτλος και πλήθος μαζί, αριστερά· το βέλος δεξιά. Ο τίτλος δεν απλώνεται
+   ως τη δεξιά άκρη, όπου κάθεται το πλωτό κουμπί της Νόας. */
+.acd-sec .po-disclosure-title, .acd-basis .po-disclosure-title { flex: 0 1 auto; }
+.acd-sec .po-disclosure-chev, .acd-basis .po-disclosure-chev { margin-left: auto; }
 .acd-sec-sub {
   font-size: var(--fs-note); color: var(--text-tertiary); line-height: 1.5;
   margin: 0 0 6px; padding-left: 30px;

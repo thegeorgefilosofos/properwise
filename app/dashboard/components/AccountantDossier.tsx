@@ -742,7 +742,7 @@ export default function AccountantDossier({
         {/* ΒΕΛΟΣ ΔΕΞΙΑ, ΟΠΩΣ ΚΑΘΕ ΑΝΟΙΓΟΚΛΕΙΣΤΟ ΤΗΣ ΚΑΡΤΕΛΑΣ (αξιολόγηση 2, Χ2). */}
         {/* ΚΛΕΙΣΤΟ, ΧΩΡΙΣ ΥΠΟΤΙΤΛΟ (αξιολόγηση «πιο απλό»): η μορφή, τα βιβλία
             και το πλήθος ακινήτων λέγονται μέσα, εκεί όπου αλλάζουν. */}
-        <Disclosure summary={D ? D.basis : 'Από τι βγαίνει αυτή η λίστα'}>
+        <Disclosure className="acd-basis" summary={D ? D.basis : 'Από τι βγαίνει αυτή η λίστα'}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div>
               <p style={{ fontSize: 'var(--fs-note)', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 8px', fontFamily: T.font.sans }}>{D ? D.form : 'Νομική μορφή'}</p>

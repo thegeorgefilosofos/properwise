@@ -155,6 +155,7 @@ export const BUDGET_EN = {
   ytd: 'Since the start of the year',
   yearPace: 'At this pace, the year ends at',
   yearForecast: 'Expected for the year',
+  yearRecorded: 'Recorded for the year',
   yearForecastInfo: 'Month by month: what was recorded; for this month and the months ahead, each contract at its monthly amount or what has already been entered, whichever is higher, plus anything entered outside a contract.',
   chart: {
     chart: (year: string) => `Expenses by month, ${year}`, expected: 'expected', target: 'Target', none: 'no expenses',

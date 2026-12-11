@@ -43,6 +43,15 @@ const monthAdd = (ym: string, n: number): string => {
 };
 
 /**
+ * Η ΜΕΡΑ ΚΟΒΕΤΑΙ ΣΤΗΝ ΤΕΛΕΥΤΑΙΑ ΤΟΥ ΜΗΝΑ: καμία 31/02. Το `typicalDay` είναι
+ * σήμερα ως 28, αλλά η ημερομηνία δεν στηρίζεται σε αυτό.
+ */
+export function dayIn(ym: string, day: number): string {
+  const last = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate();
+  return `${ym}-${String(Math.min(Math.max(1, day), last)).padStart(2, '0')}`;
+}
+
+/**
  * «ΕΠΟΜΕΝΗ» ΓΙΑ ΤΟ ΠΛΑΚΙΔΙΟ ΤΟΥ ΜΗΝΑ. Πρώτα η πιο κοντινή ανεξόφλητη που δεν
  * έληξε· αλλιώς η επόμενη αναμενόμενη πάγια χρέωση από το ιστορικό
  * (`expectedSeries`, τυπικό ποσό και τυπική μέρα). `null` όταν δεν υπάρχει.
@@ -51,12 +60,6 @@ export function nextUp(entries: readonly LedgerEntry[], today: string): NextUp |
   const bill = nextBill(entries, today);
   if (bill) return { title: bill.title, vendor: bill.vendor, category: bill.category, amount: bill.amount, date: bill.due || bill.date, predicted: false };
   const series = expectedSeries(entries, new Date(`${today}T12:00:00`));
-  // Η ΜΕΡΑ ΚΟΒΕΤΑΙ ΣΤΗΝ ΤΕΛΕΥΤΑΙΑ ΤΟΥ ΜΗΝΑ: καμία 31/02. Το `typicalDay`
-  // είναι ήδη ως 28, αλλά η ημερομηνία δεν στηρίζεται σε αυτό.
-  const dayIn = (ym: string, day: number) => {
-    const last = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate();
-    return `${ym}-${String(Math.min(Math.max(1, day), last)).padStart(2, '0')}`;
-  };
   const ahead = series.map(s => {
     let ym = monthAdd(s.lastMonth, s.everyMonths);
     let date = dayIn(ym, s.typicalDay);
@@ -64,4 +67,15 @@ export function nextUp(entries: readonly LedgerEntry[], today: string): NextUp |
     return { title: s.title, vendor: s.vendor, category: s.category, amount: s.typicalAmount, date, predicted: true };
   }).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   return ahead[0] ?? null;
+}
+
+/**
+ * ΤΟ ΠΛΑΚΙΔΙΟ ΤΗΣ «ΕΠΟΜΕΝΗΣ». Πρόβλεψη δεν λέγεται σαν γεγονός (αξιολόγηση
+ * #748): «Αναμένεται» και «≈» πριν από το ποσό· η καταχωρημένη χρέωση μένει
+ * «Επόμενη» με σκέτο ποσό.
+ */
+export function nextUpTile(up: NextUp, words: { next: string; expected: string }, money: (n: number) => string): { label: string; value: string } {
+  return up.predicted
+    ? { label: words.expected, value: `≈\u00a0${money(up.amount)}` }
+    : { label: words.next, value: money(up.amount) };
 }

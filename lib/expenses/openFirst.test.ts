@@ -2,7 +2,7 @@
 //
 // Οι Δαπάνες ανοίγουν στις «Ανοιχτές» όποτε υπάρχουν, με τις ληξιπρόθεσμες
 // πρώτες· και το πλακίδιο του μήνα, όταν ο μήνας είναι μηδέν, λέει την επόμενη.
-import { openBillsFirst, nextUp } from './openFirst';
+import { openBillsFirst, nextUp, nextUpTile, dayIn, type NextUp } from './openFirst';
 import type { LedgerEntry } from './ledger';
 
 let p = 0, f = 0;
@@ -56,6 +56,24 @@ const list = [
   const late = ['2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01'].map(m => e(`y${m}`, { paid: true, date: `${m}-${m === '2026-09' || m === '2026-11' ? '30' : '31'}`, vendor: 'Νερό', title: 'Νερό', amount: 20, category: 'Νερό' }));
   const n = nextUp(late, '2027-01-31');
   ok(n !== null && n.date === '2027-02-28', `τέλος μήνα: κόβεται στην τελευταία μέρα (${n?.date})`);
+}
+
+// Αξιολόγηση #748 (F4): η μέρα κόβεται απευθείας, όχι επειδή το ιστορικό δίνει ως 28.
+{
+  ok(dayIn('2027-02', 31) === '2027-02-28', `31 Φεβρουαρίου → 28 (${dayIn('2027-02', 31)})`);
+  ok(dayIn('2028-02', 30) === '2028-02-29', `δίσεκτο: 30 Φεβρουαρίου → 29 (${dayIn('2028-02', 30)})`);
+  ok(dayIn('2027-04', 31) === '2027-04-30', `31 Απριλίου → 30 (${dayIn('2027-04', 31)})`);
+  ok(dayIn('2027-03', 31) === '2027-03-31', 'ο Μάρτιος κρατά την 31η');
+}
+// Το πλακίδιο: πρόβλεψη με «Αναμένεται» και «≈», χρέωση με «Επόμενη» και σκέτο ποσό.
+{
+  const words = { next: 'Επόμενη', expected: 'Αναμένεται' };
+  const money = (n: number) => `${n},00€`;
+  const base: NextUp = { title: 'Νερό', vendor: 'Νερό', category: 'Νερό', amount: 20, date: '2027-02-28', predicted: true };
+  const t = nextUpTile(base, words, money);
+  ok(t.label === 'Αναμένεται' && t.value === '≈\u00a020,00€', `πρόβλεψη: «${t.label}» «${t.value}»`);
+  const b = nextUpTile({ ...base, predicted: false }, words, money);
+  ok(b.label === 'Επόμενη' && b.value === '20,00€', `χρέωση: «${b.label}» «${b.value}»`);
 }
 
 console.log(`\nexpenses/openFirst.ts — ${p} passed, ${f} failed`);

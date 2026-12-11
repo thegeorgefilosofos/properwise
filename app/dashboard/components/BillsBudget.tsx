@@ -532,6 +532,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   // Η ΧΡΟΝΙΑ ΤΟΥ ΜΗΝΑ ΠΟΥ ΒΛΕΠΕΙΣ (viewYm), ΟΧΙ ΤΟΥ ΡΟΛΟΓΙΟΥ. Στον Ιανουάριο,
   // πίσω στον Δεκέμβριο, η κάρτα λέει την περσινή χρονιά ολόκληρη.
   const yearLabel = String(viewYear);
+  const closedYear = yearLabel < _curYm.slice(0, 4);
   const viewYtd = sumCents(Object.entries(monthTotals).filter(([ym]) => ym.startsWith(`${yearLabel}-`)).map(([, v]) => v));
   const viewMonths = viewYm.slice(0, 4) === _curYm.slice(0, 4) ? monthsElapsed : 12;
   const ytdTarget = masterBudget != null ? masterBudget * viewMonths : null;
@@ -539,15 +540,23 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   const annualCard = (Object.keys(monthTotals).length > 0) && (
     <Card gap={false}>
       <SecHdr label={B ? B.annual : 'Ετήσια εικόνα'} right={<span className="bud-num" style={{ ...TT.caption }}>{yearLabel}</span>} />
-      <div className="bud-kv">
-        <span>{B ? B.ytd : 'Από την αρχή του έτους'}</span>
-        <span className="bud-num"><strong style={{ color: 'var(--text-primary)' }}>{feAuto(viewYtd)}</strong>{ytdTarget != null && <span style={{ color: 'var(--text-tertiary)' }}> / {feAuto(ytdTarget)}</span>}</span>
-      </div>
+      {/* ΔΥΟ ΑΡΙΘΜΟΙ ΔΙΠΛΑ, ΣΤΟΙΧΙΣΜΕΝΟΙ ΑΡΙΣΤΕΡΑ: ως τώρα και ως το τέλος του
+          έτους διαβάζονται μαζί· και η κάτω δεξιά γωνία μένει ελεύθερη για το
+          πλωτό κουμπί της Νόας. */}
+      <dl className="bud-annual">
+        <div>
+          <dt>{B ? B.ytd : 'Από την αρχή του έτους'}</dt>
+          <dd className="bud-num"><strong style={{ color: 'var(--text-primary)' }}>{feAuto(viewYtd)}</strong>{ytdTarget != null && <span style={{ color: 'var(--text-tertiary)' }}> / {feAuto(ytdTarget)}</span>}</dd>
+        </div>
+        <div>
+          {/* Κλειστό έτος: όλα είναι καταγραφές, όχι πρόβλεψη· χωρίς «≈». */}
+          {closedYear
+            ? <dt>{B ? B.yearRecorded : 'Καταχωρήθηκαν στο έτος'}</dt>
+            : <dt style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>{B ? B.yearForecast : 'Αναμένονται για το έτος'}<InfoDot text={B ? B.yearForecastInfo : 'Ανά μήνα: όσα καταχωρήθηκαν· στον τρέχοντα και στους επόμενους, για κάθε συμβόλαιο το μεγαλύτερο από το μηνιαίο του και όσα έχουν μπει, συν όσα έχουν μπει εκτός συμβολαίου.'} /></dt>}
+          <dd className="bud-num" style={{ color: masterBudget != null && yearEnd > yearly(masterBudget) ? 'var(--negative)' : 'var(--text-primary)', fontWeight: 600 }}>{closedYear ? '' : '≈\u00a0'}{feAuto(yearEnd)}</dd>
+        </div>
+      </dl>
       {ytdProg && <div className="bud-bar" style={{ margin: `${T.sp.sm}px 0` }} aria-hidden="true"><span style={{ width: `${ytdProg.bar}%`, background: ytdProg.over ? 'var(--negative)' : BAR_FILL }} /></div>}
-      <div className="bud-kv">
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>{B ? B.yearForecast : 'Αναμένονται για το έτος'}<InfoDot text={B ? B.yearForecastInfo : 'Ανά μήνα: όσα καταχωρήθηκαν· στον τρέχοντα και στους επόμενους, για κάθε συμβόλαιο το μεγαλύτερο από το μηνιαίο του και όσα έχουν μπει, συν όσα έχουν μπει εκτός συμβολαίου.'} /></span>
-        <span className="bud-num" style={{ color: masterBudget != null && yearEnd > yearly(masterBudget) ? 'var(--negative)' : 'var(--text-primary)', fontWeight: 600 }}>{feAuto(yearEnd)}</span>
-      </div>
       {masterBudget != null && <div className="bud-kv"><span>{B ? B.yearTarget : 'Στόχος έτους'}</span><span className="bud-num">{feAuto(yearly(masterBudget))}</span></div>}
       {yearBars.some(x => x.value > 0 || (x.expected ?? 0) > 0) && <div style={{ marginTop: T.sp.lg }}><MonthBars data={yearBars} activeYm={viewYm} target={masterBudget} words={B ? B.chart : undefined} asOf={fd(athensToday())} /></div>}
       {catYtd.length > 0 && <div style={{ marginTop: T.sp.md }}><SplitTable slices={catYtd} words={B ? B.split : undefined} /></div>}
@@ -909,6 +918,9 @@ function BudgetStyles() {
       .bud-legend[data-on] { background: var(--bg-elevated); }
       .bud-sub { margin-top: ${T.sp.md}px; padding-top: ${T.sp.sm}px; border-top: 1px solid var(--border-subtle); }
       .bud-bars:focus-visible, .bud-legend:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .bud-annual { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: ${T.sp.sm}px ${T.sp.md}px; margin: 0; padding: 4px 0; }
+      .bud-annual dt { font-size: var(--fs-note); color: var(--text-secondary); }
+      .bud-annual dd { margin: 2px 0 0; width: fit-content; max-width: 100%; font-size: var(--fs-base); }
       .bud-kv { display: flex; justify-content: space-between; align-items: baseline; gap: ${T.sp.md}px; font-size: var(--fs-note); color: var(--text-secondary); padding: 4px 0; }
       .bud-item { padding: ${T.sp.sm}px 0; }
       .bud-item-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: ${T.sp.md}px; min-height: 48px; }

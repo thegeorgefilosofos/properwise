@@ -1,6 +1,6 @@
 {
   "σημείωση": "Αθροίσματα ποσών μέσα σε οθόνες του app/dashboard, ανά αρχείο. Μόνο προς τα κάτω. Πρώτη μέτρηση 170 σε 47 αρχεία στις 05.10.2026, 165 μετά την πρώτη μεταφορά (Μία πηγή αλήθειας, lib/facts). Κάθε άθροισμα που φεύγει πηγαίνει σε συνάρτηση του lib/facts ή του lib/ με τεστ.",
-  "total": 150,
+  "total": 149,
   "files": {
     "app/dashboard/components/BillsCommon.tsx": 6,
     "app/dashboard/components/BillsGas.tsx": 1,
