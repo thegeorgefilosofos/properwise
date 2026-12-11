@@ -25,10 +25,10 @@ const TABLE = 'portal_links';
 export type Db = SupabaseClient;
 
 /** Οι στήλες που χρειάζεται κάθε οθόνη που αγγίζει την πύλη. */
-export const LINK_COLUMNS = 'token,payment_link,pin_hash,tenant_id,expires_at';
+export const LINK_COLUMNS = 'token,payment_link,pin_hash,tenant_id,expires_at,contact_shown,contact_kind,contact_value';
 
 export type LinkRow = Pick<PortalLinksRow, 'token' | 'payment_link' | 'pin_hash' | 'tenant_id'>
-  & { expires_at: string | null };
+  & { expires_at: string | null; contact_shown?: boolean | null; contact_kind?: string | null; contact_value?: string | null };
 
 /** Η διεύθυνση που δίνεται στον μισθωτή. Κενό όταν δεν υπάρχει σύνδεσμος. */
 export const portalUrl = (token: string | null | undefined): string =>
@@ -212,4 +212,30 @@ export async function writePin(
   } catch (e) {
     return { result: 'error', error: { message: e instanceof Error ? e.message : 'Σφάλμα δικτύου' } as DbError };
   }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ΤΡΟΠΟΣ ΕΠΙΚΟΙΝΩΝΙΑΣ ΣΤΗΝ ΠΥΛΗ, ΜΟΝΟ ΜΕ ΡΗΤΗ ΕΠΙΛΟΓΗ (20261211160000)
+// ─────────────────────────────────────────────────────────────────────────
+// Ο ιδιοκτήτης γράφει ΕΔΩ το τηλέφωνο ή το email που θέλει να δει ο
+// ενοικιαστής· τίποτα δεν διαβάζεται από το προφίλ του. Κλειστό, η τιμή μένει
+// για την επόμενη φορά και η `get_portal_data` δεν τη στέλνει καθόλου.
+// ═══════════════════════════════════════════════════════════════════════════
+
+export type ContactKind = 'phone' | 'email';
+export interface ContactChoice { shown: boolean; kind: ContactKind; value: string }
+
+/** Ίδιο όριο με το `portal_links_contact_value_len` της βάσης. */
+export const CONTACT_MAX = 120;
+
+export async function saveContact(
+  db: Db, propertyId: string, userId: string, c: ContactChoice,
+): Promise<{ error: DbError | null }> {
+  const value = c.value.trim();
+  if (value.length > CONTACT_MAX) return { error: { message: `Έως ${CONTACT_MAX} χαρακτήρες.` } as DbError };
+  if (c.shown && !value) return { error: { message: 'Για να φαίνεται στην πύλη χρειάζεται τηλέφωνο ή email.' } as DbError };
+  const { error } = await db.from(TABLE)
+    .update({ contact_shown: c.shown, contact_kind: c.kind, contact_value: value || null })
+    .eq('property_id', propertyId).eq('user_id', userId);
+  return { error };
 }

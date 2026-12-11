@@ -269,6 +269,7 @@ export const TENANTS_EN = {
     idScan: 'Scanned ID card or passport',
     idScanHint: 'PDF or image',
     returnDate: 'Return date',
+    returnAmount: 'Returned amount',
     parkingIncluded: 'Included in the rent',
     parkingExtra: 'Charged separately',
     parkingPrice: 'Monthly price',

@@ -115,6 +115,52 @@ export const PORTAL_EN = {
   months: [...MONTHS_EN] as string[],
 };
 
+/** Η πύλη, φάση 2 (app/portal/[token]/PortalRecords.tsx): ίδια κλειδιά με το PORTAL_RECORDS_EL. */
+export const PORTAL_RECORDS_EN = {
+  paidTitle: 'Payments',
+  paidEmpty: 'No paid instalments yet.',
+  receipt: 'Receipt',
+  receiptFailed: 'The receipt wasn’t created. Try again in a moment.',
+  requestsTitle: 'Requests',
+  stepReceived: 'Received',
+  stepInProgress: 'In progress',
+  stepDone: 'Done',
+  statusNew: 'New',
+  statusInProgress: 'In progress',
+  statusDone: 'Done',
+  docsTitle: 'Documents',
+  docOpen: 'Download',
+  docFailed: 'The document didn’t open. Try again in a moment.',
+  docGone: 'This document is no longer shared.',
+  docLimit: 'Too many downloads in the last hour. Try again later.',
+  docUnnamed: 'Document',
+  messagesTitle: 'From the owner',
+  notice: 'Notice',
+  depositStatus: 'Deposit status',
+  depositHeld: 'Held',
+  depositReturned: 'Returned',
+  depositReturn: 'Returned amount',
+  depositWithheld: 'Withheld',
+  contact: 'Contact',
+  contactPhone: 'Phone',
+  contactEmail: 'Email',
+};
+
+/** Η απόδειξη πληρωμής στα αγγλικά (lib/portal/records.ts, RECEIPT_EL). */
+export const PORTAL_RECEIPT_EN = {
+  docType: 'Rent payment receipt',
+  title: 'Rent payment receipt',
+  statement: 'The owner recorded this instalment as paid.',
+  period: 'Period',
+  amount: 'Amount',
+  paidOn: 'Payment date',
+  method: 'Method',
+  tenant: 'Tenant',
+  property: 'Property',
+  disclaimer: 'This receipt is generated from the owner’s records in PROPERWISE. It is not a tax document.',
+  months: [...MONTHS_EN] as string[],
+};
+
 /** Τα στοιχεία διαμονής του επισκέπτη (app/checkin/[token]). */
 export const CHECKIN_EN = {
   title: 'Guest details',
@@ -247,6 +293,6 @@ export const OFFLINE_EN = {
  * σελίδας στον πάροχο (app/RecipientCopy.tsx). Μόνο κείμενο και πίνακες.
  */
 export const RECIPIENT_COPY_EN = {
-  link: LINK_EN, portal: PORTAL_EN, checkin: CHECKIN_EN,
+  link: LINK_EN, portal: PORTAL_EN, records: PORTAL_RECORDS_EN, receipt: PORTAL_RECEIPT_EN, checkin: CHECKIN_EN,
   unsub: UNSUB_EN, confirm: CONFIRM_EMAIL_EN, verify: VERIFY_EN,
 };

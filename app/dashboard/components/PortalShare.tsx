@@ -22,6 +22,7 @@ import { photosKey, signMaintenancePhotos } from '@/lib/maintenance/photos';
 import { useLoad } from '@/app/hooks/useLoad';
 import { Toggle } from './UIComponents';
 import { confirmDialog } from '@/components/confirmBus';
+import PortalOwnerTools from './PortalOwnerTools';
 
 interface Req { id: string; title: string; description: string | null; contact: string | null; status: string; created_at: string; photos?: string[] | null; }
 
@@ -92,6 +93,8 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
   const [linkErr, setLinkErr] = useState('');
   /** Πότε λήγει ο σύνδεσμος. `null` σε παλιές γραμμές χωρίς λήξη. */
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
+  /** Ο τρόπος επικοινωνίας της πύλης (20261211160000): εξ ορισμού κλειστός. */
+  const [contact, setContact] = useState<{ shown: boolean; kind: portalStore.ContactKind; value: string }>({ shown: false, kind: 'phone', value: '' });
 
   const load = useCallback(async () => {
     // «ΔΕΝ ΕΧΕΙΣ ΠΥΛΗ» ΕΝΩ ΕΧΕΙ. Το `error` πεταγόταν κι η άδεια γραμμή έβγαζε
@@ -105,6 +108,7 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
     setPayLink(row?.payment_link || '');
     setPinSet(!!row?.pin_hash);
     setLinkTenant(row?.tenant_id || null);
+    setContact({ shown: !!row?.contact_shown, kind: row?.contact_kind === 'email' ? 'email' : 'phone', value: row?.contact_value || '' });
     // ══ Η ΛΗΞΗ ΚΥΛΑΕΙ ΟΣΟ Η ΜΙΣΘΩΣΗ ΕΙΝΑΙ ΖΩΝΤΑΝΗ ═══════════════════════════
     // Ο σύνδεσμος γεννιέται με 365 ημέρες ζωής κι καμία διαδρομή δεν τον
     // ανανέωνε. Η ελληνική μίσθωση κατοικίας είναι τριετής κατ' ελάχιστο: στον
@@ -491,6 +495,13 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
                   </div>
                 )}
               </div>
+
+              {/* Φάση 2: μήνυμα, κοινοποίηση εγγράφων, επικοινωνία. Για τον ενοικιαστή
+                  του συνδέσμου· με σύνδεσμο προηγούμενου ενοικιαστή, πρώτα νέος σύνδεσμος. */}
+              {!staleLink && (linkTenant || tenant?.id) && (
+                <PortalOwnerTools key={`${token}-${linkTenant || tenant?.id}`} propertyId={propertyId} userId={userId}
+                  tenantId={(linkTenant || tenant?.id) as string} contact={contact} />
+              )}
 
               <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)', marginBottom: 8 }}>Αιτήματα{reqsErr ? '' : ` (${pending.length} εκκρεμή)`}</div>
               {/* ΜΙΑ ΦΟΡΑ ΠΑΝΩ ΑΠΟ ΤΗ ΛΙΣΤΑ, ΟΧΙ ΜΙΑ ΑΝΑ ΑΙΤΗΜΑ: η υπογραφή γίνεται

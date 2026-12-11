@@ -44,6 +44,22 @@ ok('η διαδρομή δεν υπογράφει μόνη της, χωρίς τ
 ok('δεν είναι αρχείο πελάτη', !/^\s*['"]use client['"]/m.test(ROUTE.slice(0, 400)))
 ok('ο guard-api-auth αναγνωρίζει την πύλη ως ταυτότητα', GUARD.includes("needle: 'grantPortalUpload('"))
 
+// ── 1β. Η ΛΗΨΗ ΕΓΓΡΑΦΟΥ (20261211160000): ΙΔΙΑ ΣΕΙΡΑ, ΑΝΑΓΝΩΣΗ 60″ ────────
+{
+  const iFileAsk = ROUTE.indexOf('readFileAsk(')
+  const iFileGrant = ROUTE.indexOf('grantPortalFile(')
+  ok('διαβάζει το σώμα της λήψης με το readFileAsk', iFileAsk >= 0)
+  ok('ζητά άδεια λήψης με το grantPortalFile', iFileGrant >= 0)
+  ok('προέλευση πριν από το σώμα της λήψης', iOrigin < iFileAsk)
+  ok('σώμα της λήψης πριν το κλειδί υπηρεσίας', iFileAsk < iKey)
+  ok('το κλειδί υπηρεσίας πριν την άδεια λήψης', iKey < iFileGrant)
+  ok('η διαδρομή δεν υπογράφει ανάγνωση μόνη της', !ROUTE.includes('createSignedUrl'))
+  ok('καμία αποθήκευση και κανένα ευρετήριο στην απάντηση', /'Cache-Control': 'no-store'/.test(ROUTE) && /'X-Robots-Tag': 'noindex/.test(ROUTE))
+  const RECORDS = (() => { try { return readFileSync(join(ROOT, 'app', 'portal', '[token]', 'PortalRecords.tsx'), 'utf8') } catch { return '' } })()
+  ok('η πύλη ζητά το έγγραφο από τη διαδρομή, με κουπόνι και κωδικό', /fetch\('\/api\/portal\/upload-url'/.test(RECORDS) && /op: 'file', token, pin, doc/.test(RECORDS))
+  ok('η σελίδα δίνει στα στοιχεία τον κωδικό που δέχτηκε η βάση', /<PortalRecords[\s\S]{0,400}pin=\{okPin\}/.test(PAGE))
+}
+
 // ── 2. Η ΣΕΛΙΔΑ: ΚΑΜΙΑ ΑΠΕΥΘΕΙΑΣ ΕΓΓΡΑΦΗ ΣΤΟ BUCKET ───────────────────────
 ok('η σελίδα δεν ανεβάζει πια απευθείας στο bucket', !/\.upload\(/.test(PAGE))
 ok('ζητά άδεια από τη διαδρομή', PAGE.includes("fetch('/api/portal/upload-url'"))

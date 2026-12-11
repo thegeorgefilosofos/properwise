@@ -251,3 +251,24 @@ export function remove(db: Db, id: string) {
 export function removeMany(db: Db, ids: string[]) {
   return db.from(TABLE).delete().in('id', ids);
 }
+
+// ── ΚΟΙΝΟΠΟΙΗΣΗ ΣΤΟΝ ΕΝΟΙΚΙΑΣΤΗ (20261211160000) ───────────────────────────
+// Κενό σημαίνει «δεν κοινοποιείται» και είναι η προεπιλογή. Η κοινοποίηση
+// δένεται σε ΑΝΘΡΩΠΟ: ο επόμενος ενοικιαστής δεν βλέπει τα χαρτιά του
+// προηγούμενου. Η βάση δέχεται μόνο ενοικιαστή του ίδιου ακινήτου.
+
+/** Οι στήλες της λίστας κοινοποίησης· χωρίς διαδρομή αρχείου. */
+export const SHARE_COLUMNS = 'id,title,file_name,category,kind,doc_date,created_at,shared_tenant_id';
+
+/** Τα έγγραφα (όχι φωτογραφίες) του ακινήτου, με την κοινοποίησή τους. Με το σφάλμα ορατό. */
+export function forSharing<T>(db: Db, propertyId: string, userId: string) {
+  return read<T>(db.from(TABLE).select(SHARE_COLUMNS).eq('property_id', propertyId).eq('user_id', userId)
+    .neq('kind', 'photo').order('created_at', { ascending: false }));
+}
+
+export function setShared(
+  db: Db, docId: string, propertyId: string, userId: string, tenantId: string | null,
+): PromiseLike<{ error: DbError | null }> {
+  return db.from(TABLE).update({ shared_tenant_id: tenantId })
+    .eq('id', docId).eq('property_id', propertyId).eq('user_id', userId);
+}

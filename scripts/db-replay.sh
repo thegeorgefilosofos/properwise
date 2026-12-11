@@ -307,6 +307,15 @@ if ! rbout=$($PSQL -d posdb -f "$ROOT/scripts/db/rent-bank-probe.sql" 2>&1); the
   exit 1
 fi
 probes=$((probes + $(echo "$rbout" | grep -c 'probe:' || true)))
+# Πύλη ενοικιαστή, φάση 2 (20261211160000): λάθος, ανακλημένο ή ληγμένο κουπόνι
+# τίποτα, ο Α δεν βλέπει τον Β, έγγραφο χωρίς κοινοποίηση αόρατο, επικοινωνία
+# μόνο με ρητό άνοιγμα, φωτογραφίες του παλιού κουπονιού στον ιδιοκτήτη (F1).
+if ! p2out=$($PSQL -d posdb -f "$ROOT/scripts/db/portal-phase2-probe.sql" 2>&1); then
+  echo "🔴 Η πύλη ενοικιαστή δεν κρατά την απομόνωση:"
+  echo "$p2out" | grep -m3 -E 'ERROR|ΔΙΑΡΡΟΗ|ΑΝΟΙΧΤΗ ΠΟΡΤΑ|ΓΚΠΔ|F1' | sed 's/^/    /'
+  exit 1
+fi
+probes=$((probes + $(echo "$p2out" | grep -c 'probe:' || true)))
 # myDATA από τον ίδιο τον ιδιοκτήτη (20261207100000), στην ίδια βάση.
 if ! msout=$($PSQL -d posdb -f "$ROOT/scripts/db/mydata-self-probe.sql" 2>&1); then
   echo "🔴 Η σύνδεση myDATA του ίδιου δεν κρατά όσα υπόσχεται:"

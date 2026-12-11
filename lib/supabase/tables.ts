@@ -34,6 +34,8 @@ export interface AccountantClientsRow {
   linked_at: string;
   active: boolean;
   claimed_token: string | null;
+  firm_id: string | null;
+  access_level: string | null;
 }
 
 export interface AccountantDossierRow {
@@ -76,6 +78,8 @@ export interface AccountantLinksRow {
   active: boolean | null;
   created_at: string | null;
   expires_at: string | null;
+  rotated_at: string | null;
+  rotated_reason: string | null;
 }
 
 export interface AccountantPacksRow {
@@ -119,6 +123,14 @@ export interface AiBudgetRow {
   month: string | null;
   free_count: number;
   updated_at: string;
+}
+
+export interface AiRequestRateRow {
+  user_id: string | null;
+  minute_bucket: string;
+  minute_count: number;
+  day: string;
+  day_count: number;
 }
 
 export interface AiUsageRow {
@@ -603,6 +615,11 @@ export interface EmailOutboxRow {
   sent_at: string | null;
   channel: string | null;
   created_at: string;
+  request_id: number | null;
+  dispatched_at: string | null;
+  idem_gen: number | null;
+  idem_since: string | null;
+  idem_uncertain: boolean | null;
 }
 
 export interface EmailRecipientsRow {
@@ -702,6 +719,98 @@ export interface FeedbackCampaignWinnersRow {
   campaign_id: string;
   user_id: string | null;
   drawn_at: string;
+}
+
+export interface FeedbackPrizeOffersRow {
+  id: string | null;
+  campaign_id: string;
+  user_id: string;
+  token_hash: string;
+  drawn_at: string;
+  expires_at: string;
+  status: string;
+  accepted_at: string | null;
+  accepted_via: string | null;
+  adult_confirmed_at: string | null;
+}
+
+export interface FirmAccessLogRow {
+  id: string | null;
+  firm_id: string | null;
+  user_id: string | null;
+  owner_id: string;
+  action: string;
+  at: string;
+  member_id: string | null;
+  firm_name: string | null;
+  member_name: string | null;
+}
+
+export interface FirmClientAssigneesRow {
+  firm_id: string;
+  owner_id: string;
+  user_id: string;
+  assigned_by: string | null;
+  assigned_at: string;
+}
+
+export interface FirmMembersRow {
+  id: string | null;
+  firm_id: string;
+  user_id: string | null;
+  email: string;
+  role: string;
+  status: string;
+  invited_by: string | null;
+  invited_at: string;
+  joined_at: string | null;
+  removed_at: string | null;
+  firm_only: boolean;
+  terms_version: string | null;
+  terms_accepted_at: string | null;
+}
+
+export interface FirmRecordLogRow {
+  id: string | null;
+  firm_id: string | null;
+  member_id: string | null;
+  owner_id: string;
+  property_id: string | null;
+  kind: string;
+  table_name: string;
+  row_id: string;
+  action: string;
+  at: string;
+  undone_at: string | null;
+  firm_name: string | null;
+  member_name: string | null;
+  label: string | null;
+  fields: string[] | null;
+}
+
+export interface FirmRecordUndoRow {
+  log_id: string | null;
+  owner_id: string;
+  table_name: string;
+  row_id: string;
+  before: Json | null;
+  after: Json | null;
+  at: string;
+}
+
+export interface FirmsRow {
+  id: string | null;
+  name: string;
+  afm: string | null;
+  kind: string;
+  phone: string | null;
+  address: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+  terms_version: string | null;
+  terms_accepted_at: string | null;
+  terms_accepted_by: string | null;
 }
 
 export interface GuestCheckinsRow {
@@ -920,6 +1029,25 @@ export interface JobLeasesRow {
   taken_at: string;
 }
 
+export interface LandlordSurveyRow {
+  id: string | null;
+  created_at: string;
+  segment: string;
+  profile: string;
+  last_task: string;
+  friction: string | null;
+  story: string | null;
+  tools: string[] | null;
+  hours: string | null;
+  spend: string | null;
+  wtp: string | null;
+  code_hash: string;
+  redeemed_at: string | null;
+  case: string | null;
+  then: string | null;
+  else: string;
+}
+
 export interface LoanProgramsRow {
   program_id: string;
   name: string;
@@ -985,6 +1113,7 @@ export interface MaintenanceRequestsRow {
   photos: Json | null;
   assignee_name: string | null;
   assignee_contact: string | null;
+  in_progress_at: string | null;
 }
 
 export interface MaintenanceTasksRow {
@@ -1021,6 +1150,9 @@ export interface MobileWaitlistRow {
   email: string | null;
   created_at: string;
   notified_at: string | null;
+  notifying_at: string | null;
+  fail_count: number | null;
+  failed_at: string | null;
 }
 
 export interface MyaadeImportsRow {
@@ -1036,15 +1168,131 @@ export interface MyaadeImportsRow {
   undone_at: string | null;
 }
 
+export interface MydataAccessLogRow {
+  id: number | null;
+  at: string;
+  client_id: string | null;
+  accountant_id: string | null;
+  actor_id: string | null;
+  afm: string | null;
+  action: string;
+  n: number | null;
+  detail: string | null;
+}
+
+export interface MydataAfmConfirmationsRow {
+  accountant_id: string;
+  client_id: string;
+  afm: string;
+  confirmed_at: string;
+}
+
+export interface MydataConnectionsRow {
+  accountant_id: string | null;
+  aade_user_id: string | null;
+  has_key: boolean;
+  status: string;
+  last_sync_at: string | null;
+  last_sync_new: number;
+  last_error_code: string | null;
+  lease_id: string | null;
+  lease_at: string | null;
+  lease_kind: string | null;
+  lease_actor: string | null;
+  lease_parser: string | null;
+  last_manual_at: string | null;
+  created_at: string;
+  updated_at: string;
+  joint_version: string | null;
+  joint_at: string | null;
+  last_partial: boolean | null;
+  lease_client: string | null;
+}
+
+export interface MydataConsentsRow {
+  id: string | null;
+  client_id: string;
+  accountant_id: string | null;
+  afm: string;
+  window_from: string;
+  granted_at: string;
+  revoked_at: string | null;
+  revoke_reason: string | null;
+  last_mark: number;
+  resume: Json | null;
+  status: string;
+  last_sync_at: string | null;
+  last_new: number;
+  last_error_code: string | null;
+  failures: number;
+  next_retry_at: string | null;
+  paused_at: string | null;
+  quarantine_at: string | null;
+  parser_version: string | null;
+  not_property: number | null;
+  consent_text_version: string | null;
+  consent_text_hash: string | null;
+  health_consent: boolean | null;
+  last_manual_at: string | null;
+  self: boolean | null;
+}
+
+export interface MydataDocsRow {
+  id: string | null;
+  consent_id: string;
+  client_id: string;
+  client_afm: string;
+  mark: number;
+  counterpart_afm: string | null;
+  counterpart_name: string | null;
+  doc_type: string | null;
+  series: string | null;
+  aa: string | null;
+  issue_date: string | null;
+  title: string | null;
+  net_cents: number | null;
+  vat_cents: number | null;
+  gross_cents: number | null;
+  is_credit: boolean;
+  status: string;
+  cancellation_mark: number | null;
+  expense_id: string | null;
+  needs_attention: string | null;
+  fetched_at: string;
+  decided_at: string | null;
+  tier: string | null;
+  category: string | null;
+  review_reasons: string[] | null;
+  filed_by: string | null;
+  prev_expense_id: string | null;
+  correlated_mark: number | null;
+  correlated_doc_id: string | null;
+}
+
+export interface MydataIgnoredProvidersRow {
+  client_id: string;
+  counterpart_afm: string;
+  created_at: string;
+}
+
+export interface MydataQuarantineRow {
+  id: number | null;
+  consent_id: string;
+  client_id: string;
+  client_afm: string;
+  mark: number | null;
+  reason: string;
+  seen_at: string;
+}
+
 export interface NotificationLogRow {
   id: string;
   user_id: string;
   event_id: string | null;
   reminder_type: string;
   sent_at: string | null;
-  /** Η δόση ενοικίου μιας όχλησης (20261110131500). Κενό για ημερολόγιο και μηνιαία. */
-  rent_payment_id: string | null;
   created_at: string | null;
+  rent_payment_id: string | null;
 }
 
 export interface NotificationPreferencesRow {
@@ -1114,6 +1362,19 @@ export interface PortalLinksRow {
   payment_link: string | null;
   expires_at: string | null;
   tenant_id: string | null;
+  contact_shown: boolean | null;
+  contact_kind: string | null;
+  contact_value: string | null;
+}
+
+export interface PortalMessagesRow {
+  id: string | null;
+  user_id: string;
+  property_id: string;
+  tenant_id: string;
+  kind: string;
+  body: string;
+  created_at: string;
 }
 
 export interface PortalPinAttemptsRow {
@@ -1121,6 +1382,13 @@ export interface PortalPinAttemptsRow {
   token: string;
   attempted_at: string;
   success: boolean;
+}
+
+export interface PortalTokenHistoryRow {
+  token: string;
+  user_id: string;
+  property_id: string;
+  retired_at: string;
 }
 
 export interface PricingSettingsRow {
@@ -1181,6 +1449,7 @@ export interface PropertyDocumentsRow {
   period_to: string | null;
   issue_date: string | null;
   statement_total: boolean | null;
+  shared_tenant_id: string | null;
 }
 
 export interface PropertyPlanRow {
@@ -1267,6 +1536,12 @@ export interface ReferralsRow {
   activated_at: string | null;
 }
 
+export interface ReleaseWavesRow {
+  feature: string;
+  wave: string;
+  started_at: string;
+}
+
 export interface ReminderDismissalsRow {
   user_id: string;
   kind: string;
@@ -1287,7 +1562,7 @@ export interface ReminderPayTokensRow {
 }
 
 export interface RentBankMatchesRow {
-  id: string;
+  id: string | null;
   user_id: string;
   rent_payment_id: string;
   booked_on: string;
@@ -1335,7 +1610,7 @@ export interface RentConfigRow {
 }
 
 export interface RentPayeeRow {
-  user_id: string;
+  user_id: string | null;
   iban: string;
   beneficiary: string;
   updated_at: string;
@@ -1403,7 +1678,7 @@ export interface SignupFunnelRow {
   in_app: boolean;
   mobile: boolean;
   n: number;
-  entry: string;
+  entry: string | null;
 }
 
 export interface StayListingLinksRow {
@@ -1429,6 +1704,31 @@ export interface SupportAckLogRow {
   last_ack_at: string;
   ack_count: string;
   created_at: string;
+}
+
+export interface SupportInboxRow {
+  id: string | null;
+  provider_id: string;
+  user_id: string | null;
+  kept_for: string | null;
+  from_email: string;
+  subject: string | null;
+  kind: string;
+  plan_rank: number;
+  priority_claimed: boolean;
+  sender_verified: boolean;
+  forward_state: string;
+  forwarded_at: string | null;
+  forward_subject: string | null;
+  reply_to: string | null;
+  forward_attempts: number;
+  forward_gen: number;
+  forward_uncertain: boolean;
+  next_attempt_at: string;
+  forward_claimed_at: string | null;
+  forward_error: string | null;
+  dedupe_key: string | null;
+  received_at: string;
 }
 
 export interface TenantCommLogRow {
@@ -1560,6 +1860,7 @@ export interface TenantsRow {
   pending_rent: number | null;
   pending_rent_from: string | null;
   aade_lease_decl_ref: string | null;
+  deposit_return_amount: number | null;
 }
 
 export interface UserFeedbackRow {
@@ -1632,122 +1933,6 @@ export interface WithdrawalRequestsRow {
 }
 
 /** Όνομα πίνακα → τύπος γραμμής, για γενικούς βοηθούς. */
-export interface MydataAccessLogRow {
-  id: number | null;
-  at: string;
-  client_id: string | null;
-  accountant_id: string | null;
-  actor_id: string | null;
-  afm: string | null;
-  action: string;
-  n: number | null;
-  detail: string | null;
-}
-
-export interface MydataAfmConfirmationsRow {
-  accountant_id: string;
-  client_id: string;
-  afm: string;
-  confirmed_at: string;
-}
-
-export interface MydataConnectionsRow {
-  accountant_id: string | null;
-  aade_user_id: string | null;
-  has_key: boolean;
-  status: string;
-  last_sync_at: string | null;
-  last_sync_new: number;
-  last_error_code: string | null;
-  lease_id: string | null;
-  lease_at: string | null;
-  lease_kind: string | null;
-  lease_actor: string | null;
-  lease_parser: string | null;
-  last_manual_at: string | null;
-  created_at: string;
-  updated_at: string;
-  joint_version: string | null;
-  joint_at: string | null;
-  last_partial: boolean | null;
-  lease_client: string | null;
-}
-
-export interface MydataConsentsRow {
-  id: string | null;
-  client_id: string;
-  accountant_id: string | null;
-  afm: string;
-  window_from: string;
-  granted_at: string;
-  revoked_at: string | null;
-  revoke_reason: string | null;
-  last_mark: number;
-  resume: Json | null;
-  status: string;
-  last_sync_at: string | null;
-  last_new: number;
-  last_error_code: string | null;
-  failures: number;
-  next_retry_at: string | null;
-  paused_at: string | null;
-  quarantine_at: string | null;
-  parser_version: string | null;
-  not_property: number | null;
-  consent_text_version: string | null;
-  consent_text_hash: string | null;
-  health_consent: boolean | null;
-  last_manual_at: string | null;
-}
-
-export interface MydataDocsRow {
-  id: string | null;
-  consent_id: string;
-  client_id: string;
-  client_afm: string;
-  mark: number;
-  counterpart_afm: string | null;
-  counterpart_name: string | null;
-  doc_type: string | null;
-  series: string | null;
-  aa: string | null;
-  issue_date: string | null;
-  title: string | null;
-  net_cents: number | null;
-  vat_cents: number | null;
-  gross_cents: number | null;
-  is_credit: boolean;
-  status: string;
-  cancellation_mark: number | null;
-  expense_id: string | null;
-  needs_attention: string | null;
-  fetched_at: string;
-  decided_at: string | null;
-  tier: string | null;
-  category: string | null;
-  review_reasons: string[] | null;
-  filed_by: string | null;
-  prev_expense_id: string | null;
-  correlated_mark: number | null;
-  correlated_doc_id: string | null;
-}
-
-export interface MydataIgnoredProvidersRow {
-  client_id: string;
-  counterpart_afm: string;
-  created_at: string;
-}
-
-export interface MydataQuarantineRow {
-  id: number | null;
-  consent_id: string;
-  client_id: string;
-  client_afm: string;
-  mark: number | null;
-  reason: string;
-  seen_at: string;
-}
-
 export interface Tables {
   account_deletion_incidents: AccountDeletionIncidentsRow;
   accountant_clients: AccountantClientsRow;
@@ -1760,6 +1945,7 @@ export interface Tables {
   accountant_requests: AccountantRequestsRow;
   activity_log: ActivityLogRow;
   ai_budget: AiBudgetRow;
+  ai_request_rate: AiRequestRateRow;
   ai_usage: AiUsageRow;
   ai_usage_requests: AiUsageRequestsRow;
   airbnb_bookings: AirbnbBookingsRow;
@@ -1794,6 +1980,13 @@ export interface Tables {
   energy_tariffs: EnergyTariffsRow;
   expenses: ExpensesRow;
   feedback_campaign_winners: FeedbackCampaignWinnersRow;
+  feedback_prize_offers: FeedbackPrizeOffersRow;
+  firm_access_log: FirmAccessLogRow;
+  firm_client_assignees: FirmClientAssigneesRow;
+  firm_members: FirmMembersRow;
+  firm_record_log: FirmRecordLogRow;
+  firm_record_undo: FirmRecordUndoRow;
+  firms: FirmsRow;
   guest_checkins: GuestCheckinsRow;
   health_checks: HealthChecksRow;
   ical_feeds: IcalFeedsRow;
@@ -1808,6 +2001,7 @@ export interface Tables {
   invoices: InvoicesRow;
   issued_documents: IssuedDocumentsRow;
   job_leases: JobLeasesRow;
+  landlord_survey: LandlordSurveyRow;
   loan_programs: LoanProgramsRow;
   loans: LoansRow;
   maintenance_requests: MaintenanceRequestsRow;
@@ -1828,7 +2022,9 @@ export interface Tables {
   organization_members: OrganizationMembersRow;
   organizations: OrganizationsRow;
   portal_links: PortalLinksRow;
+  portal_messages: PortalMessagesRow;
   portal_pin_attempts: PortalPinAttemptsRow;
+  portal_token_history: PortalTokenHistoryRow;
   pricing_settings: PricingSettingsRow;
   product_events: ProductEventsRow;
   product_updates: ProductUpdatesRow;
@@ -1842,6 +2038,7 @@ export interface Tables {
   referral_partners: ReferralPartnersRow;
   referral_rewards: ReferralRewardsRow;
   referrals: ReferralsRow;
+  release_waves: ReleaseWavesRow;
   reminder_dismissals: ReminderDismissalsRow;
   reminder_pay_tokens: ReminderPayTokensRow;
   rent_bank_matches: RentBankMatchesRow;
@@ -1856,6 +2053,7 @@ export interface Tables {
   stay_listing_links: StayListingLinksRow;
   storage_purge_queue: StoragePurgeQueueRow;
   support_ack_log: SupportAckLogRow;
+  support_inbox: SupportInboxRow;
   tenant_comm_log: TenantCommLogRow;
   tenant_damages: TenantDamagesRow;
   tenants: TenantsRow;

@@ -513,7 +513,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
       lease_type:t.lease_type||'annual',lease_category:t.lease_category||'',lease_start:t.lease_start?.split('T')[0]||'',lease_end:t.lease_end?.split('T')[0]||'',custom_lease_days:t.custom_lease_days||365,
       monthly_rent:n(t.monthly_rent),payment_frequency:t.payment_frequency||'monthly',rent_due_day:String(Math.min(Math.max(1,t.rent_due_day||1),28)),rent_iban:t.rent_iban||'',e_payment:t.e_payment??true,
       furnishing:(t.furnishing as Furnishing)||'',
-      deposit_amount:n(t.deposit_amount),deposit_method:t.deposit_method||'',deposit_paid_on:t.deposit_paid_on?.split('T')[0]||'',deposit_returned:t.deposit_returned||false,deposit_return_date:t.deposit_return_date?.split('T')[0]||'',
+      deposit_amount:n(t.deposit_amount),deposit_method:t.deposit_method||'',deposit_paid_on:t.deposit_paid_on?.split('T')[0]||'',deposit_returned:t.deposit_returned||false,deposit_return_date:t.deposit_return_date?.split('T')[0]||'',deposit_return_amount:n(t.deposit_return_amount??null),
       // Οι παλιές στήλες `streaming`/`cleaning` διαβάζονται και γίνονται γραμμές.
       services:serviceLinesFrom(t.streaming,t.cleaning),
       parking_included:t.parking_included||false,parking_extra:t.parking_extra||false,parking_extra_price:n(t.parking_extra_price),
@@ -583,7 +583,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
       lease_type:form.lease_type||null,lease_category:form.lease_category||null,lease_start:form.lease_start||null,lease_end:form.lease_end||null,custom_lease_days:form.custom_lease_days||null,
       monthly_rent:n(form.monthly_rent),payment_frequency:form.payment_frequency||null,rent_due_day:dueDay,rent_iban:form.rent_iban?.trim()||null,
       furnishing:form.furnishing||null,
-      deposit_amount:n(form.deposit_amount),deposit_method:form.deposit_method||null,deposit_paid_on:form.deposit_paid_on||null,deposit_returned:form.deposit_returned,deposit_return_date:form.deposit_return_date||null,
+      deposit_amount:n(form.deposit_amount),deposit_method:form.deposit_method||null,deposit_paid_on:form.deposit_paid_on||null,deposit_returned:form.deposit_returned,deposit_return_date:form.deposit_return_date||null,deposit_return_amount:form.deposit_returned?n(form.deposit_return_amount):null,
       e_payment:form.e_payment,streaming:svcLines,cleaning:null,extra_perks:form.extra_perks||null,
       parking_included:form.parking_included,parking_extra:form.parking_extra,parking_extra_price:n(form.parking_extra_price),
       lease_doc_external_url:form.lease_doc_external_url||null,
@@ -1328,7 +1328,9 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
                     </div>
                     {more('tenant.deposit_returned')&&form.deposit_returned&&(
                       <div className="form-row form-row-3" style={{ marginBottom:14 }}>
-                        <DatePicker label={E?E.form.returnDate:'Ημερομηνία επιστροφής'} placeholder={E?E.choose:undefined} value={form.deposit_return_date} onChange={v=>sf('deposit_return_date',v)}/>
+                        <DatePicker label={E?E.form.returnDate:'Επιστροφή'} placeholder={E?E.choose:undefined} value={form.deposit_return_date} onChange={v=>sf('deposit_return_date',v)}/>
+                        {/* Πόσα επιστράφηκαν: η πύλη δείχνει το ποσό και την παρακράτηση (20261211160000). */}
+                        <NumberInput label={E?E.form.returnAmount:'Ποσό'} value={form.deposit_return_amount} onChange={v=>sf('deposit_return_amount',v)} suffix="€"/>
                       </div>
                     )}
 

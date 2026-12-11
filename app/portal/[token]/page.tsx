@@ -35,6 +35,9 @@ import { PHOTO_TYPES } from '@/lib/portal/uploadSlot';
 import { rentRf } from '@/lib/rent/reference';
 import PayRent from './PayRent';
 import { athensToday } from '@/lib/core/time';
+import { grDate } from '@/lib/core/format';
+import { readRecords, type PortalRecords } from '@/lib/portal/records';
+import { PaidHistory, RequestStatus, SharedDocs, OwnerMessages, leaseExtraRows } from './PortalRecords';
 
 interface DueItem { id: string; year: number; month: number; amount: number; due_date: string | null; declared: boolean }
 
@@ -95,6 +98,28 @@ const STYLES = `
 .tp-foot { text-align: center; font-size: 12px; color: var(--text-tertiary); margin-top: 28px; }
 .tp-foot a { color: var(--text-secondary); text-decoration: underline; }
 .tp-state { max-width: 440px; margin: 32px auto 0; text-align: center; }
+.tp-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.tp-list { list-style: none; margin: 0; padding: 0; }
+.tp-list > li { padding: 14px 0; border-top: 1px solid var(--border-subtle); }
+.tp-list > li:first-child { border-top: none; padding-top: 0; }
+.tp-list > li:last-child { padding-bottom: 0; }
+.tp-item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 12px; }
+.tp-item:has(.tp-item-icon) { grid-template-columns: 18px minmax(0, 1fr) auto; }
+.tp-item-icon { color: var(--text-tertiary); }
+.tp-item-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tp-item-title { font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.tp-item-meta { font-size: 12px; line-height: 1.4; color: var(--text-secondary); overflow-wrap: anywhere; }
+.tp-item-amount { font-size: 15px; font-weight: 600; text-align: right; white-space: nowrap; }
+.tp-req-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
+.tp-steps { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tp-step { display: flex; flex-direction: column; gap: 2px; padding-top: 8px; border-top: 2px solid var(--border-subtle); min-width: 0; }
+.tp-step.is-on { border-top-color: var(--accent); }
+.tp-step-label { font-size: 12px; font-weight: 600; color: var(--text-tertiary); overflow-wrap: anywhere; }
+.tp-step.is-on .tp-step-label { color: var(--text-primary); }
+.tp-step-date { font-size: 12px; color: var(--text-secondary); }
+.tp-msg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 22px; }
+.tp-msg-body { margin: 6px 0 0; font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tp-link { color: var(--text-primary); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
 .tp-state h2 { margin: 0 0 6px; font-size: 18px; font-weight: 600; letter-spacing: -0.015em; }
 @media (min-width: 960px) {
   .tp-wrap { max-width: 1040px; padding: 0 24px; }
@@ -124,6 +149,8 @@ export default function TenantPortal() {
       : o === 'pin' ? E.writePin : o === 'locked' ? E.writeLocked : o === 'rate_limited' ? limitEn : refusedEn;
 
   const [data, setData] = useState<PortalData | null>(null);
+  /** Φάση 2 (20261211160000): πληρωμές, βλάβες, έγγραφα, εγγύηση, μηνύματα, επικοινωνία. */
+  const [rec, setRec] = useState<PortalRecords>(() => readRecords(null));
   // ═══ Η ΑΠΟΤΥΧΙΑ ΔΙΚΤΥΟΥ ΔΕΝ ΕΙΝΑΙ ΑΚΥΡΟΣ ΣΥΝΔΕΣΜΟΣ ══════════════════════════
   // Τρεις καταστάσεις, τρία διαφορετικά πράγματα: άκυρο κουπόνι, κλειδωμένο με
   // PIN, «δεν φτάσαμε ως τον διακομιστή». Μόνο η πρώτη ζητά νέο σύνδεσμο: ο
@@ -172,6 +199,7 @@ export default function TenantPortal() {
       payment_link: typeof r.payment_link === 'string' ? r.payment_link : null,
       payee: r.payee && typeof r.payee === 'object' ? r.payee : null,
     });
+    setRec(readRecords(raw));
   };
 
   const [tries, setTries] = useState(0);
@@ -456,6 +484,7 @@ export default function TenantPortal() {
             fact(E ? E.leaseEnd : 'Λήξη', data.tenant.lease_end, day),
             fact(E ? E.deposit : 'Εγγύηση', data.tenant.deposit, money),
           ].filter((r): r is [string, string] => r !== null);
+          const extra = leaseExtraRows({ deposit: rec.deposit, contact: rec.contact, en: R?.records, money, short: grDate });
 
           return (
             <>
@@ -477,6 +506,7 @@ export default function TenantPortal() {
                     Το ποσό, ο τρόπος πληρωμής και οι μήνες με τη δήλωση από κάτω,
                     η σειρά με την οποία γίνονται. Ο λογαριασμός μένει και όταν δεν
                     οφείλεται τίποτα, για πάγια εντολή. */}
+                <div className="tp-main">
                 <section data-section="money" className="tp-card" aria-labelledby="portal-due">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
                     <h3 id="portal-due" className="tp-k" style={{ margin: 0, fontWeight: 500 }}>{E ? E.due : 'Οφειλή'}</h3>
@@ -555,7 +585,14 @@ export default function TenantPortal() {
                   )}
                 </section>
 
+                {/* ═══ Ο,ΤΙ ΠΛΗΡΩΘΗΚΕ, ΚΑΤΩ ΑΠΟ Ο,ΤΙ ΧΡΩΣΤΙΕΤΑΙ ══════════════════ */}
+                <PaidHistory paid={rec.paid} en={R?.records} receiptWords={R?.receipt} money={money} short={grDate} monthOf={monthOf}
+                  receiptCtx={{ propertyName: data.property.name, address: data.property.address, tenantName: data.tenant.name }} />
+                </div>
+
                 <div className="tp-side">
+                  {/* Τα μηνύματα του ιδιοκτήτη πρώτα στη στήλη: μπορεί να λένε κάτι που αλλάζει τη μέρα. */}
+                  <OwnerMessages messages={rec.messages} en={R?.records} short={grDate} />
                   {/* ΚΛΕΙΣΤΗ ΦΟΡΜΑ, ΜΙΑ ΓΡΑΜΜΗ. Ανοίγει από τη γραμμή της ή από το
                       «Αναφορά βλάβης» κάτω από τον τίτλο. */}
                   <section data-section="request" className="tp-card" ref={requestRef} id="portal-request" style={{ scrollMarginTop: 16 }}>
@@ -624,15 +661,21 @@ export default function TenantPortal() {
                     </Disclosure>
                   </section>
 
+                  <RequestStatus requests={rec.requests} en={R?.records} short={grDate} />
+                  <SharedDocs documents={rec.documents} token={token} pin={okPin} en={R?.records} short={grDate} />
+
                   {/* ═══ Η ΜΙΣΘΩΣΗ, ΓΙΑ ΑΝΑΦΟΡΑ ════════════════════════════════════
                       Τελευταία, γιατί δεν ζητά καμία κίνηση. Οι γραμμές χωρίς τιμή
                       δεν γράφονται. */}
                   <section data-section="lease" className="tp-card" aria-labelledby="portal-lease">
                     <h2 id="portal-lease" className="tp-cap">{E ? E.lease : 'Μίσθωση'}</h2>
-                    {rows.length > 0 ? (
+                    {rows.length + extra.length > 0 ? (
                       <dl style={{ margin: 0 }}>
                         {rows.map(([k, v]) => (
                           <div key={k} className="tp-row"><dt className="tp-k">{k}</dt><dd className="tp-v" style={{ margin: 0 }}>{v}</dd></div>
+                        ))}
+                        {extra.map(x => (
+                          <div key={x.key} className="tp-row"><dt className="tp-k">{x.k}</dt><dd className="tp-v" style={{ margin: 0 }}>{x.v}</dd></div>
                         ))}
                       </dl>
                     ) : (

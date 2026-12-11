@@ -1163,7 +1163,7 @@ export function DepositView({ tenant, payments, damages, onReturned }:{ tenant:T
         {!tenant.deposit_returned&&deposit>0&&(
           <div style={{ marginTop:14 }}>
             <Btn variant="secondary" field
-              onClick={async()=>{await sv('Η επιστροφή εγγύησης δεν καταχωρήθηκε','depositNotRecorded', tenantStore.update(supabase,tenant.id,{deposit_returned:true,deposit_return_date:todayISO()}));onReturned();}}>
+              onClick={async()=>{await sv('Η επιστροφή εγγύησης δεν καταχωρήθηκε','depositNotRecorded', tenantStore.update(supabase,tenant.id,{deposit_returned:true,deposit_return_date:todayISO(),deposit_return_amount:deposit}));onReturned();}}>
               {W.markReturned}
             </Btn>
           </div>
@@ -1197,7 +1197,7 @@ export function DepositView({ tenant, payments, damages, onReturned }:{ tenant:T
         {!tenant.deposit_returned&&deposit>0&&(
           <div style={{ marginTop:14 }}>
             <Btn variant="secondary" field
-              onClick={async()=>{await sv('Η επιστροφή εγγύησης δεν καταχωρήθηκε','depositNotRecorded', tenantStore.update(supabase,tenant.id,{deposit_returned:true,deposit_return_date:todayISO()}));onReturned();}}>
+              onClick={async()=>{await sv('Η επιστροφή εγγύησης δεν καταχωρήθηκε','depositNotRecorded', tenantStore.update(supabase,tenant.id,{deposit_returned:true,deposit_return_date:todayISO(),deposit_return_amount:deposit}));onReturned();}}>
               Σήμανση ως επιστραμμένη
             </Btn>
           </div>
