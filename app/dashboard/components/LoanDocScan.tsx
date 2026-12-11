@@ -162,8 +162,14 @@ export function ScanUploadRow({ title, description, note, action, icon, scanning
             στη λάθος μεριά της στρογγυλοποίησης. */}
         {/* Το `lineHeight: undefined` σβήνει το 1,50 που φέρνει το `TT.bodySm`
             μέσα από το spread· αλλιώς το ενσωματωμένο στυλ νικά την κλάση. */}
-        <p className="po-prose po-just" style={{ ...TT.bodySm, lineHeight: undefined, color: 'var(--text-tertiary)' }}>{hy(<>{description}</>)}</p>
-        {note && <p style={{ ...TT.caption, color: 'var(--text-tertiary)', marginTop: 6 }}>{note}</p>}
+        {/* ΜΕΤΡΟ 72 ΧΑΡΑΚΤΗΡΩΝ (έλεγχος στοίχισης X-1, 11/12/2026): στα 1024 η
+            περιγραφή έφτανε τους 107 και η λεζάντα τους 105. Το όριο στο
+            περιτύλιγμα, με το μέγεθος του κάθε κειμένου ώστε το `ch` να μετρά
+            τα δικά του γράμματα· στην παράγραφο το σβήνει ο στοιχειοθέτης. */}
+        <div style={{ maxWidth: '72ch', fontSize: TT.bodySm.fontSize }}>
+          <p className="po-prose po-just" style={{ ...TT.bodySm, lineHeight: undefined, color: 'var(--text-tertiary)' }}>{hy(<>{description}</>)}</p>
+        </div>
+        {note && <div style={{ maxWidth: '72ch', fontSize: TT.caption.fontSize }}><p style={{ ...TT.caption, color: 'var(--text-tertiary)', marginTop: 6 }}>{note}</p></div>}
       </div>
       {/* size="lg" γιατί το ύψος ήταν καρφωμένο στο T.h.lg δίπλα στην περιγραφή. */}
       {/* Δευτερεύον: η σάρωση είναι εργαλείο δίπλα στην ανάλυση, όχι η ενέργεια της οθόνης. */}

@@ -69,8 +69,11 @@ export function SavedLoans({ savedLoans, exportSavedLoans, deleteLoan }: Pick<Lo
           { k:(LN ? LN.weightedRate : 'Σταθμισμένο επιτόκιο'), v:fmtPct(blended) },
           { k:(LN ? LN.interestLeft : 'Τόκοι που μένουν'), v:fmtEur(totalInterest) },
         ]
+        // ΙΔΙΟ ΓΕΜΙΣΜΑ ΜΕ ΤΙΣ ΚΑΡΤΕΣ ΤΩΝ ΔΑΝΕΙΩΝ (έλεγχος στοίχισης X-5, 11/12/2026):
+        // στον υπολογιστή το σύνολο είχε 24 και οι κάρτες από κάτω 16, οπότε το
+        // κείμενο ξεκινούσε 25 και 17 από την άκρη. Τώρα 16 σε κάθε πλάτος.
         return (
-          <div className="loan-sum" style={{borderRadius: T.radius.card}}>
+          <div className="loan-sum" style={{borderRadius: T.radius.card, padding: T.sp.lg}}>
             {/* «2 δάνεια» γραφόταν και στη γραμμή από πάνω, δίπλα στην εξαγωγή.
                 Ο τίτλος της σύνοψης δεν χρειάζεται να το ξαναπεί. */}
             <p className="loan-sum-label">{LN ? LN.totalBalance : 'Συνολικό υπόλοιπο'}</p>

@@ -43,8 +43,13 @@ export function AmortLens({ LA, totalInt, amortChart }: {
             υποχωρεί όταν δεν υπάρχει — το ίδιο ιδίωμα με τις άλλες σειρές. */}
         <div style={{flex:1,minWidth:'min(100%, 260px)'}}>
           <AmortArea data={amortChart.map(d=>({year:d.year,cap:d.Κεφάλαιο,int:d.Τόκοι}))} fmt={fmtEur}/>
+          {/* ΜΕΤΡΟ 72 ΧΑΡΑΚΤΗΡΩΝ (έλεγχος στοίχισης X-1, 11/12/2026): το όριο στο
+              περιτύλιγμα, με το μέγεθος του κειμένου· στην παράγραφο το σβήνει
+              ο στοιχειοθέτης (`data-ts`, globals.css). */}
+          <div style={{maxWidth:'72ch',fontSize: 'var(--fs-xs)'}}>
           <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginTop:6,lineHeight:1.5,fontFamily: T.font.sans}}>
             {LN ? LN.eachColumnIsThe : 'Κάθε στήλη είναι η ετήσια δόση. Στην αρχή πληρώνεις κυρίως τόκους· σταδιακά υπερισχύει το κεφάλαιο. Η διακεκομμένη γραμμή δείχνει το έτος όπου το κεφάλαιο ξεπερνά τους τόκους.'}</p>
+          </div>
         </div>
       </div>
     </Section>

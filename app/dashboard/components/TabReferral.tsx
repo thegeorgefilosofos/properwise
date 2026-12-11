@@ -239,10 +239,14 @@ function Milestone({ title, icon, count, target, unit, kind, rewardTitle, reward
     const dleft = daysLeftInMonth();
     return (
       <div className="ref-lift" style={{ ...card, padding: PAD, position: 'relative', overflow: 'visible', ...(pr.reached ? { borderColor: 'color-mix(in srgb, var(--positive) 38%, var(--border-raised))', background: 'linear-gradient(180deg, color-mix(in srgb, var(--positive) 8%, var(--surface-raised)), var(--surface-raised) 62%)' } : {}) }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12, minHeight: 22 }}>
+        {/* ΣΤΗ ΓΡΑΜΜΗ ΒΑΣΗΣ (έλεγχος στοίχισης X-5, 11/12/2026). Με κέντρο, ο
+            τίτλος των 14 και ο αριθμός των 22 απείχαν ως 11,5 εικονοστοιχεία στη
+            γραμμή βάσης, όταν ο τίτλος έπιανε δύο σειρές. Το εικονίδιο μένει στο
+            κέντρο της ετικέτας του· τη γραμμή βάσης τη δίνει η ετικέτα. */}
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 12, minHeight: 22 }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
             <Ic d={icon} s={16} c="var(--text-secondary)" />
-            <span style={{ ...TT.label }}>{title}</span>
+            <span style={{ ...TT.label, alignSelf: 'baseline' }}>{title}</span>
           </span>
           <span className={pr.reached ? undefined : 'ref-kpi-hover'} style={{ ...TT.kpi, flexShrink: 0, color: pr.reached ? 'var(--positive)' : undefined }}><Num value={pr.count} /><span style={{ ...TT.caption, fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>/{target}{unit ? ` ${unit}` : ''}</span></span>
         </div>

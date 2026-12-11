@@ -173,7 +173,13 @@ export function SourcesCard() {
               εικονοστοιχεία μέσα σε κάρτα 1.358, δηλαδή 860 κενά δεξιά του.
               Το `fineprint` το αφήνει να πιάσει ολόκληρο το μέτρο της
               κάρτας, σε μία στήλη, όπως κάθε άλλο κείμενο της οθόνης. */}
-          <p className="fineprint" style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', margin: 0, fontFamily: SANS }}>{RO ? <>{RO.marketGreek} <span lang="el">{MARKET_DISCLAIMER}</span></> : MARKET_DISCLAIMER}</p>
+          {/* ΜΕΤΡΟ 72 ΧΑΡΑΚΤΗΡΩΝ (έλεγχος στοίχισης X-1, 11/12/2026): στα 1024 η γραμμή
+            έφτανε τους 166 χαρακτήρες. Το όριο μπαίνει στο περιτύλιγμα, με το μέγεθος του
+            κειμένου ώστε το `ch` να μετρά τα δικά του γράμματα· στην ίδια την
+            παράγραφο το σβήνει ο στοιχειοθέτης (`data-ts`, globals.css). */}
+          <div style={{ maxWidth: '72ch', fontSize: 'var(--fs-xs)' }}>
+            <p className="fineprint" style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', margin: 0, fontFamily: SANS }}>{RO ? <>{RO.marketGreek} <span lang="el">{MARKET_DISCLAIMER}</span></> : MARKET_DISCLAIMER}</p>
+          </div>
           {/* Μία σειρά. Το `flexWrap` μένει ως δίχτυ για πολύ στενή οθόνη ή
               για τη ρύθμιση «μεγαλύτερο κείμενο» — δεν είναι η κανονική
               κατάσταση, είναι η υποχώρηση. */}

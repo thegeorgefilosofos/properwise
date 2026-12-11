@@ -81,7 +81,11 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
       <h1 className="sr-only">{navLabel('loan')}</h1>
 
       {/* Header — compact, premium, ήσυχο */}
-      <div style={{...cardStyle,padding:'13px 18px',display:'flex',alignItems:'center',gap:T.sp.lg,flexWrap:'wrap'}}>
+      {/* ΣΤΗ ΓΡΑΜΜΗ ΒΑΣΗΣ, ΜΕ ΓΕΜΙΣΜΑ 12/16 (έλεγχος στοίχισης X-5, 11/12/2026).
+          Με κέντρο, ο τίτλος των 16 και η λωρίδα των επιτοκίων των 13 κάθονταν
+          7 εικονοστοιχεία ψηλότερα ο ένας από τον άλλον στα 1024 και στα 1440·
+          το 13/18 ήταν το μόνο γέμισμα της οθόνης εκτός κλίμακας. */}
+      <div style={{...cardStyle,padding:`${T.sp.md}px ${T.sp.lg}px`,display:'flex',alignItems:'baseline',gap:T.sp.lg,flexWrap:'wrap'}}>
         <div style={{minWidth:0}}>
           <p style={{fontSize:16,color:'var(--text-primary)',fontWeight:700,fontFamily: T.font.sans,letterSpacing:'-0.02em'}}>{LN ? LN.mortgage : 'Στεγαστικό δάνειο'}</p>
           <p className="po-subline" style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily: T.font.sans}}>{LN ? LN.greekMarketEcbAnd : 'Ελληνική αγορά · δεδομένα ΕΚΤ και Τράπεζας Ελλάδος'}</p>

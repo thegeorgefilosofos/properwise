@@ -280,7 +280,9 @@ export default function RentBankPanel({ title = 'Ενοίκιο: πληρωμή 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ ...body, color: 'var(--text-secondary)' }}>Ο ενοικιαστής βλέπει πού να πληρώσει όταν οριστεί ο λογαριασμός σου.</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            <Btn variant="primary" onClick={startEdit}>Όρισε λογαριασμό είσπραξης</Btn>
+            {/* Δευτερεύον (έλεγχος στοίχισης B4, 11/12/2026): η οθόνη των Ενοικιαστών
+                έχει ήδη ένα γεμάτο μπλε κουμπί, το «Νέος ενοικιαστής». */}
+            <Btn variant="secondary" onClick={startEdit}>Όρισε λογαριασμό είσπραξης</Btn>
             {upload('secondary')}
           </div>
         </div>

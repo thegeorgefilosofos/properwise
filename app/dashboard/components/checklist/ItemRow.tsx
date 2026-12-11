@@ -131,7 +131,11 @@ export function ItemRow({ item, allItems, onToggle, onEdit, onDelete, onAddToCal
         {priShowDot(item.priority) && !(overdue && !done) && <span title={(K ? K.priority3 : 'Προτεραιότητα: ') + L.pri(getPri(item.priority))} style={{ width: 7, height: 7, borderRadius: T.radius.pill, background: item.priority === 'critical' ? priDotColor(item.priority) : 'transparent', border: item.priority === 'critical' ? 'none' : '1.5px solid var(--text-tertiary)', boxSizing: 'border-box', flexShrink: 0 }} />}
         {/* Η ΔΙΑΓΡΑΦΗ ΛΕΕΙ «ΕΓΙΝΕ», ΟΧΙ Η ΔΙΑΦΑΝΕΙΑ. Με 0,6 πάνω στο δευτερεύον
             γκρι η αντίθεση έπεφτε στο 3,85:1, κάτω από το 4,5 του WCAG AA. */}
-        <span style={{ fontSize: 14, fontWeight: 500, color: done || blocked ? 'var(--text-secondary)' : 'var(--text-primary)', textDecoration: done ? 'line-through' : 'none', fontFamily: T.font.sans, transition: 'color 0.3s ease' }} className="po-elide">
+        {/* ΔΥΟ ΓΡΑΜΜΕΣ ΑΝΤΙ ΓΙΑ ΑΠΟΣΙΩΠΗΤΙΚΑ (έλεγχος στοίχισης G-5, 11/12/2026).
+            Στα 360 το «Καθαρισμός μετά την αποχώρηση» ζητούσε 230 και έπαιρνε 228:
+            δύο εικονοστοιχεία έκοβαν την τελευταία λέξη. Ο τίτλος τυλίγει σε
+            δεύτερη σειρά και κόβεται μόνο από την τρίτη και μετά. */}
+        <span style={{ fontSize: 14, fontWeight: 500, color: done || blocked ? 'var(--text-secondary)' : 'var(--text-primary)', textDecoration: done ? 'line-through' : 'none', fontFamily: T.font.sans, transition: 'color 0.3s ease', minWidth: 0, overflow: 'hidden', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflowWrap: 'break-word' }}>
           {item.description}
         </span>
         {item.due_date && (

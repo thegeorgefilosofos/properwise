@@ -110,6 +110,13 @@ const CAL_CELL_MIN = 44   // το δάπεδο αφής του κελιού, α�
 const CAL_GAP = 4         // το κενό ανάμεσα στα κελιά
 const CAL_PAD = 16        // το γέμισμα της κάρτας, ανά πλευρά
 const CAL_MONTH_MIN = 7 * CAL_CELL_MIN + 6 * CAL_GAP + 2 * CAL_PAD
+// ═══ ΚΑΙ ΣΤΟ ΣΤΕΝΟ ΤΗΛΕΦΩΝΟ ΤΟ ΟΡΙΟ ΥΠΟΧΩΡΕΙ (έλεγχος στοίχισης, 11/12/2026) ═══
+// Στα 360 η στήλη της καρτέλας είναι 336 και η κάρτα του μήνα ζητούσε 364:
+// έβγαινε 16 εικονοστοιχεία έξω από την οθόνη και η Κυριακή κοβόταν. Το
+// δάπεδο γράφεται πια `min(100%, 364px)` και κάτω από τα 380 η κάρτα κρατά
+// γέμισμα 8 χωρίς κενό ανάμεσα στα κελιά: 7 × 44 + 2 × 8 = 324, μέσα στα 336.
+const CAL_PAD_NARROW = 8
+const CAL_NARROW_MAX = 380
 const todayIso = () => athensToday();
 // Η βάση του φόρου και η τεκμαρτή έκπτωση, από τη σταθερά που τις υπολογίζει.
 const DEDUCTION_PCT = fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100);
@@ -668,11 +675,18 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
      «120,00€» δύο φορές στην ίδια κάρτα.
 
      Μένει η αφαίρεση και μόνο: τι φεύγει και τι απομένει, δύο φορές. */
-  const priceLine = (date: string, price: number, end?: string) => {
+  /* ΚΑΙ ΣΤΗΝ ΚΑΡΤΑ ΤΟΥ ΚΕΝΟΥ Η ΤΙΜΗ ΑΝΟΙΓΕΙ ΤΗ ΣΤΗΛΗ (έλεγχος στοίχισης, 11/12/2026).
+     Η προτεινόμενη τιμή καθόταν στο τέλος της πρότασης με τις νύχτες και την
+     εποχή, όπου η αναδίπλωση την άφηνε όπου έπεφτε: στα 390 τελείωνε 21
+     εικονοστοιχεία πριν από τα ποσά της στήλης από κάτω της. Τώρα είναι η
+     πρώτη γραμμή της ίδιας στήλης και η πρόταση λέει μόνο νύχτες και εποχή.
+     Στη λεπτομέρεια ημέρας η τιμή γράφεται ήδη από πάνω, οπότε εκεί δεν μπαίνει. */
+  const priceLine = (date: string, price: number, end?: string, showPrice = false) => {
     const b = guestPriceBreakdown(date, price, { sqm: propertySqm ?? null, isHouse, platformFeeRate: feeRate });
     const change = levyChange(date, end);
     const after = change ? guestPriceBreakdown(change.date, price, { sqm: propertySqm ?? null, isHouse, platformFeeRate: feeRate }) : null;
     const steps: MoneyStep[] = [
+      ...(showPrice ? [{ key: 'price', label: (R ? `${R.suggestedPrice3}${R.night2}` : 'Προτεινόμενη τιμή/νύχτα'), amount: price, kind: 'in' as const }] : []),
       { key: 'levy', label: (R ? R.climateResilienceLevy : 'Τέλος ανθεκτικότητας'), amount: b.climateLevy, kind: 'out' },
       { key: 'gross', label: (R ? R.declarableGross : 'Δηλωτέο ακαθάριστο'), amount: b.declarableGross, kind: 'total' },
     ];
@@ -857,7 +871,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
                           {g.hard && <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 500, color: 'var(--text-tertiary)' }}>{R ? R.hardGap : 'δύσκολο κενό'}</span>}
                           {g.soon && <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 500, color: 'var(--text-tertiary)' }}>{R ? R.soon : 'άμεσα'}</span>}
                         </div>
-                        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4 }}>{g.nights} {g.nights === 1 ? (R ? R.night : 'νύχτα') : (R ? R.nights : 'νύχτες')} · {seasonPhrase(g.season)}{R ? R.suggestedPrice : ' · προτεινόμενη τιμή '}<strong className="po-fig" data-tone="accent" style={{ fontFamily: T.font.num }}>{fe(g.fillPrice)}</strong>{R ? R.night2 : '/νύχτα'}</div>
+                        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4 }}>{g.nights} {g.nights === 1 ? (R ? R.night : 'νύχτα') : (R ? R.nights : 'νύχτες')} · {seasonPhrase(g.season)}</div>
                       </div>
                       {/* ΤΑ ΔΥΟ ΚΟΥΜΠΙΑ ΤΥΛΙΓΟΝΤΑΙ ΜΕΤΑΞΥ ΤΟΥΣ. Με `flexShrink: 0`
                           και χωρίς άδεια αναδίπλωσης, το ζευγάρι ήταν ένα
@@ -873,7 +887,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
                     </div>
                     {/* Και εδώ, όχι μόνο στη λεπτομέρεια ημέρας: η τιμή προσφοράς
                         είναι ακριβώς η στιγμή που ο χρήστης υπολογίζει «τι βγάζω». */}
-                    {priceLine(g.start, g.fillPrice, g.end)}
+                    {priceLine(g.start, g.fillPrice, g.end, true)}
                   </div>
                 ))}
               </div>
@@ -890,6 +904,18 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
                 <Segmented label={R ? R.year : 'Έτος'} value={String(pyear)} onChange={v => setPyear(Number(v))}
                         options={[nowYear, nowYear + 1].map(y => ({ value: String(y), label: String(y) }))} />
               </div>} />
+            {/* Το γέμισμα και το κενό ζουν στην κλάση, ώστε η στενή οθόνη να τα αλλάζει.
+                Το globals.css γράφει ήδη γέμισμα 10 με `!important` ως τα 560 (για
+                τα κελιά της αφής)· στη στενότερη οθόνη το 8 πρέπει να το ξεπεράσει,
+                γι' αυτό και εδώ `!important`, με μεγαλύτερη εξειδίκευση. */}
+            <style>{`
+              .cal-month { padding: ${CAL_PAD}px; }
+              .cal-month-grid { gap: ${CAL_GAP}px; }
+              @media (max-width: ${CAL_NARROW_MAX}px) {
+                div.cal-month { padding: ${CAL_PAD_NARROW}px !important; }
+                .cal-month-grid { gap: 0; }
+              }
+            `}</style>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }}>
               {visibleMonths.map(([key, days]) => {
                 const [yy, mm] = key.split('-').map(Number);
@@ -904,7 +930,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
                 const rovingDate = [focusDate, sel?.date].find(k => k?.startsWith(monthKey)) ?? days[0]?.date ?? '';
                 const daysInMonth = new Date(Date.UTC(yy, mm, 0)).getUTCDate();
                 return (
-                  <div key={key} className="cal-month" style={{ flex: `1 1 ${CAL_MONTH_MIN}px`, minWidth: CAL_MONTH_MIN, background: 'var(--surface-raised)', border: '1px solid var(--border-raised)', borderRadius: T.radius.card, padding: 16, boxShadow: 'var(--highlight-inset), var(--elev-1)' }}>
+                  <div key={key} className="cal-month" style={{ flex: `1 1 ${CAL_MONTH_MIN}px`, minWidth: `min(100%, ${CAL_MONTH_MIN}px)`, background: 'var(--surface-raised)', border: '1px solid var(--border-raised)', borderRadius: T.radius.card, boxShadow: 'var(--highlight-inset), var(--elev-1)' }}>
                     <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 12 }}>{R ? R.months[mm - 1] : MONTHS_NOM[mm - 1]} {yy}</div>
                     {/* ═══ ΕΦΤΑ ΙΣΕΣ ΣΤΗΛΕΣ ΚΑΙ ΤΟ `1fr` ΔΕΝ ΤΟ ΕΓΓΥΑΤΑΙ ══════════
                         Το `1fr` σημαίνει `minmax(auto, 1fr)` και το `auto` ως
@@ -925,7 +951,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
 
                         Το ίδιο σφάλμα είναι ήδη γραμμένο και διορθωμένο στο
                         `TabCalendar.tsx`, με το ίδιο σχόλιο. Εδώ είχε μείνει. */}
-                    <div role="grid" aria-label={`${R ? R.months[mm - 1] : MONTHS_NOM[mm - 1]} ${yy}`} style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
+                    <div role="grid" className="cal-month-grid" aria-label={`${R ? R.months[mm - 1] : MONTHS_NOM[mm - 1]} ${yy}`} style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }}>
                       {(R ? R.days : WEEKDAYS_SHORT).map(w => <div key={w} role="columnheader" style={{ textAlign: 'center', fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--text-tertiary)', paddingBottom: 4 }}>{w}</div>)}
                       {Array.from({ length: lead }).map((_, i) => <div key={'b' + i} role="gridcell" />)}
                       {Array.from({ length: daysInMonth }).map((_, i) => {

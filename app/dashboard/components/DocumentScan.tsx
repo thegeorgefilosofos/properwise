@@ -825,16 +825,22 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
             ανέβασμα ο χρήστης δεν μάθαινε ότι ένα μισθωτήριο με ονόματα και
             ΑΦΜ διαβάζεται από πάροχο AI. Η δέσμευση για την εκπαίδευση είναι
             η ίδια που γράφει η Πολιτική απορρήτου. */}
-        <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', lineHeight: 1.55, margin: '12px 0 0' }}>
-          {/* ΛΕΕΙ ΜΟΝΟ Ο,ΤΙ ΙΣΧΥΕΙ ΠΑΝΤΑ (έλεγχος PR 547). Ελεγε ότι το Ε9 και η
-              πράξη σε PDF «διαβάζονται στη συσκευή σου», ενώ ένα PDF από
-              `SNIFF_MAX_BYTES` και πάνω, κλειδωμένο, ή που δεν πρόλαβε
-              (`SNIFF_TIMEOUT_MS`) περνά από την κανονική σάρωση, δηλαδή από τον
-              πάροχο AI. Τώρα λέει τη σειρά: πρώτα η συσκευή και μόνο όταν
-              αναγνωριστεί εκεί, μένει εκεί. Χωρίς ακίνητο ανοίγει μόνο η μαζική,
-              που διαβάζει το PDF πάντα στη συσκευή: εκεί η πρόταση ισχύει χωρίς όρο. */}
-          {W ? <>{bulkOnly ? W.privacyBulk : W.privacy}{W.privacyTail[0]}<a href="/en/privacy" target="_blank" rel="noreferrer" style={{ color: 'var(--text-secondary)', textDecoration: 'none', borderBottom: '1px solid var(--border-default)' }}>{W.privacyTail[1]}</a>{W.privacyTail[2]}</> : <>{bulkOnly ? 'Το PDF του myAADE διαβάζεται στη συσκευή σου· η φωτογραφία διαβάζεται με AI' : <>Η ανάγνωση γίνεται με AI. Ένα PDF του myAADE το ελέγχουμε πρώτα στη συσκευή σου: αν αναγνωριστεί ως Ε9 ή πράξη ΕΝΦΙΑ, δεν στέλνεται στον πάροχο AI</>}. Ισχύει η <a href="/privacy" target="_blank" rel="noreferrer" style={{ color: 'var(--text-secondary)', textDecoration: 'none', borderBottom: '1px solid var(--border-default)' }}>πολιτική απορρήτου</a>· ο πάροχος AI δεσμεύεται με σύμβαση να μην εκπαιδεύει μοντέλα με τα έγγραφά σου.</>}
-        </p>
+        {/* ΜΕΤΡΟ 72 ΧΑΡΑΚΤΗΡΩΝ (έλεγχος στοίχισης X-1, 11/12/2026): στα 1024 η γραμμή
+            έφτανε τους 127 χαρακτήρες. Το όριο μπαίνει στο περιτύλιγμα, με το μέγεθος του
+            κειμένου ώστε το `ch` να μετρά τα δικά του γράμματα· στην ίδια την
+            παράγραφο το σβήνει ο στοιχειοθέτης (`data-ts`, globals.css). */}
+        <div style={{ maxWidth: '72ch', fontSize: 'var(--fs-xs)' }}>
+          <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', lineHeight: 1.55, margin: '12px 0 0' }}>
+            {/* ΛΕΕΙ ΜΟΝΟ Ο,ΤΙ ΙΣΧΥΕΙ ΠΑΝΤΑ (έλεγχος PR 547). Ελεγε ότι το Ε9 και η
+                πράξη σε PDF «διαβάζονται στη συσκευή σου», ενώ ένα PDF από
+                `SNIFF_MAX_BYTES` και πάνω, κλειδωμένο, ή που δεν πρόλαβε
+                (`SNIFF_TIMEOUT_MS`) περνά από την κανονική σάρωση, δηλαδή από τον
+                πάροχο AI. Τώρα λέει τη σειρά: πρώτα η συσκευή και μόνο όταν
+                αναγνωριστεί εκεί, μένει εκεί. Χωρίς ακίνητο ανοίγει μόνο η μαζική,
+                που διαβάζει το PDF πάντα στη συσκευή: εκεί η πρόταση ισχύει χωρίς όρο. */}
+            {W ? <>{bulkOnly ? W.privacyBulk : W.privacy}{W.privacyTail[0]}<a href="/en/privacy" target="_blank" rel="noreferrer" style={{ color: 'var(--text-secondary)', textDecoration: 'none', borderBottom: '1px solid var(--border-default)' }}>{W.privacyTail[1]}</a>{W.privacyTail[2]}</> : <>{bulkOnly ? 'Το PDF του myAADE διαβάζεται στη συσκευή σου· η φωτογραφία διαβάζεται με AI' : <>Η ανάγνωση γίνεται με AI. Ένα PDF του myAADE το ελέγχουμε πρώτα στη συσκευή σου: αν αναγνωριστεί ως Ε9 ή πράξη ΕΝΦΙΑ, δεν στέλνεται στον πάροχο AI</>}. Ισχύει η <a href="/privacy" target="_blank" rel="noreferrer" style={{ color: 'var(--text-secondary)', textDecoration: 'none', borderBottom: '1px solid var(--border-default)' }}>πολιτική απορρήτου</a>· ο πάροχος AI δεσμεύεται με σύμβαση να μην εκπαιδεύει μοντέλα με τα έγγραφά σου.</>}
+          </p>
+        </div>
       </div>
     );
   }

@@ -236,7 +236,7 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
         }
         .agenda-head {
           display: flex; align-items: baseline; justify-content: space-between;
-          gap: 4px 12px; padding: 14px 18px 12px;
+          gap: 4px 12px; padding: 14px 16px 12px;
           border-bottom: 1px solid var(--border-subtle);
           /* Σε 320 με μεγαλωμένο κείμενο οι δύο λέξεις δεν χωρούν δίπλα δίπλα:
              μετρημένο 13 εικονοστοιχεία έξω από την κάρτα σε κλίμακα ×1,3.
@@ -258,13 +258,13 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
              χρειάζεται. Σε στενή οθόνη ο χρόνος πάει πάνω από το κείμενο. */
           grid-template-columns: 72px minmax(0, 1fr) auto;
           align-items: start; gap: 16px;
-          padding: 13px 18px;
+          padding: 12px 16px;
           border-top: 1px solid var(--border-subtle);
           position: relative;
         }
         .agenda-row:first-child { border-top: none; }
         /* Η επικεφαλίδα της ημερομηνίας: μία φορά πάνω από τις γραμμές της. */
-        .agenda-group { padding: 12px 18px 2px; border-top: 1px solid var(--border-subtle); }
+        .agenda-group { padding: 12px 16px 2px; border-top: 1px solid var(--border-subtle); }
         .agenda-group:first-child { border-top: none; }
         .agenda-group + .agenda-row { border-top: none; }
         .agenda-group-h {
@@ -311,7 +311,7 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
         }
         .agenda-go {
           align-self: center; flex-shrink: 0;
-          height: 30px; padding: 0 14px; border-radius: 100px;
+          height: 32px; padding: 0 14px; border-radius: 100px;
           border: 1px solid var(--border-default); background: var(--bg-elevated);
           color: var(--text-secondary);
           font-family: ${T.font.sans}; font-size: 12px; font-weight: 700;
@@ -360,7 +360,7 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
         /* ΕΝΑΣ ΑΞΟΝΑΣ ΓΙΑ ΟΛΕΣ ΤΙΣ ΓΡΑΜΜΕΣ (κριτική εσωτερικού, 08/12/2026). Οσες
            δεν έχουν κύκλο ξεκινούσαν 38px αριστερότερα από όσες έχουν: κρατούν
            τη θέση του κύκλου (22px) και το κενό του (16px) ως περιθώριο. */
-        @media (min-width: 621px) { .agenda:has(.agenda-check) :is(.agenda-row:not(:has(.agenda-check)), .agenda-group) { padding-left: calc(18px + 22px + 16px); } }
+        @media (min-width: 621px) { .agenda:has(.agenda-check) :is(.agenda-row:not(:has(.agenda-check)), .agenda-group) { padding-left: calc(16px + 22px + 16px); } }
         /* Η γραμμή-σύνδεσμος: το κουμπί την καλύπτει ολόκληρη, το βέλος δεξιά. */
         .agenda-cover {
           position: absolute; inset: 0; z-index: 1; width: 100%; padding: 0;
@@ -369,10 +369,16 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
         .agenda-cover:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
         .agenda-chev { color: var(--text-tertiary); flex: none; }
         .agenda-row--link .agenda-side { flex-direction: row; align-items: center; gap: 8px; }
+        /* ΜΙΑ ΔΕΞΙΑ ΑΚΡΗ ΓΙΑ ΠΟΣΑ ΚΑΙ ΣΥΝΔΕΣΜΟ (έλεγχος στοίχισης, 11/12/2026).
+           Στις γραμμές με βέλος το ποσό τελειώνει 24 εικονοστοιχεία πριν από την
+           άκρη (βέλος 16 + κενό 8)· ο σύνδεσμος «Ποσό από το εκκαθαριστικό», σε
+           γραμμή χωρίς βέλος, τελείωνε στην άκρη. Μετρημένο στα 1024: 957 έναντι
+           981. Οταν η λίστα έχει βέλη, οι γραμμές χωρίς βέλος κρατούν τη θέση του. */
+        .agenda:has(.agenda-chev) .agenda-row:not(.agenda-row--link) :is(.agenda-amt, .agenda-link, .agenda-go) { margin-right: calc(16px + 8px); }
         .agenda-foot { border-top: 1px solid var(--border-subtle); }
         .agenda-more {
           display: inline-flex; align-items: center; min-height: 44px; text-align: left;
-          padding: 0 18px; border: none;
+          padding: 0 16px; border: none;
           background: transparent; cursor: pointer;
           font-family: ${T.font.sans}; font-size: 12px; font-weight: 600;
           color: var(--text-secondary);
@@ -407,7 +413,7 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
           /* ΤΟ ΠΛΗΘΟΣ ΚΑΤΩ ΑΠΟ ΤΟΝ ΤΙΤΛΟ (κριτική σχεδίασης r7). Στη δεξιά άκρη
              καθόταν κάτω από το κουμπί της Νόας στην πρώτη οθόνη («1 θέμα» στα 375). */
           .agenda-head { flex-direction: column; align-items: flex-start; }
-          .agenda:has(.agenda-check) :is(.agenda-group, .agenda-row:not(:has(.agenda-check))) { padding-left: calc(18px + 22px + 12px); }
+          .agenda:has(.agenda-check) :is(.agenda-group, .agenda-row:not(:has(.agenda-check))) { padding-left: calc(16px + 22px + 12px); }
           .agenda-row {
             grid-template-columns: minmax(0, 1fr) auto;
             grid-template-areas: "title amt" "tag tag" "go go";
