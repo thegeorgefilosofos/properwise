@@ -26,6 +26,8 @@ const MUT_WF = '.github/workflows/__mut_backup_logs__.yml'
 const wfRun = (body) => `name: m\non: workflow_dispatch\njobs:\n  m:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n${body.split('\n').map(l => `          ${l}`).join('\n')}\n`
 
 export const MUTATIONS = {
+  // Ψηφία φόρου γραμμένα με το χέρι στη γνώση της Νόας (10/12/2026).
+  'persona-tax-digits': { file: 'app/dashboard/components/assistantPersona.ts', from: 'Ισχύει τεκμαρτή έκπτωση χωρίς παραστατικά·', to: 'Ισχύει τεκμαρτή έκπτωση 5% έως 12.000€ χωρίς παραστατικά·' },
   // Η κλίμακα ενοικίων με το χέρι στην οδηγία της Νόας, όπως ήταν ως τις 10/12/2026.
   // Και οι δύο γραφές που ξέφευγαν (αξιολόγηση #745): «ως» και τα αγγλικά «up to €12,000».
   'rental-brackets-prose': { every: [

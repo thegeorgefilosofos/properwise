@@ -6,6 +6,7 @@
 // οι μικροί βοηθοί κειμένου και η γεωμετρία του πλωτού κουμπιού.
 // ═══════════════════════════════════════════════════════════════════════════
 import type { NoaSource, NoaCalcRow } from './NoaSources'
+import type { NoaProposalView } from './NoaProposal'
 import { feAuto, feOr } from '@/components/Theme'
 import { type Memory, type AssistantAction, NAV_MAP } from '../assistantPersona'
 import type { ReconcileQuestion } from '../scanDoc'
@@ -81,10 +82,15 @@ export const runsWithoutTap = (a?: Action | null): a is Action => !!a && RUNS_WI
 export interface PendingConfirm { action: Action; index: number }
 /**
  * Ενα μήνυμα της συνομιλίας. Τα `sources` και `calc` είναι οι παραπομπές και ο
- * υπολογισμός της απάντησης (NoaSources.tsx). Σήμερα ο διακομιστής δεν τα
- * στέλνει, οπότε μένουν άδεια και δεν αποδίδεται τίποτα.
+ * υπολογισμός της απάντησης (NoaSources.tsx), όπως τα στέλνει ο διακομιστής από
+ * τα εργαλεία της Νόας (lib/assistant/tools.ts). Η `proposal` είναι η κάρτα
+ * επιβεβαίωσης (NoaProposal.tsx)· το `undo` η υπογεγραμμένη αναίρεση της
+ * ενέργειας που μόλις έγινε και το `draft` ένα σχέδιο κειμένου (αναπροσαρμογή).
  */
-export interface Msg { role: 'user' | 'assistant'; text: string; action?: Action; sources?: NoaSource[]; calc?: NoaCalcRow[]; }
+export interface Msg {
+  role: 'user' | 'assistant'; text: string; action?: Action; sources?: NoaSource[]; calc?: NoaCalcRow[];
+  proposal?: NoaProposalView; undo?: string; draft?: string;
+}
 // Το prompt της αναγνώρισης αντικειμένου από φωτογραφία ζει στον διακομιστή
 // (lib/assistant/purposePrompts.ts, σκοπός `assistant_item`).
 // Ελαφρύ ευρετήριο πελατών, ώστε να βρίσκει από όνομα/τηλέφωνο/ΑΦΜ.

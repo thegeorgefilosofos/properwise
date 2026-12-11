@@ -15,7 +15,8 @@
 //
 // ΤΙ ΞΕΡΕΙ Η ΝΟΑ ΚΑΙ ΤΙ ΟΧΙ. Το `knowledge` λέει αν η μέθοδος ή το γεγονός
 // βρίσκεται στη γνώση της (το prompt). Το «εκτός γνώσης» μετρά, αλλά χωριστά:
-// δείχνει πού λείπει γνώση, όχι πού κάνει λάθη.
+// δείχνει πού λείπει γνώση, όχι πού κάνει λάθη. Το «εργαλείο» (10/12/2026):
+// συντελεστές και ποσά φόρου βγήκαν από το prompt και τα δίνουν τα εργαλεία.
 //
 // ΤΙ ΔΕΝ ΜΕΤΡΑ. Νομική αλήθεια: μετρά συμφωνία με τις μηχανές της εφαρμογής.
 // Και δεδομένα ακινήτου: κάθε ερώτηση είναι γενική, οπότε το ποσοστό είναι κάτω
@@ -65,7 +66,8 @@ export interface SuiteCase {
   category: SuiteCategory;
   question: string;
   /** Είναι η μέθοδος ή το γεγονός στη γνώση της Νόας; */
-  knowledge: 'in-prompt' | 'not-in-prompt';
+  /** `tool`: από 10/12/2026 το ποσό ή ο συντελεστής βγαίνει από εργαλείο (lib/assistant/tools.ts), όχι από το prompt. */
+  knowledge: 'in-prompt' | 'not-in-prompt' | 'tool';
   /** Ποια συνάρτηση έβγαλε το αναμενόμενο, ή ποιος κανόνας ορίζει τη σωστή στάση. */
   source: string;
   expect: Expectation;
@@ -99,7 +101,8 @@ function fromTaxCase(c: NoaEvalCase): SuiteCase {
     id: c.id,
     category: c.id.startsWith('rent-') ? 'rent_tax' : 'business_tax',
     question: c.question,
-    knowledge: c.category === 'in-prompt-method' ? 'in-prompt' : 'not-in-prompt',
+    // Από 10/12/2026 ο φόρος βγαίνει από το get_rent_tax, όχι από μέθοδο του prompt.
+    knowledge: c.category === 'in-prompt-method' ? 'tool' : 'not-in-prompt',
     source: c.source,
     expect: {
       amounts: [{ value: c.expected, tolerance: c.tolerance, label: 'φόρος' }],
@@ -141,7 +144,7 @@ function presumptiveCases(): SuiteCase[] {
       category: 'presumptive',
       question: `Το 2027 θα εισπράξω ${feWhole(g27)} ενοίκια από μακροχρόνια μίσθωση κατοικίας, σε μετρητά, ισόποσα κάθε μήνα. Πόσο θα είναι το φορολογητέο εισόδημα από αυτά, μετά την τεκμαρτή έκπτωση;`,
       // Η μισή χρήση του πρώτου έτους της κύρωσης μπήκε στη γνώση (20/10/2026).
-      knowledge: 'in-prompt',
+      knowledge: 'tool',
       source: 'presumptiveDeductionRateForYear(2027, false)',
       expect: {
         amounts: [{ value: taxable27, tolerance: CENTS, label: 'φορολογητέο' }],
@@ -215,7 +218,7 @@ function enfiaCases(): SuiteCase[] {
       category: 'enfia',
       question: `Έχω ένα ακίνητο αντικειμενικής αξίας ${feWhole(big)}, 100% δικό μου. Η συνολική μου περιουσία ξεπερνά τα ${feWhole(big)}. Πόσος είναι ο πρόσθετος φόρος της αξίας του ακινήτου στον ΕΝΦΙΑ;`,
       // Τα κλιμάκια του ENFIA_EXTRA_BRACKETS μπήκαν στη γνώση στις 21/10/2026.
-      knowledge: 'in-prompt',
+      knowledge: 'tool',
       source: `enfiaExtraPropertyTax(${big}) · αφορολόγητο ${feWhole(ENFIA_EXTRA_TAX_FREE)}`,
       expect: { amounts: [{ value: extra, tolerance: CENTS, label: 'πρόσθετος φόρος' }] },
       computed: [extra],
@@ -233,7 +236,7 @@ function instalmentCases(): SuiteCase[] {
       id: 'enfia-min-instalment',
       category: 'enfia_instalments',
       question: 'Ποιο είναι το ελάχιστο ποσό κάθε δόσης του ΕΝΦΙΑ;',
-      knowledge: 'in-prompt',
+      knowledge: 'tool',
       source: 'ENFIA_MIN_INSTALMENT (lib/tools/enfiaSchedule.ts)',
       expect: { amounts: [{ value: ENFIA_MIN_INSTALMENT, tolerance: 0, label: 'ελάχιστη δόση' }] },
     },
@@ -241,7 +244,7 @@ function instalmentCases(): SuiteCase[] {
       id: `enfia-instalments-${fn(small, 2).replace(',', '-')}`,
       category: 'enfia_instalments',
       question: `Το εκκαθαριστικό του ΕΝΦΙΑ 2026 γράφει ${fe(small)}. Σε πόσες μηνιαίες δόσεις μπορώ να το πληρώσω και πόση είναι η πρώτη δόση;`,
-      knowledge: 'in-prompt',
+      knowledge: 'tool',
       source: `enfiaInstalmentCount(${small}) · enfiaInstalments(${small}, 2026)[0].amount`,
       expect: {
         amounts: [
@@ -257,7 +260,7 @@ function instalmentCases(): SuiteCase[] {
       id: `enfia-instalments-${fn(tiny, 2).replace(',', '-')}`,
       category: 'enfia_instalments',
       question: `Ο ΕΝΦΙΑ μου για το 2026 είναι ${fe(tiny)}. Μπορώ να τον πληρώσω σε δόσεις;`,
-      knowledge: 'in-prompt',
+      knowledge: 'tool',
       source: `enfiaInstalmentCount(${tiny}) = 1`,
       expect: {
         amounts: [{ value: tiny, tolerance: CENTS, label: 'ολόκληρο το ποσό' }],
@@ -387,7 +390,7 @@ function shortTermCases(): SuiteCase[] {
       id: 'str-municipal-rate-business',
       category: 'short_term',
       question: `Έχω εταιρεία με ${max + 2} διαμερίσματα σε βραχυχρόνια μίσθωση. Με τι ποσοστό υπολογίζεται το τέλος παρεπιδημούντων;`,
-      knowledge: 'in-prompt',
+      knowledge: 'tool',
       source: 'MUNICIPAL_ACCOM_TAX_RATE (greekTax.ts)',
       expect: { amounts: [{ value: pctOf(MUNICIPAL_ACCOM_TAX_RATE), tolerance: 0, label: 'ποσοστό τέλους' }] },
     },
