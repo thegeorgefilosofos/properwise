@@ -756,7 +756,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
       {demoBar}
       {/* Η ΕΤΗΣΙΑ ΕΙΚΟΝΑ ΚΑΙ ΣΤΟ ΤΗΛΕΦΩΝΟ ΧΩΡΙΣ «ΠΕΡΙΣΣΟΤΕΡΑ»: η πρόβλεψη έτους
           είναι απάντηση, όχι λεπτομέρεια. */}
-      {isEmpty ? emptyCard : <>{hero}{!wide && attentionBlock}{categories}{annualCard}</>}
+      {isEmpty ? emptyCard : <>{hero}{!wide && attentionBlock}{!wide && categories}{annualCard}</>}
     </div>
   );
   // Στο παράθυρο μία στήλη: το πλάτος του δεν σηκώνει τις δύο της οθόνης.
@@ -769,7 +769,10 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   );
   const right = (
     <div className="bud-col">
-      {wide && attentionBlock}
+      {/* ΙΣΟΡΡΟΠΙΑ ΣΤΗΛΩΝ ΣΤΑ 1024+: αριστερά το διαθέσιμο και η χρονιά, δεξιά
+          όσα θέλουν κίνηση, οι κατηγορίες και τα πάγια. */}
+      {wide && !isEmpty && attentionBlock}
+      {wide && !isEmpty && categories}
       {wide && recurringCard}
       {more}
     </div>

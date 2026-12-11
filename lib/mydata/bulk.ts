@@ -24,6 +24,8 @@ export interface BulkDoc {
   gross_cents?: number | string | null;
   review_reasons?: string[] | null;
   fetched_at?: string | null;
+  /** Η βαθμίδα που έβαλε ο ταξινομητής: 'auto' ή 'review'· null στα παλιά. */
+  tier?: string | null;
 }
 
 
@@ -51,6 +53,11 @@ export function bulkFileable<D extends BulkDoc>(
     // ΚΑΝΕΝΑΣ ΛΟΓΟΣ ΕΛΕΓΧΟΥ (αξιολόγηση #748): ούτε «πάροχος χωρίς επαλήθευση»,
     // ούτε «νέος πάροχος», ούτε «είδος παραστατικού». Ο,τι έχει λόγο, ένα ένα.
     if ((d.review_reasons ?? []).length > 0) continue;
+    // ΒΑΘΜΙΔΑ ΑΠΟ ΤΟΝ ΤΑΞΙΝΟΜΗΤΗ (R4): το κενό `review_reasons` είναι και η
+    // προεπιλογή της στήλης, οπότε μόνο του δεν αποδεικνύει έλεγχο. Μόνο ό,τι ο
+    // ταξινομητής έκρινε «auto»· το «review» χωρίς λόγο (αναίρεση αυτόματης,
+    // μετακίνηση από τη βάση) και τα παλιά χωρίς βαθμίδα μένουν για ένα ένα.
+    if (d.tier !== 'auto') continue;
     const slug = confidentSlug(d);
     if (!slug || asksPayment({ is_credit: d.is_credit ?? null, net_cents: d.net_cents ?? null }, slug)) continue;
     const home = suggestProperty(d.counterpart_afm, properties, past);

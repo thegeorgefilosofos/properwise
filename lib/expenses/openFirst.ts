@@ -31,7 +31,11 @@ function nextBill(entries: readonly LedgerEntry[], today: string): LedgerEntry |
   return ahead[0] ?? null;
 }
 
-export interface NextUp { title: string; vendor: string | null; category: string; amount: number; date: string }
+export interface NextUp {
+  title: string; vendor: string | null; category: string; amount: number; date: string
+  /** Πρόβλεψη από το ιστορικό (όχι καταχωρημένη χρέωση): η οθόνη τη λέει «Αναμένεται» με «≈». */
+  predicted: boolean
+}
 
 const monthAdd = (ym: string, n: number): string => {
   const t = +ym.slice(0, 4) * 12 + (+ym.slice(5, 7) - 1) + n;
@@ -45,13 +49,19 @@ const monthAdd = (ym: string, n: number): string => {
  */
 export function nextUp(entries: readonly LedgerEntry[], today: string): NextUp | null {
   const bill = nextBill(entries, today);
-  if (bill) return { title: bill.title, vendor: bill.vendor, category: bill.category, amount: bill.amount, date: bill.due || bill.date };
+  if (bill) return { title: bill.title, vendor: bill.vendor, category: bill.category, amount: bill.amount, date: bill.due || bill.date, predicted: false };
   const series = expectedSeries(entries, new Date(`${today}T12:00:00`));
+  // Η ΜΕΡΑ ΚΟΒΕΤΑΙ ΣΤΗΝ ΤΕΛΕΥΤΑΙΑ ΤΟΥ ΜΗΝΑ: καμία 31/02. Το `typicalDay`
+  // είναι ήδη ως 28, αλλά η ημερομηνία δεν στηρίζεται σε αυτό.
+  const dayIn = (ym: string, day: number) => {
+    const last = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate();
+    return `${ym}-${String(Math.min(Math.max(1, day), last)).padStart(2, '0')}`;
+  };
   const ahead = series.map(s => {
     let ym = monthAdd(s.lastMonth, s.everyMonths);
-    let date = `${ym}-${String(s.typicalDay).padStart(2, '0')}`;
-    while (date < today) { ym = monthAdd(ym, s.everyMonths); date = `${ym}-${String(s.typicalDay).padStart(2, '0')}`; }
-    return { title: s.title, vendor: s.vendor, category: s.category, amount: s.typicalAmount, date };
+    let date = dayIn(ym, s.typicalDay);
+    while (date < today) { ym = monthAdd(ym, s.everyMonths); date = dayIn(ym, s.typicalDay); }
+    return { title: s.title, vendor: s.vendor, category: s.category, amount: s.typicalAmount, date, predicted: true };
   }).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   return ahead[0] ?? null;
 }

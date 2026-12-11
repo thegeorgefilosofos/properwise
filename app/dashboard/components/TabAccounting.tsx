@@ -878,7 +878,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
               {(mode==='professional'?book.slice(-14).reverse():recentLedger).map((e,i,arr)=>(
                 <div key={i} style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 0', borderBottom:i<arr.length-1?'1px solid var(--border-subtle)':'none' }}>
                   <span style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', width:46, flexShrink:0 }}>{e.date.slice(8,10)}/{e.date.slice(5,7)}</span>
-                  <span className="po-elide" style={{ flex:1, minWidth:'8ch', fontSize: 'var(--fs-base)', color:'var(--text-primary)', fontFamily: T.font.sans }} lang={X ? 'el' : undefined}>{moveLabel(e.description)}</span>
+                  <span style={{ flex:1, minWidth:'8ch', fontSize: 'var(--fs-base)', color:'var(--text-primary)', fontFamily: T.font.sans, overflowWrap:'anywhere' }} lang={X ? 'el' : undefined}>{moveLabel(e.description)}</span>
                   <span style={{ fontSize: 'var(--fs-base)', fontWeight:600, color:'var(--text-primary)', fontVariantNumeric:'tabular-nums', fontFamily: T.font.sans, width:92, textAlign:'right' }}>{e.type==='income'?'+':'−'}{eur(e.amount)}</span>
                   {mode==='professional'&&<span title={X ? X.balanceAfter : 'Υπόλοιπο μετά την κίνηση'} style={{ fontSize:12, color:'var(--text-tertiary)', fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', width:80, textAlign:'right' }}><span className="sr-only">{X ? `${X.balanceAfter} ` : 'Υπόλοιπο μετά την κίνηση '}</span>{feSigned(e.balance)}</span>}
                 </div>

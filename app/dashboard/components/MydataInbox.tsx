@@ -319,7 +319,11 @@ export default function MydataInbox({ propertyId, userId, properties = [], onFil
         </div>
       )}
       {expiring && (
-        <p role="note" title="Το πρωτότυπο μένει στο myDATA." style={{ ...TT.bodySm, margin: `0 0 ${T.sp.md}px`, padding: `${T.sp.sm}px ${T.sp.md}px`, borderRadius: T.radius.inner, background: 'var(--warning-soft)', border: '1px solid var(--warning-border)', color: 'var(--warning-on-container)' }}>{expiring}</p>
+        <div role="note" style={{ ...TT.bodySm, margin: `0 0 ${T.sp.sm}px`, padding: `${T.sp.xs}px ${T.sp.md}px`, borderRadius: T.radius.inner, background: 'var(--warning-soft)', border: '1px solid var(--warning-border)', color: 'var(--warning-on-container)' }}>
+          {expiring}
+          {/* Ορατό, όχι tooltip: στην αφή το tooltip δεν φαίνεται ποτέ. */}
+          <span style={{ display: 'block', color: 'var(--text-secondary)' }}>Το πρωτότυπο μένει στο myDATA.</span>
+        </div>
       )}
       <div style={{ display: 'grid', gap: 10 }}>
         {rows.map(d => {

@@ -108,6 +108,7 @@ export const EXPENSES_EN = {
   open: (n: number) => `Open ${n}`,
   openHead: 'Open, overdue first',
   nextStat: 'Next',
+  expectedStat: 'Expected',
   overdue: (n: number) => `Overdue ${n}`,
   pending: (n: number) => `Not due ${n}`,
   inbox: 'Inbox',

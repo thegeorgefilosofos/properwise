@@ -13,7 +13,7 @@ const DEI = providerByAfm('090000045')!.afm;
 const P1 = 'p1', P2 = 'p2';
 const doc = (o: Partial<BulkDoc> = {}): BulkDoc => ({
   id: 'd1', counterpart_afm: DEI, counterpart_name: 'ΔΕΗ', category: 'electricity', is_credit: false,
-  net_cents: 10000, gross_cents: 12400, review_reasons: [], fetched_at: '2026-11-02T10:00:00Z', ...o,
+  net_cents: 10000, gross_cents: 12400, review_reasons: [], fetched_at: '2026-11-02T10:00:00Z', tier: 'auto', ...o,
 });
 const one = [{ id: P1, name: 'Σπίτι' }];
 const two = [{ id: P1, name: 'Σπίτι' }, { id: P2, name: 'Γραφείο' }];
@@ -53,6 +53,13 @@ ok(bulkFileLabel(3) === 'Καταχώρηση όλων (3)', 'το κουμπί 
   const many = expiryNotice([doc({ fetched_at: '2026-09-10T10:00:00Z' }), doc({ id: 'd3', fetched_at: '2026-09-11T10:00:00Z', gross_cents: 500 })], now, d => d.counterpart_name ?? '');
   ok(many !== null && many.startsWith('2 παραστατικά'), `πολλά: πλήθος πρώτα (${many})`);
 }
+
+// Αξιολόγηση #748 (R4): το κενό review_reasons είναι και η προεπιλογή της
+// στήλης. Χωρίς βαθμίδα που έβαλε ο ταξινομητής δεν υπάρχει απόδειξη ελέγχου.
+ok(bulkFileable([doc({ tier: null })], one, []).length === 0, 'παλιό εκκρεμές χωρίς βαθμίδα: όχι');
+ok(bulkFileable([doc({ tier: undefined })], one, []).length === 0, 'χωρίς πεδίο βαθμίδας: όχι');
+ok(bulkFileable([doc({ tier: 'review' })], one, []).length === 0, 'βαθμίδα «review» χωρίς λόγο (π.χ. αναίρεση αυτόματης): όχι');
+ok(bulkFileable([doc({ tier: 'auto' })], one, []).length === 1, 'βαθμίδα «auto» από τον ταξινομητή: ναι');
 
 console.log(`\nmydata/bulk.ts — ${p} passed, ${f} failed`);
 if (f > 0) process.exit(1);

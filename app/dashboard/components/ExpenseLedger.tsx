@@ -749,7 +749,8 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
         {/* ΜΗΔΕΝ ΤΟΝ ΜΗΝΑ ΔΕΝ ΛΕΕΙ ΤΙΠΟΤΑ. Με μηδενικό μήνα, το πλακίδιο λέει
             την επόμενη ανεξόφλητη: πάροχος, ποσό, ημερομηνία. */}
         {!loading && monthTotal <= 0 && upcoming ? (
-          <Stat label={E ? E.nextStat : 'Επόμενη'} value={fe(upcoming.amount)}
+          // ΠΡΟΒΛΕΨΗ ΔΕΝ ΛΕΓΕΤΑΙ ΣΑΝ ΓΕΓΟΝΟΣ (αξιολόγηση #748): «Αναμένεται» και «≈».
+          <Stat label={upcoming.predicted ? (E ? E.expectedStat : 'Αναμένεται') : (E ? E.nextStat : 'Επόμενη')} value={upcoming.predicted ? `≈\u00a0${fe(upcoming.amount)}` : fe(upcoming.amount)}
             sub={`${nameIn(E, upcoming)} · ${shortDate(upcoming.date)}`} />
         ) : (
           <Stat label={E ? E.monthStat(Number(thisMonth.slice(5, 7)) - 1) : monthNom(Number(thisMonth.slice(5, 7)) - 1)} value={loading ? null : fe(monthTotal)}

@@ -47,6 +47,17 @@ const list = [
   ok(nextUp([], '2026-11-25') === null, 'τίποτα: κενό');
 }
 
+// Αξιολόγηση #748 (R2): η πρόβλεψη λέγεται πρόβλεψη· και καμία 31η Φεβρουαρίου.
+{
+  const months = ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'];
+  const hist = months.map(m => e(`x${m}`, { paid: true, date: `${m}-12`, vendor: 'ΔΕΗ', title: 'ΔΕΗ', amount: 60 }));
+  ok(nextUp(hist, '2026-11-25')?.predicted === true, 'από το ιστορικό: predicted');
+  ok(nextUp([e('soon', { due: '2026-11-28' })], '2026-11-25')?.predicted === false, 'ανεξόφλητη: όχι predicted');
+  const late = ['2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01'].map(m => e(`y${m}`, { paid: true, date: `${m}-${m === '2026-09' || m === '2026-11' ? '30' : '31'}`, vendor: 'Νερό', title: 'Νερό', amount: 20, category: 'Νερό' }));
+  const n = nextUp(late, '2027-01-31');
+  ok(n !== null && n.date === '2027-02-28', `τέλος μήνα: κόβεται στην τελευταία μέρα (${n?.date})`);
+}
+
 console.log(`\nexpenses/openFirst.ts — ${p} passed, ${f} failed`);
 if (f > 0) process.exit(1);
 console.log('όλα πέρασαν');
