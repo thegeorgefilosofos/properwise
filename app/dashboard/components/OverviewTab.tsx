@@ -63,7 +63,6 @@ import { FIRST_MONTH_BANK_RECEIPT, FIRST_YEAR_BANK_RECEIPT } from '@/lib/billing
 import { fpRate, grDateOf } from '@/lib/core/format'
 import { useAppEn, withAppEn } from '@/lib/i18n/appEn'
 import CashHero from './CashHero'
-import { SCAN_ACCEPT } from './scanAccept'
 import { SpeakAmount } from '@/components/SpeakAmount'
 import RentReceived, { receivableLines } from './RentReceived'
 import RentTap from './RentTap'
@@ -154,13 +153,7 @@ function stepFitsProperty(key: string, prop: Property): boolean {
 /** Πόσο μένει η αναίρεση στην οθόνη: όσο και στα Εισερχόμενα και στον Προϋπολογισμό. */
 const UNDO_MS = 6000;
 
-export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, profileType = 'individual', legalForm = 'individual', startSlot, agendaExclude, onOpenProperty, onEditProperty, onScanFile }: { prop: Property;
-  /**
-   * Το αρχείο που διάλεξε ο χρήστης από το «Σάρωσε έγγραφο» της κορυφής: η
-   * Σάρωση ανοίγει κατευθείαν στον έλεγχο, χωρίς την οθόνη επιλογής τρόπου
-   * (docs/ux/tria-klik.md). Χωρίς αυτό, το κουμπί ανοίγει τη Σάρωση όπως πριν.
-   */
-  onScanFile?: (file: File) => void;
+export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, profileType = 'individual', legalForm = 'individual', startSlot, agendaExclude, onOpenProperty, onEditProperty }: { prop: Property;
   /** Ανοίγει άλλο ακίνητο σε καρτέλα: τα βήματα του «Η χρονιά σου» αφορούν όλο το χαρτοφυλάκιο. */
   onOpenProperty?: (propertyId: string, tab: string) => void;
   /** Ανοίγει τον οδηγό άλλου ακινήτου (το ΑΤΑΚ που λείπει από το Ε9). */
@@ -196,8 +189,6 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // Το αγγλικό λεξικό της Επισκόπησης και του κελύφους, ή `null` στα ελληνικά
   // (lib/i18n/appEn.tsx). Στα ελληνικά τίποτα παρακάτω δεν αλλάζει.
   const EO = useAppEn('overview');
-  // Το κρυφό πεδίο αρχείου του «Σάρωσε έγγραφο» (βλ. την κορυφή παρακάτω).
-  const scanPickRef = useRef<HTMLInputElement>(null);
   const ES = useAppEn('shell');
   const supabase = createClient();
   const branding = useReportBranding(userId);
@@ -1159,10 +1150,6 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
             παράθυρο αρχείων μόνο από χειρονομία του χρήστη. */}
         {/* ΕΝΑ ΕΙΚΟΝΙΔΙΟ ΓΙΑ ΤΗ ΣΑΡΩΣΗ (κριτική σχεδίασης r3): η φωτογραφική μηχανή
             της πλαϊνής μπάρας, όχι πλαίσιο σάρωσης εδώ και μηχανή εκεί. */}
-        {onScanFile && (
-          <input ref={scanPickRef} type="file" accept={SCAN_ACCEPT} hidden data-scan-pick aria-label={EO ? EO.hero.scan : 'Σάρωση εγγράφου'}
-            onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onScanFile(f); }} />
-        )}
         <Btn variant="secondary" className="tour-scan" onClick={()=>onNavigate('scan')}>
           <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
           {EO ? EO.hero.scan : 'Σάρωση εγγράφου'}

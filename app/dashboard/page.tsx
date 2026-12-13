@@ -267,7 +267,7 @@ export default function Dashboard() {
   const userLabel = fullName || (E ? E.account : 'Λογαριασμός');
   const statusLabel = selected ? (E ? E.status[readStatus(selected)][0] : statusLabelOf(selected)) : '';
   const menuLabel = E ? (pendingUnknown ? E.menuUnknown : pendingCount > 0 ? E.menuPending(pendingCount) : E.menu) : pendingUnknown
-    ? 'Μενού, οι εκκρεμότητες δεν ελέγχθηκαν: ανανεώστε τη σελίδα'
+    ? 'Μενού, οι εκκρεμότητες δεν ελέγχθηκαν: χρειάζεται ανανέωση της σελίδας'
     : pendingCount > 0
       ? `Μενού, ${pendingCount} ${pendingCount === 1 ? 'εκκρεμότητα' : 'εκκρεμότητες'}`
       : 'Μενού';
@@ -649,7 +649,7 @@ export default function Dashboard() {
               κουκκίδα μένει και το μήνυμα λέει τι δεν έγινε. */}
           <button className="nav-toggle" onClick={()=>setSidebarOpen(v=>!v)} aria-controls="app-nav-sheet" aria-expanded={sidebarOpen}
             aria-label={menuLabel}
-            title={pendingUnknown ? (E ? E.pendingUnknownTitle : 'Οι εκκρεμότητες δεν ελέγχθηκαν. Ανανεώστε τη σελίδα.') : undefined}
+            title={pendingUnknown ? (E ? E.pendingUnknownTitle : 'Οι εκκρεμότητες δεν ελέγχθηκαν· χρειάζεται ανανέωση της σελίδας.') : undefined}
             style={{ position: 'relative' }}>
             {(pendingCount > 0 || pendingUnknown) && <span className="bottom-nav-badge"/>}
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>

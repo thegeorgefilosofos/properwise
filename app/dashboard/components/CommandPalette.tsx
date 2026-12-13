@@ -138,15 +138,21 @@ export function CommandPalette({ open, onClose, items, load, loadKey = '', prope
   const [keySeen, setKeySeen] = useState(loadKey);
   if (loadKey !== keySeen) { setKeySeen(loadKey); setLoaded(null); }
   useEffect(() => { asked.current = false; }, [loadKey, open]);
+  // ΤΟ `load` ΣΕ REF (αξιολόγηση #746): ο πίνακας το ξαναφτιάχνει σε κάθε απόδοση,
+  // οπότε ως εξάρτηση μια μισή φόρτωση ξαναζητιόταν σε κάθε απόδοση και όχι στο
+  // επόμενο άνοιγμα. Το αίτημα ξεκινά μόνο με άνοιγμα ή με νέο `loadKey`.
+  const loadRef = useRef(load);
+  useEffect(() => { loadRef.current = load; }, [load]);
   useEffect(() => {
-    if (!open || !load || asked.current) return;
+    const run = loadRef.current;
+    if (!open || !run || asked.current) return;
     asked.current = true;
     setLoading(true);
-    load()
+    run()
       .then(r => { setLoaded(r.items); if (!r.complete) asked.current = false; })
       .catch(() => { asked.current = false; })
       .finally(() => setLoading(false));
-  }, [open, load, loadKey]);
+  }, [open, loadKey]);
   // Η εστίαση μένει μέσα στο παράθυρο και στο κλείσιμο γυρίζει σε όποιον το άνοιξε.
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef, open, '.app-shell > :not(.cmdk-scrim):not([role="status"])');

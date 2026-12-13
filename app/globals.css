@@ -10761,8 +10761,10 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    ως γέμισμα δίσκου έβγαινε ξεπλυμένο. Ο δίσκος παίρνει βαθύ μπλε από το ίδιο
    γαλάζιο και το μελάνι της μάρκας, με λευκό εικονίδιο. */
 [data-mode="dark"] .bottom-nav-scan-disc {
-  background: color-mix(in srgb, var(--accent) 52%, var(--brand-ink));
-  color: var(--text-primary);
+  /* ΕΝΑ ΓΕΜΙΣΜΑ ΤΟΝΟΥ ΣΤΟ ΣΚΟΥΡΟ (αξιολόγηση #746): ίδιο με το κύριο κουμπί
+     (.po-btn[data-variant="primary"]), όχι δεύτερο, βαθύτερο μπλε. */
+  background: var(--accent);
+  color: var(--accent-text);
 }
 
 /* ── ΤΟ ΤΕΛΟΣ ΤΗΣ ΣΤΗΛΗΣ ΚΑΘΑΡΙΖΕΙ ΤΗ ΝΟΑ ΚΑΙ ΣΤΟΝ ΥΠΟΛΟΓΙΣΤΗ ────────────────
@@ -10837,7 +10839,15 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   animation: ds-draw var(--ds-draw) var(--ease-out) both;
 }
 .ov-root.ds-money :is(.policy-toast, .yr-compact, .agenda, .card, .fc, .tn-sum) :is(.policy-toast, .yr-compact, .agenda, .card, .fc, .tn-sum):not([role="dialog"] *)::before { background: var(--border-subtle); }
-.ov-root.ds-money .card.str-declare:not([role="dialog"] *) { box-shadow: inset 3px 0 0 var(--negative) !important; padding-left: var(--ds-s2) !important; }
+/* Η ειδοποίηση δεν είναι ενότητα: λεπτή γραμμή, όχι μελάνι (αξιολόγηση #746). */
+.ov-root.ds-money .policy-toast:not([role="dialog"] *)::before { background: var(--border-subtle); }
+/* ΕΝΑ ΣΗΜΑΔΙ ΕΚΠΡΟΘΕΣΜΟΥ (αξιολόγηση #746): γραμμή 3px στο περιθώριο, στην ίδια
+   θέση για τη δήλωση και για τη γραμμή της ατζέντας· το κείμενο μένει στην άκρη. */
+.ov-root.ds-money .card.str-declare:not([role="dialog"] *)::after,
+.ov-root.ds-money .agenda-row.is-late:not([role="dialog"] *)::before {
+  content: ''; position: absolute; top: 0; bottom: 0;
+  left: calc(var(--ds-s1) * -1); width: calc(var(--ds-xs) - var(--ds-rule-w)); background: var(--negative);
+}
 
 /* ══ ΜΠΛΕ ΜΟΝΟ Η ΚΥΡΙΑ ΕΝΕΡΓΕΙΑ (#746, 13/12/2026) ═══════════════════════════
    Στο κέλυφος και στην Επισκόπηση μπλε μένουν μόνο η σάρωση (πλαϊνή μπάρα,
@@ -10854,13 +10864,12 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    κεφαλίδες και ποσά δεξιά από τον κανόνα μελανιού. Εδώ όλα ξεκινούν στην
    άκρη της ενότητας και τελειώνουν στη δεξιά της, όπως στο «Χαρτί». Το
    εκπρόθεσμο σημαδεύεται με κόκκινη γραμμή στο περιθώριο, όχι με μπλε. */
-.ov-root.ds-money .agenda :is(.agenda-head, .agenda-row, .agenda-group, .agenda-more) { padding-left: 0; padding-right: 0; }
-.ov-root.ds-money .agenda:has(.agenda-check) :is(.agenda-group, .agenda-row:not(:has(.agenda-check))) { padding-left: calc(var(--ds-s3) + var(--ds-s1) + var(--ds-xs) / 2); }
-.ov-root.ds-money .agenda-row.is-late { background: none; }
-.ov-root.ds-money .agenda-row.is-late::before { left: calc(var(--ds-s1) * -1.5); width: calc(var(--ds-xs) - var(--ds-rule-w)); background: var(--negative); }
-.ov-root.ds-money :is(.fc-head, .fc-how) { padding-left: 0; padding-right: 0; }
-.ov-root.ds-money .cash-btn { padding-left: 0 !important; padding-right: 0 !important; }
-.ov-root.ds-money .agenda { overflow: visible !important; }
+.ov-root.ds-money .agenda :is(.agenda-head, .agenda-row, .agenda-group, .agenda-more):not([role="dialog"] *) { padding-left: 0; padding-right: 0; }
+.ov-root.ds-money .agenda:has(.agenda-check) :is(.agenda-group, .agenda-row:not(:has(.agenda-check))):not([role="dialog"] *) { padding-left: calc(var(--ds-s3) + var(--ds-s1) + var(--ds-xs) / 2); }
+.ov-root.ds-money .agenda-row.is-late:not([role="dialog"] *) { background: none; }
+.ov-root.ds-money :is(.fc-head, .fc-how, .fc-body):not([role="dialog"] *) { padding-left: 0; padding-right: 0; }
+.ov-root.ds-money .cash-btn:not([role="dialog"] *) { padding-left: 0 !important; padding-right: 0 !important; }
+.ov-root.ds-money .agenda:not([role="dialog"] *) { overflow: visible !important; }
 
 /* ══ ΜΕΤΡΗΜΕΝΟ ΚΑΙ ΣΤΟΙΧΙΣΜΕΝΟ (#746, 13/12/2026) ════════════════════════════
    Μέτρηση με getBoundingClientRect στα 390, 1024 και 1440, φωτεινό και σκοτεινό
@@ -10871,12 +10880,15 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    · η σειρά «Δυσκολότερος μήνας» τελείωνε 64 (1024) και 176 (1440) πριν από τις
      άλλες: εσοχή για το πλωτό κουμπί, που από τα 769 κάθεται στη δική του
      ζώνη κάτω από τη στήλη και δεν περνά ποτέ πάνω από περιεχόμενο. */
-.ov-root.ds-money .po-btn { padding-top: 0 !important; padding-bottom: 0 !important; }
+.ov-root.ds-money .po-btn:not([role="dialog"] *) { padding-top: 0 !important; padding-bottom: 0 !important; }
 @media (max-width: 768px) {
   .app-topbar .topbar-switch, .app-topbar .topbar-search { min-height: 44px; height: 44px; }
   .app-topbar .topbar-search { min-width: 44px; }
 }
 @media (min-width: 769px) {
-  :root:has(.pa-fab-wrap) .ov-root.ds-money .fc-title-row > .po-row-btn { max-width: none; }
-  :root:has(.pa-fab-wrap) .ov-root.ds-money :is(.cash-side, .cash-tap, .str-declare, .agenda-row) { padding-right: 0 !important; }
+  :root:has(.pa-fab-wrap) .ov-root.ds-money .fc-title-row > .po-row-btn:not([role="dialog"] *) { max-width: none; }
+  :root:has(.pa-fab-wrap) .ov-root.ds-money :is(.cash-side, .cash-tap, .str-declare, .agenda-row):not([role="dialog"] *) { padding-right: 0 !important; }
 }
+
+/* Ο τίτλος της ενότητας myDATA όπως οι υπόλοιπες της Επισκόπησης: έντονος, πεζά. */
+.ov-root.ds-money .ov-mydata .ds-label:not([role="dialog"] *) { text-transform: none; letter-spacing: 0; font-size: var(--ds-fs-body); font-weight: 600; color: var(--text-primary); }
