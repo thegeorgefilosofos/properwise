@@ -26,8 +26,10 @@ export default function MydataOverview({ onConnect }: { onConnect: () => void })
   return (
     <div style={{ marginBottom: T.sp.xl }}>
       {view.kind === 'line' ? <SourceLine>{view.text}</SourceLine> : (
-        <Section label={OVERVIEW_TITLE} hint={overviewLead()}
-          aside={<Btn variant="primary" className="ds-cta" onClick={onConnect}>{OVERVIEW_CTA}</Btn>} />
+        // Το κουμπί αριστερά, κάτω από τη γραμμή: δεξιά το σκεπάζει η Νόα στην κύλιση.
+        <Section label={OVERVIEW_TITLE} hint={overviewLead()}>
+          <div className="ds-actions"><Btn variant="primary" className="ds-cta" onClick={onConnect}>{OVERVIEW_CTA}</Btn></div>
+        </Section>
       )}
     </div>
   );
