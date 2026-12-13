@@ -30,6 +30,7 @@ import { useAppPreferences } from './useAppPreferences'
 import {
   T, Btn, LinkBtn, SkeletonKPIs, Skeleton, EmptyState, SecHdr, InfoBanner, fp, feOr, fd, type KPIItem,
 } from '@/components/Theme'
+import { FlatCards } from '@/components/ThemeCore'
 import { InfoHint } from './InfoHint'
 import { FileText, Wallet, Receipt, Landmark, TrendingUp, Building2, Percent, Banknote, Coins } from 'lucide-react'
 
@@ -1013,7 +1014,9 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   );
 
   return (
-    <div className="ov-root">
+    <FlatCards.Provider value><div className="ov-root ds-money">
+      {/* «ΧΑΡΤΙ» ΚΑΙ ΣΤΗΝ ΕΠΙΣΚΟΠΗΣΗ (#748 → #746): οι κάρτες γίνονται ενότητες με
+          κανόνα μελανιού, χωρίς κουτί και σκιά, όπως στις οθόνες χρημάτων. */}
       {/* ── Η ΟΘΟΝΗ ΧΡΕΙΑΖΕΤΑΙ ΟΝΟΜΑ ΚΑΙ ΑΣ ΜΗΝ ΤΟ ΔΕΙΧΝΕΙ ──────────────────
           Δώδεκα καρτέλες έχουν ορατό τίτλο μέσω `PageTitle`, δηλαδή `h1`. Η
           Επισκόπηση —η ΠΡΩΤΗ οθόνη που βλέπει ο χρήστης— δεν είχε κανένα: ο
@@ -1615,6 +1618,6 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       {/* Η μηνιαία γνώμη, στη ροή και στο τέλος: δεν σκεπάζει τίποτα (02.10.2026). */}
       <MonthlyFeedbackNudge />
 
-    </div>
+    </div></FlatCards.Provider>
   );
 }

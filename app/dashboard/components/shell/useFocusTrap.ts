@@ -23,16 +23,17 @@ function focusables(root: HTMLElement): HTMLElement[] {
 export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean, inertSelector?: string): void {
   useEffect(() => {
     if (!active) return;
+    const node = ref.current;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const inerted: HTMLElement[] = [];
     if (inertSelector) {
       for (const el of document.querySelectorAll<HTMLElement>(inertSelector)) {
-        if (ref.current && (el.contains(ref.current) || ref.current.contains(el))) continue;
+        if (node && (el.contains(node) || node.contains(el))) continue;
         if (!el.hasAttribute('inert')) { el.setAttribute('inert', ''); inerted.push(el); }
       }
     }
     const onKey = (e: KeyboardEvent) => {
-      const root = ref.current;
+      const root = node;
       if (e.key !== 'Tab' || !root) return;
       const list = focusables(root);
       if (!list.length) { e.preventDefault(); return; }
@@ -46,7 +47,7 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean
       document.removeEventListener('keydown', onKey, true);
       for (const el of inerted) el.removeAttribute('inert');
       const at = document.activeElement;
-      const lost = !at || at === document.body || (ref.current?.contains(at) ?? false);
+      const lost = !at || at === document.body || !document.contains(at) || (node?.contains(at) ?? false);
       if (lost && opener && document.contains(opener)) opener.focus({ preventScroll: true });
     };
   }, [ref, active, inertSelector]);

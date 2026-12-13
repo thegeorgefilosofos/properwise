@@ -100,6 +100,11 @@ export default function PropertySwitcher({ items, activeId, onSelect, onAdd, can
     setCursor(at);
     setOpen(true);
   };
+  // ΤΟ ΚΑΤΩ ΜΕΡΟΣ (κατάσταση, επεξεργασία, διαγραφή) ΓΥΡΙΖΕΙ ΤΗΝ ΕΣΤΙΑΣΗ ΣΤΟ
+  // ΚΟΥΜΠΙ (αξιολόγηση #746). Μέσω κατάστασης και effect: το `footer` καλείται
+  // στην απόδοση και δεν επιτρέπεται να κουβαλά ανάγνωση ref.
+  const [focusBack, setFocusBack] = useState(0);
+  useEffect(() => { if (focusBack) btnRef.current?.focus(); }, [focusBack]);
   const closePanel = (refocus = true) => {
     setOpen(false);
     if (refocus) btnRef.current?.focus();
@@ -257,7 +262,7 @@ export default function PropertySwitcher({ items, activeId, onSelect, onAdd, can
               {E ? E.switcher.add : 'Προσθήκη ακινήτου'}
             </button>
           )}
-          {footer && <div className="topbar-switch-footer">{footer(() => closePanel(true))}</div>}
+          {footer && <div className="topbar-switch-footer">{footer(() => { setOpen(false); setFocusBack(n => n + 1); })}</div>}
         </div>
       )}
     </div>

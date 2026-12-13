@@ -10821,3 +10821,43 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   .app-topbar { padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
   .app-topbar > div { padding-left: 0 !important; padding-right: 0 !important; }
 }
+
+/* ══ «ΧΑΡΤΙ» ΣΤΗΝ ΕΠΙΣΚΟΠΗΣΗ (#748 → #746, 13/12/2026) ═══════════════════════
+   Ίδια γλώσσα με τις οθόνες χρημάτων (.ds-money): οι λευκές κάρτες γίνονται
+   ενότητες πάνω στη σελίδα, με κανόνα μελανιού από πάνω, χωρίς κουτί, γωνία ή
+   σκιά. Η εσωτερική ενότητα παίρνει λεπτή γραμμή αντί για μελάνι. Μόνο το
+   κόκκινο αυλάκι της εκπρόθεσμης δήλωσης μένει: λέει «εκπρόθεσμο». */
+.ov-root.ds-money :is(.policy-toast, .yr-compact, .agenda, .card, .fc, .tn-sum):not([role="dialog"] *) {
+  position: relative; background: none !important; border: 0 !important;
+  border-radius: 0 !important; box-shadow: none !important; padding-left: 0 !important; padding-right: 0 !important;
+}
+.ov-root.ds-money :is(.policy-toast, .yr-compact, .agenda, .card, .fc, .tn-sum):not([role="dialog"] *)::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: var(--ds-rule-w);
+  background: var(--text-primary); transform-origin: left center;
+  animation: ds-draw var(--ds-draw) var(--ease-out) both;
+}
+.ov-root.ds-money :is(.policy-toast, .yr-compact, .agenda, .card, .fc, .tn-sum) :is(.policy-toast, .yr-compact, .agenda, .card, .fc, .tn-sum):not([role="dialog"] *)::before { background: var(--border-subtle); }
+.ov-root.ds-money .card.str-declare:not([role="dialog"] *) { box-shadow: inset 3px 0 0 var(--negative) !important; padding-left: 16px !important; }
+
+/* ══ ΜΠΛΕ ΜΟΝΟ Η ΚΥΡΙΑ ΕΝΕΡΓΕΙΑ (#746, 13/12/2026) ═══════════════════════════
+   Στο κέλυφος και στην Επισκόπηση μπλε μένουν μόνο η σάρωση (πλαϊνή μπάρα,
+   δίσκος της κάτω μπάρας) και η μία `.ds-cta` της οθόνης. Η ενεργή καρτέλα
+   της κάτω μπάρας λέγεται με μελάνι και ουδέτερο χάπι· οι σύνδεσμοι μέσα σε
+   κείμενο με μελάνι και υπογράμμιση· τα εικονίδια και οι τιμές με μελάνι. */
+.bottom-nav-item.active { color: var(--text-primary); }
+.bottom-nav-item.active::before { background: var(--bg-hover); }
+.ov-root.ds-money :is(.po-link, .agenda-link):not([role="dialog"] *) { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.ov-root.ds-money .lucide:not([role="dialog"] *):not(.ds-cta *) { color: var(--text-secondary); }
+
+/* ── Μία αριστερή άκρη στις ενότητες της Επισκόπησης ──────────────────────
+   Χωρίς κουτί, το εσωτερικό γέμισμα 18–20 των παλιών καρτών έσπρωχνε γραμμές,
+   κεφαλίδες και ποσά δεξιά από τον κανόνα μελανιού. Εδώ όλα ξεκινούν στην
+   άκρη της ενότητας και τελειώνουν στη δεξιά της, όπως στο «Χαρτί». Το
+   εκπρόθεσμο σημαδεύεται με κόκκινη γραμμή στο περιθώριο, όχι με μπλε. */
+.ov-root.ds-money .agenda :is(.agenda-head, .agenda-row, .agenda-group) { padding-left: 0; padding-right: 0; }
+.ov-root.ds-money .agenda:has(.agenda-check) :is(.agenda-group, .agenda-row:not(:has(.agenda-check))) { padding-left: calc(22px + 12px); }
+.ov-root.ds-money .agenda-row.is-late { background: none; }
+.ov-root.ds-money .agenda-row.is-late::before { left: -12px; width: 3px; background: var(--negative); }
+.ov-root.ds-money :is(.fc-head, .fc-how, .fc-body) { padding-left: 0; padding-right: 0; }
+.ov-root.ds-money .cash-btn { padding-left: 0 !important; padding-right: 0 !important; }
+.ov-root.ds-money .agenda { overflow: visible !important; }
