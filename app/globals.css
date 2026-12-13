@@ -2439,6 +2439,49 @@ button.ds-row:focus-visible, a.ds-row:focus-visible { outline: 2px solid var(--a
 .ds-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-s4); align-items: start; }
 @media (min-width: 1024px) { .ds-split { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .ds-stack { display: flex; flex-direction: column; gap: var(--ds-s2); }
+/* ── Οθόνες χρημάτων στο «Χαρτί» (#748, 13/12/2026) ────────────────────────
+   Οικονομικά, Λογιστική, Δαπάνες, Προϋπολογισμός και Δάνεια. Ενα <Paper flatCards>
+   ανά οθόνη· οι κάρτες των υπο-components (Card, ανοιγόκλειστα, φάκελος) γίνονται
+   ενότητες με κανόνα μελανιού, χωρίς κουτί και σκιά. Τα !important νικούν τα
+   ενσωματωμένα στυλ των παλιών καρτών μόνο μέσα στο .ds-money. */
+.ds-flow > * { margin-top: 0; margin-bottom: 0; }
+.ds-flow > :not(style, script, input[type="file"], [hidden]) ~ :not(style, script, input[type="file"], [hidden]) { margin-top: var(--ds-section); }
+.ds-money .ds-flat:not([role="dialog"] *), .ds-money .po-disc-block:not([role="dialog"] *), .ds-money .po-fig-card:not([role="dialog"] *), .ds-money .acd-head:not([role="dialog"] *), .ds-money [style*="var(--elev-1)"]:not([role="dialog"] *), .ds-money .loan-sum:not([role="dialog"] *),
+.ds-money [style*="border: 1px solid var(--border-subtle)"][style*="border-radius: 14px"]:not([role="dialog"] *) {
+  position: relative; background: none !important; border: 0 !important; box-shadow: none !important;
+  border-radius: var(--ds-r-section) !important; padding: var(--ds-s2) 0 0 !important; margin-bottom: 0 !important;
+}
+.ds-money .ds-flat:not([role="dialog"] *)::before, .ds-money .po-disc-block:not([role="dialog"] *)::before, .ds-money .po-fig-card:not([role="dialog"] *)::before, .ds-money .acd-head:not([role="dialog"] *)::before, .ds-money [style*="var(--elev-1)"]:not([role="dialog"] *)::before, .ds-money .loan-sum:not([role="dialog"] *)::before,
+.ds-money [style*="border: 1px solid var(--border-subtle)"][style*="border-radius: 14px"]:not([role="dialog"] *)::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: var(--ds-rule-w);
+  background: var(--text-primary); transform-origin: left center;
+  animation: ds-draw var(--ds-draw) var(--ease-out) both;
+}
+.ds-money .ds-flat .ds-flat:not([role="dialog"] *)::before, .ds-money .ds-flat .po-disc-block:not([role="dialog"] *)::before, .ds-money .po-disc-block .po-disc-block:not([role="dialog"] *)::before,
+.ds-money [style*="var(--elev-1)"] [style*="var(--elev-1)"]:not([role="dialog"] *)::before { background: var(--border-subtle); }
+/* Σήμα «νέα» και ουδέτερα σημάδια: μπλε μόνο η κύρια ενέργεια της οθόνης. */
+.ds-money .exp-inbox-badge:not([role="dialog"] *) { background: var(--bg-elevated) !important; color: var(--text-primary) !important; }
+/* Κίνηση με ελατήριο στις αλλαγές κατάστασης· μηδέν με λιγότερη κίνηση (--ds-draw). */
+.ds-money .po-disclosure-chev:not([role="dialog"] *) { transition: transform var(--ds-draw) cubic-bezier(0.34, 1.4, 0.64, 1); }
+.ds-money .po-disclosure-body:not([hidden]):not([role="dialog"] *), .ds-money .bud-more-body:not([role="dialog"] *) { animation: ds-rise var(--ds-draw) cubic-bezier(0.22, 1.2, 0.36, 1) both; }
+@keyframes ds-rise { from { opacity: 0; transform: translateY(calc(-1 * var(--ds-xs))); } to { opacity: 1; transform: none; } }
+@keyframes ds-pop { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
+/* Αριθμοί: πίνακας ψηφίων και δεξιά άκρη. */
+.ds-money .ds-big:not([role="dialog"] *), .ds-money .bud-num:not([role="dialog"] *), .ds-money .exp-amount:not([role="dialog"] *) { font-variant-numeric: tabular-nums; }
+/* Οι φακοί του δανείου σε μία σειρά που κυλά, όχι 2×2 στο τηλέφωνο· οι τρεις
+   ενέργειες του φακέλου λογιστή ίσες, με ίδιο κενό, κάτω από 600. */
+.ds-money .lens-bar:not([role="dialog"] *) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.ds-money .lens-bar:not([role="dialog"] *) > * { flex: 1 0 auto; white-space: nowrap; }
+@media (max-width: 600px) {
+  .ds-money .acd-head-actions:not([role="dialog"] *) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-s1); }
+  .ds-money .acd-head-actions:not([role="dialog"] *) > *, .ds-money .acd-head-actions:not([role="dialog"] *) > span > button,
+  .ds-money .acd-actions:not([role="dialog"] *) button { width: 100%; justify-content: center; }
+  .ds-money .acd-actions:not([role="dialog"] *) { margin-top: var(--ds-s1); }
+  .ds-money .mp-owner:last-child:not([role="dialog"] *) { padding-bottom: 0 !important; }
+  .ds-money .mp-actions:not([role="dialog"] *) { display: grid !important; grid-template-columns: minmax(0, 1fr); gap: var(--ds-s1) !important; width: 100%; }
+  .ds-money .mp-actions:not([role="dialog"] *) > button { width: 100%; }
+  .ds-money .acd-head-actions:not([role="dialog"] *) { margin-top: var(--ds-s1); }
+}
 /* Απογραφή: η γραμμή-ράβδος (ετικέτα, τιμή, ράβδος από κάτω σε όλο το πλάτος). */
 .inv-bar-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--ds-s1); padding: var(--ds-s1) 0 var(--ds-s2); }
 .inv-bar-name { display: flex; align-items: baseline; gap: var(--ds-s1); min-width: 0; }
@@ -9218,8 +9261,12 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 
 .acd-sec { padding-top: 6px !important; padding-bottom: 6px !important; }
 .acd-sec .po-row-btn { min-height: 48px; }
-.acd-sec-title { flex: 1; min-width: 0; font-size: var(--fs-base); font-weight: 600; line-height: 1.35; }
+.acd-sec-title { flex: 0 1 auto; min-width: 0; font-size: var(--fs-base); font-weight: 600; line-height: 1.35; }
 .acd-sec .po-disclosure-meta { font-size: 12px; }
+/* Τίτλος και πλήθος μαζί, αριστερά· το βέλος δεξιά. Ο τίτλος δεν απλώνεται
+   ως τη δεξιά άκρη, όπου κάθεται το πλωτό κουμπί της Νόας. */
+.acd-sec .po-disclosure-title, .acd-basis .po-disclosure-title { flex: 0 1 auto; }
+.acd-sec .po-disclosure-chev, .acd-basis .po-disclosure-chev { margin-left: auto; }
 .acd-sec-sub {
   font-size: var(--fs-note); color: var(--text-tertiary); line-height: 1.5;
   margin: 0 0 6px; padding-left: 30px;
@@ -9648,6 +9695,11 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 /* Οι άδειες κατηγορίες: μία σειρά κουμπιών «Πρόσθεσε», κάτω από τις κάρτες. */
 .ct-add-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 .ct-add-row:first-child { margin-top: 0; }
+.ct-unc { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.ct-unc:first-child { margin-top: 0; }
+.ct-unc-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-radius: 10px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); }
+.ct-unc-name { display: block; font-size: var(--fs-base); color: var(--text-primary); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-unc-meta { display: block; font-size: var(--fs-note); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 /* ΤΟ ΚΥΡΙΟ ΚΟΥΜΠΙ ΤΩΝ ΔΑΠΑΝΩΝ, ΟΠΩΣ ΤΩΝ ΑΛΛΩΝ ΟΘΟΝΩΝ. Στο τηλέφωνο κατέβαινε κάτω
    από τις καρτέλες και καθόταν αριστερά με το πλάτος της λέξης του· στους
    Ενοικιαστές, τις Επαφές και τους Επισκέπτες το κύριο κουμπί πιάνει όλη τη γραμμή. */

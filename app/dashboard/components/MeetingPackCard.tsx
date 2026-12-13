@@ -124,7 +124,7 @@ export default function MeetingPackCard({ userId, year, ownerName, dossier, onEd
             const st = status.find(s => s.ownerAfm === o.afm);
             const running = busy?.afm === o.afm;
             return (
-              <div key={o.afm} style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '12px 0', borderTop: '1px solid var(--border-subtle)' }}>
+              <div key={o.afm} className="mp-owner" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '12px 0', borderTop: '1px solid var(--border-subtle)' }}>
                 <div style={{ flex: 1, minWidth: 200 }}>
                   <div style={{ ...TT.body, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{E ? E.afm(o.afm) : <>ΑΦΜ {o.afm}</>}</div>
                   <div style={{ ...TT.caption, marginTop: 4 }}>
@@ -133,7 +133,7 @@ export default function MeetingPackCard({ userId, year, ownerName, dossier, onEd
                     {st && st.missingCount > 0 ? (E ? E.missing(st.missingCount) : ` · λείπουν ${st.missingCount}`) : ''}
                   </div>
                 </div>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <div className="mp-actions" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <Btn variant={quiet ? 'secondary' : 'primary'} onClick={() => void download(o.afm)} disabled={!!busy}>
                     <Download size={14} />{running && busy?.kind === 'download' ? (E ? E.preparing : 'Ετοιμάζεται') : E ? E.download : 'Κατέβασε πακέτο'}
                   </Btn>

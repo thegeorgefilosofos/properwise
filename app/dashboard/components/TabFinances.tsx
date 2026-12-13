@@ -24,7 +24,8 @@
 
 import { navLabel } from '@/lib/nav/labels';
 import { useEffect, useState } from 'react';
-import { T, Btn, Segmented } from '@/components/Theme';
+import { Btn, Segmented } from '@/components/Theme';
+import { Paper } from '@/components/Paper';
 import ExpenseLedger from './ExpenseLedger';
 import { useAppEn } from '@/lib/i18n/appEn';
 import InboundInbox from './InboundInbox';
@@ -168,7 +169,7 @@ export default function TabFinances({
   const active: View | 'contracts' = contracts ? 'contracts' : view;
 
   return (
-    <div>
+    <Paper flatCards>
       {/* ── ΕΝΑ h1 ΑΝΑ ΟΨΗ, ΑΠΟ ΤΗΝ ΙΔΙΑ ΤΗΝ ΟΨΗ ─────────────────────────────
           Εδώ καθόταν ένα κρυφό `<h1>Δαπάνες</h1>` για όλες τις όψεις. Στις
           Δαπάνες έβγαινε ΔΙΠΛΟ (το `PageTitle` του καθολικού έχει ήδη h1) και
@@ -185,7 +186,7 @@ export default function TabFinances({
           Τώρα κάθεται στην κεφαλίδα «Δαπάνες» (πιο κάτω), στη δεξιά άκρη όπου
           η εφαρμογή βάζει παντού την κύρια ενέργεια. Είναι ορατή πάντα, με ή
           χωρίς δαπάνες. */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: T.sp.xl }}>
+      <div className="ds-head fin-head">
       {/* ΤΟ ΚΟΙΝΟ `Segmented` (αξιολόγηση «πιο απλό», 29/11/2026), όχι χειροποίητη
           ράγα: ίδια όψη με κάθε άλλη επιλογή όψης της εφαρμογής. ΕΙΝΑΙ ΚΑΙ Ο
           ΤΙΤΛΟΣ: το ορατό «Δαπάνες» από κάτω έλεγε δεύτερη φορά την ίδια λέξη,
@@ -244,7 +245,8 @@ export default function TabFinances({
           // φόρμα ζει στις Δαπάνες, οπότε η όψη αλλάζει πρώτα.
           : <BillsBudget propertyId={propertyId} userId={userId} profileType={profileType}
               onScan={onNewExpense ? () => { setView('expenses'); onNewExpense(); } : onScan}
-              onOpenLedger={f => { setLedgerFilter(f); setView('expenses'); if (typeof window !== 'undefined') window.scrollTo({ top: 0 }); }} />}
-    </div>
+              onOpenLedger={f => { setLedgerFilter(f); setView('expenses'); if (typeof window !== 'undefined') window.scrollTo({ top: 0 }); }}
+              onOpenContracts={() => { setContracts(true); if (typeof window !== 'undefined') window.scrollTo({ top: 0 }); }} />}
+    </Paper>
   );
 }

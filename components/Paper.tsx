@@ -27,15 +27,20 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { useId, type ReactNode } from 'react';
 import { Disclosure } from './Theme';
+import { FlatCards } from './ThemeCore';
 import { DS } from './tokens';
 
 /** Το δοχείο της οθόνης: ένα μέγιστο πλάτος, ίδιο κενό ανάμεσα σε κάθε παιδί. */
-export function Paper({ children, className, measure }: {
+export function Paper({ children, className, measure, flatCards }: {
   children: ReactNode; className?: string;
+  /** Οθόνη χρημάτων: οι κάρτες των υπο-components γίνονται ενότητες (`.ds-money`). */
+  flatCards?: boolean;
   /** «form»: ίδιο αριστερό x με τις σελίδες πλήρους πλάτους, πιο στενό τέλος (Λογαριασμός). */
   measure?: 'form';
 }) {
-  return <div className={className ? `ds-paper ${className}` : 'ds-paper'} data-measure={measure}>{children}</div>;
+  const cls = ['ds-paper', flatCards && 'ds-money', className].filter(Boolean).join(' ');
+  const body = <div className={cls} data-measure={measure}>{children}</div>;
+  return flatCards ? <FlatCards.Provider value>{body}</FlatCards.Provider> : body;
 }
 
 /** Η κεφαλίδα της σελίδας. Ο τίτλος είναι το h1 της καρτέλας. */

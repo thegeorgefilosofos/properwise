@@ -88,6 +88,50 @@ void (async () => {
     ok('ΠΑΚΕΤΟ: η απάντηση λέει «plan_required»', out.error?.message === 'plan_required' && out.expenseId === null);
   }
 
+  // Αξιολόγηση #748: όποιος ΚΑΙ αν είναι ο λόγος που η βάση δεν δένει (όχι μόνο
+  // το πακέτο), η δαπάνη που έγραψε ΑΥΤΗ η κλήση σβήνει. Αλλιώς μένει δαπάνη
+  // χωρίς παραστατικό και το παραστατικό ξαναγίνεται δεύτερη δαπάνη.
+  for (const answer of [{ data: { ok: false, reason: 'not_found' }, error: null }, { data: null, error: { message: 'boom' } }]) {
+    const log: string[] = [];
+    type Chain = Record<string, (...a: unknown[]) => unknown>;
+    const chain = (result: unknown): Chain => {
+      const c: Chain = {};
+      for (const m of ['insert', 'select', 'delete', 'eq']) c[m] = (...a: unknown[]) => { log.push(`${m}(${JSON.stringify(a)})`); return c; };
+      c.single = async () => result;
+      c.then = (res: unknown) => Promise.resolve(result).then(res as (v: unknown) => unknown);
+      return c;
+    };
+    const db3 = {
+      from: (t: string) => t === 'expenses'
+        ? { insert: (r: unknown) => chain({ data: { id: 'e9' }, error: null }).select(r),
+            delete: () => { log.push('delete'); return chain({ data: [{ id: 'e9' }], error: null }); } }
+        : chain({ data: null, error: null }),
+      rpc: async () => answer,
+    } as unknown as mydata.Db;
+    const out = await mydata.fileDoc(db3, doc, scope, 'Ρεύμα', 'ΔΕΗ');
+    ok(`δέσιμο που απέτυχε (${answer.error ? 'σφάλμα' : answer.data?.reason}): η νέα δαπάνη σβήνει`, out.linked === false && log.includes('delete'));
+    ok(`δέσιμο που απέτυχε (${answer.error ? 'σφάλμα' : answer.data?.reason}): καμία δαπάνη στην απάντηση`, out.expenseId === null);
+  }
+  {
+    // Η δαπάνη υπήρχε ήδη (23505): δεν τη σβήνει αυτή η κλήση.
+    const log: string[] = [];
+    type Chain = Record<string, (...a: unknown[]) => unknown>;
+    const chain = (result: unknown): Chain => {
+      const c: Chain = {};
+      for (const m of ['insert', 'select', 'delete', 'eq', 'maybeSingle', 'limit']) c[m] = () => c;
+      c.single = async () => result;
+      c.maybeSingle = async () => ({ data: { id: 'old' }, error: null });
+      c.then = (res: unknown) => Promise.resolve(result).then(res as (v: unknown) => unknown);
+      return c;
+    };
+    const db4 = {
+      from: () => ({ insert: () => chain({ data: null, error: { code: '23505' } }), select: () => chain({ data: [{ id: 'old' }], error: null }), delete: () => { log.push('delete'); return chain({ data: [], error: null }); } }),
+      rpc: async () => ({ data: { ok: false, reason: 'not_found' }, error: null }),
+    } as unknown as mydata.Db;
+    await mydata.fileDoc(db4, doc, scope, 'Ρεύμα', 'ΔΕΗ');
+    ok('δαπάνη που υπήρχε ήδη: δεν σβήνει', !log.includes('delete'));
+  }
+
   console.log(`mydata data: ${pass} ✓ · ${fail} ✗`);
   if (fail) process.exit(1);
 })();

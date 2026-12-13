@@ -34,6 +34,8 @@ import { notify, notifyError } from '@/components/Toast';
 import { athensToday } from '@/lib/core/time';
 import { Paperclip } from 'lucide-react';
 import { bulkReady, bulkLabel, billMonth } from '@/lib/inbound/bulk';
+import { myaadeKindOf, ATTACHMENT_NOTE } from '@/lib/inbound/attachments';
+import { openMyaadeImport } from './myaadeOpen';
 
 interface Props {
   propertyId: string;
@@ -286,6 +288,23 @@ export default function InboundInbox({ propertyId, userId, propertyName, propert
           const amountChanged = readAmount != null && Number.isFinite(amount)
             && Math.abs(amount - readAmount) > 0.005;
 
+          // ── Ε9 Ή ΠΡΑΞΗ ΕΝΦΙΑ ΑΠΟ ΣΥΝΗΜΜΕΝΟ: ΔΕΝ ΕΙΝΑΙ ΔΑΠΑΝΗ ────────────────
+          // Το PDF δεν κρατήθηκε (lib/inbound/attachments.ts)· η γραμμή ανοίγει
+          // τη μαζική εισαγωγή, όπου το αρχείο ανεβαίνει από το αρχικό email.
+          const mk = myaadeKindOf(r.category);
+          if (mk) return (
+            <div key={r.id} style={{ display: 'grid', gap: 10, padding: '12px 14px', minWidth: 0, borderRadius: T.radius.card, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}>
+              <span style={{ ...TT.body, fontWeight: 600, color: 'var(--text-primary)' }}>{mk === 'e9' ? 'Ε9 από email' : 'Πράξη ΕΝΦΙΑ από email'}</span>
+              <span style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>
+                {r.subject || 'Χωρίς θέμα'} · Το συνημμένο PDF περνά από τη μαζική εισαγωγή, με το αρχείο του αρχικού email.
+              </span>
+              <div className="act-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <Btn variant="primary" onClick={() => openMyaadeImport()}>Μαζική εισαγωγή</Btn>
+                <Btn variant="secondary" onClick={() => drop(r.id)} disabled={busy === r.id}>Απόρριψη</Btn>
+              </div>
+            </div>
+          );
+
           // ── ΚΛΕΙΣΤΟ: ΜΙΑ ΓΡΑΜΜΗ ΠΟΥ ΛΕΕΙ ΤΑ ΤΡΙΑ ΠΟΥ ΧΡΕΙΑΖΟΝΤΑΙ ──────────
           // Ποιος το έστειλε, τι λέει το θέμα, τι ποσό διαβάστηκε. Ο ιδιοκτήτης
           // βλέπει ΟΛΗ την ουρά με μια ματιά και ανοίγει όποιο θέλει, με τη
@@ -412,14 +431,19 @@ export default function InboundInbox({ propertyId, userId, propertyName, propert
                   εδώ την έγραψε ο ίδιος ο ιδιοκτήτης και το λέμε μία φορά. */}
               {learned && draft.slug === (resolveCategory(r.category) || '') && (
                 <div style={{ ...TT.bodySm, color: 'var(--text-tertiary)' }}>
-                  Η κατηγορία ήρθε από προηγούμενη διόρθωσή σου για αυτόν τον πάροχο.
+                  Η κατηγορία ήρθε από προηγούμενη διόρθωση για αυτόν τον πάροχο.
                 </div>
               )}
 
               {!known && (
                 <div style={{ ...TT.bodySm, color: 'var(--text-tertiary)' }}>
-                  Το ποσό δεν διαβάστηκε από το μήνυμα. Συμπλήρωσέ το από τον λογαριασμό στο αρχικό email.
+                  Το ποσό δεν διαβάστηκε από το μήνυμα. Συμπληρώνεται από τον λογαριασμό στο αρχικό email.
                 </div>
+              )}
+
+              {/* Το PDF διαβάζεται μαζί με το σώμα· η προέλευση του ποσού δεν κρατιέται. */}
+              {known && r.attachments > 0 && (
+                <div style={{ ...TT.bodySm, color: 'var(--text-tertiary)' }}>{ATTACHMENT_NOTE}</div>
               )}
 
               {amountChanged && (

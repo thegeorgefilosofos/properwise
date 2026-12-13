@@ -73,3 +73,14 @@ export const readElp = (raw: string | null): 'personal' | 'business' | null => (
 export const writeElp = (v: 'personal' | 'business' | null) => v ?? ''
 export const readNum = (raw: string | null): number | '' => { const n = Number(raw); return raw && Number.isFinite(n) && n ? n : '' }
 export const writeNum = (v: number | '') => (v ? String(v) : '')
+
+/** Οι λέξεις του ενιαίου «⋯» και της λωρίδας ενοικίων (TabAccounting). */
+export const ACC_WORDS = {
+  book: ['Βιβλίο εργασίας ακινήτου', 'Τα λογιστικά του ανοιχτού ακινήτου σε Excel, με τα παραστατικά αριθμημένα'],
+  e2: ['Ε2 σε Excel', 'Το Ε2 από τα καταχωρημένα στοιχεία'],
+  recon: 'Συμφωνία ενοικίων',
+  details: 'Λεπτομέρειες',
+  stripSource: (year: number) => `Πηγή: δόσεις ενοικίου ${year}`,
+  noRent: 'χωρίς δόση',
+  taxShare: ' (μερίδιο ακινήτου)',
+} as const
