@@ -22,9 +22,10 @@ export default function MydataOverview({ onConnect }: { onConnect: () => void })
   if (consent === undefined) return null;
   const view = overviewMydata(consent);
   if (view.kind === 'none') return null;
-  // Ιδιο κενό από κάτω με τις διπλανές ενότητες της Επισκόπησης (T.sp.xl).
+  // Ιδιο κενό από κάτω με τις διπλανές ενότητες της Επισκόπησης (T.sp.xl). Από
+  // τα 1025 το κείμενο σταματά πριν από το κουμπί της Νόας (--ds-fab-clear).
   return (
-    <div style={{ marginBottom: T.sp.xl }}>
+    <div style={{ marginBottom: T.sp.xl, paddingRight: 'var(--ds-fab-clear)' }}>
       {view.kind === 'line' ? <SourceLine>{view.text}</SourceLine> : (
         // Το κουμπί αριστερά, κάτω από τη γραμμή: δεξιά το σκεπάζει η Νόα στην κύλιση.
         <Section label={OVERVIEW_TITLE} hint={overviewLead()}>
