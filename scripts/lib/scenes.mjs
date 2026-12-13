@@ -49,6 +49,8 @@ export const SCENES = [
   // της σύνδεσης και ο οδηγός με τις εικόνες, για τον σαρωτή συγκρούσεων 320–1440.
   'mydataSelfOpen', 'mydataSelfFilled', 'mydataSelfVerified', 'mydataSelfKeyWrong', 'mydataSelfConnected', 'mydataSelfRefused',
   'mydataSelfNoKey', 'mydataSelfAutoOff', 'mydataSelfKeyRejected', 'mydataSelfRate', 'mydataSelfGuide',
+  // myDATA στην Επισκόπηση (κάρτα, γραμμή) και «Συνδέσεις» στις Ρυθμίσεις.
+  'mydataOverviewNone', 'mydataOverviewConnected', 'mydataSettings',
 ];
 
 // ═══ ΟΙ ΣΚΗΝΕΣ ΤΗΣ ΠΥΛΗΣ ΤΟΥ ΛΟΓΙΣΤΗ ════════════════════════════════════════

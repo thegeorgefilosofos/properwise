@@ -123,9 +123,15 @@ export default function TabFinances({
   // Γ1: όσα email μπήκαν μόνα τους. Δεν είναι «νέα», αλλά κρατούν τη γραμμή ορατή για την «Αναίρεση».
   const [emailAuto, setEmailAuto] = useState(0);
   // Η σύνδεση myDATA ζητήθηκε από αλλού: Δαπάνες, Εισερχόμενα ανοιχτά, «Μόνος μου».
+  // Η κατάσταση αλλάζει στην απόδοση, όταν αλλάξει το nonce· το effect μόνο κυλά.
+  const [seenMydata, setSeenMydata] = useState(0);
+  if (mydataNonce !== seenMydata) {
+    setSeenMydata(mydataNonce);
+    if (mydataNonce) { setContracts(false); setLedgerFilter(null); setViewState('expenses'); }
+  }
   useEffect(() => {
     if (!mydataNonce) return;
-    setContracts(false); setLedgerFilter(null); setViewState('expenses'); writeView('expenses');
+    writeView('expenses');
     const t = setTimeout(() => document.getElementById('mydata-connect')?.scrollIntoView({ block: 'start' }), 300);
     return () => clearTimeout(t);
   }, [mydataNonce]);
