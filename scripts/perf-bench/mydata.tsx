@@ -93,6 +93,10 @@ const CONSENT: Record<string, Row | null> = {
   mydataSelfKeyRejected: { accountantId: 'u1', self: true, windowFrom: '2025-01-01', grantedAt: '2026-12-07T09:00:00Z', status: 'error', lastSyncAt: SYNCED, lastNew: 0, error: 'auth', nextRetryAt: null, auto: true, lastKind: 'auto', keyRejectedAt: TODAY_AUTO },
   mydataSelfRate: null,
   mydataSelfGuide: null,
+  // Η Επισκόπηση (11/12/2026): κάρτα χωρίς σύνδεση, ήσυχη γραμμή με σύνδεση.
+  mydataOverviewNone: null,
+  mydataOverviewConnected: { accountantId: 'u1', self: true, windowFrom: '2025-01-01', grantedAt: '2026-12-07T09:00:00Z', status: 'ok', lastSyncAt: TODAY_AUTO, lastNew: 6, error: null, nextRetryAt: null, auto: true, lastKind: 'auto', lastAutoAt: TODAY_AUTO },
+  mydataSettings: null,
   mydataConsentPlan: null,
   mydataConsent: { accountantId: 'a1', windowFrom: '2025-01-01', grantedAt: '2026-11-20T09:00:00Z', status: 'ok', lastSyncAt: SYNCED, lastNew: 12, error: null, nextRetryAt: null },
   mydataConsentDenied: { accountantId: 'a1', windowFrom: '2026-01-01', grantedAt: '2026-11-20T09:00:00Z', status: 'forbidden', lastSyncAt: '2026-11-22T01:10:00Z', lastNew: 0, error: 'forbidden', nextRetryAt: null },

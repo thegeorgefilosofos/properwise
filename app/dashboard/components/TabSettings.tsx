@@ -7,7 +7,7 @@
 
 import { sendToAccountant, ACCOUNTANT_SEND_LABEL } from './accountantSend'
 import dynamic from 'next/dynamic';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { leaveDevice } from '@/lib/localPrivacy';
 import { createClient } from '@/lib/supabase/client';
 import { hardNavigate } from '@/lib/core/navigate';
@@ -48,12 +48,14 @@ import { athensToday } from '@/lib/core/time';
 import { notifyError } from '@/components/Toast';
 import { SAY, failed } from '@/lib/core/dbError';
 import { useLoad } from '@/app/hooks/useLoad';
-import { Users, Bell, Palette, Accessibility, ShieldCheck, History, Database, Mail, UserRound, BadgeCheck, MessageSquare, ChevronDown } from 'lucide-react';
+import { Users, Bell, Palette, Accessibility, ShieldCheck, History, Database, Mail, UserRound, BadgeCheck, MessageSquare, ChevronDown, Link2 } from 'lucide-react';
 import { AccessibilitySettings } from './AccessibilitySettings';
 import { useBillingWords, fillWords } from './useBillingWords';
 import { useAppEn } from '@/lib/i18n/appEn';
 import LanguageSetting from './LanguageSetting';
 import { MYDATA_ON } from '@/lib/mydata/flag';
+import * as mydata from '@/lib/data/mydata';
+import { overviewMydata } from '@/lib/mydata/overview';
 import MsgLanguageSetting from './MsgLanguageSetting';
 import type { SettingsEn } from '@/lib/i18n/en/app/settings';
 
@@ -109,6 +111,22 @@ const divider = { borderTop: '1px solid var(--border-subtle)', paddingTop: 16, m
  * (`lazy`): η ομάδα, το ιστορικό και η ασφάλεια ρωτούν τη βάση μόνο όταν
  * τα ζητήσεις.
  */
+/** «Συνδέσεις → myDATA»: με σύνδεση η γραμμή της Επισκόπησης και «Άνοιγμα», αλλιώς «Σύνδεση». */
+function MydataSettingsRow({ onOpen }: { onOpen: () => void }) {
+  const supabase = useMemo(() => createClient(), []);
+  const [consent, setConsent] = useState<mydata.MyConsent | null | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    void mydata.myConsent(supabase).then(r => { if (alive) setConsent(r.error ? undefined : r.data); });
+    return () => { alive = false; };
+  }, [supabase]);
+  const view = consent === undefined ? null : overviewMydata(consent);
+  return (
+    <SetRow title="myDATA" desc={view?.kind === 'line' ? view.text : undefined}
+      control={view && <Btn variant="secondary" onClick={onOpen}>{view.kind === 'card' ? 'Σύνδεση' : 'Άνοιγμα'}</Btn>} />
+  );
+}
+
 function SettingsSection({ label, en, icon, children }: { label: string; en?: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
     <Disclosure lazy className="set-item"
@@ -182,7 +200,7 @@ export function AccountantAccess({ userId }: { userId: string }) {
   const state = !loaded ? ''
     : L ? (link?.live ? L.live(link.expiresAt ? fd(link.expiresAt) : null) : link ? L.lapsed : L.never)
     : link?.live ? `Ενεργή ${accountantLink.expiryLabel(link)}.`.replace(' .', '.')
-    : link ? 'Καμία ενεργή πρόσβαση. Ο παλιός σύνδεσμος δεν απαντά πλέον.'
+    : link ? 'Καμία ενεργή πρόσβαση. Ο παλιός σύνδεσμος δεν απαντά.'
     : 'Καμία πρόσβαση δεν έχει δοθεί.';
 
   return (
@@ -566,12 +584,14 @@ function ProfileCard({ userId, email }: { userId: string; email: string }) {
 // `declaredType` είναι αυτό που ΕΠΕΛΕΞΕ ο χρήστης. Ο επιλογέας δούλευε με το
 // πρώτο: δηλωμένος «Επαγγελματίας» χωρίς το πακέτο έβλεπε επιλεγμένο τον
 // «Ιδιώτη» και το πάτημά του δεν αποθήκευε τίποτα, γιατί «ήταν ήδη εκεί».
-export default function TabSettings({ propertyId, userId, profileType = 'individual', declaredType, onProfileChange, releaseFrom, onPlanChanged, planVersion = 0 }: {
+export default function TabSettings({ propertyId, userId, profileType = 'individual', declaredType, onProfileChange, releaseFrom, onPlanChanged, planVersion = 0, onMydata }: {
   propertyId: string; userId: string; profileType?: ProfileType; declaredType?: ProfileType; onProfileChange?: (v: ProfileType) => void; releaseFrom?: PlanId;
   /** Το πακέτο άλλαξε από εδώ (δοκιμαστής, αλλαγή πακέτου): ο πίνακας ξαναδιαβάζει το δικό του. */
   onPlanChanged?: () => void;
   /** Ανεβαίνει κάθε φορά που ο πίνακας ξαναδιάβασε το πακέτο: οι Ρυθμίσεις ξαναδιαβάζουν το δικό τους. */
   planVersion?: number;
+  /** Ανοίγει τη σύνδεση myDATA («Μόνος μου») στις Δαπάνες. Χωρίς αυτό η γραμμή «Συνδέσεις» δεν φαίνεται. */
+  onMydata?: () => void;
 }) {
   const chosenType: ProfileType = declaredType ?? profileType;
   // Το αγγλικό λεξικό του Λογαριασμού, ή `null` στα ελληνικά (lib/i18n/appEn.tsx).
@@ -1005,6 +1025,14 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
         </SettingsSection>
       )}
 
+      {onMydata && (
+        <SettingsSection label="Συνδέσεις" icon={<Link2 size={16} />}>
+          <SetList>
+            <MydataSettingsRow onOpen={onMydata} />
+          </SetList>
+        </SettingsSection>
+      )}
+
       <SettingsSection label="Ειδοποιήσεις" en={E?.sections.notifications[0]} icon={<Bell size={16} />}>
         <NotificationSettings userId={userId} />
       </SettingsSection>
@@ -1017,7 +1045,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
           {/* Η γλώσσα των email και των ειδοποιήσεων, χωριστά από της εφαρμογής
               (MsgLanguageSetting.tsx, user_metadata.msg_locale). */}
           <MsgLanguageSetting />
-          <SetRow title={E ? E.theme.title : 'Θέμα'} desc={E ? E.theme.desc : 'Σκοτεινό ή φωτεινό, για την εφαρμογή. Το site, η σύνδεση και το ταμείο μένουν σκοτεινά.'} control={<ThemeToggle />} />
+          <SetRow title={E ? E.theme.title : 'Θέμα'} desc={E ? E.theme.desc : 'Σκοτεινό ή φωτεινό στην εφαρμογή. Το site, η σύνδεση και το ταμείο μένουν σκοτεινά.'} control={<ThemeToggle />} />
           {/* Η ΡΥΘΜΙΣΗ «ΔΕΚΑΔΙΚΑ ΣΤΑ ΠΟΣΑ» ΕΦΥΓΕ ΚΑΙ ΔΕΝ ΕΛΕΙΨΕ ΣΕ ΚΑΝΕΝΑΝ.
               Δεν τη διάβαζε ΟΥΤΕ ΕΝΑ σημείο της εφαρμογής: ο χρήστης άλλαζε την
               επιλογή, η οθόνη έδειχνε ότι αποθηκεύτηκε και δεν συνέβαινε τίποτα.
@@ -1025,7 +1053,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
               διδάσκει ότι οι ρυθμίσεις δεν μετράνε.
               Τα ποσά γράφονται πάντα με δύο δεκαδικά, γιατί αλλιώς η υποδιαστολή
               κάθεται σε άλλη θέση σε κάθε γραμμή και η στήλη σπάει. */}
-          <SetRow title={E ? E.horizon.title : 'Ορίζοντας προθεσμιών'} desc={E ? E.horizon.desc : 'Πόσο μπροστά κοιτά η λίστα «Εκκρεμότητες» της Επισκόπησης. Ό,τι είναι πιο μακριά ζει στο Ημερολόγιο· οι ληξιπρόθεσμες εμφανίζονται πάντα.'}
+          <SetRow title={E ? E.horizon.title : 'Ορίζοντας προθεσμιών'} desc={E ? E.horizon.desc : 'Πόσο μπροστά κοιτά η λίστα «Εκκρεμότητες» της Επισκόπησης. Ό,τι είναι μακρύτερα ζει στο Ημερολόγιο· οι ληξιπρόθεσμες εμφανίζονται πάντα.'}
             control={<div style={{ width: 264 }}>
               <CustomSelect ariaLabel={E ? E.horizon.title : 'Ορίζοντας προθεσμιών'} value={String(prefs.agendaHorizonDays)}
                 onChange={v => updatePrefs({ agendaHorizonDays: Number(v) as AppPreferences['agendaHorizonDays'] })}

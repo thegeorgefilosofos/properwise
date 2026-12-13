@@ -106,6 +106,8 @@ interface Props {
   reloadNonce?: number;
   /** Η γραμμή φαίνεται και με μηδέν νέα, όταν μέσα της ζει κάτι μόνιμο (τράπεζα). */
   inboxAlways?: boolean;
+  /** Αλλάζει όταν κάτι ζητά τα Εισερχόμενα ανοιχτά (σύνδεση myDATA από Επισκόπηση, ⌘K, Ρυθμίσεις). */
+  inboxOpenKey?: number;
   /**
    * ΤΟ ΦΙΛΤΡΟ ΕΡΧΕΤΑΙ ΚΑΙ ΑΠΟ ΕΞΩ (13/11/2026). Τα τσιπ «Χρειάζονται εσένα» του
    * Προϋπολογισμού ανοίγουν τη λίστα ήδη φιλτραρισμένη: ληξιπρόθεσμα, εκκρεμή
@@ -180,7 +182,7 @@ const dueIn = (E: ExpensesEn | null, due: string) => (E ? E.due(daysUntil(due) ?
 const unpaidBillsLabel = (n: number): string =>
   `${n} ${n === 1 ? 'ανεξόφλητη' : 'ανεξόφλητες'}`;
 
-export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce, handledAddNonce, onAddHandled, inbox, inboxCount = 0, reloadNonce = 0, inboxAlways = false, filter: filterProp, onFilterChange }: Props) {
+export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce, handledAddNonce, onAddHandled, inbox, inboxCount = 0, reloadNonce = 0, inboxAlways = false, inboxOpenKey = 0, filter: filterProp, onFilterChange }: Props) {
   // Μία φορά, στην προσάρτηση: ο σύνδεσμος ζήτησε ανοιχτά Εισερχόμενα (lib/nav/inboxLink.ts).
   const [inboxRequested] = useState(() => typeof window !== 'undefined' && inboxLinkOpen(window.location.search));
   const [ownFilter, setOwnFilter] = useState<LedgerFilter | null>(null);
@@ -571,7 +573,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
         .exp-due { color: var(--text-tertiary); font-weight: 600; }
         .exp-due[data-late] { color: var(--warning-on-container); }
         .exp-date-inline { display: none; }
-        .exp-meta:not(:has(> :not(.exp-date-inline))) { display: none !important; }
+        .exp-meta:not(:has(.exp-meta-txt, .exp-due)) { display: none !important; }
         /* «Πληρώθηκε»: η μία ενέργεια της γραμμής, σε απαλό accent, ύψος 32
            (στο δάχτυλο 44 με το δάπεδο αφής της εφαρμογής). */
         .exp-pay { display: flex; justify-content: flex-end; }
@@ -600,7 +602,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
           background: var(--bg-elevated); color: var(--text-secondary);
         }
         .exp-note > div { padding-top: 3px; }
-        .exp-meta > :not(.exp-date-inline) ~ .exp-due { flex-basis: 100%; }
+        .exp-meta > .exp-meta-line:has(.exp-meta-txt) ~ .exp-due { flex-basis: 100%; }
         @media (max-width: 560px) { .exp-due { flex-basis: 100%; } }
         /* Η ράγα των φίλτρων έχει το πλάτος του περιεχομένου της στον
            υπολογιστή· στο τηλέφωνο όλο το πλάτος, με ίσα κομμάτια. */
@@ -658,17 +660,19 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
              περιγραφή απλώνεται και κάτω από αυτό, ώστε «28/08 · Επισκευές και
              συντήρηση» να χωρά σε μία σειρά. */
           .exp-row {
-            grid-template-columns: 32px minmax(0, 1fr) 44px 12ch; column-gap: 10px; row-gap: 2px;
+            grid-template-columns: 32px minmax(0, 1fr) auto auto; column-gap: 10px; row-gap: 2px;
             align-items: start; padding: 7px 10px; margin: 0 -10px;
           }
           .exp-date { display: none; }
           .exp-date-inline { display: inline; }
-          .exp-meta > .exp-date-inline + span:not(.exp-due)::before { content: '·'; margin-right: 6px; }
-          .exp-meta:not(:has(> :not(.exp-date-inline))) { display: flex !important; }
+          .exp-date-inline + .exp-meta-txt::before { content: '\\00a0·\\00a0'; }
+          .exp-meta:not(:has(.exp-meta-txt, .exp-due)) { display: flex !important; }
+          .exp-due { white-space: nowrap; }
+          .exp-more-cell:empty { display: none; }
           .exp-main { display: contents; }
           .exp-ico { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
           .exp-title { grid-column: 2; grid-row: 1; }
-          .exp-meta { grid-column: 2 / 3; grid-row: 2; margin-top: 0 !important; }
+          .exp-meta { grid-column: 2 / -1; grid-row: 2; margin-top: 0 !important; }
           .exp-amount { grid-column: 4; grid-row: 1; justify-self: end; line-height: 1.5; }
           .exp-more-cell { grid-column: 3; grid-row: 1 / span 2; align-self: center; justify-content: center; }
           .exp-pay { grid-column: 2 / 4; grid-row: 3; justify-content: flex-start; margin-top: 6px; }
@@ -763,7 +767,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
           // προσαρτημένα για να μετρούν (`hidden` = display: none).
           <div className="exp-inbox" hidden={newN === 0 && !inboxAlways}>
             {/* Ανοιχτή όταν ο σύνδεσμος το ζήτησε (`?inbox=open`, εβδομαδιαία σύνοψη). */}
-            <Disclosure summary={E ? E.inbox : 'Εισερχόμενα'} defaultOpen={inboxRequested}
+            <Disclosure key={inboxOpenKey} summary={E ? E.inbox : 'Εισερχόμενα'} defaultOpen={inboxRequested || inboxOpenKey > 0}
               meta={newN > 0 ? <span className="exp-inbox-badge">{E ? E.inboxNew(newN) : `${newN} νέα`}</span> : undefined}>
               {inbox}
               {/* ── ΤΙ ΛΕΙΠΕΙ ────────────────────────────────────────────────────────
@@ -1158,8 +1162,13 @@ function Row({ e, busy, counts, onPaid, onEdit, onDelete, justPaid = false }: { 
         <span className="exp-meta" style={{ ...TT.caption, display: 'flex', alignItems: 'center', gap: 6, marginTop: 2, flexWrap: 'wrap' }}>
           {/* Στο τηλέφωνο η στήλη της ημερομηνίας φεύγει και η ημερομηνία
               μπαίνει εδώ, πρώτη στη γραμμή περιγραφής. */}
-          <span className="exp-date-inline" style={{ fontVariantNumeric: 'tabular-nums' }}>{date}</span>
-          {meta && <span>{meta}</span>}
+          {/* Ημερομηνία και περιγραφή σε ΕΝΑ κομμάτι κειμένου: το «·» κολλά με
+              αδιάσπαστα κενά και στις δύο μεριές, οπότε δεν αρχίζει ούτε
+              τελειώνει ποτέ γραμμή. */}
+          <span className="exp-meta-line">
+            <span className="exp-date-inline" style={{ fontVariantNumeric: 'tabular-nums' }}>{date}</span>
+            {meta && <span className="exp-meta-txt">{meta}</span>}
+          </span>
           {/* Η ΠΡΟΘΕΣΜΙΑ ΕΙΝΑΙ ΥΠΕΝΘΥΜΙΣΗ, ΟΧΙ ΣΦΑΛΜΑ. Το ληξιπρόθεσμο κρατά
               τόνο επειδή είναι εξαίρεση και ζητά κίνηση· η επερχόμενη
               προθεσμία δεν ζητά τίποτα ακόμη και μένει ουδέτερη. */}
