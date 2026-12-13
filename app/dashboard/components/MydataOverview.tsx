@@ -22,14 +22,13 @@ export default function MydataOverview({ onConnect }: { onConnect: () => void })
   if (consent === undefined) return null;
   const view = overviewMydata(consent);
   if (view.kind === 'none') return null;
-  // Ιδιο κενό από κάτω με τις διπλανές ενότητες της Επισκόπησης (T.sp.xl). Από
-  // τα 1025 το κείμενο σταματά πριν από το κουμπί της Νόας (--ds-fab-clear).
+  // Το κενό ανάμεσα στις ενότητες το δίνει το `.ds-flow` της Επισκόπησης.
   return (
     // ΟΛΟ ΤΟ ΠΛΑΤΟΣ ΤΗΣ ΣΤΗΛΗΣ (αξιολόγηση #746): η Νόα κάθεται πλέον σε δική της
     // ζώνη κάτω από τη στήλη, οπότε η εσοχή --ds-fab-clear έκοβε τον κανόνα στο
     // 1193 ενώ οι υπόλοιπες ενότητες φτάνουν στο 1388. Το κουμπί δευτερεύον: στην
     // Επισκόπηση η μία γεμάτη μπλε ενέργεια είναι η σάρωση.
-    <div style={{ marginBottom: T.sp.xl }}>
+    <div>
       {view.kind === 'line' ? <SourceLine>{view.text}</SourceLine> : (
         <Section className="ov-mydata" label={OVERVIEW_TITLE} hint={overviewLead()}>
           <div className="ds-actions"><Btn variant="secondary" onClick={onConnect}>{OVERVIEW_CTA}</Btn></div>

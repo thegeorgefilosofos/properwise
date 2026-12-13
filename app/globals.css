@@ -10895,3 +10895,24 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 /* Η στήλη της κλίμακας χωρά το μακρύτερο ποσό («−1.500€», ~46px): χωρίς το
    εσωτερικό γέμισμα της κάρτας, η απόλυτα τοποθετημένη ετικέτα έβγαινε 6px αριστερά. */
 .ov-root.ds-money .fc-scale:not([role="dialog"] *) { min-width: calc(var(--ds-s5) + var(--ds-s1)); }
+
+/* ══ ΤΕΛΙΚΟ ΓΥΑΛΙΣΜΑ (#746, 13/12/2026) ═════════════════════════════════════
+   · Η πρόταση γλώσσας στο κέλυφος: στη στήλη του περιεχομένου, χωρίς κουτί,
+     με λεπτή γραμμή από κάτω και σύνδεσμο με μελάνι (ένα μπλε στην οθόνη).
+   · Οι ενέργειες της δήλωσης στην αριστερή άκρη, η σήμανση και η πύλη ως κείμενο.
+   · Το εικονίδιο των ανεξόφλητων χωρίς πλακίδιο· το «⋯» της κορυφής χωρίς πλαίσιο. */
+.app-shell .pw-lang-suggest {
+  width: auto; max-width: none; margin: 0 16px; padding: 12px 0;
+  background: none; border: 0; border-bottom: 1px solid var(--border-subtle); border-radius: 0;
+}
+.app-shell .pw-lang-suggest :is(a, .po-link) { color: var(--text-primary); }
+@media (max-width: 360px) { .app-shell .pw-lang-suggest { margin: 0 12px; } }
+@media (min-width: 641px) {
+  .app-shell .pw-lang-suggest { margin: 0 max(24px, calc((100% - var(--content-max)) / 2)); }
+}
+.ov-root.ds-money .str-declare .po-btn[data-variant="ghost"]:not([role="dialog"] *) { padding-inline: 0 !important; }
+.ov-root.ds-money .cash-ico:not([role="dialog"] *) { background: none !important; width: auto !important; height: auto !important; color: var(--text-secondary) !important; }
+.ov-root.ds-money .ov-head-actions .po-more > button:not([role="dialog"] *) { border-color: transparent !important; background: transparent !important; box-shadow: none !important; }
+@media (hover: hover) { .ov-root.ds-money .ov-head-actions .po-more > button:not([role="dialog"] *):hover { background: var(--bg-hover) !important; } }
+/* Ο κρυφός τίτλος δεν είναι ενότητα: η κορυφή δεν παίρνει κενό ενότητας από πάνω. */
+.ov-root.ds-flow > .sr-only + *:not([role="dialog"] *) { margin-top: 0; }

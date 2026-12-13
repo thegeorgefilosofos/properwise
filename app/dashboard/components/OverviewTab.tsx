@@ -1005,7 +1005,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   );
 
   return (
-    <FlatCards.Provider value><div className="ov-root ds-money">
+    <FlatCards.Provider value><div className="ov-root ds-money ds-flow">
       {/* «ΧΑΡΤΙ» ΚΑΙ ΣΤΗΝ ΕΠΙΣΚΟΠΗΣΗ (PR 748 → PR 746): οι κάρτες γίνονται ενότητες με
           κανόνα μελανιού, χωρίς κουτί και σκιά, όπως στις οθόνες χρημάτων. */}
       {/* ── Η ΟΘΟΝΗ ΧΡΕΙΑΖΕΤΑΙ ΟΝΟΜΑ ΚΑΙ ΑΣ ΜΗΝ ΤΟ ΔΕΙΧΝΕΙ ──────────────────
