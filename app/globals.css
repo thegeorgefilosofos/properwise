@@ -10858,6 +10858,25 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .ov-root.ds-money .agenda:has(.agenda-check) :is(.agenda-group, .agenda-row:not(:has(.agenda-check))) { padding-left: calc(var(--ds-s3) + var(--ds-s1) + var(--ds-xs) / 2); }
 .ov-root.ds-money .agenda-row.is-late { background: none; }
 .ov-root.ds-money .agenda-row.is-late::before { left: calc(var(--ds-s1) * -1.5); width: calc(var(--ds-xs) - var(--ds-rule-w)); background: var(--negative); }
-.ov-root.ds-money :is(.fc-head, .fc-how, .fc-body) { padding-left: 0; padding-right: 0; }
+.ov-root.ds-money :is(.fc-head, .fc-how) { padding-left: 0; padding-right: 0; }
 .ov-root.ds-money .cash-btn { padding-left: 0 !important; padding-right: 0 !important; }
 .ov-root.ds-money .agenda { overflow: visible !important; }
+
+/* ══ ΜΕΤΡΗΜΕΝΟ ΚΑΙ ΣΤΟΙΧΙΣΜΕΝΟ (#746, 13/12/2026) ════════════════════════════
+   Μέτρηση με getBoundingClientRect στα 390, 1024 και 1440, φωτεινό και σκοτεινό
+   (scratchpad measure.mjs). Ό,τι διέφερε πάνω από 1px:
+   · κουμπιά της Επισκόπησης 36 και 38: το 18 του εικονιδίου με γέμισμα 9+9 και
+     πλαίσιο έβγαζε 38. Ένα ύψος ανά μέγεθος: το ύψος το ορίζει το --h-md.
+   · επιλογέας 42 και αναζήτηση 36 στο τηλέφωνο: και τα δύο 44, το μέγεθος αφής.
+   · η σειρά «Δυσκολότερος μήνας» τελείωνε 64 (1024) και 176 (1440) πριν από τις
+     άλλες: εσοχή για το πλωτό κουμπί, που από τα 769 κάθεται στη δική του
+     ζώνη κάτω από τη στήλη και δεν περνά ποτέ πάνω από περιεχόμενο. */
+.ov-root.ds-money .po-btn { padding-top: 0 !important; padding-bottom: 0 !important; }
+@media (max-width: 768px) {
+  .app-topbar .topbar-switch, .app-topbar .topbar-search { min-height: 44px; height: 44px; }
+  .app-topbar .topbar-search { min-width: 44px; }
+}
+@media (min-width: 769px) {
+  :root:has(.pa-fab-wrap) .ov-root.ds-money .fc-title-row > .po-row-btn { max-width: none; }
+  :root:has(.pa-fab-wrap) .ov-root.ds-money :is(.cash-side, .cash-tap, .str-declare, .agenda-row) { padding-right: 0 !important; }
+}
