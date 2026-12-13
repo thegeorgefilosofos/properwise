@@ -10892,3 +10892,6 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 
 /* Ο τίτλος της ενότητας myDATA όπως οι υπόλοιπες της Επισκόπησης: έντονος, πεζά. */
 .ov-root.ds-money .ov-mydata .ds-label:not([role="dialog"] *) { text-transform: none; letter-spacing: 0; font-size: var(--ds-fs-body); font-weight: 600; color: var(--text-primary); }
+/* Η στήλη της κλίμακας χωρά το μακρύτερο ποσό («−1.500€», ~46px): χωρίς το
+   εσωτερικό γέμισμα της κάρτας, η απόλυτα τοποθετημένη ετικέτα έβγαινε 6px αριστερά. */
+.ov-root.ds-money .fc-scale:not([role="dialog"] *) { min-width: calc(var(--ds-s5) + var(--ds-s1)); }
