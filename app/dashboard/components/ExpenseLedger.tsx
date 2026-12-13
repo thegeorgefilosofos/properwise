@@ -104,6 +104,8 @@ interface Props {
   reloadNonce?: number;
   /** Η γραμμή φαίνεται και με μηδέν νέα, όταν μέσα της ζει κάτι μόνιμο (τράπεζα). */
   inboxAlways?: boolean;
+  /** Αλλάζει όταν κάτι ζητά τα Εισερχόμενα ανοιχτά (σύνδεση myDATA από Επισκόπηση, ⌘K, Ρυθμίσεις). */
+  inboxOpenKey?: number;
   /**
    * ΤΟ ΦΙΛΤΡΟ ΕΡΧΕΤΑΙ ΚΑΙ ΑΠΟ ΕΞΩ (13/11/2026). Τα τσιπ «Χρειάζονται εσένα» του
    * Προϋπολογισμού ανοίγουν τη λίστα ήδη φιλτραρισμένη: ληξιπρόθεσμα, εκκρεμή
@@ -178,7 +180,7 @@ const dueIn = (E: ExpensesEn | null, due: string) => (E ? E.due(daysUntil(due) ?
 const unpaidBillsLabel = (n: number): string =>
   `${n} ${n === 1 ? 'ανεξόφλητη' : 'ανεξόφλητες'}`;
 
-export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce, handledAddNonce, onAddHandled, inbox, inboxCount = 0, reloadNonce = 0, inboxAlways = false, filter: filterProp, onFilterChange }: Props) {
+export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce, handledAddNonce, onAddHandled, inbox, inboxCount = 0, reloadNonce = 0, inboxAlways = false, inboxOpenKey = 0, filter: filterProp, onFilterChange }: Props) {
   // Μία φορά, στην προσάρτηση: ο σύνδεσμος ζήτησε ανοιχτά Εισερχόμενα (lib/nav/inboxLink.ts).
   const [inboxRequested] = useState(() => typeof window !== 'undefined' && inboxLinkOpen(window.location.search));
   const [ownFilter, setOwnFilter] = useState<LedgerFilter | null>(null);
@@ -754,7 +756,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
           // προσαρτημένα για να μετρούν (`hidden` = display: none).
           <div className="exp-inbox" hidden={newN === 0 && !inboxAlways} style={{ borderBottom: '1px solid var(--border-subtle)', paddingBottom: T.sp.sm, marginBottom: T.sp.lg }}>
             {/* Ανοιχτή όταν ο σύνδεσμος το ζήτησε (`?inbox=open`, εβδομαδιαία σύνοψη). */}
-            <Disclosure summary={E ? E.inbox : 'Εισερχόμενα'} defaultOpen={inboxRequested}
+            <Disclosure key={inboxOpenKey} summary={E ? E.inbox : 'Εισερχόμενα'} defaultOpen={inboxRequested || inboxOpenKey > 0}
               meta={newN > 0 ? <span className="exp-inbox-badge">{E ? E.inboxNew(newN) : `${newN} νέα`}</span> : undefined}>
               {inbox}
               {/* ── ΤΙ ΛΕΙΠΕΙ ────────────────────────────────────────────────────────

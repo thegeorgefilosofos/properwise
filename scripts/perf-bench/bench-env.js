@@ -8,4 +8,7 @@
 // Το κενό αντικείμενο δίνει `undefined` σε ό,τι δεν ξέρουμε, που είναι ακριβώς
 // η συμπεριφορά μιας μεταβλητής περιβάλλοντος που δεν έχει τεθεί.
 // ═══════════════════════════════════════════════════════════════════════════
-export const BENCH_ENV = {};
+// Οι σκηνές myDATA της Επισκόπησης και των Ρυθμίσεων ανοίγουν τη σημαία,
+// όπως θα την έβλεπε ο χρήστης· κάθε άλλη σκηνή μένει ίδια ως το byte.
+const BENCH_SCENE = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('c') || '' : '';
+export const BENCH_ENV = /^mydata(Overview|Settings)/.test(BENCH_SCENE) ? { NEXT_PUBLIC_MYDATA_SYNC: '1' } : {};
