@@ -10837,7 +10837,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   animation: ds-draw var(--ds-draw) var(--ease-out) both;
 }
 .ov-root.ds-money :is(.policy-toast, .yr-compact, .agenda, .card, .fc, .tn-sum) :is(.policy-toast, .yr-compact, .agenda, .card, .fc, .tn-sum):not([role="dialog"] *)::before { background: var(--border-subtle); }
-.ov-root.ds-money .card.str-declare:not([role="dialog"] *) { box-shadow: inset 3px 0 0 var(--negative) !important; padding-left: 16px !important; }
+.ov-root.ds-money .card.str-declare:not([role="dialog"] *) { box-shadow: inset 3px 0 0 var(--negative) !important; padding-left: var(--ds-s2) !important; }
 
 /* ══ ΜΠΛΕ ΜΟΝΟ Η ΚΥΡΙΑ ΕΝΕΡΓΕΙΑ (#746, 13/12/2026) ═══════════════════════════
    Στο κέλυφος και στην Επισκόπηση μπλε μένουν μόνο η σάρωση (πλαϊνή μπάρα,
@@ -10855,9 +10855,9 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    άκρη της ενότητας και τελειώνουν στη δεξιά της, όπως στο «Χαρτί». Το
    εκπρόθεσμο σημαδεύεται με κόκκινη γραμμή στο περιθώριο, όχι με μπλε. */
 .ov-root.ds-money .agenda :is(.agenda-head, .agenda-row, .agenda-group) { padding-left: 0; padding-right: 0; }
-.ov-root.ds-money .agenda:has(.agenda-check) :is(.agenda-group, .agenda-row:not(:has(.agenda-check))) { padding-left: calc(22px + 12px); }
+.ov-root.ds-money .agenda:has(.agenda-check) :is(.agenda-group, .agenda-row:not(:has(.agenda-check))) { padding-left: calc(var(--ds-s3) + var(--ds-s1) + var(--ds-xs) / 2); }
 .ov-root.ds-money .agenda-row.is-late { background: none; }
-.ov-root.ds-money .agenda-row.is-late::before { left: -12px; width: 3px; background: var(--negative); }
+.ov-root.ds-money .agenda-row.is-late::before { left: calc(var(--ds-s1) * -1.5); width: calc(var(--ds-xs) - var(--ds-rule-w)); background: var(--negative); }
 .ov-root.ds-money :is(.fc-head, .fc-how, .fc-body) { padding-left: 0; padding-right: 0; }
 .ov-root.ds-money .cash-btn { padding-left: 0 !important; padding-right: 0 !important; }
 .ov-root.ds-money .agenda { overflow: visible !important; }

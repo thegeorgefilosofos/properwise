@@ -295,7 +295,8 @@ TASKS.push(
       await page.getByText(/^Βρήκα \d+\s/).first().waitFor({ timeout: 8000 });
       await tap(page.getByRole('button', { name: /Σύνδεσε το myDATA/ }), '«Σύνδεσε το myDATA» (οθόνη 3)');
       await page.getByLabel('Όνομα χρήστη ΑΑΔΕ').fill('properwise-demo');
-      await page.getByLabel('Κωδικός API (κλειδί εισόδου)').fill('x'.repeat(32));
+      // Το πεδίο λέγεται «Κλειδί ΑΑΔΕ» από το #751–#756 (MydataConnect.tsx).
+      await page.getByLabel('Κλειδί ΑΑΔΕ', { exact: true }).fill('x'.repeat(32));
       await tap(page.getByText(/^Συναινώ ρητά/), 'τικ ρητής συναίνεσης (υγεία)');
       await tap(page.getByRole('button', { name: 'Σύνδεση', exact: true }), '«Σύνδεση» (έλεγχος, άδεια, άντληση)');
     },
@@ -315,7 +316,8 @@ TASKS.push(
       await tap(page.getByText('Εισερχόμενα', { exact: false }), '«Εισερχόμενα»');
       // Η ΦΟΡΜΑ ΕΙΝΑΙ ΗΔΗ ΑΝΟΙΧΤΗ (10/12/2026): το «Σύνδεση» της κάρτας έφυγε.
       await page.getByLabel('Όνομα χρήστη ΑΑΔΕ').fill('properwise-demo');
-      await page.getByLabel('Κωδικός API (κλειδί εισόδου)').fill('x'.repeat(32));
+      // Το πεδίο λέγεται «Κλειδί ΑΑΔΕ» από το #751–#756 (MydataConnect.tsx).
+      await page.getByLabel('Κλειδί ΑΑΔΕ', { exact: true }).fill('x'.repeat(32));
       await tap(page.getByText(/^Συναινώ ρητά/), 'τικ ρητής συναίνεσης (υγεία)');
       await tap(page.locator('section[aria-label="Σύνδεση myDATA"]').getByRole('button', { name: 'Σύνδεση', exact: true }), '«Σύνδεση» (έλεγχος, άδεια, άντληση)');
     },
