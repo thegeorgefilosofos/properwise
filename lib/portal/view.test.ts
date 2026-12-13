@@ -64,13 +64,21 @@ ok('χωρίς μήνες: όχι', !hasDue({ total_due: 650, due: [] }))
 // ── 4. Η ΣΕΙΡΑ ΣΤΗ ΣΕΛΙΔΑ ───────────────────────────────────────────────────
 // Ποιο σπίτι, πόσα με το «Πλήρωσα», πώς πληρώνεται, αίτημα· η μίσθωση για
 // αναφορά τελευταία. Οι κάρτες ορίζονται με αυτή τη σειρά και το `order` τους
-// (1 ως 4) κρατά την ίδια σειρά στο κινητό, όπου οι στήλες γίνονται `contents`.
+// κρατά την ίδια σειρά στο κινητό, όπου οι στήλες γίνονται `contents`.
 const CARD_ORDER = ['money', 'pay', 'request', 'lease']
 const at = (id: string) => src.indexOf(`data-section="${id}"`)
 const marks = CARD_ORDER.map(at)
 ok('κάθε ενότητα σημαδεμένη στη σελίδα', marks.every(i => i > 0) && at('place') > 0)
 ok('οι κάρτες ορίζονται με τη σειρά', marks.every((v, i) => i === 0 || v > marks[i - 1]))
-ok('η σειρά του κινητού από το order', CARD_ORDER.every((id, i) => new RegExp(`data-section="${id}"[^>]*order: ${i + 1}`).test(src)))
+// Φάση 2 (20261211160000): πληρωμές και μηνύματα μετά την πληρωμή, αιτήματα
+// και έγγραφα μετά τη φόρμα, η μίσθωση πάντα τελευταία.
+const MOBILE = ['money', 'pay', 'history', 'messages', 'request', 'requests', 'documents', 'lease']
+const orderOf = (id: string): number => {
+  const card = src.match(new RegExp(`data-section="${id}"[^>]*order: (\\d+)`))
+  const part = src.match(new RegExp(`key="${id}" order=\\{(\\d+)\\}`))
+  return Number((card ?? part)?.[1] ?? NaN)
+}
+ok('η σειρά του κινητού από το order', MOBILE.every((id, i) => orderOf(id) === i + 1))
 ok('το σπίτι πριν από το πλέγμα', at('place') < src.indexOf('className="tp-grid"'))
 // ΤΟ «ΠΛΗΡΩΣΑ» ΔΕΝ ΘΑΒΕΤΑΙ ΚΑΤΩ ΑΠΟ QR ΚΑΙ ΤΕΣΣΕΡΙΣ ΓΡΑΜΜΕΣ ΑΝΤΙΓΡΑΦΗΣ
 // (αξιολόγηση σχεδίασης, 11/12/2026). Ζει στην κάρτα της οφειλής, κάτω από

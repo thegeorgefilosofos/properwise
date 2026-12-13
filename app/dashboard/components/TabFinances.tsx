@@ -23,13 +23,15 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { navLabel } from '@/lib/nav/labels';
-import { useState } from 'react';
-import { T, Btn, Segmented } from '@/components/Theme';
+import { useEffect, useState } from 'react';
+import { Btn, Segmented } from '@/components/Theme';
+import { Paper } from '@/components/Paper';
 import ExpenseLedger from './ExpenseLedger';
 import { useAppEn } from '@/lib/i18n/appEn';
 import InboundInbox from './InboundInbox';
 import dynamic from 'next/dynamic';
 import { MYDATA_ON } from '@/lib/mydata/flag';
+import { pendingAsk } from '@/lib/mydata/overview';
 
 // Τα παραστατικά του myDATA (σημαία ως την απόφαση πακέτου): το κομμάτι
 // κατεβαίνει μόνο όταν η σημαία είναι ανοιχτή, αλλιώς δεν υπάρχει καν.
@@ -57,6 +59,11 @@ interface Props {
    * ιδιοκτήτης δεν έχει τίποτα να δηλώσει, οπότε δεν βλέπει τίποτα.
    */
   legalForm?: LegalForm;
+  /** Αλλάζει όταν ζητείται η σύνδεση myDATA («Μόνος μου»): Δαπάνες, Εισερχόμενα, ανοιχτή φόρμα. */
+  mydataNonce?: number;
+  /** Το τελευταίο nonce που εξυπηρετήθηκε: η καρτέλα που ξαναστήνεται δεν ξανανοίγει. */
+  handledMydataNonce?: number;
+  onMydataHandled?: (nonce: number) => void;
   // ΤΟ `plan` ΕΦΥΓΕ. Δηλωνόταν ως «ορίζει τι εργαλεία βλέπει ο χρήστης μέσα στις
   // Δαπάνες» και δεν διαβαζόταν πουθενά μέσα στο σώμα: ένα prop που ταξίδευε από
   // το page.tsx ως εδώ για να μη χρησιμοποιηθεί ποτέ. Ο περιορισμός ανά πλάνο
@@ -100,7 +107,7 @@ const writeView = (v: View) => {
 
 export default function TabFinances({
   propertyId, userId, propertyName, properties,
-  profileType = 'individual', legalForm = 'individual', onScan, onNewExpense, openAddNonce, handledAddNonce, onAddHandled,
+  profileType = 'individual', legalForm = 'individual', mydataNonce = 0, handledMydataNonce = 0, onMydataHandled, onScan, onNewExpense, openAddNonce, handledAddNonce, onAddHandled,
 }: Props) {
   const [view, setViewState] = useState<View>(readView);
   // Τα αγγλικά των Δαπανών και το όνομα της καρτέλας, ή `null` στα ελληνικά.
@@ -120,6 +127,24 @@ export default function TabFinances({
   const [mydataN, setMydataN] = useState(0);
   // Γ1: όσα email μπήκαν μόνα τους. Δεν είναι «νέα», αλλά κρατούν τη γραμμή ορατή για την «Αναίρεση».
   const [emailAuto, setEmailAuto] = useState(0);
+  // Η σύνδεση myDATA ζητήθηκε από αλλού: Δαπάνες, Εισερχόμενα ανοιχτά, «Μόνος μου».
+  // Η κατάσταση αλλάζει στην απόδοση, όταν αλλάξει το nonce· το effect μόνο κυλά.
+  // Μόνο νέο nonce ανοίγει (pendingAsk): επόμενη επίσκεψη στις Δαπάνες μένει ήσυχη.
+  const [seenMydata, setSeenMydata] = useState(handledMydataNonce);
+  const [mydataAsk, setMydataAsk] = useState(0);
+  if (mydataNonce !== seenMydata) {
+    setSeenMydata(mydataNonce);
+    const ask = pendingAsk(mydataNonce, handledMydataNonce);
+    setMydataAsk(ask);
+    if (ask) { setContracts(false); setLedgerFilter(null); setViewState('expenses'); }
+  }
+  useEffect(() => {
+    if (!mydataAsk) return;
+    writeView('expenses');
+    onMydataHandled?.(mydataAsk);
+    const t = setTimeout(() => document.getElementById('mydata-connect')?.scrollIntoView({ block: 'start' }), 300);
+    return () => clearTimeout(t);
+  }, [mydataAsk, onMydataHandled]);
 
   const segs: { k: View; label: string }[] = [
     { k: 'expenses', label: tabName },
@@ -144,7 +169,7 @@ export default function TabFinances({
   const active: View | 'contracts' = contracts ? 'contracts' : view;
 
   return (
-    <div>
+    <Paper flatCards>
       {/* ── ΕΝΑ h1 ΑΝΑ ΟΨΗ, ΑΠΟ ΤΗΝ ΙΔΙΑ ΤΗΝ ΟΨΗ ─────────────────────────────
           Εδώ καθόταν ένα κρυφό `<h1>Δαπάνες</h1>` για όλες τις όψεις. Στις
           Δαπάνες έβγαινε ΔΙΠΛΟ (το `PageTitle` του καθολικού έχει ήδη h1) και
@@ -161,7 +186,7 @@ export default function TabFinances({
           Τώρα κάθεται στην κεφαλίδα «Δαπάνες» (πιο κάτω), στη δεξιά άκρη όπου
           η εφαρμογή βάζει παντού την κύρια ενέργεια. Είναι ορατή πάντα, με ή
           χωρίς δαπάνες. */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: T.sp.xl }}>
+      <div className="ds-head fin-head">
       {/* ΤΟ ΚΟΙΝΟ `Segmented` (αξιολόγηση «πιο απλό», 29/11/2026), όχι χειροποίητη
           ράγα: ίδια όψη με κάθε άλλη επιλογή όψης της εφαρμογής. ΕΙΝΑΙ ΚΑΙ Ο
           ΤΙΤΛΟΣ: το ορατό «Δαπάνες» από κάτω έλεγε δεύτερη φορά την ίδια λέξη,
@@ -207,14 +232,15 @@ export default function TabFinances({
           // εισερχόμενα. Η γραμμή της τράπεζας εμφανίζεται μόνο όταν η σύνδεση
           // είναι ανοιχτή· ως τότε θα ήταν υπόσχεση στην πιο ακριβή θέση.
           ? <ExpenseLedger reloadNonce={ledgerKey} inboxAlways={bankLinkState() === 'open' || emailAuto > 0 || MYDATA_ON} propertyId={propertyId} userId={userId} onScan={onScan} openAddNonce={openAddNonce} handledAddNonce={handledAddNonce} onAddHandled={onAddHandled}
-              filter={ledgerFilter} onFilterChange={setLedgerFilter} inboxCount={emailN + mydataN}
+              filter={ledgerFilter} onFilterChange={setLedgerFilter} inboxCount={emailN + mydataN} inboxOpenKey={mydataAsk}
               inbox={<>
                 <InboundInbox propertyId={propertyId} userId={userId} propertyName={propertyName} properties={properties}
                   onFiled={() => setLedgerKey(k => k + 1)} onCount={setEmailN} onAuto={setEmailAuto} />
                 {/* ΑΝΟΙΧΤΗ ΦΟΡΜΑ, ΟΧΙ ΚΟΥΜΠΙ ΠΟΥ ΑΝΟΙΓΕΙ ΦΟΡΜΑ (10/12/2026). Οποιος ανοίγει τα
                     Εισερχόμενα χωρίς συνδεδεμένο myDATA βρίσκει κατευθείαν τα πεδία· το
-                    «Σύνδεση» της κάρτας ήταν ένα πάτημα που δεν ρωτούσε τίποτα. */}
-                {MydataConnect && <MydataConnect userId={userId} defaultOpen onFetched={() => setLedgerKey(k => k + 1)} />}
+                    «Σύνδεση» της κάρτας ήταν ένα πάτημα που δεν ρωτούσε τίποτα. Από τις
+                    Ρυθμίσεις («Μόνος μου») ανοίγει και στη σωστή διαδρομή. */}
+                {MydataConnect && <div id="mydata-connect"><MydataConnect key={mydataAsk} userId={userId} onFetched={() => setLedgerKey(k => k + 1)} defaultOpen defaultPath={mydataAsk > 0 ? 'self' : undefined} /></div>}
                 {MydataInbox && <MydataInbox propertyId={propertyId} userId={userId} properties={properties}
                   onFiled={() => setLedgerKey(k => k + 1)} onCount={setMydataN} />}
                 <BankLinkRow />
@@ -223,7 +249,8 @@ export default function TabFinances({
           // φόρμα ζει στις Δαπάνες, οπότε η όψη αλλάζει πρώτα.
           : <BillsBudget propertyId={propertyId} userId={userId} profileType={profileType}
               onScan={onNewExpense ? () => { setView('expenses'); onNewExpense(); } : onScan}
-              onOpenLedger={f => { setLedgerFilter(f); setView('expenses'); if (typeof window !== 'undefined') window.scrollTo({ top: 0 }); }} />}
-    </div>
+              onOpenLedger={f => { setLedgerFilter(f); setView('expenses'); if (typeof window !== 'undefined') window.scrollTo({ top: 0 }); }}
+              onOpenContracts={() => { setContracts(true); if (typeof window !== 'undefined') window.scrollTo({ top: 0 }); }} />}
+    </Paper>
   );
 }

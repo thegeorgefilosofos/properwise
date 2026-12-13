@@ -278,6 +278,14 @@ if ! lrout=$($PSQL -d posdb -f "$ROOT/scripts/db/logs-retention-probe.sql" 2>&1)
   exit 1
 fi
 probes=$((probes + $(echo "$lrout" | grep -c 'probe:' || true)))
+# Το άνοιγμα του συνδέσμου λογιστή: καταγραφή, όριο, RLS (20261211100000).
+# Μετά το rls-probe (διαβάζει το `probe.uid`), σε συναλλαγή που αναιρείται.
+if ! alout=$($PSQL -d posdb -f "$ROOT/scripts/db/accountant-link-log-probe.sql" 2>&1); then
+  echo "🔴 Το άνοιγμα του συνδέσμου λογιστή δεν καταγράφεται ή δεν έχει όριο:"
+  echo "$alout" | grep -m3 -E 'ERROR|ΚΑΤΑΓΡΑΦΗ|ΟΡΙΟ|ΔΙΑΡΡΟΗ|ΠΑΡΑΒΙΑΣΗ|ΓΚΠΔ|ΔΙΑΤΗΡΗΣΗ|ΑΝΟΙΧΤΗ ΠΟΡΤΑ' | sed 's/^/    /'
+  exit 1
+fi
+probes=$((probes + $(echo "$alout" | grep -c 'probe:' || true)))
 if ! dlout=$($PSQL -d posdb -f "$ROOT/scripts/db/demo-logistis-probe.sql" 2>&1); then
   echo "🔴 Το scripts/db/demo-logistis.sql δεν τρέχει πάνω στο σχήμα:"
   echo "$dlout" | grep -m3 -E 'ERROR|DEMO' | sed 's/^/    /'
@@ -307,6 +315,15 @@ if ! rbout=$($PSQL -d posdb -f "$ROOT/scripts/db/rent-bank-probe.sql" 2>&1); the
   exit 1
 fi
 probes=$((probes + $(echo "$rbout" | grep -c 'probe:' || true)))
+# Πύλη ενοικιαστή, φάση 2 (20261211160000): λάθος, ανακλημένο ή ληγμένο κουπόνι
+# τίποτα, ο Α δεν βλέπει τον Β, έγγραφο χωρίς κοινοποίηση αόρατο, επικοινωνία
+# μόνο με ρητό άνοιγμα, φωτογραφίες του παλιού κουπονιού στον ιδιοκτήτη (F1).
+if ! p2out=$($PSQL -d posdb -f "$ROOT/scripts/db/portal-phase2-probe.sql" 2>&1); then
+  echo "🔴 Η πύλη ενοικιαστή δεν κρατά την απομόνωση:"
+  echo "$p2out" | grep -m3 -E 'ERROR|ΔΙΑΡΡΟΗ|ΑΝΟΙΧΤΗ ΠΟΡΤΑ|ΓΚΠΔ|F1' | sed 's/^/    /'
+  exit 1
+fi
+probes=$((probes + $(echo "$p2out" | grep -c 'probe:' || true)))
 # myDATA από τον ίδιο τον ιδιοκτήτη (20261207100000), στην ίδια βάση.
 if ! msout=$($PSQL -d posdb -f "$ROOT/scripts/db/mydata-self-probe.sql" 2>&1); then
   echo "🔴 Η σύνδεση myDATA του ίδιου δεν κρατά όσα υπόσχεται:"
@@ -314,6 +331,14 @@ if ! msout=$($PSQL -d posdb -f "$ROOT/scripts/db/mydata-self-probe.sql" 2>&1); t
   exit 1
 fi
 probes=$((probes + $(echo "$msout" | grep -c 'probe:' || true)))
+# Η καθημερινή αυτόματη άντληση myDATA (απόφαση ιδιοκτήτη 11/12/2026): ποιος
+# επιλέγεται, νέα αποδοχή, μίσθωση «auto», αρχείο εκτελέσεων και υγεία.
+if ! maout=$($PSQL -d posdb -f "$ROOT/scripts/db/mydata-auto-probe.sql" 2>&1); then
+  echo "🔴 Η αυτόματη άντληση myDATA δεν κρατά όσα υπόσχεται:"
+  echo "$maout" | grep -m3 -E 'ERROR|ΑΝΟΙΧΤΗ ΠΟΡΤΑ|ΕΠΙΛΟΓΗ|ΣΥΝΑΙΝΕΣΗ|ΛΟΓΙΣΤΗΣ|ΚΛΕΙΔΙ|ΑΡΧΗ|ΑΡΧΕΙΟ|ΟΘΟΝΗ|ΚΟΥΜΠΙ|ΥΓΕΙΑ' | sed 's/^/    /'
+  exit 1
+fi
+probes=$((probes + $(echo "$maout" | grep -c 'probe:' || true)))
 # Το όριο του «Ελέγχου σύνδεσης» myDATA (20261208100000): 5 την ώρα, 3 ονόματα το
 # εικοσιτετράωρο, ανά χρήστη, μόνο ρόλος υπηρεσίας, καθαρισμός στις 48 ώρες.
 if ! mgout=$($PSQL -d posdb -f "$ROOT/scripts/db/mydata-test-gate-probe.sql" 2>&1); then

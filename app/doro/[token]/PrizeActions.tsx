@@ -24,8 +24,8 @@ export function PrizeActions({ token, pkg, days }: { token: string; pkg: string;
   }
 
   const P = { margin: 0, fontSize: 15, lineHeight: 1.65, color: 'var(--text-secondary)' } as const;
-  if (phase === 'done') return <p role="status" style={P}>{`Έγινε. Ο χρόνος «${pkg}» πιστώθηκε στον λογαριασμό σου και τον βλέπεις στη Συνδρομή.`}</p>;
-  if (phase === 'used') return <p role="status" style={P}>{`Το δώρο έχει ήδη γίνει αποδεκτό. Ο χρόνος «${pkg}» είναι στον λογαριασμό σου.`}</p>;
+  if (phase === 'done') return <p role="status" style={P}>{`Έγινε. Ο χρόνος «${pkg}» πιστώθηκε στον λογαριασμό και φαίνεται στη Συνδρομή.`}</p>;
+  if (phase === 'used') return <p role="status" style={P}>{`Το δώρο έχει ήδη γίνει αποδεκτό. Ο χρόνος «${pkg}» είναι στον λογαριασμό.`}</p>;
   if (phase === 'expired') return <p role="status" style={P}>{`Πέρασαν οι ${days}\u00A0ημέρες για την αποδοχή και το δώρο κληρώθηκε ξανά, όπως ορίζουν οι Όροι.`}</p>;
   return (
     <>

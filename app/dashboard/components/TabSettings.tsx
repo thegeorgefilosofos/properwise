@@ -7,7 +7,7 @@
 
 import { sendToAccountant, ACCOUNTANT_SEND_LABEL } from './accountantSend'
 import dynamic from 'next/dynamic';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { leaveDevice } from '@/lib/localPrivacy';
 import { createClient } from '@/lib/supabase/client';
 import { hardNavigate } from '@/lib/core/navigate';
@@ -18,7 +18,8 @@ import * as billing from '@/lib/data/billing';
 import { nameDaysLeft, nameLockedError, NAME_LOCKED_TEXT } from './nameLock';
 import NotificationSettings from './NotificationSettings';
 import { CustomSelect, Toggle } from './UIComponents';
-import { T, TT, Card, SecHdr, Btn, LinkBtn, PageTitle, Disclosure, fd, fdLong, fn, settingsField, ABSENT, pageShell } from '@/components/Theme';
+import { T, TT, Btn, LinkBtn, Disclosure, fd, fdLong, fn, settingsField, ABSENT } from '@/components/Theme';
+import { Paper, PaperHead, Section } from '@/components/Paper';
 import { SetList, SetRow, SaveNote, useAutosave } from './SettingsKit';
 import { AppPreferences, DEFAULT_PREFERENCES, readAccountPrefs, saveAccountPrefs } from './useAppPreferences';
 import { downloadTableXlsx } from './exportCsv';
@@ -45,12 +46,14 @@ import { athensToday } from '@/lib/core/time';
 import { notifyError } from '@/components/Toast';
 import { SAY, failed } from '@/lib/core/dbError';
 import { useLoad } from '@/app/hooks/useLoad';
-import { Users, Bell, Palette, Accessibility, ShieldCheck, History, Database, Mail, UserRound, BadgeCheck, MessageSquare } from 'lucide-react';
+import { Users, Bell, Palette, Accessibility, ShieldCheck, History, Database, Mail, UserRound, BadgeCheck, MessageSquare, ChevronDown, Link2 } from 'lucide-react';
 import { AccessibilitySettings } from './AccessibilitySettings';
 import { useBillingWords, fillWords } from './useBillingWords';
 import { useAppEn } from '@/lib/i18n/appEn';
 import LanguageSetting from './LanguageSetting';
 import { MYDATA_ON } from '@/lib/mydata/flag';
+import * as mydata from '@/lib/data/mydata';
+import { overviewMydata } from '@/lib/mydata/overview';
 import MsgLanguageSetting from './MsgLanguageSetting';
 import type { SettingsEn } from '@/lib/i18n/en/app/settings';
 
@@ -106,6 +109,22 @@ const divider = { borderTop: '1px solid var(--border-subtle)', paddingTop: 16, m
  * (`lazy`): η ομάδα, το ιστορικό και η ασφάλεια ρωτούν τη βάση μόνο όταν
  * τα ζητήσεις.
  */
+/** «Συνδέσεις → myDATA»: με σύνδεση η γραμμή της Επισκόπησης και «Άνοιγμα», αλλιώς «Σύνδεση». */
+function MydataSettingsRow({ onOpen }: { onOpen: () => void }) {
+  const supabase = useMemo(() => createClient(), []);
+  const [consent, setConsent] = useState<mydata.MyConsent | null | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    void mydata.myConsent(supabase).then(r => { if (alive) setConsent(r.error ? undefined : r.data); });
+    return () => { alive = false; };
+  }, [supabase]);
+  const view = consent === undefined ? null : overviewMydata(consent);
+  return (
+    <SetRow title="myDATA" desc={view?.kind === 'line' ? view.text : undefined}
+      control={view && <Btn variant="secondary" onClick={onOpen}>{view.kind === 'card' ? 'Σύνδεση' : 'Άνοιγμα'}</Btn>} />
+  );
+}
+
 function SettingsSection({ label, en, icon, children }: { label: string; en?: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
     <Disclosure lazy className="set-item"
@@ -143,8 +162,12 @@ export function AccountantAccess({ userId }: { userId: string }) {
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [rotated, setRotated] = useState('');
+  // Τα ανοίγματα του συνδέσμου (20261211100000). null: δεν ήρθε απάντηση, οπότε
+  // η οθόνη δεν λέει τίποτα αντί να βεβαιώσει «κανένα άνοιγμα».
+  const [seen, setSeen] = useState<accountantLink.LinkOpen[] | null>(null);
   useEffect(() => {
     accountantLink.current(supabase, userId).then(l => { setLink(l); setLoaded(true); });
+    accountantLink.opens(supabase, userId).then(setSeen);
     accountantLink.rotation(supabase, userId).then(r => setRotated(r ? (L ? L.rotated(fd(r.at), L.why[r.reason] ?? r.reason) : accountantLink.rotatedSentence(r)) : ''));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
@@ -159,8 +182,8 @@ export function AccountantAccess({ userId }: { userId: string }) {
     if (!await confirmDialog(L ? { title: L.revokeTitle, message: L.revokeMsg(names), confirmLabel: L.revoke, tone: 'negative' } : {
       title: 'Ανάκληση πρόσβασης λογιστή',
       message: 'Ο σύνδεσμος του λογιστή σταματά να ανοίγει.'
-        + (names.length ? ` Κόβεται και η πρόσβαση ${names.length === 1 ? 'του γραφείου' : 'των γραφείων'} ${list}: κανένα μέλος δεν βλέπει πια τα στοιχεία σου.` : '')
-        + ' Ό,τι έχει ήδη καταχωρηθεί μένει στον λογαριασμό σου.',
+        + (names.length ? ` Κόβεται και η πρόσβαση ${names.length === 1 ? 'του γραφείου' : 'των γραφείων'} ${list}: κανένα μέλος δεν βλέπει πια τα στοιχεία του λογαριασμού.` : '')
+        + ' Ό,τι έχει ήδη καταχωρηθεί μένει στον λογαριασμό.',
       confirmLabel: 'Ανάκληση πρόσβασης', tone: 'negative',
     })) return;
     setBusy(true);
@@ -175,12 +198,12 @@ export function AccountantAccess({ userId }: { userId: string }) {
   const state = !loaded ? ''
     : L ? (link?.live ? L.live(link.expiresAt ? fd(link.expiresAt) : null) : link ? L.lapsed : L.never)
     : link?.live ? `Ενεργή ${accountantLink.expiryLabel(link)}.`.replace(' .', '.')
-    : link ? 'Καμία ενεργή πρόσβαση. Ο παλιός σύνδεσμος δεν απαντά πλέον.'
+    : link ? 'Καμία ενεργή πρόσβαση. Ο παλιός σύνδεσμος δεν απαντά.'
     : 'Καμία πρόσβαση δεν έχει δοθεί.';
 
   return (
     <SetRow title={L ? L.title : 'Πρόσβαση λογιστή'}
-      desc={L ? L.desc : 'Ένας σύνδεσμος μόνο ανάγνωσης δίνει στον λογιστή σου την εικόνα εσόδων και δαπανών ανά χρήση. Χωρίς πελατολόγιο και χωρίς στοιχεία τρίτων.'}>
+      desc={L ? L.desc : 'Ένας σύνδεσμος μόνο ανάγνωσης δίνει στον λογιστή την εικόνα εσόδων και δαπανών ανά χρήση. Χωρίς πελατολόγιο και χωρίς στοιχεία τρίτων.'}>
       {state && (
         <div style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>
           {state}
@@ -196,16 +219,52 @@ export function AccountantAccess({ userId }: { userId: string }) {
       {rotated && link?.live && (
         <div role="status" style={{ ...TT.bodySm, color: 'var(--text-secondary)', marginTop: 6 }}>{rotated}</div>
       )}
+      {/* ΠΟΤΕ ΑΝΟΙΞΕ (20261211100000). Ο ιδιοκτήτης βλέπει αν ο σύνδεσμος που
+          έστειλε ανοίγει ακόμη και πότε, χωρίς διεύθυνση IP. Μόνο για τον
+          ζωντανό σύνδεσμο: τα ανοίγματα είναι του τωρινού token (token_since). */}
+      {link?.live && seen && (
+        <AccountantOpens seen={seen} say={L?.opens} />
+      )}
       {/* Η ΑΝΑΚΛΗΣΗ ΚΑΤΩ ΑΠΟ ΤΗΝ ΚΑΤΑΣΤΑΣΗ, ΟΧΙ ΔΙΠΛΑ ΣΤΗΝ ΠΕΡΙΓΡΑΦΗ (08/11/2026).
           Ως `control` το κουμπί των 170 εικονοστοιχείων άφηνε στα 390 μια στήλη
           δεκαπέντε γραμμάτων για την περιγραφή, που έσπαγε σε επτά σειρές. Ιδια
           θέση με την «Ανάκληση του γραφείου» από κάτω. */}
       {link?.live && (
-        <div style={{ marginTop: T.sp.md }}>
+        // Η σύνοψη των ανοιγμάτων από πάνω έχει ήδη τη σειρά των 44 με το κενό της.
+        <div style={{ marginTop: seen ? T.sp.xs : T.sp.md }}>
           <Btn variant="secondary" onClick={cut} disabled={busy}>{busy ? (L ? L.revoking : 'Ανάκληση…') : (L ? L.revoke : 'Ανάκληση πρόσβασης')}</Btn>
         </div>
       )}
     </SetRow>
+  );
+}
+
+// ── Τα ανοίγματα του συνδέσμου λογιστή ──────────────────────────────────────
+// Το τελευταίο σε μία γραμμή, τα προηγούμενα κλειστά από κάτω: η ερώτηση που
+// φέρνει εδώ είναι «άνοιξε;» και απαντιέται χωρίς άνοιγμα λίστας.
+function AccountantOpens({ seen, say }: { seen: accountantLink.LinkOpen[]; say?: SettingsEn['accountant']['opens'] }) {
+  const S = say ?? accountantLink.OPENS_SAY;
+  const last = seen[0];
+  // ΜΙΑ ΣΕΙΡΑ ΣΤΗΝ ΚΑΡΤΑ, ΤΑ ΥΠΟΛΟΙΠΑ ΚΛΕΙΣΤΑ (e2e:noa, 11/12/2026). Με γραμμή,
+  // Disclosure και σημείωση η κάρτα ψήλωνε τρεις σειρές και το κείμενο του
+  // γραφείου από κάτω γλιστρούσε κάτω από το κουμπί της Νόας στα 360.
+  // ΦΑΙΝΕΤΑΙ ΟΤΙ ΑΝΟΙΓΕΙ: το globals.css κρύβει τον δείκτη κάθε <summary>,
+  // οπότε η σύνοψη έχει δικό της βέλος που γυρίζει (`.po-opens`) και το «όλα».
+  // Η εστίαση πληκτρολογίου είναι το κοινό `:focus-visible`.
+  return (
+    <details className="po-opens" style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>
+      <summary style={{ ...TT.bodySm, cursor: 'pointer', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: T.sp.xs, width: 'fit-content' }}>
+        <span>{S.last}: {last ? accountantLink.openWhen(last) : S.none}</span>
+        <span style={{ color: 'var(--accent)' }}>· {S.all}</span>
+        <ChevronDown size={16} aria-hidden="true" className="po-opens-chev" />
+      </summary>
+      {seen.length > 0 && (
+        <ul aria-label={S.recent} className="po-opens-list" style={{ paddingLeft: T.sp.lg, display: 'grid', gap: T.sp.xs }}>
+          {seen.map(o => <li key={o.at}>{accountantLink.openLine(o, S)}</li>)}
+        </ul>
+      )}
+      <div style={{ color: 'var(--text-tertiary)', marginTop: T.sp.xs }}>{S.note}</div>
+    </details>
   );
 }
 
@@ -243,9 +302,9 @@ function MarketDataSharing({ userId }: { userId: string }) {
     <SetRow title={M ? M.title : 'Συνεισφορά στα δεδομένα κοινότητας'}
       control={loaded ? <Toggle on={on} onChange={toggle} ariaLabel={M ? M.title : 'Συνεισφορά στα δεδομένα κοινότητας'} /> : null}
       desc={M ? M.desc : <>
-        Τα ακίνητά σου συμμετέχουν <strong>ανώνυμα και συγκεντρωτικά</strong> στα δεδομένα αγοράς ανά περιοχή
+        Τα ακίνητα του λογαριασμού συμμετέχουν <strong>ανώνυμα και συγκεντρωτικά</strong> στα δεδομένα αγοράς ανά περιοχή
         (διάμεση απόδοση και τιμή), ώστε κάθε ιδιοκτήτης να συγκρίνει ρεαλιστικά. Δεν κοινοποιείται ποτέ
-        μεμονωμένο ακίνητο, διεύθυνση ή στοιχείο σου· εμφανίζονται μόνο περιοχές με τουλάχιστον πέντε
+        μεμονωμένο ακίνητο, διεύθυνση ή προσωπικό στοιχείο· εμφανίζονται μόνο περιοχές με τουλάχιστον πέντε
         ακίνητα. Κλειστό εξ ορισμού.
       </>} />
   );
@@ -325,7 +384,7 @@ function DeleteAccount() {
         setBusy(false); return;
       }
     } catch {
-      setError(D ? D.offline : 'Ο λογαριασμός δεν διαγράφηκε. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.');
+      setError(D ? D.offline : 'Ο λογαριασμός δεν διαγράφηκε. Χρειάζεται σύνδεση στο διαδίκτυο και νέα προσπάθεια.');
       setBusy(false); return;
     }
     const report = (payload ?? {}) as DeleteReport;
@@ -337,7 +396,7 @@ function DeleteAccount() {
 
   return (
     <SetRow title={D ? D.title : 'Διαγραφή λογαριασμού'}
-      desc={D ? D.desc(D.files) : `Διαγράφει οριστικά τον λογαριασμό και όλα τα δεδομένα σου: ακίνητα, ενοικιαστές, πελάτες, δαπάνες, λογαριασμούς, έγγραφα και αρχεία. Η ενέργεια δεν αναιρείται. Αν θέλεις αντίγραφο, κάνε πρώτα την εξαγωγή δεδομένων παραπάνω. ${FILES_NOT_IN_EXPORT}`}>
+      desc={D ? D.desc(D.files) : `Διαγράφει οριστικά τον λογαριασμό και όλα τα δεδομένα του: ακίνητα, ενοικιαστές, πελάτες, δαπάνες, λογαριασμούς, έγγραφα και αρχεία. Η ενέργεια δεν αναιρείται. Για αντίγραφο, πρώτα η εξαγωγή δεδομένων παραπάνω. ${FILES_NOT_IN_EXPORT}`}>
       {has2fa && !leftover && (
         // Μόνο για όποιον έχει δεύτερο παράγοντα: η διαγραφή θα τον ζητήσει,
         // οπότε ας μην τον ξαφνιάσει τη στιγμή της οριστικής πράξης.
@@ -362,12 +421,12 @@ function DeleteAccount() {
         // οπότε μένει δευτερεύον. Οι τέσσερις χειριστές που έβαφαν κόκκινο σε
         // hover/focus έφυγαν: η `.po-btn` ξέρει και `:focus-visible` και αφή.
         <Btn variant="secondary" onClick={() => setOpen(true)}>
-          {D ? D.start : 'Διαγραφή του λογαριασμού μου'}
+          {D ? D.start : 'Διαγραφή λογαριασμού'}
         </Btn>
       ) : (
         <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: T.radius.inner, padding: 16 }}>
           <div style={{ fontSize: 'var(--fs-base)', color: 'var(--text-primary)', fontFamily: T.font.sans, marginBottom: 10 }}>
-            {D ? D.confirm(D.word) : <>Για επιβεβαίωση, γράψε <strong>ΔΙΑΓΡΑΦΗ</strong> στο πεδίο και πάτησε την οριστική διαγραφή.</>}
+            {D ? D.confirm(D.word) : <>Επιβεβαίωση με τη λέξη <strong>ΔΙΑΓΡΑΦΗ</strong> στο πεδίο και μετά την οριστική διαγραφή.</>}
           </div>
           <input aria-label={D ? D.confirmAria : 'Επιβεβαίωση διαγραφής'} value={confirmText} onChange={e => setConfirmText(e.target.value)} placeholder={word} autoFocus className="po-field"
             style={{ ...settingsField, maxWidth: 260, marginBottom: 12 }} />
@@ -451,7 +510,9 @@ function IdentityRow({ label, value, empty, type = 'text', placeholder, locked =
         </div>
       )}
       {msg && <div style={{ ...TT.bodySm, marginTop: 8, color: msg.ok ? 'var(--text-secondary)' : 'var(--negative)' }}>{msg.text}</div>}
-      {hint && <div style={{ ...TT.caption, marginTop: 6, paddingLeft: edit ? 0 : 32 + T.sp.lg }}>{hint}</div>}
+      {/* Η εσοχή ακολουθεί το πλάτος του εικονιδίου (--set-ico-w), ώστε η υπόδειξη να
+          ξεκινά στην ίδια άκρη με την τιμή, με ή χωρίς πλακίδιο. */}
+      {hint && <div style={{ ...TT.caption, marginTop: 6, paddingLeft: edit ? 0 : `calc(var(--set-ico-w, 32px) + ${T.sp.lg}px)` }}>{hint}</div>}
     </div>
   );
 }
@@ -487,7 +548,7 @@ function ProfileCard({ userId, email }: { userId: string; email: string }) {
     const { error } = await supabase.auth.updateUser({ email: v });
     return error
       ? { ok: false, text: X ? X.say.changeFailed : SAY.changeFailed }
-      : { ok: true, text: P ? P.emailSent : 'Σου στείλαμε σύνδεσμο επιβεβαίωσης στη νέα διεύθυνση.' };
+      : { ok: true, text: P ? P.emailSent : 'Στάλθηκε σύνδεσμος επιβεβαίωσης στη νέα διεύθυνση.' };
   };
   const saveName = async (v: string) => {
     // ΤΗ ΣΦΡΑΓΙΔΑ ΤΗ ΓΡΑΦΕΙ Η ΒΑΣΗ (20261110131000, lock_full_name_change). Ως
@@ -500,18 +561,17 @@ function ProfileCard({ userId, email }: { userId: string; email: string }) {
   };
 
   return (
-    <Card className="acc-section">
-      <SecHdr label={P ? P.title : 'Προφίλ'} />
+    <Section label={P ? P.title : 'Προφίλ'}>
       <SetList>
         <IdentityRow label={P ? P.email : 'Ηλεκτρονικό ταχυδρομείο'} value={email} empty={ABSENT}
           type="email" placeholder={P ? P.emailPh : 'ονομα@email.com'} icon={<Mail size={16} />} onSave={saveEmail} />
         <IdentityRow label={P ? P.name : 'Όνομα ή επωνυμία'} value={name} empty={ABSENT}
-          placeholder={P ? P.namePh : 'Το όνομά σου'} locked={nameLocked} icon={<UserRound size={16} />} onSave={saveName}
+          placeholder={P ? P.namePh : 'Ονοματεπώνυμο'} locked={nameLocked} icon={<UserRound size={16} />} onSave={saveName}
           hint={P ? (nameLocked ? P.nameAgain(daysLeft) : P.nameLocked) : nameLocked
             ? `Το όνομα αλλάζει μία φορά τον μήνα. Ξανά σε ${daysLeft} ${daysLeft === 1 ? 'ημέρα' : 'ημέρες'}.`
             : NAME_LOCKED_TEXT} />
       </SetList>
-    </Card>
+    </Section>
   );
 }
 
@@ -522,13 +582,15 @@ function ProfileCard({ userId, email }: { userId: string; email: string }) {
 // `declaredType` είναι αυτό που ΕΠΕΛΕΞΕ ο χρήστης. Ο επιλογέας δούλευε με το
 // πρώτο: δηλωμένος «Επαγγελματίας» χωρίς το πακέτο έβλεπε επιλεγμένο τον
 // «Ιδιώτη» και το πάτημά του δεν αποθήκευε τίποτα, γιατί «ήταν ήδη εκεί».
-export default function TabSettings({ propertyId, userId, profileType = 'individual', declaredType, onProfileChange, releaseFrom, onPlanChanged, planVersion = 0 }: {
+export default function TabSettings({ propertyId, userId, profileType = 'individual', declaredType, onProfileChange, releaseFrom, onPlanChanged, planVersion = 0, onMydata }: {
   /** `null`: λογαριασμός χωρίς ακίνητο. Οι ενότητες που θέλουν ακίνητο δεν αποδίδονται. */
   propertyId: string | null; userId: string; profileType?: ProfileType; declaredType?: ProfileType; onProfileChange?: (v: ProfileType) => void; releaseFrom?: PlanId;
   /** Το πακέτο άλλαξε από εδώ (δοκιμαστής, αλλαγή πακέτου): ο πίνακας ξαναδιαβάζει το δικό του. */
   onPlanChanged?: () => void;
   /** Ανεβαίνει κάθε φορά που ο πίνακας ξαναδιάβασε το πακέτο: οι Ρυθμίσεις ξαναδιαβάζουν το δικό τους. */
   planVersion?: number;
+  /** Ανοίγει τη σύνδεση myDATA («Μόνος μου») στις Δαπάνες. Χωρίς αυτό η γραμμή «Συνδέσεις» δεν φαίνεται. */
+  onMydata?: () => void;
 }) {
   const chosenType: ProfileType = declaredType ?? profileType;
   // Το αγγλικό λεξικό του Λογαριασμού, ή `null` στα ελληνικά (lib/i18n/appEn.tsx).
@@ -758,7 +820,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
       .filter(([, value]) => value !== '');
     if (rows.length === 0) {
       setSheetNote(E ? (sUnread ? E.data.sheetFailed : E.data.sheetEmpty) : sUnread
-        ? 'Δεν διαβάστηκαν οι ρυθμίσεις του ακινήτου, οπότε δεν ξέρουμε τι υπάρχει. Ανανέωσε τη σελίδα και δοκίμασε ξανά.'
+        ? 'Δεν διαβάστηκαν οι ρυθμίσεις του ακινήτου, οπότε δεν ξέρουμε τι υπάρχει. Χρειάζεται ανανέωση της σελίδας.'
         : 'Δεν υπάρχει καμία καταχωρημένη ρύθμιση σε αυτό το ακίνητο.');
       return;
     }
@@ -773,7 +835,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
     setExporting(true); setExportErr(''); setExportOk('');
     const res = await exportAllData();
     setExporting(false);
-    if (!res.ok) { setExportErr(E ? E.data.exportFailed : 'Δεν ήταν δυνατή η εξαγωγή αυτή τη στιγμή. Δοκίμασε ξανά.'); return; }
+    if (!res.ok) { setExportErr(E ? E.data.exportFailed : 'Η εξαγωγή δεν ήταν δυνατή. Η προσπάθεια μπορεί να επαναληφθεί.'); return; }
     // ΤΙ ΚΑΤΕΒΗΚΕ, ΜΕ ΑΡΙΘΜΟΥΣ. Ένα αρχείο που εμφανίζεται στις λήψεις χωρίς
     // καμία ένδειξη δεν επιβεβαιώνει τίποτα — και σε αίτημα φορητότητας
     // δεδομένων ο χρήστης έχει κάθε λόγο να θέλει να ξέρει ότι πήρε τα πάντα.
@@ -785,25 +847,25 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
   // χρήστης δεν ήξερε ποιο από τα δύο διαλέγει. Οι κάρτες λένε για ποιον είναι.
   // Ο υπότιτλος κάθε κάρτας («Λίγα ακίνητα») έφυγε («πιο απλό»): ο τίτλος το λέει.
   const PROFILE_OPTS: { v: ProfileType; title: string }[] = [
-    { v: 'individual', title: E ? E.plan.individual : 'Για τα δικά μου ακίνητα' },
+    { v: 'individual', title: E ? E.plan.individual : 'Για ιδιόκτητα ακίνητα' },
     { v: 'professional', title: E ? E.plan.professional : 'Για πελάτες ή χαρτοφυλάκιο' },
   ];
 
   return (
-    <div style={{ ...pageShell('form'), color: 'var(--text-primary)' }}>
+    <Paper measure="form">
 
       {/* Ο ΥΠΟΤΙΤΛΟΣ ΑΠΑΡΙΘΜΟΥΣΕ ΤΙΣ ΕΝΟΤΗΤΕΣ ΠΟΥ ΕΠΟΝΤΑΙ. «Προφίλ, συνδρομή,
           ειδοποιήσεις, ασφάλεια και τα δεδομένα σου» — και από κάτω, με τη
           σειρά: Προφίλ, Συνδρομή, Ειδοποιήσεις, Ασφάλεια, Δεδομένα. Ο ίδιος
           κατάλογος δύο φορές, σε απόσταση σαράντα εικονοστοιχείων. Ο υπότιτλος
           λέει τώρα τι ΕΙΝΑΙ η σελίδα· τι περιέχει το λένε οι κεφαλίδες της. */}
-      <PageTitle title={E ? E.title : 'Λογαριασμός'} />
+      <PaperHead title={E ? E.title : 'Λογαριασμός'} />
 
       {/* ── 1. ΠΡΟΦΙΛ ─────────────────────────────────────────────────── */}
       <ProfileCard userId={userId} email={accountEmail} />
 
       {/* ── 2. ΣΥΝΔΡΟΜΗ (hero) ────────────────────────────────────────── */}
-      <Card className="acc-section" style={{ animationDelay: '70ms' }}>
+      <Section label={E ? E.plan.label : 'Πακέτο'}>
         {/* ΤΡΕΙΣ ΛΕΞΕΙΣ ΓΙΑ ΔΥΟ ΠΡΑΓΜΑΤΑ, ΣΤΗΝ ΙΔΙΑ ΚΑΡΤΑ. Το μετάλλιο έγραφε
             «ΙΔΙΟΤΗΤΑ · Επαγγελματίας» — που είναι ο ΤΡΟΠΟΣ ΧΡΗΣΗΣ, όχι το πακέτο
             — ακριβώς δίπλα στο «Πακέτο Επαγγελματίας», που είναι το πακέτο. Δύο
@@ -876,7 +938,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
               {/* ΚΑΙ ΧΩΡΙΣ «ΧΩΡΙΣ ΗΜΕΡΟΜΗΝΙΑ ΛΗΞΗΣ». Υπόσχεση αόριστης διάρκειας
                   δίπλα σε πακέτο δεν γράφεται· όταν δεν υπάρχει ημερομηνία, η
                   πρόταση απλώς δεν λέει ημερομηνία. */}
-              {AW && E ? fillWords(AW.comp, { plan: E.plan.name(comp.plan), until: isOpenEnded(comp.until) ? '' : fillWords(AW.compUntil, { date: fd(comp.until) }) }) : <>Έχεις το «<strong style={{ color: 'var(--text-primary)' }}>{PLANS[comp.plan].name}</strong>» χωρίς χρέωση
+              {AW && E ? fillWords(AW.comp, { plan: E.plan.name(comp.plan), until: isOpenEnded(comp.until) ? '' : fillWords(AW.compUntil, { date: fd(comp.until) }) }) : <>Το «<strong style={{ color: 'var(--text-primary)' }}>{PLANS[comp.plan].name}</strong>» ισχύει χωρίς χρέωση
               {isOpenEnded(comp.until) ? null : <> έως και {fdLong(comp.until)}</>}, από το Πρόγραμμα πρόσκλησης.</>}
             </div>
           </div>
@@ -927,7 +989,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
             «Πρόωρη πρόσβαση» του πίνακα δυνατοτήτων και στους Ορους Χρήσης,
             δηλαδή εκεί που τη διαβάζει όποιος τη ζητά. */}
 
-      </Card>
+      </Section>
 
       {/* Επωνυμία αναφορών (Επαγγελματίας): δική της ενότητα, χωρίς Card-in-Card. */}
       {profileType === 'professional' && (
@@ -951,11 +1013,21 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
           κινητού που δεν έχει βγει ακόμη.
           Πρώτα ό,τι ρυθμίζεται, μετά ό,τι έρχεται και ό,τι μας λες. */}
 
-      <Card className="acc-section set-group" style={{ animationDelay: '140ms', padding: 0 }}>
+      {/* Οι ενότητες ρυθμίσεων είναι ΜΙΑ λίστα γραμμών κάτω από έναν κανόνα, όχι
+          κάρτα με γέμισμα μηδέν (σύστημα «Χαρτί», 11/12/2026). */}
+      <Section label={E ? E.settingsLabel : 'Ρυθμίσεις'} className="set-group">
       {/* ── ΟΡΓΑΝΙΣΜΟΣ & ΟΜΑΔΑ (Επαγγελματίας ή μέλος ομάδας) ───────────── */}
       {(profileType === 'professional' || inOrg) && (
         <SettingsSection label="Οργανισμός και ομάδα" en={E?.sections.org[0]} icon={<Users size={16} />}>
           <OrgTeam userId={userId} />
+        </SettingsSection>
+      )}
+
+      {onMydata && (
+        <SettingsSection label="Συνδέσεις" icon={<Link2 size={16} />}>
+          <SetList>
+            <MydataSettingsRow onOpen={onMydata} />
+          </SetList>
         </SettingsSection>
       )}
 
@@ -971,7 +1043,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
           {/* Η γλώσσα των email και των ειδοποιήσεων, χωριστά από της εφαρμογής
               (MsgLanguageSetting.tsx, user_metadata.msg_locale). */}
           <MsgLanguageSetting />
-          <SetRow title={E ? E.theme.title : 'Θέμα'} desc={E ? E.theme.desc : 'Σκοτεινό ή φωτεινό, για την εφαρμογή. Το site, η σύνδεση και το ταμείο μένουν σκοτεινά.'} control={<ThemeToggle />} />
+          <SetRow title={E ? E.theme.title : 'Θέμα'} desc={E ? E.theme.desc : 'Σκοτεινό ή φωτεινό στην εφαρμογή. Το site, η σύνδεση και το ταμείο μένουν σκοτεινά.'} control={<ThemeToggle />} />
           {/* Η ΡΥΘΜΙΣΗ «ΔΕΚΑΔΙΚΑ ΣΤΑ ΠΟΣΑ» ΕΦΥΓΕ ΚΑΙ ΔΕΝ ΕΛΕΙΨΕ ΣΕ ΚΑΝΕΝΑΝ.
               Δεν τη διάβαζε ΟΥΤΕ ΕΝΑ σημείο της εφαρμογής: ο χρήστης άλλαζε την
               επιλογή, η οθόνη έδειχνε ότι αποθηκεύτηκε και δεν συνέβαινε τίποτα.
@@ -979,7 +1051,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
               διδάσκει ότι οι ρυθμίσεις δεν μετράνε.
               Τα ποσά γράφονται πάντα με δύο δεκαδικά, γιατί αλλιώς η υποδιαστολή
               κάθεται σε άλλη θέση σε κάθε γραμμή και η στήλη σπάει. */}
-          <SetRow title={E ? E.horizon.title : 'Ορίζοντας προθεσμιών'} desc={E ? E.horizon.desc : 'Πόσο μπροστά κοιτά η λίστα «Εκκρεμότητες» της Επισκόπησης. Ό,τι είναι πιο μακριά ζει στο Ημερολόγιο· οι ληξιπρόθεσμες εμφανίζονται πάντα.'}
+          <SetRow title={E ? E.horizon.title : 'Ορίζοντας προθεσμιών'} desc={E ? E.horizon.desc : 'Πόσο μπροστά κοιτά η λίστα «Εκκρεμότητες» της Επισκόπησης. Ό,τι είναι μακρύτερα ζει στο Ημερολόγιο· οι ληξιπρόθεσμες εμφανίζονται πάντα.'}
             control={<div style={{ width: 264 }}>
               <CustomSelect ariaLabel={E ? E.horizon.title : 'Ορίζοντας προθεσμιών'} value={String(prefs.agendaHorizonDays)}
                 onChange={v => updatePrefs({ agendaHorizonDays: Number(v) as AppPreferences['agendaHorizonDays'] })}
@@ -1034,7 +1106,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
               ΜΕΣΑ, το ημερολόγιο βγάζει τις προθεσμίες ΕΞΩ, εκεί που ο
               ιδιοκτήτης κοιτάζει ήδη κάθε μέρα. */}
           <CalendarFeedRow userId={userId} />
-          <SetRow title={E ? E.data.exportAll : 'Εξαγωγή όλων των δεδομένων'} desc={E ? E.data.exportAllDesc(E.remove.files) : `Όλες οι εγγραφές σου σε ένα αρχείο JSON, για μεταφορά σε άλλη υπηρεσία. ${FILES_NOT_IN_EXPORT}`}
+          <SetRow title={E ? E.data.exportAll : 'Εξαγωγή όλων των δεδομένων'} desc={E ? E.data.exportAllDesc(E.remove.files) : `Όλες οι εγγραφές του λογαριασμού σε ένα αρχείο JSON, για μεταφορά σε άλλη υπηρεσία. ${FILES_NOT_IN_EXPORT}`}
             control={<Btn variant="secondary" onClick={exportAll} disabled={exporting}>{exporting ? (E ? E.data.exporting : 'Εξαγωγή…') : (E ? E.data.exportAllBtn : 'Εξαγωγή όλων')}</Btn>}>
             {exportErr && <div style={{ ...TT.bodySm, color: 'var(--negative)' }}>{exportErr}</div>}
             {exportOk && <div style={{ ...TT.bodySm }}>{exportOk}</div>}
@@ -1049,8 +1121,8 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
           <MarketDataSharing userId={userId} />
           {/* Η εμπιστοσύνη δεν είναι μόνο για τη σελίδα πωλήσεων: ο υπάρχων χρήστης
               πρέπει να βρίσκει με ένα κλικ πού ζουν τα δεδομένα του και ποιοι είμαστε. */}
-          <SetRow title={E ? E.data.where : 'Πού φυλάσσονται τα δεδομένα σου'}
-            desc={E ? E.data.whereDesc : 'Ποιοι είμαστε, σε ποια χώρα βρίσκονται τα δεδομένα σου, ποιος μπορεί να τα δει και τι δεν κάνουμε ποτέ μ’ αυτά.'}>
+          <SetRow title={E ? E.data.where : 'Πού φυλάσσονται τα δεδομένα'}
+            desc={E ? E.data.whereDesc : 'Ποιοι είμαστε, σε ποια χώρα βρίσκονται τα δεδομένα, ποιος μπορεί να τα δει και τι δεν κάνουμε ποτέ μ’ αυτά.'}>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <a href={E ? '/en/trust' : '/trust'} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}><Btn variant="secondary">{E ? E.data.who : 'Ποιοι είμαστε'}</Btn></a>
               <a href={E ? '/en/privacy' : '/privacy'} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}><Btn variant="ghost">{E ? E.data.privacy : 'Πολιτική απορρήτου'}</Btn></a>
@@ -1075,8 +1147,8 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
         </div>
       </SettingsSection>
 
-      </Card>
+      </Section>
 
-    </div>
+    </Paper>
   );
 }

@@ -51,6 +51,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { useTheme } from '@/app/ThemeProvider';
 import { fe, fd } from '@/components/Theme';
 import { SCAN_ACCEPT } from './components/scanAccept';
+import { MYDATA_ON } from '@/lib/mydata/flag';
 import { useAppEn, withAppEn } from '@/lib/i18n/appEn';
 import { useLocale } from '@/lib/i18n/useLocale';
 import { useAccountLocale } from './components/shell/useAccountLocale';
@@ -144,6 +145,10 @@ export default function Dashboard() {
   // (true) ή γύρισε από τη μαζική (false). Το πρώτο περνά από τον έλεγχο Ε9/ΕΝΦΙΑ
   // όπως κάθε αρχείο που διαλέγεται μέσα στη Σάρωση· το δεύτερο τον έχει περάσει.
   const [scanSniff, setScanSniff] = useState(false);
+  // Η σύνδεση myDATA («Μόνος μου») από την Επισκόπηση, το ⌘K και τις Ρυθμίσεις: ένας δρόμος.
+  const [mydataNonce, setMydataNonce] = useState(0);
+  const [handledMydata, setHandledMydata] = useState(0);
+  const openMydata = () => { setNav('finances'); setMydataNonce(n => n + 1); };
   const openMyaade = (file: File | null = null, fromScan: BulkFromScan | null = null) => { setMyaadeFile(file); setMyaadeFromScan(fromScan); setMyaadeOpen(true); };
   // Η σάρωση χωρίς ακίνητο: μόνο με μετρημένα άδεια λίστα, όχι στη φόρτωση ή σε σφάλμα.
   const scanNoProperty = !selected && !loading && !loadError && properties.length === 0;
@@ -395,6 +400,7 @@ export default function Dashboard() {
     ...(selected ? [act('scan', CM.scan, CMD_KW.scan, () => openScan())] : []),
     ...(longTerm ? [act('rent', CM.collectRent, CMD_KW.rent, () => goProp(longTerm.id, 'tenant'))] : []),
     ...(selected ? [act('expense', CM.newExpense, CMD_KW.expense, () => { setNav('finances'); setManualExpense(n => n + 1); })] : []),
+    ...(MYDATA_ON && selected ? [{ id: 'act-mydata', label: 'myDATA', group: G.actions, keywords: 'mydata aade ααδε σύνδεση παραστατικά δαπάνες', action: () => openMydata() }] : []),
     // ΧΩΡΙΣ ΕΛΕΓΧΟ ΟΡΙΟΥ, ΕΠΙΤΗΔΕΣ: η εισαγωγή ταιριάζει και τα υπάρχοντα και
     // δείχνει η ίδια ποια νέα είναι «Εκτός πακέτου».
     // Το ίδιο όνομα με τη Νόα, που το λέει στον χρήστη (assistantPersona.ts).
@@ -446,7 +452,7 @@ export default function Dashboard() {
   const accountContent = (
     <>
       {nav==='referral'  && <TabReferral userId={user.id} plan={plan} profileType={effProfileType}/>}
-      {nav==='settings'  && <TabSettings key={selected ? selected.id : 'account'} propertyId={selected?.id ?? null} userId={user.id} profileType={effProfileType} declaredType={profileType} onProfileChange={setProfileType} releaseFrom={effPlan} onPlanChanged={refreshPlan} planVersion={planVersion}/>}
+      {nav==='settings'  && <TabSettings key={selected ? selected.id : 'account'} propertyId={selected?.id ?? null} userId={user.id} profileType={effProfileType} declaredType={profileType} onProfileChange={setProfileType} releaseFrom={effPlan} onPlanChanged={refreshPlan} planVersion={planVersion} onMydata={MYDATA_ON && selected ? openMydata : undefined}/>}
     </>
   );
 
@@ -806,7 +812,7 @@ export default function Dashboard() {
                       <SecHdr label={E ? E.compare.title : 'Σύγκριση ακινήτων'}/>
                       {canCompare(properties)
                         ? <TabComparison properties={properties} userId={user.id} onNavigate={(t)=>setNav(t)} profileType={effProfileType}/>
-                        : <p style={{fontSize:'var(--fs-note)',color:'var(--text-secondary)',fontFamily:T.font.sans,lineHeight:1.55}}>{E ? E.compare.none : 'Δεν υπάρχουν δύο ακίνητα ίδιου τύπου για σύγκριση. Η σύγκριση βάζει δίπλα-δίπλα ακίνητα της ίδιας αγοράς.'}</p>}
+                        : <p style={{fontSize:'var(--fs-note)',color:'var(--text-secondary)',fontFamily:T.font.sans,lineHeight:1.55}}>{E ? E.compare.none : 'Η σύγκριση θέλει δύο ακίνητα ίδιου τύπου. Βάζει δίπλα-δίπλα ακίνητα ίδιας αγοράς.'}</p>}
                       {/* Η ΠΡΟΣΚΛΗΣΗ ΜΟΝΟ ΣΕ ΟΠΟΙΟΝ ΜΠΟΡΕΙ ΝΑ ΤΗ ΔΕΧΤΕΙ. Ο ιδιώτης
                           δεν αγοράζει το πακέτο της συγκεντρωτικής εικόνας με
                           κανένα πλάνο του προφίλ του· γι' αυτόν η γραμμή ήταν
@@ -839,10 +845,10 @@ export default function Dashboard() {
               {navSafe==='overview'  && <OverviewTab key={selected.id} prop={selected}
                 startSlot={<StartPanel state={startState} collapsed={startCollapsed} onToggle={toggleStartPanel}
                   onNavigate={(t)=> t==='scan' ? openScan() : t==='add' ? tryAddProperty() : t==='edit-basics' ? (setEditFocus('basics'), setEditProperty(selected)) : setNav(t)}
-                  onPreview={()=>setShowPreview(true)} />} agendaExclude={agendaCoveredByStart(startState)} properties={properties} userId={user.id} onNavigate={(t)=> t==='scan' ? openScan() : t==='edit' ? setEditProperty(selected) : t==='edit-rent' ? (setEditFocus('rent'), setEditProperty(selected)) : t==='edit-enfia' ? (setEditFocus('enfia'), setEditProperty(selected)) : setNav(t)} tabVisible={navVisible} profileType={effProfileType} legalForm={taxForm}
+                  onPreview={()=>setShowPreview(true)} />} agendaExclude={agendaCoveredByStart(startState)} properties={properties} userId={user.id} onNavigate={(t)=> t==='scan' ? openScan() : t==='edit' ? setEditProperty(selected) : t==='edit-rent' ? (setEditFocus('rent'), setEditProperty(selected)) : t==='edit-enfia' ? (setEditFocus('enfia'), setEditProperty(selected)) : t==='mydata' ? openMydata() : setNav(t)} tabVisible={navVisible} profileType={effProfileType} legalForm={taxForm}
                 onOpenProperty={(id,t)=>{ const p=properties.find(x=>x.id===id); if(p){ setSelected(p); setNav(t); } }}
                 onEditProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setEditFocus('owner_afm'); setEditProperty(p); } }}/>}
-              {nav==='finances'  && <TabFinances key={selected.id} propertyId={selected.id} userId={user.id} propertyName={selected.name} properties={financeProperties} profileType={effProfileType} legalForm={taxForm} onScan={openScan} onNewExpense={()=>setManualExpense(n=>n+1)} openAddNonce={manualExpense} handledAddNonce={handledExpense} onAddHandled={setHandledExpense} />}
+              {nav==='finances'  && <TabFinances key={selected.id} propertyId={selected.id} userId={user.id} propertyName={selected.name} properties={financeProperties} profileType={effProfileType} legalForm={taxForm} onScan={openScan} onNewExpense={()=>setManualExpense(n=>n+1)} openAddNonce={manualExpense} handledAddNonce={handledExpense} onAddHandled={setHandledExpense} mydataNonce={mydataNonce} handledMydataNonce={handledMydata} onMydataHandled={setHandledMydata} />}
               {nav==='calendar'  && <Fragment key={calFocus ? `${calFocus.date}:${calFocus.n}` : 'cal'}><TabCalendar key={selected.id} focusDate={calFocus?.date} propertyId={selected.id} userId={user.id} openTasks={checklistAlerts} onOpenTasks={()=>setNav('checklist')}/></Fragment>}
               {/* ═══ Η ΒΡΑΧΥΧΡΟΝΙΑ ΣΤΕΚΕΤΑΙ ΜΟΝΗ ΤΗΣ ═══════════════════════════
                   Ζούσε μέσα στην καρτέλα «Πελάτης», που απαιτεί πακέτο

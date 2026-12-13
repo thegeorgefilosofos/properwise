@@ -255,6 +255,9 @@ red. Dependabot keeps npm packages and Actions current through the same gate.
 | [`docs/infra/acquisition-readiness.md`](docs/infra/acquisition-readiness.md) | Technical due-diligence checklist |
 | [`docs/perf/README.md`](docs/perf/README.md) | How weight and speed are measured |
 | [`docs/facts.md`](docs/facts.md) | Every figure, its function and its screens |
+| [`docs/org/apofaseis.md`](docs/org/apofaseis.md) | Owner decisions, dated, newest first (Greek) |
+| [`docs/ux/brief.md`](docs/ux/brief.md) · [`docs/ux/kateuthynsi.md`](docs/ux/kateuthynsi.md) | In-app design brief and the chosen design direction (Greek) |
+| [`docs/product/pliromes-erevna-2026-12-11.md`](docs/product/pliromes-erevna-2026-12-11.md) | Research on in-app payments without holding funds; not legal advice (Greek) |
 | [`.claude/skills/fylakas/SKILL.md`](.claude/skills/fylakas/SKILL.md) | How to write a guard |
 
 ## Contributing

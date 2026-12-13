@@ -3,11 +3,11 @@
   "files": {
     "app/accountant/[token]/page.tsx": {
       "primary": 3,
-      "words": 309
+      "words": 279
     },
     "app/accountant/workspace/page.tsx": {
       "primary": 6,
-      "words": 485
+      "words": 463
     },
     "app/anaprosarmogi-enoikiou/page.tsx": {
       "primary": 0,
@@ -35,7 +35,7 @@
     },
     "app/dashboard/components/TabCalendar.tsx": {
       "primary": 1,
-      "words": 319
+      "words": 317
     },
     "app/dashboard/components/TabChecklist.tsx": {
       "primary": 2,
@@ -51,11 +51,11 @@
     },
     "app/dashboard/components/TabContacts.tsx": {
       "primary": 3,
-      "words": 388
+      "words": 383
     },
     "app/dashboard/components/TabDocuments.tsx": {
       "primary": 7,
-      "words": 526
+      "words": 508
     },
     "app/dashboard/components/TabFinances.tsx": {
       "primary": 1,
@@ -63,7 +63,7 @@
     },
     "app/dashboard/components/TabInventory.tsx": {
       "primary": 4,
-      "words": 438
+      "words": 433
     },
     "app/dashboard/components/TabLoan.tsx": {
       "primary": 1,
@@ -95,7 +95,7 @@
     },
     "app/dashboard/components/TabSettings.tsx": {
       "primary": 1,
-      "words": 459
+      "words": 453
     },
     "app/dashboard/components/TabTenant.tsx": {
       "primary": 4,
@@ -127,7 +127,7 @@
     },
     "app/doro/[token]/page.tsx": {
       "primary": 0,
-      "words": 106
+      "words": 104
     },
     "app/en/[[...slug]]/page.tsx": {
       "primary": 0,
@@ -155,7 +155,7 @@
     },
     "app/logistes/page.tsx": {
       "primary": 0,
-      "words": 1201
+      "words": 989
     },
     "app/odigos/airbnb-takk-2026/page.tsx": {
       "primary": 0,

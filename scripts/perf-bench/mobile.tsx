@@ -524,6 +524,9 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   overview: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
   overviewNews: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
   overviewFirmNotice: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
+  // myDATA στην Επισκόπηση: χωρίς σύνδεση (κάρτα) και με σύνδεση (γραμμή).
+  mydataOverviewNone: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
+  mydataOverviewConnected: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
   portfolio: () => <PortfolioTab properties={bench.properties} userId="u1" onSelectProperty={() => {}} />,
   cash: () => <CashHero cash={cash} showIncome onNavigate={() => {}} onRecordRent={() => {}} />,
   rent: () => <RentReceived onClose={() => {}} lines={lines} supabase={supabase} propertyId={null} tenantId={null} leaseViaBank today="2026-08-23" onSaved={() => {}} />,
@@ -588,6 +591,7 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   // εφαρμογής, δηλαδή ακριβώς εκεί που η στοίχιση σπάει πρώτη. Και οι δύο
   // μορφές του χρήστη, γιατί η επαγγελματική δείχνει επιπλέον ενότητες.
   settings: () => <TabSettings propertyId="p0" userId="u1" />,
+  mydataSettings: () => <TabSettings propertyId="p0" userId="u1" onMydata={() => {}} />,
   settingsPro: () => <TabSettings propertyId="p0" userId="u1" profileType="professional" />,
   accounting: () => <TabAccounting propertyId="p0" userId="u1" />,
   // Η ΚΕΝΗ ΟΘΟΝΗ ΤΗΣ ΛΟΓΙΣΤΙΚΗΣ, ΣΤΙΣ ΔΥΟ ΑΚΡΕΣ ΤΗΣ. Το κύριο κουμπί της έστελνε

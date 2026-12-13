@@ -1,5 +1,7 @@
 // Τεστ για τον πυρήνα προϋπολογισμού (lib/billing/budget.ts)
-import { forecastMonthEnd, categoryStatus, annualSummary, periodTrend, sumByMonth, detectRecurring } from './budget'
+import { forecastMonthEnd, categoryStatus, annualSummary, periodTrend, sumByMonth, detectRecurring, fixedCostsOf, percentShares, expectedMonths } from './budget'
+import { contractOverview, totalMonthly } from '../contracts/overview'
+import type { LedgerEntry } from '../expenses/ledger'
 
 let passed = 0, failed = 0
 function ok(name: string, cond: boolean) { if (cond) { passed++ } else { failed++; console.log('  ✗ ' + name) } }
@@ -144,6 +146,72 @@ function ok(name: string, cond: boolean) { if (cond) { passed++ } else { failed+
     { date: '2026-01-31', amount: 20, description: 'GYM ΣΥΝΔΡΟΜΗ' },
   ])
   ok('τέλος μήνα δεν πηδάει (Φεβ, όχι Μαρ)', eom[0]?.nextExpected === '2026-02-28')
+}
+
+// ── fixedCostsOf: ένα νούμερο για Προϋπολογισμό και Συμβόλαια ──────────────
+{
+  const e = (date: string, title: string, amount: number, category: string, vendor: string | null = null): LedgerEntry =>
+    ({ key: `${title}${date}`, billId: null, expenseId: null, date, due: null, title, amount, paid: true, category, group: null, recurring: false, vendor })
+  const months = ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11']
+  const entries: LedgerEntry[] = [
+    ...months.map(m => e(`${m}-05`, 'ΔΕΗ', 60, 'Ρεύμα', 'ΔΕΗ')),
+    ...months.map(m => e(`${m}-12`, 'Χωρίς περιγραφή', 12.3, 'Λοιπά', 'Κηπουρός Νίκος')),
+    ...months.map(m => e(`${m}-20`, 'Χωρίς περιγραφή', 7, 'Λοιπά', null)),
+  ]
+  const today = new Date(2026, 10, 25)
+  const f = fixedCostsOf(entries, today)
+  const cards = contractOverview(entries, today)
+  ok('ένα νούμερο: ίδιο με τα Συμβόλαια', f.perMonth === totalMonthly(cards))
+  ok('ένα νούμερο: μόνο ό,τι έχει συμβόλαιο (ρεύμα 60)', f.perMonth === 60)
+  ok('οι κάρτες είναι ίδιες με τα Συμβόλαια', f.cards.length === cards.length && f.cards.every((c, i) => c.monthly === cards[i].monthly))
+  ok('χωρίς συμβόλαιο: εντοπίζονται οι δύο', f.uncontracted.length === 2)
+  const names = f.uncontracted.map(u => u.label)
+  ok('χωρίς περιγραφή: ο πάροχος', names.includes('Κηπουρός Νίκος'))
+  ok('χωρίς περιγραφή και πάροχο: ποτέ «Χωρίς περιγραφή»', !names.includes('Χωρίς περιγραφή') && names.every(n => n.trim().length > 0))
+  ok('χωρίς συμβόλαιο: μηνιαίο ποσό', f.uncontracted.find(u => u.label === 'Κηπουρός Νίκος')?.monthly === 12.3)
+}
+
+// ── percentShares: ακέραια ποσοστά που αθροίζουν 100 ───────────────────────
+{
+  const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
+  const a = percentShares([1, 1, 1])
+  ok('τρία ίσα: 100 στο σύνολο', sum(a) === 100)
+  ok('τρία ίσα: 34/33/33', a.join() === '34,33,33')
+  ok('μεγαλύτερο υπόλοιπο παίρνει τη μονάδα', percentShares([10, 20, 70.5]).join() === '10,20,70')
+  ok('απλό: 50/50', percentShares([5, 5]).join() === '50,50')
+  ok('μηδέν σύνολο: όλα μηδέν', percentShares([0, 0]).join() === '0,0')
+  const b = percentShares([12.95, 0.4, 0.3, 300])
+  ok('μικρά κομμάτια: άθροισμα 100', sum(b) === 100)
+  ok('κενό: κενό', percentShares([]).length === 0)
+}
+
+// ── expectedMonths: το αναμενόμενο ανά μήνα, ίδιο για ράβδους και σύνολο ─────
+{
+  const cards = [{ kind: 'electricity', monthly: 60 }, { kind: 'water', monthly: 20 }, { kind: 'gas', monthly: null }]
+  const entries = [
+    { date: '2026-10-05', amount: 70, kind: 'electricity' },   // παρελθόν
+    { date: '2026-10-09', amount: 30, kind: null },            // παρελθόν, εκτός συμβολαίου
+    { date: '2026-11-05', amount: 45, kind: 'electricity' },   // τρέχων: 45 από 60
+    { date: '2026-11-07', amount: 12.95, kind: null },         // τρέχων, εκτός συμβολαίου
+    { date: '2026-12-10', amount: 90, kind: 'electricity' },   // μέλλον, ανεξόφλητο πάνω από το μηνιαίο
+    { date: '2026-12-20', amount: 40, kind: null },            // μέλλον, ανεξόφλητο εκτός συμβολαίου
+  ]
+  const m = expectedMonths({ year: 2026, todayYm: '2026-11', cards, entries })
+  const by = (ym: string) => m.find(x => x.ym === ym)!
+  ok('12 μήνες', m.length === 12)
+  ok('παρελθόν: ό,τι καταχωρήθηκε (70 + 30)', by('2026-10').expected === 100 && by('2026-10').actual === 100)
+  ok('παρελθόν χωρίς κινήσεις: μηδέν', by('2026-03').expected === 0)
+  // τρέχων: 57,95 καταχωρημένα + ρεύμα 15 που μένει + νερό 20 = 92,95
+  ok('τρέχων: καταχωρημένα συν ό,τι μένει από κάθε συμβόλαιο', by('2026-11').actual === 57.95 && by('2026-11').expected === 92.95)
+  // Δεκέμβριος: max(60, 90) + max(20, 0) + 40 = 150
+  ok('μέλλον: max(συμβόλαιο, καταχωρημένο) ανά συμβόλαιο συν τα εκτός συμβολαίου', by('2026-12').expected === 150)
+  ok('μέλλον: μελλοντικός', by('2026-12').future && !by('2026-11').future)
+  const total = m.reduce((s, x) => s + x.expected, 0)
+  ok('το σύνολο είναι το άθροισμα των ράβδων (100 + 92,95 + 150)', Math.round(total * 100) === 34295)
+  const closed = expectedMonths({ year: 2025, todayYm: '2026-11', cards, entries: [{ date: '2025-05-01', amount: 10, kind: 'electricity' }] })
+  ok('κλειστή χρονιά: μόνο τα καταχωρημένα', closed.reduce((s, x) => s + x.expected, 0) === 10 && closed.every(x => !x.future))
+  const ahead = expectedMonths({ year: 2027, todayYm: '2026-11', cards, entries: [] })
+  ok('επόμενη χρονιά: κάθε μήνας τα συμβόλαια (80)', ahead.every(x => x.expected === 80 && x.future))
 }
 
 console.log(`\nbudget.test: ${passed} passed, ${failed} failed`)

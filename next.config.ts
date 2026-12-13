@@ -151,6 +151,13 @@ const nextConfig: NextConfig = {
     // ίδια API, ήδη στο ίχνος). Το instrumentation.ts δεν γράφει παροχέα OTel.
     // 5,91 MB ανά ανάπτυξη· κάλυψαν τη νέα συνάρτηση /dashboard/paroxoi (Γ1).
     // Αν μπει ποτέ δικός μας παροχέας OTel, η εξαίρεση φεύγει.
+    // ΚΑΙ ΤΟ pdfmake ΣΤΗΝ ΠΥΛΗ ΕΝΟΙΚΙΑΣΤΗ (11/12/2026, 1,7 MB). Η απόδειξη πληρωμής
+    // φτιάχνεται στον περιηγητή, με `import()` μέσα στο πάτημα του κουμπιού
+    // (app/portal/[token]/PortalRecords.tsx). Το Turbopack γράφει όμως και κομμάτι
+    // SSR για τη δυναμική εισαγωγή και το ίχνος της σελίδας το ανέβαζε. Στον
+    // διακομιστή η εισαγωγή δεν εκτελείται ποτέ: το κομμάτι φορτώνεται μόνο όταν
+    // τρέξει το `import()`, δηλαδή μόνο σε πάτημα, που γίνεται στον περιηγητή.
+    '/portal/*': ['.next/server/chunks/ssr/*pdfmake*'],
     '**/*': ['node_modules/@img/**', 'node_modules/sharp/**', 'node_modules/react/cjs/react.development.js', 'node_modules/next/dist/compiled/fast-jwt/**', 'node_modules/next/dist/compiled/@vercel/og/**/LICENSE', 'node_modules/next/dist/compiled/ws/**', 'node_modules/next/dist/compiled/hash.js/**', 'node_modules/next/dist/compiled/@vercel/og/index.edge.js', 'node_modules/@opentelemetry/api/**'],
   },
   // ── ΟΙ ΔΙΕΥΘΥΝΣΕΙΣ ΠΟΥ ΠΛΗΚΤΡΟΛΟΓΕΙ Ο ΚΟΣΜΟΣ ─────────────────────────────

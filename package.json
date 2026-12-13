@@ -133,6 +133,7 @@
     "e2e:samenum:dash": "node scripts/perf-bench/build-mobile.mjs && node scripts/e2e-same-number-dashboard.mjs",
     "e2e:numcol": "node scripts/perf-bench/build-mobile.mjs && node scripts/e2e-number-column.mjs",
     "e2e:scale": "node scripts/perf-bench/build-mobile.mjs && node scripts/e2e-design-scale.mjs",
+    "e2e:paper": "node scripts/perf-bench/build-mobile.mjs && node scripts/e2e-paper.mjs",
     "e2e:optiki": "node scripts/perf-bench/build-mobile.mjs && node scripts/e2e-optiki-sarosi.mjs",
     "optiki:ratchet": "node scripts/optiki-ratchet.mjs",
     "links": "node scripts/check-links.mjs",

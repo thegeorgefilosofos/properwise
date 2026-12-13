@@ -10,17 +10,25 @@
 //
 // Ο ΑΝΩΝΥΜΟΣ ΔΕΝ ΓΡΑΦΕΙ ΠΙΑ ΑΠΕΥΘΕΙΑΣ ΣΤΟ BUCKET: η πολιτική εισαγωγής έφυγε
 // στο 20261003110000. Αυτή η διαδρομή είναι ο μόνος δρόμος.
+//
+// ΚΑΙ Η ΛΗΨΗ ΕΝΟΣ ΚΟΙΝΟΠΟΙΗΜΕΝΟΥ ΕΓΓΡΑΦΟΥ (`op: 'file'`, 20261211160000). Ίδια
+// σειρά: προέλευση, σώμα, κλειδί υπηρεσίας, άδεια από τη βάση
+// (`portal_document_path`) και μόνο τότε υπογραφή 60 δευτερολέπτων
+// (lib/portal/fileGrant.ts). Στην ίδια διαδρομή γιατί κάθε νέα διαδρομή API
+// ανεβαίνει ως χωριστή συνάρτηση (docs/perf/server.json).
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { NextResponse } from 'next/server';
 import { sameOrigin, ORIGIN_DENIED } from '@/lib/api/origin';
 import { createServiceClient, serviceClientError, SERVICE_CLIENT_LOG } from '@/lib/supabase/service';
 import { grantPortalUpload, readUploadAsk, type SlotClient } from '@/lib/portal/uploadSlot';
+import { grantPortalFile, isFileAsk, readFileAsk, type FileClient } from '@/lib/portal/fileGrant';
 import { reportRoute } from '@/lib/observability/route';
 
 export const dynamic = 'force-dynamic';
 
-const NO_STORE = { 'Cache-Control': 'no-store' };
+// Καμία αποθήκευση και κανένα ευρετήριο: η απάντηση κουβαλά διεύθυνση αρχείου.
+const NO_STORE = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' };
 
 export async function POST(request: Request) {
   // Τη φωνάζει μόνο η σελίδα της πύλης, από τον ίδιο ιστότοπο.
@@ -28,8 +36,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: ORIGIN_DENIED }, { status: 403, headers: NO_STORE });
   }
 
-  const ask = readUploadAsk(await request.json().catch(() => null));
-  if ('error' in ask) return NextResponse.json({ error: ask.error }, { status: 400, headers: NO_STORE });
+  const body: unknown = await request.json().catch(() => null);
+  const wantsFile = isFileAsk(body);
+  const fileAsk = wantsFile ? readFileAsk(body) : null;
+  if (fileAsk && 'error' in fileAsk) return NextResponse.json({ error: fileAsk.error }, { status: 400, headers: NO_STORE });
+  const ask = wantsFile ? null : readUploadAsk(body);
+  if (ask && 'error' in ask) return NextResponse.json({ error: ask.error }, { status: 400, headers: NO_STORE });
 
   const missing = serviceClientError(process.env);
   if (missing) {
@@ -37,8 +49,14 @@ export async function POST(request: Request) {
     void reportRoute('api/portal/upload-url', 'service client missing', { status: 503 });
     return NextResponse.json({ error: 'Η αποστολή φωτογραφιών δεν είναι διαθέσιμη αυτή τη στιγμή.' }, { status: 503, headers: NO_STORE });
   }
-  const service: SlotClient = createServiceClient();
+  const service: SlotClient & FileClient = createServiceClient();
 
+  if (fileAsk) {
+    const fileReply = await grantPortalFile(service, fileAsk);
+    if (fileReply.status >= 500) void reportRoute('api/portal/upload-url', 'file not granted', { status: fileReply.status });
+    return NextResponse.json(fileReply.body, { status: fileReply.status, headers: NO_STORE });
+  }
+  if (!ask) return NextResponse.json({ error: 'bad request' }, { status: 400, headers: NO_STORE });
   const reply = await grantPortalUpload(service, ask, Date.now(), crypto.randomUUID().slice(0, 8));
   // Ούτε το κουπόνι ούτε ο κωδικός της πύλης ταξιδεύουν: μόνο ο κωδικός HTTP.
   if (reply.status >= 500) void reportRoute('api/portal/upload-url', 'upload slot not granted', { status: reply.status });
