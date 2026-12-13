@@ -164,7 +164,9 @@ export const DepBar = ({pct,left,hasData=true,hasValue=true,compact}:{pct:number
   // «κίτρινο» και στο 70% δεν είναι «πράσινο» — απλώς έχει την ηλικία του.
   // Το μήκος της μπάρας λέει ήδη πόσο μένει· το χρώμα μπαίνει μόνο όταν η
   // αξία έχει σχεδόν εξαντληθεί, δηλαδή όταν πλησιάζει αντικατάσταση.
-  const c = remaining>20?'var(--series-in)':'var(--warning)'
+  // Μελάνι δεύτερης βαθμίδας, όχι μπλε: το μπλε ανήκει μόνο στην κύρια ενέργεια
+  // της οθόνης (σύστημα «Χαρτί», 11/12/2026).
+  const c = remaining>20?'var(--text-secondary)':'var(--warning)'
   // ΤΟ `title` ΕΦΥΓΕ: ΔΕΝ ΑΝΟΙΓΕΙ ΜΕ ΔΑΧΤΥΛΟ. Η νομική επιφύλαξη κρεμόταν εδώ ως
   // αιωρούμενη υπόδειξη, δηλαδή ήταν αόρατη σε κάθε κινητό και σε κάθε ταμπλέτα.
   // Λέγεται τώρα μία φορά, στο κυκλάκι πάνω από το πλέγμα, που ανοίγει και με
@@ -353,11 +355,11 @@ export function RoomInput({value,onChange}:{value:string;onChange:(v:string)=>vo
   ]
   return (
     <div style={{display:'flex',flexDirection:'column',gap:8}}>
-      <CustomSelect ariaLabel={IV ? IV.space : 'Χώρος'} value={custom?'__custom__':value} placeholder={IV ? IV.pickASpace : 'Διάλεξε χώρο'}
+      <CustomSelect ariaLabel={IV ? IV.space : 'Χώρος'} value={custom?'__custom__':value} placeholder={IV ? IV.pickASpace : 'Επιλογή χώρου'}
         onChange={v=>{ if(v==='__custom__'){setCustom(true);onChange('')} else {setCustom(false);onChange(v)} }}
         options={options}/>
       {custom&&(
-        <input aria-label={IV ? IV.space : 'Χώρος'} value={value} onChange={e=>onChange(e.target.value)} placeholder={IV ? IV.typeTheSpaceFor : 'Γράψε τον χώρο (π.χ. Ξενώνας)'} onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)}
+        <input aria-label={IV ? IV.space : 'Χώρος'} value={value} onChange={e=>onChange(e.target.value)} placeholder={IV ? IV.typeTheSpaceFor : 'Χώρος (π.χ. Ξενώνας)'} onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)}
           style={{background:'var(--bg-surface)',border:`1px solid ${focused?'var(--accent)':'var(--border-default)'}`,boxShadow:focused?'0 0 0 3px var(--accent-dim)':'none',borderRadius: T.radius.xs,padding:'0 16px',height:T.h.lg,color:'var(--text-primary)',fontSize:14,letterSpacing:0,outline:'none',fontFamily:T.font.sans,width:'100%',boxSizing:'border-box'}}
         />
       )}

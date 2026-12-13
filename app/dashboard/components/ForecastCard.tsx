@@ -59,9 +59,9 @@ const GAP_WORD: Record<ForecastGap['kind'], string> = { vacancy: 'πιθανό �
 
 // Οι ροές που θέλουν μήνυμα όταν η πρόβλεψη είναι κενή: πού γράφεται καθεμία.
 const EMPTY_STEPS: { tab: string; label: string }[] = [
-  { tab: 'tenant', label: 'Πρόσθεσε μίσθωση' },
-  { tab: 'loan', label: 'Πρόσθεσε δάνειο' },
-  { tab: 'accounting', label: 'Γράψε τον ΕΝΦΙΑ' },
+  { tab: 'tenant', label: 'Νέα μίσθωση' },
+  { tab: 'loan', label: 'Νέο δάνειο' },
+  { tab: 'accounting', label: 'Ποσό ΕΝΦΙΑ' },
 ];
 
 export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisible, supabase, notes }: {
@@ -394,7 +394,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
 
         {/* ═══ ΤΙ ΣΗΜΑΙΝΕΙ ΚΑΙ Ο ΠΙΝΑΚΑΣ ═════════════════════════════════ */}
         <div className="fc-foot">
-          <LinkBtn onClick={() => setTable(t => !t)}>{table ? (F ? F.hideTable : 'Κρύψε τον πίνακα') : (F ? F.showTable : 'Δες τον πίνακα')}</LinkBtn>
+          <LinkBtn onClick={() => setTable(t => !t)}>{table ? (F ? F.hideTable : 'Απόκρυψη πίνακα') : (F ? F.showTable : 'Πίνακας 12 μηνών')}</LinkBtn>
         </div>
         {table && (
           <div className="fc-table-wrap">
@@ -476,7 +476,10 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
   /* ΔΥΟ ΓΕΜΙΣΜΑΤΑ ΠΟΥ ΔΕΝ ΜΠΕΡΔΕΥΟΝΤΑΙ (επαναξιολόγηση PR 747): στο σκοτεινό
      θέμα οι εισροές (22%) και το αναμενόμενο (11%) έμοιαζαν ίδια. Οι εισροές
      παίρνουν το σημασιολογικό --positive· το αναμενόμενο μένει ουδέτερο. */
-  .sw-in { background: var(--positive); }
+  /* «ΧΑΡΤΙ» (11/12/2026): μπλε μόνο στην κύρια ενέργεια της οθόνης. Οι εισροές
+     σε μελάνι δεύτερης βαθμίδας, γεμάτο, ώστε να μη μοιάζουν με το αναμενόμενο
+     (18%)· η κατεύθυνση (πάνω/κάτω) τις ξεχωρίζει από τις εκροές. */
+  .sw-in { background: var(--text-secondary); }
   .sw-out { background: color-mix(in srgb, var(--text-primary) 48%, transparent); }
   /* ΤΟ ΑΝΑΜΕΝΟΜΕΝΟ ΕΙΝΑΙ Η ΙΔΙΑ ΤΙΜΗ, ΠΙΟ ΕΛΑΦΡΙΑ. Διαγράμμιση στο χρώμα της
      σειράς του, όχι διακεκομμένο άδειο κουτί. */
@@ -485,7 +488,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
   .sw-in.sw-exp-of, .sw-out.sw-exp-of { box-shadow: none; }
   .sw-in.sw-exp-of { background: color-mix(in srgb, var(--text-primary) 18%, transparent); }
   .sw-out.sw-exp-of { background: color-mix(in srgb, var(--text-primary) 26%, transparent); }
-  .sw-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+  .sw-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--text-primary); flex-shrink: 0; }
   .sw-net { display: inline-block; width: 14px; height: 2px; border-radius: 1px; background: var(--text-primary); flex-shrink: 0; }
   .fc-netline { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
   .fc-netline polyline { fill: none; stroke: var(--text-primary); stroke-width: 1.5px; vector-effect: non-scaling-stroke; stroke-linejoin: round; opacity: .85; }
@@ -496,7 +499,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
   }
   .fc-today {
     position: absolute; top: 0; bottom: 0; z-index: 1; width: 0; pointer-events: none;
-    left: calc(var(--fc-x, 0) * 100%); border-left: 1px dashed var(--accent); opacity: .7;
+    left: calc(var(--fc-x, 0) * 100%); border-left: 1px dashed var(--text-tertiary); opacity: .7;
   }
 
   .fc-chart {
@@ -525,14 +528,15 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
   .fc-bar { display: block; height: calc(var(--fc-share, 0) * 100%); width: min(60%, 24px); flex-shrink: 0; min-height: 2px; }
   /* ΕΝΑ ΣΥΣΤΗΜΑ ΓΡΑΦΗΜΑΤΩΝ (κύμα 1, οδηγίες σχεδίασης): επίπεδα ουδέτερα
      γεμίσματα για το πλαίσιο, το χρώμα μόνο στον μήνα που κρίνεται. */
-  .fc-bar.in { background: var(--positive); }
+  .fc-bar.in { background: var(--text-secondary); }
   .fc-bar.out { background: color-mix(in srgb, var(--text-primary) 48%, transparent); }
-  .fc-col[data-tight] .fc-bar.out { background: var(--accent); }
+  /* Η εστίαση σε πλήρες μελάνι: ο μήνας που κρίνεται, χωρίς δεύτερο χρώμα. */
+  .fc-col[data-tight] .fc-bar.out { background: var(--text-primary); }
 
   /* Το αναμενόμενο: το ίδιο χρώμα, πιο ανοιχτό. Επίπεδο γέμισμα, χωρίς διαγράμμιση (αξιολόγηση PR 747). */
   .fc-bar.in.exp { background: color-mix(in srgb, var(--text-primary) 18%, transparent); }
   .fc-bar.out.exp { background: color-mix(in srgb, var(--text-primary) 26%, transparent); }
-  .fc-col[data-tight] .fc-bar.out.exp { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+  .fc-col[data-tight] .fc-bar.out.exp { background: color-mix(in srgb, var(--text-primary) 45%, transparent); }
   .fc-lane { position: relative; height: 18px; margin-bottom: 4px; }
   .fc-lane-lab {
     position: absolute; bottom: 0; left: calc(var(--fc-x, 0) * 100%); transform: translateX(-50%);
@@ -542,7 +546,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
   .fc-lane-tight { font-weight: 700; color: var(--text-primary); }
   .fc-lane-tight[data-edge='end'] { transform: translateX(calc(-100% + 12px)); }
   .fc-lane-tight[data-edge='start'] { transform: translateX(-12px); }
-  .fc-lane-today { font-family: ${T.font.sans}; font-weight: 600; color: var(--accent); transform: translateX(-4px); }
+  .fc-lane-today { font-family: ${T.font.sans}; font-weight: 600; color: var(--text-secondary); transform: translateX(-4px); }
   .fc-source { margin: 8px 0 0; font-family: ${T.font.sans}; font-size: 11px; line-height: 1.4; color: var(--text-tertiary); }
   .fc-tip {
     position: absolute; top: 0; left: calc(var(--fc-share, 0.5) * 100%);
@@ -563,7 +567,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
   }
   .fc-lab[data-sel] { color: var(--text-primary); font-weight: 700; }
   .fc-year { font-size: 11px; color: var(--text-tertiary); font-weight: 400; }
-  .fc-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-top: 2px; }
+  .fc-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-primary); margin-top: 2px; }
 
   .fc-step {
     display: grid; grid-template-columns: auto minmax(0, 240px) auto; justify-content: center; align-items: center; gap: 8px;
@@ -623,7 +627,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
   .fc-table thead th:first-child, .fc-table tbody th { text-align: left; }
   .fc-table tbody th { font-weight: 600; color: var(--text-secondary); }
   .fc-table td { text-align: right; color: var(--text-primary); font-variant-numeric: tabular-nums; font-family: ${T.font.num}; }
-  .fc-table tr[data-tight] th, .fc-table tr[data-tight] td { background: var(--accent-soft); }
+  .fc-table tr[data-tight] th, .fc-table tr[data-tight] td { background: var(--bg-elevated); }
 
   @media (prefers-reduced-motion: reduce) { .fc-col { transition: none; } }
   @media (max-width: 620px) {

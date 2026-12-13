@@ -6,7 +6,7 @@
 // σελίδα χρησιμοποιεί τα κοινά λόγια και έχει κουμπί που ξαναρωτά (στα
 // αγγλικά, με το ίδιο κουμπί: `L ? L.retry : LINK_SAY.retry`).
 import { readFileSync } from 'node:fs'
-import { linkLoad, LINK_SAY } from './linkLoad'
+import { linkLoad, LINK_SAY, isRateLimited, rateLimitScope } from './linkLoad'
 
 let pass = 0, fail = 0
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n) } }
@@ -34,6 +34,38 @@ for (const page of ['app/portal/[token]/page.tsx', 'app/checkin/[token]/page.tsx
   ok(`${page}: δεν λέει ότι ο σύνδεσμος είναι εντάξει`, !/σύνδεσμός σου είναι εντάξει|σύνδεσμος δεν έχει πρόβλημα/u.test(src))
   ok(`${page}: κοινά λόγια σφάλματος`, src.includes('LINK_SAY.offlineBody') && src.includes('LINK_SAY.notFoundTitle'))
   ok(`${page}: κουμπί που ξαναρωτά`, /onClick=\{\(\) => setTries\(t => t \+ 1\)\}>\{(?:L \? L\.retry : )?LINK_SAY\.retry\}/.test(src))
+}
+
+// ── 4. ΤΟ ΟΡΙΟ ΡΥΘΜΟΥ ΤΗΣ ΠΥΛΗΣ ΛΟΓΙΣΤΗ (20261211100000) ─────────────────────
+// Η `get_accountant_data` απαντά `{ rate_limited: true }` όταν ο σύνδεσμος
+// ανοίχτηκε πολλές φορές σε λίγο χρόνο. Δεν είναι δεδομένα: χωρίς αυτόν τον
+// έλεγχο η σελίδα θα το διάβαζε ως κατάσταση χωρίς ακίνητα και θα έδειχνε
+// μηδενικά έσοδα αντί για «ξανά σε λίγο».
+ok('όριο: αναγνωρίζεται', isRateLimited({ rate_limited: true }))
+ok('όριο: δεδομένα δεν είναι όριο', !isRateLimited({ owner: 'Α', year: 2025, properties: [] }))
+ok('όριο: κενό δεν είναι όριο', !isRateLimited(null))
+ok('όριο: rate_limited:false δεν είναι όριο', !isRateLimited({ rate_limited: false }))
+ok('όριο: η φράση δεν λέει ότι ο σύνδεσμος ανακλήθηκε', !/ανακλ|έληξε|λήξει/u.test(LINK_SAY.limitedTitle + ' ' + LINK_SAY.limitedBody))
+ok('όριο: ουδέτερη φωνή, χωρίς σου ή μου', !/(?<!\p{L})(σου|μου|σας)(?!\p{L})/u.test(LINK_SAY.limitedTitle + ' ' + LINK_SAY.limitedBody))
+// Το κοινό όριο των άκυρων συνδέσμων (scope 'bad') δεν ξέρει αν ο σύνδεσμος
+// ισχύει. Ο ανακλημένος σύνδεσμος δεν «παραμένει ο ίδιος»: τα λόγια του δεν
+// βεβαιώνουν τίποτα για την ισχύ. Μόνο το όριο ενεργού συνδέσμου (scope
+// 'link') το λέει. Χωρίς scope, η ουδέτερη εκδοχή.
+ok('όριο: scope link', rateLimitScope({ rate_limited: true, scope: 'link' }) === 'link')
+ok('όριο: scope bad', rateLimitScope({ rate_limited: true, scope: 'bad' }) === 'bad')
+ok('όριο: χωρίς scope μετρά ως bad', rateLimitScope({ rate_limited: true }) === 'bad')
+ok('όριο: δεδομένα δεν έχουν scope', rateLimitScope({ owner: 'Α' }) === null)
+ok('όριο bad: καμία δήλωση για την ισχύ', !/παραμένει|ισχύει|ανακλ|έληξε|λήξει|ίδιος/u.test(LINK_SAY.limitedBadTitle + ' ' + LINK_SAY.limitedBadBody))
+ok('όριο bad: ουδέτερη φωνή', !/(?<!\p{L})(σου|μου|σας)(?!\p{L})/u.test(LINK_SAY.limitedBadTitle + ' ' + LINK_SAY.limitedBadBody))
+{
+  const src = readFileSync('app/accountant/[token]/page.tsx', 'utf8')
+  ok('πύλη λογιστή: ξεχωρίζει το κοινό όριο', /rateLimitScope\(res\.data\)/.test(src) && src.includes('LINK_SAY.limitedBadBody'))
+  ok('πύλη λογιστή: η σημείωση καταγραφής', src.includes('PORTAL_LOG_NOTICE'))
+}
+{
+  const src = readFileSync('app/accountant/[token]/page.tsx', 'utf8')
+  ok('πύλη λογιστή: ελέγχει το όριο πριν διαβάσει δεδομένα', /isRateLimited\(res\.data\)/.test(src))
+  ok('πύλη λογιστή: δείχνει τα λόγια του ορίου', src.includes('LINK_SAY.limitedTitle') && src.includes('LINK_SAY.limitedBody'))
 }
 
 console.log(`linkLoad: ✓ ${pass} · ✗ ${fail}`)

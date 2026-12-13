@@ -100,7 +100,7 @@ export function MonthBars({ data, activeYm, target, words, asOf }: {
                 ) : (
                   <>
                     {active && (d.expected ?? 0) > d.value && <span className="mb-bar mb-dash" style={at(d.expected ?? 0)} />}
-                    {d.value > 0 && <span className="mb-bar" style={{ ...at(d.value), background: active ? 'var(--accent)' : NEUTRAL }} />}
+                    {d.value > 0 && <span className="mb-bar" style={{ ...at(d.value), background: active ? 'var(--text-primary)' : NEUTRAL }} />}
                   </>
                 )}
               </span>
@@ -121,7 +121,7 @@ export function MonthBars({ data, activeYm, target, words, asOf }: {
         .mb-plot { display: grid; gap: 4px; border-radius: 6px; }
         .mb-plot:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
         .mb-row { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) 6.4em; align-items: center; column-gap: 10px; min-height: 22px; }
-        .mb-row[data-on] .mb-track { box-shadow: 0 0 0 2px var(--accent); }
+        .mb-row[data-on] .mb-track { box-shadow: 0 0 0 2px var(--text-primary); }
         .mb-m { font-size: var(--fs-xs); font-family: ${T.font.sans}; white-space: nowrap; }
         .mb-v { font-size: var(--fs-xs); text-align: right; white-space: nowrap; }
         .mb-track { position: relative; display: block; height: 12px; background: color-mix(in srgb, var(--text-primary) 5%, transparent); }
@@ -172,7 +172,7 @@ export function SplitTable({ slices, words }: {
         </table>
       )}
       <style>{`
-        .st-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; margin-left: -14px; border: 0; border-radius: 10px; background: transparent; color: var(--accent); font-family: ${T.font.sans}; font-size: var(--fs-note); font-weight: 600; cursor: pointer; }
+        .st-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; margin-left: -14px; border: 0; border-radius: 10px; background: transparent; color: var(--text-primary); font-family: ${T.font.sans}; font-size: var(--fs-note); font-weight: 600; cursor: pointer; }
         .st-toggle:hover { background: var(--bg-hover); }
         .st-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
         .st-table { width: 100%; border-collapse: collapse; font-family: ${T.font.sans}; font-size: var(--fs-note); table-layout: fixed; }

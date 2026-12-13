@@ -34,7 +34,8 @@ import * as billStore from '@/lib/data/bills'
 import { ledgerSource } from '@/lib/data/ledgerSource'
 import ExpenseCompare from './ExpenseCompare';
 import type { Spend } from '@/lib/expenses/compare';
-import { T, TT, fe, fn, Btn, LinkBtn, Card, EmptyState, Modal, Skeleton, fixedCols, ABSENT_DATE, Stat, Disclosure, Segmented } from '@/components/Theme';
+import { T, TT, fe, fn, Btn, LinkBtn, EmptyState, Modal, Skeleton, ABSENT_DATE, Disclosure, Segmented } from '@/components/Theme';
+import { Section, Figures, Figure } from '@/components/Paper';
 
 type LedgerSeg = 'open' | 'all' | 'overdue' | 'pending' | 'buckets';
 import {
@@ -539,7 +540,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
   };
 
   return (
-    <div>
+    <div className="ds-flow ledger">
       <style>{`
         /* ΤΟ 54 ΗΤΑΝ ΤΑΒΑΝΙ ΚΑΙ ΟΧΙ ΔΑΠΕΔΟ ΚΑΙ ΚΟΒΕ ΤΗΝ ΕΞΑΙΡΕΣΗ. Οι γραμμές
            χωρίς ημέρα γράφουν «Χωρίς ημερομηνία», που θέλει 65 εικονοστοιχεία:
@@ -551,8 +552,8 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
            με ημερομηνία μένουν στοιχισμένες στα 54 και μόνο η σπάνια εξαίρεση
            ανοίγει όσο χρειάζεται. */
         .exp-row {
-          display: grid; grid-template-columns: minmax(54px, auto) 32px minmax(0, 1fr) auto auto 36px; gap: 14px; align-items: center;
-          padding: 12px 14px; border-radius: ${T.radius.inner}px;
+          display: grid; grid-template-columns: minmax(54px, auto) 32px minmax(0, 1fr) auto 36px auto; gap: 14px; align-items: center;
+          padding: 12px 14px; margin: 0 -14px; border-radius: ${T.radius.inner}px;
           border: 1px solid transparent; background: transparent;
           transition: background .15s, border-color .15s;
         }
@@ -564,7 +565,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
            γραμμή έχει λήξει. */
         .exp-ico {
           width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
-          background: var(--accent-soft); color: var(--accent);
+          background: var(--bg-elevated); color: var(--text-secondary);
         }
         .exp-row[data-late] .exp-ico { background: var(--warning-soft); color: var(--warning); }
         .exp-due { color: var(--text-tertiary); font-weight: 600; }
@@ -574,14 +575,14 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
         /* «Πληρώθηκε»: η μία ενέργεια της γραμμής, σε απαλό accent, ύψος 32
            (στο δάχτυλο 44 με το δάπεδο αφής της εφαρμογής). */
         .exp-pay { display: flex; justify-content: flex-end; }
-        .exp-paid-done { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 100px; background: var(--positive-soft); font-size: var(--fs-xs); font-weight: 600; color: var(--positive-on-container); white-space: nowrap; }
+        .exp-paid-done { animation: ds-pop var(--ds-draw) cubic-bezier(0.34, 1.56, 0.64, 1) both; display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 100px; background: var(--positive-soft); font-size: var(--fs-xs); font-weight: 600; color: var(--positive-on-container); white-space: nowrap; }
         .exp-pay-btn {
           display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; box-sizing: border-box;
-          border-radius: 100px; border: 1px solid var(--accent-border); background: var(--accent-soft); color: var(--accent);
+          border-radius: 100px; border: 1px solid var(--border-default); background: transparent; color: var(--text-primary);
           font-family: inherit; font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; cursor: pointer;
           transition: background .15s, border-color .15s;
         }
-        .exp-pay-btn:hover:not(:disabled) { border-color: var(--accent); }
+        .exp-pay-btn:hover:not(:disabled) { border-color: var(--text-secondary); background: var(--bg-elevated); }
         .exp-pay-btn:disabled { opacity: .6; cursor: default; }
         .exp-pay-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
         .exp-more-cell { display: flex; justify-content: flex-end; }
@@ -594,7 +595,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
         }
         .exp-note-ico {
           flex-shrink: 0; width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
-          background: var(--accent-soft); color: var(--accent);
+          background: var(--bg-elevated); color: var(--text-secondary);
         }
         .exp-note > div { padding-top: 3px; }
         .exp-meta > :not(.exp-date-inline) ~ .exp-due { flex-basis: 100%; }
@@ -603,6 +604,10 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
            υπολογιστή· στο τηλέφωνο όλο το πλάτος, με ίσα κομμάτια. */
         /* Το πεδίο κάθεται δίπλα στο «Νέα δαπάνη» (T.h.md): ίδιο ύψος. */
         .ledger-search .po-search-input { height: var(--h-md); }
+        .ledger-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ds-s2); }
+        .ledger-tools:empty { display: none; }
+        .ledger-search-row { display: flex; gap: var(--ds-s1); flex-wrap: wrap; align-items: center; flex: 1 1 320px; justify-content: flex-end; }
+        .ledger-search-row > .ledger-search { flex: 0 1 360px; }
         .ledger-rail { width: fit-content; max-width: 100%; }
         @media (max-width: 600px) { .ledger-rail { width: 100%; } }
         /* Στο τηλέφωνο, όταν υπάρχει το κουμπί της Νόας, η ράγα σταματά πριν από
@@ -626,14 +631,12 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
         .exp-month {
           position: sticky; top: 0; z-index: 2;
           display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
-          padding: 14px 14px 8px; margin-top: 10px;
+          padding: 14px 0 8px; margin-top: 10px;
           background: var(--bg-surface); border-bottom: 1px solid var(--border-subtle);
         }
         .exp-month:first-child { margin-top: 0; }
         /* Το σύνολο του μήνα στην ίδια κάθετη με τα ποσά των γραμμών: δεξιά
            τους κάθεται η στήλη του «⋯» (36 και κενό 14). */
-        .exp-month { padding-right: 64px; }
-        @media (max-width: 560px) { .exp-month { padding-right: 58px; } }
         /* ΤΟ «ΠΕΡΙΣΣΟΤΕΡΑ» ΚΑΘΕΤΑΙ ΚΑΤΩ ΔΕΞΙΑ, ΟΠΟΥ ΤΕΛΕΙΩΝΕΙ Η ΑΝΑΓΝΩΣΗ.
            Δεν παίρνει όλο το πλάτος: δεν είναι ενότητα που ανοίγει πάνω από
            περιεχόμενο, είναι η συνέχεια της λίστας που μόλις διάβασες. Μια
@@ -653,8 +656,8 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
              περιγραφή απλώνεται και κάτω από αυτό, ώστε «28/08 · Επισκευές και
              συντήρηση» να χωρά σε μία σειρά. */
           .exp-row {
-            grid-template-columns: 32px minmax(0, 1fr) auto 44px; column-gap: 10px; row-gap: 2px;
-            align-items: start; padding: 7px 4px 7px 10px;
+            grid-template-columns: 32px minmax(0, 1fr) 44px auto; column-gap: 10px; row-gap: 2px;
+            align-items: start; padding: 7px 10px; margin: 0 -10px;
           }
           .exp-date { display: none; }
           .exp-date-inline { display: inline; }
@@ -663,9 +666,9 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
           .exp-main { display: contents; }
           .exp-ico { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
           .exp-title { grid-column: 2; grid-row: 1; }
-          .exp-meta { grid-column: 2 / 4; grid-row: 2; margin-top: 0 !important; }
-          .exp-amount { grid-column: 3; grid-row: 1; justify-self: end; line-height: 1.5; }
-          .exp-more-cell { grid-column: 4; grid-row: 1 / span 2; align-self: center; justify-content: center; }
+          .exp-meta { grid-column: 2 / 3; grid-row: 2; margin-top: 0 !important; }
+          .exp-amount { grid-column: 4; grid-row: 1; justify-self: end; line-height: 1.5; }
+          .exp-more-cell { grid-column: 3; grid-row: 1 / span 2; align-self: center; justify-content: center; }
           .exp-pay { grid-column: 2 / 4; grid-row: 3; justify-content: flex-start; margin-top: 6px; }
           .exp-pay:empty { display: none; }
         }
@@ -700,7 +703,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
           .ledger-search { flex-basis: 100% !important; max-width: none !important; }
         }
         @media (max-width: 360px) {
-          .exp-row { padding-left: 6px; padding-right: 4px; column-gap: 10px; }
+          .exp-row { padding-left: 6px; padding-right: 6px; margin: 0 -6px; column-gap: 10px; }
         }
       `}</style>
 
@@ -730,39 +733,18 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
           Κάτω από τα 560 οι τρεις αριθμοί γίνονται τρεις γραμμές: ετικέτα και
           υπότιτλος αριστερά, ποσό δεξιά, όπως μια περίληψη λογαριασμού. Ο
           κανόνας ζει στην `.ledger-kpis` του globals.css. */}
-      <div {...fixedCols(3, T.sp.lg, 'start', 'kpi-row ledger-kpis')} style={{
-        ...fixedCols(3, T.sp.lg, 'start').style,
-        padding: `${T.sp.md}px 0 ${T.sp.lg}px`,
-        borderBottom: '1px solid var(--border-subtle)', marginBottom: T.sp.lg,
-        '--kpi-lg': 3, '--kpi-md': 3, '--kpi-sm': 2,
-      } as React.CSSProperties}>
-        {/* ΤΡΙΑ ΟΝΟΜΑΤΑ ΠΟΥ ΛΕΝΕ ΤΙ ΜΕΤΡΑΝΕ. Ηταν «αυτόν τον μήνα», «απλήρωτα»
-            και «φέτος»: τρεις διαφορετικοί τρόποι να πεις χρόνο, με το μεσαίο να
-            μην είναι καν χρόνος. Τώρα και τα τρία ονομάζουν το ίδιο πράγμα, τη
-            δαπάνη· ξεχωρίζουν στο εύρος της. */}
-        {/* Ο ΜΗΝΑΣ ΚΑΙ Η ΧΡΟΝΙΑ ΜΕ ΤΟ ΟΝΟΜΑ ΤΟΥΣ. «Μηνιαίες» και «Ετήσιες»
-            διαβάζονταν σαν μέσοι όροι, ενώ είναι ο τρέχων μήνας και η χρονιά
-            ως σήμερα. */}
-        {/* ΕΝΑ ΟΥΣΙΑΣΤΙΚΟ ΓΙΑ ΤΗΝ ΙΔΙΑ ΜΟΝΑΔΑ. Έγραφε «1 απλήρωτη» στο ένα
-            πλακίδιο, «4 χρεώσεις» στο διπλανό και η Επισκόπηση «4 απλήρωτα»
-            για τα ίδια ποσά. Παντού πλέον «απλήρωτοι λογαριασμοί». */}
-        {/* ΜΗΔΕΝ ΤΟΝ ΜΗΝΑ ΔΕΝ ΛΕΕΙ ΤΙΠΟΤΑ. Με μηδενικό μήνα, το πλακίδιο λέει
-            την επόμενη ανεξόφλητη: πάροχος, ποσό, ημερομηνία. */}
-        {!loading && monthTotal <= 0 && upcoming ? (
-          // ΠΡΟΒΛΕΨΗ ΔΕΝ ΛΕΓΕΤΑΙ ΣΑΝ ΓΕΓΟΝΟΣ (αξιολόγηση #748): «Αναμένεται» και «≈».
-          <Stat {...nextUpTile(upcoming, { next: E ? E.nextStat : 'Επόμενη', expected: E ? E.expectedStat : 'Αναμένεται' }, fe)}
-            sub={`${nameIn(E, upcoming)} · ${shortDate(upcoming.date)}`} />
-        ) : (
-          <Stat label={E ? E.monthStat(Number(thisMonth.slice(5, 7)) - 1) : monthNom(Number(thisMonth.slice(5, 7)) - 1)} value={loading ? null : fe(monthTotal)}
-            sub={monthUnpaid ? unpaidN(monthUnpaid) : undefined} />
+      <Figures>
+        {!loading && monthTotal <= 0 && upcoming ? (() => { const t = nextUpTile(upcoming, { next: E ? E.nextStat : 'Επόμενη', expected: E ? E.expectedStat : 'Αναμένεται' }, fe); return (
+          <Figure label={t.label} value={t.value} meta={`${nameIn(E, upcoming)} · ${shortDate(upcoming.date)}`} />
+        ); })() : (
+          <Figure label={E ? E.monthStat(Number(thisMonth.slice(5, 7)) - 1) : monthNom(Number(thisMonth.slice(5, 7)) - 1)} value={loading ? <Skeleton w="60%" h={32} /> : fe(monthTotal)}
+            meta={monthUnpaid ? unpaidN(monthUnpaid) : undefined} />
         )}
-        {/* ΔΥΟ ΠΛΑΚΙΔΙΑ ΕΛΕΓΑΝ ΤΗΝ ΙΔΙΑ ΓΡΑΜΜΗ. Το «Ανεξόφλητες» λέει πλέον
-            πόσες από αυτές έχουν ήδη λήξει: αυτό ζητά κίνηση σήμερα. */}
-        <Stat label={E ? E.unpaidStat : UNPAID_LABEL} value={loading ? null : fe(unpaidTotal)}
-          sub={unpaid.length ? (E ? `${unpaidN(unpaid.length)}${overdueN ? E.overdueTail(overdueN, unpaid.length) : ''}` : unpaidNote(unpaid.length, overdueN)) : undefined} />
-        <Stat label={E ? E.yearStat(thisMonth.slice(0, 4)) : thisMonth.slice(0, 4)} value={loading ? null : fe(yearTotal)}
-          sub={yearExcluded > 0 ? (E ? E.excluded(yearExcluded) : `${fe(yearExcluded)} εκτός στατιστικών`) : undefined} />
-      </div>
+        <Figure label={E ? E.unpaidStat : UNPAID_LABEL} value={loading ? <Skeleton w="60%" h={32} /> : fe(unpaidTotal)}
+          meta={unpaid.length ? (E ? `${unpaidN(unpaid.length)}${overdueN ? E.overdueTail(overdueN, unpaid.length) : ''}` : unpaidNote(unpaid.length, overdueN)) : undefined} />
+        <Figure label={E ? E.yearStat(thisMonth.slice(0, 4)) : thisMonth.slice(0, 4)} value={loading ? <Skeleton w="60%" h={32} /> : fe(yearTotal)}
+          meta={yearExcluded > 0 ? (E ? E.excluded(yearExcluded) : `${fe(yearExcluded)} εκτός στατιστικών`) : undefined} />
+      </Figures>
 
       {/* ═══ ΜΙΑ ΓΡΑΜΜΗ «ΕΙΣΕΡΧΟΜΕΝΑ · N ΝΕΑ» (αξιολόγηση «πιο απλό», 29/11/2026) ═══
           Πέντε πηγές «νέων» στοιβάζονταν ανάμεσα στα νούμερα και στη λίστα:
@@ -776,7 +758,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
         return (
           // Με μηδέν νέα και τίποτα μόνιμο μέσα, η γραμμή κρύβεται· τα παιδιά μένουν
           // προσαρτημένα για να μετρούν (`hidden` = display: none).
-          <div className="exp-inbox" hidden={newN === 0 && !inboxAlways} style={{ borderBottom: '1px solid var(--border-subtle)', paddingBottom: T.sp.sm, marginBottom: T.sp.lg }}>
+          <div className="exp-inbox" hidden={newN === 0 && !inboxAlways}>
             {/* Ανοιχτή όταν ο σύνδεσμος το ζήτησε (`?inbox=open`, εβδομαδιαία σύνοψη). */}
             <Disclosure summary={E ? E.inbox : 'Εισερχόμενα'} defaultOpen={inboxRequested}
               meta={newN > 0 ? <span className="exp-inbox-badge">{E ? E.inboxNew(newN) : `${newN} νέα`}</span> : undefined}>
@@ -880,6 +862,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
           ΔΙΠΛΑ ΣΤΗ ΛΙΣΤΑ ΠΟΥ ΦΙΛΤΡΑΡΟΥΝ (αξιολόγηση 2, Υ7). Κάθονταν τρεις κάρτες
           πιο πάνω: ο χρήστης πατούσε «Ληξιπρόθεσμες» και το αποτέλεσμα ήταν
           900 εικονοστοιχεία πιο κάτω. Η σύγκριση πήγε κάτω από τη λίστα. */}
+      <div className="ledger-tools">
       {(unpaid.length > 0 || filter || justPaid.size > 0) && (
         // ΤΟ ΚΟΙΝΟ `Segmented` (αξιολόγηση «πιο απλό»), όχι χειροποίητη ράγα.
         // ΔΥΟ ΕΠΙΛΟΓΕΣ: «Ανοιχτές» (οι ληξιπρόθεσμες πρώτες) και «Όλες». Τα
@@ -887,7 +870,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
         // (Προϋπολογισμός): τέσσερα τμήματα δεν χωρούσαν στα 390.
         // «Ληξιπρόθεσμες» και «Μέλλουν»: τα δύο μέρη των «Ανεξόφλητων» με τις
         // λέξεις του lib/facts/labels (UNPAID_PARTS), ίδιες σε κάθε οθόνη.
-        <div style={{ marginBottom: T.sp.lg, maxWidth: '100%', overflowX: 'auto' }}>
+        <div style={{ maxWidth: '100%', overflowX: 'auto' }}>
           <Segmented<LedgerSeg> label={E ? E.filter : 'Φίλτρο δαπανών'}
             value={filter?.kind === 'overdue' ? 'overdue' : filter?.kind === 'pending' ? 'pending' : filter?.kind === 'buckets' ? 'buckets' : openView ? 'open' : 'all'}
             onChange={v => {
@@ -905,7 +888,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
         </div>
       )}
 
-      {(entries.length > 0 || adding) && <div style={{ display: 'flex', gap: T.sp.sm, flexWrap: 'wrap', alignItems: 'center', marginBottom: T.sp.lg }}>
+      {(entries.length > 0 || adding) && <div className="ledger-search-row">
         {/* ΤΟ ΠΕΔΙΟ ΤΩΝ ΑΛΛΩΝ ΛΙΣΤΩΝ (17/11/2026): εικονίδιο, σχήμα χαπιού,
             εστίαση στο accent, όπως στους Ενοικιαστές και στο Αρχείο (`.po-search`).
             Η υπόδειξη λέει ΤΙ ψάχνεται· το «Αναζήτηση» ζει στην ετικέτα του
@@ -929,6 +912,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
           <Btn variant={adding ? 'ghost' : onScan ? 'secondary' : 'primary'} onClick={() => { setSeed(undefined); setAdding(v => !v); }}>{E ? (adding ? E.cancel : E.newExpense) : adding ? 'Ακύρωση' : 'Νέα δαπάνη'}</Btn>
         )}
       </div>}
+      </div>
 
 
       {adding && (
@@ -995,13 +979,13 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
 
       {/* ── Η λίστα ────────────────────────────────────────────────────────── */}
       {loading ? (
-        <Card pad="sm">
+        <div className="exp-list" aria-busy="true">
           {[0, 1, 2, 3].map(i => (
             <div key={i} style={{ display: 'flex', gap: 14, alignItems: 'center', padding: '13px 14px' }}>
               <Skeleton w={40} h={12} /><Skeleton w="45%" h={13} /><div style={{ flex: 1 }} /><Skeleton w={70} h={13} />
             </div>
           ))}
-        </Card>
+        </div>
       ) : entries.length === 0 ? (
         /* ΚΕΝΗ ΚΑΤΑΣΤΑΣΗ: όχι εικονίδιο και σλόγκαν, αλλά η πρώτη ενέργεια σε
            φυσικό μέγεθος. Ο χρήστης δεν θέλει να του πουν ότι είναι άδειο.
@@ -1029,7 +1013,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
         <EmptyState title={E ? E.noMatch : 'Δεν βρέθηκαν δαπάνες'} hint={E ? (q.trim() ? E.noMatchQ(q) : E.noMatchFilter) : q.trim() ? `Καμία εγγραφή δεν ταιριάζει με «${q}».` : 'Καμία εγγραφή δεν ταιριάζει με το φίλτρο.'}
           action={<Btn variant="secondary" onClick={() => { setQ(''); setFilter(null); }}>{E ? E.clear : 'Εκκαθάριση'}</Btn>} />
       ) : (
-        <Card pad="sm" gap={false}>
+        <div className="exp-list">
           {shown.map(m => (
             <div key={m.month}>
               {/* ΣΥΝΟΛΟ ΜΙΑΣ ΓΡΑΜΜΗΣ ΕΙΝΑΙ Η ΓΡΑΜΜΗ. Ο μήνας με μία δαπάνη έγραφε
@@ -1039,7 +1023,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
                   υπάρχει άθροισμα· ο ίδιος κανόνας ισχύει ήδη για τον μέσο όρο
                   του δωδεκαμήνου στη σύγκριση και για τη σειρά των παγίων. */}
               <div className="exp-month">
-                <span style={TT.label}>{m.month === 'open' ? (E ? E.openHead : 'Ανοιχτές, οι ληξιπρόθεσμες πρώτες') : E ? E.monthYear(m.month) : monthYearLabel(m.month)}</span>
+                <span className="ds-label">{m.month === 'open' ? (E ? E.openHead : 'Ανοιχτές, οι ληξιπρόθεσμες πρώτες') : E ? E.monthYear(m.month) : monthYearLabel(m.month)}</span>
                 {/* ΤΟ ΑΘΡΟΙΣΜΑ ΕΙΝΑΙ ΟΣΩΝ ΜΕΤΡΑΝΕ, ΟΠΩΣ ΚΑΙ ΤΟ ΠΛΑΚΙΔΙΟ ΑΠΟ ΠΑΝΩ.
                     Μια εξαιρεμένη γραμμή φαίνεται στη λίστα με διαγραμμένο ποσό:
                     αν μετρούσε εδώ, η κεφαλίδα του μήνα θα διαφωνούσε με το
@@ -1081,7 +1065,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
               </button>
             </div>
           )}
-        </Card>
+        </div>
       )}
 
       {/* Η ΑΝΑΛΥΣΗ ΜΕΤΑ ΤΗ ΛΙΣΤΑ: απαντά στο «γιατί», όχι στο «τι πληρώνω». */}
@@ -1208,9 +1192,6 @@ function Row({ e, busy, counts, onPaid, onEdit, onDelete, justPaid = false }: { 
           Ζούσε μέσα στο ίδιο span με τα κουμπιά και στα 375 έβγαινε 136
           εικονοστοιχεία εκτός οθόνης. Κρατά τη δική του θέση στην πρώτη σειρά
           σε κάθε πλάτος. Το ποσό είναι ποσό, όχι κρίση: δεν βάφεται. */}
-      <span className="exp-amount" style={{ fontSize: 14, fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: counts ? 'var(--text-primary)' : 'var(--text-tertiary)', textDecoration: counts ? 'none' : 'line-through', textDecorationColor: 'var(--border-default)', whiteSpace: 'nowrap' }}>
-        {fe(e.amount)}
-      </span>
       <span className="exp-more-cell">
         {(onEdit || onDelete) && (
           <ActionMenu iconOnly label={E ? E.actionsFor(name, e.amount) : `Ενέργειες για ${name}, ${fe(e.amount)}`} items={[
@@ -1218,6 +1199,9 @@ function Row({ e, busy, counts, onPaid, onEdit, onDelete, justPaid = false }: { 
             ...(onDelete ? [{ key: 'del', label: E ? E.delete : 'Διαγραφή δαπάνης', description: `${name} · ${fe(e.amount)}`, danger: true, icon: <Trash2 size={15} aria-hidden="true" />, onClick: onDelete }] : []),
           ]} />
         )}
+      </span>
+      <span className="exp-amount" style={{ fontSize: 14, fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: counts ? 'var(--text-primary)' : 'var(--text-tertiary)', textDecoration: counts ? 'none' : 'line-through', textDecorationColor: 'var(--border-default)', whiteSpace: 'nowrap' }}>
+        {fe(e.amount)}
       </span>
     </div>
   );
@@ -1602,7 +1586,7 @@ function QuickAdd({ propertyId, userId, seed, onDone }: { propertyId: string; us
   };
 
   return (
-    <Card pad="sm" style={{ marginBottom: T.sp.md }}>
+    <Section className="exp-edit">
       {/* ── ΤΑ ΠΕΔΙΑ ΕΧΟΥΝ ΦΥΣΙΚΟ ΠΛΑΤΟΣ ────────────────────────────────────
           Ήταν `repeat(auto-fit, minmax(160px, 1fr))`: σε οθόνη 1.500 το πεδίο
           του ποσού γινόταν 350 εικονοστοιχείων για τέσσερα ψηφία και ο
@@ -1742,6 +1726,6 @@ function QuickAdd({ propertyId, userId, seed, onDone }: { propertyId: string; us
         </Btn>
       </div>
       </div>
-    </Card>
+    </Section>
   );
 }

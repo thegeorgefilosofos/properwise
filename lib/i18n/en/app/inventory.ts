@@ -68,6 +68,9 @@ export const INVENTORY_EN = {
   and: 'and ',
   moreWithTheAttention: ' more, with the “Attention” filter below',
   valueByCategory: 'Value by category',
+  /** Η γραμμή πηγής κάτω από τα δύο διαγράμματα (σύστημα «Χαρτί»). */
+  valueSource: (d: string) => `Source: inventory · updated ${d}`,
+  energySource: (d: string) => `Source: energy labels · updated ${d}`,
   shareOfValue: (p0: string | number) => `Share of value, ${p0}`,
   repairsSoFar: 'Repairs so far',
   electricityUse: 'Electricity use',

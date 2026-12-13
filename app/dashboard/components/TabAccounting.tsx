@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { track, PRODUCT_EVENTS } from '@/lib/analytics/events';
 import { collectionModeReason } from '@/lib/tax/rentCollectionMode';
 import { T, Btn, IconBtn, Segmented, LinkBtn, Skeleton, SkeletonKPIs, InfoBanner, Disclosure, RowButton, Modal, fe, fn } from '@/components/Theme'
+import { Paper } from '@/components/Paper';
 import { TT } from '@/components/tokens'
 import { hy } from '@/components/Hyphen'
 import { ActionMenu, type ActionMenuItem } from '@/components/ActionMenu'
@@ -377,7 +378,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
   if(readFailed) return <AccountingReadFailed onRetry={()=>setRefreshKey(k=>k+1)} />
 
   return (
-    <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
+    <Paper flatCards className="acc-paper">
       {/* Κεφαλίδα: τίτλος, διακόπτης όψης και έτος */}
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, flexWrap:'wrap' }}>
         <div style={{ minWidth:0 }}>
@@ -1085,6 +1086,6 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
       <JournalExport open={journalOpen} onClose={()=>setJournalOpen(false)} userId={userId} supabase={supabase} />
       <OwnerSplit open={splitOpen} onClose={()=>setSplitOpen(false)} userId={userId} supabase={supabase} branding={branding} />
       <RentAdjustmentModal open={adjustOpen} onClose={()=>setAdjustOpen(false)} userId={userId} supabase={supabase} branding={branding} />
-    </div>
+    </Paper>
   )
 }

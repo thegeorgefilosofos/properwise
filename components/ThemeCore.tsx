@@ -386,6 +386,12 @@ function useKeyboardInset(open: boolean, ref: { current: HTMLElement | null }) {
  * μηδενίζουν το σήμα: οι κάρτες μέσα τους είναι πρώτου επιπέδου.
  */
 export const InSurface = createContext(false);
+/**
+ * Κάρτες ως ενότητες «Χαρτί»: μέσα σε `<Paper flatCards>` κάθε `Card` παίρνει την
+ * κλάση `ds-flat` και το `.ds-money` του globals.css τη ζωγραφίζει ως ενότητα με
+ * κανόνα μελανιού, χωρίς κουτί και σκιά. Μόνο οι οθόνες χρημάτων το ζητούν.
+ */
+export const FlatCards = createContext(false);
 
 export function Modal({ open, onClose, title, ariaLabel, subtitle, icon, size = 'md', children, footer, footerInfo, className }: {
   open: boolean; onClose: () => void;
@@ -425,7 +431,7 @@ export function Modal({ open, onClose, title, ariaLabel, subtitle, icon, size = 
         </div>
 
         <div className="po-modal-body" style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: T.sp.xl }}>
-          <InSurface.Provider value={false}>{children}</InSurface.Provider>
+          <InSurface.Provider value={false}><FlatCards.Provider value={false}>{children}</FlatCards.Provider></InSurface.Provider>
         </div>
 
         {(footer || footerInfo) && (
