@@ -10843,7 +10843,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .ov-root.ds-money .policy-toast:not([role="dialog"] *)::before { background: var(--border-subtle); }
 /* ΕΝΑ ΣΗΜΑΔΙ ΕΚΠΡΟΘΕΣΜΟΥ (αξιολόγηση #746): γραμμή 3px στο περιθώριο, στην ίδια
    θέση για τη δήλωση και για τη γραμμή της ατζέντας· το κείμενο μένει στην άκρη. */
-.ov-root.ds-money .card.str-declare:not([role="dialog"] *)::after,
+.ov-root.ds-money .card.str-declare[style*="inset"]:not([role="dialog"] *)::after,
 .ov-root.ds-money .agenda-row.is-late:not([role="dialog"] *)::before {
   content: ''; position: absolute; top: 0; bottom: 0;
   left: calc(var(--ds-s1) * -1); width: calc(var(--ds-xs) - var(--ds-rule-w)); background: var(--negative);
