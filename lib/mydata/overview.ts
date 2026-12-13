@@ -24,6 +24,15 @@ export interface OverviewConsent {
   lastNew?: number | null;
 }
 
+/**
+ * Το αίτημα «άνοιξε τη σύνδεση» (nonce) ισχύει μόνο αν δεν έχει ήδη εξυπηρετηθεί.
+ * Ιδιο μοτίβο με το openAddNonce/handledAddNonce: η καρτέλα που ξαναστήνεται
+ * με nonce ήδη εξυπηρετημένο δεν ξανανοίγει τίποτα.
+ */
+export function pendingAsk(nonce: number, handled: number): number {
+  return nonce > 0 && nonce !== handled ? nonce : 0;
+}
+
 export type OverviewMydata = { kind: 'card' } | { kind: 'line'; text: string } | { kind: 'none' };
 
 /**

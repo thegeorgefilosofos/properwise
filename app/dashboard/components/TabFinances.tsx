@@ -30,6 +30,7 @@ import { useAppEn } from '@/lib/i18n/appEn';
 import InboundInbox from './InboundInbox';
 import dynamic from 'next/dynamic';
 import { MYDATA_ON } from '@/lib/mydata/flag';
+import { pendingAsk } from '@/lib/mydata/overview';
 
 // Τα παραστατικά του myDATA (σημαία ως την απόφαση πακέτου): το κομμάτι
 // κατεβαίνει μόνο όταν η σημαία είναι ανοιχτή, αλλιώς δεν υπάρχει καν.
@@ -59,6 +60,9 @@ interface Props {
   legalForm?: LegalForm;
   /** Αλλάζει όταν ζητείται η σύνδεση myDATA («Μόνος μου»): Δαπάνες, Εισερχόμενα, ανοιχτή φόρμα. */
   mydataNonce?: number;
+  /** Το τελευταίο nonce που εξυπηρετήθηκε: η καρτέλα που ξαναστήνεται δεν ξανανοίγει. */
+  handledMydataNonce?: number;
+  onMydataHandled?: (nonce: number) => void;
   // ΤΟ `plan` ΕΦΥΓΕ. Δηλωνόταν ως «ορίζει τι εργαλεία βλέπει ο χρήστης μέσα στις
   // Δαπάνες» και δεν διαβαζόταν πουθενά μέσα στο σώμα: ένα prop που ταξίδευε από
   // το page.tsx ως εδώ για να μη χρησιμοποιηθεί ποτέ. Ο περιορισμός ανά πλάνο
@@ -102,7 +106,7 @@ const writeView = (v: View) => {
 
 export default function TabFinances({
   propertyId, userId, propertyName, properties,
-  profileType = 'individual', legalForm = 'individual', mydataNonce = 0, onScan, onNewExpense, openAddNonce, handledAddNonce, onAddHandled,
+  profileType = 'individual', legalForm = 'individual', mydataNonce = 0, handledMydataNonce = 0, onMydataHandled, onScan, onNewExpense, openAddNonce, handledAddNonce, onAddHandled,
 }: Props) {
   const [view, setViewState] = useState<View>(readView);
   // Τα αγγλικά των Δαπανών και το όνομα της καρτέλας, ή `null` στα ελληνικά.
@@ -124,17 +128,22 @@ export default function TabFinances({
   const [emailAuto, setEmailAuto] = useState(0);
   // Η σύνδεση myDATA ζητήθηκε από αλλού: Δαπάνες, Εισερχόμενα ανοιχτά, «Μόνος μου».
   // Η κατάσταση αλλάζει στην απόδοση, όταν αλλάξει το nonce· το effect μόνο κυλά.
-  const [seenMydata, setSeenMydata] = useState(0);
+  // Μόνο νέο nonce ανοίγει (pendingAsk): επόμενη επίσκεψη στις Δαπάνες μένει ήσυχη.
+  const [seenMydata, setSeenMydata] = useState(handledMydataNonce);
+  const [mydataAsk, setMydataAsk] = useState(0);
   if (mydataNonce !== seenMydata) {
     setSeenMydata(mydataNonce);
-    if (mydataNonce) { setContracts(false); setLedgerFilter(null); setViewState('expenses'); }
+    const ask = pendingAsk(mydataNonce, handledMydataNonce);
+    setMydataAsk(ask);
+    if (ask) { setContracts(false); setLedgerFilter(null); setViewState('expenses'); }
   }
   useEffect(() => {
-    if (!mydataNonce) return;
+    if (!mydataAsk) return;
     writeView('expenses');
+    onMydataHandled?.(mydataAsk);
     const t = setTimeout(() => document.getElementById('mydata-connect')?.scrollIntoView({ block: 'start' }), 300);
     return () => clearTimeout(t);
-  }, [mydataNonce]);
+  }, [mydataAsk, onMydataHandled]);
 
   const segs: { k: View; label: string }[] = [
     { k: 'expenses', label: tabName },
@@ -222,11 +231,11 @@ export default function TabFinances({
           // εισερχόμενα. Η γραμμή της τράπεζας εμφανίζεται μόνο όταν η σύνδεση
           // είναι ανοιχτή· ως τότε θα ήταν υπόσχεση στην πιο ακριβή θέση.
           ? <ExpenseLedger reloadNonce={ledgerKey} inboxAlways={bankLinkState() === 'open' || emailAuto > 0 || MYDATA_ON} propertyId={propertyId} userId={userId} onScan={onScan} openAddNonce={openAddNonce} handledAddNonce={handledAddNonce} onAddHandled={onAddHandled}
-              filter={ledgerFilter} onFilterChange={setLedgerFilter} inboxCount={emailN + mydataN} inboxOpenKey={mydataNonce}
+              filter={ledgerFilter} onFilterChange={setLedgerFilter} inboxCount={emailN + mydataN} inboxOpenKey={mydataAsk}
               inbox={<>
                 <InboundInbox propertyId={propertyId} userId={userId} propertyName={propertyName} properties={properties}
                   onFiled={() => setLedgerKey(k => k + 1)} onCount={setEmailN} onAuto={setEmailAuto} />
-                {MydataConnect && <div id="mydata-connect"><MydataConnect key={mydataNonce} userId={userId} onFetched={() => setLedgerKey(k => k + 1)} defaultOpen={mydataNonce > 0} defaultPath={mydataNonce > 0 ? 'self' : undefined} /></div>}
+                {MydataConnect && <div id="mydata-connect"><MydataConnect key={mydataAsk} userId={userId} onFetched={() => setLedgerKey(k => k + 1)} defaultOpen={mydataAsk > 0} defaultPath={mydataAsk > 0 ? 'self' : undefined} /></div>}
                 {MydataInbox && <MydataInbox propertyId={propertyId} userId={userId} properties={properties}
                   onFiled={() => setLedgerKey(k => k + 1)} onCount={setMydataN} />}
                 <BankLinkRow />

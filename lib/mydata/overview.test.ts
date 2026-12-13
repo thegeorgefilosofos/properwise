@@ -2,7 +2,7 @@
 //
 // Η Επισκόπηση δείχνει την κάρτα «Σύνδεση με την ΑΑΔΕ» όσο δεν υπάρχει δική
 // σύνδεση myDATA και μία ήσυχη γραμμή μετά.
-import { overviewMydata } from './overview';
+import { overviewMydata, pendingAsk } from './overview';
 
 let pass = 0, fail = 0;
 const ok = (name: string, cond: boolean) => { if (cond) pass++; else { fail++; console.error('✗ ' + name); } };
@@ -27,6 +27,12 @@ const noN = overviewMydata({ self: true, lastSyncAt: at }, now);
 ok('χωρίς πλήθος: χωρίς «νέα»', noN.kind === 'line' && !noN.text.includes('νέ'));
 const none = overviewMydata({ self: true, lastSyncAt: null, lastNew: 0 }, now);
 ok('χωρίς άντληση ακόμη: γραμμή χωρίς ώρα', none.kind === 'line' && none.text === 'myDATA · καμία άντληση ακόμη');
+
+// Το nonce της σύνδεσης: νέο ανοίγει, εξυπηρετημένο (ξαναστήσιμο της καρτέλας) όχι.
+ok('χωρίς αίτημα: τίποτα', pendingAsk(0, 0) === 0);
+ok('νέο αίτημα: ανοίγει', pendingAsk(1, 0) === 1);
+ok('ξαναστήσιμο με εξυπηρετημένο nonce: δεν ξανανοίγει', pendingAsk(1, 1) === 0);
+ok('δεύτερο αίτημα μετά το πρώτο: ανοίγει', pendingAsk(2, 1) === 2);
 
 console.log(`overview: ${pass} ok, ${fail} λάθη`);
 if (fail) process.exit(1);

@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Section, SourceLine } from '@/components/Paper';
-import { Btn } from '@/components/Theme';
+import { T, Btn } from '@/components/Theme';
 import * as mydata from '@/lib/data/mydata';
 import { overviewMydata, overviewLead, OVERVIEW_TITLE, OVERVIEW_CTA } from '@/lib/mydata/overview';
 
@@ -22,9 +22,13 @@ export default function MydataOverview({ onConnect }: { onConnect: () => void })
   if (consent === undefined) return null;
   const view = overviewMydata(consent);
   if (view.kind === 'none') return null;
-  if (view.kind === 'line') return <SourceLine>{view.text}</SourceLine>;
+  // Ιδιο κενό από κάτω με τις διπλανές ενότητες της Επισκόπησης (T.sp.xl).
   return (
-    <Section label={OVERVIEW_TITLE} hint={overviewLead()}
-      aside={<Btn variant="primary" className="ds-cta" onClick={onConnect}>{OVERVIEW_CTA}</Btn>} />
+    <div style={{ marginBottom: T.sp.xl }}>
+      {view.kind === 'line' ? <SourceLine>{view.text}</SourceLine> : (
+        <Section label={OVERVIEW_TITLE} hint={overviewLead()}
+          aside={<Btn variant="primary" className="ds-cta" onClick={onConnect}>{OVERVIEW_CTA}</Btn>} />
+      )}
+    </div>
   );
 }

@@ -135,6 +135,7 @@ export default function Dashboard() {
   const [scanSniff, setScanSniff] = useState(false);
   // Η σύνδεση myDATA («Μόνος μου») από την Επισκόπηση, το ⌘K και τις Ρυθμίσεις: ένας δρόμος.
   const [mydataNonce, setMydataNonce] = useState(0);
+  const [handledMydata, setHandledMydata] = useState(0);
   const openMydata = () => { setNav('finances'); setMydataNonce(n => n + 1); };
   const openMyaade = (file: File | null = null, fromScan: BulkFromScan | null = null) => { setMyaadeFile(file); setMyaadeFromScan(fromScan); setMyaadeOpen(true); };
   // Η σάρωση χωρίς ακίνητο: μόνο με μετρημένα άδεια λίστα, όχι στη φόρτωση ή σε σφάλμα.
@@ -292,7 +293,7 @@ export default function Dashboard() {
     // προς οτιδήποτε άλλο στη λίστα.
     { id: 'act-ask', label: E ? E.cmdk.ask : `Ρώτα τη ${ASSISTANT_NAME}`, hint: E ? E.cmdk.actionHint : 'Ενέργεια', keywords: 'noa βοηθός assistant ρώτα σάρωσε',
       action: () => askAssistant() },
-    ...(MYDATA_ON ? [{ id: 'act-mydata', label: 'myDATA', hint: E ? E.cmdk.actionHint : 'Ενέργεια', keywords: 'mydata aade ααδε σύνδεση παραστατικά δαπάνες', action: () => { if (selected) openMydata(); } }] : []),
+    ...(MYDATA_ON && selected ? [{ id: 'act-mydata', label: 'myDATA', hint: E ? E.cmdk.actionHint : 'Ενέργεια', keywords: 'mydata aade ααδε σύνδεση παραστατικά δαπάνες', action: () => openMydata() }] : []),
     { id: 'act-add', label: E ? E.cmdk.add : 'Προσθήκη ακινήτου', hint: E ? E.cmdk.actionHint : 'Ενέργεια', keywords: 'new property add', action: () => tryAddProperty() },
     // ΧΩΡΙΣ ΕΛΕΓΧΟ ΟΡΙΟΥ, ΕΠΙΤΗΔΕΣ: στο όριο του πακέτου ο οδηγός δεν ανοίγει,
     // αλλά η εισαγωγή μένει χρήσιμη (ταιριάζει τα υπάρχοντα, φέρνει τις δόσεις
@@ -737,7 +738,7 @@ export default function Dashboard() {
                 onOpenProperty={(id,t)=>{ const p=properties.find(x=>x.id===id); if(p){ setSelected(p); setNav(t); } }}
                 onEditProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setEditFocus('owner_afm'); setEditProperty(p); } }}
                 onScanFile={(f)=>{ setScanSniff(true); setScanBackFile(f); setQuickAddOpen(true); }}/>}
-              {nav==='finances'  && <TabFinances key={selected.id} propertyId={selected.id} userId={user.id} propertyName={selected.name} properties={financeProperties} profileType={effProfileType} legalForm={taxForm} onScan={()=>setQuickAddOpen(true)} onNewExpense={()=>setManualExpense(n=>n+1)} openAddNonce={manualExpense} handledAddNonce={handledExpense} onAddHandled={setHandledExpense} mydataNonce={mydataNonce} />}
+              {nav==='finances'  && <TabFinances key={selected.id} propertyId={selected.id} userId={user.id} propertyName={selected.name} properties={financeProperties} profileType={effProfileType} legalForm={taxForm} onScan={()=>setQuickAddOpen(true)} onNewExpense={()=>setManualExpense(n=>n+1)} openAddNonce={manualExpense} handledAddNonce={handledExpense} onAddHandled={setHandledExpense} mydataNonce={mydataNonce} handledMydataNonce={handledMydata} onMydataHandled={setHandledMydata} />}
               {nav==='calendar'  && <TabCalendar key={selected.id} propertyId={selected.id} userId={user.id} openTasks={checklistAlerts} onOpenTasks={()=>setNav('checklist')}/>}
               {/* ═══ Η ΒΡΑΧΥΧΡΟΝΙΑ ΣΤΕΚΕΤΑΙ ΜΟΝΗ ΤΗΣ ═══════════════════════════
                   Ζούσε μέσα στην καρτέλα «Πελάτης», που απαιτεί πακέτο

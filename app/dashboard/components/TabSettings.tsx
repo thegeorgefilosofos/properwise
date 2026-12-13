@@ -7,7 +7,7 @@
 
 import { sendToAccountant, ACCOUNTANT_SEND_LABEL } from './accountantSend'
 import dynamic from 'next/dynamic';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { leaveDevice } from '@/lib/localPrivacy';
 import { createClient } from '@/lib/supabase/client';
 import { hardNavigate } from '@/lib/core/navigate';
@@ -54,6 +54,8 @@ import { useBillingWords, fillWords } from './useBillingWords';
 import { useAppEn } from '@/lib/i18n/appEn';
 import LanguageSetting from './LanguageSetting';
 import { MYDATA_ON } from '@/lib/mydata/flag';
+import * as mydata from '@/lib/data/mydata';
+import { overviewMydata } from '@/lib/mydata/overview';
 import MsgLanguageSetting from './MsgLanguageSetting';
 import type { SettingsEn } from '@/lib/i18n/en/app/settings';
 
@@ -109,6 +111,22 @@ const divider = { borderTop: '1px solid var(--border-subtle)', paddingTop: 16, m
  * (`lazy`): η ομάδα, το ιστορικό και η ασφάλεια ρωτούν τη βάση μόνο όταν
  * τα ζητήσεις.
  */
+/** «Συνδέσεις → myDATA»: με σύνδεση η γραμμή της Επισκόπησης και «Άνοιγμα», αλλιώς «Σύνδεση». */
+function MydataSettingsRow({ onOpen }: { onOpen: () => void }) {
+  const supabase = useMemo(() => createClient(), []);
+  const [consent, setConsent] = useState<mydata.MyConsent | null | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    void mydata.myConsent(supabase).then(r => { if (alive) setConsent(r.error ? undefined : r.data); });
+    return () => { alive = false; };
+  }, [supabase]);
+  const view = consent === undefined ? null : overviewMydata(consent);
+  return (
+    <SetRow title="myDATA" desc={view?.kind === 'line' ? view.text : undefined}
+      control={view && <Btn variant="secondary" onClick={onOpen}>{view.kind === 'card' ? 'Σύνδεση' : 'Άνοιγμα'}</Btn>} />
+  );
+}
+
 function SettingsSection({ label, en, icon, children }: { label: string; en?: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
     <Disclosure lazy className="set-item"
@@ -182,7 +200,7 @@ export function AccountantAccess({ userId }: { userId: string }) {
   const state = !loaded ? ''
     : L ? (link?.live ? L.live(link.expiresAt ? fd(link.expiresAt) : null) : link ? L.lapsed : L.never)
     : link?.live ? `Ενεργή ${accountantLink.expiryLabel(link)}.`.replace(' .', '.')
-    : link ? 'Καμία ενεργή πρόσβαση. Ο παλιός σύνδεσμος δεν απαντά πλέον.'
+    : link ? 'Καμία ενεργή πρόσβαση. Ο παλιός σύνδεσμος δεν απαντά.'
     : 'Καμία πρόσβαση δεν έχει δοθεί.';
 
   return (
@@ -1010,7 +1028,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
       {onMydata && (
         <SettingsSection label="Συνδέσεις" icon={<Link2 size={16} />}>
           <SetList>
-            <SetRow title="myDATA" control={<Btn variant="secondary" onClick={onMydata}>Σύνδεση</Btn>} />
+            <MydataSettingsRow onOpen={onMydata} />
           </SetList>
         </SettingsSection>
       )}
