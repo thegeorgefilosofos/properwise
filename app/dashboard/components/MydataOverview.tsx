@@ -21,6 +21,7 @@ export default function MydataOverview({ onConnect }: { onConnect: () => void })
   // Αγνωστη κατάσταση (φόρτωση ή σφάλμα): τίποτα, ώστε να μη φανεί κάρτα σε συνδεδεμένο.
   if (consent === undefined) return null;
   const view = overviewMydata(consent);
+  if (view.kind === 'none') return null;
   if (view.kind === 'line') return <SourceLine>{view.text}</SourceLine>;
   return (
     <Section label={OVERVIEW_TITLE} hint={overviewLead()}

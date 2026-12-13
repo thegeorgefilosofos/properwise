@@ -11,7 +11,9 @@ const now = new Date('2026-12-13T10:00:00Z');
 const at = '2026-12-13T02:12:00Z';
 
 ok('χωρίς άδεια: κάρτα', overviewMydata(null, now).kind === 'card');
-ok('άδεια μέσω λογιστή: κάρτα', overviewMydata({ self: false, lastSyncAt: at, lastNew: 3 }, now).kind === 'card');
+const viaAcc = overviewMydata({ self: false, lastSyncAt: at, lastNew: 3 }, now);
+ok('σύνδεση μέσω λογιστή με άντληση: γραμμή, όχι κάρτα', viaAcc.kind === 'line' && viaAcc.text.startsWith('myDATA · τελευταία άντληση ') && viaAcc.text.endsWith(' · 3 νέα'));
+ok('σύνδεση μέσω λογιστή χωρίς άντληση: τίποτα', overviewMydata({ self: false, lastSyncAt: null, lastNew: 0 }, now).kind === 'none');
 
 const line = overviewMydata({ self: true, lastSyncAt: at, lastNew: 3, lastKind: 'auto' }, now);
 ok('δική σύνδεση: γραμμή', line.kind === 'line');

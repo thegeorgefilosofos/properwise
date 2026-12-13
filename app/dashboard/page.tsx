@@ -49,7 +49,6 @@ import { planBriefing } from './components/assistantPersona';
 import UpgradeModal from './components/UpgradeModal';
 import dynamic from 'next/dynamic';
 import { MYDATA_ON } from '@/lib/mydata/flag';
-import { CMDK_KEYWORDS as MYDATA_CMDK_KEYWORDS } from '@/lib/mydata/overview';
 import { useEffect, useState } from 'react';
 import { useAppEn, withAppEn } from '@/lib/i18n/appEn';
 import { useLocale } from '@/lib/i18n/useLocale';
@@ -293,7 +292,7 @@ export default function Dashboard() {
     // προς οτιδήποτε άλλο στη λίστα.
     { id: 'act-ask', label: E ? E.cmdk.ask : `Ρώτα τη ${ASSISTANT_NAME}`, hint: E ? E.cmdk.actionHint : 'Ενέργεια', keywords: 'noa βοηθός assistant ρώτα σάρωσε',
       action: () => askAssistant() },
-    ...(MYDATA_ON ? [{ id: 'act-mydata', label: 'myDATA', hint: E ? E.cmdk.actionHint : 'Ενέργεια', keywords: MYDATA_CMDK_KEYWORDS, action: () => { if (selected) openMydata(); } }] : []),
+    ...(MYDATA_ON ? [{ id: 'act-mydata', label: 'myDATA', hint: E ? E.cmdk.actionHint : 'Ενέργεια', keywords: 'mydata aade ααδε σύνδεση παραστατικά δαπάνες', action: () => { if (selected) openMydata(); } }] : []),
     { id: 'act-add', label: E ? E.cmdk.add : 'Προσθήκη ακινήτου', hint: E ? E.cmdk.actionHint : 'Ενέργεια', keywords: 'new property add', action: () => tryAddProperty() },
     // ΧΩΡΙΣ ΕΛΕΓΧΟ ΟΡΙΟΥ, ΕΠΙΤΗΔΕΣ: στο όριο του πακέτου ο οδηγός δεν ανοίγει,
     // αλλά η εισαγωγή μένει χρήσιμη (ταιριάζει τα υπάρχοντα, φέρνει τις δόσεις
@@ -701,7 +700,7 @@ export default function Dashboard() {
                       <SecHdr label="Σύγκριση ακινήτων"/>
                       {canCompare(properties)
                         ? <TabComparison properties={properties} userId={user.id} onNavigate={(t)=>setNav(t)} profileType={effProfileType}/>
-                        : <p style={{fontSize:'var(--fs-note)',color:'var(--text-secondary)',fontFamily:T.font.sans,lineHeight:1.55}}>Δεν υπάρχουν δύο ακίνητα ίδιου τύπου για σύγκριση. Η σύγκριση βάζει δίπλα-δίπλα ακίνητα της ίδιας αγοράς.</p>}
+                        : <p style={{fontSize:'var(--fs-note)',color:'var(--text-secondary)',fontFamily:T.font.sans,lineHeight:1.55}}>Η σύγκριση θέλει δύο ακίνητα ίδιου τύπου. Βάζει δίπλα-δίπλα ακίνητα ίδιας αγοράς.</p>}
                       {/* Η ΠΡΟΣΚΛΗΣΗ ΜΟΝΟ ΣΕ ΟΠΟΙΟΝ ΜΠΟΡΕΙ ΝΑ ΤΗ ΔΕΧΤΕΙ. Ο ιδιώτης
                           δεν αγοράζει το πακέτο της συγκεντρωτικής εικόνας με
                           κανένα πλάνο του προφίλ του· γι' αυτόν η γραμμή ήταν

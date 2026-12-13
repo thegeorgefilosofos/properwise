@@ -11,10 +11,6 @@ import { autoWindowLabel } from './autoWindow';
 
 export const OVERVIEW_TITLE = 'Σύνδεση με την ΑΑΔΕ';
 export const OVERVIEW_CTA = 'Σύνδεση';
-/** Η γραμμή των Ρυθμίσεων που οδηγεί στην ίδια σύνδεση. */
-export const SETTINGS_CONNECTIONS = 'Συνδέσεις';
-/** Οροι αναζήτησης του ⌘K, ελληνικά και λατινικά. */
-export const CMDK_KEYWORDS = 'mydata aade ααδε σύνδεση παραστατικά δαπάνες';
 export function overviewLead(): string {
   return `Παραστατικά εξόδων από το myDATA, αυτόματα κάθε μέρα ${autoWindowLabel()}.`;
 }
@@ -28,12 +24,16 @@ export interface OverviewConsent {
   lastNew?: number | null;
 }
 
-export type OverviewMydata = { kind: 'card' } | { kind: 'line'; text: string };
+export type OverviewMydata = { kind: 'card' } | { kind: 'line'; text: string } | { kind: 'none' };
 
+/**
+ * Κάρτα μόνο χωρίς καμία σύνδεση. Σύνδεση μέσω λογιστή: η ίδια γραμμή, αν υπάρχει
+ * άντληση, αλλιώς τίποτα (τα φέρνει εκείνος, δεν χρειάζεται δεύτερη σύνδεση).
+ */
 export function overviewMydata(c: OverviewConsent | null | undefined, now: Date = new Date()): OverviewMydata {
-  if (!c || c.self !== true) return { kind: 'card' };
+  if (!c) return { kind: 'card' };
   const at = c.lastSyncAt ?? (c.lastKind === 'auto' ? c.lastAutoAt ?? null : null);
-  if (!at) return { kind: 'line', text: 'myDATA · καμία άντληση ακόμη' };
+  if (!at) return c.self === true ? { kind: 'line', text: 'myDATA · καμία άντληση ακόμη' } : { kind: 'none' };
   const n = typeof c.lastNew === 'number' && Number.isFinite(c.lastNew)
     ? ` · ${c.lastNew === 1 ? '1 νέο' : `${c.lastNew.toLocaleString('el-GR')} νέα`}` : '';
   return { kind: 'line', text: `myDATA · τελευταία άντληση ${athensWhen(at, now)}${n}` };

@@ -23,7 +23,6 @@ import { CustomSelect, Toggle } from './UIComponents';
 import { T, TT, Btn, LinkBtn, Disclosure, fd, fdLong, fn, settingsField, ABSENT } from '@/components/Theme';
 import { Paper, PaperHead, Section } from '@/components/Paper';
 import { SetList, SetRow, SaveNote, useAutosave } from './SettingsKit';
-import { SETTINGS_CONNECTIONS, OVERVIEW_CTA } from '@/lib/mydata/overview';
 import { AppPreferences, DEFAULT_PREFERENCES } from './useAppPreferences';
 import { downloadTableXlsx } from './exportCsv';
 import Billing from './Billing';
@@ -1009,9 +1008,9 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
       )}
 
       {onMydata && (
-        <SettingsSection label={SETTINGS_CONNECTIONS} icon={<Link2 size={16} />}>
+        <SettingsSection label="Συνδέσεις" icon={<Link2 size={16} />}>
           <SetList>
-            <SetRow title="myDATA" control={<Btn variant="secondary" onClick={onMydata}>{OVERVIEW_CTA}</Btn>} />
+            <SetRow title="myDATA" control={<Btn variant="secondary" onClick={onMydata}>Σύνδεση</Btn>} />
           </SetList>
         </SettingsSection>
       )}
@@ -1028,7 +1027,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
           {/* Η γλώσσα των email και των ειδοποιήσεων, χωριστά από της εφαρμογής
               (MsgLanguageSetting.tsx, user_metadata.msg_locale). */}
           <MsgLanguageSetting />
-          <SetRow title={E ? E.theme.title : 'Θέμα'} desc={E ? E.theme.desc : 'Σκοτεινό ή φωτεινό, για την εφαρμογή. Το site, η σύνδεση και το ταμείο μένουν σκοτεινά.'} control={<ThemeToggle />} />
+          <SetRow title={E ? E.theme.title : 'Θέμα'} desc={E ? E.theme.desc : 'Σκοτεινό ή φωτεινό στην εφαρμογή. Το site, η σύνδεση και το ταμείο μένουν σκοτεινά.'} control={<ThemeToggle />} />
           {/* Η ΡΥΘΜΙΣΗ «ΔΕΚΑΔΙΚΑ ΣΤΑ ΠΟΣΑ» ΕΦΥΓΕ ΚΑΙ ΔΕΝ ΕΛΕΙΨΕ ΣΕ ΚΑΝΕΝΑΝ.
               Δεν τη διάβαζε ΟΥΤΕ ΕΝΑ σημείο της εφαρμογής: ο χρήστης άλλαζε την
               επιλογή, η οθόνη έδειχνε ότι αποθηκεύτηκε και δεν συνέβαινε τίποτα.
@@ -1036,7 +1035,7 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
               διδάσκει ότι οι ρυθμίσεις δεν μετράνε.
               Τα ποσά γράφονται πάντα με δύο δεκαδικά, γιατί αλλιώς η υποδιαστολή
               κάθεται σε άλλη θέση σε κάθε γραμμή και η στήλη σπάει. */}
-          <SetRow title={E ? E.horizon.title : 'Ορίζοντας προθεσμιών'} desc={E ? E.horizon.desc : 'Πόσο μπροστά κοιτά η λίστα «Εκκρεμότητες» της Επισκόπησης. Ό,τι είναι πιο μακριά ζει στο Ημερολόγιο· οι ληξιπρόθεσμες εμφανίζονται πάντα.'}
+          <SetRow title={E ? E.horizon.title : 'Ορίζοντας προθεσμιών'} desc={E ? E.horizon.desc : 'Πόσο μπροστά κοιτά η λίστα «Εκκρεμότητες» της Επισκόπησης. Ό,τι είναι μακρύτερα ζει στο Ημερολόγιο· οι ληξιπρόθεσμες εμφανίζονται πάντα.'}
             control={<div style={{ width: 264 }}>
               <CustomSelect ariaLabel={E ? E.horizon.title : 'Ορίζοντας προθεσμιών'} value={String(prefs.agendaHorizonDays)}
                 onChange={v => updatePrefs({ agendaHorizonDays: Number(v) as AppPreferences['agendaHorizonDays'] })}
