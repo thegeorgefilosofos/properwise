@@ -267,7 +267,7 @@ export default function Dashboard() {
   const userLabel = fullName || (E ? E.account : 'Λογαριασμός');
   const statusLabel = selected ? (E ? E.status[readStatus(selected)][0] : statusLabelOf(selected)) : '';
   const menuLabel = E ? (pendingUnknown ? E.menuUnknown : pendingCount > 0 ? E.menuPending(pendingCount) : E.menu) : pendingUnknown
-    ? 'Μενού, οι εκκρεμότητες δεν ελέγχθηκαν: χρειάζεται ανανέωση της σελίδας'
+    ? 'Μενού, εκκρεμότητες χωρίς έλεγχο: χρειάζεται ανανέωση της σελίδας'
     : pendingCount > 0
       ? `Μενού, ${pendingCount} ${pendingCount === 1 ? 'εκκρεμότητα' : 'εκκρεμότητες'}`
       : 'Μενού';
