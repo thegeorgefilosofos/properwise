@@ -2446,29 +2446,42 @@ button.ds-row:focus-visible, a.ds-row:focus-visible { outline: 2px solid var(--a
    ενσωματωμένα στυλ των παλιών καρτών μόνο μέσα στο .ds-money. */
 .ds-flow > * { margin-top: 0; margin-bottom: 0; }
 .ds-flow > :not(style, script, input[type="file"], [hidden]) ~ :not(style, script, input[type="file"], [hidden]) { margin-top: var(--ds-section); }
-.ds-money .ds-flat, .ds-money .po-disc-block, .ds-money .po-fig-card, .ds-money .acd-head, .ds-money [style*="var(--elev-1)"], .ds-money .loan-sum,
-.ds-money [style*="border: 1px solid var(--border-subtle)"][style*="border-radius: 14px"] {
+.ds-money .ds-flat:not([role="dialog"] *), .ds-money .po-disc-block:not([role="dialog"] *), .ds-money .po-fig-card:not([role="dialog"] *), .ds-money .acd-head:not([role="dialog"] *), .ds-money [style*="var(--elev-1)"]:not([role="dialog"] *), .ds-money .loan-sum:not([role="dialog"] *),
+.ds-money [style*="border: 1px solid var(--border-subtle)"][style*="border-radius: 14px"]:not([role="dialog"] *) {
   position: relative; background: none !important; border: 0 !important; box-shadow: none !important;
   border-radius: var(--ds-r-section) !important; padding: var(--ds-s2) 0 0 !important; margin-bottom: 0 !important;
 }
-.ds-money .ds-flat::before, .ds-money .po-disc-block::before, .ds-money .po-fig-card::before, .ds-money .acd-head::before, .ds-money [style*="var(--elev-1)"]::before, .ds-money .loan-sum::before,
-.ds-money [style*="border: 1px solid var(--border-subtle)"][style*="border-radius: 14px"]::before {
+.ds-money .ds-flat:not([role="dialog"] *)::before, .ds-money .po-disc-block:not([role="dialog"] *)::before, .ds-money .po-fig-card:not([role="dialog"] *)::before, .ds-money .acd-head:not([role="dialog"] *)::before, .ds-money [style*="var(--elev-1)"]:not([role="dialog"] *)::before, .ds-money .loan-sum:not([role="dialog"] *)::before,
+.ds-money [style*="border: 1px solid var(--border-subtle)"][style*="border-radius: 14px"]:not([role="dialog"] *)::before {
   content: ''; position: absolute; left: 0; right: 0; top: 0; height: var(--ds-rule-w);
   background: var(--text-primary); transform-origin: left center;
   animation: ds-draw var(--ds-draw) var(--ease-out) both;
 }
-.ds-money .ds-flat .ds-flat::before, .ds-money .ds-flat .po-disc-block::before, .ds-money .po-disc-block .po-disc-block::before,
-.ds-money [style*="var(--elev-1)"] [style*="var(--elev-1)"]::before { background: var(--border-subtle); }
+.ds-money .ds-flat .ds-flat:not([role="dialog"] *)::before, .ds-money .ds-flat .po-disc-block:not([role="dialog"] *)::before, .ds-money .po-disc-block .po-disc-block:not([role="dialog"] *)::before,
+.ds-money [style*="var(--elev-1)"] [style*="var(--elev-1)"]:not([role="dialog"] *)::before { background: var(--border-subtle); }
 /* Σήμα «νέα» και ουδέτερα σημάδια: μπλε μόνο η κύρια ενέργεια της οθόνης. */
-.ds-money :is(div, span)[style*="background: var(--accent)"] { background: var(--text-primary) !important; }
-.ds-money .exp-inbox-badge { background: var(--bg-elevated) !important; color: var(--text-primary) !important; }
+.ds-money .exp-inbox-badge:not([role="dialog"] *) { background: var(--bg-elevated) !important; color: var(--text-primary) !important; }
 /* Κίνηση με ελατήριο στις αλλαγές κατάστασης· μηδέν με λιγότερη κίνηση (--ds-draw). */
-.ds-money .po-disclosure-chev { transition: transform var(--ds-draw) cubic-bezier(0.34, 1.4, 0.64, 1); }
-.ds-money .po-disclosure-body:not([hidden]), .ds-money .bud-more-body { animation: ds-rise var(--ds-draw) cubic-bezier(0.22, 1.2, 0.36, 1) both; }
+.ds-money .po-disclosure-chev:not([role="dialog"] *) { transition: transform var(--ds-draw) cubic-bezier(0.34, 1.4, 0.64, 1); }
+.ds-money .po-disclosure-body:not([hidden]):not([role="dialog"] *), .ds-money .bud-more-body:not([role="dialog"] *) { animation: ds-rise var(--ds-draw) cubic-bezier(0.22, 1.2, 0.36, 1) both; }
 @keyframes ds-rise { from { opacity: 0; transform: translateY(calc(-1 * var(--ds-xs))); } to { opacity: 1; transform: none; } }
 @keyframes ds-pop { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
 /* Αριθμοί: πίνακας ψηφίων και δεξιά άκρη. */
-.ds-money .ds-big, .ds-money .bud-num, .ds-money .exp-amount { font-variant-numeric: tabular-nums; }
+.ds-money .ds-big:not([role="dialog"] *), .ds-money .bud-num:not([role="dialog"] *), .ds-money .exp-amount:not([role="dialog"] *) { font-variant-numeric: tabular-nums; }
+/* Οι φακοί του δανείου σε μία σειρά που κυλά, όχι 2×2 στο τηλέφωνο· οι τρεις
+   ενέργειες του φακέλου λογιστή ίσες, με ίδιο κενό, κάτω από 600. */
+.ds-money .lens-bar:not([role="dialog"] *) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.ds-money .lens-bar:not([role="dialog"] *) > * { flex: 1 0 auto; white-space: nowrap; }
+@media (max-width: 600px) {
+  .ds-money .acd-head-actions:not([role="dialog"] *) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-s1); }
+  .ds-money .acd-head-actions:not([role="dialog"] *) > *, .ds-money .acd-head-actions:not([role="dialog"] *) > span > button,
+  .ds-money .acd-actions:not([role="dialog"] *) button { width: 100%; justify-content: center; }
+  .ds-money .acd-actions:not([role="dialog"] *) { margin-top: var(--ds-s1); }
+  .ds-money .mp-owner:last-child:not([role="dialog"] *) { padding-bottom: 0 !important; }
+  .ds-money .mp-actions:not([role="dialog"] *) { display: grid !important; grid-template-columns: minmax(0, 1fr); gap: var(--ds-s1) !important; width: 100%; }
+  .ds-money .mp-actions:not([role="dialog"] *) > button { width: 100%; }
+  .ds-money .acd-head-actions:not([role="dialog"] *) { margin-top: var(--ds-s1); }
+}
 /* Απογραφή: η γραμμή-ράβδος (ετικέτα, τιμή, ράβδος από κάτω σε όλο το πλάτος). */
 .inv-bar-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--ds-s1); padding: var(--ds-s1) 0 var(--ds-s2); }
 .inv-bar-name { display: flex; align-items: baseline; gap: var(--ds-s1); min-width: 0; }

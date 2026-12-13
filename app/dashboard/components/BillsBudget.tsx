@@ -334,6 +334,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
                   <span aria-hidden="true" className="bud-dot" style={{ background: r.tone }} />
                   <span className="bud-row-label">{r.label}</span>
                   <span className="bud-row-amt bud-num">{r.amount != null ? feAuto(r.amount) : ''}</span>
+                  <span className="bud-row-chev" aria-hidden="true"><Chevron size={16} /></span>
                 </button>
               </li>
             ))}
@@ -388,6 +389,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
           {!p && <span className="sr-only">{B ? B.noTargetSr : ', χωρίς στόχο'}</span>}
           {status && <span className="sr-only">, {status}</span>}
         </span>
+        <span className="bud-cat-chev" aria-hidden="true"><Chevron size={16} /></span>
         <span className="bud-cat-line" aria-hidden="true">
           {p
             ? <span className="bud-bar"><span style={{ width: `${p.bar}%`, background: over ? 'var(--negative)' : BAR_FILL }} /></span>
@@ -876,12 +878,15 @@ function BudgetStyles() {
       .bud-cash-val { grid-column: 2; grid-row: 1; }
       .bud-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
       .bud-cats, .bud-list, .bud-items { list-style: none; margin: 0; padding: 0; }
-      .bud-cat { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 16px auto; column-gap: ${T.sp.md}px; row-gap: 6px; align-items: center; width: calc(100% + 16px); margin: 0 -8px; padding: 10px 8px; min-height: 56px; border-radius: ${T.radius.inner}px; cursor: pointer; transition: background 0.15s; }
+      .bud-cat { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto 16px; grid-template-rows: auto 16px auto; column-gap: ${T.sp.md}px; row-gap: 6px; align-items: center; width: calc(100% + 16px); margin: 0 -8px; padding: 10px 8px; min-height: 56px; border-radius: ${T.radius.inner}px; cursor: pointer; transition: background 0.15s; }
       .bud-cats > li + li { border-top: 1px solid var(--border-subtle); }
-      .bud-row { display: grid; grid-template-columns: 6px minmax(0, 1fr) auto; column-gap: ${T.sp.md}px; align-items: center; width: calc(100% + 16px); margin: 0 -8px; padding: 10px 8px; min-height: 52px; border: 0; border-radius: ${T.radius.inner}px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background 0.15s; }
+      .bud-row { display: grid; grid-template-columns: 6px minmax(0, 1fr) auto 16px; column-gap: ${T.sp.md}px; align-items: center; width: calc(100% + 16px); margin: 0 -8px; padding: 10px 8px; min-height: 52px; border: 0; border-radius: ${T.radius.inner}px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background 0.15s; }
       .bud-row:hover { background: var(--bg-elevated); }
       .bud-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
       .bud-row-label { min-width: 0; font-size: var(--fs-base); line-height: 1.35; }
+      .bud-row-chev, .bud-cat-chev { display: inline-flex; color: var(--text-tertiary); transition: transform var(--ds-draw) cubic-bezier(0.34, 1.4, 0.64, 1), color .15s; }
+      .bud-cat-chev { grid-column: 3; grid-row: 1 / -1; }
+      .bud-row:hover .bud-row-chev, .bud-row:focus-visible .bud-row-chev, .bud-cat:hover .bud-cat-chev, .bud-cat:has(.bud-cat-name:focus-visible) .bud-cat-chev { color: var(--text-primary); transform: translateX(2px); }
       .bud-label { display: inline-flex; align-items: center; gap: var(--ds-s1); }
       .bud-row-amt { font-size: var(--fs-base); font-weight: 600; text-align: right; white-space: nowrap; }
       .bud-cat:hover { background: var(--bg-elevated); }

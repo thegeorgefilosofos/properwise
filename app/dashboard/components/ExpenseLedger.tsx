@@ -552,7 +552,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
            με ημερομηνία μένουν στοιχισμένες στα 54 και μόνο η σπάνια εξαίρεση
            ανοίγει όσο χρειάζεται. */
         .exp-row {
-          display: grid; grid-template-columns: minmax(54px, auto) 32px minmax(0, 1fr) auto 36px auto; gap: 14px; align-items: center;
+          display: grid; grid-template-columns: 66px 32px minmax(0, 1fr) 168px 36px 12ch; gap: 14px; align-items: center;
           padding: 12px 14px; margin: 0 -14px; border-radius: ${T.radius.inner}px;
           border: 1px solid transparent; background: transparent;
           transition: background .15s, border-color .15s;
@@ -575,7 +575,9 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
         /* «Πληρώθηκε»: η μία ενέργεια της γραμμής, σε απαλό accent, ύψος 32
            (στο δάχτυλο 44 με το δάπεδο αφής της εφαρμογής). */
         .exp-pay { display: flex; justify-content: flex-end; }
-        .exp-paid-done { animation: ds-pop var(--ds-draw) cubic-bezier(0.34, 1.56, 0.64, 1) both; display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 100px; background: var(--positive-soft); font-size: var(--fs-xs); font-weight: 600; color: var(--positive-on-container); white-space: nowrap; }
+        .exp-pay > .exp-pay-btn, .exp-pay > .exp-paid-done { width: 100%; justify-content: center; box-sizing: border-box; }
+        .exp-amount { text-align: right; white-space: nowrap; }
+        .exp-paid-done { animation: ds-pop var(--ds-draw) cubic-bezier(0.34, 1.56, 0.64, 1) both; display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 100px; background: var(--positive-soft); font-size: var(--fs-xs); font-weight: 600; color: var(--positive-on-container); white-space: nowrap; }
         .exp-pay-btn {
           display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; box-sizing: border-box;
           border-radius: 100px; border: 1px solid var(--border-default); background: transparent; color: var(--text-primary);
@@ -603,7 +605,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
         /* Η ράγα των φίλτρων έχει το πλάτος του περιεχομένου της στον
            υπολογιστή· στο τηλέφωνο όλο το πλάτος, με ίσα κομμάτια. */
         /* Το πεδίο κάθεται δίπλα στο «Νέα δαπάνη» (T.h.md): ίδιο ύψος. */
-        .ledger-search .po-search-input { height: var(--h-md); }
+        .ledger-search .po-search-input { height: var(--h-lg); }
         .ledger-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ds-s2); }
         .ledger-tools:empty { display: none; }
         .ledger-search-row { display: flex; gap: var(--ds-s1); flex-wrap: wrap; align-items: center; flex: 1 1 320px; justify-content: flex-end; }
@@ -656,7 +658,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
              περιγραφή απλώνεται και κάτω από αυτό, ώστε «28/08 · Επισκευές και
              συντήρηση» να χωρά σε μία σειρά. */
           .exp-row {
-            grid-template-columns: 32px minmax(0, 1fr) 44px auto; column-gap: 10px; row-gap: 2px;
+            grid-template-columns: 32px minmax(0, 1fr) 44px 12ch; column-gap: 10px; row-gap: 2px;
             align-items: start; padding: 7px 10px; margin: 0 -10px;
           }
           .exp-date { display: none; }
@@ -670,6 +672,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
           .exp-amount { grid-column: 4; grid-row: 1; justify-self: end; line-height: 1.5; }
           .exp-more-cell { grid-column: 3; grid-row: 1 / span 2; align-self: center; justify-content: center; }
           .exp-pay { grid-column: 2 / 4; grid-row: 3; justify-content: flex-start; margin-top: 6px; }
+          .exp-pay > .exp-pay-btn, .exp-pay > .exp-paid-done { width: 168px; }
           .exp-pay:empty { display: none; }
         }
         /* ΚΑΤΩ ΑΠΟ ΤΑ 360 Ο ΤΙΤΛΟΣ ΤΥΛΙΓΕΤΑΙ ΑΝΤΙ ΝΑ ΚΟΠΕΙ. Με τη γραμματοσειρά
@@ -909,7 +912,7 @@ export default function ExpenseLedger({ propertyId, userId, onScan, openAddNonce
             κεφαλίδα (`onScan`, με τη χειροκίνητη καταχώρηση μέσα), εδώ μένει
             μόνο η «Ακύρωση» της ανοιχτής φόρμας, ως δευτερεύουσα. */}
         {(adding || !onScan) && (
-          <Btn variant={adding ? 'ghost' : onScan ? 'secondary' : 'primary'} onClick={() => { setSeed(undefined); setAdding(v => !v); }}>{E ? (adding ? E.cancel : E.newExpense) : adding ? 'Ακύρωση' : 'Νέα δαπάνη'}</Btn>
+          <Btn size="lg" variant={adding ? 'ghost' : onScan ? 'secondary' : 'primary'} onClick={() => { setSeed(undefined); setAdding(v => !v); }}>{E ? (adding ? E.cancel : E.newExpense) : adding ? 'Ακύρωση' : 'Νέα δαπάνη'}</Btn>
         )}
       </div>}
       </div>
