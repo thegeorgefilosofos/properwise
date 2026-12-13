@@ -23,7 +23,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { navLabel } from '@/lib/nav/labels';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { T, Btn, Segmented } from '@/components/Theme';
 import ExpenseLedger from './ExpenseLedger';
 import { useAppEn } from '@/lib/i18n/appEn';
@@ -57,6 +57,8 @@ interface Props {
    * ιδιοκτήτης δεν έχει τίποτα να δηλώσει, οπότε δεν βλέπει τίποτα.
    */
   legalForm?: LegalForm;
+  /** Αλλάζει όταν ζητείται η σύνδεση myDATA («Μόνος μου»): Δαπάνες, Εισερχόμενα, ανοιχτή φόρμα. */
+  mydataNonce?: number;
   // ΤΟ `plan` ΕΦΥΓΕ. Δηλωνόταν ως «ορίζει τι εργαλεία βλέπει ο χρήστης μέσα στις
   // Δαπάνες» και δεν διαβαζόταν πουθενά μέσα στο σώμα: ένα prop που ταξίδευε από
   // το page.tsx ως εδώ για να μη χρησιμοποιηθεί ποτέ. Ο περιορισμός ανά πλάνο
@@ -100,7 +102,7 @@ const writeView = (v: View) => {
 
 export default function TabFinances({
   propertyId, userId, propertyName, properties,
-  profileType = 'individual', legalForm = 'individual', onScan, onNewExpense, openAddNonce, handledAddNonce, onAddHandled,
+  profileType = 'individual', legalForm = 'individual', mydataNonce = 0, onScan, onNewExpense, openAddNonce, handledAddNonce, onAddHandled,
 }: Props) {
   const [view, setViewState] = useState<View>(readView);
   // Τα αγγλικά των Δαπανών και το όνομα της καρτέλας, ή `null` στα ελληνικά.
@@ -120,6 +122,13 @@ export default function TabFinances({
   const [mydataN, setMydataN] = useState(0);
   // Γ1: όσα email μπήκαν μόνα τους. Δεν είναι «νέα», αλλά κρατούν τη γραμμή ορατή για την «Αναίρεση».
   const [emailAuto, setEmailAuto] = useState(0);
+  // Η σύνδεση myDATA ζητήθηκε από αλλού: Δαπάνες, Εισερχόμενα ανοιχτά, «Μόνος μου».
+  useEffect(() => {
+    if (!mydataNonce) return;
+    setContracts(false); setLedgerFilter(null); setViewState('expenses'); writeView('expenses');
+    const t = setTimeout(() => document.getElementById('mydata-connect')?.scrollIntoView({ block: 'start' }), 300);
+    return () => clearTimeout(t);
+  }, [mydataNonce]);
 
   const segs: { k: View; label: string }[] = [
     { k: 'expenses', label: tabName },
@@ -207,11 +216,11 @@ export default function TabFinances({
           // εισερχόμενα. Η γραμμή της τράπεζας εμφανίζεται μόνο όταν η σύνδεση
           // είναι ανοιχτή· ως τότε θα ήταν υπόσχεση στην πιο ακριβή θέση.
           ? <ExpenseLedger reloadNonce={ledgerKey} inboxAlways={bankLinkState() === 'open' || emailAuto > 0 || MYDATA_ON} propertyId={propertyId} userId={userId} onScan={onScan} openAddNonce={openAddNonce} handledAddNonce={handledAddNonce} onAddHandled={onAddHandled}
-              filter={ledgerFilter} onFilterChange={setLedgerFilter} inboxCount={emailN + mydataN}
+              filter={ledgerFilter} onFilterChange={setLedgerFilter} inboxCount={emailN + mydataN} inboxOpenKey={mydataNonce}
               inbox={<>
                 <InboundInbox propertyId={propertyId} userId={userId} propertyName={propertyName} properties={properties}
                   onFiled={() => setLedgerKey(k => k + 1)} onCount={setEmailN} onAuto={setEmailAuto} />
-                {MydataConnect && <MydataConnect userId={userId} onFetched={() => setLedgerKey(k => k + 1)} />}
+                {MydataConnect && <div id="mydata-connect"><MydataConnect key={mydataNonce} userId={userId} onFetched={() => setLedgerKey(k => k + 1)} defaultOpen={mydataNonce > 0} defaultPath={mydataNonce > 0 ? 'self' : undefined} /></div>}
                 {MydataInbox && <MydataInbox propertyId={propertyId} userId={userId} properties={properties}
                   onFiled={() => setLedgerKey(k => k + 1)} onCount={setMydataN} />}
                 <BankLinkRow />

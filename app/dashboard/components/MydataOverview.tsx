@@ -1,0 +1,29 @@
+'use client';
+// myDATA στην Επισκόπηση: κάρτα «Σύνδεση με την ΑΑΔΕ» ως τη δική σύνδεση, μετά
+// μία ήσυχη γραμμή. Η λογική ζει στο lib/mydata/overview.ts.
+import { useEffect, useMemo, useState } from 'react';
+import { createClient } from '@/lib/supabase/client';
+import { Section, SourceLine } from '@/components/Paper';
+import { Btn } from '@/components/Theme';
+import * as mydata from '@/lib/data/mydata';
+import { overviewMydata, overviewLead, OVERVIEW_TITLE, OVERVIEW_CTA } from '@/lib/mydata/overview';
+
+export default function MydataOverview({ onConnect }: { onConnect: () => void }) {
+  const supabase = useMemo(() => createClient(), []);
+  const [consent, setConsent] = useState<mydata.MyConsent | null | undefined>(undefined);
+
+  useEffect(() => {
+    let alive = true;
+    void mydata.myConsent(supabase).then(r => { if (alive) setConsent(r.error ? undefined : r.data); });
+    return () => { alive = false; };
+  }, [supabase]);
+
+  // Αγνωστη κατάσταση (φόρτωση ή σφάλμα): τίποτα, ώστε να μη φανεί κάρτα σε συνδεδεμένο.
+  if (consent === undefined) return null;
+  const view = overviewMydata(consent);
+  if (view.kind === 'line') return <SourceLine>{view.text}</SourceLine>;
+  return (
+    <Section label={OVERVIEW_TITLE} hint={overviewLead()}
+      aside={<Btn variant="primary" className="ds-cta" onClick={onConnect}>{OVERVIEW_CTA}</Btn>} />
+  );
+}

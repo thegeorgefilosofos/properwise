@@ -23,6 +23,7 @@ import { CustomSelect, Toggle } from './UIComponents';
 import { T, TT, Btn, LinkBtn, Disclosure, fd, fdLong, fn, settingsField, ABSENT } from '@/components/Theme';
 import { Paper, PaperHead, Section } from '@/components/Paper';
 import { SetList, SetRow, SaveNote, useAutosave } from './SettingsKit';
+import { SETTINGS_CONNECTIONS, OVERVIEW_CTA } from '@/lib/mydata/overview';
 import { AppPreferences, DEFAULT_PREFERENCES } from './useAppPreferences';
 import { downloadTableXlsx } from './exportCsv';
 import Billing from './Billing';
@@ -48,7 +49,7 @@ import { athensToday } from '@/lib/core/time';
 import { notifyError } from '@/components/Toast';
 import { SAY, failed } from '@/lib/core/dbError';
 import { useLoad } from '@/app/hooks/useLoad';
-import { Users, Bell, Palette, Accessibility, ShieldCheck, History, Database, Mail, UserRound, BadgeCheck, MessageSquare, ChevronDown } from 'lucide-react';
+import { Users, Bell, Palette, Accessibility, ShieldCheck, History, Database, Mail, UserRound, BadgeCheck, MessageSquare, ChevronDown, Link2 } from 'lucide-react';
 import { AccessibilitySettings } from './AccessibilitySettings';
 import { useBillingWords, fillWords } from './useBillingWords';
 import { useAppEn } from '@/lib/i18n/appEn';
@@ -566,12 +567,14 @@ function ProfileCard({ userId, email }: { userId: string; email: string }) {
 // `declaredType` είναι αυτό που ΕΠΕΛΕΞΕ ο χρήστης. Ο επιλογέας δούλευε με το
 // πρώτο: δηλωμένος «Επαγγελματίας» χωρίς το πακέτο έβλεπε επιλεγμένο τον
 // «Ιδιώτη» και το πάτημά του δεν αποθήκευε τίποτα, γιατί «ήταν ήδη εκεί».
-export default function TabSettings({ propertyId, userId, profileType = 'individual', declaredType, onProfileChange, releaseFrom, onPlanChanged, planVersion = 0 }: {
+export default function TabSettings({ propertyId, userId, profileType = 'individual', declaredType, onProfileChange, releaseFrom, onPlanChanged, planVersion = 0, onMydata }: {
   propertyId: string; userId: string; profileType?: ProfileType; declaredType?: ProfileType; onProfileChange?: (v: ProfileType) => void; releaseFrom?: PlanId;
   /** Το πακέτο άλλαξε από εδώ (δοκιμαστής, αλλαγή πακέτου): ο πίνακας ξαναδιαβάζει το δικό του. */
   onPlanChanged?: () => void;
   /** Ανεβαίνει κάθε φορά που ο πίνακας ξαναδιάβασε το πακέτο: οι Ρυθμίσεις ξαναδιαβάζουν το δικό τους. */
   planVersion?: number;
+  /** Ανοίγει τη σύνδεση myDATA («Μόνος μου») στις Δαπάνες. Χωρίς αυτό η γραμμή «Συνδέσεις» δεν φαίνεται. */
+  onMydata?: () => void;
 }) {
   const chosenType: ProfileType = declaredType ?? profileType;
   // Το αγγλικό λεξικό του Λογαριασμού, ή `null` στα ελληνικά (lib/i18n/appEn.tsx).
@@ -1002,6 +1005,14 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
       {(profileType === 'professional' || inOrg) && (
         <SettingsSection label="Οργανισμός και ομάδα" en={E?.sections.org[0]} icon={<Users size={16} />}>
           <OrgTeam userId={userId} />
+        </SettingsSection>
+      )}
+
+      {onMydata && (
+        <SettingsSection label={SETTINGS_CONNECTIONS} icon={<Link2 size={16} />}>
+          <SetList>
+            <SetRow title="myDATA" control={<Btn variant="secondary" onClick={onMydata}>{OVERVIEW_CTA}</Btn>} />
+          </SetList>
         </SettingsSection>
       )}
 
