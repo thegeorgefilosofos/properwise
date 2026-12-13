@@ -101,8 +101,8 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
       <div className="bud" aria-busy="true">
         <Skeleton h={36} w={240} r={8} style={{ marginBottom: T.sp.lg }} />
         <div className="bud-grid">
-          <div className="bud-col"><Skeleton h={168} r={T.radius.card} /><Skeleton h={320} r={T.radius.card} /></div>
-          <div className="bud-col"><Skeleton h={120} r={T.radius.card} /></div>
+          <div className="bud-col ds-flow"><Skeleton h={168} r={T.radius.card} /><Skeleton h={320} r={T.radius.card} /></div>
+          <div className="bud-col ds-flow"><Skeleton h={120} r={T.radius.card} /></div>
         </div>
         <BudgetStyles />
       </div>
@@ -728,7 +728,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   const present = moreList.filter(([n]) => !!n);
   const moreItems = present.map(([n]) => n);
   const more = (
-    <div className="bud-col">
+    <div className="bud-col ds-flow">
       {/* ΚΟΥΜΠΙ ΣΤΟ ΜΕΓΕΘΟΣ ΤΗΣ ΛΕΞΗΣ, Ο ΥΠΟΤΙΤΛΟΣ ΑΠΟ ΚΑΤΩ. Ως κάρτα σε όλο το
           πλάτος, το «Περισσότερα» ήταν το τελευταίο πράγμα της στήλης και στο
           τηλέφωνο περνούσε ολόκληρο κάτω από τη Νόα στην κύλιση (e2e-noa-cover). */}
@@ -742,12 +742,12 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
           <Chevron dir={moreOpen ? 'down' : 'right'} />
         </button>
       </div>
-      {moreOpen && <div id="bud-more-body" className="bud-col">{moreItems.map((x, i) => <div key={i}>{x}</div>)}</div>}
+      {moreOpen && <div id="bud-more-body" className="bud-col ds-flow">{moreItems.map((x, i) => <div key={i}>{x}</div>)}</div>}
     </div>
   );
 
   const left = (
-    <div className="bud-col">
+    <div className="bud-col ds-flow">
       {demoBar}
       {/* Η ΕΤΗΣΙΑ ΕΙΚΟΝΑ ΚΑΙ ΣΤΟ ΤΗΛΕΦΩΝΟ ΧΩΡΙΣ «ΠΕΡΙΣΣΟΤΕΡΑ»: η πρόβλεψη έτους
           είναι απάντηση, όχι λεπτομέρεια. */}
@@ -759,11 +759,11 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
     <Modal open onClose={() => setDemo(false)} size="xl" title={B ? B.exampleTitle : 'Ένα παράδειγμα προϋπολογισμού'}
       subtitle={B ? B.exampleSub : 'Δεν αποθηκεύεται τίποτα και δεν αγγίζει τις δαπάνες σου.'}
       footer={<Btn variant="primary" onClick={() => setDemo(false)}>{B ? B.closeExample : 'Κλείσιμο παραδείγματος'}</Btn>}>
-      <div className="bud-col">{hero}{attentionBlock}{categories}{recurringCard}{annualCard}</div>
+      <div className="bud-col ds-flow">{hero}{attentionBlock}{categories}{recurringCard}{annualCard}</div>
     </Modal>
   );
   const right = (
-    <div className="bud-col">
+    <div className="bud-col ds-flow">
       {/* ΙΣΟΡΡΟΠΙΑ ΣΤΗΛΩΝ ΣΤΑ 1024+: αριστερά το διαθέσιμο και η χρονιά, δεξιά
           όσα θέλουν κίνηση, οι κατηγορίες και τα πάγια. */}
       {wide && !isEmpty && attentionBlock}
@@ -777,7 +777,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
     <div className="bud ds-flow">
       {header}
       {demo
-        ? <div className="bud-grid"><div className="bud-col">{emptyCard}</div></div>
+        ? <div className="bud-grid"><div className="bud-col ds-flow">{emptyCard}</div></div>
         : <div className="bud-grid">{left}{right}</div>}
       {demoModal}
       {sheet}{targetSheet}{addSheet}
@@ -860,9 +860,9 @@ function BudgetStyles() {
       .bud-month { display: flex; align-items: center; gap: ${T.sp.xs}px; min-width: 0; margin-left: calc(2px - var(--h-sm) / 2); }
       @media (min-width: 1024px) { .bud-month { margin-left: 0; } }
       .bud-month-label { padding: 0 ${T.sp.xs}px; white-space: nowrap; font-size: var(--fs-base); font-weight: 600; color: var(--text-primary); }
-      .bud-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-section); align-items: start; }
-      @media (min-width: 1024px) { .bud-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--ds-section) var(--ds-s6); } }
-      .bud-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-section); min-width: 0; }
+      .bud-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-s4); align-items: start; }
+      @media (min-width: 1024px) { .bud-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--ds-s4); } }
+      .bud-col { display: block; min-width: 0; }
       .bud-hero-top { display: flex; align-items: center; justify-content: space-between; gap: ${T.sp.md}px; margin-bottom: ${T.sp.sm}px; min-height: 22px; }
       .bud-hero-top .bud-textbtn { margin: -12px 0; }
             .bud-hero-fig { display: flex; align-items: baseline; gap: ${T.sp.sm}px; flex-wrap: wrap; }
