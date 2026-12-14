@@ -39,8 +39,9 @@ export interface ClientBillingWords {
   screens?: typeof BILLING_SCREENS_EN;
   /** Η κάρτα της συνδρομής στα ελληνικά: πότε και πόσο χρεώνεσαι, το κουμπί της κάρτας. */
   chargeWords?: typeof SUBSCRIPTION_CHARGE_WORDS;
-  /** «Σήμερα χρεώνεται μόνο η βασική τιμή…» (BASE_ONLY_CHARGE). */
-  baseOnly?: string;
+  /** Η γραμμή της κάρτας πακέτου: με ανοιχτό ταμείο «Σήμερα χρεώνεται μόνο η
+   *  βασική τιμή…» (BASE_ONLY_CHARGE), αλλιώς η ειδοποίηση του NOT_LIVE. */
+  chargeNote?: string;
 }
 
 /** Γεμίζει τα `{…}` μιας φράσης του billingWords με τιμές από τον κώδικα. */

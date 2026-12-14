@@ -42,7 +42,7 @@ export async function GET(request: Request) {
         mydataAccess: MYDATA_ACCESS_EN,
         trialLine: TRIAL_LINE_EN,
         screens: BILLING_SCREENS_EN,
-        baseOnly: BASE_ONLY_CHARGE_EN,
+        chargeNote: e.live ? BASE_ONLY_CHARGE_EN : (e.pricingNotice?.title ?? e.firstCharge),
       },
       { headers: { 'Cache-Control': 'private, max-age=300' } },
     );
@@ -62,8 +62,10 @@ export async function GET(request: Request) {
       trialLine: TRIAL_LINE,
       // Η κάρτα της συνδρομής: πότε και πόσο χρεώνεσαι, το κουμπί της κάρτας (Billing).
       chargeWords: SUBSCRIPTION_CHARGE_WORDS,
-      // Τι χρεώνεται σήμερα: μόνο η βάση (PlanComparison).
-      baseOnly: BASE_ONLY_CHARGE,
+      // Η γραμμή της κάρτας πακέτου (PlanComparison), όπως στο /paketa: «μόνο η
+      // βάση» ΜΟΝΟ με ανοιχτό ταμείο. Όσο η χρέωση δεν έχει ενεργοποιηθεί, η
+      // ειδοποίηση του τιμοκαταλόγου του NOT_LIVE (αξιολόγηση persona, 14/12/2026).
+      chargeNote: w.live ? BASE_ONLY_CHARGE : (w.pricingNotice?.title ?? w.firstCharge),
     },
     { headers: { 'Cache-Control': 'private, max-age=300' } },
   );
