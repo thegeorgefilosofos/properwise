@@ -42,6 +42,12 @@ ok(r.ok && r.body.html === '<p>Πληρωτέο</p>', 'το HTML');
 ok(good.seen.auth === `Bearer ${KEY}`, 'το κλειδί ταξιδεύει ως Bearer');
 ok(good.seen.url === receivingUrl(ID), 'ρωτήθηκε η σωστή διεύθυνση');
 
+// ── Οι κεφαλίδες, για να κριθεί αν το μήνυμα είναι μαζικό ─────────────────
+const withHeaders = await fetchBody(ID, KEY, stub({ json: { text: 'x', headers: { 'feedback-id': 'a:b' } } }).fetcher);
+ok(withHeaders.ok && (withHeaders.body.headers as Record<string, unknown> | null)?.['feedback-id'] === 'a:b', 'οι κεφαλίδες του παρόχου περνούν ως έχουν');
+const noHeaders = await fetchBody(ID, KEY, stub({ json: { text: 'x', headers: 'όχι αντικείμενο' } }).fetcher);
+ok(noHeaders.ok && noHeaders.body.headers === null, 'κεφαλίδες που δεν είναι αντικείμενο ή λίστα γίνονται null');
+
 // ── Κενά και κενά που μοιάζουν με κείμενο ──────────────────────────────────
 const empty = await fetchBody(ID, KEY, stub({ json: { text: '   ', html: null } }).fetcher);
 ok(empty.ok && empty.body.text === null, 'κείμενο με μόνο κενά δεν είναι κείμενο');

@@ -22,8 +22,12 @@ export const KEY_ENV = 'RESEND_API_KEY';
 export const receivingUrl = (emailId: string): string =>
   `${API_ROOT}/emails/receiving/${encodeURIComponent(emailId)}`;
 
-/** Το σώμα, όπως το επιστρέφει ο πάροχος. Ο,τι δεν είναι κείμενο γίνεται `null`. */
-export interface FetchedBody { text: string | null; html: string | null }
+/**
+ * Το σώμα, όπως το επιστρέφει ο πάροχος. Ο,τι δεν είναι κείμενο γίνεται `null`.
+ * Οι κεφαλίδες περνούν ως έχουν (αντικείμενο ή λίστα), για να κριθεί αν το
+ * μήνυμα είναι μαζικό (lib/inbound/automated.ts)· αλλιώς `null`.
+ */
+export interface FetchedBody { text: string | null; html: string | null; headers?: Record<string, unknown> | unknown[] | null }
 
 export type BodyResult =
   | { ok: true; body: FetchedBody }
@@ -58,5 +62,6 @@ export async function fetchBody(
   try { payload = await res.json(); } catch { return { ok: false, reason: 'η απάντηση δεν ήταν JSON' }; }
 
   const data = (payload && typeof payload === 'object') ? payload as Record<string, unknown> : {};
-  return { ok: true, body: { text: asTextOrNull(data.text), html: asTextOrNull(data.html) } };
+  const headers = data.headers && typeof data.headers === 'object' ? data.headers as Record<string, unknown> | unknown[] : null;
+  return { ok: true, body: { text: asTextOrNull(data.text), html: asTextOrNull(data.html), headers } };
 }

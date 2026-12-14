@@ -32,7 +32,8 @@ import { verifySignature, SECRET_ENV } from '@/lib/inbound/signature';
 import { readReceivedEvent } from '@/lib/inbound/event';
 import { tokenFromRecipients, INBOUND_DOMAIN, DOMAIN_ENV } from '@/lib/inbound/address';
 import { fetchBody, KEY_ENV } from '@/lib/inbound/fetchBody';
-import { supportRecipientKind, senderAddress, isAutomatedSender } from '@/lib/inbound/support';
+import { supportRecipientKind, senderAddress } from '@/lib/inbound/support';
+import { automatedSignal, supportDisposition, type AutomatedSignal } from '@/lib/inbound/automated';
 import { handleReplyAck, ackLangOf } from '@/lib/inbound/replyAck';
 import { supportPriority, forwardSubject } from '@/lib/inbound/priority';
 import { forwardOne, type ClaimedRow } from '@/lib/support/forwarder';
@@ -128,15 +129,27 @@ export async function POST(request: Request) {
     if (rankError) log('το επίπεδο του αποστολέα δεν διαβάστηκε:', rankError.message);
     const priority = supportPriority(typeof rankData === 'number' ? rankData : 0);
 
+    // ΜΑΖΙΚΟ Ή ΑΥΤΟΜΑΤΟ ΜΗΝΥΜΑ (lib/inbound/automated.ts): γράφεται ως
+    // `automated`, δεν προωθείται, δεν απαντιέται. Οι κεφαλίδες ζητιούνται από
+    // τον πάροχο μόνο όταν ο αποστολέας δεν το έκρινε ήδη. Αν δεν έρθουν, κρίνει
+    // μόνο ο αποστολέας, όπως πριν: η αποτυχία δεν κρύβει αίτημα ανθρώπου.
+    let signal: AutomatedSignal | null = automatedSignal({ from: event.from, headers: null });
+    if (!signal) {
+      const fetched = await fetchBody(event.emailId, process.env[KEY_ENV]);
+      if (fetched.ok) signal = automatedSignal({ from: event.from, headers: fetched.body.headers ?? null });
+      else log('οι κεφαλίδες δεν ήρθαν, κρίνει μόνο ο αποστολέας:', fetched.reason);
+    }
+    const disposition = supportDisposition(kind ?? 'support', signal);
+    if (signal) log(`αυτόματο μήνυμα (${signal}): χωρίς προώθηση και απάντηση`);
+
     // ΠΡΩΤΑ Η ΓΡΑΜΜΗ, ΜΕ ΤΟ ΑΚΡΙΒΕΣ ΣΩΜΑ ΠΟΥ ΘΑ ΣΤΑΛΕΙ. Αν δεν γραφτεί, 5xx: ο
     // πάροχος ξαναστέλνει το γεγονός και το μήνυμα δεν χάνεται σιωπηλά.
-    const automated = isAutomatedSender(event.from);
     const { error: inboxError } = await db.from('support_inbox').upsert({
       provider_id: event.emailId, from_email: sender, subject: event.subject,
-      kind: kind ?? 'support', plan_rank: priority.rank,
+      kind: disposition.kind, plan_rank: priority.rank,
       priority_claimed: priority.claimed, sender_verified: false,
       forward_subject: forwardSubject(event.subject, priority), reply_to: event.from,
-      forward_state: automated ? 'skipped' : 'pending',
+      forward_state: disposition.forward ? 'pending' : 'skipped',
     }, { onConflict: 'provider_id', ignoreDuplicates: true });
     if (inboxError) {
       log('η καταγραφή στο support_inbox απέτυχε:', codeOf(inboxError));
@@ -146,7 +159,7 @@ export async function POST(request: Request) {
 
     // ΜΙΑ ΠΡΟΣΠΑΘΕΙΑ ΤΩΡΑ, ΑΝ Η ΓΡΑΜΜΗ ΕΙΝΑΙ ΔΙΚΗ ΜΑΣ. Ο,τι δεν φύγει το
     // ξαναπιάνει το cron (app/api/support/forward) κάθε 10 λεπτά, ως 7 ημέρες.
-    if (!automated) {
+    if (disposition.forward) {
       const { data: claimed, error: claimError } = await db.rpc('support_forward_claim', { p_limit: 1, p_provider_id: event.emailId });
       if (claimError) {
         log('η δέσμευση της προώθησης απέτυχε:', codeOf(claimError));
@@ -171,6 +184,7 @@ export async function POST(request: Request) {
       }
     }
     if (priority.claimed) log(`πιθανή προτεραιότητα, μη επαληθευμένη (${priority.plan})`);
+    if (!disposition.ack) return NextResponse.json({ ok: true, stored: true, automated: true });
 
     // Δημόσια διεύθυνσή μας (το `kind` είναι εδώ βέβαιο): αυτόματη επιβεβαίωση,
     // που φεύγει ΑΠΟ την ίδια διεύθυνση που γράφτηκε (support/privacy/security).
