@@ -217,7 +217,7 @@ export const MUTATIONS = {
   'leave-device': { add: 'components/__mut__.tsx', content: "import { createClient } from '@/lib/supabase/client'\nexport default function MutationProbe() {\n  return <button onClick={() => createClient().auth.signOut()}>Αποσύνδεση</button>\n}\n" },
 
   // Η καρτέλα ακινήτου χωρίς `key`: οι απαντήσεις του παλιού γράφουν πάνω στο νέο.
-  'property-key': { file: 'app/dashboard/page.tsx', from: 'key={selected.id} propertyId={selected.id}', to: 'propertyId={selected.id}' },
+  'property-key': { file: 'app/dashboard/page.tsx', from: '<TabFinances key={selected.id} propertyId={selected.id}', to: '<TabFinances propertyId={selected.id}' },
 
   // Δεύτερη απάντηση στο «είναι μονοκατοικία;», μακριά από τη μία πηγή.
   'property-vocabulary': { add: 'lib/core/__mut__.ts', content: "export const isHouse = (t: string) => ['house', 'villa'].includes(t)\nexport const LABELS = { apartment: 'Διαμέρισμα', maisonette: 'Μεζονέτα', warehouse: 'Αποθήκη', storage: 'Αποθηκευτικός' }\n" },
