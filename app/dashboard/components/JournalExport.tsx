@@ -3,7 +3,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // JournalExport — Λογιστικό handoff (P2). Χτίζει από τα έσοδα/έξοδα της περιόδου
 // ισοσκελισμένο double-entry ημερολόγιο (lib/accounting/journal) και:
-//   • το εξάγει σε journal CSV για Soft1/Epsilon (γενικό), QuickBooks, ή Xero,
+//   • το εξάγει σε γενικό journal CSV (ελληνική μορφή), QuickBooks, ή Xero,
 //   • δείχνει Ισοζύγιο (trial balance) + audit-grade tie-out (Χρέωση = Πίστωση,
 //     Ενεργητικό = Καθαρή θέση) ώστε ο λογιστής να «κλείνει» με σιγουριά.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -59,7 +59,10 @@ type ExportFormat = JournalFormat | 'excel';
 interface Prop { id: string; name: string }
 const FORMATS: { key: ExportFormat; label: string; hint: string; ext: string }[] = [
   { key: 'excel', label: 'Excel', hint: 'Πλήρες βιβλίο', ext: 'xlsx' },
-  { key: 'generic', label: 'SoftOne / Epsilon', hint: 'Ημερολόγιο άρθρων', ext: 'csv' },
+  // ΓΕΝΙΚΟ CSV ΚΑΙ ΟΧΙ «SoftOne / Epsilon». Το αρχείο είναι ελληνικό ημερολόγιο
+  // άρθρων με «;» και κόμμα στα δεκαδικά. Δεν έχει ελεγχθεί σε εισαγωγή κανενός
+  // από τα δύο προγράμματα, άρα το όνομά τους δεν μπαίνει στην επιλογή.
+  { key: 'generic', label: 'Γενικό CSV', hint: 'Ημερολόγιο άρθρων', ext: 'csv' },
   { key: 'quickbooks', label: 'QuickBooks', hint: 'Journal Entry', ext: 'csv' },
   { key: 'xero', label: 'Xero', hint: 'Manual Journal', ext: 'csv' },
 ];
@@ -287,7 +290,7 @@ export default function JournalExport({ open, onClose, userId, supabase }: {
   return (
     <Modal open={open} onClose={onClose} size="lg"
       title={J ? J.title : 'Λογιστικό ημερολόγιο'}
-      subtitle={J ? J.subtitle : 'Διπλογραφικό, έτοιμο για τον λογιστή · SoftOne · Epsilon · QuickBooks · Xero'}
+      subtitle={J ? J.subtitle : 'Διπλογραφικό, έτοιμο για τον λογιστή · Excel · CSV για λογιστικό πρόγραμμα · QuickBooks · Xero'}
       icon={<svg aria-hidden="true" width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16v16H4z"/><path d="M4 10h16M10 4v16"/></svg>}
       footer={footer} footerInfo={footerInfo}>
       <>
@@ -324,7 +327,7 @@ export default function JournalExport({ open, onClose, userId, supabase }: {
                   // είναι δύο γραμμές — τίτλος και επεξήγηση.
                   <ChipToggle key={f.key} on={on} onClick={() => setFormat(f.key)}>
                     <span style={{ minWidth: 0, flex: 1, textAlign: 'left', padding: '9px 0' }}>
-                      <span style={{ display: 'block', fontSize: 'var(--fs-base)', fontWeight: T.weight.emphasis, letterSpacing: '-0.01em', color: on ? 'var(--accent)' : 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.label}</span>
+                      <span style={{ display: 'block', fontSize: 'var(--fs-base)', fontWeight: T.weight.emphasis, letterSpacing: '-0.01em', color: on ? 'var(--accent)' : 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{J ? J.label[f.key] ?? f.label : f.label}</span>
                       <span style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 400, color: 'var(--text-tertiary)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{J ? J.hint[f.key] ?? f.hint : f.hint}</span>
                     </span>
                     {on && <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, alignSelf: 'flex-start', marginTop: 11 }}><path d="M20 6 9 17l-5-5"/></svg>}

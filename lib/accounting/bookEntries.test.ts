@@ -63,7 +63,7 @@ const expenses = [
     ok('Pylon: η δαπάνη ΧΩΡΙΣ αριθμό παραστατικού', ex[0]?.[2] === '');
     ok('Pylon: τα ενοίκια αριθμούνται σε όλο το ΑΦΜ', py.rows.some(r => r[2] === 'ΕΝΟΙΚΙΟ 3'));
   }
-  ok('μορφή «σύντομα» ή άγνωστη: ουδέτερο CSV', accountantYearFile({ year: 2026, owner: 'Χ', formatId: 'epsilon', properties: props })?.kind === 'csv');
+  ok('άγνωστη μορφή: ουδέτερο CSV', accountantYearFile({ year: 2026, owner: 'Χ', formatId: 'kati_allo', properties: props })?.kind === 'csv');
   ok('χρονιά χωρίς κίνηση: κανένα αρχείο', accountantYearFile({ year: 2024, owner: 'Χ', formatId: null, properties: props }) === null);
   ok('χωρίς ακίνητα: κανένα αρχείο', accountantYearFile({ year: 2026, owner: 'Χ', formatId: null, properties: [] }) === null);
 }
