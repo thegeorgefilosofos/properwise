@@ -800,7 +800,11 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
   // ΜΙΑ ΔΟΣΗ, ΚΑΜΙΑ ΔΙΑΙΡΕΣΗ (κριτική σχεδίασης r9): η γραμμή από κάτω λέει ήδη
   // «Πληρωμή σε μία δόση»· το «Σε μία δόση.» ήταν η ίδια πρόταση δεύτερη φορά.
   const enfiaSplit = enfiaInfo && enfiaInfo.count > 1 ? (W ? W.split(enfiaSplitParts(enfiaInfo)) : enfiaSplitText(enfiaInfo)) : '';
-  const taxNote = !draftTax || !taxShown ? '' : draftTax.rented ? (W ? W.taxNoteRent(draftTax.annual) : `Ενδεικτικά, για έσοδα ${fe(draftTax.annual)} τον χρόνο.`) : enfiaSplit;
+  // ΕΚΤΙΜΗΣΗ, ΟΧΙ ΠΡΟΓΡΑΜΜΑ ΔΟΣΕΩΝ (αξιολόγηση #778). Ο αριθμός και η ημερομηνία
+  // της επόμενης δόσης θα έδιναν ακρίβεια εκκαθαριστικού σε ποσό που δεν είναι
+  // εκκαθαριστικό. Με εκτίμηση η κάρτα κρατά μόνο το ετήσιο ποσό.
+  const estimateCard = enfiaGuessed != null && !draftTax?.rented;
+  const taxNote = !draftTax || !taxShown || estimateCard ? '' : draftTax.rented ? (W ? W.taxNoteRent(draftTax.annual) : `Ενδεικτικά, για έσοδα ${fe(draftTax.annual)} τον χρόνο.`) : enfiaSplit;
   // Η γραμμή κάτω από το ποσό, στα αγγλικά από την ίδια την υποχρέωση (όχι από το ελληνικό κείμενο).
   const rowText = (r: { title: string; date: string; ob?: unknown }, o: Parameters<WizardEn['row']>[1]): [string, string] =>
     (W && r.ob ? W.row(r as Parameters<WizardEn['row']>[0], o) : null) ?? [r.title, r.date];
@@ -814,7 +818,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
         </div>
         <div className="wiz-tax-note">{taxNote}</div>
       </div>
-      {draftRow ? (
+      {estimateCard ? null : draftRow ? (
         // Η ΔΟΣΗ ΤΟΥ ΙΔΙΟΥ ΕΤΟΥΣ ΚΑΤΩ ΑΠΟ ΤΟ ΠΟΣΟ ΤΟΥ (r7, r8): όταν πέρασε, σβηστή.
         <div className="wiz-tax-row" data-past={enfiaInfo?.paidOff ? '' : undefined}>
           <span style={{ minWidth: 0 }}>{rowText(draftRow, { paidOff: enfiaInfo?.paidOff, single: enfiaInfo?.count === 1 })[0]}</span>
@@ -828,7 +832,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
       {/* ΤΟ ΕΠΟΜΕΝΟ ΕΚΚΑΘΑΡΙΣΤΙΚΟ ΣΤΟ ΤΕΛΟΣ, ΧΩΡΙΣ ΠΟΣΟ (r6, r7, r8): όταν οι δόσεις του έτους
           τελείωσαν ή όταν το έτος δεν έχει ακόμη εκδοθεί στο ημερολόγιο, μόνο έτος
           και μήνας. Ούτε ποσό ούτε πλήθος δόσεων πριν εκδοθεί. */}
-      {!draftTax.rented && taxShown && enfiaInfo?.next && (
+      {!draftTax.rented && taxShown && !estimateCard && enfiaInfo?.next && (
         <div className="wiz-tax-row">
           <span style={{ minWidth: 0 }}>{rowText(enfiaInfo.next, { head: Number(/\d{4}/.exec(enfiaInfo.next.title)?.[0]) || undefined, monthOnly: true })[0]}</span>
           <span className="wiz-tax-date">{rowText(enfiaInfo.next, { head: Number(/\d{4}/.exec(enfiaInfo.next.title)?.[0]) || undefined, monthOnly: true })[1]}</span>
@@ -1262,14 +1266,22 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
               // παίρνει δικό της κόμβο ούτε προχωρά τη ράγα.
               const at = page === 'tenant' ? pages.indexOf('money') : step;
               const done = i < at, active = i === at;
+              // Ο ΤΕΛΕΥΤΑΙΟΣ ΚΟΜΒΟΣ ΕΙΝΑΙ ΠΡΟΟΡΙΣΜΟΣ, ΟΧΙ ΟΘΟΝΗ (κριτική σχεδίασης r2,
+              // αξιολόγηση #778). Η «Αποθήκευση» του δεύτερου βήματος ανοίγει την
+              // Επισκόπηση με τον φόρο στην κορυφή: ο κόμβος δεν γίνεται ποτέ
+              // «τρέχων» μέσα στο παράθυρο. Χωρίς αριθμό, για να μην υπόσχεται τρίτη
+              // οθόνη· με σημαία και συνεχές περίγραμμα, για να μη μοιάζει με κάτι
+              // μισό, όπως ο διακεκομμένος κύκλος (πάνελ πελατών, εύρημα 14).
+              const dest = i === railLabels.length - 1;
               // ΚΑΙ Ο ΤΡΙΤΟΣ ΚΟΜΒΟΣ ΕΧΕΙ ΑΡΙΘΜΟ (πάνελ πελατών, εύρημα 14). Ηταν
               // διακεκομμένος κύκλος χωρίς αριθμό, για να μην υποσχεθεί τρίτη οθόνη
               // (κριτική σχεδίασης r2)· διαβαζόταν ως κάτι σπασμένο. Ο φόρος είναι
               // το τρίτο βήμα: η Επισκόπηση που ανοίγει με την αποθήκευση.
               return (
                 <li key={label} className="wiz-rail-col" data-reached={i <= at ? '' : undefined} aria-current={active ? 'step' : undefined}>
-                  <span className="wiz-node" data-state={active ? 'now' : done ? 'done' : 'todo'} aria-hidden>
-                    {done ? <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg> : i + 1}
+                  <span className="wiz-node" data-state={dest ? 'dest' : active ? 'now' : done ? 'done' : 'todo'} aria-hidden>
+                    {dest ? <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 21V4" /><path d="M5 4h12l-2.5 4L17 12H5" /></svg>
+                      : done ? <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg> : i + 1}
                   </span>
                   <span className={`wiz-step${active ? ' wiz-step-on' : ''}`}>{label}</span>
                 </li>
