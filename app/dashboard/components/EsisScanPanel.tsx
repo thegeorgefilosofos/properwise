@@ -105,7 +105,7 @@ export default function EsisScanPanel({
   return (
     <div style={{display:'flex',flexDirection:'column',gap:14}}>
       <ScanUploadRow
-        description={LN ? LN.uploadTheEuropeanStandardised : 'Ανέβασε το Τυποποιημένο Ευρωπαϊκό Δελτίο Πληροφοριών (ESIS) ή τη γραπτή προσφορά που σου έδωσε η τράπεζα, ή πληκτρολόγησε τα νούμερα. Το εργαλείο αποκαλύπτει το πραγματικό κόστος αυτής της προσφοράς (ΣΕΠΠΕ) πέρα από το διαφημιζόμενο επιτόκιο.'}
+        description={LN ? LN.uploadTheEuropeanStandardised : 'Ανέβασε το Τυποποιημένο Ευρωπαϊκό Δελτίο Πληροφοριών (ESIS) ή τη γραπτή προσφορά που έδωσε η τράπεζα, ή πληκτρολόγησε τα νούμερα. Το εργαλείο αποκαλύπτει το πραγματικό κόστος αυτής της προσφοράς (ΣΕΠΠΕ) πέρα από το διαφημιζόμενο επιτόκιο.'}
         action={LN ? LN.uploadAnEsisSheet : 'Ανέβασε δελτίο ESIS'}
         scanning={scanning}
         onFile={scanFile}

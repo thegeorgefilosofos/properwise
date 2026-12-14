@@ -146,7 +146,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
           <div role="alert" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: T.sp.md }}>
             <h2 style={{ ...TT.h2, margin: 0 }}>{B ? B.loadFailedTitle : 'Δεν φορτώθηκε ο προϋπολογισμός'}</h2>
             <p style={{ ...TT.body, color: 'var(--text-secondary)', margin: 0 }}>
-              {B ? B.loadFailedBody : 'Τα ποσά δεν είναι μηδέν, απλώς δεν τα βλέπουμε τώρα. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.'}
+              {B ? B.loadFailedBody : 'Τα ποσά δεν είναι μηδέν, απλώς δεν τα βλέπουμε τώρα. Έλεγξε τη σύνδεση και δοκίμασε ξανά.'}
             </p>
             <Btn variant="secondary" onClick={retry}>{B ? B.retry : 'Δοκίμασε ξανά'}</Btn>
           </div>
@@ -759,7 +759,7 @@ export default function BillsBudget({ propertyId, userId = '', profileType = 'in
   // Στο παράθυρο μία στήλη: το πλάτος του δεν σηκώνει τις δύο της οθόνης.
   const demoModal = demo && (
     <Modal open onClose={() => setDemo(false)} size="xl" title={B ? B.exampleTitle : 'Ένα παράδειγμα προϋπολογισμού'}
-      subtitle={B ? B.exampleSub : 'Δεν αποθηκεύεται τίποτα και δεν αγγίζει τις δαπάνες σου.'}
+      subtitle={B ? B.exampleSub : 'Δεν αποθηκεύεται τίποτα και δεν αγγίζει τις δαπάνες.'}
       footer={<Btn variant="primary" onClick={() => setDemo(false)}>{B ? B.closeExample : 'Κλείσιμο παραδείγματος'}</Btn>}>
       <div className="bud-col ds-flow">{hero}{attentionBlock}{categories}{recurringCard}{annualCard}</div>
     </Modal>
@@ -802,7 +802,7 @@ function TargetSheet({ initial, suggested, hasExplicit, sumOfCats, onClose, onSa
       <NumberInput label={B ? B.howMuch : 'Πόσα θέλεις να ξοδεύεις τον μήνα'} value={v} onChange={setV} suffix="€" optional min={0} />
       <p style={{ ...TT.bodySm, margin: 0 }}>
         {suggested != null ? <>{B ? B.avgLast : 'Ο μέσος όρος των τελευταίων μηνών είναι '}<span className="bud-num">{feAuto(suggested)}</span>. </> : null}
-        {sumOfCats != null ? <>{B ? B.sumCats : 'Οι στόχοι των κατηγοριών σου αθροίζουν '}<span className="bud-num">{feAuto(sumOfCats)}</span>. </> : null}
+        {sumOfCats != null ? <>{B ? B.sumCats : 'Οι στόχοι των κατηγοριών αθροίζουν '}<span className="bud-num">{feAuto(sumOfCats)}</span>. </> : null}
         {B ? B.withoutOverall : 'Χωρίς συνολικό στόχο, μετράμε το άθροισμα των στόχων των κατηγοριών.'}
       </p>
     </Modal>

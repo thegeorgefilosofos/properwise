@@ -1513,7 +1513,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
                     ελέγχθηκε είναι χειρότερο από κενό: φαίνεται επιβεβαιωμένο. */}
                 {!existing?.id && (settings.owner_name || settings.owner_afm) && (
                   <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, marginBottom: 6 }}>
-                    {W ? W.prefilled : 'Συμπληρώθηκαν από το προφίλ σου. Έλεγξέ τα και άλλαξε ό,τι χρειάζεται.'}
+                    {W ? W.prefilled : 'Συμπληρώθηκαν από το προφίλ. Έλεγξέ τα και άλλαξε ό,τι χρειάζεται.'}
                   </div>
                 )}
                 <input style={inputStyle} value={settings.owner_name} onChange={setSf('owner_name')} onFocus={onFocus} onBlur={onBlur} />

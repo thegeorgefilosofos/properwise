@@ -150,7 +150,7 @@ export function ToolsSection({
                   // το δηλώνει ο χρήστης, αν το έχει.
                   setIfree('0');
                 }}>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M21 12a9 9 0 11-6.2-8.5"/><polyline points="21 3 21 9 15 9"/></svg>{RO ? RO.useMyActualLoan : 'Χρησιμοποίησε το πραγματικό μου δάνειο'}</Btn>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M21 12a9 9 0 11-6.2-8.5"/><polyline points="21 3 21 9 15 9"/></svg>{RO ? RO.useMyActualLoan : 'Χρησιμοποίησε το πραγματικό δάνειο'}</Btn>
             )}
           </div>
           <div {...fixedCols(2, 12)}>
@@ -164,7 +164,7 @@ export function ToolsSection({
                 μισή κάρτα τσάκιζε σε δεύτερη γραμμή, ενώ η «Διάρκεια δανείου»
                 δίπλα της έμενε σε μία. Δεν είναι μέρος του ονόματος: είναι ο
                 λόγος που υπάρχει το πεδίο, δηλαδή επεξήγηση. */}
-            <NumberInput label={RO ? RO.interestFreePart : 'Άτοκο μέρος'} labelInfo={RO ? RO.theShareOfThe : 'Το ποσοστό του δανείου που δεν τοκίζεται, αν το δάνειό σου έχει τέτοιο σκέλος. Αλλιώς άφησε 0.'} value={ifree} onChange={setIfree} suffix="%" max={100} />
+            <NumberInput label={RO ? RO.interestFreePart : 'Άτοκο μέρος'} labelInfo={RO ? RO.theShareOfThe : 'Το ποσοστό του δανείου που δεν τοκίζεται, αν το δάνειο έχει τέτοιο σκέλος. Αλλιώς άφησε 0.'} value={ifree} onChange={setIfree} suffix="%" max={100} />
           </div>
           {/* ΣΤΑ 768 Η ΚΑΡΤΑ ΕΙΝΑΙ ΜΙΣΗ ΚΑΙ ΟΙ ΤΡΕΙΣ ΣΤΗΛΕΣ ΔΙΝΟΥΝ 100. Η
               ετικέτα «Απόδοση ιδίων» θέλει 105 στα 11 με την αραίωσή της,
@@ -206,7 +206,7 @@ export function ToolsSection({
             </dl>
           </div>
           {lev.positiveCarry && (
-            <p style={{ ...toolNote, marginTop: 6 }}>{RO ? RO.theAnnualCashFlow : 'Η ετήσια ροή μπορεί να είναι αρνητική λόγω χρεολυσίου, αυξάνεις όμως τα ίδια κεφάλαιά σου.'}</p>
+            <p style={{ ...toolNote, marginTop: 6 }}>{RO ? RO.theAnnualCashFlow : 'Η ετήσια ροή μπορεί να είναι αρνητική λόγω χρεολυσίου, αυξάνεις όμως τα ίδια κεφάλαια.'}</p>
           )}
           {/* Το ποσοστό λειτουργικών εξόδων έμπαινε στη μηχανή σιωπηλά (με
               εφεδρικό 20% όταν έλειπαν έσοδα). Δεν είναι υπόθεση: βγαίνει από

@@ -300,6 +300,6 @@ export function compsVarianceWarning(sqms:number[], mySqm:number|null, en?:Tenan
   if(en) return en.variance(wide?en.range(Math.round(min),Math.round(max)):null, unlike&&mySqm?en.mineVs(Math.round(mySqm),Math.round(avg)):null);
   const reasons:string[]=[];
   if(wide) reasons.push(`τα συγκρίσιμα έχουν μεγέθη από ${Math.round(min)} έως ${Math.round(max)} τ.μ.`);
-  if(unlike&&mySqm) reasons.push(`το ακίνητό σου είναι ${Math.round(mySqm)} τ.μ. ενώ ο μέσος όρος τους είναι ${Math.round(avg)} τ.μ.`);
+  if(unlike&&mySqm) reasons.push(`το ακίνητο είναι ${Math.round(mySqm)} τ.μ. ενώ ο μέσος όρος τους είναι ${Math.round(avg)} τ.μ.`);
   return `Προσοχή στη σύγκριση: ${reasons.join(' και ')}. Η τιμή ανά τ.μ. δεν είναι γραμμική στο μέγεθος· έλεγξε τις αγγελίες πριν στείλεις πρόταση.`;
 }

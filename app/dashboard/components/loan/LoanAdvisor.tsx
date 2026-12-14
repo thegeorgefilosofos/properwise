@@ -204,7 +204,7 @@ export function LoanAdvisor({
                   title={LN ? LN.ltvTitle(fp(ltv), ltv>85 ? 'high' : ltv>70 ? 'ok' : 'low') : `Δάνειο προς αξία ${fp(ltv)}: ${ltv>85?'υψηλό, απαιτεί προσοχή':ltv>70?'εντός ορίων':'χαμηλό'}`}
                   body={ltv>85
                     ? (LN ? LN.youFinanceOfThe(fp(ltv), ltvFix) : `Χρηματοδοτείς το ${fp(ltv)} της αξίας. Οι τράπεζες είναι επιφυλακτικές πάνω από 80%.${ltvFix}`)
-                    : LN ? LN.ownFunds(fmtEur(cs.propertyValue-cs.loanAmount), fp(100-ltv), ltv>70) : `Ίδια κεφάλαια ${fmtEur(cs.propertyValue-cs.loanAmount)}, δηλαδή ${fp(100-ltv)} της αξίας. ${ltv>70?'Εντός αποδεκτών ορίων.':'Ενισχύει τη διαπραγματευτική σου θέση.'}`}
+                    : LN ? LN.ownFunds(fmtEur(cs.propertyValue-cs.loanAmount), fp(100-ltv), ltv>70) : `Ίδια κεφάλαια ${fmtEur(cs.propertyValue-cs.loanAmount)}, δηλαδή ${fp(100-ltv)} της αξίας. ${ltv>70?'Εντός αποδεκτών ορίων.':'Ενισχύει τη διαπραγματευτική θέση.'}`}
                 />
 
                 <FindingRow
@@ -220,7 +220,7 @@ export function LoanAdvisor({
                     // μεγέθη ξανά, με το κουμπί που τα εφαρμόζει. Η διάγνωση
                     // κρατά αυτό που είναι δικό της (πόσο χάνεις)· το όνομα,
                     // το επιτόκιο και η δόση ζουν εκεί που πατιούνται.
-                    ? (LN ? LN.thereIsACheaper(fmtEur(savingVsBest), rateFix) : `Υπάρχει φθηνότερο επιτόκιο για το προφίλ σου: θα γλίτωνες ${fmtEur(savingVsBest)} στη διάρκεια.${rateFix}`)
+                    ? (LN ? LN.thereIsACheaper(fmtEur(savingVsBest), rateFix) : `Υπάρχει φθηνότερο επιτόκιο για το προφίλ: θα γλίτωνες ${fmtEur(savingVsBest)} στη διάρκεια.${rateFix}`)
                     : topRec
                     ? (LN ? LN.noBankInThe(fixedNote) : `Καμία τράπεζα του πίνακα δεν δίνει φθηνότερο. ${fixedNote}`)
                     : fixedNote}
@@ -523,7 +523,7 @@ export function LoanAdvisor({
             const rows = isLegal ? [
               {t:(LN ? LN.taxShieldOfThe : 'Φορολογική ασπίδα των τόκων'), b: isCompany
                 ? (LN ? LN.theInterestIsFully(fpRate(CORPORATE_TAX_RATE_2026*100), fmtEur(taxShieldCompany)) : `Οι τόκοι εκπίπτουν πλήρως. Με συντελεστή ${fpRate(CORPORATE_TAX_RATE_2026*100)} το έμμεσο όφελος στη διάρκεια εκτιμάται περίπου ${fmtEur(taxShieldCompany)}, δηλαδή το πραγματικό κόστος δανεισμού είναι χαμηλότερο από το ονομαστικό επιτόκιο.`)
-                : (LN ? LN.interestOnALoan : 'Οι τόκοι δανείου επαγγελματικού σκοπού εκπίπτουν από τα ακαθάριστα έσοδα. Το όφελος εξαρτάται από τον οριακό σου συντελεστή· επιβεβαίωσέ το με τον λογιστή σου.')},
+                : (LN ? LN.interestOnALoan : 'Οι τόκοι δανείου επαγγελματικού σκοπού εκπίπτουν από τα ακαθάριστα έσοδα. Το όφελος εξαρτάται από τον οριακό συντελεστή· επιβεβαίωσέ το με τον λογιστή.')},
               {t:(LN ? LN.depreciationOfTheBuilding : 'Απόσβεση κτιρίου'), b:(LN ? LN.theBuildingPartNot : 'Το κτιριακό μέρος (όχι το οικόπεδο) αποσβένεται και μειώνει το φορολογητέο αποτέλεσμα κάθε χρόνο. Συνδυασμένο με τους τόκους, βελτιώνει ουσιαστικά την καθαρή απόδοση.')},
               {t:(LN ? LN.financingAndCollateral : 'Χρηματοδότηση και εξασφαλίσεις'), b:(LN ? LN.typicalLoanToValue : 'Τυπικό δάνειο προς αξία 60–70%. Ζητούνται ισολογισμοί τριετίας, απόφαση διοίκησης και συνήθως προσωπική εγγύηση. Προετοίμασε ενημερότητες ΑΑΔΕ και ΕΦΚΑ έγκαιρα.')},
               {t:(LN ? LN.growingThePortfolioWith : 'Ανάπτυξη χαρτοφυλακίου με μόχλευση'), b:(LN ? LN.leverageSpeedsUpGrowth : 'Η μόχλευση επιταχύνει την ανάπτυξη μόνο όταν η καθαρή απόδοση του ακινήτου υπερβαίνει το κόστος δανεισμού. Κράτα απόθεμα ρευστότητας για κενές περιόδους και συντήρηση.')},
@@ -563,7 +563,7 @@ export function LoanAdvisor({
               // έχει ήδη πει: δηλαδή στα σταθερά, ως υποθετικό.
               {t:(LN ? LN.aSteadyInstalment : 'Σταθερότητα δόσης'), b: cs.rateType==='variable'
                 ? (LN ? LN.yourInstalmentFollowsEuribor : 'Η δόση σου ακολουθεί το Euribor: κάθε αναπροσαρμογή την αλλάζει. Το σταθερό επιτόκιο κλειδώνει το ποσό για όλη τη διάρκεια και το κόστος της προστασίας είναι η διαφορά των δύο επιτοκίων σήμερα.')
-                : (LN ? LN.yourInstalmentIsLocked(fmtEur(calcMonthly(cs.loanAmount,cs.effectiveRate+2,cs.years)-cs.monthly)) : `Η δόση σου είναι κλειδωμένη: αύξηση του Euribor δεν την αγγίζει. Αν είχες κυμαινόμενο, δύο μονάδες πάνω θα την ανέβαζαν κατά ${fmtEur(calcMonthly(cs.loanAmount,cs.effectiveRate+2,cs.years)-cs.monthly)} τον μήνα.`)},
+                : (LN ? LN.yourInstalmentIsLocked(fmtEur(calcMonthly(cs.loanAmount,cs.effectiveRate+2,cs.years)-cs.monthly)) : `Η δόση είναι κλειδωμένη: αύξηση του Euribor δεν την αγγίζει. Αν είχες κυμαινόμενο, δύο μονάδες πάνω θα την ανέβαζαν κατά ${fmtEur(calcMonthly(cs.loanAmount,cs.effectiveRate+2,cs.years)-cs.monthly)} τον μήνα.`)},
             ]
             return (
               <MiniSection title={LN ? LN.strategyByProfile : 'Στρατηγική ανά προφίλ'} meta={<span style={{fontSize: 'var(--fs-xs)',padding:'2px 10px',borderRadius: T.radius.chip,background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',color:'var(--text-secondary)',fontWeight:600,fontFamily: T.font.sans}}>{kindLabel}</span>}>

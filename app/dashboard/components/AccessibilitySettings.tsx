@@ -66,7 +66,7 @@ export function AccessibilitySettings() {
       <SetRow title={A ? A.motion : 'Λιγότερη κίνηση'}
         desc={A ? (osReduces ? A.motionOs : A.motionFollow) : osReduces
           ? 'Η συσκευή σου ζητά ήδη λιγότερη κίνηση και η εφαρμογή την ακολουθεί.'
-          : 'Ακολουθεί τη συσκευή σου, εκτός αν διαλέξεις «Πάντα λιγότερη».'}>
+          : 'Ακολουθεί τη συσκευή, εκτός αν διαλέξεις «Πάντα λιγότερη».'}>
         <div style={SEG_WIDTH}>
           <SegmentControl ariaLabel={A ? A.motion : 'Λιγότερη κίνηση'} value={prefs.motion}
             onChange={v => update({ motion: v === 'reduce' ? 'reduce' : 'system' })}

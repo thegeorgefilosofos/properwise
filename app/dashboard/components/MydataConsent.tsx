@@ -34,12 +34,12 @@ import { useBillingWords } from './useBillingWords';
 import { MYDATA_CONSENT_TITLE, MYDATA_CONSENT_POINTS, MYDATA_HEALTH_CONSENT, MYDATA_PRIVACY_HREF } from '@/lib/mydata/consentText';
 
 export const GRANT_FAIL: Record<string, string> = {
-  no_afm: 'Συμπλήρωσε πρώτα το ΑΦΜ σου στα «Στοιχεία τιμολόγησης».',
+  no_afm: 'Συμπλήρωσε πρώτα το ΑΦΜ στα «Στοιχεία τιμολόγησης».',
   not_linked: 'Ο λογιστής δεν είναι πια συνδεδεμένος. Στείλε του ξανά τον σύνδεσμο.',
   bad_period: 'Διάλεξε περίοδο ξανά.',
   // Το ΑΦΜ το επιβεβαιώνει ο λογιστής: κανείς δεν παίρνει τα παραστατικά άλλου.
-  afm_unconfirmed: 'Ο λογιστής σου επιβεβαιώνει πρώτα το ΑΦΜ σου από τον δικό του χώρο. Ζήτησέ του το.',
-  afm_mismatch: 'Το ΑΦΜ στα «Στοιχεία τιμολόγησης» δεν είναι αυτό που επιβεβαίωσε ο λογιστής σου. Έλεγξέ το μαζί του.',
+  afm_unconfirmed: 'Ο λογιστής επιβεβαιώνει πρώτα το ΑΦΜ από τον δικό του χώρο. Ζήτησέ του το.',
+  afm_mismatch: 'Το ΑΦΜ στα «Στοιχεία τιμολόγησης» δεν είναι αυτό που επιβεβαίωσε ο λογιστής. Έλεγξέ το μαζί του.',
   afm_taken: 'Αυτό το ΑΦΜ έχει ήδη άδεια myDATA από άλλον λογαριασμό.',
   health_unchecked: 'Σημείωσε πρώτα το τελευταίο πλαίσιο.',
   text_outdated: 'Το κείμενο άλλαξε. Ανανέωσε τη σελίδα και διάβασέ το ξανά.',
@@ -109,7 +109,7 @@ export default function MydataConsent({ userId, allowed = false }: { userId: str
         title: 'Αλλαγή λογιστή;',
         message: `${holder?.name ?? 'Ο τωρινός λογιστής'} σταματά αμέσως να αντλεί παραστατικά και δεν βλέπει πια τίποτα από το myDATA. `
           + (r.pending ? `Σβήνουν ${plural(r.pending)} που δεν καταχώρησες. ` : '')
-          + `Οι δαπάνες που καταχώρησες μένουν στον λογαριασμό σου. Από εδώ και πέρα τα αντλεί ${chosenName}.`,
+          + `Οι δαπάνες που καταχώρησες μένουν στον λογαριασμό. Από εδώ και πέρα τα αντλεί ${chosenName}.`,
         confirmLabel: 'Αλλαγή', tone: 'negative',
       })) return;
       setBusy(true);
@@ -127,7 +127,7 @@ export default function MydataConsent({ userId, allowed = false }: { userId: str
     if (!consent) return;
     if (!await confirmDialog({
       title: 'Ανάκληση άδειας myDATA;',
-      message: 'Ο λογιστής σταματά να αντλεί παραστατικά. Τα παραστατικά που ήρθαν με την άδεια σβήνουν· οι δαπάνες σου μένουν.',
+      message: 'Ο λογιστής σταματά να αντλεί παραστατικά. Τα παραστατικά που ήρθαν με την άδεια σβήνουν· οι δαπάνες μένουν.',
       confirmLabel: 'Ανάκληση', tone: 'negative',
     })) return;
     setBusy(true);
@@ -140,11 +140,11 @@ export default function MydataConsent({ userId, allowed = false }: { userId: str
 
   // Η ΚΑΤΑΣΤΑΣΗ ΣΕ ΜΙΑ ΠΡΟΤΑΣΗ, ΜΕ ΤΗ ΛΥΣΗ ΟΤΑΝ ΚΑΤΙ ΔΕΝ ΠΗΓΕ ΚΑΛΑ.
   const state = !consent ? ''
-    : !allowed ? 'Το πακέτο σου δεν περιλαμβάνει πια τη Σύνδεση myDATA. Δεν έρχονται νέα παραστατικά και τίποτα δεν σβήνει.'
+    : !allowed ? 'Το πακέτο δεν περιλαμβάνει πια τη Σύνδεση myDATA. Δεν έρχονται νέα παραστατικά και τίποτα δεν σβήνει.'
     : consent.status === 'paused' ? 'Ο σύνδεσμος με τον λογιστή χρειάζεται ανανέωση. Ως τότε δεν έρχονται νέα παραστατικά και τίποτα δεν σβήνει.'
-    : consent.status === 'forbidden' ? 'Η ΑΑΔΕ δεν δίνει παραστατικά για το ΑΦΜ σου μέσω λογιστή. Έλεγξε την εξουσιοδότηση του λογιστή σου στο myAADE.'
+    : consent.status === 'forbidden' ? 'Η ΑΑΔΕ δεν δίνει παραστατικά για το ΑΦΜ μέσω λογιστή. Έλεγξε την εξουσιοδότηση του λογιστή στο myAADE.'
     // Ε2: καμία αυτόματη νέα προσπάθεια· ξαναδοκιμάζει ο λογιστής.
-    : consent.status === 'error' && consent.error !== 'no_afm' ? 'Η ΑΑΔΕ δεν απάντησε στην τελευταία άντληση. Ο λογιστής σου ξαναδοκιμάζει από τον χώρο του.'
+    : consent.status === 'error' && consent.error !== 'no_afm' ? 'Η ΑΑΔΕ δεν απάντησε στην τελευταία άντληση. Ο λογιστής ξαναδοκιμάζει από τον χώρο του.'
     : consent.status === 'error' && consent.error === 'no_afm' ? GRANT_FAIL.no_afm
     : clientSyncedLine(consent.lastSyncAt);
 
@@ -186,7 +186,7 @@ export default function MydataConsent({ userId, allowed = false }: { userId: str
       {consent && !switching ? (
         <>
           <p style={{ ...TT.bodySm, margin: 0, color: 'var(--text-secondary)' }}>
-            {holder?.name ?? 'Ο λογιστής σου'} · από {fd(consent.windowFrom)}
+            {holder?.name ?? 'Ο λογιστής'} · από {fd(consent.windowFrom)}
           </p>
           <p role="status" aria-live="polite" style={{ ...TT.bodySm, margin: '4px 0 0', fontVariantNumeric: 'tabular-nums',
             color: consent.status === 'forbidden' ? 'var(--warning-on-container)' : 'var(--text-secondary)' }}>{state}</p>

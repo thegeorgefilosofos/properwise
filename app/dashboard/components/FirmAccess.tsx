@@ -71,7 +71,7 @@ export function FirmAccess({ embedded }: { embedded?: boolean } = {}) {
   const revoke = async (f: OwnerFirm) => {
     if (!await confirmDialog({
       title: (AC ? AC.revokeAccess(f.firmName ?? '') : `Ανάκληση πρόσβασης: ${f.firmName}`),
-      message: (AC ? AC.fromThisMomentNo : 'Από αυτή τη στιγμή κανένα μέλος του γραφείου δεν βλέπει τα στοιχεία σου. Ο σύνδεσμός σου ανανεώνεται, ώστε κανένα αντίγραφο του παλιού να μην ανοίγει. Ό,τι έχει ήδη καταχωρήσει το γραφείο μένει στον λογαριασμό σου.'),
+      message: (AC ? AC.fromThisMomentNo : 'Από αυτή τη στιγμή κανένα μέλος του γραφείου δεν βλέπει τα στοιχεία. Ο σύνδεσμος ανανεώνεται, ώστε κανένα αντίγραφο του παλιού να μην ανοίγει. Ό,τι έχει ήδη καταχωρήσει το γραφείο μένει στον λογαριασμό.'),
       confirmLabel: (AC ? AC.revokeTheFirm : 'Ανάκληση του γραφείου'), tone: 'negative',
     })) return;
     const r = await revokeFirm(supabase, f.firmId as string);
@@ -82,7 +82,7 @@ export function FirmAccess({ embedded }: { embedded?: boolean } = {}) {
 
   if (failed) {
     return (
-      <SetRow title={AC ? AC.accountingFirms : 'Λογιστικά γραφεία'} desc={AC ? AC.theFirmsThatSee : 'Τα γραφεία που σε βλέπουν δεν διαβάστηκαν. Η πρόσβασή τους δεν άλλαξε.'}>
+      <SetRow title={AC ? AC.accountingFirms : 'Λογιστικά γραφεία'} desc={AC ? AC.theFirmsThatSee : 'Τα γραφεία με πρόσβαση στον λογαριασμό δεν διαβάστηκαν. Η πρόσβασή τους δεν άλλαξε.'}>
         <div style={{ marginTop: T.sp.md }}>
           <Btn variant="secondary" onClick={() => void load()}>{AC ? AC.tryAgain : 'Δοκίμασε ξανά'}</Btn>
         </div>
@@ -105,7 +105,7 @@ export function FirmAccess({ embedded }: { embedded?: boolean } = {}) {
             <>
               <span style={{ fontVariantNumeric: 'tabular-nums' }}>
                 {(AC ? AC.since(f.firmKind ? AC.firmKind[f.firmKind] : 'Accountant', fd(f.linkedAt)) : `${f.firmKind ? KIND_LABEL[f.firmKind] : 'Λογιστής'} · από ${fd(f.linkedAt)}`)}
-                {f.lastOpenedAt ? (AC ? AC.openedYourFileOn(fd(f.lastOpenedAt)) : ` · άνοιξε τον φάκελό σου στις ${fd(f.lastOpenedAt)}`) : ''}
+                {f.lastOpenedAt ? (AC ? AC.openedYourFileOn(fd(f.lastOpenedAt)) : ` · άνοιξε τον φάκελο στις ${fd(f.lastOpenedAt)}`) : ''}
               </span>
               {f.members.length > 0 && (
                 <span style={{ display: 'block', marginTop: 2 }}>

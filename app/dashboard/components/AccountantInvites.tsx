@@ -44,8 +44,8 @@ export default function AccountantInvites({ userId, canShare }: { userId: string
   const answer = useCallback(async (inv: ReceivedInvite, accept: boolean) => {
     const { who } = inviteSender(inv)
     if (accept && !await confirmDialog({
-      title: I ? I.confirmTitle(who) : `Να βλέπει ο λογαριασμός ${who} τον φάκελό σου;`,
-      message: I ? I.confirmBody : `Θα βλέπει, μόνο για ανάγνωση, ό,τι έχει ο φάκελός σου: ΑΦΜ, ακίνητα, μισθωτήρια, ενοίκια, δαπάνες και τα στοιχεία των ενοικιαστών σου.\nΔέξου μόνο αν γνωρίζεις τον αποστολέα. Την πρόσβαση την ανακαλείς όποτε θέλεις από τις Ρυθμίσεις.`,
+      title: I ? I.confirmTitle(who) : `Να βλέπει ο λογαριασμός ${who} τον φάκελο;`,
+      message: I ? I.confirmBody : `Θα βλέπει, μόνο για ανάγνωση, ό,τι έχει ο φάκελος: ΑΦΜ, ακίνητα, μισθωτήρια, ενοίκια, δαπάνες και τα στοιχεία των ενοικιαστών.\nΔέξου μόνο αν γνωρίζεις τον αποστολέα. Την πρόσβαση την ανακαλείς όποτε θέλεις από τις Ρυθμίσεις.`,
       confirmLabel: I ? I.confirm : 'Ναι, δώσε πρόσβαση',
     })) return
     setBusy(inv.id)
@@ -60,7 +60,7 @@ export default function AccountantInvites({ userId, canShare }: { userId: string
       const r = await answerInvite(supabase, inv.id, accept)
       if (!r.ok) { notifyError(I ? (accept ? I.acceptFailed : I.replyFailed) : accept ? 'Η αποδοχή δεν ολοκληρώθηκε' : 'Η απάντηση δεν στάλθηκε'); return }
       setInvites(xs => xs.filter(x => x.id !== inv.id))
-      if (accept) notify(I ? I.accepted(who) : `Ο λογαριασμός ${who} βλέπει πλέον τον φάκελό σου, μόνο για ανάγνωση`)
+      if (accept) notify(I ? I.accepted(who) : `Ο λογαριασμός ${who} βλέπει πλέον τον φάκελο, μόνο για ανάγνωση`)
     } finally { setBusy('') }
   }, [supabase, userId, I])
 
@@ -69,7 +69,7 @@ export default function AccountantInvites({ userId, canShare }: { userId: string
   return (
     <div style={{ margin: '16px 0 0', paddingTop: 14, borderTop: '1px solid var(--border-subtle)' }}>
       <p style={{ fontWeight: 600, fontSize: 'var(--fs-base)', lineHeight: 1.3, color: 'var(--text-tertiary)', margin: 0, fontFamily: T.font.sans }}>
-        {I ? I.heading(invites.length) : invites.length === 1 ? 'Αίτημα πρόσβασης στον φάκελό σου' : `${invites.length} αιτήματα πρόσβασης στον φάκελό σου`}
+        {I ? I.heading(invites.length) : invites.length === 1 ? 'Αίτημα πρόσβασης στον φάκελο' : `${invites.length} αιτήματα πρόσβασης στον φάκελο`}
       </p>
       <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', margin: '6px 0 0', fontFamily: T.font.sans, lineHeight: 1.5 }}>
         {I ? I.only : 'Δέξου μόνο αν γνωρίζεις τον αποστολέα. Η διεύθυνση είναι του λογαριασμού που ρωτά· το όνομα το έγραψε ο ίδιος.'}
@@ -79,7 +79,7 @@ export default function AccountantInvites({ userId, canShare }: { userId: string
           <li key={inv.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '9px 0', borderTop: '1px solid var(--border-subtle)', flexWrap: 'wrap' }}>
             <span style={{ fontSize: 'var(--fs-base)', color: 'var(--text-primary)', fontFamily: T.font.sans, lineHeight: 1.5, minWidth: 0, overflowWrap: 'anywhere' }}>
               {who}
-              <span style={{ color: 'var(--text-tertiary)' }}>{I ? I.asks(claimed || null) : `${claimed ? ` · δηλώνει «${claimed}»` : ''} · ζητά να βλέπει τον φάκελό σου, μόνο για ανάγνωση`}</span>
+              <span style={{ color: 'var(--text-tertiary)' }}>{I ? I.asks(claimed || null) : `${claimed ? ` · δηλώνει «${claimed}»` : ''} · ζητά να βλέπει τον φάκελο, μόνο για ανάγνωση`}</span>
               {!canShare && (
                 <span style={{ display: 'block', color: 'var(--text-tertiary)', fontSize: 'var(--fs-xs)' }}>
                   {I ? I.locked(FEATURE_MIN_PLAN.e2_export) : `Ο σύνδεσμος για τον λογιστή περιλαμβάνεται από το πακέτο «${PLANS[FEATURE_MIN_PLAN.e2_export].name}» και πάνω.`}

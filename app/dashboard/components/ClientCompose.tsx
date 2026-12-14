@@ -186,7 +186,7 @@ export default function ClientCompose({ open, onClose, clients, supabase }: {
   const closeIfIdle = () => { if (sending) return; onClose(); };
 
   const footerInfo = results
-    ? (G ? G.yourGuestsRepliesWill : 'Οι απαντήσεις των πελατών θα έρθουν στο email σου.')
+    ? (G ? G.yourGuestsRepliesWill : 'Οι απαντήσεις των πελατών θα έρθουν στο email.')
     : <>{G ? G.recipientsN(selCount) : <>{selCount} παραλήπτ{selCount === 1 ? 'ης' : 'ες'}</>}{G ? G.repliesComeToYour : ' · οι απαντήσεις έρχονται στο email σου'}</>;
 
   const footer = results ? (
@@ -302,7 +302,7 @@ export default function ClientCompose({ open, onClose, clients, supabase }: {
                 <input aria-label={G ? G.messageSubject : 'Θέμα μηνύματος'} value={subject} onChange={e => setSubject(e.target.value)} placeholder={G ? G.subject : 'Θέμα'} style={{ ...field, marginBottom: 10 }} />
                 <Dictation multiline value={body} onChange={setBody}>
                   <textarea aria-label={G ? G.messageText : 'Κείμενο μηνύματος'} value={body} onChange={e => setBody(e.target.value)} rows={8}
-                    placeholder={G ? G.writeYourMessageHere : 'Γράψε το μήνυμά σου εδώ…'} style={{ ...field, resize: 'vertical', lineHeight: 1.6 }} />
+                    placeholder={G ? G.writeYourMessageHere : 'Γράψε το μήνυμα εδώ…'} style={{ ...field, resize: 'vertical', lineHeight: 1.6 }} />
                 </Dictation>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
                   <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>{G ? G.personalisation : 'Προσωποποίηση:'}</span>
