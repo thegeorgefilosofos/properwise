@@ -1091,6 +1091,11 @@ body {
   border-color: var(--border-default);
   transform: translateY(-2px);
 }
+/* ΜΕΝΟΥ ΑΝΟΙΧΤΟ ΜΕΣΑ ΣΤΗΝ ΚΑΡΤΑ: Η ΚΑΡΤΑ ΔΕΝ ΣΗΚΩΝΕΤΑΙ. Το `transform` του hover
+   κάνει την κάρτα πλαίσιο των `position: fixed` παιδιών της: το μενού του σήματος
+   «Κενό, με έσοδα» (ActionMenu) έπεφτε 520 εικονοστοιχεία χαμηλότερα, κάτω από
+   τις επόμενες κάρτες, μετρημένο στον πάγκο στα 390 με δάχτυλο. */
+.record-card:has([aria-haspopup="menu"][aria-expanded="true"]) { transform: none; transition: none; }
 .record-card:focus-within { box-shadow: var(--highlight-inset-strong), var(--elev-2); }
 /* ΚΑΙ ΕΝΑ ΔΑΧΤΥΛΙΔΙ, ΓΙΑΤΙ Η ΣΚΙΑ ΔΕΝ ΦΑΝΗΚΕ ΠΟΤΕ. Μετρημένο σε Chromium: η
    υπολογισμένη `box-shadow` της κάρτας ήταν ΙΔΙΑ πριν και μετά την εστίαση, σε
@@ -9625,7 +9630,10 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 }
 .pf-sum-note { font-size: var(--fs-xs); color: var(--text-tertiary); }
 .pf-sum-note.pf-opt { display: none; }
-.pf-sum .tn-sum-row { align-content: center; }
+/* ΤΑ ΠΟΣΑ ΣΤΗΝ ΙΔΙΑ ΕΥΘΕΙΑ (εύρημα 17). Το «Πληρότητα βραχυχρόνιων (2)» πιάνει
+   δύο γραμμές στο τηλέφωνο· με κέντρο, το 19% καθόταν εννιά εικονοστοιχεία
+   χαμηλότερα από το ποσό δίπλα του. Από κάτω, τα ποσά μιας σειράς ευθυγραμμίζονται. */
+.pf-sum .tn-sum-row { align-content: end; }
 @media (max-width: 420px) { .pf-sum-more { display: none; } .pf-sum-note { white-space: nowrap; } }
 .pf-sum .tn-sum-row[data-tone="warning"] .pf-sum-note { color: var(--warning-on-container); }
 .pf-sum .tn-sum-big { margin-top: 4px; }

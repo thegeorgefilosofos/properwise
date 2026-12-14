@@ -58,7 +58,7 @@ import MsgLanguageSetting from './MsgLanguageSetting';
 import type { SettingsEn } from '@/lib/i18n/en/app/settings';
 
 // Φαίνεται μόνο σε όποιον έχει δώσει πρόσβαση σε γραφείο· φορτώνεται στον περιηγητή.
-const FirmAccess = dynamic(() => import('./FirmAccess').then(m => m.FirmAccess), { ssr: false });
+const AccountantChoice = dynamic(() => import('./FirmAccess').then(m => m.AccountantChoice), { ssr: false });
 // Η άδεια myDATA προς τον λογιστή (σημαία ως την απόφαση πακέτου): μόνο με τη σημαία ανοιχτή.
 const MydataConsent = MYDATA_ON ? dynamic(() => import('./MydataConsent'), { ssr: false }) : null;
 
@@ -154,7 +154,7 @@ function SettingsSection({ label, en, icon, children }: { label: string; en?: st
 // Σωστό όταν αλλάζεις λογιστή· δεν είναι ανάκληση όταν θέλεις απλώς να πάψει
 // να βλέπει κανείς. Μέχρι σήμερα η πύλη δεν έκλεινε ποτέ, μόνο άλλαζε κλειδαριά.
 // ═══════════════════════════════════════════════════════════════════════════
-export function AccountantAccess({ userId }: { userId: string }) {
+export function AccountantAccess({ userId, embedded }: { userId: string; embedded?: boolean }) {
   const O = useAppEn('overview');
   const L = useAppEn('settings')?.accountant;
   const supabase = createClient();
@@ -201,9 +201,9 @@ export function AccountantAccess({ userId }: { userId: string }) {
     : link ? 'Καμία ενεργή πρόσβαση. Ο παλιός σύνδεσμος δεν απαντά.'
     : 'Καμία πρόσβαση δεν έχει δοθεί.';
 
-  return (
-    <SetRow title={L ? L.title : 'Πρόσβαση λογιστή'}
-      desc={L ? L.desc : 'Ένας σύνδεσμος μόνο ανάγνωσης δίνει στον λογιστή την εικόνα εσόδων και δαπανών ανά χρήση. Χωρίς πελατολόγιο και χωρίς στοιχεία τρίτων.'}>
+  const desc = L ? L.desc : 'Ένας σύνδεσμος μόνο ανάγνωσης δίνει στον λογιστή την εικόνα εσόδων και δαπανών ανά χρήση. Χωρίς πελατολόγιο και χωρίς στοιχεία τρίτων.';
+  const body = (
+    <>
       {state && (
         <div style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>
           {state}
@@ -235,8 +235,17 @@ export function AccountantAccess({ userId }: { userId: string }) {
           <Btn variant="secondary" onClick={cut} disabled={busy}>{busy ? (L ? L.revoking : 'Ανάκληση…') : (L ? L.revoke : 'Ανάκληση πρόσβασης')}</Btn>
         </div>
       )}
-    </SetRow>
+    </>
   );
+  // Μέσα στην ερώτηση «βλέπει ή και καταχωρεί» ο τίτλος είναι της κάρτας· εδώ
+  // μένει μόνο τι κάνει ο σύνδεσμος, πάνω από την κατάστασή του.
+  if (embedded) return (
+    <div>
+      <div style={{ ...TT.bodySm, color: 'var(--text-tertiary)', marginBottom: T.sp.sm }}>{desc}</div>
+      {body}
+    </div>
+  );
+  return <SetRow title={L ? L.title : 'Πρόσβαση λογιστή'} desc={desc}>{body}</SetRow>;
 }
 
 // ── Τα ανοίγματα του συνδέσμου λογιστή ──────────────────────────────────────
@@ -1115,9 +1124,10 @@ export default function TabSettings({ propertyId, userId, profileType = 'individ
             control={<Btn variant="secondary" onClick={exportSettingsSheet}>{E ? E.data.sheetBtn : 'Εξαγωγή Excel'}</Btn>}>
             {sheetNote && <div style={{ ...TT.bodySm }}>{sheetNote}</div>}
           </SetRow>}
-          <AccountantAccess userId={userId} />
+          {/* Η ΕΡΩΤΗΣΗ «ΒΛΕΠΕΙ Ή ΚΑΙ ΚΑΤΑΧΩΡΕΙ» ΖΕΙ ΜΕ ΤΑ ΓΡΑΦΕΙΑ (FirmAccess.tsx): ο σύνδεσμος
+              είναι η μία απάντηση, το γραφείο με το επίπεδό του η άλλη (εύρημα 19). */}
+          <AccountantChoice see={<AccountantAccess userId={userId} embedded />} />
           {MydataConsent && <MydataConsent userId={userId} allowed={hasFeature({ plan: effPlan }, 'mydata_sync')} />}
-          <FirmAccess />
           <MarketDataSharing userId={userId} />
           {/* Η εμπιστοσύνη δεν είναι μόνο για τη σελίδα πωλήσεων: ο υπάρχων χρήστης
               πρέπει να βρίσκει με ένα κλικ πού ζουν τα δεδομένα του και ποιοι είμαστε. */}

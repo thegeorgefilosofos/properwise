@@ -13,9 +13,9 @@
 // Η ΣΥΝΟΨΗ ΤΗΣ ΗΜΕΡΑΣ: μία πρόταση ανά γραφείο, όχι μία ειδοποίηση ανά
 // εγγραφή, για σήμερα και χθες, με «Δες» και «Αναίρεση όλων» ανά μέρα.
 // ═══════════════════════════════════════════════════════════════════════════
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { T, TT, Btn, Modal, LinkBtn, fd } from '@/components/Theme';
+import { T, TT, Btn, Modal, LinkBtn, Segmented, fd } from '@/components/Theme';
 import { CustomSelect } from './UIComponents';
 import { SetRow } from './SettingsKit';
 import { notify, notifyError } from '@/components/Toast';
@@ -28,8 +28,16 @@ import {
   type OwnerFirm, type AccessLevel, type FirmDay, type LogEntry, type UndoDay,
 } from '@/lib/data/firms';
 import { useAppEn } from '@/lib/i18n/appEn';
+import { sendToAccountant, ACCOUNTANT_SEND_LABEL } from './accountantSend';
 
-export function FirmAccess() {
+/**
+ * `embedded`: μέσα στην ερώτηση «βλέπει ή και καταχωρεί» των Ρυθμίσεων
+ * (AccountantAccessChoice). Εκεί, χωρίς γραφείο, η απάντηση «και να καταχωρεί»
+ * λέει πώς αποκτά πρόσβαση το γραφείο αντί να μένει κενή.
+ */
+export function FirmAccess({ embedded }: { embedded?: boolean } = {}) {
+  const SA = useAppEn('settings')?.accountant;
+  const O = useAppEn('overview');
   const AC = useAppEn('account');
   const supabase = useMemo(() => createClient(), []);
   const [firms, setFirms] = useState<OwnerFirm[] | null>(null);
@@ -81,7 +89,13 @@ export function FirmAccess() {
       </SetRow>
     );
   }
-  if (!firms || firms.length === 0) return null;
+  if (!firms) return null;
+  if (firms.length === 0) return embedded ? (
+    <div style={{ display: 'grid', gap: T.sp.md, justifyItems: 'start' }}>
+      <span style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>{SA ? SA.choice.keepEmpty : 'Για να καταχωρεί, ο λογιστής χρειάζεται λογαριασμό γραφείου. Στείλε του τον σύνδεσμο ή αποδέξου το αίτημά του. Μετά διαλέγεις εδώ τι επιτρέπεται να καταχωρεί.'}</span>
+      <Btn variant="secondary" onClick={sendToAccountant}>{O ? O.accountantSend : ACCOUNTANT_SEND_LABEL}</Btn>
+    </div>
+  ) : null;
 
   return (
     <>
@@ -117,6 +131,74 @@ export function FirmAccess() {
         </SetRow>
       ))}
     </>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ΜΙΑ ΕΡΩΤΗΣΗ ΠΡΩΤΑ: ΝΑ ΒΛΕΠΕΙ Ή ΚΑΙ ΝΑ ΚΑΤΑΧΩΡΕΙ (αξιολόγηση περσόνων, εύρημα 19)
+// ─────────────────────────────────────────────────────────────────────────
+// Οι Ρυθμίσεις έδειχναν μαζί τον σύνδεσμο ανάγνωσης («Ενεργή έως …») και το
+// γραφείο με «Τήρηση για λογαριασμό μου», με δύο ανακλήσεις. Ο ιδιοκτήτης δεν
+// ήξερε ποια από τις δύο χρειάζεται. Τώρα η κάρτα ρωτά και δείχνει μόνο το ένα:
+// τον σύνδεσμο (`see`, το AccountantAccess των Ρυθμίσεων) για όποιον θέλει ο
+// λογιστής να βλέπει, το γραφείο με το επίπεδό του για όποιον θέλει και να
+// καταχωρεί. Γραφείο που ΗΔΗ έχει πρόσβαση φαίνεται και στις δύο απαντήσεις, με
+// επίπεδο και ανάκληση. Η αρχική απάντηση βγαίνει από τα δεδομένα: με γραφείο
+// που καταχωρεί ή ανεβάζει, «Και να καταχωρεί».
+// ═══════════════════════════════════════════════════════════════════════════
+type AccountantMode = 'see' | 'keep';
+export function AccountantChoice({ see }: { see: ReactNode }) {
+  const L = useAppEn('settings')?.accountant;
+  const supabase = useMemo(() => createClient(), []);
+  // null: δεν ξέρουμε ακόμη αν υπάρχει γραφείο, οπότε δεν δείχνεται καμία από
+  // τις δύο απαντήσεις (η μία δεν αναβοσβήνει στην άλλη).
+  const [firms, setFirms] = useState<string[] | null>(null);
+  const [mode, setMode] = useState<AccountantMode | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const read = () => { void ownerFirms(supabase).then(r => {
+      if (!alive) return;
+      const linked = r.ok ? r.data.filter(f => f.firmId) : [];
+      setFirms([...new Set(linked.map(f => f.firmName ?? f.name))]);
+      // Η απάντηση του χρήστη δεν αλλάζει όταν ξαναδιαβαστούν τα γραφεία.
+      setMode(m => m ?? (linked.some(f => f.accessLevel !== 'read') ? 'keep' : 'see'));
+    }); };
+    read();
+    window.addEventListener(FIRMS_CHANGED, read);
+    return () => { alive = false; window.removeEventListener(FIRMS_CHANGED, read); };
+  }, [supabase]);
+
+  const question = L ? L.choice.question : 'Θέλεις ο λογιστής να βλέπει ή και να καταχωρεί;';
+  const keepWord = L ? L.choice.keep : 'Και να καταχωρεί';
+  const list = (n: string[]) => (n.length <= 1 ? n[0] : `${n.slice(0, -1).join(', ')} και ${n[n.length - 1]}`);
+  return (
+    <SetRow title={L ? L.title : 'Πρόσβαση λογιστή'} desc={question}>
+      {mode && firms && (
+        <div style={{ display: 'grid', gap: T.sp.lg }}>
+          <Segmented<AccountantMode> label={question} fill value={mode} onChange={setMode}
+            options={[{ value: 'see', label: L ? L.choice.see : 'Να βλέπει' }, { value: 'keep', label: keepWord }]} />
+          {mode === 'see' ? (
+            <div style={{ display: 'grid', gap: T.sp.lg }}>
+              {see}
+              {/* Η ΑΝΑΚΛΗΣΗ ΤΟΥ ΓΡΑΦΕΙΟΥ ΔΕΝ ΚΡΥΒΕΤΑΙ ΠΙΣΩ ΑΠΟ ΤΗΝ ΑΛΛΗ ΑΠΑΝΤΗΣΗ
+                  (αξιολόγηση του PR 776). Γραφείο με λογαριασμό έχει πρόσβαση και χωρίς
+                  τον σύνδεσμο: όποιος θέλει μόνο ανάγνωση πρέπει να μπορεί να του
+                  κόψει την πρόσβαση εδώ, χωρίς να διαλέξει «δώσε περισσότερα». */}
+              {firms.length > 0 && (
+                <div style={{ display: 'grid', gap: T.sp.sm }}>
+                  <div style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>
+                    {L ? L.choice.firmsHead(firms) : `Πρόσβαση με λογαριασμό γραφείου: ${list(firms)}.`}
+                  </div>
+                  <FirmAccess embedded />
+                </div>
+              )}
+            </div>
+          ) : (
+            <FirmAccess embedded />
+          )}
+        </div>
+      )}
+    </SetRow>
   );
 }
 
