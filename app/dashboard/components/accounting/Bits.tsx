@@ -115,9 +115,11 @@ export function Kpi({ label, value, note, warn, hot, onHover, muted = false }:{
   /** Ό,τι ΔΕΝ πάει πίσω από το ⓘ: μια επιφύλαξη που αλλάζει την ανάγνωση του αριθμού. */
   warn?:React.ReactNode
 }){
+  // ΓΕΜΙΣΜΑ 16, ΟΠΩΣ ΚΑΘΕ ΚΑΡΤΑ ΤΗΣ ΣΤΗΛΗΣ (έλεγχος στοίχισης M-4, 11/12/2026):
+  // με 18/20 το «Φόροι και τέλη» ξεκινούσε 20 από την άκρη, οι γειτονικές 16.
   return (
     <div onMouseEnter={()=>onHover(true)} onMouseLeave={()=>onHover(false)}
-      style={{ ...card, padding:'18px 20px', minWidth:0, borderColor:hot?'var(--border-default)':undefined, transition:'border-color 0.15s' }}>
+      style={{ ...card, padding:T.sp.lg, minWidth:0, borderColor:hot?'var(--border-default)':undefined, transition:'border-color 0.15s' }}>
       {/* Η ΕΞΗΓΗΣΗ ΠΙΣΩ ΑΠΟ ΤΟ ⓘ (αξιολόγηση «πιο απλό», 29/11/2026). Ηταν
           παράγραφος τριών γραμμών κάτω από τον αριθμό, σε κάθε άνοιγμα. */}
       <p style={{ ...TT.label, color:'var(--text-tertiary)', margin:0 }}>{label}<InfoHint label={label}>{note}</InfoHint></p>

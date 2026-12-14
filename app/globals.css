@@ -8307,7 +8307,21 @@ tr.po-row-more { display: none; }
    κάρτα των 1.300 η παράγραφος σταματούσε στη μέση και το δεξί μισό έμενε
    άδειο, ενώ ό,τι άλλο στην κάρτα έφτανε ως την άκρη. Απόφαση ιδιοκτήτη
    (26.09.2026): κάθε μπλοκ ξεκινά και τελειώνει στις ίδιες κατακόρυφες. */
-.app-content [data-ts="j"] { max-width: none !important; line-height: 1.65 !important; }
+/* 11.12.2026, X-1: ΜΕΤΡΟ ΠΕΡΙΠΟΥ 72 ΧΑΡΑΚΤΗΡΩΝ. Η απόφαση της 26.09 αντικαθίσταται
+   (απόφαση ιδιοκτήτη): στα 1024 οι παράγραφοι έφταναν τους 107 ως 166 χαρακτήρες
+   και το μάτι έχανε τη σειρά του στην επιστροφή. Το όριο μπαίνει στην ίδια την
+   παράγραφο, ώστε το `ch` να μετρά τα δικά της γράμματα· ένα στενότερο όριο
+   γραμμένο στο στοιχείο (inline) κερδίζει, γιατί εδώ δεν υπάρχει `!important`. */
+.app-content [data-ts="j"] { max-width: 72ch; line-height: 1.65 !important; }
+/* ΑΛΛΑ Η ΠΑΡΑΓΡΑΦΟΣ ΜΕΣΑ ΣΕ ΣΕΙΡΑ FLEX ΚΡΑΤΑ ΤΗ ΘΕΣΗ ΤΗΣ. Σε σειρά με
+   αναδίπλωση, η σημείωση με βάση 100% έπεφτε στα 72ch και ανέβαινε δίπλα στον
+   τίτλο (Ε2 στη Λογιστική, myDATA στην Επισκόπηση, στα 1440). Ο στοιχειοθέτης
+   γράφει τη θέση από το υπολογισμένο στυλ (`data-ts-row`, lib/ui/typeset.ts),
+   άρα ισχύει όπως κι αν γράφτηκε η βάση. Το στοιχείο σειράς κρατά τη
+   συμπεριφορά πριν από το X-1· η παράγραφος ολόκληρης σειράς μένει ολόκληρη
+   σειρά και το μέτρο το δίνει το δεξί γέμισμα, όσο περισσεύει από τα 72ch. */
+.app-content [data-ts="j"]:is([data-ts-row], .ds-sec-hint) { max-width: none; }
+.app-content [data-ts="j"]:is([data-ts-row="full"], .ds-sec-hint) { box-sizing: border-box; padding-inline-end: max(0px, calc(100% - 72ch)); }
 /* ΦΑΡΔΙΑ ΓΡΑΜΜΗ ΘΕΛΕΙ ΑΕΡΑ. Χωρίς όριο πλάτους, στην κάρτα των 1.300 η γραμμή
    φτάνει τους 130 χαρακτήρες· το μάτι χάνει την αρχή της επόμενης αν το
    διάστιχο μείνει 1,5 (e2e-layout: «ΜΑΚΡΙΑ ΓΡΑΜΜΗ ΧΩΡΙΣ ΑΕΡΑ»). Το 1,65 είναι
@@ -10916,3 +10930,22 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 @media (hover: hover) { .ov-root.ds-money .ov-head-actions .po-more > button:not([role="dialog"] *):hover { background: var(--bg-hover) !important; } }
 /* Ο κρυφός τίτλος δεν είναι ενότητα: η κορυφή δεν παίρνει κενό ενότητας από πάνω. */
 .ov-root.ds-flow > .sr-only + *:not([role="dialog"] *) { margin-top: 0; }
+/* ΕΝΑ ΚΕΝΟ ΑΠΟ ΤΟ ΤΕΛΕΥΤΑΙΟ ΠΕΡΙΕΧΟΜΕΝΟ ΩΣ ΤΟΝ ΕΠΟΜΕΝΟ ΚΑΝΟΝΑ (αξιολόγηση του
+   κελύφους, 14/12/2026). Στα 390 το λευκό ανάμεσα στο τέλος μιας ενότητας και στη
+   γραμμή μελανιού της επόμενης πήγαινε από 32 ως 53: κάθε παλιά κάρτα κρατούσε
+   το δικό της κάτω γέμισμα πάνω από το κενό ενότητας. Το κενό το δίνει πλέον
+   μόνο το `--ds-section` της ροής. */
+.ov-root.ds-money :is(.policy-toast, .yr-compact, .agenda, .card, .fc, .tn-sum, .ov-mydata):not([role="dialog"] *) { padding-bottom: 0 !important; }
+/* Το ίδιο για ό,τι κλείνει μια ενότητα από μέσα: η κεφαλή της κλειστής πρόβλεψης,
+   το σώμα της ανοιχτής, η τελευταία σειρά της χρονιάς και η επικεφαλίδα ενότητας. */
+.ov-root.ds-money :is(.fc:not([data-open]) .fc-head, .fc[data-open] .fc-body, .tn-sum-rows > :last-child, .sec-hdr):not([role="dialog"] *) { padding-bottom: 0 !important; }
+/* Το εικονίδιο της χρονιάς χωρίς πλακίδιο, όπως των ανεξόφλητων: το μπλε μένει
+   μόνο στο κύριο κουμπί και η σειρά τελειώνει εκεί που τελειώνει το κείμενό της. */
+.ov-root.ds-money .ov-year .tn-sum-ico:not([role="dialog"] *) { background: none !important; width: auto !important; height: auto !important; }
+.ov-root.ds-money .ov-year .tn-sum-row:not([data-tone]) .tn-sum-ico:not([role="dialog"] *) { color: var(--text-secondary); }
+/* Η πρώτη σειρά της χρονιάς χωρίς δική της γραμμή: από πάνω της ήδη η γραμμή
+   μελανιού της ενότητας και η γραμμή της επικεφαλίδας, τρεις μέσα σε 40px. */
+.ov-root.ds-money .ov-year .tn-sum-rows > :first-child:not([role="dialog"] *) { border-top: 0; }
+/* Οι σειρές του πλέγματος μόνο όσες χρειάζονται: η κενή σειρά της σημείωσης
+   πρόσθετε το κενό των 2 κάτω από κάθε κελί χωρίς σημείωση. */
+.ov-root.ds-money .ov-year .tn-sum-row:not([role="dialog"] *) { grid-template-rows: none; }

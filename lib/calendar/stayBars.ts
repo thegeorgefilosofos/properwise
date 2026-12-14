@@ -185,8 +185,10 @@ export const CHANNEL_COLORS: Record<string, { solid: string; label: string }> = 
   booking: { solid: 'var(--ch-booking)', label: 'Booking.com' },
   vrbo:    { solid: 'var(--ch-vrbo)',    label: 'Vrbo' },
 }
+// Το άγνωστο κανάλι παίρνει ουδέτερο γκρι, όχι το μπλε της εφαρμογής: το μπλε
+// ανήκει μόνο στο κύριο κουμπί της οθόνης.
 export function channelColor(channel?: string | null): { solid: string; label: string } {
-  return CHANNEL_COLORS[(channel || '').toLowerCase()] || { solid: 'var(--accent)', label: 'Κράτηση' }
+  return CHANNEL_COLORS[(channel || '').toLowerCase()] || { solid: 'var(--text-secondary)', label: 'Κράτηση' }
 }
 
 export { channelLabel }

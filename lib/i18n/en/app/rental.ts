@@ -132,7 +132,6 @@ export const RENTAL_EN = {
   whatSLeftOf: 'What’s left of the price',
   hardGap: 'hard gap',
   soon: 'soon',
-  suggestedPrice: ' · suggested price ',
   copyOffer: 'Copy offer',
   reminder: 'Reminder',
   priceCalendar: 'Price calendar',

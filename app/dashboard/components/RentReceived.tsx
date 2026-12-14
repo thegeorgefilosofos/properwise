@@ -64,6 +64,10 @@ import { fpRate, grDateOf } from '@/lib/core/format';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { useLocale } from '@/lib/i18n/useLocale';
 
+/** Το οριζόντιο γέμισμα της γραμμής δόσης και του ήσυχου κουμπιού (`po-btn` ghost). */
+const ROW_PAD_X = 14;
+const GHOST_PAD_X = 18;
+
 /** Οι γραμμές που μπορούν να εισπραχθούν από εδώ: όσες ξέρουν τη δόση τους. */
 export function receivableLines(lines: readonly CashLine[]): CashLine[] {
   return lines.filter(l => l.rent !== null);
@@ -244,9 +248,15 @@ export default function RentReceived({
           <span style={{ ...TT.label, minWidth: 0 }}>{commonTail}</span>
           {/* Ενέργεια επιλογής, όχι φίλτρο: το σκέτο «Όλες» δίπλα στον μήνα
               διαβαζόταν ως «δείξε όλες». */}
+          {/* ΤΟ ΚΕΙΜΕΝΟ ΤΟΥ ΚΟΥΜΠΙΟΥ ΤΕΛΕΙΩΝΕΙ ΟΠΟΥ ΤΑ ΠΟΣΑ (έλεγχος στοίχισης M-7,
+              11/12/2026). Το ήσυχο κουμπί έχει γέμισμα 18, οι γραμμές από κάτω
+              14: το «Επιλογή όλων» τελείωνε 4 εικονοστοιχεία πριν από τα ποσά.
+              Το κουμπί βγαίνει προς τα δεξιά όσο είναι η διαφορά. */}
+          <div style={{ marginRight: ROW_PAD_X - GHOST_PAD_X }}>
           <Btn variant="ghost" className="rr-nowrap" onClick={() => setTouched(allOn ? new Set() : new Set(openLines.map(l => l.rent?.id ?? '')))}>
             {W ? (allOn ? W.clearAll : W.selectAll(openLines.length)) : allOn ? 'Αποεπιλογή όλων' : `Επιλογή όλων (${openLines.length})`}
           </Btn>
+          </div>
         </div>
         <div role="group" aria-label={W ? W.group : 'Δόσεις προς είσπραξη'} style={{ display: 'flex', flexDirection: 'column', gap: T.sp.sm }}>
           {openLines.map(l => {
@@ -256,7 +266,7 @@ export default function RentReceived({
                 onClick={() => toggle(l.rent?.id ?? '')}
                 style={{
                   display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: T.sp.md,
-                  minHeight: T.h.lg, padding: '10px 14px', textAlign: 'left',
+                  minHeight: T.h.lg, padding: `10px ${ROW_PAD_X}px`, textAlign: 'left',
                   borderRadius: T.radius.inner, cursor: 'pointer',
                   background: on ? 'var(--accent-soft)' : 'transparent',
                   border: `1px solid ${on ? 'var(--accent)' : 'var(--border-subtle)'}`,

@@ -126,7 +126,10 @@ export function MyaadeSteps({ en }: {
   return (
     <ol aria-label={en ? en.label : 'Πώς κατεβάζεις το Ε9 ή την πράξη'} style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: T.sp.sm }}>
       {items.map((c, i) => (
-        <li key={i} style={{ display: 'flex', gap: T.sp.md, alignItems: 'center' }}>
+        // ΣΤΗ ΓΡΑΜΜΗ ΒΑΣΗΣ (έλεγχος στοίχισης X-5, 11/12/2026): με κέντρο, ο
+        // αριθμός του βήματος καθόταν 5,5 εικονοστοιχεία χαμηλότερα από την
+        // πρώτη σειρά όταν η διαδρομή του μενού τύλιγε σε δύο.
+        <li key={i} style={{ display: 'flex', gap: T.sp.md, alignItems: 'baseline' }}>
           <span aria-hidden style={stepNo}>{i + 1}</span>
           <span style={{ ...TT.bodySm, color: 'var(--text-primary)', minWidth: 0 }}>{c}</span>
         </li>

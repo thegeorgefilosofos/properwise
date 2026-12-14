@@ -513,6 +513,11 @@ export function MonthView({ events, currentDate, selectedDate, onDayClick, onDay
               <div aria-hidden="true" style={{ position:'absolute', left:0, right:0, top:CELL_PAD+DAY_HEAD_H+weekHolH, height:railH, pointerEvents:'none' }}>
                 {segments.filter(g=>g.lane<MAX_LANES).map(g=>{
                   const cc=channelColor(g.stay.channel)
+                  // ΗΠΙΟ ΓΕΜΙΣΜΑ, ΟΧΙ ΣΥΜΠΑΓΕΣ (έλεγχος στοίχισης, 11/12/2026). Η
+                  // συμπαγής μπλε μπάρα ήταν το βαρύτερο σχήμα του πλέγματος και
+                  // τραβούσε το μάτι πριν από τις ημέρες. Τώρα το χρώμα του
+                  // καναλιού στο 10% πάνω στην επιφάνεια, με το ίδιο χρώμα για
+                  // το κείμενο: ίδια πληροφορία, η ένταση των υπόλοιπων τσιπ.
                   // ═══ Η ΣΥΝΕΧΕΙΑ ΣΤΑΜΑΤΑ ΣΤΟ ΓΕΜΙΣΜΑ ΤΟΥ ΚΕΛΙΟΥ, ΟΧΙ ΣΤΗΝ ΑΚΡΗ ═══
                   // Μπάρα που συνεχίζει από την προηγούμενη εβδομάδα (ή στην
                   // επόμενη) ξεκινούσε στο μηδέν της στήλης. Στο τηλέφωνο το
@@ -544,7 +549,7 @@ export function MonthView({ events, currentDate, selectedDate, onDayClick, onDay
                       <Tooltip fill text={g.nights === null
                         ? C ? `${g.stay.guest} · ${cc.label}\n${C.arrival(grDate(g.stay.start))}${g.stay.total?`\n${fe(g.stay.total)}`:''}` : `${g.stay.guest} · ${cc.label}\nΆφιξη ${grDate(g.stay.start)} · χωρίς καταχωρημένη αναχώρηση${g.stay.total?`\n${fe(g.stay.total)}`:''}`
                         : C ? `${g.stay.guest} · ${cc.label}\n${C.stayRange(grDate(g.stay.start), grDate(g.stay.end))} · ${C.nights(g.nights ?? 0)}${g.stay.total?`\n${fe(g.stay.total)}`:''}` : `${g.stay.guest} · ${cc.label}\n${grDate(g.stay.start)} έως ${grDate(g.stay.end)} · ${g.nights} ${g.nights===1?'νύχτα':'νύχτες'}${g.stay.total?`\n${fe(g.stay.total)}`:''}`}>
-                        <div onClick={e=>e.stopPropagation()} style={{ width:'100%', height:BAR_H, boxSizing:'border-box', display:'flex', alignItems:'center', gap:4, padding:`0 ${g.openRight?4:8}px 0 ${g.openLeft&&g.startCol>0?4:9}px`, background:cc.solid, color:'var(--on-tone)', fontSize: 'var(--fs-xs)', fontWeight:600, fontFamily: T.font.sans, letterSpacing:'0.1px', borderTopLeftRadius:g.openLeft?2:BAR_H/2, borderBottomLeftRadius:g.openLeft?2:BAR_H/2, borderTopRightRadius:g.openRight?2:BAR_H/2, borderBottomRightRadius:g.openRight?2:BAR_H/2, overflow:'hidden', whiteSpace:'nowrap', cursor:'default' }}>
+                        <div onClick={e=>e.stopPropagation()} style={{ width:'100%', height:BAR_H, boxSizing:'border-box', display:'flex', alignItems:'center', gap:4, padding:`0 ${g.openRight?4:8}px 0 ${g.openLeft&&g.startCol>0?4:9}px`, background:`color-mix(in srgb, ${cc.solid} 10%, var(--bg-surface))`, color:cc.solid, fontSize: 'var(--fs-xs)', fontWeight:600, fontFamily: T.font.sans, letterSpacing:'0.1px', borderTopLeftRadius:g.openLeft?2:BAR_H/2, borderBottomLeftRadius:g.openLeft?2:BAR_H/2, borderTopRightRadius:g.openRight?2:BAR_H/2, borderBottomRightRadius:g.openRight?2:BAR_H/2, overflow:'hidden', whiteSpace:'nowrap', cursor:'default' }}>
                           {!g.openLeft&&<User size={10} style={{ flexShrink:0, opacity:0.9 }}/>}
                           <span style={{ minWidth:0, overflow:'hidden', textOverflow:'ellipsis' }}>{barLabel}</span>
                         </div>

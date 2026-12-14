@@ -710,6 +710,29 @@ const PROBE = () => {
     if (ratio < 1.6 - 1e-9) add('ΜΑΚΡΙΑ ΓΡΑΜΜΗ ΧΩΡΙΣ ΑΕΡΑ', t, `${perLine} χαρακτήρες, ύψος γραμμής ${ratio.toFixed(2)}`)
   }
 
+  // ══════════════════════════════════════════════════════════════════════
+  // Η ΠΑΡΑΓΡΑΦΟΣ ΟΛΟΚΛΗΡΗΣ ΣΕΙΡΑΣ ΔΕΝ ΜΟΙΡΑΖΕΤΑΙ ΤΗ ΣΕΙΡΑ ΤΗΣ (X-1, 14/12/2026)
+  // ──────────────────────────────────────────────────────────────────────
+  // Με το μέτρο των 72ch η σημείωση με βάση 100% μέσα σε σειρά flex μίκραινε
+  // και ανέβαινε δίπλα στον τίτλο της: στα 1440 η σημείωση του Ε2 έσπρωχνε το
+  // βέλος στη μέση της Λογιστικής και η υπόδειξη myDATA καθόταν στη γραμμή του
+  // τίτλου στην Επισκόπηση. Τίποτα κομμένο, τίποτα έξω· μόνο λάθος σειρά.
+  // Κρίνεται από το υπολογισμένο στυλ: βάση 100% (ή `.ds-sec-hint`) σε γονέα
+  // flex και κανένα ορατό αδέρφι στο ίδιο ύψος.
+  for (const el of document.querySelectorAll('.app-content [data-ts="j"]')) {
+    const par = el.parentElement
+    if (!par || !el.getClientRects().length || !/flex/.test(getComputedStyle(par).display)) continue
+    if (getComputedStyle(el).flexBasis !== '100%' && !el.classList.contains('ds-sec-hint')) continue
+    const r = el.getBoundingClientRect()
+    for (const sib of par.children) {
+      if (sib === el || !sib.getClientRects().length) continue
+      const q = sib.getBoundingClientRect()
+      if (q.width < 1 || q.height < 1) continue
+      const ov = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top)
+      if (ov > 1) add('ΠΑΡΑΓΡΑΦΟΣ ΣΕΙΡΑΣ ΔΙΠΛΑ ΣΕ ΑΔΕΡΦΙ', (el.textContent || '').trim(), `${Math.round(ov)}px με «${(sib.textContent || '').trim().slice(0, 16)}»`)
+    }
+  }
+
   // ΜΙΑ ΣΚΗΝΗ ΠΟΥ ΔΕΝ ΥΠΑΡΧΕΙ ΔΕΝ ΕΙΝΑΙ ΠΡΑΣΙΝΗ. Ο πάγκος γύριζε σιωπηλά στο
   // Χαρτοφυλάκιο για κάθε άγνωστο `?c=`, οπότε ένα λάθος γράμμα στον κατάλογο
   // από κάτω μετρούσε την ίδια οθόνη ξανά. Τώρα γράφει τον εαυτό του και ο
