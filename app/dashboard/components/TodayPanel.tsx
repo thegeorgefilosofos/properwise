@@ -176,7 +176,7 @@ export default function TodayPanel({ net, month, actions, incomplete = false, on
           line-height: 1.4; color: var(--text-primary);
         }
         .today-m {
-          display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px;
+          display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
           font-family: ${T.font.sans}; font-size: var(--ds-fs-meta); line-height: 1.4;
           color: var(--text-secondary); font-variant-numeric: tabular-nums;
         }
