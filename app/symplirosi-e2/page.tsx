@@ -28,7 +28,8 @@ import { PATH } from './spec';
 
 const URL = siteUrl(PATH);
 const H1 = 'Ε2: συμπλήρωση εντύπου';
-const TITLE = 'Συμπλήρωση Ε2 βήμα βήμα: τι γράφεις σε κάθε στήλη και σε ποιον κωδικό του Ε1';
+// 76 χαρακτήρες κόβονταν στη Google πάνω στο «κωδικό» (έλεγχος SEO 14/12/2026).
+const TITLE = 'Συμπλήρωση Ε2 βήμα βήμα: στήλες και κωδικοί του Ε1';
 const DESC = 'Δώσε τύπο ακινήτου, χρήση, μίσθωμα και μήνες: η σελίδα δείχνει τι γράφεις σε κάθε στήλη του Ε2 και σε ποιον κωδικό του Ε1 πηγαίνει το ποσό.';
 
 export const metadata: Metadata = publicMetadata({ title: TITLE, description: DESC, url: URL, image: shareImage('symplirosi-e2') });

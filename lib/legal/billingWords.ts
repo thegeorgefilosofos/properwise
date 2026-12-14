@@ -65,6 +65,7 @@ import { SURVEY_CODE_DAYS } from '@/lib/erevna/code';
 // το billingWords το φορτώνει κάθε δημόσια σελίδα και το aiLimits δεν χρειάζεται εκεί.
 import { INVITE_LIMITS } from '@/lib/billing/inviteLimits';
 import { PROFESSIONAL_MIN_PLAN, FEATURE_MIN_PLAN } from '@/lib/billing/entitlements';
+import { ANNUAL_PAID_MONTHS, ANNUAL_EXACT_PLANS } from '@/lib/billing/pricing';
 import { PAST_DUE_GRACE_DAYS } from '@/lib/billing/subscription';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { fe } from '@/lib/core/format';
@@ -978,6 +979,16 @@ export const priceFromEn = (amount: number): string => `${PRICE_FROM_EN} ${fe(am
 // «δωρεάν». Η ετήσια δεν χαρίζει μήνες, χρεώνει λιγότερους· ίδια φράση στο FAQ.
 export const ANNUAL_PILL = (savedMonths: number): string => `${savedMonths} μήνες λιγότερο`;
 export const ANNUAL_PILL_EN = (savedMonths: number): string => `${savedMonths} months less`;
+
+// Η ετήσια μόνο για τα πακέτα όπου ισχύει (ANNUAL_EXACT_PLANS· όχι το «solo»).
+const ANNUAL_NAMES = ANNUAL_EXACT_PLANS.map(id => `«${PLANS[id].name}»`);
+export const ANNUAL_AS_MONTHS = ANNUAL_NAMES.length === 1
+  ? `Στο πακέτο ${ANNUAL_NAMES[0]} η ετήσια πληρώνεται ως ${ANNUAL_PAID_MONTHS} μήνες.`
+  : `Στα πακέτα ${ANNUAL_NAMES.slice(0, -1).join(', ')} και ${ANNUAL_NAMES[ANNUAL_NAMES.length - 1]} η ετήσια πληρώνεται ως ${ANNUAL_PAID_MONTHS} μήνες.`;
+
+// Η δοκιμή της εγγραφής και του /llms.txt· οι σαρώσεις από το TRIAL_SCANS_PER_MONTH.
+export const signupTrialLine = (trialPlanName: string, scans?: number): string =>
+  `Κάθε νέος λογαριασμός ξεκινά με δοκιμή ${TRIAL_DAYS}\u00a0ημερών στο «${trialPlanName}»${scans ? ` με ${scans}\u00a0σαρώσεις` : ''}.`;
 
 /**
  * ΤΙ ΧΡΕΩΝΕΤΑΙ ΣΗΜΕΡΑ (απόφαση ιδιοκτήτη 10/12/2026). Ο τιμοκατάλογος δείχνει το

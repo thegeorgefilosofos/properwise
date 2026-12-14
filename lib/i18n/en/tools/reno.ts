@@ -51,7 +51,7 @@ export const RENO_EN = {
 };
 
 export const RENO_PAGE_EN = {
-  title: `Greek renovation tax credit calculator: up to ${f.feWhole(RENO_39B_CAP)} (Article 39B)`,
+  title: `Greek renovation tax credit calculator: up to ${f.feWhole(RENO_39B_CAP)} (Art. 39B)`,
   h1: 'Greek renovation tax credit: how much it cuts income tax',
   description: `How much renovation services reduce your Greek income tax: up to ${f.feWhole(RENO_39B_CAP)} over ${YEARS} years, materials up to ${SHARE} of services, never more than each year’s tax.`,
   lede: 'The cut in Greek income tax for renovation services, per year and in total, under Article 39B of the Income Tax Code.',

@@ -7,7 +7,7 @@ import { ASSISTANT_NAME_EN as NOA } from '@/lib/i18n/en/noa';
 import type { TopicId } from '@/lib/core/topics';
 
 export const PRICING_EN = {
-  title: 'What each plan includes · PROPERWISE',
+  title: 'Plans and pricing: what each plan includes · PROPERWISE',
   description: `Prices and features for every plan, line by line: properties, questions to ${NOA}, document scanning, form E2 export, accounting journal and portfolio.`,
   crumb: 'Pricing',
   eyebrow: 'Plans',

@@ -32,7 +32,8 @@ export const LANDING_EN = {
   // ίδιος με τον ελληνικό. Ο `title` μένει για την καρτέλα και την αναζήτηση.
   titleLines: HOME_HERO.en.h1,
   description:
-    'Income, expenses, tenants, tax and deadlines for every property in Greece. Scan a bill and approve the entry.',
+    'Rent, expenses, ENFIA, form E2 and tax deadlines for every property in Greece, with the source next to every amount. '
+    + 'Scan a bill and approve the entry.',
   appLanguage: APP_LANGUAGE_EN,
 };
 

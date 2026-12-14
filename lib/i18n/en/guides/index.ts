@@ -77,7 +77,8 @@ export const enGuides = () => GUIDES_EN.flatMap(g => {
 export const GUIDES_HUB_EN = {
   title: 'Guides to Greek property tax and costs',
   h1: 'Guides for property owners in Greece',
-  description: 'Plain-English guides to Greek rental income tax, ENFIA property tax and net rental yield, with figures taken from the law and worked examples.',
+  // Έλεγε τρία θέματα ενώ οι αγγλικοί οδηγοί είναι πια έντεκα (έλεγχος SEO 14/12/2026).
+  description: 'Plain-English guides for owners in Greece: rental income tax, ENFIA, Airbnb lets, commercial leases, home loans and deadlines, with worked examples.',
   lede: 'What Greek law says about rent, property tax and yield, in plain English, with every figure from the same code our calculators use.',
   eyebrow: 'Guides',
   more: 'More guides are available in Greek.',

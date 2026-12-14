@@ -29,6 +29,7 @@ import { hy } from '@/components/Hyphen';
 import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
 import { toolBreadcrumb } from '../toolSeo';
+import { organizationNode, ORG_REF } from '@/lib/seo/organization';
 import { PowerCompare } from './PowerCompare';
 import { PAGE_UPDATED } from '../pageUpdated';
 
@@ -37,7 +38,7 @@ import { PAGE_UPDATED } from '../pageUpdated';
 // ρεύματος», «φθηνότερο ρεύμα». Η πρώτη δεκάδα γράφει στον τίτλο τη χρονιά ή
 // τον μήνα: όποιος δεν τη γράφει μοιάζει παλιός.
 // Το έτος από την ημερομηνία ελέγχου του καταλόγου, όχι γραμμένο με το χέρι (20.10.2026).
-const TITLE = `Σύγκριση τιμολογίων ρεύματος ${TARIFFS_VERIFIED.slice(0, 4)}: ποιο είναι φθηνότερο για την κατανάλωσή σου`;
+const TITLE = `Σύγκριση τιμολογίων ρεύματος ${TARIFFS_VERIFIED.slice(0, 4)}: ποιο βγαίνει φθηνότερο`;
 const DESC =
   'Τι θα πλήρωνες τον μήνα με κάθε τιμολόγιο ρεύματος: σταθερά, κυμαινόμενα, πράσινα. '
   + 'Με τις κιλοβατώρες σου και την ημερομηνία ελέγχου των τιμών.';
@@ -86,7 +87,10 @@ const FAQ: { q: string; a: string; link?: { text: string; href: string } }[] = [
 export default function Page() {
   const jsonLd = {
     '@context': 'https://schema.org',
+    // Ο ΟΡΓΑΝΙΣΜΟΣ ΚΑΙ ΕΔΩ (έλεγχος SEO 14/12/2026), όπως στο toolJsonLd: οι
+    // άλλοι υπολογιστές δήλωναν συντάκτη και εκδότη, αυτός κανέναν.
     '@graph': [
+      organizationNode(),
       {
         '@type': 'WebApplication',
         name: 'Σύγκριση τιμολογίων ρεύματος',
@@ -96,6 +100,8 @@ export default function Page() {
         inLanguage: 'el',
         description: DESC,
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+        author: ORG_REF,
+        publisher: ORG_REF,
       },
       toolBreadcrumb('/sygkrisi-timologion-revmatos'),
       {

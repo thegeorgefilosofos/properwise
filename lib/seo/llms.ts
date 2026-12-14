@@ -23,9 +23,10 @@
 // οδηγός εκτός καταλόγου (`unlisted`) δεν παίρνει σύνδεσμο ούτε εδώ.
 // ═══════════════════════════════════════════════════════════════════════════
 import { SITE, SITE_HOST, siteUrl } from '@/lib/core/site';
-import { PLANS, PLAN_ORDER, TRIAL_DAYS } from '@/lib/billing/plans';
+import { PLANS, PLAN_ORDER } from '@/lib/billing/plans';
+import { TRIAL_PLAN } from '@/lib/billing/entitlements';
 import { fe, feWhole } from '@/lib/core/format';
-import { billingWords } from '@/lib/legal/billingWords';
+import { billingWords, ANNUAL_AS_MONTHS, signupTrialLine } from '@/lib/legal/billingWords';
 import { IDENTITY } from '@/lib/legal/identity';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { athensToday } from '@/lib/core/time';
@@ -73,6 +74,12 @@ export function llmsText(): string {
     '',
     'Το PROPERWISE είναι στα ελληνικά και εφαρμόζει τους ελληνικούς φορολογικούς κανόνες, με την πηγή δίπλα σε κάθε συντελεστή. Ο ιδιοκτήτης φωτογραφίζει μισθωτήρια και λογαριασμούς, η εφαρμογή τα καταχωρεί ανά ακίνητο και ο λογιστής λαμβάνει έναν σύνδεσμο με το Ε2 ανά ΑΦΜ. Οι υπολογιστές και οι οδηγοί είναι ανοιχτοί σε όλους, χωρίς εγγραφή.',
     '',
+    // ΟΣΑ ΠΡΟΣΤΕΘΗΚΑΝ ΣΤΗΝ ΕΦΑΡΜΟΓΗ (έλεγχος SEO 14/12/2026), μόνο όσα δουλεύουν
+    // σήμερα: ο οδηγός προσθήκης ακινήτου με εκτίμηση ΕΝΦΙΑ, τα γραφήματα με την
+    // πρόβλεψη των επόμενων μηνών και οι εξαγωγές του λογιστικού ημερολογίου
+    // (app/dashboard/components/JournalExport.tsx). Καμία υπόσχεση για ό,τι έρχεται.
+    'Στην εφαρμογή: η προσθήκη ακινήτου γίνεται σε λίγα βήματα· όποιος δεν ξέρει τον ΕΝΦΙΑ του παίρνει εκτίμηση από τα στοιχεία του ακινήτου, σημασμένη ως εκτίμηση. Τα γραφήματα δείχνουν έσοδα και έξοδα ανά μήνα και πρόβλεψη για τους επόμενους μήνες. Ο λογιστής παίρνει το λογιστικό ημερολόγιο σε Excel, στη μορφή Fast Import της Epsilon Net ή σε γενικό CSV.',
+    '',
     line(home),
     '',
     ...section('ergaleia'),
@@ -82,7 +89,9 @@ export function llmsText(): string {
     '## Πακέτα και λογαριασμός',
     '',
     ...plans,
-    `- Κάθε νέος λογαριασμός ξεκινά με δοκιμή ${TRIAL_DAYS} ημερών.`,
+    // Χωρίς τις σαρώσεις: το aiLimits θα πρόσθετε ~5 KB στη συνάρτηση (docs/perf/server.json).
+    `- ${signupTrialLine(PLANS[TRIAL_PLAN].name)}`,
+    `- ${ANNUAL_AS_MONTHS}`,
     ...(notice ? [`- ${notice.title}`] : []),
     ...group('logariasmos').entries.map(line),
     '',

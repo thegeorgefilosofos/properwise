@@ -13,7 +13,9 @@
 import { readFileSync } from 'node:fs';
 import { PLANS, SOLD_PAID_PLANS } from '@/lib/billing/plans';
 import { ANNUAL_PAID_MONTHS } from '@/lib/billing/pricing';
-import { ANNUAL_PILL, ANNUAL_PILL_EN } from '@/lib/legal/billingWords';
+import { ANNUAL_PILL, ANNUAL_PILL_EN, ANNUAL_AS_MONTHS } from '@/lib/legal/billingWords';
+import { ANNUAL_EXACT_PLANS } from '@/lib/billing/pricing';
+import { PLAN_ORDER } from '@/lib/billing/plans';
 import { FAQ, FAQ_PRICE_Q } from './landingContent';
 import { STABLE_KNOWLEDGE, KNOWLEDGE_PACKS } from './dashboard/components/assistantPersona';
 
@@ -59,6 +61,20 @@ ok('κατάστημα: καμία περιγραφή δεν λέει «μήνε
 for (const id of SOLD_PAID_PLANS) {
   ok(`κατάστημα: «${id}» με την ετήσια τιμή του κώδικα`, readme.includes(`\`${PLANS[id].priceAnnual.toFixed(2)}\``));
 }
+
+// ── Η ΠΡΟΤΑΣΗ ΤΗΣ ΕΤΗΣΙΑΣ ΟΝΟΜΑΖΕΙ ΑΚΡΙΒΩΣ ΤΑ ΠΑΚΕΤΑ ΟΠΟΥ ΙΣΧΥΕΙ (έλεγχος SEO 14/12/2026) ──
+// Το /llms.txt έλεγε «2 μήνες λιγότερο» για όλα, ενώ το «solo» έχει ετήσια 11 μηνών.
+const exact = PLAN_ORDER.filter(id => id !== 'free' && SOLD_PAID_PLANS.includes(id)
+  && cents(PLANS[id].priceAnnual) === cents(PLANS[id].priceMonthly * ANNUAL_PAID_MONTHS));
+ok('ANNUAL_EXACT_PLANS = τα πακέτα που πουλιούνται με ετήσια 10 × μηνιαία', JSON.stringify([...ANNUAL_EXACT_PLANS].sort()) === JSON.stringify([...exact].sort()));
+for (const id of PLAN_ORDER) {
+  const named = ANNUAL_AS_MONTHS.includes(`«${PLANS[id].name}»`);
+  ok(`ANNUAL_AS_MONTHS: «${id}» ${exact.includes(id) ? 'ονομάζεται' : 'δεν ονομάζεται'}`, named === exact.includes(id));
+}
+ok('ANNUAL_AS_MONTHS λέει τους μήνες από το ANNUAL_PAID_MONTHS', ANNUAL_AS_MONTHS.includes(`ως ${ANNUAL_PAID_MONTHS} μήνες`));
+ok('ANNUAL_AS_MONTHS χωρίς κόμμα πριν από το «και»', !ANNUAL_AS_MONTHS.includes(',' + ' και'));
+// Το «solo» έχει ετήσια άλλων μηνών: δεν επιτρέπεται να ονομαστεί.
+ok('το «solo» δεν είναι 10 × μηνιαία', cents(PLANS.solo.priceAnnual) !== cents(PLANS.solo.priceMonthly * ANNUAL_PAID_MONTHS) && !ANNUAL_AS_MONTHS.includes(`«${PLANS.solo.name}»`));
 
 console.log(`annualWording.test.ts: ${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);
