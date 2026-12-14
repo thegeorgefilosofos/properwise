@@ -382,6 +382,14 @@ const entry = (o: Partial<LedgerEntry>): LedgerEntry => ({
   ok('ο επιλεγμένος στην άκρη έχει ετικέτα', d.has(11) && !adj(d) && even(d))
   const e = labelledMonths(12, null)
   ok('χωρίς επιλογή: από τον πρώτο μήνα', e.has(0) && even(e) && e.size === 6)
+  // Ο ΜΗΝΑΣ ΜΕ ΤΗ ΣΗΜΕΙΩΣΗ («από σήμερα») έχει πάντα ετικέτα, εκτός αν είναι
+  // γείτονας του επιλεγμένου· τότε η σημείωση γράφει μόνη της το όνομά του.
+  const f = labelledMonths(12, 3, 0)
+  ok('ο μήνας της σημείωσης έχει ετικέτα', f.has(0) && f.has(3) && !adj(f))
+  const g = labelledMonths(12, null, 0)
+  ok('σημείωση χωρίς επιλογή: ίσα διαστήματα από τον πρώτο', g.has(0) && even(g))
+  const h = labelledMonths(12, 1, 0)
+  ok('επιλεγμένος δίπλα στη σημείωση: μένει ο επιλεγμένος, κανένας γείτονας', h.has(1) && !h.has(0) && !adj(h))
 }
 
 console.log(fail === 0 ? `✓ forecast12: ${pass} έλεγχοι πέρασαν` : `✗ forecast12: ${fail} απέτυχαν από ${pass + fail}`)

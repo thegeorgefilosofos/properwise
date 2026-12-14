@@ -17,7 +17,7 @@
 //     βέλη, Home/End. Χωρίς `onSelect` η στήλη εστιάζεται και λέει την τιμή της.
 //   · ΕΝΑ ΟΝΟΜΑ ΓΙΑ ΤΟΝ ΑΝΑΓΝΩΣΤΗ ΟΘΟΝΗΣ ανά στήλη, με όλα τα ποσά της.
 // ═══════════════════════════════════════════════════════════════════════════
-import { useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent, type PointerEvent } from 'react';
 import { T } from '@/components/tokens';
 import { niceTicks } from '../LoanShared';
 import { labelledMonths } from '@/lib/home/forecast12';
@@ -28,8 +28,8 @@ export interface ChartColumn {
   key: string;
   /** Η ετικέτα κάτω από τη στήλη, π.χ. «Μαρ.». */
   short: string;
-  /** Δεύτερη γραμμή ετικέτας (το έτος όπου αλλάζει), ή τίποτα. */
-  sub?: string;
+  /** Το έτος της στήλης. Γράφεται κάτω από την πρώτη ΟΡΑΤΗ ετικέτα κάθε έτους. */
+  year?: string;
   /** Το πλήρες όνομα για τον αναγνώστη οθόνης, π.χ. «Μάρτιος 2027». */
   name: string;
   /** Μία τιμή ανά σειρά, με τη σειρά του `series`. Ποτέ αρνητική. */
@@ -83,12 +83,19 @@ export function ColumnChart({
   const grid = scale.ticks.filter(v => v > 0);
   const showLegend = legend ?? series.length > 1;
   const selectable = !!onSelect;
-  const hasSub = columns.some(c => c.sub);
+  const hasYear = columns.some(c => c.year);
   // ΟΙ ΕΤΙΚΕΤΕΣ ΠΟΥ ΣΩΠΑΙΝΟΥΝ ΟΤΑΝ ΣΤΕΝΕΨΕΙ: κάθε δεύτερη, σε ίσα διαστήματα,
   // με άγκυρα τη στήλη που επιλέχθηκε ή που δείχνει ο χρήστης· η δική της
   // ετικέτα δεν κρύβεται ποτέ (`labelledMonths`). Κρίνεται από το πλάτος του
   // ΓΡΑΦΗΜΑΤΟΣ (container query), όχι της οθόνης.
-  const shown = labelledMonths(n, act ?? selected);
+  const shown = labelledMonths(n, act ?? selected, note?.index);
+  // ΤΟ ΕΤΟΣ ΚΑΘΕΤΑΙ ΣΤΗΝ ΠΡΩΤΗ ΕΤΙΚΕΤΑ ΠΟΥ ΦΑΙΝΕΤΑΙ (αξιολόγηση 14/12/2026). Με
+  // όλες τις ετικέτες (φαρδύ γράφημα) αυτή είναι η πρώτη στήλη και ο Ιανουάριος·
+  // στο στενό, η πρώτη ΟΡΑΤΗ του κάθε έτους («Δεκ. 2026», «Φεβ. 2027»). Αλλιώς
+  // ένα «2027» έμενε να αιωρείται κάτω από μήνα χωρίς όνομα.
+  const yearWide = new Set(columns.map((c, i) => (c.year && (i === 0 || columns[i - 1].year !== c.year) ? i : -1)).filter(i => i >= 0));
+  const yearNarrow = new Set<number>();
+  { let last: string | undefined; columns.forEach((c, i) => { if (shown.has(i) && c.year && c.year !== last) { yearNarrow.add(i); last = c.year; } }); }
 
   // Δύο διπλανές ετικέτες τιμής σε κοντινό ύψος θα πατούσαν η μία την άλλη:
   // η ψηλότερη ανεβαίνει όσο χρειάζεται.
@@ -146,7 +153,7 @@ export function ColumnChart({
           <span className="chc-tick" style={{ ['--ch-at' as string]: 0 }}>{tick(0)}</span>
         </div>
         <div className="chc-plot" role={selectable ? 'group' : undefined} aria-label={selectable ? label : undefined}
-          onMouseLeave={() => activate(null)}>
+          onPointerLeave={e => { if (e.pointerType === 'mouse') activate(null); }}>
           {grid.map(v => <span key={v} className="chc-grid" aria-hidden="true" style={{ ['--ch-at' as string]: share(v) }} />)}
           <span className="chc-grid chc-base" aria-hidden="true" style={{ ['--ch-at' as string]: 0 }} />
           {reference != null && reference > 0 && (
@@ -173,8 +180,14 @@ export function ColumnChart({
                 </span>
                 <span className="chc-lab" aria-hidden="true" data-quiet={shown.has(i) ? undefined : ''}>
                   <span className="chc-lab-m">{c.short}</span>
-                  {hasSub && <span className="chc-lab-y">{c.sub || '\u00a0'}</span>}
-                  {note?.index === i && <span className="chc-note">{note.text}</span>}
+                  {hasYear && (
+                    <span className="chc-lab-y" data-wide={yearWide.has(i) ? '' : undefined} data-narrow={yearNarrow.has(i) ? '' : undefined}>
+                      {yearWide.has(i) || yearNarrow.has(i) ? c.year : '\u00a0'}
+                    </span>
+                  )}
+                  {/* Αν η ετικέτα του μήνα σωπαίνει (ο επιλεγμένος είναι γείτονάς
+                      του), η σημείωση λέει μόνη της το όνομα: «Νοε. από σήμερα». */}
+                  {note?.index === i && <span className="chc-note"><span className="chc-note-m">{c.short} </span>{note.text}</span>}
                 </span>
               </>
             );
@@ -182,9 +195,15 @@ export function ColumnChart({
               key: c.key,
               className: 'chc-col',
               'data-sel': isSel ? '' : undefined,
-              'data-act': act === i ? '' : undefined,
-              onMouseEnter: () => activate(i),
-              onFocus: () => activate(i),
+              'data-act': act === i && !isSel ? '' : undefined,
+              // ΜΟΝΟ ΠΟΝΤΙΚΙ ΚΑΙ ΠΛΗΚΤΡΟΛΟΓΙΟ ΑΝΑΒΟΥΝ ΣΤΗΛΗ (αξιολόγηση 14/12/2026).
+              // Στην αφή το «πέρασμα» έμενε κολλημένο μετά το πάτημα και στα 390
+              // φαίνονταν δύο μήνες αναμμένοι μαζί. Στο πατήσιμο γράφημα η εστίαση
+              // από πάτημα δεν ανάβει τίποτα (μόνο το :focus-visible)· στο απλό, το
+              // πάτημα είναι ο μόνος τρόπος να διαβαστεί μια στήλη στο κινητό.
+              onPointerEnter: (e: PointerEvent<HTMLElement>) => { if (e.pointerType === 'mouse') activate(i); },
+              onPointerLeave: (e: PointerEvent<HTMLElement>) => { if (e.pointerType === 'mouse') activate(null); },
+              onFocus: (e: FocusEvent<HTMLElement>) => { if (!selectable || e.currentTarget.matches(':focus-visible')) activate(i); },
               onBlur: () => activate(null),
               onKeyDown: (e: KeyboardEvent<HTMLElement>) => onKey(e, i),
             };
@@ -258,18 +277,24 @@ const COLUMN_CSS = `
     font-family: ${T.font.sans}; font-size: var(--fs-xs); line-height: 1.3; color: var(--text-tertiary);
   }
   .chc-col[data-sel] .chc-lab, .chc-col[data-act] .chc-lab { color: var(--text-primary); font-weight: 700; }
-  .chc-lab-y { font-weight: 400; color: var(--text-tertiary); }
-  /* Η σημείωση στοιχίζεται στην αρχή της στήλης και απλώνει δεξιά, πάνω από
-     γραμμή που καμία άλλη στήλη δεν γράφει. */
+  .chc-lab-y { font-weight: 400; color: var(--text-tertiary); visibility: hidden; }
+  .chc-lab-y[data-wide] { visibility: visible; }
+  /* Η σημείωση κεντράρεται κάτω από τη στήλη της· όταν είναι φαρδύτερη, απλώνει
+     εξίσου και στις δύο πλευρές, σε γραμμή που καμία άλλη στήλη δεν γράφει. */
   .chc-note {
-    align-self: flex-start; white-space: nowrap; font-size: var(--fs-xs); font-weight: 400;
+    align-self: center; text-align: center; white-space: nowrap; font-size: var(--fs-xs); font-weight: 400;
     color: var(--text-tertiary); line-height: 1.3;
   }
+  .chc-note-m { display: none; }
   @media (max-width: 620px) { .chc { --ch-h: var(--ch-hn); } }
   @container (max-width: 560px) {
     .chc-plot { column-gap: 2px; }
     .chc-frame { column-gap: 6px; }
+    /* Η σιωπηλή στήλη κρύβει ΟΛΗ την ετικέτα της· το έτος πάει στην πρώτη ορατή. */
     .chc-lab[data-quiet] .chc-lab-m { visibility: hidden; }
+    .chc-lab-y[data-wide] { visibility: hidden; }
+    .chc-lab-y[data-narrow] { visibility: visible; }
+    .chc-lab[data-quiet] .chc-note-m { display: inline; }
   }
   @media (prefers-reduced-motion: reduce) { .chc-col { transition: none; } }
 `;

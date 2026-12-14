@@ -657,10 +657,20 @@ export function forecast12(input: ForecastInput): Forecast {
  * χρήστης δεν κρύβεται ποτέ (αξιολόγηση 14/12/2026). Ηταν «πάντα ο κρίσιμος
  * και ο επιλεγμένος αν χωρά», που έκρυβε τον επιλεγμένο δίπλα στον κρίσιμο και
  * άφηνε άνισα κενά· τον κρίσιμο τον λέει πλέον ο αριθμός πάνω από το γράφημα.
+ * `pin`: ο μήνας που φέρει σημείωση κάτω από την ετικέτα του (ο πρώτος μήνας,
+ * «από σήμερα»)· βλ. το σχόλιο μέσα στη συνάρτηση.
  */
-export function labelledMonths(n: number, sel: number | null | undefined): Set<number> {
-  const parity = sel != null && sel >= 0 && sel < n ? sel % 2 : 0;
+export function labelledMonths(n: number, sel: number | null | undefined, pin?: number | null): Set<number> {
+  const ok = (i: number | null | undefined): i is number => i != null && i >= 0 && i < n;
+  const anchor = ok(sel) ? sel : ok(pin) ? pin : 0;
   const out = new Set<number>();
-  for (let i = parity; i < n; i += 2) out.add(i);
+  for (let i = anchor % 2; i < n; i += 2) out.add(i);
+  // Ο ΜΗΝΑΣ ΜΕ ΣΗΜΕΙΩΣΗ («από σήμερα») γράφεται πάντα, με κρυμμένους τους
+  // γείτονές του. Μόνο αν είναι γείτονας του επιλεγμένου μένει ο επιλεγμένος
+  // και η σημείωση λέει μόνη της το όνομα του μήνα της.
+  if (ok(pin) && !out.has(pin) && !(ok(sel) && Math.abs(pin - sel) === 1)) {
+    out.add(pin);
+    for (const j of [pin - 1, pin + 1]) if (j !== sel) out.delete(j);
+  }
   return out;
 }
