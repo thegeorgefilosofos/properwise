@@ -43,7 +43,10 @@ async function main() {
   ok('sitemap.xml: η σελίδα είναι στον χάρτη', sitemap().some(r => r.url === SITE + SYGKRISI_PATH));
   ok('κατάλογος: η σελίδα είναι στον χάρτη για τον άνθρωπο και στο /llms.txt', catalogEntries(siteCatalog()).some(e => e.path === SYGKRISI_PATH));
   // Σύνδεσμος από σελίδα του ίδιου θέματος (seo-selida, βήμα 7): τα πακέτα.
-  ok('/paketa: σύνδεσμος προς τη σύγκριση', readFileSync('app/paketa/page.tsx', 'utf8').includes('<HubLink href={SYGKRISI_PATH}>'));
+  const paketa = readFileSync('app/paketa/page.tsx', 'utf8');
+  ok('/paketa: σύνδεσμος προς τη σύγκριση', /<Link href=\{SYGKRISI_PATH\}[^>]*>\{SYGKRISI_LABEL\}<\/Link>/.test(paketa));
+  // Μόνος του, όχι μέσα σε πρόταση: στόχος αφής 44 εικονοστοιχείων (e2e-rendered).
+  ok('/paketa: ο σύνδεσμος έχει στόχο αφής 44', /<Link href=\{SYGKRISI_PATH\}[^>]*minHeight: 44/.test(paketa));
 
   // ── 3. Η ΣΕΛΙΔΑ ───────────────────────────────────────────────────────────
   type View = { default: ComponentType; metadata: Metadata };

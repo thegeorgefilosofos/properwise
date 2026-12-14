@@ -35,7 +35,7 @@ import { ANNUAL_PAID_MONTHS } from '@/lib/billing/pricing';
 import { ANNUAL_PILL, BASE_ONLY_CHARGE } from '@/lib/legal/billingWords';
 import { ASSISTANT_TO } from '@/lib/assistant/identity';
 import { PaymentsBadge } from './PaymentsBadge';
-import { HubLink } from '../HubParts';
+import Link from 'next/link';
 import { SYGKRISI_PATH, SYGKRISI_LABEL } from '../siteCatalogCore';
 
 const TITLE = 'Τι περιλαμβάνει κάθε πακέτο · PROPERWISE';
@@ -93,8 +93,11 @@ export default function Page() {
           {/* Η ερώτηση πριν από την τιμή (14/12/2026): η σύγκριση με τα εργαλεία που
               έχει ήδη ο ιδιοκτήτης, app/sygkrisi-excel-myaade/view.tsx. Μόνο ο
               σύνδεσμος, χωρίς πρόταση γύρω του: η οθόνη έχει προϋπολογισμό λέξεων. */}
+          {/* Ο σύνδεσμος στέκεται μόνος του, όχι μέσα σε πρόταση: θέλει στόχο αφής
+              44 εικονοστοιχείων (e2e-rendered, «στόχος < 44»). Ο HubLink είναι για
+              συνδέσμους μέσα σε κείμενο, γι' αυτό εδώ ο ίδιος σύνδεσμος με ύψος. */}
           <p style={{ fontSize: 15, lineHeight: 1.6, margin: '20px 0 0' }}>
-            <HubLink href={SYGKRISI_PATH}>{SYGKRISI_LABEL}</HubLink>
+            <Link href={SYGKRISI_PATH} className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600, display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>{SYGKRISI_LABEL}</Link>
           </p>
         </section>
       </main>
