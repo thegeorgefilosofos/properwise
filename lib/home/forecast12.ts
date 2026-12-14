@@ -651,17 +651,16 @@ export function forecast12(input: ForecastInput): Forecast {
 }
 
 /**
- * ΠΟΙΟΙ ΜΗΝΕΣ ΓΡΑΦΟΝΤΑΙ ΚΑΤΩ ΑΠΟ ΤΟ ΓΡΑΦΗΜΑ ΣΤΟ ΤΗΛΕΦΩΝΟ (επαναξιολόγηση PR 747).
- * Δώδεκα ετικέτες δεν χωρούν στα 320–620. Γράφεται πάντα ο κρίσιμος μήνας (η
- * απάντηση της κάρτας) και ο επιλεγμένος, αν δεν είναι δίπλα στον κρίσιμο· από
- * τους υπόλοιπους κάθε δεύτερος, όσοι δεν ακουμπούν ετικέτα. Καμία ετικέτα δίπλα
- * σε άλλη: η στήλη είναι ~20 εικονοστοιχεία και η «Ιουλ.» θέλει περισσότερα.
+ * ΠΟΙΟΙ ΜΗΝΕΣ ΓΡΑΦΟΝΤΑΙ ΚΑΤΩ ΑΠΟ ΤΟ ΓΡΑΦΗΜΑ ΟΤΑΝ ΣΤΕΝΕΨΕΙ.
+ * Δώδεκα ετικέτες δεν χωρούν στα 320–620. Γράφεται κάθε δεύτερος μήνας, σε ΙΣΑ
+ * διαστήματα, με άγκυρα τον επιλεγμένο: η ετικέτα του μήνα που πάτησε ο
+ * χρήστης δεν κρύβεται ποτέ (αξιολόγηση 14/12/2026). Ηταν «πάντα ο κρίσιμος
+ * και ο επιλεγμένος αν χωρά», που έκρυβε τον επιλεγμένο δίπλα στον κρίσιμο και
+ * άφηνε άνισα κενά· τον κρίσιμο τον λέει πλέον ο αριθμός πάνω από το γράφημα.
  */
-export function labelledMonths(n: number, tight: number | null | undefined, sel: number | null | undefined): Set<number> {
+export function labelledMonths(n: number, sel: number | null | undefined): Set<number> {
+  const parity = sel != null && sel >= 0 && sel < n ? sel % 2 : 0;
   const out = new Set<number>();
-  const free = (i: number) => i >= 0 && i < n && !out.has(i - 1) && !out.has(i + 1);
-  if (tight != null && tight >= 0 && tight < n) out.add(tight);
-  if (sel != null && free(sel)) out.add(sel);
-  for (let i = 0; i < n; i += 2) if (!out.has(i) && free(i)) out.add(i);
+  for (let i = parity; i < n; i += 2) out.add(i);
   return out;
 }

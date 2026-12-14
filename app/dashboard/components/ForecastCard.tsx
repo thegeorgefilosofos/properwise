@@ -23,7 +23,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { T, Btn, IconBtn, LinkBtn, EmptyState, fe, feWhole } from '@/components/Theme';
 import { feSigned, grDate } from '@/lib/core/format';
 import { monthNom, monthShort, monthAcc } from '@/lib/core/months';
-import { labelledMonths, type Forecast, type ForecastGap, type ForecastLine, type ForecastMonth } from '@/lib/home/forecast12';
+import { type Forecast, type ForecastGap, type ForecastLine, type ForecastMonth } from '@/lib/home/forecast12';
 import { track, PRODUCT_EVENTS, forecastProps } from '@/lib/analytics/events';
 import { InfoHint } from './InfoHint';
 import { useAppEn } from '@/lib/i18n/appEn';
@@ -90,8 +90,6 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
   const bodyId = useId();
   const firstWithLines = Math.max(0, months.findIndex(m => m.lines.length > 0 || m.gaps.length > 0));
   const [sel, setSel] = useState<number>(tightest?.index ?? firstWithLines);
-  // Στο τηλέφωνο: κάθε δεύτερος μήνας, πάντα ο κρίσιμος και ο επιλεγμένος.
-  const shownMonths = labelledMonths(months.length, tightest?.index, sel);
   const [table, setTable] = useState(false);
   const cardRef = useRef<HTMLElement>(null);
 
@@ -222,7 +220,9 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
           format={fe} tick={feWhole} height={168} narrowHeight={136}
           selected={sel} onSelect={setSel}
           marker={tightest ? { index: tightest.index, label: F ? F.tightest : 'Ο μήνας με το χαμηλότερο καθαρό' } : undefined}
-          quiet={new Set(months.map((_, i) => i).filter(i => !shownMonths.has(i)))} />
+          // Ο ΠΡΩΤΟΣ ΜΗΝΑΣ ΜΕΤΡΑ ΑΠΟ ΣΗΜΕΡΑ: χωρίς τη σημείωση η κοντή του στήλη
+          // διαβαζόταν ως μήνας που λείπουν στοιχεία.
+          note={{ index: 0, text: F ? F.fromToday : 'από σήμερα' }} />
         <p className="fc-source">{F ? F.source(grDate(todayIso())) : `Πηγή: μισθώσεις, δόσεις, λογαριασμοί και διαμονές · ενημέρωση ${grDate(todayIso())}`}</p>
 
         {/* ═══ Ο ΜΗΝΑΣ ΠΟΥ ΠΑΤΗΘΗΚΕ ═══════════════════════════════════════════ */}

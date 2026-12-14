@@ -175,6 +175,7 @@ export const OVERVIEW_EN = {
     kickerOut: 'The month with the most going out',
     summaryOut: (month: string, out: string) => `The month with the most going out is ${month}, at ${out}.`,
     today: 'Today',
+    fromToday: 'from today',
     netLine: 'Net',
     source: (date: string) => `Source: leases, installments, bills and stays · updated ${date}`,
     summary: (month: string, net: string) => `The month with the lowest net is ${month}: ${net}.`,

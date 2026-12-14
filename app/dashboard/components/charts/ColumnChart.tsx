@@ -20,6 +20,7 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { T } from '@/components/tokens';
 import { niceTicks } from '../LoanShared';
+import { labelledMonths } from '@/lib/home/forecast12';
 import { CHART_CSS, toneVar, type ChartTone } from './marks';
 
 export interface ColumnSeries { name: string; tone: ChartTone }
@@ -41,7 +42,7 @@ const LABEL_H = 16;
 
 export function ColumnChart({
   series, columns, format, tick, label, height = 160, narrowHeight,
-  selected = null, onSelect, onActive, marker, valueAt, reference, quiet, legend, chart = 'columns',
+  selected = null, onSelect, onActive, marker, note, valueAt, reference, legend, chart = 'columns',
 }: {
   series: readonly ColumnSeries[];
   columns: readonly ChartColumn[];
@@ -58,14 +59,15 @@ export function ColumnChart({
   onSelect?: (i: number) => void;
   /** Η στήλη κάτω από τον δείκτη ή την εστίαση, για γραμμή ανάγνωσης. */
   onActive?: (i: number | null) => void;
-  /** Σημάδι κάτω από μια στήλη: τελεία και όνομα για τον αναγνώστη οθόνης. */
+  /** Μια στήλη με όνομα για τον αναγνώστη οθόνης (π.χ. ο κρίσιμος μήνας). Χωρίς
+   *  σημάδι στην οθόνη: μια τελεία χωρίς λεζάντα δεν εξηγεί τίποτα. */
   marker?: { index: number; label: string };
   /** Ποσά που γράφονται πάνω από τη στήλη τους (λίγα, ποτέ όλα). */
   valueAt?: readonly { index: number; text: string; strong?: boolean }[];
   /** Γραμμή αναφοράς (μέσος όρος): διακεκομμένη, στο ύψος της τιμής. */
   reference?: number;
-  /** Στήλες που στο τηλέφωνο κρύβουν την ετικέτα τους (δεν χωρούν δώδεκα). */
-  quiet?: ReadonlySet<number>;
+  /** Μικρή σημείωση κάτω από την ετικέτα μιας στήλης, π.χ. «από σήμερα». */
+  note?: { index: number; text: string };
   /** Υπόμνημα: προεπιλογή όταν υπάρχουν δύο σειρές ή περισσότερες. */
   legend?: boolean;
   /** Το όνομα του γραφήματος για τις λήψεις και τα τεστ (`data-chart`). */
@@ -82,18 +84,11 @@ export function ColumnChart({
   const showLegend = legend ?? series.length > 1;
   const selectable = !!onSelect;
   const hasSub = columns.some(c => c.sub);
-  // ΟΙ ΕΤΙΚΕΤΕΣ ΠΟΥ ΣΩΠΑΙΝΟΥΝ ΟΤΑΝ ΣΤΕΝΕΨΕΙ. Αν δεν τις δίνει ο καλών, κάθε
-  // δεύτερος μήνας, πάντα το σημάδι και η επιλογή, με κρυμμένους τους γείτονές
-  // τους. Κρίνεται από το πλάτος του ΓΡΑΦΗΜΑΤΟΣ (container query), όχι της
-  // οθόνης: στα 1440 ένα γράφημα σε μισή κάρτα είναι εξίσου στενό.
-  const hush = quiet ?? (() => {
-    const keep = new Set<number>();
-    const free = (i: number) => i >= 0 && i < n && !keep.has(i - 1) && !keep.has(i + 1);
-    if (marker && marker.index >= 0) keep.add(marker.index);
-    if (selected != null && free(selected)) keep.add(selected);
-    for (let i = 0; i < n; i += 2) if (!keep.has(i) && free(i)) keep.add(i);
-    return new Set(columns.map((_, i) => i).filter(i => !keep.has(i)));
-  })();
+  // ΟΙ ΕΤΙΚΕΤΕΣ ΠΟΥ ΣΩΠΑΙΝΟΥΝ ΟΤΑΝ ΣΤΕΝΕΨΕΙ: κάθε δεύτερη, σε ίσα διαστήματα,
+  // με άγκυρα τη στήλη που επιλέχθηκε ή που δείχνει ο χρήστης· η δική της
+  // ετικέτα δεν κρύβεται ποτέ (`labelledMonths`). Κρίνεται από το πλάτος του
+  // ΓΡΑΦΗΜΑΤΟΣ (container query), όχι της οθόνης.
+  const shown = labelledMonths(n, act ?? selected);
 
   // Δύο διπλανές ετικέτες τιμής σε κοντινό ύψος θα πατούσαν η μία την άλλη:
   // η ψηλότερη ανεβαίνει όσο χρειάζεται.
@@ -111,7 +106,7 @@ export function ColumnChart({
   const headRoom = labels.length ? LABEL_H + 4 + Math.max(0, ...lift.values()) : 0;
 
   const say = (c: ChartColumn) =>
-    `${c.name}: ${series.map((s, k) => `${series.length > 1 ? `${s.name} ` : ''}${format(c.values[k] ?? 0)}`).join(', ')}${marker?.label && columns[marker.index] === c ? `. ${marker.label}` : ''}`;
+    `${c.name}: ${series.map((s, k) => `${series.length > 1 ? `${s.name} ` : ''}${format(c.values[k] ?? 0)}`).join(', ')}${marker?.label && columns[marker.index] === c ? `. ${marker.label}` : ''}${note && columns[note.index] === c ? `, ${note.text}` : ''}`;
 
   const activate = (i: number | null) => { setAct(i); onActive?.(i); };
   const onKey = (e: KeyboardEvent<HTMLElement>, i: number) => {
@@ -176,10 +171,10 @@ export function ColumnChart({
                       style={{ ['--ch-at' as string]: share(peakOf(i)), ['--ch-lift' as string]: `${lift.get(i) ?? 0}px` }}>{lab.text}</span>
                   )}
                 </span>
-                <span className="chc-lab" aria-hidden="true" data-quiet={hush.has(i) ? '' : undefined}>
+                <span className="chc-lab" aria-hidden="true" data-quiet={shown.has(i) ? undefined : ''}>
                   <span className="chc-lab-m">{c.short}</span>
                   {hasSub && <span className="chc-lab-y">{c.sub || '\u00a0'}</span>}
-                  {marker && <span className="chc-dot" data-on={marker.index === i ? '' : undefined} />}
+                  {note?.index === i && <span className="chc-note">{note.text}</span>}
                 </span>
               </>
             );
@@ -243,8 +238,10 @@ const COLUMN_CSS = `
   .chc-bars {
     position: relative; height: var(--ch-h); display: flex; align-items: flex-end; justify-content: center; gap: 2px;
   }
-  .chc-bars > .ch-bar, .chc-bars > .chc-none { width: min(24px, 64%); }
-  .chc-bars[data-pair] > .ch-bar, .chc-bars[data-pair] > .chc-none { width: min(12px, 40%); }
+  /* Η ΡΑΒΔΟΣ ΜΕΓΑΛΩΝΕΙ ΜΕ ΤΗ ΘΕΣΗ ΤΗΣ (αξιολόγηση 14/12/2026): στα 1024–1440
+     οι δώδεκα δυάδες των 12 εικονοστοιχείων χάνονταν σε μια στήλη των 80. */
+  .chc-bars > .ch-bar, .chc-bars > .chc-none { width: clamp(12px, 45%, 40px); }
+  .chc-bars[data-pair] > .ch-bar, .chc-bars[data-pair] > .chc-none { width: clamp(8px, 26%, 28px); }
   .chc-none { display: block; height: 0; }
   .chc[data-has-sel] .chc-col:not([data-sel]):not([data-act]) .ch-bar { opacity: .6; }
   .chc-val {
@@ -262,8 +259,12 @@ const COLUMN_CSS = `
   }
   .chc-col[data-sel] .chc-lab, .chc-col[data-act] .chc-lab { color: var(--text-primary); font-weight: 700; }
   .chc-lab-y { font-weight: 400; color: var(--text-tertiary); }
-  .chc-dot { width: 4px; height: 4px; border-radius: 50%; margin-top: 2px; }
-  .chc-dot[data-on] { background: var(--text-primary); }
+  /* Η σημείωση στοιχίζεται στην αρχή της στήλης και απλώνει δεξιά, πάνω από
+     γραμμή που καμία άλλη στήλη δεν γράφει. */
+  .chc-note {
+    align-self: flex-start; white-space: nowrap; font-size: var(--fs-xs); font-weight: 400;
+    color: var(--text-tertiary); line-height: 1.3;
+  }
   @media (max-width: 620px) { .chc { --ch-h: var(--ch-hn); } }
   @container (max-width: 560px) {
     .chc-plot { column-gap: 2px; }
