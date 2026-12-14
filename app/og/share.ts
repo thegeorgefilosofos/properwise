@@ -23,7 +23,7 @@ import { COMMERCIAL_RENT_CAP_2026 } from '@/lib/documents/rentAdjustment';
 import { TRANSFER_TAX_RATE } from '@/lib/accounting/transfer';
 import { EN_SHARE_CARDS } from './shareEn';
 import { HUBS, hubPath, METHOD_PATH, METHOD_LABEL } from '../thema/hubs';
-import { SYGKRISI_PATH, SYGKRISI_LABEL } from '../siteCatalogCore';
+import { SYGKRISI_PATH, SYGKRISI_LABEL } from '../sygkrisi-excel-myaade/path';
 
 export type ShareCard = {
   /** Οδηγός, υπολογιστής ή σελίδα που μιλά σε ένα κοινό (π.χ. /logistes). */

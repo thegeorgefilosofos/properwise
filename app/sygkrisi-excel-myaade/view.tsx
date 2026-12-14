@@ -40,7 +40,7 @@ import { publicMetadata } from '../publicMetadata';
 import { shareImage } from '../og/share';
 import { Crumbs, Section, TwoCol, FactCard, LinkBox, FaqGrid, type FaqItem } from '../thema/parts';
 import { METHOD_PATH, METHOD_LABEL } from '../thema/hubs';
-import { SYGKRISI_PATH, SYGKRISI_LABEL } from '../siteCatalogCore';
+import { SYGKRISI_PATH, SYGKRISI_LABEL } from './path';
 
 const URL = siteUrl(SYGKRISI_PATH);
 // Κάτω από 52 χαρακτήρες, ώστε να χωρά και το « · PROPERWISE» (TITLE_MAX).
