@@ -163,6 +163,16 @@ for (const d of DEVICES) {
   μεταβλητών είναι κοινός, στο scripts/lib/bench-env.mjs.`)
     process.exit(1)
   }
+  // ══ ΣΤΟ ΤΗΛΕΦΩΝΟ ΚΑΝΕΝΑ ΠΛΩΤΟ ΚΟΥΜΠΙ (απόφαση ιδιοκτήτη 11/12/2026) ══════
+  // Ως τα 768 η Νόα ανοίγει από το «Μενού» της κάτω μπάρας (components/
+  // usePhoneNav.ts): εδώ ελέγχεται ότι το κουμπί ΛΕΙΠΕΙ. Το σύρσιμο, το
+  // κούμπωμα και το κλείσιμο ελέγχονται στο iPad, όπου το κουμπί υπάρχει.
+  if (d.viewport.width <= 768) {
+    await p.waitForTimeout(800)
+    ok('τηλέφωνο: κανένα πλωτό κουμπί Νόας', !(await p.$('.pa-fab-wrap')))
+    await ctx.close()
+    continue
+  }
   await p.waitForSelector('.pa-fab', { timeout: 8000 })
 
   // ── 1. ΤΟ `touch-action` ΤΟΥ ΚΟΥΜΠΙΟΥ ΔΕΝ ΑΦΗΝΕΙ ΤΗ ΣΕΛΙΔΑ ΝΑ ΤΟ ΠΑΡΕΙ ──

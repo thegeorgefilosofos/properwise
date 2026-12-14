@@ -44,6 +44,17 @@ export const MUTATIONS = {
     { add: 'app/dashboard/components/assistant/__mut_noa_tap__.ts', content: "export const auto = (runAction: (a: unknown, k?: boolean) => void, a: unknown) => { setTimeout(() => runAction(a, true), 0) }\n" },
     { file: 'app/dashboard/components/assistant/model.ts', from: "new Set<Action['type']>(['go', 'scan', 'reach'])", to: "new Set<Action['type']>(['go', 'scan', 'reach', 'expense'])" },
   ] },
+  // Στο τηλέφωνο η Νόα δεν αιωρείται (απόφαση ιδιοκτήτη 11/12/2026: «τίποτα πάνω σε
+  // τίποτα, ούτε στην κύλιση»). Πέντε σφάλματα, το καθένα με τη δική του απόδειξη:
+  // το πλωτό κουμπί ξανά στο τηλέφωνο, άλλο όριο τηλεφώνου, λωρίδα 64 πίσω στο
+  // CSS, φαρδύτερη άδεια ζώνη στο e2e και η Νόα έξω από το «Μενού».
+  'noa-phone': { every: [
+    { file: 'app/dashboard/components/PropertyAssistant.tsx', from: '{!open && !overlayOpen && !phoneNav && (', to: '{!open && !overlayOpen && (' },
+    { file: 'components/usePhoneNav.ts', from: "const QUERY = '(max-width: 768px)';", to: "const QUERY = '(max-width: 600px)';" },
+    { file: 'app/globals.css', from: '  :root:has(.bottom-nav) .app-content { padding-bottom: 24px; }\n', to: '  :root:has(.bottom-nav) .app-content { padding-bottom: 24px; }\n  :root:has(.bottom-nav):has(.pa-fab-wrap) .app-main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 64px); }\n' },
+    { file: 'scripts/e2e-noa-cover.mjs', from: 'r.gap > 1)', to: 'r.gap > 65)' },
+    { file: 'app/dashboard/page.tsx', from: 'onClick={()=>{ setSidebarOpen(false); askAssistant(); }}', to: 'onClick={()=>{ setSidebarOpen(false); }}' },
+  ] },
   // Το `.limit(2000)` του προγραμματιστή της ουράς, ξαναφερμένο: ο διακομιστής το κόβει στις 1.000.
   // Το κλειδί του λογιστή σε log: ακριβώς το σφάλμα του guard-mydata-key.
   // Ε2 (24/11/2026), Ε2β (7/12/2026): κάθε κανόνας χωριστά. Το κλειδί σε log, σε αποθήκευση του

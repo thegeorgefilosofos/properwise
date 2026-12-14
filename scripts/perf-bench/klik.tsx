@@ -10,6 +10,9 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { createRoot } from 'react-dom/client';
 import Dashboard from '@/app/dashboard/page';
+// Ο ΠΑΡΟΧΟΣ ΘΕΜΑΤΟΣ ΟΠΩΣ ΣΤΟ app/layout.tsx: χωρίς αυτόν ο πίνακας νόμιζε πάντα
+// φωτεινό θέμα και η εντολή «Αλλαγή θέματος» του ⌘K έγραφε το αντίθετο στο σκούρο.
+import { ThemeProvider } from '@/app/ThemeProvider';
 import Typesetter from '@/components/Typesetter';
 import { ConfirmHost } from '@/components/ConfirmDialog';
 import { theFake } from '../e2e-money/fakeClient';
@@ -100,4 +103,4 @@ theFake.db.storage.from = (() => {
 
 const host = document.createElement('div');
 document.body.appendChild(host);
-createRoot(host).render(<><Typesetter /><Dashboard /><ConfirmHost /></>);
+createRoot(host).render(<ThemeProvider><Typesetter /><Dashboard /><ConfirmHost /></ThemeProvider>);

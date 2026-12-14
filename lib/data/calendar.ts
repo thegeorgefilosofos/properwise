@@ -269,6 +269,24 @@ export async function ofUserInRangeWithError<T = CalendarEventsRow>(
 }
 
 /**
+ * Τα γεγονότα ενός χρήστη μέσα σε εύρος, ταξινομημένα και με όριο: πρώτα τα
+ * πιο κοντινά στο σήμερα (`ascending: false` για τα περασμένα, `true` για τα
+ * επόμενα). Για την αναζήτηση (⌘K) και την κουκκίδα του επιλογέα.
+ */
+export async function ofUserNearWithError<T = CalendarEventsRow>(
+  db: Db, userId: string, from: string, to: string, columns: string,
+  opts: { ascending: boolean; limit: number; status?: 'pending' | 'pendingOrNone' },
+): Promise<ReadResult<T>> {
+  // Το φίλτρο της κατάστασης στον διακομιστή, ΠΡΙΝ από το όριο: αλλιώς οι
+  // κλεισμένες γραμμές γεμίζουν το όριο και μια εκπρόθεσμη μένει απέξω.
+  let q = db.from(TABLE).select(columns)
+    .eq('user_id', userId).gte('event_date', from).lte('event_date', to);
+  if (opts.status === 'pending') q = q.eq('status', 'pending');
+  else if (opts.status === 'pendingOrNone') q = q.or('status.is.null,status.eq.pending');
+  return read<T>(q.order('event_date', { ascending: opts.ascending }).limit(opts.limit));
+}
+
+/**
  * Τα γεγονότα του εύρους ΚΑΙ οι σειρές που ξεκίνησαν πριν από αυτό. Μια
  * μηνιαία σειρά είναι μία γραμμή με την πρώτη ημερομηνία· χωρίς το δεύτερο
  * σκέλος, μια σειρά που άρχισε τον Μάρτιο δεν υπάρχει για καμία υπενθύμιση

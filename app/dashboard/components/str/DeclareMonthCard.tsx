@@ -71,7 +71,7 @@ export default function DeclareMonthCard({ prop, properties, userId }: { prop: P
     // Ληγμένη δήλωση: ο τόνος σε λεπτή ράβδο αριστερά, όπως η ειδοποίηση ΑΜΑ
     // (σχέδιο 5), όχι σε βαμμένη κάρτα.
     <section className="card str-declare" aria-labelledby="str-declare-title"
-      style={{ marginBottom: 20, display: 'grid', gap: T.sp.md, boxShadow: late.length ? 'inset 3px 0 0 var(--negative)' : undefined }}>
+      style={{ display: 'grid', gap: T.sp.md, boxShadow: late.length ? 'inset 3px 0 0 var(--negative)' : undefined }}>
       <h2 id="str-declare-title" style={{ ...TT.h2, margin: 0 }}>Δηλώσεις του μήνα</h2>
 
       {stays == null ? null : m.count === 0 && !m.levy ? (
@@ -106,11 +106,15 @@ export default function DeclareMonthCard({ prop, properties, userId }: { prop: P
 
       <input ref={pickRef} type="file" accept=".csv,text/csv" hidden aria-label="Αρχείο κρατήσεων από Airbnb ή Booking.com"
         onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setFile(f); }} />
-      <div style={{ display: 'flex', gap: T.sp.sm, flexWrap: 'wrap' }}>
+      {/* ΕΝΑ ΚΟΥΜΠΙ ΚΑΙ ΜΙΑ ΓΡΑΜΜΗ ΚΕΙΜΕΝΟΥ (αξιολόγηση PR 746): η εισαγωγή είναι η
+          ενέργεια· η σήμανση και η πύλη ακολουθούν από κάτω, στην ίδια αριστερή άκρη. */}
+      <div style={{ display: 'grid', gap: T.sp.sm, justifyItems: 'start' }}>
         <Btn onClick={() => pickRef.current?.click()}><Upload size={14} aria-hidden="true" />Εισαγωγή CSV Airbnb</Btn>
-        {ids.length > 0 && <Btn variant="ghost" onClick={declared} disabled={busy}><Check size={14} aria-hidden="true" />Σήμανση ως υποβληθείσες</Btn>}
         {(ids.length > 0 || m.levy) && (
-          <Btn variant="ghost" href={portal.url} newTab><ExternalLink size={14} aria-hidden="true" />Άνοιγμα {portal.portal}</Btn>
+          <div className="str-declare-links" style={{ display: 'flex', gap: T.sp.md, flexWrap: 'wrap' }}>
+            {ids.length > 0 && <Btn variant="ghost" onClick={declared} disabled={busy}><Check size={14} aria-hidden="true" />Σήμανση ως υποβληθείσες</Btn>}
+            <Btn variant="ghost" href={portal.url} newTab><ExternalLink size={14} aria-hidden="true" />Άνοιγμα {portal.portal}</Btn>
+          </div>
         )}
       </div>
 

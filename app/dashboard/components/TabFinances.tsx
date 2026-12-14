@@ -236,7 +236,11 @@ export default function TabFinances({
               inbox={<>
                 <InboundInbox propertyId={propertyId} userId={userId} propertyName={propertyName} properties={properties}
                   onFiled={() => setLedgerKey(k => k + 1)} onCount={setEmailN} onAuto={setEmailAuto} />
-                {MydataConnect && <div id="mydata-connect"><MydataConnect key={mydataAsk} userId={userId} onFetched={() => setLedgerKey(k => k + 1)} defaultOpen={mydataAsk > 0} defaultPath={mydataAsk > 0 ? 'self' : undefined} /></div>}
+                {/* ΑΝΟΙΧΤΗ ΦΟΡΜΑ, ΟΧΙ ΚΟΥΜΠΙ ΠΟΥ ΑΝΟΙΓΕΙ ΦΟΡΜΑ (10/12/2026). Οποιος ανοίγει τα
+                    Εισερχόμενα χωρίς συνδεδεμένο myDATA βρίσκει κατευθείαν τα πεδία· το
+                    «Σύνδεση» της κάρτας ήταν ένα πάτημα που δεν ρωτούσε τίποτα. Από τις
+                    Ρυθμίσεις («Μόνος μου») ανοίγει και στη σωστή διαδρομή. */}
+                {MydataConnect && <div id="mydata-connect"><MydataConnect key={mydataAsk} userId={userId} onFetched={() => setLedgerKey(k => k + 1)} defaultOpen defaultPath={mydataAsk > 0 ? 'self' : undefined} /></div>}
                 {MydataInbox && <MydataInbox propertyId={propertyId} userId={userId} properties={properties}
                   onFiled={() => setLedgerKey(k => k + 1)} onCount={setMydataN} />}
                 <BankLinkRow />
