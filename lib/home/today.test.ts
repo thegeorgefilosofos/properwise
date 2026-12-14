@@ -137,6 +137,17 @@ ok('το ενοίκιο που μπήκε την 1η μετρά στο καθα�
 }
 ok('δαπάνη άλλου μήνα δεν μπαίνει',
   monthNet(MN({ rentPeriods: [RENT({ paid: true, paid_date: '2026-12-02' })], ledger: [{ key: 'x', billId: null, expenseId: 'x', date: '2026-11-28', due: null, title: 'Χ', amount: 50, paid: true, category: 'other', group: null, recurring: false, vendor: null }] })) === 620);
+{
+  // Λογαριασμός με ημερομηνία 28/11 που λήγει 15/12. Πληρωμένος, το καθολικό δεν
+  // κρατά λήξη (lib/expenses/ledger.ts: «Μόνο για απλήρωτα»): μετρά στον μήνα της
+  // ημερομηνίας του. Απλήρωτος πρέπει να μετρά ΕΚΕΙ ΤΟ ΙΔΙΟ, αλλιώς το «Πληρώθηκε»
+  // αλλάζει το καθαρό του Δεκεμβρίου.
+  const b = { key: 'b28', billId: 'b28', expenseId: null, date: '2026-11-28', title: 'ΔΕΗ', amount: 84.5, category: 'electricity', group: null, recurring: false, vendor: null };
+  const rent = [RENT({ due_date: '2026-12-01', paid: true, paid_date: '2026-12-01' })];
+  const unpaid = monthNet(MN({ rentPeriods: rent, ledger: [{ ...b, paid: false, due: '2026-12-15' }] }));
+  const paid = monthNet(MN({ rentPeriods: rent, ledger: [{ ...b, paid: true, due: null }] }));
+  ok('λογαριασμός Νοεμβρίου που λήγει τον Δεκέμβριο: ίδιο καθαρό πληρωμένος ή όχι', unpaid === paid && paid === 620);
+}
 ok('μήνας χωρίς καμία κίνηση: κανένα καθαρό, όχι «0,00€»', monthNet(MN({})) === null);
 ok('βραχυχρόνιο χωρίς ιστορικό: μόνο εκροές, κανένα καθαρό',
   monthNet(MN({ shortTerm: true, stays: [], ledger: [{ key: 'b', billId: 'b', expenseId: null, date: '2026-12-10', due: '2026-12-20', title: 'ΔΕΗ', amount: 40, paid: false, category: 'electricity', group: null, recurring: false, vendor: null }] })) === null);
