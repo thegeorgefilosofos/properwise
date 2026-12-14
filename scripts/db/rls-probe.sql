@@ -2358,6 +2358,13 @@ begin
   if cap is null or cap <= (scans[1]) then
     raise exception 'Ο έλεγχος θα ήταν κενός: η ai_plan_limits() δεν έχει trial_scan πάνω από το δωρεάν (%)', cap;
   end if;
+  -- Η ΔΟΚΙΜΗ ΔΕΝ ΥΠΟΣΧΕΤΑΙ ΠΕΡΙΣΣΟΤΕΡΑ ΑΠΟ ΤΟ ΠΑΚΕΤΟ ΤΗΣ (20261214150000): το
+  -- `trial_scan` είναι min(30, scan του βαθμού 2), όπως το TRIAL_SCANS_PER_MONTH
+  -- του lib/billing/aiLimits.ts. Σήμερα 20· η σάρωση cap + 1 (21) κόβεται πιο κάτω.
+  if cap <> least(30, (public.ai_plan_limits()->'scan'->>2)::int) then
+    raise exception 'Το trial_scan (%) δεν είναι min(30, όριο του «Ιδιοκτήτης+» %): η δοκιμή υπόσχεται άλλο από το πακέτο της',
+      cap, public.ai_plan_limits()->'scan'->>2;
+  end if;
   insert into auth.users (id, email) values (t, 'dokimi-sarosi@probe.test');
   insert into public.billing_profiles (user_id, plan, trial_used_at, tester_since, comp_plan, comp_until)
     values (t, 'free', null, null, null, null)
@@ -2460,8 +2467,8 @@ begin
 
   -- 4γ. ΣΥΝΔΡΟΜΗΤΗΣ: ΤΟ ΤΑΒΑΝΙ ΤΟΥ ΠΑΚΕΤΟΥ ΤΟΥ (20261208120000), ΕΚΤΟΣ ΔΕΞΑΜΕΝΗΣ.
   -- Ως τότε `month_limit` ήταν null: καμία σάρωση συνδρομητή δεν κοβόταν ποτέ.
-  -- Από 20261214100000 το ταβάνι του «Ιδιοκτήτης+» είναι το δάπεδο της δοκιμής
-  -- (30): ο μετρητής στήνεται μία κάτω από το ΔΙΚΟ του ταβάνι, όχι της δοκιμής.
+  -- Από 20261214150000 το ταβάνι του «Ιδιοκτήτης+» είναι 20, ίσο με της δοκιμής·
+  -- ο μετρητής στήνεται μία κάτω από το ΔΙΚΟ του ταβάνι, όπως ήταν.
   update public.billing_profiles set plan = 'owner' where user_id = t;
   update public.scan_usage set minute_count = 0, month_count = (public.ai_plan_limits()->'scan'->>2)::int - 1 where user_id = t;
   res := public.bump_scan_usage(100, scans);

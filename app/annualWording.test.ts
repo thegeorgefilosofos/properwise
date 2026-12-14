@@ -46,6 +46,10 @@ const noa = [STABLE_KNOWLEDGE, ...Object.values(KNOWLEDGE_PACKS ?? {})].join('\n
 // `node:crypto` του εμπόρου). Λέει την ετήσια με τα λόγια των Όρων.
 ok('Νόα: «χρεώνει λιγότερους», όχι δώρο', noa.includes('δεν χαρίζει μήνες, χρεώνει λιγότερους'));
 ok('Νόα: η ετήσια ως πολλαπλάσιο του μηνιαίου', noa.includes(`κοστίζει ${ANNUAL_PAID_MONTHS} φορές το μηνιαίο ποσό`));
+// Μόνο για τα πακέτα όπου είναι ακριβές: το «solo» (54,90 € ≠ 11 × 4,99 €) δεν ονομάζεται.
+const annualLine = noa.split('\n').find(l => l.includes('ΕΤΗΣΙΑ ΧΡΕΩΣΗ')) ?? '';
+ok('Νόα: η γραμμή της ετήσιας ονομάζει κάθε πακέτο που πουλιέται', SOLD_PAID_PLANS.every(id => annualLine.includes(`«${PLANS[id].name}»`)));
+ok('Νόα: η γραμμή της ετήσιας δεν ονομάζει το «solo»', !annualLine.includes(`«${PLANS.solo.name}»`));
 
 // ── Κατάστημα του εμπόρου: η γεννήτρια και τα κείμενά της ──────────────────
 const gen = readFileSync('scripts/brand/store.ts', 'utf8');
