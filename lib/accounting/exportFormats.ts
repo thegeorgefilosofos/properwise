@@ -23,6 +23,7 @@
 import { cents } from '@/lib/core/money';
 import { csvCell } from '@/lib/core/csv';
 import { safeFilename } from '@/lib/core/download';
+import type { JournalLine } from './journal';
 
 /** Μία γραμμή του βιβλίου της Λογιστικής (lib/accounting/ledger `LedgerInput`). */
 export interface BookLine {
@@ -147,11 +148,78 @@ function neutral(input: ExportInput): ExportFile {
   return { kind: 'csv', text: '﻿' + lines.join('\r\n'), filename: `${safeFilename(`Κινήσεις ${input.year} ${input.owner}`)}.csv` };
 }
 
+// ── EPSILON NET «FAST IMPORT» ─────────────────────────────────────────────
+// ΠΗΓΗ. Epsilon Net, «Fast Import» (Hyper/Business Λογιστική),
+// https://kb.epsilonnet.gr/ld/wp-content/uploads/2022/10/Fast-Import-Hl.pdf
+// (ανέβηκε 10/2022· το PDF γράφτηκε 01/12/2015, 27 σελίδες). Τι λέει:
+//   · σ. 5, §3.1.2: δέχεται αρχείο Excel, xls ή xlsx·
+//   · σ. 7, §4.1.1-4.1.2: Εγγραφές/Άρθρα, Λογαριασμοί, Συναλλασσόμενοι σε
+//     ΧΩΡΙΣΤΑ φύλλα· κεφαλίδα μόνο η πρώτη γραμμή· υποδιαστολή το κόμμα·
+//   · σ. 8-9, §4.1.3.1: τα πεδία, με υποχρεωτικά και αποδεκτές τιμές·
+//   · σ. 15, §4.2: ο λογιστής αντιστοιχίζει κάθε στήλη σε πεδίο σε οθόνη·
+//   · σ. 22, §7.2: ο «Κωδικός Υποκαταστήματος» αντιστοιχίζεται εκεί σε
+//     υποκατάστημα της εταιρείας.
+// Δεν ορίζει σταθερή σειρά στηλών ούτε όνομα φύλλου. Γι' αυτό οι κεφαλίδες
+// είναι τα ονόματα των πεδίων αυτούσια και η αντιστοίχιση γίνεται ένα προς ένα.
+//
+// ΜΟΝΟ ΤΟ ΦΥΛΛΟ ΤΩΝ ΑΡΘΡΩΝ. Το φύλλο λογαριασμών χρειάζεται μόνο για να
+// ανοίξουν λογαριασμοί αυτόματα (σ. 7) και ζητά «Είδος», «Τύπο» και άλλα που
+// δεν ξέρουμε· των συναλλασσομένων είναι προαιρετικό. Λογαριασμός που λείπει
+// από το σχέδιο της εταιρείας φαίνεται ως σφάλμα στην προεπισκόπηση (σ. 24).
+//
+// ΤΙΜΕΣ ΠΟΥ ΔΕΝ ΕΡΧΟΝΤΑΙ ΑΠΟ ΤΟ ΗΜΕΡΟΛΟΓΙΟ:
+//   · Κύκλωμα 0 = Γενικής (σ. 8)·
+//   · είδος κίνησης 14 = Ταμειακή, το παράδειγμα της σ. 8 για άρθρα Γ
+//     κατηγορίας· κάθε άρθρο μας κινεί το 38 (ταμειακή βάση). Πρέπει να
+//     υπάρχει στην εταιρεία· αλλιώς ο λογιστής αλλάζει τη στήλη·
+//   · υποκατάστημα 0: υποχρεωτικός ακέραιος, αντιστοιχίζεται στη σ. 22.
+// Τα ποσά γράφονται ως κείμενο με κόμμα (σ. 7), ώστε το κόμμα να μη
+// εξαρτάται από τις ρυθμίσεις του υπολογιστή που ανοίγει το αρχείο.
+// Η ημερομηνία ως κείμενο DD/MM/YYYY (σ. 8), όχι αριθμός ημέρας του Excel.
+const EPSILON_HEAD = [
+  'Κύκλωμα Λογιστικής', 'Κωδικός', 'Κωδικός είδους Κίνησης', 'Ημερομηνία', 'Αιτιολογία', 'Παραστατικό',
+  'Κωδικός Υποκαταστήματος', 'Λογαριασμός', 'Χρέωση/Πίστωση Άρθρου Γενικής Λογιστικής',
+  'Ποσό Άρθρου Γενικής Λογιστικής', 'Αιτιολογία Άρθρου Γενικής Λογιστικής',
+];
+const EPSILON_GENERAL = 0;
+const EPSILON_CASH_MOVE = 14;
+const EPSILON_BRANCH = 0;
+
+/** `label`: ό,τι μπαίνει στο όνομα του αρχείου μετά τη χρονιά (π.χ. ο μήνας). */
+export interface JournalExportInput { year: number; label: string; lines: readonly JournalLine[] }
+
+/** Το φύλλο «Εγγραφές / Άρθρα» του Fast Import: μία γραμμή ανά σκέλος, ίδιος «Κωδικός» ανά άρθρο. */
+export function epsilonFastImport(input: JournalExportInput): ExportFile {
+  const head = new Map<number, JournalLine>();
+  for (const l of input.lines) if (!head.has(l.art ?? 0)) head.set(l.art ?? 0, l);
+  const rows: (string | number)[][] = [EPSILON_HEAD];
+  for (const l of input.lines) {
+    const art = l.art ?? 0;
+    const first = head.get(art) ?? l;
+    const credit = l.debit > 0 ? 0 : 1;
+    rows.push([
+      EPSILON_GENERAL, art, EPSILON_CASH_MOVE, csvDate(l.date), first.description, first.doc ?? '',
+      EPSILON_BRANCH, l.code, credit, csvAmount(credit ? l.credit : l.debit), l.description,
+    ]);
+  }
+  return { kind: 'xlsx', sheet: 'Εγγραφές - Άρθρα', rows, filename: `${safeFilename(`Epsilon Fast Import ${input.year} ${input.label}`.trim())}.xlsx` };
+}
+
 // ── Ο ΚΑΤΑΛΟΓΟΣ ───────────────────────────────────────────────────────────
 export const EXPORT_FORMATS: readonly ExportFormat[] = [
   { id: 'pylon_kiniseis', label: 'Pylon (Κινήσεις)', note: 'Εννέα στήλες, ομάδες ΕΣ και ΕΞ, για μία εισαγωγή στο Pylon.', status: 'ready', build: pylon },
   { id: 'neutral_csv', label: 'Excel / CSV για κάθε πρόγραμμα', note: 'Ελληνικά δεκαδικά, UTF-8. Ανοίγει σε κάθε λογιστικό πρόγραμμα.', status: 'ready', build: neutral },
+  // Epsilon: ο κατασκευαστής (`epsilonFastImport`) υπάρχει. Μένει «σύντομα»
+  // ώσπου ο έλεγχος `accountant_export_prefs_format_chk` της βάσης να δεχτεί τη
+  // λέξη 'epsilon' και η εξαγωγή να παίρνει το ημερολόγιο (`buildJournal`)
+  // αντί για κινήσεις. Τότε: note «Εισαγωγή στο Epsilon με Fast Import· τα
+  // πεδία αντιστοιχίζονται ένα προς ένα».
   { id: 'epsilon', label: 'Epsilon Net', status: 'soon' },
+  // SoftOne: ο οδηγός του κατασκευαστή («Import άρθρων λογιστικής από εξωτερικά
+  // προγράμματα», eatlantis-test.softone.gr/eservices/atlantis/3/, 20/02/2017)
+  // περιγράφει εγγραφή στον πίνακα ACCEVENTIMPORT της βάσης του πελάτη (σ. 1)
+  // ή αρχείο GTemp άλλων προγραμμάτων χωρίς γραμμογράφηση (σ. 2). Καμία
+  // εισαγωγή από αρχείο με στήλες, μορφή ημερομηνίας και τιμές ISCREDIT.
   { id: 'softone', label: 'SoftOne', status: 'soon' },
   { id: 'singular', label: 'Singular / Entersoft', status: 'soon' },
 ];
