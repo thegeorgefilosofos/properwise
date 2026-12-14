@@ -6,7 +6,7 @@ import { DISCLOSURE } from '@/lib/legal/disclosure';
 import { subprocessors, ANTHROPIC_CONTRACT, BACKUP_RETENTION_DAYS } from '@/lib/legal/subprocessors';
 import { billingWordsEn } from '@/lib/legal/billingWords';
 import { siteUrl, SITE } from '@/lib/core/site';
-import { BRAND_ABOUT, organizationNode, ORG_REF } from '@/lib/seo/organization';
+import { BRAND_ABOUT, BRAND_ALT_NAMES, organizationNode, ORG_REF } from '@/lib/seo/organization';
 import { breadcrumbJsonLd, HOME_CRUMB_EN } from '@/lib/seo/breadcrumbs';
 import { subprocessorRowEn, TRANSFER_SAFEGUARDS_EN, identityPendingEn } from '@/lib/i18n/en/legal/common';
 import { LEGAL_UI_EN, monthYearEn } from '@/lib/i18n/en/legal/ui';
@@ -28,10 +28,13 @@ import { publicMetadata } from '../../publicMetadata';
 const PATH = '/en/trust';
 const URL = siteUrl(PATH);
 const TITLE = 'About us';
-const DESC = 'Who we are, where data is stored, who can see it and what we never do with it.';
+const DESC = 'Who we are, where property data is stored, who can see it, how it is exported or deleted '
+  + 'and what is never done with it.';
+// Πώς διαβάζεται, μία φορά (ίδιος λόγος με το /trust, skill seo-onoma).
+const BRAND_SPOKEN = `The name is pronounced “proper wise”; in Greek it is written ${BRAND_ALT_NAMES[3]}.`;
 const UPDATED = monthYearEn(POLICY_DATE.slice(0, 7));
 
-export const metadata: Metadata = publicMetadata({ title: `${TITLE} · PROPERWISE`, description: DESC, url: URL, image: shareImage('en-trust') });
+export const metadata: Metadata = publicMetadata({ title: `${TITLE} and where data is kept · PROPERWISE`, description: DESC, url: URL, image: shareImage('en-trust') });
 
 const MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const P = { color: 'var(--text-primary)' } as const;
@@ -113,7 +116,7 @@ export default function TrustPageEn() {
       body: (
         <>
           {/* Πρώτα τι είναι: η ίδια πρόταση με την ελληνική σελίδα (BRAND_ABOUT). */}
-          <p className="lg-p">{BRAND_ABOUT.en}</p>
+          <p className="lg-p">{BRAND_ABOUT.en} {BRAND_SPOKEN}</p>
           <DataTable caption="Operator details" rows={known.map(r => ({ label: r.label, value: r.value as string }))} />
           {pending.length > 0 && (
             <p className="lg-note">

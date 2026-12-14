@@ -31,7 +31,7 @@ export const YIELD_EN = {
 export const YIELD_PAGE_EN = {
   title: (year: number) => `Net rental yield calculator ${year}: after Greek tax and ENFIA`,
   h1: 'Net rental yield: what a Greek property really earns',
-  description: 'Gross and net rental yield on a property in Greece, after income tax, ENFIA and running costs. No sign-up.',
+  description: 'Gross and net rental yield on a property in Greece, after income tax at your own bracket, ENFIA and running costs. With the breakdown. No sign-up.',
   lede: 'Gross yield is the rent over the value. Net yield is what is left after tax, ENFIA (Greece’s annual property tax) and expenses.',
   ctaTitle: 'Comparing more than one property?',
   ctaBody: 'PROPERWISE tracks actual rent, expenses and taxes for every property you own, so the yield you see is the one you got.',

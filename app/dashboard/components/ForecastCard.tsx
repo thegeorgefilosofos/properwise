@@ -88,6 +88,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
   const open = picked ?? wide;
   const setOpen = (f: (o: boolean) => boolean) => setPicked(f(open));
   const bodyId = useId();
+  const stepId = useId();
   const firstWithLines = Math.max(0, months.findIndex(m => m.lines.length > 0 || m.gaps.length > 0));
   const [sel, setSel] = useState<number>(tightest?.index ?? firstWithLines);
   const [table, setTable] = useState(false);
@@ -222,12 +223,13 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
           marker={tightest ? { index: tightest.index, label: F ? F.tightest : 'Ο μήνας με το χαμηλότερο καθαρό' } : undefined}
           // Ο ΠΡΩΤΟΣ ΜΗΝΑΣ ΜΕΤΡΑ ΑΠΟ ΣΗΜΕΡΑ: χωρίς τη σημείωση η κοντή του στήλη
           // διαβαζόταν ως μήνας που λείπουν στοιχεία.
-          note={{ index: 0, text: F ? F.fromToday : 'από σήμερα' }} />
+          note={{ index: 0, text: F ? F.fromToday : 'από σήμερα' }}
+          tapAlt={stepId} />
         <p className="fc-source">{F ? F.source(grDate(todayIso())) : `Πηγή: μισθώσεις, δόσεις, λογαριασμοί και διαμονές · ενημέρωση ${grDate(todayIso())}`}</p>
 
         {/* ═══ Ο ΜΗΝΑΣ ΠΟΥ ΠΑΤΗΘΗΚΕ ═══════════════════════════════════════════ */}
         <div className="fc-detail">
-          <div className="fc-step">
+          <div className="fc-step" id={stepId}>
             <IconBtn label={F ? F.prev : 'Προηγούμενος μήνας'} disabled={sel <= 0} onClick={() => setSel(s => Math.max(0, s - 1))}>
               <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
             </IconBtn>
