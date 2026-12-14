@@ -23,3 +23,9 @@ html, body { margin: 0; overflow: hidden; background: var(--bg-surface); }
 .endt { font-weight: 820; letter-spacing: -0.04em; line-height: 1.02; text-align: center; color: var(--accent); text-wrap: balance; }
 .ends { font-weight: 650; letter-spacing: -0.022em; line-height: 1.15; text-align: center; color: var(--text-primary); }
 .cta { left: 0; white-space: nowrap; border-radius: 999px; background: var(--text-primary); color: var(--bg-surface); font-weight: 720; letter-spacing: -0.02em; line-height: 1; }
+/* v2: τίτλοι κεντραρισμένοι, σταθερή γραμμή βάσης· η δεύτερη γραμμή στο γαλάζιο της μάρκας. */
+.head { text-align: center; font-weight: 760; letter-spacing: -0.03em; line-height: 1.1; text-wrap: balance; }
+.head.big { font-weight: 800; letter-spacing: -0.035em; line-height: 1.06; }
+.demo { text-align: center; color: var(--text-tertiary); font-weight: 560; letter-spacing: 0; line-height: 1; }
+.touch { box-shadow: none; border-width: 2px; background: color-mix(in srgb, var(--text-primary) 16%, transparent); }
+.ripple { border-width: 2px; }

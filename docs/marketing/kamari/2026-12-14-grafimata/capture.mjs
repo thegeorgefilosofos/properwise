@@ -57,10 +57,14 @@ const boxes = { vw: VW, vh: VH, dsf: 4, fps: FPS, seq: {}, still: {} };
   boxes.detail = await r('section.fc .fc-detail');
   const col = (name) => p.locator(`section.fc button[aria-label^="${name}"]`).first();
   const months = await p.locator('section.fc [data-chart] button[aria-label]').count();
-  // Δύο πατήματα: ένας μήνας με υψηλά έσοδα και ένας του καλοκαιριού (θέσεις 3 και 7 του δωδεκαμήνου).
+  // Δύο πατήματα, σε ζυγές θέσεις του δωδεκαμήνου (6 και 2). ΓΙΑΤΙ ΖΥΓΕΣ: οι ετικέτες μηνών γράφονται ανά δύο με άγκυρα
+  // τον επιλεγμένο (labelledMonths). Με μονό μήνα φαίνεται και ο δωδέκατος, του οποίου η στήλη βγαίνει 20 px έξω από την
+  // κάρτα και κόβεται («Νο…»): σφάλμα της εφαρμογής, όχι του κάδρου. Το globals.css:3108 δίνει min-width 44px σε κάθε
+  // button του .app-content και νικά το `.chc-col { min-width: 0 }` (ColumnChart.tsx:252-254)· στα 390 px οι 12 στήλες
+  // έχουν θέση 23,8 px αλλά κουμπί 44 px και η κάρτα (.fc, overflow hidden, ForecastCard.tsx:316) κόβει την τελευταία.
   const names = await p.evaluate(() => [...document.querySelectorAll('section.fc [data-chart] button[aria-label]')].map((e) => e.getAttribute('aria-label').split(':')[0]));
   boxes.taps = [];
-  for (const [i, nm] of [[7, 'b-tapA'], [3, 'b-tapB']]) {
+  for (const [i, nm] of [[6, 'b-tapA'], [2, 'b-tapB']]) {
     boxes.taps.push(await S.box(col(names[i])));
     boxes.seq[nm] = await S.seq(nm, 600, async () => { await col(names[i]).click(); await p.waitForTimeout(30); await S.neutral(); });
     await S.neutral(); boxes.seq[nm][boxes.seq[nm].length - 1] = await S.shot(nm + '-end');
@@ -72,7 +76,7 @@ const boxes = { vw: VW, vh: VH, dsf: 4, fps: FPS, seq: {}, still: {} };
     detail: document.querySelector('section.fc .fc-detail').innerText.split('\n').filter(Boolean).slice(0, 12),
   }));
   boxes.facts.months = months;
-  boxes.facts.tapped = [names[7], names[3]];
+  boxes.facts.tapped = [names[6], names[2]];
   await S.close();
 }
 
