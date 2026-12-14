@@ -26,7 +26,7 @@ let pass = 0, fail = 0;
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n); } };
 
 /** Το ορατό κείμενο, χωρίς τα <script> του σχήματος. */
-const visible = (html: string) => html.replace(/<script[\s\S]*?<\/script>/gi, ' ').split(/<[^>]+>/).join(' ')
+const visible = (html: string) => html.replace(/<script\b[\s\S]*?<\/script\b[^>]*>/gi, ' ').split(/<[^>]+>/).join(' ')
   .replace(/&#x27;|&#39;/g, '\'').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/ /g, ' ');
 
 async function main() {
