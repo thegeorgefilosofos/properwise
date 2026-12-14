@@ -1025,8 +1025,8 @@ export default function Dashboard() {
           // έχει κρίνει ότι δεν τον αφορά.
           onNavigate={(tab)=>{ if (navVisible(tab)) setNav(tab); }}
           canNavigate={navVisible}
-          // Ο δωρεάν «Ιδιοκτήτης» δεν έχει τη Νόα· η δοκιμή την έχει (ανεβάζει
-          // το επίπεδο στο «Ιδιοκτήτης+»), γι' αυτό κρίνει το ενεργό πακέτο.
+          // Κρίνει το ενεργό πακέτο. Από 14.12.2026 και ο δωρεάν «Ιδιοκτήτης»
+          // έχει τη Νόα (FREE_QUESTIONS_PER_MONTH)· το κλείδωμα μένει για πακέτο με μηδέν.
           assistantLocked={!hasAssistant(effPlan)}
           planBrief={planBriefing(effPlan, plan, trial.active ? trial.daysLeft : undefined, activeComp(ent)?.plan ?? null)}
           onScan={openScan}

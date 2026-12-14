@@ -7,7 +7,7 @@
 // Εδώ μπαίνει μόνο ό,τι είναι ασφαλές για τον browser.
 // ═══════════════════════════════════════════════════════════════════════════
 import { TRIAL_DAYS } from '@/lib/billing/plans';
-import { TRIAL_SCANS_PER_MONTH, TRIAL_LIMITS } from '@/lib/billing/aiLimits';
+import { TRIAL_SCANS_PER_MONTH, TRIAL_LIMITS, aiLimitsFor } from '@/lib/billing/aiLimits';
 import { ASSISTANT_NAME_EN as NOA, AI_DISCLOSURE_EN } from '@/lib/i18n/en/noa';
 import { PLAN_COPY_EN } from './plans';
 
@@ -41,7 +41,7 @@ export const PARTS_EN = {
       { t: 'Takes you where you need to go', d: 'Opens the screen for the next step.' },
     ],
     cta: `Try ${NOA}`,
-    noSub: `“${name('free')}” without ${NOA} needs no subscription.`,
+    noSub: `“${name('free')}” needs no subscription and includes ${aiLimitsFor('free').perMonth} questions to ${NOA} a month.`,
     stage: `Example questions for ${NOA}`,
     sub: 'For your properties',
     asks: [
