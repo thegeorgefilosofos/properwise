@@ -432,11 +432,11 @@ export const ACCOUNTANT_EN = {
   formatSaved: 'Saved. Your clients will get this format.',
   clientFiles: 'Client files',
   yourSoftware: 'Your software',
-  formatNote: (soon: string) => `Each of your clients downloads their transactions in this format, in Greek. Coming soon: ${soon}.`,
-  formatLabel: { pylon_kiniseis: 'Pylon (Transactions)', neutral_csv: 'Excel / CSV for any software' } as Record<string, string>,
+  formatNote: 'Each of your clients downloads their transactions in this format, in Greek.',
+  formatLabel: { pylon_kiniseis: 'Pylon (Transactions)', neutral_csv: 'Generic CSV' } as Record<string, string>,
   formatHint: {
     pylon_kiniseis: 'Nine columns, income and expense groups, for one import into Pylon.',
-    neutral_csv: 'Greek decimals, UTF-8. Opens in any accounting software.',
+    neutral_csv: 'Nine columns separated by «;», Greek decimals, UTF-8.',
   } as Record<string, string>,
 };
 
