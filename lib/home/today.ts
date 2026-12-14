@@ -132,7 +132,7 @@ export function monthNet(input: MonthNetInput): number | null {
   // (lib/expenses/ledger.ts), οπότε ο απλήρωτος λογαριασμός προηγούμενου μήνα που
   // λήγει τώρα μένει στον μήνα του. Αλλιώς το «Πληρώθηκε» θα τον έβγαζε από εδώ.
   const ledger = (input.ledger ?? []).filter(e => !(e.date.slice(0, 10) < start && !e.paid && e.due && e.due.slice(0, 7) === ym)).map(e => (e.date.slice(0, 7) === ym
-    ? { ...e, paid: false, due: e.due && e.due.slice(0, 7) !== ym ? e.due : fromStart(e.due ?? e.date) }
+    ? { ...e, paid: false, due: e.due && e.due.slice(0, 7) === ym ? e.due : fromStart(e.date) }
     : e));
   // Η δόση ΕΝΦΙΑ που σημειώθηκε πληρωμένη μένει χρέωση του μήνα της.
   const enfia = input.enfia ? { ...input.enfia, closedRefs: new Set<string>() } : input.enfia;

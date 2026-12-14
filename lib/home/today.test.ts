@@ -148,6 +148,14 @@ ok('δαπάνη άλλου μήνα δεν μπαίνει',
   const paid = monthNet(MN({ rentPeriods: rent, ledger: [{ ...b, paid: true, due: null }] }));
   ok('λογαριασμός Νοεμβρίου που λήγει τον Δεκέμβριο: ίδιο καθαρό πληρωμένος ή όχι', unpaid === paid && paid === 620);
 }
+{
+  // Ο καθρέφτης: ημερομηνία 28/12, λήξη 15/01. Μετρά στον Δεκέμβριο και στις δύο καταστάσεις.
+  const b = { key: 'b1228', billId: 'b1228', expenseId: null, date: '2026-12-28', title: 'ΔΕΗ', amount: 84.5, category: 'electricity', group: null, recurring: false, vendor: null };
+  const rent = [RENT({ due_date: '2026-12-01', paid: true, paid_date: '2026-12-01' })];
+  const unpaid = monthNet(MN({ rentPeriods: rent, ledger: [{ ...b, paid: false, due: '2027-01-15' }] }));
+  const paid = monthNet(MN({ rentPeriods: rent, ledger: [{ ...b, paid: true, due: null }] }));
+  ok('λογαριασμός Δεκεμβρίου που λήγει τον Ιανουάριο: μετρά στον Δεκέμβριο, πληρωμένος ή όχι', unpaid === paid && paid === 535.5);
+}
 ok('μήνας χωρίς καμία κίνηση: κανένα καθαρό, όχι «0,00€»', monthNet(MN({})) === null);
 ok('βραχυχρόνιο χωρίς ιστορικό: μόνο εκροές, κανένα καθαρό',
   monthNet(MN({ shortTerm: true, stays: [], ledger: [{ key: 'b', billId: 'b', expenseId: null, date: '2026-12-10', due: '2026-12-20', title: 'ΔΕΗ', amount: 40, paid: false, category: 'electricity', group: null, recurring: false, vendor: null }] })) === null);
