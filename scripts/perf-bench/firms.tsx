@@ -16,7 +16,7 @@ import FirmPage from '@/app/accountant/workspace/FirmView';
 import AccountantWorkspace from '@/app/accountant/workspace/page';
 import AccountantPortal from '@/app/accountant/[token]/page';
 import FirmEntry, { type EntryKind } from '@/app/accountant/workspace/FirmEntry';
-import { FirmAccess, FirmDaySummary } from '@/app/dashboard/components/FirmAccess';
+import { FirmAccess, FirmDaySummary, AccountantChoice } from '@/app/dashboard/components/FirmAccess';
 import { SetList } from '@/app/dashboard/components/SettingsKit';
 import { AccountantAccess } from '@/app/dashboard/components/TabSettings';
 import { Card } from '@/components/Theme';
@@ -353,7 +353,7 @@ export const FIRM_VIEWS: Record<string, () => React.ReactElement> = {
   firmClientGone: () => <ClientByOwner />,
   firmClient: () => <ClientByOwner />,
   firmClientSecondStep: () => <ClientByOwner />,
-  firmOwnerLink: () => <Card><SetList><AccountantAccess userId="u1" /><FirmAccess /></SetList></Card>,
+  firmOwnerLink: () => <Card><SetList><AccountantChoice see={<AccountantAccess userId="u1" embedded />} /></SetList></Card>,
   firmOwner: () => (
     <div style={{ display: 'grid', gap: 16 }}>
       <Card><SetList><FirmAccess /></SetList></Card>
