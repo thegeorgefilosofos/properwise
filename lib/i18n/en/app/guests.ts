@@ -365,7 +365,7 @@ export const GUESTS_EN = {
   stepOpenAirbnb: 'Open Airbnb and go to the listing’s calendar.',
   stepOpenBooking: 'Open the Booking.com Extranet and go to the property’s calendar.',
   stepOpenOther: 'Open the property’s calendar on your platform.',
-  stepCopyLink: 'In the calendar settings, find the option to connect another calendar. Copy the export link, which ends in .ics.',
+  stepCopyLink: 'In the calendar settings, find the option to connect another calendar. Copy the export (iCal) link.',
   stepPasteHere: 'Paste it below and tap “Connect”.',
   calendarLink: 'Calendar link',
   connect: 'Connect',

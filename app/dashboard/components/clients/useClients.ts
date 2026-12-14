@@ -35,7 +35,7 @@ import { parseICal, guessChannel, icalToStayDrafts, stayKey, type ICalEvent } fr
 import { useLoad, type LoadTurn } from '@/app/hooks/useLoad'
 import {
   type Client, type Stay, type Note, type PropRow, type InvItem, type ClientDoc, type IcalFeed,
-  type Checkin, todayStr, isRecord, type FormState, emptyForm, type StayForm, emptyStay,
+  type Checkin, todayStr, isRecord, type FormState, emptyForm, type StayForm, emptyStay, icalPreselect,
 } from './model'
 import { useAppEn } from '@/lib/i18n/appEn'
 
@@ -650,7 +650,7 @@ export function useClients({ userId }: ClientsProps) {
   const openIcal = (propertyId?: string) => {
     setIcalText(''); setIcalUrl(''); setIcalEvents(null); setIcalMsg(null);
     setIcalChannel('airbnb'); setIcalIncludeBlocked(false);
-    setIcalPropertyId(props.find(p => p.id === propertyId)?.id || props[0]?.id || '');
+    setIcalPropertyId(icalPreselect(props, propertyId));
     setIcalOpen(true);
   };
   // Χειροκίνητη ανάλυση επικολλημένου .ics (τοπικά, χωρίς δίκτυο).
