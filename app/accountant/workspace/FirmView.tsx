@@ -181,7 +181,7 @@ export default function FirmView() {
 
   return (
     <div className="po-floor" style={{ background: 'var(--bg-base)', minHeight: '100vh', paddingBottom: 72 }}>
-      <PortalBar back={{ href: PORTAL_HOME, label: A ? A.backToClients : 'Πελάτες' }} firmOnly={firm?.firmOnly} />
+      <PortalBar back={{ href: PORTAL_HOME, label: A ? A.backToClients : 'Πελάτες' }} firmOnly={firm?.firmOnly} firmName={firm?.name ?? undefined} />
       <main style={wrap}>
         {failed ? (
           <Card style={{ marginTop: T.sp.xl }}>

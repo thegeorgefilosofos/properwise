@@ -822,7 +822,7 @@ export default function Dashboard() {
                   πίνακας του δίνει, όποια κι αν είναι η κατάσταση του επιλεγμένου.
                   Κάτω από αυτό: λουκέτο στη σύγκριση, με το πακέτο που την ανοίγει. */}
               {navSafe==='portfolio' && (hasFeature(ent,'portfolio')
-                ? <PortfolioTab properties={properties} userId={user.id} onSelectProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setSelected(p); setNav('overview'); } }}/>
+                ? <PortfolioTab properties={properties} userId={user.id} onSelectProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setSelected(p); setNav('overview'); } }} onChangeStatus={(id, k)=>updateStatus(k, id)}/>
                 : isTabAllowed(ent,'comparison')
                   ? <div>
                       <SecHdr label={E ? E.compare.title : 'Σύγκριση ακινήτων'}/>

@@ -75,8 +75,10 @@ export interface PropertyPricingProps {
   locale?: Locale;
   /** «2 μήνες λιγότερο», από το billingWords (`ANNUAL_PILL`). */
   annualPill: string;
-  /** Τι χρεώνεται σήμερα (`BASE_ONLY_CHARGE` του billingWords). */
-  baseOnly: string;
+  /** Η γραμμή κάτω από τον υπολογιστή, από το billingWords: χωρίς ανοιχτό ταμείο
+   *  η ειδοποίηση του τιμοκαταλόγου· με ανοιχτό ταμείο το `BASE_ONLY_CHARGE`, μόνο
+   *  όταν λέγεται τιμή ανά ακίνητο (`PER_PROPERTY_BILLING_LIVE`)· αλλιώς `null`. */
+  chargeNote: string | null;
   /** Η περιγραφή της δωρεάν κάρτας: η δική της ταμπέλα ξαναλέει την τιμή («Χωρίς συνδρομή»). */
   freeDesc: string;
   /** Οι μηνιαίες ερωτήσεις του «Ιδιοκτήτης+» (aiLimits, στον διακομιστή). */
@@ -88,7 +90,7 @@ export interface PropertyPricingProps {
 
 export interface PlanWords { name: string; tagline: string; features: readonly string[] }
 
-export default function PropertyPricing({ locale = 'el', annualPill, baseOnly, noaOwner, copy, freeDesc }: PropertyPricingProps) {
+export default function PropertyPricing({ locale = 'el', annualPill, chargeNote, noaOwner, copy, freeDesc }: PropertyPricingProps) {
   const L = WORDS[locale], F = fmtFor(locale);
   const [cycle, setCycle] = useState<BillingCycle>('annual');
   const [count, setCount] = useState(3);
@@ -119,8 +121,9 @@ export default function PropertyPricing({ locale = 'el', annualPill, baseOnly, n
   // αν είναι η φθηνότερη επιλογή. Ό,τι ξεπερνά το όριο του πακέτου φεύγει.
   const prices = all.filter(p => p.value !== null && (count > PLANS[p.id].includedProperties || p.id === best));
   const clamp = (n: number) => Math.min(MAX_COUNT, Math.max(1, Math.round(n) || 1));
-  // Ο κανόνας ανά ακίνητο και το «σήμερα μόνο η βάση» λέγονται μόνο όταν η
-  // χρέωση ανά ακίνητο ανοίξει (`PER_PROPERTY_BILLING_LIVE`).
+  // Ο κανόνας ανά ακίνητο λέγεται μόνο όταν η χρέωση ανά ακίνητο ανοίξει
+  // (`PER_PROPERTY_BILLING_LIVE`). Το «σήμερα μόνο η βάση» το κρίνει ο διακομιστής
+  // στο `chargeNote`, με τον ίδιο διακόπτη και το `live` του ταμείου.
   const rule = PER_PROPERTY_BILLING_LIVE && L.rule(SELLING.map(id => L.rulePart(F.fe(PLANS[id].extraPropertyMonthly), name(id))).join(', '));
 
   return (
@@ -200,7 +203,7 @@ export default function PropertyPricing({ locale = 'el', annualPill, baseOnly, n
             </li>
           ))}
         </ul>
-        {PER_PROPERTY_BILLING_LIVE && <p className="pp-base-only">{baseOnly}</p>}
+        {chargeNote && <p className="pp-base-only">{chargeNote}</p>}
       </section>
     </>
   );
