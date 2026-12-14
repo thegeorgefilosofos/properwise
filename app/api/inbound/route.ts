@@ -31,8 +31,9 @@ import { createServiceClient, serviceClientError, SERVICE_CLIENT_LOG } from '@/l
 import { verifySignature, SECRET_ENV } from '@/lib/inbound/signature';
 import { readReceivedEvent } from '@/lib/inbound/event';
 import { tokenFromRecipients, INBOUND_DOMAIN, DOMAIN_ENV } from '@/lib/inbound/address';
-import { fetchBody, KEY_ENV } from '@/lib/inbound/fetchBody';
-import { supportRecipientKind, senderAddress, isAutomatedSender } from '@/lib/inbound/support';
+import { fetchBody, KEY_ENV, SUPPORT_HEADERS_TIMEOUT_MS } from '@/lib/inbound/fetchBody';
+import { supportRecipientKind, senderAddress } from '@/lib/inbound/support';
+import { automatedSignal, supportDisposition, type AutomatedSignal } from '@/lib/inbound/automated';
 import { handleReplyAck, ackLangOf } from '@/lib/inbound/replyAck';
 import { supportPriority, forwardSubject } from '@/lib/inbound/priority';
 import { forwardOne, type ClaimedRow } from '@/lib/support/forwarder';
@@ -128,15 +129,23 @@ export async function POST(request: Request) {
     if (rankError) log('το επίπεδο του αποστολέα δεν διαβάστηκε:', rankError.message);
     const priority = supportPriority(typeof rankData === 'number' ? rankData : 0);
 
+    // ΜΑΖΙΚΟ Ή ΑΥΤΟΜΑΤΟ ΜΗΝΥΜΑ (lib/inbound/automated.ts). Το είδος ΔΕΝ αλλάζει
+    // (από αυτό κρίνει το trigger support_inbox_owner). Με ισχυρό σήμα στο support@
+    // η γραμμή γίνεται `skipped` με λόγο στο `forward_error`· privacy@ και
+    // security@ προωθούνται πάντα. Κάθε σήμα κόβει την αυτόματη επιβεβαίωση.
+    // Ο αποστολέας κρίνεται εδώ, χωρίς δίκτυο· οι κεφαλίδες ΜΕΤΑ την εγγραφή.
+    let signal: AutomatedSignal | null = automatedSignal({ from: event.from, headers: null });
+    let disposition = supportDisposition(kind ?? 'support', signal);
+
     // ΠΡΩΤΑ Η ΓΡΑΜΜΗ, ΜΕ ΤΟ ΑΚΡΙΒΕΣ ΣΩΜΑ ΠΟΥ ΘΑ ΣΤΑΛΕΙ. Αν δεν γραφτεί, 5xx: ο
     // πάροχος ξαναστέλνει το γεγονός και το μήνυμα δεν χάνεται σιωπηλά.
-    const automated = isAutomatedSender(event.from);
     const { error: inboxError } = await db.from('support_inbox').upsert({
       provider_id: event.emailId, from_email: sender, subject: event.subject,
-      kind: kind ?? 'support', plan_rank: priority.rank,
+      kind: disposition.kind, plan_rank: priority.rank,
       priority_claimed: priority.claimed, sender_verified: false,
       forward_subject: forwardSubject(event.subject, priority), reply_to: event.from,
-      forward_state: automated ? 'skipped' : 'pending',
+      forward_state: disposition.forward ? 'pending' : 'skipped',
+      forward_error: disposition.skipReason,
     }, { onConflict: 'provider_id', ignoreDuplicates: true });
     if (inboxError) {
       log('η καταγραφή στο support_inbox απέτυχε:', codeOf(inboxError));
@@ -144,9 +153,33 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'write_failed' }, { status: 500 });
     }
 
+    // ΟΙ ΚΕΦΑΛΙΔΕΣ, ΜΕ ΓΡΑΜΜΗ ΗΔΗ ΓΡΑΜΜΕΝΗ. Ως 3″· αν δεν έρθουν, κρίνει μόνο ο
+    // αποστολέας: η αποτυχία προωθεί, δεν κρύβει αίτημα ανθρώπου.
+    if (!signal) {
+      const fetched = await fetchBody(event.emailId, process.env[KEY_ENV], fetch, SUPPORT_HEADERS_TIMEOUT_MS);
+      if (fetched.ok) {
+        signal = automatedSignal({ from: event.from, headers: fetched.body.headers ?? null });
+        disposition = supportDisposition(kind ?? 'support', signal);
+      } else {
+        log('οι κεφαλίδες δεν ήρθαν, κρίνει μόνο ο αποστολέας:', fetched.reason);
+      }
+      if (!disposition.forward) {
+        // Μόνο γραμμή που ακόμη περιμένει και δεν τη δέσμευσε το cron.
+        const { error: skipError } = await db.from('support_inbox')
+          .update({ forward_state: 'skipped', forward_error: disposition.skipReason })
+          .eq('provider_id', event.emailId).eq('forward_state', 'pending').is('forward_claimed_at', null);
+        if (skipError) {
+          // Η γραμμή μένει pending και θα την προωθήσει το cron: λάθος προς τον άνθρωπο.
+          log('η σημείωση του αυτόματου μηνύματος απέτυχε:', codeOf(skipError));
+          void reportRoute('api/inbound', 'support skip mark failed', { status: 200, code: codeOf(skipError) });
+        }
+      }
+    }
+    if (signal) log(`αυτόματο μήνυμα (${signal}): ${disposition.forward ? 'προωθείται' : 'χωρίς προώθηση'}, χωρίς απάντηση`);
+
     // ΜΙΑ ΠΡΟΣΠΑΘΕΙΑ ΤΩΡΑ, ΑΝ Η ΓΡΑΜΜΗ ΕΙΝΑΙ ΔΙΚΗ ΜΑΣ. Ο,τι δεν φύγει το
     // ξαναπιάνει το cron (app/api/support/forward) κάθε 10 λεπτά, ως 7 ημέρες.
-    if (!automated) {
+    if (disposition.forward) {
       const { data: claimed, error: claimError } = await db.rpc('support_forward_claim', { p_limit: 1, p_provider_id: event.emailId });
       if (claimError) {
         log('η δέσμευση της προώθησης απέτυχε:', codeOf(claimError));
@@ -171,6 +204,7 @@ export async function POST(request: Request) {
       }
     }
     if (priority.claimed) log(`πιθανή προτεραιότητα, μη επαληθευμένη (${priority.plan})`);
+    if (!disposition.ack) return NextResponse.json({ ok: true, stored: true, automated: true, skipped: !disposition.forward });
 
     // Δημόσια διεύθυνσή μας (το `kind` είναι εδώ βέβαιο): αυτόματη επιβεβαίωση,
     // που φεύγει ΑΠΟ την ίδια διεύθυνση που γράφτηκε (support/privacy/security).

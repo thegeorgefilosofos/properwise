@@ -30,6 +30,8 @@ import { createRequire } from 'node:module';
 import { PLANS, PLAN_ORDER, type PlanId } from '../../lib/billing/plans';
 import { aiLimitsFor } from '../../lib/billing/aiLimits';
 import { fe, grUpper } from '../../lib/core/format';
+import { ANNUAL_PAID_MONTHS } from '../../lib/billing/pricing';
+import { ANNUAL_PILL } from '../../lib/legal/billingWords';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright-core');
@@ -108,7 +110,7 @@ const TS = { eyebrow: 22, micro: 24, body: 30, sub: 36, h2: 56, kpi: 92, hero: 1
 // Με τις ίδιες εικόνες και στα δύο, ο αγοραστής έβλεπε δύο πανομοιότυπες
 // μικρογραφίες και έπρεπε να διαβάσει το όνομα για να καταλάβει ποια είναι
 // ποια. Η ετήσια παίρνει τρία σημάδια που η μηνιαία δεν έχει: γαλάζια λωρίδα
-// στην κορυφή, πιο ζεστό φως από πάνω και το «μήνες δωρεάν» σε καψούλα. Το
+// στην κορυφή, πιο ζεστό φως από πάνω και το «μήνες λιγότερο» σε καψούλα. Το
 // πλαίσιο (κεφαλίδα, γραμμή, υπογραφή) μένει το ίδιο: είναι η ίδια μάρκα.
 // ═══════════════════════════════════════════════════════════════════════════
 const shell = (w: number, h: number, body: string, yearly = false) => `<!doctype html><html lang="el"><meta charset="utf-8"><style>
@@ -186,15 +188,22 @@ const shots: Shot[] = [];
 
 /** Τα λεφτά της ετήσιας, από την ίδια πηγή με τις τιμές. */
 const round2 = (n: number) => Math.round(n * 100) / 100;
+// «ΛΙΓΟΤΕΡΟ», ΠΟΤΕ «ΔΩΡΕΑΝ» (ανάθεση ιδιοκτήτη 14/12/2026). Οι εικόνες έγραφαν
+// «2 μήνες δωρεάν» ενώ η αρχική, το /paketa και η κάρτα πακέτου λένε «2 μήνες
+// λιγότερο» (ANNUAL_PILL). Η ετήσια δεν χαρίζει μήνες· χρεώνει ANNUAL_PAID_MONTHS
+// μηνιαία ποσά. Η φράση μπαίνει ΜΟΝΟ όταν είναι ακριβής στο λεπτό: ετήσια ίση
+// με ANNUAL_PAID_MONTHS × μηνιαία. Αλλιώς (π.χ. «solo», 54,90 € αντί για
+// 11 × 4,99 €) λέγεται μόνο το ποσό που κερδίζεις.
 const yearMath = (id: PlanId) => {
   const p = PLANS[id];
-  const freeMonths = 12 - Math.round(p.priceAnnual / p.priceMonthly);
+  const save = round2(p.priceMonthly * 12 - p.priceAnnual);
+  const exact = round2(p.priceMonthly * ANNUAL_PAID_MONTHS) === round2(p.priceAnnual);
   return {
-    freeMonths,
-    freeLabel: `${freeMonths} ${freeMonths === 1 ? 'μήνας' : 'μήνες'} δωρεάν`,
+    exact,
+    freeLabel: exact ? ANNUAL_PILL(12 - ANNUAL_PAID_MONTHS) : `κερδίζεις ${price(save)}`,
     perMonth: round2(p.priceAnnual / 12),
     twelve: round2(p.priceMonthly * 12),
-    save: round2(p.priceMonthly * 12 - p.priceAnnual),
+    save,
   };
 };
 const CYCLES = [
@@ -370,7 +379,7 @@ function descriptionFor(id: PlanId, yearly: boolean): string {
   const intro = prev ? `Όλα όσα έχει το πακέτο «${prev.name}». Επιπλέον:` : 'Περιλαμβάνει:';
   const money = yearly
     ? [
-        `Ετήσια συνδρομή: ${price(p.priceAnnual)} τον χρόνο, με ΦΠΑ. Βγαίνει ${price(y.perMonth)} τον μήνα αντί για ${price(p.priceMonthly)}: κερδίζεις ${price(y.save)} τον χρόνο (${y.freeLabel}).`,
+        `Ετήσια συνδρομή: ${price(p.priceAnnual)} τον χρόνο, με ΦΠΑ. Βγαίνει ${price(y.perMonth)} τον μήνα αντί για ${price(p.priceMonthly)}: κερδίζεις ${price(y.save)} τον χρόνο${y.exact ? ` (${y.freeLabel})` : ''}.`,
         'Μία χρέωση τον χρόνο. Ακυρώνεις όποτε θέλεις και η πρόσβαση μένει ως το τέλος της χρονιάς που πλήρωσες.',
       ]
     : [

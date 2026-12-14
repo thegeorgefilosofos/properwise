@@ -30,6 +30,8 @@ const { scansExhaustedMessage } = words as unknown as {
   scansExhaustedMessage: (plan: PlanId | string, canBuy: boolean, limit?: number) => string
 }
 import { PLANS, PLAN_ORDER, SOLD_PLANS, type PlanId } from './plans'
+import { EU_STANDARD_VAT } from './vatRates'
+import { TRIAL_PLAN } from './entitlements'
 
 // Ο δοκιμαστής στο ακριβότερο πληρωμένο πακέτο: εκεί φαίνεται μόνο το δικό του ταβάνι.
 const TESTER_LIMITS = effectiveAiLimits('office', true, true)
@@ -201,21 +203,75 @@ const FREE_USERS_TARGET = 10
   // ΑΠΟΦΑΣΗ ΙΔΙΟΚΤΗΤΗ 14/12/2026: ο κανόνας του 20% και στις σαρώσεις. Με
   // SCAN_SHARE = 1 το χειρότερο σχήμα μπορούσε να φάει ΟΛΗ τη συνδρομή. Οι
   // αριθμοί υπολογισμένοι με το χέρι (0,2 × τιμή × 1,05 / 0,04):
-  //   solo   4,99 → 26,19 → 30 περνά το 5%, άρα 20 → δάπεδο της δοκιμής 30
-  //   owner  4,99 → 26,19 → το ίδιο, 30
+  //   solo   4,99 → 26,19 → 30 περνά το 5%, άρα 20 (χωρίς δάπεδο από 14/12/2026)
+  //   owner  4,99 → 26,19 → το ίδιο, 20 (ταβάνι κόστους, πιο κάτω)
   //   agency 29,90 → 156,98 → 150 (≤ 164,8)
   //   office 79,90 → 419,48 → 400 (≤ 440,4)
   ok('ο ίδιος κανόνας 20% με τις ερωτήσεις', SCAN_SHARE === AI_SHARE)
-  ok('σαρώσεις: 5 στο δωρεάν, 30, 30, 150, 400 στα πληρωμένα',
-    JSON.stringify(scanLimitsByRank()) === JSON.stringify([5, 30, 30, 150, 400]))
+  ok('σαρώσεις: 5 στο δωρεάν, 20, 20, 150, 400 στα πληρωμένα',
+    JSON.stringify(scanLimitsByRank()) === JSON.stringify([5, 20, 20, 150, 400]))
+  // Η ΚΛΙΜΑΚΑ ΔΕΝ ΑΝΤΙΣΤΡΕΦΕΤΑΙ ΚΑΤΑ ΒΑΘΜΟ (14/12/2026): με το δάπεδο το «solo»
+  // είχε 30 και το «Ιδιοκτήτης+» 20.
+  ok('σαρώσεις: μονότονες κατά βαθμό', scanLimitsByRank().every((n, i, a) => i === 0 || n >= a[i - 1]))
+  // Η ΔΟΚΙΜΗ ΔΕΝ ΥΠΟΣΧΕΤΑΙ ΠΕΡΙΣΣΟΤΕΡΑ ΑΠΟ ΤΟ ΠΑΚΕΤΟ ΠΟΥ ΔΟΚΙΜΑΖΕΙ.
+  ok('δοκιμή: σαρώσεις = min(30, πακέτο της δοκιμής)',
+    TRIAL_SCANS_PER_MONTH === Math.min(30, SCAN_LIMITS[TRIAL_PLAN]) && TRIAL_SCANS_PER_MONTH <= SCAN_LIMITS[TRIAL_PLAN])
   for (const id of PLAN_ORDER.filter(p => p !== 'free')) {
     const cap = SCAN_LIMITS[id]
     ok(`«${id}»: η σάρωση έχει μηνιαίο ταβάνι`, Number.isInteger(cap) && cap > 0)
+    // Ο ΣΥΝΔΡΟΜΗΤΗΣ ΔΕΝ ΠΑΙΡΝΕΙ ΛΙΓΟΤΕΡΕΣ ΣΑΡΩΣΕΙΣ ΑΠΟ ΟΠΟΙΟΝ ΔΟΚΙΜΑΖΕΙ: από
+    // 14/12/2026 το εξασφαλίζει η δοκιμή, που δεν περνά το πακέτο της.
     ok(`«${id}»: το ταβάνι δεν είναι κάτω από της δοκιμής`, cap >= TRIAL_SCANS_PER_MONTH)
-    // Η ΜΟΝΗ ΕΞΑΙΡΕΣΗ ΕΙΝΑΙ ΤΟ ΔΑΠΕΔΟ ΤΗΣ ΔΟΚΙΜΗΣ (απόφαση 14/12/2026): ο
-    // συνδρομητής δεν παίρνει λιγότερες σαρώσεις από όποιον δοκιμάζει.
-    ok(`«${id}»: στο χειρότερο σχήμα, οι σαρώσεις δεν κοστίζουν πάνω από το μερίδιό τους (+5% στρογγύλευση) ή είναι το δάπεδο της δοκιμής`,
-      cap === TRIAL_SCANS_PER_MONTH || cap * COST_PER_SCAN_USD <= PLANS[id].priceMonthly * SCAN_SHARE * USD_PER_EUR * 1.05)
+    ok(`«${id}»: η σάρωση είναι ο κανόνας του 20%, χωρίς δάπεδο`,
+      cap === limitFromBudget(Math.floor((PLANS[id].priceMonthly * SCAN_SHARE * USD_PER_EUR) / COST_PER_SCAN_USD)))
+    ok(`«${id}»: στο χειρότερο σχήμα, οι σαρώσεις δεν κοστίζουν πάνω από το μερίδιό τους (+5% στρογγύλευση)`,
+      cap * COST_PER_SCAN_USD <= PLANS[id].priceMonthly * SCAN_SHARE * USD_PER_EUR * 1.05)
+  }
+
+  // ═══ ΤΟ ΚΟΣΤΟΣ AI ΚΑΤΩ ΑΠΟ ΤΗΝ ΚΑΘΑΡΗ ΤΙΜΗ (ανάθεση ιδιοκτήτη, 14/12/2026) ═══
+  // Η έκθεση ιδρυτή (Τ2) βρήκε ότι στο «Ιδιοκτήτης+» ερωτήσεις και σαρώσεις
+  // στο χειρότερο σχήμα μπορούσαν να κοστίσουν περισσότερα από την καθαρή τιμή.
+  // Ο έλεγχος, για ΚΑΘΕ πληρωμένο πακέτο και ΚΑΘΕ κύκλο:
+  //
+  //   ερωτήσεις του μήνα × COST_PER_REQUEST_EUR
+  // + σαρώσεις του μήνα × COST_PER_SCAN_USD / USD_PER_EUR       (όλες στο χειρότερο σχήμα)
+  // < (χρέωση / (1 + ΦΠΑ) − προμήθεια εμπόρου) / μήνες της χρέωσης
+  //
+  // ΦΠΑ: ο ΥΨΗΛΟΤΕΡΟΣ τυπικός της ΕΕ (EU_STANDARD_VAT), όχι μόνο ο ελληνικός:
+  // η τιμή περιλαμβάνει ΦΠΑ και ο πελάτης εκτός Ελλάδας πληρώνει τον δικό του.
+  //
+  // ΠΡΟΜΗΘΕΙΑ: δεν είναι σταθερά του κώδικα. Βγαίνει από τη μέτρηση που
+  // γράφει το lib/billing/plans.ts («Ο "ΙΔΙΟΚΤΗΤΗΣ" ΕΙΝΑΙ ΔΩΡΕΑΝ»): στα 3,90 €
+  // η σταθερή προμήθεια ήταν το 13% της τιμής και έμεναν 2,46 € μετά από ΦΠΑ
+  // 24% και προμήθεια. Δηλαδή σταθερό μέρος 0,13 × 3,90 και ποσοστό ό,τι
+  // απομένει. Ισχύει ανά χρέωση: μία φορά τον μήνα ή μία φορά τον χρόνο.
+  //
+  // ΤΙ ΕΛΕΓΧΕΙ ΣΤΗΝ ΠΡΑΞΗ, ετήσιος «Ιδιοκτήτης+», ανά μήνα (ίδια νούμερα με το
+  // PR #777). Χειρότερο κόστος: 3,126 € με 30 σαρώσεις, 2,745 € με 20. Καθαρή
+  // τιμή: 3,121 € με ΦΠΑ 24% (Ελλάδα), 3,042 € με ΦΠΑ 27% (ο υψηλότερος της ΕΕ,
+  // αυτός που ελέγχεται εδώ). Το 30 περνούσε την καθαρή τιμή και στα δύο. Οι ερωτήσεις υπολογίζονται με το μεικτό
+  // κόστος του lib/assistant/model.ts (BLENDED_COST_USD, μισές στο ακριβό
+  // μοντέλο), όπως και ο κανόνας του 20%.
+  {
+    const OLD_PRICE = 3.90, OLD_LEFT = 2.46, OLD_FIXED_SHARE = 0.13
+    const FEE_FIXED = OLD_FIXED_SHARE * OLD_PRICE
+    const FEE_PCT = (OLD_PRICE / (1 + EU_STANDARD_VAT.GR / 100) - OLD_LEFT - FEE_FIXED) / OLD_PRICE
+    ok('η προμήθεια βγαίνει θετική από τη μέτρηση του plans.ts', FEE_FIXED > 0 && FEE_PCT > 0 && FEE_PCT < 0.1)
+    const VAT = Math.max(...Object.values(EU_STANDARD_VAT)) / 100
+    const scanEur = COST_PER_SCAN_USD / USD_PER_EUR
+    const worstCost = (id: PlanId, scans: number) => aiLimitsFor(id).perMonth * COST_PER_REQUEST_EUR + scans * scanEur
+    const netPerMonth = (id: PlanId, cycle: 'monthly' | 'annual') => {
+      const charge = cycle === 'monthly' ? PLANS[id].priceMonthly : PLANS[id].priceAnnual
+      return (charge / (1 + VAT) - (FEE_FIXED + FEE_PCT * charge)) / (cycle === 'monthly' ? 1 : 12)
+    }
+    for (const id of PLAN_ORDER.filter(p => PLANS[p].priceMonthly > 0)) {
+      for (const cycle of ['monthly', 'annual'] as const) {
+        const cost = worstCost(id, SCAN_LIMITS[id]), net = netPerMonth(id, cycle)
+        ok(`«${id}» ${cycle}: χειρότερο κόστος AI ${cost.toFixed(2)} € < καθαρή τιμή ${net.toFixed(2)} € τον μήνα`, cost < net)
+      }
+    }
+    ok('«owner»: με το παλιό δάπεδο των 30 το ετήσιο θα περνούσε την καθαρή τιμή (γι\' αυτό χωρίς δάπεδο)',
+      worstCost('owner', 30) > netPerMonth('owner', 'annual'))
   }
   // ΤΟ ΗΜΕΡΗΣΙΟ ΦΡΑΓΜΑ ΡΥΘΜΟΥ ΑΝΑ ΠΑΚΕΤΟ (απόφαση ιδιοκτήτη 10.12.2026).
   const rpd = REQUESTS_PER_DAY
