@@ -114,8 +114,10 @@ const CAL_MONTH_MIN = 7 * CAL_CELL_MIN + 6 * CAL_GAP + 2 * CAL_PAD
 // Στα 360 η στήλη της καρτέλας είναι 336 και η κάρτα του μήνα ζητούσε 364:
 // έβγαινε 16 εικονοστοιχεία έξω από την οθόνη και η Κυριακή κοβόταν. Το
 // δάπεδο γράφεται πια `min(100%, 364px)` και κάτω από τα 380 η κάρτα κρατά
-// γέμισμα 8 χωρίς κενό ανάμεσα στα κελιά: 7 × 44 + 2 × 8 = 324, μέσα στα 336.
-const CAL_PAD_NARROW = 8
+// γέμισμα 6 και κενό 2 ανάμεσα στα κελιά, ώστε τα περιγράμματα να μην
+// ακουμπούν: 7 × 44 + 6 × 2 + 2 × 6 + 2 (περίγραμμα) = 334, μέσα στα 336.
+const CAL_PAD_NARROW = 6
+const CAL_GAP_NARROW = 2
 const CAL_NARROW_MAX = 380
 const todayIso = () => athensToday();
 // Η βάση του φόρου και η τεκμαρτή έκπτωση, από τη σταθερά που τις υπολογίζει.
@@ -906,14 +908,14 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
               </div>} />
             {/* Το γέμισμα και το κενό ζουν στην κλάση, ώστε η στενή οθόνη να τα αλλάζει.
                 Το globals.css γράφει ήδη γέμισμα 10 με `!important` ως τα 560 (για
-                τα κελιά της αφής)· στη στενότερη οθόνη το 8 πρέπει να το ξεπεράσει,
+                τα κελιά της αφής)· στη στενότερη οθόνη το 6 πρέπει να το ξεπεράσει,
                 γι' αυτό και εδώ `!important`, με μεγαλύτερη εξειδίκευση. */}
             <style>{`
               .cal-month { padding: ${CAL_PAD}px; }
               .cal-month-grid { gap: ${CAL_GAP}px; }
               @media (max-width: ${CAL_NARROW_MAX}px) {
                 div.cal-month { padding: ${CAL_PAD_NARROW}px !important; }
-                .cal-month-grid { gap: 0; }
+                .cal-month-grid { gap: ${CAL_GAP_NARROW}px; }
               }
             `}</style>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }}>
