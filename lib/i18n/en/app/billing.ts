@@ -42,7 +42,7 @@ export const BILLING_EN = {
   annual: 'Annual',
   allPlansHereInclude: 'All plans here include ',
   the: 'The “',
-  planHasTheTax: '” plan has the tax tools without her.',
+  planHasTheTax: (n: number) => `” plan has the tax tools and ${n} questions a month.`,
   choose: 'Choose',
   upgrade: 'Upgrade',
   change: 'Change',

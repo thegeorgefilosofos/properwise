@@ -129,7 +129,7 @@ export const FAQ = [
   // αναγνώστη ούτε από κώδικα δεν μπαίνει σε απάντηση που ταξιδεύει ως FAQPage.
   // ΚΑΙ ΤΟ ΗΜΕΡΗΣΙΟ ΟΡΙΟ ΛΕΓΕΤΑΙ ΚΙ ΑΥΤΟ. Ο «Ιδιοκτήτης» έχει 23 τον μήνα αλλά
   // 8 την ημέρα (`dailyFrom`)· μέσα σε ένα απόγευμα δεσμεύει το δεύτερο.
-  { q: `Πόσες ερωτήσεις ${ASSISTANT_TO} περιλαμβάνει κάθε πακέτο;`, a: `Η ${ASSISTANT_NAME} δεν περιλαμβάνεται στο πακέτο «${PLANS.free.name}». Από ${aiLimitsFor('owner').perMonth} ερωτήσεις τον μήνα («${PLANS.owner.name}») ως ${aiLimitsFor('office').perMonth} («${PLANS.office.name}»), με ανανέωση την 1η κάθε μήνα και όριο ημέρας από ${aiLimitsFor('owner').perDay} ως ${aiLimitsFor('office').perDay}.` },
+  { q: `Πόσες ερωτήσεις ${ASSISTANT_TO} περιλαμβάνει κάθε πακέτο;`, a: `Στο πακέτο «${PLANS.free.name}», χωρίς συνδρομή, ${aiLimitsFor('free').perMonth} ερωτήσεις τον μήνα. Στις συνδρομές από ${aiLimitsFor('owner').perMonth} («${PLANS.owner.name}») ως ${aiLimitsFor('office').perMonth} («${PLANS.office.name}»), με ανανέωση την 1η κάθε μήνα και όριο ημέρας από ${aiLimitsFor('owner').perDay} ως ${aiLimitsFor('office').perDay}.` },
   // ΤΡΕΙΣ ΟΘΟΝΕΣ, ΤΡΕΙΣ ΑΠΑΝΤΗΣΕΙΣ ΚΑΙ Η ΜΙΑ ΚΟΣΤΙΖΕ ΧΡΗΜΑΤΑ.
   // Εδώ γραφόταν «στη λήξη ξεκινά αυτόματα η συνδρομή, με την κάρτα που
   // δήλωσες στην εγγραφή». Οι Ρυθμίσεις έλεγαν «δεν ζητήσαμε κάρτα και δεν θα

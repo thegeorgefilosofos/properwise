@@ -14,7 +14,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { useState } from 'react';
-import { PLANS, PLAN_ORDER, annualPerMonth, type PlanId } from '@/lib/billing/plans';
+import { PLANS, PLAN_ORDER, FREE_QUESTIONS_PER_MONTH, annualPerMonth, type PlanId } from '@/lib/billing/plans';
 import { PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
 import { ASSISTANT_ACC } from '@/lib/assistant/identity';
 import { T, TT, Card, SecHdr, Btn, Segmented, Chip, feAuto, fixedCols } from '@/components/Theme';
@@ -104,10 +104,11 @@ export default function PlanComparison({ profileType, currentPlan, paidPlan = 'f
           {/* Η αρχική σελίδα γράφει «ο βοηθός», γιατί ο επισκέπτης δεν ξέρει
               ακόμη το όνομα. Μέσα στην εφαρμογή το ξέρει και ο βοηθός έχει
               όνομα αντί για γένος (lib/assistant/identity.ts). */}
-          {/* ΑΠΟ 25.09.2026: ο δωρεάν «Ιδιοκτήτης» δεν έχει τη Νόα· τα πακέτα
-              της σύγκρισης την έχουν όλα, με διαφορετικό πλήθος ερωτήσεων. */}
+          {/* ΑΠΟ 14.12.2026 (απόφαση ιδιοκτήτη) και ο δωρεάν «Ιδιοκτήτης» έχει τη
+              Νόα, με λίγες ερωτήσεις τον μήνα· ως τότε ήταν χωρίς αυτήν. Τα
+              πακέτα της σύγκρισης την έχουν όλα, με περισσότερες. */}
           <span style={{ ...TT.bodySm, color: 'var(--text-primary)', fontWeight: 700 }}>{BL ? BL.allPlansHereInclude : 'Όλα τα πακέτα εδώ περιλαμβάνουν '}{BL ? BL.noa : ASSISTANT_ACC}</span>
-          <span style={{ ...TT.bodySm, color: 'var(--text-tertiary)' }}>{BL ? BL.the : 'Το πακέτο «'}{BL ? BL.planName('free') : PLANS.free.name}{BL ? BL.planHasTheTax : '» έχει τα φορολογικά χωρίς αυτήν.'}</span>
+          <span style={{ ...TT.bodySm, color: 'var(--text-tertiary)' }}>{BL ? BL.the : 'Το πακέτο «'}{BL ? BL.planName('free') : PLANS.free.name}{BL ? BL.planHasTheTax(FREE_QUESTIONS_PER_MONTH) : `» έχει τα φορολογικά και ${FREE_QUESTIONS_PER_MONTH} ερωτήσεις τον μήνα.`}</span>
         </div>
 
         {/* ΠΕΝΤΕ ΓΝΩΣΤΕΣ ΣΤΗΛΕΣ, ΟΧΙ «ΟΣΕΣ ΧΩΡΑΝΕ». Με ελάχιστο 220 το auto-fit

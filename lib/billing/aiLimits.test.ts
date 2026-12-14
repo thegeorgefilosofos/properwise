@@ -18,6 +18,8 @@ import {
   hasAssistant, assistantLockedMessage,
   TRIAL_SCANS_PER_MONTH, scanPoolExhaustedMessage, USD_PER_EUR, DECIDED_MONTHLY_QUESTIONS,
 } from './aiLimits'
+import * as plansModule from './plans'
+const { FREE_QUESTIONS_PER_MONTH } = plansModule as unknown as { FREE_QUESTIONS_PER_MONTH?: number }
 import * as limits from './aiLimits'
 import { REQUESTS_PER_DAY } from './requestLimits'
 // Νέα ονόματα (10.12.2026)· με `*` ώστε ο παλιός κώδικας να αποτυγχάνει στον
@@ -175,12 +177,21 @@ const FREE_USERS_TARGET = 10
 // ── Κάθε πλάνο έχει όρια και άγνωστο πλάνο πέφτει στο δωρεάν ─────────────
 {
   for (const id of PLAN_ORDER.filter(p => p !== 'free')) ok(`υπάρχουν όρια για «${id}»`, aiLimitsFor(id).perDay > 0)
-  // Ο ΔΩΡΕΑΝ «ΙΔΙΟΚΤΗΤΗΣ» ΔΕΝ ΕΧΕΙ ΤΗ ΝΟΑ (25.09.2026): μηδέν και την ημέρα, όχι
-  // το δάπεδο των πέντε, που θα έδινε ερωτήσεις που ο μήνας δεν έχει.
-  ok('ο δωρεάν «Ιδιοκτήτης» δεν έχει ερωτήσεις', aiLimitsFor('free').perMonth === 0 && aiLimitsFor('free').perDay === 0)
-  ok('και η εφαρμογή το ξέρει', !hasAssistant('free') && hasAssistant('solo'))
+  // Ο ΔΩΡΕΑΝ «ΙΔΙΟΚΤΗΤΗΣ» ΕΧΕΙ ΤΗ ΝΟΑ, ΠΕΝΤΕ ΕΡΩΤΗΣΕΙΣ ΤΟΝ ΜΗΝΑ (απόφαση
+  // ιδιοκτήτη 14/12/2026· από 25/09/2026 ήταν μηδέν). Το ημερήσιο είναι όσο το
+  // μηνιαίο: το δάπεδο των πέντε του `dailyFrom` δεν δίνει περισσότερα.
+  ok('ο δωρεάν «Ιδιοκτήτης» έχει 5 ερωτήσεις τον μήνα', aiLimitsFor('free').perMonth === 5 && aiLimitsFor('free').perDay === 5)
+  ok('ο αριθμός είναι η σταθερά του plans.ts', aiLimitsFor('free').perMonth === FREE_QUESTIONS_PER_MONTH)
+  ok('και η εφαρμογή το ξέρει: κανένα πακέτο χωρίς Νόα', PLAN_ORDER.every(p => hasAssistant(p)))
+  ok('το μήνυμα κλειδώματος δεν λέει ότι ο δωρεάν δεν έχει Νόα',
+    !assistantLockedMessage(true).includes(`«${PLANS.free.name}»`) && !assistantLockedMessage(false).includes(`«${PLANS.free.name}»`))
   ok('το μήνυμα λέει πού υπάρχει ο βοηθός', assistantLockedMessage(true).includes(`«${PLANS.owner.name}»`)
     && assistantLockedMessage(true).includes(`${aiLimitsFor('owner').perMonth} ερωτήσεις`))
+  // Η ΔΕΞΑΜΕΝΗ ΔΕΝ ΣΠΑΕΙ: οι πέντε του δωρεάν δεν αντλούν από αυτήν, όπως και οι
+  // πέντε σαρώσεις του. Αλλιώς κάθε λογαριασμός χωρίς συνδρομή θα έτρωγε θέση
+  // από τους εκατό δοκιμαστές του μήνα.
+  ok('ο δωρεάν λογαριασμός εκτός κοινής δεξαμενής', !drawsFromPool(false, null, 'free'))
+  ok('η δοκιμή μένει στη δεξαμενή', drawsFromPool(false, null, 'owner'))
   // Η ΣΑΡΩΣΗ ΜΕΤΡΑΕΙ ΧΩΡΙΣΤΑ ΚΑΙ ΕΧΕΙ ΜΗΝΙΑΙΟ ΤΑΒΑΝΙ ΣΕ ΚΑΘΕ ΠΑΚΕΤΟ (10.12.2026).
   // Ως τώρα [5, null, null, null, null]: στα πληρωμένα χωρίς κανένα μηνιαίο
   // όριο, δηλαδή ένας λογαριασμός των 4,99€ μπορούσε να στείλει απεριόριστες
@@ -289,6 +300,10 @@ const FREE_USERS_TARGET = 10
      /την 1η/.test(remainingLine({ month: 23, monthLimit: 23, day: 1, dayLimit: 8 })))
   ok('ευγενικός πληθυντικός στην εξάντληση',
      /^Εξαντλήσατε/.test(remainingLine({ month: 3, monthLimit: 23, day: 8, dayLimit: 8 }, true)))
+  // ΟΤΑΝ ΤΟ ΗΜΕΡΗΣΙΟ ΕΙΝΑΙ ΟΣΟ ΤΟ ΜΗΝΙΑΙΟ (ο δωρεάν: 5 και 5), δεσμεύει ο μήνας:
+  // «σήμερα» θα υπονοούσε ότι τα μεσάνυχτα φέρνουν άλλες πέντε.
+  ok('ίσα όρια → η γραμμή του μήνα',
+     /αυτόν τον μήνα/.test(remainingLine({ month: 1, monthLimit: 5, day: 1, dayLimit: 5 })))
   ok('χωρίς μετρητές → καμία γραμμή', remainingLine(null) === '' && remainingLine({ month: 0, monthLimit: 0, day: 0, dayLimit: 0 }) === '')
 
   // ΣΕ ΚΑΘΕ ΠΑΚΕΤΟ, ΣΕ ΚΑΘΕ ΣΤΙΓΜΗ: το νούμερο που διαβάζει ο χρήστης δεν
@@ -396,7 +411,7 @@ const FREE_USERS_TARGET = 10
     const g = effectiveAiLimits(id, false, false, id)
     ok(`${id}: το δώρο ίσο με τον πληρώνοντα του ίδιου πακέτου`,
        g.perMonth === effectiveAiLimits(id, true).perMonth && g.perDay === effectiveAiLimits(id, true).perDay)
-    ok(`${id}: το δώρο εκτός κοινής δεξαμενής`, !drawsFromPool(false, id))
+    ok(`${id}: το δώρο εκτός κοινής δεξαμενής`, !drawsFromPool(false, id, 'owner'))
   }
   // Το δώρο δεν δανείζεται ψηλότερο βαθμό που έχει ο λογαριασμός για άλλον λόγο.
   const small = effectiveAiLimits('agency', false, false, 'solo')
@@ -405,10 +420,10 @@ const FREE_USERS_TARGET = 10
   // «free» ή άγνωστο ως δώρο δεν είναι δώρο: η δοκιμή μένει ως ήταν.
   for (const c of ['free', 'xyz', null] as const) {
     const t = effectiveAiLimits('owner', false, false, c)
-    ok(`δώρο ${c}: η δοκιμή μένει στο δοκιμαστικό πακέτο`, t.perMonth === TRIAL_LIMITS.perMonth && drawsFromPool(false, c))
+    ok(`δώρο ${c}: η δοκιμή μένει στο δοκιμαστικό πακέτο`, t.perMonth === TRIAL_LIMITS.perMonth && drawsFromPool(false, c, 'owner'))
   }
-  ok('η δοκιμή χωρίς δώρο χρεώνεται στη δεξαμενή', drawsFromPool(false))
-  ok('ο πληρώνων όχι', !drawsFromPool(true) && !drawsFromPool(true, 'agency'))
+  ok('η δοκιμή χωρίς δώρο χρεώνεται στη δεξαμενή', drawsFromPool(false, null, 'owner'))
+  ok('ο πληρώνων όχι', !drawsFromPool(true, null, 'owner') && !drawsFromPool(true, 'agency', 'agency'))
   // Ο δοκιμαστής κόβεται τελευταίος, με ή χωρίς δώρο.
   const t = effectiveAiLimits('office', false, true, 'office')
   ok('ο δοκιμαστής με δώρο κόβεται ακόμη στο δικό του ταβάνι',

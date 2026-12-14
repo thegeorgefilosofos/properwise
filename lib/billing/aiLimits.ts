@@ -37,7 +37,7 @@
 //             ακριβώς επειδή υπάρχει, το ατομικό όριο μπορεί να είναι γενναίο.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { PLAN_ORDER, PLANS, FREE_SCANS_PER_MONTH, type PlanId, type BillingCycle } from './plans';
+import { PLAN_ORDER, PLANS, FREE_SCANS_PER_MONTH, FREE_QUESTIONS_PER_MONTH, type PlanId, type BillingCycle } from './plans';
 import { BLENDED_COST_USD } from '../assistant/model';
 import { ASSISTANT_ACC, ASSISTANT_NAME } from '../assistant/identity';
 
@@ -138,10 +138,13 @@ export function monthlyQuestionBudget(plan: PlanId, cycle: BillingCycle = 'month
  * μείνει κανείς στα κρύα του λουτρού, πολύ λίγο για να είναι προορισμός.
  */
 //
-// ΑΠΟ 25.09.2026 ΜΗΔΕΝ. Ο «Ιδιοκτήτης» είναι πλέον δωρεάν πακέτο με όλα τα
-// φορολογικά και ΧΩΡΙΣ τη Νόα· ο βοηθός είναι αυτό που πληρώνεται («Ιδιοκτήτης
-// με Νόα», 4,99€). Η γνωριμία μένει στη δοκιμή των τριάντα ημερών.
-const FREE_MONTHLY = 0;
+// ΑΠΟ 25.09.2026 ΜΗΔΕΝ: ο «Ιδιοκτήτης» ήταν δωρεάν πακέτο ΧΩΡΙΣ τη Νόα.
+// ΑΠΟ 14.12.2026 (απόφαση ιδιοκτήτη) ΠΕΝΤΕ τον μήνα, μετά τη δοκιμή: αρκετές
+// για να μη χαθεί η Νόα από τον λογαριασμό, λίγες για να είναι προορισμός. Το
+// ημερήσιο βγαίνει ίσο (`dailyFrom`, δάπεδο πέντε). Οι πέντε ΔΕΝ αντλούν από
+// την κοινή δεξαμενή (`drawsFromPool`): όπως οι πέντε σαρώσεις του, κοστίζουν
+// έως 5 × COST_PER_REQUEST_USD ανά λογαριασμό και δεν τρώνε θέση δοκιμαστή.
+const FREE_MONTHLY = FREE_QUESTIONS_PER_MONTH;
 
 /**
  * ΤΟ ΗΜΕΡΗΣΙΟ ΔΕΝ ΕΙΝΑΙ ΤΟ ΜΗΝΙΑΙΟ ΔΙΑ ΤΡΙΑΝΤΑ.
@@ -153,7 +156,8 @@ const FREE_MONTHLY = 0;
  */
 const DAILY_SHARE = 1 / 3;
 // Χωρίς μηνιαίο πακέτο δεν υπάρχει ούτε ημερήσιο: το δάπεδο των πέντε θα
-// έδινε στον δωρεάν λογαριασμό ερωτήσεις που το μηνιαίο του δεν έχει.
+// έδινε ερωτήσεις που το μηνιαίο δεν έχει. Κανένα πακέτο δεν είναι σήμερα στο
+// μηδέν· ο κανόνας μένει για όποιο μπει.
 const dailyFrom = (perMonth: number) => perMonth <= 0 ? 0 : Math.max(5, Math.ceil(perMonth * DAILY_SHARE));
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -238,7 +242,8 @@ export const FREE_TESTERS_PER_MONTH = 100;
  *
  * Μετρούν εδώ: η δωρεάν δοκιμή και οι Συνεργάτες χωρίς δώρο. ΟΧΙ πια οι
  * δωρεάν μήνες και το δώρο της κλήρωσης (`drawsFromPool`, 20261112170000).
- * Ο δωρεάν λογαριασμός δεν έχει Νόα και οι πέντε σαρώσεις του μένουν εκτός.
+ * Ο δωρεάν λογαριασμός μένει εκτός: οι πέντε σαρώσεις του και, από
+ * 14/12/2026, οι πέντε ερωτήσεις του (20261214110000).
  * Λέγεται στη γραμμή της δοκιμής και στους Όρους (lib/billing/trialOffer.ts).
  */
 export const FREE_POOL_PER_MONTH = FREE_TESTERS_PER_MONTH * TRIAL_LIMITS.perMonth;
@@ -413,9 +418,13 @@ export function scanPoolExhaustedMessage(canBuy = false): string {
     + (canBuy ? ' Με συνδρομή συνεχίζεις αμέσως.' : '');
 }
 
-/** Μήνυμα όταν το πακέτο δεν έχει καθόλου τη Νόα. */
+/**
+ * Μήνυμα όταν το πακέτο δεν έχει καθόλου τη Νόα. Από 14/12/2026 κάθε πακέτο
+ * την έχει (μαζί και το δωρεάν)· το μήνυμα μένει για όποιο πακέτο έχει μηδέν στη
+ * βάση και δεν ονομάζει πια τον «Ιδιοκτήτη».
+ */
 export function assistantLockedMessage(canBuy = false): string {
-  const base = `Η ${ASSISTANT_NAME} δεν περιλαμβάνεται στο δωρεάν πακέτο «${PLANS.free.name}».`;
+  const base = `Η ${ASSISTANT_NAME} δεν περιλαμβάνεται σε αυτό το πακέτο.`;
   return canBuy
     ? `${base} Με το πακέτο «${PLANS.owner.name}» περιλαμβάνονται ${LIMITS.owner.perMonth} ερωτήσεις τον μήνα.`
     : `${base} Υπάρχει στο πακέτο «${PLANS.owner.name}» και στα μεγαλύτερα.`;
@@ -506,10 +515,14 @@ export function giftPlan(comp: PlanId | string | null | undefined): PlanId | nul
 
 /**
  * Αν μια μονάδα αυτού του λογαριασμού χρεώνεται στην κοινή δεξαμενή: μόνο
- * όποιος δεν πληρώνει ΚΑΙ δεν έχει δώρο σε ισχύ. Το `pool` της `take_ai_unit`.
+ * όποιος δεν πληρώνει, δεν έχει δώρο σε ισχύ ΚΑΙ είναι σε ανυψωμένο βαθμό
+ * (δοκιμή, Συνεργάτης). Το `pool` της `take_ai_unit` (20261214110000).
+ *
+ * @param plan το ενεργό επίπεδο. Ο δωρεάν «Ιδιοκτήτης» (βαθμός 0) δεν αντλεί
+ *   από τη δεξαμενή, όπως και οι σαρώσεις του (`v_charge … and v_r >= 1`).
  */
-export function drawsFromPool(paying: boolean, comp: PlanId | string | null = null): boolean {
-  return !paying && !giftPlan(comp);
+export function drawsFromPool(paying: boolean, comp: PlanId | string | null, plan: PlanId | string | null | undefined): boolean {
+  return !paying && !giftPlan(comp) && PLAN_RANK_ORDER.indexOf(String(plan ?? '') as PlanId) >= 1;
 }
 
 /**
@@ -530,7 +543,7 @@ export function effectiveAiLimits(
   const l = aiLimitsFor(plan);
   // Όποιος αντλεί από τη δεξαμενή έχει το πακέτο της δοκιμής· το δώρο, του πακέτου του.
   const gift = giftPlan(comp);
-  const cap = paying ? null : drawsFromPool(paying, comp) || !gift ? TRIAL_LIMITS : aiLimitsFor(gift);
+  const cap = paying ? null : drawsFromPool(paying, comp, plan) || !gift ? TRIAL_LIMITS : aiLimitsFor(gift);
   const base = !cap ? l : {
     perMinute: l.perMinute,
     perDay: Math.min(l.perDay, cap.perDay),
@@ -583,7 +596,8 @@ export function remainingLine(q: QuotaSnapshot | null | undefined, formal = fals
   if (monthLeft <= 0) return `${used} τις ερωτήσεις του μήνα. Ανανεώνονται την 1η.`;
   if (dayLeft <= 0) return `${used} τις ερωτήσεις της ημέρας. Ανανεώνονται τα μεσάνυχτα.`;
   const left = (n: number) => (n === 1 ? 'Απομένει 1' : `Απομένουν ${n}`);
-  return dayLeft <= monthLeft
+  // Ισα όρια (ο δωρεάν: 5 και 5) σημαίνουν ότι δεσμεύει ο μήνας.
+  return dayLeft < monthLeft
     ? `${left(dayLeft)} από ${q.dayLimit} ερωτήσεις σήμερα`
     : `${left(monthLeft)} από ${q.monthLimit} ερωτήσεις αυτόν τον μήνα`;
 }
