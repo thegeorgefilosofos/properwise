@@ -638,10 +638,13 @@ export function useDashboard() {
       settingsStore.put(supabase, propertyId, user.id, 'services', data));
   };
 
-  const updateStatus = async (status: PropertyStatus) => {
-    if (!selected||!user) return;
+  // Το `id` λείπει από το μενού της μπάρας (το επιλεγμένο ακίνητο) και δίνεται
+  // από το Χαρτοφυλάκιο, όπου η κατάσταση αλλάζει από τη γραμμή του ακινήτου.
+  const updateStatus = async (status: PropertyStatus, id?: string) => {
+    const pid = id ?? selected?.id;
+    if (!pid||!user) return;
     if (!await saved('Η κατάσταση του ακινήτου δεν άλλαξε',
-      propertyStore.update(supabase, selected.id, writeStatus(status), user.id))) return;
+      propertyStore.update(supabase, pid, writeStatus(status), user.id))) return;
     setStatusDropdown(false);
     // Βραχυχρόνια ↔ μακροχρόνια αλλάζει τις προθεσμίες: οι μηνιαίες δηλώσεις
     // μπαίνουν ή φεύγουν τώρα, όχι αύριο το πρωί.

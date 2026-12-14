@@ -92,6 +92,14 @@ export const SETTINGS_EN = {
   accountant: {
     title: 'Accountant access',
     desc: 'A read-only link gives your accountant your income and expenses for each year. No client list and no details of other people.',
+    /** Η ερώτηση πριν από τα δύο είδη πρόσβασης (AccountantAccessChoice). */
+    choice: {
+      question: 'Should your accountant only see, or also enter records?',
+      see: 'Only see',
+      keep: 'Also enter records',
+      firmsElsewhere: (firms: string[], keep: string) => `With a firm account, ${firms.length <= 1 ? firms[0] : `${firms.slice(0, -1).join(', ')} and ${firms[firms.length - 1]}`} ${firms.length === 1 ? 'sees' : 'see'} you. Level and revoking under “${keep}”.`,
+      keepEmpty: 'To enter records, your accountant needs a firm account. Send them the link or accept their request. Then choose here what they may enter.',
+    },
     revokeTitle: 'Revoke accountant access',
     revokeMsg: (firms: string[]) => `The accountant’s link stops opening.${firms.length ? ` Access for ${firms.length === 1 ? 'the firm' : 'the firms'} ${firms.length <= 1 ? firms[0] : `${firms.slice(0, -1).join(', ')} and ${firms[firms.length - 1]}`} ends too: no member sees your details any more.` : ''} Anything already entered stays in your account.`,
     revoke: 'Revoke access',

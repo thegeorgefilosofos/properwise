@@ -168,6 +168,7 @@ import InboundAddress from './components/InboundAddress';
 import NotificationSettings from './components/NotificationSettings';
 import WriteToUs from './components/WriteToUs';
 import { AccountantAccess } from './components/TabSettings';
+import { AccountantChoice } from './components/FirmAccess';
 import { activityEn } from './components/ActivityLog';
 import { activityLabel } from '@/lib/activity';
 import { SETTINGS_EN } from '@/lib/i18n/en/app/settings';
@@ -780,6 +781,7 @@ async function main() {
     ['λογαριασμός: διεύθυνση για λογαριασμούς', () => createElement(InboundAddress, { userId: 'u1' })],
     ['λογαριασμός: ειδοποιήσεις', () => createElement(NotificationSettings, { userId: 'u1' })],
     ['λογαριασμός: πρόσβαση λογιστή', () => createElement(AccountantAccess, { userId: 'u1' })],
+    ['λογαριασμός: βλέπει ή και καταχωρεί', () => createElement(AccountantChoice, { see: createElement(AccountantAccess, { userId: 'u1', embedded: true }) })],
     // Φάση 10: Φάκελος ακινήτου και Δάνειο
     ['φάκελος: φάκελοι με αρχεία', () => createElement(ArchiveCaller, { part: 'tree' })],
     ['φάκελος: άδειος', () => createElement(ArchiveCaller, { part: 'empty' })],

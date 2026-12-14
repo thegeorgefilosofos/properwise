@@ -20,6 +20,7 @@ import {
   propertyYield, YIELD_LABELS,
   enfiaYear, ENFIA_DEFAULTS, ENFIA_LABELS,
   taxpayerScope, sameTaxpayer,
+  NET_LABELS, NET_HERO_LABEL,
 } from './index';
 import { computeYields } from '@/lib/billing/propertyFacts';
 import { estimateENFIAFromFacts } from '@/lib/billing/enfia';
@@ -224,6 +225,16 @@ const props = [{ id: 'a', client_id: null }, { id: 'b', client_id: null }];
 ok('ιδιώτης: ένας φορολογούμενος', taxpayerScope('individual', new Set(['x'])) === null && sameTaxpayer(props, 'a', taxpayerScope('individual', null)).length === 2);
 ok('επαγγελματίας με Πελατολόγιο που δεν διαβάστηκε: ποτέ η ένωση', sameTaxpayer(props, 'a', taxpayerScope('professional', null)).length === 1);
 ok('επαγγελματίας χωρίς ιδιοκτήτες: ποτέ η ένωση', sameTaxpayer(props, 'a', taxpayerScope('professional', new Set())).length === 1);
+
+// ── ΤΑ ΔΥΟ «ΚΑΘΑΡΑ» ΛΕΝΕ ΒΑΣΗ ΚΑΙ ΧΡΟΝΟ, ΜΕ ΤΟ ΙΔΙΟ ΣΧΗΜΑ (αξιολόγηση περσόνων, εύρημα 18) ──
+{
+  const shape = /^Καθαρό (προ φόρου|μετά τον φόρο) 2026, (ως σήμερα|εκτίμηση έτους)$/;
+  ok('Επισκόπηση: μετά τον φόρο, εκτίμηση έτους', shape.test(NET_HERO_LABEL.el(2026)) && NET_HERO_LABEL.el(2026).includes('μετά τον φόρο') && NET_HERO_LABEL.el(2026).endsWith('εκτίμηση έτους'), NET_HERO_LABEL.el(2026));
+  ok('Χαρτοφυλάκιο: προ φόρου, ως σήμερα', shape.test(NET_LABELS.el.preTaxToDate(2026)) && NET_LABELS.el.preTaxToDate(2026).endsWith('ως σήμερα'), NET_LABELS.el.preTaxToDate(2026));
+  const pf = readFileSync('app/dashboard/components/PortfolioTab.tsx', 'utf8');
+  ok('το Χαρτοφυλάκιο διαβάζει τις ετικέτες από το NET_LABELS, όχι γραμμένες ξανά', pf.includes('NET_LABELS.el.preTaxToDate(year)') && !/'Καθαρό προ φόρου'/.test(pf));
+  ok('ίδιο σχήμα και στα αγγλικά', /^Net after tax 2026, full-year estimate$/.test(NET_HERO_LABEL.en(2026)) && /^Net before tax 2026, to date$/.test(NET_LABELS.en.preTaxToDate(2026)));
+}
 
 console.log(fail ? `✗ facts: ${fail} απέτυχαν από ${pass + fail}` : `✓ facts: ${pass} έλεγχοι πέρασαν`);
 if (fail) process.exit(1);

@@ -36,6 +36,11 @@ const MENU_MAX = 340;
 // Απόσταση από κάθε άκρη της οθόνης και από το κουμπί.
 const EDGE = 8;
 const GAP = 6;
+// Το σήμα-κουμπί δεν έχει δική του όψη: την όψη τη φέρνει το σήμα που τυλίγει.
+const BADGE_TRIGGER: React.CSSProperties = {
+  display: 'inline-flex', alignItems: 'center', padding: 0, margin: 0, borderWidth: 0, background: 'transparent',
+  borderRadius: T.radius.badge, cursor: 'pointer', font: 'inherit',
+};
 
 export function ActionMenu({
   label,
@@ -48,6 +53,7 @@ export function ActionMenu({
   heading,
   size = 'md',
   chip = false,
+  badge,
   onOpenChange,
 }: {
   label: string;
@@ -72,6 +78,13 @@ export function ActionMenu({
    * τόνου, χωρίς περίγραμμα και χωρίς βέλος. Ανοίγει την ίδια λίστα.
    */
   chip?: boolean;
+  /**
+   * ΣΗΜΑ ΠΟΥ ΠΑΤΙΕΤΑΙ (αξιολόγηση περσόνων, εύρημα 16). Ενα σήμα κατάστασης με
+   * εξήγηση πίσω του: η εξήγηση ζούσε σε `title`, που στο δάχτυλο δεν ανοίγει
+   * ποτέ. Το ίδιο το σήμα γίνεται το κουμπί, χωρίς περίγραμμα και βέλος· η
+   * εξήγηση μπαίνει στο `heading` και οι ενέργειες από κάτω της.
+   */
+  badge?: React.ReactNode;
   /** Ανοιγε ή έκλεισε η λίστα (το σήμα σημειώνει τα νέα ως ειδωμένα). */
   onOpenChange?: (open: boolean) => void;
 }) {
@@ -190,8 +203,8 @@ export function ActionMenu({
         onPointerDown={() => { byPointer.current = true; }}
         onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') byPointer.current = false; }}
         onClick={() => { place(); setOpen(o => !o); }}
-        className={chip ? 'po-news-chip' : 'po-hov-accent'}
-        style={chip ? undefined : {
+        className={badge ? 'po-tap-inline' : chip ? 'po-news-chip' : 'po-hov-accent'}
+        style={badge ? BADGE_TRIGGER : chip ? undefined : {
           // ΤΟ ΜΕΝΟΥ ΕΙΝΑΙ ΚΟΥΜΠΙ, ΟΧΙ ΚΟΥΜΠΑΚΙ. Με `T.h.sm` έβγαινε 32 ενώ το
           // `Btn` δίπλα του είναι 36: μετρημένο στις Επαφές, «Περισσότερα» και
           // «Σάρωση κάρτας» στην ίδια σειρά με τέσσερα εικονοστοιχεία διαφορά.
@@ -208,7 +221,7 @@ export function ActionMenu({
         }}
       >
         {/* Στο τηλέφωνο το σήμα γράφει μόνο τον αριθμό· η λέξη μένει στο όνομά του. */}
-        {chip ? <>{label.split(' ')[0]}<span className="po-news-word">{label.slice(label.indexOf(' '))}</span></> : iconOnly ? (glyph ?? <MoreHorizontal size={18} aria-hidden="true" />) : <>
+        {badge ? badge : chip ? <>{label.split(' ')[0]}<span className="po-news-word">{label.slice(label.indexOf(' '))}</span></> : iconOnly ? (glyph ?? <MoreHorizontal size={18} aria-hidden="true" />) : <>
           {icon}
           {label}
           <ChevronDown size={14} style={{ transition: `transform ${T.motion.css}`, transform: open ? 'rotate(180deg)' : 'none', opacity: 0.7 }} />
