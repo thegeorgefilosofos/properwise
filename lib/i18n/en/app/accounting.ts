@@ -497,7 +497,7 @@ const JOURNAL_EN = {
   monthName: (i: number) => MONTHS_EN[i] ?? '',
   properties: 'Properties', format: 'Format',
   label: { generic: 'Generic CSV' } as Record<string, string>,
-  hint: { excel: 'Full book', generic: 'Journal entries' } as Record<string, string>,
+  hint: { excel: 'Full book', epsilon: 'Fast Import (Excel)', generic: 'Journal entries' } as Record<string, string>,
   trial: 'Trial balance', balanced: 'Balanced', balancedWarn: 'Balanced · check', needsFix: 'Needs fixing', mismatch: 'Mismatch',
   collapse: 'Collapse', show: 'Show',
   trialPeriod: 'Trial balance for the period',
