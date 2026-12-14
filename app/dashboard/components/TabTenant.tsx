@@ -7,7 +7,7 @@ import { ensureDpa } from '@/lib/legal/dpa';
 import * as properties from '@/lib/data/properties';
 import * as tenantStore from '@/lib/data/tenants';
 import * as rentStore from '@/lib/data/rent';
-import { syncInstalments } from './rentInstalments';
+import { afterTenantSaved } from './tenantSaved';
 import {
   s,
   fmt,
@@ -106,6 +106,8 @@ import {
   hasMoreData,
   tenantDefaults,
   tenantFormProblem,
+  tenantRow,
+  formDueDay,
   tenantFieldId,
   type TenantFieldKey,
   type Tenant,
@@ -570,24 +572,11 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
     if(!editId && !(await ensureDpa(supabase))){setError(E?E.toast.saveNeedsDpa:'Τα στοιχεία δεν αποθηκεύτηκαν: χρειάζεται αποδοχή της σύμβασης επεξεργασίας.');return;}
     setSaving(true);setError(null);
     const n=(v:string)=>v?Math.max(0,parseFloat(v)):null;
-    const dueDay=Math.min(Math.max(1,parseInt(form.rent_due_day)||1),28);
-    // Οι γραμμές υπηρεσιών γράφονται στην ΥΠΑΡΧΟΥΣΑ στήλη `streaming` (καμία
-    // μετάπτωση σχήματος) και η παλιά `cleaning` καθαρίζεται, ώστε να μη διαβαστεί
-    // δεύτερη φορά ως χωριστή γραμμή «Καθαρισμός».
-    const svcLines=(form.services||[]).filter(l=>l.name.trim()).map(l=>({ name:l.name.trim(), cost:Math.max(0,l.cost||0), payer:l.payer }));
+    const dueDay=formDueDay(form);
+    // Η γραμμή βγαίνει από την `tenantRow` (TabTenantTypes), την ίδια που
+    // γράφει τον ενοικιαστή του οδηγού νέου ακινήτου.
     const payload={
-      property_id:propertyId,user_id:userId,full_name:form.full_name.trim(),
-      email:form.email||null,phone:form.phone||null,
-      profession:form.profession||null,afm:form.afm||null,
-      id_doc_type:form.id_doc_type||null,id_doc_number:form.id_doc_number||null,iban:form.iban||null,notes:form.notes||null,
-      lease_type:form.lease_type||null,lease_category:form.lease_category||null,lease_start:form.lease_start||null,lease_end:form.lease_end||null,custom_lease_days:form.custom_lease_days||null,
-      monthly_rent:n(form.monthly_rent),payment_frequency:form.payment_frequency||null,rent_due_day:dueDay,rent_iban:form.rent_iban?.trim()||null,
-      furnishing:form.furnishing||null,
-      deposit_amount:n(form.deposit_amount),deposit_method:form.deposit_method||null,deposit_paid_on:form.deposit_paid_on||null,deposit_returned:form.deposit_returned,deposit_return_date:form.deposit_return_date||null,deposit_return_amount:form.deposit_returned?n(form.deposit_return_amount):null,
-      e_payment:form.e_payment,streaming:svcLines,cleaning:null,extra_perks:form.extra_perks||null,
-      parking_included:form.parking_included,parking_extra:form.parking_extra,parking_extra_price:n(form.parking_extra_price),
-      lease_doc_external_url:form.lease_doc_external_url||null,
-      aade_lease_decl_ref:declRef.value,
+      ...tenantRow(form,{ propertyId, userId },declRef.value),
       // ΤΟ ΧΕΡΙ ΥΠΕΡΙΣΧΥΕΙ ΤΟΥ ΡΑΝΤΕΒΟΥ. Με εκκρεμή αναπροσαρμογή και χειροκίνητη
       // αλλαγή του ενοικίου, οι δύο τιμές συγκρούονται: αφημένο το ραντεβού θα
       // επανέγραφε τη νέα τιμή μια νύχτα, χωρίς να το έχει ζητήσει κανείς. Το
@@ -630,20 +619,12 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
       await sv('Τα έγγραφα δεν συνδέθηκαν με τον ενοικιαστή','docsNotLinked',
         documents.update(supabase,formDocs.map(d=>d.id),{supplier:'tenant:'+savedTenant.id}));
     }
-    if(savedTenant?.id) await syncTenantSchedule(supabase,savedTenant,propertyId,userId,'save',{rentDueDay:dueDay});
-    // ── ΚΑΙ ΟΙ ΔΟΣΕΙΣ, ΠΟΥ ΔΕΝ ΕΙΝΑΙ ΤΟ ΙΔΙΟ ΠΡΑΓΜΑ ─────────────────────
-    // Το `syncTenantSchedule` από πάνω γεμίζει ΗΜΕΡΟΛΟΓΙΟ και εκκρεμότητες.
-    // Οι ίδιες οι δόσεις — ο πίνακας από τον οποίο βγαίνει η ταμειακή θέση, η
-    // οφειλή, η Πύλη ενοικιαστή και το Ε2 — γεννιούνταν ΜΟΝΟ μέσα στην οθόνη
-    // των εισπράξεων. Οποιος καταχωρούσε ενοικιαστή και γύριζε στην Επισκόπηση
-    // έβλεπε μηδέν, χωρίς κανένα σφάλμα να το εξηγεί.
-    if(savedRow){
-      const { error:instErr } = await syncInstalments(supabase, savedRow as unknown as Tenant, propertyId, userId);
-      // ΤΟ ΣΦΑΛΜΑ ΛΕΓΕΤΑΙ, ΑΛΛΑ ΔΕΝ ΑΚΥΡΩΝΕΙ ΤΗΝ ΑΠΟΘΗΚΕΥΣΗ: ο ενοικιαστής
-      // έχει ήδη γραφτεί και μια σιωπηλή αποτυχία εδώ είναι ακριβώς το
-      // μηδενικό που δεν εξηγείται.
-      if(instErr) notifyError(E?E.toast.noInstallments(instErr):`Ο ενοικιαστής αποθηκεύτηκε, αλλά οι δόσεις ενοικίου δεν δημιουργήθηκαν. ${instErr}`);
-    }
+    // Ημερολόγιο, εκκρεμότητες και δόσεις, με την ίδια σειρά όπως ο οδηγός
+    // νέου ακινήτου (tenantSaved.ts). ΤΟ ΣΦΑΛΜΑ ΤΩΝ ΔΟΣΕΩΝ ΛΕΓΕΤΑΙ, ΑΛΛΑ ΔΕΝ
+    // ΑΚΥΡΩΝΕΙ ΤΗΝ ΑΠΟΘΗΚΕΥΣΗ: ο ενοικιαστής έχει ήδη γραφτεί και μια σιωπηλή
+    // αποτυχία εδώ είναι ακριβώς το μηδενικό που δεν εξηγείται.
+    const instErr=await afterTenantSaved(supabase,savedRow,propertyId,userId,dueDay);
+    if(instErr) notifyError(E?E.toast.noInstallments(instErr):`Ο ενοικιαστής αποθηκεύτηκε, αλλά οι δόσεις ενοικίου δεν δημιουργήθηκαν. ${instErr}`);
     setSaving(false);setIsForm(false);
     notifyOk(E?(editId?E.toast.saved:E.toast.added):editId?'Αποθηκεύτηκε':'Ο ενοικιαστής προστέθηκε');
     await refresh();
