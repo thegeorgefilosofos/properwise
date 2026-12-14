@@ -28,6 +28,8 @@ export const metadata: Metadata = publicMetadata({ title: PRICING_EN.title, desc
 
 export default function Page() {
   const words = billingWordsEn();
+  // Όπως στο /paketa: το «only the base price is charged» μόνο με ανοιχτό ταμείο.
+  const chargeNote = words.live ? BASE_ONLY_CHARGE_EN : (words.pricingNotice?.title ?? words.firstCharge);
   return (
     <div className="pub-root min-h-dvh" data-mode="dark">
       <JsonLd data={{
@@ -44,7 +46,7 @@ export default function Page() {
           <h1 style={{ fontSize: 'clamp(32px,4.4vw,44px)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.1, margin: 0 }}>{PRICING_EN.h1}</h1>
           <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '12px 0 0' }}>{PRICING_EN.lede}</p>
         </header>
-        <PropertyPricing locale="en" annualPill={ANNUAL_PILL_EN(12 - ANNUAL_PAID_MONTHS)} baseOnly={BASE_ONLY_CHARGE_EN} noaOwner={aiLimitsFor('owner').perMonth} copy={Object.fromEntries(PLAN_ORDER.map(id => [id, { name: PLAN_COPY_EN[id].name, tagline: PLAN_COPY_EN[id].tagline, features: PLAN_COPY_EN[id].features }])) as unknown as Record<PlanId, PlanWords>} freeDesc="Every tax tool" />
+        <PropertyPricing locale="en" annualPill={ANNUAL_PILL_EN(12 - ANNUAL_PAID_MONTHS)} chargeNote={chargeNote} noaOwner={aiLimitsFor('owner').perMonth} copy={Object.fromEntries(PLAN_ORDER.map(id => [id, { name: PLAN_COPY_EN[id].name, tagline: PLAN_COPY_EN[id].tagline, features: PLAN_COPY_EN[id].features }])) as unknown as Record<PlanId, PlanWords>} freeDesc="Every tax tool" />
         <details className="pp-compare">
           <summary>{PRICING_EN.compare}</summary>
           <PlanMatrix recommended={RECOMMENDED_PLAN} headingLevel={3} locale="en" compact />

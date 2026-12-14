@@ -72,8 +72,9 @@ export interface PropertyPricingProps {
   locale?: Locale;
   /** «2 μήνες λιγότερο», από το billingWords (`ANNUAL_PILL`). */
   annualPill: string;
-  /** Τι χρεώνεται σήμερα (`BASE_ONLY_CHARGE` του billingWords). */
-  baseOnly: string;
+  /** Η γραμμή κάτω από τον υπολογιστή, από το billingWords: με ανοιχτό ταμείο
+   *  το `BASE_ONLY_CHARGE`, αλλιώς η ειδοποίηση του τιμοκαταλόγου. */
+  chargeNote: string;
   /** Η περιγραφή της δωρεάν κάρτας: η δική της ταμπέλα ξαναλέει την τιμή («Χωρίς συνδρομή»). */
   freeDesc: string;
   /** Οι μηνιαίες ερωτήσεις του «Ιδιοκτήτης+» (aiLimits, στον διακομιστή). */
@@ -85,7 +86,7 @@ export interface PropertyPricingProps {
 
 export interface PlanWords { name: string; tagline: string; features: readonly string[] }
 
-export default function PropertyPricing({ locale = 'el', annualPill, baseOnly, noaOwner, copy, freeDesc }: PropertyPricingProps) {
+export default function PropertyPricing({ locale = 'el', annualPill, chargeNote, noaOwner, copy, freeDesc }: PropertyPricingProps) {
   const L = WORDS[locale], F = fmtFor(locale);
   const [cycle, setCycle] = useState<BillingCycle>('annual');
   const [count, setCount] = useState(3);
@@ -191,7 +192,7 @@ export default function PropertyPricing({ locale = 'el', annualPill, baseOnly, n
             </li>
           ))}
         </ul>
-        <p className="pp-base-only">{baseOnly}</p>
+        <p className="pp-base-only">{chargeNote}</p>
       </section>
     </>
   );
