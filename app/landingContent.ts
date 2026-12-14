@@ -5,7 +5,7 @@
 // Τα κείμενα και οι κατάλογοι που αποδίδει η αρχική (page.tsx). Η ζώνη
 // μετρήσεων (STATS) μένει στη σελίδα, όπου τη διαβάζει ο φύλακας landing-stats.
 // ═══════════════════════════════════════════════════════════════════════════
-import { ANNUAL_PAID_MONTHS } from '@/lib/billing/pricing';
+import { ANNUAL_PAID_MONTHS, PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
 import {
   PLANS, TRIAL_DAYS, RECOMMENDED_PLAN, TEAM_LINE, firstPlanWith, type PlanId,
 } from '@/lib/billing/plans'
@@ -86,6 +86,12 @@ export const FAQ_PRICE_Q = 'Πόσο κοστίζει;';
  *  δεδομένων», όχι «Δεδομένα»: αντίγραφα, βοηθός και email περνούν και εκτός ΕΕ. */
 export const TRUST_SHORT = TRUST_LINE.el;
 
+// Η ΧΡΕΩΣΗ ΑΝΑ ΕΠΙΠΛΕΟΝ ΑΚΙΝΗΤΟ ΛΕΓΕΤΑΙ ΜΟΝΟ ΟΤΑΝ ΧΡΕΩΝΕΤΑΙ (απόφαση ιδιοκτήτη
+// 14/12/2026, `PER_PROPERTY_BILLING_LIVE` στο lib/billing/pricing.ts). Κλειστός
+// διακόπτης: βασική τιμή και όριο ακινήτων.
+const PRICE_PER_PROPERTY = `Το «${PLANS.owner.name}» με ${ASSISTANT_ACC} ξεκινά από ${fe(PLANS.owner.priceMonthly)} τον μήνα για ένα ακίνητο, με ${fe(PLANS.owner.extraPropertyMonthly)} για κάθε επιπλέον έως ${PLANS.owner.propertyCap}. Ο «${PLANS.agency.name}» ξεκινά από ${fe(PLANS.agency.priceMonthly)} με ${PLANS.agency.includedProperties} ακίνητα και ο «${PLANS.office.name}» από ${fe(PLANS.office.priceMonthly)} με ${PLANS.office.includedProperties}.`
+const PRICE_FLAT = `Το «${PLANS.owner.name}» με ${ASSISTANT_ACC} κοστίζει ${fe(PLANS.owner.priceMonthly)} τον μήνα για έως ${PLANS.owner.propertyCap} ακίνητα. Ο «${PLANS.agency.name}» κοστίζει ${fe(PLANS.agency.priceMonthly)} για έως ${PLANS.agency.propertyCap} ακίνητα και ο «${PLANS.office.name}» ${fe(PLANS.office.priceMonthly)}, χωρίς όριο ακινήτων.`
+
 export const FAQ = [
   // ΠΡΩΤΑ ΤΙ ΕΙΝΑΙ (17/11/2026). Καμία σελίδα δεν το έλεγε σε μία πρόταση, ούτε
   // στον άνθρωπο που έφτασε από αναζήτηση ούτε στη μηχανή. Η απάντηση είναι η
@@ -95,7 +101,7 @@ export const FAQ = [
   // πρώτη απορία του ιδιοκτήτη είναι αν θα δώσει τους κωδικούς του.
   { q: 'Χρειάζονται οι κωδικοί TAXISnet;', a: `${TRUST_SHORT[0]} Το Ε9 ή η πράξη ΕΝΦΙΑ κατεβαίνει από το myAADE και ανεβαίνει από τον ίδιο τον χρήστη. Τίποτα δεν υποβάλλεται εκ μέρους του.` },
   { q: 'Πόσο ασφαλή είναι τα δεδομένα;', a: 'Η σύνδεση είναι κρυπτογραφημένη και κάθε λογαριασμός είναι απομονωμένος στη βάση. Ο πάροχος AI δεσμεύεται με σύμβαση να μην εκπαιδεύει μοντέλα με έγγραφα χρηστών. Η βάση και τα αρχεία βρίσκονται στη Φρανκφούρτη. Όσα περνούν εκτός ΕΕ αναφέρονται στη σελίδα «Ποιοι είμαστε».' },
-  { q: FAQ_PRICE_Q, a: `Ο «${PLANS.free.name}» είναι χωρίς συνδρομή, για ένα ακίνητο και με όλα τα φορολογικά εργαλεία. Το «${PLANS.owner.name}» με ${ASSISTANT_ACC} ξεκινά από ${fe(PLANS.owner.priceMonthly)} τον μήνα για ένα ακίνητο, με ${fe(PLANS.owner.extraPropertyMonthly)} για κάθε επιπλέον έως ${PLANS.owner.propertyCap}. Ο «${PLANS.agency.name}» ξεκινά από ${fe(PLANS.agency.priceMonthly)} με ${PLANS.agency.includedProperties} ακίνητα και ο «${PLANS.office.name}» από ${fe(PLANS.office.priceMonthly)} με ${PLANS.office.includedProperties}. Ομάδα και ρόλοι από το πακέτο «${PLANS[firstPlanWith(TEAM_LINE)].name}». Η ετήσια χρέωση είναι η προεπιλογή και κοστίζει ${monthsSaved} μήνες λιγότερο.` },
+  { q: FAQ_PRICE_Q, a: `Ο «${PLANS.free.name}» είναι χωρίς συνδρομή, για ένα ακίνητο και με όλα τα φορολογικά εργαλεία. ${PER_PROPERTY_BILLING_LIVE ? PRICE_PER_PROPERTY : PRICE_FLAT} Ομάδα και ρόλοι από το πακέτο «${PLANS[firstPlanWith(TEAM_LINE)].name}». Η ετήσια χρέωση είναι η προεπιλογή και κοστίζει ${monthsSaved} μήνες λιγότερο.` },
   { q: 'Τι γίνεται όταν λήξει η δοκιμή;', a: billingWords().afterTrialShort },
   { q: 'Αντικαθιστά τον λογιστή;', a: 'Όχι. Τα στοιχεία φτάνουν στον λογιστή έτοιμα και όχι την τελευταία στιγμή. Οι υπολογισμοί της εφαρμογής είναι ενδεικτικοί.' },
   { q: 'Σε ποιους απευθύνεται;', a: 'Σε ιδιοκτήτες στην Ελλάδα, από ένα διαμέρισμα ως μεσιτικό γραφείο με ακίνητα τρίτων. Κατοικίες, επαγγελματικοί χώροι, αποθήκες και οικόπεδα, σε μακροχρόνια ή βραχυχρόνια μίσθωση.' },
@@ -123,7 +129,7 @@ export const FAQ = [
   // αναγνώστη ούτε από κώδικα δεν μπαίνει σε απάντηση που ταξιδεύει ως FAQPage.
   // ΚΑΙ ΤΟ ΗΜΕΡΗΣΙΟ ΟΡΙΟ ΛΕΓΕΤΑΙ ΚΙ ΑΥΤΟ. Ο «Ιδιοκτήτης» έχει 23 τον μήνα αλλά
   // 8 την ημέρα (`dailyFrom`)· μέσα σε ένα απόγευμα δεσμεύει το δεύτερο.
-  { q: `Πόσες ερωτήσεις ${ASSISTANT_TO} περιλαμβάνει κάθε πακέτο;`, a: `Η ${ASSISTANT_NAME} δεν περιλαμβάνεται στο πακέτο «${PLANS.free.name}». Από ${aiLimitsFor('owner').perMonth} ερωτήσεις τον μήνα («${PLANS.owner.name}») ως ${aiLimitsFor('office').perMonth} («${PLANS.office.name}»), με ανανέωση την 1η κάθε μήνα και όριο ημέρας από ${aiLimitsFor('owner').perDay} ως ${aiLimitsFor('office').perDay}.` },
+  { q: `Πόσες ερωτήσεις ${ASSISTANT_TO} περιλαμβάνει κάθε πακέτο;`, a: `Στο πακέτο «${PLANS.free.name}», χωρίς συνδρομή, ${aiLimitsFor('free').perMonth} ερωτήσεις τον μήνα. Στις συνδρομές από ${aiLimitsFor('owner').perMonth} («${PLANS.owner.name}») ως ${aiLimitsFor('office').perMonth} («${PLANS.office.name}»), με ανανέωση την 1η κάθε μήνα και όριο ημέρας από ${aiLimitsFor('owner').perDay} ως ${aiLimitsFor('office').perDay}.` },
   // ΤΡΕΙΣ ΟΘΟΝΕΣ, ΤΡΕΙΣ ΑΠΑΝΤΗΣΕΙΣ ΚΑΙ Η ΜΙΑ ΚΟΣΤΙΖΕ ΧΡΗΜΑΤΑ.
   // Εδώ γραφόταν «στη λήξη ξεκινά αυτόματα η συνδρομή, με την κάρτα που
   // δήλωσες στην εγγραφή». Οι Ρυθμίσεις έλεγαν «δεν ζητήσαμε κάρτα και δεν θα

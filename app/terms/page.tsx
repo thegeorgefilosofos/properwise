@@ -6,8 +6,8 @@ import { IDENTITY, identityIsPublished, identityPendingSentence, POLICY_UPDATED,
 // έβλεπε μία τιμή στον τιμοκατάλογο και άλλη στο κείμενο που δεσμεύει. Σε
 // νομικό κείμενο αυτό δεν είναι ασυνέπεια, είναι έκθεση. Διαβάζονται από το
 // PLANS, με τον ίδιο μορφοποιητή που τυπώνει κάθε ποσό της εφαρμογής.
-import { ANNUAL_PAID_MONTHS } from '@/lib/billing/pricing';
-import { PLANS, TRIAL_DAYS, PRIORITY_SUPPORT_LINE, firstPlanWith } from '@/lib/billing/plans';
+import { ANNUAL_PAID_MONTHS, PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
+import { PLANS, TRIAL_DAYS, PRIORITY_SUPPORT_LINE, FREE_QUESTIONS_PER_MONTH, firstPlanWith } from '@/lib/billing/plans';
 import { SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits';
 import { EARLY_ACCESS_DAYS, PROFESSIONAL_MIN_PLAN } from '@/lib/billing/entitlements';
 import { fe } from '@/lib/core/format';
@@ -34,7 +34,7 @@ import { publicMetadata } from '../publicMetadata';
 import {
   INDIV_VOLUME_TARGET, INDIV_VOLUME_BONUS_MONTHS, PRO_PAID_TARGET, PRO_PAID_BONUS_MONTHS,
   STREAK_TARGET_MONTHS, PARTNER_WELCOME_MONTHS, PARTNER_MONTHLY_FREE_MONTHS,
-  REFERRER_SLOT_MONTHS, individualReferrerReward, partnerWelcomeTier,
+  REFERRER_SLOT_MONTHS, INDIV_VOLUME_TIER, PRO_PAID_TIER, individualReferrerReward, partnerWelcomeTier,
 } from '@/lib/referral/referral';
 
 /** Τα ονόματα σε μια φράση, με «και» πριν από το τελευταίο. */
@@ -55,9 +55,16 @@ const propertiesFor = (id: keyof typeof PLANS): string => {
   return n === 1 ? 'ένα ακίνητο' : `έως ${n} ακίνητα`;
 };
 
-/** Η τιμή ενός πακέτου με πλήθος ακινήτων: βάση, επιπλέον και όριο. Όλα από τα PLANS. */
+/**
+ * Η τιμή ενός πακέτου με πλήθος ακινήτων: βάση, επιπλέον και όριο. Όλα από τα PLANS.
+ * Η χρέωση ανά επιπλέον ακίνητο λέγεται μόνο όταν τρέχει (`PER_PROPERTY_BILLING_LIVE`,
+ * απόφαση ιδιοκτήτη 14/12/2026)· αλλιώς βασική τιμή και όριο ακινήτων.
+ */
 const priceModel = (id: keyof typeof PLANS): string => {
   const p = PLANS[id];
+  if (!PER_PROPERTY_BILLING_LIVE) {
+    return `${fe(p.priceMonthly)} τον μήνα, ${Number.isFinite(p.propertyCap) ? `για έως ${p.propertyCap}\u00A0ακίνητα` : 'χωρίς όριο ακινήτων'}`;
+  }
   const cap = Number.isFinite(p.propertyCap) ? `, έως ${p.propertyCap}\u00A0ακίνητα` : ', χωρίς όριο ακινήτων';
   return `${fe(p.priceMonthly)} τον μήνα για ${p.includedProperties === 1 ? 'το πρώτο ακίνητο' : `${p.includedProperties}\u00A0ακίνητα`} και ${fe(p.extraPropertyMonthly)} τον μήνα για κάθε επιπλέον${cap}`;
 };
@@ -69,14 +76,15 @@ const monthsAcc = (n: number): string => (n === 1 ? 'έναν μήνα' : `${n}�
  * ΤΑ ΠΑΚΕΤΑ ΤΩΝ ΑΝΤΑΜΟΙΒΩΝ ΔΙΑΒΑΖΟΝΤΑΙ ΑΠΟ ΤΗ ΜΗΧΑΝΗ, ΟΧΙ ΑΠΟ ΤΟ ΧΕΡΙ. Οι Οροι
  * έλεγαν «ένας μήνας συνδρομής» χωρίς πακέτο και «ένα πακέτο πάνω από το δικό
  * σου», που για τον «Ιδιοκτήτη» σήμαινε δύο σκαλιά και για τον «Επαγγελματία+»
- * κανένα. Ο στόχος όγκου του ιδιώτη δίνει «owner» και ο στόχος του
- * επαγγελματία «agency» (claim_referral_bonus, migration 20260811090000)· δεν
- * υπάρχει σταθερά στον κώδικα της εφαρμογής, οπότε γράφονται εδώ, μία φορά.
+ * κανένα. Κάθε όνομα βγαίνει από τη βαθμίδα της ανταμοιβής στο
+ * lib/referral/referral.ts, που η lib/referral/rewardTier.test.ts κρατά ίδια με
+ * τη βάση (claim_referral_bonus, reconcile_referral_rewards). Οι μήνες του
+ * ιδιώτη είναι «owner», όχι «free» (απόφαση ιδιοκτήτη 14/12/2026).
  */
 const REWARD_PLAN = {
   proOutcome: PLANS[individualReferrerReward(false, 'agency').tier].name,
-  indivVolume: PLANS.owner.name,
-  proPaid: PLANS.agency.name,
+  indivVolume: PLANS[INDIV_VOLUME_TIER].name,
+  proPaid: PLANS[PRO_PAID_TIER].name,
   partnerFromOwner: PLANS[partnerWelcomeTier('owner')].name,
   partnerElse: PLANS[partnerWelcomeTier('office')].name,
 };
@@ -130,7 +138,7 @@ export default function TermsPage() {
           'Πριν από κάθε υποβολή βλέπεις όσα συμπλήρωσες και μπορείς να τα διορθώσεις, γυρίζοντας πίσω ή διορθώνοντας το πεδίο επιτόπου· κάθε στοιχείο του λογαριασμού σου παραμένει διορθώσιμο και μετά την εγγραφή. Η σύμβαση συνάπτεται στα ελληνικά· αν η αγγλική μετάφραση αποκλίνει, υπερισχύει το ελληνικό κείμενο. Φυλάσσεται από εμάς και τη διαβάζεις όποτε θέλεις σε αυτή τη σελίδα, ενώ κάθε ουσιώδης αλλαγή της σου γνωστοποιείται εκ των προτέρων. Δεν έχουμε προσχωρήσει σε κώδικα δεοντολογίας κλάδου.',
         ] },
         { h: 'Συνδρομή, τιμές και δωρεάν δοκιμή', part: 'Β. Συνδρομή και χρήματα', p: [
-          `Το πακέτο «${PLANS.free.name}» είναι δωρεάν, χωρίς συνδρομή: ${propertiesFor('free')}, τα φορολογικά εργαλεία, ${SCAN_LIMITS.free} σαρώσεις εγγράφων τον μήνα, χωρίς τη Νόα. Οι συνδρομές είναι τρεις, χωρίς δέσμευση διάρκειας. Κάθε μία έχει βασική τιμή που περιλαμβάνει ορισμένα ακίνητα και χρέωση για κάθε επιπλέον ακίνητο. «${PLANS.owner.name}», με τη Νόα και ${scanAllowance(SCAN_LIMITS.owner)}: ${priceModel('owner')}. «${PLANS.agency.name}», με ομαδική διαχείριση: ${priceModel('agency')}. «${PLANS.office.name}»: ${priceModel('office')}. Η ετήσια χρέωση κοστίζει ${ANNUAL_PAID_MONTHS} φορές το μηνιαίο ποσό. Οι αναγραφόμενες τιμές αφορούν καταναλωτές στην Ελλάδα και περιλαμβάνουν τον αναλογούντα ΦΠΑ· για πελάτες εκτός Ελλάδας ο ΦΠΑ προκύπτει από τη χώρα τους. Σε κάθε περίπτωση, το ποσό που θα χρεωθείς το βλέπεις στο ταμείο πριν επιβεβαιώσεις και η ανάλυση του ΦΠΑ αναγράφεται στο παραστατικό.`,
+          `Το πακέτο «${PLANS.free.name}» είναι δωρεάν, χωρίς συνδρομή: ${propertiesFor('free')}, τα φορολογικά εργαλεία, ${SCAN_LIMITS.free} σαρώσεις εγγράφων και ${FREE_QUESTIONS_PER_MONTH} ερωτήσεις στη Νόα τον μήνα. Οι συνδρομές είναι τρεις, χωρίς δέσμευση διάρκειας. ${PER_PROPERTY_BILLING_LIVE ? 'Κάθε μία έχει βασική τιμή που περιλαμβάνει ορισμένα ακίνητα και χρέωση για κάθε επιπλέον ακίνητο.' : 'Κάθε μία έχει μηνιαία τιμή και όριο ακινήτων.'} «${PLANS.owner.name}», με τη Νόα και ${scanAllowance(SCAN_LIMITS.owner)}: ${priceModel('owner')}. «${PLANS.agency.name}», με ομαδική διαχείριση: ${priceModel('agency')}. «${PLANS.office.name}»: ${priceModel('office')}. Η ετήσια χρέωση κοστίζει ${ANNUAL_PAID_MONTHS} φορές το μηνιαίο ποσό. Οι αναγραφόμενες τιμές αφορούν καταναλωτές στην Ελλάδα και περιλαμβάνουν τον αναλογούντα ΦΠΑ· για πελάτες εκτός Ελλάδας ο ΦΠΑ προκύπτει από τη χώρα τους. Σε κάθε περίπτωση, το ποσό που θα χρεωθείς το βλέπεις στο ταμείο πριν επιβεβαιώσεις και η ανάλυση του ΦΠΑ αναγράφεται στο παραστατικό.`,
           // Η ΔΟΚΙΜΗ ΜΕ ΤΑ ΟΡΙΑ ΤΗΣ ΚΑΙ ΤΗΝ ΚΟΙΝΗ ΔΕΞΑΜΕΝΗ (έλεγχος 12/11/2026).
           // Ελεγε ότι η δοκιμή έχει ό,τι δυνατότητα έχει το «Ιδιοκτήτης+», άρα υποσχόταν
           // σιωπηρά και τις ερωτήσεις και τη σάρωση χωρίς όριο του πακέτου. Η

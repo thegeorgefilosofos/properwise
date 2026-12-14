@@ -294,6 +294,14 @@ if ! alout=$($PSQL -d posdb -f "$ROOT/scripts/db/accountant-link-log-probe.sql" 
   exit 1
 fi
 probes=$((probes + $(echo "$alout" | grep -c 'probe:' || true)))
+# Η σύσταση επαγγελματία μετρά πληρωμένη συνδρομή, όχι διακόπτη (20261214140000).
+# Μετά το rls-probe (διαβάζει το `probe.uid`), σε συναλλαγή που αναιρείται.
+if ! rpout=$($PSQL -d posdb -f "$ROOT/scripts/db/referral-pro-probe.sql" 2>&1); then
+  echo "🔴 Η ανταμοιβή «ο νέος έγινε Επαγγελματίας» δεν μετρά τη συνδρομή:"
+  echo "$rpout" | grep -m3 -E 'ERROR|ΣΥΣΤΑΣΗ ΕΠΑΓΓΕΛΜΑΤΙΑ' | sed 's/^/    /'
+  exit 1
+fi
+probes=$((probes + $(echo "$rpout" | grep -c 'probe:' || true)))
 if ! dlout=$($PSQL -d posdb -f "$ROOT/scripts/db/demo-logistis-probe.sql" 2>&1); then
   echo "🔴 Το scripts/db/demo-logistis.sql δεν τρέχει πάνω στο σχήμα:"
   echo "$dlout" | grep -m3 -E 'ERROR|DEMO' | sed 's/^/    /'

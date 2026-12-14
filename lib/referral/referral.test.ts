@@ -50,7 +50,7 @@ ok(own2free.isSlot && own2free.months === 1, 'συνδρομητής συστή�
 // Η μόνη εξαίρεση και έχει λόγο: η σύσταση Επαγγελματία αξίζει πολύ
 // περισσότερο από μία θέση ακινήτου.
 const any2pro = individualReferrerReward(false, 'agency');
-ok(!any2pro.isSlot && any2pro.months === INDIV_PRO_BONUS_MONTHS && any2pro.months === 1, 'νέος γίνεται Επαγγελματίας → εσύ +1 μήνας Ιδιώτης');
+ok(!any2pro.isSlot && any2pro.months === INDIV_PRO_BONUS_MONTHS && any2pro.months === 1, 'νέος γίνεται Επαγγελματίας → εσύ +1 μήνας (owner)');
 ok(individualReferrerReward(true, 'agency').months === 1, 'ίδιο και για Ιδιώτη συστήνοντα');
 ok(INDIV_VOLUME_TARGET === 3 && INDIV_VOLUME_BONUS_MONTHS === 1, '3 νέοι ιδιώτες/μήνα → +1 μήνας');
 

@@ -22,6 +22,7 @@
 import { Fragment, type CSSProperties } from 'react';
 import { PLANS, TEAM_LINE, PRIORITY_SUPPORT_LINE, firstPlanWith, type PlanId } from '@/lib/billing/plans';
 import { aiLimitsFor, SCAN_LIMITS } from '@/lib/billing/aiLimits';
+import { PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
 import { ASSISTANT_TO, ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { FEATURE_LABEL, FEATURE_MIN_PLAN, planAtLeast, type Feature } from '@/lib/billing/entitlements';
 import { fn } from '@/components/tokens';
@@ -150,13 +151,13 @@ const buildRows = (L: MatrixWords): FeatureRow[] => [
   // μέσα σε ένα απόγευμα δεσμεύει αυτό (`remainingLine` στο aiLimits). Η χρέωση
   // ανά επιπλέον ακίνητο λέγεται μία φορά, στον υπολογιστή.
   { label: L.qMonth,
-    // Το δωρεάν πακέτο δεν έχει Νόα: «όχι», όχι «0».
+    // Πακέτο χωρίς Νόα: «όχι», όχι «0». Από 14.12.2026 κανένα (ο δωρεάν έχει λίγες).
     values: Object.fromEntries(COMPARED.map(p => [p, aiLimitsFor(p).perMonth > 0 ? L.noaLine(L.num(aiLimitsFor(p).perMonth), L.num(aiLimitsFor(p).perDay)) : L.no])) as Record<ComparedPlan, CellValue> },
   // Η ΣΑΡΩΣΗ ΜΕΤΡΑΕΙ ΧΩΡΙΣΤΑ (SCAN_LIMITS): μηνιαίο ταβάνι σε κάθε πακέτο
   // από 10.12.2026, παραγμένο από την τιμή.
   { label: L.scans,
     values: Object.fromEntries(COMPARED.map(p => [p, L.num(SCAN_LIMITS[p])])) as Record<ComparedPlan, CellValue> },
-  // Η ΦΩΝΗ ΖΕΙ ΜΕΣΑ ΣΤΗ ΝΟΑ (PropertyAssistant): στο δωρεάν πακέτο δεν υπάρχει.
+  // Η ΦΩΝΗ ΖΕΙ ΜΕΣΑ ΣΤΗ ΝΟΑ (PropertyAssistant): όπου υπάρχει Νόα, υπάρχει και φωνή.
   { label: L.voice, values: Object.fromEntries(COMPARED.map(p => [p, aiLimitsFor(p).perMonth > 0])) as Record<ComparedPlan, CellValue> },
   // Η ΧΡΟΝΙΑ ΕΙΝΑΙ ΤΗΣ ΚΛΙΜΑΚΑΣ, ΟΧΙ ΤΟΥ ΗΜΕΡΟΛΟΓΙΟΥ. Ηταν «φόρος 2026» με το
   // χέρι και την 1η Ιανουαρίου 2027 θα διαβαζόταν σαν πέρσινο εργαλείο. Η
@@ -298,7 +299,8 @@ function PlanPrice({ id, locale = 'el' }: { id: ComparedPlan; locale?: Locale })
   // Το «από» μένει μικρό: η τιμή είναι τιμή εκκίνησης (A4).
   return (
     <div className="plan-price">
-      <span className="plan-price-from">{L.from}</span>
+      {/* Χωρίς χρέωση ανά ακίνητο η τιμή δεν είναι «από» (PER_PROPERTY_BILLING_LIVE, 14/12/2026). */}
+      {PER_PROPERTY_BILLING_LIVE && <span className="plan-price-from">{L.from}</span>}
       <span className="plan-price-num">{F.fe(PLANS[id].priceMonthly)}</span>
       <span className="plan-price-per">{L.perMonth}</span>
       <span className="plan-price-alt">{L.orYear(F.fe(PLANS[id].priceAnnual))}</span>
