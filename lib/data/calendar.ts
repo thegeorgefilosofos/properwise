@@ -269,6 +269,24 @@ export async function ofUserInRangeWithError<T = CalendarEventsRow>(
 }
 
 /**
+ * Τα γεγονότα ενός χρήστη μέσα σε εύρος, ταξινομημένα και με όριο: πρώτα τα
+ * πιο κοντινά στο σήμερα (`ascending: false` για τα περασμένα, `true` για τα
+ * επόμενα). Για την αναζήτηση (⌘K) και την κουκκίδα του επιλογέα.
+ */
+export async function ofUserNearWithError<T = CalendarEventsRow>(
+  db: Db, userId: string, from: string, to: string, columns: string,
+  opts: { ascending: boolean; limit: number; status?: 'pending' | 'pendingOrNone' },
+): Promise<ReadResult<T>> {
+  // Το φίλτρο της κατάστασης στον διακομιστή, ΠΡΙΝ από το όριο: αλλιώς οι
+  // κλεισμένες γραμμές γεμίζουν το όριο και μια εκπρόθεσμη μένει απέξω.
+  let q = db.from(TABLE).select(columns)
+    .eq('user_id', userId).gte('event_date', from).lte('event_date', to);
+  if (opts.status === 'pending') q = q.eq('status', 'pending');
+  else if (opts.status === 'pendingOrNone') q = q.or('status.is.null,status.eq.pending');
+  return read<T>(q.order('event_date', { ascending: opts.ascending }).limit(opts.limit));
+}
+
+/**
  * Τα γεγονότα του εύρους ΚΑΙ οι σειρές που ξεκίνησαν πριν από αυτό. Μια
  * μηνιαία σειρά είναι μία γραμμή με την πρώτη ημερομηνία· χωρίς το δεύτερο
  * σκέλος, μια σειρά που άρχισε τον Μάρτιο δεν υπάρχει για καμία υπενθύμιση
@@ -403,6 +421,29 @@ export async function add(
   db: Db, scope: Scope, source: string, draft: EventDraft,
 ): Promise<{ data: { id: string } | null; error: { message?: string; code?: string } | null }> {
   return db.from(TABLE).insert(row(scope, source, draft)).select('id').single();
+}
+
+/**
+ * Ένα γεγονός με αναγνωριστικό που ορίζει ο καλών. Για την επιβεβαίωση της
+ * Νόας (lib/assistant/confirm.ts): το id βγαίνει από την πρόταση, οπότε δεύτερη
+ * επιβεβαίωση της ίδιας κάρτας πέφτει στο ίδιο κλειδί (23505) αντί για δεύτερη γραμμή.
+ */
+export async function addWithId(
+  db: Db, scope: Scope, source: string, draft: EventDraft, id: string,
+): Promise<{ data: { id: string } | null; error: { message?: string; code?: string } | null }> {
+  return db.from(TABLE).insert({ ...row(scope, source, draft), id }).select('id').single();
+}
+
+/**
+ * Αλλαγή κατάστασης ΜΟΝΟ αν η γραμμή είναι του χρήστη ΚΑΙ βρίσκεται ακόμη στην
+ * κατάσταση `from` (σύγκριση και αλλαγή). Λέει αν άλλαξε κάτι. Η αναίρεση της
+ * Νόας δεν γυρίζει πίσω μια αλλαγή που έκανε κάποιος άλλος στο μεταξύ.
+ */
+export async function setStatusIfOfUser(
+  db: Db, userId: string, id: string, from: EventStatus, to: EventStatus,
+): Promise<{ changed: boolean; error: DbError | null }> {
+  const { data, error } = await db.from(TABLE).update({ status: to }).eq('id', id).eq('user_id', userId).eq('status', from).select('id');
+  return { changed: Array.isArray(data) && data.length > 0, error: error as DbError | null };
 }
 
 /** Ενημέρωση μιας γραμμής. */

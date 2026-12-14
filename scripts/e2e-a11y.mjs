@@ -37,7 +37,8 @@ const B = process.env.E2E_BASE || 'http://localhost:3100'
 
 /** Κάθε σελίδα, με το χειριστήριο που οδηγείται και το ποσό που πρέπει να ακουστεί. */
 const PAGES = [
-  { path: '/',                           what: 'ο υπολογιστής της αρχικής' },
+  // Η αρχική δεν έχει πια υπολογιστή (νέα σχεδίαση 06/12/2026): ο ίδιος
+  // υπολογισμός απόδοσης ζει στο /kathari-apodosi, που μετριέται πιο κάτω.
   { path: '/ypologismos-forou-enoikion', what: 'φόρος ενοικίων' },
   { path: '/ypologismos-enfia',          what: 'ΕΝΦΙΑ' },
   { path: '/vraxyxronia-i-makroxronia',  what: 'βραχυχρόνια ή μακροχρόνια' },

@@ -19,7 +19,7 @@ import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
 import { REGULATED } from '@/lib/legal/validity';
 import { IDENTITY } from '@/lib/legal/identity';
 import { GUIDES, LISTED_GUIDES } from '../odigos/guides';
-import { GuideUpdated } from '../odigos/GuideParts';
+import { GuideSources } from '../odigos/GuideParts';
 import { HUBS, hubPath, hubsOfGuide, METHOD_PATH, HUB_INTERNAL, METHOD_INTERNAL } from './hubs';
 import { HubPage, hubJsonLd, hubCopy } from './HubPage';
 import { ruleRows, oldestCheck } from './rules';
@@ -102,9 +102,10 @@ for (const h of HUBS) {
   greek(name, t);
 }
 
-// Ο οδηγός γράφει στην κεφαλίδα την πηγή, τον έλεγχο του μητρώου, το θέμα του και τη μεθοδολογία.
+// Ο οδηγός γράφει την πηγή, τον έλεγχο του μητρώου, το θέμα του και τη μεθοδολογία.
+// Από 10/12/2026 στην «Τεκμηρίωση» (GuideSources), όχι στην κεφαλίδα.
 for (const g of LISTED_GUIDES) {
-  const html = renderToStaticMarkup(createElement(GuideUpdated, { guide: g }));
+  const html = renderToStaticMarkup(createElement(GuideSources, { over: 'Τεκμηρίωση', sources: [], guide: g }));
   const rows = ruleRows(g.rules);
   const checked = oldestCheck(rows);
   ok(`${g.href}: «Νομική βάση» στην κεφαλίδα`, html.includes('Νομική βάση: ') && rows.every(r => html.includes(r.source)));

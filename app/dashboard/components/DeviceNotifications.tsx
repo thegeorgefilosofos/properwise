@@ -30,6 +30,7 @@ import {
 } from '@/lib/push/client'
 import { needsManualInstall } from '@/lib/pwa/install'
 import { enableDevicePush, ENABLE_REASONS } from '@/lib/push/enable'
+import { useAppEn } from '@/lib/i18n/appEn'
 
 /** Τι λέει η οθόνη όταν η απόπειρα δεν πέτυχε. Κάθε λόγος, η δική του κίνηση. */
 const REASONS = ENABLE_REASONS
@@ -42,6 +43,7 @@ export default function DeviceNotifications({ userId }: { userId: string }) {
   const [note, setNote] = useState('')
   const [iosHint, setIosHint] = useState(false)
   const [testNote, setTestNote] = useState<{ ok: boolean; text: string } | null>(null)
+  const N = useAppEn('settings')?.device
 
   // ΤΟ ΑΛΗΘΙΝΟ ΑΝΑΜΜΕΝΟ ΘΕΛΕΙ ΚΑΙ ΤΑ ΔΥΟ: συνδρομή στον περιηγητή ΚΑΙ γραμμή στη
   // βάση. Με μόνο το πρώτο, ο διακομιστής δεν ξέρει πού να στείλει· με μόνο το
@@ -70,10 +72,10 @@ export default function DeviceNotifications({ userId }: { userId: string }) {
   // NotificationSettings και έμενε μόνος του, πάνω από κενό.
   if (iosHint) return (
     <>
-      <SetGroup>Στη συσκευή</SetGroup>
+      <SetGroup>{N ? N.group : 'Στη συσκευή'}</SetGroup>
       <SetRow
-        title="Ειδοποιήσεις στη συσκευή"
-        desc={<>Στο iPhone φτάνουν μόνο όταν το PROPERWISE είναι στην αρχική οθόνη. Πάτα <strong style={{ color: 'var(--text-primary)' }}>Κοινή χρήση</strong> στην μπάρα του Safari, μετά <strong style={{ color: 'var(--text-primary)' }}>«Προσθήκη στην οθόνη Αφετηρίας»</strong> και άνοιξέ το από το εικονίδιο. Ο διακόπτης θα είναι εδώ.</>} />
+        title={N ? N.title : 'Ειδοποιήσεις στη συσκευή'}
+        desc={N ? N.ios : <>Στο iPhone φτάνουν μόνο όταν το PROPERWISE είναι στην αρχική οθόνη. Πάτα <strong style={{ color: 'var(--text-primary)' }}>Κοινή χρήση</strong> στην μπάρα του Safari, μετά <strong style={{ color: 'var(--text-primary)' }}>«Προσθήκη στην οθόνη Αφετηρίας»</strong> και άνοιξέ το από το εικονίδιο. Ο διακόπτης θα είναι εδώ.</>} />
     </>
   )
 
@@ -83,7 +85,7 @@ export default function DeviceNotifications({ userId }: { userId: string }) {
     setBusy(true); setNote('')
     const outcome = await enableDevicePush(supabase, userId)
     setBusy(false)
-    if (!outcome.ok) { setNote(REASONS[outcome.reason]); return }
+    if (!outcome.ok) { setNote(N ? N.reasons[outcome.reason] ?? REASONS[outcome.reason] : REASONS[outcome.reason]); return }
     setOn(true)
   }
 
@@ -97,10 +99,10 @@ export default function DeviceNotifications({ userId }: { userId: string }) {
       })
       const data = await res.json().catch(() => ({})) as { error?: string }
       setTestNote(res.ok
-        ? { ok: true, text: 'Στάλθηκε. Αν δεν τη δεις σε λίγα δευτερόλεπτα, έλεγξε τις ειδοποιήσεις του περιηγητή στις ρυθμίσεις του τηλεφώνου.' }
-        : { ok: false, text: data.error || 'Η δοκιμή δεν στάλθηκε.' })
+        ? { ok: true, text: N ? N.sent : 'Στάλθηκε. Αν δεν τη δεις σε λίγα δευτερόλεπτα, έλεγξε τις ειδοποιήσεις του περιηγητή στις ρυθμίσεις του τηλεφώνου.' }
+        : { ok: false, text: N ? N.testFailed : data.error || 'Η δοκιμή δεν στάλθηκε.' })
     } catch {
-      setTestNote({ ok: false, text: 'Χωρίς σύνδεση. Δοκίμασε ξανά όταν έρθει σήμα.' })
+      setTestNote({ ok: false, text: N ? N.offline : 'Χωρίς σύνδεση. Δοκίμασε ξανά όταν έρθει σήμα.' })
     }
     setBusy(false)
   }
@@ -116,15 +118,15 @@ export default function DeviceNotifications({ userId }: { userId: string }) {
   }
 
   return (<>
-    <SetGroup>Στη συσκευή</SetGroup>
+    <SetGroup>{N ? N.group : 'Στη συσκευή'}</SetGroup>
     <SetRow
-      title="Ειδοποιήσεις στη συσκευή"
-      desc="Μία ειδοποίηση το πρωί, μόνο όταν κάτι λήγει σήμερα ή αύριο, ακόμη και με την εφαρμογή κλειστή. Όσο είναι ανοιχτή, προειδοποιεί και δέκα λεπτά πριν από κάθε ραντεβού."
-      control={<Toggle ariaLabel="Ειδοποιήσεις στη συσκευή" on={on} onChange={v => { if (!busy) void (v ? turnOn() : turnOff()) }} />}>
+      title={N ? N.title : 'Ειδοποιήσεις στη συσκευή'}
+      desc={N ? N.desc : 'Μία ειδοποίηση το πρωί, μόνο όταν κάτι λήγει σήμερα ή αύριο, ακόμη και με την εφαρμογή κλειστή. Όσο είναι ανοιχτή, προειδοποιεί και δέκα λεπτά πριν από κάθε ραντεβού.'}
+      control={<Toggle ariaLabel={N ? N.title : 'Ειδοποιήσεις στη συσκευή'} on={on} onChange={v => { if (!busy) void (v ? turnOn() : turnOff()) }} />}>
       {note && <div style={{ ...TT.bodySm, color: 'var(--negative)' }}>{note}</div>}
       {on && (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
-          <Btn onClick={() => { if (!busy) void sendTest() }} disabled={busy}>Στείλε δοκιμαστική ειδοποίηση</Btn>
+          <Btn onClick={() => { if (!busy) void sendTest() }} disabled={busy}>{N ? N.test : 'Στείλε δοκιμαστική ειδοποίηση'}</Btn>
           {testNote && <div style={{ ...TT.bodySm, color: testNote.ok ? 'var(--text-secondary)' : 'var(--negative)' }}>{testNote.text}</div>}
         </div>
       )}

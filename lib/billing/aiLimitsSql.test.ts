@@ -12,6 +12,11 @@ import {
   dailyLimitsByRank, aiLimitsFor, effectiveAiLimits, SCAN_LIMITS, TRIAL_LIMITS,
   FREE_POOL_PER_MONTH, MAX_PER_MINUTE, PLAN_RANK_ORDER, TRIAL_SCANS_PER_MONTH,
 } from './aiLimits'
+import * as limits from './requestLimits'
+// Νέο όνομα (10.12.2026)· με `*` ώστε ο παλιός κώδικας να κοκκινίζει στον έλεγχο.
+// Το ημερήσιο φράγμα ανά πακέτο (απόφαση ιδιοκτήτη 10.12.2026: 400 στα
+// «Επαγγελματίας» και «Επαγγελματίας+», 150 στα άλλα).
+const REQUESTS_PER_DAY = (limits as unknown as { REQUESTS_PER_DAY?: Record<string, number> }).REQUESTS_PER_DAY
 
 let pass = 0, fail = 0
 function eq(name: string, got: unknown, want: unknown) {
@@ -65,7 +70,7 @@ const gift = /v_cr := case when v_cuntil is not null and v_cuntil > v_now then p
 eq('take_ai_unit: το δώρο κρίνεται από comp_plan και comp_until', gift.test(ai), true)
 eq('take_scan_unit: ίδιος όρος δώρου', gift.test(scan), true)
 eq('take_ai_unit: δώρο μόνο από βαθμό 1 και πάνω', /v_comp := not v_pay and v_cr between 1 and/.test(ai), true)
-eq('take_ai_unit: το δώρο εκτός δεξαμενής', /v_pool := not v_pay and not v_comp;/.test(ai), true)
+eq('take_ai_unit: το δώρο εκτός δεξαμενής', /v_pool := not v_pay and not v_comp\b/.test(ai), true)
 eq('take_ai_unit: το δώρο στα όρια του πακέτου του', /if v_comp then\s*\n\s*v_lday := least\(v_lday, \(v_lim->'day'->>v_cr\)::integer\);\s*\n\s*v_lmon := least\(v_lmon, \(v_lim->'month'->>v_cr\)::integer\);/.test(ai), true)
 eq('take_ai_unit: το αίτημα γράφει τη δεξαμενή που χρέωσε', /'ai', v_mon, v_day, v_pool\)/.test(ai), true)
 eq('take_scan_unit: το δώρο δεν χρεώνει δεξαμενή', /v_charge := not v_pay and not v_comp and v_r >= 1;/.test(scan), true)
@@ -79,6 +84,12 @@ for (const [name, f, sig] of [['take_ai_unit', ai, 'uuid, uuid'], ['take_scan_un
   eq(`${name}: καμία εκτέλεση από πελάτη`, sql.includes(`revoke all on function public.${name}(${sig}) from public, anon, authenticated;`), true)
   eq(`${name}: μόνο service_role`, sql.includes(`grant execute on function public.${name}(${sig}) to service_role;`), true)
 }
+// Ο ΔΩΡΕΑΝ ΕΧΕΙ ΤΗ ΝΟΑ ΕΚΤΟΣ ΔΕΞΑΜΕΝΗΣ (απόφαση ιδιοκτήτη 14/12/2026): μόνο ο
+// ανυψωμένος βαθμός χωρίς πληρωμή και χωρίς δώρο χρεώνει την κοινή δεξαμενή,
+// όπως η `v_charge` της σάρωσης.
+eq('δωρεάν: ερωτήσεις στη βάση', arr('month')[0], aiLimitsFor('free').perMonth)
+eq('δωρεάν: ημερήσιο στη βάση', arr('day')[0], aiLimitsFor('free').perDay)
+eq('take_ai_unit: ο δωρεάν εκτός δεξαμενής', /v_pool := not v_pay and not v_comp and v_r >= 1;/.test(ai), true)
 eq('take_ai_unit: δοκιμαστής από τη tester_month', /v_lmon := least\(v_lmon, \(v_lim->>'tester_month'\)/.test(ai), true)
 const pay = /v_pay\s*:=\s*coalesce\(v_plan, 'free'\) in \(([^)]*)\)/
 eq('take_scan_unit: ίδιος ορισμός του «πληρώνει» με την take_ai_unit', pay.exec(scan)?.[1], pay.exec(ai)?.[1])
@@ -89,6 +100,34 @@ eq('η δεξαμενή χρεώνεται μόνο κάτω από το ταβ�
 // Οι μεταβατικές δεν διαβάζουν τα ορίσματά τους.
 eq('bump_ai_usage: περιτύλιγμα της take_ai_unit', /return public\.take_ai_unit\(auth\.uid\(\), gen_random_uuid\(\)\);/.test(latest('bump_ai_usage')), true)
 eq('bump_scan_usage: περιτύλιγμα της take_scan_unit', /return public\.take_scan_unit\(auth\.uid\(\), gen_random_uuid\(\), null\);/.test(latest('bump_scan_usage')), true)
+
+// ── ΤΟ ΤΑΒΑΝΙ ΤΗΣ ΣΑΡΩΣΗΣ ΚΑΙ ΤΟ ΟΡΙΟ ΡΥΘΜΟΥ ΣΤΗ ΒΑΣΗ (10.12.2026) ───────────
+// Η βάση έλεγε `null` (χωρίς μηνιαίο όριο) σε κάθε πληρωμένο βαθμό και το
+// όριο ανά λεπτό/ημέρα όλων των αιτημάτων ζούσε σε `Map` της διαδρομής.
+eq('σάρωση: κανένας βαθμός χωρίς μηνιαίο όριο στη βάση', arr('scan').some(x => x === null), false)
+eq('όριο ρυθμού ανά λεπτό στη βάση', num('req_minute'), MAX_PER_MINUTE)
+eq('όριο ρυθμού ανά ημέρα στη βάση, ανά βαθμό', arr('req_day'), PLAN_RANK_ORDER.map(p => REQUESTS_PER_DAY?.[p]))
+eq('όριο ρυθμού ανά ημέρα: free, solo, owner 150· agency, office 400', arr('req_day'), [150, 150, 150, 400, 400])
+{
+  const head = 'create or replace function public.take_ai_request_slot'
+  const file = files.find(x => readFileSync(`${dir}/${x}`, 'utf8').includes(head))
+  eq('υπάρχει η take_ai_request_slot', Boolean(file), true)
+  if (file) {
+    const slot = latest('take_ai_request_slot')
+    const sql = readFileSync(`${dir}/${file}`, 'utf8')
+    eq('take_ai_request_slot: μόνο ο χρήστης ως όρισμα', /take_ai_request_slot\(p_uid uuid\)/.test(slot), true)
+    eq('take_ai_request_slot: security definer με search_path', /security definer set search_path to 'public'/.test(slot), true)
+    eq('take_ai_request_slot: όρια από την ai_plan_limits', /v_lim->>'req_minute'/.test(slot) && /v_lim->'req_day'->>/.test(slot), true)
+    eq('take_ai_request_slot: το ημερήσιο από τον βαθμό του πακέτου', /public\.user_plan_rank\(p_uid\)/.test(slot), true)
+    eq('take_ai_request_slot: καμία εκτέλεση από πελάτη',
+      sql.includes('revoke all on function public.take_ai_request_slot(uuid) from public, anon, authenticated;'), true)
+    eq('take_ai_request_slot: μόνο service_role',
+      sql.includes('grant execute on function public.take_ai_request_slot(uuid) to service_role;'), true)
+    eq('ai_request_rate: RLS ενεργή', /alter table public\.ai_request_rate enable row level security;/.test(sql), true)
+    eq('ai_request_rate: κανένα δικαίωμα στον πελάτη',
+      /revoke all on table public\.ai_request_rate from public, anon, authenticated;/.test(sql), true)
+  }
+}
 
 console.log(fail ? `✗ aiLimitsSql: ${fail} απέτυχαν από ${pass + fail}` : `✓ aiLimitsSql: ${pass} έλεγχοι πέρασαν`)
 if (fail) process.exit(1)

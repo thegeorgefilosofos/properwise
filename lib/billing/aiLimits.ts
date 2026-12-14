@@ -37,7 +37,7 @@
 //             ακριβώς επειδή υπάρχει, το ατομικό όριο μπορεί να είναι γενναίο.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { PLAN_ORDER, PLANS, FREE_SCANS_PER_MONTH, type PlanId, type BillingCycle } from './plans';
+import { PLAN_ORDER, PLANS, FREE_SCANS_PER_MONTH, FREE_QUESTIONS_PER_MONTH, type PlanId, type BillingCycle } from './plans';
 import { BLENDED_COST_USD } from '../assistant/model';
 import { ASSISTANT_ACC, ASSISTANT_NAME } from '../assistant/identity';
 
@@ -138,10 +138,13 @@ export function monthlyQuestionBudget(plan: PlanId, cycle: BillingCycle = 'month
  * μείνει κανείς στα κρύα του λουτρού, πολύ λίγο για να είναι προορισμός.
  */
 //
-// ΑΠΟ 25.09.2026 ΜΗΔΕΝ. Ο «Ιδιοκτήτης» είναι πλέον δωρεάν πακέτο με όλα τα
-// φορολογικά και ΧΩΡΙΣ τη Νόα· ο βοηθός είναι αυτό που πληρώνεται («Ιδιοκτήτης
-// με Νόα», 4,99€). Η γνωριμία μένει στη δοκιμή των τριάντα ημερών.
-const FREE_MONTHLY = 0;
+// ΑΠΟ 25.09.2026 ΜΗΔΕΝ: ο «Ιδιοκτήτης» ήταν δωρεάν πακέτο ΧΩΡΙΣ τη Νόα.
+// ΑΠΟ 14.12.2026 (απόφαση ιδιοκτήτη) ΠΕΝΤΕ τον μήνα, μετά τη δοκιμή: αρκετές
+// για να μη χαθεί η Νόα από τον λογαριασμό, λίγες για να είναι προορισμός. Το
+// ημερήσιο βγαίνει ίσο (`dailyFrom`, δάπεδο πέντε). Οι πέντε ΔΕΝ αντλούν από
+// την κοινή δεξαμενή (`drawsFromPool`): όπως οι πέντε σαρώσεις του, κοστίζουν
+// έως 5 × COST_PER_REQUEST_USD ανά λογαριασμό και δεν τρώνε θέση δοκιμαστή.
+const FREE_MONTHLY = FREE_QUESTIONS_PER_MONTH;
 
 /**
  * ΤΟ ΗΜΕΡΗΣΙΟ ΔΕΝ ΕΙΝΑΙ ΤΟ ΜΗΝΙΑΙΟ ΔΙΑ ΤΡΙΑΝΤΑ.
@@ -153,7 +156,8 @@ const FREE_MONTHLY = 0;
  */
 const DAILY_SHARE = 1 / 3;
 // Χωρίς μηνιαίο πακέτο δεν υπάρχει ούτε ημερήσιο: το δάπεδο των πέντε θα
-// έδινε στον δωρεάν λογαριασμό ερωτήσεις που το μηνιαίο του δεν έχει.
+// έδινε ερωτήσεις που το μηνιαίο δεν έχει. Κανένα πακέτο δεν είναι σήμερα στο
+// μηδέν· ο κανόνας μένει για όποιο μπει.
 const dailyFrom = (perMonth: number) => perMonth <= 0 ? 0 : Math.max(5, Math.ceil(perMonth * DAILY_SHARE));
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -238,7 +242,8 @@ export const FREE_TESTERS_PER_MONTH = 100;
  *
  * Μετρούν εδώ: η δωρεάν δοκιμή και οι Συνεργάτες χωρίς δώρο. ΟΧΙ πια οι
  * δωρεάν μήνες και το δώρο της κλήρωσης (`drawsFromPool`, 20261112170000).
- * Ο δωρεάν λογαριασμός δεν έχει Νόα και οι πέντε σαρώσεις του μένουν εκτός.
+ * Ο δωρεάν λογαριασμός μένει εκτός: οι πέντε σαρώσεις του και, από
+ * 14/12/2026, οι πέντε ερωτήσεις του (20261214110000).
  * Λέγεται στη γραμμή της δοκιμής και στους Όρους (lib/billing/trialOffer.ts).
  */
 export const FREE_POOL_PER_MONTH = FREE_TESTERS_PER_MONTH * TRIAL_LIMITS.perMonth;
@@ -278,9 +283,18 @@ export const limitFromBudget = (n: number): number => {
   return Math.floor(n / step) * step;
 };
 
+// ═══ ΤΟ «ΙΔΙΟΚΤΗΤΗΣ+» ΚΡΑΤΑ ΤΙΣ 60 ΕΡΩΤΗΣΕΙΣ ΤΟΥ (απόφαση ιδιοκτήτη 10/12/2026) ═══
+// Με την τιμή ανά ακίνητο (A4) η βάση του έπεσε στα 4,99€ και ο κανόνας του 20%
+// θα του έδινε όσα το «solo». Ο ιδιοκτήτης αποφάσισε να μείνει το πακέτο των
+// 60 ερωτήσεων: η Νόα είναι ο λόγος που πληρώνεται το πακέτο και κάθε επιπλέον
+// ακίνητο ανεβάζει την τιμή, όχι τις ερωτήσεις. Είναι η ΜΟΝΗ απόκλιση από τον
+// κανόνα και το aiLimits.test.ts την ονομάζει· το ημερήσιο βγαίνει από τον
+// ίδιο κανόνα με τα υπόλοιπα (`dailyFrom`).
+export const DECIDED_MONTHLY_QUESTIONS: Partial<Record<PlanId, number>> = { owner: 60 };
+
 /** Τα όρια κάθε πλάνου, παραγμένα από τον κανόνα του προϋπολογισμού. */
 const LIMITS: Record<PlanId, AiLimits> = PLAN_ORDER.reduce((acc, id) => {
-  const perMonth = limitFromBudget(monthlyQuestionBudget(id, 'monthly'));
+  const perMonth = DECIDED_MONTHLY_QUESTIONS[id] ?? limitFromBudget(monthlyQuestionBudget(id, 'monthly'));
   acc[id] = { perMinute: PER_MINUTE, perDay: roundQuestions(dailyFrom(perMonth)), perMonth };
   return acc;
 }, {} as Record<PlanId, AiLimits>);
@@ -312,26 +326,14 @@ export function dailyLimitsByRank(): number[] {
 
 export const MAX_PER_MINUTE = PER_MINUTE;
 
+// Το ημερήσιο φράγμα όλων των αιτημάτων (REQUESTS_PER_DAY) ζει στο
+// lib/billing/requestLimits.ts: το χρειάζεται μόνο η διαδρομή /api/anthropic
+// και το aiLimits το φορτώνει σχεδόν κάθε σελίδα (npm run perf:server, #730).
+
 /** Έχει αυτό το πακέτο καθόλου ερωτήσεις προς τη Νόα; */
 export function hasAssistant(plan: PlanId | string | null | undefined): boolean {
   return aiLimitsFor(plan).perMonth > 0;
 }
-
-// ═══════════════════════════════════════════════════════════════════════════
-// Η ΣΑΡΩΣΗ ΜΕΤΡΑΕΙ ΧΩΡΙΣΤΑ ΑΠΟ ΤΗ ΝΟΑ
-// ─────────────────────────────────────────────────────────────────────────
-// Ως τώρα κάθε σάρωση έτρωγε μία ερώτηση από το πακέτο του βοηθού (και ένα
-// θολό έγγραφο δύο ή τρεις, από τις επαναλήψεις του scanDoc). Με τη Νόα να
-// πληρώνεται χωριστά, ο δωρεάν «Ιδιοκτήτης» θα έμενε χωρίς σάρωση και ο
-// συνδρομητής θα έβλεπε τις ερωτήσεις του να λιγοστεύουν από φωτογραφίες.
-//
-// ΑΠΟΦΑΣΗ ΙΔΙΟΚΤΗΤΗ (25.09.2026): πέντε σαρώσεις τον μήνα στο δωρεάν, χωρίς
-// όριο στα πληρωμένα. Το `null` σημαίνει «χωρίς μηνιαίο όριο»· το όριο ανά
-// λεπτό μένει για όλους, γιατί πιάνει σενάρια και όχι ανθρώπους.
-// ═══════════════════════════════════════════════════════════════════════════
-export const SCAN_LIMITS: Record<PlanId, number | null> = {
-  free: FREE_SCANS_PER_MONTH, solo: null, owner: null, agency: null, office: null,
-};
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Η ΣΑΡΩΣΗ ΤΗΣ ΔΟΚΙΜΗΣ ΕΧΕΙ ΤΑΒΑΝΙ
@@ -345,17 +347,64 @@ export const SCAN_LIMITS: Record<PlanId, number | null> = {
 // ΑΠΟΦΑΣΗ ΙΔΙΟΚΤΗΤΗ (03.10.2026): τριάντα σαρώσεις τον μήνα για κάθε ανυψωμένο
 // αλλά μη πληρωμένο λογαριασμό χωρίς δώρο (από 12/11/2026 το δώρο σαρώνει με
 // το όριο του πακέτου του) και κάθε σάρωση μετρά στη δεξαμενή
-// (FREE_POOL_PER_MONTH). Ο συνδρομητής που πληρώνει μένει χωρίς μηνιαίο όριο
-// και ο δωρεάν «Ιδιοκτήτης» στις πέντε του, εκτός δεξαμενής. Το ίδιο νούμερο
-// ζει στη `ai_plan_limits()` ως `trial_scan` (20261003100000).
+// (FREE_POOL_PER_MONTH). Ο δωρεάν «Ιδιοκτήτης» μένει στις πέντε του, εκτός
+// δεξαμενής. Το ίδιο νούμερο ζει στη `ai_plan_limits()` ως `trial_scan`.
 // ═══════════════════════════════════════════════════════════════════════════
 export const TRIAL_SCANS_PER_MONTH = 30;
 
-/** Μήνυμα όταν τελειώσουν οι σαρώσεις του μήνα. Το όριο το λέει η βάση. */
-export function scansExhaustedMessage(canBuy = false, limit: number = SCAN_LIMITS.free ?? FREE_SCANS_PER_MONTH): string {
-  const base = `Χρησιμοποίησες και τις ${limit} σαρώσεις του μήνα. Ανανεώνονται την 1η του επόμενου μήνα.`;
-  return canBuy ? `${base} Με το πακέτο «${PLANS.solo.name}» η σάρωση δεν έχει όριο.` : base;
+// ═══════════════════════════════════════════════════════════════════════════
+// Η ΣΑΡΩΣΗ ΜΕΤΡΑΕΙ ΧΩΡΙΣΤΑ ΑΠΟ ΤΗ ΝΟΑ ΚΑΙ ΕΧΕΙ ΜΗΝΙΑΙΟ ΤΑΒΑΝΙ ΠΑΝΤΟΥ
+// ─────────────────────────────────────────────────────────────────────────
+// ΑΠΟΦΑΣΗ ΙΔΙΟΚΤΗΤΗ (25.09.2026): πέντε σαρώσεις τον μήνα στο δωρεάν. Τα
+// πληρωμένα έμεναν ΧΩΡΙΣ μηνιαίο όριο (`null`), με μόνο φράγμα το όριο ανά
+// λεπτό. Ενας λογαριασμός των 4,99€ μπορούσε έτσι να στέλνει στο μοντέλο
+// είκοσι εικόνες το λεπτό, όλο τον μήνα, με το κλειδί μας.
+//
+// ΑΠΟΦΑΣΗ ΙΔΙΟΚΤΗΤΗ (10.12.2026): μηνιαίο ταβάνι και στα πληρωμένα,
+// γενναιόδωρο και ΥΠΟΛΟΓΙΣΜΕΝΟ από την τιμή, όπως το πακέτο ερωτήσεων:
+//
+//   ΕΝΑΣ ΚΑΝΟΝΑΣ: ακόμη κι αν ΚΑΘΕ σάρωση του μήνα έχει το χειρότερο σχήμα,
+//   οι σαρώσεις δεν κοστίζουν περισσότερα από το 20% όσων πληρώνει ο
+//   συνδρομητής: ο ίδιος κανόνας με τις ερωτήσεις (AI_SHARE).
+//
+// ΑΠΟΦΑΣΗ ΙΔΙΟΚΤΗΤΗ (14.12.2026): ήταν ολόκληρη η συνδρομή (SCAN_SHARE = 1).
+// Ενας συνδρομητής που σάρωνε ως το ταβάνι στο χειρότερο σχήμα έτρωγε όλη
+// τη συνδρομή του σε κόστος μοντέλου, πριν από ΦΠΑ, προμήθεια και ερωτήσεις.
+// Τώρα ισχύει το 20% και των ερωτήσεων: 100, 100, 800, 2100 → 30, 30, 150,
+// 400 (το 30 είναι το δάπεδο της δοκιμής, TRIAL_SCANS_PER_MONTH).
+//
+// Το χειρότερο σχήμα (lib/assistant/scanShape.ts): system έως 10.000
+// χαρακτήρες (~5.000 tokens), εικόνα ή PDF (~1.600 tokens), απάντηση έως
+// 1.500 tokens. Με Sonnet στα 3 $ / 15 $ ανά Mtok: ~0,02 $ είσοδος + ~0,0225 $
+// έξοδος, στρογγυλά 0,04 $. Η συνηθισμένη σάρωση (system στην cache, μικρή
+// απάντηση) κοστίζει περίπου το ένα τρίτο, οπότε όποιος σαρώνει κανονικά δεν
+// φτάνει το ταβάνι· το ταβάνι πιάνει τη μαζική κατάχρηση.
+//
+// Η στρογγύλευση είναι του πακέτου ερωτήσεων (`limitFromBudget`, έως +5%) και
+// ποτέ κάτω από το ταβάνι της δοκιμής: ο συνδρομητής δεν παίρνει λιγότερα από
+// όποιον δοκιμάζει. Η ίδια σειρά ζει στη `ai_plan_limits()` ως `scan`
+// (20261214100000)· το aiLimitsSql.test.ts τα αντιπαραβάλλει.
+// ═══════════════════════════════════════════════════════════════════════════
+
+/** Το κόστος μιας σάρωσης στο χειρότερο σχήμα της, σε δολάρια. */
+export const COST_PER_SCAN_USD = 0.04;
+
+/** Το μέρος της μηνιαίας τιμής που επιτρέπεται να φάει η σάρωση στο χειρότερο σχήμα. */
+export const SCAN_SHARE = AI_SHARE;
+
+/** Πόσες σαρώσεις τον μήνα αγοράζει η μηνιαία τιμή, πριν από τη στρογγύλευση. */
+export function monthlyScanBudget(plan: PlanId): number {
+  if (plan === 'free') return FREE_SCANS_PER_MONTH;
+  return Math.floor((PLANS[plan].priceMonthly * SCAN_SHARE * USD_PER_EUR) / COST_PER_SCAN_USD);
 }
+
+/** Οι σαρώσεις του μήνα ανά πακέτο. Κανένα πακέτο χωρίς μηνιαίο ταβάνι. */
+export const SCAN_LIMITS: Record<PlanId, number> = PLAN_ORDER.reduce((acc, id) => {
+  acc[id] = id === 'free'
+    ? FREE_SCANS_PER_MONTH
+    : Math.max(TRIAL_SCANS_PER_MONTH, limitFromBudget(monthlyScanBudget(id)));
+  return acc;
+}, {} as Record<PlanId, number>);
 
 /**
  * Μήνυμα όταν η ΚΟΙΝΗ δεξαμενή κλείσει και για τις σαρώσεις.
@@ -369,12 +418,16 @@ export function scanPoolExhaustedMessage(canBuy = false): string {
     + (canBuy ? ' Με συνδρομή συνεχίζεις αμέσως.' : '');
 }
 
-/** Μήνυμα όταν το πακέτο δεν έχει καθόλου τη Νόα. */
+/**
+ * Μήνυμα όταν το πακέτο δεν έχει καθόλου τη Νόα. Από 14/12/2026 κάθε πακέτο
+ * την έχει (μαζί και το δωρεάν)· το μήνυμα μένει για όποιο πακέτο έχει μηδέν στη
+ * βάση και δεν ονομάζει πια τον «Ιδιοκτήτη».
+ */
 export function assistantLockedMessage(canBuy = false): string {
-  const base = `Η ${ASSISTANT_NAME} δεν περιλαμβάνεται στο δωρεάν πακέτο «${PLANS.free.name}».`;
+  const base = `Η ${ASSISTANT_NAME} δεν περιλαμβάνεται σε αυτό το πακέτο.`;
   return canBuy
-    ? `${base} Με το πακέτο «${PLANS.solo.name}» παίρνεις ${LIMITS.solo.perMonth} ερωτήσεις τον μήνα.`
-    : `${base} Υπάρχει στο πακέτο «${PLANS.solo.name}» και στα μεγαλύτερα.`;
+    ? `${base} Με το πακέτο «${PLANS.owner.name}» περιλαμβάνονται ${LIMITS.owner.perMonth} ερωτήσεις τον μήνα.`
+    : `${base} Υπάρχει στο πακέτο «${PLANS.owner.name}» και στα μεγαλύτερα.`;
 }
 
 /** Πλάνο χωρίς ανώτερο. Το να του προτείνεις αναβάθμιση είναι κοροϊδία. */
@@ -462,10 +515,14 @@ export function giftPlan(comp: PlanId | string | null | undefined): PlanId | nul
 
 /**
  * Αν μια μονάδα αυτού του λογαριασμού χρεώνεται στην κοινή δεξαμενή: μόνο
- * όποιος δεν πληρώνει ΚΑΙ δεν έχει δώρο σε ισχύ. Το `pool` της `take_ai_unit`.
+ * όποιος δεν πληρώνει, δεν έχει δώρο σε ισχύ ΚΑΙ είναι σε ανυψωμένο βαθμό
+ * (δοκιμή, Συνεργάτης). Το `pool` της `take_ai_unit` (20261214110000).
+ *
+ * @param plan το ενεργό επίπεδο. Ο δωρεάν «Ιδιοκτήτης» (βαθμός 0) δεν αντλεί
+ *   από τη δεξαμενή, όπως και οι σαρώσεις του (`v_charge … and v_r >= 1`).
  */
-export function drawsFromPool(paying: boolean, comp: PlanId | string | null = null): boolean {
-  return !paying && !giftPlan(comp);
+export function drawsFromPool(paying: boolean, comp: PlanId | string | null, plan: PlanId | string | null | undefined): boolean {
+  return !paying && !giftPlan(comp) && PLAN_RANK_ORDER.indexOf(String(plan ?? '') as PlanId) >= 1;
 }
 
 /**
@@ -486,7 +543,7 @@ export function effectiveAiLimits(
   const l = aiLimitsFor(plan);
   // Όποιος αντλεί από τη δεξαμενή έχει το πακέτο της δοκιμής· το δώρο, του πακέτου του.
   const gift = giftPlan(comp);
-  const cap = paying ? null : drawsFromPool(paying, comp) || !gift ? TRIAL_LIMITS : aiLimitsFor(gift);
+  const cap = paying ? null : drawsFromPool(paying, comp, plan) || !gift ? TRIAL_LIMITS : aiLimitsFor(gift);
   const base = !cap ? l : {
     perMinute: l.perMinute,
     perDay: Math.min(l.perDay, cap.perDay),
@@ -539,7 +596,8 @@ export function remainingLine(q: QuotaSnapshot | null | undefined, formal = fals
   if (monthLeft <= 0) return `${used} τις ερωτήσεις του μήνα. Ανανεώνονται την 1η.`;
   if (dayLeft <= 0) return `${used} τις ερωτήσεις της ημέρας. Ανανεώνονται τα μεσάνυχτα.`;
   const left = (n: number) => (n === 1 ? 'Απομένει 1' : `Απομένουν ${n}`);
-  return dayLeft <= monthLeft
+  // Ισα όρια (ο δωρεάν: 5 και 5) σημαίνουν ότι δεσμεύει ο μήνας.
+  return dayLeft < monthLeft
     ? `${left(dayLeft)} από ${q.dayLimit} ερωτήσεις σήμερα`
     : `${left(monthLeft)} από ${q.monthLimit} ερωτήσεις αυτόν τον μήνα`;
 }

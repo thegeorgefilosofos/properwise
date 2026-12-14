@@ -138,13 +138,13 @@ export const GROUPS = [
     ],
   },
   {
-    id: 'telecom', label: 'Τηλεφωνία και internet', color: 'var(--accent)', Icon: Wifi,
+    id: 'telecom', label: 'Τηλεφωνία και ίντερνετ', color: 'var(--accent)', Icon: Wifi,
     roles: [
       { value: 'tel_ote', label: 'Telekom (πρώην Cosmote)' },
       { value: 'tel_vodafone', label: 'Vodafone' },
       { value: 'tel_nova', label: 'Nova' },
       { value: 'tel_inalan', label: 'Inalan' },
-      { value: 'tel_other', label: 'Άλλος πάροχος internet / τηλεφωνίας' },
+      { value: 'tel_other', label: 'Άλλος πάροχος ίντερνετ ή τηλεφωνίας' },
     ],
   },
   {
@@ -257,6 +257,9 @@ export const roleMeta = (role: string): typeof ALL_ROLES[0] => {
   if (known) return known
   return { ...ROLE_META.other, label: role && !/^[a-z0-9_]+$/.test(role) ? role : ROLE_META.other.label }
 }
+/** Η ετικέτα του ρόλου σε άλλη γλώσσα· ό,τι έγραψε ο χρήστης στο «Άλλο» μένει όπως το έγραψε. */
+export const roleLabelIn = (meta: { value: string; label: string }, roles?: Record<string, string> | null): string =>
+  roles && ROLE_META[meta.value]?.label === meta.label ? roles[meta.value] ?? meta.label : meta.label
 export const ROLE_SELECT_OPTIONS = GROUPS.flatMap(g => [
   { value: `__group_${g.id}`, label: `── ${g.label} ──`, disabled: true },
   ...g.roles.map(r => ({ value: r.value, label: r.label, disabled: false })),

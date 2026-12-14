@@ -8,8 +8,9 @@ import { readFileSync } from 'node:fs';
 import {
   ASSISTANT_NAME, ASSISTANT_INITIAL, ASSISTANT_ACC, ASSISTANT_TO,
   PERSONA_BRIEF, RULES, normalizeGreek, identityProblems, isCleanCopy,
-  tagline, askCta, askPlaceholder, openAria, speakingLabel, settingsTitle,
+  tagline, askCta, askPlaceholder, openAria, settingsTitle, voiceText, confirmOnScreen,
   suggestionsTitle, suggestionsSub, suggestionsTeaser, noKeyNotice, aiDisclosureLines, openersLabel,
+  orbStateLabel, orbStateAnnouncement, sourceSheetSubtitle, type NoaState,
 } from './identity';
 import * as IDENTITY from './identity';
 
@@ -42,10 +43,24 @@ for (const formal of [false, true]) {
   aiDisclosureLines(formal).forEach((l, i) => UI_STRINGS.push([`aiDisclosureLines[${i}] (${f})`, l]));
 }
 UI_STRINGS.push(['openAria', openAria()]);
-UI_STRINGS.push(['speakingLabel', speakingLabel()]);
+UI_STRINGS.push(['sourceSheetSubtitle', sourceSheetSubtitle()]);
+for (const st of ['idle', 'listening', 'thinking', 'responding'] as NoaState[]) {
+  UI_STRINGS.push([`orbStateLabel(${st})`, orbStateLabel(st)]);
+  UI_STRINGS.push([`orbStateAnnouncement(${st})`, orbStateAnnouncement(st)]);
+}
+// Η σφαίρα: ο αναγνώστης οθόνης ακούει «ακούει» και «σκέφτεται»· η αναμονή
+// σωπαίνει και η απάντηση ανακοινώνεται ως μήνυμα (σχέδιο N1–N4).
+eq('σφαίρα: αναμονή χωρίς ανακοίνωση', orbStateAnnouncement('idle'), '');
+eq('σφαίρα: ακούει', orbStateAnnouncement('listening'), 'Η Νόα ακούει');
+eq('σφαίρα: σκέφτεται', orbStateAnnouncement('thinking'), 'Η Νόα σκέφτεται');
+eq('σφαίρα: η απάντηση ανακοινώνεται μόνη της', orbStateAnnouncement('responding'), '');
+
 UI_STRINGS.push(['settingsTitle', settingsTitle()]);
 UI_STRINGS.push(['suggestionsTitle', suggestionsTitle()]);
 UI_STRINGS.push(['openersLabel', openersLabel()]);
+// Η φωνητική οθόνη: κάθε κείμενό της περνά από τους ίδιους κανόνες.
+for (const [k, v] of Object.entries(voiceText())) UI_STRINGS.push([`voiceText ${k}`, v]);
+UI_STRINGS.push(['confirmOnScreen', confirmOnScreen()]);
 
 // ΚΑΜΙΑ ΕΞΑΓΩΓΗ ΚΕΙΜΕΝΟΥ ΕΚΤΟΣ UI_STRINGS. Το scripts/guard-assistant-name.mjs
 // δεν διαβάζει το identity.ts (γράφει επίτηδες τις απαγορευμένες φράσεις) και
@@ -80,22 +95,21 @@ for (const [label, text] of UI_STRINGS) {
 
 // Το όνομα ΠΡΕΠΕΙ να εμφανίζεται εκεί που η οθόνη «συστήνει» τη Νόα.
 for (const [label, text] of [
-  ['askCta', askCta()], ['speakingLabel', speakingLabel()], ['settingsTitle', settingsTitle()],
+  ['askCta', askCta()], ['settingsTitle', settingsTitle()],
   ['suggestionsTitle', suggestionsTitle()], ['noKeyNotice', noKeyNotice()],
 ] as [string, string][]) {
   ok(`${label}: λέει το όνομα`, text.includes(ASSISTANT_NAME));
 }
 
-// Πρόσκληση σε β' πρόσωπο, με τη Νόα ως αντικείμενο.
-ok('askCta: β\' πρόσωπο ενικού', askCta(false).startsWith('Ρώτα '));
-ok('askCta: πληθυντικός ευγενείας', askCta(true).startsWith('Ρωτήστε '));
-ok('askCta: «τη Νόα» ως αντικείμενο', askCta().endsWith(ASSISTANT_ACC));
+// Ουδέτερη ετικέτα, όχι προστακτική (απόφαση ιδιοκτήτη 11/12/2026).
+ok('askCta: ουσιαστικό, όχι προστακτική', askCta(false) === `Ερώτηση ${ASSISTANT_TO}`);
+ok('askCta: ίδια με πληθυντικό ευγενείας', askCta(true) === askCta(false));
+ok('askCta: καμία προστακτική', !/^(Ρώτα|Ρωτήστε)\s/.test(askCta()));
 // Ο τίτλος είναι ετικέτα, όχι πρόταση: σκέτο όνομα.
 // (\b είναι ASCII-only στη JS — σε ελληνικά δεν δίνει όριο λέξης.)
 ok('τίτλος: σκέτο όνομα', /^Νόα\s/.test(suggestionsTitle()));
 // Η ΠΡΟΤΑΣΗ ΘΕΛΕΙ ΑΡΘΡΟ (απόφαση κατόχου, 07/10/2026). Το «Νόα μιλάει…» ήταν
 // το σχήμα που έβγαζε ο παλιός κανόνας και δεν στέκει στα ελληνικά.
-ok('υποκείμενο με άρθρο', speakingLabel().startsWith(`Η ${ASSISTANT_NAME} `));
 ok('η σύμπτυξη των προτάσεων έχει υποκείμενο', suggestionsTeaser().startsWith(`Η ${ASSISTANT_NAME} `));
 
 // ═══ ΚΑΝΟΝΙΚΟΠΟΙΗΣΗ: ΤΑ ΚΕΦΑΛΑΙΑ ΧΑΝΟΥΝ ΤΟΝΟ ═════════════════════════════

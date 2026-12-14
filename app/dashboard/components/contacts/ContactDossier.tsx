@@ -12,9 +12,10 @@ import {
 import { T, fe, SideSheet, RuntimeImg } from '@/components/Theme'
 import { notify } from '@/components/Toast'
 import type { ReportBranding } from '@/lib/reportBranding'
-import { supabase, type Contact, roleMeta, fmtDate, isOverdue, digitsOf, fetchSupplierDocs } from './model'
+import { supabase, type Contact, roleMeta, roleLabelIn, fmtDate, isOverdue, digitsOf, fetchSupplierDocs } from './model'
 import { DossierRow, DossierSection, CommButton } from './Bits'
 import { printContactCard } from './exports'
+import { useAppEn } from '@/lib/i18n/appEn'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ΟΙ ΔΥΟ ΔΡΟΜΟΙ ΤΗΣ ΚΕΝΗΣ ΚΑΤΑΣΤΑΣΗΣ
@@ -107,6 +108,7 @@ export function ContactDossier({ contact, propertyId, onClose, onEdit, onDelete,
   onQuickExpense: () => void; onQuickCalendar: () => void; onShowHistory: () => void; onShowQR: () => void; onVcard: () => void
   branding?: ReportBranding | null; refreshKey?: number
 }) {
+  const C = useAppEn('contacts');
   const meta = roleMeta(contact.role)
   const extra = contact._extra || {}
   const initials = initialsOf(contact.full_name)
@@ -114,7 +116,7 @@ export function ContactDossier({ contact, propertyId, onClose, onEdit, onDelete,
   const digits = (p?: string | null) => { const d = (p || '').replace(/\D/g, ''); return d.length === 10 ? '30' + d : d }
   const site = extra.website ? (/^https?:\/\//.test(extra.website) ? extra.website : 'https://' + extra.website) : ''
   const mapLink = extra.office_address ? 'https://maps.google.com/maps?q=' + encodeURIComponent(extra.office_address) : ''
-  const copy = (t: string, label: string) => { try { navigator.clipboard.writeText(t); notify(label + ' αντιγράφηκε') } catch { /* ignore */ } }
+  const copy = (t: string, label: string) => { try { navigator.clipboard.writeText(t); notify(label + (C ? C.copied : ' αντιγράφηκε')) } catch { /* ignore */ } }
   const overdue = extra.next_appointment && isOverdue(extra.next_appointment)
   // Σύνδεση με δαπάνες: σύνολο + πλήθος πληρωμών προς αυτόν τον επαγγελματία.
   const [exp, setExp] = useState<{ total: number; count: number; docs: number }>({ total: 0, count: 0, docs: 0 })
@@ -140,7 +142,7 @@ export function ContactDossier({ contact, propertyId, onClose, onEdit, onDelete,
   // πάνω στο σκοτεινό φόντο κυλούσε τη λίστα από πίσω).
 
   return (
-    <SideSheet open onClose={onClose} ariaLabel="Καρτέλα επαφής" size="sm"
+    <SideSheet open onClose={onClose} ariaLabel={C ? C.contactRecord : 'Καρτέλα επαφής'} size="sm"
       header={<>
         <div style={{ display: 'flex', alignItems: 'center', gap: T.sp.lg }}>
           {extra.avatar_url
@@ -148,9 +150,9 @@ export function ContactDossier({ contact, propertyId, onClose, onEdit, onDelete,
             : <div style={{ width: 68, height: 68, borderRadius: T.radius.pill, background: 'var(--accent-soft)', border: '3px solid var(--accent-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, fontWeight: 700, color: 'var(--accent)', flexShrink: 0 }}>{initials || <GroupIcon size={26} />}</div>}
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em', lineHeight: 1.15 }}>{contact.full_name}</div>
-            <div style={{ fontSize: 'var(--fs-base)', color: 'var(--accent)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, marginTop: 4 }}><GroupIcon size={13} />{meta.label || contact.role}</div>
+            <div style={{ fontSize: 'var(--fs-base)', color: 'var(--accent)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, marginTop: 4 }}><GroupIcon size={13} />{roleLabelIn(meta, C?.roles) || contact.role}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-              {extra.preferred && <span style={{ fontSize: 'var(--fs-xs)', padding: '2px 8px', borderRadius: T.radius.pill, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', color: 'var(--accent)', fontWeight: 700 }}>Προτιμώμενη</span>}
+              {extra.preferred && <span style={{ fontSize: 'var(--fs-xs)', padding: '2px 8px', borderRadius: T.radius.pill, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', color: 'var(--accent)', fontWeight: 700 }}>{C ? C.preferred : 'Προτιμώμενη'}</span>}
             </div>
           </div>
         </div>
@@ -159,29 +161,29 @@ export function ContactDossier({ contact, propertyId, onClose, onEdit, onDelete,
       <style>{`.dsr-act:hover{border-color:var(--accent-border);background:var(--accent-soft);color:var(--accent)} .dsr-del{border:1px solid var(--border-subtle);background:var(--bg-elevated);color:var(--text-secondary)} .dsr-del:hover{border-color:var(--negative);color:var(--negative);background:var(--negative-soft)}`}</style>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(78px,1fr))', gap: 8 }}>
-        {contact.phone && <CommButton label="Κλήση" Icon={Phone} href={'tel:' + contact.phone} accent />}
+        {contact.phone && <CommButton label={C ? C.call2 : 'Κλήση'} Icon={Phone} href={'tel:' + contact.phone} accent />}
         {contact.phone && <CommButton label="WhatsApp" Icon={MessageSquare} href={'https://wa.me/' + digits(contact.phone)} target="_blank" />}
         {contact.phone && <CommButton label="Viber" Icon={Phone} href={'viber://chat?number=' + digits(contact.phone)} />}
-        {contact.email && <CommButton label="Ηλεκτρονικό ταχυδρομείο" Icon={Mail} href={'mailto:' + contact.email} />}
-        {site && <CommButton label="Ιστοσελίδα" Icon={Globe} href={site} target="_blank" />}
+        {contact.email && <CommButton label={C ? C.email2 : 'Ηλεκτρονικό ταχυδρομείο'} Icon={Mail} href={'mailto:' + contact.email} />}
+        {site && <CommButton label={C ? C.website : 'Ιστοσελίδα'} Icon={Globe} href={site} target="_blank" />}
       </div>
 
       {(exp.count > 0 || exp.docs > 0) && (
         <button type="button" onClick={onShowHistory} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: '14px 16px', cursor: 'pointer', textAlign: 'left', boxShadow: 'var(--elev-1)', fontFamily: T.font.sans }}>
           <div>
-            <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)' }}>Πληρωμές</div>
+            <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)' }}>{C ? C.payments : 'Πληρωμές'}</div>
             <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', marginTop: 4 }}>{fe(exp.total)}</div>
-            <div className="po-subline" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{exp.count} {exp.count === 1 ? 'καταχώρηση' : 'καταχωρήσεις'}{exp.docs > 0 ? ` · ${exp.docs} ${exp.docs === 1 ? 'παραστατικό' : 'παραστατικά'} με το ΑΦΜ του` : ''}</div>
+            <div className="po-subline" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{exp.count} {exp.count === 1 ? (C ? C.entry : 'καταχώρηση') : (C ? C.entries : 'καταχωρήσεις')}{exp.docs > 0 ? (C ? C.docsWithAfm(exp.docs) : ` · ${exp.docs} ${exp.docs === 1 ? 'παραστατικό' : 'παραστατικά'} με το ΑΦΜ του`) : ''}</div>
           </div>
-          <span style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 600, whiteSpace: 'nowrap' }}>Πλήρες ιστορικό ›</span>
+          <span style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 600, whiteSpace: 'nowrap' }}>{C ? C.fullHistory : 'Πλήρες ιστορικό ›'}</span>
         </button>
       )}
 
       {(contact.phone || extra.phone2 || contact.email || extra.office_address) && (
-        <DossierSection title="Στοιχεία επικοινωνίας">
-          {contact.phone && <DossierRow icon={Phone} onCopy={() => copy(contact.phone!, 'Το τηλέφωνο')}><span style={{ fontFamily: T.font.num }}>{contact.phone}</span></DossierRow>}
-          {extra.phone2 && <DossierRow icon={Phone} onCopy={() => copy(extra.phone2!, 'Το τηλέφωνο')}><span style={{ fontFamily: T.font.num }}>{extra.phone2}</span> <span style={{ color: 'var(--text-tertiary)', fontSize: 'var(--fs-xs)' }}>δεύτερο</span></DossierRow>}
-          {contact.email && <DossierRow icon={Mail} onCopy={() => copy(contact.email!, 'Το email')}>{contact.email}</DossierRow>}
+        <DossierSection title={C ? C.contactDetails : 'Στοιχεία επικοινωνίας'}>
+          {contact.phone && <DossierRow icon={Phone} onCopy={() => copy(contact.phone!, (C ? C.thePhone : 'Το τηλέφωνο'))}><span style={{ fontFamily: T.font.num }}>{contact.phone}</span></DossierRow>}
+          {extra.phone2 && <DossierRow icon={Phone} onCopy={() => copy(extra.phone2!, (C ? C.thePhone : 'Το τηλέφωνο'))}><span style={{ fontFamily: T.font.num }}>{extra.phone2}</span> <span style={{ color: 'var(--text-tertiary)', fontSize: 'var(--fs-xs)' }}>{C ? C.second : 'δεύτερο'}</span></DossierRow>}
+          {contact.email && <DossierRow icon={Mail} onCopy={() => copy(contact.email!, (C ? C.theEmail : 'Το email'))}>{contact.email}</DossierRow>}
           {extra.office_address && <DossierRow icon={MapPin}>{extra.office_address}</DossierRow>}
         </DossierSection>
       )}
@@ -193,26 +195,26 @@ export function ContactDossier({ contact, propertyId, onClose, onEdit, onDelete,
         <a href={mapLink} target="_blank" rel="noopener noreferrer"
           style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: '13px 16px', color: 'var(--text-secondary)', fontSize: 'var(--fs-base)', boxShadow: 'var(--elev-1)' }}>
           <MapPin size={15} color="var(--accent)" style={{ flexShrink: 0 }} />
-          <span style={{ flex: 1, minWidth: 0 }}>Άνοιγμα διεύθυνσης στον χάρτη</span>
+          <span style={{ flex: 1, minWidth: 0 }}>{C ? C.openTheAddressOn : 'Άνοιγμα διεύθυνσης στον χάρτη'}</span>
           <span style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 600 }}>›</span>
         </a>
       )}
 
       {(extra.afm || extra.iban) && (
-        <DossierSection title="Επαγγελματικά και πληρωμές">
-          {extra.afm && <DossierRow icon={FileText} onCopy={() => copy(extra.afm!, 'Το ΑΦΜ')}><span title="Αριθμός Φορολογικού Μητρώου">ΑΦΜ</span> <span style={{ fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{extra.afm}</span></DossierRow>}
-          {extra.iban && <DossierRow icon={Landmark} onCopy={() => copy(extra.iban!, 'Το IBAN')}><span style={{ fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', fontSize: 12 }}>{extra.iban}</span>{extra.iris && <span title="Σύστημα άμεσων πληρωμών σε πραγματικό χρόνο (IRIS)" style={{ marginLeft: 6, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--accent)' }}>IRIS</span>}</DossierRow>}
+        <DossierSection title={C ? C.businessAndPayments : 'Επαγγελματικά και πληρωμές'}>
+          {extra.afm && <DossierRow icon={FileText} onCopy={() => copy(extra.afm!, (C ? C.theAfm : 'Το ΑΦΜ'))}><span title={C ? C.taxIdentificationNumber2 : 'Αριθμός Φορολογικού Μητρώου'}>{C ? C.afm4 : 'ΑΦΜ'}</span> <span style={{ fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{extra.afm}</span></DossierRow>}
+          {extra.iban && <DossierRow icon={Landmark} onCopy={() => copy(extra.iban!, (C ? C.theIban : 'Το IBAN'))}><span style={{ fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', fontSize: 12 }}>{extra.iban}</span>{extra.iris && <span title={C ? C.instantPaymentSystemIris : 'Σύστημα άμεσων πληρωμών σε πραγματικό χρόνο (IRIS)'} style={{ marginLeft: 6, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--accent)' }}>IRIS</span>}</DossierRow>}
         </DossierSection>
       )}
 
       {extra.next_appointment && (
-        <DossierSection title="Παρακολούθηση">
-          <DossierRow icon={CalendarPlus}><span style={{ color: overdue ? 'var(--negative)' : 'var(--text-secondary)' }}>Επόμενο ραντεβού: {fmtDate(extra.next_appointment)}{overdue ? ' (ληξιπρόθεσμο)' : ''}</span></DossierRow>
+        <DossierSection title={C ? C.followUp : 'Παρακολούθηση'}>
+          <DossierRow icon={CalendarPlus}><span style={{ color: overdue ? 'var(--negative)' : 'var(--text-secondary)' }}>{C ? C.nextAppointment : 'Επόμενο ραντεβού: '}{fmtDate(extra.next_appointment)}{overdue ? (C ? C.overdue : ' (ληξιπρόθεσμο)') : ''}</span></DossierRow>
         </DossierSection>
       )}
 
       {(extra.tags || []).length > 0 && (
-        <DossierSection title="Ετικέτες">
+        <DossierSection title={C ? C.tags2 : 'Ετικέτες'}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {(extra.tags || []).map(t => <span key={t} style={{ fontSize: 'var(--fs-xs)', padding: '3px 10px', borderRadius: T.radius.pill, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', color: 'var(--accent)' }}>{t}</span>)}
           </div>
@@ -220,7 +222,7 @@ export function ContactDossier({ contact, propertyId, onClose, onEdit, onDelete,
       )}
 
       {(contact._freeNotes || (extra.notes_log || []).length > 0) && (
-        <DossierSection title="Σημειώσεις">
+        <DossierSection title={C ? C.notes : 'Σημειώσεις'}>
           {contact._freeNotes && <div style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{contact._freeNotes}</div>}
           {(extra.notes_log || []).map(n => (
             <div key={n.id} style={{ borderLeft: '2px solid var(--border-default)', paddingLeft: 12 }}>
@@ -232,7 +234,7 @@ export function ContactDossier({ contact, propertyId, onClose, onEdit, onDelete,
       )}
 
       {(extra.files || []).length > 0 && (
-        <DossierSection title="Αρχεία">
+        <DossierSection title={C ? C.files : 'Αρχεία'}>
           {(extra.files || []).map((f, i) => (
             <a key={i} href={f.url} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', color: 'var(--text-secondary)', fontSize: 'var(--fs-base)' }}>
               <FileText size={14} color="var(--text-tertiary)" />{f.name}
@@ -245,20 +247,20 @@ export function ContactDossier({ contact, propertyId, onClose, onEdit, onDelete,
           gap, οπότε πρόσθετε δεύτερο κενό πάνω από τη γραμμή διαχωρισμού. */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, paddingTop: 16, borderTop: '1px solid var(--border-subtle)' }}>
         {[
-          { Icon: Pencil, label: 'Επεξεργασία', onClick: onEdit },
-          { Icon: Receipt, label: 'Δαπάνη', onClick: onQuickExpense },
-          { Icon: CalendarPlus, label: 'Ραντεβού', onClick: onQuickCalendar },
-          { Icon: History, label: 'Ιστορικό', onClick: onShowHistory },
+          { Icon: Pencil, label: (C ? C.edit2 : 'Επεξεργασία'), onClick: onEdit },
+          { Icon: Receipt, label: (C ? C.expense : 'Δαπάνη'), onClick: onQuickExpense },
+          { Icon: CalendarPlus, label: (C ? C.appointment : 'Ραντεβού'), onClick: onQuickCalendar },
+          { Icon: History, label: (C ? C.history : 'Ιστορικό'), onClick: onShowHistory },
           { Icon: QrCode, label: 'QR', onClick: onShowQR },
           { Icon: FileText, label: 'vCard', onClick: onVcard },
-          { Icon: Printer, label: 'Εκτύπωση', onClick: () => printContactCard(contact, branding) },
+          { Icon: Printer, label: (C ? C.print : 'Εκτύπωση'), onClick: () => printContactCard(contact, branding) },
         ].map((a, i) => (
           <button key={i} type="button" onClick={a.onClick} className="dsr-act" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 62, padding: '10px 4px', borderRadius: T.radius.popup, border: '1px solid var(--border-subtle)', background: 'var(--bg-elevated)', color: 'var(--text-secondary)', fontSize: 'var(--fs-xs)', fontWeight: 600, cursor: 'pointer', fontFamily: T.font.sans, transition: 'background .15s, border-color .15s, color .15s' }}>
             <a.Icon size={17} /><span style={{ whiteSpace: 'nowrap' }}>{a.label}</span>
           </button>
         ))}
         <button type="button" onClick={onDelete} className="dsr-del" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 62, padding: '10px 4px', borderRadius: T.radius.popup, fontSize: 'var(--fs-xs)', fontWeight: 600, cursor: 'pointer', fontFamily: T.font.sans, transition: 'background .15s, border-color .15s, color .15s' }}>
-          <Trash2 size={17} /><span style={{ whiteSpace: 'nowrap' }}>Διαγραφή</span>
+          <Trash2 size={17} /><span style={{ whiteSpace: 'nowrap' }}>{C ? C.delete4 : 'Διαγραφή'}</span>
         </button>
       </div>
     </SideSheet>

@@ -53,6 +53,18 @@ export const LANG_PICK =
 /** Ολόκληρο το πρότυπο: η επιλογή, το αγγλικό έγγραφο, το ελληνικό. */
 export const bilingual = (en: string, el: string): string => `${LANG_PICK}{{ if $en }}${en}{{ else }}${el}{{ end }}`
 
+/**
+ * Η ΙΔΙΑ ΕΠΙΛΟΓΗ, ΣΕ ΜΙΑ ΣΥΝΘΗΚΗ, ΓΙΑ ΤΟ ΘΕΜΑ. Η Supabase δέχεται θέμα έως 255
+ * χαρακτήρες· με το LANG_PICK μπροστά τα θέματα έβγαιναν ~270 και η αποθήκευση
+ * απορριπτόταν (08.12.2026). Το `and`/`or` της Go κόβουν νωρίς, άρα το `eq` δεν
+ * τρέχει ποτέ πάνω σε τιμή που λείπει. Ίδιος κανόνας: πρώτα το msg_locale,
+ * αλλιώς το app_locale, αλλιώς ελληνικά.
+ */
+export const SUBJECT_IS_EN =
+  '{{ if or (and .Data.msg_locale (eq .Data.msg_locale "en")) (and (not .Data.msg_locale) .Data.app_locale (eq .Data.app_locale "en")) }}'
+export const SUBJECT_MAX = 255
+export const bilingualSubject = (en: string, el: string): string => `${SUBJECT_IS_EN}${en}{{ else }}${el}{{ end }}`
+
 const TEMPLATES: Record<string, Tpl> = {
   'confirm-signup.html': {
     subject: 'Επιβεβαίωσε τη διεύθυνσή σου',
@@ -208,7 +220,7 @@ for (const file of TEMPLATE_FILES) {
   if (!TEMPLATES_EN[file]) throw new Error(`λείπει το αγγλικό ${file}`)
   emit(file, bilingual(englishDoc(file), greekDoc(file)) + '\n')
   const subj = subjectsOf(file)
-  lines.push(`${file.padEnd(22)} ${bilingual(subj.en, subj.el)}`)
+  lines.push(`${file.padEnd(22)} ${bilingualSubject(subj.en, subj.el)}`)
 }
 emit('THEMATA.txt',
   'Το θέμα (subject) που συνοδεύει κάθε πρότυπο στο Supabase.\n'

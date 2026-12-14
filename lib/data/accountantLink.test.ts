@@ -13,7 +13,7 @@
 // ξαναβάζει το `upsert` θα ξανάνοιγε την πόρτα χωρίς να το δει κανείς — δεν
 // σπάει καμία οθόνη, δεν κοκκινίζει κανένας σαρωτής. Εδώ σπάει.
 // ═══════════════════════════════════════════════════════════════════════════
-import { issue, revoke, rotate, isMfaDenied, MFA_LINK_SAY, type AccountantLink } from './accountantLink';
+import { issue, revoke, rotate, isMfaDenied, MFA_LINK_SAY, opens, openLine, openWhen, OPENS_SAY, PORTAL_LOG_NOTICE, type AccountantLink } from './accountantLink';
 import { MFA_REQUIRED } from '@/lib/auth/mfa';
 
 /** Ο σύνδεσμος, ή null όταν η απάντηση ήταν άρνηση (π.χ. MFA_REQUIRED). */
@@ -115,6 +115,72 @@ void (async () => {
     ok('42501 άλλου πίνακα δεν βαφτίζεται MFA', !isMfaDenied({ code: '42501', message: 'new row violates row-level security policy for table "tenants"' } as never));
     ok('σκέτο 42501 χωρίς μήνυμα δεν βαφτίζεται MFA', !isMfaDenied({ code: '42501', message: 'permission denied for function x' } as never));
     ok('η φράση λέει πού ενεργοποιείται', /«Ασφάλεια»/.test(MFA_LINK_SAY) && /επαλήθευση δύο βημάτων/.test(MFA_LINK_SAY));
+  }
+
+  // ── ΤΑ ΑΝΟΙΓΜΑΤΑ ΤΟΥ ΣΥΝΔΕΣΜΟΥ (20261211100000) ─────────────────────────
+  // Ο ιδιοκτήτης βλέπει πότε άνοιξε ο σύνδεσμός του. Η ανάγνωση ζητά ΜΟΝΟ τις
+  // δικές του γραμμές, τις νεότερες πρώτα, με όριο· καμία στήλη που θα
+  // μπορούσε να ταυτοποιήσει τον επισκέπτη (δεν υπάρχει καμία στη βάση).
+  {
+    const calls: Array<[string, ...unknown[]]> = [];
+    const rows = [
+      { opened_at: '2026-12-11T12:03:00Z', client_hint: 'mobile', tax_year: 2025 },
+      { opened_at: '2026-12-10T08:30:00Z', client_hint: 'nonsense', tax_year: null },
+    ];
+    // Ο σύνδεσμος: το ίδιο id ζει μέσα από κάθε περιστροφή, το token_since όχι.
+    const link = { id: 'L1', token_since: '2026-12-01T00:00:00Z' };
+    let table = '';
+    const api = {
+      from(t: string) { table = t; calls.push(['from', t]); return api; },
+      select(c: string) { calls.push(['select', table, c]); return api; },
+      eq(c: string, v: unknown) { calls.push(['eq', table, c, v]); return api; },
+      gte(c: string, v: unknown) { calls.push(['gte', table, c, v]); return api; },
+      order(c: string, o: unknown) { calls.push(['order', c, o]); return api; },
+      maybeSingle() { return Promise.resolve({ data: link, error: null }); },
+      limit(n: number) { calls.push(['limit', n]); return Promise.resolve({ data: rows, error: null }); },
+    };
+    const got = await opens(api as unknown as Parameters<typeof opens>[0], 'u1');
+    ok('ανοίγματα: ο πίνακας', calls.some(c => c[0] === 'from' && c[1] === 'accountant_link_opens'));
+    ok('ανοίγματα: μόνο του ιδιοκτήτη', calls.some(c => c[0] === 'eq' && c[1] === 'accountant_link_opens' && c[2] === 'owner_id' && c[3] === 'u1'));
+    // Ο ΤΩΡΙΝΟΣ σύνδεσμος: το id του και μόνο από το τωρινό token και μετά. Τα
+    // ανοίγματα του προκατόχου δεν γίνονται «Τελευταίο άνοιγμα» του νέου.
+    ok('ανοίγματα: μόνο του τωρινού συνδέσμου', calls.some(c => c[0] === 'eq' && c[1] === 'accountant_link_opens' && c[2] === 'link_id' && c[3] === 'L1'));
+    ok('ανοίγματα: μόνο από το τωρινό token', calls.some(c => c[0] === 'gte' && c[1] === 'accountant_link_opens' && c[2] === 'opened_at' && c[3] === '2026-12-01T00:00:00Z'));
+    ok('ανοίγματα: νεότερα πρώτα', calls.some(c => c[0] === 'order' && c[1] === 'opened_at' && (c[2] as { ascending?: boolean })?.ascending === false));
+    ok('ανοίγματα: με όριο', calls.some(c => c[0] === 'limit' && typeof c[1] === 'number' && (c[1] as number) <= 10));
+    ok('ανοίγματα: καμία στήλη IP', !calls.some(c => c[0] === 'select' && c[1] === 'accountant_link_opens' && /ip|addr|agent/i.test(String(c[2]))));
+    eq('ανοίγματα: σχήμα', got, [
+      { at: '2026-12-11T12:03:00Z', hint: 'mobile', year: 2025 },
+      { at: '2026-12-10T08:30:00Z', hint: 'unknown', year: null },
+    ]);
+    // Ωρα Ελλάδας, ηη/μμ/εεεε, όπως κάθε ημερομηνία του προϊόντος.
+    eq('γραμμή ανοίγματος: ώρα Ελλάδας, χρήση, συσκευή', openLine(got![0]), '11/12/2026 14:03 · χρήση 2025 · κινητό');
+    eq('σύνοψη: μόνο η ώρα Ελλάδας', openWhen(got![0]), '11/12/2026 14:03');
+    eq('γραμμή ανοίγματος: χωρίς χρήση', openLine(got![1]), '10/12/2026 10:30 · άγνωστη συσκευή');
+
+    // Αποτυχία ανάγνωσης: null, όχι «κανένα άνοιγμα». Η οθόνη δεν βεβαιώνει
+    // ότι κανείς δεν άνοιξε τον σύνδεσμο όταν απλώς δεν πήρε απάντηση.
+    const broken = {
+      from() { return broken; }, select() { return broken; }, eq() { return broken; }, gte() { return broken; }, order() { return broken; },
+      maybeSingle: () => Promise.resolve({ data: link, error: null }),
+      limit: () => Promise.resolve({ data: null, error: { message: 'x' } }),
+    };
+    eq('ανοίγματα: σφάλμα δεν είναι «κανένα»', await opens(broken as unknown as Parameters<typeof opens>[0], 'u1'), null);
+
+    const words = [OPENS_SAY.last, OPENS_SAY.recent, OPENS_SAY.none, OPENS_SAY.note, ...Object.values(OPENS_SAY.hint)].join(' ');
+    ok('ανοίγματα: ουδέτερη φωνή, χωρίς σου ή μου', !/(?<!\p{L})(σου|μου|σας)(?!\p{L})/u.test(words));
+    ok('ανοίγματα: χωρίς κόμμα πριν από «και»', !/,\s*(και|κι)(?!\p{L})/u.test(words));
+    eq('ανοίγματα: η ετικέτα', OPENS_SAY.last, 'Τελευταίο άνοιγμα');
+    // Η σύνοψη γράφει «Τελευταίο άνοιγμα: κανένα ακόμη», όχι δεύτερη πρόταση για το ίδιο.
+    eq('ανοίγματα: το κενό', OPENS_SAY.none, 'κανένα ακόμη');
+    eq('πύλη: η σημείωση καταγραφής', PORTAL_LOG_NOTICE, 'Κάθε άνοιγμα καταγράφεται με ώρα και είδος συσκευής· το βλέπει μόνο ο ιδιοκτήτης.');
+
+    // Χωρίς σύνδεσμο, κανένα άνοιγμα να δειχθεί: κενή λίστα, όχι ξένα ανοίγματα.
+    const nolink: Record<string, unknown> = {};
+    for (const k of ['from', 'select', 'eq', 'gte', 'order']) nolink[k] = () => nolink;
+    nolink.maybeSingle = () => Promise.resolve({ data: null, error: null });
+    nolink.limit = () => Promise.resolve({ data: rows, error: null });
+    eq('ανοίγματα: χωρίς σύνδεσμο, κανένα', await opens(nolink as unknown as Parameters<typeof opens>[0], 'u1'), []);
   }
 
   console.log(fail === 0 ? `✓ accountantLink: ${pass} έλεγχοι πέρασαν` : `✗ accountantLink: ${fail} απέτυχαν από ${pass + fail}\n  ${fails.join('\n  ')}`);

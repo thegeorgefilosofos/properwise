@@ -46,7 +46,7 @@ import {
   TENANT_FIELDS,
   missingCritical,
 } from '@/lib/property/fields';
-import { photosKey, signMaintenancePhotos } from '@/lib/maintenance/photos';
+import { photosKey, signMaintenancePhotos, PHOTOS_MISSING_SAY } from '@/lib/maintenance/photos';
 import { whatsappLink, viberLink } from '@/lib/clients/messages';
 import { normalizePhone } from '@/lib/clients/clients';
 import {
@@ -566,7 +566,7 @@ export function LegalTaxView({ tenant, propertyCount, rentTax }:{ tenant:Tenant;
                 γραμμές ο ένας, έξι ο άλλος. Οποιος κι αν παιχτεί, το κουτί
                 γεμίζει πέρα πέρα. */}
             <div className="po-just">{W?(isCommercial?W.raiseCommercial(CAP_YEAR,fpRate(COMMERCIAL_RENT_CAP_2026.pct)):W.raiseHome(fpRate(COMMERCIAL_RENT_CAP_2026.pct))):hy(isCommercial
-              ?`Στις υφιστάμενες επαγγελματικές μισθώσεις (ΠΔ 34/1995), η αναπροσαρμογή για το ${CAP_YEAR} δεν επιτρέπεται να ξεπερνά το ${fpRate(COMMERCIAL_RENT_CAP_2026.pct)} επί του μισθώματος του ${CAP_YEAR - 1}, ακόμη κι αν οι αγοραίες τιμές ανέβηκαν περισσότερο. Το όριο δεν ισχύει σε νέα μίσθωση που υπογράφεις μέσα στο ${CAP_YEAR}.`
+              ?`Στις υφιστάμενες επαγγελματικές μισθώσεις (ΠΔ 34/1995), η αναπροσαρμογή για το ${CAP_YEAR} δεν επιτρέπεται να ξεπερνά το ${fpRate(COMMERCIAL_RENT_CAP_2026.pct)} επί του μισθώματος του ${CAP_YEAR - 1}, ακόμη κι αν οι αγοραίες τιμές ανέβηκαν περισσότερο. Κατά την κρατούσα ερμηνεία, δεν ισχύει σε νέα μίσθωση του ${CAP_YEAR}.`
               :`Σε ενεργή μίσθωση κατοικίας δεν μπορείς να αυξήσεις μονομερώς το ενοίκιο κατά τη διάρκεια της σύμβασης, εκτός αν υπάρχει ρητός όρος αναπροσαρμογής (π.χ. ΔΤΚ ή σταθερό ποσοστό). Νέο, υψηλότερο μίσθωμα μπαίνει μόνο με νέα συμφωνία που αποδέχεται και ο μισθωτής. Για το 2026 δεν ισχύει γενικό κρατικό πλαφόν στα ενοίκια κατοικίας (το όριο ${fpRate(COMMERCIAL_RENT_CAP_2026.pct)} αφορά μόνο τις εμπορικές μισθώσεις).`)}</div>
           </InfoBlock>
           <InfoBlock title={W?W.minTitle:'Ελάχιστη διάρκεια και εγγύηση'}>
@@ -779,6 +779,8 @@ export function MaintenanceView({ tenant, propertyId, userId, requests, others, 
   // Signed URLs ανά αίτημα (id → λίστα προσωρινών URL). Το ιδιωτικό bucket
   // απαιτεί υπογραφή· η ανάγνωση περνά από την owns_portal_token SELECT policy.
   const [signed,setSigned]=useState<Record<string,string[]>>({});
+  // Φωτογραφίες συνδέσμου που ανακλήθηκε: δεν υπογράφονται, λέγεται ουδέτερα.
+  const [unsigned,setUnsigned]=useState<Record<string,number>>({});
   // ΚΕΝΟΣ ΧΑΡΤΗΣ ΔΕΝ ΣΗΜΑΙΝΕΙ «ΚΑΜΙΑ ΦΩΤΟΓΡΑΦΙΑ». Οι εικόνες μιας βλάβης είναι
   // τα στοιχεία πάνω στα οποία αποφασίζεται αν θα πάει τεχνίτης: αν δεν
   // φορτώσουν, ο ιδιοκτήτης πρέπει να το ΞΕΡΕΙ, όχι να κρίνει με λιγότερα.
@@ -786,7 +788,7 @@ export function MaintenanceView({ tenant, propertyId, userId, requests, others, 
   const photoSig=useMemo(()=>photosKey(requests),[requests]);
   useEffect(()=>{
     let alive=true;
-    signMaintenancePhotos(supabase,requests).then(r=>{ if(alive){ setSigned(r.map); setPhotoErr(r.error); } });
+    signMaintenancePhotos(supabase,requests).then(r=>{ if(alive){ setSigned(r.map); setUnsigned(r.unsigned); setPhotoErr(r.error); } });
     return ()=>{ alive=false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[photoSig]);
@@ -889,6 +891,9 @@ export function MaintenanceView({ tenant, propertyId, userId, requests, others, 
                         </a>
                       ))}
                     </div>
+                  )}
+                  {(unsigned[m.id]??0)>0&&(
+                    <div style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.sans, lineHeight:1.5, marginBottom:12 }}>{W?W.photosMissing:PHOTOS_MISSING_SAY}</div>
                   )}
                   {(m.assignee_name||m.assignee_contact)&&assignFor!==m.id&&(
                     <div style={{ fontSize:12, color:'var(--text-secondary)', fontFamily:T.font.sans, marginBottom:10 }}>

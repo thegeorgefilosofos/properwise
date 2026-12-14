@@ -7,8 +7,8 @@
 // αναφέρει πλέον στο captureError, αλλά μετά το ανέβασμα. Ο έλεγχος γίνεται
 // λοιπόν ΚΑΙ ΕΔΩ, όπου φαίνεται πριν.
 // ═══════════════════════════════════════════════════════════════════════════
-import { PRODUCT_EVENTS, WIZARD_FROM, FORECAST_STATES, EXPORT_FORMAT_WORDS, onboardingProps, forecastProps, yearReadyProps, exportSentProps, track, trackOnboarding, type ProductEvent, type OnboardingStep, type ForecastState } from './events';
-import { readFileSync } from 'node:fs';
+import { PRODUCT_EVENTS, WIZARD_FROM, FORECAST_STATES, EXPORT_FORMAT_WORDS, e2ExportedProps, onboardingProps, firstValueProps, forecastProps, yearReadyProps, exportSentProps, track, trackOnboarding, type ProductEvent, type OnboardingStep, type ForecastState } from './events';
+import { readFileSync, readdirSync } from 'node:fs';
 
 let passed = 0, failed = 0;
 function ok(name: string, cond: boolean) { if (cond) { passed++ } else { failed++; console.log('  ✗ ' + name) } }
@@ -23,7 +23,24 @@ const NAME_RULE = /^[a-z][a-z0-9_]{2,47}$/;
   ok('κάθε όνομα περνά τον έλεγχο της βάσης', names.every(n => NAME_RULE.test(n)));
   ok('το κλειδί είναι ίδιο με την τιμή', Object.entries(PRODUCT_EVENTS).every(([k, v]) => k === v));
   ok('κανένα διπλότυπο', new Set(names).size === names.length);
-  ok('δέκα σκαλιά της αξίας (με το «Πλήρωσα»), τρία της υποδοχής, η πρόβλεψη και τα δύο του λογιστή', names.length === 16);
+  ok('έντεκα σκαλιά της αξίας (με το «Πλήρωσα» και το Ε2), έξι της υποδοχής, η πρόβλεψη και τα δύο του λογιστή', names.length === 20);
+}
+
+// ── Η ΠΡΩΤΗ ΕΙΣΟΔΟΣ ΣΕ ΤΡΕΙΣ ΟΘΟΝΕΣ (10/12/2026) ────────────────────────────
+// Ξεκίνησε, διαβάστηκε το Ε9, είδε την πρώτη ματιά. Ο χρόνος ως την αξία είναι
+// δευτερόλεπτα από το πρώτο ως το τρίτο, ακέραιος· τίποτα άλλο δεν περνά.
+{
+  const idx = (e: ProductEvent) => Object.values(PRODUCT_EVENTS).indexOf(e);
+  ok('ξεκίνησε, διαβάστηκε, πρώτη ματιά: με αυτή τη σειρά, μετά την εγγραφή',
+    idx(PRODUCT_EVENTS.signed_up) < idx(PRODUCT_EVENTS.onboarding_started)
+    && idx(PRODUCT_EVENTS.onboarding_started) < idx(PRODUCT_EVENTS.e9_parsed)
+    && idx(PRODUCT_EVENTS.e9_parsed) < idx(PRODUCT_EVENTS.property_added)
+    && idx(PRODUCT_EVENTS.property_added) < idx(PRODUCT_EVENTS.first_value_seen));
+  const p = firstValueProps({ seconds: 41.7, properties: 3, path: 'e9' });
+  ok('πρώτη ματιά: δευτερόλεπτα ακέραια, πλήθος, μία λέξη', p.seconds === 42 && p.properties === 3 && p.path === 'e9' && Object.keys(p).length === 3);
+  ok('πρώτη ματιά: άγνωστη αφετηρία γίνεται «e9»', firstValueProps({ seconds: 5, properties: 1, path: 'x' as 'e9' }).path === 'e9');
+  ok('πρώτη ματιά: αρνητικός ή τεράστιος χρόνος γίνεται 0', firstValueProps({ seconds: -3, properties: 1, path: 'address' }).seconds === 0
+    && firstValueProps({ seconds: 99999, properties: 1, path: 'address' }).seconds === 0);
 }
 
 // ── ΤΟ ΧΩΝΙ ΕΧΕΙ ΣΕΙΡΑ ΚΑΙ Η ΣΕΙΡΑ ΕΧΕΙ ΝΟΗΜΑ ───────────────────────────
@@ -93,6 +110,50 @@ const NAME_RULE = /^[a-z][a-z0-9_]{2,47}$/;
   ok('export_sent: μορφή και αν διάλεξε ο λογιστής', JSON.stringify(exportSentProps({ format: 'pylon_kiniseis', byAccountant: true, ready: false })) === '{"format":"pylon_kiniseis","by_accountant":true,"ready":false}');
   ok('export_sent: άγνωστη μορφή γίνεται «other»', exportSentProps({ format: 'george@example.com', byAccountant: false, ready: true }).format === 'other');
   ok('οι λέξεις της μορφής είναι σταθερές πεζές', EXPORT_FORMAT_WORDS.every(w => /^[a-z_]+$/.test(w)));
+}
+
+// ── ΤΟ ΧΩΝΙ ΤΗΣ ΑΞΙΑΣ: ΕΓΓΡΑΦΗ → ΑΚΙΝΗΤΟ → Ε2 → ΝΟΑ (14/12/2026) ───────────
+// Η πρώτη εξαγωγή Ε2 γράφεται ΜΙΑ φορά ανά λογαριασμό. Δεν το φυλά ο
+// περιηγητής (άλλη συσκευή, καθαρισμένη αποθήκευση): το φυλά μοναδικό
+// ευρετήριο της βάσης, όπως το `signed_up`· η `log_event` κάνει
+// `on conflict do nothing`. Αν λείψει το ευρετήριο, κάθε λήψη ξαναγράφει.
+//
+// Το `property_added` ΔΕΝ παίρνει ευρετήριο: η παραγωγή έχει ήδη επαναλήψεις
+// και το σβήσιμό τους θα ξανάγραφε το ιστορικό D1/D7/D30 (η metrics_weekly
+// μετρά κάθε γραμμή ως δραστηριότητα). Το «μία φορά» του το κρατά το χωνί,
+// που μετρά λογαριασμούς (lib/metrics/valueFunnel.test.ts, probe της βάσης).
+{
+  const idx = (e: ProductEvent) => Object.values(PRODUCT_EVENTS).indexOf(e);
+  ok('υπάρχει το e2_exported', (PRODUCT_EVENTS as Record<string, string>).e2_exported === 'e2_exported');
+  ok('το Ε2 έρχεται μετά το πρώτο ακίνητο',
+    idx('e2_exported' as ProductEvent) > idx(PRODUCT_EVENTS.property_added));
+  const sql = readdirSync('supabase/migrations').filter(f => f.endsWith('.sql'))
+    .map(f => readFileSync(`supabase/migrations/${f}`, 'utf8')).join('\n');
+  for (const e of ['signed_up', 'e2_exported']) {
+    const re = new RegExp(`create unique index if not exists \\w+\\s+on public\\.product_events \\(user_id\\)\\s+where event = '${e}'`);
+    ok(`${e}: μοναδικό ευρετήριο ανά λογαριασμό στη βάση`, re.test(sql));
+  }
+  const funnelFile = readdirSync('supabase/migrations').find(f => f.startsWith('20261214120000_'));
+  ok('υπάρχει η μετανάστευση του χωνιού της αξίας', !!funnelFile);
+  const funnelSql = (funnelFile ? readFileSync(`supabase/migrations/${funnelFile}`, 'utf8') : '')
+    .split('\n').filter(l => !l.trimStart().startsWith('--')).join('\n');
+  ok('η μετανάστευση του χωνιού δεν σβήνει γεγονότα', !/\bdelete\s+from\s+public\.product_events\b/i.test(funnelSql));
+  ok('ούτε στήνει ευρετήριο που απαιτεί σβήσιμο (property_added)', !/where event = 'property_added'/.test(funnelSql));
+  ok('e2_exported: μόνο το πλήθος των ακινήτων', JSON.stringify(e2ExportedProps({ properties: 3 })) === '{"properties":3}');
+  ok('e2_exported: κείμενο ή τεράστιο γίνεται 0',
+    e2ExportedProps({ properties: 'Οδός Αθηνάς 12' as unknown as number }).properties === 0
+    && e2ExportedProps({ properties: 1e6 }).properties === 0);
+  const route = readFileSync('app/api/e2/export/route.ts', 'utf8');
+  const iTrack = route.indexOf('PRODUCT_EVENTS.e2_exported');
+  ok('η διαδρομή του Ε2 γράφει το e2_exported με το καθαρό φορτίο',
+    /track\(supabase, PRODUCT_EVENTS\.e2_exported, e2ExportedProps\(/.test(route));
+  ok('μόνο όταν φτιάχτηκε αρχείο: μετά τον έλεγχο «κανένα ακίνητο»',
+    iTrack > route.indexOf('if (!wb)') && route.indexOf('if (!wb)') > 0);
+  // Η λήψη δεν περιμένει τη μέτρηση· η serverless συνάρτηση όμως ζει ώσπου να
+  // τελειώσει, γιατί η υπόσχεση δίνεται στο `after()` (όπως η reportRoute).
+  ok('η καταγραφή ζει μετά την απάντηση με after()',
+    /import \{[^}]*\bafter\b[^}]*\} from 'next\/server'/.test(route) && /after\(\(\) => logged\)/.test(route));
+  ok('και η λήψη δεν την περιμένει', !/await track\(supabase, PRODUCT_EVENTS\.e2_exported/.test(route));
 }
 
 // ── ΚΑΙ ΚΑΘΕ ΣΚΑΛΙ ΤΗΣ ΥΠΟΔΟΧΗΣ ΚΑΛΕΙΤΑΙ ΚΑΠΟΥ ───────────────────────────
@@ -209,7 +270,7 @@ async function trackTests() {
   const used = new Set<string>();
   // Τα κλειδιά που ΟΝΤΩΣ χρησιμοποιεί η εφαρμογή, γραμμένα ρητά εδώ ώστε ο
   // κατάλογος να είναι ορατός και ελέγξιμος με μια ματιά.
-  ['plan', 'count', 'source', 'kind', 'cycle', 'card', 'from', 'step', 'months', 'gaps', 'state'].forEach(k => used.add(k));
+  ['plan', 'count', 'source', 'kind', 'cycle', 'card', 'from', 'step', 'months', 'gaps', 'state', 'properties'].forEach(k => used.add(k));
   ok('κανένα κλειδί φορτίου δεν είναι προσωπικό δεδομένο',
     [...used].every(k => !forbidden.includes(k)));
 }

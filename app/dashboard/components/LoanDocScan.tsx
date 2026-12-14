@@ -2,11 +2,13 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { T, TT, Spinner, Btn } from '@/components/Theme'
 import { rankLoans, type UserLoanNeeds, type BankInput } from '@/lib/loans/recommend'
+import type { AiPurpose } from '@/lib/assistant/purposes'
 import { fmtEur, fmtPct, type SavedLoan } from './TabLoanData'
 import { MAX_SCAN_MB, scanContentPart } from './scanDoc'
 import { athensToday } from '@/lib/core/time';
 import { SAY } from '@/lib/core/dbError';
 import { hy } from '@/components/Hyphen';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ΚΟΙΝΗ ΜΗΧΑΝΗ ΣΑΡΩΣΗΣ ΤΗΣ ΣΥΜΒΟΥΛΕΥΤΙΚΗΣ ΔΑΝΕΙΟΥ
@@ -73,11 +75,12 @@ export const scanNum = (v: unknown): number | undefined => {
 
 /** Το κουτί σφάλματος σάρωσης. Το `hint` λέει τι μπορεί να κάνει ο χρήστης αντ' αυτού. */
 export function ScanErrorNote({ error, text, hint }: { error: DocScanError; text?: string; hint?: string }) {
+  const LN = useAppEn('loan')
   if (!error) return null
   return (
     <div style={{ padding: '11px 14px', background: 'var(--negative-dim)', border: '1px solid var(--negative-border)', borderRadius: 10 }}>
       <p style={{ fontSize: 'var(--fs-base)', color: 'var(--negative)', fontFamily: T.font.sans, lineHeight: 1.5 }}>
-        {text || SCAN_ERROR_TEXT[error]}{hint ? ` ${hint}` : ''}
+        {LN ? (error === 'big' ? LN.scanBig(MAX_SCAN_MB) : LN.scanErrors[error]) : text || SCAN_ERROR_TEXT[error]}{hint ? ` ${hint}` : ''}
       </p>
     </div>
   )
@@ -98,6 +101,7 @@ export function ScanUploadRow({ title, description, note, action, icon, scanning
   scanning: boolean
   onFile: (f: File) => void
 }) {
+  const LN = useAppEn('loan');
   const inputRef = useRef<HTMLInputElement>(null)
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 20, flexWrap: 'wrap' }}>
@@ -147,7 +151,7 @@ export function ScanUploadRow({ title, description, note, action, icon, scanning
           των 17 σε εκείνο το πλάτος είναι του κουμπιού που δεν συρρικνώνεται·
           δεν την αγγίζει αυτή η αλλαγή. */}
       <div style={{ flex: '1 1 520px', minWidth: 0 }}>
-        {title && <p style={{ ...TT.h2, marginBottom: 4 }}>{title}</p>}
+        {title && <p style={{ ...TT.h2, fontSize: 15, fontWeight: 600, marginBottom: 4 }}>{title}</p>}
         {/* ΓΡΑΜΜΗ 101 ΧΑΡΑΚΤΗΡΩΝ ΜΕ ΥΨΟΣ 1,55. Πάνω από τους 95 χαρακτήρες το μάτι
             χάνει την αρχή της επόμενης γραμμής και χρειάζεται 1,6 για να τη βρει.
             Μετρημένο στα 1.280 και στα 1.440, όπου η περιγραφή απλώνεται σε όλο
@@ -162,9 +166,10 @@ export function ScanUploadRow({ title, description, note, action, icon, scanning
         {note && <p style={{ ...TT.caption, color: 'var(--text-tertiary)', marginTop: 6 }}>{note}</p>}
       </div>
       {/* size="lg" γιατί το ύψος ήταν καρφωμένο στο T.h.lg δίπλα στην περιγραφή. */}
-      <Btn variant="primary" size="lg" onClick={() => inputRef.current?.click()} disabled={scanning}>
+      {/* Δευτερεύον: η σάρωση είναι εργαλείο δίπλα στην ανάλυση, όχι η ενέργεια της οθόνης. */}
+      <Btn variant="secondary" size="lg" onClick={() => inputRef.current?.click()} disabled={scanning}>
         {icon}
-        {scanning ? 'Ανάλυση…' : action}
+        {scanning ? (LN ? LN.analysing : 'Ανάλυση…') : action}
       </Btn>
     </div>
   )
@@ -176,8 +181,11 @@ export function ScanUploadRow({ title, description, note, action, icon, scanning
  * πίσω μόνο κατάσταση φόρτωσης, σφάλμα και τον χειριστή αρχείου.
  */
 export function useDocScan<T>(opts: {
-  /** Το system prompt της οθόνης — τι έγγραφο περιμένει και τι πεδία βγάζει. */
-  system: string
+  /**
+   * Ο σκοπός της σάρωσης (lib/assistant/purposes.ts). Το system prompt το
+   * διαλέγει ο διακομιστής από αυτόν· η οθόνη δεν στέλνει πια δικό της.
+   */
+  purpose: AiPurpose
   /** Η οδηγία που συνοδεύει το αρχείο. */
   ask: string
   /** Καθάρισμα προηγούμενου αποτελέσματος, πριν ξεκινήσει η νέα σάρωση. */
@@ -190,7 +198,7 @@ export function useDocScan<T>(opts: {
   const [errorText, setErrorText] = useState<string>()
 
   // Ο χειριστής ΔΕΝ απομνημονεύεται και δεν κρατά ref με τις επιλογές: φτιάχνεται
-  // ξανά σε κάθε απόδοση, οπότε βλέπει πάντα τα τρέχοντα `system`/`onResult`
+  // ξανά σε κάθε απόδοση, οπότε βλέπει πάντα τα τρέχοντα `purpose`/`onResult`
   // χωρίς ο καλών να χρειάζεται σταθερές αναφορές συναρτήσεων. Δεν υπάρχει
   // memo στη διαδρομή του, άρα δεν κοστίζει καμία επιπλέον απόδοση.
   const scanFile = (file: File) => {
@@ -206,7 +214,7 @@ export function useDocScan<T>(opts: {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             // Σάρωση: μετρά στον μετρητή σαρώσεων, όχι στις ερωτήσεις της Νόας.
-            kind: 'scan', model: 'claude-sonnet-5', max_tokens: 1200, system: opts.system,
+            purpose: opts.purpose, model: 'claude-sonnet-5', max_tokens: 1200,
             messages: [{ role: 'user', content: [part, { type: 'text', text: opts.ask }] }],
           }),
         })
@@ -239,28 +247,7 @@ export function useDocScan<T>(opts: {
 const PURPOSES = ['purchase','first_home','renovation','energy','investment','auction','construction','commercial','land','refinance'] as const
 type Purpose = typeof PURPOSES[number]
 
-const SYSTEM_PROMPT = `Είσαι εξειδικευμένος αναλυτής στεγαστικών δανείων στην Ελλάδα. Σου δίνεται φωτογραφία ή έγγραφο με τις επιθυμίες/ανάγκες ενός υποψήφιου δανειολήπτη ή τα στοιχεία ενός υπάρχοντος δανείου.
-Εξήγαγε ΜΟΝΟ ό,τι αναφέρεται ρητά ή προκύπτει με ασφάλεια. Επίστρεψε ΑΠΟΚΛΕΙΣΤΙΚΑ ένα έγκυρο JSON, χωρίς σχόλια ή κείμενο εκτός JSON, με το εξής σχήμα (παρέλειψε όποιο πεδίο δεν προκύπτει):
-{
-  "loan_amount": number,            // ποσό δανείου σε ευρώ
-  "property_value": number,          // αξία/τιμή ακινήτου σε ευρώ
-  "years": number,                   // διάρκεια σε έτη
-  "purpose": "purchase|first_home|renovation|energy|investment|auction|construction|commercial|land|refinance",
-  "rate_preference": "fixed|variable|mixed",
-  "age": number,
-  "income_annual": number,           // ετήσιο καθαρό/δηλωθέν εισόδημα σε ευρώ
-  "marital_status": "single|married|single_parent",
-  "children": number,
-  "first_home": boolean,             // αν πρόκειται για πρώτη κατοικία
-  "energy_class": string,            // π.χ. "A+", "B", "Γ"
-  "property_year_built": number,
-  "property_sqm": number,
-  "bank": string,                    // αν αναφέρεται τράπεζα
-  "current_rate": number,            // αν είναι υπάρχον δάνειο, το επιτόκιό του (%)
-  "summary": string,                 // μία σύντομη πρόταση για το τι ζητά ο δανειολήπτης
-  "confidence": number               // 0-100
-}
-Οι αριθμοί χωρίς σύμβολα ή τελείες χιλιάδων. Αν δεν είσαι σίγουρος για ένα πεδίο, παρέλειψέ το.`
+// Το prompt ζει στον διακομιστή (lib/assistant/purposePrompts.ts, σκοπός `loan_needs`).
 
 type Extracted = {
   loan_amount?: number; property_value?: number; years?: number; purpose?: string
@@ -280,11 +267,12 @@ export default function LoanDocScan({ banks, euribor, defaultPropertyValue, onAp
   onSaveLoan?: (loan: Partial<SavedLoan>) => Promise<void> | void
   onOpenCalculator?: () => void
 }) {
+  const LN = useAppEn('loan');
   const [ex, setEx] = useState<Extracted | null>(null)
   const [saving, setSaving] = useState(false)
 
   const { scanning, error, errorText, scanFile } = useDocScan<Extracted>({
-    system: SYSTEM_PROMPT,
+    purpose: 'loan_needs',
     ask: 'Εξήγαγε τα στοιχεία δανείου με ακρίβεια και επίστρεψε μόνο το JSON.',
     onStart: () => setEx(null),
     onResult: parsed => {
@@ -359,27 +347,30 @@ export default function LoanDocScan({ banks, euribor, defaultPropertyValue, onAp
   }
 
   const chips: { k: string; v: string }[] = ex ? [
-    ex.loan_amount ? { k: 'Ποσό δανείου', v: fmtEur(ex.loan_amount) } : null,
-    ex.property_value ? { k: 'Αξία ακινήτου', v: fmtEur(ex.property_value) } : null,
-    ex.years ? { k: 'Διάρκεια', v: `${ex.years} έτη` } : null,
-    ex.income_annual ? { k: 'Εισόδημα (έτος)', v: fmtEur(ex.income_annual) } : null,
-    ex.age ? { k: 'Ηλικία', v: `${ex.age} ετών` } : null,
-    ex.children != null ? { k: 'Τέκνα', v: String(ex.children) } : null,
-    ex.first_home ? { k: 'Κατοικία', v: 'Πρώτη κατοικία' } : null,
-    ex.energy_class ? { k: 'Ενεργειακή κλάση', v: ex.energy_class } : null,
-    ex.bank ? { k: 'Τράπεζα', v: ex.bank } : null,
+    ex.loan_amount ? { k: (LN ? LN.loanAmount : 'Ποσό δανείου'), v: fmtEur(ex.loan_amount) } : null,
+    ex.property_value ? { k: (LN ? LN.propertyValue : 'Αξία ακινήτου'), v: fmtEur(ex.property_value) } : null,
+    ex.years ? { k: (LN ? LN.term : 'Διάρκεια'), v: (LN ? LN.years7(ex.years) : `${ex.years} έτη`) } : null,
+    ex.income_annual ? { k: (LN ? LN.incomeYear : 'Εισόδημα (έτος)'), v: fmtEur(ex.income_annual) } : null,
+    ex.age ? { k: (LN ? LN.age : 'Ηλικία'), v: (LN ? LN.yearsOld(ex.age) : `${ex.age} ετών`) } : null,
+    ex.children != null ? { k: (LN ? LN.children2 : 'Τέκνα'), v: String(ex.children) } : null,
+    ex.first_home ? { k: (LN ? LN.home : 'Κατοικία'), v: (LN ? LN.firstHome : 'Πρώτη κατοικία') } : null,
+    ex.energy_class ? { k: (LN ? LN.energyClass : 'Ενεργειακή κλάση'), v: ex.energy_class } : null,
+    ex.bank ? { k: (LN ? LN.bank : 'Τράπεζα'), v: ex.bank } : null,
   ].filter(Boolean) as { k: string; v: string }[] : []
 
   const font = T.font.sans
   return (
-    <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: '16px 20px', boxShadow: 'var(--shadow-sm)', display: 'flex', flexDirection: 'column', gap: 14 }}>
+    // ΕΠΙΠΕΔΗ ΚΑΡΤΑ, ΔΕΥΤΕΡΕΥΟΝ ΚΟΥΜΠΙ (σχέδιο 4). Το εργαλείο του μεσίτη καθόταν
+    // πάνω από την ανάλυση του ΔΙΚΟΥ ΣΟΥ δανείου με ανυψωμένη κάρτα και γεμάτο
+    // μπλε κουμπί: το πιο δυνατό πράγμα του φακού ήταν το λιγότερο συχνό.
+    <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: '16px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
       <ScanUploadRow
-        title="Εύρεση δανείου από τα στοιχεία του δανειολήπτη"
-        description="Ανέβασε έγγραφο ή φωτογραφία με τις ανάγκες ενός υποψήφιου δανειολήπτη (ποσό, εισόδημα, ακίνητο, οικογενειακή κατάσταση) ή ένα υπάρχον δάνειο. Διαβάζουμε τα στοιχεία και κατατάσσουμε τις τράπεζες με βάση το συνολικό κόστος."
+        title={LN ? LN.findALoanFrom : 'Εύρεση δανείου από τα στοιχεία του δανειολήπτη'}
+        description={LN ? LN.uploadADocumentOr : 'Έγγραφο ή φωτογραφία με τις ανάγκες ενός υποψήφιου δανειολήπτη ή ένα υπάρχον δάνειο. Κατατάσσουμε τις τράπεζες με βάση το συνολικό κόστος.'}
         // ΕΙΣΟΔΗΜΑ, ΗΛΙΚΙΑ ΚΑΙ ΠΑΙΔΙΑ ΤΡΙΤΟΥ ΠΡΟΣΩΠΟΥ φεύγουν στον πάροχο τεχνητής
         // νοημοσύνης· το λέμε πριν το ανέβασμα, όπως το γράφει το /privacy.
-        note={<>Το έγγραφο το διαβάζει ο πάροχος τεχνητής νοημοσύνης που αναφέρει η <a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>πολιτική απορρήτου</a>. Ο πάροχος δεσμεύεται με σύμβαση να μην εκπαιδεύει μοντέλα με αυτό. Ανέβασε στοιχεία άλλου προσώπου μόνο με τη συγκατάθεσή του.</>}
-        action="Ανέβασε στοιχεία δανειολήπτη"
+        note={<>{LN ? LN.theDocumentIsRead : 'Το έγγραφο το διαβάζει ο πάροχος τεχνητής νοημοσύνης που αναφέρει η '}<a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>{LN ? LN.privacyPolicy : 'πολιτική απορρήτου'}</a>{LN ? LN.theProviderIsBound : '. Ο πάροχος δεσμεύεται με σύμβαση να μην εκπαιδεύει μοντέλα με αυτό. Ανέβασε στοιχεία άλλου προσώπου μόνο με τη συγκατάθεσή του.'}</>}
+        action={LN ? LN.uploadBorrowerDetails : 'Ανέβασε στοιχεία δανειολήπτη'}
         scanning={scanning}
         onFile={scanFile}
         icon={<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>}
@@ -387,7 +378,7 @@ export default function LoanDocScan({ banks, euribor, defaultPropertyValue, onAp
 
       <ScanErrorNote error={error} text={errorText} />
 
-      {scanning && <Spinner size={18} label="Ανάγνωση και ανάλυση εγγράφου…" />}
+      {scanning && <Spinner size={18} label={LN ? LN.readingAndAnalysingThe : 'Ανάγνωση και ανάλυση εγγράφου…'} />}
 
       {ex && !scanning && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -395,7 +386,7 @@ export default function LoanDocScan({ banks, euribor, defaultPropertyValue, onAp
 
           {chips.length > 0 && (
             <div>
-              <p style={{ ...TT.label, color: 'var(--text-tertiary)', marginBottom: 8 }}>Στοιχεία που εντοπίστηκαν</p>
+              <p style={{ ...TT.label, color: 'var(--text-tertiary)', marginBottom: 8 }}>{LN ? LN.detailsFound : 'Στοιχεία που εντοπίστηκαν'}</p>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {chips.map(c => (
                   <span key={c.k} style={{ display: 'inline-flex', alignItems: 'baseline', gap: 6, padding: '6px 11px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: 10 }}>
@@ -411,30 +402,30 @@ export default function LoanDocScan({ banks, euribor, defaultPropertyValue, onAp
             <div style={{ padding: '16px 18px', background: 'var(--accent-dim)', border: '1px solid var(--border-accent)', borderRadius: T.radius.card }}>
               <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                 <div style={{ minWidth: 0 }}>
-                  <p style={{ ...TT.label, color: 'var(--accent)', marginBottom: 4 }}>Προτεινόμενο δάνειο</p>
-                  <p style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', fontFamily: font, letterSpacing: '-0.01em' }}>{best.bankName}{best.spitiMouApplied ? ' · Σπίτι μου ΙΙ' : ''}</p>
+                  <p style={{ ...TT.label, color: 'var(--accent)', marginBottom: 4 }}>{LN ? LN.suggestedLoan : 'Προτεινόμενο δάνειο'}</p>
+                  <p style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', fontFamily: font, letterSpacing: '-0.01em' }}>{best.bankName}{best.spitiMouApplied ? (LN ? LN.spitiMouIi3 : ' · Σπίτι μου ΙΙ') : ''}</p>
                   <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-secondary)', marginTop: 4, fontFamily: font, lineHeight: 1.5 }}>{best.eligible ? best.why : best.blockers.join(' · ')}</p>
                 </div>
                 <div style={{ textAlign: 'right', flexShrink: 0 }}>
                   <p style={{ fontSize: 22, fontWeight: 700, color: 'var(--accent)', fontFamily: font, fontVariantNumeric: 'tabular-nums', lineHeight: 1, letterSpacing: '-0.02em' }}>{fmtPct(best.effectiveRatePct)}</p>
-                  <p style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', marginTop: 4, fontFamily: font, fontVariantNumeric: 'tabular-nums' }}>{fmtEur(best.monthlyPayment)} τον μήνα</p>
-                  <p className="po-subline" style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: font, fontVariantNumeric: 'tabular-nums' }}>Σύνολο {fmtEur(best.totalCost)}</p>
+                  <p style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', marginTop: 4, fontFamily: font, fontVariantNumeric: 'tabular-nums' }}>{fmtEur(best.monthlyPayment)}{LN ? LN.aMonth3 : ' τον μήνα'}</p>
+                  <p className="po-subline" style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: font, fontVariantNumeric: 'tabular-nums' }}>{LN ? LN.total3 : 'Σύνολο '}{fmtEur(best.totalCost)}</p>
                 </div>
               </div>
             </div>
           ) : (
-            <p style={{ fontSize: 'var(--fs-base)', color: 'var(--text-tertiary)', fontFamily: font }}>Δεν προέκυψαν αρκετά στοιχεία (ποσό ή αξία ακινήτου) για πρόταση. Δοκίμασε πιο πλήρες έγγραφο.</p>
+            <p style={{ fontSize: 'var(--fs-base)', color: 'var(--text-tertiary)', fontFamily: font }}>{LN ? LN.notEnoughDetailsAmount : 'Δεν προέκυψαν αρκετά στοιχεία (ποσό ή αξία ακινήτου) για πρόταση. Δοκίμασε πιο πλήρες έγγραφο.'}</p>
           )}
 
           {needs && (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {/* Και τα τρία ήταν T.h.lg, οπότε κρατούν το ύψος τους με size="lg". */}
-              <Btn variant="primary" size="lg" onClick={applyToCalc}>Εφαρμογή στον υπολογιστή</Btn>
-              {onSaveLoan && best && <Btn variant="secondary" size="lg" onClick={saveAsLoan} disabled={saving}>{saving ? 'Αποθήκευση…' : 'Αποθήκευση ως δάνειο'}</Btn>}
-              <Btn variant="secondary" size="lg" onClick={() => setEx(null)}>Καθαρισμός</Btn>
+              <Btn variant="primary" size="lg" onClick={applyToCalc}>{LN ? LN.applyInTheCalculator : 'Εφαρμογή στον υπολογιστή'}</Btn>
+              {onSaveLoan && best && <Btn variant="secondary" size="lg" onClick={saveAsLoan} disabled={saving}>{saving ? (LN ? LN.saving : 'Αποθήκευση…') : (LN ? LN.saveAsALoan : 'Αποθήκευση ως δάνειο')}</Btn>}
+              <Btn variant="secondary" size="lg" onClick={() => setEx(null)}>{LN ? LN.clear : 'Καθαρισμός'}</Btn>
             </div>
           )}
-          <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', lineHeight: 1.6, fontFamily: font }}>Ενδεικτική ανάλυση βάσει των στοιχείων του εγγράφου. Επιβεβαίωσε τους ακριβείς όρους με την τράπεζα.</p>
+          <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', lineHeight: 1.6, fontFamily: font }}>{LN ? LN.indicativeAnalysisBasedOn : 'Ενδεικτική ανάλυση βάσει των στοιχείων του εγγράφου. Επιβεβαίωσε τους ακριβείς όρους με την τράπεζα.'}</p>
         </div>
       )}
     </div>

@@ -27,11 +27,22 @@ ok(oct.every(d => d.obligation.date.startsWith('2026-10')), 'όλες μέσα �
 ok(oct.every(d => /^https:\/\//.test(d.obligation.official_url)), 'όλες με επίσημη πηγή');
 ok(oct.every((d, i) => i === 0 || oct[i - 1].obligation.date <= d.obligation.date), 'με σειρά ημερομηνίας');
 eq(new Set(oct.map(d => d.obligation.id)).size, oct.length, 'καμία προθεσμία δύο φορές');
-const cal = [...greekPropertyTaxObligations(2026, 'owner'), ...greekPropertyTaxObligations(2026, 'short_term')]
+const cal = [...greekPropertyTaxObligations(2026, 'owner'), ...greekPropertyTaxObligations(2026, 'long_term'), ...greekPropertyTaxObligations(2026, 'short_term')]
   .filter(o => o.date.startsWith('2026-10'));
 eq([...new Set(cal.map(o => o.id))].sort(), oct.map(d => d.obligation.id).sort(), 'ακριβώς οι προθεσμίες του ημερολογίου');
 const ownerIds = new Set(greekPropertyTaxObligations(2026, 'owner').map(o => o.id));
-ok(oct.every(d => d.shortTermOnly === !ownerIds.has(d.obligation.id)), 'σωστή σήμανση «μόνο για βραχυχρόνια»');
+ok(oct.every(d => (d.audience === 'all') === ownerIds.has(d.obligation.id)), 'σωστή σήμανση «για κάθε ιδιοκτήτη»');
+// ── D2 (έλεγχος υπολογιστών, 10/12/2026): οι δόσεις φόρου εισοδήματος δεν
+// είναι «μόνο για βραχυχρόνια». Αφορούν κάθε εκμισθωτή· το προφίλ `long_term`
+// δεν ρωτιόταν ποτέ και έμεναν με τη σήμανση της βραχυχρόνιας.
+for (const key of ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']) {
+  for (const d of deadlinesOfMonth(key).filter(x => x.obligation.kind === 'income-instalment')) {
+    ok(!d.shortTermOnly, `${key}: η δόση φόρου εισοδήματος δεν είναι «μόνο για βραχυχρόνια»`);
+    ok(d.audience === 'rent', `${key}: η δόση φόρου εισοδήματος είναι «για όσους νοικιάζουν» (βρέθηκε ${d.audience})`);
+  }
+}
+ok(deadlinesOfMonth('2026-10').some(d => d.obligation.kind === 'income-instalment'), 'ο Οκτώβριος έχει δόση φόρου εισοδήματος');
+ok(deadlinesOfMonth('2026-10').filter(d => /^str-/.test(d.obligation.kind)).every(d => d.audience === 'short'), 'οι υποχρεώσεις μητρώου είναι «μόνο για βραχυχρόνια»');
 // Ιανουάριος: η δόση ΕΝΦΙΑ του περσινού εκκαθαριστικού.
 ok(deadlinesOfMonth('2027-01').some(d => /^enfia-/.test(d.obligation.kind)), 'ο Ιανουάριος έχει τη δόση του περσινού ΕΝΦΙΑ');
 eq(deadlinesOfMonth('δεν-είναι'), [], 'κακό κλειδί, καμία γραμμή');

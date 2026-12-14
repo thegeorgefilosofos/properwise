@@ -19,11 +19,13 @@ import * as inbound from '@/lib/data/inbound';
 import { INBOUND_DOMAIN, inboundAddress } from '@/lib/inbound/address';
 import { notifyError } from '@/components/Toast';
 import SecretAddressRow from './SecretAddressRow';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 export default function InboundAddress({ userId }: { userId: string }) {
   const supabase = createClient();
   const [token, setToken] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const I = useAppEn('settings')?.inbound;
 
   useEffect(() => {
     let live = true;
@@ -38,21 +40,21 @@ export default function InboundAddress({ userId }: { userId: string }) {
 
   const rotate = async () => {
     const { token: fresh, error } = await inbound.rotate(supabase);
-    if (error || !fresh) { notifyError('Η διεύθυνση δεν άλλαξε'); return; }
+    if (error || !fresh) { notifyError(I ? I.notChanged : 'Η διεύθυνση δεν άλλαξε'); return; }
     setToken(fresh);
   };
 
   return (
     <SecretAddressRow
-      title="Ιδιωτική διεύθυνση για λογαριασμούς"
-      desc="Προώθησε εκεί τον λογαριασμό ρεύματος, νερού ή κοινοχρήστων. Η δαπάνη σε περιμένει έτοιμη στις Δαπάνες, με ποσό και ημερομηνία διαβασμένα και την καταχωρείς με ένα πάτημα."
+      title={I ? I.title : 'Ιδιωτική διεύθυνση για λογαριασμούς'}
+      desc={I ? I.desc : 'Προώθησε εκεί τον λογαριασμό ρεύματος, νερού ή κοινοχρήστων. Η δαπάνη σε περιμένει έτοιμη στις Δαπάνες, με ποσό και ημερομηνία διαβασμένα και την καταχωρείς με ένα πάτημα.'}
       value={inboundAddress(token, INBOUND_DOMAIN)}
       loaded={loaded}
-      unavailable={!INBOUND_DOMAIN
+      unavailable={I ? (!INBOUND_DOMAIN ? I.notReady : I.none) : !INBOUND_DOMAIN
         ? 'Η διεύθυνση ενεργοποιείται μόλις στηθεί το ταχυδρομείο του τομέα. Μέχρι τότε δεν παραλαμβάνει κανένα μήνυμα, οπότε δεν εμφανίζεται.'
         : 'Ο λογαριασμός σου δεν έχει ακόμη διεύθυνση παραλαβής.'}
-      hint="Κράτησέ τη για σένα. Όποιος τη μάθει μπορεί να στέλνει προτάσεις δαπανών στον λογαριασμό σου. Καμία δεν γίνεται δαπάνη χωρίς δικό σου πάτημα."
-      rotateHint="Η τωρινή διεύθυνση παύει να παραλαμβάνει αμέσως."
+      hint={I ? I.hint : 'Κράτησέ τη για σένα. Όποιος τη μάθει μπορεί να στέλνει προτάσεις δαπανών στον λογαριασμό σου. Καμία δεν γίνεται δαπάνη χωρίς δικό σου πάτημα.'}
+      rotateHint={I ? I.rotateHint : 'Η τωρινή διεύθυνση παύει να παραλαμβάνει αμέσως.'}
       onRotate={rotate}
     />
   );

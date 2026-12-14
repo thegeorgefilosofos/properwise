@@ -222,11 +222,43 @@ export async function similar(
     .eq('property_id', propertyId).eq('category', category).eq('amount', amount).eq('date', date).limit(limit));
 }
 
+/**
+ * Σε ποιο ακίνητο πήγαν οι δαπάνες κάθε εκδότη (ΑΦΜ). Η προεπιλογή ακινήτου
+ * στα «Από το myDATA» (lib/mydata/propertyMatch.ts).
+ */
+export async function propertiesBySupplier(
+  db: Db, userId: string, afms: string[], limit = 1000,
+): Promise<{ rows: { supplier_afm: string | null; property_id: string | null }[]; error: DbError | null }> {
+  const { data, error } = await scoped(db, 'supplier_afm,property_id').eq('user_id', userId).in('supplier_afm', afms).limit(limit);
+  return { rows: (data ?? []) as unknown as { supplier_afm: string | null; property_id: string | null }[], error: error as DbError | null };
+}
+
 /** Το καθολικό ΟΛΩΝ των ακινήτων ενός χρήστη — για το χαρτοφυλάκιο. */
 export async function ledgerOfUser<T = LedgerRowWithProperty>(
   db: Db, userId: string, from: string, columns = `${LEDGER_COLUMNS},property_id`,
 ): Promise<T[]> {
   return readRows<T>(scoped(db, columns).eq('user_id', userId).gte('date', from));
+}
+
+/**
+ * Οι πιο πρόσφατες δαπάνες ΟΛΩΝ των ακινήτων ενός χρήστη, νεότερη πρώτη και
+ * με όριο: η αναζήτηση (⌘K) δεν είναι καθολικό, ό,τι δεν χωρά ζει στις Δαπάνες.
+ */
+export async function recentOfUserWithError<T = LedgerRowWithProperty>(
+  db: Db, userId: string, from: string, columns: string, limit = 500,
+): Promise<ReadResult<T>> {
+  return read<T>(scoped(db, columns).eq('user_id', userId).gte('date', from).order('date', { ascending: false }).limit(limit));
+}
+
+/**
+ * Το ίδιο, με το σφάλμα ορατό και σε σελίδες: για την εβδομαδιαία σύνοψη
+ * (lib/digest/weeklyLoad.ts), όπου μια αποτυχία δεν πρέπει να γίνει «καμία
+ * δαπάνη χωρίς κατηγορία» σε email που λέει πόσα βήματα μένουν.
+ */
+export async function ledgerOfUserWithError<T = LedgerRowWithProperty>(
+  db: Db, userId: string, from: string, columns = `${LEDGER_COLUMNS},property_id`,
+): Promise<ReadResult<T>> {
+  return readAll<T>((a, b) => scoped(db, columns).eq('user_id', userId).gte('date', from).order('id', { ascending: true }).range(a, b));
 }
 
 /**
@@ -317,6 +349,24 @@ export async function add(
   db: Db, scope: Scope, draft: ExpenseDraft,
 ): Promise<{ data: { id: string } | null; error: { message?: string; code?: string } | null }> {
   return db.from(TABLE).insert(row(scope, draft)).select('id').single();
+}
+
+/**
+ * Μία δαπάνη με αναγνωριστικό που ορίζει ο καλών (επιβεβαίωση της Νόας): δεύτερη
+ * επιβεβαίωση της ίδιας κάρτας πέφτει στο ίδιο κλειδί (23505), όχι σε δεύτερη γραμμή.
+ */
+export async function addWithId(
+  db: Db, scope: Scope, draft: ExpenseDraft, id: string,
+): Promise<{ data: { id: string } | null; error: { message?: string; code?: string } | null }> {
+  return db.from(TABLE).insert({ ...row(scope, draft), id }).select('id').single();
+}
+
+/** Μία δαπάνη, ΜΟΝΟ αν ανήκει στον χρήστη. */
+export async function oneOfUser<T = Partial<ExpensesRow>>(
+  db: Db, userId: string, id: string, columns: string,
+): Promise<{ row: T | null; error: DbError | null }> {
+  const { data, error } = await db.from(TABLE).select(columns).eq('id', id).eq('user_id', userId).maybeSingle();
+  return { row: (data as T | null) ?? null, error: error as DbError | null };
 }
 
 /** Ενημέρωση μιας γραμμής. */

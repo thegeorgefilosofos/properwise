@@ -1,0 +1,11 @@
+[
+ {"key":"overview","title":"Επισκόπηση","pr":745},
+ {"key":"agenda","title":"Ατζέντα","pr":747},
+ {"key":"calendar","title":"Ημερολόγιο","pr":747},
+ {"key":"statement","title":"Λογιστική κατάσταση","pr":745},
+ {"key":"loan","title":"Δάνειο, σενάριο πίεσης","pr":745},
+ {"key":"shell","title":"Κέλυφος και μενού","pr":746},
+ {"key":"cmdk","title":"Αναζήτηση ⌘K","pr":746},
+ {"key":"noa","title":"Νόα, συνομιλία","pr":744},
+ {"key":"tenant","title":"Πύλη ενοικιαστή","pr":749}
+]

@@ -199,6 +199,19 @@ if ! pout=$($PSQL -d photoprobe -f "$ROOT/scripts/db/inventory-photos-probe.sql"
 fi
 $PSQL -c "drop database if exists photoprobe" >/dev/null
 eprobes=$(( eprobes + $(echo "$pout" | grep -c 'probe:' || true) ))
+# Η έρευνα ιδιοκτητών (20261206120000): πίνακας μόνο της υπηρεσίας, κωδικός
+# μίας χρήσης για νέο λογαριασμό, εξήντα ημέρες δοκιμής και στη βάση. Σε
+# κλώνο ΠΡΙΝ από το rls-probe, που δίνει σκόπιμα GRANT σε όλους τους πίνακες:
+# εδώ ελέγχεται ότι ο πίνακας ΔΕΝ ανοίγει σε anon/authenticated.
+$PSQL -c "drop database if exists surveyprobe" >/dev/null
+$PSQL -c "create database surveyprobe template posdb" >/dev/null
+if ! svout=$($PSQL -d surveyprobe -f "$ROOT/scripts/db/survey-trial-probe.sql" 2>&1); then
+  echo "🔴 Η δοκιμή της έρευνας ιδιοκτητών δεν κάνει όσα υπόσχεται η σελίδα:"
+  echo "$svout" | grep -m3 -E 'ERROR|ΕΡΕΥΝΑ|ΑΝΟΙΧΤΗ ΠΟΡΤΑ' | sed 's/^/    /'
+  exit 1
+fi
+$PSQL -c "drop database if exists surveyprobe" >/dev/null
+eprobes=$(( eprobes + $(echo "$svout" | grep -c 'probe:' || true) ))
 
 # ── ΤΑ ΔΟΚΙΜΑΣΤΙΚΑ ΓΡΑΦΕΙΑ ΕΧΟΥΝ ΑΠΟΔΕΧΤΕΙ ΤΟΥΣ ΟΡΟΥΣ ───────────────────────
 # Χωρίς αποδοχή των όρων επεξεργασίας (20261108090000) κανένα γραφείο δεν βλέπει
@@ -265,6 +278,30 @@ if ! lrout=$($PSQL -d posdb -f "$ROOT/scripts/db/logs-retention-probe.sql" 2>&1)
   exit 1
 fi
 probes=$((probes + $(echo "$lrout" | grep -c 'probe:' || true)))
+# Το χωνί της αξίας: πρώτο Ε2 μία φορά, λογαριασμοί ανά σκαλί, κλειστό στον
+# περιηγητή (20261214120000). Μετά το rls-probe (διαβάζει το `probe.uid`).
+if ! peout=$($PSQL -d posdb -f "$ROOT/scripts/db/product-events-once-probe.sql" 2>&1); then
+  echo "🔴 Τα πρώτα σκαλιά δεν γράφονται μία φορά ή το χωνί δεν τα μετρά:"
+  echo "$peout" | grep -m3 -E 'ERROR|ΔΙΠΛΟΤΥΠΟ|ΑΠΩΛΕΙΑ|ΧΩΝΙ|ΑΝΟΙΧΤΗ ΠΟΡΤΑ' | sed 's/^/    /'
+  exit 1
+fi
+probes=$((probes + $(echo "$peout" | grep -c 'probe:' || true)))
+# Το άνοιγμα του συνδέσμου λογιστή: καταγραφή, όριο, RLS (20261211100000).
+# Μετά το rls-probe (διαβάζει το `probe.uid`), σε συναλλαγή που αναιρείται.
+if ! alout=$($PSQL -d posdb -f "$ROOT/scripts/db/accountant-link-log-probe.sql" 2>&1); then
+  echo "🔴 Το άνοιγμα του συνδέσμου λογιστή δεν καταγράφεται ή δεν έχει όριο:"
+  echo "$alout" | grep -m3 -E 'ERROR|ΚΑΤΑΓΡΑΦΗ|ΟΡΙΟ|ΔΙΑΡΡΟΗ|ΠΑΡΑΒΙΑΣΗ|ΓΚΠΔ|ΔΙΑΤΗΡΗΣΗ|ΑΝΟΙΧΤΗ ΠΟΡΤΑ' | sed 's/^/    /'
+  exit 1
+fi
+probes=$((probes + $(echo "$alout" | grep -c 'probe:' || true)))
+# Η σύσταση επαγγελματία μετρά πληρωμένη συνδρομή, όχι διακόπτη (20261214140000).
+# Μετά το rls-probe (διαβάζει το `probe.uid`), σε συναλλαγή που αναιρείται.
+if ! rpout=$($PSQL -d posdb -f "$ROOT/scripts/db/referral-pro-probe.sql" 2>&1); then
+  echo "🔴 Η ανταμοιβή «ο νέος έγινε Επαγγελματίας» δεν μετρά τη συνδρομή:"
+  echo "$rpout" | grep -m3 -E 'ERROR|ΣΥΣΤΑΣΗ ΕΠΑΓΓΕΛΜΑΤΙΑ' | sed 's/^/    /'
+  exit 1
+fi
+probes=$((probes + $(echo "$rpout" | grep -c 'probe:' || true)))
 if ! dlout=$($PSQL -d posdb -f "$ROOT/scripts/db/demo-logistis-probe.sql" 2>&1); then
   echo "🔴 Το scripts/db/demo-logistis.sql δεν τρέχει πάνω στο σχήμα:"
   echo "$dlout" | grep -m3 -E 'ERROR|DEMO' | sed 's/^/    /'
@@ -286,6 +323,46 @@ if ! mdout=$($PSQL -d posdb -f "$ROOT/scripts/db/mydata-probe.sql" 2>&1); then
   exit 1
 fi
 probes=$((probes + $(echo "$mdout" | grep -c 'probe:' || true)))
+# Ενοίκιο μέσω τράπεζας (20261208110000): IBAN είσπραξης και αντιστοιχίσεις
+# μόνο του ιδιοκτήτη, δικαιούχος στην πύλη μόνο για τον δικό του IBAN.
+if ! rbout=$($PSQL -d posdb -f "$ROOT/scripts/db/rent-bank-probe.sql" 2>&1); then
+  echo "🔴 Το ενοίκιο μέσω τράπεζας δεν κρατά την απομόνωση:"
+  echo "$rbout" | grep -m3 -E 'ERROR|ΔΙΑΡΡΟΗ|ΓΚΠΔ' | sed 's/^/    /'
+  exit 1
+fi
+probes=$((probes + $(echo "$rbout" | grep -c 'probe:' || true)))
+# Πύλη ενοικιαστή, φάση 2 (20261211160000): λάθος, ανακλημένο ή ληγμένο κουπόνι
+# τίποτα, ο Α δεν βλέπει τον Β, έγγραφο χωρίς κοινοποίηση αόρατο, επικοινωνία
+# μόνο με ρητό άνοιγμα, φωτογραφίες του παλιού κουπονιού στον ιδιοκτήτη (F1).
+if ! p2out=$($PSQL -d posdb -f "$ROOT/scripts/db/portal-phase2-probe.sql" 2>&1); then
+  echo "🔴 Η πύλη ενοικιαστή δεν κρατά την απομόνωση:"
+  echo "$p2out" | grep -m3 -E 'ERROR|ΔΙΑΡΡΟΗ|ΑΝΟΙΧΤΗ ΠΟΡΤΑ|ΓΚΠΔ|F1' | sed 's/^/    /'
+  exit 1
+fi
+probes=$((probes + $(echo "$p2out" | grep -c 'probe:' || true)))
+# myDATA από τον ίδιο τον ιδιοκτήτη (20261207100000), στην ίδια βάση.
+if ! msout=$($PSQL -d posdb -f "$ROOT/scripts/db/mydata-self-probe.sql" 2>&1); then
+  echo "🔴 Η σύνδεση myDATA του ίδιου δεν κρατά όσα υπόσχεται:"
+  echo "$msout" | grep -m3 -E 'ERROR|ΔΙΑΡΡΟΗ|ΑΝΟΙΧΤΗ ΠΟΡΤΑ|ΠΑΡΑΒΙΑΣΗ|ΚΛΕΙΔΙ|ΓΚΠΔ|ΑΠΩΛΕΙΑ|ΣΥΝΔΕΣΗ|ΑΝΤΛΗΣΗ|ΑΠΟΣΥΝΔΕΣΗ' | sed 's/^/    /'
+  exit 1
+fi
+probes=$((probes + $(echo "$msout" | grep -c 'probe:' || true)))
+# Η καθημερινή αυτόματη άντληση myDATA (απόφαση ιδιοκτήτη 11/12/2026): ποιος
+# επιλέγεται, νέα αποδοχή, μίσθωση «auto», αρχείο εκτελέσεων και υγεία.
+if ! maout=$($PSQL -d posdb -f "$ROOT/scripts/db/mydata-auto-probe.sql" 2>&1); then
+  echo "🔴 Η αυτόματη άντληση myDATA δεν κρατά όσα υπόσχεται:"
+  echo "$maout" | grep -m3 -E 'ERROR|ΑΝΟΙΧΤΗ ΠΟΡΤΑ|ΕΠΙΛΟΓΗ|ΣΥΝΑΙΝΕΣΗ|ΛΟΓΙΣΤΗΣ|ΚΛΕΙΔΙ|ΑΡΧΗ|ΑΡΧΕΙΟ|ΟΘΟΝΗ|ΚΟΥΜΠΙ|ΥΓΕΙΑ' | sed 's/^/    /'
+  exit 1
+fi
+probes=$((probes + $(echo "$maout" | grep -c 'probe:' || true)))
+# Το όριο του «Ελέγχου σύνδεσης» myDATA (20261208100000): 5 την ώρα, 3 ονόματα το
+# εικοσιτετράωρο, ανά χρήστη, μόνο ρόλος υπηρεσίας, καθαρισμός στις 48 ώρες.
+if ! mgout=$($PSQL -d posdb -f "$ROOT/scripts/db/mydata-test-gate-probe.sql" 2>&1); then
+  echo "🔴 Το όριο του ελέγχου σύνδεσης myDATA δεν κρατά όσα υπόσχεται:"
+  echo "$mgout" | grep -m3 -E 'ERROR|ΟΡΙΟ|ΟΝΟΜΑΤΑ|ΚΑΘΑΡΙΣΜΑ|ΜΟΡΦΗ|ΔΙΑΡΡΟΗ|ΑΝΟΙΧΤΗ ΠΟΡΤΑ|RLS' | sed 's/^/    /'
+  exit 1
+fi
+probes=$((probes + $(echo "$mgout" | grep -c 'probe:' || true)))
 # Η αναίρεση του ιδιοκτήτη: σήμερα και χθες, με τη μέρα της Αθήνας (20261109100000).
 if ! fuout=$($PSQL -d posdb -f "$ROOT/scripts/db/owner-undo-day-probe.sql" 2>&1); then
   echo "🔴 Η αναίρεση του ιδιοκτήτη δεν κρατά το σήμερα και το χθες της Αθήνας:"
@@ -420,8 +497,17 @@ DB_PRO=$(echo "$SRC" | grep -oE "'pro_paid'     then v_target := [0-9]+" | grep 
 # days'` μέσα στο σώμα της `user_plan_rank`, όπου δεν τις βλέπει κανείς. Μια
 # απόκλιση εκεί σημαίνει ότι η οθόνη μετρά αλλιώς από τη βάση — και η βάση
 # είναι που κόβει το «Προσθήκη ακινήτου».
-TS_TRIAL=$(grep -oE 'TRIAL_DAYS = [0-9]+' "$ROOT/lib/billing/plans.ts" | grep -oE '[0-9]+')
+# Αγκυρωμένο στην αρχή της γραμμής: το `SURVEY_TRIAL_DAYS` (20261206120000)
+# ταιριάζει κι αυτό στο σκέτο «TRIAL_DAYS = ».
+TS_TRIAL=$(grep -oE '^export const TRIAL_DAYS = [0-9]+' "$ROOT/lib/billing/plans.ts" | grep -oE '[0-9]+')
 DB_TRIAL=$(psql -h "$WORK" -U postgres -d posdb -X -A -t -c "select public.trial_days()" | tr -d '[:space:]')
+
+# ΚΑΙ Η ΔΟΚΙΜΗ ΤΗΣ ΕΡΕΥΝΑΣ (20261206120000): η σελίδα λέει `SURVEY_TRIAL_DAYS`
+# και «λήγει σε `SURVEY_CODE_DAYS` ημέρες»· η βάση δίνει και κόβει με τις δικές της.
+TS_STRIAL=$(grep -oE '^export const SURVEY_TRIAL_DAYS = [0-9]+' "$ROOT/lib/billing/plans.ts" | grep -oE '[0-9]+')
+DB_STRIAL=$(psql -h "$WORK" -U postgres -d posdb -X -A -t -c "select public.survey_trial_days()" | tr -d '[:space:]')
+TS_SCODE=$(grep -oE '^export const SURVEY_CODE_DAYS = [0-9]+' "$ROOT/lib/erevna/code.ts" | grep -oE '[0-9]+')
+DB_SCODE=$(psql -h "$WORK" -U postgres -d posdb -X -A -t -c "select public.survey_code_days()" | tr -d '[:space:]')
 
 # ΚΑΙ ΟΙ ΗΜΕΡΕΣ ΧΑΡΗΣ ΤΗΣ ΑΠΟΤΥΧΗΜΕΝΗΣ ΠΛΗΡΩΜΗΣ (20261112190000). Η οθόνη λέει
 # «ως τις …» με το `PAST_DUE_GRACE_DAYS`· η βάση κόβει με την
@@ -462,6 +548,8 @@ drift=0
 [ "$TS_VOL" = "$DB_VOL" ] || { echo "✗ στόχος όγκου: εφαρμογή $TS_VOL, βάση ${DB_VOL:-—}"; drift=1; }
 [ "$TS_PRO" = "$DB_PRO" ] || { echo "✗ στόχος συνδρομητών: εφαρμογή $TS_PRO, βάση ${DB_PRO:-—}"; drift=1; }
 [ "$TS_TRIAL" = "$DB_TRIAL" ] || { echo "✗ ημέρες δοκιμής: εφαρμογή $TS_TRIAL, βάση ${DB_TRIAL:-—}"; drift=1; }
+[ "$TS_STRIAL" = "$DB_STRIAL" ] || { echo "✗ ημέρες δοκιμής της έρευνας: εφαρμογή ${TS_STRIAL:-—}, βάση ${DB_STRIAL:-—}"; drift=1; }
+[ "$TS_SCODE" = "$DB_SCODE" ] || { echo "✗ ημέρες ισχύος του κωδικού της έρευνας: εφαρμογή ${TS_SCODE:-—}, βάση ${DB_SCODE:-—}"; drift=1; }
 [ "$TS_GRACE" = "$DB_GRACE" ] || { echo "✗ ημέρες χάρης αποτυχημένης πληρωμής: εφαρμογή ${TS_GRACE:-—}, βάση ${DB_GRACE:-—}"; drift=1; }
 [ "$TS_RANKS" = "$DB_RANKS" ] || { echo "✗ σειρά πακέτων: εφαρμογή «$TS_RANKS», βάση «${DB_RANKS:-—}»"; drift=1; }
 [ "$TS_PRICES" = "$DB_PRICES" ] || { echo "✗ τιμές πακέτων: εφαρμογή «$TS_PRICES», βάση «${DB_PRICES:-—}»"; drift=1; }

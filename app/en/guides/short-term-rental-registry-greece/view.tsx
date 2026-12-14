@@ -8,6 +8,7 @@ import { gazetteEn, lawEn, kyaEn, articleEn } from '@/lib/i18n/en/guides/cite';
 import { publicMetadata } from '../../../publicMetadata';
 import { shareImage } from '../../../og/share';
 import { GuideShellEn, type EnFaq } from '../GuideShellEn';
+import { notYetPublishedEn } from '@/lib/legal/nextYear';
 
 // Ο οδηγός «Βραχυχρόνια 2026: ΑΜΑ και προδιαγραφές» στα αγγλικά. Ημερομηνίες,
 // ζώνες και παραπομπές από τις ίδιες σταθερές με τον ελληνικό
@@ -43,11 +44,11 @@ export function generateMetadata(): Metadata {
 }
 
 const FAQ: EnFaq[] = [
-  { q: 'I’m buying an apartment with an AMA in central Athens. Can I keep letting it short-term?', a: `Not with the seller’s AMA. In ${ATHENS_AREA}, where new registrations are frozen until ${ATHENS_TO}, a sale removes the property from the registry, and the new owner can’t register it again while the freeze lasts.` },
-  { q: 'Does the same apply to a gift or an inheritance?', a: 'To a gift, yes: it is a transfer between living persons, like a sale. In the freeze zones the property is removed from the registry and the recipient can’t register it again while the restriction lasts. Inheritance is not covered by that removal. For your own case, ask your accountant or notary.' },
+  { q: 'Does short-term letting continue after buying an apartment with an AMA in central Athens?', a: `Not with the seller’s AMA. In ${ATHENS_AREA}, where new registrations are frozen until ${ATHENS_TO}, a sale removes the property from the registry, and the new owner can’t register it again while the freeze lasts.` },
+  { q: 'Does the same apply to a gift or an inheritance?', a: 'To a gift, yes: it is a transfer between living persons, like a sale. In the freeze zones the property is removed from the registry and the recipient can’t register it again while the restriction lasts. Inheritance is not covered by that removal. For a specific case, an accountant or notary has the answer.' },
   { q: 'Is having an AMA enough, or must it appear in the listing?', a: `It must appear in every listing, on Airbnb, Booking or any other platform. Not showing the AMA is penalized like not registering: a fine of ${SHARE} of the year’s gross income, at least ${FINE}, doubled for a new violation within a year of the fine being imposed.` },
   { q: 'What is the fine for a missing safety requirement?', a: `${FINE}. If a new inspection within a year of the fine being served finds another violation, the fine doubles; for each further identical violation it quadruples.` },
-  { q: 'What do I file every month?', a: 'The Short-Term Stay Declaration for the previous month’s departures, by the 20th. You also pay over to AADE the climate crisis resilience fee you collected, by the end of the following month.' },
+  { q: 'What is filed every month?', a: 'The Short-Term Stay Declaration for the previous month’s departures, by the 20th. You also pay over to AADE the climate crisis resilience fee you collected, by the end of the following month.' },
 ];
 
 const P = { color: 'var(--text-primary)' } as const;
@@ -67,7 +68,7 @@ export default function Page() {
       id: 'freeze', over: '2. Athens and Thessaloniki', title: `Freeze on new registrations until the end of ${ATHENS.to.slice(0, 4)}`,
       body: <>
         <p className="lg-p">{`In ${ATHENS_AREA}, new registrations are frozen until ${ATHENS_TO}. No new AMA is issued there. The measure was introduced by Law 5162/2024 and extended by ${kyaEn(ATHENS.extension)}.`}</p>
-        <p className="lg-p">{`In ${THESS_AREA} a similar freeze applies: from ${THESS_FROM} to ${THESS_TO} no property can be registered there for the first time. The measure was introduced by ${lawEn(THESS.law)}.`}</p>
+        <p className="lg-p">{`In ${THESS_AREA} a similar freeze applies: from ${THESS_FROM} to ${THESS_TO} no property can be registered there for the first time. The measure was introduced by ${lawEn(THESS.law)}. ${notYetPublishedEn(Number(THESS.to.slice(0, 4)) + 1)}`}</p>
         <p className="lg-p">Before a new registration or a purchase, check which municipal district the property belongs to. The freeze covers new registrations; what happens to a property that already has an AMA when it changes owner is explained in the next section.</p>
       </>,
     },

@@ -36,7 +36,8 @@ import {
   SCAN_NUM_KEYS, SCAN_MAX_LINES, PROPERTY_TARGET,
   type ScannedDoc, type ArchivePlan, type DocLine,
 } from '@/lib/billing/documents';
-import { SYSTEM_PROMPT, PHOTO_CATEGORIES, PHOTO_AI_CATEGORIES } from '@/lib/billing/scanPrompt';
+import { PHOTO_CATEGORIES, PHOTO_AI_CATEGORIES } from '@/lib/billing/scanPrompt';
+import type { AiPurpose } from '@/lib/assistant/purposes';
 import { atakDigits } from '@/lib/property/atak';
 import { fillOnlyEmpty, stripEmpty, isBlank } from '@/lib/core/prefill';
 import { athensToday } from '@/lib/core/time';
@@ -44,6 +45,7 @@ import { saved, savedData } from '@/components/dbWrite';
 import { uploadPath } from '@/lib/core/uploadPath';
 // Το Αρχείο έχει ένα σπίτι: lib/data/documents.
 import * as documents from '@/lib/data/documents';
+import { SCAN_TYPES, SCAN_EXT, SCAN_ACCEPT } from './scanAccept';
 import { navLabel } from '@/lib/nav/labels';
 import { findDuplicates, duplicateNotice, withoutOpenBillDebts, type ExpenseLike } from '@/lib/expenses/duplicates';
 import {
@@ -60,21 +62,16 @@ import { taxProfileOf } from '@/lib/tax/greekTaxCalendar';
 
 // ── Το prompt αναγνώρισης (ΕΝΑ, κοινό) ─────────────────────────────────────
 // Ζει στο lib/billing/scanPrompt.ts, χτισμένο από το ίδιο λεξιλόγιο με τη φόρμα
-// (είδη, υποτύποι, κατηγορίες). Επανεξάγεται εδώ για τους ιστορικούς αναγνώστες.
-export { SYSTEM_PROMPT };
+// (είδη, υποτύποι, κατηγορίες). Από 10.12.2026 το στέλνει ο ΔΙΑΚΟΜΙΣΤΗΣ (σκοπός
+// `doc_scan`, lib/assistant/purposes.ts): ο πελάτης δεν δίνει πια system.
 
 // ── Φωτογραφία ακινήτου (vision) — δεν είναι έγγραφο, είναι τεκμηρίωση χώρου ──
 // Οι κατηγορίες ζουν δίπλα στο prompt της ανάγνωσης (lib/billing/scanPrompt.ts),
 // που τις ζητά πλέον κι αυτό· επανεξάγονται για τους αναγνώστες τους.
 export { PHOTO_CATEGORIES };
-export const PHOTO_SYSTEM_PROMPT = `Είσαι σύστημα ταξινόμησης φωτογραφιών ακινήτου. Εξέτασε τη φωτογραφία και επίστρεψε ΑΥΣΤΗΡΑ ΜΟΝΟ JSON, χωρίς άλλο κείμενο:
-{"category":"<μία από: ${PHOTO_AI_CATEGORIES.join(' | ')}>","title":"<σύντομη ελληνική περιγραφή χώρου/θέματος, π.χ. Σαλόνι, Κουζίνα, Μπάνιο, Υπνοδωμάτιο, Μπαλκόνι>"}
-Κανόνες κατηγορίας:
-- Εμφανής φθορά/ζημιά/υγρασία/ρωγμή/σπασμένο → "Ζημιά / Φθορά".
-- Εργασίες/ανακαίνιση σε εξέλιξη (μπάζα, εργαλεία, γυμνοί τοίχοι) → "Ανακαίνιση".
-- Εξωτερικός χώρος/μπαλκόνι/κήπος/αυλή/πρόσοψη/πυλωτή → "Εξωτερικοί Χώροι".
-- Κανονικός εσωτερικός χώρος σε καλή κατάσταση → "Κατάσταση Ακινήτου".
-- Αν δεν σχετίζεται με ακίνητο → "Άλλο".`;
+// Το prompt της ταξινόμησης ζει πλέον στον διακομιστή (lib/assistant/purposePrompts.ts,
+// σκοπός `photo_classify`): η οθόνη στέλνει μόνο τον σκοπό.
+
 
 // ΤΟ ΟΡΙΟ ΤΟΥ ΠΕΛΑΤΗ ΗΤΑΝ ΜΕΓΑΛΥΤΕΡΟ ΑΠΟ ΤΟΥ ΔΙΑΚΟΜΙΣΤΗ ΚΑΙ ΤΟ ΜΗΝΥΜΑ ΕΛΕΓΕ
 // ΛΑΘΟΣ ΑΙΤΙΑ. Το base64 φουσκώνει το αρχείο κατά ένα τρίτο: το ταβάνι των 12
@@ -125,12 +122,9 @@ const numify = (v: unknown): number | undefined => {
 // ΚΑΙ ΜΟΝΟ Ο,ΤΙ ΧΩΡΑΕΙ ΣΤΟΝ ΦΑΚΕΛΟ. Η σάρωση αρχειοθετεί το πρωτότυπο, οπότε
 // ένας τύπος που διαβάζεται αλλά δεν αποθηκεύεται (GIF) θα έβγαζε κάθε φορά
 // «Δεν ενημερώθηκε: Φάκελος». Η τομή των δύο λιστών: JPEG, PNG, WEBP, PDF.
-export const SCAN_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'] as const;
-const SCAN_EXT: Record<string, string> = {
-  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', pdf: 'application/pdf',
-};
-/** Το `accept` του πεδίου αρχείου: ό,τι δεν διαβάζεται δεν προσφέρεται καν. */
-export const SCAN_ACCEPT = [...SCAN_TYPES, ...Object.keys(SCAN_EXT).map(e => `.${e}`)].join(',');
+// Οι σταθερές ζουν στο scanAccept.ts, ώστε η Επισκόπηση να παίρνει το `accept`
+// χωρίς να φορτώνει αυτό το αρχείο.
+export { SCAN_TYPES, SCAN_ACCEPT };
 
 /**
  * ΤΙ ΚΡΑΤΑ Ο ΦΑΚΕΛΟΣ: ό,τι δέχεται ο κάδος `property-files`. Αντίγραφο του
@@ -311,8 +305,9 @@ async function ask(body: unknown, timeoutMs = 45000): Promise<ScanFailure & { da
   try {
     const res = await fetch('/api/anthropic', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      // ΚΑΘΕ ΚΛΗΣΗ ΑΠΟ ΕΔΩ ΕΙΝΑΙ ΣΑΡΩΣΗ: μετρά στον μετρητή σαρώσεων (5 τον
-      // μήνα στο δωρεάν πακέτο, χωρίς όριο στα πληρωμένα), όχι στις ερωτήσεις της Νόας.
+      // ΚΑΘΕ ΚΛΗΣΗ ΑΠΟ ΕΔΩ ΕΙΝΑΙ ΣΑΡΩΣΗ: μετρά στον μετρητή σαρώσεων (SCAN_LIMITS
+      // ανά πακέτο), όχι στις ερωτήσεις της Νόας. Ο σκοπός λέει στον διακομιστή ποιο
+      // system να βάλει.
       body: JSON.stringify({ kind: 'scan', ...(body as object) }), signal: ctrl.signal,
     });
     // Το 413 το γράφει η πλατφόρμα πριν από τη συνάρτηση και ΔΕΝ είναι JSON:
@@ -371,7 +366,7 @@ export async function scanDocument(file: File): Promise<ScanFailure & { doc?: Sc
 
   const attempt = async (hint: string): Promise<ScanFailure & { doc?: ScannedDoc }> => {
     const r = await ask({
-      model: 'claude-sonnet-5', max_tokens: 1500, system: SYSTEM_PROMPT,
+      purpose: 'doc_scan', model: 'claude-sonnet-5', max_tokens: 1500,
       messages: [{ role: 'user', content: [part, { type: 'text', text: `Αναγνώρισε και ανάλυσε αυτό το έγγραφο. ${hint}` }] }],
     });
     if (r.error) return { error: r.error, errorText: r.errorText };
@@ -449,7 +444,7 @@ export async function scanPhoto(file: File): Promise<ScanFailure & { photo?: { c
   if (!sent || 'staged' in sent) return { error: 'big' };
   const { base64, mime } = sent;
   const r = await ask({
-    model: 'claude-sonnet-5', max_tokens: 200, system: PHOTO_SYSTEM_PROMPT,
+    purpose: 'photo_classify', model: 'claude-sonnet-5', max_tokens: 200,
     messages: [{ role: 'user', content: [contentPartOf(base64, mime), { type: 'text', text: 'Κατηγοριοποίησε αυτή τη φωτογραφία ακινήτου.' }] }],
   });
   if (r.error) return { error: r.error, errorText: r.errorText };
@@ -473,7 +468,7 @@ export async function scanPhoto(file: File): Promise<ScanFailure & { photo?: { c
  * περνά και το HEIC, όπου ο περιηγητής το ανοίγει). Δεν αποθηκεύεται πουθενά:
  * φεύγει μόνο μέσα στο αίτημα της σάρωσης και μετρά ως σάρωση.
  */
-export async function scanPhotoList(file: File, system: string, text: string): Promise<ScanFailure & { reply?: unknown }> {
+export async function scanPhotoList(file: File, purpose: AiPurpose, text: string): Promise<ScanFailure & { reply?: unknown }> {
   if (file.size > MAX_SCAN_MB * 1024 * 1024) return { error: 'big' };
   if (!isPhotoFile(file)) return { error: 'format', errorText: 'Διαβάζονται φωτογραφίες JPG, PNG ή HEIC και αρχεία PDF.' };
   const heic = /hei[cf]/i.test(`${file.type || ''} ${file.name || ''}`);
@@ -488,7 +483,7 @@ export async function scanPhotoList(file: File, system: string, text: string): P
     try { sent = await readFile(file); } catch { return { error: 'unreadable' }; }
   }
   const r = await ask({
-    model: 'claude-sonnet-5', max_tokens: 1500, system,
+    purpose, model: 'claude-sonnet-5', max_tokens: 1500,
     messages: [{ role: 'user', content: [contentPartOf(sent.base64, sent.mime), { type: 'text', text }] }],
   });
   if (r.error) return { error: r.error, errorText: r.errorText };

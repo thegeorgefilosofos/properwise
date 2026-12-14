@@ -101,11 +101,11 @@ export function toolJsonLd({ name, url, description, faq }: {
 export function ToolOnwardLinks() {
   return (
     <p className="po-just" style={{ fontSize: 15, lineHeight: 1.7, color: 'var(--text-secondary)', margin: '12px 0 0' }}>{hy(<>
-      Αν σκέφτεσαι να αγοράσεις ακίνητο με δάνειο, ο{' '}
+      Για αγορά ακινήτου με δάνειο, ο{' '}
       <Link href={MORTGAGE_PATH} className="lp-link" style={LINK}>υπολογισμός στεγαστικού δανείου</Link>{' '}
-      δείχνει τη δόση, τους τόκους και πόσο δάνειο επιτρέπει το εισόδημά σου. Τα{' '}
+      δείχνει τη δόση, τους τόκους και πόσο δάνειο επιτρέπει το εισόδημα. Τα{' '}
       <Link href={PURCHASE_PATH} className="lp-link" style={LINK}>έξοδα αγοράς ακινήτου</Link>{' '}
-      δείχνουν τον φόρο μεταβίβασης και πόσα μετρητά χρειάζεσαι πέρα από το δάνειο.
+      δείχνουν τον φόρο μεταβίβασης και πόσα μετρητά χρειάζονται πέρα από το δάνειο.
     </>)}</p>
   );
 }

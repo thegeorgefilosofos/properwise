@@ -69,7 +69,9 @@ function block(name: string): string {
 // ατζέντα), οπότε εδώ έμεινε μόνο η σειρά — που είναι και το μόνο που αφορά
 // αυτόν τον έλεγχο: ποιες καρτέλες υπάρχουν στο μενού και με ποια σειρά.
 const navItemIds = [...block('NAV_ORDER').matchAll(/'([a-z]+)'/g)].map(m => m[1])
-const groupIds   = [...block('NAV_GROUPS').matchAll(/'([a-z]+)'/g)].map(m => m[1])
+// Μόνο μέσα στα `ids`: οι ομάδες έχουν πλέον και κλειδί (`key: 'money'`), που δεν είναι καρτέλα.
+const groupIds   = [...block('NAV_GROUPS').matchAll(/ids:\s*\[([^\]]*)\]/g)]
+  .flatMap(g => [...g[1].matchAll(/'([a-z]+)'/g)].map(m => m[1]))
 
 // Καρτέλες με ΤΕΚΜΗΡΙΩΜΕΝΟ δρόμο εκτός του μενού. Κάθε εγγραφή εδώ είναι
 // υπόσχεση ότι ο δρόμος υπάρχει και ελέγχθηκε με το μάτι — όχι παραθυράκι.
@@ -153,10 +155,14 @@ for (const id of [...CORE_TABS, ...PROFESSIONAL_CORE_TABS]) {
 // Όσο ήταν χειρόγραφη, προωθούσε το «Αρχείο» (μη-βασικό) και έθαβε τη
 // «Λογιστική» (βασική) κάτω από το «Μενού»: η ιεράρχηση έλεγε ένα και η οθόνη
 // έκανε άλλο. Αν κάποιος την ξαναγράψει με σταθερά, αυτό πέφτει.
-const bottom = block('BOTTOM_NAV')
-ok('η κάτω μπάρα παράγεται από τις CORE_TABS', bottom.includes('CORE_TABS'))
+// ΠΕΝΤΕ ΘΕΣΕΙΣ (απόφαση ιδιοκτήτη 10/12/2026): οι δύο πρώτες από τις CORE_TABS,
+// η τέταρτη από την κατάσταση (`peopleTab`), ονόματα πάντα από το NAV_LABEL.
+const navSrc = readFileSync(join(process.cwd(), 'app/dashboard/components/shell/nav.tsx'), 'utf8')
+const bnSrc = readFileSync(join(process.cwd(), 'app/dashboard/components/shell/BottomNav.tsx'), 'utf8')
+ok('οι σταθερές θέσεις της κάτω μπάρας έρχονται από τις CORE_TABS', /BOTTOM_FIXED\s*=\s*CORE_TABS/.test(navSrc))
+ok('η θέση του ανθρώπου ακολουθεί την κατάσταση', /export function peopleTab/.test(navSrc) && /peopleTab\(/.test(src))
 ok('η κάτω μπάρα δεν ξαναγράφει ετικέτες με το χέρι',
-   !/label:\s*'(?!Μενού)[^']+'/.test(bottom.replace(/label:\s*'Μενού'/g, '')))
+   /label: NAV_LABEL\[id\]/.test(navSrc) && !/label:\s*'[^']+'/.test(bnSrc))
 
 // ── 5. Η μπάρα δεν «δείχνει τα πάντα» όσο φορτώνει ───────────────────────
 // Το showAllTabsPref έγραφε `navShowAll || !navPrefsLoaded`. Επειδή το

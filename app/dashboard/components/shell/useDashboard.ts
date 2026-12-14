@@ -248,7 +248,9 @@ export function useDashboard() {
 
   // Δικαιώματα συνδρομής: το «ενεργό» πλάνο ορίζει τι βλέπεις (βασικό πλάνο,
   // ανυψωμένο από ενεργούς δωρεάν μήνες ή ιδιότητα Συνεργάτη).
-  const ent: EntitlementInput = { plan, profileType, partner: isPartner, compPlan, compUntil, trialUsedAt, holdPlan, holdUntil, bonusProperties: bonusProps, bonusUntil, createdAt: user?.created_at ?? null };
+  const ent: EntitlementInput = { plan, profileType, partner: isPartner, compPlan, compUntil, trialUsedAt, holdPlan, holdUntil, bonusProperties: bonusProps, bonusUntil, createdAt: user?.created_at ?? null,
+    // Η πηγή της δοκιμής (έρευνα ιδιοκτητών): τη γράφει η βάση στο app_metadata.
+    trialSource: user?.app_metadata?.trial ?? null };
   const effPlan = effectivePlan(ent);
 
   // ── ΤΟ ΠΕΡΙΕΧΟΜΕΝΟ ΤΟΥ ΠΙΝΑΚΑ ΥΠΟΔΟΧΗΣ ──────────────────────────────────
@@ -636,15 +638,20 @@ export function useDashboard() {
       settingsStore.put(supabase, propertyId, user.id, 'services', data));
   };
 
-  const updateStatus = async (status: PropertyStatus) => {
-    if (!selected||!user) return;
+  // Το `id` λείπει από το μενού της μπάρας (το επιλεγμένο ακίνητο) και δίνεται
+  // από το Χαρτοφυλάκιο, όπου η κατάσταση αλλάζει από τη γραμμή του ακινήτου.
+  // Επιστρέφει αν γράφτηκε, ώστε το Χαρτοφυλάκιο να το πει με «Αποθηκεύτηκε».
+  const updateStatus = async (status: PropertyStatus, id?: string): Promise<boolean> => {
+    const pid = id ?? selected?.id;
+    if (!pid||!user) return false;
     if (!await saved('Η κατάσταση του ακινήτου δεν άλλαξε',
-      propertyStore.update(supabase, selected.id, writeStatus(status), user.id))) return;
+      propertyStore.update(supabase, pid, writeStatus(status), user.id))) return false;
     setStatusDropdown(false);
     // Βραχυχρόνια ↔ μακροχρόνια αλλάζει τις προθεσμίες: οι μηνιαίες δηλώσεις
     // μπαίνουν ή φεύγουν τώρα, όχι αύριο το πρωί.
     refreshTaxDeadlines(user.id, true);
     await fetchProperties(user.id);
+    return true;
   };
 
   // Οριστική διαγραφή του τρέχοντος ακινήτου μαζί με τα συνδεδεμένα δεδομένα του.

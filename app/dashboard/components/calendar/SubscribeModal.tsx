@@ -2,6 +2,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // Η ΖΩΝΤΑΝΗ ΣΥΝΔΡΟΜΗ: ΟΙ ΣΥΝΔΕΣΜΟΙ ΓΙΑ ΕΞΩΤΕΡΙΚΑ ΗΜΕΡΟΛΟΓΙΑ ΚΑΙ ΚΑΝΑΛΙΑ
 // ═══════════════════════════════════════════════════════════════════════════
+import { useAppEn } from '@/lib/i18n/appEn'
 import { useState } from 'react'
 import { feedUrl, feedSubscribeUrl, feedGoogleUrl } from '@/lib/data/calendarFeed'
 import { T, Btn, Modal, Spinner } from '@/components/Theme'
@@ -23,11 +24,12 @@ import { SUPABASE_URL } from '@/lib/supabase/env'
 function FeedLink({ label, hint, url, onCopy, copied }: {
   label:string; hint:string; url:string; onCopy:()=>void; copied:boolean
 }) {
+  const C = useAppEn('calendar')
   return (
     <div>
       <div style={{ display:'flex', alignItems:'baseline', justifyContent:'space-between', gap:12, marginBottom:6 }}>
         <span style={{ fontSize: 'var(--fs-base)', lineHeight: 1.3, fontWeight:600, color:'var(--text-secondary)', fontFamily: T.font.sans }}>{label}</span>
-        <Btn onClick={onCopy}>{copied?'Αντιγράφηκε':'Αντιγραφή'}</Btn>
+        <Btn onClick={onCopy}>{C ? (copied ? C.copied : C.copy) : copied?'Αντιγράφηκε':'Αντιγραφή'}</Btn>
       </div>
       <p style={{ fontSize: 'var(--fs-note)', color:'var(--text-tertiary)', margin:'0 0 8px', lineHeight:1.5, fontFamily: T.font.sans }}>{hint}</p>
       {/* ΤΟ ΚΕΙΜΕΝΟ ΕΠΙΛΕΓΕΤΑΙ ΜΕ ΤΟ ΧΕΡΙ ΟΠΩΣ ΠΡΙΝ. Το `user-select: all` δίνει
@@ -52,6 +54,7 @@ function FeedLink({ label, hint, url, onCopy, copied }: {
 // κουπόνι είναι ΤΟ ΙΔΙΟ — ίδιος πίνακας, ίδια γραμμή — οπότε καμία υπάρχουσα
 // συνδρομή δεν χάνεται· αλλάζει μόνο η διεύθυνση που προτείνουμε.
 export function SubscribeModal({ token, propertyId, onClose }: { token:string|null; propertyId:string; onClose:()=>void }) {
+  const C = useAppEn('calendar')
   const [copied,setCopied]=useState(false)
   const [copiedBusy,setCopiedBusy]=useState(false)
   const base=SUPABASE_URL.replace(/\/$/,'')
@@ -63,13 +66,13 @@ export function SubscribeModal({ token, propertyId, onClose }: { token:string|nu
   const copy=async()=>{ try{ await navigator.clipboard.writeText(httpsUrl); setCopied(true); setTimeout(()=>setCopied(false),1800) }catch{} }
   return (
     <Modal open onClose={onClose} size="md" icon={<CalendarPlus size={19}/>}
-      title="Ζωντανή συνδρομή"
-      subtitle="Σύνδεσε μία φορά και το ημερολόγιό σου ενημερώνεται μόνο του, σε Google, Apple ή Outlook. Κουβαλά όλα σου τα ακίνητα: γεγονότα, λογαριασμούς που λήγουν, δόσεις ενοικίου και εκκρεμότητες με προθεσμία.">
+      title={C ? C.sub.title : 'Ζωντανή συνδρομή'}
+      subtitle={C ? C.sub.subtitle : 'Σύνδεσε μία φορά και το ημερολόγιό σου ενημερώνεται μόνο του, σε Google, Apple ή Outlook. Κουβαλά όλα σου τα ακίνητα: γεγονότα, λογαριασμούς που λήγουν, δόσεις ενοικίου και εκκρεμότητες με προθεσμία.'}>
       {!token?(
-        <Spinner size={20} label="Δημιουργία συνδέσμου…" />
+        <Spinner size={20} label={C ? C.sub.creating : 'Δημιουργία συνδέσμου…'} />
       ):(<>
-        <FeedLink label="Σύνδεσμος συνδρομής" url={httpsUrl} onCopy={copy} copied={copied}
-          hint="Προσωπικός σύνδεσμος: δείχνει όλα τα ακίνητά σου, με τα ονόματα των γεγονότων. Μην τον μοιράζεσαι." />
+        <FeedLink label={C ? C.sub.link : 'Σύνδεσμος συνδρομής'} url={httpsUrl} onCopy={copy} copied={copied}
+          hint={C ? C.sub.linkHint : 'Προσωπικός σύνδεσμος: δείχνει όλα τα ακίνητά σου, με τα ονόματα των γεγονότων. Μην τον μοιράζεσαι.'} />
         {/* Τα δύο κουμπιά κάνουν τη δουλειά χωρίς αντιγραφή: το πρώτο ανοίγει
             κατευθείαν την οθόνη προσθήκης του Google, το δεύτερο παραδίδει τον
             σύνδεσμο στην εφαρμογή ημερολογίου του λειτουργικού. */}
@@ -83,12 +86,12 @@ export function SubscribeModal({ token, propertyId, onClose }: { token:string|nu
             οι οδηγίες για όποιον προτιμά τη χειροκίνητη διαδρομή. */}
         <div style={{ display:'flex', gap:8, padding:'10px 12px', background:'var(--accent-soft)', border:'1px solid var(--accent-border)', borderRadius:T.radius.inner }}>
           <Info size={15} color="var(--accent)" className="po-lead-ico"/>
-          <p style={{ fontSize: 'var(--fs-note)', color:'var(--text-secondary)', lineHeight:1.5, margin:0, fontFamily: T.font.sans }}>Με το χέρι στο Google Calendar: «Άλλα ημερολόγια», μετά «Από URL» και επικόλλησε τον σύνδεσμο.</p>
+          <p style={{ fontSize: 'var(--fs-note)', color:'var(--text-secondary)', lineHeight:1.5, margin:0, fontFamily: T.font.sans }}>{C ? C.sub.manual : 'Με το χέρι στο Google Calendar: «Άλλα ημερολόγια», μετά «Από URL» και επικόλλησε τον σύνδεσμο.'}</p>
         </div>
         {/* Αμφίδρομος συγχρονισμός καναλιών (Airbnb/Booking auto-block) */}
         <div style={{ paddingTop:16, borderTop:'1px solid var(--border-subtle)' }}>
-          <FeedLink label="Μπλοκάρισμα σε Airbnb ή Booking" url={busyUrl} onCopy={copyBusy} copied={copiedBusy}
-            hint="Επικόλλησέ τον στο «Import calendar» κάθε καναλιού. Κάθε κράτηση μπλοκάρει τις ημερομηνίες παντού, χωρίς να ταξιδεύει το όνομα του επισκέπτη." />
+          <FeedLink label={C ? C.sub.busy : 'Μπλοκάρισμα σε Airbnb ή Booking'} url={busyUrl} onCopy={copyBusy} copied={copiedBusy}
+            hint={C ? C.sub.busyHint : 'Επικόλλησέ τον στο «Import calendar» κάθε καναλιού. Κάθε κράτηση μπλοκάρει τις ημερομηνίες παντού, χωρίς να ταξιδεύει το όνομα του επισκέπτη.'} />
         </div>
       </>)}
     </Modal>

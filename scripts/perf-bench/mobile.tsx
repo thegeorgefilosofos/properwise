@@ -101,12 +101,15 @@ import NewsChip from '@/app/dashboard/components/NewsChip';
 import { REGULATORY_UPDATES_2026 } from '@/lib/accounting/updates2026';
 import TabPlan from '@/app/dashboard/components/TabPlan';
 import PropertySwitcher from '@/app/dashboard/components/PropertySwitcher';
-import { BOTTOM_NAV } from '@/app/dashboard/components/shell/nav';
+import { BOTTOM_FIXED } from '@/app/dashboard/components/shell/nav';
+import { BottomNav } from '@/app/dashboard/components/shell/BottomNav';
+import { navLabel } from '@/lib/nav/labels';
 import { T, TT, Modal, Btn, PageTitle, InfoBanner, fieldRow } from '@/components/Theme';
 import { ConfirmHost } from '@/components/ConfirmDialog';
 import { ToastHost } from '@/components/Toast';
 import { createClient } from '@/lib/supabase/client';
-import MyaadeImport, { wrongDoc } from '@/app/dashboard/components/MyaadeImport';
+import MyaadeImport from '@/app/dashboard/components/MyaadeImport';
+import { wrongDoc } from '@/app/dashboard/components/myaadeRead';
 import { CenterState, DoneView, MYAADE_CSS } from '@/app/dashboard/components/MyaadeSteps';
 import { parseEnfiaAct } from '@/lib/myaade/enfiaAct';
 import { fakeAtak } from '@/lib/myaade/fixtures';
@@ -178,6 +181,7 @@ const bulkDoc = (n: number) => {
     n: i + 1, floor: String(i % 4), sqm: `${48 + i * 7},${i % 2 ? '50' : '20'}`, built: String(1975 + i),
     ...(i === 0 ? { street: ['ΟΔΟΣ', 'ΠΑΡΑΔΕΙΓΜΑΤΟΣ', '(ΠΡΩΗΝ ΔΟΚΙΜΗΣ)'] as [string, string, string] } : {}),
   }))));
+  if (r.status === 'ok') collectText(r.doc);
   return r.status === 'ok' ? r.doc : undefined;
 };
 
@@ -202,7 +206,25 @@ const respond: Responder = (call) => {
   const kept = which === 'portfolio' ? rows : applyEq(rows, call.filters);
   return { data: call.single ? (kept[0] ?? null) : kept, error: null };
 };
-window.__respond = respond;
+// ── Ο,ΤΙ ΕΓΡΑΨΕ Ο ΧΡΗΣΤΗΣ, ΓΙΑ ΤΗΝ ΑΓΓΛΙΚΗ ΕΦΑΡΜΟΓΗ (`&lang=en`) ─────────────
+// Τα ονόματα, οι διευθύνσεις και οι πάροχοι των δεδομένων του πάγκου είναι
+// ελληνικά, όπως τα γράφει ένας ιδιοκτήτης στην Ελλάδα. Στα αγγλικά δείχνονται
+// όπως γράφτηκαν (docs/i18n/GLOSSARY-EN.md §4.1). Ο έλεγχος «κανένα ελληνικό
+// γράμμα» (scripts/e2e-mobile.mjs) τα ξεχωρίζει από τα κείμενα της εφαρμογής
+// με αυτόν τον κατάλογο: κάθε συμβολοσειρά που επέστρεψε η ψεύτικη βάση.
+const userText = new Set<string>();
+const collectText = (v: unknown, depth = 0): void => {
+  if (depth > 6 || v == null) return;
+  if (typeof v === 'string') { if (v.trim()) userText.add(v.trim()); return; }
+  if (Array.isArray(v)) { for (const x of v) collectText(x, depth + 1); return; }
+  if (typeof v === 'object') for (const x of Object.values(v as Record<string, unknown>)) collectText(x, depth + 1);
+};
+window.__respond = params.get('lang') === 'en'
+  ? (call => { const r = respond(call); collectText(r?.data); return r; }) as Responder
+  : respond;
+(window as unknown as { __userText: () => string[] }).__userText = () => [...userText];
+// Τα στοιχεία του ίδιου του εγγράφου (διευθύνσεις, δήμοι, είδος): ελληνικά, όπως τα τυπώνει η ΑΑΔΕ.
+if (MYAADE_ACT.status === 'ok') collectText(MYAADE_ACT.doc);
 // Οι συναρτήσεις της βάσης: για τα γραφεία, οι απαντήσεις του scripts/perf-bench/firms.tsx.
 (window as unknown as { __rpc: (fn: string, args?: unknown) => unknown }).__rpc = (fn: string, args?: unknown) => mydataRpc(which, fn) ?? firmRpc(which, fn, args);
 // Η ΕΝΗΜΕΡΩΣΗ ΤΩΝ ΓΡΑΦΕΙΩΝ (ΑΠ-11). Ο ψεύτικος λογαριασμός δεν έχει ημερομηνία
@@ -368,6 +390,8 @@ const supabase = createClient();
 const PLAN_PROPERTY = {
   id: 'p0', name: 'Στούντιο Κουκάκι', address: 'Δημητρακοπούλου 12, Αθήνα',
   sqm: 42, value: 185000, year_built: 1972, postal_code: '11741', prop_type: 'Διαμέρισμα',
+  // Ο στόχος ενοικίου: το «Κόστος κενού μήνα» μετρά και το ενοίκιο που χάνεται (κύμα 1).
+  target_rent: 650,
 };
 
 // ═══ Η ΟΘΟΝΗ ΠΟΥ ΒΛΕΠΟΥΝ ΟΛΟΙ ΚΑΙ ΔΕΝ ΕΙΧΕ ΔΕΙ ΠΟΤΕ ΚΑΝΕΙΣ ═══════════════════
@@ -500,7 +524,10 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   overview: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
   overviewNews: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
   overviewFirmNotice: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
-  portfolio: () => <PortfolioTab properties={bench.properties} userId="u1" onSelectProperty={() => {}} />,
+  // myDATA στην Επισκόπηση: χωρίς σύνδεση (κάρτα) και με σύνδεση (γραμμή).
+  mydataOverviewNone: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
+  mydataOverviewConnected: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
+  portfolio: () => <PortfolioTab properties={bench.properties} userId="u1" onSelectProperty={() => {}} onChangeStatus={() => {}} />,
   cash: () => <CashHero cash={cash} showIncome onNavigate={() => {}} onRecordRent={() => {}} />,
   rent: () => <RentReceived onClose={() => {}} lines={lines} supabase={supabase} propertyId={null} tenantId={null} leaseViaBank today="2026-08-23" onSaved={() => {}} />,
   inbox: () => <InboundInbox propertyId="p0" userId="u1" propertyName="Ακίνητο 1" onFiled={() => {}} />,
@@ -564,6 +591,7 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   // εφαρμογής, δηλαδή ακριβώς εκεί που η στοίχιση σπάει πρώτη. Και οι δύο
   // μορφές του χρήστη, γιατί η επαγγελματική δείχνει επιπλέον ενότητες.
   settings: () => <TabSettings propertyId="p0" userId="u1" />,
+  mydataSettings: () => <TabSettings propertyId="p0" userId="u1" onMydata={() => {}} />,
   settingsPro: () => <TabSettings propertyId="p0" userId="u1" profileType="professional" />,
   accounting: () => <TabAccounting propertyId="p0" userId="u1" />,
   // Η ΚΕΝΗ ΟΘΟΝΗ ΤΗΣ ΛΟΓΙΣΤΙΚΗΣ, ΣΤΙΣ ΔΥΟ ΑΚΡΕΣ ΤΗΣ. Το κύριο κουμπί της έστελνε
@@ -646,32 +674,16 @@ const BENCH_PROPS = [
 function BenchTopbar() {
   const [id, setId] = useState('p0');
   return (
-    <header className="app-topbar">
+    <header className="app-topbar has-bnav">
       <button className="nav-toggle" aria-label="Μενού">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
       </button>
+      {/* ΜΙΑ ΣΕΙΡΑ (10/12/2026): η κατάσταση είναι ο υπότιτλος του επιλογέα και
+          το μενού της ζει στο πάνελ του, όπως στη σελίδα. */}
       <div className="topbar-main">
-        <div className="topbar-row">
-          <PropertySwitcher items={BENCH_PROPS} activeId={id} onSelect={setId} onAdd={() => {}} canAdd />
-          <div className="topbar-status-wrap" style={{ position: 'relative', minWidth: 0 }}>
-            <button className="topbar-status" style={{ display: 'flex', alignItems: 'center', gap: 7, minHeight: T.h.sm, padding: '0 10px 0 12px', borderRadius: 8, border: '1px solid var(--border-default)', background: 'transparent', cursor: 'pointer', fontFamily: T.font.sans, fontSize: 12, fontWeight: 500, color: 'var(--text-primary)' }}>
-              <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent)', flexShrink: 0 }} />
-              <span className="topbar-status-label">Βραχυχρόνια μίσθωση</span>
-              <svg aria-hidden="true" width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.65, marginLeft: 1, flexShrink: 0 }}><path d="m6 9 6 6 6-6" /></svg>
-            </button>
-          </div>
-        </div>
-        {/* Η ΔΕΥΤΕΡΗ ΣΕΙΡΑ («Κατοικία · 42 τ.μ. · διεύθυνση») ΕΦΥΓΕ ΚΑΙ ΑΠΟ ΕΔΩ.
-            Η σελίδα τη σβήνει εδώ και καιρό· ο πάγκος την κρατούσε, οπότε κάθε
-            μέτρηση έβλεπε μπάρα 151 αντί για 113 και μια διεύθυνση που έσπαγε
-            «Οδός Παραδείγματος / 12» σε στοιχείο που η εφαρμογή δεν έχει. */}
+        <PropertySwitcher items={BENCH_PROPS} activeId={id} onSelect={setId} onAdd={() => {}} canAdd
+          subtitle={BENCH_PROPS.find(p => p.id === id)?.status} footer={() => null} />
       </div>
-      {/* ΑΝΤΙΓΡΑΦΟ ΤΟΥ ΠΡΑΓΜΑΤΙΚΟΥ ΚΟΥΜΠΙΟΥ, ΟΧΙ ΔΙΚΗ ΜΟΥ ΕΚΔΟΧΗ. Ηταν πλατιά
-          πιλούλα με τη λέξη «Αναζήτηση» μέσα, δηλαδή 200 από τα 360 της μπάρας:
-          ο πάγκος έδειχνε το όνομα του ακινήτου κομμένο στα 124 και το πρόβλημα
-          ΔΕΝ ΥΠΗΡΧΕ στην εφαρμογή, όπου η λέξη δεν γράφεται ποτέ και το κουμπί
-          είναι φακός με τη συντόμευση δίπλα, κρυμμένη σε κινητό. Ενας πάγκος
-          που γράφει δικό του σήμα μετράει τον εαυτό του. */}
       <NewsChip userId="u1" onNavigate={() => {}} />
       <button aria-label="Αναζήτηση" className="topbar-search" style={{ display: 'flex', alignItems: 'center', gap: 8, height: T.h.md, padding: '0 10px 0 12px', borderRadius: T.radius.modal, border: '1px solid var(--border-default)', background: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer', flexShrink: 0 }}>
         <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
@@ -685,17 +697,12 @@ function BenchTopbar() {
 // Ο πάγκος δεν απέδιδε ποτέ την `.bottom-nav`, οπότε κάθε στιγμιότυπο τηλεφώνου
 // έδειχνε περιεχόμενο εκεί όπου στην εφαρμογή κάθεται η μπάρα· και ο έλεγχος
 // της Νόας μετρούσε το κουμπί πάνω σε κάτι που δεν φαίνεται. Ιδια λίστα
-// (BOTTOM_NAV) με τη σελίδα· το CSS την κρύβει πάνω από τα 768, όπως και εκεί.
+// (shell/BottomNav.tsx) με τη σελίδα· το CSS την κρύβει πάνω από τα 768, όπως και εκεί.
 function BenchBottomNav() {
   return (
-    <nav className="bottom-nav" aria-label="Κύρια πλοήγηση">
-      {BOTTOM_NAV.map((item, i) => (
-        <button key={item.id} className={`bottom-nav-item ${i === 0 ? 'active' : ''}`} aria-current={i === 0 ? 'page' : undefined}>
-          {item.icon}
-          <span>{item.label}</span>
-        </button>
-      ))}
-    </nav>
+    <BottomNav ids={[BOTTOM_FIXED[0], BOTTOM_FIXED[1], 'finances']} nav="overview" label="Κύρια πλοήγηση" tabName={navLabel}
+      onNav={() => {}} onScan={() => {}} onMore={() => {}} scanLabel="Σάρωση" moreLabel="Περισσότερα"
+      moreTitle="Περισσότερα" moreBadge={false} moreOpen={false} />
   );
 }
 
@@ -750,7 +757,7 @@ const scene = withNoa
 // παράμετρο ο πάγκος αποδίδει ό,τι απέδιδε, ίδιο ως το byte.
 if (params.get('lang') === 'en') {
   document.documentElement.lang = 'en';
-  const keys: AppEnKey[] = ['shell', 'settings', 'overview', 'expenses', 'tenants'];
+  const keys: AppEnKey[] = ['shell', 'settings', 'overview', 'expenses', 'tenants', 'errors', 'contracts', 'budget', 'myaade', 'wizard'];
   void Promise.all(keys.map(loadAppEn)).then(() =>
     createRoot(host).render(<AppLocaleProvider locale="en">{scene}</AppLocaleProvider>));
 } else {

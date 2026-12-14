@@ -10,6 +10,7 @@
 // πόσα αντικείμενα λείπει το κόστος αντικατάστασης: ένα ελλιπές άθροισμα που
 // παρουσιάζεται ως πλήρες είναι υπασφάλιση που φαίνεται μόνο μετά τη ζημιά.
 // ═══════════════════════════════════════════════════════════════════════════
+import type { InventoryEn } from '@/lib/i18n/en/app/inventory'
 import { downloadTableXlsx } from '../exportCsv'
 import { reportHead, reportHeader, reportSection, reportRow, reportKpi, reportDisclaimer, openReport, openReportAsync, rEur, rPct, rEsc } from '../reportPdf'
 import { ENERGY_MODE_LABEL } from '@/lib/property/energy'
@@ -42,7 +43,7 @@ const INSURANCE_CSS = `
 // `signPhotos`: φέρνει φρέσκους υπογεγραμμένους συνδέσμους του ιδιωτικού bucket
 // (lib/storage/inventoryPhotos) ακριβώς πριν γραφτεί η έκθεση, γιατί της οθόνης
 // μπορεί να έχουν λήξει. Το παράθυρο ανοίγει συγχρονικά (openReportAsync).
-export function inventoryExports({items,repairs,kwhPrice,signPhotos=async()=>({})}:{items:InventoryItem[];repairs:InventoryRepair[];kwhPrice:number;signPhotos?:(stored:string[])=>Promise<Record<string,string>>}) {
+export function inventoryExports({items,repairs,kwhPrice,signPhotos=async()=>({}),en}:{items:InventoryItem[];repairs:InventoryRepair[];kwhPrice:number;signPhotos?:(stored:string[])=>Promise<Record<string,string>>;en?:InventoryEn|null}) {
   const totalCurrent=items.reduce((s,i)=>s+calcCurrentValue(i),0)
   const totalRepairs=repairs.reduce((s,r)=>s+(r.cost||0),0)
   const electricItems=items.filter(hasEnergy)
@@ -149,6 +150,12 @@ export function inventoryExports({items,repairs,kwhPrice,signPhotos=async()=>({}
   // αντικείμενα δεν έχουν κόστος αντικατάστασης. Το γιατί το διαβάζει στην
   // έκθεση, όπου το βλέπει και ο ασφαλιστής.
   // ═══════════════════════════════════════════════════════════════════════════
+  // Στα αγγλικά μόνο το μενού· τα αρχεία μένουν ελληνικά και το μενού το λέει.
+  if (en) return [
+    {key:'pdf',   label:en.exportPdf, description:en.exportPdfDesc, onClick:exportPDF},
+    {key:'insur', label:en.exportInsurer, description:missingRepl>0 ? en.exportInsurerMissing(missingRepl, items.length) : en.exportInsurerAll, onClick:exportInsurancePDF},
+    {key:'csv',   label:en.exportXlsx, description:en.exportXlsxDesc, onClick:exportCSV},
+  ]
   return [
     {key:'pdf',   label:'Κατάσταση εξοπλισμού σε PDF',           description:'Αξίες, ενεργειακές κλάσεις, ηλικία και εγγυήσεις, έτοιμη για εκτύπωση.', onClick:exportPDF},
     {key:'insur', label:'Έκθεση για τον ασφαλιστή',  description:missingRepl>0

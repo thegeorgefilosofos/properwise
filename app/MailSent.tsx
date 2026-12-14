@@ -49,7 +49,7 @@ export default function MailSent({ title, email, body, action, footer }: {
         </svg>
       </div>
 
-      <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em', margin: `0 0 ${T.sp.md}px` }}>
+      <h1 style={{ fontSize: 28, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.035em', margin: `0 0 ${T.sp.md}px` }}>
         {title}
       </h1>
 

@@ -18,7 +18,7 @@ const pctOf = (r: number | null) => f.fp((r ?? 0) * 100);
 const rate = (r: number) => f.fpRate(r * 100);
 
 const H1 = 'Net rental yield in Greece: what is left after tax and costs';
-const DESC = 'Gross versus net rental yield on a Greek property: income tax at your own bracket, ENFIA and running costs, with a worked example.';
+const DESC = 'Gross versus net rental yield on a Greek property: income tax at the owner’s own bracket, ENFIA and running costs, with a worked example.';
 
 export function generateMetadata(): Metadata {
   return publicMetadata({ title: H1, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-net-yield') });
@@ -43,8 +43,8 @@ const FAQ: EnFaq[] = [
     a: 'Gross yield is a year’s rent divided by the property’s value, before any cost. Net yield is what is left after income tax, ENFIA and running costs, divided by the same value.',
   },
   {
-    q: 'Why does the tax depend on my other rent?',
-    a: 'Greek rental income is taxed on your total from all properties, at progressive rates. Rent from another property fills the lower brackets first, so this property’s rent is taxed at your marginal rate.',
+    q: 'Why does the tax depend on other rent?',
+    a: 'Greek rental income is taxed on the owner’s total from all properties, at progressive rates. Rent from another property fills the lower brackets first, so this property’s rent is taxed at the marginal rate.',
   },
   {
     q: 'Is ENFIA part of the calculation?',
@@ -63,7 +63,7 @@ export default function Page() {
       body: <>
         <p className="lg-p">Gross yield ignores every cost, so it is always higher than net yield. An owner who compares it with a deposit rate or a bond compares two different things.</p>
         <ul className="lg-ul">
-          <li><strong style={{ color: 'var(--text-primary)' }}>Tax, at your own bracket.</strong> The property is taxed at the rate of the bracket its rent falls into, after your other rental income.</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>Tax, at the owner’s own bracket.</strong> The property is taxed at the rate of the bracket its rent falls into, after the owner’s other rental income.</li>
           <li><strong style={{ color: 'var(--text-primary)' }}>ENFIA.</strong> A tax on ownership, paid every year, even with the property empty.</li>
           <li><strong style={{ color: 'var(--text-primary)' }}>Expenses.</strong> Maintenance, insurance and building charges that fall on the owner.</li>
         </ul>
@@ -76,7 +76,7 @@ export default function Page() {
         <ul className="lg-ul">
           <li><strong style={{ color: 'var(--text-primary)' }}>Gross rent:</strong>{` ${f.feWhole(EX_MONTHLY)} × 12 = ${f.feWhole(BASE.gross)}.`}</li>
           <li><strong style={{ color: 'var(--text-primary)' }}>{`Standard deduction ${DEDUCTION}:`}</strong>{` −${f.feWhole(BASE.deduction)}, so taxable income is ${f.feWhole(BASE.taxable)}.`}</li>
-          <li><strong style={{ color: 'var(--text-primary)' }}>{`Tax, as your only rental income (bracket ${rate(BASE.marginal)}):`}</strong>{` ${f.fe(BASE.tax)}.`}</li>
+          <li><strong style={{ color: 'var(--text-primary)' }}>{`Tax, as the only rental income (bracket ${rate(BASE.marginal)}):`}</strong>{` ${f.fe(BASE.tax)}.`}</li>
           <li>{`${f.fe(BASE.gross)} − ${f.fe(BASE.tax)} (tax) − ${f.fe(BASE.enfia)} (ENFIA) − ${f.fe(BASE.expenses)} (expenses) = `}<strong style={{ color: 'var(--text-primary)' }}>{`${f.fe(BASE.net)} net.`}</strong></li>
           <li><strong style={{ color: 'var(--text-primary)' }}>Gross yield:</strong>{` ${f.fn(BASE.gross)} / ${f.fn(EX_VALUE)} = ${pctOf(BASE.grossYield)}.`}</li>
           <li><strong style={{ color: 'var(--text-primary)' }}>{`Net yield: ${f.fn(BASE.net)} / ${f.fn(EX_VALUE)} = ${pctOf(BASE.netYield)}.`}</strong>{` A gap of ${f.fn((BASE.yieldGap ?? 0) * 100, 2)} percentage points.`}</li>
@@ -93,7 +93,7 @@ export default function Page() {
     <GuideShellEn el={EL} path={PATH} h1={H1} description={DESC} about="Net rental yield of residential property in Greece"
       intro={<>
         <p className="lg-p">{`“A yield of ${pctOf(BASE.grossYield)}”: twelve months of rent over the value. That is gross yield, the money before tax, ENFIA and costs.`}</p>
-        <p className="lg-p">This guide shows, with sources, what is really left: gross yield minus tax at your own bracket, ENFIA and expenses.</p>
+        <p className="lg-p">This guide shows, with sources, what is really left: gross yield minus tax at the owner’s own bracket, ENFIA and expenses.</p>
       </>}
       sections={sections}
       sources={[
@@ -101,7 +101,7 @@ export default function Page() {
         'ENFIA: Law 4223/2013, as in force and codified in the Property Tax Code (Law 5219/2025).',
       ]}
       faq={FAQ} faqTitle="What people ask about rental yield"
-      cta={{ title: 'The net yield of your property', href: '/en/rental-yield-calculator', action: 'Calculate your net yield',
-        body: 'Enter your own value, rent, ENFIA and expenses, with tax at your own bracket.' }} />
+      cta={{ title: 'The net yield of a specific property', href: '/en/rental-yield-calculator', action: 'Calculate net yield',
+        body: 'Value, rent, ENFIA and expenses, with tax at the owner’s own bracket.' }} />
   );
 }

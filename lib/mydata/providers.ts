@@ -111,7 +111,7 @@ export const PROVIDERS: readonly Provider[] = [
   {
     afm: '099810593', name: 'Ήρων', kinds: [],
     source: 'https://heron.gr/media/0ioco1y1/γενικοι-οροι.pdf',
-    quote: 'Γενικοί όροι Ήρων: ΑΦΜ 099810593, ΔΟΥ ΦΑΕ Αθηνών, Γ.Ε.ΜΗ. 005805601000. ΣΗΜ.: εκκρεμεί απορρόφηση σε UtilityCo μαζί με NRG',
+    quote: 'Γενικοί όροι Ήρων: ΑΦΜ 099810593, ΔΟΥ ΦΑΕ Αθηνών, Γ.Ε.ΜΗ. 005805601000.',
     checkedAt: null,
   },
   {
@@ -147,7 +147,7 @@ export const PROVIDERS: readonly Provider[] = [
   {
     afm: '998102480', name: 'NRG', kinds: [],
     source: 'https://www.nrg.gr/sites/default/files/2024-09/%CE%A4%CE%B9%CE%BC%CE%BF%CE%BA%CE%B1%CF%84%CE%B1%CC%81%CE%BB%CE%BF%CE%B3%CE%BF%CF%82%20%CE%A0%CF%81%CE%BF%CE%B3%CF%81%CE%B1%CE%BC%CE%BC%CE%B1%CC%81%CF%84%CF%89%CE%BD%20%CE%9A%CF%85%CE%BC%CE%B1%CE%B9%CE%BD%CE%BF%CE%BC%CE%B5%CC%81%CE%BD%CE%B7%CF%82%20%CE%A4%CE%B9%CE%BC%CE%B7%CC%81%CF%82%20nrg%20simple_%CE%9A%CE%B9%CC%81%CF%84%CF%81%CE%B9%CE%BD%CE%BF%20%CE%A4%CE%B9%CE%BC%CE%BF%CE%BB%CE%BF%CC%81%CE%B3%CE%B9%CE%BF.pdf',
-    quote: 'Τιμοκατάλογος nrg simple (09/2024): NRG Supply and Trading Μονοπρόσωπη Ενεργειακή Α.Ε., ΑΦΜ: 998102480, Δ.Ο.Υ.: ΚΕΦΟΔΕ ΑΤΤΙΚΗΣ, Γ.Ε.ΜΗ.: 008361601000. ΣΗΜ.: εκκρεμεί απορρόφηση σε UtilityCo μαζί με Ήρων',
+    quote: 'Τιμοκατάλογος nrg simple (09/2024): NRG Supply and Trading Μονοπρόσωπη Ενεργειακή Α.Ε., ΑΦΜ: 998102480, Δ.Ο.Υ.: ΚΕΦΟΔΕ ΑΤΤΙΚΗΣ, Γ.Ε.ΜΗ.: 008361601000.',
     checkedAt: null,
   },
   {
@@ -263,7 +263,7 @@ export const KIND_CATEGORY: Record<ProviderKind, KindCategory> = {
   electricity: { slug: 'electricity', label: 'Ρεύμα', group: 'fixed', e3: 'E3_585_011' },
   water: { slug: 'water', label: 'Νερό', group: 'fixed', e3: 'E3_585_012' },
   gas: { slug: 'gas', label: 'Φυσικό αέριο', group: 'fixed', e3: 'E3_585_011' },
-  telecom: { slug: 'internet', label: 'Internet και τηλέφωνο', group: 'fixed', e3: 'E3_585_013' },
+  telecom: { slug: 'internet', label: 'Ίντερνετ και τηλέφωνο', group: 'fixed', e3: 'E3_585_013' },
   common: { slug: 'common', label: 'Κοινόχρηστα', group: 'fixed', e3: null },
   insurance: { slug: 'insurance', label: 'Ασφάλεια', group: 'fixed', e3: null },
 };

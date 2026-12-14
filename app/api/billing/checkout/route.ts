@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
 
   const q = request.nextUrl.searchParams;
   return checkoutResponse(
-    { plan: (q.get('plan') || '').trim(), cycle: (q.get('cycle') || '').trim(), probe: q.get('probe') === '1' },
+    { plan: (q.get('plan') || '').trim(), cycle: (q.get('cycle') || '').trim(), probe: q.get('probe') === '1', ...(q.get('lang') === 'en' ? { lang: 'en' as const } : {}) },
     {
       env: process.env,
       mor: merchant(),

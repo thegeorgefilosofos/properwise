@@ -62,7 +62,7 @@ export function missingSentence(r: PurchaseResult): string | null {
   if (!r.missing.length) return null;
   const names = listGr(r.missing.map(m => MISSING_NAME[m]));
   const verb = r.missing.length === 1 ? 'Δεν περιλαμβάνεται' : 'Δεν περιλαμβάνονται';
-  return `${verb} ${names}: γράψε τα ποσά των προσφορών σου για να μπουν στο σύνολο.`;
+  return `${verb} ${names}: τα ποσά των προσφορών μπαίνουν στο σύνολο μόλις συμπληρωθούν.`;
 }
 
 function Source({ k }: { k: SourceKey }) {
@@ -84,7 +84,7 @@ function basis(l: PurchaseLine, r: PurchaseResult, agentPct: number): ReactNode 
       return <>{VAT_PCT} επί του τιμήματος {fe(r.price)}, αντί για φόρο μεταβίβασης.{' '}</>;
     case 'cadastre':
     case 'agent':
-      return <>{fpRate(agentPct)} του τιμήματος, {fe(l.net ?? 0)}, συν ΦΠΑ {SERVICES_VAT_PCT}. Το ποσοστό το συμφωνείς εσύ.{' '}</>;
+      return <>{fpRate(agentPct)} του τιμήματος, {fe(l.net ?? 0)}, συν ΦΠΑ {SERVICES_VAT_PCT}. Το ποσοστό είναι συμφωνία με τον μεσίτη.{' '}</>;
     case 'notary':
     case 'lawyer':
       return <>{fe(l.net ?? 0)} χωρίς ΦΠΑ, όπως στην προσφορά, συν ΦΠΑ {SERVICES_VAT_PCT}.{' '}</>;

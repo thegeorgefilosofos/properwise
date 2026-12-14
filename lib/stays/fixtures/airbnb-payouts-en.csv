@@ -1,0 +1,5 @@
+Date,Arriving by date,Type,Confirmation code,Booking date,Start date,End date,Nights,Guest,Listing,Details,Reference code,Currency,Amount,Paid out,Service fee,Fast pay fee,Cleaning fee,Gross earnings,Occupancy taxes,Earnings year
+10/16/2026,10/17/2026,Payout,,,,,,,,Transfer to account ****0000,,EUR,,512.40,,,,,,
+10/15/2026,,Reservation,HMTEST0001,09/01/2026,10/14/2026,10/18/2026,4,Synthetic Guest One,Σπίτι στην Πλάκα,,,EUR,512.40,,91.60,,40.00,604.00,32.00,2026
+10/20/2026,,Reservation,HMTEST0002,09/05/2026,10/19/2026,10/22/2026,3,Synthetic Guest Two,"Loft, Thessaloniki",,,EUR,"1,020.00",,180.00,,0.00,"1,200.00",24.00,2026
+10/21/2026,,Resolution Adjustment,HMTEST0002,,10/19/2026,10/22/2026,3,Synthetic Guest Two,"Loft, Thessaloniki",Partial refund,,EUR,-20.00,,,,,-20.00,,2026

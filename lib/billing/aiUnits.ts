@@ -105,6 +105,30 @@ export async function takeUnit(
   }
 }
 
+/** Η απάντηση της `take_ai_request_slot`. */
+export type Slot = { allowed?: boolean; reason?: string; rank?: number; minute?: number; day?: number; day_limit?: number };
+
+/**
+ * ΤΟ ΦΡΑΓΜΑ ΡΥΘΜΟΥ, ΚΟΙΝΟ ΓΙΑ ΟΛΑ ΤΑ ΣΤΙΓΜΙΟΤΥΠΑ (20261208120000). Ως
+ * 10.12.2026 το κρατούσαν δύο `Map` στη μνήμη της διαδρομής: κάθε στιγμιότυπο
+ * serverless μετρούσε μόνο τα δικά του. Κρατά μία θέση (λεπτό, ημέρα) πριν
+ * διαβαστεί το σώμα. `null` σημαίνει ότι η βάση δεν απάντησε: ο καλών κλείνει
+ * (503), όπως με τη μονάδα.
+ */
+export async function takeRequestSlot(userId: string, db: Rpc = createServiceClient()): Promise<Slot | null> {
+  try {
+    const { data, error } = await db.rpc('take_ai_request_slot', { p_uid: userId });
+    if (error || data == null) {
+      if (error) console.error('[aiUnits] το φράγμα ρυθμού δεν απάντησε:', error.message);
+      return null;
+    }
+    return data as Slot;
+  } catch (err) {
+    console.error('[aiUnits] το φράγμα ρυθμού δεν απάντησε:', err instanceof Error ? err.message : err);
+    return null;
+  }
+}
+
 /**
  * Γυρίζει ό,τι χρέωσε ΑΥΤΟ το αίτημα. Μία φορά: δεύτερη κλήση με το ίδιο
  * κλειδί δεν κάνει τίποτα στη βάση. Δεν πετά ποτέ (καλείται μέσα σε χειρισμό

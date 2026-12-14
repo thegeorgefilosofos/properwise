@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="el" data-mode="light">
+<head>
+<meta charset="utf-8">
+<title>Τρία βήματα</title>
+<!-- v13 «Τρία βήματα»: λευκό φόντο, μεγάλη τυπογραφία, ένα κινητό που ανεβαίνει από κάτω με την πραγματική εφαρμογή.
+     Χρώματα και Inter από το app/globals.css (φωτεινό θέμα), οθόνες από το capture.mjs (work/shots), η γραμμή της δοκιμής
+     από τον κώδικα (facts.ts → work/facts.json). Κάθε στυλ υπολογίζεται από τον χρόνο μέσα στη window.render(t). -->
+<link rel="stylesheet" href="/globals.css">
+<style>
+  *, *::before, *::after { transition: none !important; animation: none !important; box-sizing: border-box; }
+  html, body { margin: 0; overflow: hidden; background: var(--bg-surface); }
+  #stage { position: absolute; left: 0; top: 0; overflow: hidden; font-family: 'Inter', sans-serif; color: var(--text-primary);
+    -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; background: var(--bg-surface); }
+  /* Ένα ήσυχο φόντο: λευκό, με το --bg-base να ανεβαίνει απαλά από κάτω (εκεί κάθεται το κινητό). */
+  #floor { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--bg-base) 0%, transparent) 0%, var(--bg-base) 100%); }
+  .t { position: absolute; left: 72px; width: 936px; white-space: normal; text-wrap: balance; }
+  .hook { font-weight: 800; letter-spacing: -0.038em; line-height: 1.02; }
+  .hook em { font-style: normal; color: var(--accent); }
+  .cap { font-weight: 750; letter-spacing: -0.03em; line-height: 1.08; }
+  .pill { position: absolute; left: 72px; display: inline-block; white-space: nowrap; border-radius: 999px; background: var(--accent);
+    color: var(--bg-surface); font-weight: 750; letter-spacing: -0.02em; line-height: 1;
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 30%, transparent), 0 14px 30px -12px color-mix(in srgb, var(--accent) 55%, transparent); }
+  .logo { position: absolute; display: block; }
+  .badge { position: absolute; white-space: nowrap; border-radius: 999px; color: var(--text-secondary); background: var(--bg-base);
+    border: 1.5px solid var(--border-default); font-weight: 600; letter-spacing: -0.005em; line-height: 1; }
+  /* Ο μετρητής των βημάτων: τρεις κύκλοι με γραμμή που γεμίζει. */
+  /* v15: ο μετρητής στη γλώσσα της εφαρμογής: «Βήμα 1 από 3» και η τμηματική μπάρα της ροής του Ε9 (τρία στρογγυλά
+     τμήματα που γεμίζουν). Αντί για κύκλους με παύλες, που έμοιαζαν με φόρμα. */
+  .steps { position: absolute; left: 72px; }
+  .steps .lab { position: absolute; left: 0; top: 0; white-space: nowrap; font-weight: 650; letter-spacing: -0.01em; color: var(--text-secondary); line-height: 1; }
+  .steps .seg { position: absolute; border-radius: 999px; background: color-mix(in srgb, var(--border-default) 70%, var(--bg-surface)); overflow: hidden; }
+  .steps .seg i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: inherit; background: var(--accent); transform-origin: 0 50%; }
+  /* v15: η «κάμερα» του κινητού: ένα παράθυρο κάτω από τις λεζάντες, με απαλό σβήσιμο στην πάνω άκρη, όπου το κινητό
+     μπορεί να πλησιάσει (×1,3 έως ×2) χωρίς να περάσει ποτέ πάνω από το κείμενο. */
+  #cam { position: absolute; left: 0; overflow: hidden; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 30px); mask-image: linear-gradient(180deg, transparent 0, #000 30px); }
+  #rig { position: absolute; left: 0; transform-origin: 0 0; }
+  /* Το κινητό: σώμα στο σκούρο της μάρκας, λεπτή ανταύγεια στην άκρη, σκιά σε τρία στρώματα από φως πάνω. */
+  .phone { position: absolute; left: 0; top: 0; }
+  /* v14: το σώμα έχει απαλή ανταύγεια από το φως πάνω αριστερά (όχι επίπεδο χρώμα), σαν ματ μέταλλο. */
+  .phone .body { position: absolute; inset: 0; background: linear-gradient(150deg, color-mix(in srgb, var(--text-primary) 78%, var(--text-tertiary)) 0%, var(--text-primary) 38%, var(--text-primary) 72%, color-mix(in srgb, var(--text-primary) 86%, var(--text-tertiary)) 100%);
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--bg-surface) 16%, transparent), inset 0 0 0 6px color-mix(in srgb, var(--text-primary) 70%, var(--text-secondary)),
+      0 2px 4px color-mix(in srgb, var(--shadow-ink) 10%, transparent), 0 26px 50px -14px color-mix(in srgb, var(--shadow-ink) 24%, transparent),
+      0 70px 130px -40px color-mix(in srgb, var(--shadow-ink) 30%, transparent); }
+  .phone .btn { position: absolute; background: color-mix(in srgb, var(--text-primary) 80%, var(--text-secondary)); border-radius: 3px; }
+  .phone .screen { position: absolute; overflow: hidden; background: var(--bg-surface); }
+  .phone .island { position: absolute; background: var(--text-primary); border-radius: 999px; }
+  .phone .app { position: absolute; left: 0; overflow: hidden; background: var(--bg-base); }
+  .phone .app img { position: absolute; left: 0; top: 0; width: 100%; max-width: none; }
+  .phone .clip { position: absolute; overflow: hidden; }
+  .phone .clip img { position: absolute; max-width: none; }
+  /* Το δάχτυλο: ήσυχος κύκλος με λευκό περίγραμμα και κύμα στο πάτημα. */
+  .touch { position: absolute; border-radius: 50%; background: color-mix(in srgb, var(--text-primary) 22%, transparent);
+    border: 3px solid color-mix(in srgb, var(--bg-surface) 92%, transparent); box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--shadow-ink) 40%, transparent); }
+  .ripple { position: absolute; border-radius: 50%; border: 3px solid var(--accent); }
+  .aud { display: flex; align-items: center; gap: 0.5em; justify-content: center; font-weight: 650; letter-spacing: -0.022em; line-height: 1.15; }
+  .dot { position: relative; width: 0.42em; height: 0.42em; border-radius: 50%; background: var(--positive); flex: none; }
+  .dot i { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--positive); }
+  /* v15: το κουμπί του κλεισίματος: γεμάτο γαλάζιο, λευκά έντονα γράμματα, η σκιά της μάρκας. */
+  .cta { position: absolute; white-space: nowrap; border-radius: 999px; background: var(--accent); color: var(--bg-surface); font-weight: 750; letter-spacing: -0.02em; line-height: 1;
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 30%, transparent), 0 18px 40px -16px color-mix(in srgb, var(--accent) 60%, transparent); }
+  .note { position: absolute; left: 0; width: 1080px; text-align: center; white-space: nowrap; font-weight: 560; color: var(--text-secondary); letter-spacing: -0.01em; line-height: 1; }
+  .qa .phone .body, .qa .pill, .qa .touch, .qa .cta { box-shadow: none !important; }
+  .qabg .fg { visibility: hidden !important; }
+  .qaonly .fg { visibility: hidden !important; }
+  .qaonly .fg.pick, .qaonly .fg.pick * { visibility: visible !important; }
+</style>
+</head>
+<body>
+<div id="stage"><div id="floor"></div></div>
+<!-- ΤΟ ΧΡΟΝΟΛΟΓΙΟ, ΜΙΑ ΠΗΓΗ: η ταινία και ο ήχος (sound.ts). 96 BPM, χτύπος 0,625″· κάθε γεγονός στο πλέγμα των δεκάτων έκτων.
+     cuts: οι αλλαγές σκηνής (βύθιση 8 καρέ γύρω από τον χρόνο). taps: τα πατήματα του δαχτύλου. land: τα παραστατικά που φτάνουν.
+     screens: [χρόνος, λήψη, είδος]. v14: τα e9-* είναι ακολουθίες καρέ της πραγματικής ροής (capture.mjs, 30 fps από τη στιγμή
+     του πατήματος), οπότε η κίνηση της εφαρμογής (ελατήριο, τσεκ, σύρσιμο, σήμα ελέγχου) είναι η δική της, στην ταχύτητά της. -->
+<script id="timeline" type="application/json">
+{
+  "fps": 30, "dur": 20.0, "bpm": 96,
+  "pill": 1.5625,
+  "cuts": [3.125, 6.25, 9.6875, 11.875, 14.375, 17.5],
+  "peek": 1.875, "rise": 3.1875, "screenOn": 3.8125,
+  "taps": [4.375, 7.1875, 8.125, 9.0625, 9.6875, 16.25],
+  "screens": [[2.125, "e9-welcome", "dip"], [4.375, "e9-read", "cut"], [7.1875, "e9-pick1", "cut"], [8.125, "e9-pick2", "cut"],
+              [9.0625, "e9-pick3", "cut"], [9.6875, "e9-done", "cut"],
+              [11.875, "my-0", "dip"], [14.375, "chart", "dip"], [15.3125, "acc-0", "dip"], [16.3125, "acc-1", "cut"]],
+  "land": [12.5, 12.8125, 13.125],
+  "stepDone": 10.3125,
+  "screenOff": 17.25, "exit": 17.125,
+  "lift": 3.125, "resolve": 17.5,
+  "titles": [17.5, 17.8125, 18.125, 18.4375]
+}
+</script>
+<script>
+(() => {
+const TL = JSON.parse(document.getElementById('timeline').textContent);
+const Q = new URLSearchParams(location.search);
+const fmt = Q.get('f') === '45' ? '45' : '916';
+const W = 1080, H = fmt === '45' ? 1350 : 1920;
+const F = 1 / TL.fps, DIP = 4 * F;
+const px = Math.round, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ramp = (t, a, d) => clamp((t - a) / d, 0, 1);
+const smooth = (u) => u * u * u * (u * (u * 6 - 15) + 10);
+const mixv = (a, b, u) => a + (b - a) * u;
+// Ελατήρια κλειστής μορφής (kinisi): ζ = 1 για κείμενο, 0,72 έως 0,9 για σχήματα.
+const spring = (t, a, w = 14, z = 1) => { const x = t - a; if (x <= 0) return 0; if (z >= 1) return 1 - Math.exp(-w * x) * (1 + w * x);
+  const wd = w * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w * x) * (Math.cos(wd * x) + (z * w / wd) * Math.sin(wd * x)); };
+// Ορατότητα κειμένου ανάμεσα σε δύο αλλαγές: 4 καρέ μέσα μετά το a, 4 καρέ έξω πριν από το b. Το παλιό και το νέο δεν συναντιούνται.
+const shown = (t, a, b) => (a <= 0 ? 1 : smooth(ramp(t, a, DIP))) * (1 - smooth(ramp(t, b - DIP, DIP)));
+const $ = (id) => document.getElementById(id);
+const stage = $('stage'); stage.style.width = W + 'px'; stage.style.height = H + 'px';
+const add = (parent, tag, cls, style, text) => { const e = document.createElement(tag); if (cls) e.className = cls; Object.assign(e.style, style || {}); if (text != null) e.textContent = text; parent.appendChild(e); return e; };
+if (Q.get('qa') === '1') stage.classList.add('qa');
+if (Q.get('qa') === 'bg') stage.classList.add('qa', 'qabg');
+const ONLY = (Q.get('qa') || '').startsWith('only:') ? Q.get('qa').slice(5) : null;
+if (ONLY) stage.classList.add('qa', 'qaonly');
+
+// ── ΤΑ ΚΕΙΜΕΝΑ (ελέγχονται από το qa-copy.ts). Η γραμμή της δοκιμής ΔΕΝ γράφεται εδώ: έρχεται από το facts.json. ──
+const COPY = {
+  hook: 'Πόσο χρόνο σου παίρνει να οργανώσεις το ακίνητό σου τον μήνα;',
+  hookAccent: 'τον μήνα;',
+  // Οι αλλαγές γραμμής του αγκιστριού: κάθε γραμμή ένα κομμάτι της φράσης, όχι «το ακίνητό / σου».
+  hookLines: ['Πόσο χρόνο', 'σου παίρνει', 'να οργανώσεις', 'το ακίνητό σου', 'τον μήνα;'],
+  pill: '3 βήματα',
+  steps: ['Ανεβάζεις το Ε9.', 'Δηλώνεις τη χρήση κάθε ακινήτου.', 'Και τελείωσες.'],
+  mydata: 'Το myDATA έρχεται στην εφαρμογή.',
+  send: 'Βλέπεις τα έσοδα και τα στέλνεις στον λογιστή.',
+  demo: 'Δεδομένα επίδειξης',
+  audience: 'Για ακίνητα στην Ελλάδα.',
+  // v15: ο μετρητής. Τα ψηφία τα βάζει ο κώδικας (θέση του βήματος και πλήθος των βημάτων), όχι το χέρι.
+  stepLabel: 'Βήμα {n} από {N}',
+  // v15: πρόσκληση σε κουμπί. Όχι «δωρεάν»: το billingWords.ts λέει «δωρεάν» μόνο για το πακέτο χωρίς συνδρομή, όχι για την αρχή.
+  cta: 'Ξεκίνα στο properwise.gr',
+};
+
+// ── Διάταξη ανά αναλογία ──
+const L = fmt === '916'
+  ? { logoY: 250, logoH: 40, hookY: 420, hook: 104, capY: 406, cap: 64, stepsY: 322, stepD: 56, phoneTop: 600, phoneBot: 1626, peekY: 1420, badge: 30,
+      endLogoW: 680, endLogoY: 600, audY: 800, aud: 44, ctaY: 912, cta: 50, trialY: 1080, trial: 34, lab: 30, segW: 84, segH: 10 }
+  : { logoY: 60, logoH: 36, hookY: 210, hook: 90, capY: 168, cap: 52, stepsY: 112, stepD: 50, phoneTop: 352, phoneBot: 1314, peekY: 960, badge: 27,
+      endLogoW: 640, endLogoY: 300, audY: 486, aud: 41, ctaY: 588, cta: 46, trialY: 744, trial: 31, lab: 27, segW: 76, segH: 9 };
+
+const fg = (el, name) => { el.classList.add('fg'); el.dataset.qa = name; if (ONLY === name) el.classList.add('pick'); return el; };
+
+// Σήμα, μικρό πάνω αριστερά (από το καρέ 0 ως το κλείσιμο).
+const logoSm = fg(add(stage, 'img', 'logo', { left: '72px', top: L.logoY + 'px', height: L.logoH + 'px' }), 'logo');
+logoSm.src = '/brand/properwise-logotypo-skouro.svg';
+// Ετικέτα επίδειξης, στην ίδια γραμμή, δεξιά.
+const badge = fg(add(stage, 'div', 'badge', { fontSize: L.badge + 'px', padding: `${px(L.badge * 0.42)}px ${px(L.badge * 0.7)}px` }, COPY.demo), 'badge');
+
+// Αγκίστρι και χάπι.
+const hook = fg(add(stage, 'div', 't hook', { top: L.hookY + 'px', fontSize: L.hook + 'px' }), 'hook');
+if (COPY.hookLines.join(' ') !== COPY.hook) throw new Error('hookLines ≠ hook');
+COPY.hookLines.forEach((l, i) => { if (i) add(hook, 'br'); if (l === COPY.hookAccent) add(hook, 'em', '', null, l); else hook.append(l); });
+const pill = fg(add(stage, 'div', 'pill', { fontSize: px(L.hook * 0.5) + 'px', padding: `${px(L.hook * 0.22)}px ${px(L.hook * 0.42)}px` }, COPY.pill), 'pill');
+
+// Μετρητής βημάτων και λεζάντες.
+const NS = COPY.steps.length;
+const steps = fg(add(stage, 'div', 'steps', { top: L.stepsY + 'px', height: px(L.lab * 1.6) + 'px', width: '900px' }), 'steps');
+const labs = COPY.steps.map((_, i) => add(steps, 'div', 'lab', { fontSize: L.lab + 'px', top: px(L.lab * 0.3) + 'px' }, COPY.stepLabel.replace('{n}', String(i + 1)).replace('{N}', String(NS))));
+const segs = COPY.steps.map(() => add(add(steps, 'div', 'seg', { width: L.segW + 'px', height: L.segH + 'px', top: px(L.lab * 0.8 - L.segH / 2) + 'px' }), 'i'));
+const CAPS = [
+  [COPY.steps[0], TL.cuts[0], TL.cuts[1]], [COPY.steps[1], TL.cuts[1], TL.cuts[2]], [COPY.steps[2], TL.cuts[2], TL.cuts[3]],
+  [COPY.mydata, TL.cuts[3], TL.cuts[4]], [COPY.send, TL.cuts[4], TL.cuts[5]],
+].map(([text, a, b], i) => ({ el: fg(add(stage, 'div', 't cap', { top: L.capY + 'px', fontSize: L.cap + 'px' }, text), 'cap'), a, b, i }));
+
+// ── Το κινητό ──
+const PH = L.phoneBot - L.phoneTop, BEZ = px(PH * 0.017);
+const SW = px((PH - 2 * BEZ) * 390 / 891), SH = PH - 2 * BEZ, PW = SW + 2 * BEZ;
+const STATUS = px(SW * 47 / 390), APPH = SH - STATUS, S = SW / 390;   // εικονοστοιχεία οθόνης ανά px της εφαρμογής
+const R = px(PW * 0.15);
+const PX0 = px((W - PW) / 2);
+const VY = L.phoneTop - 50;
+const cam = add(stage, 'div', '', { top: VY + 'px', width: W + 'px', height: H - VY + 'px' }); cam.id = 'cam';
+const rig = add(cam, 'div', '', { top: -VY + 'px', width: W + 'px', height: H + 'px' }); rig.id = 'rig';
+const phone = fg(add(rig, 'div', 'phone', { width: PW + 'px', height: PH + 'px' }), 'phone');
+add(phone, 'div', 'body', { borderRadius: R + 'px' });
+add(phone, 'div', 'btn', { left: '-4px', top: px(PH * 0.2) + 'px', width: '5px', height: px(PH * 0.06) + 'px' });
+add(phone, 'div', 'btn', { left: '-4px', top: px(PH * 0.28) + 'px', width: '5px', height: px(PH * 0.06) + 'px' });
+add(phone, 'div', 'btn', { right: '-4px', top: px(PH * 0.25) + 'px', width: '5px', height: px(PH * 0.09) + 'px' });
+const screen = add(phone, 'div', 'screen', { left: BEZ + 'px', top: BEZ + 'px', width: SW + 'px', height: SH + 'px', borderRadius: R - BEZ + 'px' });
+add(screen, 'div', 'island', { left: px((SW - SW * 0.29) / 2) + 'px', top: px(STATUS * 0.26) + 'px', width: px(SW * 0.29) + 'px', height: px(STATUS * 0.6) + 'px' });
+const app = add(screen, 'div', 'app', { top: STATUS + 'px', width: SW + 'px', height: APPH + 'px' });
+const SHOT = 'work/shots/';
+// v14: ΜΙΑ εικόνα για την οθόνη, που αλλάζει πηγή ανά καρέ (οι ακολουθίες έχουν ~190 καρέ· όλα φορτωμένα μαζί δεν χωρούν στη μνήμη).
+const scr = add(app, 'img');
+const pad3 = (n) => String(n).padStart(3, '0');
+// Η λήψη μιας κατάστασης στο t: ακίνητη εικόνα ή το καρέ της ακολουθίας από τη στιγμή που ξεκίνησε.
+// Το όνομα έρχεται από το timeline JSON (κείμενο του DOM): περνά από encodeURIComponent πριν γίνει διεύθυνση (CodeQL).
+// Και λίστα επιτρεπτών: μόνο πεζά λατινικά, ψηφία και παύλα. Ό,τι άλλο σταματά την απόδοση αντί να γίνει διεύθυνση.
+const SAFE = /^[a-z0-9-]+$/;
+const safeName = (x) => { if (typeof x !== 'string' || !SAFE.test(x)) throw new Error('μη επιτρεπτό όνομα λήψης'); return x; };
+const shotAt = (name, st, t) => {
+  const base = safeName(name), n = BOX && BOX.seq[base];
+  const file = n ? `${base}-${pad3(clamp(Math.floor((t - st) * TL.fps + 1e-6), 0, n - 1))}` : base;
+  return SHOT + encodeURIComponent(safeName(file)) + '.png';
+};
+const pending = [];
+const setSrc = (im, src) => { if (im.dataset.src === src) return; im.dataset.src = src; im.src = src; pending.push(im.decode().catch(() => 0)); };
+let BOX = null;
+const docs = [];
+const touch = add(phone, 'div', 'touch', { width: '50px', height: '50px' });
+const ripple = add(phone, 'div', 'ripple');
+
+// ── Το κλείσιμο ──
+const endLogo = fg(add(stage, 'img', 'logo', { left: px((W - L.endLogoW) / 2) + 'px', top: L.endLogoY + 'px', width: L.endLogoW + 'px', transformOrigin: '50% 50%' }), 'end');
+endLogo.src = '/brand/properwise-logotypo-skouro.svg';
+const aud = fg(add(stage, 'div', 't aud', { top: L.audY + 'px', fontSize: L.aud + 'px' }), 'end');
+const dot = add(aud, 'span', 'dot'); const dotRing = add(dot, 'i'); add(aud, 'span', '', null, COPY.audience);
+// v15: κουμπί πρόσκλησης στη θέση της υπογραμμισμένης διεύθυνσης· η δοκιμή από κάτω, ήσυχη, σαν ψιλά κουμπιού.
+const cta = fg(add(stage, 'div', 'cta', { top: L.ctaY + 'px', fontSize: L.cta + 'px', padding: `${px(L.cta * 0.62)}px ${px(L.cta * 1.1)}px` }, COPY.cta), 'end');
+const trial = fg(add(stage, 'div', 'note', { top: L.trialY + 'px', fontSize: L.trial + 'px' }), 'end');
+$('floor').style.height = px(H * 0.42) + 'px';
+
+const op = (el, o, blur = 0) => { el.style.opacity = o.toFixed(3); el.style.filter = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : 'none'; el.style.visibility = o < 0.002 ? 'hidden' : 'visible'; };
+// Κείμενο που φεύγει θολώνει λίγο· κείμενο που μπαίνει, όχι (καμία κίνηση θέσης).
+const textOp = (el, t, a, b) => { const o = shown(t, a, b); const out = t > b - DIP - 1e-6; op(el, o, out ? (1 - o) * 6 : 0); return o; };
+
+window.ready = async () => {
+  await document.fonts.ready;
+  await Promise.all([...document.images].map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = r; im.onerror = r; }))));
+  const facts = await (await fetch('work/facts.json')).json();
+  trial.textContent = facts.trial;
+  BOX = await (await fetch(SHOT + 'boxes.json')).json();
+  // Τα παραστατικά που φτάνουν: κομμάτια της τελικής οθόνης (my-3) πάνω από την άδεια λίστα (my-0).
+  BOX.inbox.forEach(([x, y, w, h]) => {
+    const c = add(app, 'div', 'clip', { left: px(x * S) + 'px', top: px(y * S) + 'px', width: px(w * S) + 'px', height: px(h * S) + 'px' });
+    const im = add(c, 'img', '', { left: -px(x * S) + 'px', top: -px(y * S) + 'px', width: SW + 'px' }); im.src = SHOT + 'my-3.png';
+    docs.push(c);
+  });
+  await Promise.all([...document.images].map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = r; }))));
+  // Θέσεις που εξαρτώνται από το μέγεθος του κειμένου (σταθερές σε όλη την ταινία).
+  pill.style.top = px(L.hookY + hook.offsetHeight + L.hook * 0.5) + 'px';
+  badge.style.left = px(W - 72 - badge.offsetWidth) + 'px';
+  badge.style.top = px(L.logoY + (L.logoH - badge.offsetHeight) / 2) + 'px';
+  cta.style.left = px((W - cta.offsetWidth) / 2) + 'px';
+  // Η μπάρα του μετρητή αμέσως μετά την πιο φαρδιά ετικέτα (όλες ίδιο πλάτος με tabular-nums).
+  const lw = Math.max(...labs.map((l) => l.offsetWidth)), sx = px(lw + L.lab * 0.8);
+  steps.querySelectorAll('.seg').forEach((sg, i) => { sg.style.left = sx + i * (L.segW + 8) + 'px'; });
+  // Τα σημεία της κάμερας: το κέντρο του περιεχομένου (επιλογή, «Έτοιμα.») στο κάδρο όταν το κινητό είναι στη θέση του.
+  const at = ([x, y, w, h]) => [PX0 + BEZ + (x + w / 2) * S, L.phoneTop + BEZ + STATUS + (y + h / 2) * S];
+  CAM.pc = at(BOX.choiceBox); CAM.pd = at(BOX.doneBox);
+  CAM.zc = Math.min(1.3, 0.9 * W / (BOX.choiceBox[2] * S));
+  CAM.zd = Math.min(2.0, 0.8 * W / (BOX.doneBox[2] * S));
+  const ty = fmt === '916' ? (VY + 1540) / 2 : (VY + H) / 2;
+  CAM.tc = [W / 2, ty + 20]; CAM.td = [W / 2, ty];
+  // Το κλείσιμο κεντράρεται στο μελάνι (τελεία και κείμενο μαζί), όχι στο κουτί του στοιχείου.
+  await window.render(TL.dur);
+  for (const el of [aud, trial]) {
+    const g = document.createRange(); g.selectNodeContents(el); const q = g.getBoundingClientRect();
+    el.style.left = px(parseFloat(getComputedStyle(el).left) + W / 2 - (q.left + q.right) / 2) + 'px';
+  }
+  await window.render(0);
+};
+
+const TAPS = () => [BOX.upload, ...BOX.picks, BOX.go, BOX.send].map(([x, y, w, h]) => [x + w / 2, y + h / 2]);
+
+const CAM = {};
+// v15: το πλησίασμα της κάμερας. Στο βήμα 2 ήπια (×1,3) πάνω στα πλακίδια, στο «Έτοιμα.» ως ×2 πάνω στο σήμα ελέγχου,
+// τον τίτλο και τα chips. Πίσω στο ×1 μαζί με τη βύθιση προς το myDATA. Η κίνηση γίνεται όσο το περιεχόμενο είτε σέρνεται
+// μέσα (βήμα 2) είτε δεν έχει φανεί ακόμη (το σήμα ελέγχου ξεκινά αόρατο)· μετά η κάμερα κάθεται και τα γράμματα μένουν ακίνητα.
+const camAt = (t) => {
+  if (!CAM.pc) return { z: 1, ox: 0, oy: 0 };
+  const a1 = smooth(ramp(t, TL.cuts[1] - 0.25, 0.7)), a2 = smooth(ramp(t, TL.taps[4], 0.6)), a3 = smooth(ramp(t, TL.cuts[3] - 0.2, 0.55));
+  const m = mixv(a1, 1, a2) * (1 - a3);
+  const zt = mixv(CAM.zc, CAM.zd, a2), z = 1 + (zt - 1) * m;
+  const F = [mixv(CAM.pc[0], CAM.pd[0], a2), mixv(CAM.pc[1], CAM.pd[1], a2)];
+  const G = [mixv(CAM.tc[0], CAM.td[0], a2), mixv(CAM.tc[1], CAM.td[1], a2)];
+  const X = mixv(F[0], G[0], m), Y = mixv(F[1], G[1], m);
+  return { z, ox: X - z * F[0], oy: Y - z * F[1] };
+};
+window.render = async (t) => {
+  pending.length = 0;
+  const c = camAt(t);
+  // Σε ακινησία στρογγυλές θέσεις, ώστε τα γράμματα να πέφτουν σε ακέραια εικονοστοιχεία.
+  rig.style.transform = Math.abs(c.z - 1) < 1e-4 ? 'none' : `translate(${c.ox.toFixed(2)}px, ${c.oy.toFixed(2)}px) scale(${c.z.toFixed(5)})`;
+  // Αγκίστρι, χάπι, μικρό σήμα.
+  textOp(hook, t, 0, TL.cuts[0]);
+  const pk = spring(t, TL.pill, 15, 0.78);
+  const po = pk > 0 ? Math.min(1, ramp(t, TL.pill, DIP * 1.5)) * (1 - smooth(ramp(t, TL.cuts[0] - DIP, DIP))) : 0;
+  op(pill, po);
+  pill.style.transform = `scale(${(0.86 + 0.14 * pk).toFixed(4)})`; pill.style.transformOrigin = '0% 50%';
+  op(logoSm, 1 - smooth(ramp(t, TL.cuts[5] - DIP, DIP)));
+  op(badge, shown(t, TL.screenOn, TL.screenOff + DIP));
+
+  // Μετρητής και λεζάντες.
+  const so = shown(t, TL.cuts[0], TL.cuts[3]);
+  op(steps, so);
+  // Η ετικέτα αλλάζει με βύθιση στις αλλαγές βήματος· η μπάρα γεμίζει το τμήμα του βήματος με επιβράδυνση (expo).
+  labs.forEach((l, i) => op(l, shown(t, i ? TL.cuts[i] : TL.cuts[0], TL.cuts[i + 1])));
+  segs.forEach((g, i) => { const u = ramp(t, TL.cuts[i] + (i ? 0 : 0.15), 0.55); g.style.transform = `scaleX(${(1 - Math.pow(1 - u, 4)).toFixed(4)})`; });
+  for (const c of CAPS) textOp(c.el, t, c.a, c.b);
+
+  // Το κινητό: ανεβαίνει από κάτω με ελατήριο, φεύγει προς τα κάτω στο κλείσιμο.
+  // Πρώτα κρυφοκοιτάζει κάτω από το χάπι (όπως ένα φύλλο που ανεβαίνει), μετά ανεβαίνει ολόκληρο.
+  // Στο κλείσιμο δεν «πέφτει» όλο το ύψος: κατεβαίνει λίγο και σβήνει (καμία γρήγορη κίνηση, κανένα φάντασμα στο θόλωμα).
+  const pk2 = spring(t, TL.peek, 8, 0.9), up = spring(t, TL.rise, 9.5, 0.86), u = ramp(t, TL.exit, 0.375);
+  const off = H + 60;
+  const y = px(mixv(mixv(off, L.peekY, pk2), L.phoneTop, up) + 280 * u * u);
+  const pho = 1 - smooth(u);
+  phone.style.transform = `translate(${PX0}px, ${y}px)`;
+  phone.style.opacity = pho.toFixed(3);
+  phone.style.visibility = y < H && pho > 0.002 ? 'visible' : 'hidden';
+  // Οθόνες: «dip» = 4 καρέ έξω, 4 μέσα· «cut» = αλλαγή στη στιγμή, όπως η εφαρμογή στο πάτημα.
+  const S2 = TL.screens;
+  let k = -1; for (let i = 0; i < S2.length; i++) if (t >= S2[i][0] - (S2[i][2] === 'dip' ? DIP : 0)) k = i;
+  let appO = 1 - smooth(ramp(t, TL.screenOff - DIP, DIP));
+  if (k >= 0) {
+    const [st, name, kind] = S2[k];
+    if (kind === 'dip' && t < st) { if (k > 0) setSrc(scr, shotAt(S2[k - 1][1], S2[k - 1][0], t)); appO *= k > 0 ? 1 - smooth(ramp(t, st - DIP, DIP)) : 0; }
+    else { setSrc(scr, shotAt(name, st, t)); if (kind === 'dip') appO *= smooth(ramp(t, st, DIP)); }
+  } else appO = 0;
+  app.style.opacity = appO.toFixed(3);
+  // Τα παραστατικά: φτάνουν ένα ένα στη λίστα, με ελατήριο από λίγο πιο πάνω.
+  const inbox = t >= TL.screens.find((s) => s[1] === 'my-0')[0] && t < TL.cuts[4];
+  docs.forEach((d, i) => {
+    const s = spring(t, TL.land[i], 16, 0.82);
+    d.style.opacity = inbox ? Math.min(1, ramp(t, TL.land[i], 3 * F)).toFixed(3) : 0;
+    d.style.transform = `translateY(${px(-24 * (1 - s))}px)`;
+  });
+
+  // Το δάχτυλο.
+  if (BOX) {
+    const P = TAPS().map(([x, yy]) => [BEZ + x * S, BEZ + STATUS + yy * S]);
+    let cur = [BEZ + SW * 0.82, BEZ + SH * 1.05];
+    for (let i = 0; i < P.length; i++) {
+      const T0 = TL.taps[i] - 0.5;
+      if (t < T0) break;
+      const from = i === P.length - 1 ? [BEZ + SW * 0.85, BEZ + SH * 1.05] : cur;
+      const s = spring(t, T0, 13, 0.92);
+      cur = [mixv(from[0], P[i][0], s), mixv(from[1], P[i][1], s)];
+    }
+    const vis = (a, b) => smooth(ramp(t, a, 0.2)) * (1 - smooth(ramp(t, b, 0.2)));
+    const to = Math.max(vis(TL.taps[0] - 0.7, TL.taps[4] + 0.35), vis(TL.taps[5] - 0.7, TL.taps[5] + 0.45)) * appO;
+    let press = 0, rip = -1;
+    for (const T of TL.taps) { const x = t - T; if (x > -0.06 && x < 0.16) press = Math.max(press, Math.sin(Math.PI * (x + 0.06) / 0.22)); if (x >= 0 && x < 0.5) rip = x / 0.5; }
+    const sc = 1 - 0.2 * press;
+    touch.style.opacity = to.toFixed(3);
+    touch.style.transform = `translate(${px(cur[0] - 25)}px, ${px(cur[1] - 25)}px) scale(${sc.toFixed(3)})`;
+    if (rip >= 0 && to > 0.01) {
+      const r = 25 + 50 * smooth(rip);
+      Object.assign(ripple.style, { opacity: ((1 - rip) * 0.7 * to).toFixed(3), left: px(cur[0] - r) + 'px', top: px(cur[1] - r) + 'px', width: px(2 * r) + 'px', height: px(2 * r) + 'px' });
+    } else ripple.style.opacity = 0;
+  }
+
+  // Κλείσιμο: ένα ένα στον χτύπο, μόνο με διαφάνεια.
+  const tin = (i) => smooth(ramp(t, TL.titles[i], DIP * 1.5));
+  op(endLogo, tin(0)); op(aud, tin(1)); op(cta, tin(2)); op(trial, tin(3));
+  // Ελατήρια που ΚΑΘΟΝΤΑΙ: όταν φτάσουν, καμία μετατροπή (καμία υποεικονοστοιχειακή κλίμακα στο τελικό καρέ).
+  const settle = (el, v, a) => { el.style.transform = Math.abs(v - 1) < 5e-4 ? 'none' : `scale(${v.toFixed(4)})`; el.style.transformOrigin = '50% 50%'; return a; };
+  settle(endLogo, 0.94 + 0.06 * spring(t, TL.titles[0], 12, 0.85));
+  settle(cta, 0.92 + 0.08 * spring(t, TL.titles[2], 13, 0.8));
+
+  // Η ζωντανή τελεία: ένα δαχτυλίδι που ανοίγει κάθε δύο χτύπους (από το χρονολόγιο, όχι από χρονόμετρο).
+  const per = 2 * 60 / TL.bpm, ph = t < TL.titles[1] ? 0 : ((t - TL.titles[1]) % per) / per;
+  dotRing.style.transform = `scale(${(1 + 1.6 * smooth(ph)).toFixed(3)})`;
+  dotRing.style.opacity = ((1 - ph) * 0.6).toFixed(3);
+  // Υπογραφή καρέ: αν δεν αλλάζει τίποτα ανάμεσα σε υποκαρέ, το render.mjs κάνει μία λήψη.
+  await Promise.all(pending);
+  return [phone.style.transform, phone.style.opacity, app.style.opacity, touch.style.transform, touch.style.opacity, ripple.style.opacity, hook.style.opacity, pill.style.opacity, pill.style.transform,
+    ...CAPS.map((c) => c.el.style.opacity), steps.style.opacity, ...labs.map((l) => l.style.opacity), ...segs.map((g) => g.style.transform), rig.style.transform, cta.style.transform, ...docs.map((d) => d.style.opacity + d.style.transform),
+    scr.dataset.src, endLogo.style.transform, endLogo.style.opacity, aud.style.opacity, trial.style.opacity, cta.style.opacity, dotRing.style.transform, badge.style.opacity, logoSm.style.opacity].join('|');
+};
+
+// Για το qa-overlap.mjs: τα κουτιά κάθε ορατού στοιχείου του κάδρου και του κινητού, στο τρέχον καρέ.
+window.qaLayout = () => {
+  const r = (el) => { const q = el.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; };
+  // Για τα κείμενα: το κουτί των γραμμών (Range), όχι όλο το πλάτος του στοιχείου.
+  const ink = (el) => { const g = document.createRange(); g.selectNodeContents(el); const q = g.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; };
+  const o = (el) => +el.style.opacity;
+  const ov = [];
+  const push = (k, el, text, b) => { if (o(el) > 0.02 && el.style.visibility !== 'hidden') ov.push({ k, text, o: o(el), b: b || r(el) }); };
+  push('σήμα', logoSm, 'σήμα'); push('ετικέτα', badge, COPY.demo); push('αγκίστρι', hook, COPY.hook, ink(hook)); push('χάπι', pill, COPY.pill);
+  push('μετρητής', steps, labs.map((l) => l.textContent).join(' / '), (() => { const q = [...steps.children].map(r); return [Math.min(...q.map((b) => b[0])), Math.min(...q.map((b) => b[1])), Math.max(...q.map((b) => b[2])), Math.max(...q.map((b) => b[3]))]; })());
+  for (const c of CAPS) push('λεζάντα', c.el, c.el.textContent, ink(c.el));
+  push('κλείσιμο', endLogo, 'σήμα κλεισίματος'); push('κλείσιμο', aud, COPY.audience, ink(aud)); push('κλείσιμο', cta, COPY.cta); push('κλείσιμο', trial, trial.textContent, ink(trial));
+  // Το κινητό μετρά μόνο μέσα στο παράθυρο της κάμερας (#cam): έξω από αυτό κόβεται.
+  const pb = r(phone.querySelector('.body')), cb = r(cam);
+  const ph = phone.style.visibility === 'hidden' || +phone.style.opacity < 0.02 ? null : { b: [Math.max(pb[0], cb[0]), Math.max(pb[1], cb[1]), Math.min(pb[2], cb[2]), Math.min(pb[3], cb[3])], o: 1 };
+  const brandOn = o(logoSm) > 0.5 || o(endLogo) > 0.5;
+  const caps = CAPS.filter((c) => o(c.el) > 0.02).length + (o(hook) > 0.02 ? 1 : 0);
+  return { overlay: ov, phone: ph, brandOn, caps, W, H };
+};
+})();
+</script>
+</body>
+</html>

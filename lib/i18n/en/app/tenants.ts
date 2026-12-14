@@ -167,6 +167,8 @@ export const TENANTS_EN = {
   pendingRent: (amount: string, from: string) => `Rent goes to ${amount} from ${from}`,
   endsIn: (d: number) => `Lease ends in ${days(d)}`,
   history: ['Tenant history', 'Monthly rent for each lease'],
+  /** Ο τίτλος της κάρτας «Ενοίκιο: πληρωμή μέσω τράπεζας» (RentBankPanel). */
+  bankCard: 'Rent: bank transfer payment',
 
   // ── Η σύνοψη ────────────────────────────────────────────────────────────
   summary: {
@@ -267,6 +269,7 @@ export const TENANTS_EN = {
     idScan: 'Scanned ID card or passport',
     idScanHint: 'PDF or image',
     returnDate: 'Return date',
+    returnAmount: 'Returned amount',
     parkingIncluded: 'Included in the rent',
     parkingExtra: 'Charged separately',
     parkingPrice: 'Monthly price',
@@ -401,7 +404,7 @@ export const TENANTS_EN = {
     reqSub: (rent: string, services: string) => ` (rent ${rent} + services ${services})`,
     markSettled: 'Mark as paid',
     qrAlt: 'Payment QR code',
-    qrHint: 'Scan with a banking app (SEPA/IRIS) to pre-fill the transfer.',
+    qrHint: 'Scan with a banking app to pre-fill the transfer.',
     iban: 'IBAN for payment',
     copied: 'Copied',
     copy: 'Copy',
@@ -514,7 +517,7 @@ export const TENANTS_EN = {
     cpi: (tab: string) => `The rent is increased however and whenever the lease’s rent increase clause says, usually based on ELSTAT’s consumer price index (CPI). Use the “Rent increase” action in the “${tab}” tab, under “Reports and actions”.`,
     cpiShort: ' If a home was let for less than three years without a rent increase clause, the law (Article 2, Law 1703/1987) provides a yearly increase equal to 75% of the CPI change until three years are up; with a low or negative CPI the rent stays practically the same. Check how it applies to your lease.',
     raiseTitle: 'Legal rent increase',
-    raiseCommercial: (year: number, cap: string) => `For existing commercial leases (Presidential Decree 34/1995), the increase for ${year} can’t exceed ${cap} of the ${year - 1} rent, even if market prices rose more. The cap doesn’t apply to a new lease you sign in ${year}.`,
+    raiseCommercial: (year: number, cap: string) => `For existing commercial leases (Presidential Decree 34/1995), the increase for ${year} can’t exceed ${cap} of the ${year - 1} rent, even if market prices rose more. By the prevailing reading, it doesn’t apply to a new lease signed in ${year}.`,
     raiseHome: (cap: string) => `During an active residential lease you can’t raise the rent on your own, unless there is an explicit rent increase clause (for example CPI or a fixed percentage). A new, higher rent only comes with a new agreement the tenant also accepts. For 2026 there is no general state cap on residential rents (the ${cap} cap applies only to commercial leases).`,
     minTitle: 'Minimum length and deposit',
     minCommercial: 'A commercial lease has a legal minimum length of three years.',
@@ -571,6 +574,7 @@ export const TENANTS_EN = {
     empty: ['No repair requests yet', 'When the tenant sends a request from the tenant portal, it appears here.'],
     resolved: (date: string) => ` · resolved ${date}`,
     photoAlt: 'Photo of the fault',
+    photosMissing: 'Some photos of this request were not found in storage.',
     assignedTo: 'Assigned to: ',
     contractor: 'Contractor or technician',
     contractorHint: 'For example: plumber’s name',

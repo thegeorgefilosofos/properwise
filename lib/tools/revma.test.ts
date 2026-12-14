@@ -17,12 +17,12 @@ function ok(name: string, cond: boolean) { if (cond) { passed++ } else { failed+
 const near = (a: number | null | undefined, b: number, tol = 0.005) => a != null && Math.abs(a - b) <= tol
 
 const day = (s: string) => new Date(`${s}T12:00:00`)
-const FRESH = day('2026-11-15')
-const STALE = day('2026-12-20')
+const FRESH = day('2026-12-15')
+const STALE = day('2027-01-17')
 const BASE: PowerInput = { kwh: 300, period: 'month', nightPct: 0, ebill: true, colour: 'ola' }
 
 // ═══ Α. ΤΟ ΠΟΣΟ ΤΟΥ myHome Enter, ΣΤΟ ΧΕΡΙ ══════════════════════════════════
-// ΡΑΑΕΥ, Οκτώβριος 2026, «My Home Enter»: 0,1421 με πάγια εντολή, πάγιο 4,90.
+// ΡΑΑΕΥ, Δεκέμβριος 2026 (ίδια με τον Οκτώβριο), «My Home Enter»: 0,1421 με πάγια εντολή, πάγιο 4,90.
 // 300 kWh × 0,1421 = 42,63 · πάγιο 4,90 · προμήθεια 47,53
 // ΕΤΜΕΑΡ 300 × 0,017 = 5,10 · ΦΠΑ 6% × 52,63 = 3,1578 · σύνολο 55,7878, στρογγυλεμένο 55,79
 // Ετήσιο: 55,79 × 12 = 669,48
@@ -61,14 +61,14 @@ const BASE: PowerInput = { kwh: 300, period: 'month', nightPct: 0, ebill: true, 
 }
 
 // ═══ Δ. ΠΑΛΙΟΣ ΚΑΤΑΛΟΓΟΣ: ΚΑΝΕΝΑΣ ΝΙΚΗΤΗΣ, ΚΑΜΙΑ ΣΕΙΡΑ ═══════════════════
-// Οι τιμές ενημερώθηκαν 09.11.2026 με κατώφλι 40 ημερών: στις 19.12 είναι
-// ακόμη φρέσκες, στις 20.12 όχι. Και σε ΚΑΘΕ συνδυασμό εισόδων, με παλιό
+// Οι τιμές ενημερώθηκαν 07.12.2026 με κατώφλι 40 ημερών: στις 16.01 είναι
+// ακόμη φρέσκες, στις 17.01 όχι. Και σε ΚΑΘΕ συνδυασμό εισόδων, με παλιό
 // κατάλογο το «φθηνότερο» μένει κενό και καμία γραμμή δεν έχει θέση.
 {
-  ok('Δ. η κατάταξη ισχύει έως 19.12.2026', rankUntil() === '2026-12-19')
-  ok('Δ. την 19.12 ο κατάλογος είναι φρέσκος', !freshness(TARIFFS_VERIFIED, day(rankUntil()), TARIFFS_MAX_AGE_DAYS).stale)
-  ok('Δ. και την 20.12 όχι', freshness(TARIFFS_VERIFIED, STALE, TARIFFS_MAX_AGE_DAYS).stale)
-  ok('Δ. την 19.12 η σελίδα ακόμη κατατάσσει', comparePower(BASE, day('2026-12-19')).recommend)
+  ok('Δ. η κατάταξη ισχύει έως 16.01.2027', rankUntil() === '2027-01-16')
+  ok('Δ. την 16.01 ο κατάλογος είναι φρέσκος', !freshness(TARIFFS_VERIFIED, day(rankUntil()), TARIFFS_MAX_AGE_DAYS).stale)
+  ok('Δ. και την 17.01 όχι', freshness(TARIFFS_VERIFIED, STALE, TARIFFS_MAX_AGE_DAYS).stale)
+  ok('Δ. την 16.01 η σελίδα ακόμη κατατάσσει', comparePower(BASE, day('2027-01-16')).recommend)
 
   const r = comparePower(BASE, STALE)
   ok('Δ. με παλιό κατάλογο δεν κατατάσσει', !r.recommend)
@@ -95,7 +95,7 @@ const BASE: PowerInput = { kwh: 300, period: 'month', nightPct: 0, ebill: true, 
     for (const kwh of [0, 50, 150, 300, 600, 1500]) {
       for (const nightPct of [0, 30, 100]) {
         for (const ebill of [true, false]) {
-          for (const when of [STALE, day('2026-12-31'), day('2027-06-01')]) {
+          for (const when of [STALE, day('2027-01-31'), day('2027-06-01')]) {
             const s = comparePower({ kwh, period: 'month', nightPct, ebill, colour }, when)
             if (s.cheapest !== null || s.recommend) named++
             placed += s.rows.filter(x => x.rank !== null).length
@@ -137,10 +137,10 @@ const BASE: PowerInput = { kwh: 300, period: 'month', nightPct: 0, ebill: true, 
   ok('ΣΤ. στις 150 βγάζει 51,94€, χωρίς θέση γιατί η τιμή είναι Αυγούστου', low?.unranked === 'other-month' && low?.rank === null && near(low?.monthly, 51.94))
   // Picasso έχει τιμή υπέρβασης, οπότε έχει ποσό και όταν ξεπερνιέται· τιμή Αυγούστου, χωρίς θέση.
   ok('ΣΤ. πακέτο με καταγεγραμμένη υπέρβαση έχει ποσό, με τον μήνα του', by('prot_picasso_s1')?.unranked === 'other-month' && by('prot_picasso_s1')?.monthly !== null)
-  // ΜΟΝΟ ΤΙΜΕΣ ΝΟΕΜΒΡΙΟΥ ΣΤΗ ΣΕΙΡΑ. Κάθε γραμμή με θέση έχει τιμή του μήνα του
+  // ΜΟΝΟ ΤΙΜΕΣ ΔΕΚΕΜΒΡΙΟΥ ΣΤΗ ΣΕΙΡΑ. Κάθε γραμμή με θέση έχει τιμή του μήνα του
   // καταλόγου· όσα δεν ήταν στην αριθμομηχανή της ΡΑΑΕΥ μένουν με τιμή Οκτωβρίου.
-  ok('ΣΤ. κάθε θέση είναι τιμή Νοεμβρίου 2026', r.rows.filter(x => x.rank !== null).every(x => x.t.priceMonth === 'Νοεμβρίου 2026'))
-  ok('ΣΤ. και το φθηνότερο επίσης', r.cheapest?.t.priceMonth === 'Νοεμβρίου 2026')
+  ok('ΣΤ. κάθε θέση είναι τιμή Δεκεμβρίου 2026', r.rows.filter(x => x.rank !== null).every(x => x.t.priceMonth === 'Δεκεμβρίου 2026'))
+  ok('ΣΤ. και το φθηνότερο επίσης', r.cheapest?.t.priceMonth === 'Δεκεμβρίου 2026')
   ok('ΣΤ. τιμή Οκτωβρίου 2026 φαίνεται, χωρίς θέση', r.rows.some(x => x.t.priceMonth === 'Οκτωβρίου 2026') && r.rows.filter(x => x.t.priceMonth === 'Οκτωβρίου 2026').every(x => x.rank === null))
   // Η ΡΑΑΕΥ γράφει «μη εμπορικά διαθέσιμο»: δεν φαίνεται ως επιλογή.
   ok('ΣΤ. κανένα μη εμπορικά διαθέσιμο', r.rows.every(x => !x.t.notAvailable) && !by('prot_flow'))
@@ -164,7 +164,7 @@ const BASE: PowerInput = { kwh: 300, period: 'month', nightPct: 0, ebill: true, 
 }
 
 // ═══ Η. Η ΝΥΧΤΕΡΙΝΗ ΖΩΝΗ ΜΕΤΡΑ ΜΟΝΟ ΟΠΟΥ ΥΠΑΡΧΕΙ ═══════════════════════════
-// ΡΑΑΕΥ, Οκτώβριος 2026, «myHomeEnterTwo»: ημέρα 0,145, νύχτα 0,095, πάγιο 8,00.
+// ΡΑΑΕΥ, Δεκέμβριος 2026 (ίδια με τον Οκτώβριο), «myHomeEnterTwo»: ημέρα 0,145, νύχτα 0,095, πάγιο 8,00.
 // 300 kWh, 30% νύχτα: 210 × 0,145 + 90 × 0,095 = 30,45 + 8,55 = 39,00
 // + 8,00 = 47,00 · + 5,10 = 52,10 · × 1,06 = 55,226, στρογγυλεμένο 55,23
 {
@@ -174,12 +174,12 @@ const BASE: PowerInput = { kwh: 300, period: 'month', nightPct: 0, ebill: true, 
 }
 
 // ═══ Θ. ΚΛΙΜΑΚΙΟ «ΑΠΟ ΤΗΝ 1η kWh» ═════════════════════════════════════════
-// ΡΑΑΕΥ, Νοέμβριος 2026 (αριθμομηχανή), ΔΕΗ Ειδικό (Γ1): 0,16901 έως 200 kWh·
-// πάνω από τις 200 «η τιμή διαμορφώνεται σε 0,28444 από την 1η KWh». Πάγιο 5,00.
+// ΡΑΑΕΥ, Δεκέμβριος 2026 (πίνακας), ΔΕΗ Ειδικό (Γ1): 0,16901 έως 200 kWh·
+// πάνω από τις 200 «η τιμή διαμορφώνεται σε 0,28445 από την 1η KWh». Πάγιο 5,00.
 //   200 kWh: 200 × 0,16901 = 33,802 + 5 = 38,802 · + 3,40 = 42,202 · × 1,06 = 44,73412 → 44,73
-//   300 kWh: 300 × 0,28444 = 85,332 + 5 = 90,332 · + 5,10 = 95,432 · × 1,06 = 101,15792 → 101,16
+//   300 kWh: 300 × 0,28445 = 85,335 + 5 = 90,335 · + 5,10 = 95,435 · × 1,06 = 101,1611 → 101,16
 // Με κλίμακα μόνο για όσες ξεπερνούν το όριο θα έβγαινε 200 × 0,16901 + 100 ×
-// 0,28444 = 62,246 και σύνολο 76,69: είκοσι τέσσερα ευρώ κάτω από την πραγματικότητα.
+// 0,28445 = 62,247 και σύνολο 76,69: είκοσι τέσσερα ευρώ κάτω από την πραγματικότητα.
 {
   const at = (kwh: number) => comparePower({ ...BASE, kwh }, FRESH).rows.find(x => x.t.id === 'dei_prasino')?.monthly
   ok('Θ. στις 200 kWh μετρά η πρώτη τιμή: 44,73€', near(at(200), 44.73))

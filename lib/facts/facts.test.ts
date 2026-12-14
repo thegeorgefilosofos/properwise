@@ -20,6 +20,7 @@ import {
   propertyYield, YIELD_LABELS,
   enfiaYear, ENFIA_DEFAULTS, ENFIA_LABELS,
   taxpayerScope, sameTaxpayer,
+  NET_LABELS, NET_HERO_LABEL,
 } from './index';
 import { computeYields } from '@/lib/billing/propertyFacts';
 import { estimateENFIAFromFacts } from '@/lib/billing/enfia';
@@ -91,6 +92,14 @@ ok('η παλιά ετησιοποίηση του Χαρτοφυλακίου Δ�
 const yb = yearExpenses([{ id: 'b1', amount: 50, due_date: '2026-09-30', paid: false }], expenses, YEAR, TODAY);
 ok('ληξιπρόθεσμος λογαριασμός: στο δικό του μέρος', yb.overdue === 50 && yb.paid === 9894.70 && yb.total === 10209.70);
 ok('και φαίνεται στις λέξεις', expenseParts(yb, eur).endsWith(`${EXPENSE_LABELS.overdue} 50,00€`));
+// ΕΝΑΣ ΚΑΝΟΝΑΣ ΓΙΑ ΤΟ «ΛΗΞΙΠΡΟΘΕΣΜΗ» (07/12/2026): απλήρωτη δαπάνη με παλιά
+// ημερομηνία ΧΩΡΙΣ προθεσμία δεν είναι ληξιπρόθεσμη (lib/expenses/attention.ts),
+// είναι ανεξόφλητη που μέλλει, όπως στις Δαπάνες. Το σύνολο δεν αλλάζει.
+const yp = yearExpenses([], [...expenses, { id: 'u1', date: '2026-08-30', amount: 100, paid: false, category: 'cleaning' }], YEAR, TODAY);
+ok('χωρίς προθεσμία: όχι ληξιπρόθεσμη', yp.overdue === 0, String(yp.overdue));
+ok('χωρίς προθεσμία: στο «μέλλουν»', yp.pending === 100, String(yp.pending));
+ok('το σύνολο μετρά και αυτήν', yp.total === 10259.70 && yp.total === Math.round((yp.paid + yp.scheduled + yp.overdue + yp.pending) * 100) / 100, String(yp.total));
+ok('και φαίνεται στις λέξεις', expenseParts(yp, eur).endsWith(`${EXPENSE_LABELS.pending} 100,00€`), expenseParts(yp, eur));
 // Κλεισμένο έτος: τίποτα προγραμματισμένο.
 ok('κλεισμένο έτος: όλα πληρωμένα', yearExpenses([], expenses, YEAR, '2027-02-01').scheduled === 0);
 
@@ -216,6 +225,16 @@ const props = [{ id: 'a', client_id: null }, { id: 'b', client_id: null }];
 ok('ιδιώτης: ένας φορολογούμενος', taxpayerScope('individual', new Set(['x'])) === null && sameTaxpayer(props, 'a', taxpayerScope('individual', null)).length === 2);
 ok('επαγγελματίας με Πελατολόγιο που δεν διαβάστηκε: ποτέ η ένωση', sameTaxpayer(props, 'a', taxpayerScope('professional', null)).length === 1);
 ok('επαγγελματίας χωρίς ιδιοκτήτες: ποτέ η ένωση', sameTaxpayer(props, 'a', taxpayerScope('professional', new Set())).length === 1);
+
+// ── ΤΑ ΔΥΟ «ΚΑΘΑΡΑ» ΛΕΝΕ ΒΑΣΗ ΚΑΙ ΧΡΟΝΟ, ΜΕ ΤΟ ΙΔΙΟ ΣΧΗΜΑ (αξιολόγηση περσόνων, εύρημα 18) ──
+{
+  const shape = /^Καθαρό (προ φόρου|μετά τον φόρο) 2026, (ως σήμερα|εκτίμηση έτους)$/;
+  ok('Επισκόπηση: μετά τον φόρο, εκτίμηση έτους', shape.test(NET_HERO_LABEL.el(2026)) && NET_HERO_LABEL.el(2026).includes('μετά τον φόρο') && NET_HERO_LABEL.el(2026).endsWith('εκτίμηση έτους'), NET_HERO_LABEL.el(2026));
+  ok('Χαρτοφυλάκιο: προ φόρου, ως σήμερα', shape.test(NET_LABELS.el.preTaxToDate(2026)) && NET_LABELS.el.preTaxToDate(2026).endsWith('ως σήμερα'), NET_LABELS.el.preTaxToDate(2026));
+  const pf = readFileSync('app/dashboard/components/PortfolioTab.tsx', 'utf8');
+  ok('το Χαρτοφυλάκιο διαβάζει τις ετικέτες από το NET_LABELS, όχι γραμμένες ξανά', pf.includes('NET_LABELS.el.preTaxToDate(year)') && !/'Καθαρό προ φόρου'/.test(pf));
+  ok('ίδιο σχήμα και στα αγγλικά', /^Net after tax 2026, full-year estimate$/.test(NET_HERO_LABEL.en(2026)) && /^Net before tax 2026, to date$/.test(NET_LABELS.en.preTaxToDate(2026)));
+}
 
 console.log(fail ? `✗ facts: ${fail} απέτυχαν από ${pass + fail}` : `✓ facts: ${pass} έλεγχοι πέρασαν`);
 if (fail) process.exit(1);

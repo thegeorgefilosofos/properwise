@@ -25,6 +25,7 @@ import { navLabel } from '@/lib/nav/labels'
 import { serializeNote, carryOver } from './calc'
 import type { ChecklistItem, ItemReceipt } from './model'
 import { Dictation } from '@/components/dictation/MicButton'
+import { useAppEn } from '@/lib/i18n/appEn'
 
 const supabase = createSupabaseClient()
 
@@ -57,6 +58,10 @@ export function ReceiptScanModal({ item, propertyId, userId, onClose, onSaved }:
   item: ChecklistItem; propertyId: string; userId: string
   onClose: () => void; onSaved: (msg: string) => void
 }) {
+  const K = useAppEn('checklist');
+  const SH = useAppEn('shell');
+  const ER = useAppEn('errors');
+  const onFail = (msg?: string) => (msg && ER ? (e: unknown) => ER.failed(msg, e) : undefined);
   const [stage, setStage] = useState<ScanStage>('pick')
   const [err, setErr] = useState('')
   const [file, setFile] = useState<File | null>(null)
@@ -75,11 +80,11 @@ export function ReceiptScanModal({ item, propertyId, userId, onClose, onSaved }:
       setStage('pick')
       // ΤΟ ΟΡΙΟ ΕΡΧΕΤΑΙ ΑΠΟ ΤΗ ΣΑΡΩΣΗ. Εδώ γραφόταν «10MB» με το χέρι, ενώ η
       // σάρωση κόβει στα 8: ένα αρχείο 9 MB απορριπτόταν με υπόσχεση ότι χωράει.
-      setErr(r.error === 'big' ? `Πολύ μεγάλο αρχείο, το όριο είναι ${MAX_SCAN_MB} MB.`
-        : r.error === 'format' ? (r.errorText || 'Αυτός ο τύπος αρχείου δεν διαβάζεται.')
+      setErr(r.error === 'big' ? (K ? K.theFileIsToo(MAX_SCAN_MB) : `Πολύ μεγάλο αρχείο, το όριο είναι ${MAX_SCAN_MB} MB.`)
+        : r.error === 'format' ? (r.errorText || (K ? K.thisFileTypeCan : 'Αυτός ο τύπος αρχείου δεν διαβάζεται.'))
         : r.error === 'quota' ? (r.errorText || SAY.scanQuotaSpent)
-        : r.error === 'key_missing' ? 'Η αυτόματη ανάγνωση δεν είναι ενεργή σε αυτόν τον λογαριασμό.'
-        : 'Δεν διάβασα καθαρά το έγγραφο. Δοκίμασε καθαρότερη φωτογραφία ή PDF.')
+        : r.error === 'key_missing' ? (K ? K.automaticReadingIsnT : 'Η αυτόματη ανάγνωση δεν είναι ενεργή σε αυτόν τον λογαριασμό.')
+        : (K ? K.iCouldnTRead : 'Δεν διάβασα καθαρά το έγγραφο. Δοκίμασε καθαρότερη φωτογραφία ή PDF.'))
       return
     }
     // Κανονικοποίηση με την ΙΔΙΑ συνάρτηση που χρησιμοποιεί κάθε άλλη σάρωση,
@@ -106,7 +111,7 @@ export function ReceiptScanModal({ item, propertyId, userId, onClose, onSaved }:
     const safe = file.name.replace(/[^\w.\-]+/g, '_')
     const path = `${userId}/${propertyId}/document/${Date.now()}_${safe}`
     const { error: upErr } = await supabase.storage.from('property-files').upload(path, file, { upsert: false, contentType: file.type || undefined })
-    if (upErr) { setStage('confirm'); setErr(failed('Το αρχείο δεν ανέβηκε', upErr)); return }
+    if (upErr) { setStage('confirm'); setErr((K && ER ? ER.failed(K.theFileWasnT, upErr) : failed('Το αρχείο δεν ανέβηκε', upErr))); return }
 
     // Η δρομολόγηση του παραστατικού είναι ΤΟΥ documents.ts, όχι δική μας: ίδιος
     // φάκελος Αρχείου, ίδια πεδία (ποσό, ΑΦΜ, περίοδος) με κάθε άλλη σάρωση.
@@ -140,8 +145,8 @@ export function ReceiptScanModal({ item, propertyId, userId, onClose, onSaved }:
 
     // 2) Ο ΦΥΛΑΚΑΣ. Αν επιστρέψει null, δεν γράφεται τίποτα στα Δαπάνες.
     const expenseRow = expenseFromReceipt(entry)
-    if (!expenseRow) { setStage('confirm'); setErr('Χωρίς έγκυρο ποσό και παραστατικό δεν καταχωρείται δαπάνη.'); return }
-    const expIns = await savedData<{ id?: string }>('Η δαπάνη από το παραστατικό δεν καταχωρήθηκε',
+    if (!expenseRow) { setStage('confirm'); setErr((K ? K.withoutAValidAmount : 'Χωρίς έγκυρο ποσό και παραστατικό δεν καταχωρείται δαπάνη.')); return }
+    const expIns = await savedData<{ id?: string }>((K ? K.theExpenseFromThe : 'Η δαπάνη από το παραστατικό δεν καταχωρήθηκε'),
       expenses.addRow(supabase, { ...expenseRow, property_id: propertyId, user_id: userId }))
     const expenseId = expIns?.id || item.expense_id || null
 
@@ -158,7 +163,7 @@ export function ReceiptScanModal({ item, propertyId, userId, onClose, onSaved }:
         comments: item._comments || [], tags: item._tags || [],
         ...carryOver(item), receipt,
       }),
-    }).eq('id', item.id))) { setStage('confirm'); return }
+    }).eq('id', item.id), onFail(K?.theToDoWasn5))) { setStage('confirm'); return }
 
     if (item.calendar_event_id) await saved(MSG.calendarEvent,
       calendar.update(supabase, item.calendar_event_id, { status: 'paid', amount: amountNum }))
@@ -166,8 +171,8 @@ export function ReceiptScanModal({ item, propertyId, userId, onClose, onSaved }:
     // γραμμή του Αρχείου, το λέμε: το παραστατικό υπάρχει αλλά δεν θα φαίνεται
     // στην καρτέλα των εγγράφων και ο χρήστης πρέπει να το ξέρει, όχι να το ανακαλύψει.
     onSaved(docId
-      ? `Καταχωρήθηκε ${fe(amountNum)} με παραστατικό στην καρτέλα «${navLabel('documents')}»`
-      : `Καταχωρήθηκε ${fe(amountNum)}. Το αρχείο αποθηκεύτηκε, αλλά δεν μπήκε στην καρτέλα «${navLabel('documents')}».`)
+      ? (K ? K.recordedWithAReceipt(fe(amountNum), SH ? SH.nav.documents : navLabel('documents')) : `Καταχωρήθηκε ${fe(amountNum)} με παραστατικό στην καρτέλα «${navLabel('documents')}»`)
+      : (K ? K.recordedTheFileWas(fe(amountNum), SH ? SH.nav.documents : navLabel('documents')) : `Καταχωρήθηκε ${fe(amountNum)}. Το αρχείο αποθηκεύτηκε, αλλά δεν μπήκε στην καρτέλα «${navLabel('documents')}».`))
     onClose()
   }
 
@@ -185,12 +190,12 @@ export function ReceiptScanModal({ item, propertyId, userId, onClose, onSaved }:
   // ΟΡΑΤΟ τίτλο, οπότε τα δύο δεν μπορούν να ξαναχωρίσουν.
   return (
     <Modal open onClose={close} size="sm"
-      title="Φωτογράφισε το τιμολόγιο" subtitle={item.description}
+      title={K ? K.photographTheInvoice3 : 'Φωτογράφισε το τιμολόγιο'} subtitle={item.description}
       footer={<>
-        <Btn variant="secondary" disabled={busy} onClick={close}>Ακύρωση</Btn>
+        <Btn variant="secondary" disabled={busy} onClick={close}>{K ? K.cancel2 : 'Ακύρωση'}</Btn>
         {(stage === 'confirm' || stage === 'saving') && (
           <Btn variant="primary" disabled={!canSave || busy} onClick={save}>
-            {stage === 'saving' ? 'Καταχώρηση…' : 'Καταχώρησε με το παραστατικό'}
+            {stage === 'saving' ? (K ? K.recording : 'Καταχώρηση…') : (K ? K.recordWithTheReceipt : 'Καταχώρησε με το παραστατικό')}
           </Btn>
         )}
       </>}>
@@ -199,21 +204,19 @@ export function ReceiptScanModal({ item, propertyId, userId, onClose, onSaved }:
           <button type="button" onClick={() => fileRef.current?.click()}
             style={{ width: '100%', padding: '22px 16px', borderRadius: T.radius.card, border: '1px dashed var(--border-default)', background: 'var(--bg-surface)', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, fontFamily: T.font.sans }}>
             <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="4"/></svg>
-            <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>Φωτογραφία ή PDF</span>
-            <span style={{ fontSize: 12, color: 'var(--text-tertiary)', textAlign: 'center', lineHeight: 1.5 }}>Διαβάζουμε ποσό, πάροχο και ημερομηνία. Τα ελέγχεις πριν αποθηκευτούν.</span>
+            <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>{K ? K.photoOrPdf : 'Φωτογραφία ή PDF'}</span>
+            <span style={{ fontSize: 12, color: 'var(--text-tertiary)', textAlign: 'center', lineHeight: 1.5 }}>{K ? K.weReadTheAmount : 'Διαβάζουμε ποσό, πάροχο και ημερομηνία. Τα ελέγχεις πριν αποθηκευτούν.'}</span>
           </button>
           {/* Το περιθώριο 12 έγινε 0: το σώμα του <Modal> έχει ήδη δικό του gap
               ανάμεσα στα παιδιά και τα δύο μαζί έδιναν διπλό κενό. */}
-          <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, margin: 0, lineHeight: 1.5 }}>
-            Το αρχείο μπαίνει στην καρτέλα «{navLabel('documents')}» και η δαπάνη καταχωρείται πληρωμένη. Χωρίς αρχείο δεν γράφεται ποσό πουθενά.
-          </p>
+          <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, margin: 0, lineHeight: 1.5 }}>{K ? K.theFileGoesInto : 'Το αρχείο μπαίνει στην καρτέλα «'}{SH ? SH.nav.documents : navLabel('documents')}{K ? K.tabAndTheExpense : '» και η δαπάνη καταχωρείται πληρωμένη. Χωρίς αρχείο δεν γράφεται ποσό πουθενά.'}</p>
         </>
       )}
 
       {stage === 'reading' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '16px 0' }}>
           <Skeleton h={16} r={6} /><Skeleton h={16} r={6} /><Skeleton h={16} r={6} />
-          <p style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', fontFamily: T.font.sans, margin: 0 }}>Διαβάζω το έγγραφο…</p>
+          <p style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', fontFamily: T.font.sans, margin: 0 }}>{K ? K.readingTheDocument : 'Διαβάζω το έγγραφο…'}</p>
         </div>
       )}
 
@@ -229,13 +232,12 @@ export function ReceiptScanModal({ item, propertyId, userId, onClose, onSaved }:
                 Τα πεδία από κάτω φαίνονται ούτως ή άλλως για έλεγχο. */}
           </div>
           <div style={{ ...formGrid(150, 210), gap: 12 }}>
-            <div><FL>Ποσό (€) *</FL><Inp ariaLabel="Ποσό σε ευρώ" value={amount} onChange={setAmount} placeholder="" type="number" min={0} /></div>
-            <div><FL>Ημερομηνία *</FL><DatePicker value={date} onChange={setDate} /></div>
+            <div><FL>{K ? K.amount : 'Ποσό (€) *'}</FL><Inp ariaLabel={K ? K.amountInEuros : 'Ποσό σε ευρώ'} value={amount} onChange={setAmount} placeholder="" type="number" min={0} /></div>
+            <div><FL>{K ? K.date : 'Ημερομηνία *'}</FL><DatePicker value={date} onChange={setDate} /></div>
           </div>
-          <div><FL>Πάροχος</FL><Inp ariaLabel="Πάροχος" value={provider} onChange={setProvider} placeholder="Παράδειγμα: Υδραυλικές Εργασίες ΕΠΕ" /></div>
-          <div><FL>Περιγραφή δαπάνης</FL><Dictation value={desc} onChange={setDesc}><Inp ariaLabel="Περιγραφή δαπάνης" value={desc} onChange={setDesc} placeholder="Περιγραφή" /></Dictation></div>
-          <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, margin: 0, lineHeight: 1.5 }}>
-            Καταχωρείται ως <strong style={{ color: 'var(--text-secondary)' }}>{expenseCategoryFor(item.category).cat}</strong>, πληρωμένη, με το αρχείο συνημμένο στην καρτέλα «{navLabel('documents')}».
+          <div><FL>{K ? K.provider : 'Πάροχος'}</FL><Inp ariaLabel={K ? K.provider : 'Πάροχος'} value={provider} onChange={setProvider} placeholder={K ? K.examplePlumbingWorksLtd : 'Παράδειγμα: Υδραυλικές Εργασίες ΕΠΕ'} /></div>
+          <div><FL>{K ? K.expenseDescription : 'Περιγραφή δαπάνης'}</FL><Dictation value={desc} onChange={setDesc}><Inp ariaLabel={K ? K.expenseDescription : 'Περιγραφή δαπάνης'} value={desc} onChange={setDesc} placeholder={K ? K.description3 : 'Περιγραφή'} /></Dictation></div>
+          <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, margin: 0, lineHeight: 1.5 }}>{K ? K.recordedAs : 'Καταχωρείται ως '}<strong lang={K ? 'el' : undefined} style={{ color: 'var(--text-secondary)' }}>{expenseCategoryFor(item.category).cat}</strong>{K ? K.paidWithTheFile : ', πληρωμένη, με το αρχείο συνημμένο στην καρτέλα «'}{SH ? SH.nav.documents : navLabel('documents')}».
           </p>
         </div>
       )}

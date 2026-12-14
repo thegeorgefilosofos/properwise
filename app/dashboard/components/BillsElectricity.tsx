@@ -20,7 +20,7 @@ import { PROVIDERS, COMPARABLE_TARIFFS, FLAT_WITHOUT_ALLOWANCE, BADGE_MEANING, T
 import { fixedChargeText, fixedTier2 } from '@/lib/energy/fixedCharge';
 import { canRecommend, freshness, RAAEY_COMPARE, RAAEY_NAME } from '@/lib/energy/freshness';
 import { MONTHS_SHORT } from '@/lib/core/months';
-import { AsOfNote } from '@/components/AsOfNote';
+import { AppAsOfNote } from './AppAsOfNote';
 import { PRICE_FACTS } from '@/lib/facts/prices';
 import { notifyError } from '@/components/Toast';
 
@@ -140,6 +140,8 @@ export interface SwitchFinding {
   bestLabel: string;
   /** Πάνω σε τι στηρίζεται το νούμερο, με τα λόγια του χρήστη. */
   basedOn: string;
+  /** Το ίδιο χωρίς λέξεις, για την αγγλική εφαρμογή (ExpenseSwitchAlert). */
+  basis?: { kind: 'electricity'; kwh: number; from: 'history' | 'bills' | 'entered' };
 }
 
 export function electricitySwitchFinding(
@@ -189,6 +191,7 @@ export function electricitySwitchFinding(
       : usageEst.source === 'bills'
       ? `${fn(usageEst.kwhMonthly)} kWh τον μήνα, από τους λογαριασμούς σου`
       : `${fn(usageEst.kwhMonthly)} kWh τον μήνα`,
+    basis: { kind: 'electricity', kwh: usageEst.kwhMonthly, from: usageEst.source === 'history' ? 'history' : usageEst.source === 'bills' ? 'bills' : 'entered' },
   };
 }
 
@@ -393,7 +396,7 @@ export default function BillsElectricity({ propertyId, userId, onNavigateTab }: 
           δεύτερη φορά ήταν διπλός. Το κουμπί δεν σπάει σε δύο γραμμές. */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, marginBottom: 16 }}>
         <div style={{ minWidth: 0 }}>
-          <AsOfNote fact={PRICE_FACTS.electricity} style={{ margin: 0, fontSize: 12, color: 'var(--text-secondary)' }} />
+          <AppAsOfNote fact={PRICE_FACTS.electricity} style={{ margin: 0, fontSize: 12, color: 'var(--text-secondary)' }} />
           <div style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.5, marginTop: 2 }}>{catalogueLine}</div>
         </div>
         <a href={RAAEY_COMPARE} target="_blank" rel="noopener noreferrer" title={RAAEY_NAME} className="tap-link"

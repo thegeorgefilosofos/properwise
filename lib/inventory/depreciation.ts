@@ -101,9 +101,12 @@ export function depreciate(item: DepreciableItem, now: number = Date.now()): Dep
 }
 
 // ── Πρόταση αντικατάστασης ────────────────────────────────────────────────
+export type ReplacementReason = 'endOfLife' | 'nearEnd' | 'outOfOrder' | 'poor' | 'oldWarranty'
 export interface ReplacementSuggestion {
   suggested: boolean
   reasons: string[]        // λόγοι (ελληνικά, ήπιοι)
+  /** Οι ίδιοι λόγοι ως σταθερά κλειδιά, στην ίδια σειρά: για την ετικέτα σε άλλη γλώσσα. */
+  codes?: ReplacementReason[]
   severity: 'none' | 'soft' | 'due'
 }
 
@@ -112,13 +115,14 @@ export interface ReplacementSuggestion {
 export function replacementSuggestion(item: DepreciableItem, now: number = Date.now()): ReplacementSuggestion {
   const dep = depreciate(item, now)
   const reasons: string[] = []
+  const codes: ReplacementReason[] = []
   let due = false
 
-  if (dep.hasData && dep.depreciatedPct >= 100) { reasons.push('Έφτασε το τέλος της εκτιμώμενης ζωής του') ; due = true }
-  else if (dep.hasData && dep.depreciatedPct >= 90) { reasons.push('Πλησιάζει το τέλος της εκτιμώμενης ζωής του'); due = true }
+  if (dep.hasData && dep.depreciatedPct >= 100) { reasons.push('Έφτασε το τέλος της εκτιμώμενης ζωής του'); codes.push('endOfLife'); due = true }
+  else if (dep.hasData && dep.depreciatedPct >= 90) { reasons.push('Πλησιάζει το τέλος της εκτιμώμενης ζωής του'); codes.push('nearEnd'); due = true }
 
-  if (item.condition === 'Εκτός Λειτουργίας') { reasons.push('Εκτός λειτουργίας'); due = true }
-  else if (item.condition === 'Κακή') { reasons.push('Κακή κατάσταση'); due = true }
+  if (item.condition === 'Εκτός Λειτουργίας') { reasons.push('Εκτός λειτουργίας'); codes.push('outOfOrder'); due = true }
+  else if (item.condition === 'Κακή') { reasons.push('Κακή κατάσταση'); codes.push('poor'); due = true }
 
   // ΜΙΑ μηχανή για τις ημέρες. Η τοπική που ζούσε εδώ μετρούσε
   // `Math.ceil((t - now) / 86400000)`, δηλαδή σε ΩΡΕΣ: η ίδια εγγύηση έβγαζε
@@ -128,14 +132,15 @@ export function replacementSuggestion(item: DepreciableItem, now: number = Date.
   const wDays = item.warranty_expiry ? daysUntil(item.warranty_expiry, new Date(now)) : null
   if (wDays !== null && wDays < -730 && dep.hasData && dep.depreciatedPct >= 60) {
     reasons.push('Εγγύηση έληξε εδώ και καιρό')
+    codes.push('oldWarranty')
     due = true
   }
 
-  if (due) return { suggested: true, reasons, severity: 'due' }
+  if (due) return { suggested: true, reasons, codes, severity: 'due' }
 
   // Ήπια ένδειξη: πλησιάζει το τέλος της εκτιμώμενης ζωής (>=75%) χωρίς άλλο πρόβλημα.
   if (dep.hasData && dep.depreciatedPct >= 75) {
-    return { suggested: false, reasons: ['Πλησιάζει το τέλος της εκτιμώμενης ζωής του'], severity: 'soft' }
+    return { suggested: false, reasons: ['Πλησιάζει το τέλος της εκτιμώμενης ζωής του'], codes: ['nearEnd'], severity: 'soft' }
   }
   return { suggested: false, reasons: [], severity: 'none' }
 }

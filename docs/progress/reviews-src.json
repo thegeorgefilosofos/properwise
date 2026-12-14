@@ -1,0 +1,11 @@
+[
+ {"at":"2026-12-11T00:00:00Z","pr":745,"head":"c6455b6","score":7,"verdict":"FIX FIRST","kind":"Αξιολόγηση"},
+ {"at":"2026-12-11T00:27:00Z","pr":746,"head":"4c19805","score":7,"verdict":"FIX FIRST","kind":"Αξιολόγηση"},
+ {"at":"2026-12-11T01:05:00Z","pr":745,"head":"7c34cb4","score":8,"verdict":"FIX FIRST","kind":"Επαναξιολόγηση"},
+ {"at":"2026-12-11T01:18:00Z","pr":747,"head":"1515085","score":5,"verdict":"FIX FIRST","kind":"Αξιολόγηση"},
+ {"at":"2026-12-11T01:21:00Z","pr":748,"head":null,"score":6.5,"verdict":"DO NOT MERGE","kind":"Αξιολόγηση"},
+ {"at":"2026-12-11T04:30:00Z","pr":747,"head":"eb2cd28","score":7.5,"verdict":"FIX FIRST","kind":"Επαναξιολόγηση"},
+ {"at":"2026-12-11T05:21:00Z","pr":748,"head":"3801a2f","score":8,"verdict":"MERGE μετά από διορθώσεις","kind":"Επαναξιολόγηση"},
+ {"at":"2026-12-11T06:41:00Z","pr":747,"head":"a3ca420","score":7,"verdict":"FIX FIRST","kind":"Τελικός έλεγχος"},
+ {"at":"2026-12-11T08:03:00Z","pr":749,"head":"672b805","score":6.5,"verdict":"FIX FIRST","kind":"Αξιολόγηση"}
+]

@@ -7,14 +7,18 @@
 // Εδώ μπαίνει μόνο ό,τι είναι ασφαλές για τον browser.
 // ═══════════════════════════════════════════════════════════════════════════
 import { TRIAL_DAYS } from '@/lib/billing/plans';
-import { TRIAL_SCANS_PER_MONTH, TRIAL_LIMITS } from '@/lib/billing/aiLimits';
+import { TRIAL_SCANS_PER_MONTH, TRIAL_LIMITS, aiLimitsFor } from '@/lib/billing/aiLimits';
 import { ASSISTANT_NAME_EN as NOA, AI_DISCLOSURE_EN } from '@/lib/i18n/en/noa';
 import { PLAN_COPY_EN } from './plans';
 
 const name = (id: keyof typeof PLAN_COPY_EN) => PLAN_COPY_EN[id].name;
-const scanLine = (n: number | null): string => n === null ? 'unlimited scans' : `${n} scans a month`;
+// Ιδια φράση με το scanAllowanceEn του lib/legal/limitWords.ts. Οχι import:
+// αυτό το αρχείο το φορτώνει component πελάτη (app/en/landingEn.tsx) και κάθε
+// δημόσια σελίδα (#730: CREEM_* στον περιηγητή, perf:server).
+const scanLine = (n: number): string => `${n} scans a month`;
 export const PARTS_EN = {
   perMonth: '/month',
+  perExtra: 'per extra property',
   orYear: (amount: string) => `or ${amount} a year`,
   annual: (paid: number) => `Annual: pay for ${paid} months, not 12`,
   inherits: (prev: string) => `Everything in “${prev}”, plus:`,
@@ -27,17 +31,17 @@ export const PARTS_EN = {
   scanLine,
   trialLine: () => `${TRIAL_DAYS}-day trial: ${TRIAL_LIMITS.perMonth} questions, up to ${TRIAL_LIMITS.perDay} a day · ${scanLine(TRIAL_SCANS_PER_MONTH)}`,
   noa: {
-    over: 'In Greek',
+    over: 'In English',
     title: `Meet ${NOA}.`,
     name: NOA,
-    lead: `Ask in Greek, get answers from your own numbers.`,
+    lead: `Ask in English, get answers from your own numbers.`,
     does: [
       { t: 'Ask the way you talk', d: 'In writing or by voice.' },
       { t: 'Answers from your data', d: 'Your records, not generic advice.' },
       { t: 'Takes you where you need to go', d: 'Opens the screen for the next step.' },
     ],
     cta: `Try ${NOA}`,
-    noSub: `“${name('free')}” without ${NOA} needs no subscription.`,
+    noSub: `“${name('free')}” needs no subscription and includes ${aiLimitsFor('free').perMonth} questions to ${NOA} a month.`,
     stage: `Example questions for ${NOA}`,
     sub: 'For your properties',
     asks: [
@@ -45,7 +49,7 @@ export const PARTS_EN = {
       'Which tenant still owes me rent?',
       'What expires this month?',
     ],
-    asksNote: `Shown in English. ${NOA} works in Greek.`,
+    asksNote: `${NOA} answers in English.`,
     input: 'Ask something about your property…',
     disclosure: AI_DISCLOSURE_EN,
   },

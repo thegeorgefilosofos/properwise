@@ -4,28 +4,40 @@ import { createClient } from '@/lib/supabase/server';
 import { requireSecondStep } from '@/lib/auth/secondStep';
 import { sameOrigin, ORIGIN_DENIED } from '@/lib/api/origin';
 import {
-  MAX_PER_MINUTE, PLAN_RANK_ORDER, dailyLimitsByRank,
+  PLAN_RANK_ORDER,
   dailyExhaustedMessage, monthlyExhaustedMessage, poolExhaustedMessage,
-  scansExhaustedMessage, scanPoolExhaustedMessage, assistantLockedMessage,
+  scanPoolExhaustedMessage, assistantLockedMessage,
 } from '@/lib/billing/aiLimits';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { billingWords } from '@/lib/legal/billingWords';
-import {
-  UPSTREAM_TIMEOUT_MS, upstreamFailure, CREDIT_FAILURE,
-  TIMEOUT_FAILURE, NETWORK_FAILURE, UNREADABLE_FAILURE,
-} from '@/lib/assistant/upstream';
-import { meterKind, fileHash, newRequestId, takeUnit, refundUnit } from '@/lib/billing/aiUnits';
+import { scansExhaustedMessage, REQUEST_RATE_WORDS } from '@/lib/legal/limitWords';
+import type Anthropic from '@anthropic-ai/sdk';
+import { messagesClient } from '@/lib/assistant/anthropicHttp';
+import { UPSTREAM_TIMEOUT_MS, CREDIT_FAILURE } from '@/lib/assistant/upstream';
+import { sdkFailure } from '@/lib/assistant/sdkFailure';
+import { runNoa, runnerFor } from '@/lib/assistant/noaLoop';
+import type { ToolCtx } from '@/lib/assistant/tools';
+import { toolPropertiesBlock } from '@/lib/assistant/toolContext';
+import * as properties from '@/lib/data/properties';
+import { athensToday } from '@/lib/core/time';
+import { meterKind, fileHash, newRequestId, takeUnit, refundUnit, takeRequestSlot } from '@/lib/billing/aiUnits';
+import { AI_PURPOSES, purposeOf } from '@/lib/assistant/purposes';
+import { systemForPurpose } from '@/lib/assistant/purposePrompts';
 import { alertOutOfCredit } from '@/lib/assistant/creditAlert';
 import { SCAN_SHAPE } from '@/lib/assistant/scanShape';
 import { noaSystemBlocks } from '@/app/dashboard/components/assistantPersona';
+import { NOA_ENGLISH, wantsEnglish } from '@/lib/assistant/noaLanguage';
 import { reportRoute } from '@/lib/observability/route';
+import { confirmPOST } from './confirm';
 
-// Rate limiting: simple in-memory store (για production χρησιμοποίησε Redis)
-// ΣΗΜ.: σε serverless/πολλαπλά instances αυτό είναι ανά-instance. Είναι φράγμα
-// άμυνας σε βάθος· η οριστική λύση είναι κοινός μετρητής (Supabase RPC ή Redis).
-const rateLimit = new Map<string, { count: number; resetAt: number }>();
-const dailyLimit = new Map<string, { count: number; day: number }>();
-const MAX_REQUESTS_PER_MINUTE = MAX_PER_MINUTE;
+// ── ΤΟ ΦΡΑΓΜΑ ΡΥΘΜΟΥ ΖΕΙ ΣΤΗ ΒΑΣΗ (20261208120000) ─────────────────────────
+// Ως 10.12.2026 το όριο ανά λεπτό και ανά ημέρα μετριόταν σε δύο `Map` εδώ.
+// Σε serverless κάθε στιγμιότυπο έχει δική του μνήμη: με Ν στιγμιότυπα το
+// όριο ήταν Ν φορές μεγαλύτερο και μηδενιζόταν σε κάθε κρύα εκκίνηση. Τώρα
+// κάθε αίτημα κρατά θέση στην `take_ai_request_slot` (lib/billing/aiUnits.ts
+// `takeRequestSlot`), ατομικά και κοινά για όλα τα στιγμιότυπα. Τα όρια
+// (`req_minute`, `req_day`) τα ξέρει μόνο η βάση· ο TS καθρέφτης είναι τα
+// MAX_PER_MINUTE και REQUESTS_PER_DAY (ανά πακέτο) του lib/billing/aiLimits.ts.
 
 /**
  * Οι κεφαλίδες υπολοίπου, γραμμένες σε ΕΝΑ σημείο.
@@ -44,13 +56,6 @@ function quotaHeaders(q: { month: number; monthLimit: number; day: number; dayLi
   };
 }
 
-// Το in-memory ημερήσιο φράγμα ΔΕΝ ξέρει το πλάνο του χρήστη (θα χρειαζόταν
-// ερώτημα στη βάση πριν καν το φράγμα). Κρατά λοιπόν το ΜΕΓΑΛΥΤΕΡΟ όριο όλων
-// των πλάνων: κόβει την προφανή κατάχρηση χωρίς ποτέ να κόψει άδικα συνδρομητή.
-// Το πραγματικό, ανά-πλάνο όριο το επιβάλλει η take_ai_unit παρακάτω, που
-// είναι και η μόνη αυθεντική πηγή (ατομική, διαμοιραζόμενη, race-free).
-const MAX_REQUESTS_PER_DAY = Math.max(...dailyLimitsByRank());
-
 // ── Όρια εισόδου (κόστος/DoS) ────────────────────────────────────────────────
 // Το input δεν έχει max_tokens· ένας συνδεδεμένος χρήστης θα μπορούσε να στείλει
 // τεράστια payloads (πολλές εικόνες / 100σέλιδο PDF) και να φουσκώσει τον λογαριασμό
@@ -67,7 +72,12 @@ interface ClientBody {
   personal?: unknown;
   model?: unknown;
   max_tokens?: unknown;
-  system?: unknown;
+  /** Ο σκοπός της κλήσης, από την κλειστή λίστα του lib/assistant/purposes.ts. */
+  purpose?: unknown;
+  /** `'en'` όταν η εφαρμογή είναι στα αγγλικά: η Νόα απαντά στα αγγλικά (lib/assistant/noaLanguage.ts). */
+  lang?: unknown;
+  /** Το ακίνητο της οθόνης, για τα εργαλεία της Νόας. Γίνεται δεκτό μόνο αν είναι του χρήστη. */
+  propertyId?: unknown;
 }
 
 /** Αντικείμενο με τουλάχιστον ένα μήνυμα. Οτιδήποτε άλλο είναι 400. */
@@ -89,13 +99,11 @@ function hasMessages(v: unknown): v is ClientBody {
 // το πλάνο του Vercel. Αν δεν τα επιτρέπει, ΚΑΤΕΒΑΙΝΟΥΝ ΚΑΙ ΤΑ ΔΥΟ ΝΟΥΜΕΡΑ μαζί
 // (εδώ και στο UPSTREAM_TIMEOUT_MS), ώστε το περιθώριο να μείνει.
 export const maxDuration = 60;
-// Καθαρίζουμε παλιές εγγραφές ρυθμού ώστε το Map να μη μεγαλώνει ασταμάτητα.
-function sweepRateLimit(now: number) {
-  if (rateLimit.size < 5000) return;
-  for (const [k, v] of rateLimit) if (now >= v.resetAt) rateLimit.delete(k);
-}
 
 export async function POST(req: NextRequest) {
+  // Η «Επιβεβαίωση» της Νόας (/api/noa/confirm, rewrite στο next.config.ts):
+  // δικά της φράγματα (προέλευση, συνεδρία, δεύτερο βήμα), καμία χρέωση.
+  if (req.nextUrl?.searchParams.get('noa') === 'confirm') return confirmPOST(req);
   // ── ΑΠΟ ΠΟΥ ΗΡΘΕ ────────────────────────────────────────────
   // ΑΥΤΗ Η ΔΙΑΔΡΟΜΗ ΞΟΔΕΥΕΙ ΧΡΗΜΑΤΑ ΣΕ ΚΑΘΕ ΚΛΗΣΗ. Το φράγμα κόστους μετρά
   // ανά χρήστη (`take_ai_unit`), οπότε χωρίς έλεγχο προέλευσης μια ξένη
@@ -118,36 +126,22 @@ export async function POST(req: NextRequest) {
   const denied = await requireSecondStep(supabase, user);
   if (denied) return denied;
 
-  // ── Rate limiting (ανά χρήστη) ───────────────────────────────
-  const ip = user.id;
-  const now = Date.now();
-  sweepRateLimit(now);
-  const rl  = rateLimit.get(ip);
-  if (rl && now < rl.resetAt) {
-    if (rl.count >= MAX_REQUESTS_PER_MINUTE) {
-      return NextResponse.json(
-        { error: 'Πολλές αιτήσεις. Δοκίμασε σε 1 λεπτό.' },
-        { status: 429 }
-      );
-    }
-    rl.count++;
-  } else {
-    rateLimit.set(ip, { count: 1, resetAt: now + 60_000 });
+  // ── Φράγμα ρυθμού ανά χρήστη, ΣΤΗ ΒΑΣΗ ────────────────────────
+  // Πριν από την ανάγνωση του σώματος, όπως το παλιό φράγμα της μνήμης: μετρά
+  // προσπάθειες και τις άκυρες. Βάση που δεν απαντά: κλειστά (503).
+  const slot = await takeRequestSlot(user.id);
+  if (slot == null) {
+    void reportRoute('api/anthropic', 'rate limit unavailable', { status: 503, code: 'slot' });
+    return NextResponse.json(
+      { error: `Η ${ASSISTANT_NAME} δεν απαντά αυτή τη στιγμή. Δοκίμασε ξανά σε λίγο.` },
+      { status: 503 },
+    );
   }
-
-  // ── Ημερήσιο ταβάνι ανά χρήστη (κατά της κατάχρησης κόστους) ──
-  const today = Math.floor(now / 86_400_000);
-  const dl = dailyLimit.get(ip);
-  if (dl && dl.day === today) {
-    if (dl.count >= MAX_REQUESTS_PER_DAY) {
-      return NextResponse.json(
-        { error: 'Έφτασες το ημερήσιο όριο αιτήσεων AI. Δοκίμασε ξανά αύριο.' },
-        { status: 429 }
-      );
-    }
-    dl.count++;
-  } else {
-    dailyLimit.set(ip, { count: 1, day: today });
+  if (slot.allowed !== true) {
+    return NextResponse.json(
+      { error: slot.reason === 'day' ? REQUEST_RATE_WORDS.day(PLAN_RANK_ORDER[slot.rank ?? 0]) : REQUEST_RATE_WORDS.minute, reason: slot.reason },
+      { status: 429 },
+    );
   }
 
   // ── ΤΟ ΣΩΜΑ ΔΙΑΒΑΖΕΤΑΙ ΠΡΙΝ ΑΠΟ ΤΟΝ ΜΕΤΡΗΤΗ ─────────────────
@@ -176,6 +170,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Λείπουν μηνύματα.' }, { status: 400 });
   }
   const body = parsed;
+  // ── ΤΟ SYSTEM ΤΟ ΔΙΑΛΕΓΕΙ Ο ΔΙΑΚΟΜΙΣΤΗΣ, ΑΠΟ ΚΛΕΙΣΤΗ ΛΙΣΤΑ ─────
+  // Ως 10.12.2026 ο πελάτης έστελνε δικό του `system` και η διαδρομή το
+  // προωθούσε: κάθε συνδεδεμένος χρήστης είχε γενικό μοντέλο με το κλειδί μας.
+  // Τώρα ο πελάτης λέει μόνο ΓΙΑ ΤΙ καλεί (`purpose`, lib/assistant/purposes.ts)
+  // και το system το βάζει ο διακομιστής (lib/assistant/purposePrompts.ts). Το
+  // `system` του σώματος δεν διαβάζεται ποτέ. Αγνωστος σκοπός: 400 πριν από
+  // κάθε χρέωση. Το `persona: 'noa'` μένει ως συνώνυμο του `purpose: 'noa'`
+  // για τις καρτέλες της Νόας που άνοιξαν πριν από την αλλαγή.
+  const purpose = body.persona === 'noa' && body.purpose === undefined ? 'noa' : purposeOf(body.purpose);
+  if (!purpose) {
+    return NextResponse.json({ error: 'Το αίτημα δεν διαβάστηκε.' }, { status: 400 });
+  }
   // ── ΤΟ ΜΕΓΑΛΟ PDF ΕΡΧΕΤΑΙ ΑΠΟ ΤΟΝ ΧΩΡΟ ΑΡΧΕΙΩΝ ΤΟΥ ΧΡΗΣΤΗ ─────
   // lib/assistant/stagedFile.ts: μόνο `<uid>/scan-tmp/<uuid>.pdf` του ίδιου
   // χρήστη, με τη δική του συνεδρία (RLS). Κρίνεται πριν από τον μετρητή, ώστε
@@ -190,27 +196,36 @@ export async function POST(req: NextRequest) {
   // Σώμα Νόας με αρχείο ή χωρίς προσωπικό κείμενο απορρίπτεται χωρίς χρέωση:
   // χωρίς `system` από τον πελάτη θα περνούσε για σάρωση (scanShape.ts) και
   // θα έπαιρνε τη γνώση στον μετρητή που στα πληρωμένα δεν έχει όριο.
-  const noa = body?.persona === 'noa';
-  const noaBlocks = noa ? noaSystemBlocks(body.messages, body.personal) : null;
+  const noa = purpose === 'noa';
+  const noaBase = noa ? noaSystemBlocks(body.messages, body.personal) : null;
+  // ΣΤΑ ΑΓΓΛΙΚΑ, ΕΝΑ ΤΡΙΤΟ ΜΠΛΟΚ ΣΤΟ ΤΕΛΟΣ: τα δύο πρώτα (και η cache τους) μένουν ίδια.
+  const noaBlocks = noaBase && wantsEnglish(body.lang) ? [...noaBase, { type: 'text' as const, text: NOA_ENGLISH }] : noaBase;
   if (noa && !noaBlocks) {
     return NextResponse.json({ error: 'Το αίτημα δεν διαβάστηκε.' }, { status: 400 });
   }
-  // ── ΠΟΙΟΣ ΜΕΤΡΗΤΗΣ: ΤΟ ΚΡΙΝΕΙ Ο ΔΙΑΚΟΜΙΣΤΗΣ ΑΠΟ ΤΟ ΣΩΜΑ ───────
-  // Απόφαση CEO 05.10.2026 (lib/billing/aiUnits.ts `meterKind`). Σάρωση μόνο
-  // όταν υπάρχει πραγματικό αρχείο στο σχήμα της σάρωσης· αλλιώς ερώτηση. Το
-  // `kind` του πελάτη δεν διαβάζεται: ως εδώ μια ερώτηση με `kind: 'scan'` και
-  // ένα αρχείο έπεφτε στον μετρητή σαρώσεων, που στα πληρωμένα δεν έχει όριο.
-  const scan = !noa && meterKind(body) === 'scan';
+  // Το system κάθε άλλου σκοπού, από τον διακομιστή.
+  const purposeSystem = noa ? null : systemForPurpose(purpose as Exclude<typeof purpose, 'noa'>);
+  // ── ΠΟΙΟΣ ΜΕΤΡΗΤΗΣ: ΤΟ ΚΡΙΝΕΙ Ο ΔΙΑΚΟΜΙΣΤΗΣ ─────────────────────
+  // Απόφαση CEO 05.10.2026 (lib/billing/aiUnits.ts `meterKind`): σάρωση μόνο
+  // όταν υπάρχει πραγματικό αρχείο στο σχήμα της σάρωσης. Από 10.12.2026 ο
+  // σκοπός λέει ποιος μετρητής ΠΡΕΠΕΙ να είναι: σκοπός σάρωσης χωρίς το σχήμα
+  // της σάρωσης δεν γίνεται συνομιλία με το prompt της σάρωσης, απορρίπτεται
+  // χωρίς χρέωση. Το `kind` του πελάτη δεν διαβάζεται.
+  const scanShaped = !noa && meterKind({ messages: body.messages, system: purposeSystem }) === 'scan';
+  if (AI_PURPOSES[purpose].meter === 'scan' && !scanShaped) {
+    return NextResponse.json({ error: 'Το αίτημα δεν διαβάστηκε.' }, { status: 400 });
+  }
+  const scan = AI_PURPOSES[purpose].meter === 'scan' && scanShaped;
 
   // ── Η ΜΟΝΑΔΑ ΧΡΕΩΝΕΤΑΙ ΠΡΙΝ ΤΟΝ ΠΑΡΟΧΟ, ΑΠΟ ΤΗ ΒΑΣΗ ──────────
-  // Οι χάρτες στη μνήμη από πάνω ζουν ΑΝΑ ΣΤΙΓΜΙΟΤΥΠΟ. Το πραγματικό φράγμα
+  // Το φράγμα ρυθμού από πάνω μετρά προσπάθειες. Το φράγμα κόστους
   // είναι η `take_ai_unit` / `take_scan_unit` (20261005150000): όρια ΜΟΝΟ από
   // τη βάση (πακέτο, δοκιμή, δοκιμαστής, δεξαμενή), ατομικά· η άρνηση δεν
   // γράφει τίποτα. Καλούνται με τον ρόλο υπηρεσίας και το `user.id` της
   // συνεδρίας· κανένα όριο και κανένας μετρητής δεν έρχεται από τον πελάτη.
   //
   // Η σάρωση έχει δικό της μετρητή: πέντε τον μήνα στο δωρεάν «Ιδιοκτήτης»,
-  // χωρίς μηνιαίο όριο στα πληρωμένα, ταβάνι TRIAL_SCANS_PER_MONTH με χρέωση
+  // μηνιαίο ταβάνι SCAN_LIMITS στα πληρωμένα (20261208120000), ταβάνι TRIAL_SCANS_PER_MONTH με χρέωση
   // στην κοινή δεξαμενή στη δοκιμή, στους δωρεάν μήνες και στους Συνεργάτες.
   // Το ίδιο αρχείο μέσα σε λίγα λεπτά μετρά μία φορά· ο κανόνας ζει στη βάση.
   /** Πόσες ερωτήσεις έχει κάνει και πόσες δικαιούται. Μπαίνει σε κεφαλίδες. */
@@ -233,7 +248,7 @@ export async function POST(req: NextRequest) {
     // ήταν λάθος νούμερο.
     const canBuy = billingWords().live;
     const error = u.reason === 'scan_month'
-      ? scansExhaustedMessage(canBuy, typeof u.month_limit === 'number' ? u.month_limit : undefined)
+      ? scansExhaustedMessage(PLAN_RANK_ORDER[u.rank ?? 0], canBuy, typeof u.month_limit === 'number' ? u.month_limit : undefined)
       : u.reason === 'pool'
         ? scanPoolExhaustedMessage(canBuy)
         : 'Πολλές σαρώσεις μαζί. Δοκίμασε ξανά σε ένα λεπτό.';
@@ -246,8 +261,9 @@ export async function POST(req: NextRequest) {
     if (u.allowed === true && typeof u.month === 'number' && typeof u.month_limit === 'number') {
       quota = { month: u.month, monthLimit: u.month_limit, day: u.day ?? 0, dayLimit: u.day_limit ?? 0 };
     }
-    // ΤΟ ΠΑΚΕΤΟ ΧΩΡΙΣ ΝΟΑ. Ο δωρεάν «Ιδιοκτήτης» δεν έχει ερωτήσεις· η βάση
-    // αρνείται πριν γράψει οτιδήποτε και εδώ λέμε πού υπάρχει.
+    // ΤΟ ΠΑΚΕΤΟ ΧΩΡΙΣ ΝΟΑ. Από 14.12.2026 κανένα πακέτο δεν έχει μηδέν (ο δωρεάν
+    // «Ιδιοκτήτης» έχει FREE_QUESTIONS_PER_MONTH, 20261214110000). Αν μπει ποτέ
+    // πακέτο με μηδέν, η βάση αρνείται πριν γράψει οτιδήποτε και εδώ λέμε πού υπάρχει.
     if (u.allowed !== true && u.reason === 'plan') {
       return NextResponse.json(
         { error: assistantLockedMessage(billingWords().live), reason: 'plan', plan: 'free' },
@@ -326,7 +342,9 @@ export async function POST(req: NextRequest) {
     }
     const safeBody: Record<string, unknown> = {
       model:      typeof body.model === 'string' && ALLOWED.has(body.model) ? body.model : 'claude-sonnet-5', // ποτέ opus
-      max_tokens: Math.min(Number(body.max_tokens) || 1000, scan ? SCAN_SHAPE.maxTokens : 2000),
+      // Το ταβάνι είναι του σκοπού (όσο ζητούσε ήδη η κάθε οθόνη) και ποτέ
+      // πάνω από της σάρωσης για σάρωση.
+      max_tokens: Math.min(Number(body.max_tokens) || 1000, AI_PURPOSES[purpose].maxTokens, scan ? SCAN_SHAPE.maxTokens : 2000),
       messages:   body.messages,
     };
     // ── PROMPT CACHING: η μεγαλύτερη μείωση κόστους που υπάρχει εδώ ──────────
@@ -339,8 +357,8 @@ export async function POST(req: NextRequest) {
     // κειμένου, το φτιάχνει πλέον ο διακομιστής) και μετά το προσωπικό, που
     // το στέλνει ο πελάτης. Έτσι η cache είναι ΚΟΙΝΗ για όλους τους χρήστες του
     // ίδιου κλειδιού. Το κόστος πέφτει από ~0,130 $ σε ~0,052 $ ανά ερώτηση,
-    // χωρίς να αλλάξει λέξη στο prompt. Οι άλλοι καλούντες (σαρώσεις, σύνταξη,
-    // καρτέλες που άνοιξαν πριν από την αλλαγή) στέλνουν ακόμη δικό τους `system`.
+    // χωρίς να αλλάξει λέξη στο prompt. Κάθε άλλος σκοπός έχει ΕΝΑ μπλοκ, το
+    // system του σκοπού από τον διακομιστή (lib/assistant/purposePrompts.ts).
     //
     // Το TTL των 5 λεπτών ανανεώνεται ΔΩΡΕΑΝ σε κάθε hit, άρα η κίνηση κρατά
     // την cache ζεστή χωρίς δεύτερη χρέωση write. Γι' αυτό δεν χρησιμοποιούμε
@@ -350,84 +368,81 @@ export async function POST(req: NextRequest) {
     // χρεώσιμη εγγραφή, οπότε αν το εμπιστευόμασταν στον client, ένας χρήστης θα
     // μπορούσε να ζητήσει τέσσερα breakpoints σε κάθε αίτημα και να πολλαπλασιάσει
     // τον λογαριασμό. Το καθαρίζουμε και το βάζουμε μόνοι μας, στο πρώτο μπλοκ.
-    const asBlock = (b: unknown) =>
-      b && typeof b === 'object' && typeof (b as { text?: unknown }).text === 'string'
-        ? { type: 'text' as const, text: (b as { text: string }).text }
-        : null;
-    if (noa) {
-      safeBody.system = noaBlocks;
-    } else if (typeof body.system === 'string' && body.system.length > 0) {
-      safeBody.system = [{ type: 'text', text: body.system, cache_control: { type: 'ephemeral' } }];
-    } else if (Array.isArray(body.system)) {
-      const blocks = body.system.map(asBlock).filter(Boolean) as { type: 'text'; text: string }[];
-      if (blocks.length) {
-        safeBody.system = blocks.map((b, i) =>
-          i === 0 ? { ...b, cache_control: { type: 'ephemeral' } } : b);
-      }
-    }
+    safeBody.system = noa
+      ? noaBlocks
+      : [{ type: 'text', text: purposeSystem, cache_control: { type: 'ephemeral' } }];
     // ΣΚΟΠΙΜΑ ΔΕΝ ΠΡΟΩΘΕΙΤΑΙ το `temperature`. Το Claude Sonnet 5 απορρίπτει με 400
     // κάθε μη-προεπιλεγμένη τιμή σε temperature/top_p/top_k. Κανένας από τους
     // caller δεν το στέλνει σήμερα, οπότε η γραμμή ήταν νάρκη: θα έσπαγε αθόρυβα
     // την πρώτη φορά που κάποιος θα το πρόσθετε, με σφάλμα που δεν παραπέμπει
     // πουθενά. Αν χρειαστεί ποτέ έλεγχος δημιουργικότητας, γίνεται στο prompt.
 
+    // ── ΤΑ ΑΚΙΝΗΤΑ ΓΙΑ ΤΑ ΕΡΓΑΛΕΙΑ ΤΗΣ ΝΟΑΣ ─────────────────────────────────
+    // Τα εργαλεία (lib/assistant/tools.ts) ζητούν `property_id`. Το μοντέλο τα
+    // μαθαίνει από ένα μπλοκ ΜΕΤΑ το προσωπικό, ώστε η cache της γνώσης και των
+    // εργαλείων να μένει ίδια. Το τρέχον ακίνητο του σώματος γίνεται δεκτό μόνο
+    // αν είναι του χρήστη: η ανάγνωση γίνεται με τη δική του συνεδρία (RLS).
+    let toolCtx: ToolCtx | null = null;
+    if (noa) {
+      // Ανάγνωση που αποτυγχάνει δεν σταματά την ερώτηση: η Νόα απαντά χωρίς λίστα.
+      const mine = await properties.listWithError<{ id: string; name: string }>(supabase, user.id, { columns: 'id,name' })
+        .catch(() => ({ rows: [] as { id: string; name: string }[], error: true }));
+      const own = mine.error ? [] : mine.rows;
+      const current = typeof body.propertyId === 'string' && own.some(p => p.id === body.propertyId) ? body.propertyId : null;
+      toolCtx = { db: supabase, userId: user.id, propertyId: current, today: athensToday() };
+      (safeBody.system as { type: 'text'; text: string }[]).push({ type: 'text', text: toolPropertiesBlock(own, current) });
+    }
+
     // ── ΧΡΟΝΙΚΟ ΟΡΙΟ ───────────────────────────────────────────────────────
     // Χωρίς αυτό, ένα κολλημένο αίτημα κρατούσε τη συνάρτηση ως το ταβάνι της
     // πλατφόρμας: πληρωμένος χρόνος εκτέλεσης για απάντηση που δεν έρχεται
     // ποτέ και — χειρότερα — μονάδα χρεωμένη που δεν επιστρέφεται ποτέ, γιατί
-    // ο κώδικας της επιστροφής δεν προλαβαίνει καν να τρέξει.
-    let response: Response;
+    // ο κώδικας της επιστροφής δεν προλαβαίνει καν να τρέξει. ΕΝΑ όριο για
+    // όλους τους γύρους της Νόας μαζί· το ίδιο για τις αναγνώσεις των εργαλείων·
+    // καμία επανάληψη, γιατί μια δεύτερη προσπάθεια θα έτρωγε το περιθώριο. Ο
+    // πελάτης είναι ένα fetch (lib/assistant/anthropicHttp.ts), όχι το SDK:
+    // ~0,49 MB λιγότερα στη συνάρτηση (scripts/server-weight.mjs).
+    const anthropic = messagesClient(apiKey);
+    const signal = AbortSignal.timeout(UPSTREAM_TIMEOUT_MS);
     try {
-      response = await fetch('https://api.anthropic.com/v1/messages', {
-        method:  'POST',
-        headers: {
-          'Content-Type':      'application/json',
-          'x-api-key':         apiKey,
-          'anthropic-version': '2023-06-01',
-        },
-        body:   JSON.stringify(safeBody),
-        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-      });
+      if (toolCtx) {
+        // ── Η ΝΟΑ: ΕΡΓΑΛΕΙΑ, ΤΟ ΠΟΛΥ ΤΡΕΙΣ ΓΥΡΟΙ, ΜΙΑ ΜΟΝΑΔΑ ─────────────────
+        const r = await runNoa(anthropic, {
+          model: safeBody.model as string, max_tokens: safeBody.max_tokens as number,
+          system: safeBody.system as Anthropic.TextBlockParam[], messages: safeBody.messages as Anthropic.MessageParam[],
+        }, runnerFor(toolCtx), signal);
+        // ΣΥΜΒΑΤΟ ΜΕ ΤΟΝ ΠΑΛΙΟ ΠΕΛΑΤΗ: το `content` κρατά ΕΝΑ μπλοκ κειμένου, όπως
+        // το διαβάζει κάθε καρτέλα που άνοιξε πριν από την αλλαγή. Τα νέα πεδία
+        // (`text`, `sources`, `calc`, `proposal`) είναι πρόσθετα.
+        return NextResponse.json({
+          id: r.message.id, type: 'message', role: 'assistant', model: r.message.model,
+          stop_reason: r.message.stop_reason, usage: r.message.usage,
+          content: [{ type: 'text', text: r.text }],
+          text: r.text, sources: r.sources, calc: r.calc, proposal: r.proposal,
+        }, { headers: quotaHeaders(quota) });
+      }
+      const message = await anthropic.messages.create(
+        safeBody as unknown as Anthropic.MessageCreateParamsNonStreaming, { signal });
+      return NextResponse.json(message, { headers: quotaHeaders(quota) });
     } catch (err) {
-      // ΤΟ ΧΡΟΝΙΚΟ ΟΡΙΟ ΞΕΧΩΡΙΖΕΙ ΑΠΟ ΤΗΝ ΠΤΩΣΗ ΔΙΚΤΥΟΥ. Το AbortSignal.timeout
-      // πετάει DOMException με name 'TimeoutError' (μετρημένο σε Node 22)· ό,τι
-      // άλλο σημαίνει ότι το αίτημα δεν έφυγε ή δεν έφτασε. Η διαφορά κρίνει
-      // ΜΟΝΟ τη δεξαμενή: στο χρονικό όριο ο πάροχος πιθανότατα παρήγαγε ήδη
-      // tokens που θα χρεωθούν.
-      const timedOut = (err as { name?: string } | null)?.name === 'TimeoutError';
-      const f = timedOut ? TIMEOUT_FAILURE : NETWORK_FAILURE;
-      console.error('Anthropic fetch:', timedOut ? 'timeout' : err);
-      // Το αντικείμενο του σφάλματος δεν ταξιδεύει: μόνο το είδος της αποτυχίας.
-      void reportRoute('api/anthropic', 'upstream unreachable', { status: f.status, code: timedOut ? 'timeout' : 'network' });
-      await giveBack(f.pool);
-      return NextResponse.json({ error: f.message }, { status: f.status, headers: quotaHeaders(quota) });
-    }
-
-    // ── ΤΟ ΣΩΜΑ ΔΙΑΒΑΖΕΤΑΙ ΩΣ ΚΕΙΜΕΝΟ ΠΡΩΤΑ ───────────────────────────────
-    // Το .json() έτρεχε ΠΡΙΝ τον έλεγχο response.ok. Μια πύλη ή ένας
-    // εξισορροπητής που απαντά με HTML («502 Bad Gateway») έκανε το .json() να
-    // πετάξει, η εξαίρεση έπεφτε στο γενικό catch και ο χρήστης διάβαζε
-    // «Εσωτερικό σφάλμα»: δηλαδή «φταίμε εμείς» για βλάβη που δεν είναι δική
-    // μας και που λύνεται με μια δεύτερη προσπάθεια.
-    const text = await response.text().catch(() => '');
-    let data: unknown = null;
-    try { data = text ? JSON.parse(text) : null; } catch { data = null; }
-
-    if (!response.ok) {
+      // ΤΟ ΧΡΟΝΙΚΟ ΟΡΙΟ ΞΕΧΩΡΙΖΕΙ ΑΠΟ ΤΗΝ ΠΤΩΣΗ ΔΙΚΤΥΟΥ (lib/assistant/sdkFailure.ts).
+      // Η διαφορά κρίνει ΜΟΝΟ τη δεξαμενή: στο χρονικό όριο ο πάροχος πιθανότατα
+      // παρήγαγε ήδη tokens που θα χρεωθούν. Ό,τι δεν είναι του παρόχου είναι
+      // δικό μας και πέφτει στο γενικό catch από κάτω.
+      const s = sdkFailure(err);
+      if (!s) throw err;
+      const f = s.failure;
       // Η ΩΜΗ ΑΙΤΙΑ ΠΑΕΙ ΣΤΑ ΑΡΧΕΙΑ ΚΑΤΑΓΡΑΦΗΣ, ΟΧΙ ΣΤΗΝ ΟΘΟΝΗ. Το μήνυμα του
       // παρόχου είναι αγγλικά με ορολογία API και ΤΕΣΣΕΡΙΣ οθόνες το έδειχναν
       // αυτούσιο: TabTenantMoney:670, TabClients:548, LoanDocScan:213 και
       // ClientCompose:118.
-      const upstream = (data as { error?: { message?: string } } | null)?.error?.message;
-      console.error('Anthropic API error:', response.status, upstream ?? text.slice(0, 300));
-      const f = upstreamFailure(response.status, upstream);
+      if (s.kind === 'upstream') console.error('Anthropic API error:', s.status, (s.providerMessage ?? '').slice(0, 300));
+      else console.error('Anthropic call:', s.kind);
       // ΟΧΙ 429 ΚΑΙ 529: όριο ρυθμού και υπερφόρτωση είναι λειτουργικά, όχι
       // σφάλματα. Το τέλος του υπολοίπου στέλνει ήδη email. Ταξιδεύει μόνο ο
       // τύπος του σφάλματος του παρόχου, ποτέ το μήνυμα ή το σώμα.
-      if (response.status !== 429 && response.status !== 529) {
-        const t = (data as { error?: { type?: unknown } } | null)?.error?.type;
-        const code = typeof t === 'string' ? t.slice(0, 60) : null;
-        void reportRoute('api/anthropic', `upstream ${response.status}`, { status: f.status, code });
+      if (s.status !== 429 && s.status !== 529) {
+        void reportRoute('api/anthropic', s.kind === 'upstream' ? `upstream ${s.status}` : `upstream ${s.kind}`, { status: f.status, code: s.code });
       }
       await giveBack(f.pool);
       // Το τέλος του υπολοίπου δεν διορθώνεται από τον πελάτη: το μαθαίνει
@@ -435,20 +450,6 @@ export async function POST(req: NextRequest) {
       if (f === CREDIT_FAILURE) await alertOutOfCredit(process.env.RESEND_API_KEY);
       return NextResponse.json({ error: f.message }, { status: f.status, headers: quotaHeaders(quota) });
     }
-
-    // Απάντηση 200 με σώμα που δεν είναι JSON: ο πάροχος χρέωσε, ο χρήστης δεν
-    // πήρε τίποτα. Το πακέτο γυρίζει, η δεξαμενή όχι.
-    if (data === null) {
-      console.error('Anthropic API: μη αναγνώσιμο σώμα', response.status, text.slice(0, 300));
-      void reportRoute('api/anthropic', 'upstream body unreadable', { status: UNREADABLE_FAILURE.status });
-      await giveBack(UNREADABLE_FAILURE.pool);
-      return NextResponse.json(
-        { error: UNREADABLE_FAILURE.message },
-        { status: UNREADABLE_FAILURE.status, headers: quotaHeaders(quota) }
-      );
-    }
-
-    return NextResponse.json(data, { headers: quotaHeaders(quota) });
   } catch (err) {
     // ΕΔΩ ΦΤΑΝΕΙ ΜΟΝΟ ΔΙΚΟ ΜΑΣ ΣΦΑΛΜΑ: χαλασμένο JSON στο σώμα του αιτήματος ή
     // απρόβλεπτη εξαίρεση. Ο πάροχος δεν παρήγαγε τίποτα, οπότε γυρίζει και η

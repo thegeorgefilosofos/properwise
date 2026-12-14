@@ -163,6 +163,16 @@ for (const d of DEVICES) {
   μεταβλητών είναι κοινός, στο scripts/lib/bench-env.mjs.`)
     process.exit(1)
   }
+  // ══ ΣΤΟ ΤΗΛΕΦΩΝΟ ΚΑΝΕΝΑ ΠΛΩΤΟ ΚΟΥΜΠΙ (απόφαση ιδιοκτήτη 11/12/2026) ══════
+  // Ως τα 768 η Νόα ανοίγει από το «Μενού» της κάτω μπάρας (components/
+  // usePhoneNav.ts): εδώ ελέγχεται ότι το κουμπί ΛΕΙΠΕΙ. Το σύρσιμο, το
+  // κούμπωμα και το κλείσιμο ελέγχονται στο iPad, όπου το κουμπί υπάρχει.
+  if (d.viewport.width <= 768) {
+    await p.waitForTimeout(800)
+    ok('τηλέφωνο: κανένα πλωτό κουμπί Νόας', !(await p.$('.pa-fab-wrap')))
+    await ctx.close()
+    continue
+  }
   await p.waitForSelector('.pa-fab', { timeout: 8000 })
 
   // ── 1. ΤΟ `touch-action` ΤΟΥ ΚΟΥΜΠΙΟΥ ΔΕΝ ΑΦΗΝΕΙ ΤΗ ΣΕΛΙΔΑ ΝΑ ΤΟ ΠΑΡΕΙ ──
@@ -207,6 +217,24 @@ for (const d of DEVICES) {
   await p.touchscreen.tap(Math.round(at.cx), Math.round(at.cy))
   await p.waitForTimeout(200)
   ok('το άγγιγμα μετά το σύρσιμο ανοίγει τον βοηθό', !!(await p.$('.pa-panel')))
+
+  // ── 4β. ΣΤΟ ΤΗΛΕΦΩΝΟ Η ΝΟΑ ΠΑΙΡΝΕΙ ΟΛΗ ΤΗΝ ΟΘΟΝΗ (10/12/2026) ───────────
+  // Ως 768 το πάνελ είναι φύλλο όλης της οθόνης με δικό του «✕» πάνω αριστερά:
+  // πλωτό κλείσιμο δεν υπάρχει, άρα οι έλεγχοι 5 ως 7 αφορούν μόνο την ταμπλέτα.
+  if (view.vw <= 768) {
+    await p.waitForTimeout(650)
+    const sheet = await box(p, '.pa-panel.pa-full')
+    ok(`το φύλλο καλύπτει την οθόνη (${sheet ? `${Math.round(sheet.w)}×${Math.round(sheet.h)}` : 'λείπει'} σε ${view.vw}×${view.vh})`,
+      !!sheet && sheet.x <= 1 && sheet.y <= 1 && sheet.w >= view.vw - 1 && sheet.h >= view.vh - 1)
+    ok('χωρίς δεύτερο, πλωτό κλείσιμο', !(await p.$('.pa-fab-close')))
+    // ΣΥΡΣΙΜΟ ΠΡΟΣ ΤΑ ΚΑΤΩ ΑΠΟ ΤΗΝ ΚΕΦΑΛΙΔΑ: κλείνει το φύλλο.
+    const head = await box(p, '.pa-full .pa-head-name')
+    await fingerDrag(cdp, { x: head.cx, y: head.cy }, { x: head.cx, y: head.cy + 260 })
+    await p.waitForTimeout(500)
+    ok('το σύρσιμο προς τα κάτω κλείνει το φύλλο', !(await p.$('.pa-panel')))
+    await ctx.close()
+    continue
+  }
 
   // ── 5. ΤΟ ΚΟΥΜΠΙ ΚΛΕΙΣΙΜΑΤΟΣ ΣΕΡΝΕΤΑΙ ΚΙ ΑΥΤΟ ──────────────────────────
   const cb = await box(p, '.pa-fab-close')

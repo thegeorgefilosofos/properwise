@@ -22,6 +22,7 @@ import { athensToday, isoDate } from '@/lib/core/time'
 import { supabase, type Contact, fmtDate, digitsOf, fetchSupplierDocs, type SupplierDoc } from './model'
 import { Inp, FL } from './Bits'
 import { Dictation } from '@/components/dictation/MicButton'
+import { useAppEn } from '@/lib/i18n/appEn'
 
 // ─── Notes Log ────────────────────────────────────────────────────────────────
 // Το «ανέβασμα φωτογραφίας επαφής» έφυγε από τη φόρμα: ήταν το ΠΡΩΤΟ πράγμα που
@@ -30,6 +31,7 @@ import { Dictation } from '@/components/dictation/MicButton'
 
 // ─── File Uploader ────────────────────────────────────────────────────────────
 export function FileUploader({ files, onChange, contactId }: { files: ContactFile[]; onChange: (f: ContactFile[]) => void; contactId?: string }) {
+  const C = useAppEn('contacts');
   const [uploading, setUploading] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -37,7 +39,7 @@ export function FileUploader({ files, onChange, contactId }: { files: ContactFil
     // Νέα επαφή: το αρχείο ανέβαινε πριν ζητηθεί η σύμβαση στην αποθήκευση και
     // έμενε στον κάδο ακόμη κι αν ο χρήστης έλεγε «Όχι τώρα». Το πεδίο αδειάζει,
     // ώστε το ίδιο αρχείο να ξαναδιαλέγεται μετά την αποδοχή.
-    if (!contactId && !(await ensureDpa(supabase))) { notifyError('Το αρχείο δεν ανέβηκε: χρειάζεται αποδοχή της σύμβασης επεξεργασίας.'); if (fileRef.current) fileRef.current.value = ''; return }
+    if (!contactId && !(await ensureDpa(supabase))) { notifyError((C ? C.theFileWasnT : 'Το αρχείο δεν ανέβηκε: χρειάζεται αποδοχή της σύμβασης επεξεργασίας.')); if (fileRef.current) fileRef.current.value = ''; return }
     setUploading(true)
     // ΙΔΙΩΤΙΚΟΣ ΚΑΔΟΣ ΚΑΙ ΑΠΟΘΗΚΕΥΕΤΑΙ ΤΟ ΜΟΝΟΠΑΤΙ ΑΝΤΙ ΓΙΑ ΤΗ ΔΙΕΥΘΥΝΣΗ. Ο
     // «avatars» είναι δηλωμένος δημόσιος: το μισθωτήριο και το τιμολόγιο με το
@@ -51,7 +53,7 @@ export function FileUploader({ files, onChange, contactId }: { files: ContactFil
     // για μια χρονοσφραγίδα: ο λογιστής που κατεβάζει τον φάκελο βλέπει
     // «μισθωτήριο.pdf» και όχι «1757386421.pdf».
     const { path, error } = await uploadUserScoped(supabase, CONTACT_BUCKET, uploadPath(file.name, `contact-files/${contactId || 'new'}`), file, { upsert: true, contentType: file.type || undefined })
-    if (error) notifyError('Το αρχείο δεν ανέβηκε')
+    if (error) notifyError((C ? C.theFileWasnT2 : 'Το αρχείο δεν ανέβηκε'))
     else onChange([...files, { name: file.name, url: '', path, size: fmtBytes(file.size), uploaded: new Date().toISOString() }])
     setUploading(false); if (fileRef.current) fileRef.current.value = ''
   }
@@ -62,14 +64,14 @@ export function FileUploader({ files, onChange, contactId }: { files: ContactFil
     const gone = files[i]
     onChange(files.filter((_, j) => j !== i))
     const failed = await removeFiles(supabase, [gone])
-    if (failed) notifyError('Η γραμμή αφαιρέθηκε αλλά το αρχείο δεν σβήστηκε')
+    if (failed) notifyError((C ? C.theRowWasRemoved : 'Η γραμμή αφαιρέθηκε αλλά το αρχείο δεν σβήστηκε'))
   }
 
   // Ο σύνδεσμος υπογράφεται τη στιγμή που τον ζητά ο χρήστης και ζει μία ώρα.
   const open = async (f: ContactFile) => {
     const href = await linkFor(supabase, f)
     if (href) window.open(href, '_blank', 'noopener')
-    else notifyError('Το αρχείο δεν άνοιξε')
+    else notifyError((C ? C.theFileDidnT : 'Το αρχείο δεν άνοιξε'))
   }
   return (
     <div>
@@ -87,8 +89,8 @@ export function FileUploader({ files, onChange, contactId }: { files: ContactFil
               <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</div>
               <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{f.size} · {fd(f.uploaded)}</div>
             </div>
-            <Btn variant="ghost" onClick={() => open(f)}>Άνοιγμα</Btn>
-            <IconBtn label={`Αφαίρεση αρχείου: ${f.name}`} title="Αφαίρεση" onClick={() => drop(i)}><X size={15} /></IconBtn>
+            <Btn variant="ghost" onClick={() => open(f)}>{C ? C.open : 'Άνοιγμα'}</Btn>
+            <IconBtn label={(C ? C.removeFile(f.name) : `Αφαίρεση αρχείου: ${f.name}`)} title={C ? C.remove : 'Αφαίρεση'} onClick={() => drop(i)}><X size={15} /></IconBtn>
           </div>
         ))}
       </div>
@@ -96,7 +98,7 @@ export function FileUploader({ files, onChange, contactId }: { files: ContactFil
           δεν υπάρχει σε καμία παραλλαγή του Btn ούτε περνά className. */}
       <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading}
         style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '11px 16px', borderRadius: T.radius.inner, border: '1px dashed var(--border-default)', background: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: 'var(--fs-base)', width: '100%' }}>
-        {uploading ? 'Ανέβασμα…' : '+ Προσθήκη αρχείου (PDF, DOC, JPG, Excel)'}
+        {uploading ? (C ? C.uploading : 'Ανέβασμα…') : (C ? C.addFilePdfDoc : '+ Προσθήκη αρχείου (PDF, DOC, JPG, Excel)')}
       </button>
       <input ref={fileRef} type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.xlsx,.xls,.csv" onChange={handleFile} style={{ display: 'none' }} />
     </div>
@@ -105,12 +107,13 @@ export function FileUploader({ files, onChange, contactId }: { files: ContactFil
 
 // ─── QR Modal ─────────────────────────────────────────────────────────────────
 export function QRCodeModal({ contact, onClose }: { contact: Contact; onClose: () => void }) {
+  const C = useAppEn('contacts');
   const vcard = ['BEGIN:VCARD', 'VERSION:3.0', `FN:${contact.full_name}`, contact.phone ? `TEL:${contact.phone}` : '', contact.email ? `EMAIL:${contact.email}` : '', contact._extra?.website ? `URL:${contact._extra.website}` : '', 'END:VCARD'].filter(Boolean).join('\n')
   // QR τοπικά: η κάρτα επαφής (όνομα, τηλέφωνο, email) δεν φεύγει από τη συσκευή.
   const qrUrl = qrDataUrl(vcard, { size: 240 })
   return (
-    <Modal open onClose={onClose} title="QR επαφής" subtitle="Σάρωσε για να αποθηκεύσεις τα στοιχεία"
-      icon={<QrCode size={17} />} size="sm" footer={<Btn onClick={onClose}>Κλείσιμο</Btn>}>
+    <Modal open onClose={onClose} title={C ? C.contactQr : 'QR επαφής'} subtitle={C ? C.scanToSaveThe : 'Σάρωσε για να αποθηκεύσεις τα στοιχεία'}
+      icon={<QrCode size={17} />} size="sm" footer={<Btn onClick={onClose}>{C ? C.close : 'Κλείσιμο'}</Btn>}>
       <div style={{ textAlign: 'center' }}>
         {/* ΤΟ ΜΟΝΟ ΚΥΡΙΟΛΕΚΤΙΚΟ ΛΕΥΚΟ ΤΟΥ ΑΡΧΕΙΟΥ ΚΑΙ ΜΕ ΛΟΓΟ: ο κώδικας QR
             διαβάζεται από τη ΔΙΑΦΟΡΑ φωτεινότητας. Με token επιφάνειας, στο
@@ -128,6 +131,7 @@ export function QRCodeModal({ contact, onClose }: { contact: Contact; onClose: (
 
 // ─── History Modal ────────────────────────────────────────────────────────────
 export function HistoryModal({ contact, propertyId, onClose }: { contact: Contact; propertyId: string; onClose: () => void }) {
+  const C = useAppEn('contacts');
   const [expenses, setExpenses] = useState<{ id: string; description: string; amount: number; date: string }[]>([])
   const [docs, setDocs] = useState<SupplierDoc[]>([])
   const [loading, setLoading] = useState(true)
@@ -152,19 +156,19 @@ export function HistoryModal({ contact, propertyId, onClose }: { contact: Contac
   const docsTotal = docs.reduce((s, d) => s + (d.amount || 0), 0)
   const timeline = [
     ...expenses.map(e => ({ date: e.date, title: e.description, sub: fe(e.amount ?? 0), color: 'var(--text-secondary)' })),
-    ...docs.map(d => ({ date: (d.issue_date || d.doc_date || '').slice(0, 10), title: d.title || d.category || 'Παραστατικό', sub: d.amount ? fe(d.amount) : 'Παραστατικό', color: 'var(--accent)' })),
-    ...notesLog.map(n => ({ date: n.ts.split('T')[0], title: n.text, sub: 'Σημείωση', color: 'var(--accent)' })),
+    ...docs.map(d => ({ date: (d.issue_date || d.doc_date || '').slice(0, 10), title: d.title || d.category || (C ? C.document : 'Παραστατικό'), sub: d.amount ? fe(d.amount) : (C ? C.document : 'Παραστατικό'), color: 'var(--accent)' })),
+    ...notesLog.map(n => ({ date: n.ts.split('T')[0], title: n.text, sub: (C ? C.note : 'Σημείωση'), color: 'var(--accent)' })),
   ].filter(x => x.date).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 20)
   return (
-    <Modal open onClose={onClose} title="Ιστορικό συνεργασίας" subtitle={contact.full_name} icon={<History size={17} />} size="md">
+    <Modal open onClose={onClose} title={C ? C.workHistory : 'Ιστορικό συνεργασίας'} subtitle={contact.full_name} icon={<History size={17} />} size="md">
       {loading ? (
         <div><SkeletonKPIs n={3} />{[0, 1, 2].map(i => <Skeleton key={i} h={48} r={10} style={{ marginBottom: 12 }} />)}</div>
       ) : (
         <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 10 }}>
-            {[{ label: 'Συνολικές δαπάνες', value: totalExpenses > 0 ? fe(totalExpenses) : fe(0), color: 'var(--text-primary)' },
-              { label: 'Παραστατικά με το ΑΦΜ του', value: docs.length > 0 ? `${docs.length}${docsTotal > 0 ? ' · ' + fe(docsTotal) : ''}` : (afm.length === 9 ? '0' : ABSENT_SHORT), color: 'var(--text-primary)' },
-              { label: 'Σημειώσεις', value: notesLog.length > 0 ? `${notesLog.length}` : '0', color: 'var(--text-primary)' }].map(s => (
+            {[{ label: (C ? C.totalExpenses : 'Συνολικές δαπάνες'), value: totalExpenses > 0 ? fe(totalExpenses) : fe(0), color: 'var(--text-primary)' },
+              { label: (C ? C.documentsWithTheirAfm : 'Παραστατικά με το ΑΦΜ του'), value: docs.length > 0 ? `${docs.length}${docsTotal > 0 ? ' · ' + fe(docsTotal) : ''}` : (afm.length === 9 ? '0' : (C ? C.pending : ABSENT_SHORT)), color: 'var(--text-primary)' },
+              { label: (C ? C.notes2 : 'Σημειώσεις'), value: notesLog.length > 0 ? `${notesLog.length}` : '0', color: 'var(--text-primary)' }].map(s => (
               <div key={s.label} style={{ background: 'var(--bg-surface)', borderRadius: T.radius.inner, padding: '14px', border: '1px solid var(--border-subtle)' }}>
                 <div style={{ fontSize: 20, fontWeight: 700, color: s.color, fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', marginBottom: 4 }}>{s.value}</div>
                 <div style={{ fontWeight: 600, fontSize: 'var(--fs-base)', lineHeight: 1.3, color: 'var(--text-secondary)' }}>{s.label}</div>
@@ -172,11 +176,9 @@ export function HistoryModal({ contact, propertyId, onClose }: { contact: Contac
             ))}
           </div>
           {afm.length !== 9 && (
-            <div style={{ padding: '11px 14px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-              Χωρίς ΑΦΜ, τα παραστατικά αυτού του παρόχου δεν συνδέονται με την επαφή: το ταίριασμα γίνεται με το όνομα και αστοχεί. Συμπλήρωσέ το μία φορά στην επεξεργασία της επαφής.
-            </div>
+            <div style={{ padding: '11px 14px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', lineHeight: 1.55 }}>{C ? C.withoutAnAfmThis : 'Χωρίς ΑΦΜ, τα παραστατικά αυτού του παρόχου δεν συνδέονται με την επαφή: το ταίριασμα γίνεται με το όνομα και αστοχεί. Συμπλήρωσέ το μία φορά στην επεξεργασία της επαφής.'}</div>
           )}
-          {timeline.length === 0 ? <EmptyState icon={<History size={20} />} title="Καμία κίνηση ακόμη" hint="Δαπάνες, παραστατικά με το ΑΦΜ του και σημειώσεις εμφανίζονται εδώ χρονολογικά." /> : (
+          {timeline.length === 0 ? <EmptyState icon={<History size={20} />} title={C ? C.noActivityYet : 'Καμία κίνηση ακόμη'} hint={C ? C.expensesDocumentsWithTheir : 'Δαπάνες, παραστατικά με το ΑΦΜ του και σημειώσεις εμφανίζονται εδώ χρονολογικά.'} /> : (
             <div style={{ position: 'relative' }}>
               <div style={{ position: 'absolute', left: 15, top: 0, bottom: 0, width: 1, background: 'var(--border-subtle)' }} />
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -200,6 +202,9 @@ export function HistoryModal({ contact, propertyId, onClose }: { contact: Contac
 
 // ─── Quick Modals ─────────────────────────────────────────────────────────────
 export function QuickExpenseModal({ contact, propertyId, userId, onClose, onSaved }: { contact: Contact; propertyId: string; userId: string; onClose: () => void; onSaved: () => void }) {
+  const C = useAppEn('contacts');
+  const ER = useAppEn('errors');
+  const onFail = (msg?: string) => (msg && ER ? (e: unknown) => ER.failed(msg, e) : undefined);
   const [amount, setAmount] = useState(''); const [description, setDescription] = useState(contact.full_name); const [saving, setSaving] = useState(false)
   // ΦΡΟΥΡΑ ΚΛΕΙΣΙΜΑΤΟΣ. Το χειρόγραφο παράθυρο ΔΕΝ έκλεινε ούτε με Escape ούτε
   // με κλικ στο φόντο — το Modal δίνει και τα δύο. Χωρίς φρουρά, ένα Escape στη
@@ -208,44 +213,47 @@ export function QuickExpenseModal({ contact, propertyId, userId, onClose, onSave
   const save = async () => {
     if (!amount) return
     setSaving(true)
-    const ok = await saved('Η δαπάνη δεν αποθηκεύτηκε', expenseStore.insert(supabase, [expenseStore.row({ propertyId, userId }, { contact_id: contact.id, amount: parseFloat(amount), description, date: athensToday(), category: 'Αμοιβές Συνεργατών' })]))
+    const ok = await saved('Η δαπάνη δεν αποθηκεύτηκε', expenseStore.insert(supabase, [expenseStore.row({ propertyId, userId }, { contact_id: contact.id, amount: parseFloat(amount), description, date: athensToday(), category: 'Αμοιβές Συνεργατών' })]), onFail(C?.theExpenseWasnT))
     setSaving(false)
     if (!ok) return
     onSaved(); onClose()
   }
   return (
-    <Modal open onClose={close} title="Νέα δαπάνη" subtitle={contact.full_name} icon={<Receipt size={17} />} size="sm"
+    <Modal open onClose={close} title={C ? C.newExpense : 'Νέα δαπάνη'} subtitle={contact.full_name} icon={<Receipt size={17} />} size="sm"
       footer={<>
-        <Btn onClick={close} disabled={saving}>Ακύρωση</Btn>
-        <Btn variant="primary" onClick={save} disabled={saving || !amount}>{saving ? 'Αποθήκευση…' : 'Αποθήκευση δαπάνης'}</Btn>
+        <Btn onClick={close} disabled={saving}>{C ? C.cancel2 : 'Ακύρωση'}</Btn>
+        <Btn variant="primary" onClick={save} disabled={saving || !amount}>{saving ? (C ? C.saving2 : 'Αποθήκευση…') : (C ? C.saveExpense : 'Αποθήκευση δαπάνης')}</Btn>
       </>}>
-      <div><FL>Ποσό (€)</FL><Inp value={amount} onChange={setAmount} placeholder="Παράδειγμα: 150" type="number" min={0} /></div>
-      <div><FL>Περιγραφή</FL><Dictation value={description} onChange={setDescription}><Inp value={description} onChange={setDescription} placeholder="Περιγραφή εργασίας" /></Dictation></div>
+      <div><FL>{C ? C.amount : 'Ποσό (€)'}</FL><Inp value={amount} onChange={setAmount} placeholder={C ? C.example150 : 'Παράδειγμα: 150'} type="number" min={0} /></div>
+      <div><FL>{C ? C.description : 'Περιγραφή'}</FL><Dictation value={description} onChange={setDescription}><Inp value={description} onChange={setDescription} placeholder={C ? C.descriptionOfTheWork : 'Περιγραφή εργασίας'} /></Dictation></div>
     </Modal>
   )
 }
 export function QuickCalendarModal({ contact, propertyId, userId, onClose, onSaved }: { contact: Contact; propertyId: string; userId: string; onClose: () => void; onSaved: (date: string) => void }) {
+  const C = useAppEn('contacts');
+  const ER = useAppEn('errors');
+  const onFail = (msg?: string) => (msg && ER ? (e: unknown) => ER.failed(msg, e) : undefined);
   const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1)
-  const [title, setTitle] = useState('Ραντεβού με ' + contact.full_name); const [date, setDate] = useState(isoDate(tomorrow)); const [saving, setSaving] = useState(false)
+  const [title, setTitle] = useState(C ? C.appointmentWith(contact.full_name) : 'Ραντεβού με ' + contact.full_name); const [date, setDate] = useState(isoDate(tomorrow)); const [saving, setSaving] = useState(false)
   // Ίδια φρουρά με τη «Νέα δαπάνη»: Escape και κλικ στο φόντο δεν κλείνουν όσο
   // η καταχώρηση είναι στον αέρα.
   const close = () => { if (!saving) onClose() }
   const save = async () => {
     if (!title || !date) return
     setSaving(true)
-    const ok = await saved('Το ραντεβού δεν αποθηκεύτηκε', calendar.insert(supabase, [calendar.row({ propertyId, userId }, 'manual', { title, event_date: date, category: 'tenant' })]))
+    const ok = await saved('Το ραντεβού δεν αποθηκεύτηκε', calendar.insert(supabase, [calendar.row({ propertyId, userId }, 'manual', { title, event_date: date, category: 'tenant' })]), onFail(C?.theAppointmentWasnT2))
     setSaving(false)
     if (!ok) return
     onSaved(date); onClose()
   }
   return (
-    <Modal open onClose={close} title="Νέο ραντεβού" subtitle={contact.full_name} icon={<CalendarPlus size={17} />} size="sm"
+    <Modal open onClose={close} title={C ? C.newAppointment : 'Νέο ραντεβού'} subtitle={contact.full_name} icon={<CalendarPlus size={17} />} size="sm"
       footer={<>
-        <Btn onClick={close} disabled={saving}>Ακύρωση</Btn>
-        <Btn variant="primary" onClick={save} disabled={saving}>{saving ? 'Αποθήκευση…' : 'Προσθήκη στο Ημερολόγιο'}</Btn>
+        <Btn onClick={close} disabled={saving}>{C ? C.cancel2 : 'Ακύρωση'}</Btn>
+        <Btn variant="primary" onClick={save} disabled={saving}>{saving ? (C ? C.saving2 : 'Αποθήκευση…') : (C ? C.addToTheCalendar : 'Προσθήκη στο Ημερολόγιο')}</Btn>
       </>}>
-      <div><FL>Τίτλος</FL><Inp value={title} onChange={setTitle} placeholder="Τίτλος ραντεβού" /></div>
-      <div><FL>Ημερομηνία</FL><DatePicker value={date} onChange={v => setDate(v)} /></div>
+      <div><FL>{C ? C.title : 'Τίτλος'}</FL><Inp value={title} onChange={setTitle} placeholder={C ? C.appointmentTitle : 'Τίτλος ραντεβού'} /></div>
+      <div><FL>{C ? C.date : 'Ημερομηνία'}</FL><DatePicker value={date} onChange={v => setDate(v)} /></div>
     </Modal>
   )
 }

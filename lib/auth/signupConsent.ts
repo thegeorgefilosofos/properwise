@@ -9,6 +9,7 @@ import { POLICY_VERSION as CONSENT_VERSION } from '@/lib/legal/identity'
 import { newsDecided, newsFromParam, newsMeta, type NewsChoice } from '@/lib/auth/signupNews'
 import { planFromParam, cycleFromParam } from '@/lib/billing/entitlements'
 import type { PlanId, BillingCycle } from '@/lib/billing/plans'
+import { isSurveyCode, SURVEY_CODE_PARAM } from '@/lib/erevna/code'
 
 /** Η σφραγίδα: πότε και ποια έκδοση Όρων και Πολιτικής. */
 export function consentStamp(now: Date = new Date()) {
@@ -24,6 +25,11 @@ export function signupData(o: {
   cycle?: BillingCycle
   /** Η γλώσσα της σελίδας εγγραφής: από το /en η εφαρμογή ανοίγει στα αγγλικά (lib/i18n/locale.ts). */
   locale?: Locale
+  /**
+   * Ο κωδικός της έρευνας ιδιοκτητών (`?erevna=`). Τον εξαργυρώνει και τον
+   * σβήνει από το προφίλ η βάση (20261206120000)· εδώ μόνο αν έχει το σχήμα του.
+   */
+  erevna?: string
 }, now: Date = new Date()): Record<string, unknown> {
   return {
     ...(o.firm ?? {}),
@@ -32,6 +38,7 @@ export function signupData(o: {
     ...(o.refCode ? { referred_by: o.refCode } : {}),
     ...(o.plan ? { chosen_plan: o.plan, chosen_cycle: o.cycle } : {}),
     ...(o.locale === 'en' ? { [LOCALE_META_KEY]: 'en' } : {}),
+    ...(isSurveyCode(o.erevna) ? { [SURVEY_CODE_PARAM]: o.erevna } : {}),
   }
 }
 
@@ -50,5 +57,7 @@ export function oauthPatch(meta: Record<string, unknown>, q: URLSearchParams, ne
   const r = q.get('ref'); if (r && !meta.referred_by) patch.referred_by = r
   const p = planFromParam(q.get('plan'))
   if (p && !meta.chosen_plan) { patch.chosen_plan = p; patch.chosen_cycle = cycleFromParam(q.get('cycle')) }
+  // Ο κωδικός της έρευνας: η βάση τον εξαργυρώνει μόνο σε λογαριασμό μίας ημέρας.
+  const e = q.get(SURVEY_CODE_PARAM); if (isSurveyCode(e)) patch[SURVEY_CODE_PARAM] = e
   return patch
 }

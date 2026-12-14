@@ -950,6 +950,8 @@ export interface InsuranceSwitchFinding {
   savingsMonthly: number;
   bestLabel: string;
   basedOn: string;
+  /** Το ίδιο χωρίς λέξεις, για την αγγλική εφαρμογή (ExpenseSwitchAlert). */
+  basis?: { kind: 'insurance'; sqm: number; priceSource: string | null; priceDate: string | null };
 }
 
 export function insuranceSwitchFinding(
@@ -1000,6 +1002,7 @@ export function insuranceSwitchFinding(
     current, best: cheaper.monthlyEstimate, savingsMonthly: savings,
     bestLabel: `${cheaper.companyLabel} ${cheaper.planLabel}`,
     basedOn: `${sqm} τ.μ., ίδιες ή καλύτερες καλύψεις· ${priceBasis}· εκτίμηση, όχι προσφορά`,
+    basis: { kind: 'insurance', sqm, priceSource: cheaper.priceFact?.source ?? null, priceDate: cheaper.priceFact ? asOfDate(cheaper.priceFact.checkedAt) : null },
   };
 }
 

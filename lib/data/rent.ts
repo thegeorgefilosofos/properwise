@@ -27,6 +27,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { RentPaymentsRow } from '@/lib/supabase/tables';
+import type { DbError } from '@/lib/supabase/writeResult';
 // ΤΑ `rows`/`row` ΠΑΙΡΝΟΥΝ ΨΕΥΔΩΝΥΜΟ: το αρχείο έχει ήδη παραμέτρους με αυτά τα
 // ονόματα (`collectedIn(rows, …)`, `upsertPeriod(db, row, …)`).
 import { athensToday } from '@/lib/core/time';
@@ -244,6 +245,17 @@ export function paidFields(dueDate: string | null | undefined, paidDate: string,
 
 /** Και οι τέσσερις πίσω στο απλήρωτο. Καμία δεν επιβιώνει της ακύρωσης. */
 export const unpaidFields = () => ({ paid: false, paid_date: null, method: null, days_late: null });
+
+/**
+ * Μία δόση, ΜΟΝΟ αν ανήκει στον χρήστη. Για την επιβεβαίωση ενέργειας της
+ * Νόας (app/api/noa/confirm): πρώτα ποιανού είναι, μετά η εγγραφή.
+ */
+export async function oneOfUser<T = Partial<RentPaymentsRow>>(
+  db: Db, userId: string, id: string, columns: string,
+): Promise<{ row: T | null; error: DbError | null }> {
+  const { data, error } = await db.from(TABLE).select(columns).eq('id', id).eq('user_id', userId).maybeSingle();
+  return { row: (data as T | null) ?? null, error: error as DbError | null };
+}
 
 /** Είσπραξη, με ό,τι τη συνοδεύει (παραστατικό, έγγραφο). */
 export function markPaid(

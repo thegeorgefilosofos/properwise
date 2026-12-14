@@ -72,7 +72,7 @@ export interface DocTypeMeta {
 }
 
 export const DOC_TYPES: DocTypeMeta[] = [
-  { id: 'bill',       label: 'Λογαριασμός',          hint: 'Ρεύμα, νερό, αέριο, internet, κοινόχρηστα, υπηρεσίες' },
+  { id: 'bill',       label: 'Λογαριασμός',          hint: 'Ρεύμα, νερό, αέριο, ίντερνετ, κοινόχρηστα, υπηρεσίες' },
   { id: 'payment',    label: 'Απόδειξη πληρωμής',     hint: 'Βεβαίωση/απόδειξη ότι πληρώθηκε κάτι' },
   { id: 'lease',      label: 'Μισθωτήριο',            hint: 'Συμφωνητικό ενοικίασης · ενοίκιο, διάρκεια, εγγύηση' },
   { id: 'deed',       label: 'Τίτλος / Συμβόλαιο',    hint: 'Τίτλος ιδιοκτησίας ή συμβόλαιο αγοράς' },
@@ -171,7 +171,7 @@ const SHELF_LABEL: Record<ArchiveCategory, string> = {
   'Λογαριασμός Ρεύματος': 'Ρεύμα',
   'Λογαριασμός Φυσικού Αερίου': 'Φυσικό αέριο',
   'Λογαριασμός Νερού': 'Νερό',
-  'Τηλέφωνο / Internet': 'Τηλέφωνο και internet',
+  'Τηλέφωνο / Internet': 'Τηλέφωνο και ίντερνετ',
   'Κοινόχρηστα': 'Κοινόχρηστα',
   'Απεντόμωση / Μυοκτονία': 'Απεντόμωση και μυοκτονία',
   'Τιμολόγιο Καθαρισμού': 'Καθαρισμός',
@@ -230,7 +230,7 @@ const BILL_ARCHIVE_CATEGORY: Record<string, ArchiveCategory> = {
 // Δαπάνες)· εδώ μόνο η ετικέτα που διαβάζει ο χρήστης. Ζούσαν ως CATEGORY_LABELS
 // μέσα στην οθόνη σάρωσης, χωρίς ομάδες και με δεύτερη ορθογραφία.
 const BILL_CATEGORY_LABEL: Record<string, string> = {
-  electricity: 'Ρεύμα', water: 'Νερό', gas: 'Φυσικό αέριο', internet: 'Internet και τηλεφωνία',
+  electricity: 'Ρεύμα', water: 'Νερό', gas: 'Φυσικό αέριο', internet: 'Ίντερνετ και τηλεφωνία',
   streaming: 'Streaming και συνδρομές', insurance: 'Ασφάλεια', taxes: 'ΕΝΦΙΑ και φόροι',
   municipal: 'Δημοτικά τέλη', security: 'Συναγερμός', common: 'Κοινόχρηστα',
   maintenance: 'Γενική συντήρηση', elevator: 'Συντήρηση ανελκυστήρα', pool: 'Καθαρισμός πισίνας',
@@ -305,7 +305,7 @@ const H_OTHER = 'Άλλα';
 const TAX_SHELF: ArchiveCategory = 'ΕΝΦΙΑ / Φορολογικά';
 
 export const DOC_KINDS: DocKind[] = [
-  { value: 'bill', label: 'Λογαριασμός ή τιμολόγιο', short: 'Λογαριασμός', description: 'Ρεύμα, νερό, αέριο, internet, κοινόχρηστα, συντήρηση', header: H_BILLS, doc_type: 'bill', shelf: null, amountKey: 'amount' },
+  { value: 'bill', label: 'Λογαριασμός ή τιμολόγιο', short: 'Λογαριασμός', description: 'Ρεύμα, νερό, αέριο, ίντερνετ, κοινόχρηστα, συντήρηση', header: H_BILLS, doc_type: 'bill', shelf: null, amountKey: 'amount' },
   { value: 'payment', label: 'Απόδειξη πληρωμής', short: 'Απόδειξη πληρωμής', description: 'Εξόφληση λογαριασμού ή δαπάνης', header: H_BILLS, doc_type: 'payment', shelf: null, amountKey: 'amount' },
   { value: 'lease', label: 'Μισθωτήριο', short: 'Μισθωτήριο', description: 'Συμφωνητικό μίσθωσης', header: H_LEASE, doc_type: 'lease', shelf: 'Μισθωτήριο / Συμβόλαιο', amountKey: 'monthly_rent' },
   { value: 'rent_in', label: 'Είσπραξη ενοικίου', short: 'Είσπραξη ενοικίου', description: 'Κατάθεση ή απόδειξη από τον ενοικιαστή', header: H_LEASE, doc_type: 'payment', subtype: 'rent_in', shelf: 'Είσπραξη ενοικίου', amountKey: 'amount' },

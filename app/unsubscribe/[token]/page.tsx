@@ -15,6 +15,11 @@ import { useLoad } from '@/app/hooks/useLoad';
 import { IDENTITY } from '@/lib/legal/identity';
 import { useToolDict } from '@/lib/i18n/toolEn';
 import LangSwitcher from '@/app/LangSwitcher';
+import { unsubscribeScope } from '@/lib/digest/weeklyUnsubscribe';
+
+// Οι δύο αποτυχίες, κοινές στην απεγγραφή και στη διακοπή της σύνοψης.
+const FAILED = 'Η απεγγραφή δεν ολοκληρώθηκε. Δοκίμασε ξανά σε λίγο ή γράψε μας και θα τη διαγράψουμε εμείς.';
+const EXPIRED = 'Ο σύνδεσμος δεν είναι πλέον έγκυρος. Χρησιμοποίησε τον σύνδεσμο του τελευταίου email ή τον «Λογαριασμό».';
 
 export default function Unsubscribe() {
   const token = String(useParams()?.token || '');
@@ -30,6 +35,11 @@ export default function Unsubscribe() {
   const [done, setDone] = useState('');
   // Η αποτυχία λέγεται με λόγια, στην ίδια θέση που θα λεγόταν η επιτυχία.
   const [failed, setFailed] = useState('');
+  // Ο σύνδεσμος της εβδομαδιαίας σύνοψης (`?only=weekly`) δείχνει πρώτα το
+  // δικό της κουμπί. Διαβάζεται στη φόρτωση, όχι στην απόδοση: ο διακομιστής
+  // δεν ξέρει το ερώτημα της σελίδας-πελάτη.
+  const [weekly, setWeekly] = useState(false);
+  const [weeklyStopped, setWeeklyStopped] = useState(false);
 
   // ═══ Η ΦΟΡΤΩΣΗ ΕΛΕΓΕ «ΑΚΥΡΟΣ ΣΥΝΔΕΣΜΟΣ» ΓΙΑ ΠΕΣΜΕΝΟ ΔΙΚΤΥΟ ══════════════════
   // `if (error || !row) { setState('notfound') }`: μία κατάσταση για δύο εντελώς
@@ -53,6 +63,7 @@ export default function Unsubscribe() {
     const row = Array.isArray(data) ? data[0] : data;
     if (error) { setState('error'); return; }
     if (!row) { setState('notfound'); return; }
+    setWeekly(unsubscribeScope(window.location.search) === 'weekly');
     setProduct(row.product_news); setMarket(row.market_news); setState('ok');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
@@ -80,17 +91,39 @@ export default function Unsubscribe() {
     const { data, error } = await supabase.rpc('unsubscribe_email', { p_token: token, p_kind: kind });
     setBusy(false);
     if (error) {
-      setFailed(E ? E.failed : 'Η απεγγραφή δεν ολοκληρώθηκε. Δοκίμασε ξανά σε λίγο, ή στείλε μας μήνυμα και θα τη διαγράψουμε εμείς.');
+      setFailed(E ? E.failed : FAILED);
       return;
     }
     if (!data) {
-      setFailed(E ? E.expired : 'Ο σύνδεσμος δεν είναι πλέον έγκυρος. Χρησιμοποίησε τον σύνδεσμο του τελευταίου email ή τον «Λογαριασμό» μέσα στην εφαρμογή.');
+      setFailed(E ? E.expired : EXPIRED);
       return;
     }
     if (kind === 'product' || kind === 'all') setProduct(false);
     if (kind === 'market' || kind === 'all') setMarket(false);
     setDone(E ? (kind === 'all' ? E.doneAll : kind === 'product' ? E.doneProduct : E.doneMarket) : kind === 'all' ? 'Απεγγράφηκες από όλα τα ενημερωτικά email.'
       : kind === 'product' ? 'Απεγγράφηκες από τα προϊοντικά νέα.' : 'Απεγγράφηκες από τα δεδομένα αγοράς.');
+  };
+
+  // ── ΜΟΝΟ Η ΕΒΔΟΜΑΔΙΑΙΑ ΣΥΝΟΨΗ ─────────────────────────────────────────────
+  // Η ίδια διαδρομή με το κουμπί του Gmail (one-click, `?only=weekly`): ένας
+  // δρόμος για την ίδια πράξη. Οι τρεις απαντήσεις της χωρίζονται όπως και
+  // παραπάνω: 200 έγινε, 404 έληξε, οτιδήποτε άλλο δεν ολοκληρώθηκε.
+  const stopWeekly = async () => {
+    setBusy(true); setFailed('');
+    let status = 0;
+    try {
+      const res = await fetch(`/unsubscribe/${encodeURIComponent(token)}/one-click?only=weekly`, { method: 'POST' });
+      status = res.status;
+    } catch { status = 0; }
+    setBusy(false);
+    if (status === 200) {
+      setWeeklyStopped(true);
+      setDone(E ? E.weeklyDone : 'Απεγγράφηκες από την εβδομαδιαία σύνοψη.');
+      return;
+    }
+    setFailed(status === 404
+      ? (E ? E.expired : EXPIRED)
+      : (E ? E.failed : FAILED));
   };
 
   const wrap: React.CSSProperties = { minHeight: '100vh', background: 'var(--bg-base)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, fontFamily: T.font.sans, color: 'var(--text-primary)' };
@@ -110,14 +143,14 @@ export default function Unsubscribe() {
         </div>
 
         {state === 'loading' && <div style={{ padding: '34px 0', textAlign: 'center', color: 'var(--text-secondary)', fontSize: 13 }}>{L ? L.loading : 'Φόρτωση…'}</div>}
-        {state === 'notfound' && <p style={{ paddingTop: T.sp.xl, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6 }}>{E ? E.notFound : 'Ο σύνδεσμος δεν είναι έγκυρος ή έχει λήξει. Τις προτιμήσεις σου τις αλλάζεις από τον «Λογαριασμό» μέσα στην εφαρμογή.'}</p>}
+        {state === 'notfound' && <p style={{ paddingTop: T.sp.xl, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6 }}>{E ? E.notFound : 'Ο σύνδεσμος δεν είναι έγκυρος ή έχει λήξει. Τις προτιμήσεις σου τις αλλάζεις στον «Λογαριασμό».'}</p>}
         {/* Ο σύνδεσμος δεν κρίθηκε: δεν πήραμε απάντηση. Το λέμε με αυτά τα
             λόγια και δίνουμε το κουμπί, γιατί η μόνη σωστή ενέργεια είναι να
             ξαναρωτήσεις — όχι να φύγεις νομίζοντας ότι έχασες το δικαίωμά σου. */}
         {state === 'error' && (
           <div style={{ paddingTop: T.sp.xl }}>
             <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6, margin: 0 }}>
-              {E ? E.error : 'Δεν καταφέραμε να διαβάσουμε τις προτιμήσεις σου. Ο σύνδεσμος δεν ελέγχθηκε, οπότε μπορεί κάλλιστα να είναι έγκυρος.'}
+              {E ? E.error : 'Δεν καταφέραμε να διαβάσουμε τις προτιμήσεις σου. Ο σύνδεσμος δεν ελέγχθηκε, οπότε μπορεί να είναι έγκυρος.'}
             </p>
             <div style={{ marginTop: 16 }}><Btn onClick={retry}>{L ? L.retry : 'Δοκίμασε ξανά'}</Btn></div>
             {/* Η ΑΠΕΓΓΡΑΦΗ ΔΕΝ ΕΞΑΡΤΑΤΑΙ ΑΠΟ ΤΟ ΔΙΚΤΥΟ ΜΑΣ. Αν ούτε η δεύτερη
@@ -137,6 +170,7 @@ export default function Unsubscribe() {
               : <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: 16 }}>{E ? E.choose : 'Διάλεξε από τι θέλεις να απεγγραφείς. Τα λειτουργικά email (υπενθυμίσεις, καταστάσεις) δεν επηρεάζονται.'}</p>}
             <div style={{ display: 'grid', gap: 10 }}>
               {/* `field` γιατί η στοίβα είναι πλήρους πλάτους, όπως ήταν και το τοπικό btn(). */}
+              {weekly && !weeklyStopped && <Btn field variant="secondary" disabled={busy} onClick={stopWeekly}>{E ? E.weekly : 'Απεγγραφή από τη σύνοψη'}</Btn>}
               {product && <Btn field variant="secondary" disabled={busy} onClick={() => unsubscribe('product')}>{E ? E.product : 'Απεγγραφή από προϊοντικά νέα'}</Btn>}
               {market && <Btn field variant="secondary" disabled={busy} onClick={() => unsubscribe('market')}>{E ? E.market : 'Απεγγραφή από δεδομένα αγοράς'}</Btn>}
               {(product || market) && <Btn field variant="primary" disabled={busy} onClick={() => unsubscribe('all')}>{E ? E.all : 'Απεγγραφή από όλα'}</Btn>}

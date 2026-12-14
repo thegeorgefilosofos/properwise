@@ -20,7 +20,7 @@
 // Το email ζει δίπλα, στο launchEmail.ts, σε δύο γλώσσες: σε αυτήν του λογαριασμού στη λίστα.
 import { launchEmail } from './launchEmail.ts'
 import { msgLangReader } from '../_shared/msgLang.ts'
-import { createClient } from 'npm:@supabase/supabase-js@2.119.2'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { APP_URL as SITE } from '../_shared/site.ts'
 import { timingSafeEqual } from '../_shared/auth.ts'
 import { senderFrom, REPLY_TO } from '../_shared/sender.mjs'

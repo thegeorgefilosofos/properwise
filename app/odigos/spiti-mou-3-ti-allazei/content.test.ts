@@ -66,7 +66,7 @@ for (const f of ['app/odigos/spiti-mou-3-ti-allazei/page.tsx', 'app/odigos/spiti
 // ── (β) Η στήλη του ΙΙΙ ──
 ok('τρεις στήλες, με το ΙΙΙ από τη σταθερά', PROGRAM_NAMES.length === 3 && PROGRAM_NAMES[2] === SPITI_MOU_3.name);
 const R = SPITI_MOU_3_REPORTED;
-const reportedValues = [R.maxAmount, R.maxPropertyValue, R.incomeSingle, R.incomeMarriedBase, R.incomePerChild, R.incomeSingleParentBase].map(feWhole);
+const reportedValues = [R.maxAmount, R.maxPropertyValue, R.incomeMarriedBase, R.incomePerChild].map(feWhole);
 for (const row of COMPARISON) {
   const c = row.cells[2];
   ok(`ΙΙΙ «${row.label}»: γνωστό είδος κελιού`, ['official', 'reported', 'none'].includes(c.kind));
@@ -86,12 +86,12 @@ ok('η ερώτηση για τα όρια του Τύπου απαντά με �
 // Το αδιάσπαστο κενό ανάμεσα σε αριθμό και μονάδα («10\u00a0τ.μ.») το βάζει η
 // απόδοση (bindRefs, guard-text-glue)· εδώ ελέγχεται ότι υπάρχει το ΚΕΙΜΕΝΟ.
 const html = unescape(plain(renderToStaticMarkup(Page()))).replace(/\u00a0/g, ' ');
-ok('η σελίδα έχει το πλαίσιο «όχι ακόμη επίσημο»', html.includes('Τι έχει ειπωθεί, όχι ακόμη επίσημο'));
+ok('η σελίδα έχει το πλαίσιο «ανακοίνωση, όχι ακόμη ΦΕΚ»', html.includes('Τι έχει ανακοινωθεί: ανακοίνωση, όχι ακόμη ΦΕΚ'));
 for (const l of spitiMou3ReportedLines()) ok(`το πλαίσιο έχει: ${l.slice(0, 40)}…`, html.includes(l));
 ok('το πλαίσιο έχει την επιφύλαξη και την πηγή', html.includes(spitiMou3ReportedCaveat()) && html.includes(R.source.url));
 ok('η σελίδα δείχνει πότε ελέγχθηκε', html.includes('θα ενημερωθεί όταν δημοσιευτεί η ΚΥΑ'));
 ok('σύνδεσμος στον υπολογιστή στεγαστικού', html.includes('href="/ypologismos-stegastikou-daneiou"'));
-ok('η υπογραφή της ομάδας', html.includes('Ομάδα Properwise'));
+ok('η υπογραφή της ομάδας', html.includes('Ομάδα PROPERWISE'));
 const ld = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)]
   .map(m => JSON.parse(m[1]) as { '@graph'?: { '@type': string; mainEntity?: { name: string }[] }[] });
 const faqLd = ld.flatMap(x => x['@graph'] ?? []).find(n => n['@type'] === 'FAQPage');

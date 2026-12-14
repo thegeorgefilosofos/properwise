@@ -32,6 +32,7 @@ import { athensToday } from '@/lib/core/time';
 import type { BillsRow } from '@/lib/supabase/tables';
 import { useLoad } from '@/app/hooks/useLoad';
 import { roundHalfUp } from '@/lib/core/money';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 interface Property {
   id: string; name: string; prop_type: string | null; address: string | null;
@@ -131,6 +132,8 @@ const greekList = (parts: readonly string[]): string =>
   : `${parts.slice(0, -1).join(', ')} και ${parts[parts.length - 1]}`;
 
 export default function TabComparison({ properties, userId, onNavigate, profileType }: Props) {
+  const RO = useAppEn('returns');
+  const SH = useAppEn('shell');
   const supabase = createClient();
   // Ο ΔΕΙΚΤΗΣ ΦΟΡΤΩΣΗΣ ΒΓΑΙΝΕΙ ΑΠΟ ΤΟ ΠΟΙΩΝ ΑΚΙΝΗΤΩΝ ΕΙΝΑΙ ΤΑ ΣΥΓΚΕΝΤΡΩΤΙΚΑ.
   // Ηταν `setLoading(true)` στην πρώτη γραμμή της φόρτωσης, δηλαδή σύγχρονη
@@ -340,12 +343,12 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
             τυλιγμένη σε κάρτα: ένα περίγραμμα γύρω από την απουσία της δίνει σώμα
             που δεν έχει και οι σαράντα τρεις από τις σαράντα πέντε άλλες της
             εφαρμογής δεν το κάνουν. */}
-        <PageTitle title="Σύγκριση ακινήτων" />
+        <PageTitle title={RO ? RO.propertyComparison : 'Σύγκριση ακινήτων'} />
         <EmptyState icon={<Building2 size={20} />}
-            title={single ? 'Χρειάζονται τουλάχιστον δύο ακίνητα' : 'Κανένα ζευγάρι ακινήτων ίδιου τύπου'}
+            title={single ? (RO ? RO.atLeastTwoProperties : 'Χρειάζονται τουλάχιστον δύο ακίνητα') : (RO ? RO.noPairOfProperties : 'Κανένα ζευγάρι ακινήτων ίδιου τύπου')}
             hint={single
-              ? 'Πρόσθεσε ένα δεύτερο ακίνητο για να τα δεις δίπλα-δίπλα.'
-              : 'Συγκρίνονται μόνο ακίνητα ίδιου τύπου: ένα διαμέρισμα κι ένα κατάστημα δεν έχουν κοινή αγορά. Συμπλήρωσε τον τύπο σε κάθε ακίνητο ή πρόσθεσε ένα δεύτερο ίδιου τύπου.'} />
+              ? (RO ? RO.addASecondProperty : 'Πρόσθεσε ένα δεύτερο ακίνητο για να τα δεις δίπλα-δίπλα.')
+              : (RO ? RO.onlyPropertiesOfThe : 'Συγκρίνονται μόνο ακίνητα ίδιου τύπου: ένα διαμέρισμα κι ένα κατάστημα δεν έχουν κοινή αγορά. Συμπλήρωσε τον τύπο σε κάθε ακίνητο ή πρόσθεσε ένα δεύτερο ίδιου τύπου.')} />
         </div>
     );
   }
@@ -442,29 +445,29 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
      * λανθασμένα συμπεράσματα.
      */
     perSize?: true }[] = [
-    { label: 'Μηνιαίο ενοίκιο', get: r => r.rent, fmt: n => fe(n), dir: 'high',
-      tip: 'Από το μισθωτήριο· αν δεν υπάρχει, ο στόχος ενοικίου του ακινήτου.' },
-    { label: 'Μεικτή απόδοση', get: r => r.grossYield, fmt: n => fp(n), dir: 'high',
-      tip: 'Ετήσιο ενοίκιο ÷ αξία ακινήτου. Χρησιμοποιείται η εμπορική αξία· αν λείπει, η αντικειμενική (Ε9)· ίδιος κανόνας με την Επισκόπηση.' },
-    { label: 'Δαπάνες έτους', get: r => r.expensesYTD, fmt: n => fe(n), dir: 'none',
-      tip: 'Κάθε ευρώ μία φορά: ο πληρωμένος λογαριασμός και η δαπάνη του είναι το ίδιο γεγονός. Ίδιος υπολογισμός με τις Δαπάνες και τον Προϋπολογισμό.' },
-    { label: 'Πάγια ανά μήνα', get: r => r.recurringMonthly, fmt: n => fe(n), dir: 'none',
-      tip: 'Ο μέσος μήνας σε επαναλαμβανόμενες δαπάνες, από ό,τι όντως καταχωρήθηκε φέτος. Είναι υποσύνολο των δαπανών του έτους, γι\u2019 αυτό δεν αφαιρείται ξεχωριστά.' },
+    { label: (RO ? RO.monthlyRent2 : 'Μηνιαίο ενοίκιο'), get: r => r.rent, fmt: n => fe(n), dir: 'high',
+      tip: (RO ? RO.fromTheLeaseIf : 'Από το μισθωτήριο· αν δεν υπάρχει, ο στόχος ενοικίου του ακινήτου.') },
+    { label: (RO ? RO.grossYield2 : 'Μεικτή απόδοση'), get: r => r.grossYield, fmt: n => fp(n), dir: 'high',
+      tip: (RO ? RO.annualRentPropertyValue : 'Ετήσιο ενοίκιο ÷ αξία ακινήτου. Χρησιμοποιείται η εμπορική αξία· αν λείπει, η αντικειμενική (Ε9)· ίδιος κανόνας με την Επισκόπηση.') },
+    { label: (RO ? RO.expensesThisYear : 'Δαπάνες έτους'), get: r => r.expensesYTD, fmt: n => fe(n), dir: 'none',
+      tip: (RO ? RO.everyEuroOnceThe : 'Κάθε ευρώ μία φορά: ο πληρωμένος λογαριασμός και η δαπάνη του είναι το ίδιο γεγονός. Ίδιος υπολογισμός με τις Δαπάνες και τον Προϋπολογισμό.') },
+    { label: (RO ? RO.fixedCostsPerMonth : 'Πάγια ανά μήνα'), get: r => r.recurringMonthly, fmt: n => fe(n), dir: 'none',
+      tip: (RO ? RO.theAverageMonthOf : 'Ο μέσος μήνας σε επαναλαμβανόμενες δαπάνες, από ό,τι όντως καταχωρήθηκε φέτος. Είναι υποσύνολο των δαπανών του έτους, γι\u2019 αυτό δεν αφαιρείται ξεχωριστά.') },
     // Η ΔΟΣΗ ΦΑΙΝΕΤΑΙ ΞΕΧΩΡΙΣΤΑ, ΓΙΑΤΙ ΔΕΝ ΕΙΝΑΙ ΔΑΠΑΝΗ ΤΟΥ ΑΚΙΝΗΤΟΥ.
     // Το κεφάλαιο δεν εκπίπτει και δεν είναι κόστος λειτουργίας· είναι
     // αποπληρωμή. Μπαίνει στο «Καθαρό» επειδή φεύγει από το ταμείο, αλλά ο
     // ιδιοκτήτης οφείλει να βλέπει πόσο από το καθαρό το τρώει.
-    { label: 'Δόση δανείου (μήνας)', get: r => r.loanMonthly > 0 ? r.loanMonthly : null, fmt: n => fe(n), dir: 'none',
-      tip: 'Το τοκοχρεολύσιο των ενεργών δανείων του ακινήτου, από ποσό, επιτόκιο και διάρκεια. Ξεπληρωμένο δάνειο δεν μετράει.' },
-    { label: 'Μερίδιο φόρου (έτος)', get: r => r.taxShare, fmt: n => fe(n), dir: 'none',
-      tip: 'Ο φόρος ενοικίων είναι προοδευτικός στο ΣΥΝΟΛΟ των ακινήτων σου (Ε1), όχι ανά ακίνητο. Εδώ φαίνεται το μερίδιο κάθε ακινήτου από τον ένα φόρο.' },
-    { label: 'Καθαρό ανά μήνα (εκτίμηση)', get: r => r.netMonthly, fmt: n => fe(n), dir: 'high',
-      tip: 'Εκτίμηση: ενοίκιο μείον ο μέσος μήνας δαπανών, μείον το μηνιαίο μερίδιο φόρου, μείον η δόση των ενεργών δανείων. Ο μέσος μήνας βγαίνει από το εύρος του ιστορικού, όχι από σταθερό δωδεκάμηνο, γι\u2019 αυτό δεν εμφανίζεται πριν υπάρχουν δύο μήνες δαπανών. Δεν περιλαμβάνει έκτακτα.' },
+    { label: (RO ? RO.loanInstalmentMonth : 'Δόση δανείου (μήνας)'), get: r => r.loanMonthly > 0 ? r.loanMonthly : null, fmt: n => fe(n), dir: 'none',
+      tip: (RO ? RO.theRepaymentOfThe : 'Το τοκοχρεολύσιο των ενεργών δανείων του ακινήτου, από ποσό, επιτόκιο και διάρκεια. Ξεπληρωμένο δάνειο δεν μετράει.') },
+    { label: (RO ? RO.taxShareYear : 'Μερίδιο φόρου (έτος)'), get: r => r.taxShare, fmt: n => fe(n), dir: 'none',
+      tip: (RO ? RO.rentalTaxIsProgressive : 'Ο φόρος ενοικίων είναι προοδευτικός στο ΣΥΝΟΛΟ των ακινήτων σου (Ε1), όχι ανά ακίνητο. Εδώ φαίνεται το μερίδιο κάθε ακινήτου από τον ένα φόρο.') },
+    { label: (RO ? RO.netPerMonthEstimate : 'Καθαρό ανά μήνα (εκτίμηση)'), get: r => r.netMonthly, fmt: n => fe(n), dir: 'high',
+      tip: (RO ? RO.anEstimateRentMinus : 'Εκτίμηση: ενοίκιο μείον ο μέσος μήνας δαπανών, μείον το μηνιαίο μερίδιο φόρου, μείον η δόση των ενεργών δανείων. Ο μέσος μήνας βγαίνει από το εύρος του ιστορικού, όχι από σταθερό δωδεκάμηνο, γι\u2019 αυτό δεν εμφανίζεται πριν υπάρχουν δύο μήνες δαπανών. Δεν περιλαμβάνει έκτακτα.') },
     // ── ΟΙ ΤΡΕΙΣ ΓΡΑΜΜΕΣ ΠΟΥ ΔΕΝ ΕΞΑΡΤΩΝΤΑΙ ΑΠΟ ΜΕΓΕΘΟΣ ───────────────────
-    { label: 'Ενοίκιο ανά τετραγωνικό', perSize: true, get: r => perSqmOf(r.rent, r.sqm), fmt: n => fe(n), dir: 'high',
-      tip: 'Μηνιαίο ενοίκιο διά το εμβαδόν. Η μόνη δίκαιη σύγκριση ανάμεσα σε ακίνητα διαφορετικού μεγέθους: ένα μεγαλύτερο ακίνητο βγάζει περισσότερα ούτως ή άλλως.' },
-    { label: 'Δαπάνες ανά τετραγωνικό', perSize: true, get: r => perSqmOf(r.expensesYTD, r.sqm), fmt: n => fe(n), dir: 'none',
-      tip: 'Δαπάνες έτους διά το εμβαδόν. Δείχνει αν ένα ακίνητο κοστίζει περισσότερο επειδή είναι ακριβό στη συντήρηση ή απλώς επειδή είναι μεγαλύτερο.' },
+    { label: (RO ? RO.rentPerSquareMetre : 'Ενοίκιο ανά τετραγωνικό'), perSize: true, get: r => perSqmOf(r.rent, r.sqm), fmt: n => fe(n), dir: 'high',
+      tip: (RO ? RO.monthlyRentDividedBy : 'Μηνιαίο ενοίκιο διά το εμβαδόν. Η μόνη δίκαιη σύγκριση ανάμεσα σε ακίνητα διαφορετικού μεγέθους: ένα μεγαλύτερο ακίνητο βγάζει περισσότερα ούτως ή άλλως.') },
+    { label: (RO ? RO.expensesPerSquareMetre : 'Δαπάνες ανά τετραγωνικό'), perSize: true, get: r => perSqmOf(r.expensesYTD, r.sqm), fmt: n => fe(n), dir: 'none',
+      tip: (RO ? RO.expensesThisYearDivided : 'Δαπάνες έτους διά το εμβαδόν. Δείχνει αν ένα ακίνητο κοστίζει περισσότερο επειδή είναι ακριβό στη συντήρηση ή απλώς επειδή είναι μεγαλύτερο.') },
     // ══ ΤΟ ΤΡΙΤΟ ΛΑΘΟΣ ΠΟΥ ΣΤΕΦΑΝΩΝΕ ΤΟ ΛΑΘΟΣ ΑΚΙΝΗΤΟ ═══════════════════════
     // Η ίδια ασυμφωνία που περιγράφεται πιο πάνω για το «Καθαρό» έμεινε ΕΔΩ:
     // αριθμητής οι δαπάνες ΤΡΕΧΟΝΤΟΣ έτους, παρονομαστής ενοίκιο επί σταθερό
@@ -479,10 +482,10 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
     // Τώρα συγκρίνονται μήνας με μήνα, από την ΙΔΙΑ περίοδο. Κι όταν δεν
     // υπάρχουν δύο μήνες ιστορικού, ο μέσος μήνας δεν βγαίνει καθόλου, οπότε η
     // γραμμή σωπαίνει αντί να επαινέσει ακίνητο για δαπάνες που δεν μετρήθηκαν.
-    { label: 'Κόστος ανά ευρώ εσόδου', perSize: true,
+    { label: (RO ? RO.costPerEuroOf : 'Κόστος ανά ευρώ εσόδου'), perSize: true,
       get: r => (r.rent == null || r.rent <= 0 || r.expensesMonthly == null ? null : roundHalfUp((r.expensesMonthly / r.rent), 2)),
       fmt: n => fe(n), dir: 'low',
-      tip: 'Πόσα ξοδεύεις για να μπει ένα ευρώ: ο μέσος μήνας δαπανών διά το μηνιαίο ενοίκιο. Δεν εξαρτάται ούτε από μέγεθος ούτε από αξία, άρα συγκρίνει ό,τι δεν συγκρίνουν τα υπόλοιπα. Εδώ το χαμηλότερο ΕΙΝΑΙ καλύτερο, γιατί το κλάσμα προϋποθέτει ότι υπάρχει έσοδο.' },
+      tip: (RO ? RO.howMuchYouSpend : 'Πόσα ξοδεύεις για να μπει ένα ευρώ: ο μέσος μήνας δαπανών διά το μηνιαίο ενοίκιο. Δεν εξαρτάται ούτε από μέγεθος ούτε από αξία, άρα συγκρίνει ό,τι δεν συγκρίνουν τα υπόλοιπα. Εδώ το χαμηλότερο ΕΙΝΑΙ καλύτερο, γιατί το κλάσμα προϋποθέτει ότι υπάρχει έσοδο.') },
   ];
   // ═══ ΓΡΑΜΜΗ ΧΩΡΙΣ ΚΑΝΕΝΑ ΣΤΟΙΧΕΙΟ ΔΕΝ ΕΙΝΑΙ ΓΡΑΜΜΗ ══════════════════════
   // Η «Μεικτή απόδοση» εμφανιζόταν με παύλα ΚΑΙ στις δύο στήλες: μια ολόκληρη
@@ -580,7 +583,7 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
   return (
     <div style={{ fontFamily: T.font.sans, color: 'var(--text-primary)' }}>
       <PageTitle
-        title="Σύγκριση ακινήτων"
+        title={RO ? RO.propertyComparison : 'Σύγκριση ακινήτων'}
         /* Ο ΥΠΟΤΙΤΛΟΣ ΠΕΡΙΕΓΡΑΦΕ ΤΟ ΠΡΟΦΑΝΕΣ. Ελεγε «2 κατοικίες, δίπλα-δίπλα»
            πάνω από πίνακα με δύο στήλες, μία ανά κατοικία, που ο χρήστης τις
            βλέπει. Ούτε ο αριθμός ούτε η διάταξη είναι πληροφορία: και τα δύο
@@ -619,14 +622,14 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
         <Skeleton h={300} r={14} />
       ) : nothingYet ? (
         <EmptyState icon={<Building2 size={20} />}
-          title="Κανένα έσοδο ή δαπάνη ακόμη για φέτος"
+          title={RO ? RO.noIncomeOrExpenses : 'Κανένα έσοδο ή δαπάνη ακόμη για φέτος'}
           hint={commonIncome
-            ? `Η σύγκριση γεμίζει μόλις καταχωρήσεις ${commonIncome.noun} ή δαπάνες.`
-            : 'Η σύγκριση γεμίζει μόλις καταχωρήσεις το πρώτο έσοδο ή την πρώτη δαπάνη.'}
+            ? (RO ? RO.theComparisonFillsIn(RO.income[commonIncome.tab]?.[1] ?? commonIncome.noun) : `Η σύγκριση γεμίζει μόλις καταχωρήσεις ${commonIncome.noun} ή δαπάνες.`)
+            : (RO ? RO.theComparisonFillsIn2 : 'Η σύγκριση γεμίζει μόλις καταχωρήσεις το πρώτο έσοδο ή την πρώτη δαπάνη.')}
           action={onNavigate ? (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-              {commonIncome && <Btn variant="primary" onClick={() => onNavigate(commonIncome.tab)}>{commonIncome.label}</Btn>}
-              <Btn variant={commonIncome ? 'secondary' : 'primary'} onClick={() => onNavigate('finances')}>Προσθήκη δαπάνης</Btn>
+              {commonIncome && <Btn variant="primary" onClick={() => onNavigate(commonIncome.tab)}>{RO ? RO.income[commonIncome.tab]?.[0] ?? commonIncome.label : commonIncome.label}</Btn>}
+              <Btn variant={commonIncome ? 'secondary' : 'primary'} onClick={() => onNavigate('finances')}>{RO ? RO.addExpense : 'Προσθήκη δαπάνης'}</Btn>
             </div>
           ) : undefined} />
       ) : (
@@ -686,9 +689,9 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
                         διαβάζεται ως λάθος. Το αδιάσπαστο κενό δένει την τελεία
                         στη λέξη ΠΡΙΝ, οπότε το σπάσιμο πέφτει πάντα ανάμεσα σε
                         δύο στοιχεία. */}
-                    <div title={r.p.value ? 'Εμπορική αξία' : 'Αντικειμενική αξία (Ε9), επειδή δεν έχει καταχωρηθεί εμπορική'}
+                    <div title={r.p.value ? (RO ? RO.marketValue : 'Εμπορική αξία') : (RO ? RO.officialValueE9Because : 'Αντικειμενική αξία (Ε9), επειδή δεν έχει καταχωρηθεί εμπορική')}
                       style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontWeight: 400, textTransform: 'none', letterSpacing: 0, marginTop: 4, fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', maxWidth: '100%', whiteSpace: 'normal', lineHeight: 1.45 }}>
-                      {[statusLabel(r.p as StatusRow) || null, r.sqm > 0 ? `${fn(r.sqm)} τ.μ.` : null, r.value != null ? fe(r.value) : null, r.perSqm != null ? `${fe(r.perSqm)}/τ.μ.` : null].filter(Boolean).join('\u00a0· ') || ABSENT}
+                      {[(SH ? SH.status[readStatus(r.p as StatusRow)][0] : statusLabel(r.p as StatusRow)) || null, r.sqm > 0 ? (RO ? RO.sqM2(fn(r.sqm)) : `${fn(r.sqm)} τ.μ.`) : null, r.value != null ? fe(r.value) : null, r.perSqm != null ? (RO ? RO.sqM3(fe(r.perSqm)) : `${fe(r.perSqm)}/τ.μ.`) : null].filter(Boolean).join('\u00a0· ') || (RO ? RO.notSet : ABSENT)}
                     </div>
                   </th>
                 ))}
@@ -716,7 +719,7 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
                           {/* Ήταν παύλα. Σε στήλη αριθμών η παύλα δεν έχει
                               υποδιαστολή, δεν στοιχίζεται με τίποτα και τρυπάει
                               τη γραμμή. Η λέξη το λέει και διαβάζεται. */}
-                          {v == null ? <span style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)' }}>{ABSENT_SHORT}</span> : m.fmt(v)}
+                          {v == null ? <span style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)' }}>{RO ? RO.pending : ABSENT_SHORT}</span> : m.fmt(v)}
                         </td>
                       );
                     })}
@@ -737,12 +740,12 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
           {/* ΚΑΘΕ ΠΡΟΤΑΣΗ ΕΜΦΑΝΙΖΕΤΑΙ ΜΟΝΟ ΟΤΑΝ ΕΧΕΙ ΑΝΤΙΚΕΙΜΕΝΟ. Με άδεια λίστα, το
               «η καλύτερη τιμή σε» έμενε να κρέμεται πριν από μια τελεία. */}
           {marked.length > 0 && (<>
-            <strong style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>Έντονα</strong>
-            {` η καλύτερη τιμή σε ${greekList(marked.map(m => `«${m.label}»`))}. `}
+            <strong style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{RO ? RO.bold : 'Έντονα'}</strong>
+            {(RO ? RO.isTheBestValue(RO.list(marked.map(m => `“${m.label}”`))) : ` η καλύτερη τιμή σε ${greekList(marked.map(m => `«${m.label}»`))}. `)}
           </>)}
-          {costRows.length > 0 && 'Στις δαπάνες δεν υπάρχει «καλύτερο»: το χαμηλότερο κόστος είναι συνήθως το ακίνητο που δεν αποδίδει. '}
-          {`«${ABSENT_SHORT}» όπου λείπει στοιχείο.`}
-          {fairRows.length > 0 && ` ${fairRows.length === 1 ? 'Η γραμμή' : 'Οι γραμμές'} ${greekList(fairRows.map(m => `«${m.label}»`))} ${fairRows.length === 1 ? 'δεν εξαρτάται' : 'δεν εξαρτώνται'} από το μέγεθος, οπότε ${fairRows.length === 1 ? 'είναι η μόνη που συγκρίνει' : 'είναι οι μόνες που συγκρίνουν'} δίκαια ακίνητα διαφορετικού εμβαδού.`}
+          {costRows.length > 0 && (RO ? RO.inExpensesThereIs : 'Στις δαπάνες δεν υπάρχει «καλύτερο»: το χαμηλότερο κόστος είναι συνήθως το ακίνητο που δεν αποδίδει. ')}
+          {(RO ? RO.whereAFigureIs(RO.pending) : `«${ABSENT_SHORT}» όπου λείπει στοιχείο.`)}
+          {fairRows.length > 0 && (RO ? RO.fairRowsNote(fairRows.length, RO.list(fairRows.map(m => `“${m.label}”`))) : ` ${fairRows.length === 1 ? 'Η γραμμή' : 'Οι γραμμές'} ${greekList(fairRows.map(m => `«${m.label}»`))} ${fairRows.length === 1 ? 'δεν εξαρτάται' : 'δεν εξαρτώνται'} από το μέγεθος, οπότε ${fairRows.length === 1 ? 'είναι η μόνη που συγκρίνει' : 'είναι οι μόνες που συγκρίνουν'} δίκαια ακίνητα διαφορετικού εμβαδού.`)}
           {portfolioTax.count > 1 && ` ${CONSOLIDATION_NOTE}`}
         </div>
       )}

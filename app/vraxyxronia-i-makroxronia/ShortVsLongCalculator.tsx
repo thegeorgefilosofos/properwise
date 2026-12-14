@@ -19,11 +19,12 @@
 // μακροχρόνια «λάθος»· είναι δύο νόμιμες επιλογές με διαφορετικό ρίσκο και
 // διαφορετική δουλειά. Η έμφαση βγαίνει από μέγεθος και θέση.
 // ═══════════════════════════════════════════════════════════════════════════
+import { STR_FEE_EXEMPTION_FAQ_ONLY } from '../odigos/strText';
 import { useMemo, useId, type ReactNode } from 'react';
 import { T } from '@/components/tokens';
 import { fmtFor } from '@/lib/core/format';
 import { parseAmount } from '@/lib/core/greek';
-import { compareShortVsLong, netByOccupancy, HIGH_SEASON_NIGHTS, type SeasonSpread } from '@/lib/tools/shortVsLong';
+import { compareShortVsLong, netByOccupancy, headlineGap, HIGH_SEASON_NIGHTS, type SeasonSpread } from '@/lib/tools/shortVsLong';
 import { climateLevyRates, CLIMATE_LEVY_FROM_2025, FIRST_YEAR_CURRENT_LEVY } from '@/lib/billing/greekTax';
 import type { RegulatoryUpdate } from '@/lib/accounting/updates2026';
 import { useToolState, ToolActions, ToolPaper, ToolPaperFoot } from '@/app/ToolShare';
@@ -125,7 +126,8 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
   // μαντεύει· το «52,45%» υπόσχεται ακρίβεια που η είσοδος δεν έχει. Προς τα
   // πάνω, ώστε το «από 53% και πάνω» να ισχύει και στο όριο.
   const be = r.breakEvenPct === null ? null : Math.ceil(r.breakEvenPct);
-  const gap = Math.round(r.short.net) - Math.round(r.long.net);
+  // Από τα δύο καθαρά με λεπτά, όπως φαίνονται δίπλα (lib/tools/shortVsLong.ts).
+  const gap = headlineGap(r.long.net, r.short.net);
 
   return (
     <div style={{ fontFamily: T.font.sans }}>
@@ -183,15 +185,15 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
             : [{ value: 'even', label: 'Όλο τον χρόνο' }, { value: 'high', label: 'Κυρίως το καλοκαίρι' }]}
           hint={en ? (input.season === 'high' ? E.seasonHigh(HIGH_SEASON_NIGHTS, feWhole(levyRates.high)) : E.seasonEven(feWhole(levyRates.high), feWhole(levyRates.low)))
             : input.season === 'high'
-            ? `Οι κρατήσεις πέφτουν πρώτα στους επτά μήνες της υψηλής περιόδου, δηλαδή έως ${HIGH_SEASON_NIGHTS} διανυκτερεύσεις, όπου το τέλος είναι ${feWhole(levyRates.high)} τη διανυκτέρευση. Αλλάζει τι πληρώνει ο επισκέπτης, όχι τι κρατάς εσύ.`
+            ? `Οι κρατήσεις πέφτουν πρώτα στους επτά μήνες της υψηλής περιόδου, δηλαδή έως ${HIGH_SEASON_NIGHTS} διανυκτερεύσεις, όπου το τέλος είναι ${feWhole(levyRates.high)} τη διανυκτέρευση. Αλλάζει τι πληρώνει ο επισκέπτης, όχι τι κρατά ο οικοδεσπότης.`
             : `Οι κρατήσεις μοιράζονται ισομερώς στους δώδεκα μήνες. Το τέλος είναι ${feWhole(levyRates.high)} τη διανυκτέρευση από Απρίλιο ως Οκτώβριο και ${feWhole(levyRates.low)} τους υπόλοιπους.`}/>
         {/* ═══ Η ΤΙΜΗ ΤΗΣ ΑΙΧΜΗΣ ΕΙΝΑΙ Η ΠΙΟ ΣΥΝΗΘΗΣ ΑΥΤΟΕΞΑΠΑΤΗΣΗ ═══════════════
             Ο ιδιοκτήτης θυμάται την ΚΑΛΥΤΕΡΗ του βραδιά και τη γράφει εδώ. Το
             εργαλείο ζητά ρητά τον μέσο όρο. Κάθεται δίπλα στην εποχή, στο
             σημείο της φόρμας όπου διαβάζονται οι παραδοχές. */}
         <ToolHint span={2} flush>
-          {en ? E.hint : <>Η τιμή νύχτας είναι η δική σου, χωρίς το τέλος ανθεκτικότητας που πληρώνει ο
-          επισκέπτης και αποδίδεις εσύ. Βάλε τον μέσο όρο που πιάνεις μέσα στη χρονιά, όχι
+          {en ? E.hint : <>Η τιμή νύχτας είναι του καταλύματος, χωρίς το τέλος ανθεκτικότητας που πληρώνει ο
+          επισκέπτης και αποδίδει ο οικοδεσπότης. Μετρά ο μέσος όρος μέσα στη χρονιά, όχι
           την τιμή της αιχμής. Τα πάγια είναι ρεύμα, νερό και ίντερνετ, που στη μακροχρόνια τα
           πληρώνει ο ενοικιαστής.</>}
         </ToolHint>
@@ -235,9 +237,9 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
             πήγαινε στα ποσά και έκανε μόνο του την αφαίρεση για την οποία ήρθε.
             Τώρα η διαφορά οδηγεί και τα δύο καθαρά την πλαισιώνουν. Η ισοπαλία
             λέγεται ισοπαλία, δεν στρογγυλοποιείται προς κάποια πλευρά.
-            ΑΚΕΡΑΙΑ ΕΥΡΩ: όλα εδώ κρέμονται από μια πληρότητα που μαντεύεται. Η
-            διαφορά βγαίνει από τα ΣΤΡΟΓΓΥΛΑ ποσά δίπλα της, ώστε να είναι η
-            αφαίρεση που θα κάνει ο αναγνώστης. Λεπτά κρατούν οι πίνακες. */}
+            Η ΔΙΑΦΟΡΑ ΕΙΝΑΙ Η ΑΦΑΙΡΕΣΗ ΤΩΝ ΔΥΟ ΠΟΣΩΝ ΔΙΠΛΑ ΤΗΣ, με τα λεπτά τους
+            (10/12/2026): έγραφε «+2.609,00€» από ακέραια ευρώ δίπλα σε καθαρά
+            που έδιναν 2.608,56€ (`headlineGap`). */}
         <ToolHero
           primary={{
             label: en ? (gap === 0 ? E.gapEven : E.gapFor(gap > 0)) : gap === 0 ? 'Διαφορά τον χρόνο' : `Υπέρ ${gap > 0 ? 'βραχυχρόνιας' : 'μακροχρόνιας'}, τον χρόνο`,
@@ -330,7 +332,7 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
         </div>
         <p className="po-prose" style={{ margin: '10px 0 0', fontSize: 'var(--fs-base)', color: 'var(--text-tertiary)' }}>
           {en ? E.moneyNote : <>Στη βραχυχρόνια οι εισπράξεις περιλαμβάνουν το τέλος ανθεκτικότητας που πληρώνει ο
-          επισκέπτης και αποδίδεις εσύ, γι’ αυτό αφαιρείται στην επόμενη γραμμή.</>}
+          επισκέπτης και αποδίδει ο οικοδεσπότης, γι’ αυτό αφαιρείται στην επόμενη γραμμή.</>}
         </p>
       </div>
 
@@ -346,7 +348,7 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
         <div className="po-table-box">
          <div className="po-scroll-x" style={{ overflowX: 'auto' }}>
           <table className="po-table po-tool-table tbl-fixed" style={{ '--tbl-min': '300px' }}>
-            <caption>{en ? E.miss : 'Αν πέσεις έξω στην πληρότητα'}</caption>
+            <caption>{en ? E.miss : 'Αν η πληρότητα βγει διαφορετική'}</caption>
             {/* ΤΡΕΙΣ ΣΤΗΛΕΣ ΑΝΤΙ ΓΙΑ ΤΕΣΣΕΡΙΣ, Η ΠΡΩΤΗ ΑΡΙΣΤΕΡΑ. Η πληρότητα είναι η
                 ταυτότητα της γραμμής, όχι ποσό, οπότε στοιχίζεται όπως κάθε
                 ετικέτα· οι νύχτες πάνε από κάτω της. Ετσι τα ποσά παίρνουν
@@ -373,7 +375,7 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
                   <tr key={row.pct} className={[ahead && 'is-on', isMine && 'is-mine'].filter(Boolean).join(' ') || undefined}>
                     <th scope="row" style={{ fontWeight: isMine ? 600 : 400, color: 'var(--text-primary)' }}>
                       <span style={{ fontVariantNumeric: 'tabular-nums' }}>{fpRate(row.pct)}</span>
-                      {isMine && <span className="po-tool-tag">{en ? E.yours : 'η δική σου'}</span>}
+                      {isMine && <span className="po-tool-tag">{en ? E.yours : 'τρέχουσα'}</span>}
                       <span style={{ display: 'block', fontSize: 12, color: 'var(--text-tertiary)', fontWeight: 400 }}>
                         {en ? E.nights(fn(row.nights)) : <>{fn(row.nights)} νύχτες</>}
                       </span>
@@ -405,7 +407,8 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
             {E.not(FIRST_YEAR_CURRENT_LEVY, feWhole(LEVY.small.high), feWhole(LEVY.small.low), feWhole(LEVY.large.high), feWhole(LEVY.large.low))} <EstimateNote en /></> : <>
           <strong style={{ color: 'var(--text-primary)' }}>Τι υποθέτει και τι όχι.</strong>{' '}
           Υποθέτει <strong>φυσικό πρόσωπο με έως δύο ακίνητα</strong>, χωρίς υπηρεσίες πέρα από
-          τα κλινοσκεπάσματα: τεκμαρτή έκπτωση 5%, τέλος παρεπιδημούντων μηδέν. Από{' '}
+          τα κλινοσκεπάσματα: τεκμαρτή έκπτωση 5% και τέλος παρεπιδημούντων μηδέν.{' '}
+          {STR_FEE_EXEMPTION_FAQ_ONLY} Από{' '}
           <strong>τρία και πάνω</strong> η δραστηριότητα γίνεται επιχειρηματική: άλλη κλίμακα,
           καμία έκπτωση, συν τέλος παρεπιδημούντων 0,5%, ΦΠΑ 13% και βιβλία ΕΛΠ. Το τέλος
           ανθεκτικότητας υπολογίζεται με τα ποσά που ισχύουν από το {FIRST_YEAR_CURRENT_LEVY} και για το 2026:{' '}
@@ -413,7 +416,7 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
           διαμερίσματα, {feWhole(LEVY.large.high)} και {feWhole(LEVY.large.low)} για
           μονοκατοικίες άνω των 80 τ.μ., με υψηλή περίοδο Απρίλιο ως Οκτώβριο
           (ν. 5162/2024). Απ’ έξω: ΕΝΦΙΑ, ασφάλιση, έπιπλα και εξοπλισμός, κενά
-          ανακαίνισης, ο χρόνος σου. <EstimateNote /></>}
+          ανακαίνισης, ο χρόνος του ιδιοκτήτη. <EstimateNote /></>}
         </p>
       </div>
 
@@ -435,7 +438,7 @@ export function ShortVsLongCalculator({ today, cta, amaRule: AMA_RULE }: {
         }}>
           <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3,
             color: 'var(--text-tertiary)', marginBottom: 8 }}>
-            {en ? E.amaOver : 'Πριν αποφασίσεις'}
+            {en ? E.amaOver : 'Πριν από την απόφαση'}
           </div>
           <p style={{ margin: 0, fontSize: 13, lineHeight: 1.7, color: 'var(--text-secondary)' }}>
             {/* Ο τίτλος του κανόνα δεν έχει τελεία και κολλούσε στην πρόταση που

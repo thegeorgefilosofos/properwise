@@ -152,7 +152,7 @@ async function rent(ctx, view) {
   await shots(p, view, 'foros-enoikion');
 
   // ── Το λυμένο παράδειγμα της σελίδας ──────────────────────────────────
-  const link = p.getByRole('link', { name: 'Άνοιξε το παράδειγμα στον υπολογιστή' });
+  const link = p.getByRole('link', { name: 'Το παράδειγμα στον υπολογιστή' });
   ok(`${view}: ${T}: ένα λυμένο παράδειγμα με σύνδεσμο`, (await link.count()) === 1);
   if (!(await link.count())) return;
   const sec = link.locator('xpath=ancestor::section[1]');
@@ -161,7 +161,7 @@ async function rent(ctx, view) {
   ok(`${view}: ${T}: ο τίτλος του παραδείγματος λέει ενοίκιο και φόρο`, !!tm, title);
   const ex = await ledger(sec.locator('dl').first());
   const prose = clean(await sec.innerText());
-  const net = prose.match(/Σου μένουν ([\d.,]+)\s*€ τον χρόνο/)?.[1];
+  const net = prose.match(/Καθαρά ([\d.,]+)\s*€ τον χρόνο/)?.[1];
   // Τα στοιχεία του παραδείγματος όπως τα ΔΙΑΒΑΖΕΙ ο επισκέπτης: «Μηνιαίο
   // ενοίκιο 1.000,00€ για 12 μήνες, εισόδημα του 2026». Ο σύνδεσμος παραλείπει
   // όσα είναι ίδια με την προεπιλογή της φόρμας, οπότε δεν είναι η πηγή τους.
@@ -201,40 +201,31 @@ async function rent(ctx, view) {
     { screen: 'υπολογιστής από τον σύνδεσμο', value: linked.primary?.value },
   ];
 
-  // ── Η αρχική: ο ίδιος φόρος για το ίδιο μηνιαίο ενοίκιο ──────────────────
-  // Η αρχική υπολογίζει πάντα δώδεκα μήνες με την κλίμακα που γράφει δίπλα
-  // («Κλίμακα ενοικίων 2026»). Συγκρίνεται μόνο όταν αυτά είναι και του παραδείγματος.
-  const home = await open(ctx, '/');
-  const box = home.getByLabel('Μηνιαίο ενοίκιο, ποσό');
-  // Η ενότητα έχει `content-visibility: auto` (`lp-reveal`): εκτός οθόνης δεν
-  // αποδίδεται και το `innerText` της είναι κενό. Πρώτα κύλιση ως τη φόρμα και
-  // αναμονή ώσπου να φανεί το αποτέλεσμα.
-  await box.scrollIntoViewIfNeeded();
-  await home.getByText('Φόρος τον χρόνο', { exact: true }).waitFor({ state: 'visible', timeout: 10_000 }).catch(() => {});
-  const homeYear = (await home.evaluate(() => document.body.textContent ?? '')).match(/Κλίμακα ενοικίων\s*(\d{4})/)?.[1];
-  if (homeYear === year && months === '12') {
-    await box.click(); await box.fill(String(num(monthly))); await box.press('Enter');
-    await home.waitForTimeout(300);
-    const stat = await home.evaluate(() => {
-      const t = x => (x?.textContent ?? '').replace(/\u00AD/g, '').trim();
-      const lab = [...document.querySelectorAll('span')].find(s => t(s) === 'Φόρος τον χρόνο');
-      const taxable = [...document.querySelectorAll('span')].map(t).find(s => /^φορολογητέο /.test(s));
-      return { tax: t(lab?.nextElementSibling), taxable: taxable?.replace(/^φορολογητέο /, '') };
+  // ── Η ΚΑΘΑΡΗ ΑΠΟΔΟΣΗ: Ο ΙΔΙΟΣ ΦΟΡΟΣ ΓΙΑ ΤΟ ΙΔΙΟ ΜΗΝΙΑΙΟ ΕΝΟΙΚΙΟ ─────────────
+  // Ως τις 06/12/2026 η τρίτη θέση ήταν ο υπολογιστής της αρχικής. Η αρχική δεν
+  // έχει πια υπολογιστή· ο ίδιος υπολογισμός απόδοσης ζει στο /kathari-apodosi,
+  // με την κλίμακα της χρονιάς γραμμένη δίπλα. Συγκρίνεται μόνο όταν η χρονιά
+  // του είναι και του παραδείγματος.
+  const ka = await open(ctx, '/kathari-apodosi');
+  const kaYear = (await ka.evaluate(() => (document.body.textContent ?? '').replace(/\u00AD/g, ''))).match(/κλίμακα ενοικίων\s*(\d{4})/)?.[1];
+  if (kaYear === year) {
+    await fill(ka, 'Μηνιαίο ενοίκιο', monthly);
+    await fill(ka, 'Μήνες ενοικίασης', months);
+    await ka.waitForTimeout(300);
+    const kaTax = await ka.evaluate(() => {
+      const t = x => (x?.innerText ?? '').replace(/\u00AD/g, '').replace(/\s+/g, ' ').trim();
+      const dt = [...document.querySelectorAll('dt')].find(d => t(d).startsWith('Φόρος εισοδήματος'));
+      return dt ? t(dt.parentElement.querySelector('dd')) : null;
     });
-    taxPlaces.push({ screen: 'αρχική, «Φόρος τον χρόνο»', value: stat.tax });
-    same(view, T, `φορολογητέο, ${label}`, [
-      { screen: 'παράδειγμα σελίδας', value: row(ex, 'Φορολογητέο')?.v },
-      { screen: 'υπολογιστής', value: typedSub.match(/φορολογητέο ([\d.,]+)/)?.[1] },
-      { screen: 'αρχική', value: stat.taxable },
-    ]);
+    taxPlaces.push({ screen: 'καθαρή απόδοση, «Φόρος εισοδήματος»', value: kaTax });
   } else {
-    ok(`${view}: ${T}: η αρχική λέει την κλίμακά της (${homeYear ?? 'καμία'})`, !!homeYear);
-    same(view, T, `φορολογητέο, ${label}`, [
-      { screen: 'παράδειγμα σελίδας', value: row(ex, 'Φορολογητέο')?.v },
-      { screen: 'υπολογιστής', value: typedSub.match(/φορολογητέο ([\d.,]+)/)?.[1] },
-    ]);
+    ok(`${view}: ${T}: η καθαρή απόδοση λέει την κλίμακά της (${kaYear ?? 'καμία'})`, !!kaYear);
   }
-  await home.close();
+  await ka.close();
+  same(view, T, `φορολογητέο, ${label}`, [
+    { screen: 'παράδειγμα σελίδας', value: row(ex, 'Φορολογητέο')?.v },
+    { screen: 'υπολογιστής', value: typedSub.match(/φορολογητέο ([\d.,]+)/)?.[1] },
+  ]);
 
   same(view, T, `φόρος, ${label}`, taxPlaces);
   same(view, T, `ετήσιο ενοίκιο, ${label}`, [
@@ -248,10 +239,10 @@ async function rent(ctx, view) {
     { screen: 'υπολογιστής', value: typedSub.match(/έκπτωση ([\d.,]+)/)?.[1] },
     { screen: 'υπολογιστής από τον σύνδεσμο', value: linkedSub.match(/έκπτωση ([\d.,]+)/)?.[1] },
   ]);
-  same(view, T, `σου μένουν, ${label}`, [
+  same(view, T, `καθαρά τον χρόνο, ${label}`, [
     { screen: 'παράδειγμα σελίδας', value: net },
-    { screen: 'υπολογιστής', value: typed.secondary.find(s => bare(s.label).startsWith('σου μενουν'))?.value },
-    { screen: 'υπολογιστής από τον σύνδεσμο', value: linked.secondary.find(s => bare(s.label).startsWith('σου μενουν'))?.value },
+    { screen: 'υπολογιστής', value: typed.secondary.find(s => bare(s.label).startsWith('καθαρα τον χρονο'))?.value },
+    { screen: 'υπολογιστής από τον σύνδεσμο', value: linked.secondary.find(s => bare(s.label).startsWith('καθαρα τον χρονο'))?.value },
   ]);
   await p.close();
 
@@ -318,7 +309,9 @@ async function enfia(ctx, view) {
   const T = 'ΕΝΦΙΑ';
   const p = await open(ctx, ENFIA);
   await shots(p, view, 'enfia');
-  const links = p.getByRole('link', { name: /^Άνοιξε το παράδειγμα \d+ στον υπολογιστή$/ });
+  // ΤΑ ΠΑΡΑΔΕΙΓΜΑΤΑ ΖΟΥΝ ΣΤΟΝ ΟΔΗΓΟ (10/12/2026)· η φόρμα στον υπολογιστή.
+  const eg = await open(ctx, ENFIA_GUIDE);
+  const links = eg.getByRole('link', { name: /^Το παράδειγμα \d+ στον υπολογιστή$/ });
   const n = await links.count();
   ok(`${view}: ${T}: παραδείγματα με σύνδεσμο στη φόρμα`, n > 0);
   const examples = [];
@@ -330,6 +323,7 @@ async function enfia(ctx, view) {
       href: await links.nth(i).getAttribute('href'),
     });
   }
+  await eg.close();
   for (const ex of examples) {
     const v = k => row(ex.rows, k)?.v;
     // Η φόρμα της ΙΔΙΑΣ σελίδας, όπως θα τη γέμιζε ο ιδιοκτήτης.
@@ -343,8 +337,10 @@ async function enfia(ctx, view) {
     const typedL = await calcLedger(p);
     const linked = await calcPage(ctx, ex.href, async x => ({ h: await hero(x), l: await calcLedger(x) }));
     for (const k of ENFIA_ROWS) {
-      const places = [
-        { screen: 'παράδειγμα σελίδας', value: v(k) },
+      // Η ανάλυση του υπολογιστή δεν έχει γραμμή συνόλου (10/12/2026): το ετήσιο
+      // είναι η κορυφή της κάρτας.
+      const places = k === 'ΕΝΦΙΑ ετησίως' ? [{ screen: 'παράδειγμα οδηγού', value: v(k) }] : [
+        { screen: 'παράδειγμα οδηγού', value: v(k) },
         { screen: 'υπολογιστής, γραμμένο με το χέρι', value: row(typedL, k)?.v },
         { screen: 'υπολογιστής από τον σύνδεσμο', value: row(linked.l, k)?.v },
       ];
@@ -384,7 +380,6 @@ async function enfia(ctx, view) {
     same(view, T, `ΕΝΦΙΑ ετησίως, ${what}`, [
       { screen: 'οδηγός', value: annual },
       { screen: 'υπολογιστής, κορυφή', value: h.primary?.value },
-      { screen: 'υπολογιστής, ανάλυση', value: row(l, 'ΕΝΦΙΑ ετησίως')?.v },
     ]);
     same(view, T, `κύριος φόρος κτίσματος, ${what}`, [
       { screen: 'οδηγός', value: basic },

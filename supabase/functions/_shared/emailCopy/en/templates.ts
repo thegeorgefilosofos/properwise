@@ -5,7 +5,7 @@
 // Ιδια υπογραφή, ίδια γεγονότα· τα όρια ακινήτων από το ίδιο αντίγραφο.
 // ═══════════════════════════════════════════════════════════════════════════
 import {
-  eyebrow, h, p, bullets, button, note, packageOf, PACKAGE_MAX_PROPERTIES,
+  eyebrow, h, p, bullets, button, note, packageOf, PACKAGE_MAX_PROPERTIES, FREE_NOA_QUESTIONS,
   type Ctx, type Plan, type PackageId, type Season,
 } from '../../emailTemplates.ts'
 import { esc } from '../kit.ts'
@@ -20,8 +20,8 @@ function packagePerks(pkg: PackageId): string[] {
   const max = PACKAGE_MAX_PROPERTIES[pkg]
   const limit = max == null ? 'Unlimited properties' : max === 1 ? '1 property, with all the basics' : `Up to ${max} properties`
   switch (pkg) {
-    case 'solo': return [`${limit}.`, 'Noa in Greek, for every question about your property.', 'Document scanning with no monthly limit.']
-    case 'owner': return [`${limit}.`, 'Property comparison: which one performs and which one costs.', 'Noa in Greek and document scanning with no monthly limit.']
+    case 'solo': return [`${limit}.`, 'Noa in Greek, for every question about your property.', 'More document scans a month.']
+    case 'owner': return [`${limit}.`, 'Property comparison: which one performs and which one costs.', 'Noa in Greek and more document scans a month.']
     case 'agency': return [`${limit}, with an overall portfolio picture.`, 'Reports with your branding and bulk email to clients.', 'A client list and a team with roles.']
     case 'office': return [`${limit}.`, 'Reports with your branding and bulk email to clients.', 'A team with no user limit.']
   }
@@ -62,7 +62,7 @@ export function planDowngradedEmail(c: Ctx & { plan: Plan | PackageId }): Out {
   const body = eyebrow('Plan change') + h(title)
     + hi(c)
     + p('We have recorded the change. Your data stays in your account.')
-    + (pkg ? '' : p('You keep one property with all its tax tools: form E2 for the accountant, ENFIA, tenant and collections. Noa is not included without a subscription.'))
+    + (pkg ? '' : p(`You keep one property with all its tax tools: form E2 for the accountant, ENFIA, tenant and collections. Without a subscription Noa answers ${FREE_NOA_QUESTIONS} questions a month.`))
     + p('If you want to change plan again, the Subscription section is in your Account.')
     + button('Open your Account', `${app(c)}/dashboard?tab=settings`)
     + note('If something didn’t go as you expected, reply to this email and tell us what would help.')

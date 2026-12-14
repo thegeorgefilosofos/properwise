@@ -21,11 +21,11 @@ export interface AttentionEntry {
 }
 
 /** Ληξιπρόθεσμο: απλήρωτο με προθεσμία ΠΡΙΝ από σήμερα (ημέρα Αθήνας, ISO). */
-export const isOverdue = (e: AttentionEntry, today: string): boolean =>
+export const isOverdue = (e: Pick<AttentionEntry, 'paid' | 'due'>, today: string): boolean =>
   !e.paid && !!e.due && e.due < today;
 
 /** Απλήρωτο που δεν έχει λήξει ακόμη. */
-export const isPendingNotOverdue = (e: AttentionEntry, today: string): boolean =>
+export const isPendingNotOverdue = (e: Pick<AttentionEntry, 'paid' | 'due'>, today: string): boolean =>
   !e.paid && !isOverdue(e, today);
 
 /**

@@ -167,6 +167,24 @@ const near = (a: number, b: number, eps = 0.02) => Math.abs(a - b) <= eps
   ok('uncollected shows as a line', b.lines.some(l => l.key === 'uncollected'))
 }
 
+// ── ΤΟ ΤΑΜΕΙΟ ΑΦΑΙΡΕΙ ΟΤΙ ΔΕΝ ΜΠΗΚΕ ΣΤΟ ΤΑΜΕΙΟ ΚΑΙ ΤΟ ΑΝΑΜΕΝΟΜΕΝΟ (αξιολόγηση #745) ──
+// Τα μεικτά είναι όλο το έτος. Η δόση του Δεκεμβρίου δεν έχει λήξει, άρα δεν
+// είναι «ανείσπρακτη» για την απαλλαγή· ούτε όμως μπήκε στο ταμείο. Στον πάγκο
+// (24/11/2026) το «Ταμειακό υπόλοιπο» έγραφε 714,85€ αντί για 264,85€.
+{
+  const base = { regime: 'individual_longterm' as const, grossIncome: 12000 }
+  const a = incomeStatement(base)
+  const b = incomeStatement({ ...base, uncollectedIncome: 1350, uncashedIncome: 1800 })
+  ok('το ταμείο αφαιρεί ανείσπρακτα ΚΑΙ αναμενόμενα', near(b.netCash, a.netCash - 1800))
+  ok('γραμμή «Ανείσπρακτα» με τα οφειλόμενα', b.lines.find(l => l.key === 'uncollected')?.amount === 1350)
+  ok('γραμμή αναμενόμενων με τη διαφορά, αφαιρετική', (() => { const l = b.lines.find(x => x.key === 'notYetDue'); return l?.amount === 450 && l.negative === true })())
+  const keys = b.lines.map(l => l.key)
+  ok('τα αναμενόμενα πριν από το αποτέλεσμα', keys.indexOf('notYetDue') >= 0 && keys.indexOf('notYetDue') < keys.indexOf('netCash'))
+  const c = incomeStatement({ ...base, uncollectedIncome: 1350, uncashedIncome: 1800, legallyClaimedUncollected: true })
+  const d = incomeStatement({ ...base, uncollectedIncome: 1350, legallyClaimedUncollected: true })
+  ok('η απαλλαγή μένει στα οφειλόμενα, όχι στα αναμενόμενα', near(c.taxableIncome, d.taxableIncome))
+}
+
 // ── ΕΦΚΑ ατομικής: εκπίπτει από τη βάση ΚΑΙ μειώνει το ταμείο ────────────────
 {
   const a = incomeStatement({ regime: 'business', grossIncome: 30000, itemizedExpenses: 5000 })
@@ -194,6 +212,25 @@ const near = (a: number, b: number, eps = 0.02) => Math.abs(a - b) <= eps
   const prov = taxProvision(sole, 1)
   ok('provision exposes advance tax', near(prov.advanceTax, sole.advanceTax))
   ok('firstYearTotal = annual + advance', near(prov.firstYearTotal, prov.annualTaxTotal + prov.advanceTax))
+}
+
+// ── Προκαταβολή ατομικής 50% από το φορολογικό έτος 2027 ──────────────────────
+// Άρθρο 12 ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026): στην παρ. 1 άρθρου 69 ΚΦΕ «οι
+// λέξεις «πενήντα πέντε τοις εκατό (55%)» αντικαθίστανται από τις λέξεις «πενήντα
+// τοις εκατό (50%)»». Άρθρο 53 παρ. 6: ισχύει «για την προκαταβολή φόρου που
+// βεβαιώνεται με την πράξη διοικητικού προσδιορισμού φόρου εισοδήματος του
+// φορολογικού έτους 2027 και επόμενων». Τα νομικά πρόσωπα (80%) δεν αλλάζουν.
+{
+  const s26 = incomeStatement({ regime: 'business', grossIncome: 30000, taxYear: 2026 })
+  const s27 = incomeStatement({ regime: 'business', grossIncome: 30000, taxYear: 2027 })
+  const s28 = incomeStatement({ regime: 'business', grossIncome: 30000, taxYear: 2028 })
+  ok('φορολογικό έτος 2026: 55%', near(s26.advanceTax, s26.incomeTax * 0.55))
+  ok('φορολογικό έτος 2027: 50%', near(s27.advanceTax, s27.incomeTax * 0.50))
+  ok('φορολογικό έτος 2028: 50%', near(s28.advanceTax, s28.incomeTax * 0.50))
+  const n27 = incomeStatement({ regime: 'business', grossIncome: 30000, taxYear: 2027, firstThreeYears: true })
+  ok('2027, πρώτη τριετία: μισό του 50%', near(n27.advanceTax, n27.incomeTax * 0.25))
+  const c27 = incomeStatement({ regime: 'business', businessForm: 'company', grossIncome: 30000, taxYear: 2027 })
+  ok('2027, νομικό πρόσωπο: μένει 80%', near(c27.advanceTax, c27.incomeTax * 0.80))
 }
 
 // ── Απόσβεση κτιρίου (4%) εκπίπτει για επιχείρηση ────────────────────────────
@@ -368,6 +405,28 @@ const near = (a: number, b: number, eps = 0.02) => Math.abs(a - b) <= eps
   ok('η απαλλαγή γλιτώνει πράγματι φόρο', right.incomeTax < wrong.incomeTax)
   // Το φορολογητέο δεν άλλαξε: η διόρθωση αφορά ΜΟΝΟ τον φόρο.
   ok('το φορολογητέο μένει (20.000 − 12.000) × 0,95', near(right.taxableIncome, (ACCRUED - UNCOLLECTED) * 0.95))
+}
+
+
+// ── ΤΕΚΝΑ ΣΤΗΝ ΑΤΟΜΙΚΗ ΕΠΙΧΕΙΡΗΣΗ (άρθρο 15 παρ. 1 ΚΦΕ, άρθρο 4 ν. 5355/2026) ─
+// Καθαρό κέρδος 30.000€. Με τρία τέκνα το 2027 τα δύο πρώτα κλιμάκια είναι
+// μηδέν και το τρίτο 20%: φόρος 2.000€, προκαταβολή 50% = 1.000€. Το 2026 με
+// τρία τέκνα: 900 + 900 + 2.000 = 3.800€, προκαταβολή 55% = 2.090€.
+{
+  const s27 = incomeStatement({ regime: 'business', grossIncome: 30000, taxYear: 2027, dependentChildren: 3 })
+  ok('ατομική 2027, 3 τέκνα: φόρος 2.000', near(s27.incomeTax, 2000))
+  ok('ατομική 2027, 3 τέκνα: προκαταβολή 1.000', near(s27.advanceTax, 1000))
+  const s26 = incomeStatement({ regime: 'business', grossIncome: 30000, taxYear: 2026, dependentChildren: 3 })
+  ok('ατομική 2026, 3 τέκνα: φόρος 3.800', near(s26.incomeTax, 3800))
+  ok('ατομική 2026, 3 τέκνα: προκαταβολή 2.090', near(s26.advanceTax, 2090))
+  const none = incomeStatement({ regime: 'business', grossIncome: 30000, taxYear: 2027 })
+  ok('ατομική χωρίς τέκνα: 5.500 όπως πριν', near(none.incomeTax, 5500))
+  // Νομικό πρόσωπο: τα τέκνα δεν αφορούν τον 22%.
+  const co = incomeStatement({ regime: 'business', businessForm: 'company', grossIncome: 30000, taxYear: 2027, dependentChildren: 3 })
+  ok('νομικό πρόσωπο: τα τέκνα δεν αλλάζουν τον 22%', near(co.incomeTax, 6600))
+  // Παθητικά ενοίκια (άρθρο 40): δική τους κλίμακα, τα τέκνα δεν μετρούν.
+  const lt = incomeStatement({ regime: 'individual_longterm', grossIncome: 10000, dependentChildren: 3, taxYear: 2027 })
+  ok('ενοίκια: τα τέκνα δεν αλλάζουν την κλίμακα του άρθρου 40', near(lt.incomeTax, 1425))
 }
 
 console.log(`statement.ts — ${passed} passed, ${failed} failed (σύνολο ${passed + failed})`)

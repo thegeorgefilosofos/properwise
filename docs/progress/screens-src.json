@@ -1,0 +1,13 @@
+[
+ {"order":1,"screen":"Επισκόπηση","pr":745},
+ {"order":2,"screen":"Ατζέντα","pr":747},
+ {"order":3,"screen":"Χρήματα και λογιστική","pr":748},
+ {"order":4,"screen":"Δάνειο","pr":745},
+ {"order":5,"screen":"myDATA","pr":748},
+ {"order":6,"screen":"Ημερολόγιο","pr":747},
+ {"order":7,"screen":"Πλοήγηση και κέλυφος","pr":746},
+ {"order":8,"screen":"Πύλη ενοικιαστή","pr":749},
+ {"order":9,"screen":"Πύλη λογιστή","pr":null,"branch":"claude/logistes-pyli"},
+ {"order":10,"screen":"Τιμολόγηση","pr":735},
+ {"order":11,"screen":"Νόα","pr":744}
+]

@@ -35,6 +35,7 @@ import { DSTI_LIMIT } from '@/lib/loans/affordability';
 import {
   parseRate, loanRate, mortgagePlan, borrowingCapacity, rateField, freshFact, startRates, spreadHint, RATE_CAP, YEARS_CAP, RATE_SHOCK,
   type MortgageMarket, type RateKind,
+  hasMortgageTerm,
 } from '@/lib/tools/stegastiko';
 import { useToolState, ToolActions, ToolPaper, ToolPaperFoot } from '@/app/ToolShare';
 import { EstimateNote, ToolClampNote } from '@/app/ToolNotes';
@@ -151,9 +152,11 @@ export function MortgageCalculator({ market, today, cta, exampleRate }: {
   const share = income > 0 && plan ? (burden / income) * 100 : null;
   const over = cap ? burden - cap.maxMonthly : 0;
 
-  const hasLoan = loan > 0 && years > 0;
+  const hasLoan = loan > 0 && hasMortgageTerm(years);
+  // Διάρκεια γραμμένη αλλά κάτω από έναν μήνα: λέγεται, δεν γίνεται «0,00€».
+  const shortTerm = loan > 0 && years > 0 && !hasMortgageTerm(years);
   const rateHint = (typed: string, fact: typeof fixed, label: string, enHint?: (f: NonNullable<typeof fixed>) => string) => fact && typed === rateField(fact.value)
-    ? (en && enHint ? enHint(fact) : `${label} ${fact.period}, ${fact.source}. Αν η προσφορά σου γράφει άλλο, γράψε εκείνο.`)
+    ? (en && enHint ? enHint(fact) : `${label} ${fact.period}, ${fact.source}. Αν η προσφορά της τράπεζας γράφει άλλο, ισχύει εκείνο.`)
     : null;
 
   const schedule = plan?.schedule ?? [];
@@ -181,7 +184,7 @@ export function MortgageCalculator({ market, today, cta, exampleRate }: {
                 onChange={x => set('epitokio', x)} unit="%" span={2}
                 hint={rateHint(v.epitokio, fixed, `${fixed?.label ?? ''}, μέσος όρος νέων στεγαστικών`, E.fixedMarket)
                   ?? (exampleField && v.epitokio === exampleField
-                    ? 'Επιτόκιο του παραδείγματος, όχι τιμή αγοράς. Γράψε αυτό της προσφοράς σου.'
+                    ? 'Επιτόκιο του παραδείγματος, όχι τιμή αγοράς. Ισχύει αυτό της προσφοράς.'
                     : en ? E.fixedHint : 'Το ονομαστικό επιτόκιο που γράφει η προσφορά της τράπεζας.')}/>
             ) : (<>
               <ToolNumField id={ids.euribor} label="Euribor" value={v.euribor}
@@ -220,18 +223,18 @@ export function MortgageCalculator({ market, today, cta, exampleRate }: {
       {/* ── Η ΔΟΣΗ ─────────────────────────────────────────────────────── */}
       <ResultCard>
         {!hasLoan ? (
-          <Empty>{en ? E.needLoan : 'Η δόση χρειάζεται ποσό και διάρκεια.'}</Empty>
+          <Empty>{shortTerm ? (en ? E.shortTerm : 'Η διάρκεια είναι τουλάχιστον ένας μήνας.') : en ? E.needLoan : 'Η δόση χρειάζεται ποσό και διάρκεια.'}</Empty>
         ) : !plan || rate === null ? (
           <>
             <Empty>
               {en ? (kind === 'fixed' ? E.needFixed : E.needFloating) : kind === 'fixed'
-                ? 'Γράψε το επιτόκιο της προσφοράς σου για να βγει η δόση. Το βρίσκεις στην προσφορά της τράπεζας ή στο δελτίο επιτοκίων της.'
-                : 'Γράψε το Euribor και το περιθώριο της τράπεζας για να βγει η δόση.'}
+                ? 'Η δόση υπολογίζεται με το επιτόκιο της προσφοράς. Αναγράφεται στην προσφορά της τράπεζας ή στο δελτίο επιτοκίων της.'
+                : 'Η δόση υπολογίζεται με το Euribor και το περιθώριο της τράπεζας.'}
             </Empty>
             {kind === 'fixed' && exampleRate != null && exampleField && (
               <div className="po-noprint" style={{ marginTop: 14 }}>
                 <Btn variant="secondary" onClick={() => set('epitokio', exampleField)}>
-                  {en ? `See an example at ${fp(exampleRate)}` : `Δες ένα παράδειγμα με ${fp(exampleRate)}`}
+                  {en ? `See an example at ${fp(exampleRate)}` : `Παράδειγμα με ${fp(exampleRate)}`}
                 </Btn>
               </div>
             )}
@@ -335,9 +338,9 @@ export function MortgageCalculator({ market, today, cta, exampleRate }: {
             <ToolNumField id={ids.doseis} label={en ? E.debts : 'Άλλες δόσεις τον μήνα'} value={v.doseis}
               onChange={x => set('doseis', x)} unit="€"
               hint={en ? E.debtsHint : 'Καταναλωτικά, κάρτες, άλλο στεγαστικό.'}/>
-            <ToolSeg label={en ? E.first : 'Δανείζεσαι πρώτη φορά;'} value={v.proti} onChange={x => set('proti', x)}
+            <ToolSeg label={en ? E.first : 'Πρώτο στεγαστικό;'} value={v.proti} onChange={x => set('proti', x)}
               options={en ? [{ value: 'nai', label: E.yes }, { value: 'oxi', label: E.no }] : [{ value: 'nai', label: 'Ναι' }, { value: 'oxi', label: 'Όχι' }]}
-              hint={en ? E.firstHint(fpRate(DSTI_LIMIT.firstTimeBuyer * 100), fpRate(DSTI_LIMIT.other * 100)) : `Όλες οι δόσεις μαζί έως ${fpRate(DSTI_LIMIT.firstTimeBuyer * 100)} του καθαρού εισοδήματος την πρώτη φορά· έως ${fpRate(DSTI_LIMIT.other * 100)} αν έχεις ήδη ακίνητο ή είχες στεγαστικό.`}/>
+              hint={en ? E.firstHint(fpRate(DSTI_LIMIT.firstTimeBuyer * 100), fpRate(DSTI_LIMIT.other * 100)) : `Όλες οι δόσεις μαζί έως ${fpRate(DSTI_LIMIT.firstTimeBuyer * 100)} του καθαρού εισοδήματος την πρώτη φορά· έως ${fpRate(DSTI_LIMIT.other * 100)} με ήδη ακίνητο ή προηγούμενο στεγαστικό.`}/>
           </ToolFields>
         </Group>
 
@@ -345,7 +348,7 @@ export function MortgageCalculator({ market, today, cta, exampleRate }: {
           {!cap || rate === null ? (
             <Empty>{en ? E.capNeedRate : 'Το ανώτατο δάνειο βγαίνει με το επιτόκιο και τη διάρκεια από πάνω. Συμπλήρωσέ τα πρώτα.'}</Empty>
           ) : income <= 0 ? (
-            <Empty>{en ? E.capNeedIncome : 'Γράψε το καθαρό μηνιαίο εισόδημα για να δεις ως πόσο δάνειο χωρά.'}</Empty>
+            <Empty>{en ? E.capNeedIncome : 'Το όριο του δανείου υπολογίζεται με το καθαρό μηνιαίο εισόδημα.'}</Empty>
           ) : (
             <>
               <ToolHero primary={{ label: en ? E.upTo : 'Δάνειο έως', value: fe(cap.maxLoan) }}
@@ -379,7 +382,7 @@ export function MortgageCalculator({ market, today, cta, exampleRate }: {
           <strong style={{ color: 'var(--text-primary)' }}>Τι περιλαμβάνει και τι όχι.</strong>{' '}
           Η δόση βγαίνει με τον τύπο του τοκοχρεολυτικού δανείου, ίδια κάθε μήνα για όλη τη
           διάρκεια. Δεν περιλαμβάνει έξοδα φακέλου, εκτίμησης και προσημείωσης, ασφάλιστρα ούτε
-          αλλαγές του Euribor. Για να συγκρίνεις προσφορές, κοίτα το ΣΕΠΠΕ (συνολικό ετήσιο
+          αλλαγές του Euribor. Οι προσφορές συγκρίνονται με το ΣΕΠΠΕ (συνολικό ετήσιο
           πραγματικό ποσοστό επιβάρυνσης) που γράφει κάθε προσφορά. <EstimateNote loan /></>}
         </p>
       </div>

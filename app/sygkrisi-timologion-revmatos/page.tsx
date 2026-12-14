@@ -26,7 +26,6 @@ import { asOfDate } from '@/lib/facts/prices';
 import { PublicHeader, PublicFooter, JsonLd, SectionHead, ToolLede, ToolSources, ToolCta, TOOL_PRIVACY_FAQ, WRAP, WRAP_PAD } from '../PublicChrome';
 import { ToolGuides } from '../odigos/ToolGuides';
 import { hy } from '@/components/Hyphen';
-import { BackLink } from '../BackLink';
 import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
 import { toolBreadcrumb } from '../toolSeo';
@@ -64,7 +63,7 @@ const FAQ: { q: string; a: string; link?: { text: string; href: string } }[] = [
     a: 'Τη χρέωση του προμηθευτή, δηλαδή πάγιο και ενέργεια, μαζί με το ΕΤΜΕΑΡ '
      + `(${feRate(ETMEAR)} ανά κιλοβατώρα) και ΦΠΑ ${fpRate(ELECTRICITY_VAT_PCT)}. Δεν περιλαμβάνει χρεώσεις δικτύου, ΥΚΩ, `
      + 'ΕΦΚ, δημοτικά τέλη ούτε τέλος ΕΡΤ. Αυτά είναι ίδια σε κάθε πάροχο, οπότε δεν αλλάζουν τη '
-     + 'σειρά, αλλά ο λογαριασμός σου θα βγει μεγαλύτερος από το ποσό της σύγκρισης.',
+     + 'σειρά, αλλά ο λογαριασμός θα βγει μεγαλύτερος από το ποσό της σύγκρισης.',
   },
   {
     q: 'Πόσο πρόσφατες είναι οι τιμές;',
@@ -72,14 +71,14 @@ const FAQ: { q: string; a: string; link?: { text: string; href: string } }[] = [
      + `Οι τιμές είναι ${CATALOGUE_MONTH_GEN}, εκτός όπου κάποιο τιμολόγιο γράφει άλλον μήνα· μόνο οι τιμές `
      + `${CATALOGUE_MONTH_GEN} μπαίνουν στη σειρά. Οι πάροχοι ανακοινώνουν νέες τιμές κάθε `
      + `μήνα. Όταν περάσουν πάνω από ${TARIFFS_MAX_AGE_DAYS} ημέρες από τον έλεγχο, η σελίδα σταματά `
-     + 'να κατατάσσει και δείχνει τις τιμές μόνο ως ενδεικτικές. Πριν υπογράψεις, επιβεβαίωσε την '
-     + 'τιμή στη σελίδα του παρόχου.',
+     + 'να κατατάσσει και δείχνει τις τιμές μόνο ως ενδεικτικές. Πριν από την υπογραφή, η '
+     + 'τιμή επιβεβαιώνεται στη σελίδα του παρόχου.',
   },
   {
-    q: 'Πού βρίσκω την κατανάλωσή μου;',
+    q: 'Πού αναγράφεται η κατανάλωση;',
     a: 'Στον λογαριασμό ρεύματος, στις κιλοβατώρες της περιόδου. Αν ο λογαριασμός είναι έναντι, '
-     + 'χρησιμοποίησε τον εκκαθαριστικό, που βγαίνει με πραγματική μέτρηση. Αν έχεις τον αριθμό του χρόνου, '
-     + 'γράψε τον, διάλεξε «Τον χρόνο» και η σελίδα τον μοιράζει ισόποσα στους δώδεκα μήνες.',
+     + 'μετρά ο εκκαθαριστικός, που βγαίνει με πραγματική μέτρηση. Ετήσιο ποσό με την επιλογή '
+     + '«Τον χρόνο» μοιράζεται ισόποσα στους δώδεκα μήνες.',
   },
   TOOL_PRIVACY_FAQ,
 ];
@@ -117,13 +116,11 @@ export default function Page() {
       <PublicHeader />
 
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
-        <BackLink />
-        <div className="lp-eyebrow">Σύγκριση</div>
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: 680, letterSpacing: '-0.035em',
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
-          Σύγκριση τιμολογίων ρεύματος για την κατανάλωσή σου
+          Σύγκριση τιμολογίων ρεύματος ανά κατανάλωση
         </h1>
-        <ToolLede>Τι θα πλήρωνες τον μήνα και τον χρόνο με κάθε τιμολόγιο ρεύματος, για τις δικές σου κιλοβατώρες.</ToolLede>
+        <ToolLede>Το κόστος τον μήνα και τον χρόνο με κάθε τιμολόγιο ρεύματος, για συγκεκριμένες κιλοβατώρες.</ToolLede>
 
         {/* Ο πυρήνας διαβάζει τη διεύθυνση, άρα θέλει όριο αναμονής: χωρίς αυτό
             η σελίδα βγαίνει από τη στατική απόδοση και χάνει το SEO της. Η
@@ -132,8 +129,8 @@ export default function Page() {
         <Suspense fallback={<div style={{ minHeight: 640 }} aria-hidden/>}>
           <PowerCompare serverToday={athensToday()} cta={
             <ToolCta
-              title="Με τους δικούς σου λογαριασμούς, όχι με μια εκτίμηση;"
-              body="Στο PROPERWISE κρατάς τους λογαριασμούς ρεύματος κάθε ακινήτου και η ίδια σύγκριση τρέχει με τις δικές τους κιλοβατώρες."
+              title="Με τους πραγματικούς λογαριασμούς, όχι με εκτίμηση"
+              body="Στο PROPERWISE οι λογαριασμοί ρεύματος κάθε ακινήτου μένουν στο ακίνητο και η ίδια σύγκριση τρέχει με τις δικές τους κιλοβατώρες."
             />
           }/>
         </Suspense>
@@ -163,7 +160,7 @@ export default function Page() {
             πληρώνει ο ίδιος, στη μακροχρόνια ο ενοικιαστής. Η σύγκριση των δύο
             το ζητά ως πεδίο. */}
         <section className="po-tool-more" style={{ marginTop: 'clamp(40px,5vw,60px)' }}>
-          <SectionHead over="Και μετά" title="Όταν το ρεύμα το πληρώνεις εσύ" />
+          <SectionHead over="Και μετά" title="Όταν το ρεύμα το πληρώνει ο ιδιοκτήτης" />
           <p className="po-just" style={{ fontSize: 15, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>{hy(<>
             Στη βραχυχρόνια μίσθωση το ρεύμα, το νερό και το ίντερνετ τα πληρώνει ο ιδιοκτήτης.
             Η{' '}

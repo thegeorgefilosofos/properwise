@@ -117,8 +117,18 @@ export interface ForecastMonth {
 
 export interface Forecast {
   months: ForecastMonth[];
-  /** Ο μήνας με το χαμηλότερο καθαρό, ανάμεσα σε όσους έχουν εκροή. */
+  /**
+   * Ο μήνας με το χαμηλότερο καθαρό, ανάμεσα σε όσους έχουν εκροή. Με
+   * `basis: 'outflows'` είναι ο μήνας με τις περισσότερες εκροές.
+   */
   tightest: { index: number; net: number; drivers: ForecastLine[] } | null;
+  /**
+   * Πώς κρίνεται ο «δυσκολότερος» μήνας. `net`: εισροές μείον εκροές.
+   * `outflows`: βραχυχρόνια χωρίς ιστορικό διαμονών, όπου οι μελλοντικές
+   * εισροές είναι άγνωστες· τότε η κάρτα δεν ονομάζει «δυσκολότερο» μήνα,
+   * κατατάσσει τις χρεώσεις.
+   */
+  basis: 'net' | 'outflows';
   /** Καμία γραμμή και κανένα κενό: η κάρτα δείχνει οδηγία. */
   empty: boolean;
   /** Πόσοι μήνες έχουν έστω μία γραμμή. */
@@ -158,6 +168,12 @@ export interface ForecastInput {
   rentPeriods?: readonly RentPeriodLike[];
   /** Διαμονές βραχυχρόνιας. Μετρούν μόνο όσες έχουν άφιξη μέσα στο παράθυρο. */
   stays?: readonly (StayAmountLike & { check_in?: string | null })[];
+  /**
+   * Βραχυχρόνιο ακίνητο: οι διαμονές του ίδιου μήνα πέρσι γίνονται
+   * αναμενόμενη εισροή για κάθε επόμενο μήνα (μόνο ό,τι λείπει πάνω από τις
+   * κλεισμένες). Χωρίς ιστορικό, η κρίση γίνεται στις εκροές (`basis`).
+   */
+  shortTerm?: boolean;
   /** Ο ΕΝΦΙΑ: ό,τι παίρνει η `enfiaYear`, συν τις δόσεις που έκλεισαν. */
   enfia?: { settings: EnfiaSettings; facts: EnfiaFacts; closedRefs?: ReadonlySet<string> } | null;
   /**
@@ -170,6 +186,8 @@ export interface ForecastInput {
   insurance?: { expiry: string | null; amount: number | null } | null;
   /** Το ενιαίο ημερολόγιο λογαριασμών και δαπανών (`mergeLedger`). */
   ledger?: readonly LedgerEntry[];
+  /** Οι λέξεις των γραμμών· χωρίς αυτό, ελληνικά. */
+  copy?: ForecastCopy;
 }
 
 // ── ΜΗΝΕΣ ΩΣ ΑΡΙΘΜΟΙ ─────────────────────────────────────────────────────────
@@ -230,11 +248,78 @@ export function splitPeriod(title: string): { base: string; period: number | nul
 }
 
 /** Πραγματικός λογαριασμός: η περίοδος λέγεται όταν δεν συμπίπτει με τη λήξη. */
-export function billLabel(title: string, dueIso: string): string {
+export function billLabel(title: string, dueIso: string, c: ForecastCopy = FORECAST_EL): string {
   const { base, period } = splitPeriod(title);
   if (period === null || period === +dueIso.slice(5, 7) - 1) return title;
-  return `${base} (περίοδος ${monthGen(period)})`;
+  return c.billPeriod(base, period);
 }
+
+// ═══ ΟΙ ΛΕΞΕΙΣ ΤΗΣ ΠΡΟΒΛΕΨΗΣ, ΣΕ ΚΑΘΕ ΓΛΩΣΣΑ ══════════════════════════════
+// Τα ονόματα των γραμμών, οι πηγές τους και οι εξηγήσεις των κενών. Τα αγγλικά
+// ζουν στο λεξικό της Επισκόπησης (lib/i18n/en/app/overview.ts, `forecast.copy`)
+// και φτάνουν εδώ ως `input.copy`: η μηχανή δεν εισάγει λεξικό.
+export interface ForecastCopy {
+  rent: string;
+  stay: string;
+  /** Η γραμμή της αναμενόμενης εισροής από τις περσινές διαμονές. */
+  stayExpected: string;
+  stayHistory: (year: number) => string;
+  rentInstalment: string;
+  lease: (months: number | null) => string;
+  owedHint: (due: string) => string;
+  vacancyHint: (end: string) => string;
+  unrecordedHint: (due: string) => string;
+  enfia: string;
+  enfiaSource: (k: 'actual' | 'declared' | 'lastYear' | 'market' | 'facts', year: number) => string;
+  incomeTax: string;
+  incomeTaxSource: (statement: boolean, taxYear: number) => string;
+  incomeTaxMissing: (future: boolean, taxYear: number) => string;
+  instalment: (name: string, no: number, count: number) => string;
+  loan: (bank: string | null) => string;
+  loanSource: (k: 'fixed' | 'variable' | 'noStart') => string;
+  insurance: string;
+  insuranceSource: string;
+  insuranceMissing: (expiry: string) => string;
+  billSource: string;
+  billPeriod: (base: string, monthIndex: number) => string;
+  recurringSource: (everyMonths: number) => string;
+}
+
+/** Η σημείωση της βραχυχρόνιας πίσω από το ⓘ της κάρτας, ανάλογα με το `basis`. */
+export const FORECAST_SHORT_NOTE_EL = {
+  history: 'Στη βραχυχρόνια, κάθε επόμενος μήνας περιμένει όσα έφεραν οι διαμονές του ίδιου μήνα πέρσι, πέρα από τις κρατήσεις που υπάρχουν ήδη.',
+  noHistory: 'Από τη βραχυχρόνια μετρούν μόνο οι κρατήσεις που υπάρχουν ήδη: δεν υπάρχουν περσινές διαμονές για σύγκριση.',
+} as const;
+
+export const FORECAST_EL: ForecastCopy = {
+  rent: 'Ενοίκιο',
+  stay: 'Κράτηση',
+  stayExpected: 'Διαμονές',
+  stayHistory: year => `από τις διαμονές του ${year}`,
+  rentInstalment: 'δόση ενοικίου',
+  lease: months => (months ? `μισθωτήριο, δόση ${months} μηνών` : 'μισθωτήριο'),
+  owedHint: due => `Έληγε ${due}. Φαίνεται στο «${CASH_LABELS.owedToMe}», πιο πάνω.`,
+  vacancyHint: end => `Η μίσθωση λήγει ${end}.`,
+  unrecordedHint: due => `Η δόση έληγε ${due} και δεν έχει σημειωθεί αν μπήκε. Σημείωσέ τη στον Ενοικιαστή.`,
+  enfia: 'ΕΝΦΙΑ',
+  enfiaSource: (k, y) => (k === 'actual' ? `εκκαθαριστικό ΕΝΦΙΑ ${y}`
+    : k === 'declared' ? 'με το δηλωμένο ποσό'
+    : k === 'lastYear' ? 'με το περσινό ποσό'
+    : k === 'market' ? 'εκτίμηση από την εμπορική αξία'
+    : 'εκτίμηση από τα στοιχεία του ακινήτου'),
+  incomeTax: 'Φόρος εισοδήματος',
+  incomeTaxSource: (st, T) => (st ? `εκκαθαριστικό φόρου εισοδήματος ${T}` : `εκτίμηση φόρου ενοικίων ${T}`),
+  incomeTaxMissing: (future, T) => (future ? `Το ποσό θα το δώσει το εκκαθαριστικό ${T}, όταν εκδοθεί.` : `Λείπει το εκκαθαριστικό ${T}. Σάρωσέ το για να μπει το ποσό.`),
+  instalment: instalmentTitle,
+  loan: bank => (bank ? `Δόση δανείου, ${bank}` : 'Δόση δανείου'),
+  loanSource: k => (k === 'fixed' ? 'σύμβαση δανείου' : k === 'variable' ? 'με το σημερινό επιτόκιο' : 'χωρίς ημερομηνία έναρξης'),
+  insurance: 'Ασφάλιστρο, ανανέωση',
+  insuranceSource: 'ίδιο ποσό με το τρέχον συμβόλαιο',
+  insuranceMissing: exp => `Η ασφάλιση λήγει ${exp}. Γράψε το ασφάλιστρο για να μπει το ποσό.`,
+  billSource: 'καταχώρηση',
+  billPeriod: (base, period) => `${base} (περίοδος ${monthGen(period)})`,
+  recurringSource: every => `εκτίμηση από τους τελευταίους λογαριασμούς, συνήθως ${cadenceLabel(every)}`,
+};
 
 export function incomeTaxInstalments(amount: number, taxYear: number): { no: number; date: string; amount: number }[] {
   if (!(amount > 0)) return [];
@@ -256,7 +341,8 @@ export function incomeTaxInstalments(amount: number, taxYear: number): { no: num
 
 export function forecast12(input: ForecastInput): Forecast {
   const today = isoDay(input.today);
-  if (!today) return { months: [], tightest: null, empty: true, monthsWithLines: 0, gapCount: 0 };
+  if (!today) return { months: [], tightest: null, basis: 'net', empty: true, monthsWithLines: 0, gapCount: 0 };
+  const c = input.copy ?? FORECAST_EL;
   const first = idxOf(today);
   const last = first + FORECAST_MONTHS - 1;
   const lines: { idx: number; line: ForecastLine }[] = [];
@@ -319,10 +405,10 @@ export function forecast12(input: ForecastInput): Forecast {
         if (due && due < today) {
           // Ληξιπρόθεσμη του τρέχοντος μήνα: τη μετρά το Ταμείο, όχι εδώ. Λέγεται
           // όμως στη θέση της, ώστε ο μήνας να μη φαίνεται φτωχότερος απ' ό,τι είναι.
-          gapAt(idx, { kind: 'owed', flow: 'rent', label: 'Ενοίκιο', hint: `Έληγε ${grDate(due)}. Φαίνεται στο «${CASH_LABELS.owedToMe}», πιο πάνω.` });
+          gapAt(idx, { kind: 'owed', flow: 'rent', label: c.rent, hint: c.owedHint(grDate(due)) });
           continue;
         }
-        put(idx, { kind: 'rent', label: 'Ενοίκιο', source: 'δόση ενοικίου', amount: pos(r.amount), dir: 'in', certainty: 'actual', date: due });
+        put(idx, { kind: 'rent', label: c.rent, source: c.rentInstalment, amount: pos(r.amount), dir: 'in', certainty: 'actual', date: due });
       }
       continue;
     }
@@ -331,7 +417,7 @@ export function forecast12(input: ForecastInput): Forecast {
     if (idx > endIdx) {
       // Ο μήνας της λήξης εισπράττεται· από τον επόμενο, «κενό;». Μία φορά ανά
       // μήνα, ποτέ ως μηδενικό ενοίκιο.
-      gapAt(idx, { kind: 'vacancy', flow: 'rent', label: 'Ενοίκιο', hint: `Η μίσθωση λήγει ${grDate(leaseEnd)}.`, level: monthly });
+      gapAt(idx, { kind: 'vacancy', flow: 'rent', label: c.rent, hint: c.vacancyHint(grDate(leaseEnd)), level: monthly });
       continue;
     }
     const p = periods.get(idx);
@@ -341,14 +427,13 @@ export function forecast12(input: ForecastInput): Forecast {
       // Η ΔΟΣΗ ΤΟΥ ΜΗΝΑ ΕΛΗΞΕ ΚΑΙ ΔΕΝ ΕΧΕΙ ΓΡΑΜΜΗ. Δεν ξέρουμε αν μπήκε: ούτε
       // ποσό ούτε μηδέν. Χωρίς αυτό, ο τρέχων μήνας έβγαινε «ο πιο σφιχτός»
       // μόνο επειδή δεν είχε σημειωθεί η είσπραξη.
-      gapAt(idx, { kind: 'unrecorded', flow: 'rent', label: 'Ενοίκιο',
-        hint: `Η δόση έληγε ${grDate(p.due)} και δεν έχει σημειωθεί αν μπήκε. Σημείωσέ τη στον Ενοικιαστή.` });
+      gapAt(idx, { kind: 'unrecorded', flow: 'rent', label: c.rent, hint: c.unrecordedHint(grDate(p.due)) });
       continue;
     }
     // Η τελευταία δόση πριν από τη λήξη δεν μετρά μήνες μετά από αυτήν.
     const months = Math.min(p.months, endIdx - idx + 1);
     put(idx, {
-      kind: 'rent', label: 'Ενοίκιο', source: step > 1 ? `μισθωτήριο, δόση ${months} μηνών` : 'μισθωτήριο',
+      kind: 'rent', label: c.rent, source: c.lease(step > 1 ? months : null),
       amount: monthly * months, dir: 'in', certainty: 'actual', date: p.due,
     });
   }
@@ -357,7 +442,30 @@ export function forecast12(input: ForecastInput): Forecast {
   for (const s of input.stays ?? []) {
     const d = isoDay(s.check_in);
     if (!d) continue;
-    putDated({ kind: 'stay', label: 'Κράτηση', source: 'κράτηση', amount: hostPayout(s) ?? stayTotal(s), dir: 'in', certainty: 'actual', date: d });
+    putDated({ kind: 'stay', label: c.stay, source: c.stay.toLowerCase(), amount: hostPayout(s) ?? stayTotal(s), dir: 'in', certainty: 'actual', date: d });
+  }
+
+  // ═══ ΒΡΑΧΥΧΡΟΝΙΑ: Ο ΙΔΙΟΣ ΜΗΝΑΣ ΠΕΡΣΙ (κύμα 1) ═══════════════════════════
+  // Χωρίς αυτό, κάθε μελλοντικός μήνας ενός Airbnb είχε μόνο εκροές και η
+  // κάρτα ονόμαζε «δυσκολότερο» τον Ιούλιο, τον μήνα με τις περισσότερες
+  // διαμονές. Για κάθε επόμενο μήνα (όχι τον τρέχοντα: εκεί οι κρατήσεις είναι
+  // ήδη γνωστές), οι διαμονές του ίδιου μήνα πέρσι, ανά μήνα άφιξης, μείον
+  // ό,τι έχει ήδη κλειστεί. Αναμενόμενο, ποτέ βέβαιο.
+  let stayHistory = false;
+  if (input.shortTerm) {
+    const payout = (s: StayAmountLike) => hostPayout(s) ?? stayTotal(s);
+    const byIdx = new Map<number, number>();
+    for (const s of input.stays ?? []) {
+      const d = isoDay(s.check_in);
+      if (d) byIdx.set(idxOf(d), (byIdx.get(idxOf(d)) ?? 0) + pos(payout(s)));
+    }
+    for (let i = first - 12; i < first; i++) if ((byIdx.get(i) ?? 0) > 0) stayHistory = true;
+    for (let idx = first + 1; idx <= last; idx++) {
+      const before = byIdx.get(idx - 12) ?? 0;
+      const booked = lines.filter(l => l.idx === idx && l.line.kind === 'stay').reduce((t, l) => t + l.line.amount, 0);
+      const rest = cents(before - booked);
+      if (rest > 0) put(idx, { kind: 'stay', label: c.stayExpected, source: c.stayHistory(Math.floor((idx - 12) / 12)), amount: rest, dir: 'in', certainty: 'expected', date: null });
+    }
   }
 
   // ── ΕΝΦΙΑ: ΤΡΙΑ ΕΚΚΑΘΑΡΙΣΤΙΚΑ ΜΠΟΡΕΙ ΝΑ ΠΕΦΤΟΥΝ ΜΕΣΑ ΣΤΟ ΠΑΡΑΘΥΡΟ ────────
@@ -378,16 +486,16 @@ export function forecast12(input: ForecastInput): Forecast {
       const actual = declared && e.datesConfirmed && y <= year;
       // Η πηγή με λέξεις της γραμμής, όχι η ετικέτα του πλακιδίου («ΕΝΦΙΑ
       // έτους (εκτίμηση)» δίπλα σε «ΕΝΦΙΑ, 9η δόση» θα έλεγε τη λέξη δύο φορές).
-      const source = actual ? `εκκαθαριστικό ΕΝΦΙΑ ${y}`
-        : declared ? 'με το ποσό που έχεις δηλώσει'
-        : e.inUse.source === 'lastYear' ? 'με το περσινό ποσό'
-        : e.estimateBasis === 'market' ? 'εκτίμηση από την εμπορική αξία'
-        : 'εκτίμηση από τα στοιχεία του ακινήτου';
+      const source = c.enfiaSource(actual ? 'actual'
+        : declared ? 'declared'
+        : e.inUse.source === 'lastYear' ? 'lastYear'
+        : e.estimateBasis === 'market' ? 'market'
+        : 'facts', y);
       for (const i of e.instalments) {
         const ref = refs.get(i.no);
         if (ref && closed.has(ref)) continue;
         const before = lines.length;
-        putDated({ kind: 'enfia', label: instalmentTitle('ΕΝΦΙΑ', i.no, e.instalments.length), source, amount: i.amount, dir: 'out', certainty: actual ? 'actual' : 'expected', date: i.date });
+        putDated({ kind: 'enfia', label: c.instalment(c.enfia, i.no, e.instalments.length), source, amount: i.amount, dir: 'out', certainty: actual ? 'actual' : 'expected', date: i.date });
         if (lines.length > before) hasEnfia = true;
       }
     }
@@ -410,8 +518,8 @@ export function forecast12(input: ForecastInput): Forecast {
         const base = (st ?? est) as IncomeTaxStatement;
         for (const i of incomeTaxInstalments(base.amount, T)) {
           putDated({
-            kind: 'income_tax', label: instalmentTitle('Φόρος εισοδήματος', i.no, INCOME_TAX_INSTALMENTS),
-            source: st ? `εκκαθαριστικό φόρου εισοδήματος ${T}` : `εκτίμηση φόρου ενοικίων ${T}`,
+            kind: 'income_tax', label: c.instalment(c.incomeTax, i.no, INCOME_TAX_INSTALMENTS),
+            source: c.incomeTaxSource(!!st, T),
             amount: i.amount, dir: 'out', certainty: st ? 'actual' : 'expected', date: i.date,
           });
         }
@@ -421,10 +529,10 @@ export function forecast12(input: ForecastInput): Forecast {
           const m = 6 + i;
           const date = lastWorkingDayOfMonth(T + 1 + Math.floor(m / 12), m % 12);
           if (date < today) continue;
-          gapAt(idxOf(date), { kind: 'missing', flow: 'income_tax', label: instalmentTitle('Φόρος εισοδήματος', i + 1, INCOME_TAX_INSTALMENTS),
+          gapAt(idxOf(date), { kind: 'missing', flow: 'income_tax', label: c.instalment(c.incomeTax, i + 1, INCOME_TAX_INSTALMENTS),
             // Το εκκαθαριστικό του τρέχοντος έτους δεν έχει εκδοθεί ακόμη: δεν
             // ζητάμε να σαρωθεί χαρτί που δεν υπάρχει.
-            hint: T >= year ? `Το ποσό θα το δώσει το εκκαθαριστικό ${T}, όταν εκδοθεί.` : `Λείπει το εκκαθαριστικό ${T}. Σάρωσέ το για να μπει το ποσό.` });
+            hint: c.incomeTaxMissing(T >= year, T) });
         }
       }
     }
@@ -439,16 +547,16 @@ export function forecast12(input: ForecastInput): Forecast {
     const amount = loanInstalment(row);
     if (!(amount > 0)) continue;
     const fixed = row.rate_type !== 'variable' && row.rate_type !== 'mixed' && pos(row.fixed_rate) > 0;
-    const label = row.bank ? `Δόση δανείου, ${row.bank}` : 'Δόση δανείου';
+    const label = c.loan(row.bank || null);
     const start = isoDay(row.start_date);
     const total = Math.round(pos(row.years) * 12);
     for (let idx = first; idx <= last; idx++) {
       if (start) {
         const k = idx - idxOf(start);
         if (k < 1 || k > total) continue;
-        put(idx, { kind: 'loan', label, source: fixed ? 'σύμβαση δανείου' : 'με το σημερινό επιτόκιο', amount, dir: 'out', certainty: fixed ? 'actual' : 'expected', date: addMonths(start, k) });
+        put(idx, { kind: 'loan', label, source: c.loanSource(fixed ? 'fixed' : 'variable'), amount, dir: 'out', certainty: fixed ? 'actual' : 'expected', date: addMonths(start, k) });
       } else {
-        put(idx, { kind: 'loan', label, source: 'χωρίς ημερομηνία έναρξης', amount, dir: 'out', certainty: 'expected', date: null });
+        put(idx, { kind: 'loan', label, source: c.loanSource('noStart'), amount, dir: 'out', certainty: 'expected', date: null });
       }
     }
   }
@@ -459,10 +567,10 @@ export function forecast12(input: ForecastInput): Forecast {
   if (exp && exp >= today && idxOf(exp) <= last) {
     const premium = pos(input.insurance?.amount);
     if (premium) {
-      putDated({ kind: 'insurance', label: 'Ασφάλιστρο, ανανέωση', source: 'ίδιο ποσό με το τρέχον συμβόλαιο', amount: premium, dir: 'out', certainty: 'expected', date: exp });
+      putDated({ kind: 'insurance', label: c.insurance, source: c.insuranceSource, amount: premium, dir: 'out', certainty: 'expected', date: exp });
       hasInsurance = true;
     } else {
-      gapAt(idxOf(exp), { kind: 'missing', flow: 'insurance', label: 'Ασφάλιστρο, ανανέωση', hint: `Η ασφάλιση λήγει ${grDate(exp)}. Γράψε το ασφάλιστρο για να μπει το ποσό.` });
+      gapAt(idxOf(exp), { kind: 'missing', flow: 'insurance', label: c.insurance, hint: c.insuranceMissing(grDate(exp)) });
       hasInsurance = true;
     }
   }
@@ -486,7 +594,7 @@ export function forecast12(input: ForecastInput): Forecast {
     if (when && !e.paid) seen.add(`${seriesKey(e)}@${when.slice(0, 7)}`);
     if (e.paid || covered(e.category)) continue;
     if (!when) continue;
-    putDated({ kind: 'bill', label: billLabel(entryName(e), when), source: 'καταχώρηση', amount: e.amount, dir: 'out', certainty: 'actual', date: when });
+    putDated({ kind: 'bill', label: billLabel(entryName(e), when, c), source: c.billSource, amount: e.amount, dir: 'out', certainty: 'actual', date: when });
   }
   const now = new Date(`${today}T12:00:00`);
   for (const s of expectedSeries(ledger as LedgerEntry[], now)) {
@@ -495,7 +603,7 @@ export function forecast12(input: ForecastInput): Forecast {
       const ym = ymOf(idx);
       if (seen.has(`${s.key}@${ym}`)) continue;
       const date = `${ym}-${String(s.typicalDay).padStart(2, '0')}`;
-      put(idx, { kind: 'recurring', label: splitPeriod(entryName(s)).base, source: `εκτίμηση από τους τελευταίους λογαριασμούς, συνήθως ${cadenceLabel(s.everyMonths)}`, amount: s.typicalAmount, dir: 'out', certainty: 'expected', date });
+      put(idx, { kind: 'recurring', label: splitPeriod(entryName(s)).base, source: c.recurringSource(s.everyMonths), amount: s.typicalAmount, dir: 'out', certainty: 'expected', date });
     }
   }
 
@@ -521,18 +629,39 @@ export function forecast12(input: ForecastInput): Forecast {
   // στην ισοπαλία ο νωρίτερος, γιατί εκείνος έρχεται πρώτος. Το «γιατί» είναι
   // οι τρεις μεγαλύτερες εκροές του, αυτές που πέφτουν μαζί.
   let tightest: Forecast['tightest'] = null;
+  const basis: Forecast['basis'] = input.shortTerm && !stayHistory ? 'outflows' : 'net';
+  // ΧΩΡΙΣ ΙΣΤΟΡΙΚΟ, ΚΑΤΑΤΑΞΗ ΣΤΙΣ ΕΚΡΟΕΣ (κύμα 1). Με άγνωστες εισροές το
+  // «χαμηλότερο καθαρό» είναι απλώς ο μήνας με τις περισσότερες χρεώσεις,
+  // ειπωμένος σαν να ξέραμε τι μπαίνει. Τον λέμε γι' αυτό που είναι.
+  const score = (m: ForecastMonth) => (basis === 'outflows' ? -(m.outActual + m.outExpected) : m.net);
   for (let index = 0; index < months.length; index++) {
     const m = months[index];
     if (m.outActual + m.outExpected <= 0) continue;
     // Μήνας με ενοίκιο που δεν ξέρουμε αν μπήκε δεν κρίνεται: το καθαρό του
     // είναι χαμηλό από έλλειψη καταγραφής, όχι από τις χρεώσεις του.
     if (m.gaps.some(g => g.kind === 'unrecorded' || g.kind === 'owed')) continue;
-    if (tightest === null || m.net < tightest.net) {
+    if (tightest === null || score(m) < score(months[tightest.index])) {
       tightest = { index, net: m.net, drivers: m.lines.filter(l => l.dir === 'out').slice(0, 3) };
     }
   }
 
   const monthsWithLines = months.filter(m => m.lines.length > 0).length;
   const gapCount = gaps.length;
-  return { months, tightest, empty: monthsWithLines === 0 && gapCount === 0, monthsWithLines, gapCount };
+  return { months, tightest, basis, empty: monthsWithLines === 0 && gapCount === 0, monthsWithLines, gapCount };
+}
+
+/**
+ * ΠΟΙΟΙ ΜΗΝΕΣ ΓΡΑΦΟΝΤΑΙ ΚΑΤΩ ΑΠΟ ΤΟ ΓΡΑΦΗΜΑ ΣΤΟ ΤΗΛΕΦΩΝΟ (επαναξιολόγηση PR 747).
+ * Δώδεκα ετικέτες δεν χωρούν στα 320–620. Γράφεται πάντα ο κρίσιμος μήνας (η
+ * απάντηση της κάρτας) και ο επιλεγμένος, αν δεν είναι δίπλα στον κρίσιμο· από
+ * τους υπόλοιπους κάθε δεύτερος, όσοι δεν ακουμπούν ετικέτα. Καμία ετικέτα δίπλα
+ * σε άλλη: η στήλη είναι ~20 εικονοστοιχεία και η «Ιουλ.» θέλει περισσότερα.
+ */
+export function labelledMonths(n: number, tight: number | null | undefined, sel: number | null | undefined): Set<number> {
+  const out = new Set<number>();
+  const free = (i: number) => i >= 0 && i < n && !out.has(i - 1) && !out.has(i + 1);
+  if (tight != null && tight >= 0 && tight < n) out.add(tight);
+  if (sel != null && free(sel)) out.add(sel);
+  for (let i = 0; i < n; i += 2) if (!out.has(i) && free(i)) out.add(i);
+  return out;
 }

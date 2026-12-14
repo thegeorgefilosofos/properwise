@@ -7,7 +7,7 @@
 // πέρα σε tablet μέσα από το Instagram και τα κενά ανάμεσα στα κομμάτια
 // άνοιγαν σε τρύπες (04.10.2026).
 // ═══════════════════════════════════════════════════════════════════════════
-import { isFactsLine } from './typeset';
+import { isFactsLine, flexRole } from './typeset';
 
 let pass = 0, fail = 0;
 const ok = (name: string, cond: boolean) => { if (cond) pass++; else { fail++; console.error(`✗ ${name}`); } };
@@ -17,6 +17,13 @@ ok('δύο τελείες στο μέσο αρκούν', isFactsLine('ΜΠΛΕ �
 ok('πρόταση με μία τελεία στο μέσο μένει παράγραφος', !isFactsLine('Το δάνειο θέλει 742,12€ τον μήνα · μέσα στο όριο του 50% του εισοδήματος.'));
 ok('κανονική παράγραφος μένει παράγραφος', !isFactsLine('Οι κρατήσεις μοιράζονται ισομερώς στους δώδεκα μήνες. Το τέλος είναι 8€ τη διανυκτέρευση.'));
 ok('τελεία χωρίς κενά δεν μετρά', !isFactsLine('α·β·γ·δ'));
+
+// Η θέση σε σειρά flex: από το υπολογισμένο στυλ, όπως κι αν γράφτηκε η βάση.
+ok('βάση 100% σε flex: ολόκληρη σειρά', flexRole('flex', '100%') === 'full');
+ok('inline-flex μετρά ως flex', flexRole('inline-flex', '100%') === 'full');
+ok('βάση auto σε flex: στοιχείο σειράς', flexRole('flex', 'auto') === 'item');
+ok('γονέας μπλοκ: καμία θέση', flexRole('block', '100%') === null);
+ok('χωρίς γονέα: καμία θέση', flexRole(undefined, '100%') === null);
 
 console.log(fail ? `✗ στοιχειοθέτης: ${fail} αποτυγχάνουν` : `✓ στοιχειοθέτης: ${pass} περνούν`);
 if (fail) process.exit(1);

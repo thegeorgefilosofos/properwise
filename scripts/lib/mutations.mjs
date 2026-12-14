@@ -26,17 +26,62 @@ const MUT_WF = '.github/workflows/__mut_backup_logs__.yml'
 const wfRun = (body) => `name: m\non: workflow_dispatch\njobs:\n  m:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n${body.split('\n').map(l => `          ${l}`).join('\n')}\n`
 
 export const MUTATIONS = {
+  // Ψηφία φόρου γραμμένα με το χέρι στη γνώση της Νόας (10/12/2026).
+  'persona-tax-digits': { file: 'app/dashboard/components/assistantPersona.ts', from: 'Ισχύει τεκμαρτή έκπτωση χωρίς παραστατικά·', to: 'Ισχύει τεκμαρτή έκπτωση 5% έως 12.000€ χωρίς παραστατικά·' },
+  // Η κλίμακα ενοικίων με το χέρι στην οδηγία της Νόας, όπως ήταν ως τις 10/12/2026.
+  // Και οι δύο γραφές που ξέφευγαν (αξιολόγηση #745): «ως» και τα αγγλικά «up to €12,000».
+  'rental-brackets-prose': { every: [
+    { file: 'app/dashboard/components/assistantPersona.ts',
+      from: '(άρθρο 40): ${bracketsSentence(RENTAL_TAX_BRACKETS_2026)} (εισοδήματα από ${FIRST_YEAR_NEW_BRACKETS}).',
+      to: '(άρθρο 40): 15% έως 12.000€, 25% από 12.000–24.000, 35% από 24.000–36.000, 45% άνω των 36.000.' },
+    { add: 'lib/assistant/__mut_brackets_os__.ts', content: "export const scale = 'Φόρος 15% ως 12.000€ και 25% ως 24.000€'\n" },
+    { add: 'lib/i18n/en/__mut_brackets_en__.ts', content: "export const scale = 'Tax is 15% up to €12,000 and 25% up to €24,000'\n" },
+  ] },
+  // Η Νόα έγραφε στη φωνή χωρίς πάτημα (έλεγχος 10/12/2026): η ενέργεια μετά την
+  // εκφώνηση, νέα αυτόματη κλήση σε effect, και η δαπάνη στη λίστα του «χωρίς πάτημα».
+  'noa-tap': { every: [
+    { file: 'app/dashboard/components/assistant/useAssistantChat.ts', from: '          if (!isReach && runsWithoutTap(action)) runAction(action, true);\n', to: '          if (action && !isReach) runAction(action, true);\n' },
+    { add: 'app/dashboard/components/assistant/__mut_noa_tap__.ts', content: "export const auto = (runAction: (a: unknown, k?: boolean) => void, a: unknown) => { setTimeout(() => runAction(a, true), 0) }\n" },
+    { file: 'app/dashboard/components/assistant/model.ts', from: "new Set<Action['type']>(['go', 'scan', 'reach'])", to: "new Set<Action['type']>(['go', 'scan', 'reach', 'expense'])" },
+  ] },
+  // Στο τηλέφωνο η Νόα δεν αιωρείται (απόφαση ιδιοκτήτη 11/12/2026: «τίποτα πάνω σε
+  // τίποτα, ούτε στην κύλιση»). Πέντε σφάλματα, το καθένα με τη δική του απόδειξη:
+  // το πλωτό κουμπί ξανά στο τηλέφωνο, άλλο όριο τηλεφώνου, λωρίδα 64 πίσω στο
+  // CSS, φαρδύτερη άδεια ζώνη στο e2e και η Νόα έξω από το «Μενού».
+  'noa-phone': { every: [
+    { file: 'app/dashboard/components/PropertyAssistant.tsx', from: '{!open && !overlayOpen && !phoneNav && (', to: '{!open && !overlayOpen && (' },
+    { file: 'components/usePhoneNav.ts', from: "const QUERY = '(max-width: 768px)';", to: "const QUERY = '(max-width: 600px)';" },
+    { file: 'app/globals.css', from: '  :root:has(.bottom-nav) .app-content { padding-bottom: 24px; }\n', to: '  :root:has(.bottom-nav) .app-content { padding-bottom: 24px; }\n  :root:has(.bottom-nav):has(.pa-fab-wrap) .app-main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 64px); }\n' },
+    { file: 'scripts/e2e-noa-cover.mjs', from: 'r.gap > 1)', to: 'r.gap > 65)' },
+    { file: 'app/dashboard/page.tsx', from: 'onClick={()=>{ setSidebarOpen(false); askAssistant(); }}', to: 'onClick={()=>{ setSidebarOpen(false); }}' },
+  ] },
   // Το `.limit(2000)` του προγραμματιστή της ουράς, ξαναφερμένο: ο διακομιστής το κόβει στις 1.000.
   // Το κλειδί του λογιστή σε log: ακριβώς το σφάλμα του guard-mydata-key.
-  // Ε2 (24/11/2026): κάθε κανόνας χωριστά. Το κλειδί σε log, σε αποθήκευση του
+  // Ε2 (24/11/2026), Ε2β (7/12/2026): κάθε κανόνας χωριστά. Το κλειδί σε log, σε αποθήκευση του
   // φυλλομετρητή, σε κλήση της βάσης· συνάρτηση που το φυλάει ή cron που αντλεί
   // χωρίς τον λογιστή, ζωντανά στο τέλος των μεταναστεύσεων.
   'mydata-key': { every: [
-    { file: 'supabase/functions/mydata-sync/index.ts', from: "      const subscriptionKey = String(body.key ?? '').trim()\n", to: "      const subscriptionKey = String(body.key ?? '').trim()\n      console.log('mydata creds', subscriptionKey)\n" },
+    { file: 'supabase/functions/mydata-sync/index.ts', from: "  const next = afterRun(r, source)\n", to: "  const next = afterRun(r, source)\n  console.log('mydata creds', creds.key)\n" },
     { add: 'lib/mydata/__mut_storage__.ts', content: "export const keep = (k: string) => window.sessionStorage.setItem('mydata', k)\n" },
     { add: 'lib/mydata/__mut_rpc__.ts', content: "export const save = (db: any, key: string) => db.rpc('mydata_save', { p_key: key })\n" },
     { add: 'supabase/migrations/29991231235959_mut_mydata_key.sql', content: "create or replace function public.mydata_key_store(p_accountant uuid, p_user_id text, p_key text)\nreturns void language sql as $$ select 1 $$;\n" },
     { add: 'supabase/migrations/29991231235958_mut_mydata_cron.sql', content: "select cron.schedule('mydata-sync-nightly', '17 1 * * *', format($cron$ select net.http_post(url := %L) $cron$, 'https://x/functions/v1/mydata-sync'));\n" },
+    // Απόφαση ιδιοκτήτη 11/12/2026: ΕΝΑΣ προγραμματισμένος δρόμος. Ο,τι άλλο κοκκινίζει:
+    // cron που αντλεί για λογιστή, δεύτερη «auto», cron που διαβάζει κλειδιά,
+    // επιλογή που πιάνει άδεια μέσω λογιστή ή χωρίς νέα αποδοχή, κλειδί για άλλον.
+    { add: 'supabase/migrations/29991231235950_mut_mydata_cron_sync.sql', content: "select cron.schedule('mydata-sync-hourly', '7 * * * *', format($cron$ select net.http_post(url := %L, body := '{\"action\":\"sync\"}'::jsonb) $cron$, 'https://x/functions/v1/mydata-sync'));\n" },
+    { add: 'supabase/migrations/29991231235949_mut_mydata_cron_twice.sql', content: "select cron.schedule('mydata-auto-twice', '33 14 * * *', format($cron$ select net.http_post(url := %L, body := '{\"action\":\"auto\"}'::jsonb) $cron$, 'https://x/functions/v1/mydata-sync'));\n" },
+    { add: 'supabase/migrations/29991231235948_mut_mydata_cron_keys.sql', content: "select cron.schedule('mydata-key-peek', '9 3 * * *', $cron$ select public.mydata_key_get(user_id) from private.mydata_keys $cron$);\n" },
+    { add: 'supabase/migrations/29991231235947_mut_mydata_pick_all.sql', content: "create or replace function public.mydata_auto_pick()\nreturns uuid language plpgsql security definer set search_path = '' as $$\ndeclare v uuid;\nbegin\n  select c.client_id into v from public.mydata_consents c where c.revoked_at is null limit 1;\n  return v;\nend $$;\nrevoke all on function public.mydata_auto_pick() from public, anon, authenticated;\ngrant execute on function public.mydata_auto_pick() to service_role;\n" },
+    { file: 'supabase/functions/mydata-sync/index.ts', from: '        creds: (picked) => storedCreds(picked),\n', to: '        creds: () => storedCreds(String(body.clientId)),\n' },
+    // Αξιολόγηση 11/12/2026: το όνομα `picked` δεν αποδεικνύει τίποτα· η τιμή έρχεται από το σώμα.
+    { file: 'supabase/functions/mydata-sync/index.ts', from: '        creds: (picked) => storedCreds(picked),\n', to: '        creds: () => { const picked = String(body.clientId); return storedCreds(picked) },\n' },
+    { file: 'supabase/functions/mydata-sync/index.ts', from: '        creds: (picked) => storedCreds(picked),\n', to: '        creds: () => { const me = String(body.clientId); return storedCreds(me) },\n' },
+    // Ε2β (7/12/2026): το κλειδί μόνο στο Vault, μόνο από τον ρόλο υπηρεσίας.
+    { add: 'supabase/migrations/29991231235957_mut_mydata_grant.sql', content: "grant execute on function public.mydata_key_get(uuid) to authenticated;\n" },
+    { add: 'supabase/migrations/29991231235956_mut_mydata_plain.sql', content: "create table if not exists private.mydata_plain (\n  user_id uuid primary key,\n  subscription_key text not null\n);\n" },
+    { add: 'lib/mydata/__mut_get__.ts', content: "export const read = (db: any, u: string) => db.rpc('mydata_key_get', { p_user: u })\n" },
+    { add: 'supabase/migrations/29991231235955_mut_mydata_put.sql', content: "create or replace function public.mydata_key_put(p_user uuid, p_aade_user text, p_key text)\nreturns json language plpgsql as $$\nbegin\n  insert into private.mydata_keys (user_id, aade_user_id, secret_id) values (p_user, p_key, gen_random_uuid());\n  return null;\nend $$;\nrevoke all on function public.mydata_key_put(uuid, text, text) from public, anon, authenticated;\ngrant execute on function public.mydata_key_put(uuid, text, text) to service_role;\n" },
   ] },
   // Πάροχοι 24/11/2026: λάθος ψηφίο ελέγχου, ΑΦΜ δύο φορές (ως παλιό άλλου
   // παρόχου), και το ΑΦΜ καυσίμων που δεν μπαίνει ποτέ.
@@ -92,13 +137,13 @@ export const MUTATIONS = {
   // από το lib/facts: ακριβώς ο τρόπος που το ίδιο ακίνητο είχε τέσσερα ποσά
   // σε τέσσερις οθόνες (05.10.2026).
   // Ο πίνακας τιμών internet χάνει ξανά τη γραμμή «Τελευταία ενημέρωση · Πηγή».
-  'price-asof': { file: 'app/dashboard/components/BillsProviders.tsx', from: '<AsOfNote fact={telecomAsOf(s.internetProvider, provData?.label)} />', to: '' },
+  'price-asof': { file: 'app/dashboard/components/BillsProviders.tsx', from: '<AppAsOfNote fact={telecomAsOf(s.internetProvider, provData?.label)} />', to: '' },
   // Ακριβώς ό,τι έκοψε το «Πιο απλό, 1» (29/11/2026): δεύτερο γεμάτο κουμπί στη
   // Λογιστική (το «Νέα δαπάνη» της άδειας χρονιάς ξανά κύριο) και ο υπότιτλος
   // «Έσοδα, φόρος και καθαρό αποτέλεσμα.» ξανά ορατός στην κεφαλίδα της.
   'screen-budget': { every: [
     { file: 'app/dashboard/components/TabAccounting.tsx', from: "{income && <Btn variant=\"secondary\" onClick", to: "{income && <Btn variant=\"primary\" onClick" },
-    { file: 'app/dashboard/components/TabAccounting.tsx', from: "margin:0, letterSpacing:'0.1px' }}>Λογιστική</h1>", to: "margin:0, letterSpacing:'0.1px' }}>Λογιστική</h1><p>Έσοδα, φόρος και καθαρό αποτέλεσμα.</p>" },
+    { file: 'app/dashboard/components/TabAccounting.tsx', from: "...TT.display, margin:0 }}>{E ? E.title : 'Λογιστική'}</h1>", to: "...TT.display, margin:0 }}>{E ? E.title : 'Λογιστική'}</h1><p>Έσοδα, φόρος και καθαρό αποτέλεσμα.</p>" },
     // Τα νομικά κείμενα δεν μετρούν λέξεις, αλλά το ένα κύριο κουμπί ισχύει κι εκεί.
     { add: 'app/cookies/page.tsx', content: "import { Btn } from '@/components/Theme'\nexport default function Page() {\n  return <><Btn variant=\"primary\">Αποδοχή</Btn><Btn variant=\"primary\">Απόρριψη</Btn></>\n}\n" },
   ] },
@@ -172,7 +217,7 @@ export const MUTATIONS = {
   'leave-device': { add: 'components/__mut__.tsx', content: "import { createClient } from '@/lib/supabase/client'\nexport default function MutationProbe() {\n  return <button onClick={() => createClient().auth.signOut()}>Αποσύνδεση</button>\n}\n" },
 
   // Η καρτέλα ακινήτου χωρίς `key`: οι απαντήσεις του παλιού γράφουν πάνω στο νέο.
-  'property-key': { file: 'app/dashboard/page.tsx', from: 'key={selected.id} propertyId={selected.id}', to: 'propertyId={selected.id}' },
+  'property-key': { file: 'app/dashboard/page.tsx', from: '<TabFinances key={selected.id} propertyId={selected.id}', to: '<TabFinances propertyId={selected.id}' },
 
   // Δεύτερη απάντηση στο «είναι μονοκατοικία;», μακριά από τη μία πηγή.
   'property-vocabulary': { add: 'lib/core/__mut__.ts', content: "export const isHouse = (t: string) => ['house', 'villa'].includes(t)\nexport const LABELS = { apartment: 'Διαμέρισμα', maisonette: 'Μεζονέτα', warehouse: 'Αποθήκη', storage: 'Αποθηκευτικός' }\n" },
@@ -370,10 +415,10 @@ export const MUTATIONS = {
   // δεν τις μετρούσε καν ως εγκατάσταση (19/10/2026).
   'chromium-path': { every: [
     { add: 'scripts/__mut__.mjs', content: "import { chromium } from 'playwright-core';\nawait chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });\n" },
-    { file: '.github/workflows/ci.yml', from: 'playwright@1.64.1 install', to: 'playwright@1.40.0 install' },
-    { file: '.github/workflows/ci.yml', from: 'playwright@1.64.1 install webkit', to: 'playwright@1.63.0 install webkit' },
-    { file: '.github/workflows/ci.yml', from: 'playwright@1.64.1 install webkit', to: 'playwright install webkit' },
-    { file: '.github/workflows/ci.yml', from: 'playwright@1.64.1 install webkit', to: 'playwright@latest install webkit' },
+    { file: '.github/workflows/ci.yml', from: 'playwright@1.65.1 install', to: 'playwright@1.40.0 install' },
+    { file: '.github/workflows/ci.yml', from: 'playwright@1.65.1 install webkit', to: 'playwright@1.63.0 install webkit' },
+    { file: '.github/workflows/ci.yml', from: 'playwright@1.65.1 install webkit', to: 'playwright install webkit' },
+    { file: '.github/workflows/ci.yml', from: 'playwright@1.65.1 install webkit', to: 'playwright@latest install webkit' },
   ] },
   'email-audience': {
     file: 'supabase/functions/_shared/emailTemplates.ts',
@@ -540,9 +585,12 @@ export const MUTATIONS = {
   // έχουν όλες την ίδια κλάση» που σπάει το sticky χωρίς κανένα ορατό σφάλμα.
   'landing-containment': { every: [
     { file: 'app/globals.css', from: '  content-visibility: auto;\n', to: '' },
-    { file: 'app/page.tsx',
-      from: '      <section id="pos-leitourgei" style={{ ...wrap, position: \'relative\', zIndex: 1, paddingBottom: GAP, scrollMarginTop: 72 }}>\n        <SectionHead over="Πώς λειτουργεί"',
-      to: '      <section id="pos-leitourgei" className="lp-reveal" style={{ ...wrap, position: \'relative\', zIndex: 1, paddingBottom: GAP, scrollMarginTop: 72 }}>\n        <SectionHead over="Πώς λειτουργεί"' },
+    // Η νέα αρχική (06/12/2026) δεν έχει scrollytelling: ο φύλακας ψάχνει τότε
+    // sticky μέσα σε ενότητα `lp-reveal`. Το δόλωμα καρφιτσώνει την ετικέτα κάθε
+    // ενότητας με οθόνη.
+    { file: 'app/HomeLanding.tsx',
+      from: '<p className="hm-over">{c.steps.over}</p>',
+      to: '<p className="hm-over" style={{ position: \'sticky\', top: 72 }}>{c.steps.over}</p>' },
   ] },
   'silent-reads': { every: [
     { add: 'lib/core/__mut__.ts', content: "export async function load(sb: { from: (t: string) => { select: (c: string) => Promise<{ data: unknown[] | null }> } }) {\n  const { data } = await sb.from('bills').select('*')\n  return data\n}\n" },
@@ -557,7 +605,9 @@ export const MUTATIONS = {
   'official-links': { add: 'components/__mut__.tsx', content: tsx('    <a href="https://www.aade.gr/polites">Ημερολόγιο</a>') },
   'site-url': { add: 'components/__mut__.ts', content: "export const url = 'https://properwise.gr/imerologio'\n" },
   // Το όνομα του πακέτου στην ονομαστική μετά από «του»: «Όλα του «Ιδιοκτήτης» και:».
-  'plan-genitive': { file: 'app/page.tsx', from: 'Όλα του «${prev.nameGen}» και:', to: 'Όλα του «${prev.name}» και:' },
+  // Η αρχική δεν έχει πια κάρτες πακέτων με «Όλα του…» (06/12/2026): το δόλωμα
+  // γράφει τη φράση σε νέο αρχείο, όπως θα τη γράψει ο επόμενος τιμοκατάλογος.
+  'plan-genitive': { add: 'components/__mut__.tsx', content: tsx('    <p>{`Όλα του «${PLANS.owner.name}» και:`}</p>') },
   // Σχόλιο CSS που ταξιδεύει στον επισκέπτη: η παρεμβολή βγαίνει και μένει σκέτο «/* … */».
   'style-comments': { file: 'app/ScrollStory.tsx', from: "${/* Σε στενό πλαίσιο (όχι στενή οθόνη), το πλευρικό μενού του πίνακα δεν χωρά. */''}", to: '/* Σε στενό πλαίσιο (όχι στενή οθόνη), το πλευρικό μενού του πίνακα δεν χωρά. */' },
   'security-txt': { file: 'public/.well-known/security.txt', from: 'Expires:', to: 'X-Expires:' },
@@ -630,7 +680,7 @@ export const MUTATIONS = {
   // ανύπαρκτο αρχείο συνεχίζει να λέει «ελεγμένο».
   // Ο κατάλογος που ξέμεινε πίσω: ένα μήνυμα λιγότερο στο δεσμευμένο έγγραφο
   // από όσα υπάρχουν στον κώδικα. Ακριβώς ό,τι έγινε με το «106 emails».
-  'message-catalog': { file: 'docs/KATALOGOS-MINYMATON.md', from: '| **ΣΥΝΟΛΟ** | **120** | |', to: '| **ΣΥΝΟΛΟ** | **106** | |' },
+  'message-catalog': { file: 'docs/KATALOGOS-MINYMATON.md', from: '| **ΣΥΝΟΛΟ** | **121** | |', to: '| **ΣΥΝΟΛΟ** | **106** | |' },
 
   // Το πράσινο πάνω στο κόκκινο: η απάντηση του γραψίματος πετιέται και η
   // επιτυχία ανακοινώνεται ούτως ή άλλως.
@@ -727,7 +777,7 @@ export const MUTATIONS = {
   // άλλαξαν δεκάδες γραμμές με την ίδια «Τελευταία ενημέρωση». Και σφραγίδα
   // που δείχνει σε οδηγό που δεν υπάρχει, με τον πραγματικό να μένει χωρίς.
   'guide-updated': { every: [
-    { file: 'app/odigos/plafon-3-emporikes-misthoseis-2026/page.tsx', from: 'Αν εκμισθώνεις επαγγελματικό ακίνητο', to: 'Αν εκμισθώνεις ένα επαγγελματικό ακίνητο' },
+    { file: 'app/odigos/plafon-3-emporikes-misthoseis-2026/page.tsx', from: 'Σε επαγγελματικό ακίνητο με μίσθωση', to: 'Σε ένα επαγγελματικό ακίνητο με μίσθωση' },
     { file: 'app/odigos/guideStamps.json', from: '"/odigos/plafon-3-emporikes-misthoseis-2026"', to: '"/odigos/__mut__"' },
   ] },
   // Ένα βήμα για κάθε δρόμο που ο φύλακας μαθαίνει να βλέπει. Σημαδεύεται ο
@@ -789,6 +839,18 @@ export const MUTATIONS = {
   'js-hover': { add: 'components/__mut__.tsx', content: 'export function P() {\n  return <div onMouseEnter={() => {}} onMouseLeave={() => {}}>Α</div>\n}\n' },
   // Μισό εικονοστοιχείο εκτός κλίμακας: το παλιό μοτίβο `(\d+)\b` το διάβαζε
   // «12» και το άφηνε να περάσει. Αν ο φύλακας ξαναχάσει τα δεκαδικά, πρασινίζει.
+  // Το σύστημα «Χαρτί»: ωμό μήκος μέσα σε κανόνα `.ds-*` (το ίδιο σφάλμα που
+  // έσπασε τις οθόνες: ένας αριθμός γραμμένος δίπλα στο token).
+  'paper-tokens': { every: [
+    { file: 'app/globals.css', from: '.ds-stack { display: flex; flex-direction: column; gap: var(--ds-s2); }', to: '.ds-stack { display: flex; flex-direction: column; gap: 13px; }' },
+    { file: 'app/globals.css', from: '  --ds-fs-kpi: 40px;', to: '  --ds-fs-kpi: 41px;' },
+  ] },
+  // Νέα οθόνη στο σύστημα: ΧΩΡΙΣΤΑ ο παλιός τίτλος σελίδας και ΧΩΡΙΣΤΑ ένα ωμό
+  // μέγεθος. Κάθε κανόνας του φύλακα πρέπει να κοκκινίζει μόνος του (αξιολόγηση #753).
+  'paper-screens': { every: [
+    { add: 'components/__mut_paper__.tsx', content: "import { Paper } from '@/components/Paper'\nimport { PageTitle } from '@/components/Theme'\nexport default function MutationProbe() {\n  return <Paper><PageTitle title=\"Α\" /></Paper>\n}\n" },
+    { add: 'components/__mut_paper__.tsx', content: "import { Paper } from '@/components/Paper'\nexport default function MutationProbe() {\n  return <Paper><div style={{ fontSize: 13 }}>Β</div></Paper>\n}\n" },
+  ] },
   'type-scale': { add: 'components/__mut__.tsx', content: tsx("    <div style={{ fontSize: 12.5 }}>Κείμενο εκτός κλίμακας</div>") },
   'weight-scale': { add: 'components/__mut__.tsx', content: tsx("    <div style={{ fontWeight: 680 }}>Βάρος εκτός κλίμακας</div>") },
   'dead-exports': { add: 'lib/core/__mut__.ts', content: 'export const neverCalledByAnyone = () => 42\n' },
@@ -809,7 +871,7 @@ export const MUTATIONS = {
     { file: 'app/globals.css', from: '--text-secondary:', to: '--text-secondary: #8f8f8f; --text-secondary-unused:' },
     { file: 'app/globals.css', from: '--bg-hover:      rgba(15,27,46,0.06);', to: '--bg-hover:      rgba(15,27,46,0.22);' },
     { file: 'app/globals.css', from: '--border-control: #7a8594;', to: '--border-control: #d3dae3;' },
-    { file: 'lib/core/themeColor.ts', from: "light: '#f5f7fa',", to: "light: '#070b12'," },
+    { file: 'lib/core/themeColor.ts', from: "light: '#f1f4f9',", to: "light: '#070b12'," },
   ] },
   // Τρία σφάλματα, ένα ανά κανόνα: το κόκκινο του Google ξανά σε συνάρτηση
   // αποστολής · η παλέτα του email ξεφεύγει από το token της εφαρμογής · ένα
@@ -831,7 +893,6 @@ export const MUTATIONS = {
 
   // ── Οι τελευταίοι: μητρώα, CI και δημόσιες διαδρομές ──────────────────
   'single-source': { add: 'lib/core/__mut__.ts', content: 'export const parseAmount = (v: string) => Number(v.replace(",", "."))\n' },
-  'landing-stats': { file: 'app/page.tsx', from: "{ n: '13', u: 'πάροχοι ρεύματος'", to: "{ n: '14', u: 'πάροχοι ρεύματος'" },
   'public-routes': { file: 'proxy.ts', from: '"/kathari-apodosi",', to: '' },
   // Μια συνάρτηση cron που κρίνει μόνη της το μυστικό, όπως το ical-sync που
   // γύριζε 401 σε κάθε εκτέλεση επί μήνες.
@@ -883,7 +944,14 @@ export const MUTATIONS = {
   'merchant-seam': { add: 'app/api/__mut__/route.ts', content: "import { creemPort } from '@/lib/billing/merchant/creem'\nexport const GET = () => Response.json({ live: creemPort.isLive(process.env) })\n" },
   // Νέα οθόνη ταυτοποίησης με επικεφαλίδα και καμία έξοδο: το αδιέξοδο που
   // εμφανίστηκε τέσσερις φορές.
-  'way-out': { add: 'app/login/__mut__.tsx', content: "export default function P() {\n  return <h1>Μια οθόνη χωρίς δρόμο πίσω</h1>\n}\n" },
+  // Από 10/12/2026 η έξοδος των οθονών ταυτοποίησης είναι η λέξη PROPERWISE της
+  // κοινής κεφαλίδας (AuthNav). Το σφάλμα είναι λοιπόν μια οθόνη χωρίς BackLink
+  // ΚΑΙ μια κεφαλίδα χωρίς σύνδεσμο προς την αρχική. Το σφάλμα που πιάνεται: η λέξη
+  // γίνεται σκέτο κείμενο, οπότε οι οθόνες χωρίς BackLink μένουν χωρίς δρόμο έξω.
+  // (Μια νέα σελίδα μέσα στο app/login/ δεν είναι πια σφάλμα: έχει την κεφαλίδα.)
+  'way-out': { every: [
+    { file: 'app/HomeNav.tsx', from: `<Link href={locale === 'en' ? '/en' : '/'} className="hn-word" aria-label={t.home}><BrandLogo variant="word" /></Link>`, to: '<span className="hn-word"><BrandLogo variant="word" /></span>' },
+  ] },
   // Ακριβώς ό,τι έριχνε το CI: το πλαστό αντικείμενο στη θέση του κατασκευαστή.
   'global-clobber': { add: 'lib/core/__mut__.ts', content: "export const stub = () => { (globalThis as unknown as Record<string, unknown>).URL = { createObjectURL: () => 'blob:x' } }\n" },
   // Η πληρωμένη διαδρομή που ξεχνά την πύλη πακέτου: ο έλεγχος του server

@@ -59,7 +59,8 @@ export const SIZES = [
   ['φορητός', 1280, 800], ['επιτραπέζιος', 1440, 900],
 ];
 
-export const BASE = (process.env.BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+// Δέχεται και το E2E_BASE, όπως οι υπόλοιπες σουίτες e2e (10/12/2026).
+export const BASE = (process.env.BASE_URL || process.env.E2E_BASE || 'http://localhost:3000').replace(/\/+$/, '');
 
 /** Κλείνει τη συγκατάθεση cookies, που αλλιώς σκεπάζει τον πάτο κάθε σελίδας. */
 export const dismissConsent = (page) => page.evaluate(() => {

@@ -258,7 +258,7 @@ const BY_STATUS: Record<PropertyStatus, Requirement[]> = {
       // λάθος του κράτους γίνεται δικό του λάθος.
       id: 'e2_prefilled',
       aade: 'income',
-      title: 'Το προσυμπληρωμένο Ε2 σου, τυπωμένο',
+      title: 'Εκτύπωση του προσυμπληρωμένου Ε2',
       why: 'Για να συγκρίνουμε τι λέει η ΑΑΔΕ με τι λένε τα δικά σου στοιχεία, πριν το υπογράψεις.',
       who: 'owner',
       source: 'myAADE',
@@ -305,7 +305,7 @@ const BY_STATUS: Record<PropertyStatus, Requirement[]> = {
     {
       id: 'e2_prefilled',
       aade: 'income',
-      title: 'Το προσυμπληρωμένο Ε2 σου, τυπωμένο',
+      title: 'Εκτύπωση του προσυμπληρωμένου Ε2',
       why: 'Οι πλατφόρμες στέλνουν τα στοιχεία σου στην ΑΑΔΕ. Συγκρίνουμε τι έστειλαν με τι κατέγραψες εσύ.',
       who: 'owner',
       source: 'myAADE',

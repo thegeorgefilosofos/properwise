@@ -20,10 +20,13 @@ import { creemPort, CREEM_KEY_ENV, CREEM_PRODUCTS_ENV, CREEM_SECRET_ENV, SIGNATU
 let pass = 0, fail = 0;
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n); } };
 
-const PRODUCTS = 'prod_a:solo:monthly,prod_b:solo:annual,prod_c:owner:monthly';
+const PRODUCTS = 'prod_a:solo:monthly,prod_b:solo:annual,prod_c:owner:monthly:4.99';
 const env = { [CREEM_KEY_ENV]: 'k', [CREEM_PRODUCTS_ENV]: PRODUCTS, [CREEM_SECRET_ENV]: 's' };
-// ΟΛΟΚΛΗΡΟΣ Ο ΧΑΡΤΗΣ: τέσσερα πληρωμένα πακέτα σε δύο κύκλους.
-const FULL = 'prod_a:solo:monthly,prod_b:solo:annual,prod_c:owner:monthly,prod_d:owner:annual,'
+// ΟΛΟΚΛΗΡΟΣ Ο ΧΑΡΤΗΣ: τρία πληρωμένα πακέτα σε δύο κύκλους (A4). Το `solo` δεν
+// πουλιέται πια, αλλά οι παλιές του γραμμές μένουν στον χάρτη για τους παλιούς
+// συνδρομητές. Το `owner` άλλαξε τιμή (9,90 → 4,99), άρα δηλώνει το ποσό του
+// προϊόντος: προϊόν χωρίς δηλωμένο ποσό θα χρέωνε την παλιά τιμή.
+const FULL = 'prod_a:solo:monthly,prod_b:solo:annual,prod_c:owner:monthly:4.99,prod_d:owner:annual:49.9,'
   + 'prod_e:agency:monthly,prod_f:agency:annual,prod_g:office:monthly,prod_h:office:annual';
 const full = { ...env, [CREEM_PRODUCTS_ENV]: FULL };
 
@@ -59,6 +62,13 @@ const event = (over: Record<string, unknown> = {}, name = 'subscription.active')
      creemPort.configError({}).includes(CREEM_KEY_ENV)
      && creemPort.configError({ [CREEM_KEY_ENV]: 'k' }).includes(CREEM_PRODUCTS_ENV));
   ok('πλήρης ρύθμιση δεν παραπονιέται', creemPort.configError(full) === '');
+  // ΤΟ ΠΑΛΙΟ ΠΡΟΪΟΝ ΤΟΥ «ΙΔΙΟΚΤΗΤΗ+» ΧΡΕΩΝΕΙ 9,90€ ΕΝΩ Η ΣΕΛΙΔΑ ΛΕΕΙ 4,99€.
+  const stale = { ...full, [CREEM_PRODUCTS_ENV]: FULL.replace(':4.99', '').replace(':49.9', '') };
+  ok('«owner» χωρίς δηλωμένο ποσό δεν πουλά (θα χρέωνε την παλιά τιμή)', !creemPort.isLive(stale)
+     && creemPort.configError(stale).includes('owner:monthly') && creemPort.configError(stale).includes('owner:annual'));
+  const wrong = { ...full, [CREEM_PRODUCTS_ENV]: FULL.replace(':4.99', ':9.9') };
+  ok('δηλωμένο ποσό που διαφωνεί με το PLANS δεν πουλά', !creemPort.isLive(wrong) && creemPort.configError(wrong).includes('owner:monthly'));
+  ok('το «solo» δεν απαιτείται πια στον χάρτη', creemPort.configError({ ...full, [CREEM_PRODUCTS_ENV]: FULL.split(',').filter(e => !e.includes(':solo:')).join(',') }) === '');
   // ΕΝΑ ΤΥΠΟΓΡΑΦΙΚΟ ΣΕ ΜΙΑ ΑΠΟ ΤΙΣ ΟΚΤΩ ΓΡΑΜΜΕΣ ΔΕΝ ΑΦΗΝΕΙ ΤΟ ΤΑΜΕΙΟ ΜΙΣΟΑΝΟΙΧΤΟ.
   ok('μισός χάρτης δεν πουλά', !creemPort.isLive(env));
   ok('το σφάλμα λέει ποια ζεύγη λείπουν',
@@ -325,7 +335,7 @@ async function main() {
      && half.missingPairs.includes('agency:monthly') && half.missingPairs.includes('office:annual')
      && !half.missingPairs.includes('solo:monthly'));
   const none = creemPort.diagnose({ ...live, [CREEM_PRODUCTS_ENV]: '' });
-  ok('χωρίς χάρτη: «λείπει»', !none.ok && none.products === 'missing' && none.missingPairs.length === 8);
+  ok('χωρίς χάρτη: «λείπει»', !none.ok && none.products === 'missing' && none.missingPairs.length === 6);
   const bad = creemPort.diagnose({ ...live, [CREEM_PRODUCTS_ENV]: `${FULL},prod_x:ufo:monthly` });
   ok('χάρτης με χαλασμένη γραμμή: «δεν διαβάζεται», με πλήθος', !bad.ok && bad.products === 'unreadable' && bad.badEntries === 1);
   // ΧΩΡΙΣ ΜΥΣΤΙΚΟ ΚΑΘΕ ΓΕΓΟΝΟΣ ΠΑΙΡΝΕΙ 401: ο πελάτης θα πλήρωνε χωρίς να

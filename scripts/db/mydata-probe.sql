@@ -280,13 +280,22 @@ do $probe$ begin
      or to_regprocedure('public.mydata_defer(uuid,uuid[])') is not null then
     raise exception 'Ε2: ζει ακόμη μηχανισμός αυτόματης άντλησης';
   end if;
+  -- Ε2β (απόφαση ιδιοκτήτη 7/12/2026, 20261207130000): ΜΙΑ συνάρτηση δέχεται
+  -- κλειδί, η `mydata_key_put`. Μόνο ο ρόλος υπηρεσίας την καλεί.
   if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
               where n.nspname in ('public', 'private') and p.proname like 'mydata%'
-                and p.proargnames && array['p_key', 'p_api_key', 'p_secret', 'p_subscription_key']) then
-    raise exception 'Ε2: συνάρτηση myDATA δέχεται κλειδί ως όρισμα';
+                and p.proargnames && array['p_key', 'p_api_key', 'p_secret', 'p_subscription_key']
+                and not (n.nspname = 'public' and p.proname = 'mydata_key_put')) then
+    raise exception 'Ε2β: συνάρτηση myDATA εκτός της mydata_key_put δέχεται κλειδί ως όρισμα';
+  end if;
+  if has_function_privilege('authenticated', 'public.mydata_key_put(uuid,text,text)', 'execute')
+     or has_function_privilege('anon', 'public.mydata_key_put(uuid,text,text)', 'execute')
+     or has_function_privilege('authenticated', 'public.mydata_key_get(uuid)', 'execute')
+     or has_function_privilege('anon', 'public.mydata_key_get(uuid)', 'execute') then
+    raise exception 'Ε2β: η φύλαξη ή η ανάγνωση του κλειδιού ανοίγει σε χρήστη';
   end if;
   if exists (select 1 from information_schema.columns where table_schema in ('public', 'private') and table_name like 'mydata%'
-             and column_name ~ '(secret|subscription|api_key|^key$)') then
+             and column_name ~ '(secret|subscription|api_key|^key$)' and data_type <> 'uuid') then
     raise exception 'Ε2: στήλη κλειδιού σε πίνακα myDATA';
   end if;
   if exists (select 1 from cron.job where jobname like 'mydata-sync%' or command like '%mydata-sync%') then
@@ -305,7 +314,7 @@ do $probe$ begin
     raise exception 'Ε2: ο πίνακας δέχτηκε «has_key»';
   exception when check_violation then null;
   end;
-  raise notice 'probe: Ε2: κανένα κλειδί, κανένα user id, κανένα cron άντλησης στη βάση';
+  raise notice 'probe: Ε2β: κλειδί μόνο μέσω Vault και ρόλου υπηρεσίας, κανένα user id στη σύνδεση, κανένα cron άντλησης';
 end $probe$;
 
 -- Η ΜΕΤΑΝΑΣΤΕΥΣΗ ΣΒΗΝΕΙ ΟΣΑ ΒΡΕΙ. Στην παραγωγή υπάρχουν τα Α1 και Α2 με
@@ -426,11 +435,11 @@ begin
   perform public.mydata_sync_end(l1, (r->>'lease')::uuid, null, 0);
   r2 := public.mydata_sync_begin(l1, 'manual', l1, 'ad000000-0000-4000-8000-0000000000a1');
   if (r2->>'ok')::boolean or r2->>'reason' <> 'too_soon' or r2->>'retryAt' is null then
-    raise exception 'ΟΡΙΟ: «Φέρε παραστατικά» δύο φορές μέσα σε 5 λεπτά: %', r2;
+    raise exception 'ΟΡΙΟ: «Άντληση» δύο φορές μέσα σε 5 λεπτά: %', r2;
   end if;
   -- Το όριο είναι ΑΝΑ ΠΕΛΑΤΗ: μετράει η ώρα της άδειας του Π1.
   if (select last_manual_at from public.mydata_consents where client_id = 'ad000000-0000-4000-8000-0000000000a1' and revoked_at is null) is null then
-    raise exception 'ΑΝΑ ΠΕΛΑΤΗ: η ώρα του «Φέρε παραστατικά» δεν γράφτηκε στον πελάτη';
+    raise exception 'ΑΝΑ ΠΕΛΑΤΗ: η ώρα του «Άντληση» δεν γράφτηκε στον πελάτη';
   end if;
   -- Ε2: άντληση που άφησε σελίδες (σημείο συνέχισης) συνεχίζει αμέσως με το
   -- επόμενο πάτημα, χωρίς το όριο των 5 λεπτών και χωρίς cron.
@@ -879,7 +888,7 @@ begin
   select * into c from public.mydata_consents where id = k;
   if c.status <> 'forbidden' or c.next_retry_at is not null then raise exception '403: έπρεπε «forbidden» χωρίς αυτόματη επανάληψη'; end if;
   select count(*) into n from public.mydata_sync_targets(l1, lease, 'manual');
-  if n <> 1 then raise exception '403: το «Φέρε παραστατικά» του λογιστή έπρεπε να ξαναδοκιμάσει'; end if;
+  if n <> 1 then raise exception '403: την «Άντληση» του λογιστή έπρεπε να ξαναδοκιμάσει'; end if;
 
   perform public.mydata_client_done(lease, k, 'Ocp-Apim-Subscription-Key abcd invalid', 0, false);
   if (select last_error_code from public.mydata_consents where id = k) <> 'unknown' then raise exception 'ΔΙΑΡΡΟΗ: ελεύθερο κείμενο γράφτηκε ως σφάλμα'; end if;

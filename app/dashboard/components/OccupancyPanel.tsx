@@ -52,7 +52,8 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import * as properties from '@/lib/data/properties';
 import * as stayStore from '@/lib/data/stays';
-import { T, fe, fp, Skeleton, pressable } from '@/components/Theme';
+import { T, fe, Skeleton, pressable } from '@/components/Theme';
+import { fpWhole } from '@/lib/core/format';
 import { readStatus, type StatusRow } from '@/lib/property/status';
 import { occupancyFromMonths, type ReportStay } from '@/lib/clients/reports';
 import { isHouseType, shortTermYearSummary } from '@/lib/tax/shortTermTax';
@@ -142,7 +143,7 @@ export default function OccupancyPanel({ propertyId, userId, profileType = 'indi
     <div className="card" style={{ marginBottom: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, cursor: 'pointer', minHeight: 44 }}
         {...pressable(() => setOpen(o => !o),
-          `Πληρότητα και βραχυχρόνια${occ.availableDays > 0 ? `, ${fp(occ.pct)}` : ''}`, open)}>
+          `Πληρότητα και βραχυχρόνια${occ.availableDays > 0 ? `, ${fpWhole(occ.pct)}` : ''}`, open)}>
         <div style={{ minWidth: 0 }}>
           <div style={label}>Πληρότητα</div>
         </div>
@@ -150,7 +151,7 @@ export default function OccupancyPanel({ propertyId, userId, profileType = 'indi
           {/* Η ΠΛΗΡΟΤΗΤΑ ΛΕΓΕΤΑΙ ΜΙΑ ΦΟΡΑ, ΕΔΩ. Ηταν και σήμα και πλακίδιο, δύο
               εκατοστά μακριά το ένα από το άλλο. */}
           {!open && !loading && occ.availableDays > 0 && (
-            <span style={{ ...num, fontSize: 12, fontWeight: 700, color: 'var(--accent)' }} data-fact="occ-year" data-fact-property={propertyId} data-fact-value={fp(occ.pct)}>{fp(occ.pct)}</span>
+            <span style={{ ...num, fontSize: 12, fontWeight: 700, color: 'var(--accent)' }} data-fact="occ-year" data-fact-property={propertyId} data-fact-value={fpWhole(occ.pct)}>{fpWhole(occ.pct)}</span>
           )}
           <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}><path d="m6 9 6 6 6-6" /></svg>
         </div>
@@ -190,7 +191,7 @@ export default function OccupancyPanel({ propertyId, userId, profileType = 'indi
                       «χρόνο.» μόνο του από κάτω. Το όριο μέτρου έχει νόημα σε
                       παράγραφο, όχι σε λεζάντα δύο σειρών. */}
                   <div>
-                    <div style={{ ...num, fontSize: 28, fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1 }}>{fp(occ.pct)}</div>
+                    <div style={{ ...num, fontSize: 28, fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1 }}>{fpWhole(occ.pct)}</div>
                     {/* Ο ΠΑΡΟΝΟΜΑΣΤΗΣ ΗΤΑΝ ΚΡΥΜΜΕΝΟΣ ΣΕ TOOLTIP. Ενα ποσοστό
                         χωρίς το κλάσμα του δεν ελέγχεται από κανέναν και σε
                         κινητό το tooltip δεν ανοίγει ποτέ. */}
@@ -230,7 +231,7 @@ export default function OccupancyPanel({ propertyId, userId, profileType = 'indi
 
                   {occ.peak && occ.peak.days < occ.availableDays && (
                     <div style={{ ...note, marginTop: 10 }}>
-                      Υψηλή περίοδος από {MONTHS_ACC[occ.peak.fromMonth]} έως {MONTHS_ACC[occ.peak.toMonth]}: {fp(occ.peak.pct)}, {occ.peak.bookedNights} {occ.peak.bookedNights === 1 ? 'νύχτα' : 'νύχτες'} σε {occ.peak.days} ημέρες.
+                      Υψηλή περίοδος από {MONTHS_ACC[occ.peak.fromMonth]} έως {MONTHS_ACC[occ.peak.toMonth]}: {fpWhole(occ.peak.pct)}, {occ.peak.bookedNights} {occ.peak.bookedNights === 1 ? 'νύχτα' : 'νύχτες'} σε {occ.peak.days} ημέρες.
                     </div>
                   )}
 

@@ -44,6 +44,7 @@ const UNRELATED = [
   'lib/market/greekMarket.ts',                // συντελεστής τύπου ακινήτου
   'app/dashboard/components/insurance/catalog.ts', // συντελεστής παλαιότητας
   'app/dashboard/components/loan/calc/charts.tsx', // stopOpacity σε SVG (το donut του υπολογιστή δανείου)
+  'app/HomeAxoSvg.ts',                        // συντεταγμένες του αξονομετρικού της αρχικής (scripts/render-hero-axo.mjs)
 ]
 
 const LITERAL = /(?<![\d.\w])0?\.95(?![\d])/

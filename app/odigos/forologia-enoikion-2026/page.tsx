@@ -35,7 +35,7 @@ import { guideAt } from '../guides';
 import { LAW_5246_PDF } from '../fek';
 import { STR_MAX_PROPERTIES, STR_BUSINESS_PROPERTIES } from '../strText';
 import {
-  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideTable, GuideSources, GuideCta, GuideFaq, GuideCalcLink,
+  GuideMain, GuideUpdated, GuideH2 as H2, GuideToc, GuideTable, GuideSources, GuideCta, GuideFaq,
   RelatedGuides, guideJsonLd, LINK_STYLE, type GuideFaqItem,
 } from '../GuideParts';
 
@@ -116,8 +116,8 @@ const FAQ: GuideFaqItem[] = [
     // ΚΑΙ Η ΠΡΟΫΠΟΘΕΣΗ ΟΛΟΚΛΗΡΗ (20.10.2026). Έγραφε μόνο «αν δεν παρέχεις
     // υπηρεσίες ξενοδοχειακού τύπου» και παρέλειπε το όριο των ακινήτων, που
     // ο οδηγός Airbnb και η μηχανή (`STR_INDIVIDUAL_MAX_PROPERTIES`) τηρούν.
-    a: `Για τον φόρο εισοδήματος ναι, αν είσαι φυσικό πρόσωπο με ${STR_MAX_PROPERTIES} βραχυχρόνιας `
-     + 'και δεν παρέχεις υπηρεσίες πέρα από τα κλινοσκεπάσματα: ίδια '
+    a: `Για τον φόρο εισοδήματος ναι, για φυσικό πρόσωπο με ${STR_MAX_PROPERTIES} βραχυχρόνιας `
+     + 'που δεν παρέχει υπηρεσίες πέρα από τα κλινοσκεπάσματα: ίδια '
      + `κλίμακα και ίδια τεκμαρτή έκπτωση ${DEDUCTION}. Από ${STR_BUSINESS_PROPERTIES} το εισόδημα είναι `
      + 'επιχειρηματικό. Επιπλέον, η βραχυχρόνια έχει δικά της '
      + 'τέλη: το τέλος ανθεκτικότητας στην κλιματική κρίση (ΤΑΚΚ) και, για ορισμένους, το τέλος '
@@ -218,9 +218,8 @@ export default function Page() {
       <JsonLd data={jsonLd} />
       <PublicHeader current="odigos" />
 
-      <GuideMain rail={{ sections: Object.values(S), cta: { href: '/ypologismos-forou-enoikion', action: 'Υπολόγισε τον φόρο σου' } }}>
-        <div className="lp-eyebrow">Οδηγός</div>
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: 680, letterSpacing: '-0.035em',
+      <GuideMain rail={{ sections: Object.values(S), cta: { href: '/ypologismos-forou-enoikion', action: 'Υπολογισμός του φόρου ενοικίων' } }}>
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
         </h1>
@@ -231,13 +230,13 @@ export default function Page() {
 
         {/* Εισαγωγή */}
         <p className="lg-p">
-          {'Αν εκμισθώνεις ακίνητο στην Ελλάδα, το εισόδημα από ενοίκια δεν μπαίνει στην ίδια κλίμακα με τον μισθό ή τη σύνταξη. Φορολογείται χωριστά, με δική του προοδευτική κλίμακα, από το πρώτο ευρώ.'}
+          {'Για ακίνητο που εκμισθώνεται στην Ελλάδα, το εισόδημα από ενοίκια δεν μπαίνει στην ίδια κλίμακα με τον μισθό ή τη σύνταξη. Φορολογείται χωριστά, με δική του προοδευτική κλίμακα, από το πρώτο ευρώ.'}
         </p>
         <p className="lg-p">
           {`Για τα εισοδήματα που αποκτώνται το φορολογικό έτος ${FIRST_YEAR_NEW_BRACKETS} (και δηλώνονται το ${FIRST_YEAR_NEW_BRACKETS + 1}) ισχύει η αναμορφωμένη κλίμακα του άρθρου 8 του ν. 5246/2025: ${rateSeries(NEW)}. Το ${ratePct(BELOW_TOP.rate)} καλύπτει πλέον έως και τις ${feWhole(BELOW_TOP.to)} φορολογητέου εισοδήματος (έως το ${OLD_YEAR} σταματούσε στις ${feWhole(BELOW_TOP_OLD.to)}).`}
         </p>
         <p className="lg-p">
-          {'Στόχος του οδηγού είναι να ξέρεις την τάξη μεγέθους πριν μιλήσεις με τον λογιστή σου.'}
+          {'Στόχος του οδηγού είναι η τάξη μεγέθους πριν από τη συζήτηση με τον λογιστή.'}
         </p>
 
         {/* 1. Η κλίμακα 2026 */}
@@ -250,7 +249,7 @@ export default function Page() {
         <ul className="lg-ul" style={{ marginTop: 16 }}>
           <li><strong style={{ color: 'var(--text-primary)' }}>{'Κλιμακωτή φορολόγηση:'}</strong>{' κάθε τμήμα του φορολογητέου εισοδήματος φορολογείται με τον δικό του συντελεστή.'}</li>
           <li><strong style={{ color: 'var(--text-primary)' }}>{'Χωρίς αφορολόγητο τύπου μισθωτών:'}</strong>{` από το πρώτο ευρώ ισχύει το ${ratePct(NEW[0].rate)}.`}</li>
-          <li>{`Το φορολογητέο ποσό είναι συνήθως το ${TAXED_SHARE} των ακαθάριστων μισθωμάτων (δες την επόμενη ενότητα).`}</li>
+          <li>{`Το φορολογητέο ποσό είναι συνήθως το ${TAXED_SHARE} των ακαθάριστων μισθωμάτων (βλ. την επόμενη ενότητα).`}</li>
         </ul>
         <p className="lg-p">
           {`Έως και το φορολογικό έτος ${OLD_YEAR} ίσχυε η κλίμακα: ${scaleText(OLD_YEAR)}. Από το ${FIRST_YEAR_NEW_BRACKETS} ισχύει η κλίμακα: ${scaleText(FIRST_YEAR_NEW_BRACKETS)}.`}
@@ -353,13 +352,12 @@ export default function Page() {
           {`Διαφορά ${feWhole(EX3_WITHOUT.tax - EX3_WITH.tax)}. Η στήλη «Χωρίς έκπτωση» δείχνει τον φόρο όταν όλο το ενοίκιο της χρονιάς εισπράττεται μετρητά, όπως θα ισχύει από το ${FIRST_YEAR_BANK_RECEIPT + 1}· το ${FIRST_YEAR_BANK_RECEIPT} η κύρωση πιάνει μόνο όσα εισπράττονται από την 1η ${monthGen(FIRST_MONTH_BANK_RECEIPT - 1)}. Για τα εισοδήματα του ${FIRST_YEAR_BANK_RECEIPT - 1} ισχύει η στήλη με την έκπτωση.`}
         </p>
 
-        <GuideCalcLink href="/ypologismos-forou-enoikion" action="Υπολόγισε τον φόρο των ενοικίων σου" />
 
         {/* 5. Πηγές / νομική βάση */}
-        <GuideSources over="5. Τεκμηρίωση" sources={SOURCES} />
+        <GuideSources over="5. Τεκμηρίωση" sources={SOURCES} guide={GUIDE} />
 
-        <GuideCta title="Ο δικός σου φόρος ενοικίων" href="/ypologismos-forou-enoikion" action="Υπολόγισε τον φόρο σου">
-          {'Βάζεις το ενοίκιο και τους μήνες. Ο υπολογισμός γίνεται στη συσκευή σου. Ο ΕΝΦΙΑ βγαίνει χωριστά, στον '}
+        <GuideCta title="Ο φόρος ενοικίων ενός συγκεκριμένου ακινήτου" href="/ypologismos-forou-enoikion" action="Υπολογισμός του φόρου ενοικίων">
+          {'Με το ενοίκιο και τους μήνες. Ο υπολογισμός γίνεται στη συσκευή. Ο ΕΝΦΙΑ βγαίνει χωριστά, στον '}
           <Link href="/ypologismos-enfia" className="lp-link" style={LINK_STYLE}>υπολογισμό ΕΝΦΙΑ</Link>
           {'. Τα δύο μαζί, ως ποσοστό της αξίας του ακινήτου, φαίνονται στην '}
           <Link href="/kathari-apodosi" className="lp-link" style={LINK_STYLE}>καθαρή απόδοση</Link>.

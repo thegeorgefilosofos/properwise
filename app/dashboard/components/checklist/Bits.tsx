@@ -14,6 +14,8 @@ import { MessageSquare } from 'lucide-react'
 import { getPri, priDotColor, priShowDot } from './calc'
 import type { Comment, SubTask } from './model'
 import { cssRect, cssViewH } from '@/lib/core/cssZoom'
+import { useAppEn } from '@/lib/i18n/appEn'
+import { useChecklistLabels } from './useChecklistLabels'
 
 // ══ ΤΟ ΥΨΟΣ ΒΓΑΙΝΕ ΑΠΟ PADDING ΚΑΙ ΓΙ' ΑΥΤΟ ΔΕΝ ΣΥΜΦΩΝΟΥΣΕ ΜΕ ΚΑΝΕΝΑ ══════
 // Μετρημένο στη γραμμή φίλτρων των Εκκρεμοτήτων, στην ίδια σειρά: πεδίο
@@ -129,7 +131,8 @@ export function FilterSelect({ value, onChange, options, minWidth = 168, idle }:
 
 // Μικρή, διακριτική ένδειξη προτεραιότητας: τελεία + ήσυχη ετικέτα.
 export function PriorityCue({ priority }: { priority: string }) {
-  const label = getPri(priority).label
+  const L = useChecklistLabels();
+  const label = L.pri(getPri(priority))
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
       {priShowDot(priority) && <span style={{ width: 6, height: 6, borderRadius: T.radius.pill, background: priority === 'critical' ? priDotColor(priority) : 'transparent', border: priority === 'critical' ? 'none' : '1.5px solid var(--text-tertiary)', boxSizing: 'border-box', flexShrink: 0 }} />}
@@ -140,6 +143,7 @@ export function PriorityCue({ priority }: { priority: string }) {
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 export function SubTaskEditor({ subtasks, onChange }: { subtasks: SubTask[]; onChange: (s: SubTask[]) => void }) {
+  const K = useAppEn('checklist');
   const [input, setInput] = useState('')
   const add = () => { if (!input.trim()) return; onChange([...subtasks, { id: Date.now().toString(), text: input.trim(), done: false }]); setInput('') }
   return (
@@ -160,12 +164,12 @@ export function SubTaskEditor({ subtasks, onChange }: { subtasks: SubTask[]; onC
               </span>
             </button>
             <span style={{ flex: 1, fontSize: 'var(--fs-base)', color: st.done ? 'var(--text-tertiary)' : 'var(--text-primary)', textDecoration: st.done ? 'line-through' : 'none' }}>{st.text}</span>
-            <IconBtn label={`Διαγραφή βήματος: ${st.text}`} onClick={() => onChange(subtasks.filter(s => s.id !== st.id))}><svg aria-hidden="true" width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></IconBtn>
+            <IconBtn label={(K ? K.deleteStep(st.text) : `Διαγραφή βήματος: ${st.text}`)} onClick={() => onChange(subtasks.filter(s => s.id !== st.id))}><svg aria-hidden="true" width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></IconBtn>
           </div>
         ))}
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
-        <input value={input} aria-label="Νέο βήμα" onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), add())} placeholder="Νέο βήμα…" style={{ ...iStyle, flex: 1 }} />
+        <input value={input} aria-label={K ? K.newStep : 'Νέο βήμα'} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), add())} placeholder={K ? K.newStep2 : 'Νέο βήμα…'} style={{ ...iStyle, flex: 1 }} />
         {/* size="lg" και όχι `field`: το ύψος του διπλανού πεδίου χωρίς το πλήρες πλάτος του κελιού. */}
         <Btn variant="primary" size="lg" onClick={add}>+</Btn>
       </div>
@@ -174,16 +178,17 @@ export function SubTaskEditor({ subtasks, onChange }: { subtasks: SubTask[]; onC
 }
 
 export function CommentsEditor({ comments, onChange }: { comments: Comment[]; onChange: (c: Comment[]) => void }) {
+  const K = useAppEn('checklist');
   const [input, setInput] = useState('')
   const add = () => { if (!input.trim()) return; onChange([{ id: Date.now().toString(), text: input.trim(), ts: new Date().toISOString() }, ...comments]); setInput('') }
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', gap: 8 }}>
-        <input value={input} aria-label="Νέο σχόλιο" onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), add())} placeholder="Γράψε σχόλιο…" style={{ ...iStyle, flex: 1 }} />
+        <input value={input} aria-label={K ? K.newComment : 'Νέο σχόλιο'} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), add())} placeholder={K ? K.writeAComment : 'Γράψε σχόλιο…'} style={{ ...iStyle, flex: 1 }} />
         <Btn variant="primary" size="lg" onClick={add}>+</Btn>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 240, overflowY: 'auto' }}>
-        {comments.length === 0 && <EmptyState icon={<MessageSquare size={20} />} title="Κανένα σχόλιο ακόμη" hint="Γράψε σημείωση για να κρατήσεις το ιστορικό της εκκρεμότητας." />}
+        {comments.length === 0 && <EmptyState icon={<MessageSquare size={20} />} title={K ? K.noCommentsYet : 'Κανένα σχόλιο ακόμη'} hint={K ? K.writeANoteTo : 'Γράψε σημείωση για να κρατήσεις το ιστορικό της εκκρεμότητας.'} />}
         {comments.map(c => (
           <div key={c.id} style={{ background: 'var(--bg-surface)', borderRadius: T.radius.inner, padding: '10px 14px', border: '1px solid var(--border-subtle)', position: 'relative' }}>
             <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginBottom: 4, fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{new Date(c.ts).toLocaleString('el-GR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
@@ -191,7 +196,7 @@ export function CommentsEditor({ comments, onChange }: { comments: Comment[]; on
             {/* Η τοποθέτηση έρχεται απ' έξω: το κοινό εικονοκούμπι δίνει το σχήμα
                 του στόχου αφής, όχι τη θέση του μέσα στην κάρτα. */}
             <span style={{ position: 'absolute', top: 2, right: 4 }}>
-              <IconBtn label="Διαγραφή σχολίου" onClick={() => onChange(comments.filter(x => x.id !== c.id))}><svg aria-hidden="true" width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></IconBtn>
+              <IconBtn label={K ? K.deleteComment : 'Διαγραφή σχολίου'} onClick={() => onChange(comments.filter(x => x.id !== c.id))}><svg aria-hidden="true" width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></IconBtn>
             </span>
           </div>
         ))}
@@ -204,6 +209,7 @@ export function CommentsEditor({ comments, onChange }: { comments: Comment[]; on
 // Μία διακριτική «Εξαγωγή» αντί για δύο φωναχτά κουμπιά: αναδιπλώνει Excel, PDF και
 // (μόνο για επαγγελματίες) το Πρωτόκολλο Παράδοσης σε ένα ήσυχο μενού.
 export function ExportMenu({ onExcel, onPdf, onHandover }: { onExcel: () => void; onPdf: () => void; onHandover?: () => void }) {
+  const K = useAppEn('checklist');
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -212,9 +218,9 @@ export function ExportMenu({ onExcel, onPdf, onHandover }: { onExcel: () => void
     document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h)
   }, [open])
   const opts = [
-    { label: 'Αναλυτικό Excel', sub: 'Σύνοψη, ανάλυση και εκκρεμότητες', fn: onExcel },
-    { label: 'Αναφορά PDF', sub: 'Εκτυπώσιμη λίστα ανά κατηγορία', fn: onPdf },
-    ...(onHandover ? [{ label: 'Πρωτόκολλο παράδοσης', sub: 'Έντυπο 12 ενοτήτων παράδοσης/αποχώρησης', fn: onHandover }] : []),
+    { label: (K ? K.detailedExcelInGreek : 'Αναλυτικό Excel'), sub: (K ? K.summaryBreakdownAndTo : 'Σύνοψη, ανάλυση και εκκρεμότητες'), fn: onExcel },
+    { label: (K ? K.pdfReportInGreek : 'Αναφορά PDF'), sub: (K ? K.printableListByCategory : 'Εκτυπώσιμη λίστα ανά κατηγορία'), fn: onPdf },
+    ...(onHandover ? [{ label: (K ? K.handoverRecordInGreek : 'Πρωτόκολλο παράδοσης'), sub: (K ? K.a12SectionHandover : 'Έντυπο 12 ενοτήτων παράδοσης/αποχώρησης'), fn: onHandover }] : []),
   ]
   return (
     <div ref={ref} style={{ position: 'relative' }}>
@@ -224,11 +230,9 @@ export function ExportMenu({ onExcel, onPdf, onHandover }: { onExcel: () => void
           μαθαίνει ποτέ ότι το μενού άνοιξε. Μαζί του θα έφευγε κι ο τόνος
           «ανοιχτό» (περίγραμμα και φόντο accent) που δεν τον έχει καμία από τις
           τρεις παραλλαγές, με την ακτίνα χαπιού να πέφτει στα 10. */}
-      <button type="button" onClick={() => setOpen(o => !o)} title="Εξαγωγή δεδομένων"
+      <button type="button" onClick={() => setOpen(o => !o)} title={K ? K.exportData : 'Εξαγωγή δεδομένων'}
         style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: T.h.md, padding: '0 14px', borderRadius: T.radius.pill, border: '1px solid ' + (open ? 'var(--accent)' : 'var(--border-default)'), background: open ? 'var(--accent-soft)' : 'transparent', color: open ? 'var(--accent)' : 'var(--text-secondary)', fontFamily: T.font.sans, fontSize: 12, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s' }}>
-        <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
-        Εξαγωγή
-        <svg aria-hidden="true" width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }}><path d="m6 9 6 6 6-6"/></svg>
+        <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>{K ? K.export : 'Εξαγωγή'}<svg aria-hidden="true" width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }}><path d="m6 9 6 6 6-6"/></svg>
       </button>
       {open && (
         <div style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: 6, zIndex: 9999, minWidth: 250, boxShadow: 'var(--elev-3)' }}>

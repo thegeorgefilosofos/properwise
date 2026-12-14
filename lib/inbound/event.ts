@@ -24,6 +24,18 @@
 /** Ο τύπος γεγονότος που μας αφορά, όπως τον ονομάζει ο πάροχος. */
 export const EVENT_TYPE = 'email.received';
 
+/**
+ * Τα μεταδεδομένα ενός συνημμένου, όπως τα δίνει το γεγονός. ΟΧΙ τα bytes: το
+ * περιεχόμενο ζητιέται χωριστά (lib/inbound/attachments.ts), όπως και το σώμα.
+ */
+export interface AttachmentMeta {
+  id: string;
+  filename: string;
+  contentType: string;
+  /** Μέγεθος σε bytes όταν το δίνει ο πάροχος, αλλιώς null. */
+  size: number | null;
+}
+
 /** Οσα ξέρουμε για το μήνυμα πριν ζητήσουμε το σώμα του. */
 export interface ReceivedEvent {
   /** Το αναγνωριστικό με το οποίο ζητιέται το σώμα και που κάνει την εγγραφή ιδιοδύναμη. */
@@ -33,6 +45,8 @@ export interface ReceivedEvent {
   /** `to`, `cc` και `received_for` μαζί, χωρίς διπλά. */
   recipients: string[];
   attachments: number;
+  /** Τα συνημμένα με αναγνωριστικό, για να ζητηθούν τα PDF. */
+  files: AttachmentMeta[];
 }
 
 export type EventRead =
@@ -46,6 +60,19 @@ const asText = (v: unknown): string => typeof v === 'string' ? v.trim() : '';
 
 const asList = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').map(s => s.trim()).filter(Boolean) : [];
+
+const asFiles = (v: unknown): AttachmentMeta[] => {
+  if (!Array.isArray(v)) return [];
+  const out: AttachmentMeta[] = [];
+  for (const x of v) {
+    const r = asRecord(x);
+    const id = asText(r.id);
+    if (!id) continue;
+    const size = typeof r.size === 'number' && Number.isFinite(r.size) && r.size >= 0 ? r.size : null;
+    out.push({ id, filename: asText(r.filename), contentType: asText(r.content_type).toLowerCase(), size });
+  }
+  return out;
+};
 
 /** Το γεγονός, ή ο λόγος που δεν διαβάστηκε. */
 export function readReceivedEvent(payload: unknown): EventRead {
@@ -68,6 +95,7 @@ export function readReceivedEvent(payload: unknown): EventRead {
       subject: asText(data.subject),
       recipients,
       attachments: Array.isArray(data.attachments) ? data.attachments.length : 0,
+      files: asFiles(data.attachments),
     },
   };
 }

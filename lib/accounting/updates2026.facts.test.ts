@@ -36,13 +36,16 @@ ok('DSTI: τα δύο όρια από τη σταθερά', !!dsti && dsti.summa
 ok('DSTI: «πρώτη φορά», όχι «πρώτης κατοικίας» (affordability.ts)', !!dsti && !dsti.summary.includes('πρώτης κατοικίας'))
 
 const slb = get('sale-lease-back')
-// Ο Φορέας λέει μόνο ό,τι λέει η ανακοίνωση του ΥΠΕΘΟΟ: «φθινόπωρο του 2026»
-// επιτρέπεται μόνο μαζί με την πηγή. Αριθμοί που δεν βρέθηκαν δεν μπαίνουν ποτέ.
+// Ο Φορέας λέει μόνο ό,τι λέει η ανακοίνωση του ΥΠΕΘΟΟ για τον οριστικό
+// ανάδοχο (έλεγχος 07/12/2026): «πρώτους μήνες του 2027», χωρίς ημερομηνία.
+// Το παλιό «φθινόπωρο του 2026» επιτρέπεται μόνο μαζί με την πηγή. Αριθμοί που δεν βρέθηκαν δεν μπαίνουν ποτέ.
 const UNSOURCED = /~\s?12 έτη|12 ετών|~\s?15\.000|15\.000 νοικοκυρ/
 const autumnOnlyWithSource = (t: string) =>
   [...t.matchAll(/φθινόπωρο/g)].every(m => /ΥΠΕΘΟΟ/.test(t.slice(Math.max(0, (m.index ?? 0) - 120), (m.index ?? 0) + 120)))
-ok('Φορέας: η πρόταση κατάστασης παραθέτει την ανακοίνωση', /^Το ΥΠΕΘΟΟ ανακοίνωσε τον Ιούνιο 2026 έναρξη το φθινόπωρο του 2026, χωρίς συγκεκριμένη ημερομηνία\.$/.test(SLB_STATUS))
-ok('Φορέας: η πηγή είναι η ανακοίνωση του ΥΠΕΘΟΟ', /^https:\/\/minfin\.gov\.gr\/.*fthinoporo-tou-2026/.test(SLB_HREF) && slb?.sourceHref === SLB_HREF)
+ok('Φορέας: η πρόταση κατάστασης παραθέτει την ανακοίνωση του οριστικού αναδόχου', /^Κατά την ανακοίνωση του ΥΠΕΘΟΟ για τον οριστικό ανάδοχο,/.test(SLB_STATUS) && /Ελεγκτικό Συνέδριο/.test(SLB_STATUS) && /κύρωσή της από τη Βουλή/.test(SLB_STATUS))
+ok('Φορέας: «αναμένεται», χωρίς επίσημη ημερομηνία, με ημερομηνία ελέγχου', /αναμένεται τους πρώτους μήνες του 2027, χωρίς επίσημη ημερομηνία \(έλεγχος \d{2}\/\d{2}\/\d{4}\)\.$/.test(SLB_STATUS))
+ok('Φορέας: δεν λέει ότι ξεκίνησε ή «φθινόπωρο»', !/ξεκίνησε|λειτουργεί ήδη|φθινόπωρο/.test(SLB_STATUS))
+ok('Φορέας: η πηγή είναι η ανακοίνωση του ΥΠΕΘΟΟ', /^https:\/\/minfin\.gov\.gr\/oristikos-anadochos-gia-ton-forea-apoktisis/.test(SLB_HREF) && slb?.sourceHref === SLB_HREF)
 ok('Φορέας: η περίληψη λέει την πρόταση της πηγής', !!slb && slb.summary.includes(SLB_STATUS))
 ok('Φορέας: «φθινόπωρο» μόνο μαζί με την πηγή', !!slb && autumnOnlyWithSource(slb.summary) && autumnOnlyWithSource(slb.effective))
 ok('Φορέας: χωρίς «~12 έτη» και «~15.000»', !!slb && !UNSOURCED.test(slb.summary))
@@ -58,6 +61,9 @@ const updImports = [...readFileSync('lib/accounting/updates2026.ts', 'utf8').mat
 ok('updates2026: δεν εισάγει μητρώο ισχύος, affordability ή rentAdjustment',
   !updImports.some(m => /legal\/validity|loans\/affordability|documents\/rentAdjustment/.test(m)))
 ok('απαλλαγή: το effective από το μητρώο', !!vac && vac.effective === yearSpan(VAC.validFrom, VAC.validTo) && vac.effective === `${VAC.validFrom.slice(0, 4)}–${(VAC.validTo ?? '').slice(0, 4)}`)
+// Ο ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026), άρθρο 13 παρ. 2: σύναψη ως 31.12.2027.
+ok('απαλλαγή: παράθυρο 08/09/2024–31/12/2027', !!vac && vac.summary.includes('08/09/2024–31/12/2027') && vac.effective === '2024–2027')
+ok('απαλλαγή: νομική βάση η παρ. 91 άρθρου 72 ΚΦΕ και το άρθρο 13 ν. 5355/2026', !!vac && /παρ\. 91 άρθρου 72 ΚΦΕ/.test(vac.legalBasis) && /ν\. 5355\/2026/.test(vac.legalBasis) && /άρθρο 13/.test(vac.legalBasis))
 ok('yearSpan: με λήξη «2024–2026»', yearSpan('2024-09-08', '2026-12-31') === '2024–2026')
 ok('yearSpan: χωρίς λήξη «από 2024», όχι «2024–»', yearSpan('2024-09-08', null) === 'από 2024' && yearSpan('2024-09-08', undefined) === 'από 2024')
 ok('ΑΜΑ: το effective από τις σταθερές των ζωνών', !!ama && ama.effective === `έως ${grDate(ATH.to > THESS.to ? ATH.to : THESS.to)} για την αναστολή νέων ΑΜΑ`)

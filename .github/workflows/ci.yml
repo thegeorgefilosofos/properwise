@@ -248,7 +248,7 @@ jobs:
       # ανεξάρτητοι καθρέφτες με έλεγχο SHA256 και στο τέλος απόδειξη ότι δεν
       # λείπει ΤΙΠΟΤΑ. Το σύνολο των πακέτων δεν αλλάζει.
       - name: Chromium για τις σουίτες περιηγητή
-        run: npx --yes playwright@1.64.1 install chromium
+        run: npx --yes playwright@1.65.1 install chromium
 
       - name: Βιβλιοθήκες και γραμματοσειρές του Chromium
         run: bash scripts/browser-deps.sh chromium
@@ -384,7 +384,7 @@ jobs:
         run: npm ci
 
       - name: Chromium για τις σουίτες περιηγητή
-        run: npx --yes playwright@1.64.1 install chromium
+        run: npx --yes playwright@1.65.1 install chromium
 
       - name: Βιβλιοθήκες και γραμματοσειρές του Chromium
         run: bash scripts/browser-deps.sh chromium
@@ -483,7 +483,7 @@ jobs:
         run: npm ci
 
       - name: Chromium για τις σουίτες περιηγητή
-        run: npx --yes playwright@1.64.1 install chromium
+        run: npx --yes playwright@1.65.1 install chromium
 
       - name: Βιβλιοθήκες και γραμματοσειρές του Chromium
         run: bash scripts/browser-deps.sh chromium
@@ -582,7 +582,7 @@ jobs:
         run: npm ci
 
       - name: Chromium για τις σουίτες περιηγητή
-        run: npx --yes playwright@1.64.1 install chromium
+        run: npx --yes playwright@1.65.1 install chromium
 
       - name: Βιβλιοθήκες και γραμματοσειρές του Chromium
         run: bash scripts/browser-deps.sh chromium
@@ -630,7 +630,7 @@ jobs:
         run: npm ci
 
       - name: Chromium για τις σουίτες περιηγητή
-        run: npx --yes playwright@1.64.1 install chromium
+        run: npx --yes playwright@1.65.1 install chromium
 
       - name: Βιβλιοθήκες και γραμματοσειρές του Chromium
         run: bash scripts/browser-deps.sh chromium
@@ -673,7 +673,7 @@ jobs:
         run: npm ci
 
       - name: Chromium για τις σουίτες περιηγητή
-        run: npx --yes playwright@1.64.1 install chromium
+        run: npx --yes playwright@1.65.1 install chromium
 
       - name: Βιβλιοθήκες και γραμματοσειρές του Chromium
         run: bash scripts/browser-deps.sh chromium
@@ -729,7 +729,7 @@ jobs:
         run: npm ci
 
       - name: WebKit — η μηχανή κάθε περιηγητή του iOS
-        run: npx --yes playwright@1.64.1 install webkit
+        run: npx --yes playwright@1.65.1 install webkit
 
       - name: Βιβλιοθήκες και γραμματοσειρές του WebKit
         run: bash scripts/browser-deps.sh webkit

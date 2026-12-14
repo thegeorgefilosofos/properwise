@@ -2,7 +2,7 @@
 //
 // Ο,τι λέει η οθόνη για τον συγχρονισμό myDATA: γραμμή κατάστασης σε ώρα
 // Αθήνας, πρόοδος, κατάσταση ανά πελάτη με λύση σε μία φράση, ταξινόμηση και
-// αναζήτηση για 200 πελάτες, όριο «Φέρε παραστατικά», έλεγχος μορφής κλειδιού.
+// αναζήτηση για 200 πελάτες, όριο «Άντληση», έλεγχος μορφής κλειδιού.
 import {
   athensStamp, clientSyncedLine, newCount, centsLabel, rowState, sortRows, filterRows,
   cardPhase, attention, aadeDownLine, manualWaitMinutes, keyShape, runReason, LOG_ACTION, groupRows, expiringSoon, accessLogCsv, rowFetchLine, rowWaitMinutes, rowPlanLocked, MYDATA_PLAN_LOCK, type ClientRow, type Connection,
@@ -25,7 +25,9 @@ ok('η γραμμή του πελάτη', clientSyncedLine('2026-11-23T01:10:00Z
 // ── Ποσά από λεπτά, χωρίς επανυπολογισμό ──────────────────────────────────
 ok('8850 λεπτά → 88,50€', centsLabel(8850) === '88,50€');
 ok('123450 λεπτά → 1.234,50€', centsLabel(123450) === '1.234,50€');
-ok('πιστωτικό → αρνητικό', centsLabel(1240, true) === '-12,40€');
+// Το μείον είναι U+2212 («−»), όπως σε κάθε ποσό της εφαρμογής (`feSigned`), όχι ενωτικό.
+ok('πιστωτικό → αρνητικό με σύμβολο μείον', centsLabel(1240, true) === '\u221212,40€');
+ok('πιστωτικό μηδέν: χωρίς πρόσημο', centsLabel(0, true) === '0,00€');
 
 // ── Κατάσταση ανά πελάτη ──────────────────────────────────────────────────
 const row = (p: Partial<ClientRow>): ClientRow => ({
@@ -35,12 +37,12 @@ const s403 = rowState(row({ status: 'forbidden', error: 'forbidden' }));
 ok('403: «Άρνηση ΑΑΔΕ» με λύση', s403.label === 'Άρνηση ΑΑΔΕ' && /myAADE/.test(s403.fix) && s403.tone === 'warn');
 const sDown = rowState(row({ status: 'error', error: 'server', nextRetryAt: '2026-11-23T12:05:00Z' }));
 // Ε2: καμία αυτόματη νέα προσπάθεια· ο λογιστής ξαναπατά.
-ok('5xx: «Η ΑΑΔΕ δεν απαντά» χωρίς υπόσχεση αυτόματης προσπάθειας', sDown.label === 'Η ΑΑΔΕ δεν απαντά' && sDown.fix === 'Πάτα «Φέρε παραστατικά» σε λίγο.');
+ok('5xx: «Η ΑΑΔΕ δεν απαντά» χωρίς υπόσχεση αυτόματης προσπάθειας', sDown.label === 'Η ΑΑΔΕ δεν απαντά' && sDown.fix === 'Πάτα «Άντληση» σε λίγο.');
 ok('429: ίδια όψη', rowState(row({ status: 'error', error: 'rate' })).label === 'Η ΑΑΔΕ δεν απαντά');
 ok('χωρίς άδεια: λύση από τον πελάτη', rowState(row({ consent: false, status: null })).fix.includes('«Επιτρέπω»'));
 ok('χωρίς ΑΦΜ: λύση', /ΑΦΜ/.test(rowState(row({ status: 'error', error: 'no_afm' })).fix));
 ok('σχήμα: δεν φορτώνει τον λογιστή', rowState(row({ status: 'error', error: 'parse' })).tone === 'wait');
-ok('άγνωστο: λέει τι να πατήσει', rowState(row({ status: 'error', error: 'unknown' })).fix === 'Πάτα «Φέρε παραστατικά».');
+ok('άγνωστο: λέει τι να πατήσει', rowState(row({ status: 'error', error: 'unknown' })).fix === 'Πάτα «Άντληση».');
 // Ε2: η ΑΑΔΕ μπορεί να αρνείται ΑΦΜ χωρίς επιχείρηση· η οθόνη το λέει τίμια.
 ok('403: λέει ότι η ΑΑΔΕ δεν δίνει παραστατικά για αυτό το ΑΦΜ', /δεν δίνει παραστατικά για αυτό το ΑΦΜ/.test(s403.fix));
 ok('εντάξει: χωρίς λύση', rowState(row({})).fix === '');
@@ -97,7 +99,7 @@ const downRows = [
   row({ status: 'error', error: 'server', nextRetryAt: '2026-11-23T12:20:00Z' }),
   row({ status: 'error', error: 'rate', nextRetryAt: '2026-11-23T12:05:00Z' }), row({ consent: false, status: null }),
 ];
-ok('όλοι χωρίς απάντηση: χωρίς υπόσχεση αυτόματης προσπάθειας', aadeDownLine(downRows) === 'Η ΑΑΔΕ δεν απαντά. Πάτα «Φέρε παραστατικά» σε λίγο.');
+ok('όλοι χωρίς απάντηση: χωρίς υπόσχεση αυτόματης προσπάθειας', aadeDownLine(downRows) === 'Η ΑΑΔΕ δεν απαντά. Πάτα «Άντληση» σε λίγο.');
 ok('κάποιοι εντάξει: όχι «εκτός»', aadeDownLine([...downRows, row({})]) === null);
 ok('κανένας με άδεια: τίποτα', aadeDownLine([row({ consent: false, status: null })]) === null);
 

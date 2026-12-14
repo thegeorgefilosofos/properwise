@@ -10,6 +10,9 @@ import { grDate } from '@/lib/core/format';
 import { deadlinesOfMonth, monthLabel, monthPath, type MonthDeadline } from '@/lib/seo/prothesmies';
 
 /** Δόση ΕΝΦΙΑ: εκεί ισχύει η σημείωση για τις λιγότερες δόσεις. */
+/** Σε ποιον απευθύνεται κάθε προθεσμία (lib/seo/prothesmies.ts, `audience`). */
+const AUDIENCE = { all: 'Για κάθε ιδιοκτήτη', rent: 'Για όσους νοικιάζουν', short: 'Μόνο για βραχυχρόνια μίσθωση', long: 'Μόνο για μακροχρόνια μίσθωση' } as const;
+
 export const isEnfiaInstalment = (d: MonthDeadline) => /^enfia-(first|instalment|last)$/.test(d.obligation.kind);
 
 /** Οι προθεσμίες ενός μήνα ως πίνακας που στοιβάζεται κάτω από τα 480. */
@@ -47,7 +50,7 @@ export function MonthDeadlines({ month, heading = 'h2', linkTitle = false, flush
                     <th scope="row">
                       <span style={{ display: 'block', color: 'var(--text-primary)', fontWeight: 600 }}>{d.obligation.title}</span>
                       <span style={{ display: 'block', marginTop: 2, fontSize: 12, color: 'var(--text-tertiary)' }}>
-                        {d.shortTermOnly ? 'Μόνο για βραχυχρόνια μίσθωση' : 'Για κάθε ιδιοκτήτη'} · {d.confidenceLabel} ·{' '}
+                        {AUDIENCE[d.audience]} · {d.confidenceLabel} ·{' '}
                         <a href={d.obligation.official_url} target="_blank" rel="noopener noreferrer" className="lp-link po-tap-inline"
                           style={{ color: 'var(--accent)', textDecoration: 'none' }}>Επίσημη πηγή</a>
                       </span>

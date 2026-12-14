@@ -24,6 +24,7 @@ import {
   record, markPaid, undoRecord, openItems, clientProperties, reasonText, itemsFor, ENTRY_LABEL,
   type OpenItem, type ClientProperty,
 } from '@/lib/data/firms';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 export type EntryKind = keyof typeof ENTRY_LABEL;
 
@@ -52,6 +53,8 @@ export default function FirmEntry({ db, ownerId, ownerName, kind, onClose, onUnd
   onUndone?: () => void;
 }) {
   const today = athensToday();
+  const A = useAppEn('accountant');
+  const why = (r: string) => (A ? A.reason(r) : reasonText(r));
   const [props, setProps] = useState<ClientProperty[] | null>(null);
   const [items, setItems] = useState<OpenItem[] | null>(null);
   const [property, setProperty] = useState('');
@@ -92,7 +95,7 @@ export default function FirmEntry({ db, ownerId, ownerName, kind, onClose, onUnd
   const newOne = itemId === NEW || (items !== null && choices.length === 0);
   const propList = useMemo(() => kind === 'loan' ? (props ?? []).filter(p => p.hasLoan) : (props ?? []), [kind, props]);
 
-  const fail = (reason: string) => { setErr(reasonText(reason)); setBusy(false); };
+  const fail = (reason: string) => { setErr(why(reason)); setBusy(false); };
 
   const save = async () => {
     setErr(''); setBusy(true);
@@ -112,7 +115,7 @@ export default function FirmEntry({ db, ownerId, ownerName, kind, onClose, onUnd
         title: title.trim() || file.name, doc_date: orNull(docDate),
       });
       if (!r.ok) { await db.storage.from('property-files').remove([path]); return fail(r.reason); }
-      done('Το παραστατικό αποθηκεύτηκε στο Αρχείο του πελάτη.', 'document', String(r.data?.id ?? ''));
+      done(A ? A.docSaved : 'Το παραστατικό αποθηκεύτηκε στο Αρχείο του πελάτη.', 'document', String(r.data?.id ?? ''));
       return;
     }
     if (kind === 'tenant') {
@@ -125,7 +128,7 @@ export default function FirmEntry({ db, ownerId, ownerName, kind, onClose, onUnd
         monthly_rent: rent && rent > 0 ? rent : null, status: 'active',
       });
       if (!r.ok) return fail(r.reason);
-      done('Ο μισθωτής καταχωρήθηκε.', 'tenant', String(r.data?.id ?? ''));
+      done(A ? A.tenantSaved : 'Ο μισθωτής καταχωρήθηκε.', 'tenant', String(r.data?.id ?? ''));
       return;
     }
     // Πληρωμή: σε εκκρεμότητα, ή νέος πληρωμένος λογαριασμός. Χωρίς ημερομηνία
@@ -136,7 +139,7 @@ export default function FirmEntry({ db, ownerId, ownerName, kind, onClose, onUnd
       if (!it) return fail('error');
       const r = await markPaid(db, it.kind, it.id, paidOn, null);
       if (!r.ok) return fail(r.reason);
-      done('Η πληρωμή σημειώθηκε.');
+      done(A ? A.paymentMarked : 'Η πληρωμή σημειώθηκε.');
       return;
     }
     if (kind === 'bill' && (itemId === NEW || choices.length === 0) && property && newBill.name.trim()) {
@@ -148,7 +151,7 @@ export default function FirmEntry({ db, ownerId, ownerName, kind, onClose, onUnd
         type: newBill.name.trim(), name: newBill.name.trim(), amount, due_date: paidOn, paid_at: paidOn,
       });
       if (!r.ok) return fail(r.reason);
-      done('Ο πληρωμένος λογαριασμός καταχωρήθηκε.', 'bill', String(r.data?.id ?? ''));
+      done(A ? A.billSaved : 'Ο πληρωμένος λογαριασμός καταχωρήθηκε.', 'bill', String(r.data?.id ?? ''));
       return;
     }
     fail('error');
@@ -160,13 +163,13 @@ export default function FirmEntry({ db, ownerId, ownerName, kind, onClose, onUnd
   // τίποτα και η εγγραφή έμενε, ενώ ο λογιστής νόμιζε ότι έφυγε.
   const undo = async (k: 'document' | 'tenant' | 'bill', id: string) => {
     const r = await undoRecord(db, k, id);
-    if (!r.ok) { notifyError(reasonText(r.reason)); return; }
-    notify('Η καταχώρηση αναιρέθηκε.');
+    if (!r.ok) { notifyError(why(r.reason)); return; }
+    notify(A ? A.entryUndone : 'Η καταχώρηση αναιρέθηκε.');
     onUndone?.();
   };
   const done = (msg: string, k?: 'document' | 'tenant' | 'bill', id?: string) => {
     setBusy(false);
-    notify(msg, k && id ? { action: { label: 'Αναίρεση', onClick: () => { void undo(k, id); } } } : undefined);
+    notify(msg, k && id ? { action: { label: A ? A.undo : 'Αναίρεση', onClick: () => { void undo(k, id); } } } : undefined);
     onClose();
   };
 
@@ -176,36 +179,36 @@ export default function FirmEntry({ db, ownerId, ownerName, kind, onClose, onUnd
     : (!!itemId && itemId !== NEW) || (kind === 'bill' && newOne && !!property && !!newBill.name.trim() && !!newBill.amount.trim()));
 
   return (
-    <Modal open onClose={onClose} title={ENTRY_LABEL[kind]} subtitle={ownerName} size="sm"
+    <Modal open onClose={onClose} title={A ? A.entry[kind] : ENTRY_LABEL[kind]} subtitle={ownerName} size="sm"
       /* ΤΑ ΚΟΥΜΠΙΑ ΚΑΤΕΥΘΕΙΑΝ ΣΤΟ ΥΠΟΣΕΛΙΔΟ, ΟΧΙ ΣΕ ΔΙΚΟ ΤΟΥΣ ΚΟΥΤΙ. Το Modal τα
          μοιράζει ίσα στο τηλέφωνο (`.act-row`)· τυλιγμένα σε ένα `<div>` γίνονταν
          «μοναδικό παιδί» και κάθονταν δεξιά με το πλάτος του λεκτικού τους. */
       footer={
         <>
-          <Btn variant="ghost" onClick={onClose}>Ακύρωση</Btn>
-          <Btn variant="primary" onClick={() => void save()} disabled={!canSave}>{busy ? 'Αποθήκευση…' : 'Αποθήκευση'}</Btn>
+          <Btn variant="ghost" onClick={onClose}>{A ? A.cancel : 'Ακύρωση'}</Btn>
+          <Btn variant="primary" onClick={() => void save()} disabled={!canSave}>{busy ? (A ? A.saving : 'Αποθήκευση…') : (A ? A.save : 'Αποθήκευση')}</Btn>
         </>
       }>
       {props === null ? <Skeleton h={120} /> : propList.length === 0 ? (
-        <p style={note}>{kind === 'loan' ? 'Κανένα ακίνητο του πελάτη δεν έχει δάνειο.' : 'Ο πελάτης δεν έχει ακόμη ακίνητα. Τα ακίνητα τα προσθέτει ο ίδιος.'}</p>
+        <p style={note}>{kind === 'loan' ? (A ? A.noLoan : 'Κανένα ακίνητο του πελάτη δεν έχει δάνειο.') : (A ? A.noProperties : 'Ο πελάτης δεν έχει ακόμη ακίνητα. Τα ακίνητα τα προσθέτει ο ίδιος.')}</p>
       ) : (
         // ΜΙΑ ΣΤΗΛΗ ΠΟΥ ΔΕΝ ΦΑΡΔΑΙΝΕΙ ΑΠΟ ΤΟ ΠΕΡΙΕΧΟΜΕΝΟ ΤΗΣ. Χωρίς `minmax(0, 1fr)`
         // το πλέγμα έπαιρνε το ελάχιστο πλάτος του φαρδύτερου παιδιού και τα πεδία
         // έβγαιναν 36 εικονοστοιχεία έξω από το παράθυρο στα 390.
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: T.sp.lg }}>
-          <CustomSelect label="Ακίνητο" value={property} onChange={v => { setProperty(v); setItemId(''); }}
-            placeholder="Διάλεξε ακίνητο"
+          <CustomSelect label={A ? A.property : 'Ακίνητο'} value={property} onChange={v => { setProperty(v); setItemId(''); }}
+            placeholder={A ? A.pickProperty : 'Διάλεξε ακίνητο'}
             options={propList.map(p => ({ value: p.id, label: p.name }))} />
 
           {kind === 'document' && (
             <>
               <DropZone inputId="firm-entry-file" disabled={busy}
                 onFile={f => { if (f) { setFile(f); setErr(''); } }}
-                title="Διάλεξε το αρχείο" hint="PDF, JPG ή PNG, έως 50 MB" accept="application/pdf,image/jpeg,image/png"
-                inputLabel="Το αρχείο του παραστατικού"
+                title={A ? A.pickFile : 'Διάλεξε το αρχείο'} hint={A ? A.fileHint : 'PDF, JPG ή PNG, έως 50 MB'} accept="application/pdf,image/jpeg,image/png"
+                inputLabel={A ? A.fileInput : 'Το αρχείο του παραστατικού'}
                 picked={file ? `${file.name} · ${fmtBytes(file.size)}` : null} />
-              <TextInput label="Τίτλος" value={title} onChange={setTitle} placeholder="ΔΕΗ Οκτωβρίου" />
-              <DatePicker label="Ημερομηνία παραστατικού" value={docDate} onChange={setDocDate} />
+              <TextInput label={A ? A.docTitle : 'Τίτλος'} value={title} onChange={setTitle} placeholder={A ? A.docTitlePh : 'ΔΕΗ Οκτωβρίου'} />
+              <DatePicker label={A ? A.docDate : 'Ημερομηνία παραστατικού'} value={docDate} onChange={setDocDate} />
             </>
           )}
 
@@ -213,22 +216,22 @@ export default function FirmEntry({ db, ownerId, ownerName, kind, onClose, onUnd
             items === null ? <Skeleton h={44} /> : (
               <>
                 {choices.length > 0 ? (
-                  <CustomSelect label={ITEM_LABEL[kind] ?? 'Εκκρεμότητα'} value={itemId} onChange={setItemId}
-                    placeholder="Διάλεξε εκκρεμότητα"
+                  <CustomSelect label={A ? A.itemLabel[kind] ?? A.openItem : ITEM_LABEL[kind] ?? 'Εκκρεμότητα'} value={itemId} onChange={setItemId}
+                    placeholder={A ? A.pickItem : 'Διάλεξε εκκρεμότητα'}
                     options={[
                       ...choices.map(i => ({ value: i.id, label: `${i.name} · ${fe(i.amount)} · ${fd(i.due)}` })),
-                      ...(kind === 'bill' ? [{ value: NEW, label: 'Άλλος λογαριασμός, ήδη πληρωμένος' }] : []),
+                      ...(kind === 'bill' ? [{ value: NEW, label: A ? A.otherBill : 'Άλλος λογαριασμός, ήδη πληρωμένος' }] : []),
                     ]} />
                 ) : (
-                  <p style={note}>{kind === 'bill' ? 'Καμία ανοιχτή εκκρεμότητα. Γράψε τον λογαριασμό που πληρώθηκε και το ποσό του.' : 'Καμία ανοιχτή εκκρεμότητα σε αυτό το ακίνητο.'}</p>
+                  <p style={note}>{kind === 'bill' ? (A ? A.noItemsBill : 'Καμία ανοιχτή εκκρεμότητα. Γράψε τον λογαριασμό που πληρώθηκε και το ποσό του.') : (A ? A.noItems : 'Καμία ανοιχτή εκκρεμότητα σε αυτό το ακίνητο.')}</p>
                 )}
                 {kind === 'bill' && newOne && (
                   <div {...fieldRow(160, T.sp.lg)}>
-                    <TextInput label="Λογαριασμός" value={newBill.name} onChange={v => setNewBill(s => ({ ...s, name: v }))} placeholder="ΔΕΗ" />
-                    <NumberInput label="Ποσό" value={newBill.amount} onChange={v => setNewBill(s => ({ ...s, amount: v }))} suffix="€" />
+                    <TextInput label={A ? A.bill : 'Λογαριασμός'} value={newBill.name} onChange={v => setNewBill(s => ({ ...s, name: v }))} placeholder={A ? A.billPh : 'ΔΕΗ'} />
+                    <NumberInput label={A ? A.amount : 'Ποσό'} value={newBill.amount} onChange={v => setNewBill(s => ({ ...s, amount: v }))} suffix="€" />
                   </div>
                 )}
-                <DatePicker label="Ημερομηνία πληρωμής" value={paidOn} onChange={setPaidOn} />
+                <DatePicker label={A ? A.paidOn : 'Ημερομηνία πληρωμής'} value={paidOn} onChange={setPaidOn} />
               </>
             )
           )}
@@ -239,16 +242,16 @@ export default function FirmEntry({ db, ownerId, ownerName, kind, onClose, onUnd
             // μόνο το «Ακίνητο» από πάνω να φτάνει ως την άκρη.
             <div {...fieldRow(180, T.sp.lg)}>
               <div style={{ flexBasis: '100%' }}>
-                <TextInput label="Ονοματεπώνυμο" value={t.full_name} onChange={v => setT(s => ({ ...s, full_name: v }))} />
+                <TextInput label={A ? A.fullName : 'Ονοματεπώνυμο'} value={t.full_name} onChange={v => setT(s => ({ ...s, full_name: v }))} />
               </div>
-              <TextInput label="ΑΦΜ" value={t.afm} onChange={v => setT(s => ({ ...s, afm: v.replace(/\D/g, '').slice(0, 9) }))} inputMode="numeric" mono />
-              <NumberInput label="Μηνιαίο ενοίκιο" value={t.monthly_rent} onChange={v => setT(s => ({ ...s, monthly_rent: v }))} suffix="€" />
-              <TextInput label="Τηλέφωνο" type="tel" inputMode="tel" value={t.phone} onChange={v => setT(s => ({ ...s, phone: v }))} />
-              <TextInput label="Ηλεκτρονικό ταχυδρομείο" type="email" inputMode="email" value={t.email} onChange={v => setT(s => ({ ...s, email: v }))} />
-              <DatePicker label="Έναρξη μίσθωσης" value={t.lease_start} onChange={v => setT(s => ({ ...s, lease_start: v }))} />
-              <DatePicker label="Λήξη μίσθωσης" value={t.lease_end} onChange={v => setT(s => ({ ...s, lease_end: v }))} />
+              <TextInput label={A ? A.afmLabel : 'ΑΦΜ'} value={t.afm} onChange={v => setT(s => ({ ...s, afm: v.replace(/\D/g, '').slice(0, 9) }))} inputMode="numeric" mono />
+              <NumberInput label={A ? A.monthlyRent : 'Μηνιαίο ενοίκιο'} value={t.monthly_rent} onChange={v => setT(s => ({ ...s, monthly_rent: v }))} suffix="€" />
+              <TextInput label={A ? A.phone : 'Τηλέφωνο'} type="tel" inputMode="tel" value={t.phone} onChange={v => setT(s => ({ ...s, phone: v }))} />
+              <TextInput label={A ? A.email : 'Ηλεκτρονικό ταχυδρομείο'} type="email" inputMode="email" value={t.email} onChange={v => setT(s => ({ ...s, email: v }))} />
+              <DatePicker label={A ? A.leaseStart : 'Έναρξη μίσθωσης'} value={t.lease_start} onChange={v => setT(s => ({ ...s, lease_start: v }))} />
+              <DatePicker label={A ? A.leaseEnd : 'Λήξη μίσθωσης'} value={t.lease_end} onChange={v => setT(s => ({ ...s, lease_end: v }))} />
               {/* ΑΡΘΡΟ 14 ΓΚΠΔ: υπεύθυνος μένει ο ιδιοκτήτης, το γραφείο εκτελεί (Πολιτική #grafeia). */}
-              <p style={{ ...note, flexBasis: '100%' }}>Ο ιδιοκτήτης ενημερώνει τον μισθωτή για την επεξεργασία.</p>
+              <p style={{ ...note, flexBasis: '100%' }}>{A ? A.ownerInforms : 'Ο ιδιοκτήτης ενημερώνει τον μισθωτή για την επεξεργασία.'}</p>
             </div>
           )}
 

@@ -3,3 +3,17 @@
 // σημείωση στο rentAdjustment.ts). Το διαβάζει και το updates2026.ts, που
 // φορτώνεται σε δημόσιο εργαλείο.
 export const COMMERCIAL_RENT_CAP_2026 = { pct: 3, from: '2026-01-01', to: '2026-12-31' } as const;
+
+/**
+ * Οι νέες μισθώσεις. Το άρθρο 96 παρ. 1 ν. 5007/2022, όπως το διαμόρφωσε το
+ * άρθρο 59 ν. 5255/2025 (Α΄ 219/2025, σελ. 5909), μιλά για «αναπροσαρμογή
+ * του μισθώματος … επί του μισθώματος του έτους 2025» και ΔΕΝ εξαιρεί ρητά τη
+ * νέα μίσθωση. Η εξαίρεσή της είναι ερμηνεία (δεν υπάρχει μίσθωμα του 2025 για
+ * να αναπροσαρμοστεί), όχι λέξεις του νόμου· έτσι τη γράφει κάθε κείμενο.
+ * Η λογική του `rentCapPct` δεν αλλάζει.
+ */
+export const rentCapNewLease = (year: number): string =>
+  `Ο νόμος δεν εξαιρεί ρητά τις νέες μισθώσεις. Κατά την κρατούσα ερμηνεία το όριο αφορά την αναπροσαρμογή υφιστάμενου μισθώματος, οπότε σε νέα μίσθωση του ${year} το αρχικό μίσθωμα συμφωνείται ελεύθερα.`;
+/** Ο αγγλικός δίδυμος του `rentCapNewLease`. */
+export const rentCapNewLeaseEn = (year: number): string =>
+  `The law does not explicitly exclude new leases. The prevailing reading is that the cap governs the adjustment of an existing rent, so on a new lease signed in ${year} the starting rent is agreed freely.`;

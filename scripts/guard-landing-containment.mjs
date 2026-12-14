@@ -29,7 +29,10 @@
 import { readFileSync } from 'node:fs'
 
 const css = readFileSync('app/globals.css', 'utf8')
-const page = readFileSync('app/page.tsx', 'utf8')
+// Από την αρχική C (10/12/2026) οι ενότητες ζουν στο κοινό component του / και
+// του /en· το app/page.tsx κρατά μόνο τα μεταδεδομένα. Ο φύλακας διαβάζει εκεί
+// που βρίσκονται οι ενότητες, αλλιώς θα περνούσε πράσινος χωρίς να βλέπει τίποτα.
+const page = readFileSync('app/HomeLanding.tsx', 'utf8')
 const fail = []
 
 // ── 1. Ο κανόνας υπάρχει και δίνει και τα δύο μισά ────────────────────────
@@ -48,9 +51,19 @@ if (!rule) {
 // ── 2. Το scrollytelling μένει ΕΞΩ από τον περιορισμό ─────────────────────
 // Ταυτότητα της ενότητας είναι το `<ScrollStory`, όχι η σειρά της: όποιος
 // μετακινήσει την ενότητα δεν ξεφεύγει από τον έλεγχο.
+//
+// ΧΩΡΙΣ ScrollStory ΔΕΝ ΥΠΑΡΧΕΙ ΤΙ ΝΑ ΚΑΡΦΙΤΣΩΘΕΙ (06/12/2026). Η νέα αρχική
+// δείχνει κάθε οθόνη μέσα στην ενότητά της, χωρίς `position: sticky`. Τότε ο
+// έλεγχος γίνεται: καμία ενότητα `lp-reveal` δεν κρύβει sticky μέσα της. Αν το
+// scrollytelling ξαναμπεί, ισχύει πάλι ο ειδικός έλεγχος πιο κάτω.
 const at = page.indexOf('<ScrollStory')
 if (at < 0) {
-  fail.push('Δεν βρέθηκε `<ScrollStory` στο app/page.tsx — ο φύλακας δεν ξέρει πια τι φυλάει.')
+  const sections = [...page.matchAll(/<section[^>]*lp-reveal[^>]*>[\s\S]*?<\/section>/g)]
+  for (const m of sections) {
+    if (/position:\s*['"]sticky['"]/.test(m[0])) {
+      fail.push('Ενότητα με `lp-reveal` περιέχει `position: sticky`. Ο περιορισμός σε πρόγονο σπάει το καρφίτσωμα χωρίς κανένα ορατό σφάλμα.')
+    }
+  }
 } else {
   // Το ΑΝΟΙΓΜΑ της περικλείουσας ενότητας: το τελευταίο `<section` πριν από αυτήν.
   const open = page.lastIndexOf('<section', at)
@@ -66,4 +79,6 @@ if (fail.length) {
   console.error('\n  Το «γιατί», με μετρήσεις: app/globals.css, πάνω από τον κανόνα `.lp-reveal`.')
   process.exit(1)
 }
-console.log('✓ ο περιορισμός της αρχικής στη θέση του — το scrollytelling μένει έξω από αυτόν')
+console.log(at < 0
+  ? '✓ ο περιορισμός της αρχικής στη θέση του — καμία ενότητα του δεν κρύβει sticky'
+  : '✓ ο περιορισμός της αρχικής στη θέση του — το scrollytelling μένει έξω από αυτόν')

@@ -64,7 +64,7 @@ const src = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
   const row = (key: string, due: string): AgendaItem => ({ key, title: 'ΕΝΦΙΑ, 8η δόση', note: '', due, daysLeft: 10, action: { label: 'Ημερολόγιο', tab: 'calendar' }, origin: 'obligation', weight: 0 })
   const [none] = attachAmounts([row('tax:enfia-instalment-2026-10', '2026-10-31')], [])
   ok('χωρίς ποσό η ενέργεια ανοίγει την πράξη', none.action?.tab === ENFIA_IMPORT_TAB && none.action?.label === ENFIA_IMPORT_LABEL)
-  ok('το λεκτικό ρωτά για το ποσό', ENFIA_IMPORT_LABEL === 'Ποσό; Ανέβασε την πράξη')
+  ok('το λεκτικό λέει από πού έρχεται το ποσό', ENFIA_IMPORT_LABEL === 'Ποσό από το εκκαθαριστικό')
   const [withAmt] = attachAmounts([row('tax:enfia-instalment-2026-10', '2026-10-31')], [{ kind: 'enfia', date: '2026-10-31', amount: 41.5, certainty: 'actual' }])
   ok('με ποσό η ενέργεια μένει όπως ήταν', withAmt.action?.tab === 'calendar' && withAmt.amount?.value === 41.5)
   const [other] = attachAmounts([row('tax:e1-2027', '2027-07-15')], [])
@@ -81,7 +81,7 @@ const src = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
 // ── Τα αγγλικά της εφαρμογής (lib/i18n/en/app/overview.ts) ─────────────────
 {
   const en = src('lib/i18n/en/app/overview.ts')
-  ok('η δόση ΕΝΦΙΑ χωρίς ποσό έχει αγγλικό λεκτικό', en.includes("'enfia-import': 'Amount? Upload the assessment'"))
+  ok('η δόση ΕΝΦΙΑ χωρίς ποσό έχει αγγλικό λεκτικό', en.includes("'enfia-import': 'Amount from the assessment notice'"))
   ok('ο «Σύνδεσμος για τον λογιστή» έχει αγγλικό λεκτικό', en.includes("accountantSend: 'Link for your accountant'"))
 }
 

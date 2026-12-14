@@ -1,4 +1,4 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.119.2'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { reportEdgeError } from '../_shared/report.ts'
 
 const ANTHROPIC_KEY = Deno.env.get('ANTHROPIC_API_KEY')!
@@ -105,8 +105,9 @@ Deno.serve(async (req) => {
         reason: u?.reason,
       }, 429)
     }
-    // Το δωρεάν πακέτο δεν έχει τη Νόα· οι προτάσεις της είναι μέρος της. Η
-    // βάση αρνείται πριν μετρήσει, οπότε εδώ δεν υπάρχει «πότε ανοίγει ξανά».
+    // Πακέτο χωρίς Νόα: οι προτάσεις της είναι μέρος της. Από 14.12.2026 κανένα
+    // πακέτο δεν έχει μηδέν (και ο δωρεάν έχει ερωτήσεις, που μετρούν κι εδώ)·
+    // η άρνηση μένει για όποιο μπει. Η βάση αρνείται πριν μετρήσει.
     if (u?.allowed !== true) {
       return json({ error: 'Οι προτάσεις για το ακίνητο υπάρχουν από το πακέτο «Ιδιοκτήτης με Νόα».', reason: 'plan' }, 403)
     }

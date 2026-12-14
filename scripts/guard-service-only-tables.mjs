@@ -35,6 +35,9 @@ const SERVICE_ONLY = [
   // Ενα αίτημα AI ή σάρωσης ανά γραμμή (20261005150000). Το γράφουν μόνο οι
   // take_ai_unit, take_scan_unit και refund_ai_unit, με τον ρόλο υπηρεσίας.
   'ai_usage_requests',
+  // Το φράγμα ρυθμού του /api/anthropic (20261208120000). Το γράφει μόνο η
+  // take_ai_request_slot, με τον ρόλο υπηρεσίας.
+  'ai_request_rate',
   'bank_connection_refs',
   'cron_secrets',
   'email_outbox',
@@ -46,6 +49,9 @@ const SERVICE_ONLY = [
   // Μισθώσεις «ένα τρέξιμο τη φορά» (20261018164200). Τις γράφουν μόνο οι
   // try/release_email_schedule_lock, από την edge function με SERVICE_KEY.
   'job_leases',
+  // Η έρευνα ιδιοκτητών (20261206120000): τη γράφει μόνο η survey_submit από
+  // το lib/erevna/serve.ts και την εξαργυρώνει η σκανδάλη claim_survey_trial.
+  'landlord_survey',
   'portal_pin_attempts',
   // Μέτρηση προϊόντος. Γράφεται ΜΟΝΟ μέσω της RPC log_event, που ορίζει τον
   // χρήστη από το auth.uid(). Ο περιηγητής δεν το αγγίζει ποτέ απευθείας.

@@ -2,6 +2,9 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // Η ΠΡΟΒΟΛΗ ΜΗΝΑ: ΠΛΕΓΜΑ, ΔΙΑΔΡΟΜΟΣ ΚΡΑΤΗΣΕΩΝ, ΦΥΛΛΟ ΗΜΕΡΑΣ, ΜΕΤΑΦΟΡΑ
 // ═══════════════════════════════════════════════════════════════════════════
+import { sourceTag, SOURCE_TAG_LABEL } from '@/lib/home/agenda'
+import { hyphenate } from '@/lib/core/hyphenate'
+import { useAppEn } from '@/lib/i18n/appEn'
 import { useState, useEffect, useRef } from 'react'
 import { T, Btn, Modal, fe, fn, pressable } from '@/components/Theme'
 import { useCoarsePointer } from '@/components/useCoarsePointer'
@@ -117,8 +120,9 @@ function textWidth(text: string, font: string): number {
 export function DaySheet({ date, events, onClose, onPick, onNew }: {
   date: string; events: CalEvent[]; onClose: () => void; onPick: (e: CalEvent) => void; onNew: () => void
 }) {
+  const C = useAppEn('calendar')
   const d = new Date(date + 'T00:00:00')
-  const title = `${d.getDate()} ${monthGen(d.getMonth())}`
+  const title = C ? C.dayMonth(d.getDate(), d.getMonth()) : `${d.getDate()} ${monthGen(d.getMonth())}`
   const sorted = [...events].sort((a, b) => (a.event_time || '99').localeCompare(b.event_time || '99'))
   // Η ΣΤΗΛΗ ΤΗΣ ΩΡΑΣ ΚΡΑΤΙΕΤΑΙ ΜΟΝΟ ΟΤΑΝ ΥΠΑΡΧΕΙ ΩΡΑ. Οι περισσότερες
   // υποχρεώσεις ενός ακινήτου — ΕΝΦΙΑ, δόση, λογαριασμός — είναι ΗΜΕΡΕΣ, όχι
@@ -126,10 +130,10 @@ export function DaySheet({ date, events, onClose, onPick, onNew }: {
   // αριστερά από κάθε τίτλο και δεν λέει τίποτα.
   const anyTime = sorted.some(e => !!e.event_time)
   return (
-    <Modal open onClose={onClose} title={title} subtitle={`${events.length} ${events.length === 1 ? 'γεγονός' : 'γεγονότα'}`} size="sm"
+    <Modal open onClose={onClose} title={title} subtitle={C ? C.eventsN(events.length) : `${events.length} ${events.length === 1 ? 'γεγονός' : 'γεγονότα'}`} size="sm"
       // Η μόνη ενέργεια του φύλλου είναι η κύρια: στο τηλέφωνο πιάνει όλο το
       // πλάτος (`.act-fill`), αντί να κάθεται μικρή αριστερά.
-      footer={<Btn variant="primary" onClick={onNew} className="act-fill">Νέο γεγονός</Btn>}>
+      footer={<Btn variant="primary" onClick={onNew} className="act-fill">{C ? C.newEvent : 'Νέο γεγονός'}</Btn>}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         {sorted.map((ev, i) => (
           <div key={ev.id} style={{ display: 'flex', flexDirection: 'column' }}>
@@ -143,7 +147,12 @@ export function DaySheet({ date, events, onClose, onPick, onNew }: {
               ιδιοκτήτης δεν μπορούσε να διαβάσει ΤΙ πλήρωσε — και η διαγραφή
               από πάνω το λέει ήδη ότι έγινε. Το `--text-tertiary` κρατά την
               υποχώρηση ως ΧΡΩΜΑ, με μετρήσιμη αντίθεση σε κάθε θέμα. */}
-          <span className="po-elide" style={{ flex: 1, minWidth: '6ch', fontSize: 'var(--fs-base)', fontWeight: 500, color: ev.status === 'paid' ? 'var(--text-tertiary)' : 'var(--text-primary)', textDecoration: ev.status === 'paid' ? 'line-through' : 'none' }}>{ev.title}</span>
+          {/* ΔΥΟ ΓΡΑΜΜΕΣ, ΟΧΙ ΤΡΙΑ ΤΕΛΙΚΑ ΣΤΗ ΜΕΣΗ (κύμα 1): «Τέλος ανθεκτικότητας
+              κλιματικής…» δεν έλεγε ποιο τέλος. Και η πηγή σε μία λέξη. */}
+          <span style={{ flex: 1, minWidth: '6ch', display: 'flex', flexDirection: 'column', gap: 2, textAlign: 'left' }}>
+            <span className="cal-day-title" style={{ fontSize: 'var(--fs-base)', fontWeight: 500, lineHeight: 1.35, color: ev.status === 'paid' ? 'var(--text-tertiary)' : 'var(--text-primary)', textDecoration: ev.status === 'paid' ? 'line-through' : 'none', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'normal', hyphens: 'manual' }}>{hyphenate(ev.title)}</span>
+            {(() => { const tag = sourceTag(ev.source); return tag ? <span className="cal-src-tag" style={{ alignSelf: 'flex-start', fontSize: 'var(--fs-xs)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.pill, padding: '1px 8px' }}>{C?.sourceTag[tag] ?? SOURCE_TAG_LABEL[tag]}</span> : null })()}
+          </span>
             {ev.amount ? <span style={{ flexShrink: 0, fontSize: 'var(--fs-base)', fontVariantNumeric: 'tabular-nums', color: 'var(--text-secondary)' }}>{fe(ev.amount)}</span> : null}
           </button>
           {/* Η ΣΗΜΕΙΩΣΗ ΣΕ ΓΡΑΜΜΕΣ, ΟΧΙ ΣΕ ΤΟΙΧΟ. Στο τηλέφωνο δεν υπάρχει
@@ -157,13 +166,16 @@ export function DaySheet({ date, events, onClose, onPick, onNew }: {
   )
 }
 
-export function MonthView({ events, currentDate, selectedDate, onDayClick, onDayOpen, onEventClick, drag, stays=[], head, corner }: {
+export function MonthView({ events, currentDate, selectedDate, onDayClick, onDayOpen, onEventClick, drag, stays=[], head, corner, onList }: {
   events: CalEvent[]; currentDate: Date; selectedDate?:string; onDayClick:(date:string)=>void; onDayOpen:(date:string)=>void; onEventClick:(e:CalEvent)=>void; drag?:DragCtl; stays?:StaySpan[]
   /** Ληξιπρόθεσμα και Εκκρεμότητες, στην αρχή της γραμμής-κεφαλίδας (TabCalendar). */
   head?: React.ReactNode
   /** Το «⋯» της καρτέλας, στη γωνία του πίνακα. */
   corner?: React.ReactNode
+  /** Τα τσιπ των πληθών ανοίγουν τη λίστα (Ατζέντα). */
+  onList?: () => void
 }) {
+  const C = useAppEn('calendar')
   // ═══ ΔΥΟ ΣΤΟΧΟΙ ΟΝΤΑΣ Ο ΕΝΑΣ ΜΕΣΑ ΣΤΟΝ ΑΛΛΟ ΚΑΙ Ο ΕΣΩΤΕΡΙΚΟΣ 20 ΨΗΛΟΣ ═══
   // Το τσιπάκι του γεγονότος είχε δικό του `role="button"` μέσα σε κελί που
   // είναι κι αυτό πατήσιμο. Μετρημένο στα 390: 39×20 το τσιπάκι, 43×80 το
@@ -269,18 +281,23 @@ export function MonthView({ events, currentDate, selectedDate, onDayClick, onDay
   const monthFirst=`${year}-${p2(month+1)}-01`, monthLast=`${year}-${p2(month+1)}-${p2(new Date(year,month+1,0).getDate())}`
   const monthStayCount=stays.filter(s=>s.start<=monthLast&&s.end>=monthFirst).length
   const countLine=[
-    gridEventCount>0?(gridEventCount===1?'1 γεγονός':`${gridEventCount} γεγονότα`):null,
-    monthStayCount>0?(monthStayCount===1?'1 κράτηση':`${monthStayCount} κρατήσεις`):null,
+    gridEventCount>0?(C ? C.eventsN(gridEventCount) : gridEventCount===1?'1 γεγονός':`${gridEventCount} γεγονότα`):null,
+    monthStayCount>0?(C ? C.staysN(monthStayCount) : monthStayCount===1?'1 κράτηση':`${monthStayCount} κρατήσεις`):null,
   ].filter(Boolean).join(' · ')
   const monthPaid=events.filter(e=>e.status==='paid')
 
   return (
     <div style={{ display:'flex', gap:12 }}>
       <div style={{ flex:1, minWidth:0 }}>
-        <div className="cal-bleed" style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, overflow:'hidden', boxShadow:'var(--shadow-sm)' }}>
-          {(head||corner||countLine||monthPendingAmt>0||monthPaid.length>0)&&<div className="cal-statusbar" style={{ position:'relative', display:'flex', alignItems:'center', gap:'4px 16px', flexWrap:'wrap', padding: corner ? '6px 60px 6px 16px' : '6px 16px', minHeight:T.h.lg + 12, boxSizing:'border-box', borderBottom:'1px solid var(--border-subtle)', background:'var(--bg-elevated)' }}>
+        {/* ΣΧΕΔΙΟ 7: χωρίς σκιά και χωρίς γκρι λωρίδα κεφαλίδας. Η κεφαλίδα
+            έβαφε δεύτερη επιφάνεια μέσα στην κάρτα· μία γραμμή αρκεί. Οι ημέρες
+            σε πεζά και γκρι: κεφαλίδες στηλών, όχι τίτλοι. */}
+        <div className="cal-bleed" style={{ background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius:T.radius.card, overflow:'hidden' }}>
+          {(head||corner||countLine||monthPendingAmt>0||monthPaid.length>0)&&<div className="cal-statusbar" style={{ position:'relative', display:'flex', alignItems:'center', gap:8, flexWrap:'wrap', padding: corner ? '6px 60px 6px 16px' : '6px 16px', minHeight:T.h.lg + 12, boxSizing:'border-box', borderBottom:'1px solid var(--border-subtle)' }}>
             {head}
-            {countLine&&<span style={{ fontSize:12, fontFamily: T.font.sans, color:'var(--text-secondary)', fontVariantNumeric:'tabular-nums' }}>{countLine}</span>}
+            {countLine&&(onList
+              ? <button type="button" className="cal-chip-btn" onClick={onList}>{countLine}</button>
+              : <span style={{ fontSize:12, fontFamily: T.font.sans, color:'var(--text-secondary)', fontVariantNumeric:'tabular-nums' }}>{countLine}</span>)}
             {/* ═══ ΕΠΤΑ ΚΟΥΚΚΙΔΕΣ ΣΤΟ ΙΔΙΟ ΓΚΡΙ ══════════════════════════════
                 Ο υπόμνημα κατηγοριών έπιανε όλη τη δεξιά πλευρά της γραμμής:
                 επτά τετραγωνάκια δίπλα σε επτά λέξεις. ΚΑΙ ΤΑ ΕΠΤΑ έχουν
@@ -296,12 +313,14 @@ export function MonthView({ events, currentDate, selectedDate, onDayClick, onDay
                 και από κάτω με ολόκληρη κενή κατάσταση. Ο ίδιος συλλογισμός που
                 έβγαλε το «0 πληρωμένα» δίπλα του — η μέτρηση έχει νόημα όταν
                 υπάρχει κάτι να μετρηθεί. */}
-            {monthPendingAmt>0&&<span title="Άθροισμα των εκκρεμών ποσών, μόνο αυτού του μήνα" style={{ fontSize:12, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', color:'var(--accent)' }}>{fe(monthPendingAmt)} εκκρεμή</span>}
+            {monthPendingAmt>0&&(onList
+              ? <button type="button" className="cal-chip-btn" onClick={onList} title={C ? C.pendingTitle : 'Άθροισμα των εκκρεμών ποσών, μόνο αυτού του μήνα'}>{C ? C.pending(fe(monthPendingAmt)) : <>{fe(monthPendingAmt)} εκκρεμή</>}</button>
+              : <span title={C ? C.pendingTitle : 'Άθροισμα των εκκρεμών ποσών, μόνο αυτού του μήνα'} style={{ fontSize:12, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', color:'var(--accent)' }}>{C ? C.pending(fe(monthPendingAmt)) : <>{fe(monthPendingAmt)} εκκρεμή</>}</span>)}
             {/* ΤΟ «0 ΠΛΗΡΩΜΕΝΑ» ΔΙΠΛΑ ΣΤΟ «0 ΓΕΓΟΝΟΤΑ» ΔΕΝ ΛΕΕΙ ΤΙΠΟΤΑ. Σε άδειο
                 μήνα η γραμμή έγραφε δύο μηδενικά στη σειρά — δύο μετρήσεις για το
                 ίδιο κενό. Ο αριθμός των πληρωμένων έχει νόημα μόνο όταν υπάρχει
                 κάτι πληρωμένο· αλλιώς μιλά η κενή κατάσταση από κάτω. */}
-            {monthPaid.length>0&&<span style={{ fontSize:12, fontFamily: T.font.sans, color:'var(--text-secondary)' }}>{monthPaid.length===1?'1 πληρωμένο':`${monthPaid.length} πληρωμένα`}</span>}
+            {monthPaid.length>0&&<span style={{ fontSize:12, fontFamily: T.font.sans, color:'var(--text-secondary)' }}>{C ? C.paidN(monthPaid.length) : monthPaid.length===1?'1 πληρωμένο':`${monthPaid.length} πληρωμένα`}</span>}
             {/* Η ΓΩΝΙΑ ΤΟΥ ΠΙΝΑΚΑ: το «⋯» μένει πάνω δεξιά όσο κι αν τυλίξει η γραμμή. */}
             {corner&&<span style={{ position:'absolute', top:6, right:8, display:'flex' }}>{corner}</span>}
           </div>}
@@ -313,10 +332,10 @@ export function MonthView({ events, currentDate, selectedDate, onDayClick, onDay
               πλοήγηση με βελάκια είναι η ΑΝΑΜΕΝΟΜΕΝΗ, όχι κρυφή — και οι
               κεφαλίδες των ημερών γίνονται επιτέλους κεφαλίδες στηλών, ώστε η
               «Τρίτη» να ακούγεται μαζί με την ημερομηνία. */}
-          <div role="grid" aria-label={`${MONTHS_NOM[month]} ${year}`} aria-rowcount={weeks.length + 1} aria-colcount={7}>
+          <div role="grid" aria-label={C ? `${C.monthName(month)} ${year}` : `${MONTHS_NOM[month]} ${year}`} aria-rowcount={weeks.length + 1} aria-colcount={7}>
           <div ref={gridRef} role="row" style={{ display:'grid', gridTemplateColumns:'repeat(7, minmax(0, 1fr))', borderBottom:'1px solid var(--border-subtle)' }}>
-            {DAY_NAMES_GR.map(d=>(
-              <div key={d} role="columnheader" style={{ padding:'8px 0', textAlign:'center', fontSize:12, fontFamily: T.font.sans, fontWeight:500, color:'var(--text-secondary)', letterSpacing:'0.5px', textTransform:'uppercase' }}>{d}</div>
+            {(C ? C.days : DAY_NAMES_GR).map(d=>(
+              <div key={d} role="columnheader" style={{ padding:'8px 0', textAlign:'center', fontSize:12, fontFamily: T.font.sans, fontWeight:500, color:'var(--text-tertiary)' }}>{d}</div>
             ))}
           </div>
           {weeks.map((week,wIdx)=>{
@@ -386,7 +405,7 @@ export function MonthView({ events, currentDate, selectedDate, onDayClick, onDay
                    «κουμπί» χωρίς τίποτε άλλο. Το `onDayClick` είχε ήδη φρένο
                    (`day&&`), δηλαδή το πάτημα δεν έκανε ποτέ τίποτα. */
                 <div key={idx} className="cal-cell"
-                  {...(day!=null ? (()=>{ const pr = pressable(()=>{ if(coarse&&dayEvents.length) onDayOpen(dateStr); else onDayClick(dateStr) }, `${day} ${monthGen(month)}${dayEvents.length?`, ${dayEvents.length} ${dayEvents.length===1?'γεγονός':'γεγονότα'}`:''}${(()=>{ const g=staysOnDay(stays,dateStr).map(x=>x.guest).filter(Boolean); return g.length?`, ${g.length===1?'κράτηση':'κρατήσεις'}: ${g.join(', ')}`:'' })()}`)
+                  {...(day!=null ? (()=>{ const pr = pressable(()=>{ if(coarse&&dayEvents.length) onDayOpen(dateStr); else onDayClick(dateStr) }, C ? C.dayAria(day, month, dayEvents.length, staysOnDay(stays,dateStr).map(x=>x.guest).filter(Boolean)) : `${day} ${monthGen(month)}${dayEvents.length?`, ${dayEvents.length} ${dayEvents.length===1?'γεγονός':'γεγονότα'}`:''}${(()=>{ const g=staysOnDay(stays,dateStr).map(x=>x.guest).filter(Boolean); return g.length?`, ${g.length===1?'κράτηση':'κρατήσεις'}: ${g.join(', ')}`:'' })()}`)
                     // Το `pressable` δίνει tabIndex 0 σε ΚΑΘΕ κελί. Εδώ μένει μία
                     // στάση για όλο το πλέγμα και τα υπόλοιπα κελιά βγαίνουν από
                     // τη σειρά του Tab χωρίς να χάσουν το Enter και το κενό.
@@ -414,7 +433,7 @@ export function MonthView({ events, currentDate, selectedDate, onDayClick, onDay
                           ζωγραφίζονται ΜΙΑ φορά, πάνω από ολόκληρη την εβδομάδα. */}
                       {railH>0&&<div aria-hidden style={{ height:railH, marginBottom: 4 }}/>}
                       {(()=>{ const extra=staysOnDay(stays,dateStr).length-shownLanes; return extra>0
-                        ? <div style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily: T.font.sans, marginBottom:2 }}>+{extra} {extra===1?'κράτηση':'κρατήσεις'}</div>
+                        ? <div style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily: T.font.sans, marginBottom:2 }}>+{C ? C.staysN(extra) : <>{extra} {extra===1?'κράτηση':'κρατήσεις'}</>}</div>
                         : null })()}
                       {/* ΣΤΟ ΣΤΕΝΟ ΚΕΛΙ ΜΕΤΡΗΤΗΣ, ΟΧΙ ΚΟΜΜΕΝΟ ΚΕΙΜΕΝΟ. Κάτω από τα 80
                           του κελιού (βλ. globals.css, «ΣΤΕΝΟ ΚΕΛΙ») τα τσιπάκια
@@ -426,12 +445,12 @@ export function MonthView({ events, currentDate, selectedDate, onDayClick, onDay
                       <div className="cal-ev-list" style={{ display:'flex', flexDirection:'column', gap:2 }}>
                         {dayEvents.slice(0,3).map(ev=>(
                           <Tooltip key={ev.id} text={ev.title} content={<EventDetails event={ev}/>}>
-                            <div {...(coarse ? {} : { onPointerDown: !ev._virtual&&drag?drag.onDown(ev.id,ev.title):undefined, role:'button', tabIndex:0, 'aria-label':`Άνοιγμα: ${ev.title}`, onKeyDown:(e:React.KeyboardEvent)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();onEventClick(ev)}}, onClick:(e:React.MouseEvent)=>{e.stopPropagation();onEventClick(ev)} })} title={ev.title} className="cal-chip" style={{ touchAction:'none', padding:'1px 4px', borderRadius: T.radius.xs, backgroundColor:CATEGORIES[ev.category].bg, color:CATEGORIES[ev.category].color, cursor:coarse?'inherit':ev._virtual?'pointer':'grab', width:'100%', opacity:ev.status==='paid'?0.4:ev._virtual?0.72:1, textDecoration:ev.status==='paid'?'line-through':'none', fontFamily: T.font.sans, letterSpacing:'0.25px' }}>
-                              {(ev.recurring||ev._virtual)&&<RotateCcw size={9} style={{ marginRight: 4, verticalAlign:'middle', opacity:0.7 }}/>}{ev.event_time?ev.event_time+' ':''}{ev.title}
+                            <div {...(coarse ? {} : { onPointerDown: !ev._virtual&&drag?drag.onDown(ev.id,ev.title):undefined, role:'button', tabIndex:0, 'aria-label':C ? C.open(ev.title) : `Άνοιγμα: ${ev.title}`, onKeyDown:(e:React.KeyboardEvent)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();onEventClick(ev)}}, onClick:(e:React.MouseEvent)=>{e.stopPropagation();onEventClick(ev)} })} title={ev.title} className="cal-chip" style={{ touchAction:'none', padding:'1px 4px', borderRadius: T.radius.xs, backgroundColor:CATEGORIES[ev.category].bg, color:CATEGORIES[ev.category].color, cursor:coarse?'inherit':ev._virtual?'pointer':'grab', width:'100%', opacity:ev.status==='paid'?0.4:ev._virtual?0.72:1, textDecoration:ev.status==='paid'?'line-through':'none', fontFamily: T.font.sans, letterSpacing:'0.25px' }}>
+                              {(ev.recurring||ev._virtual)&&<RotateCcw size={9} style={{ marginRight: 4, verticalAlign:'middle', opacity:0.7 }}/>}{ev.event_time?ev.event_time+' ':''}{hyphenate(ev.title)}
                             </div>
                           </Tooltip>
                         ))}
-                        {dayEvents.length>3&&<span style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', paddingLeft: 4, fontFamily: T.font.sans }}>+{dayEvents.length-3} ακόμη</span>}
+                        {dayEvents.length>3&&<span style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', paddingLeft: 4, fontFamily: T.font.sans }}>+{C ? C.more3(dayEvents.length-3) : <>{dayEvents.length-3} ακόμη</>}</span>}
                       </div>
                       {/* ══ ΤΟ ΠΟΣΟ ΤΗΣ ΗΜΕΡΑΣ ΓΡΑΦΟΤΑΝ ΠΑΝΩ ΣΤΗΝ ΕΠΟΜΕΝΗ ══
                           Μετρημένο σε 360: το κελί δίνει 36,28 εικονοστοιχεία
@@ -494,6 +513,11 @@ export function MonthView({ events, currentDate, selectedDate, onDayClick, onDay
               <div aria-hidden="true" style={{ position:'absolute', left:0, right:0, top:CELL_PAD+DAY_HEAD_H+weekHolH, height:railH, pointerEvents:'none' }}>
                 {segments.filter(g=>g.lane<MAX_LANES).map(g=>{
                   const cc=channelColor(g.stay.channel)
+                  // ΗΠΙΟ ΓΕΜΙΣΜΑ, ΟΧΙ ΣΥΜΠΑΓΕΣ (έλεγχος στοίχισης, 11/12/2026). Η
+                  // συμπαγής μπλε μπάρα ήταν το βαρύτερο σχήμα του πλέγματος και
+                  // τραβούσε το μάτι πριν από τις ημέρες. Τώρα το χρώμα του
+                  // καναλιού στο 10% πάνω στην επιφάνεια, με το ίδιο χρώμα για
+                  // το κείμενο: ίδια πληροφορία, η ένταση των υπόλοιπων τσιπ.
                   // ═══ Η ΣΥΝΕΧΕΙΑ ΣΤΑΜΑΤΑ ΣΤΟ ΓΕΜΙΣΜΑ ΤΟΥ ΚΕΛΙΟΥ, ΟΧΙ ΣΤΗΝ ΑΚΡΗ ═══
                   // Μπάρα που συνεχίζει από την προηγούμενη εβδομάδα (ή στην
                   // επόμενη) ξεκινούσε στο μηδέν της στήλης. Στο τηλέφωνο το
@@ -512,7 +536,7 @@ export function MonthView({ events, currentDate, selectedDate, onDayClick, onDay
                   // στη γραμματοσειρά της μπάρας, όπως οι αργίες. Αλλιώς μένει το
                   // όνομα· οι νύχτες λέγονται στην επεξήγηση της μπάρας.
                   const barInner=gridW*(g.span/7)-L-R-(g.openRight?4:8)-(g.openLeft&&g.startCol>0?4:9)-(g.openLeft?0:14)
-                  const nightsTxt=!g.openLeft&&g.nights!==null&&g.nights>1?` · ${g.nights} νύχτες`:''
+                  const nightsTxt=!g.openLeft&&g.nights!==null&&g.nights>1?(C ? ` · ${C.nights(g.nights)}` : ` · ${g.nights} νύχτες`):''
                   const barFont='600 11px '+T.font.sans
                   const barLabel=nightsTxt&&gridW>0&&textWidth(g.stay.guest+nightsTxt,barFont)<=barInner?g.stay.guest+nightsTxt:g.stay.guest
                   return (
@@ -523,9 +547,9 @@ export function MonthView({ events, currentDate, selectedDate, onDayClick, onDay
                           «1 Αυγ έως 1 Αυγ · 1 νύχτα» για κράτηση που δεν ξέρουμε
                           πόσο κράτησε. Τώρα λέει τι λείπει και ποιος το συμπληρώνει. */}
                       <Tooltip fill text={g.nights === null
-                        ? `${g.stay.guest} · ${cc.label}\nΆφιξη ${grDate(g.stay.start)} · χωρίς καταχωρημένη αναχώρηση${g.stay.total?`\n${fe(g.stay.total)}`:''}`
-                        : `${g.stay.guest} · ${cc.label}\n${grDate(g.stay.start)} έως ${grDate(g.stay.end)} · ${g.nights} ${g.nights===1?'νύχτα':'νύχτες'}${g.stay.total?`\n${fe(g.stay.total)}`:''}`}>
-                        <div onClick={e=>e.stopPropagation()} style={{ width:'100%', height:BAR_H, boxSizing:'border-box', display:'flex', alignItems:'center', gap:4, padding:`0 ${g.openRight?4:8}px 0 ${g.openLeft&&g.startCol>0?4:9}px`, background:cc.solid, color:'var(--on-tone)', fontSize: 'var(--fs-xs)', fontWeight:600, fontFamily: T.font.sans, letterSpacing:'0.1px', borderTopLeftRadius:g.openLeft?2:BAR_H/2, borderBottomLeftRadius:g.openLeft?2:BAR_H/2, borderTopRightRadius:g.openRight?2:BAR_H/2, borderBottomRightRadius:g.openRight?2:BAR_H/2, overflow:'hidden', whiteSpace:'nowrap', cursor:'default' }}>
+                        ? C ? `${g.stay.guest} · ${cc.label}\n${C.arrival(grDate(g.stay.start))}${g.stay.total?`\n${fe(g.stay.total)}`:''}` : `${g.stay.guest} · ${cc.label}\nΆφιξη ${grDate(g.stay.start)} · χωρίς καταχωρημένη αναχώρηση${g.stay.total?`\n${fe(g.stay.total)}`:''}`
+                        : C ? `${g.stay.guest} · ${cc.label}\n${C.stayRange(grDate(g.stay.start), grDate(g.stay.end))} · ${C.nights(g.nights ?? 0)}${g.stay.total?`\n${fe(g.stay.total)}`:''}` : `${g.stay.guest} · ${cc.label}\n${grDate(g.stay.start)} έως ${grDate(g.stay.end)} · ${g.nights} ${g.nights===1?'νύχτα':'νύχτες'}${g.stay.total?`\n${fe(g.stay.total)}`:''}`}>
+                        <div onClick={e=>e.stopPropagation()} style={{ width:'100%', height:BAR_H, boxSizing:'border-box', display:'flex', alignItems:'center', gap:4, padding:`0 ${g.openRight?4:8}px 0 ${g.openLeft&&g.startCol>0?4:9}px`, background:`color-mix(in srgb, ${cc.solid} 10%, var(--bg-surface))`, color:cc.solid, fontSize: 'var(--fs-xs)', fontWeight:600, fontFamily: T.font.sans, letterSpacing:'0.1px', borderTopLeftRadius:g.openLeft?2:BAR_H/2, borderBottomLeftRadius:g.openLeft?2:BAR_H/2, borderTopRightRadius:g.openRight?2:BAR_H/2, borderBottomRightRadius:g.openRight?2:BAR_H/2, overflow:'hidden', whiteSpace:'nowrap', cursor:'default' }}>
                           {!g.openLeft&&<User size={10} style={{ flexShrink:0, opacity:0.9 }}/>}
                           <span style={{ minWidth:0, overflow:'hidden', textOverflow:'ellipsis' }}>{barLabel}</span>
                         </div>

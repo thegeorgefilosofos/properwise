@@ -17,7 +17,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import {
-  rentalIncomeTax, art15BracketsForAge, advanceTaxRate, CORPORATE_TAX_RATE_2026,
+  rentalIncomeTax, art15Brackets, advanceTaxRate, CORPORATE_TAX_RATE_2026,
   DIVIDEND_WITHHOLDING_RATE, type TaxBracket,
 } from '@/lib/billing/greekTax'
 import { fp } from '@/lib/core/format'
@@ -34,6 +34,12 @@ export { PRESUMPTIVE_DEDUCTION_RATE }
 
 export interface StatementInput {
   regime: TaxRegime
+  /**
+   * Το φορολογικό έτος του εισοδήματος. Το διαβάζει η προκαταβολή φόρου της
+   * ατομικής (55% έως το 2026, 50% από το 2027, άρθρο 12 ν. 5355/2026). Χωρίς
+   * αυτό, οι κανόνες του 2026.
+   */
+  taxYear?: number
   /** Μεικτά έσοδα περιόδου (εισπραγμένο ενοίκιο ή μεικτά βραχυχρόνιας). */
   grossIncome: number
   /** Εκπιπτόμενα λειτουργικά έξοδα — ΜΟΝΟ για επαγγελματία (ΕΛΠ). */
@@ -60,6 +66,11 @@ export interface StatementInput {
   /** Ηλικία φορολογουμένου — ενεργοποιεί τη μειωμένη κλίμακα νέων (ν. 5246/2025)
    *  ΜΟΝΟ για ατομική επιχείρηση (άρθρο 15). Δεν αφορά παθητικά ενοίκια. */
   taxpayerAge?: number
+  /** Εξαρτώμενα τέκνα: μειωμένοι συντελεστές στα τρία πρώτα κλιμάκια και μηδέν
+   *  στα δύο πρώτα με 3 τέκνα (από το 2027· 4 ως το 2026). Αρθρο 15 παρ. 1
+   *  περ. β΄ έως δ΄ ΚΦΕ, όπως τη διατύπωσε το άρθρο 4 ν. 5355/2026. ΜΟΝΟ για
+   *  ατομική επιχείρηση· τα ενοίκια του άρθρου 40 έχουν δική τους κλίμακα. */
+  dependentChildren?: number
   /** Χειροκίνητος συντελεστής νομικού προσώπου (default 22%). */
   businessTaxRate?: number
   /** Προαιρετική προσαρμογή κλίμακας (δοκιμές/μελλοντικά έτη). */
@@ -87,6 +98,10 @@ export interface StatementInput {
   loanPrincipal?: number
   /** Ανείσπρακτα έσοδα: φορολογούνται (δεδουλευμένο) αλλά ΔΕΝ μπήκαν στο ταμείο. */
   uncollectedIncome?: number
+  /** Ό,τι από τα μεικτά ΔΕΝ μπήκε στο ταμείο: τα ανείσπρακτα ΣΥΝ οι δόσεις που
+   *  δεν έχουν λήξει ακόμη (lib/rent/due.ts). Το ταμείο αφαιρεί αυτό· η απαλλαγή
+   *  του άρθρου 39 §4 μένει στο `uncollectedIncome`. Χωρίς τιμή: τα ανείσπρακτα. */
+  uncashedIncome?: number
   /** Τα ανείσπρακτα διεκδικήθηκαν νομικά πριν την προθεσμία δήλωσης (άρθρο 39 §4):
    *  τότε ΔΕΝ φορολογούνται μέχρι να εισπραχθούν (κωδ. 125–126 Ε1). */
   legallyClaimedUncollected?: boolean
@@ -193,18 +208,18 @@ export function incomeStatement(input: StatementInput): IncomeStatement {
   let incomeTax: number
   if (input.overrideIncomeTax != null) incomeTax = pos(input.overrideIncomeTax)
   else if (business) {
-    // Ατομική επιχείρηση → κλίμακα άρθρου 15 (μειωμένη για νέους έως 30 & νέους
-    // επαγγελματίες πρώτης τριετίας)· νομικό πρόσωπο → σταθερό 22%.
+    // Ατομική επιχείρηση → κλίμακα άρθρου 15 (μειωμένη για νέους έως 30, νέους
+    // επαγγελματίες πρώτης τριετίας και ανά εξαρτώμενα τέκνα)· νομικό πρόσωπο → σταθερό 22%.
     incomeTax = company
       ? cents(taxable * Math.max(0, input.businessTaxRate ?? CORPORATE_TAX_RATE_2026))
-      : cents(rentalIncomeTax(taxable, art15BracketsForAge(input.taxpayerAge, input.firstThreeYears)))
+      : cents(rentalIncomeTax(taxable, art15Brackets({ taxYear: input.taxYear, age: input.taxpayerAge, firstThreeYears: input.firstThreeYears, dependentChildren: input.dependentChildren })))
   }
   else incomeTax = cents(rentalIncomeTax(taxable, input.brackets))
   const effRate = gross > 0 ? incomeTax / gross : 0
 
   // Προκαταβολή φόρου (επιχείρηση) — έναντι επόμενου έτους, πιστώνεται του χρόνου.
   const advanceTax = business && input.overrideIncomeTax == null
-    ? cents(incomeTax * advanceTaxRate(company ? 'company' : 'sole', input.firstThreeYears))
+    ? cents(incomeTax * advanceTaxRate(company ? 'company' : 'sole', input.firstThreeYears, input.taxYear))
     : 0
   // Φόρος μερισμάτων 5% στη διανομή κερδών νομικού προσώπου.
   const distribution = company ? Math.min(1, Math.max(0, input.companyDistribution ?? 0)) : 0
@@ -217,6 +232,10 @@ export function incomeStatement(input: StatementInput): IncomeStatement {
   const otherCash = pos(input.otherCashExpenses ?? 0)
   const loanPrincipal = pos(input.loanPrincipal ?? 0)
   const uncollected = uncollectedPre
+  // ΤΟ ΤΑΜΕΙΟ ΔΕΝ ΜΕΤΡΑ ΟΤΙ ΔΕΝ ΜΠΗΚΕ (αξιολόγηση #745). Με τα ανείσπρακτα κομμένα
+  // στις δόσεις που έχουν λήξει, ο Δεκέμβριος έμενε μέσα στα μεικτά και στο
+  // «Ταμειακό υπόλοιπο» σαν εισπραγμένος: 714,85€ αντί για 264,85€ στον πάγκο.
+  const notYetDue = Math.max(0, cents(pos(input.uncashedIncome ?? uncollected) - uncollected))
 
   // Καθαρό αποτέλεσμα: για επιχείρηση = φορολογητέο − φόρος (− φόρος μερισμάτων στη
   // διανομή)· για φυσικό πρόσωπο = μεικτά − φόρος (η τεκμαρτή έκπτωση είναι
@@ -226,7 +245,7 @@ export function incomeStatement(input: StatementInput): IncomeStatement {
   // Ταμείο: αφαιρούμε ΕΦΚΑ, φόρο μερισμάτων και τα ανείσπρακτα (φορολογούνται/
   // διανέμονται αλλά δεν μπήκαν στο ταμείο). Οι αποσβέσεις ΔΕΝ είναι ταμειακή εκροή.
   const netCash = cents(
-    gross - incomeTax - dividendTax - propertyTaxes - otherCash - loanPrincipal - interest - itemized - ekfa - uncollected,
+    gross - incomeTax - dividendTax - propertyTaxes - otherCash - loanPrincipal - interest - itemized - ekfa - uncollected - notYetDue,
   )
   // ΤΟ ΤΑΜΕΙΟ ΠΡΙΝ ΑΠΟ ΤΙΣ ΔΟΣΕΙΣ ΤΟΥ ΔΑΝΕΙΟΥ. Το δάνειο είναι τρόπος
   // χρηματοδότησης, όχι έξοδο του ακινήτου· ο ιδιοκτήτης θέλει να δει τι
@@ -268,6 +287,7 @@ export function incomeStatement(input: StatementInput): IncomeStatement {
   if (business && loanPrincipal > 0) lines.push({ key: 'principal', label: 'Χρεολύσιο δανείου (κεφάλαιο)', amount: loanPrincipal, kind: 'deduction', negative: true })
   if (otherCash > 0) lines.push({ key: 'otherCash', label: 'Λοιπές ταμειακές δαπάνες', amount: otherCash, kind: 'deduction', negative: true })
   if (uncollected > 0) lines.push({ key: 'uncollected', label: input.legallyClaimedUncollected ? 'Ανείσπρακτα ενοίκια (διεκδικημένα, αφορολόγητα)' : 'Ανείσπρακτα ενοίκια', amount: uncollected, kind: 'deduction', negative: true })
+  if (notYetDue > 0) lines.push({ key: 'notYetDue', label: 'Αναμένονται έως 31/12', amount: notYetDue, kind: 'deduction', negative: true })
   // Χωρίς δάνειο το «πριν από δάνειο» ΕΙΝΑΙ το ταμειακό υπόλοιπο: δεύτερη γραμμή
   // με το ίδιο ποσό δεν λέει τίποτα.
   if (!business && loanPrincipal > 0) {

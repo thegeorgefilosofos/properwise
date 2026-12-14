@@ -213,7 +213,6 @@ export function CardGrid({ items }: { items: readonly CardItem[] }) {
               </svg>
               <h3 id={id} className="th-card-title">{g.title}</h3>
               <span className="th-card-desc">{bindRefs(g.desc)}</span>
-              <span aria-hidden="true" className="th-card-cta">{g.cta}</span>
               <svg className="th-card-chev" aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
             </Link>
           </li>

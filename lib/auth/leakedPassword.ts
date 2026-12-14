@@ -185,7 +185,7 @@ export function parseRange(body: string, suffix: string): LeakCheck {
 export function leakMessage(r: LeakCheck | null): string | null {
   if (!r || !r.leaked) return null
   if (r.count >= 100_000) {
-    return 'Αυτός ο κωδικός εμφανίζεται σε γνωστές διαρροές πάνω από 100.000 φορές. Διάλεξε άλλον.'
+    return 'Αυτός ο κωδικός εμφανίζεται σε γνωστές διαρροές πάνω από 100.000 φορές. Χρειάζεται άλλος.'
   }
-  return 'Αυτός ο κωδικός έχει εμφανιστεί σε γνωστή διαρροή δεδομένων. Διάλεξε άλλον.'
+  return 'Αυτός ο κωδικός έχει εμφανιστεί σε γνωστή διαρροή δεδομένων. Χρειάζεται άλλος.'
 }

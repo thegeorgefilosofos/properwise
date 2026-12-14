@@ -19,7 +19,7 @@ type Kind = 'problem' | 'idea';
 
 export default function WriteToUs({ plan, en }: {
   plan?: PlanId;
-  /** Τίτλος και επιλογές στα αγγλικά (settings.ts)· οι φόρμες μένουν ως έχουν. */
+  /** Τίτλος και επιλογές στα αγγλικά (settings.ts)· οι φόρμες μεταφράζονται μόνες τους. */
   en?: { title: string; problem: string; idea: string };
 }) {
   const [kind, setKind] = useState<Kind>('problem');

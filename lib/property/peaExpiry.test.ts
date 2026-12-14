@@ -159,7 +159,7 @@ function ok(name: string, cond: boolean) { if (cond) pass++; else { fail++; cons
   ok('η δήλωση μίσθωσης δείχνει την ειδοποίηση', decl.includes('<PeaLeaseNotice peaExpiry={pea.expiry} propType={pea.propType} leaseStart={input.lease?.start} />'));
   ok('ο αριθμός ΠΕΑ μπαίνει στα πεδία της δήλωσης (αντιγραφή και φύλλο)', decl.includes('pea_number,pea_expiry') && decl.includes('fields: [...base.fields, peaField]') && !decl.includes('{row(peaField)}'));
   const wiz = read('app/dashboard/components/AddPropertyWizard.tsx');
-  ok('ο οδηγός δεν σταματά όταν αποτύχουν οι υπενθυμίσεις ΠΕΑ', wiz.includes("if (pErr) notifyError(failed('Το ακίνητο αποθηκεύτηκε, αλλά οι υπενθυμίσεις λήξης του ΠΕΑ"));
+  ok('ο οδηγός δεν σταματά όταν αποτύχουν οι υπενθυμίσεις ΠΕΑ', wiz.includes("if (pErr) notifyError(fail('Το ακίνητο αποθηκεύτηκε, αλλά οι υπενθυμίσεις λήξης του ΠΕΑ"));
   const notice = read('app/dashboard/components/PeaLeaseNotice.tsx');
   ok('η ειδοποίηση είναι πληροφορία, όχι σφάλμα', notice.includes('<InfoBanner tone="info">'));
 }

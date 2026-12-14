@@ -115,8 +115,9 @@ const body = (src: string, start: string, end: string): string => {
   ok('6: κανένας φύλακας ανανέωσης μέσα στην καρτέλα (ζει στο κατάστημα)', !/beforeunload/.test(src))
   ok('6: στο άνοιγμα καθαρίζονται μόνο τα αποθηκευμένα', /draftStore\.prune\(draftKey, d => d\.status !== 'saved'\)/.test(src))
   ok('6: τα αποτυχημένα ανοίγουν την κάρτα για να φανούν', /useState\(\(\) => draftStore\.get\(draftKey\)\.some\(d => d\.status !== 'saved'\)\)/.test(src))
+  // Ουδέτερη φωνή (απόφαση ιδιοκτήτη 11/12/2026): η πρόταση λέει τι έγινε, όχι τι να κάνει ο χρήστης.
   // κυριολεκτικό-πρότυπο: ψάχνουμε το κείμενο του κώδικα.
-  ok('B: το μήνυμα λέει «Ξεκίνησε η λήψη»', src.includes('Ξεκίνησε η λήψη ${r.ok} αρχείων'))
+  ok('B: το μήνυμα λέει «Η λήψη … ξεκίνησε»', src.includes('Η λήψη ${r.ok} αρχείων ξεκίνησε'))
   const bulk = body(src, 'const bulkDownload', '/* ──')
   ok('3: η μαζική λήψη δεν ανοίγει παράθυρο ανά αρχείο', bulk.length > 0 && !/window\.open/.test(bulk) && /downloadInTurn\(/.test(bulk))
   ok('6: η σάρωση που πετά δεν μένει «σε εξέλιξη»', /try \{ r = await scanFile\(d\.file\); \} catch/.test(src))
@@ -177,9 +178,9 @@ const body = (src: string, start: string, end: string): string => {
 {
   ok('4: τα αιτήματα έχουν δικό τους αρχείο', existsSync(join(HERE, 'AccountantInvites.tsx')))
   const page = read('app/dashboard/page.tsx')
-  // Ο κλάδος «κανένα ακίνητο» ξεκινά στο καλωσόρισμα και τελειώνει πριν από
+  // Ο κλάδος «κανένα ακίνητο» ξεκινά στην πρώτη είσοδο (Ε9) και τελειώνει πριν από
   // το δίχτυ των καρτελών.
-  const empty = body(page, 'Καλώς ήρθες', '<TabBoundary')
+  const empty = body(page, '<E9Onboard ', '<TabBoundary')
   ok('4: η πρώτη οθόνη δείχνει τα αιτήματα', /<AccountantInvites userId=\{user\.id\}/.test(empty))
   const dossier = read('app/dashboard/components/AccountantDossier.tsx')
   ok('4: η Λογιστική τα δείχνει ακόμη', /<AccountantInvites userId=\{userId\}/.test(dossier) && /from '\.\/AccountantInvites'/.test(dossier))

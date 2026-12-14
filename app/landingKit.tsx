@@ -6,7 +6,6 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { T } from '@/components/tokens';
 export const ACCENT = 'var(--accent)';
-export const PANEL = 'var(--bg-surface)';
 export const TEXT = 'var(--text-primary)';
 export const MUTED = 'var(--text-secondary)';
 export const FAINT = 'var(--text-tertiary)';
@@ -25,7 +24,6 @@ export const LINE = 'var(--border-subtle)';
 // κενό βγαίνει πια από την κλίμακα αποστάσεων (T.sp.section και το διπλάσιό
 // του), όχι από δικό του αριθμό: 32 στο τηλέφωνο, ως 64 στη μεγάλη οθόνη.
 export const GAP = `clamp(${T.sp.section}px, 4vw, ${T.sp.section * 2}px)`;
-export const CARD_GAP = 16;
 
 // ΕΝΑΣ ΑΞΟΝΑΣ ΓΙΑ ΟΛΗ ΤΗ ΔΗΜΟΣΙΑ ΒΙΤΡΙΝΑ: το gutter δεν γράφεται πια εδώ ως
 // literal — έρχεται από το `--pub-gutter` (globals.css), το ΙΔΙΟ που οδηγεί το

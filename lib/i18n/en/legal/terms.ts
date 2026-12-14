@@ -14,25 +14,28 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import type { LegalSection } from '@/app/legal-shell';
 import { IDENTITY, identityIsPublished } from '@/lib/legal/identity';
-import { PLANS, TRIAL_DAYS, PRIORITY_SUPPORT_LINE, firstPlanWith, type PlanId } from '@/lib/billing/plans';
+import { ANNUAL_PAID_MONTHS, PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
+import { PLANS, TRIAL_DAYS, PRIORITY_SUPPORT_LINE, FREE_QUESTIONS_PER_MONTH, firstPlanWith, type PlanId } from '@/lib/billing/plans';
 import { SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits';
 import { TRIAL_PLAN, EARLY_ACCESS_DAYS, PROFESSIONAL_MIN_PLAN } from '@/lib/billing/entitlements';
 import { fmtFor } from '@/lib/core/format';
 import { trialOfferEn } from '@/lib/billing/trialOffer';
 import { billingWordsEn } from '@/lib/legal/billingWords';
+import { PAID_SCAN_TERMS_EN, scanAllowanceEn } from '@/lib/legal/limitWords';
 import { WITHDRAWAL_PATH } from '@/lib/legal/withdrawalLabels';
 import { enPathFor } from '@/lib/i18n/paths';
 import { activeSubprocessors, plannedSubprocessors, type Subprocessor } from '@/lib/legal/subprocessors';
 import { siteUrl } from '@/lib/core/site';
 import { INVITE_LIMITS } from '@/lib/data/accountantInvites';
 import { FIRM_ACCESS_LOG_MONTHS, FIRM_UNDO_DAYS } from '@/lib/legal/firms';
+import { PAYER_MAX, REFERENCE_MAX } from '@/lib/data/rentBank';
 import { MYDATA_ON } from '@/lib/mydata/flag';
 import { MYDATA_JOINT_VERSION, MYDATA_BREACH_NOTICE_HOURS, MYDATA_REQUEST_FORWARD_WORKDAYS } from '@/lib/legal/mydataJoint';
 import { BACKUP_RETENTION_DAYS } from '@/lib/legal/subprocessors';
 import {
   INDIV_VOLUME_TARGET, INDIV_VOLUME_BONUS_MONTHS, PRO_PAID_TARGET, PRO_PAID_BONUS_MONTHS,
   STREAK_TARGET_MONTHS, PARTNER_WELCOME_MONTHS, PARTNER_MONTHLY_FREE_MONTHS,
-  REFERRER_SLOT_MONTHS, individualReferrerReward, partnerWelcomeTier,
+  REFERRER_SLOT_MONTHS, INDIV_VOLUME_TIER, PRO_PAID_TIER, individualReferrerReward, partnerWelcomeTier,
 } from '@/lib/referral/referral';
 import { PLAN_COPY_EN } from '../plans';
 import { identityPendingEn, subprocessorNameEn } from './common';
@@ -49,7 +52,15 @@ const propertiesFor = (id: PlanId): string => {
   return n === 1 ? 'one property' : `up to ${n} properties`;
 };
 const months = (n: number): string => (n === 1 ? 'one month' : `${n} months`);
-const price = (id: PlanId) => `${fe(PLANS[id].priceMonthly)} a month or ${fe(PLANS[id].priceAnnual)} a year`;
+const priceModel = (id: PlanId) => {
+  const p = PLANS[id];
+  // Per-property billing is stated only while it is charged (PER_PROPERTY_BILLING_LIVE).
+  if (!PER_PROPERTY_BILLING_LIVE) {
+    return `${fe(p.priceMonthly)} a month, ${Number.isFinite(p.propertyCap) ? `for up to ${p.propertyCap} properties` : 'with no property limit'}`;
+  }
+  const cap = Number.isFinite(p.propertyCap) ? `, up to ${p.propertyCap} properties` : ', with no property limit';
+  return `${fe(p.priceMonthly)} a month for ${p.includedProperties === 1 ? 'the first property' : `${p.includedProperties} properties`} and ${fe(p.extraPropertyMonthly)} a month for each extra one${cap}`;
+};
 
 // Τα ονόματα της φόρμας υπαναχώρησης, που είναι στα ελληνικά.
 const WITHDRAW_EN = 'Withdraw from the contract here';
@@ -67,8 +78,8 @@ export function termsSectionsEn(): LegalSection[] {
   const support = IDENTITY.supportEmail;
   const reward = {
     proOutcome: name(individualReferrerReward(false, 'agency').tier),
-    indivVolume: name('owner'),
-    proPaid: name('agency'),
+    indivVolume: name(INDIV_VOLUME_TIER),
+    proPaid: name(PRO_PAID_TIER),
     partnerFromOwner: name(partnerWelcomeTier('owner')),
     partnerElse: name(partnerWelcomeTier('office')),
   };
@@ -96,7 +107,7 @@ export function termsSectionsEn(): LegalSection[] {
       'Before every submission you see what you entered and can correct it, by going back or correcting the field in place; every detail of your account remains correctable after sign-up as well. The contract is concluded in Greek; if this English translation differs, the Greek text prevails. It is stored by us and you can read it whenever you like on this page, and every material change to it is notified to you in advance. We have not subscribed to any industry code of conduct.',
     ] },
     { h: 'Subscription, prices and trial', part: 'B. Subscription and money', p: [
-      `The “${name('free')}” plan is provided at no charge, without a subscription: ${propertiesFor('free')}, the tax tools, ${SCAN_LIMITS.free} document scans a month, without Noa. There are four subscriptions, with no minimum term: “${name('solo')}” for ${propertiesFor('solo')}, with Noa and scanning with no monthly limit (${price('solo')}), “${name('owner')}” for ${propertiesFor('owner')} (${price('owner')}), “${name('agency')}” for ${propertiesFor('agency')} with team management (${price('agency')}) and “${name('office')}” for ${propertiesFor('office')} (${price('office')}). The prices shown apply to consumers in Greece and include the applicable VAT; for customers outside Greece, VAT follows their country. In every case, you see the amount you will be charged at checkout before you confirm, and the VAT breakdown appears on the receipt.`,
+      `The “${name('free')}” plan is provided at no charge, without a subscription: ${propertiesFor('free')}, the tax tools, ${SCAN_LIMITS.free} document scans and ${FREE_QUESTIONS_PER_MONTH} questions to Noa a month. There are three subscriptions, with no minimum term. ${PER_PROPERTY_BILLING_LIVE ? 'Each has a base price that includes some properties and a charge for every extra property.' : 'Each has a monthly price and a property limit.'} “${name('owner')}”, with Noa and ${scanAllowanceEn(SCAN_LIMITS.owner)}: ${priceModel('owner')}. “${name('agency')}”, with team management: ${priceModel('agency')}. “${name('office')}”: ${priceModel('office')}. Annual billing costs ${ANNUAL_PAID_MONTHS} times the monthly amount. The prices shown apply to consumers in Greece and include the applicable VAT; for customers outside Greece, VAT follows their country. In every case, you see the amount you will be charged at checkout before you confirm, and the VAT breakdown appears on the receipt.`,
       `${trialOfferEn(name(TRIAL_PLAN))} The trial is given once per account. The same limit and the same allowance apply to a partner while they have no months without charge in force. Months without charge from the referral programme and the prize-draw gift do not draw on the allowance: they have the limits of their plan. The plan you chose at sign-up applies from the activation of the subscription.`,
       words.planChange,
       words.afterTrial,
@@ -141,7 +152,7 @@ export function termsSectionsEn(): LegalSection[] {
     { h: 'Invitation and partner program', id: 'systaseis', part: 'C. Programs and benefits', p: [
       `The Service offers an invitation program: you share your personal link and, when a new owner starts and activates their account (adds a property and scans a document), you earn one extra property for ${months(REFERRER_SLOT_MONTHS)}, whatever plan you have. If the new user becomes a “${name('agency')}” subscriber, you earn instead ${months(individualReferrerReward(false, 'agency').months)} of “${reward.proOutcome}”. The new user starts with the ${TRIAL_DAYS}-day trial, like every new account; the link gives them no additional benefit.`,
       `Monthly targets. What counts is the accounts you invited that were activated within the same calendar month. As an individual, if ${INDIV_VOLUME_TARGET} individuals are activated within the month, you earn an extra ${months(INDIV_VOLUME_BONUS_MONTHS)} of “${reward.indivVolume}”. As a professional, if ${PRO_PAID_TARGET} accounts with a subscription to any plan are activated within the month, you earn ${months(PRO_PAID_BONUS_MONTHS)} of “${reward.proPaid}”. The target reward is credited when you claim it from the program screen.`,
-      `Partner status. If, as a professional, you reach the target of ${PRO_PAID_TARGET} subscribers for ${STREAK_TARGET_MONTHS} consecutive completed months, you obtain partner status. On obtaining it you earn ${months(PARTNER_WELCOME_MONTHS)} of “${reward.partnerFromOwner}” if you have “${name('solo')}” or “${name('owner')}”, otherwise ${months(PARTNER_WELCOME_MONTHS)} of “${reward.partnerElse}”. After that, every month in which you reach the target gives you ${months(PARTNER_MONTHLY_FREE_MONTHS)} of subscription without charge. Partners also have priority in the release order of new features, as described in the next section.`,
+      `Partner status. If, as a professional, you reach the target of ${PRO_PAID_TARGET} subscribers for ${STREAK_TARGET_MONTHS} consecutive completed months, you obtain partner status. On obtaining it you earn ${months(PARTNER_WELCOME_MONTHS)} of “${reward.partnerFromOwner}” if you have “${name('owner')}”, otherwise ${months(PARTNER_WELCOME_MONTHS)} of “${reward.partnerElse}”. After that, every month in which you reach the target gives you ${months(PARTNER_MONTHLY_FREE_MONTHS)} of subscription without charge. Partners also have priority in the release order of new features, as described in the next section.`,
       words.compMonths,
       'The program is intended for genuine referrals. Abusive use (self-referrals, fake or duplicate accounts, mass unsolicited promotion) is prohibited. We reserve the right to cancel rewards obtained abusively and to amend or terminate the program, with prior notice of material changes.',
     ] },
@@ -234,7 +245,7 @@ export function termsSectionsEn(): LegalSection[] {
     ] },
     { h: 'Processing agreement for third-party data', id: 'epexergasia', p: [
       'When you enter details of third parties, such as a tenant’s name, tax number (AFM) or lease, you are the controller and we are the processor under Article 28 of the General Data Protection Regulation (Regulation (EU) 2016/679, “GDPR”). This section is the processing agreement between us.',
-      'Its subject matter is storing and processing these details solely so that the Service works for you (lease records, installments, documents, declarations). Its duration is for as long as you keep an account and the details have not been deleted. The categories of data subjects are your tenants and partners; the categories of data are the identity, contact and lease details you enter.',
+      'Its subject matter is storing and processing these details solely so that the Service works for you (lease records, installments, documents, declarations). Its duration is for as long as you keep an account and the details have not been deleted. The categories of data subjects are your tenants and partners and, for rent paid by bank transfer, the payer of the rent, who may be a third party; the categories of data are the identity, contact and lease details you enter and the details of the bank transaction that settled an installment.',
       'Acceptance is requested within the app before the first time such details are saved, and is recorded with version and date. Without acceptance the details are not saved. As processor we undertake to:',
     ], list: [
       'process the details only on your documented instructions, that is, those you give by using the Service. These include transfers to third countries, which take place only as described in the Privacy Policy (“International transfers”). If the law requires us to carry out other processing, we inform you before it, unless that law prohibits it. We inform you immediately if, in our opinion, an instruction of yours infringes the GDPR;',
@@ -248,6 +259,7 @@ export function termsSectionsEn(): LegalSection[] {
     ], after: [
       'When you grant access to an accounting or tax firm, the following also applies. Your choice of level (“Read only”, “Upload receipts”, “Bookkeeping on my behalf”) is your documented instruction to us to allow the firm what the level describes and nothing beyond it; you may change or revoke it at any time. For the records the firm makes in your account you remain the controller and the firm acts as a processor on your behalf, under the terms of the section “Accounting or tax firm account”. We remain your processor: we do not become the firm’s processor and we do not process your data on instructions from the firm that go beyond the level you set.',
       `We keep an access history and an activity log of the firm, so that you can check what happened and undo mistakes. The activity log records which fields changed, not their values; for a tenant it keeps none of their data. The copy of the record before and after the action, needed for the undo, is deleted together with the record and in any event after ${FIRM_UNDO_DAYS} days. The other retention periods are set out in the Privacy Policy, section “Accounting and tax firms”.`,
+      `For rent paid by bank transfer the following also applies. For each installment settled by a transaction in the statement you upload, we process the credit date, the amount, the payer as written by the bank (up to ${PAYER_MAX} characters), the description (up to ${REFERENCE_MAX} characters), how it was matched and a fingerprint (hash) of the transaction. The statement is read on your device and the other transactions are not stored. For these details you are the controller and we are the processor (Article 28 GDPR); you provide the payer with the information required by Article 14 GDPR. The details are kept for as long as the installment exists and are deleted with it or with your account. On your instruction, the tenant portal shows the collection IBAN and beneficiary name you set.`,
     ] },
     { h: 'Intellectual property', p: [
       'The Service, its design, code, trademarks and our content belong to us and are protected by intellectual property law. You acquire no right in them beyond the right to use the Service under these Terms.',
@@ -257,7 +269,7 @@ export function termsSectionsEn(): LegalSection[] {
     ] },
     { h: 'Artificial intelligence, not professional advice', part: 'E. What we guarantee and our liability', p: [
       'Calculations (taxes, yields, costs) and the answers to your questions to Noa are supportive and indicative. They do not constitute tax, legal, accounting, insurance or investment advice. For binding decisions, always consult the appropriate professional (accountant, lawyer, notary, insurance or investment adviser) or the competent authority.',
-      `The no-subscription plan does not include questions to Noa and has a monthly limit on document scans; on subscriptions, scanning has no monthly limit, apart from a per-minute limit against automated abuse. During the trial, and for a partner while they have no months without charge in force, scanning is limited to ${TRIAL_SCANS_PER_MONTH} documents a month. Months without charge from the referral programme and the prize-draw gift have the limits of their plan, for scanning as for questions to Noa. Each subscription includes a set number of questions to Noa per day and per month. The limit is in line with the subscription and is shown in the plan comparison within the app; accounts on trial, and a partner while they have no months without charge in force, have a lower limit. When it runs out, questions renew in the next cycle and all other features continue normally. We reserve the right to adjust the limits if the provider’s cost changes significantly, with prior notice. Reducing a limit is a change to the Service: the section “The Service” applies, including your right to terminate the contract without charge.`,
+      `The no-subscription plan does not include questions to Noa and has a monthly limit on document scans; ${PAID_SCAN_TERMS_EN}. During the trial, and for a partner while they have no months without charge in force, scanning is limited to ${TRIAL_SCANS_PER_MONTH} documents a month. Months without charge from the referral programme and the prize-draw gift have the limits of their plan, for scanning as for questions to Noa. Each subscription includes a set number of questions to Noa per day and per month. The limit is in line with the subscription and is shown in the plan comparison within the app; accounts on trial, and a partner while they have no months without charge in force, have a lower limit. When it runs out, questions renew in the next cycle and all other features continue normally. We reserve the right to adjust the limits if the provider’s cost changes significantly, with prior notice. Reducing a limit is a change to the Service: the section “The Service” applies, including your right to terminate the contract without charge.`,
     ] },
     { h: 'Availability and maintenance', p: [
       'We make every reasonable effort to ensure high availability. There may be scheduled or unscheduled interruptions for maintenance or technical reasons; we announce scheduled ones in advance within the app where feasible.',

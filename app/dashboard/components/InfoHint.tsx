@@ -7,11 +7,15 @@ import { hy } from '@/components/Hyphen'
 import { GlueTail } from '@/components/TextGlue'
 import { bindShortWords } from '@/lib/core/hyphenate'
 import { cssRect, cssViewH } from '@/lib/core/cssZoom'
+import { useAppEn } from '@/lib/i18n/appEn'
 
 // Μικρό, ενιαίο ⓘ με premium popover που εμφανίζεται στο hover/focus. Portal →
 // δεν κόβεται από overflow. Θεματικό (light/dark). Χρήση με μέτρο: μόνο εκεί που
 // υπάρχει ουσιαστική εξήγηση να «ανοίξει έξυπνα», ώστε το UI να μένει καθαρό.
-export function InfoHint({ children, label = 'Περισσότερα' }: { children: ReactNode; label?: string }) {
+export function InfoHint({ children, label: labelIn }: { children: ReactNode; label?: string }) {
+  // Το όνομα για τον αναγνώστη οθόνης στα αγγλικά, όταν δεν δίνεται (φάση 5β).
+  const S = useAppEn('shell')
+  const label = labelIn ?? (S ? S.infoMore : 'Περισσότερα')
   const ref = useRef<HTMLButtonElement>(null)
   // ═══════════════════════════════════════════════════════════════════════
   // ΤΟ ΚΕΙΜΕΝΟ ΥΠΑΡΧΕΙ ΠΑΝΤΑ ΓΙΑ ΤΟΝ ΑΝΑΓΝΩΣΤΗ ΟΘΟΝΗΣ, ΟΧΙ ΜΟΝΟ ΑΝΟΙΧΤΟ

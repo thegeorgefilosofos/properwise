@@ -1,7 +1,7 @@
 import { buildEmail, buildDunningEmail, noticeLabelOf, type TenantName, type PropertyName } from '../_shared/reminderEmail.ts';
 // Η γλώσσα κάθε ιδιοκτήτη: η επιλογή «Γλώσσα μηνυμάτων και email» του Λογαριασμού.
 import { msgLangReader } from '../_shared/msgLang.ts'
-import { createClient } from 'npm:@supabase/supabase-js@2.119.2'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { APP_URL } from '../_shared/site.ts'
 import { authorizeCron, cronDenial, type CronAuth } from '../_shared/auth.ts'
 // Οι τύποι των γραμμών βγαίνουν από τα ίδια τα migrations (npm run db-types).

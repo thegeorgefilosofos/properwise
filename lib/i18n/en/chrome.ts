@@ -21,6 +21,8 @@ export function enLinks(links: readonly L[]): L[] {
 
 export const CHROME_EN = {
   menu: 'Menu',
+  /** Ο διακόπτης θέματος της δημόσιας πλευράς (app/PubThemeSwitch.tsx). */
+  dark: 'Dark theme',
   nav: {
     guides: ['/odigos', 'Guides'] as L,
     pricing: ['/paketa', 'Pricing'] as L,
@@ -31,7 +33,7 @@ export const CHROME_EN = {
     start: 'Start',
   },
   foot: {
-    about: ['Costs, taxes and deadlines for property in Greece.', 'For owners and professionals.'] as [string, string],
+    about: ['ENFIA, rents and deadlines for every property in Greece.', 'For owners, property managers and accountants.'] as [string, string],
     product: 'Product', home: 'Home', pricing: 'Plans and pricing', accountants: 'For accountants', faq: 'FAQ',
     guides: 'Guides',
     // Τα ίδια τέσσερα θέματα με την ελληνική στήλη (app/PublicChrome.tsx,
@@ -52,7 +54,6 @@ export const CHROME_EN = {
       ['/trust#epikoinonia', 'Contact'],
     ] as L[],
     withdraw: 'Withdraw from your contract here',
-    db: 'Database in the EU (Frankfurt)',
     siteMap: ['/xartis', 'Site map'] as L,
     social: (net: string, newTab: boolean) => newTab ? `PROPERWISE on ${net} (opens in a new tab)` : `PROPERWISE on ${net}`,
   },

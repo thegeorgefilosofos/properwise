@@ -11,6 +11,8 @@ import { FL, Inp, Sel, SubTaskEditor, CommentsEditor, iStyle } from './Bits'
 import { mkEmpty, fmtDate } from './calc'
 import { CATEGORIES, PRIORITIES, STATUSES, RECURRING_OPTIONS, ITEM_TAGS, type ChecklistItem, type Contact, type Priority, type Recurring, type Status } from './model'
 import { Dictation } from '@/components/dictation/MicButton'
+import { useAppEn } from '@/lib/i18n/appEn'
+import { useChecklistLabels } from './useChecklistLabels'
 
 // ─── ItemModal ────────────────────────────────────────────────────────────────
 export function ItemModal({ item, contacts, onSave, onClose, onScan, onTemplates }: {
@@ -21,6 +23,8 @@ export function ItemModal({ item, contacts, onSave, onClose, onScan, onTemplates
   /** Τα πρότυπα, ως άλλος δρόμος για ΝΕΑ εκκρεμότητα (Μ9): ζούσαν σε δικό τους κουμπί στην κεφαλίδα. */
   onTemplates?: () => void
 }) {
+  const K = useAppEn('checklist');
+  const L = useChecklistLabels();
   const [form, setForm] = useState<ReturnType<typeof mkEmpty>>(item ? {
     description: item.description, category: item.category, note: item.note || '',
     priority: item.priority, due_date: item.due_date || '',
@@ -41,14 +45,14 @@ export function ItemModal({ item, contacts, onSave, onClose, onScan, onTemplates
   const canSave = !!form.description.trim()
   return (
     <Modal open onClose={onClose} size="md"
-      title={item ? 'Επεξεργασία εκκρεμότητας' : 'Νέα εκκρεμότητα'}
+      title={item ? (K ? K.editToDo : 'Επεξεργασία εκκρεμότητας') : (K ? K.newToDo2 : 'Νέα εκκρεμότητα')}
       footer={<>
-        <Btn variant="secondary" onClick={onClose}>Ακύρωση</Btn>
-        <Btn variant="primary" disabled={!canSave} onClick={() => { if (canSave) onSave(form) }}>{item ? 'Αποθήκευση' : 'Προσθήκη εκκρεμότητας'}</Btn>
+        <Btn variant="secondary" onClick={onClose}>{K ? K.cancel : 'Ακύρωση'}</Btn>
+        <Btn variant="primary" disabled={!canSave} onClick={() => { if (canSave) onSave(form) }}>{item ? (K ? K.save : 'Αποθήκευση') : (K ? K.addToDo : 'Προσθήκη εκκρεμότητας')}</Btn>
       </>}>
       <div>{!item && onTemplates
-        ? <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}><FL>Περιγραφή *</FL><LinkBtn onClick={onTemplates}>Από πρότυπο</LinkBtn></div>
-        : <FL>Περιγραφή *</FL>}<Dictation value={form.description} onChange={v => setForm(f => ({ ...f, description: v }))}><Inp ariaLabel="Περιγραφή" value={form.description} onChange={v => setForm(f => ({ ...f, description: v }))} placeholder="Συντήρηση καλοριφέρ" /></Dictation></div>
+        ? <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}><FL>{K ? K.description : 'Περιγραφή *'}</FL><LinkBtn onClick={onTemplates}>{K ? K.fromTemplate : 'Από πρότυπο'}</LinkBtn></div>
+        : <FL>{K ? K.description : 'Περιγραφή *'}</FL>}<Dictation value={form.description} onChange={v => setForm(f => ({ ...f, description: v }))}><Inp ariaLabel={K ? K.description2 : 'Περιγραφή'} value={form.description} onChange={v => setForm(f => ({ ...f, description: v }))} placeholder={K ? K.boilerService : 'Συντήρηση καλοριφέρ'} /></Dictation></div>
       {/* ═══ ΔΥΟ ΣΕΙΡΕΣ ΤΩΝ ΤΡΙΩΝ, ΟΧΙ ΤΕΣΣΕΡΙΣ ΤΩΝ ΔΥΟ ══════════════════════
           Τα επτά πεδία κάθονταν σε τέσσερα ξεχωριστά πλέγματα των δύο, οπότε η
           φόρμα έβγαινε 2-2-2-1: τέσσερις σειρές, με την τελευταία μισή άδεια
@@ -67,31 +71,31 @@ export function ItemModal({ item, contacts, onSave, onClose, onScan, onTemplates
           `formGrid` που κόβει κάθε στήλη σε σταθερό μέγιστο και αφήνει το
           υπόλοιπο κενό. Σε στενή οθόνη τυλίγει μόνο του. */}
       <div {...fieldRow(170, 12)}>
-        <div><FL>Κατηγορία</FL><Sel ariaLabel="Κατηγορία" value={form.category} onChange={v => setForm(f => ({ ...f, category: v }))} options={CATEGORIES.map(c => ({ value: c.id, label: c.label }))} /></div>
-        <div><FL>Προτεραιότητα</FL><Sel ariaLabel="Προτεραιότητα" value={form.priority} onChange={v => setForm(f => ({ ...f, priority: v as Priority }))} options={PRIORITIES.map(p => ({ value: p.value, label: p.label }))} /></div>
-        <div><FL>Κατάσταση</FL><Sel ariaLabel="Κατάσταση" value={form.status} onChange={v => setForm(f => ({ ...f, status: v as Status }))} options={STATUSES.map(st => ({ value: st.value, label: st.label }))} /></div>
+        <div><FL>{K ? K.category : 'Κατηγορία'}</FL><Sel ariaLabel={K ? K.category : 'Κατηγορία'} value={form.category} onChange={v => setForm(f => ({ ...f, category: v }))} options={CATEGORIES.map(c => ({ value: c.id, label: L.cat(c) }))} /></div>
+        <div><FL>{K ? K.priority2 : 'Προτεραιότητα'}</FL><Sel ariaLabel={K ? K.priority2 : 'Προτεραιότητα'} value={form.priority} onChange={v => setForm(f => ({ ...f, priority: v as Priority }))} options={PRIORITIES.map(p => ({ value: p.value, label: L.pri(p) }))} /></div>
+        <div><FL>{K ? K.status2 : 'Κατάσταση'}</FL><Sel ariaLabel={K ? K.status2 : 'Κατάσταση'} value={form.status} onChange={v => setForm(f => ({ ...f, status: v as Status }))} options={STATUSES.map(st => ({ value: st.value, label: L.status(st) }))} /></div>
       </div>
       <div {...fieldRow(170, 12)}>
-        <div><FL>Προθεσμία</FL><DatePicker value={form.due_date} onChange={v => setForm(f => ({ ...f, due_date: v }))} /></div>
-        <div><FL>Επανάληψη</FL><Sel ariaLabel="Επανάληψη" value={form.recurring} onChange={v => setForm(f => ({ ...f, recurring: v as Recurring }))} options={RECURRING_OPTIONS} /></div>
-        <div><FL>Δική σου εκτίμηση κόστους (€)</FL><Inp ariaLabel="Δική σου εκτίμηση κόστους σε ευρώ" value={form.estimated_cost} onChange={v => setForm(f => ({ ...f, estimated_cost: v }))} placeholder="προαιρετικό" type="number" min={0} /></div>
+        <div><FL>{K ? K.deadline : 'Προθεσμία'}</FL><DatePicker value={form.due_date} onChange={v => setForm(f => ({ ...f, due_date: v }))} /></div>
+        <div><FL>{K ? K.repeat : 'Επανάληψη'}</FL><Sel ariaLabel={K ? K.repeat : 'Επανάληψη'} value={form.recurring} onChange={v => setForm(f => ({ ...f, recurring: v as Recurring }))} options={K ? RECURRING_OPTIONS.map(r => ({ ...r, label: L.recur(r) })) : RECURRING_OPTIONS} /></div>
+        <div><FL>{K ? K.yourOwnCostEstimate : 'Δική σου εκτίμηση κόστους (€)'}</FL><Inp ariaLabel={K ? K.yourOwnCostEstimate2 : 'Δική σου εκτίμηση κόστους σε ευρώ'} value={form.estimated_cost} onChange={v => setForm(f => ({ ...f, estimated_cost: v }))} placeholder={K ? K.optional : 'προαιρετικό'} type="number" min={0} /></div>
       </div>
       <div>
-        <div><FL>Ανάθεση σε επαφή</FL>
-          <CustomSelect ariaLabel="Ανάθεση σε επαφή" value={form.assigned_contact_id}
+        <div><FL>{K ? K.assignToAContact : 'Ανάθεση σε επαφή'}</FL>
+          <CustomSelect ariaLabel={K ? K.assignToAContact : 'Ανάθεση σε επαφή'} value={form.assigned_contact_id}
             onChange={v => { const c = contacts.find(x => x.id === v); setForm(f => ({ ...f, assigned_contact_id: v, assigned_contact_name: c?.full_name || '' })) }}
-            placeholder="Χωρίς ανάθεση"
-            options={[{ value: '', label: 'Χωρίς ανάθεση' }, ...contacts.map(c => ({ value: c.id, label: c.full_name }))]} />
+            placeholder={K ? K.notAssigned : 'Χωρίς ανάθεση'}
+            options={[{ value: '', label: (K ? K.notAssigned : 'Χωρίς ανάθεση') }, ...contacts.map(c => ({ value: c.id, label: c.full_name }))]} />
       </div>
       </div>
       <div>
-        <FL>Ετικέτες</FL>
+        <FL>{K ? K.tags : 'Ετικέτες'}</FL>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {/* chip και όχι seg: η σειρά των ετικετών δεν έχει δική της ράγα με περίγραμμα */}
           {ITEM_TAGS.map(t => (
-            <ChipToggle key={t} on={form.tags.includes(t)} title={t === 'DIY' ? 'Do It Yourself, εργασία που κάνεις μόνος σου' : undefined}
+            <ChipToggle key={t} on={form.tags.includes(t)} title={t === 'DIY' ? (K ? K.doItYourselfA : 'Do It Yourself, εργασία που κάνεις μόνος σου') : undefined}
               onClick={() => setForm(f => ({ ...f, tags: f.tags.includes(t) ? f.tags.filter(x => x !== t) : [...f.tags, t] }))}>
-              {t}
+              {L.tag(t)}
             </ChipToggle>
           ))}
         </div>
@@ -99,14 +103,14 @@ export function ItemModal({ item, contacts, onSave, onClose, onScan, onTemplates
       {/* ΤΟ ΠΡΑΓΜΑΤΙΚΟ ΚΟΣΤΟΣ ΔΕΝ ΠΛΗΚΤΡΟΛΟΓΕΙΤΑΙ. Εδώ φαίνεται τι λέει το χαρτί,
           ή το κουμπί που το φέρνει. Χωρίς παραστατικό δεν υπάρχει νούμερο. */}
       <div style={{ padding: '12px 14px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner }}>
-        <FL>Πραγματικό κόστος</FL>
+        <FL>{K ? K.actualCost : 'Πραγματικό κόστος'}</FL>
         {item?._receipt ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <span style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{fe(item._receipt.amount)}</span>
             <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans }}>
               {item._receipt.provider ? `${item._receipt.provider} · ` : ''}{fmtDate(item._receipt.date)} · {item._receipt.name}
             </span>
-            {onScan && <span style={{ marginLeft: 'auto', display: 'inline-flex' }}><Btn onClick={onScan}>Άλλαξέ το</Btn></span>}
+            {onScan && <span style={{ marginLeft: 'auto', display: 'inline-flex' }}><Btn onClick={onScan}>{K ? K.changeIt : 'Άλλαξέ το'}</Btn></span>}
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12 }}>
@@ -117,9 +121,9 @@ export function ItemModal({ item, contacts, onSave, onClose, onScan, onTemplates
                 πλαισίου (~560) η ίδια πρόταση βγαίνει σε δύο γραμμές στα 13 και
                 η στοίχιση κλείνει χωρίς να σπάει τίποτα. */}
             <p className="po-just" style={{ fontSize: 13, color: 'var(--text-secondary)', fontFamily: T.font.sans, margin: 0, lineHeight: 1.55 }}>
-              {hy(<>Μπαίνει μόνο από το τιμολόγιο ή την απόδειξη. Φωτογράφισέ το και καταχωρείται το ποσό, το αρχείο και η δαπάνη μαζί.</>)}
+              {hy(<>{K ? K.itComesOnlyFrom : 'Μπαίνει μόνο από το τιμολόγιο ή την απόδειξη. Φωτογράφισέ το και καταχωρείται το ποσό, το αρχείο και η δαπάνη μαζί.'}</>)}
             </p>
-            {onScan && <Btn variant="primary" onClick={onScan}>Φωτογράφισε το τιμολόγιο</Btn>}
+            {onScan && <Btn variant="primary" onClick={onScan}>{K ? K.photographTheInvoice : 'Φωτογράφισε το τιμολόγιο'}</Btn>}
           </div>
         )}
       </div>
@@ -127,15 +131,15 @@ export function ItemModal({ item, contacts, onSave, onClose, onScan, onTemplates
           μετρούνταν στον Πίνακα («2/5 υπο-εργασίες») χωρίς κανέναν τρόπο να
           δημιουργηθούν και τα σχόλια δεν γράφονταν ποτέ. */}
       {/* «Βήματα (0/0)» δεν έλεγε τίποτα: ο μετρητής μπαίνει όταν υπάρχει τι να μετρήσει. */}
-      <div><FL>Βήματα{form.subtasks.length > 0 && ` (${form.subtasks.filter(st => st.done).length}/${form.subtasks.length})`}</FL>
+      <div><FL>{K ? K.steps : 'Βήματα'}{form.subtasks.length > 0 && ` (${form.subtasks.filter(st => st.done).length}/${form.subtasks.length})`}</FL>
         <SubTaskEditor subtasks={form.subtasks} onChange={sub => setForm(f => ({ ...f, subtasks: sub }))} />
       </div>
-      <div><FL>Σημείωση</FL>
+      <div><FL>{K ? K.note : 'Σημείωση'}</FL>
         <Dictation multiline value={form.note} onChange={v => setForm(f => ({ ...f, note: v }))}>
-          <textarea value={form.note} aria-label="Σημείωση" onChange={e => setForm(f => ({ ...f, note: e.target.value }))} placeholder="Επιπλέον πληροφορίες…" rows={3} style={{ ...iStyle, height: 'auto', padding: '10px 14px', resize: 'vertical', lineHeight: 1.5 }} onFocus={e => (e.target.style.borderColor = 'var(--accent)')} onBlur={e => (e.target.style.borderColor = 'var(--border-default)')} />
+          <textarea value={form.note} aria-label={K ? K.note : 'Σημείωση'} onChange={e => setForm(f => ({ ...f, note: e.target.value }))} placeholder={K ? K.moreInformation : 'Επιπλέον πληροφορίες…'} rows={3} style={{ ...iStyle, height: 'auto', padding: '10px 14px', resize: 'vertical', lineHeight: 1.5 }} onFocus={e => (e.target.style.borderColor = 'var(--accent)')} onBlur={e => (e.target.style.borderColor = 'var(--border-default)')} />
         </Dictation>
       </div>
-      <div><FL>Ιστορικό ({form.comments.length})</FL>
+      <div><FL>{K ? K.history : 'Ιστορικό ('}{form.comments.length})</FL>
         <CommentsEditor comments={form.comments} onChange={c => setForm(f => ({ ...f, comments: c }))} />
       </div>
       {/* Η ΕΠΙΣΗΜΗ ΠΗΓΗ ΤΗΣ ΥΠΟΧΡΕΩΣΗΣ, όταν δεν την έγραψε ο χρήστης. */}
@@ -143,7 +147,7 @@ export function ItemModal({ item, contacts, onSave, onClose, onScan, onTemplates
         <div style={{ padding: '10px 12px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner }}>
           <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.5, margin: 0 }}>
             {item._who ? <strong style={{ color: 'var(--text-primary)' }}>{WHO_LABEL[item._who]}. </strong> : null}
-            <a href={item._src} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)' }}>Επίσημη πηγή</a>
+            <a href={item._src} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)' }}>{K ? K.officialSource : 'Επίσημη πηγή'}</a>
           </p>
         </div>
       )}
@@ -152,7 +156,7 @@ export function ItemModal({ item, contacts, onSave, onClose, onScan, onTemplates
         {/* ΚΑΜΙΑ ΥΠΟΣΧΕΣΗ «ΕΚΚΡΕΜΗΣ ΔΑΠΑΝΗ». Η εκτίμηση δεν γράφεται πλέον στα
             Δαπάνες: ο προϋπολογισμός και το σύνολο που πάει στο Ε2 δεν δέχονται
             νούμερο χωρίς παραστατικό. */}
-        <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.5, margin: 0 }}>{form.due_date ? <>Με προθεσμία μπαίνει στο <strong style={{ color: 'var(--text-primary)' }}>ημερολόγιο</strong> με υπενθύμιση email. Η εκτίμηση μένει εδώ, <strong style={{ color: 'var(--text-primary)' }}>δεν γίνεται δαπάνη</strong> πριν υπάρξει παραστατικό.</> : 'Βάλε προθεσμία για αυτόματη υπενθύμιση στο ημερολόγιο.'}</p>
+        <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.5, margin: 0 }}>{form.due_date ? <>{K ? K.withADeadlineIt : 'Με προθεσμία μπαίνει στο '}<strong style={{ color: 'var(--text-primary)' }}>{K ? K.calendar : 'ημερολόγιο'}</strong>{K ? K.withAnEmailReminder : ' με υπενθύμιση email. Η εκτίμηση μένει εδώ, '}<strong style={{ color: 'var(--text-primary)' }}>{K ? K.doesnTBecomeAn : 'δεν γίνεται δαπάνη'}</strong>{K ? K.beforeThereSA : ' πριν υπάρξει παραστατικό.'}</> : (K ? K.setADeadlineFor : 'Βάλε προθεσμία για αυτόματη υπενθύμιση στο ημερολόγιο.')}</p>
       </div>
     </Modal>
   )

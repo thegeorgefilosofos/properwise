@@ -39,7 +39,6 @@ import {
 import { PublicHeader, PublicFooter, JsonLd, SectionHead, ToolLede, ToolSources, ToolCta, TOOL_PRIVACY_FAQ, WRAP, WRAP_PAD } from '../PublicChrome';
 import { ToolGuides } from '../odigos/ToolGuides';
 import { hy } from '@/components/Hyphen';
-import { BackLink } from '../BackLink';
 import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
 import { toolJsonLd, ToolByline } from '../toolSeo';
@@ -121,14 +120,14 @@ function faq(today: string): FaqItem[] {
       a: 'Με τον τύπο του τοκοχρεολυτικού δανείου: η δόση μένει ίδια κάθε μήνα και στην αρχή '
        + `είναι κυρίως τόκος. Για παράδειγμα, με επιτόκιο ${fp(EX.rate)} ένα δάνειο ${feWhole(EX.amount)} για ${EX.years} χρόνια `
        + `έχει δόση ${fe(EX_PLAN.monthly)} και τόκους ${fe(EX_PLAN.totalInterest)} συνολικά. Τον πρώτο χρόνο `
-       + `πληρώνεις ${fe(EX_PLAN.firstYear.interest)} τόκους και μόλις ${fe(EX_PLAN.firstYear.principal)} κεφάλαιο.`,
+       + `πληρώνονται ${fe(EX_PLAN.firstYear.interest)} τόκοι και μόλις ${fe(EX_PLAN.firstYear.principal)} κεφάλαιο.`,
     },
     {
-      q: 'Πόσο δάνειο μπορώ να πάρω με τον μισθό μου;',
+      q: 'Πόσο δάνειο επιτρέπει ο μισθός;',
       a: 'Η Τράπεζα της Ελλάδος βάζει όριο στη δόση: όλες οι δόσεις μαζί έως '
        + `${FIRST} του καθαρού εισοδήματος για όσους δανείζονται πρώτη φορά και ${OTHER} για τους υπόλοιπους `
-       + '(ΠΕΕ 227/1/08.03.2024, από 01/01/2025). Το κριτήριο είναι αν δανείζεσαι πρώτη φορά, όχι αν είναι η '
-       + `πρώτη σου κατοικία. Με καθαρό ${feWhole(EX.income)} τον μήνα, την πρώτη φορά, η δόση φτάνει ως `
+       + '(ΠΕΕ 227/1/08.03.2024, από 01/01/2025). Το κριτήριο είναι αν ο δανειολήπτης δανείζεται πρώτη φορά, όχι αν είναι η '
+       + `πρώτη του κατοικία. Με καθαρό ${feWhole(EX.income)} τον μήνα, την πρώτη φορά, η δόση φτάνει ως `
        + `${feWhole(EX_CAP.maxMonthly)}: με ${fp(EX.rate)} σε ${EX.years} χρόνια αυτό είναι δάνειο έως ${feWhole(EX_CAP.maxLoan)}. `
        + 'Είναι ταβάνι, όχι έγκριση. Η τράπεζα κρίνει και την ίδια συμμετοχή, τη σταθερότητα του '
        + 'εισοδήματος και το ιστορικό πληρωμών.',
@@ -202,9 +201,9 @@ function MarketNote({ market }: { market: MortgageMarket }) {
           })}
           {housing.length > 0 && euribor && ' '}
           {euribor && <Fact label="Euribor τριμήνου:" f={euribor}/>}
-          {' '}Η προσφορά της τράπεζάς σου μπορεί να διαφέρει.
+          {' '}Η προσφορά της τράπεζας μπορεί να διαφέρει.
         </> : (
-          'Το μέσο επιτόκιο της αγοράς δεν είναι διαθέσιμο αυτή τη στιγμή. Γράψε το επιτόκιο της προσφοράς σου.'
+          'Το μέσο επιτόκιο της αγοράς δεν είναι διαθέσιμο αυτή τη στιγμή. Ισχύει το επιτόκιο της προσφοράς.'
         )}
       </span>
     </aside>
@@ -233,13 +232,11 @@ export default async function Page() {
       <PublicHeader />
 
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
-        <BackLink />
-        <div className="lp-eyebrow">Υπολογιστής</div>
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: 680, letterSpacing: '-0.035em',
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           Υπολογισμός δόσης στεγαστικού δανείου
         </h1>
-        <ToolLede>Η μηνιαία δόση με σταθερό ή κυμαινόμενο επιτόκιο, οι τόκοι ανά έτος και πόσο δάνειο μπορείς να πάρεις με το εισόδημά σου.</ToolLede>
+        <ToolLede>Η μηνιαία δόση με σταθερό ή κυμαινόμενο επιτόκιο, οι τόκοι ανά έτος και πόσο δάνειο επιτρέπει το εισόδημα.</ToolLede>
 
         <MarketNote market={market}/>
 
@@ -248,7 +245,7 @@ export default async function Page() {
         <Suspense fallback={<div style={{ minHeight: 560 }} aria-hidden/>}>
           <MortgageCalculator market={market} today={today} exampleRate={EX.rate} cta={
             <ToolCta
-              title="Θέλεις να βλέπεις τι χρωστάς ακόμη, κάθε μήνα;"
+              title="Το υπόλοιπο του δανείου, κάθε μήνα"
               body="Το PROPERWISE κρατά το δάνειο μαζί με το ακίνητο: τη δόση, το υπόλοιπο και τους τόκους κάθε χρονιάς. Δεν εγκρίνει δάνεια και δεν μιλά για λογαριασμό καμίας τράπεζας."
             />
           }/>
@@ -265,8 +262,8 @@ export default async function Page() {
         <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
           <SectionHead over="Ο τύπος" title="Πώς υπολογίζεται η μηνιαία δόση" />
           <p className="po-just" style={{ ...PROSE, marginBottom: 12 }}>{hy(
-            'Το στεγαστικό αποπληρώνεται τοκοχρεολυτικά: πληρώνεις την ίδια δόση κάθε μήνα και κάθε δόση έχει δύο κομμάτια. '
-            + 'Το ένα είναι ο τόκος του μήνα πάνω στο υπόλοιπο που χρωστάς. Το άλλο είναι κεφάλαιο, που μειώνει το υπόλοιπο. '
+            'Το στεγαστικό αποπληρώνεται τοκοχρεολυτικά: η δόση είναι ίδια κάθε μήνα και κάθε δόση έχει δύο κομμάτια. '
+            + 'Το ένα είναι ο τόκος του μήνα πάνω στο υπόλοιπο του δανείου. Το άλλο είναι κεφάλαιο, που μειώνει το υπόλοιπο. '
             + 'Επειδή το υπόλοιπο πέφτει, ο τόκος μικραίνει από μήνα σε μήνα ενώ το κομμάτι του κεφαλαίου μεγαλώνει.')}</p>
           <p className="po-just" style={PROSE}>{hy(
             'Η δόση βγαίνει από τρία στοιχεία: το κεφάλαιο, το μηνιαίο επιτόκιο r (το ετήσιο διά δώδεκα) και τον αριθμό των δόσεων n (τα έτη επί δώδεκα). '
@@ -286,10 +283,10 @@ export default async function Page() {
             { k: 'Δόση του παραδείγματος', v: fe(EX_PLAN.monthly), kind: 'total' },
           ]}/>
           <p className="po-just" style={{ ...PROSE, marginTop: 16 }}>{hy(<>
-            Σε {fn(EX_PLAN.months)} δόσεις πληρώνεις συνολικά {fe(EX_PLAN.totalPaid)}: τα {feWhole(EX.amount)} είναι το κεφάλαιο
-            {' '}και τα {fe(EX_PLAN.totalInterest)} τόκοι. Τον πρώτο χρόνο πληρώνεις {fe(EX_PLAN.firstYear.interest)} τόκους
-            {' '}και μόλις {fe(EX_PLAN.firstYear.principal)} κεφάλαιο. Μετά από {EX.checkpoint} χρόνια χρωστάς ακόμη {fe(EX_LEFT)}.{' '}
-            <Link href={EX_HREF} className="lp-link" style={LINK}>Άνοιξε το παράδειγμα στον υπολογιστή</Link>.
+            Σε {fn(EX_PLAN.months)} δόσεις πληρώνονται συνολικά {fe(EX_PLAN.totalPaid)}: τα {feWhole(EX.amount)} είναι το κεφάλαιο
+            {' '}και τα {fe(EX_PLAN.totalInterest)} τόκοι. Τον πρώτο χρόνο πληρώνονται {fe(EX_PLAN.firstYear.interest)} τόκοι
+            {' '}και μόλις {fe(EX_PLAN.firstYear.principal)} κεφάλαιο. Μετά από {EX.checkpoint} χρόνια μένουν ακόμη {fe(EX_LEFT)}.{' '}
+            <Link href={EX_HREF} className="lp-link" style={LINK}>Το παράδειγμα στον υπολογιστή</Link>.
           </>)}</p>
         </section>
 
@@ -297,14 +294,14 @@ export default async function Page() {
           <SectionHead over="Τύπος επιτοκίου" title="Σταθερό ή κυμαινόμενο επιτόκιο" />
           <p className="po-just" style={{ ...PROSE, marginBottom: 12 }}>{hy(
             'Με σταθερό επιτόκιο η δόση δεν αλλάζει όσο διαρκεί η σταθερή περίοδος της σύμβασης, που μπορεί να είναι μερικά χρόνια ή ολόκληρο το δάνειο. '
-            + 'Για αυτό το διάστημα ξέρεις από την αρχή τι θα πληρώνεις, όπου κι αν πάνε τα επιτόκια της αγοράς. Στο τέλος της σταθερής περιόδου η σύμβαση ορίζει με ποιο επιτόκιο συνεχίζει το δάνειο.')}</p>
+            + 'Για αυτό το διάστημα η δόση είναι γνωστή από την αρχή, όπου κι αν πάνε τα επιτόκια της αγοράς. Στο τέλος της σταθερής περιόδου η σύμβαση ορίζει με ποιο επιτόκιο συνεχίζει το δάνειο.')}</p>
           <p className="po-just" style={{ ...PROSE, marginBottom: 12 }}>{hy(
             'Με κυμαινόμενο το επιτόκιο έχει δύο κομμάτια: το Euribor, που αλλάζει με την αγορά, συν το περιθώριο της τράπεζας, που ορίζει η σύμβαση. '
             + 'Όταν αλλάζει το Euribor, η δόση υπολογίζεται ξανά με τον ίδιο τύπο πάνω στο υπόλοιπο που απομένει.')}</p>
           <p className="po-just" style={PROSE}>{hy(
             `Στο παράδειγμα από πάνω, αν το επιτόκιο ήταν κυμαινόμενο και ανέβαινε κατά ${fn(RATE_SHOCK)} ποσοστιαία μονάδα, στο ${fp(EX.rate + RATE_SHOCK)} για όλη τη διάρκεια, `
             + `η δόση θα γινόταν ${fe(EX_SHOCK.monthly)} αντί για ${fe(EX_PLAN.monthly)}: ${fe(EX_SHOCK.monthly - EX_PLAN.monthly)} περισσότερα τον μήνα `
-            + `και ${fe(EX_SHOCK.totalInterest - EX_PLAN.totalInterest)} περισσότεροι τόκοι συνολικά. Όταν διαλέξεις κυμαινόμενο, ο υπολογιστής δείχνει το ίδιο σενάριο για το δικό σου δάνειο.`
+            + `και ${fe(EX_SHOCK.totalInterest - EX_PLAN.totalInterest)} περισσότεροι τόκοι συνολικά. Με κυμαινόμενο επιτόκιο, ο υπολογιστής δείχνει το ίδιο σενάριο για κάθε δάνειο.`
             + (hasMarket ? ' Τα μέσα επιτόκια των νέων στεγαστικών και το Euribor τριμήνου, με τον μήνα και την πηγή τους, είναι στο πλαίσιο πάνω από τη φόρμα.' : ''))}</p>
         </section>
 
@@ -328,7 +325,7 @@ export default async function Page() {
           </ul>
           <p className="po-just" style={{ ...PROSE, marginTop: 12 }}>{hy(
             `Πόσο ψηλά μπορεί να φτάσει η δόση το ορίζει ο δείκτης δόσης προς εισόδημα: όλες οι δόσεις μαζί έως ${FIRST} του καθαρού εισοδήματος `
-            + `για όσους δανείζονται πρώτη φορά και ${OTHER} για τους υπόλοιπους. Ο υπολογιστής τον εφαρμόζει στο εισόδημα που γράφεις.`)}</p>
+            + `για όσους δανείζονται πρώτη φορά και ${OTHER} για τους υπόλοιπους. Ο υπολογιστής τον εφαρμόζει στο εισόδημα που συμπληρώνεται.`)}</p>
         </section>
 
         <section className="po-tool-more" style={{ marginTop: 'clamp(44px,6vw,72px)' }}>
@@ -364,16 +361,16 @@ export default async function Page() {
               πληρώνεις τον μήνα· πόσα μετρητά θέλεις πέρα από το δάνειο το λένε
               τα έξοδα αγοράς, με το ίδιο ποσό δανείου στη διεύθυνση. */}
           <p className="po-just" style={{ fontSize: 15, lineHeight: 1.7, color: 'var(--text-secondary)', margin: '0 0 12px' }}>{hy(<>
-            Πέρα από το δάνειο θα χρειαστείς την ίδια συμμετοχή και τα έξοδα της αγοράς: τα{' '}
+            Πέρα από το δάνειο χρειάζονται η ίδια συμμετοχή και τα έξοδα της αγοράς: τα{' '}
             <Link href="/exoda-agoras-akinitou" className="lp-link" style={LINK}>έξοδα αγοράς ακινήτου</Link>
-            {' '}δείχνουν τον φόρο μεταβίβασης και πόσα μετρητά χρειάζεσαι εκτός δανείου.
+            {' '}δείχνουν τον φόρο μεταβίβασης και πόσα μετρητά χρειάζονται εκτός δανείου.
           </>)}</p>
           <p className="po-just" style={{ fontSize: 15, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>{hy(<>
-            Κάθε χρόνο θα πληρώνεις{' '}
+            Κάθε χρόνο οφείλεται{' '}
             <Link href="/ypologismos-enfia" className="lp-link" style={LINK}>ΕΝΦΙΑ</Link>
             {' '}για το ακίνητο· ο οδηγός{' '}
             <Link href={enfiaGuide.href} className="lp-link" style={LINK}>{enfiaGuide.title}</Link>
-            {' '}εξηγεί από τι εξαρτάται. Αν θα το νοικιάσεις, η{' '}
+            {' '}εξηγεί από τι εξαρτάται. Αν θα νοικιαστεί, η{' '}
             <Link href="/kathari-apodosi" className="lp-link" style={LINK}>καθαρή απόδοση</Link>
             {' '}δείχνει τι μένει μετά τον φόρο και τα έξοδα, πριν από τη δόση· ο οδηγός{' '}
             <Link href={yieldGuide.href} className="lp-link" style={LINK}>{yieldGuide.title}</Link>

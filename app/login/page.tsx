@@ -8,10 +8,8 @@ import { authClient, mayHaveSession } from '@/lib/supabase/lazy';
 import { secondStepPending, MFA_SAY as MFA_SAY_EL } from '@/lib/auth/mfa';
 import Link from 'next/link'
 import AlreadySignedIn from '../AlreadySignedIn'
-import { AuthMobileBrand } from '../AuthMobileBrand'
 import PasswordEye from '../PasswordEye'
 import GoogleButton, { useEmailFirst } from '../GoogleButton'
-import { BackLink } from '../BackLink'
 import { IDENTITY } from '@/lib/legal/identity';
 import { continuation, carried } from '@/lib/auth/continuation';
 import type { Locale } from '@/lib/i18n/locale';
@@ -64,7 +62,7 @@ async function failed(what: string, e: unknown): Promise<string> {
 /** Η ανταλλαγή του διακριτικού απέτυχε και μας έστειλε εδώ. */
 // Η ετικέτα του κουμπιού επαναποστολής: τη δείχνει η οδηγία του σφάλματος
 // επιβεβαίωσης («Ξαναστείλε το email επιβεβαίωσης»), άρα ζει σε μία σταθερά.
-const RESEND_LABEL = 'Ξαναστείλε το email επιβεβαίωσης'
+const RESEND_LABEL = 'Νέο email επιβεβαίωσης'
 
 const failedConfirm = () => {
   try { return new URLSearchParams(window.location.search).get('confirm') === 'failed' }
@@ -191,7 +189,7 @@ export default function LoginPage() {
       // κωδικού (PKCE) θέλει το ίδιο πρόγραμμα. Το μήνυμα έλεγε «δεν ισχύει πια»
       // και έστελνε σε επαναποστολή άνθρωπο που μπορούσε απλώς να συνδεθεί.
       if (failedConfirm()) {
-        setError(L ? L.confirmFailed : 'Αν άνοιξες τον σύνδεσμο σε άλλη συσκευή ή άλλο πρόγραμμα περιήγησης, το email σου είναι συνήθως ήδη επιβεβαιωμένο: απλώς συνδέσου. Αλλιώς γράψε το email σου και πάτησε «Ξαναστείλε το email επιβεβαίωσης».')
+        setError(L ? L.confirmFailed : 'Αν ο σύνδεσμος άνοιξε σε άλλη συσκευή ή άλλο πρόγραμμα περιήγησης, το email είναι συνήθως ήδη επιβεβαιωμένο και αρκεί η σύνδεση. Αλλιώς χρειάζεται το email του λογαριασμού και το «Νέο email επιβεβαίωσης».')
         setUnconfirmed(true)
       }
     }
@@ -292,7 +290,7 @@ export default function LoginPage() {
   /** Νέος σύνδεσμος επιβεβαίωσης, με την ίδια επιστροφή που δίνει η εγγραφή. */
   async function resendConfirmation() {
     if (!email.trim()) {
-      setError(L ? L.needEmail : 'Γράψε πρώτα το email του λογαριασμού σου.')
+      setError(L ? L.needEmail : 'Χρειάζεται πρώτα το email του λογαριασμού.')
       document.getElementById('login-email')?.focus()
       return
     }
@@ -317,14 +315,14 @@ export default function LoginPage() {
   const field: React.CSSProperties = {
     width: '100%', boxSizing: 'border-box',
     background: 'var(--bg-surface)', border: '1px solid var(--border-default)',
-    borderRadius: T.radius.btn, padding: '10px 16px', minHeight: T.h.lg,
+    borderRadius: T.radius.btn, padding: '10px 16px', minHeight: 44,
     color: 'var(--text-primary)', fontSize: 14,
     fontFamily: 'inherit', transition: 'border-color .15s',
   }
 
-  // Το περίγραμμα των δύο στηλών, ο σύνδεσμος παράκαμψης και το πάνελ
-  // (AuthAside) ζουν στο layout.tsx, στον διακομιστή. Εδώ μένει μόνο ό,τι έχει
-  // κατάσταση: η στήλη της φόρμας.
+  // Το πλαίσιο και ο σύνδεσμος παράκαμψης (app/AuthFrame.tsx) ζουν στο
+  // layout.tsx, στον διακομιστή. Εδώ μένει μόνο ό,τι έχει κατάσταση: η στήλη
+  // της φόρμας.
   //
   // ── ΤΟ ΠΕΡΙΕΧΟΜΕΝΟ ΕΙΝΑΙ <main> ΚΑΙ ΛΕΓΕΤΑΙ ─────────────────────────────
   // Μετρημένο: `document.querySelectorAll('main').length === 0` και καμία
@@ -332,14 +330,13 @@ export default function LoginPage() {
   // να πηδήξει στο κύριο μέρος — έπρεπε να διασχίσει ολόκληρη τη στήλη
   // παρουσίασης κάθε φορά.
   return (
-    <main id="main" className="auth-main" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '48px 40px' }}>
+    <main id="main" className="auth-main">
       {/* ── ΤΟ ΔΕΥΤΕΡΟ ΒΗΜΑ ΣΕ ΜΙΑ ΣΤΗΛΗ (09/11/2026) ─────────────────────
           Στον υπολογιστή το πεδίο του κωδικού είχε 200 πλάτος και το κουμπί
           από κάτω 460: δύο δεξιές ακμές, η μία στη μέση της στήλης. Τώρα η
           στήλη του βήματος είναι 420 και πεδίο, κουμπί και βοήθεια πιάνουν
           όλο το πλάτος της, όπως στο βήμα κωδικού της Google ή της Apple. */}
       <div className="auth-form" style={factorId ? { maxWidth: 420 } : undefined}>
-        <AuthMobileBrand />
         {/* ── ΤΡΕΙΣ ΚΑΤΑΣΤΑΣΕΙΣ, ΜΙΑ ΦΟΡΜΑ ─────────────────────────────────
             ΤΟ ΔΕΥΤΕΡΟ ΒΗΜΑ ΔΕΝ ΠΗΡΕ ΔΙΚΗ ΤΟΥ ΦΟΡΜΑ, ΕΠΙΤΗΔΕΣ. Μια δεύτερη θα
             σήμαινε δεύτερο κουμπί υποβολής ζωγραφισμένο στο χέρι, δηλαδή
@@ -355,14 +352,13 @@ export default function LoginPage() {
         {/* ΣΕ ΚΙΝΗΤΟ ΔΕΝ ΥΠΗΡΧΕ ΚΑΝΕΝΑΣ ΔΡΟΜΟΣ ΠΙΣΩ. Το λογότυπο ζει στο
             αριστερό πάνελ, που κρύβεται κάτω από τις 900 και δεν ήταν καν
             σύνδεσμος. Όποιος άνοιγε τη Σύνδεση από την αρχική έμενε εκεί. */}
-        <BackLink home locale={locale} />
-        <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em', margin: '0 0 6px' }}>
-          {factorId ? (L ? L.mfaTitle : 'Επαλήθευση δύο βημάτων') : (L ? L.title : 'Καλώς όρισες ξανά')}
+        <h1 className="af-c" style={{ fontSize: 28, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.035em', margin: '0 0 6px' }}>
+          {factorId ? (L ? L.mfaTitle : 'Επαλήθευση δύο βημάτων') : (L ? L.title : 'Σύνδεση')}
         </h1>
-        <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: '0 0 24px', lineHeight: 1.5 }}>
+        <p className="af-c" style={{ fontSize: 14, color: 'var(--text-secondary)', margin: '0 0 24px', lineHeight: 1.5 }}>
           {factorId ? MFA_SAY.ask : (<>
-            {L ? L.noAccount : 'Δεν έχεις λογαριασμό;'}{' '}
-            <Link href={`${localHref(locale, '/signup')}${carry}`} className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}>{L ? L.create : 'Δημιούργησε λογαριασμό'}</Link>
+            {L ? L.noAccount : 'Νέος χρήστης;'}{' '}
+            <Link href={`${localHref(locale, '/signup')}${carry}`} className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}>{L ? L.create : 'Δημιουργία λογαριασμού'}</Link>
           </>)}
         </p>
 
@@ -405,10 +401,10 @@ export default function LoginPage() {
                 στόχος έβγαινε 43,99 και ο σαρωτής αφής τον έκοβε. */}
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
               <label htmlFor="login-password" className="po-field-label" style={{ marginBottom: 0 }}>{A ? A.password : 'Κωδικός'}</label>
-              <Link href={localHref(locale, '/reset-password')} className="lp-link po-tap-inline" style={{ fontSize: 13, lineHeight: '18px', color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>{L ? L.forgot : 'Ξέχασες τον κωδικό;'}</Link>
+              <Link href={localHref(locale, '/reset-password')} className="lp-link po-tap-inline" style={{ fontSize: 13, lineHeight: '18px', color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>{L ? L.forgot : 'Επαναφορά κωδικού'}</Link>
             </div>
             <div style={{ position: 'relative' }}>
-              <input id="login-password" name="password" autoComplete="current-password" type={show ? 'text' : 'password'} value={password} required onChange={e => setPassword(e.target.value)} placeholder={A ? A.passwordPlaceholder : 'Ο κωδικός σου'} style={{ ...field, paddingRight: 48 }}
+              <input id="login-password" name="password" autoComplete="current-password" type={show ? 'text' : 'password'} value={password} required onChange={e => setPassword(e.target.value)} placeholder={A ? A.passwordPlaceholder : 'Κωδικός πρόσβασης'} style={{ ...field, paddingRight: 48 }}
                 onFocus={e => e.currentTarget.style.borderColor = 'var(--accent)'}
                 onBlur={e => e.currentTarget.style.borderColor = 'var(--border-default)'} />
               <PasswordEye show={show} onToggle={() => setShow(s => !s)} />
@@ -426,7 +422,7 @@ export default function LoginPage() {
           )}
           {!factorId && resent && (
             <p role="status" style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: 'var(--text-secondary)' }}>
-              {L ? L.resent(email.trim())[0] : 'Σου στείλαμε νέο σύνδεσμο επιβεβαίωσης στο '}<strong style={{ color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>{email.trim()}</strong>{L ? L.resent(email.trim())[2] : '. Δες και τον φάκελο ανεπιθύμητων.'}
+              {L ? L.resent(email.trim())[0] : 'Στάλθηκε νέος σύνδεσμος επιβεβαίωσης στο '}<strong style={{ color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>{email.trim()}</strong>{L ? L.resent(email.trim())[2] : '. Μπορεί να βρίσκεται στον φάκελο ανεπιθύμητων.'}
             </p>
           )}
 
@@ -467,8 +463,8 @@ export default function LoginPage() {
              στήλη, όπως κάθε άλλο στοιχείο της· ήταν το μόνο κεντραρισμένο. */
           <div style={{ marginTop: 24, paddingTop: 20, borderTop: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 16 }}>
             <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6, margin: 0 }}>
-              <span style={{ display: 'block' }}>{L ? L.noDevice : 'Δεν έχεις πρόσβαση στην εφαρμογή επαλήθευσης;'}</span>
-              <a href={`mailto:${IDENTITY.supportEmail}?subject=${encodeURIComponent(L ? L.noDeviceSubject : 'Επαναφορά δεύτερου βήματος')}`} className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600, display: 'inline-block' }}>{L ? L.noDeviceLink : 'Γράψε μας από το email του λογαριασμού σου'}</a>
+              <span style={{ display: 'block' }}>{L ? L.noDevice : 'Χωρίς πρόσβαση στην εφαρμογή επαλήθευσης;'}</span>
+              <a href={`mailto:${IDENTITY.supportEmail}?subject=${encodeURIComponent(L ? L.noDeviceSubject : 'Επαναφορά δεύτερου βήματος')}`} className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600, display: 'inline-block' }}>{L ? L.noDeviceLink : 'Μήνυμα από το email του λογαριασμού'}</a>
             </p>
             <LinkBtn tone="quiet" onClick={signOut} disabled={signingOut}>
               {signingOut ? (L ? L.signingOut : 'Αποσύνδεση…') : (L ? L.signOut : 'Αποσύνδεση')}
@@ -503,19 +499,25 @@ export default function LoginPage() {
            κάθε υπολογιστή. Στα 12px θέλει 452 και η στήλη γίνεται 460 από τα
            768 (.auth-form): χωράει χωρίς να βγαίνει από τις ευθείες των πεδίων.
            Στο τηλέφωνο τυλίγει, όπως πριν. */
-        /* ΑΡΙΣΤΕΡΑ, ΟΠΩΣ ΚΑΘΕ ΑΛΛΟ ΣΤΟΙΧΕΙΟ ΤΗΣ ΦΟΡΜΑΣ (01.10.2026). Ηταν το
-           μόνο κεντραρισμένο στοιχείο της στήλης και, φαρδύτερο κατά 20, το
-           μόνο που ξέφευγε από τις ευθείες των πεδίων. Ιδια θέση και ίδιο
-           μέγεθος με τη συναίνεση της εγγραφής.
+        /* ΣΤΟ ΚΕΝΤΡΟ, ΜΑΖΙ ΜΕ ΤΗΝ ΚΕΦΑΛΙΔΑ (10/12/2026, ο ιδιοκτήτης). Από
+           01.10.2026 ήταν αριστερά, ως το μόνο κεντραρισμένο στοιχείο της
+           στήλης. Τώρα κεφαλίδα και γραμμές κάτω από τη φόρμα στέκονται στο
+           κέντρο της κάρτας (`.af-c`, globals.css), όπως στη Stripe, τη Linear
+           και τη Vercel· πεδία, ετικέτες και σφάλματα μένουν αριστερά. Ιδια
+           θέση και ίδιο μέγεθος με τη γραμμή της εγγραφής.
            Η ΠΟΛΙΤΙΚΗ ΑΠΟΡΡΗΤΟΥ ΔΕΝ ΓΙΝΕΤΑΙ ΑΠΟΔΕΚΤΗ. Είναι ενημέρωση (άρθρα 13
            και 14 ΓΚΠΔ), όχι σύμβαση: «αποδέχεσαι» λέγεται μόνο για τους Όρους. */
         /* ΥΠΟΓΡΑΜΜΙΣΜΕΝΟΙ, ΟΠΩΣ ΚΑΘΕ ΣΥΝΔΕΣΜΟΣ ΜΕΣΑ ΣΕ ΠΡΟΤΑΣΗ (20.10.2026).
            Ηταν μόνο χρώμα: για όποιον δεν ξεχωρίζει το γαλάζιο από το γκρι, δύο
            λέξεις χωρίς καμία ένδειξη ότι πατιούνται. Ιδια γραμμή με το
-           `.po-link`: 1px, 3px κάτω από τα γράμματα. */
-        <p style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 20, marginBottom: 0, lineHeight: 1.6, textWrap: 'pretty' }}>
-          {L ? L.legal[0] : <>Συνεχίζοντας, αποδέχεσαι τους{' '}</>}
-          <Link href={localHref(locale, '/terms')} className="lp-link" style={LEGAL_LINK}>{A ? A.terms : 'Όρους'}</Link>{L ? L.legal[1] : <>. Δες και την{' '}</>}
+           `.po-link`: 1px, 3px κάτω από τα γράμματα.
+           ΜΙΑ ΓΡΑΜΜΗ (10/12/2026, ο ιδιοκτήτης). «Ισχύουν οι Όροι και η Πολιτική
+           απορρήτου.»: χωρά στην κάρτα των 380 και στα 350 του κινητού. Δεν
+           λέει «αποδέχεσαι» για την Πολιτική απορρήτου, για τον λόγο πιο πάνω.
+           Στη σύνδεση η γραμμή δεν μετρά ούτε για τους Όρους ως αποδοχή. */
+        <p className="af-c" style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 20, marginBottom: 0, lineHeight: 1.6 }}>
+          {L ? L.legal[0] : 'Ισχύουν οι '}
+          <Link href={localHref(locale, '/terms')} className="lp-link" style={LEGAL_LINK}>{A ? A.terms : 'Όροι'}</Link>{L ? L.legal[1] : ' και η '}
           <Link href={localHref(locale, '/privacy')} className="lp-link" style={LEGAL_LINK}>{A ? A.privacy : 'Πολιτική απορρήτου'}</Link>{L ? L.legal[2] : '.'}
         </p>
         )}

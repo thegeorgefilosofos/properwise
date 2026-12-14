@@ -27,7 +27,10 @@ export interface MsgTemplate {
   build: (c: MsgContext) => string;
 }
 
-const firstName = (name?: string | null) => (name || '').trim().split(/\s+/)[0] || '';
+/** Το μικρό όνομα, για τον χαιρετισμό. Το ίδιο και στα αγγλικά πρότυπα. */
+export const firstName = (name?: string | null) => (name || '').trim().split(/\s+/)[0] || '';
+/** Η έκπτωση της «Προσφοράς επιστροφής» όταν δεν δοθεί άλλη. */
+export const RETURN_DISCOUNT_PCT = 10;
 // Η ΗΜΕΡΑ ΑΦΙΞΗΣ ΠΟΥ ΔΙΑΒΑΖΕΙ Ο ΕΠΙΣΚΕΠΤΗΣ.
 // Εδώ γραφόταν `new Date(d)` — μεσάνυχτα UTC — και μορφοποιούνταν σε ΤΟΠΙΚΗ
 // ώρα. Σε ζώνη με αρνητική απόκλιση, η άφιξη «2026-01-01» έφτανε στο μήνυμα ως
@@ -87,7 +90,7 @@ export const MSG_TEMPLATES: MsgTemplate[] = [
     id: 'returning', label: 'Προσφορά επιστροφής',
     build: c => {
       const n = firstName(c.clientName);
-      const pct = c.discountPct && c.discountPct > 0 ? Math.round(c.discountPct) : 10;
+      const pct = c.discountPct && c.discountPct > 0 ? Math.round(c.discountPct) : RETURN_DISCOUNT_PCT;
       return `${n ? n + ', ' : ''}χαρήκαμε πολύ που σε φιλοξενήσαμε ${atProp(c)}! Επειδή είσαι από τους αγαπημένους μας επισκέπτες, θα θέλαμε να σου προσφέρουμε έκπτωση ${pct}% στην επόμενη διαμονή σου. Πες μας ποιες ημερομηνίες σκέφτεσαι και το κανονίζουμε.`;
     },
   },

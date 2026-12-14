@@ -42,6 +42,8 @@ export function LandingStyles() {
           --border-strong: var(--mkt-border-strong);
           --accent: var(--mkt-accent);
           --accent-text: var(--mkt-accent-text);
+          --cta-strong: var(--mkt-cta);
+          --cta-strong-text: var(--mkt-cta-text);
           --positive: var(--mkt-positive);
           --negative: var(--mkt-negative);
           ${/* Ένα συνεχόμενο, κινηματογραφικό μπλε-μαύρο «διάστημα» από πάνω μέχρι

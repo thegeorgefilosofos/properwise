@@ -35,7 +35,7 @@ import { E1_4D2_SOURCE } from '@/lib/accounting/e1Codes';
 import { signupCta } from '@/lib/billing/trialOffer';
 import { withSignupEntry } from '@/lib/analytics/signupEntry';
 import { hy } from '@/components/Hyphen';
-import PublicMenu, { type MenuGroup } from './PublicMenu';
+import type { MenuGroup } from './PublicMenu';
 import { ToolCtaLink } from './ToolCtaLink';
 import { asOfDate } from '@/lib/facts/prices';
 import { FIRST_YEAR_NEW_BRACKETS, FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT } from '@/lib/billing/greekTax';
@@ -50,20 +50,24 @@ import { CHROME_EN, enLinks } from '@/lib/i18n/en/chrome';
 import { enTools, enToolLabel } from '@/lib/i18n/en/tools';
 import { signupCtaEn } from '@/lib/billing/trialOffer';
 import LangSwitcher from './LangSwitcher';
+import PubThemeSwitch from './PubThemeSwitch';
 import { TOOL_SHELL_EN, TOOL_SOURCES_EN } from '@/lib/i18n/en/tools/shell';
 import { localHref } from '@/lib/i18n/paths';
 import { WITHDRAWAL_LABEL, WITHDRAWAL_PATH } from '@/lib/legal/withdrawalLabels';
+import { HomeNav, type NavCurrent } from './HomeNav';
 
 /**
  * ΕΝΑ ΜΕΤΡΟ ΓΙΑ ΟΛΕΣ ΤΙΣ ΔΗΜΟΣΙΕΣ ΣΕΛΙΔΕΣ — ΤΟ ΙΔΙΟ ΜΕ ΤΗΣ ΑΡΧΙΚΗΣ.
  *
- * Είναι κατά λέξη το δοχείο της αρχικής (1140 με περιθώριο ως 48, δηλαδή 1044
- * ωφέλιμα). Οποιοδήποτε άλλο νούμερο εδώ σημαίνει ότι το λογότυπο μετακινείται
+ * Είναι κατά λέξη το πλέγμα της αρχικής (1240 ωφέλιμα, με περιθώριο ως 48
+ * από κάθε πλευρά). Οποιοδήποτε άλλο νούμερο εδώ σημαίνει ότι το λογότυπο μετακινείται
  * τη στιγμή που ο επισκέπτης πατά «Όροι χρήσης» — η ακριβώς ίδια ασυνέπεια που
  * λύνει αυτό το αρχείο, μόνο που θα την είχαμε γράψει εμείς.
  */
 export const WRAP = {
-  maxWidth: 1140,
+  // Από 10/12/2026 το πλέγμα της αρχικής C (`--hc-max`, globals.css): ως τότε
+  // 1140 και η λέξη της νέας κεφαλίδας στεκόταν 50 εικ. αριστερά από το κείμενο.
+  maxWidth: 'var(--hc-max)',
   margin: '0 auto',
   // Το `--pub-gutter` (globals.css) ισούται με clamp(20px,5vw,48px) παντού, ΕΚΤΟΣ
   // κάτω από τα 360 όπου πέφτει στα 14 — όσο και η κεφαλίδα, ώστε το περιεχόμενο
@@ -120,7 +124,7 @@ const NAV_EL = {
   pricing: ['/paketa', 'Τιμές'] as [string, string],
   about: ['/trust', 'Ποιοι είμαστε'] as [string, string],
   login: ['/login', 'Σύνδεση'] as [string, string],
-  signup: '/signup', calcs: 'Υπολογισμοί', allTools: 'Όλα τα εργαλεία', start: 'Ξεκίνα',
+  signup: '/signup', calcs: 'Υπολογισμοί', allTools: 'Όλοι οι υπολογισμοί', start: 'Ξεκίνα',
 };
 function navFor(locale: Locale) {
   if (locale === 'el') return { ...NAV_EL, cta: signupCta(), tools: PUBLIC_TOOLS.map(t => [t.href, t.label] as [string, string]), hub: TOOLS_HUB.href };
@@ -133,65 +137,32 @@ function navFor(locale: Locale) {
   };
 }
 
-export function PublicNav({ signedIn, current, locale = 'el' }: { signedIn?: ReactNode; current?: 'paketa' | 'odigos'; locale?: Locale }) {
-  // ΙΔΙΟ ΥΨΟΣ ΜΕ ΤΟ ΚΟΥΜΠΙ ΚΑΙ ΤΗ ΓΛΩΣΣΑ (16/11/2026). Με «8px 10px» οι σύνδεσμοι
-  // είχαν 37 ύψος δίπλα στα 44 του κουμπιού και του επιλογέα γλώσσας: ίδιο
-  // κέντρο, αλλά τρία ύψη στην ίδια σειρά και στόχος αφής κάτω από 44. Το
-  // κείμενο μένει όπου ήταν· μεγαλώνει μόνο η περιοχή που πατιέται.
-  const link = { color: 'var(--text-secondary)', textDecoration: 'none', fontSize: 14, fontWeight: 600, padding: '0 10px', minHeight: 44, display: 'inline-flex', alignItems: 'center', whiteSpace: 'nowrap' } as const;
+/**
+ * Οι ομάδες του μενού του τηλεφώνου: σελίδες (Οδηγοί, Τιμές, Ποιοι είμαστε,
+ * Σύνδεση) και υπολογισμοί. Μία φορά εδώ· τις παίρνει και η κεφαλίδα της
+ * αρχικής (app/HomeNav.tsx), που βάζει μπροστά τους δικούς της συνδέσμους.
+ */
+export function publicMenuGroups(locale: Locale, signedIn: boolean, lead: readonly (readonly [string, string])[] = []): MenuGroup[] {
   const t = navFor(locale);
   const pages: [string, string][] = [t.guides, t.pricing, t.about].filter((x): x is [string, string] => !!x);
   if (!signedIn && t.login) pages.push(t.login);
-  const menu: MenuGroup[] = [
-    { links: pages },
+  const seen = new Set(lead.map(([h]) => h));
+  return [
+    { links: [...lead, ...pages.filter(([h]) => !seen.has(h))] },
     { label: t.calcs, links: [...t.tools, ...(t.hub ? [[t.hub, t.allTools] as const] : [])] },
   ];
-  return (
-    <div className="lp-nav-row" style={{ display: 'flex', alignItems: 'center', gap: T.sp.sm }}>
-      {/* Η ΣΕΛΙΔΑ ΠΟΥ ΔΙΑΒΑΖΕΙΣ ΦΑΙΝΕΤΑΙ ΣΤΗΝ ΚΕΦΑΛΙΔΑ (01.10.2026). Το
-          `aria-current` υπήρχε για τον αναγνώστη οθόνης και το μάτι δεν έβλεπε
-          τίποτα: στο /paketa το «Τιμές» ήταν ίδιο με το «Σύνδεση». Πρώτος τόνος
-          και μια γραμμή στο χρώμα της έμφασης από κάτω (globals.css). */}
-      {/* ΟΙ ΟΔΗΓΟΙ ΣΤΗΝ ΚΕΦΑΛΙΔΑ (05/10/2026). Δέκα οδηγοί ζούσαν μόνο στο
-          υποσέλιδο και στον κόμβο /odigos, που δεν τον έδειχνε καμία κεφαλίδα:
-          όποιος προσγειωνόταν σε έναν υπολογιστή δεν μάθαινε ότι υπάρχουν. Στο
-          τηλέφωνο ζει στο μενού (βλ. πιο κάτω) και στο υποσέλιδο. */}
-      {t.guides && <Link href={t.guides[0]} aria-current={current === 'odigos' ? 'page' : undefined} className="lp-link lp-nav-link lp-hide-sm" data-xs-elsewhere="/odigos"
-        style={current === 'odigos' ? { ...link, color: 'var(--text-primary)', textDecoration: undefined } : link}>{t.guides[1]}</Link>}
-      {t.pricing && <Link href={t.pricing[0]} aria-current={current === 'paketa' ? 'page' : undefined} className="lp-link lp-nav-link lp-hide-sm" data-xs-elsewhere="/paketa"
-        style={current === 'paketa' ? { ...link, color: 'var(--text-primary)', textDecoration: undefined } : link}>{t.pricing[1]}</Link>}
-      {/* Η ΓΛΩΣΣΑ (app/LangSwitcher.tsx): από τα 768 εδώ, πιο κάτω στο μενού. */}
-      <LangSwitcher place="head" />
-      {!signedIn ? (<>
-        {t.login && <Link href={t.login[0]} className="lp-link lp-nav-link lp-hide-sm" data-xs-elsewhere="/login" style={link}>
-          {t.login[1]}
-        </Link>}
-        {/* Το σχήμα του κοινού κουμπιού της δημόσιας πλευράς (`--btn-*` στο
-            globals.css): χάπι, 44, λεκτικό 15. Μένει `Link` για την πλοήγηση
-            χωρίς επαναφόρτωση· τη γεωμετρία την παίρνει από τις ίδιες τιμές. */}
-        <Link href={t.signup} className="lp-cta lp-primary" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 'var(--btn-h, 44px)', textDecoration: 'none', fontSize: 'var(--btn-fs, 15px)', fontWeight: 700, padding: '0 20px', borderRadius: T.radius.pill, whiteSpace: 'nowrap' }}>
-          <span className="lp-hide-xs">{t.cta}</span><span className="lp-only-xs">{t.start}</span>
-        </Link>
-      </>) : signedIn}
-      {/* ΟΔΗΓΟΙ ΚΑΙ ΤΙΜΕΣ ΚΑΙ ΣΤΟ ΤΗΛΕΦΩΝΟ (06/10/2026). Κάτω από τα 640 οι τρεις
-          σύνδεσμοι κείμενου φεύγουν από τη σειρά και μπαίνουν, ίδιοι και με την
-          ίδια σειρά, στο φύλλο ενός κουμπιού 44 (app/PublicMenu.tsx). */}
-      <PublicMenu current={current} groups={menu} label={locale === 'en' ? CHROME_EN.menu : undefined} />
-    </div>
-  );
 }
 
-export function PublicHeader({ current, locale = 'el' }: { current?: 'paketa' | 'odigos'; locale?: Locale } = {}) {
-  return (
-    <header style={{ borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-surface)' }}>
-      <div style={{ ...WRAP, height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-        <Link href={locale === 'en' ? '/en' : '/'} className="lp-link lp-brand" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', color: 'var(--text-primary)' }}>
-          <BrandLogo />
-        </Link>
-        <PublicNav current={current} locale={locale} />
-      </div>
-    </header>
-  );
+/**
+ * Η ΚΕΦΑΛΙΔΑ ΚΑΘΕ ΔΗΜΟΣΙΑΣ ΣΕΛΙΔΑΣ ΕΙΝΑΙ Η ΚΕΦΑΛΙΔΑ ΤΗΣ ΑΡΧΙΚΗΣ (10/12/2026).
+ * Ως τότε οι οδηγοί, οι υπολογισμοί, τα νομικά και οι τιμές είχαν το παλιό
+ * σήμα, μπλε κουμπί-χάπι και άλλους συνδέσμους από την αρχική C. Τώρα όλες
+ * αποδίδουν την `HomeNav` (εκδοχή B): ίδια λέξη, ίδιοι τέσσερις σύνδεσμοι,
+ * ίδιο σκούρο κουμπί. Η εγγραφή που ξεκινά από εδώ κρατά από πού ήρθε.
+ */
+export function PublicHeader({ current, locale = 'el' }: { current?: NavCurrent; locale?: Locale } = {}) {
+  const entry = current === 'odigos' ? 'guide' : current === 'paketa' ? 'pricing' : 'other';
+  return <HomeNav locale={locale} current={current} entry={entry} />;
 }
 
 /** Μία στήλη συνδέσμων. Ίδια γεωμετρία σε κάθε δημόσια σελίδα. */
@@ -252,7 +223,7 @@ function footFor(locale: Locale) {
   if (locale === 'en') {
     const e = CHROME_EN.foot;
     return {
-      home: '/en', about: e.about, db: e.db,
+      home: '/en', about: e.about,
       // ΤΟ ΑΠΟΡΡΗΤΟ ΜΙΑ ΦΟΡΑ (23/11/2026). Στα αγγλικά δεν υπάρχει σελίδα
       // μεθοδολογίας για πέμπτη γραμμή της Εμπιστοσύνης· το «Privacy» μένει
       // στη στήλη και φεύγει από τη γραμμή του τέλους, αντί να φαίνεται δύο φορές.
@@ -273,8 +244,8 @@ function footFor(locale: Locale) {
   const toolLabel = new Map(PUBLIC_TOOLS.map(t => [t.href, t.label]));
   return {
     home: '/',
-    about: ['Έξοδα, φόροι και προθεσμίες ακινήτων στην Ελλάδα.', 'Για ιδιοκτήτες και επαγγελματίες.'],
-    db: 'Βάση δεδομένων στην ΕΕ (Φρανκφούρτη)',
+    // ΕΝΑ ΣΥΝΘΗΜΑ ΣΕ ΔΥΟ ΓΛΩΣΣΕΣ (10/12/2026): τι κρατά η εφαρμογή, όχι «με μια ματιά».
+    about: ['ΕΝΦΙΑ, ενοίκια και προθεσμίες κάθε ακινήτου στην Ελλάδα.', 'Για ιδιοκτήτες, διαχειριστές και λογιστές.'],
     privacy: ['/privacy', 'Πολιτική απορρήτου'] as [string, string] | null,
     // Ο ΧΑΡΤΗΣ ΙΣΤΟΤΟΠΟΥ (16/11/2026): ήσυχος, στη γραμμή του απορρήτου, όπου τον
     // ψάχνει όποιος ξέρει ότι υπάρχει. Οι στήλες από πάνω μένουν για τις σελίδες.
@@ -291,11 +262,18 @@ function footFor(locale: Locale) {
   };
 }
 
-export function PublicFooter({ locale = 'el' }: { locale?: Locale } = {}) {
-  const f = footFor(locale);
+/** ΣΤΟ ΠΛΕΓΜΑ ΤΗΣ ΚΕΦΑΛΙΔΑΣ (10/12/2026): το υποσέλιδο έχει το πλάτος της κοινής
+ *  κεφαλίδας (`--hc-max`, globals.css), όχι τα 1140 του παλιού δοχείου: στα 1440
+ *  ξεκινούσε στο x=198 ενώ η σελίδα στο x=100.
+ *  `home`: στην αρχική η στήλη «Προϊόν» δεν δείχνει την ίδια την αρχική, το κουμπί
+ *  εγγραφής και τις ερωτήσεις, που βρίσκονται ήδη στη σελίδα. */
+export function PublicFooter({ locale = 'el', home = false }: { locale?: Locale; home?: boolean } = {}) {
+  const f0 = footFor(locale);
+  const onPage = new Set(['/', '/en', '/signup', '/en/signup', '/#faq', '/en#faq']);
+  const f = home ? { ...f0, cols: f0.cols.map((c, i) => (i === 0 ? { ...c, links: c.links.filter(([h]) => !onPage.has(h.split('?')[0])) } : c)) } : f0;
   return (
     <footer style={{ borderTop: '1px solid var(--border-subtle)' }}>
-      <div style={{ ...WRAP, padding: `clamp(36px,5vw,56px) ${WRAP_PAD} calc(clamp(24px,3vw,32px) + env(safe-area-inset-bottom, 0px))` }}>
+      <div style={{ ...WRAP, maxWidth: 'var(--hc-max)', padding: `clamp(36px,5vw,56px) ${WRAP_PAD} calc(clamp(24px,3vw,32px) + env(safe-area-inset-bottom, 0px))` }}>
         <div className="lp-foot">
           <div>
             <Link href={f.home} className="lp-link lp-brand" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, textDecoration: 'none', color: 'var(--text-primary)', width: 'fit-content' }}>
@@ -360,8 +338,10 @@ export function PublicFooter({ locale = 'el' }: { locale?: Locale } = {}) {
         </div>
         <div className="po-foot-bar" style={{ marginTop: 'clamp(32px,4vw,48px)', paddingTop: T.sp.lg, borderTop: '1px solid var(--border-subtle)', fontSize: 12, color: 'var(--text-tertiary)' }}>
           <span>© {new Date().getFullYear()} PROPERWISE</span>
-          {/* Η ΓΛΩΣΣΑ ΚΑΙ ΣΤΟ ΥΠΟΣΕΛΙΔΟ, σε κάθε πλάτος (app/LangSwitcher.tsx). */}
+          {/* Η ΓΛΩΣΣΑ ΚΑΙ ΤΟ ΘΕΜΑ ΜΟΝΟ ΣΤΟ ΚΙΝΗΤΟ (10/12/2026): από τα 961 τα δείχνει ήδη η
+              κεφαλίδα και εδώ ήταν δεύτερη φορά (`.po-foot-bar`, globals.css). */}
           <LangSwitcher place="foot" />
+          <PubThemeSwitch place="foot" label={locale === 'en' ? CHROME_EN.dark : undefined} />
           {/* ΤΟ «ΣΧΕΔΙΑΣΜΕΝΟ ΓΙΑ GDPR» ΔΕΝ ΕΛΕΓΕ ΤΙΠΟΤΑ ΕΛΕΓΞΙΜΟ. Ο τόπος της βάσης
               είναι αυτός του μητρώου εκτελούντων (lib/legal/subprocessors) και
               το απόρρητο είναι σελίδα που διαβάζεται. Ούτε το «Απόρρητο κατά
@@ -373,9 +353,9 @@ export function PublicFooter({ locale = 'el' }: { locale?: Locale } = {}) {
                 και το «·» έμενε μόνο στο τέλος της πρώτης σειράς. Κάτω από τα 440
                 τα δύο στοιχεία μπαίνουν το ένα κάτω από το άλλο και το σημάδι
                 που τα χωρίζει φεύγει (`.po-foot-sep`, globals.css). */}
-            <span style={{ whiteSpace: 'nowrap' }}>{f.db}</span>
+            {/* Η ΒΑΣΗ ΣΤΗΝ ΕΕ ΕΦΥΓΕ ΑΠΟ ΕΔΩ (10/12/2026): τη λένε η γραμμή κάτω από το
+                κουμπί της αρχικής και οι εγγυήσεις ασφαλείας. Εδώ ήταν η τέταρτη φορά. */}
             {f.privacy && <>
-            <span className="po-foot-sep" aria-hidden="true"> · </span>
             <Link href={f.privacy[0]} className="lp-link" style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2, whiteSpace: 'nowrap' }}>{f.privacy[1]}</Link>
             </>}
             {f.siteMap && <>
@@ -432,12 +412,12 @@ export function PublicFooter({ locale = 'el' }: { locale?: Locale } = {}) {
   );
 }
 
-/** Κεφαλίδα ενότητας: ετικέτα με κουκκίδα και τίτλος, όπως στην αρχική. */
-export function SectionHead({ over, title, sub }: { over: string; title: string; sub?: ReactNode }) {
+/** Κεφαλίδα ενότητας: ετικέτα σε αραιά κεφαλαία και τίτλος, όπως στην αρχική (`.hm-over`, `.hm-h2`). */
+export function SectionHead({ over, title, sub }: { over?: string; title: string; sub?: ReactNode }) {
   return (
     <div style={{ marginBottom: 'clamp(18px,2.4vw,26px)' }}>
-      <div className="lp-eyebrow">{over}</div>
-      <h2 style={{ fontSize: 'clamp(21px,3vw,28px)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.15, margin: 0, textWrap: 'balance' }}>{title}</h2>
+      {over && <div className="lp-eyebrow">{over}</div>}
+      <h2 style={{ fontSize: 'clamp(24px,2.6vw,32px)', fontWeight: 600, letterSpacing: '-0.04em', lineHeight: 1.12, margin: 0, textWrap: 'balance' }}>{title}</h2>
       {sub && <p className="po-just" style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '10px 0 0', maxWidth: READING }}>{hy(sub)}</p>}
     </div>
   );
@@ -479,10 +459,10 @@ const trialLine = (en: boolean): string => (en ? TRIAL_LINE_EN : TRIAL_LINE).man
  * ή κοινοποιημένος σύνδεσμος τα ταξιδεύει μαζί του. Η απάντηση λέει τι ισχύει.
  */
 export const TOOL_PRIVACY_FAQ = {
-  q: 'Τα δεδομένα μου αποθηκεύονται;',
-  a: 'Όχι. Ο υπολογισμός γίνεται στη συσκευή σου και δεν κρατάμε κανένα ποσό σε λογαριασμό '
-   + 'ή βάση δεδομένων. Τα ποσά μπαίνουν στη διεύθυνση της σελίδας μόνο για να μπορείς να τη '
-   + 'μοιραστείς· δεν χρειάζεται ούτε email ούτε εγγραφή.',
+  q: 'Αποθηκεύονται τα δεδομένα;',
+  a: 'Όχι. Ο υπολογισμός γίνεται στη συσκευή και κανένα ποσό δεν αποθηκεύεται σε λογαριασμό '
+   + 'ή βάση δεδομένων. Τα ποσά μπαίνουν στη διεύθυνση της σελίδας μόνο για την κοινοποίησή της· '
+   + 'δεν χρειάζεται ούτε email ούτε εγγραφή.',
 } as const;
 
 /**
@@ -553,7 +533,7 @@ export function ToolLede({ children, locale = 'el', lawYear }: { children: React
           στα 390 άφηνε ορφανή σειρά· και το «μένει εκεί» δεν ίσχυε αυστηρά,
           αφού τα ποσά γράφονται στη διεύθυνση για να κοινοποιούνται. */}
       {hy(children)}{' '}
-      {hy('Ο υπολογισμός γίνεται στη συσκευή σου, με τα δικά σου δεδομένα και χωρίς εγγραφή.')}
+      {hy('Ο υπολογισμός γίνεται στη συσκευή, χωρίς εγγραφή.')}
       {/* ΧΩΡΙΣ ΑΣΤΕΡΙΣΚΟ ΚΑΙ ΧΩΡΙΣ ΣΥΛΛΑΒΙΣΜΟ. Ο αστερίσκος δεν παρέπεμπε σε
           τίποτα από πάνω του και σε γραμμή 12 εικονοστοιχείων ο `hy` έκοβε
           «Ενδεικτι-κός» στα 390. Δύο κοντές προτάσεις σπάνε στα κενά τους. */}
@@ -595,7 +575,7 @@ const TOOL_SOURCES = {
   // δεν έχουν εδώ πηγή γιατί δεν μπαίνουν από τον υπολογιστή.
   buy: `Φόρος μεταβίβασης ${fpRate(TRANSFER_TAX_MAIN_RATE * 100)} και πρόσθετος ${fpRate(MUNICIPAL_SURCHARGE_RATE * 100)} υπέρ Δήμων, απαλλαγή πρώτης κατοικίας: `
     + `ν. 5219/2025, άρθρα 24 έως 27 και 40 έως 44 · ΦΠΑ νεόδμητου ${fpRate(NEW_BUILD_VAT_RATE * 100)}: Κώδικας ΦΠΑ (ΦΕΚ Α΄ 162/2024), άρθρα 24 και 26, `
-    + `αναστολή έως ${NEW_BUILD_VAT_SUSPENDED_UNTIL} (άρθρο 70, ν. 5246/2025)`,
+    + `αναστολή έως ${NEW_BUILD_VAT_SUSPENDED_UNTIL} (άρθρο 70, όπως ισχύει μετά το άρθρο 17 ν. 5355/2026, ΦΕΚ Α΄ 188/13.11.2026)`,
   // Η σύγκριση ρεύματος δεν εφαρμόζει νόμο αλλά τιμοκαταλόγους: οι πηγές της
   // είναι οι πάροχοι και η ΡΑΑΕΥ, όπως τις καταγράφει το data/price-sources.json.
   // Οι δύο ρυθμιζόμενες γραμμές του τύπου (ΕΤΜΕΑΡ, ΦΠΑ) έχουν και νομική βάση.

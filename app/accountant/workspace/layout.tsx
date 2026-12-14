@@ -3,8 +3,13 @@
 // κληρονομούσε από τη ρίζα ευρετηρίαση και `canonical: "/"`. Ο λόγος και η μία
 // δήλωση ζουν στο lib/seo/noindex.ts. Χωρίς τίτλο, επίτηδες: η καρτέλα μένει
 // όπως ήταν.
+import { requestLocale } from '@/lib/i18n/serverLocale';
+import { AppLocaleProvider } from '@/lib/i18n/appEn';
+
 export { NOINDEX as metadata } from '@/lib/seo/noindex';
 
-export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+// Η γλώσσα του χώρου, όπως στον πίνακα (app/dashboard/layout.tsx): από την
+// επιλογή του χρήστη, μέσω του proxy.ts (φάση 8).
+export default async function Layout({ children }: { children: React.ReactNode }) {
+  return <AppLocaleProvider locale={await requestLocale()}>{children}</AppLocaleProvider>;
 }

@@ -10,7 +10,7 @@
 // αξία διαβάζονται από εκεί, ώστε η φράση να σβήνει μόνη της τη χρονιά που το
 // μέτρο παύει και να μη λέει ποτέ άλλο νούμερο από τη μηχανή του προϊόντος.
 // ═══════════════════════════════════════════════════════════════════════════
-import { ENFIA_REDUCTIONS, enfiaReductionInForce, enfiaReductionRate, settlementPopulationCriteria } from '@/lib/billing/enfia';
+import { ENFIA_REDUCTIONS, enfiaReductionInForce, enfiaReductionPopulation, enfiaReductionRate, settlementPopulationCriteria } from '@/lib/billing/enfia';
 import { feWhole, fn } from '@/lib/core/format';
 
 const KEY = 'small_settlement_2026';
@@ -28,7 +28,9 @@ export function smallSettlementRelief(year: number, accusative = false): string 
   // Ο ΠΛΗΘΥΣΜΟΣ ΕΡΧΕΤΑΙ ΑΠΟ ΤΟ ΠΕΔΙΟ ΤΟΥ ΜΕΤΡΟΥ. Ήταν γραμμένος εδώ με το χέρι
   // και έλεγε «κάτω των» εκεί που ο κανόνας λέει «έως», χωρίς το δεύτερο όριο
   // για τις περιοχές στα σύνορα. Η πηγή είναι στο lib/billing/enfia.ts.
-  const pop = rd.population ? ` ${settlementPopulationCriteria(rd.population)}` : '';
+  // Και ΤΗΣ ΧΡΟΝΙΑΣ: από τον ΕΝΦΙΑ 2027 το όριο είναι άλλο (άρθρο 15 ν. 5355/2026).
+  const population = enfiaReductionPopulation(KEY, year);
+  const pop = population ? ` ${settlementPopulationCriteria(population)}` : '';
   const cap = rd.maxHomeValue != null ? ` αξίας έως ${feWhole(rd.maxHomeValue)}` : '';
   const rate = enfiaReductionRate(KEY, year);
   const what = rate >= 100

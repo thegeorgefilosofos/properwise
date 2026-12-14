@@ -16,7 +16,7 @@ import { msgLangOfMeta } from '../_shared/msgLang.ts'
 import type { Lang } from '../_shared/emailTemplates.ts'
 import { audience, batchKey, ensurePrefs, readPrefs } from '../_shared/marketingAudience.ts'
 ;
-import { createClient } from 'npm:@supabase/supabase-js@2.119.2'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { APP_URL } from '../_shared/site.ts'
 import { authorizeCron, cronDenial, type CronAuth } from '../_shared/auth.ts'
 import { senderFrom, REPLY_TO } from '../_shared/sender.mjs'

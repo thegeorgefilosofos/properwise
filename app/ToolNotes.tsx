@@ -29,8 +29,8 @@ export function EstimateNote({ investment = false, loan = false, en = false }: {
   if (en) return loan
     ? <>It is an <strong>estimate</strong> to give you the order of magnitude, not a loan offer or approval.</>
     : <>It is an <strong>estimate</strong> to give you the order of magnitude, not {investment ? 'investment or ' : ''}tax advice.</>;
-  if (loan) return <>Είναι <strong>εκτίμηση</strong> για να ξέρεις την τάξη μεγέθους, όχι προσφορά ή έγκριση δανείου.</>;
-  return <>Είναι <strong>εκτίμηση</strong> για να ξέρεις την τάξη μεγέθους, όχι {investment ? 'επενδυτική ή ' : ''}φορολογική συμβουλή.</>;
+  if (loan) return <>Είναι <strong>εκτίμηση</strong> της τάξης μεγέθους, όχι προσφορά ή έγκριση δανείου.</>;
+  return <>Είναι <strong>εκτίμηση</strong> της τάξης μεγέθους, όχι {investment ? 'επενδυτική ή ' : ''}φορολογική συμβουλή.</>;
 }
 
 /**

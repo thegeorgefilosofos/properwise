@@ -1,0 +1,9 @@
+﻿Date,Arriving by date,Type,Confirmation code,Booking date,Start date,End date,Nights,Guest,Listing,Details,Reference code,Currency,Amount,Paid out,Service fee,Fast pay fee,Cleaning fee,Gross earnings,Occupancy taxes,Earnings year
+01/04/2027,01/05/2027,Payout,,,,,,,,"Transfer to IBAN ****0000, EUR",,EUR,,"1,105.20",,,,,,
+01/03/2027,,Reservation,HMDEC00001,11/20/2026,12/30/2026,01/03/2027,4,Synthetic Guest Five,"Loft, Thessaloniki",,,EUR,"1,105.20",,195.04,,60.00,"1,300.24",0.00,2027
+11/12/2026,,Resolution Adjustment,HMADJ00001,,,,,Synthetic Guest Six,Σπίτι στην Πλάκα,Refund for broken heater,,EUR,-40.00,,,,,-40.00,,2026
+11/12/2026,11/13/2026,Payout,,,,,,,,Transfer to IBAN ****0000,,EUR,,425.00,,,,,,
+11/11/2026,,Reservation,HMADJ00001,10/02/2026,11/08/2026,11/11/2026,3,Synthetic Guest Six,Σπίτι στην Πλάκα,,,EUR,425.00,,75.00,,30.00,500.00,0.00,2026
+10/30/2026,,Reservation,HMCXL00001,09/10/2026,11/02/2026,11/05/2026,3,Synthetic Guest Seven,Σπίτι στην Πλάκα,Canceled by guest,,EUR,360.00,,63.53,,30.00,423.53,0.00,2026
+10/30/2026,,Resolution Adjustment,HMCXL00001,,11/02/2026,11/05/2026,3,Synthetic Guest Seven,Σπίτι στην Πλάκα,Full refund,,EUR,-360.00,,-63.53,,,-423.53,,2026
+10/20/2026,,Reservation,HMLNG00001,09/05/2026,10/19/2026,10/22/2026,3,Synthetic Guest Nine,"Loft, Thessaloniki",,,EUR,"1,020.00",,180.00,,0.00,"1,200.00",24.00,2026

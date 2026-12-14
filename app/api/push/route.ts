@@ -59,6 +59,9 @@ import { athensToday, athensDatePlus } from '@/lib/core/time';
 import { reportRoute, codeOf } from '@/lib/observability/route';
 import { syncAllTaxDeadlines } from '@/lib/calendar/taxSync';
 import { msgLocale } from '@/lib/i18n/locale';
+import { runWeeklyDigest } from '@/lib/digest/weeklyRun';
+import { weeklyDeps } from '@/lib/digest/weeklyLoad';
+import { SITE } from '@/lib/core/site';
 
 /**
  * Πόσο πίσω κοιτά η ειδοποίηση.
@@ -101,17 +104,28 @@ export async function POST(request: Request) {
     if (sweep.failed) void reportRoute('api/push', 'deadlines: some owners not synced', { status: 207 });
   }
 
+  // ── Η ΕΒΔΟΜΑΔΙΑΙΑ ΣΥΝΟΨΗ ΜΕ EMAIL, ΤΗ ΔΕΥΤΕΡΑ (30.11.2026) ────────────────
+  // Μετά τις προθεσμίες, ώστε να τις βρει γραμμένες· πριν από τα κλειδιά VAPID,
+  // γιατί δεν εξαρτάται από το push. Μόνο όσοι την άναψαν, μόνο όταν κάτι
+  // εκκρεμεί. Δεν στέλνει: τη βάζει στην ουρά email (lib/digest/weeklyRun.ts).
+  const weekly = await runWeeklyDigest(new Date(), weeklyDeps(db, SITE));
+  if (weekly.day) {
+    log(`εβδομαδιαία σύνοψη: ${weekly.users} την έχουν ανοιχτή · ${weekly.enqueued} στην ουρά · ${weekly.quiet} χωρίς εκκρεμότητα · ${weekly.failed} απέτυχαν`);
+    if (weekly.error) void reportRoute('api/push', 'weekly digest: users not read', { status: 502 });
+    else if (weekly.failed) void reportRoute('api/push', 'weekly digest: some users not queued', { status: 207 });
+  }
+
   const keys = vapidKeys(process.env);
   if ('missing' in keys) {
     log(`λείπει το ${keys.missing}`);
-    return NextResponse.json({ error: 'not_configured', deadlines }, { status: 503 });
+    return NextResponse.json({ error: 'not_configured', deadlines, weekly }, { status: 503 });
   }
 
   const { rows, error } = await devices.all(db);
   if (error) {
     log('οι συνδρομές δεν διαβάστηκαν:', error.message);
     void reportRoute('api/push', 'subscriptions not read', { status: 502, code: codeOf(error) });
-    return NextResponse.json({ error: 'read_failed', deadlines }, { status: 502 });
+    return NextResponse.json({ error: 'read_failed', deadlines, weekly }, { status: 502 });
   }
 
   const today = athensToday();
@@ -191,5 +205,5 @@ export async function POST(request: Request) {
   }
 
   log(`${byUser.size} χρήστες · ${sent} στάλθηκαν · ${quiet} χωρίς λόγο · ${dropped} σβήστηκαν · ${failed} απέτυχαν · ${skipped} είχαν ήδη πάρει`);
-  return NextResponse.json({ users: byUser.size, sent, quiet, dropped, failed, skipped, deadlines });
+  return NextResponse.json({ users: byUser.size, sent, quiet, dropped, failed, skipped, deadlines, weekly });
 }

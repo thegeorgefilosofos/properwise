@@ -6,7 +6,7 @@
 // και την ίδια σειρά με την ελληνική (lib/i18n/en/plans.test.ts), ώστε η
 // γραμμή «σάρωση» να είναι η ίδια θέση και στις δύο γλώσσες.
 // ═══════════════════════════════════════════════════════════════════════════
-import { PLANS, FREE_SCANS_PER_MONTH, type PlanId } from '@/lib/billing/plans';
+import { PLANS, FREE_SCANS_PER_MONTH, FREE_QUESTIONS_PER_MONTH, type PlanId } from '@/lib/billing/plans';
 import type { Locale } from '@/lib/i18n/locale';
 
 export interface PlanCopy { name: string; tagline: string; features: string[] }
@@ -22,20 +22,21 @@ export const PLAN_COPY_EN: Record<PlanId, PlanCopy> = {
       'ENFIA and legal reductions',
       'Tenants and rent received',
       `Scans: ${FREE_SCANS_PER_MONTH} a month`,
+      `Noa: ${FREE_QUESTIONS_PER_MONTH} questions a month`,
     ],
   },
   solo: {
-    name: 'Owner with Noa', tagline: 'Ask Noa, in Greek',
-    features: ['Noa, in Greek', 'Unlimited scans'],
+    name: 'Owner with Noa', tagline: 'Noa answers in English',
+    features: ['Noa, in English', 'More scans a month'],
   },
   owner: {
-    name: 'Owner+', tagline: `${upTo(PLANS.owner.maxProperties)}, one view`,
-    features: [upTo(PLANS.owner.maxProperties), 'Yield comparison by property', 'Bank transactions from CSV', 'Early access to new features'],
+    name: 'Owner+', tagline: `${upTo(PLANS.owner.propertyCap)}, with Noa`,
+    features: [upTo(PLANS.owner.propertyCap), 'Yield comparison by property', 'Bank transactions from CSV', 'Early access to new features'],
   },
   agency: {
     name: 'Professional', tagline: 'Team, roles and accountability',
     features: [
-      upTo(PLANS.agency.maxProperties),
+      upTo(PLANS.agency.propertyCap),
       'Clients and portfolio',
       'Team with roles, no limit',
       'Reports under your brand',
@@ -44,8 +45,8 @@ export const PLAN_COPY_EN: Record<PlanId, PlanCopy> = {
     ],
   },
   office: {
-    name: 'Professional+', tagline: 'Professional portfolio',
-    features: ['Unlimited properties', 'First in line for new releases', 'Priority email support'],
+    name: 'Professional+', tagline: 'For large portfolios',
+    features: ['No property limit', 'First in line for new releases', 'Priority email support'],
   },
 };
 

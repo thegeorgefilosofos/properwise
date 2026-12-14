@@ -9,7 +9,8 @@
 import type { AssistantCore } from './useAssistant'
 import type { AssistantActions } from './useAssistantActions'
 import { SAY } from '@/lib/core/dbError'
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useContext } from 'react'
+import { LocaleOverrideContext } from '@/lib/i18n/useLocale'
 import { track, PRODUCT_EVENTS } from '@/lib/analytics/events'
 import { useDictation } from '@/components/dictation/useDictation'
 import { pickGreekVoice } from '@/lib/core/speak'
@@ -23,22 +24,27 @@ import { scanFile, scanContentPart, MAX_SCAN_MB } from '../scanDoc'
 import { DOC_TYPE_LABELS } from '@/lib/billing/documents'
 import { parseAmount } from '@/lib/core/greek'
 import { athensToday, athensNowLabel } from '@/lib/core/time'
-import { type Props, IMG_ITEM_SCAN_SYSTEM, eur, navLabel } from './model'
+import { type Props, type PendingConfirm, eur, navLabel, runsWithoutTap } from './model'
+import { confirmOnScreen } from '@/lib/assistant/identity'
+import { readReply, attachExtras, withProposalState } from './noaReply'
+import { CONFIRM_WORDS } from '@/lib/assistant/confirmWords'
 
 export function useAssistantChat({
   listeningRef, setInput, setOpen, setQuota, busy, setErr, setErrDetail, setLimitMsg,
   assistantLocked, setMsgs, msgs, setBusy, supabase, prefs, ctxStr, allPropsContext, insightsStr,
   marketStr, clientsStr, techStr, clientsLite, contactsLite, pricingStr, memories, planBrief,
   canNavigate, setMemories, userId, runAction, answeredRef, nudgedRef, setPendingDoc, askRef,
-  propertyId,
+  propertyId, setConsumedActions, setCtxStr, loadContext,
 }: Pick<Props & AssistantCore & AssistantActions,
   'listeningRef' | 'setInput' | 'setOpen' | 'setQuota' | 'busy' | 'setErr' | 'setErrDetail' |
   'setLimitMsg' | 'assistantLocked' | 'setMsgs' | 'msgs' | 'setBusy' | 'supabase' | 'prefs' |
   'ctxStr' | 'allPropsContext' | 'insightsStr' | 'marketStr' | 'clientsStr' | 'techStr' |
   'clientsLite' | 'contactsLite' | 'pricingStr' | 'memories' | 'planBrief' | 'canNavigate' |
   'setMemories' | 'userId' | 'runAction' | 'answeredRef' | 'nudgedRef' | 'setPendingDoc' |
-  'askRef' | 'propertyId'
+  'askRef' | 'propertyId' | 'setConsumedActions' | 'setCtxStr' | 'loadContext'
 >) {
+  // Η εφαρμογή στα αγγλικά: η Νόα απαντά στα αγγλικά (lib/assistant/noaLanguage.ts). Στα ελληνικά το σώμα μένει ίδιο.
+  const appEn = useContext(LocaleOverrideContext) === 'en'
 
   // ── Φωνή: ομιλία στα ελληνικά (hands-free) ─────────────────────────────────
   // Η ΥΠΑΓΟΡΕΥΣΗ ΕΙΝΑΙ Η ΙΔΙΑ ΜΕ ΤΩΝ ΠΕΔΙΩΝ (components/dictation/useDictation).
@@ -54,6 +60,15 @@ export function useAssistantChat({
   /** Η επόμενη ακρόαση, από τον χειριστή του τέλους (που ορίζεται πριν από αυτήν). */
   const relistenRef = useRef<() => void>(() => {});
 
+  // ── Η ΕΓΓΡΑΦΗ ΠΟΥ ΠΕΡΙΜΕΝΕΙ ΠΑΤΗΜΑ ───────────────────────────────────────
+  // Στη φωνή η ενέργεια που γράφει δεν τρέχει μόνη της: περιμένει εδώ ώσπου ο
+  // χρήστης να πατήσει «Επιβεβαίωση» ή «Ακύρωση». Η κατάσταση ζωγραφίζει τα
+  // κουμπιά· το ref είναι αυτό που διαβάζει ο χειριστής, ώστε ένα πάτημα να
+  // μη βλέπει παλιά τιμή.
+  const [pendingConfirm, setPendingConfirmState] = useState<PendingConfirm | null>(null);
+  const pendingRef = useRef<PendingConfirm | null>(null);
+  const setPending = (p: PendingConfirm | null) => { pendingRef.current = p; setPendingConfirmState(p); };
+
   const dictation = useDictation({
     continuous: false,
     formal: !!prefs.formal,
@@ -64,8 +79,8 @@ export function useAssistantChat({
       if (t) { setInput(''); ask(t, true); return; }
       // Hands-free: αν δεν πιάστηκε ομιλία (παύση/θόρυβος), ξανάνοιξε το μικρόφωνο
       // ώστε ο κύκλος να μη «σπάει». Δεν ξεκινά όσο εκφωνείται απάντηση ή ήδη ακούει.
-      if (handsFreeRef.current && (!error || error === 'no-speech')) setTimeout(() => {
-        if (handsFreeRef.current && !listeningRef.current && !(supportsTTS && window.speechSynthesis.speaking)) relistenRef.current();
+      if (handsFreeRef.current && !pendingRef.current && (!error || error === 'no-speech')) setTimeout(() => {
+        if (handsFreeRef.current && !pendingRef.current && !listeningRef.current && !(supportsTTS && window.speechSynthesis.speaking)) relistenRef.current();
       }, 500);
     },
   });
@@ -88,8 +103,10 @@ export function useAssistantChat({
     try {
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(spoken);
-      const v = pickGreekVoice(voicesRef.current); if (v) u.voice = v;
-      u.lang = 'el-GR'; u.rate = 1.0; u.pitch = 1.0;
+      // Στα αγγλικά η απάντηση είναι αγγλική: τη διαβάζει η αγγλική φωνή της συσκευής.
+      if (appEn) u.lang = 'en-GB';
+      else { const v = pickGreekVoice(voicesRef.current); if (v) u.voice = v; u.lang = 'el-GR'; }
+      u.rate = 1.0; u.pitch = 1.0;
       u.onstart = () => setSpeaking(true);
       u.onend = () => { setSpeaking(false); after?.(); };
       u.onerror = () => { setSpeaking(false); after?.(); };
@@ -131,6 +148,9 @@ export function useAssistantChat({
     const q = question.trim();
     if (!q || busy) return;
     setErr(''); setErrDetail(''); setLimitMsg(''); setInput('');
+    // Νέα ερώτηση: η επιβεβαίωση που περίμενε δεν ισχύει πια στη φωνητική
+    // οθόνη. Το κουμπί της μένει στο μήνυμά της, για όποιον θέλει να το πατήσει.
+    setPending(null);
     if (assistantLocked) {
       // Η ΟΥΔΕΤΕΡΗ ΔΙΑΤΥΠΩΣΗ, ΟΧΙ ΤΗΣ ΑΓΟΡΑΣ. Το `billingWords` τραβά μαζί του
       // τον έμπορο (node:crypto) και δεν ανήκει σε bundle του περιηγητή· το
@@ -191,7 +211,8 @@ export function useAssistantChat({
         // πήγαινε στο ακριβό μοντέλο, από το «καλημέρα» ως τον υπολογισμό ΣΕΠΠΕ,
         // και επειδή το πακέτο ερωτήσεων κάθε συνδρομής βγαίνει από διαίρεση,
         // αυτό σήμαινε λιγότερες ερωτήσεις για τον συνδρομητή (βλ. lib/assistant/model.ts).
-        body: JSON.stringify({ persona: 'noa', personal, model: modelFor(q), max_tokens: 1800, messages: history.map(m => ({ role: m.role, content: m.text })) }),
+        // ΤΟ ΑΚΙΝΗΤΟ ΤΗΣ ΟΘΟΝΗΣ ΓΙΑ ΤΑ ΕΡΓΑΛΕΙΑ ΤΗΣ ΝΟΑΣ: ο διακομιστής το δέχεται μόνο αν είναι του χρήστη.
+        body: JSON.stringify({ purpose: 'noa', personal, model: modelFor(q), max_tokens: 1800, messages: history.map(m => ({ role: m.role, content: m.text })), ...(appEn ? { lang: 'en' } : {}), ...(propertyId ? { propertyId } : {}) }),
       });
       readQuota(res);
       const data = await res.json();
@@ -216,11 +237,24 @@ export function useAssistantChat({
       // «εκτελούμε» αμέσως (ανάλυση επαφής) ώστε να προκύψει είτε κουμπί-σύνδεσμος
       // που ανοίγει το μέσο με ένα άγγιγμα, είτε ερώτηση/εναλλακτική αν λείπει κάτι.
       const isReach = action?.type === 'reach';
-      // Στη φωνή/hands-free η ενέργεια εκτελείται αυτόματα παρακάτω — μην αφήσεις και
-      // κουμπί (θα προκαλούσε διπλή καταχώρηση αν το πατούσε κι ο χρήστης).
-      const willAutoRun = !!action && !isReach && (viaVoice || handsFreeRef.current);
-      setMsgs(m => [...m, { role: 'assistant', text: clean, action: (isReach || willAutoRun) ? undefined : action }]);
-      if (isReach) runAction(action, true);
+      const voice = viaVoice || handsFreeRef.current;
+      // ΚΑΜΙΑ ΕΓΓΡΑΦΗ ΧΩΡΙΣ ΠΑΤΗΜΑ, ΣΕ ΚΑΜΙΑ ΛΕΙΤΟΥΡΓΙΑ. Στη φωνή η ενέργεια
+      // εκτελούνταν μόλις τελείωνε η εκφώνηση και το κουμπί της κρυβόταν: μια
+      // λάθος ακουσμένη φράση έγραφε δαπάνη ή σήμαινε ενοίκιο πληρωμένο χωρίς
+      // κανείς να το πατήσει (έλεγχος 10/12/2026). Αυτόματα τρέχουν μόνο όσα
+      // δεν γράφουν (`runsWithoutTap`: go, scan, reach)· όλα τα άλλα κρατούν το
+      // κουμπί τους και, στη φωνή, περιμένουν «Επιβεβαίωση» στην οθόνη.
+      const needsTap = !!action && !runsWithoutTap(action);
+      // Η πλοήγηση στη φωνή τρέχει μόνη της: χωρίς κουμπί, για να μη γίνει δύο φορές.
+      const hideButton = isReach || (voice && !needsTap);
+      const index = history.length;
+      setMsgs(m => [...m, { role: 'assistant', text: clean, action: hideButton ? undefined : action }]);
+      // ΠΗΓΕΣ, ΥΠΟΛΟΓΙΣΜΟΣ ΚΑΙ ΚΑΡΤΑ ΕΠΙΒΕΒΑΙΩΣΗΣ από τα εργαλεία (noaReply.ts).
+      // Η κάρτα δεν εκτελείται ποτέ αυτόματα, ούτε στη φωνή: θέλει πάτημα.
+      const extras = readReply(data);
+      if (extras) setMsgs(m => attachExtras(m, extras));
+      if (isReach && runsWithoutTap(action)) runAction(action, true);
+      if (voice && needsTap && action) setPending({ action, index });
       // Μετά τις ~12 πρώτες απαντήσεις, πρότεινε (μία φορά) αξιολόγηση του PROPERWISE.
       answeredRef.current += 1;
       if (answeredRef.current >= 12 && !nudgedRef.current && !action) {
@@ -234,10 +268,18 @@ export function useAssistantChat({
         }]);
       }
       // Φωνητική απάντηση + εκτέλεση ενέργειας / συνέχιση συνομιλίας.
-      if (viaVoice || handsFreeRef.current) {
-        speak(clean, () => {
-          if (action && !isReach) runAction(action, true);
-          if (handsFreeRef.current) setTimeout(() => startListening(), 350);
+      if (voice) {
+        // Η ΜΙΑ ΓΡΑΜΜΗ ΚΑΙ ΜΕΤΑ ΣΙΩΠΗ. Η απάντηση και, αν η ενέργεια γράφει,
+        // «Χρειάζεται επιβεβαίωση στην οθόνη.». Το μικρόφωνο δεν ξανανοίγει ώσπου
+        // να πατηθεί «Επιβεβαίωση» ή «Ακύρωση» (settlePending).
+        const line = confirmOnScreen(appEn);
+        speak(needsTap ? `${clean}\n${line}` : clean, () => {
+          if (!isReach && runsWithoutTap(action)) runAction(action, true);
+          if (needsTap) return;
+          // Ο ΕΛΕΓΧΟΣ ΓΙΝΕΤΑΙ ΟΤΑΝ ΧΤΥΠΑ Ο ΧΡΟΝΟΜΕΤΡΗΤΗΣ, ΟΧΙ ΟΤΑΝ ΟΠΛΙΖΕΤΑΙ. Η
+          // «σίγαση» της φωνητικής οθόνης μέσα σε αυτά τα 350 ms ξανάνοιγε το
+          // μικρόφωνο (μετρημένο στον πάγκο, 10/12/2026).
+          if (handsFreeRef.current) setTimeout(() => { if (handsFreeRef.current) startListening(); }, 350);
         });
       }
     } catch { setErrDetail(''); setErr('service'); setMsgs(m => m.slice(0, -1)); setInput(q); }
@@ -306,7 +348,7 @@ export function useAssistantChat({
         headers: { 'Content-Type': 'application/json', ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}) },
         // ΣΑΡΩΣΗ, ΟΧΙ ΕΡΩΤΗΣΗ: η ίδια φωτογραφία με το βήμα 1, άρα ο διακομιστής
         // τη μετρά μία φορά (route.tsx, scanKey) και δεν τρώει ερώτηση της Νόας.
-        body: JSON.stringify({ kind: 'scan', model: 'claude-sonnet-5', max_tokens: 500, system: IMG_ITEM_SCAN_SYSTEM,
+        body: JSON.stringify({ purpose: 'assistant_item', model: 'claude-sonnet-5', max_tokens: 500,
           messages: [{ role: 'user', content: [part, { type: 'text', text: 'Διάβασε το αντικείμενο/συσκευή από τη φωτογραφία.' }] }] }),
       });
       clearTimeout(timer);
@@ -333,12 +375,82 @@ export function useAssistantChat({
     finally { setBusy(false); }
   };
 
+  /**
+   * Η απάντηση στην επιβεβαίωση της φωνής. Καλείται ΜΟΝΟ από πάτημα: τα
+   * κουμπιά «Επιβεβαίωση» και «Ακύρωση» της φωνητικής οθόνης (NoaVoice) και
+   * το κουμπί της ενέργειας στο μήνυμα (PropertyAssistant). Η «Ακύρωση» δεν
+   * γράφει τίποτα. Μετά, στα ελεύθερα χέρια, το μικρόφωνο ξανανοίγει.
+   */
+  const settlePending = (confirmed: boolean) => {
+    const p = pendingRef.current;
+    if (!p) return;
+    setPending(null);
+    if (confirmed) {
+      setConsumedActions(s => new Set(s).add(p.index));
+      // ΠΑΤΗΜΑ: «Επιβεβαίωση» στη φωνητική οθόνη ή το κουμπί του μηνύματος.
+      runAction(p.action, true);
+    }
+    if (handsFreeRef.current) setTimeout(() => { if (handsFreeRef.current && !pendingRef.current) startListening(); }, 350);
+  };
+
+  // ── Η ΚΑΡΤΑ ΕΠΙΒΕΒΑΙΩΣΗΣ ─────────────────────────────────────────────────
+  // «Επιβεβαίωση» στέλνει την υπογεγραμμένη πρόταση στο /api/noa/confirm, που
+  // την ξαναελέγχει και την εκτελεί. «Ακύρωση» δεν στέλνει τίποτα. Η απάντηση
+  // φέρνει την αναίρεση, που μένει ως κουμπί κάτω από το μήνυμα.
+  const postConfirm = async (payload: { token: string } | { undo: string }) => {
+    const res = await fetch('/api/noa/confirm', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => null) as { ok?: boolean; message?: string; error?: string; undo?: string | null; draft?: string | null } | null;
+    return { ok: res.ok && !!data?.ok, data, status: res.status };
+  };
+  const confirmProposal = async (i: number) => {
+    const p = msgs[i]?.proposal;
+    if (!p || p.state !== 'open') return;
+    setMsgs(m => withProposalState(m, i, 'busy'));
+    // Η ΚΑΡΤΑ ΔΕΝ ΞΑΝΑΝΟΙΓΕΙ ΠΟΤΕ. Μετά από σφάλμα δικτύου δεν ξέρουμε αν η
+    // εγγραφή έγινε· ένα δεύτερο πάτημα θα την έγραφε δεύτερη φορά. Η επιβεβαίωση
+    // είναι πλέον ίδια όσες φορές κι αν σταλεί (ίδιο id, ίδια κατάσταση), οπότε
+    // η ΙΔΙΑ υπογεγραμμένη πρόταση ξαναστέλνεται μία φορά για να μάθουμε τι έγινε.
+    let res: Awaited<ReturnType<typeof postConfirm>> | null = null;
+    for (let attempt = 0; attempt < 2 && !res; attempt++) {
+      try { res = await postConfirm({ token: p.token }); } catch { /* ξανά, με την ίδια πρόταση */ }
+    }
+    // Κανένα σώμα, ή 504 της πλατφόρμας (η συνάρτηση μπορεί να έγραψε πριν κοπεί):
+    // δεν ξέρουμε αν έγινε. «unknown», όχι «failed».
+    if (!res || res.status === 504 || res.data == null) {
+      setMsgs(m => [...withProposalState(m, i, 'unknown'), { role: 'assistant', text: CONFIRM_WORDS.unknown }]);
+      return;
+    }
+    const { ok, data } = res;
+    setMsgs(m => [...withProposalState(m, i, ok ? 'done' : 'failed'), {
+      role: 'assistant', text: (ok ? data?.message : data?.error) || CONFIRM_WORDS.failed,
+      ...(ok && data?.undo ? { undo: data.undo } : {}), ...(ok && data?.draft ? { draft: data.draft } : {}),
+    }]);
+    if (ok) { setCtxStr(''); void loadContext(); }
+  };
+  const cancelProposal = (i: number) => {
+    setMsgs(m => [...withProposalState(m, i, 'cancelled'), { role: 'assistant', text: CONFIRM_WORDS.cancelled }]);
+  };
+  const undoAt = async (i: number) => {
+    const token = msgs[i]?.undo;
+    if (!token) return;
+    setMsgs(m => m.map((x, j) => (j === i ? { ...x, undo: undefined } : x)));
+    try {
+      const { ok, data } = await postConfirm({ undo: token });
+      setMsgs(m => [...m, { role: 'assistant', text: (ok ? data?.message : data?.error) || CONFIRM_WORDS.failed }]);
+      if (ok) { setCtxStr(''); void loadContext(); }
+    } catch {
+      setMsgs(m => [...m, { role: 'assistant', text: CONFIRM_WORDS.failed }]);
+    }
+  };
+
   // Η τρέχουσα εκδοχή του `ask` για τον ακροατή του `pos:ask`.
   useEffect(() => { askRef.current = ask; });
 
   return {
     listening, speaking, handsFree, setHandsFree, supportsSTT, supportsTTS, stopSpeaking, micMessage, preloadMic: dictation.preload,
-    stopListening, startListening, toggleMic, ask, askImage,
+    stopListening, startListening, toggleMic, ask, askImage, pendingConfirm, settlePending, confirmProposal, cancelProposal, undoAt,
   }
 }
 

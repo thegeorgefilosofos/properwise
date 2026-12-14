@@ -307,7 +307,7 @@ const ctx = (o: Partial<FieldContext> = {}): FieldContext => ({
   const wiz = read('app', 'dashboard', 'components', 'AddPropertyWizard.tsx');
   const at = wiz.indexOf("row('prop.obj_value'");
   const cell = at < 0 ? '' : wiz.slice(at, wiz.indexOf("row('", at + 1));
-  ok('ο οδηγός τυπώνει την οδηγία κάτω από το πεδίο', cell.includes('{OBJ_VALUE_WHOLE}'));
+  ok('ο οδηγός τυπώνει την οδηγία κάτω από το πεδίο', cell.includes('OBJ_VALUE_WHOLE}'));
   // Τα πεδία της σάρωσης ζουν στο σχήμα (lib/billing/documents.ts), που το
   // διαβάζουν και η φόρμα και η ανάγνωση· η οθόνη τυπώνει ό,τι λέει το σχήμα.
   const schema = read('lib', 'billing', 'documents.ts');

@@ -114,7 +114,7 @@ export default function SpitiMouPanel({
                 που δεν μπορεί να τηρηθεί, όσο σωστά κι αν βγαίνουν τα κριτήρια. */}
             <span style={{ fontSize: 'var(--fs-xs)', padding: '3px 9px', borderRadius: T.radius.pill, background: (hardFail || !status.acceptsApplications) ? 'var(--bg-elevated)' : 'var(--accent)', color: (hardFail || !status.acceptsApplications) ? 'var(--text-secondary)' : 'var(--accent-text)', fontWeight: 700, fontFamily: FONT }}>{!status.acceptsApplications ? status.badge : hardFail ? 'Δεν πληρούνται κριτήρια' : 'Πιθανώς επιλέξιμο'}</span>
             <p style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', marginTop: 8, lineHeight: 1.5, fontFamily: FONT }}>
-              Το 50% του δανείου είναι <strong style={{ color: 'var(--text-primary)' }}>άτοκο</strong> (Ταμείο Ανάκαμψης) και το 50% με το επιτόκιο της τράπεζας{elig.rateSubsidyShare > 0 ? ', με επιπλέον 50% επιδότηση επιτοκίου για πολύτεκνους' : ''}.
+              Το {fpRate(Math.round(elig.interestFreeShare * 100))} του δανείου είναι <strong style={{ color: 'var(--text-primary)' }}>άτοκο</strong> (Ταμείο Ανάκαμψης) και το {fpRate(100 - Math.round(elig.interestFreeShare * 100))} με το επιτόκιο της τράπεζας{elig.rateSubsidyShare > 0 ? `, με επιπλέον ${fpRate(Math.round(elig.rateSubsidyShare * 100))} επιδότηση επιτοκίου για πολύτεκνους` : ''}.
             </p>
           </div>
           <div style={{ textAlign: 'right' as const, flexShrink: 0 }}>

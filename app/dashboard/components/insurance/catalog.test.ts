@@ -377,8 +377,11 @@ for (const c of INSURANCE_COMPANIES.filter(x => /^https:\/\//.test(x.url))) {
 }
 {
   const page = readFileSync('app/page.tsx', 'utf8');
-  const said = Number(/\{\s*n:\s*'(\d+)',\s*u:\s*'ασφαλιστικές'/.exec(page)?.[1]);
-  ok('η αρχική γράφει όσες ασφαλιστικές διαβάστηκαν', said === READ_INSURERS, { said, read: READ_INSURERS });
+  // v7 (08/12/2026): η ζώνη μετρήσεων βγήκε από την αρχική. Αν ο αριθμός
+  // ξαναμπεί, πρέπει να είναι όσες διαβάστηκαν· αν δεν γράφεται, δεν ελέγχεται.
+  const m = /\{\s*n:\s*'(\d+)',\s*u:\s*'ασφαλιστικές'/.exec(page);
+  const said = m ? Number(m[1]) : READ_INSURERS;
+  ok('η αρχική γράφει όσες ασφαλιστικές διαβάστηκαν, αν τις γράφει', said === READ_INSURERS, { said, read: READ_INSURERS });
   for (const reel of ['scripts/marketing/reelTaxi.ts', 'scripts/marketing/reelSeires.ts']) {
     const src = readFileSync(reel, 'utf8');
     ok(`${reel}: το πλήθος από το READ_INSURERS`, /^\s*const (N_INSURERS|NINS) = READ_INSURERS;/m.test(src) && !/countInsurers\(|INSURANCE_COMPANIES\.filter/.test(src));

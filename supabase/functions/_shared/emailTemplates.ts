@@ -14,7 +14,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { APP_URL } from './site.ts';
-import { EMAIL_LIGHT as L, EMAIL_DARK as D, EMAIL_TONE, type EmailTone } from './emailPalette.ts';
+import { EMAIL_LIGHT as L, EMAIL_DARK as D, EMAIL_BAND, EMAIL_TONE, type EmailTone } from './emailPalette.ts';
 export type Plan = 'free' | 'individual' | 'professional';
 
 // ═══ ΔΥΟ ΓΛΩΣΣΕΣ, ΕΝΑ ΚΕΛΥΦΟΣ ════════════════════════════════════════════
@@ -103,8 +103,15 @@ export type PackageId = keyof typeof PACKAGE_NAME;
 
 /** Το όριο ακινήτων κάθε πακέτου (null = απεριόριστα). Αντίγραφο, με φύλακα. */
 export const PACKAGE_MAX_PROPERTIES: Record<PackageId, number | null> = {
-  solo: 1, owner: 3, agency: 15, office: null,
+  solo: 1, owner: 10, agency: 50, office: null,
 };
+
+/**
+ * Οι ερωτήσεις του δωρεάν «Ιδιοκτήτη» στη Νόα τον μήνα (απόφαση ιδιοκτήτη
+ * 14/12/2026). Αντίγραφο του FREE_QUESTIONS_PER_MONTH (lib/billing/plans.ts):
+ * το Deno δεν φτάνει στο lib/· το emailCopy/truth.test.ts τα συγκρίνει.
+ */
+export const FREE_NOA_QUESTIONS = 5;
 
 /**
  * ΤΟ ΠΑΚΕΤΟ ΑΠΟ ΟΤΙ ΚΙ ΑΝ ΕΣΤΕΙΛΕ Ο ΚΑΛΩΝ. Τα παλιά γεγονότα περνούσαν τύπο
@@ -238,10 +245,27 @@ export const greeting = (name?: string, lang: Lang = 'el'): string => {
  */
 export const emailHeader = (): string =>
   `<a href="${APP_URL}" style="text-decoration:none;display:inline-block;line-height:1;">`
-  + `<img class="logo-light" src="${APP_URL}/brand/properwise-logotypo-skouro.png" alt="PROPERWISE" width="164" height="26" style="display:block;border:0;outline:none;text-decoration:none;width:164px;height:26px;">`
-  + `<img class="logo-dark" src="${APP_URL}/brand/properwise-logotypo-lefko.png" alt="PROPERWISE" width="164" height="26" style="display:none;border:0;outline:none;text-decoration:none;width:164px;height:26px;">`
-  + `</a>`
-  + divider('20px 0 0');
+  + `<img src="${APP_URL}/brand/properwise-logotypo-lefko.png" alt="PROPERWISE" width="164" height="26" style="display:block;border:0;outline:none;text-decoration:none;width:164px;height:26px;color:${D.ink};font-size:16px;font-weight:700;letter-spacing:.5px;">`
+  + `</a>`;
+
+/**
+ * Η ΖΩΝΗ ΤΟΥ ΛΟΓΟΤΥΠΟΥ: ΣΤΕΡΕΟ ΝΑΥΤΙΚΟ ΜΠΛΕ, ΛΕΥΚΟ ΛΟΓΟΤΥΠΟ, ΣΕ ΚΑΘΕ ΘΕΜΑ.
+ *
+ * Η εφαρμογή Gmail (Android, iOS) δεν διαβάζει ούτε prefers-color-scheme ούτε
+ * [data-ogsc]: αντιστρέφει μόνη της το φόντο και αφήνει τις εικόνες ως έχουν.
+ * Το σκούρο σήμα στεκόταν έτσι πάνω σε σκούρο φόντο και χανόταν. Τώρα το σήμα
+ * δεν εξαρτάται από το θέμα: το λευκό λογότυπο κάθεται σε δική του ζώνη με
+ * bgcolor ΚΑΙ inline background (το Outlook διαβάζει το πρώτο, οι υπόλοιποι το
+ * δεύτερο) και χωρίς κλάση, ώστε κανένας κανόνας του σκοτεινού θέματος να μην
+ * την αγγίζει. Το Gmail δεν φωτίζει σκούρα φόντα, άρα μένει λευκό σε γραφίτη.
+ * Το χρώμα είναι ο γραφίτης EMAIL_BAND (επιλογή του ιδιοκτήτη).
+ */
+const logoBand = (w: number): string =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${EMAIL_BAND}" style="background:${EMAIL_BAND};">`
+  + `<tr><td bgcolor="${EMAIL_BAND}" class="pad" style="background:${EMAIL_BAND};padding:0 24px;">`
+  + `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:${w}px;margin:0 auto;">`
+  + `<tr><td align="left" style="padding:22px 0;">${emailHeader()}</td></tr>`
+  + `</table></td></tr></table>`;
 
 // ── ΤΟ ΣΗΜΑ ΣΤΟ EMAIL: ΤΟ ΛΟΓΟΤΥΠΟ ΩΣ ΕΙΚΟΝΑ ─────────────────────────────────
 // Επί μήνες εδώ ζούσε ΜΟΝΟ η λέξη «PROPERWISE» — όχι από τεμπελιά. Το
@@ -250,11 +274,8 @@ export const emailHeader = (): string =>
 // οπότε το λογότυπο επιστρέφει ΩΣ ΕΙΚΟΝΑ, φιλοξενούμενη στο ίδιο site
 // (public/brand), όπως ήδη κάνει το email επιβεβαίωσης παραλαβής.
 //
-// ΔΥΟ ΕΚΔΟΧΕΣ, ΓΙΑ ΦΩΤΕΙΝΟ ΚΑΙ ΓΙΑ ΣΚΟΤΕΙΝΟ. Το κέλυφος γυρίζει σε σκούρο φόντο
-// στο dark mode («.bg»), οπότε ένα σκούρο σήμα θα χανόταν. Η «logo-light» (σκούρο
-// λογότυπο) δείχνει στο φωτεινό· η «logo-dark» (λευκό) στο σκοτεινό — με τον ΙΔΙΟ
-// μηχανισμό (prefers-color-scheme + [data-ogsc]) που αλλάζει ήδη τα χρώματα. Το
-// alt=«PROPERWISE» μένει ως εφεδρεία όταν ο παραλήπτης μπλοκάρει τις εικόνες.
+// ΜΙΑ ΕΚΔΟΣΗ, ΣΕ ΚΑΘΕ ΘΕΜΑ: το λευκό λογότυπο πάνω σε ναυτική ζώνη (logoBand).
+// Το alt=«PROPERWISE» μένει ως εφεδρεία όταν ο παραλήπτης μπλοκάρει τις εικόνες.
 // ── Το ΜΟΝΑΔΙΚΟ branded κέλυφος ──────────────────────────────────────────────
 export function emailShell(opts: {
   bodyHtml: string; preheader?: string; unsubUrl?: string; footerNote?: string; hero?: string; width?: number; lang?: Lang;
@@ -292,10 +313,7 @@ body{margin:0;padding:0;width:100% !important;-webkit-text-size-adjust:100%;-ms-
 table{border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;}
 a{text-decoration:none;}
 img{border:0;outline:none;text-decoration:none;-ms-interpolation-mode:bicubic;}
-.logo-dark{display:none;}
 @media (prefers-color-scheme:dark){
- .logo-light{display:none !important;}
- .logo-dark{display:block !important;}
  .bg{background:${D.page} !important;}
  .ink{color:${D.ink} !important;}
  .tx{color:${D.text} !important;}
@@ -314,8 +332,6 @@ img{border:0;outline:none;text-decoration:none;-ms-interpolation-mode:bicubic;}
  .box{background:${D.accentFill} !important;border-color:${D.accentEdge} !important;}
  .box-alert{background:${D.negativeFill} !important;border-color:${D.negativeEdge} !important;}
 }
-[data-ogsc] .logo-light{display:none !important;}
-[data-ogsc] .logo-dark{display:block !important;}
 [data-ogsc] .ink{color:${D.ink} !important;}
 [data-ogsc] .tx{color:${D.text} !important;}
 [data-ogsc] .mu{color:${D.mute} !important;}
@@ -337,12 +353,12 @@ img{border:0;outline:none;text-decoration:none;-ms-interpolation-mode:bicubic;}
 </style>
 </head>
 <body class="bg" style="margin:0;padding:0;background:${L.page};">${pre}
+${logoBand(w)}
 <table role="presentation" class="bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${L.page};">
-<tr><td align="center" class="pad" style="padding:44px 24px 52px;">
+<tr><td align="center" class="pad" style="padding:36px 24px 52px;">
 <!--[if mso]><table role="presentation" width="${w}" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:${w}px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-<tr><td>${emailHeader()}</td></tr>
-<tr><td style="padding:30px 0 0;">${opts.hero || ''}${opts.bodyHtml}</td></tr>
+<tr><td style="padding:0;">${opts.hero || ''}${opts.bodyHtml}</td></tr>
 <tr><td style="padding:28px 0 0;">${divider('0 0 14px')}<p class="fa" style="margin:0;font-size:12px;color:${FAINT};mso-line-height-rule:exactly;line-height:19px;">${foot}</p></td></tr>
 </table>
 <!--[if mso]></td></tr></table><![endif]-->
@@ -358,10 +374,17 @@ img{border:0;outline:none;text-decoration:none;-ms-interpolation-mode:bicubic;}
  * υποσέλιδου δεν αρκεί: είναι μέσα στο σώμα και δεν τον διαβάζει ο πάροχος.
  * Το POST φτάνει στο app/unsubscribe/[token]/one-click/route.ts.
  */
-export const listUnsubscribeHeaders = (unsubUrl?: string): Record<string, string> | undefined =>
-  unsubUrl && /\/unsubscribe\/[^/]+$/.test(unsubUrl)
-    ? { 'List-Unsubscribe': `<${unsubUrl}/one-click>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' }
+//
+// Η ΕΒΔΟΜΑΔΙΑΙΑ ΣΥΝΟΨΗ ΣΤΑΜΑΤΑ ΜΟΝΗ ΤΗΣ. Ο σύνδεσμός της τελειώνει σε
+// `?only=weekly` και το ίδιο εύρος περνά στο one-click: το κουμπί του Gmail
+// πάνω στη σύνοψη σβήνει τη σύνοψη, όχι τα ενημερωτικά. Αλλο ερώτημα δεν δίνει
+// κεφαλίδα.
+export const listUnsubscribeHeaders = (unsubUrl?: string): Record<string, string> | undefined => {
+  const m = unsubUrl ? /^(.*\/unsubscribe\/[^/?#]+)(\?only=weekly)?$/.exec(unsubUrl) : null;
+  return m
+    ? { 'List-Unsubscribe': `<${m[1]}/one-click${m[2] ?? ''}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' }
     : undefined;
+};
 
 /** «Ονοματεπώνυμο · διεύθυνση» του αποστολέα, ή κενό όσο δεν έχει οριστεί. */
 export function senderIdentity(): string {
@@ -455,7 +478,9 @@ export interface Personal extends Ctx {
   sharePct?: number;         // ποσοστό συνιδιοκτησίας
   // Ενοποιημένα (digests): όταν πολλά μηνύματα της ίδιας μέρας συγχωνεύονται σε ένα,
   // ο scheduler περνά εδώ τη λίστα των θεμάτων (τίτλος + σύντομη λεπτομέρεια).
-  digestItems?: Array<{ title: string; detail?: string; copyId?: string }>;
+  // Η εβδομαδιαία σύνοψη (`digest_weekly`) βάζει και τη διαδρομή της οθόνης
+  // κάθε γραμμής (`/dashboard?tab=…`)· το πρότυπο τη δέχεται μόνο μέσα στην εφαρμογή.
+  digestItems?: Array<{ title: string; detail?: string; copyId?: string; href?: string }>;
   // Φύλο παραλήπτη/ενοικιαστή (από το όνομα, βλ. gender.ts) ώστε το κείμενο να
   // απευθύνεται σωστά· 'unknown' → ουδέτερη, πάντα ασφαλής διατύπωση.
   gender?: 'male' | 'female' | 'unknown';
@@ -475,13 +500,14 @@ function packagePerks(pkg: PackageId): string[] {
   const max = PACKAGE_MAX_PROPERTIES[pkg];
   const limit = max == null ? 'Απεριόριστα ακίνητα' : max === 1 ? '1 ακίνητο, με όλα τα βασικά' : `Έως ${max} ακίνητα`;
   switch (pkg) {
-    // Από 25.09.2026 ο «Ιδιοκτήτης» χωρίς Νόα είναι δωρεάν· αυτό που προσθέτει
-    // το πακέτο είναι ο βοηθός και η σάρωση χωρίς όριο.
-    case 'solo': return [`${limit}.`, 'Νόα στα ελληνικά, για κάθε ερώτηση για το ακίνητό σου.', 'Σάρωση εγγράφων χωρίς μηνιαίο όριο.'];
+    // Από 25.09.2026 ο «Ιδιοκτήτης» είναι δωρεάν (από 14.12.2026 με λίγες ερωτήσεις στη Νόα)· αυτό που προσθέτει
+    // το πακέτο είναι ο βοηθός και περισσότερες σαρώσεις (από 10.12.2026 κάθε
+    // πακέτο έχει μηνιαίο ταβάνι, lib/billing/aiLimits.ts SCAN_LIMITS).
+    case 'solo': return [`${limit}.`, 'Νόα στα ελληνικά, για κάθε ερώτηση για το ακίνητό σου.', 'Περισσότερες σαρώσεις εγγράφων τον μήνα.'];
     // Οι καταστάσεις, οι βεβαιώσεις και τα PDF με QR υπάρχουν και χωρίς συνδρομή
     // (FEATURE_MIN_PLAN.rent_collection = 'free'). Εδώ μπαίνει μόνο ό,τι ανοίγει
     // το πακέτο: όριο ακινήτων, σύγκριση (FEATURE_MIN_PLAN.comparison) και η Νόα.
-    case 'owner': return [`${limit}.`, 'Σύγκριση ακινήτων: ποιο αποδίδει και ποιο κοστίζει.', 'Νόα στα ελληνικά και σάρωση εγγράφων χωρίς μηνιαίο όριο.'];
+    case 'owner': return [`${limit}.`, 'Σύγκριση ακινήτων: ποιο αποδίδει και ποιο κοστίζει.', 'Νόα στα ελληνικά και περισσότερες σαρώσεις εγγράφων τον μήνα.'];
     case 'agency': return [`${limit}, με συγκεντρωτική εικόνα χαρτοφυλακίου.`, 'Αναφορές με την επωνυμία σου και μαζικό email πελατών.', 'Πελατολόγιο και ομάδα με ρόλους.'];
     case 'office': return [`${limit}.`, 'Αναφορές με την επωνυμία σου και μαζικό email πελατών.', 'Ομάδα χωρίς όριο χρηστών.'];
   }
@@ -523,12 +549,13 @@ export function planDowngradedEmail(c: Ctx & { plan: Plan | PackageId }): Out {
   const pkg = packageOf(c.plan);
   // ΧΩΡΙΣ ΣΥΝΔΡΟΜΗ ΔΕΝ ΣΗΜΑΙΝΕΙ «ΣΤΑΜΑΤΗΣΕ». Από 25.09.2026 ο λογαριασμός
   // συνεχίζει στο δωρεάν πακέτο «Ιδιοκτήτης» (ένα ακίνητο, τα φορολογικά,
-  // σαρώσεις με μηνιαίο όριο, χωρίς Νόα) και δεν διαγράφεται.
+  // σαρώσεις με μηνιαίο όριο) και δεν διαγράφεται. Από 14.12.2026 με τη Νόα,
+  // FREE_NOA_QUESTIONS ερωτήσεις τον μήνα· ως τότε χωρίς αυτήν.
   const title = pkg ? `Το πακέτο σου είναι τώρα «${PACKAGE_NAME[pkg]}»` : 'Συνεχίζεις στο πακέτο «Ιδιοκτήτης», χωρίς συνδρομή';
   const body = eyebrow('Αλλαγή πακέτου') + h(title)
     + greeting(c.name)
     + p('Καταγράψαμε την αλλαγή. Τα δεδομένα σου μένουν στον λογαριασμό σου.')
-    + (pkg ? '' : p('Κρατάς ένα ακίνητο με όλα τα φορολογικά του: Ε2 για τον λογιστή, ΕΝΦΙΑ, ενοικιαστή και εισπράξεις. Η Νόα δεν περιλαμβάνεται χωρίς συνδρομή.'))
+    + (pkg ? '' : p(`Κρατάς ένα ακίνητο με όλα τα φορολογικά του: Ε2 για τον λογιστή, ΕΝΦΙΑ, ενοικιαστή και εισπράξεις. Χωρίς συνδρομή η Νόα απαντά σε ${FREE_NOA_QUESTIONS} ερωτήσεις τον μήνα.`))
     + p('Αν θέλεις να αλλάξεις ξανά πακέτο, η ενότητα Συνδρομή είναι στον Λογαριασμό.')
     + button('Άνοιξε τον Λογαριασμό', `${app(c)}/dashboard?tab=settings`)
     + note('Αν κάτι δεν πήγε όπως περίμενες, απάντησε σε αυτό το email και πες μας τι θα σε βοηθούσε.');

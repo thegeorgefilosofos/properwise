@@ -117,6 +117,32 @@ ok('null input δεν πετάει', (() => { try { const r = parseQuickAdd(null
   ok('χειμώνας 01:30 Αθήνα: σήμερα = 15.1', parseQuickAdd('Κάτι σήμερα', new Date(Date.UTC(2027, 0, 14, 23, 30))).date === '2027-01-15')
 }
 
+// ── Φάση 9: βασικές αγγλικές φράσεις, μόνο με `lang: 'en'` ───────────────────
+// Η ελληνική ανάλυση δεν αλλάζει: οι αγγλικές λέξεις δεν αναγνωρίζονται χωρίς τη γλώσσα.
+{
+  const e = (s: string): QuickAddResult => parseQuickAdd(s, NOW, 'en')
+  ok('en: tomorrow', e('Pay electricity tomorrow').date === '2026-07-11' && e('Pay electricity tomorrow').title === 'Pay electricity')
+  ok('en: today', e('Call plumber today').date === '2026-07-10')
+  ok('en: day after tomorrow', e('Meet accountant day after tomorrow').date === '2026-07-12' && e('Meet accountant day after tomorrow').title === 'Meet accountant')
+  ok('en: Friday → next Friday', e('Boiler service Friday 10am').date === '2026-07-17' && e('Boiler service Friday 10am').time === '10:00')
+  ok('en: on Tuesday', e('Clean AC on Tuesday').date === '2026-07-14' && e('Clean AC on Tuesday').title === 'Clean AC')
+  ok('en: short mon', e('Inspection mon').date === '2026-07-13')
+  ok('en: 25 March', e('Repairs 25 March').date === '2027-03-25')
+  ok('en: March 25', e('Repairs March 25').date === '2027-03-25')
+  ok('en: 1 aug', e('Rent 1 aug').date === '2026-08-01')
+  ok('en: 6pm', e('Viewing tomorrow 6pm').time === '18:00')
+  ok('en: 6 p.m.', e('Viewing tomorrow 6 p.m.').time === '18:00')
+  ok('en: 12am', e('X 12am').time === '00:00')
+  ok('en: at 6 → 18:00', e('Plumber tomorrow at 6').time === '18:00' && e('Plumber tomorrow at 6').title === 'Plumber')
+  ok('en: 17:30', e('Meeting 25/3 17:30').time === '17:30' && e('Meeting 25/3 17:30').date === '2027-03-25')
+  ok('en: κενό → Event', e('').title === 'Event')
+  // Τα ελληνικά δεν αλλάζουν, με ή χωρίς παράμετρο.
+  ok('el: «tomorrow» δεν είναι ημερομηνία', p('Pay tomorrow').date === null && p('Pay tomorrow').title === 'Pay tomorrow')
+  ok('el: «Friday» δεν είναι ημερομηνία', p('Service Friday').date === null)
+  ok('el: ίδιο με ρητό el', JSON.stringify(parseQuickAdd('Ραντεβού μάστορα 25/3 στις 6', NOW, 'el')) === JSON.stringify(p('Ραντεβού μάστορα 25/3 στις 6')))
+  ok('el: κενό → Γεγονός', p('').title === 'Γεγονός')
+}
+
 // ── report ───────────────────────────────────────────────────────────────────
 console.log(`\nquickAdd.ts — ${passed} passed, ${failed} failed (σύνολο ${passed + failed})`)
 if (failed) { console.log('FAILED:\n' + fails.map((f) => '  ✗ ' + f).join('\n')); process.exit(1) }

@@ -22,6 +22,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ClientStaysRow } from '@/lib/supabase/tables';
+import type { DbError } from '@/lib/supabase/writeResult';
 // ΤΟ `rows` ΠΑΙΡΝΕΙ ΨΕΥΔΩΝΥΜΟ: οι εγγραφές του αρχείου (`add`, `addBatched`)
 // έχουν ήδη παράμετρο με το όνομα `rows`.
 import { read, rows as readRows, type ReadResult } from './read';
@@ -141,6 +142,17 @@ export async function withClientName<T = Partial<ClientStaysRow>>(
   let q = active(db.from(TABLE).select(`${columns},clients(full_name)`).eq('property_id', String(propertyId)));
   if (userId) q = q.eq('user_id', userId);
   return readRows<T>(q.order('check_in', { ascending: false }));
+}
+
+/**
+ * Μία διαμονή, ΜΟΝΟ αν ανήκει στον χρήστη. Για την επιβεβαίωση ενέργειας της
+ * Νόας (app/api/noa/confirm): πρώτα ποιανού είναι, μετά η εγγραφή.
+ */
+export async function oneOfUser<T = Partial<ClientStaysRow>>(
+  db: Db, userId: string, id: string, columns: string,
+): Promise<{ row: T | null; error: DbError | null }> {
+  const { data, error } = await db.from(TABLE).select(columns).eq('id', id).eq('user_id', userId).maybeSingle();
+  return { row: (data as T | null) ?? null, error: error as DbError | null };
 }
 
 // ── ΕΓΓΡΑΦΗ ────────────────────────────────────────────────────────────────

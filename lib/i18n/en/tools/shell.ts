@@ -20,7 +20,7 @@ const firstOf = (y: number, m: number) => f.date(`${y}-${String(m).padStart(2, '
 
 export const TOOL_SHELL_EN = {
   eyebrow: 'Calculator',
-  lede: 'The calculation runs on your device, with your own figures and no sign-up.',
+  lede: 'The calculation runs on the device, with no sign-up required.',
   same: 'The same calculations as the PROPERWISE app. Indicative, not an official document.',
   law: (year: number) => `It applies Greek tax law for ${year}.`,
   sourcesLabel: 'Legal basis and sources',
@@ -30,8 +30,8 @@ export const TOOL_SHELL_EN = {
   faqTitle: 'What people ask before they calculate',
   faqOver: 'FAQ',
   privacy: {
-    q: 'Is my data stored?',
-    a: 'No. The calculation runs on your device and we keep no amount in an account or database. Amounts go into the page address only so that you can share it; you need neither an email nor an account.',
+    q: 'Is any data stored?',
+    a: 'No. The calculation runs on the device and no amount is kept in an account or database. Amounts go into the page address only so the page can be shared; it requires neither an email nor an account.',
   },
   byline: 'Text and examples: the Properwise team.',
 };
@@ -50,7 +50,7 @@ export const TOOL_SOURCES_EN = {
     + 'average rate on new mortgages and Euribor: European Central Bank, with Bank of Greece data',
   buy: `Transfer tax ${pct(TRANSFER_TAX_MAIN_RATE * 100)} and municipal surcharge ${pct(MUNICIPAL_SURCHARGE_RATE * 100)}, first-home exemption: `
     + `Law 5219/2025, Articles 24 to 27 and 40 to 44 · VAT on new builds ${pct(NEW_BUILD_VAT_RATE * 100)}: VAT Code (Government Gazette A 162/2024), Articles 24 and 26, `
-    + `suspended until ${f.date(regulated('new-build-vat-suspension').validTo)} (Article 70, Law 5246/2025)`,
+    + `suspended until ${f.date(regulated('new-build-vat-suspension').validTo)} (Article 70, as amended by Article 17 of Law 5355/2026, Government Gazette A 188/13.11.2026)`,
   power: 'Prices: providers’ tariffs, cross-checked with the comparison tool of the energy regulator RAAEY (energycost.gr) · '
     + `ETMEAR levy: Law 4001/2011 · VAT ${pct(ELECTRICITY_VAT_PCT)} on electricity: VAT Code (Law 2859/2000)`,
   adjust: `Cap of ${pct(COMMERCIAL_RENT_CAP_2026.pct)} on rent increases in existing commercial leases (Presidential Decree 34/1995), `

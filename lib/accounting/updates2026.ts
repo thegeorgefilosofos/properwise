@@ -8,7 +8,8 @@
 import type { Who } from './dossier'
 import { MYAADE, GOV_SHORT_TERM } from '@/lib/tax/aade';
 import { feWhole, fpRate, grDate, grDateOf } from '@/lib/core/format';
-import { COMMERCIAL_RENT_CAP_2026 as RENT_CAP } from '@/lib/documents/rentCap';
+import { COMMERCIAL_RENT_CAP_2026 as RENT_CAP, rentCapNewLease } from '@/lib/documents/rentCap';
+import { notYetPublished } from '@/lib/legal/nextYear';
 import { ATHENS_STR_FREEZE as ATHENS, THESS_STR_FREEZE as THESS } from '@/lib/market/greekMarket';
 import { DSTI_LIMIT } from '@/lib/loans/dstiLimit';
 import { SALE_LEASE_BACK_STATUS, SALE_LEASE_BACK_HREF } from './saleLeaseBack';
@@ -16,9 +17,10 @@ import { DEBT_INSTALMENTS, SERVICER_DOCS_DAYS, SERVICER_PROPOSAL_MONTHS, SERVICE
 import { FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT } from '@/lib/billing/greekTax';
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/billing/presumptive';
 import { STR_SPECS_TEXT, STR_SPECS_LAW, STR_SPECS_FEK, STR_SPECS_FROM } from './strSpecs';
-import { ANAK_NAME, ANAK_KYA, ANAK_KYA_AMEND, ANAK_KYA_AMEND2, ANAK_RATES_TEXT, ANAK_CAP_TEXT, ANAK_OTHER_TEXT, ANAK_SCOPE_TEXT, ANAK_OBLIGATION_TEXT, ANAK_STATUS_TEXT, ANAK_HREF } from './anakainisi2026';
+import { ANAK_NAME, ANAK_KYA, ANAK_KYA_AMEND, ANAK_KYA_AMEND2, ANAK_RATES_TEXT, ANAK_CAP_TEXT, ANAK_OTHER_TEXT, ANAK_SCOPE_TEXT, ANAK_OBLIGATION_TEXT, ANAK_STATUS_TEXT, ANAK_HREF, ANAK_CLOSED_ON } from './anakainisi2026';
+import { athensToday } from '@/lib/core/time';
 import {
-  RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_FROM, RENO_39B_TO, RENO_39B_LAW, RENO_39B_KYA,
+  RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_FROM, RENO_39B_TO, RENO_39B_LAW, RENO_39B_KYA_NOTE,
 } from './renovation39b';
 
 
@@ -35,8 +37,17 @@ const CAP_YEAR = Number(RENT_CAP.from.slice(0, 4))
 // Το παράθυρο της τριετούς απαλλαγής, όπως η εγγραφή `vacant-rental-exemption` του
 // μητρώου ισχύος, που δείχνει σε αυτό το αρχείο. Δεν διαβάζεται από το μητρώο, για να
 // μη φτάνει όλο στον browser· η δοκιμή updates2026.facts κρατά τα δύο ίδια.
-const VACANT = { validFrom: '2024-09-08', validTo: '2026-12-31' } as const
-const VACANT_WINDOW = `${grDate(VACANT.validFrom)}–${grDate(VACANT.validTo)}`
+// Το τέλος του παραθύρου: υποπερ. αα΄ της παρ. 91 του άρθρου 72 ΚΦΕ, όπως την
+// άλλαξε το άρθρο 13 παρ. 2 ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026), «31ης
+// Δεκεμβρίου 2026» → «31ης Δεκεμβρίου 2027». Από εδώ το παίρνει και η Νόα.
+const VACANT = { validFrom: '2024-09-08', validTo: '2027-12-31' } as const
+export const VACANT_WINDOW = `${grDate(VACANT.validFrom)}–${grDate(VACANT.validTo)}`
+// Οι όροι της ίδιας παρ. 91, όπως διαμορφώθηκε με το άρθρο 13 παρ. 2 ν. 5355/2026
+// (ΦΕΚ Α΄ 188/13.11.2026, σελ. 8905-8906): «τριάντα έξι (36) πρώτους μήνες»,
+// «έως εκατόν είκοσι (120) τετραγωνικά μέτρα (τ.μ.), προσαυξανόμενο κατά είκοσι
+// (20) τ.μ. για κάθε εξαρτώμενο τέκνο … άνω των δύο (2), του μισθωτή», μίσθωση
+// «διάρκειας τουλάχιστον τριών (3) ετών».
+export const VACANT_TERMS = { months: 36, maxSqm: 120, childSqm: 20, childrenBefore: 2, minLeaseYears: 3, vacantYears: 3 } as const
 const pct = (r: number) => fpRate(r * 100)
 
 // Οι δύο ζώνες αναστολής ΑΜΑ λήγουν όποτε λέει η σταθερά της καθεμιάς· η εγγραφή ισχύει ως την πιο αργή.
@@ -69,6 +80,14 @@ export interface RegulatoryUpdate {
   sourceLabel?: string
   sourceHref?: string
   severity: 'info' | 'action' | 'warning'
+  /**
+   * Η τελευταία ημέρα που ο κανόνας αφορά νέο κόσμο (ISO). Από την επόμενη
+   * φεύγει από τα «νέα», τις εκκρεμότητες και τη λίστα των επίκαιρων. Μένει
+   * μόνο ως ιστορικό με την ετικέτα του `pastLabel`. Μόνο από σταθερά.
+   */
+  closedOn?: string
+  /** «Έκλεισε» για πρόγραμμα που σταμάτησε να δέχεται αιτήσεις· αλλιώς «Έληξε». */
+  closedWord?: 'Έληξε' | 'Έκλεισε'
 }
 
 // Επίσημα deep links (επαληθευμένα, ανοίγουν σε νέα καρτέλα).
@@ -94,16 +113,17 @@ export const REGULATORY_UPDATES_2026: RegulatoryUpdate[] = [
     id: 'commercial-rent-cap-3pct',
     area: 'rental_income', audiences: ['long_term', 'buyer', 'business'],
     title: `Πλαφόν ${fpRate(RENT_CAP.pct)} στις εμπορικές/επαγγελματικές μισθώσεις (${CAP_YEAR})`,
-    summary: `Στις υφιστάμενες εμπορικές-επαγγελματικές μισθώσεις (ΠΔ 34/1995), από ${CAP_FROM} έως ${CAP_TO} η αναπροσαρμογή του μισθώματος δεν επιτρέπεται να ξεπεράσει το ${fpRate(RENT_CAP.pct)} επί του μισθώματος του ${CAP_YEAR - 1}, ακόμη κι αν οι αγοραίες τιμές ανέβηκαν περισσότερο. Το όριο ΔΕΝ ισχύει στην κατοικία, ούτε σε νέες μισθώσεις που υπογράφεις μέσα στο ${CAP_YEAR} (εκεί το μίσθωμα διαμορφώνεται ελεύθερα). Εξαιρούνται εκμισθωτές που είναι ΑΕΕΑΠ, εταιρείες που ανήκουν κατά πλειοψηφία σε Οργανισμούς Εναλλακτικών Επενδύσεων (ΟΕΕ), επιχειρήσεις εμπορικού κέντρου επιφάνειας τουλάχιστον 15.000 τ.μ. και εταιρείες που ανήκουν κατά 100% στο Δημόσιο.`,
+    summary: `Στις υφιστάμενες εμπορικές-επαγγελματικές μισθώσεις (ΠΔ 34/1995), από ${CAP_FROM} έως ${CAP_TO} η αναπροσαρμογή του μισθώματος δεν επιτρέπεται να ξεπεράσει το ${fpRate(RENT_CAP.pct)} επί του μισθώματος του ${CAP_YEAR - 1}, ακόμη κι αν οι αγοραίες τιμές ανέβηκαν περισσότερο. Το όριο δεν ισχύει στην κατοικία. ${rentCapNewLease(CAP_YEAR)} Εξαιρούνται εκμισθωτές που είναι ΑΕΕΑΠ, εταιρείες που ανήκουν κατά πλειοψηφία σε Οργανισμούς Εναλλακτικών Επενδύσεων (ΟΕΕ), επιχειρήσεις εμπορικού κέντρου επιφάνειας τουλάχιστον 15.000 τ.μ. και εταιρείες που ανήκουν κατά 100% στο Δημόσιο. ${notYetPublished(CAP_YEAR + 1)}`,
     effective: `${CAP_FROM}–${CAP_TO}`, legalBasis: 'άρθρο 59 ν. 5255/2025 · άρθρο 96 ν. 5007/2022',
     sourceLabel: 'Μισθώσεις ακινήτων (ΑΑΔΕ)', sourceHref: SRC.aadeRentals, severity: 'warning',
+    closedOn: RENT_CAP.to,
   },
   {
     id: 'longterm-exemption-conditions',
     area: 'rental_income', audiences: ['long_term', 'short_term'],
     title: '3ετής απαλλαγή ενοικίου: προϋποθέσεις',
-    summary: `Η απαλλαγή φόρου εισοδήματος έως 3 έτη (για κατοικίες που από κλειστές/βραχυχρόνιες περνούν σε μακροχρόνια) έχει προϋποθέσεις: ακίνητο έως 120 τ.μ. (+20 τ.μ. ανά εξαρτώμενο τέκνο), σύναψη μίσθωσης στο παράθυρο ${VACANT_WINDOW} και το ακίνητο να ήταν κενό ή σε βραχυχρόνια την προηγούμενη τριετία. Αν εκκενωθεί νωρίς, ο φόρος επιστρέφεται.`,
-    effective: yearSpan(VACANT.validFrom, VACANT.validTo), legalBasis: 'κίνητρο στέγασης (ΚΦΕ)',
+    summary: `Το ενοίκιο δεν φορολογείται για τους ${VACANT_TERMS.months} πρώτους μήνες μετά τον μήνα σύναψης της μίσθωσης, εφόσον: η κατοικία είναι έως ${VACANT_TERMS.maxSqm} τ.μ., με προσαύξηση ${VACANT_TERMS.childSqm} τ.μ. για κάθε εξαρτώμενο τέκνο του μισθωτή πέρα από το ${VACANT_TERMS.childrenBefore}ο· η μίσθωση διαρκεί τουλάχιστον ${VACANT_TERMS.minLeaseYears} έτη και συνάπτεται στο παράθυρο ${VACANT_WINDOW}· η κατοικία δηλωνόταν κενή τα ${VACANT_TERMS.vacantYears} προηγούμενα φορολογικά έτη ή διατέθηκε αποκλειστικά για βραχυχρόνια μίσθωση το αμέσως προηγούμενο φορολογικό έτος. Αν κενωθεί μέσα στην τριετία, η απαλλαγή παύει από το φορολογικό έτος που κενώνεται· αν διατεθεί για βραχυχρόνια μίσθωση, παύει από το πρώτο έτος της μίσθωσης. Ο νόμος δεν προβλέπει αναδρομική ανάκτηση για τα προηγούμενα έτη σε αυτές τις περιπτώσεις.`,
+    effective: yearSpan(VACANT.validFrom, VACANT.validTo), legalBasis: 'παρ. 91 άρθρου 72 ΚΦΕ · ν. 5355/2026 (ΦΕΚ Α΄ 188/13.11.2026) άρθρο 13 παρ. 2',
     sourceLabel: 'Μισθώσεις ακινήτων (ΑΑΔΕ)', sourceHref: SRC.aadeRentals, severity: 'info',
   },
   {
@@ -117,10 +137,12 @@ export const REGULATORY_UPDATES_2026: RegulatoryUpdate[] = [
     // προστέθηκε με το άρθρο 5 παρ. 2 ν. 5313/2026 (ΦΕΚ Α΄ 102/25.06.2026), για
     // την Α΄ Δημοτική Κοινότητα από 01/07/2026 έως 31/12/2026.
     title: 'Βραχυχρόνια: «κόκκινες ζώνες» ΑΜΑ και μη μεταβίβαση',
-    summary: `Νέες εγγραφές στο Μητρώο Ακινήτων Βραχυχρόνιας Διαμονής αναστέλλονται στο κέντρο της Αθήνας (1ο, 2ο και 3ο Δημοτικό Διαμέρισμα) έως ${grDate(ATHENS.to)} και στην ${THESS.area} από ${grDate(THESS.from)} έως ${grDate(THESS.to)}. Ο Αριθμός Μητρώου Ακινήτου (ΑΜΑ) δεν μεταβιβάζεται: σε πώληση ή δωρεά το ακίνητο διαγράφεται από το Μητρώο και ο νέος ιδιοκτήτης δεν δικαιούται νέα εγγραφή στις ζώνες της αναστολής· η κληρονομική διαδοχή δεν εμπίπτει σε αυτή τη διαγραφή. Έλεγξε τη ζώνη πριν επενδύσεις.`,
-    // Η ημερομηνία αφορά ΜΟΝΟ την αναστολή νέων ΑΜΑ· η μη μεταβίβαση δεν λήγει μαζί της.
+    summary: `Νέες εγγραφές στο Μητρώο Ακινήτων Βραχυχρόνιας Διαμονής αναστέλλονται στο κέντρο της Αθήνας (1ο, 2ο και 3ο Δημοτικό Διαμέρισμα) έως ${grDate(ATHENS.to)} και στην ${THESS.area} από ${grDate(THESS.from)} έως ${grDate(THESS.to)}. Στις ζώνες της αναστολής, ακίνητο που πωλείται ή δωρίζεται (μεταβίβαση εν ζωή) διαγράφεται από το Μητρώο και δεν ξαναγράφεται όσο διαρκεί ο περιορισμός (παρ. 2Γ άρθρου 111 ν. 4446/2016)· η κληρονομική διαδοχή δεν εμπίπτει σε αυτή τη διαγραφή. ${notYetPublished(Number(STR_FREEZE_TO.slice(0, 4)) + 1)} Έλεγξε τη ζώνη πριν επενδύσεις.`,
+    // Η ημερομηνία αφορά την αναστολή νέων ΑΜΑ. Η διαγραφή μετά από μεταβίβαση εν ζωή (παρ. 2Γ,
+    // άρθρο 5 παρ. 2 ν. 5313/2026, ΦΕΚ Α΄ 102/25.06.2026, σελ. 4414) ισχύει μόνο στις ζώνες
+    // και «για το χρονικό διάστημα που ισχύει κατά περίπτωση ο περιορισμός».
     // Διαβάζεται μετά από «ισχύς» (ShortVsLongCalculator) και «Ισχύς:» (εκκρεμότητες, εργαλεία).
-    effective: `έως ${grDate(STR_FREEZE_TO)} για την αναστολή νέων ΑΜΑ`, legalBasis: 'ν. 5162/2024 και ν. 5313/2026 (άρθρο 111 παρ. 2Α και 2Β ν. 4446/2016)',
+    effective: `έως ${grDate(STR_FREEZE_TO)} για την αναστολή νέων ΑΜΑ`, legalBasis: 'ν. 5162/2024 και ν. 5313/2026 (άρθρο 111 παρ. 2Α, 2Β και 2Γ ν. 4446/2016)',
     sourceLabel: 'Βραχυχρόνια μίσθωση (gov.gr)', sourceHref: SRC.shortTerm, severity: 'warning',
   },
   {
@@ -144,8 +166,8 @@ export const REGULATORY_UPDATES_2026: RegulatoryUpdate[] = [
     // Το παράθυρο έως 31.12.2026 το δίνει η ΚΥΑ Α.1153/2025 (ΦΕΚ Β΄ 5933/
     // 05.11.2025). Τα ποσά έρχονται από το lib/accounting/renovation39b.ts.
     title: `Έκπτωση φόρου ανακαίνισης: έως ${feWhole(RENO_39B_CAP)} σε ${RENO_39B_YEARS} έτη`,
-    summary: `Το ${RENO_39B_LAW}, μειώνει τον φόρο κατά ποσό ίσο με την επιλέξιμη δαπάνη ενεργειακής, λειτουργικής ή αισθητικής αναβάθμισης κτιρίου, έως ${feWhole(RENO_39B_CAP)} συνολικά για όλα τα έτη. Η μείωση μοιράζεται ισόποσα σε ${RENO_39B_YEARS} έτη, δηλαδή το πολύ ${feWhole(RENO_39B_PER_YEAR)} τον χρόνο· σε κανένα έτος δεν ξεπερνά τον φόρο του. Ισχύει για δαπάνες από ${RENO_39B_FROM} έως ${RENO_39B_TO}, με την ${RENO_39B_KYA}. Απαιτείται ηλεκτρονική πληρωμή, παραστατικά στο ΑΦΜ του ιδιοκτήτη και πάροχος με φορολογική κατοικία ή μόνιμη εγκατάσταση στην Ελλάδα. Τα υλικά μετρούν έως το 1/3 της αξίας των υπηρεσιών και η ίδια δαπάνη δεν εκπίπτει και ως επιχειρηματική.`,
-    effective: `${RENO_39B_FROM} έως ${RENO_39B_TO}`, legalBasis: 'άρθρο 39Β ν. 4172/2013 (ν. 5073/2023) · ΚΥΑ Α.1153/2025',
+    summary: `Το ${RENO_39B_LAW}, μειώνει τον φόρο κατά ποσό ίσο με την επιλέξιμη δαπάνη ενεργειακής, λειτουργικής ή αισθητικής αναβάθμισης κτιρίου, έως ${feWhole(RENO_39B_CAP)} συνολικά για όλα τα έτη. Η μείωση μοιράζεται ισόποσα σε ${RENO_39B_YEARS} έτη, δηλαδή το πολύ ${feWhole(RENO_39B_PER_YEAR)} τον χρόνο· σε κανένα έτος δεν ξεπερνά τον φόρο του. Ισχύει για δαπάνες από ${RENO_39B_FROM} έως ${RENO_39B_TO}. ${RENO_39B_KYA_NOTE} Απαιτείται ηλεκτρονική πληρωμή, παραστατικά στο ΑΦΜ του ιδιοκτήτη και πάροχος με φορολογική κατοικία ή μόνιμη εγκατάσταση στην Ελλάδα. Τα υλικά μετρούν έως το 1/3 της αξίας των υπηρεσιών και η ίδια δαπάνη δεν εκπίπτει και ως επιχειρηματική.`,
+    effective: `${RENO_39B_FROM} έως ${RENO_39B_TO}`, legalBasis: 'άρθρο 39Β ν. 4172/2013 (ν. 5073/2023) · άρθρο 18 ν. 5355/2026 · ΚΥΑ Α.1153/2025',
     sourceLabel: 'Μισθώσεις ακινήτων (ΑΑΔΕ)', sourceHref: SRC.aadeRentals, severity: 'info',
   },
   {
@@ -156,6 +178,9 @@ export const REGULATORY_UPDATES_2026: RegulatoryUpdate[] = [
     summary: `Επιχορήγηση ανακαίνισης ${ANAK_RATES_TEXT}. Η επιχορήγηση φτάνει ${ANAK_CAP_TEXT}, ${ANAK_OTHER_TEXT}. Καλύπτει ${ANAK_SCOPE_TEXT}. ${ANAK_OBLIGATION_TEXT}. ${ANAK_STATUS_TEXT}.`,
     effective: '2026', legalBasis: `${ANAK_KYA} · ${ANAK_KYA_AMEND} · ${ANAK_KYA_AMEND2}`,
     sourceLabel: 'Ανακαίνιση Κατοικίας (stegasi.gov.gr)', sourceHref: SRC.anakainizo, severity: 'info',
+    // Η βεβαίωση επιλεξιμότητας έκλεισε 30/09/2026: για νέο κόσμο δεν είναι πια
+    // επικαιρότητα. Όποιος έχει βεβαίωση το βρίσκει στο ιστορικό της κάρτας.
+    closedOn: ANAK_CLOSED_ON, closedWord: 'Έκλεισε',
   },
   {
     id: 'dsti-ltv-limits',
@@ -168,7 +193,8 @@ export const REGULATORY_UPDATES_2026: RegulatoryUpdate[] = [
   {
     id: 'servicers-5072',
     area: 'servicers_funds', audiences: ['borrower', 'all'],
-    title: 'Servicers/funds: νέο πλαίσιο ν. 5072/2023',
+    // «νέο πλαίσιο» για νόμο του 2023, στη λίστα του 2026 (έλεγχος 06/12/2026).
+    title: 'Servicers και funds: το πλαίσιο του ν. 5072/2023',
     summary: 'Ο ν. 5072/2023 (ενσωμάτωση Οδηγίας ΕΕ 2021/2167) καθιέρωσε νέο πλαίσιο «διαχειριστών & αγοραστών πιστώσεων» με ενισχυμένη προστασία δανειοληπτών: υποχρεώσεις διαφάνειας/ενημέρωσης, Κώδικας Δεοντολογίας, δικαίωμα καταγγελίας στην ΤτΕ και προθεσμίες πριν τον πλειστηριασμό. Αν οφειλή σου πέρασε σε servicer, μπορείς συχνά να διαπραγματευτείς ρύθμιση και να ζητήσεις απόδειξη νομιμοποίησης της αλυσίδας μεταβίβασης.',
     effective: '2023+ (ισχύον 2026)', legalBasis: 'ν. 5072/2023 (αντικατέστησε τον ν. 4354/2015)',
     severity: 'info',
@@ -191,13 +217,14 @@ export const REGULATORY_UPDATES_2026: RegulatoryUpdate[] = [
     // ΤΟ ΚΕΙΜΕΝΟ ΛΕΕΙ ΜΟΝΟ Ο,ΤΙ ΛΕΕΙ Η ΠΗΓΗ (έλεγχος 10/11/2026). Έγραφε «Έναρξη
     // λειτουργίας φθινόπωρο 2026» σαν γεγονός, με «~12 έτη» και «~15.000
     // νοικοκυριά» που δεν βρέθηκαν σε επίσημο κείμενο. Η ανακοίνωση του ΥΠΕΘΟΟ
-    // (Ιούνιος 2026, προσωρινός ανάδοχος) λέει έναρξη το φθινόπωρο του 2026, χωρίς
-    // ημερομηνία: αυτό λέμε, μαζί με την πηγή, χωρίς να λέμε αν ξεκίνησε. Η ίδια
-    // πρόταση (SALE_LEASE_BACK_STATUS) πάει στον οδηγό οφειλών και στη Νόα.
+    // για τον οριστικό ανάδοχο (έλεγχος 07/12/2026) εκτιμά λειτουργία τους πρώτους
+    // μήνες του 2027, μετά από Ελεγκτικό Συνέδριο και κύρωση από τη Βουλή, χωρίς
+    // ημερομηνία: αυτό λέμε, μαζί με την πηγή. Η ίδια πρόταση
+    // (SALE_LEASE_BACK_STATUS) πάει στον οδηγό οφειλών και στη Νόα.
     title: 'Φορέας Απόκτησης και Επαναμίσθωσης (sale & lease-back)',
     summary: `Για ευάλωτους οφειλέτες που κινδυνεύουν να χάσουν την κύρια κατοικία: ο Φορέας αποκτά το ακίνητο και το επαναμισθώνει στον οφειλέτη, με δικαίωμα επαναγοράς. ${SALE_LEASE_BACK_STATUS} Αφορά νομικά και κοινωνικά θέματα, παρέπεμψε σε δικηγόρο.`,
-    effective: 'φθινόπωρο 2026, κατά την ανακοίνωση του ΥΠΕΘΟΟ (Ιούνιος 2026)', legalBasis: 'πλαίσιο προστασίας ευάλωτων οφειλετών (ΥΠΕΘΟΟ)',
-    sourceLabel: 'ΥΠΕΘΟΟ: προσωρινός ανάδοχος του Φορέα', sourceHref: SALE_LEASE_BACK_HREF,
+    effective: 'αναμένεται τους πρώτους μήνες του 2027, κατά το ΥΠΕΘΟΟ, χωρίς επίσημη ημερομηνία', legalBasis: 'πλαίσιο προστασίας ευάλωτων οφειλετών (ΥΠΕΘΟΟ)',
+    sourceLabel: 'ΥΠΕΘΟΟ: οριστικός ανάδοχος του Φορέα', sourceHref: SALE_LEASE_BACK_HREF,
     severity: 'info',
   },
   {
@@ -227,9 +254,32 @@ export const REGULATORY_UPDATES_2026: RegulatoryUpdate[] = [
   },
 ]
 
+// ═══ ΟΣΑ ΕΛΗΞΑΝ ΔΕΝ ΕΙΝΑΙ ΕΠΙΚΑΙΡΟΤΗΤΑ (06/12/2026) ═══════════════════════
+// Το «Ανακαινίζω 2026» έκλεισε 30/09/2026 και δύο μήνες μετά φαινόταν ακόμη
+// στα «N νέα» της αρχικής και στους «επίκαιρους κανόνες» της Λογιστικής. Η
+// λήξη ζει στην εγγραφή (`closedOn`) και το φίλτρο βγαίνει από το ημερολόγιο.
+// Δοκιμή: updates2026.expiry.test.ts.
+
+/** Έληξε ο κανόνας; Η ίδια η ημέρα του `closedOn` μετρά ακόμη. */
+export function isPastUpdate(u: RegulatoryUpdate, today: string = athensToday()): boolean {
+  return !!u.closedOn && u.closedOn < today
+}
+/** Οι κανόνες που ισχύουν ακόμη για νέο κόσμο. */
+export function liveUpdates(today: string = athensToday()): RegulatoryUpdate[] {
+  return REGULATORY_UPDATES_2026.filter(u => !isPastUpdate(u, today))
+}
+/** Όσα έληξαν: μόνο ως ιστορικό, ποτέ ως «νέο» ή εκκρεμότητα. */
+export function pastUpdates(today: string = athensToday()): RegulatoryUpdate[] {
+  return REGULATORY_UPDATES_2026.filter(u => isPastUpdate(u, today))
+}
+/** «Έληξε 31/12/2026», «Έκλεισε 30/09/2026». Κενό για κανόνα χωρίς λήξη. */
+export function pastLabel(u: RegulatoryUpdate): string {
+  return u.closedOn ? `${u.closedWord ?? 'Έληξε'} ${grDate(u.closedOn)}` : ''
+}
+
 /** Οι επίκαιροι κανόνες που έχουν νόημα για ένα συγκεκριμένο προφίλ χρήστη. */
-export function updatesForAudience(audience: UpdateAudience): RegulatoryUpdate[] {
-  return REGULATORY_UPDATES_2026.filter(u => u.audiences.includes(audience) || u.audiences.includes('all'))
+export function updatesForAudience(audience: UpdateAudience, today: string = athensToday()): RegulatoryUpdate[] {
+  return liveUpdates(today).filter(u => u.audiences.includes(audience) || u.audiences.includes('all'))
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -302,8 +352,8 @@ export interface ActionableUpdate {
  * ακινήτου να μη βλέπει υποχρεώσεις βραχυχρόνιας, (β) η ύπαρξη καταγραμμένης
  * ενέργειας, ώστε καμία ενημέρωση να μη γίνεται εκκρεμότητα «επειδή υπάρχει».
  */
-export function actionableUpdatesFor(audience: UpdateAudience): ActionableUpdate[] {
-  return updatesForAudience(audience)
+export function actionableUpdatesFor(audience: UpdateAudience, today: string = athensToday()): ActionableUpdate[] {
+  return updatesForAudience(audience, today)
     .filter(u => (u.severity === 'action' || u.severity === 'warning') && !!UPDATE_ACTIONS[u.id])
     .map(u => ({ update: u, action: UPDATE_ACTIONS[u.id] }))
 }

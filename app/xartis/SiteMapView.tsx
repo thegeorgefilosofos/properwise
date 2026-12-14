@@ -18,7 +18,6 @@ import { breadcrumbJsonLd, HOME_CRUMB_EN } from '@/lib/seo/breadcrumbs';
 import { ORG_REF, organizationNode } from '@/lib/seo/organization';
 import type { Locale } from '@/lib/i18n/locale';
 import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../PublicChrome';
-import { BackLink } from '../BackLink';
 import { LocaleLink } from '../LangSwitcher';
 import { siteCatalog, catalogCounts, XARTIS_PATH, type MapEntry, type MapGroup } from '../siteCatalog';
 
@@ -48,7 +47,7 @@ const COPY = {
       llms: 'Το PROPERWISE σε μία σελίδα για τα εργαλεία τεχνητής νοημοσύνης.',
       feed: 'Η ροή RSS των οδηγών, με την ημερομηνία ενημέρωσης του καθενός.',
       humans: 'Η ομάδα και τα εργαλεία πίσω από τον ιστότοπο.',
-      security: 'Πού αναφέρεις ευπάθεια ασφαλείας (RFC 9116).',
+      security: 'Η αναφορά ευπάθειας ασφαλείας (RFC 9116).',
     },
   },
   en: {
@@ -103,7 +102,7 @@ export function siteMapMeta(locale: Locale): { title: string; description: strin
 
 /** Η επικεφαλίδα της σελίδας· το `<h1>` το γράφει η ίδια η σελίδα. */
 export const siteMapH1 = (locale: Locale): string => COPY[locale].h1;
-export const H1_STYLE = { fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: T.weight.bold, letterSpacing: '-0.035em', lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' } as const;
+export const H1_STYLE = { fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em', lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' } as const;
 
 function Row({ e, locale, self }: { e: MapEntry; locale: Locale; self: string }) {
   const c = COPY[locale];
@@ -203,8 +202,6 @@ export function SiteMapView({ locale, heading }: { locale: Locale; heading: Reac
       <JsonLd data={jsonLd} />
       <PublicHeader locale={locale} />
       <main data-nohy="" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
-        <BackLink locale={locale} />
-        <div className="lp-eyebrow">{c.eyebrow}</div>
         {heading}
         <p style={{ fontSize: 16, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0, maxWidth: 720, textWrap: 'pretty' }}>
           {c.lede(total, sections.length)}

@@ -145,18 +145,6 @@ export function closedTaxRefs(
 // ── ΟΙ ΘΕΣΜΙΚΕΣ ΠΡΟΘΕΣΜΙΕΣ ─────────────────────────────────────────────────
 
 /**
- * Όλες οι θεσμικές προθεσμίες από σήμερα ως το τέλος του ορίζοντα, χωρίς τις
- * κλειστές. Ό,τι γράφει το Ημερολόγιο και ό,τι δείχνει η υποδοχή.
- */
-export function upcomingTaxObligations(
-  today: string, profile: PropertyTaxProfile, closed: ReadonlySet<string> = new Set(),
-): TaxObligation[] {
-  const t = day(today);
-  return taxObligationsHorizon(t, profile)
-    .filter(o => o.date >= t && !closed.has(taxEventSource(o.id)));
-}
-
-/**
  * Μία γραμμή ανά ΕΙΔΟΣ θεσμικής προθεσμίας: η επόμενη ανοιχτή. Περασμένη μένει
  * μόνο όταν το είδος δεν έχει επόμενη, για `DEADLINE_LOOKBACK_DAYS` ημέρες.
  *

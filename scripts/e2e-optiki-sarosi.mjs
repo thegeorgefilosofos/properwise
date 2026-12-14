@@ -921,7 +921,7 @@ await Promise.all(Array.from({ length: lanes }, async () => {
     const job = jobs[i]
     const touch = job.width <= 768
     const ctx = await browser.newContext({ viewport: { width: job.width, height: job.width < 700 ? 800 : 1000 }, hasTouch: touch, isMobile: touch && job.width < 700, locale: 'el-GR', colorScheme: job.theme === 'light' ? 'light' : 'dark', reducedMotion: 'reduce' })
-    await ctx.addInitScript((m) => { try { localStorage.setItem('pos_mode', m) } catch { /* κλειστή αποθήκη */ } }, job.theme)
+    await ctx.addInitScript((m) => { try { localStorage.setItem('pos_mode', m); localStorage.setItem('pos_mode_set', '1') } catch { /* κλειστή αποθήκη */ } }, job.theme)
     await ctx.addInitScript(SEED_CONSENT)
     // Και τοπικά, όχι μόνο απέναντι στην παραγωγή: η βάση της καστάνιας
     // μετριέται τοπικά και πρέπει να έχει δει την ΙΔΙΑ σελίδα με την εβδομαδιαία.

@@ -58,11 +58,20 @@ export const TESTER_SAY = {
  * (5xx) όμως δεν είναι «λάθος κωδικός»: ο χρήστης που διαβάζει
  * «δεν αναγνωρίζεται» για βλάβη θα καεί ξαναγράφοντας τον σωστό κωδικό.
  */
-export function testerErrorMessage(status: number, body: ErrorBody | null | undefined): string {
-  if (status === 429) return serverReason(body) || TESTER_SAY.tooMany;
-  if (status >= 500) return TESTER_SAY.server;
-  if (status === 403 && text(body?.error) === MFA_REQUIRED) return serverReason(body);
-  if (status === 403 && text(body?.error) === ORIGIN_DENIED) return TESTER_SAY.origin;
-  if (status === 401) return serverReason(body) || TESTER_SAY.wrong;
-  return TESTER_SAY.wrong;
+/** Οι ίδιες φράσεις σε άλλη γλώσσα (τα αγγλικά τα δίνει το lib/legal/billingWords.ts). */
+export type TesterSay = { wrong: string; tooMany: string; server: string; origin: string; mfa?: string };
+
+/**
+ * Με `say` άλλης γλώσσας ο λόγος του διακομιστή (ελληνικός) δεν περνά: λέγεται
+ * η φράση της γλώσσας της οθόνης. Χωρίς `say`, ίδια συμπεριφορά με πριν.
+ */
+export function testerErrorMessage(status: number, body: ErrorBody | null | undefined, say: TesterSay = TESTER_SAY): string {
+  const own = say === TESTER_SAY;
+  const reason = own ? serverReason(body) : '';
+  if (status === 429) return reason || say.tooMany;
+  if (status >= 500) return say.server;
+  if (status === 403 && text(body?.error) === MFA_REQUIRED) return own ? serverReason(body) : say.mfa ?? say.origin;
+  if (status === 403 && text(body?.error) === ORIGIN_DENIED) return say.origin;
+  if (status === 401) return reason || say.wrong;
+  return say.wrong;
 }

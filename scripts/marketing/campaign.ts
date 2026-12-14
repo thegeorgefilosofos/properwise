@@ -190,7 +190,7 @@ function noa(s: Size): string {
   const title = `Γνώρισε ${ASSISTANT_ACC}.`;
   const sub = 'Ρωτάς για το ακίνητό σου στα ελληνικά. Απαντά με τα δικά σου νούμερα.';
   // Τρία στοιχεία που δεν σπάνε στη μέση· το «τον μήνα» το λέει ήδη η τιμή από πάνω.
-  const terms = [`${AI.perMonth} ερωτήσεις`, 'σάρωση χωρίς όριο', `δοκιμή ${TRIAL_DAYS} ημερών`]
+  const terms = [`${AI.perMonth} ερωτήσεις`, `${SCAN_LIMITS.solo} σαρώσεις`, `δοκιμή ${TRIAL_DAYS} ημερών`]
     .map(t => `<span style="white-space:nowrap">${esc(t)}</span>`).join(' · ');
   const cta = ctaPill(`Δοκίμασε ${ASSISTANT_ACC}`);
   const wide = s.key === 'wide', story = s.key === 'story', square = s.key === 'square';

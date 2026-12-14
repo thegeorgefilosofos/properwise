@@ -41,16 +41,31 @@ type SupaClient = ReturnType<typeof createClient>;
 export const PRODUCT_EVENTS = {
   /** Πάτησε το κουμπί εγγραφής. Η κορυφή του χωνιού μέσα στην εφαρμογή. */
   signed_up: 'signed_up',
+  /**
+   * Η ΠΡΩΤΗ ΕΙΣΟΔΟΣ ΣΕ ΤΡΕΙΣ ΟΘΟΝΕΣ (E9Onboard.tsx, 10/12/2026). Ο λογαριασμός
+   * είναι το `signed_up`· από εκεί: φάνηκε η πρώτη οθόνη, διαβάστηκε το Ε9
+   * (φορτίο: πόσα ακίνητα), φάνηκε η πρώτη ματιά (`firstValueProps`: πόσα
+   * δευτερόλεπτα από την πρώτη οθόνη, πόσα ακίνητα, από Ε9 ή διεύθυνση).
+   */
+  onboarding_started: 'onboarding_started',
+  e9_parsed: 'e9_parsed',
   /** Άνοιξε ο οδηγός νέου ακινήτου· `from` από πού (`WIZARD_FROM`). */
   wizard_opened: 'wizard_opened',
   /** Έκλεισε ο οδηγός χωρίς αποθήκευση· `step` το βήμα (1 έως 4· ως τις 20/10/2026 ήταν πέντε, με τις «Επαφές» στο 4). */
   wizard_closed: 'wizard_closed',
   /** Άνοιξε η σάρωση εγγράφου. */
   scan_opened: 'scan_opened',
-  /** Δημιουργήθηκε το πρώτο ακίνητο. Εδώ αρχίζει η αξία. */
+  /**
+   * Δημιουργήθηκε το πρώτο ακίνητο. Εδώ αρχίζει η αξία. Ο οδηγός το στέλνει
+   * κάθε φορά που τα ακίνητα γίνονται ένα (και μετά από διαγραφή), οπότε ένας
+   * λογαριασμός μπορεί να έχει πολλές γραμμές. Τα χωνιά ρωτούν «υπάρχει» και
+   * μετρούν λογαριασμούς: το σκαλί μετρά μία φορά ανά λογαριασμό (20261214120000).
+   */
   property_added: 'property_added',
   /** Δεύτερο ακίνητο. Το πιο δυνατό σημάδι ότι κάποιος έμεινε. */
   second_property_added: 'second_property_added',
+  /** Είδε την πρώτη ματιά: ΕΝΦΙΑ, προθεσμία, πρώτα βήματα. Ο χρόνος ως την αξία. */
+  first_value_seen: 'first_value_seen',
   /** Πρώτη δαπάνη, με το χέρι ή από σάρωση. */
   expense_added: 'expense_added',
   /** Πρώτο ενοίκιο καταχωρημένο. */
@@ -84,6 +99,15 @@ export const PRODUCT_EVENTS = {
    * (lib/accounting/exportFormats.ts). Φορτίο: `exportSentProps`.
    */
   export_sent: 'export_sent',
+  /**
+   * Κατέβασε το προσυμπληρωμένο Ε2 (app/api/e2/export). Το γράφει ο
+   * διακομιστής, μόνο όταν φτιάχτηκε αρχείο. ΜΙΑ φορά ανά λογαριασμό, όπως το
+   * `signed_up`: το φυλά μοναδικό ευρετήριο της βάσης
+   * και το `on conflict do nothing` της `log_event`, όχι ο περιηγητής (άλλη
+   * συσκευή, καθαρισμένη αποθήκευση). Είναι το σκαλί «πρώτη εξαγωγή Ε2» του χωνιού της
+   * αξίας (metrics_value_funnel, 20261214120000). Φορτίο: `e2ExportedProps`.
+   */
+  e2_exported: 'e2_exported',
   /** Ξεκίνησε δοκιμή. */
   trial_started: 'trial_started',
   /** Πλήρωσε. Το μόνο γεγονός που μετρά στο τέλος. */
@@ -108,6 +132,22 @@ export type OnboardingStep =
   | { event: typeof PRODUCT_EVENTS.wizard_opened; from: WizardFrom }
   | { event: typeof PRODUCT_EVENTS.wizard_closed; step: number }
   | { event: typeof PRODUCT_EVENTS.scan_opened };
+
+/** Από πού ήρθε η πρώτη ματιά: από το Ε9 ή από μία διεύθυνση. */
+export const FIRST_VALUE_PATHS = ['e9', 'address'] as const;
+
+/**
+ * Το φορτίο του `first_value_seen`: ΜΟΝΟ ακέραια δευτερόλεπτα (0 ως 3.600, αλλιώς
+ * 0), πόσα ακίνητα και μία λέξη του `FIRST_VALUE_PATHS`. Κανένα ποσό.
+ */
+export function firstValueProps(p: { seconds: number; properties: number; path: typeof FIRST_VALUE_PATHS[number] }): EventProps {
+  const s = Math.round(Number(p.seconds));
+  return {
+    seconds: Number.isFinite(s) && s >= 0 && s <= 3600 ? s : 0,
+    properties: ordinal(p.properties),
+    path: (FIRST_VALUE_PATHS as readonly string[]).includes(p.path) ? p.path : 'e9',
+  };
+}
 
 /** Οι καταστάσεις της κάρτας των 12 μηνών: χωρίς τίποτα ή με γραμμές. */
 export const FORECAST_STATES = ['empty', 'filled'] as const;
@@ -175,6 +215,11 @@ export function exportSentProps(p: { format: string; byAccountant: boolean; read
     by_accountant: p.byAccountant === true,
     ready: p.ready === true,
   };
+}
+
+/** Το φορτίο του `e2_exported`: μόνο πόσα ακίνητα είχε το αρχείο. Καμία χρονιά, κανένα ποσό. */
+export function e2ExportedProps(p: { properties: number }): EventProps {
+  return { properties: ordinal(p.properties) };
 }
 
 /** Καταγράφει ένα σκαλί της υποδοχής. Όπως η `track`: δεν πετάει, καλείται με `void`. */

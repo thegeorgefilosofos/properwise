@@ -37,6 +37,8 @@ import { DPA_HREF } from '@/lib/legal/dpa';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { NAV_LABELS } from '@/lib/nav/labels';
 import { readFileSync } from 'node:fs';
+import { bracketsSentence } from '@/lib/facts/taxLimits';
+import { RENTAL_TAX_BRACKETS_2026 } from '@/lib/billing/greekTax';
 import { LEVEL_LABEL, LEVEL_HINT, LEVELS, ROLE_LABEL, ROLES, undoDaysFrom } from '@/lib/data/firms';
 import { PUBLIC_TOOLS } from '@/lib/core/publicTools';
 import { PRO_PAID_TIER, REFERRAL_COMP_CAP_MONTHS, REWARDS_MERGE_LINE } from '@/lib/referral/referral';
@@ -353,7 +355,7 @@ for (const prefs of [id(), id({ formal: true }), id({ memory: false }), id({ com
     ok('γνώση: μηνιαία κατάσταση με email', p.includes('«Μηνιαία κατάσταση»') && p.includes('όσο είναι ανοιχτές οι «Υπενθυμίσεις με email»')
       && ['Πλήρης', 'Μερική', 'Ληξιπρόθεσμο', 'Χωρίς μίσθωμα'].every(w => fn.includes(`'${w}'`) && p.includes(`«${w}»`))
       && fn.includes('Μηνιαία κατάσταση') && fn.includes("rpc('reminder_recipients')")
-      && readFileSync('app/dashboard/components/NotificationSettings.tsx', 'utf8').includes('title="Υπενθυμίσεις με email"'));
+      && readFileSync('app/dashboard/components/NotificationSettings.tsx', 'utf8').includes("title={N ? N.email : 'Υπενθυμίσεις με email'}"));
   }
   // Οι ανταμοιβές του προγράμματος συνεργατών από τις σταθερές του lib/referral,
   // με «χωρίς χρέωση» όπως η καρτέλα (TabReferral.tsx), όχι «δωρεάν».
@@ -392,7 +394,7 @@ for (const prefs of [id(), id({ formal: true }), id({ memory: false }), id({ com
   ok('πληρότητα: τα αγγλικά των τρίτων', p.includes('Πύλη ενοικιαστή, pre-check-in, «Πλήρωσα» και επαλήθευση εγγράφου'));
   // Δεύτερος και τρίτος γύρος σάρωσης: ανά φάκελο, ανά διαδρομή και ανά component.
   for (const w of ['«Ανάλυση προσφοράς ESIS»', 'πιθανότητα έγκρισης', '«Δες ένα παράδειγμα»', '«Από πού ξεκινάς»',
-    '«Σάρωσε έγγραφο»', '«Όλες οι καρτέλες»', 'Ctrl+K', '«Νόα · Προτάσεις»', '«Διεύθυνση αποστολής»', '«Αποδέχομαι»', 'σύνδεσμο απεγγραφής'])
+    '«Σάρωση εγγράφου»', '«Όλες οι καρτέλες»', 'Ctrl+K', '«Νόα · Προτάσεις»', '«Διεύθυνση αποστολής»', '«Αποδέχομαι»', 'σύνδεσμο απεγγραφής'])
     ok(`πληρότητα: ${w}`, p.includes(w));
   ok('πληρότητα: η σύμβαση επεξεργασίας με τη διαδρομή του κώδικα', p.includes(`σύμβαση επεξεργασίας των Όρων (${DPA_HREF})`));
 }
@@ -460,10 +462,11 @@ for (const prefs of [id(), id({ formal: true }), id({ memory: false }), id({ com
   const p = buildSystemPrompt(id(), 'x');
   ok('knows 2026 youth relief', /έως 25 ετών|μειωμένη κλίμακα νέων|ΜΕΙΩΜΕΝΗ ΚΛΙΜΑΚΑ ΝΕΩΝ/i.test(p));
   ok('youth relief NOT for passive rent', /ΟΧΙ τα παθητικά ενοίκια|δεν αφορά.*ενοίκια|ανεξαρτήτως ηλικίας/i.test(p));
-  ok('knows business structures & tax', /ΙΚΕ/.test(p) && /ατομική επιχείρηση/i.test(p) && /22%/.test(p));
+  // Από 10/12/2026 χωρίς συντελεστές: ο εταιρικός φόρος περιγράφεται, δεν γράφεται (tools.ts).
+  ok('knows business structures & tax', /ΙΚΕ/.test(p) && /ατομική επιχείρηση/i.test(p) && /Νομικό πρόσωπο/.test(p) && !/22%/.test(p));
   ok('knows E1/E2/E9', /Ε1/.test(p) && /Ε2/.test(p) && /Ε9/.test(p));
   ok('knows net vs gross', /ΜΕΙΚΤΑ vs ΚΑΘΑΡΑ|ταμειακό|ΤΑΜΕΙΑΚΟ/i.test(p));
-  ok('knows tax incentives (40%/exemption)', /40%/.test(p) && /απαλλαγή/i.test(p));
+  ok('knows tax incentives (39Β/exemption)', /39Β/.test(p) && /απαλλαγή/i.test(p));
   ok('defers structure to accountant+lawyer', /λογιστή.*δικηγόρο|δικηγόρο.*σύσταση/i.test(p));
   ok('links to accounting tab', /\[\[go:accounting\]\]/.test(p));
 }
@@ -721,7 +724,7 @@ ok('κενό → undefined', normalizeBookTime('') === undefined);
   // ΤΑ ΤΕΣΣΕΡΑ ΠΑΚΕΤΑ, ΣΕ ΔΥΟ ΟΙΚΟΓΕΝΕΙΕΣ (mirror plans.ts). Το τεστ διαβάζει τα
   // ΟΝΟΜΑΤΑ από τα PLANS: μια μετονομασία που δεν περάσει στο prompt το σπάει εδώ
   // και όχι σε συνομιλία, όπου ο βοηθός θα ονόμαζε πακέτο που δεν υπάρχει.
-  ok('gating: solo plan named', p.includes(`«${PLANS.solo.name}»`));
+  ok('gating: το «solo» δεν πουλιέται πια (A4) και δεν ονομάζεται', !p.includes(`«${PLANS.solo.name}»`));
   ok('gating: owner plan named', p.includes(`«${PLANS.owner.name}»`));
   ok('gating: agency plan named', p.includes(`«${PLANS.agency.name}»`));
   ok('gating: office plan named', p.includes(`«${PLANS.office.name}»`));
@@ -731,13 +734,14 @@ ok('κενό → undefined', normalizeBookTime('') === undefined);
   // 10/11/2026: «χωρίς συνδρομή» αντί για «δωρεάν», όπως η οθόνη των πακέτων
   // (PlanMatrix «χωρίς συνδρομή»): κανόνας ιδιοκτήτη, κανένα «δωρεάν» δίπλα σε τιμές.
   ok('gating: το πακέτο χωρίς συνδρομή με το όνομά του', !/«Δωρεάν»/.test(p) && p.includes(`«${PLANS.free.name}» χωρίς συνδρομή (${PLANS.free.maxProperties} ακίνητο`)
-    && /ΔΕΝ διαγράφεται/.test(p) && p.includes('ΧΩΡΙΣ εμένα'));
+    && /ΔΕΝ διαγράφεται/.test(p) && !p.includes('ΧΩΡΙΣ εμένα'));
+  // ΑΠΟ 14.12.2026 ΜΕ ΤΗ ΝΟΑ (απόφαση ιδιοκτήτη): οι ερωτήσεις του δωρεάν από το aiLimits.
+  ok('gating: το πακέτο χωρίς συνδρομή λέει τις ερωτήσεις του', p.includes(`${aiLimitsFor('free').perMonth} ερωτήσεις σε εμένα τον μήνα`));
   // Οι τιμές/όρια διαβάζονται από τα PLANS: το τεστ πιάνει απόκλιση prompt↔τιμολόγησης.
-  ok('gating: solo price from PLANS', p.includes(`${PLANS.solo.priceMonthly.toFixed(2).replace('.', ',')}€/μήνα`));
   ok('gating: owner price from PLANS', p.includes(`${PLANS.owner.priceMonthly.toFixed(2).replace('.', ',')}€/μήνα`));
-  ok('gating: owner limit from PLANS', p.includes(`έως ${PLANS.owner.maxProperties} ακίνητα`));
+  ok('gating: owner limit from PLANS', p.includes(`έως ${PLANS.owner.propertyCap} ακίνητα`));
   ok('gating: agency price from PLANS', p.includes(`${PLANS.agency.priceMonthly.toFixed(2).replace('.', ',')}€/μήνα`));
-  ok('gating: agency limit from PLANS', p.includes(`έως ${PLANS.agency.maxProperties} ακίνητα`));
+  ok('gating: agency limit from PLANS', p.includes(`έως ${PLANS.agency.propertyCap} ακίνητα`));
   ok('gating: office price from PLANS', p.includes(`${PLANS.office.priceMonthly.toFixed(2).replace('.', ',')}€/μήνα`));
   ok('gating: αναφέρει τη δοκιμή', p.includes(`${TRIAL_DAYS} ΗΜΕΡΕΣ ΔΟΚΙΜΗ`));
   // Η δοκιμή τρέχει πάντα στο TRIAL_PLAN, όποιο πακέτο κι αν διαλέξει κανείς.
@@ -745,7 +749,8 @@ ok('κενό → undefined', normalizeBookTime('') === undefined);
   // Η κατάσταση της χρέωσης αλλάζει· η Νόα δεν την απαγγέλλει από μνήμης.
   ok('gating: καμία υπόσχεση για κάρτα ή ημέρα χρέωσης', !p.includes('δηλώνεις κάρτα στο ταμείο') && !p.includes(`την ${TRIAL_DAYS + 1}η ημέρα`));
   ok('referral: ο νέος χρήστης δεν παίρνει δώρο', !p.includes('εκείνος παίρνει 2 μήνες') && !p.includes('προμήθεια ως Συνεργάτης'));
-  ok('tax: 48.000 → 13.320', p.includes('48.000 → 13.320'));
+  // Τα ποσά φόρου τα δίνει το get_rent_tax (10/12/2026): κανένα παράδειγμα στο prompt.
+  ok('tax: κανένα παράδειγμα φόρου στο prompt', !p.includes('48.000 → 13.320') && p.includes('get_rent_tax'));
 
   // Το φθηνότερο πακέτο περιγράφεται ως ΠΛΗΡΕΣ, όχι ως ακρωτηριασμένο.
   ok('gating: solo πλήρης για ένα σπίτι', /ΕΙΝΑΙ ΠΛΗΡΗΣ ΓΙΑ ΕΝΑ ΣΠΙΤΙ/.test(p));
@@ -757,7 +762,7 @@ ok('κενό → undefined', normalizeBookTime('') === undefined);
   // πακέτο ερωτήσεων» και «το μεγαλύτερο πακέτο»: ισχυρισμοί χωρίς πηγή, που
   // κανένα τεστ δεν μπορούσε να διαψεύσει (η πραγματική σχέση ήταν 2,56 φορές).
   ok('gating: τα νούμερα των ερωτήσεων είναι τα όρια που ισχύουν',
-     [PLANS.solo, PLANS.owner, PLANS.agency, PLANS.office].every(pl =>
+     [PLANS.owner, PLANS.agency, PLANS.office].every(pl =>
        new RegExp(`ΠΑΚΕΤΟ ΕΡΩΤΗΣΕΩΝ ΣΕ ΕΜΕΝΑ.*${pl.name.replace('+', '\\+')} ${aiLimitsFor(pl.id).perMonth}`).test(p)));
   ok('gating: κανένα επίθετο στη θέση νουμέρου', !/διπλάσιο πακέτο|μεγαλύτερο πακέτο ερωτήσεων/i.test(p));
   ok('gating: η δοκιμή λέει ΤΟ ΔΙΚΟ ΤΗΣ νούμερο, όχι του επιπέδου',
@@ -771,18 +776,18 @@ ok('κενό → undefined', normalizeBookTime('') === undefined);
   ok('gating: χαρτοφυλάκιο → Επαγγελματίας', new RegExp(`Ο «${PLANS.agency.name}».*«Χαρτοφυλάκιο»`).test(p));
   ok('gating: CRM → Επαγγελματίας', new RegExp(`Ο «${PLANS.agency.name}».*«Πελατολόγιο»/CRM`).test(p));
   ok('gating: επενδυτική ανάλυση → Επαγγελματίας', new RegExp(`Ο «${PLANS.agency.name}».*IRR, NPV, DSCR`).test(p));
-  ok('gating: απεριόριστα → Επαγγελματίας+', new RegExp(`Ο «${PLANS.office.name.replace('+', '\\+')}».*απεριόριστα ακίνητα`).test(p));
+  ok('gating: απεριόριστα → Επαγγελματίας+', new RegExp(`Ο «${PLANS.office.name.replace('+', '\\+')}».*χωρίς όριο ακινήτων`).test(p));
 
   // Η υπόσχεση της πρόωρης πρόσβασης λέγεται και με το ΝΟΥΜΕΡΟ της μηχανής.
   ok('gating: πρόωρη πρόσβαση', /ΠΡΟΩΡΗ ΠΡΟΣΒΑΣΗ/.test(p) && new RegExp(`${EARLY_ACCESS_DAYS}[ \u00a0]ημέρες νωρίτερα`).test(p));
 
   // profile ↔ plan
-  ok('gating: Ιδιώτης → τα δικά του', p.includes(`ο «Ιδιώτης» έχει τον «${PLANS.free.name}» χωρίς συνδρομή ή παίρνει «${PLANS.solo.name}» ή «${PLANS.owner.name}»`));
+  ok('gating: Ιδιώτης → τα δικά του', p.includes(`ο «Ιδιώτης» έχει τον «${PLANS.free.name}» χωρίς συνδρομή ή παίρνει «${PLANS.owner.name}»`));
   ok('gating: Επαγγελματίας → τα δύο δικά του', p.includes(`Ο «Επαγγελματίας» παίρνει «${PLANS.agency.name}» ή «${PLANS.office.name}»`));
   ok('gating: Ιδιώτης θέλει pro → switch mode', /χρειάζεται να γυρίσει τον τρόπο σε «Επαγγελματίας»/.test(p));
 
   // όριο ακινήτων, πάντα από τα PLANS
-  ok('gating: limits from PLANS', p.includes(`${PLANS.solo.name} ${PLANS.solo.maxProperties}, ${PLANS.owner.name} ${PLANS.owner.maxProperties}, ${PLANS.agency.name} ${PLANS.agency.maxProperties}`));
+  ok('gating: limits from PLANS', p.includes(`${PLANS.free.name} ${PLANS.free.propertyCap}, ${PLANS.owner.name} έως ${PLANS.owner.propertyCap}, ${PLANS.agency.name} έως ${PLANS.agency.propertyCap}`));
   ok('gating: δεύτερο ακίνητο needs upgrade', /«δεύτερο ακίνητο»/.test(p) && /χρειάζεται αναβάθμιση/.test(p));
 
   // value-first framing keywords
@@ -834,6 +839,15 @@ ok('κενό → undefined', normalizeBookTime('') === undefined);
   ok('gating: upsell text stripped', !/\[\[/.test(r.clean));
 }
 
+// ── Η ΚΛΙΜΑΚΑ ΤΩΝ ΕΝΟΙΚΙΩΝ ΑΠΟ ΤΑ ΚΛΙΜΑΚΙΑ, ΟΧΙ ΜΕ ΤΟ ΧΕΡΙ (10/12/2026) ─────
+// Η διάκριση παθητικών ενοικίων και επιχείρησης έγραφε «15% έως 12.000€, 25%
+// από 12.000–24.000…» με το χέρι. Αν αλλάξει ο νόμος, η Νόα θα έλεγε την
+// περσινή κλίμακα δίπλα σε υπολογισμούς με τη νέα.
+{
+  const t = KNOWLEDGE_PACKS.tax;
+  ok('κλίμακα άρθρου 40: η πρόταση από τα κλιμάκια', t.includes(`ΚΛΙΜΑΚΑ ΑΚΙΝΗΤΩΝ (άρθρο 40): ${bracketsSentence(RENTAL_TAX_BRACKETS_2026)}`));
+  ok('κλίμακα άρθρου 40: χωρίς τη χειρόγραφη φράση', !t.includes('25% από 12.000–24.000'));
+}
 // ── report ───────────────────────────────────────────────────────────────────
 // ── Ο ΒΟΗΘΟΣ ΞΕΡΕΙ ΤΙΣ ΣΥΝΔΡΟΜΕΣ ΚΑΙ ΤΟΝ ΤΟΠΟ ΠΑΡΟΧΗΣ ──────────────────────
 // «Πληρώνω το Netflix, εκπίπτει;» είναι φορολογική ερώτηση, όσο καθημερινά κι
@@ -856,6 +870,19 @@ ok('κενό → undefined', normalizeBookTime('') === undefined);
   ok('«τιμολόγιο» φορτώνει τη φορολογία', packsFor('ανέβασα ένα τιμολόγιο').includes('tax'));
 }
 
+
+// ── Η ΤΡΙΕΤΗΣ ΑΠΑΛΛΑΓΗ: ΤΟ ΠΑΡΑΘΥΡΟ ΑΠΟ ΤΗ ΣΤΑΘΕΡΑ, ΟΧΙ ΜΕ ΤΟ ΧΕΡΙ ─────────────
+// Η Νόα έγραφε «08/09/2024–31/12/2026» με το χέρι· ο ν. 5355/2026 (ΦΕΚ Α΄
+// 188/13.11.2026, άρθρο 13 παρ. 2) πήγε το τέλος στις 31.12.2027 και η Νόα θα
+// έμενε πίσω από την ενημέρωση 2026 και το μητρώο ισχύος.
+{
+  const all = Object.values(KNOWLEDGE_PACKS).join('\n');
+  const line = all.split('\n').find(l => l.includes('3ΕΤΗΣ ΑΠΑΛΛΑΓΗ ΕΝΟΙΚΙΟΥ')) ?? '';
+  ok('3ετής απαλλαγή: η Νόα λέει σύναψη ως 31/12/2027', line.includes('08/09/2024–31/12/2027'));
+  ok('3ετής απαλλαγή: το παράθυρο από τη σταθερά της ενημέρωσης 2026',
+    // κυριολεκτικό-πρότυπο: ψάχνουμε το κείμενο της πηγής, όχι τιμή.
+    readFileSync('app/dashboard/components/assistantPersona.ts', 'utf8').includes('σύμβαση ${VACANT_WINDOW}'));
+}
 
 // ── ΚΑΜΙΑ ΕΝΕΡΓΕΙΑ ΣΕ ΟΘΟΝΗ ΠΟΥ Ο ΧΡΗΣΤΗΣ ΔΕΝ ΒΛΕΠΕΙ ──────────────────────
 // Ο έλεγχος υπήρχε ΜΟΝΟ για το [[go:]]. Ολες οι άλλες ενέργειες γράφουν κι
@@ -1032,7 +1059,7 @@ ok('κενό → undefined', normalizeBookTime('') === undefined);
     && p.includes('Ανοίγει οποιαδήποτε στιγμή') && p.includes('«Ανέβασε το Ε9»') && p.includes('«Ενημέρωσε από την πράξη»')
     && p.includes('«Μαζική καταχώρηση από Ε9 ή ΕΝΦΙΑ»') && page.includes("label: 'Μαζική καταχώρηση από Ε9 ή ΕΝΦΙΑ'")
     && p.includes('«Καταχώρησε όλα τα ακίνητα»') && scan.includes('>Καταχώρησε όλα τα ακίνητα</Btn>')
-    && readFileSync('app/dashboard/components/EnfiaPanel.tsx', 'utf8').includes('Ενημέρωσε από την πράξη</Btn>') && !page.includes('>Από Ε9 ή ΕΝΦΙΑ</Btn>') && !p.includes('«Από Ε9 ή ΕΝΦΙΑ» στην αρχική')
+    && readFileSync('app/dashboard/components/EnfiaPanel.tsx', 'utf8').includes("Ενημέρωσε από την πράξη'}</Btn>") && !page.includes('>Από Ε9 ή ΕΝΦΙΑ</Btn>') && !p.includes('«Από Ε9 ή ΕΝΦΙΑ» στην αρχική')
     && !p.includes('δεν διπλασιάζονται'));
   // Το «Πλήρωσα» της συσκευής σημειώνει κατευθείαν (public/sw.js)· του email περνά από σελίδα.
   ok('πλήρωσα: η συσκευή σημειώνει αμέσως', readFileSync('public/sw.js', 'utf8').includes("fetch('/api/plirosa'")

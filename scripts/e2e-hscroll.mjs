@@ -52,7 +52,7 @@ for (const w of WIDTHS) {
   // ΣΚΟΠΙΜΑ ΧΩΡΙΣ `isMobile`. Δες τον λόγο 1 στην κεφαλίδα.
   const ctx = await browser.newContext({ viewport: { width: w, height: 900 } });
   await ctx.addInitScript(m => {
-    try { localStorage.setItem('pos_mode', m); } catch { /* κλειστή αποθήκη */ }
+    try { localStorage.setItem('pos_mode', m); localStorage.setItem('pos_mode_set', '1'); } catch { /* κλειστή αποθήκη */ }
   }, MODE);
   const page = await ctx.newPage();
   for (const path of PUBLIC) {

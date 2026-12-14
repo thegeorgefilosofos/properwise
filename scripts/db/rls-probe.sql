@@ -1278,8 +1278,11 @@ begin
 
   select (params->>'amount')::numeric, params->>'trialDaysLeft' into v_amount, v_trial
     from public.email_outbox where to_email = 'chreosi@probe.test' limit 1;
-  if v_amount <> 9.90 then
-    raise exception 'Λάθος ποσό στην προαναγγελία: % αντί για 9.90', v_amount;
+  -- Η ΤΙΜΗ ΤΟΥ «ΙΔΙΟΚΤΗΤΗΣ+» ΑΠΟ ΤΗΝ ΑΠΟΦΑΣΗ ΤΗΣ 10/12/2026 (μετάβαση 20261210110000):
+  -- 4,99 τον μήνα, 49,90 τον χρόνο. Γραμμένη εδώ με το χέρι σκόπιμα: αν η
+  -- `plan_price` ξεφύγει από την τιμή της σελίδας, η προαναγγελία το πιάνει.
+  if v_amount <> 4.99 then
+    raise exception 'Λάθος ποσό στην προαναγγελία: % αντί για 4.99', v_amount;
   end if;
   if v_trial is null then
     raise exception 'Η πρώτη χρέωση μετά τη δοκιμή δεν αναγνωρίστηκε ως τέλος δοκιμής';
@@ -1321,7 +1324,7 @@ begin
   perform public.charge_upcoming_enqueue();
   select (params->>'amount')::numeric into v_amount
     from public.email_outbox where to_email = 'chreosi@probe.test' limit 1;
-  if v_amount is null or v_amount <> 99.00 then
+  if v_amount is null or v_amount <> 49.90 then
     raise exception 'Η ετήσια δεν ειδοποιήθηκε στις είκοσι εννέα ημέρες, ή με λάθος ποσό: %', v_amount;
   end if;
 
@@ -1337,6 +1340,19 @@ begin
 
   delete from public.email_outbox where to_email = 'chreosi@probe.test';
   raise notice 'probe: κάθε χρέωση προαναγγέλλεται μία φορά, με το σωστό ποσό και καμία ακυρωμένη';
+end $probe$;
+
+-- ΤΟ ΟΡΙΟ ΑΚΙΝΗΤΩΝ ΤΩΝ ΣΕΛΙΔΩΝ ΤΙΜΩΝ (απόφαση ιδιοκτήτη 10/12/2026, 20261210120000):
+-- «έως 10» στον «Ιδιοκτήτης+», «έως 50» στον «Επαγγελματίας», χωρίς όριο στο
+-- «Επαγγελματίας+». Αν η βάση κόβει νωρίτερα, ο συνδρομητής χάνει ό,τι αγόρασε.
+do $probe$
+begin
+  if public.plan_max_properties(0) <> 1 or public.plan_max_properties(2) <> 10
+     or public.plan_max_properties(3) <> 50 or public.plan_max_properties(4) <> 2147483647 then
+    raise exception 'ΟΡΙΟ ΑΚΙΝΗΤΩΝ: % / % / % / % αντί για 1 / 10 / 50 / χωρίς όριο',
+      public.plan_max_properties(0), public.plan_max_properties(2), public.plan_max_properties(3), public.plan_max_properties(4);
+  end if;
+  raise notice 'probe: το όριο ακινήτων της βάσης είναι αυτό των σελίδων τιμών';
 end $probe$;
 
 -- ═══════════════════════════════════════════════════════════════════════════
@@ -2217,11 +2233,13 @@ begin
   raise notice 'probe: ο πελάτης ζητά 200 το λεπτό, ο διακομιστής δίνει 20';
 end $probe$;
 
--- ── ΔΩΡΕΑΝ «ΙΔΙΟΚΤΗΤΗΣ»: ΧΩΡΙΣ ΝΟΑ, ΠΕΝΤΕ ΣΑΡΩΣΕΙΣ ─────────────────────────
--- Απόφαση ιδιοκτήτη 25.09.2026 (μετάβαση 20260925190000). Τρία πράγματα
--- κρίνονται εδώ, με την ΑΛΗΘΙΝΗ συνάρτηση ως ΑΛΗΘΙΝΟΣ χρήστης:
---   1. Με όριο 0 η `bump_ai_usage` αρνείται ΠΡΙΝ γράψει οτιδήποτε, με λόγο
---      'plan'· ούτε ο μετρητής του χρήστη ούτε η κοινή δεξαμενή κινούνται.
+-- ── ΔΩΡΕΑΝ «ΙΔΙΟΚΤΗΤΗΣ»: ΠΕΝΤΕ ΕΡΩΤΗΣΕΙΣ ΕΚΤΟΣ ΔΕΞΑΜΕΝΗΣ, ΠΕΝΤΕ ΣΑΡΩΣΕΙΣ ──────
+-- Απόφαση ιδιοκτήτη 25.09.2026 (μετάβαση 20260925190000) και 14.12.2026
+-- (20261214110000). Τρία πράγματα κρίνονται εδώ, με την ΑΛΗΘΙΝΗ συνάρτηση ως
+-- ΑΛΗΘΙΝΟΣ χρήστης:
+--   1. Η `bump_ai_usage` δίνει πέντε ερωτήσεις τον μήνα και κόβει την έκτη με
+--      λόγο 'month'· η κοινή δεξαμενή ΔΕΝ κινείται, ούτε με την άρνηση. Ως
+--      14.12.2026 ο δωρεάν αρνιόταν από την πρώτη με λόγο 'plan'.
 --   2. Η `bump_scan_usage` δίνει πέντε σαρώσεις στον μήνα και κόβει την έκτη
 --      με λόγο 'scan_month'· η `refund_scan_usage` επιστρέφει μία.
 --   3. Ο συνδρομητής του «Ιδιοκτήτη με Νόα» σαρώνει χωρίς μηνιαίο όριο.
@@ -2229,8 +2247,8 @@ do $probe$
 declare
   f uuid := '33333333-3333-3333-3333-333333333334';
   so uuid := '33333333-3333-3333-3333-333333333335';
-  day   int[] := array[0, 10, 20, 50, 150];
-  mon   int[] := array[0, 30, 60, 150, 500];
+  day   int[] := array[5, 10, 20, 50, 150];
+  mon   int[] := array[5, 30, 60, 150, 500];
   scans int[] := array[5, null, null, null, null];
   res   json;
   pool0 int;
@@ -2244,16 +2262,22 @@ begin
   perform set_config('probe.uid', f::text, true);
 
   select coalesce(sum(free_count), 0) into pool0 from public.ai_budget;
+  for i in 1..5 loop
+    res := public.bump_ai_usage(200, day, mon, 1000, 7, 20, 30, 30);
+    if (res->>'allowed')::boolean is not true or (res->>'pool')::boolean is not false then
+      raise exception 'Ο δωρεάν «Ιδιοκτήτης» κόπηκε ή χρέωσε δεξαμενή στην ερώτηση % από 5: %', i, res;
+    end if;
+  end loop;
   res := public.bump_ai_usage(200, day, mon, 1000, 7, 20, 30, 30);
-  if (res->>'allowed')::boolean is not false or res->>'reason' <> 'plan' then
-    raise exception 'Ο δωρεάν «Ιδιοκτήτης» πήρε ερώτηση στη Νόα: %', res;
+  if (res->>'allowed')::boolean is not false or res->>'reason' <> 'month' then
+    raise exception 'Η έκτη ερώτηση του δωρεάν πακέτου ΠΕΡΑΣΕ ή κόπηκε για λάθος λόγο: %', res;
   end if;
   select coalesce(sum(free_count), 0) into pool1 from public.ai_budget;
   if pool1 <> pool0 then
-    raise exception 'Η άρνηση του πακέτου έφαγε από την κοινή δεξαμενή: % → %', pool0, pool1;
+    raise exception 'Οι ερωτήσεις του δωρεάν πακέτου έφαγαν από την κοινή δεξαμενή: % → %', pool0, pool1;
   end if;
-  if exists (select 1 from public.ai_usage where user_id = f and month_count > 0) then
-    raise exception 'Η άρνηση του πακέτου μέτρησε ερώτηση στον χρήστη';
+  if not exists (select 1 from public.ai_usage where user_id = f and month_count = 5) then
+    raise exception 'Η άρνηση της έκτης ερώτησης μέτρησε, ή οι πέντε δεν μετρήθηκαν';
   end if;
 
   for i in 1..5 loop
@@ -2300,7 +2324,7 @@ begin
   end if;
 
   perform set_config('probe.uid', '', true);
-  raise notice 'probe: ο δωρεάν «Ιδιοκτήτης» δεν ρωτά τη Νόα και κόβεται στην έκτη σάρωση· ο «Ιδιοκτήτης με Νόα» σαρώνει ελεύθερα';
+  raise notice 'probe: ο δωρεάν «Ιδιοκτήτης» ρωτά τη Νόα πέντε φορές εκτός δεξαμενής και κόβεται στην έκτη ερώτηση και στην έκτη σάρωση· ο «Ιδιοκτήτης με Νόα» σαρώνει';
 end $probe$;
 
 -- ── Η ΣΑΡΩΣΗ ΧΩΡΙΣ ΣΥΝΔΡΟΜΗ ΜΕΤΡΙΕΤΑΙ (20261003100000) ────────────────────
@@ -2320,6 +2344,7 @@ end $probe$;
 do $probe$
 declare
   t     uuid := '33333333-3333-3333-3333-333333333336';
+  -- Η μεταβατική bump_scan_usage δεν διαβάζει πια αυτά τα ορίσματα (περιτύλιγμα της take_scan_unit).
   scans int[] := array[5, null, null, null, null];
   cap   int  := (public.ai_plan_limits()->>'trial_scan')::int;
   lpool int  := (public.ai_plan_limits()->>'pool')::int;
@@ -2414,7 +2439,9 @@ begin
   end if;
   update public.scan_usage set minute_count = 0 where user_id = t;
   res := public.bump_scan_usage(100, scans);
-  if (res->>'allowed')::boolean is not true or res->>'month_limit' is not null
+  -- Από 20261208120000 το πακέτο του δώρου έχει κι αυτό μηνιαίο ταβάνι σάρωσης.
+  if (res->>'allowed')::boolean is not true
+     or (res->>'month_limit')::int is distinct from (public.ai_plan_limits()->'scan'->>3)::int
      or (res->>'pool')::boolean is not false
      or (select free_count from public.ai_budget where month = mon) <> 0 then
     raise exception 'Οι δωρεάν μήνες σαρώνουν με το ταβάνι της δοκιμής ή από τη δεξαμενή: %', res;
@@ -2431,13 +2458,17 @@ begin
     raise exception 'Ο δωρεάν βαθμός 0 άλλαξε όριο ή χρέωσε τη δεξαμενή: %', res;
   end if;
 
-  -- 4γ. ΣΥΝΔΡΟΜΗΤΗΣ: ΧΩΡΙΣ ΜΗΝΙΑΙΟ ΟΡΙΟ, ΕΚΤΟΣ ΔΕΞΑΜΕΝΗΣ.
+  -- 4γ. ΣΥΝΔΡΟΜΗΤΗΣ: ΤΟ ΤΑΒΑΝΙ ΤΟΥ ΠΑΚΕΤΟΥ ΤΟΥ (20261208120000), ΕΚΤΟΣ ΔΕΞΑΜΕΝΗΣ.
+  -- Ως τότε `month_limit` ήταν null: καμία σάρωση συνδρομητή δεν κοβόταν ποτέ.
+  -- Από 20261214100000 το ταβάνι του «Ιδιοκτήτης+» είναι το δάπεδο της δοκιμής
+  -- (30): ο μετρητής στήνεται μία κάτω από το ΔΙΚΟ του ταβάνι, όχι της δοκιμής.
   update public.billing_profiles set plan = 'owner' where user_id = t;
-  update public.scan_usage set minute_count = 0, month_count = cap where user_id = t;
+  update public.scan_usage set minute_count = 0, month_count = (public.ai_plan_limits()->'scan'->>2)::int - 1 where user_id = t;
   res := public.bump_scan_usage(100, scans);
-  if (res->>'allowed')::boolean is not true or res->>'month_limit' is not null
+  if (res->>'allowed')::boolean is not true
+     or (res->>'month_limit')::int is distinct from (public.ai_plan_limits()->'scan'->>2)::int
      or (select free_count from public.ai_budget where month = mon) <> 1 then
-    raise exception 'Ο συνδρομητής κόπηκε στη σάρωση ή χρέωσε τη δεξαμενή: %', res;
+    raise exception 'Ο συνδρομητής κόπηκε κάτω από το ταβάνι του ή χρέωσε τη δεξαμενή: %', res;
   end if;
 
   -- 4δ. ΔΟΚΙΜΑΣΤΗΣ ΣΕ ΠΛΗΡΩΜΕΝΟ ΠΑΚΕΤΟ: ΤΟ ΤΑΒΑΝΙ, ΧΩΡΙΣ ΔΕΞΑΜΕΝΗ (20261003130000).
@@ -2601,6 +2632,158 @@ begin
   else update public.ai_budget set free_count = saved where month = mon; end if;
   delete from auth.users where id in (t, p);
   raise notice 'probe: η άρνηση δεν γράφει τίποτα, η επιστροφή γίνεται μία φορά, το ίδιο αρχείο τρεις φορές με μία σάρωση';
+end $probe$;
+
+-- ── Η ΣΑΡΩΣΗ ΤΟΥ ΣΥΝΔΡΟΜΗΤΗ ΕΧΕΙ ΤΑΒΑΝΙ, ΤΟ ΦΡΑΓΜΑ ΡΥΘΜΟΥ ΖΕΙ ΣΤΗ ΒΑΣΗ (20261208120000)
+-- ΤΑ ΣΦΑΛΜΑΤΑ ΠΟΥ ΚΛΕΙΝΟΥΝ. (β) Η `ai_plan_limits()` έδινε `null` στη σάρωση
+-- κάθε πληρωμένου βαθμού: ο συνδρομητής δεν κοβόταν ποτέ. (γ) Το όριο ανά
+-- λεπτό και ανά ημέρα όλων των αιτημάτων ζούσε σε `Map` κάθε στιγμιοτύπου.
+-- Κρίνονται εδώ, με τις ΑΛΗΘΙΝΕΣ συναρτήσεις:
+--   1. Κάθε βαθμός έχει μηνιαίο ταβάνι σάρωσης.
+--   2. Ο συνδρομητής «solo» περνά ακριβώς ως το ταβάνι του και η επόμενη
+--      κόβεται με 'scan_month', χωρίς αίτημα, χωρίς μετρητή, χωρίς δεξαμενή.
+--   3. Η `take_ai_request_slot` δίνει ακριβώς `req_minute` θέσεις στο λεπτό· η
+--      επόμενη κόβεται με 'minute' χωρίς να ανεβάσει μετρητή.
+--   4. Το ημερήσιο: με `req_day` του βαθμού θέσεις στη μέρα κόβεται με 'day'·
+--      κάθε βαθμός παίρνει το δικό του όριο (150 ως «Ιδιοκτήτης+», 400 στα
+--      επαγγελματικά· απόφαση ιδιοκτήτη 10.12.2026).
+--   5. Ξένος χρήστης δεν επηρεάζεται· κανένας ρόλος πελάτη δεν εκτελεί τη
+--      συνάρτηση· ο πίνακας έχει RLS χωρίς πολιτική.
+do $probe$
+declare
+  s     uuid := '33333333-3333-3333-3333-33333333334a';
+  o     uuid := '33333333-3333-3333-3333-33333333334b';
+  lim   jsonb := public.ai_plan_limits();
+  scap  int;
+  lmin  int  := (public.ai_plan_limits()->>'req_minute')::int;
+  lday  int  := (public.ai_plan_limits()->'req_day'->>1)::int;
+  p     text;
+  r     int;
+  mon   date := date_trunc('month', (now() at time zone 'Europe/Athens'))::date;
+  saved int;
+  res   json;
+  n     int;
+  i     int;
+begin
+  -- 1. ΚΑΝΕΝΑΣ ΒΑΘΜΟΣ ΧΩΡΙΣ ΤΑΒΑΝΙ.
+  for i in 0..jsonb_array_length(lim->'scan') - 1 loop
+    if (lim->'scan'->>i) is null or (lim->'scan'->>i)::int <= 0 then
+      raise exception 'ΣΑΡΩΣΗ ΧΩΡΙΣ ΤΑΒΑΝΙ: ο βαθμός % έχει όριο %', i, lim->'scan'->>i;
+    end if;
+  end loop;
+  if jsonb_array_length(lim->'req_day') <> jsonb_array_length(lim->'scan')
+     or (lim->'req_day'->>1)::int <> 150 or (lim->'req_day'->>3)::int <> 400 or (lim->'req_day'->>4)::int <> 400 then
+    raise exception 'Το ημερήσιο φράγμα ρυθμού δεν είναι ανά βαθμό (150 ως owner, 400 σε agency/office): %', lim->'req_day';
+  end if;
+  if lmin is null or lday is null or lmin <= 0 or lday < lmin then
+    raise exception 'Η ai_plan_limits() δεν έχει φράγμα ρυθμού: req_minute %, req_day %', lmin, lday;
+  end if;
+
+  insert into auth.users (id, email) values (s, 'tavani-sarosis@probe.test'), (o, 'allos-xristis@probe.test');
+  insert into public.billing_profiles (user_id, plan, trial_used_at, tester_since, comp_plan, comp_until)
+    values (s, 'solo', now(), null, null, null), (o, 'solo', now(), null, null, null)
+    on conflict (user_id) do update
+      set plan = 'solo', trial_used_at = now(), tester_since = null, comp_plan = null, comp_until = null;
+  if public.user_plan_rank(s) <> 1 then
+    raise exception 'Ο έλεγχος θα ήταν κενός: ο συνδρομητής «solo» έχει βαθμό %', public.user_plan_rank(s);
+  end if;
+  scap := (lim->'scan'->>1)::int;
+  select free_count into saved from public.ai_budget where month = mon;
+
+  -- 2. ΣΥΝΔΡΟΜΗΤΗΣ ΣΤΟ ΤΑΒΑΝΙ: ΑΡΝΗΣΗ ΧΩΡΙΣ ΙΧΝΟΣ.
+  res := public.take_scan_unit(s, gen_random_uuid(), null);
+  if (res->>'allowed')::boolean is not true or (res->>'month_limit')::int <> scap
+     or (res->>'pool')::boolean is not false then
+    raise exception 'Ο συνδρομητής δεν σαρώνει με το ταβάνι του πακέτου του: %', res;
+  end if;
+  update public.scan_usage set month_count = scap - 1, minute_count = 0 where user_id = s;
+  res := public.take_scan_unit(s, gen_random_uuid(), null);
+  if (res->>'allowed')::boolean is not true then
+    raise exception 'Η σάρωση % από % του συνδρομητή κόπηκε: %', scap, scap, res;
+  end if;
+  select count(*) into n from public.ai_usage_requests where user_id = s;
+  update public.scan_usage set minute_count = 0 where user_id = s;
+  res := public.take_scan_unit(s, gen_random_uuid(), null);
+  if (res->>'allowed')::boolean is not false or res->>'reason' <> 'scan_month'
+     or (res->>'month_limit')::int <> scap then
+    raise exception 'ΣΑΡΩΣΗ ΠΕΡΑ ΑΠΟ ΤΟ ΤΑΒΑΝΙ: η σάρωση % του συνδρομητή ΠΕΡΑΣΕ ή κόπηκε για λάθος λόγο: %', scap + 1, res;
+  end if;
+  if (select month_count from public.scan_usage where user_id = s) <> scap
+     or (select count(*) from public.ai_usage_requests where user_id = s) <> n
+     or (select free_count from public.ai_budget where month = mon) is distinct from saved then
+    raise exception 'Η άρνηση του ταβανιού άφησε ίχνος σε μετρητή, αίτημα ή δεξαμενή';
+  end if;
+
+  -- 3. ΤΟ ΛΕΠΤΟ: ακριβώς req_minute θέσεις, η επόμενη κόβεται χωρίς ίχνος.
+  for i in 1..lmin loop
+    res := public.take_ai_request_slot(s);
+    if (res->>'allowed')::boolean is not true then
+      raise exception 'Η θέση % από % του λεπτού κόπηκε: %', i, lmin, res;
+    end if;
+  end loop;
+  res := public.take_ai_request_slot(s);
+  if (res->>'allowed')::boolean is not false or res->>'reason' <> 'minute' then
+    raise exception 'ΦΡΑΓΜΑ ΡΥΘΜΟΥ ΑΝΟΙΧΤΟ: το αίτημα % του λεπτού ΠΕΡΑΣΕ ή κόπηκε για λάθος λόγο: %', lmin + 1, res;
+  end if;
+  if (select minute_count from public.ai_request_rate where user_id = s) <> lmin
+     or (select day_count from public.ai_request_rate where user_id = s) <> lmin then
+    raise exception 'Η άρνηση του λεπτού ανέβασε μετρητή';
+  end if;
+  -- 5α. Ο ΑΛΛΟΣ ΧΡΗΣΤΗΣ ΔΕΝ ΕΠΗΡΕΑΖΕΤΑΙ.
+  res := public.take_ai_request_slot(o);
+  if (res->>'allowed')::boolean is not true then
+    raise exception 'Το φράγμα ενός χρήστη έκοψε άλλον: %', res;
+  end if;
+
+  -- 4. Η ΗΜΕΡΑ: γεμάτη μέρα με άδειο λεπτό κόβεται με 'day'.
+  update public.ai_request_rate set minute_count = 0, day_count = lday where user_id = s;
+  res := public.take_ai_request_slot(s);
+  if (res->>'allowed')::boolean is not false or res->>'reason' <> 'day' then
+    raise exception 'ΦΡΑΓΜΑ ΗΜΕΡΑΣ ΑΝΟΙΧΤΟ: το αίτημα % της ημέρας ΠΕΡΑΣΕ ή κόπηκε για λάθος λόγο: %', lday + 1, res;
+  end if;
+  if (select day_count from public.ai_request_rate where user_id = s) <> lday then
+    raise exception 'Η άρνηση της ημέρας ανέβασε μετρητή';
+  end if;
+  -- Νέο λεπτό σε άλλη μέρα: ο μετρητής ξεκινά από την αρχή.
+  update public.ai_request_rate
+     set day = day - 1, minute_bucket = minute_bucket - interval '1 day' where user_id = s;
+  res := public.take_ai_request_slot(s);
+  if (res->>'allowed')::boolean is not true or (res->>'day')::int <> 1 or (res->>'minute')::int <> 1 then
+    raise exception 'Η νέα μέρα δεν μηδένισε το φράγμα: %', res;
+  end if;
+
+  -- 4β. ΚΑΘΕ ΠΑΚΕΤΟ ΤΟ ΔΙΚΟ ΤΟΥ ΗΜΕΡΗΣΙΟ.
+  foreach p in array array['solo', 'owner', 'agency', 'office'] loop
+    update public.billing_profiles set plan = p where user_id = o;
+    r := public.user_plan_rank(o);
+    delete from public.ai_request_rate where user_id = o;
+    res := public.take_ai_request_slot(o);
+    if (res->>'allowed')::boolean is not true
+       or (res->>'day_limit')::int <> (lim->'req_day'->>r)::int
+       or (res->>'day_limit')::int <> (case when p in ('agency', 'office') then 400 else 150 end) then
+      raise exception 'Το πακέτο % (βαθμός %) πήρε ημερήσιο φράγμα %', p, r, res->>'day_limit';
+    end if;
+    update public.ai_request_rate
+       set minute_count = 0, day_count = (lim->'req_day'->>r)::int where user_id = o;
+    res := public.take_ai_request_slot(o);
+    if (res->>'allowed')::boolean is not false or res->>'reason' <> 'day'
+       or (res->>'day_limit')::int <> (lim->'req_day'->>r)::int then
+      raise exception 'Το πακέτο % δεν κόπηκε στο δικό του ημερήσιο: %', p, res;
+    end if;
+  end loop;
+
+  -- 5β. ΚΑΝΕΝΑΣ ΠΕΛΑΤΗΣ.
+  if has_function_privilege('anon', 'public.take_ai_request_slot(uuid)'::regprocedure, 'execute')
+     or has_function_privilege('authenticated', 'public.take_ai_request_slot(uuid)'::regprocedure, 'execute') then
+    raise exception 'Ο πελάτης εκτελεί την take_ai_request_slot: γεμίζει το φράγμα ξένου χρήστη';
+  end if;
+  if not (select relrowsecurity from pg_class where oid = 'public.ai_request_rate'::regclass)
+     or exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'ai_request_rate') then
+    raise exception 'Το ai_request_rate έχει πολιτική ή χωρίς RLS';
+  end if;
+
+  delete from auth.users where id in (s, o);
+  raise notice 'probe: ο συνδρομητής σαρώνει ως % τον μήνα· φράγμα ρυθμού % το λεπτό, % τη μέρα, στη βάση', scap, lmin, lday;
 end $probe$;
 
 -- ── ΤΟ ΔΩΡΟ ΠΑΙΡΝΕΙ ΤΑ ΟΡΙΑ ΤΟΥ ΠΑΚΕΤΟΥ ΤΟΥ (20261112170000) ───────────────
@@ -3589,6 +3772,7 @@ insert into mfa_open_functions values
   ('refund_scan_usage', 'Επιστροφή μονάδας στον μετρητή σαρώσεων, μόνο του καλούντα.'),
   ('bump_send_quota',   'Μετρητής αποστολών: τον καλούν διαδρομή και συναρτήσεις άκρου μετά τον δικό τους έλεγχο.'),
   ('my_plan_rank',      'Ένας ακέραιος, ο βαθμός πακέτου. Κανένα προσωπικό δεδομένο.'),
+  ('get_accountant_data', 'Ανοίγει με το token του ιδιοκτήτη, όχι με πρόσωπο· τον καλεί κυρίως ο ανώνυμος. Το auth.uid() κρίνει μόνο αν ο καλών είναι ο ίδιος ο ιδιοκτήτης που προεπισκοπεί, ώστε να μη γραφτεί ως άνοιγμα λογιστή (20261211100000). Δεν δίνει τίποτα παραπάνω σε κανέναν.'),
   ('log_event',         'Μέτρηση προϊόντος: γράφει μία γραμμή στο όνομα του καλούντα, δεν διαβάζει τίποτα. Ετσι είναι στην παραγωγή (20261020170000).');
 
 do $audit$

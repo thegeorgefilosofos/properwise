@@ -214,8 +214,8 @@ if (p1.ok && p2.ok) {
 // ── 6. ΣΦΑΛΜΑΤΑ ΤΗΣ ΑΑΔΕ ────────────────────────────────────────────────────────
 const e401 = classifyHttp(401, '')
 ok('401: κλειδί που δεν ισχύει, χωρίς επανάληψη', e401.code === 'auth' && !e401.retry && e401.fatal)
-const e403 = classifyHttp(403, '')
-ok('403: ο πελάτης δεν έχει εξουσιοδοτήσει τον λογιστή στο myAADE', e403.code === 'forbidden' && !e403.retry && !e403.fatal)
+const e403 = classifyHttp(403, '<ResponseDoc/>')
+ok('403 με σώμα: άρνηση για το ΑΦΜ, χωρίς επανάληψη', e403.code === 'forbidden' && !e403.retry && !e403.fatal)
 const e429 = classifyHttp(429, '')
 ok('429: όριο ρυθμού, με επανάληψη', e429.code === 'rate' && e429.retry)
 for (const s of [500, 502, 503, 504]) {
@@ -269,6 +269,19 @@ let threw = false
 try { requestDocsUrl('https://mydataapidev.aade.gr', { mark: '0', entityVatNumber: '12345', dateFrom: '2026-01-01', dateTo: '2026-01-02' }) } catch { threw = true }
 ok('RequestDocs: άκυρο ΑΦΜ δεν φεύγει ποτέ προς την ΑΑΔΕ', threw)
 
+// ΣΥΝΔΕΣΗ ΑΠΟ ΤΟΝ ΙΔΙΟ ΤΟΝ ΙΔΙΟΚΤΗΤΗ (7/12/2026): με το δικό του κλειδί η
+// RequestDocs φέρνει τα δικά του χωρίς entityVatNumber (§4.2· FAQ ΑΑΔΕ
+// «Εξουσιοδοτήσεις», ερ. 11: κενό = το ΑΦΜ της εγγραφής). Το ΑΦΜ ελέγχεται ακόμη,
+// γιατί με αυτό φιλτράρει ο κινητήρας, αλλά δεν φεύγει προς την ΑΑΔΕ.
+const own = new URL(requestDocsUrl('https://mydataapidev.aade.gr', {
+  mark: '0', entityVatNumber: CLIENT, dateFrom: '2026-01-01', dateTo: '2026-12-07', own: true,
+}))
+ok('RequestDocs του ίδιου: χωρίς entityVatNumber', !own.searchParams.has('entityVatNumber'))
+ok('RequestDocs του ίδιου: mark και ημερομηνίες μένουν', own.searchParams.get('mark') === '0' && own.searchParams.get('dateFrom') === '01/01/2026' && own.searchParams.get('dateTo') === '07/12/2026')
+let ownThrew = false
+try { requestDocsUrl('https://mydataapidev.aade.gr', { mark: '0', entityVatNumber: '12', dateFrom: '2026-01-01', dateTo: '2026-01-02', own: true }) } catch { ownThrew = true }
+ok('RequestDocs του ίδιου: χωρίς έγκυρο ΑΦΜ δεν φεύγει τίποτα', ownThrew)
+
 const pu = new URL(probeUrl('https://mydataapidev.aade.gr/', '2026-11-23'))
 ok('έλεγχος κλειδιού: χωρίς ΑΦΜ πελάτη', !pu.searchParams.has('entityVatNumber'))
 ok('έλεγχος κλειδιού: ΜΑΡΚ στο ανώτατο, μία ημέρα', pu.searchParams.get('mark') === '9223372036854775806' && pu.searchParams.get('dateFrom') === '23/11/2026' && pu.searchParams.get('dateTo') === '23/11/2026')
@@ -315,6 +328,34 @@ ok('κεφαλίδες §4.1', h['aade-user-id'] === 'logistis1' && h['Ocp-Apim-
     const m = toInboxDoc({ ...one.invoices[0], invoiceType: '5.1' }, CLIENT)
     ok('συσχετιζόμενο: φτάνει στη γραμμή των Εισερχομένων', m.kind === 'doc' && m.correlatedMark === '400001000000090')
   }
+}
+
+// ── ΖΩΝΤΑΝΗ ΔΟΚΙΜΗ ΣΤΟ mydataapidev.aade.gr (8/12/2026) ───────────────────────
+// Τα live-*.xml είναι οι απαντήσεις του δοκιμαστικού της ΑΑΔΕ byte προς byte
+// (381 και 292 byte, χωρίς ΑΦΜ ή όνομα). Τι βρέθηκε:
+//   · Με `Accept: application/xml` (ή text/xml) η ΑΑΔΕ τυλίγει το RequestedDoc σε
+//     `<string xmlns="http://schemas.microsoft.com/2003/10/Serialization/">` με
+//     το XML σε οντότητες. Χωρίς Accept ή με `*/*` στέλνει σκέτο XML.
+//   · Λάθος κλειδί σε σωστό όνομα χρήστη: 403 με ΚΕΝΟ σώμα, όχι 401. Λάθος
+//     όνομα χρήστη: 401. Χωρίς κλειδί: 401 σε JSON.
+{
+  const wcf = parseRequestedDoc(fx('live-empty-wcf.xml'))
+  ok('ζωντανό: το τυλιγμένο <string> της ΑΑΔΕ διαβάζεται ως άδειο RequestedDoc', wcf.ok && wcf.invoices.length === 0 && wcf.next === null)
+  const raw = parseRequestedDoc(fx('live-empty-raw.xml'))
+  ok('ζωντανό: το σκέτο XML (Accept */*) διαβάζεται ως άδειο RequestedDoc', raw.ok && raw.invoices.length === 0)
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const wrap = (s: string) => `<string xmlns="http://schemas.microsoft.com/2003/10/Serialization/">${esc(s)}</string>`
+  const wp1 = parseRequestedDoc(wrap(fx('page1.xml')))
+  ok('ζωντανό: τυλιγμένη σελίδα με παραστατικά: ίδια με τη σκέτη', wp1.ok && wp1.invoices.length === 2 && wp1.invoices[0].issuerName === 'Ηλεκτρική Ενέργεια & Δίκτυα Α.Ε.' && wp1.next?.rowKey === '400001000000102')
+  const werr = parseRequestedDoc(wrap(fx('response-error.xml')))
+  ok('ζωντανό: τυλιγμένο ResponseDoc: σφάλμα ΑΑΔΕ με κωδικούς', !werr.ok && werr.error === 'aade_error' && (werr.aadeCodes ?? []).length > 0)
+  ok('ζωντανό: διπλό τύλιγμα δεν ξετυλίγεται ξανά', !parseRequestedDoc(wrap(wrap(fx('empty.xml')))).ok)
+  ok('ζωντανό: <string> άλλου χώρου ονομάτων: άγνωστη ρίζα', (() => { const r = parseRequestedDoc('<string>x</string>'); return !r.ok && r.error === 'unexpected_root' })())
+  const hh = aadeHeaders('u', 'K')
+  ok('ζωντανό: κανένα Accept που κάνει την ΑΑΔΕ να τυλίξει την απάντηση', !/xml/i.test(hh.Accept ?? ''))
+  const wrongKey = classifyHttp(403, '')
+  ok('ζωντανό: 403 με κενό σώμα είναι λάθος κλειδί: auth, τελικό', wrongKey.code === 'auth' && wrongKey.fatal && !wrongKey.retry)
+  ok('ζωντανό: 403 με σώμα μένει «forbidden»', classifyHttp(403, '<x/>').code === 'forbidden')
 }
 
 console.log(`mydata: ${pass} ✓ · ${fail} ✗`)

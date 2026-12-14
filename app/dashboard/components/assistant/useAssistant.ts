@@ -57,10 +57,13 @@ import type { ReconcileQuestion, CommitAnswers } from '../scanDoc'
 import type { ScannedDoc } from '@/lib/billing/documents'
 import type { QuotaSnapshot } from '@/lib/billing/aiLimits'
 import { athensToday, daysUntil } from '@/lib/core/time'
+import { rentYearFigures } from '@/lib/rent/due'
+import { fe } from '@/lib/core/format'
 import { MONTHS_SHORT, MONTHS_GEN, monthGen } from '@/lib/core/months'
 import { useRemembered } from '@/components/useRememberedFlag'
 import { useLoad } from '@/app/hooks/useLoad'
 import { type Props, type Msg, type ClientLite, type ContactLite, eur, navLabel, NO_MEMORIES } from './model'
+import { noaStateOf } from '@/lib/assistant/orbState'
 
 export function useAssistant({ propertyId, userId, propContext, allProperties = [] }: Props) {
   const supabase = createClient();
@@ -113,7 +116,7 @@ export function useAssistant({ propertyId, userId, propContext, allProperties = 
   const [msgs, setMsgs] = useState<Msg[]>(() => {
     if (typeof window === 'undefined') return [];
     if (loadPrefs()?.memory === false) return [];
-    return loadHistory(historyId(propertyId, userId)).map(m => ({ role: m.role, text: m.text }));
+    return loadHistory(historyId(propertyId, userId)).map(m => ({ role: m.role, text: m.text, ...(m.sources?.length ? { sources: m.sources } : {}), ...(m.calc?.length ? { calc: m.calc } : {}) }));
   });
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -144,6 +147,7 @@ export function useAssistant({ propertyId, userId, propContext, allProperties = 
    */
   const [quota, setQuota] = useState<QuotaSnapshot | null>(null);
   const [ctxStr, setCtxStr] = useState('');
+  const [noaFacts, setNoaFacts] = useState<Record<string, string>>({});
   const [insightsStr, setInsightsStr] = useState('');
   const [marketStr, setMarketStr] = useState('');
   const [clientsStr, setClientsStr] = useState('');
@@ -259,7 +263,9 @@ export function useAssistant({ propertyId, userId, propContext, allProperties = 
     const onDown = (e: MouseEvent) => {
       if (listeningRef.current) return; // μη διακόπτεις ενεργή φωνή
       const el = e.target as Element | null;
-      if (el && el.closest('.pa-panel, .pa-fab')) return;
+      // Η φωνητική οθόνη είναι αδελφή του πάνελ, όχι παιδί του: χωρίς αυτήν
+      // στη λίστα, το «σίγαση» έκλεινε ολόκληρη τη Νόα.
+      if (el && el.closest('.pa-panel, .pa-fab, .pa-voice')) return;
       setOpen(false);
     };
     document.addEventListener('mousedown', onDown);
@@ -310,7 +316,7 @@ export function useAssistant({ propertyId, userId, propContext, allProperties = 
 
   // Αποθήκευση συζήτησης όταν η μνήμη είναι ενεργή.
   useEffect(() => {
-    if (prefs.memory && msgs.length) saveHistory(historyId(propertyId, userId), msgs.map(({ role, text }) => ({ role, text })));
+    if (prefs.memory && msgs.length) saveHistory(historyId(propertyId, userId), msgs.map(({ role, text, sources, calc }) => ({ role, text, ...(sources?.length ? { sources } : {}), ...(calc?.length ? { calc } : {}) })));
   }, [msgs, prefs.memory, propertyId, userId]);
 
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' }); }, [msgs, busy, editing]);
@@ -515,8 +521,10 @@ export function useAssistant({ propertyId, userId, propContext, allProperties = 
     // — πεδίο που υπάρχει ακριβώς γι' αυτό. Χωρίς καμία δόση, πέφτουμε στον
     // στόχο ΚΑΙ το λέμε στην ίδια πρόταση.
     const yearRent = (rentAll || []) as RentPaymentsRow[];
-    const accruedRent = yearRent.filter(r => r.period_year === year).reduce((s, r) => s + (r.amount || 0), 0);
-    const collectedRent = yearRent.filter(r => r.period_year === year && r.paid).reduce((s, r) => s + (r.amount || 0), 0);
+    // ΙΔΙΑ ΠΟΣΑ ΜΕ ΤΗ ΛΟΓΙΣΤΙΚΗ (lib/rent/due.ts): το μίσθωμα χωρίς υπηρεσίες και
+    // ανείσπρακτα μόνο όσα έχουν λήξει· τα υπόλοιπα «αναμένονται» και μένουν έξω από το ταμείο.
+    const rentFig = rentYearFigures(yearRent, year, todayStr);
+    const accruedRent = rentFig.accrued;
     const rentFromTarget = accruedRent <= 0;
     const longGross = rentFromTarget ? rent * 12 : accruedRent;
     // Το δηλωτέο ακαθάριστο ΟΛΩΝ των διαμονών του έτους (lib/facts/hosting.ts), όχι
@@ -537,11 +545,14 @@ export function useAssistant({ propertyId, userId, propContext, allProperties = 
       // και το ίδιο έτος: η Νόα έλεγε 6.591,88€ περισσότερα από τη Λογιστική σε
       // δάνειο 190.000€ με 3,5%. Όποιος έβλεπε και τα δύο, δεν πίστευε κανένα.
       loanPrincipal: Math.max(0, Math.round(monthlyDebt * 12)),
-      uncollectedIncome: isShortAcct || rentFromTarget ? 0 : Math.max(0, accruedRent - collectedRent),
+      uncollectedIncome: isShortAcct || rentFromTarget ? 0 : rentFig.uncollected,
+      uncashedIncome: isShortAcct || rentFromTarget ? 0 : rentFig.uncollected + rentFig.notYetDue,
     });
+    // Για τον έλεγχο ίδιου αριθμού (e2e:samenum:dash): το ποσό που λέει η πρόταση.
+    setNoaFacts(isShortAcct || rentFromTarget || rentFig.uncollected <= 0 ? {} : { 'noa-rent-uncollected': fe(rentFig.uncollected) });
     const acctProv = taxProvision(acctStmt, now.getMonth() + 1);
     const accountingLine = acctGross > 0
-      ? `Λογιστική ${year} (${isShortAcct ? 'βραχυχρόνια' : 'μακροχρόνια'} μίσθωση): μεικτά έσοδα ${eur(Math.round(acctStmt.grossIncome))}${!isShortAcct && rentFromTarget ? ' (βάσει ενοικίου-στόχου, δεν έχουν καταχωρηθεί δόσεις)' : ''}${!isShortAcct && !rentFromTarget && accruedRent > collectedRent ? `, από τα οποία ανείσπρακτα ${eur(Math.round(accruedRent - collectedRent))}` : ''}, φορολογητέο ${eur(Math.round(acctStmt.taxableIncome))}, εκτιμώμενος φόρος εισοδήματος ${eur(Math.round(acctStmt.incomeTax))} (μέσος συντελεστής ${fp((acctStmt.effectiveRate * 100))}), καθαρό αποτέλεσμα ${eur(Math.round(acctStmt.netProfit))}. Πρόταση πρόβλεψης φόρου: περίπου ${eur(Math.round(acctProv.monthly))} τον μήνα να μπαίνουν στην άκρη. Εκτίμηση με την κλίμακα 2026 (τεκμαρτή έκπτωση 5% σε μακροχρόνια και σε βραχυχρόνια χωρίς υπηρεσίες, εφόσον η είσπραξη γίνεται μέσω τράπεζας)· τα ποσά είναι ενδεικτικά, έλεγχος με λογιστή.`
+      ? `Λογιστική ${year} (${isShortAcct ? 'βραχυχρόνια' : 'μακροχρόνια'} μίσθωση): μεικτά έσοδα ${eur(Math.round(acctStmt.grossIncome))}${!isShortAcct && rentFromTarget ? ' (βάσει ενοικίου-στόχου, δεν έχουν καταχωρηθεί δόσεις)' : ''}${!isShortAcct && !rentFromTarget && rentFig.uncollected > 0 ? `, από τα οποία ανείσπρακτα ${fe(rentFig.uncollected)}` : ''}${!isShortAcct && !rentFromTarget && rentFig.notYetDue > 0 ? `${rentFig.uncollected > 0 ? ' και' : ', από τα οποία'} ${fe(rentFig.notYetDue)} αναμένονται έως 31/12` : ''}, φορολογητέο ${eur(Math.round(acctStmt.taxableIncome))}, εκτιμώμενος φόρος εισοδήματος ${eur(Math.round(acctStmt.incomeTax))} (μέσος συντελεστής ${fp((acctStmt.effectiveRate * 100))}), καθαρό αποτέλεσμα ${eur(Math.round(acctStmt.netProfit))}. Πρόταση πρόβλεψης φόρου: περίπου ${eur(Math.round(acctProv.monthly))} τον μήνα να μπαίνουν στην άκρη. Εκτίμηση με την κλίμακα 2026 (τεκμαρτή έκπτωση 5% σε μακροχρόνια και σε βραχυχρόνια χωρίς υπηρεσίες, εφόσον η είσπραξη γίνεται μέσω τράπεζας)· τα ποσά είναι ενδεικτικά, έλεγχος με λογιστή.`
       : '';
 
     // ── Εκκρεμότητες: πραγματικές ανοιχτές εργασίες (καρτέλα Εκκρεμότητες) ώστε Νόα
@@ -762,8 +773,37 @@ export function useAssistant({ propertyId, userId, propContext, allProperties = 
     imgRef, err, setErr, limitMsg, setLimitMsg, errDetail, setErrDetail, quota, setQuota, ctxStr,
     setCtxStr, insightsStr, marketStr, clientsStr, setClientsStr, pricingStr, openerCtx, techStr,
     setMemories, memories, scrollRef, listeningRef, clientsLite, contactsLite, openBills, openRent,
-    pendingDoc, setPendingDoc, askRef, allPropsContext, loadContext,
+    pendingDoc, setPendingDoc, askRef, allPropsContext, loadContext, noaFacts,
   }
 }
 
 export type AssistantCore = ReturnType<typeof useAssistant>
+
+// ═══ Η ΚΑΤΑΣΤΑΣΗ ΤΗΣ ΣΦΑΙΡΑΣ, ΑΠΟ ΤΗΝ ΠΡΑΓΜΑΤΙΚΗ ΚΑΤΑΣΤΑΣΗ ΤΟΥ ΒΟΗΘΟΥ ═══════
+// Φωνή ανοιχτή → ακούει. Ερώτηση σε εξέλιξη → σκέφτεται. Απάντηση που μόλις
+// ήρθε ή εκφωνείται → απαντά. Αλλιώς αναμονή. Η σφαίρα (NoaOrb) παίρνει μόνο
+// την κλάση· η κίνηση είναι CSS.
+//
+// ΤΟ «ΑΠΑΝΤΑ» ΧΩΡΙΣ ΡΟΗ. Η απάντηση του /api/anthropic έρχεται ολόκληρη, όχι σε
+// κομμάτια: ο παλμός χτυπά μία φορά μόλις προστεθεί η απάντηση (`pulse` = πλήθος
+// απαντήσεων) και η κατάσταση κρατά `RESPOND_MS`. Οσο εκφωνείται, μένει «απαντά».
+// Οταν η απάντηση αρχίσει να έρχεται σε ροή, κάθε κομμάτι αλλάζει το `pulse`.
+const RESPOND_MS = 1600;
+
+export function useNoaOrbState({ listening, busy, speaking, msgs }: {
+  listening: boolean; busy: boolean; speaking: boolean; msgs: Msg[];
+}) {
+  const answers = msgs.reduce((n, m) => (m.role === 'assistant' ? n + 1 : n), 0);
+  // Οσες απαντήσεις υπήρχαν ήδη (ιστορικό) δεν «απαντώνται» ξανά στο άνοιγμα.
+  const seen = useRef(answers);
+  const [answering, setAnswering] = useState(false);
+  useEffect(() => {
+    const fresh = answers > seen.current;
+    seen.current = answers;
+    const on = setTimeout(() => setAnswering(fresh), 0);
+    const off = fresh ? setTimeout(() => setAnswering(false), RESPOND_MS) : undefined;
+    return () => { clearTimeout(on); if (off) clearTimeout(off); };
+  }, [answers]);
+  const state = noaStateOf({ listening, busy, speaking, answering });
+  return { state, pulse: answers };
+}

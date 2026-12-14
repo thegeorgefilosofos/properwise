@@ -21,6 +21,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
+import { SUGGESTIONS_EVENTS, SUGGESTIONS_EXPENSES } from '../_shared/smartSuggestionsInput'
 
 let passed = 0, failed = 0
 function ok(name: string, cond: boolean) {
@@ -79,6 +80,22 @@ ok('η επιστροφή γίνεται με refund_ai_unit και το ίδι�
   iRefund > iTake && /'refund_ai_unit',\s*\{\s*p_uid:\s*userId,\s*p_request_id:\s*requestId/.test(SRC))
 ok('μη επιτυχής απάντηση του παρόχου → επιστροφή', /if \(!aiRes\.ok\) \{\s*await giveBack\(\)/.test(SRC))
 ok('πτώση του αιτήματος → επιστροφή', /\} catch \(err\) \{[\s\S]{0,200}?await giveBack\(\)/.test(SRC))
+
+// ── 7. Τι φεύγει στον πάροχο: ό,τι λέει η Πολιτική απορρήτου ──────────────
+// Η σελίδα διαβάζει τα όρια από το _shared/smartSuggestionsInput.ts· εδώ
+// φυλάγεται ότι η function στέλνει πράγματι αυτά και τις ίδιες στήλες.
+ok(`έως ${SUGGESTIONS_EVENTS} γεγονότα στο αίτημα`, CODE.includes(`events.slice(0, ${SUGGESTIONS_EVENTS})`))
+ok(`οι ${SUGGESTIONS_EXPENSES} πιο πρόσφατες δαπάνες`, CODE.includes(`.order('date', { ascending: false }).limit(${SUGGESTIONS_EXPENSES})`))
+ok('στοιχεία ακινήτου: οι στήλες που λέει η σελίδα', CODE.includes(".select('id, name, prop_type, sqm, value, target_rent, address, heating, pea_class')"))
+ok('γεγονότα: τίτλος, κατηγορία, ποσό, ημερομηνία, επανάληψη, κατάσταση', CODE.includes("from('calendar_events').select('title,category,amount,event_time,recurring,status')"))
+ok('λογαριασμοί: όνομα, ποσό, κατηγορία, πληρωμή, λήξη', CODE.includes("from('bills').select('name,amount,category,paid,due_date')"))
+ok('δαπάνες: περιγραφή, ποσό, κατηγορία, ημερομηνία', CODE.includes("from('expenses').select('description,amount,category,date')"))
+ok('κανένας πίνακας ενοικιαστών, πελατών ή επαφών', !/from\('(tenants|clients|contacts|leases|client_stays)'\)/.test(CODE))
+for (const f of ['app/privacy/page.tsx', 'lib/i18n/en/legal/privacy.ts']) {
+  const page = readFileSync(f, 'utf8')
+  // κυριολεκτικό-πρότυπο: ψάχνουμε το «${…}» μέσα στο κείμενο της σελίδας.
+  ok(`${f}: διαβάζει τα όρια`, page.includes('${SUGGESTIONS_EVENTS}') && page.includes('${SUGGESTIONS_EXPENSES}'))
+}
 
 console.log(`\nsmart-suggestions: ✓ ${passed} · ✗ ${failed}`)
 if (failed) process.exit(1)

@@ -28,7 +28,7 @@ import { navLabel } from '@/lib/nav/labels';
 import type { BulkFromScan } from './myaadeOpen';
 import { athensToday } from '@/lib/core/time';
 import {
-  scanDocument, commitScannedDoc, SCAN_FILE_MAX_MB, SYSTEM_PROMPT as SCAN_SYSTEM_PROMPT,
+  scanDocument, commitScannedDoc, SCAN_FILE_MAX_MB,
   SCAN_ACCEPT, unreadableFormat, withAnswer, failedNotice, openQuestion, archiveScannedFile, archiveInputFrom,
   type ReconcileQuestion, type CommitAnswers,
 } from './scanDoc';
@@ -37,10 +37,9 @@ import { ensureDpa } from '@/lib/legal/dpa';
 import { SAY } from '@/lib/core/dbError';
 import { useAppEn } from '@/lib/i18n/appEn';
 
-// Το prompt ζει στο scanDoc.ts (μαζί με όλη τη μηχανή σάρωσης). Επανεξάγεται εδώ
-// επειδή οθόνες που δεν ανήκουν σε αυτή τη ροή (Ενοικιαστής, Αρχείο) το εισάγουν
-// ιστορικά από εδώ — η αλλαγή διαδρομής θα ήταν άσκοπη ρήξη.
-export const SYSTEM_PROMPT = SCAN_SYSTEM_PROMPT;
+// Το prompt της ανάγνωσης ΔΕΝ επανεξάγεται πια από εδώ (10.12.2026): το βάζει ο
+// διακομιστής για τον σκοπό `doc_scan` (lib/assistant/purposes.ts) και καμία
+// οθόνη δεν το στέλνει.
 
 interface Props {
   /**
@@ -112,6 +111,9 @@ interface Props {
    * συσκευή: η συσκευή το έκρινε ήδη Ε9 ή πράξη και ο χρήστης είπε όχι.
    */
   initialFile?: File;
+  /** Το `initialFile` περνά από τον έλεγχο Ε9/ΕΝΦΙΑ όπως ένα αρχείο που διαλέγεται εδώ
+   *  (ήρθε από το «Σάρωσε έγγραφο» της Επισκόπησης). Χωρίς αυτό: όχι, όπως πριν. */
+  initialSniff?: boolean;
 }
 
 // ΚΑΤΩ ΑΠΟ ΑΥΤΟ Η ΣΑΡΩΣΗ ΔΕΝ ΕΙΝΑΙ ΣΙΓΟΥΡΗ ΓΙΑ ΤΟΝ ΤΥΠΟ. Η βεβαιότητα είναι
@@ -213,7 +215,7 @@ const DocIcon = ({ size }: { size: number }) => (
   <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /></svg>
 );
 
-export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyChange, onDirtyChange, onManual, onOpenAccounting, onBulkImport, initialFile, properties }: Props) {
+export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyChange, onDirtyChange, onManual, onOpenAccounting, onBulkImport, initialFile, initialSniff = false, properties }: Props) {
   const supabase = createClient();
   // Τα αγγλικά της σάρωσης, ή `null` στα ελληνικά (lib/i18n/appEn.tsx). Τα
   // πεδία του εγγράφου ακολουθούν το ελληνικό χαρτί σε αυτή τη φάση.
@@ -406,8 +408,8 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
   useEffect(() => {
     if (!initialFile || initialTaken.current === initialFile) return;
     initialTaken.current = initialFile;
-    void loadFileRef.current(initialFile, { skipSniff: true });
-  }, [initialFile]);
+    void loadFileRef.current(initialFile, { skipSniff: !initialSniff });
+  }, [initialFile, initialSniff]);
 
   // Στρίψιμο null/undefined από payload (χρησιμοποιείται στις Επαφές παρακάτω).
   const nrm = (s?: string) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();

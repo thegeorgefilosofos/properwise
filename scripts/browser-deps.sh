@@ -234,7 +234,20 @@ try_mirrors() {
   fetch_pass "${FB_OPTS[@]}"
 }
 
-PKGS=$(missing) || { echo "::error::Το playwright-core δεν μπόρεσε να προσομοιώσει την εγκατάσταση για $BROWSER"; exit 1; }
+# ΑΔΕΙΟΙ ΚΑΤΑΛΟΓΟΙ ΣΤΗΝ ΕΙΚΟΝΑ. ΤΙ ΕΓΙΝΕ (10/12/2026, εκτέλεση 48534849632,
+# job 149111377124· ίδιο στο #729): η προσομοίωση του playwright-core
+# έσκασε με «E: Unable to locate package fonts-unifont» και «Package
+# 'fonts-freefont-ttf' has no installation candidate». Το `apt-get install -s`
+# δεν βρίσκει ονόματα που δεν υπάρχουν στους τοπικούς καταλόγους, δηλαδή η
+# εικόνα ήρθε χωρίς ενημερωμένα /var/lib/apt/lists. Η ερώτηση «τι λείπει» δεν
+# απαντιέται χωρίς κατάλογο: ένα `apt-get update` και ξανά η ίδια ερώτηση.
+if ! PKGS=$(missing); then
+  echo "▸ Η προσομοίωση δεν βρήκε κατάλογο πακέτων· ανανέωση καταλόγων της εικόνας"
+  if primary_reachable; then
+    timeout 180 "${APT[@]}" update || echo "  (το update απέτυχε)"
+  fi
+  PKGS=$(missing) || { echo "::error::Το playwright-core δεν μπόρεσε να προσομοιώσει την εγκατάσταση για $BROWSER"; exit 1; }
+fi
 if [ -z "$PKGS" ]; then
   echo "✓ Ολες οι εξαρτήσεις του $BROWSER υπάρχουν ήδη στην εικόνα· κανένα apt."
 else
@@ -266,10 +279,27 @@ provided() {
 
 # Η ΑΠΟΔΕΙΞΗ: ξανά η ίδια ερώτηση και πρέπει να απαντά «τίποτα δεν λείπει».
 # Ό,τι μένει ελέγχεται μία φορά ακόμη στο dpkg, μέσω «Provides».
+#
+# Εναλλακτικός πάροχος. ΤΙ ΕΓΙΝΕ (08/12/2026, εκτέλεση 48159807338): η νέα
+# εικόνα του δρομέα έχει τον δίαυλο συστήματος από το dbus-daemon, ενώ η
+# προσομοίωση του playwright-core ζητά ΚΑΙ το dbus-broker, τον άλλο πάροχο του
+# ίδιου εικονικού πακέτου. Τα δύο αποκλείουν το ένα το άλλο· η βιβλιοθήκη
+# υπήρχε. Ενα πακέτο μετρά ως καλυμμένο όταν κάτι που δηλώνει στο «Provides»
+# το δίνει ήδη εγκατεστημένο πακέτο.
+alt_provided() {
+  local v
+  for v in $(apt-cache show --no-all-versions "$1" 2>/dev/null | sed -n 's/^Provides: //p' | tr ',' '\n' | sed -E 's/^ +//; s/ .*//'); do
+    if provided "$v"; then echo "  ✓ $1: το «$v» το δίνει ήδη εγκατεστημένος πάροχος"; return 0; fi
+  done
+  return 1
+}
+
 LEFT=$(missing) || exit 1
 STILL=
 for p in $LEFT; do
-  if provided "$p"; then echo "  ✓ $p: το καλύπτει εγκατεστημένος πάροχος"; else STILL="$STILL $p"; fi
+  if provided "$p"; then echo "  ✓ $p: το καλύπτει εγκατεστημένος πάροχος"
+  elif alt_provided "$p"; then :
+  else STILL="$STILL $p"; fi
 done
 LEFT=$(echo $STILL)
 if [ -n "$LEFT" ]; then

@@ -28,7 +28,6 @@ import { athensParts, athensToday } from '@/lib/core/time';
 import { PublicHeader, PublicFooter, JsonLd, SectionHead, ToolLede, ToolSources, ToolCta, TOOL_PRIVACY_FAQ, WRAP, WRAP_PAD } from '../PublicChrome';
 import { ToolGuides } from '../odigos/ToolGuides';
 import { hy } from '@/components/Hyphen';
-import { BackLink } from '../BackLink';
 import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
 import { toolBreadcrumb } from '../toolSeo';
@@ -72,18 +71,18 @@ const FAQ: { q: string; a: string; link?: { text: string; href: string } }[] = [
      + 'που μένουν στην τσέπη.',
   },
   {
-    q: 'Γιατί ο φόρος εξαρτάται από τα άλλα μου ενοίκια;',
-    a: 'Επειδή η κλίμακα των ενοικίων είναι προοδευτική στο σύνολο του εισοδήματός '
-     + `σου από ακίνητα, όχι ανά ακίνητο. Ένα διαμέρισμα με ${feWhole(EX_RENT)} ενοίκια τον χρόνο κοστίζει `
-     + `${feWhole(EX_ALONE)} φόρο αν είναι το μοναδικό σου και ${feWhole(EX_ON_TOP)} αν δηλώνεις ήδη άλλα `
+    q: 'Γιατί ο φόρος εξαρτάται από τα άλλα ενοίκια;',
+    a: 'Επειδή η κλίμακα των ενοικίων είναι προοδευτική στο σύνολο του εισοδήματος '
+     + `από ακίνητα, όχι ανά ακίνητο. Ένα διαμέρισμα με ${feWhole(EX_RENT)} ενοίκια τον χρόνο κοστίζει `
+     + `${feWhole(EX_ALONE)} φόρο αν είναι το μοναδικό και ${feWhole(EX_ON_TOP)} αν δηλώνονται ήδη άλλα `
      + `${feWhole(EX_OTHER)}. Ίδιο ακίνητο, διαφορά ${feWhole(EX_ON_TOP - EX_ALONE)} τον χρόνο. Γι’ αυτό ο υπολογιστής `
-     + 'ρωτά τι άλλο δηλώνεις.',
+     + 'ρωτά τι άλλο δηλώνεται.',
   },
   {
-    q: 'Ποιες δαπάνες να βάλω;',
+    q: 'Ποιες δαπάνες μετρούν;',
     a: 'Συντήρηση και επισκευές, ασφάλιση, τα κοινόχρηστα που βαρύνουν τον ιδιοκτήτη '
-     + `και τυχόν αμοιβή διαχείρισης. Βάλε τα πραγματικά σου ποσά. Η τεκμαρτή έκπτωση ${ratePct(PRESUMPTIVE_DEDUCTION_RATE)} του νόμου `
-     + 'μειώνει τον φόρο και δεν αντιστοιχεί σε όσα πραγματικά ξοδεύεις. Ο υπολογιστής την εφαρμόζει ήδη.',
+     + `και τυχόν αμοιβή διαχείρισης. Μετρούν τα πραγματικά ποσά. Η τεκμαρτή έκπτωση ${ratePct(PRESUMPTIVE_DEDUCTION_RATE)} του νόμου `
+     + 'μειώνει τον φόρο και δεν αντιστοιχεί σε όσα πραγματικά ξοδεύονται. Ο υπολογιστής την εφαρμόζει ήδη.',
   },
   {
     q: 'Περιλαμβάνεται η άνοδος της αξίας του ακινήτου;',
@@ -92,8 +91,8 @@ const FAQ: { q: string; a: string; link?: { text: string; href: string } }[] = [
      + 'προβλέψιμη και δεν την επινοούμε.',
   },
   {
-    q: 'Πώς βρίσκω τον ΕΝΦΙΑ του ακινήτου;',
-    a: 'Είναι γραμμένος στο εκκαθαριστικό της ΑΑΔΕ. Αν δεν το έχεις πρόχειρο, ο '
+    q: 'Πού αναγράφεται ο ΕΝΦΙΑ του ακινήτου;',
+    a: 'Είναι γραμμένος στο εκκαθαριστικό της ΑΑΔΕ. Χωρίς αυτό πρόχειρο, ο '
      + 'υπολογιστής ΕΝΦΙΑ τον εκτιμά από τα τετραγωνικά και την τιμή ζώνης.',
     // Ο υπολογιστής ΕΝΦΙΑ είναι ΑΛΛΗ σελίδα· η απάντηση έλεγε «της ίδιας σελίδας»
     // και δεν έδειχνε πού. Στη σελίδα η φράση γίνεται σύνδεσμος· στο δομημένο
@@ -146,13 +145,11 @@ export default function Page() {
       <PublicHeader />
 
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
-        <BackLink />
-        <div className="lp-eyebrow">Υπολογιστής</div>
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: 680, letterSpacing: '-0.035em',
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em',
           lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
-          Πόσο αποδίδει πραγματικά το ακίνητό σου
+          Πόσο αποδίδει πραγματικά ένα ακίνητο
         </h1>
-        <ToolLede>Μεικτή και καθαρή απόδοση δίπλα δίπλα, με τον φόρο στο δικό σου κλιμάκιο.</ToolLede>
+        <ToolLede>Μεικτή και καθαρή απόδοση δίπλα δίπλα, με τον φόρο στο πραγματικό κλιμάκιο.</ToolLede>
 
         {/* Ο υπολογιστής διαβάζει τη διεύθυνση, άρα θέλει όριο αναμονής: χωρίς
             αυτό ολόκληρη η σελίδα βγαίνει από τη στατική απόδοση και χάνει το
@@ -161,7 +158,7 @@ export default function Page() {
         <Suspense fallback={<div style={{ minHeight: 460 }} aria-hidden/>}>
           <ApodosiCalculator year={year} today={athensToday()} cta={
             <ToolCta
-              title="Θέλεις να το βλέπεις για όλα σου τα ακίνητα, χωρίς να το ξαναϋπολογίζεις;"
+              title="Η απόδοση για όλα τα ακίνητα, χωρίς ξαναϋπολογισμό"
               body="Το PROPERWISE κρατά ενοίκια, ΕΝΦΙΑ και δαπάνες ανά ακίνητο και δείχνει ποιο αποδίδει, ποιο σε βαραίνει."
             />
           }/>
@@ -205,15 +202,15 @@ export default function Page() {
             </Link>{' '}βγαίνει από τα τετραγωνικά και την τιμή ζώνης και ο{' '}
             <Link href="/ypologismos-forou-enoikion" className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>
               φόρος ενοικίων
-            </Link>{' '}αναλυτικά, κλιμάκιο προς κλιμάκιο. Και αν σκέφτεσαι να το διαθέσεις σε
+            </Link>{' '}αναλυτικά, κλιμάκιο προς κλιμάκιο. Για διάθεση σε
             βραχυχρόνια μίσθωση, η{' '}
             <Link href="/vraxyxronia-i-makroxronia" className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>
               σύγκριση βραχυχρόνιας και μακροχρόνιας
             </Link>{' '}δείχνει από ποια πληρότητα και πάνω συμφέρει. Η απόδοση εδώ δεν
-            αφαιρεί δάνειο· αν θα το αγοράσεις με στεγαστικό, ο{' '}
+            αφαιρεί δάνειο· για αγορά με στεγαστικό, ο{' '}
             <Link href="/ypologismos-stegastikou-daneiou" className="lp-link" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>
               υπολογισμός δόσης
-            </Link>{' '}δείχνει τι θα πληρώνεις τον μήνα.
+            </Link>{' '}δείχνει τη μηνιαία δόση.
           </>)}</p>
         </section>
         <ToolGuides tool="/kathari-apodosi" />

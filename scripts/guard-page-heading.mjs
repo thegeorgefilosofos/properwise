@@ -25,7 +25,10 @@ import { join, dirname } from 'node:path'
 /** Κελύφη που παρέχουν `h1` για λογαριασμό του καλούντος. */
 // Το `<ToolPageEn` (app/en/ToolPageEn.tsx) αποδίδει το `<h1>` κάθε αγγλικού υπολογιστή
 // και το `<GuideShellEn` (app/en/guides/GuideShellEn.tsx) κάθε αγγλικού οδηγού.
-const SHELLS = ['<PageTitle', '<LegalShell', '<LegalLayout', '<AlreadySignedIn', '<PortalTitle', '<ToolPageEn', '<GuideShellEn']
+// Το `<HomeLanding` (app/HomeLanding.tsx) αποδίδει το `<h1>` της αρχικής, στο / και στο /en.
+// Το `<AccountantsView` (app/logistes/AccountantsView.tsx) αποδίδει το `<h1>` του /logistes και του /en/for-accountants.
+// Το `<PaperHead` (components/Paper.tsx) αποδίδει το `<h1>` των οθονών του συστήματος «Χαρτί».
+const SHELLS = ['<PageTitle', '<PaperHead', '<LegalShell', '<LegalLayout', '<AlreadySignedIn', '<PortalTitle', '<ToolPageEn', '<GuideShellEn', '<HomeLanding', '<AccountantsView']
 
 /**
  * Οθόνες που ΔΕΝ είναι σελίδες με δικό τους όνομα και ο λόγος τους.

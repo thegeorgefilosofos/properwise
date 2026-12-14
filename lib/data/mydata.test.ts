@@ -50,7 +50,7 @@ void (async () => {
   const CLIENT = '11111111-1111-4111-8111-111111111111';
   await sync?.(db, { aadeUserId: ' logistis1 ', key: ` ${KEY} ` }, CLIENT);
   const fn = calls.find(c => c.kind === 'fn') as { arg: { body?: Record<string, unknown>; region?: string } } | undefined;
-  ok('Ε2: «Φέρε παραστατικά» στέλνει user id και κλειδί στο σώμα', fn?.arg.body?.action === 'sync' && fn?.arg.body?.aadeUserId === 'logistis1' && fn?.arg.body?.key === KEY);
+  ok('Ε2: «Άντληση» στέλνει user id και κλειδί στο σώμα', fn?.arg.body?.action === 'sync' && fn?.arg.body?.aadeUserId === 'logistis1' && fn?.arg.body?.key === KEY);
   // Ανά πελάτη (ιδιοκτήτης 24/11/2026): κάθε κλήση για ΕΝΑΝ πελάτη.
   ok('ΑΝΑ ΠΕΛΑΤΗ: η κλήση λέει ποιον πελάτη', fn?.arg.body?.clientId === CLIENT);
   ok('Κ-6: η κλήση ζητά εκτέλεση στη Φρανκφούρτη', fn?.arg.region === 'eu-central-1');
@@ -86,6 +86,50 @@ void (async () => {
     ok('ΠΑΚΕΤΟ: χωρίς «Ιδιοκτήτης+» το παραστατικό δεν δένεται', out.linked === false && inserts === 1);
     ok('ΠΑΚΕΤΟ: η δαπάνη που μόλις γράφτηκε σβήνει ξανά', log.includes('delete') && log.some(l => l.includes('mydata:400001000000101')));
     ok('ΠΑΚΕΤΟ: η απάντηση λέει «plan_required»', out.error?.message === 'plan_required' && out.expenseId === null);
+  }
+
+  // Αξιολόγηση #748: όποιος ΚΑΙ αν είναι ο λόγος που η βάση δεν δένει (όχι μόνο
+  // το πακέτο), η δαπάνη που έγραψε ΑΥΤΗ η κλήση σβήνει. Αλλιώς μένει δαπάνη
+  // χωρίς παραστατικό και το παραστατικό ξαναγίνεται δεύτερη δαπάνη.
+  for (const answer of [{ data: { ok: false, reason: 'not_found' }, error: null }, { data: null, error: { message: 'boom' } }]) {
+    const log: string[] = [];
+    type Chain = Record<string, (...a: unknown[]) => unknown>;
+    const chain = (result: unknown): Chain => {
+      const c: Chain = {};
+      for (const m of ['insert', 'select', 'delete', 'eq']) c[m] = (...a: unknown[]) => { log.push(`${m}(${JSON.stringify(a)})`); return c; };
+      c.single = async () => result;
+      c.then = (res: unknown) => Promise.resolve(result).then(res as (v: unknown) => unknown);
+      return c;
+    };
+    const db3 = {
+      from: (t: string) => t === 'expenses'
+        ? { insert: (r: unknown) => chain({ data: { id: 'e9' }, error: null }).select(r),
+            delete: () => { log.push('delete'); return chain({ data: [{ id: 'e9' }], error: null }); } }
+        : chain({ data: null, error: null }),
+      rpc: async () => answer,
+    } as unknown as mydata.Db;
+    const out = await mydata.fileDoc(db3, doc, scope, 'Ρεύμα', 'ΔΕΗ');
+    ok(`δέσιμο που απέτυχε (${answer.error ? 'σφάλμα' : answer.data?.reason}): η νέα δαπάνη σβήνει`, out.linked === false && log.includes('delete'));
+    ok(`δέσιμο που απέτυχε (${answer.error ? 'σφάλμα' : answer.data?.reason}): καμία δαπάνη στην απάντηση`, out.expenseId === null);
+  }
+  {
+    // Η δαπάνη υπήρχε ήδη (23505): δεν τη σβήνει αυτή η κλήση.
+    const log: string[] = [];
+    type Chain = Record<string, (...a: unknown[]) => unknown>;
+    const chain = (result: unknown): Chain => {
+      const c: Chain = {};
+      for (const m of ['insert', 'select', 'delete', 'eq', 'maybeSingle', 'limit']) c[m] = () => c;
+      c.single = async () => result;
+      c.maybeSingle = async () => ({ data: { id: 'old' }, error: null });
+      c.then = (res: unknown) => Promise.resolve(result).then(res as (v: unknown) => unknown);
+      return c;
+    };
+    const db4 = {
+      from: () => ({ insert: () => chain({ data: null, error: { code: '23505' } }), select: () => chain({ data: [{ id: 'old' }], error: null }), delete: () => { log.push('delete'); return chain({ data: [], error: null }); } }),
+      rpc: async () => ({ data: { ok: false, reason: 'not_found' }, error: null }),
+    } as unknown as mydata.Db;
+    await mydata.fileDoc(db4, doc, scope, 'Ρεύμα', 'ΔΕΗ');
+    ok('δαπάνη που υπήρχε ήδη: δεν σβήνει', !log.includes('delete'));
   }
 
   console.log(`mydata data: ${pass} ✓ · ${fail} ✗`);

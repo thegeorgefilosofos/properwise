@@ -114,8 +114,8 @@ ok('toStaySpan: ανάποδη αναχώρηση → !endKnown', toStaySpan({ i
 ok('airbnb χρώμα', channelColor('airbnb').solid === 'var(--ch-airbnb)')
 ok('booking χρώμα', channelColor('booking').solid === 'var(--ch-booking)')
 ok('AIRBNB case', channelColor('AIRBNB').label === 'Airbnb')
-ok('άγνωστο → accent', channelColor('foo').solid === 'var(--accent)')
-ok('null → accent', channelColor(null).solid === 'var(--accent)')
+ok('άγνωστο → ουδέτερο', channelColor('foo').solid === 'var(--text-secondary)')
+ok('null → ουδέτερο', channelColor(null).solid === 'var(--text-secondary)')
 
 // ── report ───────────────────────────────────────────────────────────────────
 console.log(`\nstayBars.ts — ${passed} passed, ${failed} failed (σύνολο ${passed + failed})`)

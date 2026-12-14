@@ -40,10 +40,10 @@
 
 import { annuityMonthly, totalInterest, SPITI_MOU, spitiMouOpen } from '@/lib/loans/recommend';
 import { athensToday } from '@/lib/core/time';
-import { feWhole } from '@/lib/core/format';
-import { RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_FROM, RENO_39B_TO, RENO_39B_KYA } from '@/lib/accounting/renovation39b';
+import { fe, feWhole, grDate } from '@/lib/core/format';
+import { RENO_39B_CAP, RENO_39B_YEARS, RENO_39B_PER_YEAR, RENO_39B_FROM, RENO_39B_TO, RENO_39B_KYA_NOTE } from '@/lib/accounting/renovation39b';
 import { transferCosts } from '@/lib/accounting/transfer';
-import { ANAK_KYA, ANAK_RATES_TEXT, ANAK_CAP_TEXT, ANAK_SCOPE_TEXT, ANAK_OBLIGATION_TEXT, ANAK_STATUS_TEXT, ANAK_HREF } from '@/lib/accounting/anakainisi2026';
+import { ANAK_KYA, ANAK_RATES_TEXT, ANAK_CAP_TEXT, ANAK_SCOPE_TEXT, ANAK_OBLIGATION_TEXT, ANAK_STATUS_TEXT, ANAK_HREF, ANAK_CLOSED_ON } from '@/lib/accounting/anakainisi2026';
 import type { PropertyStatus } from './status';
 import { roundHalfUp } from '../core/money';
 
@@ -149,6 +149,21 @@ export interface Funding {
   /** Τι ΠΡΕΠΕΙ να επιβεβαιωθεί πριν μπει σε προϋπολογισμό. Υποχρεωτικό. */
   confirm: string;
   href?: string;
+  /** Τελευταία ημέρα που δέχεται νέο κόσμο (ISO). Μετά, η γραμμή πάει τελευταία με «Έκλεισε …». */
+  closedOn?: string;
+}
+
+/**
+ * Τα προγράμματα με τη σειρά που αξίζουν σήμερα: ό,τι δέχεται ακόμη κόσμο πρώτο,
+ * ό,τι έκλεισε στο τέλος, σημειωμένο (`closed`). Δεν σβήνεται: όποιος έχει ήδη
+ * βεβαίωση το χρειάζεται. Δοκιμή: lib/accounting/updates2026.expiry.test.ts.
+ */
+export function fundingNow(list: readonly Funding[], today: string): { f: Funding; closed: boolean; label: string }[] {
+  const rows = list.map(f => {
+    const closed = !!f.closedOn && f.closedOn < today;
+    return { f, closed, label: closed && f.closedOn ? `Έκλεισε ${grDate(f.closedOn)}` : '' };
+  });
+  return [...rows.filter(r => !r.closed), ...rows.filter(r => r.closed)];
 }
 
 /**
@@ -1001,6 +1016,7 @@ const RENO_FUNDING: Funding[] = [
     what: `Επιχορήγηση ${ANAK_RATES_TEXT}, ${ANAK_CAP_TEXT}. Αφορά ${ANAK_SCOPE_TEXT}· ${ANAK_KYA}.`,
     confirm: `${ANAK_STATUS_TEXT}. Αν δεν έχεις βεβαίωση, μη σχεδιάσεις την ανακαίνιση γύρω από την επιδότηση πριν ανακοινωθεί νέος κύκλος.`,
     href: ANAK_HREF,
+    closedOn: ANAK_CLOSED_ON,
   },
   {
     id: 'tax-credit',
@@ -1009,7 +1025,7 @@ const RENO_FUNDING: Funding[] = [
     // Έλεγε «μέρος της δαπάνης», απόηχος του 40% του 2020. Από 1.1.2024 η
     // μείωση ισούται με τη δαπάνη (ν. 5073/2023 · ΚΥΑ Α.1153/2025).
     what: `Η δαπάνη ενεργειακής, λειτουργικής και αισθητικής αναβάθμισης μειώνει τον φόρο εισοδήματος κατά ίσο ποσό, έως ${feWhole(RENO_39B_CAP)} συνολικά, ισόποσα σε ${RENO_39B_YEARS} έτη (το πολύ ${feWhole(RENO_39B_PER_YEAR)} τον χρόνο). Θέλει ηλεκτρονική πληρωμή και παραστατικά στο ΑΦΜ σου (άρθρο 39Β ΚΦΕ).`,
-    confirm: `Ισχύει για δαπάνες από ${RENO_39B_FROM} έως ${RENO_39B_TO}, με την ${RENO_39B_KYA}. Επιβεβαίωσε με τον λογιστή σου ότι η δική σου δαπάνη πέφτει μέσα στο παράθυρο και ότι ο ετήσιος φόρος σου φτάνει για να απορροφήσει έως ${feWhole(RENO_39B_PER_YEAR)}.`,
+    confirm: `Ισχύει για δαπάνες από ${RENO_39B_FROM} έως ${RENO_39B_TO}. ${RENO_39B_KYA_NOTE} Επιβεβαίωσε με τον λογιστή σου ότι η δική σου δαπάνη πέφτει μέσα στο παράθυρο και ότι ο ετήσιος φόρος σου φτάνει για να απορροφήσει έως ${feWhole(RENO_39B_PER_YEAR)}.`,
   },
   {
     id: 'repair-loan',
@@ -1103,6 +1119,23 @@ export function vacancyCost(i: VacancyCostInput): VacancyCost {
     + 12 * num(i.commonMonthly) + 12 * num(i.utilitiesMonthly));
   const monthly = cents(parts.reduce((s, p) => s + p.monthly, 0));
   return { monthly, yearly, parts };
+}
+
+/**
+ * Ο ΚΕΝΟΣ ΜΗΝΑΣ ΟΛΟΚΛΗΡΟΣ (κύμα 1): το ενοίκιο που δεν μπαίνει συν τα πάγια
+ * που φεύγουν. Ως τώρα η οθόνη έλεγε μόνο τα πάγια και σημείωνε ότι «το
+ * ενοίκιο είναι άλλη συζήτηση»· για την απόφαση «περιμένω ή ρίχνω την τιμή»
+ * είναι η ίδια συζήτηση. Το ενοίκιο είναι ο στόχος του ακινήτου (`target_rent`).
+ */
+export function vacancyMonth(fixed: VacancyCost, targetRent: number | null | undefined): VacancyCost & { rent: number; line: string | null } {
+  const rent = cents(num(targetRent));
+  return {
+    ...fixed,
+    rent,
+    monthly: cents(rent + fixed.monthly),
+    yearly: cents(12 * rent + fixed.yearly),
+    line: rent > 0 ? `Χαμένο ενοίκιο ${fe(rent)} + πάγια ${fe(fixed.monthly)}` : null,
+  };
 }
 
 /** Ό,τι ξέρει ήδη η εφαρμογή για το ακίνητο, από τις ίδιες πηγές με την Επισκόπηση. */

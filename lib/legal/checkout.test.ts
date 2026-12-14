@@ -21,7 +21,7 @@ import { merchant, type MerchantPort } from '../billing/merchant'
 let pass = 0, fail = 0
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n) } }
 
-const PRODUCTS = 'p1:solo:monthly,p2:solo:annual,p3:owner:monthly,p4:owner:annual,'
+const PRODUCTS = 'p1:solo:monthly,p2:solo:annual,p3:owner:monthly:4.99,p4:owner:annual:49.9,'
   + 'p5:agency:monthly,p6:agency:annual,p7:office:monthly,p8:office:annual'
 const LIVE = { CREEM_API_KEY: 'κλειδί', CREEM_PRODUCTS: PRODUCTS, CREEM_WEBHOOK_SECRET: 'μυστικό' }
 const DARK = {}

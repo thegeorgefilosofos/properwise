@@ -154,7 +154,7 @@ export interface LiveProgram {
 // χωρίς πηγή δεν μπαίνει: `null`, οπότε η λωρίδα δεν το δείχνει. Και το
 // «υπόλοιπα 2,90» είναι η A2C.I με N: νέες χορηγήσεις με σταθερό πάνω από 1 και
 // έως 5 έτη, όχι υπόλοιπα.
-const FALLBACK_AS_OF = '2026-09-01T00:00:00Z';
+export const FALLBACK_AS_OF = '2026-09-01T00:00:00Z';
 
 const RATES_FALLBACK: LiveMarketRates = {
   euribor_3m: 2.635, euribor_1m: 2.414, euribor_6m: 2.922, euribor_12m: 3.247,

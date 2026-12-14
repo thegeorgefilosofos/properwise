@@ -1,4 +1,5 @@
 'use client';
+import { overdueRentOf } from '@/lib/rent/due';
 
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
@@ -146,6 +147,7 @@ import { useAppEn } from '@/lib/i18n/appEn';
 import { athensToday } from '@/lib/core/time';
 import { rentDueThisMonth, type RentTap as Tap } from '@/lib/home/rentTap';
 import RentTap from './RentTap';
+import RentBankPanel from './RentBankPanel';
 import { payFromTap } from './rentPaid';
 import type { TenantsEn } from '@/lib/i18n/en/app/tenants';
 
@@ -248,6 +250,8 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
   // Η λήξη του ΠΕΑ του ακινήτου: κρίνει την ειδοποίηση «Χρειάζεται ΠΕΑ σε ισχύ» στη νέα μίσθωση.
   const [propPeaExpiry,setPropPeaExpiry]=useState<string|null>(null);
   const [propType,setPropType]=useState<string|null>(null);
+  // Το όνομα του ακινήτου, για την απόδειξη είσπραξης μέσω τράπεζας.
+  const [propName,setPropName]=useState('');
   // Ό,τι ξέρει ήδη το ακίνητο για τον επόμενο ενοικιαστή (tenantDefaults).
   const [propDefaults,setPropDefaults]=useState<ReturnType<typeof tenantDefaults>>({});
   const [propertyCount,setPropertyCount]=useState(1);
@@ -333,7 +337,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
       supabase.from('tenant_damages').select('*').eq('property_id',propertyId).eq('user_id',userId).order('occurred_on',{ascending:false}),
       supabase.from('rent_comparables').select('id,property_id,title,area,sqm,rent,rent_per_sqm,listing_type,source,url').eq('property_id',propertyId),
       supabase.from('maintenance_requests').select('*').eq('user_id',userId).eq('property_id',propertyId).order('created_at',{ascending:false}),
-      properties.one<{ sqm: number; pea_expiry: string | null; prop_type: string | null; status_detail: string | null; rental_mode: string | null; target_rent: number | null }>(supabase, propertyId, 'sqm,pea_expiry,prop_type,status_detail,rental_mode,target_rent', userId),
+      properties.one<{ sqm: number; pea_expiry: string | null; prop_type: string | null; status_detail: string | null; rental_mode: string | null; target_rent: number | null; name: string | null }>(supabase, propertyId, 'sqm,pea_expiry,prop_type,status_detail,rental_mode,target_rent,name', userId),
       // ΤΟ ΠΛΗΘΟΣ ΑΚΙΝΗΤΩΝ ΚΡΙΝΕΙ ΦΟΡΟΛΟΓΙΚΗ ΠΡΟΕΙΔΟΠΟΙΗΣΗ. Με τον ανύπαρκτο
       // πίνακα το count γύριζε null → propertyCount πάντα 1 → ο ιδιοκτήτης με
       // τρία ακίνητα ΔΕΝ έβλεπε ποτέ ότι ο φόρος είναι προοδευτικός στο
@@ -345,6 +349,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
     const sq=Number((own as {sqm?:number|null}|null)?.sqm);
     setPropPeaExpiry((own as {pea_expiry?:string|null}|null)?.pea_expiry ?? null);
     setPropType((own as {prop_type?:string|null}|null)?.prop_type ?? null);
+    setPropName((own as {name?:string|null}|null)?.name ?? '');
     {
       const o=own as {prop_type?:string|null;status_detail?:string|null;rental_mode?:string|null;target_rent?:number|null}|null;
       setPropDefaults(tenantDefaults(o?{ propType:o.prop_type, status:propertyStatus(o), targetRent:o.target_rent }:null));
@@ -508,7 +513,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
       lease_type:t.lease_type||'annual',lease_category:t.lease_category||'',lease_start:t.lease_start?.split('T')[0]||'',lease_end:t.lease_end?.split('T')[0]||'',custom_lease_days:t.custom_lease_days||365,
       monthly_rent:n(t.monthly_rent),payment_frequency:t.payment_frequency||'monthly',rent_due_day:String(Math.min(Math.max(1,t.rent_due_day||1),28)),rent_iban:t.rent_iban||'',e_payment:t.e_payment??true,
       furnishing:(t.furnishing as Furnishing)||'',
-      deposit_amount:n(t.deposit_amount),deposit_method:t.deposit_method||'',deposit_paid_on:t.deposit_paid_on?.split('T')[0]||'',deposit_returned:t.deposit_returned||false,deposit_return_date:t.deposit_return_date?.split('T')[0]||'',
+      deposit_amount:n(t.deposit_amount),deposit_method:t.deposit_method||'',deposit_paid_on:t.deposit_paid_on?.split('T')[0]||'',deposit_returned:t.deposit_returned||false,deposit_return_date:t.deposit_return_date?.split('T')[0]||'',deposit_return_amount:n(t.deposit_return_amount??null),
       // Οι παλιές στήλες `streaming`/`cleaning` διαβάζονται και γίνονται γραμμές.
       services:serviceLinesFrom(t.streaming,t.cleaning),
       parking_included:t.parking_included||false,parking_extra:t.parking_extra||false,parking_extra_price:n(t.parking_extra_price),
@@ -578,7 +583,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
       lease_type:form.lease_type||null,lease_category:form.lease_category||null,lease_start:form.lease_start||null,lease_end:form.lease_end||null,custom_lease_days:form.custom_lease_days||null,
       monthly_rent:n(form.monthly_rent),payment_frequency:form.payment_frequency||null,rent_due_day:dueDay,rent_iban:form.rent_iban?.trim()||null,
       furnishing:form.furnishing||null,
-      deposit_amount:n(form.deposit_amount),deposit_method:form.deposit_method||null,deposit_paid_on:form.deposit_paid_on||null,deposit_returned:form.deposit_returned,deposit_return_date:form.deposit_return_date||null,
+      deposit_amount:n(form.deposit_amount),deposit_method:form.deposit_method||null,deposit_paid_on:form.deposit_paid_on||null,deposit_returned:form.deposit_returned,deposit_return_date:form.deposit_return_date||null,deposit_return_amount:form.deposit_returned?n(form.deposit_return_amount):null,
       e_payment:form.e_payment,streaming:svcLines,cleaning:null,extra_perks:form.extra_perks||null,
       parking_included:form.parking_included,parking_extra:form.parking_extra,parking_extra_price:n(form.parking_extra_price),
       lease_doc_external_url:form.lease_doc_external_url||null,
@@ -788,6 +793,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
 
       {segOn&&<TenantSummary {...summary} en={E?.summary}/>}
 
+
       {/* ═══ ΑΝΑΖΗΤΗΣΗ ΚΑΙ ΦΙΛΤΡΟ, ΟΠΩΣ ΣΤΟ ΑΡΧΕΙΟ (16.11.2026) ═══════════════
           Ηταν πεδίο χωρίς εικονίδιο με γωνίες 10 και, δίπλα, τρία ανεξάρτητα
           πλακίδια με δικό τους περίγραμμα το καθένα. Στα 390 τα πλακίδια
@@ -868,6 +874,10 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
                       // Μόνο όταν υπάρχει οφειλή: «Ληξιπρόθεσμα 0,00€» δεν λέει τίποτα.
                       ...(od?[{ label:E?E.strip.overdue:'Ληξιπρόθεσμα', value:fmt(od.amount), tone:'negative' as const }]:[]),
                     ]} />
+                    {/* Το ίδιο μέγεθος με τα «Ανείσπρακτα» της Λογιστικής (e2e:samenum:dash):
+                        μόνο το μίσθωμα των ληξιπρόθεσμων δόσεων, χωρίς υπηρεσίες, όπως
+                        το μετρά η Κατάσταση. Η λωρίδα από πάνω γράφει όλη τη δόση. */}
+                    {od&&<span hidden data-fact="rent-overdue-base" data-fact-value={fmt(overdueRentOf(payments.filter(p=>p.tenant_id===t.id),todayS,Number(todayS.slice(0,4))))}/>}
                     {tapByTenant.has(t.id)&&<RentTap tap={tapByTenant.get(t.id)!} onPaid={()=>{ void payTap(t,tapByTenant.get(t.id)!); }}
                       onDetails={()=>{ setOpenId(t.id); setDossierTab('lease'); }}/>}
                     {/* ΤΟ ΡΑΝΤΕΒΟΥ ΤΗΣ ΑΝΑΠΡΟΣΑΡΜΟΓΗΣ ΛΕΓΕΤΑΙ. Το «Μηνιαίο ενοίκιο» από
@@ -881,6 +891,13 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
               })}
             </div>
           )}
+
+          {/* «ΕΝΟΙΚΙΟ: ΠΛΗΡΩΜΗ ΜΕΣΩ ΤΡΑΠΕΖΑΣ»: λογαριασμός είσπραξης, αντίγραφο κίνησης, απόδειξη.
+              ΚΑΤΩ από τους ενοικιαστές, όχι πάνω τους: πρώτα ποιος μένει και τι
+              χρωστά, μετά η τράπεζα. Πάνω από τη λίστα έσπρωχνε την κάρτα του
+              ενοικιαστή στη γωνία της Νόας στο πρώτο κάδρο (360 και 375,
+              e2e:noa, «Άνοιγμα καρτέλας: Μισθωτής»). */}
+          {tenants.some(t=>!isPastTenant(t))&&<div style={{ marginTop:16 }}><RentBankPanel title={E?.bankCard} userId={userId} propertyLabel={propName} tenants={tenants.filter(t=>!isPastTenant(t))} payments={payments} onChanged={refresh}/></div>}
 
           {/* Ιστορικό ενοικιαστών: πορεία ενοικίου ανά μίσθωση */}
           {(segment==='past'||segment==='all')&&rentHistory.length>=2&&(
@@ -1167,7 +1184,7 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
                   ρωτούσε «πώς;» πριν υπάρχει το «πού;» — και ο διακόπτης, που
                   είναι το πιο μικρό χειριστήριο της σειράς, καθόταν ανάμεσα σε
                   δύο πεδία κόβοντας τη ροή τους. Τελευταίος, κλείνει τη σειρά. */}
-              {show('tenant.rent_iban')&&<TextInput label={lab('tenant.rent_iban')} value={form.rent_iban} onChange={v=>sf('rent_iban',v)} placeholder="GR..."/>}
+              {show('tenant.rent_iban')&&<div id={tenantFieldId('rent_iban')}><TextInput label={lab('tenant.rent_iban')} value={form.rent_iban} onChange={v=>sf('rent_iban',v)} placeholder="GR..."/>{fieldNote('rent_iban')}</div>}
               {show('tenant.rent_iban')&&<ToggleField label={E?E.form.viaBank:'Μέσω τράπεζας'} labelInfo={why('tenant.rent_iban')} on={form.e_payment} onChange={v=>sf('e_payment',v)}/>}
             </div>
             {/* Ο,τι θα συμβεί μόνο του, λέγεται πριν συμβεί — και μαζί τι το ακυρώνει. */}
@@ -1311,7 +1328,9 @@ export default function TabTenant({ propertyId, userId, onStartHandover, plan='f
                     </div>
                     {more('tenant.deposit_returned')&&form.deposit_returned&&(
                       <div className="form-row form-row-3" style={{ marginBottom:14 }}>
-                        <DatePicker label={E?E.form.returnDate:'Ημερομηνία επιστροφής'} placeholder={E?E.choose:undefined} value={form.deposit_return_date} onChange={v=>sf('deposit_return_date',v)}/>
+                        <DatePicker label={E?E.form.returnDate:'Επιστροφή'} placeholder={E?E.choose:undefined} value={form.deposit_return_date} onChange={v=>sf('deposit_return_date',v)}/>
+                        {/* Πόσα επιστράφηκαν: η πύλη δείχνει το ποσό και την παρακράτηση (20261211160000). */}
+                        <NumberInput label={E?E.form.returnAmount:'Ποσό'} value={form.deposit_return_amount} onChange={v=>sf('deposit_return_amount',v)} suffix="€"/>
                       </div>
                     )}
 

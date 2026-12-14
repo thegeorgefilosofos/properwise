@@ -10,6 +10,7 @@ import { hy } from '@/components/Hyphen'
 import { panelStyle } from '../LoanShared'
 import { MONTHS_SHORT } from '@/lib/core/months'
 import { useChartWidth } from '@/app/hooks/useChartWidth'
+import { useAppEn } from '@/lib/i18n/appEn'
 
 // Επικεφαλίδα ενεργού φακού — ο τίτλος τον οποίο το LensBar έχει επιλέξει.
 // ══ Ο ΤΙΤΛΟΣ ΤΟΥ ΦΑΚΟΥ ΓΡΑΦΟΤΑΝ ΔΥΟ ΦΟΡΕΣ, ΣΕ ΑΠΟΣΤΑΣΗ ΔΕΚΑ ΕΙΚΟΝΟΣΤΟΙΧΕΙΩΝ
@@ -178,6 +179,7 @@ export function LinkCard({href,label,sub}:{href:string;label:string;sub?:string}
 // και τρέχοντος, χωρίς βιβλιοθήκη. Επαγγελματικό, ήσυχο, χωρίς θόρυβο.
 const euFmtDate=(d:string)=>{ const [y,m]=d.split('-'); return `${MONTHS_SHORT[(Number(m)||1)-1]} ${y}` }
 export function EuriborArea({data}:{data:{date:string;val:number}[]}) {
+  const LN = useAppEn('loan');
   const [hi,setHi]=useState<number|null>(null)
   const wrapRef=useRef<HTMLDivElement>(null)
   const [svgRef,W]=useChartWidth(620)
@@ -205,7 +207,7 @@ export function EuriborArea({data}:{data:{date:string;val:number}[]}) {
     <div ref={wrapRef} style={{position:'relative',width:'100%',touchAction:'pan-y',cursor:'crosshair'}}
       onMouseMove={e=>locate(e.clientX)} onMouseLeave={()=>setHi(null)}
       onTouchStart={e=>locate(e.touches[0].clientX)} onTouchMove={e=>locate(e.touches[0].clientX)} onTouchEnd={()=>setHi(null)}>
-      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" height={H} style={{display:'block'}} role="img" aria-label="Ιστορική πορεία Euribor τριμήνου, διαδραστικό">
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" height={H} style={{display:'block'}} role="img" aria-label={LN ? LN.n3MonthEuriborHistory : 'Ιστορική πορεία Euribor τριμήνου, διαδραστικό'}>
         <defs>
           <linearGradient id="euriborFill" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.2"/>

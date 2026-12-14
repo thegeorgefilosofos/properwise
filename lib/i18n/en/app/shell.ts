@@ -10,8 +10,54 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import type { PropertyStatus } from '@/lib/property/status';
 import { ASSISTANT_NAME_EN } from '@/lib/i18n/en/noa';
+import type { AsOfCopy } from '@/lib/facts/prices';
+import { sourceRef } from '@/lib/facts/taxLimits';
+
+// ── Η ΓΡΑΜΜΗ «ΠΟΤΕ ΕΛΕΓΧΘΗΚΕ · ΠΗΓΗ» (components/AsOfNote.tsx, lib/facts/prices.ts) ──
+// Το όνομα κάθε πηγής τιμών στα αγγλικά, από το `sourceId` του καταλόγου τιμών.
+// Ό,τι δεν έχει κλειδί (nova.gr, vodafone.gr) γράφεται όπως ήρθε: είναι ήδη λατινικά.
+const PRICE_SOURCE_EN: Record<string, string> = {
+  raaey: 'RAAEY (the Greek energy regulator), energycost.gr',
+  insurers: 'insurers’ own websites, only for plans that show a source',
+  telekom: 'Telekom, home offers catalog',
+  provider: 'the provider’s website',
+};
+// Ο,τι εκκρεμεί για κάθε εγγραφή του μητρώου ισχύος (lib/legal/validity.ts,
+// `pending`), με το κλειδί της εγγραφής. Ο σύνδεσμος οδηγεί σε ελληνική σελίδα·
+// ο τίτλος λέει στα αγγλικά τι περιμένουμε. Το lib/i18n/en/app/asOf.test.ts
+// κρατά τη λίστα ίση με το μητρώο.
+export const PENDING_EN: Record<string, string> = {
+  'rental-brackets': 'Confirmation that the rental income tax brackets stay the same in 2027',
+  'business-brackets': 'The bill with the measures announced at the 90th Thessaloniki International Fair, for 2026 and 2027',
+  'enfia-coefficients': 'The decision on 2027 objective values and zones',
+  'enfia-thresholds': 'The bill with the measures announced at the 90th Thessaloniki International Fair, for 2026 and 2027',
+  'climate-levy': 'The 2027 amounts of the climate crisis resilience fee',
+};
+const GAZETTE_ISSUE: Record<string, string> = { '1': 'A', '2': 'B', '4': 'D' };
+
+/** Οι λέξεις της γραμμής ελέγχου στα αγγλικά. */
+const AS_OF_EN: AsOfCopy = {
+  checked: (date, rules) => `${rules ? 'Rules checked' : 'Last updated'} ${date}`,
+  unchecked: 'No check date, so confirm at the source',
+  source: 'Source: ',
+  sourceName: f => {
+    if (f.rules) {
+      const r = sourceRef(f.url);
+      if (r.kind === 'fek') return `Government Gazette\u00a0${GAZETTE_ISSUE[r.issue] ? `${GAZETTE_ISSUE[r.issue]}\u00a0` : ''}${r.no}/${r.year}`;
+      if (r.kind === 'aade') return 'AADE';
+      return 'AADE or the Government Gazette';
+    }
+    return (f.sourceId && PRICE_SOURCE_EN[f.sourceId]) || f.source;
+  },
+  pending: () => 'Pending: ',
+  pendingTitle: p => (p.id && PENDING_EN[p.id]) || 'a pending decision (Greek source)',
+};
 
 export const SHELL_EN = {
+  /** «Rules checked 26/08/2026 · Source: Government Gazette B 5590/2026» (AsOfNote). */
+  asOf: AS_OF_EN,
+  /** Το προεπιλεγμένο όνομα του ⓘ (InfoHint) για τον αναγνώστη οθόνης. */
+  infoMore: 'More information',
   loading: 'Loading…',
   account: 'Account',
   /** Τα ονόματα των καρτελών, ένα ανά κωδικό (lib/nav/labels.ts). */
@@ -34,7 +80,11 @@ export const SHELL_EN = {
     referral: 'Invitation program',
     settings: 'Account',
   } as Record<string, string>,
+  /** Οι τρεις ετικέτες ομάδων της πλαϊνής μπάρας (shell/nav.tsx, NAV_GROUPS). */
+  navGroup: { today: 'Today', property: 'Property', money: 'Money' } as Record<'today' | 'property' | 'money', string>,
   partnerProgram: 'Partner program',
+  /** Η ενότητα της σύγκρισης μέσα στις Αποδόσεις (page.tsx). */
+  vsOtherProperties: 'Compared with your other properties',
   /** Η κατάσταση του ακινήτου, με την εξήγησή της (lib/property/status.ts). */
   status: {
     rent_long: ['Long-term rental', 'A tenant with a lease and monthly rent'],
@@ -45,9 +95,10 @@ export const SHELL_EN = {
     for_sale: ['For sale', 'In the process of being sold'],
     disputed: ['Disputed', 'A legal matter or dispute is open'],
   } as Record<PropertyStatus, readonly [string, string]>,
+  /** Η σύντομη γραμμή του μενού κατάστασης (STATUSES[].note). */
+  statusNote: { rent_long: 'Lease, monthly rent', rent_short: 'Airbnb, Booking' } as Partial<Record<PropertyStatus, string>>,
   statusHead: 'Status',
   statusTitle: 'Property status and tools (edit, delete)',
-  toolsHead: 'Property tools',
   editDetails: 'Edit details',
   deleteProperty: 'Delete property',
   goTo: (tab: string) => `Go to ${tab}`,
@@ -58,6 +109,31 @@ export const SHELL_EN = {
   },
   scanLabel: 'Scan a document',
   scanModal: 'Scan a document',
+  /** Η μεσαία θέση της κάτω μπάρας: μία λέξη. */
+  scanShort: 'Scan',
+  more: 'More',
+  /** «More, 2 to-dos»: το ίδιο μήνυμα με το μενού, με το όνομα του κουμπιού. */
+  moreTitle: (menu: string) => menu.replace(/^Menu/, 'More'),
+  /** Η κουκκίδα του επιλογέα: κάποιο ακίνητο έχει εκπρόθεσμη προθεσμία. */
+  overdueDot: 'Overdue items',
+  /** Η Σύγκριση ακινήτων (Χαρτοφυλάκιο χωρίς το πακέτο του, Απόδοση). */
+  compare: {
+    title: 'Property comparison',
+    none: 'There aren’t two properties of the same type to compare. The comparison puts properties of the same market side by side.',
+    portfolioIn: (plan: string) => `The portfolio view, with income and open items for every property in one list, is in the ${plan} plan.`,
+    lockTitle: 'Compare properties side by side',
+    lockShort: (plan: string) => `Returns, expenses and providers for every property in one table. Unlocks with the ${plan} plan.`,
+  },
+  clientsLock: {
+    title: (tab: string) => `${tab} and prospects`,
+    benefit: (plan: string) => `Guests, stay history and prospects in one place. Unlocks with the ${plan} plan.`,
+  },
+  /** Η γραμμή του Φακέλου προς τα Έπιπλα και τον εξοπλισμό. */
+  inventoryLink: {
+    sub: 'Value, warranties, maintenance and handover',
+    open: 'Open inventory',
+    body: 'Everything inside the property, with its value, its warranty and the handover record.',
+  },
   lockedTab: 'Available on a higher plan',
   fewerTabs: 'Fewer tabs',
   fewerTabsTitle: 'Hides the tabs you don’t need right now. Nothing is lost: they come back with one click.',
@@ -66,10 +142,14 @@ export const SHELL_EN = {
   accountTitle: 'Account and settings',
   signOut: 'Log out',
   menu: 'Menu',
+  closeMenu: 'Close menu',
+  noaName: ASSISTANT_NAME_EN,
+  /** Οι σύντομες ετικέτες της κάτω μπάρας κάτω από τα 360. */
+  bnShort: { overview: 'Home', more: 'Menu' } as Record<string, string>,
   menuUnknown: 'Menu, to-dos could not be checked: reload the page',
   menuPending: (n: number) => `Menu, ${n} ${n === 1 ? 'to-do' : 'to-dos'}`,
   pendingUnknownTitle: 'To-dos could not be checked. Reload the page.',
-  searchTitle: (kbd: string) => `Search and quick actions (${kbd})`,
+  searchTitle: (kbd: string) => `Search and commands (${kbd})`,
   search: 'Search',
   noPropertyYet: 'No property yet',
   loadFailed: {
@@ -78,8 +158,81 @@ export const SHELL_EN = {
     retry: 'Try again',
   },
   empty: {
-    welcome: (name: string) => (name ? `Welcome, ${name}` : 'Welcome'),
-    add: 'Add your first property',
+    /** Η πρώτη είσοδος από το Ε9 (E9Onboard.tsx). Το «E9» είναι όνομα εντύπου της ΑΑΔΕ. */
+    e9: {
+      title: 'Upload your E9. We take it from there.',
+      pick: 'Choose a PDF or photo',
+      close: 'Close',
+      cancel: 'Cancel',
+      back: 'Back',
+      page: (page: number, pages: number) => `Page ${page} of ${pages}`,
+      summary: (n: number) => `${n} ${n === 1 ? 'property' : 'properties'}`,
+      fileLabel: 'Your E9, as a PDF or photo',
+      where: 'Where do I find my E9?',
+      manual: 'Without E9',
+      reading: 'Reading your E9…',
+      readingPhoto: 'Reading the photo…',
+      found: ['Properties', 'm²', 'Floors'],
+      retry: 'Try another file',
+      failTitle: 'This file couldn’t be read',
+      failHint: 'Upload the E9 PDF from myAADE, or a photo of it.',
+      ask: 'What does each one do?',
+      choices: { rent_long: 'I rent it', rent_short: 'Airbnb', vacant: 'Empty', own_use: 'I live here' },
+      meta: (sqm: string | null, floor: string | null) => [sqm ? `${sqm} m²` : null, floor ? `floor ${floor}` : null].filter(Boolean).join(' · '),
+      untitled: (n: number) => `Property ${n}`,
+      count: (done: number, all: number) => `${done} of ${all}`,
+      done: 'Done.',
+      go: 'Continue',
+      saving: 'Saving…',
+      missing: 'Choose for each one.',
+      notFit: (n: number) => `${n} ${n === 1 ? 'doesn’t' : 'don’t'} fit your plan.`,
+      plans: 'See plans',
+      failed: 'Nothing was saved. Try again.',
+      dailyLimit: 'Too many imports today. Try later.',
+      stepsLabel: 'How to download your E9',
+      stepLogin: 'Sign in to myAADE',
+      stepSave: 'Save the E9 as a PDF',
+      // Τρεις οθόνες (10/12/2026): έγγραφο, «Αυτά βρήκαμε», πρώτη ματιά.
+      step: (n: number) => `Step ${n} of 3`,
+      later: 'Later',
+      startTitle: 'Start from one document',
+      startLead: 'Your E9 lists every property you own. We find them for you.',
+      dropTitle: 'Upload your E9',
+      dropSub: 'The PDF from myAADE, or a photo of the printed form.',
+      pickFile: 'Choose file',
+      onDevice: 'The PDF is read on your device.',
+      noE9: 'No E9?',
+      addrTitle: 'Type an address',
+      addrSub: 'One property, no document',
+      addrLabel: 'Property address',
+      addrPlaceholder: 'e.g. 12 Ermou St, Athens',
+      addrLead: 'Tell us how you use it.',
+      fullWizard: 'Or open the full form',
+      noaSubAddr: 'From the tax calendar',
+      foundTitle: 'Here’s what we found',
+      foundLead: (n: number) => n === 1 ? 'One property in your E9. Tell us how you use it.' : `${n} properties in your E9. Tell us how you use each one.`,
+      useQ: 'How is it used today?',
+      uses: { rent_long: 'Rented', rent_short: 'Airbnb', vacant: 'Empty', own_use: 'I live here' },
+      filled: 'Same answer for the rest. Change any that differ.',
+      lookTitle: (n: number) => n === 1 ? 'Your property' : 'Your properties',
+      noaSay: (k: number) => k === 1 ? 'I found 1 thing for you' : `I found ${k} things for you`,
+      noaSub: 'From your E9 and the tax calendar',
+      enfiaLabel: (year: number) => `ENFIA ${year}`,
+      enfiaFromAct: 'From the assessment',
+      enfiaNoAmount: 'No amount yet',
+      enfiaNone: 'No amount',
+      enfiaAdd: 'Add it from your assessment',
+      deadlineLabel: 'DEADLINE',
+      inDays: (d: number) => d === 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`,
+      firstSteps: 'First steps',
+      actions: {
+        tenant: ['Add your tenant', 'So we know when the rent is due'],
+        enfia: ['Add the ENFIA amount', 'From your assessment, so the instalments show'],
+        mydata: ['Connect myDATA', 'Invoices for your properties come in and get matched on their own'],
+        scan: ['Scan a bill', 'Power, water or building fees'],
+      },
+      openBoard: 'Open your dashboard',
+    },
   },
   back: (tab: string) => `Back: ${tab}`,
   mainNav: 'Main navigation',
@@ -90,18 +243,35 @@ export const SHELL_EN = {
     navGroup: 'Navigation',
     propertyHint: 'Property',
     propertiesGroup: 'Properties',
+    actionsGroup: 'Actions',
+    tenantsGroup: 'Tenants',
+    expensesGroup: 'Expenses',
+    documentsGroup: 'Documents',
+    deadlinesGroup: 'Deadlines',
+    contactsGroup: 'Contacts',
     actionHint: 'Action',
     ask: `Ask ${ASSISTANT_NAME_EN}`,
     add: 'Add a property',
+    scan: 'Scan a document',
+    collectRent: 'Record rent received',
+    newExpense: 'New expense',
     bulk: 'Add many from form E9 or ENFIA',
+    sendAccountant: 'Send to the accountant',
+    themeDark: 'Switch to dark theme',
+    themeLight: 'Switch to light theme',
+    /** Ονομα για δαπάνη ή έγγραφο χωρίς τίτλο. */
+    expense: 'Expense',
+    document: 'Document',
+    results: 'Results',
+    loading: 'Loading…',
     language: 'Language: Ελληνικά',
     signOut: 'Log out',
     recent: 'Recent',
     suggested: 'Suggested',
     quick: 'Quick jump',
-    dialog: 'Search and go to',
-    input: 'Search or go to',
-    placeholder: 'Search or go to… (property, tab, action)',
+    dialog: 'Search and commands',
+    input: 'Search or command',
+    placeholder: 'Search or command',
     none: (q: string) => `No results for “${q}”`,
   },
   /** Ο επιλογέας ακινήτου της πάνω μπάρας. */

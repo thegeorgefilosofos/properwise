@@ -20,6 +20,7 @@
 import { fe } from '../core/format';
 import { unpaidNote } from '../facts/labels';
 import { MONTHS_GEN } from '../core/months';
+import { isOverdue } from '../expenses/attention';
 
 /** Περίοδος ενοικίου από το `rent_payments`. Το `paid` είναι η πηγή αλήθειας. */
 export interface RentPeriod {
@@ -67,6 +68,21 @@ export interface Payable {
   due: string | null;
   paid: boolean | null;
   label: string;
+}
+
+/** Μια γραμμή του καθολικού των Δαπανών (lib/expenses/ledger.ts), όσο χρειάζεται εδώ. */
+export interface LedgerPayable { amount: number | null; due: string | null; date: string; paid: boolean | null; title: string }
+
+/**
+ * Οι γραμμές του καθολικού ως «Οφείλεις» της Επισκόπησης.
+ *
+ * ΧΩΡΙΣ ΠΤΩΣΗ ΣΤΗΝ ΗΜΕΡΟΜΗΝΙΑ (απόφαση ιδιοκτήτη, 07/12/2026). Ηταν
+ * `due ?? date`: η σκέτη δαπάνη με παλιά ημερομηνία μετρούσε ληξιπρόθεσμη στην
+ * Επισκόπηση και «μέλλει» στις Δαπάνες, για τα ίδια ποσά. Ένας κανόνας,
+ * του lib/expenses/attention.ts: ληξιπρόθεσμη μόνο με προθεσμία που πέρασε.
+ */
+export function payablesOfLedger(entries: readonly LedgerPayable[]): Payable[] {
+  return entries.map(e => ({ amount: e.amount, due: e.due, paid: e.paid, label: e.title }));
 }
 
 export interface CashLine {
@@ -124,9 +140,13 @@ function sortByPressure(lines: CashLine[]): CashLine[] {
   });
 }
 
-function side(lines: CashLine[]): CashSide {
+function side(lines: CashLine[], today: string): CashSide {
   const sorted = sortByPressure(lines);
-  const overdueLines = sorted.filter(l => l.daysLeft != null && l.daysLeft < 0);
+  // Το ενοίκιο μπαίνει εδώ μόνο αφού λήξει· για τις δαπάνες κρίνει ο ΕΝΑΣ κανόνας
+  // των Δαπανών (`isOverdue`), ώστε οι δύο οθόνες να λένε τα ίδια.
+  const overdueLines = sorted.filter(l => l.rent || l.due == null
+    ? l.daysLeft != null && l.daysLeft < 0
+    : isOverdue({ paid: false, due: l.due }, today));
   return {
     total: sorted.reduce((s, l) => s + l.amount, 0),
     count: sorted.length,
@@ -199,7 +219,7 @@ export function cashPosition(input: {
     payLines.push({ label: p.label, amount, due: p.due, daysLeft: daysFromToday(p.due, today), rent: null });
   }
 
-  return { owedToMe: side(rentLines), owedByMe: side(payLines) };
+  return { owedToMe: side(rentLines, today), owedByMe: side(payLines, today) };
 }
 
 /**

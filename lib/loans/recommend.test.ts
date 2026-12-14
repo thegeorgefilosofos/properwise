@@ -193,11 +193,10 @@ ok('green class lowers Cheap nominal rate', greenRanked.find(r => r.bankId === '
   ok('ΙΙΙ-τύπος: κανένα όριο δεν πέρασε στα επίσημα του SPITI_MOU_3',
     !Object.keys(SPITI_MOU_3).some(k => /amount|value|income|ltv|sqm|benefic/i.test(k)))
   ok('ΙΙΙ-τύπος: η πηγή έχει διεύθυνση', /^https:\/\//.test(SPITI_MOU_3_REPORTED.source.url))
-  const f = SPITI_MOU_3_REPORTED.funding
-  ok('ΙΙΙ-τύπος: Ταμείο Ανάκαμψης + ΕΑΤ + τράπεζες = ο επίσημος προϋπολογισμός',
-    f.recoveryFundEur + f.hdbEur + f.banksEur === SPITI_MOU_3.budgetEur)
-  ok('ΙΙΙ-τύπος: η χρηματοδότηση δεν λέει ποσοστό χωρίς τόκο ούτε επιτόκιο',
-    !Object.keys(f).some(k => /share|rate|free|pct/i.test(k)))
+  // 10/12/2026: μόνο ό,τι λέει επίσημη ανακοίνωση· τα στοιχεία του Τύπου έφυγαν.
+  ok('ΙΙΙ-ανακοίνωση: η πηγή είναι επίσημος τομέας', /^https:\/\/(www\.)?hdb\.gr\//.test(SPITI_MOU_3_REPORTED.source.url))
+  ok('ΙΙΙ-ανακοίνωση: κανένα στοιχείο χωρίς επίσημη πηγή (χρηματοδότηση, ωφελούμενοι, άγαμος, μονογονεϊκή, LTV)',
+    !Object.keys(SPITI_MOU_3_REPORTED).some(k => /funding|benefic|incomeSingle|ltv|sqmPer/i.test(k)))
 }
 
 console.log(`\nrecommend.test: ${passed} passed, ${failed} failed`)

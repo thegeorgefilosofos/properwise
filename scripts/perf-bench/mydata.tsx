@@ -19,6 +19,8 @@ import type React from 'react';
 import MydataCard from '@/app/accountant/workspace/MydataCard';
 import MydataConsent from '@/app/dashboard/components/MydataConsent';
 import MydataInbox from '@/app/dashboard/components/MydataInbox';
+import MydataConnect from '@/app/dashboard/components/MydataConnect';
+import MydataGuide from '@/app/dashboard/components/MydataGuide';
 import { SetList } from '@/app/dashboard/components/SettingsKit';
 import { Card } from '@/components/Theme';
 import { portalWrap } from '@/app/accountant/Chrome';
@@ -29,6 +31,10 @@ import { PLANS } from '@/lib/billing/plans';
 import { FEATURE_MIN_PLAN } from '@/lib/billing/entitlements';
 
 const SYNCED = '2026-11-23T01:10:00Z';
+// Η καθημερινή αυτόματη άντληση (11/12/2026): σήμερα 04:12 Αθήνας (χειμώνας, UTC+2).
+const TODAY_AUTO = `${new Date().toISOString().slice(0, 10)}T02:12:00Z`;
+// 429 με Retry-After 250″ (ζωντανή δοκιμή 8/12/2026: 200–292″).
+const RATE_AT = new Date(Date.now() + 250_000).toISOString();
 const LEASE = new Date(Date.now() - 60_000).toISOString();
 const SURNAMES = ['Παπαδόπουλος', 'Γεωργίου', 'Νικολάου', 'Οικονόμου', 'Δημητρίου', 'Αλεξίου', 'Κωνσταντίνου', 'Ιωάννου', 'Μιχαήλ', 'Αθανασίου'];
 const NAMES = ['Μαρία', 'Γιώργος', 'Ελένη', 'Νίκος', 'Κατερίνα', 'Δημήτρης', 'Σοφία', 'Κώστας', 'Άννα', 'Παναγιώτης'];
@@ -71,6 +77,26 @@ const CONNECTION: Record<string, Row | null> = {
 
 const CONSENT: Record<string, Row | null> = {
   mydataConsentNone: null,
+  // Ο ιδιοκτήτης με το δικό του κλειδί (7/12/2026): πριν και μετά τη σύνδεση.
+  mydataSelfOpen: null,
+  mydataSelfVerified: null,
+  mydataSelfFilled: null,
+  mydataSelfKeyWrong: null,
+  mydataViaAccountant: null,
+  mydataLinkInvite: null,
+  mydataSelfRefused: { accountantId: 'u1', self: true, windowFrom: '2025-01-01', grantedAt: '2026-12-07T09:00:00Z', status: 'forbidden', lastSyncAt: SYNCED, lastNew: 0, error: 'forbidden', nextRetryAt: null },
+  mydataSelfNoKey: { accountantId: 'u1', self: true, windowFrom: '2025-01-01', grantedAt: '2026-12-07T09:00:00Z', status: 'ok', lastSyncAt: SYNCED, lastNew: 0, error: null, nextRetryAt: null },
+  mydataSelfConnected: { accountantId: 'u1', self: true, windowFrom: '2025-01-01', grantedAt: '2026-12-07T09:00:00Z', status: 'ok', lastSyncAt: TODAY_AUTO, lastNew: 6, error: null, nextRetryAt: null, auto: true, lastKind: 'auto', lastAutoAt: TODAY_AUTO },
+  // Αποδοχή πριν από την αυτόματη (κείμενο 2026-12-07.3): μόνο το κουμπί, ως τη νέα αποδοχή.
+  mydataSelfAutoOff: { accountantId: 'u1', self: true, windowFrom: '2025-01-01', grantedAt: '2026-12-07T09:00:00Z', status: 'ok', lastSyncAt: SYNCED, lastNew: 0, error: null, nextRetryAt: null, auto: false, lastKind: 'manual' },
+  // Η αυτόματη άντληση βρήκε 403 κενό: το κλειδί σβήστηκε (ουδέτερη ειδοποίηση).
+  mydataSelfKeyRejected: { accountantId: 'u1', self: true, windowFrom: '2025-01-01', grantedAt: '2026-12-07T09:00:00Z', status: 'error', lastSyncAt: SYNCED, lastNew: 0, error: 'auth', nextRetryAt: null, auto: true, lastKind: 'auto', keyRejectedAt: TODAY_AUTO },
+  mydataSelfRate: null,
+  mydataSelfGuide: null,
+  // Η Επισκόπηση (11/12/2026): κάρτα χωρίς σύνδεση, ήσυχη γραμμή με σύνδεση.
+  mydataOverviewNone: null,
+  mydataOverviewConnected: { accountantId: 'u1', self: true, windowFrom: '2025-01-01', grantedAt: '2026-12-07T09:00:00Z', status: 'ok', lastSyncAt: TODAY_AUTO, lastNew: 6, error: null, nextRetryAt: null, auto: true, lastKind: 'auto', lastAutoAt: TODAY_AUTO },
+  mydataSettings: null,
   mydataConsentPlan: null,
   mydataConsent: { accountantId: 'a1', windowFrom: '2025-01-01', grantedAt: '2026-11-20T09:00:00Z', status: 'ok', lastSyncAt: SYNCED, lastNew: 12, error: null, nextRetryAt: null },
   mydataConsentDenied: { accountantId: 'a1', windowFrom: '2026-01-01', grantedAt: '2026-11-20T09:00:00Z', status: 'forbidden', lastSyncAt: '2026-11-22T01:10:00Z', lastNew: 0, error: 'forbidden', nextRetryAt: null },
@@ -147,10 +173,12 @@ export function mydataRpc(which: string, fn: string): { data: unknown; error: { 
   const answers: Record<string, unknown> = {
     mydata_clients_status: CLIENTS[which] ?? [],
     mydata_my_consent: CONSENT[which] ?? null,
-    my_accountants: which === 'mydataConsentTwo'
+    my_accountants: which === 'mydataLinkInvite' ? [] : which === 'mydataConsentTwo'
       ? [{ accountantId: 'a1', name: 'Λογιστικό Γραφείο Υπόδειγμα', linkedAt: '2026-10-01T09:00:00Z' }, { accountantId: 'a2', name: 'Φοροτεχνικό Γραφείο Παράδειγμα', linkedAt: '2026-11-01T09:00:00Z' }]
       : [{ accountantId: 'a1', name: 'Λογιστικό Γραφείο Υπόδειγμα', linkedAt: '2026-10-01T09:00:00Z' }],
     mydata_doc_match: which === 'mydataInboxPay' ? TWIN : null,
+    // Ε2β: «φυλάσσεται» μόνο ναι/όχι.
+    mydata_key_status: { stored: which === 'mydataSelfConnected' || which === 'mydataSelfRefused' || which === 'mydataSelfAutoOff' },
   };
   return fn in answers ? { data: answers[fn], error: null } : undefined;
 }
@@ -197,4 +225,28 @@ export const MYDATA_VIEWS: Record<string, () => React.ReactElement> = {
   mydataInboxAuto: () => <MydataInbox propertyId="p0" userId="u1" />,
   // Θωράκιση: «Πώς πληρώθηκε;» και «Είναι η ίδια με …;» στην ανοιχτή κάρτα.
   mydataInboxPay: () => <MydataInbox propertyId="p0" userId="u1" />,
+  // Ο ιδιοκτήτης συνδέει το δικό του myDATA: οδηγός ΑΑΔΕ και τα δύο πεδία.
+  mydataSelfOpen: () => <Card><MydataConnect userId="u1" defaultOpen /></Card>,
+  // Βήμα 2: η ΑΑΔΕ δέχτηκε το κλειδί στον «Έλεγχο σύνδεσης» (8/12/2026).
+  // Πεδία γεμάτα ΠΡΙΝ από τον έλεγχο (αξιολόγηση 11/12/2026): το κλειδί των 32
+  // χαρακτήρων ολόκληρο στο πεδίο, για τον σαρωτή διάταξης 320–1440.
+  mydataSelfFilled: () => <Card><MydataConnect userId="u1" defaultOpen defaultCheck="filled" /></Card>,
+  mydataSelfVerified: () => <Card><MydataConnect userId="u1" defaultOpen defaultCheck="ok" /></Card>,
+  // Βήμα 1: η ΑΑΔΕ απέρριψε το όνομα χρήστη ή το κλειδί (401 ή 403 κενό).
+  mydataSelfKeyWrong: () => <Card><MydataConnect userId="u1" defaultOpen defaultCheck="auth" /></Card>,
+  mydataSelfConnected: () => <Card><MydataConnect userId="u1" /></Card>,
+  // Ο λογιστής: με λογιστή ήδη συνδεδεμένο, «Επιτρέπω» με ένα πάτημα.
+  mydataViaAccountant: () => <Card><MydataConnect userId="u1" defaultOpen defaultPath="accountant" /></Card>,
+  // Χωρίς λογιστή: «Κοινοποίηση συνδέσμου».
+  mydataLinkInvite: () => <Card><MydataConnect userId="u1" defaultOpen defaultPath="accountant" /></Card>,
+  // Η ΑΑΔΕ αρνείται το ΑΦΜ (ιδιώτης χωρίς επιχείρηση): προτείνει τον λογιστή.
+  mydataSelfRefused: () => <Card><MydataConnect userId="u1" /></Card>,
+  // Συνδεδεμένος, αλλά η ΑΑΔΕ απέρριψε το φυλαγμένο κλειδί: ξανά τα δύο πεδία.
+  mydataSelfNoKey: () => <Card><MydataConnect userId="u1" /></Card>,
+  // 11/12/2026: η αυτόματη άντληση ζητά νέα αποδοχή· η ΑΑΔΕ απέρριψε το κλειδί·
+  // 429 με ώρα από το Retry-After· ο οδηγός «Πώς βγαίνει το κλειδί» ανοιχτός.
+  mydataSelfAutoOff: () => <Card><MydataConnect userId="u1" /></Card>,
+  mydataSelfKeyRejected: () => <Card><MydataConnect userId="u1" /></Card>,
+  mydataSelfRate: () => <Card><MydataConnect userId="u1" defaultOpen defaultCheck="rate" defaultRetryAt={RATE_AT} /></Card>,
+  mydataSelfGuide: () => <Card><MydataGuide defaultOpen /></Card>,
 };

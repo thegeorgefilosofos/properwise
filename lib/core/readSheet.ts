@@ -95,7 +95,10 @@ function inWorker(buffer: ArrayBuffer): Promise<string> {
 
 async function inMainThread(buffer: ArrayBuffer): Promise<string> {
   const XLSX = (await import('xlsx-js-style')).default;
-  const wb = XLSX.read(buffer, { type: 'array', cellDates: true });
+  // ΤΟ dateNF ΧΡΕΙΑΖΕΤΑΙ ΚΑΙ ΣΤΗΝ ΑΝΑΓΝΩΣΗ. Μόνο στο sheet_to_csv δεν πιάνει:
+  // το κελί έχει ήδη έτοιμο κείμενο «12/3/26» (μορφή 14 του Excel, αμερικανική)
+  // και η parseDate το διάβαζε 12 Μαρτίου αντί για 3 Δεκεμβρίου (07/12/2026).
+  const wb = XLSX.read(buffer, { type: 'array', cellDates: true, dateNF: 'yyyy-mm-dd' });
   const first = wb.SheetNames[0];
   if (!first) throw new SheetError('Το αρχείο δεν έχει φύλλα.');
   return XLSX.utils.sheet_to_csv(wb.Sheets[first], { dateNF: 'yyyy-mm-dd' });

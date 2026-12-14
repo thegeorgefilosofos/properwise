@@ -19,7 +19,6 @@ import { PublicHeader, PublicFooter, JsonLd, SectionHead, ToolLede, ToolSources,
 import { ToolGuides } from '../odigos/ToolGuides';
 import { guideAt } from '../odigos/guides';
 import { hy } from '@/components/Hyphen';
-import { BackLink } from '../BackLink';
 import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
 import { PAGE_UPDATED } from '../pageUpdated';
@@ -43,9 +42,9 @@ const col = (g: ReturnType<typeof e2Guide>, no: number) => g.cells.find(c => c.n
 type FaqItem = { q: string; a: string };
 const FAQ: FaqItem[] = [
   {
-    q: 'Τι γράφω στη στήλη 13;',
-    a: `Το ακαθάριστο που αναλογεί στο δικό σου ποσοστό: μηνιαίο μίσθωμα επί μήνες επί ποσοστό. Διαμέρισμα με ${fe(600)} `
-     + `από τον Μάρτιο, μισό δικό σου: ${col(HOME, 10)} μήνες, στη στήλη 13 ${fe(HOME.gross)}.`,
+    q: 'Τι γράφεται στη στήλη 13;',
+    a: `Το ακαθάριστο που αναλογεί στο ποσοστό ιδιοκτησίας: μηνιαίο μίσθωμα επί μήνες επί ποσοστό. Διαμέρισμα με ${fe(600)} `
+     + `από τον Μάρτιο, με ποσοστό 50%: ${col(HOME, 10)} μήνες, στη στήλη 13 ${fe(HOME.gross)}.`,
   },
   {
     q: 'Σε ποιον κωδικό του Ε1 πηγαίνει το ενοίκιο;',
@@ -53,8 +52,8 @@ const FAQ: FaqItem[] = [
      + `κατάστημα ή γραφείο στον ${SHOP.e1.lines[0]?.code} (${SHOP.e1.lines[0]?.spouseCode}). ${HOME.e1.note}`,
   },
   {
-    q: 'Τι γράφω για κενό ή ιδιοχρησιμοποιούμενο ακίνητο;',
-    a: `Στη στήλη 17 «${E2_USE.vacant}» για το κενό ή «${E2_USE.ownUse}» για όσο το χρησιμοποιείς εσύ, χωρίς μίσθωμα και χωρίς κωδικό στο Ε1.`,
+    q: 'Τι γράφεται για κενό ή ιδιοχρησιμοποιούμενο ακίνητο;',
+    a: `Στη στήλη 17 «${E2_USE.vacant}» για το κενό ή «${E2_USE.ownUse}» για ιδιοχρήση, χωρίς μίσθωμα και χωρίς κωδικό στο Ε1.`,
   },
   {
     q: 'Και η βραχυχρόνια μίσθωση;',
@@ -62,7 +61,7 @@ const FAQ: FaqItem[] = [
      + 'Ο οδηγός αυτός δεν τις ζητά· τα καθαρά της τα δείχνει η σύγκριση βραχυχρόνιας και μακροχρόνιας μίσθωσης.',
   },
   {
-    q: 'Πού γράφω τις δαπάνες του ακινήτου;',
+    q: 'Πού γράφονται οι δαπάνες του ακινήτου;',
     a: 'Πουθενά στο Ε2. Η τεκμαρτή έκπτωση των δαπανών εφαρμόζεται μόνη της στην εκκαθάριση. Οι δαπάνες ανακαίνισης '
      + 'που δίνουν μείωση φόρου δηλώνονται χωριστά, στους δικούς τους κωδικούς του Ε1.',
   },
@@ -80,17 +79,15 @@ export default function Page() {
       <JsonLd data={jsonLd} />
       <PublicHeader />
       <main style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
-        <BackLink />
-        <div className="lp-eyebrow">Οδηγός συμπλήρωσης</div>
-        <h1 style={{ fontSize: 'clamp(28px,4.4vw,42px)', fontWeight: T.weight.bold, letterSpacing: '-0.035em', lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
+        <h1 style={{ fontSize: 'clamp(30px,3.6vw,48px)', fontWeight: 600, letterSpacing: '-0.045em', lineHeight: 1.1, margin: '0 0 14px', textWrap: 'balance' }}>
           {H1}
         </h1>
-        <ToolLede>{`Τι γράφεις σε κάθε στήλη του Ε2 για ένα ακίνητο και σε ποιον κωδικό του Ε1 πηγαίνει το ποσό, με τη μηχανή που γεμίζει το Ε2 του λογιστή.`}</ToolLede>
+        <ToolLede>{`Τι γράφεται σε κάθε στήλη του Ε2 για ένα ακίνητο και σε ποιον κωδικό του Ε1 πηγαίνει το ποσό, με τη μηχανή που γεμίζει το Ε2 του λογιστή.`}</ToolLede>
 
         <Suspense fallback={<div style={{ minHeight: 720 }} aria-hidden/>}>
           <E2Calculator today={today} cta={
-            <ToolCta title="Θέλεις όλο το Ε2 έτοιμο για τον λογιστή;"
-              body="Το PROPERWISE γεμίζει το Ε2 για όλα σου τα ακίνητα από τις μισθώσεις και τις εισπράξεις, με όλους τους μισθωτές και τα διαστήματα· το δίνει έτοιμο στον λογιστή σου."/>
+            <ToolCta title="Όλο το Ε2, έτοιμο για τον λογιστή"
+              body="Το PROPERWISE γεμίζει το Ε2 για όλα τα ακίνητα από τις μισθώσεις και τις εισπράξεις, με όλους τους μισθωτές και τα διαστήματα· το δίνει έτοιμο στον λογιστή."/>
           }/>
         </Suspense>
 

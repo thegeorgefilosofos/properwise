@@ -12,8 +12,10 @@ import { Toggle as Switch, TOGGLE } from '../UIComponents';
 import { ArrowUpRight } from 'lucide-react';
 import type { YieldGrade } from '@/lib/market/returns';
 import type { YieldLever } from '@/lib/market/greekMarket';
-import { GLOSSARY as G } from '@/lib/market/glossary';
+import { useGlossary } from './useGlossary';
 import { InfoHint } from '../InfoHint';
+import { useAppEn } from '@/lib/i18n/appEn';
+import { GlueTail } from '@/components/TextGlue';
 
 /** Ο setter μιας `useState` της καρτέλας, όπως τον παίρνουν οι ενότητες του roi/. */
 export type SetState<V> = React.Dispatch<React.SetStateAction<V>>;
@@ -21,7 +23,10 @@ export type SetState<V> = React.Dispatch<React.SetStateAction<V>>;
 // Η συμπαγής μορφή ζει στο lib/core/format.ts, μαζί με όλες τις άλλες.
 export const feC = feCompact;
 export const SANS = T.font.sans;
-export const card: React.CSSProperties = { position: 'relative', background: 'linear-gradient(180deg, var(--bg-elevated) 0%, var(--bg-surface) 100%)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: '18px 20px', boxShadow: 'var(--highlight-inset), var(--elev-2)' };
+// ΕΠΙΠΕΔΗ ΚΑΡΤΑ. Ηταν βαθμίδα από elevated σε surface, εσωτερική ανταύγεια και
+// σκιά δεύτερου επιπέδου σε ΚΑΘΕ ενότητα της Απόδοσης: εννέα κάρτες που
+// φώναζαν το ίδιο. Μία επιφάνεια, ένα λεπτό περίγραμμα, η χαμηλότερη σκιά.
+export const card: React.CSSProperties = { position: 'relative', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.card, padding: '16px 24px', boxShadow: 'var(--elev-1)' };
 export const titleStyle: React.CSSProperties = { fontSize: 'var(--fs-base)', fontWeight: 700, color: 'var(--text-primary)', margin: 0, fontFamily: SANS, letterSpacing: '0.1px' };
 export const subStyle: React.CSSProperties = { fontSize: 12, color: 'var(--text-tertiary)', margin: '2px 0 0', fontFamily: SANS };
 /** Οι δύο κάρτες των «Εργαλείων απόδοσης»: ίδιο κουτί, ίδια σημείωση, ίδιο ύψος. */
@@ -59,7 +64,10 @@ export const roiFootValue: React.CSSProperties = { fontSize: 12, fontFamily: SAN
 // ΚΑΙ ΚΑΘΕ ΚΟΥΚΚΙΔΑ ΛΕΕΙ ΠΟΙΟΝ ΟΡΟ ΕΞΗΓΕΙ. Ο αναγνώστης οθόνης άκουγε επτά
 // φορές «Επεξήγηση όρου» και δεν μάθαινε ποτέ ποιου.
 export function TermInfo({ term, text }: { term: string; text: string }) {
-  return <InfoHint label={`Τι σημαίνει: ${term}`}>{text}</InfoHint>;
+  const RO = useAppEn('returns');
+  // Στα αγγλικά, ορισμός που μένει ελληνικός (συντελεστές και ποσά του νόμου) σημειώνεται ως ελληνικός.
+  if (RO && /[\u0370-\u03ff]/.test(text)) return <InfoHint label={RO.whatItMeans(term)}><span lang="el">{text}</span> {RO.definitionGreek}</InfoHint>;
+  return <InfoHint label={(RO ? RO.whatItMeans(term) : `Τι σημαίνει: ${term}`)}>{text}</InfoHint>;
 }
 
 // ── Πτυσσόμενη ενότητα (ομοιόμορφη, χωρίς μπλε πλαίσιο) ─────────────────────
@@ -79,14 +87,15 @@ export function TermInfo({ term, text }: { term: string; text: string }) {
 // μένει το μόνο στοιχείο που κρατά το δικό της. Ένα κουμπί για την ενότητα, ένα
 // για την επεξήγηση, κανένα μέσα στο άλλο.
 // ═══════════════════════════════════════════════════════════════════════════
-export function Section({ icon, title, sub, info, children, defaultOpen = false }: { icon: React.ReactNode; title: string; sub?: string; info?: string; children: React.ReactNode; defaultOpen?: boolean }) {
+export function Section({ title, sub, info, children, defaultOpen = false }: { title: string; sub?: string; info?: string; children: React.ReactNode; defaultOpen?: boolean }) {
+  // ΙΔΙΟ ΥΨΟΣ ΜΕ ΤΑ «Στοιχεία υπολογισμού» (56): η γραμμή του Disclosure είναι
+  // 40, οπότε η κάρτα θέλει 8 πάνω-κάτω, όχι τα 16 της ανοιχτής κάρτας.
   // ΤΟ ΚΟΙΝΟ `Disclosure` («πιο απλό», 29/11/2026). Κλειστή, η ενότητα λέει
   // μόνο τον τίτλο της· ο υπότιτλος και η επεξήγηση ανοίγουν μαζί της, οπότε
   // κανένα κουμπί δεν κάθεται πια μέσα στο κουμπί της κεφαλίδας.
   return (
-    <Disclosure defaultOpen={defaultOpen} lazy className="po-disc-block" style={card}
+    <Disclosure defaultOpen={defaultOpen} lazy className="po-disc-block" style={{ ...card, paddingTop: 8, paddingBottom: 8 }}
       summary={<>
-        <span className="roi-sec-ico" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: T.radius.chip, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)', flexShrink: 0, marginRight: 6 }}>{icon}</span>
         <span style={titleStyle}>{title}</span>
       </>}>
       {(sub || info) && (
@@ -113,24 +122,46 @@ export function Section({ icon, title, sub, info, children, defaultOpen = false 
 // γιατί το `TermInfo` ζει εδώ και το πλακίδιο στο Theme.
 // ═══════════════════════════════════════════════════════════════════════════
 
-// ── Κάρτα βαθμού απόδοσης (A–F) — μονόχρωμη· ο βαθμός, ο αριθμός και το μήκος
-//    της μπάρας μεταφέρουν την ποιότητα, χωρίς περιττά χρώματα. ────────────────
-export function GradeCard({ grade, note }: { grade: YieldGrade; note: string }) {
-  const strong = grade.grade === 'A' || grade.grade === 'B';
+// ═══════════════════════════════════════════════════════════════════════════
+// ΕΝΑΣ ΑΡΙΘΜΟΣ ΠΡΩΤΑ, ΟΙ ΥΠΟΛΟΙΠΟΙ ΑΠΟ ΚΑΤΩ
+// ─────────────────────────────────────────────────────────────────────────
+// Η κορυφή της Απόδοσης ήταν τέσσερα ίσα πλακίδια (μεικτή, καθαρή, μετά τον
+// φόρο, ιδίων κεφαλαίων) και από κάτω ξεχωριστή κάρτα βαθμού με γράμμα σε
+// κουτί και μπάρα. Πέντε κουτιά του ίδιου βάρους: το μάτι δεν ήξερε ποιο
+// είναι ΤΟ νούμερο. Τώρα η καθαρή απόδοση είναι ο αριθμός της οθόνης και οι
+// άλλοι τρεις στηρίζουν από κάτω, χωρίς δικό τους πλαίσιο.
+//
+// Τα `data-fact` μένουν ίδια με του `Tile`: το e2e-same-number-dashboard
+// συγκρίνει τους ίδιους αριθμούς ανάμεσα σε οθόνες και διαβάζει την ετικέτα.
+// ═══════════════════════════════════════════════════════════════════════════
+export function Metric({ label, value, sub, info, fact, facts, hero }: {
+  label: string; value: string; sub?: string; info?: React.ReactNode;
+  fact?: string; facts?: Record<string, string>; hero?: boolean;
+}) {
   return (
-    <div className="roi-grade" style={{ ...card, display: 'flex', alignItems: 'center', gap: T.sp.lg }}>
-      <div className="roi-grade-mark" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 64, height: 64, borderRadius: T.radius.card, background: 'var(--bg-elevated)', border: `1px solid ${strong ? 'var(--border-accent)' : 'var(--border-subtle)'}`, flexShrink: 0 }}>
-        <span style={{ fontSize: 28, fontWeight: 700, color: strong ? 'var(--accent)' : 'var(--text-primary)', fontFamily: SANS, lineHeight: 1 }}>{grade.grade}</span>
-      </div>
-      <div className="roi-grade-main" style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', margin: 0, fontFamily: SANS, display: 'flex', alignItems: 'center' }}>Βαθμός απόδοσης<TermInfo term="Βαθμός απόδοσης" text={`${G.grade} ${note}`} /></p>
-          <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: SANS, fontVariantNumeric: 'tabular-nums' }}>{grade.label} · {grade.score} / 100</span>
-        </div>
-        <Bar pct={Math.max(3, grade.score)} track="var(--bg-elevated)" label="Βαθμός απόδοσης" style={{ marginTop: 8 }} />
-        {/* Η ΣΗΜΕΙΩΣΗ («σε σχέση με…») ΠΗΓΕ ΣΤΟ ⓘ ΤΟΥ ΒΑΘΜΟΥ («πιο απλό», 29/11/2026). */}
+    <div className={hero ? 'roi-metric roi-metric-hero' : 'roi-metric'} data-fact={fact} data-fact-value={fact ? value : undefined}>
+      {facts && Object.entries(facts).map(([k, v]) => <span key={k} hidden data-fact={k} data-fact-value={v} />)}
+      {/* Ετικέτα, όχι πρόζα: δεν κόβεται με ενωτικό (όπως η `.kpi-label`, που ζει σε κελί). */}
+      <div className="roi-metric-label" data-nohy><GlueTail text={label}>{info}</GlueTail></div>
+      <div className="roi-metric-num">
+        <span className="roi-metric-value">{value}</span>
+        {sub && <span className="roi-metric-sub">{sub}</span>}
       </div>
     </div>
+  );
+}
+
+/** Ο βαθμός A–F σε μία ήσυχη γραμμή κάτω από τον αριθμό, με την εξήγηση στο ⓘ. */
+export function GradeLine({ grade, note }: { grade: YieldGrade; note: string }) {
+  const RO = useAppEn('returns');
+  const G = useGlossary();
+  const title = RO ? RO.returnGrade : 'Βαθμός απόδοσης';
+  return (
+    <p className="roi-hero-grade">
+      <GlueTail text={`${RO ? RO.gradeWord : 'Βαθμός'} ${grade.grade} · ${RO ? RO.gradeLabel[grade.grade] ?? grade.label : grade.label} · ${grade.score}/100`}>
+        <TermInfo term={title} text={`${G.grade} ${note}`} />
+      </GlueTail>
+    </p>
   );
 }
 
@@ -241,9 +272,10 @@ export const Figure = ({ label, value, chars }: { label: string; value: string; 
    ανοιχτό είτε όχι. Η ετικέτα του κυκλακιού ονομάζει ρητά τι κρύβει, ώστε να
    μην είναι ένα ⓘ που δεν λέει τίποτα. */
 export function LeverCard({ lever }: { lever: YieldLever }) {
+  const RO = useAppEn('returns');
   const [hot, setHot] = useState(false);
   return (
-    <div onMouseEnter={() => setHot(true)} onMouseLeave={() => setHot(false)}
+    <div lang={RO ? 'el' : undefined} onMouseEnter={() => setHot(true)} onMouseLeave={() => setHot(false)}
       style={{ padding: '12px 14px', borderRadius: 10, background: 'var(--bg-surface)', border: `1px solid ${hot ? 'var(--border-default)' : 'var(--border-subtle)'}`, transition: 'border-color 0.15s' }}>
       {/* ══ ΕΞΙ ΚΑΡΤΕΣ ΜΕ ΤΟ ΙΔΙΟ ΣΧΗΜΑ ΚΑΙ ΚΑΝΕΝΑ ΣΗΜΕΙΟ ΣΑΡΩΣΗΣ ═══════════
           Ο τίτλος ήταν έντονος και μπλε· και από κάτω μία ΕΝΤΟΝΗ πρόταση σε
@@ -258,9 +290,9 @@ export function LeverCard({ lever }: { lever: YieldLever }) {
           πίσω από το κυκλάκι, όπως ήταν. */}
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 4, flexWrap: 'wrap' }}>
         <p style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: hot ? 'var(--accent)' : 'var(--text-primary)', margin: 0, fontFamily: SANS, transition: 'color 0.15s', minWidth: 0 }}>{lever.title}</p>
-        <InfoHint label={`Προϋποθέσεις και κίνδυνος: ${lever.title}`}>
+        <InfoHint label={(RO ? RO.conditionsAndRisk(lever.title) : `Προϋποθέσεις και κίνδυνος: ${lever.title}`)}>
           <span style={{ display: 'block' }}>{lever.detail}</span>
-          <span style={{ display: 'block', marginTop: 8 }}><strong>Προσοχή:</strong> {lever.risk}</span>
+          <span style={{ display: 'block', marginTop: 8 }}><strong>{RO ? RO.caution : 'Προσοχή:'}</strong> {lever.risk}</span>
         </InfoHint>
         <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'baseline', gap: 8, whiteSpace: 'nowrap' }}>
           <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', fontFamily: SANS, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.01em' }}>{lever.gain}</span>
@@ -281,7 +313,7 @@ export function LeverCard({ lever }: { lever: YieldLever }) {
               ανεξάρτητα από το αν ο μοχλός παραπέμπει κάπου. Το `aria-hidden`
               το κρύβει από τον αναγνώστη οθόνης: δεν είναι πληροφορία. */}
           {lever.href
-            ? <a href={lever.href} target="_blank" rel="noreferrer" aria-label={`Πηγή: ${lever.title}`} style={{ color: 'var(--text-tertiary)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: T.h.md, minHeight: T.h.md, marginRight: -8 }}><ArrowUpRight size={14} /></a>
+            ? <a href={lever.href} target="_blank" rel="noreferrer" aria-label={(RO ? RO.source(lever.title) : `Πηγή: ${lever.title}`)} style={{ color: 'var(--text-tertiary)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: T.h.md, minHeight: T.h.md, marginRight: -8 }}><ArrowUpRight size={14} /></a>
             : <span aria-hidden style={{ display: 'inline-block', minWidth: T.h.md, marginRight: -8 }} />}
         </span>
       </div>
@@ -329,9 +361,6 @@ export function LeverCard({ lever }: { lever: YieldLever }) {
  * τέσσερις φορές χωρίς να προσθέτει τίποτα την τέταρτη.
  */
 export const g4 = fixedCols(4, 12);
-// `fc-xs-2`: τέσσερα ποσοστά στο τηλέφωνο χωράνε δύο ανά σειρά, όπως οι δείκτες
-// της Βραχυχρόνιας· μία στήλη τα άπλωνε σε ολόκληρη οθόνη.
-export const g4box = fixedCols(4, 12, 'stretch', 'fc-xs-2');
 
 // ── Διακόπτης παραδοχής (ναι/όχι), με το κείμενο του κανόνα από κάτω ─────────
 // ═══ ΔΕΥΤΕΡΟΣ ΔΙΑΚΟΠΤΗΣ ΓΙΑ ΤΗΝ ΙΔΙΑ ΔΟΥΛΕΙΑ ═══════════════════════════════

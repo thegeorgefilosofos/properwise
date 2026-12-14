@@ -24,7 +24,7 @@ let pass = 0, fail = 0;
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n); } };
 console.info = () => {};
 
-const FULL = 'prod_a:solo:monthly,prod_b:solo:annual,prod_c:owner:monthly,prod_d:owner:annual,'
+const FULL = 'prod_a:solo:monthly,prod_b:solo:annual,prod_c:owner:monthly:4.99,prod_d:owner:annual:49.9,'
   + 'prod_e:agency:monthly,prod_f:agency:annual,prod_g:office:monthly,prod_h:office:annual';
 const LIVE = { CREEM_API_KEY: 'creem_live_k', CREEM_PRODUCTS: FULL, CREEM_WEBHOOK_SECRET: 's', VERCEL_ENV: 'production' };
 const CLOSED = { ...LIVE, CREEM_API_KEY: 'creem_test_k' };
@@ -74,6 +74,12 @@ async function main() {
   for (const q of [{ plan: 'platinum' }, { plan: 'free' }, { plan: 'owner', cycle: 'weekly' }, { plan: '__proto__' }]) {
     const r = await ask(q);
     ok(`400 για ${q.plan}/${q.cycle ?? 'monthly'}`, r.status === 400 && r.orders.length === 0 && r.profileReads === 0);
+  }
+
+  // ── 1β. ΠΑΛΙΟΣ ΣΥΝΔΕΣΜΟΣ «solo»: ΔΕΝ ΠΟΥΛΙΕΤΑΙ ΠΙΑ (A4), ΑΝΟΙΓΕΙ ΤΟ «owner» ─
+  {
+    const r = await ask({ plan: 'solo', cycle: 'annual' });
+    ok('«solo» ανοίγει ταμείο για το «owner»', r.status === 200 && r.orders.length === 1 && r.orders[0].plan === 'owner' && r.orders[0].cycle === 'annual');
   }
 
   // ── 2. ΚΛΕΙΣΤΟ ΤΑΜΕΙΟ: 200 ΜΕ available:false, ΟΧΙ 503 ───────────────────

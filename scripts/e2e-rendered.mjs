@@ -141,7 +141,7 @@ let onGradient = 0;
 for (const [mode, label] of [['dark', 'σκούρο'], ['light', 'φωτεινό']]) {
   for (const path of PUBLIC) {
     const p = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
-    await p.addInitScript(m => { try { localStorage.setItem('pos_mode', m); } catch { /* κλειστή αποθήκη */ } }, mode);
+    await p.addInitScript(m => { try { localStorage.setItem('pos_mode', m); localStorage.setItem('pos_mode_set', '1'); } catch { /* κλειστή αποθήκη */ } }, mode);
     try {
       await p.goto(BASE + path, { waitUntil: 'networkidle', timeout: 30000 });
       await dismissConsent(p);

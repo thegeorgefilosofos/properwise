@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect, useId, useCallback, useContext, ReactNode, Fragment, type KeyboardEvent } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect, useId, useCallback, useContext, ReactNode, Fragment, type KeyboardEvent } from 'react';
 import { LocaleOverrideContext } from '@/lib/i18n/useLocale';
 
 // ΣΤΗΝ ΑΓΓΛΙΚΗ ΕΦΑΡΜΟΓΗ ΟΙ ΠΡΟΕΠΙΛΟΓΕΣ ΤΩΝ ΚΟΙΝΩΝ ΠΕΔΙΩΝ ΕΙΝΑΙ ΑΓΓΛΙΚΕΣ. Μόνο ο
@@ -1148,7 +1148,7 @@ export function DatePickerPanel({ value, today, initialView = 'days', onPick, on
                 key={day}
                 className="dp-day"
                 onClick={() => onPick(iso)}
-                aria-label={localDay(iso).toLocaleDateString('el-GR', { day: 'numeric', month: 'long', year: 'numeric' })}
+                aria-label={localDay(iso).toLocaleDateString(appEn ? 'en-GB' : 'el-GR', { day: 'numeric', month: 'long', year: 'numeric' })}
                 aria-current={isToday ? 'date' : undefined}
                 aria-pressed={isSelected}
                 style={{
@@ -1178,8 +1178,8 @@ export function DatePickerPanel({ value, today, initialView = 'days', onPick, on
         {/* ghost και όχι secondary: η εκκαθάριση ήταν χωρίς φόντο και χωρίς
             περίγραμμα δίπλα στο γεμάτο «Σήμερα». Το accent μελάνι της γίνεται
             text-secondary, που είναι ακριβώς η ιεραρχία της δευτερεύουσας εξόδου. */}
-        <Btn variant="ghost" onClick={onClear}>Εκκαθάριση</Btn>
-        <Btn variant="primary" onClick={onToday}>Σήμερα</Btn>
+        <Btn variant="ghost" onClick={onClear}>{appEn ? 'Clear' : 'Εκκαθάριση'}</Btn>
+        <Btn variant="primary" onClick={onToday}>{appEn ? 'Today' : 'Σήμερα'}</Btn>
       </div>
     </>
   );
@@ -1328,7 +1328,7 @@ export function DatePicker({ label, labelInfo, ariaLabel, value, onChange, disab
           αναγνώστη οθόνης να κρύψει ό,τι υπάρχει απ' έξω, ενώ το Tab
           εξακολουθεί να βγαίνει: ψέμα προς την τεχνολογία υποβοήθησης. */}
       {open && createPortal(
-        <div ref={popupRef} role="dialog" aria-modal="false" aria-label={`Ημερολόγιο${naming ? ': ' + naming : ''}`} style={{
+        <div ref={popupRef} role="dialog" aria-modal="false" aria-label={appEn ? `Calendar${naming ? ': ' + naming : ''}` : `Ημερολόγιο${naming ? ': ' + naming : ''}`} style={{
           position: 'fixed',
           top: coords.top,
           left: coords.left,
@@ -1416,6 +1416,7 @@ export function BulkActionBar({ count, countLabel, actions, onClear, minWidth = 
   onClear: () => void;
   minWidth?: number;
 }) {
+  const appEn = useAppIsEn();
   const ink = (t: BulkAction['tone']) =>
     t === 'accent' ? 'var(--accent)' : t === 'strong' ? 'var(--text-primary)' : 'var(--text-secondary)';
   const hover = (t: BulkAction['tone']) => (t === 'accent' ? 'var(--accent-soft)' : 'var(--bg-surface)');
@@ -1438,7 +1439,7 @@ export function BulkActionBar({ count, countLabel, actions, onClear, minWidth = 
       {/* Το διαχωριστικό ήταν γραμμένο πάνω στο κουμπί. Μετακόμισε στο περιτύλιγμα,
           ώστε το κουμπί να μείνει το τετράγωνο του IconBtn — δηλαδή στόχος αφής. */}
       <div style={{ borderLeft: '1px solid var(--border-subtle)', padding: '0 10px', display: 'flex', alignItems: 'center', alignSelf: 'stretch', flexShrink: 0 }}>
-        <IconBtn label="Ακύρωση επιλογής" onClick={onClear}>
+        <IconBtn label={appEn ? 'Clear selection' : 'Ακύρωση επιλογής'} onClick={onClear}>
           <svg aria-hidden="true" width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </IconBtn>
       </div>
@@ -1614,6 +1615,15 @@ interface TextInputProps {
    * τα ποσά γράφονται στο NumberInput, σε Inter με ψηφία ίσου πλάτους.
    */
   mono?: boolean;
+  /**
+   * ΚΩΔΙΚΟΣ ΠΟΥ ΠΡΕΠΕΙ ΝΑ ΧΩΡΑ ΟΛΟΚΛΗΡΟΣ (μόνο με `mono`): τόσοι χαρακτήρες
+   * φαίνονται χωρίς κόψιμο σε κάθε πλάτος. Η γραμματοσειρά ΔΕΝ μικραίνει: σε
+   * συσκευή αφής τα πεδία μένουν 16px (globals.css, αλλιώς το iOS ζουμάρει στην
+   * εστίαση). Αντί γι' αυτό το πεδίο γίνεται φαρδύτερο και σμικρύνεται οπτικά
+   * (`scale`) ώσπου να χωρά στο κουτί του. Πρώτη χρήση: το κλειδί ΑΑΔΕ των 32
+   * χαρακτήρων στα 320 (MydataConnect, αξιολόγηση 11/12/2026).
+   */
+  fitChars?: number;
   /** Το πληκτρολόγιο της αφής: «numeric» για κωδικούς που είναι μόνο ψηφία. */
   inputMode?: 'text' | 'numeric' | 'decimal' | 'tel' | 'email' | 'url' | 'search';
   /**
@@ -1622,11 +1632,21 @@ interface TextInputProps {
    * ΑΤΑΚ: εκεί ένα ψηφίο που ακούστηκε λάθος είναι λάθος δήλωση.
    */
   dictation?: boolean;
+  /**
+   * Για τον διαχειριστή κωδικών του φυλλομετρητή (π.χ. «username»,
+   * «current-password»). Ο χρήστης αποφασίζει αν θα θυμάται· εμείς δεν
+   * αποθηκεύουμε τίποτα (myDATA, Ε2).
+   */
+  autoComplete?: string;
+  name?: string;
 }
 
 // ΤΑ HOOKS ΤΗΣ ΥΠΑΓΟΡΕΥΣΗΣ ΤΡΕΧΟΥΝ ΜΟΝΟ ΟΠΟΥ ΖΗΤΗΘΗΚΕ. Τα περισσότερα πεδία
 // της εφαρμογής δεν έχουν μικρόφωνο· δεν πληρώνουν ακροατή, κατάσταση ζωντανής
 // περιοχής και effect ανά πεδίο για κάτι που δεν δείχνουν.
+/** Η εσωτερική απόσταση του πεδίου με `fitChars`: λίγο στενότερη, για να χωρά ο κωδικός. */
+const FIT_PAD = 10;
+
 export function TextInput(props: TextInputProps) {
   return props.dictation ? <DictatedTextInput {...props} /> : <TextInputView {...props} />;
 }
@@ -1638,14 +1658,32 @@ function DictatedTextInput(props: TextInputProps) {
   return <TextInputView {...props} fieldRef={fieldRef} mic={mic} />;
 }
 
-function TextInputView({ label, labelInfo, ariaLabel, id, value, onChange, placeholder, type='text', disabled, prefix, suffix, onKeyDown, mono, inputMode, fieldRef, mic }: TextInputProps & { fieldRef?: React.Ref<HTMLInputElement>; mic?: MicField }) {
+function TextInputView({ label, labelInfo, ariaLabel, id, value, onChange, placeholder, type='text', disabled, prefix, suffix, onKeyDown, mono, fitChars, inputMode, autoComplete, name, fieldRef, mic }: TextInputProps & { fieldRef?: React.Ref<HTMLInputElement>; mic?: MicField }) {
   const [focused, setFocused] = useState(false);
   const autoId = useId();
   const inputId = id ?? autoId;
+  const fit = mono && fitChars && !prefix && !suffix && !mic?.button ? fitChars : 0;
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const [fitScale, setFitScale] = useState(1);
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const input = box?.querySelector('input');
+    if (!fit || !box || !input) return;
+    // Ισοπλατής γραμματοσειρά: κάθε χαρακτήρας (και κάθε τελεία κωδικού) 0,6em.
+    const measure = () => {
+      const fs = parseFloat(getComputedStyle(input).fontSize) || 14;
+      const need = fit * 0.61 * fs + 2 * FIT_PAD + 2;
+      setFitScale(Math.min(1, Math.floor((box.clientWidth / need) * 100) / 100));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [fit]);
   return (
     <div>
       {label && <label htmlFor={inputId} style={fieldLabelStyle}><span>{labelWithInfo(label, labelInfo)}</span></label>}
-      <div className="po-field-box" style={{
+      <div ref={boxRef} className="po-field-box" style={{
         display: 'flex', alignItems: 'center',
         background: 'var(--bg-surface)',
         border: `1px solid ${fieldBorderColor(focused)}`,
@@ -1683,6 +1721,8 @@ function TextInputView({ label, labelInfo, ariaLabel, id, value, onChange, place
           aria-label={label ? undefined : ariaLabel}
           type={type}
           inputMode={inputMode}
+          autoComplete={autoComplete}
+          name={name}
           value={value}
           onChange={e => onChange(e.target.value)}
           onKeyDown={onKeyDown}
@@ -1695,10 +1735,11 @@ function TextInputView({ label, labelInfo, ariaLabel, id, value, onChange, place
             background: 'transparent',
             border: 'none',
             outline: 'none',
-            padding: '10px 14px',
+            padding: fit ? `10px ${FIT_PAD}px` : '10px 14px',
             color: 'var(--text-primary)',
             fontFamily: mono ? T.font.mono : T.font.sans,
             fontSize: 14,
+            ...(fit && fitScale < 1 ? { flex: 'none', width: `${100 / fitScale}%`, transform: `scale(${fitScale})`, transformOrigin: 'left center' } : {}),
             letterSpacing: 0,
             minWidth: 0,
           }}

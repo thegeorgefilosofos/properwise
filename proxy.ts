@@ -80,6 +80,12 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url, 308);
   }
   // Το ίδιο για τους κόμβους θέματος και τη μεθοδολογία (app/thema/hubs.ts).
+  // Και η έρευνα ιδιοκτητών (app/erevna/view.tsx).
+  if (pagePath === "/en/_erevna") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/erevna";
+    return NextResponse.redirect(url, 308);
+  }
   if (pagePath === "/en/_methodologia" || pagePath.startsWith("/en/_thema/")) {
     const url = request.nextUrl.clone();
     url.pathname = pagePath === "/en/_methodologia" ? "/methodologia" : pagePath.replace("/en/_thema/", "/thema/");
@@ -222,6 +228,8 @@ export async function proxy(request: NextRequest) {
     // Πώς βγαίνουν οι αριθμοί (17/11/2026): η μεθοδολογία με το μητρώο ισχύος,
     // αποδομένη από τον διανομέα του /en όπως ο χάρτης (next.config.ts).
     "/methodologia",
+    // Η έρευνα ιδιοκτητών: δημόσια, χωρίς σύνδεση (app/erevna/view.tsx).
+    "/erevna",
     // ΟΔΗΓΟΣ-ΠΥΛΩΝΑΣ. Δωρεάν περιεχόμενο που εξηγεί τη φορολογία ενοικίων 2026
     // και δένει με τον υπολογιστή· απαντά ΠΡΙΝ την εγγραφή, όπως τα εργαλεία.
     // Οι ίδιοι οι οδηγοί περνούν με πρόθεμα, πιο κάτω.

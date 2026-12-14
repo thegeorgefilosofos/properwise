@@ -46,6 +46,8 @@ const OWNED = {
   category_hints: 'lib/data/categoryHints.ts',
   calendar_feed_tokens: 'lib/data/calendarFeed.ts',
   inbound_mailboxes: 'lib/data/inbound.ts',
+  rent_payee: 'lib/data/rentBank.ts',
+  rent_bank_matches: 'lib/data/rentBank.ts',
 }
 
 const findings = []

@@ -21,6 +21,7 @@ import { resolveFek, resolveTargets } from './resolve';
 import { decide } from './accept';
 import { claimHash, hashesIn, isProtected, issueBody, issueTitle, labelsFor, ledgerComment, ledgerTitle, ledgerTotal, normValue, rejectedIn, RUN_MARK, type Accepted } from './issue';
 import type { Finding, Verdict } from './schema';
+import { DIGEST_LABELS, digestBody, digestComment, digestTitle, leadHash, leadsIn, untouched, weekOf } from './digest';
 import { FEED_PRUNE_AFTER, failuresIn, leadsFor, nextFailures, renderLeads, type FeedRead, type Lead } from './feedRead';
 
 export const LEDGER_LABEL = 'research-cost';
@@ -122,6 +123,32 @@ export function parseSince(s: string, today: string): { ok: true; since: string 
 export function windowFrom(days: number, today: string, since?: string): string {
   if (since) return since;
   return new Date(Date.parse(`${today}T00:00:00Z`) - days * DAY).toISOString().slice(0, 10);
+}
+
+/**
+ * Η εβδομαδιαία σύνοψη (digest.ts): οι ενδείξεις που δεν έγιναν εύρημα πάνε σε
+ * ΕΝΑ ζήτημα της εβδομάδας, μόνο όσες δεν υπάρχουν ήδη. Ετικέτα `research`, ποτέ
+ * `claude`. Χωρίς κλήση στο API: δεν κοστίζει τίποτα.
+ */
+async function updateDigest(d: Deps, open: { number: number; title: string; body: string | null }[], leads: Lead[], findings: Finding[], label: string): Promise<void> {
+  const left = untouched(leads, findings);
+  if (!left.length) return;
+  const week = weekOf(d.now);
+  const title = digestTitle(week);
+  const issue = open.find((i) => i.title === title);
+  const have = issue ? leadsIn([issue.body, ...(await d.repo.comments(issue.number))]) : new Set<string>();
+  const add = left.filter((l) => !have.has(leadHash(l.link)));
+  if (!add.length) {
+    d.log(`Σύνοψη «${title}»: τίποτα νέο.`);
+    return;
+  }
+  if (d.dryRun) {
+    d.log(`[δοκιμή] σύνοψη «${title}»: θα πρόσθετε ${add.length} τίτλους.`);
+    return;
+  }
+  const n = issue?.number ?? (await d.repo.createIssue(title, digestBody(week), [...DIGEST_LABELS]));
+  await d.repo.comment(n, digestComment(add, label, d.runUrl));
+  d.log(`Σύνοψη #${n}: ${add.length} τίτλοι που δεν αγγίζουν τίποτα ακόμα.`);
 }
 
 export type Outcome = { ran: boolean; tally: Tally; scanned: number; verified: number; opened: number[]; skipped?: string };
@@ -265,6 +292,15 @@ export async function runResearch(d: Deps): Promise<Outcome> {
     for (const c of s.calls) d.log(`  κλήση σάρωσης, ${callLine(c)}`);
 
     const open = await d.repo.openIssues('research');
+    // Οτι από τις ροές δεν έγινε εύρημα πάει στη σύνοψη της εβδομάδας. Σφάλμα εδώ
+    // δεν σταματά την επαλήθευση: η σύνοψη είναι ανάγνωση, όχι έλεγχος.
+    if (leads.length && !catchup) {
+      try {
+        await updateDigest(d, open, leads, s.findings, label);
+      } catch (e) {
+        d.log(`Σύνοψη: δεν ενημερώθηκε (${e instanceof Error ? e.message.slice(0, 80) : 'σφάλμα'}).`);
+      }
+    }
     const fresh = freshFindings(s.findings, new Set([...hashesIn(open.map((i) => i.body)), ...rejectedBefore]));
     d.log(`Νέα μετά την αφαίρεση των ήδη ανοιχτών και όσων απορρίφθηκαν αυτόν τον μήνα: ${fresh.length}.`);
     // Επαλήθευση όταν υπάρχει ΚΑΠΟΙΑ διεύθυνση: επίσημη, ή δευτερογενής που

@@ -105,6 +105,12 @@ export function contentHash(c: Partial<Content>): string {
 
 /** `<αποτύπωμα περιεχομένου>.<κατάσταση που έγραψε η μηχανή>`. */
 const stamp = (c: Partial<Content>, st: string) => `${contentHash(c)}.${status(st)}`;
+/**
+ * Το ίδιο αποτύπωμα για όποιον γράφει γραμμή `tax:` εκτός συγχρονισμού (το
+ * Ημερολόγιο, όταν ένα παράγωγο γεγονός γίνεται αποθηκευμένο): έτσι ο
+ * συγχρονισμός ξεχωρίζει ό,τι άλλαξε ο χρήστης και δεν το γυρίζει πίσω.
+ */
+export const taxStamp = stamp;
 
 const parts = (h: string | null | undefined): { content: string; status: string } | null => {
   const m = /^([0-9a-f]{8})\.(.+)$/.exec(String(h ?? ''));
@@ -239,6 +245,29 @@ const PROPERTY_COLUMNS = 'id,status_detail,rental_mode,client_id';
  * πελάτη υπηρεσίας (το πρόγραμμα του πρωινού). Το `ownerId` είναι πάντα ο
  * ιδιοκτήτης των ακινήτων, όχι όποιος πάτησε το κουμπί.
  */
+/**
+ * Ό,τι διαβάζει ο συγχρονισμός για ΕΝΑ ακίνητο, για όποιον δείχνει τις ίδιες
+ * προθεσμίες χωρίς να τις γράφει (το Ημερολόγιο, lib/home/agenda.ts
+ * `derivedDeadlines`). Ίδια ακίνητα του ιδιοκτήτη, ίδια σύνολα ΕΝΦΙΑ, ίδια έτη
+ * χωρίς φόρο: αλλιώς το Ημερολόγιο θα έδειχνε δόσεις που ο συγχρονισμός δεν γράφει.
+ */
+export async function readTaxInputs(db: SupabaseClient, ownerId: string, propertyId: string): Promise<{
+  profile: ReturnType<typeof taxProfileOf>; enfiaInstalments: Record<number, number>; enfiaTotals: Record<number, number>;
+  incomeTaxNil: number[]; error: DbError | null;
+}> {
+  const res = await properties.listWithError<SyncProperty>(db, ownerId, { columns: PROPERTY_COLUMNS });
+  const props = res.rows ?? [];
+  const me = props.find(p => p.id === propertyId) ?? null;
+  const enfia = res.error ? null : await readEnfiaCounts(db, ownerId, props);
+  return {
+    profile: taxProfileOf(me),
+    enfiaInstalments: enfia?.counts.get(propertyId) ?? {},
+    enfiaTotals: enfia?.totals.get(propertyId) ?? {},
+    incomeTaxNil: enfia?.incomeTaxNil.get(propertyId) ?? [],
+    error: (res.error as DbError | null) ?? enfia?.error ?? null,
+  };
+}
+
 export async function syncOwnerTaxDeadlines(
   db: SupabaseClient, ownerId: string,
   opts: { today?: string; properties?: readonly SyncProperty[] } = {},

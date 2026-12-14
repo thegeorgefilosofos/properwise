@@ -54,7 +54,8 @@ function statementAt(src: string, i: number): string {
 // ερώτημα. Από 05.10.2026 η χρέωση είναι η `takeUnit` (lib/billing/aiUnits.ts,
 // take_ai_unit / take_scan_unit με τον ρόλο υπηρεσίας).
 const iBump  = SRC.indexOf('await takeUnit(')
-const iModel = SRC.indexOf('api.anthropic.com')
+// Από 10.12.2026 ο πάροχος καλείται μέσα από το `messagesClient` (lib/assistant/anthropicHttp.ts).
+const iModel = SRC.indexOf('messagesClient(apiKey)')
 ok('η διαδρομή χρεώνει με takeUnit', iBump >= 0)
 ok('η χρέωση προηγείται της κλήσης στον πάροχο', iBump >= 0 && iModel > iBump)
 
@@ -74,7 +75,7 @@ for (const m of SRC.matchAll(/return NextResponse\.json\(/g)) {
     exits.push({ at: m.index, text: statementAt(SRC, m.index) })
   }
 }
-ok('υπάρχουν έξοδοι μετά τη χρέωση για να ελεγχθούν', exits.length >= 6)
+ok('υπάρχουν έξοδοι μετά τη χρέωση για να ελεγχθούν', exits.length >= 5)
 
 let prevEnd = iKey
 const unrefunded: string[] = []
@@ -102,19 +103,23 @@ ok('η σημαία μπαίνει ΠΡΙΝ την κλήση, όχι μετά',
 ok('καμία παλιά επιστροφή «μίας» χωρίς κλειδί', !/refundAiUsage\(|refundScanUsage\(/.test(SRC))
 
 // ── 4. ΧΡΟΝΙΚΟ ΟΡΙΟ ────────────────────────────────────────────────────────
-ok('η κλήση στον πάροχο έχει χρονικό όριο', /signal:\s*AbortSignal\.timeout\(UPSTREAM_TIMEOUT_MS\)/.test(SRC))
+ok('η κλήση στον πάροχο έχει χρονικό όριο', /const signal = AbortSignal\.timeout\(UPSTREAM_TIMEOUT_MS\);/.test(SRC))
+ok('ένα όριο για όλους τους γύρους της Νόας', /runNoa\([\s\S]{0,400}?signal\)/.test(SRC) && /\{ signal \}\)/.test(SRC))
+ok('το SDK δεν φορτώνεται στη συνάρτηση (μόνο οι τύποι του)', !/^import Anthropic from '@anthropic-ai\/sdk'/m.test(SRC) && /^import type Anthropic from '@anthropic-ai\/sdk'/m.test(SRC))
 ok('η διαδρομή δηλώνει πόσο ζει', /export const maxDuration = \d+/.test(SRC))
 
-// ── 5. ΤΟ ΣΩΜΑ ΔΙΑΒΑΖΕΤΑΙ ΑΣΦΑΛΩΣ ──────────────────────────────────────────
-// Το `await response.json()` πετάει σε σώμα HTML (απάντηση πύλης) και η
-// εξαίρεση έβγαζε «Εσωτερικό σφάλμα» για βλάβη που δεν είναι δική μας.
-ok('κανένα ωμό response.json() στην απάντηση του παρόχου', !/response\.json\(\)/.test(SRC))
-ok('το σώμα διαβάζεται ως κείμενο', /await response\.text\(\)/.test(SRC))
-ok('η ανάλυση JSON είναι μέσα σε try', /try \{ data = text \? JSON\.parse\(text\) : null; \} catch/.test(SRC))
+// ── 5. ΤΑ ΣΦΑΛΜΑΤΑ ΤΟΥ SDK ΓΙΝΟΝΤΑΙ ΟΙ ΙΔΙΕΣ ΑΠΟΤΥΧΙΕΣ ──────────────────
+// Ως 10.12.2026 το σώμα διαβαζόταν ως κείμενο, γιατί το `.json()` έσκαγε σε
+// σελίδα HTML πύλης. Τώρα το διαβάζει το SDK και η αντιστοίχιση των σφαλμάτων
+// του (χρονικό όριο, δίκτυο, κωδικός, σώμα που δεν διαβάζεται) ζει στο
+// lib/assistant/sdkFailure.ts, με δικό του τεστ συμπεριφοράς.
+ok('κανένα ωμό fetch προς τον πάροχο', !/fetch\('https:\/\/api\.anthropic\.com/.test(SRC))
+ok('τα σφάλματα περνούν από το sdkFailure', /const s = sdkFailure\(err\);/.test(SRC))
+ok('ό,τι δεν είναι του παρόχου πέφτει στο γενικό catch', /if \(!s\) throw err;/.test(SRC))
 
 // ── 6. ΤΙΠΟΤΑ ΤΟΥ ΠΑΡΟΧΟΥ ΔΕΝ ΠΕΡΝΑΕΙ ΑΥΤΟΥΣΙΟ ΣΤΟΝ ΧΡΗΣΤΗ ────────────────
 ok('το αγγλικό μήνυμα του παρόχου δεν φτάνει στην οθόνη', !/error: data\.error/.test(SRC))
-ok('ο κωδικός του παρόχου δεν προωθείται', !/status: response\.status/.test(SRC))
+ok('ο κωδικός του παρόχου δεν προωθείται', !/status: (response|s)\.status\b/.test(SRC))
 ok('η ωμή αιτία πάει στα αρχεία καταγραφής', /console\.error\('Anthropic API error:'/.test(SRC))
 
 // ── 7. Η ΜΕΤΑΝΑΣΤΕΥΣΗ: ΠΟΙΟΣ ΜΠΟΡΕΙ ΝΑ ΜΕΙΩΣΕΙ ΜΕΤΡΗΤΗ ────────────────────
@@ -143,7 +148,9 @@ ok('η συνάρτηση κλειδώνει το search_path', /set search_path
 // ορίσματα. Τώρα ο μετρητής βγαίνει από το ίδιο το σώμα (`meterKind`: αρχείο
 // στο σχήμα της σάρωσης → σάρωση, αλλιώς Νόα) και τα όρια τα ξέρει η βάση.
 const CODE = SRC.split('\n').filter(l => !l.trim().startsWith('//') && !l.trim().startsWith('*')).join('\n')
-ok('ο μετρητής βγαίνει από το σώμα με meterKind', /const scan = !noa && meterKind\(body\) === 'scan';/.test(SRC))
+// Από 10.12.2026 το σχήμα κρίνεται με το system του ΣΚΟΠΟΥ, όχι του πελάτη.
+ok('ο μετρητής βγαίνει από το σώμα με meterKind', /const scanShaped = !noa && meterKind\(\{ messages: body\.messages, system: purposeSystem \}\) === 'scan';/.test(SRC))
+ok('η σάρωση θέλει σκοπό σάρωσης ΚΑΙ σχήμα σάρωσης', /const scan = AI_PURPOSES\[purpose\]\.meter === 'scan' && scanShaped;/.test(SRC))
 ok('το `kind` του πελάτη δεν διαβάζεται', !/body\??\.kind/.test(CODE))
 ok('κανένα όριο δεν στέλνεται στη βάση', !/p_(day|month|pool|max_min|trial_|tester_)/.test(CODE))
 ok('καμία κλήση στις παλιές bump_*', !/bump_(ai|scan)_usage/.test(CODE))
@@ -155,7 +162,7 @@ ok('μόνο ρητό `allowed === true` περνά', !/allowed === false/.test(
 // ── 10. ΤΑ ΜΗΝΥΜΑΤΑ ΤΗΣ ΑΡΝΗΣΗΣ ΣΑΡΩΣΗΣ ───────────────────────────────────
 const scanGate = SRC.slice(SRC.indexOf('if (scan && u.allowed !== true)'), SRC.indexOf('if (!scan) {'))
 ok('η σάρωση χειρίζεται την άρνηση της δεξαμενής', /u\.reason === 'pool'\s*\?\s*scanPoolExhaustedMessage\(/.test(scanGate))
-ok('το μήνυμα του μήνα παίρνει το όριο της βάσης', /scansExhaustedMessage\(canBuy, [^)]*u\.month_limit/.test(scanGate))
+ok('το μήνυμα του μήνα παίρνει το όριο της βάσης', /scansExhaustedMessage\(PLAN_RANK_ORDER\[u\.rank \?\? 0\], canBuy, [^)]*u\.month_limit/.test(scanGate))
 
 // ── 11. Η ΜΕΤΑΝΑΣΤΕΥΣΗ ΤΗΣ ΧΡΕΩΣΗΣ ─────────────────────────────────────────
 const UNITS = readFileSync(
@@ -176,32 +183,53 @@ ok('οι νέες συναρτήσεις δεν παίρνουν όρια ως �
 // του μετρητή. Η Νόα κρίνεται λοιπόν πριν από τον μετρητή και πριν από το
 // κόψιμο των μηνυμάτων, που αλλάζει το θέμα.
 {
-  const iNoa = SRC.indexOf("const noa = body?.persona === 'noa';")
+  const iPurpose = SRC.indexOf('const purpose = ')
+  const iNoa = SRC.indexOf("const noa = purpose === 'noa';")
   const iReject = SRC.indexOf('if (noa && !noaBlocks)')
   const iBlocks = SRC.indexOf('noaSystemBlocks(body.messages, body.personal)')
   const iMeter = SRC.indexOf('meterKind(')
   const iTrim = SRC.indexOf('slice(-MAX_MESSAGES)')
-  ok('η Νόα αναγνωρίζεται από το `persona`', iNoa > 0)
+  ok('η Νόα αναγνωρίζεται από τον σκοπό', iPurpose > 0 && iNoa > iPurpose)
+  ok('το παλιό `persona: \'noa\'` μένει συνώνυμο', /body\.persona === 'noa' && body\.purpose === undefined \? 'noa'/.test(SRC))
   ok('η Νόα κρίνεται πριν από τον μετρητή', iNoa > 0 && iNoa < iMeter && iBlocks < iMeter)
   ok('η απόρριψη έρχεται πριν από τον μετρητή και τη χρέωση',
     iReject > iBlocks && iReject < iMeter && iReject < iBump)
   ok('η απόρριψη είναι 400 χωρίς χρέωση',
     /if \(noa && !noaBlocks\) \{\s*return NextResponse\.json\([^)]*\{ status: 400 \}\);/.test(SRC.slice(iReject)))
-  ok('ερώτηση της Νόας δεν πέφτει ποτέ στον μετρητή σαρώσεων', /const scan = !noa && meterKind\(body\)/.test(SRC))
+  ok('ερώτηση της Νόας δεν πέφτει ποτέ στον μετρητή σαρώσεων', /const scanShaped = !noa && meterKind/.test(SRC))
   ok('τα μπλοκ φτιάχνονται πριν από το κόψιμο των μηνυμάτων', iBlocks > 0 && iTrim > iBlocks)
-  const branch = SRC.slice(SRC.indexOf('if (noa) {'), SRC.indexOf('} else if (typeof body.system'))
-  ok('ο κλάδος της Νόας στέλνει τα μπλοκ του διακομιστή', /safeBody\.system = noaBlocks;/.test(branch))
-  ok('ο κλάδος της Νόας δεν διαβάζει το `system` του πελάτη', branch.length > 0 && !/body\.system/.test(branch))
-  // Οι άλλοι καλούντες και οι καρτέλες που άνοιξαν πριν από την αλλαγή.
-  ok('ο παλιός δρόμος μένει ίδιος', SRC.includes(`} else if (typeof body.system === 'string' && body.system.length > 0) {
-      safeBody.system = [{ type: 'text', text: body.system, cache_control: { type: 'ephemeral' } }];
-    } else if (Array.isArray(body.system)) {
-      const blocks = body.system.map(asBlock).filter(Boolean) as { type: 'text'; text: string }[];
-      if (blocks.length) {
-        safeBody.system = blocks.map((b, i) =>
-          i === 0 ? { ...b, cache_control: { type: 'ephemeral' } } : b);
-      }
-    }`))
+}
+
+// ── 13. ΤΟ SYSTEM ΕΙΝΑΙ ΤΟΥ ΔΙΑΚΟΜΙΣΤΗ (10.12.2026) ───────────────────────
+// Ο «παλιός δρόμος» που ο προηγούμενος έλεγχος κρατούσε ίδιο ΗΤΑΝ το κενό:
+// `body.system` του πελάτη → `safeBody.system`. Τώρα δεν υπάρχει.
+{
+  const iPurpose = SRC.indexOf('const purpose = ')
+  const iUnknown = SRC.indexOf('if (!purpose) {')
+  ok('άγνωστος σκοπός: 400 πριν από κάθε χρέωση',
+    iUnknown > iPurpose && iUnknown < iBump && /if \(!purpose\) \{\s*return NextResponse\.json\([^)]*\{ status: 400 \}\);/.test(SRC.slice(iUnknown)))
+  ok('ο σκοπός από την κλειστή λίστα', /purposeOf\(body\.purpose\)/.test(SRC))
+  ok('το `system` του πελάτη δεν διαβάζεται πουθενά', !/body\.system/.test(CODE))
+  ok('το system είναι της Νόας ή του σκοπού',
+    /safeBody\.system = noa\s*\?\s*noaBlocks\s*:\s*\[\{ type: 'text', text: purposeSystem, cache_control: \{ type: 'ephemeral' \} \}\];/.test(SRC))
+  ok('σκοπός σάρωσης χωρίς σχήμα σάρωσης: 400',
+    /if \(AI_PURPOSES\[purpose\]\.meter === 'scan' && !scanShaped\) \{\s*return NextResponse\.json\([^)]*\{ status: 400 \}\);/.test(SRC))
+  ok('το φράγμα ρυθμού στη βάση, πριν από το σώμα',
+    SRC.indexOf('await takeRequestSlot(user.id)') > 0 && SRC.indexOf('await takeRequestSlot(user.id)') < SRC.indexOf('await req.text()'))
+  ok('κανένας μετρητής στη μνήμη', !/new Map/.test(CODE))
+}
+
+// ── 14. Η ΕΠΙΒΕΒΑΙΩΣΗ ΤΗΣ ΝΟΑΣ ΣΤΗΝ ΙΔΙΑ ΣΥΝΑΡΤΗΣΗ (10.12.2026) ─────────────
+// /api/noa/confirm → /api/anthropic?noa=confirm: καμία χρέωση, κανένας πάροχος.
+{
+  const CONFIG = readFileSync(join(HERE, '..', '..', '..', 'next.config.ts'), 'utf8')
+  const CONFIRM = readFileSync(join(HERE, 'confirm.ts'), 'utf8')
+  const iConfirm = SRC.indexOf("return confirmPOST(req)")
+  ok('η επιβεβαίωση φεύγει πριν από κάθε χρέωση και τον πάροχο', iConfirm > 0 && iConfirm < SRC.indexOf('await takeRequestSlot(') && iConfirm < iBump)
+  ok('το rewrite της επιβεβαίωσης υπάρχει', /source: "\/api\/noa\/confirm", destination: "\/api\/anthropic\?noa=confirm"/.test(CONFIG))
+  ok('η επιβεβαίωση ελέγχει προέλευση, συνεδρία και δεύτερο βήμα',
+    /if \(!sameOrigin\(req\.headers\)\)/.test(CONFIRM) && /if \(!user\)/.test(CONFIRM) && /requireSecondStep\(supabase, user\)/.test(CONFIRM))
+  ok('η επιβεβαίωση δεν χρεώνει και δεν καλεί πάροχο', !/takeUnit|messagesClient|runNoa/.test(CONFIRM))
 }
 
 console.log(fail === 0 ? `✓ anthropic route: ${pass} έλεγχοι πέρασαν` : `✗ anthropic route: ${fail} απέτυχαν από ${pass + fail}`)

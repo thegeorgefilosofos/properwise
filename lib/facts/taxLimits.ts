@@ -42,16 +42,28 @@ const GROUP_LABEL: Record<TaxLimitGroup, string> = {
  * ο σύνδεσμος πήγαινε ήδη εκεί.
  */
 export function sourceName(url: string | undefined): string {
-  if (!url) return 'ΑΑΔΕ ή ΦΕΚ';
-  // Η διεύθυνση του Εθνικού Τυπογραφείου: /apiFEK/{τεύχος}/{έτος}/{αριθμός}/pdf.
+  const r = sourceRef(url);
   // Αδιάσπαστο κενό μετά το «ΦΕΚ» και το τεύχος: δεν σπάει η παραπομπή.
-  const fek = /et\.gr\/apiFEK\/(\d+)\/(\d{4})\/(\d+)/.exec(url);
-  if (fek) {
-    const issue = ({ '1': 'Α΄', '2': 'Β΄', '4': 'Δ΄' } as Record<string, string>)[fek[1]];
-    return issue ? `ΦΕΚ\u00a0${issue}\u00a0${fek[3]}/${fek[2]}` : `ΦΕΚ\u00a0${fek[3]}/${fek[2]}`;
+  if (r.kind === 'fek') {
+    const issue = ({ '1': 'Α΄', '2': 'Β΄', '4': 'Δ΄' } as Record<string, string>)[r.issue];
+    return issue ? `ΦΕΚ\u00a0${issue}\u00a0${r.no}/${r.year}` : `ΦΕΚ\u00a0${r.no}/${r.year}`;
   }
-  if (/(^|\.)aade\.gr\//.test(url.replace(/^https?:\/\//, ''))) return 'ΑΑΔΕ';
-  return 'ΑΑΔΕ ή ΦΕΚ';
+  return r.kind === 'aade' ? 'ΑΑΔΕ' : 'ΑΑΔΕ ή ΦΕΚ';
+}
+
+/**
+ * Τι είναι η πηγή, χωρίς λέξεις: Εθνικό Τυπογραφείο (τεύχος, αριθμός, έτος), ΑΑΔΕ ή άγνωστη.
+ * Το διαβάζουν το `sourceName` και η αγγλική εφαρμογή («Government Gazette
+ * B 5590/2026»), ώστε η διεύθυνση να αναλύεται σε ΕΝΑ σημείο.
+ */
+export type SourceRef = { kind: 'fek'; issue: string; no: string; year: string } | { kind: 'aade' } | { kind: 'unknown' };
+export function sourceRef(url: string | undefined): SourceRef {
+  if (!url) return { kind: 'unknown' };
+  // Η διεύθυνση του Εθνικού Τυπογραφείου: /apiFEK/{τεύχος}/{έτος}/{αριθμός}/pdf.
+  const fek = /et\.gr\/apiFEK\/(\d+)\/(\d{4})\/(\d+)/.exec(url);
+  if (fek) return { kind: 'fek', issue: fek[1], year: fek[2], no: fek[3] };
+  if (/(^|\.)aade\.gr\//.test(url.replace(/^https?:\/\//, ''))) return { kind: 'aade' };
+  return { kind: 'unknown' };
 }
 
 /**
@@ -59,14 +71,15 @@ export function sourceName(url: string | undefined): string {
  * θα τους αλλάξει), χωρίς διπλά. Η οθόνη το λέει δίπλα στην ημερομηνία ελέγχου
  * αντί να το κρύβει πίσω από ένα «ελέγχθηκε».
  */
-export function taxLimitPending(group: TaxLimitGroup): { title: string; href: string }[] {
+export function taxLimitPending(group: TaxLimitGroup): { title: string; href: string; id: string }[] {
   const seen = new Set<string>();
-  const out: { title: string; href: string }[] = [];
+  const out: { title: string; href: string; id: string }[] = [];
   for (const id of TAX_LIMIT_GROUPS[group]) {
     const p = regulated(id).pending;
     if (!p || seen.has(p.title)) continue;
     seen.add(p.title);
-    out.push({ title: p.title, href: p.href });
+    // Το `id` της εγγραφής: με αυτό η αγγλική εφαρμογή βρίσκει τον τίτλο της.
+    out.push({ title: p.title, href: p.href, id });
   }
   return out;
 }

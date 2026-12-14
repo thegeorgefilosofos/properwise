@@ -251,12 +251,25 @@ const PROBE = () => {
     return `${el.tagName.toLowerCase()}${cls}${lab ? ` [${lab}]` : ''}`
   }
   const cv = document.createElement('canvas').getContext('2d')
+  // ── ΤΟ ΠΛΑΤΟΣ ΒΓΑΙΝΕΙ ΑΠΟ ΤΟ ΚΟΥΤΙ, ΟΧΙ ΑΠΟ ΤΟ `clientWidth` ─────────────
+  // Με τον Chrome 159 (Playwright 1.65.1) ο έλεγχος κοκκίνισε σε 95 οθόνες,
+  // ακόμη και στα 1440: «185000» 56 σε 38, σε πεδίο με σταθερό `width: 104`
+  // και `padding: 10px 16px`. Το κουτί αφήνει 104 − 2 − 32 = 70 για κείμενο,
+  // και μέτρησε 38, δηλαδή 70 − 32: το `clientWidth` του `input` επέστρεφε
+  // ήδη το πλάτος ΧΩΡΙΣ το γέμισμα και ο έλεγχος το αφαιρούσε δεύτερη φορά.
+  // Πεδίο σταθερού πλάτους δεν στενεύει από την οθόνη· άλλαξε η μέτρηση, όχι
+  // η εικόνα. Το ίδιο σχήμα είχε το ανεξήγητο «250» 31 σε 17 του Safari πιο
+  // κάτω. Το `offsetWidth` είναι το πλάτος διάταξης του κουτιού και δεν
+  // εξαρτάται από το πώς ο περιηγητής στήνει το εσωτερικό του πεδίου.
+  const roomOf = (el, cs) => el.offsetWidth
+    - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth)
+    - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
   for (const el of document.querySelectorAll('input[placeholder]')) {
     const ph = el.getAttribute('placeholder')
     if (!ph || !el.checkVisibility?.()) continue
     const cs = getComputedStyle(el)
     cv.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
-    const room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+    const room = roomOf(el, cs)
     const need = cv.measureText(ph).width
     // Ενα εικονοστοιχείο είναι στρογγυλοποίηση· τέσσερα είναι χαμένο γράμμα.
     if (need > room + 4) add('ΚΟΜΜΕΝΟ ΠΑΡΑΔΕΙΓΜΑ', ph, `${Math.round(need)} σε ${Math.round(room)} · ${who(el)}`)
@@ -295,7 +308,7 @@ const PROBE = () => {
     }
     const cs = getComputedStyle(el)
     cv.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
-    const room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+    const room = roomOf(el, cs)
     const need = cv.measureText(v).width
     if (need > room + 4) add('ΚΟΜΜΕΝΗ ΤΙΜΗ ΠΕΔΙΟΥ', v, `${Math.round(need)} σε ${Math.round(room)} · ${who(el)}`)
   }
@@ -363,9 +376,27 @@ const PROBE = () => {
   // ένα κείμενο ξεχειλίζει από τη στήλη του και η στήλη δεν κόβει, το κείμενο
   // δεν χάνεται: πέφτει ΠΑΝΩ στο διπλανό. Ενας έλεγχος που ρωτά μόνο «κόβεται;»
   // βγαίνει πράσινος ακριβώς εκεί που η οθόνη είναι αδιάβαστη.
+  //
+  // ═══ ΚΑΙ ΚΕΙΜΕΝΟ ΠΑΝΩ ΣΕ ΚΟΥΜΠΙ (αξιολόγηση persona, 14/12/2026) ═════════
+  // ΤΟ ΕΙΔΕ ΑΝΘΡΩΠΟΣ, ΟΧΙ Ο ΕΛΕΓΧΟΣ. Στην Επισκόπηση ως τα 480 η ετικέτα «Καθαρό
+  // μετά τον φόρο …» έπεφτε σε μία λέξη ανά σειρά ΚΑΤΩ από το «Σάρωση εγγράφου»,
+  // σε κάθε πλάτος τηλεφώνου. Η σάρωση έβγαινε πράσινη για τρεις λόγους:
+  //   · η σύγκριση ήταν μόνο κείμενο με κείμενο, ενώ η ετικέτα έπεφτε πάνω στο
+  //     ΚΟΥΤΙ του κουμπιού (φόντο, περίγραμμα), όχι πάνω στα γράμματά του·
+  //   · και τα γράμματα του κουμπιού δεν ήταν καν «φύλλο»: ένα κουμπί με
+  //     εικονίδιο έχει παιδί `<svg>`, οπότε το «Σάρωση εγγράφου» δεν μετριόταν·
+  //   · και η ίδια η ετικέτα πεταγόταν: η στήλη της είχε πλάτος 0, άρα και το
+  //     κουτί της· το φίλτρο μεγέθους κοίταζε το κουτί, όχι το κείμενο.
+  // Τώρα και κάθε χειριστήριο στη ροή μπαίνει στη σύγκριση με το ΚΟΥΤΙ του,
+  // απέναντι σε κάθε κείμενο που δεν είναι δικό του. Οι ίδιοι όροι με πάνω:
+  // ίδια γραμμή διάταξης, στη ροή, ορατό μέρος μόνο.
   const leaves = []
+  const ctrls = []
+  const CTRL = 'button, a[href], [role="button"], input:not([type="hidden"]), select, textarea'
   for (const el of document.querySelectorAll('body *')) {
-    if (el.children.length || !(el.textContent || '').trim()) continue
+    const isCtrl = el.matches(CTRL)
+    const isLeaf = !el.children.length && !!(el.textContent || '').trim()
+    if (!isCtrl && !isLeaf) continue
     if (!el.checkVisibility?.({ contentVisibilityAuto: true, visibilityProperty: true })) continue
     // ΚΑΘΕ ΠΡΟΓΟΝΟΣ ΠΡΕΠΕΙ ΝΑ ΕΙΝΑΙ ΣΤΗ ΚΑΝΟΝΙΚΗ ΡΟΗ. Οτι είναι τοποθετημένο
     // (sticky κεφαλίδα, πλωτό υποσέλιδο, στοίβα εναλλασσόμενης λέξης) ΠΡΕΠΕΙ να
@@ -391,7 +422,11 @@ const PROBE = () => {
     }
     if (!flow) continue
     const b = el.getBoundingClientRect()
-    if (b.width < 4 || b.height < 4 || b.left < -500) continue
+    // ΤΟ ΚΟΥΤΙ ΜΗΔΕΝ ΔΕΝ ΣΗΜΑΙΝΕΙ ΚΕΙΜΕΝΟ ΜΗΔΕΝ. Η στήλη που στενεύει ως τα 0
+    // αφήνει το κείμενό της να ξεχειλίζει ορατό· το φίλτρο μεγέθους κοίταζε το
+    // κουτί και πετούσε ακριβώς την ετικέτα που είχε πέσει πάνω στο κουμπί. Για
+    // τα φύλλα κρίνουν τα ορθογώνια του κειμένου πιο κάτω (`r.width > 4`).
+    if (b.left < -500 || (!isLeaf && (b.width < 4 || b.height < 4))) continue
     // Το κείμενο μετριέται με τα ΟΡΘΟΓΩΝΙΑ ΤΟΥ, όχι με το κουτί του: ένα κελί
     // πίνακα τεντώνεται στο ύψος της σειράς και θα «ακουμπούσε» τα πάντα.
     // ΟΤΙ ΤΟ ΚΟΒΕΙ ΗΔΗ ΕΝΑΣ ΚΥΛΙΟΜΕΝΟΣ ΠΡΟΓΟΝΟΣ ΔΕΝ ΦΑΙΝΕΤΑΙ, ΑΡΑ ΔΕΝ ΠΕΦΤΕΙ
@@ -431,6 +466,12 @@ const PROBE = () => {
       }
       return { left: x1, top: y1, right: x2, bottom: y2, width: x2 - x1, height: y2 - y1 }
     }
+    if (isCtrl) {
+      const r = clip(el.getBoundingClientRect())
+      const name = (el.textContent || '').trim() || (el.getAttribute('aria-label') || '').trim() || el.tagName.toLowerCase()
+      if (r.width > 4 && r.height > 4) ctrls.push({ el, r, t: name })
+    }
+    if (!isLeaf) continue
     const rg = document.createRange(); rg.selectNodeContents(el)
     for (const raw of rg.getClientRects()) {
       const r = clip(raw)
@@ -452,6 +493,18 @@ const PROBE = () => {
       const oy = Math.min(a.r.bottom, c.r.bottom) - Math.max(a.r.top, c.r.top)
       // Δύο εικονοστοιχεία επικάλυψης είναι στρογγυλοποίηση· τέσσερα είναι σύγκρουση.
       if (ox > 4 && oy > 4) add('ΠΑΝΩ ΣΤΟ ΑΛΛΟ', `${a.t.slice(0,14)}» / «${c.t.slice(0,14)}`, Math.round(ox) + 'px')
+    }
+  }
+  for (const a of leaves) {
+    for (const c of ctrls) {
+      // Το κείμενο του ίδιου του κουμπιού είναι μέσα του, όχι πάνω του.
+      if (c.el.contains(a.el) || a.el.contains(c.el)) continue
+      let anc = a.el
+      while (anc && !anc.contains(c.el)) anc = anc.parentElement
+      if (!anc || !/grid|flex/.test(getComputedStyle(anc).display)) continue
+      const ox = Math.min(a.r.right, c.r.right) - Math.max(a.r.left, c.r.left)
+      const oy = Math.min(a.r.bottom, c.r.bottom) - Math.max(a.r.top, c.r.top)
+      if (ox > 4 && oy > 4) add('ΚΕΙΜΕΝΟ ΠΑΝΩ ΣΕ ΚΟΥΜΠΙ', `${a.t.slice(0,14)}» / «${c.t.slice(0,14)}`, Math.round(ox) + 'px')
     }
   }
 
@@ -695,6 +748,29 @@ const PROBE = () => {
     // στο origin/main (roi, roi-pro, accounting, 810 ως 1366). Η ανοχή είναι
     // στρογγύλεμα, όχι χαλάρωση: το 1,59 κοκκινίζει όπως πριν.
     if (ratio < 1.6 - 1e-9) add('ΜΑΚΡΙΑ ΓΡΑΜΜΗ ΧΩΡΙΣ ΑΕΡΑ', t, `${perLine} χαρακτήρες, ύψος γραμμής ${ratio.toFixed(2)}`)
+  }
+
+  // ══════════════════════════════════════════════════════════════════════
+  // Η ΠΑΡΑΓΡΑΦΟΣ ΟΛΟΚΛΗΡΗΣ ΣΕΙΡΑΣ ΔΕΝ ΜΟΙΡΑΖΕΤΑΙ ΤΗ ΣΕΙΡΑ ΤΗΣ (X-1, 14/12/2026)
+  // ──────────────────────────────────────────────────────────────────────
+  // Με το μέτρο των 72ch η σημείωση με βάση 100% μέσα σε σειρά flex μίκραινε
+  // και ανέβαινε δίπλα στον τίτλο της: στα 1440 η σημείωση του Ε2 έσπρωχνε το
+  // βέλος στη μέση της Λογιστικής και η υπόδειξη myDATA καθόταν στη γραμμή του
+  // τίτλου στην Επισκόπηση. Τίποτα κομμένο, τίποτα έξω· μόνο λάθος σειρά.
+  // Κρίνεται από το υπολογισμένο στυλ: βάση 100% (ή `.ds-sec-hint`) σε γονέα
+  // flex και κανένα ορατό αδέρφι στο ίδιο ύψος.
+  for (const el of document.querySelectorAll('.app-content [data-ts="j"]')) {
+    const par = el.parentElement
+    if (!par || !el.getClientRects().length || !/flex/.test(getComputedStyle(par).display)) continue
+    if (getComputedStyle(el).flexBasis !== '100%' && !el.classList.contains('ds-sec-hint')) continue
+    const r = el.getBoundingClientRect()
+    for (const sib of par.children) {
+      if (sib === el || !sib.getClientRects().length) continue
+      const q = sib.getBoundingClientRect()
+      if (q.width < 1 || q.height < 1) continue
+      const ov = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top)
+      if (ov > 1) add('ΠΑΡΑΓΡΑΦΟΣ ΣΕΙΡΑΣ ΔΙΠΛΑ ΣΕ ΑΔΕΡΦΙ', (el.textContent || '').trim(), `${Math.round(ov)}px με «${(sib.textContent || '').trim().slice(0, 16)}»`)
+    }
   }
 
   // ΜΙΑ ΣΚΗΝΗ ΠΟΥ ΔΕΝ ΥΠΑΡΧΕΙ ΔΕΝ ΕΙΝΑΙ ΠΡΑΣΙΝΗ. Ο πάγκος γύριζε σιωπηλά στο

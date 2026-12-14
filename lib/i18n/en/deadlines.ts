@@ -34,7 +34,7 @@ export const DEADLINES_EN = {
   none: 'The calendar has no owner deadline this month.',
   caption: (m: string) => `Deadlines in ${m}`,
   obligation: 'Obligation', by: 'Due',
-  shortOnly: 'Short-term rentals only', everyone: 'Every owner',
+  shortOnly: 'Short-term rentals only', everyone: 'Every owner', anyLet: 'Anyone who lets property', longOnly: 'Long-term rentals only',
   confidence: { statutory: 'Date set by law', announced: 'Last year’s date' } as Record<MonthDeadline['obligation']['confidence'], string>,
   source: 'Official source',
   fewer: 'If your amount is small, there are fewer installments; check your assessment notice.',

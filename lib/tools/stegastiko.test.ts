@@ -8,7 +8,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import {
   parseRate, loanRate, mortgagePlan, borrowingCapacity, marketFact, mortgageMarket, rateField,
-  housingNote, marketDescription, startRates, spreadHint, NO_MARKET, MORTGAGE_DESC,
+  housingNote, marketDescription, startRates, spreadHint, NO_MARKET, MORTGAGE_DESC, hasMortgageTerm,
 } from './stegastiko'
 import { totalInterest, interestForYear } from '@/lib/loans/recommend'
 import { ECB_SERIES, seriesPage, type MarketKey, type Provenance, type RateProvenance } from '@/lib/market/ecb'
@@ -19,6 +19,14 @@ const housingText = (m: Parameters<typeof housingNote>[0]): string => housingNot
 let passed = 0, failed = 0
 function ok(name: string, cond: boolean) { if (cond) { passed++ } else { failed++; console.log('  ✗ ' + name) } }
 const near = (a: number | null, b: number, tol = 0.01) => a !== null && Math.abs(a - b) <= tol
+
+// ═══ D1. ΔΙΑΡΚΕΙΑ ΚΑΤΩ ΑΠΟ ΜΙΣΟ ΜΗΝΑ (έλεγχος υπολογιστών, 10/12/2026) ════
+// Με «0,01» χρόνια η σελίδα έγραφε «Μηνιαία δόση 0,00€». Η διάρκεια μετρά σε
+// ολόκληρους μήνες: κάτω από έναν, δεν υπάρχει δόση να δειχθεί.
+ok('D1. 0,01 έτη (κάτω από μισό μήνα): δεν είναι διάρκεια', hasMortgageTerm(0.01) === false)
+ok('D1. 0 έτη: δεν είναι διάρκεια', hasMortgageTerm(0) === false)
+ok('D1. ένας μήνας: είναι διάρκεια', hasMortgageTerm(1 / 12) === true)
+ok('D1. 30 έτη: είναι διάρκεια', hasMortgageTerm(30) === true)
 
 // ═══ Α. ΤΟ ΕΠΙΤΟΚΙΟ ΟΠΩΣ ΤΟ ΓΡΑΦΕΙ Ο ΑΝΘΡΩΠΟΣ ═══════════════════════════════
 ok('Α. «3,5» : 3,5', parseRate('3,5') === 3.5)

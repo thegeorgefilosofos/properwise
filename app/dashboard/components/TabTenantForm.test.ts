@@ -35,6 +35,10 @@ ok('χωρίς όνομα → πεδίο ονοματεπώνυμου', tenantFo
 ok('χωρίς τύπο → πεδίο τύπου μίσθωσης', tenantFormProblem({ full_name: 'Μαρία', lease_category: '' })?.field === 'lease_category')
 ok('πλήρης → κανένα πρόβλημα', tenantFormProblem({ full_name: 'Μαρία', lease_category: 'commercial' }) === null)
 ok('κάθε πεδίο έχει δικό του id', tenantFieldId('full_name') !== tenantFieldId('lease_category'))
+// Ο IBAN είσπραξης πάει στο QR και στην πύλη: λάθος ψηφίο σταματά εδώ, όχι στην τράπεζα.
+ok('IBAN με λάθος ψηφίο → πεδίο IBAN', tenantFormProblem({ full_name: 'Μαρία', lease_category: 'residential', rent_iban: 'GR1601101250000000012300696' })?.field === 'rent_iban')
+ok('έγκυρος IBAN με κενά → κανένα πρόβλημα', tenantFormProblem({ full_name: 'Μαρία', lease_category: 'residential', rent_iban: 'GR16 0110 1250 0000 0001 2300 695' }) === null)
+ok('κενός IBAN → κανένα πρόβλημα (προαιρετικός)', tenantFormProblem({ full_name: 'Μαρία', lease_category: 'residential', rent_iban: '  ' }) === null)
 
 console.log(`TabTenantForm.test.ts: ${passed} passed, ${failed} failed`)
 if (failed) { console.log('FAILED:\n' + fails.map(f => '  ✗ ' + f).join('\n')); process.exit(1) }

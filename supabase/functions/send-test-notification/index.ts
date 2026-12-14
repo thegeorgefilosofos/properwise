@@ -15,7 +15,7 @@ import { NO_RESEND_KEY } from '../_shared/resendKey.ts'
 // Τα δύο μηνύματα ζουν στο _shared/noticeEmails.ts, στη γλώσσα του κατόχου του λογαριασμού.
 import { testEmailHtml, confirmEmailHtml } from '../_shared/noticeEmails.ts'
 import { msgLangOfMeta } from '../_shared/msgLang.ts'
-import { createClient } from 'npm:@supabase/supabase-js@2.119.2'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { APP_URL } from '../_shared/site.ts'
 import { senderFrom, REPLY_TO } from '../_shared/sender.mjs'
 

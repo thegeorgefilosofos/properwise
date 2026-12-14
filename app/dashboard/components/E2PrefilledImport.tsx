@@ -25,6 +25,7 @@ import { parseAadeE2, validateAadeRow, blockingProblem, type AadeE2Row, type E2I
 import { replacePrefilled, uploadAadeOriginal, type StoredE2Row } from '@/lib/data/e2Prefilled';
 import { isValidAfm, afmDigits } from '@/lib/core/greek';
 import { atakDigits } from '@/lib/property/atak';
+import { useAppEn } from '@/lib/i18n/appEn';
 
 type Source = 'pdf' | 'paste' | 'manual';
 
@@ -114,6 +115,10 @@ export default function E2PrefilledImport({ ownerId, year, afms, initialAfm, kno
   onSaved: (count: number, ownerAfm: string) => void;
 }) {
   const supabase = useMemo(() => createClient(), []);
+  // Τα αγγλικά του παραθύρου, ή `null` στα ελληνικά. Οι έλεγχοι των γραμμών
+  // (lib/tax/aadeE2, προστατευμένη διαδρομή) μένουν ελληνικοί, σημειωμένοι `lang="el"`.
+  const E = useAppEn('accounting')?.e2Import;
+  const columns = E ? COLUMN_OPTIONS.map((o, i) => ({ value: o.value, label: E.columns[i] })) : COLUMN_OPTIONS;
   const [step, setStep] = useState<'pick' | 'review' | 'saving'>('pick');
   const [source, setSource] = useState<Source>('pdf');
   const [text, setText] = useState('');
@@ -129,7 +134,7 @@ export default function E2PrefilledImport({ ownerId, year, afms, initialAfm, kno
   const fromText = (raw: string) => {
     const r = parseAadeE2(raw);
     if (!r.rows.length) {
-      setError(r.unread.length
+      setError(E ? (r.unread.length ? E.unreadRows(r.unread.length) : E.noTable) : r.unread.length
         ? `Βρέθηκαν ${r.unread.length} γραμμές με ποσά, αλλά καμία με ΑΤΑΚ, ΑΦΜ μισθωτή ή ημερομηνίες. Δοκίμασε την καταχώρηση με το χέρι.`
         : 'Δεν βρέθηκε πίνακας Ε2 στο κείμενο. Αντέγραψε ολόκληρο τον πίνακα, μαζί με τις επικεφαλίδες.');
       return;
@@ -147,11 +152,11 @@ export default function E2PrefilledImport({ ownerId, year, afms, initialAfm, kno
     try {
       const { extractPdfText } = await import('@/lib/pdf/pdfText');
       const res = extractPdfText(new Uint8Array(await f.arrayBuffer()));
-      if (res.failure) { setError(PDF_FAILURE[res.failure]); return; }
+      if (res.failure) { setError(E ? E.pdfFailure[res.failure] : PDF_FAILURE[res.failure]); return; }
       fromText(res.lines.join('\n'));
     } catch (e) {
       console.error('[E2PrefilledImport] PDF:', e);
-      setError('Το PDF δεν διαβάστηκε. Αντέγραψε τον πίνακα από το myAADE και επικόλλησέ τον.');
+      setError(E ? E.pdfUnread : 'Το PDF δεν διαβάστηκε. Αντέγραψε τον πίνακα από το myAADE και επικόλλησέ τον.');
     } finally { setReading(false); }
   };
 
@@ -190,58 +195,59 @@ export default function E2PrefilledImport({ ownerId, year, afms, initialAfm, kno
       const up = await uploadAadeOriginal(supabase, ownerId, year, file, file.name);
       // ΤΟ ΠΡΩΤΟΤΥΠΟ ΕΙΝΑΙ ΤΕΚΜΗΡΙΟ, ΟΧΙ ΠΡΟΫΠΟΘΕΣΗ. Αν δεν ανέβει, οι γραμμές
       // αποθηκεύονται και ο χρήστης μαθαίνει ότι το αρχείο έμεινε στη συσκευή του.
-      if ('error' in up) notifyError('Το PDF δεν ανέβηκε· οι γραμμές αποθηκεύονται χωρίς το πρωτότυπο.');
+      if ('error' in up) notifyError(E ? E.pdfNotUploaded : 'Το PDF δεν ανέβηκε· οι γραμμές αποθηκεύονται χωρίς το πρωτότυπο.');
       else filePath = up.path;
     }
     const res = await replacePrefilled(supabase, { ownerId, year, ownerAfm: afm, source, file: filePath, rows: finals });
     if (!res.ok) {
       setStep('review');
-      notifyError(res.reason === 'not_linked'
+      notifyError(E ? (res.reason === 'not_linked' ? E.notLinked : E.notSaved) : res.reason === 'not_linked'
         ? 'Η σύνδεση με τον ιδιοκτήτη δεν ισχύει πια. Ζήτησε νέο σύνδεσμο.'
         : 'Οι γραμμές δεν αποθηκεύτηκαν. Δοκίμασε ξανά.');
       return;
     }
-    notify(`Αποθηκεύτηκαν ${res.count} ${res.count === 1 ? 'γραμμή' : 'γραμμές'} του προσυμπληρωμένου ${year}`);
+    notify(E ? E.saved(res.count, year) : `Αποθηκεύτηκαν ${res.count} ${res.count === 1 ? 'γραμμή' : 'γραμμές'} του προσυμπληρωμένου ${year}`);
     onSaved(res.count, afm);
   };
 
+  const rowsTotal = fe(finals.reduce((s, r) => s + r.gross, 0));
   const requestClose = () => { if (step !== 'saving') onClose(); };
   const checkCount = rows.filter(r => r.check && !r.touched).length;
 
   return (
     <Modal open onClose={requestClose} size="lg"
       icon={<FileUp size={19} />}
-      title={`Προσυμπληρωμένο Ε2 · ${year}`}
-      subtitle="Οι γραμμές του Πίνακα I όπως τις δείχνει το myAADE, για σύγκριση με την εφαρμογή"
+      title={E ? E.title(year) : `Προσυμπληρωμένο Ε2 · ${year}`}
+      subtitle={E ? E.subtitle : 'Οι γραμμές του Πίνακα I όπως τις δείχνει το myAADE, για σύγκριση με την εφαρμογή'}
       footer={step === 'pick' ? (
         source === 'paste'
-          ? <Btn variant="primary" disabled={!text.trim()} onClick={() => fromText(text)}>Ανάλυση</Btn>
+          ? <Btn variant="primary" disabled={!text.trim()} onClick={() => fromText(text)}>{E ? E.analyze : 'Ανάλυση'}</Btn>
           : source === 'manual'
-            ? <Btn variant="primary" onClick={startManual}>Συνέχεια</Btn>
+            ? <Btn variant="primary" onClick={startManual}>{E ? E.continue : 'Συνέχεια'}</Btn>
             : undefined
       ) : (
         <>
-          <Btn variant="secondary" onClick={() => setStep('pick')} disabled={step === 'saving'}>Πίσω</Btn>
+          <Btn variant="secondary" onClick={() => setStep('pick')} disabled={step === 'saving'}>{E ? E.back : 'Πίσω'}</Btn>
           <Btn variant="primary" onClick={() => void save()} disabled={!canSave}>
-            {step === 'saving' ? 'Αποθήκευση…' : `Αποθήκευση ${rows.length} ${rows.length === 1 ? 'γραμμής' : 'γραμμών'}`}
+            {E ? (step === 'saving' ? E.saving : E.saveRows(rows.length)) : step === 'saving' ? 'Αποθήκευση…' : `Αποθήκευση ${rows.length} ${rows.length === 1 ? 'γραμμής' : 'γραμμών'}`}
           </Btn>
         </>
       )}>
 
       {step === 'pick' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: T.sp.lg }}>
-          <SegmentControl ariaLabel="Από πού έρχεται το προσυμπληρωμένο" value={source} onChange={v => { setSource(v as Source); setError(''); }}
-            options={[{ value: 'pdf', label: 'PDF' }, { value: 'paste', label: 'Επικόλληση' }, { value: 'manual', label: 'Με το χέρι' }]} />
+          <SegmentControl ariaLabel={E ? E.sourceLabel : 'Από πού έρχεται το προσυμπληρωμένο'} value={source} onChange={v => { setSource(v as Source); setError(''); }}
+            options={[{ value: 'pdf', label: E ? E.sources[0] : 'PDF' }, { value: 'paste', label: E ? E.sources[1] : 'Επικόλληση' }, { value: 'manual', label: E ? E.sources[2] : 'Με το χέρι' }]} />
 
           {source === 'pdf' && (
             <div>
               <p style={{ ...TT.bodySm, margin: '0 0 12px' }}>
-                Στο myAADE, στην εφαρμογή Ε1 και Ε2, άνοιξε το Ε2 του {year} και τύπωσέ το σε PDF. Ανέβασε εδώ το αρχείο: το πρωτότυπο μένει στον φάκελό σου.
+                {E ? E.pdfHint(year) : <>Στο myAADE, στην εφαρμογή Ε1 και Ε2, άνοιξε το Ε2 του {year} και τύπωσέ το σε PDF. Ανέβασε εδώ το αρχείο: το πρωτότυπο μένει στον φάκελό σου.</>}
               </p>
               <input ref={fileRef} type="file" accept="application/pdf,.pdf" style={{ display: 'none' }}
                 onChange={e => { const f = e.target.files?.[0]; if (f) void readPdf(f); e.currentTarget.value = ''; }} />
               <Btn variant="primary" onClick={() => fileRef.current?.click()} disabled={reading}>
-                <FileUp size={15} />{reading ? 'Διαβάζεται…' : 'Διάλεξε το PDF'}
+                <FileUp size={15} />{E ? (reading ? E.reading : E.pickPdf) : reading ? 'Διαβάζεται…' : 'Διάλεξε το PDF'}
               </Btn>
             </div>
           )}
@@ -249,16 +255,16 @@ export default function E2PrefilledImport({ ownerId, year, afms, initialAfm, kno
           {source === 'paste' && (
             <div>
               <p style={{ ...TT.bodySm, margin: '0 0 12px' }}>
-                Στο myAADE επίλεξε ολόκληρο τον πίνακα του Ε2, μαζί με τις επικεφαλίδες, αντέγραψέ τον και επικόλλησέ τον εδώ.
+                {E ? E.pasteHint : 'Στο myAADE επίλεξε ολόκληρο τον πίνακα του Ε2, μαζί με τις επικεφαλίδες, αντέγραψέ τον και επικόλλησέ τον εδώ.'}
               </p>
-              <Textarea label="Ο πίνακας του προσυμπληρωμένου" value={text} onChange={setText} rows={8}
+              <Textarea label={E ? E.pasteLabel : 'Ο πίνακας του προσυμπληρωμένου'} value={text} onChange={setText} rows={8}
                 placeholder={'Α/Α\tΑ.Τ.ΑΚ.\tΑΦΜ μισθωτή\tΜήνες\tΑκαθάριστο\n1\t01234567890\t123456783\t12\t7.200,00'} />
             </div>
           )}
 
           {source === 'manual' && (
             <p style={{ ...TT.bodySm, margin: 0 }}>
-              {known.some(k => k.atak)
+              {E ? (known.some(k => k.atak) ? E.manualKnown(known.filter(k => k.atak).length) : E.manualBlank) : known.some(k => k.atak)
                 ? `Ξεκινάς με ${known.filter(k => k.atak).length === 1 ? 'τον ΑΤΑΚ του ακινήτου' : `τους ${known.filter(k => k.atak).length} ΑΤΑΚ των ακινήτων`} της εφαρμογής. Γράψε δίπλα σε καθέναν ό,τι δείχνει το myAADE.`
                 : 'Γράψε μία γραμμή για κάθε γραμμή του Πίνακα I που δείχνει το myAADE.'}
             </p>
@@ -273,15 +279,15 @@ export default function E2PrefilledImport({ ownerId, year, afms, initialAfm, kno
           {/* Ο ΥΠΟΧΡΕΟΣ. Το Ε2 είναι ένα ανά ΑΦΜ: γραμμές χωρίς ΑΦΜ δεν συγκρίνονται με τίποτα. */}
           <div style={formGrid(200, 280)}>
             {afms.length > 1
-              ? <CustomSelect label="ΑΦΜ υπόχρεου" value={afm} onChange={setAfm} options={afms.map(a => ({ value: a, label: a }))} />
-              : <TextInput label="ΑΦΜ υπόχρεου" value={afm} onChange={v => setAfm(afmDigits(v).slice(0, 9))} placeholder="9 ψηφία" />}
+              ? <CustomSelect label={E ? E.afmLabel : 'ΑΦΜ υπόχρεου'} value={afm} onChange={setAfm} options={afms.map(a => ({ value: a, label: a }))} />
+              : <TextInput label={E ? E.afmLabel : 'ΑΦΜ υπόχρεου'} value={afm} onChange={v => setAfm(afmDigits(v).slice(0, 9))} placeholder={E ? E.nineDigits : '9 ψηφία'} />}
           </div>
-          {!afmOk && <InfoBanner tone="negative">Γράψε το ΑΦΜ του υπόχρεου του Ε2: 9 ψηφία, με σωστό ψηφίο ελέγχου.</InfoBanner>}
-          {afmUnknown && <InfoBanner tone="warning">Το {afm} δεν είναι ΑΦΜ ιδιοκτήτη σε κανένα ακίνητο της εφαρμογής ({afms.join(', ')}). Η σύγκριση θα δείξει μόνο γραμμές που αποθηκεύονται σε αυτά.</InfoBanner>}
-          {afmClash && <InfoBanner tone="warning">Το αρχείο γράφει ΑΦΜ υπόχρεου {detected.afm}. Οι γραμμές θα αποθηκευτούν στο {afm}: έλεγξε ότι είναι το σωστό έντυπο.</InfoBanner>}
-          {yearClash && <InfoBanner tone="negative">Το αρχείο είναι του {detected.year}. Εδώ αποθηκεύεται το {year}: άλλαξε έτος και ξαναδοκίμασε.</InfoBanner>}
-          {detected.unread > 0 && <InfoBanner tone="warning">{detected.unread === 1 ? 'Μία γραμμή με ποσό δεν αναγνωρίστηκε' : `${detected.unread} γραμμές με ποσά δεν αναγνωρίστηκαν`}. Αν λείπει γραμμή από κάτω, πρόσθεσέ τη με το χέρι.</InfoBanner>}
-          {checkCount > 0 && <InfoBanner tone="warning">{checkCount === 1 ? 'Μία γραμμή θέλει' : `${checkCount} γραμμές θέλουν`} έλεγχο: κάποιο πεδίο διαβάστηκε από τη θέση του και όχι από επικεφαλίδα.</InfoBanner>}
+          {!afmOk && <InfoBanner tone="negative">{E ? E.afmInvalid : 'Γράψε το ΑΦΜ του υπόχρεου του Ε2: 9 ψηφία, με σωστό ψηφίο ελέγχου.'}</InfoBanner>}
+          {afmUnknown && <InfoBanner tone="warning">{E ? E.afmUnknown(afm, afms.join(', ')) : <>Το {afm} δεν είναι ΑΦΜ ιδιοκτήτη σε κανένα ακίνητο της εφαρμογής ({afms.join(', ')}). Η σύγκριση θα δείξει μόνο γραμμές που αποθηκεύονται σε αυτά.</>}</InfoBanner>}
+          {afmClash && <InfoBanner tone="warning">{E ? E.afmClash(detected.afm ?? '', afm) : <>Το αρχείο γράφει ΑΦΜ υπόχρεου {detected.afm}. Οι γραμμές θα αποθηκευτούν στο {afm}: έλεγξε ότι είναι το σωστό έντυπο.</>}</InfoBanner>}
+          {yearClash && <InfoBanner tone="negative">{E ? E.yearClash(detected.year ?? year, year) : <>Το αρχείο είναι του {detected.year}. Εδώ αποθηκεύεται το {year}: άλλαξε έτος και ξαναδοκίμασε.</>}</InfoBanner>}
+          {detected.unread > 0 && <InfoBanner tone="warning">{E ? E.unread(detected.unread) : <>{detected.unread === 1 ? 'Μία γραμμή με ποσό δεν αναγνωρίστηκε' : `${detected.unread} γραμμές με ποσά δεν αναγνωρίστηκαν`}. Αν λείπει γραμμή από κάτω, πρόσθεσέ τη με το χέρι.</>}</InfoBanner>}
+          {checkCount > 0 && <InfoBanner tone="warning">{E ? E.check(checkCount) : <>{checkCount === 1 ? 'Μία γραμμή θέλει' : `${checkCount} γραμμές θέλουν`} έλεγχο: κάποιο πεδίο διαβάστηκε από τη θέση του και όχι από επικεφαλίδα.</>}</InfoBanner>}
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {rows.map((d, i) => {
@@ -295,23 +301,23 @@ export default function E2PrefilledImport({ ownerId, year, afms, initialAfm, kno
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
                     <span style={{ ...TT.body, fontWeight: 600, flex: 1, minWidth: 0 }} className="po-elide">
-                      {`Γραμμή ${i + 1}`}{d.address ? ` · ${d.address}` : ''}{d.tenantName ? ` · ${d.tenantName}` : ''}
+                      {E ? E.row(i + 1) : `Γραμμή ${i + 1}`}{d.address ? ` · ${d.address}` : ''}{d.tenantName ? ` · ${d.tenantName}` : ''}
                     </span>
-                    {d.check && !d.touched && <Badge tone="warning">Έλεγξε</Badge>}
-                    <IconBtn label={`Αφαίρεση γραμμής ${i + 1}`} onClick={() => remove(d.id)}><X size={15} /></IconBtn>
+                    {d.check && !d.touched && <Badge tone="warning">{E ? E.checkBadge : 'Έλεγξε'}</Badge>}
+                    <IconBtn label={E ? E.removeRow(i + 1) : `Αφαίρεση γραμμής ${i + 1}`} onClick={() => remove(d.id)}><X size={15} /></IconBtn>
                   </div>
                   <div style={formGrid(140, 200)}>
-                    <TextInput label="ΑΤΑΚ" value={d.atak} onChange={v => patch(d.id, { atak: atakDigits(v) })} placeholder="11 ψηφία" />
-                    <TextInput label="ΑΦΜ μισθωτή" value={d.tenantAfm} onChange={v => patch(d.id, { tenantAfm: afmDigits(v).slice(0, 9) })} placeholder="9 ψηφία" />
-                    <NumberInput label="Μήνες" value={d.months} onChange={v => patch(d.id, { months: v })} max={12} />
-                    <NumberInput label="Μηνιαίο μίσθωμα" suffix="€" value={d.monthly} onChange={v => patch(d.id, { monthly: v })} />
-                    <NumberInput label="Ποσοστό" suffix="%" value={d.pct} onChange={v => patch(d.id, { pct: v })} max={100} />
-                    <NumberInput label="Ακαθάριστο" suffix="€" value={d.gross} onChange={v => patch(d.id, { gross: v })} />
-                    <CustomSelect label="Στήλη ποσού" value={String(d.column)} onChange={v => patch(d.id, { column: Number(v) as E2IncomeColumn })} options={COLUMN_OPTIONS} />
-                    <TextInput label="Αρ. δήλωσης μίσθωσης" value={d.decl} onChange={v => patch(d.id, { decl: v })} />
+                    <TextInput label={E ? 'ATAK' : 'ΑΤΑΚ'} value={d.atak} onChange={v => patch(d.id, { atak: atakDigits(v) })} placeholder={E ? E.elevenDigits : '11 ψηφία'} />
+                    <TextInput label={E ? E.tenantAfm : 'ΑΦΜ μισθωτή'} value={d.tenantAfm} onChange={v => patch(d.id, { tenantAfm: afmDigits(v).slice(0, 9) })} placeholder={E ? E.nineDigits : '9 ψηφία'} />
+                    <NumberInput label={E ? E.months : 'Μήνες'} value={d.months} onChange={v => patch(d.id, { months: v })} max={12} />
+                    <NumberInput label={E ? E.monthlyRent : 'Μηνιαίο μίσθωμα'} suffix="€" value={d.monthly} onChange={v => patch(d.id, { monthly: v })} />
+                    <NumberInput label={E ? E.share : 'Ποσοστό'} suffix="%" value={d.pct} onChange={v => patch(d.id, { pct: v })} max={100} />
+                    <NumberInput label={E ? E.gross : 'Ακαθάριστο'} suffix="€" value={d.gross} onChange={v => patch(d.id, { gross: v })} />
+                    <CustomSelect label={E ? E.column : 'Στήλη ποσού'} value={String(d.column)} onChange={v => patch(d.id, { column: Number(v) as E2IncomeColumn })} options={columns} />
+                    <TextInput label={E ? E.declRef : 'Αρ. δήλωσης μίσθωσης'} value={d.decl} onChange={v => patch(d.id, { decl: v })} />
                   </div>
                   {(block || issues.length > 0) && (
-                    <ul style={{ margin: '12px 0 0', padding: 0, listStyle: 'none', display: 'grid', gap: 4 }}>
+                    <ul lang={E ? 'el' : undefined} style={{ margin: '12px 0 0', padding: 0, listStyle: 'none', display: 'grid', gap: 4 }}>
                       {block && <li style={{ ...TT.caption, color: 'var(--negative)' }}>{block}</li>}
                       {issues.filter(x => x !== block).map(x => <li key={x} style={{ ...TT.caption }}>{x}</li>)}
                     </ul>
@@ -321,10 +327,10 @@ export default function E2PrefilledImport({ ownerId, year, afms, initialAfm, kno
             })}
           </div>
           <div>
-            <Btn variant="ghost" onClick={addRow}><Plus size={15} />Πρόσθεσε γραμμή</Btn>
+            <Btn variant="ghost" onClick={addRow}><Plus size={15} />{E ? E.addRow : 'Πρόσθεσε γραμμή'}</Btn>
           </div>
           <p style={{ ...TT.caption, margin: 0 }}>
-            Σύνολο γραμμών: {fe(finals.reduce((s, r) => s + r.gross, 0))}. Η αποθήκευση αντικαθιστά ό,τι είχε ανέβει για το ΑΦΜ {afm || 'του υπόχρεου'} και το {year}.
+            {E ? E.total(rowsTotal, afm || null, year) : <>Σύνολο γραμμών: {rowsTotal}. Η αποθήκευση αντικαθιστά ό,τι είχε ανέβει για το ΑΦΜ {afm || 'του υπόχρεου'} και το {year}.</>}
           </p>
         </div>
       )}

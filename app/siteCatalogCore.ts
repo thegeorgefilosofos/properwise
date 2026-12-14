@@ -33,6 +33,11 @@ export const XARTIS_PATH = '/xartis';
  * όποιον τη ζητήσει απευθείας στο /xartis.
  */
 export const XARTIS_INTERNAL = '/en/_xartis';
+/**
+ * Η έρευνα ιδιοκτητών (/erevna) από τον ίδιο διανομέα, χωρίς δική της συνάρτηση.
+ * ΔΕΝ μπαίνει στον κατάλογο: είναι καμπάνια, όχι σελίδα για αναζήτηση.
+ */
+export const EREVNA_INTERNAL = '/en/_erevna';
 
 export type MapGroupId = 'arxiki' | 'ergaleia' | 'odigoi' | 'prothesmies' | 'logistes' | 'logariasmos' | 'nomika';
 

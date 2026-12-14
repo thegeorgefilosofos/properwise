@@ -59,21 +59,32 @@ import { morSellerDisclosed } from '@/lib/legal/merchant';
 // κλειδί με ανώνυμο φορέα έδινε τη «ζωντανή» εκδοχή των λόγων: lib/legal/checkout.ts.
 import { checkoutState } from '@/lib/legal/checkout';
 import { IDENTITY, sellerIdentityGaps, sellerFieldLabel, type LegalIdentity } from '@/lib/legal/identity';
-import { TRIAL_DAYS, PLANS } from '@/lib/billing/plans';
-import { SCAN_LIMITS } from '@/lib/billing/aiLimits';
+import { TRIAL_DAYS, SURVEY_TRIAL_DAYS, PLANS, FREE_SCANS_PER_MONTH, FREE_QUESTIONS_PER_MONTH } from '@/lib/billing/plans';
+import { SURVEY_CODE_DAYS } from '@/lib/erevna/code';
+// Οι σαρώσεις του δωρεάν από το plans.ts (ίδιος αριθμός με το SCAN_LIMITS.free):
+// το billingWords το φορτώνει κάθε δημόσια σελίδα και το aiLimits δεν χρειάζεται εκεί.
 import { INVITE_LIMITS } from '@/lib/billing/inviteLimits';
 import { PROFESSIONAL_MIN_PLAN, FEATURE_MIN_PLAN } from '@/lib/billing/entitlements';
 import { PAST_DUE_GRACE_DAYS } from '@/lib/billing/subscription';
+import { ASSISTANT_NAME } from '@/lib/assistant/identity';
+import { fe } from '@/lib/core/format';
+import { PLAN_COPY_EN } from '@/lib/i18n/en/plans';
+
+/** Το όνομα ενός πακέτου στα αγγλικά, από το PLAN_COPY_EN, για τα αγγλικά δίδυμα πιο κάτω. */
+const planEn = (id: keyof typeof PLANS): string => PLAN_COPY_EN[id].name;
 
 // ── ΜΕΤΑ ΤΗ ΔΟΚΙΜΗ: ΤΟ ΔΩΡΕΑΝ ΠΑΚΕΤΟ, ΟΧΙ ΔΙΑΓΡΑΦΗ ────────────────────────
 // ΑΠΟΦΑΣΗ ΙΔΙΟΚΤΗΤΗ (25.09.2026). Ως τώρα, χωρίς συνδρομή ο λογαριασμός
 // κρατιόταν τριάντα ημέρες και διαγραφόταν. Με τον «Ιδιοκτήτη» δωρεάν, όποιος
 // δεν πληρώνει δεν «λήγει»: συνεχίζει στο δωρεάν πακέτο. Το χρονόμετρο της
 // διαγραφής αφαιρέθηκε από τη βάση (20260925190000) και οι προτάσεις από εδώ.
+// ΑΠΟ 14.12.2026 ΜΕ ΤΗ ΝΟΑ (απόφαση ιδιοκτήτη): FREE_QUESTIONS_PER_MONTH ερωτήσεις
+// τον μήνα στο δωρεάν πακέτο. Ως τότε όλες οι προτάσεις εδώ έλεγαν «χωρίς τη Νόα».
+const FREE_NOA = `${FREE_QUESTIONS_PER_MONTH} ερωτήσεις τον μήνα στη ${ASSISTANT_NAME}`;
 const FREE_AFTER_TRIAL =
-  `Με τη λήξη της δοκιμής, αν δεν έχεις συνδρομή, ο λογαριασμός συνεχίζει στο δωρεάν πακέτο «${PLANS.free.name}»: ένα ακίνητο, τα φορολογικά εργαλεία, ${SCAN_LIMITS.free} σαρώσεις τον μήνα, χωρίς τη Νόα. Τα δεδομένα σου μένουν· ακίνητα πέρα από το πρώτο δεν διαγράφονται, αλλά δεν προσθέτεις νέα ούτε χρησιμοποιείς τα εργαλεία των μεγαλύτερων πακέτων ώσπου να επιλέξεις συνδρομή.`;
+  `Με τη λήξη της δοκιμής, χωρίς συνδρομή, ο λογαριασμός συνεχίζει στο δωρεάν πακέτο «${PLANS.free.name}»: ένα ακίνητο, τα φορολογικά εργαλεία, ${FREE_SCANS_PER_MONTH} σαρώσεις και ${FREE_NOA}. Τα δεδομένα μένουν· ακίνητα πέρα από το πρώτο δεν διαγράφονται, αλλά νέα δεν προστίθενται και τα εργαλεία των μεγαλύτερων πακέτων κλειδώνουν ώσπου να επιλεγεί συνδρομή.`;
 const KEPT_UNTIL_YOU_DELETE =
-  'Παραμένουν δικά σου όσο ο λογαριασμός ζει· και ζει και χωρίς συνδρομή, στο δωρεάν πακέτο: τα εξάγεις όποτε θέλεις και τον διαγράφεις με ένα κουμπί, χωρίς να ζητήσεις τίποτα από κανέναν. Με τη διαγραφή σβήνονται όλα, εκτός από όσα ο νόμος επιβάλλει να τηρηθούν.';
+  'Τα δεδομένα μένουν στον κάτοχο όσο υπάρχει ο λογαριασμός· και υπάρχει και χωρίς συνδρομή, στο δωρεάν πακέτο. Η εξαγωγή γίνεται οποιαδήποτε στιγμή και η διαγραφή με ένα κουμπί, χωρίς αίτημα σε κανέναν. Με τη διαγραφή σβήνονται όλα, εκτός από όσα ο νόμος επιβάλλει να τηρηθούν.';
 
 export interface BillingWords {
   /** Χρεώνει η υπηρεσία σήμερα; */
@@ -290,7 +301,16 @@ export const PRICES_VAT = 'Οι τιμές αφορούν καταναλωτές
  */
 export const NO_COMMITMENT = 'Χωρίς δέσμευση ή ποινή αποχώρησης.';
 /** Η ίδια υπόσχεση με το ρήμα, για τα ψιλά του τιμοκαταλόγου. */
-export const CANCEL_ANYTIME = 'Ακυρώνεις όποτε θέλεις.';
+export const CANCEL_ANYTIME = 'Η ακύρωση γίνεται οποιαδήποτε στιγμή.';
+/** Ο τίτλος των ψιλών της σελίδας τιμών (components/BillingFacts.tsx). */
+export const BILLING_FACTS_TITLE = 'Δοκιμή και χρέωση';
+
+// ── ΤΑ ΛΟΓΙΑ ΓΙΑ ΤΑ ΟΡΙΑ ΣΑΡΩΣΗΣ ΚΑΙ ΡΥΘΜΟΥ (10.12.2026) ────────────────
+// Ζουν ΜΟΝΟ στο διπλανό lib/legal/limitWords.ts και δεν επανεξάγονται από εδώ.
+// Δύο λόγοι, μετρημένοι στο #730: (1) το billingWords διαβάζει τον έμπορο και
+// το περιβάλλον, οπότε component πελάτη που το εισήγαγε έφερνε τα ονόματα
+// CREEM_* στον περιηγητή· (2) το billingWords το φορτώνει κάθε δημόσια σελίδα
+// (PublicChrome), οπότε κάθε byte εδώ πολλαπλασιάζεται σε κάθε συνάρτηση.
 
 /**
  * ΤΙ ΛΕΕΙ Η ΚΑΡΤΑ ΤΗΣ ΣΥΝΔΡΟΜΗΣ ΟΤΑΝ Η ΠΛΗΡΩΜΗ ΔΕΝ ΠΕΡΑΣΕ Ή ΕΠΙΣΤΡΑΦΗΚΕ.
@@ -323,6 +343,17 @@ export const SUBSCRIPTION_NOTICES = {
   dispute:
     `Η πληρωμή σου αμφισβητήθηκε στην τράπεζα στις {date} και η πρόσβαση στο πακέτο έκλεισε. Ο λογαριασμός συνεχίζει στο πακέτο «${PLANS.free.name}» και τα δεδομένα σου μένουν. Για τη συνδρομή σου γράψε μας από την υποστήριξη.`,
 } as const;
+/** Οι ίδιες ειδοποιήσεις στα αγγλικά, λέξη προς λέξη, για την εφαρμογή στα αγγλικά. */
+export const SUBSCRIPTION_NOTICES_EN = {
+  pastDue:
+    'The last charge did not go through. Your plan stays open until {date}, while the merchant retries the card. Update your card from subscription management.',
+  pastDueOver:
+    `The charge did not go through and the ${PAST_DUE_GRACE_DAYS} days of grace ended on {date}. The account continues on the “${planEn('free')}” plan without a subscription and your data stays. Update your card from subscription management: once the payment goes through, your plan opens again.`,
+  refund:
+    `Your payment was refunded on {date} and access to the plan closed. The account continues on the “${planEn('free')}” plan and your data stays. For your subscription, write to us from support.`,
+  dispute:
+    `Your payment was disputed with the bank on {date} and access to the plan closed. The account continues on the “${planEn('free')}” plan and your data stays. For your subscription, write to us from support.`,
+} as const;
 
 /**
  * Η ΑΡΝΗΣΗ ΝΕΟΥ ΤΑΜΕΙΟΥ ΜΕΤΑ ΑΠΟ ΕΠΙΣΤΡΟΦΗ Ή ΑΜΦΙΣΒΗΤΗΣΗ (έλεγχος του PR 558, M2).
@@ -331,6 +362,9 @@ export const SUBSCRIPTION_NOTICES = {
  */
 export const REVOKED_CHECKOUT_REFUSAL =
   'Η πρόσβαση στο πακέτο έκλεισε μετά από επιστροφή ή αμφισβήτηση πληρωμής. Πριν από νέα αγορά γράψε μας από την υποστήριξη, ώστε να κλείσει πρώτα η προηγούμενη συνδρομή.';
+/** Η ίδια άρνηση στα αγγλικά. */
+export const REVOKED_CHECKOUT_REFUSAL_EN =
+  'Access to the plan closed after a payment refund or dispute. Before a new purchase, write to us from support so the previous subscription is closed first.';
 
 /**
  * Ποιος στέλνει πρόσκληση πελατών με email και με ποια όρια στη δοκιμή.
@@ -349,6 +383,10 @@ const INVITE_TRIAL = `στη δοκιμή έως ${INVITE_LIMITS.trialPerDay} τ
 export const INVITE_ACCESS = `Για πακέτο «${PLANS[PROFESSIONAL_MIN_PLAN].name}» και πάνω· ${INVITE_TRIAL}.`;
 /** Η άρνηση της βάσης (`plan_required`), με τα ίδια όρια. */
 export const INVITE_PLAN_REFUSAL = `Η πρόσκληση με email ανοίγει στο πακέτο «${PLANS[PROFESSIONAL_MIN_PLAN].name}» και πάνω· ${INVITE_TRIAL}.`;
+const INVITE_TRIAL_EN = `in the trial up to ${INVITE_LIMITS.trialPerDay} a day and ${INVITE_LIMITS.trialTotal} in total`;
+/** Τα ίδια στα αγγλικά, με τα ίδια όρια. */
+export const INVITE_ACCESS_EN = `For the “${planEn(PROFESSIONAL_MIN_PLAN)}” plan and above; ${INVITE_TRIAL_EN}.`;
+export const INVITE_PLAN_REFUSAL_EN = `Email invitations open on the “${planEn(PROFESSIONAL_MIN_PLAN)}” plan and above; ${INVITE_TRIAL_EN}.`;
 
 /**
  * Από ποιο πακέτο ανοίγει η Προστασία ιδιοκτήτη (απόφαση ιδιοκτήτη 12/11/2026).
@@ -356,6 +394,7 @@ export const INVITE_PLAN_REFUSAL = `Η πρόσκληση με email ανοίγ�
  * οθόνη (ProstasiaEntry) το διαβάζει από το /api/billing/words.
  */
 export const PROSTASIA_ACCESS = `Η Προστασία ιδιοκτήτη περιλαμβάνεται από το πακέτο «${PLANS[FEATURE_MIN_PLAN.foreclosure_protection].name}» και πάνω.`;
+export const PROSTASIA_ACCESS_EN = `Owner protection is included from the “${planEn(FEATURE_MIN_PLAN.foreclosure_protection)}” plan and above.`;
 
 /**
  * Από ποιο πακέτο ανοίγει η Σύνδεση myDATA (απόφαση ιδιοκτήτη 24/11/2026). Ιδιος
@@ -363,6 +402,7 @@ export const PROSTASIA_ACCESS = `Η Προστασία ιδιοκτήτη περ
  * /api/billing/words.
  */
 export const MYDATA_ACCESS = `Η Σύνδεση myDATA περιλαμβάνεται από το πακέτο «${PLANS[FEATURE_MIN_PLAN.mydata_sync].name}» και πάνω.`;
+export const MYDATA_ACCESS_EN = `The myDATA connection is included from the “${planEn(FEATURE_MIN_PLAN.mydata_sync)}” plan and above.`;
 
 /**
  * Το δικαίωμα του νόμου για τον καταναλωτή, σε μία πρόταση για τα ψιλά του
@@ -373,15 +413,15 @@ export const MYDATA_ACCESS = `Η Σύνδεση myDATA περιλαμβάνετ�
 // ΤΗΝ ΕΠΙΣΤΡΟΦΗ ΤΗΝ ΚΑΝΕΙ Ο ΕΜΠΟΡΟΣ. Το αίτημα έρχεται σε εμάς ή σε εκείνον,
 // τα χρήματα επιστρέφονται από εκείνον.
 const consumerRightLive = (mor: string): string =>
-  `Ως καταναλωτής έχεις από τον νόμο (ν. 2251/1994) δικαίωμα υπαναχώρησης 14 ημερών από την αγορά, με επιστροφή ολόκληρου του ποσού μέσω της ${mor}.`;
+  `Ο καταναλωτής έχει από τον νόμο (ν. 2251/1994) δικαίωμα υπαναχώρησης 14 ημερών από την αγορά, με επιστροφή ολόκληρου του ποσού μέσω της ${mor}.`;
 /** Η δέσμευση για τον επαγγελματία, που δικαίωμα υπαναχώρησης δεν έχει. Δική μας, γι' αυτό λέγεται έτσι. */
 const proRefundLive = (mor: string): string =>
-  `Αν αγοράζεις ως επαγγελματίας, οπότε το δικαίωμα αυτό δεν σε καλύπτει, δεσμευόμαστε να σου επιστραφεί ολόκληρο το ποσό της πρώτης χρέωσης μέσω της ${mor}, αν το ζητήσεις μέσα σε 14 ημέρες από αυτήν, χωρίς να χρειάζεται να δικαιολογηθείς.`;
+  `Σε αγορά ως επαγγελματίας, όπου το δικαίωμα αυτό δεν ισχύει, δεσμευόμαστε να επιστραφεί ολόκληρο το ποσό της πρώτης χρέωσης μέσω της ${mor}, αν ζητηθεί μέσα σε 14 ημέρες από αυτήν, χωρίς αιτιολόγηση.`;
 const moneyBackLive = (mor: string): string => `${consumerRightLive(mor)} ${proRefundLive(mor)}`;
 const CONSUMER_RIGHT_SOON =
-  'Όταν ενεργοποιηθεί η χρέωση, ως καταναλωτής θα έχεις από τον νόμο (ν. 2251/1994) δικαίωμα υπαναχώρησης 14 ημερών από την αγορά, με επιστροφή ολόκληρου του ποσού.';
+  'Όταν ενεργοποιηθεί η χρέωση, ο καταναλωτής θα έχει από τον νόμο (ν. 2251/1994) δικαίωμα υπαναχώρησης 14 ημερών από την αγορά, με επιστροφή ολόκληρου του ποσού.';
 const PRO_REFUND_SOON =
-  'Αν αγοράσεις ως επαγγελματίας, οπότε το δικαίωμα αυτό δεν σε καλύπτει, δεσμευόμαστε να σου επιστραφεί ολόκληρο το ποσό της πρώτης χρέωσης, αν το ζητήσεις μέσα σε 14 ημέρες από αυτήν.';
+  'Σε αγορά ως επαγγελματίας, όπου το δικαίωμα αυτό δεν ισχύει, δεσμευόμαστε να επιστραφεί ολόκληρο το ποσό της πρώτης χρέωσης, αν ζητηθεί μέσα σε 14 ημέρες από αυτήν.';
 const MONEY_BACK_SOON = `${CONSUMER_RIGHT_SOON} ${PRO_REFUND_SOON}`;
 
 // ── ΤΟ ΟΝΟΜΑ ΤΟΥ ΕΜΠΟΡΟΥ ΔΕΝ ΓΡΑΦΕΤΑΙ ΕΔΩ ────────────────────────────────
@@ -401,11 +441,11 @@ const liveWords = (mor: string): Omit<BillingWords, 'live' | 'saleClosedReason' 
   afterTrial:
     `Η δοκιμή γίνεται χωρίς κάρτα και χωρίς χρέωση. Το δωρεάν πακέτο «${PLANS.free.name}» δεν ζητά ποτέ μέσο πληρωμής. Συνδρομή αγοράζεις όποτε θέλεις: δηλώνεις μέσο πληρωμής στο ταμείο της ${mor} και η πρώτη χρέωση γίνεται τη στιγμή της αγοράς, στο πακέτο και στον κύκλο που διάλεξες. Επαναλαμβάνεται σε κάθε ανανέωση ώσπου να ακυρώσεις. ${FREE_AFTER_TRIAL}`,
   afterTrialShort:
-    `Η δοκιμή των ${TRIAL_DAYS} ημερών δεν ζητά κάρτα. Κάρτα ζητείται μόνο όταν αγοράζεις συνδρομή και η χρέωση γίνεται τη στιγμή της αγοράς. Χωρίς συνδρομή συνεχίζεις στο πακέτο «${PLANS.free.name}», με ένα ακίνητο και χωρίς τη Νόα.`,
+    `Η δοκιμή των ${TRIAL_DAYS} ημερών δεν ζητά κάρτα. Κάρτα ζητείται μόνο στην αγορά συνδρομής και η χρέωση γίνεται τη στιγμή της αγοράς. Χωρίς συνδρομή ο λογαριασμός συνεχίζει στο πακέτο «${PLANS.free.name}», με ένα ακίνητο και ${FREE_NOA}.`,
   cardData:
     `Τα στοιχεία της κάρτας τα χειρίζεται αποκλειστικά η ${mor} και δεν περνούν ποτέ από τους δικούς μας διακομιστές: η πληρωμή γίνεται στο δικό της περιβάλλον και εμείς λαμβάνουμε μόνο την επιβεβαίωση.`,
   compMonths:
-    'Οι ανταμοιβές είναι αξία προϊόντος, δηλαδή μήνες συνδρομής χωρίς χρέωση και επιπλέον θέσεις ακινήτων· πιστώνονται στον λογαριασμό σου και δεν εξαργυρώνονται σε μετρητά.',
+    'Οι ανταμοιβές είναι αξία προϊόντος, δηλαδή μήνες συνδρομής χωρίς χρέωση και επιπλέον θέσεις ακινήτων· πιστώνονται στον λογαριασμό και δεν εξαργυρώνονται σε μετρητά.',
   firmAccount:
     'Ο λογαριασμός γραφείου δεν χρεώνεται: το γραφείο και τα μέλη του δεν πληρώνουν συνδρομή για να βλέπουν ή να καταχωρούν στους λογαριασμούς των πελατών τους. Τη συνδρομή του λογαριασμού του την επιλέγει και την πληρώνει, αν θέλει, μόνο ο πελάτης.',
   // Η ΣΥΝΔΡΟΜΗ ΧΡΕΩΝΕΤΑΙ ΣΤΗΝ ΑΓΟΡΑ, ΑΡΑ ΟΙ 14 ΗΜΕΡΕΣ ΚΑΛΥΠΤΟΥΝ ΧΡΗΜΑΤΑ.
@@ -433,7 +473,7 @@ const liveWords = (mor: string): Omit<BillingWords, 'live' | 'saleClosedReason' 
   merchantRow:
     `Τα στοιχεία της κάρτας τα χειρίζεται αποκλειστικά η ${mor} και δεν περνούν ποτέ από τους δικούς μας διακομιστές.`,
   lapsedRetention:
-    `Λογαριασμός χωρίς ενεργή συνδρομή: συνεχίζει στο δωρεάν πακέτο «${PLANS.free.name}» και διατηρείται μαζί με τα δεδομένα του ώσπου να τον διαγράψεις εσύ. Δεν διαγράφεται αυτόματα επειδή δεν πληρώνει.`,
+    `Λογαριασμός χωρίς ενεργή συνδρομή: συνεχίζει στο δωρεάν πακέτο «${PLANS.free.name}» και διατηρείται μαζί με τα δεδομένα του ώσπου να τον διαγράψει ο κάτοχός του. Δεν διαγράφεται αυτόματα επειδή δεν πληρώνει.`,
   lapsedRetentionShort: KEPT_UNTIL_YOU_DELETE,
   pricingNotice: null,
   contractSteps:
@@ -458,17 +498,46 @@ const liveWords = (mor: string): Omit<BillingWords, 'live' | 'saleClosedReason' 
 
 const TRIAL_BADGE = `Δοκιμή ${TRIAL_DAYS} ημερών χωρίς κάρτα`;
 
+// ═══════════════════════════════════════════════════════════════════════════
+// Η ΔΟΚΙΜΗ ΤΗΣ ΕΡΕΥΝΑΣ ΙΔΙΟΚΤΗΤΩΝ (/erevna, απόφαση ιδιοκτήτη 06/12/2026)
+// ─────────────────────────────────────────────────────────────────────────
+// Οποιος απαντά στην έρευνα παίρνει δοκιμή `SURVEY_TRIAL_DAYS` αντί για
+// `TRIAL_DAYS`, αν ανοίξει λογαριασμό από τον σύνδεσμο της τελευταίας οθόνης.
+// Κάθε φράση που το λέει ζει εδώ, όπως κάθε άλλη φράση για τη δοκιμή: η
+// σελίδα της έρευνας, το email με τον σύνδεσμο και το μάτι της εγγραφής τις
+// παίρνουν από αυτό το αντικείμενο. Οι αριθμοί μπαίνουν από τις σταθερές.
+// Τι κάνει ο κώδικας: σκανδάλη στη βάση (20261206120000) εξαργυρώνει τον
+// κωδικό μία φορά σε νέο λογαριασμό· η `trialState` μετρά από εκεί.
+// ═══════════════════════════════════════════════════════════════════════════
+export const SURVEY_TRIAL_WORDS = {
+  /** Η πρώτη οθόνη, κάτω από την πρόσκληση. */
+  gift: `Ως ευχαριστώ, η δοκιμή σου γίνεται ${SURVEY_TRIAL_DAYS} ημέρες αντί για ${TRIAL_DAYS}.`,
+  /** Ο τίτλος της ερώτησης για το email. */
+  emailAsk: `Πού να σου στείλουμε τη δοκιμή των ${SURVEY_TRIAL_DAYS} ημερών;`,
+  /** Η τελευταία οθόνη, πάνω από το κουμπί. */
+  done: `Άνοιξε λογαριασμό από τον σύνδεσμο και η δοκιμή σου κρατά ${SURVEY_TRIAL_DAYS} ημέρες αντί για ${TRIAL_DAYS}.`,
+  /** Το κουμπί προς την εγγραφή. */
+  cta: `Άνοιξε λογαριασμό με δοκιμή ${SURVEY_TRIAL_DAYS} ημερών`,
+  /** Τα όρια του συνδέσμου, κάτω από το κουμπί και στο email. */
+  once: `Ο σύνδεσμος ισχύει για έναν νέο λογαριασμό και λήγει σε ${SURVEY_CODE_DAYS} ημέρες.`,
+  /** Το μάτι της εγγραφής όταν ο επισκέπτης φέρνει κωδικό της έρευνας. */
+  signupBadge: `Δοκιμή ${SURVEY_TRIAL_DAYS} ημερών χωρίς κάρτα`,
+  /** Το email με τον σύνδεσμο. */
+  mailSubject: `Η δοκιμή ${SURVEY_TRIAL_DAYS} ημερών στο PROPERWISE`,
+  mailLead: `Ευχαριστούμε για τις απαντήσεις σου στην έρευνα. Με τον σύνδεσμο παρακάτω ανοίγεις λογαριασμό με δοκιμή ${SURVEY_TRIAL_DAYS} ημερών αντί για ${TRIAL_DAYS}.`,
+} as const;
+
 const NOT_LIVE: Omit<BillingWords, 'live' | 'saleClosedReason' | 'seller'> = {
   chargingToday:
     'Η χρέωση συνδρομής δεν έχει ενεργοποιηθεί και σήμερα δεν γίνεται καμία πληρωμή μέσα από την Υπηρεσία.',
   afterTrial:
     `Δεν ζητείται μέσο πληρωμής κατά την εγγραφή και καμία χρέωση δεν πραγματοποιείται, ούτε κατά τη δοκιμή ούτε μετά: η χρέωση συνδρομών δεν έχει ενεργοποιηθεί. ${FREE_AFTER_TRIAL}`,
   afterTrialShort:
-    `Δεν ζητείται κάρτα και δεν γίνεται καμία χρέωση, ούτε στη δοκιμή των ${TRIAL_DAYS} ημερών ούτε μετά: η χρέωση συνδρομών δεν έχει ενεργοποιηθεί. Μετά τη δοκιμή συνεχίζεις στο πακέτο «${PLANS.free.name}», χωρίς συνδρομή, με ένα ακίνητο και χωρίς τη Νόα.`,
+    `Δεν ζητείται κάρτα και δεν γίνεται καμία χρέωση, ούτε στη δοκιμή των ${TRIAL_DAYS} ημερών ούτε μετά: η χρέωση συνδρομών δεν έχει ενεργοποιηθεί. Μετά τη δοκιμή ο λογαριασμός συνεχίζει στο πακέτο «${PLANS.free.name}», με ένα ακίνητο και ${FREE_NOA}.`,
   cardData:
     'Η χρέωση με κάρτα δεν έχει ενεργοποιηθεί, οπότε σήμερα δεν υπάρχει καμία επεξεργασία στοιχείων κάρτας. Όταν ενεργοποιηθεί, τα στοιχεία της κάρτας θα τα χειρίζεται αποκλειστικά ο πάροχος πληρωμών και δεν θα περνούν ποτέ από τους δικούς μας διακομιστές.',
   compMonths:
-    'Οι ανταμοιβές είναι αξία προϊόντος, δηλαδή μήνες συνδρομής χωρίς χρέωση και επιπλέον θέσεις ακινήτων· πιστώνονται στον λογαριασμό σου και δεν εξαργυρώνονται σε μετρητά. Όσο δεν έχει ενεργοποιηθεί η χρέωση συνδρομών, οι μήνες αυτοί δίνονται ως αντίστοιχη πρόσβαση χωρίς πληρωμή.',
+    'Οι ανταμοιβές είναι αξία προϊόντος, δηλαδή μήνες συνδρομής χωρίς χρέωση και επιπλέον θέσεις ακινήτων· πιστώνονται στον λογαριασμό και δεν εξαργυρώνονται σε μετρητά. Όσο δεν έχει ενεργοποιηθεί η χρέωση συνδρομών, οι μήνες αυτοί δίνονται ως αντίστοιχη πρόσβαση χωρίς πληρωμή.',
   firmAccount:
     'Ο λογαριασμός γραφείου δεν χρεώνεται: το γραφείο και τα μέλη του δεν πληρώνουν για να βλέπουν ή να καταχωρούν στους λογαριασμούς των πελατών τους. Σήμερα άλλωστε καμία χρέωση δεν γίνεται μέσα από την Υπηρεσία.',
   withdrawal:
@@ -492,11 +561,11 @@ const NOT_LIVE: Omit<BillingWords, 'live' | 'saleClosedReason' | 'seller'> = {
   merchantRow:
     'Δεν έχει ενεργοποιηθεί. Όταν ενεργοποιηθεί, τα στοιχεία της κάρτας θα τα χειρίζεται μόνο αυτή και δεν θα περνούν από τους δικούς μας διακομιστές.',
   lapsedRetention:
-    `Λογαριασμός χωρίς ενεργή συνδρομή: συνεχίζει στο δωρεάν πακέτο «${PLANS.free.name}» και διατηρείται μαζί με τα δεδομένα του ώσπου να τον διαγράψεις εσύ. Δεν διαγράφεται αυτόματα επειδή δεν πληρώνει.`,
+    `Λογαριασμός χωρίς ενεργή συνδρομή: συνεχίζει στο δωρεάν πακέτο «${PLANS.free.name}» και διατηρείται μαζί με τα δεδομένα του ώσπου να τον διαγράψει ο κάτοχός του. Δεν διαγράφεται αυτόματα επειδή δεν πληρώνει.`,
   lapsedRetentionShort: KEPT_UNTIL_YOU_DELETE,
   pricingNotice: {
     title: 'Οι συνδρομές δεν έχουν ανοίξει ακόμη.',
-    body: `Σήμερα ξεκινάς με τη δοκιμή των ${TRIAL_DAYS} ημερών, χωρίς κάρτα και χωρίς χρέωση. Πριν από οποιαδήποτε χρέωση θα σου ζητηθεί ρητά μέσο πληρωμής.`,
+    body: `Σήμερα κάθε λογαριασμός ξεκινά με δοκιμή ${TRIAL_DAYS} ημερών, χωρίς κάρτα και χωρίς χρέωση. Πριν από οποιαδήποτε χρέωση ζητείται ρητά μέσο πληρωμής.`,
   },
   contractSteps:
     'Τα βήματα είναι τρία: συμπληρώνεις τη φόρμα εγγραφής και διαλέγεις πακέτο, επιβεβαιώνεις τη διεύθυνση email σου και ο λογαριασμός ενεργοποιείται. Η σύμβαση καταρτίζεται με την ενεργοποίηση.',
@@ -528,7 +597,7 @@ const listOf = (xs: string[]): string =>
 function saleClosedReason(id: LegalIdentity): string | null {
   const gaps = sellerIdentityGaps(id);
   if (!gaps.length) return null;
-  return `Η αγορά συνδρομών μένει κλειστή ώσπου να δημοσιευθούν εδώ τα στοιχεία του φορέα που ζητά ο νόμος για κάθε πώληση από απόσταση: ${listOf(gaps.map(f => sellerFieldLabel(f, id)))}. Δεν θέλουμε να πληρώνεις χωρίς να ξέρεις από ποιον αγοράζεις. Μόλις δημοσιευθούν, οι συνδρομές ανοίγουν και τα στοιχεία φαίνονται πριν από την αγορά.`;
+  return `Η αγορά συνδρομών μένει κλειστή ώσπου να δημοσιευθούν εδώ τα στοιχεία του φορέα που ζητά ο νόμος για κάθε πώληση από απόσταση: ${listOf(gaps.map(f => sellerFieldLabel(f, id)))}. Καμία πληρωμή δεν γίνεται χωρίς να είναι γνωστό από ποιον γίνεται η αγορά. Μόλις δημοσιευθούν, οι συνδρομές ανοίγουν και τα στοιχεία φαίνονται πριν από την αγορά.`;
 }
 
 /**
@@ -579,24 +648,25 @@ const PLAN_EN_FREE = 'Owner';
 const NOA_EN = 'Noa';
 
 const AFTER_TRIAL_EN =
-  `When the trial ends, if you have no subscription, your account continues on the no-subscription “${PLAN_EN_FREE}” plan: one property, the tax tools and ${SCAN_LIMITS.free} scans a month, without ${NOA_EN}. Your data stays. Properties beyond the first are not deleted, but you cannot add new ones or use the tools of the larger plans until you choose a subscription.`;
+  `When the trial ends, if you have no subscription, your account continues on the no-subscription “${PLAN_EN_FREE}” plan: one property, the tax tools, ${FREE_SCANS_PER_MONTH} scans and ${FREE_QUESTIONS_PER_MONTH} questions to ${NOA_EN} a month. Your data stays. Properties beyond the first are not deleted, but you cannot add new ones or use the tools of the larger plans until you choose a subscription.`;
 const KEPT_UNTIL_YOU_DELETE_EN =
   'It stays yours for as long as your account exists, and your account exists without a subscription too, on the no-subscription plan. You can export it whenever you like and delete the account with one button, without asking anyone. Deleting it erases everything, except what the law requires us to keep.';
 
 export const PRICES_VAT_EN = 'Prices apply to consumers in Greece and include VAT.';
 export const NO_COMMITMENT_EN = 'No commitment and no exit fee.';
 export const CANCEL_ANYTIME_EN = 'Cancel whenever you like.';
+export const BILLING_FACTS_TITLE_EN = 'Trial and billing';
 
 // Ο-1, όπως στα ελληνικά: δικαίωμα του νόμου για τον καταναλωτή, δέσμευση μας μόνο για τον επαγγελματία.
 const consumerRightLiveEn = (mor: string): string =>
-  `As a consumer you have a statutory right of withdrawal (Greek Law 2251/1994) for 14 days from purchase, with a full refund through ${mor}.`;
+  `Consumers have a statutory right of withdrawal (Greek Law 2251/1994) for 14 days from purchase, with a full refund through ${mor}.`;
 const proRefundLiveEn = (mor: string): string =>
-  `If you buy as a business, so that this right does not cover you, we undertake that the full amount of the first charge is refunded to you through ${mor} if you ask within 14 days of it, with no questions asked.`;
+  `For business purchases, where this right does not apply, we undertake that the full amount of the first charge is refunded through ${mor} if requested within 14 days of it, with no questions asked.`;
 const moneyBackLiveEn = (mor: string): string => `${consumerRightLiveEn(mor)} ${proRefundLiveEn(mor)}`;
 const CONSUMER_RIGHT_SOON_EN =
-  'Once billing is switched on, as a consumer you will have a statutory right of withdrawal (Greek Law 2251/1994) for 14 days from purchase, with a full refund.';
+  'Once billing is switched on, consumers will have a statutory right of withdrawal (Greek Law 2251/1994) for 14 days from purchase, with a full refund.';
 const PRO_REFUND_SOON_EN =
-  'If you buy as a business, so that this right does not cover you, we undertake that the full amount of the first charge is refunded to you if you ask within 14 days of it.';
+  'For business purchases, where this right does not apply, we undertake that the full amount of the first charge is refunded if requested within 14 days of it.';
 const MONEY_BACK_SOON_EN = `${CONSUMER_RIGHT_SOON_EN} ${PRO_REFUND_SOON_EN}`;
 const TRIAL_BADGE_EN = `${TRIAL_DAYS}-day trial, no card`;
 
@@ -606,7 +676,7 @@ const liveWordsEn = (mor: string): Omit<BillingWords, 'live' | 'saleClosedReason
   afterTrial:
     `The trial requires no card and involves no charge. The no-subscription “${PLAN_EN_FREE}” plan never asks for a payment method. You can buy a subscription whenever you like: you enter a payment method at the ${mor} checkout and the first charge is made at the moment of purchase, for the plan and billing cycle you chose. It repeats at every renewal until you cancel. ${AFTER_TRIAL_EN}`,
   afterTrialShort:
-    `The ${TRIAL_DAYS}-day trial does not ask for a card. A card is requested only when you buy a subscription, and the charge is made at the moment of purchase. Without a subscription you continue on the “${PLAN_EN_FREE}” plan, with one property and without ${NOA_EN}.`,
+    `The ${TRIAL_DAYS}-day trial does not ask for a card. A card is requested only when you buy a subscription, and the charge is made at the moment of purchase. Without a subscription you continue on the “${PLAN_EN_FREE}” plan, with one property and ${FREE_QUESTIONS_PER_MONTH} questions to ${NOA_EN} a month.`,
   cardData:
     `Card details are handled exclusively by ${mor} and never pass through our servers: payment takes place in its own environment and we receive only the confirmation.`,
   compMonths:
@@ -655,7 +725,7 @@ const NOT_LIVE_EN: Omit<BillingWords, 'live' | 'saleClosedReason' | 'seller'> = 
   afterTrial:
     `No payment method is requested at sign-up and no charge is made, either during the trial or after it: subscription billing has not been switched on. ${AFTER_TRIAL_EN}`,
   afterTrialShort:
-    `No card is requested and no charge is made, either during the ${TRIAL_DAYS}-day trial or after it: subscription billing has not been switched on. After the trial you continue on the “${PLAN_EN_FREE}” plan, with no subscription, one property and without ${NOA_EN}.`,
+    `No card is requested and no charge is made, either during the ${TRIAL_DAYS}-day trial or after it: subscription billing has not been switched on. After the trial you continue on the “${PLAN_EN_FREE}” plan, with no subscription, one property and ${FREE_QUESTIONS_PER_MONTH} questions to ${NOA_EN} a month.`,
   cardData:
     'Card billing has not been switched on, so no card data is processed today. Once it is, card details will be handled exclusively by the payment provider and will never pass through our servers.',
   compMonths:
@@ -682,7 +752,7 @@ const NOT_LIVE_EN: Omit<BillingWords, 'live' | 'saleClosedReason' | 'seller'> = 
   lapsedRetentionShort: KEPT_UNTIL_YOU_DELETE_EN,
   pricingNotice: {
     title: 'Subscriptions are not open yet.',
-    body: `Today you start with the ${TRIAL_DAYS}-day trial, with no card and no charge. Before any charge, you will be asked explicitly for a payment method.`,
+    body: `Every account starts with a ${TRIAL_DAYS}-day trial, with no card and no charge. A payment method is requested before any charge.`,
   },
   contractSteps:
     'There are three steps: you complete the sign-up form and choose a plan, you confirm your email address, and the account is activated. The contract is concluded on activation.',
@@ -720,7 +790,7 @@ export function billingWordsEn(
     live,
     ...(live ? liveWordsEn(port.name) : NOT_LIVE_EN),
     saleClosedReason: live || !gaps.length ? null
-      : `Subscription purchases stay closed until we publish here the operator details the law requires for every distance sale: ${listOfEn(gaps.map(f => SELLER_FIELD_EN[f](id)))}. We do not want you to pay without knowing who you are buying from. Once they are published, subscriptions open and the details are shown before purchase.`,
+      : `Subscription purchases stay closed until we publish here the operator details the law requires for every distance sale: ${listOfEn(gaps.map(f => SELLER_FIELD_EN[f](id)))}. No payment is taken without the seller being known. Once they are published, subscriptions open and the details are shown before purchase.`,
     seller: live && morSellerDisclosed(s) ? {
       line: `Seller: ${s.name} (merchant of record). It collects the payment, issues the receipt and remits the VAT.`,
       termsUrl: s.buyerTermsUrl,
@@ -740,3 +810,203 @@ export function billingWordsEn(
 export const TRIAL_LINE = { one: 'Δοκιμή · {n} ημέρα', many: 'Δοκιμή · {n} ημέρες' } as const;
 /** Η ίδια γραμμή στα αγγλικά, για την εφαρμογή στα αγγλικά (lib/i18n/appEn.tsx). */
 export const TRIAL_LINE_EN = { one: 'Trial · {n} day', many: 'Trial · {n} days' } as const;
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ΟΙ ΟΘΟΝΕΣ ΤΗΣ ΧΡΕΩΣΗΣ ΣΤΑ ΑΓΓΛΙΚΑ (φάση 14)
+// ─────────────────────────────────────────────────────────────────────────
+// Η κάρτα της συνδρομής (Billing.tsx), η υπαναχώρηση, οι ανταμοιβές του
+// Προγράμματος συνεργατών (TabReferral.tsx), η κλήρωση της γνώμης
+// (Feedback.tsx), οι γραμμές δοκιμής και δωρεάν μηνών του Λογαριασμού
+// (TabSettings.tsx) και το σήμα της δοκιμής στη σύγκριση πακέτων. Τα ελληνικά
+// τους μένουν στις οθόνες όπως ήταν· εδώ το αγγλικό δίδυμο, λέξη προς λέξη,
+// χωρίς νέα υπόσχεση. Αριθμοί, ημερομηνίες, τιμές και ονόματα πακέτων ΔΕΝ
+// γράφονται εδώ: μπαίνουν από την οθόνη στις θέσεις `{…}`, από τις ίδιες
+// σταθερές (lib/billing/**, lib/referral/referral.ts) με τα ελληνικά.
+// Φτάνουν στον περιηγητή από το /api/billing/words?lang=en.
+// ═══════════════════════════════════════════════════════════════════════════
+export const BILLING_SCREENS_EN = {
+  subscription: {
+    title: 'Subscription',
+    plan: 'Plan',
+    tester: 'Tester account. All plans are open without charge and you can change plan whenever you like.',
+    testerSince: 'The status was given on {date}. When the trial ends, we will tell you before anything changes.',
+    renews: 'Renews on {date}',
+    inTrial: 'In trial',
+    active: 'Active',
+    cancelledRunning: 'The subscription has been cancelled and runs until {date}. After that date the account continues on the no-subscription “{plan}” plan.',
+    cancelledOver: 'The subscription ended on {date}. The account continues on the no-subscription “{plan}” plan; choose a plan to get back what you had.',
+    holding: 'You asked to change to {to}. You keep {from} until {date}, because you have already paid for it.',
+    cycle: 'Billing cycle',
+    monthly: 'Monthly',
+    annual: 'Annual',
+    perMonth: 'Per month',
+    aMonth: 'a month',
+    withVat: ', incl. VAT',
+    billedAnnually: ', billed annually at {price}',
+    opening: 'Opening…',
+    payByCard: 'Pay by card',
+    changing: 'Changing…',
+    toCycle: { monthly: 'Change to monthly billing', annual: 'Change to annual billing' },
+    toPlan: 'Change to {plan}',
+    manage: 'Manage subscription',
+    trialChange: 'No charge today. The first charge is made {when}, at the new price.',
+    trialChangeOn: 'on {date}',
+    trialChangeEnd: 'when the trial ends',
+    downgrade: 'No money is refunded. “{plan}” stays active {until} and from then on the new price applies.',
+    downgradeUntil: 'until {date}',
+    downgradeRenewal: 'until the renewal',
+    upgrade: 'Only the difference is charged today, for the days left until the renewal.',
+    stopAnytime: 'You can stop whenever you like and the subscription runs until the end of the period you have paid for.',
+    unreachable: 'Card payment is not available right now. Your subscription does not change.',
+    unknownPlan: 'Unknown plan or cycle.',
+    alreadyActive: 'There is already an active subscription. Plan changes are made from subscription management.',
+    checkoutFailed: 'The checkout did not open.',
+    checkout: 'Checkout',
+    portal: 'Subscription management',
+    doorFailed: '{what} did not open. Check your connection and try again.',
+    doorLater: '{what} did not open. Try again shortly.',
+    planKept: 'You keep “{plan}” until {date}',
+    planNow: 'Your plan is now “{plan}”',
+    planFailed: 'The plan did not change. Try again.',
+    planOffline: 'The plan did not change. Check your connection.',
+    inviteCode: 'This is an invitation code. It only works through the sign-up link.',
+    testerCode: 'I have a tester code',
+    code: 'Code',
+    testerCodeAria: 'Tester code',
+    redeem: 'Redeem',
+    redeemed: 'Code redeemed',
+    redeemOffline: 'Redeeming did not finish. Check your connection.',
+    testerSay: {
+      wrong: 'The code is not recognised.',
+      tooMany: 'Too many attempts. Try again tomorrow.',
+      server: 'Redeeming did not finish. The code may be correct; try again shortly.',
+      origin: 'It did not go through. Refresh the page and try again.',
+      mfa: 'This needs the code from your authenticator app. Log in again and try once more.',
+    },
+  },
+  withdrawal: {
+    title: 'Withdrawal',
+    text: 'As a consumer you withdraw from the contract within {days} days of concluding it, without giving a reason. You see the statement before you confirm it and receive proof by email.',
+    label: 'Withdraw from the contract here',
+  },
+  comparison: { inTrial: 'In trial' },
+  account: {
+    trying: 'You are trying {plan} for {days}, without charge.',
+    oneMoreDay: 'one more day',
+    moreDays: '{n} more days',
+    comp: 'You have “{plan}” without charge{until}, from the Invitation program.',
+    compUntil: ' up to and including {date}',
+  },
+  referral: {
+    rewardSlot: 'One property without charge for {months}',
+    rewardMonths: '{months} “{plan}” without charge',
+    ledePro: 'Every owner you invite reaches you with the same file, in the same structure, with file names that don’t change from year to year. You stop chasing documents in June and earn months of “{plan}” without charge.',
+    ledeIndividual: 'Show them how to put their property in order. For every friend who {activates}, you earn one property slot for {months}.',
+    activates: 'adds {props} and scans {docs}',
+    stepProTitle: 'You earn subscription months',
+    stepProText: 'Months of “{plan}” without charge.',
+    stepIndividualText: 'One extra property for {months}.',
+    targetHold: '{hold} From then on, {target} subscribers in one month give +{months} of subscription without charge, and {streak} such months in a row give partner status.',
+    capLine: '{merge} Up to {months} in total.',
+    merge: 'Your rewards merge into the best plan you have earned.',
+    proPaidReward: '+{months} “{plan}” without charge',
+    partnerGift: '{months} “{plan}” as a gift, once you get it',
+    partnerMonthly: 'Each month that hits the target gives {months} of subscription without charge',
+    closesTomorrow: 'The month closes tomorrow.',
+    closesIn: 'The month closes in {n} days.',
+    shortOne: 'You are one subscriber short',
+    shortMany: 'You are {n} subscribers short',
+    toSecure: 'to secure the month without charge.',
+    toKeep: 'to keep your consecutive months.',
+    youSlot: 'One extra property',
+    youMonths: '+{months} “{plan}”',
+    youSlotText: 'for {months}, on your plan, for every friend who {activates}.',
+    youMonthsText: 'on your subscription, for every friend who {activates}.',
+    friendTrial: '{n} days of trial',
+    friendPlan: 'with the features of “{plan}”, like every new account.',
+    proBonus: '+{months} “{plan}”',
+    proBonusText: 'as soon as someone you invited subscribes to “{plan}”. A whole month, not one property.',
+    neverCash: 'Always in subscription months or property slots, never in cash.',
+    friendStart: 'You start with a {n}-day trial',
+    invitePro: 'For your property, I recommend PROPERWISE. It keeps your finances in order and prepares the details for your tax return correctly, so you don’t have to run around. {start}: {link}',
+    inviteIndividual: 'I organise my property with PROPERWISE and it has made life much easier: I scan bills and see taxes and returns. Take a look. {start}: {link}',
+    subjectPro: 'Invitation to PROPERWISE for your clients’ properties',
+    subjectIndividual: 'I recommend PROPERWISE for your property',
+  },
+  feedback: {
+    done: 'Done. The “{plan}” year was credited to your account and you can see it under Subscription.',
+    won: 'You won a year of “{plan}” subscription. It is credited the moment you accept.',
+    deadline: ' Deadline to accept: {date}.',
+    pooled: 'You are also in the draw for a year of “{plan}” subscription, without charge.',
+    draw: 'With one comment a month you enter the draw for a year of “{plan}” subscription.',
+  },
+} as const;
+
+/**
+ * Η ΓΡΑΜΜΗ ΤΙΜΗΣ ΚΑΤΩ ΑΠΟ ΤΟΝ ΤΙΤΛΟ ΤΩΝ ΤΙΜΩΝ ΣΤΗΝ ΑΡΧΙΚΗ (v7, 08/12/2026). Είναι
+ * δήλωση τιμής, άρα ζει εδώ και όχι στο app/page.tsx. Η χαμηλότερη μηνιαία τιμή
+ * περνά ως όρισμα από τα πακέτα της σελίδας (PLANS).
+ */
+export const pricingFromLine = (fromMonthly: number): string =>
+  `Για περισσότερα ακίνητα ή περισσότερες ερωτήσεις στη ${ASSISTANT_NAME}, από ${fe(fromMonthly)} τον μήνα.`;
+/**
+ * Η ΤΙΜΗ ΤΟΥ ΔΩΡΕΑΝ ΠΑΚΕΤΟΥ ΣΤΟΝ ΤΙΜΟΚΑΤΑΛΟΓΟ ΤΗΣ ΑΡΧΙΚΗΣ (10/12/2026). «Δωρεάν»
+ * στη θέση του ποσού και «Χωρίς συνδρομή» από κάτω, ΜΟΝΟ όσο το πακέτο κοστίζει
+ * όντως 0 (PLANS.free). Αν αποκτήσει τιμή, επιστρέφει `null` και η σελίδα δείχνει
+ * το ποσό, όπως σε κάθε άλλο πακέτο.
+ */
+export const freePlanPrice = (locale: 'el' | 'en'): { price: string; line: string } | null =>
+  PLANS.free.priceMonthly !== 0 ? null
+    : locale === 'en' ? { price: 'Free', line: 'No subscription' } : { price: 'Δωρεάν', line: 'Χωρίς συνδρομή' };
+/** Η ίδια γραμμή για την αγγλική αρχική (/en), με το ίδιο όρισμα. */
+export const pricingFromLineEn = (fromMonthly: number): string =>
+  `For more properties or more questions to ${NOA_EN}, from ${fe(fromMonthly)} a month.`;
+
+/**
+ * ΤΙΜΗ ΕΚΚΙΝΗΣΗΣ ΜΕ «ΑΠΟ» (απόφαση ιδιοκτήτη A4). Το ποσό περνά ως όρισμα από το
+ * PLANS· εδώ ζει μόνο η λέξη. Μία διατύπωση για αρχική, σελίδα τιμών και οθόνες.
+ */
+export const PRICE_FROM = 'από';
+export const PRICE_FROM_EN = 'from';
+export const priceFrom = (amount: number): string => `${PRICE_FROM} ${fe(amount)}/μήνα`;
+/** Η ίδια τιμή εκκίνησης για τις αγγλικές σελίδες, με το ποσό από το PLANS. */
+export const priceFromEn = (amount: number): string => `${PRICE_FROM_EN} ${fe(amount)} a month`;
+
+/** Η ετικέτα πάνω στο «Ετήσια» του διακόπτη της σελίδας τιμών· η ετήσια είναι
+ *  η προεπιλογή και κοστίζει ANNUAL_PAID_MONTHS μήνες (lib/billing/pricing.ts). */
+// ΜΙΑ ΔΙΑΤΥΠΩΣΗ ΓΙΑ ΤΗΝ ΕΤΗΣΙΑ (απόφαση ιδιοκτήτη 10/12/2026): «λιγότερο», ποτέ
+// «δωρεάν». Η ετήσια δεν χαρίζει μήνες, χρεώνει λιγότερους· ίδια φράση στο FAQ.
+export const ANNUAL_PILL = (savedMonths: number): string => `${savedMonths} μήνες λιγότερο`;
+export const ANNUAL_PILL_EN = (savedMonths: number): string => `${savedMonths} months less`;
+
+/**
+ * ΤΙ ΧΡΕΩΝΕΤΑΙ ΣΗΜΕΡΑ (απόφαση ιδιοκτήτη 10/12/2026). Ο τιμοκατάλογος δείχνει το
+ * μοντέλο ανά ακίνητο, ενώ το ταμείο χρεώνει μόνο τη βάση ώσπου ο έμπορος να
+ * δεχτεί χρέωση ανά μονάδα. Η γραμμή κάθεται κάτω από τον υπολογιστή του
+ * /paketa και στην κάρτα πακέτου της εφαρμογής (PlanComparison).
+ */
+export const BASE_ONLY_CHARGE = 'Σήμερα χρεώνεται μόνο η βασική τιμή του πακέτου. Η χρέωση ανά επιπλέον ακίνητο θα ενεργοποιηθεί με προειδοποίηση.';
+export const BASE_ONLY_CHARGE_EN = 'Today only the plan’s base price is charged. Per-property billing will start with advance notice.';
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Η ΚΑΡΤΑ ΤΗΣ ΣΥΝΔΡΟΜΗΣ ΣΤΑ ΕΛΛΗΝΙΚΑ: ΠΟΤΕ ΚΑΙ ΠΟΣΟ ΧΡΕΩΝΕΣΑΙ (08/12/2026)
+// ─────────────────────────────────────────────────────────────────────────
+// Τα αγγλικά τους ζούσαν πιο πάνω (BILLING_SCREENS_EN.subscription), τα
+// ελληνικά ήταν γραμμένα με το χέρι μέσα στο Billing.tsx: η αλλαγή πακέτου
+// μέσα στη δοκιμή, η υποβάθμιση χωρίς επιστροφή, η αναβάθμιση με χρέωση της
+// διαφοράς, το κουμπί της κάρτας και η άρνηση του ταμείου. Είναι δηλώσεις για
+// χρέωση και επιστροφή, οπότε γράφονται εδώ. Ιδια κλειδιά και ίδιες θέσεις
+// `{…}` με τα αγγλικά (app/dashboard/components/billingChargeWords.test.ts).
+// Φτάνουν στον περιηγητή από το /api/billing/words ως `chargeWords`.
+// ═══════════════════════════════════════════════════════════════════════════
+export const SUBSCRIPTION_CHARGE_WORDS = {
+  payByCard: 'Πληρωμή με κάρτα',
+  trialChange: 'Καμία χρέωση σήμερα. Η πρώτη χρέωση γίνεται {when}, στη νέα τιμή.',
+  trialChangeOn: 'στις {date}',
+  trialChangeEnd: 'στη λήξη της δοκιμής',
+  downgrade: 'Δεν επιστρέφονται χρήματα. Το «{plan}» ισχύει {until} και από εκεί η χρέωση γίνεται στη νέα τιμή.',
+  downgradeUntil: 'ως τις {date}',
+  downgradeRenewal: 'ως την ανανέωση',
+  upgrade: 'Χρεώνεται σήμερα μόνο η διαφορά, για τις ημέρες που απομένουν ως την ανανέωση.',
+  unreachable: 'Η πληρωμή με κάρτα δεν είναι διαθέσιμη αυτή τη στιγμή. Η συνδρομή σου δεν αλλάζει.',
+} as const;

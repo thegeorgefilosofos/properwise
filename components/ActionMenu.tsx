@@ -36,6 +36,14 @@ const MENU_MAX = 340;
 // Απόσταση από κάθε άκρη της οθόνης και από το κουμπί.
 const EDGE = 8;
 const GAP = 6;
+// Το σήμα-κουμπί δεν έχει δική του όψη: την όψη τη φέρνει το σήμα που τυλίγει.
+// ΚΑΙ ΟΥΤΕ ΔΙΚΟ ΤΟΥ ΥΨΟΣ: μπλοκ, όχι flex, ώστε το σήμα να μένει κείμενο στη
+// γραμμή όπως πριν. Ως παιδί flex γινόταν κουτί 26px σε γραμμή 21px και κάθε
+// κάρτα του Χαρτοφυλακίου ψήλωνε 5px (e2e:vertical, portfolio@375).
+const BADGE_TRIGGER: React.CSSProperties = {
+  display: 'inline-block', verticalAlign: 'top', padding: 0, margin: 0, borderWidth: 0, background: 'transparent',
+  borderRadius: T.radius.badge, cursor: 'pointer', font: 'inherit', lineHeight: 'inherit',
+};
 
 export function ActionMenu({
   label,
@@ -48,6 +56,7 @@ export function ActionMenu({
   heading,
   size = 'md',
   chip = false,
+  badge,
   onOpenChange,
 }: {
   label: string;
@@ -72,6 +81,13 @@ export function ActionMenu({
    * τόνου, χωρίς περίγραμμα και χωρίς βέλος. Ανοίγει την ίδια λίστα.
    */
   chip?: boolean;
+  /**
+   * ΣΗΜΑ ΠΟΥ ΠΑΤΙΕΤΑΙ (αξιολόγηση περσόνων, εύρημα 16). Ενα σήμα κατάστασης με
+   * εξήγηση πίσω του: η εξήγηση ζούσε σε `title`, που στο δάχτυλο δεν ανοίγει
+   * ποτέ. Το ίδιο το σήμα γίνεται το κουμπί, χωρίς περίγραμμα και βέλος· η
+   * εξήγηση μπαίνει στο `heading` και οι ενέργειες από κάτω της.
+   */
+  badge?: React.ReactNode;
   /** Ανοιγε ή έκλεισε η λίστα (το σήμα σημειώνει τα νέα ως ειδωμένα). */
   onOpenChange?: (open: boolean) => void;
 }) {
@@ -179,7 +195,9 @@ export function ActionMenu({
   return (
     // `po-more`: το «⋯» κρατά το τετράγωνό του σε σειρά ενεργειών που μοιράζει
     // το πλάτος ίσα (globals.css, μπλοκ της αξιολόγησης σχεδίασης 3).
-    <div ref={ref} className={chip ? 'po-news' : iconOnly ? 'po-more' : undefined} style={{ position: 'relative' }}>
+    // Το σήμα κάθεται σε σειρά σημάτων: χωρίς `inline-flex` το μπλοκ έπαιρνε το ύψος
+    // της γραμμής κειμένου και κάθε κάρτα ψήλωνε 5px (e2e:vertical).
+    <div ref={ref} className={chip ? 'po-news' : iconOnly ? 'po-more' : undefined} style={{ position: 'relative', display: badge ? 'inline-flex' : undefined }}>
       <button
         type="button"
         title={title}
@@ -190,8 +208,8 @@ export function ActionMenu({
         onPointerDown={() => { byPointer.current = true; }}
         onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') byPointer.current = false; }}
         onClick={() => { place(); setOpen(o => !o); }}
-        className={chip ? 'po-news-chip' : 'po-hov-accent'}
-        style={chip ? undefined : {
+        className={badge ? 'po-tap-inline' : chip ? 'po-news-chip' : 'po-hov-accent'}
+        style={badge ? BADGE_TRIGGER : chip ? undefined : {
           // ΤΟ ΜΕΝΟΥ ΕΙΝΑΙ ΚΟΥΜΠΙ, ΟΧΙ ΚΟΥΜΠΑΚΙ. Με `T.h.sm` έβγαινε 32 ενώ το
           // `Btn` δίπλα του είναι 36: μετρημένο στις Επαφές, «Περισσότερα» και
           // «Σάρωση κάρτας» στην ίδια σειρά με τέσσερα εικονοστοιχεία διαφορά.
@@ -208,7 +226,7 @@ export function ActionMenu({
         }}
       >
         {/* Στο τηλέφωνο το σήμα γράφει μόνο τον αριθμό· η λέξη μένει στο όνομά του. */}
-        {chip ? <>{label.split(' ')[0]}<span className="po-news-word">{label.slice(label.indexOf(' '))}</span></> : iconOnly ? (glyph ?? <MoreHorizontal size={18} aria-hidden="true" />) : <>
+        {badge ? badge : chip ? <>{label.split(' ')[0]}<span className="po-news-word">{label.slice(label.indexOf(' '))}</span></> : iconOnly ? (glyph ?? <MoreHorizontal size={18} aria-hidden="true" />) : <>
           {icon}
           {label}
           <ChevronDown size={14} style={{ transition: `transform ${T.motion.css}`, transform: open ? 'rotate(180deg)' : 'none', opacity: 0.7 }} />

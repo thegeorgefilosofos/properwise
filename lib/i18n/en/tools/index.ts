@@ -16,7 +16,7 @@ const TOOL_EN: Record<string, { label: string; desc: string }> = {
   },
   '/ypologismos-ekptosis-anakainisis': {
     label: 'Renovation tax credit',
-    desc: 'How much renovation services reduce your Greek income tax, year by year and in total, within each year’s cap.',
+    desc: 'How much renovation services reduce Greek income tax, year by year and in total, within each year’s cap.',
   },
   '/ypologismos-forou-enoikion': {
     label: 'Rental income tax',
@@ -44,7 +44,7 @@ const TOOL_EN: Record<string, { label: string; desc: string }> = {
   },
   '/ypologismos-stegastikou-daneiou': {
     label: 'Mortgage payment',
-    desc: 'Monthly payment, interest and how large a mortgage your income allows.',
+    desc: 'Monthly payment, interest and how large a mortgage an income allows.',
   },
   '/sygkrisi-timologion-revmatos': {
     label: 'Electricity tariffs',

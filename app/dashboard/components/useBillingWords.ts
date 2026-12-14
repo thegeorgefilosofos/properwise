@@ -15,6 +15,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { useEffect, useState } from 'react';
+import type { BILLING_SCREENS_EN, SUBSCRIPTION_CHARGE_WORDS } from '@/lib/legal/billingWords';
 
 export interface ClientBillingWords {
   live: boolean;
@@ -34,7 +35,18 @@ export interface ClientBillingWords {
   mydataAccess?: string;
   /** «Δοκιμή · {n} ημέρες»: η γραμμή της λίστας «Από πού ξεκινάς». */
   trialLine?: { one: string; many: string };
+  /** Οι οθόνες της χρέωσης στα αγγλικά (μόνο με `?lang=en`). */
+  screens?: typeof BILLING_SCREENS_EN;
+  /** Η κάρτα της συνδρομής στα ελληνικά: πότε και πόσο χρεώνεσαι, το κουμπί της κάρτας. */
+  chargeWords?: typeof SUBSCRIPTION_CHARGE_WORDS;
+  /** Η γραμμή της κάρτας πακέτου: με ανοιχτό ταμείο «Σήμερα χρεώνεται μόνο η
+   *  βασική τιμή…» (BASE_ONLY_CHARGE), αλλιώς η ειδοποίηση του NOT_LIVE. */
+  chargeNote?: string | null;
 }
+
+/** Γεμίζει τα `{…}` μιας φράσης του billingWords με τιμές από τον κώδικα. */
+export const fillWords = (s: string, v: Record<string, string | number>): string =>
+  s.replace(/\{(\w+)\}/g, (m, k: string) => (k in v ? String(v[k]) : m));
 
 let pending: Promise<ClientBillingWords | null> | null = null;
 

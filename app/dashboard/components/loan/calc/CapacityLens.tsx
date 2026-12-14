@@ -13,6 +13,7 @@ import { affordability, rentVsBuy } from '@/lib/loans/affordability'
 import { fmtEur, fmtPct, fmtPct1, type LoanType } from '../../TabLoanData'
 import { Section, type SetState } from './Bits'
 import { RentBuyChart } from './charts'
+import { useAppEn } from '@/lib/i18n/appEn'
 
 export function CapacityLens({
   loanType, INC, LA, effRate, Y, income, setIncome, rentTouched, monthlyRent, rentRef, PV, totalCosts,
@@ -22,6 +23,7 @@ export function CapacityLens({
   rentTouched: boolean; monthlyRent: string; rentRef: { monthly: number; source: 'actual' | 'region' }; PV: number;
   totalCosts: { total: number }; setMonthlyRent: SetState<string>; setRentTouched: SetState<boolean>; rentAssumptionText: string;
 }) {
+  const LN = useAppEn('loan');
   return (
     <>
       {(()=>{
@@ -33,8 +35,8 @@ export function CapacityLens({
         const firstTimeBuyer = loanType==='first_home'
         const aff = affordability({ incomeMonthly:INC, firstTimeBuyer, desiredAmount:LA, ratePct:effRate, years:Y })
         return (
-      <Section title="Δανειοληπτική ικανότητα" sub="Μέγιστο δάνειο βάσει εισοδήματος και ορίων Τράπεζας Ελλάδος" defaultOpen>
-        <div style={{marginBottom:16}}><NumberInput label="Μηνιαίο καθαρό εισόδημα" value={income} onChange={setIncome} suffix="€"/></div>
+      <Section title={LN ? LN.borrowingCapacity : 'Δανειοληπτική ικανότητα'} sub={LN ? LN.maximumLoanBasedOn : 'Μέγιστο δάνειο βάσει εισοδήματος και ορίων Τράπεζας Ελλάδος'} defaultOpen>
+        <div style={{marginBottom:16}}><NumberInput label={LN ? LN.monthlyNetIncome : 'Μηνιαίο καθαρό εισόδημα'} value={income} onChange={setIncome} suffix="€"/></div>
         {/* ═══ ΠΕΜΠΤΗ ΓΡΑΦΗ ΤΟΥ ΠΛΑΚΙΔΙΟΥ ΚΑΙ Η ΠΙΟ ΑΚΡΙΒΗ ═══════════════════════
             Ζωγράφιζε δικό της κουτί, δική της ανύψωση με κατάσταση React και
             τέσσερις ακροατές, ετικέτα 700 με 0,06em αντί για την 600 με 0,08em
@@ -48,9 +50,9 @@ export function CapacityLens({
             κρατούν μία στήλη στα στενά πλάτη, που είναι ζυγισμένη. */}
         <div className="kpi-row" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 150px), 1fr))',gap:12,marginBottom:16,'--kpi-lg':3,'--kpi-md':3,'--kpi-sm':1} as React.CSSProperties}>
           {(()=>{ const cap=[
-            {k:'Μέγιστη δόση τον μήνα',v:fmtEur(aff.maxMonthly),s:`${fp(aff.limitPct*100)} του εισοδήματος${firstTimeBuyer?', ως πρωτοαγοραστής':''}`},
-            {k:'Μέγιστο δάνειο',v:fmtEur(aff.maxLoan),s:`με ${fmtPct(effRate)} · ${Y} έτη`},
-            {k:'Δείκτης δόσης προς εισόδημα',v:INC>0?fmtPct1(aff.dstiUsedPct):fp(0),s:`όριο ${fpRate(Math.round(aff.limitPct*100))}`},
+            {k:(LN ? LN.maximumInstalmentAMonth : 'Μέγιστη δόση τον μήνα'),v:fmtEur(aff.maxMonthly),s:(LN ? LN.fn(fp(aff.limitPct*100), firstTimeBuyer?', ως πρωτοαγοραστής':'') : `${fp(aff.limitPct*100)} του εισοδήματος${firstTimeBuyer?', ως πρωτοαγοραστής':''}`)},
+            {k:(LN ? LN.maximumLoan : 'Μέγιστο δάνειο'),v:fmtEur(aff.maxLoan),s:(LN ? LN.atYears(fmtPct(effRate), Y) : `με ${fmtPct(effRate)} · ${Y} έτη`)},
+            {k:(LN ? LN.instalmentToIncomeRatio : 'Δείκτης δόσης προς εισόδημα'),v:INC>0?fmtPct1(aff.dstiUsedPct):fp(0),s:(LN ? LN.limit(fpRate(Math.round(aff.limitPct*100))) : `όριο ${fpRate(Math.round(aff.limitPct*100))}`)},
           ]; const w=widestOf(...cap.map(t=>t.v));
             return cap.map(t=>(<Tile key={t.k} label={t.k} value={t.v} sub={t.s} chars={w}/>)) })()}
         </div>
@@ -62,8 +64,8 @@ export function CapacityLens({
           return (
             <div style={{marginBottom:14}}>
               <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',marginBottom: 8}}>
-                <span style={{fontSize: 'var(--fs-base)',color:'var(--text-secondary)',fontFamily: T.font.sans}}>Η δόση ως ποσοστό του εισοδήματος</span>
-                <span style={{fontSize: 'var(--fs-base)',color:'var(--text-primary)',fontFamily: T.font.num,fontVariantNumeric:'tabular-nums',fontWeight:600}}>{fmtPct1(usedPct)} <span style={{color:'var(--text-tertiary)'}}>από {fpRate(Math.round(limitPct))}</span></span>
+                <span style={{fontSize: 'var(--fs-base)',color:'var(--text-secondary)',fontFamily: T.font.sans}}>{LN ? LN.theInstalmentAsA : 'Η δόση ως ποσοστό του εισοδήματος'}</span>
+                <span style={{fontSize: 'var(--fs-base)',color:'var(--text-primary)',fontFamily: T.font.num,fontVariantNumeric:'tabular-nums',fontWeight:600}}>{fmtPct1(usedPct)} <span style={{color:'var(--text-tertiary)'}}>{LN ? LN.of : 'από '}{fpRate(Math.round(limitPct))}</span></span>
               </div>
               <div style={{position:'relative',height:T.h.md,borderRadius: T.radius.popup,background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',overflow:'hidden'}}>
                 <div style={{position:'absolute',left:0,top:0,bottom:0,width:`${usedW}%`,borderRadius:'12px 0 0 12px',transition:'width 0.4s ease',
@@ -78,14 +80,14 @@ export function CapacityLens({
                     γραμμής. Η πληροφορία είναι η ίδια· αλλάζει μόνο η πλευρά. */}
                 <span style={{position:'absolute',
                   ...(limitX > 50 ? { right: `calc(${100 - limitX}% + 6px)` } : { left: `calc(${limitX}% + 6px)` }),
-                  top:'50%',transform:'translateY(-50%)',fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily: T.font.sans,fontWeight:600,whiteSpace:'nowrap' as const}}>Όριο {fpRate(Math.round(limitPct))}</span>
+                  top:'50%',transform:'translateY(-50%)',fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily: T.font.sans,fontWeight:600,whiteSpace:'nowrap' as const}}>{LN ? LN.limit2 : 'Όριο '}{fpRate(Math.round(limitPct))}</span>
               </div>
             </div>
           )
         })()}
         {!aff.affordable
-          ? <div style={{padding:'11px 14px',background:'var(--bg-elevated)',border:'1px solid var(--border-default)',borderRadius:10}}><p style={{fontSize: 'var(--fs-base)',color:'var(--text-primary)',lineHeight:1.5,fontFamily: T.font.sans}}>Η δόση υπερβαίνει το όριο κατά {fmtEur(aff.gapMonthly)} τον μήνα. Μείωσε το ποσό έως {fmtEur(aff.maxLoan)} ή αύξησε τη διάρκεια.</p></div>
-          : <div style={{padding:'11px 14px',background:'var(--bg-elevated)',border:'1px solid var(--border-subtle)',borderLeft:'3px solid var(--border-default)',borderRadius:10}}><p style={{fontSize: 'var(--fs-base)',color:'var(--text-primary)',lineHeight:1.5,fontFamily: T.font.sans}}>Η δόση καλύπτεται άνετα. Απομένει περιθώριο έως {fmtEur(aff.maxMonthly-aff.requestedMonthly)} τον μήνα, που αντιστοιχεί σε επιπλέον δάνειο έως {fmtEur(aff.maxLoan-LA)}.</p></div>
+          ? <div style={{padding:'11px 14px',background:'var(--bg-elevated)',border:'1px solid var(--border-default)',borderRadius:10}}><p style={{fontSize: 'var(--fs-base)',color:'var(--text-primary)',lineHeight:1.5,fontFamily: T.font.sans}}>{LN ? LN.theInstalmentExceedsThe : 'Η δόση υπερβαίνει το όριο κατά '}{fmtEur(aff.gapMonthly)}{LN ? LN.aMonthLowerThe : ' τον μήνα. Μείωσε το ποσό έως '}{fmtEur(aff.maxLoan)}{LN ? LN.orLengthenTheTerm : ' ή αύξησε τη διάρκεια.'}</p></div>
+          : <div style={{padding:'11px 14px',background:'var(--bg-elevated)',border:'1px solid var(--border-subtle)',borderLeft:'3px solid var(--border-default)',borderRadius:10}}><p style={{fontSize: 'var(--fs-base)',color:'var(--text-primary)',lineHeight:1.5,fontFamily: T.font.sans}}>{LN ? LN.theInstalmentIsComfortably : 'Η δόση καλύπτεται άνετα. Απομένει περιθώριο έως '}{fmtEur(aff.maxMonthly-aff.requestedMonthly)}{LN ? LN.aMonthMoreWhich : ' τον μήνα, που αντιστοιχεί σε επιπλέον δάνειο έως '}{fmtEur(aff.maxLoan-LA)}.</p></div>
         }
       </Section>
         )
@@ -103,11 +105,11 @@ export function CapacityLens({
         const rvb = rentVsBuy({ price:PV, downPayment:PV-LA, ratePct:effRate, years:Y, monthlyRent:rent, purchaseCosts:totalCosts.total, horizonYears:horizon })
         const buys = rvb.advantageAtHorizon>0
         return (
-      <Section title="Ενοικίαση ή αγορά" sub={`Σύγκριση συνολικού κόστους σε ${horizon} έτη`}>
-        <div style={{marginBottom:6,maxWidth:280}}><NumberInput label="Μηνιαίο ενοίκιο αντίστοιχου ακινήτου" value={rentShown} onChange={v=>{setMonthlyRent(v);setRentTouched(true)}} suffix="€"/></div>
+      <Section title={LN ? LN.rentOrBuy : 'Ενοικίαση ή αγορά'} sub={(LN ? LN.totalCostComparedOver(horizon) : `Σύγκριση συνολικού κόστους σε ${horizon} έτη`)}>
+        <div style={{marginBottom:6,maxWidth:280}}><NumberInput label={LN ? LN.monthlyRentOfA : 'Μηνιαίο ενοίκιο αντίστοιχου ακινήτου'} value={rentShown} onChange={v=>{setMonthlyRent(v);setRentTouched(true)}} suffix="€"/></div>
         <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginBottom:12,lineHeight:1.55,fontFamily: T.font.sans}}>
-          {rentTouched ? 'Δική σου υπόθεση.' : rentAssumptionText}
-          {rentTouched && <> <LinkBtn onClick={()=>{setMonthlyRent('');setRentTouched(false)}}>Επαναφορά στο τεκμηριωμένο ({fmtEur(rentRef.monthly)})</LinkBtn></>}
+          {rentTouched ? (LN ? LN.yourOwnAssumption : 'Δική σου υπόθεση.') : rentAssumptionText}
+          {rentTouched && <> <LinkBtn onClick={()=>{setMonthlyRent('');setRentTouched(false)}}>{LN ? LN.backToTheDocumented : 'Επαναφορά στο τεκμηριωμένο ('}{fmtEur(rentRef.monthly)})</LinkBtn></>}
         </p>
         {/* Ενα μέγεθος για όλη τη σειρά: το μακρύτερο ποσό δίνει τον ρυθμό.
 
@@ -119,16 +121,16 @@ export function CapacityLens({
             ορφανό. */}
         {(()=>{ const w=widestOf(fmtEur(rvb.buyNetAtHorizon), fmtEur(rvb.rentAtHorizon), fmtEur(Math.abs(rvb.advantageAtHorizon))); return (
         <div {...fixedCols(3, 8, 'stretch')} style={{...fixedCols(3, 8, 'stretch').style, marginBottom:14}}>
-          <Tile label="Καθαρό κόστος αγοράς" value={fmtEur(rvb.buyNetAtHorizon)} chars={w} sub={`σε ${horizon} έτη, μετά την περιουσία`}/>
-          <Tile label="Κόστος ενοικίασης" value={fmtEur(rvb.rentAtHorizon)} chars={w} sub={`σε ${horizon} έτη`}/>
-          <Tile label={buys?'Πλεονέκτημα αγοράς':'Πλεονέκτημα ενοικίασης'} value={fmtEur(Math.abs(rvb.advantageAtHorizon))} chars={w} sub={rvb.breakEvenYear?`ισοσκελισμός στο έτος ${rvb.breakEvenYear}`:'χωρίς ισοσκελισμό στον ορίζοντα'}/>
+          <Tile label={LN ? LN.netCostOfBuying : 'Καθαρό κόστος αγοράς'} value={fmtEur(rvb.buyNetAtHorizon)} chars={w} sub={(LN ? LN.overYearsAfterEquity(horizon) : `σε ${horizon} έτη, μετά την περιουσία`)}/>
+          <Tile label={LN ? LN.costOfRenting : 'Κόστος ενοικίασης'} value={fmtEur(rvb.rentAtHorizon)} chars={w} sub={(LN ? LN.overYears(horizon) : `σε ${horizon} έτη`)}/>
+          <Tile label={buys?(LN ? LN.buyingComesOutAhead : 'Πλεονέκτημα αγοράς'):(LN ? LN.rentingComesOutAhead : 'Πλεονέκτημα ενοικίασης')} value={fmtEur(Math.abs(rvb.advantageAtHorizon))} chars={w} sub={rvb.breakEvenYear?(LN ? LN.breakEvenInYear(rvb.breakEvenYear) : `ισοσκελισμός στο έτος ${rvb.breakEvenYear}`):(LN ? LN.noBreakEvenWithin : 'χωρίς ισοσκελισμό στον ορίζοντα')}/>
         </div>) })()}
         <RentBuyChart buy={rvb.buyNetCostByYear} rent={rvb.rentCostByYear} horizon={horizon} breakEvenYear={rvb.breakEvenYear} fmt={fmtEur}/>
         <div style={{display:'flex',gap:16,marginTop:8}}>
-          <span style={{display:'flex',alignItems:'center',gap:6,fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily: T.font.sans}}><span style={{width:14,height:2.4,background:'var(--accent)',display:'inline-block'}}/>Αγορά (καθαρό)</span>
-          <span style={{display:'flex',alignItems:'center',gap:6,fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily: T.font.sans}}><span style={{width:14,height:2,borderTop:'2px dashed var(--text-tertiary)',display:'inline-block'}}/>Ενοικίαση</span>
+          <span style={{display:'flex',alignItems:'center',gap:6,fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily: T.font.sans}}><span style={{width:14,height:2.4,background:'var(--accent)',display:'inline-block'}}/>{LN ? LN.buyNet : 'Αγορά (καθαρό)'}</span>
+          <span style={{display:'flex',alignItems:'center',gap:6,fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily: T.font.sans}}><span style={{width:14,height:2,borderTop:'2px dashed var(--text-tertiary)',display:'inline-block'}}/>{LN ? LN.rent : 'Ενοικίαση'}</span>
         </div>
-        <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginTop:10,lineHeight:1.6,fontFamily: T.font.sans}}>«Καθαρό κόστος αγοράς» = κόστος μείον περιουσία (αξία μείον υπόλοιπο δανείου). Από αυτό, <strong style={{color:'var(--text-secondary)',fontFamily:T.font.num}}>{fmtEur(rvb.interestAtHorizon)}</strong> είναι τόκοι: το μέρος που πληρώνεις χωρίς να γίνεται περιουσία σου, δηλαδή το αντίστοιχο του ενοικίου. Υποθέτει ήπια ανατίμηση ~2% · αύξηση ενοικίου ~2% τον χρόνο. Ενδεικτικό.</p>
+        <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginTop:10,lineHeight:1.6,fontFamily: T.font.sans}}>{LN ? LN.netCostOfBuying2 : '«Καθαρό κόστος αγοράς» = κόστος μείον περιουσία (αξία μείον υπόλοιπο δανείου). Από αυτό, '}<strong style={{color:'var(--text-secondary)',fontFamily:T.font.num}}>{fmtEur(rvb.interestAtHorizon)}</strong>{LN ? LN.isInterestThePart : ' είναι τόκοι: το μέρος που πληρώνεις χωρίς να γίνεται περιουσία σου, δηλαδή το αντίστοιχο του ενοικίου. Υποθέτει ήπια ανατίμηση ~2% · αύξηση ενοικίου ~2% τον χρόνο. Ενδεικτικό.'}</p>
       </Section>
         )
       })()}

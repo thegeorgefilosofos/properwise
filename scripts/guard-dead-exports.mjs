@@ -170,7 +170,9 @@ for (const f of globSync(['scripts/**/*.{ts,mjs}']).filter(f => !f.includes('nod
     const target = spec.startsWith('@/')
       ? spec.slice(2)
       : (spec.startsWith('.') ? relative('.', resolve(dirname(f), spec)) : null);
-    if (!target || !target.replace(/\\/g, '/').startsWith('lib/')) continue;
+    // Και το `app/`: το scripts/marketing/reelTaxi.ts παίρνει το πλήθος των
+    // ασφαλιστικών (READ_INSURERS) από το app/dashboard/components/insurance.
+    if (!target || !/^(lib|app)\//.test(target.replace(/\\/g, '/'))) continue;
     for (const part of m[1].split(',')) {
       const name = part.replace(/^\s*type\s+/, '').split(/\s+as\s+/)[0].trim();
       if (name) toolImports.add(name);

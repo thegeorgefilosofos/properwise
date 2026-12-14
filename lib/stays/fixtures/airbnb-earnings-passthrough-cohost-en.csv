@@ -1,0 +1,6 @@
+﻿Date,Arriving by date,Type,Confirmation code,Booking date,Start date,End date,Nights,Guest,Listing,Details,Reference code,Currency,Amount,Paid out,Service fee,Fast pay fee,Cleaning fee,Gross earnings,Airbnb remitted tax,Earnings year
+10/25/2026,,Payout,,,,,,,,Transfer to bank ****0000,,EUR,,520.00,,,,,,2026
+10/24/2026,,Co-Host payout,HMPTC00001,09/01/2026,10/19/2026,10/22/2026,3,Synthetic Guest,Loft Athens,,,EUR,-45.00,,,,,,,2026
+10/24/2026,,Pass Through Tot,HMPTC00001,09/01/2026,10/19/2026,10/22/2026,3,Synthetic Guest,Loft Athens,,,EUR,12.00,,0.00,0.00,0.00,12.00,,2026
+10/24/2026,,Reservation,HMPTC00001,09/01/2026,10/19/2026,10/22/2026,3,Synthetic Guest,Loft Athens,,,EUR,270.00,,30.00,0.00,0.00,300.00,0.00,2026
+10/24/2026,,Reservation,HMPTC00002,09/10/2026,10/09/2026,10/11/2026,2,Synthetic Guest,Loft Athens,,,EUR,250.00,,20.00,0.00,0.00,270.00,8.00,2026
