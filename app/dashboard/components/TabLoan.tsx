@@ -239,7 +239,7 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
           η γνώση. Τα «Τράπεζες» και «Προγράμματα» μένουν χωριστά γιατί είναι
           ΔΕΔΟΜΕΝΑ (επιτόκια, κρατικά προγράμματα), όχι συμβουλή. */}
       <LensBar value={openSec} onChange={v=>setOpenSec(v as LoanSection)} items={[
-        {id:'advisor',label:(LN ? LN.yourLoan : 'Το δάνειό σου')},
+        {id:'advisor',label:(LN ? LN.yourLoan : 'Ανάλυση')},
         {id:'banks',label:(LN ? LN.banks : 'Τράπεζες')},
         {id:'programs',label:(LN ? LN.programmes : 'Προγράμματα')},
         {id:'guide',label:(LN ? LN.guide : 'Οδηγός')},

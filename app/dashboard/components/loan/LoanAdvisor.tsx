@@ -34,7 +34,7 @@ export function LoanAdvisor({
 >) {
   const LN = useAppEn('loan');
   return (
-    <LensPanel title={LN ? LN.yourLoan : 'Το δάνειό σου'} subtitle={(LN ? LN.basedOnYearsFrom(fmtEur(LA), Y) : `Βάσει ${fmtEur(LA)} · ${Y} χρόνια · από τον υπολογιστή`)}>
+    <LensPanel title={LN ? LN.yourLoan : 'Ανάλυση'} subtitle={(LN ? LN.basedOnYearsFrom(fmtEur(LA), Y) : `Βάσει ${fmtEur(LA)} · ${Y} χρόνια · από τον υπολογιστή`)}>
       <LoanDocScan
         banks={BANKS}
         euribor={market.euribor_3m || MARKET_FALLBACK.euribor_3m}
@@ -262,7 +262,7 @@ export function LoanAdvisor({
           {spitiPanelShown && (
             // Το σήμα οφέλους μπαίνει ΜΟΝΟ όσο το πρόγραμμα δέχεται αιτήσεις:
             // «50% άτοκο» δίπλα σε κλειστό πρόγραμμα διαβάζεται ως «προλαβαίνεις».
-            <MiniSection title={spitiClosed ? (LN ? LN.spitiMouIi : 'Σπίτι μου ΙΙ') : (LN ? LN.spitiMouIiFor : 'Σπίτι μου ΙΙ, για σένα')} badges={spitiMouOpen(today) ? <span style={{fontSize: 'var(--fs-xs)',padding:'2px 8px',borderRadius: T.radius.chip,background:'var(--accent-dim)',border:'1px solid var(--border-accent)',color:'var(--accent)',fontWeight:600,fontFamily: T.font.sans}}>{LN ? LN.n50InterestFree(fpRate(SPITI_MOU_FUNDING.interestFreeShare * 100)) : '50% άτοκο'}</span> : undefined}>
+            <MiniSection title={spitiClosed ? (LN ? LN.spitiMouIi : 'Σπίτι μου ΙΙ') : (LN ? LN.spitiMouIiFor : 'Σπίτι μου ΙΙ: επιλεξιμότητα')} badges={spitiMouOpen(today) ? <span style={{fontSize: 'var(--fs-xs)',padding:'2px 8px',borderRadius: T.radius.chip,background:'var(--accent-dim)',border:'1px solid var(--border-accent)',color:'var(--accent)',fontWeight:600,fontFamily: T.font.sans}}>{LN ? LN.n50InterestFree(fpRate(SPITI_MOU_FUNDING.interestFreeShare * 100)) : '50% άτοκο'}</span> : undefined}>
               {LN && <p lang="en" style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',fontFamily: T.font.sans,marginBottom:8}}>{LN.programsGreek}</p>}
               {(panel => LN ? <div lang="el">{panel}</div> : panel)(<SpitiMouPanel
                 amount={LA} propertyValue={cs.propertyValue} years={Y} bankRatePct={cs.effectiveRate}
@@ -381,7 +381,7 @@ export function LoanAdvisor({
             const yes = sorted.filter(r=>r.el).length
             return (
             <MiniSection title={LN ? LN.programmeEligibility : 'Επιλεξιμότητα προγραμμάτων'}
-              meta={<span style={{fontSize:12,color:'var(--text-secondary)',fontFamily: T.font.sans,fontWeight:600,whiteSpace:'nowrap' as const}}>{yes>0?(LN ? LN.ofInForceFor(yes, sorted.length) : `${yes} από ${sorted.length} σε ισχύ για σένα`):(LN ? LN.noneRightNow : 'κανένα αυτή τη στιγμή')}</span>}>
+              meta={<span style={{fontSize:12,color:'var(--text-secondary)',fontFamily: T.font.sans,fontWeight:600,whiteSpace:'nowrap' as const}}>{yes>0?(LN ? LN.ofInForceFor(yes, sorted.length) : `${yes} από ${sorted.length} σε ισχύ`):(LN ? LN.noneRightNow : 'κανένα αυτή τη στιγμή')}</span>}>
               <div>
                 {sorted.map((item,i)=>(
                   <FindingRow key={item.id} last={i===sorted.length-1}
@@ -408,7 +408,7 @@ export function LoanAdvisor({
               στον Υπολογιστή δύο οθόνες πιο πάνω. Ο κανόνας του αρχείου είναι
               ότι η κλειστή ενότητα λέει ΤΙ ΥΠΑΡΧΕΙ χωρίς να την ανοίξεις: εδώ
               αυτό είναι το όνομα της τράπεζας και το επιτόκιό της. */}
-          <MiniSection title={LN ? LN.banksForYourScenario : 'Τράπεζες για το σενάριό σου'} meta={<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',whiteSpace:'nowrap' as const}}>{topRec ? `${topRec.bankName} · ${fmtPct(topRec.effectiveRatePct)}` : (LN ? LN.years23(fmtEur(LA), Y) : `${fmtEur(LA)} / ${Y} χρόνια`)}</span>}>
+          <MiniSection title={LN ? LN.banksForYourScenario : 'Τράπεζες για το σενάριο'} meta={<span style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily: T.font.sans,fontVariantNumeric:'tabular-nums',whiteSpace:'nowrap' as const}}>{topRec ? `${topRec.bankName} · ${fmtPct(topRec.effectiveRatePct)}` : (LN ? LN.years23(fmtEur(LA), Y) : `${fmtEur(LA)} / ${Y} χρόνια`)}</span>}>
             {topRec && (
               <div onMouseEnter={()=>setRecHover(true)} onMouseLeave={()=>setRecHover(false)}
                 onTouchStart={()=>setRecHover(true)} onTouchEnd={()=>setRecHover(false)}
@@ -562,7 +562,7 @@ export function LoanAdvisor({
               // γράφεται μία φορά, στην Ανάλυση· και εδώ μόνο όταν δεν το
               // έχει ήδη πει: δηλαδή στα σταθερά, ως υποθετικό.
               {t:(LN ? LN.aSteadyInstalment : 'Σταθερότητα δόσης'), b: cs.rateType==='variable'
-                ? (LN ? LN.yourInstalmentFollowsEuribor : 'Η δόση σου ακολουθεί το Euribor: κάθε αναπροσαρμογή την αλλάζει. Το σταθερό επιτόκιο κλειδώνει το ποσό για όλη τη διάρκεια και το κόστος της προστασίας είναι η διαφορά των δύο επιτοκίων σήμερα.')
+                ? (LN ? LN.yourInstalmentFollowsEuribor : 'Η δόση ακολουθεί το Euribor και αλλάζει σε κάθε αναπροσαρμογή. Το σταθερό κλειδώνει το ποσό για όλη τη διάρκεια· η προστασία κοστίζει όσο η σημερινή διαφορά των δύο επιτοκίων.')
                 : (LN ? LN.yourInstalmentIsLocked(fmtEur(calcMonthly(cs.loanAmount,cs.effectiveRate+2,cs.years)-cs.monthly)) : `Η δόση είναι κλειδωμένη: αύξηση του Euribor δεν την αγγίζει. Αν είχες κυμαινόμενο, δύο μονάδες πάνω θα την ανέβαζαν κατά ${fmtEur(calcMonthly(cs.loanAmount,cs.effectiveRate+2,cs.years)-cs.monthly)} τον μήνα.`)},
             ]
             return (

@@ -354,14 +354,14 @@ export function useAssistantChat({
       clearTimeout(timer);
       readQuota(res);
       const data = await res.json().catch(() => null);
-      if (!res.ok || data?.error) { setMsgs(m => [...m, { role: 'assistant', text: res.status === 429 && typeof data?.error === 'string' ? data.error : 'Δεν μπόρεσα να διαβάσω τη φωτογραφία τώρα. Δοκίμασε ξανά ή πες μου τα στοιχεία.' }]); setBusy(false); return; }
+      if (!res.ok || data?.error) { setMsgs(m => [...m, { role: 'assistant', text: res.status === 429 && typeof data?.error === 'string' ? data.error : 'Δεν μπόρεσα να διαβάσω τη φωτογραφία τώρα. Δοκίμασε ξανά ή γράψε τα στοιχεία.' }]); setBusy(false); return; }
       const txt: string = data?.content?.find((c: { type: string }) => c.type === 'text')?.text || '{}';
       let d: Record<string, string> = {};
       try { d = JSON.parse(txt.replace(/```json?|```/g, '').trim()); } catch { /* ignore */ }
 
       const CATS = ['Έπιπλα', 'Ηλεκτρικές Συσκευές', 'Ηλεκτρονικά', 'Υδραυλικά', 'Θέρμανση & Ψύξη', 'Φωτιστικά', 'Διακόσμηση', 'Λοιπά'];
       const name = (d.name || [d.brand, d.model].filter(Boolean).join(' ') || '').slice(0, 120);
-      if (!name) { setMsgs(m => [...m, { role: 'assistant', text: 'Δεν κατάλαβα καθαρά τι δείχνει η φωτογραφία. Δοκίμασε πιο κοντινή και καθαρή λήψη ή πες μου τι είναι.' }]); setBusy(false); return; }
+      if (!name) { setMsgs(m => [...m, { role: 'assistant', text: 'Δεν κατάλαβα καθαρά τι δείχνει η φωτογραφία. Δοκίμασε πιο κοντινή και καθαρή λήψη ή γράψε τι είναι.' }]); setBusy(false); return; }
       // ΕΝΑΣ ΑΝΑΛΥΤΗΣ ΠΟΣΩΝ. Το μοντέλο γράφει συχνά «449,99» ή «1.299,00» παρά την
       // οδηγία· το παλιό replace(/[^\d.]/) τα έκανε 44.999€ και 1€ στην απογραφή.
       const val = Math.round(parseAmount(String(d.price ?? '')) ?? 0);

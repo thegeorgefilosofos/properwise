@@ -455,7 +455,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
   const actionLabel = (a: Action): string => a.type === 'reach'
     ? (E ? E.reach[a.channel](a.name) : reachLabel(a.channel, a.name))
     : E ? (a.type === 'add-property' ? E.actions.addProperty : a.type === 'scan' ? E.actions.scan : a.type === 'book' ? E.actions.book(fd(a.date)) : a.type === 'client' ? E.actions.client(a.name) : a.type === 'expense' ? E.actions.expense(eur(a.amount)) : a.type === 'checkin' ? E.actions.checkin(a.who) : a.type === 'contact' ? E.actions.contact(a.name) : a.type === 'paid' ? E.actions.paid(a.description) : a.type === 'task' ? E.actions.task : a.type === 'inventory' ? E.actions.inventory(a.name) : a.type === 'commit-doc' ? (a.allowDuplicate ? E.actions.commitAnyway : E.actions.commit(a.label)) : a.type === 'feedback' ? E.actions.feedback : E.actions.go(navLabel(a.tab)))
-      : a.type === 'add-property' ? 'Πρόσθεσε το ακίνητό σου'
+      : a.type === 'add-property' ? 'Προσθήκη ακινήτου'
       : a.type === 'scan' ? 'Σάρωση εγγράφου'
       : a.type === 'book' ? `Κλείσε ραντεβού: ${fd(a.date)}`
       : a.type === 'client' ? `Καταχώρησε: ${a.name}`
@@ -466,7 +466,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
       : a.type === 'task' ? `Νέα εκκρεμότητα`
       : a.type === 'inventory' ? `Κατέγραψε: ${a.name}`
       : a.type === 'commit-doc' ? (a.allowDuplicate ? 'Καταχώρησέ το ούτως ή άλλως' : `Καταχώρησε: ${a.label}`)
-      : a.type === 'feedback' ? 'Γράψε την αξιολόγησή σου'
+      : a.type === 'feedback' ? 'Αξιολόγηση'
       : `Πήγαινε: ${navLabel(a.tab)}`;
 
   // Το κείμενο του σφάλματος, μία φορά: το διαβάζουν το πάνελ και η φωνητική

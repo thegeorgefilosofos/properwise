@@ -144,7 +144,7 @@ export function useAssistantActions({
       const how = a.channel === 'call' ? 'κλήση'
         : a.channel === 'email' ? 'email'
           : a.channel === 'viber' ? 'Viber' : 'WhatsApp';
-      setMsgs(m => [...m, { role: 'assistant', text: a.channel === 'call' ? `Πάτησε για κλήση: «${c.name}».` : `Πάτησε για ${how}: «${c.name}». Το μήνυμα δεν φεύγει μόνο του, ανοίγει η εφαρμογή για να το στείλεις εσύ.`, action: { type: 'reach', name: c.name, channel: a.channel, text: a.text } }]);
+      setMsgs(m => [...m, { role: 'assistant', text: a.channel === 'call' ? `Πάτησε για κλήση: «${c.name}».` : `Πάτησε για ${how}: «${c.name}». Το μήνυμα δεν φεύγει αυτόματα· ανοίγει η εφαρμογή για αποστολή.`, action: { type: 'reach', name: c.name, channel: a.channel, text: a.text } }]);
       return;
     }
     // Λείπει το απαραίτητο στοιχείο για το κανάλι — πρότεινε διαθέσιμη εναλλακτική.
@@ -307,8 +307,8 @@ export function useAssistantActions({
   const makeCheckinLink = async (who: string) => {
     if (!propertyId) return; // χωρίς ακίνητο δεν γράφεται τίποτα (βλ. runAction)
     const c = findClient(who);
-    if (!c) { setMsgs(m => [...m, { role: 'assistant', text: `Δεν βρήκα ξεκάθαρα τον πελάτη «${who}». Πες μου ακριβές όνομα ή τηλέφωνο, ή άνοιξε τους ${navLabel('clients')}.`, action: { type: 'go', tab: 'clients' } }]); return; }
-    if (!(await ensureDpa(supabase))) { setMsgs(m => [...m, { role: 'assistant', text: 'Δεν έφτιαξα τον σύνδεσμο: για στοιχεία τρίτων χρειάζεται πρώτα η αποδοχή της σύμβασης επεξεργασίας. Ζήτα μου ξανά τον σύνδεσμο και πάτησε «Αποδέχομαι».' }]); return; }
+    if (!c) { setMsgs(m => [...m, { role: 'assistant', text: `Δεν βρήκα ξεκάθαρα τον πελάτη «${who}». Χρειάζεται ακριβές όνομα ή τηλέφωνο. Αλλιώς άνοιξε τους ${navLabel('clients')}.`, action: { type: 'go', tab: 'clients' } }]); return; }
+    if (!(await ensureDpa(supabase))) { setMsgs(m => [...m, { role: 'assistant', text: 'Δεν έφτιαξα τον σύνδεσμο: για στοιχεία τρίτων χρειάζεται πρώτα η αποδοχή της σύμβασης επεξεργασίας. Ζήτησε ξανά τον σύνδεσμο και πάτησε «Αποδέχομαι».' }]); return; }
     try {
       // Το ίδιο ζευγάρι σφαλμάτων ήταν κι εδώ, αντιγραμμένο από την καρτέλα
       // Πελατών: διεύθυνση από τον περιηγητή κι κουπόνι που δεν ανανεωνόταν. Ο
@@ -336,7 +336,7 @@ export function useAssistantActions({
     const roleValue = inferRole(role || name);
     // Όνομα και τηλέφωνο συνεργάτη: στοιχεία τρίτου, όπως στο registerClient.
     // Οι Όροι ονομάζουν «τους συνεργάτες σου» και χωρίς αποδοχή δεν αποθηκεύονται.
-    if (!(await ensureDpa(supabase))) { setMsgs(m => [...m, { role: 'assistant', text: 'Δεν την καταχώρησα: για στοιχεία τρίτων χρειάζεται πρώτα η αποδοχή της σύμβασης επεξεργασίας. Ζήτα μου ξανά την καταχώρηση και πάτησε «Αποδέχομαι» στο παράθυρο που θα ανοίξει.' }]); return; }
+    if (!(await ensureDpa(supabase))) { setMsgs(m => [...m, { role: 'assistant', text: 'Δεν την καταχώρησα: για στοιχεία τρίτων χρειάζεται πρώτα η αποδοχή της σύμβασης επεξεργασίας. Ζήτησε ξανά την καταχώρηση και πάτησε «Αποδέχομαι» στο παράθυρο.' }]); return; }
     try {
       const { error } = await contactStore.add(supabase, propertyId, userId, {
         full_name: name.slice(0, 120), role: roleValue,
@@ -412,7 +412,7 @@ export function useAssistantActions({
     const ctype: ClientType = /owner|ιδιοκτ/.test(raw) ? 'owner' : /client|πελατ/.test(raw) ? 'client' : 'lead';
     // Στοιχεία τρίτου (όνομα, τηλέφωνο, ΑΦΜ): πρώτα η σύμβαση επεξεργασίας. Το
     // παράθυρο αποδοχής ανοίγει πάνω από τη συνομιλία (ABOVE_ASSISTANT_Z).
-    if (!(await ensureDpa(supabase))) { setMsgs(m => [...m, { role: 'assistant', text: 'Δεν το καταχώρησα: για στοιχεία τρίτων χρειάζεται πρώτα η αποδοχή της σύμβασης επεξεργασίας. Ζήτα μου ξανά την καταχώρηση και πάτησε «Αποδέχομαι» στο παράθυρο που θα ανοίξει.' }]); return; }
+    if (!(await ensureDpa(supabase))) { setMsgs(m => [...m, { role: 'assistant', text: 'Δεν το καταχώρησα: για στοιχεία τρίτων χρειάζεται πρώτα η αποδοχή της σύμβασης επεξεργασίας. Ζήτησε ξανά την καταχώρηση και πάτησε «Αποδέχομαι» στο παράθυρο.' }]); return; }
     try {
       await must(supabase.from('clients').insert({
         user_id: userId, full_name: a.name, type: ctype,

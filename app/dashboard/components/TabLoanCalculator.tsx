@@ -275,7 +275,7 @@ export default function TabLoanCalculator({propertyId,userId,market,initial,appl
   },[actualRent,PV,areaYield.pct])
   const rentAssumptionText = rentRef.source==='actual'
     ? (LN ? LN.thePropertySActual(fmtEur(rentRef.monthly)) : `Πραγματικό μηνιαίο ενοίκιο του ακινήτου, από τα στοιχεία που έχεις καταχωρήσει: ${fmtEur(rentRef.monthly)}.`)
-    : (LN ? LN.withNoRentEntered(LN.areas[area]?.[0] ?? LN.nationalAverage, fmtPct1(areaYield.pct), MARKET_DATA_ASOF, fmtEur(rentRef.monthly)) : `Χωρίς καταχωρημένο ενοίκιο, χρησιμοποιείται η τεκμηριωμένη μεικτή απόδοση της περιοχής (${areaYield.label}, ${fmtPct1(areaYield.pct)} ετησίως, δεδομένα ${MARKET_DATA_ASOF}): ${fmtEur(rentRef.monthly)} τον μήνα. Συμπλήρωσε το ενοίκιο στο ακίνητο για δικό σου υπολογισμό.`)
+    : (LN ? LN.withNoRentEntered(LN.areas[area]?.[0] ?? LN.nationalAverage, fmtPct1(areaYield.pct), MARKET_DATA_ASOF, fmtEur(rentRef.monthly)) : `Χωρίς καταχωρημένο ενοίκιο, χρησιμοποιείται η τεκμηριωμένη μεικτή απόδοση της περιοχής (${areaYield.label}, ${fmtPct1(areaYield.pct)} ετησίως, δεδομένα ${MARKET_DATA_ASOF}): ${fmtEur(rentRef.monthly)} τον μήνα. Με το ενοίκιο του ακινήτου ο υπολογισμός γίνεται ακριβής.`)
   const renInc   = loanType==='investment'?rentRef.monthly*12:0
   // Ο φόρος από τη ΜΟΝΑΔΙΚΗ πηγή, με τη τεκμαρτή έκπτωση υπό τον όρο του 2026.
   const renTax   = calcRentalTax(taxableRental(renInc, rentsBank))

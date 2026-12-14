@@ -254,7 +254,7 @@ export function DealSection({
         {/* Τα κόστη πώλησης ήταν σταθερά 3% μέσα στην κλήση: αφαιρούνταν από
             το προϊόν της πώλησης και άρα από το IRR, χωρίς να φαίνονται. */}
         <NumberInput label={RO ? RO.sellingCosts : 'Κόστη πώλησης'} value={sellCosts} onChange={setSellCosts} suffix="%" max={15}
-          labelInfo={<TermInfo term={RO ? RO.sellingCosts : 'Κόστη πώλησης'} text={RO ? RO.costsTheSellerBears : 'Κόστη που βαρύνουν τον πωλητή στην έξοδο: μεσιτική αμοιβή, τυπικά περίπου 2% συν ΦΠΑ, νομικός και συμβολαιογραφικός έλεγχος, τεχνικά πιστοποιητικά. Ο φόρος μεταβίβασης 3% βαρύνει τον αγοραστή, γι’ αυτό δεν περιλαμβάνεται εδώ. Προεπιλογή 3%· άλλαξέ το αν γνωρίζεις τα δικά σου κόστη.'} />} />
+          labelInfo={<TermInfo term={RO ? RO.sellingCosts : 'Κόστη πώλησης'} text={RO ? RO.costsTheSellerBears : 'Κόστη που βαρύνουν τον πωλητή στην έξοδο: μεσιτική αμοιβή, τυπικά περίπου 2% συν ΦΠΑ, νομικός και συμβολαιογραφικός έλεγχος, τεχνικά πιστοποιητικά. Ο φόρος μεταβίβασης 3% βαρύνει τον αγοραστή, γι’ αυτό δεν περιλαμβάνεται εδώ. Προεπιλογή 3%· αλλάζει αν τα κόστη είναι γνωστά.'} />} />
       </div>
       {/* Τέσσερις δείκτες με πολύ διαφορετικό μήκος — ποσοστό, ποσό, λόγος
           και πολλαπλασιαστής. Ενα μέγεθος για όλη τη σειρά, από το
@@ -278,7 +278,7 @@ export function DealSection({
         <p style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)', fontFamily: SANS, margin: '0 0 10px' }}>{RO ? RO.theAssumptionsOfThe : 'Οι παραδοχές του υπολογισμού'}</p>
         <div {...fixedCols(3, 14, 'start')}>
           {[
-            [(RO ? RO.propertyAppreciation : 'Ανατίμηση ακινήτου'), fp(nAppr), apprTouched ? (RO ? RO.yourOwnAssumption : 'δική σου υπόθεση') : (RO ? RO.bankOfGreeceIndex(apprRef.fromYear, apprRef.toYear) : `δείκτης ΤτΕ ${apprRef.fromYear} ως ${apprRef.toYear}`)],
+            [(RO ? RO.propertyAppreciation : 'Ανατίμηση ακινήτου'), fp(nAppr), apprTouched ? (RO ? RO.yourOwnAssumption : 'χειροκίνητη υπόθεση') : (RO ? RO.bankOfGreeceIndex(apprRef.fromYear, apprRef.toYear) : `δείκτης ΤτΕ ${apprRef.fromYear} ως ${apprRef.toYear}`)],
             [(RO ? RO.rentGrowth : 'Αύξηση ενοικίου'), fp(parseFloat(rentGrowth) || 0), (RO ? RO.aYear2 : 'τον χρόνο')],
             [(RO ? RO.operatingExpenses : 'Λειτουργικά έξοδα'), fp(opexPctOfRent), (RO ? RO.ofIncome2 : 'των εσόδων')],
             [(RO ? RO.loan : 'Δάνειο'), fp(parseFloat(ltv) || 0), (RO ? RO.ofTheValueAt(fp(parseFloat(loanRate) || 0)) : `της αξίας, με επιτόκιο ${fp(parseFloat(loanRate) || 0)}`)],

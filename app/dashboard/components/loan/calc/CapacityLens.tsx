@@ -113,7 +113,7 @@ export function CapacityLens({
       <Section title={LN ? LN.rentOrBuy : 'Ενοικίαση ή αγορά'} sub={(LN ? LN.totalCostComparedOver(horizon) : `Σύγκριση συνολικού κόστους σε ${horizon} έτη`)}>
         <div style={{marginBottom:6,maxWidth:280}}><NumberInput label={LN ? LN.monthlyRentOfA : 'Μηνιαίο ενοίκιο αντίστοιχου ακινήτου'} value={rentShown} onChange={v=>{setMonthlyRent(v);setRentTouched(true)}} suffix="€"/></div>
         <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginBottom:12,lineHeight:1.55,fontFamily: T.font.sans}}>
-          {rentTouched ? (LN ? LN.yourOwnAssumption : 'Δική σου υπόθεση.') : rentAssumptionText}
+          {rentTouched ? (LN ? LN.yourOwnAssumption : 'Χειροκίνητη υπόθεση.') : rentAssumptionText}
           {rentTouched && <> <LinkBtn onClick={()=>{setMonthlyRent('');setRentTouched(false)}}>{LN ? LN.backToTheDocumented : 'Επαναφορά στο τεκμηριωμένο ('}{fmtEur(rentRef.monthly)})</LinkBtn></>}
         </p>
         {/* Ενα μέγεθος για όλη τη σειρά: το μακρύτερο ποσό δίνει τον ρυθμό.
@@ -135,7 +135,7 @@ export function CapacityLens({
           <span style={{display:'flex',alignItems:'center',gap:6,fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily: T.font.sans}}><span style={{width:14,height:2.4,background:'var(--accent)',display:'inline-block'}}/>{LN ? LN.buyNet : 'Αγορά (καθαρό)'}</span>
           <span style={{display:'flex',alignItems:'center',gap:6,fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily: T.font.sans}}><span style={{width:14,height:2,borderTop:'2px dashed var(--text-tertiary)',display:'inline-block'}}/>{LN ? LN.rent : 'Ενοικίαση'}</span>
         </div>
-        <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginTop:10,lineHeight:1.6,fontFamily: T.font.sans}}>{LN ? LN.netCostOfBuying2 : '«Καθαρό κόστος αγοράς» = κόστος μείον περιουσία (αξία μείον υπόλοιπο δανείου). Από αυτό, '}<strong style={{color:'var(--text-secondary)',fontFamily:T.font.num}}>{fmtEur(rvb.interestAtHorizon)}</strong>{LN ? LN.isInterestThePart : ' είναι τόκοι: το μέρος που πληρώνεις χωρίς να γίνεται περιουσία σου, δηλαδή το αντίστοιχο του ενοικίου. Υποθέτει ήπια ανατίμηση ~2% · αύξηση ενοικίου ~2% τον χρόνο. Ενδεικτικό.'}</p>
+        <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginTop:10,lineHeight:1.6,fontFamily: T.font.sans}}>{LN ? LN.netCostOfBuying2 : '«Καθαρό κόστος αγοράς» = κόστος μείον περιουσία (αξία μείον υπόλοιπο δανείου). Από αυτό, '}<strong style={{color:'var(--text-secondary)',fontFamily:T.font.num}}>{fmtEur(rvb.interestAtHorizon)}</strong>{LN ? LN.isInterestThePart : ' είναι τόκοι: το μέρος που πληρώνεις χωρίς να γίνεται περιουσία, δηλαδή το αντίστοιχο του ενοικίου. Υποθέτει ήπια ανατίμηση ~2% · αύξηση ενοικίου ~2% τον χρόνο. Ενδεικτικό.'}</p>
       </Section>
         )
       })()}

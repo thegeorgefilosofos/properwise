@@ -187,7 +187,7 @@ export function LoanGuide({ advType, openCalcDocs, market, profile, plan = 'free
           <div style={{marginBottom:T.sp.lg}}><ProstasiaEntry plan={plan} userId={userId}/></div>
 
           {/* Μαζεμένες σειρές· η επεξήγηση κρύβεται πίσω από ⓘ (όχι κατεβατό). */}
-          <p style={{...labelStyle,marginBottom:10}}>{LN ? LN.yourRights : 'Τα δικαιώματά σου'}</p>
+          <p style={{...labelStyle,marginBottom:10}}>{LN ? LN.yourRights : 'Δικαιώματα δανειολήπτη'}</p>
           {/* Τέσσερα δικαιώματα, μία σειρά. Το `auto-fit` έβγαζε τρία και ένα
               σε οθόνη με zoom, γιατί το πλήθος στηλών του το ορίζει το
               διαθέσιμο πλάτος και όχι η λίστα. */}

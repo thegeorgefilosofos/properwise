@@ -57,7 +57,7 @@ export function TaxSection({
                     ο ίδιος αριθμός διαβαζόταν ως κόστος του ιδιοκτήτη ακόμη
                     και όταν τον πληρώνει ο επισκέπτης. */}
                 <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', margin: '2px 0 0', fontFamily: SANS, lineHeight: 1.45 }}>
-                  {levyToGuest ? (RO ? RO.youCollectItAnd : 'Το εισπράττεις και το αποδίδεις· δεν βαραίνει τα καθαρά.') : (RO ? RO.youDonTCharge : 'Δεν το χρεώνεις στον επισκέπτη, οπότε μετρά ως δικό σου κόστος.')}
+                  {levyToGuest ? (RO ? RO.youCollectItAnd : 'Το εισπράττεις και το αποδίδεις· δεν βαραίνει τα καθαρά.') : (RO ? RO.youDonTCharge : 'Δεν το χρεώνεις στον επισκέπτη, οπότε μετρά ως κόστος.')}
                 </p>
               </div>
               <div>
