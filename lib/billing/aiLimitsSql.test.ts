@@ -70,7 +70,7 @@ const gift = /v_cr := case when v_cuntil is not null and v_cuntil > v_now then p
 eq('take_ai_unit: το δώρο κρίνεται από comp_plan και comp_until', gift.test(ai), true)
 eq('take_scan_unit: ίδιος όρος δώρου', gift.test(scan), true)
 eq('take_ai_unit: δώρο μόνο από βαθμό 1 και πάνω', /v_comp := not v_pay and v_cr between 1 and/.test(ai), true)
-eq('take_ai_unit: το δώρο εκτός δεξαμενής', /v_pool := not v_pay and not v_comp;/.test(ai), true)
+eq('take_ai_unit: το δώρο εκτός δεξαμενής', /v_pool := not v_pay and not v_comp\b/.test(ai), true)
 eq('take_ai_unit: το δώρο στα όρια του πακέτου του', /if v_comp then\s*\n\s*v_lday := least\(v_lday, \(v_lim->'day'->>v_cr\)::integer\);\s*\n\s*v_lmon := least\(v_lmon, \(v_lim->'month'->>v_cr\)::integer\);/.test(ai), true)
 eq('take_ai_unit: το αίτημα γράφει τη δεξαμενή που χρέωσε', /'ai', v_mon, v_day, v_pool\)/.test(ai), true)
 eq('take_scan_unit: το δώρο δεν χρεώνει δεξαμενή', /v_charge := not v_pay and not v_comp and v_r >= 1;/.test(scan), true)
@@ -84,6 +84,12 @@ for (const [name, f, sig] of [['take_ai_unit', ai, 'uuid, uuid'], ['take_scan_un
   eq(`${name}: καμία εκτέλεση από πελάτη`, sql.includes(`revoke all on function public.${name}(${sig}) from public, anon, authenticated;`), true)
   eq(`${name}: μόνο service_role`, sql.includes(`grant execute on function public.${name}(${sig}) to service_role;`), true)
 }
+// Ο ΔΩΡΕΑΝ ΕΧΕΙ ΤΗ ΝΟΑ ΕΚΤΟΣ ΔΕΞΑΜΕΝΗΣ (απόφαση ιδιοκτήτη 14/12/2026): μόνο ο
+// ανυψωμένος βαθμός χωρίς πληρωμή και χωρίς δώρο χρεώνει την κοινή δεξαμενή,
+// όπως η `v_charge` της σάρωσης.
+eq('δωρεάν: ερωτήσεις στη βάση', arr('month')[0], aiLimitsFor('free').perMonth)
+eq('δωρεάν: ημερήσιο στη βάση', arr('day')[0], aiLimitsFor('free').perDay)
+eq('take_ai_unit: ο δωρεάν εκτός δεξαμενής', /v_pool := not v_pay and not v_comp and v_r >= 1;/.test(ai), true)
 eq('take_ai_unit: δοκιμαστής από τη tester_month', /v_lmon := least\(v_lmon, \(v_lim->>'tester_month'\)/.test(ai), true)
 const pay = /v_pay\s*:=\s*coalesce\(v_plan, 'free'\) in \(([^)]*)\)/
 eq('take_scan_unit: ίδιος ορισμός του «πληρώνει» με την take_ai_unit', pay.exec(scan)?.[1], pay.exec(ai)?.[1])
