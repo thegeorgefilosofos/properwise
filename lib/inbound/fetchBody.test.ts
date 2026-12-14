@@ -1,5 +1,5 @@
 // npx tsx lib/inbound/fetchBody.test.ts
-import { fetchBody, receivingUrl, API_ROOT, KEY_ENV } from './fetchBody';
+import { fetchBody, receivingUrl, API_ROOT, KEY_ENV, SUPPORT_HEADERS_TIMEOUT_MS } from './fetchBody';
 
 let p = 0, f = 0;
 const ok = (c: boolean, m: string) => { if (c) p++; else { f++; console.error('✗', m); } };
@@ -47,6 +47,21 @@ const withHeaders = await fetchBody(ID, KEY, stub({ json: { text: 'x', headers: 
 ok(withHeaders.ok && (withHeaders.body.headers as Record<string, unknown> | null)?.['feedback-id'] === 'a:b', 'οι κεφαλίδες του παρόχου περνούν ως έχουν');
 const noHeaders = await fetchBody(ID, KEY, stub({ json: { text: 'x', headers: 'όχι αντικείμενο' } }).fetcher);
 ok(noHeaders.ok && noHeaders.body.headers === null, 'κεφαλίδες που δεν είναι αντικείμενο ή λίστα γίνονται null');
+
+// ── Ο ΠΑΡΟΧΟΣ ΠΟΥ ΔΕΝ ΑΠΑΝΤΑ ΔΕΝ ΚΡΑΤΑ ΤΟ WEBHOOK ──────────────────────────
+let seenSignal: unknown = null;
+const hang = (async (_url: string, init?: { signal?: AbortSignal }) => {
+  seenSignal = init?.signal;
+  // Χωρίς διακοπή απαντά μετά από 1 δευτερόλεπτο, ώστε η δοκιμή να ΑΠΟΤΥΧΕΙ αντί να σβήσει σιωπηλά.
+  return new Promise((resolve, reject) => {
+    const late = setTimeout(() => resolve({ ok: true, status: 200, json: async () => ({ text: 'αργά' }) }), 1000);
+    init?.signal?.addEventListener('abort', () => { clearTimeout(late); reject(new Error('aborted')); });
+  });
+}) as unknown as typeof fetch;
+const slow = await fetchBody(ID, KEY, hang, 20);
+ok(seenSignal instanceof AbortSignal, 'το αίτημα φεύγει με σήμα διακοπής');
+ok(slow.ok === false && slow.reason.includes('εγκαίρως'), 'πάροχος που δεν απαντά εγκαίρως: αποτυχία, όχι κρέμασμα');
+ok(SUPPORT_HEADERS_TIMEOUT_MS === 3000, 'οι κεφαλίδες της υποστήριξης περιμένουν ως 3 δευτερόλεπτα');
 
 // ── Κενά και κενά που μοιάζουν με κείμενο ──────────────────────────────────
 const empty = await fetchBody(ID, KEY, stub({ json: { text: '   ', html: null } }).fetcher);

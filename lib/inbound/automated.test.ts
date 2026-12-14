@@ -1,5 +1,6 @@
 // npx tsx lib/inbound/automated.test.ts
-import { automatedSignal, supportDisposition, AUTOMATED_KIND } from './automated';
+import { readFileSync } from 'node:fs';
+import { automatedSignal, supportDisposition, STRONG_SIGNALS } from './automated';
 
 let p = 0, f = 0;
 const ok = (c: boolean, m: string) => { if (c) p++; else { f++; console.error('✗', m); } };
@@ -47,16 +48,56 @@ for (const local of ['noreply', 'no-reply', 'donotreply', 'do-not-reply', 'maile
 }
 ok(automatedSignal({ from: 'Εφαρμογή <No-Reply@Example.com>', headers: null }) === 'sender', 'no-reply με όνομα και κεφαλαία');
 
-// ── Η ΑΠΟΦΑΣΗ ΓΙΑ ΤΟ ΤΑΧΥΔΡΟΜΕΙΟ ΥΠΟΣΤΗΡΙΞΗΣ ───────────────────────────────
+// ── ΤΑ ΙΣΧΥΡΑ ΣΗΜΑΤΑ ΚΕΡΔΙΖΟΥΝ ΤΑ ΑΣΘΕΝΗ ────────────────────────────────
+ok(automatedSignal({ from: HUMAN_FROM, headers: { precedence: 'bulk', 'auto-submitted': 'auto-generated' } }) === 'auto-submitted', 'Precedence + Auto-Submitted: λέγεται το ισχυρό');
+ok(automatedSignal({ from: HUMAN_FROM, headers: { 'feedback-id': 'a:b', 'list-id': '<l.example>' } }) === 'list-id', 'Feedback-ID + List-Id: λέγεται το ισχυρό');
+ok(automatedSignal({ from: HUMAN_FROM, headers: { 'x-auto-response-suppress': 'All', 'content-type': 'multipart/report' } }) === 'report', 'X-Auto-Response-Suppress + report: λέγεται το ισχυρό');
+
+// ── Η ΑΠΟΦΑΣΗ: ΤΟ ΕΙΔΟΣ ΔΕΝ ΑΛΛΑΖΕΙ ΠΟΤΕ ─────────────────────────────────
+ok([...STRONG_SIGNALS].sort().join() === 'auto-submitted,list-id,list-unsubscribe,report,sender', 'ισχυρά σήματα: αποστολέας, report, Auto-Submitted, List-Id, List-Unsubscribe');
+
 const human = supportDisposition('support', null);
-ok(human.kind === 'support' && human.forward && human.ack, 'ανθρώπινο μήνυμα: υποστήριξη, προώθηση, επιβεβαίωση');
-const sec = supportDisposition('security', null);
-ok(sec.kind === 'security' && sec.forward && sec.ack, 'το είδος της διεύθυνσης μένει όπως ήρθε');
-const bulk = supportDisposition('support', 'list-unsubscribe');
-ok(AUTOMATED_KIND === 'automated', 'το είδος των αυτόματων λέγεται automated');
-ok(bulk.kind === 'automated', 'μαζικό μήνυμα: είδος automated, όχι support');
-ok(bulk.forward === false, 'μαζικό μήνυμα: καμία προώθηση στον ιδιοκτήτη');
-ok(bulk.ack === false, 'μαζικό μήνυμα: καμία αυτόματη απάντηση');
+ok(human.kind === 'support' && human.forward && human.ack && human.skipReason === null, 'ανθρώπινο μήνυμα: υποστήριξη, προώθηση, επιβεβαίωση');
+
+// support@ με ισχυρό σήμα: γράφεται, δεν προωθείται, δεν απαντιέται.
+for (const sig of ['sender', 'report', 'auto-submitted', 'list-id', 'list-unsubscribe'] as const) {
+  const d = supportDisposition('support', sig);
+  ok(d.kind === 'support', `support@ + ${sig}: το είδος μένει support`);
+  ok(d.forward === false && d.ack === false, `support@ + ${sig}: χωρίς προώθηση και απάντηση`);
+  ok(d.skipReason === `automated:${sig}`, `support@ + ${sig}: ο λόγος γράφεται`);
+}
+
+// support@ με ΜΟΝΟ ασθενές σήμα (π.χ. απάντηση από helpdesk): προωθείται, χωρίς επιβεβαίωση.
+for (const [name, headers] of [
+  ['Feedback-ID', { 'feedback-id': 'ticket:1:helpdesk' }],
+  ['X-Auto-Response-Suppress', { 'x-auto-response-suppress': 'All' }],
+  ['Precedence: bulk', { precedence: 'bulk' }],
+] as const) {
+  const d = supportDisposition('support', automatedSignal({ from: 'Agent <agent@helpdesk.example>', headers }));
+  ok(d.forward === true && d.skipReason === null, `helpdesk με μόνο ${name}: προωθείται`);
+  ok(d.ack === false, `helpdesk με μόνο ${name}: χωρίς αυτόματη επιβεβαίωση`);
+  ok(d.kind === 'support', `helpdesk με μόνο ${name}: το είδος μένει support`);
+}
+
+// privacy@ και security@: ΠΟΤΕ δεν παραλείπονται, ούτε με ισχυρό σήμα.
+for (const kind of ['privacy', 'security'] as const) {
+  for (const sig of ['sender', 'list-unsubscribe', 'report', 'feedback-id'] as const) {
+    const d = supportDisposition(kind, sig);
+    ok(d.kind === kind, `${kind}@ + ${sig}: το είδος μένει ${kind}`);
+    ok(d.forward === true && d.skipReason === null, `${kind}@ + ${sig}: προωθείται πάντα`);
+    ok(d.ack === false, `${kind}@ + ${sig}: χωρίς αυτόματη επιβεβαίωση`);
+  }
+  const clean = supportDisposition(kind, null);
+  ok(clean.forward && clean.ack && clean.kind === kind, `${kind}@ από άνθρωπο: προώθηση και επιβεβαίωση`);
+}
+
+// ── Η ΔΙΑΔΡΟΜΗ: ΠΡΩΤΑ Η ΓΡΑΜΜΗ, ΜΕΤΑ ΟΙ ΚΕΦΑΛΙΔΕΣ ─────────────────────────
+const route = readFileSync('app/api/inbound/route.ts', 'utf8');
+const upsertAt = route.indexOf(".from('support_inbox').upsert(");
+const headersAt = route.indexOf('SUPPORT_HEADERS_TIMEOUT_MS)');
+ok(upsertAt > 0 && headersAt > upsertAt, 'η γραμμή γράφεται πριν ζητηθούν οι κεφαλίδες');
+ok(!/kind:\s*['"]automated['"]/.test(route) && route.includes('kind: disposition.kind'), 'η διαδρομή δεν αλλάζει ποτέ το είδος');
+ok(route.includes('forward_error: disposition.skipReason'), 'ο λόγος της παράλειψης γράφεται στη γραμμή');
 
 console.log(`\ninbound/automated.ts — ${p} passed, ${f} failed`);
 if (f > 0) process.exit(1);

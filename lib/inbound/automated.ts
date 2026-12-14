@@ -12,19 +12,29 @@
 //   multipart/report (RFC 6522, επιστροφές και αναφορές παράδοσης)
 // και στο τοπικό μέρος του αποστολέα (no-reply, mailer-daemon, newsletter …).
 //
-// Το μήνυμα ΔΕΝ πετιέται: γράφεται με είδος `automated`, χωρίς προώθηση και
-// χωρίς αυτόματη απάντηση. Καθαρές συναρτήσεις, χωρίς βάση και δίκτυο.
+// ΙΣΧΥΡΑ ΚΑΙ ΑΣΘΕΝΗ ΣΗΜΑΤΑ. Ισχυρά (αποστολέας, report, Auto-Submitted, List-Id,
+// List-Unsubscribe): στο support@ το μήνυμα γράφεται με `forward_state = skipped`
+// και λόγο στο `forward_error`, χωρίς προώθηση και απάντηση. Ασθενή (Feedback-ID,
+// X-Auto-Response-Suppress, Precedence): τα βάζουν και απαντήσεις από helpdesk,
+// οπότε το μήνυμα προωθείται κανονικά, απλώς χωρίς αυτόματη επιβεβαίωση.
+//
+// ΤΟ ΕΙΔΟΣ ΔΕΝ ΑΛΛΑΖΕΙ ΠΟΤΕ. Από το `kind` κρίνει το trigger support_inbox_owner
+// αν η γραμμή μένει ως ίχνος (privacy/security, `kept_for`). Και το privacy@ και
+// το security@ δεν παραλείπονται ΠΟΤΕ: ένα αίτημα ΓΚΠΔ ή μια αναφορά ευπάθειας από
+// εργαλείο είναι ακόμη αίτημα. Καθαρές συναρτήσεις, χωρίς βάση και δίκτυο.
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { isAutomatedSender } from '@/lib/inbound/support';
-
-/** Το είδος της γραμμής στο support_inbox για αυτόματα και μαζικά μηνύματα. */
-export const AUTOMATED_KIND = 'automated';
 
 /** Ποιο σήμα έκρινε το μήνυμα αυτόματο. Ονομα κεφαλίδας ή κατηγορία, ποτέ τιμή. */
 export type AutomatedSignal =
   | 'sender' | 'list-unsubscribe' | 'list-id' | 'precedence' | 'auto-submitted'
   | 'x-auto-response-suppress' | 'feedback-id' | 'report';
+
+/** Σήματα αρκετά βέβαια ώστε το support@ να μην προωθήσει το μήνυμα. */
+export const STRONG_SIGNALS: ReadonlySet<AutomatedSignal> = new Set<AutomatedSignal>(
+  ['sender', 'list-unsubscribe', 'list-id', 'auto-submitted', 'report'],
+);
 
 type Headers = Map<string, unknown>;
 
@@ -82,30 +92,41 @@ export function automatedSignal(msg: { from: string; headers: unknown }): Automa
   // Ο πάροχος μαζεύει τις List-* σε ένα αντικείμενο `list` ({unsubscribe, id, …}).
   const list = isObj(h.get('list')) ? h.get('list') as Record<string, unknown> : {};
 
+  // Πρώτα τα ισχυρά, ώστε ένα ασθενές να μην κρύβει ένα ισχυρό στο ίδιο μήνυμα.
   if (present(h.get('list-unsubscribe')) || present(list.unsubscribe)) return 'list-unsubscribe';
   if (present(h.get('list-id')) || present(list.id)) return 'list-id';
-  if (/^(bulk|list|junk)$/i.test(text(h.get('precedence')))) return 'precedence';
   const auto = text(h.get('auto-submitted')).split(';')[0].trim().toLowerCase();
   if (auto && auto !== 'no') return 'auto-submitted';
+  if (/^multipart\/report\b/i.test(text(h.get('content-type')))) return 'report';
+  if (/^(bulk|list|junk)$/i.test(text(h.get('precedence')))) return 'precedence';
   if (present(h.get('x-auto-response-suppress'))) return 'x-auto-response-suppress';
   if (present(h.get('feedback-id'))) return 'feedback-id';
-  if (/^multipart\/report\b/i.test(text(h.get('content-type')))) return 'report';
   return null;
 }
 
 /** Τι γίνεται με ένα μήνυμα προς δημόσια διεύθυνσή μας. */
 export interface SupportDisposition {
-  /** Το είδος της γραμμής: το είδος της διεύθυνσης ή `automated`. */
+  /** Το είδος της γραμμής: ΠΑΝΤΑ το είδος της διεύθυνσης. */
   kind: string;
   /** Προώθηση στον ιδιοκτήτη. */
   forward: boolean;
   /** Αυτόματη επιβεβαίωση στον αποστολέα. */
   ack: boolean;
+  /** Για `forward_error` όταν δεν προωθείται: `automated:<σήμα>`. Ποτέ τιμή κεφαλίδας. */
+  skipReason: string | null;
 }
 
-/** Αυτόματο μήνυμα: γράφεται, δεν προωθείται, δεν απαντιέται. Αλλιώς όπως πριν. */
+/** Οι διευθύνσεις που δεν παραλείπονται ποτέ. */
+const NEVER_SKIP = new Set(['privacy', 'security']);
+
+/**
+ * Κάθε σήμα κόβει την αυτόματη επιβεβαίωση. Μόνο ισχυρό σήμα σε διεύθυνση εκτός
+ * privacy/security κόβει και την προώθηση. Το είδος δεν αλλάζει.
+ */
 export function supportDisposition(kind: string, signal: AutomatedSignal | null): SupportDisposition {
-  return signal
-    ? { kind: AUTOMATED_KIND, forward: false, ack: false }
-    : { kind, forward: true, ack: true };
+  if (!signal) return { kind, forward: true, ack: true, skipReason: null };
+  if (STRONG_SIGNALS.has(signal) && !NEVER_SKIP.has(kind)) {
+    return { kind, forward: false, ack: false, skipReason: `automated:${signal}` };
+  }
+  return { kind, forward: true, ack: false, skipReason: null };
 }
