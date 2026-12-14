@@ -23,6 +23,10 @@ import { enToolLabel } from '@/lib/i18n/en/tools';
 import { enGuides } from '@/lib/i18n/en/guides';
 import { LISTED_GUIDES } from './odigos/guides';
 import { HUBS, hubPath, METHOD_PATH, METHOD_LABEL } from './thema/hubs';
+import { SYGKRISI_PATH, SYGKRISI_LABEL } from './sygkrisi-excel-myaade/path';
+
+// Η σύγκριση με το Excel και το myAADE ζει σε δικό της φύλλο (app/sygkrisi-excel-myaade/path.ts).
+export { SYGKRISI_PATH, SYGKRISI_INTERNAL, SYGKRISI_LABEL } from './sygkrisi-excel-myaade/path';
 
 /** Η διαδρομή της σελίδας του χάρτη και της αγγλικής της (lib/i18n/paths.ts). */
 export const XARTIS_PATH = '/xartis';
@@ -67,6 +71,7 @@ const NAMED = {
   '/odigos': ['Όλοι οι οδηγοί', 'All guides'],
   [PROTHESMIES_PATH]: ['Όλες οι προθεσμίες', 'Tax deadlines'],
   '/logistes': ['Για λογιστές', 'For accountants'],
+  [SYGKRISI_PATH]: [SYGKRISI_LABEL, 'Excel, myAADE or PROPERWISE'],
   '/paketa': ['Πακέτα και τιμές', 'Plans and pricing'],
   '/signup': ['Εγγραφή', 'Sign up'],
   '/trust': ['Ποιοι είμαστε', 'About us'],
@@ -127,7 +132,8 @@ function contentGroups(today: string, dateOf: DateOf): MapGroup[] {
     { id: 'logistes', title: 'Για λογιστές', titleEn: 'For accountants', entries: [named('/logistes', dateOf)] },
     {
       id: 'logariasmos', title: 'Λογαριασμός', titleEn: 'Account',
-      entries: [named('/paketa', dateOf), named('/signup', dateOf)],
+      // Η σύγκριση με το Excel και το myAADE πριν από τα πακέτα: η ερώτηση πριν από την τιμή.
+      entries: [named(SYGKRISI_PATH, dateOf), named('/paketa', dateOf), named('/signup', dateOf)],
     },
     {
       id: 'nomika', title: 'Νομικά και εμπιστοσύνη', titleEn: 'Legal and trust',

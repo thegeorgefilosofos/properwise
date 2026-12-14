@@ -23,6 +23,7 @@ import { COMMERCIAL_RENT_CAP_2026 } from '@/lib/documents/rentAdjustment';
 import { TRANSFER_TAX_RATE } from '@/lib/accounting/transfer';
 import { EN_SHARE_CARDS } from './shareEn';
 import { HUBS, hubPath, METHOD_PATH, METHOD_LABEL } from '../thema/hubs';
+import { SYGKRISI_PATH, SYGKRISI_LABEL } from '../sygkrisi-excel-myaade/path';
 
 export type ShareCard = {
   /** Οδηγός, υπολογιστής ή σελίδα που μιλά σε ένα κοινό (π.χ. /logistes). */
@@ -113,6 +114,10 @@ export const SHARE_CARDS: Record<string, ShareCard> = {
   }])),
   'methodologia': { kind: 'page', over: METHOD_LABEL, title: 'Από πού βγαίνει κάθε αριθμός του PROPERWISE',
     chips: ['Μία πηγή για κάθε κανόνα', 'Μητρώο ισχύος', 'Έλεγχος από άνθρωπο'], path: METHOD_PATH },
+  // Η ΣΥΓΚΡΙΣΗ ΜΕ ΤΟ EXCEL ΚΑΙ ΤΟ myAADE (14/12/2026). Κανένα ποσό και κανένα όριο:
+  // η πλατφόρμα κρατά την εικόνα εβδομάδες και τα όρια ζουν στο PLANS.
+  'sygkrisi-excel-myaade': { kind: 'page', over: 'Σύγκριση', title: SYGKRISI_LABEL,
+    chips: ['Έλεγχος του προσυμπληρωμένου Ε2', 'ΕΝΦΙΑ και προθεσμίες', 'Αρχείο για τον λογιστή'], path: SYGKRISI_PATH },
   // ΚΑΙ ΟΙ ΑΓΓΛΙΚΕΣ (app/og/shareEn.ts), με κλειδί «en-…».
   ...EN_SHARE_CARDS,
   ...Object.fromEntries(GUIDES.map(g => [guideSlug(g), {
