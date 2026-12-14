@@ -10,7 +10,8 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { UPSELL } from './upsell.ts'
 import { RELATIONSHIP } from './relationship.ts'
-import { PACKAGE_MAX_PROPERTIES, PACKAGE_NAME, planUpgradedEmail, type PackageId } from '../emailTemplates.ts'
+import { PACKAGE_MAX_PROPERTIES, PACKAGE_NAME, FREE_NOA_QUESTIONS, planUpgradedEmail, planDowngradedEmail, type PackageId } from '../emailTemplates.ts'
+import { FREE_QUESTIONS_PER_MONTH } from '../../../../lib/billing/plans.ts'
 import { FEATURE_MIN_PLAN } from '../../../../lib/billing/entitlements.ts'
 
 let passed = 0, failed = 0
@@ -32,6 +33,14 @@ function visible(html: string): string {
   return out.split(/\s+/).filter(Boolean).join(' ')
 }
 const text = (r: unknown) => visible((r as { html: string }).html)
+
+// 0. Το αντίγραφο των ερωτήσεων του δωρεάν (απόφαση ιδιοκτήτη 14/12/2026).
+ok('FREE_NOA_QUESTIONS = FREE_QUESTIONS_PER_MONTH', FREE_NOA_QUESTIONS === FREE_QUESTIONS_PER_MONTH, FREE_NOA_QUESTIONS)
+{
+  const down = text(planDowngradedEmail({ name: 'Μαρία', plan: 'free' } as never))
+  ok('υποβάθμιση στον δωρεάν: δεν λέει ότι η Νόα δεν περιλαμβάνεται', !/Νόα δεν περιλαμβάνεται|χωρίς (τη )?Νόα/.test(down), down)
+  ok('υποβάθμιση στον δωρεάν: λέει τις ερωτήσεις του', down.includes(`${FREE_QUESTIONS_PER_MONTH} ερωτήσεις τον μήνα`), down)
+}
 
 // 1. Ενοικιαστής
 ok('κανένα κείμενο tenant_welcome', !('tenant_welcome' in RELATIONSHIP))

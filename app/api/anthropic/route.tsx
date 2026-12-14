@@ -261,8 +261,9 @@ export async function POST(req: NextRequest) {
     if (u.allowed === true && typeof u.month === 'number' && typeof u.month_limit === 'number') {
       quota = { month: u.month, monthLimit: u.month_limit, day: u.day ?? 0, dayLimit: u.day_limit ?? 0 };
     }
-    // ΤΟ ΠΑΚΕΤΟ ΧΩΡΙΣ ΝΟΑ. Ο δωρεάν «Ιδιοκτήτης» δεν έχει ερωτήσεις· η βάση
-    // αρνείται πριν γράψει οτιδήποτε και εδώ λέμε πού υπάρχει.
+    // ΤΟ ΠΑΚΕΤΟ ΧΩΡΙΣ ΝΟΑ. Από 14.12.2026 κανένα πακέτο δεν έχει μηδέν (ο δωρεάν
+    // «Ιδιοκτήτης» έχει FREE_QUESTIONS_PER_MONTH, 20261214110000). Αν μπει ποτέ
+    // πακέτο με μηδέν, η βάση αρνείται πριν γράψει οτιδήποτε και εδώ λέμε πού υπάρχει.
     if (u.allowed !== true && u.reason === 'plan') {
       return NextResponse.json(
         { error: assistantLockedMessage(billingWords().live), reason: 'plan', plan: 'free' },

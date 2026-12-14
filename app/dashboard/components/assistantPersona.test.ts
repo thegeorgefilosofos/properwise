@@ -734,7 +734,9 @@ ok('κενό → undefined', normalizeBookTime('') === undefined);
   // 10/11/2026: «χωρίς συνδρομή» αντί για «δωρεάν», όπως η οθόνη των πακέτων
   // (PlanMatrix «χωρίς συνδρομή»): κανόνας ιδιοκτήτη, κανένα «δωρεάν» δίπλα σε τιμές.
   ok('gating: το πακέτο χωρίς συνδρομή με το όνομά του', !/«Δωρεάν»/.test(p) && p.includes(`«${PLANS.free.name}» χωρίς συνδρομή (${PLANS.free.maxProperties} ακίνητο`)
-    && /ΔΕΝ διαγράφεται/.test(p) && p.includes('ΧΩΡΙΣ εμένα'));
+    && /ΔΕΝ διαγράφεται/.test(p) && !p.includes('ΧΩΡΙΣ εμένα'));
+  // ΑΠΟ 14.12.2026 ΜΕ ΤΗ ΝΟΑ (απόφαση ιδιοκτήτη): οι ερωτήσεις του δωρεάν από το aiLimits.
+  ok('gating: το πακέτο χωρίς συνδρομή λέει τις ερωτήσεις του', p.includes(`${aiLimitsFor('free').perMonth} ερωτήσεις σε εμένα τον μήνα`));
   // Οι τιμές/όρια διαβάζονται από τα PLANS: το τεστ πιάνει απόκλιση prompt↔τιμολόγησης.
   ok('gating: owner price from PLANS', p.includes(`${PLANS.owner.priceMonthly.toFixed(2).replace('.', ',')}€/μήνα`));
   ok('gating: owner limit from PLANS', p.includes(`έως ${PLANS.owner.propertyCap} ακίνητα`));

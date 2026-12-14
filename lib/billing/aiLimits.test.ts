@@ -18,6 +18,8 @@ import {
   hasAssistant, assistantLockedMessage,
   TRIAL_SCANS_PER_MONTH, scanPoolExhaustedMessage, USD_PER_EUR, DECIDED_MONTHLY_QUESTIONS,
 } from './aiLimits'
+import * as plansModule from './plans'
+const { FREE_QUESTIONS_PER_MONTH } = plansModule as unknown as { FREE_QUESTIONS_PER_MONTH?: number }
 import * as limits from './aiLimits'
 import { REQUESTS_PER_DAY } from './requestLimits'
 // Νέα ονόματα (10.12.2026)· με `*` ώστε ο παλιός κώδικας να αποτυγχάνει στον
@@ -175,29 +177,45 @@ const FREE_USERS_TARGET = 10
 // ── Κάθε πλάνο έχει όρια και άγνωστο πλάνο πέφτει στο δωρεάν ─────────────
 {
   for (const id of PLAN_ORDER.filter(p => p !== 'free')) ok(`υπάρχουν όρια για «${id}»`, aiLimitsFor(id).perDay > 0)
-  // Ο ΔΩΡΕΑΝ «ΙΔΙΟΚΤΗΤΗΣ» ΔΕΝ ΕΧΕΙ ΤΗ ΝΟΑ (25.09.2026): μηδέν και την ημέρα, όχι
-  // το δάπεδο των πέντε, που θα έδινε ερωτήσεις που ο μήνας δεν έχει.
-  ok('ο δωρεάν «Ιδιοκτήτης» δεν έχει ερωτήσεις', aiLimitsFor('free').perMonth === 0 && aiLimitsFor('free').perDay === 0)
-  ok('και η εφαρμογή το ξέρει', !hasAssistant('free') && hasAssistant('solo'))
+  // Ο ΔΩΡΕΑΝ «ΙΔΙΟΚΤΗΤΗΣ» ΕΧΕΙ ΤΗ ΝΟΑ, ΠΕΝΤΕ ΕΡΩΤΗΣΕΙΣ ΤΟΝ ΜΗΝΑ (απόφαση
+  // ιδιοκτήτη 14/12/2026· από 25/09/2026 ήταν μηδέν). Το ημερήσιο είναι όσο το
+  // μηνιαίο: το δάπεδο των πέντε του `dailyFrom` δεν δίνει περισσότερα.
+  ok('ο δωρεάν «Ιδιοκτήτης» έχει 5 ερωτήσεις τον μήνα', aiLimitsFor('free').perMonth === 5 && aiLimitsFor('free').perDay === 5)
+  ok('ο αριθμός είναι η σταθερά του plans.ts', aiLimitsFor('free').perMonth === FREE_QUESTIONS_PER_MONTH)
+  ok('και η εφαρμογή το ξέρει: κανένα πακέτο χωρίς Νόα', PLAN_ORDER.every(p => hasAssistant(p)))
+  ok('το μήνυμα κλειδώματος δεν λέει ότι ο δωρεάν δεν έχει Νόα',
+    !assistantLockedMessage(true).includes(`«${PLANS.free.name}»`) && !assistantLockedMessage(false).includes(`«${PLANS.free.name}»`))
   ok('το μήνυμα λέει πού υπάρχει ο βοηθός', assistantLockedMessage(true).includes(`«${PLANS.owner.name}»`)
     && assistantLockedMessage(true).includes(`${aiLimitsFor('owner').perMonth} ερωτήσεις`))
+  // Η ΔΕΞΑΜΕΝΗ ΔΕΝ ΣΠΑΕΙ: οι πέντε του δωρεάν δεν αντλούν από αυτήν, όπως και οι
+  // πέντε σαρώσεις του. Αλλιώς κάθε λογαριασμός χωρίς συνδρομή θα έτρωγε θέση
+  // από τους εκατό δοκιμαστές του μήνα.
+  ok('ο δωρεάν λογαριασμός εκτός κοινής δεξαμενής', !drawsFromPool(false, null, 'free'))
+  ok('η δοκιμή μένει στη δεξαμενή', drawsFromPool(false, null, 'owner'))
   // Η ΣΑΡΩΣΗ ΜΕΤΡΑΕΙ ΧΩΡΙΣΤΑ ΚΑΙ ΕΧΕΙ ΜΗΝΙΑΙΟ ΤΑΒΑΝΙ ΣΕ ΚΑΘΕ ΠΑΚΕΤΟ (10.12.2026).
   // Ως τώρα [5, null, null, null, null]: στα πληρωμένα χωρίς κανένα μηνιαίο
   // όριο, δηλαδή ένας λογαριασμός των 4,99€ μπορούσε να στείλει απεριόριστες
   // εικόνες στο μοντέλο. Το ταβάνι βγαίνει από την τιμή (SCAN_SHARE,
-  // COST_PER_SCAN_USD). Οι αριθμοί εδώ υπολογισμένοι με το χέρι:
-  //   solo   4,99 × 1,05 / 0,04 = 130,99 → 150 περνά το 5%, άρα 100
-  //   owner  4,99 × 1,05 / 0,04 = 130,99 → 100 (βάση 4,99€ από την A4)
-  //   agency 29,90 × 1,05 / 0,04 = 784,88 → 800 (≤ 824,1)
-  //   office 79,90 × 1,05 / 0,04 = 2097,4 → 2100 (≤ 2202,2)
-  ok('σαρώσεις: 5 στο δωρεάν, 100, 100, 800, 2100 στα πληρωμένα',
-    JSON.stringify(scanLimitsByRank()) === JSON.stringify([5, 100, 100, 800, 2100]))
+  // COST_PER_SCAN_USD).
+  //
+  // ΑΠΟΦΑΣΗ ΙΔΙΟΚΤΗΤΗ 14/12/2026: ο κανόνας του 20% και στις σαρώσεις. Με
+  // SCAN_SHARE = 1 το χειρότερο σχήμα μπορούσε να φάει ΟΛΗ τη συνδρομή. Οι
+  // αριθμοί υπολογισμένοι με το χέρι (0,2 × τιμή × 1,05 / 0,04):
+  //   solo   4,99 → 26,19 → 30 περνά το 5%, άρα 20 → δάπεδο της δοκιμής 30
+  //   owner  4,99 → 26,19 → το ίδιο, 30
+  //   agency 29,90 → 156,98 → 150 (≤ 164,8)
+  //   office 79,90 → 419,48 → 400 (≤ 440,4)
+  ok('ο ίδιος κανόνας 20% με τις ερωτήσεις', SCAN_SHARE === AI_SHARE)
+  ok('σαρώσεις: 5 στο δωρεάν, 30, 30, 150, 400 στα πληρωμένα',
+    JSON.stringify(scanLimitsByRank()) === JSON.stringify([5, 30, 30, 150, 400]))
   for (const id of PLAN_ORDER.filter(p => p !== 'free')) {
     const cap = SCAN_LIMITS[id]
     ok(`«${id}»: η σάρωση έχει μηνιαίο ταβάνι`, Number.isInteger(cap) && cap > 0)
     ok(`«${id}»: το ταβάνι δεν είναι κάτω από της δοκιμής`, cap >= TRIAL_SCANS_PER_MONTH)
-    ok(`«${id}»: στο χειρότερο σχήμα, οι σαρώσεις δεν κοστίζουν πάνω από τη συνδρομή (+5% στρογγύλευση)`,
-      cap * COST_PER_SCAN_USD <= PLANS[id].priceMonthly * SCAN_SHARE * USD_PER_EUR * 1.05)
+    // Η ΜΟΝΗ ΕΞΑΙΡΕΣΗ ΕΙΝΑΙ ΤΟ ΔΑΠΕΔΟ ΤΗΣ ΔΟΚΙΜΗΣ (απόφαση 14/12/2026): ο
+    // συνδρομητής δεν παίρνει λιγότερες σαρώσεις από όποιον δοκιμάζει.
+    ok(`«${id}»: στο χειρότερο σχήμα, οι σαρώσεις δεν κοστίζουν πάνω από το μερίδιό τους (+5% στρογγύλευση) ή είναι το δάπεδο της δοκιμής`,
+      cap === TRIAL_SCANS_PER_MONTH || cap * COST_PER_SCAN_USD <= PLANS[id].priceMonthly * SCAN_SHARE * USD_PER_EUR * 1.05)
   }
   // ΤΟ ΗΜΕΡΗΣΙΟ ΦΡΑΓΜΑ ΡΥΘΜΟΥ ΑΝΑ ΠΑΚΕΤΟ (απόφαση ιδιοκτήτη 10.12.2026).
   const rpd = REQUESTS_PER_DAY
@@ -282,6 +300,10 @@ const FREE_USERS_TARGET = 10
      /την 1η/.test(remainingLine({ month: 23, monthLimit: 23, day: 1, dayLimit: 8 })))
   ok('ευγενικός πληθυντικός στην εξάντληση',
      /^Εξαντλήσατε/.test(remainingLine({ month: 3, monthLimit: 23, day: 8, dayLimit: 8 }, true)))
+  // ΟΤΑΝ ΤΟ ΗΜΕΡΗΣΙΟ ΕΙΝΑΙ ΟΣΟ ΤΟ ΜΗΝΙΑΙΟ (ο δωρεάν: 5 και 5), δεσμεύει ο μήνας:
+  // «σήμερα» θα υπονοούσε ότι τα μεσάνυχτα φέρνουν άλλες πέντε.
+  ok('ίσα όρια → η γραμμή του μήνα',
+     /αυτόν τον μήνα/.test(remainingLine({ month: 1, monthLimit: 5, day: 1, dayLimit: 5 })))
   ok('χωρίς μετρητές → καμία γραμμή', remainingLine(null) === '' && remainingLine({ month: 0, monthLimit: 0, day: 0, dayLimit: 0 }) === '')
 
   // ΣΕ ΚΑΘΕ ΠΑΚΕΤΟ, ΣΕ ΚΑΘΕ ΣΤΙΓΜΗ: το νούμερο που διαβάζει ο χρήστης δεν
@@ -389,7 +411,7 @@ const FREE_USERS_TARGET = 10
     const g = effectiveAiLimits(id, false, false, id)
     ok(`${id}: το δώρο ίσο με τον πληρώνοντα του ίδιου πακέτου`,
        g.perMonth === effectiveAiLimits(id, true).perMonth && g.perDay === effectiveAiLimits(id, true).perDay)
-    ok(`${id}: το δώρο εκτός κοινής δεξαμενής`, !drawsFromPool(false, id))
+    ok(`${id}: το δώρο εκτός κοινής δεξαμενής`, !drawsFromPool(false, id, 'owner'))
   }
   // Το δώρο δεν δανείζεται ψηλότερο βαθμό που έχει ο λογαριασμός για άλλον λόγο.
   const small = effectiveAiLimits('agency', false, false, 'solo')
@@ -398,10 +420,10 @@ const FREE_USERS_TARGET = 10
   // «free» ή άγνωστο ως δώρο δεν είναι δώρο: η δοκιμή μένει ως ήταν.
   for (const c of ['free', 'xyz', null] as const) {
     const t = effectiveAiLimits('owner', false, false, c)
-    ok(`δώρο ${c}: η δοκιμή μένει στο δοκιμαστικό πακέτο`, t.perMonth === TRIAL_LIMITS.perMonth && drawsFromPool(false, c))
+    ok(`δώρο ${c}: η δοκιμή μένει στο δοκιμαστικό πακέτο`, t.perMonth === TRIAL_LIMITS.perMonth && drawsFromPool(false, c, 'owner'))
   }
-  ok('η δοκιμή χωρίς δώρο χρεώνεται στη δεξαμενή', drawsFromPool(false))
-  ok('ο πληρώνων όχι', !drawsFromPool(true) && !drawsFromPool(true, 'agency'))
+  ok('η δοκιμή χωρίς δώρο χρεώνεται στη δεξαμενή', drawsFromPool(false, null, 'owner'))
+  ok('ο πληρώνων όχι', !drawsFromPool(true, null, 'owner') && !drawsFromPool(true, 'agency', 'agency'))
   // Ο δοκιμαστής κόβεται τελευταίος, με ή χωρίς δώρο.
   const t = effectiveAiLimits('office', false, true, 'office')
   ok('ο δοκιμαστής με δώρο κόβεται ακόμη στο δικό του ταβάνι',
