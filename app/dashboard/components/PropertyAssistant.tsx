@@ -465,7 +465,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
       : a.type === 'paid' ? `Σήμανση πληρωμένο: ${a.description}`
       : a.type === 'task' ? `Νέα εκκρεμότητα`
       : a.type === 'inventory' ? `Κατέγραψε: ${a.name}`
-      : a.type === 'commit-doc' ? (a.allowDuplicate ? 'Καταχώρησέ το ούτως ή άλλως' : `Καταχώρησε: ${a.label}`)
+      : a.type === 'commit-doc' ? (a.allowDuplicate ? 'Καταχώρηση ούτως ή άλλως' : `Καταχώρησε: ${a.label}`)
       : a.type === 'feedback' ? 'Αξιολόγηση'
       : `Πήγαινε: ${navLabel(a.tab)}`;
 
