@@ -133,14 +133,32 @@ function hyphenateTextIn(el: HTMLElement) {
   });
 }
 
+/**
+ * Η ΘΕΣΗ ΤΗΣ ΠΑΡΑΓΡΑΦΟΥ ΣΕ ΣΕΙΡΑ FLEX (X-1, 14/12/2026). Το μέτρο των 72ch
+ * (globals.css) μίκραινε και την παράγραφο που είναι στοιχείο σειράς flex: η
+ * σημείωση με βάση 100% ανέβαινε δίπλα στον τίτλο. Η βάση διαβάζεται εδώ, από
+ * το υπολογισμένο στυλ, ώστε να μην εξαρτάται από το πώς γράφτηκε (κλάση,
+ * `flexBasis`, `flex: 1 1 100%`, με ή χωρίς κενό στο στυλ του διακομιστή).
+ * "full": πιάνει όλη τη σειρά· "item": στοιχείο σειράς δίπλα σε άλλα.
+ */
+export function flexRole(display: string | undefined, flexBasis: string): 'full' | 'item' | null {
+  if (!display || !/flex/.test(display)) return null;
+  return flexBasis === '100%' ? 'full' : 'item';
+}
+
 function visit(el: HTMLElement) {
   if (!el.getClientRects().length) return;
   if (isProse(el)) {
     hyphenateTextIn(el);
     if (el.dataset.ts !== 'j') el.dataset.ts = 'j';
+    const parent = el.parentElement;
+    const role = flexRole(parent ? getComputedStyle(parent).display : undefined, getComputedStyle(el).flexBasis);
+    if (role) { if (el.dataset.tsRow !== role) el.dataset.tsRow = role; }
+    else if (el.dataset.tsRow) delete el.dataset.tsRow;
   } else if (el.dataset.ts === 'j') {
     // Άλλαξε το πλάτος και το κουτί δεν είναι πια παράγραφος: ξεστοιχίζεται.
     delete el.dataset.ts;
+    delete el.dataset.tsRow;
   }
 }
 
