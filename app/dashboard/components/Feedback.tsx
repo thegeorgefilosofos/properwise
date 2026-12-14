@@ -160,7 +160,7 @@ export default function Feedback({ target = 'general', onDone, embedded }: {
             <div style={{ fontSize: 'var(--fs-base)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.55, marginTop: 6 }}>
               {done
                 ? (AC ? AC.weKeptItAnd(dayPhrase) : `Το κρατήσαμε και το κοιτάζει η ομάδα. Έχεις κι άλλη ιδέα; Πες μας την ξανά ${dayPhrase}.`)
-                : (AC ? AC.weAlreadyHaveYour(dayPhrase) : `Έχουμε ήδη το μήνυμα αυτόν τον μήνα και το επεξεργαζόμαστε. Νέα γνώμη μπαίνει ξανά ${dayPhrase}.`)}
+                : (AC ? AC.weAlreadyHaveYour(dayPhrase) : `Έχουμε ήδη το μήνυμα αυτόν τον μήνα και το επεξεργαζόμαστε. Νέα γνώμη μπορεί να σταλεί ${dayPhrase}.`)}
             </div>
             {pooled && (
               <div lang={AC && !FW ? 'el' : undefined} style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55, marginTop: 8 }}>
@@ -281,7 +281,7 @@ export default function Feedback({ target = 'general', onDone, embedded }: {
             {busy ? (AC ? AC.sending : 'Αποστολή…') : (AC ? AC.send : 'Αποστολή')}
           </Btn>
           {embedded && onDone && <Btn variant="ghost" onClick={onDone}>{AC ? AC.anotherTime : 'Άλλη φορά'}</Btn>}
-          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>{AC ? AC.withYourNameOnce : 'Με το όνομα, μία φορά τον μήνα.'}</span>
+          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>{AC ? AC.withYourNameOnce : 'Επώνυμα, μία φορά τον μήνα.'}</span>
         </div>
       </div>
     </div>

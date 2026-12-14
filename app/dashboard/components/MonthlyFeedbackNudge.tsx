@@ -70,7 +70,7 @@ export default function MonthlyFeedbackNudge() {
       <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-primary)', paddingRight: 40 }}>Γνώμη για την εφαρμογή</div>
       <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: '-.015em', color: 'var(--text-primary)', marginTop: 4, paddingRight: 40, textWrap: 'balance' as const }}>Μια κουβέντα, μία φορά τον μήνα</div>
       <p style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', lineHeight: 1.55, margin: '7px 0 0' }}>
-        Κάθε γνώμη για το PROPERWISE μπαίνει στην κλήρωση για <b style={{ color: 'var(--text-primary)', fontWeight: 600 }}>έναν χρόνο συνδρομής «{PLANS.agency.name}»</b>. Ένα λεπτό φτάνει.
+        Κάθε γνώμη για το PROPERWISE συμμετέχει στην κλήρωση για <b style={{ color: 'var(--text-primary)', fontWeight: 600 }}>έναν χρόνο συνδρομής «{PLANS.agency.name}»</b>. Ένα λεπτό φτάνει.
       </p>
 
       {/* ══ ΜΙΑ ΠΡΑΞΗ ΜΠΡΟΣΤΑ, ΜΙΑ ΠΙΣΩ ΚΑΙ ΟΙ ΟΡΟΙ ΔΕΝ ΕΙΝΑΙ ΠΡΑΞΗ ══════════

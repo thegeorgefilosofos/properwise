@@ -447,7 +447,7 @@ export default function SecuritySettings() {
         {mfaState === 'off' && !mfaUnavailable && (
           <div>
             <div style={{ ...TT.bodySm, marginBottom: 10 }}>{AC ? AC.evenIfYourPassword : 'Ακόμη κι αν διαρρεύσει ο κωδικός, κανείς δεν συνδέεται χωρίς τον προσωρινό κωδικό από τη δική σου εφαρμογή.'}</div>
-            <div style={{ ...TT.bodySm, color: 'var(--text-tertiary)', marginBottom: 12 }}>{AC ? AC.itAppliesOnlyTo : 'Αφορά μόνο τον λογαριασμό· κάθε μέλος ομάδας έχει δικό του λογαριασμό και δική του επαλήθευση, οπότε η ενεργοποίηση εδώ δεν επηρεάζει την πρόσβαση των υπολοίπων.'}</div>
+            <div style={{ ...TT.bodySm, color: 'var(--text-tertiary)', marginBottom: 12 }}>{AC ? AC.itAppliesOnlyTo : 'Αφορά μόνο αυτόν τον λογαριασμό· κάθε μέλος ομάδας έχει δικό του λογαριασμό και δική του επαλήθευση, οπότε η ενεργοποίηση εδώ δεν επηρεάζει την πρόσβαση των υπολοίπων.'}</div>
             <Btn variant="primary" onClick={startEnroll} disabled={mfaBusy}>
               {mfaBusy ? (AC ? AC.turningOn : 'Ενεργοποίηση…') : (AC ? AC.turnOn : 'Ενεργοποίηση')}
             </Btn>

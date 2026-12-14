@@ -69,7 +69,7 @@ export default function AccountantInvites({ userId, canShare }: { userId: string
   return (
     <div style={{ margin: '16px 0 0', paddingTop: 14, borderTop: '1px solid var(--border-subtle)' }}>
       <p style={{ fontWeight: 600, fontSize: 'var(--fs-base)', lineHeight: 1.3, color: 'var(--text-tertiary)', margin: 0, fontFamily: T.font.sans }}>
-        {I ? I.heading(invites.length) : invites.length === 1 ? 'Αίτημα πρόσβασης στον φάκελό σου' : `${invites.length} αιτήματα πρόσβασης στον φάκελο`}
+        {I ? I.heading(invites.length) : invites.length === 1 ? 'Αίτημα πρόσβασης στον φάκελο' : `${invites.length} αιτήματα πρόσβασης στον φάκελο`}
       </p>
       <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', margin: '6px 0 0', fontFamily: T.font.sans, lineHeight: 1.5 }}>
         {I ? I.only : 'Δέξου μόνο αν γνωρίζεις τον αποστολέα. Η διεύθυνση είναι του λογαριασμού που ρωτά· το όνομα το έγραψε ο ίδιος.'}

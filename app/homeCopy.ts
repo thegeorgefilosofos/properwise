@@ -207,7 +207,7 @@ const EN: HomeCopy = {
   steps: {
     over: 'In three steps', title: 'How it works', id: HOW_ID.en,
     items: [
-      { t: 'Add the properties', d: 'A few details for each one. With the E9 from myAADE they all go in at once, with no typing.' },
+      { t: 'Add your properties', d: 'A few details for each one. With the E9 from myAADE they all go in at once, with no typing.' },
       { t: 'Calculate ENFIA', d: 'Per property, using the coefficients set by law. Every deadline goes into the calendar.' },
       { t: 'Get an alert before every deadline', d: 'The alert arrives by email. The accountant’s file is shared through one link.' },
     ],

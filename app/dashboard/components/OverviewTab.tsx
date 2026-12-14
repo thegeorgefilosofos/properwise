@@ -799,7 +799,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   });
   const FN = EO?.forecast.notes;
   const forecastNotes = [
-    ...(ownershipPctOf(prop) < 100 ? [FN ? FN.coOwned : 'Το ακίνητο είναι συνιδιόκτητο: ενοίκια, δόσεις, λογαριασμοί και εκτίμηση φόρου ενοικίων για όλο το ακίνητο. Ο ΕΝΦΙΑ και το σαρωμένο εκκαθαριστικό φόρου αφορούν μόνο το ποσοστό ιδιοκτησίας.'] : []),
+    ...(ownershipPctOf(prop) < 100 ? [FN ? FN.coOwned : 'Το ακίνητο είναι συνιδιόκτητο: ενοίκια, δόσεις, λογαριασμοί και εκτίμηση φόρου ενοικίων για όλο το ακίνητο. Ο ΕΝΦΙΑ και το σαρωμένο εκκαθαριστικό φόρου αντιστοιχούν μόνο στο ποσοστό συνιδιοκτησίας.'] : []),
     ...(isShortTerm(prop) ? [forecast.basis === 'outflows'
       ? (FN ? FN.shortTermNoHistory : FORECAST_SHORT_NOTE_EL.noHistory)
       : (FN ? FN.shortTerm : FORECAST_SHORT_NOTE_EL.history)] : []),
@@ -1077,18 +1077,20 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           {heroIsNet && !rentMissing && !moneyGap && !enfiaMissing && (() => {
             const L = EO ? EO.hero.parts : NET_PARTS_LABELS;
             // Ο ίδιος όρος με τον υπολογισμό: σε χαρτοφυλάκιο είναι το μερίδιο του ακινήτου.
-            const taxLabel = portfolioTax.count > 1 ? L.taxShare : L.tax;
+            const taxLabel = portfolioTax.count > 1 ? L.taxShareShort : L.tax;
+            // Η πλήρης ετικέτα στο `title`: η κεφαλίδα δείχνει τη σύντομη, σε μία γραμμή.
+            const fullOf: Record<string, string> = { [L.feesShort]: L.fees, [L.taxShareShort]: L.taxShare };
             const f = EO ? EO.f.fe : fmtEur;
             const signed = (v: number) => v > 0 ? `\u2212${f(v)}` : f(0);
             const rows: [string, string][] = [
               [L.income, f(netParts.income)],
               [L.expenses, signed(netParts.expenses)],
-              ...(netParts.fees > 0 ? [[L.fees, signed(netParts.fees)] as [string, string]] : []),
+              ...(netParts.fees > 0 ? [[L.feesShort, signed(netParts.fees)] as [string, string]] : []),
               [taxLabel, signed(netParts.tax)],
             ];
             return (
               <dl className="ov-net-parts">
-                {rows.map(([l, v]) => <Fragment key={l}><dt>{l}</dt><dd>{v}</dd></Fragment>)}
+                {rows.map(([l, v]) => <Fragment key={l}><dt title={fullOf[l]}>{l}</dt><dd>{v}</dd></Fragment>)}
                 <dt className="ov-net-total">{L.net}</dt><dd className="ov-net-total">{f(netYear)}</dd>
               </dl>
             );
@@ -1432,7 +1434,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
               // δίνεται ανεξάρτητα από τον τρόπο, οπότε ο φόρος κρατά το 95% και
               // το κείμενο δεν μιλά για απώλεια που δεν συμβαίνει ακόμη.
               : (!bankReceiptMatters(year) || rentViaBank)
-                ? `Προοδευτική κλίμακα ενοικίων ${year} με την τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)}. Έχεις ένα ακίνητο με εισόδημα, οπότε ο φόρος του είναι όλος ο φόρος.`
+                ? `Προοδευτική κλίμακα ενοικίων ${year} με την τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)}. Έχεις ένα ακίνητο με εισόδημα, οπότε ο φόρος του είναι όλος ο φόρος ενοικίων.`
                 : `Προοδευτική κλίμακα ενοικίων ${year} χωρίς την τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)}: το ενοίκιο εισπράττεται με μετρητά και από ${grDateOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT)} η έκπτωση προϋποθέτει τραπεζική είσπραξη (ν. 5222/2025). Ο φόρος υπολογίζεται στο 100% του ενοικίου.`) },
           // ΧΩΡΙΣ ΧΡΩΜΑΤΙΚΗ ΕΤΥΜΗΓΟΡΙΑ. Το πρόσημο το λέει ήδη το ίδιο το ποσό·
           // το πράσινο/κόκκινο απλώς το ξαναέλεγε και σε μια χρονιά με ΕΝΦΙΑ

@@ -90,7 +90,7 @@ export const RETURNS_EN = {
   stayFeesInfo: (p0: string, p1: boolean) => `${p0} of ${PLATFORM_FEE_EN.fromStays} is subtracted. ${PLATFORM_FEE_EN.note}${p1 ? ` ${PLATFORM_FEE_EN.ownMonths}` : ''}`,
   estimatesAreAlsoSubtracted: (p0: string | number) => `Estimates are also subtracted here for what you haven’t recorded as an expense this year: ${p0}.`,
   withRecordedExpensesOnly: (p0: string | number) => `With recorded expenses only: ${p0}.`,
-  taxShare: (p0: string | number) => `property tax ${p0}`,
+  taxShare: (p0: string | number) => `rental tax ${p0}`,
   tax: (p0: string | number) => `tax ${p0}`,
   returnAfterTax: 'Return after tax',
   taxWithFullProfit: (p0: string | number) => `Tax ${p0} with full profit distribution.`,

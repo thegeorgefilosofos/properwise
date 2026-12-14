@@ -1055,7 +1055,7 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
                         «Θα ενημερωθούν: Λογαριασμοί · Δαπάνες · Ημερολόγιο · …» ήταν
                         λίστα για το σύστημα. Μένει ο πρώτος προορισμός και πόσοι ακόμη. */}
                     <div aria-live="polite" style={{ ...TT.caption }}>
-                      Πού θα μπει: <span style={{ color: 'var(--text-secondary)' }}>{targets[0]}{targets.length > 1 && ` και ${targets.length - 1} ακόμη`}</span>
+                      Καταχώρηση σε: <span style={{ color: 'var(--text-secondary)' }}>{targets[0]}{targets.length > 1 && ` και ${targets.length - 1} ακόμη`}</span>
                       {targets.length > 1 && <>{' · '}<LinkBtn tone="quiet" expanded={targetsOpen} controls={targetsId} onClick={() => setTargetsOpen(o => !o)}>Λεπτομέρειες</LinkBtn></>}
                     </div>
                     {targets.length > 1 && targetsOpen && (

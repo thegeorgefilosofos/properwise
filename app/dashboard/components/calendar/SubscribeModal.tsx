@@ -67,7 +67,7 @@ export function SubscribeModal({ token, propertyId, onClose }: { token:string|nu
   return (
     <Modal open onClose={onClose} size="md" icon={<CalendarPlus size={19}/>}
       title={C ? C.sub.title : 'Ζωντανή συνδρομή'}
-      subtitle={C ? C.sub.subtitle : 'Σύνδεσε μία φορά και το ημερολόγιο ενημερώνεται μόνο του, σε Google, Apple ή Outlook. Κουβαλά όλα σου τα ακίνητα: γεγονότα, λογαριασμούς που λήγουν, δόσεις ενοικίου και εκκρεμότητες με προθεσμία.'}>
+      subtitle={C ? C.sub.subtitle : 'Σύνδεσε μία φορά και το ημερολόγιο του κινητού ή του υπολογιστή ενημερώνεται μόνο του, σε Google, Apple ή Outlook. Κουβαλά όλα τα ακίνητα: γεγονότα, λογαριασμούς που λήγουν, δόσεις ενοικίου και εκκρεμότητες με προθεσμία.'}>
       {!token?(
         <Spinner size={20} label={C ? C.sub.creating : 'Δημιουργία συνδέσμου…'} />
       ):(<>

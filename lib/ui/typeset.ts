@@ -172,9 +172,10 @@ function visit(el: HTMLElement) {
     const role = flexRole(parent ? getComputedStyle(parent).display : undefined, getComputedStyle(el).flexBasis);
     if (role) { if (el.dataset.tsRow !== role) el.dataset.tsRow = role; }
     else if (el.dataset.tsRow) delete el.dataset.tsRow;
-    // Το στοιχείο σειράς flex (δίπλα σε άλλα) δεν μοιράζεται σε στήλες.
+    // Το στοιχείο σειράς flex (δίπλα σε άλλα) δεν μοιράζεται σε στήλες, ούτε
+    // το στοιχείο λίστας: η κουκκίδα μένει μόνη στην πρώτη στήλη.
     const fs = parseFloat(getComputedStyle(el).fontSize) || 14;
-    const cols = role !== 'item' && wideColumns((el.textContent || '').replace(SHY, '').trim().length, el.clientWidth / (fs * 0.52));
+    const cols = role !== 'item' && el.tagName !== 'LI' && wideColumns((el.textContent || '').replace(SHY, '').trim().length, el.clientWidth / (fs * 0.52));
     if (cols) { if (el.dataset.tsCols !== '2') el.dataset.tsCols = '2'; }
     else if (el.dataset.tsCols) delete el.dataset.tsCols;
   } else if (el.dataset.ts === 'j') {
