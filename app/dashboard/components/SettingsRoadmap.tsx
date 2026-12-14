@@ -59,7 +59,7 @@ const ITEMS: RoadItem[] = [
     // Καμία υπόσχεση αυτόματης αντιστοίχισης: κάθε κίνηση την επιβεβαιώνεις εσύ.
     name: BANK_LINK_TITLE,
     line: `${BANK_LINK_TAGLINE}.`,
-    detail: 'Συνδέεις τον λογαριασμό σου από τη σελίδα της τράπεζάς σου, μόνο για ανάγνωση. Κάθε κίνηση εμφανίζεται έτοιμη και την καταχωρείς εσύ με ένα πάτημα.',
+    detail: 'Συνδέεις τον λογαριασμό από τη σελίδα της τράπεζας, μόνο για ανάγνωση. Κάθε κίνηση εμφανίζεται έτοιμη και την καταχωρείς εσύ με ένα πάτημα.',
     chip: 'Σύντομα διαθέσιμο', tone: 'neutral',
   },
 ];
@@ -208,11 +208,11 @@ export default function SettingsRoadmap({ userId, releaseFrom = 'free', bare }: 
                 αφήνουμε τον χρήστη να περιμένει κάτι που έχει ήδη σε άλλη μορφή. */}
             {installed ? (
               <div style={{ marginTop: 10, padding: '10px 12px', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55 }}>
-                <strong style={{ color: 'var(--text-primary)' }}>{AC ? AC.youAlreadyHaveIt : 'Το έχεις ήδη στην αρχική σου οθόνη.'}</strong>{' '}{AC ? AC.deviceNotificationsAreTurned : 'Οι ειδοποιήσεις συσκευής ανάβουν από τον «Λογαριασμό», ενότητα «Ειδοποιήσεις».'}</div>
+                <strong style={{ color: 'var(--text-primary)' }}>{AC ? AC.youAlreadyHaveIt : 'Το έχεις ήδη στην αρχική οθόνη.'}</strong>{' '}{AC ? AC.deviceNotificationsAreTurned : 'Οι ειδοποιήσεις συσκευής ανάβουν από τον «Λογαριασμό», ενότητα «Ειδοποιήσεις».'}</div>
             ) : (
               <div style={{ marginTop: 10, padding: '10px 12px', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: T.radius.inner, fontSize: 12, color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10 }}>
                 <div>
-                  <strong style={{ color: 'var(--text-primary)' }}>{AC ? AC.installItOnYour : 'Εγκατέστησέ το από τώρα στην αρχική σου οθόνη.'}</strong>{' '}{AC ? AC.itOpensWithIts : 'Ανοίγει με δικό του εικονίδιο, χωρίς μπάρα διεύθυνσης· δέχεται και ειδοποιήσεις.'}{!installable && <>
+                  <strong style={{ color: 'var(--text-primary)' }}>{AC ? AC.installItOnYour : 'Εγκατέστησέ το από τώρα στην αρχική οθόνη.'}</strong>{' '}{AC ? AC.itOpensWithIts : 'Ανοίγει με δικό του εικονίδιο, χωρίς μπάρα διεύθυνσης· δέχεται και ειδοποιήσεις.'}{!installable && <>
                     {' '}{AC ? AC.in : 'Σε '}<strong style={{ color: 'var(--text-primary)' }}>Android</strong>{AC ? AC.menuInstallAppIn : ': μενού «⋮» · «Εγκατάσταση εφαρμογής». Σε '}<strong style={{ color: 'var(--text-primary)' }}>iPhone</strong>{AC ? AC.shareAddToHome : ': «Κοινή χρήση» · «Προσθήκη στην οθόνη Αφετηρίας».'}</>}
                 </div>
                 {installable && <Btn variant="primary" onClick={() => { void runPrompt(); }}>{AC ? AC.install : 'Εγκατάσταση'}</Btn>}

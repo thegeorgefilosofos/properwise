@@ -315,16 +315,16 @@ export default function BillsCommon({ propertyId, userId = '' }: Props) {
         {secHdr('Ανάλυση κοινοχρήστων ανά κατηγορία')}
 
         <div style={{ ...formGrid(), marginBottom: 16 }}>
-          <NumberInput label="Τα χιλιοστά μου (‰)" value={millesimi} onChange={sMill} suffix="‰" max={1000}/>
+          <NumberInput label="Χιλιοστά ακινήτου (‰)" value={millesimi} onChange={sMill} suffix="‰" max={1000}/>
           <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-            <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)', marginBottom: 6, fontFamily: T.font.sans }}>Το μερίδιό μου</div>
+            <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)', marginBottom: 6, fontFamily: T.font.sans }}>Μερίδιο ακινήτου</div>
             <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--accent)', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums' }}>{fp((millRatio * 100))}</div>
           </div>
         </div>
 
         <div style={{ background: 'var(--bg-elevated)', borderRadius: T.radius.inner, padding: '10px 14px', marginBottom: 16, border: '1px solid var(--border-subtle)', borderLeft: '3px solid var(--accent)' }}>
           <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-secondary)', lineHeight: 1.6, fontFamily: T.font.sans }}>
-            Καταχώρησε το <strong>μηνιαίο σύνολο του κτιρίου</strong> για κάθε κατηγορία. Το μερίδιό σου υπολογίζεται αυτόματα με βάση τα <strong>χιλιοστά</strong> σου, όπως στην κατανομή κοινοχρήστων της πολυκατοικίας.
+            Καταχώρησε το <strong>μηνιαίο σύνολο του κτιρίου</strong> για κάθε κατηγορία. Το μερίδιο του ακινήτου υπολογίζεται αυτόματα με βάση τα <strong>χιλιοστά</strong> του, όπως στην κατανομή κοινοχρήστων της πολυκατοικίας.
           </div>
         </div>
 
@@ -379,7 +379,7 @@ export default function BillsCommon({ propertyId, userId = '' }: Props) {
                       πλαίσιο κι όχι πάνω από τον αριθμό που τιτλοφορεί. Με άδεια
                       πεδία —η πρώτη εικόνα του χρήστη— διαβάζεται ως στραβή στοίχιση. */}
                   <th scope="col" className="num" style={{ paddingRight: CELL_PAD + FIELD_PAD }}>Σύνολο κτιρίου</th>
-                  <th scope="col" className="num">Μερίδιό μου</th>
+                  <th scope="col" className="num">Μερίδιο ακινήτου</th>
                 </tr>
               </thead>
               <tbody>
@@ -415,9 +415,9 @@ export default function BillsCommon({ propertyId, userId = '' }: Props) {
         {hasCatData && millRatio > 0 && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: 10, marginTop: 16 }}>
             {[
-              { label: 'Το σύνολό μου / μήνα',   value: fe(myCatTotal),   color: 'var(--text-primary)' },
+              { label: 'Σύνολο ακινήτου / μήνα',   value: fe(myCatTotal),   color: 'var(--text-primary)' },
               { label: 'Βαρύνει ενοικιαστή',     value: fe(tenantBurden), color: 'var(--accent)'       },
-              { label: 'Βαρύνει εσένα',          value: fe(ownerBurden),  color: 'var(--text-primary)' },
+              { label: 'Βαρύνει ιδιοκτήτη',      value: fe(ownerBurden),  color: 'var(--text-primary)' },
             ].map((k, i) => (
               <div key={i} style={{ background: 'var(--bg-elevated)', borderRadius: T.radius.inner, padding: '12px 16px', border: '1px solid var(--border-subtle)' }}>
                 <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)', marginBottom: 8, fontFamily: T.font.sans }}>{k.label}</div>
@@ -476,7 +476,7 @@ export default function BillsCommon({ propertyId, userId = '' }: Props) {
             πλέγμα με σταθερό μέγιστο στήλης. Μία σειρά, ίσα μοιρασμένη. */}
         <div {...fieldRow(180, 14, { marginBottom: 14 })}>
           <NumberInput label="Υπόλοιπο ταμείου"    value={fundBalance}  onChange={sFundBal} suffix="€"/>
-          <NumberInput label="Μερίδιό μου"         value={fundMyPct}    onChange={sFundPct} suffix="%" max={100}/>
+          <NumberInput label="Μερίδιο ακινήτου"     value={fundMyPct}    onChange={sFundPct} suffix="%" max={100}/>
           <NumberInput label="Μηνιαία εισφορά"     value={fundMonthly}  onChange={sFundM}   suffix="€"/>
           <DatePicker  label="Τελευταία ενημέρωση" value={fundLastDate} onChange={sFundD}/>
         </div>
@@ -485,7 +485,7 @@ export default function BillsCommon({ propertyId, userId = '' }: Props) {
           <div style={{ background: 'var(--bg-elevated)', borderRadius: T.radius.inner, padding: '14px 18px', border: '1px solid var(--border-subtle)' }}>
             <div style={{ display: 'flex', gap: 28, flexWrap: 'wrap' as const }}>
               {[
-                { label: 'Μερίδιό σου',     value: fe(myFundShare),                              color: 'var(--text-primary)' },
+                { label: 'Μερίδιο ακινήτου', value: fe(myFundShare),                              color: 'var(--text-primary)' },
                 { label: 'Απόθεμα (μήνες)', value: fundMonths === 1 ? '1 μήνας' : `${fn(fundMonths)} μήνες`,                         color: fundMonths >= 6 ? 'var(--positive)' : 'var(--warning)' },
                 { label: 'Εισφορά / έτος',  value: fe((parseFloat(fundMonthly) || 0) * 12),       color: 'var(--text-primary)' },
               ].map((k, i) => (

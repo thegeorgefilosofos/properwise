@@ -162,7 +162,7 @@ export function computeInsights(input: InsightInput, W?: InsightsEn): Insight[] 
     // ΜΟΝΟ σε κενό. Οι δύο συνθήκες αποκλείονται μεταξύ τους, άρα το κουμπί δεν
     // οδήγησε ποτέ πουθενά. Η «Αξιοποίηση» είναι κυριολεκτικά η καρτέλα που
     // απαντά «τι να το κάνω;» και φαίνεται ακριβώς στο κενό ακίνητο.
-    out.push({ id: 'vacant', kind: 'opportunity', title: 'Το ακίνητο είναι κενό', detail: `Κάθε μήνας χωρίς ενοικιαστή είναι περίπου ${eur(rent)} χαμένο εισόδημα. Αν ψάχνεις, δες πρώτα τι ενοίκιο πιάνει η περιοχή σου.`, metric: `${eur(rent)}/μήνα`, stake: rent, action: { label: navLabel('plan'), tab: 'plan' }, ...W?.vacant(rent) });
+    out.push({ id: 'vacant', kind: 'opportunity', title: 'Το ακίνητο είναι κενό', detail: `Κάθε μήνας χωρίς ενοικιαστή είναι περίπου ${eur(rent)} χαμένο εισόδημα. Αν ψάχνεις, δες πρώτα τι ενοίκιο πιάνει η περιοχή.`, metric: `${eur(rent)}/μήνα`, stake: rent, action: { label: navLabel('plan'), tab: 'plan' }, ...W?.vacant(rent) });
   } else if (isVacant && shortTerm) {
     // Βραχυχρόνια: το «κενό» ανάμεσα σε κρατήσεις είναι φυσιολογικό. Εστίασε σε πληρότητα/τιμολόγηση.
     out.push({ id: 'vacant-st', kind: 'opportunity', title: 'Ελεύθερες ημερομηνίες', detail: 'Το κενό ανάμεσα σε κρατήσεις είναι φυσιολογικό. Πριν από την υψηλή σεζόν δες τιμή, φωτογραφίες και αξιολογήσεις.', action: { label: navLabel('roi'), tab: 'roi' }, ...W?.vacantShort() });
@@ -181,7 +181,7 @@ export function computeInsights(input: InsightInput, W?: InsightsEn): Insight[] 
   const energyBills = bills.filter(b => (resolveCategory(b.category) ?? resolveCategory(b.type)) === 'electricity');
   const energyTotal = energyBills.reduce((s, b) => s + (b.amount || 0), 0);
   if (energyTotal > 0 && expensesYTD > 0 && energyTotal / Math.max(expensesYTD, energyTotal) > 0.25) {
-    out.push({ id: 'energy-review', kind: 'opportunity', title: 'Το ρεύμα «τρώει» μεγάλο μέρος των εξόδων', detail: 'Οι τιμές ρεύματος αλλάζουν συχνά. Η σύγκριση παρόχων στα Συμβόλαια δείχνει αν υπάρχει φθηνότερο τιμολόγιο για την κατανάλωσή σου.', metric: eur(energyTotal), stake: energyTotal, action: { label: navLabel('finances'), tab: 'finances' }, ...W?.energy(energyTotal) });
+    out.push({ id: 'energy-review', kind: 'opportunity', title: 'Το ρεύμα «τρώει» μεγάλο μέρος των εξόδων', detail: 'Οι τιμές ρεύματος αλλάζουν συχνά. Η σύγκριση παρόχων στα Συμβόλαια δείχνει αν υπάρχει φθηνότερο τιμολόγιο για την κατανάλωση.', metric: eur(energyTotal), stake: energyTotal, action: { label: navLabel('finances'), tab: 'finances' }, ...W?.energy(energyTotal) });
   }
 
   // ── 8β. Η κατηγορία που ξέφυγε τον περασμένο μήνα ──────────────────────
@@ -202,7 +202,7 @@ export function computeInsights(input: InsightInput, W?: InsightsEn): Insight[] 
     out.push({
       id: 'spend-spike',
       kind: 'attention',
-      title: `${categoryLabel(top.category)}: ${fpRate(top.overPct)} πάνω από το συνηθισμένο σου`,
+      title: `${categoryLabel(top.category)}: ${fpRate(top.overPct)} πάνω από το συνηθισμένο`,
       // ΛΕΕΙ ΑΥΤΟ ΠΟΥ ΚΑΝΕΙ Ο ΚΩΔΙΚΑΣ. Έγραφε «των τελευταίων 4 μηνών», ενώ ο
       // ανιχνευτής παίρνει τους προηγούμενους μήνες ΜΕ δαπάνη στην κατηγορία,
       // χωρίς παράθυρο και χωρίς τους μηδενικούς.
@@ -228,7 +228,7 @@ export function computeInsights(input: InsightInput, W?: InsightsEn): Insight[] 
   const YIELD_LOW_PCT = 3;
   if (netYield > 0 && propValue > 0) {
     if (netYield >= YIELD_STRONG_PCT) out.push({ id: 'yield-strong', kind: 'positive', title: 'Δυνατή απόδοση', detail: `Με όσα έχεις καταχωρήσει, το ακίνητο αποδίδει καθαρά ${fp(netYield)} τον χρόνο. Η σύγκριση με την περιοχή είναι στην καρτέλα «${navLabel('roi')}».`, metric: `${fp(netYield)}`, action: { label: navLabel('roi'), tab: 'roi' }, ...W?.yieldStrong(netYield, W.tabRoi) });
-    else if (netYield < YIELD_LOW_PCT) out.push({ id: 'yield-low', kind: 'opportunity', title: 'Υπάρχει περιθώριο στην απόδοση', detail: `Η καθαρή απόδοση είναι ${fp(netYield)}. Δες στην καρτέλα «${navLabel('roi')}» τι πιάνει η περιοχή σου και ποιες δαπάνες τη μειώνουν.`, metric: `${fp(netYield)}`, action: { label: navLabel('roi'), tab: 'roi' }, ...W?.yieldLow(netYield, W.tabRoi) });
+    else if (netYield < YIELD_LOW_PCT) out.push({ id: 'yield-low', kind: 'opportunity', title: 'Υπάρχει περιθώριο στην απόδοση', detail: `Η καθαρή απόδοση είναι ${fp(netYield)}. Δες στην καρτέλα «${navLabel('roi')}» τι πιάνει η περιοχή και ποιες δαπάνες τη μειώνουν.`, metric: `${fp(netYield)}`, action: { label: navLabel('roi'), tab: 'roi' }, ...W?.yieldLow(netYield, W.tabRoi) });
   }
 
   // ── 9β. ΤΟ ΔΑΝΕΙΟ, ΠΟΥ Ο ΣΥΜΒΟΥΛΟΣ ΔΕΝ ΕΒΛΕΠΕ ────────────────────────────

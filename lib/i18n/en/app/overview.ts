@@ -148,7 +148,7 @@ const FORECAST_COPY_EN: ForecastCopy = {
 };
 
 export const OVERVIEW_EN = {
-  /** Οι επόμενοι 12 μήνες: η κάρτα «Tightest month» (ForecastCard.tsx). */
+  /** Οι επόμενοι 12 μήνες: η κάρτα «Forecast: the month with the lowest net» (ForecastCard.tsx). */
   forecast: {
     copy: FORECAST_COPY_EN,
     /**
@@ -168,7 +168,7 @@ export const OVERVIEW_EN = {
     gap: { vacancy: 'possible vacancy', missing: 'missing', unrecorded: 'unknown', owed: 'overdue' } as Record<string, string>,
     steps: { tenant: 'Add a lease', loan: 'Add a loan', accounting: 'Enter your ENFIA' } as Record<string, string>,
     region: 'Next 12\u00a0months',
-    title: 'Tightest month',
+    title: 'Forecast: the month with the lowest net',
     titleNone: 'Next 12\u00a0months',
     /** Βραχυχρόνια χωρίς ιστορικό: κατάταξη στις χρεώσεις, όχι «δυσκολότερος μήνας». */
     titleOut: 'Upcoming charges',
@@ -242,7 +242,7 @@ export const OVERVIEW_EN = {
     tax: (y: number) => `Rental income tax ${y}`,
     enfia: (y: number) => `ENFIA ${y}`,
     net: NET_HERO_LABEL.en,
-    parts: { income: 'Income', expenses: 'Expenses', fees: 'Fees', tax: 'Tax', taxShare: 'Tax share', net: 'Net' },
+    parts: { income: 'Income', expenses: 'Expenses', fees: 'Platform fees', tax: 'Tax', taxShare: 'Tax for this property', net: 'Net', feesShort: 'Fees', taxShareShort: 'Rental tax' },
     expenses: (y: number) => `Expenses ${y}`,
     enfiaMissing: 'Enter the ENFIA from your assessment notice',
     rentMissing: 'The rent is missing',

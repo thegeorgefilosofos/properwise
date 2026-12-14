@@ -418,7 +418,7 @@ export default function OrgTeam({ userId }: { userId: string }) {
         {memberError && <div style={errStyle}>{memberError}</div>}
 
         {/* ── Ειλικρινής σημείωση (μία γραμμή) ─────────────────────────── */}
-        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.5, fontFamily: T.font.sans, paddingTop: 2 }}>{AC ? AC.editingTurnsOnOnly : 'Η επεξεργασία ενεργοποιείται μόνο αφού ο ιδιοκτήτης εγκρίνει το αίτημά σου.'}</div>
+        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.5, fontFamily: T.font.sans, paddingTop: 2 }}>{AC ? AC.editingTurnsOnOnly : 'Η επεξεργασία ενεργοποιείται μόνο αφού ο ιδιοκτήτης εγκρίνει το αίτημα.'}</div>
       </div>
     );
   }
@@ -443,7 +443,7 @@ export default function OrgTeam({ userId }: { userId: string }) {
       {/* ── Όνομα οργανισμού ─────────────────────────────────────────── */}
       <section className="acc-section">
         <div style={subLabel}>{AC ? AC.organizationName : 'Όνομα οργανισμού'}</div>
-        <div style={descStyle}>{AC ? AC.theNameYourTeam : 'Η ονομασία που βλέπει η ομάδα σου.'}</div>
+        <div style={descStyle}>{AC ? AC.theNameYourTeam : 'Η ονομασία που βλέπει η ομάδα.'}</div>
 
         {editingName ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
@@ -483,7 +483,7 @@ export default function OrgTeam({ userId }: { userId: string }) {
       {/* ── Μέλη ─────────────────────────────────────────────────────── */}
       <section className="acc-section" style={{ animationDelay: '60ms' }}>
         <div style={subLabel}>{AC ? AC.members : 'Μέλη'}</div>
-        <div style={descStyle}>{AC ? AC.yourOrganizationSTeam : 'Η ομάδα του οργανισμού σου.'}</div>
+        <div style={descStyle}>{AC ? AC.yourOrganizationSTeam : 'Η ομάδα του οργανισμού.'}</div>
 
         {members.length === 0 ? (
           <EmptyState

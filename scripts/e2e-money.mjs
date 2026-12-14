@@ -372,7 +372,7 @@ async function openInbound(s) {
     '900,00€ | 900,00€ | 900,00€')
 
   const net = await rowOf('Καθαρό ανά μήνα (εκτίμηση)')
-  const tax = await rowOf('Μερίδιο φόρου (έτος)')
+  const tax = await rowOf('Φόρος γι’ αυτό το ακίνητο (έτος)')
   ok('12. η γραμμή του καθαρού υπάρχει', !!net && net.length === 3, JSON.stringify(net))
 
   // Ο ΜΕΣΟΣ ΜΗΝΑΣ, ΟΧΙ ΤΟ ΔΩΔΕΚΑΤΟ. 700 − 300 έναντι 700 − 75: διαφορά 225 €.

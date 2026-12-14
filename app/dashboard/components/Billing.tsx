@@ -263,7 +263,7 @@ export default function Billing({ userId, wantPlan = null, wantCycle = null, onP
           μένουν στη βάση· απλώς δεν ζητούνται. */}
       {billingLive === true && <Card>
         <SecHdr label={BL ? BL.invoiceDetails : 'Στοιχεία τιμολόγησης'} />
-        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5, marginTop: -6, marginBottom: 14 }}>{BL ? BL.youGiveTheDetails : 'Τα στοιχεία του παραστατικού τα δίνεις στο ταμείο, όταν πληρώνεις. Εδώ κρατάμε μόνο όσα δείχνουν το καθεστώς ΦΠΑ και συμπληρώνουν τα στοιχεία ιδιοκτήτη σε νέο ακίνητο.'}{prefilled ? (BL ? BL.preFilledFromYour : ' Προσυμπληρωμένα από το ακίνητό σου.') : ''}
+        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5, marginTop: -6, marginBottom: 14 }}>{BL ? BL.youGiveTheDetails : 'Τα στοιχεία του παραστατικού τα δίνεις στο ταμείο, όταν πληρώνεις. Εδώ κρατάμε μόνο όσα δείχνουν το καθεστώς ΦΠΑ και συμπληρώνουν τα στοιχεία ιδιοκτήτη σε νέο ακίνητο.'}{prefilled ? (BL ? BL.preFilledFromYour : ' Προσυμπληρωμένα από το ακίνητο.') : ''}
         </div>
         {/* ΤΕΣΣΕΡΙΣ ΣΤΗΛΕΣ, ΓΡΑΜΜΕΝΕΣ ΩΣ ΑΠΟΦΑΣΗ. Το `formGrid` κόβει κάθε στήλη
             σε σταθερό μέγιστο, οπότε στην κάρτα των ρυθμίσεων έβγαζε δύο πεδία
@@ -521,7 +521,7 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
       }
       window.location.href = body.url;
     } catch {
-      notifyError(S ? fillWords(S.doorFailed, { what }) : `${what} δεν άνοιξε. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.`);
+      notifyError(S ? fillWords(S.doorFailed, { what }) : `${what} δεν άνοιξε. Έλεγξε τη σύνδεση και δοκίμασε ξανά.`);
       setBusy(false);
     }
   };
@@ -586,7 +586,7 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
       setCode(''); setCodeOpen(false);
       onChanged();
     } catch {
-      notifyError(S ? S.redeemOffline : 'Η εξαργύρωση δεν ολοκληρώθηκε. Έλεγξε τη σύνδεσή σου.');
+      notifyError(S ? S.redeemOffline : 'Η εξαργύρωση δεν ολοκληρώθηκε. Έλεγξε τη σύνδεση.');
     }
     setBusy(false);
   };
@@ -621,7 +621,7 @@ function Subscription({ d, wantPlan = null, wantCycle = null, wishPlan = null, w
       setPick(null);
       onChanged();
     } catch {
-      notifyError(S ? S.planOffline : 'Το πακέτο δεν άλλαξε. Έλεγξε τη σύνδεσή σου.');
+      notifyError(S ? S.planOffline : 'Το πακέτο δεν άλλαξε. Έλεγξε τη σύνδεση.');
     }
     setBusy(false);
   };

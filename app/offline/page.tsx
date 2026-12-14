@@ -37,7 +37,7 @@ export default async function OfflinePage() {
         </div>
         <h1 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', margin: '0 0 10px' }}>{en ? OFFLINE_EN.title : 'Δεν υπάρχει σύνδεση'}</h1>
         <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.7, margin: '0 0 22px' }}>
-          {en ? OFFLINE_EN.body : 'Η συσκευή σου δεν βλέπει το δίκτυο αυτή τη στιγμή. Τα δεδομένα σου είναι ασφαλή· μόλις επανέλθει η σύνδεση, όλα εμφανίζονται κανονικά.'}
+          {en ? OFFLINE_EN.body : 'Η συσκευή σου δεν βλέπει το δίκτυο αυτή τη στιγμή. Τα δεδομένα είναι ασφαλή· μόλις επανέλθει η σύνδεση, όλα εμφανίζονται κανονικά.'}
         </p>
         <a href="/dashboard" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', height: T.h.lg, padding: '0 22px', borderRadius: T.radius.pill, background: 'var(--accent)', color: 'var(--accent-text)', textDecoration: 'none', fontSize: 14, fontWeight: 700 }}>
           {en ? OFFLINE_EN.retry : 'Δοκίμασε ξανά'}

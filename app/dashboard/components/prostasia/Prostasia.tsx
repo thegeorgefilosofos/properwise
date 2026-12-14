@@ -317,7 +317,7 @@ export default function Prostasia({ userId }: { userId: string }) {
 
       {shown && timeline && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <h4 ref={resultRef} tabIndex={-1} style={{ ...h3, fontSize: 18, outline: 'none' }}>Το χρονοδιάγραμμά σου</h4>
+          <h4 ref={resultRef} tabIndex={-1} style={{ ...h3, fontSize: 18, outline: 'none' }}>Το χρονοδιάγραμμα</h4>
           <p style={{ ...muted, margin: 0 }}>{urgent ? INTRO.urgent : INTRO.calm}</p>
           <div><Btn variant="secondary" onClick={() => setShown(false)}>Κάτι δεν ταιριάζει; Διόρθωσε τα στοιχεία</Btn></div>
 
@@ -356,8 +356,8 @@ export default function Prostasia({ userId }: { userId: string }) {
           )}
 
           <div>
-            <h4 style={{ ...h3, marginBottom: 8 }}>Οι επιλογές σου</h4>
-            <p style={{ ...small, margin: '0 0 8px' }}>Με σταθερή σειρά. Καμία δεν είναι «η καλύτερη»· εξαρτάται από την περίπτωσή σου.</p>
+            <h4 style={{ ...h3, marginBottom: 8 }}>Οι επιλογές</h4>
+            <p style={{ ...small, margin: '0 0 8px' }}>Με σταθερή σειρά. Καμία δεν είναι «η καλύτερη»· εξαρτάται από την περίπτωση.</p>
             <ul style={{ margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 10 }}>
               {cards.map(c => {
                 const gates = c.ruleIds.map(id => { const g = displayable(rule(id), today); return g.ok ? g : displayable({ ...rule(id), validFrom: today }, today) })

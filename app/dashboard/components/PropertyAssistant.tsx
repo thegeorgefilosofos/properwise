@@ -791,7 +791,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
           («Αποστολή», «Άλλη φορά», «Κλείσιμο») τα δίνει το ίδιο το Feedback. */}
       {feedbackOpen && (
         <div style={{ position: 'relative', zIndex: ABOVE_ASSISTANT_Z }}>
-          <Modal open onClose={() => setFeedbackOpen(false)} title={E ? E.feedbackTitle : 'Η γνώμη σου'} size="sm">
+          <Modal open onClose={() => setFeedbackOpen(false)} title={E ? E.feedbackTitle : 'Γνώμη για την εφαρμογή'} size="sm">
             <Feedback target="assistant" embedded onDone={() => setFeedbackOpen(false)} />
           </Modal>
         </div>

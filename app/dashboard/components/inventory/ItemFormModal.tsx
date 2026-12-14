@@ -453,7 +453,7 @@ export function ItemFormModal({item,onSave,onClose,propertyId,ctx,kwhPrice,start
               ))}
               <p style={{gridColumn:'1/-1',fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',fontFamily:T.font.sans,lineHeight:1.45}}>
                 {kwhPrice>0
-                  ? (IV ? IV.atPerKilowattHour(feRate(kwhPrice)) : `Στην τιμή ${feRate(kwhPrice)} ανά κιλοβατώρα, όπως προκύπτει από τον λογαριασμό ρεύματός σου.`)
+                  ? (IV ? IV.atPerKilowattHour(feRate(kwhPrice)) : `Στην τιμή ${feRate(kwhPrice)} ανά κιλοβατώρα, όπως προκύπτει από τον λογαριασμό ρεύματος.`)
                   : (IV ? IV.toSeeACost : 'Για να δεις κόστος σε ευρώ, σάρωσε έναν λογαριασμό ρεύματος ή δήλωσε την τιμή €/kWh στην Επισκόπηση. Δεν βάζουμε δική μας τιμή.')}
               </p>
             </div>
