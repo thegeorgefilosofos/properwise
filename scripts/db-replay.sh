@@ -278,6 +278,14 @@ if ! lrout=$($PSQL -d posdb -f "$ROOT/scripts/db/logs-retention-probe.sql" 2>&1)
   exit 1
 fi
 probes=$((probes + $(echo "$lrout" | grep -c 'probe:' || true)))
+# Το χωνί της αξίας: πρώτο Ε2 μία φορά, λογαριασμοί ανά σκαλί, κλειστό στον
+# περιηγητή (20261214120000). Μετά το rls-probe (διαβάζει το `probe.uid`).
+if ! peout=$($PSQL -d posdb -f "$ROOT/scripts/db/product-events-once-probe.sql" 2>&1); then
+  echo "🔴 Τα πρώτα σκαλιά δεν γράφονται μία φορά ή το χωνί δεν τα μετρά:"
+  echo "$peout" | grep -m3 -E 'ERROR|ΔΙΠΛΟΤΥΠΟ|ΑΠΩΛΕΙΑ|ΧΩΝΙ|ΑΝΟΙΧΤΗ ΠΟΡΤΑ' | sed 's/^/    /'
+  exit 1
+fi
+probes=$((probes + $(echo "$peout" | grep -c 'probe:' || true)))
 # Το άνοιγμα του συνδέσμου λογιστή: καταγραφή, όριο, RLS (20261211100000).
 # Μετά το rls-probe (διαβάζει το `probe.uid`), σε συναλλαγή που αναιρείται.
 if ! alout=$($PSQL -d posdb -f "$ROOT/scripts/db/accountant-link-log-probe.sql" 2>&1); then
@@ -286,6 +294,14 @@ if ! alout=$($PSQL -d posdb -f "$ROOT/scripts/db/accountant-link-log-probe.sql" 
   exit 1
 fi
 probes=$((probes + $(echo "$alout" | grep -c 'probe:' || true)))
+# Η σύσταση επαγγελματία μετρά πληρωμένη συνδρομή, όχι διακόπτη (20261214140000).
+# Μετά το rls-probe (διαβάζει το `probe.uid`), σε συναλλαγή που αναιρείται.
+if ! rpout=$($PSQL -d posdb -f "$ROOT/scripts/db/referral-pro-probe.sql" 2>&1); then
+  echo "🔴 Η ανταμοιβή «ο νέος έγινε Επαγγελματίας» δεν μετρά τη συνδρομή:"
+  echo "$rpout" | grep -m3 -E 'ERROR|ΣΥΣΤΑΣΗ ΕΠΑΓΓΕΛΜΑΤΙΑ' | sed 's/^/    /'
+  exit 1
+fi
+probes=$((probes + $(echo "$rpout" | grep -c 'probe:' || true)))
 if ! dlout=$($PSQL -d posdb -f "$ROOT/scripts/db/demo-logistis-probe.sql" 2>&1); then
   echo "🔴 Το scripts/db/demo-logistis.sql δεν τρέχει πάνω στο σχήμα:"
   echo "$dlout" | grep -m3 -E 'ERROR|DEMO' | sed 's/^/    /'

@@ -33,7 +33,7 @@ export const UPSELL: Record<string, CopyFn> = {
         + bullets([
             `More than one property in the same account: up to ${PACKAGE_MAX_PROPERTIES.owner} on this plan, more on the professional plans.`,
             'Comparison of your properties with each other.',
-            'Noa, for questions about your own figures.',
+            'More questions to Noa, about your own figures.',
           ])
         + p('Reminders, statements and PDF reports with a verification code stay as you have them, without a subscription.')
         + button(`See ${pack}`, dash(c))
@@ -83,7 +83,7 @@ export const UPSELL: Record<string, CopyFn> = {
       unsubUrl: c.unsubUrl,
       bodyHtml: eyebrow('Value waiting') + h('There’s more, ready for you') + hi(c)
         + proof
-        + p('Upgrading brings Noa, room for more properties and comparison between them, without changing anything in your routine.')
+        + p('Upgrading brings more questions to Noa, room for more properties and comparison between them, without changing anything in your routine.')
         + button('See what you gain', dash(c))
         + note(NOTE.cancel),
     }) }
