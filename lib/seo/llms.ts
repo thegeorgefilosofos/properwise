@@ -24,10 +24,9 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { SITE, SITE_HOST, siteUrl } from '@/lib/core/site';
 import { PLANS, PLAN_ORDER } from '@/lib/billing/plans';
-import { ANNUAL_PAID_MONTHS } from '@/lib/billing/pricing';
-import { TRIAL_OFFER_SHORT } from '@/lib/billing/trialOffer';
+import { TRIAL_PLAN } from '@/lib/billing/entitlements';
 import { fe, feWhole } from '@/lib/core/format';
-import { billingWords, ANNUAL_PILL } from '@/lib/legal/billingWords';
+import { billingWords, ANNUAL_AS_MONTHS, signupTrialLine } from '@/lib/legal/billingWords';
 import { IDENTITY } from '@/lib/legal/identity';
 import { ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { athensToday } from '@/lib/core/time';
@@ -90,9 +89,9 @@ export function llmsText(): string {
     '## Πακέτα και λογαριασμός',
     '',
     ...plans,
-    // Η δοκιμή με τις ερωτήσεις και τις σαρώσεις της, η ίδια πρόταση με το /paketa.
-    `- ${TRIAL_OFFER_SHORT}`,
-    `- Η ετήσια συνδρομή κοστίζει ${ANNUAL_PILL(12 - ANNUAL_PAID_MONTHS)} από τη μηνιαία.`,
+    // Χωρίς τις σαρώσεις: το aiLimits θα πρόσθετε ~5 KB στη συνάρτηση (docs/perf/server.json).
+    `- ${signupTrialLine(PLANS[TRIAL_PLAN].name)}`,
+    `- ${ANNUAL_AS_MONTHS}`,
     ...(notice ? [`- ${notice.title}`] : []),
     ...group('logariasmos').entries.map(line),
     '',

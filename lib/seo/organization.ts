@@ -57,17 +57,6 @@ export const BRAND_ABOUT = {
   en: `${IDENTITY.tradeName} is a web app for managing property in Greece, built for owners, property managers and accountants. It keeps rent, expenses, tenants, deadlines, rental income tax, form E2 and ENFIA for every property, at ${SITE_HOST}.`,
 } as const;
 
-/**
- * ΠΩΣ ΔΙΑΒΑΖΕΤΑΙ, ΜΙΑ ΦΟΡΑ ΚΑΙ ΟΡΑΤΑ (έλεγχος SEO 14/12/2026). Η ελληνική γραφή
- * ζούσε μόνο μέσα στο σχήμα (`alternateName`)· ο αναγνώστης και η μηχανή δεν τη
- * συναντούσαν σε κείμενο. Μπαίνει μία φορά, στη «Ποιοι είμαστε» και στην
- * αγγλική της, δίπλα στο BRAND_ABOUT. Οχι επανάληψη (skill seo-onoma).
- */
-export const BRAND_SPOKEN = {
-  el: `Το όνομα διαβάζεται «${BRAND_ALT_NAMES[3].toLocaleLowerCase('el')}».`,
-  en: `The name is pronounced “proper wise”; in Greek it is written ${BRAND_ALT_NAMES[3]}.`,
-} as const;
-
 /** Ο ένας κόμβος του οργανισμού, για το `@graph` κάθε σελίδας που τον αναφέρει. */
 export function organizationNode() {
   return {

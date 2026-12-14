@@ -16,11 +16,11 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { siteUrl } from '@/lib/core/site';
 import { publicMetadata } from '../publicMetadata';
-import { PLANS, PLAN_ORDER, TRIAL_DAYS } from '@/lib/billing/plans';
+import { PLANS, PLAN_ORDER } from '@/lib/billing/plans';
 import { TRIAL_PLAN } from '@/lib/billing/entitlements';
 import { TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits';
 import { signupCta } from '@/lib/billing/trialOffer';
-import { billingWords, SURVEY_TRIAL_WORDS } from '@/lib/legal/billingWords';
+import { billingWords, SURVEY_TRIAL_WORDS, signupTrialLine } from '@/lib/legal/billingWords';
 import { PlanTermsProvider, type SignupCtas } from './PlanTerms';
 import AuthFrame from '../AuthFrame';
 
@@ -49,7 +49,7 @@ export function generateMetadata(): Metadata {
     // δοκιμής και της χρέωσης φαίνονται στη σελίδα, από το billingWords
     // (`trialBadge`, `signupPlanTerms`). Ο φύλακας guard-meta-description κρατά
     // το μήκος στα 70–160.
-    description: `Δημιουργία λογαριασμού στο πακέτο «${PLANS.free.name}», χωρίς συνδρομή. Κάθε νέος λογαριασμός ξεκινά με δοκιμή ${TRIAL_DAYS} ημερών στο «${PLANS[TRIAL_PLAN].name}» με ${TRIAL_SCANS_PER_MONTH} σαρώσεις.`,
+    description: `Δημιουργία λογαριασμού στο πακέτο «${PLANS.free.name}», χωρίς συνδρομή. ${signupTrialLine(PLANS[TRIAL_PLAN].name, TRIAL_SCANS_PER_MONTH)}`,
     url: siteUrl('/signup'),
   });
 }
