@@ -39,7 +39,16 @@ import {
 } from './model'
 import { useAppEn } from '@/lib/i18n/appEn'
 
-export type ClientsProps = { userId: string; onSelectProperty?: (id: string) => void }
+export type ClientsProps = {
+  userId: string; onSelectProperty?: (id: string) => void;
+  /**
+   * Ανοίγει τη «Σύνδεση Airbnb / Booking» για αυτό το ακίνητο μόλις φορτωθεί η
+   * καρτέλα: η κάρτα της Επισκόπησης και του Ημερολογίου οδηγεί εδώ, στην ίδια ροή.
+   */
+  connectPropertyId?: string | null;
+  /** Το παράθυρο άνοιξε: ο γονέας ξεχνά το αίτημα, ώστε να μην ξανανοίξει. */
+  onConnectConsumed?: () => void;
+}
 
 export function useClients({ userId }: ClientsProps) {
   const G = useAppEn('guests');
@@ -638,10 +647,10 @@ export function useClients({ userId }: ClientsProps) {
   };
 
   // ── Εισαγωγή iCal ─────────────────────────────────────────────────────────
-  const openIcal = () => {
+  const openIcal = (propertyId?: string) => {
     setIcalText(''); setIcalUrl(''); setIcalEvents(null); setIcalMsg(null);
     setIcalChannel('airbnb'); setIcalIncludeBlocked(false);
-    setIcalPropertyId(props[0]?.id || '');
+    setIcalPropertyId(props.find(p => p.id === propertyId)?.id || props[0]?.id || '');
     setIcalOpen(true);
   };
   // Χειροκίνητη ανάλυση επικολλημένου .ics (τοπικά, χωρίς δίκτυο).
