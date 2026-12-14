@@ -97,7 +97,7 @@ export const SETTINGS_EN = {
       question: 'Should your accountant only see, or also enter records?',
       see: 'Only see',
       keep: 'Also enter records',
-      firmsElsewhere: (firms: string[], keep: string) => `With a firm account, ${firms.length <= 1 ? firms[0] : `${firms.slice(0, -1).join(', ')} and ${firms[firms.length - 1]}`} ${firms.length === 1 ? 'sees' : 'see'} you. Level and revoking under “${keep}”.`,
+      firmsHead: (firms: string[]) => `Access with a firm account: ${firms.length <= 1 ? firms[0] : `${firms.slice(0, -1).join(', ')} and ${firms[firms.length - 1]}`}.`,
       keepEmpty: 'To enter records, your accountant needs a firm account. Send them the link or accept their request. Then choose here what they may enter.',
     },
     revokeTitle: 'Revoke accountant access',

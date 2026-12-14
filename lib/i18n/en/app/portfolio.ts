@@ -103,6 +103,7 @@ export const PORTFOLIO_EN = {
   total: 'Total',
   youHaveDeclaredIt: (p0: string | number) => `Declared “${p0}”, but there is income this year. If it is rented out, choose the lease. If it became empty during the year, leave it as it is.`,
   changeStatus: 'Change status',
+  saved: 'Saved',
   withIncome: (p0: string | number) => `${p0}, with income`,
 };
 

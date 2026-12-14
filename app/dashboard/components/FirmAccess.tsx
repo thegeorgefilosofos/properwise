@@ -142,8 +142,9 @@ export function FirmAccess({ embedded }: { embedded?: boolean } = {}) {
 // ήξερε ποια από τις δύο χρειάζεται. Τώρα η κάρτα ρωτά και δείχνει μόνο το ένα:
 // τον σύνδεσμο (`see`, το AccountantAccess των Ρυθμίσεων) για όποιον θέλει ο
 // λογιστής να βλέπει, το γραφείο με το επίπεδό του για όποιον θέλει και να
-// καταχωρεί. Η αρχική απάντηση βγαίνει από τα δεδομένα: με γραφείο που
-// καταχωρεί ή ανεβάζει, «Και να καταχωρεί».
+// καταχωρεί. Γραφείο που ΗΔΗ έχει πρόσβαση φαίνεται και στις δύο απαντήσεις, με
+// επίπεδο και ανάκληση. Η αρχική απάντηση βγαίνει από τα δεδομένα: με γραφείο
+// που καταχωρεί ή ανεβάζει, «Και να καταχωρεί».
 // ═══════════════════════════════════════════════════════════════════════════
 type AccountantMode = 'see' | 'keep';
 export function AccountantChoice({ see }: { see: ReactNode }) {
@@ -174,19 +175,21 @@ export function AccountantChoice({ see }: { see: ReactNode }) {
     <SetRow title={L ? L.title : 'Πρόσβαση λογιστή'} desc={question}>
       {mode && firms && (
         <div style={{ display: 'grid', gap: T.sp.lg }}>
-          <div style={{ maxWidth: 440 }}>
-            <Segmented<AccountantMode> label={question} fill value={mode} onChange={setMode}
-              options={[{ value: 'see', label: L ? L.choice.see : 'Να βλέπει' }, { value: 'keep', label: keepWord }]} />
-          </div>
+          <Segmented<AccountantMode> label={question} fill value={mode} onChange={setMode}
+            options={[{ value: 'see', label: L ? L.choice.see : 'Να βλέπει' }, { value: 'keep', label: keepWord }]} />
           {mode === 'see' ? (
-            <div style={{ display: 'grid', gap: T.sp.sm }}>
+            <div style={{ display: 'grid', gap: T.sp.lg }}>
               {see}
-              {/* ΤΟ ΓΡΑΦΕΙΟ ΔΕΝ ΚΡΥΒΕΤΑΙ ΣΙΩΠΗΛΑ: με λογαριασμό γραφείου ο λογιστής
-                  βλέπει και χωρίς τον σύνδεσμο. Λέγεται σε μία γραμμή· ο έλεγχός
-                  του μένει στην άλλη απάντηση. */}
+              {/* Η ΑΝΑΚΛΗΣΗ ΤΟΥ ΓΡΑΦΕΙΟΥ ΔΕΝ ΚΡΥΒΕΤΑΙ ΠΙΣΩ ΑΠΟ ΤΗΝ ΑΛΛΗ ΑΠΑΝΤΗΣΗ
+                  (αξιολόγηση #776). Γραφείο με λογαριασμό έχει πρόσβαση και χωρίς
+                  τον σύνδεσμο: όποιος θέλει μόνο ανάγνωση πρέπει να μπορεί να του
+                  κόψει την πρόσβαση εδώ, χωρίς να διαλέξει «δώσε περισσότερα». */}
               {firms.length > 0 && (
-                <div style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>
-                  {L ? L.choice.firmsElsewhere(firms, keepWord) : `Με λογαριασμό γραφείου σε ${firms.length === 1 ? 'βλέπει το' : 'βλέπουν τα'} ${list(firms)}. Επίπεδο και ανάκληση στο «${keepWord}».`}
+                <div style={{ display: 'grid', gap: T.sp.sm }}>
+                  <div style={{ ...TT.bodySm, color: 'var(--text-secondary)' }}>
+                    {L ? L.choice.firmsHead(firms) : `Πρόσβαση με λογαριασμό γραφείου: ${list(firms)}.`}
+                  </div>
+                  <FirmAccess embedded />
                 </div>
               )}
             </div>

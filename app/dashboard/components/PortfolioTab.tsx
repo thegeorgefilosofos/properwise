@@ -61,7 +61,7 @@ type LeasePay = { id: string; e_payment: boolean | null };
 interface Props {
   properties: PropLite[]; userId: string; onSelectProperty: (id: string) => void;
   /** Αλλάζει τη ΔΗΛΩΜΕΝΗ κατάσταση ενός ακινήτου από το σήμα «Κενό, με έσοδα» (useDashboard). */
-  onChangeStatus?: (id: string, status: PropertyStatus) => void;
+  onChangeStatus?: (id: string, status: PropertyStatus) => Promise<boolean> | void;
 }
 
 const eur = fe;
@@ -1052,7 +1052,7 @@ const VACANT = BY_KEY.vacant.label;
 // επιλογές είναι οι μισθώσεις, οι μόνες καταστάσεις που εξηγούν έσοδα· όποιος
 // άδειασε μέσα στη χρονιά το αφήνει όπως είναι.
 const LEASES: PropertyStatus[] = ['rent_long', 'rent_short'];
-function StatusBadge({ r, onChange }: { r: Row; onChange?: (id: string, status: PropertyStatus) => void }) {
+function StatusBadge({ r, onChange }: { r: Row; onChange?: (id: string, status: PropertyStatus) => Promise<boolean> | void }) {
   const PO = useAppEn('portfolio');
   const SH = useAppEn('shell');
   if (r.statusLabel === VACANT && r.mode !== 'vacant') {
@@ -1068,7 +1068,10 @@ function StatusBadge({ r, onChange }: { r: Row; onChange?: (id: string, status: 
             {onChange && <span className="po-menu-label" style={{ display: 'block', padding: 0, marginTop: T.sp.sm }}>{PO ? PO.changeStatus : 'Αλλαγή κατάστασης'}</span>}
           </>}
           items={onChange
-            ? LEASES.map(k => ({ key: k, label: SH ? SH.status[k][0] : BY_KEY[k].label, description: SH ? SH.statusNote[k] : BY_KEY[k].note, onClick: () => onChange(r.id, k) }))
+            ? LEASES.map(k => ({ key: k, label: SH ? SH.status[k][0] : BY_KEY[k].label, description: SH ? SH.statusNote[k] : BY_KEY[k].note, onClick: () => {
+              // Η επιτυχία λέγεται με λέξη· η αποτυχία έχει ήδη το δικό της μήνυμα (useDashboard).
+              void Promise.resolve(onChange(r.id, k)).then(ok => { if (ok) notifyOk(PO ? PO.saved : 'Αποθηκεύτηκε'); });
+            } }))
             : []} />
       </span>
     );
