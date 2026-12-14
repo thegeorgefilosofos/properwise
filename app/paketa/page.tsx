@@ -35,6 +35,8 @@ import { ANNUAL_PAID_MONTHS } from '@/lib/billing/pricing';
 import { ANNUAL_PILL, BASE_ONLY_CHARGE } from '@/lib/legal/billingWords';
 import { ASSISTANT_TO } from '@/lib/assistant/identity';
 import { PaymentsBadge } from './PaymentsBadge';
+import { HubLink } from '../HubParts';
+import { SYGKRISI_PATH, SYGKRISI_LABEL } from '../siteCatalogCore';
 
 const TITLE = 'Τι περιλαμβάνει κάθε πακέτο · PROPERWISE';
 // Το «Χωρίς εγγραφή» ταίριαζε σε υπολογιστή, όχι σε σελίδα τιμών.
@@ -88,6 +90,11 @@ export default function Page() {
         <section className="pp-faq" aria-labelledby="pp-faq-t">
           <h2 id="pp-faq-t" className="pp-h2">{HOME_FAQ_TITLE}</h2>
           <FaqList list={PRICING_FAQ} />
+          {/* Η ερώτηση πριν από την τιμή (14/12/2026): η σύγκριση με τα εργαλεία που
+              έχει ήδη ο ιδιοκτήτης, app/sygkrisi-excel-myaade/view.tsx. */}
+          <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '20px 0 0' }}>
+            {'Τι κάνει η εφαρμογή που δεν κάνουν το Excel και το myAADE: '}<HubLink href={SYGKRISI_PATH}>{SYGKRISI_LABEL}</HubLink>
+          </p>
         </section>
       </main>
       <PublicFooter />

@@ -39,6 +39,14 @@ export const XARTIS_INTERNAL = '/en/_xartis';
  */
 export const EREVNA_INTERNAL = '/en/_erevna';
 
+/**
+ * Η σύγκριση με το Excel και το myAADE (απόφαση ιδιοκτήτη 14/12/2026): σελίδα
+ * για αναζήτηση, στον κατάλογο, από τον ίδιο διανομέα χωρίς δική της συνάρτηση.
+ */
+export const SYGKRISI_PATH = '/sygkrisi-excel-myaade';
+export const SYGKRISI_INTERNAL = '/en/_sygkrisi-excel-myaade';
+export const SYGKRISI_LABEL = 'Excel, myAADE ή PROPERWISE';
+
 export type MapGroupId = 'arxiki' | 'ergaleia' | 'odigoi' | 'prothesmies' | 'logistes' | 'logariasmos' | 'nomika';
 
 /** Μία σελίδα του χάρτη, με τα δύο ονόματά της. */
@@ -67,6 +75,7 @@ const NAMED = {
   '/odigos': ['Όλοι οι οδηγοί', 'All guides'],
   [PROTHESMIES_PATH]: ['Όλες οι προθεσμίες', 'Tax deadlines'],
   '/logistes': ['Για λογιστές', 'For accountants'],
+  [SYGKRISI_PATH]: [SYGKRISI_LABEL, 'Excel, myAADE or PROPERWISE'],
   '/paketa': ['Πακέτα και τιμές', 'Plans and pricing'],
   '/signup': ['Εγγραφή', 'Sign up'],
   '/trust': ['Ποιοι είμαστε', 'About us'],
@@ -127,7 +136,8 @@ function contentGroups(today: string, dateOf: DateOf): MapGroup[] {
     { id: 'logistes', title: 'Για λογιστές', titleEn: 'For accountants', entries: [named('/logistes', dateOf)] },
     {
       id: 'logariasmos', title: 'Λογαριασμός', titleEn: 'Account',
-      entries: [named('/paketa', dateOf), named('/signup', dateOf)],
+      // Η σύγκριση με το Excel και το myAADE πριν από τα πακέτα: η ερώτηση πριν από την τιμή.
+      entries: [named(SYGKRISI_PATH, dateOf), named('/paketa', dateOf), named('/signup', dateOf)],
     },
     {
       id: 'nomika', title: 'Νομικά και εμπιστοσύνη', titleEn: 'Legal and trust',

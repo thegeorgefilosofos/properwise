@@ -86,6 +86,12 @@ export async function proxy(request: NextRequest) {
     url.pathname = "/erevna";
     return NextResponse.redirect(url, 308);
   }
+  // Και η σύγκριση με το Excel και το myAADE (app/sygkrisi-excel-myaade/view.tsx).
+  if (pagePath === "/en/_sygkrisi-excel-myaade") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/sygkrisi-excel-myaade";
+    return NextResponse.redirect(url, 308);
+  }
   if (pagePath === "/en/_methodologia" || pagePath.startsWith("/en/_thema/")) {
     const url = request.nextUrl.clone();
     url.pathname = pagePath === "/en/_methodologia" ? "/methodologia" : pagePath.replace("/en/_thema/", "/thema/");
@@ -230,6 +236,9 @@ export async function proxy(request: NextRequest) {
     "/methodologia",
     // Η έρευνα ιδιοκτητών: δημόσια, χωρίς σύνδεση (app/erevna/view.tsx).
     "/erevna",
+    // Η σύγκριση με το Excel και το myAADE (14/12/2026): σελίδα για αναζήτηση,
+    // από τον διανομέα του /en όπως η μεθοδολογία (next.config.ts).
+    "/sygkrisi-excel-myaade",
     // ΟΔΗΓΟΣ-ΠΥΛΩΝΑΣ. Δωρεάν περιεχόμενο που εξηγεί τη φορολογία ενοικίων 2026
     // και δένει με τον υπολογιστή· απαντά ΠΡΙΝ την εγγραφή, όπως τα εργαλεία.
     // Οι ίδιοι οι οδηγοί περνούν με πρόθεμα, πιο κάτω.
