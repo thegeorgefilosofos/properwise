@@ -123,7 +123,7 @@ export default function Page() {
   const c: AccountantsCopy = {
     kicker: 'For accountants',
     h1: H1,
-    lede: `Owners keep their rent, expenses and stays in ${PRODUCT_NAME} all year. The accountant sees the tax year as it will be declared, with anything missing listed first and an Excel file for any accounting software.`,
+    lede: `Owners keep their rent, expenses and stays in ${PRODUCT_NAME} all year. The accountant sees the tax year as it will be declared, with anything missing listed first and an Excel or CSV file of the transactions.`,
     cta: ['Firm account', SIGNUP_FIRM],
     folderLink: 'The accountant’s file',
     trust: [TRUST_LINE.en[0], `The link is valid for ${countEn(ACCOUNTANT_LINK_DAYS)} days.`],
