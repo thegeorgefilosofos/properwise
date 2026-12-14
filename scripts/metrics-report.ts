@@ -4,7 +4,8 @@
 // Τυπώνει ανά εβδομάδα τις εγγραφές, πόσοι έβαλαν ακίνητο, την επιστροφή
 // D1/D7/D30, τους ενεργούς, τις σαρώσεις και τους νέους πληρωμένους. Από πάνω
 // γράφει τη σημερινή εικόνα και από κάτω το χωνί των πέντε βημάτων
-// (metrics_funnel, lib/metrics/funnel.ts). Οι αριθμοί βγαίνουν από τη βάση (metrics_weekly,
+// (metrics_funnel, lib/metrics/funnel.ts) και το χωνί της αξίας ως το πρώτο Ε2
+// και την πρώτη ερώτηση στη Νόα (metrics_value_funnel, lib/metrics/valueFunnel.ts). Οι αριθμοί βγαίνουν από τη βάση (metrics_weekly,
 // metrics_snapshot)· οι ορισμοί είναι στη μετανάστευση 20261020150000 και στο
 // lib/metrics/weekly.ts.
 //
@@ -17,6 +18,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { reportText } from '../lib/metrics/weekly';
 import { funnelText } from '../lib/metrics/funnel';
+import { valueFunnelText } from '../lib/metrics/valueFunnel';
 import { loadMetrics, metricsUnavailable } from '../lib/metrics/source';
 import { athensToday } from '../lib/core/time';
 
@@ -33,10 +35,11 @@ if (missing) {
 }
 
 async function main() {
-  const { rows, snapshot, funnel } = await loadMetrics(weeks, env);
+  const { rows, snapshot, funnel, valueFunnel } = await loadMetrics(weeks, env);
   const today = athensToday();
-  if (asJson) console.log(JSON.stringify({ date: today, snapshot, weeks: rows, funnel }, null, 2));
-  else console.log(`${reportText(rows, snapshot, today.split('-').reverse().join('/'))}\n\n${funnelText(funnel)}`);
+  const value = typeof valueFunnel === 'string' ? valueFunnel : valueFunnelText(valueFunnel);
+  if (asJson) console.log(JSON.stringify({ date: today, snapshot, weeks: rows, funnel, valueFunnel }, null, 2));
+  else console.log(`${reportText(rows, snapshot, today.split('-').reverse().join('/'))}\n\n${funnelText(funnel)}\n\n${value}`);
 }
 
 main().catch(err => { console.error(err instanceof Error ? err.message : err); process.exit(1); });

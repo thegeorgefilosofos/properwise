@@ -29,6 +29,19 @@ import { roundHalfUp } from '../core/money';
 // ═══════════════════════════════════════════════════════════════════════════
 export const PER_PROPERTY_BILLING_LIVE = false;
 
+/**
+ * Η ΓΡΑΜΜΗ ΚΑΤΩ ΑΠΟ ΤΙΣ ΤΙΜΕΣ (/paketa, /en/pricing, κάρτα πακέτου των Ρυθμίσεων).
+ * Μία απόφαση, τρεις αναγνώστες (αξιολόγηση persona, 14/12/2026):
+ *   · ταμείο κλειστό: η ειδοποίηση του τιμοκαταλόγου, όχι «χρεώνεται μόνο η βάση»
+ *     δίπλα σε «καμία χρέωση»·
+ *   · ταμείο ανοιχτό: το `baseOnly` μόνο όταν λέγεται τιμή ανά ακίνητο.
+ * Οι λέξεις έρχονται από το lib/legal/billingWords.ts· εδώ μόνο η επιλογή.
+ */
+export const chargeNoteFor = (
+  w: { live: boolean; pricingNotice: { title: string } | null; firstCharge: string },
+  baseOnly: string,
+): string | null => (w.live ? (PER_PROPERTY_BILLING_LIVE ? baseOnly : null) : (w.pricingNotice?.title ?? w.firstCharge));
+
 /** Οι μήνες που πληρώνεις στην ετήσια χρέωση (οι άλλοι δύο είναι δώρο). */
 export const ANNUAL_PAID_MONTHS = 10;
 

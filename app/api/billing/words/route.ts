@@ -13,6 +13,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { NextResponse } from 'next/server';
+import { chargeNoteFor } from '@/lib/billing/pricing';
 import { createClient } from '@/lib/supabase/server';
 import { requireSecondStep } from '@/lib/auth/secondStep';
 import {
@@ -42,7 +43,7 @@ export async function GET(request: Request) {
         mydataAccess: MYDATA_ACCESS_EN,
         trialLine: TRIAL_LINE_EN,
         screens: BILLING_SCREENS_EN,
-        baseOnly: BASE_ONLY_CHARGE_EN,
+        chargeNote: chargeNoteFor(e, BASE_ONLY_CHARGE_EN),
       },
       { headers: { 'Cache-Control': 'private, max-age=300' } },
     );
@@ -62,8 +63,11 @@ export async function GET(request: Request) {
       trialLine: TRIAL_LINE,
       // Η κάρτα της συνδρομής: πότε και πόσο χρεώνεσαι, το κουμπί της κάρτας (Billing).
       chargeWords: SUBSCRIPTION_CHARGE_WORDS,
-      // Τι χρεώνεται σήμερα: μόνο η βάση (PlanComparison).
-      baseOnly: BASE_ONLY_CHARGE,
+      // Η γραμμή της κάρτας πακέτου (PlanComparison), όπως στο /paketa: «μόνο η
+      // βάση» ΜΟΝΟ με ανοιχτό ταμείο και τιμή ανά ακίνητο στην κάρτα
+      // (`PER_PROPERTY_BILLING_LIVE`). Όσο η χρέωση δεν έχει ενεργοποιηθεί, η
+      // ειδοποίηση του τιμοκαταλόγου του NOT_LIVE (αξιολόγηση persona, 14/12/2026).
+      chargeNote: chargeNoteFor(w, BASE_ONLY_CHARGE),
     },
     { headers: { 'Cache-Control': 'private, max-age=300' } },
   );
