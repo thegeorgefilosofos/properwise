@@ -557,10 +557,10 @@ export const ACCOUNTING_EN = {
     busy: 'Preparing…',
     title: 'In the format your accountant chose',
     withPack: 'Your accountant gets it with the pack.',
-    desc: 'This year’s entries. It opens in any accounting program.',
+    desc: 'This year’s entries as a generic CSV.',
     failed: 'The file didn’t download. Try again.',
     doneByAccountant: 'Downloaded in the format your accountant works with.',
-    done: 'Downloaded. It opens in any accounting program.',
+    done: 'Downloaded as a generic CSV.',
   },
 
   /** Το πακέτο ανά ΑΦΜ (MeetingPackCard). */
