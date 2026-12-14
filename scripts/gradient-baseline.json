@@ -1,0 +1,12 @@
+{
+  "files": {
+    "app/dashboard/components/E9Onboard.tsx": 3,
+    "app/dashboard/components/PropertyAssistant.tsx": 2,
+    "app/dashboard/components/TabCalendar.tsx": 1,
+    "app/dashboard/components/TabChecklist.tsx": 1,
+    "app/dashboard/components/TabPricing.tsx": 3,
+    "app/dashboard/components/TabReferral.tsx": 1,
+    "app/globals.css": 31
+  },
+  "σημείωση": "Διαβαθμίσεις έξω από τα σημάδια των γραφημάτων (scripts/guard-gradients.mjs), ανά αρχείο. Πρώτη μέτρηση 14/12/2026: 50 σε 12 αρχεία στο origin/main· οι 8 των γραφημάτων (δάνειο: αποσβεση, επιτόκιο, ικανότητα, σενάρια, Euribor· απόδοση) πέρασαν στο κοινό app/dashboard/components/charts/, οπότε μένουν 42 σε 7. Μόνο προς τα κάτω· αρχείο εκτός λίστας έχει όριο μηδέν."
+}

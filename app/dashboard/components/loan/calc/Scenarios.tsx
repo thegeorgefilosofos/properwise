@@ -11,6 +11,7 @@ import { calcMonthly, fmtEur, fmtPct, type LoanScenario } from '../../TabLoanDat
 import { SCEN_NAME } from './model'
 import { SectionLabel, labelStyle, type SetState } from './Bits'
 import { useAppEn } from '@/lib/i18n/appEn'
+import { CHART_CSS, toneVar } from '../../charts/marks'
 
 export function Scenarios({ scenarios, totalInt, editingId, setEditingId, updScen, applyScen, delScen, scenChart }: {
   scenarios: LoanScenario[]; totalInt: number; editingId: string | null; setEditingId: SetState<string | null>;
@@ -65,7 +66,8 @@ export function Scenarios({ scenarios, totalInt, editingId, setEditingId, updSce
         const maxI=Math.max(...scenChart.map(s=>s.Τόκοι),1)
         const minI=Math.min(...scenChart.map(s=>s.Τόκοι))
         return (
-        <div style={{display:'flex',flexDirection:'column',gap: 8}}>
+        <div data-chart="scenarios" style={{display:'flex',flexDirection:'column',gap: 8}}>
+          <style>{CHART_CSS}</style>
           <p style={{...labelStyle,marginBottom:2}}>{LN ? LN.totalInterestByScenario : 'Συνολικοί τόκοι ανά σενάριο'}</p>
           {scenChart.map((s,i)=>{
             const best=scenChart.length>1&&s.Τόκοι===minI
@@ -74,10 +76,10 @@ export function Scenarios({ scenarios, totalInt, editingId, setEditingId, updSce
               <div key={i} style={{display:'flex',alignItems:'center',gap:12}}>
                 <span style={{width:96,flexShrink:0,fontSize:12,color:'var(--text-secondary)',fontFamily: T.font.sans,whiteSpace:'nowrap' as const,overflow:'hidden',textOverflow:'ellipsis'}}>{s.name}</span>
                 <div style={{flex:1,height:26,borderRadius: T.radius.chip,background:'var(--bg-surface)',overflow:'hidden',position:'relative'}}>
-                  <div style={{width:`${w}%`,height:'100%',borderRadius: T.radius.chip,transition:'width 0.4s ease',
-                    background:best?'linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 82%, transparent))':'color-mix(in srgb, var(--text-tertiary) 34%, transparent)'}}/>
+                  {/* Ο ΦΘΗΝΟΤΕΡΟΣ ΣΕ ΠΡΑΣΙΝΟ, ΟΙ ΑΛΛΟΙ ΟΥΔΕΤΕΡΟΙ: η ράβδος του charts/marks.ts. */}
+                  <span className="ch-hbar" style={{width:`${w}%`,...toneVar(best?'pos':'out'),['--ch-i' as string]:i}}/>
                 </div>
-                <span style={{width:88,flexShrink:0,textAlign:'right' as const,fontSize: 'var(--fs-base)',fontFamily: T.font.num,fontVariantNumeric:'tabular-nums',color:best?'var(--accent)':'var(--text-primary)',fontWeight:600}}>{fmtEur(s.Τόκοι)}</span>
+                <span style={{width:88,flexShrink:0,textAlign:'right' as const,fontSize: 'var(--fs-base)',fontFamily: T.font.num,fontVariantNumeric:'tabular-nums',color:'var(--text-primary)',fontWeight:best?700:600}}>{fmtEur(s.Τόκοι)}</span>
               </div>
             )
           })}

@@ -14,6 +14,7 @@ import { fmtEur, fmtPct, fmtPct1, type LoanType } from '../../TabLoanData'
 import { Section, type SetState } from './Bits'
 import { RentBuyChart } from './charts'
 import { useAppEn } from '@/lib/i18n/appEn'
+import { CHART_CSS, toneVar } from '../../charts/marks'
 
 export function CapacityLens({
   loanType, INC, LA, effRate, Y, income, setIncome, rentTouched, monthlyRent, rentRef, PV, totalCosts,
@@ -62,14 +63,16 @@ export function CapacityLens({
           const scaleMax=Math.max(limitPct*1.35, usedPct*1.08, 1)
           const usedW=Math.min(100,(usedPct/scaleMax)*100), limitX=Math.min(100,(limitPct/scaleMax)*100)
           return (
-            <div style={{marginBottom:14}}>
+            <div data-chart="capacity" style={{marginBottom:14}}>
+              <style>{CHART_CSS}</style>
               <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',marginBottom: 8}}>
                 <span style={{fontSize: 'var(--fs-base)',color:'var(--text-secondary)',fontFamily: T.font.sans}}>{LN ? LN.theInstalmentAsA : 'Η δόση ως ποσοστό του εισοδήματος'}</span>
                 <span style={{fontSize: 'var(--fs-base)',color:'var(--text-primary)',fontFamily: T.font.num,fontVariantNumeric:'tabular-nums',fontWeight:600}}>{fmtPct1(usedPct)} <span style={{color:'var(--text-tertiary)'}}>{LN ? LN.of : 'από '}{fpRate(Math.round(limitPct))}</span></span>
               </div>
               <div style={{position:'relative',height:T.h.md,borderRadius: T.radius.popup,background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',overflow:'hidden'}}>
-                <div style={{position:'absolute',left:0,top:0,bottom:0,width:`${usedW}%`,borderRadius:'12px 0 0 12px',transition:'width 0.4s ease',
-                  background:over?'linear-gradient(90deg, color-mix(in srgb, var(--text-secondary) 55%, transparent), var(--text-secondary))':'linear-gradient(90deg, color-mix(in srgb, var(--accent) 78%, transparent), var(--accent))'}}/>
+                {/* Η ΙΔΙΑ ΡΑΒΔΟΣ ΜΕ ΚΑΘΕ ΓΡΑΦΗΜΑ (charts/marks.ts): μελάνι μέσα στο
+                    όριο, ουδέτερο πάνω από αυτό. Κανένα μπλε, κανένα κόκκινο. */}
+                <span className="ch-hbar" style={{width:`${usedW}%`,...toneVar(over?'out':'ink')}}/>
                 <div style={{position:'absolute',left:`${limitX}%`,top:0,bottom:0,width:0,borderLeft:'2px dashed var(--text-secondary)'}}/>
                 {/* ═══ Η ΕΤΙΚΕΤΑ ΚΑΘΕΤΑΙ ΣΤΗΝ ΠΛΕΥΡΑ ΠΟΥ ΕΧΕΙ ΧΩΡΟ ══════════════
                     Ηταν πάντα ΔΕΞΙΑ της διακεκομμένης, με σταθερό «left». Οταν το
@@ -80,7 +83,9 @@ export function CapacityLens({
                     γραμμής. Η πληροφορία είναι η ίδια· αλλάζει μόνο η πλευρά. */}
                 <span style={{position:'absolute',
                   ...(limitX > 50 ? { right: `calc(${100 - limitX}% + 6px)` } : { left: `calc(${limitX}% + 6px)` }),
-                  top:'50%',transform:'translateY(-50%)',fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily: T.font.sans,fontWeight:600,whiteSpace:'nowrap' as const}}>{LN ? LN.limit2 : 'Όριο '}{fpRate(Math.round(limitPct))}</span>
+                  top:'50%',transform:'translateY(-50%)',fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily: T.font.sans,fontWeight:600,whiteSpace:'nowrap' as const,
+                  // Σε δικό του πλακίδιο επιφάνειας: όταν η ράβδος φτάνει ως το όριο, η ετικέτα κάθεται πάνω της.
+                  background:'var(--bg-surface)',padding:'0 4px',borderRadius:T.radius.hair}}>{LN ? LN.limit2 : 'Όριο '}{fpRate(Math.round(limitPct))}</span>
               </div>
             </div>
           )

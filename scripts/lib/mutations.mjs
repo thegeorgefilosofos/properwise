@@ -1116,4 +1116,13 @@ export const MUTATIONS = {
     { file: 'app/dashboard/components/assistantPersona.ts', from: '(ΚΦΕ άρθρο 67 §6, όπως', to: '(ΚΦΕ άρθρο 67 §4α, όπως' },
     { add: 'docs/__mut_kfe67__.md', content: 'Income tax is paid in eight monthly instalments (Income Tax Code, Article 67(4)).\n' },
   ] },
+  // Διαβάθμιση έξω από τα σημάδια των γραφημάτων (εξαίρεση ιδιοκτήτη 14/12/2026:
+  // μόνο μέσα στο app/dashboard/components/charts/). Τρία σημεία που πρέπει να
+  // κοκκινίσουν: νέο component με διαβαθμισμένο κουμπί, γράφημα που ξαναγράφει
+  // δική του <linearGradient> αντί για το charts/fills, και κανόνας στο globals.css.
+  'gradients': { every: [
+    { add: 'components/__mut_gradient__.tsx', content: tsx("    <button style={{ background: 'linear-gradient(180deg, var(--accent), var(--bg-surface))' }}>Συνέχεια</button>") },
+    { file: 'app/dashboard/components/roi/charts.tsx', from: '        <AreaFill id="roiArea" color={INK} />', to: '        <linearGradient id="roiArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--accent)" /></linearGradient>' },
+    { file: 'app/globals.css', from: '[data-chart] {\n', to: '.po-mut-glow { background: radial-gradient(circle, var(--accent), transparent); }\n[data-chart] {\n' },
+  ] },
 }

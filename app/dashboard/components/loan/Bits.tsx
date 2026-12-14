@@ -11,6 +11,7 @@ import { panelStyle } from '../LoanShared'
 import { MONTHS_SHORT } from '@/lib/core/months'
 import { useChartWidth } from '@/app/hooks/useChartWidth'
 import { useAppEn } from '@/lib/i18n/appEn'
+import { AreaFill, INK } from '../charts/fills'
 
 // Επικεφαλίδα ενεργού φακού — ο τίτλος τον οποίο το LensBar έχει επιλέξει.
 // ══ Ο ΤΙΤΛΟΣ ΤΟΥ ΦΑΚΟΥ ΓΡΑΦΟΤΑΝ ΔΥΟ ΦΟΡΕΣ, ΣΕ ΑΠΟΣΤΑΣΗ ΔΕΚΑ ΕΙΚΟΝΟΣΤΟΙΧΕΙΩΝ
@@ -209,27 +210,24 @@ export function EuriborArea({data}:{data:{date:string;val:number}[]}) {
       onTouchStart={e=>locate(e.touches[0].clientX)} onTouchMove={e=>locate(e.touches[0].clientX)} onTouchEnd={()=>setHi(null)}>
       <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" height={H} style={{display:'block'}} role="img" aria-label={LN ? LN.n3MonthEuriborHistory : 'Ιστορική πορεία Euribor τριμήνου, διαδραστικό'}>
         <defs>
-          <linearGradient id="euriborFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.2"/>
-            <stop offset="100%" stopColor="var(--accent)" stopOpacity="0"/>
-          </linearGradient>
+          <AreaFill id="euriborFill" color={INK}/>
         </defs>
         {minV<0&&<line x1={padL} y1={Y(0)} x2={W-padR} y2={Y(0)} stroke="var(--border-default)" strokeWidth="1" strokeDasharray="3 3"/>}
         <path d={area} fill="url(#euriborFill)"/>
-        <path d={line} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"/>
+        <path d={line} fill="none" stroke={INK} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"/>
         {hi==null&&(<>
-          <circle cx={X(maxI)} cy={Y(maxV)} r="3" fill="var(--accent)" stroke="var(--bg-elevated)" strokeWidth="1.5"/>
+          <circle cx={X(maxI)} cy={Y(maxV)} r="3" fill={INK} stroke="var(--bg-elevated)" strokeWidth="1.5"/>
           <text x={X(maxI)} y={Y(maxV)-7} textAnchor="middle" style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.sans,fill:'var(--text-secondary)',fontWeight:600}}>{fp(maxV)}</text>
           <circle cx={X(minI)} cy={Y(minRaw)} r="3" fill="var(--text-tertiary)" stroke="var(--bg-elevated)" strokeWidth="1.5"/>
           <text x={X(minI)} y={Y(minRaw)+13} textAnchor="middle" style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.sans,fill:'var(--text-tertiary)'}}>{fp(minRaw)}</text>
         </>)}
         {/* Τρέχον σημείο (ζωντανό) */}
-        <circle cx={X(n-1)} cy={Y(vals[n-1])} r="4" fill="var(--accent)" stroke="var(--bg-elevated)" strokeWidth="2"/>
+        <circle cx={X(n-1)} cy={Y(vals[n-1])} r="4" fill={INK} stroke="var(--bg-elevated)" strokeWidth="2"/>
         {hi!=null&&(<g>
-          <line x1={X(hi)} y1={padT-6} x2={X(hi)} y2={Y(minV)} stroke="var(--accent)" strokeWidth="1" strokeOpacity="0.5"/>
-          <circle cx={X(hi)} cy={Y(vals[hi])} r="4.5" fill="var(--accent)" stroke="var(--bg-elevated)" strokeWidth="2"/>
+          <line x1={X(hi)} y1={padT-6} x2={X(hi)} y2={Y(minV)} stroke={INK} strokeWidth="1" strokeOpacity="0.5"/>
+          <circle cx={X(hi)} cy={Y(vals[hi])} r="4.5" fill={INK} stroke="var(--bg-elevated)" strokeWidth="2"/>
         </g>)}
-        {yearTicks.map(t=>(<text key={t.yr} x={X(t.i)} y={H-6} textAnchor={t.i===0?'start':'middle'} style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.sans,fill:hi!=null&&data[hi].date.slice(0,4)===t.yr?'var(--accent)':'var(--text-tertiary)',fontWeight:hi!=null&&data[hi].date.slice(0,4)===t.yr?700:400}}>{t.yr}</text>))}
+        {yearTicks.map(t=>(<text key={t.yr} x={X(t.i)} y={H-6} textAnchor={t.i===0?'start':'middle'} style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.sans,fill:hi!=null&&data[hi].date.slice(0,4)===t.yr?INK:'var(--text-tertiary)',fontWeight:hi!=null&&data[hi].date.slice(0,4)===t.yr?700:400}}>{t.yr}</text>))}
       </svg>
       {hi!=null&&(
         <div style={{position:'absolute',top:0,left:`${leftPct}%`,transform:'translateX(-50%)',pointerEvents:'none',background:'var(--bg-surface)',border:'1px solid var(--border-default)',borderRadius:10,padding:'7px 12px',boxShadow:'var(--shadow-lg)',whiteSpace:'nowrap' as const,textAlign:'center' as const}}>

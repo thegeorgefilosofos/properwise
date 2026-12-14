@@ -46,7 +46,7 @@ import { Users, SearchX } from 'lucide-react';
 import { T, PageTitle, KPIGrid, Badge, InfoBanner, Btn, IconBtn, ChipToggle, LinkBtn, EmptyState, Skeleton, SkeletonKPIs, SecHdr, Modal, SideSheet, fe, fd, fp, ABSENT_DATE, fixedCols, RecordCard, StatStrip } from '@/components/Theme';
 import { hy } from '@/components/Hyphen';
 import { NumberInput, TextInput, CustomSelect, DatePicker, Textarea, Toggle } from './UIComponents';
-import MonthBars from '@/components/MonthBars';
+import MonthColumns from './charts/MonthColumns';
 
 import ClientCompose from './ClientCompose';
 import { ActionMenu } from '@/components/ActionMenu';
@@ -427,7 +427,7 @@ export default function TabClients({ userId, onSelectProperty, connectPropertyId
                 δύο γραφήματα που κάθονται δίπλα δίπλα, στην ίδια σειρά.
 
                 Το δωδεκάμηνο είναι πλέον το ΙΔΙΟ component με την κάρτα των
-                δαπανών (components/MonthBars.tsx) και οι μπάρες των καναλιών
+                δαπανών (charts/MonthColumns.tsx, πάνω στο κοινό ColumnChart) και οι μπάρες των καναλιών
                 μιλούν την ίδια γλώσσα: ίδια πίστα, ίδιο μελάνι σε δύο εντάσεις,
                 ίδιο δαχτυλίδι εστίασης. */}
             {/* ΤΑ ΔΥΟ ΚΟΥΤΙΑ ΕΧΟΥΝ ΤΟ ΙΔΙΟ ΥΨΟΣ. Με `align-items: start` κρατούσε
@@ -488,7 +488,7 @@ export default function TabClients({ userId, onSelectProperty, connectPropertyId
                     const { avg } = activeMonthsAverage(months);
                     const peak = filled.reduce<typeof pts[number] | null>((b, p) => (!b || p.total > b.total ? p : b), null);
                     return (
-                      <MonthBars series points={pts} currentKey={cur}
+                      <MonthColumns tone="pos" points={pts} currentKey={cur}
                         restLabel={(G ? G.declarableGross2(reportYear) : `Δηλωτέα ακαθάριστα ${reportYear}`)}
                         format={fe} height={104}
                         avg={avg} avgLabel={filled.length < 12 ? (G ? G.averageOverMonths(filled.length) : `μέσος όρος σε ${filled.length}\u00a0μήνες`) : (G ? G.average : 'μέσος όρος')}
