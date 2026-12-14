@@ -141,7 +141,7 @@ export function MyaadeSteps({ en }: {
 /** Τι δέχεται το πλακίδιο: το PDF του myAADE ή φωτογραφία του. Ζει στο lib/myaade/accept.ts. */
 export { MYAADE_ACCEPT };
 /** Πώς διαβάζεται κάθε αρχείο. Το ίδιο λέει και η Πολιτική απορρήτου. */
-export const MYAADE_PRIVACY = 'Το PDF διαβάζεται στον περιηγητή σου και δεν ανεβαίνει πουθενά, εκτός αν από τη Σάρωση ζητήσεις «Κράτα αντίγραφο στον Φάκελο». Η φωτογραφία διαβάζεται με AI στον διακομιστή και δεν αποθηκεύεται. Κρατάμε μόνο ό,τι επιβεβαιώσεις: τα ακίνητα και, από την πράξη, το ποσό του ΕΝΦΙΑ. Το ΑΦΜ του εγγράφου δεν αποθηκεύεται.';
+export const MYAADE_PRIVACY = 'Το PDF διαβάζεται στον περιηγητή και δεν ανεβαίνει πουθενά, εκτός αν από τη Σάρωση ζητήσεις «Κράτα αντίγραφο στον Φάκελο». Η φωτογραφία διαβάζεται με AI στον διακομιστή και δεν αποθηκεύεται. Κρατάμε μόνο ό,τι επιβεβαιώσεις: τα ακίνητα και, από την πράξη, το ποσό του ΕΝΦΙΑ. Το ΑΦΜ του εγγράφου δεν αποθηκεύεται.';
 
 /** Το πλακίδιο του αρχείου (DropZone.tsx) με τα λεκτικά του Ε9 και της πράξης ΕΝΦΙΑ. */
 export function DropZone({ onFile, disabled, inputId }: { onFile: (f: File | undefined) => void; disabled: boolean; inputId: string }) {
@@ -238,7 +238,7 @@ export function PropertyRow({ row, index, known, onToggle, onPatch, rowId, force
     ? { tone: 'positive', text: M ? M.exists : 'Υπάρχει ήδη', tip: M ? M.existsTip(target?.name ?? '') : `Είναι το «${target?.name ?? ''}» (ίδιος ΑΤΑΚ). Συμπληρώνονται μόνο τα κενά του πεδία.` }
     : row.match.status === 'maybe'
       ? { tone: 'warning', text: M ? M.maybe : 'Ίσως υπάρχει', tip: M ? M.maybeTip(target?.name ?? '') : `Ίδια διεύθυνση με το «${target?.name ?? ''}», που δεν έχει ΑΤΑΚ. Πες μας αν είναι το ίδιο ακίνητο.` }
-      : row.overPlan && !row.include ? { tone: 'neutral', text: M ? M.overPlan : 'Εκτός πακέτου', tip: M ? M.overPlanTip : 'Δεν χωρά στο πακέτο σου. Για να το επιλέξεις, αφαίρεσε την επιλογή από άλλο.' }
+      : row.overPlan && !row.include ? { tone: 'neutral', text: M ? M.overPlan : 'Εκτός πακέτου', tip: M ? M.overPlanTip : 'Δεν χωρά στο πακέτο. Για να το επιλέξεις, αφαίρεσε την επιλογή από άλλο.' }
       : { tone: 'accent', text: M ? M.isNew : 'Νέο' };
   const pct = toNumber(row.pct);
   // Ο ΔΗΜΟΣ ΚΑΙ Η ΔΙΕΥΘΥΝΣΗ ΕΙΝΑΙ ΤΟΥ ΕΓΓΡΑΦΟΥ: στα αγγλικά μένουν όπως τα
@@ -368,7 +368,7 @@ export function DoneView({ s, onUpgrade }: { s: DoneSummary; onUpgrade: () => vo
       {s.leftOut > 0 && (
         <div style={{ width: '100%', textAlign: 'left' }}>
           <Note tone="info" action={{ label: M ? M.plans : 'Δες τα πακέτα', onClick: onUpgrade }}>
-            {M ? M.leftOut(s.leftOut) : `${s.leftOut} ${plural(s.leftOut, 'ακίνητο δεν χωρά', 'ακίνητα δεν χωρούν')} στο πακέτο σου.`}
+            {M ? M.leftOut(s.leftOut) : `${s.leftOut} ${plural(s.leftOut, 'ακίνητο δεν χωρά', 'ακίνητα δεν χωρούν')} στο πακέτο.`}
           </Note>
         </div>
       )}

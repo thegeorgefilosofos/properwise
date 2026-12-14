@@ -337,7 +337,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
   }
   .fc-why {
     margin: 8px 0 0; font-family: ${T.font.sans}; font-size: var(--fs-base); line-height: 1.5;
-    color: var(--text-secondary); text-wrap: pretty; max-width: 72ch;
+    color: var(--text-secondary); text-wrap: pretty;
   }
   .fc-why-amt { font-family: ${T.font.num}; font-weight: 600; color: var(--text-primary); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .fc-source { margin: 8px 0 0; font-family: ${T.font.sans}; font-size: var(--fs-xs); line-height: 1.4; color: var(--text-tertiary); }

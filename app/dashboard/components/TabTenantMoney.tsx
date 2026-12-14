@@ -842,7 +842,7 @@ export function PaymentsView({ tenant, propertyId, userId, payments, onRefresh, 
       const best=amt[0]||[...scored].sort((a,b)=>a.dist-b.dist)[0];
       setScan({stage:'match',doc,method,docId,periodId:best?.p.id});
     }catch(err){ setScan({stage:'error',msg:(err as Error)?.name==='AbortError'
-      ?(W?W.slow:'Η σάρωση άργησε πολύ. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.')
+      ?(W?W.slow:'Η σάρωση άργησε πολύ. Έλεγξε τη σύνδεση και δοκίμασε ξανά.')
       :(W?W.scanFailed:'Η σάρωση δεν ολοκληρώθηκε. Δοκίμασε ξανά.')}); }
     finally{ clearTimeout(timer); }
   };
@@ -1315,7 +1315,7 @@ export function RenewalView({ tenant, userId, comps, sqm }:{ tenant:Tenant; user
               <DataRow label={N?N.gap:'Απόκλιση τρέχοντος'} value={<span style={{ color:marketDiff>0?'var(--positive)':marketDiff<0?'var(--warning)':'var(--text-secondary)', fontFamily:T.font.num, fontVariantNumeric:'tabular-nums', fontWeight:700 }}>{marketDiff>0?'+':''}{feSigned(marketDiff)} ({fpSigned(marketDiffPct)})</span>}/>
               {variance&&<div style={{ marginTop:12 }}><AlertBar text={variance} level="warning"/></div>}
               <div style={{ marginTop:10, fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', fontFamily:T.font.sans, lineHeight:1.6 }}>
-                {N?(marketDiff<0?N.below:N.above):marketDiff<0?'Το τρέχον μίσθωμα είναι κάτω από την εκτίμηση της περιοχής για το μέγεθός σου. Οποιαδήποτε αύξηση σε ενεργή μίσθωση κατοικίας γίνεται μόνο με όρο αναπροσαρμογής ή νέα συμφωνία.':'Το τρέχον μίσθωμα είναι στο ή πάνω από την εκτίμηση της περιοχής για το μέγεθός σου.'}
+                {N?(marketDiff<0?N.below:N.above):marketDiff<0?'Το τρέχον μίσθωμα είναι κάτω από την εκτίμηση της περιοχής για το μέγεθος. Οποιαδήποτε αύξηση σε ενεργή μίσθωση κατοικίας γίνεται μόνο με όρο αναπροσαρμογής ή νέα συμφωνία.':'Το τρέχον μίσθωμα είναι στο ή πάνω από την εκτίμηση της περιοχής για το μέγεθος.'}
               </div>
             </>
           ):(
@@ -1328,7 +1328,7 @@ export function RenewalView({ tenant, userId, comps, sqm }:{ tenant:Tenant; user
             <InfoBanner tone="info" className="po-just">
               {N?<>{rentComps.length===0?N.noComps(S?S.nav.roi:navLabel('roi')):!sqm||sqm<=0?N.noSqm(rentComps.length):N.compsNoSqm(rentComps.length)}{N.untilThen}</>:hy(<>
                 {rentComps.length===0
-                  ?`Δεν υπάρχουν καταχωρημένα συγκρίσιμα ενοίκια για την περιοχή, οπότε δεν προτείνουμε ποσό. Τι πιάνει η περιοχή σου το βλέπεις στην καρτέλα «${navLabel('roi')}».`
+                  ?`Δεν υπάρχουν καταχωρημένα συγκρίσιμα ενοίκια για την περιοχή, οπότε δεν προτείνουμε ποσό. Τι πιάνει η περιοχή το βλέπεις στην καρτέλα «${navLabel('roi')}».`
                   :!sqm||sqm<=0
                     ?`Υπάρχουν ${fn(rentComps.length)} συγκρίσιμα, αλλά το ακίνητο δεν έχει καταχωρημένα τ.μ. Χωρίς τα δικά σου τ.μ. ο μέσος όρος της περιοχής δεν λέει τίποτα για το δικό σου ακίνητο, οπότε δεν προτείνουμε ποσό.`
                     : `Τα ${fn(rentComps.length)} συγκρίσιμα δεν έχουν τ.μ., οπότε δεν βγαίνει τιμή ανά τ.μ. Χωρίς αυτήν, ο ωμός μέσος όρος θα σύγκρινε ανόμοια ακίνητα.`}

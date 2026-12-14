@@ -61,7 +61,7 @@ export default function MsgLanguageSetting() {
   return (
     <SetRow
       title={E ? E.title : 'Γλώσσα μηνυμάτων και email'}
-      desc={E ? E.desc : 'Τα email του PROPERWISE (υπενθυμίσεις, καταστάσεις, ενημερώσεις) και οι ειδοποιήσεις στις συσκευές σου. Τα έγγραφα για την ΑΑΔΕ και τον λογιστή μένουν στα ελληνικά.'}
+      desc={E ? E.desc : 'Τα email του PROPERWISE (υπενθυμίσεις, καταστάσεις, ενημερώσεις) και οι ειδοποιήσεις στις συσκευές. Τα έγγραφα για την ΑΑΔΕ και τον λογιστή μένουν στα ελληνικά.'}
       control={<div style={{ width: 200 }}>
         <CustomSelect ariaLabel={E ? E.title : 'Γλώσσα μηνυμάτων και email'} value={value} disabled={busy}
           onChange={v => { void choose(v === 'en' ? 'en' : 'el'); }}

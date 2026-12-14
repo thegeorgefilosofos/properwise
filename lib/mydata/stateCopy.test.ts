@@ -47,7 +47,7 @@ ok('Ν νέα', resultLine(3).text === 'Ήρθαν 3 νέα παραστατικ
 ok('τίποτα νέο', resultLine(0).text === 'Κανένα νέο παραστατικό.');
 ok('η ΑΑΔΕ δεν απαντά', stateFor('server').text === 'Η ΑΑΔΕ δεν απαντά αυτή τη στιγμή.' && stateFor(undefined).tone === 'wait');
 ok('λάθος κλειδί', stateFor('auth').tone === 'warn');
-ok('η ΑΑΔΕ αρνείται το ΑΦΜ, με τον δρόμο «Μέσω του λογιστή μου»', /ΑΦΜ/.test(stateFor('forbidden').text) && /«Μέσω του λογιστή μου»/.test(stateFor('forbidden').detail ?? ''));
+ok('η ΑΑΔΕ αρνείται το ΑΦΜ, με τον δρόμο «Μέσω του λογιστή»', /ΑΦΜ/.test(stateFor('forbidden').text) && /«Μέσω του λογιστή»/.test(stateFor('forbidden').detail ?? ''));
 ok('429 με ώρα από το Retry-After', stateFor('rate', { retryAt: '2026-12-11T12:05:00Z' }).text === 'Η ΑΑΔΕ ζήτησε παύση έως τις 14:05.');
 ok('429 χωρίς ώρα δεν τυπώνει ώρα', !/\d/.test(stateFor('rate', { retryAt: 'όχι ώρα' }).text));
 ok('η σύνδεση δεν ισχύει πια', stateFor('no_consent').text === 'Η σύνδεση δεν ισχύει πια.');
@@ -74,7 +74,7 @@ ok('η άρνηση ΑΦΜ προηγείται', selfStateLine({ status: 'forbi
   const f = stateFor('forbidden');
   ok('105: δεν μαντεύει αιτία («συνήθως», «χωρίς επιχείρηση»)', !/συνήθως|χωρίς επιχείρηση/.test(`${f.text} ${f.detail ?? ''}`));
   ok('105: λέει ότι η ΑΑΔΕ δεν έχει πει, όπως ο οδηγός', /η ΑΑΔΕ δεν έχει πει/i.test(f.detail ?? '') && /δεν έχει πει/.test(GUIDE_NO_BUSINESS));
-  ok('105: δείχνει τον δρόμο του λογιστή', (f.detail ?? '').includes('«Μέσω του λογιστή μου»'));
+  ok('105: δείχνει τον δρόμο του λογιστή', (f.detail ?? '').includes('«Μέσω του λογιστή»'));
 }
 console.log(`stateCopy: ${pass} ✓ · ${fail} ✗`);
 if (fail) process.exit(1);

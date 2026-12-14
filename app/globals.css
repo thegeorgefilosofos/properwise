@@ -8340,16 +8340,24 @@ tr.po-row-more { display: none; }
    και το μάτι έχανε τη σειρά του στην επιστροφή. Το όριο μπαίνει στην ίδια την
    παράγραφο, ώστε το `ch` να μετρά τα δικά της γράμματα· ένα στενότερο όριο
    γραμμένο στο στοιχείο (inline) κερδίζει, γιατί εδώ δεν υπάρχει `!important`. */
-.app-content [data-ts="j"] { max-width: 72ch; line-height: 1.65 !important; }
+/* 14.12.2026: ΤΟ ΠΛΑΤΟΣ ΤΟΥ ΚΟΥΤΙΟΥ, ΔΥΟ ΣΤΗΛΕΣ ΣΤΟ ΠΟΛΥ ΦΑΡΔΥ (απόφαση ιδιοκτήτη).
+   Το όριο των 72ch άφηνε την παράγραφο να σταματά στη μέση της σελίδας, δίπλα
+   σε κάρτες που πιάνουν όλο το πλάτος. Τώρα κάθε παράγραφος φτάνει την άκρη του
+   κουτιού της. Οταν η γραμμή θα ξεπερνούσε τους 110 χαρακτήρες και το κείμενο
+   είναι πάνω από δυόμισι γραμμές, ο στοιχειοθέτης βάζει `data-ts-cols="2"`
+   (lib/ui/typeset.ts, `wideColumns`) και το μέτρο το δίνουν οι δύο στήλες. */
+.app-content [data-ts="j"] { line-height: 1.65 !important; }
+.app-content [data-ts="j"][data-ts-cols="2"] { column-count: 2; column-gap: 32px; }
 /* ΑΛΛΑ Η ΠΑΡΑΓΡΑΦΟΣ ΜΕΣΑ ΣΕ ΣΕΙΡΑ FLEX ΚΡΑΤΑ ΤΗ ΘΕΣΗ ΤΗΣ. Σε σειρά με
    αναδίπλωση, η σημείωση με βάση 100% έπεφτε στα 72ch και ανέβαινε δίπλα στον
    τίτλο (Ε2 στη Λογιστική, myDATA στην Επισκόπηση, στα 1440). Ο στοιχειοθέτης
    γράφει τη θέση από το υπολογισμένο στυλ (`data-ts-row`, lib/ui/typeset.ts),
    άρα ισχύει όπως κι αν γράφτηκε η βάση. Το στοιχείο σειράς κρατά τη
    συμπεριφορά πριν από το X-1· η παράγραφος ολόκληρης σειράς μένει ολόκληρη
-   σειρά και το μέτρο το δίνει το δεξί γέμισμα, όσο περισσεύει από τα 72ch. */
+   σειρά. Το δεξί γέμισμα που μιμούνταν τα 72ch έφυγε στις 14.12.2026 μαζί με
+   το όριο: το μέτρο στο πολύ φαρδύ το δίνουν οι δύο στήλες. */
 .app-content [data-ts="j"]:is([data-ts-row], .ds-sec-hint) { max-width: none; }
-.app-content [data-ts="j"]:is([data-ts-row="full"], .ds-sec-hint) { box-sizing: border-box; padding-inline-end: max(0px, calc(100% - 72ch)); }
+
 /* ΦΑΡΔΙΑ ΓΡΑΜΜΗ ΘΕΛΕΙ ΑΕΡΑ. Χωρίς όριο πλάτους, στην κάρτα των 1.300 η γραμμή
    φτάνει τους 130 χαρακτήρες· το μάτι χάνει την αρχή της επόμενης αν το
    διάστιχο μείνει 1,5 (e2e-layout: «ΜΑΚΡΙΑ ΓΡΑΜΜΗ ΧΩΡΙΣ ΑΕΡΑ»). Το 1,65 είναι
@@ -10603,9 +10611,13 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   .ov-hero-col:has(> .ov-net-parts) { grid-template-columns: max-content minmax(0, 1fr); }
   .ov-hero-col > .ov-net-parts {
     width: 100%; grid-template-columns: none; grid-template-rows: auto auto;
-    grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 24px; align-self: center;
+    grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); column-gap: 24px; align-self: center;
   }
-  .ov-net-parts dt { padding: 0 0 4px; }
+  /* ΚΑΘΕ ΕΤΙΚΕΤΑ ΣΕ ΜΙΑ ΓΡΑΜΜΗ (αξιολόγηση #775): με ίσες στήλες `minmax(0, 1fr)`
+     το «Φόρος ακινήτου» έσπαγε σε δύο γραμμές δίπλα στο «Έσοδα» της μίας. Η
+     στήλη δεν στενεύει κάτω από το πλάτος της ετικέτας της· ό,τι περισσεύει
+     μοιράζεται όπως πριν. */
+  .ov-net-parts dt { padding: 0 0 4px; white-space: nowrap; }
   .ov-net-parts dd { padding: 0; text-align: left; font-size: var(--fs-md); }
   .ov-net-parts .ov-net-total { margin-top: 0; padding-top: 0; border-top: none; padding-left: 24px; border-left: 1px solid var(--border-default); }
   .ov-net-parts dt.ov-net-total { padding-bottom: 4px; }

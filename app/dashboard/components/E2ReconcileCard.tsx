@@ -291,7 +291,7 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
         <div style={{ padding: '14px 16px', background: 'var(--bg-elevated)', borderRadius: T.radius.inner }}>
           <p style={{ ...TT.body, fontWeight: 600, margin: 0 }}>{E ? E.notUploaded(current.afm) : <>Δεν έχει ανέβει ακόμη το προσυμπληρωμένο για το ΑΦΜ {current.afm}.</>}</p>
           <p style={{ ...TT.caption, margin: '4px 0 12px' }}>
-            {E ? E.appHas(result ? fe(result.totalOurs) : fe(0), current.idx.length) : `Η εφαρμογή έχει ${result ? fe(result.totalOurs) : fe(0)} σε ${current.idx.length === 1 ? '1 ακίνητο' : `${current.idx.length} ακίνητα`}. Το ανεβάζεις εσύ ή ο λογιστής σου.`}
+            {E ? E.appHas(result ? fe(result.totalOurs) : fe(0), current.idx.length) : `Η εφαρμογή έχει ${result ? fe(result.totalOurs) : fe(0)} σε ${current.idx.length === 1 ? '1 ακίνητο' : `${current.idx.length} ακίνητα`}. Το ανεβάζεις εσύ ή ο λογιστής.`}
           </p>
           {/* Στα 320 το κουμπί έσπαγε σε δύο γραμμές (234×50). */}
           <Btn variant="primary" onClick={() => setImporting(true)}><FileUp size={15} /><span className="lp-hide-xxs">{E ? E.upload : 'Ανέβασε το προσυμπληρωμένο'}</span><span className="lp-only-xxs">{E ? E.uploadShort : 'Ανέβασε το Ε2'}</span></Btn>
@@ -416,7 +416,7 @@ export default function E2ReconcileCard({ userId, year, plan = 'free', onUpgrade
       })()}
 
       <p style={{ ...TT.caption, marginTop: 14 }}>
-        {E ? E.foot : 'Όπου τα στοιχεία δεν λένε ποιο νούμερο είναι σωστό, το αποφασίζεις με τον λογιστή σου. Εδώ φαίνεται πού διαφέρουν, γιατί και πού διορθώνεται.'}
+        {E ? E.foot : 'Όπου τα στοιχεία δεν λένε ποιο νούμερο είναι σωστό, το αποφασίζεις με τον λογιστή. Εδώ φαίνεται πού διαφέρουν, γιατί και πού διορθώνεται.'}
       </p>
 
       {importing && current && (

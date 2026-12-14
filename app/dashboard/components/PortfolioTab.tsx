@@ -556,7 +556,7 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
         subtitle,
         meta: { id: issued.id, issuedAt: issued.issuedAt, verifyUrl: issued.verifyUrl, checksum: issued.checksum, note: `Χρήση ${year}` },
         sections,
-        disclaimer: 'Η παρούσα κατάσταση έχει ενημερωτικό χαρακτήρα. Δεν αποτελεί επίσημο φορολογικό ή λογιστικό έγγραφο. Επιβεβαίωσε τα ποσά με τον λογιστή σου.',
+        disclaimer: 'Η παρούσα κατάσταση έχει ενημερωτικό χαρακτήρα. Δεν αποτελεί επίσημο φορολογικό ή λογιστικό έγγραφο. Επιβεβαίωσε τα ποσά με τον λογιστή.',
       };
       await generateReportPdf(model, `Κατάσταση_ιδιοκτήτη_${year}`);
     } catch { notifyError(failed(MSG.pdf)); }
