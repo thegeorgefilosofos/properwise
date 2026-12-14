@@ -74,8 +74,13 @@ const make = (status: number | 'throw', opts: { body?: boolean; settleState?: st
   ok('health: εντάξει χωρίς εκκρεμότητες', supportVerdict({ stale_pending: 0, failed_24h: 0 }, null).ok)
   ok('health: μήνυμα που περιμένει πάνω από 1 ώρα', !supportVerdict({ stale_pending: 2, failed_24h: 0 }, null).ok && supportVerdict({ stale_pending: 2, failed_24h: 0 }, null).stalePending === 2)
   ok('health: σφάλμα ανάγνωσης δεν είναι εντάξει', !supportVerdict(null, { message: 'x' }).ok)
+  const sk = supportVerdict({ stale_pending: 0, failed_24h: 0 }, null, 4)
+  ok('health: τα παραλειπόμενα του 24ώρου μετριούνται', sk.skipped24h === 4 && sk.why.includes('4'))
+  ok('health: τα παραλειπόμενα δεν κάνουν την υγεία κόκκινη', sk.ok)
+  ok('health: χωρίς πλήθος παραλειπόμενων, μηδέν', supportVerdict({ stale_pending: 0, failed_24h: 0 }, null).skipped24h === 0)
   const hc = readFileSync('supabase/functions/health-check/index.ts', 'utf8')
   ok('health: το health-check αναφέρει την υποστήριξη', hc.includes("rpc('support_inbox_health')") && hc.includes('support_ok: support.ok') && hc.includes('support_stale_pending'))
+  ok('health: το health-check μετρά τα παραλειπόμενα του 24ώρου', hc.includes(".eq('forward_state', 'skipped')") && hc.includes('support_skipped_24h'))
 
   console.log(`support/forwarder: ${pass} ✓ · ${fail} ✗`)
   if (fail) process.exit(1)

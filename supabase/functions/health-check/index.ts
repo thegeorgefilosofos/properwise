@@ -231,8 +231,15 @@ Deno.serve(async (req) => {
   if (!email.ok) console.error('[health-check] ουρά email:', email.why)
   // Τα μηνύματα υποστήριξης που δεν έφτασαν στο inbox (lib/support/forwarder.ts).
   const { data: supportRow, error: supportErr } = await supabase.rpc('support_inbox_health')
-  const support = supportVerdict(supportRow, supportErr)
+  // Τα αυτόματα που δεν προωθήθηκαν στο 24ωρο (lib/inbound/automated.ts), για να
+  // φαίνεται ένα λάθος θετικό. Μόνο πλήθος, κανένα πεδίο του μηνύματος.
+  const { count: skippedCount, error: skippedErr } = await supabase.from('support_inbox')
+    .select('id', { count: 'exact', head: true })
+    .eq('forward_state', 'skipped')
+    .gt('received_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
+  if (skippedErr) console.error('[health-check] παραλειπόμενα υποστήριξης:', skippedErr.message)
+  const support = supportVerdict(supportRow, supportErr, skippedCount)
   if (!support.ok) console.error('[health-check] υποστήριξη:', support.why)
   return json({ ok, feeds_ok: feedsOk, email_ok: email.ok, email: email.why, email_counts: email.counts,
-    support_ok: support.ok, support: support.why, support_stale_pending: support.stalePending, kind, checked: results.length, failed: failed.length, alert, feeds: feeds.map(f => `${f.path}:${f.ok ? 'ok' : 'σπασμένη'}`), feeds_alert: feedsAlert })
+    support_ok: support.ok, support: support.why, support_stale_pending: support.stalePending, support_skipped_24h: support.skipped24h, kind, checked: results.length, failed: failed.length, alert, feeds: feeds.map(f => `${f.path}:${f.ok ? 'ok' : 'σπασμένη'}`), feeds_alert: feedsAlert })
 })

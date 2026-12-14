@@ -33,12 +33,17 @@ export function outboxVerdict(rows: unknown, error: { message: string } | null):
  * Η ΠΡΟΩΘΗΣΗ ΤΩΝ EMAIL ΥΠΟΣΤΗΡΙΞΗΣ (`support_inbox_health()`, 20261110134000).
  * Δεν είναι εντάξει όταν κάποιο μήνυμα περιμένει πάνω από μία ώρα (το cron τρέχει
  * κάθε 10 λεπτά, άρα κάτι κολλά) ή όταν κάποιο έγινε failed μέσα στο 24ωρο.
+ *
+ * ΤΑ ΠΑΡΑΛΕΙΠΟΜΕΝΑ ΦΑΙΝΟΝΤΑΙ (`skipped24h`): μηνύματα που κρίθηκαν αυτόματα και
+ * δεν προωθήθηκαν (lib/inbound/automated.ts). Δεν κοκκινίζουν την υγεία· μετριούνται
+ * ώστε ένα λάθος θετικό (αίτημα ανθρώπου που κρίθηκε μαζικό) να μπορεί να φανεί.
  */
-export interface SupportVerdict { ok: boolean; stalePending: number; failed24h: number; why: string }
+export interface SupportVerdict { ok: boolean; stalePending: number; failed24h: number; skipped24h: number; why: string }
 
-export function supportVerdict(row: unknown, error: { message: string } | null): SupportVerdict {
+export function supportVerdict(row: unknown, error: { message: string } | null, skipped: number | null = 0): SupportVerdict {
+  const skipped24h = Number(skipped) || 0
   if (error || !row || typeof row !== 'object') {
-    return { ok: false, stalePending: 0, failed24h: 0, why: 'η υποστήριξη δεν διαβάστηκε: ' + (error?.message ?? 'κενή απάντηση') }
+    return { ok: false, stalePending: 0, failed24h: 0, skipped24h, why: 'η υποστήριξη δεν διαβάστηκε: ' + (error?.message ?? 'κενή απάντηση') }
   }
   const r = row as { stale_pending?: unknown; failed_24h?: unknown }
   const stalePending = Number(r.stale_pending) || 0
@@ -47,5 +52,7 @@ export function supportVerdict(row: unknown, error: { message: string } | null):
     stalePending ? `${stalePending} μηνύματα υποστήριξης περιμένουν πάνω από 1 ώρα` : '',
     failed24h ? `${failed24h} απέτυχαν οριστικά σε 24 ώρες` : '',
   ].filter(Boolean).join(' · ')
-  return { ok: !stalePending && !failed24h, stalePending, failed24h, why: why || 'εντάξει' }
+  const ok = !stalePending && !failed24h
+  const note = skipped24h ? `${skipped24h} αυτόματα δεν προωθήθηκαν σε 24 ώρες` : ''
+  return { ok, stalePending, failed24h, skipped24h, why: [why, note].filter(Boolean).join(' · ') || 'εντάξει' }
 }
