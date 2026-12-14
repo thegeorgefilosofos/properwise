@@ -327,7 +327,7 @@ export default function Dashboard() {
   // την ανοίγει. Στον ιδιώτη, που δεν την αγοράζει με κανένα πακέτο, δεν φαίνεται.
   const channelOpen = isTabAllowed(ent, 'clients');
   const channelSlot = selected && user && isTabPurchasable(effProfileType, 'clients') && navVisible('clients')
-    ? <ChannelConnectCard key={selected.id} propertyId={selected.id} userId={user.id} locked={!channelOpen}
+    ? <ChannelConnectCard key={selected.id} userId={user.id} propertyId={selected.id} locked={!channelOpen}
         onConnect={() => { setConnectFor(selected.id); setNav('clients'); }} onUpgrade={() => setNav('clients')} />
     : null;
 
