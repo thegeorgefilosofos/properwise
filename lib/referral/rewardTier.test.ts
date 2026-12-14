@@ -49,6 +49,18 @@ ok(PLAN_ORDER.indexOf(PRO_OUTCOME_TIER) > PLAN_ORDER.indexOf('free')
   ok(pro?.[2] === PRO_OUTCOME_TIER, `per_referral_pro: η βάση γράφει «${pro?.[2]}», η μηχανή «${PRO_OUTCOME_TIER}»`);
   ok(Number(pro?.[1]) === INDIV_PRO_BONUS_MONTHS, `per_referral_pro: η βάση δίνει ${pro?.[1]} μήνες, η μηχανή ${INDIV_PRO_BONUS_MONTHS}`);
 
+  // ΠΟΤΕ ΔΙΝΕΤΑΙ (απόφαση ιδιοκτήτη 14/12/2026). Η καρτέλα και οι Όροι λένε «αν
+  // γίνει συνδρομητής «Επαγγελματίας»». Η βάση έκρινε από το `profile_type`,
+  // δηλαδή από έναν διακόπτη των Ρυθμίσεων χωρίς πληρωμή. Το σκέλος του
+  // per_referral_pro πρέπει να ρωτά το ΠΛΗΡΩΜΕΝΟ πακέτο, όπως ο στόχος
+  // συνδρομητών (`is_paying_plan`) και την κατάταξή του από το `agency` και πάνω.
+  const proLeg = reconcile.slice(reconcile.lastIndexOf('insert into referral_rewards'));
+  ok(proLeg.includes("'per_referral_pro'"), 'per_referral_pro: βρέθηκε το σκέλος της ανταμοιβής');
+  ok(!/profile_type/.test(proLeg), 'per_referral_pro: η συνθήκη δεν κρίνεται από το profile_type');
+  ok(/is_paying_plan\(bp\.plan\)/.test(proLeg), 'per_referral_pro: δίνεται μόνο σε πληρωμένο πακέτο (is_paying_plan)');
+  const minPlan = /plan_rank\(bp\.plan\)\s*>=\s*(?:public\.)?plan_rank\('(\w+)'\)/.exec(proLeg)?.[1];
+  ok(minPlan === 'agency', `per_referral_pro: ελάχιστο πακέτο «${minPlan}», όχι «agency» (το outcome της μηχανής)`);
+
   // Ο στόχος όγκου (indiv_volume): ίδιο μοτίβο με το referral.test.ts.
   const claim = latest('create or replace function public.claim_referral_bonus');
   const vol = /p_kind = 'indiv_volume'\s*then[^;]*;\s*v_months := (\d+);\s*v_tier := '(\w+)'/.exec(claim);
