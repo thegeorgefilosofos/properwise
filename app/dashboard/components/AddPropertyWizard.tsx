@@ -816,7 +816,9 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
         <div className="wiz-tax-amount" data-empty={taxShown ? undefined : ''}>
           {taxShown ? fe(draftTax.rented ? draftTax.tax : enfiaN!) : taxHint}
         </div>
-        <div className="wiz-tax-note">{taxNote}</div>
+        {/* Με εκτίμηση η κάρτα έχει μόνο τίτλο και ποσό: χωρίς την κενή γραμμή της
+            σημείωσης, ώστε να μη μένει αέρας κάτω από το ποσό σαν κάτι να λείπει. */}
+        {!estimateCard && <div className="wiz-tax-note">{taxNote}</div>}
       </div>
       {estimateCard ? null : draftRow ? (
         // Η ΔΟΣΗ ΤΟΥ ΙΔΙΟΥ ΕΤΟΥΣ ΚΑΤΩ ΑΠΟ ΤΟ ΠΟΣΟ ΤΟΥ (r7, r8): όταν πέρασε, σβηστή.
