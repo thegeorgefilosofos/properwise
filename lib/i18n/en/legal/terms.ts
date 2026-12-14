@@ -14,7 +14,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import type { LegalSection } from '@/app/legal-shell';
 import { IDENTITY, identityIsPublished } from '@/lib/legal/identity';
-import { ANNUAL_PAID_MONTHS } from '@/lib/billing/pricing';
+import { ANNUAL_PAID_MONTHS, PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
 import { PLANS, TRIAL_DAYS, PRIORITY_SUPPORT_LINE, firstPlanWith, type PlanId } from '@/lib/billing/plans';
 import { SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits';
 import { TRIAL_PLAN, EARLY_ACCESS_DAYS, PROFESSIONAL_MIN_PLAN } from '@/lib/billing/entitlements';
@@ -54,6 +54,10 @@ const propertiesFor = (id: PlanId): string => {
 const months = (n: number): string => (n === 1 ? 'one month' : `${n} months`);
 const priceModel = (id: PlanId) => {
   const p = PLANS[id];
+  // Per-property billing is stated only while it is charged (PER_PROPERTY_BILLING_LIVE).
+  if (!PER_PROPERTY_BILLING_LIVE) {
+    return `${fe(p.priceMonthly)} a month, ${Number.isFinite(p.propertyCap) ? `for up to ${p.propertyCap} properties` : 'with no property limit'}`;
+  }
   const cap = Number.isFinite(p.propertyCap) ? `, up to ${p.propertyCap} properties` : ', with no property limit';
   return `${fe(p.priceMonthly)} a month for ${p.includedProperties === 1 ? 'the first property' : `${p.includedProperties} properties`} and ${fe(p.extraPropertyMonthly)} a month for each extra one${cap}`;
 };
@@ -103,7 +107,7 @@ export function termsSectionsEn(): LegalSection[] {
       'Before every submission you see what you entered and can correct it, by going back or correcting the field in place; every detail of your account remains correctable after sign-up as well. The contract is concluded in Greek; if this English translation differs, the Greek text prevails. It is stored by us and you can read it whenever you like on this page, and every material change to it is notified to you in advance. We have not subscribed to any industry code of conduct.',
     ] },
     { h: 'Subscription, prices and trial', part: 'B. Subscription and money', p: [
-      `The “${name('free')}” plan is provided at no charge, without a subscription: ${propertiesFor('free')}, the tax tools, ${SCAN_LIMITS.free} document scans a month, without Noa. There are three subscriptions, with no minimum term. Each has a base price that includes some properties and a charge for every extra property. “${name('owner')}”, with Noa and ${scanAllowanceEn(SCAN_LIMITS.owner)}: ${priceModel('owner')}. “${name('agency')}”, with team management: ${priceModel('agency')}. “${name('office')}”: ${priceModel('office')}. Annual billing costs ${ANNUAL_PAID_MONTHS} times the monthly amount. The prices shown apply to consumers in Greece and include the applicable VAT; for customers outside Greece, VAT follows their country. In every case, you see the amount you will be charged at checkout before you confirm, and the VAT breakdown appears on the receipt.`,
+      `The “${name('free')}” plan is provided at no charge, without a subscription: ${propertiesFor('free')}, the tax tools, ${SCAN_LIMITS.free} document scans a month, without Noa. There are three subscriptions, with no minimum term. ${PER_PROPERTY_BILLING_LIVE ? 'Each has a base price that includes some properties and a charge for every extra property.' : 'Each has a monthly price and a property limit.'} “${name('owner')}”, with Noa and ${scanAllowanceEn(SCAN_LIMITS.owner)}: ${priceModel('owner')}. “${name('agency')}”, with team management: ${priceModel('agency')}. “${name('office')}”: ${priceModel('office')}. Annual billing costs ${ANNUAL_PAID_MONTHS} times the monthly amount. The prices shown apply to consumers in Greece and include the applicable VAT; for customers outside Greece, VAT follows their country. In every case, you see the amount you will be charged at checkout before you confirm, and the VAT breakdown appears on the receipt.`,
       `${trialOfferEn(name(TRIAL_PLAN))} The trial is given once per account. The same limit and the same allowance apply to a partner while they have no months without charge in force. Months without charge from the referral programme and the prize-draw gift do not draw on the allowance: they have the limits of their plan. The plan you chose at sign-up applies from the activation of the subscription.`,
       words.planChange,
       words.afterTrial,

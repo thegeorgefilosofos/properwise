@@ -22,6 +22,7 @@
 import { Fragment, type CSSProperties } from 'react';
 import { PLANS, TEAM_LINE, PRIORITY_SUPPORT_LINE, firstPlanWith, type PlanId } from '@/lib/billing/plans';
 import { aiLimitsFor, SCAN_LIMITS } from '@/lib/billing/aiLimits';
+import { PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
 import { ASSISTANT_TO, ASSISTANT_NAME } from '@/lib/assistant/identity';
 import { FEATURE_LABEL, FEATURE_MIN_PLAN, planAtLeast, type Feature } from '@/lib/billing/entitlements';
 import { fn } from '@/components/tokens';
@@ -298,7 +299,8 @@ function PlanPrice({ id, locale = 'el' }: { id: ComparedPlan; locale?: Locale })
   // Το «από» μένει μικρό: η τιμή είναι τιμή εκκίνησης (A4).
   return (
     <div className="plan-price">
-      <span className="plan-price-from">{L.from}</span>
+      {/* Χωρίς χρέωση ανά ακίνητο η τιμή δεν είναι «από» (PER_PROPERTY_BILLING_LIVE, 14/12/2026). */}
+      {PER_PROPERTY_BILLING_LIVE && <span className="plan-price-from">{L.from}</span>}
       <span className="plan-price-num">{F.fe(PLANS[id].priceMonthly)}</span>
       <span className="plan-price-per">{L.perMonth}</span>
       <span className="plan-price-alt">{L.orYear(F.fe(PLANS[id].priceAnnual))}</span>

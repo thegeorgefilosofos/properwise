@@ -13,6 +13,7 @@
 // οι εγγυήσεις ασφαλείας και οι συχνές ερωτήσεις.
 // ═══════════════════════════════════════════════════════════════════════════
 import { PLANS, PLAN_ORDER, TEAM_LINE, firstPlanWith } from '@/lib/billing/plans';
+import { PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
 import { aiLimitsFor, SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits';
 import { billingWordsEn } from '@/lib/legal/billingWords';
 import { ASSISTANT_NAME_EN as NOA, AI_DISCLOSURE_EN } from '@/lib/i18n/en/noa';
@@ -64,7 +65,9 @@ export function faqEn() {
   return [
     { q: 'Are TAXISnet credentials required?', a: `${TRUST_SHORT_EN[0]} The E9 or the ENFIA assessment is downloaded from myAADE and uploaded by the account holder. Nothing is filed on the user’s behalf.` },
     { q: 'How secure is the data?', a: 'Connections are encrypted and every account is isolated in the database. The AI provider is contractually bound not to train models on user documents. The database and files are hosted in Frankfurt. Anything that leaves the EU is listed on the About page.' },
-    { q: FAQ_PRICE_Q_EN, a: `“${name('free')}” has no subscription, covers one property and includes every tax tool. “${name('owner')}” adds ${NOA} and starts at ${f.fe(PLANS.owner.priceMonthly)} a month for one property, plus ${f.fe(PLANS.owner.extraPropertyMonthly)} for each additional property, up to ${PLANS.owner.propertyCap}. “${name('agency')}” starts at ${f.fe(PLANS.agency.priceMonthly)} with ${PLANS.agency.includedProperties} properties included and “${name('office')}” at ${f.fe(PLANS.office.priceMonthly)} with ${PLANS.office.includedProperties}. Team roles start with “${name(firstPlanWith(TEAM_LINE))}”. Annual billing is the default and costs ${monthsSaved} months less.` },
+    { q: FAQ_PRICE_Q_EN, a: `“${name('free')}” has no subscription, covers one property and includes every tax tool. ${PER_PROPERTY_BILLING_LIVE
+      ? `“${name('owner')}” adds ${NOA} and starts at ${f.fe(PLANS.owner.priceMonthly)} a month for one property, plus ${f.fe(PLANS.owner.extraPropertyMonthly)} for each additional property, up to ${PLANS.owner.propertyCap}. “${name('agency')}” starts at ${f.fe(PLANS.agency.priceMonthly)} with ${PLANS.agency.includedProperties} properties included and “${name('office')}” at ${f.fe(PLANS.office.priceMonthly)} with ${PLANS.office.includedProperties}.`
+      : `“${name('owner')}” adds ${NOA} and costs ${f.fe(PLANS.owner.priceMonthly)} a month for up to ${PLANS.owner.propertyCap} properties. “${name('agency')}” costs ${f.fe(PLANS.agency.priceMonthly)} for up to ${PLANS.agency.propertyCap} properties and “${name('office')}” ${f.fe(PLANS.office.priceMonthly)}, with no property limit.`} Team roles start with “${name(firstPlanWith(TEAM_LINE))}”. Annual billing is the default and costs ${monthsSaved} months less.` },
     { q: 'What happens when the trial ends?', a: w.afterTrialShort },
     { q: 'Does it replace an accountant?', a: 'No. The figures reach the accountant ready, not at the last minute. The app’s calculations are indicative.' },
     { q: 'Who is it for?', a: 'Property owners in Greece, from a single apartment to an agency managing client portfolios. Homes, commercial space, storage and land, on long-term or short-term lets.' },
