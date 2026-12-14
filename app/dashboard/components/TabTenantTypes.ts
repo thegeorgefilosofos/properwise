@@ -221,6 +221,35 @@ export function tenantDefaults(p: { propType?: string | null; status?: string | 
   return out;
 }
 
+// ─── Η γραμμή του πίνακα `tenants` από τη φόρμα ───────────────────────────────
+// ΜΙΑ ΓΡΑΦΗ, ΔΥΟ ΣΗΜΕΙΑ ΚΛΗΣΗΣ. Η καρτέλα «Ενοικιαστές» και ο οδηγός νέου
+// ακινήτου («Ποιος το νοικιάζει;») γράφουν τον ενοικιαστή από εδώ: ίδια κενά σε
+// null, ίδια ημέρα πληρωμής 1–28, ίδιες γραμμές υπηρεσιών. Δεύτερη γραφή στον
+// οδηγό θα απέκλινε την πρώτη φορά που αλλάζει μια στήλη.
+/** Η ημέρα πληρωμής της φόρμας, κλεισμένη στο 1–28 ώστε ο Φεβρουάριος να υπάρχει πάντα. */
+export const formDueDay=(form:{ rent_due_day:string }):number=>Math.min(Math.max(1,parseInt(form.rent_due_day)||1),28);
+export function tenantRow(form:ReturnType<typeof blank>, ids:{ propertyId:string; userId:string }, declRef:string|null){
+  const n=(v:string)=>v?Math.max(0,parseFloat(v)):null;
+  // Οι γραμμές υπηρεσιών γράφονται στην ΥΠΑΡΧΟΥΣΑ στήλη `streaming` (καμία
+  // μετάπτωση σχήματος) και η παλιά `cleaning` καθαρίζεται, ώστε να μη διαβαστεί
+  // δεύτερη φορά ως χωριστή γραμμή «Καθαρισμός».
+  const svcLines=(form.services||[]).filter(l=>l.name.trim()).map(l=>({ name:l.name.trim(), cost:Math.max(0,l.cost||0), payer:l.payer }));
+  return {
+    property_id:ids.propertyId,user_id:ids.userId,full_name:form.full_name.trim(),
+    email:form.email||null,phone:form.phone||null,
+    profession:form.profession||null,afm:form.afm||null,
+    id_doc_type:form.id_doc_type||null,id_doc_number:form.id_doc_number||null,iban:form.iban||null,notes:form.notes||null,
+    lease_type:form.lease_type||null,lease_category:form.lease_category||null,lease_start:form.lease_start||null,lease_end:form.lease_end||null,custom_lease_days:form.custom_lease_days||null,
+    monthly_rent:n(form.monthly_rent),payment_frequency:form.payment_frequency||null,rent_due_day:formDueDay(form),rent_iban:form.rent_iban?.trim()||null,
+    furnishing:form.furnishing||null,
+    deposit_amount:n(form.deposit_amount),deposit_method:form.deposit_method||null,deposit_paid_on:form.deposit_paid_on||null,deposit_returned:form.deposit_returned,deposit_return_date:form.deposit_return_date||null,deposit_return_amount:form.deposit_returned?n(form.deposit_return_amount):null,
+    e_payment:form.e_payment,streaming:svcLines,cleaning:null,extra_perks:form.extra_perks||null,
+    parking_included:form.parking_included,parking_extra:form.parking_extra,parking_extra_price:n(form.parking_extra_price),
+    lease_doc_external_url:form.lease_doc_external_url||null,
+    aade_lease_decl_ref:declRef,
+  };
+}
+
 // ─── Έλεγχος πριν την αποθήκευση: ποιο πεδίο και τι λείπει ─────────────────────
 // ΤΙ ΗΤΑΝ ΧΑΛΑΣΜΕΝΟ (17/11/2026). Το μήνυμα έβγαινε στο ΤΕΛΟΣ της φόρμας, κάτω
 // από όλα τα πεδία, ενώ το κουμπί ζει στο σταθερό υποσέλιδο του παραθύρου. Σε
