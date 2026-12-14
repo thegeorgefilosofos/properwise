@@ -16,7 +16,7 @@
 // το ποσό γράφεται στο μελάνι του κειμένου, όπως σε κάθε άλλη στήλη ποσών.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { T, TT, Card, Segmented, Disclosure, fe } from '@/components/Theme';
 import { feSigned, fpSigned } from '@/lib/core/format';
 import { MONTHS_SHORT } from '@/lib/core/months';
@@ -25,6 +25,7 @@ import {
   type Basis, type Comparison, type MonthPoint, type Spend,
 } from '@/lib/expenses/compare';
 import { useAppEn } from '@/lib/i18n/appEn';
+import MonthColumns from './charts/MonthColumns';
 
 interface Props {
   spends: readonly Spend[];
@@ -187,149 +188,46 @@ function Drivers({ c }: { c: Comparison }) {
 // Σε ηρεμία η σειρά από πάνω είναι η επικεφαλίδα του γραφήματος· με τον
 // κέρσορα ή την εστίαση πάνω σε ράβδο γίνεται η ανάγνωσή της. Η θέση και το
 // ύψος δεν αλλάζουν, οπότε τίποτα δεν αναπηδά. Κάθε στήλη εστιάζεται με Tab και
-// έχει `aria-label`, όπως στο κοινό components/MonthBars.tsx.
+// έχει όνομα για τον αναγνώστη οθόνης.
 //
-// ΓΙΑΤΙ ΟΧΙ ΤΟ ΚΟΙΝΟ MonthBars: δεν ξέρει μέσο όρο, ετικέτες τιμών ούτε τα
-// χρώματα σειρών. Η πρόταση να τα αποκτήσει, ώστε να τα πάρει και η καρτέλα
-// των επισκεπτών, είναι γραμμένη στην αναφορά του ελέγχου ποιότητας.
-const PLOT_H = 116;
-const LABEL_H = 16;   // μία γραμμή ετικέτας τιμής, var(--fs-xs)
-const HEAD_ROOM = 2 * LABEL_H + 4;
-
+// ΤΩΡΑ ΕΙΝΑΙ ΤΟ ΚΟΙΝΟ ΓΡΑΦΗΜΑ (charts/MonthColumns.tsx, πάνω στο ColumnChart):
+// ίδια κλίμακα με αχνούς οδηγούς, ίδιος μέσος όρος, ίδιες ετικέτες τιμών με
+// την καρτέλα των επισκεπτών. Οι δαπάνες σε ουδέτερο, ο μήνας της κάρτας σε
+// μελάνι· εδώ μένει μόνο η ανάγνωση με τη διαφορά από πέρσι.
 function HistoryBars({ points, currentKey }: { points: MonthPoint[]; currentKey: string }) {
-  const [hover, setHover] = useState<string | null>(null);
   const C = useAppEn('expenses')?.compare;
   // Στα αγγλικά η ετικέτα του μήνα από το κλειδί του («November 2026»).
-  const labelOf = (p: MonthPoint) => (C ? C.monthOf(p.key, -1) : p.label);
-  const sel = points.find(p => p.key === hover) ?? null;
+  const labelOf = (p: { key: string; label: string }) => (C ? C.monthOf(p.key, -1) : p.label);
   const months = points.filter(p => p.total > 0).length;
   const avg = months > 0 ? points.reduce((s, p) => s + p.total, 0) / months : 0;
   // Χρειάζονται δύο τιμές για να υπάρχει μέση τιμή· με μία, ο «μέσος όρος»
   // ΕΙΝΑΙ το ποσό του μήνα, γραμμένο δεύτερη φορά.
   const showAvg = avg > 0 && months >= 2;
-  const max = Math.max(...points.map(p => p.total), 1);
-  const px = (v: number) => (v / max) * PLOT_H;
-
   // ΠΟΙΕΣ ΡΑΒΔΟΙ ΓΡΑΦΟΥΝ ΤΟ ΠΟΣΟ ΤΟΥΣ: η ψηλότερη και ο μήνας της κάρτας.
-  const peakIdx = points.reduce((b, p, i) => (p.total > points[b].total ? i : b), 0);
-  const curIdx = points.findIndex(p => p.key === currentKey);
-  const labelled = new Set<number>([peakIdx, ...(curIdx >= 0 && points[curIdx].total > 0 ? [curIdx] : [])]);
-  if (points[peakIdx].total <= 0) labelled.delete(peakIdx);
-  // Δύο διπλανές ετικέτες σε κοντινό ύψος θα πατούσαν η μία την άλλη: η
-  // ψηλότερη ανεβαίνει όσο χρειάζεται για να ελευθερωθεί.
-  const lift = new Map<number, number>();
-  if (labelled.size === 2 && curIdx >= 0 && Math.abs(curIdx - peakIdx) <= 1) {
-    const gap = px(points[peakIdx].total) - px(points[curIdx].total);
-    if (gap < LABEL_H) lift.set(peakIdx, LABEL_H - gap);
-  }
-  const n = points.length;
-
-  // ΤΟ ΠΟΣΟ ΤΟΥ ΜΕΣΟΥ ΟΡΟΥ: στο δεξί περιθώριο όταν υπάρχει χώρος, αλλιώς στο
-  // υπόμνημα. Στα 390 το περιθώριο έκλεβε πενήντα εικονοστοιχεία από δώδεκα
-  // στήλες και οι ετικέτες των μηνών έπεφταν η μία πάνω στην άλλη
-  // («ΦεβΜαρΑπρ»). Μετριέται το πλάτος, δεν μαντεύεται από τη συσκευή.
-  const boxRef = useRef<HTMLDivElement | null>(null);
-  const [wide, setWide] = useState(false);
-  useEffect(() => {
-    const el = boxRef.current; if (!el) return;
-    const ro = new ResizeObserver(([e]) => setWide(e.contentRect.width / n >= 44));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [n]);
-  const gutter = showAvg && wide;
-
+  const peak = points.reduce((b, p) => (p.total > b.total ? p : b), points[0]);
+  const byKey = new Map(points.map(p => [p.key, p]));
   return (
-    <div ref={boxRef}>
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 8, minHeight: 20 }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, minWidth: 0 }}>
-          {sel ? (
-            <>
-              <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-secondary)', fontFamily: T.font.sans, whiteSpace: 'nowrap' }}>{labelOf(sel)}</span>
-              <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}><Eur value={sel.total} /></span>
-              {sel.yoy !== null && Math.abs(sel.yoy) >= 1 && (
-                <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>
-                  <Eur value={sel.yoy} sign /> {C ? C.fromLastYear : 'από πέρσι'}
-                </span>
-              )}
-            </>
-          ) : <span style={TT.label}>{C ? C.twelve : 'Δώδεκα μήνες'}</span>}
-        </div>
-        {/* ΤΟ ΥΠΟΜΝΗΜΑ ΤΗΣ ΔΙΑΚΕΚΟΜΜΕΝΗΣ. Ο μέσος όρος διαιρεί με τους μήνες
-            που ΕΧΟΥΝ δαπάνες, όχι με τους δώδεκα: οι μήνες πριν από την πρώτη
-            καταχώρηση είναι μήνες χωρίς στοιχεία, όχι μήνες με μηδέν. Κάτω από
-            την επικεφαλίδα «Δώδεκα μήνες» αυτό λέγεται, αλλιώς διαβάζεται ως
-            δωδεκάμηνος. */}
-        {showAvg && (
-          // Χωρίς `nowrap` στο κείμενο: με μεγάλο κείμενο στα 320 το υπόμνημα έβγαινε
-          // έξω από την κάρτα. Η γραμμούλα μένει ενωμένη με την πρώτη λέξη.
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, maxWidth: '100%', fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>
-            <span aria-hidden style={{ width: 16, flex: 'none', borderTop: '1px dashed var(--text-tertiary)' }} />
-            <span>{C ? C.average : 'μέσος όρος'}{!gutter && <> <span style={{ fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', fontWeight: 600, color: 'var(--text-secondary)' }}>{fe(avg)}</span></>}{months < n ? (C ? C.overMonths(months) : ` σε ${months} μήνες με δαπάνες`) : ''}</span>
-          </span>
-        )}
-      </div>
-
-      {/* ΔΥΟ ΣΤΗΛΕΣ: το γράφημα και, δεξιά του, το ποσό του μέσου όρου στο ύψος
-          της γραμμής του. Στο περιθώριο και όχι πάνω στις ράβδους, ώστε να μην
-          κρύβει καμία και να μη συγκρούεται με τις ετικέτες τιμών. */}
-      <div style={{ display: 'grid', gridTemplateColumns: gutter ? 'minmax(0, 1fr) auto' : 'minmax(0, 1fr)', columnGap: 8 }}>
-      <div style={{ position: 'relative' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, alignItems: 'end' }}>
-          {points.map((p, i) => {
-            const isCur = i === curIdx;
-            const isSel = p.key === hover;
-            const h = p.total > 0 ? Math.max(px(p.total), 3) : 0;
-            const m = Number(p.key.slice(5, 7)) - 1;
-            // Η πρώτη και η τελευταία ετικέτα στοιχίζονται στο άκρο τους, ώστε
-            // να μη βγουν από την κάρτα.
-            const edge = i === 0 ? { left: 0 } : i === n - 1 ? { right: 0 } : { left: '50%', transform: 'translateX(-50%)' };
-            return (
-              <div key={p.key}
-                onMouseEnter={() => setHover(p.key)} onMouseLeave={() => setHover(null)}
-                onFocus={() => setHover(p.key)} onBlur={() => setHover(null)}
-                tabIndex={0} aria-label={`${labelOf(p)}: ${fe(p.total)}`}
-                className="exp-bar" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: 'default', minWidth: 0 }}>
-                <span style={{ position: 'relative', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', width: '100%', height: PLOT_H + HEAD_ROOM, borderBottom: '1px solid var(--series-axis)' }}>
-                  {labelled.has(i) && (
-                    <span aria-hidden style={{
-                      position: 'absolute', bottom: h + 4 + (lift.get(i) ?? 0), ...edge,
-                      fontSize: 'var(--fs-xs)', lineHeight: `${LABEL_H - 2}px`, fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums',
-                      fontWeight: isCur ? 700 : 600, color: isCur ? 'var(--text-primary)' : 'var(--text-secondary)', whiteSpace: 'nowrap',
-                    }}>{fe(p.total)}</span>
-                  )}
-                  <span style={{
-                    display: 'block', width: 'min(16px, 70%)', height: h,
-                    borderRadius: '3px 3px 0 0',
-                    background: isCur ? 'var(--series-in)' : 'var(--series-out)',
-                    opacity: hover && !isSel ? 0.55 : 1,
-                    transition: 'height 0.35s cubic-bezier(0.2,0,0,1), opacity 0.15s',
-                  }} />
-                </span>
-                <span style={{
-                  marginTop: 6, textAlign: 'center', fontSize: 'var(--fs-xs)', fontFamily: T.font.sans,
-                  fontWeight: isSel || isCur ? 700 : 400,
-                  color: isSel || isCur ? 'var(--text-primary)' : 'var(--text-tertiary)',
-                }}>{C ? C.short(m) : MONTHS_SHORT[m]}</span>
-              </div>
-            );
-          })}
-        </div>
-        {/* Η ΓΡΑΜΜΗ ΤΟΥ ΜΕΣΟΥ ΟΡΟΥ. Κάθεται πάνω από τις ράβδους χωρίς να
-            πιάνει τον κέρσορα. Μετριέται από πάνω: όλες οι στήλες έχουν το ίδιο
-            ύψος περιοχής σχεδίασης, οπότε η κορυφή είναι κοινή. */}
-        {showAvg && (
-          <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, top: PLOT_H + HEAD_ROOM - px(avg), borderTop: '1px dashed var(--text-tertiary)', pointerEvents: 'none' }} />
-        )}
-      </div>
-      {gutter && (
-        <div aria-hidden style={{ position: 'relative', height: PLOT_H + HEAD_ROOM }}>
-          <span style={{ position: 'relative', top: PLOT_H + HEAD_ROOM - px(avg) - 7, display: 'block', fontSize: 'var(--fs-xs)', lineHeight: '14px', fontFamily: T.font.num, fontVariantNumeric: 'tabular-nums', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
-            {fe(avg)}
-          </span>
-        </div>
-      )}
-      </div>
-    </div>
+    <MonthColumns tone="out" points={points.map(p => ({ key: p.key, label: labelOf(p), total: p.total }))} currentKey={currentKey}
+      restLabel={C ? C.twelve : 'Δώδεκα μήνες'} name={C ? C.twelve : 'Δώδεκα μήνες'} format={fe} height={116}
+      shortOf={m => (C ? C.short(m) : MONTHS_SHORT[m])}
+      avg={showAvg ? avg : undefined}
+      avgLabel={C ? C.average : 'μέσος όρος'}
+      avgTail={months < points.length ? (C ? C.overMonths(months) : ` σε ${months} μήνες με δαπάνες`) : ''}
+      valueKeys={[...(peak && peak.total > 0 ? [peak.key] : []), currentKey]}
+      readout={sel => {
+        const p = byKey.get(sel.key);
+        return (
+          <>
+            <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-secondary)', fontFamily: T.font.sans, whiteSpace: 'nowrap' }}>{sel.label}</span>
+            <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}><Eur value={sel.total} /></span>
+            {p && p.yoy !== null && Math.abs(p.yoy) >= 1 && (
+              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)' }}>
+                <Eur value={p.yoy} sign /> {C ? C.fromLastYear : 'από πέρσι'}
+              </span>
+            )}
+          </>
+        );
+      }} />
   );
 }
 

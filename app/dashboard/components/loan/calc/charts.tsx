@@ -12,6 +12,9 @@ import { fpRate } from '@/lib/core/format'
 import { axisGutter, niceTicks } from '../../LoanShared'
 import { useChartWidth } from '@/app/hooks/useChartWidth'
 import { useAppEn } from '@/lib/i18n/appEn'
+// ΜΠΛΕ ΜΟΝΟ ΣΤΗΝ ΚΥΡΙΑ ΕΝΕΡΓΕΙΑ (απόφαση ιδιοκτήτη 14/12/2026): η εστίαση των
+// γραφημάτων είναι μελάνι και οι γεμίσεις έρχονται από το κοινό charts/fills.
+import { AreaFill, ArcFill, BarFill, INK } from '../../charts/fills'
 
 // ── Bespoke SVG: donut κατανομής κεφαλαίου/τόκων (αισθητική «2050», μονόχρωμη) ──
 // ΤΟ viewBox ΗΤΑΝ 136 ΚΑΙ ΤΟ ΠΛΑΤΟΣ 128: συντελεστής 0,94 χωρίς κανέναν λόγο,
@@ -26,10 +29,7 @@ export function AmortDonut({principal,interest}:{principal:number;interest:numbe
   return (
     <svg viewBox="0 0 136 136" width="136" height="136" role="img" aria-label={(LN ? LN.splitPrincipalInterest(fpRate(Math.round(pFrac*100)), fpRate(Math.round((1-pFrac)*100))) : `Κατανομή: ${fpRate(Math.round(pFrac*100))} κεφάλαιο, ${fpRate(Math.round((1-pFrac)*100))} τόκοι`)} style={{flexShrink:0}}>
       <defs>
-        <linearGradient id="donutCap" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.95"/>
-          <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.6"/>
-        </linearGradient>
+        <ArcFill id="donutCap" color={INK}/>
         <filter id="donutShadow" x="-20%" y="-20%" width="140%" height="140%">
           <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="var(--text-primary)" floodOpacity="0.15"/>
         </filter>
@@ -85,10 +85,7 @@ export function AmortArea({data,fmt}:{data:{year:string;cap:number;int:number}[]
       onTouchStart={e=>locate(e.touches[0].clientX)} onTouchMove={e=>locate(e.touches[0].clientX)} onTouchEnd={()=>setHi(null)}>
     <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" height={H} style={{display:'block'}} role="img" aria-label={LN ? LN.principalAndInterestBy : 'Κατανομή κεφαλαίου και τόκων ανά έτος'}>
       <defs>
-        <linearGradient id="barCap" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--accent)" stopOpacity="1"/>
-          <stop offset="100%" stopColor="color-mix(in srgb, var(--accent) 78%, transparent)" stopOpacity="1"/>
-        </linearGradient>
+        <BarFill id="barCap" color={INK}/>
         <filter id="barLift" x="-30%" y="-20%" width="160%" height="140%"><feDropShadow dx="0" dy="1.5" stdDeviation="2" floodColor="var(--text-primary)" floodOpacity="0.12"/></filter>
       </defs>
       {/* Γραμμές αναφοράς + ετικέτες αξόνων */}
@@ -106,11 +103,11 @@ export function AmortArea({data,fmt}:{data:{year:string;cap:number;int:number}[]
         const active=hi===i
         return (
           <g key={i}>
-            {active&&<rect x={cx(i)-step/2} y={padT} width={step} height={plotH} fill="var(--accent)" fillOpacity="0.06"/>}
+            {active&&<rect x={cx(i)-step/2} y={padT} width={step} height={plotH} fill={INK} fillOpacity="0.06"/>}
             {/* τόκοι (πάνω· στο hover γίνονται πιο έντονο accent) */}
-            <path d={`M ${x} ${yCap} L ${x} ${yTot+r} Q ${x} ${yTot} ${x+r} ${yTot} L ${x+bw-r} ${yTot} Q ${x+bw} ${yTot} ${x+bw} ${yTot+r} L ${x+bw} ${yCap} Z`} fill={active?'var(--accent)':'var(--text-tertiary)'} fillOpacity={active?0.4:0.26}/>
+            <path d={`M ${x} ${yCap} L ${x} ${yTot+r} Q ${x} ${yTot} ${x+r} ${yTot} L ${x+bw-r} ${yTot} Q ${x+bw} ${yTot} ${x+bw} ${yTot+r} L ${x+bw} ${yCap} Z`} fill={active?INK:'var(--text-tertiary)'} fillOpacity={active?0.4:0.26}/>
             {/* κεφάλαιο (κάτω, accent — πιο φωτεινό στο hover) */}
-            {capH>0 && <rect x={x} y={yCap} width={bw} height={capH} fill={active?'var(--accent)':'url(#barCap)'} filter={(active||i===n-1)?'url(#barLift)':undefined}/>}
+            {capH>0 && <rect x={x} y={yCap} width={bw} height={capH} fill={active?INK:'url(#barCap)'} filter={(active||i===n-1)?'url(#barLift)':undefined}/>}
           </g>
         )
       })}
@@ -118,20 +115,20 @@ export function AmortArea({data,fmt}:{data:{year:string;cap:number;int:number}[]
       {/* Έτος τομής — όπου το κεφάλαιο ξεπερνά τους τόκους */}
       {crossIdx>0&&hi==null&&(
         <g>
-          <line x1={cx(crossIdx)} y1={padT} x2={cx(crossIdx)} y2={base} stroke="var(--accent)" strokeWidth="1" strokeDasharray="3 3" strokeOpacity="0.55"/>
-          <text x={cx(crossIdx)} y={padT-4} textAnchor="middle" style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.sans,fill:'var(--accent)',fontWeight:600}}>{LN ? LN.year : 'έτος '}{data[crossIdx].year}</text>
+          <line x1={cx(crossIdx)} y1={padT} x2={cx(crossIdx)} y2={base} stroke={INK} strokeWidth="1" strokeDasharray="3 3" strokeOpacity="0.55"/>
+          <text x={cx(crossIdx)} y={padT-4} textAnchor="middle" style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.sans,fill:INK,fontWeight:600}}>{LN ? LN.year : 'έτος '}{data[crossIdx].year}</text>
         </g>
       )}
       {/* Άξονας x */}
       {data.map((d,i)=> (i%tickEvery===0 || i===n-1) ? (
-        <text key={i} x={cx(i)} y={H-8} textAnchor="middle" style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.sans,fill:hi===i?'var(--accent)':'var(--text-secondary)',fontWeight:hi===i?700:400}}>{d.year}</text>
+        <text key={i} x={cx(i)} y={H-8} textAnchor="middle" style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.sans,fill:hi===i?INK:'var(--text-secondary)',fontWeight:hi===i?700:400}}>{d.year}</text>
       ) : null)}
     </svg>
     {hi!=null&&(
       <div style={{position:'absolute',top:0,left:`${leftPct}%`,transform:'translateX(-50%)',pointerEvents:'none',background:'var(--bg-surface)',border:'1px solid var(--border-default)',borderRadius:10,padding:'8px 11px',boxShadow:'var(--shadow-lg)',whiteSpace:'nowrap' as const}}>
         <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginBottom: 4,fontFamily: T.font.sans,textAlign:'center' as const}}>{LN ? LN.year2 : 'Έτος '}{data[hi].year}</p>
         <div style={{display:'flex',alignItems:'center',gap: 8,marginBottom: 4}}>
-          <span style={{width:9,height:9,borderRadius:3,background:'var(--accent)',display:'inline-block'}}/>
+          <span style={{width:9,height:9,borderRadius:3,background:INK,display:'inline-block'}}/>
           <span style={{fontSize:12,color:'var(--text-secondary)',fontFamily: T.font.sans}}>{LN ? LN.principal3 : 'Κεφάλαιο'}</span>
           <span style={{fontSize:12,color:'var(--text-primary)',fontFamily: T.font.num,fontVariantNumeric:'tabular-nums',fontWeight:600,marginLeft:'auto'}}>{fmt(data[hi].cap)}</span>
         </div>
@@ -142,7 +139,7 @@ export function AmortArea({data,fmt}:{data:{year:string;cap:number;int:number}[]
         </div>
         <div style={{display:'flex',alignItems:'center',gap:14,paddingTop: 4,marginTop:2,borderTop:'1px solid var(--border-subtle)'}}>
           <span style={{fontSize:12,color:'var(--text-secondary)',fontFamily: T.font.sans}}>{LN ? LN.yearlyInstalment : 'Ετήσια δόση'}</span>
-          <span style={{fontSize: 'var(--fs-base)',color:'var(--accent)',fontFamily: T.font.num,fontVariantNumeric:'tabular-nums',fontWeight:700,marginLeft:'auto'}}>{fmt(data[hi].cap+data[hi].int)}</span>
+          <span style={{fontSize: 'var(--fs-base)',color:INK,fontFamily: T.font.num,fontVariantNumeric:'tabular-nums',fontWeight:700,marginLeft:'auto'}}>{fmt(data[hi].cap+data[hi].int)}</span>
         </div>
       </div>
     )}
@@ -189,23 +186,20 @@ export function DualLine({data,keyA,keyB,fmt}:{data:SeriesPoint[];keyA:string;ke
       onTouchStart={e=>locate(e.touches[0].clientX)} onTouchMove={e=>locate(e.touches[0].clientX)} onTouchEnd={()=>setHi(null)}>
       <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" height={H} style={{display:'block'}} role="img" aria-label={LN ? LN.cumulativeInterestComparedOver : 'Σύγκριση σωρευτικών τόκων στη διάρκεια'}>
         <defs>
-          <linearGradient id="dualAreaA" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.16"/>
-            <stop offset="100%" stopColor="var(--accent)" stopOpacity="0"/>
-          </linearGradient>
+          <AreaFill id="dualAreaA" color={INK}/>
         </defs>
         {grid.map((g,i)=>(<g key={i}><line x1={padL} y1={g.y} x2={W-padR} y2={g.y} stroke="var(--border-subtle)" strokeWidth="1" strokeOpacity={i===0?0.9:0.4}/><text x={W-2} y={g.y+3} textAnchor="end" style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.num,fill:'var(--text-tertiary)',fontVariantNumeric:'tabular-nums'}}>{g.label}</text></g>))}
         <path d={areaA} fill="url(#dualAreaA)"/>
         <path d={path(keyB)} fill="none" stroke="var(--text-tertiary)" strokeWidth="2" strokeDasharray="5 4" strokeLinejoin="round" strokeLinecap="round" strokeOpacity="0.85"/>
-        <path d={path(keyA)} fill="none" stroke="var(--accent)" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round"/>
+        <path d={path(keyA)} fill="none" stroke={INK} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"/>
         {hi!=null&&(
           <g>
-            <line x1={X(hi)} y1={padT-4} x2={X(hi)} y2={Y(0)} stroke="var(--accent)" strokeWidth="1" strokeOpacity="0.5"/>
+            <line x1={X(hi)} y1={padT-4} x2={X(hi)} y2={Y(0)} stroke={INK} strokeWidth="1" strokeOpacity="0.5"/>
             <circle cx={X(hi)} cy={Y(v(data[hi],keyB))} r="4" fill="var(--bg-surface)" stroke="var(--text-tertiary)" strokeWidth="2"/>
-            <circle cx={X(hi)} cy={Y(v(data[hi],keyA))} r="4.5" fill="var(--accent)" stroke="var(--bg-surface)" strokeWidth="2"/>
+            <circle cx={X(hi)} cy={Y(v(data[hi],keyA))} r="4.5" fill={INK} stroke="var(--bg-surface)" strokeWidth="2"/>
           </g>
         )}
-        {hi==null&&<circle cx={X(n-1)} cy={Y(v(data[n-1],keyA))} r="4" fill="var(--accent)" stroke="var(--bg-surface)" strokeWidth="2"/>}
+        {hi==null&&<circle cx={X(n-1)} cy={Y(v(data[n-1],keyA))} r="4" fill={INK} stroke="var(--bg-surface)" strokeWidth="2"/>}
         {data.map((d,i)=> (i===0||i===n-1||i===Math.floor(n/2)) ? (<text key={i} x={X(i)} y={H-8} textAnchor={i===0?'start':i===n-1?'end':'middle'} style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.sans,fill:'var(--text-secondary)'}}>{d.year}</text>) : null)}
       </svg>
       {hi!=null&&(
@@ -213,7 +207,7 @@ export function DualLine({data,keyA,keyB,fmt}:{data:SeriesPoint[];keyA:string;ke
           background:'var(--bg-surface)',border:'1px solid var(--border-default)',borderRadius:10,padding:'8px 11px',boxShadow:'var(--shadow-lg)',whiteSpace:'nowrap' as const}}>
           <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginBottom: 4,fontFamily: T.font.sans,textAlign:'center' as const}}>{data[hi].year}</p>
           <div style={{display:'flex',alignItems:'center',gap: 8,marginBottom: 4}}>
-            <span style={{width:12,height:2.4,borderRadius:3,background:'var(--accent)',display:'inline-block'}}/>
+            <span style={{width:12,height:2.4,borderRadius:3,background:INK,display:'inline-block'}}/>
             <span style={{fontSize:12,color:'var(--text-secondary)',fontFamily: T.font.sans}}>{LN ? LN.fixed : 'Σταθερό'}</span>
             <span style={{fontSize:12,color:'var(--text-primary)',fontFamily: T.font.num,fontVariantNumeric:'tabular-nums',fontWeight:600,marginLeft:'auto'}}>{fmt(v(data[hi],keyA))}</span>
           </div>
@@ -261,20 +255,20 @@ export function RentBuyChart({buy,rent,horizon,breakEvenYear,fmt}:{buy:number[];
         {grid.map((g,i)=>(<g key={i}><line x1={padL} y1={g.y} x2={W-padR} y2={g.y} stroke="var(--border-subtle)" strokeWidth="1" strokeOpacity={i===0?0.9:0.4}/><text x={W-2} y={g.y+3} textAnchor="end" style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.num,fill:'var(--text-tertiary)',fontVariantNumeric:'tabular-nums'}}>{g.label}</text></g>))}
         <line x1={padL} y1={H-padB} x2={W-padR} y2={H-padB} stroke="var(--border-default)" strokeWidth="1"/>
         <path d={rentLine} fill="none" stroke="var(--text-tertiary)" strokeWidth="2" strokeDasharray="4 3" strokeLinejoin="round"/>
-        <path d={buyLine} fill="none" stroke="var(--accent)" strokeWidth="2.4" strokeLinejoin="round"/>
+        <path d={buyLine} fill="none" stroke={INK} strokeWidth="2" strokeLinejoin="round"/>
         {breakEvenYear!=null&&hi==null&&<line x1={X(breakEvenYear)} y1={padT} x2={X(breakEvenYear)} y2={H-padB} stroke="var(--border-accent)" strokeWidth="1" strokeDasharray="3 3"/>}
         {hi!=null&&(<g>
-          <line x1={X(hi)} y1={padT-4} x2={X(hi)} y2={H-padB} stroke="var(--accent)" strokeWidth="1" strokeOpacity="0.5"/>
+          <line x1={X(hi)} y1={padT-4} x2={X(hi)} y2={H-padB} stroke={INK} strokeWidth="1" strokeOpacity="0.5"/>
           <circle cx={X(hi)} cy={Yv(rent[hi])} r="3.5" fill="var(--text-tertiary)" stroke="var(--bg-surface)" strokeWidth="1.5"/>
-          <circle cx={X(hi)} cy={Yv(buy[hi])} r="4.5" fill="var(--accent)" stroke="var(--bg-surface)" strokeWidth="2"/>
+          <circle cx={X(hi)} cy={Yv(buy[hi])} r="4.5" fill={INK} stroke="var(--bg-surface)" strokeWidth="2"/>
         </g>)}
-        {[0,Math.round(horizon/2),horizon].map(i=><text key={i} x={X(i)} y={H-6} textAnchor={i===0?'start':i===horizon?'end':'middle'} style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.sans,fill:hi===i?'var(--accent)':'var(--text-secondary)',fontWeight:hi===i?700:400}}>{LN ? LN.year : 'έτος '}{i}</text>)}
+        {[0,Math.round(horizon/2),horizon].map(i=><text key={i} x={X(i)} y={H-6} textAnchor={i===0?'start':i===horizon?'end':'middle'} style={{fontSize: 'var(--fs-xs)',fontFamily: T.font.sans,fill:hi===i?INK:'var(--text-secondary)',fontWeight:hi===i?700:400}}>{LN ? LN.year : 'έτος '}{i}</text>)}
       </svg>
       {hi!=null&&(
         <div style={{position:'absolute',top:0,left:`${leftPct}%`,transform:'translateX(-50%)',pointerEvents:'none',background:'var(--bg-surface)',border:'1px solid var(--border-default)',borderRadius:10,padding:'8px 11px',boxShadow:'var(--shadow-lg)',whiteSpace:'nowrap' as const,minWidth:150}}>
           <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginBottom: 4,fontFamily: T.font.sans,textAlign:'center' as const}}>{LN ? LN.year2 : 'Έτος '}{hi}</p>
           <div style={{display:'flex',alignItems:'center',gap:10,marginBottom: 4}}>
-            <span style={{width:9,height:9,borderRadius:3,background:'var(--accent)',display:'inline-block'}}/>
+            <span style={{width:9,height:9,borderRadius:3,background:INK,display:'inline-block'}}/>
             <span style={{fontSize:12,color:'var(--text-secondary)',fontFamily: T.font.sans}}>{LN ? LN.buy : 'Αγορά'}</span>
             <span style={{fontSize:12,color:'var(--text-primary)',fontFamily: T.font.num,fontVariantNumeric:'tabular-nums',fontWeight:600,marginLeft:'auto'}}>{fmt(buy[hi])}</span>
           </div>
@@ -285,7 +279,7 @@ export function RentBuyChart({buy,rent,horizon,breakEvenYear,fmt}:{buy:number[];
           </div>
           <div style={{display:'flex',alignItems:'center',gap:14,paddingTop: 4,marginTop: 4,borderTop:'1px solid var(--border-subtle)'}}>
             <span style={{fontSize:12,color:'var(--text-secondary)',fontFamily: T.font.sans}}>{diff<0?(LN ? LN.favoursBuying : 'Υπέρ αγοράς'):(LN ? LN.favoursRenting : 'Υπέρ ενοικίασης')}</span>
-            <span style={{fontSize: 'var(--fs-base)',color:'var(--accent)',fontFamily: T.font.num,fontVariantNumeric:'tabular-nums',fontWeight:700,marginLeft:'auto'}}>{fmt(Math.abs(diff))}</span>
+            <span style={{fontSize: 'var(--fs-base)',color:INK,fontFamily: T.font.num,fontVariantNumeric:'tabular-nums',fontWeight:700,marginLeft:'auto'}}>{fmt(Math.abs(diff))}</span>
           </div>
         </div>
       )}

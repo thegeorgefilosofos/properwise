@@ -567,7 +567,7 @@ export default function TabRentROI({ propertyId, userId, propertyValue, profileT
     const base = nVal;
     const propRate = clampReturn(propertyTotalReturn(y.netYield, nAppr));
     const topAlt = compare.find(c => c.key !== 'property');
-    const series = [{ label: (RO ? RO.property : 'Ακίνητο'), color: 'var(--accent)', points: projectLine(base, propRate, yearsN) }];
+    const series = [{ label: (RO ? RO.property : 'Ακίνητο'), color: 'var(--text-primary)', points: projectLine(base, propRate, yearsN) }];
     if (topAlt) series.push({ label: RO ? RO.bench[topAlt.key] ?? topAlt.label : benchShort(topAlt.key, topAlt.label), color: 'var(--text-tertiary)', points: projectLine(base, topAlt.annualReturnPct, yearsN) });
     return series;
   }, [cmpYears, nVal, y.netYield, nAppr, compare, RO]);

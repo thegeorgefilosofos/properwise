@@ -39,6 +39,9 @@ const eq = (name: string, got: unknown, want: unknown) => {
 /** Το κείμενο που θα διάβαζε ο χρήστης, χωρίς ετικέτες και χωρίς διπλά κενά. */
 const textOf = (el: Parameters<typeof renderToStaticMarkup>[0]): string =>
   renderToStaticMarkup(el)
+    // Το φύλλο στυλ ενός γραφήματος (charts/marks.ts) δεν το διαβάζει κανείς:
+    // τα «100%» των κανόνων του δεν είναι ποσοστά της οθόνης.
+    .replace(/<style[^>]*>[\s\S]*?<\/style>/g, ' ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;|&#x27;|&quot;|&amp;/g, m => ({ '&nbsp;': ' ', '&#x27;': '\'', '&quot;': '"', '&amp;': '&' }[m] ?? ' '))
     // Τα λεπτά τυπώνονται σε δικό τους στοιχείο («751» «,00€»): ενώνονται ξανά

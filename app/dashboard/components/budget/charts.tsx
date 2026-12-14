@@ -8,8 +8,9 @@
 // ποσό του δεξιά, γραμμένα πάνω στο διάγραμμα· τίποτα δεν πέφτει πάνω σε άλλο
 // σε κανένα πλάτος.
 //
-// ΧΡΩΜΑ: οι μήνες που πέρασαν ουδέτεροι, ο τρέχων στο accent (γεμάτο ό,τι έχει
-// μπει, διακεκομμένο το υπόλοιπο που αναμένεται), οι μήνες που έρχονται
+// ΧΡΩΜΑ: οι μήνες που πέρασαν στο ουδέτερο των εξόδων, ο τρέχων σε μελάνι
+// (charts/marks.ts: ίδια ράβδος, γωνία και κίνηση με κάθε γράφημα), γεμάτο ό,τι έχει
+// μπει, διακεκομμένο το υπόλοιπο που αναμένεται, οι μήνες που έρχονται
 // διακεκομμένο περίγραμμα με το αναμενόμενο ποσό. Ο στόχος είναι κάθετη
 // διακεκομμένη γραμμή με την ετικέτα της σε δική της σειρά, πάνω από τις ράβδους.
 //
@@ -20,6 +21,7 @@ import { useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { T, feAuto } from '@/components/Theme'
 import { fpRate } from '@/lib/core/format'
 import { percentShares } from '@/lib/billing/budget'
+import { CHART_CSS, toneVar } from '../charts/marks'
 
 export interface MonthBar { ym: string; label: string; value: number; future?: boolean; expected?: number }
 
@@ -27,8 +29,6 @@ export interface MonthBarsWords {
   chart: (year: string) => string; expected: string; target: string; none: string
   max?: string; dashed?: string; source?: (year: string, date: string) => string
 }
-
-const NEUTRAL = 'color-mix(in srgb, var(--text-tertiary) 55%, transparent)'
 
 export function MonthBars({ data, activeYm, target, words, asOf }: {
   data: MonthBar[]; activeYm: string; target?: number | null
@@ -71,7 +71,7 @@ export function MonthBars({ data, activeYm, target, words, asOf }: {
   }
   const tgtRight = tgt != null && tgt / max > 0.6
   return (
-    <figure className="mb" style={{ margin: 0, display: 'grid', gap: 8 }}>
+    <figure className="mb" data-chart="budget" style={{ margin: 0, display: 'grid', gap: 8 }}>
       <div role="img" aria-label={label} tabIndex={0} className="mb-plot" onKeyDown={onKey}
         onFocus={() => { setFocused(true); if (hi == null) setHi(activeIdx) }}
         onBlur={() => { setFocused(false); setHi(null) }}>
@@ -100,7 +100,7 @@ export function MonthBars({ data, activeYm, target, words, asOf }: {
                 ) : (
                   <>
                     {active && (d.expected ?? 0) > d.value && <span className="mb-bar mb-dash" style={at(d.expected ?? 0)} />}
-                    {d.value > 0 && <span className="mb-bar" style={{ ...at(d.value), background: active ? 'var(--text-primary)' : NEUTRAL }} />}
+                    {d.value > 0 && <span className="mb-bar ch-hbar" style={{ ...at(d.value), ...toneVar(active ? 'ink' : 'out'), ['--ch-i' as string]: i }} />}
                   </>
                 )}
               </span>
@@ -117,6 +117,7 @@ export function MonthBars({ data, activeYm, target, words, asOf }: {
         {(lastFuture >= 0 || (data[activeIdx]?.expected ?? 0) > (data[activeIdx]?.value ?? 0)) && <span>{W.dashed} </span>}
         {W.source(year, asOf ?? '')}
       </figcaption>
+      <style>{CHART_CSS}</style>
       <style>{`
         .mb-plot { display: grid; gap: 4px; border-radius: 6px; }
         .mb-plot:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
@@ -124,10 +125,10 @@ export function MonthBars({ data, activeYm, target, words, asOf }: {
         .mb-row[data-on] .mb-track { box-shadow: 0 0 0 2px var(--text-primary); }
         .mb-m { font-size: var(--fs-xs); font-family: ${T.font.sans}; white-space: nowrap; }
         .mb-v { font-size: var(--fs-xs); text-align: right; white-space: nowrap; }
-        .mb-track { position: relative; display: block; height: 12px; background: color-mix(in srgb, var(--text-primary) 5%, transparent); }
+        .mb-track { position: relative; display: block; height: 12px; border-radius: ${T.radius.xs}px; background: var(--chart-grid); }
         .mb-track-bare { background: transparent; height: 16px; }
         .mb-bar { position: absolute; left: 0; top: 0; bottom: 0; display: block; width: calc(var(--mb-w, 0) * 100%); }
-        .mb-dash { border: 1px dashed var(--text-tertiary); box-sizing: border-box; background: transparent; }
+        .mb-dash { border: 1px dashed var(--text-tertiary); border-radius: ${T.radius.xs}px; box-sizing: border-box; background: transparent; }
         .mb-tgt { position: absolute; left: calc(var(--mb-w, 0) * 100%); top: -3px; bottom: -3px; border-left: 1px dashed var(--text-secondary); z-index: 1; }
         .mb-tgt-label { position: absolute; bottom: 0; left: calc(var(--mb-w, 0) * 100%); }
         .mb-tgt-label[data-right] { left: auto; right: calc(100% - var(--mb-w, 0) * 100%); }
