@@ -779,7 +779,8 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // είναι εξάρτηση ενός useMemo (Ταμείο, υποχρεώσεις) να περνά σε απλή κλήση,
   // υποθέτει ότι μπορεί να αλλαχτεί και παραιτείται από την απομνημόνευση όλου
   // του component. Η πρόβλεψη δεν αλλάζει τίποτα· τα αντίγραφα το λένε ρητά.
-  const forecast = forecast12({
+  // Η ίδια είσοδος δίνει και το καθαρό του μήνα του «Σήμερα» (lib/home/today.ts, `monthNet`).
+  const forecastInput = {
     today: todayIso,
     lease: longLet && tenant ? {
       monthlyRent: tenant.monthly_rent, start: tenantFull?.lease_start ?? null, end: tenantFull?.lease_end ?? tenant.lease_end,
@@ -800,7 +801,8 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
     insurance: { expiry: prop.insurance_expiry, amount: prop.insurance_amount },
     ledger: [...ledger.entries],
     copy: EO?.forecast.copy,
-  });
+  };
+  const forecast = forecast12(forecastInput);
   const FN = EO?.forecast.notes;
   const forecastNotes = [
     ...(ownershipPctOf(prop) < 100 ? [FN ? FN.coOwned : 'Το ακίνητο είναι συνιδιόκτητο: ενοίκια, δόσεις, λογαριασμοί και εκτίμηση φόρου ενοικίων για όλο το ακίνητο. Ο ΕΝΦΙΑ και το σαρωμένο εκκαθαριστικό φόρου αντιστοιχούν μόνο στο ποσοστό συνιδιοκτησίας.'] : []),
@@ -1034,7 +1036,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       <h1 className="sr-only" ref={headingRef} tabIndex={-1}>{ES ? ES.nav.overview : navLabel('overview')}</h1>
       <p role="status" className="sr-only">{EO && retryNote ? (retryNote === 'Φορτώθηκαν όλα.' ? EO.failed.allLoaded : EO.failed.notAll) : retryNote}</p>
 
-      <TodayPanel net={failedReads.length || moneyGap ? null : monthNet(forecast)} actions={today} incomplete={failedReads.length > 0}
+      <TodayPanel net={failedReads.length || moneyGap ? null : monthNet(forecastInput)} month={month} actions={today} incomplete={failedReads.length > 0}
         onNavigate={onNavigate} onRentPaid={() => { void payTap(); }} onRentDetails={() => setReceivingRent('tap')}
         onRentLate={() => setReceivingRent('cash')} onDone={markAgendaDone} />
 

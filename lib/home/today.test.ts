@@ -3,11 +3,10 @@
 // «ΣΗΜΕΡΑ» ΣΤΗΝ ΚΟΡΥΦΗ ΤΗΣ ΕΠΙΣΚΟΠΗΣΗΣ: ποιες ενέργειες ανεβαίνουν, με ποια
 // σειρά, ως τρεις. Καμία ενέργεια χωρίς πραγματική κατάσταση από πίσω, καμία
 // γραμμή δύο φορές και κανένα καθαρό μήνα που δεν στηρίζεται σε έσοδα.
-import { todayActions, monthNet, TODAY_MAX, TODAY_HORIZON_DAYS, type TodayAction } from './today';
+import { todayActions, monthNet, TODAY_MAX, TODAY_HORIZON_DAYS, type TodayAction, type MonthNetInput } from './today';
 import type { AgendaItem } from './agenda';
 import type { RentTap } from './rentTap';
 import type { CashLine } from './cash';
-import type { Forecast, ForecastMonth } from './forecast12';
 
 let pass = 0, fail = 0;
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n); } };
@@ -44,6 +43,11 @@ ok('δόση χωρίς προθεσμία, του μήνα: σήμερα',
   ok('οι ληξιπρόθεσμες δόσεις γίνονται ΜΙΑ ενέργεια', r.length === 1 && r[0].kind === 'rent-late');
   ok('με πλήθος και σύνολο', r[0]?.kind === 'rent-late' && r[0].count === 2 && r[0].total === 1220);
   ok('και τις ημέρες της αρχαιότερης', r[0]?.kind === 'rent-late' && r[0].daysLate === 44);
+}
+{
+  const l1 = { ...LATE('r10', -44), due: '2026-10-31' }, l2 = { ...LATE('r11', -14), due: '2026-11-30' };
+  const r = todayActions({ today: TODAY, rentTap: null, lateRent: [l2, l1], agenda: [], doneable: taxDone });
+  ok('και την προθεσμία της αρχαιότερης, για το «Έληξε …»', r[0]?.kind === 'rent-late' && r[0].since === '2026-10-31');
 }
 {
   // Η δόση του μήνα που ήδη έληξε είναι ΚΑΙ στο Ταμείο: να μη μετρηθεί δύο φορές.
@@ -103,17 +107,40 @@ ok('επείγον χωρίς ημερομηνία («τώρα»): σήμερα'
 ok('το όριο λέγεται ρητά',
   todayActions({ today: TODAY, rentTap: TAP, lateRent: [], agenda: [A({ key: 'tax:a', daysLeft: 1 })], doneable: taxDone, max: 1 }).length === 1);
 
-// ── Το καθαρό του μήνα ─────────────────────────────────────────────────────
-const M = (o: Partial<ForecastMonth>): ForecastMonth => ({
-  ym: '2026-12', year: 2026, month: 12, lines: [], gaps: [], inActual: 0, inExpected: 0, outActual: 0, outExpected: 0, net: 0, cumulative: 0, ...o,
+// ── Το καθαρό του μήνα: ΟΛΟΣ ο μήνας, όχι από σήμερα ως το τέλος ──────────────
+// Η πρώτη σειρά της πρόβλεψης ξεκινά από σήμερα και αφήνει έξω ό,τι πληρώθηκε:
+// το «Πληρώθηκε» έριχνε το καθαρό και το ενοίκιο της 1ης δεν φαινόταν πουθενά.
+const RENT = (o: Partial<{ amount: number; due_date: string | null; paid: boolean; paid_date: string | null }>) => ({
+  amount: 620, due_date: '2026-12-05', paid: false, paid_date: null, period_year: 2026, period_month: 12, ...o,
 });
-const F = (months: ForecastMonth[], basis: Forecast['basis'] = 'net'): Forecast => ({ months, tightest: null, basis, empty: false, monthsWithLines: 0, gapCount: 0 });
-const LINE = { kind: 'rent' as const, label: 'Ενοίκιο', source: 'μισθωτήριο', amount: 620, dir: 'in' as const, certainty: 'actual' as const, date: '2026-12-05' };
-ok('το καθαρό του τρέχοντος μήνα, όπως το βγάζει η πρόβλεψη', monthNet(F([M({ lines: [LINE], net: 412.5 }), M({ ym: '2027-01', net: -90, lines: [LINE] })])) === 412.5);
-ok('αρνητικό καθαρό μένει αρνητικό', monthNet(F([M({ lines: [LINE], net: -120 })])) === -120);
-ok('μήνας χωρίς καμία γραμμή: κανένα καθαρό, όχι «0,00€»', monthNet(F([M({ net: 0 })])) === null);
-ok('βραχυχρόνιο χωρίς ιστορικό: μόνο εκροές, κανένα καθαρό', monthNet(F([M({ lines: [LINE], net: -300 })], 'outflows')) === null);
-ok('χωρίς μήνες: κανένα καθαρό', monthNet(F([])) === null);
+const MN = (o: Partial<MonthNetInput>): MonthNetInput => ({ today: TODAY, lease: null, ...o });
+ok('το ενοίκιο που μπήκε την 1η μετρά στο καθαρό του μήνα',
+  monthNet(MN({ rentPeriods: [RENT({ due_date: '2026-12-01', paid: true, paid_date: '2026-12-01' })] })) === 620);
+{
+  const before = monthNet(MN({ rentPeriods: [RENT({ due_date: '2026-12-20' })] }));
+  const after = monthNet(MN({ rentPeriods: [RENT({ due_date: '2026-12-20', paid: true, paid_date: TODAY })] }));
+  ok('το «Πληρώθηκε» δεν αλλάζει το καθαρό του μήνα', before === 620 && after === 620);
+}
+{
+  // Ληγμένη απλήρωτη του μήνα: μένει αναμενόμενη του μήνα, όχι μηδέν.
+  const late = monthNet(MN({ rentPeriods: [RENT({ due_date: '2026-12-05' })] }));
+  const paid = monthNet(MN({ rentPeriods: [RENT({ due_date: '2026-12-05', paid: true, paid_date: '2026-12-09' })] }));
+  ok('η ληγμένη δόση του μήνα μετρά όσο και πληρωμένη', late === 620 && paid === 620);
+}
+{
+  // Ο λογαριασμός που πληρώθηκε στις 3 είναι κόστος του μήνα, όπως και πριν πληρωθεί.
+  const e = { key: 'e1', billId: null, expenseId: 'e1', date: '2026-12-03', due: null, title: 'ΔΕΗ', amount: 84.5, category: 'electricity', group: null, recurring: false, vendor: null };
+  const paid = monthNet(MN({ rentPeriods: [RENT({ due_date: '2026-12-01', paid: true, paid_date: '2026-12-01' })], ledger: [{ ...e, paid: true }] }));
+  const unpaid = monthNet(MN({ rentPeriods: [RENT({ due_date: '2026-12-01', paid: true, paid_date: '2026-12-01' })], ledger: [{ ...e, paid: false, due: '2026-12-03' }] }));
+  ok('ο πληρωμένος λογαριασμός του μήνα αφαιρείται', paid === 535.5);
+  ok('πληρωμένος ή όχι, ίδιο καθαρό', paid === unpaid);
+}
+ok('δαπάνη άλλου μήνα δεν μπαίνει',
+  monthNet(MN({ rentPeriods: [RENT({ paid: true, paid_date: '2026-12-02' })], ledger: [{ key: 'x', billId: null, expenseId: 'x', date: '2026-11-28', due: null, title: 'Χ', amount: 50, paid: true, category: 'other', group: null, recurring: false, vendor: null }] })) === 620);
+ok('μήνας χωρίς καμία κίνηση: κανένα καθαρό, όχι «0,00€»', monthNet(MN({})) === null);
+ok('βραχυχρόνιο χωρίς ιστορικό: μόνο εκροές, κανένα καθαρό',
+  monthNet(MN({ shortTerm: true, stays: [], ledger: [{ key: 'b', billId: 'b', expenseId: null, date: '2026-12-10', due: '2026-12-20', title: 'ΔΕΗ', amount: 40, paid: false, category: 'electricity', group: null, recurring: false, vendor: null }] })) === null);
+ok('χωρίς σωστή ημερομηνία: κανένα καθαρό', monthNet(MN({ today: 'x' })) === null);
 
 console.log(`today: ${pass} ✓, ${fail} ✗`);
 process.exit(fail ? 1 : 0);

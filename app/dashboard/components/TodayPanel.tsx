@@ -14,11 +14,12 @@
 // ΧΩΡΙΣ ΚΕΝΗ ΚΑΡΤΑ. Οταν δεν εκκρεμεί τίποτα, μία ήρεμη γραμμή. Οταν δεν
 // διαβάστηκαν όλα, ούτε αυτή: το «όλα εντάξει» θα ήταν εικασία.
 // ═══════════════════════════════════════════════════════════════════════════
+import { Fragment, type ReactNode } from 'react';
 import { Check } from 'lucide-react';
 import { T, fe } from '@/components/Theme';
 import { NET_LABELS } from '@/lib/facts/labels';
-import { dueText, dueTextStart } from '@/lib/facts/deadlines';
-import { overdueTag, ENFIA_IMPORT_TAB, ENFIA_IMPORT_LABEL, type AgendaItem } from '@/lib/home/agenda';
+import { dueTextStart } from '@/lib/facts/deadlines';
+import { overdueTag, ENFIA_IMPORT_TAB, type AgendaItem } from '@/lib/home/agenda';
 import { doneLabel } from '@/lib/home/markDone';
 import type { TodayAction } from '@/lib/home/today';
 import { useAppEn } from '@/lib/i18n/appEn';
@@ -28,9 +29,11 @@ const Chev = () => (
   <svg aria-hidden="true" className="today-chev" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
 );
 
-export default function TodayPanel({ net, actions, incomplete = false, onNavigate, onRentPaid, onRentDetails, onRentLate, onDone }: {
+export default function TodayPanel({ net, month, actions, incomplete = false, onNavigate, onRentPaid, onRentDetails, onRentLate, onDone }: {
   /** Το καθαρό του μήνα (lib/home/today.ts, `monthNet`), ή `null` όταν δεν λέγεται. */
   net: number | null;
+  /** Ο τρέχων μήνας, 1–12, για την ετικέτα του καθαρού. */
+  month: number;
   actions: readonly TodayAction[];
   /** Δεν διαβάστηκαν όλες οι πηγές: χωρίς ενέργειες δεν λέμε «όλα εντάξει». */
   incomplete?: boolean;
@@ -50,23 +53,37 @@ export default function TodayPanel({ net, actions, incomplete = false, onNavigat
   const signed = (v: number) => (v < 0 ? `−${fmt(-v)}` : fmt(v));
   if (!actions.length && net == null && incomplete) return null;
 
+  // ═══ ΜΙΑ ΥΠΟΓΡΑΜΜΗ ΓΙΑ ΚΑΘΕ ΓΡΑΜΜΗ: «πότε · ποσό · ό,τι άλλο» ═══════════════
+  // Το «πότε» με κεφαλαίο, όπως οι επικεφαλίδες της ατζέντας («Σε 6 ημέρες»).
+  // Το εκπρόθεσμο λέγεται ΜΙΑ φορά, με την ετικέτα της ατζέντας («Έληξε
+  // 20/11/2026», .agenda-late-tag): χωρίς γραμμή στο περιθώριο, χωρίς δεύτερο κόκκινο.
+  const lateTag = (due: string | null, days: number | null) => (
+    <span className="agenda-late-tag">{due
+      ? (D ? D.overdueSince(E!.f.date(due)) : overdueTag({ due, daysLeft: -1 }))
+      : days != null ? (D ? D.dueStart(days) : dueTextStart(days)) : (D ? D.now : 'Τώρα')}</span>
+  );
+  const upcoming = (days: number) => (D ? D.dueStart(days) : dueTextStart(days));
+  const meta = (parts: ReactNode[]) => (
+    <span className="today-m">{parts.filter(Boolean).map((p, i) => <Fragment key={i}>{i > 0 && <span aria-hidden="true">·</span>}{p}</Fragment>)}</span>
+  );
+  /** Το όνομα του κουμπιού για τον αναγνώστη: η πράξη, η γραμμή και το ποσό της. */
+  const doName = (word: string, title: string, amount: number | null) => `${word}: ${title}${amount != null ? `, ${fmt(amount)}` : ''}`;
+
   const row = (a: TodayAction) => {
     if (a.kind === 'rent-tap') {
       const t = a.tap;
       const title = E ? E.cash.tap.label(t.month - 1) : t.label;
       const late = a.daysLeft != null && a.daysLeft < 0;
-      const when = a.daysLeft == null ? null : D ? D.due(a.daysLeft) : dueText(a.daysLeft);
+      const word = E ? E.cash.tap.paid : 'Πληρώθηκε';
       return (
-        <li key={a.key} className={`today-row${late ? ' is-late' : ''}`}>
+        <li key={a.key} className="today-row">
           <button type="button" className="today-cover" aria-label={title} onClick={onRentDetails} />
           <span className="today-body">
             <span className="today-t">{title}</span>
-            <span className="today-m">{fmt(t.amount)}{when && <> · <span className={late ? 'today-late' : undefined}>{when}</span></>}</span>
+            {meta([a.daysLeft == null ? null : late ? lateTag(t.due, a.daysLeft) : upcoming(a.daysLeft), fmt(t.amount)])}
           </span>
-          {/* Χωρίς δικό του όνομα για τον αναγνώστη: η γραμμή λέει ποια δόση. Το
-              ίδιο «Πληρώθηκε» με το Ταμείο, όπου ζούσε ως τώρα (RentTap). */}
-          <button type="button" className="today-do" onClick={onRentPaid}>
-            <Check size={14} aria-hidden="true" />{E ? E.cash.tap.paid : 'Πληρώθηκε'}
+          <button type="button" className="today-do" aria-label={doName(word, title, t.amount)} onClick={onRentPaid}>
+            <Check size={14} aria-hidden="true" />{word}
           </button>
         </li>
       );
@@ -75,11 +92,11 @@ export default function TodayPanel({ net, actions, incomplete = false, onNavigat
       const title = D ? D.lateRent(a.count) : a.count === 1 ? 'Ανείσπρακτο ενοίκιο' : 'Ανείσπρακτα ενοίκια';
       const many = a.count > 1 ? (D ? D.instalments(a.count) : `${a.count}\u00a0δόσεις`) : null;
       return (
-        <li key={a.key} className="today-row is-late">
+        <li key={a.key} className="today-row">
           <button type="button" className="today-cover" aria-label={title} onClick={onRentLate} />
           <span className="today-body">
             <span className="today-t">{title}</span>
-            <span className="today-m">{fmt(a.total)}{many && ` · ${many}`} · <span className="today-late">{D ? D.due(-a.daysLate) : dueText(-a.daysLate)}</span></span>
+            {meta([lateTag(a.since, -a.daysLate), fmt(a.total), many])}
           </span>
           <Chev />
         </li>
@@ -88,28 +105,24 @@ export default function TodayPanel({ net, actions, incomplete = false, onNavigat
     const it = a.item;
     const title = E && it.key === 'stays:declare-overdue' ? E.agenda.declareOverdue(Number(/\d+/.exec(it.title)?.[0] ?? 1)) : it.title;
     const late = it.daysLeft == null ? !!it.pastDue : it.daysLeft < 0;
-    const when = it.daysLeft == null
-      ? (D ? D.now : 'Τώρα')
-      : it.daysLeft < 0 && it.due
-        ? (D ? D.overdueSince(E!.f.date(it.due)) : overdueTag(it))
-        : (D ? D.dueStart(it.daysLeft) : dueTextStart(it.daysLeft));
     const missing = it.action?.tab === ENFIA_IMPORT_TAB && !it.amount;
     const done = doneLabel(it.key);
     const doneWord = done && D ? (done === 'Πληρώθηκε' ? D.paid : D.done) : done;
     const go = () => (it.action?.tab === ENFIA_IMPORT_TAB ? openMyaadeImport() : onNavigate(it.action?.tab ?? 'calendar'));
     return (
-      <li key={a.key} className={`today-row${late ? ' is-late' : ''}`}>
+      <li key={a.key} className="today-row">
         <button type="button" className="today-cover" aria-label={title} onClick={go} />
         <span className="today-body">
           <span className="today-t">{title}</span>
-          <span className="today-m">
-            <span className={late ? 'today-late' : undefined}>{when}</span>
-            {it.amount && <> · {fmt(it.amount.value)}{it.amount.estimate && ` ${D ? D.estimate : 'εκτίμηση'}`}</>}
-            {missing && ` · ${D ? D.missingAmount : ENFIA_IMPORT_LABEL.charAt(0).toLowerCase() + ENFIA_IMPORT_LABEL.slice(1)}`}
-          </span>
+          {meta([
+            late || it.daysLeft == null ? lateTag(it.due, it.daysLeft) : upcoming(it.daysLeft),
+            it.amount ? `${fmt(it.amount.value)}${it.amount.estimate ? ` ${D ? D.estimate : 'εκτίμηση'}` : ''}` : null,
+            // Στη θέση του ποσού, σύντομα: η γραμμή ανοίγει το εκκαθαριστικό.
+            missing ? (D ? D.missingAmount : 'χωρίς ποσό') : null,
+          ])}
         </span>
-        {done ? (
-          <button type="button" className="today-do" aria-label={`${doneWord}: ${title}`} onClick={() => onDone(it)}>
+        {done && doneWord ? (
+          <button type="button" className="today-do" aria-label={doName(doneWord, title, it.amount?.value ?? null)} onClick={() => onDone(it)}>
             <Check size={14} aria-hidden="true" />{doneWord}
           </button>
         ) : <Chev />}
@@ -123,7 +136,7 @@ export default function TodayPanel({ net, actions, incomplete = false, onNavigat
         <h2 id="today-h" className="today-h">{D ? D.title : 'Σήμερα'}</h2>
         {net != null && (
           <p className="today-net">
-            <span className="today-net-l">{D ? D.net : NET_LABELS.el.month}</span>
+            <span className="today-net-l">{D ? D.net(month) : NET_LABELS.el.month(month)}</span>
             <span className="today-net-v">{signed(net)}</span>
           </p>
         )}
@@ -157,21 +170,16 @@ export default function TodayPanel({ net, actions, incomplete = false, onNavigat
           align-items: center; gap: var(--ds-s2); padding: 10px 0;
           border-top: var(--ds-hair);
         }
-        /* ΕΝΑ ΣΗΜΑΔΙ ΕΚΠΡΟΘΕΣΜΟΥ, ΟΠΩΣ ΣΤΗΝ ΑΤΖΕΝΤΑ: γραμμή στο περιθώριο, όχι φόντο. */
-        .today-row.is-late::before {
-          content: ''; position: absolute; top: 0; bottom: 0;
-          left: calc(var(--ds-s1) * -1); width: calc(var(--ds-xs) - var(--ds-rule-w)); background: var(--negative);
-        }
         .today-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
         .today-t {
           font-family: ${T.font.sans}; font-size: var(--ds-fs-body); font-weight: 600;
           line-height: 1.4; color: var(--text-primary);
         }
         .today-m {
+          display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px;
           font-family: ${T.font.sans}; font-size: var(--ds-fs-meta); line-height: 1.4;
           color: var(--text-secondary); font-variant-numeric: tabular-nums;
         }
-        .today-late { color: var(--negative); }
         .today-cover {
           position: absolute; inset: 0; z-index: 1; width: 100%; padding: 0;
           border: 0; background: transparent; cursor: pointer;

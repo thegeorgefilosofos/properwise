@@ -9,6 +9,7 @@
 
 /** Τα μέρη των δαπανών του έτους. Το σύνολο είναι ΠΑΝΤΑ το άθροισμά τους. */
 import type { TaxIncomeBasis } from './taxIncome';
+import { MONTHS_GEN } from '../core/months';
 
 export const EXPENSE_LABELS = {
   total: 'Δαπάνες έτους',
@@ -268,8 +269,12 @@ export const NET_LABELS = {
     preTaxToDate: (year: number) => `Καθαρό προ φόρου ${year}, ως σήμερα`,
     /** Η στήλη του πίνακα, όπου το έτος και το «ως σήμερα» τα λέει η σύνοψη από πάνω. */
     preTax: 'Καθαρό προ φόρου',
-    /** Το «Σήμερα» της Επισκόπησης: εισροές μείον εκροές του τρέχοντος μήνα (lib/home/today.ts, `monthNet`). */
-    month: 'Καθαρό αυτού του μήνα',
+    /**
+     * Το «Σήμερα» της Επισκόπησης: όλος ο τρέχων μήνας, όσα έγιναν και όσα
+     * αναμένονται (lib/home/today.ts, `monthNet`). Ο μήνας με το όνομά του και η
+     * βάση ρητά, όπως οι άλλες ετικέτες του καθαρού. `month` 1–12.
+     */
+    month: (month: number) => `Καθαρό ${MONTHS_GEN[month - 1] ?? ''}, με τα αναμενόμενα`,
     /** Η γέφυρα προς τον άλλο αριθμό, κάτω από το καθαρό του Χαρτοφυλακίου. */
     otherBasis: 'Μετά τον φόρο και για όλο το έτος: στην Επισκόπηση κάθε ακινήτου.',
   },
@@ -277,7 +282,6 @@ export const NET_LABELS = {
     afterTaxYear: (year: number) => `Net after tax ${year}, full-year estimate`,
     preTaxToDate: (year: number) => `Net before tax ${year}, to date`,
     preTax: 'Net before tax',
-    month: 'Net this month',
     otherBasis: 'After tax and for the full year: on each property’s Overview.',
   },
 } as const;

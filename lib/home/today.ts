@@ -19,7 +19,7 @@
 import type { AgendaItem } from './agenda';
 import type { RentTap } from './rentTap';
 import { daysFromToday, type CashLine } from './cash';
-import type { Forecast } from './forecast12';
+import { forecast12, type ForecastInput, type RentPeriodLike } from './forecast12';
 
 /** Πόσες ενέργειες το πολύ. Οι υπόλοιπες μένουν στην ατζέντα από κάτω. */
 export const TODAY_MAX = 3;
@@ -30,7 +30,7 @@ export type TodayAction =
   /** Η δόση του μήνα: «Πληρώθηκε» σε ένα πάτημα. */
   | { kind: 'rent-tap'; key: string; tap: RentTap; daysLeft: number | null }
   /** Οι ληξιπρόθεσμες δόσεις, ως μία γραμμή: ανοίγει το παράθυρο της είσπραξης. */
-  | { kind: 'rent-late'; key: 'rent:late'; count: number; total: number; daysLate: number }
+  | { kind: 'rent-late'; key: 'rent:late'; count: number; total: number; daysLate: number; since: string | null }
   /** Γραμμή της ατζέντας: «Πληρώθηκε»/«Έγινε» ή η καρτέλα όπου γίνεται. */
   | { kind: 'agenda'; key: string; item: AgendaItem };
 
@@ -61,7 +61,12 @@ export function todayActions(input: TodayInput): TodayAction[] {
   const late = input.lateRent.filter(l => l.rent !== null && l.daysLeft != null && l.daysLeft < 0 && l.rent.id !== input.rentTap?.id);
   if (late.length) {
     out.push({
-      a: { kind: 'rent-late', key: 'rent:late', count: late.length, total: late.reduce((s, l) => s + l.amount, 0), daysLate: Math.max(...late.map(l => -(l.daysLeft as number))) },
+      a: {
+        kind: 'rent-late', key: 'rent:late', count: late.length, total: late.reduce((s, l) => s + l.amount, 0),
+        daysLate: Math.max(...late.map(l => -(l.daysLeft as number))),
+        // Η προθεσμία της αρχαιότερης: το «Έληξε 31/10/2026», όπως στην ατζέντα.
+        since: late.map(l => l.due).filter((d): d is string => !!d).sort()[0] ?? null,
+      },
       overdue: true, days: -Infinity, money: true, order: order++,
     });
   }
@@ -92,16 +97,45 @@ export function todayActions(input: TodayInput): TodayAction[] {
   return out.slice(0, max).map(r => r.a);
 }
 
+/** Ό,τι παίρνει η πρόβλεψη, με την ημερομηνία είσπραξης όπου υπάρχει. */
+export type MonthNetInput = Omit<ForecastInput, 'rentPeriods'> & { rentPeriods?: readonly (RentPeriodLike & { paid_date?: string | null })[] };
+
 /**
- * Το καθαρό του τρέχοντος μήνα: εισροές μείον εκροές της πρώτης σειράς της
- * πρόβλεψης, βέβαιες και αναμενόμενες, με την ίδια μηχανή που ζωγραφίζει τους
- * 12 μήνες. `null` όταν δεν έχει νόημα: μήνας χωρίς καμία γραμμή (δεν είναι
- * «0,00€», είναι «δεν ξέρουμε») ή βραχυχρόνιο χωρίς ιστορικό, όπου η πρόβλεψη
- * ξέρει μόνο τις εκροές και το «καθαρό» θα ήταν οι χρεώσεις με μείον.
+ * ΤΟ ΚΑΘΑΡΟ ΟΛΟΥ ΤΟΥ ΤΡΕΧΟΝΤΟΣ ΜΗΝΑ: ό,τι μπήκε και βγήκε από την 1η ως σήμερα
+ * και ό,τι αναμένεται ως το τέλος του, με την ίδια μηχανή που ζωγραφίζει τους
+ * 12 μήνες (lib/home/forecast12.ts).
+ *
+ * ΓΙΑΤΙ ΟΧΙ ΣΚΕΤΗ Η ΠΡΩΤΗ ΣΕΙΡΑ ΤΗΣ ΠΡΟΒΛΕΨΗΣ. Εκείνη ξεκινά από σήμερα και
+ * αφήνει έξω ό,τι πληρώθηκε: το ενοίκιο της 1ης δεν φαινόταν πουθενά και το
+ * «Πληρώθηκε» έριχνε το καθαρό κατά μία δόση, οπότε κερδοφόρο ακίνητο έβγαινε
+ * με μείον. Εδώ η πρόβλεψη τρέχει από την 1η του μήνα και ό,τι ΤΟΥ ΜΗΝΑ έχει
+ * κλείσει (δόση ενοικίου, λογαριασμός, δόση ΕΝΦΙΑ) μετρά όπως πριν κλείσει: η
+ * πληρωμή αλλάζει το «πότε», όχι το «πόσο» του μήνα.
+ *
+ * `null` όταν δεν έχει νόημα: μήνας χωρίς καμία κίνηση (δεν είναι «0,00€», είναι
+ * «δεν ξέρουμε») ή βραχυχρόνιο χωρίς ιστορικό, όπου η πρόβλεψη ξέρει μόνο τις
+ * εκροές και το «καθαρό» θα ήταν οι χρεώσεις με μείον.
  */
-export function monthNet(forecast: Forecast): number | null {
-  if (forecast.basis === 'outflows') return null;
-  const m = forecast.months[0];
-  if (!m || m.lines.length === 0) return null;
-  return m.net;
+export function monthNet(input: MonthNetInput): number | null {
+  const today = /^\d{4}-\d{2}-\d{2}/.test(input.today) ? input.today.slice(0, 10) : null;
+  if (!today) return null;
+  const ym = today.slice(0, 7);
+  const start = `${ym}-01`;
+  const y = +ym.slice(0, 4), m = +ym.slice(5, 7);
+  const fromStart = (d: string | null | undefined) => (d && d.slice(0, 10) >= start ? d.slice(0, 10) : start);
+  // Η δόση του μήνα, πληρωμένη ή όχι, ως αναμενόμενη του μήνα.
+  const rentPeriods = (input.rentPeriods ?? []).map(r => (r.period_year === y && r.period_month === m
+    ? { ...r, paid: false, due_date: fromStart(r.due_date ?? r.paid_date) }
+    : r));
+  // Ο λογαριασμός του μήνα, πληρωμένος ή όχι, ως χρέωση του μήνα.
+  const ledger = (input.ledger ?? []).map(e => (e.date.slice(0, 7) === ym
+    ? { ...e, paid: false, due: e.due && e.due.slice(0, 7) !== ym ? e.due : fromStart(e.due ?? e.date) }
+    : e));
+  // Η δόση ΕΝΦΙΑ που σημειώθηκε πληρωμένη μένει χρέωση του μήνα της.
+  const enfia = input.enfia ? { ...input.enfia, closedRefs: new Set<string>() } : input.enfia;
+  const f = forecast12({ ...input, today: start, rentPeriods, ledger, enfia });
+  if (f.basis === 'outflows') return null;
+  const first = f.months[0];
+  if (!first || first.lines.length === 0) return null;
+  return first.net;
 }

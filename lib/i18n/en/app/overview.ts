@@ -13,7 +13,7 @@
 // Φτάνει μόνο στα αγγλικά, με δυναμικό import() (lib/i18n/appEn.tsx).
 // ═══════════════════════════════════════════════════════════════════════════
 import { APP_FMT } from '@/lib/i18n/en/app/format';
-import { NET_HERO_LABEL, NET_LABELS } from '@/lib/facts/labels';
+import { NET_HERO_LABEL } from '@/lib/facts/labels';
 import { athensParts, athensTime } from '@/lib/core/time';
 import { obligationTitleEn } from '@/lib/i18n/en/deadlines';
 import { categoryEn } from '@/lib/i18n/en/app/categories';
@@ -351,19 +351,18 @@ export const OVERVIEW_EN = {
   /** «Σήμερα» στην κορυφή (TodayPanel.tsx, lib/home/today.ts). Ποσά και ημέρες έρχονται ως αριθμοί. */
   today: {
     title: 'Today',
-    net: NET_LABELS.en.month,
+    /** Όπως το `NET_LABELS.el.month`: όλος ο μήνας, με τα αναμενόμενα. */
+    net: (month: number) => `Net for ${MONTHS_EN[month - 1] ?? ''}, incl. expected`,
     calm: 'All clear for today.',
     lateRent: (n: number) => (n === 1 ? 'Unpaid rent' : 'Unpaid rents'),
     instalments: (n: number) => `${n}\u00a0${n === 1 ? 'installment' : 'installments'}`,
-    /** «today», «in 6 days», «9 days ago». */
-    due: (d: number) => dueTextEn(d) ?? '',
     dueStart: (d: number) => { const t = dueTextEn(d) ?? ''; return t.charAt(0).toUpperCase() + t.slice(1); },
     now: 'Now',
     overdueSince: (date: string) => `Overdue since ${date}`,
     estimate: 'estimate',
     paid: 'Paid',
     done: 'Done',
-    missingAmount: 'amount from the assessment notice',
+    missingAmount: 'no amount yet',
   },
   start: {
     title: 'Where to start',
