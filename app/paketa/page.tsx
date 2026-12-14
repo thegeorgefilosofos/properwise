@@ -38,12 +38,15 @@ import { PaymentsBadge } from './PaymentsBadge';
 import Link from 'next/link';
 import { SYGKRISI_PATH, SYGKRISI_LABEL } from '../sygkrisi-excel-myaade/path';
 
-const TITLE = 'Τι περιλαμβάνει κάθε πακέτο · PROPERWISE';
+// Η ΛΕΞΗ ΠΟΥ ΨΑΧΝΕΙ Ο ΚΟΣΜΟΣ ΜΠΡΟΣΤΑ (έλεγχος SEO 14/12/2026). Ο τίτλος έλεγε
+// «Τι περιλαμβάνει κάθε πακέτο» χωρίς τη λέξη «τιμές», που είναι το ερώτημα
+// («properwise τιμές»). Η ετήσια λέγεται με τη φράση του διακόπτη (ANNUAL_PILL)
+// και τους μήνες από το ANNUAL_PAID_MONTHS: κανένα ψηφίο γραμμένο εδώ.
+const TITLE = 'Τιμές και πακέτα για ιδιοκτήτες ακινήτων · PROPERWISE';
 // Το «Χωρίς εγγραφή» ταίριαζε σε υπολογιστή, όχι σε σελίδα τιμών.
 const DESC =
-  'Τιμές και δυνατότητες κάθε πακέτου, γραμμή προς γραμμή: '
-  + `ακίνητα, ερωτήσεις ${ASSISTANT_TO}, σάρωση εγγράφων, εξαγωγή Ε2, λογιστικό `
-  + 'ημερολόγιο, χαρτοφυλάκιο.';
+  `Από ένα ακίνητο ως μεγάλα χαρτοφυλάκια: ερωτήσεις ${ASSISTANT_TO}, σάρωση, εξαγωγή Ε2, λογιστικό ημερολόγιο. `
+  + `Η ετήσια κοστίζει ${ANNUAL_PILL(12 - ANNUAL_PAID_MONTHS)}.`;
 const PATH = '/paketa';
 const URL = siteUrl(PATH);
 

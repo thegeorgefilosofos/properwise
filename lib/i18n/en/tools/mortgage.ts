@@ -70,7 +70,7 @@ export const MORTGAGE_EN = {
 };
 
 export const MORTGAGE_PAGE_EN = {
-  title: (year: number) => `Greek mortgage calculator ${year}: payment, interest, how much you can borrow`,
+  title: (year: number) => `Greek mortgage calculator ${year}: payment and how much to borrow`,
   h1: 'Mortgage calculator for Greece: monthly payment and how much you can borrow',
   description: 'Monthly payment, total interest and the largest mortgage your income allows under the Bank of Greece limit. Market rates from the ECB. No sign-up.',
   lede: 'Monthly payment and total interest for a fixed or floating rate, and the largest loan the Bank of Greece limit allows for a given income.',

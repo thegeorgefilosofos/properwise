@@ -31,6 +31,7 @@ import { hy } from '@/components/Hyphen';
 import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
 import { toolBreadcrumb } from '../toolSeo';
+import { organizationNode, ORG_REF } from '@/lib/seo/organization';
 import { ApodosiCalculator } from './ApodosiCalculator';
 import { rentalIncomeTax } from '@/lib/billing/greekTax';
 import { PRESUMPTIVE_DEDUCTION_RATE } from '@/lib/accounting/statement';
@@ -47,7 +48,8 @@ const exTaxable = (gross: number) => gross * (1 - PRESUMPTIVE_DEDUCTION_RATE);
 const EX_ALONE = rentalIncomeTax(exTaxable(EX_RENT));
 const EX_ON_TOP = rentalIncomeTax(exTaxable(EX_RENT + EX_OTHER)) - rentalIncomeTax(exTaxable(EX_OTHER));
 
-const TITLE = 'Καθαρή απόδοση ακινήτου με τα δικά σου δεδομένα';
+// Το ερώτημα μπροστά (έλεγχος SEO 14/12/2026): «υπολογισμός απόδοσης ακινήτου».
+const TITLE = 'Υπολογισμός καθαρής απόδοσης ακινήτου μετά φόρων και ΕΝΦΙΑ';
 // Ως 155 χαρακτήρες, όσα δείχνει το αποτέλεσμα αναζήτησης: τα 230 της πρώτης
 // γραφής κόβονταν πάνω στο «δικό σου κλιμάκιο», δηλαδή στο διαφοροποιό.
 const DESC =
@@ -113,7 +115,10 @@ export default function Page() {
   const { year } = athensParts();
   const jsonLd = {
     '@context': 'https://schema.org',
+    // Ο ΟΡΓΑΝΙΣΜΟΣ ΚΑΙ ΕΔΩ (έλεγχος SEO 14/12/2026), όπως στο toolJsonLd: οι
+    // άλλοι υπολογιστές δήλωναν συντάκτη και εκδότη, αυτός κανέναν.
     '@graph': [
+      organizationNode(),
       {
         '@type': 'WebApplication',
         name: 'Υπολογισμός καθαρής απόδοσης ακινήτου',
@@ -123,6 +128,8 @@ export default function Page() {
         inLanguage: 'el',
         description: DESC,
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+        author: ORG_REF,
+        publisher: ORG_REF,
       },
       toolBreadcrumb('/kathari-apodosi'),
       {

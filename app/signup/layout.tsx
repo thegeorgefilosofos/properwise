@@ -18,6 +18,7 @@ import { siteUrl } from '@/lib/core/site';
 import { publicMetadata } from '../publicMetadata';
 import { PLANS, PLAN_ORDER, TRIAL_DAYS } from '@/lib/billing/plans';
 import { TRIAL_PLAN } from '@/lib/billing/entitlements';
+import { TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits';
 import { signupCta } from '@/lib/billing/trialOffer';
 import { billingWords, SURVEY_TRIAL_WORDS } from '@/lib/legal/billingWords';
 import { PlanTermsProvider, type SignupCtas } from './PlanTerms';
@@ -34,7 +35,8 @@ export function generateMetadata(): Metadata {
   // og:url της αρχικής: ο σύνδεσμος παραπομπής /signup?ref=… κοινοποιούνταν
   // ως η αρχική και η παραπομπή χανόταν.
   return publicMetadata({
-    title: 'Εγγραφή · PROPERWISE',
+    // Το όνομα μέσα στον τίτλο: «properwise εγγραφή» είναι ερώτημα μάρκας.
+    title: 'Εγγραφή στο PROPERWISE: λογαριασμός χωρίς συνδρομή',
     // ΠΡΩΤΑ ΤΟ ΔΩΡΕΑΝ ΠΑΚΕΤΟ, ΜΕΤΑ Η ΔΟΚΙΜΗ (έλεγχος κειμένων 06.10.2026). Ελεγε
     // σκέτο «ξεκίνα τη δοκιμή», ενώ τα «Ξεκίνα δωρεάν» της αρχικής φέρνουν εδώ
     // όποιον διαλέγει το δωρεάν πακέτο. Η δοκιμή ισχύει για κάθε νέο λογαριασμό
@@ -47,7 +49,7 @@ export function generateMetadata(): Metadata {
     // δοκιμής και της χρέωσης φαίνονται στη σελίδα, από το billingWords
     // (`trialBadge`, `signupPlanTerms`). Ο φύλακας guard-meta-description κρατά
     // το μήκος στα 70–160.
-    description: `Δημιουργία λογαριασμού στο πακέτο «${PLANS.free.name}», χωρίς συνδρομή. Κάθε νέος λογαριασμός ξεκινά με δοκιμή ${TRIAL_DAYS} ημερών στο «${PLANS[TRIAL_PLAN].name}».`,
+    description: `Δημιουργία λογαριασμού στο πακέτο «${PLANS.free.name}», χωρίς συνδρομή. Κάθε νέος λογαριασμός ξεκινά με δοκιμή ${TRIAL_DAYS} ημερών στο «${PLANS[TRIAL_PLAN].name}» με ${TRIAL_SCANS_PER_MONTH} σαρώσεις.`,
     url: siteUrl('/signup'),
   });
 }

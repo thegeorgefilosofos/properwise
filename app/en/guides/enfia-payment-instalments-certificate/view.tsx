@@ -47,10 +47,13 @@ const MITOS_CERT = 'https://mitos.gov.gr/index.php/%CE%94%CE%94:%CE%A0%CE%B9%CF%
 const GOV_FINALIZE = 'https://www.gov.gr/arxes/anexartete-arkhe-demosion-esodon-aade/anexartete-arkhe-demosion-esodon-aade/egkuroteta-oristikopoiese-pistopoietikou-enphia';
 
 const H1 = `ENFIA ${YEAR}: payment, installments, the ENFIA certificate and its finalization`;
+// Ο ΤΙΤΛΟΣ ΤΗΣ ΑΝΑΖΗΤΗΣΗΣ ΧΩΡΙΣΤΑ ΑΠΟ ΤΟ H1 (έλεγχος SEO 14/12/2026): το H1
+// ξεπερνούσε τους 65 χαρακτήρες και η Google θα τον έκοβε στη μέση.
+const TITLE = `ENFIA ${YEAR}: payment, installments and the ENFIA certificate`;
 const DESC = `When each ${YEAR} ENFIA installment is due, where to click on myAADE to pay, how to get an ENFIA certificate for a sale and who finalizes it.`;
 
 export function generateMetadata(): Metadata {
-  return publicMetadata({ title: H1, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-enfia-payment') });
+  return publicMetadata({ title: TITLE, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-enfia-payment') });
 }
 
 const FAQ: EnFaq[] = [

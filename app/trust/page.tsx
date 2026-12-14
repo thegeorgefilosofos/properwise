@@ -27,7 +27,7 @@ import { billingWords } from '@/lib/legal/billingWords';
 import { LegalLayout, MailLink, type LegalBlock } from '../legal-shell';
 import Link from 'next/link';
 import { siteUrl, SITE } from '@/lib/core/site';
-import { BRAND_ABOUT, organizationNode, ORG_REF } from '@/lib/seo/organization';
+import { BRAND_ABOUT, BRAND_SPOKEN, organizationNode, ORG_REF } from '@/lib/seo/organization';
 import { breadcrumbJsonLd } from '@/lib/seo/breadcrumbs';
 import { JsonLd } from '../PublicChrome';
 import { shareImage } from '../og/share';
@@ -37,10 +37,10 @@ import { publicMetadata } from '../publicMetadata';
 
 const PATH = '/trust';
 const URL = siteUrl(PATH);
-const DESC = 'Ποιοι είμαστε, πού φυλάσσονται τα δεδομένα, ποιος μπορεί να τα δει και τι δεν κάνουμε ποτέ με αυτά.';
+const DESC = 'Ποιοι είμαστε, πού φυλάσσονται τα δεδομένα, ποιος τα βλέπει, πώς εξάγονται ή διαγράφονται και τι δεν γίνεται ποτέ.';
 
 export const metadata: Metadata = publicMetadata({
-  title: 'Ποιοι είμαστε · PROPERWISE', description: DESC, url: URL, image: shareImage('trust'),
+  title: 'Ποιοι είμαστε και πού φυλάσσονται τα δεδομένα · PROPERWISE', description: DESC, url: URL, image: shareImage('trust'),
 });
 
 // ── ΤΟ ΔΟΜΗΜΕΝΟ ΣΧΗΜΑ (27.10.2026) ─────────────────────────────────────────
@@ -261,7 +261,7 @@ export default function TrustPage() {
               φορέα και τα δεδομένα, χωρίς να λέει πουθενά τι είναι το PROPERWISE.
               Η πρόταση είναι η ίδια με το `description` του οργανισμού στο σχήμα
               (BRAND_ABOUT, lib/seo/organization.ts). */}
-          <p className="lg-p">{BRAND_ABOUT.el}</p>
+          <p className="lg-p">{BRAND_ABOUT.el} {BRAND_SPOKEN.el}</p>
           {/* Ο ΦΟΡΕΑΣ ΜΠΟΡΕΙ ΝΑ ΕΙΝΑΙ ΦΥΣΙΚΟ ΠΡΟΣΩΠΟ, ΟΧΙ ΜΟΝΟ ΕΤΑΙΡΕΙΑ. Και η
               σημείωση λέει μόνο τι εκκρεμεί: την κατάσταση της χρέωσης τη λένε
               ήδη το «Τι δεν κάνουμε ποτέ» (`howWeArePaid`, `cardData`) και η

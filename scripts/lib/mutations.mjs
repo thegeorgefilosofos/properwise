@@ -990,7 +990,7 @@ export const MUTATIONS = {
   // χαρακτήρες του ελέγχου της 27/10/2026, κομμένοι στη μέση στη σελίδα
   // αποτελεσμάτων. Και το αντίθετο άκρο: περιγραφή μιας λέξης στο /trust.
   'meta-description': { every: [
-    { file: 'app/signup/layout.tsx', from: 'στο «${PLANS[TRIAL_PLAN].name}».`,', to: 'στο «${PLANS[TRIAL_PLAN].name}». ${billingWords().firstCharge}`,' },
+    { file: 'app/signup/layout.tsx', from: '${TRIAL_SCANS_PER_MONTH}\xa0σαρώσεις.`,', to: '${TRIAL_SCANS_PER_MONTH}\xa0σαρώσεις. ${billingWords().firstCharge}`,' },
     { file: 'app/trust/page.tsx', from: "const DESC = 'Ποιοι είμαστε, πού φυλάσσονται", to: "const DESC = 'Ποιοι είμαστε.' || 'Ποιοι είμαστε, πού φυλάσσονται" },
   ] },
 
