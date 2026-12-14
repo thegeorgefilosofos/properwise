@@ -165,7 +165,7 @@ export const PRO_PAID_TIER = 'agency' as const;
  * καλύτερο πακέτο που κερδήθηκε (`sync_comp_from_referrals`, 20261021120000).
  */
 export const REFERRAL_COMP_CAP_MONTHS = 12;
-export const REWARDS_MERGE_LINE = 'Τα δώρα συγκεντρώνονται στο ανώτερο πακέτο που έχει κερδηθεί.';
+export const REWARDS_MERGE_LINE = 'Οι μήνες δώρου προστίθενται στο υψηλότερο πακέτο.';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ΙΔΙΟΤΗΤΑ ΣΥΝΕΡΓΑΤΗ

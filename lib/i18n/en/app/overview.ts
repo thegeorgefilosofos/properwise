@@ -148,7 +148,7 @@ const FORECAST_COPY_EN: ForecastCopy = {
 };
 
 export const OVERVIEW_EN = {
-  /** Οι επόμενοι 12 μήνες: η κάρτα «Forecast: the month with the least left» (ForecastCard.tsx). */
+  /** Οι επόμενοι 12 μήνες: η κάρτα «Forecast: the month with the lowest net» (ForecastCard.tsx). */
   forecast: {
     copy: FORECAST_COPY_EN,
     /**
@@ -168,7 +168,7 @@ export const OVERVIEW_EN = {
     gap: { vacancy: 'possible vacancy', missing: 'missing', unrecorded: 'unknown', owed: 'overdue' } as Record<string, string>,
     steps: { tenant: 'Add a lease', loan: 'Add a loan', accounting: 'Enter your ENFIA' } as Record<string, string>,
     region: 'Next 12\u00a0months',
-    title: 'Forecast: the month with the least left',
+    title: 'Forecast: the month with the lowest net',
     titleNone: 'Next 12\u00a0months',
     /** Βραχυχρόνια χωρίς ιστορικό: κατάταξη στις χρεώσεις, όχι «δυσκολότερος μήνας». */
     titleOut: 'Upcoming charges',

@@ -215,7 +215,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
             από το ίδιο `tightest`) και όλα τα άλλα ανοίγουν από εδώ. */}
         <h2 className="fc-title-row">
           <button type="button" className="po-row-btn" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(o => !o)}>
-            <span className="po-disclosure-title">{tight ? (byOut ? (F ? F.titleOut : 'Οι επόμενες χρεώσεις') : (F ? F.title : 'Πρόβλεψη: ο μήνας με το μικρότερο υπόλοιπο')) : (F ? F.titleNone : 'Οι επόμενοι 12 μήνες')}</span>
+            <span className="po-disclosure-title">{tight ? (byOut ? (F ? F.titleOut : 'Οι επόμενες χρεώσεις') : (F ? F.title : 'Πρόβλεψη: ο μήνας με το χαμηλότερο καθαρό')) : (F ? F.titleNone : 'Οι επόμενοι 12 μήνες')}</span>
             {tight && <span className="po-disclosure-meta">{mShort(tight.month - 1)} {tight.year} · {byOut ? feSigned(-outOf(tight)) : feSigned(tight.net)}</span>}
             <svg aria-hidden="true" className="po-disclosure-chev" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'rotate(90deg)' : undefined }}><path d="m9 18 6-6-6-6"/></svg>
           </button>

@@ -632,7 +632,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
           </Btn>
           <ActionMenu iconOnly label={RF ? RF.more : 'Περισσότερα'} items={[
             { key: 'email', label: (RF ? RF.email : 'Ηλεκτρονικό ταχυδρομείο'), description: (RF ? RF.opensANewEmail : 'Ανοίγει νέο μήνυμα με το κείμενο της πρόσκλησης.'), onClick: () => { window.location.href = emailHref; } },
-            { key: 'qr', label: (RF ? RF.qrCode : 'Κωδικός QR'), description: (RF ? RF.forSomeoneNextTo : 'Για σάρωση από κοντά.'), onClick: () => setQrOpen(true) },
+            { key: 'qr', label: (RF ? RF.qrCode : 'Κωδικός QR'), description: (RF ? RF.forSomeoneNextTo : 'Σάρωση από κοντά.'), onClick: () => setQrOpen(true) },
           ]} />
         </div>
       </div>
@@ -691,7 +691,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
               ανθρώπους που δεν απαντούν· η αξία είναι «ο ίδιος φάκελος, με την ίδια
               ονοματοδοσία, από όλους». Ο σύνδεσμος μόνο-ανάγνωσης υπάρχει ήδη στις
               Ρυθμίσεις — εδώ λέγεται γιατί αξίζει να τον μοιράσει. */}
-          <SectionLabel>{RF ? RF.whySendTheLink : 'Γιατί αξίζει να σταλεί ο σύνδεσμος στους πελάτες'}</SectionLabel>
+          <SectionLabel>{RF ? RF.whySendTheLink : 'Τι κερδίζουν οι πελάτες με τον σύνδεσμο'}</SectionLabel>
           <div style={{ ...card, padding: PAD, marginBottom: T.sp.xl }}>
             <ul style={{ ...TT.bodySm, lineHeight: 1.7, margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 8 }}>
               {/* ═══ ΤΕΣΣΕΡΑ ΟΦΕΛΗ, ΟΧΙ ΤΕΣΣΕΡΙΣ ΠΑΡΑΓΡΑΦΟΙ ═══════════════════════
@@ -817,7 +817,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
             <div className="ref-lift" style={{ ...card, padding: PAD }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
                 <Ic d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2|M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" s={16} c="var(--text-secondary)" />
-                <span style={{ ...TT.label }}>{RF ? RF.yourFriendStartsWith : 'Ο φίλος που προσκαλείται ξεκινά με'}</span>
+                <span style={{ ...TT.label }}>{RF ? RF.yourFriendStartsWith : 'Με την πρόσκληση, ο νέος λογαριασμός ξεκινά με'}</span>
               </div>
               <div lang={RF && !RW ? 'el' : undefined} style={{ ...TT.displaySm, marginBottom: 6 }}>{RW ? fillWords(RW.friendTrial, { n: TRIAL_DAYS }) : <>{TRIAL_DAYS} ημέρες δοκιμή</>}</div>
               {/* ΜΕ ΤΙΣ ΔΥΝΑΤΟΤΗΤΕΣ ΤΟΥ TRIAL_PLAN, ΟΠΩΣ ΚΑΘΕ ΝΕΟΣ ΛΟΓΑΡΙΑΣΜΟΣ. Εγραφε
