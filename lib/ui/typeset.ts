@@ -146,6 +146,23 @@ export function flexRole(display: string | undefined, flexBasis: string): 'full'
   return flexBasis === '100%' ? 'full' : 'item';
 }
 
+/**
+ * ΔΥΟ ΣΤΗΛΕΣ ΑΝΤΙ ΓΙΑ ΠΑΡΑΓΡΑΦΟ ΠΟΥ ΣΤΑΜΑΤΑ ΣΤΗ ΜΕΣΗ (απόφαση ιδιοκτήτη,
+ * 14/12/2026). Το μέτρο των 72ch έκοβε την παράγραφο στη μέση μιας κάρτας που
+ * πιάνει όλο το πλάτος, δίπλα σε κάρτες που φτάνουν ως την άκρη. Τώρα η
+ * παράγραφος πιάνει το πλάτος του κουτιού της, όπως όλα. Μόνο όταν η γραμμή θα
+ * ξεπερνούσε τους WIDE_COLS_CPL χαρακτήρες ΚΑΙ το κείμενο γεμίζει πάνω από δυόμισι
+ * τέτοιες γραμμές, μοιράζεται σε δύο στήλες (δίστιχο που κόβεται στη μέση της πρότασης διαβάζεται χειρότερα από μία φαρδιά γραμμή): κάθε στήλη μένει γύρω στους 70 ως 85
+ * χαρακτήρες και η δεξιά άκρη ξαναβρίσκει την άκρη της κάρτας. Μονόγραμμο ή δίστιχο δεν
+ * μοιράζεται: δεν έχει επιστροφή στην αρχή, άρα το μήκος του δεν κουράζει.
+ * Κρίνεται από το μήκος του κειμένου και το πλάτος, όχι από το ύψος, που οι
+ * ίδιες οι στήλες αλλάζουν.
+ */
+const WIDE_COLS_CPL = 110;
+export function wideColumns(chars: number, cpl: number): boolean {
+  return cpl >= WIDE_COLS_CPL && chars > cpl * 2.5;
+}
+
 function visit(el: HTMLElement) {
   if (!el.getClientRects().length) return;
   if (isProse(el)) {
@@ -155,10 +172,17 @@ function visit(el: HTMLElement) {
     const role = flexRole(parent ? getComputedStyle(parent).display : undefined, getComputedStyle(el).flexBasis);
     if (role) { if (el.dataset.tsRow !== role) el.dataset.tsRow = role; }
     else if (el.dataset.tsRow) delete el.dataset.tsRow;
+    // Το στοιχείο σειράς flex (δίπλα σε άλλα) δεν μοιράζεται σε στήλες, ούτε
+    // το στοιχείο λίστας: η κουκκίδα μένει μόνη στην πρώτη στήλη.
+    const fs = parseFloat(getComputedStyle(el).fontSize) || 14;
+    const cols = role !== 'item' && el.tagName !== 'LI' && wideColumns((el.textContent || '').replace(SHY, '').trim().length, el.clientWidth / (fs * 0.52));
+    if (cols) { if (el.dataset.tsCols !== '2') el.dataset.tsCols = '2'; }
+    else if (el.dataset.tsCols) delete el.dataset.tsCols;
   } else if (el.dataset.ts === 'j') {
     // Άλλαξε το πλάτος και το κουτί δεν είναι πια παράγραφος: ξεστοιχίζεται.
     delete el.dataset.ts;
     delete el.dataset.tsRow;
+    delete el.dataset.tsCols;
   }
 }
 

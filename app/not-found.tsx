@@ -36,7 +36,7 @@ export default function NotFound() {
               δεύτερη έσπαγε στη μέση («Τα / δεδομένα») στα 360. */}
           <p style={{ fontSize: 'var(--fs-md)', color: 'var(--text-secondary)', lineHeight: 1.65, margin: '0 auto 28px', maxWidth: 400 }}>
             <span style={{ display: 'block', textWrap: 'balance' }}>Ο σύνδεσμος μπορεί να έχει λάθος ή η σελίδα να έχει μετακινηθεί.</span>
-            <span style={{ display: 'block' }}>Τα δεδομένα σου δεν επηρεάζονται.</span>
+            <span style={{ display: 'block' }}>Τα δεδομένα δεν επηρεάζονται.</span>
           </p>
           <div className="e404-actions">
             <Btn href="/" variant="primary">Στην αρχική</Btn>

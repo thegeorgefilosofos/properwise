@@ -357,7 +357,7 @@ export function PanelAssistant() {
         <div style={{ width: 34, height: 34, borderRadius: 10, background: 'var(--accent)', color: 'var(--accent-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 15 }}>{ASSISTANT_INITIAL}</div>
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: 14, fontWeight: 700 }}>{ASSISTANT_NAME}</div>
-          <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>Για τα ακίνητά σου</div>
+          <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>Για τα ακίνητα</div>
         </div>
         {/* Η κουκκίδα «ενεργός» ήταν πράσινη. Στην εφαρμογή το «εδώ είσαι, εδώ
             πατάς» το λέει το χρώμα της μάρκας και το πράσινο δεν σημαίνει

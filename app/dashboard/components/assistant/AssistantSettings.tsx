@@ -82,7 +82,7 @@ export function AssistantSettings({ draft, onSave, onCancel, onClearMemory, hasM
         <div style={row}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)' }}>{E ? E.compare : 'Σύγκριση μεταξύ ακινήτων'}</div>
-            <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', lineHeight: 1.4 }}>{E ? E.compareHint : 'Να βλέπει και τα άλλα σου ακίνητα για συγκρίσεις (ποιο αποδίδει καλύτερα).'}</div>
+            <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', lineHeight: 1.4 }}>{E ? E.compareHint : 'Να βλέπει και τα άλλα ακίνητα για συγκρίσεις (ποιο αποδίδει καλύτερα).'}</div>
           </div>
           <Toggle on={compare} onChange={setCompare} ariaLabel={E ? E.compare : 'Σύγκριση μεταξύ ακινήτων'} />
         </div>

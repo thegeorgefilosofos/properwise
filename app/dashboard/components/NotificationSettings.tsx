@@ -177,7 +177,7 @@ export default function NotificationSettings({ userId }: { userId: string }) {
     if (ok) {
       setTestMsg({ ok: true, text: N ? (confirm ? N.confirmSent(sentTo || email) : N.testSent(sentTo || email)) : confirm
         ? `Στάλθηκε αίτημα επιβεβαίωσης στο ${sentTo || email}. Οι υπενθυμίσεις θα ξεκινήσουν μόλις πατηθεί ο σύνδεσμος μέσα στο μήνυμα. Ο σύνδεσμος λήγει σε 48 ώρες.`
-        : `Στάλθηκε δοκιμαστικό email στο ${sentTo || email}. Το βρίσκεις στα εισερχόμενά σου.` })
+        : `Στάλθηκε δοκιμαστικό email στο ${sentTo || email}. Το βρίσκεις στα εισερχόμενα.` })
       return
     }
     // Σαφές, ειλικρινές μήνυμα ανάλογα με τον λόγο (χωρίς τεχνικό θόρυβο στον χρήστη).
@@ -216,7 +216,7 @@ export default function NotificationSettings({ userId }: { userId: string }) {
           Ο διακόπτης του ενοικίου καθόταν έξω από εδώ, με προεπιλογή αναμμένη:
           με σβηστό το email έδειχνε αναμμένο κάτι που δεν έστελνε ποτέ τίποτα.
           Οσο δεν φεύγει email, δεν φαίνεται ρύθμιση email. */}
-      <SetRow title={N ? N.email : 'Υπενθυμίσεις με email'} desc={N ? N.emailDesc : 'Για τα γεγονότα του ημερολογίου σου, για το ληξιπρόθεσμο ενοίκιο και για τη μηνιαία κατάσταση εισπράξεων.'}
+      <SetRow title={N ? N.email : 'Υπενθυμίσεις με email'} desc={N ? N.emailDesc : 'Για τα γεγονότα του ημερολογίου, για το ληξιπρόθεσμο ενοίκιο και για τη μηνιαία κατάσταση εισπράξεων.'}
         control={<Toggle ariaLabel={N ? N.email : 'Υπενθυμίσεις με email'} on={prefs.email_enabled} onChange={v => update({ email_enabled: v })} />}>
         {prefs.email_enabled && (
           <SetList>

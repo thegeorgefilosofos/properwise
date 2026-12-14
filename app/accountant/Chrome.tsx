@@ -24,6 +24,7 @@ import { CustomSelect } from '@/app/dashboard/components/UIComponents';
 import { createClient } from '@/lib/supabase/client';
 import { endSession, SIGN_OUT_FAILED } from '@/lib/auth/endSession';
 import { hardNavigate } from '@/lib/core/navigate';
+import { accountInitials } from './initials';
 
 /** Ενα πλάτος για τις δύο οθόνες του λογιστή. */
 export const portalWrap: React.CSSProperties = {
@@ -50,7 +51,7 @@ export function portalYears(): number[] {
  * χρονολογίες επάνω του (ημερομηνία έκδοσης, ημερομηνίες δαπανών) δεν λέει τι
  * αλλάζει αν το πειράξεις.
  */
-export function PortalBar({ year, onYear, back, home = PORTAL_HOME, firmOnly, firmLink }: {
+export function PortalBar({ year, onYear, back, home = PORTAL_HOME, firmOnly, firmLink, firmName }: {
   year?: number;
   onYear?: (y: number) => void;
   /** Πού γυρνά ο άνθρωπος από εδώ. Λείπει όταν δεν υπάρχει πουθενά να γυρίσει. */
@@ -61,6 +62,8 @@ export function PortalBar({ year, onYear, back, home = PORTAL_HOME, firmOnly, fi
   firmOnly?: boolean;
   /** Το όνομα της σελίδας του γραφείου στο μενού του λογαριασμού· λείπει χωρίς γραφείο. */
   firmLink?: string;
+  /** Το όνομα του γραφείου: τα αρχικά του στο κουμπί του λογαριασμού, όταν λείπει όνομα. */
+  firmName?: string;
 }) {
   const A = useAppEn('accountant');
   return (
@@ -117,7 +120,7 @@ export function PortalBar({ year, onYear, back, home = PORTAL_HOME, firmOnly, fi
                 options={portalYears().map(y => ({ value: String(y), label: A ? A.yearOption(y) : `Χρήση ${y}` }))} />
             </div>
           )}
-          <AccountMenu firmOnly={firmOnly} firmLink={firmLink} />
+          <AccountMenu firmOnly={firmOnly} firmLink={firmLink} firmName={firmName} />
         </div>
       </div>
     </header>
@@ -135,10 +138,10 @@ export function PortalBar({ year, onYear, back, home = PORTAL_HOME, firmOnly, fi
  *
  * Χωρίς συνδεδεμένο χρήστη (π.χ. ιδιοκτήτης με σύνδεσμο) δεν αποδίδεται τίποτα.
  */
-function AccountMenu({ firmOnly, firmLink }: { firmOnly?: boolean; firmLink?: string }) {
+function AccountMenu({ firmOnly, firmLink, firmName }: { firmOnly?: boolean; firmLink?: string; firmName?: string }) {
   const A = useAppEn('accountant');
   const supabase = useMemo(() => createClient(), []);
-  const [who, setWho] = useState<{ name: string | null; email: string; firm: boolean } | null>(null);
+  const [who, setWho] = useState<{ name: string | null; email: string; firm: boolean; firmName: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let alive = true;
@@ -146,7 +149,8 @@ function AccountMenu({ firmOnly, firmLink }: { firmOnly?: boolean; firmLink?: st
       if (!alive || error || !data.user) return;
       const m = (data.user.user_metadata ?? {}) as Record<string, unknown>;
       const name = [m.full_name, m.name].find(v => typeof v === 'string' && v.trim()) as string | undefined;
-      setWho({ name: name?.trim() ?? null, email: data.user.email ?? '', firm: m.account_kind === 'firm' });
+      const firmMeta = typeof m.firm_name === 'string' && m.firm_name.trim() ? m.firm_name.trim() : null;
+      setWho({ name: name?.trim() ?? null, email: data.user.email ?? '', firm: m.account_kind === 'firm', firmName: firmMeta });
     });
     return () => { alive = false; };
   }, [supabase]);
@@ -162,14 +166,16 @@ function AccountMenu({ firmOnly, firmLink }: { firmOnly?: boolean; firmLink?: st
     hardNavigate(to);
   };
   const owner = !who.firm && !firmOnly;
-  const initials = (who.name || who.email).split(/[\s@._-]+/).filter(Boolean).slice(0, who.name ? 2 : 1)
-    .map(w => w[0]?.toLocaleUpperCase('el-GR')).join('');
+  // ΟΧΙ ΣΚΕΤΟ «D» (εύρημα 21): όνομα, αλλιώς γραφείο, αλλιώς email (./initials).
+  const firm = firmName?.trim() || who.firmName;
+  const initials = accountInitials({ name: who.name, firm, email: who.email });
 
   return (
     <ActionMenu iconOnly size="lg" label={A ? A.account : 'Λογαριασμός'} title={A ? A.account : 'Λογαριασμός'}
-      glyph={<span aria-hidden="true" style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, letterSpacing: '0.02em', color: 'var(--text-primary)' }}>{initials || '?'}</span>}
+      glyph={<span aria-hidden="true" style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, letterSpacing: '0.02em', color: 'var(--text-primary)' }}>{initials}</span>}
       heading={<>
-        {who.name && <span style={{ display: 'block', fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.35 }}>{who.name}</span>}
+        {(who.name || firm) && <span style={{ display: 'block', fontSize: 'var(--fs-base)', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.35 }}>{who.name || firm}</span>}
+        {who.name && firm && <span style={{ display: 'block', fontSize: 'var(--fs-note)', color: 'var(--text-secondary)', lineHeight: 1.35 }}>{firm}</span>}
         <span style={{ display: 'block', fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', lineHeight: 1.35 }}>{who.email}</span>
       </>}
       items={[

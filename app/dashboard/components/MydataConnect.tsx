@@ -331,7 +331,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
     if (!link) { tell({ tone: 'warn', text: 'Ο σύνδεσμος δεν δημιουργήθηκε.', detail: 'Νέα προσπάθεια σε λίγο.' }); return; }
     const share = typeof navigator !== 'undefined' ? navigator.share?.bind(navigator) : undefined;
     try {
-      if (share) await share({ title: 'PROPERWISE', text: 'Ο σύνδεσμος για τα παραστατικά μου από το myDATA', url: link.url });
+      if (share) await share({ title: 'PROPERWISE', text: 'Ο σύνδεσμος για τα παραστατικά από το myDATA', url: link.url });
       else await navigator.clipboard.writeText(link.url);
       tell({ tone: 'ok', text: share ? 'Ο σύνδεσμος στάλθηκε.' : 'Ο σύνδεσμος αντιγράφηκε.', detail: 'Μόλις τον ανοίξει ο λογιστής, η άδεια δίνεται εδώ με «Επιτρέπω».' });
     } catch {
@@ -438,7 +438,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
         {live && !(quick && firstDocs) && (
           <Btn variant="primary" onClick={() => void fetchNow(null)} disabled={busy !== null}>{busy === 'fetch' ? 'Άντληση…' : 'Άντληση'}</Btn>
         )}
-        {isSelf && refused && !open && <Btn variant="secondary" onClick={() => { setOpen(true); setPath('accountant'); }}>Μέσω του λογιστή μου</Btn>}
+        {isSelf && refused && !open && <Btn variant="secondary" onClick={() => { setOpen(true); setPath('accountant'); }}>Μέσω του λογιστή</Btn>}
       </div>
 
       {/* Αδεια με παλιότερο κείμενο: η αυτόματη άντληση θέλει νέα αποδοχή (11/12/2026). */}
@@ -482,7 +482,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
           {/* Ο ΔΕΥΤΕΡΟΣ ΔΡΟΜΟΣ, ΗΣΥΧΑ. Ηταν ράγα δύο κουμπιών πάνω από όλα. */}
           <p style={MUTED}>
             Με λογιστή;{' '}
-            <LinkBtn className="po-tap-inline" onClick={() => { setPath('accountant'); tell(''); setHealth(false); }}>Μέσω του λογιστή μου</LinkBtn>
+            <LinkBtn className="po-tap-inline" onClick={() => { setPath('accountant'); tell(''); setHealth(false); }}>Μέσω του λογιστή</LinkBtn>
           </p>
         </>
       )}

@@ -78,7 +78,7 @@ const BY_TEXT: [RegExp, string][] = [
   [/invalid login credentials/i, 'Λάθος email ή κωδικός.'],
   [/user already registered|already been registered/i,
     'Υπάρχει ήδη λογαριασμός με αυτό το email.'],
-  [/email not confirmed/i, 'Δεν έχεις επιβεβαιώσει ακόμη το email σου.'],
+  [/email not confirmed/i, 'Δεν έχεις επιβεβαιώσει ακόμη το email.'],
   [/token has expired|otp_expired|expired/i, 'Ο σύνδεσμος έληξε. Ζήτησε καινούριο.'],
   [/at least|password.*(weak|short)|6 char/i,
     `Ο κωδικός είναι πολύ αδύναμος. Χρειάζεται ${PASSWORD_MIN_LABEL.toLowerCase()}.`],
@@ -188,7 +188,7 @@ export const SAY = {
   archiveFailed: 'Η αρχειοθέτηση απέτυχε. Το PDF έχει ήδη κατέβει.',
   archiveAsk: 'Να αποθηκευτεί στα έγγραφα του ακινήτου;',
   nameRequired: 'Το ονοματεπώνυμο είναι υποχρεωτικό.',
-  aiQuotaSpent: 'Εξαντλήθηκαν οι ερωτήσεις του πακέτου σου και ανανεώνονται αυτόματα.',
+  aiQuotaSpent: 'Εξαντλήθηκαν οι ερωτήσεις του πακέτου και ανανεώνονται αυτόματα.',
   // Οι σαρώσεις έχουν δικό τους μετρητή (bump_scan_usage), όχι τις ερωτήσεις:
   // εφεδρεία όταν ο διακομιστής δεν έστειλε το δικό του κείμενο.
   scanQuotaSpent: 'Χρησιμοποίησες τις σαρώσεις του μήνα. Ανανεώνονται την 1η του επόμενου μήνα.',

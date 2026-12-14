@@ -202,7 +202,7 @@ export const TENANT_FIELDS: readonly FieldRule[] = [
   { id: 'tenant.services', label: 'Τι πληρώνεις εσύ, τι ο ενοικιαστής', why: 'Καθαρίζει τη διαφωνία πριν γίνει. Ελεύθερες γραμμές: περιγραφή, κόστος, ποιος.', when: c => isLong(c) && furnished(c), rare: true },
   // Η στάθμευση ΔΕΝ κρέμεται από την επίπλωση: γυμνό διαμέρισμα μπορεί κάλλιστα
   // να νοικιάζει θέση χωριστά και το ποσό μπαίνει στα ακαθάριστα.
-  { id: 'tenant.parking', label: 'Χώρος στάθμευσης', why: 'Αν χρεώνεται χωριστά, το ποσό προστίθεται στη μηνιαία δόση και στα ακαθάριστά σου.', when: isLong, rare: true },
+  { id: 'tenant.parking', label: 'Χώρος στάθμευσης', why: 'Αν χρεώνεται χωριστά, το ποσό προστίθεται στη μηνιαία δόση και στα ακαθάριστα.', when: isLong, rare: true },
   { id: 'tenant.extra_perks', label: 'Επιπλέον παροχές', why: 'Αποθήκη, κήπος, κοινόχρηστο πλυντήριο: ό,τι συμφωνήθηκε και δεν φαίνεται στο ποσό.', when: isLong, rare: true },
 
   // ── Χαρτιά ──────────────────────────────────────────────────────────────
@@ -216,7 +216,7 @@ export const CLIENT_FIELDS: readonly FieldRule[] = [
   { id: 'client.contact', label: 'Τηλέφωνο ή email', why: 'Ένα από τα δύο αρκεί.', when: isShort },
   { id: 'client.channel', label: 'Κανάλι', why: 'Airbnb, Booking ή απευθείας· αλλάζει την προμήθεια.', when: isShort },
   { id: 'client.dates', label: 'Ημερομηνίες', why: 'Από αυτές βγαίνει η δήλωση βραχυχρόνιας διαμονής.', when: isShort, critical: true },
-  { id: 'client.gross_guest_paid', label: 'Ποσό που πλήρωσε ο επισκέπτης', why: 'ΑΚΑΘΑΡΙΣΤΑ, πριν την προμήθεια. Αυτό δηλώνεται, όχι το ποσό που μπήκε στον λογαριασμό σου.', when: isShort, critical: true },
+  { id: 'client.gross_guest_paid', label: 'Ποσό που πλήρωσε ο επισκέπτης', why: 'ΑΚΑΘΑΡΙΣΤΑ, πριν την προμήθεια. Αυτό δηλώνεται, όχι το ποσό που μπήκε στον λογαριασμό.', when: isShort, critical: true },
   { id: 'client.platform_fee', label: 'Προμήθεια πλατφόρμας', why: 'Είναι δαπάνη σου, όχι μείωση του εσόδου. Μπαίνει χωριστά.', when: isShort, critical: true },
   { id: 'client.climate_levy', label: 'Τέλος ανθεκτικότητας', why: 'Το πληρώνει ο επισκέπτης και το αποδίδεις. ΔΕΝ είναι έσοδό σου.', when: isShort, critical: true },
   { id: 'client.declared_at', label: 'Δηλώθηκε', why: 'Μία δήλωση ανά κράτηση. Εδώ βλέπεις ποιες λείπουν.', when: isShort, critical: true },
@@ -238,7 +238,7 @@ export const CLIENT_FIELDS: readonly FieldRule[] = [
 export const INVENTORY_FIELDS: readonly FieldRule[] = [
   { id: 'inv.photo', label: 'Φωτογραφία', why: 'Είναι ο κύριος τρόπος καταχώρησης: από την ετικέτα ή την απόδειξη συμπληρώνονται μόνα τους μάρκα, μοντέλο, αξία και εγγύηση.', when: equipped },
   { id: 'inv.name', label: 'Τι είναι', why: 'Για να το αναγνωρίζεις.', when: equipped, selfEvident: true },
-  { id: 'inv.category', label: 'Κατηγορία', why: 'Από αυτήν βγαίνει η εκτιμώμενη υπολειπόμενη αξία και οι εργασίες συντήρησης που σου προτείνονται.', when: equipped },
+  { id: 'inv.category', label: 'Κατηγορία', why: 'Από αυτήν βγαίνει η εκτιμώμενη υπολειπόμενη αξία και οι εργασίες συντήρησης που προτείνονται.', when: equipped },
   { id: 'inv.room', label: 'Δωμάτιο', why: 'Για την παράδοση και την παραλαβή.', when: equipped, selfEvident: true },
   // «ΕΓΓΥΗΣΗ» ΔΥΟ ΦΟΡΕΣ ΣΤΗΝ ΙΔΙΑ ΦΟΡΜΑ, ΜΕ ΔΥΟ ΣΗΜΑΣΙΕΣ. Εδώ εννοούσε την
   // εγγύηση του ΜΙΣΘΩΤΗ, δύο πεδία πιο κάτω υπάρχει η εγγύηση της ΣΥΣΚΕΥΗΣ.
@@ -258,7 +258,7 @@ export const INVENTORY_FIELDS: readonly FieldRule[] = [
   { id: 'inv.serial', label: 'Σειριακός αριθμός', why: 'Το ζητά η ασφαλιστική σε δήλωση κλοπής ή ζημιάς.', when: equipped, rare: true },
   { id: 'inv.warranty', label: 'Εγγύηση συσκευής έως', why: 'Για να σου θυμίσουμε πριν λήξει.', when: equipped, rare: true, selfEvident: true },
   { id: 'inv.energy_class', label: 'Ενεργειακή κλάση', why: 'Δείχνει τι σου κοστίζει τον μήνα, στην τιμή ρεύματος που δήλωσες.', when: equipped, rare: true },
-  { id: 'inv.power_use', label: 'Ισχύς και ώρες χρήσης', why: 'Το κόστος ρεύματος βγαίνει από Watt × ώρες × την τιμή του λογαριασμού σου.', when: equipped, rare: true },
+  { id: 'inv.power_use', label: 'Ισχύς και ώρες χρήσης', why: 'Το κόστος ρεύματος βγαίνει από Watt × ώρες × την τιμή του λογαριασμού.', when: equipped, rare: true },
   { id: 'inv.replacement_cost', label: 'Κόστος αντικατάστασης', why: 'Η ασφαλιστέα αξία είναι το κόστος να το πάρεις καινούργιο, όχι η αποσβεσμένη αξία.', when: equipped, rare: true },
   { id: 'inv.notes', label: 'Σημείωση', why: 'Ό,τι θέλεις να θυμάσαι για αυτό το αντικείμενο.', when: equipped, rare: true, selfEvident: true },
 ];
@@ -316,7 +316,7 @@ export const ACCOUNTING_FIELDS: readonly FieldRule[] = [
  * του οδηγού και της σάρωσης τίτλου. Η ίδια φράση κλείνει το `why` του
  * `prop.obj_value`.
  */
-export const OBJ_VALUE_WHOLE = 'Γράψε την αξία ολόκληρου του ακινήτου, όχι του μεριδίου σου.';
+export const OBJ_VALUE_WHOLE = 'Γράψε την αξία ολόκληρου του ακινήτου, όχι του μεριδίου.';
 
 /**
  * Φόρμα ακινήτου — ο οδηγός καταχώρησης.
@@ -385,7 +385,7 @@ export const PROPERTY_FIELDS: readonly FieldRule[] = [
   { id: 'prop.value', label: 'Εμπορική αξία', why: 'Η απόδοση υπολογίζεται πάνω σε αυτήν όταν υπάρχει.', rare: true },
   { id: 'prop.purchase_price', label: 'Τιμή αγοράς', why: 'Βάση της υπεραξίας και της απόσβεσης, όταν έρθει η ώρα τους.', rare: true },
   { id: 'prop.purchase_date', label: 'Ημερομηνία αγοράς', why: 'Ορίζει την πρώτη χρήση και τον χρόνο κατοχής για την υπεραξία.', rare: true },
-  { id: 'prop.enfia', label: 'ΕΝΦΙΑ που πληρώνεις', why: 'Το ποσό του δικού σου εκκαθαριστικού, για όσο δεν έχει έρθει το επόμενο. Σε συνιδιοκτησία είναι ήδη το μερίδιό σου.', rare: true },
+  { id: 'prop.enfia', label: 'ΕΝΦΙΑ που πληρώνεις', why: 'Το ποσό του δικού σου εκκαθαριστικού, για όσο δεν έχει έρθει το επόμενο. Σε συνιδιοκτησία είναι ήδη το μερίδιο.', rare: true },
   { id: 'prop.co_owners', label: 'Συνιδιοκτήτες', why: 'Τα ονόματα μπαίνουν στη δήλωση και στην κατανομή εσόδων.', when: c => c.shared === true },
 
   // ── Ρυθμίσεις ──────────────────────────────────────────────────────────

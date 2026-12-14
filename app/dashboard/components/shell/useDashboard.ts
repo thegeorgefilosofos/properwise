@@ -638,15 +638,20 @@ export function useDashboard() {
       settingsStore.put(supabase, propertyId, user.id, 'services', data));
   };
 
-  const updateStatus = async (status: PropertyStatus) => {
-    if (!selected||!user) return;
+  // Το `id` λείπει από το μενού της μπάρας (το επιλεγμένο ακίνητο) και δίνεται
+  // από το Χαρτοφυλάκιο, όπου η κατάσταση αλλάζει από τη γραμμή του ακινήτου.
+  // Επιστρέφει αν γράφτηκε, ώστε το Χαρτοφυλάκιο να το πει με «Αποθηκεύτηκε».
+  const updateStatus = async (status: PropertyStatus, id?: string): Promise<boolean> => {
+    const pid = id ?? selected?.id;
+    if (!pid||!user) return false;
     if (!await saved('Η κατάσταση του ακινήτου δεν άλλαξε',
-      propertyStore.update(supabase, selected.id, writeStatus(status), user.id))) return;
+      propertyStore.update(supabase, pid, writeStatus(status), user.id))) return false;
     setStatusDropdown(false);
     // Βραχυχρόνια ↔ μακροχρόνια αλλάζει τις προθεσμίες: οι μηνιαίες δηλώσεις
     // μπαίνουν ή φεύγουν τώρα, όχι αύριο το πρωί.
     refreshTaxDeadlines(user.id, true);
     await fetchProperties(user.id);
+    return true;
   };
 
   // Οριστική διαγραφή του τρέχοντος ακινήτου μαζί με τα συνδεδεμένα δεδομένα του.
@@ -671,7 +676,7 @@ export function useDashboard() {
       `Θα διαγραφούν όλα τα συνδεδεμένα στοιχεία του (έσοδα, δαπάνες, λογαριασμοί, `+
       `ενοικιαστής, δάνεια, απογραφή, έγγραφα, διαμονές), μαζί με το ιστορικό `+
       `της συνομιλίας με τη Νόα γι’ αυτό. Η ενέργεια δεν αναιρείται.`+
-      (mine ? `` : `\n\nΤο ακίνητο δεν είναι δικό σου: ανήκει στον ιδιοκτήτη που σε πρόσθεσε στην ομάδα. Η διαγραφή γράφεται στο ημερολόγιό του με το όνομά σου.`),
+      (mine ? `` : `\n\nΤο ακίνητο δεν είναι δικό σου: ανήκει στον ιδιοκτήτη που σε πρόσθεσε στην ομάδα. Η διαγραφή γράφεται στο ημερολόγιό του με το όνομα.`),
       { tone: 'negative', confirmLabel: 'Οριστική διαγραφή' }
     ));
     if (!ok) return;

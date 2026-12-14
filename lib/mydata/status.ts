@@ -38,7 +38,7 @@ export function newCount(n: number): string {
  * οπότε η γραμμή λέει ποιος και πότε, όχι «συγχρόνισε».
  */
 export function clientSyncedLine(lastSyncAt: string | null): string {
-  if (!lastSyncAt) return 'Τα παραστατικά έρχονται όταν ο λογιστής σου ξεκινήσει την άντληση από τον χώρο του.';
+  if (!lastSyncAt) return 'Τα παραστατικά έρχονται όταν ο λογιστής ξεκινήσει την άντληση από τον χώρο του.';
   return `Τελευταία άντληση από τον λογιστή: ${athensStamp(lastSyncAt).slice(0, 10)}`;
 }
 
@@ -89,10 +89,10 @@ const DOWN = new Set(['rate', 'server', 'empty', 'network', 'timeout']);
 /** Τι λέει η γραμμή του πελάτη και τι κάνει ο λογιστής γι' αυτό. */
 export function rowState(r: ClientRow): RowState {
   if (!r.consent && r.afmChangedAt) {
-    return { label: 'Χωρίς άδεια', fix: 'Ο πελάτης άλλαξε ΑΦΜ μετά τη σύνδεση. Έλεγξέ το στο myAADE σου πριν το επιβεβαιώσεις.', tone: 'warn', rank: 0 };
+    return { label: 'Χωρίς άδεια', fix: 'Ο πελάτης άλλαξε ΑΦΜ μετά τη σύνδεση. Έλεγξέ το στο myAADE πριν το επιβεβαιώσεις.', tone: 'warn', rank: 0 };
   }
   if (!r.consent && r.afmConfirmed === false) {
-    return { label: 'Χωρίς άδεια', fix: 'Επιβεβαίωσε πρώτα το ΑΦΜ του πελάτη από το myAADE σου.', tone: 'off', rank: 3 };
+    return { label: 'Χωρίς άδεια', fix: 'Επιβεβαίωσε πρώτα το ΑΦΜ του πελάτη από το myAADE.', tone: 'off', rank: 3 };
   }
   if (!r.consent) return { label: 'Χωρίς άδεια', fix: 'Ο πελάτης πατά «Επιτρέπω» στον Λογαριασμό του.', tone: 'off', rank: 3 };
   if (r.status === 'paused') {

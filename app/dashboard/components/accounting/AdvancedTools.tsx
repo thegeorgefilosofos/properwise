@@ -191,7 +191,7 @@ export function AdvisoryCard({
         })}
       </div>
       <div style={{ marginTop:14, paddingTop:12, borderTop:'1px solid var(--border-subtle)' }}>
-        <p style={{ fontSize: 'var(--fs-note)', color:'var(--text-tertiary)', margin:0, fontFamily: T.font.sans, lineHeight:1.55 }}>{W ? <>{W.advisoryNote}<InfoHint>{W.advisoryHint}</InfoHint></> : <>Ενημερωτικές προτάσεις, όχι επίσημη συμβουλή.<InfoHint>Οι προτάσεις δεν υποκαθιστούν τον λογιστή, τον δικηγόρο ή τον συμβολαιογράφο σου. Για την επίσημη εξαγωγή συμπερασμάτων και δηλώσεων απευθύνσου σε πιστοποιημένο επαγγελματία.</InfoHint></>}</p>
+        <p style={{ fontSize: 'var(--fs-note)', color:'var(--text-tertiary)', margin:0, fontFamily: T.font.sans, lineHeight:1.55 }}>{W ? <>{W.advisoryNote}<InfoHint>{W.advisoryHint}</InfoHint></> : <>Ενημερωτικές προτάσεις, όχι επίσημη συμβουλή.<InfoHint>Οι προτάσεις δεν υποκαθιστούν τον λογιστή, τον δικηγόρο ή τον συμβολαιογράφο. Για την επίσημη εξαγωγή συμπερασμάτων και δηλώσεων απευθύνσου σε πιστοποιημένο επαγγελματία.</InfoHint></>}</p>
       </div>
       </>)}
     </div>
@@ -270,7 +270,7 @@ export function ChangesCard({
             Συμβουλευτική γράφει «Ενημερωτικές προτάσεις, όχι επίσημη
             συμβουλή.» και βάζει τα υπόλοιπα σε κυκλάκι· εδώ η ίδια
             αποποίηση ήταν απλωμένη σε δύο σειρές ψιλών γραμμάτων. */}
-        <p style={{ fontSize: 'var(--fs-note)', color:'var(--text-tertiary)', margin:0, fontFamily: T.font.sans, lineHeight:1.55 }}>{W ? <>{W.changesNote}<InfoHint>{W.changesHint}</InfoHint></> : <>Ενημερωτικά, με επίσημες πηγές.<InfoHint>Οι κανόνες αλλάζουν. Επιβεβαίωσε στο myAADE ή στο gov.gr, ή με τον λογιστή σου.</InfoHint></>}</p>
+        <p style={{ fontSize: 'var(--fs-note)', color:'var(--text-tertiary)', margin:0, fontFamily: T.font.sans, lineHeight:1.55 }}>{W ? <>{W.changesNote}<InfoHint>{W.changesHint}</InfoHint></> : <>Ενημερωτικά, με επίσημες πηγές.<InfoHint>Οι κανόνες αλλάζουν. Επιβεβαίωσε στο myAADE ή στο gov.gr, ή με τον λογιστή.</InfoHint></>}</p>
       </div>
       )}
     </div>
@@ -535,7 +535,7 @@ export function TrialBalanceFold({ balanceOpen, setBalanceOpen, trial, year, jTo
           Απαντούσαν ερώτηση που δεν είχε κάνει κανείς: ποιο πρότυπο, ποιο
           έντυπο, ποια αντιστοιχία με το παλιό ΕΓΛΣ. Μένει η μία φράση που
           λέει ΤΙ κοιτάς· ο ορισμός και η νομική βάση ανοίγουν με πάτημα. */}
-      <p style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', margin:'12px 0 0', fontFamily: T.font.sans, lineHeight:1.55 }}>{W ? <>{W.cashBasis}<InfoHint>{W.cashBasisHint}</InfoHint></> : <>Ταμειακή βάση, κατά τα Ελληνικά Λογιστικά Πρότυπα.<InfoHint>Σχέδιο λογαριασμών του ν. 4308/2014, αυτό που τροφοδοτεί το έντυπο Ε3. Κάθε άρθρο ισοσκελισμένο (χρέωση ίση με πίστωση), έτοιμο για καταχώρηση από τον λογιστή σου. Η αντιστοιχία με το παλιό ΕΓΛΣ, για όποιο λογιστήριο τη χρειάζεται, ταξιδεύει στο Excel.</InfoHint></>}</p>
+      <p style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', margin:'12px 0 0', fontFamily: T.font.sans, lineHeight:1.55 }}>{W ? <>{W.cashBasis}<InfoHint>{W.cashBasisHint}</InfoHint></> : <>Ταμειακή βάση, κατά τα Ελληνικά Λογιστικά Πρότυπα.<InfoHint>Σχέδιο λογαριασμών του ν. 4308/2014, αυτό που τροφοδοτεί το έντυπο Ε3. Κάθε άρθρο ισοσκελισμένο (χρέωση ίση με πίστωση), έτοιμο για καταχώρηση από τον λογιστή. Η αντιστοιχία με το παλιό ΕΓΛΣ, για όποιο λογιστήριο τη χρειάζεται, ταξιδεύει στο Excel.</InfoHint></>}</p>
     </Fold>
   )
 }

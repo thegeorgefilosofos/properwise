@@ -52,7 +52,7 @@ export default function SupportForm({ plan = 'free', bare }: {
       setSent(true); setSubject(''); setMessage('');
       notify((AC ? AC.yourMessageWasSent : 'Το μήνυμά σου στάλθηκε. Θα σου απαντήσουμε στο email του λογαριασμού.'));
     } catch {
-      setError((AC ? AC.theMessageWasnT2 : 'Το μήνυμα δεν στάλθηκε. Έλεγξε τη σύνδεσή σου και ξαναδοκίμασε.'));
+      setError((AC ? AC.theMessageWasnT2 : 'Το μήνυμα δεν στάλθηκε. Έλεγξε τη σύνδεση και ξαναδοκίμασε.'));
     } finally {
       setBusy(false);
     }
@@ -66,7 +66,7 @@ export default function SupportForm({ plan = 'free', bare }: {
         <span className="set-head-ico" aria-hidden="true"><LifeBuoy size={15} /></span>
         <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', fontFamily: T.font.sans, letterSpacing: '-0.01em' }}>{AC ? AC.support : 'Υποστήριξη'}</span>
       </div>}
-      <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5, margin: bare ? '12px 0 0' : '8px 0 0' }}>{AC ? AC.theReplyComesTo : 'Η απάντηση έρχεται στο email του λογαριασμού σου.'}{priority && (AC ? AC.withMessagesFromHere(AC.planName(plan)) : ` Με το «${PLANS[plan].name}» τα μηνύματα από εδώ απαντώνται κατά προτεραιότητα.`)}
+      <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5, margin: bare ? '12px 0 0' : '8px 0 0' }}>{AC ? AC.theReplyComesTo : 'Η απάντηση έρχεται στο email του λογαριασμού.'}{priority && (AC ? AC.withMessagesFromHere(AC.planName(plan)) : ` Με το «${PLANS[plan].name}» τα μηνύματα από εδώ απαντώνται κατά προτεραιότητα.`)}
       </p>
       {/* ΣΤΟ «ΓΡΑΨΕ ΜΑΣ» ΧΩΡΙΣ ΘΕΜΑ: το λέει ήδη η επιλογή «Πρόβλημα» και ένα
           προαιρετικό πεδίο πάνω από το μήνυμα είναι ένα βήμα που δεν χρειάζεται. */}
