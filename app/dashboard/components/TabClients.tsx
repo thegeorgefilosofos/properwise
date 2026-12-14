@@ -41,6 +41,7 @@
 // Μένουν: όνομα, τηλέφωνο/email, κανάλι, ημερομηνίες, ποσά, φθορές, δήλωση.
 // Cross-property (ανά χρήστη). Χρώμα μόνο σε γνήσια σήματα.
 // ═══════════════════════════════════════════════════════════════════════════
+import { useEffect, useRef } from 'react';
 import { Users, SearchX } from 'lucide-react';
 import { T, PageTitle, KPIGrid, Badge, InfoBanner, Btn, IconBtn, ChipToggle, LinkBtn, EmptyState, Skeleton, SkeletonKPIs, SecHdr, Modal, SideSheet, fe, fd, fp, ABSENT_DATE, fixedCols, RecordCard, StatStrip } from '@/components/Theme';
 import { hy } from '@/components/Hyphen';
@@ -75,7 +76,7 @@ import { useClients, type ClientsProps } from './clients/useClients'
 import { EmailStayModal, IcalImportModal } from './clients/ImportModals'
 import { useAppEn } from '@/lib/i18n/appEn'
 
-export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
+export default function TabClients({ userId, onSelectProperty, connectPropertyId, onConnectConsumed }: ClientsProps) {
   const G = useAppEn('guests');
   const SH = useAppEn('shell');
   // Κανάλια, είδη σχολίων και εγγράφων: η τιμή μένει, μόνο φαίνεται αγγλικά.
@@ -99,6 +100,17 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
     saveNote, delNote, onDocFile, delDoc, openIcal, parseIcalInput, fetchIcalFromUrl, saveIcalFeed,
     syncIcalNow, delIcalFeed, importIcal, exportCsv,
   } = useClients({ userId, onSelectProperty })
+
+  // Η ΚΑΡΤΑ «ΣΥΝΔΕΣΗ AIRBNB / BOOKING» (Επισκόπηση, Ημερολόγιο) ΑΝΟΙΓΕΙ ΤΗΝ ΙΔΙΑ ΡΟΗ.
+  // Μία φορά ανά αίτημα, μόλις φορτωθούν τα ακίνητα: το παράθυρο διαλέγει το
+  // ακίνητο από το οποίο ήρθε ο χρήστης.
+  const connectAsked = useRef<string | null>(null);
+  useEffect(() => {
+    if (!connectPropertyId || loading || connectAsked.current === connectPropertyId) return;
+    connectAsked.current = connectPropertyId;
+    openIcal(connectPropertyId);
+    onConnectConsumed?.();
+  }, [connectPropertyId, loading, openIcal, onConnectConsumed]);
 
   // ── Κοινά inline styles ────────────────────────────────────────────────────
   const inp: React.CSSProperties = { background: 'var(--bg-base)', border: '1px solid var(--border-control)', borderRadius: T.radius.xs, padding: '10px 16px', color: 'var(--text-primary)', fontSize: 14, height: T.h.lg, width: '100%', outline: 'none', boxSizing: 'border-box', fontFamily: T.font.sans };
@@ -165,7 +177,7 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <ActionMenu iconOnly label={G ? G.more : 'Περισσότερα'} items={[
               { key: 'email', label: (G ? G.importFromEmail : 'Εισαγωγή από email'), description: (G ? G.pasteTheBookingEmail : 'Επικόλλησε το email της κράτησης και διαβάζονται τα στοιχεία της.'), onClick: () => { setEmailOpen(true); setEmailDraft(null); setEmailErr(''); } },
-              ...(props.length > 0 ? [{ key: 'ical', label: (G ? G.connectCalendar : 'Σύνδεση ημερολογίου'), description: (G ? G.bookingsComeFromYour : 'Οι κρατήσεις έρχονται από τον σύνδεσμο iCal του καναλιού σου.'), onClick: openIcal }] : []),
+              ...(props.length > 0 ? [{ key: 'ical', label: (G ? G.connectCalendar : 'Σύνδεση ημερολογίου'), description: (G ? G.bookingsComeFromYour : 'Οι κρατήσεις έρχονται από τον σύνδεσμο iCal του καναλιού σου.'), onClick: () => openIcal() }] : []),
               ...(clients.length > 0 ? [{ key: 'compose', label: (G ? G.groupMessage : 'Μαζικό μήνυμα'), description: (G ? G.oneTextToMany : 'Ένα κείμενο σε πολλούς επισκέπτες μαζί.'), onClick: () => setComposeOpen(true) }] : []),
               ...(allStays.length > 0 ? [{ key: 'export', label: (G ? G.exportStays : 'Εξαγωγή διαμονών'), description: (G ? G.allStaysInExcel : 'Όλες οι διαμονές σε Excel, με τα ποσά χωριστά.'), onClick: exportCsv }] : []),
             ]} />

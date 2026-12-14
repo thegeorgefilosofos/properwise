@@ -101,3 +101,13 @@ export const emptyStay = (): StayForm => ({
   legacyTotal: '', basis: 'unknown', declared: false, declared_at: '',
   damages: false, damage_cost: '', damage_note: '', damage_item_id: '', notes: '',
 });
+
+/**
+ * ΤΟ ΑΚΙΝΗΤΟ ΠΟΥ ΔΙΑΛΕΓΕΙ ΤΟ ΠΑΡΑΘΥΡΟ ΤΗΣ ΣΥΝΔΕΣΗΣ ΗΜΕΡΟΛΟΓΙΟΥ. Από την κάρτα
+ * «Σύνδεση Airbnb / Booking» έρχεται το ακίνητο της οθόνης και αυτό επιλέγεται·
+ * από το μενού των Επισκεπτών δεν έρχεται κανένα και παίρνει το πρώτο. Ακίνητο
+ * που δεν είναι στη λίστα (σβήστηκε στο μεταξύ) πέφτει επίσης στο πρώτο.
+ */
+export function icalPreselect(props: ReadonlyArray<{ id: string }>, requested?: string | null): string {
+  return props.find(p => p.id === requested)?.id || props[0]?.id || '';
+}
