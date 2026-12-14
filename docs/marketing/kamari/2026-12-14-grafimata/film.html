@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="el" data-mode="light">
+<head>
+<meta charset="utf-8">
+<title>Γραφήματα και πρόβλεψη</title>
+<!-- Καμάρι 14/12/2026: η νέα πρόβλεψη (ForecastCard, 3c1bb34) και η εκτίμηση ΕΝΦΙΑ του οδηγού ακινήτου (a72cded). Ζωντανά στην
+     εφαρμογή. Οθόνες: capture.mjs. Η μηχανή της ταινίας είναι κοινή με το καμάρι του myDATA (../2026-12-14-mydata-syntoma/film.js). -->
+<link rel="stylesheet" href="/globals.css">
+<link rel="stylesheet" href="../2026-12-14-mydata-syntoma/film.css">
+</head>
+<body>
+<div id="stage"></div>
+<!-- ΤΟ ΧΡΟΝΟΛΟΓΙΟ, ΜΙΑ ΠΗΓΗ για την ταινία και τον ήχο (../2026-12-14-mydata-syntoma/sound.ts). 96 BPM, χτύπος 0,625″. -->
+<script id="timeline" type="application/json">
+{
+  "fps": 30, "dur": 25.0, "bpm": 96,
+  "hookIn": [0, 0.3125], "peek": 1.25, "rise": 3.125,
+  "caps": [[3.75, 9.0625], [9.375, 14.6875], [15.0, 19.6875]],
+  "shots": [[0, "still:home"], [4.6875, "seq:open"], [9.0625, "still:chart", "fade"], [10.625, "seq:b-tapA"], [12.5, "seq:b-tapB"],
+            [14.6875, "still:wiz", "fade"], [15.9375, "seq:estOpen"], [16.5625, "seq:sqm"], [17.1875, "seq:objFocus"], [17.5, "seq:obj"]],
+  "views": { "home": [0, 0, 390], "chart": [0, 0, 390], "wiz": [16, 116, 358] },
+  "cams": [[0, "home"], [9.0625, "chart"], [14.6875, "wiz"]],
+  "taps": [[4.6875, "row"], [10.625, "tapA", 0.5, 0.62], [12.5, "tapB", 0.5, 0.62], [15.9375, "est", 0.4, 0.5], [17.1875, "objIn", 0.4, 0.5]],
+  "exit": 19.6875, "end": 20.0, "endStep": 0.3125
+}
+</script>
+<script>
+// ── ΤΑ ΚΕΙΜΕΝΑ (ελέγχονται από το qa-copy.ts). Το {N} είναι το πλήθος των μηνών της πρόβλεψης, από τη λήψη της εφαρμογής. ──
+const COPY = {
+  hookLines: ['Οι επόμενοι {N} μήνες,', 'σε έναν αριθμό.'],
+  caps: ['Ο δύσκολος μήνας, από τώρα.', 'Πατάς έναν μήνα. Βλέπεις γιατί.', 'Δεν ξέρεις τον ΕΝΦΙΑ; Βγαίνει εκτίμηση.'],
+  demo: 'Δεδομένα επίδειξης',
+  endTitle: 'Πρόβλεψη {N} μηνών',
+  endSub: 'Τώρα στην Επισκόπηση.',
+  cta: 'properwise.gr',
+};
+window.__boot = fetch('work/boxes.json').then((r) => r.json()).then((boxes) => {
+  boxes.tapA = boxes.taps[0]; boxes.tapB = boxes.taps[1];
+  const N = String(boxes.facts.months);
+  const fill = (s) => s.split('{N}').join(N);
+  const C = { ...COPY, hookLines: COPY.hookLines.map(fill), endTitle: fill(COPY.endTitle) };
+  window.FILM = { COPY: C, boxes, vw: boxes.vw, vh: boxes.vh };
+  return new Promise((ok) => { const s = document.createElement('script'); s.src = '../2026-12-14-mydata-syntoma/film.js'; s.onload = ok; document.body.appendChild(s); });
+});
+window.ready = async () => { await window.__boot; await window.__ready(); };
+</script>
+</body>
+</html>

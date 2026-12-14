@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="el" data-mode="light">
+<head>
+<meta charset="utf-8">
+<title>myDATA, έρχεται σύντομα</title>
+<!-- Καμάρι 14/12/2026: η σύνδεση myDATA ΕΡΧΕΤΑΙ ΣΥΝΤΟΜΑ (απόφαση ιδιοκτήτη). Η ετικέτα «Έρχεται σύντομα» φαίνεται από το
+     πρώτο καρέ ως το κλείσιμο, που τη λέει με μεγάλα γράμματα. Οθόνες: capture.mjs (σκηνές myDATA του πάγκου, τοπικά). -->
+<link rel="stylesheet" href="/globals.css">
+<link rel="stylesheet" href="film.css">
+</head>
+<body>
+<div id="stage"></div>
+<!-- ΤΟ ΧΡΟΝΟΛΟΓΙΟ, ΜΙΑ ΠΗΓΗ για την ταινία και τον ήχο (sound.ts). 96 BPM, χτύπος 0,625″, γεγονότα στο πλέγμα των δεκάτων έκτων.
+     shots: [χρόνος, λήψη, «fade» = πέρασμα 8 καρέ]. cams: [χρόνος, κάδρο]· views: κάδρο = [x, y, πλάτος] σε CSS px της λήψης.
+     taps: [χρόνος, κουτί του boxes.json, σημείο x, σημείο y]. -->
+<script id="timeline" type="application/json">
+{
+  "fps": 30, "dur": 25.0, "bpm": 96,
+  "hookIn": [0, 0.3125, 0.625], "peek": 1.25, "rise": 3.125,
+  "caps": [[3.75, 9.375], [9.6875, 13.75], [14.0625, 18.75]],
+  "shots": [[0, "still:g1"], [5.625, "seq:g-2"], [7.5, "seq:g-3"], [9.375, "still:c2", "fade"], [13.75, "still:i0", "fade"], [15.625, "seq:file", "fade"]],
+  "views": { "guide": [20, 84, 350], "key": [36, 84, 318], "inbox": [16, 76, 358] },
+  "cams": [[0, "guide"], [9.375, "key"], [13.75, "inbox"]],
+  "taps": [[5.625, "next0"], [7.5, "next1"], [15.625, "file"]],
+  "exit": 18.75, "end": 19.0625, "endStep": 0.3125
+}
+</script>
+<script>
+// ── ΤΑ ΚΕΙΜΕΝΑ (ελέγχονται από το qa-copy.ts). Κανένα ψηφίο. ──
+const COPY = {
+  tag: 'Έρχεται σύντομα',
+  hookLines: ['Τα παραστατικά σου', 'από το myDATA,', 'στο ακίνητό τους.'],
+  caps: ['Το κλειδί της ΑΑΔΕ, βήμα βήμα.', 'Χωρίς κωδικούς TAXISnet.', 'Κάθε παραστατικό, ένα πάτημα.'],
+  demo: 'Δεδομένα επίδειξης',
+  endTitle: 'Έρχεται σύντομα',
+  endSub: 'Η σύνδεση με το myDATA.',
+  cta: 'properwise.gr',
+};
+window.__boot = fetch('work/boxes.json').then((r) => r.json()).then((boxes) => {
+  boxes.next0 = boxes.next[0]; boxes.next1 = boxes.next[1];
+  window.FILM = { COPY, boxes, vw: boxes.vw, vh: boxes.vh };
+  return new Promise((ok) => { const s = document.createElement('script'); s.src = 'film.js'; s.onload = ok; document.body.appendChild(s); });
+});
+window.ready = async () => { await window.__boot; await window.__ready(); };
+</script>
+</body>
+</html>
