@@ -83,7 +83,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
   } = useAssistantActions({
     onScan, onNavigate, onAddProperty, setFeedbackOpen, setOpen, clientsLite, contactsLite, setMsgs, pendingDoc,
     busy, setBusy, propertyId, userId, setReconcile, setPendingDoc, setCtxStr, loadContext,
-    supabase, openBills, openRent, setClientsStr,
+    supabase, openBills, openRent, setClientsStr, prefs,
   })
   const {
     listening, speaking, handsFree, setHandsFree, supportsSTT, supportsTTS, stopSpeaking, micMessage, preloadMic,

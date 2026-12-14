@@ -34,7 +34,7 @@ export function LoanAdvisor({
 >) {
   const LN = useAppEn('loan');
   return (
-    <LensPanel title={LN ? LN.yourLoan : 'Ανάλυση'} subtitle={(LN ? LN.basedOnYearsFrom(fmtEur(LA), Y) : `Βάσει ${fmtEur(LA)} · ${Y} χρόνια · από τον υπολογιστή`)}>
+    <LensPanel title={LN ? LN.yourLoan : 'Το δάνειο'} subtitle={(LN ? LN.basedOnYearsFrom(fmtEur(LA), Y) : `Βάσει ${fmtEur(LA)} · ${Y} χρόνια · από τον υπολογιστή`)}>
       <LoanDocScan
         banks={BANKS}
         euribor={market.euribor_3m || MARKET_FALLBACK.euribor_3m}

@@ -62,6 +62,7 @@ import { PAY_UNDO_HOURS } from '@/lib/reminders/payLink';
 import { PROTHESMIES_PATH } from '@/lib/seo/prothesmies';
 import { WITHDRAWAL_LABEL } from '@/lib/legal/withdrawalLabels';
 import { DPA_HREF } from '@/lib/legal/dpa';
+import { noaLines } from '@/lib/assistant/noaAddress';
 
 // Οι τιμές και τα όρια στο prompt ΔΕΝ γράφονται με το χέρι: διαβάζονται από τα
 // PLANS. Αλλιώς η απάντηση λέει στον χρήστη λάθος τιμή όποτε αλλάξει η τιμολόγηση.
@@ -1080,7 +1081,8 @@ export function actionAllowed(action: AssistantAction, propertyId: string | null
 }
 
 /** Η απάντηση όταν ζητηθεί καταχώρηση πριν από το πρώτο ακίνητο. */
-export const SETUP_REFUSAL = 'Χωρίς ακίνητο δεν έχω πού να το καταχωρήσω. Πρόσθεσε πρώτα ακίνητο και μετά το γράφω εκεί.';
+/** Ο ενικός· η μορφή κατά την προσφώνηση είναι το `noaLines(formal).setupRefusal`. */
+export const SETUP_REFUSAL = noaLines(false).setupRefusal;
 
 /**
  * Τι ξέρει η Νόα πριν από το πρώτο ακίνητο: τίποτα δικό του.

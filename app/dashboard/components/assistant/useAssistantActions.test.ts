@@ -18,6 +18,7 @@
 // κρίνει σαν hook. Δεν είναι: μέσα του δεν καλείται κανένα hook της React.
 import { useAssistantActions as buildActions } from './useAssistantActions'
 import { SETUP_REFUSAL, type AssistantAction } from '../assistantPersona'
+import { noaLines } from '@/lib/assistant/noaAddress'
 import type { Msg } from './model'
 import type { ScannedDoc } from '@/lib/billing/documents'
 
@@ -40,11 +41,12 @@ function spySupabase(touched: string[]) {
   return chain as Args['supabase']
 }
 
-function harness(propertyId: string | null) {
+function harness(propertyId: string | null, formal = false) {
   const touched: string[] = []
   let msgs: Msg[] = []
   const calls = { scan: 0, add: 0, feedback: 0, nav: [] as string[], busy: [] as boolean[], close: 0 }
   const args: Args = {
+    prefs: { memory: true, compare: false, formal },
     onScan: () => { calls.scan++ },
     onNavigate: (t: string) => { calls.nav.push(t) },
     onAddProperty: () => { calls.add++ },
@@ -98,6 +100,11 @@ async function main() {
     ok(`χωρίς ακίνητο το ${a.type} απαντά με την άρνηση`, last?.text === SETUP_REFUSAL)
     ok(`χωρίς ακίνητο το ${a.type} δείχνει τον δρόμο: προσθήκη ακινήτου`, last?.action?.type === 'add-property')
     ok(`χωρίς ακίνητο το ${a.type} δεν πλοηγεί πουθενά`, h.calls.nav.length === 0)
+    // Στον πληθυντικό η ίδια άρνηση, στη μορφή που διάλεξε ο χρήστης.
+    const f = harness(null, true)
+    f.api.runAction(a)
+    await settle()
+    ok(`χωρίς ακίνητο το ${a.type} αρνείται στον πληθυντικό`, f.msgs().at(-1)?.text === noaLines(true).setupRefusal && f.touched.length === 0)
   }
 
   // Η καταχώρηση σαρωμένου εγγράφου καλείται και ΑΠΕΥΘΕΙΑΣ από τα κουμπιά της

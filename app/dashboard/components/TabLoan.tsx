@@ -170,7 +170,7 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
           background:'var(--bg-surface)',border:'1px solid var(--border-default)',borderRadius:10}}>
           <svg aria-hidden="true" className="po-lead-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" strokeWidth="1.9" strokeLinecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
           <p style={{fontSize: 'var(--fs-note)',color:'var(--text-secondary)',lineHeight:1.55,fontFamily: T.font.sans}}>
-            {LN ? LN.theRateFeedNeeds : 'Η τροφοδοσία επιτοκίων χρειάζεται έλεγχο: '}{feedHealth.reason}{LN ? LN.theRatesYouSee : '. Οι τιμές που βλέπεις είναι οι τελευταίες που ήρθαν, με τη δική τους ημερομηνία η καθεμία.'}</p>
+            {LN ? LN.theRateFeedNeeds : 'Η τροφοδοσία επιτοκίων χρειάζεται έλεγχο: '}{feedHealth.reason}{LN ? LN.theRatesYouSee : '. Οι τιμές είναι οι τελευταίες που ήρθαν, η καθεμία με τη δική της ημερομηνία.'}</p>
         </div>
       )}
 
@@ -239,7 +239,7 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
           η γνώση. Τα «Τράπεζες» και «Προγράμματα» μένουν χωριστά γιατί είναι
           ΔΕΔΟΜΕΝΑ (επιτόκια, κρατικά προγράμματα), όχι συμβουλή. */}
       <LensBar value={openSec} onChange={v=>setOpenSec(v as LoanSection)} items={[
-        {id:'advisor',label:(LN ? LN.yourLoan : 'Ανάλυση')},
+        {id:'advisor',label:(LN ? LN.yourLoan : 'Το δάνειο')},
         {id:'banks',label:(LN ? LN.banks : 'Τράπεζες')},
         {id:'programs',label:(LN ? LN.programmes : 'Προγράμματα')},
         {id:'guide',label:(LN ? LN.guide : 'Οδηγός')},

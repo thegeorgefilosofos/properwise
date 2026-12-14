@@ -32,7 +32,8 @@ import { fd } from '@/components/tokens'
 import { MONTHS_GEN } from '@/lib/core/months'
 import * as checkinLink from '@/lib/data/checkinLink'
 import { ensureDpa } from '@/lib/legal/dpa'
-import { actionAllowed, SETUP_REFUSAL } from '../assistantPersona'
+import { actionAllowed } from '../assistantPersona'
+import { noaLines } from '@/lib/assistant/noaAddress'
 import {
   type Props, type Action, type ClientLite, type ContactLite, eur, reconcilePrompt, navLabel,
   onlyDigits, CH_HUMAN,
@@ -41,13 +42,15 @@ import {
 export function useAssistantActions({
   onScan, onNavigate, onAddProperty, setFeedbackOpen, setOpen, clientsLite, contactsLite, setMsgs, pendingDoc,
   busy, setBusy, propertyId, userId, setReconcile, setPendingDoc, setCtxStr, loadContext, supabase,
-  openBills, openRent, setClientsStr,
+  openBills, openRent, setClientsStr, prefs,
 }: Pick<Props & AssistantCore,
   'onScan' | 'onNavigate' | 'onAddProperty' | 'setFeedbackOpen' | 'setOpen' | 'clientsLite' | 'contactsLite' |
   'setMsgs' | 'pendingDoc' | 'busy' | 'setBusy' | 'propertyId' | 'userId' | 'setReconcile' |
   'setPendingDoc' | 'setCtxStr' | 'loadContext' | 'supabase' | 'openBills' | 'openRent' |
-  'setClientsStr'
+  'setClientsStr' | 'prefs'
 >) {
+  // Τα σταθερά μηνύματα ακολουθούν την προσφώνηση του χρήστη.
+  const L = noaLines(prefs.formal)
 
   const runAction = (a?: Action, keepOpen = false) => {
     if (!a) return;
@@ -56,7 +59,7 @@ export function useAssistantActions({
     // φωνή, ένα παλιό κουμπί, μια μελλοντική διαδρομή) και σταματά πριν από
     // οποιοδήποτε ερώτημα στη βάση.
     if (!actionAllowed(a, propertyId)) {
-      setMsgs(m => [...m, { role: 'assistant', text: SETUP_REFUSAL, action: { type: 'add-property' } }]);
+      setMsgs(m => [...m, { role: 'assistant', text: L.setupRefusal, action: { type: 'add-property' } }]);
       return;
     }
     if (a.type === 'add-property') onAddProperty?.();
@@ -144,7 +147,7 @@ export function useAssistantActions({
       const how = a.channel === 'call' ? 'κλήση'
         : a.channel === 'email' ? 'email'
           : a.channel === 'viber' ? 'Viber' : 'WhatsApp';
-      setMsgs(m => [...m, { role: 'assistant', text: a.channel === 'call' ? `Πάτησε για κλήση: «${c.name}».` : `Πάτησε για ${how}: «${c.name}». Το μήνυμα δεν φεύγει αυτόματα· ανοίγει η εφαρμογή για αποστολή.`, action: { type: 'reach', name: c.name, channel: a.channel, text: a.text } }]);
+      setMsgs(m => [...m, { role: 'assistant', text: a.channel === 'call' ? L.reachCall(c.name) : L.reach(how, c.name), action: { type: 'reach', name: c.name, channel: a.channel, text: a.text } }]);
       return;
     }
     // Λείπει το απαραίτητο στοιχείο για το κανάλι — πρότεινε διαθέσιμη εναλλακτική.
@@ -307,8 +310,8 @@ export function useAssistantActions({
   const makeCheckinLink = async (who: string) => {
     if (!propertyId) return; // χωρίς ακίνητο δεν γράφεται τίποτα (βλ. runAction)
     const c = findClient(who);
-    if (!c) { setMsgs(m => [...m, { role: 'assistant', text: `Δεν βρήκα ξεκάθαρα τον πελάτη «${who}». Χρειάζεται ακριβές όνομα ή τηλέφωνο. Αλλιώς άνοιξε τους ${navLabel('clients')}.`, action: { type: 'go', tab: 'clients' } }]); return; }
-    if (!(await ensureDpa(supabase))) { setMsgs(m => [...m, { role: 'assistant', text: 'Δεν έφτιαξα τον σύνδεσμο: για στοιχεία τρίτων χρειάζεται πρώτα η αποδοχή της σύμβασης επεξεργασίας. Ζήτησε ξανά τον σύνδεσμο και πάτησε «Αποδέχομαι».' }]); return; }
+    if (!c) { setMsgs(m => [...m, { role: 'assistant', text: L.clientNotFound(who, navLabel('clients')), action: { type: 'go', tab: 'clients' } }]); return; }
+    if (!(await ensureDpa(supabase))) { setMsgs(m => [...m, { role: 'assistant', text: L.dpaLink }]); return; }
     try {
       // Το ίδιο ζευγάρι σφαλμάτων ήταν κι εδώ, αντιγραμμένο από την καρτέλα
       // Πελατών: διεύθυνση από τον περιηγητή κι κουπόνι που δεν ανανεωνόταν. Ο
@@ -336,7 +339,7 @@ export function useAssistantActions({
     const roleValue = inferRole(role || name);
     // Όνομα και τηλέφωνο συνεργάτη: στοιχεία τρίτου, όπως στο registerClient.
     // Οι Όροι ονομάζουν «τους συνεργάτες σου» και χωρίς αποδοχή δεν αποθηκεύονται.
-    if (!(await ensureDpa(supabase))) { setMsgs(m => [...m, { role: 'assistant', text: 'Δεν την καταχώρησα: για στοιχεία τρίτων χρειάζεται πρώτα η αποδοχή της σύμβασης επεξεργασίας. Ζήτησε ξανά την καταχώρηση και πάτησε «Αποδέχομαι» στο παράθυρο.' }]); return; }
+    if (!(await ensureDpa(supabase))) { setMsgs(m => [...m, { role: 'assistant', text: L.dpaEntry('την') }]); return; }
     try {
       const { error } = await contactStore.add(supabase, propertyId, userId, {
         full_name: name.slice(0, 120), role: roleValue,
@@ -412,7 +415,7 @@ export function useAssistantActions({
     const ctype: ClientType = /owner|ιδιοκτ/.test(raw) ? 'owner' : /client|πελατ/.test(raw) ? 'client' : 'lead';
     // Στοιχεία τρίτου (όνομα, τηλέφωνο, ΑΦΜ): πρώτα η σύμβαση επεξεργασίας. Το
     // παράθυρο αποδοχής ανοίγει πάνω από τη συνομιλία (ABOVE_ASSISTANT_Z).
-    if (!(await ensureDpa(supabase))) { setMsgs(m => [...m, { role: 'assistant', text: 'Δεν το καταχώρησα: για στοιχεία τρίτων χρειάζεται πρώτα η αποδοχή της σύμβασης επεξεργασίας. Ζήτησε ξανά την καταχώρηση και πάτησε «Αποδέχομαι» στο παράθυρο.' }]); return; }
+    if (!(await ensureDpa(supabase))) { setMsgs(m => [...m, { role: 'assistant', text: L.dpaEntry('το') }]); return; }
     try {
       await must(supabase.from('clients').insert({
         user_id: userId, full_name: a.name, type: ctype,

@@ -113,7 +113,7 @@ export function CapacityLens({
       <Section title={LN ? LN.rentOrBuy : 'Ενοικίαση ή αγορά'} sub={(LN ? LN.totalCostComparedOver(horizon) : `Σύγκριση συνολικού κόστους σε ${horizon} έτη`)}>
         <div style={{marginBottom:6,maxWidth:280}}><NumberInput label={LN ? LN.monthlyRentOfA : 'Μηνιαίο ενοίκιο αντίστοιχου ακινήτου'} value={rentShown} onChange={v=>{setMonthlyRent(v);setRentTouched(true)}} suffix="€"/></div>
         <p style={{fontSize: 'var(--fs-xs)',color:'var(--text-tertiary)',marginBottom:12,lineHeight:1.55,fontFamily: T.font.sans}}>
-          {rentTouched ? (LN ? LN.yourOwnAssumption : 'Χειροκίνητη υπόθεση.') : rentAssumptionText}
+          {rentTouched ? (LN ? LN.yourOwnAssumption : 'Καταχωρημένη τιμή.') : rentAssumptionText}
           {rentTouched && <> <LinkBtn onClick={()=>{setMonthlyRent('');setRentTouched(false)}}>{LN ? LN.backToTheDocumented : 'Επαναφορά στο τεκμηριωμένο ('}{fmtEur(rentRef.monthly)})</LinkBtn></>}
         </p>
         {/* Ενα μέγεθος για όλη τη σειρά: το μακρύτερο ποσό δίνει τον ρυθμό.

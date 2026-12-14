@@ -202,7 +202,7 @@ export function CompareSection({
               «10,5» με περιθώριο. */}
           <div style={{ width: 120 }}><NumberInput id={apprId} value={apprShown} onChange={v => { setAppreciation(v); setApprTouched(true); }} suffix="%" max={20} /></div>
           {/* Το ίδιο σήμα με δύο λεκτικά· το στυλ γραφόταν δύο φορές. */}
-          <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-tertiary)', fontFamily: SANS, border: '1px solid var(--border-default)', borderRadius: T.radius.chip, padding: '3px 7px' }}>{apprTouched ? (RO ? RO.yourOwnAssumption2 : 'χειροκίνητη υπόθεση') : (RO ? RO.bankOfGreeceIndex2 : 'δείκτης ΤτΕ')}</span>
+          <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-tertiary)', fontFamily: SANS, border: '1px solid var(--border-default)', borderRadius: T.radius.chip, padding: '3px 7px' }}>{apprTouched ? (RO ? RO.yourOwnAssumption2 : 'καταχωρημένη τιμή') : (RO ? RO.bankOfGreeceIndex2 : 'δείκτης ΤτΕ')}</span>
           {apprTouched && (
             <Btn variant="secondary" onClick={() => { setAppreciation(''); setApprTouched(false); }}>{RO ? RO.backToTheDocumented : 'Επαναφορά στο τεκμηριωμένο ('}{fp(apprRef.pct)})
             </Btn>
@@ -250,7 +250,7 @@ export function CompareSection({
             περίοδος δίνει άλλο νούμερο και τι σημαίνει αν το αλλάξεις. */}{RO ? RO.default : 'Προεπιλογή '}<strong style={{ color: 'var(--text-secondary)' }}>{fp(apprRef.pct)}</strong>{RO ? RO.theAverageAnnualChange : ': μέση ετήσια μεταβολή του δείκτη τιμών κατοικιών της Τράπεζας της Ελλάδος, '}{apprRef.fromYear}{RO ? RO.to : ' ως '}{apprRef.toYear}.{' '}
         <InfoHint label={RO ? RO.whereTheDefaultAppreciation : 'Από πού βγαίνει η προεπιλογή ανατίμησης'}>
           <span style={{ display: 'block' }}>{RO ? RO.itCovers : 'Είναι '}{apprRef.years}{RO ? RO.years3 : ' έτη'}{apprRef.years === parseInt(cmpYears) ? (RO ? RO.theSameHorizonAs : ', ο ίδιος ορίζοντας με τις εναλλακτικές παρακάτω') : ''}.{longIsOther ? (RO ? RO.forComparisonTheLong(apprLong.fromYear, apprLong.toYear, fp(apprLong.pct)) : ` Για σύγκριση, η μακρά περίοδος από το ${apprLong.fromYear} ως το ${apprLong.toYear} δίνει ${fp(apprLong.pct)}, επειδή περιλαμβάνει την κρίση.`) : ''}</span>
-          <span style={{ display: 'block', marginTop: 8 }}>{longIsOther ? (RO ? RO.neitherOfTheTwo : 'Καμία από τις δύο δεν είναι πρόβλεψη') : (RO ? RO.itIsnTA : 'Δεν είναι πρόβλεψη')}{RO ? RO.ifYouEnterAnother : '· άλλο νούμερο είναι χειροκίνητη υπόθεση και βαραίνει όσο και η υπόλοιπη σελίδα.'}</span>
+          <span style={{ display: 'block', marginTop: 8 }}>{longIsOther ? (RO ? RO.neitherOfTheTwo : 'Καμία από τις δύο δεν είναι πρόβλεψη') : (RO ? RO.itIsnTA : 'Δεν είναι πρόβλεψη')}{RO ? RO.ifYouEnterAnother : '· άλλο νούμερο είναι υπόθεση του χρήστη και βαραίνει όσο και η υπόλοιπη σελίδα.'}</span>
         </InfoHint>
       </p>
       {/* Προβολή-γραμμή: ακίνητο vs κορυφαία εναλλακτική στον χρόνο */}
