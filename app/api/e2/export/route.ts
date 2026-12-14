@@ -6,13 +6,14 @@
 // ίδιο αρχείο χτυπώντας τη συνάρτηση. Τώρα το βιβλίο φτιάχνεται εδώ, μόνο αφού
 // η `requireFeature('e2_export')` επιβεβαιώσει το πακέτο από τη βάση.
 // ═══════════════════════════════════════════════════════════════════════════
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { sameOrigin, ORIGIN_DENIED } from '@/lib/api/origin';
 import { requireFeature, featureDenialResponse } from '@/lib/billing/requireFeature';
 import { createClient } from '@/lib/supabase/server';
 import { loadE2Rows, buildE2Workbook } from '@/app/dashboard/components/e2Export';
 import { workbookBytes } from '@/app/dashboard/components/xlsxStyle';
 import { reportRoute, codeOf } from '@/lib/observability/route';
+import { track, PRODUCT_EVENTS, e2ExportedProps } from '@/lib/analytics/events';
 
 export const runtime = 'nodejs';
 
@@ -51,6 +52,13 @@ export async function POST(req: NextRequest) {
   const wb = buildE2Workbook(loaded, year);
   // Κανένα ακίνητο: δεν κατεβαίνει αρχείο· ο client δείχνει το ίδιο μήνυμα με πριν.
   if (!wb) return NextResponse.json({ ok: true, count: 0 });
+
+  // ΤΟ ΣΚΑΛΙ «ΠΡΩΤΗ ΕΞΑΓΩΓΗ Ε2». Μόνο όταν φτιάχτηκε αρχείο· η βάση κρατά την
+  // πρώτη ανά λογαριασμό (product_events_e2_once_idx). Η κλήση ξεκινά τώρα και
+  // η λήψη ΔΕΝ την περιμένει· το `after()` κρατά τη serverless συνάρτηση ζωντανή
+  // ώσπου να τελειώσει, όπως στη reportRoute. Η `track` δεν πετάει ποτέ.
+  const logged = track(supabase, PRODUCT_EVENTS.e2_exported, e2ExportedProps({ properties: loaded.properties.length }));
+  try { after(() => logged); } catch { /* εκτός αιτήματος: η κλήση έχει ήδη ξεκινήσει */ }
 
   const bytes = workbookBytes(wb);
   const utf8 = encodeURIComponent(`Έντυπο Ε2 ${year}.xlsx`);

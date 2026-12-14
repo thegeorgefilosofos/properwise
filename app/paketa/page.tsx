@@ -31,7 +31,7 @@ import PropertyPricing, { type PlanWords } from '@/components/PropertyPricing';
 import { aiLimitsFor } from '@/lib/billing/aiLimits';
 import { FaqList } from '../LandingParts';
 import { PRICING_FAQ, PRICING_FREE_DESC, HOME_FAQ_TITLE } from '../landingContent';
-import { ANNUAL_PAID_MONTHS } from '@/lib/billing/pricing';
+import { ANNUAL_PAID_MONTHS, chargeNoteFor } from '@/lib/billing/pricing';
 import { ANNUAL_PILL, BASE_ONLY_CHARGE } from '@/lib/legal/billingWords';
 import { ASSISTANT_TO } from '@/lib/assistant/identity';
 import { PaymentsBadge } from './PaymentsBadge';
@@ -53,6 +53,15 @@ export const metadata: Metadata = publicMetadata({ title: TITLE, description: DE
 const PLAN_WORDS = Object.fromEntries(PLAN_ORDER.map(id => [id, { name: PLANS[id].name, tagline: PLANS[id].tagline, features: PLANS[id].features }])) as unknown as Record<PlanId, PlanWords>;
 
 export default function Page() {
+  // ═══ ΜΙΑ ΑΛΗΘΕΙΑ ΓΙΑ ΤΗ ΧΡΕΩΣΗ ΣΤΗΝ ΙΔΙΑ ΟΘΟΝΗ (αξιολόγηση persona, 14/12/2026) ═══
+  // Κάτω από τον υπολογιστή καθόταν πάντα το BASE_ONLY_CHARGE («Σήμερα χρεώνεται
+  // μόνο η βασική τιμή»), λίγο πιο κάτω το `firstCharge` («δεν γίνεται καμία
+  // χρέωση»). Το πρώτο ισχύει μόνο με ανοιχτό ταμείο· όσο η χρέωση δεν έχει
+  // ενεργοποιηθεί (NOT_LIVE), κάτω από τις τιμές μπαίνει η ειδοποίηση του
+  // τιμοκαταλόγου, που υπάρχει γι' αυτή τη θέση. Με ανοιχτό ταμείο το «μόνο η
+  // βάση» λέγεται μόνο δίπλα σε τιμή ανά ακίνητο (`PER_PROPERTY_BILLING_LIVE`).
+  const words = billingWords();
+  const chargeNote = chargeNoteFor(words, BASE_ONLY_CHARGE);
   return (
     // `pub-root`: η παλέτα της αρχικής και εδώ (globals.css). Ο επισκέπτης
     // φτάνει από το «Τιμές» της αρχικής και δεν πρέπει να αλλάζει χρώμα.
@@ -78,13 +87,13 @@ export default function Page() {
           <h1 style={{ fontSize: 'clamp(32px,4.4vw,44px)', fontWeight: 700, letterSpacing: '-0.035em', lineHeight: 1.1, margin: 0 }}>Τιμές</h1>
           <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '12px 0 0' }}>Από ένα ακίνητο ως μεγάλα χαρτοφυλάκια.</p>
         </header>
-        <PropertyPricing annualPill={ANNUAL_PILL(12 - ANNUAL_PAID_MONTHS)} baseOnly={BASE_ONLY_CHARGE} noaOwner={aiLimitsFor('owner').perMonth} copy={PLAN_WORDS} freeDesc={PRICING_FREE_DESC} />
+        <PropertyPricing annualPill={ANNUAL_PILL(12 - ANNUAL_PAID_MONTHS)} chargeNote={chargeNote} noaOwner={aiLimitsFor('owner').perMonth} copy={PLAN_WORDS} freeDesc={PRICING_FREE_DESC} />
         <details className="pp-compare">
           <summary>Σύγκριση όλων των δυνατοτήτων</summary>
           <PlanMatrix recommended={RECOMMENDED_PLAN} headingLevel={3} compact />
         </details>
         <div style={{ display: 'flex', justifyContent: 'center', marginTop: 'clamp(14px,2vw,22px)' }}><PaymentsBadge /></div>
-        <BillingFacts title={BILLING_FACTS_TITLE} items={[TRIAL_OFFER_SHORT, billingWords().firstCharge, `${PRICES_VAT} ${CANCEL_ANYTIME}`, billingWords().moneyBack]} />
+        <BillingFacts title={BILLING_FACTS_TITLE} items={[TRIAL_OFFER_SHORT, words.firstCharge, `${PRICES_VAT} ${CANCEL_ANYTIME}`, words.moneyBack]} />
         <section className="pp-faq" aria-labelledby="pp-faq-t">
           <h2 id="pp-faq-t" className="pp-h2">{HOME_FAQ_TITLE}</h2>
           <FaqList list={PRICING_FAQ} />
