@@ -17,8 +17,9 @@
 // Με άλλο όνομα, γιατί το «use» στην αρχή κάνει τον κανόνα των hooks να το
 // κρίνει σαν hook. Δεν είναι: μέσα του δεν καλείται κανένα hook της React.
 import { useAssistantActions as buildActions } from './useAssistantActions'
-import { SETUP_REFUSAL, type AssistantAction } from '../assistantPersona'
+import { type AssistantAction } from '../assistantPersona'
 import { noaLines } from '@/lib/assistant/noaAddress'
+const SETUP_REFUSAL = noaLines(false).setupRefusal
 import type { Msg } from './model'
 import type { ScannedDoc } from '@/lib/billing/documents'
 

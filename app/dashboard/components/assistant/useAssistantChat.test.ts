@@ -83,6 +83,7 @@ function harness() {
     pendingDoc: null, busy: false, setBusy: noop, propertyId: 'prop-1', userId: 'u1',
     setReconcile: noop, setPendingDoc: noop, setCtxStr: noop, loadContext: async () => {},
     supabase: spySupabase(touched), openBills: [], openRent: [], setClientsStr: noop,
+    prefs: { memory: true, compare: false, formal: false },
   })
   const args = {
     listeningRef: { current: false }, setInput: noop, setOpen: noop, setQuota: noop, busy: false,

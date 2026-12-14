@@ -8,7 +8,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 /** Ενικός ή πληθυντικός, κατά την επιλογή του χρήστη. */
-export const v = (formal: boolean | undefined, singular: string, plural: string): string => (formal ? plural : singular);
+const v = (formal: boolean | undefined, singular: string, plural: string): string => (formal ? plural : singular);
 
 const DPA = 'για στοιχεία τρίτων χρειάζεται πρώτα η αποδοχή της σύμβασης επεξεργασίας.';
 

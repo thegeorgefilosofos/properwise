@@ -25,9 +25,10 @@ import {
   loadMemories, addMemory, removeMemory, clearMemories,
   normalizeBookTime, resolveBookDate, KNOWLEDGE_PACKS, packsFor,
   ACTION_TAB, actionReachable, planBriefing,
-  actionAllowed, SETUP_ACTIONS, SETUP_REFUSAL, SETUP_CONTEXT, historyId,
+  actionAllowed, SETUP_ACTIONS, SETUP_CONTEXT, historyId,
 } from './assistantPersona';
 import { noaLines } from '@/lib/assistant/noaAddress';
+const SETUP_REFUSAL = noaLines(false).setupRefusal;
 import { PLANS, TRIAL_DAYS } from '@/lib/billing/plans';
 import { aiLimitsFor, TRIAL_LIMITS } from '@/lib/billing/aiLimits';
 import { EARLY_ACCESS_DAYS, TAB_MIN_PLAN, FEATURE_MIN_PLAN, PROFESSIONAL_ONLY_TABS, effectivePlan } from '@/lib/billing/entitlements';

@@ -6,7 +6,6 @@
 // διαλέξει πληθυντικό. Η Νόα κρατά το πρώτο πρόσωπο και στις δύο μορφές.
 import { noaLines } from './noaAddress';
 import { CONFIRM_WORDS } from './confirmWords';
-import { SETUP_REFUSAL } from '../../app/dashboard/components/assistantPersona';
 
 let pass = 0, fail = 0;
 const ok = (n: string, c: boolean, d = '') => { if (c) pass++; else { fail++; console.error('✗ ' + n + (d ? `\n    ${d}` : '')) } };
@@ -20,7 +19,7 @@ const texts = (formal: boolean): string[] => {
   ];
 };
 
-// Οι προστακτικές ενικού που χρησιμοποιούν τα μηνύματα, και οι αντωνυμίες του ενικού.
+// Οι προστακτικές ενικού που χρησιμοποιούν τα μηνύματα και οι αντωνυμίες του ενικού.
 const SINGULAR = ['Πάτησε', 'πάτησε', 'Πες', 'πες', 'Ζήτα', 'ζήτα', 'ζήτησέ', 'Ζήτησέ', 'Δοκίμασε', 'Πρόσθεσε', 'άνοιξε', 'στείλεις', 'εσύ'];
 const hasSingular = (t: string) => SINGULAR.some(w => new RegExp(`(?<![\\p{L}])${w}(?![\\p{L}])`, 'u').test(t));
 
@@ -37,7 +36,6 @@ ok('«ζήτησέ την ξανά», όχι «τη ξανά»', ![...formal, ..
 // Οι σταθερές που διαβάζει ο διακομιστής μένουν η μορφή του ενικού.
 ok('CONFIRM_WORDS.expired = ενικός', CONFIRM_WORDS.expired === noaLines(false).expired);
 ok('CONFIRM_WORDS.changed = ενικός', CONFIRM_WORDS.changed === noaLines(false).changed);
-ok('SETUP_REFUSAL = ενικός', SETUP_REFUSAL === noaLines(false).setupRefusal);
 
 console.log(`noaAddress: ${pass} ✓, ${fail} ✗`);
 if (fail) process.exit(1);
