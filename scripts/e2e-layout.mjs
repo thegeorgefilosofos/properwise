@@ -173,7 +173,20 @@ const PROBE = () => {
       // και η ζώνη που δίνει το `po-tap-inline` οριζόντια.
       const insetX = has ? Math.abs(Math.min(0, parseFloat(ac.left) || 0)) : 0
       const w = b.width + insetX * 2
-      if (Math.round(w) < 24) add('στόχος αφής στενός', tapTxt, Math.round(w) + 'px')
+      // ΤΟ «ΙΣΟΔΥΝΑΜΟ» ΤΟΥ WCAG 2.5.8, ΕΛΕΓΜΕΝΟ ΚΑΙ ΟΧΙ ΔΗΛΩΜΕΝΟ. Δώδεκα μήνες σε
+      // γράφημα των 320 δίνουν ~21 εικονοστοιχεία ανά μήνα· 24 δεν χωρούν χωρίς
+      // να βγει το γράφημα από την κάρτα (το σφάλμα του #779). Ο κανόνας
+      // εξαιρεί στόχο που η ίδια λειτουργία έχει σε ΑΛΛΟ χειριστήριο που περνά.
+      // Το γράφημα το δηλώνει με `data-tap-alt` (id των κουμπιών «‹ ›» του
+      // μήνα) και ο έλεγχος το ΜΕΤΡΑ: η εξαίρεση ισχύει μόνο αν το στοιχείο
+      // υπάρχει, φαίνεται και κάθε κουμπί του είναι τουλάχιστον 44 × 44.
+      const altHost = el.closest('[data-tap-alt]')
+      const alt = altHost && document.getElementById(altHost.getAttribute('data-tap-alt'))
+      const altOk = !!alt && (() => {
+        const bs = [...alt.querySelectorAll('button')].filter(x => x.getBoundingClientRect().width > 0)
+        return bs.length > 0 && bs.every(x => { const r = x.getBoundingClientRect(); return Math.round(r.width) >= 44 && Math.round(r.height) >= 44 })
+      })()
+      if (Math.round(w) < 24 && !altOk) add('στόχος αφής στενός', tapTxt, Math.round(w) + 'px')
     }
   }
   // ═══ ΔΟΧΕΙΟ ΠΟΥ ΞΕΡΝΑΕΙ ΤΟ ΠΕΡΙΕΧΟΜΕΝΟ ΤΟΥ ═══════════════════════════════
@@ -780,6 +793,30 @@ const PROBE = () => {
   const unknown = document.querySelector('[data-bench-unknown]')
   if (unknown) out.push(`ΑΓΝΩΣΤΗ ΣΚΗΝΗ ΤΟΥ ΠΑΓΚΟΥ «${unknown.getAttribute('data-bench-unknown')}»`)
 
+  // ═══ ΣΤΗΛΗ ΓΡΑΦΗΜΑΤΟΣ ΕΞΩ ΑΠΟ ΤΟ ΓΡΑΦΗΜΑ (#779, 14/12/2026) ═══════════════
+  // ΤΟ ΣΦΑΛΜΑ ΠΟΥ ΠΕΡΑΣΕ ΠΡΑΣΙΝΟ ΣΤΗΝ ΠΑΡΑΓΩΓΗ. Το δάπεδο των 44 για κάθε
+  // κουμπί (globals.css) νικούσε το `min-width: 0` των στηλών της πρόβλεψης:
+  // στα 390 κάθε μήνας έπιανε 44 αντί για ~24 και ο τελευταίος έβγαινε ~20
+  // εικονοστοιχεία έξω από την κάρτα, κομμένος από το `overflow: hidden` της.
+  // Κανένας έλεγχος δεν το είδε: οι ράβδοι δεν είναι κείμενο, η ετικέτα του
+  // τελευταίου μήνα ήταν σιωπηλή (`visibility: hidden`) και στο τηλέφωνο η
+  // κάρτα ήταν ΚΛΕΙΣΤΗ στη σάρωση. Εδώ μετριέται η ΓΕΩΜΕΤΡΙΑ: κάθε στήλη
+  // μέσα στο πλέγμα του γραφήματος και μέσα στον πρόγονο που κόβει.
+  for (const plot of document.querySelectorAll('[data-chart] .chc-plot')) {
+    const name = plot.closest('[data-chart]').getAttribute('data-chart')
+    const pb = plot.getBoundingClientRect()
+    if (pb.width < 1) continue
+    const clip = clipperOf(plot)
+    const cb = clip ? clip.getBoundingClientRect() : null
+    const cols = [...plot.querySelectorAll(':scope > .chc-col')]
+    let worst = 0
+    for (const c of cols) {
+      const r = c.getBoundingClientRect()
+      worst = Math.max(worst, r.right - pb.right, pb.left - r.left, cb ? r.right - cb.right : 0, cb ? cb.left - r.left : 0)
+    }
+    if (worst > 1) add('ΣΤΗΛΗ ΕΞΩ ΑΠΟ ΤΟ ΓΡΑΦΗΜΑ', name, Math.round(worst) + 'px')
+  }
+
   // ── οριζόντια υπερχείλιση σε κάθε κυλιόμενο δοχείο ──
   if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`ΣΕΛΙΔΑ ΚΥΛΑ ΟΡΙΖΟΝΤΙΑ ${document.documentElement.scrollWidth - innerWidth}px`)
   return out
@@ -1033,6 +1070,21 @@ async function scanDevice(dev, out) {
       })
       if (!opened) break
       await p.waitForTimeout(300)
+    }
+    // ΚΑΙ Ο,ΤΙ ΚΡΥΒΕΙ ΓΡΑΦΗΜΑ ΠΙΣΩ ΑΠΟ ΠΑΤΗΜΑ. Η πρόβλεψη 12 μηνών ξεκινά
+    // κλειστή κάτω από τα 1024 (`.po-row-btn`, όχι `.acc-toggle`), οπότε στο
+    // τηλέφωνο το γράφημά της δεν είχε μετρηθεί ΠΟΤΕ. Ανοίγει μόνο ό,τι ελέγχει
+    // σώμα με `[data-chart]`: τα υπόλοιπα πτυσσόμενα μένουν όπως τα βλέπει ο χρήστης.
+    {
+      const opened = await p.evaluate(() => {
+        let k = 0
+        for (const b of document.querySelectorAll('[aria-expanded="false"][aria-controls]')) {
+          const body = document.getElementById(b.getAttribute('aria-controls'))
+          if (body && body.querySelector('[data-chart]')) { b.click(); k++ }
+        }
+        return k
+      })
+      if (opened) await p.waitForTimeout(400)
     }
     if (TEXT_SCALE !== 1) { await p.evaluate(inflateText, TEXT_SCALE); await p.waitForTimeout(250) }
     // ═══ Η ΚΕΝΗ ΣΚΗΝΗ ΠΕΡΝΑΕΙ ΚΑΘΕ ΕΛΕΓΧΟ ══════════════════════════════════
