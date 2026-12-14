@@ -40,7 +40,7 @@ eq(priceForProperties('office', 50, 'monthly', true), 79.9, 'office 50');
 eq(priceForProperties('office', 51, 'monthly', true), 80.8, 'office 51');
 eq(priceForProperties('office', 100, 'monthly', true), 124.9, 'office 100');
 
-// ── Ετήσια = 10 × μηνιαία (δύο μήνες δωρεάν) ───────────────────────────────
+// ── Ετήσια = 10 × μηνιαία (δύο μήνες λιγότερο) ─────────────────────────────
 eq(priceForProperties('owner', 1, 'annual', true), 49.9, 'owner 1 ετήσια');
 eq(priceForProperties('owner', 10, 'annual', true), 274.9, 'owner 10 ετήσια');
 eq(priceForProperties('agency', 10, 'annual', true), 299, 'agency 10 ετήσια');

@@ -45,7 +45,7 @@ export interface Plan {
    * ΤΙΜΗ ΑΝΑ ΑΚΙΝΗΤΟ (απόφαση ιδιοκτήτη A4). Η `priceMonthly` είναι η βάση και
    * καλύπτει τα `includedProperties`· κάθε επιπλέον κοστίζει `extraPropertyMonthly`
    * τον μήνα, ως το `propertyCap`. Η ετήσια είναι 10 × τη μηνιαία (δύο μήνες
-   * δωρεάν). Ο υπολογισμός ζει στο pricing.ts· εδώ μένουν μόνο τα δεδομένα.
+   * λιγότερο, ποτέ «δωρεάν»: ANNUAL_PILL). Ο υπολογισμός ζει στο pricing.ts· εδώ μένουν μόνο τα δεδομένα.
    */
   includedProperties: number;
   extraPropertyMonthly: number;

@@ -371,7 +371,8 @@ export const TRIAL_SCANS_PER_MONTH = 30;
 // Ενας συνδρομητής που σάρωνε ως το ταβάνι στο χειρότερο σχήμα έτρωγε όλη
 // τη συνδρομή του σε κόστος μοντέλου, πριν από ΦΠΑ, προμήθεια και ερωτήσεις.
 // Τώρα ισχύει το 20% και των ερωτήσεων: 100, 100, 800, 2100 → 30, 30, 150,
-// 400 (το 30 είναι το δάπεδο της δοκιμής, TRIAL_SCANS_PER_MONTH).
+// 400 (το 30 είναι το δάπεδο της δοκιμής, TRIAL_SCANS_PER_MONTH). Από το
+// ταβάνι κόστους της ίδιας ημέρας ο «Ιδιοκτήτης+» έχει 20, χωρίς δάπεδο (`scanFloor`).
 //
 // Το χειρότερο σχήμα (lib/assistant/scanShape.ts): system έως 10.000
 // χαρακτήρες (~5.000 tokens), εικόνα ή PDF (~1.600 tokens), απάντηση έως
@@ -398,11 +399,24 @@ export function monthlyScanBudget(plan: PlanId): number {
   return Math.floor((PLANS[plan].priceMonthly * SCAN_SHARE * USD_PER_EUR) / COST_PER_SCAN_USD);
 }
 
+// ═══ ΤΟ ΔΑΠΕΔΟ ΤΗΣ ΔΟΚΙΜΗΣ ΔΕΝ ΙΣΧΥΕΙ ΣΤΟ ΠΑΚΕΤΟ ΜΕ ΑΠΟΦΑΣΙΣΜΕΝΕΣ ΕΡΩΤΗΣΕΙΣ ═══
+// ΑΠΟΦΑΣΗ 14/12/2026 (ανάθεση ιδιοκτήτη, ταβάνι κόστους στον «Ιδιοκτήτης+»).
+// Το «Ιδιοκτήτης+» είναι το μόνο πακέτο που ήδη ξεπερνά τον κανόνα του 20% στις
+// ερωτήσεις (DECIDED_MONTHLY_QUESTIONS). Με το δάπεδο των TRIAL_SCANS_PER_MONTH
+// από πάνω, στο χειρότερο σχήμα ερωτήσεις και σαρώσεις μαζί περνούσαν την
+// καθαρή τιμή της ετήσιας ανά μήνα, μετά από ΦΠΑ και προμήθεια. Εδώ η σάρωση
+// μένει στον δικό της κανόνα (`limitFromBudget`), χωρίς δάπεδο. Η αριθμητική
+// και το ταβάνι ζουν στο aiLimits.test.ts («ΤΟ ΚΟΣΤΟΣ AI ΚΑΤΩ ΑΠΟ ΤΗΝ ΚΑΘΑΡΗ ΤΙΜΗ»).
+// Τα άλλα πακέτα δεν αλλάζουν. Η ίδια σειρά ζει στη `ai_plan_limits()`
+// (20261214150000).
+const scanFloor = (id: PlanId): number =>
+  DECIDED_MONTHLY_QUESTIONS[id] === undefined ? TRIAL_SCANS_PER_MONTH : 0;
+
 /** Οι σαρώσεις του μήνα ανά πακέτο. Κανένα πακέτο χωρίς μηνιαίο ταβάνι. */
 export const SCAN_LIMITS: Record<PlanId, number> = PLAN_ORDER.reduce((acc, id) => {
   acc[id] = id === 'free'
     ? FREE_SCANS_PER_MONTH
-    : Math.max(TRIAL_SCANS_PER_MONTH, limitFromBudget(monthlyScanBudget(id)));
+    : Math.max(scanFloor(id), limitFromBudget(monthlyScanBudget(id)));
   return acc;
 }, {} as Record<PlanId, number>);
 

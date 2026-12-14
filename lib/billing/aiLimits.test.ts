@@ -30,6 +30,7 @@ const { scansExhaustedMessage } = words as unknown as {
   scansExhaustedMessage: (plan: PlanId | string, canBuy: boolean, limit?: number) => string
 }
 import { PLANS, PLAN_ORDER, SOLD_PLANS, type PlanId } from './plans'
+import { EU_STANDARD_VAT } from './vatRates'
 
 // Ο δοκιμαστής στο ακριβότερο πληρωμένο πακέτο: εκεί φαίνεται μόνο το δικό του ταβάνι.
 const TESTER_LIMITS = effectiveAiLimits('office', true, true)
@@ -202,20 +203,70 @@ const FREE_USERS_TARGET = 10
   // SCAN_SHARE = 1 το χειρότερο σχήμα μπορούσε να φάει ΟΛΗ τη συνδρομή. Οι
   // αριθμοί υπολογισμένοι με το χέρι (0,2 × τιμή × 1,05 / 0,04):
   //   solo   4,99 → 26,19 → 30 περνά το 5%, άρα 20 → δάπεδο της δοκιμής 30
-  //   owner  4,99 → 26,19 → το ίδιο, 30
+  //   owner  4,99 → 26,19 → 20, χωρίς δάπεδο (ταβάνι κόστους, 14/12/2026, πιο κάτω)
   //   agency 29,90 → 156,98 → 150 (≤ 164,8)
   //   office 79,90 → 419,48 → 400 (≤ 440,4)
   ok('ο ίδιος κανόνας 20% με τις ερωτήσεις', SCAN_SHARE === AI_SHARE)
-  ok('σαρώσεις: 5 στο δωρεάν, 30, 30, 150, 400 στα πληρωμένα',
-    JSON.stringify(scanLimitsByRank()) === JSON.stringify([5, 30, 30, 150, 400]))
+  ok('σαρώσεις: 5 στο δωρεάν, 30, 20, 150, 400 στα πληρωμένα',
+    JSON.stringify(scanLimitsByRank()) === JSON.stringify([5, 30, 20, 150, 400]))
   for (const id of PLAN_ORDER.filter(p => p !== 'free')) {
     const cap = SCAN_LIMITS[id]
+    const decided = DECIDED_MONTHLY_QUESTIONS[id] !== undefined
     ok(`«${id}»: η σάρωση έχει μηνιαίο ταβάνι`, Number.isInteger(cap) && cap > 0)
-    ok(`«${id}»: το ταβάνι δεν είναι κάτω από της δοκιμής`, cap >= TRIAL_SCANS_PER_MONTH)
-    // Η ΜΟΝΗ ΕΞΑΙΡΕΣΗ ΕΙΝΑΙ ΤΟ ΔΑΠΕΔΟ ΤΗΣ ΔΟΚΙΜΗΣ (απόφαση 14/12/2026): ο
-    // συνδρομητής δεν παίρνει λιγότερες σαρώσεις από όποιον δοκιμάζει.
+    // Ο ΣΥΝΔΡΟΜΗΤΗΣ ΔΕΝ ΠΑΙΡΝΕΙ ΛΙΓΟΤΕΡΕΣ ΣΑΡΩΣΕΙΣ ΑΠΟ ΟΠΟΙΟΝ ΔΟΚΙΜΑΖΕΙ, εκτός
+    // από το πακέτο με αποφασισμένες ερωτήσεις: εκεί οι ερωτήσεις έχουν ήδη
+    // φάει το περιθώριο και η σάρωση μένει στον δικό της κανόνα (14/12/2026).
+    ok(`«${id}»: το ταβάνι δεν είναι κάτω από της δοκιμής, εκτός από τις αποφασισμένες ερωτήσεις`,
+      decided || cap >= TRIAL_SCANS_PER_MONTH)
+    ok(`«${id}»: με αποφασισμένες ερωτήσεις, η σάρωση είναι ο κανόνας χωρίς δάπεδο`,
+      !decided || cap === limitFromBudget(Math.floor((PLANS[id].priceMonthly * SCAN_SHARE * USD_PER_EUR) / COST_PER_SCAN_USD)))
     ok(`«${id}»: στο χειρότερο σχήμα, οι σαρώσεις δεν κοστίζουν πάνω από το μερίδιό τους (+5% στρογγύλευση) ή είναι το δάπεδο της δοκιμής`,
-      cap === TRIAL_SCANS_PER_MONTH || cap * COST_PER_SCAN_USD <= PLANS[id].priceMonthly * SCAN_SHARE * USD_PER_EUR * 1.05)
+      (!decided && cap === TRIAL_SCANS_PER_MONTH) || cap * COST_PER_SCAN_USD <= PLANS[id].priceMonthly * SCAN_SHARE * USD_PER_EUR * 1.05)
+  }
+
+  // ═══ ΤΟ ΚΟΣΤΟΣ AI ΚΑΤΩ ΑΠΟ ΤΗΝ ΚΑΘΑΡΗ ΤΙΜΗ (ανάθεση ιδιοκτήτη, 14/12/2026) ═══
+  // Η έκθεση ιδρυτή (Τ2) βρήκε ότι στο «Ιδιοκτήτης+» ερωτήσεις και σαρώσεις
+  // στο χειρότερο σχήμα μπορούσαν να κοστίσουν περισσότερα από την καθαρή τιμή.
+  // Ο έλεγχος, για ΚΑΘΕ πληρωμένο πακέτο και ΚΑΘΕ κύκλο:
+  //
+  //   ερωτήσεις του μήνα × COST_PER_REQUEST_EUR
+  // + σαρώσεις του μήνα × COST_PER_SCAN_USD / USD_PER_EUR       (όλες στο χειρότερο σχήμα)
+  // < (χρέωση / (1 + ΦΠΑ) − προμήθεια εμπόρου) / μήνες της χρέωσης
+  //
+  // ΦΠΑ: ο ΥΨΗΛΟΤΕΡΟΣ τυπικός της ΕΕ (EU_STANDARD_VAT), όχι μόνο ο ελληνικός:
+  // η τιμή περιλαμβάνει ΦΠΑ και ο πελάτης εκτός Ελλάδας πληρώνει τον δικό του.
+  //
+  // ΠΡΟΜΗΘΕΙΑ: δεν είναι σταθερά του κώδικα. Βγαίνει από τη μέτρηση που
+  // γράφει το lib/billing/plans.ts («Ο "ΙΔΙΟΚΤΗΤΗΣ" ΕΙΝΑΙ ΔΩΡΕΑΝ»): στα 3,90 €
+  // η σταθερή προμήθεια ήταν το 13% της τιμής και έμεναν 2,46 € μετά από ΦΠΑ
+  // 24% και προμήθεια. Δηλαδή σταθερό μέρος 0,13 × 3,90 και ποσοστό ό,τι
+  // απομένει. Ισχύει ανά χρέωση: μία φορά τον μήνα ή μία φορά τον χρόνο.
+  //
+  // ΤΙ ΕΛΕΓΧΕΙ ΣΤΗΝ ΠΡΑΞΗ. Με το δάπεδο της δοκιμής (30 σαρώσεις) ο ετήσιος
+  // «Ιδιοκτήτης+» έβγαινε 3,13 € κόστος απέναντι σε 3,04 € καθαρά τον μήνα.
+  // Με 20 σαρώσεις βγαίνει 2,74 €. Οι ερωτήσεις υπολογίζονται με το μεικτό
+  // κόστος του lib/assistant/model.ts (BLENDED_COST_USD, μισές στο ακριβό
+  // μοντέλο), όπως και ο κανόνας του 20%.
+  {
+    const OLD_PRICE = 3.90, OLD_LEFT = 2.46, OLD_FIXED_SHARE = 0.13
+    const FEE_FIXED = OLD_FIXED_SHARE * OLD_PRICE
+    const FEE_PCT = (OLD_PRICE / (1 + EU_STANDARD_VAT.GR / 100) - OLD_LEFT - FEE_FIXED) / OLD_PRICE
+    ok('η προμήθεια βγαίνει θετική από τη μέτρηση του plans.ts', FEE_FIXED > 0 && FEE_PCT > 0 && FEE_PCT < 0.1)
+    const VAT = Math.max(...Object.values(EU_STANDARD_VAT)) / 100
+    const scanEur = COST_PER_SCAN_USD / USD_PER_EUR
+    const worstCost = (id: PlanId, scans: number) => aiLimitsFor(id).perMonth * COST_PER_REQUEST_EUR + scans * scanEur
+    const netPerMonth = (id: PlanId, cycle: 'monthly' | 'annual') => {
+      const charge = cycle === 'monthly' ? PLANS[id].priceMonthly : PLANS[id].priceAnnual
+      return (charge / (1 + VAT) - (FEE_FIXED + FEE_PCT * charge)) / (cycle === 'monthly' ? 1 : 12)
+    }
+    for (const id of PLAN_ORDER.filter(p => PLANS[p].priceMonthly > 0)) {
+      for (const cycle of ['monthly', 'annual'] as const) {
+        const cost = worstCost(id, SCAN_LIMITS[id]), net = netPerMonth(id, cycle)
+        ok(`«${id}» ${cycle}: χειρότερο κόστος AI ${cost.toFixed(2)} € < καθαρή τιμή ${net.toFixed(2)} € τον μήνα`, cost < net)
+      }
+    }
+    ok('«owner»: με το δάπεδο της δοκιμής το ετήσιο θα περνούσε την καθαρή τιμή (γι\' αυτό χωρίς δάπεδο)',
+      worstCost('owner', TRIAL_SCANS_PER_MONTH) > netPerMonth('owner', 'annual'))
   }
   // ΤΟ ΗΜΕΡΗΣΙΟ ΦΡΑΓΜΑ ΡΥΘΜΟΥ ΑΝΑ ΠΑΚΕΤΟ (απόφαση ιδιοκτήτη 10.12.2026).
   const rpd = REQUESTS_PER_DAY
