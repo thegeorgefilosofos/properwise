@@ -2233,11 +2233,13 @@ begin
   raise notice 'probe: ο πελάτης ζητά 200 το λεπτό, ο διακομιστής δίνει 20';
 end $probe$;
 
--- ── ΔΩΡΕΑΝ «ΙΔΙΟΚΤΗΤΗΣ»: ΧΩΡΙΣ ΝΟΑ, ΠΕΝΤΕ ΣΑΡΩΣΕΙΣ ─────────────────────────
--- Απόφαση ιδιοκτήτη 25.09.2026 (μετάβαση 20260925190000). Τρία πράγματα
--- κρίνονται εδώ, με την ΑΛΗΘΙΝΗ συνάρτηση ως ΑΛΗΘΙΝΟΣ χρήστης:
---   1. Με όριο 0 η `bump_ai_usage` αρνείται ΠΡΙΝ γράψει οτιδήποτε, με λόγο
---      'plan'· ούτε ο μετρητής του χρήστη ούτε η κοινή δεξαμενή κινούνται.
+-- ── ΔΩΡΕΑΝ «ΙΔΙΟΚΤΗΤΗΣ»: ΠΕΝΤΕ ΕΡΩΤΗΣΕΙΣ ΕΚΤΟΣ ΔΕΞΑΜΕΝΗΣ, ΠΕΝΤΕ ΣΑΡΩΣΕΙΣ ──────
+-- Απόφαση ιδιοκτήτη 25.09.2026 (μετάβαση 20260925190000) και 14.12.2026
+-- (20261214110000). Τρία πράγματα κρίνονται εδώ, με την ΑΛΗΘΙΝΗ συνάρτηση ως
+-- ΑΛΗΘΙΝΟΣ χρήστης:
+--   1. Η `bump_ai_usage` δίνει πέντε ερωτήσεις τον μήνα και κόβει την έκτη με
+--      λόγο 'month'· η κοινή δεξαμενή ΔΕΝ κινείται, ούτε με την άρνηση. Ως
+--      14.12.2026 ο δωρεάν αρνιόταν από την πρώτη με λόγο 'plan'.
 --   2. Η `bump_scan_usage` δίνει πέντε σαρώσεις στον μήνα και κόβει την έκτη
 --      με λόγο 'scan_month'· η `refund_scan_usage` επιστρέφει μία.
 --   3. Ο συνδρομητής του «Ιδιοκτήτη με Νόα» σαρώνει χωρίς μηνιαίο όριο.
@@ -2245,8 +2247,8 @@ do $probe$
 declare
   f uuid := '33333333-3333-3333-3333-333333333334';
   so uuid := '33333333-3333-3333-3333-333333333335';
-  day   int[] := array[0, 10, 20, 50, 150];
-  mon   int[] := array[0, 30, 60, 150, 500];
+  day   int[] := array[5, 10, 20, 50, 150];
+  mon   int[] := array[5, 30, 60, 150, 500];
   scans int[] := array[5, null, null, null, null];
   res   json;
   pool0 int;
@@ -2260,16 +2262,22 @@ begin
   perform set_config('probe.uid', f::text, true);
 
   select coalesce(sum(free_count), 0) into pool0 from public.ai_budget;
+  for i in 1..5 loop
+    res := public.bump_ai_usage(200, day, mon, 1000, 7, 20, 30, 30);
+    if (res->>'allowed')::boolean is not true or (res->>'pool')::boolean is not false then
+      raise exception 'Ο δωρεάν «Ιδιοκτήτης» κόπηκε ή χρέωσε δεξαμενή στην ερώτηση % από 5: %', i, res;
+    end if;
+  end loop;
   res := public.bump_ai_usage(200, day, mon, 1000, 7, 20, 30, 30);
-  if (res->>'allowed')::boolean is not false or res->>'reason' <> 'plan' then
-    raise exception 'Ο δωρεάν «Ιδιοκτήτης» πήρε ερώτηση στη Νόα: %', res;
+  if (res->>'allowed')::boolean is not false or res->>'reason' <> 'month' then
+    raise exception 'Η έκτη ερώτηση του δωρεάν πακέτου ΠΕΡΑΣΕ ή κόπηκε για λάθος λόγο: %', res;
   end if;
   select coalesce(sum(free_count), 0) into pool1 from public.ai_budget;
   if pool1 <> pool0 then
-    raise exception 'Η άρνηση του πακέτου έφαγε από την κοινή δεξαμενή: % → %', pool0, pool1;
+    raise exception 'Οι ερωτήσεις του δωρεάν πακέτου έφαγαν από την κοινή δεξαμενή: % → %', pool0, pool1;
   end if;
-  if exists (select 1 from public.ai_usage where user_id = f and month_count > 0) then
-    raise exception 'Η άρνηση του πακέτου μέτρησε ερώτηση στον χρήστη';
+  if not exists (select 1 from public.ai_usage where user_id = f and month_count = 5) then
+    raise exception 'Η άρνηση της έκτης ερώτησης μέτρησε, ή οι πέντε δεν μετρήθηκαν';
   end if;
 
   for i in 1..5 loop
@@ -2316,7 +2324,7 @@ begin
   end if;
 
   perform set_config('probe.uid', '', true);
-  raise notice 'probe: ο δωρεάν «Ιδιοκτήτης» δεν ρωτά τη Νόα και κόβεται στην έκτη σάρωση· ο «Ιδιοκτήτης με Νόα» σαρώνει ελεύθερα';
+  raise notice 'probe: ο δωρεάν «Ιδιοκτήτης» ρωτά τη Νόα πέντε φορές εκτός δεξαμενής και κόβεται στην έκτη ερώτηση και στην έκτη σάρωση· ο «Ιδιοκτήτης με Νόα» σαρώνει';
 end $probe$;
 
 -- ── Η ΣΑΡΩΣΗ ΧΩΡΙΣ ΣΥΝΔΡΟΜΗ ΜΕΤΡΙΕΤΑΙ (20261003100000) ────────────────────
@@ -2452,8 +2460,10 @@ begin
 
   -- 4γ. ΣΥΝΔΡΟΜΗΤΗΣ: ΤΟ ΤΑΒΑΝΙ ΤΟΥ ΠΑΚΕΤΟΥ ΤΟΥ (20261208120000), ΕΚΤΟΣ ΔΕΞΑΜΕΝΗΣ.
   -- Ως τότε `month_limit` ήταν null: καμία σάρωση συνδρομητή δεν κοβόταν ποτέ.
+  -- Από 20261214100000 το ταβάνι του «Ιδιοκτήτης+» είναι το δάπεδο της δοκιμής
+  -- (30): ο μετρητής στήνεται μία κάτω από το ΔΙΚΟ του ταβάνι, όχι της δοκιμής.
   update public.billing_profiles set plan = 'owner' where user_id = t;
-  update public.scan_usage set minute_count = 0, month_count = cap where user_id = t;
+  update public.scan_usage set minute_count = 0, month_count = (public.ai_plan_limits()->'scan'->>2)::int - 1 where user_id = t;
   res := public.bump_scan_usage(100, scans);
   if (res->>'allowed')::boolean is not true
      or (res->>'month_limit')::int is distinct from (public.ai_plan_limits()->'scan'->>2)::int
