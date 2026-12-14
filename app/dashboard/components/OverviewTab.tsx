@@ -153,7 +153,7 @@ function stepFitsProperty(key: string, prop: Property): boolean {
 /** Πόσο μένει η αναίρεση στην οθόνη: όσο και στα Εισερχόμενα και στον Προϋπολογισμό. */
 const UNDO_MS = 6000;
 
-export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, profileType = 'individual', legalForm = 'individual', startSlot, agendaExclude, onOpenProperty, onEditProperty }: { prop: Property;
+export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, profileType = 'individual', legalForm = 'individual', startSlot, channelSlot, agendaExclude, onOpenProperty, onEditProperty }: { prop: Property;
   /** Ανοίγει άλλο ακίνητο σε καρτέλα: τα βήματα του «Η χρονιά σου» αφορούν όλο το χαρτοφυλάκιο. */
   onOpenProperty?: (propertyId: string, tab: string) => void;
   /** Ανοίγει τον οδηγό άλλου ακινήτου (το ΑΤΑΚ που λείπει από το Ε9). */
@@ -164,6 +164,8 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
    * την πρώτη οθόνη: ο λόγος που ήρθε ήταν η μόνη πληροφορία που δεν φαινόταν.
    */
   startSlot?: React.ReactNode;
+  /** «Σύνδεση Airbnb / Booking» (str/ChannelConnectCard), μόνο στο βραχυχρόνιο. Το πακέτο το κρίνει η σελίδα. */
+  channelSlot?: React.ReactNode;
   /**
    * Θέματα της ατζέντας που καλύπτει ήδη η λίστα «Από πού ξεκινάς» όσο φαίνεται
    * (`agendaCoveredByStart`, lib/home/start.ts): δεν ζητούνται δεύτερη φορά.
@@ -1304,6 +1306,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           ημερομηνίες της κάρτας έπεφταν από κάτω του (e2e:noa, 07/12/2026).
           Η πρώτη μόνο σε βραχυχρόνιο ακίνητο· η δεύτερη μόνο την εποχή της αίτησης
           (lib/home/enfiaInsurance.ts) και ως το «Έγινε». */}
+      {isShortTerm(prop) && channelSlot}
       {isShortTerm(prop) && <DeclareMonthCard prop={prop} properties={properties} userId={userId} />}
       <EnfiaInsuranceCard userId={userId} propType={prop.prop_type} settings={enfiaSettings} facts={enfiaFacts} />
 

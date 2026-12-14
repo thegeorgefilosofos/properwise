@@ -34,7 +34,7 @@ import { publicMetadata } from '../publicMetadata';
 import {
   INDIV_VOLUME_TARGET, INDIV_VOLUME_BONUS_MONTHS, PRO_PAID_TARGET, PRO_PAID_BONUS_MONTHS,
   STREAK_TARGET_MONTHS, PARTNER_WELCOME_MONTHS, PARTNER_MONTHLY_FREE_MONTHS,
-  REFERRER_SLOT_MONTHS, individualReferrerReward, partnerWelcomeTier,
+  REFERRER_SLOT_MONTHS, INDIV_VOLUME_TIER, PRO_PAID_TIER, individualReferrerReward, partnerWelcomeTier,
 } from '@/lib/referral/referral';
 
 /** Τα ονόματα σε μια φράση, με «και» πριν από το τελευταίο. */
@@ -76,14 +76,15 @@ const monthsAcc = (n: number): string => (n === 1 ? 'έναν μήνα' : `${n}�
  * ΤΑ ΠΑΚΕΤΑ ΤΩΝ ΑΝΤΑΜΟΙΒΩΝ ΔΙΑΒΑΖΟΝΤΑΙ ΑΠΟ ΤΗ ΜΗΧΑΝΗ, ΟΧΙ ΑΠΟ ΤΟ ΧΕΡΙ. Οι Οροι
  * έλεγαν «ένας μήνας συνδρομής» χωρίς πακέτο και «ένα πακέτο πάνω από το δικό
  * σου», που για τον «Ιδιοκτήτη» σήμαινε δύο σκαλιά και για τον «Επαγγελματία+»
- * κανένα. Ο στόχος όγκου του ιδιώτη δίνει «owner» και ο στόχος του
- * επαγγελματία «agency» (claim_referral_bonus, migration 20260811090000)· δεν
- * υπάρχει σταθερά στον κώδικα της εφαρμογής, οπότε γράφονται εδώ, μία φορά.
+ * κανένα. Κάθε όνομα βγαίνει από τη βαθμίδα της ανταμοιβής στο
+ * lib/referral/referral.ts, που η lib/referral/rewardTier.test.ts κρατά ίδια με
+ * τη βάση (claim_referral_bonus, reconcile_referral_rewards). Οι μήνες του
+ * ιδιώτη είναι «owner», όχι «free» (απόφαση ιδιοκτήτη 14/12/2026).
  */
 const REWARD_PLAN = {
   proOutcome: PLANS[individualReferrerReward(false, 'agency').tier].name,
-  indivVolume: PLANS.owner.name,
-  proPaid: PLANS.agency.name,
+  indivVolume: PLANS[INDIV_VOLUME_TIER].name,
+  proPaid: PLANS[PRO_PAID_TIER].name,
   partnerFromOwner: PLANS[partnerWelcomeTier('owner')].name,
   partnerElse: PLANS[partnerWelcomeTier('office')].name,
 };
