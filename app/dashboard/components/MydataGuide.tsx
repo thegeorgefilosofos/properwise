@@ -15,8 +15,13 @@
 //
 // ΦΟΡΤΩΣΗ. Οι εικόνες υπάρχουν μόνο όταν ανοίξει ο οδηγός· AVIF με εφεδρεία WebP,
 // οκνηρή φόρτωση, πλάτος και ύψος δηλωμένα, οπότε τίποτα δεν μετακινείται όταν
-// φτάσουν. Η τηλεφωνική οθόνη δεν πλαταίνει πέρα από το μισό του αρχείου της
-// (πυκνότητα 2): μένει ευκρινής και σε οθόνη Retina.
+// φτάσουν.
+//
+// ΤΑ ΓΡΑΜΜΑΤΑ ΣΤΟ ΦΥΣΙΚΟ ΤΟΥΣ ΜΕΓΕΘΟΣ (αξιολόγηση 14/12/2026). Ολόκληρη οθόνη
+// τηλεφώνου σε πλακίδιο των 235 έβγαζε τα κουμπιά της ΑΑΔΕ στα 4–5 px. Τώρα κάθε
+// εικόνα είναι κομμένη γύρω από την κίνηση και φαίνεται ως το `max` της
+// (lib/mydata/guide.ts). Δύο στήλες το πολύ: σε τέσσερις, το πλακίδιο ξανάπεφτε
+// στα 235. Στο στενό πλάτος το πλαίσιο πιάνει όλη τη στήλη, χωρίς περιθώριο.
 // ═══════════════════════════════════════════════════════════════════════════
 import { useId, useState } from 'react';
 import { T, TT, Btn, RuntimeImg } from '@/components/Theme';
@@ -25,24 +30,22 @@ import { MYDATA_REGISTER_URL } from '@/lib/mydata/selfText';
 
 const CAPTION = { ...TT.caption, margin: 0, color: 'var(--text-secondary)' } as const;
 
-// ΤΕΣΣΕΡΑ, ΔΥΟ Ή ΕΝΑ ΣΕ ΣΕΙΡΑ, ΠΟΤΕ ΤΡΙΑ. Το σκέτο `auto-fill` έβγαζε 3+1 στα
-// 834 και στα 1.024 (e2e:layout, ορφανό πλακίδιο). Η στήλη παίρνει το ελάχιστο
-// πλάτος του σκαλιού που χωρά: τέσσερις όταν χωρούν τέσσερις των MIN, αλλιώς
-// δύο, αλλιώς μία. Ο πολλαπλασιαστής κάνει το «χωρά;» βήμα μέσα στο CSS.
-const MIN = 220;
+// ΔΥΟ Ή ΜΙΑ ΣΤΗΛΗ, ΠΟΤΕ 3+1. Δύο όταν χωρούν δύο των MIN, αλλιώς μία· ο
+// πολλαπλασιαστής κάνει το «χωρά;» βήμα μέσα στο CSS.
+const MIN = 300;
 const GAP = T.sp.xxl;
-const fit = (n: number) => `${n * MIN + (n - 1) * GAP}px`;
-const COLS = `repeat(auto-fill, minmax(max(calc((100% - ${3 * GAP}px) / 4 - 1px), min(max(calc((100% - ${GAP}px) / 2 - 1px), min(100%, calc((${fit(2)} - 100%) * 999))), calc((${fit(4)} - 100%) * 999))), 1fr))`;
+const COLS = `repeat(auto-fill, minmax(max(calc((100% - ${GAP}px) / 2 - 1px), min(100%, calc((${2 * MIN + GAP}px - 100%) * 999))), 1fr))`;
+/** Το γέμισμα της επιφάνειας: 0 όταν η εικόνα πιάνει όλο το πλάτος, αλλιώς σταθερό. */
+const stagePad = (max: number) => `clamp(0px, calc((100% - ${max + 2 * T.sp.xl}px) * 999), ${T.sp.xl}px)`;
 
 function Shot({ shot, alt }: { shot: GuideShot; alt: string }) {
-  const tall = shot.h > shot.w;
   return (
     <div style={{
-      display: 'grid', placeItems: 'center', padding: T.sp.lg, minWidth: 0,
-      borderRadius: T.radius.inner, background: 'var(--surface-sunken)', border: '1px solid var(--border-subtle)',
+      display: 'grid', placeItems: 'center', padding: stagePad(shot.max), minWidth: 0,
+      borderRadius: T.radius.inner, background: 'var(--surface-sunken)',
     }}>
       <div style={{
-        position: 'relative', width: '100%', maxWidth: tall ? Math.round(shot.w / 2.5) : Math.round(shot.w / 1.75),
+        position: 'relative', width: '100%', maxWidth: shot.max,
         borderRadius: T.radius.chip, overflow: 'hidden', background: 'var(--qr-paper)',
         border: '1px solid var(--border-default)', boxShadow: 'var(--elev-1)',
       }}>
@@ -53,7 +56,7 @@ function Shot({ shot, alt }: { shot: GuideShot; alt: string }) {
         {shot.ring && (
           <span aria-hidden="true" style={{
             position: 'absolute', left: `${shot.ring.x}%`, top: `${shot.ring.y}%`, width: `${shot.ring.w}%`, height: `${shot.ring.h}%`,
-            borderRadius: T.radius.xs, boxShadow: '0 0 0 2px var(--brand-ink), 0 0 0 4px var(--on-media)', pointerEvents: 'none',
+            borderRadius: T.radius.chip, boxShadow: '0 0 0 2px var(--brand-ink), 0 0 0 4px var(--on-media)', pointerEvents: 'none',
           }} />
         )}
       </div>
@@ -66,7 +69,9 @@ export default function MydataGuide({ defaultOpen = false }: { defaultOpen?: boo
   const id = useId();
   return (
     <div style={{ display: 'grid', gap: T.sp.sm, minWidth: 0 }}>
-      <div>
+      {/* Το βελάκι στην ίδια ευθεία με τους αριθμούς των βημάτων: το οριζόντιο
+          γέμισμα του κουμπιού βγαίνει προς τα αριστερά (ίδιο με το .sp-cta). */}
+      <div style={{ ['--btn-pad' as string]: `9px ${T.sp.md}px`, marginInlineStart: -T.sp.md, justifySelf: 'start' }}>
         <Btn variant="ghost" expanded={open} controls={id} onClick={() => setOpen(o => !o)}>
           <span aria-hidden="true" style={{ display: 'inline-block', marginRight: T.sp.sm, transition: 'transform .15s', transform: open ? 'rotate(90deg)' : 'none' }}>›</span>
           {GUIDE_TITLE}

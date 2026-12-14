@@ -77,7 +77,13 @@ for (const s of GUIDE_STEPS) {
   const r = s.shot.ring;
   if (r) ok(`βήμα «${s.id}»: το δαχτυλίδι μένει μέσα στην εικόνα`, r.x >= 0 && r.y >= 0 && r.x + r.w <= 100 && r.y + r.h <= 100);
 }
-ok('το σημείο που πατιέται τονίζεται στα βήματα μέσα στη σελίδα εγγραφής', GUIDE_STEPS.slice(1).every(s => s.shot.ring !== null));
+ok('κάθε βήμα τονίζει το σημείο που πατιέται', GUIDE_STEPS.every(s => s.shot.ring !== null));
+// ΕΥΚΡΙΝΕΙΑ (αξιολόγηση 14/12/2026): στο μέγιστο πλάτος το αρχείο έχει από 1,3
+// ως 2 εικονοστοιχεία ανά CSS px, ούτε θολό ούτε σμικρυμένο.
+for (const s of GUIDE_STEPS) {
+  ok(`βήμα «${s.id}»: πυκνότητα αρχείου ≤ 2 στο μέγιστο πλάτος`, s.shot.w / s.shot.max <= 2);
+  ok(`βήμα «${s.id}»: πυκνότητα αρχείου ≥ 1,3 στο μέγιστο πλάτος`, s.shot.w / s.shot.max >= 1.3);
+}
 
 console.log(`guide: ${pass} ✓ · ${fail} ✗`);
 if (fail) process.exit(1);

@@ -9,15 +9,20 @@
 // (selfText.ts)· το guide.test.ts το ελέγχει.
 //
 // ΕΙΚΟΝΕΣ (public/mydata-guide/aade-*.{avif,webp}), χωρίς ΑΦΜ, ονόματα,
-// διευθύνσεις, ονόματα χρήστη, email ή κλειδιά:
-//   1  αρχική του myDATA μετά την είσοδο: εγγραφή οθόνης του ιδιοκτήτη, 0:05,5
-//      (μετά τη σύνδεση TAXISnet του 0:00–0:04, που δεν χρησιμοποιείται)
-//   2  «Εγγραφή στο myDATA REST API»: ίδια εγγραφή, 0:20, η γραμμή «Στοιχεία
-//      μητρώου» (ΑΦΜ, όνομα, διεύθυνση) καλυμμένη
-//   3  «Νέα εγγραφή χρήστη», κενό πεδίο: ίδια εγγραφή, 0:22,6
-//   4  λίστα «Χρήστες»: ΑΑΔΕ, «myDATA – Τεχνική περιγραφή διεπαφών REST API […]
-//      για χρήστες ERP», έκδοση 2.0.2, σελ. 8, κλειδιά, ονόματα, email και
-//      ημερομηνίες καλυμμένα (το κλειδί το είχε ήδη θολώσει η ΑΑΔΕ)
+// διευθύνσεις, ονόματα χρήστη, email ή κλειδιά. Κάθε μία κομμένη γύρω από την
+// κίνηση, ώστε τα γράμματα των κουμπιών να βγαίνουν στο φυσικό τους μέγεθος
+// (αξιολόγηση 14/12/2026: σε ολόκληρη οθόνη έβγαιναν 4–5 px):
+//   1  τα πλακίδια της αρχικής του myDATA ως το «Εγγραφή στο myDATA REST API»:
+//      εγγραφή οθόνης του ιδιοκτήτη, 0:16,9 (ποτέ από το 0:00–0:04, όπου
+//      φαίνεται η σύνδεση TAXISnet)
+//   2  «Χρήστες» και «Νέα εγγραφή χρήστη»: ίδια εγγραφή, 0:20, μόνο το κάτω
+//      μέρος· η γραμμή «Στοιχεία μητρώου» μένει έξω (και είναι ήδη καλυμμένη)
+//   3  το παράθυρο «Νέα εγγραφή χρήστη», κενό πεδίο: ίδια εγγραφή, 0:22,6
+//   4  η στήλη «Subscription key» της λίστας «Χρήστες»: ΑΑΔΕ, «myDATA – Τεχνική
+//      περιγραφή διεπαφών REST API […] για χρήστες ERP», έκδοση 2.0.2, σελ. 8,
+//      στα 300 dpi· τα κελιά του κλειδιού κάτω από αδιαφανή μπάρα
+// `w`×`h`: το αρχείο. `max`: το πλάτος οθόνης όπου το στιγμιότυπο έχει πάνω από
+// το φυσικό του μέγεθος (ως 1,3 φορές), με πυκνότητα αρχείου το πολύ 2.
 // `ring`: το σημείο που πατιέται, σε ποσοστά της εικόνας.
 // ═══════════════════════════════════════════════════════════════════════════
 import { AADE_MENU } from './selfText';
@@ -34,6 +39,8 @@ export interface GuideShot {
   src: string;
   w: number;
   h: number;
+  /** Το μέγιστο πλάτος στην οθόνη, σε CSS px. */
+  max: number;
   ring: Ring | null;
 }
 
@@ -46,32 +53,32 @@ export interface GuideStep {
   alt: string;
 }
 
-const shot = (n: number, w: number, h: number, ring: Ring | null): GuideShot => ({ src: `/mydata-guide/aade-${n}`, w, h, ring });
+const shot = (n: number, w: number, h: number, max: number, ring: Ring): GuideShot => ({ src: `/mydata-guide/aade-${n}`, w, h, max, ring });
 
 export const GUIDE_STEPS: readonly GuideStep[] = [
   {
     id: 'mydata', path: [AADE_MENU.business, AADE_MENU.mydata],
     text: `Είσοδος με TAXISnet, μετά «${AADE_MENU.register}».`,
-    shot: shot(1, 588, 700, null),
-    alt: `ΑΑΔΕ: η αρχική σελίδα του myDATA, από «${AADE_MENU.business}»`,
+    shot: shot(1, 576, 470, 440, { x: 1.9, y: 54.6, w: 96.2, h: 42.6 }),
+    alt: `ΑΑΔΕ: τα πλακίδια του «${AADE_MENU.mydata}», τονισμένο το «${AADE_MENU.register}»`,
   },
   {
     id: 'register', path: [AADE_MENU.register],
     text: `Στο τέλος της σελίδας, «${AADE_MENU.newUser}».`,
-    shot: shot(2, 588, 700, { x: 37, y: 93.4, w: 26.2, h: 5.8 }),
-    alt: `ΑΑΔΕ: η σελίδα «${AADE_MENU.register}», τονισμένο το κουμπί «${AADE_MENU.newUser}»`,
+    shot: shot(2, 600, 384, 390, { x: 25.7, y: 76.6, w: 48.7, h: 16.6 }),
+    alt: `ΑΑΔΕ: η σελίδα «${AADE_MENU.register}», λίστα «${AADE_MENU.users}» χωρίς χρήστες, τονισμένο το κουμπί «${AADE_MENU.newUser}»`,
   },
   {
     id: 'newUser', path: [AADE_MENU.newUser, AADE_MENU.addUser],
     text: `Όνομα χρήστη με λατινικά, μετά «${AADE_MENU.addUser}».`,
-    shot: shot(3, 588, 700, { x: 22, y: 62.4, w: 28.6, h: 5.8 }),
+    shot: shot(3, 664, 252, 432, { x: 1.5, y: 68.3, w: 49.4, h: 26 }),
     alt: `ΑΑΔΕ: το παράθυρο «${AADE_MENU.newUser}», τονισμένο το κουμπί «${AADE_MENU.addUser}»`,
   },
   {
     id: 'users', path: [AADE_MENU.users, AADE_MENU.key],
     text: `Κλειδί στο «${FIELD_KEY}», όνομα στο «${FIELD_USER}».`,
-    shot: shot(4, 520, 215, { x: 2, y: 31, w: 35.6, h: 34.5 }),
-    alt: `ΑΑΔΕ: η λίστα «${AADE_MENU.users}», τονισμένη η στήλη «${AADE_MENU.key}», τα κλειδιά κρυμμένα`,
+    shot: shot(4, 524, 228, 340, { x: 4.2, y: 62.3, w: 95.4, h: 28 }),
+    alt: `ΑΑΔΕ: η στήλη «${AADE_MENU.key}» της λίστας «${AADE_MENU.users}», τα κλειδιά κρυμμένα`,
   },
 ];
 
