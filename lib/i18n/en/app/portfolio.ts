@@ -6,6 +6,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import type { PropertyType } from '@/lib/property/types';
+import { NET_LABELS } from '@/lib/facts/labels';
 
 const TYPES: Record<PropertyType, string> = {
   apartment: 'Apartment', house: 'House', maisonette: 'Maisonette', studio: 'Studio', villa: 'Villa',
@@ -42,7 +43,9 @@ export const PORTFOLIO_EN = {
   thePropertyTableFor: 'The property table, for a spreadsheet.',
   collectRent: (p0: string | number) => `Collect rent · ${p0}`,
   portfolioSummary: 'Portfolio summary',
-  netToDate: (p0: string | number) => `Net before tax, ${p0} to date`,
+  /** NET_LABELS: ίδιο σχήμα με την Επισκόπηση («Net after tax 2026, full-year estimate»). */
+  netToDate: NET_LABELS.en.preTaxToDate,
+  netOtherBasis: NET_LABELS.en.otherBasis,
   income: 'Income',
   withAnEstimate: (p0: string | number, p1: string | number) => `${p0} ${p1} with an estimate`,
   rentReceivedAndStays: 'rent received and stays',
@@ -50,11 +53,10 @@ export const PORTFOLIO_EN = {
   toDate: 'to date',
   averageOccupancyShortTerm: (p0: string | number) => `Average occupancy, ${p0} short-term`,
   occupancy: 'Occupancy',
-  averageShortTerm: (p0: string | number) => `average, ${p0} short-term`,
-  acrossShortTerm: (n: number) => `${n} short-term combined`,
-  occupancyShortTerm: (n: number) => `Short-term occupancy (${n})`,
+  /** Η πληρότητα του συνόλου μετρά μόνο τα βραχυχρόνια· το πλήθος τους στην ετικέτα. */
+  shortOccupancy: (n: number) => `Short-term occupancy (${n})`,
   nightsOverDays: 'nights over available days',
-  occupancyAcross: (n: number) => `Nights over available days, ${n} short-term combined`,
+  averageShortTerm: (p0: string | number) => `average, ${p0} short-term`,
   across: (p0: string | number, p1: string | number) => `across ${p0} ${p1}`,
   nothingOutstanding: 'nothing outstanding',
   portfolioYield: 'Portfolio yield',
@@ -65,7 +67,7 @@ export const PORTFOLIO_EN = {
   grossYield2: 'Gross yield',
   selectAll: 'Select all',
   status: 'Status',
-  net: 'Net before tax',
+  net: NET_LABELS.en.preTax,
   select: (p0: string | number) => `Select ${p0}`,
   estimate: 'estimate',
   nA: 'N/A',
@@ -99,7 +101,9 @@ export const PORTFOLIO_EN = {
   owner2: 'Owner',
   ownerOption: (p0: string | number, p1: string | number, p2: string | number) => `${p0} · ${p1} ${p2}`,
   total: 'Total',
-  youHaveDeclaredIt: (p0: string | number) => `You have declared it “${p0}”, but there is income this year. If it is rented out, open the property and choose the right status from the status button next to its name.`,
+  youHaveDeclaredIt: (p0: string | number) => `Declared “${p0}”, but there is income this year. If it is rented out, choose the lease. If it became empty during the year, leave it as it is.`,
+  changeStatus: 'Change status',
+  saved: 'Saved',
   withIncome: (p0: string | number) => `${p0}, with income`,
 };
 

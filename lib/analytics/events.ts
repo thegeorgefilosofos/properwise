@@ -55,7 +55,12 @@ export const PRODUCT_EVENTS = {
   wizard_closed: 'wizard_closed',
   /** Άνοιξε η σάρωση εγγράφου. */
   scan_opened: 'scan_opened',
-  /** Δημιουργήθηκε το πρώτο ακίνητο. Εδώ αρχίζει η αξία. */
+  /**
+   * Δημιουργήθηκε το πρώτο ακίνητο. Εδώ αρχίζει η αξία. Ο οδηγός το στέλνει
+   * κάθε φορά που τα ακίνητα γίνονται ένα (και μετά από διαγραφή), οπότε ένας
+   * λογαριασμός μπορεί να έχει πολλές γραμμές. Τα χωνιά ρωτούν «υπάρχει» και
+   * μετρούν λογαριασμούς: το σκαλί μετρά μία φορά ανά λογαριασμό (20261214120000).
+   */
   property_added: 'property_added',
   /** Δεύτερο ακίνητο. Το πιο δυνατό σημάδι ότι κάποιος έμεινε. */
   second_property_added: 'second_property_added',
@@ -94,6 +99,15 @@ export const PRODUCT_EVENTS = {
    * (lib/accounting/exportFormats.ts). Φορτίο: `exportSentProps`.
    */
   export_sent: 'export_sent',
+  /**
+   * Κατέβασε το προσυμπληρωμένο Ε2 (app/api/e2/export). Το γράφει ο
+   * διακομιστής, μόνο όταν φτιάχτηκε αρχείο. ΜΙΑ φορά ανά λογαριασμό, όπως το
+   * `signed_up`: το φυλά μοναδικό ευρετήριο της βάσης
+   * και το `on conflict do nothing` της `log_event`, όχι ο περιηγητής (άλλη
+   * συσκευή, καθαρισμένη αποθήκευση). Είναι το σκαλί «πρώτη εξαγωγή Ε2» του χωνιού της
+   * αξίας (metrics_value_funnel, 20261214120000). Φορτίο: `e2ExportedProps`.
+   */
+  e2_exported: 'e2_exported',
   /** Ξεκίνησε δοκιμή. */
   trial_started: 'trial_started',
   /** Πλήρωσε. Το μόνο γεγονός που μετρά στο τέλος. */
@@ -201,6 +215,11 @@ export function exportSentProps(p: { format: string; byAccountant: boolean; read
     by_accountant: p.byAccountant === true,
     ready: p.ready === true,
   };
+}
+
+/** Το φορτίο του `e2_exported`: μόνο πόσα ακίνητα είχε το αρχείο. Καμία χρονιά, κανένα ποσό. */
+export function e2ExportedProps(p: { properties: number }): EventProps {
+  return { properties: ordinal(p.properties) };
 }
 
 /** Καταγράφει ένα σκαλί της υποδοχής. Όπως η `track`: δεν πετάει, καλείται με `void`. */

@@ -21,6 +21,7 @@ import { portfolioOccupancy } from '@/lib/stays/occupancy';
 import { fpWhole } from '@/lib/core/format';
 import { T, PageTitle, Badge, Btn, ExportButton, EmptyState, InfoBanner, SecHdr, SelectBox, SkeletonKPIs, Skeleton, fe, fp, fixedCols, ABSENT_SHORT, Modal, TT, Stat, RecordCard, StatStrip } from '@/components/Theme';
 import { statusLabel, readStatus, BY_KEY, type StatusRow, type PropertyStatus } from '@/lib/property/status';
+import { NET_LABELS } from '@/lib/facts/labels';
 import { propertyTypeLabel } from '@/lib/property/types';
 import { yearOccupancy } from '@/lib/clients/reports';
 import { rentIncome, propertyStatus, isLease, yearExpensesOf, YIELD_LABELS, UNPAID_LABEL } from '@/lib/facts';
@@ -42,6 +43,7 @@ import { issueDocument } from '@/lib/documents/issue';
 import { generateReportPdf, pEur, pSigned, type PdfReportModel, type PdfSection } from '@/lib/pdf/pdfReport';
 import { ShieldCheck, Building2, FileText, Download } from 'lucide-react';
 import { ActionMenu } from '@/components/ActionMenu';
+import { InfoHint } from './InfoHint';
 import { notifyOk, notifyError } from '@/components/Toast';
 import { failed, MSG } from '@/lib/core/dbError';
 import RentReceived from './RentReceived';
@@ -57,7 +59,11 @@ interface PropLite { id: string; name: string; prop_type: string | null; address
 type RentPay = Pick<RentPaymentsRow, 'property_id' | 'amount' | 'base_rent' | 'services_charge' | 'paid' | 'paid_date' | 'due_date' | 'period_year' | 'period_month'>;
 /** Η μίσθωση, όσο χρειάζεται για να ξέρουμε τι συμφωνήθηκε ως τρόπος είσπραξης. */
 type LeasePay = { id: string; e_payment: boolean | null };
-interface Props { properties: PropLite[]; userId: string; onSelectProperty: (id: string) => void; }
+interface Props {
+  properties: PropLite[]; userId: string; onSelectProperty: (id: string) => void;
+  /** Αλλάζει τη ΔΗΛΩΜΕΝΗ κατάσταση ενός ακινήτου από το σήμα «Κενό, με έσοδα» (useDashboard). */
+  onChangeStatus?: (id: string, status: PropertyStatus) => Promise<boolean> | void;
+}
 
 const eur = fe;
 // Ο υπότιτλος γράφεται ΜΙΑ φορά: εμφανίζεται σε δύο καταστάσεις (φόρτωση, καμία
@@ -96,7 +102,7 @@ interface Row {
 
 type SortKey = 'name' | 'revenue' | 'net' | 'occupancy' | 'owed' | 'tasks';
 
-export default function PortfolioTab({ properties, userId, onSelectProperty }: Props) {
+export default function PortfolioTab({ properties, userId, onSelectProperty, onChangeStatus }: Props) {
   const PO = useAppEn('portfolio');
   const SH = useAppEn('shell');
   const ER = useAppEn('errors');
@@ -560,7 +566,7 @@ export default function PortfolioTab({ properties, userId, onSelectProperty }: P
   const fieldStyle: CSSProperties = { width: '100%', padding: '10px 16px', borderRadius: T.radius.xs, border: '1px solid var(--border-control)', background: 'var(--bg-surface)', color: 'var(--text-primary)', fontFamily: T.font.sans, fontSize: 14, outline: 'none' };
 
   const exportCsv = () => {
-    const head = ['Ακίνητο', 'Τύπος', 'Κατάσταση', 'Έσοδα ως σήμερα', 'Βάση εσόδων', 'Δαπάνες ως σήμερα', 'Καθαρό ως σήμερα', 'Πληρότητα %', 'Διαθέσιμες ημέρες', 'Νύχτες', UNPAID_LABEL, `${UNPAID_LABEL} (€)`, navLabel('checklist')];
+    const head = ['Ακίνητο', 'Τύπος', 'Κατάσταση', 'Έσοδα ως σήμερα', 'Βάση εσόδων', 'Δαπάνες ως σήμερα', `${NET_LABELS.el.preTax} ως σήμερα`, 'Πληρότητα %', 'Διαθέσιμες ημέρες', 'Νύχτες', UNPAID_LABEL, `${UNPAID_LABEL} (€)`, navLabel('checklist')];
     const lines: (string | number)[][] = sorted.map(r => [r.name, r.typeLabel, r.statusLabel, r.revenue, revenueBasis(r), r.expenses, r.net, r.occupancy ?? '', r.occupancy != null ? r.availableDays : '', r.nights, r.unpaid, r.owed, r.tasks]);
     downloadTableXlsx(`Χαρτοφυλάκιο ${year}`, {
       title: 'Χαρτοφυλάκιο', subject: String(year), headers: head, rows: lines,
@@ -635,7 +641,11 @@ export default function PortfolioTab({ properties, userId, onSelectProperty }: P
       <section className="tn-sum pf-sum" aria-label={PO ? PO.portfolioSummary : 'Σύνοψη χαρτοφυλακίου'}
         style={{ ['--pf-chars' as string]: Math.max(eur(totalRevenue).length, eur(totalExpenses).length, eur(totalOwed).length, avgOcc != null ? fpWhole(avgOcc).length : 0) }}>
         <div className="tn-sum-hero">
-          <div className="tn-sum-label">{(PO ? PO.netToDate(year) : `Καθαρό προ φόρου ${year} ως σήμερα`)}</div>
+          {/* Η ΓΕΦΥΡΑ ΠΡΟΣ ΤΟ ΑΛΛΟ «ΚΑΘΑΡΟ» (εύρημα 18): η Επισκόπηση δείχνει άλλη
+              βάση και άλλο διάστημα. Πίσω από το ⓘ, που ανοίγει και με δάχτυλο: ως
+              γραμμή κάτω από το ποσό ψήλωνε τη σύνοψη κατά 40px στα 375 και η
+              καρτέλα περνούσε τη βάση του e2e:vertical. */}
+          <div className="tn-sum-label">{PO ? PO.netToDate(year) : NET_LABELS.el.preTaxToDate(year)}<InfoHint>{PO ? PO.netOtherBasis : NET_LABELS.el.otherBasis}</InfoHint></div>
           <div className="tn-sum-big">{eur(totalRevenue - totalExpenses)}</div>
         </div>
         <div className="tn-sum-rows">
@@ -650,12 +660,12 @@ export default function PortfolioTab({ properties, userId, onSelectProperty }: P
             <span className="pf-sum-line"><span className="tn-sum-val">{eur(totalExpenses)}</span><small className="pf-sum-note pf-opt">{PO ? PO.toDate : 'ως σήμερα'}</small></span>
           </div>
           {avgOcc != null && (
-            <div className="tn-sum-row" title={(PO ? PO.occupancyAcross(shortRows.length) : `Νύχτες διά διαθέσιμες ημέρες, ${shortRows.length} βραχυχρόνια μαζί`)}>
-              {/* ΜΟΝΟ ΤΑ ΒΡΑΧΥΧΡΟΝΙΑ, ΣΤΗΝ ΙΔΙΑ ΤΗΝ ΕΤΙΚΕΤΑ (πάνελ πελατών, εύρημα 17): οι
-                  γραμμές των μακροχρόνιων γράφουν «Δεν ισχύει», οπότε σκέτο
-                  «Πληρότητα» διαβαζόταν ως πληρότητα όλων. */}
-              <span className="tn-sum-name">{PO ? PO.occupancyShortTerm(shortRows.length) : `Πληρότητα βραχυχρόνιων (${shortRows.length})`}</span>
-              <span className="pf-sum-line"><span className="tn-sum-val">{fpWhole(avgOcc)}</span><small className="pf-sum-note pf-opt">{PO ? PO.nightsOverDays : 'νύχτες προς διαθέσιμες ημέρες'}</small></span>
+            // ΤΙ ΜΕΤΡΑ ΤΟ ΠΟΣΟΣΤΟ, ΣΤΗΝ ΕΤΙΚΕΤΑ (εύρημα 17). Σκέτο «Πληρότητα» δίπλα
+            // σε γραμμές που γράφουν «Δεν ισχύει» διαβαζόταν ως πληρότητα όλου
+            // του χαρτοφυλακίου· μετρά μόνο τα βραχυχρόνια με διαμονές.
+            <div className="tn-sum-row">
+              <span className="tn-sum-name">{PO ? PO.shortOccupancy(shortRows.length) : `Πληρότητα βραχυχρόνιων (${shortRows.length})`}</span>
+              <span className="pf-sum-line"><span className="tn-sum-val">{fpWhole(avgOcc)}</span><small className="pf-sum-note pf-opt">{PO ? PO.nightsOverDays : 'νύχτες στις διαθέσιμες ημέρες'}</small></span>
             </div>
           )}
           {/* ΑΝΕΞΟΦΛΗΤΕΣ, ΟΧΙ «ΕΚΚΡΕΜΟΤΗΤΕΣ» (αξιολόγηση 2, Υ1). Η λέξη είναι το όνομα
@@ -734,7 +744,7 @@ export default function PortfolioTab({ properties, userId, onSelectProperty }: P
                 <Th label={PO ? PO.status : 'Κατάσταση'} align="left" />
                 <Th label={PO ? PO.income : 'Έσοδα'} k="revenue" sort={sort} asc={asc} onSort={toggleSort} />
                 <Th label={PO ? PO.expenses : 'Δαπάνες'} align="right" />
-                <Th label={PO ? PO.net : 'Καθαρό προ φόρου'} k="net" sort={sort} asc={asc} onSort={toggleSort} />
+                <Th label={PO ? PO.net : NET_LABELS.el.preTax} k="net" sort={sort} asc={asc} onSort={toggleSort} />
                 <Th label={PO ? PO.occupancy : 'Πληρότητα'} k="occupancy" sort={sort} asc={asc} onSort={toggleSort} />
                 <Th label={PO ? PO.unpaid : UNPAID_LABEL} k="owed" sort={sort} asc={asc} onSort={toggleSort} />
                 {anyTasks && <Th label={SH ? SH.nav.checklist : navLabel('checklist')} k="tasks" sort={sort} asc={asc} onSort={toggleSort} />}
@@ -758,7 +768,7 @@ export default function PortfolioTab({ properties, userId, onSelectProperty }: P
                     {/* Η κατάσταση είναι ΟΝΟΜΑ, όχι κρίση: το «Κενό» δεν είναι
                         χειρότερο από το «Μισθωμένο» σε ένα ακίνητο που μόλις
                         ανακαινίστηκε. Ίδιος ουδέτερος τόνος για όλες. */}
-                    <StatusBadge r={r} />
+                    <StatusBadge r={r} onChange={onChangeStatus} />
                   </td>
                   <Num v={eur(r.revenue)} mark={r.revenueEstimated ? (PO ? PO.estimate : 'εκτίμηση') : undefined} title={revenueTitle(r)} />
                   <Num v={eur(r.expenses)} muted />
@@ -815,11 +825,11 @@ export default function PortfolioTab({ properties, userId, onSelectProperty }: P
             lead={<SelectBox checked={selected.has(r.id)} onChange={() => toggleSelect(r.id)} label={(PO ? PO.select2(r.name) : `Επιλογή ${r.name}`)} />}
             title={r.name}
             sub={<span style={{ ...TT.caption }}>{PO ? PO.typeOf(r.typeKey, r.typeLabel) : r.typeLabel}</span>}
-            badges={<StatusBadge r={r} />}>
+            badges={<StatusBadge r={r} onChange={onChangeStatus} />}>
             <StatStrip items={[
               { label: r.revenueEstimated ? (PO ? PO.incomeEstimate : 'Έσοδα, εκτίμηση') : (PO ? PO.income : 'Έσοδα'), value: eur(r.revenue), title: revenueTitle(r) },
               { label: (PO ? PO.expenses : 'Δαπάνες'), value: eur(r.expenses) },
-              { label: (PO ? PO.net : 'Καθαρό προ φόρου'), value: eur(r.net), strong: true },
+              { label: (PO ? PO.net : NET_LABELS.el.preTax), value: eur(r.net), strong: true },
             ]} />
             {/* ΟΙ ΔΥΟ ΣΤΗΛΕΣ ΠΟΥ ΕΛΕΙΠΑΝ ΑΠΟ ΤΗΝ ΚΑΡΤΑ. Ο πίνακας του υπολογιστή
                 έχει «Ανεξόφλητες» και «Πληρότητα»· στο τηλέφωνο η κάρτα έδειχνε
@@ -1036,13 +1046,34 @@ function Num({ v, muted, bold, tone, mark, title, fact }: { v: string; muted?: b
 // διορθώνεται.
 // Η λέξη «Κενό» έρχεται από το lib/property/status.ts, όχι γραμμένη ξανά εδώ.
 const VACANT = BY_KEY.vacant.label;
-function StatusBadge({ r }: { r: Row }) {
+// ΠΑΤΙΕΤΑΙ, ΟΧΙ `title` (αξιολόγηση περσόνων, εύρημα 16). Η εξήγηση ζούσε σε
+// `title`, που στο δάχτυλο δεν ανοίγει ποτέ: στο τηλέφωνο το σήμα έλεγε ότι κάτι
+// δεν ταιριάζει χωρίς να λέει τι ούτε πού διορθώνεται. Τώρα το σήμα ανοίγει
+// μικρό μενού με την εξήγηση και την αλλαγή κατάστασης στη θέση της. Οι δύο
+// επιλογές είναι οι μισθώσεις, οι μόνες καταστάσεις που εξηγούν έσοδα· όποιος
+// άδειασε μέσα στη χρονιά το αφήνει όπως είναι.
+const LEASES: PropertyStatus[] = ['rent_long', 'rent_short'];
+function StatusBadge({ r, onChange }: { r: Row; onChange?: (id: string, status: PropertyStatus) => Promise<boolean> | void }) {
   const PO = useAppEn('portfolio');
   const SH = useAppEn('shell');
   if (r.statusLabel === VACANT && r.mode !== 'vacant') {
+    const vacant = SH ? SH.status.vacant[0] : VACANT;
     return (
-      <span title={(PO ? PO.youHaveDeclaredIt(SH ? SH.status.vacant[0] : VACANT) : `Το έχεις δηλώσει «${VACANT}», αλλά φέτος υπάρχουν έσοδα. Αν νοικιάζεται, άνοιξε το ακίνητο και διάλεξε τη σωστή κατάσταση από το κουμπί κατάστασης δίπλα στο όνομά του.`)}>
-        <Badge tone="warning">{(PO ? PO.withIncome(SH ? SH.status.vacant[0] : VACANT) : `${VACANT}, με έσοδα`)}</Badge>
+      // Η γραμμή του πίνακα ανοίγει το ακίνητο: το πάτημα στο σήμα και στο
+      // μενού του δεν φτάνει ως εκεί.
+      <span style={{ display: 'inline-flex' }} onClick={e => e.stopPropagation()}>
+        <ActionMenu align="left" label={PO ? PO.withIncome(vacant) : `${VACANT}, με έσοδα`}
+          badge={<Badge tone="warning">{PO ? PO.withIncome(vacant) : `${VACANT}, με έσοδα`}</Badge>}
+          heading={<>
+            <span style={{ display: 'block', ...TT.bodySm, color: 'var(--text-secondary)' }}>{PO ? PO.youHaveDeclaredIt(vacant) : `Δηλωμένο «${VACANT}», αλλά φέτος υπάρχουν έσοδα. Αν νοικιάζεται, διάλεξε τη μίσθωση. Αν άδειασε μέσα στη χρονιά, άφησέ το όπως είναι.`}</span>
+            {onChange && <span className="po-menu-label" style={{ display: 'block', padding: 0, marginTop: T.sp.sm }}>{PO ? PO.changeStatus : 'Αλλαγή κατάστασης'}</span>}
+          </>}
+          items={onChange
+            ? LEASES.map(k => ({ key: k, label: SH ? SH.status[k][0] : BY_KEY[k].label, description: SH ? SH.statusNote[k] : BY_KEY[k].note, onClick: () => {
+              // Η επιτυχία λέγεται με λέξη· η αποτυχία έχει ήδη το δικό της μήνυμα (useDashboard).
+              void Promise.resolve(onChange(r.id, k)).then(ok => { if (ok) notifyOk(PO ? PO.saved : 'Αποθηκεύτηκε'); });
+            } }))
+            : []} />
       </span>
     );
   }

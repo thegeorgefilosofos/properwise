@@ -23,7 +23,7 @@ import { STABLE_KNOWLEDGE, KNOWLEDGE_PACKS } from './dashboard/components/assist
 import TermsPage from './terms/page';
 import PropertyPricing from '@/components/PropertyPricing';
 import PlanComparison from './dashboard/components/PlanComparison';
-import { BASE_ONLY_CHARGE } from '@/lib/legal/billingWords';
+import { BASE_ONLY_CHARGE, billingWords } from '@/lib/legal/billingWords';
 
 let passed = 0, failed = 0;
 const ok = (name: string, cond: boolean) => { if (cond) passed++; else { failed++; console.error('  ✗ ' + name); } };
@@ -74,7 +74,12 @@ ok('ο μηχανισμός μένει: με χρέωση ανά ακίνητο 
 // ── Σελίδα πακέτων και /en/pricing ─────────────────────────────────────────
 {
   const PLAN_WORDS = Object.fromEntries(PLAN_ORDER.map(id => [id, { name: PLANS[id].name, tagline: PLANS[id].tagline, features: PLANS[id].features }])) as Record<PlanId, { name: string; tagline: string; features: string[] }>;
-  const props = { annualPill: '2', baseOnly: BASE_ONLY_CHARGE, noaOwner: 1, freeDesc: PRICING_FREE_DESC, copy: PLAN_WORDS };
+  // Η γραμμή όπως τη στήνει η σελίδα, με κλειστό ΚΑΙ με ανοιχτό ταμείο: όσο ο
+  // διακόπτης είναι κλειστός, το «μόνο η βασική τιμή» δεν λέγεται σε κανένα από τα δύο.
+  const notLive = billingWords({} as NodeJS.ProcessEnv);
+  ok('γραμμή τιμών: κλειστό ταμείο → η ειδοποίηση του τιμοκαταλόγου', pricing.chargeNoteFor(notLive, BASE_ONLY_CHARGE) === notLive.pricingNotice?.title);
+  ok('γραμμή τιμών: ανοιχτό ταμείο, κλειστός διακόπτης → τίποτα', pricing.chargeNoteFor({ ...notLive, live: true }, BASE_ONLY_CHARGE) === (pricing.PER_PROPERTY_BILLING_LIVE ? BASE_ONLY_CHARGE : null));
+  const props = { annualPill: '2', chargeNote: pricing.chargeNoteFor(notLive, BASE_ONLY_CHARGE), noaOwner: 1, freeDesc: PRICING_FREE_DESC, copy: PLAN_WORDS };
   const el = text(renderToStaticMarkup(createElement(PropertyPricing, props)));
   noExtra('/paketa', el, extrasEl);
   ok('/paketa: χωρίς τον κανόνα ανά ακίνητο', !el.includes('Κάθε ακίνητο πάνω από'));
