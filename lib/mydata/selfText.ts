@@ -17,7 +17,7 @@
 // βάση (`private.mydata_self_text_ok`). Το selfText.test.ts το ελέγχει.
 // ═══════════════════════════════════════════════════════════════════════════
 import { MYDATA_PENDING_DAYS, MYDATA_DECIDED_DAYS } from './retention';
-import { MYDATA_REGISTER, MYDATA_API_SUBSCRIPTION } from '../tax/aade';
+import { MYDATA_API_SUBSCRIPTION } from '../tax/aade';
 
 // Η 2026-12-07 έλεγε «το κλειδί δεν το φυλάμε» (Ε2). Η 2026-12-07.2 (απόφαση
 // ιδιοκτήτη 7/12/2026, Ε2β): φυλάσσεται κρυπτογραφημένο, η «Αποσύνδεση» το
@@ -53,8 +53,7 @@ export const MYDATA_KEY_LINE = 'Το κλειδί φυλάσσεται κρυπ�
 export const MYDATA_SELF_HASH = '0900c579a226c47e0f85158977cfa063262ab7ba49169d35ae65db8327b3b40e';
 
 /** Η σελίδα της ΑΑΔΕ όπου γίνεται η «Εγγραφή στο myDATA REST API» (μητρώο: lib/tax/aade.ts). */
-export const MYDATA_REGISTER_URL = MYDATA_REGISTER;
-/** Κατευθείαν η σελίδα εγγραφής στο REST API (lib/tax/aade.ts, με την πηγή). */
+/** Κατευθείαν η σελίδα εγγραφής στο REST API (lib/tax/aade.ts, με την πηγή): ο μόνος σύνδεσμος προς την ΑΑΔΕ. */
 export const MYDATA_SUBSCRIPTION_URL = MYDATA_API_SUBSCRIPTION;
 
 /**

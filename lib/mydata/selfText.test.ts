@@ -4,7 +4,7 @@
 // και αποτύπωμα που ξέρει η βάση. Οδηγός με τα ονόματα των μενού της ΑΑΔΕ.
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
-import { MYDATA_SELF_VERSION, MYDATA_SELF_TITLE, MYDATA_SELF_POINTS, MYDATA_SELF_HEALTH, MYDATA_SELF_HASH, AADE_REMOVE_STEP, MYDATA_KEY_LINE, MYDATA_REGISTER_URL, MYDATA_SUBSCRIPTION_URL, MYDATA_NO_TAXIS, MYDATA_SELF_AUTO_POINT, AADE_MENU } from './selfText';
+import { MYDATA_SELF_VERSION, MYDATA_SELF_TITLE, MYDATA_SELF_POINTS, MYDATA_SELF_HEALTH, MYDATA_SELF_HASH, AADE_REMOVE_STEP, MYDATA_KEY_LINE, MYDATA_SUBSCRIPTION_URL, MYDATA_NO_TAXIS, MYDATA_SELF_AUTO_POINT, AADE_MENU } from './selfText';
 import { MYDATA_PRIVACY_HREF } from './consentText';
 import { MYDATA_PENDING_DAYS } from './retention';
 
@@ -66,8 +66,7 @@ for (const name of ['Υπηρεσίες προς Επιχειρήσεις', 'myD
 ok('η αφαίρεση στην ΑΑΔΕ λέει «Διαγραφή»', AADE_REMOVE_STEP.includes('Διαγραφή') && AADE_REMOVE_STEP.includes('Χρήστες'));
 
 // Ο σύνδεσμος της εγγραφής πάει μόνο στην ΑΑΔΕ, με https.
-ok('ο σύνδεσμος εγγραφής είναι της ΑΑΔΕ, με https', (() => { const u = new URL(MYDATA_REGISTER_URL); return u.protocol === 'https:' && /(^|\.)aade\.gr$/.test(u.hostname); })());
-ok('η σελίδα εγγραφής στο REST API είναι της ΑΑΔΕ, με https, μέσα στην ίδια εφαρμογή', (() => { const u = new URL(MYDATA_SUBSCRIPTION_URL); return u.protocol === 'https:' && /(^|\.)aade\.gr$/.test(u.hostname) && MYDATA_SUBSCRIPTION_URL.startsWith(MYDATA_REGISTER_URL + '/'); })());
+ok('η σελίδα εγγραφής στο REST API είναι της ΑΑΔΕ, με https, μέσα στην ίδια εφαρμογή', (() => { const u = new URL(MYDATA_SUBSCRIPTION_URL); return u.protocol === 'https:' && /(^|\.)aade\.gr$/.test(u.hostname) && u.pathname.startsWith('/saadeapps2/bookkeeper-web/'); })());
 ok('η πρόταση για το TAXISnet: μόνο στην ΑΑΔΕ, ποτέ εδώ', /TAXISnet/.test(MYDATA_NO_TAXIS) && /μόνο στην ΑΑΔΕ/.test(MYDATA_NO_TAXIS) && /ποτέ/.test(MYDATA_NO_TAXIS));
 
 console.log(`selfText: ${pass} ✓ · ${fail} ✗`);

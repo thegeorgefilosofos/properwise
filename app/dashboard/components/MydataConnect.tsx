@@ -52,7 +52,8 @@ import { stateFor, resultLine, selfStateLine, CHECKING, FETCHING, ACCEPTED, NOT_
 import MydataGuide from './MydataGuide';
 import { fe, grDate } from '@/lib/core/format';
 import { MYDATA_PRIVACY_HREF, MYDATA_CONSENT_TITLE, MYDATA_CONSENT_POINTS, MYDATA_HEALTH_CONSENT } from '@/lib/mydata/consentText';
-import { MYDATA_SELF_TITLE, MYDATA_SELF_POINTS, MYDATA_SELF_HEALTH, MYDATA_KEY_LINE, MYDATA_SELF_AUTO_POINT, AADE_REMOVE_STEP, MYDATA_REGISTER_URL, MYDATA_NO_TAXIS } from '@/lib/mydata/selfText';
+import { MYDATA_SELF_TITLE, MYDATA_SELF_POINTS, MYDATA_SELF_HEALTH, MYDATA_KEY_LINE, MYDATA_SELF_AUTO_POINT, AADE_REMOVE_STEP, MYDATA_SUBSCRIPTION_URL, MYDATA_NO_TAXIS } from '@/lib/mydata/selfText';
+import { GUIDE_LINK } from '@/lib/mydata/guide';
 import { GRANT_FAIL } from './MydataConsent';
 
 type Path = 'self' | 'accountant';
@@ -465,7 +466,7 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
               TAXISnet» το λέει ήδη η γραμμή κατάστασης και η πρώτη πρόταση των όρων. */}
           <p style={{ ...TT.bodySm, margin: 0, color: 'var(--text-primary)' }}>{SELF_LEAD}</p>
           <div style={row}>
-            <Btn variant="secondary" href={MYDATA_REGISTER_URL} newTab>Κλειδί στην ΑΑΔΕ</Btn>
+            <Btn variant="secondary" href={MYDATA_SUBSCRIPTION_URL} newTab>{GUIDE_LINK}</Btn>
           </div>
           <MydataGuide />
           {fields(() => void connect())}
@@ -527,6 +528,10 @@ export default function MydataConnect({ userId, onFetched, defaultOpen = false, 
       {isSelf && !stored && !refused && (
         <>
           <p style={MUTED}>{MYDATA_NO_TAXIS}</p>
+          {/* Το ίδιο κουμπί με τον δρόμο «Μόνος μου»: σε αυτό δείχνει το πρώτο βήμα του οδηγού. */}
+          <div style={row}>
+            <Btn variant="secondary" href={MYDATA_SUBSCRIPTION_URL} newTab>{GUIDE_LINK}</Btn>
+          </div>
           <MydataGuide />
           {fields(() => void refetch())}
           <CheckLine check={check} />

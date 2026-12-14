@@ -86,26 +86,17 @@ export const MYDATA_API_DEV = 'https://mydataapidev.aade.gr';
 export const MYDATA_API_PROD = 'https://mydatapi.aade.gr/myDATA';
 export const MYDATA_INVOICE_NS = 'http://www.aade.gr/myDATA/invoice/v1.0';
 /**
- * Η εφαρμογή «myDATA – Ηλεκτρονικά Βιβλία» της ΑΑΔΕ, όπου μετά την είσοδο με
- * TAXISnet βρίσκεται η «Εγγραφή στο myDATA REST API» (όνομα χρήστη και κλειδί).
- * ΠΗΓΕΣ: ΑΑΔΕ, εγχειρίδιο «myDATABASE» (10/2020): «Κάποιος μπορεί να την
- * προσπελάσει στη διεύθυνση https://www1.aade.gr/saadeapps2/bookkeeper-web»
- * (https://aade.gr/sites/default/files/2020-10/manual_MYDATABASE.pdf)· ΑΑΔΕ,
- * Συχνές Ερωτήσεις «Εγγραφή στο myDATA REST API» (7/10/2021): «Είσοδος στην
- * Εφαρμογή […] Επιλέγετε την ενότητα «Εγγραφή στο myDATA REST API» και
- * συμπληρώνετε τη φόρμα «Νέα εγγραφή»»
- * (https://aade.gr/sites/default/files/2021-10/FAQs_eggrafimyDATA_REST_API_7_10_2021.pdf).
- * Βαθύς σύνδεσμος: ο οδηγός (lib/mydata/selfText.ts) κρατά και τη διαδρομή
- * μενού από το aade.gr, για την περίπτωση που αλλάξει.
- */
-export const MYDATA_REGISTER = 'https://www1.aade.gr/saadeapps2/bookkeeper-web';
-/**
- * Η σελίδα της ίδιας εφαρμογής όπου γίνεται η «Εγγραφή στο myDATA REST API»:
- * «Νέα εγγραφή χρήστη» και λίστα «Χρήστες» με όνομα χρήστη και κλειδί, τα δύο
- * στοιχεία που ζητά η διεπαφή σε κάθε αίτημα.
+ * Η σελίδα «Εγγραφή στο myDATA REST API» της εφαρμογής «myDATA – Ηλεκτρονικά
+ * Βιβλία» της ΑΑΔΕ: «Νέα εγγραφή χρήστη» και λίστα «Χρήστες» με όνομα χρήστη και
+ * κλειδί, τα δύο στοιχεία που ζητά η διεπαφή σε κάθε αίτημα. Ο ΜΟΝΟΣ σύνδεσμος
+ * προς την ΑΑΔΕ στη σύνδεση myDATA (14/12/2026)· η αρχική της εφαρμογής
+ * (…/bookkeeper-web, πρώην MYDATA_REGISTER) δεν χρησιμοποιείται πια.
  * ΠΗΓΕΣ: ο ιδιοκτήτης (14/12/2026), από τη δική του είσοδο· ΑΑΔΕ, «myDATA REST
  * API, Τεκμηρίωση για χρήστες ERP» v2.0.2, ενότητα εγγραφής χρήστη
- * (https://www.aade.gr/sites/default/files/2026-09/myDATA%20API%20Documentation%20v2.0.2_official_erp_1.pdf).
+ * (https://www.aade.gr/sites/default/files/2026-09/myDATA%20API%20Documentation%20v2.0.2_official_erp_1.pdf)·
+ * για την εφαρμογή: ΑΑΔΕ, εγχειρίδιο «myDATABASE» (10/2020): «Κάποιος μπορεί να
+ * την προσπελάσει στη διεύθυνση https://www1.aade.gr/saadeapps2/bookkeeper-web»
+ * (https://aade.gr/sites/default/files/2020-10/manual_MYDATABASE.pdf).
  * Η διαδρομή μετά το «#!» ΔΕΝ επαληθεύτηκε από εδώ: το aade.gr απαντά 403 στο
  * περιβάλλον μας και η σελίδα θέλει είσοδο με TAXISnet.
  */

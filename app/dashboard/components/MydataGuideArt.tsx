@@ -13,7 +13,9 @@
 // γράμματα είναι στο `TT.caption` (11 px και πάνω), σε κάθε πλάτος από τα 320.
 // ═══════════════════════════════════════════════════════════════════════════
 import type { CSSProperties, ReactNode } from 'react';
-import { T, TT } from '@/components/Theme';
+// Από το tokens.ts, όχι από το Theme ('use client'): το σχέδιο αποδίδεται και στον
+// διακομιστή (scripts/check-server-imports.mjs).
+import { T, TT } from '@/components/tokens';
 import { AADE_MENU } from '@/lib/mydata/selfText';
 import { ART_USER, ART_KEY } from '@/lib/mydata/guide';
 
@@ -80,9 +82,9 @@ function Users() {
   return (
     <Pane>
       <p style={{ ...STRONG, fontWeight: 400 }}>{AADE_MENU.users}</p>
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr)', borderRadius: T.radius.chip, border: HAIR }}>
-        <span style={{ ...cell, fontWeight: 600, color: 'var(--text-primary)', background: 'var(--bg-elevated)', borderBottom: HAIR }}>{AADE_MENU.key}</span>
-        <span style={{ ...cell, fontWeight: 600, color: 'var(--text-primary)', background: 'var(--bg-elevated)', borderBottom: HAIR, borderLeft: HAIR }}>{AADE_MENU.userName}</span>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', borderRadius: T.radius.chip, border: HAIR }}>
+        <span style={{ ...cell, overflowWrap: 'normal', fontWeight: 600, color: 'var(--text-primary)', background: 'var(--bg-elevated)', borderBottom: HAIR }}>{AADE_MENU.key}</span>
+        <span style={{ ...cell, overflowWrap: 'normal', fontWeight: 600, color: 'var(--text-primary)', background: 'var(--bg-elevated)', borderBottom: HAIR, borderLeft: HAIR }}>{AADE_MENU.userName}</span>
         {/* Η γραμμή του χρήστη, τονισμένη: από εδώ αντιγράφονται τα δύο. */}
         <span style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'subgrid', borderRadius: T.radius.xs, ...RING, outlineOffset: -2 }}>
           <span style={{ ...cell, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', overflowWrap: 'normal' }}>{ART_KEY}</span>

@@ -1,9 +1,10 @@
 'use client';
 // ═══════════════════════════════════════════════════════════════════════════
-// «ΠΩΣ ΒΡΙΣΚΩ ΤΟ ΚΛΕΙΔΙ · 1 ΛΕΠΤΟ»: ΕΝΑ ΒΗΜΑ ΤΗ ΦΟΡΑ, ΜΕ ΟΘΟΝΕΣ ΤΗΣ ΑΑΔΕ
+// «ΠΩΣ ΒΡΙΣΚΩ ΤΟ ΚΛΕΙΔΙ · 1 ΛΕΠΤΟ»: ΕΝΑ ΒΗΜΑ ΤΗ ΦΟΡΑ, ΜΕ ΑΠΕΙΚΟΝΙΣΕΙΣ ΤΗΣ ΑΑΔΕ
 // ─────────────────────────────────────────────────────────────────────────
 // Ιδιοκτήτης 14/12/2026: μία μεγάλη απεικόνιση, τίτλος, μία γραμμή, «1/3», «Πίσω» και
-// «Επόμενο». Το πρώτο βήμα ανοίγει τη σελίδα εγγραφής της ΑΑΔΕ σε νέα καρτέλα·
+// «Επόμενο». Το πρώτο βήμα δείχνει το «Κλειδί στην ΑΑΔΕ» από πάνω, τον ΜΟΝΟ
+// σύνδεσμο προς την ΑΑΔΕ (ο οδηγός δεν έχει δικό του)·
 // το τελευταίο, με «Συμπλήρωση στοιχείων», κλείνει τον οδηγό και πάει στο
 // «Όνομα χρήστη ΑΑΔΕ» από κάτω. Κλειστός στην αρχή: ο δρόμος του κλειδιού δεν
 // παίρνει πάτημα. Βήματα και εικόνες: lib/mydata/guide.ts.
@@ -22,9 +23,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { T, TT, Btn } from '@/components/Theme';
-import { GUIDE_STEPS, GUIDE_TITLE, GUIDE_NO_BUSINESS, GUIDE_OPEN, GUIDE_FILL, ART_NOTE } from '@/lib/mydata/guide';
+import { GUIDE_STEPS, GUIDE_TITLE, GUIDE_NO_BUSINESS, GUIDE_FILL, ART_NOTE } from '@/lib/mydata/guide';
 import MydataGuideArt, { type ArtId } from './MydataGuideArt';
-import { MYDATA_SUBSCRIPTION_URL } from '@/lib/mydata/selfText';
 
 const CAPTION = { ...TT.caption, margin: 0, color: 'var(--text-secondary)' } as const;
 const N = GUIDE_STEPS.length;
@@ -100,7 +100,8 @@ export default function MydataGuide({ defaultOpen = false }: { defaultOpen?: boo
       {open && (
         <div id={id} style={{ display: 'grid', gap: T.sp.md, minWidth: 0 }}>
           <div ref={panel} role="group" aria-roledescription="οδηγός" aria-label={GUIDE_TITLE} tabIndex={-1} onKeyDown={onKey}
-            style={{ display: 'grid', gap: T.sp.md, minWidth: 0, outline: 'none' }}>
+            // Το ορατό δαχτυλίδι εστίασης έρχεται από το :focus-visible του globals.css.
+            style={{ display: 'grid', gap: T.sp.md, minWidth: 0, borderRadius: T.radius.inner }}>
             {/* Η ΑΠΕΙΚΟΝΙΣΗ: όλες στο ίδιο κελί, οπότε το ύψος είναι της ψηλότερης και δεν αλλάζει. */}
             <figure style={{ margin: 0, display: 'grid', gap: T.sp.sm, minWidth: 0 }}>
               <div style={{ display: 'grid', alignItems: 'center', padding: T.sp.lg, borderRadius: T.radius.inner, background: 'var(--surface-sunken)', border: '1px solid var(--border-subtle)', minWidth: 0 }}>
@@ -118,18 +119,17 @@ export default function MydataGuide({ defaultOpen = false }: { defaultOpen?: boo
                   <div key={s.id} aria-hidden={i !== at} style={{ ...layer(i === at), display: 'grid', gap: T.sp.xs, alignContent: 'start' }}>
                     <p style={{ ...TT.bodySm, margin: 0, fontWeight: 600, color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>{s.title}</p>
                     <p style={CAPTION}>{s.text}</p>
-                    {/* Στο κελί του βήματος, όχι στη σειρά των κουμπιών: το ύψος μένει ίδιο σε κάθε βήμα. */}
-                    {i === 0 && <div style={{ paddingTop: T.sp.xs }}><Btn variant="secondary" href={MYDATA_SUBSCRIPTION_URL} newTab>{GUIDE_OPEN}</Btn></div>}
                   </div>
                 ))}
               </div>
               <p aria-live="polite" aria-atomic="true" style={{ ...TT.caption, margin: 0, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-                <span className="sr-only">Βήμα </span>{at + 1}/{N}
+                <span className="sr-only">Βήμα </span>{at + 1}/{N}<span className="sr-only">: {GUIDE_STEPS[at].title}</span>
               </p>
             </div>
 
             <div className="act-row" style={{ display: 'flex', alignItems: 'center', gap: T.sp.sm, flexWrap: 'wrap' }}>
-              <Btn variant="ghost" onClick={() => go(at - 1)} disabled={at === 0}>Πίσω</Btn>
+              {/* Στο πρώτο βήμα κρυφό, με τη θέση του: τίποτα δεν μετακινείται. */}
+              <span style={{ visibility: at === 0 ? 'hidden' : 'visible' }}><Btn variant="ghost" onClick={() => go(at - 1)} disabled={at === 0}>Πίσω</Btn></span>
               <span style={{ flex: 1 }} />
               <span style={{ display: 'grid', justifyItems: 'end' }}>
                 <span aria-hidden={last} style={layer(!last)}><Btn ref={next} variant="secondary" onClick={() => go(at + 1)} disabled={last}>Επόμενο</Btn></span>

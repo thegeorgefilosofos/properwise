@@ -5,7 +5,7 @@
 // docs/product/mydata.md. Τέσσερα βήματα, λίγα λόγια, ουδέτερη φωνή, πραγματικές
 // εικόνες που υπάρχουν, μικρές, με τις διαστάσεις του αρχείου.
 import { readFileSync, existsSync } from 'node:fs';
-import { GUIDE_STEPS, GUIDE_TITLE, GUIDE_NO_BUSINESS, FIELD_KEY, FIELD_USER, GUIDE_OPEN, GUIDE_FILL, ART_NOTE, ART_USER, ART_KEY } from './guide';
+import { GUIDE_STEPS, GUIDE_TITLE, GUIDE_NO_BUSINESS, FIELD_KEY, FIELD_USER, GUIDE_LINK, GUIDE_FILL, ART_NOTE, ART_USER, ART_KEY } from './guide';
 import { AADE_MENU } from './selfText';
 
 let pass = 0, fail = 0;
@@ -30,7 +30,11 @@ const last = GUIDE_STEPS[GUIDE_STEPS.length - 1].text;
 ok('το τελευταίο βήμα: «Subscription key» στο «Κλειδί ΑΑΔΕ»', last.includes(`«${AADE_MENU.key}» στο «${FIELD_KEY}»`));
 ok('το τελευταίο βήμα: «Όνομα χρήστη» στο «Όνομα χρήστη ΑΑΔΕ»', last.includes(`«${AADE_MENU.userName}» στο «${FIELD_USER}»`));
 ok('κανένα όνομα κεφαλίδας της διεπαφής στο κείμενο', GUIDE_STEPS.every(s => !/aade-user-id|ocp-apim/i.test(s.text + s.title)));
-ok('τα κουμπιά του οδηγού είναι ουσιαστικά', /^Άνοιγμα /.test(GUIDE_OPEN) && /^Συμπλήρωση /.test(GUIDE_FILL));
+ok('τα κουμπιά του οδηγού είναι ουσιαστικά', /^Κλειδί /.test(GUIDE_LINK) && /^Συμπλήρωση /.test(GUIDE_FILL));
+// ΕΝΑΣ ΣΥΝΔΕΣΜΟΣ ΠΡΟΣ ΤΗΝ ΑΑΔΕ: το πρώτο βήμα δείχνει το κουμπί της οθόνης, ο οδηγός δεν έχει δικό του.
+ok('το πρώτο βήμα δείχνει το κουμπί «Κλειδί στην ΑΑΔΕ»', GUIDE_STEPS[0].text.includes(`«${GUIDE_LINK}»`));
+ok('η οθόνη σύνδεσης έχει το κουμπί με την ίδια ετικέτα', readFileSync('app/dashboard/components/MydataConnect.tsx', 'utf8').includes('newTab>{GUIDE_LINK}</Btn>'));
+ok('ο οδηγός δεν έχει δικό του σύνδεσμο προς την ΑΑΔΕ', !/href=/.test(readFileSync('app/dashboard/components/MydataGuide.tsx', 'utf8')));
 ok('το «Κλειδί ΑΑΔΕ» είναι η ετικέτα του πεδίου', connect.includes(`label="${FIELD_KEY}"`));
 ok('το «Όνομα χρήστη ΑΑΔΕ» είναι η ετικέτα του πεδίου', connect.includes(`label="${FIELD_USER}"`));
 
