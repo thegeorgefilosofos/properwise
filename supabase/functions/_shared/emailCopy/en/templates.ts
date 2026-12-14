@@ -5,7 +5,7 @@
 // Ιδια υπογραφή, ίδια γεγονότα· τα όρια ακινήτων από το ίδιο αντίγραφο.
 // ═══════════════════════════════════════════════════════════════════════════
 import {
-  eyebrow, h, p, bullets, button, note, packageOf, PACKAGE_MAX_PROPERTIES,
+  eyebrow, h, p, bullets, button, note, packageOf, PACKAGE_MAX_PROPERTIES, FREE_NOA_QUESTIONS,
   type Ctx, type Plan, type PackageId, type Season,
 } from '../../emailTemplates.ts'
 import { esc } from '../kit.ts'
@@ -62,7 +62,7 @@ export function planDowngradedEmail(c: Ctx & { plan: Plan | PackageId }): Out {
   const body = eyebrow('Plan change') + h(title)
     + hi(c)
     + p('We have recorded the change. Your data stays in your account.')
-    + (pkg ? '' : p('You keep one property with all its tax tools: form E2 for the accountant, ENFIA, tenant and collections. Noa is not included without a subscription.'))
+    + (pkg ? '' : p(`You keep one property with all its tax tools: form E2 for the accountant, ENFIA, tenant and collections. Without a subscription Noa answers ${FREE_NOA_QUESTIONS} questions a month.`))
     + p('If you want to change plan again, the Subscription section is in your Account.')
     + button('Open your Account', `${app(c)}/dashboard?tab=settings`)
     + note('If something didn’t go as you expected, reply to this email and tell us what would help.')

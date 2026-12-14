@@ -70,6 +70,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // Τι περιλαμβάνει κάθε πακέτο: η ερώτηση που κάνει ο επισκέπτης ΠΡΙΝ
     // εγγραφεί, οπότε η απάντηση δεν ζει πίσω από τη σύνδεση.
     { ...at('/paketa'), changeFrequency: 'monthly', priority: 0.8 },
+    // Γιατί όχι απλώς Excel ή το myAADE (14/12/2026): η ερώτηση που κάνει ο
+    // ιδιοκτήτης πριν από τα πακέτα, άρα ανοιχτή όπως αυτά.
+    { ...at('/sygkrisi-excel-myaade'), changeFrequency: 'monthly', priority: 0.7 },
     // Για λογιστές: ο άλλος άνθρωπος του φακέλου. Απαντά σε αναζήτηση που κάνει
     // ο λογιστής, όχι ο ιδιοκτήτης, οπότε ζει ανοιχτή όπως τα πακέτα.
     { ...at('/logistes'), changeFrequency: 'monthly', priority: 0.7 },

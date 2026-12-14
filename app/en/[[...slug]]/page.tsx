@@ -34,9 +34,10 @@ import * as power from '../electricity-tariffs/view';
 import * as deadlines from '../tax-deadlines/view';
 import * as siteMap from '../sitemap/view';
 import * as siteMapEl from '../../xartis/view';
-import { XARTIS_INTERNAL, EREVNA_INTERNAL } from '../../siteCatalogCore';
+import { XARTIS_INTERNAL, EREVNA_INTERNAL, SYGKRISI_INTERNAL } from '../../siteCatalogCore';
 import * as method from '../../methodologia/view';
 import * as erevna from '../../erevna/view';
+import * as sygkrisi from '../../sygkrisi-excel-myaade/view';
 import { hubView } from '../../thema/[thema]/view';
 import { HUBS, hubInternal, METHOD_INTERNAL } from '../../thema/hubs';
 import * as login from '../login/view';
@@ -112,6 +113,8 @@ const PAGES = new Map<string, { view: View; frame?: Frame }>([
   [METHOD_INTERNAL, { view: method }],
   // Η ΕΡΕΥΝΑ ΙΔΙΟΚΤΗΤΩΝ (06/12/2026), με τον ίδιο τρόπο: next.config.ts, `EREVNA_INTERNAL`.
   [EREVNA_INTERNAL, { view: erevna }],
+  // Η ΣΥΓΚΡΙΣΗ ΜΕ ΤΟ EXCEL ΚΑΙ ΤΟ myAADE (14/12/2026), με τον ίδιο τρόπο: `SYGKRISI_INTERNAL`.
+  [SYGKRISI_INTERNAL, { view: sygkrisi }],
   ...HUBS.map(h => [hubInternal(h), { view: hubView(h) }] as const),
   ['/en/login', { view: login, frame: loginFrame }],
   ['/en/signup', { view: signup, frame: signupFrame }],

@@ -33,6 +33,7 @@ import { PAGE_UPDATED, type DatedPage } from './pageUpdated';
 import { GUIDES, LISTED_GUIDES, GUIDES_UPDATED } from './odigos/guides';
 import { TOOLS_UPDATED } from './pageUpdated';
 import { XARTIS_PATH, XARTIS_UPDATED } from './siteCatalog';
+import { SYGKRISI_PATH } from './siteCatalogCore';
 import { SITE } from '@/lib/core/site';
 import { PROTHESMIES_PATH, PROTHESMIES_UPDATED } from '@/lib/seo/prothesmies';
 import { athensToday } from '@/lib/core/time';
@@ -81,7 +82,7 @@ const SOURCED: Partial<Record<DatedPage, { from: string; iso: string | null }>> 
   '/terms': { from: 'POLICY_DATE', iso: POLICY_DATE },
 };
 /** Οι γραμμές με το χέρι: μόνο σελίδες που δεν τυπώνουν ημερομηνία ενημέρωσης. */
-const MANUAL: readonly DatedPage[] = ['/', '/paketa', '/signup', '/logistes'];
+const MANUAL: readonly DatedPage[] = ['/', '/paketa', '/signup', '/logistes', '/sygkrisi-excel-myaade'];
 
 let pass = 0, fail = 0;
 const ok = (n: string, c: boolean) => { if (c) pass++; else { fail++; console.error('✗ ' + n); } };
@@ -115,11 +116,12 @@ function visibleDates(html: string): string[] {
 
 /** Η σελίδα μιας διαδρομής, αποδομένη όπως στον διακομιστή (ή `null` αν θέλει το Next). */
 /** Το αρχείο της σελίδας· οι μήνες των προθεσμιών είναι μία δυναμική διαδρομή. */
-// Οι κόμβοι θέματος και η μεθοδολογία αποδίδονται από τον διανομέα του /en
-// (next.config.ts): `view.tsx`, όπως ο χάρτης.
+// Οι κόμβοι θέματος, η μεθοδολογία και η σύγκριση με το Excel αποδίδονται από τον
+// διανομέα του /en (next.config.ts): `view.tsx`, όπως ο χάρτης.
 const HUB_BY_PATH = new Map(HUBS.map(h => [hubPath(h), h]));
 const pageOf = (path: string): string =>
   path === '/' ? 'app/page.tsx' : path === XARTIS_PATH ? 'app/xartis/view.tsx' : path === METHOD_PATH ? 'app/methodologia/view.tsx'
+    : path === SYGKRISI_PATH ? 'app/sygkrisi-excel-myaade/view.tsx'
     : HUB_BY_PATH.has(path) ? 'app/thema/[thema]/view.tsx'
     : /^\/prothesmies\/\d{4}-\d{2}$/.test(path) ? 'app/prothesmies/[mina]/page.tsx' : `app${path}/page.tsx`;
 

@@ -24,7 +24,8 @@ import {
   buildJournal, journalTotals, trialBalance, journalToCsv, auditJournal,
   type JournalFormat, type IncomeRec, type ExpenseRec, type JournalAudit, type LoanPaymentRec,
 } from '@/lib/accounting/journal';
-import { downloadJournalWorkbook } from './sheets';
+import { downloadJournalWorkbook, downloadAccountantFile } from './sheets';
+import { epsilonFastImport } from '@/lib/accounting/exportFormats';
 import { annuityMonthly } from '@/lib/loans/recommend';
 import { askCta } from '@/lib/assistant/identity';
 import { askAssistant } from './AssistantStrip';
@@ -55,10 +56,13 @@ function loanInterestForPayment(l: LoanRow, isoDate: string, payment: number): n
   return Math.max(0, Math.min(payment, roundHalfUp(balBefore * r, 2)));
 }
 
-type ExportFormat = JournalFormat | 'excel';
+type ExportFormat = JournalFormat | 'excel' | 'epsilon';
 interface Prop { id: string; name: string }
 const FORMATS: { key: ExportFormat; label: string; hint: string; ext: string }[] = [
   { key: 'excel', label: 'Excel', hint: 'Πλήρες βιβλίο', ext: 'xlsx' },
+  // Το φύλλο «Εγγραφές / Άρθρα» του Fast Import, με τα ονόματα πεδίων του
+  // εγχειριδίου της Epsilon (lib/accounting/exportFormats.ts `epsilonFastImport`).
+  { key: 'epsilon', label: 'Epsilon Net', hint: 'Fast Import (Excel)', ext: 'xlsx' },
   // ΓΕΝΙΚΟ CSV ΚΑΙ ΟΧΙ «SoftOne / Epsilon». Το αρχείο είναι ελληνικό ημερολόγιο
   // άρθρων με «;» και κόμμα στα δεκαδικά. Δεν έχει ελεγχθεί σε εισαγωγή κανενός
   // από τα δύο προγράμματα, άρα το όνομά τους δεν μπαίνει στην επιλογή.
@@ -254,6 +258,7 @@ export default function JournalExport({ open, onClose, userId, supabase }: {
     finally { setBusy(false); }
   };
 
+  const isXlsx = FORMATS.find(f => f.key === format)?.ext === 'xlsx';
   const download = async () => {
     setErr(''); if (!selIds.length) { setErr(J ? J.pickOne : 'Διάλεξε τουλάχιστον ένα ακίνητο.'); return; }
     setBusy(true);
@@ -262,6 +267,8 @@ export default function JournalExport({ open, onClose, userId, supabase }: {
       if (!lines.length) { setErr(J ? J.noLines : 'Δεν υπάρχουν εγγραφές εσόδων/εξόδων για την περίοδο.'); setBusy(false); return; }
       if (format === 'excel') {
         downloadJournalWorkbook({ lines, periodLabel, entityName: 'PROPERWISE', year, month });
+      } else if (format === 'epsilon') {
+        await downloadAccountantFile(epsilonFastImport({ year, label: month ? MONTHS_NOM[month - 1] ?? '' : '', lines }));
       } else {
         const csv = journalToCsv(lines, format, `PROPERWISE · Ημερολόγιο ${periodLabel}`);
         downloadCsv(csv, `Ημερολόγιο_${format}_${periodLabel}.csv`);
@@ -283,7 +290,7 @@ export default function JournalExport({ open, onClose, userId, supabase }: {
         <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
         {J ? (busy ? J.checking : preview ? J.recheck : J.check) : busy ? 'Έλεγχος…' : preview ? 'Επανέλεγχος' : 'Έλεγχος ισοζυγίου'}
       </Btn>
-      <Btn variant="primary" onClick={download} disabled={busy || !selIds.length}>{J ? (busy ? J.exporting : format === 'excel' ? J.getExcel : J.getCsv) : busy ? 'Εξαγωγή…' : (format === 'excel' ? 'Λήψη Excel' : 'Λήψη CSV')}</Btn>
+      <Btn variant="primary" onClick={download} disabled={busy || !selIds.length}>{J ? (busy ? J.exporting : isXlsx ? J.getExcel : J.getCsv) : busy ? 'Εξαγωγή…' : (isXlsx ? 'Λήψη Excel' : 'Λήψη CSV')}</Btn>
     </>
   );
 

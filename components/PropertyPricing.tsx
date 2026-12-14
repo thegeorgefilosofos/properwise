@@ -8,7 +8,8 @@
 // ετήσια τιμή δεν χρειάζεται δεύτερη γραμμή κάτω από κάθε ποσό.
 //
 // ΚΑΝΕΝΑ ΠΟΣΟ ΓΡΑΜΜΕΝΟ ΕΔΩ. Ποσά, όρια και πλήθη από το PLANS· η τελική τιμή
-// από την `priceForProperties`, την ίδια με το ταμείο και το τεστ. Οι λέξεις
+// από την `priceForProperties`, την ίδια με το ταμείο και το τεστ, που διαβάζει
+// τον διακόπτη `PER_PROPERTY_BILLING_LIVE` (κλειστός: η βάση ως το όριο). Οι λέξεις
 // χρέωσης («2 μήνες λιγότερο») έρχονται έτοιμες από το billingWords (`annualPill`).
 // Οι ερωτήσεις της Νόας έρχονται από τον διακομιστή (`noaOwner`), ώστε το
 // aiLimits να μη φτάνει στον περιηγητή.
@@ -20,7 +21,7 @@ import { useId, useState } from 'react';
 import { Segmented, Btn } from '@/components/Theme';
 import { T } from '@/components/tokens';
 import { PLANS, RECOMMENDED_PLAN, type BillingCycle, type PlanId } from '@/lib/billing/plans';
-import { priceForProperties } from '@/lib/billing/pricing';
+import { priceForProperties, PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
 import { fmtFor } from '@/lib/core/format';
 import { localHref } from '@/lib/i18n/paths';
 import { withSignupEntry } from '@/lib/analytics/signupEntry';
@@ -36,6 +37,7 @@ const WORDS = {
     perMonth: '/μήνα', perYear: '/χρόνο', from: 'από', noSub: 'Χωρίς συνδρομή',
     properties: (n: number) => (n === 1 ? '1 ακίνητο' : `${n} ακίνητα`),
     upTo: (n: number) => `έως ${n}`,
+    upToProps: (n: number) => `έως ${n} ακίνητα`, noLimit: 'Χωρίς όριο ακινήτων',
     many: (n: number) => `${n}+ ακίνητα`,
     start: 'Ξεκίνα', plan: (name: string) => ` με το πακέτο «${name}»`,
     recommended: 'Προτείνεται',
@@ -51,6 +53,7 @@ const WORDS = {
     perMonth: '/month', perYear: '/year', from: 'from', noSub: 'No subscription',
     properties: (n: number) => (n === 1 ? '1 property' : `${n} properties`),
     upTo: (n: number) => `up to ${n}`,
+    upToProps: (n: number) => `up to ${n} properties`, noLimit: 'No property limit',
     many: (n: number) => `${n}+ properties`,
     start: 'Get started', plan: (name: string) => ` on the “${name}” plan`,
     recommended: 'Recommended',
@@ -72,8 +75,10 @@ export interface PropertyPricingProps {
   locale?: Locale;
   /** «2 μήνες λιγότερο», από το billingWords (`ANNUAL_PILL`). */
   annualPill: string;
-  /** Τι χρεώνεται σήμερα (`BASE_ONLY_CHARGE` του billingWords). */
-  baseOnly: string;
+  /** Η γραμμή κάτω από τον υπολογιστή, από το billingWords: χωρίς ανοιχτό ταμείο
+   *  η ειδοποίηση του τιμοκαταλόγου· με ανοιχτό ταμείο το `BASE_ONLY_CHARGE`, μόνο
+   *  όταν λέγεται τιμή ανά ακίνητο (`PER_PROPERTY_BILLING_LIVE`)· αλλιώς `null`. */
+  chargeNote: string | null;
   /** Η περιγραφή της δωρεάν κάρτας: η δική της ταμπέλα ξαναλέει την τιμή («Χωρίς συνδρομή»). */
   freeDesc: string;
   /** Οι μηνιαίες ερωτήσεις του «Ιδιοκτήτης+» (aiLimits, στον διακομιστή). */
@@ -85,7 +90,7 @@ export interface PropertyPricingProps {
 
 export interface PlanWords { name: string; tagline: string; features: readonly string[] }
 
-export default function PropertyPricing({ locale = 'el', annualPill, baseOnly, noaOwner, copy, freeDesc }: PropertyPricingProps) {
+export default function PropertyPricing({ locale = 'el', annualPill, chargeNote, noaOwner, copy, freeDesc }: PropertyPricingProps) {
   const L = WORDS[locale], F = fmtFor(locale);
   const [cycle, setCycle] = useState<BillingCycle>('annual');
   const [count, setCount] = useState(3);
@@ -99,6 +104,10 @@ export default function PropertyPricing({ locale = 'el', annualPill, baseOnly, n
   const suffix = cycle === 'annual' ? L.perYear : L.perMonth;
   const quiet = (id: PlanId) => {
     const p = PLANS[id];
+    // ΧΩΡΙΣ ΧΡΕΩΣΗ ΑΝΑ ΑΚΙΝΗΤΟ (απόφαση ιδιοκτήτη 14/12/2026): το όριο, όχι η βάση.
+    if (!PER_PROPERTY_BILLING_LIVE && p.propertyCap !== p.includedProperties) {
+      return Number.isFinite(p.propertyCap) ? L.upToProps(p.propertyCap) : L.noLimit;
+    }
     if (!Number.isFinite(p.propertyCap)) return L.many(p.includedProperties);
     if (p.propertyCap === p.includedProperties) return L.properties(p.includedProperties);
     return `${L.properties(p.includedProperties)}, ${L.upTo(p.propertyCap)}`;
@@ -112,7 +121,10 @@ export default function PropertyPricing({ locale = 'el', annualPill, baseOnly, n
   // αν είναι η φθηνότερη επιλογή. Ό,τι ξεπερνά το όριο του πακέτου φεύγει.
   const prices = all.filter(p => p.value !== null && (count > PLANS[p.id].includedProperties || p.id === best));
   const clamp = (n: number) => Math.min(MAX_COUNT, Math.max(1, Math.round(n) || 1));
-  const rule = L.rule(SELLING.map(id => L.rulePart(F.fe(PLANS[id].extraPropertyMonthly), name(id))).join(', '));
+  // Ο κανόνας ανά ακίνητο λέγεται μόνο όταν η χρέωση ανά ακίνητο ανοίξει
+  // (`PER_PROPERTY_BILLING_LIVE`). Το «σήμερα μόνο η βάση» το κρίνει ο διακομιστής
+  // στο `chargeNote`, με τον ίδιο διακόπτη και το `live` του ταμείου.
+  const rule = PER_PROPERTY_BILLING_LIVE && L.rule(SELLING.map(id => L.rulePart(F.fe(PLANS[id].extraPropertyMonthly), name(id))).join(', '));
 
   return (
     <>
@@ -141,7 +153,7 @@ export default function PropertyPricing({ locale = 'el', annualPill, baseOnly, n
               <p className="pp-price">
                 {free
                   ? <span className="pp-amt pp-amt-text">{L.noSub}</span>
-                  : <><span className="pp-from">{L.from}</span>{' '}<span className="pp-amt">{money(cycle === 'annual' ? p.priceAnnual : p.priceMonthly)}</span><span className="pp-unit">{suffix}</span></>}
+                  : <>{PER_PROPERTY_BILLING_LIVE && <><span className="pp-from">{L.from}</span>{' '}</>}<span className="pp-amt">{money(cycle === 'annual' ? p.priceAnnual : p.priceMonthly)}</span><span className="pp-unit">{suffix}</span></>}
               </p>
               <p className="pp-quiet">{quiet(id)}</p>
               <div className="pp-cta">
@@ -168,7 +180,7 @@ export default function PropertyPricing({ locale = 'el', annualPill, baseOnly, n
       {/* ── Υπολογιστής: πλήθος ακινήτων, μία γραμμή ανά πακέτο. ─────────── */}
       <section className="pp-calc" aria-labelledby={`${uid}-calc`}>
         <h2 id={`${uid}-calc`} className="pp-h2">{L.calcTitle}</h2>
-        <p className="pp-rule">{rule}</p>
+        {rule && <p className="pp-rule">{rule}</p>}
         <div className="pp-stepper">
           <Btn variant="secondary" onClick={() => setCount(clamp(count - 1))} disabled={count <= 1} title={L.less}>
             <span aria-hidden="true">−</span><span className="sr-only">{L.less}</span>
@@ -191,7 +203,7 @@ export default function PropertyPricing({ locale = 'el', annualPill, baseOnly, n
             </li>
           ))}
         </ul>
-        <p className="pp-base-only">{baseOnly}</p>
+        {chargeNote && <p className="pp-base-only">{chargeNote}</p>}
       </section>
     </>
   );

@@ -6,7 +6,7 @@
 // και την ίδια σειρά με την ελληνική (lib/i18n/en/plans.test.ts), ώστε η
 // γραμμή «σάρωση» να είναι η ίδια θέση και στις δύο γλώσσες.
 // ═══════════════════════════════════════════════════════════════════════════
-import { PLANS, FREE_SCANS_PER_MONTH, type PlanId } from '@/lib/billing/plans';
+import { PLANS, FREE_SCANS_PER_MONTH, FREE_QUESTIONS_PER_MONTH, type PlanId } from '@/lib/billing/plans';
 import type { Locale } from '@/lib/i18n/locale';
 
 export interface PlanCopy { name: string; tagline: string; features: string[] }
@@ -22,6 +22,7 @@ export const PLAN_COPY_EN: Record<PlanId, PlanCopy> = {
       'ENFIA and legal reductions',
       'Tenants and rent received',
       `Scans: ${FREE_SCANS_PER_MONTH} a month`,
+      `Noa: ${FREE_QUESTIONS_PER_MONTH} questions a month`,
     ],
   },
   solo: {

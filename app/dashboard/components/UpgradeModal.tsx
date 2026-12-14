@@ -99,7 +99,7 @@ export default function UpgradeModal({ currentCount, planId, onClose, onManage }
                   {p.priceMonthly > 0 && <span style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)' }}>τον μήνα</span>}
                 </div>
                 {/* ΚΑΤΩ ΑΠΟ ΤΟ 0,00€ ΤΟ TAGLINE, ΟΧΙ «ΓΙΑ ΠΑΝΤΑ». Από 25.09.2026 ο
-                    «Ιδιοκτήτης» είναι δωρεάν πακέτο για ένα ακίνητο, χωρίς τη Νόα·
+                    «Ιδιοκτήτης» είναι δωρεάν πακέτο για ένα ακίνητο (με λίγες ερωτήσεις στη Νόα από 14.12.2026)·
                     υπόσχεση αιωνιότητας δίπλα σε τιμή δεν γράφεται πουθενά. Η
                     γραμμή παίρνει το tagline του ίδιου του πακέτου. */}
                 <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', minHeight: 16 }}>

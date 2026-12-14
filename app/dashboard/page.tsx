@@ -26,7 +26,7 @@ import {
   AddPropertyWizard,
   DocumentScan,
 } from './components/lazyTabs';
-import { STATUSES, readStatus, statusLabel as statusLabelOf } from '@/lib/property/status';
+import { STATUSES, readStatus, isShortTerm, statusLabel as statusLabelOf } from '@/lib/property/status';
 import { agendaCoveredByStart } from '@/lib/home/start';
 import { tabDecision, canCompare } from '@/lib/property/visibility';
 import AmaStrip from './components/AmaStrip';
@@ -46,6 +46,7 @@ import AppLangOffer from './components/AppLangOffer';
 import { metaLocale } from '@/lib/i18n/locale';
 import { planBriefing } from './components/assistantPersona';
 import UpgradeModal from './components/UpgradeModal';
+import ChannelConnectCard from './components/str/ChannelConnectCard';
 import dynamic from 'next/dynamic';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useTheme } from '@/app/ThemeProvider';
@@ -105,6 +106,9 @@ export default function Dashboard() {
     setNavShowAllPref, showAllTabs, fetchProperties, tryAddProperty, updateStatus, deleteProperty,
     setScanBusy, setScanDirty, closeQuickAdd, requestCloseQuickAdd, signOut, enfiaCarry, dropEnfiaCarry, commitEnfiaCarry,
   } = useDashboard()
+  // Το ακίνητο για το οποίο πατήθηκε «Σύνδεση Airbnb / Booking»: οι Επισκέπτες
+  // ανοίγουν με το παράθυρο της σύνδεσης πάνω του και το καθαρίζουν.
+  const [connectFor, setConnectFor] = useState<string | null>(null)
 
   // Ο χειροποίητος κύκλος είχε ΔΙΚΟ ΤΟΥ inline <style> με @keyframes spin — ακριβές
   // διπλότυπο του globals.css. Δύο ορισμοί της ίδιας κίνησης σημαίνει ότι μια αλλαγή
@@ -314,6 +318,18 @@ export default function Dashboard() {
   // Παράγεται κατά την απόδοση, όχι σε effect: το effect θα έδειχνε για ένα καρέ
   // την παλιά οθόνη.
   const navSafe = navVisible(nav) ? nav : 'overview';
+
+  // ═══ «ΣΥΝΔΕΣΗ AIRBNB / BOOKING» ΣΤΗΝ ΕΠΙΣΚΟΠΗΣΗ ΚΑΙ ΣΤΟ ΗΜΕΡΟΛΟΓΙΟ ═══════════
+  // Η σύνδεση ζει στους Επισκέπτες και ακολουθεί το πακέτο τους, χωρίς αλλαγή
+  // (lib/billing/entitlements.ts, `clients`). Η κάρτα φαίνεται σε όποιον μπορεί
+  // να φτάσει την καρτέλα: με το πακέτο ανοίγει το παράθυρο, χωρίς αυτό το
+  // λουκέτο οδηγεί στην ίδια κλειδωμένη οθόνη της καρτέλας, με το πακέτο που
+  // την ανοίγει. Στον ιδιώτη, που δεν την αγοράζει με κανένα πακέτο, δεν φαίνεται.
+  const channelOpen = isTabAllowed(ent, 'clients');
+  const channelSlot = selected && user && isTabPurchasable(effProfileType, 'clients') && navVisible('clients')
+    ? <ChannelConnectCard key={selected.id} userId={user.id} propertyId={selected.id} locked={!channelOpen}
+        onConnect={() => { setConnectFor(selected.id); setNav('clients'); }} onUpgrade={() => setNav('clients')} />
+    : null;
 
   // ── ΤΟ «ΠΙΣΩ» ΜΟΝΟ ΟΠΟΥ ΔΕΝ ΦΤΑΝΕΙ Η ΠΛΑΪΝΗ ΜΠΑΡΑ (feedback χρήστη #1) ─────
   //
@@ -806,7 +822,7 @@ export default function Dashboard() {
                   πίνακας του δίνει, όποια κι αν είναι η κατάσταση του επιλεγμένου.
                   Κάτω από αυτό: λουκέτο στη σύγκριση, με το πακέτο που την ανοίγει. */}
               {navSafe==='portfolio' && (hasFeature(ent,'portfolio')
-                ? <PortfolioTab properties={properties} userId={user.id} onSelectProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setSelected(p); setNav('overview'); } }}/>
+                ? <PortfolioTab properties={properties} userId={user.id} onSelectProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setSelected(p); setNav('overview'); } }} onChangeStatus={(id, k)=>updateStatus(k, id)}/>
                 : isTabAllowed(ent,'comparison')
                   ? <div>
                       <SecHdr label={E ? E.compare.title : 'Σύγκριση ακινήτων'}/>
@@ -847,9 +863,9 @@ export default function Dashboard() {
                   onNavigate={(t)=> t==='scan' ? openScan() : t==='add' ? tryAddProperty() : t==='edit-basics' ? (setEditFocus('basics'), setEditProperty(selected)) : setNav(t)}
                   onPreview={()=>setShowPreview(true)} />} agendaExclude={agendaCoveredByStart(startState)} properties={properties} userId={user.id} onNavigate={(t)=> t==='scan' ? openScan() : t==='edit' ? setEditProperty(selected) : t==='edit-rent' ? (setEditFocus('rent'), setEditProperty(selected)) : t==='edit-enfia' ? (setEditFocus('enfia'), setEditProperty(selected)) : t==='mydata' ? openMydata() : setNav(t)} tabVisible={navVisible} profileType={effProfileType} legalForm={taxForm}
                 onOpenProperty={(id,t)=>{ const p=properties.find(x=>x.id===id); if(p){ setSelected(p); setNav(t); } }}
-                onEditProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setEditFocus('owner_afm'); setEditProperty(p); } }}/>}
+                onEditProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setEditFocus('owner_afm'); setEditProperty(p); } }} channelSlot={channelSlot}/>}
               {nav==='finances'  && <TabFinances key={selected.id} propertyId={selected.id} userId={user.id} propertyName={selected.name} properties={financeProperties} profileType={effProfileType} legalForm={taxForm} onScan={openScan} onNewExpense={()=>setManualExpense(n=>n+1)} openAddNonce={manualExpense} handledAddNonce={handledExpense} onAddHandled={setHandledExpense} mydataNonce={mydataNonce} handledMydataNonce={handledMydata} onMydataHandled={setHandledMydata} />}
-              {nav==='calendar'  && <Fragment key={calFocus ? `${calFocus.date}:${calFocus.n}` : 'cal'}><TabCalendar key={selected.id} focusDate={calFocus?.date} propertyId={selected.id} userId={user.id} openTasks={checklistAlerts} onOpenTasks={()=>setNav('checklist')}/></Fragment>}
+              {nav==='calendar'  && <Fragment key={calFocus ? `${calFocus.date}:${calFocus.n}` : 'cal'}><TabCalendar key={selected.id} focusDate={calFocus?.date} propertyId={selected.id} userId={user.id} openTasks={checklistAlerts} onOpenTasks={()=>setNav('checklist')} channelSlot={isShortTerm(selected) ? channelSlot : null}/></Fragment>}
               {/* ═══ Η ΒΡΑΧΥΧΡΟΝΙΑ ΣΤΕΚΕΤΑΙ ΜΟΝΗ ΤΗΣ ═══════════════════════════
                   Ζούσε μέσα στην καρτέλα «Πελάτης», που απαιτεί πακέτο
                   Επαγγελματία. Ο ιδιώτης με ακίνητο σε Airbnb δεν έφτανε ΠΟΤΕ
@@ -920,7 +936,7 @@ export default function Dashboard() {
                 <>
                   <AmaStrip userId={user.id} propertyId={selected.id}/>
                   {isTabAllowed(ent,'clients')
-                    ? <TabClients userId={user.id} onSelectProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setSelected(p); setNav('overview'); } }}/>
+                    ? <TabClients userId={user.id} connectPropertyId={connectFor} onConnectConsumed={()=>setConnectFor(null)} onSelectProperty={(id)=>{ const p=properties.find(x=>x.id===id); if(p){ setSelected(p); setNav('overview'); } }}/>
                     : <FeatureLock title={E ? E.clientsLock.title(tabName('clients')) : `${navLabel('clients')} και υποψήφιοι`} benefit={E ? E.clientsLock.benefit(PLANS.agency.name) : `Επισκέπτες, ιστορικό διαμονών και υποψήφιοι σε ένα σημείο. Ξεκλειδώνει με το πακέτο ${PLANS.agency.name}.`} requiredPlan="agency" currentPlanName={PLANS[effPlan].name} onManage={()=>setNav('settings')} />}
                   {/* Η δυναμική τιμή ανά νύχτα αφορά ΜΟΝΟ βραχυχρόνια — δηλαδή
                       ακριβώς τους επισκέπτες αυτής της καρτέλας. Ως χωριστή
@@ -1025,8 +1041,8 @@ export default function Dashboard() {
           // έχει κρίνει ότι δεν τον αφορά.
           onNavigate={(tab)=>{ if (navVisible(tab)) setNav(tab); }}
           canNavigate={navVisible}
-          // Ο δωρεάν «Ιδιοκτήτης» δεν έχει τη Νόα· η δοκιμή την έχει (ανεβάζει
-          // το επίπεδο στο «Ιδιοκτήτης+»), γι' αυτό κρίνει το ενεργό πακέτο.
+          // Κρίνει το ενεργό πακέτο. Από 14.12.2026 και ο δωρεάν «Ιδιοκτήτης»
+          // έχει τη Νόα (FREE_QUESTIONS_PER_MONTH)· το κλείδωμα μένει για πακέτο με μηδέν.
           assistantLocked={!hasAssistant(effPlan)}
           planBrief={planBriefing(effPlan, plan, trial.active ? trial.daysLeft : undefined, activeComp(ent)?.plan ?? null)}
           onScan={openScan}

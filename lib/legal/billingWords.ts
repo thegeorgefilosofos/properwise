@@ -59,7 +59,7 @@ import { morSellerDisclosed } from '@/lib/legal/merchant';
 // κλειδί με ανώνυμο φορέα έδινε τη «ζωντανή» εκδοχή των λόγων: lib/legal/checkout.ts.
 import { checkoutState } from '@/lib/legal/checkout';
 import { IDENTITY, sellerIdentityGaps, sellerFieldLabel, type LegalIdentity } from '@/lib/legal/identity';
-import { TRIAL_DAYS, SURVEY_TRIAL_DAYS, PLANS, FREE_SCANS_PER_MONTH } from '@/lib/billing/plans';
+import { TRIAL_DAYS, SURVEY_TRIAL_DAYS, PLANS, FREE_SCANS_PER_MONTH, FREE_QUESTIONS_PER_MONTH } from '@/lib/billing/plans';
 import { SURVEY_CODE_DAYS } from '@/lib/erevna/code';
 // Οι σαρώσεις του δωρεάν από το plans.ts (ίδιος αριθμός με το SCAN_LIMITS.free):
 // το billingWords το φορτώνει κάθε δημόσια σελίδα και το aiLimits δεν χρειάζεται εκεί.
@@ -78,8 +78,11 @@ const planEn = (id: keyof typeof PLANS): string => PLAN_COPY_EN[id].name;
 // κρατιόταν τριάντα ημέρες και διαγραφόταν. Με τον «Ιδιοκτήτη» δωρεάν, όποιος
 // δεν πληρώνει δεν «λήγει»: συνεχίζει στο δωρεάν πακέτο. Το χρονόμετρο της
 // διαγραφής αφαιρέθηκε από τη βάση (20260925190000) και οι προτάσεις από εδώ.
+// ΑΠΟ 14.12.2026 ΜΕ ΤΗ ΝΟΑ (απόφαση ιδιοκτήτη): FREE_QUESTIONS_PER_MONTH ερωτήσεις
+// τον μήνα στο δωρεάν πακέτο. Ως τότε όλες οι προτάσεις εδώ έλεγαν «χωρίς τη Νόα».
+const FREE_NOA = `${FREE_QUESTIONS_PER_MONTH} ερωτήσεις τον μήνα στη ${ASSISTANT_NAME}`;
 const FREE_AFTER_TRIAL =
-  `Με τη λήξη της δοκιμής, χωρίς συνδρομή, ο λογαριασμός συνεχίζει στο δωρεάν πακέτο «${PLANS.free.name}»: ένα ακίνητο, τα φορολογικά εργαλεία, ${FREE_SCANS_PER_MONTH} σαρώσεις τον μήνα, χωρίς τη Νόα. Τα δεδομένα μένουν· ακίνητα πέρα από το πρώτο δεν διαγράφονται, αλλά νέα δεν προστίθενται και τα εργαλεία των μεγαλύτερων πακέτων κλειδώνουν ώσπου να επιλεγεί συνδρομή.`;
+  `Με τη λήξη της δοκιμής, χωρίς συνδρομή, ο λογαριασμός συνεχίζει στο δωρεάν πακέτο «${PLANS.free.name}»: ένα ακίνητο, τα φορολογικά εργαλεία, ${FREE_SCANS_PER_MONTH} σαρώσεις και ${FREE_NOA}. Τα δεδομένα μένουν· ακίνητα πέρα από το πρώτο δεν διαγράφονται, αλλά νέα δεν προστίθενται και τα εργαλεία των μεγαλύτερων πακέτων κλειδώνουν ώσπου να επιλεγεί συνδρομή.`;
 const KEPT_UNTIL_YOU_DELETE =
   'Τα δεδομένα μένουν στον κάτοχο όσο υπάρχει ο λογαριασμός· και υπάρχει και χωρίς συνδρομή, στο δωρεάν πακέτο. Η εξαγωγή γίνεται οποιαδήποτε στιγμή και η διαγραφή με ένα κουμπί, χωρίς αίτημα σε κανέναν. Με τη διαγραφή σβήνονται όλα, εκτός από όσα ο νόμος επιβάλλει να τηρηθούν.';
 
@@ -438,7 +441,7 @@ const liveWords = (mor: string): Omit<BillingWords, 'live' | 'saleClosedReason' 
   afterTrial:
     `Η δοκιμή γίνεται χωρίς κάρτα και χωρίς χρέωση. Το δωρεάν πακέτο «${PLANS.free.name}» δεν ζητά ποτέ μέσο πληρωμής. Συνδρομή αγοράζεις όποτε θέλεις: δηλώνεις μέσο πληρωμής στο ταμείο της ${mor} και η πρώτη χρέωση γίνεται τη στιγμή της αγοράς, στο πακέτο και στον κύκλο που διάλεξες. Επαναλαμβάνεται σε κάθε ανανέωση ώσπου να ακυρώσεις. ${FREE_AFTER_TRIAL}`,
   afterTrialShort:
-    `Η δοκιμή των ${TRIAL_DAYS} ημερών δεν ζητά κάρτα. Κάρτα ζητείται μόνο στην αγορά συνδρομής και η χρέωση γίνεται τη στιγμή της αγοράς. Χωρίς συνδρομή ο λογαριασμός συνεχίζει στο πακέτο «${PLANS.free.name}», με ένα ακίνητο και χωρίς τη Νόα.`,
+    `Η δοκιμή των ${TRIAL_DAYS} ημερών δεν ζητά κάρτα. Κάρτα ζητείται μόνο στην αγορά συνδρομής και η χρέωση γίνεται τη στιγμή της αγοράς. Χωρίς συνδρομή ο λογαριασμός συνεχίζει στο πακέτο «${PLANS.free.name}», με ένα ακίνητο και ${FREE_NOA}.`,
   cardData:
     `Τα στοιχεία της κάρτας τα χειρίζεται αποκλειστικά η ${mor} και δεν περνούν ποτέ από τους δικούς μας διακομιστές: η πληρωμή γίνεται στο δικό της περιβάλλον και εμείς λαμβάνουμε μόνο την επιβεβαίωση.`,
   compMonths:
@@ -530,7 +533,7 @@ const NOT_LIVE: Omit<BillingWords, 'live' | 'saleClosedReason' | 'seller'> = {
   afterTrial:
     `Δεν ζητείται μέσο πληρωμής κατά την εγγραφή και καμία χρέωση δεν πραγματοποιείται, ούτε κατά τη δοκιμή ούτε μετά: η χρέωση συνδρομών δεν έχει ενεργοποιηθεί. ${FREE_AFTER_TRIAL}`,
   afterTrialShort:
-    `Δεν ζητείται κάρτα και δεν γίνεται καμία χρέωση, ούτε στη δοκιμή των ${TRIAL_DAYS} ημερών ούτε μετά: η χρέωση συνδρομών δεν έχει ενεργοποιηθεί. Μετά τη δοκιμή ο λογαριασμός συνεχίζει στο πακέτο «${PLANS.free.name}», με ένα ακίνητο και χωρίς τη Νόα.`,
+    `Δεν ζητείται κάρτα και δεν γίνεται καμία χρέωση, ούτε στη δοκιμή των ${TRIAL_DAYS} ημερών ούτε μετά: η χρέωση συνδρομών δεν έχει ενεργοποιηθεί. Μετά τη δοκιμή ο λογαριασμός συνεχίζει στο πακέτο «${PLANS.free.name}», με ένα ακίνητο και ${FREE_NOA}.`,
   cardData:
     'Η χρέωση με κάρτα δεν έχει ενεργοποιηθεί, οπότε σήμερα δεν υπάρχει καμία επεξεργασία στοιχείων κάρτας. Όταν ενεργοποιηθεί, τα στοιχεία της κάρτας θα τα χειρίζεται αποκλειστικά ο πάροχος πληρωμών και δεν θα περνούν ποτέ από τους δικούς μας διακομιστές.',
   compMonths:
@@ -645,7 +648,7 @@ const PLAN_EN_FREE = 'Owner';
 const NOA_EN = 'Noa';
 
 const AFTER_TRIAL_EN =
-  `When the trial ends, if you have no subscription, your account continues on the no-subscription “${PLAN_EN_FREE}” plan: one property, the tax tools and ${FREE_SCANS_PER_MONTH} scans a month, without ${NOA_EN}. Your data stays. Properties beyond the first are not deleted, but you cannot add new ones or use the tools of the larger plans until you choose a subscription.`;
+  `When the trial ends, if you have no subscription, your account continues on the no-subscription “${PLAN_EN_FREE}” plan: one property, the tax tools, ${FREE_SCANS_PER_MONTH} scans and ${FREE_QUESTIONS_PER_MONTH} questions to ${NOA_EN} a month. Your data stays. Properties beyond the first are not deleted, but you cannot add new ones or use the tools of the larger plans until you choose a subscription.`;
 const KEPT_UNTIL_YOU_DELETE_EN =
   'It stays yours for as long as your account exists, and your account exists without a subscription too, on the no-subscription plan. You can export it whenever you like and delete the account with one button, without asking anyone. Deleting it erases everything, except what the law requires us to keep.';
 
@@ -673,7 +676,7 @@ const liveWordsEn = (mor: string): Omit<BillingWords, 'live' | 'saleClosedReason
   afterTrial:
     `The trial requires no card and involves no charge. The no-subscription “${PLAN_EN_FREE}” plan never asks for a payment method. You can buy a subscription whenever you like: you enter a payment method at the ${mor} checkout and the first charge is made at the moment of purchase, for the plan and billing cycle you chose. It repeats at every renewal until you cancel. ${AFTER_TRIAL_EN}`,
   afterTrialShort:
-    `The ${TRIAL_DAYS}-day trial does not ask for a card. A card is requested only when you buy a subscription, and the charge is made at the moment of purchase. Without a subscription you continue on the “${PLAN_EN_FREE}” plan, with one property and without ${NOA_EN}.`,
+    `The ${TRIAL_DAYS}-day trial does not ask for a card. A card is requested only when you buy a subscription, and the charge is made at the moment of purchase. Without a subscription you continue on the “${PLAN_EN_FREE}” plan, with one property and ${FREE_QUESTIONS_PER_MONTH} questions to ${NOA_EN} a month.`,
   cardData:
     `Card details are handled exclusively by ${mor} and never pass through our servers: payment takes place in its own environment and we receive only the confirmation.`,
   compMonths:
@@ -722,7 +725,7 @@ const NOT_LIVE_EN: Omit<BillingWords, 'live' | 'saleClosedReason' | 'seller'> = 
   afterTrial:
     `No payment method is requested at sign-up and no charge is made, either during the trial or after it: subscription billing has not been switched on. ${AFTER_TRIAL_EN}`,
   afterTrialShort:
-    `No card is requested and no charge is made, either during the ${TRIAL_DAYS}-day trial or after it: subscription billing has not been switched on. After the trial you continue on the “${PLAN_EN_FREE}” plan, with no subscription, one property and without ${NOA_EN}.`,
+    `No card is requested and no charge is made, either during the ${TRIAL_DAYS}-day trial or after it: subscription billing has not been switched on. After the trial you continue on the “${PLAN_EN_FREE}” plan, with no subscription, one property and ${FREE_QUESTIONS_PER_MONTH} questions to ${NOA_EN} a month.`,
   cardData:
     'Card billing has not been switched on, so no card data is processed today. Once it is, card details will be handled exclusively by the payment provider and will never pass through our servers.',
   compMonths:
@@ -945,7 +948,7 @@ export const BILLING_SCREENS_EN = {
  * περνά ως όρισμα από τα πακέτα της σελίδας (PLANS).
  */
 export const pricingFromLine = (fromMonthly: number): string =>
-  `Για περισσότερα ακίνητα ή για τη ${ASSISTANT_NAME}, από ${fe(fromMonthly)} τον μήνα.`;
+  `Για περισσότερα ακίνητα ή περισσότερες ερωτήσεις στη ${ASSISTANT_NAME}, από ${fe(fromMonthly)} τον μήνα.`;
 /**
  * Η ΤΙΜΗ ΤΟΥ ΔΩΡΕΑΝ ΠΑΚΕΤΟΥ ΣΤΟΝ ΤΙΜΟΚΑΤΑΛΟΓΟ ΤΗΣ ΑΡΧΙΚΗΣ (10/12/2026). «Δωρεάν»
  * στη θέση του ποσού και «Χωρίς συνδρομή» από κάτω, ΜΟΝΟ όσο το πακέτο κοστίζει
@@ -957,7 +960,7 @@ export const freePlanPrice = (locale: 'el' | 'en'): { price: string; line: strin
     : locale === 'en' ? { price: 'Free', line: 'No subscription' } : { price: 'Δωρεάν', line: 'Χωρίς συνδρομή' };
 /** Η ίδια γραμμή για την αγγλική αρχική (/en), με το ίδιο όρισμα. */
 export const pricingFromLineEn = (fromMonthly: number): string =>
-  `For more properties or for ${NOA_EN}, from ${fe(fromMonthly)} a month.`;
+  `For more properties or more questions to ${NOA_EN}, from ${fe(fromMonthly)} a month.`;
 
 /**
  * ΤΙΜΗ ΕΚΚΙΝΗΣΗΣ ΜΕ «ΑΠΟ» (απόφαση ιδιοκτήτη A4). Το ποσό περνά ως όρισμα από το

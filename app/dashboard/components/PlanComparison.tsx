@@ -14,7 +14,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { useState } from 'react';
-import { PLANS, PLAN_ORDER, annualPerMonth, type PlanId } from '@/lib/billing/plans';
+import { PLANS, PLAN_ORDER, FREE_QUESTIONS_PER_MONTH, annualPerMonth, type PlanId } from '@/lib/billing/plans';
+import { PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
 import { ASSISTANT_ACC } from '@/lib/assistant/identity';
 import { T, TT, Card, SecHdr, Btn, Segmented, Chip, feAuto, fixedCols } from '@/components/Theme';
 
@@ -66,8 +67,9 @@ export default function PlanComparison({ profileType, currentPlan, paidPlan = 'f
   // Το «Σε δοκιμή» στα αγγλικά από το billingWords (φάση 14).
   const bw = useBillingWords();
   const trialWord = bw?.screens?.comparison.inTrial ?? null;
-  // Τι χρεώνεται σήμερα, από τον διακομιστή (billingWords). Χωρίς απάντηση, σιωπή.
-  const baseOnly = bw?.baseOnly ?? null;
+  // Τι χρεώνεται σήμερα, από τον διακομιστή (billingWords, ανάλογα με το `live`).
+  // Χωρίς απάντηση, σιωπή.
+  const chargeNote = bw?.chargeNote ?? null;
   const TW = BL ? trialWord : null;
   const [cycle, setCycle] = useState<'monthly' | 'annual'>('annual');
 
@@ -103,10 +105,11 @@ export default function PlanComparison({ profileType, currentPlan, paidPlan = 'f
           {/* Η αρχική σελίδα γράφει «ο βοηθός», γιατί ο επισκέπτης δεν ξέρει
               ακόμη το όνομα. Μέσα στην εφαρμογή το ξέρει και ο βοηθός έχει
               όνομα αντί για γένος (lib/assistant/identity.ts). */}
-          {/* ΑΠΟ 25.09.2026: ο δωρεάν «Ιδιοκτήτης» δεν έχει τη Νόα· τα πακέτα
-              της σύγκρισης την έχουν όλα, με διαφορετικό πλήθος ερωτήσεων. */}
+          {/* ΑΠΟ 14.12.2026 (απόφαση ιδιοκτήτη) και ο δωρεάν «Ιδιοκτήτης» έχει τη
+              Νόα, με λίγες ερωτήσεις τον μήνα· ως τότε ήταν χωρίς αυτήν. Τα
+              πακέτα της σύγκρισης την έχουν όλα, με περισσότερες. */}
           <span style={{ ...TT.bodySm, color: 'var(--text-primary)', fontWeight: 700 }}>{BL ? BL.allPlansHereInclude : 'Όλα τα πακέτα εδώ περιλαμβάνουν '}{BL ? BL.noa : ASSISTANT_ACC}</span>
-          <span style={{ ...TT.bodySm, color: 'var(--text-tertiary)' }}>{BL ? BL.the : 'Το πακέτο «'}{BL ? BL.planName('free') : PLANS.free.name}{BL ? BL.planHasTheTax : '» έχει τα φορολογικά χωρίς αυτήν.'}</span>
+          <span style={{ ...TT.bodySm, color: 'var(--text-tertiary)' }}>{BL ? BL.the : 'Το πακέτο «'}{BL ? BL.planName('free') : PLANS.free.name}{BL ? BL.planHasTheTax(FREE_QUESTIONS_PER_MONTH) : `» έχει τα φορολογικά και ${FREE_QUESTIONS_PER_MONTH} ερωτήσεις τον μήνα.`}</span>
         </div>
 
         {/* ΠΕΝΤΕ ΓΝΩΣΤΕΣ ΣΤΗΛΕΣ, ΟΧΙ «ΟΣΕΣ ΧΩΡΑΝΕ». Με ελάχιστο 220 το auto-fit
@@ -237,11 +240,17 @@ export default function PlanComparison({ profileType, currentPlan, paidPlan = 'f
                     διαιρούνται μεταξύ τους, στην ίδια κάρτα. */}
                 {/* ΤΙΜΗ ΑΝΑ ΑΚΙΝΗΤΟ (A4): όσα ακίνητα περιλαμβάνει η βάση και τι κοστίζει
                     κάθε επιπλέον. Τα ποσά από τα PLANS, ποτέ γραμμένα με το χέρι. */}
+                {/* ΧΩΡΙΣ ΧΡΕΩΣΗ ΑΝΑ ΑΚΙΝΗΤΟ ΔΕΝ ΛΕΓΕΤΑΙ ΠΟΣΟ ΑΝΑ ΑΚΙΝΗΤΟ (απόφαση ιδιοκτήτη
+                    14/12/2026, `PER_PROPERTY_BILLING_LIVE`): το όριο του πακέτου. */}
                 <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5, marginTop: 8 }}>
-                  {BL ? BL.includesProperties(p.includedProperties) : (p.includedProperties === 1 ? 'Περιλαμβάνει το πρώτο ακίνητο' : `Περιλαμβάνει ${p.includedProperties}\u00A0ακίνητα`)}{' · '}
-                  {`+${feAuto(p.extraPropertyMonthly)}`}{BL ? BL.perExtraProperty : ' ανά επιπλέον ακίνητο'}
+                  {PER_PROPERTY_BILLING_LIVE ? (<>
+                    {BL ? BL.includesProperties(p.includedProperties) : (p.includedProperties === 1 ? 'Περιλαμβάνει το πρώτο ακίνητο' : `Περιλαμβάνει ${p.includedProperties}\u00A0ακίνητα`)}{' · '}
+                    {`+${feAuto(p.extraPropertyMonthly)}`}{BL ? BL.perExtraProperty : ' ανά επιπλέον ακίνητο'}
+                  </>) : Number.isFinite(p.propertyCap)
+                    ? (BL ? BL.upToProperties(p.propertyCap) : `Έως ${p.propertyCap}\u00A0ακίνητα`)
+                    : (BL ? BL.noPropertyLimit : 'Χωρίς όριο ακινήτων')}
                 </div>
-                {baseOnly && <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5, marginTop: 4 }}>{baseOnly}</div>}
+                {chargeNote && <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.5, marginTop: 4 }}>{chargeNote}</div>}
 
 
                 {/* CTA, καρφωμένο στη βάση ώστε οι στήλες να ισοϋψούνται */}
