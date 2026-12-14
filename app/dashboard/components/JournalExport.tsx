@@ -59,7 +59,7 @@ type ExportFormat = JournalFormat | 'excel';
 interface Prop { id: string; name: string }
 const FORMATS: { key: ExportFormat; label: string; hint: string; ext: string }[] = [
   { key: 'excel', label: 'Excel', hint: 'Πλήρες βιβλίο', ext: 'xlsx' },
-  { key: 'generic', label: 'SoftOne / Epsilon', hint: 'Ημερολόγιο άρθρων', ext: 'csv' },
+  { key: 'generic', label: 'Γενικό CSV', hint: 'Για SoftOne, Epsilon κ.ά.', ext: 'csv' },
   { key: 'quickbooks', label: 'QuickBooks', hint: 'Journal Entry', ext: 'csv' },
   { key: 'xero', label: 'Xero', hint: 'Manual Journal', ext: 'csv' },
 ];
