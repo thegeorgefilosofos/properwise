@@ -17,7 +17,7 @@
 // βάση (`private.mydata_self_text_ok`). Το selfText.test.ts το ελέγχει.
 // ═══════════════════════════════════════════════════════════════════════════
 import { MYDATA_PENDING_DAYS, MYDATA_DECIDED_DAYS } from './retention';
-import { MYDATA_REGISTER } from '../tax/aade';
+import { MYDATA_REGISTER, MYDATA_API_SUBSCRIPTION } from '../tax/aade';
 
 // Η 2026-12-07 έλεγε «το κλειδί δεν το φυλάμε» (Ε2). Η 2026-12-07.2 (απόφαση
 // ιδιοκτήτη 7/12/2026, Ε2β): φυλάσσεται κρυπτογραφημένο, η «Αποσύνδεση» το
@@ -54,12 +54,14 @@ export const MYDATA_SELF_HASH = '0900c579a226c47e0f85158977cfa063262ab7ba49169d3
 
 /** Η σελίδα της ΑΑΔΕ όπου γίνεται η «Εγγραφή στο myDATA REST API» (μητρώο: lib/tax/aade.ts). */
 export const MYDATA_REGISTER_URL = MYDATA_REGISTER;
+/** Κατευθείαν η σελίδα εγγραφής στο REST API (lib/tax/aade.ts, με την πηγή). */
+export const MYDATA_SUBSCRIPTION_URL = MYDATA_API_SUBSCRIPTION;
 
 /**
  * ΤΑ ΟΝΟΜΑΤΑ ΤΩΝ ΜΕΝΟΥ ΤΗΣ ΑΑΔΕ, ΜΙΑ ΦΟΡΑ. Ο οδηγός της οθόνης σύνδεσης και ο
  * οδηγός με τις εικόνες (MydataGuide.tsx) τα διαβάζουν από εδώ. Πηγή: Συχνές
  * Ερωτήσεις ΑΑΔΕ, ερ. 3 και 6 (docs/product/mydata.md [2]). Τα κουμπιά
- * «Νέα εγγραφή χρήστη» και «Προσθήκη χρήστη» και η στήλη «Subscription key»
+ * «Νέα εγγραφή χρήστη», «Προσθήκη χρήστη», «Προσθήκη» (επιβεβαίωση) και η στήλη «Subscription key»
  * γράφονται όπως στην ίδια την οθόνη της ΑΑΔΕ (εγγραφή οθόνης 13/12/2026 και
  * τεχνική περιγραφή REST API για ERP, έκδοση 2.0.2).
  */
@@ -69,7 +71,9 @@ export const AADE_MENU = {
   register: 'Εγγραφή στο myDATA REST API',
   newUser: 'Νέα εγγραφή χρήστη',
   addUser: 'Προσθήκη χρήστη',
+  confirm: 'Προσθήκη',
   users: 'Χρήστες',
+  userName: 'Όνομα χρήστη',
   key: 'Subscription key',
 } as const;
 

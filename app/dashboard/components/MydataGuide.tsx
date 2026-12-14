@@ -1,110 +1,142 @@
 'use client';
 // ═══════════════════════════════════════════════════════════════════════════
-// «ΠΩΣ ΒΡΙΣΚΩ ΤΟ ΚΛΕΙΔΙ · 1 ΛΕΠΤΟ»: ΤΕΣΣΕΡΑ ΒΗΜΑΤΑ ΜΕ ΠΡΑΓΜΑΤΙΚΕΣ ΟΘΟΝΕΣ ΤΗΣ ΑΑΔΕ
+// «ΠΩΣ ΒΡΙΣΚΩ ΤΟ ΚΛΕΙΔΙ · 1 ΛΕΠΤΟ»: ΕΝΑ ΒΗΜΑ ΤΗ ΦΟΡΑ, ΜΕ ΟΘΟΝΕΣ ΤΗΣ ΑΑΔΕ
 // ─────────────────────────────────────────────────────────────────────────
-// Ιδιοκτήτης 11/12/2026: «οδηγίες μέσα στο app με πραγματικές εικόνες και πολύ
-// λίγα λόγια». Ανοίγει μέσα στη σύνδεση (MydataConnect.tsx), πάνω από τα πεδία
-// «Όνομα χρήστη ΑΑΔΕ» και «Κλειδί ΑΑΔΕ», όχι σε άλλη σελίδα· κλειστός, δεν
-// προσθέτει πάτημα στον δρόμο του κλειδιού. Βήματα και εικόνες: lib/mydata/guide.ts.
+// Ιδιοκτήτης 14/12/2026: μία μεγάλη απεικόνιση, τίτλος, μία γραμμή, «1/3», «Πίσω» και
+// «Επόμενο». Το πρώτο βήμα ανοίγει τη σελίδα εγγραφής της ΑΑΔΕ σε νέα καρτέλα·
+// το τελευταίο, με «Συμπλήρωση στοιχείων», κλείνει τον οδηγό και πάει στο
+// «Όνομα χρήστη ΑΑΔΕ» από κάτω. Κλειστός στην αρχή: ο δρόμος του κλειδιού δεν
+// παίρνει πάτημα. Βήματα και εικόνες: lib/mydata/guide.ts.
 //
-// ΤΟ ΣΤΙΓΜΙΟΤΥΠΟ ΜΕΝΕΙ ΑΥΤΟ ΠΟΥ ΕΙΝΑΙ. Καθαρό πλαίσιο με λεπτή γραμμή πάνω σε
-// ήσυχη επιφάνεια, χωρίς ψεύτικη συσκευή γύρω του. Το σημείο που πατιέται έχει
-// δαχτυλίδι σκούρο με λευκό περίγραμμα: η οθόνη της ΑΑΔΕ είναι πάντα φωτεινή,
-// οπότε το δαχτυλίδι φαίνεται ίδιο και στα δύο θέματα. Κανένα μπλε: το μπλε
-// ανήκει στο κύριο κουμπί της οθόνης.
+// ΚΑΝΕΝΑ ΑΛΜΑ ΥΨΟΥΣ. Ολες οι απεικονίσεις (MydataGuideArt.tsx), όπως και όλα
+// τα κείμενα, κάθονται στο ίδιο κελί του πλέγματος· φαίνεται μόνο το τρέχον. Ετσι
+// το ύψος είναι του μεγαλύτερου και δεν αλλάζει ανά βήμα.
 //
-// ΦΟΡΤΩΣΗ. Οι εικόνες υπάρχουν μόνο όταν ανοίξει ο οδηγός· AVIF με εφεδρεία WebP,
-// οκνηρή φόρτωση, πλάτος και ύψος δηλωμένα, οπότε τίποτα δεν μετακινείται όταν
-// φτάσουν.
+// ΧΩΡΙΣ ΜΠΛΕ. Κύριο κουμπί της οθόνης είναι η «Σύνδεση»· τα κουμπιά του οδηγού
+// είναι δευτερεύοντα.
 //
-// ΤΑ ΓΡΑΜΜΑΤΑ ΣΤΟ ΦΥΣΙΚΟ ΤΟΥΣ ΜΕΓΕΘΟΣ (αξιολόγηση 14/12/2026). Ολόκληρη οθόνη
-// τηλεφώνου σε πλακίδιο των 235 έβγαζε τα κουμπιά της ΑΑΔΕ στα 4–5 px. Τώρα κάθε
-// εικόνα είναι κομμένη γύρω από την κίνηση και φαίνεται ως το `max` της
-// (lib/mydata/guide.ts). Δύο στήλες το πολύ: σε τέσσερις, το πλακίδιο ξανάπεφτε
-// στα 235. Στο στενό πλάτος το πλαίσιο πιάνει όλη τη στήλη, χωρίς περιθώριο.
+// ΠΛΗΚΤΡΟΛΟΓΙΟ ΚΑΙ ΑΝΑΓΝΩΣΤΗΣ ΟΘΟΝΗΣ. ← και → αλλάζουν βήμα μέσα στον οδηγό· η
+// εστίαση μένει στο κουμπί που πατήθηκε (το «Επόμενο» και η «Συμπλήρωση» είναι το
+// ίδιο κουμπί). Ο αριθμός του βήματος ανακοινώνεται (aria-live). Η εναλλαγή είναι
+// σβήσιμο του `--motion`, που το `prefers-reduced-motion` μηδενίζει.
 // ═══════════════════════════════════════════════════════════════════════════
-import { useId, useState } from 'react';
-import { T, TT, Btn, RuntimeImg } from '@/components/Theme';
-import { GUIDE_STEPS, GUIDE_TITLE, GUIDE_NO_BUSINESS, type GuideShot } from '@/lib/mydata/guide';
-import { MYDATA_REGISTER_URL } from '@/lib/mydata/selfText';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { T, TT, Btn } from '@/components/Theme';
+import { GUIDE_STEPS, GUIDE_TITLE, GUIDE_NO_BUSINESS, GUIDE_OPEN, GUIDE_FILL, ART_NOTE } from '@/lib/mydata/guide';
+import MydataGuideArt, { type ArtId } from './MydataGuideArt';
+import { MYDATA_SUBSCRIPTION_URL } from '@/lib/mydata/selfText';
 
 const CAPTION = { ...TT.caption, margin: 0, color: 'var(--text-secondary)' } as const;
+const N = GUIDE_STEPS.length;
 
-// ΔΥΟ Ή ΜΙΑ ΣΤΗΛΗ, ΠΟΤΕ 3+1. Δύο όταν χωρούν δύο των MIN, αλλιώς μία· ο
-// πολλαπλασιαστής κάνει το «χωρά;» βήμα μέσα στο CSS.
-const MIN = 300;
-const GAP = T.sp.xxl;
-const COLS = `repeat(auto-fill, minmax(max(calc((100% - ${GAP}px) / 2 - 1px), min(100%, calc((${2 * MIN + GAP}px - 100%) * 999))), 1fr))`;
-/** Το γέμισμα της επιφάνειας: 0 όταν η εικόνα πιάνει όλο το πλάτος, αλλιώς σταθερό. */
-const stagePad = (max: number) => `clamp(0px, calc((100% - ${max + 2 * T.sp.xl}px) * 999), ${T.sp.xl}px)`;
-
-function Shot({ shot, alt }: { shot: GuideShot; alt: string }) {
-  return (
-    <div style={{
-      display: 'grid', placeItems: 'center', padding: stagePad(shot.max), minWidth: 0,
-      borderRadius: T.radius.inner, background: 'var(--surface-sunken)',
-    }}>
-      <div style={{
-        position: 'relative', width: '100%', maxWidth: shot.max,
-        borderRadius: T.radius.chip, overflow: 'hidden', background: 'var(--qr-paper)',
-        border: '1px solid var(--border-default)', boxShadow: 'var(--elev-1)',
-      }}>
-        <picture>
-          <source type="image/avif" srcSet={`${shot.src}.avif`} />
-          <RuntimeImg src={`${shot.src}.webp`} alt={alt} width={shot.w} height={shot.h} style={{ display: 'block', width: '100%', height: 'auto' }} />
-        </picture>
-        {shot.ring && (
-          <span aria-hidden="true" style={{
-            position: 'absolute', left: `${shot.ring.x}%`, top: `${shot.ring.y}%`, width: `${shot.ring.w}%`, height: `${shot.ring.h}%`,
-            borderRadius: T.radius.chip, boxShadow: '0 0 0 2px var(--brand-ink), 0 0 0 4px var(--on-media)', pointerEvents: 'none',
-          }} />
-        )}
-      </div>
-    </div>
-  );
-}
+/**
+ * Ολα τα στοιχεία στο ίδιο κελί· φαίνεται μόνο το τρέχον. Το `visibility` γυρίζει
+ * σε ορατό ΑΜΕΣΩΣ (αλλιώς η εστίαση στο κουμπί που εμφανίζεται αποτυγχάνει) και σε
+ * κρυφό μόλις σβήσει η αδιαφάνεια.
+ */
+const layer = (on: boolean) => ({
+  gridArea: '1 / 1', minWidth: 0, opacity: on ? 1 : 0, visibility: on ? 'visible' : 'hidden',
+  transition: on ? `opacity ${T.motion.css}` : `opacity ${T.motion.css}, visibility 0s linear ${T.motion.dur}`,
+} as const);
 
 export default function MydataGuide({ defaultOpen = false }: { defaultOpen?: boolean }) {
   const [open, setOpen] = useState(defaultOpen);
+  const [at, setAt] = useState(0);
   const id = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const next = useRef<HTMLButtonElement>(null);
+  const fillBtn = useRef<HTMLButtonElement>(null);
+  const opened = useRef(false);
+  /** Πού πάει η εστίαση μετά την αλλαγή βήματος, όταν το κουμπί της σβήνει. */
+  const refocus = useRef<'next' | 'fill' | null>(null);
+
+  // Μόλις ανοίξει (όχι στην πρώτη απόδοση), η εστίαση πάει στον οδηγό: τα ← και →
+  // δουλεύουν αμέσως και ο αναγνώστης οθόνης ακούει πού βρίσκεται.
+  useEffect(() => {
+    if (open && opened.current) panel.current?.focus();
+    opened.current = true;
+  }, [open]);
+
+  // Η εστίαση δεν χάνεται ποτέ. Στο πρώτο βήμα το «Πίσω» σβήνει και η εστίαση πάει
+  // στο «Επόμενο». Το «Επόμενο» και η «Συμπλήρωση στοιχείων» κάθονται στο ίδιο κελί
+  // (ίδιο πλάτος σειράς σε κάθε βήμα)· όποιο κρύβεται παραδίδει την εστίαση στο άλλο.
+  useEffect(() => {
+    const want = refocus.current;
+    refocus.current = null;
+    if (want === 'next') next.current?.focus();
+    if (want === 'fill') fillBtn.current?.focus();
+  }, [at]);
+  const go = (to: number) => {
+    const k = Math.max(0, Math.min(N - 1, to));
+    const el = document.activeElement;
+    if (k === N - 1 && el === next.current) refocus.current = 'fill';
+    else if (k < N - 1 && el === fillBtn.current) refocus.current = 'next';
+    else if (k === 0 && el !== panel.current) refocus.current = 'next';
+    setAt(k);
+  };
+  const fill = () => {
+    setOpen(false);
+    setAt(0);
+    const field = root.current?.closest('section')?.querySelector<HTMLInputElement>('input[name="username"]');
+    field?.focus();
+  };
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(at + 1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(at - 1); }
+  };
+
+  const last = at === N - 1;
   return (
-    <div style={{ display: 'grid', gap: T.sp.sm, minWidth: 0 }}>
-      {/* Το βελάκι στην ίδια ευθεία με τους αριθμούς των βημάτων: το οριζόντιο
-          γέμισμα του κουμπιού βγαίνει προς τα αριστερά (ίδιο με το .sp-cta). */}
+    <div ref={root} style={{ display: 'grid', gap: T.sp.sm, minWidth: 0 }}>
+      {/* Το βελάκι στην ίδια ευθεία με το περιεχόμενο: το οριζόντιο γέμισμα του
+          κουμπιού βγαίνει προς τα αριστερά (ίδιο με το .sp-cta). */}
       <div style={{ ['--btn-pad' as string]: `9px ${T.sp.md}px`, marginInlineStart: -T.sp.md, justifySelf: 'start' }}>
         <Btn variant="ghost" expanded={open} controls={id} onClick={() => setOpen(o => !o)}>
-          <span aria-hidden="true" style={{ display: 'inline-block', marginRight: T.sp.sm, transition: 'transform .15s', transform: open ? 'rotate(90deg)' : 'none' }}>›</span>
+          <span aria-hidden="true" style={{ display: 'inline-block', marginRight: T.sp.sm, transition: `transform ${T.motion.css}`, transform: open ? 'rotate(90deg)' : 'none' }}>›</span>
           {GUIDE_TITLE}
         </Btn>
       </div>
       {open && (
         <div id={id} style={{ display: 'grid', gap: T.sp.md, minWidth: 0 }}>
-          <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: GAP, gridTemplateColumns: COLS }}>
-            {GUIDE_STEPS.map((s, i) => (
-              // Υποπλέγμα: οι κεφαλίδες μιας σειράς παίρνουν κοινό ύψος, οπότε οι
-              // εικόνες αρχίζουν στην ίδια γραμμή όσο κι αν διαφέρει το κείμενο.
-              <li key={s.id} style={{ display: 'grid', gridTemplateRows: 'subgrid', gridRow: 'span 2', rowGap: T.sp.md, minWidth: 0 }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: T.sp.md, rowGap: T.sp.xs, alignItems: 'start', minWidth: 0 }}>
-                  <span aria-hidden="true" style={{
-                    width: 24, height: 24, borderRadius: T.radius.pill, display: 'inline-grid', placeItems: 'center',
-                    ...TT.caption, fontWeight: 700, color: 'var(--text-primary)', border: '1px solid var(--border-default)', background: 'var(--bg-surface)',
-                  }}>{i + 1}</span>
-                  <div style={{ display: 'grid', gap: T.sp.xs, minWidth: 0 }}>
-                    <p style={{ ...TT.bodySm, margin: 0, fontWeight: 600, color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>
-                      {s.path.map(p => `«${p}»`).join(' › ')}
-                    </p>
+          <div ref={panel} role="group" aria-roledescription="οδηγός" aria-label={GUIDE_TITLE} tabIndex={-1} onKeyDown={onKey}
+            style={{ display: 'grid', gap: T.sp.md, minWidth: 0, outline: 'none' }}>
+            {/* Η ΑΠΕΙΚΟΝΙΣΗ: όλες στο ίδιο κελί, οπότε το ύψος είναι της ψηλότερης και δεν αλλάζει. */}
+            <figure style={{ margin: 0, display: 'grid', gap: T.sp.sm, minWidth: 0 }}>
+              <div style={{ display: 'grid', alignItems: 'center', padding: T.sp.lg, borderRadius: T.radius.inner, background: 'var(--surface-sunken)', border: '1px solid var(--border-subtle)', minWidth: 0 }}>
+                {GUIDE_STEPS.map((s, i) => (
+                  <div key={s.id} aria-hidden={i !== at} style={layer(i === at)}><MydataGuideArt id={s.id as ArtId} alt={s.alt} /></div>
+                ))}
+              </div>
+              <figcaption style={{ ...TT.caption, margin: 0, color: 'var(--text-tertiary)' }}>{ART_NOTE}</figcaption>
+            </figure>
+
+            {/* ΤΙΤΛΟΣ ΚΑΙ ΜΙΑ ΓΡΑΜΜΗ: όλα στο ίδιο κελί, ώστε το ύψος να μη χοροπηδά. */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', columnGap: T.sp.md, alignItems: 'start', minWidth: 0 }}>
+              <div style={{ display: 'grid', minWidth: 0 }}>
+                {GUIDE_STEPS.map((s, i) => (
+                  <div key={s.id} aria-hidden={i !== at} style={{ ...layer(i === at), display: 'grid', gap: T.sp.xs, alignContent: 'start' }}>
+                    <p style={{ ...TT.bodySm, margin: 0, fontWeight: 600, color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>{s.title}</p>
                     <p style={CAPTION}>{s.text}</p>
-                    {i === 0 && (
-                      <p style={CAPTION}>
-                        <a className="po-link po-tap-inline" data-tone="quiet" href={MYDATA_REGISTER_URL} target="_blank" rel="noopener noreferrer">myDATA στην ΑΑΔΕ</a>
-                      </p>
-                    )}
+                    {/* Στο κελί του βήματος, όχι στη σειρά των κουμπιών: το ύψος μένει ίδιο σε κάθε βήμα. */}
+                    {i === 0 && <div style={{ paddingTop: T.sp.xs }}><Btn variant="secondary" href={MYDATA_SUBSCRIPTION_URL} newTab>{GUIDE_OPEN}</Btn></div>}
                   </div>
-                </div>
-                <Shot shot={s.shot} alt={s.alt} />
-              </li>
-            ))}
-          </ol>
+                ))}
+              </div>
+              <p aria-live="polite" aria-atomic="true" style={{ ...TT.caption, margin: 0, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                <span className="sr-only">Βήμα </span>{at + 1}/{N}
+              </p>
+            </div>
+
+            <div className="act-row" style={{ display: 'flex', alignItems: 'center', gap: T.sp.sm, flexWrap: 'wrap' }}>
+              <Btn variant="ghost" onClick={() => go(at - 1)} disabled={at === 0}>Πίσω</Btn>
+              <span style={{ flex: 1 }} />
+              <span style={{ display: 'grid', justifyItems: 'end' }}>
+                <span aria-hidden={last} style={layer(!last)}><Btn ref={next} variant="secondary" onClick={() => go(at + 1)} disabled={last}>Επόμενο</Btn></span>
+                <span aria-hidden={!last} style={layer(last)}><Btn ref={fillBtn} variant="secondary" onClick={fill} disabled={!last}>{GUIDE_FILL}</Btn></span>
+              </span>
+            </div>
+          </div>
           {/* Στο πλάτος του κειμένου και μακριά από τη δεξιά γωνία: εκεί κάθεται το κουμπί της Νόας. */}
           <p style={{ ...CAPTION, padding: '10px 12px', borderRadius: T.radius.inner, border: '1px solid var(--border-subtle)', width: 'fit-content', maxWidth: 'min(72ch, calc(100% - 48px))' }}>
             {GUIDE_NO_BUSINESS}

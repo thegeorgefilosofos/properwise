@@ -99,6 +99,17 @@ export const MYDATA_INVOICE_NS = 'http://www.aade.gr/myDATA/invoice/v1.0';
  * μενού από το aade.gr, για την περίπτωση που αλλάξει.
  */
 export const MYDATA_REGISTER = 'https://www1.aade.gr/saadeapps2/bookkeeper-web';
+/**
+ * Η σελίδα της ίδιας εφαρμογής όπου γίνεται η «Εγγραφή στο myDATA REST API»:
+ * «Νέα εγγραφή χρήστη» και λίστα «Χρήστες» με όνομα χρήστη και κλειδί, τα δύο
+ * στοιχεία που ζητά η διεπαφή σε κάθε αίτημα.
+ * ΠΗΓΕΣ: ο ιδιοκτήτης (14/12/2026), από τη δική του είσοδο· ΑΑΔΕ, «myDATA REST
+ * API, Τεκμηρίωση για χρήστες ERP» v2.0.2, ενότητα εγγραφής χρήστη
+ * (https://www.aade.gr/sites/default/files/2026-09/myDATA%20API%20Documentation%20v2.0.2_official_erp_1.pdf).
+ * Η διαδρομή μετά το «#!» ΔΕΝ επαληθεύτηκε από εδώ: το aade.gr απαντά 403 στο
+ * περιβάλλον μας και η σελίδα θέλει είσοδο με TAXISnet.
+ */
+export const MYDATA_API_SUBSCRIPTION = 'https://www1.aade.gr/saadeapps2/bookkeeper-web/bookkeeper/#!/apiSubscription?mode=api';
 /** Η βραχυχρόνια μίσθωση έχει σελίδα στο gov.gr, με τις ισχύουσες υποχρεώσεις. */
 export const GOV_SHORT_TERM =
   'https://www.gov.gr/el/services/1001521/brakhukhronia-misthose-akineton';
