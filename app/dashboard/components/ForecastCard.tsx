@@ -213,7 +213,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
             στήλη των 20 εικονοστοιχείων στα 320. */}
         <ColumnChart chart="forecast" label={`${summary}${F ? F.chartTail : ' Ο πίνακας κάτω από το γράφημα έχει όλους τους μήνες.'}`}
           series={[{ name: W.in, tone: 'pos' }, { name: W.out, tone: 'out' }]}
-          columns={months.map((x, i) => ({
+          columns={months.map(x => ({
             key: x.ym, short: mShort(x.month - 1), year: String(x.year),
             name: monthTitle(x), values: [inOf(x), outOf(x)],
           }))}

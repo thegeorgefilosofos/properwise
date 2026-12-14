@@ -39,6 +39,9 @@ export interface ChartColumn {
 }
 
 const LABEL_H = 16;
+/** Συσκευή με πραγματική αιώρηση. Στο τηλέφωνο ο περιηγητής στέλνει «ποντίκι»
+ *  και μετά από πάτημα ή κύλιση· εκεί το πέρασμα δεν ανάβει στήλη. */
+const canHover = () => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 export function ColumnChart({
   series, columns, format, tick, label, height = 160, narrowHeight,
@@ -88,7 +91,9 @@ export function ColumnChart({
   // με άγκυρα τη στήλη που επιλέχθηκε ή που δείχνει ο χρήστης· η δική της
   // ετικέτα δεν κρύβεται ποτέ (`labelledMonths`). Κρίνεται από το πλάτος του
   // ΓΡΑΦΗΜΑΤΟΣ (container query), όχι της οθόνης.
-  const shown = labelledMonths(n, act ?? selected, note?.index);
+  // Η ΑΓΚΥΡΑ ΕΙΝΑΙ Η ΕΠΙΛΟΓΗ, ΟΧΙ ΤΟ ΠΕΡΑΣΜΑ: ένας δείκτης που περνά δεν κρύβει
+  // ποτέ την ετικέτα του μήνα που πατήθηκε. Χωρίς επιλογή, η στήλη που διαβάζεται.
+  const shown = labelledMonths(n, selected ?? act, note?.index);
   // ΤΟ ΕΤΟΣ ΚΑΘΕΤΑΙ ΣΤΗΝ ΠΡΩΤΗ ΕΤΙΚΕΤΑ ΠΟΥ ΦΑΙΝΕΤΑΙ (αξιολόγηση 14/12/2026). Με
   // όλες τις ετικέτες (φαρδύ γράφημα) αυτή είναι η πρώτη στήλη και ο Ιανουάριος·
   // στο στενό, η πρώτη ΟΡΑΤΗ του κάθε έτους («Δεκ. 2026», «Φεβ. 2027»). Αλλιώς
@@ -201,7 +206,7 @@ export function ColumnChart({
               // φαίνονταν δύο μήνες αναμμένοι μαζί. Στο πατήσιμο γράφημα η εστίαση
               // από πάτημα δεν ανάβει τίποτα (μόνο το :focus-visible)· στο απλό, το
               // πάτημα είναι ο μόνος τρόπος να διαβαστεί μια στήλη στο κινητό.
-              onPointerEnter: (e: PointerEvent<HTMLElement>) => { if (e.pointerType === 'mouse') activate(i); },
+              onPointerEnter: (e: PointerEvent<HTMLElement>) => { if (e.pointerType === 'mouse' && canHover()) activate(i); },
               onPointerLeave: (e: PointerEvent<HTMLElement>) => { if (e.pointerType === 'mouse') activate(null); },
               onFocus: (e: FocusEvent<HTMLElement>) => { if (!selectable || e.currentTarget.matches(':focus-visible')) activate(i); },
               onBlur: () => activate(null),
