@@ -64,15 +64,6 @@ const BAR_GAP = 3           // απόσταση μεταξύ σειρών
 const BAR_INSET = 3         // πόσο μαζεύει το κλειστό άκρο, ώστε δύο κρατήσεις να μην ακουμπούν
 const MAX_LANES = 3         // πάνω από τρεις, η ημέρα γράφει «+N κρατήσεις»
 const CELL_PAD = 6          // το padding του κελιού
-// ═══ ΣΤΟ ΣΤΕΝΟ ΚΕΛΙ ΤΑ ΤΣΙΠΑΚΙΑ ΓΙΝΟΝΤΑΙ ΜΙΑ ΓΡΑΜΜΗ (έλεγχος στοίχισης, 11/12/2026) ═══
-// Στα 768 το κελί είναι 103 και τρία τσιπάκια των δύο γραμμών έπιαναν 33 το
-// καθένα, με τις κρυμμένες γραμμές να πέφτουν 11 εικονοστοιχεία πάνω στο
-// επόμενο και λέξεις κομμένες σε συλλαβές («Φόρος ει-σο-»). Ως τα 120 (το ίδιο
-// όριο με το `@container` του globals.css) το τσιπάκι είναι μία γραμμή χωρίς
-// συλλαβισμό, φαίνονται δύο και τα υπόλοιπα γράφονται «+N».
-const CHIP_NARROW = 120
-const CHIPS_NARROW = 2
-const CHIPS_WIDE = 3
 const DAY_HEAD_H = 27       // ύψος της γραμμής με τον αριθμό της ημέρας (24 + 3 κενό)
 // Η ΑΡΓΙΑ ΑΝΗΚΕΙ ΣΤΗΝ ΗΜΕΡΑ, Ο ΔΙΑΔΡΟΜΟΣ ΣΤΗΝ ΕΒΔΟΜΑΔΑ. Με τον διάδρομο από
 // πάνω, το «Κοίμηση της Θεοτόκου» έπεφτε σαράντα εικονοστοιχεία κάτω από το 15
@@ -375,8 +366,6 @@ export function MonthView({ events, currentDate, selectedDate, onDayClick, onDay
             const holLines=colInner>0?Math.ceil(widestHol/colInner):1
             const weekHolH=!weekHasHoliday||holLines>2?0:(holLines>1?HOL_H2:HOL_H)
             const shownLanes=Math.min(lanes,MAX_LANES)
-            const narrowChips=gridW>0&&gridW/7<=CHIP_NARROW
-            const maxChips=narrowChips?CHIPS_NARROW:CHIPS_WIDE
             const railH=shownLanes*(BAR_H+BAR_GAP)
             return (
             <div key={wIdx} role="row" style={{ position:'relative', display:'grid', gridTemplateColumns:'repeat(7, minmax(0, 1fr))' }}>
@@ -454,14 +443,14 @@ export function MonthView({ events, currentDate, selectedDate, onDayClick, onDay
                           onClick={e=>{e.stopPropagation();onDayOpen(dateStr)}}>+{dayEvents.length}</span>
                       )}
                       <div className="cal-ev-list" style={{ display:'flex', flexDirection:'column', gap:2 }}>
-                        {dayEvents.slice(0,maxChips).map(ev=>(
+                        {dayEvents.slice(0,3).map(ev=>(
                           <Tooltip key={ev.id} text={ev.title} content={<EventDetails event={ev}/>}>
-                            <div {...(coarse ? {} : { onPointerDown: !ev._virtual&&drag?drag.onDown(ev.id,ev.title):undefined, role:'button', tabIndex:0, 'aria-label':C ? C.open(ev.title) : `Άνοιγμα: ${ev.title}`, onKeyDown:(e:React.KeyboardEvent)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();onEventClick(ev)}}, onClick:(e:React.MouseEvent)=>{e.stopPropagation();onEventClick(ev)} })} title={ev.title} className="cal-chip" style={{ touchAction:'none', padding:'1px 4px', borderRadius: T.radius.xs, backgroundColor:CATEGORIES[ev.category].bg, color:CATEGORIES[ev.category].color, cursor:coarse?'inherit':ev._virtual?'pointer':'grab', width:'100%', opacity:ev.status==='paid'?0.4:ev._virtual?0.72:1, textDecoration:ev.status==='paid'?'line-through':'none', fontFamily: T.font.sans, letterSpacing:'0.25px', ...(narrowChips ? { display:'block', whiteSpace:'nowrap', textOverflow:'ellipsis', hyphens:'none' } : {}) }}>
-                              {(ev.recurring||ev._virtual)&&<RotateCcw size={9} style={{ marginRight: 4, verticalAlign:'middle', opacity:0.7 }}/>}{ev.event_time?ev.event_time+' ':''}{narrowChips?ev.title:hyphenate(ev.title)}
+                            <div {...(coarse ? {} : { onPointerDown: !ev._virtual&&drag?drag.onDown(ev.id,ev.title):undefined, role:'button', tabIndex:0, 'aria-label':C ? C.open(ev.title) : `Άνοιγμα: ${ev.title}`, onKeyDown:(e:React.KeyboardEvent)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();onEventClick(ev)}}, onClick:(e:React.MouseEvent)=>{e.stopPropagation();onEventClick(ev)} })} title={ev.title} className="cal-chip" style={{ touchAction:'none', padding:'1px 4px', borderRadius: T.radius.xs, backgroundColor:CATEGORIES[ev.category].bg, color:CATEGORIES[ev.category].color, cursor:coarse?'inherit':ev._virtual?'pointer':'grab', width:'100%', opacity:ev.status==='paid'?0.4:ev._virtual?0.72:1, textDecoration:ev.status==='paid'?'line-through':'none', fontFamily: T.font.sans, letterSpacing:'0.25px' }}>
+                              {(ev.recurring||ev._virtual)&&<RotateCcw size={9} style={{ marginRight: 4, verticalAlign:'middle', opacity:0.7 }}/>}{ev.event_time?ev.event_time+' ':''}{hyphenate(ev.title)}
                             </div>
                           </Tooltip>
                         ))}
-                        {dayEvents.length>maxChips&&<span style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', paddingLeft: 4, fontFamily: T.font.sans }}>+{C ? C.more3(dayEvents.length-maxChips) : <>{dayEvents.length-maxChips} ακόμη</>}</span>}
+                        {dayEvents.length>3&&<span style={{ fontSize: 'var(--fs-xs)', color:'var(--text-tertiary)', paddingLeft: 4, fontFamily: T.font.sans }}>+{C ? C.more3(dayEvents.length-3) : <>{dayEvents.length-3} ακόμη</>}</span>}
                       </div>
                       {/* ══ ΤΟ ΠΟΣΟ ΤΗΣ ΗΜΕΡΑΣ ΓΡΑΦΟΤΑΝ ΠΑΝΩ ΣΤΗΝ ΕΠΟΜΕΝΗ ══
                           Μετρημένο σε 360: το κελί δίνει 36,28 εικονοστοιχεία

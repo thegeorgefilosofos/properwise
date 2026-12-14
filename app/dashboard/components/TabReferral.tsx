@@ -238,7 +238,7 @@ function Milestone({ title, icon, count, target, unit, kind, rewardTitle, reward
     const st = claimState ?? 'idle';
     const dleft = daysLeftInMonth();
     return (
-      <div className="ref-lift" style={{ ...card, padding: PAD, position: 'relative', overflow: 'visible', ...(pr.reached ? { borderColor: 'color-mix(in srgb, var(--positive) 38%, var(--border-raised))', background: 'linear-gradient(180deg, color-mix(in srgb, var(--positive) 8%, var(--surface-raised)), var(--surface-raised) 62%)' } : {}) }}>
+      <div className="ref-lift" style={{ ...card, padding: PAD, position: 'relative', overflow: 'visible', ...(pr.reached ? { borderColor: 'color-mix(in srgb, var(--positive) 38%, var(--border-raised))', background: 'color-mix(in srgb, var(--positive) 5%, var(--surface-raised))' } : {}) }}>
         {/* ΣΤΗ ΓΡΑΜΜΗ ΒΑΣΗΣ (έλεγχος στοίχισης X-5, 11/12/2026). Με κέντρο, ο
             τίτλος των 14 και ο αριθμός των 22 απείχαν ως 11,5 εικονοστοιχεία στη
             γραμμή βάσης, όταν ο τίτλος έπιανε δύο σειρές. Το εικονίδιο μένει στο
