@@ -40,6 +40,7 @@
 import { PLAN_ORDER, PLANS, FREE_SCANS_PER_MONTH, FREE_QUESTIONS_PER_MONTH, type PlanId, type BillingCycle } from './plans';
 import { BLENDED_COST_USD } from '../assistant/model';
 import { ASSISTANT_ACC, ASSISTANT_NAME } from '../assistant/identity';
+import { TRIAL_PLAN } from './entitlements';
 
 export interface AiLimits {
   /** Αιτήματα ανά λεπτό — φράγμα κατάχρησης, όχι κόστους. Ίδιο για όλους. */
@@ -349,8 +350,13 @@ export function hasAssistant(plan: PlanId | string | null | undefined): boolean 
 // το όριο του πακέτου του) και κάθε σάρωση μετρά στη δεξαμενή
 // (FREE_POOL_PER_MONTH). Ο δωρεάν «Ιδιοκτήτης» μένει στις πέντε του, εκτός
 // δεξαμενής. Το ίδιο νούμερο ζει στη `ai_plan_limits()` ως `trial_scan`.
+//
+// ΑΠΟ 14/12/2026 ΤΟ ΤΡΙΑΝΤΑ ΕΙΝΑΙ ΤΑΒΑΝΙ, ΟΧΙ ΤΟ ΝΟΥΜΕΡΟ. Η δοκιμή δείχνει όσα
+// έχει το TRIAL_PLAN· δεν υπόσχεται περισσότερες σαρώσεις από τη συνδρομή που
+// δοκιμάζεις. `TRIAL_SCANS_PER_MONTH` = min(TRIAL_SCAN_CAP, SCAN_LIMITS[TRIAL_PLAN]),
+// πιο κάτω, μετά το SCAN_LIMITS.
 // ═══════════════════════════════════════════════════════════════════════════
-export const TRIAL_SCANS_PER_MONTH = 30;
+const TRIAL_SCAN_CAP = 30;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Η ΣΑΡΩΣΗ ΜΕΤΡΑΕΙ ΧΩΡΙΣΤΑ ΑΠΟ ΤΗ ΝΟΑ ΚΑΙ ΕΧΕΙ ΜΗΝΙΑΙΟ ΤΑΒΑΝΙ ΠΑΝΤΟΥ
@@ -371,7 +377,8 @@ export const TRIAL_SCANS_PER_MONTH = 30;
 // Ενας συνδρομητής που σάρωνε ως το ταβάνι στο χειρότερο σχήμα έτρωγε όλη
 // τη συνδρομή του σε κόστος μοντέλου, πριν από ΦΠΑ, προμήθεια και ερωτήσεις.
 // Τώρα ισχύει το 20% και των ερωτήσεων: 100, 100, 800, 2100 → 30, 30, 150,
-// 400 (το 30 είναι το δάπεδο της δοκιμής, TRIAL_SCANS_PER_MONTH).
+// 400 (το 30 ήταν το δάπεδο της δοκιμής). Από το ταβάνι κόστους της ίδιας
+// ημέρας κανένα πακέτο δεν έχει δάπεδο: 20, 20, 150, 400 (πιο κάτω).
 //
 // Το χειρότερο σχήμα (lib/assistant/scanShape.ts): system έως 10.000
 // χαρακτήρες (~5.000 tokens), εικόνα ή PDF (~1.600 tokens), απάντηση έως
@@ -398,13 +405,29 @@ export function monthlyScanBudget(plan: PlanId): number {
   return Math.floor((PLANS[plan].priceMonthly * SCAN_SHARE * USD_PER_EUR) / COST_PER_SCAN_USD);
 }
 
+// ═══ ΧΩΡΙΣ ΔΑΠΕΔΟ: ΤΟ ΤΑΒΑΝΙ ΚΟΣΤΟΥΣ ΚΑΙ Η ΣΕΙΡΑ ΤΩΝ ΠΑΚΕΤΩΝ (14/12/2026) ═══
+// Ανάθεση ιδιοκτήτη, ταβάνι κόστους στον «Ιδιοκτήτης+». Οι σαρώσεις έπαιρναν το
+// μεγαλύτερο από τον κανόνα του 20% και το δάπεδο της δοκιμής (30). Ο
+// «Ιδιοκτήτης+» όμως ξεπερνά ήδη τον κανόνα στις ερωτήσεις
+// (DECIDED_MONTHLY_QUESTIONS) και με 30 σαρώσεις, στο χειρότερο σχήμα,
+// ερωτήσεις και σαρώσεις μαζί περνούσαν την καθαρή τιμή της ετήσιας ανά
+// μήνα. Η αριθμητική ζει στο aiLimits.test.ts («ΤΟ ΚΟΣΤΟΣ AI ΚΑΤΩ ΑΠΟ ΤΗΝ
+// ΚΑΘΑΡΗ ΤΙΜΗ»).
+//
+// Το δάπεδο φεύγει από ΟΛΑ τα πακέτα, όχι μόνο από αυτό: αλλιώς το «solo» (30)
+// θα είχε περισσότερες σαρώσεις από το ακριβότερο ή ίσο «Ιδιοκτήτης+» (20) και
+// η κλίμακα θα αντιστρεφόταν. Με την ίδια τιμή βάσης βγάζουν το ίδιο, 20. Η
+// δοκιμή ακολουθεί (TRIAL_SCANS_PER_MONTH), ώστε να μην υπόσχεται περισσότερα
+// από τη συνδρομή. Η ίδια σειρά ζει στη `ai_plan_limits()` (20261214150000).
+
 /** Οι σαρώσεις του μήνα ανά πακέτο. Κανένα πακέτο χωρίς μηνιαίο ταβάνι. */
 export const SCAN_LIMITS: Record<PlanId, number> = PLAN_ORDER.reduce((acc, id) => {
-  acc[id] = id === 'free'
-    ? FREE_SCANS_PER_MONTH
-    : Math.max(TRIAL_SCANS_PER_MONTH, limitFromBudget(monthlyScanBudget(id)));
+  acc[id] = id === 'free' ? FREE_SCANS_PER_MONTH : limitFromBudget(monthlyScanBudget(id));
   return acc;
 }, {} as Record<PlanId, number>);
+
+/** Οι σαρώσεις της δοκιμής: έως TRIAL_SCAN_CAP, ποτέ πάνω από το πακέτο που δοκιμάζεις. */
+export const TRIAL_SCANS_PER_MONTH = Math.min(TRIAL_SCAN_CAP, SCAN_LIMITS[TRIAL_PLAN]);
 
 /**
  * Μήνυμα όταν η ΚΟΙΝΗ δεξαμενή κλείσει και για τις σαρώσεις.
