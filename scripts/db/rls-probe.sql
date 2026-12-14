@@ -2452,8 +2452,10 @@ begin
 
   -- 4γ. ΣΥΝΔΡΟΜΗΤΗΣ: ΤΟ ΤΑΒΑΝΙ ΤΟΥ ΠΑΚΕΤΟΥ ΤΟΥ (20261208120000), ΕΚΤΟΣ ΔΕΞΑΜΕΝΗΣ.
   -- Ως τότε `month_limit` ήταν null: καμία σάρωση συνδρομητή δεν κοβόταν ποτέ.
+  -- Από 20261214100000 το ταβάνι του «Ιδιοκτήτης+» είναι το δάπεδο της δοκιμής
+  -- (30): ο μετρητής στήνεται μία κάτω από το ΔΙΚΟ του ταβάνι, όχι της δοκιμής.
   update public.billing_profiles set plan = 'owner' where user_id = t;
-  update public.scan_usage set minute_count = 0, month_count = cap where user_id = t;
+  update public.scan_usage set minute_count = 0, month_count = (public.ai_plan_limits()->'scan'->>2)::int - 1 where user_id = t;
   res := public.bump_scan_usage(100, scans);
   if (res->>'allowed')::boolean is not true
      or (res->>'month_limit')::int is distinct from (public.ai_plan_limits()->'scan'->>2)::int
