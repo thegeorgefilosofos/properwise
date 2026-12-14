@@ -165,7 +165,7 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <ActionMenu iconOnly label={G ? G.more : 'Περισσότερα'} items={[
               { key: 'email', label: (G ? G.importFromEmail : 'Εισαγωγή από email'), description: (G ? G.pasteTheBookingEmail : 'Επικόλλησε το email της κράτησης και διαβάζονται τα στοιχεία της.'), onClick: () => { setEmailOpen(true); setEmailDraft(null); setEmailErr(''); } },
-              ...(props.length > 0 ? [{ key: 'ical', label: (G ? G.connectCalendar : 'Σύνδεση ημερολογίου'), description: (G ? G.bookingsComeFromYour : 'Οι κρατήσεις έρχονται από τον σύνδεσμο iCal του καναλιού σου.'), onClick: openIcal }] : []),
+              ...(props.length > 0 ? [{ key: 'ical', label: (G ? G.connectCalendar : 'Σύνδεση ημερολογίου'), description: (G ? G.bookingsComeFromYour : 'Οι κρατήσεις έρχονται από τον σύνδεσμο iCal του καναλιού.'), onClick: openIcal }] : []),
               ...(clients.length > 0 ? [{ key: 'compose', label: (G ? G.groupMessage : 'Μαζικό μήνυμα'), description: (G ? G.oneTextToMany : 'Ένα κείμενο σε πολλούς επισκέπτες μαζί.'), onClick: () => setComposeOpen(true) }] : []),
               ...(allStays.length > 0 ? [{ key: 'export', label: (G ? G.exportStays : 'Εξαγωγή διαμονών'), description: (G ? G.allStaysInExcel : 'Όλες οι διαμονές σε Excel, με τα ποσά χωριστά.'), onClick: exportCsv }] : []),
             ]} />
@@ -205,7 +205,7 @@ export default function TabClients({ userId, onSelectProperty }: ClientsProps) {
       </div>
 
       {clients.length === 0 ? (
-        <EmptyState icon={<Users size={20} />} title={G ? G.noGuestsYet : 'Κανένας επισκέπτης ακόμη'} hint={G ? G.fromMoreConnectYour : 'Από το «Περισσότερα»: σύνδεσε το ημερολόγιο του καναλιού σου ή επικόλλησε ένα email κράτησης και οι διαμονές έρχονται μόνες τους, με τα ποσά χωριστά.'} action={<Btn variant="primary" onClick={openNew}>{G ? G.newGuest : 'Νέος επισκέπτης'}</Btn>} />
+        <EmptyState icon={<Users size={20} />} title={G ? G.noGuestsYet : 'Κανένας επισκέπτης ακόμη'} hint={G ? G.fromMoreConnectYour : 'Από το «Περισσότερα»: σύνδεσε το ημερολόγιο του καναλιού ή επικόλλησε ένα email κράτησης και οι διαμονές έρχονται μόνες τους, με τα ποσά χωριστά.'} action={<Btn variant="primary" onClick={openNew}>{G ? G.newGuest : 'Νέος επισκέπτης'}</Btn>} />
       ) : filtered.length === 0 ? (
         // Ο έλεγχος από πάνω κοιτούσε τα `clients`, αλλά το πλέγμα αποδίδει τα
         // `filtered`: με αναζήτηση ή φίλτρο που δεν ταιριάζει σε κανέναν, ο χρήστης

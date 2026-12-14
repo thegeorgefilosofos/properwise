@@ -545,7 +545,7 @@ export default function TabRentROI({ propertyId, userId, propertyValue, profileT
     const totalReturn = clampReturn(propertyTotalReturn(y.netYield, nAppr));
     const retFor = (b: typeof BENCHMARKS[number]) => cmpYears === '20' ? b.ret20 : b.ret10;
     const opts = [
-      { key: 'property', label: (RO ? RO.yourPropertyEstimate : 'Το ακίνητό σου (εκτίμηση)'), annualReturnPct: totalReturn },
+      { key: 'property', label: (RO ? RO.yourPropertyEstimate : 'Το ακίνητο (εκτίμηση)'), annualReturnPct: totalReturn },
       ...BENCHMARKS.filter(b => b.key !== 'inflation').map(b => ({ key: b.key, label: b.label, annualReturnPct: retFor(b) })),
     ];
     // ΚΑΜΙΑ ΣΥΓΚΡΙΣΗ ΧΩΡΙΣ ΑΞΙΑ ΑΚΙΝΗΤΟΥ.
@@ -732,7 +732,7 @@ export default function TabRentROI({ propertyId, userId, propertyValue, profileT
                 στη διανομή· ο υπολογισμός υποθέτει πλήρη διανομή και το λέει. */}
             <Metric label={RO ? RO.afterTaxShort : YIELD_SHORT_LABELS.net_after_tax} value={fp(y.netYieldAfterTax)}
               facts={useRecorded && !pro ? { 'tax-year': fe(annualTax) } : undefined}
-              sub={mkt(consolidated ? (RO ? RO.taxShare(fe(annualTax)) : `μερίδιο φόρου ${fe(annualTax)}`) : (RO ? RO.tax(fe(annualTax)) : `φόρος ${fe(annualTax)}`))}
+              sub={mkt(consolidated ? (RO ? RO.taxShare(fe(annualTax)) : `φόρος ακινήτου ${fe(annualTax)}`) : (RO ? RO.tax(fe(annualTax)) : `φόρος ${fe(annualTax)}`))}
               info={<TermInfo term={RO ? RO.returnAfterTax : 'Απόδοση μετά τον φόρο'} text={[consolidated ? `${G.after_tax_yield} ${RO ? RO.consolidationNote : CONSOLIDATION_NOTE}` : G.after_tax_yield, pro && entity === 'company' ? (RO ? RO.taxWithFullProfit(taxYear) : `Φόρος ${taxYear} με πλήρη διανομή κερδών.`) : null].filter(Boolean).join(' ')} />} />
             {canInvest
               ? <Metric label={RO ? RO.returnOnEquity : 'Απόδοση ιδίων κεφαλαίων'} value={fpSigned(lev.cashOnCash)} sub={mkt(lev.cashOnCash >= 0 ? (RO ? RO.positiveLeverage : 'θετική μόχλευση') : (lev.positiveCarry ? (RO ? RO.positiveLeverageNegativeCash : 'θετική μόχλευση, αρνητική ροή') : (RO ? RO.negativeLeverage : 'αρνητική μόχλευση')))} info={<TermInfo term={RO ? RO.returnOnEquity : 'Απόδοση ιδίων κεφαλαίων'} text={G.cash_on_cash} />} />

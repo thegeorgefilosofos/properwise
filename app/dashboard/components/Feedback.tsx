@@ -119,7 +119,7 @@ export default function Feedback({ target = 'general', onDone, embedded }: {
       <div style={shell}>
         <div style={{ ...TT.label, color: 'var(--accent)', marginBottom: T.sp.xs }}>{AC ? AC.reviewDraw : 'Κλήρωση αξιολόγησης'}</div>
         {prize === 'done' ? (
-          <p role="status" lang={AC && !FW ? 'el' : undefined} style={{ ...TT.bodySm, margin: 0, color: 'var(--text-primary)' }}>{FW ? fillWords(FW.done, { plan: agency }) : `Έγινε. Ο χρόνος «${PLANS.agency.name}» πιστώθηκε στον λογαριασμό σου και τον βλέπεις στη Συνδρομή.`}</p>
+          <p role="status" lang={AC && !FW ? 'el' : undefined} style={{ ...TT.bodySm, margin: 0, color: 'var(--text-primary)' }}>{FW ? fillWords(FW.done, { plan: agency }) : `Έγινε. Ο χρόνος «${PLANS.agency.name}» πιστώθηκε στον λογαριασμό και τον βλέπεις στη Συνδρομή.`}</p>
         ) : (
           <>
             <p lang={AC && !FW ? 'el' : undefined} style={{ ...TT.bodySm, margin: `0 0 ${T.sp.md}px`, color: 'var(--text-primary)' }}>
@@ -160,7 +160,7 @@ export default function Feedback({ target = 'general', onDone, embedded }: {
             <div style={{ fontSize: 'var(--fs-base)', color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.55, marginTop: 6 }}>
               {done
                 ? (AC ? AC.weKeptItAnd(dayPhrase) : `Το κρατήσαμε και το κοιτάζει η ομάδα. Έχεις κι άλλη ιδέα; Πες μας την ξανά ${dayPhrase}.`)
-                : (AC ? AC.weAlreadyHaveYour(dayPhrase) : `Έχουμε ήδη το μήνυμά σου αυτόν τον μήνα και το επεξεργαζόμαστε. Πες μας ξανά τη γνώμη σου ${dayPhrase}.`)}
+                : (AC ? AC.weAlreadyHaveYour(dayPhrase) : `Έχουμε ήδη το μήνυμα αυτόν τον μήνα και το επεξεργαζόμαστε. Νέα γνώμη μπαίνει ξανά ${dayPhrase}.`)}
             </div>
             {pooled && (
               <div lang={AC && !FW ? 'el' : undefined} style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.55, marginTop: 8 }}>
@@ -230,12 +230,12 @@ export default function Feedback({ target = 'general', onDone, embedded }: {
             `resize: vertical` μένει, για όποιον θέλει να γράψει περισσότερα. */}
         <Dictation multiline value={body} style={{ marginTop: 14 }} onChange={v => { setBody(v.slice(0, 4000)); if (error) setError(null); }}>
           <textarea
-            aria-label={AC ? AC.yourMessage : 'Το μήνυμά σου'}
+            aria-label={AC ? AC.yourMessage : 'Το μήνυμα'}
             value={body}
             onChange={e => { setBody(e.target.value); if (error) setError(null); }}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
-            placeholder={AC ? AC.writeFreelyInYour : 'Γράψε ελεύθερα, με δικά σου λόγια. Τι θα σε βοηθούσε περισσότερο;'}
+            placeholder={AC ? AC.writeFreelyInYour : 'Ελεύθερο κείμενο. Τι θα βοηθούσε περισσότερο;'}
             rows={3}
             maxLength={4000}
             style={{
@@ -253,7 +253,7 @@ export default function Feedback({ target = 'general', onDone, embedded }: {
         {/* Μετρητής λέξεων / ένδειξη ετοιμότητας */}
         <div style={{ fontSize: 12, color: ready ? 'var(--text-secondary)' : 'var(--text-tertiary)', fontFamily: T.font.sans, marginTop: 8, lineHeight: 1.5 }}>
           {ready
-            ? (AC ? AC.greatYourMessageIs : 'Ωραία, το μήνυμά σου είναι έτοιμο.')
+            ? (AC ? AC.greatYourMessageIs : 'Ωραία, το μήνυμα είναι έτοιμο.')
             : (AC ? AC.writeAFewMore2(words, MIN_WORDS) : `Γράψε λίγες λέξεις ακόμη (${words}/${MIN_WORDS}).`)}
         </div>
 
@@ -281,7 +281,7 @@ export default function Feedback({ target = 'general', onDone, embedded }: {
             {busy ? (AC ? AC.sending : 'Αποστολή…') : (AC ? AC.send : 'Αποστολή')}
           </Btn>
           {embedded && onDone && <Btn variant="ghost" onClick={onDone}>{AC ? AC.anotherTime : 'Άλλη φορά'}</Btn>}
-          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>{AC ? AC.withYourNameOnce : 'Με το όνομά σου, μία φορά τον μήνα.'}</span>
+          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>{AC ? AC.withYourNameOnce : 'Με το όνομα, μία φορά τον μήνα.'}</span>
         </div>
       </div>
     </div>

@@ -470,7 +470,7 @@ export default function MyaadeImport({ userId, limit, onUpgrade, onClose, onSave
             )}
             {notFit > 0 && Number.isFinite(slots) && (
               <Note id="mya-plan" tone={review.excess > 0 ? 'warning' : 'info'} action={{ label: M ? M.plans : 'Δες τα πακέτα', onClick: onUpgrade }}>
-                {M ? M.notFit(notFit) : `${notFit} ${plural(notFit, 'ακίνητο δεν χωρά', 'ακίνητα δεν χωρούν')} στο πακέτο σου.`}
+                {M ? M.notFit(notFit) : `${notFit} ${plural(notFit, 'ακίνητο δεν χωρά', 'ακίνητα δεν χωρούν')} στο πακέτο.`}
               </Note>
             )}
 

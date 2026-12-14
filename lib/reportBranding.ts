@@ -161,7 +161,7 @@ export function useReportBranding(userId?: string): ReportBranding | null {
         // αρχείο το εισάγει το statement.ts, που ΔΕΝ είναι 'use client'. Μέσα στο
         // effect τρέχει μόνο στον περιηγητή, οπότε η διαδρομή του διακομιστή μένει καθαρή.
         const { notifyError } = await import('@/components/toastBus');
-        notifyError(`${r.error} Οι αναφορές θα βγουν χωρίς την επωνυμία σου.`);
+        notifyError(`${r.error} Οι αναφορές θα βγουν χωρίς την επωνυμία.`);
       }
     })();
     return () => { alive = false; };

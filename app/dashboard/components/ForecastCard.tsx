@@ -185,7 +185,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
     ? (byOut
       ? (F ? F.summaryOut(monthTitle(tight), fe(outOf(tight))) : `Οι περισσότερες χρεώσεις πέφτουν τον ${monthAcc(tight.month - 1)} ${tight.year}: ${fe(outOf(tight))}.`)
       : (F ? F.summary(monthTitle(tight), feSigned(tight.net)) : `Ο μήνας που μένουν τα λιγότερα είναι ο ${monthAcc(tight.month - 1)} ${tight.year}, με καθαρό ${feSigned(tight.net)}.`))
-    : (F ? F.summaryNone : 'Καμία εκροή μέσα στους επόμενους 12 μήνες.');
+    : (F ? F.summaryNone : 'Δεν βγαίνουν χρήματα μέσα στους επόμενους 12 μήνες.');
   /** Η θέση ενός ποσού στον κάθετο άξονα, 0 πάνω ως 1 κάτω (το μηδέν στο `zeroAt`). */
   const yOf = (v: number) => Math.max(0, Math.min(1, (upRoom - v) / span));
   // Η ΣΗΜΕΡΙΝΗ ΗΜΕΡΑ ΜΕΣΑ ΣΤΗΝ ΠΡΩΤΗ ΣΤΗΛΗ: ο τρέχων μήνας μετρά μόνο από σήμερα.
@@ -215,7 +215,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
             από το ίδιο `tightest`) και όλα τα άλλα ανοίγουν από εδώ. */}
         <h2 className="fc-title-row">
           <button type="button" className="po-row-btn" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(o => !o)}>
-            <span className="po-disclosure-title">{tight ? (byOut ? (F ? F.titleOut : 'Οι επόμενες χρεώσεις') : (F ? F.title : 'Δυσκολότερος μήνας')) : (F ? F.titleNone : 'Οι επόμενοι 12 μήνες')}</span>
+            <span className="po-disclosure-title">{tight ? (byOut ? (F ? F.titleOut : 'Οι επόμενες χρεώσεις') : (F ? F.title : 'Πρόβλεψη: ο πιο σφιχτός μήνας')) : (F ? F.titleNone : 'Οι επόμενοι 12 μήνες')}</span>
             {tight && <span className="po-disclosure-meta">{mShort(tight.month - 1)} {tight.year} · {byOut ? feSigned(-outOf(tight)) : feSigned(tight.net)}</span>}
             <svg aria-hidden="true" className="po-disclosure-chev" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'rotate(90deg)' : undefined }}><path d="m9 18 6-6-6-6"/></svg>
           </button>
@@ -255,12 +255,12 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
                 </p>
               </>
             ) : (
-              <p className="fc-why">{F ? F.onlyIn : 'Μόνο εισροές μέσα στους επόμενους 12 μήνες.'}</p>
+              <p className="fc-why">{F ? F.onlyIn : 'Μπαίνουν μόνο χρήματα μέσα στους επόμενους 12 μήνες.'}</p>
             )}
           </div>
           <ul className="fc-legend" aria-label={F ? F.legend : 'Υπόμνημα'}>
-            <li><span className="sw sw-in" aria-hidden />{F ? F.in : 'Εισροές'}</li>
-            <li><span className="sw sw-out" aria-hidden />{F ? F.out : 'Εκροές'}</li>
+            <li><span className="sw sw-in" aria-hidden />{F ? F.in : 'Μπαίνουν'}</li>
+            <li><span className="sw sw-out" aria-hidden />{F ? F.out : 'Βγαίνουν'}</li>
             <li><span className="sw sw-exp" aria-hidden />{F ? F.expected : 'Αναμενόμενο'}</li>
             <li><span className="sw-net" aria-hidden />{F ? F.netLine : 'Καθαρό'}</li>
           </ul>
@@ -356,7 +356,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
                 πουθενά τιμή: το διακεκομμένο κουτί ενός κενού μήνα έφτανε ως
                 πάνω και διαβαζόταν ως «αναμενόμενο» χωρίς ποσό. Ο επιλεγμένος
                 μήνας λέει εισροές και εκροές με την ίδια κλίμακα που ζωγραφίζει. */}
-            <span className="fc-step-net">{F ? F.inOut(fe(m.inActual + m.inExpected), fe(m.outActual + m.outExpected)) : `εισροές ${fe(m.inActual + m.inExpected)} · εκροές ${fe(m.outActual + m.outExpected)}`}</span>
+            <span className="fc-step-net">{F ? F.inOut(fe(m.inActual + m.inExpected), fe(m.outActual + m.outExpected)) : `μπαίνουν ${fe(m.inActual + m.inExpected)} · βγαίνουν ${fe(m.outActual + m.outExpected)}`}</span>
             <span className="fc-step-net">{F ? F.net(feSigned(m.net)) : `καθαρό ${feSigned(m.net)}`}</span>
           </div>
           <IconBtn label={F ? F.next : 'Επόμενος μήνας'} disabled={sel >= months.length - 1} onClick={() => setSel(s => Math.min(months.length - 1, s + 1))}>
@@ -401,7 +401,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
             <table className="fc-table">
               <caption className="sr-only">{F ? F.caption : 'Οι επόμενοι 12 μήνες ανά μήνα'}</caption>
               <thead>
-                <tr>{(F ? F.cols : ['Μήνας', 'Εισροές', 'Εκροές', 'Καθαρό', 'Σωρευτικά']).map(c => <th key={c} scope="col">{c}</th>)}</tr>
+                <tr>{(F ? F.cols : ['Μήνας', 'Μπαίνουν', 'Βγαίνουν', 'Καθαρό', 'Σωρευτικά']).map(c => <th key={c} scope="col">{c}</th>)}</tr>
               </thead>
               <tbody>
                 {months.map(x => (
@@ -462,7 +462,7 @@ export default function ForecastCard({ forecast, propertyId, onNavigate, tabVisi
   }
   .fc-why {
     margin: 6px 0 0; font-family: ${T.font.sans}; font-size: 13px; line-height: 1.55;
-    color: var(--text-secondary); text-wrap: pretty; max-width: 62ch;
+    color: var(--text-secondary); text-wrap: pretty;
   }
   .fc-why-amt { font-family: ${T.font.num}; font-weight: 600; color: var(--text-primary); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .fc-legend {

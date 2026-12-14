@@ -550,7 +550,7 @@ export default function PortfolioTab({ properties, userId, onSelectProperty }: P
         subtitle,
         meta: { id: issued.id, issuedAt: issued.issuedAt, verifyUrl: issued.verifyUrl, checksum: issued.checksum, note: `Χρήση ${year}` },
         sections,
-        disclaimer: 'Η παρούσα κατάσταση έχει ενημερωτικό χαρακτήρα. Δεν αποτελεί επίσημο φορολογικό ή λογιστικό έγγραφο. Επιβεβαίωσε τα ποσά με τον λογιστή σου.',
+        disclaimer: 'Η παρούσα κατάσταση έχει ενημερωτικό χαρακτήρα. Δεν αποτελεί επίσημο φορολογικό ή λογιστικό έγγραφο. Επιβεβαίωσε τα ποσά με τον λογιστή.',
       };
       await generateReportPdf(model, `Κατάσταση_ιδιοκτήτη_${year}`);
     } catch { notifyError(failed(MSG.pdf)); }
@@ -651,8 +651,11 @@ export default function PortfolioTab({ properties, userId, onSelectProperty }: P
           </div>
           {avgOcc != null && (
             <div className="tn-sum-row" title={(PO ? PO.occupancyAcross(shortRows.length) : `Νύχτες διά διαθέσιμες ημέρες, ${shortRows.length} βραχυχρόνια μαζί`)}>
-              <span className="tn-sum-name">{PO ? PO.occupancy : 'Πληρότητα'}</span>
-              <span className="pf-sum-line"><span className="tn-sum-val">{fpWhole(avgOcc)}</span><small className="pf-sum-note pf-opt">{(PO ? PO.acrossShortTerm(shortRows.length) : `${shortRows.length} βραχυχρόνια μαζί`)}</small></span>
+              {/* ΜΟΝΟ ΤΑ ΒΡΑΧΥΧΡΟΝΙΑ, ΣΤΗΝ ΙΔΙΑ ΤΗΝ ΕΤΙΚΕΤΑ (πάνελ πελατών, εύρημα 17): οι
+                  γραμμές των μακροχρόνιων γράφουν «Δεν ισχύει», οπότε σκέτο
+                  «Πληρότητα» διαβαζόταν ως πληρότητα όλων. */}
+              <span className="tn-sum-name">{PO ? PO.occupancyShortTerm(shortRows.length) : `Πληρότητα βραχυχρόνιων (${shortRows.length})`}</span>
+              <span className="pf-sum-line"><span className="tn-sum-val">{fpWhole(avgOcc)}</span><small className="pf-sum-note pf-opt">{PO ? PO.nightsOverDays : 'νύχτες προς διαθέσιμες ημέρες'}</small></span>
             </div>
           )}
           {/* ΑΝΕΞΟΦΛΗΤΕΣ, ΟΧΙ «ΕΚΚΡΕΜΟΤΗΤΕΣ» (αξιολόγηση 2, Υ1). Η λέξη είναι το όνομα

@@ -799,7 +799,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   });
   const FN = EO?.forecast.notes;
   const forecastNotes = [
-    ...(ownershipPctOf(prop) < 100 ? [FN ? FN.coOwned : 'Το ακίνητο είναι συνιδιόκτητο: ενοίκια, δόσεις, λογαριασμοί και εκτίμηση φόρου ενοικίων για όλο το ακίνητο. Ο ΕΝΦΙΑ και το σαρωμένο εκκαθαριστικό φόρου είναι τα δικά σου.'] : []),
+    ...(ownershipPctOf(prop) < 100 ? [FN ? FN.coOwned : 'Το ακίνητο είναι συνιδιόκτητο: ενοίκια, δόσεις, λογαριασμοί και εκτίμηση φόρου ενοικίων για όλο το ακίνητο. Ο ΕΝΦΙΑ και το σαρωμένο εκκαθαριστικό φόρου αφορούν μόνο το ποσοστό ιδιοκτησίας.'] : []),
     ...(isShortTerm(prop) ? [forecast.basis === 'outflows'
       ? (FN ? FN.shortTermNoHistory : FORECAST_SHORT_NOTE_EL.noHistory)
       : (FN ? FN.shortTerm : FORECAST_SHORT_NOTE_EL.history)] : []),
@@ -839,7 +839,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
     { key:'tenant',  weight:8, label:'Πρόσθεσε ενοικιαστή και ενοίκιο', hint:'Για αποδόσεις και υπενθύμιση πριν λήξει η μίσθωση', done: !!tenant, nav:'tenant' },
     { key:'expense', weight:6, label:'Κατέγραψε την πρώτη δαπάνη', hint:'Παρακολούθησε κόστη και έκπτωση φόρου', done: expenses.length>0, nav:'finances' },
     { key:'bills',   weight:5, label:'Ρύθμισε ρεύμα και αέριο', hint:'Σύγκρινε παρόχους και βρες φθηνότερο τιμολόγιο', done: bills.length>0, nav:'finances' },
-    { key:'pricing', weight:3, label:'Δες την προτεινόμενη τιμή σου', hint:'Δυναμική τιμή ανά νύχτα και φορολογική εικόνα βραχυχρόνιας μίσθωσης', done: hostStays.length>0, nav:'pricing' },
+    { key:'pricing', weight:3, label:'Δες την προτεινόμενη τιμή', hint:'Δυναμική τιμή ανά νύχτα και φορολογική εικόνα βραχυχρόνιας μίσθωσης', done: hostStays.length>0, nav:'pricing' },
     { key:'inv',     weight:2, label:'Ξεκίνα την απογραφή', hint:'Εξοπλισμός, εγγυήσεις και αποσβέσεις', done: inv.length>0, nav:'inventory' },
     // Βήμα που δείχνει σε καρτέλα η οποία δεν αφορά τον χρήστη είναι νεκρός
     // σύνδεσμος: το πάτημα θα τον γύριζε στην Επισκόπηση.
@@ -1182,9 +1182,6 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
         ]} />
         </div>
       </div>
-      {/* Η ΕΝΗΜΕΡΩΣΗ ΤΩΝ ΟΡΩΝ ΚΡΑΤΑ ΤΟΝ ΔΙΚΟ ΤΗΣ ΧΩΡΟ (οδηγία σχεδίασης 10/12/2026):
-          ως πλωτή κάρτα έπεφτε πάνω στην ατζέντα. Τώρα στη ροή, κάτω από τον αριθμό. */}
-      <PolicyNotice />
       {/* ═══ Η ΧΡΟΝΙΑ ΜΕΤΑ ΤΟΝ ΑΡΙΘΜΟ (σχέδιο 9) ═══════════════════════════════
           Ηταν η κορυφή της οθόνης, με τίτλο h1, γεμάτο κουμπί και συχνά
           ειδοποίηση για ΑΛΛΟ ακίνητο πάνω από τον αριθμό αυτού. Ο ίδιος
@@ -1242,6 +1239,10 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           ίδια κάρτα με δύο κουμπιά εδώ και στο Ημερολόγιο. Μένει εκεί, όπου ανήκει·
           κάθε γραμμή της λίστας οδηγεί ήδη στο Ημερολόγιο. */}
       <AgendaPanel items={agenda} total={agendaAll.length} onNavigate={onNavigate} incomplete={failedReads.length > 0} onDone={markAgendaDone} />
+      {/* Η ΕΝΗΜΕΡΩΣΗ ΤΩΝ ΟΡΩΝ ΚΑΤΩ ΑΠΟ ΤΙΣ ΕΚΚΡΕΜΟΤΗΤΕΣ (πάνελ πελατών, εύρημα 23).
+          Κάτω από τον αριθμό έπιανε τη δεύτερη θέση της πρώτης οθόνης, πάνω από
+          τις προθεσμίες. Μένει στη ροή, όχι πλωτή: ως πλωτή έπεφτε πάνω στην ατζέντα. */}
+      <PolicyNotice />
       {MydataOverview && <MydataOverview onConnect={() => onNavigate('mydata')} />}
 
       {/* Ο ΧΑΙΡΕΤΙΣΜΟΣ ΤΗΣ ΝΟΑΣ ΠΙΣΩ ΑΠΟ ΤΟ «Ν» (αξιολόγηση «πιο απλό», 29/11/2026).
@@ -1415,7 +1416,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           // στο σύνολο και αυτό εδώ είναι το κομμάτι που αναλογεί. Με ένα
           // ακίνητο δεν μοιράζεται τίποτα: είναι όλος ο φόρος του. Η ετικέτα
           // λέει το καθένα στη θέση του και η πλήρης εξήγηση μένει στο ⓘ.
-          { label: portfolioTax.count>1 ? 'Μερίδιο φόρου' : 'Φόρος ενοικίου', value:fmtEur(estTax), fact: 'tax-year',
+          { label: portfolioTax.count>1 ? NET_PARTS_LABELS.taxShare : 'Φόρος ενοικίου', value:fmtEur(estTax), fact: 'tax-year',
             // «ΠΩΣ ΒΓΑΙΝΕΙ Ο ΦΟΡΟΣ» ΣΤΟ ⓘ ΤΟΥ ΠΛΑΚΙΔΙΟΥ (αξιολόγηση σχεδίασης 3). Ηταν
             // παράγραφος κάτω από τα ποσά· ανήκει στη γραμμή που εξηγεί.
             hint: income && taxNote ? taxNote : undefined,
@@ -1431,7 +1432,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
               // δίνεται ανεξάρτητα από τον τρόπο, οπότε ο φόρος κρατά το 95% και
               // το κείμενο δεν μιλά για απώλεια που δεν συμβαίνει ακόμη.
               : (!bankReceiptMatters(year) || rentViaBank)
-                ? `Προοδευτική κλίμακα ενοικίων ${year} με την τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)}. Έχεις ένα ακίνητο με εισόδημα, οπότε ο φόρος του είναι όλος ο φόρος σου.`
+                ? `Προοδευτική κλίμακα ενοικίων ${year} με την τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)}. Έχεις ένα ακίνητο με εισόδημα, οπότε ο φόρος του είναι όλος ο φόρος.`
                 : `Προοδευτική κλίμακα ενοικίων ${year} χωρίς την τεκμαρτή έκπτωση ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)}: το ενοίκιο εισπράττεται με μετρητά και από ${grDateOf(FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT)} η έκπτωση προϋποθέτει τραπεζική είσπραξη (ν. 5222/2025). Ο φόρος υπολογίζεται στο 100% του ενοικίου.`) },
           // ΧΩΡΙΣ ΧΡΩΜΑΤΙΚΗ ΕΤΥΜΗΓΟΡΙΑ. Το πρόσημο το λέει ήδη το ίδιο το ποσό·
           // το πράσινο/κόκκινο απλώς το ξαναέλεγε και σε μια χρονιά με ΕΝΦΙΑ
@@ -1445,8 +1446,8 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
             facts: netParts.fees > 0 ? undefined : { 'fees-year': fmtEur(0) },
             sub: costs.stayFees > 0 ? `μετά από ${fmtEur(costs.stayFees)} ${PLATFORM_FEE_LABELS.short}` : undefined,
             title: costs.stayFees > 0
-              ? `Ακαθάριστα έσοδα μείον δαπάνες μείον ${fmtEur(costs.stayFees)} ${PLATFORM_FEE_LABELS.fromStays} μείον το μερίδιο φόρου. ${PLATFORM_FEE_LABELS.note}${stayFees.ownMonths > 0 ? ` ${PLATFORM_FEE_LABELS.ownMonths}` : ''} Δεν περιλαμβάνει δόσεις δανείου.`
-              : 'Ακαθάριστα έσοδα μείον δαπάνες μείον το μερίδιο φόρου. Δεν περιλαμβάνει δόσεις δανείου.' },
+              ? `Ακαθάριστα έσοδα μείον δαπάνες μείον ${fmtEur(costs.stayFees)} ${PLATFORM_FEE_LABELS.fromStays} μείον τον φόρο γι’ αυτό το ακίνητο. ${PLATFORM_FEE_LABELS.note}${stayFees.ownMonths > 0 ? ` ${PLATFORM_FEE_LABELS.ownMonths}` : ''} Δεν περιλαμβάνει δόσεις δανείου.`
+              : 'Ακαθάριστα έσοδα μείον δαπάνες μείον τον φόρο γι’ αυτό το ακίνητο. Δεν περιλαμβάνει δόσεις δανείου.' },
         ] : [
           { label:EXPENSE_LABELS.total, value:fmtEur(yExp.total),
             sub: expensePartsShort(yExp, fmtEur),

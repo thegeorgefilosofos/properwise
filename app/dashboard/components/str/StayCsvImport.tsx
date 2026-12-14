@@ -104,7 +104,7 @@ export default function StayCsvImport({ file, properties, userId, supabase, defa
   const row: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', gap: T.sp.md, fontVariantNumeric: 'tabular-nums' };
 
   return (
-    <Modal open onClose={onClose} title={title} subtitle="Το αρχείο διαβάζεται στη συσκευή σου. Ονόματα επισκεπτών δεν κρατάμε."
+    <Modal open onClose={onClose} title={title} subtitle="Το αρχείο διαβάζεται στη συσκευή. Ονόματα επισκεπτών δεν κρατάμε."
       footer={(
         <div style={{ display: 'flex', gap: T.sp.sm, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
           <Btn variant="ghost" onClick={onClose}>{parsed?.error ? 'Κλείσιμο' : 'Άκυρο'}</Btn>

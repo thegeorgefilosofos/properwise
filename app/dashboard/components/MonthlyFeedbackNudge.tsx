@@ -67,10 +67,10 @@ export default function MonthlyFeedbackNudge() {
 
       {/* Η επικεφαλίδα κρατά δεξιά περιθώριο όσο το κουμπί· μόνο αυτή, γιατί
           μόνο αυτή περνά από κάτω του. */}
-      <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--accent)', paddingRight: 40 }}>Η γνώμη σου</div>
+      <div style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-primary)', paddingRight: 40 }}>Γνώμη για την εφαρμογή</div>
       <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: '-.015em', color: 'var(--text-primary)', marginTop: 4, paddingRight: 40, textWrap: 'balance' as const }}>Μια κουβέντα, μία φορά τον μήνα</div>
       <p style={{ fontSize: 'var(--fs-base)', color: 'var(--text-secondary)', lineHeight: 1.55, margin: '7px 0 0' }}>
-        Πες μας τη γνώμη σου για το PROPERWISE και μπες στην κλήρωση για <b style={{ color: 'var(--text-primary)', fontWeight: 600 }}>έναν χρόνο συνδρομής «{PLANS.agency.name}»</b>. Ένα λεπτό φτάνει.
+        Κάθε γνώμη για το PROPERWISE μπαίνει στην κλήρωση για <b style={{ color: 'var(--text-primary)', fontWeight: 600 }}>έναν χρόνο συνδρομής «{PLANS.agency.name}»</b>. Ένα λεπτό φτάνει.
       </p>
 
       {/* ══ ΜΙΑ ΠΡΑΞΗ ΜΠΡΟΣΤΑ, ΜΙΑ ΠΙΣΩ ΚΑΙ ΟΙ ΟΡΟΙ ΔΕΝ ΕΙΝΑΙ ΠΡΑΞΗ ══════════
@@ -82,7 +82,7 @@ export default function MonthlyFeedbackNudge() {
         {/* Το `flex: 1` ζει στον γονέα του κουμπιού: το Btn είναι inline-flex και δεν απλώνεται μόνο του,
             οπότε το `field` του δίνει το πλήρες πλάτος του κελιού και το ύψος πεδίου που είχε. */}
         <div style={{ flex: 1, minWidth: 0, display: 'flex' }}>
-          <Btn variant="secondary" onClick={give} field>Πες τη γνώμη σου</Btn>
+          <Btn variant="secondary" onClick={give} field>Γράψε μια γνώμη</Btn>
         </div>
         {/* `size="lg"` και όχι `field`: κρατά το ύψος πεδίου χωρίς να διεκδικήσει πλάτος. */}
         <Btn variant="ghost" onClick={close} size="lg">Άλλη φορά</Btn>

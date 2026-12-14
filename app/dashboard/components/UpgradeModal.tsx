@@ -118,7 +118,7 @@ export default function UpgradeModal({ currentCount, planId, onClose, onManage }
                     ))}
                   </ul>
                 )}
-                {isCurrent && <div style={{ marginTop: 'auto', paddingTop: 12, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontWeight: 600 }}>Το τρέχον πακέτο σου</div>}
+                {isCurrent && <div style={{ marginTop: 'auto', paddingTop: 12, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontWeight: 600 }}>Το τρέχον πακέτο</div>}
               </div>
             );
           })}

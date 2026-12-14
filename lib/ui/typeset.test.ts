@@ -7,7 +7,7 @@
 // πέρα σε tablet μέσα από το Instagram και τα κενά ανάμεσα στα κομμάτια
 // άνοιγαν σε τρύπες (04.10.2026).
 // ═══════════════════════════════════════════════════════════════════════════
-import { isFactsLine, flexRole } from './typeset';
+import { isFactsLine, flexRole, wideColumns } from './typeset';
 
 let pass = 0, fail = 0;
 const ok = (name: string, cond: boolean) => { if (cond) pass++; else { fail++; console.error(`✗ ${name}`); } };
@@ -24,6 +24,13 @@ ok('inline-flex μετρά ως flex', flexRole('inline-flex', '100%') === 'full
 ok('βάση auto σε flex: στοιχείο σειράς', flexRole('flex', 'auto') === 'item');
 ok('γονέας μπλοκ: καμία θέση', flexRole('block', '100%') === null);
 ok('χωρίς γονέα: καμία θέση', flexRole(undefined, '100%') === null);
+
+// Δύο στήλες μόνο σε φαρδύ μέτρο με κείμενο πάνω από δυόμισι γραμμές.
+ok('κινητό: ποτέ στήλες', !wideColumns(400, 52));
+ok('φαρδύ μονόγραμμο: μία στήλη', !wideColumns(120, 160));
+ok('φαρδύ δίστιχο: μία στήλη', !wideColumns(300, 160));
+ok('φαρδύ με τρεις γραμμές: δύο στήλες', wideColumns(450, 160));
+ok('στο όριο του μέτρου: μία στήλη', !wideColumns(450, 100));
 
 console.log(fail ? `✗ στοιχειοθέτης: ${fail} αποτυγχάνουν` : `✓ στοιχειοθέτης: ${pass} περνούν`);
 if (fail) process.exit(1);

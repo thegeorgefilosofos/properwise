@@ -421,6 +421,9 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
   const today = athensToday();
   // Με το σημερινό, όπως θα τρέξει η καταχώρηση: η λίστα είναι το ίδιο σχέδιο.
   const targets = edited ? docTargets(edited, !!file, today) : [];
+  // Η πλήρης λίστα πίσω από το «Λεπτομέρειες» (πάνελ πελατών, εύρημα 22).
+  const [targetsOpen, setTargetsOpen] = useState(false);
+  const targetsId = useId();
   const v = edited ? validateDoc(edited) : { blocking: [], recommended: [], invalid: [] };
   // Μόνο ό,τι φαίνεται στη φόρμα: ένα άκυρο κλειδί χωρίς πεδίο δεν διορθώνεται.
   const invalid = v.invalid.filter(k => shown.has(k));
@@ -715,7 +718,7 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
               περνά πάντα από το βήμα ελέγχου, όπου ο χρήστης επιβεβαιώνει ή
               διορθώνει: η πρόταση λέει αυτό που γίνεται. */}
           {W ? (bulkOnly ? W.introBulk : W.intro) : bulkOnly
-            ? 'Δεν έχεις ακόμη ακίνητο για να καταχωρήσεις ένα έγγραφο. Από το Ε9 ή την πράξη ΕΝΦΙΑ του myAADE περνούν όλα τα ακίνητά σου μαζί.'
+            ? 'Δεν έχεις ακόμη ακίνητο για να καταχωρήσεις ένα έγγραφο. Από το Ε9 ή την πράξη ΕΝΦΙΑ του myAADE περνούν όλα τα ακίνητα μαζί.'
             : <>Φωτογράφισε ή ανέβασε λογαριασμό, απόδειξη, μισθωτήριο, τίτλο, ασφάλεια ή <span title="Ενιαίος Φόρος Ιδιοκτησίας Ακινήτων">ΕΝΦΙΑ</span>. Προτείνουμε πού μπαίνει και το επιβεβαιώνεις εσύ.</>}
         </div>
 
@@ -833,7 +836,7 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
               πάροχο AI. Τώρα λέει τη σειρά: πρώτα η συσκευή και μόνο όταν
               αναγνωριστεί εκεί, μένει εκεί. Χωρίς ακίνητο ανοίγει μόνο η μαζική,
               που διαβάζει το PDF πάντα στη συσκευή: εκεί η πρόταση ισχύει χωρίς όρο. */}
-          {W ? <>{bulkOnly ? W.privacyBulk : W.privacy}{W.privacyTail[0]}<a href="/en/privacy" target="_blank" rel="noreferrer" style={{ color: 'var(--text-secondary)', textDecoration: 'none', borderBottom: '1px solid var(--border-default)' }}>{W.privacyTail[1]}</a>{W.privacyTail[2]}</> : <>{bulkOnly ? 'Το PDF του myAADE διαβάζεται στη συσκευή σου· η φωτογραφία διαβάζεται με AI' : <>Η ανάγνωση γίνεται με AI. Ένα PDF του myAADE το ελέγχουμε πρώτα στη συσκευή σου: αν αναγνωριστεί ως Ε9 ή πράξη ΕΝΦΙΑ, δεν στέλνεται στον πάροχο AI</>}. Ισχύει η <a href="/privacy" target="_blank" rel="noreferrer" style={{ color: 'var(--text-secondary)', textDecoration: 'none', borderBottom: '1px solid var(--border-default)' }}>πολιτική απορρήτου</a>· ο πάροχος AI δεσμεύεται με σύμβαση να μην εκπαιδεύει μοντέλα με τα έγγραφά σου.</>}
+          {W ? <>{bulkOnly ? W.privacyBulk : W.privacy}{W.privacyTail[0]}<a href="/en/privacy" target="_blank" rel="noreferrer" style={{ color: 'var(--text-secondary)', textDecoration: 'none', borderBottom: '1px solid var(--border-default)' }}>{W.privacyTail[1]}</a>{W.privacyTail[2]}</> : <>{bulkOnly ? 'Το PDF του myAADE διαβάζεται στη συσκευή· η φωτογραφία διαβάζεται με AI' : <>Η ανάγνωση γίνεται με AI. Ένα PDF του myAADE το ελέγχουμε πρώτα στη συσκευή: αν αναγνωριστεί ως Ε9 ή πράξη ΕΝΦΙΑ, δεν στέλνεται στον πάροχο AI</>}. Ισχύει η <a href="/privacy" target="_blank" rel="noreferrer" style={{ color: 'var(--text-secondary)', textDecoration: 'none', borderBottom: '1px solid var(--border-default)' }}>πολιτική απορρήτου</a>· ο πάροχος AI δεσμεύεται με σύμβαση να μην εκπαιδεύει μοντέλα με τα έγγραφα.</>}
         </p>
       </div>
     );
@@ -873,7 +876,7 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
         ? ['Τράβα τη φωτογραφία με καλό φως, ίσια, να χωράει όλο το έγγραφο', 'Αν έχεις PDF από τον πάροχο/φορέα, ανέβασέ το, διαβάζεται καλύτερα']
         // Ρύθμιση «κλειδί AI» δεν υπάρχει στον λογαριασμό: την ανάγνωση την ενεργοποιούμε εμείς.
         : error === 'key_missing' ? ['Συμπλήρωσε τα πεδία χειροκίνητα και αποθήκευσε κανονικά', 'Η αυτόματη ανάγνωση ενεργοποιείται από εμάς· δεν χρειάζεται καμία ρύθμιση από εσένα']
-        : error === 'save' ? ['Δοκίμασε ξανά, τα στοιχεία σου διατηρούνται']
+        : error === 'save' ? ['Δοκίμασε ξανά, τα στοιχεία διατηρούνται']
         : error === 'quota' ? [errorText || SAY.scanQuotaSpent, 'Συμπλήρωσε τα πεδία χειροκίνητα και αποθήκευσε κανονικά']
         : error === 'format' ? [errorText || 'Διαβάζονται φωτογραφίες και αρχεία PDF', 'Συμπλήρωσε τα πεδία χειροκίνητα και αποθήκευσε κανονικά']
         : error === 'big' ? ['Ανέβασε φωτογραφία του εγγράφου ή μικρότερο PDF', 'Συμπλήρωσε τα πεδία χειροκίνητα']
@@ -1048,14 +1051,18 @@ export default function DocumentScan({ propertyId, userId = '', onSaved, onBusyC
                         ανά τύπο. Κάθε προορισμός σε ένα κομμάτι που δεν σπάει και
                         η τελεία κολλά στον προηγούμενο: στα 320 έπεφτε στην αρχή
                         της γραμμής και το «(μόνο κενά)» τυλιγόταν μόνο του. */}
-                    {targets.length > 0 && (
-                      <div aria-live="polite" style={{ ...TT.caption }}>
-                        Θα ενημερωθούν:{' '}
-                        <span style={{ color: 'var(--text-secondary)' }}>
-                          {targets.map((t, i) => (
-                            <Fragment key={t}>{i > 0 && '\u00a0· '}<span style={{ whiteSpace: 'nowrap' }}>{t}</span></Fragment>
-                          ))}
-                        </span>
+                    {/* ΜΙΑ ΑΠΛΗ ΓΡΑΜΜΗ, Η ΛΙΣΤΑ ΜΕ ΠΑΤΗΜΑ (πάνελ πελατών, εύρημα 22). Το
+                        «Θα ενημερωθούν: Λογαριασμοί · Δαπάνες · Ημερολόγιο · …» ήταν
+                        λίστα για το σύστημα. Μένει ο πρώτος προορισμός και πόσοι ακόμη. */}
+                    <div aria-live="polite" style={{ ...TT.caption }}>
+                      Πού θα μπει: <span style={{ color: 'var(--text-secondary)' }}>{targets[0]}{targets.length > 1 && ` και ${targets.length - 1} ακόμη`}</span>
+                      {targets.length > 1 && <>{' · '}<LinkBtn tone="quiet" expanded={targetsOpen} controls={targetsId} onClick={() => setTargetsOpen(o => !o)}>Λεπτομέρειες</LinkBtn></>}
+                    </div>
+                    {targets.length > 1 && targetsOpen && (
+                      <div id={targetsId} style={{ ...TT.caption, color: 'var(--text-secondary)' }}>
+                        {targets.map((t, i) => (
+                          <Fragment key={t}>{i > 0 && '\u00a0· '}<span style={{ whiteSpace: 'nowrap' }}>{t}</span></Fragment>
+                        ))}
                       </div>
                     )}
                   </div>

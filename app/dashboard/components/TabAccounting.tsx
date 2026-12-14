@@ -113,8 +113,8 @@ export function AccountingStart({ year, income, onIncome, onExpense }: {
           <p style={{ fontSize:16, fontWeight:700, color:'var(--text-primary)', margin:0, fontFamily: T.font.sans, letterSpacing:'0.1px' }}>{E ? E.start(year) : <>Ξεκίνα τη λογιστική σου για το {year}</>}<InfoHint label={E ? E.startHintLabel : 'Τι θα βγει'}>{E
             ? (income ? E.startHintIncome(E.income[income.tab]?.[1] ?? income.noun) : E.startHint)
             : income
-            ? `Καταχώρησε ${income.noun} και δαπάνες. Από αυτά βγαίνουν ο φόρος, το ταμειακό υπόλοιπο και οι αναφορές για τον λογιστή σου.`
-            : 'Καταχώρησε τις δαπάνες του ακινήτου. Από αυτά βγαίνουν το ταμειακό υπόλοιπο και οι αναφορές για τον λογιστή σου.'}</InfoHint></p>
+            ? `Καταχώρησε ${income.noun} και δαπάνες. Από αυτά βγαίνουν ο φόρος, το ταμειακό υπόλοιπο και οι αναφορές για τον λογιστή.`
+            : 'Καταχώρησε τις δαπάνες του ακινήτου. Από αυτά βγαίνουν το ταμειακό υπόλοιπο και οι αναφορές για τον λογιστή.'}</InfoHint></p>
           <div style={{ display:'flex', alignItems:'center', gap:10, margin:'18px 0 0', flexWrap:'wrap' }}>
             {/* ═══ ΤΟ ΚΟΥΜΠΙ ΠΗΓΑΙΝΕ ΣΕ ΚΑΡΤΕΛΑ ΠΟΥ ΔΕΝ ΥΠΑΡΧΕΙ ═══════════
                 Το κύριο κουμπί έλεγε πάντα «Καταχώρηση ενοικίου» και καλούσε
@@ -318,7 +318,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
   // έχει το δικό του «Στείλε», που στέλνει αρχείο. Αυτό εδώ δίνει πρόσβαση
   // ανάγνωσης: δύο διαφορετικές πράξεις, δύο διαφορετικές λέξεις.
   const accountantSend = { label: acctLink ? (E ? E.linkReady : 'Ο σύνδεσμος είναι έτοιμος') : E ? E.send : ACCOUNTANT_SEND_LABEL, onClick: shareWithAccountant, busy: acctBusy,
-    title: E ? (canAccountantPortal ? E.sendTitle : E.sendLocked(FEATURE_MIN_PLAN.e2_export)) : canAccountantPortal ? 'Σύνδεσμος χωρίς κωδικούς και χωρίς email, μόνο για ανάγνωση. Καλύπτει όλα τα ακίνητά σου.' : `Περιλαμβάνεται από το πακέτο «${PLANS[FEATURE_MIN_PLAN.e2_export].name}» και πάνω, όπως και η εξαγωγή Ε2.` }
+    title: E ? (canAccountantPortal ? E.sendTitle : E.sendLocked(FEATURE_MIN_PLAN.e2_export)) : canAccountantPortal ? 'Σύνδεσμος χωρίς κωδικούς και χωρίς email, μόνο για ανάγνωση. Καλύπτει όλα τα ακίνητα.' : `Περιλαμβάνεται από το πακέτο «${PLANS[FEATURE_MIN_PLAN.e2_export].name}» και πάνω, όπως και η εξαγωγή Ε2.` }
   const accountantActions = acctLink ? (
     <>
       {acctLink && (
@@ -403,7 +403,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
               ══════════════════════════════════════════════════════════════ */}
           {isCoOwned && (
             <p style={{ fontSize: 'var(--fs-base)', color:'var(--text-secondary)', margin:'6px 0 0', fontFamily: T.font.sans }}>
-              {E ? E.coOwned(fpRate(ownPct)) : <>Συνιδιοκτησία {fpRate(ownPct)}</>}<InfoHint label={E ? E.coOwnedLabel : 'Συνιδιοκτησία'}>{E ? E.coOwnedHint : 'Κάθε ποσό εδώ είναι το ΔΙΚΟ σου μερίδιο, όχι το σύνολο του ακινήτου. Οι δαπάνες που δήλωσες μοιρασμένες κρατούν το δικό τους ποσοστό.'}</InfoHint>
+              {E ? E.coOwned(fpRate(ownPct)) : <>Συνιδιοκτησία {fpRate(ownPct)}</>}<InfoHint label={E ? E.coOwnedLabel : 'Συνιδιοκτησία'}>{E ? E.coOwnedHint : 'Κάθε ποσό εδώ είναι το ΔΙΚΟ μερίδιο, όχι το σύνολο του ακινήτου. Οι δαπάνες που δήλωσες μοιρασμένες κρατούν το δικό τους ποσοστό.'}</InfoHint>
             </p>
           )}
         </div>
@@ -556,7 +556,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
         note={X ? X.kpiNote({ business: businessMode, sole: elpForm==='sole'&&grossIncome>0, basis: X.recorded(year), propertyTaxes: provision.propertyTaxes>0 ? eur(provision.propertyTaxes) : null, enfiaApart: businessMode && enfia>0, incomeTax: provision.annualTaxTotal-provision.propertyTaxes>0 ? eur(provision.annualTaxTotal-provision.propertyTaxes) : null, monthly: year===athensYear() ? null : eur(provision.monthly), overview: !businessMode && year===athensYear() && rentTaxYear && Math.abs(rentTaxYear.tax-(provision.annualTaxTotal-provision.propertyTaxes))>=0.005 ? X.overviewTax(rentTaxYear.income.basis==='received' ? X.received : X.fullYear(year), eur(rentTaxYear.tax), isCoOwned) : null }) : <>
           {businessMode && <>
             {elpForm==='sole'&&grossIncome>0 ? ' Περιλαμβάνεται το ελάχιστο τεκμαρτό εισόδημα του άρθρου 28Α.' : ''}
-            {' Δεν συγκρίνεται με τα ενοίκια ιδιώτη: τη σύγκριση την κάνει ο λογιστής σου. '}
+            {' Δεν συγκρίνεται με τα ενοίκια ιδιώτη: τη σύγκριση την κάνει ο λογιστής. '}
           </>}
           {`${TAX_BASIS_LABELS.recorded(year)}. `}
           {provision.propertyTaxes>0
@@ -661,13 +661,13 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
             {businessMode
               ? (elpForm==='company' ? <>Σταθερός συντελεστής <strong style={{ color:'var(--text-primary)' }}>{fpRate(CORPORATE_TAX_RATE_2026*100)}</strong> στα καθαρά κέρδη, μετά από εκπιπτόμενα έξοδα, αποσβέσεις και τόκους.</> : <>Κλίμακα άρθρου 15 στα καθαρά κέρδη, μετά από εκπιπτόμενα έξοδα, εισφορές ΕΦΚΑ, αποσβέσεις και τόκους.</>)
               : (regime==='individual_longterm'
-                  ? <>Τεκμαρτή έκπτωση {fpRate(PRESUMPTIVE_DEDUCTION_RATE*100)} και προοδευτική {bracketsLabelForYear(year)}{!businessMode&&myTaxShare!=null&&(consolidation?.count??0)>1?<>, στο σύνολο των ενοικίων σου όπως στο Ε1: ο φόρος εδώ είναι <strong style={{ color:'var(--text-primary)' }}>το μερίδιο αυτού του ακινήτου</strong></>:''}.</>
+                  ? <>Τεκμαρτή έκπτωση {fpRate(PRESUMPTIVE_DEDUCTION_RATE*100)} και προοδευτική {bracketsLabelForYear(year)}{!businessMode&&myTaxShare!=null&&(consolidation?.count??0)>1?<>, στο σύνολο των ενοικίων όπως στο Ε1: ο φόρος εδώ είναι <strong style={{ color:'var(--text-primary)' }}>το μερίδιο αυτού του ακινήτου</strong></>:''}.</>
                   // ΤΟ ΜΕΡΙΔΙΟ ΛΕΓΕΤΑΙ ΚΑΙ ΕΔΩ. Ο φόρος της βραχυχρόνιας είναι κι
                   // αυτός κομμάτι του ενός φόρου στο σύνολο των ενοικίων: χωρίς
                   // τη φράση, όποιος έκανε 15% επί του φορολογητέου έβρισκε άλλο
                   // ποσό και συμπέραινε ότι ο φόρος είναι λάθος. Τα τέλη έφυγαν
                   // από την πρόταση: δεν είναι μέρος αυτού του φόρου.
-                  : <>Τεκμαρτή έκπτωση {fpRate(PRESUMPTIVE_DEDUCTION_RATE*100)} και προοδευτική {bracketsLabelForYear(year)} στα μεικτά{myTaxShare!=null&&(consolidation?.count??0)>1?<>, στο σύνολο των ενοικίων σου όπως στο Ε1: ο φόρος εδώ είναι <strong style={{ color:'var(--text-primary)' }}>το μερίδιο αυτού του ακινήτου</strong></>:''}. Οι πραγματικές δαπάνες δεν εκπίπτουν.</>)}
+                  : <>Τεκμαρτή έκπτωση {fpRate(PRESUMPTIVE_DEDUCTION_RATE*100)} και προοδευτική {bracketsLabelForYear(year)} στα μεικτά{myTaxShare!=null&&(consolidation?.count??0)>1?<>, στο σύνολο των ενοικίων όπως στο Ε1: ο φόρος εδώ είναι <strong style={{ color:'var(--text-primary)' }}>το μερίδιο αυτού του ακινήτου</strong></>:''}. Οι πραγματικές δαπάνες δεν εκπίπτουν.</>)}
             {/* Ο «μέσος συντελεστής» του statement.ts είναι φόρος ΠΡΟΣ ΜΕΙΚΤΑ
                 (effRate = incomeTax / gross), όχι προς το φορολογητέο. Γραμμένα
                 στην ίδια πρόταση, τα δύο μεγέθη διαβάζονταν ως πολλαπλασιασμός
@@ -684,7 +684,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
           {/* Η ΚΛΙΜΑΚΑ ΚΑΙ ΤΟ 5% ΜΕ ΤΟ ΠΟΤΕ ΤΑ ΕΙΔΕ ΑΝΘΡΩΠΟΣ (lib/facts/taxLimits). */}
           <AppAsOfNote fact={taxLimitAsOf(businessMode ? 'business' : 'rent')} />
           <p style={{ fontSize: 'var(--fs-note)', color:'var(--text-tertiary)', margin:0, paddingTop:12, borderTop:'1px solid var(--border-subtle)', fontFamily: T.font.sans, lineHeight:1.55 }}>
-            {X ? X.indicative : 'Ενδεικτικά ποσά. Το τελικό ποσό το επιβεβαιώνει ο λογιστής σου ή το εκκαθαριστικό στο '}<a href={AADE_CALENDAR_URL} target="_blank" rel="noreferrer" style={{ color:'var(--accent)', textDecoration:'none' }}>myAADE</a>.
+            {X ? X.indicative : 'Ενδεικτικά ποσά. Το τελικό ποσό το επιβεβαιώνει ο λογιστής ή το εκκαθαριστικό στο '}<a href={AADE_CALENDAR_URL} target="_blank" rel="noreferrer" style={{ color:'var(--accent)', textDecoration:'none' }}>myAADE</a>.
             <InfoHint>
               {X ? X.info({ business: businessMode, company: elpForm==='company', longTerm: regime==='individual_longterm', corporate: fpRate(CORPORATE_TAX_RATE_2026*100), advanceCompany: fpRate(ADVANCE_TAX_RATE_COMPANY*100), dividend: fpRate(DIVIDEND_WITHHOLDING_RATE*100), soleFrom: fpRate(BUSINESS_INCOME_BRACKETS_2026[0].rate*100), soleTo: fpRate(BUSINESS_INCOME_BRACKETS_2026[BUSINESS_INCOME_BRACKETS_2026.length-1].rate*100), minNet: eur(minNetIncome.amount), minNetYear: minNetIncome.sourceYear!==year ? [minNetIncome.sourceYear, year] : null, advanceSole: fpRate(advanceTaxRate('sole', false, year)*100), rate: fpRate(PRESUMPTIVE_DEDUCTION_RATE*100), strMax: strNotice ? fn(STR_INDIVIDUAL_MAX_PROPERTIES) : null, enfiaEstimate: enfiaEstimated&&provision.propertyTaxes>0 ? [eur(enfia), enfiaNow.estimateFrom==='facts' ? (enfiaNow.estimateBasis==='objective' ? 'objective' : 'market') : 'form'] : null, enfiaLastYear: enfiaSource==='lastYear'&&provision.propertyTaxes>0 ? eur(enfia) : null, enfiaBlock: !!enfiaBlock }) : <>
               {businessMode

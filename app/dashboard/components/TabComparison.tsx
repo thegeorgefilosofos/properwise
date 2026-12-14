@@ -16,7 +16,7 @@ import { propertyRentTax } from '@/lib/facts/rentTax';
 import type { StayAmountLike } from '@/lib/clients/stayAmounts';
 // Οι ρυθμίσεις ανά ενότητα έχουν ένα σπίτι: lib/data/settings.
 import * as settings from '@/lib/data/settings';
-import { T, fe, fn, fp, ABSENT, ABSENT_SHORT, Skeleton, ExportButton, EmptyState, InfoBanner, PageTitle, ChipToggle, Btn } from '@/components/Theme';
+import { T, fe, fn, fp, ABSENT, ABSENT_SHORT, Skeleton, ExportButton, EmptyState, InfoBanner, PageTitle, ChipToggle, Btn, LinkBtn } from '@/components/Theme';
 import { Building2 } from 'lucide-react';
 import { comparableGroups, incomeEntry } from '@/lib/property/visibility';
 import { isTabPurchasable } from '@/lib/billing/entitlements';
@@ -145,6 +145,7 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
   const [taxIn, setTaxIn] = useState<{ income: Map<string, OtherPropertyIncome>; owners: Set<string> }>({ income: new Map(), owners: new Set() });
   const aggKey = properties.map(p => p.id).join(',');
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const [noteOpen, setNoteOpen] = useState(false);
   // Χωρίς ακίνητα δεν φορτώνει τίποτα: η απάντηση είναι ήδη εδώ, είναι το κενό.
   const loading = properties.length > 0 && loadedFor !== aggKey;
   // Ποια ομάδα κοιτάζει ο χρήστης. `null` σημαίνει «η μεγαλύτερη», που είναι και
@@ -459,8 +460,8 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
     // ιδιοκτήτης οφείλει να βλέπει πόσο από το καθαρό το τρώει.
     { label: (RO ? RO.loanInstalmentMonth : 'Δόση δανείου (μήνας)'), get: r => r.loanMonthly > 0 ? r.loanMonthly : null, fmt: n => fe(n), dir: 'none',
       tip: (RO ? RO.theRepaymentOfThe : 'Το τοκοχρεολύσιο των ενεργών δανείων του ακινήτου, από ποσό, επιτόκιο και διάρκεια. Ξεπληρωμένο δάνειο δεν μετράει.') },
-    { label: (RO ? RO.taxShareYear : 'Μερίδιο φόρου (έτος)'), get: r => r.taxShare, fmt: n => fe(n), dir: 'none',
-      tip: (RO ? RO.rentalTaxIsProgressive : 'Ο φόρος ενοικίων είναι προοδευτικός στο ΣΥΝΟΛΟ των ακινήτων σου (Ε1), όχι ανά ακίνητο. Εδώ φαίνεται το μερίδιο κάθε ακινήτου από τον ένα φόρο.') },
+    { label: (RO ? RO.taxShareYear : 'Φόρος γι’ αυτό το ακίνητο (έτος)'), get: r => r.taxShare, fmt: n => fe(n), dir: 'none',
+      tip: (RO ? RO.rentalTaxIsProgressive : 'Ο φόρος ενοικίων είναι προοδευτικός στο ΣΥΝΟΛΟ των ακινήτων (Ε1), όχι ανά ακίνητο. Εδώ φαίνεται το μερίδιο κάθε ακινήτου από τον ένα φόρο.') },
     { label: (RO ? RO.netPerMonthEstimate : 'Καθαρό ανά μήνα (εκτίμηση)'), get: r => r.netMonthly, fmt: n => fe(n), dir: 'high',
       tip: (RO ? RO.anEstimateRentMinus : 'Εκτίμηση: ενοίκιο μείον ο μέσος μήνας δαπανών, μείον το μηνιαίο μερίδιο φόρου, μείον η δόση των ενεργών δανείων. Ο μέσος μήνας βγαίνει από το εύρος του ιστορικού, όχι από σταθερό δωδεκάμηνο, γι\u2019 αυτό δεν εμφανίζεται πριν υπάρχουν δύο μήνες δαπανών. Δεν περιλαμβάνει έκτακτα.') },
     // ── ΟΙ ΤΡΕΙΣ ΓΡΑΜΜΕΣ ΠΟΥ ΔΕΝ ΕΞΑΡΤΩΝΤΑΙ ΑΠΟ ΜΕΓΕΘΟΣ ───────────────────
@@ -536,7 +537,7 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
     // δηλαδή δύο ασυμβίβαστοι αριθμοί στο ίδιο αρχείο, το οποίο φτάνει στον
     // λογιστή. Τώρα η στήλη είναι το ΜΕΡΙΔΙΟ κάθε ακινήτου από τον ΕΝΑ φόρο του
     // φορολογούμενου, άρα προσθέτεται σωστά.
-    const cols = ['Ακίνητο', 'Κατάσταση', 'Αξία (€)', 'Εμβαδόν (τ.μ.)', 'Τιμή/τ.μ. (€)', 'Μηνιαίο ενοίκιο (€)', 'Ετήσιο ενοίκιο (€)', 'Μεικτή απόδοση (%)', 'Πάγια ανά μήνα (€)', 'Δαπάνες έτους (€)', 'Δόση δανείου ανά μήνα (€)', 'Καθαρό/μήνα εκτ. (€)', 'Καθαρό/έτος εκτ. (€)', 'Μερίδιο φόρου ενοικίων (€)'];
+    const cols = ['Ακίνητο', 'Κατάσταση', 'Αξία (€)', 'Εμβαδόν (τ.μ.)', 'Τιμή/τ.μ. (€)', 'Μηνιαίο ενοίκιο (€)', 'Ετήσιο ενοίκιο (€)', 'Μεικτή απόδοση (%)', 'Πάγια ανά μήνα (€)', 'Δαπάνες έτους (€)', 'Δόση δανείου ανά μήνα (€)', 'Καθαρό/μήνα εκτ. (€)', 'Καθαρό/έτος εκτ. (€)', 'Φόρος ακινήτου (€)'];
     // Στο CSV το κενό μένει ΚΕΝΟ, όχι μηδέν: ένα υπολογιστικό φύλλο που δείχνει 0
     // εκεί που δεν ξέρουμε, παράγει λάθος μέσους όρους στα χέρια του λογιστή.
     //
@@ -734,8 +735,13 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
 
       {/* ΜΙΑ ΓΡΑΜΜΗ, ΟΧΙ ΠΑΡΑΓΡΑΦΟΣ. Εδώ ζούσαν τρεις σειρές ψιλών γραμμάτων που
           επαναλάμβαναν όσα λέει ήδη το tooltip κάθε μετρικής και ο τίτλος της
-          οθόνης. Μένει μόνο ό,τι δεν λέγεται αλλού: πώς διαβάζεται ο πίνακας. */}
-      {!loading && !nothingYet && (
+          οθόνης. Μένει μόνο ό,τι δεν λέγεται αλλού: πώς διαβάζεται ο πίνακας.
+          ΤΑ ΥΠΟΛΟΙΠΑ ΠΙΣΩ ΑΠΟ ΤΟ «ΠΕΡΙΣΣΟΤΕΡΑ» (απόφαση ιδιοκτήτη, 14/12/2026): οι
+          δαπάνες, οι δίκαιες γραμμές και ο κοινός φόρος έκαναν τη σημείωση
+          τέσσερις γραμμές στο κινητό. Φαίνονται με ένα πάτημα. */}
+      {!loading && !nothingYet && (() => {
+        const extra = costRows.length > 0 || fairRows.length > 0 || portfolioTax.count > 1;
+        return (
         <div className="fineprint" style={{ marginTop: 10, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>
           {/* ΚΑΘΕ ΠΡΟΤΑΣΗ ΕΜΦΑΝΙΖΕΤΑΙ ΜΟΝΟ ΟΤΑΝ ΕΧΕΙ ΑΝΤΙΚΕΙΜΕΝΟ. Με άδεια λίστα, το
               «η καλύτερη τιμή σε» έμενε να κρέμεται πριν από μια τελεία. */}
@@ -743,12 +749,18 @@ export default function TabComparison({ properties, userId, onNavigate, profileT
             <strong style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{RO ? RO.bold : 'Έντονα'}</strong>
             {(RO ? RO.isTheBestValue(RO.list(marked.map(m => `“${m.label}”`))) : ` η καλύτερη τιμή σε ${greekList(marked.map(m => `«${m.label}»`))}. `)}
           </>)}
-          {costRows.length > 0 && (RO ? RO.inExpensesThereIs : 'Στις δαπάνες δεν υπάρχει «καλύτερο»: το χαμηλότερο κόστος είναι συνήθως το ακίνητο που δεν αποδίδει. ')}
           {(RO ? RO.whereAFigureIs(RO.pending) : `«${ABSENT_SHORT}» όπου λείπει στοιχείο.`)}
-          {fairRows.length > 0 && (RO ? RO.fairRowsNote(fairRows.length, RO.list(fairRows.map(m => `“${m.label}”`))) : ` ${fairRows.length === 1 ? 'Η γραμμή' : 'Οι γραμμές'} ${greekList(fairRows.map(m => `«${m.label}»`))} ${fairRows.length === 1 ? 'δεν εξαρτάται' : 'δεν εξαρτώνται'} από το μέγεθος, οπότε ${fairRows.length === 1 ? 'είναι η μόνη που συγκρίνει' : 'είναι οι μόνες που συγκρίνουν'} δίκαια ακίνητα διαφορετικού εμβαδού.`)}
-          {portfolioTax.count > 1 && ` ${CONSOLIDATION_NOTE}`}
+          {extra && <>{' '}<LinkBtn tone="quiet" expanded={noteOpen} onClick={() => setNoteOpen(o => !o)}>{noteOpen ? (RO ? RO.less : 'Λιγότερα') : (RO ? RO.more : 'Περισσότερα')}</LinkBtn></>}
+          {extra && noteOpen && (
+            <span style={{ display: 'block', marginTop: 4 }}>
+              {costRows.length > 0 && (RO ? RO.inExpensesThereIs : 'Στις δαπάνες δεν υπάρχει «καλύτερο»: το φθηνότερο ακίνητο συχνά δεν αποδίδει. ')}
+              {fairRows.length > 0 && (RO ? RO.fairRowsNote(fairRows.length, RO.list(fairRows.map(m => `“${m.label}”`))) : ` ${fairRows.length === 1 ? 'Η γραμμή' : 'Οι γραμμές'} ${greekList(fairRows.map(m => `«${m.label}»`))} ${fairRows.length === 1 ? 'δεν εξαρτάται' : 'δεν εξαρτώνται'} από το μέγεθος, οπότε ${fairRows.length === 1 ? 'είναι η μόνη που συγκρίνει' : 'είναι οι μόνες που συγκρίνουν'} δίκαια ακίνητα διαφορετικού εμβαδού.`)}
+              {portfolioTax.count > 1 && ` ${CONSOLIDATION_NOTE}`}
+            </span>
+          )}
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

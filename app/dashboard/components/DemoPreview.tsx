@@ -53,10 +53,10 @@ export default function DemoPreview({ open, onClose, onAddProperty }: {
     <Modal open={open} onClose={onClose} size="lg"
       title="Παράδειγμα μιας ολόκληρης χρονιάς"
       subtitle={`${DEMO_PROPERTY.name} · ${DEMO_PROPERTY.sqm} τ.μ. · μακροχρόνια μίσθωση · ${s.year}`}
-      footerInfo="Το παράδειγμα δεν αποθηκεύεται στον λογαριασμό σου."
+      footerInfo="Το παράδειγμα δεν αποθηκεύεται στον λογαριασμό."
       footer={<>
         <Btn onClick={onClose}>Κλείσιμο</Btn>
-        <Btn variant="primary" onClick={onAddProperty}>Πρόσθεσε το ακίνητό σου</Btn>
+        <Btn variant="primary" onClick={onAddProperty}>Πρόσθεσε το ακίνητο</Btn>
       </>}>
 
       {/* ── ΤΑ ΤΡΙΑ ΠΟΣΑ ─────────────────────────────────────────────────── */}

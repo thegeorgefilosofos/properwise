@@ -20,13 +20,14 @@ import { pricingFromLine, pricingFromLineEn, PRICE_FROM, PRICE_FROM_EN } from '@
 import { METHOD_PATH, METHOD_LABEL } from '@/app/thema/hubs';
 import { DEMO_PROPERTY } from '@/lib/demo/sample';
 import { HOME_HERO } from '@/lib/core/site';
+import { startFreeCta, signupCtaEn } from '@/lib/billing/trialOffer';
 import { CONFIDENCE_LABEL, type TaxObligation } from '@/lib/tax/greekTaxCalendar';
 import { AADE_DESTINATIONS } from '@/lib/tax/aade';
 import type { Locale } from '@/lib/i18n/locale';
 import { HOW_ID } from './homeAnchors';
 import { TRUST_LINE } from './trustLine';
 import {
-  FAQ, FAQ_PRICE_Q, SECURITY, HOME_KICKER, HOME_CTA, HOME_STEPS, HOME_STEPS_OVER, HOME_STEPS_TITLE,
+  FAQ, FAQ_PRICE_Q, SECURITY, HOME_KICKER, HOME_STEPS, HOME_STEPS_OVER, HOME_STEPS_TITLE,
   HOME_PROOF, HOME_FAQ_TITLE, HOME_RECOMMENDED, HOME_CLOSE, HOME_ACCOUNTANT, TRUST_SHORT, freePlanLine,
 } from './landingContent';
 
@@ -97,7 +98,7 @@ const EL: HomeCopy = {
   kicker: HOME_KICKER,
   h1: HOME_HERO.el.h1,
   lede: HOME_HERO.el.lede,
-  cta: HOME_CTA,
+  cta: startFreeCta(),
   dashboard: 'Μετάβαση στον πίνακα',
   trust: TRUST_SHORT,
   // Χωρίς αριθμό: το σχέδιο δεν δείχνει ποτέ το σπίτι κάποιου (απόφαση ιδιοκτήτη, 10/12/2026).
@@ -168,7 +169,7 @@ const EN: HomeCopy = {
   kicker: 'For property in Greece',
   h1: HOME_HERO.en.h1,
   lede: HOME_HERO.en.lede,
-  cta: 'Start with the E9',
+  cta: signupCtaEn(),
   dashboard: 'Go to dashboard',
   trust: TRUST_LINE.en,
   drawing: { kind: 'Axonometric', place: 'Ymittou Street, Pagkrati', figure: 'Axonometric drawing of an apartment block in Pagkrati, Athens' },
@@ -206,7 +207,7 @@ const EN: HomeCopy = {
   steps: {
     over: 'In three steps', title: 'How it works', id: HOW_ID.en,
     items: [
-      { t: 'Upload the E9', d: 'The PDF from myAADE or a photo of it. We identify every property it contains.' },
+      { t: 'Add the properties', d: 'A few details for each one. With the E9 from myAADE they all go in at once, with no typing.' },
       { t: 'Calculate ENFIA', d: 'Per property, using the coefficients set by law. Every deadline goes into the calendar.' },
       { t: 'Get an alert before every deadline', d: 'The alert arrives by email. The accountant’s file is shared through one link.' },
     ],

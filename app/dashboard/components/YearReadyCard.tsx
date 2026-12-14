@@ -66,7 +66,7 @@ export function useYearFile({ userId, year, book, ownerName, propName, ready }: 
       const ok = await downloadAccountantFile(file)
       if (!ok) { notifyError(E ? E.failed : 'Το αρχείο δεν κατέβηκε. Δοκίμασε ξανά.'); return }
       void track(supabase, PRODUCT_EVENTS.export_sent, exportSentProps({ format: format.id, byAccountant: !!pref.format, ready }))
-      notify(E ? (pref.format ? E.doneByAccountant : E.done) : pref.format ? 'Κατέβηκε στη μορφή που δουλεύει ο λογιστής σου.' : 'Κατέβηκε. Ανοίγει σε κάθε λογιστικό πρόγραμμα.')
+      notify(E ? (pref.format ? E.doneByAccountant : E.done) : pref.format ? 'Κατέβηκε στη μορφή που δουλεύει ο λογιστής.' : 'Κατέβηκε. Ανοίγει σε κάθε λογιστικό πρόγραμμα.')
     } catch { notifyError(E ? E.failed : 'Το αρχείο δεν κατέβηκε. Δοκίμασε ξανά.') }
     finally { setBusy(false) }
   }

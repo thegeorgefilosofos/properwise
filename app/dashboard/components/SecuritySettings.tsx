@@ -61,7 +61,7 @@ const pwField: CSSProperties = { ...field, paddingRight: 48 };
 // περνά από το `failed()`.
 const PW_REFUSED: Record<string, string> = {
   current_password_invalid: 'Ο τρέχων κωδικός δεν είναι σωστός.',
-  current_password_required: 'Γράψε τον τρέχοντα κωδικό σου για να τον αλλάξεις.',
+  current_password_required: 'Γράψε τον τρέχοντα κωδικό για να τον αλλάξεις.',
   same_password: 'Ο νέος κωδικός είναι ίδιος με τον τρέχοντα. Διάλεξε άλλον.',
   insufficient_aal: 'Η αλλαγή κωδικού θέλει και τον κωδικό της επαλήθευσης δύο βημάτων. Αποσυνδέσου, μπες ξανά και δοκίμασε πάλι.',
   reauthentication_needed: 'Για την αλλαγή κωδικού χρειάζεται πρόσφατη σύνδεση. Αποσυνδέσου, μπες ξανά και δοκίμασε πάλι.',
@@ -273,7 +273,7 @@ export default function SecuritySettings() {
         if (error) { stuck.push(f.id); console.warn('mfa.unenroll', error); }
       }
       if (stuck.length) {
-        setMfaErr((AC ? AC.twoStepVerificationWasn3 : 'Η επαλήθευση δύο βημάτων δεν απενεργοποιήθηκε: ο διακομιστής κράτησε τη συσκευή σου. Μη σβήσεις την εφαρμογή επαλήθευσης και δοκίμασε ξανά.'));
+        setMfaErr((AC ? AC.twoStepVerificationWasn3 : 'Η επαλήθευση δύο βημάτων δεν απενεργοποιήθηκε: ο διακομιστής κράτησε τη συσκευή. Μη σβήσεις την εφαρμογή επαλήθευσης και δοκίμασε ξανά.'));
         return;
       }
       setMfaState('off');
@@ -350,7 +350,7 @@ export default function SecuritySettings() {
         ok: true,
         text: outError
           ? (AC ? AC.thePasswordWasUpdated : 'Ο κωδικός ενημερώθηκε, αλλά οι άλλες συσκευές δεν αποσυνδέθηκαν. Κλείσ’ τες με την «Αποσύνδεση από όλες τις συσκευές», παρακάτω.')
-          : (AC ? AC.thePasswordWasUpdated2 : 'Ο κωδικός ενημερώθηκε. Αποσυνδέσαμε κάθε άλλη συσκευή όπου ήταν ανοιχτός ο λογαριασμός σου.'),
+          : (AC ? AC.thePasswordWasUpdated2 : 'Ο κωδικός ενημερώθηκε. Αποσυνδέσαμε κάθε άλλη συσκευή όπου ήταν ανοιχτός ο λογαριασμός.'),
       });
     } finally {
       setPwBusy(false);
@@ -446,8 +446,8 @@ export default function SecuritySettings() {
         {/* OFF: όφελος + «Ενεργοποίηση» */}
         {mfaState === 'off' && !mfaUnavailable && (
           <div>
-            <div style={{ ...TT.bodySm, marginBottom: 10 }}>{AC ? AC.evenIfYourPassword : 'Ακόμη κι αν διαρρεύσει ο κωδικός σου, κανείς δεν συνδέεται χωρίς τον προσωρινό κωδικό από τη δική σου εφαρμογή.'}</div>
-            <div style={{ ...TT.bodySm, color: 'var(--text-tertiary)', marginBottom: 12 }}>{AC ? AC.itAppliesOnlyTo : 'Αφορά μόνο τον λογαριασμό σου· κάθε μέλος ομάδας έχει δικό του λογαριασμό και δική του επαλήθευση, οπότε η ενεργοποίηση εδώ δεν επηρεάζει την πρόσβαση των υπολοίπων.'}</div>
+            <div style={{ ...TT.bodySm, marginBottom: 10 }}>{AC ? AC.evenIfYourPassword : 'Ακόμη κι αν διαρρεύσει ο κωδικός, κανείς δεν συνδέεται χωρίς τον προσωρινό κωδικό από τη δική σου εφαρμογή.'}</div>
+            <div style={{ ...TT.bodySm, color: 'var(--text-tertiary)', marginBottom: 12 }}>{AC ? AC.itAppliesOnlyTo : 'Αφορά μόνο τον λογαριασμό· κάθε μέλος ομάδας έχει δικό του λογαριασμό και δική του επαλήθευση, οπότε η ενεργοποίηση εδώ δεν επηρεάζει την πρόσβαση των υπολοίπων.'}</div>
             <Btn variant="primary" onClick={startEnroll} disabled={mfaBusy}>
               {mfaBusy ? (AC ? AC.turningOn : 'Ενεργοποίηση…') : (AC ? AC.turnOn : 'Ενεργοποίηση')}
             </Btn>

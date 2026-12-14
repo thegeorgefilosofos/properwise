@@ -52,6 +52,8 @@ export const PORTFOLIO_EN = {
   occupancy: 'Occupancy',
   averageShortTerm: (p0: string | number) => `average, ${p0} short-term`,
   acrossShortTerm: (n: number) => `${n} short-term combined`,
+  occupancyShortTerm: (n: number) => `Short-term occupancy (${n})`,
+  nightsOverDays: 'nights over available days',
   occupancyAcross: (n: number) => `Nights over available days, ${n} short-term combined`,
   across: (p0: string | number, p1: string | number) => `across ${p0} ${p1}`,
   nothingOutstanding: 'nothing outstanding',
