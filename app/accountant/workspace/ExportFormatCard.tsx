@@ -4,8 +4,8 @@
 // ─────────────────────────────────────────────────────────────────────────
 // Ο λογιστής το λέει μία φορά. Κάθε πελάτης του που πατά «Αρχείο για τον
 // λογιστή» παίρνει αυτή τη μορφή χωρίς να ρωτηθεί (lib/data/exportPrefs.ts).
-// Οι πάροχοι που δεν έχουμε ακόμη τη δομή τους λέγονται «σύντομα»· δεν
-// επιλέγονται, για να μην πάρει κανείς αρχείο με στήλες που επινοήθηκαν.
+// Φαίνονται μόνο οι μορφές που βγάζουν αρχείο. Πάροχος που δεν έχουμε τη
+// δομή του δεν αναφέρεται, ούτε ως «σύντομα».
 //
 // ΣΠΑΝΙΑ ΚΙΝΗΣΗ, ΟΧΙ ΜΟΝΙΜΗ ΚΑΡΤΑ. Οσο ο λογιστής δεν έχει διαλέξει, η κάρτα
 // ζητά την απάντηση. Μετά γίνεται μία γραμμή με την επιλογή του, που ανοίγει
@@ -16,12 +16,9 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { T, Card, SecHdr, RowButton } from '@/components/Theme';
 import { CustomSelect } from '@/app/dashboard/components/UIComponents';
 import { notify, notifyError } from '@/components/Toast';
-import { EXPORT_FORMATS, DEFAULT_FORMAT, resolveFormat, type ReadyFormat } from '@/lib/accounting/exportFormats';
+import { EXPORT_FORMATS, DEFAULT_FORMAT, resolveFormat } from '@/lib/accounting/exportFormats';
 import { myExportFormat, saveExportFormat } from '@/lib/data/exportPrefs';
 import { useAppEn } from '@/lib/i18n/appEn';
-
-const READY = EXPORT_FORMATS.filter((f): f is ReadyFormat => f.status === 'ready');
-const SOON = EXPORT_FORMATS.filter(f => f.status === 'soon').map(f => f.label);
 
 export default function ExportFormatCard({ db, userId }: { db: SupabaseClient; userId: string }) {
   const [format, setFormat] = useState<string | null>(null);
@@ -61,9 +58,9 @@ export default function ExportFormatCard({ db, userId }: { db: SupabaseClient; u
       <SecHdr label={A ? A.clientFiles : 'Αρχεία πελατών'} />
       <div style={{ display: 'grid', gap: T.sp.sm }}>
         <CustomSelect label={A ? A.yourSoftware : 'Λογιστικό πρόγραμμα'} value={current.id} onChange={v => void choose(v)} disabled={saving}
-          options={READY.map(f => ({ value: f.id, label: A ? A.formatLabel[f.id] ?? f.label : f.label, description: A ? A.formatHint[f.id] ?? f.note : f.note }))} />
+          options={EXPORT_FORMATS.map(f => ({ value: f.id, label: A ? A.formatLabel[f.id] ?? f.label : f.label, description: A ? A.formatHint[f.id] ?? f.note : f.note }))} />
         <p style={{ margin: 0, fontSize: 'var(--fs-note)', color: 'var(--text-secondary)', fontFamily: T.font.sans, lineHeight: 1.5 }}>
-          {A ? A.formatNote(SOON.join(', ')) : `Κάθε πελάτης κατεβάζει τις κινήσεις του σε αυτή τη μορφή. Σύντομα: ${SOON.join(', ')}.`}
+          {A ? A.formatNote : 'Κάθε πελάτης κατεβάζει τις κινήσεις του σε αυτή τη μορφή.'}
         </p>
       </div>
     </Card>

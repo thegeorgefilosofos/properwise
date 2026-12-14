@@ -309,7 +309,7 @@ export default function TabAccounting({ propertyId, userId, profileType='individ
         ? <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16v16H4z"/><path d="M4 10h16M10 4v16"/></svg>
         : lockIcon,
       description: E ? (canJournal ? E.journalOn : E.journalLocked(FEATURE_MIN_PLAN.accounting_journal)) : canJournal
-        ? 'Πλήρες ημερολόγιο άρθρων και εξαγωγή CSV (SoftOne, Epsilon, QuickBooks, Xero).'
+        ? 'Ημερολόγιο άρθρων και εξαγωγή CSV (γενικό, QuickBooks, Xero).'
         : `Το ημερολόγιο άρθρων και το ισοζύγιο διπλογραφικής περιλαμβάνονται από το πακέτο «${journalPlanName}» και πάνω.` }] : []),
   ]
   // Χωρίς πακέτο το πάτημα πηγαίνει στις Ρυθμίσεις (shareWithAccountant), όπως

@@ -66,7 +66,7 @@ export function useYearFile({ userId, year, book, ownerName, propName, ready }: 
       const ok = await downloadAccountantFile(file)
       if (!ok) { notifyError(E ? E.failed : 'Το αρχείο δεν κατέβηκε. Δοκίμασε ξανά.'); return }
       void track(supabase, PRODUCT_EVENTS.export_sent, exportSentProps({ format: format.id, byAccountant: !!pref.format, ready }))
-      notify(E ? (pref.format ? E.doneByAccountant : E.done) : pref.format ? 'Κατέβηκε στη μορφή που δουλεύει ο λογιστής.' : 'Κατέβηκε. Ανοίγει σε κάθε λογιστικό πρόγραμμα.')
+      notify(E ? (pref.format ? E.doneByAccountant : E.done) : pref.format ? 'Κατέβηκε στη μορφή που δουλεύει ο λογιστής.' : 'Κατέβηκε ως γενικό CSV.')
     } catch { notifyError(E ? E.failed : 'Το αρχείο δεν κατέβηκε. Δοκίμασε ξανά.') }
     finally { setBusy(false) }
   }
@@ -77,6 +77,6 @@ export function useYearFile({ userId, year, book, ownerName, propName, ready }: 
     onClick: () => { void exportFile() }, busy, busyLabel: E ? E.busy : 'Ετοιμάζεται',
     // ΤΟ ΑΡΧΕΙΟ ΤΑΞΙΔΕΥΕΙ ΜΕ ΤΟ ΠΑΚΕΤΟ (meetingPackExport.ts): με λογιστή, το λέμε.
     // Στα αγγλικά λέει και ότι το αρχείο είναι ελληνικό, όπως το θέλουν ΑΑΔΕ και λογιστής.
-    description: A && E ? `${pref.hasAccountant ? E.withPack : E.desc} ${A.greekFile}` : pref.hasAccountant ? 'Ο λογιστής σου το παίρνει μαζί με το πακέτο.' : 'Οι κινήσεις της χρονιάς. Ανοίγει σε κάθε λογιστικό πρόγραμμα.',
+    description: A && E ? `${pref.hasAccountant ? E.withPack : E.desc} ${A.greekFile}` : pref.hasAccountant ? 'Ο λογιστής σου το παίρνει μαζί με το πακέτο.' : 'Οι κινήσεις της χρονιάς σε γενικό CSV.',
   }
 }

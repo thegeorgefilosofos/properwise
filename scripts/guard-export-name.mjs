@@ -56,7 +56,7 @@ const REAL_CSV = /\bdownloadCsv\b/;
  */
 const ALLOW = [
   // Το κουμπί ανοίγει το JournalExport, που κατεβάζει ΟΝΤΩΣ CSV για
-  // SoftOne/Epsilon/QuickBooks/Xero μέσω downloadCsv().
+  // λογιστικό πρόγραμμα (γενικό), QuickBooks και Xero μέσω downloadCsv().
   'app/dashboard/components/TabAccounting.tsx',
 ];
 

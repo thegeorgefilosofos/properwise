@@ -8,8 +8,8 @@
 //
 // ΚΑΤΑΛΟΓΟΣ, ΟΧΙ ΔΙΑΚΛΑΔΩΣΗ. Κάθε μορφή είναι μία εγγραφή με τον δικό της
 // κατασκευαστή. Ο επόμενος πάροχος μπαίνει ως εγγραφή, όταν ξέρουμε τη δομή
-// του από τον ίδιο ή από λογιστή που την εισάγει. Ως τότε φαίνεται ως
-// «σύντομα», χωρίς κατασκευαστή: καμία στήλη δεν επινοείται.
+// του από τον ίδιο ή από λογιστή που την εισάγει. Ως τότε δεν αναφέρεται
+// καθόλου: ούτε στήλη επινοείται ούτε υπόσχεση δίνεται.
 //
 // ΤΙ ΞΕΡΟΥΜΕ ΓΙΑ ΤΟ PYLON. Μόνο τη δομή του αρχείου «Κινήσεις» που έστειλε
 // λογιστής (εννέα στήλες, ομάδες ΕΣ/ΕΞ, «ΕΝΟΙΚΙΟ ν» με «ΧΩΡΙΣ
@@ -61,16 +61,13 @@ export type ExportFile =
   | { kind: 'xlsx'; filename: string; sheet: string; rows: (string | number)[][] }
   | { kind: 'csv'; filename: string; text: string };
 
-export interface ReadyFormat {
+export interface ExportFormat {
   id: string;
   label: string;
-  /** Μία φράση για τον λογιστή, κάτω από την επιλογή. */
+  /** Μία φράση για τον λογιστή, κάτω από την επιλογή: τι είναι το αρχείο. */
   note: string;
-  status: 'ready';
   build: (input: ExportInput) => ExportFile;
 }
-export interface SoonFormat { id: string; label: string; status: 'soon' }
-export type ExportFormat = ReadyFormat | SoonFormat;
 
 /** Χωρίς αντισυμβαλλόμενο, όπως στο αρχείο «Κινήσεις». */
 export const NO_PARTY = 'ΧΩΡΙΣ ΑΝΤΙΣΥΜΒΑΛΛΟΜΕΝΟ';
@@ -149,25 +146,20 @@ function neutral(input: ExportInput): ExportFile {
 
 // ── Ο ΚΑΤΑΛΟΓΟΣ ───────────────────────────────────────────────────────────
 export const EXPORT_FORMATS: readonly ExportFormat[] = [
-  { id: 'pylon_kiniseis', label: 'Pylon (Κινήσεις)', note: 'Εννέα στήλες, ομάδες ΕΣ και ΕΞ, για μία εισαγωγή στο Pylon.', status: 'ready', build: pylon },
-  { id: 'neutral_csv', label: 'Excel / CSV για κάθε πρόγραμμα', note: 'Ελληνικά δεκαδικά, UTF-8. Ανοίγει σε κάθε λογιστικό πρόγραμμα.', status: 'ready', build: neutral },
-  { id: 'epsilon', label: 'Epsilon Net', status: 'soon' },
-  { id: 'softone', label: 'SoftOne', status: 'soon' },
-  { id: 'singular', label: 'Singular / Entersoft', status: 'soon' },
+  { id: 'pylon_kiniseis', label: 'Pylon (Κινήσεις)', note: 'Εννέα στήλες, ομάδες ΕΣ και ΕΞ, για μία εισαγωγή στο Pylon.', build: pylon },
+  // ΛΕΕΙ ΤΙ ΕΙΝΑΙ ΤΟ ΑΡΧΕΙΟ, ΟΧΙ ΠΟΥ ΑΝΟΙΓΕΙ. Κανένα πρόγραμμα δεν έχει
+  // ελεγχθεί σε εισαγωγή του, άρα κανένα δεν υπόσχεται.
+  { id: 'neutral_csv', label: 'Γενικό CSV', note: 'Εννέα στήλες με «;», ελληνικά δεκαδικά, UTF-8.', build: neutral },
 ];
 
 export const DEFAULT_FORMAT = 'neutral_csv';
 
-const isReady = (f: ExportFormat): f is ReadyFormat => f.status === 'ready';
-
 /** Οι μορφές που βγάζουν αρχείο. Ιδιες ακριβώς με τον έλεγχο της βάσης. */
-export const readyFormatIds = (): string[] => EXPORT_FORMATS.filter(isReady).map(f => f.id);
+export const readyFormatIds = (): string[] => EXPORT_FORMATS.map(f => f.id);
 
-/** Η μορφή που θα βγει. Αγνωστη, κενή ή «σύντομα»: η προεπιλογή. */
-export function resolveFormat(id: string | null | undefined): ReadyFormat {
-  const f = EXPORT_FORMATS.find(x => x.id === id);
-  if (f && isReady(f)) return f;
-  return EXPORT_FORMATS.find(x => x.id === DEFAULT_FORMAT) as ReadyFormat;
+/** Η μορφή που θα βγει. Αγνωστη ή κενή: η προεπιλογή. */
+export function resolveFormat(id: string | null | undefined): ExportFormat {
+  return EXPORT_FORMATS.find(x => x.id === id) ?? EXPORT_FORMATS.find(x => x.id === DEFAULT_FORMAT) as ExportFormat;
 }
 
 export const buildExport = (id: string | null | undefined, input: ExportInput): ExportFile => resolveFormat(id).build(input);
