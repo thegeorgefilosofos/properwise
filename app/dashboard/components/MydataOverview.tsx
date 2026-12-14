@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Section, SourceLine } from '@/components/Paper';
-import { T, Btn } from '@/components/Theme';
+import { Btn } from '@/components/Theme';
 import * as mydata from '@/lib/data/mydata';
 import { overviewMydata, overviewLead, OVERVIEW_TITLE, OVERVIEW_CTA } from '@/lib/mydata/overview';
 

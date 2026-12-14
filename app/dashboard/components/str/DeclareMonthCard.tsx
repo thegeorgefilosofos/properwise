@@ -106,7 +106,7 @@ export default function DeclareMonthCard({ prop, properties, userId }: { prop: P
 
       <input ref={pickRef} type="file" accept=".csv,text/csv" hidden aria-label="Αρχείο κρατήσεων από Airbnb ή Booking.com"
         onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setFile(f); }} />
-      {/* ΕΝΑ ΚΟΥΜΠΙ ΚΑΙ ΜΙΑ ΓΡΑΜΜΗ ΚΕΙΜΕΝΟΥ (αξιολόγηση #746): η εισαγωγή είναι η
+      {/* ΕΝΑ ΚΟΥΜΠΙ ΚΑΙ ΜΙΑ ΓΡΑΜΜΗ ΚΕΙΜΕΝΟΥ (αξιολόγηση PR 746): η εισαγωγή είναι η
           ενέργεια· η σήμανση και η πύλη ακολουθούν από κάτω, στην ίδια αριστερή άκρη. */}
       <div style={{ display: 'grid', gap: T.sp.sm, justifyItems: 'start' }}>
         <Btn onClick={() => pickRef.current?.click()}><Upload size={14} aria-hidden="true" />Εισαγωγή CSV Airbnb</Btn>
