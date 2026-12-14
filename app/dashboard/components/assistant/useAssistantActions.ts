@@ -137,7 +137,7 @@ export function useAssistantActions({
   const reachContact = (a: { name: string; channel: 'whatsapp' | 'viber' | 'email' | 'call'; text?: string }) => {
     const c = findContact(a.name);
     if (!c) {
-      setMsgs(m => [...m, { role: 'assistant', text: `Δεν βρήκα την επαφή «${a.name}». Ποιον εννοείς;`, action: { type: 'go', tab: 'contacts' } }]);
+      setMsgs(m => [...m, { role: 'assistant', text: L.contactNotFound(a.name), action: { type: 'go', tab: 'contacts' } }]);
       return;
     }
     const link = buildReachLink(c, a.channel, a.text);
@@ -153,10 +153,10 @@ export function useAssistantActions({
     // Λείπει το απαραίτητο στοιχείο για το κανάλι — πρότεινε διαθέσιμη εναλλακτική.
     if (link.need === 'phone') {
       if (c.email) setMsgs(m => [...m, { role: 'assistant', text: `Η επαφή «${c.name}» δεν έχει αποθηκευμένο τηλέφωνο για ${CH_HUMAN[a.channel]}. Έχει όμως email, να το ετοιμάσω;`, action: { type: 'reach', name: c.name, channel: 'email', text: a.text } }]);
-      else setMsgs(m => [...m, { role: 'assistant', text: `Η επαφή «${c.name}» δεν έχει αποθηκευμένο τηλέφωνο ούτε email. Πρόσθεσε στοιχεία επικοινωνίας στις Επαφές.`, action: { type: 'go', tab: 'contacts' } }]);
+      else setMsgs(m => [...m, { role: 'assistant', text: L.noContactDetails(c.name, 'τηλέφωνο ούτε email'), action: { type: 'go', tab: 'contacts' } }]);
     } else {
       if (c.phone) setMsgs(m => [...m, { role: 'assistant', text: `Η επαφή «${c.name}» δεν έχει αποθηκευμένο email. Έχει τηλέφωνο, να ανοίξω WhatsApp αντ’ αυτού;`, action: { type: 'reach', name: c.name, channel: 'whatsapp', text: a.text } }]);
-      else setMsgs(m => [...m, { role: 'assistant', text: `Η επαφή «${c.name}» δεν έχει αποθηκευμένο email ούτε τηλέφωνο. Πρόσθεσε στοιχεία επικοινωνίας στις Επαφές.`, action: { type: 'go', tab: 'contacts' } }]);
+      else setMsgs(m => [...m, { role: 'assistant', text: L.noContactDetails(c.name, 'email ούτε τηλέφωνο'), action: { type: 'go', tab: 'contacts' } }]);
     }
   };
 
@@ -194,7 +194,7 @@ export function useAssistantActions({
       if (r.duplicate) {
         setPendingDoc({ ...pending, answers, ask: undefined, duplicate: true }); setReconcile(null);
         setMsgs(m => [...m, { role: 'assistant',
-          text: `Δεν το καταχώρησα ακόμη. ${r.duplicate} Αν είναι άλλη δαπάνη, πάτησε «Καταχώρησέ το ούτως ή άλλως».`,
+          text: L.duplicate(r.duplicate),
           action: { type: 'commit-doc', label: pending.doc.title || pending.doc.provider || 'παραστατικό', allowDuplicate: true } }]);
         setBusy(false); return;
       }
@@ -202,7 +202,7 @@ export function useAssistantActions({
       setPendingDoc(null);
       setReconcile(null);
       if (r.error || !r.saved.length) {
-        setMsgs(m => [...m, { role: 'assistant', text: 'Δεν μπόρεσα να το καταχωρήσω τώρα. Δοκίμασε από τη σάρωση της εφαρμογής, όπου μπορείς και να διορθώσεις ό,τι διάβασα λάθος.', action: { type: 'scan' } }]);
+        setMsgs(m => [...m, { role: 'assistant', text: L.scanFailed, action: { type: 'scan' } }]);
         setBusy(false); return;
       }
       setCtxStr('');   // ξαναφόρτωσε το πλαίσιο ώστε να «ξέρει» τη νέα εγγραφή
@@ -220,12 +220,12 @@ export function useAssistantActions({
       // αυτή την πρόταση ο χρήστης θα έψαχνε στις Δαπάνες κάτι που δεν μπήκε.
       const enfiaNoExpense = kindOf(pending.doc)?.value === 'enfia' && !pending.doc.property_amount;
       const why = enfiaNoExpense
-        ? ` Δαπάνη δεν γράφτηκε: το εκκαθαριστικό ΕΝΦΙΑ αφορά όλα τα ακίνητα του ΑΦΜ. Πρόσθεσε στις ${navLabel('finances')} το ποσό που αναλογεί σε αυτό το ακίνητο.`
+        ? ` Δαπάνη δεν γράφτηκε: το εκκαθαριστικό ΕΝΦΙΑ αφορά όλα τα ακίνητα του ΑΦΜ. ${L.addTo(navLabel('finances'))} το ποσό που αναλογεί σε αυτό το ακίνητο.`
         : '';
       const missing = failedNotice(r.failed);
       setMsgs(m => [...m, { role: 'assistant', text: `Έγινε. Ενημερώθηκαν: ${r.saved.join(', ')}.${missing ? ` ${missing}` : ''}${why}`, action: { type: 'go', tab: 'finances' } }]);
     } catch {
-      setMsgs(m => [...m, { role: 'assistant', text: 'Δεν μπόρεσα να το καταχωρήσω τώρα. Δοκίμασε ξανά.' }]);
+      setMsgs(m => [...m, { role: 'assistant', text: `Δεν μπόρεσα να το καταχωρήσω τώρα. ${L.retry}` }]);
     } finally { setBusy(false); }
   };
 
@@ -253,7 +253,7 @@ export function useAssistantActions({
       loadContext();
       setMsgs(m => [...m, { role: 'assistant', text: `Το κατέγραψα. Πρόσθεσα δαπάνη «${description}» ${eur(amount)}${monthLbl} στην κατηγορία «${category}»${deductible ? ' (εκπεστέα σε καθεστώς επιχείρησης· ο ιδιώτης με εισόδημα από ακίνητα δεν εκπίπτει αναλυτικά έξοδα, ισχύει η τεκμαρτή έκπτωση 5%)' : ''}. Αν η κατηγορία ή ο μήνας δεν είναι σωστά, άλλαξέ τα στις Δαπάνες.`, action: { type: 'go', tab: 'finances' } }]);
     } catch {
-      setMsgs(m => [...m, { role: 'assistant', text: 'Δεν μπόρεσα να αποθηκεύσω τη δαπάνη τώρα. Δοκίμασε ξανά ή πρόσθεσέ την από την καρτέλα Δαπάνες.' }]);
+      setMsgs(m => [...m, { role: 'assistant', text: `Δεν μπόρεσα να αποθηκεύσω τη δαπάνη τώρα. ${L.retryOrAdd('την', 'από την καρτέλα Δαπάνες')}` }]);
     }
   };
 
@@ -277,7 +277,7 @@ export function useAssistantActions({
     const totalHits = billHits.length + rentHits.length;
     if (totalHits === 0) {
       const opts = [...bills.map(b => `${b.name} ${eur(b.amount)}`), ...rents.map(r => `${r.label} ${eur(r.amount)}`)];
-      setMsgs(m => [...m, { role: 'assistant', text: opts.length ? `Δεν βρήκα ανοιχτό στοιχείο που να ταιριάζει καθαρά με «${description}». Ποιο εννοείς; Ανοιχτά: ${opts.slice(0, 12).join('· ')}.` : `Δεν βλέπω ανοιχτούς λογαριασμούς ή δόσεις ενοικίου για αυτό το ακίνητο.` }]);
+      setMsgs(m => [...m, { role: 'assistant', text: opts.length ? `Δεν βρήκα ανοιχτό στοιχείο που να ταιριάζει καθαρά με «${description}». ${L.whichOne} Ανοιχτά: ${opts.slice(0, 12).join('· ')}.` : `Δεν βλέπω ανοιχτούς λογαριασμούς ή δόσεις ενοικίου για αυτό το ακίνητο.` }]);
       return;
     }
     if (totalHits > 1) {
@@ -301,7 +301,7 @@ export function useAssistantActions({
       }
       setCtxStr(''); loadContext();
     } catch {
-      setMsgs(m => [...m, { role: 'assistant', text: 'Δεν μπόρεσα να το σημειώσω πληρωμένο τώρα. Δοκίμασε ξανά ή κάν’ το από την αντίστοιχη καρτέλα.' }]);
+      setMsgs(m => [...m, { role: 'assistant', text: `Δεν μπόρεσα να το σημειώσω πληρωμένο τώρα. ${L.retryOrDo('από την αντίστοιχη καρτέλα')}` }]);
     }
   };
 
@@ -324,12 +324,12 @@ export function useAssistantActions({
         let copied = false;
         try { await navigator.clipboard.writeText(url); copied = true; } catch { /* ο σύνδεσμος φαίνεται στο μήνυμα */ }
         const text = copied
-          ? `Έτοιμο. Αντέγραψα τον σύνδεσμο check-in για «${c.name}». Στείλ’ τον στον επισκέπτη σε WhatsApp ή Viber:\n${url}`
-          : `Ο σύνδεσμος check-in για «${c.name}» είναι έτοιμος. Αντέγραψέ τον από εδώ και στείλ’ τον στον επισκέπτη:\n${url}`;
+          ? L.checkinCopied(c.name, url)
+          : L.checkinReady(c.name, url);
         setMsgs(m => [...m, { role: 'assistant', text, action: { type: 'go', tab: 'clients' } }]);
       } else throw new Error('no token');
     } catch {
-      setMsgs(m => [...m, { role: 'assistant', text: `Δεν μπόρεσα να φτιάξω τον σύνδεσμο τώρα. Δοκίμασε από την καρτέλα του πελάτη στους ${navLabel('clients')}.`, action: { type: 'go', tab: 'clients' } }]);
+      setMsgs(m => [...m, { role: 'assistant', text: `Δεν μπόρεσα να φτιάξω τον σύνδεσμο τώρα. ${L.tryFrom(`την καρτέλα του πελάτη στους ${navLabel('clients')}`)}`, action: { type: 'go', tab: 'clients' } }]);
     }
   };
 
@@ -346,9 +346,9 @@ export function useAssistantActions({
         phone: phone || null, email: null, notes: null,
       });
       if (error) throw error;
-      setMsgs(m => [...m, { role: 'assistant', text: `Την κράτησα. Πρόσθεσα την επαφή «${name}»${phone ? ` (${phone})` : ''} στις Επαφές του ακινήτου. Θέλεις να ανοίξω τις Επαφές για να προσθέσεις κι άλλα;`, action: { type: 'go', tab: 'contacts' } }]);
+      setMsgs(m => [...m, { role: 'assistant', text: `Την κράτησα. Πρόσθεσα την επαφή «${name}»${phone ? ` (${phone})` : ''} στις Επαφές του ακινήτου. ${L.openToAdd('τις Επαφές', 'κι άλλα')}`, action: { type: 'go', tab: 'contacts' } }]);
     } catch (e) {
-      setMsgs(m => [...m, { role: 'assistant', text: `${failed('Η επαφή δεν αποθηκεύτηκε', e)} Μπορείς να την προσθέσεις και από τις «${navLabel('contacts')}».` }]);
+      setMsgs(m => [...m, { role: 'assistant', text: `${failed('Η επαφή δεν αποθηκεύτηκε', e)} ${L.canAddFrom('την', `από τις «${navLabel('contacts')}»`)}` }]);
     }
   };
 
@@ -362,9 +362,9 @@ export function useAssistantActions({
         purchase_value: a.value || 0, condition: 'Καλή',
       }]);
       if (error) throw error;
-      setMsgs(m => [...m, { role: 'assistant', text: `Το κατέγραψα στα «${navLabel('inventory')}»: «${a.name}»${a.value ? ` (αξία ${eur(a.value)})` : ''}. Θέλεις να ανοίξω την καρτέλα για να προσθέσεις φωτογραφία, εγγύηση ή άλλες λεπτομέρειες;`, action: { type: 'go', tab: 'inventory' } }]);
+      setMsgs(m => [...m, { role: 'assistant', text: `Το κατέγραψα στα «${navLabel('inventory')}»: «${a.name}»${a.value ? ` (αξία ${eur(a.value)})` : ''}. ${L.openToAdd('την καρτέλα', 'φωτογραφία, εγγύηση ή άλλες λεπτομέρειες')}`, action: { type: 'go', tab: 'inventory' } }]);
     } catch (e) {
-      setMsgs(m => [...m, { role: 'assistant', text: `${failed('Το αντικείμενο δεν καταγράφηκε', e)} Μπορείς να το προσθέσεις και από την καρτέλα «${navLabel('inventory')}».` }]);
+      setMsgs(m => [...m, { role: 'assistant', text: `${failed('Το αντικείμενο δεν καταγράφηκε', e)} ${L.canAddFrom('το', `από την καρτέλα «${navLabel('inventory')}»`)}` }]);
     }
   };
 
@@ -403,9 +403,9 @@ export function useAssistantActions({
       const bits: string[] = [];
       if (due) bits.push('προθεσμία (υπενθύμιση με email αν είναι ενεργές οι ειδοποιήσεις)');
       if (est > 0) bits.push(`εκτίμηση ${eur(est)}`);
-      setMsgs(m => [...m, { role: 'assistant', text: `Το πρόσθεσα στις Εκκρεμότητες: «${d}»${bits.length ? `, ${bits.join(', ')}` : ''}. Θέλεις να το δεις;`, action: { type: 'go', tab: 'checklist' } }]);
+      setMsgs(m => [...m, { role: 'assistant', text: `Το πρόσθεσα στις Εκκρεμότητες: «${d}»${bits.length ? `, ${bits.join(', ')}` : ''}. ${L.wantToSee}`, action: { type: 'go', tab: 'checklist' } }]);
     } catch {
-      setMsgs(m => [...m, { role: 'assistant', text: 'Δεν μπόρεσα να προσθέσω την εκκρεμότητα τώρα. Δοκίμασε από την καρτέλα Εκκρεμότητες.' }]);
+      setMsgs(m => [...m, { role: 'assistant', text: `Δεν μπόρεσα να προσθέσω την εκκρεμότητα τώρα. ${L.tryFrom('την καρτέλα Εκκρεμότητες')}` }]);
     }
   };
 
@@ -423,9 +423,9 @@ export function useAssistantActions({
       }));
       setClientsStr('');
       loadContext();
-      setMsgs(m => [...m, { role: 'assistant', text: `Έγινε η καταχώρηση. Πρόσθεσα «${a.name}»${a.phone ? ` (${a.phone})` : ''} στους ${navLabel('clients')} ως ${CLIENT_TYPE_LABELS[ctype]}. Θέλεις να ανοίξω την καρτέλα για να συμπληρώσεις κι άλλα στοιχεία;`, action: { type: 'go', tab: 'clients' } }]);
+      setMsgs(m => [...m, { role: 'assistant', text: `Έγινε η καταχώρηση. Πρόσθεσα «${a.name}»${a.phone ? ` (${a.phone})` : ''} στους ${navLabel('clients')} ως ${CLIENT_TYPE_LABELS[ctype]}. ${L.openToFill('την καρτέλα')}`, action: { type: 'go', tab: 'clients' } }]);
     } catch {
-      setMsgs(m => [...m, { role: 'assistant', text: `Δεν μπόρεσα να αποθηκεύσω τον πελάτη τώρα. Δοκίμασε ξανά ή πρόσθεσέ τον από την καρτέλα ${navLabel('clients')}.` }]);
+      setMsgs(m => [...m, { role: 'assistant', text: `Δεν μπόρεσα να αποθηκεύσω τον πελάτη τώρα. ${L.retryOrAdd('τον', `από την καρτέλα ${navLabel('clients')}`)}` }]);
     }
   };
 
@@ -442,7 +442,7 @@ export function useAssistantActions({
     try {
       // Αποφυγή διπλοεγγραφής: ίδιο ακίνητο + τίτλος + ημερομηνία υπάρχει ήδη.
       if (await calendar.exists(supabase, propertyId, { eventDate: date, title })) {
-        setMsgs(m => [...m, { role: 'assistant', text: `Υπάρχει ήδη «${title}» για εκείνη την ημερομηνία στο Ημερολόγιο, δεν το ξαναπρόσθεσα. Θέλεις να το δεις;`, action: { type: 'go', tab: 'calendar' } }]);
+        setMsgs(m => [...m, { role: 'assistant', text: L.bookExists(title), action: { type: 'go', tab: 'calendar' } }]);
         return;
       }
       await must(calendar.insert(supabase, [calendar.row({ propertyId, userId }, 'assistant', {
@@ -452,9 +452,9 @@ export function useAssistantActions({
         notes: `Ραντεβού που προγραμμάτισε η ${ASSISTANT_NAME}. Θα σταλεί υπενθύμιση πριν από το ραντεβού (email, εφόσον είναι ενεργές οι ειδοποιήσεις· με ένα άγγιγμα και σε Viber/WhatsApp).`,
       })]));
       const whenStr = `${fd(date)}${time ? ` στις ${time}` : ''}`;
-      setMsgs(m => [...m, { role: 'assistant', text: `Το έκλεισα. Πρόσθεσα το «${title}» για ${whenStr} στο Ημερολόγιο. Αν οι ειδοποιήσεις email είναι ενεργές, θα λάβεις υπενθύμιση πριν από το ραντεβού. Θέλεις να ανοίξω το Ημερολόγιο;`, action: { type: 'go', tab: 'calendar' } }]);
+      setMsgs(m => [...m, { role: 'assistant', text: L.booked(title, whenStr), action: { type: 'go', tab: 'calendar' } }]);
     } catch {
-      setMsgs(m => [...m, { role: 'assistant', text: 'Δεν μπόρεσα να αποθηκεύσω το ραντεβού τώρα. Δοκίμασε ξανά ή πρόσθεσέ το χειροκίνητα στο Ημερολόγιο.' }]);
+      setMsgs(m => [...m, { role: 'assistant', text: `Δεν μπόρεσα να αποθηκεύσω το ραντεβού τώρα. ${L.retryOrAdd('το', 'χειροκίνητα στο Ημερολόγιο')}` }]);
     }
   };
 

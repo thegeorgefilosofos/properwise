@@ -440,8 +440,10 @@ export function useAssistantChat({
     if (!token) return;
     setMsgs(m => m.map((x, j) => (j === i ? { ...x, undo: undefined } : x)));
     try {
-      const { ok, data } = await postConfirm({ undo: token });
-      setMsgs(m => [...m, { role: 'assistant', text: (ok ? data?.message : data?.error) || CONFIRM_WORDS.failed }]);
+      const { ok, data, status } = await postConfirm({ undo: token });
+      // 409 = η εγγραφή άλλαξε: στη μορφή της προσφώνησης, όπως στην επιβεβαίωση.
+      const addressed = !ok && status === 409 ? noaLines(prefs.formal).changed : null;
+      setMsgs(m => [...m, { role: 'assistant', text: addressed || (ok ? data?.message : data?.error) || CONFIRM_WORDS.failed }]);
       if (ok) { setCtxStr(''); void loadContext(); }
     } catch {
       setMsgs(m => [...m, { role: 'assistant', text: CONFIRM_WORDS.failed }]);
