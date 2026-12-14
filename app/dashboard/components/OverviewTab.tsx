@@ -69,6 +69,8 @@ import RentTap from './RentTap'
 import { payFromTap } from './rentPaid'
 import { rentDueThisMonth, tapLine } from '@/lib/home/rentTap'
 import AgendaPanel from './AgendaPanel'
+import TodayPanel from './TodayPanel'
+import { todayActions, monthNet } from '@/lib/home/today'
 import { ActionMenu } from '@/components/ActionMenu'
 import ForecastCard from './ForecastCard'
 import { forecast12, FORECAST_SHORT_NOTE_EL, type IncomeTaxStatement } from '@/lib/home/forecast12'
@@ -957,7 +959,18 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       .map(it => (EO && it.condition ? { ...it, condition: EO.agenda.incomeCondition } : it));
   // Πέντε στην αρχική. Η πλήρης λίστα ζει στις «Εκκρεμότητες» — και η οθόνη το λέει.
   // Το ποσό της δόσης ΕΝΦΙΑ από τις ίδιες γραμμές με την κάρτα των 12 μηνών.
-  const agenda = attachAmounts(agendaAll.slice(0, 5), forecast.months.flatMap(m => m.lines), { levy: declare?.levy });
+  // ═══ «ΣΗΜΕΡΑ» ΣΤΗΝ ΚΟΡΥΦΗ (lib/home/today.ts) ══════════════════════════════
+  // Ως τρεις ενέργειες από την ίδια ατζέντα, τη δόση του μήνα και τα ανείσπρακτα.
+  // Ό,τι ανεβαίνει εκεί ΦΕΥΓΕΙ από την ατζέντα και από το Ταμείο από κάτω: η ίδια
+  // δόση δεν ζητείται δύο φορές στην ίδια οθόνη και η οθόνη δεν μακραίνει.
+  const agendaFull = attachAmounts(agendaAll, forecast.months.flatMap(m => m.lines), { levy: declare?.levy });
+  const today = todayActions({
+    today: todayIso, rentTap, lateRent: readStatus(prop) === 'rent_long' ? receivableRent : [],
+    agenda: agendaFull, doneable: k => doneLabel(k) !== null,
+  });
+  const inToday = new Set(today.map(a => a.key));
+  // Οι ίδιες πέντε με πριν, χωρίς όσες ανέβηκαν: η λίστα δεν τραβά καινούριες από κάτω.
+  const agenda = agendaFull.slice(0, 5).filter(it => !inToday.has(it.key));
   // ═══ «ΠΛΗΡΩΘΗΚΕ» ΑΠΟ ΤΗ ΓΡΑΜΜΗ, ΜΕ ΑΝΑΙΡΕΣΗ (αξιολόγηση σχεδίασης 3) ═════════
   // Η γραμμή φεύγει αμέσως (το κλειστό μπαίνει στο `closedTax`, από όπου
   // διαβάζουν οι υποχρεώσεις) και η εγγραφή στο Ημερολόγιο ακολουθεί. Αν η
@@ -1020,6 +1033,10 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           ακίνητο και η οθόνη δεν αλλάζει ούτε ένα εικονοστοιχείο. */}
       <h1 className="sr-only" ref={headingRef} tabIndex={-1}>{ES ? ES.nav.overview : navLabel('overview')}</h1>
       <p role="status" className="sr-only">{EO && retryNote ? (retryNote === 'Φορτώθηκαν όλα.' ? EO.failed.allLoaded : EO.failed.notAll) : retryNote}</p>
+
+      <TodayPanel net={failedReads.length || moneyGap ? null : monthNet(forecast)} actions={today} incomplete={failedReads.length > 0}
+        onNavigate={onNavigate} onRentPaid={() => { void payTap(); }} onRentDetails={() => setReceivingRent('tap')}
+        onRentLate={() => setReceivingRent('cash')} onDone={markAgendaDone} />
 
       {/* ═══ Η ΕΝΗΜΕΡΩΣΗ ΤΩΝ ΟΡΩΝ: ΜΙΑ ΛΕΠΤΗ ΓΡΑΜΜΗ ΣΤΗΝ ΚΟΡΥΦΗ (σχέδιο 9) ══════
           Καθόταν στη μέση της ροής, ανάμεσα στον αριθμό και στο Ταμείο, με
@@ -1266,8 +1283,8 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           από την πλατφόρμα. */}
       {!moneyGap && (
         <CashHero cash={cash} showIncome={readStatus(prop) === 'rent_long'} onNavigate={onNavigate}
-                  onRecordRent={receivableRent.length ? () => setReceivingRent('cash') : null}
-                  rentTap={rentTap && <RentTap tap={rentTap} onPaid={() => { void payTap(); }} onDetails={() => setReceivingRent('tap')} />} />
+                  onRecordRent={receivableRent.length && !inToday.has('rent:late') ? () => setReceivingRent('cash') : null}
+                  rentTap={rentTap && !inToday.has(`rent:${rentTap.id}`) && <RentTap tap={rentTap} onPaid={() => { void payTap(); }} onDetails={() => setReceivingRent('tap')} />} />
       )}
 
       {/* ΤΟ ΠΑΡΑΘΥΡΟ ΠΡΟΣΑΡΤΑΤΑΙ ΟΤΑΝ ΑΝΟΙΓΕΙ. Έτσι η ημερομηνία είσπραξης και ο

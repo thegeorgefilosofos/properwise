@@ -22,6 +22,8 @@ import { portfolio } from './data';
 import { writeStatus } from '@/lib/property/status';
 import PortfolioTab from '@/app/dashboard/components/PortfolioTab';
 import CashHero from '@/app/dashboard/components/CashHero';
+import TodayPanel from '@/app/dashboard/components/TodayPanel';
+import type { TodayAction } from '@/lib/home/today';
 import RentReceived from '@/app/dashboard/components/RentReceived';
 import InboundInbox from '@/app/dashboard/components/InboundInbox';
 import ProvidersAdmin from '@/app/dashboard/paroxoi/ProvidersAdmin';
@@ -425,6 +427,12 @@ const OVERVIEW_PROPERTY = {
 };
 // Και η λίστα των ακινήτων είναι όλο το χαρτοφυλάκιο, όπως στην εφαρμογή
 // (app/dashboard/page.tsx): ο φόρος ενοικίων ενοποιείται στο σύνολο.
+// Οι τρεις μορφές γραμμής του «Σήμερα»: ανείσπρακτα, δόση του μήνα, προθεσμία με «Πληρώθηκε».
+const TODAY_ACTIONS: TodayAction[] = [
+  { kind: 'rent-late', key: 'rent:late', count: 2, total: 1240, daysLate: 44 },
+  { kind: 'rent-tap', key: 'rent:r12', daysLeft: 6, tap: { id: 'r12', amount: 620, due: '2026-12-20', year: 2026, month: 12, tenantId: 't1', label: 'Ενοίκιο Δεκεμβρίου' } },
+  { kind: 'agenda', key: 'tax:enfia-instalment-2026-9', item: { key: 'tax:enfia-instalment-2026-9', title: 'ΕΝΦΙΑ, 9η δόση', note: '', due: '2026-12-31', daysLeft: 17, action: { label: 'Ημερολόγιο', tab: 'calendar' }, origin: 'obligation', weight: 1, amount: { value: 17.83, estimate: false } } },
+];
 const OVERVIEW_PROPERTIES = [OVERVIEW_PROPERTY, ...(bench.rows.user_properties as Array<{ id: string }>).filter(p => p.id !== 'p0')];
 
 // ═══ ΤΟ ΒΗΜΑ ΕΛΕΓΧΟΥ ΤΗΣ ΣΑΡΩΣΗΣ ΔΕΝ ΤΟ ΕΙΧΕ ΔΕΙ ΚΑΝΕΝΑΣ ΣΑΡΩΤΗΣ ════════════
@@ -521,6 +529,10 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   bulkMany: () => <MyaadeImport userId="u1" limit={Infinity} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialDoc={bulkDoc(23)} />,
   bulkPlan: () => <MyaadeImport userId="u1" limit={1} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialDoc={bulkDoc(3)} />,
   bulkWrongDoc: () => <MyaadeImport userId="u1" limit={3} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialFailure={wrongDoc(INCOME_TAX_REASON)} />,
+  // «Σήμερα» (TodayPanel.tsx): με τις τρεις μορφές γραμμής και η ήρεμη γραμμή,
+  // μέσα στο ίδιο «χαρτί» με την Επισκόπηση.
+  todayActions: () => <div className="ov-root ds-money ds-flow"><TodayPanel net={412.5} actions={TODAY_ACTIONS} onNavigate={() => {}} onRentPaid={() => {}} onRentDetails={() => {}} onRentLate={() => {}} onDone={() => {}} /></div>,
+  todayCalm: () => <div className="ov-root ds-money ds-flow"><TodayPanel net={-86.83} actions={[]} onNavigate={() => {}} onRentPaid={() => {}} onRentDetails={() => {}} onRentLate={() => {}} onDone={() => {}} /></div>,
   overview: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
   overviewNews: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
   overviewFirmNotice: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
