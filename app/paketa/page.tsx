@@ -91,9 +91,10 @@ export default function Page() {
           <h2 id="pp-faq-t" className="pp-h2">{HOME_FAQ_TITLE}</h2>
           <FaqList list={PRICING_FAQ} />
           {/* Η ερώτηση πριν από την τιμή (14/12/2026): η σύγκριση με τα εργαλεία που
-              έχει ήδη ο ιδιοκτήτης, app/sygkrisi-excel-myaade/view.tsx. */}
-          <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6, margin: '20px 0 0' }}>
-            {'Τι κάνει η εφαρμογή που δεν κάνουν το Excel και το myAADE: '}<HubLink href={SYGKRISI_PATH}>{SYGKRISI_LABEL}</HubLink>
+              έχει ήδη ο ιδιοκτήτης, app/sygkrisi-excel-myaade/view.tsx. Μόνο ο
+              σύνδεσμος, χωρίς πρόταση γύρω του: η οθόνη έχει προϋπολογισμό λέξεων. */}
+          <p style={{ fontSize: 15, lineHeight: 1.6, margin: '20px 0 0' }}>
+            <HubLink href={SYGKRISI_PATH}>{SYGKRISI_LABEL}</HubLink>
           </p>
         </section>
       </main>

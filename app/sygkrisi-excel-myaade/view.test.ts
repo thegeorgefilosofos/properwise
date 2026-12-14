@@ -46,8 +46,9 @@ async function main() {
   ok('/paketa: σύνδεσμος προς τη σύγκριση', readFileSync('app/paketa/page.tsx', 'utf8').includes('<HubLink href={SYGKRISI_PATH}>'));
 
   // ── 3. Η ΣΕΛΙΔΑ ───────────────────────────────────────────────────────────
-  let mod: { default: ComponentType; metadata: Metadata } | null = null;
-  try { mod = await import('./view') as typeof mod; } catch (e) { console.error(e); }
+  type View = { default: ComponentType; metadata: Metadata };
+  let mod: View | null = null;
+  try { mod = await import('./view') as View; } catch (e) { console.error(e); }
   ok('η σελίδα υπάρχει (app/sygkrisi-excel-myaade/view.tsx)', mod !== null);
   if (mod) {
     const html = renderToStaticMarkup(createElement(mod.default));
