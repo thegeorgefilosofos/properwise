@@ -6,8 +6,8 @@ import { IDENTITY, identityIsPublished, identityPendingSentence, POLICY_UPDATED,
 // έβλεπε μία τιμή στον τιμοκατάλογο και άλλη στο κείμενο που δεσμεύει. Σε
 // νομικό κείμενο αυτό δεν είναι ασυνέπεια, είναι έκθεση. Διαβάζονται από το
 // PLANS, με τον ίδιο μορφοποιητή που τυπώνει κάθε ποσό της εφαρμογής.
-import { ANNUAL_PAID_MONTHS } from '@/lib/billing/pricing';
-import { PLANS, TRIAL_DAYS, PRIORITY_SUPPORT_LINE, firstPlanWith } from '@/lib/billing/plans';
+import { ANNUAL_PAID_MONTHS, PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
+import { PLANS, TRIAL_DAYS, PRIORITY_SUPPORT_LINE, FREE_QUESTIONS_PER_MONTH, firstPlanWith } from '@/lib/billing/plans';
 import { SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits';
 import { EARLY_ACCESS_DAYS, PROFESSIONAL_MIN_PLAN } from '@/lib/billing/entitlements';
 import { fe } from '@/lib/core/format';
@@ -55,9 +55,16 @@ const propertiesFor = (id: keyof typeof PLANS): string => {
   return n === 1 ? 'ένα ακίνητο' : `έως ${n} ακίνητα`;
 };
 
-/** Η τιμή ενός πακέτου με πλήθος ακινήτων: βάση, επιπλέον και όριο. Όλα από τα PLANS. */
+/**
+ * Η τιμή ενός πακέτου με πλήθος ακινήτων: βάση, επιπλέον και όριο. Όλα από τα PLANS.
+ * Η χρέωση ανά επιπλέον ακίνητο λέγεται μόνο όταν τρέχει (`PER_PROPERTY_BILLING_LIVE`,
+ * απόφαση ιδιοκτήτη 14/12/2026)· αλλιώς βασική τιμή και όριο ακινήτων.
+ */
 const priceModel = (id: keyof typeof PLANS): string => {
   const p = PLANS[id];
+  if (!PER_PROPERTY_BILLING_LIVE) {
+    return `${fe(p.priceMonthly)} τον μήνα, ${Number.isFinite(p.propertyCap) ? `για έως ${p.propertyCap}\u00A0ακίνητα` : 'χωρίς όριο ακινήτων'}`;
+  }
   const cap = Number.isFinite(p.propertyCap) ? `, έως ${p.propertyCap}\u00A0ακίνητα` : ', χωρίς όριο ακινήτων';
   return `${fe(p.priceMonthly)} τον μήνα για ${p.includedProperties === 1 ? 'το πρώτο ακίνητο' : `${p.includedProperties}\u00A0ακίνητα`} και ${fe(p.extraPropertyMonthly)} τον μήνα για κάθε επιπλέον${cap}`;
 };
@@ -131,7 +138,7 @@ export default function TermsPage() {
           'Πριν από κάθε υποβολή βλέπεις όσα συμπλήρωσες και μπορείς να τα διορθώσεις, γυρίζοντας πίσω ή διορθώνοντας το πεδίο επιτόπου· κάθε στοιχείο του λογαριασμού σου παραμένει διορθώσιμο και μετά την εγγραφή. Η σύμβαση συνάπτεται στα ελληνικά· αν η αγγλική μετάφραση αποκλίνει, υπερισχύει το ελληνικό κείμενο. Φυλάσσεται από εμάς και τη διαβάζεις όποτε θέλεις σε αυτή τη σελίδα, ενώ κάθε ουσιώδης αλλαγή της σου γνωστοποιείται εκ των προτέρων. Δεν έχουμε προσχωρήσει σε κώδικα δεοντολογίας κλάδου.',
         ] },
         { h: 'Συνδρομή, τιμές και δωρεάν δοκιμή', part: 'Β. Συνδρομή και χρήματα', p: [
-          `Το πακέτο «${PLANS.free.name}» είναι δωρεάν, χωρίς συνδρομή: ${propertiesFor('free')}, τα φορολογικά εργαλεία, ${SCAN_LIMITS.free} σαρώσεις εγγράφων τον μήνα, χωρίς τη Νόα. Οι συνδρομές είναι τρεις, χωρίς δέσμευση διάρκειας. Κάθε μία έχει βασική τιμή που περιλαμβάνει ορισμένα ακίνητα και χρέωση για κάθε επιπλέον ακίνητο. «${PLANS.owner.name}», με τη Νόα και ${scanAllowance(SCAN_LIMITS.owner)}: ${priceModel('owner')}. «${PLANS.agency.name}», με ομαδική διαχείριση: ${priceModel('agency')}. «${PLANS.office.name}»: ${priceModel('office')}. Η ετήσια χρέωση κοστίζει ${ANNUAL_PAID_MONTHS} φορές το μηνιαίο ποσό. Οι αναγραφόμενες τιμές αφορούν καταναλωτές στην Ελλάδα και περιλαμβάνουν τον αναλογούντα ΦΠΑ· για πελάτες εκτός Ελλάδας ο ΦΠΑ προκύπτει από τη χώρα τους. Σε κάθε περίπτωση, το ποσό που θα χρεωθείς το βλέπεις στο ταμείο πριν επιβεβαιώσεις και η ανάλυση του ΦΠΑ αναγράφεται στο παραστατικό.`,
+          `Το πακέτο «${PLANS.free.name}» είναι δωρεάν, χωρίς συνδρομή: ${propertiesFor('free')}, τα φορολογικά εργαλεία, ${SCAN_LIMITS.free} σαρώσεις εγγράφων και ${FREE_QUESTIONS_PER_MONTH} ερωτήσεις στη Νόα τον μήνα. Οι συνδρομές είναι τρεις, χωρίς δέσμευση διάρκειας. ${PER_PROPERTY_BILLING_LIVE ? 'Κάθε μία έχει βασική τιμή που περιλαμβάνει ορισμένα ακίνητα και χρέωση για κάθε επιπλέον ακίνητο.' : 'Κάθε μία έχει μηνιαία τιμή και όριο ακινήτων.'} «${PLANS.owner.name}», με τη Νόα και ${scanAllowance(SCAN_LIMITS.owner)}: ${priceModel('owner')}. «${PLANS.agency.name}», με ομαδική διαχείριση: ${priceModel('agency')}. «${PLANS.office.name}»: ${priceModel('office')}. Η ετήσια χρέωση κοστίζει ${ANNUAL_PAID_MONTHS} φορές το μηνιαίο ποσό. Οι αναγραφόμενες τιμές αφορούν καταναλωτές στην Ελλάδα και περιλαμβάνουν τον αναλογούντα ΦΠΑ· για πελάτες εκτός Ελλάδας ο ΦΠΑ προκύπτει από τη χώρα τους. Σε κάθε περίπτωση, το ποσό που θα χρεωθείς το βλέπεις στο ταμείο πριν επιβεβαιώσεις και η ανάλυση του ΦΠΑ αναγράφεται στο παραστατικό.`,
           // Η ΔΟΚΙΜΗ ΜΕ ΤΑ ΟΡΙΑ ΤΗΣ ΚΑΙ ΤΗΝ ΚΟΙΝΗ ΔΕΞΑΜΕΝΗ (έλεγχος 12/11/2026).
           // Ελεγε ότι η δοκιμή έχει ό,τι δυνατότητα έχει το «Ιδιοκτήτης+», άρα υποσχόταν
           // σιωπηρά και τις ερωτήσεις και τη σάρωση χωρίς όριο του πακέτου. Η
