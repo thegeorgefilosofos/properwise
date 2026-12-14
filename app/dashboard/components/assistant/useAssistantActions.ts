@@ -194,7 +194,7 @@ export function useAssistantActions({
       if (r.duplicate) {
         setPendingDoc({ ...pending, answers, ask: undefined, duplicate: true }); setReconcile(null);
         setMsgs(m => [...m, { role: 'assistant',
-          text: L.duplicate(r.duplicate),
+          text: L.duplicate(r.duplicate ?? ''),
           action: { type: 'commit-doc', label: pending.doc.title || pending.doc.provider || 'παραστατικό', allowDuplicate: true } }]);
         setBusy(false); return;
       }
