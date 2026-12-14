@@ -5,7 +5,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { readFileSync, readdirSync } from 'node:fs';
 import {
-  EXPORT_FORMATS, DEFAULT_FORMAT, resolveFormat, readyFormatIds, movementsFromBook, buildExport,
+  DEFAULT_FORMAT, resolveFormat, readyFormatIds, movementsFromBook, buildExport,
   type BookLine, type ExportMovement,
 } from './exportFormats';
 import { EXPORT_FORMAT_WORDS } from '@/lib/analytics/events';
@@ -50,13 +50,7 @@ ok('προεπιλογή: το ουδέτερο αρχείο', DEFAULT_FORMAT ==
 ok('έτοιμες μορφές: Pylon και ουδέτερο', readyFormatIds().join(',') === 'pylon_kiniseis,neutral_csv');
 ok('άγνωστη μορφή: η προεπιλογή', resolveFormat('kati_allo').id === 'neutral_csv');
 ok('κενή μορφή: η προεπιλογή', resolveFormat(null).id === 'neutral_csv');
-ok('μορφή «σύντομα»: η προεπιλογή, ποτέ ψεύτικο αρχείο', resolveFormat('epsilon').id === 'neutral_csv');
 ok('Pylon: βρίσκεται', resolveFormat('pylon_kiniseis').id === 'pylon_kiniseis');
-{
-  const soon = EXPORT_FORMATS.filter(f => f.status === 'soon');
-  ok('οι άλλοι πάροχοι: σημειωμένοι «σύντομα»', soon.length >= 3);
-  ok('«σύντομα»: χωρίς κατασκευαστή αρχείου', soon.every(f => !('build' in f)));
-}
 {
   // Ο έλεγχος της βάσης δέχεται ΑΚΡΙΒΩΣ τις έτοιμες μορφές.
   const dir = 'supabase/migrations';

@@ -475,8 +475,8 @@ async function main() {
   const reasons = ['not_allowed', 'dpa', 'property', 'type', 'size', 'no_loan', 'already_paid', 'future', 'not_payable', 'paid_at', 'amount', 'too_late', 'not_ours', 'window', 'mfa_required', 'not_manager', 'last_manager', 'email', 'afm', 'name', 'in_other_firm', 'firm_account', 'terms_version', 'owner_account'];
   const fallbackEl = reasonText('x-unknown'), fallbackEn = A8.reason('x-unknown');
   for (const r of reasons) ok(`γραφείο: ο λόγος «${r}» έχει δική του αγγλική πρόταση`, reasonText(r) !== fallbackEl && A8.reason(r) !== fallbackEn && !GREEK.test(A8.reason(r)));
-  // Η μορφή των αρχείων: κάθε έτοιμη μορφή έχει αγγλικό όνομα και περιγραφή.
-  for (const f of EXPORT_FORMATS.filter(x => x.status === 'ready')) ok(`μορφή αρχείων ${f.id}: αγγλικά`, !!A8.formatLabel[f.id] && !!A8.formatHint[f.id]);
+  // Η μορφή των αρχείων: κάθε μορφή έχει αγγλικό όνομα και περιγραφή.
+  for (const f of EXPORT_FORMATS) ok(`μορφή αρχείων ${f.id}: αγγλικά`, !!A8.formatLabel[f.id] && !!A8.formatHint[f.id]);
   // Οι εκκρεμότητες: ίδιο πλήθος, ίδια σειρά, ίδιος αριθμός με τα ελληνικά.
   const c8 = { ownerId: 'o1', name: 'Μαρία Παπαδοπούλου', afm: null, properties: 2, expenses: 5, uncategorised: 3, noSupplierAfm: 1, staysNoFee: 2, rentsUnpaid: 4,
     lastActivity: null, requests: [], e2: { aadeRows: 3, aadeChangedAt: null, packs: [{ ownerAfm: '123456783', filePath: null, checkedAt: '2026-10-01', differences: 2, missingCount: 0, sharedAt: null, sizeBytes: null }] } } as unknown as ClientCounts;
