@@ -33,6 +33,10 @@ if (r.ok) {
   ok(r.event.from === 'ΔΕΗ <no-reply@example.com>', 'κρατά τον αποστολέα όπως ήρθε');
   ok(r.event.subject === 'Ο λογαριασμός σας', 'κρατά το θέμα');
   ok(r.event.attachments === 1, 'μετρά τα συνημμένα');
+  const a = r.event.files[0];
+  ok(r.event.files.length === 1 && a.id === 'att_1' && a.filename === 'bill.pdf' && a.contentType === 'application/pdf',
+    'κρατά τα μεταδεδομένα του συνημμένου (id, όνομα, τύπος)');
+  ok(a.size === null, 'μέγεθος που δεν δόθηκε μένει null');
   ok(r.event.recipients.length === 1, 'ΤΟ ΙΔΙΟ ΣΕ to ΚΑΙ ΣΕ received_for ΕΙΝΑΙ ΕΝΑΣ ΠΑΡΑΛΗΠΤΗΣ');
 }
 
@@ -65,6 +69,11 @@ for (const junk of [null, undefined, 'κείμενο', 42, [], { type: 'email.re
 const weird = readReceivedEvent({ ...EVENT, data: { ...EVENT.data, to: [null, 5, ' a@x.gr '], cc: null, received_for: 'όχι λίστα', attachments: 'όχι λίστα' } });
 ok(weird.ok && weird.event.recipients.join(',') === 'a@x.gr', 'μη κείμενα μέσα στους παραλήπτες αγνοούνται');
 ok(weird.ok && weird.event.attachments === 0, 'συνημμένα που δεν είναι λίστα μετρούν μηδέν');
+ok(weird.ok && weird.event.files.length === 0, 'και δεν δίνουν μεταδεδομένα');
+const mixed = readReceivedEvent({ ...EVENT, data: { ...EVENT.data, attachments: [null, { filename: 'x.pdf' }, { id: 'att_2', filename: 5, content_type: 'application/pdf', size: 1200 }] } });
+ok(mixed.ok && mixed.event.attachments === 3, 'το πλήθος μένει όπως ήρθε');
+ok(mixed.ok && mixed.event.files.length === 1 && mixed.event.files[0].id === 'att_2' && mixed.event.files[0].filename === '' && mixed.event.files[0].size === 1200,
+  'συνημμένο χωρίς id δεν ζητιέται· ό,τι δεν είναι κείμενο γίνεται κενό');
 
 console.log(`\ninbound/event.ts — ${p} passed, ${f} failed`);
 if (f > 0) process.exit(1);

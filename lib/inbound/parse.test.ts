@@ -1,7 +1,7 @@
 // npx tsx lib/inbound/parse.test.ts
 import {
   parseInbound, textFromHtml, bodyOf, flatten, senderName, forwardedFrom,
-  amountIn, dateIn, expenseTitle, afmsIn, MAX_BODY_CHARS,
+  amountIn, dateIn, expenseTitle, afmsIn, supplyNoIn, MAX_BODY_CHARS,
   DUE_LABELS, ISSUE_LABELS, AMOUNT_LABELS, type InboundSource,
 } from './parse';
 
@@ -177,6 +177,19 @@ eq(noisy.category, 'Ρεύμα', 'ΤΟ ΣΩΜΑ ΔΕΝ ΟΡΙΖΕΙ ΚΑΤΗΓΟ
   eq(a('ΑΦΜ: 0900000451'), '', 'δέκα ψηφία δεν είναι ΑΦΜ');
   eq(a('ΑΦΜ 090000045 και ξανά Α.Φ.Μ.: 090000045, πελάτης ΑΦΜ 094079101'), '090000045,094079101', 'κάθε ΑΦΜ μία φορά, με τη σειρά');
   eq(parseInbound(src({ subject: 'Λογαριασμός', text: 'ΑΦΜ: 090000045' })).afms.join(','), '090000045', 'το parseInbound τα δίνει');
+}
+
+// ── Ο αριθμός παροχής ──────────────────────────────────────────────────────
+{
+  const s = (t: string) => supplyNoIn(flatten(t));
+  eq(s('Αριθμός Παροχής: 1 23456789-01 7'), '123456789017', 'παροχή με κενά και παύλα: μόνο ψηφία');
+  eq(s('ΑΡ. ΠΑΡΟΧΗΣ 223456789012'), '223456789012', 'σύντομη ετικέτα, κεφαλαία');
+  eq(s('Αρ. Παροχής: 1-23456789-01'), '12345678901', 'παροχή χωρίς ψηφίο ελέγχου');
+  eq(s('Παροχή 12'), null, 'λίγα ψηφία δεν είναι παροχή');
+  eq(s('Πληρωτέο ποσό 123456789,00€'), null, 'χωρίς ετικέτα, κανένας αριθμός');
+  eq(s('Η παροχή υπηρεσιών 2026 έγινε'), null, 'η λέξη «παροχή» χωρίς αριθμό δεν μετρά');
+  eq(parseInbound(src({ text: 'ΔΕΗ\nΑριθμός παροχής: 3 12345678-01 4\nΠληρωτέο ποσό 50,00€' })).supplyNo, '312345678014', 'το parseInbound γυρίζει την παροχή');
+  eq(parseInbound(src({ text: 'Πληρωτέο ποσό 50,00€' })).supplyNo, null, 'χωρίς παροχή, null');
 }
 
 console.log(`\ninbound/parse.ts — ${p} passed, ${f} failed`);

@@ -30,6 +30,7 @@ import { useAppPreferences } from './useAppPreferences'
 import {
   T, Btn, LinkBtn, SkeletonKPIs, Skeleton, EmptyState, SecHdr, InfoBanner, fp, feOr, fd, type KPIItem,
 } from '@/components/Theme'
+import { FlatCards } from '@/components/ThemeCore'
 import { InfoHint } from './InfoHint'
 import { FileText, Wallet, Receipt, Landmark, TrendingUp, Building2, Percent, Banknote, Coins } from 'lucide-react'
 
@@ -62,7 +63,6 @@ import { FIRST_MONTH_BANK_RECEIPT, FIRST_YEAR_BANK_RECEIPT } from '@/lib/billing
 import { fpRate, grDateOf } from '@/lib/core/format'
 import { useAppEn, withAppEn } from '@/lib/i18n/appEn'
 import CashHero from './CashHero'
-import { SCAN_ACCEPT } from './scanAccept'
 import { SpeakAmount } from '@/components/SpeakAmount'
 import RentReceived, { receivableLines } from './RentReceived'
 import RentTap from './RentTap'
@@ -90,6 +90,7 @@ import PortalShare from './PortalShare'
 import OccupancyPanel from './OccupancyPanel'
 import PolicyNotice from './PolicyNotice'
 import dynamic from 'next/dynamic'
+import { MYDATA_ON } from '@/lib/mydata/flag'
 import { YearReadySkeleton } from './YearReadyMeter'
 import type { ReadyItem } from '@/lib/accounting/yearReady'
 // «Η ΧΡΟΝΙΑ ΣΟΥ» ΣΤΗΝ ΚΟΡΥΦΗ (Πιο απλό, 3). Χωριστό πακέτο: φέρνει μαζί του τον
@@ -99,6 +100,7 @@ const HomeYearReady = dynamic(withAppEn(['accounting'], () => import('./HomeYear
 // κατεβαίνουν μόνο όπου εμφανίζονται.
 const DeclareMonthCard = dynamic(() => import('./str/DeclareMonthCard'), { ssr: false })
 const EnfiaInsuranceCard = dynamic(() => import('./EnfiaInsuranceCard'), { ssr: false })
+const MydataOverview = MYDATA_ON ? dynamic(() => import('./MydataOverview'), { ssr: false }) : null
 import { athensToday, isoYear, isoMonth } from '@/lib/core/time'
 import { type IncomeRent } from '@/lib/income/propertyIncome'
 import { yearExpensesOf, expenseParts, expensePartsShort, EXPENSE_LABELS, INCOME_LABELS, rentIncome, yieldIncome, propertyStatus, hostingReceipts, hostingParts, hostingPartsShort, HOSTING_LABELS, YIELD_LABELS, YIELD_SHORT_LABELS, YIELD_INCOME_SHORT_LABELS, yieldCosts, yieldPlatformFees, PLATFORM_FEE_LABELS, NET_PARTS_LABELS, enfiaYear, closedTaxRefs, propertyRentTax, targetMonthlyOf, rentTaxBasisLabel } from '@/lib/facts'
@@ -151,13 +153,7 @@ function stepFitsProperty(key: string, prop: Property): boolean {
 /** Πόσο μένει η αναίρεση στην οθόνη: όσο και στα Εισερχόμενα και στον Προϋπολογισμό. */
 const UNDO_MS = 6000;
 
-export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, profileType = 'individual', legalForm = 'individual', startSlot, agendaExclude, onOpenProperty, onEditProperty, onScanFile }: { prop: Property;
-  /**
-   * Το αρχείο που διάλεξε ο χρήστης από το «Σάρωσε έγγραφο» της κορυφής: η
-   * Σάρωση ανοίγει κατευθείαν στον έλεγχο, χωρίς την οθόνη επιλογής τρόπου
-   * (docs/ux/tria-klik.md). Χωρίς αυτό, το κουμπί ανοίγει τη Σάρωση όπως πριν.
-   */
-  onScanFile?: (file: File) => void;
+export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, profileType = 'individual', legalForm = 'individual', startSlot, agendaExclude, onOpenProperty, onEditProperty }: { prop: Property;
   /** Ανοίγει άλλο ακίνητο σε καρτέλα: τα βήματα του «Η χρονιά σου» αφορούν όλο το χαρτοφυλάκιο. */
   onOpenProperty?: (propertyId: string, tab: string) => void;
   /** Ανοίγει τον οδηγό άλλου ακινήτου (το ΑΤΑΚ που λείπει από το Ε9). */
@@ -193,8 +189,6 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   // Το αγγλικό λεξικό της Επισκόπησης και του κελύφους, ή `null` στα ελληνικά
   // (lib/i18n/appEn.tsx). Στα ελληνικά τίποτα παρακάτω δεν αλλάζει.
   const EO = useAppEn('overview');
-  // Το κρυφό πεδίο αρχείου του «Σάρωσε έγγραφο» (βλ. την κορυφή παρακάτω).
-  const scanPickRef = useRef<HTMLInputElement>(null);
   const ES = useAppEn('shell');
   const supabase = createClient();
   const branding = useReportBranding(userId);
@@ -1011,7 +1005,9 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
   );
 
   return (
-    <div className="ov-root">
+    <FlatCards.Provider value><div className="ov-root ds-money ds-flow">
+      {/* «ΧΑΡΤΙ» ΚΑΙ ΣΤΗΝ ΕΠΙΣΚΟΠΗΣΗ (PR 748 → PR 746): οι κάρτες γίνονται ενότητες με
+          κανόνα μελανιού, χωρίς κουτί και σκιά, όπως στις οθόνες χρημάτων. */}
       {/* ── Η ΟΘΟΝΗ ΧΡΕΙΑΖΕΤΑΙ ΟΝΟΜΑ ΚΑΙ ΑΣ ΜΗΝ ΤΟ ΔΕΙΧΝΕΙ ──────────────────
           Δώδεκα καρτέλες έχουν ορατό τίτλο μέσω `PageTitle`, δηλαδή `h1`. Η
           Επισκόπηση —η ΠΡΩΤΗ οθόνη που βλέπει ο χρήστης— δεν είχε κανένα: ο
@@ -1038,7 +1034,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           μέρα είναι, ενώ κάθε ποσό από κάτω λέει «ως σήμερα». Τώρα: όνομα,
           κατάσταση, η ώρα Ελλάδας και η ενέργεια στη σειρά της. */}
       {/* Οι ενέργειες στο ύψος της ετικέτας, όχι στη μέση της ζώνης (σχέδιο 9). */}
-      <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:16,flexWrap:'wrap',marginBottom:24}}>
+      <div className="ov-hero-row" style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:16,marginBottom:24}}>
         <div className="ov-hero-col" style={{minWidth:0}}>
           {/* ═══ ΤΟ ΠΡΩΤΟ ΝΟΥΜΕΡΟ ΔΕΝ ΕΙΝΑΙ ΦΟΡΟΣ ΚΑΙ ΔΕΝ ΕΠΑΝΑΛΑΜΒΑΝΕΤΑΙ (feedback χρήστη #1, 23/11/2026) ═══
               Η κορυφή έδειχνε στο πρώτο ακίνητο τον φόρο (ενοικίων ή ΕΝΦΙΑ) με
@@ -1071,7 +1067,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
                 <span style={{fontFamily:T.font.sans,fontSize:'var(--fs-md)',fontWeight:600,color:'var(--text-primary)'}}>{EO ? EO.hero.rentMissing : 'Λείπει το μίσθωμα'}</span>
                 <Btn variant="secondary" onClick={()=>onNavigate('edit-rent')}>{EO ? EO.hero.addRent : 'Πρόσθεσε μίσθωμα'}</Btn>
               </div>
-            : heroIsNet && <div className="ov-hero-num" style={{fontFamily:T.font.num,fontSize:'clamp(28px,calc(7vw / var(--zoom, 1)),40px)',fontWeight:700,letterSpacing:'-0.02em',color:'var(--text-primary)',fontVariantNumeric:'tabular-nums',lineHeight:1.15}}>{moneyGap
+            : heroIsNet && <div className="ov-hero-num" style={{marginTop:4,fontFamily:T.font.num,fontSize:'clamp(28px,calc(7vw / var(--zoom, 1)),40px)',fontWeight:700,letterSpacing:'-0.02em',color:'var(--text-primary)',fontVariantNumeric:'tabular-nums',lineHeight:1.15}}>{moneyGap
             ? <span style={{fontFamily:T.font.sans,fontSize:'var(--fs-md)',fontWeight:600,color:'var(--text-secondary)',letterSpacing:0}}>{EO ? EO.hero.notLoaded : 'Δεν φορτώθηκε'}</span>
             : <span data-fact="net-year" data-fact-value={fmtEur(heroValue)}>{(EO ? EO.f.fe : fmtEur)(heroValue)}</span>}</div>}
           {/* ΤΑ ΜΕΡΗ ΤΟΥ ΚΑΘΑΡΟΥ ΩΣ ΛΙΣΤΑ, ΟΧΙ ΩΣ ΠΡΑΞΗ ΣΕ ΜΙΑ ΓΡΑΜΜΗ (οδηγία
@@ -1154,13 +1150,9 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
             παράθυρο αρχείων μόνο από χειρονομία του χρήστη. */}
         {/* ΕΝΑ ΕΙΚΟΝΙΔΙΟ ΓΙΑ ΤΗ ΣΑΡΩΣΗ (κριτική σχεδίασης r3): η φωτογραφική μηχανή
             της πλαϊνής μπάρας, όχι πλαίσιο σάρωσης εδώ και μηχανή εκεί. */}
-        {onScanFile && (
-          <input ref={scanPickRef} type="file" accept={SCAN_ACCEPT} hidden data-scan-pick aria-label={EO ? EO.hero.scan : 'Σάρωσε έγγραφο'}
-            onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onScanFile(f); }} />
-        )}
-        <Btn variant="secondary" className="tour-scan" onClick={()=>{ if (onScanFile && scanPickRef.current) scanPickRef.current.click(); else onNavigate('scan'); }}>
+        <Btn variant="secondary" className="tour-scan" onClick={()=>onNavigate('scan')}>
           <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-          {EO ? EO.hero.scan : 'Σάρωσε έγγραφο'}
+          {EO ? EO.hero.scan : 'Σάρωση εγγράφου'}
         </Btn>
         {/* ΤΟ PDF ΚΑΙ ΤΑ ΣΤΟΙΧΕΙΑ ΣΤΟ «⋯» (αξιολόγηση «πιο απλό», 29/11/2026). Η
             «Αναφορά σε PDF» ήταν δεύτερο κουμπί με κείμενο δίπλα στο κύριο· η
@@ -1250,6 +1242,7 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
           ίδια κάρτα με δύο κουμπιά εδώ και στο Ημερολόγιο. Μένει εκεί, όπου ανήκει·
           κάθε γραμμή της λίστας οδηγεί ήδη στο Ημερολόγιο. */}
       <AgendaPanel items={agenda} total={agendaAll.length} onNavigate={onNavigate} incomplete={failedReads.length > 0} onDone={markAgendaDone} />
+      {MydataOverview && <MydataOverview onConnect={() => onNavigate('mydata')} />}
 
       {/* Ο ΧΑΙΡΕΤΙΣΜΟΣ ΤΗΣ ΝΟΑΣ ΠΙΣΩ ΑΠΟ ΤΟ «Ν» (αξιολόγηση «πιο απλό», 29/11/2026).
           «Γεια σου. Ρώτα με για τα 6 ακίνητά σου» και δύο έτοιμες ερωτήσεις, σε
@@ -1612,6 +1605,6 @@ export function OverviewTab({ prop, properties, userId, onNavigate, tabVisible, 
       {/* Η μηνιαία γνώμη, στη ροή και στο τέλος: δεν σκεπάζει τίποτα (02.10.2026). */}
       <MonthlyFeedbackNudge />
 
-    </div>
+    </div></FlatCards.Provider>
   );
 }

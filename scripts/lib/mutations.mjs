@@ -44,6 +44,17 @@ export const MUTATIONS = {
     { add: 'app/dashboard/components/assistant/__mut_noa_tap__.ts', content: "export const auto = (runAction: (a: unknown, k?: boolean) => void, a: unknown) => { setTimeout(() => runAction(a, true), 0) }\n" },
     { file: 'app/dashboard/components/assistant/model.ts', from: "new Set<Action['type']>(['go', 'scan', 'reach'])", to: "new Set<Action['type']>(['go', 'scan', 'reach', 'expense'])" },
   ] },
+  // Στο τηλέφωνο η Νόα δεν αιωρείται (απόφαση ιδιοκτήτη 11/12/2026: «τίποτα πάνω σε
+  // τίποτα, ούτε στην κύλιση»). Πέντε σφάλματα, το καθένα με τη δική του απόδειξη:
+  // το πλωτό κουμπί ξανά στο τηλέφωνο, άλλο όριο τηλεφώνου, λωρίδα 64 πίσω στο
+  // CSS, φαρδύτερη άδεια ζώνη στο e2e και η Νόα έξω από το «Μενού».
+  'noa-phone': { every: [
+    { file: 'app/dashboard/components/PropertyAssistant.tsx', from: '{!open && !overlayOpen && !phoneNav && (', to: '{!open && !overlayOpen && (' },
+    { file: 'components/usePhoneNav.ts', from: "const QUERY = '(max-width: 768px)';", to: "const QUERY = '(max-width: 600px)';" },
+    { file: 'app/globals.css', from: '  :root:has(.bottom-nav) .app-content { padding-bottom: 24px; }\n', to: '  :root:has(.bottom-nav) .app-content { padding-bottom: 24px; }\n  :root:has(.bottom-nav):has(.pa-fab-wrap) .app-main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 64px); }\n' },
+    { file: 'scripts/e2e-noa-cover.mjs', from: 'r.gap > 1)', to: 'r.gap > 65)' },
+    { file: 'app/dashboard/page.tsx', from: 'onClick={()=>{ setSidebarOpen(false); askAssistant(); }}', to: 'onClick={()=>{ setSidebarOpen(false); }}' },
+  ] },
   // Το `.limit(2000)` του προγραμματιστή της ουράς, ξαναφερμένο: ο διακομιστής το κόβει στις 1.000.
   // Το κλειδί του λογιστή σε log: ακριβώς το σφάλμα του guard-mydata-key.
   // Ε2 (24/11/2026), Ε2β (7/12/2026): κάθε κανόνας χωριστά. Το κλειδί σε log, σε αποθήκευση του
@@ -55,6 +66,17 @@ export const MUTATIONS = {
     { add: 'lib/mydata/__mut_rpc__.ts', content: "export const save = (db: any, key: string) => db.rpc('mydata_save', { p_key: key })\n" },
     { add: 'supabase/migrations/29991231235959_mut_mydata_key.sql', content: "create or replace function public.mydata_key_store(p_accountant uuid, p_user_id text, p_key text)\nreturns void language sql as $$ select 1 $$;\n" },
     { add: 'supabase/migrations/29991231235958_mut_mydata_cron.sql', content: "select cron.schedule('mydata-sync-nightly', '17 1 * * *', format($cron$ select net.http_post(url := %L) $cron$, 'https://x/functions/v1/mydata-sync'));\n" },
+    // Απόφαση ιδιοκτήτη 11/12/2026: ΕΝΑΣ προγραμματισμένος δρόμος. Ο,τι άλλο κοκκινίζει:
+    // cron που αντλεί για λογιστή, δεύτερη «auto», cron που διαβάζει κλειδιά,
+    // επιλογή που πιάνει άδεια μέσω λογιστή ή χωρίς νέα αποδοχή, κλειδί για άλλον.
+    { add: 'supabase/migrations/29991231235950_mut_mydata_cron_sync.sql', content: "select cron.schedule('mydata-sync-hourly', '7 * * * *', format($cron$ select net.http_post(url := %L, body := '{\"action\":\"sync\"}'::jsonb) $cron$, 'https://x/functions/v1/mydata-sync'));\n" },
+    { add: 'supabase/migrations/29991231235949_mut_mydata_cron_twice.sql', content: "select cron.schedule('mydata-auto-twice', '33 14 * * *', format($cron$ select net.http_post(url := %L, body := '{\"action\":\"auto\"}'::jsonb) $cron$, 'https://x/functions/v1/mydata-sync'));\n" },
+    { add: 'supabase/migrations/29991231235948_mut_mydata_cron_keys.sql', content: "select cron.schedule('mydata-key-peek', '9 3 * * *', $cron$ select public.mydata_key_get(user_id) from private.mydata_keys $cron$);\n" },
+    { add: 'supabase/migrations/29991231235947_mut_mydata_pick_all.sql', content: "create or replace function public.mydata_auto_pick()\nreturns uuid language plpgsql security definer set search_path = '' as $$\ndeclare v uuid;\nbegin\n  select c.client_id into v from public.mydata_consents c where c.revoked_at is null limit 1;\n  return v;\nend $$;\nrevoke all on function public.mydata_auto_pick() from public, anon, authenticated;\ngrant execute on function public.mydata_auto_pick() to service_role;\n" },
+    { file: 'supabase/functions/mydata-sync/index.ts', from: '        creds: (picked) => storedCreds(picked),\n', to: '        creds: () => storedCreds(String(body.clientId)),\n' },
+    // Αξιολόγηση 11/12/2026: το όνομα `picked` δεν αποδεικνύει τίποτα· η τιμή έρχεται από το σώμα.
+    { file: 'supabase/functions/mydata-sync/index.ts', from: '        creds: (picked) => storedCreds(picked),\n', to: '        creds: () => { const picked = String(body.clientId); return storedCreds(picked) },\n' },
+    { file: 'supabase/functions/mydata-sync/index.ts', from: '        creds: (picked) => storedCreds(picked),\n', to: '        creds: () => { const me = String(body.clientId); return storedCreds(me) },\n' },
     // Ε2β (7/12/2026): το κλειδί μόνο στο Vault, μόνο από τον ρόλο υπηρεσίας.
     { add: 'supabase/migrations/29991231235957_mut_mydata_grant.sql', content: "grant execute on function public.mydata_key_get(uuid) to authenticated;\n" },
     { add: 'supabase/migrations/29991231235956_mut_mydata_plain.sql', content: "create table if not exists private.mydata_plain (\n  user_id uuid primary key,\n  subscription_key text not null\n);\n" },
@@ -817,6 +839,18 @@ export const MUTATIONS = {
   'js-hover': { add: 'components/__mut__.tsx', content: 'export function P() {\n  return <div onMouseEnter={() => {}} onMouseLeave={() => {}}>Α</div>\n}\n' },
   // Μισό εικονοστοιχείο εκτός κλίμακας: το παλιό μοτίβο `(\d+)\b` το διάβαζε
   // «12» και το άφηνε να περάσει. Αν ο φύλακας ξαναχάσει τα δεκαδικά, πρασινίζει.
+  // Το σύστημα «Χαρτί»: ωμό μήκος μέσα σε κανόνα `.ds-*` (το ίδιο σφάλμα που
+  // έσπασε τις οθόνες: ένας αριθμός γραμμένος δίπλα στο token).
+  'paper-tokens': { every: [
+    { file: 'app/globals.css', from: '.ds-stack { display: flex; flex-direction: column; gap: var(--ds-s2); }', to: '.ds-stack { display: flex; flex-direction: column; gap: 13px; }' },
+    { file: 'app/globals.css', from: '  --ds-fs-kpi: 40px;', to: '  --ds-fs-kpi: 41px;' },
+  ] },
+  // Νέα οθόνη στο σύστημα: ΧΩΡΙΣΤΑ ο παλιός τίτλος σελίδας και ΧΩΡΙΣΤΑ ένα ωμό
+  // μέγεθος. Κάθε κανόνας του φύλακα πρέπει να κοκκινίζει μόνος του (αξιολόγηση #753).
+  'paper-screens': { every: [
+    { add: 'components/__mut_paper__.tsx', content: "import { Paper } from '@/components/Paper'\nimport { PageTitle } from '@/components/Theme'\nexport default function MutationProbe() {\n  return <Paper><PageTitle title=\"Α\" /></Paper>\n}\n" },
+    { add: 'components/__mut_paper__.tsx', content: "import { Paper } from '@/components/Paper'\nexport default function MutationProbe() {\n  return <Paper><div style={{ fontSize: 13 }}>Β</div></Paper>\n}\n" },
+  ] },
   'type-scale': { add: 'components/__mut__.tsx', content: tsx("    <div style={{ fontSize: 12.5 }}>Κείμενο εκτός κλίμακας</div>") },
   'weight-scale': { add: 'components/__mut__.tsx', content: tsx("    <div style={{ fontWeight: 680 }}>Βάρος εκτός κλίμακας</div>") },
   'dead-exports': { add: 'lib/core/__mut__.ts', content: 'export const neverCalledByAnyone = () => 42\n' },

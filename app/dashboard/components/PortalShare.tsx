@@ -18,10 +18,11 @@ import { athensToday } from '@/lib/core/time';
 import { parseAmount } from '@/lib/core/greek';
 import { saved } from '@/components/dbWrite';
 import { failed } from '@/lib/core/dbError';
-import { photosKey, signMaintenancePhotos, PHOTOS_UNREACHABLE_SAY } from '@/lib/maintenance/photos';
+import { photosKey, signMaintenancePhotos, PHOTOS_MISSING_SAY, PHOTOS_REVOKED_SAY } from '@/lib/maintenance/photos';
 import { useLoad } from '@/app/hooks/useLoad';
 import { Toggle } from './UIComponents';
 import { confirmDialog } from '@/components/confirmBus';
+import PortalOwnerTools from './PortalOwnerTools';
 
 interface Req { id: string; title: string; description: string | null; contact: string | null; status: string; created_at: string; photos?: string[] | null; }
 
@@ -84,6 +85,8 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
   // Φωτογραφίες που η κλήση γύρισε χωρίς υπογραφή: ανέβηκαν με σύνδεσμο που
   // ανακλήθηκε. Ουδέτερη σημείωση αντί για σπασμένη εικόνα ή σιωπή.
   const [unsignedPhotos, setUnsignedPhotos] = useState<Record<string, number>>({});
+  /** Από τις μη υπογεγραμμένες, όσες είναι σε φάκελο παλιού κουπονιού. */
+  const [revokedPhotos, setRevokedPhotos] = useState<Record<string, number>>({});
   // Μόλις έγινε ανάκληση: ο νέος σύνδεσμος δεν έχει φύγει ακόμη για κανέναν.
   // Μένει μια γραμμή με αποστολή ενός πατήματος ώσπου να σταλεί.
   const [justRevoked, setJustRevoked] = useState(false);
@@ -98,6 +101,8 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
   const [linkErr, setLinkErr] = useState('');
   /** Πότε λήγει ο σύνδεσμος. `null` σε παλιές γραμμές χωρίς λήξη. */
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
+  /** Ο τρόπος επικοινωνίας της πύλης (20261211160000): εξ ορισμού κλειστός. */
+  const [contact, setContact] = useState<{ shown: boolean; kind: portalStore.ContactKind; value: string }>({ shown: false, kind: 'phone', value: '' });
 
   const load = useCallback(async () => {
     // «ΔΕΝ ΕΧΕΙΣ ΠΥΛΗ» ΕΝΩ ΕΧΕΙ. Το `error` πεταγόταν κι η άδεια γραμμή έβγαζε
@@ -111,6 +116,7 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
     setPayLink(row?.payment_link || '');
     setPinSet(!!row?.pin_hash);
     setLinkTenant(row?.tenant_id || null);
+    setContact({ shown: !!row?.contact_shown, kind: row?.contact_kind === 'email' ? 'email' : 'phone', value: row?.contact_value || '' });
     // ══ Η ΛΗΞΗ ΚΥΛΑΕΙ ΟΣΟ Η ΜΙΣΘΩΣΗ ΕΙΝΑΙ ΖΩΝΤΑΝΗ ═══════════════════════════
     // Ο σύνδεσμος γεννιέται με 365 ημέρες ζωής κι καμία διαδρομή δεν τον
     // ανανέωνε. Η ελληνική μίσθωση κατοικίας είναι τριετής κατ' ελάχιστο: στον
@@ -218,10 +224,10 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
   const photoSig = useMemo(() => photosKey(reqs), [reqs]);
   useEffect(() => {
     let alive = true;
-    signMaintenancePhotos(supabase, reqs).then(r => { if (alive) { setSignedPhotos(r.map); setUnsignedPhotos(r.unsigned); setPhotoErr(r.error); } });
+    signMaintenancePhotos(supabase, reqs, token).then(r => { if (alive) { setSignedPhotos(r.map); setUnsignedPhotos(r.unsigned); setRevokedPhotos(r.revoked); setPhotoErr(r.error); } });
     return () => { alive = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [photoSig]);
+  }, [photoSig, token]);
 
   const enable = async () => {
     setBusy(true);
@@ -516,6 +522,15 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
                 )}
               </div>
 
+              {/* Φάση 2: μήνυμα, κοινοποίηση εγγράφων, επικοινωνία. Για τον ενοικιαστή
+                  του συνδέσμου· με σύνδεσμο προηγούμενου ενοικιαστή, πρώτα νέος σύνδεσμος.
+                  Αδέσμευτος σύνδεσμος δεν δείχνει μηνύματα ή έγγραφα (20261211160000),
+                  οπότε πρώτα δέσιμο, από την ειδοποίηση πιο πάνω. */}
+              {!staleLink && linkTenant && (
+                <PortalOwnerTools key={`${token}-${linkTenant}`} propertyId={propertyId} userId={userId}
+                  tenantId={linkTenant} contact={contact} />
+              )}
+
               <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)', marginBottom: 8 }}>Αιτήματα{reqsErr ? '' : ` (${pending.length} εκκρεμή)`}</div>
               {/* ΜΙΑ ΦΟΡΑ ΠΑΝΩ ΑΠΟ ΤΗ ΛΙΣΤΑ, ΟΧΙ ΜΙΑ ΑΝΑ ΑΙΤΗΜΑ: η υπογραφή γίνεται
                   με ΜΙΑ κλήση για όλες τις φωτογραφίες όλων των αιτημάτων, οπότε η
@@ -549,7 +564,7 @@ export default function PortalShare({ propertyId, userId }: { propertyId: string
                             </div>
                           )}
                           {(unsignedPhotos[r.id] ?? 0) > 0 && (
-                            <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 6, lineHeight: 1.5 }}>{PHOTOS_UNREACHABLE_SAY}</div>
+                            <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 6, lineHeight: 1.5 }}>{(revokedPhotos[r.id] ?? 0) > 0 ? PHOTOS_REVOKED_SAY : PHOTOS_MISSING_SAY}</div>
                           )}
                           <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', marginTop: 4 }}>{fd(r.created_at)}{r.contact ? ` · ${r.contact}` : ''}</div>
                         </div>

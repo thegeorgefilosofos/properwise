@@ -38,13 +38,13 @@ export function portalWriteOutcome(r: RpcResult): PortalWriteOutcome {
   return 'refused';
 }
 
+/** Πόσα λεπτά κλειδώνει ο κωδικός μετά από πέντε λάθη (portal_pin_gate, 20261004100000). */
+export const PIN_LOCK_MINUTES = 15;
+
 /**
  * Τα κοινά μηνύματα. Το «refused» δεν είναι εδώ: το γράφει κάθε κουμπί με τα
  * δικά του λόγια, γιατί μόνο εκείνο ξέρει τι δεν έγινε.
  */
-/** Πόσα λεπτά κλειδώνει ο κωδικός μετά από πέντε λάθη (portal_pin_gate, 20261004100000). */
-export const PIN_LOCK_MINUTES = 15;
-
 export const PORTAL_SAY = {
   pin: 'Ο κωδικός της πύλης δεν έγινε δεκτός. Ίσως τον άλλαξε ο ιδιοκτήτης: χρειάζεται νέα φόρτωση της σελίδας και ο νέος κωδικός.',
   locked: `Πολλές αποτυχημένες προσπάθειες κωδικού. Νέα προσπάθεια σε ${PIN_LOCK_MINUTES} λεπτά.`,

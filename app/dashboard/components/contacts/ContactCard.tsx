@@ -8,7 +8,7 @@ import { displayPhone } from '@/lib/core/greek'
 import { initialsOf, type AlphaEntry } from '@/lib/contacts/alpha'
 import { Phone, Mail, Globe, Users } from 'lucide-react'
 import { T, ChipToggle, SelectBox, ABSENT, pressable, RuntimeImg } from '@/components/Theme'
-import { type Contact, GROUPS, roleMeta, roleLabelIn, isOverdue } from './model'
+import { type Contact, roleMeta, roleLabelIn, isOverdue } from './model'
 import { useAppEn } from '@/lib/i18n/appEn'
 
 // ─── Contact Row ──────────────────────────────────────────────────────────────
@@ -19,9 +19,7 @@ import { useAppEn } from '@/lib/i18n/appEn'
 // στο Mercury Recipients: όνομα, ρόλος από κάτω, κλήση δεξιά. Ολα τα υπόλοιπα
 // (στοιχεία, ενέργειες, ιστορικό, QR, διαγραφή) ζουν στο ντοσιέ που ανοίγει η
 // γραμμή. Το ληγμένο ραντεβού μένει ορατό, γιατί ζητά κίνηση.
-export const CONTACT_ROW_H = 56
 /** Τα αρχικά της επαφής: μικρότερα από τη γραμμή, ώστε το όνομα να κρατά το βάρος. */
-const AVATAR = 32
 
 export function ContactRow({ contact, onOpen, selected, onSelect, bulkMode, scopePortfolio }: {
   contact: Contact; onOpen: () => void
@@ -34,18 +32,17 @@ export function ContactRow({ contact, onOpen, selected, onSelect, bulkMode, scop
   const GroupIcon = meta.GroupIcon || Users
   const name = contact.full_name || (C ? C.noName : 'Χωρίς όνομα')
   return (
-    <li className="ct-row" data-selected={selected ? '' : undefined}
-      style={{ display: 'flex', alignItems: 'center', gap: 4, minHeight: CONTACT_ROW_H, borderTop: '1px solid var(--border-subtle)', background: selected ? 'var(--accent-soft)' : undefined }}>
+    <li className="ct-row" data-selected={selected ? '' : undefined}>
       {bulkMode && <SelectBox checked={!!selected} onChange={() => onSelect?.()} label={(C ? C.select(name) : `Επιλογή ${name}`)} />}
       <button type="button" className="ct-row-main" onClick={bulkMode ? onSelect : onOpen}
         aria-label={bulkMode ? (C ? C.select2(name) : `Επιλογή ${name}`) : undefined}
-        style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 12, minHeight: CONTACT_ROW_H, padding: '8px 4px', border: 0, background: 'transparent', color: 'inherit', textAlign: 'left', cursor: 'pointer', font: 'inherit' }}>
+        >
         {extra.avatar_url
-          ? <RuntimeImg src={extra.avatar_url} alt="" style={{ width: AVATAR, height: AVATAR, borderRadius: T.radius.pill, objectFit: 'cover', flexShrink: 0 }} />
-          : <span aria-hidden="true" style={{ width: AVATAR, height: AVATAR, borderRadius: T.radius.pill, background: 'var(--accent-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, color: 'var(--accent)', flexShrink: 0 }}>{initialsOf(contact.full_name) || <GroupIcon size={14} />}</span>}
-        <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span className="po-elide" title={name} style={{ fontSize: 'var(--fs-md)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-primary)' }}>{name}</span>
-          <span className="po-elide" style={{ fontSize: 'var(--fs-xs)', lineHeight: 1.3, color: overdue ? 'var(--negative)' : 'var(--text-tertiary)', display: 'flex', alignItems: 'center', gap: 4 }}>
+          ? <RuntimeImg src={extra.avatar_url} alt="" className="ct-avatar" style={{ objectFit: 'cover' }} />
+          : <span aria-hidden="true" className="ct-avatar">{initialsOf(contact.full_name) || <GroupIcon size={14} />}</span>}
+        <span className="ct-row-text">
+          <span className="po-elide ds-row-label" data-strong="" title={name}>{name}</span>
+          <span className="po-elide ds-row-meta ct-row-role" data-overdue={overdue || undefined}>
             {scopePortfolio && <Globe size={10} aria-label={C ? C.wholePortfolio2 : 'Όλο το χαρτοφυλάκιο'} style={{ flexShrink: 0 }} />}
             {[extra.specialty || roleLabelIn(meta, C?.roles) || contact.role, overdue ? (C ? C.overdueAppointment2 : 'Ληγμένο ραντεβού') : null].filter(Boolean).join(' · ')}
           </span>
@@ -53,8 +50,7 @@ export function ContactRow({ contact, onOpen, selected, onSelect, bulkMode, scop
       </button>
       {contact.phone && !bulkMode && (
         <a href={'tel:' + contact.phone} aria-label={(C ? C.call(name) : `Κλήση ${name}`)} title={displayPhone(contact.phone)}
-          className="ct-row-call"
-          style={{ width: T.h.lg, height: T.h.lg, flexShrink: 0, borderRadius: T.radius.pill, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent)', textDecoration: 'none' }}>
+          className="ct-row-call">
           <Phone size={17} aria-hidden="true" />
         </a>
       )}
@@ -62,21 +58,15 @@ export function ContactRow({ contact, onOpen, selected, onSelect, bulkMode, scop
   )
 }
 
-/** Το περίβλημα της λίστας: μία κάρτα, γραμμές με λεπτό διαχωριστικό. */
+/**
+ * Το περίβλημα της λίστας: η γραμμή λίστας του συστήματος «Χαρτί», χωρίς κάρτα.
+ * Οι γραμμές ξεκινούν στην ίδια αριστερή άκρη με την ετικέτα της ενότητας και
+ * χωρίζονται με hairline· την πρώτη τη χωρίζει ο κανόνας της ενότητας.
+ */
 export function ContactList({ children }: { children: React.ReactNode }) {
-  return (
-    <ul data-list className="ct-list" style={{ listStyle: 'none', margin: 0, padding: 0, background: 'var(--surface-raised)', border: '1px solid var(--border-raised)', borderRadius: T.radius.card, boxShadow: 'var(--highlight-inset), var(--elev-1)', overflow: 'hidden' }}>
-      <style>{`.ct-row{padding:0 8px 0 12px}.ct-list>.ct-row:first-child{border-top:0}.ct-row-main:focus-visible,.ct-row-call:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}@media (hover:hover){.ct-row:hover{background:var(--bg-hover)}.ct-row-call:hover{background:var(--accent-soft)}}`}</style>
-      {children}
-    </ul>
-  )
+  return <ul data-list className="ds-rows ct-list">{children}</ul>
 }
 
-// ─── Compact Row ──────────────────────────────────────────────────────────────
-/** Πλάτος της στήλης ενεργειών. Σταθερό ώστε επαφές με και χωρίς
- *  WhatsApp/Viber να δίνουν την ΙΔΙΑ γεωμετρία γραμμής και η κεφαλίδα να
- *  μπορεί να κρατήσει την ίδια στήλη. Μετρήθηκε 294,2 με τα δύο και 227
- *  χωρίς — δηλαδή κάθε γραμμή στοίχιζε αλλού. */
 export const CONTACT_ACTIONS_W = 300
 export const CONTACT_ROW_MIN = 8 + 120 + 100 + 160 + 120 + 90 + CONTACT_ACTIONS_W + 12 * 6 + 32
 
@@ -136,19 +126,6 @@ export function CompactRow({ contact, onOpen, onEdit, onDelete, selected, onSele
 // ─── Group Divider ────────────────────────────────────────────────────────────
 // Χωρίς μετρητή: το πλήθος της ομάδας το λέει ήδη το chip της από πάνω
 // (αξιολόγηση σχεδίασης 3). Ο ίδιος αριθμός δύο φορές σε 100 εικονοστοιχεία.
-export function GroupDivider({ group }: { group: typeof GROUPS[0] }) {
-  const C = useAppEn('contacts');
-  const GroupIcon = group.Icon
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-      <div style={{ width: 30, height: 30, borderRadius: T.radius.chip, background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-        <GroupIcon size={15} color="var(--accent)" />
-      </div>
-      <span style={{ fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--accent)', fontFamily: T.font.sans }}>{C ? C.groups[group.id] ?? group.label : group.label}</span>
-      <div style={{ flex: 1, height: 1, background: 'linear-gradient(to right, var(--accent-border), transparent)' }} />
-    </div>
-  )
-}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Η ΑΛΦΑΒΗΤΙΚΗ ΡΑΓΑ
@@ -163,6 +140,7 @@ export function GroupDivider({ group }: { group: typeof GROUPS[0] }) {
 // οθόνης. Το πλήθος κάθε γράμματος ζει στο tooltip και όχι δίπλα στο γράμμα:
 // στη ράγα μετράει η ταχύτητα του ματιού, όχι η αναφορά.
 // ═══════════════════════════════════════════════════════════════════════════
+
 export function AlphaRail({ entries, active, onPick }: {
   entries: AlphaEntry[]; active: string | null; onPick: (letter: string | null) => void
 }) {

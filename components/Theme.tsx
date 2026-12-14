@@ -31,7 +31,7 @@ import { GlueTail } from './TextGlue';
 // και ξαναεξάγονται εδώ αυτούσια.
 export { quietFocus, OVERLAY_BASE_Z, ABOVE_ASSISTANT_Z, isOverlayOpen, lockScroll, useOverlayShell, CloseButton, MODAL_WIDTH, Modal, pressable, Btn, IconBtn, ChipToggle, Segmented, LinkBtn } from './ThemeCore';
 export type { ModalSize } from './ThemeCore';
-import { useOverlayShell, CloseButton, MODAL_WIDTH, Btn, InSurface, type ModalSize } from './ThemeCore';
+import { useOverlayShell, CloseButton, MODAL_WIDTH, Btn, InSurface, FlatCards, type ModalSize } from './ThemeCore';
 
 // ═══ RuntimeImg, η εικόνα που ΔΕΝ υπάρχει τη στιγμή του build ════════════
 //
@@ -173,13 +173,14 @@ export function Card({ children, style, className, pad = 'sm', gap = true, eleva
 }) {
   const flat = elevation === 'flat';
   const nested = useContext(InSurface);
+  const flatCards = useContext(FlatCards);
   if (nested) return (
     <div className={className} tabIndex={tabIndex} style={{ marginBottom: gap ? T.sp.lg : 0, background: 'transparent', border: 'none', boxShadow: 'none', padding: 0, ...style }}>
       {children}
     </div>
   );
   return (
-    <div className={className} tabIndex={tabIndex} style={{
+    <div className={flatCards ? (className ? `${className} ds-flat` : 'ds-flat') : className} tabIndex={tabIndex} style={{
       background: 'var(--surface-raised)',
       border: flat ? 'none' : '1px solid var(--border-raised)',
       borderRadius: 'var(--radius)', padding: CARD_PAD[pad], marginBottom: gap ? T.sp.lg : 0,
@@ -1259,7 +1260,9 @@ export function EmptyState({ title, hint, action, icon, page, points }: { title:
  * ξεκινά στο ΙΔΙΟ x με τις καρτέλες πλήρους πλάτους και απλώς σταματά νωρίτερα·
  * το μάτι βρίσκει τον τίτλο εκεί που τον άφησε.
  */
-export const PAGE_MEASURE = { wide: undefined, form: 880 } as const;
+// ΤΟ ΜΕΤΡΟ ΤΗΣ ΦΟΡΜΑΣ ΕΙΝΑΙ ΜΕΤΑΒΛΗΤΗ ΤΟΥ ΚΕΛΥΦΟΥΣ (10/12/2026): `--content-form`
+// μέσα στη στήλη `--content-max` (app/globals.css). Ο αριθμός ζει σε ένα σημείο.
+export const PAGE_MEASURE = { wide: undefined, form: 'var(--content-form)' } as const;
 export type PageMeasure = keyof typeof PAGE_MEASURE;
 /** Αριθμός: μεταβατικό, για κλήσεις που δεν έχουν περάσει ακόμη σε όνομα. */
 export const pageShell = (measure: PageMeasure | number = 'wide'): CSSProperties => ({

@@ -14,9 +14,10 @@
 // γραμμές, καμία σκιά· τίτλοι 600 με σφιχτό διάστιχο, ποσά με ψηφία ίσου
 // πλάτους και τη μονάδα μικρότερη. Στο κινητό μία στήλη, με σειρά: οφειλή και
 // «Πλήρωσα», στοιχεία πληρωμής, αίτημα, μίσθωση. Από τα 960 δύο στήλες στο ίδιο
-// πλέγμα με την κεφαλίδα. Με οφειλή, τα στοιχεία πληρωμής κρατούν τη δεξιά
-// στήλη και μένουν ορατά στην κύλιση· χωρίς οφειλή, πάνε κάτω από το «Καμία
-// οφειλή» και δεξιά έρχονται το αίτημα και η μίσθωση, ώστε οι στήλες να ζυγίζουν.
+// πλέγμα με την κεφαλίδα. Με οφειλή, τα στοιχεία πληρωμής ανοίγουν τη δεξιά
+// στήλη και από κάτω έρχονται η φόρμα βλάβης με τα αιτήματα· χωρίς οφειλή, τα
+// στοιχεία πάνε κάτω από το «Καμία οφειλή» και δεξιά έρχονται μηνύματα, φόρμα,
+// αιτήματα και μίσθωση, ώστε οι στήλες να ζυγίζουν.
 // Ολα τα χειριστήρια 44. Μπλε μόνο το κύριο κουμπί.
 // Ουδέτερη φωνή, χωρίς «σου» (docs/org/fonitiko-yfos.md).
 // ═══════════════════════════════════════════════════════════════════════════
@@ -40,6 +41,9 @@ import { preparePhoto, PHOTO_SAY } from '@/lib/portal/photoPrep';
 import { rentRf } from '@/lib/rent/reference';
 import PayRent from './PayRent';
 import { athensToday } from '@/lib/core/time';
+import { grDate } from '@/lib/core/format';
+import { readRecords, type PortalRecords } from '@/lib/portal/records';
+import { PaidHistory, RequestStatus, SharedDocs, OwnerMessages, leaseExtraRows } from './PortalRecords';
 
 interface DueItem { id: string; year: number; month: number; amount: number; due_date: string | null; declared: boolean }
 
@@ -116,13 +120,34 @@ input.tp-field { height: 44px; padding-top: 0; padding-bottom: 0; }
 .tp-gate form, .tp-gate .tp-gate-act { margin-top: 24px; display: flex; flex-direction: column; gap: 12px; }
 .tp-gate-foot { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-subtle); font-size: 12px; line-height: 1.5; color: var(--text-tertiary); }
 .tp-pin { text-align: left; font-variant-numeric: tabular-nums; }
+.tp-list { list-style: none; margin: 0; padding: 0; }
+.tp-list > li { padding: 14px 0; border-top: 1px solid var(--border-subtle); }
+.tp-list > li:first-child { border-top: none; padding-top: 0; }
+.tp-list > li:last-child { padding-bottom: 0; }
+.tp-item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 12px; }
+.tp-item:has(.tp-item-icon) { grid-template-columns: 18px minmax(0, 1fr) auto; }
+.tp-item-icon { color: var(--text-tertiary); }
+.tp-item-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tp-item-title { font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.tp-item-meta { font-size: 12px; line-height: 1.4; color: var(--text-secondary); overflow-wrap: anywhere; }
+.tp-item-amount { font-size: 15px; font-weight: 600; text-align: right; white-space: nowrap; }
+.tp-req-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; }
+.tp-req-head > :last-child { margin-top: 1px; }
+.tp-steps { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tp-step { display: flex; flex-direction: column; gap: 2px; padding-top: 8px; border-top: 2px solid var(--border-subtle); min-width: 0; }
+.tp-step.is-on { border-top-color: var(--text-primary); }
+.tp-step-label { font-size: 12px; font-weight: 600; color: var(--text-tertiary); overflow-wrap: anywhere; }
+.tp-step.is-on .tp-step-label { color: var(--text-primary); }
+.tp-step-date { font-size: 12px; color: var(--text-secondary); text-align: left; }
+.tp-msg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 22px; }
+.tp-msg-body { margin: 6px 0 0; font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tp-link { color: var(--text-primary); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
 @media (min-width: 960px) {
   .tp-wrap { max-width: 1040px; padding: 0 24px; }
   .tp-place { padding: 40px 0 24px; }
   .tp-place h2 { font-size: 32px; }
   .tp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; align-items: start; }
   .tp-col { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
-  .tp-col[data-sticky] { position: sticky; top: 24px; }
   .tp-card { padding: 24px; }
   .tp-gate { margin-top: 96px; padding: 36px 32px; }
 }
@@ -146,6 +171,8 @@ export default function TenantPortal() {
       : o === 'pin' ? E.writePin : o === 'locked' ? E.writeLocked.replace('{n}', String(PIN_LOCK_MINUTES)) : o === 'rate_limited' ? limitEn : refusedEn;
 
   const [data, setData] = useState<PortalData | null>(null);
+  /** Φάση 2 (20261211160000): πληρωμές, βλάβες, έγγραφα, εγγύηση, μηνύματα, επικοινωνία. */
+  const [rec, setRec] = useState<PortalRecords>(() => readRecords(null));
   // ═══ Η ΑΠΟΤΥΧΙΑ ΔΙΚΤΥΟΥ ΔΕΝ ΕΙΝΑΙ ΑΚΥΡΟΣ ΣΥΝΔΕΣΜΟΣ ══════════════════════════
   // Τρεις καταστάσεις, τρία διαφορετικά πράγματα: άκυρο κουπόνι, κλειδωμένο με
   // PIN, «δεν φτάσαμε ως τον διακομιστή». Μόνο η πρώτη ζητά νέο σύνδεσμο: ο
@@ -197,6 +224,7 @@ export default function TenantPortal() {
       payment_link: typeof r.payment_link === 'string' ? r.payment_link : null,
       payee: r.payee && typeof r.payee === 'object' ? r.payee : null,
     });
+    setRec(readRecords(raw));
   };
 
   const [tries, setTries] = useState(0);
@@ -238,7 +266,7 @@ export default function TenantPortal() {
     if (error) { setPinErr(L ? L.noServer : 'Δεν υπάρχει σύνδεση με τον διακομιστή. Νέα προσπάθεια σε λίγο.'); return; }
     if (!d || (d as { locked?: boolean }).locked) {
       const rl = (d as { rate_limited?: boolean } | null)?.rate_limited;
-      setPinErr(E ? (rl ? E.pinRateLimited : E.pinWrong) : rl ? PORTAL_SAY.locked : 'Ο κωδικός δεν ταιριάζει.');
+      setPinErr(E ? (rl ? E.pinRateLimited.replace('{n}', String(PIN_LOCK_MINUTES)) : E.pinWrong) : rl ? PORTAL_SAY.locked : 'Ο κωδικός δεν ταιριάζει.');
       return;
     }
     applyData(d);
@@ -488,8 +516,10 @@ export default function TenantPortal() {
           const today = athensToday();
           const many = data.due.length > 1;
           const hasPay = !!(link || iban);
-          // Με οφειλή και τρόπο πληρωμής, τα στοιχεία κρατούν τη δεξιά στήλη.
-          // Αλλιώς δεξιά πάνε αίτημα και μίσθωση, για να ζυγίζουν οι στήλες.
+          // Με οφειλή και τρόπο πληρωμής, δεξιά πάνε τα στοιχεία πληρωμής και από
+          // κάτω η φόρμα βλάβης με τη λίστα των αιτημάτων. Αλλιώς δεξιά πάνε
+          // μηνύματα, φόρμα, αιτήματα και μίσθωση. Οι στήλες ζυγίζουν και η φόρμα
+          // μένει πάντα πάνω από τα αιτήματα που γέννησε (φάση 2).
           const payRight = due && hasPay;
           // Καθυστερεί (κόκκινο), Δηλώθηκε (ουδέτερο, περιμένει τον ιδιοκτήτη),
           // Εκκρεμεί (πορτοκαλί, μέσα στην προθεσμία), Πληρωμένο (πράσινο). Το
@@ -588,7 +618,7 @@ export default function TenantPortal() {
           ) : null;
 
           const requestCard = (
-            <section key="request" data-section="request" className="tp-card" ref={requestRef} id="portal-request" style={{ scrollMarginTop: 16, order: 3 }}>
+            <section key="request" data-section="request" className="tp-card" ref={requestRef} id="portal-request" style={{ scrollMarginTop: 16, order: 5 }}>
                 <Disclosure heading={2} summary={E ? E.requestTitle : 'Βλάβη ή αίτημα'} open={reqOpen || sent} onToggle={setReqOpen}>
                 {sent ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
@@ -655,16 +685,29 @@ export default function TenantPortal() {
             </section>
           );
 
+          // ═══ ΦΑΣΗ 2: ΠΛΗΡΩΜΕΣ, ΜΗΝΥΜΑΤΑ, ΑΙΤΗΜΑΤΑ, ΕΓΓΡΑΦΑ ════════════════════
+          // Ίδιο σχήμα με τις κάρτες πάνω: στο κινητό η σειρά βγαίνει από το
+          // `order`, στον υπολογιστή από τη στήλη.
+          const extra = leaseExtraRows({ deposit: rec.deposit, contact: rec.contact, en: R?.records, money, short: grDate });
+          const historyCard = <PaidHistory key="history" order={3} paid={rec.paid} en={R?.records} receiptWords={R?.receipt} money={money} short={grDate} monthOf={monthOf}
+            receiptCtx={{ propertyName: data.property.name, address: data.property.address, tenantName: data.tenant.name }} />;
+          const messagesCard = <OwnerMessages key="messages" order={4} messages={rec.messages} en={R?.records} short={grDate} />;
+          const statusCard = <RequestStatus key="requests" order={6} requests={rec.requests} en={R?.records} short={grDate} />;
+          const docsCard = <SharedDocs key="documents" order={7} documents={rec.documents} token={token} pin={okPin} en={R?.records} short={grDate} />;
+
           // ═══ Η ΜΙΣΘΩΣΗ, ΓΙΑ ΑΝΑΦΟΡΑ ═════════════════════════════════════════
           // Τελευταία, γιατί δεν ζητά καμία κίνηση. Οι γραμμές χωρίς τιμή δεν
           // γράφονται.
           const leaseCard = (
-            <section key="lease" data-section="lease" className="tp-card" aria-labelledby="portal-lease" style={{ order: 4 }}>
+            <section key="lease" data-section="lease" className="tp-card" aria-labelledby="portal-lease" style={{ order: 8 }}>
               <h2 id="portal-lease" className="tp-cap">{E ? E.lease : 'Μίσθωση'}</h2>
-              {rows.length > 0 ? (
+              {rows.length + extra.length > 0 ? (
                 <dl style={{ margin: 0 }}>
                   {rows.map(([k, v]) => (
                     <div key={k} className="tp-row"><dt className="tp-k">{k}</dt><dd className="tp-v" style={{ margin: 0 }}>{v}</dd></div>
+                  ))}
+                  {extra.map(x => (
+                    <div key={x.key} className="tp-row"><dt className="tp-k">{x.k}</dt><dd className="tp-v" style={{ margin: 0 }}>{x.v}</dd></div>
                   ))}
                 </dl>
               ) : (
@@ -693,13 +736,13 @@ export default function TenantPortal() {
               <div className="tp-grid">
                 {payRight ? (
                   <>
-                    <div className="tp-col">{moneyCard}{requestCard}{leaseCard}</div>
-                    <div className="tp-col" data-sticky="">{payCard}</div>
+                    <div className="tp-col">{moneyCard}{messagesCard}{historyCard}{docsCard}{leaseCard}</div>
+                    <div className="tp-col">{payCard}{requestCard}{statusCard}</div>
                   </>
                 ) : (
                   <>
-                    <div className="tp-col">{moneyCard}{payCard}</div>
-                    <div className="tp-col">{requestCard}{leaseCard}</div>
+                    <div className="tp-col">{moneyCard}{payCard}{historyCard}{docsCard}</div>
+                    <div className="tp-col">{messagesCard}{requestCard}{statusCard}{leaseCard}</div>
                   </>
                 )}
               </div>

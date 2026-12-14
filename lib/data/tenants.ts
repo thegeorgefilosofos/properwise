@@ -160,10 +160,11 @@ export async function ofUser<T = Partial<TenantsRow>>(
 
 /** Οι μισθωτές όλου του χαρτοφυλακίου, με το σφάλμα ορατό: από αυτούς βγαίνει ο φόρος του Ε1. */
 export async function ofUserWithError<T = Partial<TenantsRow>>(
-  db: Db, userId: string, columns: string,
+  db: Db, userId: string, columns: string, limit?: number,
 ): Promise<ReadResult<T>> {
-  return read<T>(db.from(TABLE).select(columns).eq('user_id', userId)
-    .order('created_at', { ascending: false }));
+  const q = db.from(TABLE).select(columns).eq('user_id', userId)
+    .order('created_at', { ascending: false });
+  return read<T>(limit ? q.limit(limit) : q);
 }
 
 /**

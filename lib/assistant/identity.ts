@@ -133,8 +133,10 @@ export const aiDisclosureLines = (_formal = false): [string, string] => [
 ];
 
 /** Πρόσκληση σε κουμπί/ετικέτα: β' πρόσωπο, αντικείμενο «τη Νόα». */
-export const askCta = (formal = false): string =>
-  `${formal ? 'Ρωτήστε' : 'Ρώτα'} ${ASSISTANT_ACC}`;
+// ΟΥΔΕΤΕΡΗ ΦΩΝΗ, ΟΧΙ ΠΡΟΣΤΑΚΤΙΚΗ (απόφαση ιδιοκτήτη 11/12/2026): ετικέτα κουμπιού
+// ως ουσιαστικό, ίδια στον ενικό και στον πληθυντικό, ίδια με το ⌘K.
+export const askCta = (_formal = false): string =>
+  `Ερώτηση ${ASSISTANT_TO}`;
 
 /**
  * Κείμενο μέσα στο πεδίο εισόδου.

@@ -58,6 +58,21 @@ export const calcMonthlyKwh = (item: InventoryItem) => monthlyKwh(item) ?? 0
 export const calcMonthlyCost = (item: InventoryItem, price: number) => monthlyEnergyCost(item, price) ?? 0
 /** Έχει αρκετά στοιχεία ώστε να ΞΕΡΟΥΜΕ την κατανάλωσή του; */
 export const hasEnergy = (item: InventoryItem) => monthlyKwh(item) != null
+
+/**
+ * Οι μεγαλύτεροι καταναλωτές, ταξινομημένοι και κλιμακωμένοι με ΤΟ ΙΔΙΟ μέγεθος.
+ *
+ * Με τιμή κιλοβατώρας το μέγεθος είναι το κόστος· χωρίς τιμή είναι οι
+ * κιλοβατώρες. Ως τις 11/12/2026 η ταξινόμηση γινόταν πάντα με το κόστος, που
+ * χωρίς τιμή είναι μηδέν για όλους: η σειρά έμενε τυχαία και η ράβδος σε πλήρες
+ * μελάνι (η «εστίαση») μπορούσε να πέσει σε μικρό καταναλωτή (αξιολόγηση #753).
+ */
+export function topConsumers(items: readonly InventoryItem[], kwhPrice: number, n = 5): { item: InventoryItem; value: number; pct: number }[] {
+  const val = (i: InventoryItem) => (kwhPrice > 0 ? calcMonthlyCost(i, kwhPrice) : calcMonthlyKwh(i))
+  const top = items.filter(hasEnergy).map(item => ({ item, value: val(item) })).sort((a, b) => b.value - a.value).slice(0, n)
+  const max = top.length ? top[0].value : 0
+  return top.map(t => ({ ...t, pct: max > 0 ? (t.value / max) * 100 : 0 }))
+}
 // Ήταν `fmtEur` (μηδέν δεκαδικά) και `fmtEurC` (δύο) — δύο ονόματα για το ίδιο
 // πράγμα από τη στιγμή που τα δεκαδικά έπαψαν να είναι επιλογή του κάθε σημείου.
 // Δύο ονόματα σημαίνουν δύο πιθανές απαντήσεις στο «πώς γράφεται ένα ποσό εδώ».

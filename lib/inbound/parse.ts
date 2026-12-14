@@ -28,6 +28,7 @@
 
 import { parseAmount, parseDate, isValidAfm } from '@/lib/core/greek';
 import { classifyExpense } from '@/lib/expenses/classify';
+import { E2_POWER_SUPPLY_DIGITS, DIGITS_MAX } from '@/lib/property/powerSupply';
 
 /** Το μήνυμα όπως το δίνει ο πάροχος, αφού ζητήσουμε και το σώμα του. */
 export interface InboundSource {
@@ -52,6 +53,8 @@ export interface Parsed {
   missing: Missing[];
   /** Γ1: τα ΑΦΜ με ετικέτα και σωστό ψηφίο ελέγχου, με τη σειρά, μία φορά το καθένα. */
   afms: string[];
+  /** Ο αριθμός παροχής με ετικέτα, μόνο ψηφία, ή `null`. */
+  supplyNo: string | null;
 }
 
 // ── Κείμενο ────────────────────────────────────────────────────────────────
@@ -355,6 +358,24 @@ export function afmsIn(flat: string): string[] {
   return out;
 }
 
+// ── Ο αριθμός παροχής ──────────────────────────────────────────────────────
+
+/**
+ * Ετικέτα παροχής («αριθμός παροχής», «αρ. παροχής», «παροχή») και αμέσως μετά
+ * ψηφία με κενά, τελείες ή παύλες, όπως τα τυπώνει ο λογαριασμός. Λιγότερα από
+ * εννιά ψηφία δεν είναι παροχή: η στήλη 18 του Ε2 θέλει τουλάχιστον τόσα.
+ */
+const SUPPLY_RE = /(?<![\p{L}\d])(?:αριθμος παροχης|αρ\.? ?παροχης|παροχη|παροχης) ?(?:ρευματος )?(?:αρ\.? ?)?[:.]? ?(\d[\d .\-/]*\d)/gu;
+
+/** Ο αριθμός παροχής του λογαριασμού, μόνο ψηφία, ή `null`. */
+export function supplyNoIn(flat: string): string | null {
+  for (const m of flat.matchAll(SUPPLY_RE)) {
+    const d = m[1].replace(/\D/g, '');
+    if (d.length >= E2_POWER_SUPPLY_DIGITS && d.length <= DIGITS_MAX) return d;
+  }
+  return null;
+}
+
 /**
  * Η πρόταση δαπάνης που θα δει ο άνθρωπος.
  *
@@ -389,5 +410,6 @@ export function parseInbound(src: InboundSource): Parsed {
     deductible: cls.deductible,
     missing,
     afms: afmsIn(flat),
+    supplyNo: supplyNoIn(flat),
   };
 }

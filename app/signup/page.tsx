@@ -6,6 +6,7 @@ import { FIRM_TERMS_VERSION } from '@/lib/legal/firms'
 import FirmTermsCheck, { FIRM_TERMS_NEEDED } from '@/app/accountant/workspace/FirmTerms'
 import { useState, useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import { leakedAtSubmit } from '@/lib/auth/leakGate'
+import { accountKindFromParam } from '@/lib/auth/accountKind'
 import { leaveDevice } from '@/lib/localPrivacy'
 import { authClient, mayHaveSession } from '@/lib/supabase/lazy';
 import Link from 'next/link'
@@ -191,7 +192,9 @@ export default function SignupPage() {
   // στοιχεία που κρατά εδώ το προφίλ: πριν από την επιβεβαίωση δεν υπάρχει
   // συνεδρία. Πέντε πεδία συνολικά, σε ένα βήμα. Μόνο στα ελληνικά: ΑΦΜ και
   // λογιστικό γραφείο δεν έχουν νόημα για τον ξενόγλωσσο ιδιοκτήτη.
-  const [accountKind, setAccountKind] = useState<'owner' | 'firm'>('owner')
+  // Η ΕΠΙΛΟΓΗ ΤΟΥ ΑΝΘΡΩΠΟΥ ΚΕΡΔΙΖΕΙ ΤΗ ΔΙΕΥΘΥΝΣΗ. Χωρίς επιλογή ακόμη, το `?kind=firm`
+  // της σελίδας των λογιστών ανοίγει τη φόρμα του γραφείου (lib/auth/accountKind.ts).
+  const [pickedKind, setAccountKind] = useState<'owner' | 'firm' | null>(null)
   const [firmName, setFirmName] = useState('')
   const [firmAfm, setFirmAfm] = useState('')
   const [firmKind, setFirmKind] = useState<FirmKind>('accounting')
@@ -242,6 +245,7 @@ export default function SignupPage() {
   // σελίδα χανόταν στη μετάβαση και η εγγραφή ξεκινούσε σαν να μην είχε
   // επιλέξει ποτέ τίποτα. Κρατιέται στο προφίλ, ώστε στη λήξη της δοκιμής να
   // ξέρουμε ΚΑΙ εμείς ΚΑΙ ο χρήστης ποιο πακέτο περιμένει.
+  const accountKind = pickedKind ?? (!A && accountKindFromParam(new URLSearchParams(query).get('kind')) ? 'firm' : 'owner')
   const firm = accountKind === 'firm'
   // Το γραφείο δεν διαλέγει πακέτο: πληρώνουν οι πελάτες του.
   const chosenPlan = firm ? null : planFromParam(new URLSearchParams(query).get('plan'))

@@ -26,6 +26,8 @@ export const SCENES = [
   'firm', 'firmNew', 'firmInvite', 'firmWorkspace', 'firmWorkspaceAssociate', 'firmWorkspaceInvite',
   'firmEntryDocument', 'firmEntryBill', 'firmEntryTax', 'firmEntryLoan', 'firmEntryRent', 'firmEntryTenant', 'firmOwner',
   'firmSecondStep', 'firmOwnerDay', 'firmOwnerLink', 'firmOwnerUndo', 'firmOwnerRevoke', 'firmClientGone', 'firmClientSecondStep',
+  // Ο φάκελος ενός πελάτη με γεμάτη χρήση (η κατάσταση ανά ακίνητο).
+  'firmClient',
   // Η άδεια λίστα, το γραφείο χωρίς ιστορικό και το «Ζήτησέ το» (RequestSheet.tsx).
   'firmWorkspaceEmpty', 'firmQuiet', 'firmAsk', 'firmAskChannels', 'firmAskSent', 'firmBulkPick', 'firmAccount',
   // Η Επισκόπηση με την ενημέρωση των γραφείων (ΑΠ-11, lib/legal/policyNotice.ts).
@@ -43,6 +45,12 @@ export const SCENES = [
   'mydataSecondStep', 'mydataConsentTwo', 'mydataInboxPay',
   // Πακέτο χωρίς τη Σύνδεση myDATA (από το «Ιδιοκτήτης+», 24/11/2026).
   'mydataConsentPlan',
+  // «Μόνος μου» και η καθημερινή αυτόματη άντληση (11/12/2026): κάθε κατάσταση
+  // της σύνδεσης και ο οδηγός με τις εικόνες, για τον σαρωτή συγκρούσεων 320–1440.
+  'mydataSelfOpen', 'mydataSelfFilled', 'mydataSelfVerified', 'mydataSelfKeyWrong', 'mydataSelfConnected', 'mydataSelfRefused',
+  'mydataSelfNoKey', 'mydataSelfAutoOff', 'mydataSelfKeyRejected', 'mydataSelfRate', 'mydataSelfGuide',
+  // myDATA στην Επισκόπηση (κάρτα, γραμμή) και «Συνδέσεις» στις Ρυθμίσεις.
+  'mydataOverviewNone', 'mydataOverviewConnected', 'mydataSettings',
 ];
 
 // ═══ ΟΙ ΣΚΗΝΕΣ ΤΗΣ ΠΥΛΗΣ ΤΟΥ ΛΟΓΙΣΤΗ ════════════════════════════════════════
@@ -53,7 +61,7 @@ export const SCENES = [
 export const PORTAL_SCENES = new Set([
   'firm', 'firmNew', 'firmInvite', 'firmWorkspace', 'firmWorkspaceAssociate', 'firmWorkspaceInvite',
   'firmEntryDocument', 'firmEntryBill', 'firmEntryTax', 'firmEntryLoan', 'firmEntryRent', 'firmEntryTenant',
-  'firmSecondStep', 'firmClientGone', 'firmClientSecondStep',
+  'firmSecondStep', 'firmClientGone', 'firmClientSecondStep', 'firmClient',
   'firmWorkspaceEmpty', 'firmQuiet', 'firmAsk', 'firmAskChannels', 'firmAskSent', 'firmBulkPick', 'firmAccount',
   // Η κάρτα «Σύνδεση myDATA» ζει στον χώρο του λογιστή.
   'mydataNone', 'mydataRejected', 'mydataSyncing', 'mydataReady', 'mydataDown', 'mydataSecondStep',

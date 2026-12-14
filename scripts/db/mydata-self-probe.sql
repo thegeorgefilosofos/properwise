@@ -32,18 +32,18 @@ set local role authenticated;
 do $probe$
 declare
   y int := extract(year from (now() at time zone 'Europe/Athens'))::int;
-  h text := '1f2c1fad2cc49a29e7d869b6a49fef389f83a20b98c54eed5f34cdecbe47cc7f';
+  h text := '0900c579a226c47e0f85158977cfa063262ab7ba49169d35ae65db8327b3b40e';
   r json;
 begin
-  r := public.mydata_self_connect(y, '2026-12-07.3', repeat('0', 64), true);
+  r := public.mydata_self_connect(y, '2026-12-11', repeat('0', 64), true);
   if r->>'reason' is distinct from 'text_outdated' then raise exception 'ΓΚΠΔ: σύνδεση με κείμενο που η βάση δεν ξέρει: %', r; end if;
-  r := public.mydata_self_connect(y, '2026-12-07.3', h, false);
+  r := public.mydata_self_connect(y, '2026-12-11', h, false);
   if r->>'reason' is distinct from 'health_unchecked' then raise exception 'ΓΚΠΔ: σύνδεση χωρίς τικ υγείας: %', r; end if;
-  r := public.mydata_self_connect(y - 5, '2026-12-07.3', h, true);
+  r := public.mydata_self_connect(y - 5, '2026-12-11', h, true);
   if r->>'reason' is distinct from 'bad_period' then raise exception 'ΠΕΡΙΟΔΟΣ: δέχτηκε έτος %: %', y - 5, r; end if;
-  r := public.mydata_self_connect(y - 1, '2026-12-07.3', h, true);
+  r := public.mydata_self_connect(y - 1, '2026-12-11', h, true);
   if not (r->>'ok')::boolean then raise exception 'ΣΥΝΔΕΣΗ: απέτυχε: %', r; end if;
-  r := public.mydata_self_connect(y - 1, '2026-12-07.3', h, true);
+  r := public.mydata_self_connect(y - 1, '2026-12-11', h, true);
   if not (r->>'existing')::boolean then raise exception 'ΣΥΝΔΕΣΗ: δεύτερη άδεια αντί για την ίδια: %', r; end if;
   r := public.mydata_my_consent();
   if not (r->>'self')::boolean then raise exception 'ΣΥΝΔΕΣΗ: η άδεια δεν λέει «του ίδιου»: %', r; end if;
@@ -61,8 +61,8 @@ update public.billing_profiles set afm = '099000013' where user_id = '5e000000-0
 select set_config('probe.uid', '5e000000-0000-4000-8000-0000000000b2', true);
 set local role authenticated;
 do $probe$ declare r json; begin
-  r := public.mydata_self_connect(extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-12-07.3',
-         '1f2c1fad2cc49a29e7d869b6a49fef389f83a20b98c54eed5f34cdecbe47cc7f', true);
+  r := public.mydata_self_connect(extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-12-11',
+         '0900c579a226c47e0f85158977cfa063262ab7ba49169d35ae65db8327b3b40e', true);
   if r->>'reason' is distinct from 'afm_taken' then raise exception 'ΠΑΡΑΒΙΑΣΗ: δεύτερη άδεια για το ίδιο ΑΦΜ: %', r; end if;
   raise notice 'probe: ένα ΑΦΜ, μία άδεια· ισχύει και για τη σύνδεση του ίδιου';
 end $probe$;
@@ -171,8 +171,8 @@ reset role;
 select set_config('probe.uid', '5e000000-0000-4000-8000-0000000000a1', true);
 set local role authenticated;
 do $probe$ declare r json; begin
-  r := public.mydata_self_connect(extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-12-07.3',
-         '1f2c1fad2cc49a29e7d869b6a49fef389f83a20b98c54eed5f34cdecbe47cc7f', true);
+  r := public.mydata_self_connect(extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-12-11',
+         '0900c579a226c47e0f85158977cfa063262ab7ba49169d35ae65db8327b3b40e', true);
   if not (r->>'ok')::boolean then raise exception 'ΣΥΝΔΕΣΗ ξανά: %', r; end if;
 end $probe$;
 reset role;
@@ -269,8 +269,8 @@ end $probe$;
 select set_config('probe.uid', '5e000000-0000-4000-8000-0000000000a1', true);
 set local role authenticated;
 do $probe$ declare r json; begin
-  r := public.mydata_self_connect(extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-12-07.3',
-         '1f2c1fad2cc49a29e7d869b6a49fef389f83a20b98c54eed5f34cdecbe47cc7f', true);
+  r := public.mydata_self_connect(extract(year from (now() at time zone 'Europe/Athens'))::int, '2026-12-11',
+         '0900c579a226c47e0f85158977cfa063262ab7ba49169d35ae65db8327b3b40e', true);
   r := public.mydata_self_disconnect();
   if not (r->>'keyRemoved')::boolean then raise exception 'ΚΛΕΙΔΙ: η «Αποσύνδεση» δεν διέγραψε το κλειδί: %', r; end if;
 end $probe$;

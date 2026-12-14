@@ -10,9 +10,10 @@ import { grDate } from '@/lib/core/format'
 // Οι τόνοι της κατανομής ανά δάνειο: σκαλιά αρκετά μακριά ώστε δύο γειτονικά
 // κομμάτια να ξεχωρίζουν και στα δύο θέματα. Το τέταρτο και πέρα κρατά το
 // τελευταίο σκαλί· τέσσερα δάνεια στο ίδιο ακίνητο δεν είναι το συνηθισμένο.
+// Σε μελάνι, όχι μπλε (σύστημα «Χαρτί»: μπλε μόνο η κύρια ενέργεια).
 const SHARE_STEPS = [100, 55, 30, 18] as const
 export const shareTone = (i: number): string =>
-  `color-mix(in srgb, var(--accent) ${SHARE_STEPS[Math.min(i, SHARE_STEPS.length - 1)]}%, var(--bg-elevated))`
+  `color-mix(in srgb, var(--text-primary) ${SHARE_STEPS[Math.min(i, SHARE_STEPS.length - 1)]}%, var(--bg-elevated))`
 
 // Μορφοποίηση επιτοκίων ως κείμενο: κόμμα δεκαδικό και σωστή παύλα εύρους (–),
 // π.χ. «2.40-4.70» → «2,40–4,70». Καθαρά ελληνικά, χωρίς πρόχειρες παύλες.

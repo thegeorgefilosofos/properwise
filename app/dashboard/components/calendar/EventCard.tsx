@@ -79,7 +79,7 @@ function AddToCalendarMenu({ event, onEdit, onDelete, onOpenChange }: { event: C
       </button>
       {open&&createPortal(
         <div ref={popRef} style={{ position:'fixed',top:pos.top,left:pos.left,transform:pos.up?'translateY(-100%)':'none',width:232,maxHeight:pos.maxH,overflowY:'auto',overscrollBehavior:'contain',background:'var(--bg-elevated)',border:'1px solid var(--border-subtle)',borderRadius: T.radius.popup,boxShadow:'var(--elev-3)',padding:6,zIndex:2000 }}>
-          <div style={{ fontSize: 'var(--fs-base)', lineHeight: 1.3,fontWeight: 600,color:'var(--text-tertiary)',padding:'6px 12px 4px',fontFamily: T.font.sans }}>{C ? C.card.addTo : 'Πρόσθεσε σε ημερολόγιο'}</div>
+          <div style={{ fontSize: 'var(--fs-base)', lineHeight: 1.3,fontWeight: 600,color:'var(--text-tertiary)',padding:'6px 12px 4px',fontFamily: T.font.sans }}>{C ? C.card.addTo : 'Προσθήκη σε ημερολόγιο'}</div>
           {row('Google Calendar',()=>openExt(links.google),<Calendar size={15}/>)}
           {row('Outlook',()=>openExt(links.outlook),<Calendar size={15}/>)}
           {row('Office 365',()=>openExt(links.office),<Calendar size={15}/>)}
@@ -133,14 +133,13 @@ export function EventCard({ event, onToggleStatus, onEdit, onDelete, selected, o
   // τίποτα — και το κόκκινο σταματά να σημαίνει κάτι όταν το φοράνε όλοι.
   // Η ίδια οθόνη το λύνει ήδη αλλού με ιεραρχία: πιο έντονη λωρίδα και πιο βαρύ
   // νούμερο ημερών. Ίδια γλώσσα με τη λίστα «τι χρειάζεται τώρα» της Επισκόπησης.
-  const accentBar = overdue?'var(--accent)':`color-mix(in srgb, ${cat.color} 50%, transparent)`
 
   return (
-    <div className="cal-ev" style={{ display:'flex', alignItems:'flex-start', flexWrap:'wrap', gap: 12, padding:'12px 15px',
-      background: selected?'var(--accent-dim)':done?'var(--bg-elevated)':'var(--bg-surface)',
-      border:`1px solid ${selected?'var(--border-accent)':'var(--border-subtle)'}`,
-      borderLeft:`${overdue?4:3}px solid ${accentBar}`,
-      borderRadius:10, opacity:done?0.62:1, transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s', boxShadow:'var(--shadow-sm)',
+    // ΓΡΑΜΜΗ, ΟΧΙ ΚΑΡΤΑ (σύστημα «Χαρτί», 11/12/2026). Ηταν κάρτα με σκιά και
+    // χρωματιστή αριστερή μπάρα· τώρα γραμμή λίστας κάτω από τον κανόνα της
+    // ενότητας. Το εκπρόθεσμο λέγεται με τον τίτλο σε αρνητικό μελάνι.
+    <div className="cal-ev" data-overdue={overdue || undefined} data-done={done || undefined} style={{ display:'flex', alignItems:'flex-start', flexWrap:'wrap', gap: 12,
+      background: selected?'var(--accent-dim)':'transparent', opacity:done?0.62:1,
     }}>
       {bulkMode&&onSelect&&(
         <button aria-label={C ? C.card.select : 'Επιλογή'} aria-pressed={selected} onClick={()=>onSelect(event.id)} style={{ background:'none', border:'none', cursor:'pointer', padding:0, display:'flex', flexShrink:0, marginTop:2 }}>
@@ -172,12 +171,14 @@ export function EventCard({ event, onToggleStatus, onEdit, onDelete, selected, o
               ξεχωρίσει το όνομα που ΔΕΝ έχει ταβάνι μήκους από την ετικέτα που
               απλώς δεν χώρεσε. Η κλάση είναι η δήλωση· οι ιδιότητες ζουν σε
               ένα σημείο (globals.css) αντί για δύο. */}
-          <span className="po-elide" style={{ fontFamily: T.font.sans, fontSize:14, fontWeight:500, color:done?'var(--text-tertiary)':'var(--text-primary)', textDecoration:done?'line-through':'none', letterSpacing:'0.1px' }}>
+          <span className="po-elide" style={{ fontFamily: T.font.sans, fontSize:14, fontWeight:500, color:done?'var(--text-tertiary)':overdue?'var(--negative)':'var(--text-primary)', textDecoration:done?'line-through':'none', letterSpacing:'0.1px' }}>
             {event.title}
           </span>
           {event.recurring&&<Tooltip text={C ? C.card.recurring : 'Επαναλαμβανόμενο'}><RotateCcw size={11} color="var(--text-tertiary)" style={{ flexShrink:0 }}/></Tooltip>}
         </div>
-        <div style={{ display:'flex', alignItems:'center', gap: 8, flexWrap:'wrap' }}>
+        {/* Κατηγορία και ποσό σε ΜΙΑ γραμμή βάσης: με `center` το 12άρι και το 13άρι
+            απείχαν 1,5 εικονοστοιχείο (σάρωση «Χαρτί», 11/12/2026). */}
+        <div style={{ display:'flex', alignItems:'baseline', gap: 8, flexWrap:'wrap' }}>
           <span style={{ display:'inline-flex', alignItems:'center', gap: 4 }}>
             <span style={{ width:7, height:7, borderRadius:3, background:cat.color, flexShrink:0 }}/>
             <span style={{ fontSize:12, fontFamily: T.font.sans, color:'var(--text-tertiary)', letterSpacing:'0.3px' }}>{C ? C.cat[event.category] ?? cat.label : cat.label}</span>
@@ -241,7 +242,7 @@ export function EventCard({ event, onToggleStatus, onEdit, onDelete, selected, o
              JavaScript το κουμπί έπαιρνε Tab και έμενε αόρατο· στην αφή δεν
              φαινόταν ποτέ. Ο κανόνας ζει στην `.cal-ev-act` (globals.css):
              αιώρηση, εστίαση πληκτρολογίου, ανοιχτό μενού, πάντα σε αφή. */
-          <div className="cal-ev-act" data-open={menuOpen||undefined} style={{ display:'flex', gap:2, alignItems:'center', margin:'-8px -8px -8px 0' }}>
+          <div className="cal-ev-act" data-open={menuOpen||undefined} style={{ display:'flex', gap:2, alignItems:'center', margin:'-8px 0' }}>
             <AddToCalendarMenu event={event} onEdit={isAuto?undefined:onEdit} onDelete={onDelete} onOpenChange={setMenuOpen}/>
           </div>
         )}
@@ -274,12 +275,9 @@ function SeriesCard({ group, onToggle, onEdit, onDelete, bulkMode, selectedIds, 
   const C = useAppEn('calendar')
   const [open,setOpen]=useState(false)
   const { lead, rest, count, cadence, lastDate, totalAmount } = group
-  const cat = CATEGORIES[lead.category]
   return (
     <div style={{ display:'flex', flexDirection:'column', gap: 8 }}>
-      <div style={{ display:'flex', alignItems:'center', gap: 12, padding:'12px 15px', background:'var(--bg-surface)',
-        border:'1px solid var(--border-subtle)', borderLeft:`3px solid color-mix(in srgb, ${cat.color} 50%, transparent)`,
-        borderRadius:10, boxShadow:'var(--shadow-sm)' }}>
+      <div className="cal-ev cal-ev--series" style={{ display:'flex', alignItems:'center', gap: 12 }}>
         <span title={C ? C.card.series : 'Επαναλαμβανόμενη σειρά'} style={{ flexShrink:0, width:18, height:18, borderRadius: T.radius.pill, border:'2px solid var(--border-default)', display:'flex', alignItems:'center', justifyContent:'center', color:'var(--text-tertiary)' }}>
           <Repeat size={9}/>
         </span>
@@ -334,16 +332,17 @@ export function Section({ title, color, events, onToggle, onEdit, onDelete, coll
   // εμφανίζονται σαν αυτό που είναι: μία σειρά, με «Ανάλυση» για όποιον τη θέλει.
   const rows=groupSeries(sorted)
   const shown=rows.reduce((n,r)=>n+rowCount(r),0)
+  // ΕΝΟΤΗΤΑ ΤΟΥ ΣΥΣΤΗΜΑΤΟΣ «ΧΑΡΤΙ»: κανόνας μελανιού, ετικέτα 11px σε κεφαλαία με
+  // το πλήθος της, οι γραμμές από κάτω. Το «Ληξιπρόθεσμα» κρατά το αρνητικό
+  // μελάνι στην ετικέτα του· οι υπόλοιπες ομάδες δεν χρειάζονται χρώμα.
   return (
-    <div>
-      <button onClick={()=>setOpen(o=>!o)} style={{ display:'flex', alignItems:'center', gap:8, background:'none', border:'none', cursor:'pointer', marginBottom:open?11:0, padding:0 }}>
-        <span style={{ width:6, height:6, borderRadius:3, background:color, flexShrink:0, opacity:0.9 }}/>
-        <span style={{ fontSize: 'var(--fs-base)', lineHeight: 1.3, fontFamily: T.font.sans, fontWeight:600, color:'var(--text-primary)' }}>{title}</span>
-        <span style={{ fontSize:12, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', color:'var(--text-tertiary)', background:'var(--bg-elevated)', border:'1px solid var(--border-subtle)', borderRadius:10, padding:'0 7px', lineHeight:'17px' }}>{shown}</span>
-        <ChevronDown size={13} color="var(--text-tertiary)" style={{ transform:open?'rotate(180deg)':'none', transition:'transform 0.2s' }}/>
+    <section className="ds-sec cal-sec">
+      <button type="button" className="ds-sec-head cal-sec-head" aria-expanded={open} onClick={()=>setOpen(o=>!o)}>
+        <span className="ds-label" style={{ color: color==='var(--negative)' ? color : undefined }}>{title} <span className="ds-count">{shown}</span></span>
+        <ChevronDown size={14} aria-hidden="true" className="cal-sec-chev" style={{ transform:open?'rotate(180deg)':'none' }}/>
       </button>
       {open&&(
-        <div style={{ display:'flex', flexDirection:'column', gap: 8 }}>
+        <div className="cal-sec-list">
           {rows.map(r=>r.kind==='series'
             ?<SeriesCard key={r.key} group={r} onToggle={onToggle} onEdit={onEdit} onDelete={onDelete}
                bulkMode={bulkMode} selectedIds={selectedIds} onSelect={onSelect}/>
@@ -352,6 +351,6 @@ export function Section({ title, color, events, onToggle, onEdit, onDelete, coll
           )}
         </div>
       )}
-    </div>
+    </section>
   )
 }

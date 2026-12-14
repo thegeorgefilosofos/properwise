@@ -2224,6 +2224,304 @@ input[type="password"]::-webkit-strong-password-auto-fill-button {
   :root { --fs-note: 13px; }
 }
 
+/* ══════════════════════════════════════════════════════════════════════════
+   ΣΧΕΔΙΑΣΤΙΚΟ ΣΥΣΤΗΜΑ «ΧΑΡΤΙ» (απόφαση ιδιοκτήτη 11/12/2026)
+   ──────────────────────────────────────────────────────────────────────────
+   Η κατεύθυνση A της εξερεύνησης με τα ΥΠΑΡΧΟΝΤΑ χρώματα: ενότητες χωρίς
+   κάρτες, κανόνας μελανιού 1px από πάνω (όπως η κάρτα ακινήτου της αρχικής),
+   ετικέτες σε μικρά αραιά κεφαλαία, ένα μέγιστο πλάτος, μία γραμμή λίστας.
+   Κάρτα (όριο ή γέμισμα) μόνο όπου κάτι είναι ΕΝΑ αντικείμενο που πατιέται.
+
+   Οι αριθμοί είναι οι ίδιοι με το `DS` του components/tokens.ts· ο
+   scripts/guard-paper-tokens.mjs κοκκινίζει αν αποκλίνουν. Μέσα στους κανόνες
+   `.ds-*` δεν γράφεται ωμό μέγεθος, κενό ή γωνία: μόνο tokens `--ds-…`. Κανένα
+   χρώμα δεν ορίζεται εδώ· όλα είναι tokens του θέματος.
+
+   Οι οθόνες το φορούν με το <Paper> (components/Paper.tsx).
+   ══════════════════════════════════════════════════════════════════════════ */
+:root {
+  /* Το ένα πλάτος. Οταν μπει το `--content-max` του κελύφους (#746), το
+     `--ds-max` θα δείχνει σε εκείνο: ένας αριθμός, ένα σημείο. */
+  --ds-max: 1080px;
+  --ds-fs-label: 11px;
+  --ds-fs-meta: 12px;
+  --ds-fs-body: 14px;
+  --ds-fs-head: 16px;
+  --ds-fs-title: 28px;
+  --ds-fs-kpi: 40px;
+  --ds-fs-hero: 64px;
+  --ds-xs: 4px;
+  --ds-s1: 8px;
+  --ds-s2: 16px;
+  --ds-s3: 24px;
+  --ds-s4: 32px;
+  --ds-s5: 40px;
+  --ds-s6: 48px;
+  --ds-s8: 64px;
+  --ds-section: 40px;
+  --ds-r-section: 0px;
+  --ds-r-pill: 100px;
+  --ds-r-object: 10px;
+  --ds-rule-w: 1px;
+  --ds-row: 48px;
+  --ds-col: 220px;
+  --ds-col-object: 240px;
+  --ds-form: 880px;
+  --ds-fab-clear: 0px;
+  --ds-draw: 420ms;
+  --ds-track-label: 0.14em;
+  --ds-track-title: -0.02em;
+  --ds-track-num: -0.03em;
+  --ds-rule: var(--ds-rule-w) solid var(--text-primary);
+  --ds-hair: var(--ds-rule-w) solid var(--border-subtle);
+}
+@media (max-width: 768px) {
+  :root {
+    --ds-fs-meta: 13px;
+    --ds-fs-title: 24px;
+    --ds-fs-kpi: 32px;
+    --ds-fs-hero: 48px;
+    --ds-section: 32px;
+  }
+}
+/* Η ΣΤΗΛΗ ΤΗΣ ΝΟΑΣ ΣΕ ΚΑΘΕ ΠΛΑΤΟΣ (αξιολόγηση #753). Από τα 769 το κουμπί πλέει
+   κάτω δεξιά: κύκλος 54 ως τα 1279, χάπι 163 από τα 1280 (PropertyAssistant.tsx,
+   `.pa-fab-cta`), στα 24 από την άκρη. Από τα 1025, όπου η μπάρα στοιχίζεται
+   στη στήλη, η στήλη μένει έξω από το κουμπί με συμμετρικά περιθώρια. Ως τα
+   1024 τη δουλειά την κάνει η λωρίδα στο τέλος των γραμμών (πιο κάτω). Σε
+   κανένα πλάτος και σε κανένα σημείο της κύλισης δεν περνά χειριστήριο από
+   κάτω του (e2e-paper, έλεγχος «κάτω από τη Νόα»). */
+@media (min-width: 1025px) { :root:has(.pa-fab-wrap) { --ds-fab-clear: calc(var(--fab-h, 54px) + var(--fab-side, 24px) + var(--ds-s1)); } }
+@media (min-width: 1280px) { :root:has(.pa-fab-wrap) { --ds-fab-clear: calc(163px + var(--fab-side, 24px) + var(--ds-s1)); } }
+@media (prefers-reduced-motion: reduce) { :root { --ds-draw: 0ms; } }
+:root[data-motion="reduce"] { --ds-draw: 0ms; }
+
+/* ── Η σελίδα: ένα πλάτος, ένας ρυθμός ανάμεσα σε ενότητες ─────────────────
+   Το κενό ανάμεσα σε ενότητες είναι περιθώριο και όχι `gap`: έτσι είναι ΤΟ
+   ΙΔΙΟ σε κάθε οθόνη, όποιο κι αν είναι το παιδί (ενότητα, λίστα, φόρμα). */
+.ds-paper {
+  --ds-w: min(var(--ds-max), calc(100% + 2 * var(--ds-s3) - 2 * var(--ds-fab-clear)));
+  width: 100%; max-width: var(--ds-w); margin-left: auto; margin-right: auto;
+}
+/* Φόρμα (Λογαριασμός): το ίδιο αριστερό x με τις σελίδες πλήρους πλάτους, πιο
+   νωρίς το τέλος, ώστε η ενέργεια δεξιά να μένει κοντά στην τιμή της. */
+.ds-paper[data-measure="form"] {
+  max-width: min(var(--ds-form), calc(100% + 2 * var(--ds-s3) - 2 * var(--ds-fab-clear)));
+  margin-left: max(0px, calc((100% - var(--ds-w)) / 2));
+}
+/* Ένα παιδί παίρνει το κενό όταν υπάρχει ΟΡΑΤΟ αδελφό πριν από αυτό: ένα
+   κρυφό <input type="file"> ή ένα <style> στην αρχή δεν μετρά ως ενότητα. */
+.ds-paper > * { margin-top: 0; margin-bottom: 0; }
+.ds-paper > :not(style, script, input[type="file"], [hidden]) ~ :not(style, script, input[type="file"], [hidden]) { margin-top: var(--ds-section); }
+/* Το χαρτί: η σελίδα παίρνει το χρώμα της επιφάνειας (λευκό στο φωτεινό), όπως η
+   μπάρα από πάνω της. Οι ενότητες δεν έχουν δικό τους γέμισμα, οπότε δεν μένει
+   «γκρι πάνω σε γκρι». Χρώμα του θέματος, όχι νέο. */
+.app-main:has(.ds-paper) .app-content { background: var(--bg-surface); }
+/* Η μπάρα στοιχίζεται στο ίδιο πλάτος με το περιεχόμενο. */
+@media (min-width: 1025px) {
+  .app-main:has(.ds-paper) > .app-topbar,
+  .app-main:has(.ds-paper) .app-topbar {
+    padding-left: max(var(--ds-s3), calc((100% - var(--ds-max)) / 2), var(--ds-fab-clear));
+    padding-right: max(var(--ds-s3), calc((100% - var(--ds-max)) / 2), var(--ds-fab-clear));
+  }
+}
+
+/* ── Κεφαλίδα σελίδας: τίτλος αριστερά, ενέργειες δεξιά, στην ίδια γραμμή ── */
+.ds-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--ds-s2); }
+.ds-head-main { min-width: 0; flex: 1 1 auto; }
+.ds-title { margin: 0; font-size: var(--ds-fs-title); font-weight: 600; letter-spacing: var(--ds-track-title); line-height: 1.15; color: var(--text-primary); text-wrap: balance; }
+.ds-sub { margin: var(--ds-s1) 0 0; font-size: var(--ds-fs-body); line-height: 1.5; color: var(--text-secondary); }
+.ds-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ds-s1); }
+@media (max-width: 640px) {
+  .ds-head { align-items: flex-start; }
+  .ds-actions { width: 100%; }
+  .ds-actions > .ds-cta { flex: 1 1 auto; }
+}
+
+/* ── Ενότητα: κανόνας μελανιού από πάνω, μηδέν πλάγιο γέμισμα ─────────────
+   Ο κανόνας είναι ψευδοστοιχείο και «γράφεται» από αριστερά προς τα δεξιά.
+   Κινείται μόνο ο κανόνας, όχι το περιεχόμενο: τίποτα δεν κρύβεται ή δεν
+   μετακινείται για τον αναγνώστη οθόνης ή για τους σαρωτές. */
+.ds-sec { position: relative; padding-top: var(--ds-s2); border-radius: var(--ds-r-section); min-width: 0; }
+.ds-sec::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: var(--ds-rule-w);
+  background: var(--text-primary); transform-origin: left center;
+  animation: ds-draw var(--ds-draw) var(--ease-out) both;
+}
+.ds-sec[data-quiet]::before { background: var(--border-default); }
+@keyframes ds-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.ds-sec-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--ds-s1); margin-bottom: var(--ds-s2); min-height: var(--ds-s3); }
+.ds-sec-head:last-child { margin-bottom: 0; }
+.ds-sec-aside { display: flex; align-items: center; gap: var(--ds-s1); margin-left: auto; }
+.ds-sec-hint { margin: var(--ds-xs) 0 0; font-size: var(--ds-fs-meta); line-height: 1.5; color: var(--text-secondary); flex-basis: 100%; }
+
+/* ── Ετικέτα: μικρά αραιά κεφαλαία. Με lang="el" ο Chromium βγάζει τον τόνο. ── */
+.ds-label { margin: 0; font-size: var(--ds-fs-label); font-weight: 600; text-transform: uppercase; letter-spacing: var(--ds-track-label); line-height: var(--ds-s2); color: var(--text-primary); }
+.ds-label[data-muted] { color: var(--text-secondary); }
+.ds-count { font-size: var(--ds-fs-meta); font-weight: 500; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+
+/* ── Ο μεγάλος αριθμός: η μονάδα μικρότερη και πιο ανοιχτή δίπλα του ────── */
+.ds-big { display: block; margin: 0; font-size: var(--ds-fs-kpi); font-weight: 600; letter-spacing: var(--ds-track-num); line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--text-primary); white-space: nowrap; }
+.ds-big[data-size="hero"] { font-size: var(--ds-fs-hero); }
+.ds-big-unit { margin-left: var(--ds-xs); font-size: var(--ds-fs-body); font-weight: 400; letter-spacing: 0; color: var(--text-secondary); }
+.ds-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--ds-col)), 1fr)); gap: var(--ds-s3); }
+.ds-fig { min-width: 0; display: flex; flex-direction: column; gap: var(--ds-s1); }
+.ds-fig-meta { font-size: var(--ds-fs-meta); line-height: 1.5; color: var(--text-secondary); }
+
+/* ── Μία γραμμή λίστας: ετικέτα αριστερά 400, τιμή δεξιά 600 tabular ───────
+   Ετικέτα και τιμή μοιράζονται μία γραμμή βάσης. Η πρώτη γραμμή δεν έχει
+   hairline: την ορίζει ο κανόνας της ενότητας. */
+.ds-rows { list-style: none; margin: 0; padding: 0; }
+.ds-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: var(--ds-s2); min-height: var(--ds-row); padding: var(--ds-s1) 0; box-sizing: border-box; border-top: var(--ds-hair); }
+.ds-rows > li:first-child > .ds-row, .ds-rows > .ds-row:first-child { border-top: 0; }
+.ds-row[data-lead] { grid-template-columns: auto minmax(0, 1fr) auto; }
+.ds-row-lead { align-self: center; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); }
+.ds-row-main { min-width: 0; align-self: center; }
+.ds-row-label { display: block; font-size: var(--ds-fs-body); font-weight: 400; line-height: 1.45; color: var(--text-primary); overflow-wrap: break-word; }
+.ds-row-label[data-strong] { font-weight: 600; }
+.ds-row-meta { display: block; margin-top: var(--ds-xs); font-size: var(--ds-fs-meta); line-height: 1.45; color: var(--text-secondary); overflow-wrap: break-word; }
+.ds-row-end { display: flex; align-items: center; justify-content: flex-end; gap: var(--ds-s1); align-self: center; }
+.ds-row-value { font-size: var(--ds-fs-body); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; color: var(--text-primary); }
+.ds-row-value[data-tone="negative"] { color: var(--negative); }
+.ds-row-value[data-tone="positive"] { color: var(--positive); }
+.ds-row-value[data-tone="muted"] { color: var(--text-tertiary); font-weight: 400; }
+.ds-row-chev { flex: none; color: var(--text-tertiary); }
+/* Η γραμμή που πατιέται: ολόκληρη η γραμμή είναι το κουμπί. */
+button.ds-row, a.ds-row {
+  width: 100%; margin: 0; background: transparent; border-left: 0; border-right: 0; border-bottom: 0;
+  font: inherit; color: inherit; text-align: left; text-decoration: none; cursor: pointer;
+}
+.ds-rows > li:first-child > button.ds-row, .ds-rows > button.ds-row:first-child { border-top: 0; }
+@media (hover: hover) { button.ds-row:hover .ds-row-label, a.ds-row:hover .ds-row-label { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; } }
+button.ds-row:focus-visible, a.ds-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ── Αντικείμενα: η μόνη κάρτα του συστήματος, για κάτι που πατιέται ─────── */
+.ds-objects { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--ds-col-object)), 1fr)); gap: var(--ds-s2); }
+
+/* ── Διάγραμμα: πλαίσιο, πηγή από κάτω ──────────────────────────────────── */
+.ds-chart { margin: 0; min-width: 0; }
+.ds-data { width: 100%; border-collapse: collapse; font-size: var(--ds-fs-meta); font-variant-numeric: tabular-nums; }
+.ds-data th, .ds-data td { padding: var(--ds-xs) 0; border-top: var(--ds-hair); text-align: left; font-weight: 400; color: var(--text-secondary); }
+.ds-data td { text-align: right; color: var(--text-primary); }
+.ds-source { margin: var(--ds-s1) 0 0; font-size: var(--ds-fs-meta); line-height: 1.5; color: var(--text-tertiary); }
+/* Οριζόντια ράβδος: εστίαση σε μελάνι, πλαίσιο ουδέτερο, χωρίς στρογγυλές άκρες. */
+.ds-bar { height: var(--ds-xs); background: color-mix(in srgb, var(--text-tertiary) 22%, transparent); border-radius: var(--ds-r-section); overflow: hidden; }
+.ds-bar > span { display: block; height: 100%; background: var(--text-primary); }
+.ds-bar[data-tone="negative"] > span { background: var(--negative); }
+.ds-bar[data-tone="context"] > span { background: color-mix(in srgb, var(--text-tertiary) 60%, transparent); }
+
+/* ── Οθόνες στο σύστημα: μόνο ό,τι δεν καλύπτουν τα primitives ─────────── */
+/* Επαφές: η γραμμή επαφής, ίδια άκρη με την ετικέτα της ενότητας. */
+.ct-row { display: flex; align-items: center; gap: var(--ds-xs); min-height: var(--ds-row); border-top: var(--ds-hair); }
+.ds-rows > .ct-row:first-child { border-top: 0; }
+.ct-row[data-selected] { background: var(--accent-soft); }
+.ct-row-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: calc(var(--ds-s2) + var(--ds-xs)); min-height: var(--ds-row); padding: var(--ds-s1) 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+.ct-avatar { width: var(--ds-s4); height: var(--ds-s4); flex: none; border-radius: 50%; background: var(--bg-elevated); color: var(--text-secondary); display: flex; align-items: center; justify-content: center; font-size: var(--ds-fs-meta); font-weight: 600; }
+.ct-row-text { min-width: 0; display: flex; flex-direction: column; }
+.ct-row-role { display: flex; align-items: center; gap: var(--ds-xs); }
+.ct-row-role[data-overdue] { color: var(--negative); }
+.ct-row-call { width: var(--h-lg); height: var(--h-lg); flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); text-decoration: none; }
+.ct-row-main:focus-visible, .ct-row-call:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (hover: hover) { .ct-row-main:hover .ds-row-label { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; } .ct-row-call:hover { color: var(--text-primary); background: var(--bg-hover); } }
+/* Λογαριασμός: οι ενότητες ως γραμμές, ίδια άκρη με την ετικέτα· τα εικονίδια
+   μελάνι χωρίς πλακίδιο, ώστε η στήλη των τίτλων να ξεκινά στο ίδιο x. */
+.ds-paper .set-group { overflow: visible; }
+.ds-paper .set-item > .po-row-btn { padding: var(--ds-s1) 0; min-height: var(--ds-row); }
+.ds-paper .set-item > .po-row-btn .po-disclosure-title { gap: var(--ds-s2); }
+.ds-paper { --set-ico-w: var(--ds-s2); }
+.ds-paper .set-item-ico { width: var(--ds-s2); height: var(--ds-s2); border-radius: var(--ds-r-section); background: none; color: var(--text-secondary); }
+.ds-paper .set-item-title { font-size: var(--ds-fs-body); font-weight: 600; }
+.ds-paper .set-item > .po-disclosure-body { padding: var(--ds-s2) 0 var(--ds-s3); }
+@media (hover: hover) { .ds-paper .set-item > .po-row-btn:hover { background: none; } .ds-paper .set-item > .po-row-btn:hover .set-item-title { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; } }
+.ds-paper .set-plan { gap: var(--ds-s2); }
+.ds-paper .set-plan-name { font-size: var(--ds-fs-head); font-weight: 600; }
+/* Δύο ενότητες δίπλα δίπλα από τα 1024, μία στήλη κάτω από αυτά. */
+.ds-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-s4); align-items: start; }
+@media (min-width: 1024px) { .ds-split { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ds-stack { display: flex; flex-direction: column; gap: var(--ds-s2); }
+/* ── Οθόνες χρημάτων στο «Χαρτί» (#748, 13/12/2026) ────────────────────────
+   Οικονομικά, Λογιστική, Δαπάνες, Προϋπολογισμός και Δάνεια. Ενα <Paper flatCards>
+   ανά οθόνη· οι κάρτες των υπο-components (Card, ανοιγόκλειστα, φάκελος) γίνονται
+   ενότητες με κανόνα μελανιού, χωρίς κουτί και σκιά. Τα !important νικούν τα
+   ενσωματωμένα στυλ των παλιών καρτών μόνο μέσα στο .ds-money. */
+.ds-flow > * { margin-top: 0; margin-bottom: 0; }
+.ds-flow > :not(style, script, input[type="file"], [hidden]) ~ :not(style, script, input[type="file"], [hidden]) { margin-top: var(--ds-section); }
+.ds-money .ds-flat:not([role="dialog"] *), .ds-money .po-disc-block:not([role="dialog"] *), .ds-money .po-fig-card:not([role="dialog"] *), .ds-money .acd-head:not([role="dialog"] *), .ds-money [style*="var(--elev-1)"]:not([role="dialog"] *), .ds-money .loan-sum:not([role="dialog"] *),
+.ds-money [style*="border: 1px solid var(--border-subtle)"][style*="border-radius: 14px"]:not([role="dialog"] *) {
+  position: relative; background: none !important; border: 0 !important; box-shadow: none !important;
+  border-radius: var(--ds-r-section) !important; padding: var(--ds-s2) 0 0 !important; margin-bottom: 0 !important;
+}
+.ds-money .ds-flat:not([role="dialog"] *)::before, .ds-money .po-disc-block:not([role="dialog"] *)::before, .ds-money .po-fig-card:not([role="dialog"] *)::before, .ds-money .acd-head:not([role="dialog"] *)::before, .ds-money [style*="var(--elev-1)"]:not([role="dialog"] *)::before, .ds-money .loan-sum:not([role="dialog"] *)::before,
+.ds-money [style*="border: 1px solid var(--border-subtle)"][style*="border-radius: 14px"]:not([role="dialog"] *)::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: var(--ds-rule-w);
+  background: var(--text-primary); transform-origin: left center;
+  animation: ds-draw var(--ds-draw) var(--ease-out) both;
+}
+.ds-money .ds-flat .ds-flat:not([role="dialog"] *)::before, .ds-money .ds-flat .po-disc-block:not([role="dialog"] *)::before, .ds-money .po-disc-block .po-disc-block:not([role="dialog"] *)::before,
+.ds-money [style*="var(--elev-1)"] [style*="var(--elev-1)"]:not([role="dialog"] *)::before { background: var(--border-subtle); }
+/* Σήμα «νέα» και ουδέτερα σημάδια: μπλε μόνο η κύρια ενέργεια της οθόνης. */
+.ds-money .exp-inbox-badge:not([role="dialog"] *) { background: var(--bg-elevated) !important; color: var(--text-primary) !important; }
+/* Κίνηση με ελατήριο στις αλλαγές κατάστασης· μηδέν με λιγότερη κίνηση (--ds-draw). */
+.ds-money .po-disclosure-chev:not([role="dialog"] *) { transition: transform var(--ds-draw) cubic-bezier(0.34, 1.4, 0.64, 1); }
+.ds-money .po-disclosure-body:not([hidden]):not([role="dialog"] *), .ds-money .bud-more-body:not([role="dialog"] *) { animation: ds-rise var(--ds-draw) cubic-bezier(0.22, 1.2, 0.36, 1) both; }
+@keyframes ds-rise { from { opacity: 0; transform: translateY(calc(-1 * var(--ds-xs))); } to { opacity: 1; transform: none; } }
+@keyframes ds-pop { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
+/* Αριθμοί: πίνακας ψηφίων και δεξιά άκρη. */
+.ds-money .ds-big:not([role="dialog"] *), .ds-money .bud-num:not([role="dialog"] *), .ds-money .exp-amount:not([role="dialog"] *) { font-variant-numeric: tabular-nums; }
+/* Οι φακοί του δανείου σε μία σειρά που κυλά, όχι 2×2 στο τηλέφωνο· οι τρεις
+   ενέργειες του φακέλου λογιστή ίσες, με ίδιο κενό, κάτω από 600. */
+.ds-money .lens-bar:not([role="dialog"] *) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.ds-money .lens-bar:not([role="dialog"] *) > * { flex: 1 0 auto; white-space: nowrap; }
+@media (max-width: 600px) {
+  .ds-money .acd-head-actions:not([role="dialog"] *) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-s1); }
+  .ds-money .acd-head-actions:not([role="dialog"] *) > *, .ds-money .acd-head-actions:not([role="dialog"] *) > span > button,
+  .ds-money .acd-actions:not([role="dialog"] *) button { width: 100%; justify-content: center; }
+  .ds-money .acd-actions:not([role="dialog"] *) { margin-top: var(--ds-s1); }
+  .ds-money .mp-owner:last-child:not([role="dialog"] *) { padding-bottom: 0 !important; }
+  .ds-money .mp-actions:not([role="dialog"] *) { display: grid !important; grid-template-columns: minmax(0, 1fr); gap: var(--ds-s1) !important; width: 100%; }
+  .ds-money .mp-actions:not([role="dialog"] *) > button { width: 100%; }
+  .ds-money .acd-head-actions:not([role="dialog"] *) { margin-top: var(--ds-s1); }
+}
+/* Απογραφή: η γραμμή-ράβδος (ετικέτα, τιμή, ράβδος από κάτω σε όλο το πλάτος). */
+.inv-bar-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--ds-s1); padding: var(--ds-s1) 0 var(--ds-s2); }
+.inv-bar-name { display: flex; align-items: baseline; gap: var(--ds-s1); min-width: 0; }
+.inv-bar { grid-column: 1 / -1; }
+.inv-items { display: flex; flex-direction: column; gap: var(--ds-s2); }
+/* Η κάρτα αντικειμένου είναι ΕΝΑ αντικείμενο που πατιέται: hairline, χωρίς σκιά. */
+.ds-paper .ds-objects > .card { border: var(--ds-hair); border-radius: var(--ds-r-object); box-shadow: none; margin: 0; }
+/* Φάκελος ακινήτου: οι μήνες ως γραμμές λίστας κάτω από τον κανόνα, χωρίς κάρτα·
+   τα αρχεία μέσα σε ανοιχτό μήνα μένουν αντικείμενα (κάρτες) που πατιούνται. */
+.ds-paper .ad-summary { margin: 0; font-size: var(--ds-fs-body); }
+.ds-paper .ad-toolbar { margin-bottom: var(--ds-s2); }
+.ds-paper .ad-months { background: none; border: 0; border-radius: var(--ds-r-section); box-shadow: none; padding: 0; row-gap: 0 !important; }
+.ds-paper .ad-months > section + section { border-top: var(--ds-hair); }
+.ds-paper .acc-month { min-height: var(--ds-row); gap: var(--ds-s1); }
+.ds-paper .acc-month[data-open="true"] { margin-bottom: var(--ds-s2); padding-bottom: 0; border-bottom: 0; }
+.ds-paper .acc-month-dot { display: none; }
+.ds-paper .acc-month-label { font-size: var(--ds-fs-body); font-weight: 600; color: var(--text-primary); }
+.ds-paper .acc-month-count { font-size: var(--ds-fs-meta); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.ds-paper .ad-list .card:not(.ad-months) { box-shadow: none; border: var(--ds-hair); border-radius: var(--ds-r-object); }
+/* Η λωρίδα της Νόας στο τηλέφωνο. Οι κανόνες του κελύφους αφαιρούν «λωρίδα − 16»
+   γιατί οι γραμμές κάθονταν μέσα σε κάρτα με γέμισμα 16. Στο «Χαρτί» οι γραμμές
+   φτάνουν ως την άκρη, οπότε αφαιρείται ολόκληρη η λωρίδα: τίποτα που πατιέται
+   δεν περνά κάτω από το «Ν» σε κανένα σημείο της κύλισης (e2e-noa-cover). */
+@media (max-width: 1024px) {
+  :root:has(.pa-fab-wrap) .ds-paper .set-item > .po-row-btn,
+  :root:has(.pa-fab-wrap) .ds-paper .ad-months .acc-month { width: calc(100% - var(--fab-lane, 64px)); }
+  :root:has(.pa-fab-wrap) .ds-paper .po-disc > .po-row-btn,
+  :root:has(.pa-fab-wrap) .ds-paper .po-disc > .po-disc-h > .po-row-btn { max-width: calc(100% - var(--fab-lane, 64px)); }
+  :root:has(.pa-fab-wrap) .ds-paper :is(.ds-row, .ds-sec-head, .ds-objects, .cal-sec-list > .cal-ev, .cal-sec-list > div) { padding-right: var(--fab-lane, 64px); }
+}
+/* Ημερολόγιο: η ατζέντα σε ενότητες με κανόνα, ίδιο κενό με κάθε σελίδα· οι
+   γεγονότα γραμμές με hairline, η πρώτη χωρίς (τη χωρίζει ο κανόνας). */
+.cal-agenda > * + * { margin-top: var(--ds-section); }
+.cal-sec-head { display: flex; width: 100%; align-items: center; justify-content: space-between; padding: 0; background: none; border: 0; cursor: pointer; font: inherit; color: inherit; text-align: left; }
+.cal-sec-chev { color: var(--text-tertiary); flex: none; transition: transform var(--motion) var(--ease-out); }
+.cal-sec-list > .cal-ev { padding: var(--ds-s2) 0; border-top: var(--ds-hair); }
+.cal-sec-list > .cal-ev:first-child { border-top: 0; padding-top: 0; }
+.cal-sec-list > div:has(> .cal-ev--series) { border-top: var(--ds-hair); padding-top: var(--ds-s2); }
+.cal-sec-list > div:first-child:has(> .cal-ev--series) { border-top: 0; padding-top: 0; }
+
 @media (pointer: coarse) {
   .topbar-search { min-width: 44px; justify-content: center; }
   /* Ο στόχος αφής του εναλλάκτη, δηλωμένος ως ύψος και όχι ως γέμισμα που
@@ -5174,6 +5472,14 @@ body { hyphens: none; }
 /* Landing FAQ: κρύψε τον προεπιλεγμένο δείκτη του <summary> */
 summary::-webkit-details-marker { display: none; }
 summary::marker { content: ""; }
+
+/* Τα ανοίγματα του συνδέσμου λογιστή (TabSettings, AccountantOpens): ο δείκτης
+   κρύβεται από πάνω, οπότε η σύνοψη φέρει δικό της βέλος που γυρίζει ανοιχτή. */
+details.po-opens > summary { min-height: 44px; }
+details.po-opens .po-opens-list { margin: 0; }
+details.po-opens > summary .po-opens-chev { transition: transform .18s; flex-shrink: 0; }
+details.po-opens[open] > summary .po-opens-chev { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { details.po-opens > summary .po-opens-chev { transition: none; } }
 
 /* Εκκρεμότητες: διακριτικό animation ολοκλήρωσης εργασίας (Google Tasks-like) */
 @keyframes taskCheckPop {
@@ -8955,8 +9261,12 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 
 .acd-sec { padding-top: 6px !important; padding-bottom: 6px !important; }
 .acd-sec .po-row-btn { min-height: 48px; }
-.acd-sec-title { flex: 1; min-width: 0; font-size: var(--fs-base); font-weight: 600; line-height: 1.35; }
+.acd-sec-title { flex: 0 1 auto; min-width: 0; font-size: var(--fs-base); font-weight: 600; line-height: 1.35; }
 .acd-sec .po-disclosure-meta { font-size: 12px; }
+/* Τίτλος και πλήθος μαζί, αριστερά· το βέλος δεξιά. Ο τίτλος δεν απλώνεται
+   ως τη δεξιά άκρη, όπου κάθεται το πλωτό κουμπί της Νόας. */
+.acd-sec .po-disclosure-title, .acd-basis .po-disclosure-title { flex: 0 1 auto; }
+.acd-sec .po-disclosure-chev, .acd-basis .po-disclosure-chev { margin-left: auto; }
 .acd-sec-sub {
   font-size: var(--fs-note); color: var(--text-tertiary); line-height: 1.5;
   margin: 0 0 6px; padding-left: 30px;
@@ -9385,6 +9695,11 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 /* Οι άδειες κατηγορίες: μία σειρά κουμπιών «Πρόσθεσε», κάτω από τις κάρτες. */
 .ct-add-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 .ct-add-row:first-child { margin-top: 0; }
+.ct-unc { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.ct-unc:first-child { margin-top: 0; }
+.ct-unc-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-radius: 10px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); }
+.ct-unc-name { display: block; font-size: var(--fs-base); color: var(--text-primary); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-unc-meta { display: block; font-size: var(--fs-note); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 /* ΤΟ ΚΥΡΙΟ ΚΟΥΜΠΙ ΤΩΝ ΔΑΠΑΝΩΝ, ΟΠΩΣ ΤΩΝ ΑΛΛΩΝ ΟΘΟΝΩΝ. Στο τηλέφωνο κατέβαινε κάτω
    από τις καρτέλες και καθόταν αριστερά με το πλάτος της λέξης του· στους
    Ενοικιαστές, τις Επαφές και τους Επισκέπτες το κύριο κουμπί πιάνει όλη τη γραμμή. */
@@ -10207,12 +10522,30 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .ov-net-parts .ov-net-total { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--border-default); font-weight: 600; color: var(--text-primary); }
 /* ΣΤΟ ΠΛΑΤΥ, Η ΛΙΣΤΑ ΔΙΠΛΑ ΣΤΟΝ ΑΡΙΘΜΟ (αξιολόγηση #745): κάτω από αυτόν άφηνε
    άδεια όλη τη δεξιά πλευρά της κεφαλίδας στα 1440. */
+/* Η ΓΡΑΜΜΗ ΤΗΣ ΚΟΡΥΦΗΣ ΔΕΝ ΤΥΛΙΓΕΙ (αξιολόγηση #746, 11/12/2026): στα 320 το
+   «⋯» έπεφτε μόνο του σε δική του σειρά. Η στήλη του ποσού στενεύει, οι
+   ενέργειες μένουν πάνω δεξιά, στο ύψος της ετικέτας. */
+.ov-hero-row > .ov-hero-col { flex: 1 1 0; }
+.ov-hero-row > .ov-head-actions { flex: 0 0 auto; }
 @media (min-width: 1024px) {
-  /* Ο αριθμός αριστερά, η λίστα στη μέση του πλάτους, οι ενέργειες δεξιά: όχι
-     τεντωμένα, μοιρασμένα μέσα στο πλάτος του περιεχομένου (αξιολόγηση #745). */
-  .ov-hero-col:has(> .ov-net-parts) { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr) 320px minmax(0, 1fr); column-gap: 48px; align-items: start; }
+  /* Ο αριθμός αριστερά και η λίστα αμέσως δίπλα του, με τη διαχωριστική γραμμή.
+     Η τρίτη, άδεια στήλη του #745 άφηνε νεκρό χώρο πριν από το «⋯» (#746). */
+  .ov-hero-col:has(> .ov-net-parts) { display: grid; grid-template-columns: max-content minmax(0, 320px); column-gap: 48px; align-items: start; }
   .ov-hero-col:has(> .ov-net-parts) > * { grid-column: 1; }
   .ov-hero-col > .ov-net-parts { grid-column: 2; grid-row: 1 / span 4; margin: 0; padding-left: 32px; border-left: 1px solid var(--border-subtle); }
+}
+@media (min-width: 1280px) {
+  /* ΣΤΟ ΠΛΑΤΥ ΤΑ ΜΕΡΗ ΣΕ ΜΙΑ ΣΕΙΡΑ: ετικέτα πάνω, ποσό κάτω, μοιρασμένα ώς το
+     «⋯». Το καθαρό κλείνει τη σειρά με τη δική του γραμμή αριστερά. */
+  .ov-hero-col:has(> .ov-net-parts) { grid-template-columns: max-content minmax(0, 1fr); }
+  .ov-hero-col > .ov-net-parts {
+    width: 100%; grid-template-columns: none; grid-template-rows: auto auto;
+    grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 24px; align-self: center;
+  }
+  .ov-net-parts dt { padding: 0 0 4px; }
+  .ov-net-parts dd { padding: 0; text-align: left; font-size: var(--fs-md); }
+  .ov-net-parts .ov-net-total { margin-top: 0; padding-top: 0; border-top: none; padding-left: 24px; border-left: 1px solid var(--border-default); }
+  .ov-net-parts dt.ov-net-total { padding-bottom: 4px; }
 }
 
 /* ═══ ΑΝΤΟΧΗ ΔΟΣΗΣ: ΤΟ ΧΡΩΜΑ ΠΑΝΩ ΑΠΟ ΤΟ ΟΡΙΟ ΚΑΙ Ο ΠΙΝΑΚΑΣ ΔΙΠΛΑ (charts.tsx, TaxLens.tsx) ═══
@@ -10226,3 +10559,360 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   .stress-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px; align-items: start; }
   .stress-split > :first-child { margin-bottom: 0 !important; }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   ΤΟ ΚΕΛΥΦΟΣ (απόφαση ιδιοκτήτη 10/12/2026): ΕΝΑ ΠΛΑΤΟΣ, ΜΙΑ ΣΕΙΡΑ ΜΠΑΡΑΣ,
+   ΠΕΝΤΕ ΘΕΣΕΙΣ ΚΑΤΩ, ΤΟ ΜΕΝΟΥ ΩΣ ΦΥΛΛΟ ΣΤΟ ΤΗΛΕΦΩΝΟ
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── ΤΟ ΠΛΑΤΟΣ ΤΟΥ ΠΕΡΙΕΧΟΜΕΝΟΥ, ΩΣ ΣΗΜΕΙΟ ΑΝΑΦΟΡΑΣ ─────────────────────────
+   Στα 1440 το περιεχόμενο απλωνόταν στα 1136 και στα 1920 στα 1616: γραμμές
+   ποσών με την ετικέτα στο ένα άκρο της οθόνης και τον αριθμό στο άλλο. Τώρα
+   μία στήλη ως `--content-max`, κεντραρισμένη στον χώρο δεξιά της πλαϊνής
+   μπάρας· οι φόρμες (Λογαριασμός, Αξιοποίηση, Πρόσκληση) σταματούν στο
+   `--content-form` ΜΕΣΑ στην ίδια στήλη, με την ίδια αριστερή άκρη
+   (components/Theme.tsx, PAGE_MEASURE). Οποιο PR θέλει το ίδιο πλάτος
+   διαβάζει τη μεταβλητή· κανένας αριθμός δεν ξαναγράφεται.
+   Το γέμισμα το κάνει η στήλη, όχι τυλιχτής: τα παιδιά της `.app-content`
+   μένουν όπως ήταν και τα ποσοστά λύνονται στο πλάτος της `.app-main`. */
+:root { --content-max: 1080px; --content-form: 880px; }
+@media (min-width: 641px) {
+  .app-content {
+    padding-left: max(24px, calc((100% - var(--content-max)) / 2));
+    padding-right: max(24px, calc((100% - var(--content-max)) / 2));
+  }
+}
+/* Η μπάρα στοιχίζεται με τη στήλη: το όνομα του ακινήτου ξεκινά εκεί που ο τίτλος. */
+@media (min-width: 1025px) {
+  .app-topbar {
+    padding-left: max(24px, calc((100% - var(--content-max)) / 2));
+    padding-right: max(24px, calc((100% - var(--content-max)) / 2));
+  }
+}
+
+/* ── Ο ΕΠΙΛΟΓΕΑΣ: ΟΝΟΜΑ ΚΑΙ ΑΠΟ ΚΑΤΩ Η ΚΑΤΑΣΤΑΣΗ ───────────────────────── */
+.topbar-switch-text { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; text-align: left; overflow: hidden; }
+/* Σε στήλη με `flex-start` τα παιδιά παίρνουν το πλάτος του κειμένου τους: χωρίς
+   ταβάνι το μακρύ όνομα ξέφευγε 238 εικονοστοιχεία έξω από τη μπάρα στα 320. */
+.topbar-switch-text > * { max-width: 100%; min-width: 0; }
+.topbar-switch-name { line-height: 1.25; }
+.topbar-switch-sub {
+  max-width: 34ch; font-family: 'Inter', sans-serif; font-size: var(--fs-xs); font-weight: 500;
+  line-height: 1.3; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* Η κουκκίδα του εκπρόθεσμου: μικρή, στο χρώμα του αρνητικού, πάντα με όνομα για
+   τον αναγνώστη οθόνης (`role="img"` και `aria-label` στο PropertySwitcher). */
+.topbar-switch-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--negative); flex-shrink: 0; }
+.topbar-switch-dot.inline { display: inline-block; margin-left: 6px; vertical-align: middle; }
+/* Η κουκκίδα κάθεται στο όνομα, στη γραμμή του, όχι ανάμεσα στις δύο γραμμές. */
+.topbar-switch-namerow { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.topbar-switch-namerow .topbar-switch-name { min-width: 0; }
+.topbar-switch-footer { border-top: 1px solid var(--border-subtle); padding: 4px; }
+.topbar-switch-footer .po-menu-item { width: 100%; }
+/* Στις καρτέλες του λογαριασμού το λογότυπο κρατά τη θέση του ονόματος, μόνο
+   στο τηλέφωνο: σε υπολογιστή το δείχνει ήδη η πλαϊνή μπάρα. */
+.topbar-brand-mark { display: none; }
+
+/* ── Οι ομάδες της πλαϊνής μπάρας, με τη γραμμή του landing ───────────────
+   Ετικέτα σε μικρά αραιά κεφαλαία (όπως το `.hc-sec` του app/HomeStyles.tsx),
+   γραμμή 14/500 και το ενεργό με ουδέτερο γέμισμα: το μπλε μένει για τη μία
+   κύρια ενέργεια. Τα 44 του στόχου αφής δεν αλλάζουν. */
+.sidebar-group-label {
+  padding: 14px var(--rail-x) 6px;
+  font-family: 'Inter', sans-serif; font-size: 11px; line-height: 14px; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary);
+}
+.sidebar-nav .sidebar-section + .sidebar-section { border-top: none; margin-top: 0; }
+.sidebar-item-label { font-weight: 500; }
+.sidebar-item.active { background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
+.sidebar-item.active .sidebar-item-icon { color: var(--text-primary); }
+
+
+/* ── Η ΜΠΑΡΑ ΕΝΤΟΛΩΝ (⌘K): ομάδες με όνομα και εικονίδιο στη στήλη του ── */
+.cmdk-group { padding: 10px 14px 4px; font-family: 'Inter', sans-serif; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.02em; color: var(--text-tertiary); }
+.cmdk-item { min-height: 44px; padding-top: 8px; padding-bottom: 8px; }
+.cmdk-item-icon { display: flex; flex-shrink: 0; color: var(--text-secondary); }
+.cmdk-item-hint { flex-shrink: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); }
+.cmdk-loading { padding: 8px 14px 10px; font-family: 'Inter', sans-serif; font-size: var(--fs-xs); color: var(--text-tertiary); }
+
+/* ── ΤΗΛΕΦΩΝΟ (≤768): ΜΙΑ ΣΕΙΡΑ ΣΤΗΝ ΚΟΡΥΦΗ, ΠΕΝΤΕ ΘΕΣΕΙΣ ΣΤΟ ΚΑΤΩ ─────────
+   Η μπάρα ήταν δύο σειρές (μενού και όνομα, μετά κατάσταση και φακός) και 113
+   ψηλή. Τώρα: επιλογέας με όνομα και κατάσταση, «Ν νέα», φακός, 56 ψηλή. Το
+   χάμπουργκερ φεύγει όπου υπάρχει κάτω μπάρα: τα «Περισσότερα» είναι η πόρτα
+   του μενού στον αντίχειρα. Χωρίς ακίνητο (καμία κάτω μπάρα) μένει. */
+@media (max-width: 768px) {
+  .app-topbar {
+    display: flex; align-items: center; gap: 8px;
+    min-height: calc(56px + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+  }
+  .app-topbar.has-bnav .nav-toggle { display: none; }
+  .app-topbar .topbar-main { display: flex; flex: 1; min-width: 0; align-items: center; }
+  .app-topbar .topbar-switch-root { min-width: 0; max-width: 100%; }
+  .app-topbar .topbar-switch { width: auto; max-width: 100%; margin: 0; padding: 0; }
+  .app-topbar .topbar-switch-face { margin: 0; padding: 4px 8px; margin-left: -8px; }
+  .app-topbar .topbar-switch-name { font-size: 16px; max-width: 100%; }
+  .app-topbar .topbar-switch-sub { max-width: 100%; }
+  .app-topbar .topbar-search { margin-right: 0; }
+  .app-topbar .po-news-word { display: none; }
+  .topbar-brand-mark { display: flex; align-items: center; color: var(--text-primary); }
+
+  /* ── Η ΚΑΤΩ ΜΠΑΡΑ: η σάρωση υπερυψωμένη στη μέση, στόχοι 44 και πάνω ── */
+  .bottom-nav { align-items: flex-end; padding: 4px max(4px, env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left, 0px)); }
+  .bottom-nav-item { min-width: 44px; min-height: 52px; }
+  .bottom-nav-scan { color: var(--text-secondary); font-weight: 600; }
+  .bottom-nav-scan::before { display: none; }
+  .bottom-nav-scan-disc {
+    display: flex; align-items: center; justify-content: center;
+    width: 52px; height: 52px; margin-top: 0; border-radius: 50%;
+    background: var(--accent); color: var(--accent-text);
+    border: none;
+    transition: transform 0.12s cubic-bezier(0.2,0,0,1);
+  }
+  .bottom-nav-item.bottom-nav-scan .bottom-nav-scan-disc svg { width: 24px; height: 24px; }
+  .bottom-nav-scan:active .bottom-nav-scan-disc { transform: scale(0.94); }
+  .bottom-nav-scan:active svg { transform: none; }
+  .bottom-nav-scan:focus-visible { outline: none; }
+  .bottom-nav-scan:focus-visible .bottom-nav-scan-disc { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ── ΤΟ ΜΕΝΟΥ ΩΣ ΦΥΛΛΟ ΑΠΟ ΚΑΤΩ ───────────────────────────────────────
+     Συρτάρι από αριστερά σημαίνει το χέρι στην απέναντι γωνία από τον
+     αντίχειρα. Το φύλλο ανεβαίνει από εκεί που πατήθηκαν τα «Περισσότερα»
+     και κλείνει με πάτημα στο πέπλο ή με Escape. Δεν ξαναλέει ό,τι έχει ήδη
+     η κάτω μπάρα: ούτε λογότυπο, ούτε σάρωση, ούτε τις καρτέλες της. */
+  .app-sidebar {
+    top: auto; right: 0; bottom: 0; left: 0;
+    width: 100%; max-width: none;
+    max-height: calc(86dvh / var(--zoom, 1));
+    border-right: none; border-radius: 20px 20px 0 0;
+    transform: translateY(100%);
+    padding-top: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .app-sidebar.open { transform: translateY(0); }
+  .app-sidebar.has-bnav .sidebar-logo,
+  .app-sidebar.has-bnav .quick-add-btn,
+  .app-sidebar.has-bnav .in-bnav { display: none; }
+  .app-sidebar.has-bnav .sidebar-nav { flex: 0 0 auto !important; }
+  .app-sidebar.has-bnav .sidebar-nav > .sidebar-section-end { margin-top: 0; }
+  /* Η Νόα πρώτη στο φύλλο (απόφαση ιδιοκτήτη 11/12/2026): μία γραμμή 56 με τη
+     σφαίρα της, ξεχωριστή από τις καρτέλες με γέμισμα τόνου και όχι με χρώμα. */
+  .app-sidebar.has-bnav .sheet-noa {
+    display: flex; align-items: center; gap: 12px;
+    min-height: 56px; margin: 4px 12px 8px; padding: 8px 16px 8px 12px;
+    border: 1px solid var(--border-subtle); border-radius: 14px;
+    background: var(--bg-elevated); color: var(--text-primary);
+    font: inherit; font-size: var(--fs-md); font-weight: 600; text-align: left; cursor: pointer;
+  }
+  .app-sidebar.has-bnav .sheet-noa:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .app-sidebar.has-bnav .sheet-noa-orb { display: inline-flex; flex: 0 0 auto; }
+}
+.sheet-noa { display: none; }
+
+/* Η ΝΟΑ ΔΕΝ ΣΤΕΚΕΤΑΙ ΠΑΝΩ ΣΕ ΑΝΟΙΧΤΟ ΜΕΝΟΥ. Με ανοιχτό το φύλλο, τον επιλογέα ή
+   την αναζήτηση το πλωτό κουμπί σκέπαζε την τελευταία γραμμή τους· κρύβεται όσο
+   είναι ανοιχτά και γυρίζει μόλις κλείσουν. */
+:root:has(.app-sidebar.open, .topbar-switch[aria-expanded="true"], .cmdk-scrim) .pa-fab-wrap { visibility: hidden; }
+/* ΚΑΤΩ ΑΠΟ ΤΑ 360 ΟΙ ΣΥΝΤΟΜΕΣ ΕΤΙΚΕΤΕΣ. Πέντε ετικέτες των 11 δεν χωρούσαν στα
+   320 («Επισκόπηση» ακουμπούσε το «Ημερολόγιο») και κάτω από τα 11 δεν πάμε.
+   Οι δύο μακρύτερες γίνονται «Αρχική» και «Μενού» (BottomNav.tsx, `.bn-short`),
+   στα 11, χωρίς αρνητική αραίωση. */
+.bn-short { display: none; }
+@media (max-width: 359px) {
+  .bottom-nav-item .bn-long { display: none; }
+  .bottom-nav-item .bn-short { display: inline; }
+  .bottom-nav-item { padding-left: 0; padding-right: 0; font-size: 11px; letter-spacing: 0; min-width: 0; }
+  /* Πλάτος ανά ετικέτα, όχι πέμπτα: το «Ημερολόγιο» θέλει 64, το «Μενού» 35. */
+  .bottom-nav-item { flex: 1 1 auto; }
+}
+/* Στην ταμπλέτα το περιεχόμενο κρατά 24 στο πλάι: η μπάρα το ίδιο, μία αριστερή άκρη. */
+@media (min-width: 641px) and (max-width: 768px) {
+  .app-topbar { padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }
+}
+
+/* ΜΙΑ ΣΑΡΩΣΗ ΑΝΑ ΟΘΟΝΗ. Το «Σάρωσε έγγραφο» της Επισκόπησης κάνει πλέον ακριβώς
+   ό,τι η μεσαία θέση της κάτω μπάρας (τηλέφωνο) και το κουμπί της πλαϊνής μπάρας
+   (υπολογιστής): ανοίγει το ίδιο πεδίο αρχείου (openScan). Φαίνεται μόνο εκεί
+   όπου κανένα από τα δύο δεν είναι ορατό, στην ταμπλέτα με κλειστό συρτάρι. */
+@media (max-width: 768px), (min-width: 1025px) {
+  .app-shell:has(.app-sidebar.has-bnav) .ov-head-actions .tour-scan { display: none !important; }
+}
+/* Χωρίς το διπλό «Σάρωσε έγγραφο», το «⋯» δεν χρειάζεται δική του σειρά κάτω
+   από το ποσό: κάθεται δεξιά του, όπως σε υπολογιστή. */
+@media (max-width: 480px) {
+  .app-shell:has(.app-sidebar.has-bnav) .ov-head-actions { width: auto !important; margin-left: auto; }
+  .app-shell:has(.app-sidebar.has-bnav) .ov-head-actions > * { flex: 0 0 auto; }
+}
+
+/* ── Το κλείσιμο του συρταριού και του φύλλου: ορατό μόνο όταν είναι συρτάρι ── */
+.sidebar-close { display: none; }
+@media (max-width: 1024px) {
+  .sidebar-close {
+    display: inline-flex; align-items: center; justify-content: center; align-self: flex-end;
+    width: 44px; height: 44px; margin: 6px 8px 0 auto; flex-shrink: 0;
+    border: none; border-radius: 50%; background: transparent; color: var(--text-secondary); cursor: pointer;
+  }
+  .sidebar-close:hover { background: var(--bg-hover); }
+  .sidebar-close:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+}
+
+/* ── Η ΣΑΡΩΣΗ ΣΤΟ ΣΚΟΥΡΟ: ΣΥΜΠΑΓΗΣ ΔΙΣΚΟΣ ───────────────────────────────────
+   Το γαλάζιο του σκούρου θέματος είναι ανοιχτό για να διαβάζεται ως κείμενο·
+   ως γέμισμα δίσκου έβγαινε ξεπλυμένο. Ο δίσκος παίρνει βαθύ μπλε από το ίδιο
+   γαλάζιο και το μελάνι της μάρκας, με λευκό εικονίδιο. */
+[data-mode="dark"] .bottom-nav-scan-disc {
+  /* ΕΝΑ ΓΕΜΙΣΜΑ ΤΟΝΟΥ ΣΤΟ ΣΚΟΥΡΟ (αξιολόγηση #746): ίδιο με το κύριο κουμπί
+     (.po-btn[data-variant="primary"]), όχι δεύτερο, βαθύτερο μπλε. */
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+/* ── ΤΟ ΤΕΛΟΣ ΤΗΣ ΣΤΗΛΗΣ ΚΑΘΑΡΙΖΕΙ ΤΗ ΝΟΑ ΚΑΙ ΣΤΟΝ ΥΠΟΛΟΓΙΣΤΗ ────────────────
+   Στο τηλέφωνο το κάτω γέμισμα κρατά ήδη πλοήγηση και κουμπί. Στην ταμπλέτα και
+   στον υπολογιστή η στήλη τελείωνε 16 πάνω από το κουμπί και η τελευταία κάρτα
+   έμενε μισή από κάτω του: εδώ το γέμισμα είναι όλο το ύψος της Νόας και 16. */
+@media (min-width: 769px) {
+  /* ΚΑΙ ΣΕ ΗΡΕΜΙΑ (10/12/2026). Από τα 769 και πάνω η στήλη τελειώνει πάνω από
+     τη λωρίδα της Νόας: το κουμπί κάθεται στο περιθώριο κάτω από τη στήλη και
+     δεν περνά ποτέ πάνω από κάρτα («Ανεξόφλητες» στα 1440, «Δυσκολότερος
+     μήνας» στα 820). Στο τηλέφωνο η στήλη φτάνει ώς την πλοήγηση (απόφαση
+     ιδιοκτήτη 11/11/2026, scripts/e2e-noa-cover.mjs): εκεί το κάτω γέμισμα
+     καθαρίζει το κουμπί στο τέλος της κύλισης. */
+  :root:has(.pa-fab-wrap) .app-main { padding-bottom: calc(var(--fab-bottom, 24px) + var(--fab-h, 48px) + 12px); }
+  :root:has(.pa-fab-wrap) .app-content { padding-bottom: 24px; }
+}
+
+/* ══ ΤΙΠΟΤΑ ΠΑΝΩ ΣΕ ΤΙΠΟΤΑ, ΣΕ ΗΡΕΜΙΑ ΚΑΙ ΣΤΗΝ ΚΥΛΙΣΗ (απόφαση ιδιοκτήτη 11/12/2026) ══
+   Η Νόα και ο δίσκος της σάρωσης δεν είναι εξαιρέσεις· μόνο η κάτω μπάρα, όσο
+   το περιεχόμενο κυλά ολόκληρο πάνω της.
+   · Ο ΔΙΣΚΟΣ ΜΕΣΑ ΣΤΗΝ ΜΠΑΡΑ: ήταν υπερυψωμένος 26 εικονοστοιχεία πάνω από το
+     όριό της, πάνω στο περιεχόμενο. Τώρα η μπάρα ψηλώνει ώστε να τον χωρά και
+     ο δίσκος ξεχωρίζει με το μέγεθος και το χρώμα του, όχι με την προεξοχή.
+   · Η ΝΟΑ ΣΤΟ «ΜΕΝΟΥ», ΟΧΙ ΠΛΩΤΗ (απόφαση ιδιοκτήτη 11/12/2026): στο τηλέφωνο
+     δεν αποδίδεται κουμπί Νόας (components/usePhoneNav.ts), οπότε δεν υπάρχει
+     ούτε λωρίδα. Η στήλη φτάνει ώς την πλοήγηση με το κανονικό γέμισμα του
+     τέλους (scripts/e2e-noa-cover.mjs, scripts/guard-noa-phone.mjs). */
+@media (max-width: 768px) {
+  /* Η μπάρα έχει ΤΟ ύψος της μεταβλητής, όχι ό,τι βγάλει το περιεχόμενό της: το
+     γέμισμα της στήλης μετριέται από αυτήν. */
+  :root { --nav-h: 80px; }
+  .bottom-nav { box-sizing: border-box; height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); align-items: center; }
+  .bottom-nav-item { min-height: 48px; min-width: 44px; padding-top: 2px; padding-bottom: 2px; gap: 3px; justify-content: center; }
+  .bottom-nav-scan-disc { width: 48px; height: 48px; }
+  :root:has(.bottom-nav) .app-main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); }
+  :root:has(.bottom-nav) .app-content { padding-bottom: 24px; }
+}
+
+/* Ο ΣΥΝΔΕΣΜΟΣ ΜΕ ΜΙΑ ΛΕΞΗ ΘΕΛΕΙ ΚΑΙ ΠΛΑΤΟΣ ΑΦΗΣ. Το `.tap-link` έδινε 44 ύψος·
+   το «AirDNA» στις πηγές της Απόδοσης έβγαινε 42 πλάτος. */
+@media (pointer: coarse) {
+  .tap-link { min-width: 44px; justify-content: center; }
+}
+
+/* ΙΔΙΟ ΥΨΟΣ ΣΤΑ ΧΕΙΡΙΣΤΗΡΙΑ ΤΗΣ ΠΑΝΩ ΜΠΑΡΑΣ (αξιολόγηση #746, 11/12/2026): ο
+   επιλογέας έβγαινε 34 από τις δύο γραμμές του, η αναζήτηση 36 (--h-md). */
+@media (min-width: 769px) {
+  .app-topbar .topbar-switch { min-height: var(--h-md); }
+}
+
+/* ΣΤΑ 360 ΚΑΙ ΚΑΤΩ ΙΔΙΑ ΑΚΜΗ ΓΙΑ ΜΠΑΡΑ ΚΑΙ ΠΕΡΙΕΧΟΜΕΝΟ: 12 (αξιολόγηση #746).
+   Ο κανόνας της μπάρας μιας σειράς ξανάγραφε το 12 σε 16 και το `header > div`
+   της αρχικής σελίδας έβαζε 14 ακόμη στο `.topbar-main`: ο επιλογέας ξεκινούσε
+   στο 30 και η στήλη στο 12. */
+@media (max-width: 360px) {
+  .app-topbar { padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
+  .app-topbar > div { padding-left: 0 !important; padding-right: 0 !important; }
+}
+
+/* ══ «ΧΑΡΤΙ» ΣΤΗΝ ΕΠΙΣΚΟΠΗΣΗ (#748 → #746, 13/12/2026) ═══════════════════════
+   Ίδια γλώσσα με τις οθόνες χρημάτων (.ds-money): οι λευκές κάρτες γίνονται
+   ενότητες πάνω στη σελίδα, με κανόνα μελανιού από πάνω, χωρίς κουτί, γωνία ή
+   σκιά. Η εσωτερική ενότητα παίρνει λεπτή γραμμή αντί για μελάνι. Μόνο το
+   κόκκινο αυλάκι της εκπρόθεσμης δήλωσης μένει: λέει «εκπρόθεσμο». */
+.ov-root.ds-money :is(.policy-toast, .yr-compact, .agenda, .card, .fc, .tn-sum):not([role="dialog"] *) {
+  position: relative; background: none !important; border: 0 !important;
+  border-radius: 0 !important; box-shadow: none !important; padding-left: 0 !important; padding-right: 0 !important;
+}
+.ov-root.ds-money :is(.policy-toast, .yr-compact, .agenda, .card, .fc, .tn-sum):not([role="dialog"] *)::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: var(--ds-rule-w);
+  background: var(--text-primary); transform-origin: left center;
+  animation: ds-draw var(--ds-draw) var(--ease-out) both;
+}
+.ov-root.ds-money :is(.policy-toast, .yr-compact, .agenda, .card, .fc, .tn-sum) :is(.policy-toast, .yr-compact, .agenda, .card, .fc, .tn-sum):not([role="dialog"] *)::before { background: var(--border-subtle); }
+/* Η ειδοποίηση δεν είναι ενότητα: λεπτή γραμμή, όχι μελάνι (αξιολόγηση #746). */
+.ov-root.ds-money .policy-toast:not([role="dialog"] *)::before { background: var(--border-subtle); }
+/* ΕΝΑ ΣΗΜΑΔΙ ΕΚΠΡΟΘΕΣΜΟΥ (αξιολόγηση #746): γραμμή 3px στο περιθώριο, στην ίδια
+   θέση για τη δήλωση και για τη γραμμή της ατζέντας· το κείμενο μένει στην άκρη. */
+.ov-root.ds-money .card.str-declare[style*="inset"]:not([role="dialog"] *)::after,
+.ov-root.ds-money .agenda-row.is-late:not([role="dialog"] *)::before {
+  content: ''; position: absolute; top: 0; bottom: 0;
+  left: calc(var(--ds-s1) * -1); width: calc(var(--ds-xs) - var(--ds-rule-w)); background: var(--negative);
+}
+
+/* ══ ΜΠΛΕ ΜΟΝΟ Η ΚΥΡΙΑ ΕΝΕΡΓΕΙΑ (#746, 13/12/2026) ═══════════════════════════
+   Στο κέλυφος και στην Επισκόπηση μπλε μένουν μόνο η σάρωση (πλαϊνή μπάρα,
+   δίσκος της κάτω μπάρας) και η μία `.ds-cta` της οθόνης. Η ενεργή καρτέλα
+   της κάτω μπάρας λέγεται με μελάνι και ουδέτερο χάπι· οι σύνδεσμοι μέσα σε
+   κείμενο με μελάνι και υπογράμμιση· τα εικονίδια και οι τιμές με μελάνι. */
+.bottom-nav-item.active { color: var(--text-primary); }
+.bottom-nav-item.active::before { background: var(--bg-hover); }
+.ov-root.ds-money :is(.po-link, .agenda-link):not([role="dialog"] *) { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.ov-root.ds-money .lucide:not([role="dialog"] *):not(.ds-cta *) { color: var(--text-secondary); }
+
+/* ── Μία αριστερή άκρη στις ενότητες της Επισκόπησης ──────────────────────
+   Χωρίς κουτί, το εσωτερικό γέμισμα 18–20 των παλιών καρτών έσπρωχνε γραμμές,
+   κεφαλίδες και ποσά δεξιά από τον κανόνα μελανιού. Εδώ όλα ξεκινούν στην
+   άκρη της ενότητας και τελειώνουν στη δεξιά της, όπως στο «Χαρτί». Το
+   εκπρόθεσμο σημαδεύεται με κόκκινη γραμμή στο περιθώριο, όχι με μπλε. */
+.ov-root.ds-money .agenda :is(.agenda-head, .agenda-row, .agenda-group, .agenda-more):not([role="dialog"] *) { padding-left: 0; padding-right: 0; }
+.ov-root.ds-money .agenda:has(.agenda-check) :is(.agenda-group, .agenda-row:not(:has(.agenda-check))):not([role="dialog"] *) { padding-left: calc(var(--ds-s3) + var(--ds-s1) + var(--ds-xs) / 2); }
+.ov-root.ds-money .agenda-row.is-late:not([role="dialog"] *) { background: none; }
+.ov-root.ds-money :is(.fc-head, .fc-how, .fc-body):not([role="dialog"] *) { padding-left: 0; padding-right: 0; }
+.ov-root.ds-money .cash-btn:not([role="dialog"] *) { padding-left: 0 !important; padding-right: 0 !important; }
+.ov-root.ds-money .agenda:not([role="dialog"] *) { overflow: visible !important; }
+
+/* ══ ΜΕΤΡΗΜΕΝΟ ΚΑΙ ΣΤΟΙΧΙΣΜΕΝΟ (#746, 13/12/2026) ════════════════════════════
+   Μέτρηση με getBoundingClientRect στα 390, 1024 και 1440, φωτεινό και σκοτεινό
+   (scratchpad measure.mjs). Ό,τι διέφερε πάνω από 1px:
+   · κουμπιά της Επισκόπησης 36 και 38: το 18 του εικονιδίου με γέμισμα 9+9 και
+     πλαίσιο έβγαζε 38. Ένα ύψος ανά μέγεθος: το ύψος το ορίζει το --h-md.
+   · επιλογέας 42 και αναζήτηση 36 στο τηλέφωνο: και τα δύο 44, το μέγεθος αφής.
+   · η σειρά «Δυσκολότερος μήνας» τελείωνε 64 (1024) και 176 (1440) πριν από τις
+     άλλες: εσοχή για το πλωτό κουμπί, που από τα 769 κάθεται στη δική του
+     ζώνη κάτω από τη στήλη και δεν περνά ποτέ πάνω από περιεχόμενο. */
+.ov-root.ds-money .po-btn:not([role="dialog"] *) { padding-top: 0 !important; padding-bottom: 0 !important; }
+@media (max-width: 768px) {
+  .app-topbar .topbar-switch, .app-topbar .topbar-search { min-height: 44px; height: 44px; }
+  .app-topbar .topbar-search { min-width: 44px; }
+}
+@media (min-width: 769px) {
+  :root:has(.pa-fab-wrap) .ov-root.ds-money .fc-title-row > .po-row-btn:not([role="dialog"] *) { max-width: none; }
+  :root:has(.pa-fab-wrap) .ov-root.ds-money :is(.cash-side, .cash-tap, .str-declare, .agenda-row):not([role="dialog"] *) { padding-right: 0 !important; }
+}
+
+/* Ο τίτλος της ενότητας myDATA όπως οι υπόλοιπες της Επισκόπησης: έντονος, πεζά. */
+.ov-root.ds-money .ov-mydata .ds-label:not([role="dialog"] *) { text-transform: none; letter-spacing: 0; font-size: var(--ds-fs-body); font-weight: 600; color: var(--text-primary); }
+/* Η στήλη της κλίμακας χωρά το μακρύτερο ποσό («−1.500€», ~46px): χωρίς το
+   εσωτερικό γέμισμα της κάρτας, η απόλυτα τοποθετημένη ετικέτα έβγαινε 6px αριστερά. */
+.ov-root.ds-money .fc-scale:not([role="dialog"] *) { min-width: calc(var(--ds-s5) + var(--ds-s1)); }
+
+/* ══ ΤΕΛΙΚΟ ΓΥΑΛΙΣΜΑ (#746, 13/12/2026) ═════════════════════════════════════
+   · Η πρόταση γλώσσας στο κέλυφος: στη στήλη του περιεχομένου, χωρίς κουτί,
+     με λεπτή γραμμή από κάτω και σύνδεσμο με μελάνι (ένα μπλε στην οθόνη).
+   · Οι ενέργειες της δήλωσης στην αριστερή άκρη, η σήμανση και η πύλη ως κείμενο.
+   · Το εικονίδιο των ανεξόφλητων χωρίς πλακίδιο· το «⋯» της κορυφής χωρίς πλαίσιο. */
+.app-shell .pw-lang-suggest {
+  width: auto; max-width: none; margin: 0 16px; padding: 12px 0;
+  background: none; border: 0; border-bottom: 1px solid var(--border-subtle); border-radius: 0;
+}
+.app-shell .pw-lang-suggest :is(a, .po-link) { color: var(--text-primary); }
+@media (max-width: 360px) { .app-shell .pw-lang-suggest { margin: 0 12px; } }
+@media (min-width: 641px) {
+  .app-shell .pw-lang-suggest { margin: 0 max(24px, calc((100% - var(--content-max)) / 2)); }
+}
+.ov-root.ds-money .str-declare .po-btn[data-variant="ghost"]:not([role="dialog"] *) { padding-inline: 0 !important; }
+.ov-root.ds-money .cash-ico:not([role="dialog"] *) { background: none !important; width: auto !important; height: auto !important; color: var(--text-secondary) !important; }
+.ov-root.ds-money .ov-head-actions .po-more > button:not([role="dialog"] *) { border-color: transparent !important; background: transparent !important; box-shadow: none !important; }
+@media (hover: hover) { .ov-root.ds-money .ov-head-actions .po-more > button:not([role="dialog"] *):hover { background: var(--bg-hover) !important; } }
+/* Ο κρυφός τίτλος δεν είναι ενότητα: η κορυφή δεν παίρνει κενό ενότητας από πάνω. */
+.ov-root.ds-flow > .sr-only + *:not([role="dialog"] *) { margin-top: 0; }

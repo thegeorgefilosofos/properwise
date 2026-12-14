@@ -7,6 +7,7 @@ import { programDateLabel } from '@/lib/loans/programStatus'
 import { spitiMouOpen } from '@/lib/loans/recommend'
 import { athensToday } from '@/lib/core/time'
 import { T, EmptyState, Btn, IconBtn, ChipToggle } from '@/components/Theme'
+import { Paper } from '@/components/Paper';
 import { Gift } from 'lucide-react'
 import TabLoanCalculator from './TabLoanCalculator'
 import { rateNote } from '@/app/hooks/useMarketData'
@@ -68,7 +69,7 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
   )
 
   return (
-    <div style={{fontFamily: T.font.sans,color:'var(--text-primary)',display:'flex',flexDirection:'column',gap:16}}>
+    <Paper flatCards className="loan-paper">
       {/* ── Η ΟΘΟΝΗ ΧΡΕΙΑΖΕΤΑΙ ΟΝΟΜΑ ΚΑΙ ΑΣ ΜΗΝ ΤΟ ΔΕΙΧΝΕΙ ──────────────────
           Δώδεκα καρτέλες έχουν ορατό τίτλο μέσω `PageTitle`, δηλαδή `h1`. Αυτή
           δεν είχε ΚΑΝΕΝΑ: ο αναγνώστης οθόνης ανακοίνωνε τη σελίδα χωρίς όνομα,
@@ -598,6 +599,6 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
                                advType={advType} openCalcDocs={openCalcDocs} market={market} profile={profile} plan={plan} userId={userId}
                              />)}
 
-    </div>
+    </Paper>
   )
 }

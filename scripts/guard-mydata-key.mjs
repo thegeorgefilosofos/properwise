@@ -47,8 +47,22 @@
 //     `mydata_key_store/read/remove`, `mydata_due_accountants` μένουν σβησμένες.
 //  6β. Κανένας πίνακας myDATA δεν έχει στήλη κειμένου για κλειδί (`key`,
 //     `secret`, `subscription`, `api_key`): μόνο αναφορές `uuid`.
-//  7. Καμία εργασία cron δεν καλεί τη `mydata-sync`: η άντληση γίνεται μόνο
-//     όταν την ξεκινά ο χρήστης.
+//  7. ΕΝΑΣ ΚΑΙ ΜΟΝΟ ΠΡΟΓΡΑΜΜΑΤΙΣΜΕΝΟΣ ΔΡΟΜΟΣ (απόφαση ιδιοκτήτη 11/12/2026:
+//     «Θέλω να αντλεί τα πάντα από ΑΑΔΕ είτε αυτόματα κάθε μέρα και όποτε ο
+//     χρήστης πατά άντληση»). Ως τότε: «κανένα cron δεν αντλεί». Τώρα:
+//      7α. Η μόνη ζωντανή εργασία cron που καλεί τη `mydata-sync` είναι η
+//          `mydata-auto-daily`, με σώμα `{"action":"auto"}`. Κάθε άλλη
+//          (π.χ. `sync`, `sync-all`, δεύτερη `auto`) κοκκινίζει.
+//      7β. Καμία ζωντανή εργασία cron δεν αγγίζει κλειδί (`mydata_key_*`,
+//          `private.mydata_keys`, μυστικό Vault με όνομα `mydata:…`).
+//      7γ. Η επιλογή (`public.mydata_auto_pick`) διαλέγει ΜΟΝΟ άδεια του ίδιου
+//          (`c.self`, δρόμος «Μόνος μου»), ενεργή, χωρίς 105, με φυλαγμένο
+//          κλειδί (`join private.mydata_keys`), επιβεβαιωμένο ΑΦΜ και αποδοχή του
+//          κειμένου της αυτόματης (`mydata_self_auto_ok`). Ποτέ μέσω λογιστή:
+//          το κλειδί του λογιστή δεν φυλάσσεται. Επιλογή και αρχή μόνο service_role.
+//      7δ. Στη συνάρτηση άκρου το κλειδί του Vault διαβάζεται μόνο από τη
+//          `storedCreds` και αυτή καλείται μόνο για τον χρήστη του JWT (`me`)
+//          ή για τον χρήστη που μόλις έδωσε η `mydata_auto_pick` (`picked`).
 // ═══════════════════════════════════════════════════════════════════════════
 import { readFileSync } from 'node:fs'
 import { projectFiles } from './lib/git-files.mjs'
@@ -150,7 +164,7 @@ for (const f of allMigs) {
 // Οι τρεις του Vault: μόνο service_role, στο τέλος των μεταναστεύσεων. Ο,τι
 // δόθηκε ποτέ σε authenticated/anon/public πρέπει να έχει ανακληθεί μετά.
 const allSrc = allMigs.map(f => readFileSync(f, 'utf8'))
-const sigOf = { 'public.mydata_key_put': 'uuid, text, text', 'public.mydata_key_get': 'uuid', 'public.mydata_key_drop': 'uuid' }
+const sigOf = { 'public.mydata_key_put': 'uuid, text, text', 'public.mydata_key_get': 'uuid', 'public.mydata_key_drop': 'uuid', 'public.mydata_auto_pick': '', 'public.mydata_auto_begin': 'uuid' }
 for (const fn of Object.keys(sigOf)) {
   const made = lastAt(new RegExp(`create\\s+(?:or\\s+replace\\s+)?function\\s+${esc(fn)}\\s*\\(`, 'gi'))
   if (!made) continue
@@ -205,21 +219,125 @@ for (const fn of keyFns) {
   const gone = lastAt(/drop\s+table\s+(?:if\s+exists\s+)?private\.mydata_vault\b/gi)
   if (made && !after(made, gone)) provlimata.push({ arxeio: made.arxeio, grammi: made.grammi, ti: 'ο πίνακας private.mydata_vault ζει στο τέλος των μεταναστεύσεων' })
 }
+// 7α και 7β. Το σώμα μιας εργασίας: από το `cron.schedule(` ως την επόμενη
+// αναφορά στο `cron.` (επόμενη εργασία ή έλεγχος).
+const AUTO_JOB = 'mydata-auto-daily'
+const AUTO_BODY = `'{"action":"auto"}'`
+const KEY_TOUCH = /\bmydata_key_(put|get|drop)\b|private\.mydata_keys\b|'mydata:/i
+const jobBodies = new Map()
 const jobs = new Set()
 for (const f of allMigs) {
   const src = readFileSync(f, 'utf8')
-  // Το σώμα μιας εργασίας: από το `cron.schedule(` ως την επόμενη αναφορά στο
-  // `cron.` (επόμενη εργασία ή έλεγχος), όπου μέσα ζει η διεύθυνση της συνάρτησης.
   for (const m of src.matchAll(/cron\.schedule\(\s*'([^']+)'/gi)) {
     const rest = src.slice(m.index + m[0].length)
     const next = rest.search(/\bcron\./)
-    if ((next < 0 ? rest : rest.slice(0, next)).includes('/functions/v1/mydata-sync')) jobs.add(m[1])
+    const body = next < 0 ? rest : rest.slice(0, next)
+    jobBodies.set(m[1], body)
+    if (body.includes('/functions/v1/mydata-sync')) jobs.add(m[1])
   }
 }
-for (const job of jobs) {
+const alive = (job) => {
   const made = lastAt(new RegExp(`cron\\.schedule\\(\\s*'${esc(job)}'`, 'gi'))
   const gone = lastAt(new RegExp(`cron\\.unschedule\\(\\s*'${esc(job)}'`, 'gi'))
-  if (!after(made, gone)) provlimata.push({ arxeio: made.arxeio, grammi: made.grammi, ti: `η εργασία cron «${job}» καλεί τη mydata-sync χωρίς τον λογιστή` })
+  return after(made, gone) ? null : made
+}
+let autoJobs = 0
+for (const job of jobs) {
+  const made = alive(job)
+  if (!made) continue
+  if (job === AUTO_JOB && jobBodies.get(job).includes(AUTO_BODY)) { autoJobs++; continue }
+  provlimata.push({ arxeio: made.arxeio, grammi: made.grammi, ti: `η εργασία cron «${job}» καλεί τη mydata-sync έξω από τον μόνο επιτρεπτό δρόμο (${AUTO_JOB}, {"action":"auto"})` })
+}
+for (const [job, body] of jobBodies) {
+  const made = alive(job)
+  if (made && KEY_TOUCH.test(body)) provlimata.push({ arxeio: made.arxeio, grammi: made.grammi, ti: `η εργασία cron «${job}» αγγίζει κλειδί myDATA: το κλειδί διαβάζεται μόνο στη συνάρτηση άκρου, για τον χρήστη της mydata_auto_pick` })
+}
+
+// 7γ. Η επιλογή της αυτόματης άντλησης: μόνο «Μόνος μου», με κλειδί και νέα αποδοχή.
+{
+  const made = lastAt(/create\s+(?:or\s+replace\s+)?function\s+public\.mydata_auto_pick\s*\(/gi)
+  if (autoJobs && !made) provlimata.push({ arxeio: 'supabase/migrations', grammi: 0, ti: 'η εργασία mydata-auto-daily ζει χωρίς την public.mydata_auto_pick' })
+  if (made) {
+    const src = allSrc[made.fi].slice(made.at)
+    const body = src.slice(0, src.indexOf('end $$') > 0 ? src.indexOf('end $$') : src.length)
+    const need = [
+      [/\bc\.self\b/, 'μόνο άδεια του ίδιου (c.self)'],
+      [/c\.client_id\s*=\s*c\.accountant_id/, 'πελάτης = ο ίδιος'],
+      [/revoked_at\s+is\s+null/, 'μόνο ενεργή άδεια'],
+      [/status\s+not\s+in\s*\(\s*'paused'\s*,\s*'forbidden'\s*\)/, 'ούτε παύση ούτε 105'],
+      [/join\s+private\.mydata_keys\b/, 'μόνο με φυλαγμένο κλειδί'],
+      [/private\.mydata_self_auto_ok\s*\(/, 'μόνο με αποδοχή του κειμένου της αυτόματης'],
+      [/private\.mydata_afm_bound\s*\(/, 'μόνο με επιβεβαιωμένο ΑΦΜ'],
+    ]
+    for (const [re, why] of need) if (!re.test(body)) provlimata.push({ arxeio: made.arxeio, grammi: made.grammi, ti: `η mydata_auto_pick χωρίς «${why}»` })
+    if (/accountant_link|mydata_joint/i.test(body)) provlimata.push({ arxeio: made.arxeio, grammi: made.grammi, ti: 'η mydata_auto_pick αγγίζει τον δρόμο του λογιστή' })
+  }
+}
+
+// 7δ. Η συνάρτηση άκρου: το κλειδί του Vault διαβάζεται σε ΔΥΟ σχήματα μόνο,
+// κρινόμενα από τη ΔΟΜΗ και όχι από το όνομα της μεταβλητής (έλεγχος 11/12/2026:
+// `const picked = String(body.clientId); return storedCreds(picked)` περνούσε).
+//   α. Κουμπί: `storedCreds(me)`, με ΕΝΑ `const me = who.user.id` από το
+//      `auth.getUser(token)` πιο πάνω και καμία άλλη δήλωση ή παράμετρο `me`.
+//   β. Αυτόματη: μέσα στο `runAuto({...})`, ακριβώς `creds: (x) => storedCreds(x)`,
+//      με το `pick()` του ίδιου αντικειμένου να επιστρέφει μόνο το αποτέλεσμα της
+//      `rpc('mydata_auto_pick')`· και το runAuto (_shared/mydataAuto.ts) δίνει στο
+//      `d.creds` μόνο ό,τι επέστρεψε το `d.pick()`.
+{
+  const src = readFileSync(EDGE, 'utf8')
+  const lineOf = (at) => src.slice(0, at).split('\n').length
+  const bad = (at, ti) => provlimata.push({ arxeio: EDGE, grammi: at == null ? 0 : lineOf(at), ti })
+  const defAt = src.search(/async\s+function\s+storedCreds\s*\(/)
+  // Ο,τι άλλο από κλήση (π.χ. `creds: storedCreds`) δεν κρίνεται: κόβεται.
+  for (const m of src.matchAll(/\bstoredCreds\b(?!\s*\()/g)) bad(m.index, 'το storedCreds περνά ως τιμή: μόνο κλήση σε ένα από τα δύο σχήματα')
+
+  // β. Το μπλοκ του runAuto, με ισορροπία αγκίστρων.
+  let autoFrom = -1, autoTo = -1
+  const ra = src.search(/\brunAuto\(\s*\{/)
+  if (ra >= 0) {
+    autoFrom = src.indexOf('{', ra)
+    let depth = 0
+    for (let i = autoFrom; i < src.length; i++) {
+      if (src[i] === '{') depth++
+      else if (src[i] === '}' && --depth === 0) { autoTo = i; break }
+    }
+  }
+  const autoBlock = autoTo > autoFrom ? src.slice(autoFrom, autoTo + 1) : ''
+  const credsOk = [...autoBlock.matchAll(/^\s*creds:\s*\(\s*([A-Za-z_$][\w$]*)\s*\)\s*=>\s*storedCreds\(\s*\1\s*\)\s*,\s*$/gm)]
+  const pickM = autoBlock.match(/async\s+pick\s*\(\s*\)\s*\{([\s\S]*?)\n\s*\},/)
+  const pickBody = pickM ? pickM[1] : ''
+  const pickOk = /\.rpc\(\s*'mydata_auto_pick'\s*\)/.test(pickBody)
+    && (pickBody.match(/\.rpc\(/g) ?? []).length === 1
+    && !/\bbody\b|\breq\b|\bme\b/.test(pickBody)
+    && [...pickBody.matchAll(/\breturn\b([^\n]*)/g)].every(r => !/[A-Za-z_$][\w$]*/.test(r[1].replace(/\b(typeof|data|string|CLIENT_RE|test|null)\b/g, '').replace(/'[^']*'/g, '')))
+  const shared = readFileSync('supabase/functions/_shared/mydataAuto.ts', 'utf8')
+  const loopOk = /const\s+user\s*=\s*await\s+d\.pick\(\)/.test(shared)
+    && (shared.match(/\bd\.creds\(/g) ?? []).length === 1 && /\bd\.creds\(\s*user\s*\)/.test(shared)
+    && !/(^|[^.\w$])user\s*=(?!=)/m.test(shared.replace(/const\s+user\s*=/, ''))
+
+  // α. Ο χρήστης του JWT.
+  const meDecl = [...src.matchAll(/\b(?:const|let|var)\s+me\b/g)]
+  const meOk = meDecl.length === 1 && /const\s+me\s*=\s*who\.user\.id\b/.test(src)
+    && /\{\s*data:\s*who\b[^}]*\}\s*=\s*await\s+\w+\.auth\.getUser\(\s*token\s*\)/.test(src)
+    && !/[(,]\s*me\s*(?::[^,)]*)?[,)]\s*(?::[^=]*)?=>/.test(src)
+    && !/\{[^}=]*\bme\b[^}=]*\}\s*=/.test(src)
+  const meAt = meOk ? meDecl[0].index : Infinity
+
+  for (const m of src.matchAll(/\bstoredCreds\(\s*([^)]*)\)/g)) {
+    if (m.index === defAt || src.slice(Math.max(0, m.index - 30), m.index).match(/function\s+$/)) continue
+    const arg = m[1].trim()
+    const inAuto = m.index > autoFrom && m.index < autoTo
+    if (inAuto) {
+      const shape = credsOk.some(c => autoFrom + c.index <= m.index && m.index < autoFrom + c.index + c[0].length)
+      if (!shape) bad(m.index, `το κλειδί του Vault διαβάζεται στην αυτόματη για «${arg}»: μόνο \`creds: (x) => storedCreds(x)\`, με το x από τη mydata_auto_pick`)
+      else if (!pickOk) bad(m.index, 'το pick() της αυτόματης δεν επιστρέφει μόνο το αποτέλεσμα της rpc(\'mydata_auto_pick\')')
+      else if (!loopOk) bad(m.index, 'το runAuto (_shared/mydataAuto.ts) δίνει στο d.creds κάτι άλλο από το αποτέλεσμα του d.pick()')
+    } else if (arg !== 'me' || !meOk || m.index < meAt) {
+      bad(m.index, `το κλειδί του Vault διαβάζεται για «${arg}»: έξω από την αυτόματη, μόνο για τον χρήστη του JWT (ένα \`const me = who.user.id\` από το auth.getUser)`)
+    }
+  }
+  if (credsOk.length > 1) bad(autoFrom, 'δύο δρόμοι creds στην αυτόματη')
+  if ((src.match(/'mydata_key_get'/g) ?? []).length !== 1) bad(null, 'η mydata_key_get καλείται σε περισσότερα από ένα σημεία')
 }
 
 if (provlimata.length) {
@@ -229,7 +347,8 @@ if (provlimata.length) {
   console.error(`\n  ΤΙ ΝΑ ΚΑΝΕΙΣ: στείλε ΚΩΔΙΚΟ από το ERROR_CODES (supabase/functions/_shared/mydata.ts),`)
   console.error(`  ποτέ κείμενο εξαίρεσης ή μεταβλητή με κλειδί. Η κεφαλίδα χτίζεται μόνο στο aadeHeaders.`)
   console.error(`  Ε2β: το κλειδί ζει μόνο κρυπτογραφημένο στο Vault, μέσω mydata_key_put/get (μόνο service_role,`)
-  console.error(`  μόνο από τη mydata-sync). Ποτέ σε απλή στήλη, log, απάντηση ή φυλλομετρητή· κανένα cron.\n`)
+  console.error(`  μόνο από τη mydata-sync). Ποτέ σε απλή στήλη, log, απάντηση ή φυλλομετρητή.`)
+  console.error(`  Ενα cron μόνο (απόφαση ιδιοκτήτη 11/12/2026): mydata-auto-daily, {"action":"auto"}, μέσω mydata_auto_pick.\n`)
   process.exit(1)
 }
-console.log(`✓ Το κλειδί myDATA δεν βγαίνει προς τα έξω και φυλάσσεται μόνο στο Vault (${all.filter(MYDATA).length} αρχεία myDATA, ${migs.length} μεταναστεύσεις, ${jobs.size} εργασίες cron σβησμένες)`)
+console.log(`✓ Το κλειδί myDATA δεν βγαίνει προς τα έξω και φυλάσσεται μόνο στο Vault (${all.filter(MYDATA).length} αρχεία myDATA, ${migs.length} μεταναστεύσεις, ${autoJobs} εργασία αυτόματης άντλησης, μόνο «Μόνος μου»)`)

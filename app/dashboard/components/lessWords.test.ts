@@ -70,8 +70,9 @@ const src = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
   ok('Τιμές: η ανατομία στη λεπτομέρεια ημέρας μένει μικρό κείμενο, όχι γυμνή συμβολοσειρά', !pr.includes('{gaps.length === 0 && priceAnatomy}'))
   ok('Τιμές: η σημείωση φόρου στο ⓘ', /info=\{<InfoHint[^>]*>\{taxBasisNote\}<\/InfoHint>\}/.test(pr))
   const ws = src('app/accountant/workspace/page.tsx')
-  ok('Πύλη: «Ποιους βλέπεις» δεν είναι ενότητα στο τέλος', !ws.includes('>Ποιους βλέπεις</p>'))
-  ok('Πύλη: «Ποιους βλέπεις» στο ⓘ του τίτλου', ws.includes("info={<InfoHint label={A ? A.whoAria : 'Ποιους βλέπεις'}>"))
+  // Ουδέτερη φωνή (11/12/2026): «Ποιους βλέπεις» → «Ποιοι είναι στη λίστα».
+  ok('Πύλη: «Ποιοι είναι στη λίστα» δεν είναι ενότητα στο τέλος', !ws.includes('>Ποιοι είναι στη λίστα</p>') && !ws.includes('>Ποιους βλέπεις</p>'))
+  ok('Πύλη: «Ποιοι είναι στη λίστα» στο ⓘ του τίτλου', ws.includes("info={<InfoHint label={A ? A.whoAria : 'Ποιοι είναι στη λίστα'}>"))
 }
 
 // ── 4. Το ίδιο όνομα ή ποσό μία φορά ──────────────────────────────────────
@@ -110,7 +111,10 @@ const src = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
   const cc = src('app/dashboard/components/contacts/ContactCard.tsx')
   ok('καμία κάρτα επαφής', !/<ContactCard\b/.test(tc) && !cc.includes('export function ContactCard'))
   ok('γραμμή λίστας', /<ContactRow\b/.test(tc) && cc.includes('export function ContactRow'))
-  ok('η γραμμή κρατά 56', cc.includes('export const CONTACT_ROW_H = 56'))
+  // Το ύψος της γραμμής το δίνει πλέον το token του συστήματος «Χαρτί»
+  // (`--ds-row`, 48), όχι σταθερά του αρχείου: γραμμή λίστας, όχι κάρτα.
+  const css = src('app/globals.css')
+  ok('η γραμμή κρατά το ύψος γραμμής του συστήματος', /\.ct-row \{[^}]*min-height: var\(--ds-row\)/.test(css) && cc.includes('ds-rows ct-list'))
 }
 
 console.log(`lessWords.test.ts: ${pass} passed, ${fail} failed`)

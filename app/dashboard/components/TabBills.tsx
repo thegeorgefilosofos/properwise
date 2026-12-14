@@ -38,7 +38,8 @@ import * as billStore from '@/lib/data/bills'
 import { T, fe, fixedCols, Skeleton, Btn, ChipToggle, PageTitle } from '@/components/Theme';
 import { mergeLedger, type LedgerEntry } from '@/lib/expenses/ledger';
 import { cadenceLabel } from '@/lib/expenses/expected';
-import { contractOverview, totalMonthly, CONTRACT_EMPTY_HINT, CONTRACT_LABEL, type ContractCard, type ContractKind } from '@/lib/contracts/overview';
+import { fixedCostsOf, UNCONTRACTED_WORDS as UW, type UncontractedCharge } from '@/lib/billing/budget';
+import { CONTRACT_EMPTY_HINT, CONTRACT_LABEL, type ContractCard, type ContractKind } from '@/lib/contracts/overview';
 
 // ── Static imports, all components must be static for Next.js App Router ────
 import BillsElectricity  from './BillsElectricity';
@@ -79,6 +80,8 @@ interface StripData {
   // σχέση με τα συμβόλαια παρόχων και η ώρα τελευταίας ανάγνωσης απαντούσε σε
   // ερώτηση που δεν έκανε κανείς. Μένει το ΕΝΑ νούμερο πάνω στο οποίο πατά κάθε
   // σύγκριση τιμολογίου: πόσο τρέχουν τα πάγια τον μήνα.
+  /** Επαναλαμβανόμενες χρεώσεις χωρίς κατηγορία συμβολαίου (`fixedCostsOf`). */
+  uncontracted: UncontractedCharge[];
 }
 
 // ΤΟ ΔΕΥΤΕΡΟ ΣΥΝΟΛΟ ΟΝΟΜΑΤΩΝ ΕΦΥΓΕ. Ο πίνακας `TOOLS` κρατούσε έξι δικές του
@@ -166,7 +169,7 @@ export default function TabBills({
   const toolsRef   = useRef<HTMLDivElement | null>(null);
 
   const [tool,       setTool]       = useState<ContractKind | null>(null);
-  const [strip,      setStrip]      = useState<StripData>({ recurringPerMonth: null, cards: [] });
+  const [strip,      setStrip]      = useState<StripData>({ recurringPerMonth: null, cards: [], uncontracted: [] });
   // Το `strip` ξεκινά με μηδενικά, οπότε η κεφαλίδα δεν έδειχνε κανένα chip και
   // μετά τα chips εμφανίζονταν μονομιάς και έσπρωχναν τη γραμμή. Δύο σκελετοί
   // κρατούν τη θέση τους όσο τρέχουν τα παράλληλα ερωτήματα.
@@ -183,12 +186,14 @@ export default function TabBills({
       ]);
 
       const { entries } = mergeLedger(bills as never[], rows as never[]);
-      const cards = contractOverview(entries as LedgerEntry[], new Date());
+      // ΕΝΑ ΝΟΥΜΕΡΟ ΜΕ ΤΟΝ ΠΡΟΫΠΟΛΟΓΙΣΜΟ: ίδια συνάρτηση, ίδιο άθροισμα.
+      const fixed = fixedCostsOf(entries as LedgerEntry[], new Date());
+      const cards = fixed.cards;
       // Το σύνολο βγαίνει από τις ΙΔΙΕΣ κάρτες που βλέπει ο χρήστης. Πριν, το
       // νούμερο της κεφαλίδας ερχόταν από άλλη συνάρτηση (`recurringMonthly`)
       // και μπορούσε να μη συμφωνεί με το άθροισμα των γραμμών από κάτω — δύο
       // απαντήσεις στην ίδια ερώτηση, στην ίδια οθόνη.
-      setStrip({ recurringPerMonth: totalMonthly(cards) || null, cards });
+      setStrip({ recurringPerMonth: fixed.perMonth || null, cards, uncontracted: fixed.uncontracted });
     } catch (e) {
       // Οχι κενή λωρίδα σαν να μην υπάρχουν πάγια: λέμε ότι δεν διαβάστηκαν.
       console.error('[TabBills] λωρίδα παγίων:', e);
@@ -293,6 +298,22 @@ export default function TabBills({
                   onOpen={() => openTool(c.kind)} />
               ))}
             </div>
+          )}
+          {/* ΕΝΤΟΠΙΣΤΗΚΑΝ, ΧΩΡΙΣ ΣΥΜΒΟΛΑΙΟ: επαναλαμβανόμενες χρεώσεις που δεν
+              αντιστοιχούν σε κατηγορία συμβολαίου. Δεν μπαίνουν στο άθροισμα·
+              ένα πάτημα ανοίγει τη φόρμα των υπηρεσιών. */}
+          {strip.uncontracted.length > 0 && (
+            <ul className="ct-unc" aria-label={C ? C.uncontractedGroup : UW.group}>
+              {strip.uncontracted.slice(0, 5).map(u => (
+                <li key={u.key} className="ct-unc-row">
+                  <span style={{ minWidth: 0 }}>
+                    <span className="ct-unc-name">{u.label}</span>
+                    <span className="ct-unc-meta">{fe(u.monthly)} {C ? C.perMonth : UW.perMonth} · {C ? C.uncontracted : UW.tag}</span>
+                  </span>
+                  <Btn variant="secondary" onClick={() => openTool('services')}>{C ? C.createContract : UW.create}</Btn>
+                </li>
+              ))}
+            </ul>
           )}
           {strip.cards.some(c => !c.known) && (
             <div role="group" aria-label={C ? C.addGroup : 'Πρόσθεσε συμβόλαιο'} className="ct-add-row">

@@ -243,7 +243,7 @@ export function SavedLoans({ savedLoans, exportSavedLoans, deleteLoan }: Pick<Lo
                   φαίνεται αλλού: στα πρώτα χρόνια πληρώνεις κυρίως τόκους, οπότε
                   η μπάρα υπολείπεται πάντα του χρόνου που πέρασε. */}
               <div style={{marginBottom:14}}>
-                <Bar pct={prog.percentRepaid} label={LN ? LN.repaymentProgress : 'Ποσοστό αποπληρωμής'} track="var(--bg-elevated)" style={{borderRadius: T.radius.pill,border:'1px solid var(--border-subtle)'}}/>
+                <Bar pct={prog.percentRepaid} tone="var(--text-primary)" label={LN ? LN.repaymentProgress : 'Ποσοστό αποπληρωμής'} track="var(--bg-elevated)" style={{borderRadius: T.radius.pill,border:'1px solid var(--border-subtle)'}}/>
                 <div className="po-stack-sm" style={{display:'flex',justifyContent:'space-between',gap:12,marginTop:6}}>
                   <span style={{fontSize: 'var(--fs-xs)',color:'var(--text-secondary)',fontFamily:T.font.sans}}>
                     {LN ? LN.repaid : 'Εξοφλήθηκε '}{fp(prog.percentRepaid)}{LN ? LN.ofThePrincipalIn : ' του κεφαλαίου σε '}{prog.paidMonths}{LN ? LN.of2 : ' από '}{prog.totalMonths} {LN ? LN.instalmentsWith : ' δόσεις, με '}{fe(prog.interestPaid)}{LN ? LN.interestSoFar : ' τόκους ως τώρα'}</span>

@@ -18,6 +18,7 @@
 
 import { useState, useRef, useEffect, useCallback, useLayoutEffect, useSyncExternalStore } from 'react';
 import { useOverlayShell, CloseButton } from '@/components/ThemeCore';
+import { usePhoneNav } from '@/components/usePhoneNav';
 import { NoaVoice } from './assistant/NoaVoice';
 import { cssRect, cssViewW, cssViewH, toCssPx } from '@/lib/core/cssZoom';
 import { NoaOrb, NoaStateLabel } from './NoaOrb';
@@ -67,6 +68,7 @@ const readPhone = () => window.matchMedia(PHONE_MQ).matches;
 const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 export default function PropertyAssistant({ propertyId, userId, propContext, allProperties = [], onNavigate, onScan, onAddProperty, canNavigate, planBrief, assistantLocked = false }: Props) {
+  const phoneNav = usePhoneNav();
   const {
     supabase, open, setOpen, fabPos, setFabPos, dragging, setDragging, scrolled, prefs, setPrefs,
     reconcile, setReconcile, editing, setEditing, msgs, setMsgs, input, setInput, busy, setBusy,
@@ -454,7 +456,7 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
     ? (E ? E.reach[a.channel](a.name) : reachLabel(a.channel, a.name))
     : E ? (a.type === 'add-property' ? E.actions.addProperty : a.type === 'scan' ? E.actions.scan : a.type === 'book' ? E.actions.book(fd(a.date)) : a.type === 'client' ? E.actions.client(a.name) : a.type === 'expense' ? E.actions.expense(eur(a.amount)) : a.type === 'checkin' ? E.actions.checkin(a.who) : a.type === 'contact' ? E.actions.contact(a.name) : a.type === 'paid' ? E.actions.paid(a.description) : a.type === 'task' ? E.actions.task : a.type === 'inventory' ? E.actions.inventory(a.name) : a.type === 'commit-doc' ? (a.allowDuplicate ? E.actions.commitAnyway : E.actions.commit(a.label)) : a.type === 'feedback' ? E.actions.feedback : E.actions.go(navLabel(a.tab)))
       : a.type === 'add-property' ? 'Πρόσθεσε το ακίνητό σου'
-      : a.type === 'scan' ? 'Σάρωσε έγγραφο'
+      : a.type === 'scan' ? 'Σάρωση εγγράφου'
       : a.type === 'book' ? `Κλείσε ραντεβού: ${fd(a.date)}`
       : a.type === 'client' ? `Καταχώρησε: ${a.name}`
       : a.type === 'expense' ? `Κατέγραψε δαπάνη: ${eur(a.amount)}`
@@ -497,7 +499,9 @@ export default function PropertyAssistant({ propertyId, userId, propContext, all
       {/* Το κουμπί που τη φέρνει μπροστά, σε κάθε καρτέλα.
           Ονομαστικό, όχι διακοσμητικό: λέει ΠΟΙΑ είναι και ΤΙ κάνεις μαζί της,
           γιατί ένα ανώνυμο πλωτό κουκκί δεν το πατά κανείς δεύτερη φορά. */}
-      {!open && !overlayOpen && (
+      {/* ΣΤΟ ΤΗΛΕΦΩΝΟ ΚΑΝΕΝΑ ΠΛΩΤΟ ΚΟΥΜΠΙ (απόφαση ιδιοκτήτη 11/12/2026): η Νόα
+          ανοίγει από το «Μενού» της κάτω μπάρας και από το ⌘K. */}
+      {!open && !overlayOpen && !phoneNav && (
         <div className="pa-fab-wrap" style={fabFixed} data-scrolled={scrolled ? '1' : undefined}>
           <button ref={fabRef} className="pa-fab" onPointerDown={startFabDrag} onClick={fabToggle(true)}
             aria-label={E ? E.openAria : openAria()} title={dragHint}
