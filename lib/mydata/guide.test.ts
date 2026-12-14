@@ -1,87 +1,82 @@
 // npx tsx lib/mydata/guide.test.ts
 //
-// Ο ΟΔΗΓΟΣ «ΠΩΣ ΒΓΑΙΝΕΙ ΤΟ ΚΛΕΙΔΙ» (ιδιοκτήτης 11/12/2026): τα ονόματα των μενού
+// Ο ΟΔΗΓΟΣ «ΠΩΣ ΒΡΙΣΚΩ ΤΟ ΚΛΕΙΔΙ» (ιδιοκτήτης 11/12/2026, 14/12/2026): τα ονόματα
 // της ΑΑΔΕ από ΜΙΑ σταθερά, κοινή με την οθόνη σύνδεσης και ίδια με το
-// docs/product/mydata.md [2]. Λίγα λόγια, ουδέτερη φωνή, εικόνες που υπάρχουν.
-import { readFileSync, existsSync, statSync } from 'node:fs';
-import { GUIDE_STEPS, GUIDE_TITLE, GUIDE_NO_BUSINESS, AADE_SHOTS } from './guide';
+// docs/product/mydata.md. Τέσσερα βήματα, λίγα λόγια, ουδέτερη φωνή, πραγματικές
+// εικόνες που υπάρχουν, μικρές, με τις διαστάσεις του αρχείου.
+import { readFileSync, existsSync } from 'node:fs';
+import { GUIDE_STEPS, GUIDE_TITLE, GUIDE_NO_BUSINESS, FIELD_KEY, FIELD_USER, GUIDE_LINK, GUIDE_FILL, ART_NOTE, ART_USER, ART_KEY } from './guide';
 import { AADE_MENU } from './selfText';
 
 let pass = 0, fail = 0;
 const ok = (name: string, cond: boolean) => { if (cond) pass++; else { fail++; console.error('✗ ' + name); } };
 
 const menu = Object.values(AADE_MENU) as string[];
-const aade = GUIDE_STEPS.filter(s => s.where === 'aade');
-const app = GUIDE_STEPS.filter(s => s.where === 'app');
+const connect = readFileSync('app/dashboard/components/MydataConnect.tsx', 'utf8');
 
 // ΜΙΑ ΣΤΑΘΕΡΑ. Κάθε όνομα της ΑΑΔΕ στον οδηγό είναι τιμή του AADE_MENU και
-// κάθε τιμή του AADE_MENU φαίνεται και στον οδηγό και στην οθόνη σύνδεσης.
-ok('κάθε όνομα ΑΑΔΕ του οδηγού έρχεται από το AADE_MENU', aade.every(s => s.path.every(p => menu.includes(p))));
-ok('ο οδηγός δείχνει όλα τα ονόματα της σταθεράς', menu.every(n => aade.some(s => s.path.includes(n))));
-ok('η σειρά στην ΑΑΔΕ: επιχειρήσεις, myDATA, εγγραφή, νέα εγγραφή, χρήστες',
-  aade.flatMap(s => s.path).join('|') === [AADE_MENU.business, AADE_MENU.mydata, AADE_MENU.register, AADE_MENU.newUser, AADE_MENU.users].join('|'));
-// Ιδια με την τεκμηρίωση (ΑΑΔΕ, Συχνές Ερωτήσεις, ερ. 3 και 6, docs/product/mydata.md [2]).
+// κάθε τιμή του AADE_MENU φαίνεται στον οδηγό.
+ok('κάθε όνομα ΑΑΔΕ του οδηγού έρχεται από το AADE_MENU', GUIDE_STEPS.every(s => s.path.every(p => menu.includes(p))));
+ok('η σειρά: σελίδα εγγραφής, νέα εγγραφή χρήστη, χρήστες με όνομα και κλειδί',
+  GUIDE_STEPS.flatMap(s => s.path).join('|') === [AADE_MENU.register, AADE_MENU.newUser, AADE_MENU.newUser, AADE_MENU.addUser, AADE_MENU.confirm, AADE_MENU.users, AADE_MENU.userName, AADE_MENU.key].join('|'));
+// Κάθε όνομα της ΑΑΔΕ που λέει το κείμενο ενός βήματος είναι στη διαδρομή του.
+for (const s of GUIDE_STEPS) for (const n of menu) if (s.text.includes(`«${n}»`)) ok(`βήμα «${s.id}»: το «${n}» είναι στη διαδρομή του`, s.path.includes(n));
 const doc = readFileSync('docs/product/mydata.md', 'utf8');
 for (const n of menu) ok(`το «${n}» γράφεται έτσι στο docs/product/mydata.md`, doc.includes(`«${n}»`));
-ok('η οθόνη σύνδεσης δείχνει τον ίδιο οδηγό (μία πηγή ονομάτων)', readFileSync('app/dashboard/components/MydataConnect.tsx', 'utf8').includes('<MydataGuide'));
+ok('η οθόνη σύνδεσης δείχνει τον ίδιο οδηγό', connect.includes('<MydataGuide'));
+// Το τελευταίο βήμα λέει σε ποιο πεδίο μπαίνει το κλειδί, με το όνομα που έχει το πεδίο.
+// Το τελευταίο βήμα αντιστοιχίζει τα ονόματα της ΑΑΔΕ στα πεδία, χωρίς κεφαλίδες της διεπαφής.
+const last = GUIDE_STEPS[GUIDE_STEPS.length - 1].text;
+ok('το τελευταίο βήμα: «Subscription key» στο «Κλειδί ΑΑΔΕ»', last.includes(`«${AADE_MENU.key}» στο «${FIELD_KEY}»`));
+ok('το τελευταίο βήμα: «Όνομα χρήστη» στο «Όνομα χρήστη ΑΑΔΕ»', last.includes(`«${AADE_MENU.userName}» στο «${FIELD_USER}»`));
+ok('κανένα όνομα κεφαλίδας της διεπαφής στο κείμενο', GUIDE_STEPS.every(s => !/aade-user-id|ocp-apim/i.test(s.text + s.title)));
+ok('τα κουμπιά του οδηγού είναι ουσιαστικά', /^Κλειδί /.test(GUIDE_LINK) && /^Συμπλήρωση /.test(GUIDE_FILL));
+// ΕΝΑΣ ΣΥΝΔΕΣΜΟΣ ΠΡΟΣ ΤΗΝ ΑΑΔΕ: το πρώτο βήμα δείχνει το κουμπί της οθόνης, ο οδηγός δεν έχει δικό του.
+ok('το πρώτο βήμα δείχνει το κουμπί «Κλειδί στην ΑΑΔΕ»', GUIDE_STEPS[0].text.includes(`«${GUIDE_LINK}»`));
+ok('η οθόνη σύνδεσης έχει το κουμπί με την ίδια ετικέτα', readFileSync('app/dashboard/components/MydataConnect.tsx', 'utf8').includes('newTab>{GUIDE_LINK}</Btn>'));
+ok('ο οδηγός δεν έχει δικό του σύνδεσμο προς την ΑΑΔΕ', !/href=/.test(readFileSync('app/dashboard/components/MydataGuide.tsx', 'utf8')));
+ok('το «Κλειδί ΑΑΔΕ» είναι η ετικέτα του πεδίου', connect.includes(`label="${FIELD_KEY}"`));
+ok('το «Όνομα χρήστη ΑΑΔΕ» είναι η ετικέτα του πεδίου', connect.includes(`label="${FIELD_USER}"`));
 
 // ΛΙΓΑ ΛΟΓΙΑ, ΟΥΔΕΤΕΡΗ ΦΩΝΗ.
 const words = (t: string) => t.replace(/«[^»]*»/g, 'Χ').split(/\s+/).filter(Boolean).length;
+ok('τρία ή τέσσερα βήματα', GUIDE_STEPS.length >= 3 && GUIDE_STEPS.length <= 4);
+ok('το πρώτο βήμα ανοίγει τη σελίδα εγγραφής, το τελευταίο τα πεδία', GUIDE_STEPS[0].path[0] === AADE_MENU.register);
 for (const s of GUIDE_STEPS) {
   ok(`βήμα «${s.id}»: το πολύ 8 λέξεις`, words(s.text) <= 8);
   ok(`βήμα «${s.id}»: ουδέτερη φωνή`, !/(^|[^\p{L}])(σου|μου|σας|εσύ)(?=$|[^\p{L}])/u.test(s.text));
   ok(`βήμα «${s.id}»: χωρίς θαυμαστικό`, !s.text.includes('!'));
+  ok(`βήμα «${s.id}»: χωρίς κόμμα πριν από το «και»`, !/,\s*και(?![\p{L}\p{N}])/u.test(s.text));
+  ok(`βήμα «${s.id}»: δεν ζητά κωδικούς TAXISnet εδώ`, !/κωδικ/i.test(s.text));
 }
 ok('ο τίτλος λέει τον χρόνο', /1 λεπτό/.test(GUIDE_TITLE));
-ok('οκτώ βήματα: τέσσερα στην ΑΑΔΕ, τέσσερα στο PROPERWISE', aade.length === 4 && app.length === 4);
 
-// ΤΙΜΙΑ ΣΗΜΕΙΩΣΗ ΓΙΑ ΑΦΜ ΧΩΡΙΣ ΕΠΙΧΕΙΡΗΣΗ: ο δρόμος του λογιστή, χωρίς υπόσχεση για την ΑΑΔΕ.
+// ΤΙΜΙΑ ΣΗΜΕΙΩΣΗ ΓΙΑ ΑΦΜ ΧΩΡΙΣ ΕΠΙΧΕΙΡΗΣΗ.
 ok('η σημείωση δείχνει τον δρόμο «Μέσω του λογιστή μου»', GUIDE_NO_BUSINESS.includes('«Μέσω του λογιστή μου»'));
 ok('η σημείωση δεν υπόσχεται ότι η ΑΑΔΕ δέχεται ΑΦΜ ιδιώτη', !/(δέχεται|δίνει) (πάντα|σίγουρα)|εγγυ/i.test(GUIDE_NO_BUSINESS));
 
-// ΕΙΚΟΝΕΣ: του PROPERWISE υπάρχουν σε δύο θέματα, μικρές· της ΑΑΔΕ είναι μία γραμμή στο AADE_SHOTS.
-for (const s of app) {
-  const shot = s.shot as { light: string; dark: string } | null;
-  ok(`βήμα «${s.id}»: στιγμιότυπο σε φωτεινό και σκοτεινό`, !!shot && typeof shot === 'object');
-  for (const f of shot ? [shot.light, shot.dark] : []) {
-    const disk = `public${f}`;
-    ok(`υπάρχει το ${disk}`, existsSync(disk));
-    ok(`το ${disk} είναι κάτω από 60 KB`, existsSync(disk) && statSync(disk).size < 60_000);
-  }
-  ok(`βήμα «${s.id}»: περιγραφή εικόνας`, s.alt.length > 10);
-}
-// Οι περιγραφές των εικόνων της ΑΑΔΕ χτίζονται από το AADE_MENU: αν η ΑΑΔΕ μετονομάσει
-// ένα μενού, αλλάζει μία σταθερά και ακολουθούν και οι περιγραφές.
-for (const s of aade) {
-  const last = s.path[s.path.length - 1];
-  ok(`ΑΑΔΕ «${s.id}»: η περιγραφή λέει το όνομα από το AADE_MENU`, s.alt.startsWith('ΑΑΔΕ: ') && s.alt.includes(s.id === 'business' ? AADE_MENU.business : last));
+// ΠΕΡΙΓΡΑΦΕΣ ΕΙΚΟΝΩΝ: ελληνικές, χτισμένες από το AADE_MENU, καμία γραμμένη με το χέρι.
+for (const s of GUIDE_STEPS) {
+  ok(`βήμα «${s.id}»: η περιγραφή αρχίζει «ΑΑΔΕ, απλοποιημένα: » και λέει όνομα της διαδρομής`, s.alt.startsWith('ΑΑΔΕ, απλοποιημένα: ') && s.path.some(p => s.alt.includes(p)));
+  ok(`βήμα «${s.id}»: η περιγραφή είναι ελληνική`, /\p{Script=Greek}{4,}/u.test(s.alt.slice(6)));
 }
 {
   const src = readFileSync('lib/mydata/guide.ts', 'utf8');
-  const lit = [...src.matchAll(/alt:\s*'([^']*)'/g)].map(m => m[1]).filter(a => a.startsWith('ΑΑΔΕ'));
-  ok('καμία περιγραφή ΑΑΔΕ γραμμένη με το χέρι στο guide.ts', lit.length === 0);
+  ok('καμία περιγραφή γραμμένη με το χέρι στο guide.ts', [...src.matchAll(/alt:\s*'([^']*)'/g)].length === 0);
 }
-// Οι δηλωμένες διαστάσεις είναι οι πραγματικές του αρχείου (καμία μετακίνηση στο
-// φόρτωμα) και η εικόνα είναι περιοχή σε πλάτος τηλεφώνου, όχι σμικρυμένη οθόνη.
-const webpSize = (f: string) => {
-  const b = readFileSync(f);
-  const kind = b.toString('ascii', 12, 16);
-  if (kind === 'VP8X') return { w: 1 + b.readUIntLE(24, 3), h: 1 + b.readUIntLE(27, 3) };
-  if (kind === 'VP8 ') return { w: b.readUInt16LE(26) & 0x3fff, h: b.readUInt16LE(28) & 0x3fff };
-  if (kind === 'VP8L') { const v = b.readUInt32LE(21); return { w: 1 + (v & 0x3fff), h: 1 + ((v >> 14) & 0x3fff) }; }
-  return { w: 0, h: 0 };
-};
-for (const s of app) {
-  const shot = s.shot as { light: string; dark: string; w: number; h: number };
-  for (const f of [shot.light, shot.dark]) {
-    const d = webpSize(`public${f}`);
-    ok(`${f}: διαστάσεις ${shot.w}×${shot.h} όπως το αρχείο (${d.w}×${d.h})`, d.w === shot.w && d.h === shot.h);
-  }
-  ok(`βήμα «${s.id}»: περιοχή σε πλάτος τηλεφώνου (≤ 720 px με πυκνότητα 2)`, shot.w <= 720);
-  ok(`βήμα «${s.id}»: όχι πολύ ψηλή για κάρτα (ύψος ≤ 1,1 × πλάτος)`, shot.h <= shot.w * 1.1);
-}
-for (const s of aade) ok(`ΑΑΔΕ «${s.id}»: το στιγμιότυπο έρχεται από το AADE_SHOTS`, s.shot === AADE_SHOTS[s.id as keyof typeof AADE_SHOTS]);
-for (const v of Object.values(AADE_SHOTS)) ok('στιγμιότυπο ΑΑΔΕ: κενό ή αρχείο του public', v === null || (v.startsWith('/') && existsSync(`public${v}`)));
+
+// ΑΠΕΙΚΟΝΙΣΕΙΣ, ΟΧΙ ΣΤΙΓΜΙΟΤΥΠΑ (ιδιοκτήτης 14/12/2026): σχέδια με τα δικά μας
+// χρώματα, χωρίς εικόνες, με τίμια σημείωση και χωρίς κανένα προσωπικό στοιχείο.
+const art = readFileSync('app/dashboard/components/MydataGuideArt.tsx', 'utf8');
+for (const s of GUIDE_STEPS) ok(`βήμα «${s.id}»: υπάρχει απεικόνιση`, new RegExp(`\\b${s.id}: [A-Z]\\w+`).test(art));
+ok('η απεικόνιση δεν φορτώνει εικόνες', !/<img|<picture|RuntimeImg|url\(/.test(art));
+ok('η απεικόνιση δεν έχει δικά της χρώματα (μόνο tokens)', !/#[0-9a-f]{3,8}\b|rgb\(|hsl\(/i.test(art));
+ok('τα λεκτικά της ΑΑΔΕ στην απεικόνιση έρχονται από το AADE_MENU', ['register', 'users', 'newUser', 'userName', 'addUser', 'key'].every(k => art.includes(`AADE_MENU.${k}`)));
+ok('η σημείωση λέει ότι είναι απλοποιημένη απεικόνιση της ΑΑΔΕ', /^Απλοποιημένη απεικόνιση/.test(ART_NOTE) && ART_NOTE.includes('ΑΑΔΕ'));
+ok('ο οδηγός δείχνει τη σημείωση', readFileSync('app/dashboard/components/MydataGuide.tsx', 'utf8').includes('{ART_NOTE}'));
+ok('το κλειδί στην απεικόνιση είναι μόνο τελείες', /^•{8,}$/.test(ART_KEY));
+ok('το όνομα χρήστη στην απεικόνιση είναι ενδεικτικό', ART_USER === 'properwise01');
+ok('κανένα στιγμιότυπο δεν μένει στο public/mydata-guide', !existsSync('public/mydata-guide'));
 
 console.log(`guide: ${pass} ✓ · ${fail} ✗`);
 if (fail) process.exit(1);
