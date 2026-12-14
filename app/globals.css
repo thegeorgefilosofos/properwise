@@ -1114,6 +1114,11 @@ body {
   border-color: var(--border-default);
   transform: translateY(-2px);
 }
+/* ΜΕΝΟΥ ΑΝΟΙΧΤΟ ΜΕΣΑ ΣΤΗΝ ΚΑΡΤΑ: Η ΚΑΡΤΑ ΔΕΝ ΣΗΚΩΝΕΤΑΙ. Το `transform` του hover
+   κάνει την κάρτα πλαίσιο των `position: fixed` παιδιών της: το μενού του σήματος
+   «Κενό, με έσοδα» (ActionMenu) έπεφτε 520 εικονοστοιχεία χαμηλότερα, κάτω από
+   τις επόμενες κάρτες, μετρημένο στον πάγκο στα 390 με δάχτυλο. */
+.record-card:has([aria-haspopup="menu"][aria-expanded="true"]) { transform: none; transition: none; }
 .record-card:focus-within { box-shadow: var(--highlight-inset-strong), var(--elev-2); }
 /* ΚΑΙ ΕΝΑ ΔΑΧΤΥΛΙΔΙ, ΓΙΑΤΙ Η ΣΚΙΑ ΔΕΝ ΦΑΝΗΚΕ ΠΟΤΕ. Μετρημένο σε Chromium: η
    υπολογισμένη `box-shadow` της κάρτας ήταν ΙΔΙΑ πριν και μετά την εστίαση, σε
@@ -9646,7 +9651,10 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 }
 .pf-sum-note { font-size: var(--fs-xs); color: var(--text-tertiary); }
 .pf-sum-note.pf-opt { display: none; }
-.pf-sum .tn-sum-row { align-content: center; }
+/* ΤΑ ΠΟΣΑ ΣΤΗΝ ΙΔΙΑ ΕΥΘΕΙΑ (εύρημα 17). Το «Πληρότητα βραχυχρόνιων (2)» πιάνει
+   δύο γραμμές στο τηλέφωνο· με κέντρο, το 19% καθόταν εννιά εικονοστοιχεία
+   χαμηλότερα από το ποσό δίπλα του. Από κάτω, τα ποσά μιας σειράς ευθυγραμμίζονται. */
+.pf-sum .tn-sum-row { align-content: end; }
 @media (max-width: 420px) { .pf-sum-more { display: none; } .pf-sum-note { white-space: nowrap; } }
 .pf-sum .tn-sum-row[data-tone="warning"] .pf-sum-note { color: var(--warning-on-container); }
 .pf-sum .tn-sum-big { margin-top: 4px; }
@@ -10110,8 +10118,11 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 }
 /* Στα 320–380 η λέξη σφίγγει λίγο, ώστε λέξη, κουμπί και μενού να χωρούν. */
 @media (max-width: 380px) { .hn-word .po-brand-word > span { letter-spacing: .1em !important; } .hn-in { gap: 4px; } }
-/* Στόχος αφής 44 εκεί όπου η κεφαλίδα πατιέται με το δάχτυλο. */
-@media (max-width: 960px) { .hn-btn { height: 44px; padding: 0 16px; } }
+/* Στόχος αφής 44 εκεί όπου η κεφαλίδα πατιέται με το δάχτυλο. ΚΑΙ ΣΤΗΝ ΤΑΜΠΛΕΤΑ
+   (14/12/2026): το όριο ήταν μόνο πλάτος, οπότε σε iPad 1024 και σε φορητό με αφή
+   1280 το «Ξεκίνα» έμενε 34. Ο σαρωτής διάταξης το έπιανε σε κάθε δημόσια σελίδα
+   μόλις έτρεξε με διακομιστή· στο CI οι δημόσιες σελίδες δεν σαρώνονται. */
+@media (max-width: 960px), (pointer: coarse) { .hn-btn { height: 44px; padding: 0 16px; } }
 /* ΤΟ ΣΥΝΤΟΜΟ «Ξεκίνα» ΩΣ ΤΑ 1100: στα 1024 το πλήρες λεκτικό περνούσε τη δεξιά ακμή του πλέγματος. */
 .hn-cta-s { display: none; }
 @media (max-width: 1100px) { .hn-cta-l { display: none; } .hn-cta-s { display: inline; } }
@@ -10564,6 +10575,21 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    ενέργειες μένουν πάνω δεξιά, στο ύψος της ετικέτας. */
 .ov-hero-row > .ov-hero-col { flex: 1 1 0; }
 .ov-hero-row > .ov-head-actions { flex: 0 0 auto; }
+/* ΚΑΙ ΟΜΩΣ ΤΥΛΙΓΕΙ ΩΣ ΤΑ 480, ΓΙΑΤΙ ΕΚΕΙ ΟΙ ΕΝΕΡΓΕΙΕΣ ΠΑΙΡΝΟΥΝ ΟΛΟ ΤΟ ΠΛΑΤΟΣ
+   (αξιολόγηση persona, 14/12/2026). Ο κανόνας των 480 πιο πάνω δίνει στο
+   `.ov-head-actions` πλάτος 100%, για να πέσουν «Σάρωση εγγράφου» και «⋯» σε
+   δική τους σειρά. Χωρίς τύλιγμα η σειρά δεν είχε πού να τις βάλει: η στήλη του
+   ποσού έπεφτε στα 0 εικονοστοιχεία, η ετικέτα «Καθαρό μετά τον φόρο …» έβγαινε
+   μία λέξη ανά σειρά κάτω από το κουμπί και οι ενέργειες ξεχείλιζαν 16 δεξιά.
+   Μετρημένο από 320 ως 480 σε κάθε πλάτος, όπου φαίνεται η σάρωση.
+   Οταν φαίνεται μόνο το «⋯» (πλάτος auto, κανόνας `.has-bnav`), η στήλη έχει
+   βάση 0 και χωρά δίπλα του: μένει πάνω δεξιά, όπως το θέλει το #746.
+   Στη δική τους σειρά το «⋯» κρατά το τετράγωνό του, όπως στην `.act-row`: με
+   μισό πλάτος οι τρεις τελείες έμεναν να αιωρούνται στη μέση του κενού. */
+@media (max-width: 480px) {
+  .ov-hero-row { flex-wrap: wrap; }
+  .ov-hero-row > .ov-head-actions > .po-more { flex: 0 0 auto; }
+}
 @media (min-width: 1024px) {
   /* Ο αριθμός αριστερά και η λίστα αμέσως δίπλα του, με τη διαχωριστική γραμμή.
      Η τρίτη, άδεια στήλη του #745 άφηνε νεκρό χώρο πριν από το «⋯» (#746). */

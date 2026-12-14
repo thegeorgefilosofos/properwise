@@ -278,6 +278,14 @@ if ! lrout=$($PSQL -d posdb -f "$ROOT/scripts/db/logs-retention-probe.sql" 2>&1)
   exit 1
 fi
 probes=$((probes + $(echo "$lrout" | grep -c 'probe:' || true)))
+# Το χωνί της αξίας: πρώτο Ε2 μία φορά, λογαριασμοί ανά σκαλί, κλειστό στον
+# περιηγητή (20261214120000). Μετά το rls-probe (διαβάζει το `probe.uid`).
+if ! peout=$($PSQL -d posdb -f "$ROOT/scripts/db/product-events-once-probe.sql" 2>&1); then
+  echo "🔴 Τα πρώτα σκαλιά δεν γράφονται μία φορά ή το χωνί δεν τα μετρά:"
+  echo "$peout" | grep -m3 -E 'ERROR|ΔΙΠΛΟΤΥΠΟ|ΑΠΩΛΕΙΑ|ΧΩΝΙ|ΑΝΟΙΧΤΗ ΠΟΡΤΑ' | sed 's/^/    /'
+  exit 1
+fi
+probes=$((probes + $(echo "$peout" | grep -c 'probe:' || true)))
 # Το άνοιγμα του συνδέσμου λογιστή: καταγραφή, όριο, RLS (20261211100000).
 # Μετά το rls-probe (διαβάζει το `probe.uid`), σε συναλλαγή που αναιρείται.
 if ! alout=$($PSQL -d posdb -f "$ROOT/scripts/db/accountant-link-log-probe.sql" 2>&1); then

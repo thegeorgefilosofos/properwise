@@ -376,9 +376,27 @@ const PROBE = () => {
   // ένα κείμενο ξεχειλίζει από τη στήλη του και η στήλη δεν κόβει, το κείμενο
   // δεν χάνεται: πέφτει ΠΑΝΩ στο διπλανό. Ενας έλεγχος που ρωτά μόνο «κόβεται;»
   // βγαίνει πράσινος ακριβώς εκεί που η οθόνη είναι αδιάβαστη.
+  //
+  // ═══ ΚΑΙ ΚΕΙΜΕΝΟ ΠΑΝΩ ΣΕ ΚΟΥΜΠΙ (αξιολόγηση persona, 14/12/2026) ═════════
+  // ΤΟ ΕΙΔΕ ΑΝΘΡΩΠΟΣ, ΟΧΙ Ο ΕΛΕΓΧΟΣ. Στην Επισκόπηση ως τα 480 η ετικέτα «Καθαρό
+  // μετά τον φόρο …» έπεφτε σε μία λέξη ανά σειρά ΚΑΤΩ από το «Σάρωση εγγράφου»,
+  // σε κάθε πλάτος τηλεφώνου. Η σάρωση έβγαινε πράσινη για τρεις λόγους:
+  //   · η σύγκριση ήταν μόνο κείμενο με κείμενο, ενώ η ετικέτα έπεφτε πάνω στο
+  //     ΚΟΥΤΙ του κουμπιού (φόντο, περίγραμμα), όχι πάνω στα γράμματά του·
+  //   · και τα γράμματα του κουμπιού δεν ήταν καν «φύλλο»: ένα κουμπί με
+  //     εικονίδιο έχει παιδί `<svg>`, οπότε το «Σάρωση εγγράφου» δεν μετριόταν·
+  //   · και η ίδια η ετικέτα πεταγόταν: η στήλη της είχε πλάτος 0, άρα και το
+  //     κουτί της· το φίλτρο μεγέθους κοίταζε το κουτί, όχι το κείμενο.
+  // Τώρα και κάθε χειριστήριο στη ροή μπαίνει στη σύγκριση με το ΚΟΥΤΙ του,
+  // απέναντι σε κάθε κείμενο που δεν είναι δικό του. Οι ίδιοι όροι με πάνω:
+  // ίδια γραμμή διάταξης, στη ροή, ορατό μέρος μόνο.
   const leaves = []
+  const ctrls = []
+  const CTRL = 'button, a[href], [role="button"], input:not([type="hidden"]), select, textarea'
   for (const el of document.querySelectorAll('body *')) {
-    if (el.children.length || !(el.textContent || '').trim()) continue
+    const isCtrl = el.matches(CTRL)
+    const isLeaf = !el.children.length && !!(el.textContent || '').trim()
+    if (!isCtrl && !isLeaf) continue
     if (!el.checkVisibility?.({ contentVisibilityAuto: true, visibilityProperty: true })) continue
     // ΚΑΘΕ ΠΡΟΓΟΝΟΣ ΠΡΕΠΕΙ ΝΑ ΕΙΝΑΙ ΣΤΗ ΚΑΝΟΝΙΚΗ ΡΟΗ. Οτι είναι τοποθετημένο
     // (sticky κεφαλίδα, πλωτό υποσέλιδο, στοίβα εναλλασσόμενης λέξης) ΠΡΕΠΕΙ να
@@ -404,7 +422,11 @@ const PROBE = () => {
     }
     if (!flow) continue
     const b = el.getBoundingClientRect()
-    if (b.width < 4 || b.height < 4 || b.left < -500) continue
+    // ΤΟ ΚΟΥΤΙ ΜΗΔΕΝ ΔΕΝ ΣΗΜΑΙΝΕΙ ΚΕΙΜΕΝΟ ΜΗΔΕΝ. Η στήλη που στενεύει ως τα 0
+    // αφήνει το κείμενό της να ξεχειλίζει ορατό· το φίλτρο μεγέθους κοίταζε το
+    // κουτί και πετούσε ακριβώς την ετικέτα που είχε πέσει πάνω στο κουμπί. Για
+    // τα φύλλα κρίνουν τα ορθογώνια του κειμένου πιο κάτω (`r.width > 4`).
+    if (b.left < -500 || (!isLeaf && (b.width < 4 || b.height < 4))) continue
     // Το κείμενο μετριέται με τα ΟΡΘΟΓΩΝΙΑ ΤΟΥ, όχι με το κουτί του: ένα κελί
     // πίνακα τεντώνεται στο ύψος της σειράς και θα «ακουμπούσε» τα πάντα.
     // ΟΤΙ ΤΟ ΚΟΒΕΙ ΗΔΗ ΕΝΑΣ ΚΥΛΙΟΜΕΝΟΣ ΠΡΟΓΟΝΟΣ ΔΕΝ ΦΑΙΝΕΤΑΙ, ΑΡΑ ΔΕΝ ΠΕΦΤΕΙ
@@ -444,6 +466,12 @@ const PROBE = () => {
       }
       return { left: x1, top: y1, right: x2, bottom: y2, width: x2 - x1, height: y2 - y1 }
     }
+    if (isCtrl) {
+      const r = clip(el.getBoundingClientRect())
+      const name = (el.textContent || '').trim() || (el.getAttribute('aria-label') || '').trim() || el.tagName.toLowerCase()
+      if (r.width > 4 && r.height > 4) ctrls.push({ el, r, t: name })
+    }
+    if (!isLeaf) continue
     const rg = document.createRange(); rg.selectNodeContents(el)
     for (const raw of rg.getClientRects()) {
       const r = clip(raw)
@@ -465,6 +493,18 @@ const PROBE = () => {
       const oy = Math.min(a.r.bottom, c.r.bottom) - Math.max(a.r.top, c.r.top)
       // Δύο εικονοστοιχεία επικάλυψης είναι στρογγυλοποίηση· τέσσερα είναι σύγκρουση.
       if (ox > 4 && oy > 4) add('ΠΑΝΩ ΣΤΟ ΑΛΛΟ', `${a.t.slice(0,14)}» / «${c.t.slice(0,14)}`, Math.round(ox) + 'px')
+    }
+  }
+  for (const a of leaves) {
+    for (const c of ctrls) {
+      // Το κείμενο του ίδιου του κουμπιού είναι μέσα του, όχι πάνω του.
+      if (c.el.contains(a.el) || a.el.contains(c.el)) continue
+      let anc = a.el
+      while (anc && !anc.contains(c.el)) anc = anc.parentElement
+      if (!anc || !/grid|flex/.test(getComputedStyle(anc).display)) continue
+      const ox = Math.min(a.r.right, c.r.right) - Math.max(a.r.left, c.r.left)
+      const oy = Math.min(a.r.bottom, c.r.bottom) - Math.max(a.r.top, c.r.top)
+      if (ox > 4 && oy > 4) add('ΚΕΙΜΕΝΟ ΠΑΝΩ ΣΕ ΚΟΥΜΠΙ', `${a.t.slice(0,14)}» / «${c.t.slice(0,14)}`, Math.round(ox) + 'px')
     }
   }
 
