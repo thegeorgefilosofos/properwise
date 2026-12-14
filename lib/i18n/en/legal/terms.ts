@@ -35,7 +35,7 @@ import { BACKUP_RETENTION_DAYS } from '@/lib/legal/subprocessors';
 import {
   INDIV_VOLUME_TARGET, INDIV_VOLUME_BONUS_MONTHS, PRO_PAID_TARGET, PRO_PAID_BONUS_MONTHS,
   STREAK_TARGET_MONTHS, PARTNER_WELCOME_MONTHS, PARTNER_MONTHLY_FREE_MONTHS,
-  REFERRER_SLOT_MONTHS, individualReferrerReward, partnerWelcomeTier,
+  REFERRER_SLOT_MONTHS, INDIV_VOLUME_TIER, PRO_PAID_TIER, individualReferrerReward, partnerWelcomeTier,
 } from '@/lib/referral/referral';
 import { PLAN_COPY_EN } from '../plans';
 import { identityPendingEn, subprocessorNameEn } from './common';
@@ -78,8 +78,8 @@ export function termsSectionsEn(): LegalSection[] {
   const support = IDENTITY.supportEmail;
   const reward = {
     proOutcome: name(individualReferrerReward(false, 'agency').tier),
-    indivVolume: name('owner'),
-    proPaid: name('agency'),
+    indivVolume: name(INDIV_VOLUME_TIER),
+    proPaid: name(PRO_PAID_TIER),
     partnerFromOwner: name(partnerWelcomeTier('owner')),
     partnerElse: name(partnerWelcomeTier('office')),
   };

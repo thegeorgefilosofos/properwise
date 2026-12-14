@@ -27,8 +27,9 @@ import { useAppEn } from '@/lib/i18n/appEn';
 // ═══════════════════════════════════════════════════════════════════════════
 // TabReferral — δύο ΞΕΧΩΡΙΣΤΑ προγράμματα ανά προφίλ:
 //  • Ιδιώτης  → «Πρόγραμμα πρόσκλησης»  (κοινωνικό, αξία ανά φίλο). Ο τρόπος
-//    χρήσης λέγεται «Ιδιώτης»· το ΠΑΚΕΤΟ που κερδίζει λέγεται «Ιδιοκτήτης» και
-//    το όνομά του διαβάζεται πάντα από το PLANS, ποτέ γραμμένο στο χέρι εδώ.
+//    χρήσης λέγεται «Ιδιώτης»· το ΠΑΚΕΤΟ που κερδίζει είναι η βαθμίδα της
+//    ανταμοιβής (`owner`, «Ιδιοκτήτης+», ποτέ το δωρεάν `free`) και το όνομά
+//    του διαβάζεται πάντα από το PLANS, ποτέ γραμμένο στο χέρι εδώ.
 //  • Επαγγελματίας → «Πρόγραμμα συνεργατών» (milestones συνδρομητών + ιδιότητα
 //    Συνεργάτη). Καθένας βλέπει ΜΟΝΟ ό,τι τον αφορά.
 //
@@ -805,8 +806,8 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
               </div>
               {/* ΤΟ ΟΝΟΜΑ ΤΟΥ ΠΑΚΕΤΟΥ ΕΡΧΕΤΑΙ ΑΠΟ ΤΟΝ ΤΙΜΟΚΑΤΑΛΟΓΟ. Έγραφε
                   «Ιδιώτη» — πακέτο με αυτό το όνομα δεν υπάρχει· «Ιδιώτης»
-                  είναι ο τρόπος χρήσης στις Ρυθμίσεις. Το πακέτο λέγεται
-                  «Ιδιοκτήτης» και η ανταμοιβή πρέπει να λέγεται όπως αυτό που
+                  είναι ο τρόπος χρήσης στις Ρυθμίσεις. Το πακέτο είναι η
+                  βαθμίδα της ανταμοιβής (`owner`) και λέγεται όπως αυτό που
                   θα βρει ο χρήστης στη «Συνδρομή». */}
               <div lang={RF && !RW ? 'el' : undefined} style={{ ...TT.displaySm, marginBottom: 6 }}>{RW ? (youBase.isSlot ? RW.youSlot : fillWords(RW.youMonths, { months: moNomEn(youBase.months), plan: nm(youBase.tier) })) : youBase.isSlot ? '+1 ακίνητο' : `+${moNom(youBase.months)} ${planQ(youBase.tier)}`}</div>
               <div lang={RF && !RW ? 'el' : undefined} style={{ ...TT.bodySm, lineHeight: 1.55 }}>{RW ? (youBase.isSlot ? fillWords(RW.youSlotText, { months: moAccEn(youBase.months), activates: activatesEn }) : fillWords(RW.youMonthsText, { activates: activatesEn })) : youBase.isSlot
