@@ -1,73 +1,78 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// Ο ΟΔΗΓΟΣ «ΠΩΣ ΒΓΑΙΝΕΙ ΤΟ ΚΛΕΙΔΙ» ΜΕ ΕΙΚΟΝΕΣ (ιδιοκτήτης 11/12/2026)
+// Ο ΟΔΗΓΟΣ «ΠΩΣ ΒΡΙΣΚΩ ΤΟ ΚΛΕΙΔΙ» ΜΕ ΠΡΑΓΜΑΤΙΚΕΣ ΕΙΚΟΝΕΣ ΤΗΣ ΑΑΔΕ
 // ─────────────────────────────────────────────────────────────────────────
-// «Οδηγίες μέσα στο app με πραγματικές εικόνες και πολύ λίγα λόγια». Οκτώ
-// βήματα, το πολύ οκτώ λέξεις το καθένα, ουδέτερη φωνή. Τα ονόματα των μενού
-// της ΑΑΔΕ έρχονται ΜΟΝΟ από το AADE_MENU (selfText.ts), το ίδιο που διαβάζει
-// η οθόνη σύνδεσης· το guide.test.ts το ελέγχει.
+// Ιδιοκτήτης 11/12/2026: «οδηγίες μέσα στο app με πραγματικές εικόνες και πολύ
+// λίγα λόγια». 14/12/2026: τέσσερα βήματα, όλα στην ΑΑΔΕ· το τελευταίο λέει
+// σε ποιο πεδίο του PROPERWISE μπαίνει το κλειδί. Τα πεδία φαίνονται ήδη κάτω από
+// τον οδηγό, οπότε δεν χρειάζονται δικά τους στιγμιότυπα. Το πολύ οκτώ λέξεις ανά
+// βήμα, ουδέτερη φωνή. Τα ονόματα της ΑΑΔΕ έρχονται ΜΟΝΟ από το AADE_MENU
+// (selfText.ts)· το guide.test.ts το ελέγχει.
 //
-// ΕΙΚΟΝΕΣ.
-//   · PROPERWISE: πραγματικά στιγμιότυπα από τον πάγκο (scripts/perf-bench/
-//     mydata.tsx, πλασματικά στοιχεία, κανένα κλειδί), φωτεινό και σκοτεινό,
-//     public/mydata-guide/*.webp. ΜΟΝΟ η περιοχή του βήματος, σε πλάτος
-//     τηλεφώνου, όχι σμικρυμένη οθόνη (αξιολόγηση 11/12/2026). Ξαναβγαίνουν με
-//     `node scripts/perf-bench/mydata-guide-shots.mjs`, που τυπώνει και τις
-//     διαστάσεις του GUIDE_SIZES.
-//   · ΑΑΔΕ: το aade.gr απαντά 403 στο περιβάλλον μας και δεν μπαίνουμε στο
-//     TAXISnet για λογαριασμό κανενός. Ως τότε η κάρτα δείχνει τη διαδρομή του
-//     μενού. ΑΛΛΑΓΗ ΣΕ ΜΙΑ ΓΡΑΜΜΗ: γράψε τη διαδρομή του αρχείου στο AADE_SHOTS.
-//     Τα στιγμιότυπα που χρειάζονται (από τον ιδιοκτήτη, με δικό του λογαριασμό,
-//     χωρίς ΑΦΜ, ονόματα ή κλειδιά πάνω τους):
-//       business  aade.gr, «Υπηρεσίες προς Επιχειρήσεις», με ορατό το
-//                 «myDATA – Ηλεκτρονικά Βιβλία ΑΑΔΕ»
-//       register  η σελίδα του myDATA με ορατό το «Εγγραφή στο myDATA REST API»
-//       newUser   η φόρμα «Νέα εγγραφή», κενή
-//       users     η λίστα «Χρήστες» με μία γραμμή, όνομα και κλειδί θολωμένα
+// ΕΙΚΟΝΕΣ (public/mydata-guide/aade-*.{avif,webp}), χωρίς ΑΦΜ, ονόματα,
+// διευθύνσεις, ονόματα χρήστη, email ή κλειδιά:
+//   1  αρχική του myDATA μετά την είσοδο: εγγραφή οθόνης του ιδιοκτήτη, 0:05,5
+//      (μετά τη σύνδεση TAXISnet του 0:00–0:04, που δεν χρησιμοποιείται)
+//   2  «Εγγραφή στο myDATA REST API»: ίδια εγγραφή, 0:20, η γραμμή «Στοιχεία
+//      μητρώου» (ΑΦΜ, όνομα, διεύθυνση) καλυμμένη
+//   3  «Νέα εγγραφή χρήστη», κενό πεδίο: ίδια εγγραφή, 0:22,6
+//   4  λίστα «Χρήστες»: ΑΑΔΕ, «myDATA – Τεχνική περιγραφή διεπαφών REST API […]
+//      για χρήστες ERP», έκδοση 2.0.2, σελ. 8, κλειδιά, ονόματα, email και
+//      ημερομηνίες καλυμμένα (το κλειδί το είχε ήδη θολώσει η ΑΑΔΕ)
+// `ring`: το σημείο που πατιέται, σε ποσοστά της εικόνας.
 // ═══════════════════════════════════════════════════════════════════════════
 import { AADE_MENU } from './selfText';
 
-export const GUIDE_TITLE = 'Πώς βγαίνει το κλειδί · 1 λεπτό';
+export const GUIDE_TITLE = 'Πώς βρίσκω το κλειδί · 1 λεπτό';
 
-/** Τα στιγμιότυπα της ΑΑΔΕ. null: η κάρτα δείχνει τη διαδρομή του μενού. */
-export const AADE_SHOTS: Record<'business' | 'register' | 'newUser' | 'users', string | null> = {
-  business: null,
-  register: null,
-  newUser: null,
-  users: null,
-};
+/** Τα πεδία του PROPERWISE όπου μπαίνουν όνομα και κλειδί (MydataConnect.tsx). */
+export const FIELD_USER = 'Όνομα χρήστη ΑΑΔΕ';
+export const FIELD_KEY = 'Κλειδί ΑΑΔΕ';
+
+export interface Ring { x: number; y: number; w: number; h: number }
+export interface GuideShot {
+  /** Διαδρομή χωρίς κατάληξη: υπάρχουν `.avif` και `.webp`. */
+  src: string;
+  w: number;
+  h: number;
+  ring: Ring | null;
+}
 
 export interface GuideStep {
   id: string;
-  where: 'aade' | 'app';
-  /** Ονόματα κουμπιών ή μενού, όπως φαίνονται (της ΑΑΔΕ από το AADE_MENU). */
+  /** Ονόματα σελίδων ή κουμπιών της ΑΑΔΕ, όπως φαίνονται (από το AADE_MENU). */
   path: readonly string[];
   text: string;
-  /** Στιγμιότυπο: ίδιο και στα δύο θέματα (ΑΑΔΕ) ή ανά θέμα (PROPERWISE), με τις διαστάσεις του. */
-  shot: string | AppShot | null;
+  shot: GuideShot;
   alt: string;
 }
 
-export interface AppShot { light: string; dark: string; w: number; h: number }
-
-/** Οι διαστάσεις κάθε στιγμιότυπου σε εικονοστοιχεία (πυκνότητα 2), όπως τις τυπώνει το mydata-guide-shots.mjs. */
-export const GUIDE_SIZES = {
-  fields: { w: 576, h: 320 },
-  consent: { w: 576, h: 506 },
-  check: { w: 576, h: 462 },
-  done: { w: 644, h: 516 },
-} as const;
-
-const app = (name: keyof typeof GUIDE_SIZES): AppShot => ({ light: `/mydata-guide/${name}-light.webp`, dark: `/mydata-guide/${name}-dark.webp`, ...GUIDE_SIZES[name] });
+const shot = (n: number, w: number, h: number, ring: Ring | null): GuideShot => ({ src: `/mydata-guide/aade-${n}`, w, h, ring });
 
 export const GUIDE_STEPS: readonly GuideStep[] = [
-  { id: 'business', where: 'aade', path: [AADE_MENU.business, AADE_MENU.mydata], text: 'Είσοδος με κωδικούς TAXISnet, στην ΑΑΔΕ.', shot: AADE_SHOTS.business, alt: `ΑΑΔΕ: ${AADE_MENU.business}` },
-  { id: 'register', where: 'aade', path: [AADE_MENU.register], text: 'Η σελίδα εγγραφής του myDATA.', shot: AADE_SHOTS.register, alt: `ΑΑΔΕ: ${AADE_MENU.register}` },
-  { id: 'newUser', where: 'aade', path: [AADE_MENU.newUser], text: 'Όνομα χρήστη με λατινικά και email.', shot: AADE_SHOTS.newUser, alt: `ΑΑΔΕ: ${AADE_MENU.newUser}` },
-  { id: 'users', where: 'aade', path: [AADE_MENU.users], text: 'Αντιγραφή ονόματος χρήστη και κλειδιού.', shot: AADE_SHOTS.users, alt: `ΑΑΔΕ: η λίστα «${AADE_MENU.users}»` },
-  { id: 'paste', where: 'app', path: ['Όνομα χρήστη ΑΑΔΕ', 'Κλειδί ΑΑΔΕ'], text: 'Επικόλληση των δύο στα πεδία.', shot: app('fields'), alt: 'PROPERWISE: όνομα χρήστη και κλειδί επικολλημένα στα δύο πεδία' },
-  { id: 'consent', where: 'app', path: ['Τι κρατάμε και τι όχι'], text: 'Ανάγνωση όρων και τικ υγείας.', shot: app('consent'), alt: 'PROPERWISE: το τέλος των όρων και το τικ υγείας τσεκαρισμένο' },
-  { id: 'check', where: 'app', path: ['Σύνδεση'], text: 'Έλεγχος σύνδεσης στην ΑΑΔΕ, σε δευτερόλεπτα.', shot: app('check'), alt: 'PROPERWISE: η ΑΑΔΕ δέχτηκε το κλειδί' },
-  { id: 'done', where: 'app', path: ['Άντληση'], text: 'Έτοιμο: άντληση κάθε μέρα και με κουμπί.', shot: app('done'), alt: 'PROPERWISE: συνδεδεμένο, με την τελευταία άντληση' },
+  {
+    id: 'mydata', path: [AADE_MENU.business, AADE_MENU.mydata],
+    text: `Είσοδος με TAXISnet, μετά «${AADE_MENU.register}».`,
+    shot: shot(1, 588, 700, null),
+    alt: `ΑΑΔΕ: η αρχική σελίδα του myDATA, από «${AADE_MENU.business}»`,
+  },
+  {
+    id: 'register', path: [AADE_MENU.register],
+    text: `Στο τέλος της σελίδας, «${AADE_MENU.newUser}».`,
+    shot: shot(2, 588, 700, { x: 37, y: 93.4, w: 26.2, h: 5.8 }),
+    alt: `ΑΑΔΕ: η σελίδα «${AADE_MENU.register}», τονισμένο το κουμπί «${AADE_MENU.newUser}»`,
+  },
+  {
+    id: 'newUser', path: [AADE_MENU.newUser, AADE_MENU.addUser],
+    text: `Όνομα χρήστη με λατινικά, μετά «${AADE_MENU.addUser}».`,
+    shot: shot(3, 588, 700, { x: 22, y: 62.4, w: 28.6, h: 5.8 }),
+    alt: `ΑΑΔΕ: το παράθυρο «${AADE_MENU.newUser}», τονισμένο το κουμπί «${AADE_MENU.addUser}»`,
+  },
+  {
+    id: 'users', path: [AADE_MENU.users, AADE_MENU.key],
+    text: `Κλειδί στο «${FIELD_KEY}», όνομα στο «${FIELD_USER}».`,
+    shot: shot(4, 520, 215, { x: 2, y: 31, w: 35.6, h: 34.5 }),
+    alt: `ΑΑΔΕ: η λίστα «${AADE_MENU.users}», τονισμένη η στήλη «${AADE_MENU.key}», τα κλειδιά κρυμμένα`,
+  },
 ];
 
 /** Η σημείωση για ΑΦΜ χωρίς επιχείρηση: τίμια, χωρίς υπόσχεση για την ΑΑΔΕ (docs/product/mydata.md). */
