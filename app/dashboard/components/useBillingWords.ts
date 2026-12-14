@@ -41,7 +41,7 @@ export interface ClientBillingWords {
   chargeWords?: typeof SUBSCRIPTION_CHARGE_WORDS;
   /** Η γραμμή της κάρτας πακέτου: με ανοιχτό ταμείο «Σήμερα χρεώνεται μόνο η
    *  βασική τιμή…» (BASE_ONLY_CHARGE), αλλιώς η ειδοποίηση του NOT_LIVE. */
-  chargeNote?: string;
+  chargeNote?: string | null;
 }
 
 /** Γεμίζει τα `{…}` μιας φράσης του billingWords με τιμές από τον κώδικα. */

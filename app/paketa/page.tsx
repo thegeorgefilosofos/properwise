@@ -31,7 +31,7 @@ import PropertyPricing, { type PlanWords } from '@/components/PropertyPricing';
 import { aiLimitsFor } from '@/lib/billing/aiLimits';
 import { FaqList } from '../LandingParts';
 import { PRICING_FAQ, PRICING_FREE_DESC, HOME_FAQ_TITLE } from '../landingContent';
-import { ANNUAL_PAID_MONTHS } from '@/lib/billing/pricing';
+import { ANNUAL_PAID_MONTHS, chargeNoteFor } from '@/lib/billing/pricing';
 import { ANNUAL_PILL, BASE_ONLY_CHARGE } from '@/lib/legal/billingWords';
 import { ASSISTANT_TO } from '@/lib/assistant/identity';
 import { PaymentsBadge } from './PaymentsBadge';
@@ -58,9 +58,10 @@ export default function Page() {
   // μόνο η βασική τιμή»), λίγο πιο κάτω το `firstCharge` («δεν γίνεται καμία
   // χρέωση»). Το πρώτο ισχύει μόνο με ανοιχτό ταμείο· όσο η χρέωση δεν έχει
   // ενεργοποιηθεί (NOT_LIVE), κάτω από τις τιμές μπαίνει η ειδοποίηση του
-  // τιμοκαταλόγου, που υπάρχει γι' αυτή τη θέση. Ένας διακόπτης, ο `live`.
+  // τιμοκαταλόγου, που υπάρχει γι' αυτή τη θέση. Με ανοιχτό ταμείο το «μόνο η
+  // βάση» λέγεται μόνο δίπλα σε τιμή ανά ακίνητο (`PER_PROPERTY_BILLING_LIVE`).
   const words = billingWords();
-  const chargeNote = words.live ? BASE_ONLY_CHARGE : (words.pricingNotice?.title ?? words.firstCharge);
+  const chargeNote = chargeNoteFor(words, BASE_ONLY_CHARGE);
   return (
     // `pub-root`: η παλέτα της αρχικής και εδώ (globals.css). Ο επισκέπτης
     // φτάνει από το «Τιμές» της αρχικής και δεν πρέπει να αλλάζει χρώμα.

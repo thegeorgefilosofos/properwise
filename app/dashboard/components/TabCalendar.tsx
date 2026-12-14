@@ -90,7 +90,7 @@ import { useNarrow } from '@/components/useNarrow'
 /** Τα παράγωγα που γράφονται αυτή τη στιγμή: ένα πάτημα, μία γραμμή. */
 const PERSISTING=new Set<string>()
 
-export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenTasks, focusDate }: {
+export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenTasks, focusDate, channelSlot }: {
   propertyId:string; userId:string;
   /** Η ημέρα που ζήτησε η αναζήτηση (⌘K): ο μήνας της ανοίγει με αυτήν επιλεγμένη. */
   focusDate?: string;
@@ -98,6 +98,8 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
   openTasks?: number;
   /** Άνοιγμα των Εκκρεμοτήτων. Έφυγαν από την πλαϊνή μπάρα και ανοίγουν από εδώ. */
   onOpenTasks?: () => void;
+  /** «Σύνδεση Airbnb / Booking» όσο το βραχυχρόνιο δεν έχει ροή (str/ChannelConnectCard). */
+  channelSlot?: React.ReactNode;
 }) {
   const supabase=createClient()
   // Τα αγγλικά του Ημερολογίου, ή `null` στα ελληνικά. Ό,τι γράφεται στη βάση
@@ -771,6 +773,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
           Κάτω από τον τίτλο το «+ Νέο» έπιανε μόνο του μια ολόκληρη σειρά και το
           «⋯» έμενε ξεκρέμαστο δίπλα στα τσιπ που τύλιγαν. Τώρα: όψεις, «Νέο», «⋯». */}
       <PaperHead title={navLabel('calendar')} actions={narrow ? undefined : newBtn} />
+      {channelSlot}
 
       {/* Toolbar — καθαρή, ένα πρωτεύον κουμπί· τα δευτερεύοντα σε ένα ήσυχο μενού */}
       {/* Στο τηλέφωνο η γραμμή γίνεται τρεις ζυγισμένες σειρές: οι δύο όψεις σε

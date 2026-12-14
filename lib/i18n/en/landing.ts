@@ -13,6 +13,7 @@
 // οι εγγυήσεις ασφαλείας και οι συχνές ερωτήσεις.
 // ═══════════════════════════════════════════════════════════════════════════
 import { PLANS, PLAN_ORDER, TEAM_LINE, firstPlanWith } from '@/lib/billing/plans';
+import { PER_PROPERTY_BILLING_LIVE } from '@/lib/billing/pricing';
 import { aiLimitsFor, SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits';
 import { billingWordsEn } from '@/lib/legal/billingWords';
 import { ASSISTANT_NAME_EN as NOA, AI_DISCLOSURE_EN } from '@/lib/i18n/en/noa';
@@ -64,7 +65,9 @@ export function faqEn() {
   return [
     { q: 'Are TAXISnet credentials required?', a: `${TRUST_SHORT_EN[0]} The E9 or the ENFIA assessment is downloaded from myAADE and uploaded by the account holder. Nothing is filed on the user’s behalf.` },
     { q: 'How secure is the data?', a: 'Connections are encrypted and every account is isolated in the database. The AI provider is contractually bound not to train models on user documents. The database and files are hosted in Frankfurt. Anything that leaves the EU is listed on the About page.' },
-    { q: FAQ_PRICE_Q_EN, a: `“${name('free')}” has no subscription, covers one property and includes every tax tool. “${name('owner')}” adds ${NOA} and starts at ${f.fe(PLANS.owner.priceMonthly)} a month for one property, plus ${f.fe(PLANS.owner.extraPropertyMonthly)} for each additional property, up to ${PLANS.owner.propertyCap}. “${name('agency')}” starts at ${f.fe(PLANS.agency.priceMonthly)} with ${PLANS.agency.includedProperties} properties included and “${name('office')}” at ${f.fe(PLANS.office.priceMonthly)} with ${PLANS.office.includedProperties}. Team roles start with “${name(firstPlanWith(TEAM_LINE))}”. Annual billing is the default and costs ${monthsSaved} months less.` },
+    { q: FAQ_PRICE_Q_EN, a: `“${name('free')}” has no subscription, covers one property and includes every tax tool. ${PER_PROPERTY_BILLING_LIVE
+      ? `“${name('owner')}” adds ${NOA} and starts at ${f.fe(PLANS.owner.priceMonthly)} a month for one property, plus ${f.fe(PLANS.owner.extraPropertyMonthly)} for each additional property, up to ${PLANS.owner.propertyCap}. “${name('agency')}” starts at ${f.fe(PLANS.agency.priceMonthly)} with ${PLANS.agency.includedProperties} properties included and “${name('office')}” at ${f.fe(PLANS.office.priceMonthly)} with ${PLANS.office.includedProperties}.`
+      : `“${name('owner')}” adds ${NOA} and costs ${f.fe(PLANS.owner.priceMonthly)} a month for up to ${PLANS.owner.propertyCap} properties. “${name('agency')}” costs ${f.fe(PLANS.agency.priceMonthly)} for up to ${PLANS.agency.propertyCap} properties and “${name('office')}” ${f.fe(PLANS.office.priceMonthly)}, with no property limit.`} Team roles start with “${name(firstPlanWith(TEAM_LINE))}”. Annual billing is the default and costs ${monthsSaved} months less.` },
     { q: 'What happens when the trial ends?', a: w.afterTrialShort },
     { q: 'Does it replace an accountant?', a: 'No. The figures reach the accountant ready, not at the last minute. The app’s calculations are indicative.' },
     { q: 'Who is it for?', a: 'Property owners in Greece, from a single apartment to an agency managing client portfolios. Homes, commercial space, storage and land, on long-term or short-term lets.' },
@@ -72,7 +75,7 @@ export function faqEn() {
     { q: `What is ${PRODUCT_NAME}?`, a: BRAND_ABOUT.en },
     { q: 'How does photo scanning work?', a: `A photo of a bill, lease, insurance policy or ENFIA statement is enough. The app reads the amount, provider and due date. Nothing is saved without approval. ${SCAN_LIMITS.free} scans a month without a subscription, ${TRIAL_SCANS_PER_MONTH} during the trial and from ${SCAN_LIMITS.owner} to ${SCAN_LIMITS.office} a month with a subscription, depending on the plan.` },
     { q: `Does ${NOA} speak English?`, a: `Yes. When the app is in English, ${NOA} answers in English, in writing or by voice in Chrome and Safari. ${NOA} sees the properties, expenses and deadlines in the account and refers legal and accounting questions to a professional. ${AI_DISCLOSURE_EN}` },
-    { q: `How many ${NOA} questions does each plan include?`, a: `${NOA} is not included in the no-subscription “${name('free')}” plan. From ${aiLimitsFor('owner').perMonth} questions a month (${name('owner')}) to ${aiLimitsFor('office').perMonth} (${name('office')}), renewed on the 1st, with a daily limit from ${aiLimitsFor('owner').perDay} to ${aiLimitsFor('office').perDay}.` },
+    { q: `How many ${NOA} questions does each plan include?`, a: `The no-subscription “${name('free')}” plan includes ${aiLimitsFor('free').perMonth} questions a month. Subscriptions range from ${aiLimitsFor('owner').perMonth} (${name('owner')}) to ${aiLimitsFor('office').perMonth} (${name('office')}), renewed on the 1st, with a daily limit from ${aiLimitsFor('owner').perDay} to ${aiLimitsFor('office').perDay}.` },
     { q: 'What happens to the data after cancellation?', a: w.lapsedRetentionShort },
     { q: 'Does it work on mobile?', a: 'Yes, on phone, tablet and desktop. It can be added to the home screen as an app.' },
     { q: 'How does sign-up work?', a: 'With Google or email. The first property needs only the E9 or a few basic details. Demo data is available for a first look.' },
