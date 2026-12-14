@@ -143,14 +143,14 @@ export default function Unsubscribe() {
         </div>
 
         {state === 'loading' && <div style={{ padding: '34px 0', textAlign: 'center', color: 'var(--text-secondary)', fontSize: 13 }}>{L ? L.loading : 'Φόρτωση…'}</div>}
-        {state === 'notfound' && <p style={{ paddingTop: T.sp.xl, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6 }}>{E ? E.notFound : 'Ο σύνδεσμος δεν είναι έγκυρος ή έχει λήξει. Τις προτιμήσεις σου τις αλλάζεις στον «Λογαριασμό».'}</p>}
+        {state === 'notfound' && <p style={{ paddingTop: T.sp.xl, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6 }}>{E ? E.notFound : 'Ο σύνδεσμος δεν είναι έγκυρος ή έχει λήξει. Τις προτιμήσεις τις αλλάζεις στον «Λογαριασμό».'}</p>}
         {/* Ο σύνδεσμος δεν κρίθηκε: δεν πήραμε απάντηση. Το λέμε με αυτά τα
             λόγια και δίνουμε το κουμπί, γιατί η μόνη σωστή ενέργεια είναι να
             ξαναρωτήσεις — όχι να φύγεις νομίζοντας ότι έχασες το δικαίωμά σου. */}
         {state === 'error' && (
           <div style={{ paddingTop: T.sp.xl }}>
             <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6, margin: 0 }}>
-              {E ? E.error : 'Δεν καταφέραμε να διαβάσουμε τις προτιμήσεις σου. Ο σύνδεσμος δεν ελέγχθηκε, οπότε μπορεί να είναι έγκυρος.'}
+              {E ? E.error : 'Δεν καταφέραμε να διαβάσουμε τις προτιμήσεις. Ο σύνδεσμος δεν ελέγχθηκε, οπότε μπορεί να είναι έγκυρος.'}
             </p>
             <div style={{ marginTop: 16 }}><Btn onClick={retry}>{L ? L.retry : 'Δοκίμασε ξανά'}</Btn></div>
             {/* Η ΑΠΕΓΓΡΑΦΗ ΔΕΝ ΕΞΑΡΤΑΤΑΙ ΑΠΟ ΤΟ ΔΙΚΤΥΟ ΜΑΣ. Αν ούτε η δεύτερη

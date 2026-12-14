@@ -15,15 +15,15 @@
     },
     "app/checkin/[token]/page.tsx": {
       "primary": 2,
-      "words": 147
+      "words": 145
     },
     "app/dashboard/components/OverviewTab.tsx": {
       "primary": 1,
-      "words": 228
+      "words": 226
     },
     "app/dashboard/components/TabAccounting.tsx": {
       "primary": 1,
-      "words": 623
+      "words": 619
     },
     "app/dashboard/components/TabBills.tsx": {
       "primary": 0,
@@ -31,7 +31,7 @@
     },
     "app/dashboard/components/TabBoundary.tsx": {
       "primary": 1,
-      "words": 25
+      "words": 24
     },
     "app/dashboard/components/TabCalendar.tsx": {
       "primary": 1,
@@ -43,11 +43,11 @@
     },
     "app/dashboard/components/TabClients.tsx": {
       "primary": 5,
-      "words": 525
+      "words": 523
     },
     "app/dashboard/components/TabComparison.tsx": {
       "primary": 2,
-      "words": 458
+      "words": 457
     },
     "app/dashboard/components/TabContacts.tsx": {
       "primary": 3,
@@ -75,7 +75,7 @@
     },
     "app/dashboard/components/TabLoanData.tsx": {
       "primary": 0,
-      "words": 2074
+      "words": 2071
     },
     "app/dashboard/components/TabPlan.tsx": {
       "primary": 0,
@@ -83,15 +83,15 @@
     },
     "app/dashboard/components/TabPricing.tsx": {
       "primary": 0,
-      "words": 632
+      "words": 628
     },
     "app/dashboard/components/TabReferral.tsx": {
       "primary": 4,
-      "words": 645
+      "words": 620
     },
     "app/dashboard/components/TabRentROI.tsx": {
       "primary": 0,
-      "words": 249
+      "words": 248
     },
     "app/dashboard/components/TabSettings.tsx": {
       "primary": 1,
@@ -103,7 +103,7 @@
     },
     "app/dashboard/components/TabTenantCare.tsx": {
       "primary": 4,
-      "words": 1110
+      "words": 1108
     },
     "app/dashboard/components/TabTenantHelpers.tsx": {
       "primary": 0,
@@ -111,7 +111,7 @@
     },
     "app/dashboard/components/TabTenantMoney.tsx": {
       "primary": 5,
-      "words": 1318
+      "words": 1314
     },
     "app/dashboard/components/TabTenantParts.tsx": {
       "primary": 0,
@@ -127,7 +127,7 @@
     },
     "app/doro/[token]/page.tsx": {
       "primary": 0,
-      "words": 104
+      "words": 100
     },
     "app/en/[[...slug]]/page.tsx": {
       "primary": 0,
@@ -207,7 +207,7 @@
     },
     "app/offline/page.tsx": {
       "primary": 0,
-      "words": 38
+      "words": 37
     },
     "app/page.tsx": {
       "primary": 0,
@@ -259,7 +259,7 @@
     },
     "app/unsubscribe/[token]/page.tsx": {
       "primary": 1,
-      "words": 129
+      "words": 127
     },
     "app/verify/[id]/page.tsx": {
       "primary": 0,

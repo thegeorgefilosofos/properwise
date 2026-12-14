@@ -87,7 +87,7 @@ export default function ActivityLog() {
       <EmptyState
         icon={<History size={20} />}
         title={S ? S.emptyTitle : 'Καμία δραστηριότητα ακόμη'}
-        hint={S ? S.emptyHint : 'Εδώ θα βλέπεις σημαντικές ενέργειες στον λογαριασμό και στην ομάδα σου.'}
+        hint={S ? S.emptyHint : 'Εδώ θα βλέπεις σημαντικές ενέργειες στον λογαριασμό και στην ομάδα.'}
       />
     );
   }

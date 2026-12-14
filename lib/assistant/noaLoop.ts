@@ -51,7 +51,7 @@ export interface NoaRun {
 }
 
 /** Η απάντηση όταν το μοντέλο αρνήθηκε (stop_reason «refusal»). */
-export const REFUSED = 'Σε αυτό δεν μπορώ να βοηθήσω. Ρώτα με για κάτι άλλο στο ακίνητό σου.';
+export const REFUSED = 'Σε αυτό δεν μπορώ να βοηθήσω. Ρώτα με για κάτι άλλο στο ακίνητο.';
 
 /** Οι ετικέτες που έγραφαν χωρίς κάρτα (αξιολόγηση #744). Σβήνονται από την απάντηση. */
 export const LEGACY_WRITE_TAGS = /\[\[\s*(?:expense|paid|book|client|contact)\s*:[^\]]*\]\]/gi;

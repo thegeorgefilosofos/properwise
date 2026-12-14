@@ -86,7 +86,7 @@ export function stateFor(reason: string | null | undefined, opts: { retryAt?: st
     case 'rate_local':
       return { tone: 'wait', text: 'Πολλές δοκιμές σε λίγη ώρα.', detail: at ? `Νέα δοκιμή στις ${at}.` : 'Νέα δοκιμή αργότερα.' };
     case 'forbidden':
-      return { tone: 'warn', text: 'Η ΑΑΔΕ δεν δίνει παραστατικά για αυτό το ΑΦΜ με ατομικό κλειδί.', detail: 'Η ΑΑΔΕ δεν έχει πει γιατί· η εναλλακτική είναι «Μέσω του λογιστή μου».' };
+      return { tone: 'warn', text: 'Η ΑΑΔΕ δεν δίνει παραστατικά για αυτό το ΑΦΜ με ατομικό κλειδί.', detail: 'Η ΑΑΔΕ δεν έχει πει γιατί· η εναλλακτική είναι «Μέσω του λογιστή».' };
     case 'no_consent':
       return { tone: 'off', text: 'Η σύνδεση δεν ισχύει πια.', detail: 'Χρειάζεται νέα σύνδεση με κλειδί ΑΑΔΕ.' };
     case 'too_soon': {

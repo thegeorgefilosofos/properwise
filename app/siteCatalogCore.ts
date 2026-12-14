@@ -23,6 +23,10 @@ import { enToolLabel } from '@/lib/i18n/en/tools';
 import { enGuides } from '@/lib/i18n/en/guides';
 import { LISTED_GUIDES } from './odigos/guides';
 import { HUBS, hubPath, METHOD_PATH, METHOD_LABEL } from './thema/hubs';
+import { SYGKRISI_PATH, SYGKRISI_LABEL } from './sygkrisi-excel-myaade/path';
+
+// Η σύγκριση με το Excel και το myAADE ζει σε δικό της φύλλο (app/sygkrisi-excel-myaade/path.ts).
+export { SYGKRISI_PATH, SYGKRISI_INTERNAL, SYGKRISI_LABEL } from './sygkrisi-excel-myaade/path';
 
 /** Η διαδρομή της σελίδας του χάρτη και της αγγλικής της (lib/i18n/paths.ts). */
 export const XARTIS_PATH = '/xartis';
@@ -38,14 +42,6 @@ export const XARTIS_INTERNAL = '/en/_xartis';
  * ΔΕΝ μπαίνει στον κατάλογο: είναι καμπάνια, όχι σελίδα για αναζήτηση.
  */
 export const EREVNA_INTERNAL = '/en/_erevna';
-
-/**
- * Η σύγκριση με το Excel και το myAADE (απόφαση ιδιοκτήτη 14/12/2026): σελίδα
- * για αναζήτηση, στον κατάλογο, από τον ίδιο διανομέα χωρίς δική της συνάρτηση.
- */
-export const SYGKRISI_PATH = '/sygkrisi-excel-myaade';
-export const SYGKRISI_INTERNAL = '/en/_sygkrisi-excel-myaade';
-export const SYGKRISI_LABEL = 'Excel, myAADE ή PROPERWISE';
 
 export type MapGroupId = 'arxiki' | 'ergaleia' | 'odigoi' | 'prothesmies' | 'logistes' | 'logariasmos' | 'nomika';
 

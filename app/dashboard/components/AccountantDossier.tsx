@@ -271,7 +271,7 @@ function Row({ r, checked, onToggle, attribute, fromData, inWait = false }: {
                 άλλου διαμερίσματος διαβαζόταν ως δική του. */}
             {fromData && (
               <p>{D ? (checked ? D.fromData : D.missingFrom((fromData.missingFor ?? []).join(', '))) : checked
-                ? 'Από τα στοιχεία των ακινήτων σου.'
+                ? 'Από τα στοιχεία των ακινήτων.'
                 : `Λείπει από τα στοιχεία: ${(fromData.missingFor ?? []).join(', ')}. Συμπλήρωσέ το στα στοιχεία του ακινήτου.`}</p>
             )}
             {attribute && r.forProperties && r.forProperties.length > 0 && <p>{D ? D.forProps(r.forProperties.join(', ')) : <>Για: {r.forProperties.join(', ')}</>}</p>}
@@ -610,7 +610,7 @@ export default function AccountantDossier({
             μπάρα, σε κάθε άνοιγμα. Τα ίδια λόγια, ίδια πηγή, ένα πάτημα μακριά. */}
         {(() => {
           const summary = D ? D.summary(appReturnDone, appReturnWaiting, counts.total) : [
-            appReturnDone > 0 ? `${appReturnDone === 1 ? `Το ένα από τα ${counts.total} το βγάζουμε` : `Τα ${appReturnDone} από τα ${counts.total} τα βγάζουμε`} ήδη από τα δεδομένα σου.` : '',
+            appReturnDone > 0 ? `${appReturnDone === 1 ? `Το ένα από τα ${counts.total} το βγάζουμε` : `Τα ${appReturnDone} από τα ${counts.total} τα βγάζουμε`} ήδη από τα δεδομένα.` : '',
             appReturnWaiting > 0 ? `${appReturnDone > 0
               ? (appReturnWaiting === 1 ? 'Ένα ακόμη θα βγει' : `Άλλα ${appReturnWaiting} θα βγουν`)
               : (appReturnWaiting === 1 ? `Το ένα από τα ${counts.total} θα το βγάλουμε` : `Τα ${appReturnWaiting} από τα ${counts.total} θα τα βγάλουμε`)} μόλις καταχωρήσεις έσοδα και έξοδα.` : '',
@@ -792,7 +792,7 @@ export default function AccountantDossier({
 
             {properties.length > 0 && (
               <div>
-                <p style={{ fontSize: 'var(--fs-note)', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 8px', fontFamily: T.font.sans }}>{D ? D.yourProps : 'Τα ακίνητά σου'}</p>
+                <p style={{ fontSize: 'var(--fs-note)', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 8px', fontFamily: T.font.sans }}>{D ? D.yourProps : 'Τα ακίνητα'}</p>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   {properties.map((p, i) => (
                     <div key={`${p.name}-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 'var(--fs-base)', fontFamily: T.font.sans }}>
@@ -808,7 +808,7 @@ export default function AccountantDossier({
             )}
 
             <p style={{ ...TT.caption, margin: 0, lineHeight: 1.55 }}>
-              {D ? D.disclaimer : 'Ο κατάλογος λέει ποια παραστατικά χρειάζονται και ποιος τα φέρνει. Δεν υποκαθιστά τη φορολογική συμβουλή του λογιστή σου.'}
+              {D ? D.disclaimer : 'Ο κατάλογος λέει ποια παραστατικά χρειάζονται και ποιος τα φέρνει. Δεν υποκαθιστά τη φορολογική συμβουλή του λογιστή.'}
             </p>
           </div>
         </Disclosure>
@@ -844,7 +844,7 @@ function AccountantAsks() {
   return (
     <div style={{ margin: '16px 0 0', paddingTop: 14, borderTop: '1px solid var(--border-subtle)' }}>
       <p style={{ fontWeight: 600, fontSize: 'var(--fs-base)', lineHeight: 1.3, color: 'var(--text-tertiary)', margin: 0, fontFamily: T.font.sans }}>
-        {D ? D.asked(asks.length) : asks.length === 1 ? 'Ο λογιστής σου ζήτησε' : `Ο λογιστής σου ζήτησε ${asks.length} πράγματα`}
+        {D ? D.asked(asks.length) : asks.length === 1 ? 'Ο λογιστής ζήτησε' : `Ο λογιστής ζήτησε ${asks.length} πράγματα`}
       </p>
       <ul style={{ listStyle: 'none', padding: 0, margin: '10px 0 0', display: 'grid', gap: 0 }}>
         {asks.map(a => (

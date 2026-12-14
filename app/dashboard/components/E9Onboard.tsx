@@ -60,7 +60,7 @@ const FOUND_EL = ['Ακίνητα', 'Τ.μ.', 'Όροφοι'] as const;
 const ACTION_EL: Record<FirstAction, [string, string]> = {
   tenant: ['Πρόσθεσε τον ενοικιαστή', 'Για να ξέρουμε πότε μπαίνει το ενοίκιο'],
   enfia: ['Γράψε τον ΕΝΦΙΑ του εκκαθαριστικού', 'Για να βγουν οι δόσεις με τα ποσά τους'],
-  mydata: ['Σύνδεσε το myDATA', 'Τα παραστατικά για τα ακίνητά σου έρχονται και ταιριάζουν μόνα τους'],
+  mydata: ['Σύνδεσε το myDATA', 'Τα παραστατικά για τα ακίνητα έρχονται και ταιριάζουν μόνα τους'],
   scan: ['Σάρωσε έναν λογαριασμό', 'Ρεύμα, νερό ή κοινόχρηστα'],
 };
 
@@ -201,7 +201,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
     const rows = onboardRows(drafts, picks);
     if (source === 'address' || !doc) {
       const one = await commitManual(supabase, userId, rows[0]);
-      if (!one.id) { setStep('choose'); notifyError(one.limit ? (W ? W.notFit(1) : 'Δεν χωρά στο πακέτο σου.') : (W ? W.failed : 'Δεν αποθηκεύτηκε τίποτα. Δοκίμασε ξανά.')); return; }
+      if (!one.id) { setStep('choose'); notifyError(one.limit ? (W ? W.notFit(1) : 'Δεν χωρά στο πακέτο.') : (W ? W.failed : 'Δεν αποθηκεύτηκε τίποτα. Δοκίμασε ξανά.')); return; }
       void track(supabase, PRODUCT_EVENTS.property_added, { count: 1 });
       firstId.current = one.id;
       setStep('look');
@@ -276,7 +276,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
     const goOf: Record<FirstAction, FirstGo | null> = { tenant: 'tenant', enfia: 'edit-enfia', scan: 'scan', mydata: null };
     return shell({}, (
       <div className="e9o-stack">
-        {head(W ? W.lookTitle(shown.length) : shown.length === 1 ? 'Το ακίνητό σου' : 'Τα ακίνητά σου', undefined, true)}
+        {head(W ? W.lookTitle(shown.length) : shown.length === 1 ? 'Το ακίνητο' : 'Τα ακίνητα', undefined, true)}
         <div className="e9o-noa">
           {/* Η ΝΟΑ ΩΣ ΕΠΙΠΕΔΟΣ ΚΥΚΛΟΣ, ΟΧΙ ΓΥΑΛΙΝΗ ΣΦΑΙΡΑ: το βάρος της σελίδας μένει ίδιο. */}
           <span className="e9o-noa-dot" aria-hidden>{ASSISTANT_INITIAL}</span>
@@ -327,7 +327,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
         </div>
       </div>
     ), (
-      <Btn variant="primary" field onClick={() => finish()}>{W ? W.openBoard : 'Άνοιξε τον πίνακά σου'}</Btn>
+      <Btn variant="primary" field onClick={() => finish()}>{W ? W.openBoard : 'Άνοιξε τον πίνακα'}</Btn>
     ));
   }
 
@@ -339,10 +339,10 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
       right: <Later label={laterLabel} onClick={() => { toStart(); setFocus(false); }} disabled={busy} />,
     }, (
       <div className="e9o-stack">
-        {source === 'address' ? head(W ? W.lookTitle(1) : 'Το ακίνητό σου', W ? W.addrLead : 'Πες μας τι κάνεις με αυτό.', true)
+        {source === 'address' ? head(W ? W.lookTitle(1) : 'Το ακίνητο', W ? W.addrLead : 'Πες μας τι κάνεις με αυτό.', true)
           : head(W ? W.foundTitle : 'Αυτά βρήκαμε', W ? W.foundLead(shown.length) : shown.length === 1
-          ? 'Ένα ακίνητο στο Ε9 σου. Πες μας τι κάνεις με αυτό.'
-          : `${shown.length}\u00a0ακίνητα στο Ε9 σου. Πες μας τι κάνεις με το καθένα.`, true)}
+          ? 'Ένα ακίνητο στο Ε9. Πες μας τι κάνεις με αυτό.'
+          : `${shown.length}\u00a0ακίνητα στο Ε9. Πες μας τι κάνεις με το καθένα.`, true)}
         <div className="e9o-cards">
           {shown.map((d, i) => {
             const label = W ? W.untitled(i + 1) : `Ακίνητο ${i + 1}`;
@@ -379,7 +379,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
       <>
         {leftOut > 0 && Number.isFinite(limit) && (
           <p className="e9o-limit">
-            <span>{W ? W.notFit(leftOut) : `${leftOut} ${plural(leftOut, 'δεν χωρά', 'δεν χωρούν')} στο πακέτο σου.`}</span>
+            <span>{W ? W.notFit(leftOut) : `${leftOut} ${plural(leftOut, 'δεν χωρά', 'δεν χωρούν')} στο πακέτο.`}</span>
             <Btn variant="ghost" onClick={onUpgrade}>{W ? W.plans : 'Δες τα πακέτα'}</Btn>
           </p>
         )}
@@ -434,7 +434,7 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
   return shell({ right: full ? <Later label={laterLabel} onClick={() => setFocus(false)} /> : undefined }, (
     <div className="e9o-stack">
       {input}
-      {head(W ? W.startTitle : 'Ξεκίνα από ένα έγγραφο', W ? W.startLead : 'Από το Ε9 βρίσκουμε μόνοι μας όλα τα ακίνητά σου.')}
+      {head(W ? W.startTitle : 'Ξεκίνα από ένα έγγραφο', W ? W.startLead : 'Από το Ε9 βρίσκουμε μόνοι μας όλα τα ακίνητα.')}
       <div className="e9o-drop" data-drag={drag ? 'true' : undefined} data-tone={failure ? 'warn' : undefined}
         onDragOver={e => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
         onDrop={e => { e.preventDefault(); setDrag(false); void readFile(e.dataTransfer.files?.[0]); }}>
@@ -446,14 +446,14 @@ export default function E9Onboard({ userId, limit, onManual, onUpgrade, onDone, 
           </span>
         ) : (
           <span className="e9o-drop-t">
-            <strong>{W ? W.dropTitle : 'Ανέβασε το Ε9 σου'}</strong>
+            <strong>{W ? W.dropTitle : 'Ανέβασε το Ε9'}</strong>
             <span>{W ? W.dropSub : 'Το PDF από το myAADE ή φωτογραφία του εντύπου.'}</span>
           </span>
         )}
         <Btn variant="primary" field onClick={pickFile}>
           {failure ? (W ? W.retry : 'Δοκίμασε άλλο αρχείο') : (W ? W.pickFile : 'Διάλεξε αρχείο')}
         </Btn>
-        <span className="e9o-drop-f"><Lock size={14} strokeWidth={2} aria-hidden />{W ? W.onDevice : 'Το PDF διαβάζεται στη συσκευή σου.'}</span>
+        <span className="e9o-drop-f"><Lock size={14} strokeWidth={2} aria-hidden />{W ? W.onDevice : 'Το PDF διαβάζεται στη συσκευή.'}</span>
       </div>
       {/* «ΠΟΥ ΒΡΙΣΚΩ ΤΟ Ε9;» ΑΜΕΣΩΣ ΚΑΤΩ ΑΠΟ ΤΗ ΖΩΝΗ: τρία βήματα με σύνδεσμο στο myAADE. */}
       <div className="e9o-where">

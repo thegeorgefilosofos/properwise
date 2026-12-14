@@ -72,7 +72,7 @@ export default function GuestCheckin() {
     setSending(false);
     // Το σφάλμα δικτύου λέει «ξαναδοκίμασε»· η άρνηση της βάσης λέει «κοίτα τα
     // στοιχεία». Ενα μήνυμα για τα δύο στέλνει τον μισό κόσμο να ψάχνει λάθος.
-    if (error) { setErr(L ? L.noServer : 'Δεν φτάσαμε ως τον διακομιστή. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.'); return; }
+    if (error) { setErr(L ? L.noServer : 'Δεν φτάσαμε ως τον διακομιστή. Έλεγξε τη σύνδεση και δοκίμασε ξανά.'); return; }
     if (!ok) { setErr(E ? E.refused : 'Δεν ήταν δυνατή η υποβολή. Έλεγξε τα στοιχεία και δοκίμασε ξανά.'); return; }
     setSent(true);
   };
@@ -129,7 +129,7 @@ export default function GuestCheckin() {
           <>
             <div style={card}>
               <div style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.01em', marginBottom: 2 }}>{ctx.property.name}</div>
-              <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>{ctx.property.address || (E ? E.welcome : 'Καλωσόρισες! Συμπλήρωσε τα στοιχεία σου για γρήγορη άφιξη.')}</div>
+              <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>{ctx.property.address || (E ? E.welcome : 'Καλωσόρισες! Συμπλήρωσε τα στοιχεία για γρήγορη άφιξη.')}</div>
             </div>
 
             {sent ? (

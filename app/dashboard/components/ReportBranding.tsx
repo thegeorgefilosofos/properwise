@@ -119,7 +119,7 @@ export default function ReportBranding({ userId, plan, onUpgrade }: { userId: st
     return (
       <Card>
         <SecHdr label={AC ? AC.brandingOnReports : 'Επωνυμία στις αναφορές'} />
-        <InfoBanner tone="info">{AC ? AC.availableFromThe : 'Διαθέσιμο από το πακέτο «'}{AC ? AC.planName(minPlan) : PLANS[minPlan].name}{AC ? AC.planWithTheUpgrade : '». Με την αναβάθμιση, κάθε εκτυπώσιμο PDF φέρει το λογότυπο, τα στοιχεία και τα χρώματα της επιχείρησής σου.'}</InfoBanner>
+        <InfoBanner tone="info">{AC ? AC.availableFromThe : 'Διαθέσιμο από το πακέτο «'}{AC ? AC.planName(minPlan) : PLANS[minPlan].name}{AC ? AC.planWithTheUpgrade : '». Με την αναβάθμιση, κάθε εκτυπώσιμο PDF φέρει το λογότυπο, τα στοιχεία και τα χρώματα της επιχείρησης.'}</InfoBanner>
         <div style={{ marginTop: 14 }}><Btn variant="primary" onClick={onUpgrade}>{AC ? AC.seeThePlans : 'Δες τα πακέτα'}</Btn></div>
       </Card>
     );
@@ -156,7 +156,7 @@ export default function ReportBranding({ userId, plan, onUpgrade }: { userId: st
         <SecHdr label={AC ? AC.brandingOnReports : 'Επωνυμία στις αναφορές'}
           sub={AC ? AC.whateverYouSetHere : 'Ό,τι ορίζεις εδώ μπαίνει στην κεφαλίδα κάθε PDF που στέλνεις'} />
 
-        <Toggle on={enabled} onChange={setEnabled} label={AC ? AC.showMyBrandingOn : 'Εμφάνιση της επωνυμίας μου στις αναφορές'} />
+        <Toggle on={enabled} onChange={setEnabled} label={AC ? AC.showMyBrandingOn : 'Εμφάνιση της επωνυμίας στις αναφορές'} />
 
         <div style={line} />
 
@@ -239,7 +239,7 @@ export default function ReportBranding({ userId, plan, onUpgrade }: { userId: st
             της επόμενης και το κουμπί κολλητά πάνω της. Καμία άλλη ενότητα των
             Ρυθμίσεων δεν κάνει κάτι τέτοιο — οι ενέργειες κάθε ενότητας ζουν
             ΜΕΣΑ στην κάρτα της και η κάρτα κρατά τον ρυθμό των αποστάσεων. */}
-        {loadError && <div style={{ marginTop: 16 }}><InfoBanner tone="negative">{loadError}{AC ? AC.refreshThePageUntil2 : ' Ανανέωσε τη σελίδα· ώσπου να διαβαστεί, η αποθήκευση μένει κλειστή ώστε να μη γραφτούν κενά πάνω στα στοιχεία σου.'}</InfoBanner></div>}
+        {loadError && <div style={{ marginTop: 16 }}><InfoBanner tone="negative">{loadError}{AC ? AC.refreshThePageUntil2 : ' Ανανέωσε τη σελίδα· ώσπου να διαβαστεί, η αποθήκευση μένει κλειστή ώστε να μη γραφτούν κενά πάνω στα στοιχεία.'}</InfoBanner></div>}
         {error && <div style={{ marginTop: 16 }}><InfoBanner tone="warning">{error}</InfoBanner></div>}
         <div style={{ marginTop: 20, display: 'flex', justifyContent: 'flex-end' }}>
           <Btn variant="primary" onClick={save} disabled={saving || !!loadError}>{saving ? (AC ? AC.saving3 : 'Αποθήκευση…') : saved ? (AC ? AC.saved2 : 'Αποθηκεύτηκε') : (AC ? AC.saveBranding : 'Αποθήκευση επωνυμίας')}</Btn>

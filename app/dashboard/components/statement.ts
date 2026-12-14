@@ -128,7 +128,7 @@ export function printPropertyStatement(c: StatementCtx): void {
   const subtitle = [c.propType, c.sqm ? `${c.sqm} τ.μ.` : '', leaseType, c.status].filter(Boolean).map(x => rEsc(String(x))).join(' · ');
   const ownerShare = own != null && own < 100
     ? `<div class="note"><span class="muted">Αναλογία ιδιοκτήτη (${rEsc(rPct(own))}):</span> έσοδα <strong class="tnum">${rEsc(rEur(c.annualRent * own / 100))}</strong> · καθαρό αποτέλεσμα <strong class="tnum">${rEsc(rSigned(net * own / 100))}</strong></div>` : '';
-  const disclaimer = `Η παρούσα αναφορά έχει ενημερωτικό χαρακτήρα και δεν αποτελεί επίσημο φορολογικό ή λογιστικό έγγραφο. Ο εκτιμώμενος φόρος υπολογίζεται με την προοδευτική κλίμακα ενοικίων ${c.year} και την τεκμαρτή έκπτωση δαπανών ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)} (μακροχρόνια μίσθωση φυσικού προσώπου)${c.shortTerm ? ', ενώ στη βραχυχρόνια προστίθενται κατά περίπτωση τέλος ανθεκτικότητας κλιματικής κρίσης και τέλος παρεπιδημούντων' : ''}. Πριν από κάθε υποβολή, επιβεβαίωσε τα ποσά με τον λογιστή σου ή την ΑΑΔΕ.`;
+  const disclaimer = `Η παρούσα αναφορά έχει ενημερωτικό χαρακτήρα και δεν αποτελεί επίσημο φορολογικό ή λογιστικό έγγραφο. Ο εκτιμώμενος φόρος υπολογίζεται με την προοδευτική κλίμακα ενοικίων ${c.year} και την τεκμαρτή έκπτωση δαπανών ${fpRate(PRESUMPTIVE_DEDUCTION_RATE * 100)} (μακροχρόνια μίσθωση φυσικού προσώπου)${c.shortTerm ? ', ενώ στη βραχυχρόνια προστίθενται κατά περίπτωση τέλος ανθεκτικότητας κλιματικής κρίσης και τέλος παρεπιδημούντων' : ''}. Πριν από κάθε υποβολή, επιβεβαίωσε τα ποσά με τον λογιστή ή την ΑΑΔΕ.`;
 
   const html = reportHead(`Αναφορά ακινήτου · ${c.propName}`, IDENTITY_CSS)
     + `<body><div class="page">`

@@ -44,10 +44,10 @@ export const WIZARD_EN = {
   // ── Βήμα 1: τύπος και κατάσταση ──
   type: (t: string) => TYPES[t as PropertyType] ?? t,
   typeTitle: 'Property type',
-  allTypes: 'All types',
+  allTypes: 'Other type…',
   fewerTypes: 'Fewer types',
   statusTitle: 'Status',
-  allStatuses: 'All statuses',
+  allStatuses: 'Other status…',
   fewerStatuses: 'Fewer statuses',
   statusMissing: 'Choose a status to continue.',
   ama: 'Property registry number (AMA)',
@@ -141,14 +141,22 @@ export const WIZARD_EN = {
   rentHintAirbnb: 'Your nightly rate times the nights booked in a month, on average.',
   rentHintLease: 'As stated in the lease.',
   objValue: 'Objective value',
-  objWhole: 'Enter the value of the whole property, not just your share.',
+  /** Πού βρίσκεται η αντικειμενική (OBJ_WHERE). */
+  objWhere: 'It’s stated in the title deed.',
+  objWholeNeutral: 'The value of the whole property, not just the share.',
   coOwnersCount: 'Number of co-owners',
   coOwnerName: (i: number, many: boolean) => (many ? `Co-owner ${i} name` : 'Co-owner’s name'),
   fullName: 'Full name',
   value: 'Market value',
   purchasePrice: 'Purchase price',
-  enfiaLabel: 'ENFIA you pay per year',
-  enfiaHint: 'As stated on your assessment notice.',
+  enfiaLabel: 'ENFIA per year',
+  enfiaHint: 'As stated on the ENFIA assessment notice on myAADE.',
+  // «Δεν το ξέρω, υπολογισμός» (lib/onboarding/enfiaGuess.ts).
+  estimate: 'Not sure? Estimate it',
+  enfiaEstimateLabel: 'ENFIA per year, estimate',
+  estimateTag: ', estimate',
+  estimateNote: 'Estimated from the floor area and the value. Replace it with the amount on the assessment notice when it’s at hand.',
+  estimateNeeds: 'The estimate appears once the floor area and the objective value are filled in.',
   ownership: 'Ownership share',
   grossYield: 'Estimated gross yield',
   grossYieldSub: (rent: number, market: boolean, value: number) => `Annual income of ${f.fe(rent)} on a ${market ? 'market' : 'objective'} value of ${f.fe(value)}`,
@@ -186,6 +194,29 @@ export const WIZARD_EN = {
   notSaved: 'The property wasn’t saved',
   peaRemindersFailed: 'The property was saved, but the PEA expiry reminders didn’t go into the calendar',
   settingsFailed: 'The property was saved, but its contacts and notes weren’t',
+
+  // ── «Ποιος το νοικιάζει;» ──
+  tenant: {
+    title: 'Who rents it?',
+    optional: 'Optional',
+    named: (name: string) => `Tenant: ${name}`,
+    intro: 'Optional. Tax number, deposit and the lease itself go in the tenant’s file.',
+    name: 'Tenant’s full name',
+    category: 'Lease type',
+    categories: { residential: 'Residential', commercial: 'Commercial' } as Record<'residential' | 'commercial', string>,
+    start: 'Lease start',
+    end: 'Lease end',
+    later: 'Later',
+    problem: {
+      full_name: 'Enter the tenant’s full name, or tap “Later”.',
+      lease_category: 'Choose the lease type (residential or commercial).',
+      rent_iban: 'Check the IBAN.',
+    } as Record<'full_name' | 'lease_category' | 'rent_iban', string>,
+    endBeforeStart: 'The end date can’t be before the start date.',
+    needsDpa: 'The tenant’s details need the data processing agreement to be accepted. “Later” saves only the property.',
+    notSaved: 'The property was saved, but the tenant wasn’t',
+    noInstalments: (err: string) => `The tenant was saved, but the rent installments weren’t created. ${err}`,
+  },
 };
 
 export type WizardEn = typeof WIZARD_EN;

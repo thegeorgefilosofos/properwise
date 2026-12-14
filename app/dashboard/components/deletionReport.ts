@@ -37,9 +37,9 @@ export const shouldStop = (r: DeleteReport): boolean => r.ok === false || queued
 
 /** Τι απομένει, με λέξεις. */
 export function leftoverText(r: DeleteReport, fn: (n: number) => string): string {
-  const base = 'Ο λογαριασμός και τα δεδομένα σου διαγράφηκαν.'
+  const base = 'Ο λογαριασμός και τα δεδομένα διαγράφηκαν.'
   if (r.ok === false)
-    return `${base} Η διαγραφή των αρχείων σου από τον αποθηκευτικό χώρο δεν επιβεβαιώθηκε. Το περιστατικό καταγράφηκε.`
+    return `${base} Η διαγραφή των αρχείων από τον αποθηκευτικό χώρο δεν επιβεβαιώθηκε. Το περιστατικό καταγράφηκε.`
   const n = r.files_queued
   if (n === null || n === undefined)
     return `${base} Πόσα αρχεία σου απομένουν δεν μετρήθηκε. Το περιστατικό καταγράφηκε.`

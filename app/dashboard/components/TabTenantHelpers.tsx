@@ -130,6 +130,22 @@ export const calcEnd = (start: string, type: LeaseType, days: number): string =>
   return d.toISOString().slice(0, 10);
 };
 
+/**
+ * Ο τύπος μίσθωσης που βγάζει ΑΚΡΙΒΩΣ τη λήξη που έγραψε ο ιδιοκτήτης.
+ *
+ * Ο οδηγός ακινήτου ρωτά μόνο έναρξη και λήξη. Η καρτέλα ξαναϋπολογίζει τη
+ * λήξη από έναρξη και τύπο (`calcEnd`), οπότε με τον προεπιλεγμένο «Ετήσιο»
+ * μια τριετής μίσθωση θα άνοιγε με λήξη ένα χρόνο μετά. Οταν κανένας τύπος δεν
+ * τη βγάζει, «Προσαρμοσμένο» με τις ημέρες ανάμεσα. Χωρίς λήξη, οι προεπιλογές.
+ */
+export function leaseTermOf(start: string, end: string): { lease_type: LeaseType; custom_lease_days: number } {
+  if (!start || !end) return { lease_type: 'annual', custom_lease_days: 365 };
+  const named = (Object.keys(LEASE_MONTHS) as LeaseType[]).find(t => t !== 'custom' && calcEnd(start, t, 0) === end);
+  if (named) return { lease_type: named, custom_lease_days: 365 };
+  const days = Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86400000);
+  return { lease_type: 'custom', custom_lease_days: days };
+}
+
 // ─── Shared styles ────────────────────────────────────────────────────────────
 export const s = {
   card:     { background:'var(--bg-surface)',  border:'1px solid var(--border-subtle)',  borderRadius: T.radius.card, padding:'16px', marginBottom:'16px' } as React.CSSProperties,

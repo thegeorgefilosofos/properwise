@@ -259,8 +259,8 @@ function Milestone({ title, icon, count, target, unit, kind, rewardTitle, reward
             : pr.count === 0
               ? (RF ? RF.inviteWithinTheSame(target) : `Προσκάλεσε ${target} μέσα στον ίδιο μήνα.`)
               : pr.remaining === 1
-                ? (RF ? RF.justOneMoreTo : 'Σου λείπει μόλις ένας ακόμη.')
-                : (RF ? RF.moreToGo(pr.remaining) : `Σου λείπουν ${pr.remaining} ακόμη.`))}
+                ? (RF ? RF.justOneMoreTo : 'Λείπει μόλις ένας ακόμη.')
+                : (RF ? RF.moreToGo(pr.remaining) : `Λείπουν ${pr.remaining} ακόμη.`))}
         </p>
         {children && <div style={{ marginTop: 12 }}>{children}</div>}
         {deadline && !pr.reached && (
@@ -272,8 +272,8 @@ function Milestone({ title, icon, count, target, unit, kind, rewardTitle, reward
         {pr.reached && kind && onClaim && (
           <div style={{ marginTop: 12 }}>
             {st === 'done'
-              ? <span role="status" style={{ ...TT.bodySm, color: 'var(--positive)', fontWeight: 600 }}>{RF ? RF.yourRewardHasBeen : 'Η ανταμοιβή σου καταχωρήθηκε. Πιστώνεται στη συνδρομή σου.'}</span>
-              : <Btn variant="primary" onClick={() => onClaim(kind)} disabled={st === 'saving'}>{st === 'saving' ? (RF ? RF.recording : 'Καταχώρηση…') : (RF ? RF.claimYourReward : 'Πάρε την ανταμοιβή σου')}</Btn>}
+              ? <span role="status" style={{ ...TT.bodySm, color: 'var(--positive)', fontWeight: 600 }}>{RF ? RF.yourRewardHasBeen : 'Η ανταμοιβή καταχωρήθηκε. Πιστώνεται στη συνδρομή.'}</span>
+              : <Btn variant="primary" onClick={() => onClaim(kind)} disabled={st === 'saving'}>{st === 'saving' ? (RF ? RF.recording : 'Καταχώρηση…') : (RF ? RF.claimYourReward : 'Πάρε την ανταμοιβή')}</Btn>}
             {st === 'error' && <div role="alert" style={{ ...TT.caption, color: 'var(--warning)', marginTop: 8 }}>{RF ? RF.theRewardWasnT : 'Η ανταμοιβή δεν καταχωρήθηκε. Δοκίμασε ξανά.'}</div>}
           </div>
         )}
@@ -485,7 +485,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
     : [
         { n: '1', t: (RF ? RF.youSendTheLink : 'Στέλνεις τον σύνδεσμο'), d: (RF ? RF.toAPropertyOwner : 'Σε έναν ιδιοκτήτη ακινήτου.'), d2: 'M22 2 11 13|M22 2 15 22l-4-9-9-4z' },
         { n: '2', t: (RF ? RF.theNewOwnerGets : 'Ο νέος ιδιοκτήτης ξεκινά'), d: (RF ? RF.onePropertyOneScanned : 'Ένα ακίνητο, ένα σαρωμένο έγγραφο.'), d2: 'M22 11.08V12a10 10 0 1 1-5.93-9.14|M22 4 12 14.01l-3-3' },
-        { n: '3', el: 1, t: (RF ? RF.youGetYourReward : 'Παίρνεις την ανταμοιβή σου'), d: RW ? fillWords(RW.stepIndividualText, { months: moAccEn(REFERRER_SLOT_MONTHS) }) : `Ένα επιπλέον ακίνητο για ${moAcc(REFERRER_SLOT_MONTHS)}.`, d2: 'M20 12v9H4v-9|M2 7h20v5H2z|M12 22V7|M12 7S9 2 6.5 4.5 12 7 12 7z|M12 7s3-5 5.5-2.5S12 7 12 7z' },
+        { n: '3', el: 1, t: (RF ? RF.youGetYourReward : 'Παίρνεις την ανταμοιβή'), d: RW ? fillWords(RW.stepIndividualText, { months: moAccEn(REFERRER_SLOT_MONTHS) }) : `Ένα επιπλέον ακίνητο για ${moAcc(REFERRER_SLOT_MONTHS)}.`, d2: 'M20 12v9H4v-9|M2 7h20v5H2z|M12 22V7|M12 7S9 2 6.5 4.5 12 7 12 7z|M12 7s3-5 5.5-2.5S12 7 12 7z' },
       ];
 
   const partner = stats?.partner ?? false;
@@ -525,7 +525,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
       <Modal open={qrOpen} onClose={() => setQrOpen(false)} size="sm"
         ariaLabel={RF ? RF.invitationQrCode : 'Κωδικός QR πρόσκλησης'}
         title={RF ? RF.scanToInvite : 'Σάρωσε για να προσκαλέσεις'}
-        subtitle={RF ? RF.showTheCodeSo : 'Δείξε τον κωδικό ώστε να ανοίξει τον σύνδεσμό σου από το κινητό.'}
+        subtitle={RF ? RF.showTheCodeSo : 'Ο κωδικός QR ανοίγει τον σύνδεσμο στο κινητό.'}
         footer={<Btn variant="primary" size="lg" onClick={() => setQrOpen(false)}>{RF ? RF.done : 'Έτοιμο'}</Btn>}>
         <div style={{ textAlign: 'center' }}>
           <div style={{ background: 'var(--qr-paper)', padding: 14, borderRadius: T.radius.inner, display: 'inline-block', boxShadow: 'var(--well-inset)' }}>
@@ -550,7 +550,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
             εκατόν ένα γράφεται «PROPERWISE». */}
         <PageTitle
           over={isPro ? (RF ? RF.properwisePartnerProgram : 'PROPERWISE · Πρόγραμμα συνεργατών') : `PROPERWISE · ${SH ? SH.nav.referral : navLabel('referral')}`}
-          title={isPro ? (RF ? RF.inviteYourClientsGet : 'Προσκάλεσε τους πελάτες σου. Πάρε τον ίδιο φάκελο από όλους.') : (RF ? RF.knowAnotherOwner : 'Ξέρεις κι άλλον ιδιοκτήτη;')}
+          title={isPro ? (RF ? RF.inviteYourClientsGet : 'Πρόσκληση πελατών: ο ίδιος φάκελος από όλους.') : (RF ? RF.knowAnotherOwner : 'Ξέρεις κι άλλον ιδιοκτήτη;')}
           lede={RW ? fillWords(isPro ? RW.ledePro : RW.ledeIndividual, { plan: nm('agency'), activates: activatesEn, months: moAccEn(REFERRER_SLOT_MONTHS) }) : RF ? (isPro ? RF.ledePro : RF.ledeIndividual) : isPro
             ? `Κάθε ιδιοκτήτης που προσκαλείς φτάνει σε εσένα με τον ίδιο φάκελο, στην ίδια δομή, με ονόματα αρχείων που δεν αλλάζουν από χρόνο σε χρόνο. Εσύ σταματάς να κυνηγάς έγγραφα τον Ιούνιο και κερδίζεις μήνες ${planQ('agency')} χωρίς χρέωση.`
             : `Δείξε του πώς να βάλει το ακίνητό του σε τάξη. Για κάθε φίλο που ${ACTIVATES}, κερδίζεις μία θέση ακινήτου για ${moAcc(REFERRER_SLOT_MONTHS)}.`} />
@@ -581,7 +581,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
             κουμπί μόνο του σε δεύτερη σειρά. Ο κωδικός είναι ΤΑΥΤΟΤΗΤΑ, όχι
             ενέργεια: πάει στην επικεφαλίδα, δίπλα στον σύνδεσμο που τον περιέχει. */}
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-          <SectionLabel>{RF ? RF.yourPersonalLink : 'Ο προσωπικός σου σύνδεσμος'}</SectionLabel>
+          <SectionLabel>{RF ? RF.yourPersonalLink : 'Ο προσωπικός σύνδεσμος'}</SectionLabel>
           <span style={{ ...TT.caption }}>{RF ? RF.code : 'Κωδικός '}<strong style={{ color: 'var(--text-secondary)', fontFamily: T.font.num, letterSpacing: '0.04em' }}>{code}</strong></span>
         </div>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -632,7 +632,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
           </Btn>
           <ActionMenu iconOnly label={RF ? RF.more : 'Περισσότερα'} items={[
             { key: 'email', label: (RF ? RF.email : 'Ηλεκτρονικό ταχυδρομείο'), description: (RF ? RF.opensANewEmail : 'Ανοίγει νέο μήνυμα με το κείμενο της πρόσκλησης.'), onClick: () => { window.location.href = emailHref; } },
-            { key: 'qr', label: (RF ? RF.qrCode : 'Κωδικός QR'), description: (RF ? RF.forSomeoneNextTo : 'Για να τον σαρώσει κάποιος δίπλα σου.'), onClick: () => setQrOpen(true) },
+            { key: 'qr', label: (RF ? RF.qrCode : 'Κωδικός QR'), description: (RF ? RF.forSomeoneNextTo : 'Σάρωση από κοντά.'), onClick: () => setQrOpen(true) },
           ]} />
         </div>
       </div>
@@ -691,7 +691,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
               ανθρώπους που δεν απαντούν· η αξία είναι «ο ίδιος φάκελος, με την ίδια
               ονοματοδοσία, από όλους». Ο σύνδεσμος μόνο-ανάγνωσης υπάρχει ήδη στις
               Ρυθμίσεις — εδώ λέγεται γιατί αξίζει να τον μοιράσει. */}
-          <SectionLabel>{RF ? RF.whySendTheLink : 'Γιατί να στείλεις τον σύνδεσμο στους πελάτες σου'}</SectionLabel>
+          <SectionLabel>{RF ? RF.whySendTheLink : 'Τι κερδίζουν οι πελάτες με τον σύνδεσμο'}</SectionLabel>
           <div style={{ ...card, padding: PAD, marginBottom: T.sp.xl }}>
             <ul style={{ ...TT.bodySm, lineHeight: 1.7, margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 8 }}>
               {/* ═══ ΤΕΣΣΕΡΑ ΟΦΕΛΗ, ΟΧΙ ΤΕΣΣΕΡΙΣ ΠΑΡΑΓΡΑΦΟΙ ═══════════════════════
@@ -707,7 +707,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
                 (RF ? RF.theSameFileFrom : 'Ο ίδιος φάκελος από κάθε πελάτη: ίδια δομή, ίδια ονόματα, κάθε χρόνο.'),
                 (RF ? RF.aWhatSMissing : 'Ένα φύλλο «Τι λείπει» που το γράφει, ώστε να μην το ψάχνεις εσύ.'),
                 (RF ? RF.theTrapsCaughtBefore : 'Οι παγίδες πιασμένες πριν γίνουν λάθη: ΑΜΑ, ακαθάριστα αντί καθαρών, τέλος ανθεκτικότητας.'),
-                (RF ? RF.yourOwnLinkPer : 'Δικός σου σύνδεσμος ανά πελάτη, μόνο για ανάγνωση. Χωρίς πελατολόγιο ή στοιχεία τρίτων.'),
+                (RF ? RF.yourOwnLinkPer : 'Ξεχωριστός σύνδεσμος ανά πελάτη, μόνο για ανάγνωση. Χωρίς πελατολόγιο ή στοιχεία τρίτων.'),
               ].map((t, i) => (
                 <li key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                   <span style={{ color: 'var(--accent)', flexShrink: 0, marginTop: 4 }}><Ic d="M20 6 9 17l-5-5" s={14} /></span>{t}
@@ -782,7 +782,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
                 <div style={{ marginTop: 12, display: 'flex', gap: 8, alignItems: 'flex-start', padding: '10px 12px', borderRadius: T.radius.inner, background: 'color-mix(in srgb, var(--warning) 9%, transparent)', border: '1px solid color-mix(in srgb, var(--warning) 26%, transparent)' }}>
                   <span className="po-lead-ico" style={{ color: 'var(--warning)' }}><Ic d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z|M12 9v4|M12 17h.01" s={15} /></span>
                   <span lang={RF && !RW ? 'el' : undefined} style={{ ...TT.bodySm, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                    {RW ? `${d === 1 ? RW.closesTomorrow : fillWords(RW.closesIn, { n: d })} ${r === 1 ? RW.shortOne : fillWords(RW.shortMany, { n: r })} ${partner ? RW.toSecure : RW.toKeep}` : <>{d === 1 ? 'Ο μήνας κλείνει αύριο.' : `Ο μήνας κλείνει σε ${d} ημέρες.`} {r === 1 ? 'Σου λείπει ένας συνδρομητής' : `Σου λείπουν ${r} συνδρομητές`} {partner ? 'για να εξασφαλίσεις τον μήνα χωρίς χρέωση.' : 'για να διατηρήσεις τους συνεχόμενους μήνες σου.'}</>}
+                    {RW ? `${d === 1 ? RW.closesTomorrow : fillWords(RW.closesIn, { n: d })} ${r === 1 ? RW.shortOne : fillWords(RW.shortMany, { n: r })} ${partner ? RW.toSecure : RW.toKeep}` : <>{d === 1 ? 'Ο μήνας κλείνει αύριο.' : `Ο μήνας κλείνει σε ${d} ημέρες.`} {r === 1 ? 'Λείπει ένας συνδρομητής' : `Λείπουν ${r} συνδρομητές`} {partner ? 'για να εξασφαλίσεις τον μήνα χωρίς χρέωση.' : 'για να μη χαθούν οι συνεχόμενοι μήνες.'}</>}
                   </span>
                 </div>
               );
@@ -811,13 +811,13 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
                   θα βρει ο χρήστης στη «Συνδρομή». */}
               <div lang={RF && !RW ? 'el' : undefined} style={{ ...TT.displaySm, marginBottom: 6 }}>{RW ? (youBase.isSlot ? RW.youSlot : fillWords(RW.youMonths, { months: moNomEn(youBase.months), plan: nm(youBase.tier) })) : youBase.isSlot ? '+1 ακίνητο' : `+${moNom(youBase.months)} ${planQ(youBase.tier)}`}</div>
               <div lang={RF && !RW ? 'el' : undefined} style={{ ...TT.bodySm, lineHeight: 1.55 }}>{RW ? (youBase.isSlot ? fillWords(RW.youSlotText, { months: moAccEn(youBase.months), activates: activatesEn }) : fillWords(RW.youMonthsText, { activates: activatesEn })) : youBase.isSlot
-                ? `για ${moAcc(youBase.months)}, στο πακέτο σου, για κάθε φίλο που ${ACTIVATES}.`
-                : `στη συνδρομή σου, για κάθε φίλο που ${ACTIVATES}.`}</div>
+                ? `για ${moAcc(youBase.months)}, στο πακέτο, για κάθε φίλο που ${ACTIVATES}.`
+                : `στη συνδρομή, για κάθε φίλο που ${ACTIVATES}.`}</div>
             </div>
             <div className="ref-lift" style={{ ...card, padding: PAD }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
                 <Ic d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2|M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" s={16} c="var(--text-secondary)" />
-                <span style={{ ...TT.label }}>{RF ? RF.yourFriendStartsWith : 'Ο φίλος σου ξεκινά με'}</span>
+                <span style={{ ...TT.label }}>{RF ? RF.yourFriendStartsWith : 'Με την πρόσκληση, ο νέος λογαριασμός ξεκινά με'}</span>
               </div>
               <div lang={RF && !RW ? 'el' : undefined} style={{ ...TT.displaySm, marginBottom: 6 }}>{RW ? fillWords(RW.friendTrial, { n: TRIAL_DAYS }) : <>{TRIAL_DAYS} ημέρες δοκιμή</>}</div>
               {/* ΜΕ ΤΙΣ ΔΥΝΑΤΟΤΗΤΕΣ ΤΟΥ TRIAL_PLAN, ΟΠΩΣ ΚΑΘΕ ΝΕΟΣ ΛΟΓΑΡΙΑΣΜΟΣ. Εγραφε
@@ -874,7 +874,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
       {list.length > 0 && (
         <div style={{ marginBottom: T.sp.xl }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
-            <SectionLabel style={{ margin: 0 }}>{RF ? RF.yourInvitations : 'Οι προσκλήσεις σου'}</SectionLabel>
+            <SectionLabel style={{ margin: 0 }}>{RF ? RF.yourInvitations : 'Οι προσκλήσεις'}</SectionLabel>
             <div style={{ ...TT.caption }}>{list.filter(r => r.activated_at).length}{RF ? RF.of : ' από '}{list.length}{RF ? RF.activated2 : ' ενεργοποιήθηκαν'}</div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -908,15 +908,15 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
           καμία ή αν η λίστα δεν φόρτωσε. Το `stats &&` κρατά τον έλεγχο μετά τη φόρτωση. */}
       {stats && list.length === 0 && (
         <div style={{ marginBottom: T.sp.xl }}>
-          <SectionLabel>{RF ? RF.yourInvitations : 'Οι προσκλήσεις σου'}</SectionLabel>
-          <EmptyState icon={<UserPlus size={20} />} title={RF ? RF.noInvitationsYet : 'Καμία πρόσκληση ακόμη'} hint={RF ? RF.shareYourLinkEvery : 'Μοιράσου τον σύνδεσμό σου. Κάθε φίλος που ενεργοποιείται εμφανίζεται εδώ.'} />
+          <SectionLabel>{RF ? RF.yourInvitations : 'Οι προσκλήσεις'}</SectionLabel>
+          <EmptyState icon={<UserPlus size={20} />} title={RF ? RF.noInvitationsYet : 'Καμία πρόσκληση ακόμη'} hint={RF ? RF.shareYourLinkEvery : 'Μοιράσου τον σύνδεσμο. Κάθε φίλος που ενεργοποιείται εμφανίζεται εδώ.'} />
         </div>
       )}
 
       {/* ── Τα δώρα σου (ιστορικό ανταμοιβών) ── */}
       {rewards.length > 0 && (
         <div style={{ marginBottom: T.sp.xl }}>
-          <SectionLabel>{RF ? RF.yourRewards : 'Τα δώρα σου'}</SectionLabel>
+          <SectionLabel>{RF ? RF.yourRewards : 'Τα δώρα'}</SectionLabel>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {rewards.map((r, i) => {
               const granted = r.status === 'granted';
@@ -946,7 +946,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
           του: ο χρήστης δεν ρώτησε γιατί, ρώτησε πότε. Το τρίτο και το τέταρτο
           λένε το ίδιο πράγμα από δύο πλευρές. Μένουν οι δύο απαντήσεις: πότε
           κλειδώνει και σε τι πληρώνεται. */}
-      <p style={{ ...TT.caption, lineHeight: 1.6 }}>{RF ? RF.theRewardLocksIn : 'Η ανταμοιβή κλειδώνει μόλις ο '}{isPro ? (RF ? RF.client : 'πελάτης') : (RF ? RF.friend : 'φίλος')}{RF ? RF.adds : ' σου προσθέσει '}{RF ? RF.actProps : ACT_PROPS}{RF ? RF.andScans : ' και σαρώσει '}{RF ? RF.actDocs : ACT_DOCS}.
+      <p style={{ ...TT.caption, lineHeight: 1.6 }}>{RF ? RF.theRewardLocksIn : 'Η ανταμοιβή κλειδώνει μόλις ο '}{isPro ? (RF ? RF.client : 'πελάτης') : (RF ? RF.friend : 'φίλος')}{RF ? RF.adds : ' προσθέσει '}{RF ? RF.actProps : ACT_PROPS}{RF ? RF.andScans : ' και σαρώσει '}{RF ? RF.actDocs : ACT_DOCS}.
         {' '}{RW ? RW.neverCash : RF ? <span lang="el">{NEVER_CASH}</span> : NEVER_CASH}
         {/* Οι στόχοι του μήνα και η ιδιότητα συνεργάτη έχουν όρια και ανταμοιβές
             που δεσμεύουν: γράφονται στους Όρους και η οθόνη δείχνει πού. */}
@@ -954,7 +954,7 @@ export default function TabReferral({ userId, plan = 'free', profileType }: {
       </p>
 
       {(list.length > 0 || rewards.length > 0) && (
-        <div style={{ marginTop: 14 }}><ExportButton onClick={exportMyData} label={RF ? RF.exportMyData : 'Εξαγωγή των δεδομένων μου'} /></div>
+        <div style={{ marginTop: 14 }}><ExportButton onClick={exportMyData} label={RF ? RF.exportMyData : 'Εξαγωγή των δεδομένων'} /></div>
       )}
     </div>
   );

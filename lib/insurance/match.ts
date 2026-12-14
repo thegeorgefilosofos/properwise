@@ -155,7 +155,7 @@ export function assessNeeds(p: PropertyRisk): NeedAssessment[] {
       reason: `Σε σοβαρή ζημιά χάνεις ${fe(p.monthlyRent ?? 0)} ενοίκιο τον μήνα μέχρι την αποκατάσταση.`,
     });
   } else if (!rented) {
-    out.push({ need: 'relocation', weight: 'important', reason: 'Καλύπτει τη στέγασή σου όσο το σπίτι είναι μη κατοικήσιμο.' });
+    out.push({ need: 'relocation', weight: 'important', reason: 'Καλύπτει τη στέγαση όσο το σπίτι είναι μη κατοικήσιμο.' });
   } else {
     out.push({ need: 'relocation', weight: 'nice', reason: 'Καλύπτει το κενό μέχρι να αποκατασταθεί η ζημιά.' });
   }
@@ -272,13 +272,13 @@ export function explain(m: Match, all: Match[], needs: NeedAssessment[]): string
 
   if (!m.suitable) {
     const list = m.missingRequired.map(n => NEED_LABEL[n].toLowerCase()).join(' και ');
-    return `Δεν καλύπτει ${list}, που το ακίνητό σου το χρειάζεται.`;
+    return `Δεν καλύπτει ${list}, που το ακίνητο το χρειάζεται.`;
   }
 
   const coveredRequired = required.filter(n => m.covered.includes(n)).map(n => NEED_LABEL[n].toLowerCase());
   const base = coveredRequired.length
     ? `Καλύπτει ${coveredRequired.join(', ')}.`
-    : 'Καλύπτει όσα χρειάζεται το ακίνητό σου.';
+    : 'Καλύπτει όσα χρειάζεται το ακίνητο.';
 
   if (cheaperUnsuitable.length) {
     return `${base} Υπάρχουν ${cheaperUnsuitable.length} φθηνότερα προγράμματα, αλλά κανένα τους δεν τα καλύπτει όλα.`;

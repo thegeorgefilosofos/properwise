@@ -66,7 +66,7 @@ export function consentState(c: Pick<BankConnection, 'status' | 'consentExpiresA
   // Ο πάροχος ενημερώνει την κατάστασή του με καθυστέρηση· η ημερομηνία λήξης
   // είναι το πιο πρόσφατο που ξέρουμε και υπερισχύει.
   if (daysLeft !== null && daysLeft < 0) {
-    return { usable: false, daysLeft, needsRenewal: true, message: 'Η άδεια ανάγνωσης έληξε. Χρειάζεται ανανέωση στην τράπεζά σου.' };
+    return { usable: false, daysLeft, needsRenewal: true, message: 'Η άδεια ανάγνωσης έληξε. Χρειάζεται ανανέωση στην τράπεζα.' };
   }
   if (daysLeft !== null && daysLeft <= RENEWAL_NOTICE_DAYS) {
     return {

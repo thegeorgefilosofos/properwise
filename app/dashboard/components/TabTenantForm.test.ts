@@ -5,7 +5,8 @@
 // δεν μπορούσε να μπει δίπλα σε κανένα: έβγαινε στο τέλος της φόρμας, εκτός
 // οθόνης. Τρέξε: npx tsx app/dashboard/components/TabTenantForm.test.ts
 // ═══════════════════════════════════════════════════════════════════════════
-import { tenantDefaults, tenantFormProblem, tenantFieldId, blank } from './TabTenantTypes'
+import { tenantDefaults, tenantFormProblem, tenantFieldId, blank, tenantRow } from './TabTenantTypes'
+import { calcEnd, leaseTermOf } from './TabTenantHelpers'
 
 let passed = 0, failed = 0
 const fails: string[] = []
@@ -39,6 +40,33 @@ ok('κάθε πεδίο έχει δικό του id', tenantFieldId('full_name')
 ok('IBAN με λάθος ψηφίο → πεδίο IBAN', tenantFormProblem({ full_name: 'Μαρία', lease_category: 'residential', rent_iban: 'GR1601101250000000012300696' })?.field === 'rent_iban')
 ok('έγκυρος IBAN με κενά → κανένα πρόβλημα', tenantFormProblem({ full_name: 'Μαρία', lease_category: 'residential', rent_iban: 'GR16 0110 1250 0000 0001 2300 695' }) === null)
 ok('κενός IBAN → κανένα πρόβλημα (προαιρετικός)', tenantFormProblem({ full_name: 'Μαρία', lease_category: 'residential', rent_iban: '  ' }) === null)
+
+// ── ΜΙΑ ΓΡΑΜΜΗ ΓΙΑ ΤΗΝ ΚΑΡΤΕΛΑ ΚΑΙ ΤΟΝ ΟΔΗΓΟ ΑΚΙΝΗΤΟΥ ──────────────────────────
+// Ο οδηγός γράφει τον ενοικιαστή του νέου ακινήτου από την ίδια συνάρτηση με
+// την καρτέλα «Ενοικιαστές»: ίδια κενά σε null, ίδια ημέρα πληρωμής 1–28.
+{
+  const f = { ...blank(), full_name: '  Μαρία Παπά  ', lease_category: 'residential' as const, monthly_rent: '650', rent_due_day: '31', lease_start: '2026-03-01' }
+  const r = tenantRow(f, { propertyId: 'p1', userId: 'u1' }, null)
+  ok('ονοματεπώνυμο χωρίς κενά στις άκρες', r.full_name === 'Μαρία Παπά')
+  ok('ακίνητο και χρήστης', r.property_id === 'p1' && r.user_id === 'u1')
+  ok('μίσθωμα ως αριθμός', r.monthly_rent === 650)
+  ok('ημέρα πληρωμής ως το 28', r.rent_due_day === 28)
+  ok('κενή λήξη → null', r.lease_end === null && r.lease_start === '2026-03-01')
+  ok('κενά πεδία → null', r.email === null && r.afm === null && r.rent_iban === null)
+  ok('η παλιά στήλη καθαρισμού σβήνει', r.cleaning === null && Array.isArray(r.streaming))
+}
+// Η ΛΗΞΗ ΠΟΥ ΓΡΑΦΕΙ Ο ΙΔΙΟΚΤΗΤΗΣ ΜΕΝΕΙ ΟΠΩΣ ΤΗ ΓΡΑΦΕΙ. Η καρτέλα ξαναϋπολογίζει
+// τη λήξη από έναρξη και τύπο, οπότε ο τύπος πρέπει να τη βγάζει ακριβώς.
+{
+  const start = '2026-03-01'
+  const three = calcEnd(start, '36months', 0)
+  ok('τριετία → «36 μήνες»', leaseTermOf(start, three).lease_type === '36months')
+  const odd = leaseTermOf(start, '2027-08-15')
+  ok('άλλη λήξη → προσαρμοσμένη', odd.lease_type === 'custom')
+  ok('η προσαρμοσμένη ξαναβγάζει την ίδια λήξη', calcEnd(start, 'custom', odd.custom_lease_days) === '2027-08-15')
+  const none = leaseTermOf(start, '')
+  ok('χωρίς λήξη → οι προεπιλογές της κενής φόρμας', none.lease_type === blank().lease_type && none.custom_lease_days === blank().custom_lease_days)
+}
 
 console.log(`TabTenantForm.test.ts: ${passed} passed, ${failed} failed`)
 if (failed) { console.log('FAILED:\n' + fails.map(f => '  ✗ ' + f).join('\n')); process.exit(1) }

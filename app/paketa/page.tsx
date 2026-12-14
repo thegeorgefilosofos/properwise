@@ -36,7 +36,7 @@ import { ANNUAL_PILL, BASE_ONLY_CHARGE } from '@/lib/legal/billingWords';
 import { ASSISTANT_TO } from '@/lib/assistant/identity';
 import { PaymentsBadge } from './PaymentsBadge';
 import Link from 'next/link';
-import { SYGKRISI_PATH, SYGKRISI_LABEL } from '../siteCatalogCore';
+import { SYGKRISI_PATH, SYGKRISI_LABEL } from '../sygkrisi-excel-myaade/path';
 
 const TITLE = 'Τι περιλαμβάνει κάθε πακέτο · PROPERWISE';
 // Το «Χωρίς εγγραφή» ταίριαζε σε υπολογιστή, όχι σε σελίδα τιμών.

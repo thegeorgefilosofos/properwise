@@ -87,7 +87,7 @@ const has = (n: number | null | undefined): n is number => typeof n === 'number'
  *  χρόνια δαπάνες που ανοίγει τη συνομιλία δεν πρέπει να διαβάσει «μόλις
  *  καταχωρήσεις τα πρώτα στοιχεία…» επειδή δεν γύρισε ακόμη το ερώτημα. */
 const LOADING_OPENERS = [
-  'Τι εκκρεμεί στο ακίνητό μου αυτή τη στιγμή;',
+  'Τι εκκρεμεί στο ακίνητο αυτή τη στιγμή;',
   'Πόσο μου μένει καθαρά από το ενοίκιο;',
   'Πόσο φόρο θα πληρώσω φέτος;',
 ];
@@ -142,7 +142,7 @@ export function suggestedOpeners(ctx: OpenerContext | null = {}): string[] {
 
   // ΤΙ ΛΕΙΠΕΙ ΑΠΟ ΤΟ ΑΚΙΝΗΤΟ, ΠΡΙΝ ΑΠΟ ΤΑ ΧΡΗΜΑΤΑ (feedback χρήστη #1). Χωρίς
   // αξία δεν βγαίνει απόδοση ούτε σύγκριση, οπότε αυτή είναι η χρήσιμη ερώτηση.
-  const missing = 'Τι στοιχεία λείπουν από το ακίνητό μου;';
+  const missing = 'Τι στοιχεία λείπουν από το ακίνητο;';
   if (!has(ctx.propertyValue)) out.push(missing);
 
   // 2. ΧΡΗΜΑ — το νούμερο που τον απασχολεί πραγματικά.
@@ -163,7 +163,7 @@ export function suggestedOpeners(ctx: OpenerContext | null = {}): string[] {
     out.push(`Τι απόδοση βγάζει${forProp ? forProp.replace(' στο ', ' το ') : ' το ακίνητό μου'} με τα σημερινά νούμερα;`);
   }
   if (ctx.hasLoan) {
-    out.push('Συμφέρει να ρίξω κεφάλαιο στο δάνειό μου ή να το κρατήσω;');
+    out.push('Συμφέρει να ρίξω κεφάλαιο στο δάνειο ή να το κρατήσω;');
   }
   if (ctx.isShortTerm) {
     // Ερώτηση που απαντιέται από τις καταχωρημένες διαμονές, όχι πρόταση τιμής:
@@ -172,7 +172,7 @@ export function suggestedOpeners(ctx: OpenerContext | null = {}): string[] {
   }
   // ΣΥΓΚΡΙΣΗ ΜΟΝΟ ΟΤΑΝ ΥΠΑΡΧΕΙ ΤΙ ΝΑ ΣΥΓΚΡΙΘΕΙ (feedback χρήστη #1).
   if ((ctx.propertyCount ?? 0) > 1 && ctx.comparable !== false) {
-    out.push('Ποιο από τα ακίνητά μου αποδίδει καλύτερα;');
+    out.push('Ποιο από τα ακίνητα αποδίδει καλύτερα;');
   }
 
   // 4. ΧΩΡΙΣ ΔΕΔΟΜΕΝΑ — δεν επινοούμε νούμερα· δείχνουμε τι λείπει.
@@ -180,7 +180,7 @@ export function suggestedOpeners(ctx: OpenerContext | null = {}): string[] {
   // χρήστης να δει διαδρομή αντί για άδεια οθόνη.
   if (out.length < MAX) {
     const fallbacks: string[] = [];
-    if (!has(ctx.monthlyRent)) fallbacks.push('Τι χρειάζεσαι για να υπολογίσεις τον φόρο μου;');
+    if (!has(ctx.monthlyRent)) fallbacks.push('Τι χρειάζεσαι για να υπολογίσεις τον φόρο;');
     if (!has(ctx.expensesYtd)) fallbacks.push('Πώς καταχωρώ μια δαπάνη με μια φωτογραφία;');
     fallbacks.push('Τι μπορείς να κάνεις με τα δικά μου δεδομένα;');
     for (const f of fallbacks) { if (out.length >= MAX) break; out.push(f); }

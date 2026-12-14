@@ -30,7 +30,7 @@ import { useAppEn } from '@/lib/i18n/appEn';
 
 const card: React.CSSProperties = { background: 'var(--surface-raised)', borderRadius: T.radius.card, padding: T.sp.lg, boxShadow: 'var(--elev-1)' };
 /** Τι έχει μέσα το πακέτο: η ίδια φράση στην κάρτα και στο ⓘ της Λογιστικής. */
-export const PACK_CONTENTS = 'Ένα πακέτο ανά ΑΦΜ: σύνοψη σε μία σελίδα, το Ε2, η σύγκριση με το προσυμπληρωμένο της ΑΑΔΕ, τα ποσά και τα παραστατικά ανά ακίνητο, η βραχυχρόνια, τι λείπει και το αρχείο της χρονιάς στη μορφή του λογιστή σου.';
+export const PACK_CONTENTS = 'Ένα πακέτο ανά ΑΦΜ: σύνοψη σε μία σελίδα, το Ε2, η σύγκριση με το προσυμπληρωμένο της ΑΑΔΕ, τα ποσά και τα παραστατικά ανά ακίνητο, η βραχυχρόνια, τι λείπει και το αρχείο της χρονιάς στη μορφή του λογιστή.';
 const eyebrow: React.CSSProperties = { fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-tertiary)', fontFamily: T.font.sans, margin: 0 };
 
 export default function MeetingPackCard({ userId, year, ownerName, dossier, onEditProperty, bare = false, onOwners, quiet = false }: {
@@ -99,7 +99,7 @@ export default function MeetingPackCard({ userId, year, ownerName, dossier, onEd
         missingCount: pack.status.missingCount, missingTop: pack.status.missingTop,
         filePath: `${userId}/accountant-pack/${year}/${afm}.zip`, sizeBytes: pack.zip.length, sharedAt: res.sharedAt,
       }]);
-      notify(E ? E.sentOk : 'Το πακέτο στάλθηκε. Ο λογιστής σου το βρίσκει στη λίστα του.');
+      notify(E ? E.sentOk : 'Το πακέτο στάλθηκε. Ο λογιστής το βρίσκει στη λίστα του.');
     } catch (e) {
       console.error('[MeetingPackCard] αποστολή:', e);
       notifyError(E ? E.shareFailed : 'Το πακέτο δεν στάλθηκε. Δοκίμασε ξανά.');

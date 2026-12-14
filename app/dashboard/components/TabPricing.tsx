@@ -497,12 +497,12 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
     // Όσο φορτώνει ή αν απέτυχε η ανάγνωση των άλλων ακινήτων: ο φόρος μόνο
     // αυτού, με ετικέτα που το λέει.
     if (rentTax == null) {
-      return { amount: taxSummary.incomeTax, onGross: true, note: undefined as string | undefined, label: (R ? R.incomeTaxIfIt(nowYear) : `Φόρος εισοδήματος ${nowYear} (αν ήταν το μόνο σου ακίνητο)`) };
+      return { amount: taxSummary.incomeTax, onGross: true, note: undefined as string | undefined, label: (R ? R.incomeTaxIfIt(nowYear) : `Φόρος εισοδήματος ${nowYear} (αν ήταν το μόνο ακίνητο)`) };
     }
     return {
       amount: rentTax.tax, label: (R ? R.incomeTax2(nowYear) : `Φόρος εισοδήματος ${nowYear}`), onGross: true,
       note: rentTax.consolidated.count > 1
-        ? (R ? R.thisPropertySShare : 'Το μερίδιο αυτού του ακινήτου στον φόρο όλων των ενοικίων σου, όπως στο Ε1, στην Επισκόπηση και στην Απόδοση.')
+        ? (R ? R.thisPropertySShare : 'Το μερίδιο αυτού του ακινήτου στον φόρο όλων των ενοικίων, όπως στο Ε1, στην Επισκόπηση και στην Απόδοση.')
         : undefined,
     };
   }, [taxSummary, opex, profileType, legalForm, rentTax, nowYear, R]);
@@ -821,7 +821,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
                         <Btn variant="secondary" onClick={() => { mark(setBase)(compBase); const g = suggestGuardrails(compBase); mark(setMin)(g.min); mark(setMax)(g.max); }}>{R ? R.useThisBase : 'Χρησιμοποίησε αυτή τη βάση'}</Btn>
                       </div>
                     ) : (
-                      <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>{R ? R.addCompetitorPricesFor : 'Πρόσθεσε 1 έως 4 τιμές ανταγωνιστών (π.χ. από Airbnb/Booking για παρόμοια ακίνητα) για να δεις προτεινόμενη βάση. Αποθηκεύεται τοπικά στη συσκευή σου.'}</div>
+                      <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontFamily: T.font.sans }}>{R ? R.addCompetitorPricesFor : 'Πρόσθεσε 1 έως 4 τιμές ανταγωνιστών (π.χ. από Airbnb/Booking για παρόμοια ακίνητα) για να δεις προτεινόμενη βάση. Αποθηκεύεται τοπικά στη συσκευή.'}</div>
                     )}
                   </div>
                 )}
@@ -849,7 +849,7 @@ export default function TabPricing({ propertyId, userId, propertyName, propertyS
           /* Οι «Επισκέπτες» προτείνονται μόνο σε όποιον τους φτάνει. Στον
              ιδιώτη ήταν λουκέτο που δεν ανοίγει με κανένα πακέτο του. */
           hint={guestsReachable
-            ? (R ? R.fillInBasePrice(SH ? SH.nav.clients : navLabel('clients')) : `Συμπλήρωσε τη «Βασική τιμή ανά νύχτα» πιο πάνω. Εναλλακτικά καταχώρησε διαμονές στους ${navLabel('clients')}, χειροκίνητα ή με τη «Σύνδεση ημερολογίου» και η τιμή θα υπολογιστεί από το ιστορικό σου.`)
+            ? (R ? R.fillInBasePrice(SH ? SH.nav.clients : navLabel('clients')) : `Συμπλήρωσε τη «Βασική τιμή ανά νύχτα» πιο πάνω. Εναλλακτικά καταχώρησε διαμονές στους ${navLabel('clients')}, χειροκίνητα ή με τη «Σύνδεση ημερολογίου» και η τιμή θα υπολογιστεί από το ιστορικό.`)
             : (R ? R.fillInBasePrice2 : 'Συμπλήρωσε τη «Βασική τιμή ανά νύχτα» πιο πάνω. Από αυτή βγαίνουν οι τιμές κάθε ημέρας.')}
         />
       ) : (

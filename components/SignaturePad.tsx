@@ -123,14 +123,14 @@ export default function SignaturePad({ onChange, height = 116 }: { onChange: (da
           style={{ ...surface, touchAction: 'none', cursor: 'crosshair', display: 'block' }} />
       ) : (
         <div style={{ ...surface, display: 'flex', alignItems: 'center', padding: '0 16px' }}>
-          <input aria-label="Ονοματεπώνυμο για την υπογραφή" value={typed} onChange={e => renderTyped(e.target.value)} placeholder="Πληκτρολόγησε το όνομά σου"
+          <input aria-label="Ονοματεπώνυμο για την υπογραφή" value={typed} onChange={e => renderTyped(e.target.value)} placeholder="Πληκτρολόγησε το όνομα"
             style={{ width: '100%', border: 'none', outline: 'none', background: 'transparent', color: 'var(--text-primary)', fontSize: 28, fontStyle: 'italic', fontFamily: '"Brush Script MT","Segoe Script","Comic Sans MS",cursive', boxSizing: 'border-box' }} />
         </div>
       )}
       {/* Η ΟΔΗΓΙΑ ΦΕΥΓΕΙ ΜΟΛΙΣ ΓΙΝΕΙ ΠΕΡΙΤΤΗ. Όποιος έχει ήδη υπογράψει ξέρει
           πώς υπογράφεται και το «μπορείς να καθαρίσεις» ήταν το κουμπί
           «Καθαρισμός» γραμμένο με άλλα λόγια, τρεις εκατοστές πιο κάτω. */}
-      {!signed && <div style={{ ...TT.caption, marginTop: 6 }}>{mode === 'draw' ? 'Υπόγραψε με το ποντίκι ή το δάχτυλο.' : 'Η υπογραφή δημιουργείται από το όνομά σου.'}</div>}
+      {!signed && <div style={{ ...TT.caption, marginTop: 6 }}>{mode === 'draw' ? 'Υπόγραψε με το ποντίκι ή το δάχτυλο.' : 'Η υπογραφή δημιουργείται από το όνομα.'}</div>}
     </div>
   );
 }

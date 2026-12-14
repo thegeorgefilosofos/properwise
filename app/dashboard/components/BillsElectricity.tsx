@@ -187,9 +187,9 @@ export function electricitySwitchFinding(
     current, best: best.cost.total, savingsMonthly: savings,
     bestLabel: `${best.tariff.providerLabel} ${best.tariff.name}`,
     basedOn: usageEst.source === 'history'
-      ? `${fn(usageEst.kwhMonthly)} kWh τον μήνα, από το ιστορικό σου`
+      ? `${fn(usageEst.kwhMonthly)} kWh τον μήνα, από το ιστορικό`
       : usageEst.source === 'bills'
-      ? `${fn(usageEst.kwhMonthly)} kWh τον μήνα, από τους λογαριασμούς σου`
+      ? `${fn(usageEst.kwhMonthly)} kWh τον μήνα, από τους λογαριασμούς`
       : `${fn(usageEst.kwhMonthly)} kWh τον μήνα`,
     basis: { kind: 'electricity', kwh: usageEst.kwhMonthly, from: usageEst.source === 'history' ? 'history' : usageEst.source === 'bills' ? 'bills' : 'entered' },
   };
@@ -261,7 +261,7 @@ export default function BillsElectricity({ propertyId, userId, onNavigateTab }: 
         setBillsKwh((data ?? []).map(b => Number((b as { kwh?: number }).kwh)).filter(n => Number.isFinite(n) && n > 0));
       } catch (e) {
         console.error('[BillsElectricity] κιλοβατώρες:', e);
-        notifyError('Οι κιλοβατώρες από τους λογαριασμούς σου δεν φορτώθηκαν. Δοκίμασε ανανέωση.');
+        notifyError('Οι κιλοβατώρες από τους λογαριασμούς δεν φορτώθηκαν. Δοκίμασε ανανέωση.');
       }
     })();
   }, [propertyId, supabase, userId]);
@@ -614,7 +614,7 @@ export default function BillsElectricity({ propertyId, userId, onNavigateTab }: 
             προεπιλογή. Πριν ήταν πάντα προεπιλογή και δεν φαινόταν πουθενά. */}
         <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: T.font.sans, lineHeight: 1.55, marginBottom: 14 }}>
           {usageEst.source === 'history'
-            ? `Υπολογισμός με ${fn(usageEst.kwhMonthly)} kWh τον μήνα, μέσος όρος από ${usageEst.months} ${usageEst.months === 1 ? 'μήνα' : 'μήνες'} του ιστορικού σου.`
+            ? `Υπολογισμός με ${fn(usageEst.kwhMonthly)} kWh τον μήνα, μέσος όρος από ${usageEst.months} ${usageEst.months === 1 ? 'μήνα' : 'μήνες'} του ιστορικού.`
             : usageEst.source === 'bills'
               ? `Υπολογισμός με ${fn(usageEst.kwhMonthly)} kWh τον μήνα, μέσος όρος από ${usageEst.months} ${usageEst.months === 1 ? 'λογαριασμό' : 'λογαριασμούς'} που έχεις καταχωρήσει.`
               : usageEst.source === 'manual'
@@ -780,7 +780,7 @@ export default function BillsElectricity({ propertyId, userId, onNavigateTab }: 
               // μετριέται. Και τα τρία «—» της παλιάς στήλης (τρέχον, μηδενική
               // διαφορά, δυναμικό) έλεγαν τρία διαφορετικά πράγματα με το ίδιο
               // σύμβολο, που είναι ακριβώς ο λόγος που η παύλα δεν είναι τιμή.
-              const relative = !t.priced ? 'Γράψε τον λογαριασμό σου για να μπει στη σύγκριση'
+              const relative = !t.priced ? 'Γράψε τον λογαριασμό για να μπει στη σύγκριση'
                 : isCur ? 'Το τιμολόγιό σου'
                 : !t.thisMonth ? 'Τιμή άλλου μήνα, εκτός σειράς'
                 : t.diff === 0 ? 'Ίδιο με το τρέχον'
@@ -935,7 +935,7 @@ export default function BillsElectricity({ propertyId, userId, onNavigateTab }: 
         // ── Insurance gap, only if VNM/solar is relevant (cross-tab context) ──
         if (insData && kwhNum > 200) {
           if (!insData.eq) {
-            hints.push({ text: 'Η ασφάλειά σου δεν καλύπτει σεισμό. Δες τις καλύψεις σου.', severity: 'warning', action: CONTRACT_LABEL.insurance, tab: 'insurance' });
+            hints.push({ text: 'Η ασφάλειά σου δεν καλύπτει σεισμό. Δες τις καλύψεις.', severity: 'warning', action: CONTRACT_LABEL.insurance, tab: 'insurance' });
           }
         }
 
@@ -958,7 +958,7 @@ export default function BillsElectricity({ propertyId, userId, onNavigateTab }: 
 
         // ── Contract expiry ─────────────────────────────────────────────────────
         if (contractExpiry && contractExpiry.daysLeft <= 30 && contractExpiry.daysLeft > 0) {
-          hints.push({ text: `Η σύμβασή σου λήγει σε ${contractExpiry.daysLeft} ${contractExpiry.daysLeft === 1 ? 'ημέρα' : 'ημέρες'} (${contractExpiry.date}). Σύγκρινε πριν ανανεώσεις.`, severity: 'warning' });
+          hints.push({ text: `Η σύμβαση λήγει σε ${contractExpiry.daysLeft} ${contractExpiry.daysLeft === 1 ? 'ημέρα' : 'ημέρες'} (${contractExpiry.date}). Σύγκρινε πριν ανανεώσεις.`, severity: 'warning' });
         }
 
         // ── Dynamic tariff suggestion ───────────────────────────────────────────
