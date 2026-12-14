@@ -37,9 +37,12 @@ const MENU_MAX = 340;
 const EDGE = 8;
 const GAP = 6;
 // Το σήμα-κουμπί δεν έχει δική του όψη: την όψη τη φέρνει το σήμα που τυλίγει.
+// ΚΑΙ ΟΥΤΕ ΔΙΚΟ ΤΟΥ ΥΨΟΣ: μπλοκ, όχι flex, ώστε το σήμα να μένει κείμενο στη
+// γραμμή όπως πριν. Ως παιδί flex γινόταν κουτί 26px σε γραμμή 21px και κάθε
+// κάρτα του Χαρτοφυλακίου ψήλωνε 5px (e2e:vertical, portfolio@375).
 const BADGE_TRIGGER: React.CSSProperties = {
-  display: 'inline-flex', alignItems: 'center', padding: 0, margin: 0, borderWidth: 0, background: 'transparent',
-  borderRadius: T.radius.badge, cursor: 'pointer', font: 'inherit',
+  display: 'inline-block', verticalAlign: 'top', padding: 0, margin: 0, borderWidth: 0, background: 'transparent',
+  borderRadius: T.radius.badge, cursor: 'pointer', font: 'inherit', lineHeight: 'inherit',
 };
 
 export function ActionMenu({
@@ -192,7 +195,9 @@ export function ActionMenu({
   return (
     // `po-more`: το «⋯» κρατά το τετράγωνό του σε σειρά ενεργειών που μοιράζει
     // το πλάτος ίσα (globals.css, μπλοκ της αξιολόγησης σχεδίασης 3).
-    <div ref={ref} className={chip ? 'po-news' : iconOnly ? 'po-more' : undefined} style={{ position: 'relative' }}>
+    // Το σήμα κάθεται σε σειρά σημάτων: χωρίς `inline-flex` το μπλοκ έπαιρνε το ύψος
+    // της γραμμής κειμένου και κάθε κάρτα ψήλωνε 5px (e2e:vertical).
+    <div ref={ref} className={chip ? 'po-news' : iconOnly ? 'po-more' : undefined} style={{ position: 'relative', display: badge ? 'inline-flex' : undefined }}>
       <button
         type="button"
         title={title}

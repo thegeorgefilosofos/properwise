@@ -43,6 +43,7 @@ import { issueDocument } from '@/lib/documents/issue';
 import { generateReportPdf, pEur, pSigned, type PdfReportModel, type PdfSection } from '@/lib/pdf/pdfReport';
 import { ShieldCheck, Building2, FileText, Download } from 'lucide-react';
 import { ActionMenu } from '@/components/ActionMenu';
+import { InfoHint } from './InfoHint';
 import { notifyOk, notifyError } from '@/components/Toast';
 import { failed, MSG } from '@/lib/core/dbError';
 import RentReceived from './RentReceived';
@@ -640,12 +641,12 @@ export default function PortfolioTab({ properties, userId, onSelectProperty, onC
       <section className="tn-sum pf-sum" aria-label={PO ? PO.portfolioSummary : 'Σύνοψη χαρτοφυλακίου'}
         style={{ ['--pf-chars' as string]: Math.max(eur(totalRevenue).length, eur(totalExpenses).length, eur(totalOwed).length, avgOcc != null ? fpWhole(avgOcc).length : 0) }}>
         <div className="tn-sum-hero">
-          <div className="tn-sum-label">{PO ? PO.netToDate(year) : NET_LABELS.el.preTaxToDate(year)}</div>
-          <div className="tn-sum-big">{eur(totalRevenue - totalExpenses)}</div>
           {/* Η ΓΕΦΥΡΑ ΠΡΟΣ ΤΟ ΑΛΛΟ «ΚΑΘΑΡΟ» (εύρημα 18): η Επισκόπηση δείχνει άλλη
-              βάση και άλλο διάστημα. Λέγεται εδώ, για να μη διαβαστούν ως ο ίδιος
-              αριθμός που διαφωνεί. */}
-          <div className="tn-sum-sub">{PO ? PO.netOtherBasis : NET_LABELS.el.otherBasis}</div>
+              βάση και άλλο διάστημα. Πίσω από το ⓘ, που ανοίγει και με δάχτυλο: ως
+              γραμμή κάτω από το ποσό ψήλωνε τη σύνοψη κατά 40px στα 375 και η
+              καρτέλα περνούσε τη βάση του e2e:vertical. */}
+          <div className="tn-sum-label">{PO ? PO.netToDate(year) : NET_LABELS.el.preTaxToDate(year)}<InfoHint>{PO ? PO.netOtherBasis : NET_LABELS.el.otherBasis}</InfoHint></div>
+          <div className="tn-sum-big">{eur(totalRevenue - totalExpenses)}</div>
         </div>
         <div className="tn-sum-rows">
           {/* «ΩΣ ΣΗΜΕΡΑ», ΓΙΑΤΙ ΛΙΓΟ ΠΙΟ ΚΑΤΩ ΥΠΑΡΧΟΥΝ «ΕΤΗΣΙΑ ΕΣΟΔΑ»: το ένα είναι
