@@ -12,7 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const fails: string[] = [];
 const FILMS = [{ dir: here, mydata: true }, { dir: join(here, '../2026-12-14-grafimata'), mydata: false }];
 
-for (const { dir, mydata } of FILMS) for (const page of ['film.html', 'film-v3.html']) {
+for (const { dir, mydata } of FILMS) for (const page of ['film.html', 'film-v3.html', 'film-v4.html']) {
   const name = `${dir.split('/').pop()}/${page}`;
   const film = readFileSync(join(dir, page), 'utf8');
   const block = /const COPY = \{([\s\S]*?)\n\};/.exec(film);
@@ -24,6 +24,8 @@ for (const { dir, mydata } of FILMS) for (const page of ['film.html', 'film-v3.h
     if (/\d/.test(s)) fails.push(`${name}: ψηφίο με το χέρι στην ταινία: «${s}»`);
   }
   for (const s of visible) fails.push(...copyFails(s, `${name} ταινία`));
+  // v4 (σχόλιο ιδιοκτήτη): ουδέτερη φωνή στην ταινία, κανένα «σου/μου».
+  if (page === 'film-v4.html') for (const s of visible) if (/(?<![\p{L}])(σου|μου|σας)(?![\p{L}])/u.test(s)) fails.push(`${name}: «σου/μου» στην ταινία: «${s}»`);
   if (!strings.some((s) => s.includes('properwise.gr'))) fails.push(`${name}: το κλείσιμο δεν δείχνει το properwise.gr`);
   if (/δωρεάν|δοκιμ|κάρτα|χρέωσ|συνδρομ/i.test(block[1])) fails.push(`${name}: λέξη χρέωσης στην ταινία (μόνο από το billingWords.ts)`);
   if (mydata) {
@@ -35,6 +37,7 @@ for (const { dir, mydata } of FILMS) for (const page of ['film.html', 'film-v3.h
 
   if (page !== 'film.html') continue;
   const copy = readFileSync(join(dir, 'share-copy.md'), 'utf8');
+  if (/(?<![\p{L}])(σου|μου|σας)(?![\p{L}])/u.test(copy.replace(/^#.*$/m, ''))) fails.push(`${name}: «σου/μου» στα κείμενα κοινοποίησης (v4: ουδέτερη φωνή)`);
   const sections = copy.split(/^## /m).slice(1).map((s) => ({ where: s.split('\n')[0].trim(), text: s.slice(s.indexOf('\n') + 1).trim() }));
   for (const s of sections) {
     fails.push(...copyFails(s.text, `${name} ${s.where}`));

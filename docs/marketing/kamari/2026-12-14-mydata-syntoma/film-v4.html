@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="el" data-mode="light">
+<head>
+<meta charset="utf-8">
+<title>myDATA, έρχεται σύντομα (v4)</title>
+<!-- v4 (τελική): άνοιγμα με το σήμα, ουδέτερα ελληνικά, ζουμ ≤ ×1,06, πρωτότυπη μουσική (music-v4.ts). v3: μία συνεχής καταγραφή της εφαρμογής στα 60 fps (capture-v3.mjs → work/journey.json, work/v3) μέσα στη μηχανή
+     film3.js. Χρόνοι από τα σημάδια της καταγραφής· τα κείμενα στο COPY (qa-copy.ts). -->
+<link rel="stylesheet" href="/globals.css">
+<link rel="stylesheet" href="film.css">
+</head>
+<body>
+<div id="stage"></div>
+<!-- heads: [από σημάδι, ως σημάδι] ανά τίτλο του COPY.heads· cams: [σημάδι, fit | full | close]. -->
+<script id="timeline" type="application/json">
+{
+  "fps": 60, "intro": 1.8, "t0": 3.0, "endHold": 6.0,
+  "heads": [[0, "page:dash"], ["page:dash", "zoom:key"], ["zoom:key", "zoom:ok"], ["zoom:ok", "page:inbox"], ["page:inbox", "end"]],
+  "cams": [["zoom:form", "fit"], ["zoom:top", "full"], ["zoom:card", "fit"], ["zoom:key", "fit"], ["zoom:consent", "fit"], ["zoom:ok", "fit"], ["zoom:doc", "fit"]]
+}
+</script>
+<script>
+const COPY = {
+  tag: 'Έρχεται σύντομα',
+  heads: [
+    ['Τα παραστατικά εξόδων,', 'στη θέση τους.'],
+    ['Σύνδεση', 'με την ΑΑΔΕ.'],
+    ['Ένα κλειδί,', 'χωρίς κωδικούς TAXISnet.'],
+    ['Τα παραστατικά', 'έρχονται αυτόματα.'],
+    ['Ένα πάτημα,', 'στο σωστό ακίνητο.'],
+  ],
+  demo: 'Δεδομένα επίδειξης',
+  endTitle: 'Έρχεται σύντομα',
+  endSub: 'Η σύνδεση με το myDATA.',
+  cta: 'properwise.gr',
+};
+window.__boot = fetch('work/journey.json').then((r) => r.json()).then((journey) => {
+  window.FILM = { COPY, journey };
+  return new Promise((ok) => { const s = document.createElement('script'); s.src = 'film3.js'; s.onload = ok; document.body.appendChild(s); });
+});
+window.ready = async () => { await window.__boot; await window.__ready(); };
+</script>
+</body>
+</html>

@@ -15,14 +15,15 @@ const ease = (u) => u * u * u * (u * (u * 6 - 15) + 10);
 const spring = (t, a, w = 8) => { const x = t - a; if (x <= 0) return 0; if (x >= 2) return 1; return 1 - Math.exp(-w * x) * (1 + w * x); };
 const add = (parent, tag, cls, style, text) => { const e = document.createElement(tag); if (cls) e.className = cls; Object.assign(e.style, style || {}); if (text != null) e.textContent = text; parent.appendChild(e); return e; };
 const C = FILM.COPY, FPS = J.fps;
+const INTRO = TL.intro || 0;   // v4: άνοιγμα με το σήμα της PROPERWISE στο κέντρο, πριν ανέβει το κινητό
 const tOf = (f) => TL.t0 + f / FPS;
 const mk = (name) => J.marks.find((m) => m.name === name);
 const tEnd = tOf(J.frames.length);
 const T_EXIT = tEnd - 0.15, T_END = tEnd + 0.35;
 
 const L = fmt === '916'
-  ? { tagY: 262, tag: 30, base: 490, head: 66, demoY: 512, demo: 22, phoneY: 553, scrW: 586, BEZ: 14, endLogoW: 520, endMid: 900, endT: 104, endS: 44, cta: 46 }
-  : { tagY: 64, tag: 24, base: 236, head: 50, demoY: 254, demo: 18, phoneY: 300, scrW: 436, BEZ: 12, endLogoW: 460, endMid: 640, endT: 92, endS: 40, cta: 42 };
+  ? { tagY: 262, tag: 30, base: 490, head: 66, demoY: 512, demo: 22, phoneY: 553, scrW: 586, BEZ: 14, endLogoW: 620, endMid: 900, endT: 104, endS: 44, cta: 46 }
+  : { tagY: 64, tag: 24, base: 236, head: 50, demoY: 254, demo: 18, phoneY: 300, scrW: 436, BEZ: 12, endLogoW: 540, endMid: 640, endT: 92, endS: 40, cta: 42 };
 const scrH = px(L.scrW * J.vh / J.vw), PW = L.scrW + 2 * L.BEZ, PH = scrH + 2 * L.BEZ, PX = (W - PW) / 2;
 if (PX !== Math.floor(PX)) throw new Error('το πλάτος του κινητού πρέπει να είναι ζυγό');
 
@@ -38,6 +39,7 @@ const imgA = add(screen, 'img', 'abs shot'), imgB = add(screen, 'img', 'abs shot
 const touch = add(stage, 'div', 'abs touch', { width: '50px', height: '50px' });
 const ripple = add(stage, 'div', 'abs ripple', { width: '50px', height: '50px' });
 const endLogo = add(stage, 'img', 'abs', { width: L.endLogoW + 'px', left: px((W - L.endLogoW) / 2) + 'px' }); endLogo.src = '/brand/properwise-logotypo-skouro.svg';
+const introLogo = add(stage, 'img', 'abs', { width: L.endLogoW + 'px', left: px((W - L.endLogoW) / 2) + 'px' }); introLogo.src = endLogo.src;
 const endT = add(stage, 'div', 'abs endt', { left: '64px', width: (W - 128) + 'px', fontSize: L.endT + 'px' }, C.endTitle);
 const endS = add(stage, 'div', 'abs ends', { left: '64px', width: (W - 128) + 'px', fontSize: L.endS + 'px' }, C.endSub);
 const cta = add(stage, 'div', 'abs cta', { fontSize: L.cta + 'px', padding: `${px(L.cta * 0.5)}px ${px(L.cta * 0.9)}px` }, C.cta);
@@ -76,10 +78,11 @@ const taps = J.marks.filter((m) => m.name.startsWith('tap:')).map((m) => ({ t: t
 
 const loaded = { A: '', B: '' };
 const setImg = async (img, key, name) => { if (!name) { img.style.visibility = 'hidden'; return; } img.style.visibility = 'visible'; const src = 'work/v3/' + name + '.png'; if (loaded[key] !== src) { loaded[key] = src; img.src = src; await img.decode(); } };
-const headTimes = TL.heads.map(([a, b]) => [a === 0 ? 0.25 : tOf(mk(a).f) + 0.25, b === 'end' ? T_EXIT : tOf(mk(b).f)]);
+const headTimes = TL.heads.map(([a, b]) => [a === 0 ? INTRO + 0.25 : tOf(mk(a).f) + 0.25, b === 'end' ? T_EXIT : tOf(mk(b).f)]);
 
 window.__ready = async () => {
-  await document.fonts.ready; await endLogo.decode();
+  await document.fonts.ready; await endLogo.decode(); await introLogo.decode();
+  introLogo.style.top = px(L.endMid - (L.endLogoW * introLogo.naturalHeight / introLogo.naturalWidth) / 2) + 'px';
   heads.forEach((e) => { e.style.top = (L.base - e.offsetHeight) + 'px'; });
   const gap = px(L.endS * 0.8), lh = px(L.endLogoW * endLogo.naturalHeight / endLogo.naturalWidth);
   const tot = lh + gap + endT.offsetHeight + px(gap * 0.5) + endS.offsetHeight + px(gap * 1.4) + cta.offsetHeight;
@@ -96,11 +99,13 @@ window.render = async (t) => {
   // Ήπια αιώρηση (παράλλαξη): το κινητό ±3 px, ο τίτλος 1 px αντίθετα, περίοδος 7″.
   const fl = Math.sin(2 * Math.PI * t / 7);
   heads.forEach((e, i) => { const [a, b] = headTimes[i]; const v = ease(ramp(t, a, 0.45)) * (1 - ease(ramp(t, b - 0.3, 0.3))); o(e, v); tr(e, 0, (1 - ease(ramp(t, a, 0.6))) * 14 - fl); });
-  const up = spring(t, 0, 5), down = ease(ramp(t, T_EXIT, 0.6));
+  // Το σήμα: μπαίνει, κάθεται, ανεβαίνει λίγο και σβήνει πριν έρθει το κινητό.
+  if (INTRO > 0) { o(introLogo, ease(ramp(t, 0.1, 0.5)) * (1 - ease(ramp(t, INTRO - 0.3, 0.4)))); tr(introLogo, 0, (1 - ease(ramp(t, 0.1, 0.7))) * 16 - ease(ramp(t, INTRO - 0.3, 0.4)) * 24); } else o(introLogo, 0);
+  const up = spring(t, INTRO > 0 ? INTRO - 0.3 : 0, 5), down = ease(ramp(t, T_EXIT, 0.6));
   const phoneY = L.phoneY + (H + 40 - L.phoneY) * (1 - up) + (H + 40 - L.phoneY) * down + 3 * fl;
   tr(phone, 0, phoneY);
   o(phone, 1 - ease(ramp(t, T_EXIT + 0.25, 0.35)));
-  o(demo, ease(ramp(t, 0.6, 0.45)) * (1 - ease(ramp(t, T_EXIT - 0.3, 0.3))));
+  o(demo, ease(ramp(t, INTRO + 0.6, 0.45)) * (1 - ease(ramp(t, T_EXIT - 0.3, 0.3))));
   if (tag) o(tag, 1 - ease(ramp(t, T_END - 0.4, 0.4)));
   // Η οθόνη.
   const cam = camAt(t), k = (L.scrW / VW) * cam.z;
