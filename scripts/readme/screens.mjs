@@ -33,13 +33,18 @@ fs.mkdirSync(OUT, { recursive: true });
 // ── Names ────────────────────────────────────────────────────────────────
 // The bench keeps a deliberately long first title (it tests truncation) and
 // numbered properties and tenants; the README shows a small, plausible
-// portfolio instead. All names and addresses are invented.
+// portfolio instead. All names are invented. Properties carry a type and an
+// area, never a street and house number, which would point at a real home.
 const N_PROPS = 6;
-const PROPS = ['Σόλωνος 12', 'Ζαΐμη 8', 'Ηπείρου 21', 'Κύπρου 5', 'Ναυαρίνου 3', 'Λεμπέση 7'];
+const PROPS = ['Διαμέρισμα Παγκράτι', 'Στούντιο Κουκάκι', 'Μεζονέτα Γλυφάδα', 'Γκαρσονιέρα Πατήσια', 'Διαμέρισμα Θεσσαλονίκη', 'Κατάστημα Πειραιάς'];
+// The bench's street placeholders, with or without a number, become an area.
+const AREAS = ['Παγκράτι', 'Κουκάκι', 'Πατήσια', 'Κυψέλη'];
 const TENANTS = ['Σοφία Δημητρίου', 'Πέτρος Νικολάου', 'Δέσποινα Ανδρέου', 'Χρήστος Βασιλείου', 'Κατερίνα Ιωάννου', 'Στέλιος Γεωργίου'];
 const initials = name => name.split(/\s+/).map(w => w[0]).join('').toUpperCase();
 const NAMES = [
-  ['Διαμέρισμα Οδός Παραδείγματος 12, τρίτος όροφος, κέντρο Αθήνας', 'Σόλωνος 12, Αθήνα'],
+  ['Διαμέρισμα Οδός Παραδείγματος 12, τρίτος όροφος, κέντρο Αθήνας', PROPS[0]],
+  ['Στούντιο στο κέντρο', PROPS[1]],
+  ['Δημητρακοπούλου 12, Αθήνα', 'Κουκάκι, Αθήνα'],
   ['logariasmos-revmatos-avgoustos-2026.png', 'revma.png'],
   ...PROPS.map((b, i) => [`Ακίνητο ${i + 1}`, b]),
   ...TENANTS.map((b, i) => [`Μισθωτής ${i + 1}`, b]),
@@ -52,20 +57,19 @@ const NAMES = [
   ['Κώστας Δοκιμαστής', 'Κώστας Μαυρίδης'],
   ['Άννα Υποδείγματος', 'Άννα Θεοδώρου'],
   ['Ιδιοκτήτης Δοκιμών', 'Ελένη Μαρκοπούλου'],
-  ['Οδός Παραδείγματος', 'Σόλωνος'],
-  ['Οδού Παραδείγματος', 'Σόλωνος'],
   ['Δήμος Δοκιμής', 'Δήμος Αθηναίων'],
   ['Δήμου Δοκιμής', 'Δήμου Αθηναίων'],
 ];
 // Avatars carry initials computed from the bench name: matched as whole leaves.
 const INITIALS = TENANTS.map((b, i) => [initials(`Μισθωτής ${i + 1}`), initials(b)]);
-const LEFTOVER = /Ακίνητο \d|Μισθωτής \d|Παράδειγ|Υπόδειγ|Υποδείγ|Δοκιμ|example\.com|ΑΦΜ\s*\d|Νέοι Όροι|WhatsApp|Viber|SMS/;
+// A word, a house number and a comma reads as a street address: none may show.
+const LEFTOVER = /\p{L}{3,} \d{1,3}[α-ω]?,(?!\d)|Ακίνητο \d|Μισθωτής \d|Παράδειγ|Υπόδειγ|Υποδείγ|Δοκιμ|example\.com|ΑΦΜ\s*\d|Νέοι Όροι|WhatsApp|Viber|SMS/u;
 
 const browser = await chromium.launch({ executablePath: chromePath() });
 const pngSize = buf => ({ w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) });
 
 /** Cleans a bench scene and returns the colour at the top edge. */
-const clean = ([map, inits]) => {
+const clean = ([map, inits, areas]) => {
   const st = document.createElement('style');
   st.textContent = '*:focus,*:focus-visible,*:focus-within{outline:none!important}*:focus,*:focus-visible{box-shadow:none!important}';
   document.head.append(st);
@@ -90,6 +94,7 @@ const clean = ([map, inits]) => {
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
     let t = n.textContent;
     for (const [a, b] of map) if (t.includes(a)) t = t.split(a).join(b);
+    t = t.replace(/(?:Οδός|Οδού) Παραδείγματος(?: (\d+))?(?:, Αθήνα)?|Οδός (\d+), Αθήνα/g, (_, a, b) => areas[Number(a ?? b ?? 0) % areas.length]);
     t = t.replace(/\s*·\s*ΑΦΜ\s*\d{9}/g, '').replace(/^ΑΦΜ\s*\d{9}\s*·\s*/, '').replace(/[\w.]+@example\.com\s*·\s*/g, '').replace(/\s*·\s*ΑΤΑΚ\s*\d+/g, '');
     if (t !== n.textContent) n.textContent = t;
   }
@@ -196,7 +201,7 @@ async function screen(scene, { device, width, prep, vw = LAPTOP_VW }) {
   await p.evaluate(() => document.documentElement.setAttribute('data-mode', 'light'));
   await p.waitForTimeout(1200);
   if (prep) await prep(p);
-  const res = await p.evaluate(clean, [NAMES, INITIALS]);
+  const res = await p.evaluate(clean, [NAMES, INITIALS, AREAS]);
   const left = res.text.match(LEFTOVER);
   if (left) throw new Error(`Scene ${scene}: «${res.text.slice(Math.max(0, left.index - 60), left.index + 40)}» left on screen.`);
   await p.waitForTimeout(300);
@@ -342,6 +347,18 @@ const MAC_W = 640;
 const MAC_W_PAIR = 540;
 const PAIR_VW = 940;
 const sheet = async p => { await p.evaluate(flatSheet); };
+// Tenants and rent are shown on a long-term let (the bench's p1), not on the
+// short-term flat the top bar starts on.
+const longTerm = async p => {
+  await p.evaluate(name => {
+    const bar = document.querySelector('.app-topbar');
+    for (const el of bar ? bar.querySelectorAll('*') : []) {
+      if (el.childElementCount) continue;
+      if (el.textContent.trim() === 'Βραχυχρόνια μίσθωση') el.textContent = 'Μακροχρόνια μίσθωση';
+      else if (el.textContent.includes('Οδός Παραδείγματος 12, τρίτος')) el.textContent = name;
+    }
+  }, PROPS[1]);
+};
 // The firm's export settings card is set once; the client list is the story.
 const noExportCard = async p => {
   await p.evaluate(() => {
@@ -358,8 +375,8 @@ const shots = {
   ledger: await screen('finances', { device: 'phone', width: PHONE_W }),
   today: await screen('overview', { device: 'phone', width: PHONE_W }),
   books: await screen('accounting', { device: 'phone', width: PHONE_W }),
-  tenant: await screen('tenant', { device: 'phone', width: PHONE_W }),
-  rent: await screen('rent', { device: 'phone', width: PHONE_W, prep: sheet }),
+  tenant: await screen('tenant', { device: 'phone', width: PHONE_W, prep: longTerm }),
+  rent: await screen('rent', { device: 'phone', width: PHONE_W, prep: async p => { await longTerm(p); await sheet(p); } }),
   aade: await screen('myaadeReview', { device: 'laptop', width: MAC_W, prep: sheet }),
   firmLap: await screen('firmWorkspace', { device: 'laptop', width: MAC_W_PAIR, vw: PAIR_VW, prep: noExportCard }),
   firmPh: await screen('firmOwner', { device: 'phone', width: 210 }),

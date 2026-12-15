@@ -22,7 +22,8 @@ and the accountant gets a year that is ready to file.
 
 > **Source-available, not open source.** This code is proprietary and published
 > for reading only. All rights are reserved and no licence is granted to use,
-> copy, modify or distribute it. The production service, which holds customer
+> copy, modify or distribute it, except as GitHub's Terms of Service allow
+> (viewing and forking on GitHub). The production service, which holds customer
 > data, runs at [properwise.gr](https://properwise.gr). Report vulnerabilities
 > privately, as described in [`SECURITY.md`](SECURITY.md).
 
