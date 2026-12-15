@@ -86,6 +86,7 @@ import { archiveShowMap } from './components/archive/useArchiveShow';
 import { folderTree, NO_PROVIDER, NO_YEAR, PHOTOS } from '@/lib/archive/tree';
 import { KINDS as ARCHIVE_KINDS } from '@/lib/archive/naming';
 import { ARCHIVE_CATEGORIES, FOLDERS } from '@/lib/billing/documents';
+import { ARCHIVE_FOLDERS } from '@/lib/archive/folders';
 import { PHOTO_CATEGORIES } from '@/lib/billing/scanPrompt';
 import { SavedLoans } from './components/loan/SavedLoans';
 import { Scenarios } from './components/loan/calc/Scenarios';
@@ -450,9 +451,9 @@ async function main() {
   // ── Φάση 10: ο Φάκελος ακινήτου ─────────────────────────────────────
   const AR = (await import('@/lib/i18n/en/app/archive')).ARCHIVE_EN;
   ok('φάκελος: κάθε είδος, ράφι και κατηγορία φωτογραφίας στα αγγλικά, στην ίδια σειρά',
-    AR.kinds.length === ARCHIVE_KINDS.length && AR.categories.length === ARCHIVE_CATEGORIES.length && AR.photoCats.length === PHOTO_CATEGORIES.length && FOLDERS.every(f => !!AR.folders[f.key]));
+    AR.kinds.length === ARCHIVE_KINDS.length && AR.categories.length === ARCHIVE_CATEGORIES.length && AR.photoCats.length === PHOTO_CATEGORIES.length && FOLDERS.every(f => !!AR.folders[f.key]) && ARCHIVE_FOLDERS.every(f => !!AR.archiveFolders[f.key]));
   const showMap = archiveShowMap(AR);
-  for (const v of [...ARCHIVE_KINDS, ...ARCHIVE_CATEGORIES, ...PHOTO_CATEGORIES, ...FOLDERS.map(f => f.label), NO_PROVIDER, NO_YEAR, PHOTOS])
+  for (const v of [...ARCHIVE_KINDS, ...ARCHIVE_CATEGORIES, ...PHOTO_CATEGORIES, ...FOLDERS.map(f => f.label), ...ARCHIVE_FOLDERS.map(f => f.label), NO_PROVIDER, NO_YEAR, PHOTOS])
     ok(`φάκελος: «${v}» φαίνεται αγγλικά`, !!showMap.get(v) && !GREEK.test(showMap.get(v)!));
   ok('φάκελος: λεξικό χωρίς ελληνικό γράμμα', !GREEK.test(JSON.stringify(AR)));
 

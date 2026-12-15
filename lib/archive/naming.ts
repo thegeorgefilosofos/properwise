@@ -38,7 +38,7 @@ export const KINDS = [
   'Απεντόμωση', 'Κλιματισμός', 'Ασφάλεια και φύλαξη', 'Συντήρηση', 'Ανακαίνιση',
   'ΕΝΦΙΑ', 'Ε1', 'Ε2', 'Ε3', 'Ε9', 'Εκκαθαριστικό φόρου', 'Φορολογικά',
   'Μισθωτήριο', 'Είσπραξη ενοικίου', 'Προμήθεια πλατφόρμας', 'Ασφαλιστήριο',
-  'Τίτλος ιδιοκτησίας', 'Τεχνική έκθεση', 'Τιμολόγιο', 'Λογαριασμός', 'Εξοπλισμός',
+  'Τίτλος ιδιοκτησίας', 'Τεχνική έκθεση', 'ΠΕΑ', 'Τιμολόγιο', 'Λογαριασμός', 'Εξοπλισμός',
   'Μισθωτής', 'Έγγραφο', 'Λοιπά',
 ] as const;
 export type ArchiveKind = typeof KINDS[number];
@@ -143,6 +143,10 @@ export function refineKind(kind: ArchiveKind, provider?: string | null, title?: 
 /** Οι πλατφόρμες βραχυχρόνιας: η χρέωσή τους είναι προμήθεια, όχι λογαριασμός. */
 const PLATFORMS = new Set(['Airbnb', 'Booking.com', 'Expedia', 'Vrbo']);
 
+/** Πιστοποιητικό ενεργειακής απόδοσης: η λέξη «ΠΕΑ» μόνη της ή ο πλήρης όρος. */
+const isPea = (title: string | null | undefined): boolean =>
+  /(^|[^\p{L}])πεα([^\p{L}]|$)|ενεργειακης αποδοσης/u.test(foldKey(title || ''));
+
 /** Το είδος ενός εγγράφου, από το ράφι του, τον τίτλο (φορολογικά) και τον πάροχο (πλατφόρμες). */
 export function kindOfShelf(shelf: string | null | undefined, title?: string | null, provider?: string | null): ArchiveKind {
   // Χωρίς ράφι, ο τίτλος μετράει μόνο αν είναι ΑΚΡΙΒΩΣ λέξη του λεξιλογίου
@@ -150,6 +154,9 @@ export function kindOfShelf(shelf: string | null | undefined, title?: string | n
   const byTitle = !shelf ? KINDS.find(k => foldKey(k) === foldKey(title || '')) : undefined;
   const k = (shelf && KIND_BY_SHELF[shelf]) || byTitle || kindOfText(shelf, 'Έγγραφο');
   if (k === 'Φορολογικά') return taxKind(title);
+  // Το ΠΕΑ αρχειοθετείται στο ράφι της τεχνικής έκθεσης (DOC_KINDS)· το είδος
+  // του το ξεχωρίζει από τον τίτλο, όπως τα έντυπα της ΑΑΔΕ.
+  if ((k === 'Τεχνική έκθεση' || k === 'Έγγραφο') && isPea(title)) return 'ΠΕΑ';
   const p = cleanProvider(provider);
   if (p && PLATFORMS.has(p) && k !== 'Είσπραξη ενοικίου') return 'Προμήθεια πλατφόρμας';
   return refineKind(k, provider, title);

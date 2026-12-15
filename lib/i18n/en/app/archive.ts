@@ -11,6 +11,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import type { FolderKey } from '@/lib/billing/documents';
 import type { FacetKey } from '@/lib/archive/facets';
+import type { ArchiveFolder } from '@/lib/archive/folders';
 import { SAY_EN } from '@/lib/i18n/en/app/errors';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -23,7 +24,7 @@ export const ARCHIVE_EN = {
     'Pest control', 'Air conditioning', 'Security and guarding', 'Maintenance', 'Renovation',
     'ENFIA', 'E1', 'E2', 'E3', 'E9', 'Tax assessment', 'Tax documents',
     'Lease', 'Rent received', 'Platform commission', 'Insurance policy',
-    'Title deed', 'Technical report', 'Invoice', 'Bill', 'Equipment',
+    'Title deed', 'Technical report', 'Energy certificate', 'Invoice', 'Bill', 'Equipment',
     'Tenant', 'Document', 'Other',
   ],
   /** Στη σειρά του ARCHIVE_CATEGORIES (lib/billing/documents.ts). */
@@ -44,6 +45,11 @@ export const ARCHIVE_EN = {
     contracts: 'Contracts', property: 'Property documents', taxes: 'Taxes and ENFIA', bills: 'Bills', providers: 'Providers',
     warranties: 'Warranties', invoices: 'Invoices', bank: 'Banking', photos: 'Photos', other: 'Other',
   } as Record<FolderKey, string>,
+  /** Οι οκτώ φάκελοι (lib/archive/folders.ts ARCHIVE_FOLDERS). */
+  archiveFolders: {
+    lease: 'Lease', taxes: 'Taxes', bills: 'Bills', expenses: 'Expenses', insurance: 'Insurance',
+    property: 'Property', warranties: 'Warranties', photos: 'Photos',
+  } as Record<ArchiveFolder, string>,
   facets: { category: 'Type', provider: 'Provider', year: 'Year', source: 'Source' } as Record<FacetKey, string>,
   /** Η προέλευση ενός αρχείου, με τα ονόματα του μενού (SHELL_EN.nav). */
   origin: { finances: 'Expenses', inventory: 'Furniture and equipment', documents: 'Property File' } as Record<string, string>,
@@ -139,7 +145,7 @@ export const ARCHIVE_EN = {
   fixRecognition: 'Fix recognition',
   cancel: 'Cancel',
   noDocumentsYet: 'No documents yet',
-  fromEveryBillReceipt: 'From every bill, receipt or contract the provider, AFM, amount, date and period are read and the document is filed in its category.',
+  fromEveryBillReceipt: 'From every paper the provider, AFM, amount and date are read and it goes into its folder by itself.',
   addYourFirstFile: 'Add your first file',
   noDocumentsFound: 'No documents found',
   nothingMatchesSearchCovers: (p0: string | number) => `Nothing matches “${p0}”. Search covers provider, amount and AFM.`,
@@ -204,10 +210,15 @@ export const ARCHIVE_EN = {
   theProviderAfmAmount: 'The provider, AFM, amount, date and period are the five fields the app uses to see that a bill was paid.',
   // ── archive/FolderBrowser.tsx ──
   noFilesHere: 'No files here',
-  anythingYouAddGoes: 'Anything you add goes by itself into the folder of its type and provider, with the shared name.',
+  anythingYouAddGoes: 'Every new file goes into its folder by itself, with the shared name.',
   type: 'Type',
   provider: 'Provider',
   year: 'Year',
+  folder: 'Folder',
+  /** Λογαριασμός ή εξοπλισμός χωρίς χαρτί: ήσυχη γραμμή, όχι κάρτα αρχείου. */
+  missingPaper: 'Paper missing',
+  upload: 'Upload',
+  uploadPaperFor: (name: string) => `Upload: ${name}`,
   files: 'Files',
   folderPath: 'Folder path',
   afmLabel: 'AFM',

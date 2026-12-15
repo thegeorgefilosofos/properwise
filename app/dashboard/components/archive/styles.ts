@@ -210,6 +210,16 @@ button.fb-crumb { display: inline-flex; align-items: center; }
 .ad-summary { margin: 0 0 10px; font-size: var(--fs-xs); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .ad-summary-count { font-weight: 700; color: var(--text-primary); }
 .ad-summary-num { font-weight: 600; color: var(--text-primary); }
+/* Εγγραφή χωρίς χαρτί (λογαριασμός, εξοπλισμός): ήσυχη γραμμή κάτω από τα
+   αρχεία του μήνα, χωρίς πλαίσιο κάρτας και χωρίς εικονίδιο σελίδας. Το όνομα
+   κόβεται, το «Ανέβασμα» δεν συμπιέζεται. */
+.ad-missing { display: flex; flex-direction: column; margin-top: var(--ds-s1, 8px); }
+.ad-missing-row { display: flex; align-items: center; gap: var(--ds-s2, 16px); min-height: 44px; border-top: 1px solid var(--border-subtle); }
+.ad-missing-row:first-child { border-top: 0; }
+.ad-missing-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.ad-missing-name { font-size: var(--fs-xs); color: var(--text-secondary); }
+.ad-missing-meta { font-size: var(--fs-xs); color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.ad-missing-row > .po-btn { flex: none; }
 .ad-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 .ad-search { position: relative; flex: 1 1 260px; min-width: 200px; }
 .ad-search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-tertiary); pointer-events: none; }

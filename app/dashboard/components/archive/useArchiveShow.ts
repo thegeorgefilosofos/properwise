@@ -10,6 +10,7 @@
 import { useCallback, useMemo } from 'react';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { KINDS } from '@/lib/archive/naming';
+import { ARCHIVE_FOLDERS } from '@/lib/archive/folders';
 import { NO_PROVIDER, NO_YEAR, PHOTOS } from '@/lib/archive/tree';
 import { ARCHIVE_CATEGORIES, FOLDERS, type Choice } from '@/lib/billing/documents';
 import { PHOTO_CATEGORIES } from '@/lib/billing/scanPrompt';
@@ -20,6 +21,7 @@ import type { ArchiveEn } from '@/lib/i18n/en/app/archive';
 export function archiveShowMap(AR: ArchiveEn): Map<string, string> {
   const m = new Map<string, string>();
   FOLDERS.forEach(f => m.set(f.label, AR.folders[f.key]));
+  ARCHIVE_FOLDERS.forEach(f => m.set(f.label, AR.archiveFolders[f.key]));
   KINDS.forEach((k, i) => m.set(k, AR.kinds[i]));
   PHOTO_CATEGORIES.forEach((k, i) => m.set(k, AR.photoCats[i]));
   ARCHIVE_CATEGORIES.forEach((k, i) => m.set(k, AR.categories[i]));

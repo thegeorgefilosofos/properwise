@@ -6,7 +6,7 @@
 // και σε λογική macOS». Η λογική, όχι η εμφάνιση: κανένα εικονίδιο της Apple,
 // δικά μας σχήματα με τα tokens της εφαρμογής.
 //
-//   ≥1280  Στήλες: Είδος | Πάροχος | Έτος | Αρχεία και προεπισκόπηση δεξιά.
+//   ≥1280  Στήλες: Φάκελος | Είδος | Έτος | Αρχεία και προεπισκόπηση δεξιά.
 //          Η επιλογή ανοίγει την επόμενη στήλη. Πληκτρολόγιο: ↑↓ μέσα στη
 //          στήλη, → ή Enter μπαίνει, ← βγαίνει, Space ανοίγει την προεπισκόπηση.
 //   ≥768   Λίστα: πίνακας με τρίγωνα ανοίγματος (Όνομα · Ποσό · Ημερομηνία ·
@@ -52,10 +52,16 @@ function useMedia(q: string): boolean {
 }
 
 // ── Εικονογραφία ─────────────────────────────────────────────────────────
-/** Το σύμβολο μέσα στον φάκελο του πρώτου επιπέδου. */
+/** Οι οκτώ φάκελοι δανείζονται το σύμβολο ενός χαρακτηριστικού είδους τους. */
+const FOLDER_GLYPH: Record<string, string> = {
+  'Μίσθωση': 'Μισθωτήριο', 'Φόροι': 'ΕΝΦΙΑ', 'Λογαριασμοί': 'Ρεύμα', 'Δαπάνες': 'Συντήρηση',
+  'Ασφάλιση': 'Ασφαλιστήριο', 'Ακίνητο': 'Κοινόχρηστα', 'Εγγυήσεις': 'Εξοπλισμός',
+};
+
+/** Το σύμβολο μέσα στον φάκελο: ο φάκελος στο πρώτο επίπεδο, το είδος στο δεύτερο. */
 function KindGlyph({ kind }: { kind: string }) {
   const p = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
-  const k = kind;
+  const k = FOLDER_GLYPH[kind] ?? kind;
   if (k === 'Ρεύμα') return <path {...p} d="M13 6l-4 6h4l-2 5"/>;
   if (k === 'Νερό') return <path {...p} d="M12 6.5c2 2.6 3 4.3 3 5.7a3 3 0 0 1-6 0c0-1.4 1-3.1 3-5.7z"/>;
   if (k === 'Φυσικό αέριο') return <path {...p} d="M12 6.5c.6 2 2.8 2.9 2.8 5.6a2.8 2.8 0 0 1-5.6 0c0-1.3.6-2.1 1.3-2.8.2 1 .8 1.5 1.5 1.5 0-1.6-.6-2.6 0-4.3z"/>;
@@ -168,7 +174,7 @@ export function FolderBrowser<F extends BrowserFile>(props: FolderBrowserProps<F
       <div className="fb-empty">
         <FolderIcon size={40}/>
         <p className="fb-empty-title">{AR ? AR.noFilesHere : 'Κανένα αρχείο εδώ'}</p>
-        <p className="fb-empty-hint">{AR ? AR.anythingYouAddGoes : 'Ό,τι καταχωρείς μπαίνει μόνο του στον φάκελο του είδους και του παρόχου του, με το κοινό όνομα.'}</p>
+        <p className="fb-empty-hint">{AR ? AR.anythingYouAddGoes : 'Κάθε νέο αρχείο μπαίνει μόνο του στον φάκελό του, με το κοινό όνομα.'}</p>
         <Btn variant="primary" onClick={props.onUpload}>{AR ? AR.newFile : 'Νέο αρχείο'}</Btn>
       </div>
     );
@@ -213,8 +219,8 @@ function Columns({ nodes, focused, rootLabel, onOpen }: Inner) {
   const box = useRef<HTMLDivElement | null>(null);
 
   const levels: { label: string; nodes: TreeNode<BrowserFile>[] }[] = [
-    { label: (AR ? AR.type : 'Είδος'), nodes },
-    ...(trail[0] ? [{ label: trail[0].label === PHOTOS ? (AR ? AR.category : 'Κατηγορία') : (AR ? AR.provider : 'Πάροχος'), nodes: trail[0].children }] : []),
+    { label: (AR ? AR.folder : 'Φάκελος'), nodes },
+    ...(trail[0] ? [{ label: trail[0].label === PHOTOS ? (AR ? AR.category : 'Κατηγορία') : (AR ? AR.type : 'Είδος'), nodes: trail[0].children }] : []),
     ...(trail[1] ? [{ label: (AR ? AR.year : 'Έτος'), nodes: trail[1].children }] : []),
   ];
 
@@ -269,7 +275,7 @@ function Columns({ nodes, focused, rootLabel, onOpen }: Inner) {
                     className="fb-row" onClick={() => choose(depth, n.key)} title={show(n.label)}>
                     {depth === 2
                       ? <span className="fb-year-dot" aria-hidden="true"/>
-                      : <FolderIcon size={18} kind={depth === 0 ? n.label : undefined}/>}
+                      : <FolderIcon size={18} kind={n.label}/>}
                     <span className="fb-row-name">{show(n.label)}</span>
                     <span className="fb-count" aria-label={files(n.count, AR)}>{fn(n.count)}</span>
                     {n.total ? <span className="fb-row-sum">{fe(n.total)}</span> : <span className="fb-row-sum"/>}
@@ -379,7 +385,7 @@ function ListTable({ nodes, focused, rootLabel, onOpen }: Inner) {
           <button type="button" className="fb-disclose acc-toggle" aria-expanded={open} onClick={() => flip(n.key)}
             aria-label={`${show(n.label)}, ${files(n.count, AR)}`}>
             <svg aria-hidden="true" className="fb-tri" width={10} height={10} viewBox="0 0 10 10"><path d="M3 1.5 7.5 5 3 8.5z" fill="currentColor"/></svg>
-            {depth < 2 ? <FolderIcon size={18} kind={depth === 0 ? top : undefined}/> : <span className="fb-year-dot" aria-hidden="true"/>}
+            {depth < 2 ? <FolderIcon size={18} kind={depth === 0 ? top : n.label}/> : <span className="fb-year-dot" aria-hidden="true"/>}
             <span className="fb-row-name" title={show(n.label)}>{show(n.label)}</span>
             <span className="fb-count" aria-label={files(n.count, AR)}>{fn(n.count)}</span>
           </button>
@@ -459,7 +465,7 @@ function FilesPhone({ nodes, focused, rootLabel, onOpen }: Inner) {
             {list.map(n => (
               <li key={n.key}>
                 <button type="button" className="fb-phone-row" onClick={() => enter(n.key)}>
-                  {trail.length === 2 ? <span className="fb-year-dot" aria-hidden="true"/> : <FolderIcon size={28} kind={trail.length === 0 ? n.label : undefined}/>}
+                  {trail.length === 2 ? <span className="fb-year-dot" aria-hidden="true"/> : <FolderIcon size={28} kind={n.label}/>}
                   <span className="fb-phone-text">
                     <span className="fb-phone-name">{show(n.label)}</span>
                     <span className="fb-phone-meta">{subtitle(n, AR)}</span>

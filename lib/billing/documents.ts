@@ -182,22 +182,15 @@ const SHELF_LABEL: Record<ArchiveCategory, string> = {
   'Άλλο Έγγραφο': 'Άλλο έγγραφο',
 };
 
-const FOLDER_NAME = FOLDERS.reduce((a, f) => { a[f.key] = f.label; return a; }, {} as Record<FolderKey, string>);
-
-/** Ο φάκελος ενός ραφιού, με το όνομα που βλέπει ο χρήστης («Λογαριασμοί»). */
-export const folderOf = (cat: string): string => FOLDER_NAME[folderForDoc(cat)];
-
-/** Το ράφι με τον φάκελό του, όπως το λέει η οθόνη: «Λογαριασμοί › Ρεύμα». */
-export function shelfPath(cat: string): string {
-  return `${folderOf(cat)} › ${SHELF_LABEL[cat as ArchiveCategory] ?? cat}`;
-}
+// Ο φάκελος και η διαδρομή «Λογαριασμοί › Ρεύμα» που βλέπει ο χρήστης ζουν
+// πια στο lib/archive/shelves.ts, με τους οκτώ φακέλους του Φακέλου ακινήτου.
 
 /**
  * Τα ράφια του Αρχείου ομαδοποιημένα ανά φάκελο, με τη σειρά των φακέλων.
  * Η σάρωση και η διόρθωση του μαζικού ανεβάσματος δείχνουν την ΙΔΙΑ λίστα.
  * Το ράφι κάθεται κάτω από την επικεφαλίδα του φακέλου του, οπότε δεν τον
  * επαναλαμβάνει· όπου η επικεφαλίδα δεν φαίνεται, ο φάκελος λέγεται δίπλα
- * (`folderOf`, `shelfPath`). Ολόκληρη η διαδρομή στο κουμπί δεν χωρά στο
+ * (lib/archive/shelves.ts). Ολόκληρη η διαδρομή στο κουμπί δεν χωρά στο
  * τηλέφωνο: «Έγγραφα ακινήτου › Τίτλος ιδιοκτησίας» θέλει 37 χαρακτήρες.
  */
 export function archiveOptions(): Choice[] {

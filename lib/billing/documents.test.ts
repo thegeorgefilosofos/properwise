@@ -9,7 +9,7 @@ import {
   archiveCategoryFor, resolveBillCategory, normalizeScannedDoc, isDocumentary,
   DOC_KINDS, KIND_OPTIONS, kindOf, applyKind, docForm, docTargets, fieldOptions, fieldValue, withField,
   selectLine, withPropertyLine, archiveOptions, folderForDoc, FOLDERS, BILL_CATEGORIES,
-  SCAN_NUM_KEYS, SCAN_MAX_LINES, PROPERTY_TARGET, compactRow, shelfPath, lineUnset, LINE_NONE,
+  SCAN_NUM_KEYS, SCAN_MAX_LINES, PROPERTY_TARGET, compactRow, lineUnset, LINE_NONE,
   commonMonthOf, PEA_EXPIRY_TITLE, PEA_COLUMNS, incomeTaxYearOf, INCOME_TAX_TITLE, amountFromInput, INCOME_CALENDAR_TARGET,
   type ScannedDoc, type DocType, type DocKindId, type DocField,
 } from './documents';
@@ -955,9 +955,7 @@ eq('τίτλος ιδιοκτησίας: φάκελος Έγγραφα ακιν�
   // Τα ράφια με μία γραφή, κάτω από τον φάκελό τους.
   const opts = archiveOptions();
   eq('ράφια: ετικέτα κάτω από τον φάκελο', opts.find(o => o.value === 'Λογαριασμός Ρεύματος')!.label, 'Ρεύμα');
-  eq('ράφια: με τον φάκελο όπου δεν φαίνεται η επικεφαλίδα', shelfPath('Λογαριασμός Ρεύματος'), 'Λογαριασμοί › Ρεύμα');
   check('ράφια: κάθε ετικέτα χωρά στο κουμπί του τηλεφώνου (έως 24 χαρακτήρες)', opts.every(o => o.label.length <= 24));
-  eq('ράφια: φορολογικά', shelfPath('ΕΝΦΙΑ / Φορολογικά'), 'Φόροι και ΕΝΦΙΑ › Φορολογικά έγγραφα');
   check('ράφια: πρώτο γράμμα μόνο κεφαλαίο', opts.every(o => !/\s\p{Lu}\p{Ll}/u.test(o.label.replace(/ΕΝΦΙΑ/g, ''))));
   check('ράφια: κάθε ετικέτα μία φορά', new Set(opts.map(o => o.label)).size === opts.length);
 }

@@ -84,7 +84,7 @@ const src = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
   ok('Εισερχόμενα: χωρίς πρόταση για το ακίνητο', !inbox.includes('Η καταχώρηση γράφεται στο ακίνητο'))
   ok('Εισερχόμενα: χωρίς πρόταση για το συνημμένο', !inbox.includes('συνημμένο, στο αρχικό email'))
   const docs = src('app/dashboard/components/TabDocuments.tsx')
-  ok('Έγγραφα: η πηγή μία φορά δίπλα στον φάκελο', docs.includes('<OriginTag i={i} hide={a.showFolder ? FOLDER_LABEL[i.folder] : undefined}/>'))
+  ok('Έγγραφα: η πηγή μία φορά δίπλα στον φάκελο', docs.includes('<OriginTag i={i} hide={a.showFolder ? FOLDER_LABEL(i.folder) : undefined}/>'))
   const bill = src('app/dashboard/components/Billing.tsx')
   ok('Συνδρομή: η τιμή δεν ξαναγράφεται κάτω από τον επιλογέα', bill.includes('{!running && <div style={{ fontFamily: T.font.num, fontSize: 28'))
 }
