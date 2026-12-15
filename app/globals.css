@@ -8535,6 +8535,47 @@ h1, h2, h3, h4, details > summary, th, dt { text-wrap: balance; }
    «Αγορά 615,00€», μέσα σε `.po-table .num`, έσπασε σε τέσσερις σειρές σε
    στήλη 30 εικονοστοιχείων, σε κάθε πλάτος από 320 ώς 440. Το longhand
    αλλάζει μόνο ΠΩΣ ζυγίζονται οι γραμμές, ποτέ ΑΝ τυλίγει το κείμενο. */
+/* ═══ ΚΑΙ ΟΣΑ ΔΕΝ ΕΧΟΥΝ ΟΥΤΕ ΟΝΟΜΑ ΚΛΑΣΗΣ ΟΥΤΕ ΕΤΙΚΕΤΑ <p> (15/12/2026) ════════
+   Ο ιδιοκτήτης: «τα λεκτικά να σπάνε σε σωστό σημείο». Η σάρωση γραμμής
+   (scripts/e2e-allagi-grammis.mjs, 111 σκηνές × 390/1440, φωτεινό) μέτρησε
+   116 μπλοκ με μία λέξη μόνη στην τελευταία γραμμή ενώ η προηγούμενη είχε
+   συντροφιά: «Χρεώνω το τέλος ανθεκτικότητας στον / επισκέπτη», «Εμφάνιση
+   της επωνυμίας στις / αναφορές». Τα περισσότερα ήταν <div> και <span> με
+   στυλ γραμμένο στο στοιχείο, χωρίς `-title` στην κλάση και χωρίς <p>: οι
+   δύο κανόνες από κάτω δεν τα έβλεπαν. Μαζί με τους τίτλους `.acd-row-title`
+   και `cardTitle` (Λογιστική) έπεσαν στα 62.
+
+   ΚΛΗΡΟΝΟΜΙΑ, ΟΧΙ ΑΛΛΟΣ ΕΠΙΛΟΓΕΑΣ. Το `text-wrap-style` κληρονομείται: γραμμένο
+   μία φορά ψηλά, φτάνει σε κάθε κείμενο που δεν έχει δικό του. Οπου ένα
+   στοιχείο γράφει δικό του (`balance` στους τίτλους, `pretty` στις <p>,
+   `nowrap` στα τσιπ, το `text-wrap: wrap !important` των στηλών ανάγνωσης),
+   νικά αυτό. Το longhand, για τον ίδιο λόγο με τους κανόνες από κάτω: ποτέ
+   δεν γυρίζει `nowrap` σε `wrap`.
+
+   ΖΥΓΙΣΗ ΣΤΗΝ ΕΦΑΡΜΟΓΗ, `pretty` ΣΤΙΣ ΠΑΡΑΓΡΑΦΟΥΣ. Μετρημένο στον Chromium 158:
+   το `pretty` αφήνει το «Κόστος αγοράς και / πώλησης» όπως είναι (πιάνει μόνο
+   πολύ κοντή τελευταία γραμμή), το `balance` το κάνει «Κόστος αγοράς / και
+   πώλησης». Το κείμενο της εφαρμογής που δεν είναι παράγραφος είναι ετικέτα,
+   τίτλος κάρτας, γραμμή κατάστασης: δύο τρεις γραμμές, όπου η ζύγιση είναι
+   το σωστό. Ο,τι ο στοιχειοθέτης κρίνει παράγραφο (`data-ts="j"`,
+   lib/ui/typeset.ts) γυρίζει σε `pretty` και φτάνει ως τη δεξιά άκρη του
+   κουτιού του (απόφαση 26.09.2026). Εξω από το `.app-content` (δημόσιες
+   σελίδες, παράθυρα) μόνο `pretty`: εκεί ο στοιχειοθέτης δεν σημαδεύει, άρα
+   μια παράγραφος-<div> θα ζυγιζόταν και θα στένευε.
+
+   ΟΙ ΣΤΟΙΧΙΣΜΕΝΕΣ ΣΤΗΛΕΣ ΜΕΝΟΥΝ ΕΞΩ, ρητά: εκεί το `pretty` ακυρώνει τα μαλακά
+   ενωτικά (guard-justify-hyphen). Ιδια λίστα με το `:not()` του κανόνα των
+   παραγράφων· τα παιδιά τους κληρονομούν το `auto` από αυτές. */
+:where(body) { text-wrap-style: pretty; }
+:where(.app-content) { text-wrap-style: balance; }
+:where(.app-content [data-ts="j"]) { text-wrap-style: pretty; }
+/* ΤΟ ΠΕΔΙΟ ΠΟΥ ΓΡΑΦΕΙ Ο ΧΡΗΣΤΗΣ ΔΕΝ ΖΥΓΙΖΕΤΑΙ. Το `balance` κληρονομούνταν και
+   στο <textarea>: κάθε λέξη που πληκτρολογούνταν ξαναμοίραζε τις γραμμές από
+   πάνω (scanReview@390: 5 μετατοπίσεις σε μία σημείωση 26 λέξεων, `LG_FIELD=1
+   node scripts/e2e-allagi-grammis.mjs`). Στα πεδία η γραμμή γεμίζει και αλλάζει
+   εκεί που τελειώνει, όπως σε κάθε επεξεργαστή κειμένου. */
+:where(.app-content) :where(textarea, [contenteditable], input, select) { text-wrap-style: auto; }
+:where(.lg-p, .lg-ul li, .lg-note, .lg-just, .lg-lede > p) { text-wrap-style: auto; }
 :where([class*="-title"], [class*="-label"], [class*="-name"], [class*="-kicker"], [class*="eyebrow"], legend, figcaption, a, button) { text-wrap-style: balance; }
 :where(p, li, dd, blockquote):where(:not(.lg-p, .lg-ul li, .lg-note, .lg-just, .lg-just *, .lg-lede > p)) { text-wrap-style: pretty; }
 
@@ -9366,7 +9407,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 .acd-row-text { min-width: 0; }
 .acd-row-title {
   margin: 0; font-size: 14px; font-weight: 600; line-height: 1.4;
-  font-family: inherit; text-wrap: pretty;
+  font-family: inherit; text-wrap: balance;
 }
 .acd-row-opt { font-weight: 400; font-size: var(--fs-note); color: var(--text-tertiary); }
 .acd-row-why {

@@ -1006,6 +1006,14 @@ export const MUTATIONS = {
     { file: 'app/globals.css', from: ':where([class*="-title"], [class*="-label"]', to: ':where([class*="-titlos"], [class*="-label"]' },
     { file: 'app/globals.css', from: 'legend, figcaption, a, button) { text-wrap-style: balance; }', to: 'legend, figcaption, a, button) { text-wrap: balance; }' },
     { file: 'app/globals.css', from: ', .lg-lede > p)) { text-wrap-style: pretty; }', to: ', .lg-lede > p)) { text-wrap: pretty; }' },
+    // η κληρονομιά ζύγισης για ό,τι δεν έχει κλάση ούτε <p>
+    { file: 'app/globals.css', from: ':where(body) { text-wrap-style: pretty; }', to: '' },
+    { file: 'app/globals.css', from: ':where(.app-content) { text-wrap-style: balance; }', to: ':where(.app-content) { text-wrap-style: auto; }' },
+    { file: 'app/globals.css', from: ':where(.app-content [data-ts="j"]) { text-wrap-style: pretty; }', to: '' },
+    // τα πεδία κληρονομούν ξανά τη ζύγιση
+    { file: 'app/globals.css', from: ':where(.app-content) :where(textarea, [contenteditable], input, select) { text-wrap-style: auto; }', to: '' },
+    // ο στοιχειοθέτης της εφαρμογής δεν δένει πια τις μικρές λέξεις
+    { file: 'lib/ui/typeset.ts', from: 'bindRefs(bindShortWords(raw.', to: 'bindRefs((raw.' },
   ] },
 
   // Ακριβώς το #455: σελίδα με κλειδί στη διαδρομή και φάκελος που λείπει από

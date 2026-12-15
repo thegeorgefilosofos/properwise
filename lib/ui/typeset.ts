@@ -29,7 +29,7 @@
 // κείμενο, ο παρατηρητής το ξαναπιάνει· η σύγκριση με το ήδη συλλαβισμένο
 // κείμενο κρατά τον βρόχο κλειστό.
 // ═══════════════════════════════════════════════════════════════════════════
-import { hyphenate, bindRefs } from '@/lib/core/hyphenate';
+import { hyphenate, bindRefs, bindShortWords } from '@/lib/core/hyphenate';
 
 const MIN_CHARS = 48;
 const MIN_CPL = 44;
@@ -115,6 +115,21 @@ function isProse(el: HTMLElement): boolean {
   return cpl >= MIN_CPL && (lines >= 3 || cpl >= WIDE_CPL);
 }
 
+/**
+ * ΤΟ ΚΕΙΜΕΝΟ ΜΙΑΣ ΠΑΡΑΓΡΑΦΟΥ, ΟΠΩΣ ΤΟ ΓΡΑΦΕΙ Ο ΣΤΟΙΧΕΙΟΘΕΤΗΣ (15/12/2026).
+ *
+ * Οπως το `walk` του components/Hyphen.tsx στις δημόσιες σελίδες: πρώτα οι
+ * μικρές λέξεις δένονται με την επόμενη (`bindShortWords`), μετά οι αριθμοί με
+ * τη μονάδα τους (`bindRefs`), τέλος τα μαλακά ενωτικά. Ως τώρα η εφαρμογή
+ * έδενε μόνο τις μονάδες· η σάρωση γραμμής (scripts/e2e-allagi-grammis.mjs)
+ * μέτρησε 387 γραμμές να τελειώνουν σε «και», «σε», «της» στις 111 σκηνές του
+ * πάγκου, στα 390 και στα 1440. Μόνο σε παραγράφους (`isProse`): σε ετικέτα ή
+ * τίτλο η λέξη που κατεβαίνει χαλά τη ζύγιση (guard-text-glue).
+ */
+export function proseText(raw: string, keepLast: boolean, minWord?: number): string {
+  return hyphenate(bindRefs(bindShortWords(raw.replace(SHY, ''))), { keepLast, minWord });
+}
+
 function hyphenateTextIn(el: HTMLElement) {
   const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   const nodes: Text[] = [];
@@ -128,7 +143,7 @@ function hyphenateTextIn(el: HTMLElement) {
     if (!parent || parent.closest(SKIP_TEXT)) return;
     const raw = n.data;
     const minWord = parent.closest(BOLD) ? BOLD_MIN_WORD : undefined;
-    const next = hyphenate(bindRefs(raw.replace(SHY, '')), { keepLast: i === last, minWord });
+    const next = proseText(raw, i === last, minWord);
     if (next !== raw) n.data = next;
   });
 }

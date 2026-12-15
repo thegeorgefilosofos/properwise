@@ -985,8 +985,10 @@ export function CustomSelect({
               {opt.color && <div style={{ width: 10, height: 10, borderRadius: 3, background: opt.color, flexShrink: 0 }}/>}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ overflowWrap: 'anywhere', textWrap: 'balance' }}>{opt.label}</div>
+                {/* Η περιγραφή επιλογής είναι λεζάντα μίας δύο γραμμών, όχι παράγραφος:
+                    ζυγίζεται («…ελληνικά δεκαδικά, / UTF-8.» έμενε μόνο του). */}
                 {opt.description && (
-                  <div className="po-subline" style={{ fontFamily: T.font.sans, fontSize: 12, color: 'var(--text-secondary)', letterSpacing: '0.4px', textWrap: 'pretty', overflowWrap: 'anywhere' }}>{opt.description}</div>
+                  <div className="po-subline" style={{ fontFamily: T.font.sans, fontSize: 12, color: 'var(--text-secondary)', letterSpacing: '0.4px', textWrapStyle: 'balance', overflowWrap: 'anywhere' }}>{opt.description}</div>
                 )}
               </div>
               {opt.value === value && (
