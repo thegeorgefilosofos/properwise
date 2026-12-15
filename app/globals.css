@@ -8642,6 +8642,22 @@ h1, h2, h3, h4, details > summary, th, dt { text-wrap: balance; }
   .cal-toolbar .cal-search { min-width: 0 !important; }
 }
 
+/* ΤΟ «ΑΤΖΕΝΤΑ» ΞΕΧΕΙΛΙΖΕ ΣΤΟ ΚΙΝΗΤΟ (ιδιοκτήτης, 15/12/2026). Στην αφή κάθε
+   επιλογή είναι 44 (`--h-sm`), η ράγα όμως είναι κλειδωμένη στα 44 μαζί με
+   γέμισμα 3 και περίγραμμα 1: το λευκό πλακίδιο έβγαινε 8 εικονοστοιχεία κάτω
+   από τη ράγα. Εδώ το κουμπί κρατά τα 44 της αφής απλωμένο πάνω στο γέμισμα
+   και το ορατό πλακίδιο ζωγραφίζεται μέσα του, στο ύψος του ποντικιού. */
+@media (max-width: 560px) and (pointer: coarse) {
+  .cal-toolbar > .cal-seg > .po-chip {
+    margin-block: -4px; isolation: isolate; position: relative;
+    background: transparent !important; box-shadow: none !important;
+  }
+  .cal-toolbar > .cal-seg > .po-chip[aria-pressed="true"]::before {
+    content: ''; position: absolute; inset: 4px 0; z-index: -1;
+    border-radius: inherit; background: var(--surface-raised); box-shadow: var(--shadow-sm);
+  }
+}
+
 /* ── Η κάρτα του συνδέσμου για τον λογιστή (TabAccounting.tsx). Δύο σειρές
    στον υπολογιστή (διεύθυνση με ενέργειες, εμβέλεια με ανάκληση), τέσσερις
    στο τηλέφωνο: διεύθυνση, δύο ίσες ενέργειες, εμβέλεια σε όλο το πλάτος και
