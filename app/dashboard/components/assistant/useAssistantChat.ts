@@ -309,7 +309,7 @@ export function useAssistantChat({
     // ξοδέψει σάρωση: το κουμπί ανοίγει την προσθήκη ακινήτου (PropertyAssistant).
     if (!propertyId || !file.type.startsWith('image/') || busy) return;
     // Το όριο της σάρωσης, όχι ένα δεύτερο γραμμένο με το χέρι (ήταν 10 MB, η σάρωση κόβει στο MAX_SCAN_MB).
-    if (file.size > MAX_SCAN_MB * 1024 * 1024) { setMsgs(m => [...m, { role: 'assistant', text: `Η φωτογραφία είναι πάνω από ${MAX_SCAN_MB} MB. Δοκίμασε μικρότερη.` }]); return; }
+    if (file.size > MAX_SCAN_MB * 1024 * 1024) { setMsgs(m => [...m, { role: 'assistant', text: noaLines(prefs.formal).photoTooBig(MAX_SCAN_MB) }]); return; }
     setErr('');
     setMsgs(m => [...m, { role: 'user', text: 'Φωτογραφία για ανάγνωση' }]);
     setBusy(true);

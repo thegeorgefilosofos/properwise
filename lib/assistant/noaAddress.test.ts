@@ -16,7 +16,7 @@ const texts = (formal: boolean): string[] => {
   const L = noaLines(formal);
   return [
     L.setupRefusal, L.reachCall('Κώστας'), L.reach('Viber', 'Κώστας'), L.clientNotFound('Γιάννης', 'Πελάτες'),
-    L.dpaLink, L.dpaEntry('την'), L.dpaEntry('το'), L.photoUnreadable, L.photoUnclear, L.photoRetry, L.expired, L.changed,
+    L.dpaLink, L.dpaEntry('την'), L.dpaEntry('το'), L.photoUnreadable, L.photoUnclear, L.photoRetry, L.photoTooBig(10), L.expired, L.changed,
     L.contactNotFound('Κώστας'), L.noContactDetails('Κώστας', 'τηλέφωνο ούτε email'), L.duplicate('Υπάρχει ίδια.'),
     L.scanFailed, L.retry, L.tryFrom('την καρτέλα Εκκρεμότητες'), L.retryOrAdd('την', 'από την καρτέλα Δαπάνες'),
     L.retryOrDo('από την αντίστοιχη καρτέλα'), L.canAddFrom('το', 'από την καρτέλα «Απογραφή»'),
@@ -50,6 +50,9 @@ ok('photoRetry στον ενικό', noaLines(false).photoRetry === 'Δεν μπ
 // Κανένα σταθερό μήνυμα φωτογραφίας δεν ξαναγράφεται με το χέρι στη συνομιλία.
 const chat = readFileSync(new URL('../../app/dashboard/components/assistant/useAssistantChat.ts', import.meta.url), 'utf8');
 ok('useAssistantChat: η φράση της φωτογραφίας έρχεται από το noaLines', !chat.includes('Δεν μπόρεσα να διαβάσω τη φωτογραφία'));
+ok('photoTooBig στον πληθυντικό', noaLines(true).photoTooBig(10) === 'Η φωτογραφία είναι πάνω από 10 MB. Δοκιμάστε μικρότερη.');
+ok('photoTooBig στον ενικό', noaLines(false).photoTooBig(10) === 'Η φωτογραφία είναι πάνω από 10 MB. Δοκίμασε μικρότερη.');
+ok('useAssistantChat: το όριο μεγέθους έρχεται από το noaLines', !chat.includes('Η φωτογραφία είναι πάνω από'));
 // Οι σταθερές που διαβάζει ο διακομιστής μένουν η μορφή του ενικού.
 ok('CONFIRM_WORDS.expired = ενικός', CONFIRM_WORDS.expired === noaLines(false).expired);
 ok('CONFIRM_WORDS.changed = ενικός', CONFIRM_WORDS.changed === noaLines(false).changed);
