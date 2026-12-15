@@ -53,7 +53,7 @@ export const WIZARD_EN = {
   ama: 'Property registry number (AMA)',
   amaPlaceholder: 'From myAADE',
   amaUnusual: (n: number) => `The number has ${n} digits, which is unusual. Check it on myAADE before you continue.`,
-  amaNote: 'The AMA must appear in every listing of the property, on every website where it’s advertised.',
+  amaNote: 'Required on every listing.',
   bulk: {
     cta: 'Upload your E9',
     note: 'PDF or photo. We find the properties for you.',
@@ -99,7 +99,7 @@ export const WIZARD_EN = {
     'prop.insurance': 'Insurance',
     'prop.notes': 'Notes',
   } as Record<string, string>,
-  addressPlaceholder: '12 Example Street, Athens',
+  addressPlaceholder: '12 Main St, Athens',
   namePlaceholder: 'City-center apartment',
   atakLabel: 'ATAK (property tax ID)',
   atakSource: (d: number) => `The ATAK has ${d} digits and appears on form E9, your property register at AADE.`,
@@ -158,7 +158,7 @@ export const WIZARD_EN = {
   estimateNote: 'Estimated from the floor area and the value. Replace it with the amount on the assessment notice when it’s at hand.',
   estimateNeeds: 'The estimate appears once the floor area and the objective value are filled in.',
   ownership: 'Ownership share',
-  grossYield: 'Estimated gross yield',
+  grossYield: 'Gross yield',
   grossYieldSub: (rent: number, market: boolean, value: number) => `Annual income of ${f.fe(rent)} on a ${market ? 'market' : 'objective'} value of ${f.fe(value)}`,
 
   // ── Η κάρτα του φόρου ──

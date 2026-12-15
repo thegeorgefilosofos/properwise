@@ -9043,8 +9043,9 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 }
 .wiz-tab {
   min-height: var(--h-md); padding: 0 8px; border: 0;
-  /* Ομόκεντρη με το πλαίσιο: η εσωτερική ακτίνα μείον το γέμισμα των 3. */
-  border-radius: calc(var(--radius-inner, 10px) - 3px);
+  /* Η ακτίνα των πλακιδίων της κλίμακας (8), όχι 10 − 3 = 7: ήταν η μόνη
+     γωνία 7 της εφαρμογής, για ένα εικονοστοιχείο που δεν φαίνεται. */
+  border-radius: 8px;
   background: none; color: var(--text-secondary); cursor: pointer;
   font: inherit; font-size: var(--fs-base); font-weight: 500; line-height: 1.2;
   transition: background-color 0.15s, color 0.15s;
@@ -9124,6 +9125,11 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   flex: 1; align-self: stretch; justify-content: flex-start;
   padding: 12px 0; text-align: left; min-width: 0;
 }
+/* ΣΤΗΝ ΕΠΕΞΕΡΓΑΣΙΑ, ΧΩΡΙΣ ΕΞΗΓΗΣΗ: μία γραμμή, κεντραρισμένη, στο ύψος ενός
+   πεδίου. Το 64 κρατούσε θέση για δεύτερη γραμμή που δεν υπάρχει. */
+.wiz-statuses[data-compact] .wiz-status.po-chip { min-height: 48px !important; }
+.wiz-statuses[data-compact] .wiz-status-in { justify-content: center; padding: 0; }
+.wiz-statuses[data-compact] .wiz-radio { align-self: center; margin-top: 0; }
 /* Ο ΚΥΚΛΟΣ ΕΠΙΛΟΓΗΣ (r10). Στο σκούρο το επιλεγμένο πλακίδιο διέφερε από τα
    άλλα μόνο κατά ένα πέπλο 10%: η επιλογή λεγόταν μόνο με απόχρωση (WCAG
    1.4.1). Τώρα ένας κύκλος στη γραμμή του τίτλου, γεμάτος με σημάδι όταν
