@@ -35,7 +35,10 @@ export function OutLink({ href, label }: { href: string; label: string }) {
 // Κάρτα: ΚΑΜΙΑ ορατή περίμετρος (το «λευκό γύρω γύρω»). Το βάθος/ζωντάνια έρχεται
 // αποκλειστικά από την ανασηκωμένη επιφάνεια + τη σκιά, όπως σε Apple/Stripe.
 export const card:React.CSSProperties = { position:'relative', background:'var(--surface-raised)', border:'none', borderRadius: T.radius.card, padding:16, boxShadow:'var(--elev-1)' }
-export const cardTitle:React.CSSProperties = { fontSize: 'var(--fs-base)', fontWeight:700, color:'var(--text-primary)', margin:'0 0 14px', fontFamily: T.font.sans, letterSpacing:'0.1px' }
+// Τίτλος κάρτας, γραμμένος ως <p>: ζυγίζεται σαν τίτλος («Κόστος αγοράς / και
+// πώλησης», όχι «Κόστος αγοράς και / πώλησης»). Με το longhand, όπως οι κανόνες
+// του app/globals.css: αλλάζει μόνο πώς ζυγίζονται οι γραμμές.
+export const cardTitle:React.CSSProperties = { fontSize: 'var(--fs-base)', fontWeight:700, color:'var(--text-primary)', margin:'0 0 14px', fontFamily: T.font.sans, letterSpacing:'0.1px', textWrapStyle: 'balance' }
 
 /**
  * ΚΑΘΕ ΚΑΡΤΑ ΤΗΣ ΛΟΓΙΣΤΙΚΗΣ ΜΑΖΕΥΕΙ.
