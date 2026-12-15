@@ -12,7 +12,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { MYAADE } from '../tax/aade'
-import { fe, fpRate, grDate, grDateOf } from '../core/format'
+import { fe, fp, fpRate, grDate, grDateOf } from '../core/format'
 import { FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT } from '../billing/greekTax'
 import { PRESUMPTIVE_DEDUCTION_RATE } from '../billing/presumptive'
 import { ENFIA_REDUCTIONS } from '../billing/enfia'
@@ -26,7 +26,7 @@ import { athensToday } from '../core/time'
 // δεύτερη γραμμή. Τα ονόματα ζουν πλέον ΜΟΝΟ στους συνδέσμους, όπου και
 // πατιούνται· η δήλωση λέει αυτό που της αναλογεί, δηλαδή τι ΔΕΝ είναι.
 export const MARKET_DISCLAIMER =
-  'Ενδεικτικά στοιχεία αγοράς από δημόσιες πηγές. Παρελθούσες αποδόσεις δεν εγγυώνται μελλοντικές. Δεν αποτελεί επενδυτική συμβουλή.'
+  'Ενδεικτικά στοιχεία αγοράς από δημόσιες πηγές. Οι τιμές διαφέρουν ανά ακίνητο και θέση. Παρελθούσες αποδόσεις δεν εγγυώνται μελλοντικές. Δεν αποτελεί επενδυτική συμβουλή.'
 
 export const MARKET_DATA_ASOF = 'Ιούλιος 2026'
 
@@ -389,6 +389,15 @@ export function liveLevers(today: string = athensToday()): YieldLever[] {
   return YIELD_LEVERS.filter(l => !l.closedOn || l.closedOn >= today)
 }
 
+// ── ΤΟ ΠΑΡΑΔΕΙΓΜΑ ΤΗΣ ΜΟΧΛΕΥΣΗΣ, ΑΠΟ ΤΙΣ ΠΑΡΑΔΟΧΕΣ ΤΟΥ ───────────────────────
+// Ηταν γραμμένο με το χέρι («5,00% σε 9,70%», «δανεισμός 70,00% με επιτόκιο
+// 3,00%»): τρεις παραδοχές και ένα αποτέλεσμα που κανείς δεν υπολόγιζε. Τώρα
+// το αποτέλεσμα βγαίνει από τον τύπο που γράφει το `detail` του ίδιου μοχλού:
+// απόδοση ιδίων = απόδοση + (δάνειο / ίδια) × (απόδοση − επιτόκιο).
+const LEVERAGE_EXAMPLE = { yieldPct: 5, ltvPct: 70, ratePct: 3 } as const
+const leveredYield = ({ yieldPct, ltvPct, ratePct }: typeof LEVERAGE_EXAMPLE) =>
+  yieldPct + (ltvPct / (100 - ltvPct)) * (yieldPct - ratePct)
+
 export const YIELD_LEVERS: YieldLever[] = [
   {
     key: 'auction', title: 'Αγορά κάτω από την αγορά (ηλεκτρονικός πλειστηριασμός)',
@@ -400,8 +409,8 @@ export const YIELD_LEVERS: YieldLever[] = [
   },
   {
     key: 'leverage', title: 'Θετική μόχλευση (δανεισμός για αγορά)',
-    gain: '5,00% σε 9,70%',
-    impact: 'Όταν η καθαρή απόδοση ξεπερνά το κόστος του δανείου, η απόδοση των ιδίων κεφαλαίων ανεβαίνει. Το παράδειγμα: δανεισμός 70,00% με επιτόκιο 3,00%.',
+    gain: `${fp(LEVERAGE_EXAMPLE.yieldPct)} σε ${fp(leveredYield(LEVERAGE_EXAMPLE))}`,
+    impact: `Όταν η καθαρή απόδοση ξεπερνά το κόστος του δανείου, η απόδοση των ιδίων κεφαλαίων ανεβαίνει. Το παράδειγμα: δανεισμός ${fp(LEVERAGE_EXAMPLE.ltvPct)} με επιτόκιο ${fp(LEVERAGE_EXAMPLE.ratePct)}.`,
     detail: 'Απόδοση ιδίων κεφαλαίων ίσον απόδοση συν, επί τον λόγο δανείου προς ίδια κεφάλαια, τη διαφορά απόδοσης και επιτοκίου. Γι\' αυτό μετρά το επιτόκιο που δίνει η τράπεζα: σύγκρινε τα τιμολόγια πριν δεσμευτείς.',
     risk: 'Η μόχλευση κόβει και προς τις δύο κατευθύνσεις: μια κενή περίοδος ή μια άνοδος επιτοκίου γυρίζουν την απόδοση αρνητική. Δοκίμασε την αντοχή του σχεδίου σε έναν ή δύο μήνες κενό, με το επιτόκιο δύο μονάδες ψηλότερα.',
     // Η πηγή ήταν η σελίδα του «Σπίτι μου ΙΙ» και το κείμενο έλεγε ότι το

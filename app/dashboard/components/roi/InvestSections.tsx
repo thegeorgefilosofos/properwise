@@ -23,6 +23,7 @@ import {
 } from './Bits';
 import { CompoundBars } from './charts';
 import { useAppEn } from '@/lib/i18n/appEn';
+import { GlueTail } from '@/components/TextGlue';
 
 // 4) Εργαλεία & μοχλοί
 // Η σημείωση του σεναρίου στα αγγλικά, από τις ίδιες μεταβολές με τα ελληνικά (SENSITIVITY_DEFS).
@@ -94,7 +95,7 @@ export function ToolsSection({
         {/* Ανατοκισμός */}
         <div className="po-fig-card" tabIndex={0} style={toolCard}>
           <div style={roiHead}>
-            <p style={{ ...titleStyle, margin: 0, display: 'flex', alignItems: 'center' }}>{RO ? RO.compoundReinvestment : 'Ανατοκισμός επανεπένδυσης'}<TermInfo term={RO ? RO.compoundReinvestment : 'Ανατοκισμός επανεπένδυσης'} text={G.compound} /></p>
+            <p style={{ ...titleStyle, margin: 0 }}><GlueTail text={RO ? RO.compoundReinvestment : 'Ανατοκισμός επανεπένδυσης'}><TermInfo term={RO ? RO.compoundReinvestment : 'Ανατοκισμός επανεπένδυσης'} text={G.compound} /></GlueTail></p>
           </div>
           <div {...fixedCols(2, 12)}>
             <NumberInput label={RO ? RO.reinvestmentReturn : 'Απόδοση επανεπένδυσης'} value={compRate} onChange={setCompRate} suffix="%" />
@@ -137,7 +138,7 @@ export function ToolsSection({
         {/* Μόχλευση */}
         <div className="po-fig-card" tabIndex={0} style={toolCard}>
           <div style={roiHead}>
-            <p style={{ ...titleStyle, margin: 0, display: 'flex', alignItems: 'center' }}>{RO ? RO.leverageBorrowing : 'Μόχλευση (δανεισμός)'}<TermInfo term={RO ? RO.leverage : 'Μόχλευση'} text={G.leverage} /></p>
+            <p style={{ ...titleStyle, margin: 0 }}><GlueTail text={RO ? RO.leverageBorrowing : 'Μόχλευση (δανεισμός)'}><TermInfo term={RO ? RO.leverage : 'Μόχλευση'} text={G.leverage} /></GlueTail></p>
             {savedLoan && savedLoan.amount > 0 && (
               <Btn variant="secondary"
                 onClick={() => {
@@ -392,7 +393,7 @@ export function SensitivitySection({ scenarios, term, breakEvenOcc }: {
       </div>
       {term === 'short' && breakEvenOcc !== null && (
         <div style={{ marginTop: 12, padding: '10px 12px', borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}>
-          <p style={{ margin: 0, fontSize: 'var(--fs-base)', color: 'var(--text-primary)', fontFamily: SANS, fontWeight: 600, display: 'flex', alignItems: 'center' }}>{RO ? RO.breakEvenOccupancy : 'Πληρότητα ισοσκελισμού: '}{isFinite(breakEvenOcc) ? fp(Math.min(100, breakEvenOcc)) : (RO ? RO.notAchievable : 'μη εφικτή')}<TermInfo term={RO ? RO.breakEvenOccupancy2 : 'Πληρότητα ισοσκελισμού'} text={G.break_even} />
+          <p style={{ margin: 0, fontSize: 'var(--fs-base)', color: 'var(--text-primary)', fontFamily: SANS, fontWeight: 600 }}><GlueTail text={`${RO ? RO.breakEvenOccupancy : 'Πληρότητα ισοσκελισμού: '}${isFinite(breakEvenOcc) ? fp(Math.min(100, breakEvenOcc)) : (RO ? RO.notAchievable : 'μη εφικτή')}`}><TermInfo term={RO ? RO.breakEvenOccupancy2 : 'Πληρότητα ισοσκελισμού'} text={G.break_even} /></GlueTail>
           </p>
           <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', fontFamily: SANS, lineHeight: 1.5 }}>
             {isFinite(breakEvenOcc) && breakEvenOcc <= 100

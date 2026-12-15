@@ -23,6 +23,7 @@ import { SANS, feC, Section, BarRow, TermInfo, yearOpts, type SetState } from '.
 import { AreaChart } from './charts';
 import { INK } from '../charts/fills';
 import { useAppEn } from '@/lib/i18n/appEn';
+import { GlueTail } from '@/components/TextGlue';
 
 type CagrRef = { pct: number; fromYear: number; toYear: number; years: number };
 
@@ -72,7 +73,7 @@ export function AreaSection({ term, y, stRef, reg, stBasis, verdictLabel, stExac
       </div>
       {commStat && (
         <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}>
-          <p style={{ margin: 0, fontSize: 'var(--fs-note)', color: 'var(--text-primary)', fontFamily: SANS, fontWeight: 600, display: 'flex', alignItems: 'center' }}>{RO ? RO.properwiseCommunityData : 'Δεδομένα κοινότητας PROPERWISE'}<TermInfo term={RO ? RO.communityData : 'Δεδομένα κοινότητας'} text={G.community} /></p>
+          <p style={{ margin: 0, fontSize: 'var(--fs-note)', color: 'var(--text-primary)', fontFamily: SANS, fontWeight: 600 }}><GlueTail text={RO ? RO.properwiseCommunityData : 'Δεδομένα κοινότητας PROPERWISE'}><TermInfo term={RO ? RO.communityData : 'Δεδομένα κοινότητας'} text={G.community} /></GlueTail></p>
           <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-note)', color: 'var(--text-tertiary)', fontFamily: SANS, lineHeight: 1.5 }}>{RO ? RO.postcode : 'Ταχυδρομικός κώδικας '}{commStat.postal}{RO ? RO.medianGrossYield : ': διάμεση μεικτή απόδοση '}<strong style={{ color: 'var(--text-secondary)' }}>{fp(commStat.median)}</strong>{RO ? RO.range : ' (εύρος '}{fp(commStat.p25)}{RO ? RO.to : ' έως '}{fp(commStat.p75)}{RO ? RO.from : '), από '}{commStat.count}{RO ? RO.realUserPropertiesAnonymous : ' πραγματικά ακίνητα χρηστών. Ανώνυμα και συγκεντρωτικά.'}</p>
         </div>
       )}
@@ -226,7 +227,7 @@ export function CompareSection({
             Τώρα η κάθε ομάδα είναι δικό της κουτί με το δικό της κενό, μια
             τρίχα τις χωρίζει και οι δύο ετικέτες διαβάζουν την ίδια πηγή.
             Οταν η σειρά τυλίγεται, η τρίχα εξαφανίζεται μαζί με τη σειρά. */}
-        <span aria-hidden style={{ width: 1, alignSelf: 'stretch', minHeight: 24, background: 'var(--border-subtle)' }} />
+        <span aria-hidden className="roi-vsep" style={{ width: 1, alignSelf: 'stretch', minHeight: 24, background: 'var(--border-subtle)' }} />
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, rowGap: 6, flexWrap: 'wrap' }}>
           <label style={{ ...fieldLabelStyle, margin: 0, alignItems: 'center' }}>{RO ? RO.comparisonHorizon : 'Ορίζοντας σύγκρισης'}</label>
           <SegmentControl ariaLabel={RO ? RO.comparisonHorizon : 'Ορίζοντας σύγκρισης'} value={cmpYears} onChange={v => setCmpYears(v as typeof cmpYears)} options={RO ? yearOpts(10, 20).map(o => ({ ...o, label: RO.yearsN(Number(o.value)) })) : yearOpts(10, 20)} />

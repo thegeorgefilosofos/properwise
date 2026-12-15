@@ -16,6 +16,7 @@ import { useGlossary } from './useGlossary';
 import { InfoHint } from '../InfoHint';
 import { useAppEn } from '@/lib/i18n/appEn';
 import { GlueTail } from '@/components/TextGlue';
+import { metaLine } from '@/lib/ui/metaLine';
 
 /** Ο setter μιας `useState` της καρτέλας, όπως τον παίρνουν οι ενότητες του roi/. */
 export type SetState<V> = React.Dispatch<React.SetStateAction<V>>;
@@ -35,7 +36,10 @@ export const toolNote: React.CSSProperties = { fontSize: 'var(--fs-xs)', color: 
 // Το κάτω άκρο των καρτών εργαλείων: οι παραδοχές, κολλημένες στη βάση
 // (ο `roiGrow` από πάνω τους τρώει ό,τι περισσεύει στη στήλη flex), ώστε δύο κάρτες δίπλα
 // δίπλα να κλείνουν στην ίδια γραμμή όσο κι αν διαφέρει το περιεχόμενό τους.
-export const roiFoot: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'minmax(0, 1.7fr) minmax(0, 1fr)', gap: '6px 20px', paddingTop: 10, borderTop: '1px solid var(--border-subtle)' };
+// ΟΙ ΣΤΗΛΕΣ ΑΠΟ ΤΟ ΠΛΑΤΟΣ, ΟΧΙ ΚΑΡΦΩΜΕΝΕΣ ΣΕ ΔΥΟ. Στα 320 η δεύτερη στήλη
+// έμενε ~80 και το «Επανεπένδυση» έβγαινε έξω από την κάρτα· τώρα κάθε
+// στοιχείο θέλει 140, οπότε στα 320 πάνε ένα κάτω από το άλλο.
+export const roiFoot: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '6px 20px', paddingTop: 10, borderTop: '1px solid var(--border-subtle)' };
 export const roiGrow: React.CSSProperties = { flex: '1 0 12px' };
 // Η κεφαλίδα της κάρτας έχει το ύψος του κουμπιού που μπορεί να κάθεται δίπλα
 // της, ώστε οι τίτλοι δύο καρτών να είναι στην ίδια γραμμή με ή χωρίς αυτό.
@@ -150,12 +154,6 @@ export function Metric({ label, value, sub, info, fact, facts, hero }: {
     </div>
   );
 }
-
-// ── Η ΤΕΛΕΙΑ ΤΗΣ ΓΡΑΜΜΗΣ ΔΕΝ ΜΕΝΕΙ ΣΤΗΝ ΑΚΡΗ ─────────────────────────────
-// Τα μέρη ενώνονται με αδιάσπαστα κενά γύρω από τη «·», οπότε η γραμμή σπάει
-// μόνο μέσα σε ένα μέρος και η «·» δεν κρέμεται στο τέλος ή στην αρχή σειράς.
-export const metaLine = (...parts: (string | number | null | undefined | false)[]): string =>
-  parts.filter(p => p !== null && p !== undefined && p !== false && p !== '').join('\u00a0·\u00a0');
 
 /** Ο βαθμός A–F σε μία ήσυχη γραμμή κάτω από τον αριθμό, με την εξήγηση στο ⓘ.
  *  ΧΩΡΙΣ ΤΟ «0/100». Γράμμα, λέξη και βαθμολογία έλεγαν τρεις φορές το ίδιο·

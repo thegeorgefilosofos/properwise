@@ -22,11 +22,16 @@ export function CompoundBars({ perYear }: { perYear: { year: number; value: numb
   const last = perYear[perYear.length - 1];
   const dot = (bg: string): React.CSSProperties => ({ width: 10, height: 10, background: bg, flexShrink: 0 });
   return (
-    <figure data-chart="compound" style={{ flex: '1 1 96px', minHeight: 96, display: 'flex', flexDirection: 'column', margin: '16px 0 12px' }}
+    /* Η ΛΕΖΑΝΤΑ ΕΙΝΑΙ ΣΤΗ ΡΟΗ ΚΑΙ ΤΟ ΣΧΗΜΑ ΔΕΝ ΣΥΜΠΙΕΖΕΤΑΙ. Με `flex: 1 1 96px` και
+       ύψος 96 το σχήμα κρατούσε σταθερό ύψος, οπότε όταν η λεζάντα τύλιγε σε
+       τρεις σειρές στα 390 έβγαινε έξω από αυτό και καθόταν πάνω στη γραμμή
+       στοιχείων από κάτω. Τώρα το σχήμα μεγαλώνει όσο το περιεχόμενό του
+       (`1 0 auto`) και οι στήλες έχουν δικό τους ελάχιστο ύψος. */
+    <figure data-chart="compound" style={{ flex: '1 0 auto', display: 'flex', flexDirection: 'column', margin: '16px 0 12px' }}
       aria-label={(RO ? RO.valueByYearFrom(fe(perYear[0].value), fe(last.value)) : `Αξία ανά έτος, από ${fe(perYear[0].value)} ως ${fe(last.value)}`)}>
       {/* ΚΕΡΔΟΣ ΣΕ ΠΡΑΣΙΝΟ, ΚΕΦΑΛΑΙΟ ΣΕ ΟΥΔΕΤΕΡΟ: η ίδια ράβδος με κάθε γράφημα
           (charts/marks.ts), δύο κομμάτια με κενό 2 εικονοστοιχείων ανάμεσα. */}
-      <div aria-hidden="true" style={{ flex: '1 0 72px', display: 'flex', alignItems: 'flex-end', gap: perYear.length > 12 ? 3 : 5, borderBottom: '1px solid var(--chart-axis)' }}>
+      <div aria-hidden="true" style={{ flex: '1 0 auto', minHeight: 96, display: 'flex', alignItems: 'flex-end', gap: perYear.length > 12 ? 3 : 5, borderBottom: '1px solid var(--chart-axis)' }}>
         {perYear.map((p, i) => {
           const growth = Math.max(0, p.value - p.contributed);
           return (
@@ -38,8 +43,8 @@ export function CompoundBars({ perYear }: { perYear: { year: number; value: numb
         })}
       </div>
       <style>{CHART_CSS}</style>
-      <figcaption style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginTop: 8, ...toolNote, fontVariantNumeric: 'tabular-nums' }}>
-        <span style={{ display: 'inline-flex', gap: 14, flexWrap: 'wrap' }}>
+      <figcaption style={{ display: 'flex', justifyContent: 'space-between', gap: '4px 12px', flexWrap: 'wrap', marginTop: 8, ...toolNote, fontVariantNumeric: 'tabular-nums' }}>
+        <span style={{ display: 'inline-flex', gap: '4px 12px', flexWrap: 'wrap' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={dot('var(--chart-out)')} />{RO ? RO.capitalAndContributions : 'Κεφάλαιο και εισφορές'}</span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={dot('var(--chart-pos)')} />{RO ? RO.compoundGain : 'Κέρδος ανατοκισμού'}</span>
         </span>

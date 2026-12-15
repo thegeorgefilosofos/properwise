@@ -55,7 +55,8 @@ import { fpSigned } from '@/lib/core/format';
 // τα πλακίδια και οι αναφορές· οι ενότητες, τα γραφήματα, οι δύο αναφορές PDF
 // και οι καθαρές συναρτήσεις ζουν στον φάκελο roi/ δίπλα της.
 import { stRefFor, clampReturn, DEFAULT_LOAN_YEARS, DEFAULT_SELL_COSTS_PCT, MIN_BOOKED_NIGHTS, NEAR_REFERENCE, historyPath, sensitivityScenarios } from './roi/model';
-import { SANS, TermInfo, GradeLine, Metric, metaLine } from './roi/Bits';
+import { SANS, TermInfo, GradeLine, Metric } from './roi/Bits';
+import { metaLine } from '@/lib/ui/metaLine';
 import { printRoiReport, officialRoiReport, type RoiReport } from './roi/report';
 import { InputsCard } from './roi/InputsCard';
 import { AreaSection, HistorySection, CompareSection } from './roi/MarketSections';
