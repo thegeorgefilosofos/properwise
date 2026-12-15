@@ -8,7 +8,7 @@
 // Η ΕΤΗΣΙΑ ΕΙΝΑΙ 10 × ΜΗΝΙΑΙΑ για κάθε πλήθος: δύο μήνες λιγότερο. Για το
 // «Ιδιοκτήτης με Νόα» (`solo`) ισχύει η δική του, παλαιότερη ετήσια τιμή.
 // ═══════════════════════════════════════════════════════════════════════════
-import { PLANS, type PlanId, type BillingCycle } from './plans';
+import { PLANS, SOLD_PAID_PLANS, type PlanId, type BillingCycle } from './plans';
 import { roundHalfUp } from '../core/money';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -44,6 +44,10 @@ export const chargeNoteFor = (
 
 /** Οι μήνες που πληρώνεις στην ετήσια χρέωση (οι άλλοι δύο είναι δώρο). */
 export const ANNUAL_PAID_MONTHS = 10;
+
+/** Τα πακέτα που πουλιούνται με ετήσια ΑΚΡΙΒΩΣ ANNUAL_PAID_MONTHS × μηνιαία (όχι το «solo»). */
+export const ANNUAL_EXACT_PLANS: readonly PlanId[] = SOLD_PAID_PLANS.filter(id =>
+  Math.round(PLANS[id].priceAnnual * 100) === Math.round(PLANS[id].priceMonthly * ANNUAL_PAID_MONTHS * 100));
 
 /** Τα επιπλέον ακίνητα πάνω από όσα περιλαμβάνει η βάση. */
 export function extraPropertiesOf(id: PlanId, count: number): number {

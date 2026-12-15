@@ -348,6 +348,22 @@ export const OVERVIEW_EN = {
       return items;
     },
   },
+  /** «Σήμερα» στην κορυφή (TodayPanel.tsx, lib/home/today.ts). Ποσά και ημέρες έρχονται ως αριθμοί. */
+  today: {
+    title: 'Today',
+    /** Όπως το `NET_LABELS.el.month`: όλος ο μήνας, με τα αναμενόμενα. */
+    net: (month: number) => `Net for ${MONTHS_EN[month - 1] ?? ''}, incl. expected`,
+    calm: 'All clear for today.',
+    lateRent: (n: number) => (n === 1 ? 'Unpaid rent' : 'Unpaid rents'),
+    instalments: (n: number) => `${n}\u00a0${n === 1 ? 'installment' : 'installments'}`,
+    dueStart: (d: number) => { const t = dueTextEn(d) ?? ''; return t.charAt(0).toUpperCase() + t.slice(1); },
+    now: 'Now',
+    overdueSince: (date: string) => `Overdue since ${date}`,
+    estimate: 'estimate',
+    paid: 'Paid',
+    done: 'Done',
+    missingAmount: 'no amount yet',
+  },
   start: {
     title: 'Where to start',
     open: 'Open',

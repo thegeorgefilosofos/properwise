@@ -22,6 +22,16 @@ import { portfolio } from './data';
 import { writeStatus } from '@/lib/property/status';
 import PortfolioTab from '@/app/dashboard/components/PortfolioTab';
 import CashHero from '@/app/dashboard/components/CashHero';
+import TodayPanel from '@/app/dashboard/components/TodayPanel';
+import { todayActions, monthNet } from '@/lib/home/today';
+import { rentDueThisMonth } from '@/lib/home/rentTap';
+import { cashPosition } from '@/lib/home/cash';
+import { buildAgenda } from '@/lib/home/agenda';
+import { doneLabel } from '@/lib/home/markDone';
+import { receivableLines } from '@/app/dashboard/components/RentReceived';
+import { computeObligations } from '@/app/dashboard/components/obligations';
+import { taxProfileOf } from '@/lib/tax/greekTaxCalendar';
+import { athensToday } from '@/lib/core/time';
 import RentReceived from '@/app/dashboard/components/RentReceived';
 import InboundInbox from '@/app/dashboard/components/InboundInbox';
 import ProvidersAdmin from '@/app/dashboard/paroxoi/ProvidersAdmin';
@@ -427,6 +437,37 @@ const OVERVIEW_PROPERTY = {
 // (app/dashboard/page.tsx): ο φόρος ενοικίων ενοποιείται στο σύνολο.
 const OVERVIEW_PROPERTIES = [OVERVIEW_PROPERTY, ...(bench.rows.user_properties as Array<{ id: string }>).filter(p => p.id !== 'p0')];
 
+// ═══ «ΣΗΜΕΡΑ» ΑΠΟ ΤΙΣ ΙΔΙΕΣ ΣΥΝΑΡΤΗΣΕΙΣ ΜΕ ΤΗΝ ΕΦΑΡΜΟΓΗ ═════════════════════════
+// Το ακίνητο της Επισκόπησης ως μακροχρόνια μίσθωση με το μίσθωμα-στόχο του
+// πάγκου: δύο ανείσπρακτοι μήνες, η δόση του μήνα στο τέλος του και οι
+// προθεσμίες του ημερολογίου. Οι γραμμές βγαίνουν από το `todayActions` και το
+// καθαρό από το `monthNet`, όπως στο OverviewTab· τίποτα γραμμένο με το χέρι.
+const TODAY_PROP = { ...OVERVIEW_PROPERTY, rental_mode: 'long_term', status_detail: 'rented' };
+const TODAY_ISO = athensToday();
+const TODAY_RENT = Number(TODAY_PROP.target_rent) || 0;
+const TODAY_PERIODS = (() => {
+  const y = Number(TODAY_ISO.slice(0, 4)), m = Number(TODAY_ISO.slice(5, 7));
+  const at = (back: number) => { const k = y * 12 + (m - 1) - back; return { y: Math.floor(k / 12), m: (k % 12) + 1 }; };
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return [2, 1, 0].map(back => {
+    const p = at(back);
+    return { id: `today-r${back}`, amount: TODAY_RENT, paid: false, period_year: p.y, period_month: p.m, tenant_id: 't1',
+      due_date: `${p.y}-${pad(p.m)}-${back ? '01' : pad(last)}` };
+  });
+})();
+const TODAY_ACTIONS = todayActions({
+  today: TODAY_ISO,
+  rentTap: rentDueThisMonth(TODAY_PERIODS, TODAY_ISO),
+  lateRent: receivableLines(cashPosition({ rent: TODAY_PERIODS, payables: [], today: TODAY_ISO }).owedToMe.lines),
+  agenda: buildAgenda({
+    insights: [], extra: [], setup: [], today: TODAY_ISO,
+    obligations: computeObligations(TODAY_PROP as never, null, [], new Date(), taxProfileOf(TODAY_PROP as never)),
+  }),
+  doneable: k => doneLabel(k) !== null,
+});
+const TODAY_NET = monthNet({ today: TODAY_ISO, lease: { monthlyRent: TODAY_RENT, start: null, end: null }, rentPeriods: TODAY_PERIODS });
+
 // ═══ ΤΟ ΒΗΜΑ ΕΛΕΓΧΟΥ ΤΗΣ ΣΑΡΩΣΗΣ ΔΕΝ ΤΟ ΕΙΧΕ ΔΕΙ ΚΑΝΕΝΑΣ ΣΑΡΩΤΗΣ ════════════
 // Η σκηνή «scan» αποδίδει μόνο τα πλακίδια: το βήμα ελέγχου εμφανίζεται ΑΦΟΥ
 // ανέβει αρχείο και απαντήσει η ανάγνωση, οπότε κανένας από τους σαρωτές
@@ -521,6 +562,10 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   bulkMany: () => <MyaadeImport userId="u1" limit={Infinity} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialDoc={bulkDoc(23)} />,
   bulkPlan: () => <MyaadeImport userId="u1" limit={1} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialDoc={bulkDoc(3)} />,
   bulkWrongDoc: () => <MyaadeImport userId="u1" limit={3} onUpgrade={() => {}} onClose={() => {}} onSaved={() => {}} initialFailure={wrongDoc(INCOME_TAX_REASON)} />,
+  // «Σήμερα» (TodayPanel.tsx): με τις τρεις μορφές γραμμής και η ήρεμη γραμμή,
+  // μέσα στο ίδιο «χαρτί» με την Επισκόπηση.
+  todayActions: () => <div className="ov-root ds-money ds-flow"><TodayPanel net={TODAY_NET} month={Number(TODAY_ISO.slice(5, 7))} actions={TODAY_ACTIONS} onNavigate={() => {}} onRentPaid={() => {}} onRentDetails={() => {}} onRentLate={() => {}} onDone={() => {}} /></div>,
+  todayCalm: () => <div className="ov-root ds-money ds-flow"><TodayPanel net={TODAY_NET} month={Number(TODAY_ISO.slice(5, 7))} actions={[]} onNavigate={() => {}} onRentPaid={() => {}} onRentDetails={() => {}} onRentLate={() => {}} onDone={() => {}} /></div>,
   overview: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
   overviewNews: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,
   overviewFirmNotice: () => <OverviewTab prop={OVERVIEW_PROPERTY as never} properties={OVERVIEW_PROPERTIES as never} userId="u1" onNavigate={() => {}} tabVisible={() => true} />,

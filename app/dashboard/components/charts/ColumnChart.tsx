@@ -45,7 +45,7 @@ const canHover = () => typeof window !== 'undefined' && !!window.matchMedia && w
 
 export function ColumnChart({
   series, columns, format, tick, label, height = 160, narrowHeight,
-  selected = null, onSelect, onActive, marker, note, valueAt, reference, legend, chart = 'columns',
+  selected = null, onSelect, onActive, marker, note, valueAt, reference, legend, chart = 'columns', tapAlt,
 }: {
   series: readonly ColumnSeries[];
   columns: readonly ChartColumn[];
@@ -75,6 +75,9 @@ export function ColumnChart({
   legend?: boolean;
   /** Το όνομα του γραφήματος για τις λήψεις και τα τεστ (`data-chart`). */
   chart?: string;
+  /** Το id των κουμπιών 44 × 44 που κάνουν την ίδια επιλογή μήνα (WCAG 2.5.8,
+   *  «ισοδύναμο»). Στα 320 μια στήλη είναι ~21 εικονοστοιχεία. */
+  tapAlt?: string;
 }) {
   const [act, setAct] = useState<number | null>(null);
   const refs = useRef<(HTMLElement | null)[]>([]);
@@ -146,7 +149,7 @@ export function ColumnChart({
   } as CSSProperties;
 
   return (
-    <div className="chc" data-chart={chart} style={vars} data-has-sel={selected != null ? '' : undefined}>
+    <div className="chc" data-chart={chart} data-tap-alt={tapAlt} style={vars} data-has-sel={selected != null ? '' : undefined}>
       {showLegend && (
         <ul className="ch-legend chc-legend" aria-hidden="true">
           {series.map(s => <li key={s.name}><span className="ch-sw" style={toneVar(s.tone)} />{s.name}</li>)}
@@ -256,6 +259,19 @@ const COLUMN_CSS = `
     -webkit-tap-highlight-color: transparent;
   }
   button.chc-col { cursor: pointer; }
+  /* ═══ Η ΣΤΗΛΗ ΚΡΑΤΑ ΤΟ ΠΛΑΤΟΣ ΤΗΣ ΘΕΣΗΣ ΤΗΣ (σφάλμα παραγωγής, 14/12/2026) ═══
+     Το δάπεδο αφής του globals.css («min-width: 44px» σε κάθε κουμπί του
+     .app-content) νικούσε το «min-width: 0» της στήλης: στα 390 δώδεκα μήνες
+     των ~24 έγιναν δώδεκα των 44 και ο τελευταίος βγήκε ~20 εικονοστοιχεία
+     έξω από την κάρτα. Η στήλη δεν είναι κουμπί λεκτικού· είναι μία θέση από
+     δώδεκα σε κοινό πλέγμα. Παίρνει το πλάτος της θέσης της, με ύψος όσο η
+     περιοχή σχεδίασης (πάνω από 44)· η περιοχή πατήματος (::after)
+     καλύπτει και το κενό ως τη διπλανή: κάθε σημείο του γραφήματος ανήκει σε
+     έναν μήνα, χωρίς επικάλυψη. Τον στόχο 44 × 44 τον δίνουν τα δύο κουμπιά
+     του μήνα κάτω από το γράφημα, που κάνουν την ίδια δουλειά (WCAG 2.5.8,
+     «ισοδύναμο»). */
+  .chc .chc-plot > button.chc-col:not(.po-box):not(.po-tap-inline) { min-width: 0; }
+  button.chc-col::after { content: ''; position: absolute; top: 0; bottom: 0; left: -2px; right: -2px; }
   .chc-col:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
   .chc-col[data-sel] { background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
   @media (hover: hover) { button.chc-col:hover:not([data-sel]) { background: color-mix(in srgb, var(--text-primary) 4%, transparent); } }
@@ -294,6 +310,10 @@ const COLUMN_CSS = `
   @media (max-width: 620px) { .chc { --ch-h: var(--ch-hn); } }
   @container (max-width: 560px) {
     .chc-plot { column-gap: 2px; }
+    button.chc-col::after { left: -1px; right: -1px; }
+    /* Η τελευταία ετικέτα στοιχίζεται στη δεξιά άκρη της στήλης της: στα 320
+       το «Οκτ.» είναι φαρδύτερο από τη στήλη και κεντραρισμένο έβγαινε από την κάρτα. */
+    .chc-plot > .chc-col:last-of-type .chc-lab { align-items: flex-end; }
     .chc-frame { column-gap: 6px; }
     /* Η σιωπηλή στήλη κρύβει ΟΛΗ την ετικέτα της· το έτος πάει στην πρώτη ορατή. */
     .chc-lab[data-quiet] .chc-lab-m { visibility: hidden; }

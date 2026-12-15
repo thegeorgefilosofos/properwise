@@ -41,10 +41,13 @@ const DIFF = R.uncappedRent - R.newRent;
 const stamp = (rent: number) => f.fe(rent * COMMERCIAL_STAMP_DUTY);
 
 const H1 = `Greece’s ${CAP_PCT} cap on commercial rent increases in ${YEAR}: who it covers`;
+// Ο ΤΙΤΛΟΣ ΤΗΣ ΑΝΑΖΗΤΗΣΗΣ ΧΩΡΙΣΤΑ ΑΠΟ ΤΟ H1 (έλεγχος SEO 14/12/2026): το H1
+// ξεπερνούσε τους 65 χαρακτήρες και η Google θα τον έκοβε στη μέση.
+const TITLE = `Greece’s ${CAP_PCT} commercial rent cap in ${YEAR}: who it covers`;
 const DESC = `In ${YEAR}, rent increases on existing commercial leases in Greece stop at ${CAP_PCT} of the ${BASE_YEAR} rent. Who it covers and who it doesn’t, with an example.`;
 
 export function generateMetadata(): Metadata {
-  return publicMetadata({ title: H1, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-rent-cap') });
+  return publicMetadata({ title: TITLE, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-rent-cap') });
 }
 
 const EXEMPT = [

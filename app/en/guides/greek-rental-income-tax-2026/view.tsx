@@ -36,10 +36,13 @@ const words = (year: number) => {
 };
 
 const H1 = `Greek rental income tax in 2026: brackets, the ${DEDUCTION} deduction and the bank rule`;
+// Ο ΤΙΤΛΟΣ ΤΗΣ ΑΝΑΖΗΤΗΣΗΣ ΧΩΡΙΣΤΑ ΑΠΟ ΤΟ H1 (έλεγχος SEO 14/12/2026): το H1
+// ξεπερνούσε τους 65 χαρακτήρες και η Google θα τον έκοβε στη μέση.
+const TITLE = `Greek rental income tax ${FIRST_YEAR_NEW_BRACKETS}: brackets, ${DEDUCTION} deduction, bank rule`;
 const DESC = `How rent is taxed in Greece in 2026: brackets of ${SCALE}, a ${DEDUCTION} standard deduction and the bank payment rule of Law 5222/2025. With examples.`;
 
 export function generateMetadata(): Metadata {
-  return publicMetadata({ title: H1, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-rental-income-tax') });
+  return publicMetadata({ title: TITLE, description: DESC, url: siteUrl(PATH), type: 'article', image: shareImage('en-guide-rental-income-tax') });
 }
 
 function example(gross: number, deduction = true) {

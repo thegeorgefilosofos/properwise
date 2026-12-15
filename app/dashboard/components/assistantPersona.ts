@@ -17,8 +17,8 @@
 
 import type { NoaSource, NoaCalcRow } from './assistant/NoaSources'
 import { parseQuickAdd } from '../../../lib/calendar/quickAdd';
-import { PLANS, PLAN_ORDER, SOLD_PAID_PLANS, TRIAL_DAYS, PRIORITY_SUPPORT_LINE, firstPlanWith, isPayingPlan, type PlanId } from '@/lib/billing/plans';
-import { PER_PROPERTY_BILLING_LIVE, ANNUAL_PAID_MONTHS } from '@/lib/billing/pricing';
+import { PLANS, PLAN_ORDER, TRIAL_DAYS, PRIORITY_SUPPORT_LINE, firstPlanWith, isPayingPlan, type PlanId } from '@/lib/billing/plans';
+import { PER_PROPERTY_BILLING_LIVE, ANNUAL_PAID_MONTHS, ANNUAL_EXACT_PLANS } from '@/lib/billing/pricing';
 import { FIRST_IN_LINE, OFFICE_LEAD_DAYS, hasEarlyAccess, openEarlyFor } from '@/lib/billing/rollout';
 import { effectiveAiLimits, aiLimitsFor, SCAN_LIMITS, TRIAL_SCANS_PER_MONTH } from '@/lib/billing/aiLimits';
 import { EARLY_ACCESS_DAYS, TRIAL_PLAN } from '@/lib/billing/entitlements';
@@ -89,8 +89,8 @@ const priceNote = (p: typeof P_OWNER): string => {
 // Η ΕΤΗΣΙΑ ΛΕΓΕΤΑΙ ΜΟΝΟ ΓΙΑ ΤΑ ΠΑΚΕΤΑ ΟΠΟΥ ΕΙΝΑΙ ΑΚΡΙΒΗΣ (14/12/2026): όσα πουλιούνται
 // και έχουν ετήσια ίση με ANNUAL_PAID_MONTHS × μηνιαία στο λεπτό. Το «solo» δεν
 // πουλιέται και έχει δική του, παλαιότερη ετήσια τιμή.
-const ANNUAL_EXACT = SOLD_PAID_PLANS.filter(id =>
-  Math.round(PLANS[id].priceAnnual * 100) === Math.round(PLANS[id].priceMonthly * ANNUAL_PAID_MONTHS * 100));
+// Ο κανόνας ζει στο lib/billing/pricing.ts (ANNUAL_EXACT_PLANS), κοινός με το /llms.txt.
+const ANNUAL_EXACT = ANNUAL_EXACT_PLANS;
 const ANNUAL_EXACT_NAMES = ANNUAL_EXACT.map(id => `«${PLANS[id].name}»`).join(', ').replace(/, ([^,]*)$/, ' και $1');
 const PROPERTY_PRICE_RULE = PER_PROPERTY_BILLING_LIVE
   ? 'Κάθε επιπλέον ακίνητο έχει δική του χρέωση ανά πακέτο· την ακριβή τιμή τη δείχνει η σελίδα των πακέτων.'

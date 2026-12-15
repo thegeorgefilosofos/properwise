@@ -288,11 +288,8 @@ export default function AgendaPanel({ items, onNavigate, incomplete = false, onD
         }
         .agenda-row.is-late { background: color-mix(in srgb, var(--accent) 4%, transparent); }
         .agenda-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-        .agenda-late-tag {
-          align-self: flex-start; font-family: ${T.font.sans}; font-size: 11px; font-weight: 700; line-height: 1.4;
-          color: var(--negative); background: color-mix(in srgb, var(--negative) 10%, transparent);
-          border-radius: ${T.radius.pill}px; padding: 1px 8px; font-variant-numeric: tabular-nums;
-        }
+        /* Η ετικέτα «Έληξε …» ζει στο globals.css (.agenda-late-tag): ίδια και στο «Σήμερα» (TodayPanel). */
+        .agenda-late-tag { align-self: flex-start; }
         .agenda-item-title {
           font-family: ${T.font.sans}; font-size: 14px; font-weight: 600;
           line-height: 1.4; color: var(--text-primary);

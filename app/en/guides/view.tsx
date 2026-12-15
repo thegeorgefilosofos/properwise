@@ -3,7 +3,8 @@ import { T } from '@/components/tokens';
 import { siteUrl } from '@/lib/core/site';
 import { GUIDES_HUB_EN as D, enGuides } from '@/lib/i18n/en/guides';
 import { TOPIC_EN } from '@/lib/i18n/en/tools';
-import { PublicHeader, PublicFooter, WRAP, WRAP_PAD } from '../../PublicChrome';
+import { PublicHeader, PublicFooter, JsonLd, WRAP, WRAP_PAD } from '../../PublicChrome';
+import { breadcrumbJsonLd, HOME_CRUMB_EN } from '@/lib/seo/breadcrumbs';
 import { publicMetadata } from '../../publicMetadata';
 import { shareImage } from '../../og/share';
 import { LocaleLink } from '../../LangSwitcher';
@@ -18,8 +19,25 @@ export function generateMetadata(): Metadata {
 
 export default function Page() {
   const guides = enGuides();
+  // ΤΟ ΣΧΗΜΑ ΤΟΥ ΚΟΜΒΟΥ (έλεγχος SEO 14/12/2026). Ο ελληνικός κόμβος /odigos
+  // δήλωνε CollectionPage, ItemList και διαδρομή· ο αγγλικός τίποτα. Οι ίδιοι
+  // οδηγοί με τις κάρτες, από το enGuides().
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage', name: D.title, description: D.description, url: siteUrl(PATH), inLanguage: 'en',
+        mainEntity: {
+          '@type': 'ItemList',
+          itemListElement: guides.map((g, i) => ({ '@type': 'ListItem', position: i + 1, url: siteUrl(g.href), name: g.title })),
+        },
+      },
+      breadcrumbJsonLd([{ name: 'Guides', path: PATH }], HOME_CRUMB_EN),
+    ],
+  };
   return (
     <div className="po-tool-page" data-mode="dark" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', minHeight: '100vh', fontFamily: T.font.sans }}>
+      <JsonLd data={jsonLd} />
       <PublicHeader locale="en" current="odigos" />
       <main className="pf-read" style={{ ...WRAP, padding: `clamp(28px,4vw,44px) ${WRAP_PAD} clamp(56px,7vw,88px)` }}>
         <div className="pf-paper" aria-hidden="true" />

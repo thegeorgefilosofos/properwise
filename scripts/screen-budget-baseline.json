@@ -215,7 +215,7 @@
     },
     "app/paketa/page.tsx": {
       "primary": 0,
-      "words": 33
+      "words": 32
     },
     "app/plirosa/[token]/page.tsx": {
       "primary": 0,
@@ -243,11 +243,11 @@
     },
     "app/sygkrisi-timologion-revmatos/page.tsx": {
       "primary": 0,
-      "words": 360
+      "words": 356
     },
     "app/symplirosi-e2/page.tsx": {
       "primary": 0,
-      "words": 277
+      "words": 271
     },
     "app/tameio/page.tsx": {
       "primary": 1,
@@ -255,7 +255,7 @@
     },
     "app/trust/page.tsx": {
       "primary": 0,
-      "words": 1054
+      "words": 1053
     },
     "app/unsubscribe/[token]/page.tsx": {
       "primary": 1,

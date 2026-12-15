@@ -29,6 +29,7 @@ import { hy } from '@/components/Hyphen';
 import { shareImage } from '../og/share';
 import { publicMetadata } from '../publicMetadata';
 import { toolBreadcrumb } from '../toolSeo';
+import { organizationNode, ORG_REF } from '@/lib/seo/organization';
 import { ShortVsLongCalculator } from './ShortVsLongCalculator';
 import { REGULATORY_UPDATES_2026 } from '@/lib/accounting/updates2026';
 
@@ -109,7 +110,10 @@ const FAQ: { q: string; a: string }[] = [
 export default function Page() {
   const jsonLd = {
     '@context': 'https://schema.org',
+    // Ο ΟΡΓΑΝΙΣΜΟΣ ΚΑΙ ΕΔΩ (έλεγχος SEO 14/12/2026), όπως στο toolJsonLd: οι
+    // άλλοι υπολογιστές δήλωναν συντάκτη και εκδότη, αυτός κανέναν.
     '@graph': [
+      organizationNode(),
       {
         '@type': 'WebApplication',
         name: 'Βραχυχρόνια ή μακροχρόνια μίσθωση',
@@ -119,6 +123,8 @@ export default function Page() {
         inLanguage: 'el',
         description: DESC,
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+        author: ORG_REF,
+        publisher: ORG_REF,
       },
       toolBreadcrumb('/vraxyxronia-i-makroxronia'),
       {

@@ -195,7 +195,9 @@ const TASKS = [
     run: async ({ page, tap }) => {
       await tap(page.locator('.topbar-main').getByRole('button', { name: 'Ακίνητο 1' }), 'επιλογέας ακινήτου (μπάρα)');
       await tap(page.getByRole('option', { name: /Ακίνητο 2/ }).or(page.getByRole('menuitem', { name: /Ακίνητο 2/ })).or(page.getByRole('button', { name: /^Ακίνητο 2/ })), '«Ακίνητο 2»');
-      await tap(page.getByRole('button', { name: 'Πληρώθηκε', exact: true }), '«Πληρώθηκε» στο Ταμείο της αρχικής');
+      // ΣΤΟ «ΣΗΜΕΡΑ» ΤΗΣ ΚΟΡΥΦΗΣ (TodayPanel): η δόση του μήνα ανέβηκε από το Ταμείο
+      // και το κουμπί λέει στον αναγνώστη ποια δόση και πόσο («Πληρώθηκε: Ενοίκιο …, 500,00€»).
+      await tap(page.getByRole('button', { name: /^Πληρώθηκε: Ενοίκιο / }), '«Πληρώθηκε» στο «Σήμερα» της αρχικής');
     },
     done: async ({ writes }) => (await writes()).some(w => /:rent_payments$/.test(w)),
   },
