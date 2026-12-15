@@ -12,7 +12,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { MYAADE } from '../tax/aade'
-import { fe, fp, fpRate, grDate, grDateOf } from '../core/format'
+import { fe, fn, fp, fpRate, grDate, grDateOf } from '../core/format'
 import { FIRST_YEAR_BANK_RECEIPT, FIRST_MONTH_BANK_RECEIPT } from '../billing/greekTax'
 import { PRESUMPTIVE_DEDUCTION_RATE } from '../billing/presumptive'
 import { ENFIA_REDUCTIONS } from '../billing/enfia'
@@ -413,7 +413,7 @@ export const YIELD_LEVERS: YieldLever[] = [
   {
     key: 'auction', title: 'Αγορά κάτω από την αγορά (ηλεκτρονικός πλειστηριασμός)',
     gain: `${fp(AUCTION_EXAMPLE.grossYieldPct)} σε ${fp(auctionYield(AUCTION_EXAMPLE))}`,
-    impact: `Με την ίδια μίσθωση, τιμή κατά ${fpRate(AUCTION_EXAMPLE.discountPct)} κάτω από την εκτιμηθείσα ανεβάζει τη μεικτή απόδοση κατά ${fpRate((auctionYield(AUCTION_EXAMPLE) / AUCTION_EXAMPLE.grossYieldPct - 1) * 100)}.`,
+    impact: `Με την ίδια μίσθωση, τιμή κατά ${fpRate(AUCTION_EXAMPLE.discountPct)} κάτω από την εκτιμηθείσα ανεβάζει τη μεικτή απόδοση κατά ${fn(auctionYield(AUCTION_EXAMPLE) - AUCTION_EXAMPLE.grossYieldPct, 2)} ποσοστιαίες μονάδες.`,
     detail: 'Στο eauction.gr, μέσω συμβολαιογράφου, με εγγύηση και τέλος συστήματος. Μετά από άγονους πλειστηριασμούς η τιμή πρώτης προσφοράς μειώνεται και οι περισσότεροι δεν βρίσκουν αγοραστή: η προσφορά υπερβαίνει τη ζήτηση. Η μείωση όμως είναι νομικό κατώφλι, όχι εγγυημένη έκπτωση· την τελική τιμή την ορίζει ο ανταγωνισμός των προσφορών και η ακρίβεια της εκτίμησης.',
     risk: 'Αγοράζεις χωρίς εσωτερική επίσκεψη και ενδέχεται να είναι κατοικούμενο, οπότε η έξωση παίρνει χρόνο. Πιθανά κρυφά βάρη και οφειλές κοινοχρήστων. Ο νομικός έλεγχος τίτλου είναι υποχρεωτικός.',
     audience: 'pro', href: 'https://www.eauction.gr/Home/HowTo',
