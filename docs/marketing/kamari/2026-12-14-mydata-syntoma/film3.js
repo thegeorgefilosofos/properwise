@@ -112,15 +112,14 @@ window.render = async (t) => {
   const sig = [];
   const o = (el, v) => { el.style.opacity = v.toFixed(3); el.style.visibility = v <= 0.001 ? 'hidden' : 'visible'; sig.push(v.toFixed(3)); };
   const tr = (el, x, y, s = 1) => { const v = `translate(${px(x)}px, ${px(y)}px)` + (s !== 1 ? ` scale(${s.toFixed(4)})` : ''); el.style.transform = v; sig.push(v); };
-  // Ήπια αιώρηση (παράλλαξη): το κινητό ±3 px, ο τίτλος 1 px αντίθετα, περίοδος 7″.
-  const fl = Math.sin(2 * Math.PI * t / 7);
-  heads.forEach((e, i) => { const [a, b] = headTimes[i]; const v = ease(ramp(t, a, 0.45)) * (1 - ease(ramp(t, b - 0.3, 0.3))); o(e, v); tr(e, 0, (1 - ease(ramp(t, a, 0.6))) * 14 - fl); });
+  // v4.3 (ιδιοκτήτης: «το κινητό να μην κουνιέται πάνω κάτω, ούτε το properwise.gr»): κανένα στοιχείο έξω από την
+  // οθόνη δεν μετακινείται ούτε αλλάζει κλίμακα. Κινείται μόνο το περιεχόμενο της οθόνης· ό,τι άλλο, μόνο αδιαφάνεια.
+  // Οι τίτλοι αλλάζουν επί τόπου (διασταυρούμενο σβήσιμο), στην ίδια γραμμή βάσης.
+  heads.forEach((e, i) => { const [a, b] = headTimes[i]; const v = ease(ramp(t, a, 0.45)) * (1 - ease(ramp(t, b - 0.3, 0.3))); o(e, v); tr(e, 0, 0); });
   // Το σήμα: μπαίνει, κάθεται, ανεβαίνει λίγο και σβήνει πριν έρθει το κινητό.
-  if (INTRO > 0) { o(introLogo, ease(ramp(t, 0.1, 0.5)) * (1 - ease(ramp(t, INTRO - 0.3, 0.4)))); tr(introLogo, 0, (1 - ease(ramp(t, 0.1, 0.7))) * 16 - ease(ramp(t, INTRO - 0.3, 0.4)) * 24); } else o(introLogo, 0);
-  const up = spring(t, INTRO > 0 ? INTRO - 0.3 : 0, 5), down = ease(ramp(t, T_EXIT, 0.6));
-  // v4.2: το κινητό δεν περνά ποτέ από την άκρη του κάδρου· μπαίνει και φεύγει με σβήσιμο και ήπια κλίμακα (×0,96).
-  const phoneY = L.phoneY + 3 * fl;
-  tr(phone, 0, phoneY, 0.96 + 0.04 * up - 0.04 * down);
+  if (INTRO > 0) { o(introLogo, ease(ramp(t, 0.1, 0.5)) * (1 - ease(ramp(t, INTRO - 0.3, 0.4)))); tr(introLogo, 0, 0); } else o(introLogo, 0);
+  // Το κινητό: ακίνητο σε όλη τη διάρκεια, μπαίνει και φεύγει μόνο με σβήσιμο.
+  tr(phone, 0, L.phoneY);
   o(phone, ease(ramp(t, INTRO > 0 ? INTRO - 0.3 : 0, 0.45)) * (1 - ease(ramp(t, T_EXIT, 0.5))));
   o(demo, ease(ramp(t, INTRO + 0.6, 0.45)) * (1 - ease(ramp(t, T_EXIT - 0.3, 0.3))));
   if (tag) o(tag, 1 - ease(ramp(t, T_END - 0.4, 0.4)));
@@ -136,7 +135,10 @@ window.render = async (t) => {
   } else {
     await setImg(imgA, 'A', null); await setImg(imgB, 'B', frameName(t)); place(imgB, 0); imgB.style.opacity = '1';
   }
-  if (imgB.__edge) { sbar.style.background = imgB.__edge[0]; hbar.style.background = imgB.__edge[1]; }
+  // Το χρώμα της γραμμής κατάστασης ακολουθεί το πέρασμα σελίδας (μείξη), χωρίς απότομη αλλαγή.
+  const mixE = (k) => { if (!imgB.__edge) return null; if (pt == null || !imgA.__edge) return imgB.__edge[k]; const u = ease(ramp(t, pt, SLIDE));
+    return `color-mix(in srgb, ${imgA.__edge[k]} ${(100 * (1 - u)).toFixed(1)}%, ${imgB.__edge[k]})`; };
+  if (imgB.__edge) { sbar.style.background = mixE(0); hbar.style.background = mixE(1); sig.push(sbar.style.background); }
   sig.push(loaded.A, loaded.B, cam.z.toFixed(5), cam.x.toFixed(3), cam.y.toFixed(3));
   // Το δάχτυλο: μικρός ήσυχος κύκλος, φτάνει 0,5″ πριν από το πάτημα, κύμα στο πάτημα.
   let tv = 0, tx = 0, ty = 0, ts = 1, rv = 0, rs = 1;
@@ -144,21 +146,30 @@ window.render = async (t) => {
     if (t < tp.t - 0.55 || t > tp.t + 0.6) continue;
     const c = camAt(tp.t), kk = (L.scrW / VW) * c.z, [bx, by, bw, bh] = tp.box;
     const sx = PX + L.BEZ + (bx + bw / 2 - c.x) * kk, sy = L.phoneY + L.BEZ + px(SB * K0) + (by + bh / 2 - c.y) * kk;
-    const u = spring(t, tp.t - 0.55, 10); tx = sx + 30 * (1 - u); ty = sy + 50 * (1 - u);
-    tv = ease(ramp(t, tp.t - 0.55, 0.25)) * (1 - ease(ramp(t, tp.t + 0.3, 0.3)));
-    ts = 1 - 0.14 * Math.exp(-(((t - tp.t) / 0.05) ** 2));
-    if (t >= tp.t) { const q = (t - tp.t) / 0.45; if (q < 1) { rv = (1 - q) * 0.7; rs = 1 + q * 0.9; } }
+    // v4.3: το σημάδι του δαχτύλου εμφανίζεται επί τόπου, στο κέντρο του στοιχείου, και σβήνει· ήπιο κύμα στο πάτημα.
+    tx = sx; ty = sy;
+    tv = ease(ramp(t, tp.t - 0.35, 0.25)) * (1 - ease(ramp(t, tp.t + 0.3, 0.3)));
+    ts = 1 - 0.08 * Math.exp(-(((t - tp.t) / 0.05) ** 2));
+    if (t >= tp.t) { const q = (t - tp.t) / 0.45; if (q < 1) { rv = (1 - q) * 0.45; rs = 1 + q * 0.6; } }
   }
   o(touch, tv); tr(touch, tx - 25, ty - 25, ts);
   o(ripple, rv * tv); tr(ripple, tx - 25, ty - 25, rs);
   const st = 0.35;
-  o(endLogo, ease(ramp(t, T_END, 0.45))); tr(endLogo, 0, (1 - ease(ramp(t, T_END, 0.6))) * 14);
-  o(endT, ease(ramp(t, T_END + st, 0.45))); tr(endT, 0, (1 - ease(ramp(t, T_END + st, 0.6))) * 14);
-  o(endS, ease(ramp(t, T_END + 2 * st, 0.45))); tr(endS, 0, (1 - ease(ramp(t, T_END + 2 * st, 0.6))) * 14);
-  o(cta, ease(ramp(t, T_END + 3 * st, 0.45))); tr(cta, 0, (1 - ease(ramp(t, T_END + 3 * st, 0.6))) * 14 + 4 * Math.sin(2 * Math.PI * Math.max(0, t - T_END - 2) / 3) * ramp(t, T_END + 2, 0.5));
+  // Η κάρτα του τέλους: ακίνητη, μόνο σβήσιμο, ένα στοιχείο μετά το άλλο.
+  o(endLogo, ease(ramp(t, T_END, 0.45))); tr(endLogo, 0, 0);
+  o(endT, ease(ramp(t, T_END + st, 0.45))); tr(endT, 0, 0);
+  o(endS, ease(ramp(t, T_END + 2 * st, 0.45))); tr(endS, 0, 0);
+  o(cta, ease(ramp(t, T_END + 3 * st, 0.45))); tr(cta, 0, 0);
   return sig.join('|');
 };
 window.FILM_DUR = T_END + TL.endHold;
+// Για τον έλεγχο: η γραμμή βάσης της τελευταίας γραμμής κάθε τίτλου και τα κουτιά των σταθερών στοιχείων (px της σκηνής).
+window.qaLayout = () => {
+  const base = (el) => { const line = el.lastElementChild || el; const m = document.createElement('span'); m.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+    line.appendChild(m); const y = m.getBoundingClientRect().top; m.remove(); return Math.round(y * 100) / 100; };
+  const bx = (el) => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 100) / 100); };
+  return { heads: heads.map(base), tag: tag ? bx(tag) : null, phone: bx(phone), endLogo: bx(endLogo), endT: bx(endT), endS: bx(endS), cta: bx(cta), intro: bx(introLogo) };
+};
 // Για τις μετρήσεις και τον ήχο: οι χρόνοι των γεγονότων.
 window.FILM_EVENTS = { taps: taps.map((x) => x.t), keys: J.marks.filter((m) => m.name === 'key').map((m) => tOf(m.f)), pages, end: T_END, exit: T_EXIT };
 })();
