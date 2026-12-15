@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="el" data-mode="light">
+<head>
+<meta charset="utf-8">
+<title>Εξώφυλλα βίντεο</title>
+<!-- v4.1: εξώφυλλα (όχι το καρέ 0). ?v=A|B&s=916|45|169. Μικρό σήμα επάνω, μεγάλος τίτλος δύο γραμμών, κινητό με το
+     πιο δυνατό πραγματικό καρέ της καταγραφής (work/v3). Χρώματα μόνο από tokens, Inter, φωτεινό θέμα. Κανένα ψηφίο
+     στο κείμενο: ό,τι αριθμός φαίνεται είναι μέσα στο καρέ της εφαρμογής. -->
+<link rel="stylesheet" href="/globals.css">
+<link rel="stylesheet" href="film.css">
+<style>
+  #stage { display: flex; align-items: center; justify-content: center; }
+  .col { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .row { display: flex; flex-direction: row; align-items: center; }
+  .row .col { align-items: flex-start; text-align: left; }
+  .t { font-weight: 800; letter-spacing: -0.035em; line-height: 1.06; white-space: nowrap; }
+  .demo2 { color: var(--text-tertiary); font-weight: 560; line-height: 1; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+const COPY = {
+  A: { film: '2026-12-14-mydata-syntoma', lines: ['myDATA', 'στο PROPERWISE'], tag: 'Έρχεται σύντομα', mark: 'tap:key', dF: 69, box: 'zoom:key' },
+  B: { film: '2026-12-14-grafimata', lines: ['Ο πιο σφιχτός μήνας,', 'από τώρα.'], tag: '', mark: 'tap:jun', dF: 90, box: 'zoom:chart' },
+};
+const demoText = 'Δεδομένα επίδειξης';
+// Διάταξη ανά μέγεθος: πλάτος σήματος, μέγεθος τίτλου, πλάτος και ύψος οθόνης του κινητού, κενά.
+const LAY = {
+  916: { W: 1080, H: 1920, logo: 300, head: 104, tag: 34, demo: 24, scrW: 560, scrH: 1000, BEZ: 14, gap: 72, row: false },
+  45: { W: 1080, H: 1350, logo: 240, head: 84, tag: 28, demo: 20, scrW: 420, scrH: 600, BEZ: 12, gap: 48, row: false },
+  169: { W: 1280, H: 720, logo: 200, head: 64, tag: 24, demo: 16, scrW: 330, scrH: 520, BEZ: 11, gap: 88, row: true },
+};
+const Q = new URLSearchParams(location.search);
+const C = COPY[Q.get('v') || 'A'], L = LAY[Q.get('s') || '916'];
+const add = (p, tag, cls, style, text) => { const e = document.createElement(tag); if (cls) e.className = cls; Object.assign(e.style, style || {}); if (text != null) e.textContent = text; p.appendChild(e); return e; };
+window.ready = async () => {
+  const J = await (await fetch(`/${C.film}/work/journey.json`)).json();
+  const m = J.marks.find((x) => x.name === C.mark), b = J.marks.find((x) => x.name === C.box).box;
+  const f = Math.min(m.f + C.dF, J.frames.length - 1);
+  const stage = document.getElementById('stage');
+  Object.assign(stage.style, { width: L.W + 'px', height: L.H + 'px' });
+  add(stage, 'div', '', { position: 'absolute', inset: '0', background: 'linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-surface) 50%, var(--bg-base) 100%)' });
+  const wrap = add(stage, 'div', L.row ? 'row' : 'col', { position: 'relative', gap: L.gap + 'px' });
+  const text = add(wrap, 'div', 'col', { gap: Math.round(L.head * 0.34) + 'px' });
+  const logo = add(text, 'img', '', { width: L.logo + 'px', marginBottom: Math.round(L.head * 0.22) + 'px' }); logo.src = '/brand/properwise-logotypo-skouro.svg';
+  const h = add(text, 'div', 't', { fontSize: L.head + 'px' });
+  C.lines.forEach((s, k) => add(h, 'div', k ? 'acc' : '', null, s));
+  if (C.tag) add(text, 'div', 'tag', { fontSize: L.tag + 'px', padding: `${Math.round(L.tag * 0.42)}px ${Math.round(L.tag * 0.8)}px` }, C.tag);
+  add(text, 'div', 'demo2', { fontSize: L.demo + 'px' }, demoText);
+  const PW = L.scrW + 2 * L.BEZ, PH = L.scrH + 2 * L.BEZ, R = Math.round(PW * 0.13);
+  const phone = add(wrap, 'div', 'phone', { position: 'relative', flex: 'none', width: PW + 'px', height: PH + 'px', borderRadius: R + 'px' });
+  const scr = add(phone, 'div', 'abs screen', { left: L.BEZ + 'px', top: L.BEZ + 'px', width: L.scrW + 'px', height: L.scrH + 'px', borderRadius: (R - L.BEZ) + 'px' });
+  // Το καρέ από την κορυφή του: η κεφαλίδα («Διαμέρισμα Παγκράτι») μένει πάντα ορατή. Το κουτί του σημαδιού πρέπει να χωρά.
+  if ((b[1] + b[3]) * L.scrW / J.vw > L.scrH) throw new Error('το κουτί δεν χωρά στην οθόνη του εξωφύλλου');
+  const img = add(scr, 'img', 'abs shot', { width: L.scrW + 'px', top: '0px' });
+  img.src = `/${C.film}/work/v3/${J.frames[f]}.png`;
+  await document.fonts.ready; await logo.decode(); await img.decode();
+  // Ο τίτλος χωρά πάντα μέσα στα περιθώρια: όριο πλάτους ανά μέγεθος, μικραίνει όσο χρειάζεται.
+  const maxW = L.row ? L.W - 2 * 72 - PW - L.gap : L.W - 2 * 96;
+  for (let fs = L.head; h.scrollWidth > maxW && fs > 24; fs -= 2) h.style.fontSize = fs + 'px';
+  return { f, file: J.frames[f] };
+};
+</script>
+</body>
+</html>

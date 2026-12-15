@@ -21,7 +21,7 @@ await inbox.p.evaluate(() => {
   for (const t of ['για έλεγχο', 'σβήνει σε']) { const all = [...document.querySelectorAll('body *')].filter((e) => e.textContent.includes(t)); const el = all.find((e) => ![...e.children].some((c) => c.textContent.includes(t))); if (el) hide(el); }
   // Η κεφαλίδα με το όνομα του ακινήτου του πάγκου klik, ώστε η διαδρομή να μένει στο ίδιο ακίνητο.
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let t;
-  while ((t = w.nextNode())) if (/^Διαμέρισμα Οδός Παραδείγματος/.test(t.textContent)) t.textContent = 'Ακίνητο 1';
+  while ((t = w.nextNode())) if (/^Διαμέρισμα Οδός Παραδείγματος/.test(t.textContent)) t.textContent = 'Διαμέρισμα Παγκράτι';
   for (const el of [...document.querySelectorAll('body *')].filter((e) => /^ΑΦΜ \d/.test(e.textContent.trim()) && e.children.length === 0)) { let e = el; while (e.parentElement && e.getBoundingClientRect().height < 60) e = e.parentElement; e.style.display = 'none'; }
 });
 // ── Σύνδεση ──
