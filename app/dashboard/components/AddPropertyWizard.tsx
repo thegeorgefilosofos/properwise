@@ -14,7 +14,8 @@ import { cleanDigits, powerSupplyFromNote, E2_POWER_SUPPLY_DIGITS } from '@/lib/
 import { T, fe, fp, Modal, TT, Btn, ChipToggle, Segmented } from '@/components/Theme';
 import { CustomSelect, DatePicker } from './UIComponents';
 import { cleanAma, isValidAmaFormat, amaLengthLooksUnusual } from '@/lib/property/ama';
-import { ATAK_SOURCE, ATAK_DIGITS, atakDigits } from '@/lib/property/atak';
+import { ATAK_SOURCE, ATAK_DIGITS, atakDigits, isAtak } from '@/lib/property/atak';
+import { grossYieldOf } from '@/lib/property/grossYield';
 import { STATUSES, BY_KEY, readStatus, writeStatus, type PropertyStatus } from '@/lib/property/status';
 import { syncOwnerTaxDeadlines } from '@/lib/calendar/taxSync';
 import { propertyTypeLabel, LAND_LIKE_TYPES } from '@/lib/property/types';
@@ -736,12 +737,21 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
   const dbStatus = writeStatus(status);
 
   const valueN = num(value);
-  // Η αντικειμενική αξία τροφοδοτεί την προεπισκόπηση απόδοσης όταν λείπει η εμπορική
-  // (καθρέφτης του resolveValue: εμπορική > αντικειμενική).
-  const effValueN = valueN ?? num(objValue);
   const rentN = num(rent);
-  const annualRent = rentN != null ? rentN * 12 : null;
-  const grossYield = (annualRent != null && effValueN != null && effValueN > 0) ? (annualRent / effValueN) * 100 : null;
+  // Η αντικειμενική αξία τροφοδοτεί την απόδοση όταν λείπει η εμπορική
+  // (lib/property/grossYield.ts, καθρέφτης του resolveValue).
+  const gy = grossYieldOf({ rent: rentN, value: valueN, objValue: num(objValue) });
+  // Η ΑΠΟΔΟΣΗ ΩΣ ΓΡΑΜΜΗ, ΟΧΙ ΔΕΥΤΕΡΗ ΚΑΡΤΑ. Ηταν μπλε κουτί με δικό του μεγάλο
+  // αριθμό κάτω από τον φόρο και ξανάγραφε τα ετήσια έσοδα που λέει ήδη η
+  // σημείωση. Ενας κύριος αριθμός ανά κάρτα· η βάση (εμπορική ή αντικειμενική
+  // αξία) γράφεται στην ετικέτα, γιατί η ίδια απόδοση λέει άλλο σε καθεμία.
+  // Μέσα στην κάρτα του φόρου όταν εκείνη βγαίνει, μόνη της όταν όχι.
+  const yieldRow = (solo: boolean) => gy && (
+    <div className="wiz-tax-row" data-solo={solo ? '' : undefined} title={W ? W.grossYieldSub(gy.annualRent, gy.basis === 'market', gy.base) : `Ετήσια έσοδα ${fe(gy.annualRent)} επί ${gy.basis === 'market' ? 'εμπορικής' : 'αντικειμενικής'} αξίας ${fe(gy.base)}`}>
+      <span style={{ minWidth: 0 }}>{W ? W.grossYieldOn(gy.basis === 'market') : `Μεικτή απόδοση · επί ${gy.basis === 'market' ? 'εμπορικής' : 'αντικειμενικής'} αξίας`}</span>
+      <span className="wiz-tax-date">{fp(gy.pct)}</span>
+    </div>
+  );
 
   // ── Ο ΦΟΡΟΣ ΤΟΥ ΜΙΣΘΩΜΑΤΟΣ, ΚΑΘΩΣ ΓΡΑΦΕΤΑΙ ──────────────────────────────
   // Ο ίδιος υπολογισμός με την κάρτα του πρώτου φόρου και το πλακίδιο της
@@ -840,6 +850,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
           <span className="wiz-tax-date">{rowText(enfiaInfo.next, { head: Number(/\d{4}/.exec(enfiaInfo.next.title)?.[0]) || undefined, monthOnly: true })[1]}</span>
         </div>
       )}
+      {yieldRow(false)}
     </section>
   );
 
@@ -1202,10 +1213,11 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
       // νέος οδηγός έχει δύο οθόνες, οπότε η αποθήκευση είναι απλώς το κύριο
       // κουμπί της δεύτερης. Η επεξεργασία έχει καρτέλες στη ράγα και
       // αποθηκεύει από όποια καρτέλα. Τα λεκτικά δεν αλλάζουν με το πλάτος.
-      footer={isEdit ? <>
-        <Btn variant="ghost" size="lg" onClick={requestClose}>{W ? W.cancel : 'Ακύρωση'}</Btn>
-        <Btn variant="primary" size="lg" onClick={() => void save()} disabled={saving}>{saving ? (W ? W.saving : 'Αποθήκευση…') : (W ? W.save : 'Αποθήκευση')}</Btn>
-      </> : <>
+      // ΣΤΗΝ ΕΠΕΞΕΡΓΑΣΙΑ ΜΟΝΟ «Αποθήκευση». Το «Ακύρωση» έκανε ό,τι το «×» της
+      // κεφαλίδας, όπως στο πρώτο βήμα του νέου ακινήτου πιο κάτω.
+      footer={isEdit ? (
+        <Btn variant="primary" size="lg" className="act-fill" onClick={() => void save()} disabled={saving}>{saving ? (W ? W.saving : 'Αποθήκευση…') : (W ? W.save : 'Αποθήκευση')}</Btn>
+      ) : <>
         {/* ΣΤΟ ΠΡΩΤΟ ΒΗΜΑ ΜΟΝΟ «Συνέχεια» (κριτική σχεδίασης r2). Το «Ακύρωση»
             έκανε ό,τι το «×» της κεφαλίδας και στο τηλέφωνο έκοβε το κύριο
             κουμπί στη μέση· τώρα εκείνο πιάνει όλο το πλάτος (`act-fill`). */}
@@ -1355,7 +1367,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
                 τους· οι τρεις σπάνιες έρχονται από κάτω ως ίδιες γραμμές, όχι ως
                 πεδίο λίστας ανάμεσα σε κάρτες επιλογής (ήταν CustomSelect, άλλο
                 ύψος, άλλο βάρος, άλλο χρώμα). Δύο στήλες στο παράθυρο, μία στο τηλέφωνο. */}
-            <div role="group" aria-labelledby={statusGroupId} className="wiz-statuses"
+            <div role="group" aria-labelledby={statusGroupId} className="wiz-statuses" data-compact={isEdit ? '' : undefined}
               aria-describedby={statusMissing ? statusErrId : undefined} data-invalid={statusMissing ? '' : undefined}>
               {[...PRIMARY_STATUSES, ...MORE_STATUSES.filter(k => moreStatuses || k === statusKey)].map(key => {
                 const st = BY_KEY[key];
@@ -1364,7 +1376,9 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
                   <ChipToggle key={key} on={sel} className="wiz-status" onClick={() => { setStatusKey(key); setError(''); }}>
                     <span className="wiz-status-in">
                       <span style={{ fontSize: 'var(--fs-base)', fontWeight: 500, color: 'var(--text-primary)' }}>{S?.status[key]?.[0] ?? st.label}</span>
-                      <span style={{ fontSize: 'var(--fs-xs)', lineHeight: 1.4, color: 'var(--text-tertiary)' }}>{S?.status[key]?.[1] ?? st.hint}</span>
+                      {/* Η εξήγηση μόνο στο νέο ακίνητο: στην επεξεργασία ο ιδιοκτήτης
+                          ξέρει τι σημαίνει η κατάσταση που διάλεξε ο ίδιος. */}
+                      {!isEdit && <span style={{ fontSize: 'var(--fs-xs)', lineHeight: 1.4, color: 'var(--text-tertiary)' }}>{S?.status[key]?.[1] ?? st.hint}</span>}
                     </span>
                     <span className="wiz-radio" aria-hidden="true">
                       <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
@@ -1413,7 +1427,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
                   // Η υποχρέωση αφορά κάθε αγγελία, σε όποιον ιστότοπο. Ο αριθμός
                   // των απενεργοποιήσεων δεν μπαίνει εδώ ώσπου να έχει πηγή με
                   // ημερομηνία και τίτλο της ΑΑΔΕ (βλ. lib/property/ama.ts).
-                  : (W ? W.amaNote : 'Ο ΑΜΑ πρέπει να αναγράφεται σε κάθε αγγελία του ακινήτου, σε όποια ιστοσελίδα κι αν δημοσιεύεται.')}
+                  : (W ? W.amaNote : 'Υποχρεωτικός σε κάθε αγγελία.')}
               </div>
             </div>
           )}
@@ -1452,14 +1466,15 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
               // δρομέας περίμενε στο «Ονομασία». Το όνομα παίρνει ήδη τη διεύθυνση
               // όταν μένει κενό (`defaultPropertyName`), οπότε έρχεται δεύτερο.
               row('prop.address', 'full',
-                <input style={inputStyle} value={address} onChange={e => setAddress(e.target.value)} placeholder={W ? W.addressPlaceholder : 'Οδός Παραδείγματος 12, Αθήνα'} onFocus={onFocus} onBlur={onBlur} autoFocus={!focusAfm} />),
+                <input style={inputStyle} value={address} onChange={e => setAddress(e.target.value)} placeholder={W ? W.addressPlaceholder : 'Οδός 12, Αθήνα'} onFocus={onFocus} onBlur={onBlur} autoFocus={!focusAfm} />),
               row('prop.name', 'full',
                 <input id={nameId} style={inputStyle} value={name} onChange={e => { setName(e.target.value); setError(''); }} placeholder={W ? W.namePlaceholder : 'Διαμέρισμα στο κέντρο'} onFocus={onFocus} onBlur={onBlur} />),
               /* Η οδηγία ΔΕΝ ζει σε placeholder: το placeholder σβήνει με το πρώτο
                  ψηφίο, δηλαδή τη στιγμή ακριβώς που ο χρήστης το χρειάζεται. */
               row('prop.atak', 'full', <>
                 <input style={numInputStyle} value={atak} onChange={e => setAtak(atakDigits(e.target.value))} inputMode="numeric" onFocus={onFocus} onBlur={onBlur} />
-                <p style={{ ...TT.caption, marginTop: 6 }}>{W ? W.atakSource(ATAK_DIGITS) : ATAK_SOURCE}</p>
+                {/* Η ΠΗΓΗ ΜΟΝΟ ΟΣΟ ΛΕΙΠΕΙ Ο ΑΡΙΘΜΟΣ: γραμμένος σωστά, δεν χρειάζεται πια. */}
+                {!isAtak(atak) && <p style={{ ...TT.caption, marginTop: 6 }}>{W ? W.atakSource(ATAK_DIGITS) : ATAK_SOURCE}</p>}
               </>, W ? W.atakLabel : 'ΑΤΑΚ (Αριθμός Ταυτότητας Ακινήτου)'),
               row('prop.sqm', 'auto',
                 <input style={numInputStyle} type="number" min={0} inputMode="decimal" value={sqm} onChange={e => setSqm(e.target.value)} onFocus={onFocus} onBlur={onBlur} />, sqmLabel),
@@ -1644,15 +1659,7 @@ export default function AddPropertyWizard({ userId, onClose, onSaved, existing, 
             row('prop.ownership', 'auto',
               suffixed('%', <input style={suffixInputStyle} type="number" min={0} inputMode="decimal" value={ownership} onChange={e => setOwnership(e.target.value)} max={100} onFocus={onFocus} onBlur={onBlur} />), W ? W.ownership : 'Ποσοστό ιδιοκτησίας'),
           ]}
-          after={<>{rentTaxPreview}{grossYield != null && (
-            <div style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent-border)', borderRadius: T.radius.card, padding: 16 }}>
-              <div style={{ fontFamily: T.font.sans, fontSize: 'var(--fs-base)', fontWeight: 600, lineHeight: 1.3, color: 'var(--accent)', marginBottom: 6 }}>{W ? W.grossYield : 'Εκτιμώμενη μεικτή απόδοση'}</div>
-              <div style={{ fontFamily: T.font.num, fontSize: 28, fontWeight: 700, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{fp(grossYield)}</div>
-              <div style={{ fontFamily: T.font.sans, fontSize: 12, color: 'var(--text-secondary)', marginTop: 6 }}>
-                {W ? W.grossYieldSub(annualRent!, valueN != null, effValueN!) : `Ετήσια έσοδα ${fe(annualRent!)} επί ${valueN != null ? 'εμπορικής' : 'αντικειμενικής'} αξίας ${fe(effValueN!)}`}
-              </div>
-            </div>
-          )}
+          after={<>{rentTaxPreview || yieldRow(true)}
           {/* Η ΕΙΣΟΔΟΣ ΣΤΟ «ΠΟΙΟΣ ΤΟ ΝΟΙΚΙΑΖΕΙ;»: ήσυχη γραμμή, όχι κουμπί του
               υποσέλιδου. Το «Αποθήκευση» μένει το κύριο και το μόνο πάτημα για
               όποιον δεν έχει τώρα τα στοιχεία του ενοικιαστή. */}

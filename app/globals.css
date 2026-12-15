@@ -8995,9 +8995,10 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   .wiz-scrim.po-modal-scrim { align-items: flex-start; padding-top: clamp(48px, 10vh, 96px); }
   .wiz-scrim .po-modal { max-height: calc(100dvh - clamp(48px, 10vh, 96px) - 16px); }
 }
-/* Το placeholder στο σκούρο: πιο σβηστό από την τιμή, ώστε να μη διαβάζεται
-   ως ήδη γραμμένο. */
-.wiz-scrim input::placeholder { color: var(--text-tertiary); opacity: 0.6; }
+/* Το placeholder: το τριτεύον κείμενο, σβηστότερο από την τιμή ώστε να μη
+   διαβάζεται ως ήδη γραμμένο, χωρίς πέπλο από πάνω. Με διαφάνεια 0,6 το
+   «Επίλεξε» έπεφτε στο 3,53:1 στο σκούρο (e2e:a11y:dash, propEditBasics). */
+.wiz-scrim input::placeholder { color: var(--text-tertiary); opacity: 1; }
 /* Χωρίς λαβή: το φύλλο δεν σέρνεται, οπότε η λαβή υποσχόταν κίνηση που δεν υπάρχει. */
 .wiz-scrim .po-modal-grip { display: none; }
 
@@ -9059,8 +9060,9 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
 }
 .wiz-tab {
   min-height: var(--h-md); padding: 0 8px; border: 0;
-  /* Ομόκεντρη με το πλαίσιο: η εσωτερική ακτίνα μείον το γέμισμα των 3. */
-  border-radius: calc(var(--radius-inner, 10px) - 3px);
+  /* Η ακτίνα των πλακιδίων της κλίμακας (8), όχι 10 − 3 = 7: ήταν η μόνη
+     γωνία 7 της εφαρμογής, για ένα εικονοστοιχείο που δεν φαίνεται. */
+  border-radius: 8px;
   background: none; color: var(--text-secondary); cursor: pointer;
   font: inherit; font-size: var(--fs-base); font-weight: 500; line-height: 1.2;
   transition: background-color 0.15s, color 0.15s;
@@ -9140,6 +9142,11 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   flex: 1; align-self: stretch; justify-content: flex-start;
   padding: 12px 0; text-align: left; min-width: 0;
 }
+/* ΣΤΗΝ ΕΠΕΞΕΡΓΑΣΙΑ, ΧΩΡΙΣ ΕΞΗΓΗΣΗ: μία γραμμή, κεντραρισμένη, στο ύψος ενός
+   πεδίου. Το 64 κρατούσε θέση για δεύτερη γραμμή που δεν υπάρχει. */
+.wiz-statuses[data-compact] .wiz-status.po-chip { min-height: 48px !important; }
+.wiz-statuses[data-compact] .wiz-status-in { justify-content: center; padding: 0; }
+.wiz-statuses[data-compact] .wiz-radio { align-self: center; margin-top: 0; }
 /* Ο ΚΥΚΛΟΣ ΕΠΙΛΟΓΗΣ (r10). Στο σκούρο το επιλεγμένο πλακίδιο διέφερε από τα
    άλλα μόνο κατά ένα πέπλο 10%: η επιλογή λεγόταν μόνο με απόχρωση (WCAG
    1.4.1). Τώρα ένας κύκλος στη γραμμή του τίτλου, γεμάτος με σημάδι όταν
@@ -9198,7 +9205,7 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
    «Επίλεξε» με το placeholder των πεδίων. Το περίγραμμα είναι πια ένα για πεδία,
    λίστες και ημερομηνίες, το --border-control (κριτική σχεδίασης r6): ως τώρα οι
    λίστες χαμήλωναν εδώ στο αχνό των καρτών και οι ημερομηνίες έμεναν πιο σκούρες. */
-.wiz-scrim [role="combobox"] .po-field-value[data-empty] { opacity: 0.6; }
+.wiz-scrim [role="combobox"] .po-field-value[data-empty] { color: var(--text-tertiary); opacity: 1; }
 
 /* Ο φόρος καθώς γράφεται το μίσθωμα: εσωτερική επιφάνεια (ακτίνα 10), χωρίς
    περίγραμμα, ώστε να μη γίνει κουτί μέσα σε κουτί. */
@@ -9228,6 +9235,8 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   font-size: var(--fs-xs); line-height: 1.4; color: var(--text-secondary);
 }
 .wiz-tax-date { flex: none; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+/* Η απόδοση μόνη της, χωρίς κάρτα φόρου από πάνω: χωρίς τη γραμμή διαχωρισμού. */
+.wiz-tax-row[data-solo] { padding: 0; margin-top: 0; border-top: 0; }
 
 /* Η μαζική καταχώρηση (BulkImportCard.tsx): πρώτη στο βήμα, κουμπί σε όλο το
    πλάτος, μία γραμμή από κάτω και ο διαχωριστής «ή συμπλήρωσε με το χέρι». */

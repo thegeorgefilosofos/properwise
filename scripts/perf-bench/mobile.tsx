@@ -433,6 +433,9 @@ const OVERVIEW_PROPERTY = {
   ...pick(bench.rows.user_properties[0] as Record<string, unknown>,
     ['rental_mode', 'status_detail', 'value', 'obj_value', 'target_rent', 'sqm']),
 };
+// Τα στοιχεία του ίδιου ακινήτου όπως τα διαβάζει η φόρμα: ο τύπος με τον
+// κωδικό του μητρώου (lib/property/types.ts), όχι με το ελληνικό όνομα.
+const PROP_EDIT = { ...OVERVIEW_PROPERTY, prop_type: 'apartment' };
 // Και η λίστα των ακινήτων είναι όλο το χαρτοφυλάκιο, όπως στην εφαρμογή
 // (app/dashboard/page.tsx): ο φόρος ενοικίων ενοποιείται στο σύνολο.
 const OVERVIEW_PROPERTIES = [OVERVIEW_PROPERTY, ...(bench.rows.user_properties as Array<{ id: string }>).filter(p => p.id !== 'p0')];
@@ -600,6 +603,11 @@ const VIEWS: Record<string, () => React.ReactElement> = {
   budgetPro: () => <BillsBudget propertyId="p0" userId="u1" profileType="professional" />,
   contacts: () => <TabContacts propertyId="p0" userId="u1" />,
   wizard: () => <AddPropertyWizard userId="u1" onClose={() => {}} onSaved={() => {}} />,
+  // Η ΟΘΟΝΗ ΤΟΥ ΑΚΙΝΗΤΟΥ: τα στοιχεία του, όπως ανοίγουν από το «Επεξεργασία
+  // στοιχείων» της μπάρας, στις τρεις καρτέλες τους.
+  propEdit: () => <AddPropertyWizard userId="u1" onClose={() => {}} onSaved={() => {}} existing={PROP_EDIT as never} />,
+  propEditBasics: () => <AddPropertyWizard userId="u1" onClose={() => {}} onSaved={() => {}} existing={PROP_EDIT as never} focus="basics" />,
+  propEditMoney: () => <AddPropertyWizard userId="u1" onClose={() => {}} onSaved={() => {}} existing={PROP_EDIT as never} focus="rent" />,
   roi: () => <TabRentROI propertyId="p0" userId="u1" propertyValue={(bench.rows.user_properties[0] as { value: number }).value} />,
   // ═══ ΟΙ ΚΛΕΙΔΩΜΕΝΕΣ ΕΝΟΤΗΤΕΣ ΔΕΝ ΜΕΤΡΗΘΗΚΑΝ ΠΟΤΕ ═══════════════════════════
   // Ολες οι σκηνές τρέχουν με τις προεπιλογές των στηριγμάτων, δηλαδή
