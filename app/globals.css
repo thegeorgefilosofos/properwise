@@ -10039,6 +10039,11 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   .page-head:has(> .act-row > .cal-sync:only-child) { flex-wrap: nowrap !important; align-items: center !important; }
   .page-head:has(> .act-row > .cal-sync:only-child) > .page-head-main { flex: 1 1 auto; }
   .page-head:has(> .act-row > .cal-sync:only-child) > .act-row { width: auto !important; flex: 0 0 auto; }
+  /* Και το «PDF» της Απόδοσης (TabRentROI.tsx): μία λέξη δεν χρειάζεται δική
+     της σειρά των 80 εικονοστοιχείων κάτω από τον τίτλο. */
+  .page-head:has(> .act-row > .roi-pdf:only-child) { flex-wrap: nowrap !important; align-items: center !important; }
+  .page-head:has(> .act-row > .roi-pdf:only-child) > .page-head-main { flex: 1 1 auto; }
+  .page-head:has(> .act-row > .roi-pdf:only-child) > .act-row { width: auto !important; flex: 0 0 auto; }
 }
 
 /* ═══ Ο ΔΙΑΚΟΠΤΗΣ ΦΩΤΕΙΝΟ / ΣΚΟΥΡΟ ΤΗΣ ΔΗΜΟΣΙΑΣ ΠΛΕΥΡΑΣ (app/PubThemeSwitch.tsx) ══

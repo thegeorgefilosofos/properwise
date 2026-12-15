@@ -151,15 +151,23 @@ export function Metric({ label, value, sub, info, fact, facts, hero }: {
   );
 }
 
-/** Ο βαθμός A–F σε μία ήσυχη γραμμή κάτω από τον αριθμό, με την εξήγηση στο ⓘ. */
+// ── Η ΤΕΛΕΙΑ ΤΗΣ ΓΡΑΜΜΗΣ ΔΕΝ ΜΕΝΕΙ ΣΤΗΝ ΑΚΡΗ ─────────────────────────────
+// Τα μέρη ενώνονται με αδιάσπαστα κενά γύρω από τη «·», οπότε η γραμμή σπάει
+// μόνο μέσα σε ένα μέρος και η «·» δεν κρέμεται στο τέλος ή στην αρχή σειράς.
+export const metaLine = (...parts: (string | number | null | undefined | false)[]): string =>
+  parts.filter(p => p !== null && p !== undefined && p !== false && p !== '').join('\u00a0·\u00a0');
+
+/** Ο βαθμός A–F σε μία ήσυχη γραμμή κάτω από τον αριθμό, με την εξήγηση στο ⓘ.
+ *  ΧΩΡΙΣ ΤΟ «0/100». Γράμμα, λέξη και βαθμολογία έλεγαν τρεις φορές το ίδιο·
+ *  η βαθμολογία μένει στο ⓘ, μαζί με το πώς βγαίνει. */
 export function GradeLine({ grade, note }: { grade: YieldGrade; note: string }) {
   const RO = useAppEn('returns');
   const G = useGlossary();
   const title = RO ? RO.returnGrade : 'Βαθμός απόδοσης';
   return (
     <p className="roi-hero-grade">
-      <GlueTail text={`${RO ? RO.gradeWord : 'Βαθμός'} ${grade.grade} · ${RO ? RO.gradeLabel[grade.grade] ?? grade.label : grade.label} · ${grade.score}/100`}>
-        <TermInfo term={title} text={`${G.grade} ${note}`} />
+      <GlueTail text={metaLine(`${RO ? RO.gradeWord : 'Βαθμός'}\u00a0${grade.grade}`, RO ? RO.gradeLabel[grade.grade] ?? grade.label : grade.label)}>
+        <TermInfo term={title} text={`${G.grade} ${note} ${RO ? RO.scoreOf(grade.score) : `Βαθμολογία ${grade.score}/100.`}`} />
       </GlueTail>
     </p>
   );
@@ -171,8 +179,10 @@ export function BarRow({ label, value, max, valueLabel, tone = 'neutral', hint, 
   // ΕΝΑΣ ΤΟΝΟΣ ΑΝΑ ΡΟΛΟ. Η αναφορά ήταν `--border-default` και στο φωτεινό θέμα
   // χανόταν πάνω στη ράγα (κάτω από 3:1), ενώ η διπλανή της ήταν σκούρα· στο
   // σκοτεινό ίσχυε το ανάποδο. Κάθε αναφορά παίρνει τον ίδιο ορατό τόνο και το
-  // ακίνητο το accent: η σύγκριση διαβάζεται από το μήκος, όχι από το χρώμα.
-  const bg = tone === 'accent' ? 'var(--accent)' : 'var(--text-tertiary)';
+  // ακίνητο το μελάνι: η σύγκριση διαβάζεται από το μήκος, όχι από το χρώμα.
+  // ΤΟ ΜΠΛΕ ΑΝΗΚΕΙ ΣΤΟ ΚΥΡΙΟ ΚΟΥΜΠΙ. Ήταν accent· η γραμμή του ακινήτου
+  // ξεχωρίζει πλέον με μελάνι (το σκουρότερο σημάδι της στήλης) και έντονη τιμή.
+  const bg = tone === 'accent' ? 'var(--text-primary)' : 'var(--text-tertiary)';
   return (
     /* ═══ ΤΡΕΙΣ ΣΤΗΛΕΣ ΣΕ ΦΑΡΔΙΑ ΟΘΟΝΗ, ΔΥΟ ΣΕΙΡΕΣ ΣΕ ΣΤΕΝΗ ══════════════════
        Ονομα 168, ράβδος, τιμή 92 και δύο κενά των 12: μαζί 284 ΠΡΙΝ πάρει η
@@ -206,7 +216,7 @@ export function BarRow({ label, value, max, valueLabel, tone = 'neutral', hint, 
         {sub && <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>{sub}</span>}
       </span>
       <Bar pct={pct} tone={bg} height={8} track="var(--bg-elevated)" label={label} />
-      <span style={{ textAlign: 'right', fontSize: 12, fontWeight: 600, color: tone === 'accent' ? 'var(--accent)' : 'var(--text-primary)', fontVariantNumeric: 'tabular-nums', fontFamily: SANS }}>
+      <span style={{ textAlign: 'right', fontSize: 12, fontWeight: tone === 'accent' ? 700 : 600, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums', fontFamily: SANS }}>
         {valueLabel}
         {valueSub && <span style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 500, color: 'var(--text-tertiary)', marginTop: 2, whiteSpace: 'nowrap' }}>{valueSub}</span>}
       </span>

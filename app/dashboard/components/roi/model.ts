@@ -37,11 +37,6 @@ export const stRefFor = (regionKey: string): ShortTermStat =>
 // από ακραίες τιμές λόγω μη ρεαλιστικών εισόδων (π.χ. πολύ μικρή αξία με έσοδα βραχυχρόνιας).
 // Δεν επηρεάζει τους δείκτες KPI — μόνο τον ανατοκισμό στα γραφήματα/μπάρες.
 export const clampReturn = (r: number) => Math.max(-30, Math.min(35, isFinite(r) ? r : 0));
-// Σύντομες, ολοκληρωμένες (χωρίς συντομογραφίες) ονομασίες εναλλακτικών για τα γραφήματα.
-const BENCH_SHORT: Record<string, string> = {
-  deposit: 'Κατάθεση', bond: 'Ομόλογο', gold: 'Χρυσός', athex: 'Χρηματιστήριο', sp500: 'S&P 500', inflation: 'Πληθωρισμός',
-};
-export const benchShort = (key: string, fallback: string) => BENCH_SHORT[key] || fallback;
 
 /** Τα τρία σενάρια ευαισθησίας· οι μεταβολές (`rate`, `appr`) είναι και η πηγή της αγγλικής σημείωσης. */
 export const SENSITIVITY_DEFS = [

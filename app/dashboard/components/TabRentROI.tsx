@@ -32,7 +32,7 @@ import type { LegalForm as DossierLegalForm } from '@/lib/accounting/dossier'
 import { Skeleton, SkeletonKPIs, PageTitle, EmptyState, fe, fp, fixedCols, Btn } from '@/components/Theme';
 import { ActionMenu } from '@/components/ActionMenu';
 import { ArrowUpRight, ShieldCheck } from 'lucide-react';
-import { yields, compound, leverage, compareInvestments, propertyTotalReturn, projectLine, yieldGrade, dealAnalysis, type LeverageResult, type YieldGrade } from '@/lib/market/returns';
+import { yields, compound, leverage, compareInvestments, propertyTotalReturn, yieldGrade, dealAnalysis, type LeverageResult, type YieldGrade } from '@/lib/market/returns';
 import { shortTermEstimate, breakEvenOccupancy, adrReference, assumesMarket, MARKET_ESTIMATE_LABEL } from '@/lib/market/shortTerm';
 import { isHouseType } from '@/lib/tax/shortTermTax';
 import {
@@ -54,8 +54,8 @@ import { fpSigned } from '@/lib/core/format';
 // Εδώ μένουν η κατάσταση, τα ερωτήματα και οι υπολογισμοί που διαβάζουν και
 // τα πλακίδια και οι αναφορές· οι ενότητες, τα γραφήματα, οι δύο αναφορές PDF
 // και οι καθαρές συναρτήσεις ζουν στον φάκελο roi/ δίπλα της.
-import { stRefFor, clampReturn, benchShort, DEFAULT_LOAN_YEARS, DEFAULT_SELL_COSTS_PCT, MIN_BOOKED_NIGHTS, NEAR_REFERENCE, historyPath, sensitivityScenarios } from './roi/model';
-import { SANS, TermInfo, GradeLine, Metric } from './roi/Bits';
+import { stRefFor, clampReturn, DEFAULT_LOAN_YEARS, DEFAULT_SELL_COSTS_PCT, MIN_BOOKED_NIGHTS, NEAR_REFERENCE, historyPath, sensitivityScenarios } from './roi/model';
+import { SANS, TermInfo, GradeLine, Metric, metaLine } from './roi/Bits';
 import { printRoiReport, officialRoiReport, type RoiReport } from './roi/report';
 import { InputsCard } from './roi/InputsCard';
 import { AreaSection, HistorySection, CompareSection } from './roi/MarketSections';
@@ -559,19 +559,6 @@ export default function TabRentROI({ propertyId, userId, propertyValue, profileT
   }, [y.netYield, nAppr, nVal, cmpYears, RO]);
   const compMax = Math.max(...compare.map(c => c.futureValue), 1);
 
-  // Προβολή-γραμμή (forward): πώς μεγαλώνει το ίδιο ποσό στο ακίνητο vs στην κορυφαία
-  // εναλλακτική, στον επιλεγμένο ορίζοντα — για το «έξυπνο» γράφημα σύγκρισης.
-  const projSeries = useMemo(() => {
-    const yearsN = parseInt(cmpYears);
-    if (!(nVal > 0)) return [];
-    const base = nVal;
-    const propRate = clampReturn(propertyTotalReturn(y.netYield, nAppr));
-    const topAlt = compare.find(c => c.key !== 'property');
-    const series = [{ label: (RO ? RO.property : 'Ακίνητο'), color: 'var(--text-primary)', points: projectLine(base, propRate, yearsN) }];
-    if (topAlt) series.push({ label: RO ? RO.bench[topAlt.key] ?? topAlt.label : benchShort(topAlt.key, topAlt.label), color: 'var(--text-tertiary)', points: projectLine(base, topAlt.annualReturnPct, yearsN) });
-    return series;
-  }, [cmpYears, nVal, y.netYield, nAppr, compare, RO]);
-
   // Εργαλεία (pro)
   const comp = useMemo(() => compound(nVal, parseFloat(compRate) || 0, parseInt(compYears), Math.max(0, Math.round(grossAnnual - effOpex - annualTax))), [nVal, compRate, compYears, grossAnnual, effOpex, annualTax]);
   // ΟΙ ΠΑΡΑΔΟΧΕΣ ΕΙΝΑΙ ΠΛΕΟΝ ΠΕΔΙΑ. Διάρκεια δανείου και κόστη πώλησης έρχονται από
@@ -691,10 +678,10 @@ export default function TabRentROI({ propertyId, userId, propertyValue, profileT
              Λογιστική. Ο υπότιτλος («Ιδιώτης · η απόδοση…») έφυγε: το καθεστώς
              το λέει η Λογιστική, την απόδοση ο τίτλος. «Επίσημο» δεν γράφεται:
              το έγγραφο δεν το εκδίδει αρχή. */
-          <ActionMenu label="PDF" items={[
+          <div className="roi-pdf"><ActionMenu label="PDF" items={[
             { key: 'print', label: (RO ? RO.downloadPdfReportIn : 'Κατέβασε αναφορά PDF'), icon: <ArrowUpRight size={16} />, onClick: printReport },
             { key: 'official', label: (RO ? RO.downloadPdfWithVerification : 'Κατέβασε PDF με επαλήθευση'), icon: <ShieldCheck size={16} />, onClick: officialReport, busy: genOfficial },
-          ]} />
+          ]} /></div>
         )}
       />
 
@@ -740,21 +727,22 @@ export default function TabRentROI({ propertyId, userId, propertyValue, profileT
                 ? <Metric label={RO ? RO.areaTypical : 'Τυπική περιοχής'} value={fp(stRef.grossYield)} sub={(RO ? RO.shortTerm(reg?.region || RO.greece) : `βραχυχρόνια, ${reg?.region || 'Ελλάδα'}`)} info={<TermInfo term={RO ? RO.areaTypicalShortTerm : 'Τυπική βραχυχρόνια της περιοχής'} text={G.region_short_ref} />} />
                 : <Metric label={RO ? RO.areaAverage : 'Μέσος όρος περιοχής'} value={fp(reg?.grossYield || GREECE_AVG_GROSS_YIELD)} sub={reg?.label || (RO ? RO.greece : 'Ελλάδα')} info={<TermInfo term={RO ? RO.areaAverage : 'Μέσος όρος περιοχής'} text={G.region_ref} />} />}
           </div>
-          {/* ΑΠΟ ΠΟΥ ΕΙΝΑΙ ΤΑ ΕΣΟΔΑ. Με καταγραφές, ο ίδιος αριθμός με την Επισκόπηση·
-              με αλλαγμένο ενοίκιο ή παραμέτρους, σενάριο, με δρόμο επιστροφής. */}
+          {/* ΑΠΟ ΠΟΥ ΕΙΝΑΙ ΤΑ ΕΣΟΔΑ, ΣΕ ΜΙΑ ΓΡΑΜΜΗ ΣΤΟΙΧΕΙΩΝ. Ήταν πρόταση δύο σειρών
+              («…κλεισμένα έως 31/12, όπως στην Επισκόπηση. Άλλαξε ενοίκιο για
+              σενάριο.»): το «όπως στην Επισκόπηση» το εγγυάται ο έλεγχος ίδιου
+              αριθμού (data-fact), όχι η πρόταση· το σενάριο το λένε τα πεδία. Με
+              αλλαγμένο ενοίκιο ή παραμέτρους, σενάριο, με δρόμο επιστροφής. */}
           {recorded && (recorded.source === 'rent' || recorded.source === 'stays') && (
             <div className="roi-hero-note">
               {useRecorded
                 ? <span>{yi?.basis === 'lease'
-                    ? (RO ? RO.incomeTheMonthlyRent(fe(yi.received ?? 0)) : `Έσοδα: ${yi.label}. ${fe(yi.received ?? 0)} ${INCOME_LABELS.received}. Ο ίδιος αριθμός με την Επισκόπηση. Άλλαξε ενοίκιο για σενάριο.`)
+                    ? (RO ? RO.incomeTheMonthlyRent(fe(yi.received ?? 0)) : metaLine('Έσοδα: μίσθωμα × 12', `${fe(yi.received ?? 0)} ${INCOME_LABELS.received}`))
                     : yi?.basis === 'stays'
-                      // Σύντομη, σε δύο γραμμές στα 375 (e2e:vertical): το «άλλαξε για
-                      // σενάριο» το λένε ήδη τα πεδία από πάνω και το κουμπί επιστροφής.
-                      ? (RO ? RO.incomeSoFarAnd(taxYear, fe(yi.received ?? 0), fe(recorded.booked)) : `Έσοδα ${taxYear}: ${fe(yi.received ?? 0)} ως σήμερα και ${fe(recorded.booked)} κλεισμένα έως 31/12, όπως στην Επισκόπηση.`)
-                      : (RO ? RO.incomeFromTheInstalments : `Έσοδα από τις δόσεις που καταγράφηκαν φέτος, σε ετήσιο ρυθμό: ο ίδιος αριθμός με την Επισκόπηση. Άλλαξε ενοίκιο ή πληρότητα για σενάριο.`)}</span>
+                      ? (RO ? RO.incomeSoFarAnd(taxYear, fe(yi.received ?? 0), fe(recorded.booked)) : metaLine(`Έσοδα ${taxYear}: ${fe(yi.received ?? 0)}`, `${fe(recorded.booked)} κλεισμένα`))
+                      : (RO ? RO.incomeFromTheInstalments : `Έσοδα από τις δόσεις του έτους, σε ετήσιο ρυθμό.`)}</span>
                 : <>
-                    <span>{RO ? RO.aScenarioWithThe : 'Σενάριο με τα νούμερα που έγραψες, όχι τα έσοδα που καταγράφηκαν.'}</span>
-                    <Btn variant="secondary" onClick={() => setScenario(false)}>{RO ? RO.backToTheRecorded : 'Πίσω στα καταγεγραμμένα'}</Btn>
+                    <span>{RO ? RO.aScenarioWithThe : 'Σενάριο, όχι τα καταγεγραμμένα έσοδα.'}</span>
+                    <Btn variant="secondary" onClick={() => setScenario(false)}>{RO ? RO.backToTheRecorded : 'Καταγεγραμμένα έσοδα'}</Btn>
                   </>}
             </div>
           )}
@@ -779,14 +767,14 @@ export default function TabRentROI({ propertyId, userId, propertyValue, profileT
         {/* 3) Σύγκριση με εναλλακτικές */}
         <CompareSection nVal={nVal} apprId={apprId} apprShown={apprShown} setAppreciation={setAppreciation}
           setApprTouched={setApprTouched} apprTouched={apprTouched} apprRef={apprRef} cmpYears={cmpYears} setCmpYears={setCmpYears}
-          longIsOther={longIsOther} apprLong={apprLong} projSeries={projSeries} compare={compare} compMax={compMax} />
+          longIsOther={longIsOther} apprLong={apprLong} compare={compare} compMax={compMax} />
 
         {/* 4) Εργαλεία & μοχλοί — πακέτο «Επαγγελματίας», σε επιχειρηματικό καθεστώς */}
         {canInvest && (
           <ToolsSection compRate={compRate} setCompRate={setCompRate} compYears={compYears} setCompYears={setCompYears}
-            comp={comp} nVal={nVal} grossAnnual={grossAnnual} effOpex={effOpex} annualTax={annualTax} savedLoan={savedLoan}
+            comp={comp} grossAnnual={grossAnnual} effOpex={effOpex} annualTax={annualTax} savedLoan={savedLoan}
             value={value} setLtv={setLtv} setLoanRate={setLoanRate} setIfree={setIfree} ltv={ltv} loanRate={loanRate}
-            loanYears={loanYears} setLoanYears={setLoanYears} ifree={ifree} lev={lev} opexPctOfRent={opexPctOfRent} nLoanYears={nLoanYears} />
+            loanYears={loanYears} setLoanYears={setLoanYears} ifree={ifree} lev={lev} opexPctOfRent={opexPctOfRent} />
         )}
 
         {/* Επενδυτική ανάλυση IRR/NPV/DSCR — πακέτο «Επαγγελματίας» */}
