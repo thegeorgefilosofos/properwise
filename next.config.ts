@@ -158,7 +158,19 @@ const nextConfig: NextConfig = {
     // διακομιστή η εισαγωγή δεν εκτελείται ποτέ: το κομμάτι φορτώνεται μόνο όταν
     // τρέξει το `import()`, δηλαδή μόνο σε πάτημα, που γίνεται στον περιηγητή.
     '/portal/*': ['.next/server/chunks/ssr/*pdfmake*'],
-    '**/*': ['node_modules/@img/**', 'node_modules/sharp/**', 'node_modules/react/cjs/react.development.js', 'node_modules/next/dist/compiled/fast-jwt/**', 'node_modules/next/dist/compiled/@vercel/og/**/LICENSE', 'node_modules/next/dist/compiled/ws/**', 'node_modules/next/dist/compiled/hash.js/**', 'node_modules/next/dist/compiled/@vercel/og/index.edge.js', 'node_modules/@opentelemetry/api/**'],
+    // ΚΑΙ ΤΑ ΑΓΓΛΙΚΑ ΛΕΞΙΚΑ ΤΟΥ ΠΙΝΑΚΑ (15/12/2026, 2,42 MB ανά ανάπτυξη: 29 κομμάτια
+    // × 6 συναρτήσεις, /dashboard, /dashboard/paroxoi, /accountant/*, /signup, /en).
+    // Κάθε `lib/i18n/en/app/*` φτάνει ΜΟΝΟ από τα `import()` του `LOADERS` στο
+    // lib/i18n/appEn.tsx, ίδια περίπτωση με το pdfmake πιο πάνω: το Turbopack γράφει
+    // κομμάτι SSR για τη δυναμική εισαγωγή κι το ίχνος το ανέβαζε. Στον διακομιστή
+    // οι φορτωτές δεν τρέχουν ποτέ: το `loadAppEn` καλείται μόνο από `useEffect`
+    // (`useAppEn`) κι από το `withAppEn` όταν `document.documentElement.lang ===
+    // 'en'`, που στον διακομιστή είναι πάντα ψευδές (δεν υπάρχει `document`).
+    // Στατική εισαγωγή λεξικού φτάνει μόνο σε διαδρομές API (Νόα, εβδομαδιαία
+    // σύνοψη), που χτίζονται στο chunks/ κι όχι στο chunks/ssr/. Το φυλάει το
+    // lib/i18n/appEnTrace.test.ts: στατική εισαγωγή που φτάνει σε σελίδα θα έβαζε
+    // το κομμάτι στη φόρτωσή της κι η εξαίρεση θα την έριχνε.
+    '**/*': ['node_modules/@img/**', 'node_modules/sharp/**', 'node_modules/react/cjs/react.development.js', 'node_modules/next/dist/compiled/fast-jwt/**', 'node_modules/next/dist/compiled/@vercel/og/**/LICENSE', 'node_modules/next/dist/compiled/ws/**', 'node_modules/next/dist/compiled/hash.js/**', 'node_modules/next/dist/compiled/@vercel/og/index.edge.js', 'node_modules/@opentelemetry/api/**', '.next/server/chunks/ssr/lib_i18n_en_app_*'],
   },
   // ── ΟΙ ΔΙΕΥΘΥΝΣΕΙΣ ΠΟΥ ΠΛΗΚΤΡΟΛΟΓΕΙ Ο ΚΟΣΜΟΣ ─────────────────────────────
   // Τα αγγλικά ονόματα που δοκιμάζει όποιος ψάχνει τιμές, εργαλεία ή cookies.

@@ -27,7 +27,7 @@
 //     node scripts/server-weight.mjs            (έλεγχος)
 //     node scripts/server-weight.mjs --write     (καταγραφή νέου ορίου)
 // ═══════════════════════════════════════════════════════════════════════════
-import { readFileSync, writeFileSync, statSync } from 'node:fs'
+import { readFileSync, writeFileSync, statSync, readdirSync } from 'node:fs'
 import { globSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 
@@ -47,6 +47,59 @@ const traces = globSync('.next/server/app/**/*.nft.json')
 if (!traces.length) {
   console.error('✗ Δεν βρέθηκαν ίχνη. Χρειάζεται παραγωγικό χτίσιμο πρώτα: npm run build')
   process.exit(1)
+}
+
+// ── ΟΙ ΕΞΑΙΡΕΣΕΙΣ ΚΟΜΜΑΤΙΩΝ ΕΛΕΓΧΟΝΤΑΙ ΣΤΟ ΙΔΙΟ ΤΟ ΧΤΙΣΙΜΑ ─────────────────
+// Το next.config.ts κρατά έξω από τα ίχνη τα κομμάτια SSR των αγγλικών λεξικών
+// του πίνακα (`lib_i18n_en_app_*`), γιατί φορτώνονται μόνο από `import()` που
+// στον διακομιστή δεν τρέχει. Αν ένα τέτοιο κομμάτι αρχίσει να κουβαλά άλλον
+// κώδικα ή να φορτώνεται μαζί με σελίδα, η εξαίρεση θα έριχνε τη σελίδα στην
+// παραγωγή με «Cannot find module». Εδώ σταματά πριν από αυτό:
+//   (α) κάθε πηγή του κομματιού (από το .map) είναι lib/i18n/en/app/** ή
+//       γνωστό άρθρωμα του καταλόγου από κάτω, με τον λόγο του·
+//   (β) κανένα σημείο εισόδου σελίδας ή διαδρομής (.next/server/app/**/*.js)
+//       δεν το φορτώνει στην εκκίνηση (`R.c("…")`).
+// Η εξαίρεση που δεν ταιριάζει πια σε κανένα κομμάτι κοκκινίζει κι αυτή: είτε
+// άλλαξε η ονομασία του Turbopack είτε φεύγει από το next.config.ts.
+const EXCLUDED_CHUNK = /^lib_i18n_en_app_.*\.js$/
+const EXCLUDED_GLOB = `'.next/server/chunks/ssr/lib_i18n_en_app_*'`
+const EXCLUDED_ALLOW = {
+  // Το εισάγει ΜΟΝΟ το lib/i18n/en/app/plan.ts κι η καρτέλα Σχέδιο
+  // (app/dashboard/components/TabPlan.tsx), που φορτώνεται με `ssr: false`
+  // (lazyTabs.tsx). Κανένας κώδικας διακομιστή δεν το ζητά.
+  'lib/property/plan.ts': true,
+}
+{
+  const SSR = '.next/server/chunks/ssr'
+  const bad = []
+  const cfg = readFileSync(new URL('../next.config.ts', import.meta.url), 'utf8')
+  if (cfg.includes(EXCLUDED_GLOB)) {
+    const chunks = readdirSync(SSR).filter(f => EXCLUDED_CHUNK.test(f))
+    if (!chunks.length) bad.push(`η εξαίρεση ${EXCLUDED_GLOB} δεν ταιριάζει σε κανένα κομμάτι`)
+    for (const c of chunks) {
+      let map
+      try { map = JSON.parse(readFileSync(`${SSR}/${c}.map`, 'utf8')) } catch {
+        bad.push(`${c}: λείπει το .map, οι πηγές του δεν ελέγχονται`); continue
+      }
+      for (const sec of map.sections || [{ map }]) {
+        for (const s of sec.map.sources || []) {
+          const src = s.replace(/^(\.\.\/)+/, '')
+          if (!src.startsWith('lib/i18n/en/app/') && !EXCLUDED_ALLOW[src]) bad.push(`${c}: κουβαλά ${src}`)
+        }
+      }
+    }
+    for (const entry of globSync('.next/server/app/**/*.js')) {
+      for (const m of readFileSync(entry, 'utf8').matchAll(/R\.c\("([^"]+)"\)/g)) {
+        if (EXCLUDED_CHUNK.test(m[1].split('/').pop())) bad.push(`${entry}: φορτώνει στην εκκίνηση το ${m[1]}`)
+      }
+    }
+  }
+  if (bad.length) {
+    console.error(`✗ Εξαιρεμένο κομμάτι που δεν είναι ασφαλές να λείπει:\n`)
+    for (const b of bad) console.error('  ' + b)
+    console.error(`\n  Δες το σχόλιο του ${EXCLUDED_GLOB} στο next.config.ts.`)
+    process.exit(1)
+  }
 }
 
 const routes = {}
