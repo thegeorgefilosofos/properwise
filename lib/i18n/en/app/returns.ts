@@ -204,7 +204,7 @@ export const RETURNS_EN = {
   annualCashFlow: 'Annual cash flow',
   positiveLeverage2: 'Positive leverage',
   negativeLeverage2: 'Negative leverage',
-  netPropertyReturn: 'Net property return',
+  netPropertyReturn: 'Net yield on total cost',
   costOfTheLoan: 'Cost of the loan',
   theAnnualCashFlow: 'The annual cash flow can be negative because of principal repayment, but you build up your equity.',
   operatingExpenses: 'Operating expenses',

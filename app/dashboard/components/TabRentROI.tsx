@@ -696,7 +696,7 @@ export default function TabRentROI({ propertyId, userId, propertyValue, profileT
               ίδιος αριθμός με τον Προϋπολογισμό· με κόστη του μοντέλου που δεν έχουν
               καταγραφεί είναι «Εκτιμώμενη» και το λέει ποια. */}
           <Metric hero label={RO ? RO.netShort(costs.basis === 'estimated') : netPreTaxLabel(costs, true)} value={fp(y.netYield)}
-            facts={useRecorded ? { 'yield-net-recorded': fp(netRecorded) } : undefined}
+            fact="yield-net" facts={useRecorded ? { 'yield-net-recorded': fp(netRecorded) } : undefined}
             sub={marketEstimate ? (RO ? RO.marketEstimate : MARKET_ESTIMATE_LABEL) : undefined}
             info={<TermInfo term={RO ? RO.netLong(costs.basis === 'estimated') : netLabel} text={[
               G.net_yield,

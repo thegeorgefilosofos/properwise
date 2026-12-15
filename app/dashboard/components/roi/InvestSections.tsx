@@ -203,8 +203,14 @@ export function ToolsSection({
               {lev.positiveCarry ? (RO ? RO.positiveLeverage2 : 'Θετική μόχλευση') : (RO ? RO.negativeLeverage2 : 'Αρνητική μόχλευση')}
             </p>
             <dl style={{ margin: '6px 0 0', display: 'grid', gridTemplateColumns: '1fr auto', rowGap: 2, columnGap: 16, fontSize: 12, fontFamily: SANS, fontVariantNumeric: 'tabular-nums' }}>
-              <dt style={{ color: 'var(--text-secondary)' }}>{RO ? RO.netPropertyReturn : 'Καθαρή απόδοση ακινήτου'}</dt>
-              <dd style={{ margin: 0, textAlign: 'right', color: 'var(--text-primary)', fontWeight: 600 }}>{fp(lev.unleveredYield)}</dd>
+              {/* ΑΛΛΗ ΒΑΣΗ, ΑΛΛΟ ΟΝΟΜΑ. Η καθαρή της κορυφής είναι καθαρό προ
+                  δόσης / αξία· εδώ το ίδιο καθαρό / (αξία + έξοδα αγοράς), όπως
+                  το μετρά η `leverage()` για να το συγκρίνει με το κόστος του
+                  δανείου. Λεγόταν «Καθαρή απόδοση ακινήτου» και έγραφε 1,30%
+                  δίπλα στο 1,37% της κορυφής: δύο αριθμοί με το ίδιο όνομα.
+                  Δύο σημάδια `data-fact`, ένα για κάθε μέγεθος. */}
+              <dt style={{ color: 'var(--text-secondary)' }}>{RO ? RO.netPropertyReturn : 'Καθαρή επί συνολικού κόστους'}</dt>
+              <dd data-fact="yield-net-total-cost" data-fact-value={fp(lev.unleveredYield)} style={{ margin: 0, textAlign: 'right', color: 'var(--text-primary)', fontWeight: 600 }}>{fp(lev.unleveredYield)}</dd>
               <dt style={{ color: 'var(--text-secondary)' }}>{RO ? RO.costOfTheLoan : 'Κόστος δανείου'}</dt>
               <dd style={{ margin: 0, textAlign: 'right', color: 'var(--text-primary)', fontWeight: 600 }}>{fp(lev.effectiveLoanRate)}</dd>
             </dl>
