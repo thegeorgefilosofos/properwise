@@ -163,3 +163,35 @@ export function planBillPayment(
     },
   };
 }
+
+// ── Η ΑΝΑΙΡΕΣΗ ΤΗΣ ΠΛΗΡΩΜΗΣ (minimal Δαπανών, 15/12/2026) ─────────────────────
+// Το ✓ των Δαπανών πατιέται και κατά λάθος. Το μήνυμα «Μπήκε ως πληρωμένο»
+// δίνει «Αναίρεση», όπως το «Πληρώθηκε» της Επισκόπησης. Η αναίρεση γυρίζει
+// ΜΟΝΟ ό,τι έγραψε η πληρωμή: τη δαπάνη που μόλις γράφτηκε τη σβήνει· τη
+// συνδεδεμένη που υπήρχε την ξαναβάζει απλήρωτη μόνο αν ήταν απλήρωτη πριν.
+
+/** Τι έγραψε το πάτημα, όπως το κράτησε η οθόνη για την αναίρεση. */
+export interface PaidRecord {
+  billId: string | null;
+  /** Η δαπάνη χωρίς λογαριασμό που σημειώθηκε πληρωμένη. */
+  expenseId: string | null;
+  /** Η δαπάνη που ΓΡΑΦΤΗΚΕ μαζί με την πληρωμή του λογαριασμού. */
+  insertedExpenseId: string | null;
+  /** Οι δαπάνες του λογαριασμού ΠΡΙΝ από το πάτημα, με την κατάστασή τους. */
+  linkedBefore: { id: string; paid: boolean | null }[];
+}
+
+export interface UndoPlan {
+  bill: { id: string; patch: { paid: false; paid_at: null } } | null;
+  removeExpenseIds: string[];
+  unpayExpenseIds: string[];
+}
+
+export function planUndoPayment(r: PaidRecord): UndoPlan {
+  const bill = r.billId ? { id: r.billId, patch: { paid: false as const, paid_at: null } } : null;
+  const removeExpenseIds = r.insertedExpenseId ? [r.insertedExpenseId] : [];
+  const unpayExpenseIds = r.billId
+    ? (r.insertedExpenseId ? [] : r.linkedBefore.filter(x => !x.paid).map(x => x.id))
+    : r.expenseId ? [r.expenseId] : [];
+  return { bill, removeExpenseIds, unpayExpenseIds };
+}

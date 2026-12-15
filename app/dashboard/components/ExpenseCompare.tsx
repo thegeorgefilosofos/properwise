@@ -343,7 +343,7 @@ export default function ExpenseCompare({ spends, today }: Props) {
             <p style={{ fontSize: 'var(--fs-base)', lineHeight: 1.55, color: 'var(--text-secondary)', fontFamily: T.font.sans, margin: '0 0 12px' }}>
               {C ? (c.flat ? C.flat : C.spread) : c.flat
                 ? 'Χωρίς ουσιαστική αλλαγή.'
-                : 'Η διαφορά είναι μοιρασμένη: καμία κατηγορία δεν ξεχωρίζει.'}
+                : 'Καμία κατηγορία δεν ξεχωρίζει.'}
             </p>
           )}
 

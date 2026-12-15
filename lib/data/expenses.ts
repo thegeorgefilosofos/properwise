@@ -287,10 +287,13 @@ export async function inRangeOfPropertyWithError(
   return read<Partial<ExpensesRow>>(scoped(db, columns).eq('property_id', propertyId).gte('date', from).lte('date', to));
 }
 
-/** Υπάρχει ήδη δαπάνη δεμένη σε αυτόν τον λογαριασμό; */
-export async function existsForBill(db: Db, billId: string): Promise<boolean> {
-  const found = await readRows<{ id: string }>(scoped(db, 'id').eq('bill_id', billId).limit(1));
-  return found.length > 0;
+/**
+ * Οι δαπάνες ενός λογαριασμού με το αν είναι πληρωμένες. Λέει και αν υπάρχει
+ * ήδη δεμένη δαπάνη (το παλιό `existsForBill`) και, για την αναίρεση του ✓,
+ * σε ποια κατάσταση ήταν η καθεμία.
+ */
+export async function paidOfBill(db: Db, billId: string): Promise<{ id: string; paid: boolean | null }[]> {
+  return readRows<{ id: string; paid: boolean | null }>(scoped(db, 'id,paid').eq('bill_id', billId));
 }
 
 // ── ΓΡΑΨΙΜΟ ────────────────────────────────────────────────────────────────
