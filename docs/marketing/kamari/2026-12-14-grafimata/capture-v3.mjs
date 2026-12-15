@@ -12,7 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const R = await recorder({ root: resolve(here, '../../../..'), out: join(here, 'work/v3') });
 const login = await R.open('login.html'), dash = await R.open('klik.html');
 // ── Σύνδεση ──
-R.use(login, 'login');
+R.switchTo(login, 'login');
 const L = login.p;
 await R.mark('zoom:form', L.locator('form').first());
 await R.hold(1000);
@@ -23,7 +23,7 @@ await R.type('demo-kodikos', 65);
 await R.hold(300);
 await R.tap(L.locator('button[type=submit]'), 'login', 120);
 // ── Επισκόπηση ──
-R.use(dash, 'dash');
+R.switchTo(dash, 'dash');
 const D = dash.p;
 await R.mark('zoom:top');
 await R.hold(2600);

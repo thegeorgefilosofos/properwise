@@ -51,7 +51,7 @@ export async function recorder({ root, out, fps = 60, dsf = 2 }) {
     }, NEUTRAL);
     return pg;
   }
-  const use = (pg, name) => { cur = pg; marks.push({ f: n, name: 'page:' + name }); };
+  const switchTo = (pg, name) => { cur = pg; marks.push({ f: n, name: 'page:' + name }); };
   async function advance(ms) {
     const to = cur.vt + ms, k = Math.round(to) - Math.round(cur.vt); cur.vt = to;
     if (k > 0) await cur.ctx.clock.runFor(k);
@@ -88,5 +88,5 @@ export async function recorder({ root, out, fps = 60, dsf = 2 }) {
     await browser.close(); server.close();
     console.log(`✓ ${frames.length} καρέ (${(frames.length / fps).toFixed(2)}″), ${new Set(frames).size} διαφορετικά, ${marks.length} σημάδια`);
   }
-  return { open, use, frame, hold, tap, type, scrollTo, mark, done, get page() { return cur.p; }, get n() { return n; } };
+  return { open, switchTo, frame, hold, tap, type, scrollTo, mark, done, get page() { return cur.p; }, get n() { return n; } };
 }

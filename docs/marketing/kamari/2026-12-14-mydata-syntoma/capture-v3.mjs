@@ -25,7 +25,7 @@ await inbox.p.evaluate(() => {
   for (const el of [...document.querySelectorAll('body *')].filter((e) => /^ΑΦΜ \d/.test(e.textContent.trim()) && e.children.length === 0)) { let e = el; while (e.parentElement && e.getBoundingClientRect().height < 60) e = e.parentElement; e.style.display = 'none'; }
 });
 // ── Σύνδεση ──
-R.use(login, 'login');
+R.switchTo(login, 'login');
 const L = login.p;
 await R.mark('zoom:form', L.locator('form').first());
 await R.hold(1000);
@@ -36,7 +36,7 @@ await R.type('demo-kodikos', 65);
 await R.hold(300);
 await R.tap(L.locator('button[type=submit]'), 'login', 120);
 // ── Επισκόπηση → σύνδεση με την ΑΑΔΕ ──
-R.use(dash, 'dash');
+R.switchTo(dash, 'dash');
 const D = dash.p;
 await R.mark('zoom:top');
 await R.hold(2200);
@@ -62,7 +62,7 @@ await R.scrollTo(D.getByText('Ήρθαν 2 νέα παραστατικά.').firs
 await R.mark('zoom:ok', D.getByText('Ήρθαν 2 νέα παραστατικά.').first());
 await R.hold(3000);
 // ── Εισερχόμενα «Από το myDATA» → Καταχώρηση ──
-R.use(inbox, 'inbox');
+R.switchTo(inbox, 'inbox');
 const I = inbox.p;
 const go = I.getByRole('button', { name: 'Καταχώρηση' }).first();
 await R.mark('zoom:doc', go.locator('xpath=ancestor::*[.//*[contains(text(),"124")]][1]'));

@@ -48,7 +48,7 @@ const cta = add(stage, 'div', 'abs cta', { fontSize: L.cta + 'px', padding: `${p
 const VW = J.vw, VH = J.vh;
 const viewFor = (rule, box) => {
   if (rule === 'full' || !box) return { z: 1, x: 0, y: 0 };
-  const [bx, by, bw, bh] = box;
+  const [bx, by, , bh] = box;
   // fit: ×1,06 κεντραρισμένο, κόβει μόνο τα πλάγια περιθώρια της εφαρμογής· close: ×1,5 από την αριστερή άκρη του στοιχείου.
   const z = rule === 'close' ? 1.5 : 1.06, vw = VW / z, vh = VH / z;
   const x = rule === 'close' ? clamp(bx - 14, 0, VW - vw) : (VW - vw) / 2;
