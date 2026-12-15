@@ -3,7 +3,7 @@
 // Κάθε έλεγχος εδώ προστατεύει ΦΟΡΟΛΟΓΙΚΗ συνέπεια, όχι μορφή δεδομένων. Το
 // σφάλμα που τον γέννησε: ο ίδιος λογαριασμός εξέπιπτε ή όχι ανάλογα με το
 // ποιο κουμπί «Πληρώθηκε» πάτησε ο χρήστης.
-import { planBillPayment, billCategory } from './pay';
+import { planBillPayment, billCategory, planUndoPayment } from './pay';
 import { isGroupDeductible } from './groups';
 import { isDeductible, BY_SLUG, resolveCategory } from './taxonomy';
 import { EXPENSE_MAP } from '../billing/parse';
@@ -216,6 +216,30 @@ eq('ΕΝΦΙΑ από παλιό κλειδί λογαριασμού το ίδι
 
   // Και το `paid_at` μένει η ακριβής στιγμή σε UTC: χρονοσήμανση, όχι ημέρα.
   eq('το paid_at παραμένει η στιγμή σε UTC', eve.bill.paid_at, '2026-12-31T23:00:00.000Z');
+}
+
+// ═══ Η «ΑΝΑΙΡΕΣΗ» ΤΟΥ ✓ ΓΥΡΙΖΕΙ ΟΤΙ ΓΡΑΦΤΗΚΕ, ΤΙΠΟΤΑ ΑΛΛΟ (minimal Δαπανών, 15/12/2026) ═══
+// Ενα γυμνό ✓ στο τηλέφωνο πατιέται και κατά λάθος. Η αναίρεση πρέπει να φέρει
+// τον λογαριασμό ξανά απλήρωτο και τη δαπάνη όπως ήταν: η νέα σβήνεται, η
+// συνδεδεμένη ξαναγίνεται απλήρωτη ΜΟΝΟ αν ήταν απλήρωτη πριν.
+{
+  const u = planUndoPayment({ billId: 'b1', expenseId: null, insertedExpenseId: 'x9', linkedBefore: [] });
+  eq('λογαριασμός ξανά απλήρωτος', u.bill, { id: 'b1', patch: { paid: false, paid_at: null } });
+  eq('η δαπάνη που γράφτηκε σβήνεται', u.removeExpenseIds, ['x9']);
+  eq('καμία άλλη δαπάνη δεν αγγίζεται', u.unpayExpenseIds, []);
+}
+{
+  const u = planUndoPayment({ billId: 'b1', expenseId: null, insertedExpenseId: null,
+    linkedBefore: [{ id: 'x1', paid: false }, { id: 'x2', paid: true }] });
+  eq('συνδεδεμένη: ξανά απλήρωτη μόνο όποια ήταν απλήρωτη', u.unpayExpenseIds, ['x1']);
+  eq('συνδεδεμένη: τίποτα δεν σβήνεται', u.removeExpenseIds, []);
+  eq('και ο λογαριασμός ξανά απλήρωτος', u.bill?.patch, { paid: false, paid_at: null });
+}
+{
+  const u = planUndoPayment({ billId: null, expenseId: 'x5', insertedExpenseId: null, linkedBefore: [] });
+  eq('σκέτη δαπάνη: χωρίς λογαριασμό', u.bill, null);
+  eq('σκέτη δαπάνη: ξανά απλήρωτη', u.unpayExpenseIds, ['x5']);
+  eq('σκέτη δαπάνη: δεν σβήνεται', u.removeExpenseIds, []);
 }
 
 console.log(fail === 0 ? `✓ pay: ${pass} έλεγχοι πέρασαν` : `✗ pay: ${fail} απέτυχαν από ${pass + fail}`);
