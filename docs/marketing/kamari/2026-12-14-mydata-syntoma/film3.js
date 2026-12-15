@@ -22,9 +22,12 @@ const tEnd = tOf(J.frames.length);
 const T_EXIT = tEnd - 0.15, T_END = tEnd + 0.35;
 
 const L = fmt === '916'
-  ? { tagY: 262, tag: 30, base: 490, head: 66, demoY: 512, demo: 22, phoneY: 553, scrW: 586, BEZ: 14, endLogoW: 620, endMid: 900, endT: 104, endS: 44, cta: 46 }
-  : { tagY: 64, tag: 24, base: 236, head: 50, demoY: 254, demo: 18, phoneY: 300, scrW: 436, BEZ: 12, endLogoW: 540, endMid: 640, endT: 92, endS: 40, cta: 42 };
-const scrH = px(L.scrW * J.vh / J.vw), PW = L.scrW + 2 * L.BEZ, PH = scrH + 2 * L.BEZ, PX = (W - PW) / 2;
+  ? { tagY: 262, tag: 30, base: 490, head: 66, demoY: 512, demo: 22, phoneY: 553, scrW: 536, BEZ: 14, endLogoW: 620, endMid: 900, endT: 104, endS: 44, cta: 46 }
+  : { tagY: 64, tag: 24, base: 236, head: 50, demoY: 254, demo: 18, phoneY: 300, scrW: 404, BEZ: 12, endLogoW: 540, endMid: 640, endT: 92, endS: 40, cta: 42 };
+// v4.2 (ιδιοκτήτης: «οι οθόνες κόβονται, τα θέλω όλα να φαίνονται όπως θα τα βλέπει πραγματικά ο χρήστης»): ολόκληρη
+// η οθόνη του κινητού, χωρίς ζουμ· γραμμή κατάστασης επάνω (SB) και λωρίδα αρχικής οθόνης κάτω (HI), σε CSS px της θύρας.
+const SB = 47, HI = 34, K0 = L.scrW / J.vw;
+const scrH = px(L.scrW * (SB + J.vh + HI) / J.vw), PW = L.scrW + 2 * L.BEZ, PH = scrH + 2 * L.BEZ, PX = (W - PW) / 2;
 if (PX !== Math.floor(PX)) throw new Error('το πλάτος του κινητού πρέπει να είναι ζυγό');
 
 const stage = document.getElementById('stage'); stage.style.width = W + 'px'; stage.style.height = H + 'px';
@@ -35,7 +38,20 @@ const heads = TL.heads.map((_, i) => { const lines = C.heads[i]; const el = add(
 const demo = add(stage, 'div', 'abs demo', { left: '0', width: W + 'px', top: L.demoY + 'px', fontSize: L.demo + 'px' }, C.demo);
 const phone = add(stage, 'div', 'abs phone', { left: PX + 'px', top: '0px', width: PW + 'px', height: PH + 'px', borderRadius: px(PW * 0.13) + 'px' });
 const screen = add(phone, 'div', 'abs screen', { left: L.BEZ + 'px', top: L.BEZ + 'px', width: L.scrW + 'px', height: scrH + 'px', borderRadius: px(PW * 0.13 - L.BEZ) + 'px' });
-const imgA = add(screen, 'img', 'abs shot'), imgB = add(screen, 'img', 'abs shot');
+const sbar = add(screen, 'div', 'abs sbar', { left: '0', top: '0', width: L.scrW + 'px', height: px(SB * K0) + 'px', fontSize: (15.5 * K0).toFixed(2) + 'px', padding: `0 ${px(30 * K0)}px 0 ${px(34 * K0)}px` });
+add(sbar, 'span', 'sb-time', null, J.clock || '');
+const sbIcons = add(sbar, 'span', 'sb-icons', { gap: px(6 * K0) + 'px' });
+sbIcons.innerHTML = `<svg viewBox="0 0 18 12" width="${px(18 * K0)}" height="${px(12 * K0)}"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>`
+  + `<svg viewBox="0 0 16 12" width="${px(16 * K0)}" height="${px(12 * K0)}"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0z"/><path d="M3.4 6.8a6.5 6.5 0 0 1 9.2 0l-1.5 1.5a4.4 4.4 0 0 0-6.2 0z"/><path d="M1.2 4.6a9.6 9.6 0 0 1 13.6 0l-1.5 1.5a7.5 7.5 0 0 0-10.6 0z"/></svg>`
+  + `<svg viewBox="0 0 27 13" width="${px(27 * K0)}" height="${px(13 * K0)}"><rect x="0.5" y="0.5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity="0.4"/><rect x="2.5" y="2.5" width="17" height="8" rx="2"/><rect x="25" y="4.5" width="1.6" height="4" rx="0.8" opacity="0.4"/></svg>`;
+const app = add(screen, 'div', 'abs', { left: '0', top: px(SB * K0) + 'px', width: L.scrW + 'px', height: px(J.vh * K0) + 'px', overflow: 'hidden' });
+const hbar = add(screen, 'div', 'abs hbar', { left: '0', top: px((SB + J.vh) * K0) + 'px', width: L.scrW + 'px', height: (scrH - px((SB + J.vh) * K0)) + 'px' });
+add(hbar, 'div', 'abs hbar-line', { width: px(134 * K0) + 'px', height: px(5 * K0) + 'px', left: px((L.scrW - 134 * K0) / 2) + 'px', top: px(20 * K0) + 'px' });
+const imgA = add(app, 'img', 'abs shot'), imgB = add(app, 'img', 'abs shot');
+// Το χρώμα της γραμμής κατάστασης και της κάτω λωρίδας: η πρώτη και η τελευταία γραμμή του καρέ της εφαρμογής.
+const edge = document.createElement('canvas'); edge.width = 1; edge.height = 2; const ectx = edge.getContext('2d', { willReadFrequently: true });
+const edgeColors = (img) => { ectx.drawImage(img, 4, 1, 1, 1, 0, 0, 1, 1); ectx.drawImage(img, 4, img.naturalHeight - 2, 1, 1, 0, 1, 1, 1);
+  const d = ectx.getImageData(0, 0, 1, 2).data; return [`rgb(${d[0]},${d[1]},${d[2]})`, `rgb(${d[4]},${d[5]},${d[6]})`]; };
 const touch = add(stage, 'div', 'abs touch', { width: '50px', height: '50px' });
 const ripple = add(stage, 'div', 'abs ripple', { width: '50px', height: '50px' });
 const endLogo = add(stage, 'img', 'abs', { width: L.endLogoW + 'px', left: px((W - L.endLogoW) / 2) + 'px' }); endLogo.src = '/brand/properwise-logotypo-skouro.svg';
@@ -49,7 +65,7 @@ const cta = add(stage, 'div', 'abs cta', { fontSize: L.cta + 'px', padding: `${p
 // close: κοντινό πάνω στο στοιχείο (ως ×1,6), για τη στιγμή που μετρά.
 const VW = J.vw, VH = J.vh;
 const viewFor = (rule, box) => {
-  if (rule === 'full' || !box) return { z: 1, x: 0, y: 0 };
+  if (rule === 'full' || !box || TL.fullScreen) return { z: 1, x: 0, y: 0 };
   const [bx, by, , bh] = box;
   // fit: ×1,06 κεντραρισμένο, κόβει μόνο τα πλάγια περιθώρια της εφαρμογής· close: ×1,5 από την αριστερή άκρη του στοιχείου.
   const z = rule === 'close' ? 1.5 : 1.06, vw = VW / z, vh = VH / z;
@@ -77,7 +93,7 @@ const frameName = (t) => { let f = clamp(Math.floor((t - TL.t0) * FPS + 1e-6), 0
 const taps = J.marks.filter((m) => m.name.startsWith('tap:')).map((m) => ({ t: tOf(m.f), box: m.box }));
 
 const loaded = { A: '', B: '' };
-const setImg = async (img, key, name) => { if (!name) { img.style.visibility = 'hidden'; return; } img.style.visibility = 'visible'; const src = 'work/v3/' + name + '.png'; if (loaded[key] !== src) { loaded[key] = src; img.src = src; await img.decode(); } };
+const setImg = async (img, key, name) => { if (!name) { img.style.visibility = 'hidden'; return; } img.style.visibility = 'visible'; const src = 'work/v3/' + name + '.png'; if (loaded[key] !== src) { loaded[key] = src; img.src = src; await img.decode(); img.__edge = edgeColors(img); } };
 const headTimes = TL.heads.map(([a, b]) => [a === 0 ? INTRO + 0.25 : tOf(mk(a).f) + 0.25, b === 'end' ? T_EXIT : tOf(mk(b).f)]);
 
 window.__ready = async () => {
@@ -102,9 +118,10 @@ window.render = async (t) => {
   // Το σήμα: μπαίνει, κάθεται, ανεβαίνει λίγο και σβήνει πριν έρθει το κινητό.
   if (INTRO > 0) { o(introLogo, ease(ramp(t, 0.1, 0.5)) * (1 - ease(ramp(t, INTRO - 0.3, 0.4)))); tr(introLogo, 0, (1 - ease(ramp(t, 0.1, 0.7))) * 16 - ease(ramp(t, INTRO - 0.3, 0.4)) * 24); } else o(introLogo, 0);
   const up = spring(t, INTRO > 0 ? INTRO - 0.3 : 0, 5), down = ease(ramp(t, T_EXIT, 0.6));
-  const phoneY = L.phoneY + (H + 40 - L.phoneY) * (1 - up) + (H + 40 - L.phoneY) * down + 3 * fl;
-  tr(phone, 0, phoneY);
-  o(phone, 1 - ease(ramp(t, T_EXIT + 0.25, 0.35)));
+  // v4.2: το κινητό δεν περνά ποτέ από την άκρη του κάδρου· μπαίνει και φεύγει με σβήσιμο και ήπια κλίμακα (×0,96).
+  const phoneY = L.phoneY + 3 * fl;
+  tr(phone, 0, phoneY, 0.96 + 0.04 * up - 0.04 * down);
+  o(phone, ease(ramp(t, INTRO > 0 ? INTRO - 0.3 : 0, 0.45)) * (1 - ease(ramp(t, T_EXIT, 0.5))));
   o(demo, ease(ramp(t, INTRO + 0.6, 0.45)) * (1 - ease(ramp(t, T_EXIT - 0.3, 0.3))));
   if (tag) o(tag, 1 - ease(ramp(t, T_END - 0.4, 0.4)));
   // Η οθόνη.
@@ -119,13 +136,14 @@ window.render = async (t) => {
   } else {
     await setImg(imgA, 'A', null); await setImg(imgB, 'B', frameName(t)); place(imgB, 0); imgB.style.opacity = '1';
   }
+  if (imgB.__edge) { sbar.style.background = imgB.__edge[0]; hbar.style.background = imgB.__edge[1]; }
   sig.push(loaded.A, loaded.B, cam.z.toFixed(5), cam.x.toFixed(3), cam.y.toFixed(3));
   // Το δάχτυλο: μικρός ήσυχος κύκλος, φτάνει 0,5″ πριν από το πάτημα, κύμα στο πάτημα.
   let tv = 0, tx = 0, ty = 0, ts = 1, rv = 0, rs = 1;
   for (const tp of taps) {
     if (t < tp.t - 0.55 || t > tp.t + 0.6) continue;
     const c = camAt(tp.t), kk = (L.scrW / VW) * c.z, [bx, by, bw, bh] = tp.box;
-    const sx = PX + L.BEZ + (bx + bw / 2 - c.x) * kk, sy = L.phoneY + L.BEZ + (by + bh / 2 - c.y) * kk;
+    const sx = PX + L.BEZ + (bx + bw / 2 - c.x) * kk, sy = L.phoneY + L.BEZ + px(SB * K0) + (by + bh / 2 - c.y) * kk;
     const u = spring(t, tp.t - 0.55, 10); tx = sx + 30 * (1 - u); ty = sy + 50 * (1 - u);
     tv = ease(ramp(t, tp.t - 0.55, 0.25)) * (1 - ease(ramp(t, tp.t + 0.3, 0.3)));
     ts = 1 - 0.14 * Math.exp(-(((t - tp.t) / 0.05) ** 2));

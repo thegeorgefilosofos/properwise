@@ -17,6 +17,9 @@ export const VW = 390, VH = 844;
 // v4.1: το όνομα του ακινήτου του πάγκου («Ακίνητο 1») γίνεται ρεαλιστική περιοχή, χωρίς οδό και αριθμό.
 export const NEUTRAL = [['Ακίνητο 1', 'Διαμέρισμα Παγκράτι'], ['Τράπεζα Πειραιώς', 'στεγαστικό'], ['Eurobank', 'ανακαίνιση'], ['ΕΥΔΑΠ', 'Πάροχος Νερού'], ['ΔΕΗ', 'Πάροχος Ενέργειας']];
 
+/** Λέξεις σφάλματος, χωρίς σύνδεση ή προειδοποίησης που δεν πρέπει να φανούν σε κανένα καρέ. */
+export const BAD = /δεν έγινε|διαδίκτυο|σφάλμα|δοκίμασε ξανά|απέτυχε|χωρίς σύνδεση|εκτός σύνδεσης|κάτι πήγε στραβά|offline|error/;
+
 export async function recorder({ root, out, fps = 60, dsf = 2 }) {
   mkdirSync(out, { recursive: true });
   const dir = join(root, '.perf-bench');
@@ -29,7 +32,7 @@ export async function recorder({ root, out, fps = 60, dsf = 2 }) {
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   const base = `http://127.0.0.1:${server.address().port}/`;
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--disable-dev-shm-usage', '--disable-gpu', '--disable-partial-raster'] });
-  const frames = [], marks = [];
+  const frames = [], marks = [], alerts = [];
   let cur = null, prev = null, prevName = null, n = 0;
   const DT = 1000 / fps;
 
@@ -38,7 +41,11 @@ export async function recorder({ root, out, fps = 60, dsf = 2 }) {
     await ctx.clock.install({ time: new Date('2026-12-14T10:00:00+02:00') });
     const p = await ctx.newPage();
     p.on('pageerror', (e) => console.error('pageerror', path, e.message));
-    await p.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+    // v4.2: κανένα αίτημα δεν βγαίνει από τον υπολογιστή· ό,τι δεν είναι ο τοπικός διακομιστής ή /api/ απαντά «εντάξει»,
+    // ώστε καμία οθόνη να μη δείξει σφάλμα δικτύου.
+    await p.route('**/*', (r) => { const u = new URL(r.request().url());
+      if (u.origin === new URL(base).origin && !u.pathname.startsWith('/api/')) return r.continue();
+      return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }); });
     await p.goto(base + path);
     for (let i = 0; i < 40; i++) { await ctx.clock.runFor(100); await p.waitForTimeout(40); }
     await p.evaluate(() => document.fonts.ready);
@@ -65,7 +72,16 @@ export async function recorder({ root, out, fps = 60, dsf = 2 }) {
     const buf = await cur.p.screenshot({ caret: 'hide' });
     let name;
     if (prev && buf.equals(prev)) name = prevName;
-    else { name = 'f' + String(n).padStart(5, '0'); writeFileSync(join(out, name + '.png'), buf); prev = buf; prevName = name; }
+    else {
+      name = 'f' + String(n).padStart(5, '0'); writeFileSync(join(out, name + '.png'), buf); prev = buf; prevName = name;
+      // v4.2: κάθε νέο καρέ ελέγχεται για μήνυμα σφάλματος, ειδοποίηση ή αναδυόμενο (role=alert/status) που φαίνεται.
+      const bad = await cur.p.evaluate((re) => { const R = new RegExp(re, 'i'); const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight; };
+        const hits = [...document.querySelectorAll('[role=alert]')].filter((e) => vis(e) && e.textContent.trim()).map((e) => 'ρόλος: ' + e.textContent.trim().slice(0, 80));
+        const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let t;
+        while ((t = w.nextNode())) if (R.test(t.textContent) && t.parentElement && vis(t.parentElement)) hits.push('κείμενο: ' + t.textContent.trim().slice(0, 80));
+        return hits; }, BAD.source);
+      if (bad.length) { alerts.push({ f: n, bad }); console.error('⚠ καρέ', n, bad.join(' | ')); }
+    }
     frames.push(name); n++;
     await advance(DT);
   }
@@ -85,7 +101,9 @@ export async function recorder({ root, out, fps = 60, dsf = 2 }) {
     for (let i = 1; i <= k; i++) { await cur.p.evaluate((v) => { window.__sc.scrollTop = v; }, Math.round(from + dy * ease(i / k))); await frame(); }
   }
   async function done(file) {
-    writeFileSync(file, JSON.stringify({ fps, vw: VW, vh: VH, frames, marks }, null, 1));
+    // Η ώρα της γραμμής κατάστασης: το ρολόι της σελίδας (Playwright clock), όχι γραμμένη με το χέρι.
+    const clock = await cur.p.evaluate(() => new Date().toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Europe/Athens' }));
+    writeFileSync(file, JSON.stringify({ fps, vw: VW, vh: VH, clock, frames, marks, alerts }, null, 1));
     await browser.close(); server.close();
     console.log(`✓ ${frames.length} καρέ (${(frames.length / fps).toFixed(2)}″), ${new Set(frames).size} διαφορετικά, ${marks.length} σημάδια`);
   }

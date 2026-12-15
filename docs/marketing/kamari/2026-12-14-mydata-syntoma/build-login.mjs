@@ -21,7 +21,7 @@ await build({
   },
   inject: [join(pb, 'bench-env.js')], loader: { '.css': 'text' },
   plugins: [{ name: 'node-stub', setup(b) { b.onResolve({ filter: /^node:/ }, () => ({ path: join(here, 'node-stub.js') })); } }],
-  alias: { '@/lib/supabase/client': join(pb, '../e2e-money/fakeClient.ts'), 'next/navigation': join(pb, 'next-navigation.ts'), 'next/link': join(here, 'next-link.tsx'), '@': root },
+  alias: { '@/lib/supabase/lazy': join(here, 'auth-stub.ts'), '@/lib/supabase/client': join(pb, '../e2e-money/fakeClient.ts'), 'next/navigation': join(pb, 'next-navigation.ts'), 'next/link': join(here, 'next-link.tsx'), '@': root },
 });
 writeBenchCss(root, out);
 writeFileSync(join(out, 'login.html'), `<!doctype html><html lang="el" data-mode="light"><head>

@@ -29,3 +29,9 @@ html, body { margin: 0; overflow: hidden; background: var(--bg-surface); }
 .demo { text-align: center; color: var(--text-tertiary); font-weight: 560; letter-spacing: 0; line-height: 1; }
 .touch { box-shadow: none; border-width: 2px; background: color-mix(in srgb, var(--text-primary) 16%, transparent); }
 .ripple { border-width: 2px; }
+/* v4.2: γραμμή κατάστασης και λωρίδα αρχικής οθόνης του κινητού. */
+.sbar { display: flex; align-items: center; justify-content: space-between; color: var(--text-primary); font-weight: 600; letter-spacing: -0.01em; z-index: 2; }
+.sb-icons { display: flex; align-items: center; }
+.sb-icons svg { fill: currentColor; display: block; }
+.hbar { z-index: 2; }
+.hbar-line { border-radius: 999px; background: var(--text-primary); }
