@@ -68,6 +68,74 @@ ok('πιάνει επανεξαγωγή', VALUE_IMPORT.test(`export { SHELL_EN }
 ok('αφήνει το import type', !VALUE_IMPORT.test(`import type { SHELL_EN } from './en/app/shell';`));
 ok('αφήνει το δυναμικό import()', !VALUE_IMPORT.test(`  shell: () => import('./en/app/shell').then(m => m.SHELL_EN),`));
 
+// ── ΟΙ ΦΟΡΤΩΤΕΣ ΤΡΕΧΟΥΝ ΜΟΝΟ ΣΤΟΝ ΠΕΡΙΗΓΗΤΗ ────────────────────────────────
+// Η εξαίρεση στέκει γιατί κανένας δρόμος δεν τρέχει τα `import()` των λεξικών
+// στον διακομιστή. Τρεις κανόνες κρατούν αυτούς τους δρόμους εκεί που είναι:
+//   1. `import()` λεξικού μόνο στο `LOADERS` του lib/i18n/appEn.tsx·
+//   2. `loadAppEn` μόνο μέσα στο appEn.tsx: ορισμός, `useEffect` του `useAppEn`,
+//      `keys.map(loadAppEn)` του `withAppEn`, που φυλάει το `pageIsEn()`·
+//   3. κάθε `withAppEn(` μέσα σε `dynamic(...)` με `ssr: false`.
+const APP_EN = 'lib/i18n/appEn.tsx';
+const DYN_DICT = /import\(\s*['"`][^'"`]*\ben\/app\//;
+const dynImports = (f: string, src: string): string[] =>
+  f === APP_EN ? [] : src.split('\n').flatMap((l, i) => (DYN_DICT.test(l) ? [`${f}:${i + 1}`] : []));
+
+const LOAD_OK = [/^export function loadAppEn\(key: AppEnKey\)/, /useEffect\(\(\) => \{ if \(en\) void loadAppEn\(key\); \}/, /keys\.map\(loadAppEn\)/];
+const loadCalls = (f: string, src: string): string[] =>
+  src.split('\n').flatMap((l, i) => {
+    if (!/\bloadAppEn\b/.test(l) || /^\s*(\/\/|\*)/.test(l)) return [];
+    if (f === APP_EN && LOAD_OK.some(r => r.test(l.trim()))) return [];
+    return [`${f}:${i + 1}`];
+  });
+
+/** Το κείμενο από το `(` στη θέση `open` ως το ταιριαστό `)`, ή ως το τέλος. */
+const balanced = (src: string, open: number): string => {
+  let depth = 0;
+  for (let i = open; i < src.length; i++) {
+    if (src[i] === '(') depth++;
+    else if (src[i] === ')' && --depth === 0) return src.slice(open, i + 1);
+  }
+  return src.slice(open);
+};
+const withoutSsrFalse = (f: string, src: string): string[] => {
+  if (f === APP_EN) return [];
+  const out: string[] = [];
+  for (const m of src.matchAll(/\bwithAppEn\(/g)) {
+    const line = src.slice(0, m.index).split('\n').length;
+    const before = src.slice(0, m.index);
+    const dyn = /\bdynamic\(\s*$/.exec(before);
+    if (!dyn) { out.push(`${f}:${line} (έξω από dynamic)`); continue; }
+    const args = balanced(src, dyn.index + 'dynamic'.length);
+    const opts = args.slice(1 + balanced(src, m.index! + 'withAppEn'.length).length + 'withAppEn'.length);
+    if (!/\bssr\s*:\s*false\b/.test(opts)) out.push(`${f}:${line} (χωρίς ssr: false)`);
+  }
+  return out;
+};
+
+const all = files.map(f => [f, readFileSync(f, 'utf8')] as const);
+const bad1 = all.flatMap(([f, s]) => dynImports(f, s));
+const bad2 = all.flatMap(([f, s]) => loadCalls(f, s));
+const bad3 = all.flatMap(([f, s]) => withoutSsrFalse(f, s));
+ok('import() λεξικού μόνο στο lib/i18n/appEn.tsx', bad1.length === 0, bad1.join(', '));
+ok('loadAppEn μόνο μέσα στο appEn.tsx (useAppEn, withAppEn)', bad2.length === 0, bad2.join(', '));
+ok('κάθε withAppEn( μέσα σε dynamic(..., { ssr: false })', bad3.length === 0, bad3.join(', '));
+ok('ο κανόνας 3 βλέπει τις γνωστές χρήσεις', all.filter(([, s]) => /\bwithAppEn\(/.test(s)).length >= 3);
+ok('ο κανόνας 2 βλέπει το appEn.tsx', /keys\.map\(loadAppEn\)/.test(readFileSync(APP_EN, 'utf8')));
+
+// Φυτεμένα σφάλματα: κάθε κανόνας κοκκινίζει στο δικό του.
+const X = 'app/x/Tab.tsx';
+ok('κανόνας 1: πιάνει import() με @/', dynImports(X, `const d = await import('@/lib/i18n/en/app/plan');`).length === 1);
+ok('κανόνας 1: πιάνει import() σχετικό', dynImports(X, `load: () => import("../../lib/i18n/en/app/shell")`).length === 1);
+ok('κανόνας 1: αφήνει άλλο import()', dynImports(X, `() => import('./TabPlan')`).length === 0);
+ok('κανόνας 2: πιάνει loadAppEn έξω από το appEn.tsx', loadCalls(X, `void loadAppEn('plan');`).length === 1);
+ok('κανόνας 2: πιάνει άγνωστη κλήση μέσα στο appEn.tsx', loadCalls(APP_EN, `export const preload = () => loadAppEn('shell');`).length === 1);
+ok('κανόνας 2: αφήνει τον ορισμό', loadCalls(APP_EN, `export function loadAppEn(key: AppEnKey): Promise<void> {`).length === 0);
+ok('κανόνας 3: πιάνει dynamic χωρίς ssr: false', withoutSsrFalse(X, `const T = dynamic(withAppEn(['plan'], () => import('./TabPlan')), { loading: W });`).length === 1);
+ok('κανόνας 3: πιάνει dynamic χωρίς επιλογές', withoutSsrFalse(X, `const T = dynamic(withAppEn(['plan'], () => import('./TabPlan')));`).length === 1);
+ok('κανόνας 3: πιάνει withAppEn έξω από dynamic', withoutSsrFalse(X, `const load = withAppEn(['plan'], () => import('./TabPlan'));`).length === 1);
+ok('κανόνας 3: δεν μπερδεύει ssr: false μέσα στον φορτωτή', withoutSsrFalse(X, `const T = dynamic(withAppEn(['plan'], () => import('./TabPlan').then(m => ({ ssr: false, ...m }))), { loading: W });`).length === 1);
+ok('κανόνας 3: αφήνει τη σωστή μορφή', withoutSsrFalse(X, `const T = dynamic(withAppEn(['plan', 'errors'], () => import('./TabPlan')), { loading: TabWait, ssr: false });`).length === 0);
+
 // Η εξαίρεση υπάρχει ακόμη στο next.config.ts· χωρίς αυτήν η δοκιμή δεν έχει λόγο.
 ok('next.config.ts: η εξαίρεση των lib_i18n_en_app_*', readFileSync('next.config.ts', 'utf8').includes(`'.next/server/chunks/ssr/lib_i18n_en_app_*'`));
 
