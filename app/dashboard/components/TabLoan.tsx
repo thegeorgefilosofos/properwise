@@ -259,8 +259,10 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
           {/* ΜΙΑ ΗΣΥΧΗ ΓΡΑΜΜΗ, ΟΧΙ ΚΟΥΤΙ. Η παλαιότητα λεγόταν δύο φορές: «χρήζουν
               επαλήθευσης» στον υπότιτλο και αμέσως από κάτω πλαίσιο με εικονίδιο
               και πέντε γραμμές στο κινητό. Το μήνυμα μένει ολόκληρο, μία φορά. */}
+          {/* Το `banksStale` ανάβει μόνο πάνω από 45 ημέρες (useLoan), οπότε ο
+              πληθυντικός ισχύει πάντα· «σήμερα» και «1 ημέρα» δεν φτάνουν εδώ. */}
           {banksStale&&(
-            <p style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',lineHeight:1.5,fontFamily: T.font.sans,padding:'0 2px'}}>{feed.checked && !feed.ok ? (LN ? LN.theAutomaticRateCheck(feed.reason) : `Ο αυτόματος έλεγχος επιτοκίων δεν τρέχει (${feed.reason}). `) : ''}{LN ? LN.ratesConfirmedDaysAgo(banksAgeDays) : `Τιμές ${banksAgeDays} ημερών· η δεσμευτική προσφορά είναι της τράπεζας.`}</p>
+            <p style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',lineHeight:1.5,fontFamily: T.font.sans,padding:'0 2px'}}>{feed.checked && !feed.ok ? (LN ? LN.theAutomaticRateCheck(feed.reason) : `Ο αυτόματος έλεγχος επιτοκίων δεν τρέχει (${feed.reason}). `) : ''}{LN ? LN.ratesConfirmedDaysAgo(banksAgeDays) : `Τιμές ελεγμένες πριν από ${banksAgeDays} ημέρες· η δεσμευτική προσφορά είναι της τράπεζας.`}</p>
           )}
           <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
             {/* Φίλτρο «τράπεζες του προγράμματος» έχει νόημα μόνο όσο το
@@ -450,7 +452,7 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
                   υποσημείωση απέδιδε τα επιτόκια στο e-stegastiko.gr, ενώ η
                   τροφοδοσία (lib/loans/rateFeed) απορρίπτει ρητά τέτοιους
                   ιστότοπους. Κάθε όνομα οδηγεί στο δελτίο από το οποίο διαβάστηκε. */}
-              {LN ? LN.theLowestFromRates : 'Εμφανίζονται τα χαμηλότερα («από») επιτόκια ανά διάρκεια. '}{LN ? LN.ratesDisclaimer : RATES_DISCLAIMER}{LN ? LN.confirmed : ' Επιβεβαιωμένα '}{banksUpdStr}{LN ? LN.sourceTheBanksRate : '. Πηγή: τα δελτία επιτοκίων των τραπεζών'}{sheetBanks.length>0 && <>{' ('}{sheetBanks.map((b,i)=>(
+              {LN ? LN.theLowestFromRates : 'Χαμηλότερα («από») επιτόκια ανά διάρκεια. '}{LN ? LN.ratesDisclaimer : RATES_DISCLAIMER}{LN ? LN.confirmed : ' Επιβεβαιωμένα '}{banksUpdStr}{LN ? LN.sourceTheBanksRate : '. Πηγή: τα δελτία επιτοκίων των τραπεζών'}{sheetBanks.length>0 && <>{' ('}{sheetBanks.map((b,i)=>(
                 <span key={b.id||b.name}>{i>0?', ':''}<a href={b.source_url} target="_blank" rel="noreferrer" style={{color:'var(--accent)',textDecoration:'none',fontWeight:500}}>{b.name}</a></span>
               ))}{')'}</>}.
               {noSheetBanks.length>0 && <>{LN ? LN.noOfficialRateSheet2 : ' Χωρίς επίσημο δελτίο: '}{noSheetBanks.map(b=>b.name).join(', ')}.</>}
@@ -464,7 +466,7 @@ export default function TabLoan({propertyId,userId,propertyValue,propertySqm,pro
         <div style={{display:'flex',flexDirection:'column',gap:12}}>
           <div style={{padding:'2px 2px 4px'}}>
             <p style={{fontSize: 'var(--fs-note)',color:'var(--text-tertiary)',lineHeight:1.6,fontFamily: T.font.sans}}>
-              {LN ? LN.detailsFromOfficialSources : 'Στοιχεία από επίσημες πηγές'}{' · '}
+              {LN ? LN.detailsFromOfficialSources : 'Πηγές'}{' · '}
               <a href="https://greece20.gov.gr/home-loans/" target="_blank" rel="noreferrer" style={{color:'inherit',textDecoration:'none',fontWeight:500,borderBottom:'1px solid var(--border-default)'}}>greece20.gov.gr</a>{', '}
               {/* ΕΔΩ ΚΑΘΟΤΑΝ ΗΜΕΡΟΜΗΝΙΑ ΠΟΥ ΑΝΗΚΕ ΣΕ ΑΛΛΑ ΔΕΔΟΜΕΝΑ. Ηταν η
                   `market.updated_at`, δηλαδή η ώρα που έτρεξε η εργασία των

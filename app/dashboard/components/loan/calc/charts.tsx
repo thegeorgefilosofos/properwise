@@ -15,6 +15,12 @@ import { useAppEn } from '@/lib/i18n/appEn'
 // γραφημάτων είναι μελάνι και οι γεμίσεις έρχονται από το κοινό charts/fills.
 import { AreaFill, BarFill, INK } from '../../charts/fills'
 
+// ΟΙ ΤΟΚΟΙ ΣΤΟ 0,7, ΟΧΙ ΣΤΟ 0,26 (WCAG 1.4.11). Μετρημένο στον πάγκο, πάνω
+// στο φόντο της κάρτας: στο 0,26 η στήλη των τόκων έβγαινε 1,46:1 στο φωτεινό
+// και 1,66:1 στο σκούρο. Στο 0,7: 3,24:1 και 4,19:1 προς το φόντο, 5,34:1 και
+// 3,27:1 προς το κεφάλαιο από κάτω· τα δύο σκέλη ξεχωρίζουν και στα δύο θέματα.
+export const INTEREST_OPACITY = 0.7
+
 // ── Bespoke SVG: στοιβαγμένες στήλες ανά έτος — κεφάλαιο (κάτω) / τόκοι (πάνω) ──
 // Κάθε στήλη είναι η ετήσια δόση. Η αναλογία μετατοπίζεται σταδιακά από «κυρίως
 // τόκοι» σε «κυρίως κεφάλαιο». Καθαρός διαχωρισμός, χωρίς αλληλοκαλύψεις.
@@ -77,7 +83,7 @@ export function AmortArea({data,fmt}:{data:{year:string;cap:number;int:number}[]
           <g key={i}>
             {active&&<rect x={cx(i)-step/2} y={padT} width={step} height={plotH} fill={INK} fillOpacity="0.06"/>}
             {/* τόκοι (πάνω· στο hover γίνονται πιο έντονο accent) */}
-            <path d={`M ${x} ${yCap} L ${x} ${yTot+r} Q ${x} ${yTot} ${x+r} ${yTot} L ${x+bw-r} ${yTot} Q ${x+bw} ${yTot} ${x+bw} ${yTot+r} L ${x+bw} ${yCap} Z`} fill={active?INK:'var(--text-tertiary)'} fillOpacity={active?0.4:0.26}/>
+            <path d={`M ${x} ${yCap} L ${x} ${yTot+r} Q ${x} ${yTot} ${x+r} ${yTot} L ${x+bw-r} ${yTot} Q ${x+bw} ${yTot} ${x+bw} ${yTot+r} L ${x+bw} ${yCap} Z`} fill={active?INK:'var(--text-tertiary)'} fillOpacity={active?0.4:INTEREST_OPACITY}/>
             {/* κεφάλαιο (κάτω, accent — πιο φωτεινό στο hover) */}
             {capH>0 && <rect x={x} y={yCap} width={bw} height={capH} fill={active?INK:'url(#barCap)'} filter={(active||i===n-1)?'url(#barLift)':undefined}/>}
           </g>
@@ -105,7 +111,7 @@ export function AmortArea({data,fmt}:{data:{year:string;cap:number;int:number}[]
           <span style={{fontSize:12,color:'var(--text-primary)',fontFamily: T.font.num,fontVariantNumeric:'tabular-nums',fontWeight:600,marginLeft:'auto'}}>{fmt(data[hi].cap)}</span>
         </div>
         <div style={{display:'flex',alignItems:'center',gap: 8,marginBottom: 4}}>
-          <span style={{width:9,height:9,borderRadius:3,background:'var(--text-tertiary)',opacity:0.5,display:'inline-block'}}/>
+          <span style={{width:9,height:9,borderRadius:3,background:'var(--text-tertiary)',opacity:INTEREST_OPACITY,display:'inline-block'}}/>
           <span style={{fontSize:12,color:'var(--text-secondary)',fontFamily: T.font.sans}}>{LN ? LN.interest3 : 'Τόκοι'}</span>
           <span style={{fontSize:12,color:'var(--text-primary)',fontFamily: T.font.num,fontVariantNumeric:'tabular-nums',fontWeight:600,marginLeft:'auto'}}>{fmt(data[hi].int)}</span>
         </div>
