@@ -42,7 +42,7 @@ const server = createServer((req, res) => {
   res.end(readFileSync(f));
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const url = `http://127.0.0.1:${server.address().port}/${FILMDIR}/film.html?f=${fmt}`;
+const url = `http://127.0.0.1:${server.address().port}/${FILMDIR}/${process.env.PAGE || 'film.html'}?f=${fmt}`;
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--disable-dev-shm-usage'] });
 async function openPage(dsf) {
   const pg = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: dsf });
@@ -70,9 +70,11 @@ const X264 = ['-c:v', 'libx264', '-crf', '12', '-preset', 'slow', '-tune', 'stil
   '-x264-params', 'keyint=300:min-keyint=30:scenecut=40:deblock=-2,-2:aq-mode=3:psy-rd=1.0,0',
   '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
 
-const s = await openPage(mode === 'full' || mode === 'png' ? 3 : 1);
+const DSF = Number(process.env.DSF || 3);
+const s = await openPage(mode === 'full' || mode === 'png' ? DSF : 1);
 const TL = await s.pg.evaluate(() => JSON.parse(document.getElementById('timeline').textContent));
-const FPS = TL.fps, N = Math.round(TL.dur * FPS);
+const FPS = TL.fps, N = Math.round(((await s.pg.evaluate(() => window.FILM_DUR)) || TL.dur) * FPS);
+if (mode === 'dur') { console.log(N / FPS); process.exit(0); }
 
 if (mode === 'stills') {
   const ts = a4.split(',').map(Number), scale = Number(a5 || 0.25);
@@ -101,13 +103,13 @@ if (mode === 'stills') {
   const t0 = Date.now();
   // 4 υποκαρέ ανά καρέ (120 fps), όπως η συνταγή· K=8 με RENDER_K=8.
   const K = Number(process.env.RENDER_K || 4);
-  await run(['-y', '-v', 'error', '-framerate', String(30 * K), '-f', 'image2pipe', '-c:v', 'png', '-i', '-',
-    '-vf', `gblur=sigma=0.5,scale=${W}:${H}:flags=lanczos,tmix=frames=${K}:weights='${Array(K).fill(1).join(' ')}',select='eq(mod(n\\,${K})\\,${K - 1})',setpts=N/(30*TB),format=yuv420p`,
-    '-r', '30', ...X264, '-an', out], async (stdin) => {
+  const vf = K > 1 ? `gblur=sigma=0.5,scale=${W}:${H}:flags=lanczos,tmix=frames=${K}:weights='${Array(K).fill(1).join(' ')}',select='eq(mod(n\\,${K})\\,${K - 1})',setpts=N/(${FPS}*TB),format=yuv420p` : `gblur=sigma=0.5,scale=${W}:${H}:flags=lanczos,format=yuv420p`;
+  await run(['-y', '-v', 'error', '-framerate', String(FPS * K), '-f', 'image2pipe', '-c:v', 'png', '-i', '-',
+    '-vf', vf, '-r', String(FPS), ...X264, '-an', out], async (stdin) => {
     for (let i = 0; i < N; i++) {
       // Υποκαρέ γύρω από τον χρόνο του καρέ. Το καρέ 0 είναι το αγκίστρι, χωρίς θόλωμα (όλα ίδια στο t ≤ 0).
       const base = i / FPS;
-      const ts = Array.from({ length: K }, (_, k) => Math.max(0, base + (k - (K - 1) / 2) / (30 * K)));
+      const ts = Array.from({ length: K }, (_, k) => Math.max(0, base + (k - (K - 1) / 2) / (FPS * K)));
       const sigs = await s.pg.evaluate(async (ts) => { const o = []; for (const t of ts) o.push(await window.render(t)); return o; }, ts);
       if (sigs.every((x) => x === sigs[0])) {
         const b = await grab(s, ts[0]); shots++;

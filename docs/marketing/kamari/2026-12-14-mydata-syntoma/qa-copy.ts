@@ -12,14 +12,13 @@ const here = dirname(fileURLToPath(import.meta.url));
 const fails: string[] = [];
 const FILMS = [{ dir: here, mydata: true }, { dir: join(here, '../2026-12-14-grafimata'), mydata: false }];
 
-for (const { dir, mydata } of FILMS) {
-  const name = dir.split('/').pop();
-  const film = readFileSync(join(dir, 'film.html'), 'utf8');
+for (const { dir, mydata } of FILMS) for (const page of ['film.html', 'film-v3.html']) {
+  const name = `${dir.split('/').pop()}/${page}`;
+  const film = readFileSync(join(dir, page), 'utf8');
   const block = /const COPY = \{([\s\S]*?)\n\};/.exec(film);
   if (!block) throw new Error(`${name}: λείπει το COPY`);
   const strings = [...block[1].matchAll(/'([^']*)'/g)].map((m) => m[1]);
-  const boxes = JSON.parse(readFileSync(join(dir, 'work/boxes.json'), 'utf8'));
-  const visible = strings.map((s) => s.split('{N}').join(String(boxes.facts?.months ?? '')));
+  const visible = strings;
   for (const s of strings) {
     // Κανένα ψηφίο γραμμένο με το χέρι: μόνο το {N}, που η ταινία το παίρνει από τη λήψη της εφαρμογής.
     if (/\d/.test(s)) fails.push(`${name}: ψηφίο με το χέρι στην ταινία: «${s}»`);
@@ -34,6 +33,7 @@ for (const { dir, mydata } of FILMS) {
   }
   if (/σήμερα|ημερομην|\d{1,2}\/\d{1,2}/.test(block[1])) fails.push(`${name}: ημερομηνία ή υπόσχεση χρόνου στην ταινία`);
 
+  if (page !== 'film.html') continue;
   const copy = readFileSync(join(dir, 'share-copy.md'), 'utf8');
   const sections = copy.split(/^## /m).slice(1).map((s) => ({ where: s.split('\n')[0].trim(), text: s.slice(s.indexOf('\n') + 1).trim() }));
   for (const s of sections) {

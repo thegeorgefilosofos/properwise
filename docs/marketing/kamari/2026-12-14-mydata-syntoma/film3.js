@@ -1,0 +1,141 @@
+// v3 (σχόλια ιδιοκτήτη: «δεν έχουν κίνηση… login και περιήγηση μέσα στο app… λιγότερα»): η μηχανή παίζει μία
+// συνεχή καταγραφή της εφαρμογής στα 60 fps (recorder.mjs → work/journey.json, work/v3/*.png) μέσα σε κινητό ακριβώς
+// στο κέντρο, με έναν τίτλο ανά χτύπο, ζουμ με ελατήριο εκεί που γίνεται η δουλειά, πέρασμα σελίδας όπως στην
+// εφαρμογή, ήσυχο κύμα στα πατήματα και ήπια αιώρηση του κινητού. Ο χρόνος της ταινίας και της καταγραφής είναι ένας:
+// t = t0 + καρέ / fps. Ολα τα στυλ υπολογίζονται από το t μέσα στη window.render(t).
+(() => {
+const TL = JSON.parse(document.getElementById('timeline').textContent);
+const FILM = window.FILM, J = FILM.journey;
+const Q = new URLSearchParams(location.search);
+const fmt = Q.get('f') === '45' ? '45' : '916';
+const W = 1080, H = fmt === '45' ? 1350 : 1920;
+const px = Math.round, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ramp = (t, a, d) => clamp((t - a) / d, 0, 1);
+const ease = (u) => u * u * u * (u * (u * 6 - 15) + 10);
+const spring = (t, a, w = 8) => { const x = t - a; if (x <= 0) return 0; if (x >= 2) return 1; return 1 - Math.exp(-w * x) * (1 + w * x); };
+const add = (parent, tag, cls, style, text) => { const e = document.createElement(tag); if (cls) e.className = cls; Object.assign(e.style, style || {}); if (text != null) e.textContent = text; parent.appendChild(e); return e; };
+const C = FILM.COPY, FPS = J.fps;
+const tOf = (f) => TL.t0 + f / FPS;
+const mk = (name) => J.marks.find((m) => m.name === name);
+const tEnd = tOf(J.frames.length);
+const T_EXIT = tEnd - 0.15, T_END = tEnd + 0.35;
+
+const L = fmt === '916'
+  ? { tagY: 262, tag: 30, base: 490, head: 66, demoY: 512, demo: 22, phoneY: 553, scrW: 586, BEZ: 14, endLogoW: 520, endMid: 900, endT: 104, endS: 44, cta: 46 }
+  : { tagY: 64, tag: 24, base: 236, head: 50, demoY: 254, demo: 18, phoneY: 300, scrW: 436, BEZ: 12, endLogoW: 460, endMid: 640, endT: 92, endS: 40, cta: 42 };
+const scrH = px(L.scrW * J.vh / J.vw), PW = L.scrW + 2 * L.BEZ, PH = scrH + 2 * L.BEZ, PX = (W - PW) / 2;
+if (PX !== Math.floor(PX)) throw new Error('το πλάτος του κινητού πρέπει να είναι ζυγό');
+
+const stage = document.getElementById('stage'); stage.style.width = W + 'px'; stage.style.height = H + 'px';
+add(stage, 'div', '', { position: 'absolute', inset: '0', background: 'linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-surface) 50%, var(--bg-base) 100%)' });
+const tag = C.tag ? add(stage, 'div', 'abs tag', { fontSize: L.tag + 'px', top: L.tagY + 'px', padding: `${px(L.tag * 0.42)}px ${px(L.tag * 0.8)}px` }, C.tag) : null;
+const heads = TL.heads.map((_, i) => { const lines = C.heads[i]; const el = add(stage, 'div', 'abs head', { left: '64px', width: (W - 128) + 'px', fontSize: L.head + 'px' });
+  lines.forEach((s, k) => add(el, 'div', k === lines.length - 1 && lines.length > 1 ? 'acc' : '', null, s)); return el; });
+const demo = add(stage, 'div', 'abs demo', { left: '0', width: W + 'px', top: L.demoY + 'px', fontSize: L.demo + 'px' }, C.demo);
+const phone = add(stage, 'div', 'abs phone', { left: PX + 'px', top: '0px', width: PW + 'px', height: PH + 'px', borderRadius: px(PW * 0.13) + 'px' });
+const screen = add(phone, 'div', 'abs screen', { left: L.BEZ + 'px', top: L.BEZ + 'px', width: L.scrW + 'px', height: scrH + 'px', borderRadius: px(PW * 0.13 - L.BEZ) + 'px' });
+const imgA = add(screen, 'img', 'abs shot'), imgB = add(screen, 'img', 'abs shot');
+const touch = add(stage, 'div', 'abs touch', { width: '50px', height: '50px' });
+const ripple = add(stage, 'div', 'abs ripple', { width: '50px', height: '50px' });
+const endLogo = add(stage, 'img', 'abs', { width: L.endLogoW + 'px', left: px((W - L.endLogoW) / 2) + 'px' }); endLogo.src = '/brand/properwise-logotypo-skouro.svg';
+const endT = add(stage, 'div', 'abs endt', { left: '64px', width: (W - 128) + 'px', fontSize: L.endT + 'px' }, C.endTitle);
+const endS = add(stage, 'div', 'abs ends', { left: '64px', width: (W - 128) + 'px', fontSize: L.endS + 'px' }, C.endSub);
+const cta = add(stage, 'div', 'abs cta', { fontSize: L.cta + 'px', padding: `${px(L.cta * 0.5)}px ${px(L.cta * 0.9)}px` }, C.cta);
+
+// ── Η κάμερα μέσα στην οθόνη: ένα κάδρο ανά σημάδι «zoom:…» ──
+// fit: το στοιχείο γεμίζει το πλάτος (χωρίς τα περιθώρια της εφαρμογής), κοντά στο πάνω τρίτο· full: όλη η οθόνη·
+// close: κοντινό πάνω στο στοιχείο (ως ×1,6), για τη στιγμή που μετρά.
+const VW = J.vw, VH = J.vh;
+const viewFor = (rule, box) => {
+  if (rule === 'full' || !box) return { z: 1, x: 0, y: 0 };
+  const [bx, by, bw, bh] = box;
+  // fit: ×1,06 κεντραρισμένο, κόβει μόνο τα πλάγια περιθώρια της εφαρμογής· close: ×1,5 από την αριστερή άκρη του στοιχείου.
+  const z = rule === 'close' ? 1.5 : 1.06, vw = VW / z, vh = VH / z;
+  const x = rule === 'close' ? clamp(bx - 14, 0, VW - vw) : (VW - vw) / 2;
+  const y = clamp(by + bh / 2 - vh * (rule === 'close' ? 0.4 : 0.35), 0, VH - vh);
+  return { z, x, y };
+};
+const cams = TL.cams.map(([name, rule]) => { const m = mk(name); if (!m) throw new Error('λείπει το σημάδι ' + name); return { t: tOf(m.f), v: viewFor(rule, m.box) }; });
+const camAt = (t) => {
+  let s = cams[0].v;
+  for (let k = 1; k < cams.length; k++) { if (cams[k].t > t) break; const n = cams[k].v, u = spring(t, cams[k].t, 6);
+    s = { z: Math.exp(Math.log(s.z) + (Math.log(n.z) - Math.log(s.z)) * u), x: s.x + (n.x - s.x) * u, y: s.y + (n.y - s.y) * u }; }
+  return s;
+};
+// ── Οι σελίδες: πέρασμα όπως στην εφαρμογή, η νέα μπαίνει από δεξιά, η παλιά υποχωρεί λίγο αριστερά. ──
+const pages = J.marks.filter((m) => m.name.startsWith('page:')).slice(1).map((m) => tOf(m.f));
+const SLIDE = 0.42;
+// Ανάμεσα στο πάτημα που αλλάζει σελίδα και στην αλλαγή, η καταγραφή κρατά το καρέ του πατήματος (+2): ο πάγκος της
+// σύνδεσης δεν έχει διακομιστή και μετά από λίγο γράφει σφάλμα δικτύου, που δεν είναι μέρος της διαδρομής.
+const freeze = J.marks.filter((m) => m.name.startsWith('page:') && m.f > 0).map((p) => {
+  const tp = J.marks.filter((m) => m.name.startsWith('tap:') && m.f <= p.f).pop();
+  return tp && p.f - tp.f < FPS ? [tp.f + 2, p.f] : null; }).filter(Boolean);
+const frameName = (t) => { let f = clamp(Math.floor((t - TL.t0) * FPS + 1e-6), 0, J.frames.length - 1);
+  for (const [a, b] of freeze) if (f > a && f < b) f = a; return J.frames[f]; };
+const taps = J.marks.filter((m) => m.name.startsWith('tap:')).map((m) => ({ t: tOf(m.f), box: m.box }));
+
+const loaded = { A: '', B: '' };
+const setImg = async (img, key, name) => { if (!name) { img.style.visibility = 'hidden'; return; } img.style.visibility = 'visible'; const src = 'work/v3/' + name + '.png'; if (loaded[key] !== src) { loaded[key] = src; img.src = src; await img.decode(); } };
+const headTimes = TL.heads.map(([a, b]) => [a === 0 ? 0.25 : tOf(mk(a).f) + 0.25, b === 'end' ? T_EXIT : tOf(mk(b).f)]);
+
+window.__ready = async () => {
+  await document.fonts.ready; await endLogo.decode();
+  heads.forEach((e) => { e.style.top = (L.base - e.offsetHeight) + 'px'; });
+  const gap = px(L.endS * 0.8), lh = px(L.endLogoW * endLogo.naturalHeight / endLogo.naturalWidth);
+  const tot = lh + gap + endT.offsetHeight + px(gap * 0.5) + endS.offsetHeight + px(gap * 1.4) + cta.offsetHeight;
+  let y = px(L.endMid - tot / 2);
+  endLogo.style.top = y + 'px'; y += lh + gap; endT.style.top = y + 'px'; y += endT.offsetHeight + px(gap * 0.5);
+  endS.style.top = y + 'px'; y += endS.offsetHeight + px(gap * 1.4); cta.style.top = y + 'px';
+  if (tag) tag.style.left = px((W - tag.offsetWidth) / 2) + 'px';
+  cta.style.left = px((W - cta.offsetWidth) / 2) + 'px';
+};
+window.render = async (t) => {
+  const sig = [];
+  const o = (el, v) => { el.style.opacity = v.toFixed(3); el.style.visibility = v <= 0.001 ? 'hidden' : 'visible'; sig.push(v.toFixed(3)); };
+  const tr = (el, x, y, s = 1) => { const v = `translate(${px(x)}px, ${px(y)}px)` + (s !== 1 ? ` scale(${s.toFixed(4)})` : ''); el.style.transform = v; sig.push(v); };
+  // Ήπια αιώρηση (παράλλαξη): το κινητό ±3 px, ο τίτλος 1 px αντίθετα, περίοδος 7″.
+  const fl = Math.sin(2 * Math.PI * t / 7);
+  heads.forEach((e, i) => { const [a, b] = headTimes[i]; const v = ease(ramp(t, a, 0.45)) * (1 - ease(ramp(t, b - 0.3, 0.3))); o(e, v); tr(e, 0, (1 - ease(ramp(t, a, 0.6))) * 14 - fl); });
+  const up = spring(t, 0, 5), down = ease(ramp(t, T_EXIT, 0.6));
+  const phoneY = L.phoneY + (H + 40 - L.phoneY) * (1 - up) + (H + 40 - L.phoneY) * down + 3 * fl;
+  tr(phone, 0, phoneY);
+  o(phone, 1 - ease(ramp(t, T_EXIT + 0.25, 0.35)));
+  o(demo, ease(ramp(t, 0.6, 0.45)) * (1 - ease(ramp(t, T_EXIT - 0.3, 0.3))));
+  if (tag) o(tag, 1 - ease(ramp(t, T_END - 0.4, 0.4)));
+  // Η οθόνη.
+  const cam = camAt(t), k = (L.scrW / VW) * cam.z;
+  const pt = pages.find((p) => t >= p && t < p + SLIDE);
+  const place = (img, dx) => { img.style.width = (VW * k).toFixed(3) + 'px'; img.style.transform = `translate(${(-cam.x * k + dx).toFixed(2)}px, ${(-cam.y * k).toFixed(2)}px)`; };
+  if (pt != null) {
+    const u = ease(ramp(t, pt, SLIDE));
+    await setImg(imgA, 'A', frameName(pt - 1e-6)); await setImg(imgB, 'B', frameName(t));
+    place(imgA, -0.28 * L.scrW * u); place(imgB, L.scrW * (1 - u)); imgA.style.opacity = (1 - 0.5 * u).toFixed(3); imgB.style.opacity = '1';
+    sig.push('p', u.toFixed(4));
+  } else {
+    await setImg(imgA, 'A', null); await setImg(imgB, 'B', frameName(t)); place(imgB, 0); imgB.style.opacity = '1';
+  }
+  sig.push(loaded.A, loaded.B, cam.z.toFixed(5), cam.x.toFixed(3), cam.y.toFixed(3));
+  // Το δάχτυλο: μικρός ήσυχος κύκλος, φτάνει 0,5″ πριν από το πάτημα, κύμα στο πάτημα.
+  let tv = 0, tx = 0, ty = 0, ts = 1, rv = 0, rs = 1;
+  for (const tp of taps) {
+    if (t < tp.t - 0.55 || t > tp.t + 0.6) continue;
+    const c = camAt(tp.t), kk = (L.scrW / VW) * c.z, [bx, by, bw, bh] = tp.box;
+    const sx = PX + L.BEZ + (bx + bw / 2 - c.x) * kk, sy = L.phoneY + L.BEZ + (by + bh / 2 - c.y) * kk;
+    const u = spring(t, tp.t - 0.55, 10); tx = sx + 30 * (1 - u); ty = sy + 50 * (1 - u);
+    tv = ease(ramp(t, tp.t - 0.55, 0.25)) * (1 - ease(ramp(t, tp.t + 0.3, 0.3)));
+    ts = 1 - 0.14 * Math.exp(-(((t - tp.t) / 0.05) ** 2));
+    if (t >= tp.t) { const q = (t - tp.t) / 0.45; if (q < 1) { rv = (1 - q) * 0.7; rs = 1 + q * 0.9; } }
+  }
+  o(touch, tv); tr(touch, tx - 25, ty - 25, ts);
+  o(ripple, rv * tv); tr(ripple, tx - 25, ty - 25, rs);
+  const st = 0.35;
+  o(endLogo, ease(ramp(t, T_END, 0.45))); tr(endLogo, 0, (1 - ease(ramp(t, T_END, 0.6))) * 14);
+  o(endT, ease(ramp(t, T_END + st, 0.45))); tr(endT, 0, (1 - ease(ramp(t, T_END + st, 0.6))) * 14);
+  o(endS, ease(ramp(t, T_END + 2 * st, 0.45))); tr(endS, 0, (1 - ease(ramp(t, T_END + 2 * st, 0.6))) * 14);
+  o(cta, ease(ramp(t, T_END + 3 * st, 0.45))); tr(cta, 0, (1 - ease(ramp(t, T_END + 3 * st, 0.6))) * 14 + 4 * Math.sin(2 * Math.PI * Math.max(0, t - T_END - 2) / 3) * ramp(t, T_END + 2, 0.5));
+  return sig.join('|');
+};
+window.FILM_DUR = T_END + TL.endHold;
+// Για τις μετρήσεις και τον ήχο: οι χρόνοι των γεγονότων.
+window.FILM_EVENTS = { taps: taps.map((x) => x.t), keys: J.marks.filter((m) => m.name === 'key').map((m) => tOf(m.f)), pages, end: T_END, exit: T_EXIT };
+})();
