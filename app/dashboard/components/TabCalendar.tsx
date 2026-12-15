@@ -667,8 +667,11 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
   // 1 κράτηση» έπιαναν δύο σειρές με τρία διαφορετικά σχήματα (κουμπί-κείμενο,
   // σύνδεσμος, σκέτο κείμενο). Τώρα είναι μία σειρά από τσιπ που πατιούνται·
   // στο τηλέφωνο κυλά οριζόντια αντί να τυλίγει (`.cal-chips`).
+  // ΣΤΗΝ ΑΤΖΕΝΤΑ ΤΟ ΤΣΙΠ ΤΩΝ ΛΗΞΙΠΡΟΘΕΣΜΩΝ ΔΕΝ ΦΑΙΝΕΤΑΙ (minimal, 15/12/2026): το
+  // πάτημά του άνοιγε την ατζέντα που ήδη βλέπεις και ο αριθμός του ήταν ο ίδιος
+  // με την κεφαλίδα «Ληξιπρόθεσμα» λίγο πιο κάτω.
   const statusNode = (<>
-    {calAlert&&(
+    {calAlert&&viewMode!=='agenda'&&(
       <button type="button" className="cal-chip-btn" data-tone={overdue.length>0 ? 'late' : undefined} onClick={()=>setViewMode('agenda')}>
         {calAlert}<ChevronRight size={14} aria-hidden="true"/>
       </button>
@@ -691,7 +694,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
                 {label: C ? (showFilters ? C.menu.hideFilters : C.filters) : showFilters?'Απόκρυψη φίλτρων':'Φίλτρα', icon:<Filter size={15}/>, on:()=>{setShowFilters(f=>!f);setShowMenu(false)}},
                 {label:C ? C.menu.phone : 'Στο κινητό', icon:<CalendarPlus size={15}/>, on:openSubscribe},
                 {label:C ? C.menu.ics : 'Λήψη .ics', icon:<Download size={15}/>, on:()=>{exportICal();setShowMenu(false)}},
-                {label:C ? C.menu.importIcs : 'Εισαγωγή από .ics', icon:<CalendarDays size={15}/>, on:()=>{importRef.current?.click()}},
+                {label:C ? C.menu.importIcs : 'Εισαγωγή .ics', icon:<CalendarDays size={15}/>, on:()=>{importRef.current?.click()}},
                 {label:C ? C.menu.excel : 'Λήψη Excel', icon:<FileText size={15}/>, on:()=>{
                   // Καθαρός, φιλτραρίσιμος πίνακας: κάθε πεδίο σε δικό του κελί, αριθμοί
                   // ως αριθμοί (2 δεκαδικά), στήλες Έτος/Μήνας/Προθεσμία για φιλτράρισμα,
@@ -835,15 +838,13 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
             <span style={{ fontSize: 'var(--fs-xs)', fontVariantNumeric:'tabular-nums', color:active?color:'var(--text-tertiary)', background:'var(--bg-elevated)', borderRadius: T.radius.chip, padding:'1px 6px', minWidth:16, boxSizing:'border-box', textAlign:'center' }}>{count}</span>
           </button>
         )
-        const activeCount=(filterCat!=='all'?1:0)+(filterStatus!=='all'?1:0)+((dateFrom||dateTo)?1:0)
+        // ΛΙΓΟΤΕΡΑ ΣΤΟ ΠΛΑΙΣΙΟ ΤΩΝ ΦΙΛΤΡΩΝ (minimal, 15/12/2026): χωρίς διαβάθμιση,
+        // χωρίς μπλε εικονίδιο και σήμα «N ενεργά» (τα ενεργά τσιπ φαίνονται), χωρίς
+        // το δεύτερο «Εκκαθάριση» και το χάπι που ξανάγραφε τις δύο ημερομηνίες.
         return (
-        <div style={{ position:'relative', background:'linear-gradient(180deg, var(--bg-elevated) 0%, var(--bg-surface) 100%)', border:'1px solid var(--border-subtle)', borderRadius: T.radius.card, padding:'16px 18px', boxShadow:'var(--highlight-inset), var(--elev-2)', display:'flex', flexDirection:'column', gap:16 }}>
+        <div style={{ position:'relative', background:'var(--bg-surface)', border:'1px solid var(--border-subtle)', borderRadius: T.radius.card, padding:'16px 18px', boxShadow:'var(--highlight-inset), var(--elev-2)', display:'flex', flexDirection:'column', gap:16 }}>
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:10 }}>
-            <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-              <Filter size={14} style={{ color:'var(--accent)' }}/>
-              <p style={{ fontSize: 'var(--fs-base)', fontFamily: T.font.sans, fontWeight:600, color:'var(--text-primary)', margin:0, letterSpacing:'0.1px' }}>{C ? C.filters : 'Φίλτρα'}</p>
-              {activeCount>0&&<span style={{ fontSize: 'var(--fs-xs)', fontWeight:700, color:'var(--accent)', background:'var(--accent-soft)', border:'1px solid var(--accent-border)', borderRadius: T.radius.modal, padding:'1px 8px', fontFamily: T.font.sans }}>{C ? C.active(activeCount) : <>{activeCount} ενεργά</>}</span>}
-            </div>
+            <p style={{ fontSize: 'var(--fs-base)', fontFamily: T.font.sans, fontWeight:600, color:'var(--text-primary)', margin:0, letterSpacing:'0.1px' }}>{C ? C.filters : 'Φίλτρα'}</p>
             <div style={{ display:'flex', alignItems:'center', gap:8 }}>
               {/* Το κόκκινο της αιώρησης ήταν χειρόγραφο και δεν ήξερε ούτε εστίαση ούτε αφή. Το `disabled` λέει πλέον μόνο του ότι δεν υπάρχει ενεργό φίλτρο. */}
               <Btn onClick={()=>{setFilterCat('all');setFilterStatus('all');setDateFrom('');setDateTo('')}} disabled={!anyActive}><RotateCcw size={12}/>{C ? C.clear : 'Εκκαθάριση'}</Btn>
@@ -869,12 +870,7 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
             </div>
           </div>
           <div>
-            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:10, marginBottom:10 }}>
-              <p style={{ fontSize: 'var(--fs-base)', lineHeight: 1.3, fontFamily: T.font.sans, fontWeight:600, color:'var(--text-secondary)', margin:0 }}>{C ? C.range : 'Εύρος ημερομηνιών'}</p>
-              {(dateFrom||dateTo)&&(()=>{ const f=(d:string)=>d?new Date(d+'T00:00:00').toLocaleDateString('el-GR',{day:'2-digit',month:'2-digit',year:'numeric'}):'…'; return (
-                <span style={{ display:'inline-flex', alignItems:'center', gap:6, fontSize:12, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', color:'var(--accent)', background:'var(--accent-soft)', border:'1px solid var(--accent-border)', borderRadius: T.radius.modal, padding:'2px 10px' }}>{f(dateFrom)}<ArrowRight size={11}/>{f(dateTo)}</span>
-              )})()}
-            </div>
+            <p style={{ fontSize: 'var(--fs-base)', lineHeight: 1.3, fontFamily: T.font.sans, fontWeight:600, color:'var(--text-secondary)', marginBottom: 8 }}>{C ? C.range : 'Ημερομηνίες'}</p>
             <div style={{ display:'flex', gap: 8, alignItems:'center' }}>
               <div style={{ flex:1, minWidth:0 }}><DatePicker value={dateFrom} onChange={setDateFrom} placeholder={C ? C.from : 'Από'}/></div>
               <ArrowRight size={14} style={{ color:'var(--text-tertiary)', flexShrink:0 }}/>
@@ -890,7 +886,6 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
                 {presets.map(p=>{ const on=dateFrom===p.from&&dateTo===p.to; return (
                   <ChipToggle key={p.label} on={on} onClick={()=>{setDateFrom(on?'':p.from);setDateTo(on?'':p.to)}}>{p.label}</ChipToggle>
                 )})}
-                {(dateFrom||dateTo)&&<Btn variant="ghost" onClick={()=>{setDateFrom('');setDateTo('')}}><X size={12}/>{C ? C.clear : 'Εκκαθάριση'}</Btn>}
               </div>
             )})()}
           </div>
@@ -922,11 +917,15 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
             if(!list.day&&list.events.length===0) return null
             return (
               <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
-                {/* Ο μήνας τον λέει ο επιλογέας από πάνω, μαζί με τη χρονιά του· η ημέρα λέγεται εδώ. */}
-                <div style={{ display:'flex', alignItems:'baseline', justifyContent:'space-between', gap:12 }}>
-                  <p style={{ fontSize: 'var(--fs-base)', lineHeight: 1.3, fontFamily: T.font.sans, fontWeight: 600, color:'var(--text-secondary)', margin:0, fontVariantNumeric:'tabular-nums' }}>{list.day?grDate(list.day):(C ? C.events : 'Γεγονότα')}</p>
-                  {list.day&&<LinkBtn onClick={()=>setPickedDay(null)}>{C ? C.wholeMonth : 'Όλος ο μήνας'}</LinkBtn>}
-                </div>
+                {/* Ο μήνας τον λέει ο επιλογέας από πάνω, μαζί με τη χρονιά του· η ημέρα λέγεται εδώ.
+                    ΧΩΡΙΣ ΕΠΙΛΕΓΜΕΝΗ ΗΜΕΡΑ ΚΑΜΙΑ ΚΕΦΑΛΙΔΑ (minimal, 15/12/2026): το «Γεγονότα»
+                    επαναλάμβανε το «N γεγονότα» της κεφαλίδας του πλέγματος. */}
+                {list.day&&(
+                  <div style={{ display:'flex', alignItems:'baseline', justifyContent:'space-between', gap:12 }}>
+                    <p style={{ fontSize: 'var(--fs-base)', lineHeight: 1.3, fontFamily: T.font.sans, fontWeight: 600, color:'var(--text-secondary)', margin:0, fontVariantNumeric:'tabular-nums' }}>{grDate(list.day)}</p>
+                    <LinkBtn onClick={()=>setPickedDay(null)}>{C ? C.wholeMonth : 'Όλος ο μήνας'}</LinkBtn>
+                  </div>
+                )}
                 {list.events.map(e=>(<EventCard key={e.id} event={e} onToggleStatus={toggleStatus} onEdit={openEdit} onDelete={deleteEvent} selected={selectedIds.has(e.id)} onSelect={toggleSelect} bulkMode={bulkMode} sameMonth/>))}
                 {list.day&&list.events.length===0&&(
                   <p style={{ fontSize: 'var(--fs-base)', fontFamily: T.font.sans, color:'var(--text-tertiary)', margin:0 }}>
@@ -967,20 +966,23 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
           {thisMonth.length>0&&<Section title={C ? C.sections[3] : 'Σε 8 ως 30 ημέρες'} color="var(--text-secondary)" events={thisMonth} onToggle={toggleStatus} onEdit={openEdit} onDelete={deleteEvent} bulkMode={bulkMode} selectedIds={selectedIds} onSelect={toggleSelect}/>}
           {later.length>0&&<Section title={C ? C.sections[4] : 'Αργότερα'} color="var(--text-secondary)" events={later} onToggle={toggleStatus} onEdit={openEdit} onDelete={deleteEvent} bulkMode={bulkMode} selectedIds={selectedIds} onSelect={toggleSelect}/>}
           {done.length>0&&<Section title={C ? C.sections[5] : 'Ολοκληρωμένα και ακυρωμένα'} color="var(--text-tertiary)" events={done} onToggle={toggleStatus} onEdit={openEdit} onDelete={deleteEvent} collapsed desc bulkMode={bulkMode} selectedIds={selectedIds} onSelect={toggleSelect}/>}
-          {/* ΔΥΟ ΔΙΑΦΟΡΕΤΙΚΕΣ ΚΕΝΕΣ ΚΑΤΑΣΤΑΣΕΙΣ, ΟΧΙ ΜΙΑ. Το «άλλαξε φίλτρο» σε
+          {/* ΧΩΡΙΣ ΥΠΟΔΕΙΞΕΙΣ (minimal, 15/12/2026): η ατζέντα δεν έχει ημέρες να
+              πατηθούν, το «Νέο» είναι από πάνω και ο τίτλος του φίλτρου λέει ήδη ότι
+              φταίει το φίλτρο.
+              ΔΥΟ ΔΙΑΦΟΡΕΤΙΚΕΣ ΚΕΝΕΣ ΚΑΤΑΣΤΑΣΕΙΣ, ΟΧΙ ΜΙΑ. Το «άλλαξε φίλτρο» σε
               λογαριασμό χωρίς ούτε ένα γεγονός στέλνει τον χρήστη να ψάξει
               ρύθμιση που δεν φταίει· το «πρόσθεσε γεγονός» σε φιλτραρισμένη όψη
               κρύβει ότι τα γεγονότα υπάρχουν και απλώς δεν ταιριάζουν. */}
           {filtered.length===0&&(events.length===0
-            ? <EmptyState icon={<CalendarDays size={20}/>} title={C ? C.emptyTitle : 'Κανένα γεγονός ακόμη'} hint={C ? C.emptyHint : 'Ραντεβού, πληρωμή ή υπενθύμιση προστίθεται με πάτημα σε μια ημέρα.'} />
-            : <EmptyState icon={<CalendarDays size={20}/>} title={C ? C.noneTitle : 'Δεν βρέθηκαν γεγονότα'} hint={C ? C.noneHint : 'Τα υπόλοιπα φαίνονται με άλλο φίλτρο ή άλλη περίοδο.'} />)}
+            ? <EmptyState icon={<CalendarDays size={20}/>} title={C ? C.emptyTitle : 'Κανένα γεγονός ακόμη'} />
+            : <EmptyState icon={<CalendarDays size={20}/>} title={C ? C.noneTitle : 'Κανένα γεγονός με αυτά τα φίλτρα'} />)}
         </div>
       )}
 
       {/* ΜΙΑ ΓΡΑΜΜΗ ΑΝΤΙ ΓΙΑ ΕΞΙ ΚΟΥΜΠΙΑ «ΤΡΑΒΑ» (κύμα 1). Οι προθεσμίες της ΑΑΔΕ,
           το ενοίκιο, οι δόσεις και οι απλήρωτοι λογαριασμοί μπαίνουν μόνα τους σε
           κάθε άνοιγμα· η γραμμή λέει πότε. */}
-      {!loading&&lastRead&&<p className="cal-updated">{C ? C.lastUpdated(lastRead) : `Τελευταία ενημέρωση ${lastRead}`}</p>}
+      {!loading&&lastRead&&<p className="cal-updated">{C ? C.lastUpdated(lastRead) : `Ενημέρωση ${lastRead}`}</p>}
 
       <style>{`
         .cal-chip-btn {
@@ -1003,8 +1005,6 @@ export default function TabCalendar({ propertyId, userId, openTasks = 0, onOpenT
         @media (max-width: 620px) {
           .cal-ev-side { margin-left: 0 !important; flex-basis: 100%; padding-left: 30px; flex-direction: row-reverse; justify-content: flex-end; align-items: center !important; }
           .cal-ev-when { flex-direction: row !important; align-items: baseline !important; gap: 8px !important; padding-top: 0 !important; }
-        }
-        @media (max-width: 620px) {
         }
       `}</style>
 

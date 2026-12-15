@@ -104,18 +104,20 @@ function AddToCalendarMenu({ event, onEdit, onDelete, onOpenChange }: { event: C
 // γεγονός και ο οπτικός έλεγχος το βρήκε ως δύο γραφές της μίας μέρας. Η
 // ημερομηνία γράφεται πια παντού ηη/μμ/εεεε (`fmt` → `grDate`). Το `sameMonth`
 // μένει στην υπογραφή ώστε να μην αλλάξουν οι καλούντες.
-export function EventCard({ event, onToggleStatus, onEdit, onDelete, selected, onSelect, bulkMode }: {
+export function EventCard({ event, onToggleStatus, onEdit, onDelete, selected, onSelect, bulkMode, inOverdue }: {
   event: CalEvent; onToggleStatus:(e:CalEvent)=>void; onEdit:(e:CalEvent)=>void
   onDelete:(id:string)=>void; selected?:boolean; onSelect?:(id:string)=>void; bulkMode?:boolean
   /** Δεν αλλάζει πια τη γραφή της ημερομηνίας· βλ. το σχόλιο πάνω από την κάρτα. */
   sameMonth?:boolean
+  /** Μέσα στην ενότητα «Ληξιπρόθεσμα»: η λέξη το λέει ήδη η κεφαλίδα, μένει η απόσταση. */
+  inOverdue?:boolean
 }) {
   const C = useAppEn('calendar')
   // Ληξιπρόθεσμο μόνο ό,τι οφείλεται. Η ημέρα λήξης του ΠΕΑ που πέρασε λέει
   // «Έληξε»· οι υπενθυμίσεις 90 και 30 ημερών που πέρασαν, τίποτα (lib/calendar/pastState.ts).
   const past    = pastStateOf(event)
   const overdue = past==='overdue'
-  const pastWord = past&&past!=='passed' ? (C ? C.past[past] : PAST_LABEL[past]) : null
+  const pastWord = past&&past!=='passed'&&!(inOverdue&&overdue) ? (C ? C.past[past] : PAST_LABEL[past]) : null
   const done    = event.status==='paid'||event.status==='cancelled'
   const O = useAppEn('overview')
   const cat     = CATEGORIES[event.category]
@@ -210,12 +212,16 @@ export function EventCard({ event, onToggleStatus, onEdit, onDelete, selected, o
             χρήστης διάβαζε τέσσερις φορές την ίδια πρόταση και έβλεπε τέσσερις
             φορές τον ίδιο σύνδεσμο — που υπάρχει ούτως ή άλλως, μία φορά, στην
             κορδέλα των φορολογικών προθεσμιών πάνω από τη λίστα. */}
-        {taxInfo&&(
+        {/* ΤΟ ΣΥΝΗΘΕΣ ΔΕΝ ΓΡΑΦΕΤΑΙ, ΜΟΝΟ Η ΕΞΑΙΡΕΣΗ (minimal, 15/12/2026). Τα «Χρειάζεται
+            από εσένα» και «Ημερομηνία του νόμου» κάθονταν σε σχεδόν κάθε φορολογική
+            γραμμή, ίδια. Μένει ό,τι ξεχωρίζει: το κάνει ο λογιστής ή η εφαρμογή,
+            η ημερομηνία είναι περυσινή και θέλει επιβεβαίωση. */}
+        {taxInfo&&(taxInfo.who!=='owner'||taxInfo.confidence!=='statutory')&&(
           <div style={{ display:'flex', alignItems:'center', gap:6, flexWrap:'wrap', marginTop: 8 }}>
-            <Chip tone="neutral" title={C ? C.card.whoTitle : 'Ποιος κάνει αυτή τη δουλειά'}>{C ? C.whoLabel[taxInfo.who] : WHO_LABEL[taxInfo.who]}</Chip>
-            <Chip tone="neutral" title={C ? C.confidenceHint[taxInfo.confidence] : CONFIDENCE_HINT[taxInfo.confidence]}>
+            {taxInfo.who!=='owner'&&<Chip tone="neutral" title={C ? C.card.whoTitle : 'Ποιος κάνει αυτή τη δουλειά'}>{C ? C.whoLabel[taxInfo.who] : WHO_LABEL[taxInfo.who]}</Chip>}
+            {taxInfo.confidence!=='statutory'&&<Chip tone="neutral" title={C ? C.confidenceHint[taxInfo.confidence] : CONFIDENCE_HINT[taxInfo.confidence]}>
               {C ? C.confidence[taxInfo.confidence] : CONFIDENCE_LABEL[taxInfo.confidence]}
-            </Chip>
+            </Chip>}
           </div>
         )}
       </div>
@@ -234,7 +240,7 @@ export function EventCard({ event, onToggleStatus, onEdit, onDelete, selected, o
             κάτω: σε μία σειρά έκοβε τον τίτλο του γεγονότος στα 390. */}
         {pastWord && <span style={{ fontSize:12, fontFamily: T.font.sans, fontWeight:600, color:'var(--text-primary)' }}>{pastWord}</span>}
         <span style={{ fontSize:12, fontFamily: T.font.sans, fontVariantNumeric:'tabular-nums', fontWeight:due===0?600:400, color:due===0?'var(--text-primary)':'var(--text-secondary)' }}>
-          {pastWord||due===0||due===1?(C ? C.dueStart(due) : dueTextStart(due)):fmt(event.event_date)}{event.event_time?` · ${event.event_time}`:''}
+          {pastWord||overdue||due===0||due===1?(C ? C.dueStart(due) : dueTextStart(due)):fmt(event.event_date)}{event.event_time?` · ${event.event_time}`:''}
         </span>
       </div>
         {!bulkMode&&(
@@ -347,7 +353,7 @@ export function Section({ title, color, events, onToggle, onEdit, onDelete, coll
             ?<SeriesCard key={r.key} group={r} onToggle={onToggle} onEdit={onEdit} onDelete={onDelete}
                bulkMode={bulkMode} selectedIds={selectedIds} onSelect={onSelect}/>
             :<EventCard key={r.event.id} event={r.event} onToggleStatus={onToggle} onEdit={onEdit} onDelete={onDelete}
-               selected={selectedIds?.has(r.event.id)} onSelect={onSelect} bulkMode={bulkMode}/>
+               selected={selectedIds?.has(r.event.id)} onSelect={onSelect} bulkMode={bulkMode} inOverdue={color==='var(--negative)'}/>
           )}
         </div>
       )}
