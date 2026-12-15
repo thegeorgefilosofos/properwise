@@ -13,7 +13,7 @@ import { NumberInput, fieldLabelStyle, SegmentControl } from '../UIComponents';
 import type { CompoundResult, DealResult, LeverageResult } from '@/lib/market/returns';
 import { useGlossary } from './useGlossary';
 import { SENSITIVITY_DEFS } from './model';
-import { fpSigned } from '@/lib/core/format';
+import { fpSigned, feSigned } from '@/lib/core/format';
 import type { ReturnsEn } from '@/lib/i18n/en/app/returns';
 import { InfoHint } from '../InfoHint';
 import type { SensitivityRow } from './model';
@@ -222,7 +222,7 @@ export function ToolsSection({
             </div>
             <div>
               <p style={roiFootLabel}>{RO ? RO.annualCashFlow : 'Ετήσια ροή'}</p>
-              <p style={roiFootValue}>{fe(lev.cashFlow)}</p>
+              <p style={roiFootValue}>{feSigned(lev.cashFlow)}</p>
             </div>
             <div>
               <p style={roiFootLabel}>{RO ? RO.operatingExpenses : 'Λειτουργικά έξοδα'}</p>
@@ -269,7 +269,7 @@ export function DealSection({
           και πολλαπλασιαστής. Ενα μέγεθος για όλη τη σειρά, από το
           μακρύτερο: αλλιώς το «1,35» θα γραφόταν μεγαλύτερο από την
           καθαρή παρούσα αξία επειδή είναι απλώς κοντύτερο. */}
-      {(()=>{ const irr=Number.isFinite(deal.irrPct) ? fp(deal.irrPct) : fp(0), npv=fe(deal.npv),
+      {(()=>{ const irr=Number.isFinite(deal.irrPct) ? fpSigned(deal.irrPct) : fp(0), npv=feSigned(deal.npv),
                     dscr=Number.isFinite(deal.dscr) ? fn(deal.dscr, 2) : '∞', em=`${fn(deal.equityMultiple, 2)}×`,
                     w=widestOf(irr, npv, dscr, em); return (
       <div {...fixedCols(4, 12, 'stretch')}>
@@ -376,13 +376,13 @@ export function SensitivitySection({ scenarios, term, breakEvenOcc }: {
                       το ποσό θα κάθεται δίπλα στο «Δυσμενές» κι όχι στη μέση
                       της γραμμής, όπως το είχε το `alignItems: center`. */}
                   <td className="num" style={{ verticalAlign: 'middle' }}>
-                    <span className="po-fig" style={{ fontSize: 'var(--fs-base)', fontWeight: 600, fontFamily: SANS }}>{fp(s.totalReturn)}</span>
+                    <span className="po-fig" style={{ fontSize: 'var(--fs-base)', fontWeight: 600, fontFamily: SANS }}>{fpSigned(s.totalReturn)}</span>
                   </td>
                   <td className="num" style={{ verticalAlign: 'middle' }}>
-                    <span className="po-fig" data-tone={s.roe >= 0 ? undefined : 'negative'} style={{ fontSize: 'var(--fs-base)', fontWeight: 600, fontFamily: SANS }}>{fp(s.roe)}</span>
+                    <span className="po-fig" data-tone={s.roe >= 0 ? undefined : 'negative'} style={{ fontSize: 'var(--fs-base)', fontWeight: 600, fontFamily: SANS }}>{fpSigned(s.roe)}</span>
                   </td>
                   <td className="num" style={{ verticalAlign: 'middle' }}>
-                    <span className="po-fig" data-tone={s.cashFlow >= 0 ? undefined : 'negative'} style={{ fontSize: 'var(--fs-base)', fontWeight: 600, fontFamily: SANS }}>{fe(s.cashFlow)}</span>
+                    <span className="po-fig" data-tone={s.cashFlow >= 0 ? undefined : 'negative'} style={{ fontSize: 'var(--fs-base)', fontWeight: 600, fontFamily: SANS }}>{feSigned(s.cashFlow)}</span>
                   </td>
                 </tr>
               ))}

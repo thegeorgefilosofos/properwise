@@ -11093,3 +11093,23 @@ details[open] > summary > .lp-foot-i::after { transform: rotate(0deg); }
   color: var(--negative); background: color-mix(in srgb, var(--negative) 10%, transparent);
   border-radius: var(--ds-r-pill); padding: 1px 8px; font-variant-numeric: tabular-nums;
 }
+
+/* ── Η κεφαλίδα του μοχλού απόδοσης (roi/Bits.tsx, LeverCard). Στον υπολογιστή
+   «τίτλος | ποσό | πηγή» σε μία σειρά. Στο τηλέφωνο το ποσό δεν χωρά δίπλα σε
+   τίτλο τριών λέξεων: πάει από κάτω, αριστερά, στην ίδια θέση σε κάθε κάρτα·
+   η πηγή μένει δεξιά του τίτλου. Τυλίγει μόνο ο τίτλος. */
+.roi-lever-head {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: "title gain src";
+  align-items: baseline; column-gap: 12px; margin-bottom: 4px;
+}
+@media (max-width: 560px) {
+  .roi-lever-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "title src" "gain gain";
+    row-gap: 4px;
+  }
+  /* Η κενή στήλη κρατά τη στοίχιση των ποσών μόνο όταν είναι στην ίδια
+     σειρά· εδώ το ποσό είναι από κάτω και ο τίτλος παίρνει όλο το πλάτος. */
+  .roi-lever-nosrc { display: none !important; }
+}

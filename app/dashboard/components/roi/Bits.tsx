@@ -298,14 +298,26 @@ export function LeverCard({ lever }: { lever: YieldLever }) {
           τίτλος αριστερά, που λέει τι είναι· η πρόταση από κάτω σε κανονικό
           βάρος, που λέει πώς βγαίνει. Οι προϋποθέσεις και ο κίνδυνος μένουν
           πίσω από το κυκλάκι, όπως ήταν. */}
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 4, flexWrap: 'wrap' }}>
-        <p style={{ fontSize: 'var(--fs-base)', fontWeight: 600, color: hot ? 'var(--accent)' : 'var(--text-primary)', margin: 0, fontFamily: SANS, transition: 'color 0.15s', minWidth: 0 }}>{lever.title}</p>
-        <InfoHint label={(RO ? RO.conditionsAndRisk(lever.title) : `Προϋποθέσεις και κίνδυνος: ${lever.title}`)}>
-          <span style={{ display: 'block' }}>{lever.detail}</span>
-          <span style={{ display: 'block', marginTop: 8 }}><strong>{RO ? RO.caution : 'Προσοχή:'}</strong> {lever.risk}</span>
-        </InfoHint>
-        <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'baseline', gap: 8, whiteSpace: 'nowrap' }}>
-          <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', fontFamily: SANS, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.01em' }}>{lever.gain}</span>
+      {/* ΤΟ ΠΟΣΟ ΔΕΝ ΠΕΦΤΕΙ ΟΠΟΥ ΤΥΧΕΙ. Σε flex με αναδίπλωση, στα 390 ο τίτλος,
+          το ⓘ και το ποσό δεν χωρούσαν μαζί και το ποσό κατέβαινε μόνο του,
+          δεξιά, με κενό από πάνω. Στην ίδια σειρά δεν χωρά: «έως 16.000,00€
+          συνολικά» θέλει ~190 και το βελάκι 36 σε κάρτα ~280, οπότε ο τίτλος
+          θα έμενε με 50 και θα έπεφτε πάνω στο ποσό (φωτογραφήθηκε). Τώρα
+          πλέγμα με ονομασμένες περιοχές (.roi-lever-head, globals.css): στον
+          υπολογιστή «τίτλος | ποσό | βελάκι» σε μία σειρά· στο τηλέφωνο
+          «τίτλος | βελάκι» και από κάτω το ποσό, αριστερά, σε κάθε κάρτα στην
+          ίδια θέση. Τυλίγει μόνο ο τίτλος. */}
+      <div className="roi-lever-head">
+        {/* Το βάρος μόνο στο κείμενο: γύρω από το ⓘ, το «strong» του κρυφού
+            κόμβου γινόταν «bolder» από 600, δηλαδή 900, πέμπτο βάρος. */}
+        <span style={{ gridArea: 'title', minWidth: 0, fontSize: 'var(--fs-base)', color: hot ? 'var(--accent)' : 'var(--text-primary)', fontFamily: SANS, transition: 'color 0.15s' }}>
+          <span style={{ fontWeight: 600 }}>{lever.title}</span>{'\u00a0'}
+          <InfoHint label={(RO ? RO.conditionsAndRisk(lever.title) : `Προϋποθέσεις και κίνδυνος: ${lever.title}`)}>
+            <span style={{ display: 'block' }}>{lever.detail}</span>
+            <span style={{ display: 'block', marginTop: 8 }}><strong>{RO ? RO.caution : 'Προσοχή:'}</strong> {lever.risk}</span>
+          </InfoHint>
+        </span>
+        <span style={{ gridArea: 'gain', whiteSpace: 'nowrap', fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', fontFamily: SANS, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.01em' }}>{lever.gain}</span>
           {/* ΤΟ ΥΨΟΣ ΔΕΝ ΕΙΝΑΙ ΣΤΟΧΟΣ ΑΦΗΣ ΑΝ ΛΕΙΠΕΙ ΤΟ ΠΛΑΤΟΣ. Εδώ μπήκε
               `minHeight` και το κουτί έμεινε 14 εικονοστοιχεία φαρδύ, όσο το
               βελάκι: ο σαρωτής το βρήκε σε πέντε κάρτες επί έξι σκηνές. Ο
@@ -321,11 +333,15 @@ export function LeverCard({ lever }: { lever: YieldLever }) {
               Το κενό δεν είναι διακόσμηση, είναι ΣΤΗΛΗ. Ενα αόρατο κουτί ίδιου
               πλάτους την κρατά, ώστε κάθε τιμή να τελειώνει στο ίδιο σημείο
               ανεξάρτητα από το αν ο μοχλός παραπέμπει κάπου. Το `aria-hidden`
-              το κρύβει από τον αναγνώστη οθόνης: δεν είναι πληροφορία. */}
+              το κρύβει από τον αναγνώστη οθόνης: δεν είναι πληροφορία.
+
+              Ο ΣΤΟΧΟΣ ΤΩΝ 44 ΔΕΝ ΨΗΛΩΝΕΙ ΤΗ ΣΕΙΡΑ. Με −12 πάνω και κάτω η
+              ζώνη αφής μένει 44, αλλά η σειρά του τίτλου κρατά το ύψος του
+              κειμένου: αλλιώς το ποσό κατέβαινε 20 πιο χαμηλά στις κάρτες με
+              πηγή απ' ό,τι σε όσες δεν έχουν. */}
           {lever.href
-            ? <a href={lever.href} target="_blank" rel="noreferrer" aria-label={(RO ? RO.source(lever.title) : `Πηγή: ${lever.title}`)} style={{ color: 'var(--text-tertiary)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: T.h.md, minHeight: T.h.md, marginRight: -8 }}><ArrowUpRight size={14} /></a>
-            : <span aria-hidden style={{ display: 'inline-block', minWidth: T.h.md, marginRight: -8 }} />}
-        </span>
+            ? <a href={lever.href} target="_blank" rel="noreferrer" aria-label={(RO ? RO.source(lever.title) : `Πηγή: ${lever.title}`)} style={{ gridArea: 'src', alignSelf: 'center', color: 'var(--text-tertiary)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: T.h.md, minHeight: T.h.md, margin: '-12px -8px -12px 0' }}><ArrowUpRight size={14} /></a>
+            : <span aria-hidden className="roi-lever-nosrc" style={{ gridArea: 'src', display: 'inline-block', minWidth: T.h.md, marginRight: -8 }} />}
       </div>
       <p style={{ fontSize: 'var(--fs-note)', color: 'var(--text-secondary)', margin: 0, fontFamily: SANS, lineHeight: 1.6 }}>{lever.impact}</p>
     </div>
